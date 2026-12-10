@@ -10,7 +10,7 @@ const CLAVE_DE_LA_MARCA = 'cobro_a_cliente';
 
 /** Una nota de crédito suelta (sin transferencia, sin origen, que no es saldo inicial ni inverso), vigente y marcada. */
 const esLigable = sql<boolean>`(
-  ${movimientos.tipo} = 'credito' and not ${movimientos.saldoInicial}
+  ${movimientos.tipo} = 'credito' and ${movimientos.moneda} = 'GTQ' and not ${movimientos.saldoInicial}
   and ${movimientos.transferenciaId} is null and ${movimientos.revierteAId} is null
   and ${movimientos.moduloDeOrigen} is null
   and ${movimientos.anuladoEn} is null and ${movimientos.revertidoEn} is null

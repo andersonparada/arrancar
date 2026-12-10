@@ -1,7 +1,8 @@
 <script setup lang="ts">
-import { reactive, ref } from 'vue';
-import { ArrowRightLeft, Hash, Pencil, Trash2 } from 'lucide-vue-next';
+import { computed, reactive, ref } from 'vue';
+import { ArrowRightLeft, Hash, Pencil, Trash2, Truck } from 'lucide-vue-next';
 import { useRouter } from 'vue-router';
+import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import DatosDelRegistro from '@/modulos/core/componentes/DatosDelRegistro.vue';
 import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
@@ -9,6 +10,8 @@ import FichaNoEncontrada from '@/modulos/core/componentes/FichaNoEncontrada.vue'
 import InsigniaBase from '@/modulos/core/componentes/InsigniaBase.vue';
 import LineaDeTiempo from '../componentes/animales/LineaDeTiempo.vue';
 import PestanasDeAnimal from '../componentes/animales/PestanasDeAnimal.vue';
+import PestanaDePesos from '../componentes/pesos/PestanaDePesos.vue';
+import PestanaDeSanidad from '../componentes/sanidad/PestanaDeSanidad.vue';
 import VentanaDeIdentificacion from '../componentes/animales/VentanaDeIdentificacion.vue';
 import VentanaDeReclasificacion from '../componentes/animales/VentanaDeReclasificacion.vue';
 import { detallesDeFicha } from '../composables/animales/detalles-de-animal';
@@ -17,17 +20,19 @@ import { usarFichaDeAnimal } from '../composables/animales/usar-ficha-de-animal'
 import { nombreDeCategoria } from '../composables/animales/textos-de-animales';
 
 const props = defineProps<{ animalId: string }>();
-
 const router = useRouter();
 const f = usarFichaDeAnimal(props.animalId);
 const { ficha } = f;
 const reclasificacion = reactive(f.reclasificacion);
 const identificacion = reactive(f.identificacion);
 const pestana = ref('datos');
-const PESTANAS = [
+const sesion = usarSesion();
+const PESTANAS = computed(() => [
   { clave: 'datos', texto: 'Datos' },
   { clave: 'linea', texto: 'Línea de tiempo' },
-];
+  ...(sesion.puede('ganaderia.pesajes.ver') ? [{ clave: 'pesos', texto: 'Pesos' }] : []),
+  ...(sesion.puede('ganaderia.sanidad.ver') ? [{ clave: 'sanidad', texto: 'Sanidad' }] : []),
+]);
 const volver = { texto: 'Volver al hato', ruta: { name: 'ganaderia.hato' } };
 
 async function eliminar(): Promise<void> {
@@ -56,6 +61,7 @@ async function eliminar(): Promise<void> {
     </EncabezadoPagina>
 
     <div class="flex flex-wrap gap-2">
+      <BotonBase v-permiso="'ganaderia.traslados.crear'" :icono="Truck" @click="f.mover">Mover</BotonBase>
       <BotonBase
         v-permiso="'ganaderia.animales.editar'"
         variante="secundario"
@@ -88,7 +94,9 @@ async function eliminar(): Promise<void> {
     <PestanasDeAnimal v-model="pestana" :pestanas="PESTANAS" />
     <div id="panel-del-animal" role="tabpanel">
       <DatosDelRegistro v-if="pestana === 'datos'" :detalles="detallesDeFicha(ficha)" />
-      <LineaDeTiempo v-else :eventos="f.eventos.value" />
+      <LineaDeTiempo v-else-if="pestana === 'linea'" :eventos="f.eventos.value" />
+      <PestanaDePesos v-else-if="pestana === 'pesos'" :animal-id="animalId" />
+      <PestanaDeSanidad v-else :animal-id="animalId" />
     </div>
 
     <VentanaDeReclasificacion

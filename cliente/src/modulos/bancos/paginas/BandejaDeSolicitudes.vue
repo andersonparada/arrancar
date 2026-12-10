@@ -26,6 +26,18 @@ const { aprobar, rechazo, cancelacion, referencia } = resoluciones;
     <p class="mb-3 text-sm text-tierra-600 dark:text-tierra-300">
       {{ TEXTOS_DE_APROBACIONES.ayuda }} {{ TEXTOS_DE_APROBACIONES.noSustituyeFirmas }}
     </p>
+    <details class="mb-3 text-sm text-tierra-600 dark:text-tierra-300">
+      <summary
+        class="cursor-pointer font-medium focus-visible:ring-2 focus-visible:ring-campo-500 focus-visible:outline-none"
+      >
+        Cómo funcionan las aprobaciones
+      </summary>
+      <ul class="mt-2 list-disc space-y-1 pl-5">
+        <li>{{ TEXTOS_DE_APROBACIONES.dosAprobadores }}</li>
+        <li>{{ TEXTOS_DE_APROBACIONES.sinAnticipos }}</li>
+        <li>{{ TEXTOS_DE_APROBACIONES.sinReferencia }}</li>
+      </ul>
+    </details>
     <ul
       v-if="datos.avisos.length"
       class="mb-4 space-y-1 rounded-xl border border-amber-300 bg-amber-50 p-3 text-sm text-amber-900 dark:border-amber-700 dark:bg-amber-950 dark:text-amber-200"

@@ -36,6 +36,8 @@ export interface ComprobanteDeEgresoDto {
     fecha: string;
     beneficiario: string;
     monto: string;
+    /** Código de la moneda del cheque (la de su cuenta). */
+    moneda: string;
     montoEnLetras: string;
     concepto: string;
     referencia: string | null;

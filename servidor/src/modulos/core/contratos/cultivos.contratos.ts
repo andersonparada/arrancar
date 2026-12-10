@@ -1,0 +1,74 @@
+/**
+ * Eventos de Cultivos para los demás módulos (`docs/modulos/diseno-cultivos.md` §9.2; ver `core/eventos/bus-eventos.ts`).
+ *
+ * Cada paso suma los suyos aquí con `declare module`. CU-3 declara los de los jornales. Dinero en centavos enteros.
+ */
+
+/** Todos los eventos de Cultivos llevan la empresa, la localidad, el ciclo, su cultivo y clase, y la fecha. */
+export interface BaseDeEventoDeCultivos {
+  empresaId: string;
+  localidadId: string;
+  cicloId: string;
+  cultivoId: string;
+  claseDeCiclo: string;
+  fecha: string;
+}
+
+/**
+ * El costo de los jornales de una labor y su carga laboral. La carga se parte en prestaciones y cuotas patronales
+ * porque Contabilidad las acredita a pasivos distintos (§22.1).
+ */
+export interface DatosDeJornales extends BaseDeEventoDeCultivos {
+  laborId: string;
+  montoCentavos: number;
+  prestacionesCentavos: number;
+  cuotasPatronalesCentavos: number;
+  cargaLaboralCentavos: number;
+}
+
+/** Un insumo de la aplicación con el tipo de inventario del artículo: Contabilidad usa el inventario de ese tipo (§9.3). */
+export interface RenglonDeInsumoAplicado {
+  movimientoId: string;
+  articuloId: string;
+  tipoDeInventario: string;
+  /** Lo que cargó el ciclo: el costo del renglón menos lo llevado a variación. */
+  costoCentavos: number;
+  /**
+   * Lo que el recálculo llevó a variación con el ciclo cerrado (siempre 0 en `insumos_aplicados`). Al anular, el
+   * inventario recupera `costoCentavos + variacionCentavos`: el primero acredita el gasto del ciclo y el segundo, la variación.
+   */
+  variacionCentavos: number;
+}
+
+/** Lo que dicen los eventos de una aplicación de insumos. */
+export interface DatosDeInsumosDeAplicacion extends BaseDeEventoDeCultivos {
+  aplicacionId: string;
+  documentoDeInventarioId: string;
+  renglones: RenglonDeInsumoAplicado[];
+}
+
+/** Inventarios recosteó un insumo aplicado; `diferenciaCentavos` lleva signo. */
+export interface DatosDeInsumosRecalculados extends BaseDeEventoDeCultivos {
+  aplicacionId: string;
+  /** El renglón recosteado y su artículo con el tipo de inventario: Contabilidad usa el inventario de ese tipo (§9.3). */
+  movimientoId: string;
+  articuloId: string;
+  tipoDeInventario: string;
+  diferenciaCentavos: number;
+  tratamiento: 'al_ciclo' | 'a_variacion';
+}
+
+declare module '../eventos/bus-eventos.js' {
+  interface EventosDominio {
+    /** Una labor devengó jornales contra «Jornales por pagar» (el pago en Bancos o Caja chica lo cancela). */
+    'cultivos.jornales_devengados': DatosDeJornales;
+    /** Se anuló la labor: compensa a `jornales_devengados`. */
+    'cultivos.jornales_anulados': DatosDeJornales;
+    /** Una aplicación sacó insumos de la bodega para el ciclo (contra el inventario del tipo de cada artículo). */
+    'cultivos.insumos_aplicados': DatosDeInsumosDeAplicacion;
+    /** Se anuló la aplicación: compensa a `insumos_aplicados`. */
+    'cultivos.aplicacion_anulada': DatosDeInsumosDeAplicacion;
+    /** El recálculo de Inventarios cambió el costo de un insumo ya aplicado. */
+    'cultivos.insumos_recalculados': DatosDeInsumosRecalculados;
+  }
+}

@@ -80,6 +80,7 @@ describe('pestañas por permiso', () => {
     expect(formasDisponibles(todos, [a, inicial])).toEqual([
       'cheque',
       'nota_de_debito',
+      'tarjeta',
       'nota_ligada',
       'cheque_de_apertura',
       'cuenta_de_apertura',

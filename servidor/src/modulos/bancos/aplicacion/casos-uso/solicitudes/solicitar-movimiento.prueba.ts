@@ -18,6 +18,7 @@ import { CARGA_SIN_FECHA_DE_INICIO } from '../../../pruebas/dobles-de-carga-inic
 import { CuentasPorPagarFijo } from '../../../pruebas/dobles-de-cheques.js';
 import { PoliticaDeSobregiroFija } from '../../../pruebas/dobles-de-movimientos.js';
 import { AprobadoresFijos, SolicitudesEnMemoria } from '../../../pruebas/dobles-de-solicitudes.js';
+import { TransferenciaEntreMonedasNoSeSolicita } from '../../../dominio/errores-de-moneda.js';
 import { NoRequiereAprobacion } from '../../errores-de-aprobaciones.js';
 import { PuertaDeAprobacion } from '../../puerta-de-aprobacion.js';
 import { ReglasDeLaCuenta } from '../../reglas-de-la-cuenta.js';
@@ -184,6 +185,14 @@ describe('solicitar una transferencia', () => {
   it('el destino debe ser otra cuenta', async () => {
     await expect(solicitar.ejecutar(operador, transferencia({ cuentaDestinoId: CUENTA }))).rejects.toBeInstanceOf(
       TransferenciaALaMismaCuenta,
+    );
+  });
+
+  it('entre monedas distintas no se solicita: no se podría ejecutar sin lo que entra al destino', async () => {
+    entorno.movimientos.monedas.set(OTRA_CUENTA, 'USD');
+
+    await expect(solicitar.ejecutar(operador, transferencia())).rejects.toBeInstanceOf(
+      TransferenciaEntreMonedasNoSeSolicita,
     );
   });
 

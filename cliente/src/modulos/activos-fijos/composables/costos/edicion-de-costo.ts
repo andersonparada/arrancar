@@ -31,6 +31,8 @@ const ORIGENES: Record<OrigenDeCosto, string> = {
   linea_de_compra: 'Línea del libro de compras',
   manual: 'Escrito a mano',
   saldo_inicial: 'Saldo inicial',
+  division: 'División de un activo',
+  inventario: 'Salida de Inventarios',
 };
 
 export const nombreDeClaseDeCosto = (clase: ClaseDeCosto): string => CLASES_DE_COSTO[clase];

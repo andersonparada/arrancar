@@ -134,6 +134,26 @@ export class CostoNoAnulable extends ReglaDeNegocioInfringida {
   readonly codigo = 'costo_no_anulable';
 }
 
+/** Lo que sale de Inventarios hacia una obra solo se suma a un activo del balance en construcción (INV-AF). */
+export class ActivoSinObraEnConstruccion extends ReglaDeNegocioInfringida {
+  readonly codigo = 'activo_sin_obra_en_construccion';
+
+  constructor(codigoDelActivo: string) {
+    super(`El activo ${codigoDelActivo} no está en construcción: no recibe materiales ni mercadería de Inventarios.`);
+  }
+}
+
+/** La obra ya salió de construcción: lo que le dio una salida de Inventarios ya forma parte de sus libros (INV-AF). */
+export class SalidaDeObraNoAnulable extends ReglaDeNegocioInfringida {
+  readonly codigo = 'salida_de_obra_no_anulable';
+
+  constructor(codigoDelActivo: string) {
+    super(
+      `El activo ${codigoDelActivo} ya no está en construcción: no se puede anular la salida de Inventarios que le dio costo. Deshaga primero «Disponible para uso» o consulte a su contador.`,
+    );
+  }
+}
+
 /** El costo es anterior a una división del activo: parte de su efecto ya está en el activo nuevo. */
 export class CostoAnteriorADivision extends ReglaDeNegocioInfringida {
   readonly codigo = 'costo_anterior_a_division';

@@ -1,6 +1,7 @@
 import { sql } from 'drizzle-orm';
 import {
   boolean,
+  char,
   check,
   date,
   foreignKey,
@@ -20,6 +21,7 @@ import { conceptos } from './conceptos.tablas.js';
 import { conciliaciones } from './conciliaciones.tablas.js';
 import { cuentasBancarias } from './cuentas-bancarias.tablas.js';
 import { esquemaBancos } from './esquema.tablas.js';
+import { restriccionesDeMoneda } from './restricciones-de-moneda.js';
 import { restriccionesDeApertura, type ParteDeApertura } from './restricciones-de-apertura.js';
 import { transferencias } from './transferencias.tablas.js';
 
@@ -90,6 +92,12 @@ export const movimientos = esquemaBancos.table(
     tipo: text().$type<'credito' | 'debito' | 'cheque'>().notNull(),
     fecha: date().notNull(),
     monto: numeric({ precision: 14, scale: 2 }).notNull(),
+    /** La de su cuenta (la llave compuesta con la cuenta impide cambiarla); el equivalente en quetzales va con el tipo del día. */
+    moneda: char({ length: 3 }).notNull().default('GTQ'),
+    tipoDeCambio: numeric({ precision: 16, scale: 8 }).notNull().default('1'),
+    montoEnQuetzales: numeric({ precision: 14, scale: 2 }).notNull(),
+    /** La fecha de la publicación usada si el tipo fue de referencia; nula en quetzales y si el tipo es acordado. */
+    fechaDelTipoDeCambio: date(),
     saldoInicial: boolean().default(false).notNull(),
     referencia: text(),
     beneficiario: text(),
@@ -163,6 +171,7 @@ export const movimientos = esquemaBancos.table(
     ...restriccionesDelConcepto(t),
     ...indicesDeChequesEnCirculacion(t),
     ...restriccionesDeIntereses(t),
+    ...restriccionesDeMoneda(t),
     ...restriccionesDeApertura(t),
     uniqueIndex('movimientos_numero_unico')
       .on(t.empresaId, t.tipo, t.anioDeNumero, t.numero)

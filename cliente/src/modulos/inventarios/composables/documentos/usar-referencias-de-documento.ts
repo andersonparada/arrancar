@@ -3,6 +3,7 @@ import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import { usarCarga } from '@/modulos/core/composables/usar-carga';
 import { avisoDeConceptosDeGasto, permisoParaVer } from '../compartido/referencias-que-faltan';
 import { apiArticulos, type ConceptoParaArticulo } from '../../servicios/articulos.api';
+import { apiActivosParaSalidas, type ActivoParaElegir } from '../../servicios/activos-fijos.api';
 import { apiBodegas, type Bodega } from '../../servicios/bodegas.api';
 import { apiUbicaciones, type DepartamentoParaElegir, type LocalidadParaElegir } from '../../servicios/ubicaciones.api';
 import {
@@ -12,6 +13,7 @@ import {
   opcionesDeDepartamentosActivos,
   opcionesDeLocalidadesActivas,
 } from './opciones-de-documento';
+import { opcionesDeActivos, opcionesDeDestino } from './destinos-de-salida';
 
 /** Las bodegas del encabezado (solo si el usuario puede verlas); con una sola, el formulario la elige solo. */
 export function usarBodegasDeDocumento(alCargar: (bodegaUnicaId: string | null) => void) {
@@ -51,7 +53,28 @@ function usarCentrosDeCosto(localidadId: Ref<string | null>) {
   };
 }
 
-/** Lo que la salida necesita para su destino: conceptos de gasto del libro y, si se ven, el centro de costo. */
+/**
+ * Los activos fijos como destino (INV-AF): solo con Activos fijos activo y el permiso de ver sus activos. Sin eso no se
+ * ofrecen los destinos de obra y mantenimiento.
+ */
+function usarActivosComoDestino() {
+  const sesion = usarSesion();
+  const verActivos = sesion.moduloActivo('activos-fijos') && sesion.puede('activos-fijos.activos.ver');
+  const { datos: activos } = usarCarga(
+    async () => (verActivos ? apiActivosParaSalidas.listar() : []),
+    [] as ActivoParaElegir[],
+    'No se pudieron cargar los activos fijos.',
+  );
+  return {
+    verActivosFijos: verActivos,
+    opcionesDeDestino: computed(() =>
+      opcionesDeDestino({ conLibroDeCompras: sesion.moduloActivo('libro-de-compras'), conActivosFijos: verActivos }),
+    ),
+    activosPara: (destino: Parameters<typeof opcionesDeActivos>[1]) => opcionesDeActivos(activos.value, destino),
+  };
+}
+
+/** Lo que la salida necesita para su destino: conceptos de gasto del libro, activos fijos y, si se ven, el centro de costo. */
 export function usarDestinosDeSalida(localidadId: Ref<string | null>) {
   // Los conceptos de gasto son del Libro de compras (apagado, no hay) y los sirve el servidor con el permiso de ver artículos.
   const sesion = usarSesion();
@@ -67,6 +90,7 @@ export function usarDestinosDeSalida(localidadId: Ref<string | null>) {
   );
   return {
     ...usarCentrosDeCosto(localidadId),
+    ...usarActivosComoDestino(),
     conceptos: computed(() => opcionesDeConceptos(conceptos.value)),
     avisoDeConceptos: computed(() =>
       verConceptos

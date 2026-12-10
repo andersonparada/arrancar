@@ -105,6 +105,96 @@ describe('las reglas de las tablas de Ganadería', () => {
     );
   });
 
+  it('pesajes: peso positivo, método y condición válidos, un pesaje por animal y día, una clave por empresa', async () => {
+    const alta = { arete: 'TAB-P1', especie: 'bovino', sexo: 'hembra', proposito: 'cria', categoria: 'vaca' };
+    const datos = { ...alta, fechaDeNacimiento: '2022-03-01', fechaDeAlta: '2026-09-01', localidadId };
+    const animalId = (await cuenta.propietario.post('/api/ganaderia/animales', datos)).cuerpo.animal.id as string;
+    const pesaje = (cambios: Record<string, unknown> = {}) => ({
+      animal_id: animalId,
+      fecha: '2026-10-01',
+      peso_kg: 400,
+      metodo: 'bascula',
+      ...cambios,
+    });
+    const clave = randomUUID();
+
+    await insertar('pesajes', pesaje());
+    await expect(insertar('pesajes', pesaje({ fecha: '2026-10-02', peso_kg: 0 }))).rejects.toThrow(/check constraint/);
+    await expect(insertar('pesajes', pesaje({ fecha: '2026-10-02', metodo: 'ojo' }))).rejects.toThrow(
+      /check constraint/,
+    );
+    await expect(insertar('pesajes', pesaje({ fecha: '2026-10-02', condicion_corporal: 6 }))).rejects.toThrow(
+      /check constraint/,
+    );
+    await expect(insertar('pesajes', pesaje())).rejects.toThrow(/pesajes_animal_fecha_unico/);
+    await insertar('pesajes', pesaje({ fecha: '2026-10-03', clave_de_captura: clave }));
+    await expect(insertar('pesajes', pesaje({ fecha: '2026-10-04', clave_de_captura: clave }))).rejects.toThrow(
+      /pesajes_clave_de_captura_unica/,
+    );
+    await insertar('pesajes', pesaje({ fecha: '2026-10-05', jornada_id: null }));
+  });
+
+  it('pesajes de lote: cabezas y peso positivos y un pesaje por lote y día', async () => {
+    const lote = { codigo: 'TAB-L1', nombre: 'Lote', localidadId, especie: 'bovino', finalidad: 'levante' };
+    const loteId = (await cuenta.propietario.post('/api/ganaderia/lotes', { ...lote, fechaDeInicio: '2026-09-01' }))
+      .cuerpo.id as string;
+    const pesaje = (cambios: Record<string, unknown> = {}) => ({
+      lote_id: loteId,
+      fecha: '2026-10-01',
+      cabezas_pesadas: 10,
+      peso_total_kg: 3000,
+      ...cambios,
+    });
+
+    await insertar('pesajes_de_lote', pesaje());
+    await expect(insertar('pesajes_de_lote', pesaje({ fecha: '2026-10-02', cabezas_pesadas: 0 }))).rejects.toThrow(
+      /check constraint/,
+    );
+    await expect(insertar('pesajes_de_lote', pesaje({ fecha: '2026-10-02', peso_total_kg: 0 }))).rejects.toThrow(
+      /check constraint/,
+    );
+    await expect(insertar('pesajes_de_lote', pesaje())).rejects.toThrow(/pesajes_de_lote_lote_fecha_unico/);
+  });
+
+  it('aplicaciones: dosis con unidad, vía válida, retiro desde la fecha, anulación completa y una clave por empresa', async () => {
+    const alta = { arete: 'TAB-A1', especie: 'bovino', sexo: 'hembra', proposito: 'cria', categoria: 'vaca' };
+    const datos = { ...alta, fechaDeNacimiento: '2022-03-01', fechaDeAlta: '2026-09-01', localidadId };
+    const animalId = (await cuenta.propietario.post('/api/ganaderia/animales', datos)).cuerpo.animal.id as string;
+    const productoId = (
+      await cuenta.propietario.post('/api/ganaderia/productos-sanitarios', {
+        nombre: 'Tablas AP',
+        tipo: 'vacuna',
+        diasDeRetiroDeLeche: 0,
+        diasDeRetiroDeCarne: 0,
+      })
+    ).cuerpo.id as string;
+    const aplicacion = (cambios: Record<string, unknown> = {}) => ({
+      animal_id: animalId,
+      producto_id: productoId,
+      fecha: '2026-10-01',
+      ...cambios,
+    });
+    const clave = randomUUID();
+    const invalidas = [
+      aplicacion({ dosis: 5 }),
+      aplicacion({ unidad_de_dosis: 'ml' }),
+      aplicacion({ dosis: 0, unidad_de_dosis: 'ml' }),
+      aplicacion({ via: 'nasal' }),
+      aplicacion({ retiro_de_carne_hasta: '2026-09-30' }),
+      aplicacion({ retiro_de_leche_hasta: '2026-09-30' }),
+      aplicacion({ estado: 'anulada' }),
+      aplicacion({ estado: 'otro' }),
+      aplicacion({ motivo: '' }),
+    ];
+
+    await insertar('aplicaciones', aplicacion({ dosis: 5, unidad_de_dosis: 'ml', via: 'oral' }));
+    for (const fila of invalidas) await expect(insertar('aplicaciones', fila)).rejects.toThrow(/check constraint/);
+    await insertar('aplicaciones', aplicacion({ clave_de_captura: clave }));
+    await expect(insertar('aplicaciones', aplicacion({ clave_de_captura: clave }))).rejects.toThrow(
+      /aplicaciones_clave_de_captura_unica/,
+    );
+  });
+
   it('todas las tablas tienen seguridad por filas', async () => {
     const tablas = await comoPropietario<{ relname: string; relrowsecurity: boolean }>(
       `select c.relname, c.relrowsecurity from pg_class c join pg_namespace n on n.oid = c.relnamespace
@@ -114,15 +204,26 @@ describe('las reglas de las tablas de Ganadería', () => {
 
     expect(tablas.map(({ relname }) => relname)).toEqual([
       'animales',
+      'animales_en_lotes',
+      'aplicaciones',
       'cambios_de_identificacion',
       'categorias_de_animales',
+      'diagnosticos',
       'establecimientos',
       'fierros',
       'fierros_de_animales',
+      'jornadas',
+      'lactancias',
+      'lotes',
+      'partos',
+      'pesajes',
+      'pesajes_de_lote',
       'potreros',
       'productos_sanitarios',
       'propiedades_de_animales',
       'razas',
+      'servicios',
+      'traslados',
       'ubicaciones',
     ]);
     expect(tablas.every(({ relrowsecurity }) => relrowsecurity)).toBe(true);

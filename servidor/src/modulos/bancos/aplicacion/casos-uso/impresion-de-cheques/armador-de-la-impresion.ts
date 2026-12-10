@@ -166,6 +166,7 @@ function datosParaArmar(cheque: ChequeParaImprimir, lugar: string): DatosParaImp
     lugar,
     beneficiario: movimiento.beneficiario,
     montoCentavos: movimiento.montoCentavos,
+    moneda: movimiento.moneda,
     concepto: movimiento.conceptoNombre,
     noNegociable: cheque.noNegociable,
     paraAbonoEnCuenta: movimiento.paraAbonoEnCuenta,

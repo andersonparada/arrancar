@@ -18,6 +18,13 @@ describe('el módulo Ganadería', () => {
     expect(claves.some((clave) => clave.endsWith('.gestionar'))).toBe(false);
   });
 
+  it('la sanidad declara un permiso por acción real, sin editar, y forzar un retiro tiene el suyo', () => {
+    for (const accion of ['ver', 'crear', 'anular', 'eliminar'])
+      expect(claves).toContain(`ganaderia.sanidad.${accion}`);
+    expect(claves).not.toContain('ganaderia.sanidad.editar');
+    expect(claves).toContain('ganaderia.retiros.forzar');
+  });
+
   it('los establecimientos solo se exportan: son pocas filas y no se importan', () => {
     expect(claves).toContain('ganaderia.establecimientos.exportar');
     expect(claves).not.toContain('ganaderia.establecimientos.importar');
@@ -28,15 +35,26 @@ describe('el módulo Ganadería', () => {
 
     expect(tablas.sort()).toEqual([
       'ganaderia.animales',
+      'ganaderia.animales_en_lotes',
+      'ganaderia.aplicaciones',
       'ganaderia.cambios_de_identificacion',
       'ganaderia.categorias_de_animales',
+      'ganaderia.diagnosticos',
       'ganaderia.establecimientos',
       'ganaderia.fierros',
       'ganaderia.fierros_de_animales',
+      'ganaderia.jornadas',
+      'ganaderia.lactancias',
+      'ganaderia.lotes',
+      'ganaderia.partos',
+      'ganaderia.pesajes',
+      'ganaderia.pesajes_de_lote',
       'ganaderia.potreros',
       'ganaderia.productos_sanitarios',
       'ganaderia.propiedades_de_animales',
       'ganaderia.razas',
+      'ganaderia.servicios',
+      'ganaderia.traslados',
       'ganaderia.ubicaciones',
     ]);
   });

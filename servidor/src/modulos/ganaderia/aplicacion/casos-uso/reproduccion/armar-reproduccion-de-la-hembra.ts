@@ -1,0 +1,79 @@
+import { estadoReproductivo, type EventosParaElEstado } from '../../../dominio/estado-reproductivo.js';
+import { indicadoresDeLaHembra } from '../../../dominio/indicadores-reproductivos.js';
+import type { Lactancia } from '../../../dominio/lactancia.js';
+import { cuentaComoParto } from '../../../dominio/reglas-del-parto.js';
+import type { DiagnosticoDto, PartoDto, ReproduccionDeLaHembraDto, ServicioDto } from '../../dto/reproduccion.dto.js';
+
+/** Todo lo reproductivo que se leyó de la hembra. */
+export interface EventosDeLaHembra {
+  servicios: ServicioDto[];
+  diagnosticos: DiagnosticoDto[];
+  partos: PartoDto[];
+  lactancias: Lactancia[];
+}
+
+/** La hembra tal como la necesita el armado: su nacimiento y el día de hoy. */
+export interface ContextoDeLaHembra {
+  hembraId: string;
+  fechaDeNacimiento: string | null;
+  hoy: string;
+}
+
+const porFecha = <T extends { fecha: string }>(filas: readonly T[]): T[] =>
+  [...filas].sort((a, b) => a.fecha.localeCompare(b.fecha));
+
+const masReciente = (fechas: readonly string[]): string | null => [...fechas].sort().at(-1) ?? null;
+
+/** Lo último que se sabe de la hembra, de lo vigente: los partos anulados no cuentan. */
+function eventosParaElEstado(eventos: EventosDeLaHembra, partosVigentes: PartoDto[]): EventosParaElEstado {
+  const diagnostico = porFecha(eventos.diagnosticos).at(-1);
+  const parto = porFecha(partosVigentes).at(-1);
+  const secadas = eventos.lactancias.flatMap((l) => (l.motivoDeCierre === 'secado' && l.hasta ? [l.hasta] : []));
+  return {
+    ultimoServicio: masReciente(eventos.servicios.map((s) => s.fecha)),
+    ultimoDiagnostico: diagnostico ? { fecha: diagnostico.fecha, resultado: diagnostico.resultado } : null,
+    ultimoParto: parto ? { fecha: parto.fecha, tipo: parto.tipo } : null,
+    ultimoSecado: masReciente(secadas),
+  };
+}
+
+/**
+ * La fecha probable de la última preñez confirmada, mientras la hembra siga preñada (o seca, esperando el parto). Solo
+ * cuentan los diagnósticos posteriores al último parto vigente: uno anterior ya se cumplió con ese parto.
+ */
+export function fechaProbableVigente(
+  estado: string,
+  diagnosticos: Pick<DiagnosticoDto, 'fecha' | 'resultado' | 'fechaProbableDeParto'>[],
+  ultimoParto: string | null,
+): string | null {
+  if (estado !== 'prenada' && estado !== 'seca') return null;
+  const vigentes = diagnosticos.filter(
+    (d) => d.resultado === 'prenada' && (ultimoParto === null || d.fecha > ultimoParto),
+  );
+  const confirmados = porFecha(vigentes);
+  return confirmados.at(-1)?.fechaProbableDeParto ?? null;
+}
+
+/** Arma lo que ve la pantalla: los eventos, el estado derivado de ellos (no se guarda), la fecha probable y los indicadores. */
+export function armarReproduccionDeLaHembra(
+  contexto: ContextoDeLaHembra,
+  eventos: EventosDeLaHembra,
+): ReproduccionDeLaHembraDto {
+  const vigentes = eventos.partos.filter((p) => p.estado === 'vigente');
+  const estado = estadoReproductivo(eventosParaElEstado(eventos, vigentes));
+  return {
+    hembraId: contexto.hembraId,
+    estado,
+    fechaProbableDeParto: fechaProbableVigente(estado, eventos.diagnosticos, masReciente(vigentes.map((p) => p.fecha))),
+    lactanciaVigente: eventos.lactancias.find((l) => l.hasta === null) ?? null,
+    ...eventos,
+    indicadores: indicadoresDeLaHembra({
+      fechaDeNacimiento: contexto.fechaDeNacimiento,
+      partos: vigentes.filter((p) => cuentaComoParto(p.tipo)).map((p) => p.fecha),
+      servicios: eventos.servicios.map((s) => s.fecha),
+      diagnosticos: eventos.diagnosticos,
+      ultimaLactancia: porFecha(eventos.lactancias.map((l) => ({ ...l, fecha: l.desde }))).at(-1) ?? null,
+      hoy: contexto.hoy,
+    }),
+  };
+}

@@ -1,5 +1,5 @@
 /**
- * PL-0b y PL-CR: lo que las migraciones 0046 y 0048 hacen con los conceptos de sistema de Planilla: converge a la semilla de dominio,
+ * PL-0b y PL-CR: lo que las migraciones 0047 y 0049 hacen con los conceptos de sistema de Planilla: converge a la semilla de dominio,
  * adopta un concepto sin clave con el mismo nombre (aunque cambie mayúsculas, acentos o espacios), no duplica ni
  * pisa uno que ya tiene la clave, es repetible y no toca empresas sin catálogo.
  */
@@ -13,8 +13,8 @@ import { conceptoGeneral } from './soporte/escenarios-de-bancos.js';
 import { darDeAltaCuenta, type CuentaDePrueba } from './soporte/escenarios.js';
 
 const MIGRACIONES = [
-  new URL('../modulos/bancos/migraciones/0046_conceptos_de_planilla.sql', import.meta.url),
-  new URL('../modulos/bancos/migraciones/0048_grupos_de_planilla_del_flujo.sql', import.meta.url),
+  new URL('../modulos/bancos/migraciones/0047_conceptos_de_planilla.sql', import.meta.url),
+  new URL('../modulos/bancos/migraciones/0049_grupos_de_planilla_del_flujo.sql', import.meta.url),
 ];
 const CLAVES = [
   'pago_de_planilla',
@@ -79,7 +79,7 @@ beforeAll(async () => {
   await conceptoGeneral(cuenta.propietario);
 });
 
-describe('migración 0046: conceptos de sistema de Planilla', () => {
+describe('migración 0047: conceptos de sistema de Planilla', () => {
   it('sobre un catálogo sin ellos, deja los ocho como la semilla de dominio y es repetible', async () => {
     await borrarLosDePlanilla(cuenta.empresaId);
     await correrMigracion();
@@ -147,8 +147,8 @@ describe('migración 0046: conceptos de sistema de Planilla', () => {
   });
 });
 
-describe('migración 0048: grupos del flujo de las retenciones y el faltante de planilla', () => {
-  it('pasa los grupos de la 0046 a los del contador y respeta el que la empresa ya cambió', async () => {
+describe('migración 0049: grupos del flujo de las retenciones y el faltante de planilla', () => {
+  it('pasa los grupos de la 0047 a los del contador y respeta el que la empresa ya cambió', async () => {
     await borrarLosDePlanilla(cuenta.empresaId);
     await correrMigracion();
     const poner = (clave: string, grupo: string) =>

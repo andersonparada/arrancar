@@ -61,9 +61,11 @@ export abstract class RegistroConOrigen<Datos extends DatosDeOrdenConOrigen> {
    */
   async ejecutar(operador: Operador, orden: Datos): Promise<RespuestaDeOrdenDeInventarios> {
     const { unidadDeTrabajo, publicadorEventos } = this.dependencias;
-    const { respuesta, eventos } = await unidadDeTrabajo.ejecutar(operador, () => this.registrar(operador, orden));
-    await publicadorEventos.publicar(eventos);
-    return respuesta;
+    return unidadDeTrabajo.ejecutar(operador, async () => {
+      const { respuesta, eventos } = await this.registrar(operador, orden);
+      await publicadorEventos.publicar(eventos);
+      return respuesta;
+    });
   }
 
   private async registrar(operador: Operador, orden: Datos): Promise<Resultado> {

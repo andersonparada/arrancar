@@ -1,11 +1,15 @@
 import { Identificador } from '../../core/compartido/dominio/identificador.js';
 import { aCentavos } from './centavos.js';
+import { copiarConversion, enQuetzales, type ConversionDeMovimiento } from './conversion-de-movimiento.js';
 import { MontoInvalido, MotivoDeAnulacionInvalido } from './errores.js';
 import { AbonoEnCuentaSoloEnCheque } from './errores-de-impresion.js';
 import type { DatosDeIntereses } from './intereses.js';
 import type { OrigenDeMovimiento } from './origen-de-movimiento.js';
 import type { ParteDeApertura } from './partes-de-apertura.js';
 import type { DatosDeMovimiento, PropiedadesDeMovimiento } from './propiedades-de-movimiento.js';
+
+/** Lo que cambia al convertir el saldo global de antes en el saldo del estado de cuenta. */
+export type DatosDelSaldoDelBanco = Pick<DatosDeMovimiento, 'tipo' | 'fecha' | 'monto'>;
 
 /** Los vínculos que no llegan del usuario: los pone quien arma el movimiento. */
 export interface VinculosDeUnMovimiento {
@@ -16,6 +20,8 @@ export interface VinculosDeUnMovimiento {
   apertura?: { parte: ParteDeApertura; saldoInicialId: string };
   /** Solo un cheque puede llevarla (la casilla «Para abono en cuenta» de quien lo emite); por omisión, no. */
   paraAbonoEnCuenta?: boolean;
+  /** La moneda de la cuenta, el tipo y el equivalente en quetzales; sin ella el movimiento es en quetzales. */
+  conversion?: ConversionDeMovimiento;
 }
 
 /** @throws AbonoEnCuentaSoloEnCheque si pide «para abono en cuenta» sin ser un cheque. */
@@ -30,10 +36,18 @@ export function datosValidos(datos: DatosDeMovimiento): DatosDeMovimiento & Requ
   return { ...datos, interesBruto: datos.interesBruto ?? null, isrRetenido: datos.isrRetenido ?? null };
 }
 
-/** Los datos corregidos sobre las propiedades: la cuenta y `saldoInicial` no cambian. @throws MontoInvalido */
-export function corregirDatos(propiedades: PropiedadesDeMovimiento, datos: DatosDeMovimiento): PropiedadesDeMovimiento {
+/**
+ * Los datos corregidos sobre las propiedades: la cuenta y `saldoInicial` no cambian. Corregir el monto o la fecha vuelve a
+ * calcular la moneda: `conversion` es la nueva (sin ella, el movimiento es en quetzales). @throws MontoInvalido
+ */
+export function corregirDatos(
+  propiedades: PropiedadesDeMovimiento,
+  datos: DatosDeMovimiento,
+  conversion?: ConversionDeMovimiento,
+): PropiedadesDeMovimiento {
   const { cuentaBancariaId, saldoInicial } = propiedades;
-  return { ...propiedades, ...datosValidos({ ...datos, cuentaBancariaId, saldoInicial }) };
+  const validos = datosValidos({ ...datos, cuentaBancariaId, saldoInicial });
+  return { ...propiedades, ...validos, ...(conversion ?? enQuetzales(validos.monto)) };
 }
 
 const MAXIMO_DEL_MOTIVO = 500;
@@ -80,6 +94,7 @@ export function propiedadesDeUnMovimientoNuevo(
     revierteAId: vinculos.revierteAId ?? null,
     numero: null,
     anioDeNumero: 0,
+    ...copiarConversion(vinculos.conversion ?? enQuetzales(datos.monto)),
     ...origenDe(vinculos),
     ...aperturaDe(vinculos),
     paraAbonoEnCuenta: exigirAbonoEnCuentaSoloEnCheque(datos.tipo, vinculos.paraAbonoEnCuenta ?? false),

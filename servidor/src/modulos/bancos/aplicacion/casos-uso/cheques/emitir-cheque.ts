@@ -6,7 +6,11 @@ import { TIPO_TARJETA } from '../../../dominio/datos-de-tarjeta.js';
 import { TarjetaSinCheques } from '../../../dominio/errores-de-tarjeta.js';
 import { referenciaAutomaticaDeCheque, type Cheque } from '../../../dominio/cheque.js';
 import type { Chequera } from '../../../dominio/chequera.js';
+import type { ConversionDeMovimiento } from '../../../dominio/conversion-de-movimiento.js';
+import { PosfechadoEnMonedaExtranjera } from '../../../dominio/errores-de-moneda.js';
 import { Movimiento } from '../../../dominio/movimiento.js';
+import { MONEDA_BASE } from '../../../../core/monedas/dominio/moneda.js';
+import type { AvisoDeBancos } from '../../../../core/contratos/bancos.contratos.js';
 import type { ChequeEmitidoDto, SolicitudDeEmisionDeCheque } from '../../dto/cheque.dto.js';
 import { AvisoDeFondosDePosfechados } from '../../aviso-de-fondos-de-posfechados.js';
 import type { RepartoResuelto } from '../../desglose-de-movimientos.js';
@@ -16,6 +20,8 @@ interface MovimientoRevisado {
   movimiento: Movimiento;
   /** El reparto por concepto, solo si lo emite otro módulo (con `origen`). */
   reparto: RepartoResuelto | null;
+  /** Lo que se avisa del tipo de cambio (se usó uno anterior al de la fecha). */
+  avisosDeMoneda: AvisoDeBancos[];
 }
 
 /**
@@ -36,6 +42,8 @@ export class EmitirCheque {
    * @throws ChequeNoDisponible si el cheque no está disponible.
    * @throws ChequeraInactiva si su chequera está inactiva; CuentaBancariaInactiva si la cuenta está inactiva.
    * @throws BeneficiarioObligatorio si no se escribió el beneficiario.
+   * @throws PosfechadoEnMonedaExtranjera si la fecha es posterior a hoy y la cuenta es en moneda extranjera.
+   * @throws MonedaDeLaCuentaDistinta, TipoDeCambioNoDisponible o TipoAnteriorSinConfirmar si la moneda de la cuenta no cuadra.
    * @throws ConceptoObligatorio, ConceptoDeSistemaNoSeElige, ConceptoReservadoPorSuModulo, ConceptoInactivo o ConceptoIncompatible.
    * @throws RequiereAprobacion si el cheque pide aprobación (`bancos.aprobaciones.*`): se envía como solicitud.
    * @throws SaldoInicialNoEsElPrimero, MovimientoAntesDelSaldoInicial o SaldoInsuficiente.
@@ -48,15 +56,15 @@ export class EmitirCheque {
       const chequera = await this.chequeraActiva(cheque.instantanea().chequeraId);
       const { cuentaBancariaId } = chequera.instantanea();
       if (!(await consultasMovimientos.cuentaEstaActiva(cuentaBancariaId))) throw new CuentaBancariaInactiva();
-      if ((await consultasMovimientos.perfilDe(cuentaBancariaId)).tipo === TIPO_TARJETA) throw new TarjetaSinCheques();
+      await this.exigirCuentaDeCheques(operador, { cuentaBancariaId, fecha: solicitud.fecha });
       await this.exigirSinAprobacion(operador, solicitud);
 
-      const { movimiento, reparto } = await this.nuevoMovimientoRevisado(operador, solicitud, { chequera, cheque });
-      const avisos = await this.fondos.avisos(operador, {
-        cuentaBancariaId,
-        fecha: solicitud.fecha,
-        monto: solicitud.monto,
-      });
+      const revisado = await this.nuevoMovimientoRevisado(operador, solicitud, { chequera, cheque });
+      const { movimiento, reparto } = revisado;
+      const avisos = [
+        ...revisado.avisosDeMoneda,
+        ...(await this.fondos.avisos(operador, { cuentaBancariaId, fecha: solicitud.fecha, monto: solicitud.monto })),
+      ];
 
       cheque.emitir(movimiento.id.valor, solicitud.noNegociable);
       await repositorioMovimientos.agregar(movimiento);
@@ -66,6 +74,21 @@ export class EmitirCheque {
       await this.dependencias.eventos.registrado(operador, emitido);
       return { ...emitido, avisos };
     });
+  }
+
+  /**
+   * Una tarjeta de crédito no tiene cheques, y en moneda extranjera no se emiten posfechados: el tipo de cambio de su
+   * fecha todavía no existe (PU-11).
+   */
+  private async exigirCuentaDeCheques(
+    operador: Operador,
+    { cuentaBancariaId, fecha }: { cuentaBancariaId: string; fecha: string },
+  ): Promise<void> {
+    const { tipo, moneda } = await this.dependencias.consultasMovimientos.perfilDe(cuentaBancariaId);
+    if (tipo === TIPO_TARJETA) throw new TarjetaSinCheques();
+    if (moneda !== MONEDA_BASE && fecha > (await this.dependencias.reloj.hoy(operador))) {
+      throw new PosfechadoEnMonedaExtranjera(moneda);
+    }
   }
 
   /** Lo que emite otro módulo y lo que ya aprobó una solicitud no vuelven a pasar por la aprobación. */
@@ -87,6 +110,7 @@ export class EmitirCheque {
       movimientoId: movimiento.id.valor,
       conceptoDelMovimientoId: movimiento.instantanea().conceptoId,
       reparto,
+      montoEnQuetzales: movimiento.instantanea().montoEnQuetzales,
     });
   }
 
@@ -113,10 +137,15 @@ export class EmitirCheque {
     { chequera, cheque }: { chequera: Chequera; cheque: Cheque },
   ): Promise<MovimientoRevisado> {
     const { conceptoId, reparto } = await this.conceptoDelCheque(operador, solicitud);
+    const { avisos: avisosDeMoneda, ...conversion } = await this.convertir(
+      solicitud,
+      chequera.instantanea().cuentaBancariaId,
+    );
     const movimiento = this.nuevoMovimiento(operador, solicitud, {
       chequera,
       numeroDeCheque: cheque.instantanea().numero,
       conceptoId,
+      conversion,
     });
     const { cuentaBancariaId } = chequera.instantanea();
     await this.dependencias.reglas.revisar(operador, {
@@ -125,7 +154,19 @@ export class EmitirCheque {
       fechas: [solicitud.fecha],
       diferencia: movimiento.efectoEnCentavos,
     });
-    return { movimiento, reparto };
+    return { movimiento, reparto, avisosDeMoneda };
+  }
+
+  private convertir(solicitud: SolicitudDeEmisionDeCheque, cuentaBancariaId: string) {
+    const { fecha, monto, confirmarTipoAnterior, monedaEsperada, acordado } = solicitud;
+    return this.dependencias.conversion.delMovimiento({
+      cuentaBancariaId,
+      fecha,
+      monto,
+      confirmarTipoAnterior,
+      monedaEsperada,
+      acordado,
+    });
   }
 
   /** @throws RecursoNoEncontrado si la chequera no existe; ChequeraInactiva si está inactiva. */
@@ -139,22 +180,39 @@ export class EmitirCheque {
   private nuevoMovimiento(
     operador: Operador,
     solicitud: SolicitudDeEmisionDeCheque,
-    { chequera, numeroDeCheque, conceptoId }: { chequera: Chequera; numeroDeCheque: number; conceptoId: string },
+    {
+      chequera,
+      numeroDeCheque,
+      conceptoId,
+      conversion,
+    }: { chequera: Chequera; numeroDeCheque: number; conceptoId: string; conversion: ConversionDeMovimiento },
   ): Movimiento {
     const { cuentaBancariaId, serie } = chequera.instantanea();
     const referencia = solicitud.referencia?.trim() || referenciaAutomaticaDeCheque(serie, numeroDeCheque);
-    const datos = {
-      cuentaBancariaId,
-      tipo: 'cheque' as const,
-      fecha: solicitud.fecha,
-      monto: solicitud.monto,
-      saldoInicial: false,
-      referencia,
-      beneficiario: solicitud.beneficiario.trim(),
-      observaciones: solicitud.observaciones,
-      conceptoId,
+    const datos = datosDelCheque(solicitud, { cuentaBancariaId, referencia, conceptoId });
+    const vinculos = {
+      origen: solicitud.origen,
+      paraAbonoEnCuenta: solicitud.paraAbonoEnCuenta ?? false,
+      conversion,
     };
-    const vinculos = { origen: solicitud.origen, paraAbonoEnCuenta: solicitud.paraAbonoEnCuenta ?? false };
     return Movimiento.crear(Identificador.desde<'Empresa'>(operador.empresaId), datos, vinculos);
   }
+}
+
+/** Los datos del movimiento de un cheque: siempre un `cheque` que no es saldo inicial. */
+function datosDelCheque(
+  solicitud: SolicitudDeEmisionDeCheque,
+  { cuentaBancariaId, referencia, conceptoId }: { cuentaBancariaId: string; referencia: string; conceptoId: string },
+) {
+  return {
+    cuentaBancariaId,
+    tipo: 'cheque' as const,
+    fecha: solicitud.fecha,
+    monto: solicitud.monto,
+    saldoInicial: false,
+    referencia,
+    beneficiario: solicitud.beneficiario.trim(),
+    observaciones: solicitud.observaciones,
+    conceptoId,
+  };
 }

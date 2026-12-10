@@ -34,8 +34,17 @@ async function exigirAjustesSiHayDiferencias(
   if (pide && !solicitud.contexto?.permisos.has('cuentas-por-pagar.ajustes.crear')) throw new AccesoDenegado();
 }
 
+/** Cada forma de pago pide su permiso: la tarjeta, `pagos.pagar-con-tarjeta`; el cheque y la nota de débito, `pagos.emitir`. */
+async function exigirPermisoDeLaForma(solicitud: FastifyRequest<{ Body: PagoSolicitado }>): Promise<void> {
+  const permiso =
+    solicitud.body?.forma === 'tarjeta'
+      ? 'cuentas-por-pagar.pagos.pagar-con-tarjeta'
+      : 'cuentas-por-pagar.pagos.emitir';
+  if (!solicitud.contexto?.permisos.has(permiso)) throw new AccesoDenegado();
+}
+
 /**
- * Pagar con cheque o nota de débito (`pagos.emitir`) o ligar una nota ya registrada (`pagos.ligar-notas-de-debito`), con `ajustes.crear` si trae diferencias, anular, reaplicar y saldar la
+ * Pagar con cheque o nota de débito (`pagos.emitir`) o con tarjeta (`pagos.pagar-con-tarjeta`) o ligar una nota ya registrada (`pagos.ligar-notas-de-debito`), con `ajustes.crear` si trae diferencias, anular, reaplicar y saldar la
  * diferencia de un pago (`pagos.anular`, `pagos.reaplicar`, `ajustes.crear`) y lo que la ventana de pago consulta (`pagos.ver`): proveedores por pagar, medios de pago y lo que se puede pagar de un proveedor.
  */
 export function rutasDePagos(controlador: PagosControlador): FastifyPluginAsyncZod {
@@ -75,7 +84,7 @@ function consultas(app: FastifyInstance, controlador: PagosControlador): void {
 function cambios(app: FastifyInstance, controlador: PagosControlador): void {
   app.post(`${RUTA}/pagos`, {
     schema: { tags, body: esquemaPago },
-    preHandler: [proteger({ permiso: 'cuentas-por-pagar.pagos.emitir' }), exigirAjustesSiHayDiferencias],
+    preHandler: [proteger({ modulo: 'cuentas-por-pagar' }), exigirPermisoDeLaForma, exigirAjustesSiHayDiferencias],
     handler: controlador.registrar,
   });
   app.post(`${RUTA}/pagos/:id/anular`, {

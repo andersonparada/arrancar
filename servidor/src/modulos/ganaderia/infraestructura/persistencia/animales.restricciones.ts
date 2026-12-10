@@ -1,5 +1,13 @@
 import { sql } from 'drizzle-orm';
-import { check, foreignKey, index, unique, uniqueIndex, type AnyPgColumn } from 'drizzle-orm/pg-core';
+import {
+  check,
+  foreignKey,
+  index,
+  unique,
+  uniqueIndex,
+  type AnyPgColumn,
+  type ForeignKeyBuilder,
+} from 'drizzle-orm/pg-core';
 import { enSql, textoRecortado } from '../../../core/base-datos/restricciones.js';
 import { localidades } from '../../../empresas/infraestructura/persistencia/localidades.tablas.js';
 import { parcelas } from '../../../parcelas/infraestructura/persistencia/parcelas.tablas.js';
@@ -12,6 +20,8 @@ import {
   SEXOS,
 } from '../../dominio/datos-del-animal.js';
 import { ESPECIES } from '../../dominio/especies.js';
+import { lotes } from './lotes.tablas.js';
+import { partos } from './partos.tablas.js';
 import { razas } from './razas.tablas.js';
 
 /** Las columnas de `animales` que usan sus restricciones (la tabla se pasa a sí misma). */
@@ -68,7 +78,7 @@ const llavesDeFiliacion = (t: Columnas) => [
 ];
 
 /** Todas las llaves compuestas llevan `empresa_id`: un animal nunca cruza de empresa. */
-export function llavesDeAnimal(t: Columnas) {
+export function llavesDeAnimal(t: Columnas): ForeignKeyBuilder[] {
   return [
     ...llavesDeFiliacion(t),
     foreignKey({
@@ -81,6 +91,18 @@ export function llavesDeAnimal(t: Columnas) {
       name: 'animales_parcela_fk',
       columns: [t.parcelaId, t.empresaId, t.localidadId],
       foreignColumns: [parcelas.id, parcelas.empresaId, parcelas.localidadId],
+    }),
+    // Igual el lote: un animal solo está en un lote de su finca.
+    foreignKey({
+      name: 'animales_lote_fk',
+      columns: [t.loteId, t.empresaId, t.localidadId],
+      foreignColumns: [lotes.id, lotes.empresaId, lotes.localidadId],
+    }),
+    // La cría nacida de un parto (origen `nacimiento`): el parto no se borra, se anula.
+    foreignKey({
+      name: 'animales_parto_fk',
+      columns: [t.partoId, t.empresaId],
+      foreignColumns: [partos.id, partos.empresaId],
     }),
   ];
 }
@@ -106,6 +128,9 @@ const indicesDeAnimal = (t: Columnas) => [
   index('animales_parcela_idx')
     .on(t.empresaId, t.parcelaId)
     .where(sql`${t.estado} = 'en_hato'`),
+  index('animales_lote_idx')
+    .on(t.empresaId, t.loteId)
+    .where(sql`${t.estado} = 'en_hato' and ${t.loteId} is not null`),
   index('animales_madre_idx')
     .on(t.madreId)
     .where(sql`${t.madreId} is not null`),

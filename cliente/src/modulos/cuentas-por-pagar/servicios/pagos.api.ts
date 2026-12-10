@@ -33,6 +33,7 @@ export const LIMITE_DE_PAGINA = 200;
 const RUTA_POR_FORMA: Record<FormaDePagoNuevo, string> = {
   cheque: `${RUTA}/pagos`,
   nota_de_debito: `${RUTA}/pagos`,
+  tarjeta: `${RUTA}/pagos`,
   nota_ligada: `${RUTA}/pagos/ligar`,
   cuenta_de_apertura: `${RUTA}/pagos/apertura`,
   cheque_de_apertura: `${RUTA}/pagos/cheque-de-apertura`,
@@ -55,8 +56,12 @@ export class ApiPagos {
     return this.http.obtener<ParaPagar>(`${RUTA}/proveedores/${proveedorId}/para-pagar`, { ...filtro });
   }
 
-  medios(fecha?: string) {
-    return this.http.obtener<MediosDePago>(`${RUTA}/pagos/medios`, fecha ? { fecha } : {});
+  /** Las cuentas de Bancos para pagar; con `conTarjetas` salen también las tarjetas de crédito (forma «Tarjeta»). */
+  medios(fecha?: string, conTarjetas = false) {
+    return this.http.obtener<MediosDePago>(`${RUTA}/pagos/medios`, {
+      ...(fecha ? { fecha } : {}),
+      ...(conTarjetas ? { conTarjetas: 'true' } : {}),
+    });
   }
 
   /** Las más recientes con algo disponible (acotadas por cuenta y fechas), hasta el máximo del servidor. */

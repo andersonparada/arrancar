@@ -1016,7 +1016,7 @@ Todos llevan `empresaId`, `localidadId`, `cicloId`, `cultivoId`, `claseDeCiclo` 
 |---|---|
 | `cultivos.jornales_devengados` / `jornales_anulados` | `laborId`, `montoCentavos`, `cargaLaboralCentavos` |
 | `cultivos.depreciacion_cargada` / `cargo_de_depreciacion_anulado` | `cargoId`, `activoFijoId`, `claseDeActivoId`, `aBolsa`, `montoCentavos` |
-| `cultivos.insumos_aplicados` / `aplicacion_anulada` | `aplicacionId`, `documentoDeInventarioId`, renglones `{ movimientoId, articuloId, tipoDeInventario, costoCentavos }` |
+| `cultivos.insumos_aplicados` / `aplicacion_anulada` | `aplicacionId`, `documentoDeInventarioId`, renglones `{ movimientoId, articuloId, tipoDeInventario, costoCentavos, variacionCentavos }` |
 | `cultivos.insumos_recalculados` | `aplicacionId`, `diferenciaCentavos`, `tratamiento` (`al_ciclo` / `a_variacion`) |
 | `cultivos.costo_asignado` / `asignacion_anulada` | `asignacionId`, `origen`, `conceptoDeGastoId` o `conceptoBancarioId`, `aBolsa`, `montoCentavos` |
 | `cultivos.reparto_registrado` / `reparto_anulado` | `repartoId`, `mes`, `deCierre`, `noAbsorbidoCentavos`, líneas `{ cicloId, cultivoId, claseDeCiclo, montoCentavos }` |
@@ -1270,11 +1270,11 @@ igual cada uno tiene su prueba con un usuario de una sola localidad.
 | **CU-1** | **Hecho (servidor, 2026-12-08; decisiones al final).** Esqueleto `cultivos` (`dependeDe`, `usaTablasDe`), configuración (con los factores de §22.1), permisos, catálogos (`0000`) con semillas (Papaya, rubros y tipos de labor de §22.4), `tratamiento_de_siembra`, destinos, productos con destino, `cuenta_en_produccion` y merma, **jornaleros**, datos de insumos, Excel, `restricciones-de-cultivos.ts`; prueba de llaves entre esquemas | backend | — | CU-P4, CU-P27, CU-P28 |
 | CU-1c | **Hecho (2026-12-09; decisiones al final).** Catálogos (generador), Cultivos con variedades, productos y tratamiento; Destinos y Jornaleros (§22.8) | frontend | CU-1 | — |
 | **CU-2** | Plantaciones, ciclos (con clase `productivo`, `destino_id` y `dividido_de_ciclo_id`, §22.2 y §22.3), parcelas de ciclos, presupuesto (`0001`); área y uso con la orden de Parcelas, candado por parcela, los cuatro avisos de Parcelas; copiar e importar presupuesto; Excel de ciclos y plantaciones (sin saldo inicial); `cultivo_en_uso` y `destino_en_uso` con plantaciones y ciclos; pruebas de concurrencia (dos ciclos a la vez en la misma parcela) | backend | CU-1 | CU-P10 (productos) |
-| CU-2c | Plantaciones y Ciclos (lista, formulario con calculadora de superficie, ficha con Resumen y Presupuesto) | frontend | CU-2, CU-1c | — |
+| CU-2c | **Hecho (2026-12-09; decisiones al final).** Plantaciones y Ciclos (lista, formulario con calculadora de superficie, ficha con Resumen y Presupuesto) | frontend | CU-2, CU-1c | — |
 | **CU-3** | Auxiliar `costos_del_ciclo` (único con `ciclo_id`, §22.3), labores (prestaciones y cuotas sobre el salario sin bonificación, jornales en el IGSS, avisos de §22.1) y trabajadores con jornalero, afiliación y `localidad_id` (`0002`), eventos de jornales, `GET /campo/recientes`; tabla de `costos.ver` ruta por ruta (§10.1) con su prueba; funciones de eliminar ciclo y plantación; prueba de privilegios de **todas** las tablas de §5.18; `tipo_de_labor_en_uso` y `jornalero_en_uso` con las labores | backend | CU-2 | CU-P2, CU-P9, CU-P21, CU-P28 |
-| CU-3c | Campo y Registrar labor (celular, con jornales en el IGSS y jornaleros, §22.8), lista de labores, pestañas Labores y Costos | frontend | CU-3, CU-2c | — |
+| CU-3c | **Hecho (2026-12-09; decisiones al final).** Campo y Registrar labor (celular, con jornales en el IGSS y jornaleros, §22.8), lista de labores, pestañas Labores y Costos | frontend | CU-3, CU-2c | — |
 | **CU-4** | Aplicaciones (`0003`) con las órdenes de Inventarios, carencia, escucha de `core.eventos_registrados` (recálculos) por las funciones `security definer` e `inventarios.documento_por_anular`; prueba con un operador sin la localidad (S-1) | backend | CU-3, REC-2 | CU-P12, CU-P22 |
-| CU-4c | Aplicar insumos y lista | frontend | CU-4, CU-3c | — |
+| CU-4c | **Hecho (2026-12-09; decisiones al final).** Aplicar insumos y lista, pestaña Insumos del ciclo | frontend | CU-4, CU-3c | — |
 | **CU-5** | Asignaciones y bandeja (`0004`) con fecha del origen, misma localidad, sin pagos de jornales, permisos del módulo dueño; avisos del libro y de Bancos por funciones `security definer` (prueba con un operador sin la localidad); `requiere_*` con los módulos apagados | backend | CU-3 | CU-P20 |
 | CU-5c | Asignar costos (bandeja) con los avisos | frontend | CU-5 | — |
 | **CU-6** | Bolsa común y repartos (`0005`) sobre superficie útil, no absorbido y reparto de cierre | backend | CU-5 | CU-P5, CU-P16 |
@@ -1874,3 +1874,94 @@ anotado para su adenda; ver CU-P30):
 - Pendientes: selector de tercero del jornalero.
 - Unión con `main` (2026-12-09): la migración de Bancos de CU-0d pasó a `0044` (la `0043` de cheques ya estaba en `main`) y el costo
   `de_otro_modulo` no cuenta como movimiento al anular un activo con origen (la regla de CT-11 lo habría bloqueado).
+
+### CU-2 hecho (2026-12-09, servidor)
+
+- Migraciones `cultivos/0003_cu2_plantaciones_y_ciclos` (plantaciones, ciclos con `clase`, `destino_id`, `dividido_de_ciclo_id` y
+  `asociado_a_ciclo_id`, parcelas de plantaciones y de ciclos, renglones de presupuesto; una sola formación viva por plantación) y
+  `0004_cu2_auditoria_permanente` (`cultivos.ciclos` y `cultivos.plantaciones` en `core.recursos_de_auditoria_permanente`). La numeración
+  no es `0001` como decía la tabla de pasos: CU-1 ya usó `0000` y `0001`/`0002`.
+- **Área y uso**: `ValidadorDeAreaSembrada` toma el candado `pg_advisory_xact_lock` por parcela (en orden de id), lee la parcela con la
+  orden `parcelas.obtener_parcela_en_fecha` (activa, misma localidad, uso de cultivo que admite la clase, superficie útil medida) y
+  rechaza con `area_sembrada_mayor_que_util` (422) lo que no cabe; un ciclo asociado no suma área. Probado con dos ciclos y dos plantaciones
+  a la vez en la misma parcela: uno entra y el otro falla.
+- **Los cuatro avisos de Parcelas** (`AtenderAvisosDeParcelas`): inactivar, eliminar, cerrar un uso y bajar la superficie útil se niegan si
+  hay un ciclo abierto o una plantación vigente que lo impida (`parcela_con_ciclo_abierto`, `area_sembrada_mayor_que_util`).
+- **Plantaciones**: al crearla abre su ciclo de formación `F-<código>`; `EditarPlantacion` solo cambia lo descriptivo. Pasar a producción,
+  retirar y eliminar ciclo o plantación quedan para CU-3 y CU-8, como estaba planeado.
+- **Presupuesto** por ciclo (`/cultivos/ciclos/:cicloId/presupuesto`): el monto es cantidad por costo unitario en centavos enteros; copiar **suma**
+  los renglones de otro ciclo desplazando los meses por la diferencia entre las siembras; quitar un renglón audita `eliminar` sobre el ciclo.
+  Toda ruta exige además `cultivos.costos.ver` (dos guardias en cadena). El Excel del presupuesto tiene rutas propias por ciclo (el motor
+  común no pasa el ciclo de la ruta a `crear`), con los permisos `cultivos.ciclos.importar` y `.exportar`.
+- **Excel de ciclos y plantaciones**: una fila por parcela; las filas con el mismo código suman su parcela a lo creado. Sin saldo inicial
+  (CU-9). `cultivo_en_uso`, `variedad_en_uso` y `destino_en_uso` ya cuentan plantaciones y ciclos.
+- El generador no encajó (sin alcance por localidad ni tablas hijas): se escribió a mano con la forma de Destinos y de Parcelas.
+- Anular un ciclo hoy no revisa movimientos (no existen); CU-3 suma ese rechazo.
+- Arreglos de la unión con main: Activos fijos publica dentro de la transacción (se quitó `PublicadorEventosTrasConfirmar`), y su
+  `tieneMovimientos` ya no cuenta el costo `de_otro_modulo` (si no, `anular_activo_de_origen` fallaba por CT-11).
+
+### CU-3 hecho (2026-12-09, servidor)
+
+Labores y auxiliar de costos, programados en el servidor:
+
+- Tablas `labores`, `trabajadores_de_labor` y `costos_del_ciclo` (solo se agrega; la anulación suma una fila contraria) con RLS por empresa y alcance de localidades; migraciones `0006` (tablas) y `0007` (funciones `security definer`: `eliminar_ciclo`, `eliminar_plantacion`, `tipo_de_labor_en_uso`, `jornalero_en_uso`, `rubro_en_uso`).
+- Jornales en medios, dinero en centavos, factores en centésimas. Prestaciones y cuotas patronales se calculan sobre la tarifa sin bonificación; las cuotas solo sobre jornales en el IGSS; el detalle por trabajador reparte exacto y el último renglón absorbe el redondeo. Los avisos (§22.1) salen al registrar.
+- La tarifa viene de la configuración de la empresa (`cultivos.jornales.*`); escribir otra exige `cultivos.labores.cambiar-tarifa` y deja lo propuesto y lo confirmado en la auditoría. Sin `costos.ver` la labor viaja sin dinero y `GET /ciclos/:id/costos` responde 403.
+- Eventos `cultivos.jornales_devengados` y `cultivos.jornales_anulados` dentro de la transacción; `GET /cultivos/campo/recientes` (sin bodegas hasta CU-4); eliminar ciclo y plantación con auditoría; un ciclo pasa a `en_curso` al registrar su primera labor.
+- Decisiones: el trabajador no lleva `tercero_id`; el DTO del ciclo aún no trae montos; el aviso del salario mínimo solo se calcula al registrar; una parcela con labores no se quita del ciclo (`parcela_con_labores`).
+
+### CU-2c hecho (2026-12-09, cliente)
+
+- Pantallas de **Plantaciones** y **Ciclos** (Administración): lista con filtros de localidad y estado y Excel; formulario en página
+  (`CamposDePlantacion`, `CamposDeCiclo`) y ficha. La plantación se edita solo en lo descriptivo y su ficha lista su ciclo de
+  formación y campañas. La ficha del ciclo tiene **Resumen** (avisos de qué falta hacer, datos, parcelas) y **Presupuesto** (solo con
+  `cultivos.costos.ver`), y las acciones **Registrar siembra** (con fecha) y **Anular** (con motivo y resumen de lo que pasa).
+- **Calculadora de superficie**: copia de la de Parcelas (`composables/superficie`, con sus pruebas), porque los módulos no se importan
+  entre sí. Cada parcela sembrada se escribe en la unidad que el operador lea (cuerdas, manzanas…), con sus m², ha y mz en vivo, la
+  superficie útil de la parcela como ayuda y la suma de todas. Cada parcela se elige una sola vez y, al cambiar la localidad, se
+  vuelven a elegir. En un ciclo asociado aparece el factor de ocupación.
+- **Presupuesto**: tabla rubro por mes con totales (dentro de su propio contenedor con desplazamiento, la página no se desplaza), y
+  debajo los renglones de cada rubro en tarjetas para el celular. El monto se muestra calculado mientras se escribe cantidad por costo
+  unitario (el que guarda es el servidor). Al elegir una labor el renglón toma su rubro. Quitar confirma con el resumen; copiar de otro
+  ciclo avisa que **suma** y que los meses se corren. Excel del presupuesto con los permisos `cultivos.ciclos.importar/exportar`.
+- Las acciones de la ficha se muestran según el permiso y el estado que manda el servidor (siembra solo en `planificado`; editar y anular
+  mientras esté abierto); el servidor valida igual. Al elegir cultivo en el formulario de plantación solo se ofrecen los que duran (es
+  un filtro de la lista, la regla es del servidor).
+- Pendientes: el renglón del presupuesto no elige artículo de Inventarios (`articuloId` va vacío); «Dividir» y la hoja de costo
+  quedan para CU-6dc y CU-10; sin banderas de acciones posibles en el DTO, el cliente usa el estado.
+### CU-3 hecho (2026-12-09, servidor)
+
+### CU-3c hecho (2026-12-09, cliente)
+
+- Tablas `labores`, `trabajadores_de_labor` y `costos_del_ciclo` (solo se agrega; la anulación suma una fila contraria) con RLS por empresa y alcance de localidades; migraciones `0006` (tablas) y `0007` (funciones `security definer`: `eliminar_ciclo`, `eliminar_plantacion`, `tipo_de_labor_en_uso`, `jornalero_en_uso`, `rubro_en_uso`).
+- Jornales en medios, dinero en centavos, factores en centésimas. Prestaciones y cuotas patronales se calculan sobre la tarifa sin bonificación; las cuotas solo sobre jornales en el IGSS; el detalle por trabajador reparte exacto y el último renglón absorbe el redondeo. Los avisos (§22.1) salen al registrar.
+- La tarifa viene de la configuración de la empresa (`cultivos.jornales.*`); escribir otra exige `cultivos.labores.cambiar-tarifa` y deja lo propuesto y lo confirmado en la auditoría. Sin `costos.ver` la labor viaja sin dinero y `GET /ciclos/:id/costos` responde 403.
+- Eventos `cultivos.jornales_devengados` y `cultivos.jornales_anulados` dentro de la transacción; `GET /cultivos/campo/recientes` (sin bodegas hasta CU-4); eliminar ciclo y plantación con auditoría; un ciclo pasa a `en_curso` al registrar su primera labor.
+- Decisiones: el trabajador no lleva `tercero_id`; el DTO del ciclo aún no trae montos; el aviso del salario mínimo solo se calcula al registrar; una parcela con labores no se quita del ciclo (`parcela_con_labores`).
+
+
+- Pantallas: **Campo** (`/cultivos/campo`, botón grande Labor y los ciclos abiertos que el usuario usó hace poco; los botones de Insumos, Cosecha y Pérdida llegan con sus pasos), **Registrar labor** (`/cultivos/campo/labor`, una columna: ciclo, fecha, labor en seis fichas más un selector con buscador, parcela solo si el ciclo tiene varias, jornales con −/+ de medio en medio, «Anotar cada trabajador» con jornalero del catálogo y aviso de quién no está en el IGSS, «Más datos» plegado: máquina y horas, área, tarifa y observaciones), lista de **Labores** (filtros de ciclo, localidad y fechas; anular con resumen y motivo) y, en la ficha del ciclo, las pestañas **Labores** y **Costos** (auxiliar con el costo real, el total por origen y cada fila; solo con `costos.ver`).
+- Al guardar se ve el número de la labor con los avisos de §22.1 y los botones **Otra igual** (copia ciclo, parcela, fecha y labor) y **Volver al campo**.
+- Cada lista para elegir se pide solo si el usuario puede verla: sin ver ciclos se ofrecen los usados hace poco (sin parcela); sin ver jornaleros no hay detalle por trabajador; sin Activos fijos no hay máquina; la tarifa solo la escribe quien tiene `labores.cambiar-tarifa` y `costos.ver`.
+- Servidor: `GET /cultivos/catalogos` entrega localidades, parcelas y tipos de labor a quien ve o registra labores, y los tipos recientes salen por uso (más usados primero).
+- Pendientes: el trabajador del detalle se elige del catálogo (no se escribe un nombre suelto); sin el permiso de ver ciclos no se elige la parcela; no hay ficha de una labor (solo la tarjeta).
+
+### CU-4 hecho (2026-12-09, servidor)
+
+Aplicaciones de insumos con salida de Inventarios, carencia, dosis y avisos; recálculo de insumos y anulación con rastro. Dónde el código se aparta del diseño, y por qué:
+
+- **`registrar_recalculo_de_insumo` también actualiza `renglones_de_aplicacion.costo`**, además de `aplicaciones.costo_total` (§5.17 decía «y nada más»; §5.18 y S-10 dejan esa tabla sin update). Se hizo así para que el costo del renglón siga igual al del movimiento recosteado; el update solo lo hace esa función, la aplicación nunca actualiza renglones.
+- `aplicaciones` lleva dos columnas más: `rubro_id` (el rubro con que se cargan los costos al auxiliar) y `observaciones`.
+- `aplicaciones_de_movimientos` devuelve además `movimiento_id`, `articulo_id` (migración `0012`), `localidad_id`, `cultivo_id` y `clase_de_ciclo`; ninguna es un monto.
+- **El oyente de `inventarios.documento_por_anular` (§9.1) no se programó**: Inventarios no publica ese aviso. Mientras, el mensaje lo da `DocumentoDeOtroModulo`.
+- **Contrato de eventos para Contabilidad (CU-CT):** `cultivos.insumos_recalculados` lleva `movimientoId`, `articuloId` y `tipoDeInventario` (acreditar el inventario de ese tipo, §9.3). `cultivos.aplicacion_anulada` lleva por renglón `costoCentavos` = lo que cargó el ciclo (costo actual del renglón menos lo llevado a `a_variacion`), igual a la fila contraria del auxiliar, y `variacionCentavos` = lo llevado a variación. Al anular, Inventarios devuelve el insumo al kardex por el costo completo, así que CU-CT debe debitar el inventario por `costoCentavos + variacionCentavos`, acreditar el gasto del ciclo por `costoCentavos` y acreditar `variacion_de_produccion_agricola` por `variacionCentavos` (hoy se da por bueno; **pendiente de validar con `contador-guatemala` antes de CU-CT**). En `insumos_aplicados` la variación es siempre 0.
+- **Recálculo dentro de la transacción (corrección de la revisión de CU-4):** Cultivos escucha `core.eventos_registrados`, que solo avisa el `PublicadorDeEventos` del core. Para que `inventarios.costo_recalculado` le llegue, los casos de uso de Inventarios que registran, anulan, corrigen o recalculan (kardex, recepciones, ventas, traslados, ajustes, saldos iniciales, producción, método de costeo, costos adicionales) ahora publican **dentro** de la transacción con `publicadorDeEventos` (que también deja el bus en memoria para después de confirmar). Solo cierres y deterioros siguen con el bus en memoria porque no recalculan costos. Lo prueba un flujo real por la API: una entrada con fecha anterior cambia `aplicaciones.costo_total` y el auxiliar del ciclo.
+
+### CU-4c hecho (2026-12-09, cliente)
+
+- Pantallas: botón **Insumos** en Campo (y «Aplicar insumos en <ciclo>» en cada ciclo reciente), **Aplicar insumos** (`/cultivos/campo/insumos`, una columna: ciclo, fecha, bodega —la última usada—, labor de la que salen (opcional) o «qué se aplica», parcela si el ciclo tiene varias, área tratada con unidad, insumos y quién aplicó; «Más datos» con responsable técnico y observaciones), lista **Aplicaciones** (filtros de ciclo, localidad y fechas; anular con resumen y motivo) y la pestaña **Insumos** en la ficha del ciclo.
+- Cada insumo se elige de lo que hay en la bodega (nombre, lote y cantidad disponible, por nombre); la cantidad va siempre en la unidad base del artículo. En vivo: dosis por manzana, la recomendada de la ficha del insumo y aviso si la pasa, aviso si pide más de lo que hay y «No cosechar antes del …» (la mayor carencia). Solo orientan: el servidor calcula y devuelve los avisos que quedan en la aplicación.
+- Sin labor, el rubro de costo es el del tipo de labor elegido (solo tipos que aplican insumos); con labor lo toma el servidor de ella. Al guardar se ve el número, lo que salió de la bodega, el costo (solo con `costos.ver`) y los avisos, con «Otra igual» (conserva ciclo, bodega, tipo, área y aplicador) y «Volver al campo».
+- Cada lista se pide solo si el usuario puede verla (bodegas, existencias, fichas de insumos, labores); sin ver existencias la pantalla explica por qué no hay insumos que elegir.
+- Servidor: `GET /cultivos/catalogos` entrega ciclos abiertos, localidades y tipos de labor también a quien ve o registra aplicaciones.
+- Pendientes: la cantidad no se escribe en otra unidad (solo la base); el menú Campo sigue pidiendo `labores.crear` (quien solo aplica entra por Aplicaciones); sin `labores.ver` no hay ciclos ni bodegas «recientes» y se usan los catálogos.

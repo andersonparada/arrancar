@@ -1,0 +1,58 @@
+import { EventoDominio } from '../../core/compartido/dominio/evento-dominio.js';
+import type { EventosDominio } from '../../core/eventos/bus-eventos.js';
+import '../../core/contratos/cultivos.contratos.js';
+
+export type DatosDeJornalesDevengados = EventosDominio['cultivos.jornales_devengados'];
+
+/** Una labor devengó jornales (lo escuchará Contabilidad en CU-CT). */
+export class JornalesDevengados extends EventoDominio<DatosDeJornalesDevengados> {
+  readonly nombre = 'cultivos.jornales_devengados';
+
+  constructor(datos: DatosDeJornalesDevengados) {
+    super(datos);
+  }
+}
+
+export type DatosDeJornalesAnulados = EventosDominio['cultivos.jornales_anulados'];
+
+/** Se anuló una labor: compensa a `JornalesDevengados`. */
+export class JornalesAnulados extends EventoDominio<DatosDeJornalesAnulados> {
+  readonly nombre = 'cultivos.jornales_anulados';
+
+  constructor(datos: DatosDeJornalesAnulados) {
+    super(datos);
+  }
+}
+
+export type DatosDeInsumosAplicados = EventosDominio['cultivos.insumos_aplicados'];
+
+/** Una aplicación sacó insumos de la bodega para el ciclo (lo escuchará Contabilidad en CU-CT). */
+export class InsumosAplicados extends EventoDominio<DatosDeInsumosAplicados> {
+  readonly nombre = 'cultivos.insumos_aplicados';
+
+  constructor(datos: DatosDeInsumosAplicados) {
+    super(datos);
+  }
+}
+
+export type DatosDeAplicacionAnulada = EventosDominio['cultivos.aplicacion_anulada'];
+
+/** Se anuló una aplicación: compensa a `InsumosAplicados`. */
+export class AplicacionAnulada extends EventoDominio<DatosDeAplicacionAnulada> {
+  readonly nombre = 'cultivos.aplicacion_anulada';
+
+  constructor(datos: DatosDeAplicacionAnulada) {
+    super(datos);
+  }
+}
+
+export type DatosDeInsumosRecalculados = EventosDominio['cultivos.insumos_recalculados'];
+
+/** Inventarios recosteó un insumo ya aplicado: la diferencia va al ciclo si está abierto, o a variación si no. */
+export class InsumosRecalculados extends EventoDominio<DatosDeInsumosRecalculados> {
+  readonly nombre = 'cultivos.insumos_recalculados';
+
+  constructor(datos: DatosDeInsumosRecalculados) {
+    super(datos);
+  }
+}

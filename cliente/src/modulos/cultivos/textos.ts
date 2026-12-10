@@ -39,5 +39,37 @@ export const VENTANAS_CULTIVOS = {
     nuevo: 'Nuevo insumo',
     editar: 'Editar datos del insumo',
   },
+  plantaciones: {
+    titulo: 'Plantaciones',
+    descripcion: 'Las siembras de plantas que duran años: café, aguacate. Cada una abre su ciclo de formación.',
+    nuevo: 'Nueva plantación',
+    editar: 'Editar plantación',
+  },
+  ciclos: {
+    titulo: 'Ciclos',
+    descripcion: 'Cada siembra con sus parcelas, sus fechas y su presupuesto.',
+    nuevo: 'Nuevo ciclo',
+    editar: 'Editar ciclo',
+  },
+  campo: {
+    titulo: 'Campo',
+    descripcion: 'Registre lo que se hizo hoy en el campo, rápido y desde el celular.',
+  },
+  registrarLabor: {
+    titulo: 'Registrar labor',
+    descripcion: 'Qué se hizo, en qué ciclo y cuántos jornales.',
+  },
+  labores: {
+    titulo: 'Labores',
+    descripcion: 'Las labores del campo con sus jornales. Para corregir una, anúlela y regístrela de nuevo.',
+  },
+  aplicarInsumos: {
+    titulo: 'Aplicar insumos',
+    descripcion: 'Los insumos que salen de la bodega para el ciclo: cuánto, en qué área y hasta cuándo no se cosecha.',
+  },
+  aplicaciones: {
+    titulo: 'Aplicaciones',
+    descripcion: 'Los insumos aplicados, con su carencia. Para corregir una, anúlela y regístrela de nuevo.',
+  },
   // generador: ventanas
 } as const;

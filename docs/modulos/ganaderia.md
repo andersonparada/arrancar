@@ -36,3 +36,15 @@ localidades) y clasificadas en `core/base-datos/restricciones-de-ganaderia.ts`.
 - El CUE lleva 13 dígitos; la inscripción en el MAGA y su fecha van juntas; una finca arrendada o ajena necesita titular.
 - Los días de retiro van de 0 a 365; la dosis sugerida es positiva y siempre con su unidad.
 - Las fechas no son futuras.
+
+## GAN-4: lotes, traslados y jornadas
+
+Rutas `/ganaderia/lotes` (con `/animales`, `/animales/salidas`, `/cierre`, `/reapertura` y Excel), `/ganaderia/traslados` (con `/:id/anulacion`) y `/ganaderia/jornadas` (con `/:id/cierre`). Permisos por acción, más `ganaderia.traslados.anular`. Un animal está en un solo lote a la vez; los animales que salen de su lote al trasladarse vuelven a él al anular el traslado, salvo los que se sacaron a propósito.
+
+## GAN-5: pesajes
+
+Rutas `/ganaderia/pesajes` (lista con filtros, `/:id`, `/serie` para la manga, corregir y eliminar), `/ganaderia/animales/:id/pesos` (historial con ganancia diaria), `/ganaderia/lotes/:id/pesajes` (pesar el lote e historial con el avance del plan de levante) y `/ganaderia/pesajes-de-lote/:id` (corregir y eliminar). Permisos `ganaderia.pesajes.ver`, `.crear`, `.editar` y `.eliminar` para ambos. Cada captura puede llevar `claveDeCaptura` (uuid del cliente): repetir la misma solicitud devuelve el pesaje ya guardado y no duplica. El peso no puede ser anterior al alta del animal ni futuro, y una jornada cerrada no admite más pesajes. La ganancia diaria no se informa con menos de 7 días entre pesajes.
+
+## GAN-7: sanidad y retiros
+
+Rutas `/ganaderia/aplicaciones` (lista con filtros, `/:id`, `/serie` para la manga, `/en-retiro?clase=leche|carne`, `/:id/anulacion` y eliminar) y `/ganaderia/animales/:id/sanidad` (aplicaciones del animal y hasta cuándo sigue en retiro). Permisos `ganaderia.sanidad.ver`, `.crear`, `.anular` (las que descargaron inventario) y `.eliminar` (las demás); `ganaderia.retiros.forzar` queda declarado y lo usa GAN-9. Los retiros de leche y de carne se calculan al aplicar con los días del producto (o los de la etiqueta, si se escriben) y se guardan con la aplicación. El animal está en retiro hasta el último día inclusive. Una aplicación anulada no cuenta. La misma `claveDeCaptura` repetida con el mismo contenido devuelve la aplicación ya creada. Un animal con aplicaciones ya no se elimina ni cambia su fecha de alta, y un producto con aplicaciones se inactiva en vez de eliminarse.

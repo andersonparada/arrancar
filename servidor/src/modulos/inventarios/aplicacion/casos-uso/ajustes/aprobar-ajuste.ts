@@ -29,7 +29,7 @@ export class AprobarAjuste {
    */
   async ejecutar(operador: Operador, ajusteId: string, vista: VistaDelKardex): Promise<AjusteDto> {
     const { unidadDeTrabajo, publicadorEventos, consultasDeAjustes, politica } = this.dependencias;
-    const { eventos, dto } = await unidadDeTrabajo.ejecutar(operador, async () => {
+    const dto = await unidadDeTrabajo.ejecutar(operador, async () => {
       const ajuste = await buscarBloqueando(this.dependencias, ajusteId);
       exigirPorAprobar(ajuste.estado);
       const { aprobarLoPropio, requiereAprobacion } = await politica.paraEmpresa(operador);
@@ -40,9 +40,9 @@ export class AprobarAjuste {
       });
       const aprobado = await this.aprobador.aprobar(operador, ajuste);
       const dto = await consultasDeAjustes.obtener(ajusteId);
-      return { eventos: aprobado.eventos, dto: { ...dto, avisos: aprobado.avisos } };
+      await publicadorEventos.publicar(aprobado.eventos);
+      return { ...dto, avisos: aprobado.avisos };
     });
-    await publicadorEventos.publicar(eventos);
     return ajusteSegunLaVista(dto, vista);
   }
 }

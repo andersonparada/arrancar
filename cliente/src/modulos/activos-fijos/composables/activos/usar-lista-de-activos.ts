@@ -24,5 +24,5 @@ export function usarListaDeActivos() {
     { valor: null, texto: 'Todas' },
     ...clases.value.map((clase) => ({ valor: clase.id, texto: clase.nombre })),
   ]);
-  return { registros, cargando, filtros, opcionesDeClase };
+  return { registros, cargando, cargar, filtros, opcionesDeClase };
 }

@@ -4,6 +4,7 @@ import { etiquetaDeDocumento } from '../contrasenas/edicion-de-contrasena';
 import { centavosDe, textoDeCentavos } from '../dinero';
 import type { EdicionDePago, LineaDelPago } from './edicion-de-pago';
 import { totalDelPago } from './edicion-de-pago';
+import { TEXTOS_DE_PAGO_CON_TARJETA } from '../../textos-de-tarjeta';
 import { esPosfechado } from './fechas-del-pago';
 
 const mesLegible = (mes: string): string => `${mes.slice(5, 7)}/${mes.slice(0, 4)}`;
@@ -61,6 +62,16 @@ const avisosDeLaLinea = ({ cargo }: LineaDelPago, fecha: string, datos: ParaPaga
   ...avisosDeFechaAnterior(cargo, fecha, datos),
 ];
 
+/** Con tarjeta el pago no descuenta retenciones: en lugar de la constancia, un solo aviso si algún documento la tiene. */
+function avisosDeLaLineaConTarjeta({ cargo }: LineaDelPago, fecha: string, datos: ParaPagar): string[] {
+  return [...avisoDeRetencionesPorPracticar(cargo), ...avisosDeFechaAnterior(cargo, fecha, datos)];
+}
+
+const avisoDeRetencionConTarjeta = (lineas: readonly LineaDelPago[]): string[] =>
+  lineas.some(({ cargo }) => tieneRetencion(cargo))
+    ? [TEXTOS_DE_PAGO_CON_TARJETA.retencion.texto(formatearMonto(textoDeCentavos(totalDelPago(lineas))))]
+    : [];
+
 function avisoDelPosfechado(edicion: EdicionDePago, hoy: string): string[] {
   if (edicion.forma === 'cuenta_de_apertura' || !esPosfechado(edicion.fecha, hoy)) return [];
   const aLaVista =
@@ -106,6 +117,13 @@ export interface ContextoDeAvisos {
 export function avisosDelPago({ edicion, datos, lineas, hoy, nota }: ContextoDeAvisos): string[] {
   if (edicion.forma === 'cuenta_de_apertura') return [];
   const fecha = edicion.fecha || hoy;
+  if (edicion.forma === 'tarjeta') {
+    return [
+      ...avisoDeRetencionConTarjeta(lineas),
+      ...lineas.flatMap((linea) => avisosDeLaLineaConTarjeta(linea, fecha, datos)),
+      ...avisoDeBancarizacion(lineas, datos),
+    ];
+  }
   return [
     ...lineas.flatMap((linea) => avisosDeLaLinea(linea, fecha, datos)),
     ...avisoDelPosfechado(edicion, hoy),

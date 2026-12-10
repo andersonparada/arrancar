@@ -1,4 +1,4 @@
--- PL-CR (§22.12): las retenciones de planilla y su faltante tienen su propio grupo del flujo. Solo toca los conceptos de sistema que siguen con el grupo con que los sembró la 0046 (si la empresa lo cambió, se respeta). Repetible.
+-- PL-CR (§22.12): las retenciones de planilla y su faltante tienen su propio grupo del flujo. Solo toca los conceptos de sistema que siguen con el grupo con que los sembró la 0047 (si la empresa lo cambió, se respeta). Repetible.
 UPDATE "bancos"."conceptos"
 SET "grupo_de_flujo" = 'Retenciones de planilla pagadas'
 WHERE "clave_de_sistema" = 'pago_de_isr_retenido' AND "grupo_de_flujo" = 'Pago de impuestos';

@@ -1,6 +1,7 @@
 import { sql } from 'drizzle-orm';
 import { check, foreignKey, index, type AnyPgColumn } from 'drizzle-orm/pg-core';
 import { contrasenas } from './contrasenas.tablas.js';
+import { documentos } from './documentos.tablas.js';
 
 /** Las columnas de `aplicaciones_de_notas` que usan estas restricciones. */
 type T = Record<'forma' | 'contrasenaId' | 'empresaId' | 'fecha', AnyPgColumn>;
@@ -17,4 +18,21 @@ export const restriccionesDeForma = (t: T) => [
   index('aplicaciones_contrasena_idx')
     .on(t.contrasenaId)
     .where(sql`${t.contrasenaId} is not null`),
+];
+
+/** Las columnas de `aplicaciones_de_notas` que usan sus llaves hacia los documentos. */
+type L = Record<'notaId' | 'cargoId' | 'empresaId' | 'proveedorId' | 'moneda', AnyPgColumn>;
+
+/** Nota y cargo son del mismo proveedor y de la misma moneda; al borrarse la nota se van sus aplicaciones. */
+export const llavesDeLaAplicacion = (t: L) => [
+  foreignKey({
+    name: 'aplicaciones_nota_fk',
+    columns: [t.notaId, t.empresaId, t.proveedorId, t.moneda],
+    foreignColumns: [documentos.id, documentos.empresaId, documentos.proveedorId, documentos.moneda],
+  }).onDelete('cascade'),
+  foreignKey({
+    name: 'aplicaciones_cargo_fk',
+    columns: [t.cargoId, t.empresaId, t.proveedorId, t.moneda],
+    foreignColumns: [documentos.id, documentos.empresaId, documentos.proveedorId, documentos.moneda],
+  }),
 ];

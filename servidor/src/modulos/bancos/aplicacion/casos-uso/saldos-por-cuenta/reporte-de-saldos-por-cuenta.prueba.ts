@@ -29,6 +29,7 @@ const LECTURA: LecturaDeSaldos = {
       nombre: 'Monetaria',
       bancoNombre: 'Banco',
       numero: '001',
+      moneda: 'GTQ',
       activo: true,
       tipo: 'monetaria',
       limiteDeCredito: null,

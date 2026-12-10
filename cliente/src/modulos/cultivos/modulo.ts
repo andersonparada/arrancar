@@ -1,5 +1,6 @@
-import { FlaskConical, Hammer, HardHat, ListTree, Split, Sprout } from 'lucide-vue-next';
+import { CalendarRange, FlaskConical, Hammer, HardHat, ListTree, Split, Sprout, Trees } from 'lucide-vue-next';
 import type { DefinicionModuloCliente } from '@/modulos/core/tipos';
+import { ENTRADAS_DE_CAMPO, RUTAS_DE_CAMPO } from './modulo-de-campo';
 import { NOMBRE_CULTIVOS, VENTANAS_CULTIVOS } from './textos';
 // generador: importaciones
 
@@ -50,6 +51,59 @@ export const moduloCultivos: DefinicionModuloCliente = {
       component: () => import('./paginas/ListaDeDatosDeInsumos.vue'),
       meta: { permiso: 'cultivos.datos-de-insumos.ver', titulo: VENTANAS_CULTIVOS.datosDeInsumos.titulo },
     },
+    {
+      path: '/cultivos/plantaciones',
+      name: 'cultivos.plantaciones',
+      component: () => import('./paginas/ListaDePlantaciones.vue'),
+      meta: { permiso: 'cultivos.plantaciones.ver', titulo: VENTANAS_CULTIVOS.plantaciones.titulo },
+    },
+    {
+      path: '/cultivos/plantaciones/nuevo',
+      name: 'cultivos.plantaciones.nuevo',
+      component: () => import('./paginas/FormularioDePlantacion.vue'),
+      meta: { permiso: 'cultivos.plantaciones.crear', titulo: VENTANAS_CULTIVOS.plantaciones.nuevo },
+    },
+    {
+      path: '/cultivos/plantaciones/:plantacionId',
+      name: 'cultivos.plantaciones.ficha',
+      component: () => import('./paginas/FichaDePlantacion.vue'),
+      props: true,
+      meta: { permiso: 'cultivos.plantaciones.ver', titulo: VENTANAS_CULTIVOS.plantaciones.titulo },
+    },
+    {
+      path: '/cultivos/plantaciones/:plantacionId/editar',
+      name: 'cultivos.plantaciones.editar',
+      component: () => import('./paginas/FormularioDePlantacion.vue'),
+      props: true,
+      meta: { permiso: 'cultivos.plantaciones.editar', titulo: VENTANAS_CULTIVOS.plantaciones.editar },
+    },
+    {
+      path: '/cultivos/ciclos',
+      name: 'cultivos.ciclos',
+      component: () => import('./paginas/ListaDeCiclos.vue'),
+      meta: { permiso: 'cultivos.ciclos.ver', titulo: VENTANAS_CULTIVOS.ciclos.titulo },
+    },
+    {
+      path: '/cultivos/ciclos/nuevo',
+      name: 'cultivos.ciclos.nuevo',
+      component: () => import('./paginas/FormularioDeCiclo.vue'),
+      meta: { permiso: 'cultivos.ciclos.crear', titulo: VENTANAS_CULTIVOS.ciclos.nuevo },
+    },
+    {
+      path: '/cultivos/ciclos/:cicloId',
+      name: 'cultivos.ciclos.ficha',
+      component: () => import('./paginas/FichaDeCiclo.vue'),
+      props: true,
+      meta: { permiso: 'cultivos.ciclos.ver', titulo: VENTANAS_CULTIVOS.ciclos.titulo },
+    },
+    {
+      path: '/cultivos/ciclos/:cicloId/editar',
+      name: 'cultivos.ciclos.editar',
+      component: () => import('./paginas/FormularioDeCiclo.vue'),
+      props: true,
+      meta: { permiso: 'cultivos.ciclos.editar', titulo: VENTANAS_CULTIVOS.ciclos.editar },
+    },
+    ...RUTAS_DE_CAMPO,
     // generador: rutas
   ],
   menu: [
@@ -58,6 +112,7 @@ export const moduloCultivos: DefinicionModuloCliente = {
       titulo: NOMBRE_CULTIVOS,
       icono: Sprout,
       entradas: [
+        ...ENTRADAS_DE_CAMPO,
         {
           titulo: VENTANAS_CULTIVOS.cultivos.titulo,
           ruta: '/cultivos/cultivos',
@@ -99,6 +154,20 @@ export const moduloCultivos: DefinicionModuloCliente = {
           icono: FlaskConical,
           seccion: 'administracion',
           permiso: 'cultivos.datos-de-insumos.ver',
+        },
+        {
+          titulo: VENTANAS_CULTIVOS.ciclos.titulo,
+          ruta: '/cultivos/ciclos',
+          icono: CalendarRange,
+          seccion: 'administracion',
+          permiso: 'cultivos.ciclos.ver',
+        },
+        {
+          titulo: VENTANAS_CULTIVOS.plantaciones.titulo,
+          ruta: '/cultivos/plantaciones',
+          icono: Trees,
+          seccion: 'administracion',
+          permiso: 'cultivos.plantaciones.ver',
         },
         // generador: menu
       ],

@@ -7,6 +7,8 @@ import {
 } from '../../../../core/compartido/pruebas/dobles-compartidos.js';
 import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
 import { Cheque } from '../../../dominio/cheque.js';
+import { MonedaSinLetras } from '../../../dominio/errores-de-moneda.js';
+import type { MonedaDelCheque } from '../../../dominio/moneda-del-cheque.js';
 import {
   ChequeNoImprimible,
   ChequeSinImprimirNoSeReimprime,
@@ -20,6 +22,7 @@ import { PlantillasDeChequeEnMemoria } from '../../../pruebas/dobles-de-plantill
 import { huellaDelFormato } from '../../../dominio/formatos-de-cheque/huella-del-formato.js';
 import { formatoDeFabrica } from '../../formatos-de-cheque/resolucion-de-formato.js';
 import type { ChequeParaImprimir, NuevaImpresionDeCheque } from '../../puertos/impresion-de-cheques.js';
+import { chequeDe } from './cheque-para-imprimir-de-prueba.soporte.js';
 import type { DependenciasDeImpresionDeCheques } from './dependencias-de-impresion-de-cheques.js';
 import { HistorialDeImpresiones } from './historial-de-impresiones.js';
 import { ImprimirCheques } from './imprimir-cheques.js';
@@ -28,7 +31,6 @@ import { VistaPreviaDeImpresion } from './vista-previa-de-impresion.js';
 
 const operador = operadorDePrueba();
 const empresaId = Identificador.desde<'Empresa'>(operador.empresaId);
-const CHEQUERA = '00000000-0000-4000-8000-0000000000c1';
 
 let cheques: Map<string, ChequeParaImprimir>;
 let entidades: Map<string, Cheque>;
@@ -36,39 +38,6 @@ let impresiones: NuevaImpresionDeCheque[];
 let auditoria: AuditoriaEnMemoria;
 let plantillas: PlantillasDeChequeEnMemoria;
 let casos: ReturnType<typeof armar>;
-
-function chequeDe(numero: number, cambios: Partial<ChequeParaImprimir> = {}): ChequeParaImprimir {
-  return {
-    chequeId: crypto.randomUUID(),
-    numero,
-    estado: 'emitido',
-    impresoEn: null,
-    noNegociable: true,
-    chequeraId: CHEQUERA,
-    serie: null,
-    chequeraDeApertura: false,
-    formatoDeChequeId: null,
-    plantillaDeCheque: 'cheque_suelto',
-    versionDePlantilla: 1,
-    ajusteDeFormato: {},
-    huellaProbada: null,
-    movimiento: {
-      id: crypto.randomUUID(),
-      fecha: '2026-11-18',
-      montoCentavos: 112000,
-      beneficiario: 'JUAN PÉREZ LÓPEZ',
-      conceptoNombre: 'Pago a proveedores',
-      referencia: null,
-      observaciones: null,
-      paraAbonoEnCuenta: false,
-      moduloDeOrigen: null,
-      elaboro: 'Ana Gómez',
-    },
-    cuenta: { nombre: 'Operativa', numero: '123-4', banco: 'Banrural' },
-    impresiones: 0,
-    ...cambios,
-  };
-}
 
 function agregar(cheque: ChequeParaImprimir): ChequeParaImprimir {
   cheques.set(cheque.chequeId, cheque);
@@ -136,6 +105,34 @@ describe('la vista previa', () => {
     expect(vista.cheques[0]!.zonaDelComprobante).toBeNull();
     expect(impresiones).toEqual([]);
     expect(entidades.get(cheque.chequeId)!.estaImpreso).toBe(false);
+  });
+
+  it('un cheque en dólares se escribe con letras y símbolo de dólares (V-10)', async () => {
+    const dolares: MonedaDelCheque = {
+      codigo: 'USD',
+      simbolo: 'US$',
+      letras: { singular: 'DÓLAR', plural: 'DÓLARES' },
+    };
+    const base = chequeDe(1);
+    const cheque = agregar({ ...base, movimiento: { ...base.movimiento!, montoCentavos: 100025, moneda: dolares } });
+
+    const vista = await casos.vista.ejecutar(operador, [cheque.chequeId]);
+
+    const campos = vista.cheques[0]!.cheque!.campos;
+    expect(campos.find((c) => c.clave === 'montoEnLetras')?.texto).toMatch(/^MIL DÓLARES CON 25\/100\*+$/);
+    expect(campos.find((c) => c.clave === 'montoEnNumeros')?.texto).toMatch(/^US\$\*+1,000\.25$/);
+    expect(vista.cheques[0]!.comprobante.cheque).toMatchObject({
+      moneda: 'USD',
+      montoEnLetras: 'MIL DÓLARES CON 25/100',
+    });
+  });
+
+  it('una moneda extranjera sin letras en el catálogo no se imprime', async () => {
+    const sinLetras: MonedaDelCheque = { codigo: 'EUR', simbolo: '€', letras: null };
+    const base = chequeDe(1);
+    const cheque = agregar({ ...base, movimiento: { ...base.movimiento!, moneda: sinLetras } });
+
+    await expect(casos.vista.ejecutar(operador, [cheque.chequeId])).rejects.toBeInstanceOf(MonedaSinLetras);
   });
 
   it('con un voucher dice dónde va el comprobante dentro de la hoja', async () => {

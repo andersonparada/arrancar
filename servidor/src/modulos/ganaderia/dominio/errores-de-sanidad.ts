@@ -1,0 +1,21 @@
+import { DatoInvalido, ReglaDeNegocioInfringida } from '../../core/compartido/dominio/errores.js';
+
+/** Un dato de la aplicación sanitaria no cumple sus reglas (dosis, unidad, vía o textos). */
+export class AplicacionInvalida extends DatoInvalido {
+  readonly codigo = 'aplicacion_invalida';
+}
+
+/** Un producto inactivo no se aplica: reactívelo o elija otro. */
+export class ProductoSanitarioInactivo extends ReglaDeNegocioInfringida {
+  readonly codigo = 'producto_sanitario_inactivo';
+}
+
+/** La aplicación descargó inventario: no se elimina, se anula (así se anula también su salida de bodega). */
+export class AplicacionConDescarga extends ReglaDeNegocioInfringida {
+  readonly codigo = 'aplicacion_con_descarga';
+}
+
+/** La aplicación no descargó inventario: no hay nada que anular, se elimina (queda en la auditoría). */
+export class AplicacionSinDescarga extends ReglaDeNegocioInfringida {
+  readonly codigo = 'aplicacion_sin_descarga';
+}

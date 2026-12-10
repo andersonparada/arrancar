@@ -39,6 +39,7 @@ function parteComun(entrada: EntradaDeCostosDeDivision, aplica: boolean, respald
     lineaDeDocumentoId: null,
     mejoraId: null,
     divisionId: entrada.divisionId,
+    referenciaDeOrigen: null,
     fecha: entrada.fecha,
     aplicaAlLibroFiscal: aplica,
     motivoFueraDelLibroFiscal: aplica ? null : MOTIVO_FUERA_DEL_LIBRO,

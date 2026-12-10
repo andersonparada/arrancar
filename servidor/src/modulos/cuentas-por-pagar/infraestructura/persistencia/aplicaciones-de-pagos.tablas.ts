@@ -4,6 +4,7 @@ import { autoria, idPrimario, marcasDeTiempo, politicaPorEmpresa } from '../../.
 import { empresas } from '../../../core/cuentas/infraestructura/persistencia/empresas.tablas.js';
 import { llavesDeAplicacionDePago } from './aplicaciones-de-pagos.llaves.js';
 import { esquemaCuentasPorPagar } from './esquema.tablas.js';
+import { monedaDeLaFila, montoEnQuetzales } from './moneda.columnas.js';
 
 /**
  * Cuánto entrega cada pago a cada cargo (de la contraseña que lo contiene) y qué retención descontó. La base garantiza que el cargo es del
@@ -26,6 +27,12 @@ export const aplicacionesDePagos = esquemaCuentasPorPagar.table(
     cargoId: uuid().notNull(),
     /** Lo que este pago entrega al proveedor por ese cargo. */
     monto: numeric({ precision: 14, scale: 2 }).notNull(),
+    /** La del cargo; `monto` y `retencionDescontada` están en ella. */
+    moneda: monedaDeLaFila(),
+    /** Lo que se paga por este cargo en la moneda del pago (la de la cuenta). */
+    montoPagado: numeric({ precision: 14, scale: 2 }).notNull(),
+    /** Lo que se liquidó en quetzales. */
+    montoEnQuetzales: montoEnQuetzales(),
     /** Las retenciones del cargo si este es su primer pago vigente; si no, 0. */
     retencionDescontada: numeric({ precision: 14, scale: 2 }).notNull().default('0'),
     /** Pasa a `false` al anular el pago. */
@@ -36,6 +43,10 @@ export const aplicacionesDePagos = esquemaCuentasPorPagar.table(
   (t) => [
     ...llavesDeAplicacionDePago(t),
     check('aplicaciones_de_pagos_monto_positivo', sql`${t.monto} > 0`),
+    check(
+      'aplicaciones_de_pagos_montos_convertidos_positivos',
+      sql`${t.montoPagado} > 0 and ${t.montoEnQuetzales} > 0`,
+    ),
     check('aplicaciones_de_pagos_retencion_valida', sql`${t.retencionDescontada} >= 0`),
     unique('aplicaciones_de_pagos_par_unico').on(t.pagoId, t.cargoId),
     uniqueIndex('aplicaciones_de_pagos_retencion_una_vez')

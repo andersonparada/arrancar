@@ -1,12 +1,14 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { Reloj } from '../../../../core/compartido/aplicacion/reloj.js';
 import type { UnidadDeTrabajo } from '../../../../core/compartido/aplicacion/unidad-de-trabajo.js';
+import { MONEDA_BASE } from '../../../../core/monedas/dominio/moneda.js';
 import { aCentavos, deCentavos } from '../../../dominio/centavos.js';
 import { diasDeAntiguedad, fechaDeCorteDeCheques } from '../../../dominio/cheques-en-circulacion.js';
 import type {
   ChequeEnCirculacionDto,
   FiltroDeChequesCaducos,
   ReporteDeChequesCaducosDto,
+  TotalDeChequesDeUnaMonedaDto,
 } from '../../dto/cheque-en-circulacion.dto.js';
 import type {
   ChequeEnCirculacionCrudo,
@@ -33,8 +35,27 @@ function armarReporte(
   { mesesDeAntiguedad, fechaDeCorte }: { mesesDeAntiguedad: number; fechaDeCorte: string },
   cheques: ChequeEnCirculacionDto[],
 ): ReporteDeChequesCaducosDto {
-  const centavos = cheques.reduce((suma, { monto }) => suma + aCentavos(monto), 0);
-  return { mesesDeAntiguedad, fechaDeCorte, totalDeCheques: cheques.length, montoTotal: deCentavos(centavos), cheques };
+  const centavos = cheques.reduce((suma, { montoEnQuetzales }) => suma + aCentavos(montoEnQuetzales), 0);
+  return {
+    mesesDeAntiguedad,
+    fechaDeCorte,
+    totalDeCheques: cheques.length,
+    montoTotal: deCentavos(centavos),
+    porMoneda: totalesPorMoneda(cheques),
+    cheques,
+  };
+}
+
+/** Cantidad y monto de cada moneda, en esa moneda; los quetzales primero y luego por código. */
+function totalesPorMoneda(cheques: ChequeEnCirculacionDto[]): TotalDeChequesDeUnaMonedaDto[] {
+  const sumas = new Map<string, { cantidad: number; centavos: number }>();
+  for (const { moneda, monto } of cheques) {
+    const actual = sumas.get(moneda) ?? { cantidad: 0, centavos: 0 };
+    sumas.set(moneda, { cantidad: actual.cantidad + 1, centavos: actual.centavos + aCentavos(monto) });
+  }
+  return [...sumas]
+    .sort(([a], [b]) => Number(b === MONEDA_BASE) - Number(a === MONEDA_BASE) || a.localeCompare(b))
+    .map(([moneda, { cantidad, centavos }]) => ({ moneda, cantidad, monto: deCentavos(centavos) }));
 }
 
 /**

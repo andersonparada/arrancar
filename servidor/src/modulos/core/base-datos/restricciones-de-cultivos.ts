@@ -1,5 +1,52 @@
 import type { RestriccionDePrivilegios } from './privilegios-restringidos.js';
 
+const MARCAS = ['actualizado_en', 'actualizado_por'];
+
+const COLUMNAS_EDITABLES_DE_PLANTACIONES = [
+  'variedad_id',
+  'fecha_de_siembra',
+  'plantas',
+  'distanciamiento',
+  'estado',
+  'fecha_de_inicio_de_produccion',
+  'activo_fijo_id',
+  'fecha_de_retiro',
+  'causa_de_retiro',
+  'observaciones',
+  ...MARCAS,
+];
+
+const COLUMNAS_EDITABLES_DE_CICLOS = [
+  'nombre',
+  'variedad_id',
+  'destino_id',
+  'plantacion_id',
+  'asociado_a_ciclo_id',
+  'dividido_de_ciclo_id',
+  'fecha_de_siembra_planeada',
+  'fecha_de_siembra',
+  'fecha_de_cosecha_esperada',
+  'produccion_esperada',
+  'estado',
+  'fecha_de_cierre',
+  'saldo_inicial_en',
+  'observaciones',
+  'fecha_de_anulacion',
+  'anulado_en',
+  'anulado_por',
+  'motivo_de_anulacion',
+  ...MARCAS,
+];
+
+const COLUMNAS_DE_ANULACION = [
+  'estado',
+  'fecha_de_anulacion',
+  'anulado_en',
+  'anulado_por',
+  'motivo_de_anulacion',
+  ...MARCAS,
+];
+
 /**
  * Cultivos (`diseno-cultivos.md` §5.18): los catálogos de CU-1 no llevan restricción de privilegios y están
  * clasificados a propósito (`null`). Cada paso que suma tablas de movimiento (ciclos, labores, auxiliar de costos…)
@@ -15,4 +62,21 @@ export const RESTRICCIONES_DE_CULTIVOS: Readonly<Record<string, RestriccionDePri
   'cultivos.jornaleros': null,
   'cultivos.datos_de_insumos': null,
   'cultivos.siembras_de_catalogos': null,
+  'cultivos.parcelas_de_plantaciones': null,
+  'cultivos.parcelas_de_ciclos': null,
+  'cultivos.renglones_de_presupuesto': null,
+  // El auxiliar y el detalle de las labores solo se agregan: anular agrega la fila contraria (§5.16, §5.18).
+  'cultivos.costos_del_ciclo': { sin: ['update', 'delete'] },
+  'cultivos.trabajadores_de_labor': { sin: ['update', 'delete'] },
+  // Las labores no se borran ni se cambian: solo se anulan.
+  'cultivos.labores': { sin: ['delete'], actualizarSolo: COLUMNAS_DE_ANULACION },
+  // Los renglones de una aplicación y los recálculos solo se agregan; los recálculos los escribe la función `security definer`.
+  'cultivos.renglones_de_aplicacion': { sin: ['update', 'delete'] },
+  'cultivos.recalculos_de_insumos': { sin: ['update', 'delete'] },
+  // Una aplicación solo se anula; `costo_total` no está entre las columnas: solo lo cambia la función del recálculo (S-10 d).
+  'cultivos.aplicaciones': { sin: ['delete'], actualizarSolo: COLUMNAS_DE_ANULACION },
+  // Nadie borra un ciclo ni una plantación con la aplicación (CU-3 suma las funciones que lo hacen con sus comprobaciones);
+  // la identidad no se edita (§5.18, S-10).
+  'cultivos.plantaciones': { sin: ['delete'], actualizarSolo: COLUMNAS_EDITABLES_DE_PLANTACIONES },
+  'cultivos.ciclos': { sin: ['delete'], actualizarSolo: COLUMNAS_EDITABLES_DE_CICLOS },
 };

@@ -34,9 +34,9 @@ export function notaElegida(edicion: EdicionDePago, notas: readonly NotaParaLiga
   return notas.find(({ movimientoId }) => movimientoId === edicion.movimientoId) ?? null;
 }
 
-/** La última fecha que deja elegir el calendario: una nota ligada o la apertura no pueden ser futuras. */
+/** La última fecha que deja elegir el calendario: una nota ligada o la apertura y la tarjeta (consumo ya hecho) no pueden ser futuras. */
 export const fechaMaximaDelPago = (forma: EdicionDePago['forma'], hoy: string): string | undefined =>
-  forma === 'nota_ligada' || forma === 'cuenta_de_apertura' ? hoy : undefined;
+  forma === 'nota_ligada' || forma === 'cuenta_de_apertura' || forma === 'tarjeta' ? hoy : undefined;
 
 export interface ContextoDeFecha {
   hoy: string;
@@ -73,6 +73,7 @@ export function ayudaDeLaFecha(edicion: EdicionDePago, contexto: Omit<ContextoDe
   if (fija) return `Con la carga inicial abierta se registra con la fecha de inicio (${formatearFecha(fija)}).`;
   const limite = limitesInferiores(edicion, { ...contexto, hoy: '', nota: null })[0];
   const minima = limite ? `No puede ser anterior al ${formatearFecha(limite.fecha)}, ${limite.porque}. ` : '';
+  if (edicion.forma === 'tarjeta') return `${minima}Es la fecha del consumo: no puede ser futura.`.trim();
   const posfechable = edicion.forma === 'cheque' || edicion.forma === 'nota_de_debito';
   return `${minima}${posfechable ? 'Con fecha futura es un pago posfechado.' : ''}`.trim();
 }

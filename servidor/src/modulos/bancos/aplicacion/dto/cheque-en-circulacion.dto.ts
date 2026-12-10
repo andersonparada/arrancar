@@ -14,12 +14,22 @@ export interface ChequeEnCirculacionDto {
   fecha: string;
   diasDeAntiguedad: number;
   beneficiario: string | null;
+  /** En la moneda de su cuenta. */
   monto: string;
+  moneda: string;
+  /** El equivalente en quetzales que guardó el cheque al emitirse (igual a `monto` en quetzales). */
+  montoEnQuetzales: string;
   /** Si el mes del cheque ya está conciliado (autorizado): anularlo obliga a crear una nota inversa. */
   mesConciliado: boolean;
   origen: OrigenDeCheque;
   /** La parte de la carga inicial que es (cheque en circulación al corte); `null` si se emitió en Arrancar. */
   parteDeApertura: ParteDeApertura | null;
+}
+
+export interface TotalDeChequesDeUnaMonedaDto {
+  moneda: string;
+  cantidad: number;
+  monto: string;
 }
 
 export interface ReporteDeChequesCaducosDto {
@@ -28,7 +38,10 @@ export interface ReporteDeChequesCaducosDto {
   /** Los cheques con fecha anterior a esta son los que aparecen. */
   fechaDeCorte: string;
   totalDeCheques: number;
+  /** La suma de los equivalentes en quetzales: nunca se suman monedas distintas. */
   montoTotal: string;
+  /** Cantidad y monto de cada moneda (en esa moneda), quetzales primero. */
+  porMoneda: TotalDeChequesDeUnaMonedaDto[];
   /** Del más antiguo al más reciente. */
   cheques: ChequeEnCirculacionDto[];
 }

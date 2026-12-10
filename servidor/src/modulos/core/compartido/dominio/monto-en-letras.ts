@@ -92,15 +92,25 @@ function enteroEnLetras(n: number): string {
     .join(' ');
 }
 
+/** Cómo se nombra una moneda en letras, en minúsculas: «dólar» y «dólares». */
+export interface LetrasDeMoneda {
+  singular: string;
+  plural: string;
+}
+
+const QUETZAL: LetrasDeMoneda = { singular: 'quetzal', plural: 'quetzales' };
+
 /**
- * El monto en quetzales con letras, para recibos y cheques: `112000` → «Mil ciento veinte quetzales con 00/100». Recibe
- * centavos enteros (nunca decimales de punto flotante) y llega hasta los miles de millones.
+ * El monto con letras, para recibos y cheques: `112000` → «Mil ciento veinte quetzales con 00/100». Recibe centavos
+ * enteros (nunca decimales de punto flotante) y llega hasta los miles de millones. Sin moneda, quetzales; con ella
+ * usa sus letras del catálogo: `100` en dólares → «Un dólar con 00/100».
  */
-export function montoEnLetras(centavos: number): string {
-  const quetzales = Math.floor(Math.abs(centavos) / 100);
+export function montoEnLetras(centavos: number, moneda: LetrasDeMoneda = QUETZAL): string {
+  const unidades = Math.floor(Math.abs(centavos) / 100);
   const resto = String(Math.abs(centavos) % 100).padStart(2, '0');
-  const letras = quetzales === 1 ? 'un quetzal' : `${conApocope(enteroEnLetras(quetzales))} quetzales`;
-  const completo =
-    quetzales > 0 && quetzales % UN_MILLON === 0 ? letras.replace(/ quetzales$/, ' de quetzales') : letras;
+  const singular = moneda.singular.toLocaleLowerCase('es-GT');
+  const plural = moneda.plural.toLocaleLowerCase('es-GT');
+  const letras = unidades === 1 ? `un ${singular}` : `${conApocope(enteroEnLetras(unidades))} ${plural}`;
+  const completo = unidades > 0 && unidades % UN_MILLON === 0 ? letras.replace(` ${plural}`, ` de ${plural}`) : letras;
   return `${completo.charAt(0).toUpperCase()}${completo.slice(1)} con ${resto}/100`;
 }

@@ -64,6 +64,10 @@ export const UNICOS_DE_CATALOGOS: Readonly<Record<string, UnicoRepetido>> = {
   },
   establecimientos_localidad_unico: { mensaje: 'Esa finca ya tiene un establecimiento.', campo: 'localidadId' },
   establecimientos_cue_unico: { mensaje: 'Ya existe un establecimiento con ese CUE.', campo: 'cue' },
+  lotes_de_ganado_codigo_unico: { mensaje: 'Ya existe un lote con ese código.', campo: 'codigo' },
+  pesajes_animal_fecha_unico: { mensaje: 'El animal ya tiene un pesaje en esa fecha.', campo: 'fecha' },
+  partos_madre_fecha_vigente_unico: { mensaje: 'La hembra ya tiene un parto vigente en esa fecha.', campo: 'fecha' },
+  pesajes_de_lote_lote_fecha_unico: { mensaje: 'El lote ya tiene un pesaje en esa fecha.', campo: 'fecha' },
   animales_arete_en_hato: {
     mensaje: 'Ese arete ya existe en el hato de la empresa.',
     campo: 'arete',
@@ -87,6 +91,13 @@ export const UNICOS_DE_CATALOGOS: Readonly<Record<string, UnicoRepetido>> = {
   trabajadores_afiliacion_unica: {
     mensaje: 'Ese número de afiliación al IGSS ya es de otro trabajador.',
     campo: 'numeroDeAfiliacion',
+  },
+  // Solo dicen que el código está en uso en la empresa: no revelan la localidad ni otro dato (S-13 c).
+  ciclos_codigo_unico: { mensaje: 'Ese código ya está en uso en la empresa.', campo: 'codigo' },
+  plantaciones_codigo_unico: { mensaje: 'Ese código ya está en uso en la empresa.', campo: 'codigo' },
+  ciclos_una_formacion_por_plantacion: {
+    mensaje: 'La plantación ya tiene su ciclo de formación.',
+    campo: 'plantacionId',
   },
   cuentas_codigo_unico: { mensaje: 'Ya existe una cuenta con ese código.', campo: 'codigo' },
   cuentas_nombre_unico: {

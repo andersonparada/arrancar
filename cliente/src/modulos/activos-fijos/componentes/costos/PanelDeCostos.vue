@@ -44,7 +44,7 @@ const emit = defineEmits<{ registrar: []; anular: [costo: Costo] }>();
         >
           <template #acciones-extra>
             <BotonBase
-              v-if="costo.estado === 'vigente'"
+              v-if="costo.estado === 'vigente' && costo.origen !== 'inventario'"
               v-permiso="'activos-fijos.costos.anular'"
               variante="fantasma"
               pequeno

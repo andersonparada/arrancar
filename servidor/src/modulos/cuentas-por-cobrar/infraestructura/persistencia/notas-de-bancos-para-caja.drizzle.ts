@@ -29,6 +29,7 @@ const CONCEPTOS_DE_COBRO = ['cobro_a_cliente', 'cobro_a_cliente_de_activo'];
 const condicionesDeUnaNotaLibre = (montoEnCentavos: number) => [
   eq(movimientosDeBancos.tipo, 'credito'),
   eq(movimientosDeBancos.monto, deCentavos(montoEnCentavos)),
+  eq(movimientosDeBancos.moneda, 'GTQ'),
   eq(movimientosDeBancos.saldoInicial, false),
   isNull(movimientosDeBancos.anuladoEn),
   isNull(movimientosDeBancos.revertidoEn),
@@ -41,6 +42,7 @@ const condicionesDeUnaNotaLibre = (montoEnCentavos: number) => [
 const COLUMNAS_DE_LA_NOTA = {
   tipo: movimientosDeBancos.tipo,
   monto: movimientosDeBancos.monto,
+  moneda: movimientosDeBancos.moneda,
   saldoInicial: movimientosDeBancos.saldoInicial,
   anuladoEn: movimientosDeBancos.anuladoEn,
   revertidoEn: movimientosDeBancos.revertidoEn,
@@ -62,6 +64,7 @@ export class NotasDeBancosParaCajaDrizzle implements LecturaDeNotasParaLigar {
       tipo: fila.tipo,
       montoEnCentavos: aCentavos(fila.monto),
       saldoInicial: fila.saldoInicial,
+      enQuetzales: fila.moneda === 'GTQ',
       sinEfecto: fila.anuladoEn !== null || fila.revertidoEn !== null,
       esInverso: fila.revierteAId !== null,
       tieneOrigen: fila.moduloDeOrigen !== null || fila.transferenciaId !== null,

@@ -5,11 +5,12 @@ import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
 import FichaNoEncontrada from '@/modulos/core/componentes/FichaNoEncontrada.vue';
 import VentanaDeMotivo from '../componentes/comunes/VentanaDeMotivo.vue';
 import HojaDeBoleta from '../componentes/traslados/HojaDeBoleta.vue';
+import PanelDeFirmada from '../componentes/traslados/PanelDeFirmada.vue';
 import { usarBoleta } from '../composables/traslados/usar-boleta';
 
 const props = defineProps<{ grupoId: string }>();
 
-const { boleta, cargando, numero, anulacion, imprimir } = usarBoleta(props.grupoId);
+const { boleta, cargando, numero, anulacion, firmada, imprimir } = usarBoleta(props.grupoId);
 const volver = { texto: 'Volver a Activos fijos', ruta: { name: 'activos-fijos.activos' } };
 </script>
 
@@ -32,6 +33,13 @@ const volver = { texto: 'Volver a Activos fijos', ruta: { name: 'activos-fijos.a
       </BotonBase>
     </EncabezadoPagina>
     <HojaDeBoleta :boleta="boleta" :numero="numero" />
+    <PanelDeFirmada
+      :boleta="boleta"
+      :enviando="firmada.enviando.value"
+      :error="firmada.error.value"
+      @subir="firmada.subir"
+      @ver="firmada.ver"
+    />
     <VentanaDeMotivo
       v-model:motivo="anulacion.motivo.value"
       :abierta="anulacion.boleta.value !== null"

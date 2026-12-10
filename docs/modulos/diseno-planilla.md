@@ -2477,14 +2477,14 @@ decide por el **origen** del movimiento (vino de un retiro de efectivo), no por 
 - La lista sugerida de `conceptos-iniciales.ts` ya no trae «Planilla» ni «IGSS, IRTRA e INTECAP» (las empresas que los tienen
   los conservan).
 - Se unió la rama de PL-0b (ocho conceptos de sistema de Bancos para Planilla, aprobada por Opus). Su migración se renumeró:
-  `0046_conceptos_de_planilla` (la `0043` de esa rama chocaba con `0043_plantillas_de_cheque_en_capas`).
-- `0048_grupos_de_planilla_del_flujo`: `pago_de_isr_retenido` y `pago_de_retencion_a_tercero` pasan al grupo «Retenciones de
+  `0047_conceptos_de_planilla` (la `0043` de esa rama chocaba con `0043_plantillas_de_cheque_en_capas`; al unir `main` se corrieron las tres de Bancos de este paso, a `0047`, `0048` y `0049`, detrás de `0046_multimoneda`).
+- `0049_grupos_de_planilla_del_flujo`: `pago_de_isr_retenido` y `pago_de_retencion_a_tercero` pasan al grupo «Retenciones de
   planilla pagadas» y `faltante_de_efectivo_de_planilla` a «Faltante de efectivo» (el de `faltante_de_efectivo`); solo si siguen con el grupo que sembró la
-  `0046` (si la empresa lo cambió, se respeta). `conceptos-iniciales.ts` siembra ya esos grupos.
+  `0047` (si la empresa lo cambió, se respeta). `conceptos-iniciales.ts` siembra ya esos grupos.
 - La leyenda del flujo («Los pagos en efectivo (a proveedores y de planilla) se muestran en la fecha del retiro del banco…»)
   sale cuando algún movimiento del período **es el retiro de efectivo de su módulo de origen**, no solo cuando aparece la
   clave `efectivo_para_*` o `faltante_*`. Para eso `bancos.movimientos` tiene `es_retiro_de_efectivo` (migración
-  `0047_retiro_de_efectivo_en_movimientos`, con relleno de los retiros que aún dejan huella de efectivo en su concepto o reparto;
+  `0048_retiro_de_efectivo_en_movimientos`, con relleno de los retiros que aún dejan huella de efectivo en su concepto o reparto;
   uno gastado por completo antes de la migración no se puede reconocer). El origen lo declara el módulo
   (`origen.esRetiroDeEfectivo`); `totalesPorConcepto` lo lleva en `deRetiroDeEfectivo`.
 - Cuentas por pagar (commit propio): los retiros de efectivo de `pago_a_proveedor` declaran `esRetiroDeEfectivo: true`, con

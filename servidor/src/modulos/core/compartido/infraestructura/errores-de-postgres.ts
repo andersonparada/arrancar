@@ -35,6 +35,11 @@ const MENSAJE_FACTURA_ANTERIOR_REPETIDA = 'Otra persona acaba de registrar esa f
 const MENSAJE_DE_DOCUMENTO_CON_MOVIMIENTOS =
   'El documento tiene movimientos en Inventarios, aunque estén anulados, y no se puede eliminar: anúlelo en su lugar.';
 
+const MENSAJE_DE_MONEDA_CON_MOVIMIENTOS =
+  'La cuenta tiene movimientos o transferencias, aunque estén anulados, y no se puede cambiar su moneda.';
+const MENSAJE_DE_CONTRASENA_Y_DOCUMENTO =
+  'La contraseña y el documento deben ser del mismo proveedor, de la misma empresa y de la misma moneda.';
+
 const MENSAJES_POR_RESTRICCION: Readonly<Record<string, string>> = {
   usuarios_usuario_unico: 'Ese nombre de usuario ya está en uso.',
   roles_nombre_por_cuenta: 'Ya existe un rol con ese nombre.',
@@ -92,6 +97,11 @@ const MENSAJES_DE_LLAVE: Readonly<Record<string, string>> = {
     'Alguna condición de la planilla usa este departamento: cámbielo antes de eliminarlo, o inactívelo.',
   condiciones_localidad_fk: 'Alguna condición de la planilla usa esta localidad: no se puede eliminar.',
   trabajadores_localidad_fk: 'Algún trabajador de la planilla usa esta localidad: no se puede eliminar.',
+  movimientos_cuenta_y_moneda_fk: MENSAJE_DE_MONEDA_CON_MOVIMIENTOS,
+  transferencias_origen_y_moneda_fk: MENSAJE_DE_MONEDA_CON_MOVIMIENTOS,
+  transferencias_destino_y_moneda_fk: MENSAJE_DE_MONEDA_CON_MOVIMIENTOS,
+  contrasena_documentos_documento_fk: MENSAJE_DE_CONTRASENA_Y_DOCUMENTO,
+  contrasena_documentos_contrasena_fk: MENSAJE_DE_CONTRASENA_Y_DOCUMENTO,
   cuentas_padre_fk: 'La cuenta tiene cuentas inferiores: elimínelas antes o déjela como está.',
   componentes_de_combo_producto_fk: 'El producto forma parte de un combo: quítelo del combo antes de eliminarlo.',
   lineas_de_venta_producto_fk: 'El producto ya tiene ventas y no se puede eliminar: inactívelo.',
@@ -100,6 +110,16 @@ const MENSAJES_DE_LLAVE: Readonly<Record<string, string>> = {
   ventas_forma_fk: 'La forma ya tiene ventas y no se puede eliminar: inactívela.',
   ventas_numeracion_fk: 'La numeración ya tiene documentos y no se puede eliminar: inactívela.',
   ...MENSAJES_DE_LLAVE_DE_PLANILLA,
+  animales_en_lotes_lote_fk: 'El lote tiene historia de animales y no se puede eliminar: ciérrelo.',
+  traslados_lote_fk: 'El lote tiene traslados y no se puede eliminar: ciérrelo.',
+  jornadas_lote_fk: 'El lote tiene jornadas y no se puede eliminar: ciérrelo.',
+  pesajes_de_lote_lote_fk: 'El lote tiene pesajes y no se puede eliminar: ciérrelo.',
+  servicios_toro_fk: 'El animal es el toro de servicios registrados y no se puede eliminar.',
+  partos_servicio_fk: 'El servicio está ligado a un parto y no se puede eliminar.',
+  diagnosticos_servicio_fk: 'El servicio está ligado a un diagnóstico y no se puede eliminar.',
+  animales_parto_fk: 'El animal nació de un parto: anule el parto en vez de eliminarlo.',
+  aplicaciones_producto_fk: 'El producto ya tiene aplicaciones y no se puede eliminar: inactívelo.',
+  aplicaciones_jornada_fk: 'La jornada tiene aplicaciones que descargaron inventario: anúlelas primero.',
 };
 
 /** Restricciones únicas cuyo valor repetido lo escribe el usuario en un campo: el cliente lo marca ahí. */
@@ -121,6 +141,7 @@ const MENSAJES_DE_EXCLUSION: Readonly<Record<string, string>> = {
   ubicaciones_sin_traslape: 'Esa ubicación se traslapa con otra del mismo animal.',
   propiedades_de_animales_sin_traslape: 'Esa propiedad se traslapa con otra del mismo animal.',
   ...MENSAJES_DE_EXCLUSION_DE_PLANILLA,
+  animales_en_lotes_sin_traslape: 'Ese animal ya está en otro lote en esas fechas.',
 };
 
 /** La base de datos rechazó un registro cuyo rango se traslapa con el de otro. */

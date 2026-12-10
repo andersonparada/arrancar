@@ -20,6 +20,8 @@ export interface UbicacionDelAnimalDto {
   localidadNombre: string;
   parcelaId: string | null;
   parcelaNombre: string | null;
+  /** El traslado que la causó; nulo en el alta. */
+  trasladoId: string | null;
 }
 
 /** De quién fue el animal entre dos fechas. */
