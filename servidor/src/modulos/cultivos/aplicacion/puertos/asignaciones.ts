@@ -15,6 +15,11 @@ export interface RepositorioDeAsignaciones {
   agregar(asignacion: Asignacion): Promise<void>;
   /** Guarda la anulación (lo único que cambia de una asignación registrada). */
   guardarAnulacion(asignacion: Asignacion): Promise<void>;
+  /**
+   * Toma hasta el fin de la transacción el candado de las rentas de un contrato: quien devenga y quien anula, termina o
+   * edita el contrato (`RechazarCambioDeContrato`) se esperan, y el segundo ve lo que dejó el primero.
+   */
+  bloquearRentasDelContrato(contratoId: string): Promise<void>;
   /** Hay una renta vigente de ese contrato en ese mes (primer día) y destino (el ciclo, o la localidad de la bolsa). */
   existeRentaVigente(renta: {
     contratoId: string;

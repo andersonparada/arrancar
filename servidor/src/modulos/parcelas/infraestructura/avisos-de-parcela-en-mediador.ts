@@ -3,6 +3,7 @@ import '../../core/contratos/parcelas.contratos.js';
 import { mediador } from '../../core/mediador/contexto.js';
 import type {
   AvisoDeBajaDeParcela,
+  AvisoDeContratoPorCambiar,
   AvisoDeCierreDeUso,
   AvisoDeSuperficieUtil,
   AvisosDeParcela,
@@ -24,5 +25,9 @@ export class AvisosDeParcelaEnMediador implements AvisosDeParcela {
 
   superficiePorCambiar(operador: Operador, aviso: AvisoDeSuperficieUtil): Promise<void> {
     return mediador.avisar(operador, 'parcelas.superficie_por_cambiar', aviso);
+  }
+
+  contratoPorCambiar(operador: Operador, aviso: AvisoDeContratoPorCambiar): Promise<void> {
+    return mediador.avisar(operador, 'parcelas.contrato_por_cambiar', aviso);
   }
 }

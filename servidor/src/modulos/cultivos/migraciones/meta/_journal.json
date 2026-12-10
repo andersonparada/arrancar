@@ -113,6 +113,13 @@
       "when": 1796875771213,
       "tag": "0015_cu5d_renta_en_especie",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1796884302288,
+      "tag": "0016_cu5d_cambio_de_contrato",
+      "breakpoints": true
     }
   ]
 }

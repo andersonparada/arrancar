@@ -24,6 +24,17 @@ export interface ContratoDeRenta {
   parcelaIds: string[];
 }
 
+/** Cómo quedará un contrato después de terminarlo o editarlo: lo que decide si la renta devengada sigue teniendo sustento. */
+export interface ContratoQueQuedara {
+  clase: string;
+  formaDeRenta: string | null;
+  cantidadPorPeriodo: string | null;
+  fechaDeInicio: string;
+  /** El último día en que regirá: el menor entre su fin pactado y su terminación; nulo si es indefinido. */
+  ultimoDia: string | null;
+  parcelaIds: string[];
+}
+
 declare module './mediador.contratos.js' {
   interface OrdenesEntreModulos {
     /**
@@ -82,6 +93,16 @@ declare module './mediador.contratos.js' {
      * sembrada y lanza su error si ya no cabe; Ganadería puede avisar. Sin escucha, se acepta.
      */
     'parcelas.superficie_por_cambiar': { parcelaId: string; desde: string; superficieUtilM2: string };
+    /**
+     * Un contrato vigente se va a anular, terminar o editar. `quedara` es cómo queda (nulo al anular). Cultivos lanza su
+     * error si el cambio dejaría sin sustento la renta en especie ya devengada; el error deshace el cambio. Sin
+     * escucha, se acepta.
+     */
+    'parcelas.contrato_por_cambiar': {
+      contratoId: string;
+      cambio: 'anular' | 'terminar' | 'editar';
+      quedara: ContratoQueQuedara | null;
+    };
   }
 }
 

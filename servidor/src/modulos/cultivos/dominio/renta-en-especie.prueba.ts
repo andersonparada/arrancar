@@ -76,6 +76,7 @@ describe('exigirContratoDeRenta', () => {
     ['otorgado', { lado: 'otorgado' }],
     ['en dinero', { formaDeRenta: 'dinero' }],
     ['sin renta', { formaDeRenta: null }],
+    ['de aparcería (la parte del dueño no es costo)', { clase: 'aparceria' }],
     ['anulado', { estado: 'anulado' }],
     ['que empieza después', { fechaDeInicio: '2026-06-01' }],
     ['que terminó antes', { fechaDeFin: '2026-04-30' }],

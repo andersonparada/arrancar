@@ -17,6 +17,8 @@ const FORMAS_EN_ESPECIE = ['especie_cantidad', 'especie_porcentaje'];
 
 function exigirContratoEnEspecie(contrato: ContratoDeRenta, mes: string): void {
   if (contrato.lado !== 'recibido') throw new ContratoSinRentaEnEspecie('la empresa debe ser quien recibe la tierra');
+  if (contrato.clase === 'aparceria')
+    throw new ContratoSinRentaEnEspecie('en la aparcería la parte del dueño no se devenga como costo');
   if (contrato.estado === 'anulado') throw new ContratoSinRentaEnEspecie('el contrato está anulado');
   if (contrato.formaDeRenta === null || !FORMAS_EN_ESPECIE.includes(contrato.formaDeRenta))
     throw new ContratoSinRentaEnEspecie('su renta no se paga en especie');

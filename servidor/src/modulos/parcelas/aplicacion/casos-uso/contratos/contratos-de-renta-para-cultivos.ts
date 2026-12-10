@@ -36,6 +36,7 @@ export class ObtenerContratoDeRenta {
 
 function esEnEspecieVigenteEn(contrato: ContratoDto, fecha: string): boolean {
   return (
+    contrato.clase !== 'aparceria' &&
     (contrato.formaDeRenta === 'especie_cantidad' || contrato.formaDeRenta === 'especie_porcentaje') &&
     contrato.fechaDeInicio <= fecha &&
     (contrato.fechaDeFin === null || contrato.fechaDeFin >= fecha)

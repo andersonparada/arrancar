@@ -6,6 +6,13 @@ import type { Asignacion, AsignacionId } from '../../dominio/asignacion.js';
 import { mapeadorDeAsignacion } from './asignacion.mapeador.js';
 import { asignaciones } from './asignaciones.tablas.js';
 
+/** El candado de las rentas de un contrato; también lo toma quien lee sus rentas para un aviso de Parcelas. */
+export async function bloquearRentasDeUnContrato(contratoId: string): Promise<void> {
+  await transaccionEnCurso().execute(
+    sql`select pg_advisory_xact_lock(hashtext(${`renta-del-contrato:${contratoId}`}))`,
+  );
+}
+
 /** La tabla tiene seguridad por empresa y localidad (RLS): ninguna consulta necesita filtrar por ellas. */
 export class RepositorioDeAsignacionesDrizzle implements RepositorioDeAsignaciones {
   async buscarBloqueando(id: AsignacionId): Promise<Asignacion | null> {
@@ -57,6 +64,10 @@ export class RepositorioDeAsignacionesDrizzle implements RepositorioDeAsignacion
         ),
       );
     return fila !== undefined;
+  }
+
+  bloquearRentasDelContrato(contratoId: string): Promise<void> {
+    return bloquearRentasDeUnContrato(contratoId);
   }
 
   async cantidadDevengadaDelMes(renta: { contratoId: string; mes: string }): Promise<string> {

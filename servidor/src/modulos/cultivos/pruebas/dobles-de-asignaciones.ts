@@ -57,6 +57,12 @@ export class AsignacionesEnMemoria implements RepositorioDeAsignaciones, Consult
 
   async guardarAnulacion(): Promise<void> {}
 
+  readonly contratosBloqueados: string[] = [];
+
+  async bloquearRentasDelContrato(contratoId: string): Promise<void> {
+    this.contratosBloqueados.push(contratoId);
+  }
+
   async existeRentaVigente(renta: {
     contratoId: string;
     mes: string;

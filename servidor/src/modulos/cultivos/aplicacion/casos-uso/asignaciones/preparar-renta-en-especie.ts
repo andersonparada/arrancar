@@ -7,6 +7,7 @@ import type { FechaDeAsignacion } from '../../../dominio/fecha-de-asignacion.js'
 import { exigirMesYaEmpezado, montoDeRentaEnCentavos, primerDiaDelMes } from '../../../dominio/renta-en-especie.js';
 import { exigirContratoDeRenta, exigirDentroDeLoPactado } from '../../../dominio/reglas-de-renta-en-especie.js';
 import type { AvisoDeAsignacion, SolicitudDeRentaEnEspecie } from '../../dto/asignacion.dto.js';
+import type { ContratoDeRenta } from '../../../../core/contratos/parcelas.contratos.js';
 import type { ContratosDeRenta } from '../../puertos/renta-en-especie.js';
 import type { AsignacionPreparada } from './preparar-asignacion.js';
 import { DestinoDeAsignacion } from './destino-de-asignacion.js';
@@ -53,20 +54,24 @@ export class PreparadorDeRentaEnEspecie {
     },
   ): Promise<void> {
     const { solicitud, mes, destino } = entrada;
+    await this.dependencias.repositorio.bloquearRentasDelContrato(solicitud.contratoId);
     const contrato = await this.dependencias.contratos.obtener(operador, solicitud.contratoId);
     exigirContratoDeRenta(contrato, { mes, destino });
+    await this.exigirSinDevengar({ contrato, mes, solicitud, localidadId: destino.localidadId });
+  }
+
+  private async exigirSinDevengar(entrada: {
+    contrato: ContratoDeRenta;
+    mes: string;
+    solicitud: SolicitudDeRentaEnEspecie;
+    localidadId: string;
+  }): Promise<void> {
+    const { contrato, mes, solicitud, localidadId } = entrada;
     const { repositorio } = this.dependencias;
-    const { localidadId } = destino;
-    if (
-      await repositorio.existeRentaVigente({
-        contratoId: contrato.contratoId,
-        mes,
-        cicloId: solicitud.cicloId,
-        localidadId,
-      })
-    )
+    const { contratoId } = contrato;
+    if (await repositorio.existeRentaVigente({ contratoId, mes, cicloId: solicitud.cicloId, localidadId }))
       throw new RentaYaDevengada();
-    const yaDevengada = await repositorio.cantidadDevengadaDelMes({ contratoId: contrato.contratoId, mes });
+    const yaDevengada = await repositorio.cantidadDevengadaDelMes({ contratoId, mes });
     exigirDentroDeLoPactado(contrato, { yaDevengada, cantidad: solicitud.cantidad });
   }
 

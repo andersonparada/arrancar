@@ -4,6 +4,7 @@ import type { MedicionDto } from '../aplicacion/dto/medicion.dto.js';
 import type { InmuebleDeParcelaDto, LigaConInmueble, ParcelaDto } from '../aplicacion/dto/parcela.dto.js';
 import type {
   AvisoDeBajaDeParcela,
+  AvisoDeContratoPorCambiar,
   AvisoDeCierreDeUso,
   AvisoDeSuperficieUtil,
   AvisosDeParcela,
@@ -237,6 +238,11 @@ export class AvisosDeParcelaEnMemoria implements AvisosDeParcela {
 
   async porCerrarUso(_operador: Operador, aviso: AvisoDeCierreDeUso): Promise<void> {
     this.recibidos.push(`cerrar_uso:${aviso.uso}:${aviso.hasta}`);
+    if (this.rechazarCon) throw this.rechazarCon;
+  }
+
+  async contratoPorCambiar(_operador: Operador, aviso: AvisoDeContratoPorCambiar): Promise<void> {
+    this.recibidos.push(`contrato:${aviso.cambio}:${aviso.contratoId}`);
     if (this.rechazarCon) throw this.rechazarCon;
   }
 

@@ -2,6 +2,7 @@ import type { Operador } from '../../../../core/compartido/aplicacion/operador.j
 import { ContraparteDeOtraCuenta } from '../../../dominio/errores-de-contrato.js';
 import type { CambioDeContrato, FichaDeContratoDto } from '../../dto/contrato.dto.js';
 import { regenerarElCalendario } from './calendario-de-rentas.js';
+import { avisarEdicionDeContrato } from './aviso-de-cambio-de-contrato.js';
 import { contratoParaAuditar } from './contrato-para-auditar.js';
 import { contratoExistente, RECURSO_DE_CONTRATOS, type DependenciasDeContratos } from './dependencias-de-contratos.js';
 import { publicarContratoRegistrado } from './eventos-de-contratos.js';
@@ -27,6 +28,7 @@ export class EditarContrato {
    * @throws CambioQueDescuadraElUsoCedido si el contrato abrió el uso cedido y cambian sus parcelas o su inicio.
    * @throws ContraparteDeOtraCuenta, ParcelaDeContratoDeOtraLocalidad, ParcelasDeContratoInvalidas, ContratoInvalido o
    * RentaIncoherenteConLaClase si los datos no sirven.
+   * @throws ErrorEsperado de un módulo de rubro si el cambio dejaría renta devengada sin sustento (Cultivos).
    */
   ejecutar(operador: Operador, { contratoId, solicitud }: EdicionDeContrato): Promise<FichaDeContratoDto> {
     const { unidadDeTrabajo, contratos, auditoria } = this.dependencias;
@@ -38,6 +40,7 @@ export class EditarContrato {
       await exigirParcelasDelContrato(this.dependencias, { localidadId: datos.localidadId, parcelas });
       await exigirUsosCedidosSinCambio(this.dependencias, { contratoId, fechaDeInicio: datos.fechaDeInicio, parcelas });
       contrato.corregir(datos, contraparte);
+      await avisarEdicionDeContrato(this.dependencias, operador, { contrato, parcelas });
       await contratos.guardar(contrato);
       await contratos.reemplazarParcelas(contrato, parcelas);
       const cuotas = await regenerarElCalendario(this.dependencias, operador, contrato);

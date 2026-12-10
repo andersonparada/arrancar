@@ -39,3 +39,14 @@ export class RentaYaDevengada extends ReglaDeNegocioInfringida {
     );
   }
 }
+
+/** El cambio del contrato dejaría sin sustento la renta en especie ya devengada; sin nombrar ciclo ni localidad (S-1). */
+export class ContratoConRentaDevengada extends ReglaDeNegocioInfringida {
+  readonly codigo = 'contrato_con_renta_devengada';
+
+  constructor() {
+    super(
+      'El contrato tiene renta en especie devengada en Cultivos que este cambio dejaría sin sustento; anule primero esa renta.',
+    );
+  }
+}

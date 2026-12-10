@@ -10,6 +10,7 @@ import { ListarAsignaciones, ObtenerAsignacion } from '../aplicacion/casos-uso/a
 import type { DependenciasDeAsignaciones } from '../aplicacion/casos-uso/asignaciones/dependencias-de-asignaciones.js';
 import { ListarPorAsignar } from '../aplicacion/casos-uso/asignaciones/listar-por-asignar.js';
 import { RegistrarRentaEnEspecie } from '../aplicacion/casos-uso/asignaciones/registrar-renta-en-especie.js';
+import { RechazarCambioDeContrato } from '../aplicacion/casos-uso/avisos/rechazar-cambio-de-contrato.js';
 import { RechazarConAsignaciones } from '../aplicacion/casos-uso/asignaciones/rechazar-con-asignaciones.js';
 import { AsignacionesControlador } from '../http/asignaciones.controlador.js';
 import { rutasAsignaciones } from '../http/asignaciones.rutas.js';
@@ -22,6 +23,7 @@ import { ConsultasPorAsignarDrizzle } from '../infraestructura/persistencia/cons
 import { ContadorDeAsignacionesDrizzle } from '../infraestructura/persistencia/contador-de-asignaciones.drizzle.js';
 import { OrigenesDeCostoDrizzle } from '../infraestructura/persistencia/origenes-de-costo.drizzle.js';
 import { ReferenciasDeAsignacionesDrizzle } from '../infraestructura/persistencia/referencias-de-asignaciones.drizzle.js';
+import { RentasDeContratoDrizzle } from '../infraestructura/persistencia/rentas-de-contrato.drizzle.js';
 import { RepositorioCiclosDrizzle } from '../infraestructura/persistencia/repositorio-ciclos.drizzle.js';
 import { RepositorioDeAsignacionesDrizzle } from '../infraestructura/persistencia/repositorio-de-asignaciones.drizzle.js';
 
@@ -67,10 +69,19 @@ export function escucharAvisosDeOrigenes(dependencias: DependenciasDeAsignacione
   );
 }
 
+/** El aviso de Parcelas: un contrato con renta en especie devengada no se anula ni se cambia dejándola sin sustento. */
+export function escucharAvisoDeContratos(dependencias: Pick<DependenciasDeAsignaciones, 'unidadDeTrabajo'>): void {
+  const rechazar = new RechazarCambioDeContrato({ ...dependencias, rentas: new RentasDeContratoDrizzle() });
+  mediador.escuchar('cultivos', 'parcelas.contrato_por_cambiar', (aviso, operador) =>
+    rechazar.ejecutar(operador, aviso),
+  );
+}
+
 /** Raíz de composición de las asignaciones y la bandeja: el único lugar donde se eligen las implementaciones. */
 export function rutasDeAsignaciones() {
   const dependencias = dependenciasDeAsignaciones();
   escucharAvisosDeOrigenes(dependencias);
+  escucharAvisoDeContratos(dependencias);
   return rutasAsignaciones(
     new AsignacionesControlador({
       listar: new ListarAsignaciones(dependencias),
