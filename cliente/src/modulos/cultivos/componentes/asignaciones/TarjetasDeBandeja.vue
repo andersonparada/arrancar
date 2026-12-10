@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowRightLeft, Inbox } from 'lucide-vue-next';
+import { ArrowRightLeft, Inbox, TriangleAlert } from 'lucide-vue-next';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import EstadoVacio from '@/modulos/core/componentes/EstadoVacio.vue';
 import TarjetaDeRegistro from '@/modulos/core/componentes/TarjetaDeRegistro.vue';
@@ -18,13 +18,22 @@ defineProps<{
   movimientos: MovimientoPorAsignar[];
   ofrece: { libro: boolean; bancos: boolean };
   cargando: boolean;
+  fallo?: boolean;
   hayFiltros: boolean;
 }>();
-const emit = defineEmits<{ asignar: [origen: OrigenElegido] }>();
+const emit = defineEmits<{ asignar: [origen: OrigenElegido]; reintentar: [] }>();
 </script>
 
 <template>
   <p v-if="cargando" class="text-sm text-tierra-500" role="status">Cargando…</p>
+  <EstadoVacio
+    v-else-if="fallo"
+    :icono="TriangleAlert"
+    titulo="No se pudo cargar la bandeja"
+    descripcion="Revise su conexión y vuelva a intentar. Si sigue igual, pida a quien administra los permisos que revise que usted pueda ver costos."
+  >
+    <BotonBase variante="secundario" @click="emit('reintentar')">Reintentar</BotonBase>
+  </EstadoVacio>
   <EstadoVacio
     v-else-if="!ofrece.libro && !ofrece.bancos"
     :icono="Inbox"

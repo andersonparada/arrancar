@@ -12,7 +12,7 @@ import { VENTANAS_CULTIVOS } from '../textos';
 const ventana = VENTANAS_CULTIVOS.asignarCostos;
 const router = useRouter();
 const { bandeja, asignacion } = usarAsignarCostos();
-const { filtros, busqueda, datos, lineas, movimientos, cargando, hayFiltros } = bandeja;
+const { filtros, busqueda, datos, lineas, movimientos, cargando, fallo, hayFiltros } = bandeja;
 </script>
 
 <template>
@@ -38,8 +38,10 @@ const { filtros, busqueda, datos, lineas, movimientos, cargando, hayFiltros } = 
       :movimientos="movimientos"
       :ofrece="datos.ofrece"
       :cargando="cargando"
+      :fallo="fallo"
       :hay-filtros="hayFiltros"
       @asignar="asignacion.abrir"
+      @reintentar="bandeja.cargar"
     />
     <VentanaDeAsignar
       v-model="asignacion.edicion.value"

@@ -33,13 +33,21 @@ export const RUTAS_DE_CAMPO: RouteRecordRaw[] = [
     path: '/cultivos/asignar-costos',
     name: 'cultivos.asignar-costos',
     component: () => import('./paginas/AsignarCostos.vue'),
-    meta: { permiso: 'cultivos.asignaciones.crear', titulo: VENTANAS_CULTIVOS.asignarCostos.titulo },
+    meta: {
+      permiso: 'cultivos.asignaciones.crear',
+      ademasPermisos: ['cultivos.asignaciones.ver', 'cultivos.costos.ver'],
+      titulo: VENTANAS_CULTIVOS.asignarCostos.titulo,
+    },
   },
   {
     path: '/cultivos/asignaciones',
     name: 'cultivos.asignaciones',
     component: () => import('./paginas/ListaDeAsignaciones.vue'),
-    meta: { permiso: 'cultivos.asignaciones.ver', titulo: VENTANAS_CULTIVOS.asignaciones.titulo },
+    meta: {
+      permiso: 'cultivos.asignaciones.ver',
+      ademasPermisos: ['cultivos.costos.ver'],
+      titulo: VENTANAS_CULTIVOS.asignaciones.titulo,
+    },
   },
   {
     path: '/cultivos/labores',
@@ -78,6 +86,7 @@ export const ENTRADAS_DE_CAMPO: EntradaMenu[] = [
     icono: Inbox,
     seccion: 'operacion',
     permiso: 'cultivos.asignaciones.crear',
+    ademasPermisos: ['cultivos.asignaciones.ver', 'cultivos.costos.ver'],
   },
   {
     titulo: VENTANAS_CULTIVOS.asignaciones.titulo,
@@ -85,5 +94,6 @@ export const ENTRADAS_DE_CAMPO: EntradaMenu[] = [
     icono: ListChecks,
     seccion: 'operacion',
     permiso: 'cultivos.asignaciones.ver',
+    ademasPermisos: ['cultivos.costos.ver'],
   },
 ];
