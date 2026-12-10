@@ -7027,6 +7027,16 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   de partidas de apertura, que publican al final **dentro** de su transacción. `PublicadorEventosEnBus` no se quita de las
   compartidas: es el bus que usa `PublicadorDeEventos`, y el campo `publicadorEventos` sigue para Terceros, Empresas, Inventarios
   y Libro de ventas (ver el diseño de Contabilidad, CT-0a3). Sin migraciones.
+- **2026-12-09 — CT-0a3 (Inventarios y Libro de ventas, servidor): publican dentro de la transacción.** Todos los casos de uso de
+  Inventarios (deterioros, cierres, entradas, salidas, salidas especiales, recepciones, devoluciones, rebajas, costos adicionales,
+  traslados, ajustes, anulaciones, saldos iniciales, método de costeo, órdenes con origen y ajuste de costo de origen) y los de Libro
+  de ventas (registrar, eliminar, anular y reflejar la anulación de la SAT) mueven `publicadorEventos.publicar(...)` dentro del
+  callback de `unidadDeTrabajo.ejecutar`, y sus composiciones reciben `publicadorDeEventos`. Quedan fuera Terceros y Empresas (sus
+  eventos nacen sin empresa activa o a nivel de cuenta, y `core.registro_de_eventos` exige empresa): siguen con el bus de después de
+  confirmar hasta que algo los contabilice. Lo mismo hace la bandeja de cheques anulados de Cuentas por pagar (reconocer, descartar y deshacer; su composición recibe
+  `publicadorDeEventos`). Pruebas nuevas: `inventarios-eventos-en-la-transaccion.api.prueba.ts` y
+  `ventas-y-cheques-anulados-eventos-en-la-transaccion.api.prueba.ts` (si la publicación falla no se guarda nada; al confirmar el
+  evento queda en el registro). Sin migraciones.
 - **2026-12-02 — CT-0d (Cuentas por pagar, servidor y cliente): destino del faltante de los retiros.** Migración
   `0016_ct0d_destino_del_faltante`: columna `destino_del_faltante` con check `(faltante > 0) = (destino is not null)` y valores
   `cuenta_por_cobrar_al_custodio` / `perdida` (los liquidados con faltante toman `perdida` y se auditan como `ajustar`). Liquidar exige el

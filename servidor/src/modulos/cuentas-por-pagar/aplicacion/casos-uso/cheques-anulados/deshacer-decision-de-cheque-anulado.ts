@@ -32,10 +32,10 @@ export class DeshacerDecisionDeChequeAnulado {
   async ejecutar(operador: Operador, pedido: PeticionDeDeshacer): Promise<void> {
     const motivo = motivoValido(pedido.motivo);
     const { unidadDeTrabajo, publicadorEventos } = this.dependencias;
-    const eventos = await unidadDeTrabajo.ejecutar(operador, () =>
-      this.deshacer(operador, pedido.movimientoId, motivo),
-    );
-    await publicadorEventos.publicar(eventos);
+    await unidadDeTrabajo.ejecutar(operador, async () => {
+      const eventos = await this.deshacer(operador, pedido.movimientoId, motivo);
+      await publicadorEventos.publicar(eventos);
+    });
   }
 
   private async deshacer(operador: Operador, movimientoId: string, motivo: string): Promise<EventoDominio[]> {

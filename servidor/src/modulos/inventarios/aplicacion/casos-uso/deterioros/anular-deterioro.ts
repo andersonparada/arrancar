@@ -38,11 +38,11 @@ export class AnularDeterioro {
     exigirVisionCompleta(vista);
     const motivo = textoObligatorio(solicitud.motivo, 'Motivo', MAXIMO_DEL_MOTIVO);
     const { unidadDeTrabajo, publicadorEventos } = this.dependencias;
-    const { evento, dto } = await unidadDeTrabajo.ejecutar(operador, () =>
-      this.anular(operador, solicitud.deterioroId, motivo),
-    );
-    await publicadorEventos.publicar([evento]);
-    return dto;
+    return unidadDeTrabajo.ejecutar(operador, async () => {
+      const { evento, dto } = await this.anular(operador, solicitud.deterioroId, motivo);
+      await publicadorEventos.publicar([evento]);
+      return dto;
+    });
   }
 
   private async anular(operador: Operador, deterioroId: string, motivo: string) {

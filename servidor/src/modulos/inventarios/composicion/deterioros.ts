@@ -10,13 +10,13 @@ import { ConsultasDeDeteriorosDrizzle } from '../infraestructura/persistencia/co
 import { MesesCerradosEnLaBase } from '../infraestructura/persistencia/meses-cerrados.drizzle.js';
 import { RepositorioDeDeteriorosDrizzle } from '../infraestructura/persistencia/repositorio-de-deterioros.drizzle.js';
 
-function dependenciasDeDeterioros(): DependenciasDeDeterioros {
+export function dependenciasDeDeterioros(): DependenciasDeDeterioros {
   const compartidas = dependenciasCompartidas();
   return {
     unidadDeTrabajo: compartidas.unidadDeTrabajo,
     auditoria: compartidas.auditoria,
     correlativos: compartidas.correlativos,
-    publicadorEventos: compartidas.publicadorEventos,
+    publicadorEventos: compartidas.publicadorDeEventos,
     reloj: compartidas.reloj,
     cierres: new MesesCerradosEnLaBase(),
     cargaInicial: new CargaInicialEnMediador(),
