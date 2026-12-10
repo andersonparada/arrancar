@@ -2,7 +2,7 @@ import type { TotalesDeUnConcepto } from './dto/reportes-por-concepto.dto.js';
 
 /** Los pagos en efectivo salen del banco en la fecha del retiro, no en la del pago: el reporte lo avisa (CP4-EB). */
 export const LEYENDA_DE_PAGOS_EN_EFECTIVO =
-  'Los pagos en efectivo a proveedores se muestran en la fecha del retiro del banco, no en la del pago. ' +
+  'Los pagos en efectivo (a proveedores y de planilla) se muestran en la fecha del retiro del banco, no en la del pago. ' +
   'Es un reporte de gestión.';
 
 /** Los gastos de caja chica entran al flujo cuando se repone el fondo, no cuando se gastan (CCL-B1, P-CPE-2). */
@@ -15,6 +15,8 @@ export const LEYENDA_DE_ANTICIPOS = 'Los gastos de anticipos se muestran en la f
 interface Leyenda {
   texto: string;
   claves: readonly string[];
+  /** Si algún total viene de un retiro de efectivo del módulo de origen, la leyenda sale aunque no esté la clave. */
+  segunElOrigen?: boolean;
 }
 
 const LEYENDAS: readonly Leyenda[] = [
@@ -26,6 +28,7 @@ const LEYENDAS: readonly Leyenda[] = [
       'efectivo_para_planilla',
       'faltante_de_efectivo_de_planilla',
     ],
+    segunElOrigen: true,
   },
   { texto: LEYENDA_DE_CAJA_CHICA, claves: ['reintegro_de_caja_chica', 'reintegro_de_caja_chica_de_activo'] },
   {
@@ -37,6 +40,8 @@ const LEYENDAS: readonly Leyenda[] = [
 /** Las leyendas que corresponden a los conceptos con movimiento en el período, una tras otra; nulo si ninguna. */
 export function leyendasDelFlujo(totales: readonly TotalesDeUnConcepto[]): string | null {
   const presentes = new Set(totales.map((t) => t.claveDeSistema));
-  const textos = LEYENDAS.filter((l) => l.claves.some((clave) => presentes.has(clave))).map((l) => l.texto);
+  const deRetiro = totales.some((t) => t.deRetiroDeEfectivo);
+  const corresponde = (l: Leyenda) => l.claves.some((clave) => presentes.has(clave)) || (!!l.segunElOrigen && deRetiro);
+  const textos = LEYENDAS.filter(corresponde).map((l) => l.texto);
   return textos.length ? textos.join(' ') : null;
 }

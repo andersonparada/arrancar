@@ -50,8 +50,12 @@ export function motivoValido(motivo: string): string {
 
 const origenDe = ({ origen }: VinculosDeUnMovimiento) =>
   origen
-    ? { moduloDeOrigen: origen.modulo, documentoDeOrigenId: origen.documentoId }
-    : { moduloDeOrigen: null, documentoDeOrigenId: null };
+    ? {
+        moduloDeOrigen: origen.modulo,
+        documentoDeOrigenId: origen.documentoId,
+        esRetiroDeEfectivo: origen.esRetiroDeEfectivo ?? false,
+      }
+    : { moduloDeOrigen: null, documentoDeOrigenId: null, esRetiroDeEfectivo: false };
 
 const aperturaDe = ({ apertura }: VinculosDeUnMovimiento) =>
   apertura

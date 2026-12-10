@@ -25,6 +25,8 @@ export interface TotalesDeUnConcepto {
   entradas: string;
   /** Débitos y cheques originales menos créditos inversos, con dos decimales. */
   salidas: string;
+  /** Algún movimiento de la línea es el retiro de efectivo de su módulo (el flujo lo avisa en su leyenda). */
+  deRetiroDeEfectivo: boolean;
   /** Movimientos originales del rango. */
   cantidad: number;
   /** Movimientos inversos del rango (anulaciones y caducidades). */

@@ -109,7 +109,7 @@ export const CONCEPTOS_DE_SISTEMA: readonly ConceptoInicial[] = [
   }),
   concepto('faltante_de_efectivo_de_planilla', 'Faltante de efectivo de planilla', {
     aplicaA: 'debito',
-    ...operacion('Faltante de efectivo de planilla'),
+    ...operacion('Faltante de efectivo'),
   }),
   concepto('pago_de_cuotas_igss', 'Pago de cuotas de IGSS, IRTRA e INTECAP', {
     aplicaA: 'debito',
@@ -117,11 +117,11 @@ export const CONCEPTOS_DE_SISTEMA: readonly ConceptoInicial[] = [
   }),
   concepto('pago_de_isr_retenido', 'Pago de ISR retenido de planilla', {
     aplicaA: 'debito',
-    ...operacion('Pago de impuestos'),
+    ...operacion('Retenciones de planilla pagadas'),
   }),
   concepto('pago_de_retencion_a_tercero', 'Pago de retenciones a terceros', {
     aplicaA: 'debito',
-    ...operacion('Retenciones de planilla pagadas a terceros'),
+    ...operacion('Retenciones de planilla pagadas'),
   }),
   concepto('anticipo_de_salario', 'Anticipos de salario', {
     aplicaA: 'debito',

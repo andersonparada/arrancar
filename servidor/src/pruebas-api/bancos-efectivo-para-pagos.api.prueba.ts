@@ -136,4 +136,26 @@ describe('flujo de efectivo con un retiro desglosado', () => {
     expect(con.leyenda).toContain('fecha del retiro del banco');
     expect(sin.leyenda).toBeNull();
   });
+
+  it('sale con un retiro gastado por completo, sin faltante ni efectivo pendiente: lo decide el origen (PL-CR)', async () => {
+    const pago = await conceptoDeSistema(cuenta.propietario, 'pago_a_proveedor');
+    const creada = await cuenta.propietario.post('/api/bancos/notas', {
+      cuentaBancariaId,
+      tipo: 'debito',
+      fecha: '2026-07-10',
+      monto: '30.00',
+      referencia: null,
+      beneficiario: null,
+      observaciones: null,
+      conceptoId: await conceptoGeneral(cuenta.propietario),
+    });
+    const id = creada.cuerpo.id as string;
+    await comoPropietario('update bancos.movimientos set concepto_id = $1 where id = $2', [pago.id, id]);
+    const consulta = 'desde=2026-07-01&hasta=2026-07-31';
+    expect((await flujo(consulta)).leyenda).toBeNull();
+
+    await comoPropietario('update bancos.movimientos set es_retiro_de_efectivo = true where id = $1', [id]);
+
+    expect((await flujo(consulta)).leyenda).toContain('a proveedores y de planilla');
+  });
 });

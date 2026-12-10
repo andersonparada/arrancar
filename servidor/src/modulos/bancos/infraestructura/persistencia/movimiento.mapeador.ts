@@ -60,6 +60,7 @@ export const mapeadorDeMovimiento = {
       mesConciliado: _mesConciliado,
       cuentaConConciliaciones: _cuentaConConciliaciones,
       claveDelConcepto: _claveDelConcepto,
+      esRetiroDeEfectivo: _esRetiroDeEfectivo,
       anuladoEn,
       revertidoEn,
       ...dto

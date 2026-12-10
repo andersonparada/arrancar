@@ -41,6 +41,7 @@ export function totalesDe(cambios: Partial<TotalesDeUnConcepto>): TotalesDeUnCon
     entradas: '0.00',
     salidas: '0.00',
     cantidad: 1,
+    deRetiroDeEfectivo: false,
     cantidadDeInversos: 0,
     ...cambios,
   };

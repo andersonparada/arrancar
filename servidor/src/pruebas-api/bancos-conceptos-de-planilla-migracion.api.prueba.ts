@@ -1,5 +1,5 @@
 /**
- * PL-0b: lo que la migración 0046 hace con los conceptos de sistema de Planilla: converge a la semilla de dominio,
+ * PL-0b y PL-CR: lo que las migraciones 0046 y 0048 hacen con los conceptos de sistema de Planilla: converge a la semilla de dominio,
  * adopta un concepto sin clave con el mismo nombre (aunque cambie mayúsculas, acentos o espacios), no duplica ni
  * pisa uno que ya tiene la clave, es repetible y no toca empresas sin catálogo.
  */
@@ -12,7 +12,10 @@ import { usarEntornoApi } from './soporte/entorno-api.js';
 import { conceptoGeneral } from './soporte/escenarios-de-bancos.js';
 import { darDeAltaCuenta, type CuentaDePrueba } from './soporte/escenarios.js';
 
-const MIGRACION = new URL('../modulos/bancos/migraciones/0046_conceptos_de_planilla.sql', import.meta.url);
+const MIGRACIONES = [
+  new URL('../modulos/bancos/migraciones/0046_conceptos_de_planilla.sql', import.meta.url),
+  new URL('../modulos/bancos/migraciones/0048_grupos_de_planilla_del_flujo.sql', import.meta.url),
+];
 const CLAVES = [
   'pago_de_planilla',
   'efectivo_para_planilla',
@@ -27,9 +30,11 @@ const entorno = usarEntornoApi();
 let cuenta: CuentaDePrueba;
 
 const sentencias = (): string[] =>
-  readFileSync(MIGRACION, 'utf8')
-    .split('--> statement-breakpoint')
-    .filter((s) => s.trim());
+  MIGRACIONES.flatMap((migracion) =>
+    readFileSync(migracion, 'utf8')
+      .split('--> statement-breakpoint')
+      .filter((s) => s.trim()),
+  );
 
 const correrMigracion = async (): Promise<void> => {
   for (const sentencia of sentencias()) await comoPropietario(sentencia, []);
@@ -139,5 +144,29 @@ describe('migración 0046: conceptos de sistema de Planilla', () => {
       [otra.empresaId],
     );
     expect(fila!.n).toBe('0');
+  });
+});
+
+describe('migración 0048: grupos del flujo de las retenciones y el faltante de planilla', () => {
+  it('pasa los grupos de la 0046 a los del contador y respeta el que la empresa ya cambió', async () => {
+    await borrarLosDePlanilla(cuenta.empresaId);
+    await correrMigracion();
+    const poner = (clave: string, grupo: string) =>
+      comoPropietario(
+        'update bancos.conceptos set grupo_de_flujo = $3 where empresa_id = $1 and clave_de_sistema = $2',
+        [cuenta.empresaId, clave, grupo],
+      );
+    await poner('pago_de_isr_retenido', 'Pago de impuestos');
+    await poner('pago_de_retencion_a_tercero', 'Retenciones de planilla pagadas a terceros');
+    await poner('faltante_de_efectivo_de_planilla', 'Mi grupo de faltantes');
+
+    await correrMigracion();
+
+    const grupos = new Map(
+      (await filasDePlanilla(cuenta.empresaId)).map((f) => [f.clave_de_sistema, f.grupo_de_flujo]),
+    );
+    expect(grupos.get('pago_de_isr_retenido')).toBe('Retenciones de planilla pagadas');
+    expect(grupos.get('pago_de_retencion_a_tercero')).toBe('Retenciones de planilla pagadas');
+    expect(grupos.get('faltante_de_efectivo_de_planilla')).toBe('Mi grupo de faltantes');
   });
 });

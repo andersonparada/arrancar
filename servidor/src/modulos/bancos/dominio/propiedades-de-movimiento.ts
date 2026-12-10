@@ -40,6 +40,8 @@ export interface PropiedadesDeMovimiento
   moduloDeOrigen: string | null;
   /** El documento de ese módulo que lo generó (sin llave foránea: vive en otro esquema). */
   documentoDeOrigenId: string | null;
+  /** El movimiento es el retiro de efectivo de su módulo de origen (para la leyenda del flujo); solo con origen. */
+  esRetiroDeEfectivo: boolean;
   /**
    * La parte del saldo inicial que es (docs/modulos/diseno-bancos-segunda-parte.md §2) y la cabecera de la que cuelga:
    * las dos juntas o ninguna.

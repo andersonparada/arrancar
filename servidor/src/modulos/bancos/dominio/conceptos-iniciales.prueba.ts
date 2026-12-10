@@ -91,4 +91,11 @@ describe('conceptos iniciales', () => {
     expect(nombres).not.toContain('IGSS, IRTRA e INTECAP');
     expect(CONCEPTOS_INICIALES.some((c) => /empleado/i.test(c.datos.nombre))).toBe(false);
   });
+
+  it('las retenciones de planilla y su faltante tienen el grupo del flujo que dictaminó el contador (§22.12)', () => {
+    const grupoDe = (clave: string) => CONCEPTOS_INICIALES.find((c) => c.claveDeSistema === clave)?.datos.grupoDeFlujo;
+    expect(grupoDe('pago_de_isr_retenido')).toBe('Retenciones de planilla pagadas');
+    expect(grupoDe('pago_de_retencion_a_tercero')).toBe('Retenciones de planilla pagadas');
+    expect(grupoDe('faltante_de_efectivo_de_planilla')).toBe(grupoDe('faltante_de_efectivo'));
+  });
 });
