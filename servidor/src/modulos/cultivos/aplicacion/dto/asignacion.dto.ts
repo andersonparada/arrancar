@@ -1,4 +1,4 @@
-import type { OrigenDeAsignacion } from '../../dominio/asignacion.js';
+import type { OrigenDeAsignacion, OrigenDeCompra } from '../../dominio/asignacion.js';
 
 /** Lo que el operador puede hacer con el módulo dueño del origen: sin él no se ofrece ni se asigna. */
 export type AccesoAlOrigen = 'permitido' | 'sin_permiso' | 'modulo_apagado';
@@ -22,7 +22,7 @@ export interface AvisoDeAsignacion {
 }
 
 export interface SolicitudDeAsignacion {
-  origen: OrigenDeAsignacion;
+  origen: OrigenDeCompra;
   /** Línea del libro o movimiento de Bancos, según el origen. */
   origenId: string;
   /** El ciclo destino; sin él va a la bolsa común de `localidadId`. */
@@ -31,6 +31,23 @@ export interface SolicitudDeAsignacion {
   rubroId: string;
   /** En quetzales como texto (`"125.50"`). */
   monto: string;
+  observaciones: string | null;
+}
+
+/** Una renta en especie del mes (`diseno-cultivos.md` §5.11): el monto sale de cantidad × valor de mercado. */
+export interface SolicitudDeRentaEnEspecie {
+  contratoId: string;
+  /** El ciclo destino; sin él va a la bolsa común de `localidadId`. */
+  cicloId: string | null;
+  localidadId: string | null;
+  rubroId: string;
+  /** Cualquier día del mes que se devenga. */
+  mes: string;
+  /** En la unidad del contrato, hasta 4 decimales. */
+  cantidad: string;
+  articuloId: string;
+  /** Valor de mercado de una unidad, en quetzales con hasta 6 decimales. */
+  valorUnitario: string;
   observaciones: string | null;
 }
 
@@ -62,6 +79,12 @@ export interface AsignacionDto {
   movimientoBancarioId: string | null;
   conceptoDeGastoId: string | null;
   conceptoBancarioId: string | null;
+  /** Solo en la renta en especie. */
+  contratoId: string | null;
+  mes: string | null;
+  cantidad: string | null;
+  articuloId: string | null;
+  valorUnitario: string | null;
   monto: string;
   observaciones: string | null;
   estado: 'vigente' | 'anulada';

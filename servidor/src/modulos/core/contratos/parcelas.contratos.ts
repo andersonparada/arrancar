@@ -3,6 +3,25 @@
  * `docs/modulos/diseno-parcelas.md` §9.1. Corren dentro de la transacción de quien pregunta, con la empresa de su
  * operador. Las superficies viajan como texto, en m² con dos decimales.
  */
+/** Un contrato de tenencia visto por Cultivos: lo que dice la renta y qué parcelas cubre. */
+export interface ContratoDeRenta {
+  contratoId: string;
+  numero: number;
+  localidadId: string;
+  lado: string;
+  clase: string;
+  estado: string;
+  formaDeRenta: string | null;
+  periodicidad: string | null;
+  producto: string | null;
+  unidadDeEspecie: string | null;
+  cantidadPorPeriodo: string | null;
+  fechaDeInicio: string;
+  /** El último día del contrato; nulo si es indefinido. */
+  fechaDeFin: string | null;
+  parcelaIds: string[];
+}
+
 declare module './mediador.contratos.js' {
   interface OrdenesEntreModulos {
     /**
@@ -25,6 +44,22 @@ declare module './mediador.contratos.js' {
         formaDeTenencia: string;
         cedidaATerceros: boolean;
       };
+    };
+    /**
+     * Lo que Cultivos necesita de un contrato para devengar su renta en especie (`diseno-cultivos.md` §5.11). Lanza
+     * `RecursoNoEncontrado` si no existe o el operador no lo ve. Las cantidades van como texto.
+     */
+    'parcelas.obtener_contrato_de_renta': {
+      datos: { contratoId: string };
+      respuesta: ContratoDeRenta;
+    };
+    /**
+     * Los contratos recibidos, vigentes en la fecha y con renta en especie (cantidad o porcentaje) que cubren alguna de
+     * las parcelas: Cultivos avisa en los costos del ciclo si su renta no está devengada.
+     */
+    'parcelas.contratos_en_especie_de_parcelas': {
+      datos: { parcelaIds: string[]; fecha: string };
+      respuesta: ContratoDeRenta[];
     };
   }
   interface AvisosEntreModulos {

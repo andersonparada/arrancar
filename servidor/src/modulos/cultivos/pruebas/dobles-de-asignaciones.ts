@@ -18,15 +18,23 @@ import type {
   ReferenciasDeAsignaciones,
   RepositorioDeAsignaciones,
 } from '../aplicacion/puertos/asignaciones.js';
-import type { Asignacion, AsignacionId, OrigenDeAsignacion } from '../dominio/asignacion.js';
+import type { RentaEnEspecie } from '../dominio/renta-en-especie.js';
+import type { Asignacion, AsignacionId, OrigenDeCompra } from '../dominio/asignacion.js';
+
+const SIN_RENTA = { contratoId: null, mes: null, cantidad: null, articuloId: null, valorUnitario: null };
+
+function columnasDeRenta(renta: RentaEnEspecie | null) {
+  return renta ? { ...renta } : SIN_RENTA;
+}
 
 function aDto(asignacion: Asignacion): AsignacionDto {
-  const { id, montoCentavos, anulacion, ...resto } = asignacion.instantanea();
+  const { id, montoCentavos, anulacion, renta, ...resto } = asignacion.instantanea();
   return {
     ...resto,
     id: id.valor,
     cicloCodigo: resto.cicloId ? 'C-1' : null,
     rubroNombre: 'Fletes',
+    ...columnasDeRenta(renta),
     monto: deCentavos(montoCentavos),
     fechaDeAnulacion: anulacion?.fecha ?? null,
     motivoDeAnulacion: anulacion?.motivo ?? null,
@@ -47,6 +55,24 @@ export class AsignacionesEnMemoria implements RepositorioDeAsignaciones, Consult
   }
 
   async guardarAnulacion(): Promise<void> {}
+
+  async existeRentaVigente(renta: {
+    contratoId: string;
+    mes: string;
+    cicloId: string | null;
+    localidadId: string;
+  }): Promise<boolean> {
+    return this.guardadas
+      .map((asignacion) => asignacion.instantanea())
+      .some(
+        (p) =>
+          p.estado === 'vigente' &&
+          p.renta?.contratoId === renta.contratoId &&
+          p.renta.mes === renta.mes &&
+          p.cicloId === renta.cicloId &&
+          (renta.cicloId !== null || p.localidadId === renta.localidadId),
+      );
+  }
 
   async listar(_filtros: FiltrosDeAsignaciones): Promise<AsignacionDto[]> {
     return this.guardadas.map(aDto);
@@ -76,15 +102,15 @@ export class OrigenesEnMemoria implements OrigenesDeCosto {
     private readonly asignaciones: AsignacionesEnMemoria,
   ) {}
 
-  async leer(origen: OrigenDeAsignacion, id: string): Promise<OrigenLeido | null> {
+  async leer(origen: OrigenDeCompra, id: string): Promise<OrigenLeido | null> {
     return this.origenes.find((o) => o.origen === origen && o.id === id) ?? null;
   }
 
-  async bloquear(_origen: OrigenDeAsignacion, id: string): Promise<void> {
+  async bloquear(_origen: OrigenDeCompra, id: string): Promise<void> {
     this.bloqueados.push(id);
   }
 
-  async asignadoVigente(_origen: OrigenDeAsignacion, id: string): Promise<number> {
+  async asignadoVigente(_origen: OrigenDeCompra, id: string): Promise<number> {
     return this.asignaciones.vigenteDe(id);
   }
 }
@@ -125,6 +151,7 @@ export class ReferenciasDeAsignacionesEnMemoria implements ReferenciasDeAsignaci
   constructor(
     private readonly rubros: string[] = [],
     private readonly localidades: string[] = [],
+    private readonly articulos: string[] = [],
   ) {}
 
   async rubroActivo(rubroId: string): Promise<boolean> {
@@ -133,6 +160,10 @@ export class ReferenciasDeAsignacionesEnMemoria implements ReferenciasDeAsignaci
 
   async localidadVisible(localidadId: string): Promise<boolean> {
     return this.localidades.includes(localidadId);
+  }
+
+  async articuloExiste(articuloId: string): Promise<boolean> {
+    return this.articulos.includes(articuloId);
   }
 }
 

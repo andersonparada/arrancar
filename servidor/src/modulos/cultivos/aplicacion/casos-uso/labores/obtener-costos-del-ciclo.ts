@@ -1,13 +1,17 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { SinPermisoDeCostos } from '../../errores-de-costos.js';
 import type { CostosDelCicloDto, VistaDeCostos } from '../../dto/labor.dto.js';
+import type { AvisosDeRentaDelCiclo } from '../../puertos/renta-en-especie.js';
 import type { DependenciasDeLabores } from './dependencias-de-labores.js';
 
 export class ObtenerCostosDelCiclo {
-  constructor(private readonly dependencias: DependenciasDeLabores) {}
+  constructor(
+    private readonly dependencias: DependenciasDeLabores,
+    private readonly avisosDeRenta: AvisosDeRentaDelCiclo,
+  ) {}
 
   /**
-   * El auxiliar de costos del ciclo con su costo real. Es dinero: además de la ruta, el caso de uso exige `costos.ver`.
+   * El auxiliar de costos del ciclo con su costo real y los avisos de R-11. Es dinero: además de la ruta, el caso de uso exige `costos.ver`.
    * @throws SinPermisoDeCostos si el operador no ve costos.
    * @throws RecursoNoEncontrado si el ciclo no existe o el operador no lo ve.
    */
@@ -18,7 +22,8 @@ export class ObtenerCostosDelCiclo {
     const { unidadDeTrabajo, auxiliar } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
       if (!entrada.vista.verCostos) throw new SinPermisoDeCostos();
-      return auxiliar.deCiclo(entrada.cicloId);
+      const costos = await auxiliar.deCiclo(entrada.cicloId);
+      return { ...costos, avisos: await this.avisosDeRenta.deCiclo(operador, entrada.cicloId) };
     });
   }
 }

@@ -1,6 +1,7 @@
 import '../../core/contratos/bancos.contratos.js';
 import '../../core/contratos/cultivos.contratos.js';
 import '../../core/contratos/libro-de-compras.contratos.js';
+import '../../core/contratos/parcelas.contratos.js';
 import { dependenciasCompartidas } from '../../core/compartido/infraestructura/dependencias-compartidas.js';
 import { mediador } from '../../core/mediador/contexto.js';
 import { AnularAsignacion } from '../aplicacion/casos-uso/asignaciones/anular-asignacion.js';
@@ -8,9 +9,11 @@ import { AsignarCosto } from '../aplicacion/casos-uso/asignaciones/asignar-costo
 import { ListarAsignaciones, ObtenerAsignacion } from '../aplicacion/casos-uso/asignaciones/consultar-asignaciones.js';
 import type { DependenciasDeAsignaciones } from '../aplicacion/casos-uso/asignaciones/dependencias-de-asignaciones.js';
 import { ListarPorAsignar } from '../aplicacion/casos-uso/asignaciones/listar-por-asignar.js';
+import { RegistrarRentaEnEspecie } from '../aplicacion/casos-uso/asignaciones/registrar-renta-en-especie.js';
 import { RechazarConAsignaciones } from '../aplicacion/casos-uso/asignaciones/rechazar-con-asignaciones.js';
 import { AsignacionesControlador } from '../http/asignaciones.controlador.js';
 import { rutasAsignaciones } from '../http/asignaciones.rutas.js';
+import { ContratosDeRentaEnMediador } from '../infraestructura/renta-en-especie-en-mediador.js';
 import { FechaDeInicioEnMediador } from '../infraestructura/fecha-de-inicio-en-mediador.js';
 import { FechasAbiertasEnContabilidadEInventarios } from '../infraestructura/fechas-abiertas.js';
 import { AuxiliarDeCostosDrizzle } from '../infraestructura/persistencia/auxiliar-de-costos.drizzle.js';
@@ -74,6 +77,7 @@ export function rutasDeAsignaciones() {
       obtener: new ObtenerAsignacion(dependencias),
       asignar: new AsignarCosto(dependencias),
       anular: new AnularAsignacion(dependencias),
+      registrarRenta: new RegistrarRentaEnEspecie({ ...dependencias, contratos: new ContratosDeRentaEnMediador() }),
       porAsignar: new ListarPorAsignar(dependencias),
     }),
   );

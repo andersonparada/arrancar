@@ -106,6 +106,13 @@
       "when": 1796865011685,
       "tag": "0014_cu5_funciones",
       "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1796875771213,
+      "tag": "0015_cu5d_renta_en_especie",
+      "breakpoints": true
     }
   ]
 }

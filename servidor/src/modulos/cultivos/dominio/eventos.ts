@@ -2,6 +2,26 @@ import { EventoDominio } from '../../core/compartido/dominio/evento-dominio.js';
 import type { EventosDominio } from '../../core/eventos/bus-eventos.js';
 import '../../core/contratos/cultivos.contratos.js';
 
+export type DatosDeRentaEnEspecie = EventosDominio['cultivos.renta_en_especie_devengada'];
+
+/** Se devengó la renta en especie de un mes (lo escuchará Contabilidad en CU-CT). */
+export class RentaEnEspecieDevengada extends EventoDominio<DatosDeRentaEnEspecie> {
+  readonly nombre = 'cultivos.renta_en_especie_devengada';
+
+  constructor(datos: DatosDeRentaEnEspecie) {
+    super(datos);
+  }
+}
+
+/** Se anuló una renta devengada: compensa a `RentaEnEspecieDevengada`. */
+export class RentaEnEspecieAnulada extends EventoDominio<DatosDeRentaEnEspecie> {
+  readonly nombre = 'cultivos.renta_en_especie_anulada';
+
+  constructor(datos: DatosDeRentaEnEspecie) {
+    super(datos);
+  }
+}
+
 export type DatosDeJornalesDevengados = EventosDominio['cultivos.jornales_devengados'];
 
 /** Una labor devengó jornales (lo escuchará Contabilidad en CU-CT). */

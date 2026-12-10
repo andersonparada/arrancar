@@ -7,7 +7,7 @@ import type { Ciclo } from '../../../dominio/ciclo.js';
 import type { Asignacion } from '../../../dominio/asignacion.js';
 import { AsignacionAnulada, CostoAsignado } from '../../../dominio/eventos.js';
 import { RequiereBancos, RequiereLibroDeCompras } from '../../../dominio/errores-de-asignaciones.js';
-import type { OrigenDeAsignacion } from '../../../dominio/asignacion.js';
+import type { OrigenDeCompra } from '../../../dominio/asignacion.js';
 import { SinPermisoDeCostos, SinPermisoDelOrigen } from '../../errores-de-costos.js';
 import type { AccesoAlOrigen, VistaDeAsignaciones } from '../../dto/asignacion.dto.js';
 import type {
@@ -46,7 +46,7 @@ export function exigirCostos(vista: Pick<VistaDeAsignaciones, 'verCostos'>): voi
   if (!vista.verCostos) throw new SinPermisoDeCostos();
 }
 
-const NOMBRE_DEL_MODULO: Record<OrigenDeAsignacion, string> = {
+const NOMBRE_DEL_MODULO: Record<OrigenDeCompra, string> = {
   linea_de_compra: 'el Libro de compras',
   movimiento_bancario: 'Bancos',
 };
@@ -56,7 +56,7 @@ const NOMBRE_DEL_MODULO: Record<OrigenDeAsignacion, string> = {
  * @throws RequiereLibroDeCompras o RequiereBancos si el módulo está apagado.
  * @throws SinPermisoDelOrigen si no tiene el `.ver` del módulo dueño.
  */
-export function exigirAccesoAlOrigen(vista: VistaDeAsignaciones, origen: OrigenDeAsignacion): void {
+export function exigirAccesoAlOrigen(vista: VistaDeAsignaciones, origen: OrigenDeCompra): void {
   const acceso: AccesoAlOrigen = origen === 'linea_de_compra' ? vista.libro : vista.bancos;
   if (acceso === 'modulo_apagado')
     throw origen === 'linea_de_compra' ? new RequiereLibroDeCompras() : new RequiereBancos();
@@ -76,7 +76,7 @@ export function datosDeEventoDeAsignacion(entrada: { empresaId: string; ciclo: C
     claseDeCiclo: propiedadesDelCiclo?.clase ?? null,
     fecha: p.fecha,
     asignacionId: p.id.valor,
-    origen: p.origen,
+    origen: asignacion.origenDeCompra,
     conceptoDeGastoId: p.conceptoDeGastoId,
     conceptoBancarioId: p.conceptoBancarioId,
     aBolsa: asignacion.aBolsa,

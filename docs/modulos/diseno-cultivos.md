@@ -1277,7 +1277,7 @@ igual cada uno tiene su prueba con un usuario de una sola localidad.
 | CU-4c | **Hecho (2026-12-09; decisiones al final).** Aplicar insumos y lista, pestaña Insumos del ciclo | frontend | CU-4, CU-3c | — |
 | **CU-5** | Asignaciones y bandeja (`0004`) con fecha del origen, misma localidad, sin pagos de jornales, permisos del módulo dueño; avisos del libro y de Bancos por funciones `security definer` (prueba con un operador sin la localidad); `requiere_*` con los módulos apagados | backend | CU-3 | CU-P20 |
 | **CU-5dc** | Pantalla de la renta en especie | frontend | CU-5d, CU-5c | CU-P14 |
-| **CU-5d** | Renta en especie (CU-P14 = a): origen `renta_en_especie` en `asignaciones` (`contrato_id` FK compuesta a `parcelas.contratos`, `cantidad`, `articulo_id`, `valor_unitario`), devengo mensual valuado a mercado, `renta_en_especie_por_pagar` y el aviso de R-11 en los costos del ciclo mientras no esté (parcela con contrato en especie: «el costo de este ciclo no incluye la renta en especie») | backend | CU-5, CU-0c | CU-P14 |
+| **CU-5d** | **Hecho (servidor, 2026-12-09; decisiones al final).** Renta en especie (CU-P14 = a): origen `renta_en_especie` en `asignaciones` (`contrato_id` FK compuesta a `parcelas.contratos`, `cantidad`, `articulo_id`, `valor_unitario`), devengo mensual valuado a mercado, `renta_en_especie_por_pagar` y el aviso de R-11 en los costos del ciclo mientras no esté (parcela con contrato en especie: «el costo de este ciclo no incluye la renta en especie») | backend | CU-5, CU-0c | CU-P14 |
 | CU-5c | Asignar costos (bandeja) con los avisos | frontend | CU-5 | — |
 | **CU-6** | Bolsa común y repartos (`0005`) sobre superficie útil, no absorbido y reparto de cierre | backend | CU-5 | CU-P5, CU-P16 |
 | **CU-6b** | Cargos por depreciación (`0008`), con el activo dedicado repartido entre ciclos (§22.4) | backend | CU-6, CU-0b | CU-P17 |
@@ -1990,3 +1990,28 @@ Aplicaciones de insumos con salida de Inventarios, carencia, dosis y avisos; rec
   reales de anular, corregir, reclasificar y eliminar. Contar asignaciones de una línea o de un movimiento toma el mismo candado
   consultivo que `AsignarCosto`, para que la marca de inventario no corra en paralelo con una asignación. Un movimiento que tuvo
   asignaciones (aunque anuladas) ya no se puede eliminar (`en_uso`): queda el rastro.
+
+### CU-5d hecho (2026-12-09, servidor)
+
+- Migración `cultivos/0015_cu5d_renta_en_especie` (sin tocar la `0013`): `asignaciones.origen` acepta `renta_en_especie` y suma `contrato_id`
+  (llave compuesta `(contrato_id, empresa_id, localidad_id)` a `parcelas.contratos`, que obliga a que el destino sea de la localidad del
+  contrato), `mes` (día 1; **columna que el diseño no nombraba**), `cantidad numeric(14,4)`, `articulo_id` (llave a `inventarios.articulos`)
+  y `valor_unitario numeric(15,6)`. Un check amarra las columnas al origen (todas con renta, ninguna sin ella) y un único parcial
+  `(contrato_id, mes, coalesce(ciclo_id, localidad_id))` vigente impide devengar dos veces el mismo mes en el mismo destino.
+- `POST /cultivos/asignaciones/renta-en-especie` (permiso `cultivos.asignaciones.crear`, más `costos.ver` en el caso de uso): el
+  usuario escribe contrato, ciclo o localidad de la bolsa, rubro (el sembrado «Arrendamiento»), mes, cantidad, artículo y **valor de
+  mercado por unidad**; el monto sale de cantidad × valor con enteros (`BigInt`, mitad hacia arriba), nunca se escribe. La fecha del
+  costo es el día 1 del mes, sin pasar del cierre del ciclo y movida al primer día abierto si su período cerró (mismo aviso que las
+  compras). Agrega la fila `renta_en_especie` del auxiliar, pone el ciclo en curso y publica `cultivos.renta_en_especie_devengada`.
+- Anular usa la ruta de siempre (`/asignaciones/:id/anular`): fila contraria `renta_en_especie`, `cultivos.renta_en_especie_anulada`
+  y auditoría en la misma transacción; después el mes se puede devengar de nuevo.
+- Parcelas atiende dos órdenes nuevas: `parcelas.obtener_contrato_de_renta` y `parcelas.contratos_en_especie_de_parcelas`. Se aceptan
+  contratos recibidos con `especie_cantidad` o `especie_porcentaje` (en este último el usuario escribe la cantidad real del mes),
+  no anulados, vigentes ese mes, y con el ciclo ocupando alguna de sus parcelas (la bolsa no pide parcela).
+- Aviso de R-11: `GET /cultivos/ciclos/:id/costos` suma `avisos` con `renta_en_especie_sin_devengar` por cada contrato en especie vigente hoy sobre
+  las parcelas de un ciclo abierto que aún no tiene renta devengada vigente en él («El costo de este ciclo no incluye la renta en especie…»).
+- Decisiones del programador (2026-12-09, sin consulta al representante del usuario: revisar): el valor de mercado lo escribe el
+  usuario cada vez (no hay lista de precios de mercado en el sistema); el devengo no se propone solo desde el calendario de cuotas
+  (queda para CU-5dc: «Proponer los meses pendientes»); el evento lleva monto y cantidad, y la partida
+  (Debe en proceso o bolsa, Haber `renta_en_especie_por_pagar`) la arma Contabilidad en CU-CT. Un contrato con renta devengada no se
+  puede borrar (la llave es `no action`).

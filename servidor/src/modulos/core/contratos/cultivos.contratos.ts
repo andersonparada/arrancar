@@ -74,12 +74,34 @@ export interface DatosDeCostoAsignado extends Omit<BaseDeEventoDeCultivos, 'cicl
   montoCentavos: number;
 }
 
+/**
+ * Una renta en especie del mes se devengó como costo del ciclo (o de la bolsa común): cantidad × valor de mercado. Va en
+ * Debe de «en proceso» (o de la bolsa) y en Haber de `renta_en_especie_por_pagar`; la entrega por Ventas y cobros la cancela.
+ */
+export interface DatosDeRentaEnEspecie extends Omit<BaseDeEventoDeCultivos, 'cicloId' | 'cultivoId' | 'claseDeCiclo'> {
+  cicloId: string | null;
+  cultivoId: string | null;
+  claseDeCiclo: string | null;
+  asignacionId: string;
+  contratoId: string;
+  articuloId: string;
+  /** El mes devengado (primer día). */
+  mes: string;
+  cantidad: string;
+  aBolsa: boolean;
+  montoCentavos: number;
+}
+
 declare module '../eventos/bus-eventos.js' {
   interface EventosDominio {
     /** Se asignó un costo del libro o de Bancos a un ciclo o a la bolsa común. */
     'cultivos.costo_asignado': DatosDeCostoAsignado;
     /** Se anuló la asignación: compensa a `costo_asignado`. */
     'cultivos.asignacion_anulada': DatosDeCostoAsignado;
+    /** Se devengó la renta en especie de un mes contra «Renta en especie por pagar». */
+    'cultivos.renta_en_especie_devengada': DatosDeRentaEnEspecie;
+    /** Se anuló la renta devengada: compensa a `renta_en_especie_devengada`. */
+    'cultivos.renta_en_especie_anulada': DatosDeRentaEnEspecie;
     /** Una labor devengó jornales contra «Jornales por pagar» (el pago en Bancos o Caja chica lo cancela). */
     'cultivos.jornales_devengados': DatosDeJornales;
     /** Se anuló la labor: compensa a `jornales_devengados`. */

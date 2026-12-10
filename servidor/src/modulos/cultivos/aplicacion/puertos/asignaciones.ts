@@ -1,5 +1,5 @@
 import type { Operador } from '../../../core/compartido/aplicacion/operador.js';
-import type { Asignacion, AsignacionId, OrigenDeAsignacion } from '../../dominio/asignacion.js';
+import type { Asignacion, AsignacionId, OrigenDeCompra } from '../../dominio/asignacion.js';
 import type {
   AsignacionDto,
   FiltrosDeAsignaciones,
@@ -15,6 +15,13 @@ export interface RepositorioDeAsignaciones {
   agregar(asignacion: Asignacion): Promise<void>;
   /** Guarda la anulación (lo único que cambia de una asignación registrada). */
   guardarAnulacion(asignacion: Asignacion): Promise<void>;
+  /** Hay una renta vigente de ese contrato en ese mes (primer día) y destino (el ciclo, o la localidad de la bolsa). */
+  existeRentaVigente(renta: {
+    contratoId: string;
+    mes: string;
+    cicloId: string | null;
+    localidadId: string;
+  }): Promise<boolean>;
 }
 
 /** Lecturas para pantallas, con el dinero completo (todas exigen `costos.ver`). */
@@ -26,7 +33,7 @@ export interface ConsultasDeAsignaciones {
 
 /** Lo que dice el módulo dueño de la línea del libro o del movimiento de Bancos que se quiere asignar. */
 export interface OrigenLeido {
-  origen: OrigenDeAsignacion;
+  origen: OrigenDeCompra;
   /** La línea o el movimiento. */
   id: string;
   /** El documento de la línea; nulo en un movimiento. */
@@ -48,14 +55,14 @@ export interface OrigenLeido {
 /** El libro y Bancos son de otros módulos: Cultivos los lee por la RLS de la empresa y solo asigna. */
 export interface OrigenesDeCosto {
   /** @returns `null` si no existe o el operador no lo ve. */
-  leer(origen: OrigenDeAsignacion, id: string): Promise<OrigenLeido | null>;
+  leer(origen: OrigenDeCompra, id: string): Promise<OrigenLeido | null>;
   /**
    * Toma el candado de la línea o del movimiento hasta el fin de la transacción: la suma de lo asignado no puede pasar
    * de su costo aunque dos personas asignen a la vez (candado consultivo y `for share` de su documento).
    */
-  bloquear(origen: OrigenDeAsignacion, id: string): Promise<void>;
+  bloquear(origen: OrigenDeCompra, id: string): Promise<void>;
   /** Lo asignado en vigente, en centavos, sin la RLS de localidades (otro operador pudo asignar a otra localidad). */
-  asignadoVigente(origen: OrigenDeAsignacion, id: string): Promise<number>;
+  asignadoVigente(origen: OrigenDeCompra, id: string): Promise<number>;
 }
 
 /** La bandeja «Por asignar»: lo que el libro y Bancos tienen y todavía no se ha cargado a la producción. */
@@ -82,4 +89,6 @@ export interface ReferenciasDeAsignaciones {
   rubroActivo(rubroId: string): Promise<boolean>;
   /** La localidad existe y el operador la ve. */
   localidadVisible(localidadId: string): Promise<boolean>;
+  /** El artículo existe en la empresa. */
+  articuloExiste(articuloId: string): Promise<boolean>;
 }

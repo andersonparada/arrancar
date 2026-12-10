@@ -1,5 +1,5 @@
 import type { Labor, LaborId } from '../../dominio/labor.js';
-import type { CamposRecientesDto, CostosDelCicloDto, FiltrosDeLabores, LaborDto } from '../dto/labor.dto.js';
+import type { CamposRecientesDto, CostosDelAuxiliarDto, FiltrosDeLabores, LaborDto } from '../dto/labor.dto.js';
 
 /** Guarda y recupera las labores. La seguridad por empresa y localidad (RLS) limita lo que se ve. */
 export interface RepositorioDeLabores {
@@ -77,5 +77,5 @@ export interface FilaNuevaDelAuxiliar {
 export interface AuxiliarDeCostos {
   agregar(fila: FilaNuevaDelAuxiliar): Promise<void>;
   /** @throws RecursoNoEncontrado si el ciclo no existe o el operador no lo ve. */
-  deCiclo(cicloId: string): Promise<CostosDelCicloDto>;
+  deCiclo(cicloId: string): Promise<CostosDelAuxiliarDto>;
 }

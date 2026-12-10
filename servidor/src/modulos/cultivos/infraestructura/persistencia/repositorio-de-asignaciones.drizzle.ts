@@ -1,4 +1,4 @@
-import { eq, sql } from 'drizzle-orm';
+import { and, eq, isNull, sql } from 'drizzle-orm';
 import { deLaTransaccion } from '../../../core/base-datos/columnas.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type { RepositorioDeAsignaciones } from '../../aplicacion/puertos/asignaciones.js';
@@ -34,5 +34,28 @@ export class RepositorioDeAsignacionesDrizzle implements RepositorioDeAsignacion
         anuladoPor: sql`${deLaTransaccion.usuario()}`,
       })
       .where(eq(asignaciones.id, id.valor));
+  }
+
+  async existeRentaVigente(renta: {
+    contratoId: string;
+    mes: string;
+    cicloId: string | null;
+    localidadId: string;
+  }): Promise<boolean> {
+    const destino = renta.cicloId
+      ? eq(asignaciones.cicloId, renta.cicloId)
+      : and(isNull(asignaciones.cicloId), eq(asignaciones.localidadId, renta.localidadId));
+    const [fila] = await transaccionEnCurso()
+      .select({ id: asignaciones.id })
+      .from(asignaciones)
+      .where(
+        and(
+          eq(asignaciones.contratoId, renta.contratoId),
+          eq(asignaciones.mes, renta.mes),
+          eq(asignaciones.estado, 'vigente'),
+          destino,
+        ),
+      );
+    return fila !== undefined;
   }
 }
