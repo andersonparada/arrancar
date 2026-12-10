@@ -34,7 +34,7 @@ const COLUMNAS_DE_LINEA = {
 const COLUMNAS_DE_MOVIMIENTO = {
   conceptoId: movimientos.conceptoId,
   fecha: movimientos.fecha,
-  monto: movimientos.monto,
+  monto: movimientos.montoEnQuetzales,
   asignable: egresoAsignableSql,
   noAsignableAProduccion: conceptos.noAsignableAProduccion,
   pagaJornales: pagaJornalesSql,

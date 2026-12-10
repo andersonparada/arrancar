@@ -47,7 +47,7 @@ function condicionesDeMovimientos(filtros: FiltrosPorAsignar): SQL[] {
     egresoAsignableSql,
     not(conceptos.noAsignableAProduccion),
     not(pagaJornalesSql),
-    sql`${movimientos.monto} > ${asignadoDeMovimientoSql}`,
+    sql`${movimientos.montoEnQuetzales} > ${asignadoDeMovimientoSql}`,
     ...sinNulos([
       filtros.desde ? gte(movimientos.fecha, filtros.desde) : undefined,
       filtros.hasta ? lte(movimientos.fecha, filtros.hasta) : undefined,
@@ -101,7 +101,7 @@ export class ConsultasPorAsignarDrizzle implements ConsultasPorAsignar {
         referencia: movimientos.referencia,
         conceptoId: conceptos.id,
         conceptoNombre: conceptos.nombre,
-        monto: movimientos.monto,
+        monto: movimientos.montoEnQuetzales,
         asignado: asignadoDeMovimientoSql,
       })
       .from(movimientos)
