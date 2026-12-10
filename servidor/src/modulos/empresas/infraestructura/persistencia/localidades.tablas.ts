@@ -18,6 +18,8 @@ import { nombreNormalizado } from '../../../core/base-datos/nombre-normalizado.j
 import { empresas } from '../../../core/cuentas/infraestructura/persistencia/empresas.tablas.js';
 import { municipios } from '../../../core/geografia/infraestructura/persistencia/geografia.tablas.js';
 import { ALCANCE_DE_LOCALIDADES } from './alcance-de-localidades.js';
+
+export { ALCANCE_DE_LOCALIDADES } from './alcance-de-localidades.js';
 import { esquemaEmpresas } from './esquema.tablas.js';
 import { tiposDeLocalidad } from './tipos-de-localidad.tablas.js';
 

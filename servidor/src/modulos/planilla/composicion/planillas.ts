@@ -1,0 +1,142 @@
+import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
+import { dependenciasCompartidas } from '../../core/compartido/infraestructura/dependencias-compartidas.js';
+import { PeriodosContablesEnMediador } from '../../core/compartido/infraestructura/periodos-contables-en-mediador.js';
+import { ArmadorDeEntradas } from '../aplicacion/armador-de-entradas.js';
+import { CalculadorDeLaPlanilla } from '../aplicacion/calculador-de-planilla.js';
+import { AnularNovedad } from '../aplicacion/casos-uso/novedades/anular-novedad.js';
+import { ListarNovedades, ListarNovedadesDeLaPlanilla } from '../aplicacion/casos-uso/novedades/listar-novedades.js';
+import { RegistrarNovedades } from '../aplicacion/casos-uso/novedades/registrar-novedades.js';
+import { AjustarLinea } from '../aplicacion/casos-uso/planillas/ajustar-linea.js';
+import { AnularPlanilla } from '../aplicacion/casos-uso/planillas/anular-planilla.js';
+import { AprobarPlanilla } from '../aplicacion/casos-uso/planillas/aprobar-planilla.js';
+import { CalcularPlanilla } from '../aplicacion/casos-uso/planillas/calcular-planilla.js';
+import { CrearComplementaria } from '../aplicacion/casos-uso/planillas/crear-complementaria.js';
+import { CrearPlanilla } from '../aplicacion/casos-uso/planillas/crear-planilla.js';
+import { DescartarPlanilla } from '../aplicacion/casos-uso/planillas/descartar-planilla.js';
+import type { DependenciasDeCalculo } from '../aplicacion/casos-uso/planillas/dependencias-de-calculo.js';
+import { ListarPlanillas, ObtenerPlanilla } from '../aplicacion/casos-uso/planillas/listar-y-obtener-planillas.js';
+import { CambiosDesdeLaUltimaAprobada, ListarRecibos } from '../aplicacion/casos-uso/planillas/recibos-y-ficha.js';
+import { SugerirPlanilla } from '../aplicacion/casos-uso/planillas/sugerir-planilla.js';
+import { VolverABorrador } from '../aplicacion/casos-uso/planillas/volver-a-borrador.js';
+import { CalculoControlador } from '../http/calculo.controlador.js';
+import { rutasDeCalculo } from '../http/calculo.rutas.js';
+import { NovedadesControlador } from '../http/novedades.controlador.js';
+import { PlanillasControlador } from '../http/planillas.controlador.js';
+import { rutasDePlanillasYNovedades } from '../http/planillas.rutas.js';
+import { ConsultasDeAprobacionDrizzle } from '../infraestructura/persistencia/consultas-de-aprobacion.drizzle.js';
+import { ConsultasDeCambiosDrizzle } from '../infraestructura/persistencia/consultas-de-cambios.drizzle.js';
+import { ConsultasDeNovedadesDrizzle } from '../infraestructura/persistencia/consultas-de-novedades.drizzle.js';
+import { ConsultasDePlanillasDrizzle } from '../infraestructura/persistencia/consultas-de-planillas.drizzle.js';
+import { ConsultasDeRecibosDrizzle } from '../infraestructura/persistencia/consultas-de-recibos.drizzle.js';
+import { LectorDeAcumuladosDrizzle } from '../infraestructura/persistencia/lector-de-acumulados.drizzle.js';
+import { LectorDeConceptosDeCalculoDrizzle } from '../infraestructura/persistencia/lector-de-conceptos-de-calculo.drizzle.js';
+import { LectorDeFiestasDrizzle } from '../infraestructura/persistencia/lector-de-fiestas.drizzle.js';
+import { LectorDePersonasDeCalculoDrizzle } from '../infraestructura/persistencia/lector-de-personas-de-calculo.drizzle.js';
+import { RegistroDeIntervinientesDrizzle } from '../infraestructura/persistencia/registro-de-intervinientes.drizzle.js';
+import { RepositorioDeDatosPatronalesDrizzle } from '../infraestructura/persistencia/repositorio-de-datos-patronales.drizzle.js';
+import { RepositorioDeNovedadesDrizzle } from '../infraestructura/persistencia/repositorio-de-novedades.drizzle.js';
+import { RepositorioDePlanillasDrizzle } from '../infraestructura/persistencia/repositorio-de-planillas.drizzle.js';
+import { RepositorioDeRecibosDrizzle } from '../infraestructura/persistencia/repositorio-de-recibos.drizzle.js';
+import { RepositorioGruposDePagoDrizzle } from '../infraestructura/persistencia/repositorio-grupos-de-pago.drizzle.js';
+import { PoliticasDeLaPlanillaEnConfiguracion } from '../infraestructura/politicas-de-la-planilla-en-configuracion.js';
+import { calendarioLaboralDePlanilla, lectorDeCifras } from './cifras.js';
+
+/** Raíz de composición de las planillas y sus novedades: el único lugar donde se eligen las implementaciones concretas. */
+export function rutasDeLasPlanillas(): FastifyPluginAsyncZod {
+  const planillas = new RepositorioDePlanillasDrizzle();
+  const dependencias = dependenciasDeCalculo(planillas);
+  const rutasBase = rutasDePlanillasYNovedades(controladorDePlanillas(dependencias), controladorDeNovedades(planillas));
+  const rutasDelCalculo = rutasDeCalculo(controladorDeCalculo(dependencias));
+  return async (app) => {
+    await app.register(rutasBase);
+    await app.register(rutasDelCalculo);
+  };
+}
+
+/** El cálculo: lee personas, conceptos y la ley y corre el motor puro. */
+function calculadorDeLaPlanilla(
+  grupos: RepositorioGruposDePagoDrizzle,
+  politicas: PoliticasDeLaPlanillaEnConfiguracion,
+) {
+  const armador = new ArmadorDeEntradas({
+    cifras: lectorDeCifras,
+    calendario: calendarioLaboralDePlanilla,
+    fiestas: new LectorDeFiestasDrizzle(),
+    acumulados: new LectorDeAcumuladosDrizzle(),
+    datosPatronales: new RepositorioDeDatosPatronalesDrizzle(),
+  });
+  return new CalculadorDeLaPlanilla({
+    grupos,
+    conceptos: new LectorDeConceptosDeCalculoDrizzle(),
+    personas: new LectorDePersonasDeCalculoDrizzle(),
+    armador,
+    politicas,
+  });
+}
+
+function dependenciasDeCalculo(planillas: RepositorioDePlanillasDrizzle): DependenciasDeCalculo {
+  const compartidas = dependenciasCompartidas();
+  const { unidadDeTrabajo, auditoria, reloj, correlativos } = compartidas;
+  const grupos = new RepositorioGruposDePagoDrizzle();
+  const politicas = new PoliticasDeLaPlanillaEnConfiguracion();
+  return {
+    unidadDeTrabajo,
+    auditoria,
+    reloj,
+    correlativos,
+    planillas,
+    grupos,
+    consultas: new ConsultasDePlanillasDrizzle(),
+    calculador: calculadorDeLaPlanilla(grupos, politicas),
+    politicas,
+    recibos: new RepositorioDeRecibosDrizzle(),
+    consultasDeRecibos: new ConsultasDeRecibosDrizzle(),
+    aprobacion: new ConsultasDeAprobacionDrizzle(),
+    cambios: new ConsultasDeCambiosDrizzle(),
+    intervinientes: new RegistroDeIntervinientesDrizzle(),
+    periodos: new PeriodosContablesEnMediador(),
+    eventos: compartidas.publicadorDeEventos,
+  };
+}
+
+function controladorDePlanillas(dependencias: DependenciasDeCalculo) {
+  return new PlanillasControlador({
+    listar: new ListarPlanillas(dependencias),
+    obtener: new ObtenerPlanilla(dependencias),
+    sugerir: new SugerirPlanilla(dependencias),
+    crear: new CrearPlanilla(dependencias),
+    descartar: new DescartarPlanilla(dependencias),
+  });
+}
+
+function controladorDeCalculo(dependencias: DependenciasDeCalculo) {
+  return new CalculoControlador({
+    calcular: new CalcularPlanilla(dependencias),
+    aprobar: new AprobarPlanilla(dependencias),
+    anular: new AnularPlanilla(dependencias),
+    volverABorrador: new VolverABorrador(dependencias),
+    complementaria: new CrearComplementaria(dependencias),
+    ajustarLinea: new AjustarLinea(dependencias),
+    recibos: new ListarRecibos(dependencias),
+    cambios: new CambiosDesdeLaUltimaAprobada(dependencias),
+  });
+}
+
+function controladorDeNovedades(planillas: RepositorioDePlanillasDrizzle) {
+  const { unidadDeTrabajo, auditoria } = dependenciasCompartidas();
+  const dependencias = {
+    unidadDeTrabajo,
+    auditoria,
+    planillas,
+    novedades: new RepositorioDeNovedadesDrizzle(),
+    consultas: new ConsultasDeNovedadesDrizzle(),
+    intervinientes: new RegistroDeIntervinientesDrizzle(),
+    cifras: lectorDeCifras,
+  };
+  return new NovedadesControlador({
+    listar: new ListarNovedades(dependencias),
+    listarDeLaPlanilla: new ListarNovedadesDeLaPlanilla(dependencias),
+    registrar: new RegistrarNovedades(dependencias),
+    anular: new AnularNovedad(dependencias),
+  });
+}

@@ -1,0 +1,39 @@
+export const CLASES_DE_NOVEDAD = ['ausencia', 'dias', 'horas', 'unidades', 'monto'] as const;
+export const MOTIVOS_DE_AUSENCIA = [
+  'injustificada',
+  'permiso_sin_goce',
+  'suspension_igss',
+  'suspension_sin_cobertura_igss',
+  'permiso_con_goce',
+] as const;
+export const ORIGENES_DE_NOVEDAD = ['manual', 'cultivos', 'ganaderia'] as const;
+export const ESTADOS_DE_NOVEDAD = ['vigente', 'anulada'] as const;
+
+export type ClaseDeNovedad = (typeof CLASES_DE_NOVEDAD)[number];
+export type MotivoDeAusencia = (typeof MOTIVOS_DE_AUSENCIA)[number];
+export type OrigenDeNovedad = (typeof ORIGENES_DE_NOVEDAD)[number];
+export type EstadoDeNovedad = (typeof ESTADOS_DE_NOVEDAD)[number];
+
+/** La forma de cálculo que debe tener el concepto de cada clase de novedad (`ausencia` no lleva concepto). */
+export const FORMA_DE_CALCULO_POR_CLASE = {
+  dias: 'por_dia',
+  horas: 'por_hora',
+  unidades: 'por_unidad',
+  monto: 'monto_fijo',
+} as const;
+
+/**
+ * Lo que se escribe de una novedad (`docs/modulos/diseno-planilla.md` §3.8): días no trabajados con su motivo, días
+ * laborados, horas, unidades de destajo o un monto único. Se pide una cantidad o un monto según la clase.
+ */
+export interface DatosDeNovedad {
+  trabajadorId: string;
+  fecha: string;
+  clase: ClaseDeNovedad;
+  motivoDeAusencia: MotivoDeAusencia | null;
+  conceptoId: string | null;
+  /** Días, horas o unidades; el monto de la clase `monto` viaja aparte, en texto. */
+  cantidad: string | null;
+  monto: string | null;
+  observaciones: string | null;
+}

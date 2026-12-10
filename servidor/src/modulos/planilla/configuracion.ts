@@ -1,0 +1,120 @@
+import { z } from 'zod';
+import { definirConfiguracion, type DefinicionConfiguracion } from '../core/modulos-sistema/definicion-modulo.js';
+import { configuracionDeAprobacion } from './configuracion-de-aprobacion.js';
+
+const NIVELES = ['empresa', 'instalacion'] as const;
+
+/**
+ * Los ajustes de Planilla; solo en los niveles empresa e instalación (`docs/modulos/diseno-planilla.md` §10.4). Los que
+ * cambian un cálculo legal o apagan un control son auditados: el cambio exige motivo y deja rastro.
+ */
+export const configuracionDePlanilla: DefinicionConfiguracion[] = [
+  definirConfiguracion({
+    clave: 'planilla.trabajadores.permitir_sin_igss',
+    descripcion:
+      'Si se pueden dar de alta trabajadores sin afiliar al IGSS (con su motivo). Apagarlo exige que todos entren afiliados.',
+    esquema: z.boolean(),
+    predeterminado: true,
+    niveles: NIVELES,
+    publica: false,
+    auditada: true,
+  }),
+  definirConfiguracion({
+    clave: 'planilla.calculo.dias_por_mes',
+    descripcion:
+      'Divisor del salario mensual y de los días de los pagos mensuales y quincenales: 30 (mes comercial) o los días reales del mes.',
+    esquema: z.union([z.literal(30), z.literal('reales')]),
+    predeterminado: 30,
+    niveles: NIVELES,
+    publica: false,
+  }),
+  definirConfiguracion({
+    clave: 'planilla.provisiones.indemnizacion',
+    descripcion:
+      'Cómo se provisiona la indemnización en cada recibo: ninguna, o la fiscal (el porcentaje fiscal sobre la base de indemnización).',
+    esquema: z.enum(['ninguna', 'fiscal']),
+    predeterminado: 'fiscal',
+    niveles: NIVELES,
+    publica: false,
+    auditada: true,
+  }),
+  definirConfiguracion({
+    clave: 'planilla.contingencia.cuotas_omitidas',
+    descripcion:
+      'Qué hace la planilla con las cuotas del IGSS, IRTRA e INTECAP que no se cotizaron: solo revelarlas en el reporte, o provisionarlas cada mes contra un gasto no deducible.',
+    esquema: z.enum(['revelar', 'provisionar']),
+    predeterminado: 'revelar',
+    niveles: NIVELES,
+    publica: false,
+    auditada: true,
+  }),
+  definirConfiguracion({
+    clave: 'planilla.septimo.dias_de_la_semana',
+    descripcion:
+      'Días de la semana «según costumbre» entre los que se divide lo devengado para pagar el séptimo día: 6 (por omisión) o 5.',
+    esquema: z.union([z.literal(5), z.literal(6)]),
+    predeterminado: 6,
+    niveles: NIVELES,
+    publica: false,
+    auditada: true,
+  }),
+  definirConfiguracion({
+    clave: 'planilla.bonificacion.jornada_parcial',
+    descripcion:
+      'Cómo se paga la bonificación incentivo con jornada parcial: completa, o proporcional a las horas contra las 44 de la jornada diurna.',
+    esquema: z.enum(['completa', 'proporcional']),
+    predeterminado: 'completa',
+    niveles: NIVELES,
+    publica: false,
+    auditada: true,
+  }),
+  definirConfiguracion({
+    clave: 'planilla.sin_dpi.dias_por_anio',
+    descripcion:
+      'Días pagados sin DPI por persona y año calendario antes de pedir un motivo al aprobar la planilla (control interno, no plazo legal).',
+    esquema: z.number().int().min(1).max(365),
+    predeterminado: 30,
+    niveles: NIVELES,
+    publica: false,
+    auditada: true,
+  }),
+  definirConfiguracion({
+    clave: 'planilla.contratos.modalidad_temporal_predeterminada',
+    descripcion:
+      'Cómo se propone el plazo de un puesto temporal en el alta rápida cuando no se indica el tipo de contrato: «hecho» (a plazo fijo por un hecho, que se describe; no dispara la presunción de contrato indefinido del art. 84) o «fecha» (a plazo fijo hasta una fecha).',
+    esquema: z.enum(['hecho', 'fecha']),
+    predeterminado: 'hecho',
+    niveles: NIVELES,
+    publica: false,
+  }),
+  definirConfiguracion({
+    clave: 'planilla.relaciones.dias_sin_actividad',
+    descripcion:
+      'Días sin novedades tras los cuales una relación por jornal, destajo o mixto avisa «sin actividad» y propone terminarla por fin de plazo u obra (7 a 365).',
+    esquema: z.number().int().min(7).max(365),
+    predeterminado: 30,
+    niveles: NIVELES,
+    publica: false,
+  }),
+  definirConfiguracion({
+    clave: 'planilla.antiguedad.dias_de_hueco_que_no_cortan',
+    descripcion:
+      'Entre una relación de temporada terminada y la siguiente, cuántos días de hueco como máximo no cortan la antigüedad. Sin valor, el hueco no se evalúa y se avisa siempre (cifra pendiente del abogado).',
+    esquema: z.number().int().min(0).max(3650).nullable(),
+    predeterminado: null,
+    niveles: NIVELES,
+    publica: false,
+    auditada: true,
+  }),
+  definirConfiguracion({
+    clave: 'planilla.antiguedad.dias_de_hueco_minimo',
+    descripcion:
+      'Tope de la instalación para los días de hueco que no cortan la antigüedad: la empresa puede subirlos, nunca bajarlos de aquí (un hueco mayor que no corta favorece al trabajador).',
+    esquema: z.number().int().min(0).max(3650).nullable(),
+    predeterminado: null,
+    niveles: ['instalacion'],
+    publica: false,
+    auditada: true,
+  }),
+  ...configuracionDeAprobacion,
+];

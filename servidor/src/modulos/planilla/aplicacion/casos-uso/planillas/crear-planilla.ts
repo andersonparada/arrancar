@@ -1,0 +1,61 @@
+import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
+import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
+import type { DatosDePlanilla } from '../../../dominio/datos-de-planilla.js';
+import { GrupoDePagoInactivo, PeriodoFueraDelGrupo, PlanillaYaExiste } from '../../../dominio/errores-de-planilla.js';
+import { esPeriodoDelGrupo, primerDiaDelMes } from '../../../dominio/periodos-de-planilla.js';
+import { Planilla } from '../../../dominio/planilla.js';
+import {
+  proyectarMontosDePlanilla,
+  type PlanillaDto,
+  type SolicitudDePlanilla,
+  type VistaDeMontos,
+} from '../../dto/planilla.dto.js';
+import { grupoExistente, type DependenciasDePlanillas } from './dependencias-de-planillas.js';
+
+/** Los datos de una ordinaria: la fecha de pago y de devengo salen del fin del período y el mes del IGSS, de ese mismo día. */
+function datosDeOrdinaria(solicitud: SolicitudDePlanilla, localidadId: string | null): DatosDePlanilla {
+  return {
+    grupoDePagoId: solicitud.grupoDePagoId,
+    tipo: 'ordinaria',
+    complementaA: null,
+    desde: solicitud.desde,
+    hasta: solicitud.hasta,
+    fechaDePago: solicitud.fechaDePago ?? solicitud.hasta,
+    fechaDeDevengo: solicitud.hasta,
+    mesDeSeguridadSocial: solicitud.mesDeSeguridadSocial ?? primerDiaDelMes(solicitud.hasta),
+    localidadId,
+  };
+}
+
+export class CrearPlanilla {
+  constructor(private readonly dependencias: DependenciasDePlanillas) {}
+
+  /**
+   * Crea una planilla ordinaria en borrador para un período completo del grupo de pago, con su número correlativo por
+   * empresa y año. Todavía no tiene recibos: el cálculo los crea.
+   * @throws RecursoNoEncontrado si el grupo no existe o el usuario no lo ve.
+   * @throws GrupoDePagoInactivo, PeriodoFueraDelGrupo, PlanillaInvalida o PlanillaYaExiste si no cumple las reglas.
+   */
+  ejecutar(operador: Operador, solicitud: SolicitudDePlanilla, vista: VistaDeMontos): Promise<PlanillaDto> {
+    const { unidadDeTrabajo, planillas, consultas, grupos } = this.dependencias;
+    return unidadDeTrabajo.ejecutar(operador, async () => {
+      const grupo = (await grupoExistente(grupos, solicitud.grupoDePagoId)).instantanea();
+      if (!grupo.activo) throw new GrupoDePagoInactivo();
+      const datos = datosDeOrdinaria(solicitud, grupo.localidadId);
+      if (!esPeriodoDelGrupo(grupo, datos)) throw new PeriodoFueraDelGrupo(grupo.periodicidad);
+      if (await consultas.hayOrdinariaQueSeCruza(grupo.id.valor, datos)) throw new PlanillaYaExiste();
+      const planilla = Planilla.crear(Identificador.desde(operador.empresaId), {
+        datos,
+        numeracion: await this.numerar(datos.hasta),
+      });
+      await planillas.agregar(planilla);
+      return proyectarMontosDePlanilla(await consultas.obtener(planilla.id.valor), vista);
+    });
+  }
+
+  /** El siguiente número de la empresa; el año es el del fin del período si la empresa no reinicia cada año. */
+  private async numerar(hasta: string): Promise<{ numero: number; anio: number }> {
+    const { numero, anio } = await this.dependencias.correlativos.siguiente('planilla.planillas', hasta);
+    return { numero, anio: anio || Number(hasta.slice(0, 4)) };
+  }
+}
