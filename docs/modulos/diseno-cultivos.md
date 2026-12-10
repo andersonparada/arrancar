@@ -1276,6 +1276,8 @@ igual cada uno tiene su prueba con un usuario de una sola localidad.
 | **CU-4** | Aplicaciones (`0003`) con las órdenes de Inventarios, carencia, escucha de `core.eventos_registrados` (recálculos) por las funciones `security definer` e `inventarios.documento_por_anular`; prueba con un operador sin la localidad (S-1) | backend | CU-3, REC-2 | CU-P12, CU-P22 |
 | CU-4c | **Hecho (2026-12-09; decisiones al final).** Aplicar insumos y lista, pestaña Insumos del ciclo | frontend | CU-4, CU-3c | — |
 | **CU-5** | Asignaciones y bandeja (`0004`) con fecha del origen, misma localidad, sin pagos de jornales, permisos del módulo dueño; avisos del libro y de Bancos por funciones `security definer` (prueba con un operador sin la localidad); `requiere_*` con los módulos apagados | backend | CU-3 | CU-P20 |
+| **CU-5d** | Renta en especie (CU-P14 = a): origen `renta_en_especie` en `asignaciones` con el contrato de Parcelas (llave compuesta a `parcelas.contratos`), cantidad × valor de mercado, devengada por mes, contra `renta_en_especie_por_pagar`; migración nueva (no edita la `0004`) | backend | CU-5 | CU-P14 |
+| **CU-5dc** | Pantalla de la renta en especie | frontend | CU-5d, CU-5c | CU-P14 |
 | CU-5c | Asignar costos (bandeja) con los avisos | frontend | CU-5 | — |
 | **CU-6** | Bolsa común y repartos (`0005`) sobre superficie útil, no absorbido y reparto de cierre | backend | CU-5 | CU-P5, CU-P16 |
 | **CU-6b** | Cargos por depreciación (`0008`), con el activo dedicado repartido entre ciclos (§22.4) | backend | CU-6, CU-0b | CU-P17 |
@@ -1283,7 +1285,7 @@ igual cada uno tiene su prueba con un usuario de una sola localidad.
 | CU-6dc | Dividir en la ficha del ciclo, con la copia proporcional del presupuesto | frontend | CU-6d, CU-2c | — |
 | CU-6bc | Cargos por depreciación (pantalla) | frontend | CU-6b, CU-6c | — |
 | CU-6c | Repartos | frontend | CU-6 | — |
-| **CU-7** | Cosechas con costo provisional (presupuesto pendiente definido) y productos conjuntos con precio copiado, calidades por valor relativo, destino del ciclo, método de medición, volumen, merma normal y humedad (§22.3, §22.4), cosechas de formación si CU-P13 = a, pérdidas sin archivo con los avisos (`0006`) | backend | CU-4, CU-0a | CU-P6, CU-P7, CU-P8, CU-P13, CU-P19, CU-P22, CU-P29 |
+| **CU-7** | Cosechas con costo provisional (presupuesto pendiente definido) y productos conjuntos con precio copiado, calidades por valor relativo, destino del ciclo, método de medición, volumen, merma normal y humedad (§22.3, §22.4), cosechas de formación si CU-P13 = a, pérdidas sin archivo con los avisos (`0006`) | backend | CU-4, CU-0a, CU-5d | CU-P6, CU-P7, CU-P8, CU-P13, CU-P19, CU-P22, CU-P29 |
 | CU-7c | Registrar cosecha (método de medición, calculadora de volumen, un renglón por calidad) y pérdida, listas, pestañas | frontend | CU-7, CU-4c | — |
 | **CU-8** | Cierre y reapertura (`0007`) con `costo_real` sin restar pérdidas (y con `traslado_entre_ciclos`), cierre del ciclo `productivo` sin Activos fijos, fecha de la última cosecha, deterioro; plantación en producción con aviso de `meses_de_formacion`, anular el inicio y retiro | backend | CU-7, CU-0a, CU-0b | CU-P3, CU-P23 |
 | CU-8c | Cierre en la ficha del ciclo; iniciar producción y retirar en la plantación | frontend | CU-8, CU-7c | — |
@@ -1297,6 +1299,9 @@ igual cada uno tiene su prueba con un usuario de una sola localidad.
 **Primer paso programable: CU-1** (no depende de nada ni de Inventarios con origen). Pueden ir en paralelo CU-0b y CU-0c.
 CU-4 y CU-7 esperan a REC-2, que está detrás de VCJ-3 en Ventas y cobros: si Ventas sigue retenido, conviene adelantar
 REC-2 (no depende de las pantallas de Ventas).
+
+
+> **Respuesta del representante del usuario (2026-12-09) — renta en especie en un paso propio (CU-5d).** Se acepta que la renta en especie (CU-P14 = a) salga de CU-5 a un paso propio, **CU-5d** (backend, después de CU-5 y **antes de CU-7**). La decisión del dueño (la renta en especie entra al costo del ciclo, a valor de mercado y devengada por mes, contra `renta_en_especie_por_pagar`; la entrega es una venta con factura por Ventas y cobros) no cambia. Solo cambia el orden de los pasos, como ya se hizo con CU-6b y CU-6d. Va antes de CU-7 porque el costo provisional de las cosechas parciales (CU-P6 = a) usa lo acumulado: si la renta entrara después, las cosechas ya registradas quedarían con un costo bajo (R-11) y habría que ajustarlas. Condiciones: (1) CU-7 depende de CU-5d; (2) migración nueva de Cultivos, sin editar la `0004`; amplía el check de `origen` de `asignaciones` con `renta_en_especie` y suma `contrato_id` (llave compuesta a `parcelas.contratos`), `cantidad`, `articulo_id` y `valor_unitario`; (3) su pantalla va en CU-5dc (frontend, después de CU-5d y CU-5c); (4) CU-QA prueba una parcela arrendada pagada en quintales de maíz. Nota: antes de mover alcance entre pasos, el programador lo consulta, aunque no cambie nada de fondo. Decidida, no se escala; el dueño puede cambiarla.
 
 ## 17. Preguntas para el usuario
 
