@@ -1,0 +1,47 @@
+import { formatearCantidad } from '@/modulos/core/utilidades/formato';
+import type { DestinoDeControl, Ordeno, TurnoDeOrdeno } from '../../servicios/leche.api';
+import { NOMBRES_DE_ESPECIE, type Especie } from '../especies';
+import { aCentilitros } from './litros';
+
+export const NOMBRES_DE_TURNO: Record<TurnoDeOrdeno, string> = {
+  manana: 'Mañana',
+  tarde: 'Tarde',
+  unico: 'Único',
+};
+
+export const NOMBRES_DE_DESTINO_DE_CONTROL: Record<DestinoDeControl, string> = {
+  venta: 'Venta',
+  terneros: 'Terneros',
+  descarte: 'Descarte',
+};
+
+/** Las especies del catálogo que se ordeñan (`ordena` en el servidor), en el orden del catálogo. */
+export const ESPECIES_QUE_SE_ORDENAN: readonly Especie[] = ['bovino', 'bubalino', 'ovino', 'caprino'];
+
+export const litros = (valor: string | number): string => formatearCantidad(valor, 'L', 2);
+
+/** Las especies del selector: las habilitadas por la empresa que se ordeñan y, al corregir, la que el ordeño ya tiene. */
+export function especiesDeOrdeno(habilitadas: readonly Especie[], actual?: Especie): Especie[] {
+  return ESPECIES_QUE_SE_ORDENAN.filter((especie) => habilitadas.includes(especie) || especie === actual);
+}
+
+export const nombreDeEspecie = (especie: Especie): string => NOMBRES_DE_ESPECIE[especie];
+
+/** Los destinos de un ordeño guardado que no son cero, para leerlos de un vistazo («Entregada 80 L · Terneros 10 L»). */
+export function resumenDeDestinos(ordeno: Ordeno): string {
+  const partes: [string, string][] = [
+    ['Entregada', ordeno.litrosEntregados],
+    ['Terneros', ordeno.litrosATerneros],
+    ['Consumo de la casa', ordeno.litrosConsumoInterno],
+    ['Descartada', ordeno.litrosDescartados],
+    ['Merma', ordeno.litrosMerma],
+  ];
+  return partes
+    .filter(([, cantidad]) => (aCentilitros(cantidad) ?? 0) > 0)
+    .map(([nombre, cantidad]) => `${nombre} ${litros(cantidad)}`)
+    .join(' · ');
+}
+
+/** Los compradores de un ordeño guardado, con lo que se llevó cada uno. */
+export const resumenDeEntregas = (ordeno: Ordeno): string =>
+  ordeno.entregas.map((entrega) => `${entrega.comprador} ${litros(entrega.litros)}`).join(' · ');
