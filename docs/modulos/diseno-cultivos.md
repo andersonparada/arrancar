@@ -1276,8 +1276,8 @@ igual cada uno tiene su prueba con un usuario de una sola localidad.
 | **CU-4** | Aplicaciones (`0003`) con las órdenes de Inventarios, carencia, escucha de `core.eventos_registrados` (recálculos) por las funciones `security definer` e `inventarios.documento_por_anular`; prueba con un operador sin la localidad (S-1) | backend | CU-3, REC-2 | CU-P12, CU-P22 |
 | CU-4c | **Hecho (2026-12-09; decisiones al final).** Aplicar insumos y lista, pestaña Insumos del ciclo | frontend | CU-4, CU-3c | — |
 | **CU-5** | Asignaciones y bandeja (`0004`) con fecha del origen, misma localidad, sin pagos de jornales, permisos del módulo dueño; avisos del libro y de Bancos por funciones `security definer` (prueba con un operador sin la localidad); `requiere_*` con los módulos apagados | backend | CU-3 | CU-P20 |
-| **CU-5d** | Renta en especie (CU-P14 = a): origen `renta_en_especie` en `asignaciones` con el contrato de Parcelas (llave compuesta a `parcelas.contratos`), cantidad × valor de mercado, devengada por mes, contra `renta_en_especie_por_pagar`; migración nueva (no edita la `0004`) | backend | CU-5 | CU-P14 |
 | **CU-5dc** | Pantalla de la renta en especie | frontend | CU-5d, CU-5c | CU-P14 |
+| **CU-5d** | Renta en especie (CU-P14 = a): origen `renta_en_especie` en `asignaciones` (`contrato_id` FK compuesta a `parcelas.contratos`, `cantidad`, `articulo_id`, `valor_unitario`), devengo mensual valuado a mercado, `renta_en_especie_por_pagar` y el aviso de R-11 en los costos del ciclo mientras no esté (parcela con contrato en especie: «el costo de este ciclo no incluye la renta en especie») | backend | CU-5, CU-0c | CU-P14 |
 | CU-5c | Asignar costos (bandeja) con los avisos | frontend | CU-5 | — |
 | **CU-6** | Bolsa común y repartos (`0005`) sobre superficie útil, no absorbido y reparto de cierre | backend | CU-5 | CU-P5, CU-P16 |
 | **CU-6b** | Cargos por depreciación (`0008`), con el activo dedicado repartido entre ciclos (§22.4) | backend | CU-6, CU-0b | CU-P17 |
@@ -1970,3 +1970,23 @@ Aplicaciones de insumos con salida de Inventarios, carencia, dosis y avisos; rec
 - Cada lista se pide solo si el usuario puede verla (bodegas, existencias, fichas de insumos, labores); sin ver existencias la pantalla explica por qué no hay insumos que elegir.
 - Servidor: `GET /cultivos/catalogos` entrega ciclos abiertos, localidades y tipos de labor también a quien ve o registra aplicaciones.
 - Pendientes: la cantidad no se escribe en otra unidad (solo la base); el menú Campo sigue pidiendo `labores.crear` (quien solo aplica entra por Aplicaciones); sin `labores.ver` no hay ciclos ni bodegas «recientes» y se usan los catálogos.
+
+### CU-5 hecho (2026-12-09, servidor)
+- Tabla `cultivos.asignaciones` (sin borrado; solo se actualizan las columnas de la anulación) con RLS por empresa y alcance de localidades; migraciones `0013` (tabla) y `0014` (funciones `security definer` acotadas a `app.empresa_id`: cuentan asignaciones vigentes por documento y por movimiento, y reconocen el pago de jornales; también suman las asignaciones, junto con las aplicaciones de CU-4, a `ciclo_con_movimientos` y `rubro_en_uso`).
+- Origen `linea_de_compra` o `movimiento_bancario`; la fecha del costo es la del origen (si cae en un período contable cerrado pasa al primer día abierto y el aviso lo dice). Misma localidad entre origen y ciclo; sin ciclo va a la bolsa de una localidad. La suma de lo vigente no pasa del costo (candado `pg_advisory_xact_lock` por origen y `for share` del documento o movimiento).
+- No se asigna: inventario, concepto marcado `no_asignable_a_produccion` (CU-0d), nota de crédito ni pago de jornales. Bandeja `GET /cultivos/por-asignar`; asignar y anular con auditoría y fila contraria en el auxiliar; eventos `cultivos.costo_asignado` y `cultivos.asignacion_anulada`.
+- Permisos: `costos.ver` más el `.ver` del módulo dueño (`sin_permiso_de_costos`, `sin_permiso_del_origen`); módulos apagados responden `requiere_libro_de_compras` y `requiere_bancos`. El libro y Bancos rechazan anular o eliminar lo asignado (`documento_con_asignaciones`, `movimiento_con_asignaciones`) sin decir el ciclo, probado con un operador sin la localidad. Un ciclo con asignaciones, aunque anuladas, no se elimina.
+- Pendiente: los documentos no llevan localidad, el período cerrado solo tiene prueba unitaria, y el cliente (CU-5c).
+- Renta en especie (CU-P14 = a) **no se programó en CU-5**: necesita el contrato de Parcelas con su valor de mercado, el devengo mensual y
+  el rol contable `renta_en_especie_por_pagar`, que son de otro tamaño; queda como paso propio **CU-5d** (arriba), con el aviso de R-11.
+  Decisión del programador (2026-12-09, sin consulta al representante del usuario: revisar), la más simple que respeta la intención de
+  la tabla de §21: hasta CU-5d los ciclos en tierra con renta en especie salen con el costo bajo.
+- Revisión de Opus (2026-12-09): la asignación rechaza una fecha anterior a la de inicio de la empresa (`asignacion_invalida`; el
+  saldo inicial del ciclo ya la cubre) y el libro avisa `linea_por_marcar_como_inventario` antes de poner la marca de inventario:
+  Cultivos responde `linea_con_asignaciones` si la línea tiene asignaciones vigentes (cierra el camino descartar, asignar,
+  devolver a la bandeja y recibir).
+- Segunda revisión de Opus (2026-12-09): Bancos avisa `bancos.movimiento_por_cambiar` siempre (antes salía sin avisar si el
+  movimiento no tenía origen ni marca, que es justo lo que Cultivos asigna), también al reclasificar; hay prueba con las rutas
+  reales de anular, corregir, reclasificar y eliminar. Contar asignaciones de una línea o de un movimiento toma el mismo candado
+  consultivo que `AsignarCosto`, para que la marca de inventario no corra en paralelo con una asignación. Un movimiento que tuvo
+  asignaciones (aunque anuladas) ya no se puede eliminar (`en_uso`): queda el rastro.

@@ -11,6 +11,8 @@ export interface AvisoDeBajaDeDocumento {
   /** El id del documento en Libro de compras. */
   documentoId: string;
   destino: string;
+  /** El destino que pidió la baja: ese no la atiende otra vez. */
+  origen?: string;
   /** Solo al anular. */
   motivo?: string;
 }
@@ -40,7 +42,7 @@ export class AtenderBajaDeDocumento {
   }
 
   private async dar(operador: Operador, aviso: AvisoDeBajaDeDocumento, baja: 'anular' | 'eliminar'): Promise<void> {
-    if (aviso.destino !== 'cuentas-por-liquidar') return;
+    if (aviso.destino !== 'cuentas-por-liquidar' || aviso.origen === 'cuentas-por-liquidar') return;
     const { unidadDeTrabajo, publicadorEventos } = this.dependencias;
     await unidadDeTrabajo.ejecutar(operador, async () => {
       const eventos = await this.bajar(operador, aviso, baja);

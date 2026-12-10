@@ -39,20 +39,28 @@ export interface DestinoFalso {
   instalado: boolean;
   /** Los avisos `documento_por_anular` y `documento_por_eliminar` que recibió, en orden. */
   avisosDeBaja: Array<{ aviso: 'anular' | 'eliminar'; documentoId: string; motivo?: string }>;
+  /** El `origen` de cada aviso de baja que recibió, para comprobar que Libro de compras lo manda. */
+  origenesDeBaja: Array<string | undefined>;
   /** Rechaza las bajas (anular y eliminar) lanzando su error, como un destino que ya pagó el documento. */
   rechazarBajas: boolean;
 }
 
 function escucharBajas(destino: DestinoFalso): void {
-  const registrar = (aviso: 'anular' | 'eliminar', documentoId: string, motivo?: string) => {
+  const registrar = (
+    aviso: 'anular' | 'eliminar',
+    datos: { documentoId: string; motivo?: string; origen?: string },
+  ) => {
+    destino.origenesDeBaja.push(datos.origen);
+    if (datos.origen === 'cuentas-por-pagar') return;
+    const { documentoId, motivo } = datos;
     destino.avisosDeBaja.push({ aviso, documentoId, motivo });
     if (destino.rechazarBajas) throw new DestinoRechaza('El destino no acepta la baja del documento.');
   };
   mediador.escuchar('cuentas-por-pagar', 'libro-de-compras.documento_por_anular', async (datos) =>
-    registrar('anular', datos.documentoId, datos.motivo),
+    registrar('anular', datos),
   );
   mediador.escuchar('cuentas-por-pagar', 'libro-de-compras.documento_por_eliminar', async (datos) =>
-    registrar('eliminar', datos.documentoId),
+    registrar('eliminar', datos),
   );
 }
 
@@ -67,6 +75,7 @@ export function instalarDestinoFalso(): DestinoFalso {
     rechazar: false,
     instalado: true,
     avisosDeBaja: [],
+    origenesDeBaja: [],
     rechazarBajas: false,
   };
   escucharBajas(destino);
