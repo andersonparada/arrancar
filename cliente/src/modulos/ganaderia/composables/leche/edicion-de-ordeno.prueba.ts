@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest';
+import { createPinia, setActivePinia } from 'pinia';
+import { beforeEach, describe, expect, it } from 'vitest';
 import type { Ordeno } from '../../servicios/leche.api';
 import {
   datosDeOrdeno,
@@ -11,6 +12,8 @@ import {
   type EdicionDeOrdeno,
 } from './edicion-de-ordeno';
 import { aCentilitros, centilitrosOCero, deCentilitros } from './litros';
+
+beforeEach(() => setActivePinia(createPinia()));
 
 const base = (cambios: Partial<EdicionDeOrdeno> = {}): EdicionDeOrdeno => ({
   ...ordenoNuevo('2026-12-01', 'manana'),

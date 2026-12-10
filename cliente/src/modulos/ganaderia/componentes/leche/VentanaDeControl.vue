@@ -9,6 +9,7 @@ import { formatearFecha } from '@/modulos/core/utilidades/formato';
 import { hoyEnIso } from '../../composables/animales/edicion-de-animal';
 import { estaForzando, type EdicionDeControl } from '../../composables/leche/edicion-de-control';
 import { NOMBRES_DE_DESTINO_DE_CONTROL } from '../../composables/leche/textos-de-leche';
+import { usarUnidadDeLeche } from '../../composables/leche/usar-unidad-de-leche';
 
 /**
  * Registrar o corregir el control de la leche de una hembra. Si la hembra está en retiro, lo dice antes de guardar; si
@@ -22,6 +23,7 @@ const props = defineProps<{
 }>();
 const emit = defineEmits<{ cerrar: []; guardar: [] }>();
 const edicion = defineModel<EdicionDeControl>({ required: true });
+const { nombre: unidad } = usarUnidadDeLeche();
 
 const forzando = computed(() => estaForzando(edicion.value));
 const avisarRetiro = computed(() => props.retiroHasta !== null && edicion.value.destino === 'venta');
@@ -45,7 +47,7 @@ const avisarRetiro = computed(() => props.retiroHasta !== null && edicion.value.
         />
         <CampoTexto
           v-model="edicion.litros"
-          etiqueta="Litros de la hembra"
+          :etiqueta="`Leche de la hembra (${unidad})`"
           modo-de-entrada="decimal"
           sin-correccion
           requerido

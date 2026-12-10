@@ -4,6 +4,7 @@ import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import type { OpcionDeRegistro } from '@/modulos/core/utilidades/edicion';
+import { usarUnidadDeLeche } from '../../composables/leche/usar-unidad-de-leche';
 import { entregaNueva, type EdicionDeEntrega } from '../../composables/leche/edicion-de-ordeno';
 
 /**
@@ -12,6 +13,7 @@ import { entregaNueva, type EdicionDeEntrega } from '../../composables/leche/edi
  */
 defineProps<{ compradores: OpcionDeRegistro[]; errores: Record<string, string> }>();
 const entregas = defineModel<EdicionDeEntrega[]>({ required: true });
+const { nombre: unidad } = usarUnidadDeLeche();
 
 const quitar = (indice: number): void => {
   entregas.value = entregas.value.filter((_entrega, posicion) => posicion !== indice);
@@ -44,7 +46,7 @@ const quitar = (indice: number): void => {
       <div class="grid grid-cols-2 gap-3">
         <CampoTexto
           v-model="entrega.litros"
-          etiqueta="Litros"
+          :etiqueta="unidad.charAt(0).toUpperCase() + unidad.slice(1)"
           modo-de-entrada="decimal"
           sin-correccion
           requerido

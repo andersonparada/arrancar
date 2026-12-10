@@ -2,7 +2,7 @@
 import { ShieldAlert } from 'lucide-vue-next';
 import { RouterLink } from 'vue-router';
 
-/** Antes de ordeñar: cuántas hembras de la finca siguen en retiro de leche, con el camino a ver cuáles son. */
+/** Antes de ordeñar: cuántos animales de la finca siguen en retiro de leche, con el camino a ver cuáles son. */
 defineProps<{ cantidad: number }>();
 </script>
 
@@ -14,8 +14,8 @@ defineProps<{ cantidad: number }>();
   >
     <ShieldAlert class="mt-0.5 size-5 shrink-0" aria-hidden="true" />
     <p>
-      <strong>{{ cantidad }} {{ cantidad === 1 ? 'hembra' : 'hembras' }} en retiro de leche.</strong>
-      Su leche va a descarte y no se vende: anótela en «Descartada».
+      <strong>{{ cantidad }} {{ cantidad === 1 ? 'animal' : 'animales' }} en retiro de leche.</strong>
+      La leche de las hembras tratadas va a descarte y no se vende: anótela en «Descartada».
       <RouterLink :to="{ name: 'ganaderia.en-retiro' }" class="font-medium underline">Ver cuáles son</RouterLink>
     </p>
   </div>

@@ -5,7 +5,8 @@ import EstadoVacio from '@/modulos/core/componentes/EstadoVacio.vue';
 import InsigniaBase from '@/modulos/core/componentes/InsigniaBase.vue';
 import TarjetaBase from '@/modulos/core/componentes/TarjetaBase.vue';
 import { formatearFecha } from '@/modulos/core/utilidades/formato';
-import { litros, NOMBRES_DE_DESTINO_DE_CONTROL } from '../../composables/leche/textos-de-leche';
+import { NOMBRES_DE_DESTINO_DE_CONTROL } from '../../composables/leche/textos-de-leche';
+import { usarUnidadDeLeche } from '../../composables/leche/usar-unidad-de-leche';
 import type { ControlLechero } from '../../servicios/controles-lecheros.api';
 
 /**
@@ -13,6 +14,7 @@ import type { ControlLechero } from '../../servicios/controles-lecheros.api';
  * empresa no lleva el control por hembra, lo dice y manda al ordeño del día.
  */
 defineProps<{ controles: ControlLechero[]; retiroHasta: string | null; controlEncendido: boolean }>();
+const { mostrar, nombre } = usarUnidadDeLeche();
 const emit = defineEmits<{ registrar: []; corregir: [control: ControlLechero]; eliminar: [control: ControlLechero] }>();
 </script>
 
@@ -35,7 +37,7 @@ const emit = defineEmits<{ registrar: []; corregir: [control: ControlLechero]; e
       :titulo="controlEncendido ? 'Esta hembra todavía no tiene controles' : 'El control por hembra está apagado'"
       :descripcion="
         controlEncendido
-          ? 'Anote aquí los litros que da cada día; el ordeño del día sigue siendo el total del tanque.'
+          ? `Anote aquí las ${nombre} que da cada día; el ordeño del día sigue siendo el total del tanque.`
           : 'La leche se anota por día en «Ordeño del día». Para llevar el control hembra por hembra, enciéndalo en la configuración de Ganadería.'
       "
     >
@@ -63,7 +65,7 @@ const emit = defineEmits<{ registrar: []; corregir: [control: ControlLechero]; e
           class="flex flex-wrap items-center justify-between gap-2 py-2.5"
         >
           <p class="min-w-0 font-medium">
-            {{ formatearFecha(control.fecha) }} · {{ litros(control.litros) }}
+            {{ formatearFecha(control.fecha) }} · {{ mostrar(control.litros) }}
             <span class="text-sm font-normal text-tierra-600 dark:text-tierra-300"
               >· {{ NOMBRES_DE_DESTINO_DE_CONTROL[control.destino] }}</span
             >

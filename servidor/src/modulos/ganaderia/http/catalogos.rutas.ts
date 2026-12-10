@@ -10,6 +10,9 @@ const PERMISOS_DE_PRODUCTOS = ['ganaderia.productos-sanitarios.crear', 'ganaderi
 
 const PERMISOS_DE_APLICACIONES = ['ganaderia.sanidad.crear'];
 
+/** Quien registra o corrige ordeños necesita las fincas y los terceros (compradores). */
+const PERMISOS_DE_LECHE = ['ganaderia.leche.crear', 'ganaderia.leche.editar'];
+
 const PERMISOS_DE_ALTA_DE_ANIMALES = ['ganaderia.animales.crear', 'ganaderia.animales.editar'];
 
 /** Quien ve animales, maneja lotes, traslada, abre jornadas (la Manga) o edita potreros necesita las fincas y los potreros para elegir. */
@@ -41,6 +44,7 @@ export function rutasDeCatalogos(obtener: ObtenerCatalogosDeGanaderia): FastifyP
           animales: tieneAlguno(solicitud, PERMISOS_DE_UBICACIONES),
           altaDeAnimales: tieneAlguno(solicitud, PERMISOS_DE_ALTA_DE_ANIMALES),
           aplicaciones: tieneAlguno(solicitud, PERMISOS_DE_APLICACIONES),
+          leche: tieneAlguno(solicitud, PERMISOS_DE_LECHE),
         };
         if (!Object.values(pedidas).some(Boolean)) throw new AccesoDenegado();
         return obtener.ejecutar(operadorDe(solicitud), pedidas);

@@ -6,12 +6,14 @@ import { opcionesDeLista, type OpcionDeRegistro } from '@/modulos/core/utilidade
 import { hoyEnIso } from '../../composables/animales/edicion-de-animal';
 import { DESTINOS_ESCRITOS, type EdicionDeOrdeno } from '../../composables/leche/edicion-de-ordeno';
 import { NOMBRES_DE_TURNO } from '../../composables/leche/textos-de-leche';
+import { usarUnidadDeLeche } from '../../composables/leche/usar-unidad-de-leche';
 import { NOMBRES_DE_ESPECIE, type Especie } from '../../composables/especies';
 import EntregasDelOrdeno from './EntregasDelOrdeno.vue';
 
 /** Los campos del ordeño: cuándo, cuánta leche y a dónde fue. Los usan registrar y corregir. */
 const props = defineProps<{ especies: Especie[]; compradores: OpcionDeRegistro[]; errores: Record<string, string> }>();
 const edicion = defineModel<EdicionDeOrdeno>({ required: true });
+const { nombre: unidad } = usarUnidadDeLeche();
 
 const opcionesDeEspecie = computed(() =>
   props.especies.map((especie) => ({ valor: especie, texto: NOMBRES_DE_ESPECIE[especie] })),
@@ -51,7 +53,7 @@ const opcionesDeEspecie = computed(() =>
     <div class="grid gap-4 sm:grid-cols-2">
       <CampoTexto
         v-model="edicion.litrosTotales"
-        etiqueta="Litros del tanque (totales)"
+        :etiqueta="`Total del tanque (${unidad})`"
         modo-de-entrada="decimal"
         sin-correccion
         requerido
@@ -71,7 +73,7 @@ const opcionesDeEspecie = computed(() =>
         v-for="[campo, nombre] in DESTINOS_ESCRITOS"
         :key="campo"
         v-model="edicion[campo]"
-        :etiqueta="`${nombre} (litros)`"
+        :etiqueta="`${nombre} (${unidad})`"
         modo-de-entrada="decimal"
         sin-correccion
         :error="errores[campo]"

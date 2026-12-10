@@ -1,7 +1,7 @@
-import { formatearCantidad } from '@/modulos/core/utilidades/formato';
 import type { DestinoDeControl, Ordeno, TurnoDeOrdeno } from '../../servicios/leche.api';
 import { NOMBRES_DE_ESPECIE, type Especie } from '../especies';
 import { aCentilitros } from './litros';
+import { EN_LITROS, mostrarLeche, type UnidadDeLeche } from './unidad-de-leche';
 
 export const NOMBRES_DE_TURNO: Record<TurnoDeOrdeno, string> = {
   manana: 'Mañana',
@@ -18,7 +18,9 @@ export const NOMBRES_DE_DESTINO_DE_CONTROL: Record<DestinoDeControl, string> = {
 /** Las especies del catálogo que se ordeñan (`ordena` en el servidor), en el orden del catálogo. */
 export const ESPECIES_QUE_SE_ORDENAN: readonly Especie[] = ['bovino', 'bubalino', 'ovino', 'caprino'];
 
-export const litros = (valor: string | number): string => formatearCantidad(valor, 'L', 2);
+/** Los litros guardados, mostrados en la unidad de la empresa (litros por omisión). */
+export const litros = (valor: string | number, unidad: UnidadDeLeche = EN_LITROS): string =>
+  mostrarLeche(valor, unidad);
 
 /** Las especies del selector: las habilitadas por la empresa que se ordeñan y, al corregir, la que el ordeño ya tiene. */
 export function especiesDeOrdeno(habilitadas: readonly Especie[], actual?: Especie): Especie[] {
@@ -32,7 +34,7 @@ export const especiePorOmisionDeOrdeno = (habilitadas: readonly Especie[]): Espe
 export const nombreDeEspecie = (especie: Especie): string => NOMBRES_DE_ESPECIE[especie];
 
 /** Los destinos de un ordeño guardado que no son cero, para leerlos de un vistazo («Entregada 80 L · Terneros 10 L»). */
-export function resumenDeDestinos(ordeno: Ordeno): string {
+export function resumenDeDestinos(ordeno: Ordeno, unidad: UnidadDeLeche = EN_LITROS): string {
   const partes: [string, string][] = [
     ['Entregada', ordeno.litrosEntregados],
     ['Terneros', ordeno.litrosATerneros],
@@ -42,10 +44,10 @@ export function resumenDeDestinos(ordeno: Ordeno): string {
   ];
   return partes
     .filter(([, cantidad]) => (aCentilitros(cantidad) ?? 0) > 0)
-    .map(([nombre, cantidad]) => `${nombre} ${litros(cantidad)}`)
+    .map(([nombre, cantidad]) => `${nombre} ${litros(cantidad, unidad)}`)
     .join(' · ');
 }
 
 /** Los compradores de un ordeño guardado, con lo que se llevó cada uno. */
-export const resumenDeEntregas = (ordeno: Ordeno): string =>
-  ordeno.entregas.map((entrega) => `${entrega.comprador} ${litros(entrega.litros)}`).join(' · ');
+export const resumenDeEntregas = (ordeno: Ordeno, unidad: UnidadDeLeche = EN_LITROS): string =>
+  ordeno.entregas.map((entrega) => `${entrega.comprador} ${litros(entrega.litros, unidad)}`).join(' · ');

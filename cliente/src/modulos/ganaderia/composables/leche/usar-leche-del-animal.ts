@@ -20,7 +20,8 @@ import {
   erroresDeControl,
   type EdicionDeControl,
 } from './edicion-de-control';
-import { litros, NOMBRES_DE_DESTINO_DE_CONTROL } from './textos-de-leche';
+import { NOMBRES_DE_DESTINO_DE_CONTROL } from './textos-de-leche';
+import { usarUnidadDeLeche } from './usar-unidad-de-leche';
 
 const CODIGO_DE_LECHE_EN_RETIRO = 'leche_en_retiro';
 
@@ -74,17 +75,18 @@ function usarVentanaDeControl(hembraId: string, recargar: () => Promise<void>) {
   const { enviando, errores, enviar } = usarFormulario();
   const edicion = ref<EdicionDeControl>(controlCerrado());
   const forzado = usarForzadoDeRetiro(edicion);
+  const { unidad } = usarUnidadDeLeche();
   /** La misma clave para todos los intentos de guardar lo mismo: si la señal se cae, no se duplica. */
   let clave = claveNueva();
   function abrir(control?: ControlLechero): void {
-    edicion.value = control ? controlParaCorregir(control) : controlNuevo();
+    edicion.value = control ? controlParaCorregir(control, unidad.value) : controlNuevo();
     errores.value = {};
     forzado.mensajeDeRetiro.value = '';
     clave = claveNueva();
   }
   async function guardar(): Promise<void> {
-    const datos = datosDeControl(edicion.value);
-    if (!datos) return void (errores.value = erroresDeControl(edicion.value));
+    const datos = datosDeControl(edicion.value, unidad.value);
+    if (!datos) return void (errores.value = erroresDeControl(edicion.value, unidad.value));
     const { id } = edicion.value;
     const pedir = () => pedirControl(id, datos, { hembraId, clave });
     if (!(await enviar(() => forzado.intentar(pedir))) || forzado.pidio.value) return;
@@ -100,12 +102,13 @@ function usarVentanaDeControl(hembraId: string, recargar: () => Promise<void>) {
 function usarEliminacionDeControl(recargar: () => Promise<void>) {
   const avisos = usarAvisos();
   const { enviar } = usarFormulario();
+  const { mostrar } = usarUnidadDeLeche();
 
   async function eliminar(control: ControlLechero): Promise<void> {
     const confirmado = await avisos.confirmar({
       titulo: 'Eliminar control lechero',
       mensaje:
-        `¿Eliminar el control del ${formatearFecha(control.fecha)} (${litros(control.litros)}, ` +
+        `¿Eliminar el control del ${formatearFecha(control.fecha)} (${mostrar(control.litros)}, ` +
         `${NOMBRES_DE_DESTINO_DE_CONTROL[control.destino].toLowerCase()})? Es para uno anotado por error.`,
       textoConfirmar: 'Eliminar',
       peligroso: true,

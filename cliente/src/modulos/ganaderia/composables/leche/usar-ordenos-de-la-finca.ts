@@ -11,13 +11,13 @@ export const DIAS_DE_ORDENOS_RECIENTES = 14;
 
 const haceDias = (dias: number): string => hoyEnIso(new Date(Date.now() - dias * 24 * 60 * 60 * 1000));
 
-/** Cuántas hembras de la finca siguen en retiro de leche; sin permiso para ver Sanidad, no se sabe (`null`). */
+/** Cuántos animales de la finca siguen en retiro de leche (el servidor no separa por sexo); sin permiso para ver Sanidad, no se sabe (`null`). */
 async function hembrasEnRetiro(localidadId: string): Promise<number | null> {
   if (!usarSesion().puede('ganaderia.sanidad.ver')) return null;
   return (await apiAplicaciones.enRetiro({ clase: 'leche', localidadId })).length;
 }
 
-/** Los ordeños de la finca elegida y cuántas hembras siguen en retiro de leche; cambiar de finca vuelve a pedirlos. */
+/** Los ordeños de la finca elegida y cuántos animales siguen en retiro de leche; cambiar de finca vuelve a pedirlos. */
 function usarOrdenosRecientes(localidadId: Ref<string | null>) {
   const ordenos = ref<Ordeno[]>([]);
   const enRetiro = ref<number | null>(null);

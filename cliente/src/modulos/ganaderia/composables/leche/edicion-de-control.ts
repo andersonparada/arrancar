@@ -2,6 +2,13 @@ import type { ControlLechero, DatosDeCorreccionDeControl } from '../../servicios
 import type { DestinoDeControl } from '../../servicios/leche.api';
 import { hoyEnIso } from '../animales/edicion-de-animal';
 import { aCentilitros, deCentilitros } from './litros';
+import {
+  centesimasACentilitros,
+  EN_LITROS,
+  nombreDeUnidad,
+  textoEnUnidad,
+  type UnidadDeLeche,
+} from './unidad-de-leche';
 
 /** El tope de litros de un control (`numeric(6,2)`). */
 const MAXIMO_EN_CENTILITROS = 999999;
@@ -36,24 +43,28 @@ export const controlNuevo = (hoy: string = hoyEnIso()): EdicionDeControl => ({
   fecha: hoy,
 });
 
-export const controlParaCorregir = (control: ControlLechero): EdicionDeControl => ({
+export const controlParaCorregir = (control: ControlLechero, unidad: UnidadDeLeche = EN_LITROS): EdicionDeControl => ({
   ...controlCerrado(),
   abierta: true,
   id: control.id,
   fecha: control.fecha,
-  litros: String(Number(control.litros)),
+  litros: textoEnUnidad(control.litros, unidad),
   destino: control.destino,
 });
 
 /** El forzado solo cuenta si se pidió y el destino es la venta: con otro destino no hay nada que forzar. */
 export const estaForzando = (edicion: EdicionDeControl): boolean => edicion.pideForzar && edicion.destino === 'venta';
 
+function litrosValidos(texto: string, unidad: UnidadDeLeche): boolean {
+  const escrito = aCentilitros(texto);
+  return escrito !== null && escrito > 0 && centesimasACentilitros(escrito, unidad) <= MAXIMO_EN_CENTILITROS;
+}
+
 /** Los errores por campo que se pueden detectar sin preguntar al servidor. */
-export function erroresDeControl(edicion: EdicionDeControl): Record<string, string> {
+export function erroresDeControl(edicion: EdicionDeControl, unidad: UnidadDeLeche = EN_LITROS): Record<string, string> {
   const errores: Record<string, string> = {};
-  const litros = aCentilitros(edicion.litros);
-  if (litros === null || litros <= 0 || litros > MAXIMO_EN_CENTILITROS)
-    errores.litros = 'Escriba los litros de la hembra, de 0.01 a 9,999.99.';
+  if (!litrosValidos(edicion.litros, unidad))
+    errores.litros = `Escriba las ${nombreDeUnidad(unidad)} de la hembra como un número mayor que cero, hasta el equivalente de 9,999.99 litros.`;
   if (!edicion.fecha) errores.fecha = 'Escriba la fecha del control.';
   const motivo = edicion.motivoDeForzado.trim();
   if (estaForzando(edicion) && (motivo.length < 10 || motivo.length > 300))
@@ -62,12 +73,15 @@ export function erroresDeControl(edicion: EdicionDeControl): Record<string, stri
 }
 
 /** Los datos del control; `null` si aún falta algo. El forzado solo viaja si el servidor lo pidió y se explicó. */
-export function datosDeControl(edicion: EdicionDeControl): DatosDeCorreccionDeControl | null {
-  if (Object.keys(erroresDeControl(edicion)).length) return null;
+export function datosDeControl(
+  edicion: EdicionDeControl,
+  unidad: UnidadDeLeche = EN_LITROS,
+): DatosDeCorreccionDeControl | null {
+  if (Object.keys(erroresDeControl(edicion, unidad)).length) return null;
   const motivo = edicion.motivoDeForzado.trim();
   return {
     fecha: edicion.fecha,
-    litros: deCentilitros(aCentilitros(edicion.litros) ?? 0),
+    litros: deCentilitros(centesimasACentilitros(aCentilitros(edicion.litros) ?? 0, unidad)),
     destino: edicion.destino,
     forzarRetiro: estaForzando(edicion) && motivo ? { motivo } : null,
   };
