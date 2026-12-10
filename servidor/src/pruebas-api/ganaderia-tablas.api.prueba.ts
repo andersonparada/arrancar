@@ -208,6 +208,7 @@ describe('las reglas de las tablas de Ganadería', () => {
       'aplicaciones',
       'cambios_de_identificacion',
       'categorias_de_animales',
+      'cierres',
       'controles_lecheros',
       'diagnosticos',
       'entregas_de_leche',

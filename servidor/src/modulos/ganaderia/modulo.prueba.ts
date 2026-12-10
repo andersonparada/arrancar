@@ -43,6 +43,7 @@ describe('el módulo Ganadería', () => {
       'ganaderia.aplicaciones',
       'ganaderia.cambios_de_identificacion',
       'ganaderia.categorias_de_animales',
+      'ganaderia.cierres',
       'ganaderia.controles_lecheros',
       'ganaderia.diagnosticos',
       'ganaderia.entregas_de_leche',

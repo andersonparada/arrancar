@@ -12,11 +12,13 @@ export class EliminarAnimal {
    * propiedad, sin crías, sin eventos de reproducción y sin más pesajes que el del día de su alta (ese se va con él). Queda en la auditoría con su ficha completa. Uno con historia se da de baja, no se borra.
    * @throws RecursoNoEncontrado si no existe o no se ve.
    * @throws AnimalConHistoria si ya tiene historia.
+   * @throws PeriodoCerradoEnGanaderia si su alta cae dentro del cierre de Ganadería.
    */
   ejecutar(operador: Operador, animalId: string): Promise<void> {
-    const { unidadDeTrabajo, repositorio, consultas, auditoria } = this.dependencias;
+    const { unidadDeTrabajo, repositorio, consultas, auditoria, cierre } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
       const animal = await animalExistente(repositorio, animalId);
+      await cierre.exigirAbierto(animal.instantanea().fechaDeAlta);
       if (animal.instantanea().origen === 'nacimiento')
         throw new AnimalConHistoria('Es una cría nacida de un parto: anule el parto para quitarla.');
       if (await animalConHistoria(this.dependencias, animal))

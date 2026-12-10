@@ -99,6 +99,13 @@
       "when": 1796857957875,
       "tag": "0013_gan8_clave_de_captura_de_ordenos",
       "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1796860287744,
+      "tag": "0014_gan9a_cierres",
+      "breakpoints": true
     }
   ]
 }

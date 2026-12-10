@@ -20,13 +20,14 @@ export class RegistrarOrdeno {
    * bloquean: la leche de consumo interno en régimen general (Ley del IVA art. 3 num. 6 y 9) y las hembras de la finca
    * que siguen en retiro de leche. Con la misma clave de captura, repetir devuelve el ordeño ya creado (`repetido`).
    * @throws RecursoNoEncontrado si la finca o un comprador no existen o el operador no los ve.
+   * @throws PeriodoCerradoEnGanaderia si la fecha del ordeño cae dentro del cierre de Ganadería.
    * @throws LecheInvalida, DestinosDeLecheNoCuadran, EntregasNoCuadran, EspecieNoOrdena, EspecieNoHabilitada o
    *   FechaFutura si no cumple las reglas.
    * @throws RecursoDuplicado si la finca ya tiene un ordeño de esa especie ese día y turno.
    * @throws ClaveDeCapturaReutilizada si la clave ya creó otro ordeño o lo creó otra persona.
    */
   ejecutar(operador: Operador, solicitud: SolicitudDeOrdeno): Promise<OrdenoRegistradoDto> {
-    const { unidadDeTrabajo, localidades, repositorio } = this.dependencias;
+    const { unidadDeTrabajo, localidades, repositorio, cierre } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
       await localidades.exigir(solicitud.localidadId);
       const { localidadId, claveDeCaptura, ...cambios } = solicitud;
@@ -37,6 +38,7 @@ export class RegistrarOrdeno {
       });
       const previo = await this.reintento(operador, ordeno);
       if (previo) return this.respuesta(operador, previo, true);
+      await cierre.exigirAbierto(datos.fecha);
       if (!(await repositorio.agregar(ordeno))) return this.alChocar(operador, ordeno);
       const guardado = await this.dependencias.consultas.obtenerOrdeno(ordeno.id.valor);
       await publicarLecheRegistrada(this.dependencias, operador, guardado);

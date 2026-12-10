@@ -6,6 +6,7 @@ import type { UnidadDeTrabajo } from '../../../../core/compartido/aplicacion/uni
 import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
 import type { ControlLechero } from '../../../dominio/control-lechero.js';
 import type { Ordeno } from '../../../dominio/ordeno.js';
+import type { RevisorDelCierre } from '../cierre/revisor-del-cierre.js';
 import type { ConfiguracionDeGanaderia } from '../../puertos/configuracion-de-ganaderia.js';
 import type { ConsultasAplicaciones } from '../../puertos/consultas-aplicaciones.js';
 import type { ConsultasDeLeche } from '../../puertos/consultas-de-leche.js';
@@ -30,6 +31,8 @@ export interface DependenciasDeOrdenos {
   publicadorDeEventos: PublicadorEventos;
   auditoria: Auditoria;
   reloj: Reloj;
+  /** Rechaza lo que cambie las existencias de una fecha ya cerrada (§3.11). */
+  cierre: RevisorDelCierre;
 }
 
 /** Lo que usan los casos de uso del control lechero por hembra. */

@@ -1,3 +1,4 @@
+import { crearRevisorDelCierre } from './cierre.js';
 import { permisosDeUsuario } from '../../core/autorizacion/contexto.js';
 import { dependenciasCompartidas } from '../../core/compartido/infraestructura/dependencias-compartidas.js';
 import {
@@ -54,6 +55,7 @@ const dependenciasDeOrdenos = () => ({
   configuracion: new ConfiguracionDeGanaderiaEnConfiguracion(),
   regimen: new RegimenDeLaEmpresaEnMediador(),
   publicadorDeEventos: dependenciasCompartidas().publicadorDeEventos,
+  cierre: crearRevisorDelCierre(),
 });
 
 const dependenciasDeControles = () => ({

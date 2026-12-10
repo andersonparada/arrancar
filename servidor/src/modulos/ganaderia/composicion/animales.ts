@@ -1,4 +1,5 @@
 import type { Operador } from '../../core/compartido/aplicacion/operador.js';
+import { crearRevisorDelCierre } from './cierre.js';
 import { dependenciasCompartidas } from '../../core/compartido/infraestructura/dependencias-compartidas.js';
 import { opcionesDe } from '../../core/intercambio/aplicacion/columnas.js';
 import { crearIntercambio } from '../../core/intercambio/contexto.js';
@@ -44,6 +45,7 @@ export const dependenciasDeAnimales = () => ({
   auditoria: dependenciasCompartidas().auditoria,
   reloj: dependenciasCompartidas().reloj,
   publicadorDeEventos: dependenciasCompartidas().publicadorDeEventos,
+  cierre: crearRevisorDelCierre(),
   repositorio: new RepositorioAnimalesDrizzle(),
   historiales: new HistorialesDelAnimalDrizzle(),
   consultas: new ConsultasAnimalesDrizzle(),

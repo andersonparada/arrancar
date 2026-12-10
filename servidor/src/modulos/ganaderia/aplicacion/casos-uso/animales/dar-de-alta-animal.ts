@@ -27,6 +27,7 @@ export class DarDeAltaAnimal {
    * Da de alta un animal (inventario inicial u otra alta; ganado ajeno si su propiedad no es propia) con su primera
    * categoría, su ubicación, su propiedad y su fierro, y publica el evento del alta.
    * @throws AnimalInvalido, AreteObligatorio, AreteInvalido, DiioInvalido, FechaFutura o CategoriaObligatoria si no cumple las reglas.
+   * @throws PeriodoCerradoEnGanaderia si la fecha de alta cae dentro del cierre de Ganadería.
    * @throws EspecieNoHabilitada si la empresa no maneja la especie.
    * @throws RecursoNoEncontrado si la finca, el potrero, la raza, la madre, el padre, el fierro, el lote o el tercero no existen o no se ven.
    * @throws LoteCerrado, EspecieDistintaDelLote, AnimalDeOtraFincaQueElLote o FechaAnteriorALaVigente si no puede entrar al lote.
@@ -45,7 +46,8 @@ export class DarDeAltaAnimal {
    * miles de veces. Corre dentro de la unidad de trabajo del llamador.
    */
   async registrar(operador: Operador, solicitud: SolicitudDeAltaDeAnimal): Promise<AltaRegistrada> {
-    const { repositorio } = this.dependencias;
+    const { repositorio, cierre } = this.dependencias;
+    await cierre.exigirAbierto(solicitud.fechaDeAlta);
     const { nuevo, propiedad, avisos } = await this.preparar.ejecutar(operador, solicitud);
     const animal = Animal.crear(Identificador.desde(operador.empresaId), nuevo);
     await repositorio.agregar(animal);

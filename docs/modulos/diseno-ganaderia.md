@@ -804,8 +804,8 @@ suficiencia del soporte está en §3.9.
 --custom` (exclusión de lotes), `0005_gan5_pesajes`, `0006_gan6_reproduccion` (+ `--custom` de lactancias; agrega la llave
 de `parto_id` y el origen `nacimiento`), `0007_gan7_sanidad`, `0008_gan8_leche`, `0009_gan9_compras_y_ventas` (compras,
 líneas, ventas, bajas, documentos de respaldo, recursos permanentes; agrega las llaves de `compra_id` y `baja_id`, el
-origen `compra` y el estado `dado_de_baja`; las funciones `security definer` de §5.15 y §5.16), `0010_gan9b_cierres`
-(§5.21), `0011_gan12_conteos` (§5.22). `propiedades_de_animales`, `animales.propiedad`, el origen `recibido_de_tercero` y
+origen `compra` y el estado `dado_de_baja`; las funciones `security definer` de §5.15 y §5.16), `0014_gan9a_cierres` en el código real
+(§5.21; se adelantó a GAN-9a), `0011_gan12_conteos` (§5.22). `propiedades_de_animales`, `animales.propiedad`, el origen `recibido_de_tercero` y
 `establecimientos.tenencia` van en `0001`/`0002` si GP-13 los quiere desde GAN-2; si no, en una migración propia antes de
 GAN-9 (con `propio` por omisión para los animales que ya existan). Cada llave se agrega en el paso que crea su tabla: así ningún paso deja una
 columna con llave hacia una tabla que no existe. **No hay datos que
@@ -1264,7 +1264,7 @@ Pesajes históricos y archivos de básculas: **no** en GA-1 (operación no impor
 | GAN-7c (HECHO 2026-12-09) | Manga (sanidad, «aplicar a todo el lote»), pestaña Sanidad, En retiro | frontend | GAN-7, GAN-5c | — |
 | **GAN-8** (HECHO 2026-12-09) | Leche: `ordenos`, `entregas_de_leche`, `controles_lecheros` (con `retiro_forzado`); aviso de retiro y de consumo gravado (art. 3 num. 6 y 9) con `regimen_en_la_fecha`; `balance-de-leche.ts` con litros entregados por comprador y período **+ §22.4** | backend | GAN-7 | GP-6 |
 | GAN-8c | Ordeño del día, pestaña Leche | frontend | GAN-8, GAN-7c | — |
-| **GAN-9a** | Cierre de Ganadería: `ganaderia.cierres`, `cierre.ts`, permisos `periodos.*`, revisión del cierre en todos los casos de uso ya programados que cambian existencias (alta, reclasificación, traslado entre fincas, parto, ordeño); recurso permanente `ganaderia.periodos` | backend | GAN-8 | GP-14 |
+| **GAN-9a** (HECHO 2026-12-09) | Cierre de Ganadería: `ganaderia.cierres`, `cierre.ts`, permisos `periodos.*`, revisión del cierre en todos los casos de uso ya programados que cambian existencias (alta, reclasificación, traslado entre fincas, parto, ordeño); recurso permanente `ganaderia.periodos` | backend | GAN-8 | GP-14 |
 | **GAN-9** | `compras`, `lineas_de_compras`, `ventas`, `bajas`, `documentos_de_respaldo` (sin archivos); altas por compra, ventas, bajas (con `sacrificio_sanitario`, `eutanasia` y `devolucion_al_propietario`), anulaciones con su auditoría bajo `ganaderia.animales`; retiro de carne con forzado; escuchas del libro de compras y de ventas por las funciones `security definer` (prueba con un operador de una sola finca); liga a `libro-de-ventas` (y a `cuentas-por-cobrar` si VYC está en `main`); avisos FESP (solo régimen general), IVA por faltante, donación, soporte y reproductor ligado; `soporte-de-baja.ts`; precios quitados por el servidor; recursos permanentes **+ §22.4** | backend | GAN-4, GAN-7, GAN-9a | GP-7, GP-8, GP-9, GP-15, GP-16 |
 | GAN-9c | Compras, Ventas y Bajas de ganado; ligar documentos; Pendientes (ventas sin documento, bajas sin soporte) | frontend | GAN-9, GAN-4c | — |
 | **INV-GA** | Inventarios: destino `otro_modulo`, orden `registrar_salida_para_otro_modulo` idempotente, anular desde el origen | backend | VCJ-3 en `main`, GAN-0d | — |
