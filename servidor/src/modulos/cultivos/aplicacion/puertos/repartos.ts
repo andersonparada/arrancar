@@ -27,6 +27,8 @@ export interface BolsaDeLaLocalidad {
   bloquear(localidadId: string): Promise<void>;
   /** Lo asignado a la bolsa hasta `hasta` (todo si es nulo) menos lo ya repartido, en centavos. */
   saldoCentavos(localidadId: string, hasta: string | null): Promise<number>;
+  /** Si hay un reparto vigente de la localidad cuyo mes (primer día) es igual o posterior a `mes`. */
+  hayRepartosDesde(localidadId: string, mes: string): Promise<boolean>;
 }
 
 /** Un ciclo en marcha en el mes, tal como está guardado. */

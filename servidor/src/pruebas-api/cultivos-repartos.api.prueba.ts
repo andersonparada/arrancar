@@ -215,6 +215,31 @@ describe('anular un reparto', () => {
   });
 });
 
+describe('casos de borde de la bolsa', () => {
+  it('no se anula lo asignado a la bolsa si hay un reparto de ese mes aunque el saldo total alcance', async () => {
+    const { localidadId } = await fincaNueva();
+    const primera = await asignar({ localidadId }, '1000');
+    await asignar({ localidadId }, '1000');
+    const creado = await propietario().post(RUTA, cuerpoDeReparto(localidadId, { monto: '1000' }));
+    expect(creado.estado, JSON.stringify(creado.cuerpo)).toBe(201);
+
+    const rechazo = await propietario().post(`${RUTA_DE_ASIGNACIONES}/${primera}/anular`, { motivo: 'Error' });
+
+    expect(rechazo.estado).toBe(422);
+    expect(rechazo.cuerpo.error.codigo).toBe('bolsa_sin_saldo');
+  });
+
+  it('una localidad sin parcelas sembrables manda todo a gasto sin error', async () => {
+    const localidadId = await crearLocalidadDePrueba(propietario(), 'REP-SP');
+    await asignar({ localidadId }, '1000');
+
+    const creado = await propietario().post(RUTA, cuerpoDeReparto(localidadId));
+
+    expect(creado.estado, JSON.stringify(creado.cuerpo)).toBe(201);
+    expect(creado.cuerpo).toMatchObject({ lineas: [], montoNoAbsorbido: '1000.00' });
+  });
+});
+
 describe('permisos', () => {
   let sinCostos: ClienteApi;
   let sinPermiso: ClienteApi;

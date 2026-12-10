@@ -1,4 +1,4 @@
-import { and, eq, isNull, lte, sql, sum, type SQL } from 'drizzle-orm';
+import { and, eq, gte, isNull, lte, sql, sum, type SQL } from 'drizzle-orm';
 import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type { BolsaDeLaLocalidad } from '../../aplicacion/puertos/repartos.js';
@@ -22,6 +22,15 @@ export class BolsaDeLaLocalidadDrizzle implements BolsaDeLaLocalidad {
       this.sumar('repartos', localidadId, null),
     ]);
     return asignado - repartido;
+  }
+
+  async hayRepartosDesde(localidadId: string, mes: string): Promise<boolean> {
+    const filas = await transaccionEnCurso()
+      .select({ id: repartos.id })
+      .from(repartos)
+      .where(and(eq(repartos.localidadId, localidadId), eq(repartos.estado, 'vigente'), gte(repartos.mes, mes)))
+      .limit(1);
+    return filas.length > 0;
   }
 
   private async sumar(tabla: 'asignaciones' | 'repartos', localidadId: string, hasta: string | null): Promise<number> {

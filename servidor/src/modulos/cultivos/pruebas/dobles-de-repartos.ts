@@ -87,7 +87,14 @@ export class RepartosEnMemoria implements RepositorioDeRepartos, ConsultasDeRepa
 export class BolsaFija implements BolsaDeLaLocalidad {
   readonly bloqueadas: string[] = [];
 
+  /** Si se dice que hay repartos desde el mes de la asignación. */
+  hayRepartos = false;
+
   constructor(public saldoCentavos_ = 0) {}
+
+  async hayRepartosDesde(): Promise<boolean> {
+    return this.hayRepartos;
+  }
 
   async bloquear(localidadId: string): Promise<void> {
     this.bloqueadas.push(localidadId);

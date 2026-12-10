@@ -52,7 +52,7 @@ export const mapeadorDeReparto = {
       deCierre: p.deCierre,
       rubroId: p.rubroId,
       monto: deCentavos(p.montoCentavos),
-      superficieUtilM2: p.superficieUtilCentesimas === null ? null : centesimasATexto(p.superficieUtilCentesimas),
+      superficieUtilM2: p.superficieUtilCentesimas ? centesimasATexto(p.superficieUtilCentesimas) : null,
       montoNoAbsorbido: deCentavos(p.montoNoAbsorbidoCentavos),
     };
   },

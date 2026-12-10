@@ -55,9 +55,10 @@ export class AnularAsignacion {
   private async exigirBolsaSinDeuda(asignacion: Asignacion): Promise<void> {
     if (!asignacion.aBolsa) return;
     const { bolsa } = this.dependencias;
-    const { localidadId } = asignacion.instantanea();
+    const { localidadId, fecha } = asignacion.instantanea();
     await bolsa.bloquear(localidadId);
-    if ((await bolsa.saldoCentavos(localidadId, null)) < 0)
+    const primerDia = `${fecha.slice(0, 7)}-01`;
+    if ((await bolsa.hayRepartosDesde(localidadId, primerDia)) || (await bolsa.saldoCentavos(localidadId, null)) < 0)
       throw new BolsaSinSaldo('Lo asignado a la bolsa ya se repartió: anule primero el reparto.');
   }
 
