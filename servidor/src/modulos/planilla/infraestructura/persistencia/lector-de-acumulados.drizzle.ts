@@ -24,6 +24,7 @@ async function sumasPorPersona(
     | 'aplicado_en_el_mes'
     | 'dias_sin_documento_del_anio'
     | 'dias_cubiertos_de_suspension'
+    | 'inicio_de_suspension_cubierta'
     | 'septimo_y_asueto_ya_pagados',
   datos: { planilla: PlanillaParaLeer; trabajadorIds: string[]; rango: Rango },
 ): Promise<Record<string, string>[]> {
@@ -44,7 +45,7 @@ const anioDe = (planilla: PlanillaParaLeer): Rango => ({
 const anotar = (
   resultado: Map<string, AcumuladosDeLaPersona>,
   trabajadorId: string | undefined,
-  datos: Partial<Record<keyof AcumuladosDeLaPersona, string | undefined>>,
+  datos: Partial<Record<keyof AcumuladosDeLaPersona, string | null | undefined>>,
 ): void => {
   const acumulado = resultado.get(trabajadorId ?? '');
   if (acumulado) Object.assign(acumulado, { ...datos });
@@ -54,6 +55,7 @@ const vacio = (): AcumuladosDeLaPersona => ({
   aplicadoEnElMes: new Map(),
   diasSinDocumentoPrevios: '0',
   diasYaCubiertos: '0',
+  inicioDeLaSuspension: null,
   yaPagado: { septimo: new Map(), asueto: new Map() },
 });
 
@@ -96,8 +98,11 @@ async function anotarDias(
   const ventana = { desde: sumarDias(planilla.desde, -diasDeLaMismaSuspension), hasta: sumarDias(planilla.desde, -1) };
   const sinDocumento = await sumasPorPersona('dias_sin_documento_del_anio', { ...filtro, rango: anioDe(planilla) });
   const cubiertos = await sumasPorPersona('dias_cubiertos_de_suspension', { ...filtro, rango: ventana });
+  const inicios = await sumasPorPersona('inicio_de_suspension_cubierta', { ...filtro, rango: ventana });
   for (const fila of sinDocumento) anotar(resultado, fila.trabajador_id, { diasSinDocumentoPrevios: fila.dias });
   for (const fila of cubiertos) anotar(resultado, fila.trabajador_id, { diasYaCubiertos: fila.dias });
+  for (const fila of inicios)
+    anotar(resultado, fila.trabajador_id, { inicioDeLaSuspension: String(fila.inicio).slice(0, 10) });
 }
 
 /** Lo que las otras planillas dicen de cada persona: topes del mes, días sin DPI del año y suspensión ya cubierta. */

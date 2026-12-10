@@ -28,11 +28,11 @@ interface PagoDeSuspension {
 
 /** El pago de una novedad, o `null` si la escala aún no cubre la antigüedad, no queda cobertura o no hay salario. */
 function pagoDeLaNovedad(
-  datos: { novedad: NovedadDeCalculo; concepto: ConceptoDeCalculo; cubiertos: Fraccion },
+  datos: { novedad: NovedadDeCalculo; concepto: ConceptoDeCalculo; cubiertos: Fraccion; inicio: string },
   contexto: ContextoDeCalculo,
 ): PagoDeSuspension | null {
-  const { novedad, concepto, cubiertos } = datos;
-  const antiguedad = { desde: contexto.entrada.trabajador.antiguedadDesde, hasta: novedad.fecha };
+  const { novedad, concepto, cubiertos, inicio } = datos;
+  const antiguedad = { desde: contexto.entrada.trabajador.antiguedadDesde, hasta: inicio };
   const escalon = escalonQueCorresponde(contexto.entrada.suspension.escala, antiguedad);
   const tramo = tramoDeLaFecha(contexto.entrada.tramos, novedad.fecha);
   const diario = tramo === undefined ? null : salarioDiario(tramo.condicion, contexto.convencion);
@@ -57,8 +57,10 @@ export function calcularSuspensionSinIgss(contexto: ContextoDeCalculo): LineaCal
   const concepto = contexto.conceptoDeSistema('pago_por_suspension_sin_igss');
   let cubiertos = numeroDeTexto(contexto.entrada.suspension.diasYaCubiertos);
   const lineas: LineaCalculada[] = [];
+  // La escala se mide al día en que empieza la suspensión, no al de cada novedad.
+  const inicio = contexto.entrada.suspension.inicioDeLaSuspension ?? novedades[0]!.fecha;
   for (const novedad of novedades) {
-    const pago = pagoDeLaNovedad({ novedad, concepto, cubiertos }, contexto);
+    const pago = pagoDeLaNovedad({ novedad, concepto, cubiertos, inicio }, contexto);
     if (pago === null) continue;
     cubiertos = sumar(cubiertos, pago.dias);
     lineas.push(pago.linea);

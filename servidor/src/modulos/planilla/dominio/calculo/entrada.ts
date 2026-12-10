@@ -120,6 +120,8 @@ export interface SuspensionDeCalculo {
   escala: readonly EscalonDeSuspension[];
   /** Días de esta suspensión ya cubiertos por planillas anteriores. */
   diasYaCubiertos: string;
+  /** Día en que empezó esta suspensión según planillas anteriores (la escala se mide a esa fecha); `null` si empieza aquí. */
+  inicioDeLaSuspension: string | null;
 }
 
 export interface EntradaDeCalculo {

@@ -8,6 +8,7 @@ import type {
   EmpresaDeCalculo,
   EntradaDeCalculo,
   ParametrosDeCalculo,
+  SuspensionDeCalculo,
 } from '../dominio/calculo/entrada.js';
 import { NADA_PAGADO } from '../dominio/calculo/ya-pagado.js';
 import { DATOS_PATRONALES_POR_OMISION } from '../dominio/datos-patronales.js';
@@ -68,6 +69,15 @@ interface ContextoDelArmado {
   minimos: Map<string, number | null>;
 }
 
+const suspensionDe = (
+  escala: SuspensionDeCalculo['escala'],
+  acumulado: AcumuladosDeLaPersona | undefined,
+): SuspensionDeCalculo => ({
+  escala,
+  diasYaCubiertos: acumulado?.diasYaCubiertos ?? '0',
+  inicioDeLaSuspension: acumulado?.inicioDeLaSuspension ?? null,
+});
+
 /**
  * Arma, para cada persona de la planilla, la entrada del motor de cálculo con lo que la base y la ley dicen: cifras por
  * fecha de devengo, escala de suspensión, asuetos de ley y de la localidad, salario mínimo de su circunscripción y lo
@@ -118,7 +128,7 @@ export class ArmadorDeEntradas {
       empresa: comun.empresa,
       parametros: comun.parametros,
       configuracion: datos.configuracion,
-      suspension: { escala: comun.escala, diasYaCubiertos: acumulado?.diasYaCubiertos ?? '0' },
+      suspension: suspensionDe(comun.escala, acumulado),
       minimoDiario: await this.minimoDe(persona, contexto),
       localidadSinDepartamento: persona.departamentoCodigo === null,
       aplicadoEnElMes: acumulado?.aplicadoEnElMes ?? new Map(),

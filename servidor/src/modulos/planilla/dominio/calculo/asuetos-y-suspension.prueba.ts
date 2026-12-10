@@ -114,11 +114,29 @@ describe('suspensión sin cobertura del IGSS (C11, CT art. 67)', () => {
   it('no paga más allá de los meses que cubre su antigüedad, restando lo ya cubierto', () => {
     const entrada = sinIgss({
       novedades: [suspension('3.00')],
-      suspension: { escala: entradaDeEjemplo().suspension.escala, diasYaCubiertos: '29' },
+      suspension: { escala: entradaDeEjemplo().suspension.escala, diasYaCubiertos: '29', inicioDeLaSuspension: null },
     });
 
     // Antigüedad de 3 meses: 1 mes (30 días) cubierto; ya van 29, queda 1 día × Q133.3333 × 50 % = Q66.67.
     expect(montoDe(reciboDe(entrada), 'SUSP_SIN_IGSS')).toBe(6_667);
+  });
+
+  it('la escala se mide al inicio de la suspensión aunque esta continúe en otra planilla', () => {
+    // Antigüedad desde 2026-01-15; la suspensión empezó el 2026-03-12 (menos de 2 meses): no hay nada que pagar,
+    // aunque la novedad del 16 ya sea posterior a los 2 meses.
+    const trabajador = { ...sinIgss().trabajador, antiguedadDesde: '2026-01-15' };
+    const continuacion = novedadDe({
+      fecha: '2026-03-16',
+      clase: 'ausencia',
+      motivoDeAusencia: 'suspension_sin_cobertura_igss',
+      conceptoId: null,
+      cantidad: '3.00',
+    });
+    const escala = entradaDeEjemplo().suspension.escala;
+    const desdeElInicio = { escala, diasYaCubiertos: '0', inicioDeLaSuspension: '2026-03-12' };
+    const recibo = reciboDe(sinIgss({ trabajador, novedades: [continuacion], suspension: desdeElInicio }));
+
+    expect(montoDe(recibo, 'SUSP_SIN_IGSS')).toBe(0);
   });
 
   it('con menos de dos meses de antigüedad la escala aún no obliga a pagar', () => {

@@ -64,6 +64,8 @@ export interface AcumuladosDeLaPersona {
   diasSinDocumentoPrevios: string;
   /** Días de suspensión sin IGSS ya cubiertos por planillas anteriores. */
   diasYaCubiertos: string;
+  /** Fecha de la primera novedad ya cubierta de la misma suspensión; `null` si no hay. */
+  inicioDeLaSuspension: string | null;
   /** Séptimo y asueto que planillas aprobadas ya pagaron del período (solo para una complementaria). */
   yaPagado: { septimo: Map<string, SeptimoYaPagado>; asueto: Map<string, number> };
 }

@@ -141,6 +141,13 @@
       "when": 1796851184073,
       "tag": "0019_contratos_y_antiguedad",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1796872699114,
+      "tag": "0020_inicio_de_la_suspension",
+      "breakpoints": true
     }
   ]
 }

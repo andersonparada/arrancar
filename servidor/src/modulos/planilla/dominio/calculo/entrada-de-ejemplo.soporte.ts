@@ -142,7 +142,7 @@ export function entradaDeEjemplo(cambios: Partial<EntradaDeCalculo> = {}): Entra
       cuotasOmitidas: 'revelar',
       diasSinDpiPorAnio: 30,
     },
-    suspension: { escala: ESCALA_DE_PRUEBA, diasYaCubiertos: '0' },
+    suspension: { escala: ESCALA_DE_PRUEBA, diasYaCubiertos: '0', inicioDeLaSuspension: null },
     minimoDiario: null,
     localidadSinDepartamento: false,
     aplicadoEnElMes: new Map(),
