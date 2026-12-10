@@ -9,6 +9,7 @@ import {
   DivisionInvalida,
   DivisionYaAnulada,
 } from '../../../dominio/errores-de-divisiones.js';
+import { CicloConAsociadosAbiertos } from '../../../dominio/errores-de-ciclos.js';
 import { ParcelaConLabores } from '../../../dominio/errores-de-labores.js';
 import {
   PARCELA_1,
@@ -117,6 +118,11 @@ describe('DividirCiclo', () => {
     await expect(dividir({ fecha: '2026-07-08' })).rejects.toBeInstanceOf(CicloNoDivisible);
   });
 
+  it('rechaza una fecha de división futura', async () => {
+    await expect(dividir({ fecha: '2026-07-11' })).rejects.toBeInstanceOf(DivisionInvalida);
+    expect(a.divisiones.guardadas).toEqual([]);
+  });
+
   it('rechaza pasar toda el área o una parcela que no es del ciclo', async () => {
     const todo = [
       { parcelaId: PARCELA_1, cantidad: '1000', unidad: 'm2' as const, varasPorLadoDeCuerda: null },
@@ -174,6 +180,16 @@ describe('AnularDivision', () => {
     a.costos.movimientosPropios = true;
 
     await expect(anular(division.id)).rejects.toBeInstanceOf(DivisionConMovimientos);
+  });
+
+  it('no se anula si el ciclo nuevo tiene ciclos asociados abiertos', async () => {
+    const division = await dividir();
+    a.dependencias.referencias.asociadosAbiertosDe = async () => [
+      { codigo: 'FRIJOL-1', parcelas: [{ parcelaId: PARCELA_1, areaCentesimas: 100 }] },
+    ];
+
+    await expect(anular(division.id)).rejects.toBeInstanceOf(CicloConAsociadosAbiertos);
+    expect((await elNuevo()).instantanea().estado).toBe('en_curso');
   });
 
   it('no se anula dos veces y exige motivo', async () => {

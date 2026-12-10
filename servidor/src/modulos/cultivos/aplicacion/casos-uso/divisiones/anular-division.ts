@@ -8,6 +8,7 @@ import { devolverParcelas } from '../../../dominio/parcelas-de-division.js';
 import type { DivisionDto, VistaDeDivisiones } from '../../dto/division.dto.js';
 import { exigirCostos } from '../asignaciones/dependencias-de-asignaciones.js';
 import { pedidoDeAreaDe } from '../ciclos/dependencias-de-ciclos.js';
+import { comprobarAsociadosDelPrincipal } from '../ciclos/comprobar-asociados-del-principal.js';
 import { cicloAbiertoParaLabores } from '../labores/dependencias-de-labores.js';
 import type { DependenciasDeDivisiones } from './dependencias-de-divisiones.js';
 import { trasladarEnElAuxiliar } from './filas-de-traslado.js';
@@ -23,6 +24,7 @@ export class AnularDivision {
    * @throws RecursoNoEncontrado si la división no existe o el operador no la ve.
    * @throws DivisionYaAnulada si ya estaba anulada.
    * @throws DivisionConMovimientos si el ciclo nuevo ya tiene movimientos propios.
+   * @throws CicloConAsociadosAbiertos si el ciclo nuevo tiene ciclos asociados abiertos.
    * @throws LaborDeCicloCerrado si el origen o el nuevo están cerrados o anulados.
    * @throws DivisionInvalida si falta el motivo.
    */
@@ -84,6 +86,7 @@ export class AnularDivision {
     const { division, origen, nuevo, operador } = entrada;
     const { ciclos, costos, validador } = this.dependencias;
     if (await costos.tieneMovimientosPropios(nuevo.id.valor, division.id.valor)) throw new DivisionConMovimientos();
+    await comprobarAsociadosDelPrincipal(this.dependencias.referencias, { cicloId: nuevo.id.valor, parcelas: [] });
     await this.anularElNuevo(nuevo, { fecha: division.instantanea().anulacion?.fecha as string, motivo });
     const parcelas = devolverParcelas(origen.instantanea().parcelas, nuevo.instantanea().parcelas);
     origen.cambiarParcelas(parcelas);
