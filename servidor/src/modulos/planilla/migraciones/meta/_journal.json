@@ -148,6 +148,20 @@
       "when": 1796872699114,
       "tag": "0020_inicio_de_la_suspension",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1797278429229,
+      "tag": "0021_asuetos_de_empresa",
+      "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1797278432767,
+      "tag": "0022_auditoria_permanente_de_asuetos_de_empresa",
+      "breakpoints": true
     }
   ]
 }

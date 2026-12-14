@@ -41,5 +41,11 @@ export const VENTANAS_PLANILLA = {
     descripcion:
       'Los recibos de una planilla con cada concepto en su columna y los totales; imprime o exporta a Excel.',
   },
+  asuetosDeEmpresa: {
+    titulo: 'Asuetos de la empresa',
+    descripcion: 'Los días que la empresa concede además de los de ley: la planilla los paga como asueto.',
+    nuevo: 'Nuevo asueto de la empresa',
+    editar: 'Editar asueto de la empresa',
+  },
   // generador: ventanas
 } as const;
