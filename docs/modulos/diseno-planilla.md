@@ -2825,6 +2825,7 @@ contrato S6).
 | **PL-1b** [§23] | `asuetos_de_empresa`: CRUD, alcance opcional, Excel, auditoría permanente | backend + frontend | PL-1, PL-1c | — |
 | **CORE-30J** [§23] | Traslado del 30 de junio en el calendario del core, con la revisión de sus usos | backend | — | — |
 | **PL-FT** [§23] | Liquidación de fin de relación o de temporada (§23.4): `computos_de_finiquito`, `periodo_de_prestacion` en novedades y líneas, único de finiquito por relación, disparador hermano de relaciones, `TerminarRelacionesEnLote`, motor de finiquito, constancia en PDF, configuración de §23.4.6, evento con `relacionesLiquidadas` | backend. **Servidor hecho (2026-12-14), ver §26 y §26.1; la constancia en PDF está; quedan partidos los adjuntos, la lista de relaciones y dos avisos (§26.1)** | PL-6, PL-7, PL-CR | Validación del contador (promedios, divisor, P-31, P-33) y del abogado (P-32) |
+| PL-FTa [§26.1] | Lo partido de PL-FT: constancia firmada adjunta con su permiso y aviso, `autorizacion_de_descuento_archivo_id` y lista opcional de relaciones del finiquito (`relacion_no_terminada`, `relacion_ya_finiquitada`) | backend, con revisión de `seguridad` y del arquitecto de datos | PL-FT | Confirmación del representante del usuario de partirlo |
 | PL-FTc [§23] | Nueva planilla de finiquito, pestaña Cómputo, «Terminar temporada», constancia | frontend | PL-FT, PL-6c | — |
 
 **Cambios en filas existentes**
@@ -3428,8 +3429,12 @@ diseño es el predeterminado). Sin migración: no hay tablas nuevas, solo lectur
   afectación) lleva cuota laboral, IGSS patronal, IRTRA e INTECAP con el mismo paso del motor ordinario (`ContextoDeCuotas`);
   `cotiza_igss` ya no es `afiliado_igss` sino «afiliado y empresa inscrita». Se quitó el aviso
   `cuotas_del_igss_del_finiquito_por_revisar`.
-- **Vacaciones de los años completos anteriores** (CT arts. 130, 133 y 136). El cómputo suma, por cada año de servicio completo
-  de la cadena (hasta 5), `15 − días gozados en ese año` (nunca negativo), y lo guarda en `dias_pendientes_iniciales`; más
+- **Vacaciones de los años completos anteriores** (CT arts. 130, 133 y 136). El derecho nace al cumplir cada año y se goza
+  después, así que los goces se cargan contra el saldo **más antiguo** que aún se reclama (primero en entrar, primero en
+  salir): pagables = `max(Σ 15 días de los años completos (hasta 5) + derecho proporcional del año en curso − Σ goces desde el
+  inicio de ese tramo, 0)`. `dias_pendientes_iniciales` guarda lo que queda de los años anteriores y `dias_gozados`, los goces
+  que ya cayeron en el año en curso. Las vacaciones que un finiquito anterior de la cadena ya compensó abonan igual que un
+  goce (`parametros.diasPagados` del cómputo, leído por `prestaciones_para_finiquito`, migración `0023`). Más
   antiguos que 5 años: aviso `vacaciones_pendientes_mayores_a_5_anios`. **Sin recibos desde el inicio de la antigüedad no se
   calcula ningún año anterior** (se evita pagar de más lo ya gozado fuera del sistema) y sale
   `vacaciones_de_anios_anteriores_por_revisar`; hasta que exista PL-13 (saldos iniciales) se corrige con el ajuste de línea.
@@ -3444,14 +3449,24 @@ diseño es el predeterminado). Sin migración: no hay tablas nuevas, solo lectur
 - **Configuración y ficha**: `planilla.finiquito.dias_para_pagar` (0 a 30, empresa e instalación, no auditada) y aviso
   `finiquito_sin_pagar` en la ficha de la persona terminada cuya relación no tiene finiquito vigente pagado pasados esos días.
 - **Novedades**: en una planilla de finiquito solo entran las de monto (`novedad_no_admitida_en_finiquito`).
+  Una novedad de monto de aguinaldo o Bono 14 con su `periodo_de_prestacion` cuenta como pago a cuenta de ese período: el
+  cómputo paga solo lo que falte (no se paga dos veces). Los descuentos que la empresa agrega en el finiquito se limitan: el
+  neto nunca queda negativo y no se cobran contra aguinaldo ni Bono 14 (CT arts. 96, 99 y 100); lo que no cabe queda en
+  `pendiente_no_descontado`. La prelación completa de embargos y préstamos sigue siendo de PL-8.
+- **Terminación con `es_madre`** (P-44): la terminación individual (`avisosDeLaTerminacion`), la de lote (`avisos` por persona) y
+  el recibo de finiquito llevan el aviso `terminacion_con_posible_inamovilidad`.
+- **Constancia**: la fecha «hasta el» es la fecha de fin de cada persona y nombra la ordinaria aprobada que pagó esos
+  salarios (`planilla ordinaria N/año`).
 - **Cómputos por API**: `GET /planilla/planillas/:id/computos-de-finiquito` (`planilla.planillas.ver`): sin `montos.ver` el
   dinero va en `null` (prueba de contrato). PL-FTc saca de ahí la pestaña «Cómputo» con `salario_alternativo`.
 - **Constancia de liquidación en PDF**: `GET /planilla/planillas/:id/constancias.pdf` (`planilla.planillas.ver` y
   `montos.ver`, como los recibos, con el mismo límite de solicitudes). Sale de los datos congelados del recibo y de los
   cómputos; no guarda nada, no lleva cláusulas de renuncia ni «nada se me adeuda». Solo para planillas de finiquito
   (`constancia_solo_de_finiquito`).
-- **Pendiente, partido de PL-FT por no poderse decidir ni programar sin lo de abajo** (necesita al representante del usuario
-  y al arquitecto de datos; PL-FT queda «servidor hecho salvo estos puntos»):
+- **Pendiente, partido de PL-FT en el paso nombrado PL-FTa** (decisión de quien programó el 2026-12-14, **por confirmar con el
+  representante del usuario y el arquitecto de datos antes de unir**; aún no hay «Respuesta del representante del usuario», y
+  la revisión de `seguridad` de §25 fila 13 se hace con PL-FTa, que es donde entran los archivos subidos). Los puntos 1 y 2
+  piden decidir tablas, archivos y privilegios; el 3 depende de PL-8:
   1. Constancia firmada adjunta (`recibos.constancia_firmada_archivo_id`, permiso `planilla.planillas.adjuntar-constancia`,
      aviso `constancia_firmada_sin_adjuntar`) y `relaciones.autorizacion_de_descuento_archivo_id`: tocan archivos subidos
      (qpdf, `core.archivos`) y el disparador `proteger_planilla_cerrada`; piden la revisión de `seguridad` (§25 fila 13).

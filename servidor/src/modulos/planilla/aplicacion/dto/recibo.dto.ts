@@ -29,6 +29,8 @@ export interface LineaDeReciboDto {
 /** El recibo de una persona en una planilla, con sus líneas y avisos. */
 export interface ReciboDto {
   id: string;
+  /** Inicio del período del recibo; en un finiquito es la fecha de fin de la relación. */
+  periodoDesde: string;
   numero: number;
   anio: number;
   trabajadorId: string;

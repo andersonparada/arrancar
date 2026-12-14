@@ -3,6 +3,7 @@ import { calcularAportesPatronales, calcularIgssLaboral, cotizaAlIgss, type Cont
 import type { ConceptoDeCalculo, EmpresaDeCalculo, ParametrosDeCalculo } from '../entrada.js';
 import { ConceptoDeSistemaFaltante } from '../errores-de-calculo.js';
 import type { RecalculoDelRecibo } from '../recalculo.js';
+import { limitarDescuentosDelFiniquito } from './descuentos-de-finiquito.js';
 import type { LineaCalculada } from '../salida.js';
 
 /** Las claves de las cuotas y aportes que el finiquito calcula sobre lo que afecta la seguridad social. */
@@ -65,5 +66,5 @@ export function recalcularCuotasDeFiniquito(
   const fijas = lineas.filter((linea) => !esCuota(linea) || linea.origen === 'ajuste_manual');
   const omitir = new Set(fijas.filter(({ origen }) => origen === 'ajuste_manual').map(({ conceptoId }) => conceptoId));
   const nuevas = cuotasDeFiniquito(datos, fijas).filter(({ conceptoId }) => !omitir.has(conceptoId));
-  return { lineas: [...fijas, ...nuevas], bajoElMinimo: false };
+  return { lineas: limitarDescuentosDelFiniquito([...fijas, ...nuevas]), bajoElMinimo: false };
 }

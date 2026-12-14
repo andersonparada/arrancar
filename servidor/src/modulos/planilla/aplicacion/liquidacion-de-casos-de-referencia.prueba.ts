@@ -50,6 +50,7 @@ function relacionDe(cambios: Partial<RelacionPorLiquidar> = {}): RelacionPorLiqu
     salarioBase: 420_000,
     actividad: 'no_agricola',
     afiliadoIgss: true,
+    esMadre: false,
     ...cambios,
   };
 }

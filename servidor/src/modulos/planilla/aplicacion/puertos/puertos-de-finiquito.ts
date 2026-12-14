@@ -47,6 +47,8 @@ export interface RelacionPorLiquidar {
   salarioBase: number | null;
   actividad: ActividadDeSalarioMinimo;
   afiliadoIgss: boolean;
+  /** La persona es madre (embarazo o lactancia): su terminación puede tener inamovilidad (CT art. 151 c, P-44). */
+  esMadre: boolean;
 }
 
 /** Quiénes terminaron dentro del rango y qué novedades de monto esperan al finiquito. */

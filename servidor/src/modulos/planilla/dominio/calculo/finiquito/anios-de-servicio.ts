@@ -1,5 +1,5 @@
 import { sumarDias, type Periodo } from '../../periodos-de-planilla.js';
-import { CERO, mayor, restar, sumar, type Fraccion } from '../fraccion.js';
+import { CERO, fraccion, mayor, por, restar, sumar, type Fraccion } from '../fraccion.js';
 import { numeroDeTexto } from '../dinero.js';
 import { sumarMeses } from './fechas.js';
 import { faltaHistorial } from './promedios.js';
@@ -37,22 +37,37 @@ export function aniosAnteriores(entrada: EntradaDeFiniquito, ultimoAniversario: 
 export const hayAniosSinHistorial = (entrada: EntradaDeFiniquito, anteriores: AniosAnteriores): boolean =>
   faltaHistorial(entrada) && (anteriores.anios.length > 0 || anteriores.haySinReclamar);
 
-/** Los días de vacaciones gozados con recibo dentro del rango. */
-export function diasGozadosEn(entrada: EntradaDeFiniquito, rango: Periodo): Fraccion {
+/** Los días de vacaciones gozados (o ya compensados) con recibo desde la fecha dada. */
+export function diasGozadosDesde(entrada: EntradaDeFiniquito, desde: string): Fraccion {
   return entrada.goces
-    .filter(({ hasta }) => hasta >= rango.desde && hasta <= rango.hasta)
+    .filter(({ hasta }) => hasta >= desde && hasta <= entrada.fechaDeFin)
     .reduce((suma, { dias }) => sumar(suma, numeroDeTexto(dias)), CERO);
 }
 
+/** Cómo quedan los días de vacaciones tras cargar los goces contra el saldo más antiguo (primero en entrar, primero en salir). */
+export interface RepartoDeVacaciones {
+  /** Los días de los años completos anteriores que siguen sin gozar. */
+  pendientes: Fraccion;
+  /** Los goces que no cupieron en los años anteriores y se cargan al año en curso. */
+  gozadosDelAnioEnCurso: Fraccion;
+}
+
 /**
- * Los días que quedaron sin gozar de los años completos anteriores: por cada año, los de derecho menos los gozados en él
- * (nunca bajan de cero). Con historial incompleto no se cuenta ninguno.
+ * Reparte los goces entre los años anteriores y el año en curso: el derecho nace al cumplir cada año y se goza después
+ * (CT art. 130), así que cada goce abona el saldo más antiguo que todavía se puede reclamar (art. 136). Con historial
+ * incompleto no se cuentan años anteriores y solo cuentan los goces del año en curso.
  */
-export function diasPendientesDeAniosAnteriores(entrada: EntradaDeFiniquito, anteriores: AniosAnteriores): Fraccion {
-  if (faltaHistorial(entrada)) return CERO;
-  const derecho = numeroDeTexto(entrada.cifras.vacacionesDiasPorAnio);
-  return anteriores.anios.reduce(
-    (suma, anio) => sumar(suma, mayor(restar(derecho, diasGozadosEn(entrada, anio)), CERO)),
-    CERO,
-  );
+export function repartirGoces(
+  entrada: EntradaDeFiniquito,
+  datos: { anteriores: AniosAnteriores; inicioDelAnioEnCurso: string },
+): RepartoDeVacaciones {
+  const anios = faltaHistorial(entrada) ? [] : datos.anteriores.anios;
+  const inicio =
+    anios.length === 0 ? datos.inicioDelAnioEnCurso : (anios[anios.length - 1]?.desde ?? datos.inicioDelAnioEnCurso);
+  const derecho = por(numeroDeTexto(entrada.cifras.vacacionesDiasPorAnio), fraccion(anios.length));
+  const gozados = diasGozadosDesde(entrada, inicio);
+  return {
+    pendientes: mayor(restar(derecho, gozados), CERO),
+    gozadosDelAnioEnCurso: mayor(restar(gozados, derecho), CERO),
+  };
 }

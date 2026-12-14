@@ -1,6 +1,6 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { ConstanciaSoloDeFiniquito } from '../../../dominio/errores-de-impresion.js';
-import type { ArchivoGenerado, DatosDelPdfDeRecibos } from '../../dto/impresion.dto.js';
+import type { ArchivoGenerado, DatosDelPdfDeRecibos, OrdinariaDeLaConstancia } from '../../dto/impresion.dto.js';
 import {
   exigirMontosParaImprimir,
   planillaParaImprimir,
@@ -24,6 +24,16 @@ export class GenerarConstanciasDeLiquidacion {
     return { nombre: `constancias-${anio}-${numero}.pdf`, contenido };
   }
 
+  /** Las ordinarias aprobadas o pagadas del grupo del finiquito: la que cubre la fecha de fin de cada persona pagó sus salarios. */
+  private async ordinariasDelGrupo(planillaId: string): Promise<OrdinariaDeLaConstancia[]> {
+    const { consultas } = this.dependencias;
+    const { grupoDePagoId } = await consultas.obtener(planillaId);
+    const delGrupo = await consultas.listar({ grupoDePagoId });
+    return delGrupo
+      .filter(({ tipo, estado }) => tipo === 'ordinaria' && (estado === 'aprobada' || estado === 'pagada'))
+      .map(({ numero, anio, desde, hasta }) => ({ numero, anio, desde, hasta }));
+  }
+
   private async reunir(operador: Operador, solicitud: SolicitudDeRecibosEnPdf): Promise<DatosDelPdfDeRecibos> {
     const { politicas, impresion, empresa, computos } = this.dependencias;
     const planilla = await planillaParaImprimir(this.dependencias, solicitud.planillaId);
@@ -35,6 +45,13 @@ export class GenerarConstanciasDeLiquidacion {
       maximo: politica.maximoPorSolicitud,
     });
     const detalle = await computos.computosDeFiniquito(solicitud.planillaId);
-    return { empresa: await empresa.datos(operador), planilla, recibos, politica, constancia: { computos: detalle } };
+    const ordinarias = await this.ordinariasDelGrupo(solicitud.planillaId);
+    return {
+      empresa: await empresa.datos(operador),
+      planilla,
+      recibos,
+      politica,
+      constancia: { computos: detalle, ordinarias },
+    };
   }
 }

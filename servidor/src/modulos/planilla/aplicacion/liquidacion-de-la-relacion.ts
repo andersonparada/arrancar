@@ -56,6 +56,21 @@ function lineasDeNovedades(
     });
 }
 
+/**
+ * Una novedad de monto de aguinaldo o Bono 14 de un período es un pago a cuenta de ese período: el cómputo paga solo lo
+ * que falte, así no se paga dos veces (§23.4.3).
+ */
+function pagosPorNovedades(
+  novedades: readonly NovedadDeFiniquito[],
+  datos: { catalogo: readonly ConceptoDeCalculo[]; fechaDeFin: string },
+): HistorialDeLaPersona['pagos'] {
+  return lineasDeNovedades(novedades, datos).flatMap((linea) => {
+    const { naturaleza, periodoDePrestacion: periodo } = linea;
+    if ((naturaleza !== 'aguinaldo' && naturaleza !== 'bono_14') || !periodo) return [];
+    return [{ prestacion: naturaleza, periodo, monto: linea.monto, hasta: datos.fechaDeFin }];
+  });
+}
+
 /** Lo de la persona que el recibo guarda: afiliación y fechas de la relación. */
 const trabajadorDe = (relacion: RelacionPorLiquidar): PersonaParaCalcular['trabajador'] => ({
   afiliadoIgss: relacion.afiliadoIgss,
@@ -63,7 +78,7 @@ const trabajadorDe = (relacion: RelacionPorLiquidar): PersonaParaCalcular['traba
   sinDocumento: false,
   inicioDeLaRelacion: relacion.fechaDeInicio,
   antiguedadDesde: relacion.antiguedadDesde,
-  esMadre: false,
+  esMadre: relacion.esMadre,
 });
 
 /** La persona del recibo: lo que `CalcularPlanilla` guarda del cálculo (relación, condición, destino y novedades tomadas). */
@@ -106,17 +121,16 @@ export function liquidarLaRelacion(
   datos: { contexto: ContextoDeLiquidacion; propios: DatosDeLaRelacion },
 ): ReciboDeLaPersona {
   const { contexto, propios } = datos;
+  const delCatalogo = { catalogo: contexto.catalogo, fechaDeFin: relacion.fechaDeFin };
+  const aCuenta = pagosPorNovedades(propios.novedades, delCatalogo);
   const entrada = entradaDeFiniquito(relacion, {
-    historial: propios.historial,
+    historial: { ...propios.historial, pagos: [...propios.historial.pagos, ...aCuenta] },
     politica: contexto.politica,
     cifras: contexto.cifras,
   });
   const { computos, avisos } = calcularFiniquito(entrada);
   const delFiniquito = lineasDeLosComputos(computos, contexto.catalogo);
-  const novedades = lineasDeNovedades(propios.novedades, {
-    catalogo: contexto.catalogo,
-    fechaDeFin: relacion.fechaDeFin,
-  });
+  const novedades = lineasDeNovedades(propios.novedades, delCatalogo);
   const recibo = reciboDeFiniquito({
     cuotas: { ...contexto.cuotas, afiliadoIgss: relacion.afiliadoIgss, conceptos: contexto.catalogo },
     lineas: [...delFiniquito, ...novedades],

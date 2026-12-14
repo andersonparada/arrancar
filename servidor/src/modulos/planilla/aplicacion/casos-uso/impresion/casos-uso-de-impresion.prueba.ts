@@ -72,7 +72,13 @@ beforeEach(async () => {
   planillaId = Identificador.nuevo().valor;
   dependencias = {
     unidadDeTrabajo: new UnidadDeTrabajoEnMemoria(),
-    consultas: { obtener: async () => ({ ...planilla(), grupoDePagoId: grupo.id.valor }) } as never,
+    consultas: {
+      obtener: async () => ({ ...planilla(), grupoDePagoId: grupo.id.valor }),
+      listar: async () => [
+        { ...planilla(), tipo: 'ordinaria', estado: 'aprobada', numero: 3, desde: '2026-06-01', hasta: '2026-06-30' },
+        { ...planilla(), tipo: 'ordinaria', estado: 'borrador', numero: 4, desde: '2026-07-01', hasta: '2026-07-31' },
+      ],
+    } as never,
     grupos,
     impresion: recibos,
     politicas,
@@ -101,7 +107,13 @@ describe('constancia de liquidación en PDF', () => {
     const archivo = await caso.ejecutar(operador, { planillaId, vista: conMontos });
 
     expect(archivo.nombre).toBe('constancias-2026-7.pdf');
-    expect(generador.pedidos[0]).toMatchObject({ planilla: { tipo: 'finiquito' }, constancia: { computos: [] } });
+    expect(generador.pedidos[0]).toMatchObject({
+      planilla: { tipo: 'finiquito' },
+      constancia: {
+        computos: [],
+        ordinarias: [{ numero: 3, anio: 2026, desde: '2026-06-01', hasta: '2026-06-30' }],
+      },
+    });
     await expect(caso.ejecutar(operador, { planillaId, vista: sinMontos })).rejects.toThrow(MontosSinPermiso);
   });
 });

@@ -44,6 +44,7 @@ export function lineaDePrueba(cambios: Partial<LineaImprimible> = {}): LineaImpr
 
 const DATOS_DEL_RECIBO: ReciboImprimible = {
   id: 'recibo-1',
+  periodoDesde: '2026-03-02',
   numero: 1,
   anio: 2026,
   trabajadorId: 'trabajador-1',

@@ -7,6 +7,7 @@ import { totalesDe } from '../totales.js';
 import { centavosDeTexto } from '../dinero.js';
 import { aEntero } from '../fraccion.js';
 import { cotizaElFiniquito, cuotasDeFiniquito, type DatosDeCuotasDeFiniquito } from './cuotas-de-finiquito.js';
+import { limitarDescuentosDelFiniquito } from './descuentos-de-finiquito.js';
 import type { ComputoDeFiniquito } from './tipos.js';
 
 /** El concepto de sistema que paga cada prestación del finiquito. */
@@ -53,7 +54,7 @@ export interface DatosDelReciboDeFiniquito {
  * líneas cancelan las provisiones.
  */
 export function reciboDeFiniquito({ cuotas, lineas, avisos }: DatosDelReciboDeFiniquito): ReciboCalculado {
-  const lista = [...lineas, ...cuotasDeFiniquito(cuotas, lineas)];
+  const lista = limitarDescuentosDelFiniquito([...lineas, ...cuotasDeFiniquito(cuotas, lineas)]);
   return {
     diasPagados: '0.00',
     diasLaborados: '0.00',

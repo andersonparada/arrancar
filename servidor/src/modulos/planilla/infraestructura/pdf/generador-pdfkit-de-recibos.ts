@@ -4,7 +4,11 @@ import { PincelDelPdf } from '../../../core/impresion/pdf/pincel-del-pdf.js';
 import { textoParaElPdf } from '../../../core/impresion/pdf/texto-para-el-pdf.js';
 import type { DatosDelPdfDeRecibos, ReciboImprimible } from '../../aplicacion/dto/impresion.dto.js';
 import { armarBoleta } from '../../aplicacion/impresion/boleta-de-pago.js';
-import { armarConstancia, LEYENDA_DE_LA_CONSTANCIA } from '../../aplicacion/impresion/constancia-de-liquidacion.js';
+import {
+  armarConstancia,
+  LEYENDA_DE_LA_CONSTANCIA,
+  ordinariaQueCubre,
+} from '../../aplicacion/impresion/constancia-de-liquidacion.js';
 import type { GeneradorDePdfDeRecibos } from '../../aplicacion/puertos/puertos-de-impresion.js';
 import { ColaDeRecibosLlena } from '../../dominio/errores-de-impresion.js';
 import { HojaDeBoleta, TAMANO_DE_BOLETA } from './hoja-de-boleta.js';
@@ -38,7 +42,9 @@ function hojaDe(recibo: ReciboImprimible, datos: DatosDelPdfDeRecibos) {
     return { boleta, leyenda: politica.leyendaDeConformidad, titulo: undefined };
   }
   const propios = constancia.computos.filter(({ reciboId }) => reciboId === recibo.id);
-  const boleta = armarConstancia(recibo, { computos: propios, desde: datos.planilla.hasta });
+  const fechaDeFin = recibo.periodoDesde;
+  const ordinaria = ordinariaQueCubre(constancia.ordinarias, fechaDeFin);
+  const boleta = armarConstancia(recibo, { computos: propios, fechaDeFin, ordinaria });
   return { boleta, leyenda: LEYENDA_DE_LA_CONSTANCIA, titulo: 'CONSTANCIA DE LIQUIDACIÓN' };
 }
 

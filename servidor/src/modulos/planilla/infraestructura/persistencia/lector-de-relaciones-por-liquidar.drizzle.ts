@@ -59,6 +59,7 @@ function relacionPorLiquidar(
     fechaDeFinEstimada: relacion.fechaDeFinEstimada,
     ...derivados,
     afiliadoIgss: trabajador.afiliadoIgss,
+    esMadre: trabajador.esMadre,
   };
 }
 

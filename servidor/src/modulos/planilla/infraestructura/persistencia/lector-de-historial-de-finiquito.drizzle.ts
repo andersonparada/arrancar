@@ -102,7 +102,7 @@ export class LectorDeHistorialDeFiniquitoDrizzle implements LectorDeHistorialDeF
     return resultado;
   }
 
-  /** Lo pagado de aguinaldo y Bono 14, las vacaciones gozadas y lo provisionado que sigue sin pagar. */
+  /** Lo pagado de aguinaldo y Bono 14, las vacaciones gozadas o ya compensadas por un finiquito anterior y lo provisionado que sigue sin pagar. */
   private anotarLineas(destino: HistorialDeLaPersona, filas: Fila[]): void {
     for (const fila of filas) {
       const naturaleza = String(fila['naturaleza']);
@@ -115,7 +115,7 @@ export class LectorDeHistorialDeFiniquitoDrizzle implements LectorDeHistorialDeF
           hasta,
         });
       }
-      if (naturaleza === 'vacaciones_gozadas') {
+      if (naturaleza === 'vacaciones_gozadas' || naturaleza === 'vacaciones_compensadas') {
         destino.goces.push({ hasta, dias: String(fila['cantidad'] ?? '0') });
       }
     }

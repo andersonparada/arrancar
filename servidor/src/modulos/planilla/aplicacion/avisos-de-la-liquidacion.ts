@@ -36,6 +36,7 @@ export function avisosDeLaRelacion(relacion: RelacionPorLiquidar, politica: Poli
   if (debeIndemnizacion(relacion)) avisos.push(aviso('indemnizacion_fuera_del_sistema'));
   if (terminoAntesDelPlazo(relacion)) avisos.push(aviso('terminacion_antes_del_plazo'));
   if (relacion.causaDeFin === 'fallecimiento') avisos.push(aviso('prestacion_post_mortem_fuera_del_sistema'));
+  if (relacion.esMadre) avisos.push(aviso('terminacion_con_posible_inamovilidad'));
   if (relacion.relacionAnteriorSinFiniquito) avisos.push(aviso('relacion_anterior_sin_finiquito'));
   if (PRESTACIONES_DE_FINIQUITO.some((prestacion) => !politica.prestaciones.includes(prestacion))) {
     avisos.push(aviso('prestaciones_fuera_de_este_documento'));

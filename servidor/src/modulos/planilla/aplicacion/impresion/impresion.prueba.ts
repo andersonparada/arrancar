@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { lineaDePrueba, reciboDePrueba } from '../../pruebas/dobles-de-impresion.js';
 import type { ComputoDeFiniquitoDto } from '../dto/computo-de-finiquito.dto.js';
 import { armarBoleta } from './boleta-de-pago.js';
-import { armarConstancia, LEYENDA_DE_LA_CONSTANCIA } from './constancia-de-liquidacion.js';
+import { armarConstancia, LEYENDA_DE_LA_CONSTANCIA, ordinariaQueCubre } from './constancia-de-liquidacion.js';
 import { hojasDelReporte } from './hojas-del-reporte.js';
 import { armarReporteDePlanilla } from './reporte-de-planilla.js';
 
@@ -122,14 +122,35 @@ describe('constancia de liquidación', () => {
   } as unknown as ComputoDeFiniquitoDto;
 
   it('detalla cada prestación con su período, días, divisor y lo ya pagado', () => {
-    const constancia = armarConstancia(reciboDePrueba(), { computos: [computo], desde: '2026-06-14' });
+    const constancia = armarConstancia(reciboDePrueba(), {
+      computos: [computo],
+      fechaDeFin: '2026-06-14',
+      ordinaria: { numero: 7, anio: 2026, desde: '2026-06-01', hasta: '2026-06-30' },
+    });
 
     expect(constancia.notas[0]).toContain(
       'Aguinaldo (período desde 2025-12-01): 133.00 días del 2026-02-02 al 2026-06-14',
     );
     expect(constancia.notas[0]).toContain('divisor 365');
     expect(constancia.notas[0]).toContain('ya pagado Q 10.00, a pagar Q 1,320.00');
-    expect(constancia.notas.join(' ')).toContain('hasta el 2026-06-14 se pagan en la planilla ordinaria');
+    expect(constancia.notas.join(' ')).toContain('hasta el 2026-06-14 se pagan en la planilla ordinaria 7/2026');
+  });
+
+  it('cada constancia dice la fecha de fin de su persona y la ordinaria que pagó sus salarios', () => {
+    const ordinarias = [
+      { numero: 6, anio: 2026, desde: '2026-06-01', hasta: '2026-06-15' },
+      { numero: 7, anio: 2026, desde: '2026-06-16', hasta: '2026-06-30' },
+    ];
+    const notaDe = (fechaDeFin: string) =>
+      armarConstancia(reciboDePrueba(), {
+        computos: [],
+        fechaDeFin,
+        ordinaria: ordinariaQueCubre(ordinarias, fechaDeFin),
+      }).notas.join(' ');
+
+    expect(notaDe('2026-06-05')).toContain('hasta el 2026-06-05 se pagan en la planilla ordinaria 6/2026');
+    expect(notaDe('2026-06-30')).toContain('hasta el 2026-06-30 se pagan en la planilla ordinaria 7/2026');
+    expect(ordinariaQueCubre(ordinarias, '2026-07-01')).toBeNull();
   });
 
   it('no pide renunciar a nada: la leyenda no dice «nada se me adeuda»', () => {

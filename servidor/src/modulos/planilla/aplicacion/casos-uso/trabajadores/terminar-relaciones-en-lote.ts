@@ -23,6 +23,8 @@ export interface SolicitudDeTerminacionEnLote {
 export interface ResultadoDeTerminacionEnLote {
   terminadas: string[];
   yaTerminadas: string[];
+  /** Los avisos por persona (p. ej. `terminacion_con_posible_inamovilidad` de quien tiene `es_madre`). */
+  avisos: { trabajadorId: string; codigo: string }[];
 }
 
 export const MAXIMO_DE_RELACIONES_POR_LOTE = 500;
@@ -54,9 +56,13 @@ export class TerminarRelacionesEnLote {
         fechaDeFin: solicitud.fechaDeFin,
         causaDeFin: solicitud.causaDeFin ?? 'fin_de_plazo_u_obra',
       };
-      for (const { trabajadorId } of vigentes) await this.individual.terminar(trabajadorId, terminacion, true);
+      const avisos: ResultadoDeTerminacionEnLote['avisos'] = [];
+      for (const { trabajadorId } of vigentes) {
+        const delTrabajador = await this.individual.terminar(trabajadorId, terminacion, true);
+        avisos.push(...delTrabajador.map((codigo) => ({ trabajadorId, codigo })));
+      }
       const terminadas = vigentes.map(({ trabajadorId }) => trabajadorId);
-      return { terminadas, yaTerminadas: ids.filter((id) => !terminadas.includes(id)) };
+      return { terminadas, yaTerminadas: ids.filter((id) => !terminadas.includes(id)), avisos };
     });
   }
 

@@ -43,6 +43,14 @@ export interface PlanillaParaImprimir {
   grupo: string;
 }
 
+/** Una planilla ordinaria aprobada del grupo, la que pagó los salarios hasta la fecha de fin (§23.4.1, opción a). */
+export interface OrdinariaDeLaConstancia {
+  numero: number;
+  anio: number;
+  desde: string;
+  hasta: string;
+}
+
 /** Todo lo que el generador del PDF necesita; no hay nada más que leer. */
 export interface DatosDelPdfDeRecibos {
   empresa: EmpresaParaImprimir;
@@ -50,7 +58,7 @@ export interface DatosDelPdfDeRecibos {
   recibos: ReciboImprimible[];
   politica: PoliticaDeImpresion;
   /** Con esto el PDF es la constancia de liquidación de un finiquito, no el recibo de pago. */
-  constancia?: { computos: ComputoDeFiniquitoDto[] };
+  constancia?: { computos: ComputoDeFiniquitoDto[]; ordinarias: OrdinariaDeLaConstancia[] };
 }
 
 /** El archivo que se descarga: su nombre ya saneado y su contenido. */

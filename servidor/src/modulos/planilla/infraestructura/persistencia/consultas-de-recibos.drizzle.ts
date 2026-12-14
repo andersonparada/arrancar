@@ -127,10 +127,9 @@ export class ConsultasDeRecibosDrizzle implements ConsultasDeRecibos {
   }
 }
 
-/** Lo que el recibo informa: la fila sin la empresa, el período (ya lo dice la planilla), la vigencia ni las marcas. */
+/** Lo que el recibo informa: la fila sin la empresa, el fin del período (ya lo dice la planilla), la vigencia ni las marcas. */
 function datosDelRecibo(recibo: typeof recibos.$inferSelect): Omit<ReciboDto, 'nombreDelTrabajador' | 'lineas'> {
-  const { empresaId, planillaId, departamentoId, periodoDesde, periodoHasta, tipoDePlanilla, vigente, ...datos } =
-    recibo;
+  const { empresaId, planillaId, departamentoId, periodoHasta, tipoDePlanilla, vigente, ...datos } = recibo;
   const { creadoEn, actualizadoEn, creadoPor, actualizadoPor, ...informados } = datos;
   return informados;
 }

@@ -1,7 +1,7 @@
 import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { montoParaElPdf } from '../../../core/impresion/pdf/monto-del-pdf.js';
 import type { ComputoDeFiniquitoDto } from '../dto/computo-de-finiquito.dto.js';
-import type { ReciboImprimible } from '../dto/impresion.dto.js';
+import type { OrdinariaDeLaConstancia, ReciboImprimible } from '../dto/impresion.dto.js';
 import { armarBoleta, type Boleta } from './boleta-de-pago.js';
 
 /**
@@ -38,16 +38,24 @@ function notaDelComputo(computo: ComputoDeFiniquitoDto): string {
   return `${base}${vacaciones}, ${salario}, divisor ${computo.divisorAnual}; ${cierre}.`;
 }
 
+/** La ordinaria aprobada que cubre la fecha de fin de la persona: la que pagó sus salarios hasta ese día; `null` si no hay. */
+export const ordinariaQueCubre = (
+  ordinarias: readonly OrdinariaDeLaConstancia[],
+  fechaDeFin: string,
+): OrdinariaDeLaConstancia | null =>
+  ordinarias.find(({ desde, hasta }) => fechaDeFin >= desde && fechaDeFin <= hasta) ?? null;
+
 /**
  * Lo que dice la constancia de liquidación de un recibo de finiquito: sus ingresos y descuentos, el detalle de cada
  * prestación (período, días, salario o promedio, divisor, ya pagado) y lo que el documento no incluye. Función pura.
  */
 export function armarConstancia(
   recibo: ReciboImprimible,
-  datos: { computos: readonly ComputoDeFiniquitoDto[]; desde: string },
+  datos: { computos: readonly ComputoDeFiniquitoDto[]; fechaDeFin: string; ordinaria: OrdinariaDeLaConstancia | null },
 ): Boleta {
   const boleta = armarBoleta(recibo, { mostrarAportesPatronales: false });
   const delAviso = recibo.avisos.flatMap(({ codigo }) => NOTA_DEL_AVISO[codigo] ?? []);
-  const salarios = `Los salarios, séptimos y asuetos hasta el ${datos.desde} se pagan en la planilla ordinaria de su período.`;
+  const numero = datos.ordinaria === null ? '' : ` ${datos.ordinaria.numero}/${datos.ordinaria.anio}`;
+  const salarios = `Los salarios, séptimos y asuetos hasta el ${datos.fechaDeFin} se pagan en la planilla ordinaria${numero} de su período.`;
   return { ...boleta, notas: [...datos.computos.map(notaDelComputo), salarios, ...delAviso, ...boleta.notas] };
 }

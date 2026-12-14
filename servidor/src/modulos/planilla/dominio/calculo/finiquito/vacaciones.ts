@@ -1,7 +1,7 @@
 import { sumarDias } from '../../periodos-de-planilla.js';
 import { aEntero, aTexto, CERO, entre, fraccion, mayor, por, restar, sumar, type Fraccion } from '../fraccion.js';
 import { numeroDeTexto } from '../dinero.js';
-import { aniosAnteriores, diasGozadosEn, diasPendientesDeAniosAnteriores } from './anios-de-servicio.js';
+import { aniosAnteriores, repartirGoces } from './anios-de-servicio.js';
 import { diasDelRango, sumarMeses, ultimoAniversario } from './fechas.js';
 import { sumaEnLaVentana } from './promedios.js';
 import type { ComputoDeFiniquito, EntradaDeFiniquito } from './tipos.js';
@@ -85,17 +85,19 @@ function computoArmado(entrada: EntradaDeFiniquito, v: VacacionesCalculadas): Co
     yaPagado: 0,
     monto: v.calculado,
     provisionado: v.provisionado,
-    parametros: parametrosDe(entrada, v.bajoElMinimo),
+    parametros: parametrosDe(entrada, v),
   };
 }
 
-const parametrosDe = (entrada: EntradaDeFiniquito, bajoElMinimo: boolean) => ({
+/** Lo que queda en la foto del cómputo; los días pagados sirven para abonar un finiquito posterior de la cadena (§23.7.3 fila 8). */
+const parametrosDe = (entrada: EntradaDeFiniquito, v: VacacionesCalculadas) => ({
   diasPorAnio: entrada.cifras.vacacionesDiasPorAnio,
   mesesDelPromedio: entrada.configuracion.mesesDelPromedioDeVacaciones,
-  bajoElMinimo,
+  bajoElMinimo: v.bajoElMinimo,
+  diasPagados: aTexto(diasPagables(v, v.bajoElMinimo)),
 });
 
-/** Los días que se pagan: los del año en curso menos los gozados (cero bajo el mínimo) más los de años anteriores. */
+/** Los días que se pagan: los del año en curso menos los gozados que no cupieron antes (cero bajo el mínimo) más los de años anteriores. */
 function diasPagables(dias: { derecho: Fraccion; gozados: Fraccion; pendientes: Fraccion }, bajoElMinimo: boolean) {
   const delAnio = bajoElMinimo ? CERO : mayor(restar(dias.derecho, dias.gozados), CERO);
   return sumar(delAnio, dias.pendientes);
@@ -114,8 +116,11 @@ export function computoDeVacaciones(entrada: EntradaDeFiniquito, provisionado: n
     numeroDeTexto(entrada.cifras.vacacionesDiasPorAnio),
     fraccion(dias, entrada.configuracion.divisorAnual),
   );
-  const gozados = diasGozadosEn(entrada, { desde, hasta: entrada.fechaDeFin });
-  const pendientes = diasPendientesDeAniosAnteriores(entrada, aniosAnteriores(entrada, desde));
+  const anteriores = aniosAnteriores(entrada, desde);
+  const { pendientes, gozadosDelAnioEnCurso: gozados } = repartirGoces(entrada, {
+    anteriores,
+    inicioDelAnioEnCurso: desde,
+  });
   const bajoElMinimo =
     entrada.configuracion.vacacionesConMinimoDeDias && dias < Number(entrada.cifras.vacacionesDiasMinimos);
   const pagables = diasPagables({ derecho, gozados, pendientes }, bajoElMinimo);
