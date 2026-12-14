@@ -1,0 +1,148 @@
+import { numeroONulo, textoDeEdicion, textoONulo } from '@/modulos/core/utilidades/edicion';
+import type { Ciclo } from '../../servicios/ciclos.api';
+import type { DatosDeDivision, DatosDeParcelaQuePasa } from '../../servicios/divisiones.api';
+import {
+  aCentesimasDeM2,
+  SuperficieNoConvertible,
+  textoACentesimas,
+  type FactoresDeSuperficie,
+  type UnidadDeSuperficie,
+} from '../superficie/edicion-de-superficie';
+import type { AjustesDeSuperficie } from '../superficie/unidades-de-superficie';
+import { hoyEnIso } from '../siembra/fechas';
+
+/** Una parcela del ciclo de origen y lo que se escribe de ella: cuánto pasa al ciclo nuevo (vacío, nada). */
+export interface ParcelaQuePasa {
+  parcelaId: string;
+  codigo: string;
+  nombre: string;
+  /** Los m² que tiene hoy en el origen, como los manda el servidor. */
+  areaM2: string;
+  cifra: string | number;
+  unidad: UnidadDeSuperficie;
+  varasPorLadoDeCuerda: string | number | null;
+}
+
+/** Lo que muestra cada campo de la ventana de dividir el ciclo. */
+export interface EdicionDeDivision {
+  abierta: boolean;
+  fecha: string;
+  codigo: string;
+  nombre: string;
+  destinoId: string | null;
+  parcelas: ParcelaQuePasa[];
+  produccionEsperada: string | number;
+  produccionEsperadaDelOrigen: string | number;
+  observaciones: string;
+  /** Después de dividir, copiar al ciclo nuevo la parte proporcional del presupuesto que falta. */
+  copiarPresupuesto: boolean;
+}
+
+const LARGO_DEL_CODIGO = 20;
+
+/** El código propuesto para el ciclo nuevo: el del origen con un sufijo; vacío si no cabría. */
+export function codigoSugerido(codigoDelOrigen: string): string {
+  const propuesto = `${codigoDelOrigen}-B`;
+  return propuesto.length <= LARGO_DEL_CODIGO ? propuesto : '';
+}
+
+/** La ventana de dividir, cerrada y sin nada escrito. */
+export const divisionCerrada = (): EdicionDeDivision => ({
+  abierta: false,
+  fecha: '',
+  codigo: '',
+  nombre: '',
+  destinoId: null,
+  parcelas: [],
+  produccionEsperada: '',
+  produccionEsperadaDelOrigen: '',
+  observaciones: '',
+  copiarPresupuesto: true,
+});
+
+/** La ventana abierta para dividir `ciclo`: hoy, un código y un nombre propuestos y las parcelas del origen sin tocar. */
+export function divisionNueva(ciclo: Ciclo, ajustes: AjustesDeSuperficie, hoy = hoyEnIso()): EdicionDeDivision {
+  return {
+    ...divisionCerrada(),
+    abierta: true,
+    fecha: hoy,
+    codigo: codigoSugerido(ciclo.codigo),
+    nombre: `${ciclo.nombre} (parte 2)`.slice(0, 120),
+    destinoId: null,
+    parcelas: ciclo.parcelas.map((parcela) => ({
+      parcelaId: parcela.parcelaId,
+      codigo: parcela.parcelaCodigo,
+      nombre: parcela.parcelaNombre,
+      areaM2: parcela.areaSembradaM2,
+      cifra: '',
+      unidad: ajustes.unidadParaMostrar,
+      varasPorLadoDeCuerda: ajustes.unidadParaMostrar === 'cuerda' ? ajustes.varasPorLadoDeCuerda : null,
+    })),
+  };
+}
+
+/** «Pasa entera»: toda el área que la parcela tiene en el origen, en m² (así no hay redondeo de por medio). */
+export const pasarEntera = (parcela: ParcelaQuePasa): ParcelaQuePasa => ({
+  ...parcela,
+  cifra: parcela.areaM2,
+  unidad: 'm2',
+  varasPorLadoDeCuerda: null,
+});
+
+const pasaAlgo = (parcela: ParcelaQuePasa): boolean => textoONulo(parcela.cifra) !== null;
+
+const aParcelaQuePasa = (parcela: ParcelaQuePasa): DatosDeParcelaQuePasa => ({
+  parcelaId: parcela.parcelaId,
+  cantidad: textoDeEdicion(parcela.cifra).trim(),
+  unidad: parcela.unidad,
+  varasPorLadoDeCuerda: parcela.unidad === 'cuerda' ? numeroONulo(parcela.varasPorLadoDeCuerda) : null,
+});
+
+/** Lo que se manda al dividir: solo las parcelas de las que se escribió una cifra. */
+export const datosDeDivision = (edicion: EdicionDeDivision): DatosDeDivision => ({
+  fecha: edicion.fecha,
+  codigo: edicion.codigo.trim(),
+  nombre: edicion.nombre.trim(),
+  destinoId: edicion.destinoId,
+  parcelas: edicion.parcelas.filter(pasaAlgo).map(aParcelaQuePasa),
+  produccionEsperada: textoONulo(edicion.produccionEsperada),
+  produccionEsperadaDelOrigen: textoONulo(edicion.produccionEsperadaDelOrigen),
+  observaciones: textoONulo(edicion.observaciones),
+});
+
+/** Lo que pasa y lo que queda, para decírselo al operador antes de confirmar. */
+export interface ResumenDeDivision {
+  /** Centésimas de m² que pasan (las parcelas ya convertibles). */
+  pasaCentesimas: number;
+  /** Centésimas de m² que tiene el origen hoy. */
+  totalCentesimas: number;
+  /** Parcelas con una cifra que todavía no se puede convertir. */
+  pendientes: number;
+  /** El porcentaje que pasa con dos decimales (`"40.00"`), o `null` si todavía no pasa nada. */
+  porcentaje: string | null;
+}
+
+function centesimasQuePasan(parcela: ParcelaQuePasa, factores: FactoresDeSuperficie): number | null {
+  try {
+    const origen = { unidad: parcela.unidad, varasPorLadoDeCuerda: numeroONulo(parcela.varasPorLadoDeCuerda) };
+    return aCentesimasDeM2(textoDeEdicion(parcela.cifra), origen, factores);
+  } catch (error) {
+    if (error instanceof SuperficieNoConvertible) return null;
+    throw error;
+  }
+}
+
+/** Cuánto del área del origen pasa al ciclo nuevo; solo para mostrar, el servidor hace el reparto. */
+export function resumenDeDivision(parcelas: ParcelaQuePasa[], factores: FactoresDeSuperficie): ResumenDeDivision {
+  const totalCentesimas = parcelas.reduce((suma, { areaM2 }) => suma + textoACentesimas(areaM2), 0);
+  let pasaCentesimas = 0;
+  let pendientes = 0;
+  for (const parcela of parcelas.filter(pasaAlgo)) {
+    const centesimas = centesimasQuePasan(parcela, factores);
+    if (centesimas === null) pendientes += 1;
+    else pasaCentesimas += centesimas;
+  }
+  const centesimasDePorcentaje = totalCentesimas > 0 ? Math.round((pasaCentesimas * 10000) / totalCentesimas) : 0;
+  const porcentaje = pasaCentesimas > 0 ? (centesimasDePorcentaje / 100).toFixed(2) : null;
+  return { pasaCentesimas, totalCentesimas, pendientes, porcentaje };
+}
