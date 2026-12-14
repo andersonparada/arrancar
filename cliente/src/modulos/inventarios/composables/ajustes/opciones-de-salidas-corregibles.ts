@@ -20,7 +20,7 @@ export function opcionesDeSalidasCorregibles(
   if (!articuloId) return [];
   const encontradas = documentos
     .filter((documento) => documento.estado === 'vigente' && CLASES_CORREGIBLES.includes(documento.clase))
-    .filter((documento) => documento.destino !== 'obra_de_activo_fijo')
+    .filter((documento) => !['obra_de_activo_fijo', 'otro_modulo'].includes(documento.destino ?? ''))
     .flatMap((documento) =>
       documento.renglones
         .filter((renglon) => renglon.articuloId === articuloId && renglon.loteId === loteId)

@@ -1991,8 +1991,8 @@ Lo que quedó en Inventarios para que GAN-10 descargue medicinas y alimento:
   órdenes pasaron a `core/contratos/inventarios-ordenes.contratos.ts` (se re-exportan desde `inventarios.contratos.ts`) por el tope de
   200 líneas.
 - **Pendiente:** (1) la adenda en `diseno-inventarios.md` §3.7 y §9 que GAN-0d anunciaba no estaba escrita: se agregó en este paso.
-  (2) El cliente de Inventarios no necesita cambios (la ventana de salida no ofrece `otro_modulo`), pero una ficha de documento que
-  llegue de Ganadería muestra el destino con la etiqueta «Otro módulo (lo ordena su módulo)»: si GAN-10c quiere mostrar la
-  referencia (el lote o la aplicación), el DTO ya trae `moduloDeOrigen` y `documentoDeOrigenId`. (3) Contabilidad todavía no escucha
+  (2) El cliente de Inventarios ya conoce el destino `otro_modulo` (etiqueta «Otro módulo (lo ordena su módulo)»), no ofrece «Anular»
+  en la ficha de un documento con `moduloDeOrigen` y no lista esas salidas entre las corregibles de un ajuste; si GAN-10c quiere
+  mostrar la referencia (el lote o la aplicación), el DTO ya trae `moduloDeOrigen` y `documentoDeOrigenId`. (3) Contabilidad todavía no escucha
   `salida_registrada` con ese destino: lo hará con su rol de enlace en GA-2. (4) GAN-10 debe tomar el concepto de gasto del
   producto sanitario o del alimento y enviar como `origen.documentoId` el id de la aplicación o del suministro.
