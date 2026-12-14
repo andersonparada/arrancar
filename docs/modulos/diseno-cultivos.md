@@ -1281,11 +1281,12 @@ igual cada uno tiene su prueba con un usuario de una sola localidad.
 | CU-5c | **Hecho (2026-12-09; decisiones al final).** Asignar costos (bandeja) con los avisos | frontend | CU-5 | — |
 | **CU-6** | **Hecho (servidor, 2026-12-09; decisiones al final).** Bolsa común y repartos (`0005`) sobre superficie útil, no absorbido y reparto de cierre | backend | CU-5 | CU-P5, CU-P16 |
 | **CU-6b** | Cargos por depreciación (`0008`), con el activo dedicado repartido entre ciclos (§22.4) | backend | CU-6, CU-0b | CU-P17 |
-| **CU-6d** | Dividir ciclo (`0009`): `divisiones_de_ciclo`, renglones por rubro, origen `traslado_entre_ciclos`, `AnularDivision`, permiso `.dividir`; pruebas de redondeo, de costo real y con un usuario de una sola localidad (§22.3) | backend | CU-6 | — |
+| **CU-6d** | **Hecho (servidor, 2026-12-10; decisiones al final).** Dividir ciclo (`0009`): `divisiones_de_ciclo`, renglones por rubro, origen `traslado_entre_ciclos`, `AnularDivision`, permiso `.dividir`; pruebas de redondeo, de costo real y con un usuario de una sola localidad (§22.3) | backend | CU-6 | — |
+| **CU-6e** | Reparto del costo que llega tarde a un ciclo dividido (§22.3, respuesta del 2026-12-14): ajustes `traslado_entre_ciclos` por anulaciones, recálculos de insumos y registros con fecha anterior a la división, tabla de ajustes de la división (la diseña `arquitecto-de-datos`), configuración `cultivos.divisiones.costo_anterior_a_la_division` (`repartir` o `al_origen`, auditada), ciclo cerrado (recálculo a `variacion_de_produccion_agricola`, operación manual rechazada) y hoja de costo con la leyenda del ajuste | backend | CU-6d | — |
 | CU-6dc | Dividir en la ficha del ciclo, con la copia proporcional del presupuesto | frontend | CU-6d, CU-2c | — |
 | CU-6bc | Cargos por depreciación (pantalla) | frontend | CU-6b, CU-6c | — |
 | CU-6c | Repartos | frontend | CU-6 | — |
-| **CU-7** | Cosechas con costo provisional (presupuesto pendiente definido) y productos conjuntos con precio copiado, calidades por valor relativo, destino del ciclo, método de medición, volumen, merma normal y humedad (§22.3, §22.4), cosechas de formación si CU-P13 = a, pérdidas sin archivo con los avisos (`0006`) | backend | CU-4, CU-0a, CU-5d | CU-P6, CU-P7, CU-P8, CU-P13, CU-P19, CU-P22, CU-P29 |
+| **CU-7** | Cosechas con costo provisional (presupuesto pendiente definido) y productos conjuntos con precio copiado, calidades por valor relativo, destino del ciclo, método de medición, volumen, merma normal y humedad (§22.3, §22.4), cosechas de formación si CU-P13 = a, pérdidas sin archivo con los avisos (`0006`) | backend | CU-4, CU-0a, CU-5d, CU-6e | CU-P6, CU-P7, CU-P8, CU-P13, CU-P19, CU-P22, CU-P29 |
 | CU-7c | Registrar cosecha (método de medición, calculadora de volumen, un renglón por calidad) y pérdida, listas, pestañas | frontend | CU-7, CU-4c | — |
 | **CU-8** | Cierre y reapertura (`0007`) con `costo_real` sin restar pérdidas (y con `traslado_entre_ciclos`), cierre del ciclo `productivo` sin Activos fijos, fecha de la última cosecha, deterioro; plantación en producción con aviso de `meses_de_formacion`, anular el inicio y retiro | backend | CU-7, CU-0a, CU-0b | CU-P3, CU-P23 |
 | CU-8c | Cierre en la ficha del ciclo; iniciar producción y retirar en la plantación | frontend | CU-8, CU-7c | — |
@@ -1673,6 +1674,51 @@ Después de la división, cada ciclo recibe la bolsa con su propia área (§5.12
 - **Pendiente para Ganadería** (INV-GA): confirmar que la salida acepta artículos `producto_terminado`, porque el producto
   de una cosecha lo es (§5.3).
 
+**Respuesta del representante del usuario (2026-12-14), CU-6d: costo que llega tarde a un ciclo dividido**
+
+Hallazgo: la división guarda una foto del costo a su fecha. Lo que después se anula, se recalcula o se registra con fecha anterior en el ciclo de origen cae entero en el origen. El silo y el grano quedan mal medidos, un rubro del origen puede quedar negativo y el ciclo nuevo conserva un costo que ya no existe.
+
+Resumen del dictamen del contador: el reparto proporcional por área de §22.3 está bien. Lo que falla es tomar el costo como una foto. Todo lo gastado hasta la división es costo común de los dos ciclos, y la división es el punto de separación. Por eso lo que decide a qué ciclo va un costo es el período al que pertenece, no el día en que se registra. La base es NIIF para las PYMES: 13.6 a 13.8, distribución racional y coherente; 10.7, uniformidad; y 34.8 a 34.10, modelo del costo. También el Código de Comercio, art. 368, y el Decreto 10-2012, arts. 21 y 41. El contador recomienda (b), repartir, y descarta (a), bloquear, como regla general: el recálculo llega por evento de Inventarios y no se puede bloquear, la división queda trabada porque el ciclo nuevo enseguida tiene labores propias, y lleva a registrar correcciones con fechas falsas. Los números de párrafo de la NIIF están pendientes de verificar contra el PDF oficial.
+
+Decisiones:
+1. **Camino (b), repartir, como valor predeterminado.**
+   - Se reparte todo costo cuya **fecha del hecho original** sea igual o anterior a la fecha de la división, aunque se registre después:
+     - una anulación (aunque su fila contraria lleve la fecha del día en que se anula);
+     - un recálculo de insumos (cuenta la fecha de la aplicación);
+     - una labor registrada después con fecha anterior.
+   - Se usa la proporción guardada (`area_trasladada_m2 / area_del_origen_m2`) con la regla de redondeo de `traslado-de-costos.ts`. Para cada rubro, ajuste = redondeo(proporción × costo del origen con fecha igual o anterior a la división, sin contar los traslados de esta división) − lo ya trasladado. Así no se acumulan centavos.
+   - El ajuste se registra como un par de filas `traslado_entre_ciclos`:
+     - fecha: la mayor entre la fecha de la fila que lo causa y la de la división;
+     - en la misma transacción que el movimiento que lo causa, también dentro de la función `security definer` del recálculo (§5.17);
+     - rastreable hasta el movimiento que lo causó y hasta la división;
+     - en la hoja de costo, con la leyenda «Ajuste de la división con el ciclo X por <labor o aplicación> del <fecha>».
+   - Si hay varias divisiones (repetidas o en cadena), se aplican en orden cronológico.
+   - La tabla de ajustes de la división (o una solución equivalente, porque el `origen_id` del auxiliar hoy es el renglón de la división) la diseña `arquitecto-de-datos`.
+2. **Configurable**: `cultivos.divisiones.costo_anterior_a_la_division`, en los niveles cuenta y empresa, con los valores `repartir` (predeterminado) o `al_origen`.
+   - `auditada: true`, con motivo obligatorio.
+   - Rige solo hacia adelante: no reprocesa ajustes ya hechos.
+   - El recurso de auditoría se agrega a `core.recursos_de_auditoria_permanente`.
+   - No se ofrece «bloquear» como política general.
+3. **Fijo (protege controles y cierres)**:
+   - Con `al_origen`, se rechaza un movimiento que deje negativo un rubro del origen.
+   - Si el otro ciclo ya está cerrado:
+     - lo que viene de un **recálculo** va a `variacion_de_produccion_agricola`, igual que en §3.6.5;
+     - una **operación manual** en el origen se rechaza con el mensaje «El ciclo X, que salió de este, ya está cerrado. Reábralo o registre la corrección con fecha posterior a la división».
+   - El ciclo nuevo no acepta movimientos con fecha anterior a su división. Lo del período compartido se registra en el origen y se reparte.
+4. **Fecha de la división (fijo)**:
+   - no puede ser futura (según la hora de Guatemala);
+   - no puede ser anterior a la siembra del origen ni a la fecha de inicio o del saldo inicial de la empresa en el sistema;
+   - no puede ser anterior a la última fila del auxiliar del origen (se mantiene la regla actual).
+   - Si además no puede ser anterior a un reparto de cierre del mes posterior en la localidad, lo define `arquitecto-de-datos`.
+5. **Primer hallazgo (asociados)**: `AnularDivision` se rechaza si el ciclo nuevo tiene asociados abiertos, igual que `AnularCiclo` (integridad del área, §3.3).
+6. **Momento**:
+   - Antes de unir CU-6d: los puntos 4 y 5, la regla del ciclo nuevo y la salvaguarda contra rubros negativos.
+   - El reparto completo (puntos 1 y 2) va en el paso inmediato **CU-6e**. CU-7 (cosechas) depende de CU-6e y no se une sin él, porque ahí el error empieza a llegar al inventario.
+
+Por qué: se acepta la recomendación argumentada del contador. Es lo contablemente correcto y aplica la misma política a hechos iguales. No hay clientes todavía, así que se elige lo correcto y se deja configurable. Solo queda fijo lo que protege un control o un cierre ya hecho. El dueño puede cambiar esta decisión.
+
+- **Hecho en CU-6d (2026-12-14)**: fecha (futura, anterior a la siembra del origen o al inicio de la empresa: `division_invalida`); `AnularDivision` rechaza asociados abiertos; el ciclo nuevo rechaza costos con fecha anterior a su división (`movimiento_anterior_a_la_division`, en `AuxiliarDeCostosDrizzle` con `GuardasDeDivision`); el origen rechaza una anulación que deje un rubro negativo (`rubro_del_origen_negativo`); el reparto de la bolsa no incluye al ciclo nuevo en meses anteriores a su división. Lo que queda para CU-6e: el reparto del costo tardío, la configuración, el recálculo de Inventarios (que escribe en SQL y no pasa por esas guardas) y el ciclo ya cerrado.
+
 ### 22.4 Tabaco: curado, peso seco y calidades (cambia §3.6 punto 3, §5.3, §5.4 y §5.11 b)
 
 - **El curado se queda dentro del ciclo** (dictamen §3):
@@ -2006,3 +2052,11 @@ Aplicaciones de insumos con salida de Inventarios, carencia, dosis y avisos; rec
 - **Manual**: si el cuerpo trae `lineas` (ciclo y monto), el reparto es `manual`, lo no absorbido es `monto − Σ líneas` y se audita `corregir` con la propuesta y lo confirmado. Todo exige `cultivos.costos.ver` (en el caso de uso) además de `cultivos.repartos.ver|crear|anular`.
 - Rutas: `GET /cultivos/repartos/propuesta?localidadId&mes[&deCierre]` (sin guardar; con saldo cero va vacía), `GET/POST /cultivos/repartos`, `GET …/:id`, `POST …/:id/anular`. Eventos `cultivos.reparto_registrado` y `cultivos.reparto_anulado` (empresa, localidad, mes, fecha, `deCierre`, `noAbsorbidoCentavos`, líneas con ciclo, cultivo, clase y monto); Contabilidad los escuchará en CU-CT. Anular agrega la fila contraria de cada línea (los ciclos deben seguir abiertos) y audita `anular` (permanente).
 - Pendiente: el reparto con horas de máquina (v2); el cliente (CU-6c); `revisar_cierre` ya avisa de la bolsa con saldo por `saldos_de_auxiliares`, que Cultivos responderá en CU-9; CU-6b sumará los cargos por depreciación a la bolsa en `saldoCentavos`.
+
+### CU-6d hecho (2026-12-10, servidor)
+
+- Migración `cultivos/0017_cu6d_division_de_ciclos` (la numeración real del esquema; el `0009` de la tabla es el del plan original): tablas `divisiones_de_ciclo` y `renglones_de_division` (RLS por empresa y localidad; sin `delete`, la primera solo actualiza las columnas de la anulación, la segunda solo se agrega); origen `traslado_entre_ciclos` en el check del auxiliar, con signo libre, dentro de los cargos del costo real; el único del auxiliar pasa a `(origen, origen_id, ciclo_id, es_reversa)`; `cultivos.divisiones-de-ciclo` en la auditoría permanente. El nombre de columna de las áreas lo pone el generador (`area_trasladada_m_2`, como `superficie_util_m_2`).
+- Permiso `cultivos.ciclos.dividir` (dividir y deshacer) más `cultivos.costos.ver` en el caso de uso. Rutas: `POST /cultivos/ciclos/:cicloId/dividir`, `GET /cultivos/divisiones[?cicloId]`, `GET …/:id`, `POST …/:id/anular`. Auditoría `dividir` (nueva acción de `AccionAuditada`) con el origen como estaba; la anulación audita la división y también el ciclo nuevo como `anular` de `cultivos.ciclos`.
+- **Reparto del costo** (`dominio/traslado-de-costos.ts`, BigInt): cada rubro redondea sobre el acumulado de los anteriores, así los renglones suman exacto el traslado del total (redondeo de mitad hacia arriba) y el último rubro absorbe el redondeo. Solo pasan rubros con saldo a favor; la división sin costo es válida.
+- **Decisiones del programador** (revisar): (1) el costo acumulado son los cargos del auxiliar con sus reversas y traslados previos, por rubro (un ciclo que ya es el nuevo de otra división se puede dividir otra vez); (2) «sin cosechas vigentes» se lee del auxiliar (filas `cosecha` sin su reversa) porque la tabla de cosechas llega en CU-7; (3) el ciclo nuevo hereda cultivo, variedad, clase, fechas de siembra y cosecha esperada y el ciclo asociado del origen, y el factor de ocupación de cada parcela; la cantidad escrita de una parcela que conserva solo parte del área se borra (ya no la describe); (4) una parcela con labores no sale entera del origen (`parcela_con_labores`, como al editar) y si el origen es principal de asociados abiertos se revisa que les cabrían; (5) deshacer exige que el ciclo nuevo no tenga más que las filas del traslado ni labores, aplicaciones o asignaciones; anula el ciclo nuevo, le devuelve al origen el área de las parcelas del nuevo (revalidada contra la superficie útil) y agrega las filas contrarias con la fecha de hoy (o la de la división si fuera posterior); (6) sin eventos ni partida contable: las dos cuentas son `cultivos_en_proceso`; (7) el presupuesto no se divide aquí (CU-6dc ofrece copiarlo).
+- Pruebas: dominio (traslado, parcelas, división), casos de uso con dobles, privilegios de las dos tablas nuevas y `cultivos-divisiones.api.prueba.ts` (proporción, redondeo, anulación, auditoría, permisos de costos y un usuario de una sola localidad).

@@ -3,6 +3,7 @@ import { Identificador } from '../../core/compartido/dominio/identificador.js';
 import type { RangoDeFechas } from './area-disponible.js';
 import { CicloInvalido, CicloNoAbierto } from './errores-de-ciclos.js';
 import { datosValidosDeCiclo, exigirFecha, exigirSiembraAntesDeCosecha, type DatosDeCiclo } from './datos-de-ciclo.js';
+import type { ParcelaDeCiclo } from './parcelas-de-siembra.js';
 import type { ClaseDeCiclo } from './reglas-de-clase.js';
 
 export type CicloId = Identificador<'Ciclo'>;
@@ -51,6 +52,13 @@ export class Ciclo extends Entidad<CicloId> {
     });
   }
 
+  /** El ciclo que nace de dividir otro: ya está sembrado, así que entra «en curso» con la siembra del origen. */
+  static crearDividido(empresaId: Identificador<'Empresa'>, datos: DatosDeCiclo, fechaDeSiembra: string): Ciclo {
+    const ciclo = Ciclo.crear(empresaId, datos);
+    ciclo.propiedades = { ...ciclo.propiedades, estado: 'en_curso', fechaDeSiembra };
+    return ciclo;
+  }
+
   static reconstruir(propiedades: PropiedadesDeCiclo): Ciclo {
     return new Ciclo(propiedades);
   }
@@ -80,6 +88,20 @@ export class Ciclo extends Entidad<CicloId> {
     const fijos = { codigo, clase, localidadId, cultivoId, plantacionId, divididoDeCicloId };
     const datos = datosValidosDeCiclo({ ...cambios, ...fijos });
     exigirSiembraAntesDeCosecha(this.propiedades.fechaDeSiembra, datos.fechaDeCosechaEsperada);
+    this.propiedades = { ...this.propiedades, ...datos };
+  }
+
+  /**
+   * Cambia las parcelas (y, si se da, la producción esperada) por una división o por deshacerla.
+   * @throws CicloNoAbierto si está cerrado o anulado.
+   */
+  cambiarParcelas(parcelas: ParcelaDeCiclo[], produccionEsperada: string | null = null): void {
+    this.exigirAbierto();
+    const datos = datosValidosDeCiclo({
+      ...this.propiedades,
+      parcelas,
+      produccionEsperada: produccionEsperada ?? this.propiedades.produccionEsperada,
+    });
     this.propiedades = { ...this.propiedades, ...datos };
   }
 

@@ -1,4 +1,4 @@
-import { and, eq, inArray, sql } from 'drizzle-orm';
+import { and, eq, inArray, or, sql } from 'drizzle-orm';
 import { RecursoNoEncontrado } from '../../../core/compartido/aplicacion/errores.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import { localidades } from '../../../empresas/infraestructura/persistencia/localidades.tablas.js';
@@ -13,6 +13,7 @@ import { textoACentesimas } from '../../dominio/superficie.js';
 import { aplicaciones } from './aplicaciones.tablas.js';
 import { ciclos, parcelasDeCiclos } from './ciclos.tablas.js';
 import { costosDelCiclo } from './costos-del-ciclo.tablas.js';
+import { divisionesDeCiclo } from './divisiones-de-ciclo.tablas.js';
 import { labores } from './labores.tablas.js';
 import { cultivos } from './cultivos.tablas.js';
 import { destinos } from './destinos.tablas.js';
@@ -115,6 +116,20 @@ export class ReferenciasDeSiembrasDrizzle implements ReferenciasDeSiembras {
       .groupBy(costosDelCiclo.rubroId)
       .having(sql`sum(${costosDelCiclo.monto}) <> 0`);
     return saldos.length > 0;
+  }
+
+  async estaEnDivisionVigente(cicloId: string): Promise<boolean> {
+    const [fila] = await transaccionEnCurso()
+      .select({ id: divisionesDeCiclo.id })
+      .from(divisionesDeCiclo)
+      .where(
+        and(
+          eq(divisionesDeCiclo.estado, 'vigente'),
+          or(eq(divisionesDeCiclo.cicloDeOrigenId, cicloId), eq(divisionesDeCiclo.cicloNuevoId, cicloId)),
+        ),
+      )
+      .limit(1);
+    return fila !== undefined;
   }
 
   async parcelasConLabores(cicloId: string, parcelaIds: readonly string[]): Promise<string[]> {
