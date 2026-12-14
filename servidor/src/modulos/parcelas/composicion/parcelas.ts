@@ -31,6 +31,7 @@ import { AvisosDeParcelaEnMediador } from '../infraestructura/avisos-de-parcela-
 import { ConfiguracionDeParcelasEnConfiguracion } from '../infraestructura/configuracion-de-parcelas-en-configuracion.js';
 import { ConsultasDeCatalogosDrizzle } from '../infraestructura/persistencia/consultas-de-catalogos.drizzle.js';
 import { ConsultasLocalidadesParaExcel } from '../infraestructura/persistencia/consultas-localidades-para-excel.drizzle.js';
+import { ConsultasContratosDrizzle } from '../infraestructura/persistencia/consultas-contratos.drizzle.js';
 import { ConsultasMedicionesDrizzle } from '../infraestructura/persistencia/consultas-mediciones.drizzle.js';
 import { ConsultasParcelasDrizzle } from '../infraestructura/persistencia/consultas-parcelas.drizzle.js';
 import { ConsultasUsosDrizzle } from '../infraestructura/persistencia/consultas-usos.drizzle.js';
@@ -58,6 +59,7 @@ export const dependenciasDeParcelas = () => ({
   consultasDeMediciones: new ConsultasMedicionesDrizzle(),
   usos: new RepositorioUsosDrizzle(),
   consultasDeUsos: new ConsultasUsosDrizzle(),
+  consultasDeContratos: new ConsultasContratosDrizzle(),
   configuracion: new ConfiguracionDeParcelasEnConfiguracion(),
   avisos: new AvisosDeParcelaEnMediador(),
 });

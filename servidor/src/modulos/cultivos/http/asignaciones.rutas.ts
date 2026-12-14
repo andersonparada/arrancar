@@ -7,6 +7,7 @@ import {
   esquemaFiltrosDeAsignaciones,
   esquemaFiltrosPorAsignar,
   esquemaParamsAsignacion,
+  esquemaRentaEnEspecie,
 } from './asignaciones.esquemas-http.js';
 
 const etiquetas = ['Cultivos'];
@@ -44,6 +45,11 @@ export function rutasAsignaciones(controlador: AsignacionesControlador): Fastify
       schema: { tags: etiquetas, body: esquemaAsignacion },
       preHandler: proteger({ permiso: 'cultivos.asignaciones.crear' }),
       handler: controlador.asignar,
+    });
+    app.post(`${RUTA}/renta-en-especie`, {
+      schema: { tags: etiquetas, body: esquemaRentaEnEspecie },
+      preHandler: proteger({ permiso: 'cultivos.asignaciones.crear' }),
+      handler: controlador.registrarRenta,
     });
     app.post(`${RUTA}/:asignacionId/anular`, {
       schema: { tags: etiquetas, params: esquemaParamsAsignacion, body: esquemaAnulacionDeAsignacion },

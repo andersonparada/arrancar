@@ -6,6 +6,7 @@ import type {
   ListarAsignaciones,
   ObtenerAsignacion,
 } from '../aplicacion/casos-uso/asignaciones/consultar-asignaciones.js';
+import type { RegistrarRentaEnEspecie } from '../aplicacion/casos-uso/asignaciones/registrar-renta-en-especie.js';
 import type { ListarPorAsignar } from '../aplicacion/casos-uso/asignaciones/listar-por-asignar.js';
 import type {
   AnulacionDeAsignacionSolicitada,
@@ -13,6 +14,7 @@ import type {
   FiltrosDeAsignacionesSolicitados,
   FiltrosPorAsignarSolicitados,
   ParamsAsignacion,
+  RentaEnEspecieSolicitada,
 } from './asignaciones.esquemas-http.js';
 import { vistaDeAsignacionesDe } from './vista-de-asignaciones.js';
 
@@ -21,6 +23,7 @@ export interface CasosDeUsoDeAsignaciones {
   obtener: ObtenerAsignacion;
   asignar: AsignarCosto;
   anular: AnularAsignacion;
+  registrarRenta: RegistrarRentaEnEspecie;
   porAsignar: ListarPorAsignar;
 }
 
@@ -46,6 +49,14 @@ export class AsignacionesControlador {
       vista: vistaDeAsignacionesDe(solicitud),
     });
     return respuesta.status(201).send(asignacion);
+  };
+
+  registrarRenta = async (solicitud: FastifyRequest<{ Body: RentaEnEspecieSolicitada }>, respuesta: FastifyReply) => {
+    const renta = await this.casosDeUso.registrarRenta.ejecutar(operadorDe(solicitud), {
+      solicitud: solicitud.body,
+      vista: vistaDeAsignacionesDe(solicitud),
+    });
+    return respuesta.status(201).send(renta);
   };
 
   anular = (solicitud: FastifyRequest<{ Params: ParamsAsignacion; Body: AnulacionDeAsignacionSolicitada }>) =>

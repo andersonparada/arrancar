@@ -1,3 +1,4 @@
+import type { ContratoQueQuedara } from '../../../core/contratos/parcelas.contratos.js';
 import type { Operador } from '../../../core/compartido/aplicacion/operador.js';
 import type { UmbralesDeInscripcion } from '../../dominio/aviso-de-inscripcion.js';
 import type { FactoresDeSuperficie } from '../../dominio/superficie.js';
@@ -35,6 +36,13 @@ export interface AvisoDeSuperficieUtil {
   superficieUtilM2: string;
 }
 
+/** Un contrato vigente se va a anular, terminar o editar; `quedara` es nulo al anular. */
+export interface AvisoDeContratoPorCambiar {
+  contratoId: string;
+  cambio: 'anular' | 'terminar' | 'editar';
+  quedara: ContratoQueQuedara | null;
+}
+
 /**
  * Los módulos de rubro (Ganadería, Cultivos) rechazan la baja si la parcela tiene una ocupación o un ciclo abierto: su
  * error deshace la operación. Sin escucha, se da la baja. Lo mismo vale para cerrar un uso y para bajar la superficie
@@ -45,4 +53,6 @@ export interface AvisosDeParcela {
   porEliminar(operador: Operador, aviso: { parcelaId: string }): Promise<void>;
   porCerrarUso(operador: Operador, aviso: AvisoDeCierreDeUso): Promise<void>;
   superficiePorCambiar(operador: Operador, aviso: AvisoDeSuperficieUtil): Promise<void>;
+  /** Cultivos rechaza el cambio de un contrato si dejaría sin sustento la renta en especie que devengó. */
+  contratoPorCambiar(operador: Operador, aviso: AvisoDeContratoPorCambiar): Promise<void>;
 }

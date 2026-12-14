@@ -120,6 +120,20 @@
       "when": 1796875849459,
       "tag": "0016_cu6_funciones",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1796875850459,
+      "tag": "0017_cu5d_renta_en_especie",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1796875851459,
+      "tag": "0018_cu5d_cambio_de_contrato",
+      "breakpoints": true
     }
   ]
 }
