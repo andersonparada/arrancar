@@ -13,6 +13,8 @@ import type { RestriccionDePrivilegios } from './privilegios-restringidos.js';
  * GAN-7: las aplicaciones sanitarias solo cambian las
  * columnas de su anulación (se eliminan con auditoría las que no descargaron inventario). GAN-8: los ordeños, sus
  * entregas y los controles lecheros se corrigen y se eliminan con auditoría, así que no llevan restricción. GAN-9a: el
+ * GAN-10: los suministros de alimento no se borran y solo cambian las columnas de su anulación; la aplicación sanitaria
+ * suma poder fijar `documento_de_inventario_id` (la salida de bodega que descargó, se escribe al registrarla). GAN-9a: el
  * historial de cierres solo se agrega (un cierre se mueve con una fila nueva, nunca se edita ni se borra).
  */
 export const RESTRICCIONES_DE_GANADERIA: Readonly<Record<string, RestriccionDePrivilegios | null>> = {
@@ -45,6 +47,18 @@ export const RESTRICCIONES_DE_GANADERIA: Readonly<Record<string, RestriccionDePr
   'ganaderia.lactancias': null,
   'ganaderia.aplicaciones': {
     sin: [],
+    actualizarSolo: [
+      'documento_de_inventario_id',
+      'estado',
+      'anulado_en',
+      'anulado_por',
+      'motivo_de_anulacion',
+      'actualizado_en',
+      'actualizado_por',
+    ],
+  },
+  'ganaderia.suministros': {
+    sin: ['delete'],
     actualizarSolo: ['estado', 'anulado_en', 'anulado_por', 'motivo_de_anulacion', 'actualizado_en', 'actualizado_por'],
   },
   'ganaderia.ordenos': null,

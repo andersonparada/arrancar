@@ -19,3 +19,8 @@ export class AplicacionConDescarga extends ReglaDeNegocioInfringida {
 export class AplicacionSinDescarga extends ReglaDeNegocioInfringida {
   readonly codigo = 'aplicacion_sin_descarga';
 }
+
+/** Para descargar inventario, el producto sanitario debe estar ligado a un artículo de Inventarios. */
+export class ProductoSinArticulo extends ReglaDeNegocioInfringida {
+  readonly codigo = 'producto_sanitario_sin_articulo';
+}

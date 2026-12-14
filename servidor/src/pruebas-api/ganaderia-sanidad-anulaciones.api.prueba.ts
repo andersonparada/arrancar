@@ -8,24 +8,33 @@ import {
   RUTA_DE_ANIMALES,
   RUTA_DE_APLICACIONES,
   auditadas,
-  simularDescarga,
 } from './soporte/ayudantes-de-sanidad.js';
+import {
+  MODULOS_CON_INVENTARIO,
+  existenciaDe,
+  prepararBodegaConExistencia,
+  type BodegaConExistencia,
+} from './soporte/ayudantes-de-descarga.js';
 
 const RUTA = RUTA_DE_APLICACIONES;
 const ANIMALES = RUTA_DE_ANIMALES;
 const entorno = usarEntornoApi();
 let cuenta: CuentaDePrueba;
 let s: AyudantesDeSanidad;
+let bodega: BodegaConExistencia;
+let productoConArticuloId: string;
 
 const nuevoAnimal = (cambios: Record<string, unknown> = {}) => s.nuevoAnimal(cambios);
 const aplicacion = (animalId: string, cambios: Record<string, unknown> = {}) => s.aplicacion(animalId, cambios);
 const aplicar = (animalId: string, cambios: Record<string, unknown> = {}) => s.aplicar(animalId, cambios);
 
 beforeAll(async () => {
-  const modulos = ['terceros', 'parcelas', 'ganaderia'];
+  const modulos = MODULOS_CON_INVENTARIO;
   cuenta = await darDeAltaCuenta(entorno, { nombre: 'SanidadB', usuario: 'propietariosanidadb', modulos });
+  bodega = await prepararBodegaConExistencia(cuenta);
   s = new AyudantesDeSanidad(cuenta, await crearLocalidadDePrueba(cuenta.propietario, 'SAN-2'));
   s.productoId = await s.crearProducto({ nombre: 'Ivermectina' });
+  productoConArticuloId = await s.crearProducto({ nombre: 'Con artículo', articuloId: bodega.articuloId });
 });
 
 describe('eliminar y anular aplicaciones por API', () => {
@@ -47,25 +56,30 @@ describe('eliminar y anular aplicaciones por API', () => {
     expect(await auditadas('ganaderia.sanidad', 'eliminar', id)).toHaveLength(1);
   });
 
-  it('una sin descarga no se anula; una con descarga se anula con auditoría y no se elimina', async () => {
+  it('una sin descarga no se anula; una con descarga se anula con auditoría, devuelve el inventario y no se elimina', async () => {
     const animalId = await nuevoAnimal();
-    const id = await aplicar(animalId);
+    const sinDescarga = await aplicar(animalId);
+    const id = await aplicar(animalId, {
+      productoId: productoConArticuloId,
+      descarga: { bodegaId: bodega.bodegaId, cantidad: '4' },
+    });
     const motivo = { motivo: 'Se aplicó a otra vaca' };
+    const antes = await existenciaDe(cuenta, bodega.articuloId);
 
-    const sinDescarga = await cuenta.propietario.post(`${RUTA}/${id}/anulacion`, motivo);
-    await simularDescarga(id);
+    const rechazada = await cuenta.propietario.post(`${RUTA}/${sinDescarga}/anulacion`, motivo);
     const corto = await cuenta.propietario.post(`${RUTA}/${id}/anulacion`, { motivo: 'no' });
     const eliminar = await cuenta.propietario.delete(`${RUTA}/${id}`);
     const anulada = await cuenta.propietario.post(`${RUTA}/${id}/anulacion`, motivo);
     const repetida = await cuenta.propietario.post(`${RUTA}/${id}/anulacion`, motivo);
     const sanidad = await cuenta.propietario.get(`${ANIMALES}/${animalId}/sanidad`);
 
-    expect(sinDescarga.cuerpo.error.codigo).toBe('aplicacion_sin_descarga');
+    expect(rechazada.cuerpo.error.codigo).toBe('aplicacion_sin_descarga');
     expect(corto.estado).toBe(400);
     expect(eliminar.cuerpo.error.codigo).toBe('aplicacion_con_descarga');
     expect(anulada.cuerpo).toMatchObject({ estado: 'anulada', motivoDeAnulacion: motivo.motivo });
     expect(repetida.cuerpo.error.codigo).toBe('cambio_sin_efecto');
-    expect(sanidad.cuerpo).toMatchObject({ retiroDeCarneHasta: null, enRetiroDeCarne: false });
+    expect(sanidad.cuerpo).toMatchObject({ retiroDeCarneHasta: '2026-10-29' });
+    expect(Number(await existenciaDe(cuenta, bodega.articuloId))).toBe(Number(antes) + 4);
     expect(await auditadas('ganaderia.sanidad', 'anular', id)).toHaveLength(1);
   });
 
