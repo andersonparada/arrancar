@@ -65,6 +65,7 @@ export const VENTANAS_CORE = {
       'Soporte: el tipo de cambio de cada día, qué falta y cómo ingresar o corregir un valor. Fuente: Banco de Guatemala.',
   },
   plantillasDeCheque: { titulo: 'Plantillas de cheque' },
+  parametrosLegales: { titulo: 'Parámetros legales' },
   bitacora: {
     titulo: 'Bitácora de soporte',
     menu: 'Bitácora',

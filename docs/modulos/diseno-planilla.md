@@ -1470,7 +1470,7 @@ Componentes: `CamposDePuesto`, `CamposDeCuadrilla`, `VentanaDeAplicarPuesto` [§
 | **PL-0a** | Esqueleto del módulo (`dependeDe: ['terceros']`, `usaTablasDe`), `parametros_legales` (**con las claves de §5.1 ajustadas** [§22]), `salarios_minimos`, `circunscripciones`, **`escala_de_suspension_sin_igss` y `asuetos_laborales`** [§22] (`0001`, `0002 --custom` con la semilla 2026 de §5.1, §5.2 y §5.3b), lectura por fecha y versión, **calendario laboral de Planilla** (core + `asuetos_laborales`) [§22], panel de Soporte; privilegios de esas tablas; `core.es_superacceso_de_la_transaccion()`, política de `insert` solo para soporte y registro en la bitácora, con la prueba del `42501` (S3) | backend | — | — (§22.2 resolvió la cifra de maquila; el contador coteja la columna `fuente` con el DCA en la revisión del paso) |
 | **PL-0d** | Terceros: `unique (id, cuenta_id)` (S11) | backend | — | — |
 | **PL-0e** | Core: marca `auditada` en `definirConfiguracion` (S2), registro de recursos con datos sensibles para lectores de `core.auditoria` (S15) y `redact` de pino (S13) | backend | — | — |
-| PL-0ac | Soporte → Parámetros legales | frontend | PL-0a | — |
+| PL-0ac | Soporte → Parámetros legales **(hecho 2026-12-14, §22.19)** | frontend | PL-0a | — |
 | **PL-0b** | Bancos: claves de concepto de sistema de §4.1 y su semilla | backend | — | — |
 | **PL-0f** [§21] | Terceros: orden `terceros.registrar_personas_individuales` (lote; solo nombres y apellidos, DPI y NIT opcionales, Terceros valida y deduplica por DPI) para el alta rápida (§21.5) | backend | — | — |
 | PL-0c | Adenda a `diseno-cultivos.md` (§4.2 **y §21.8**: vínculo `jornaleros.trabajador_id`, cuadrilla en la labor) y a `diseno-ganaderia.md` (§21.8: trabajadores y cuadrillas en la jornada, orden `ganaderia.jornales_del_periodo`) | arquitecto | — | P-11 |
@@ -3335,3 +3335,37 @@ y el valor del diseño es el predeterminado).
   `planilla_provision_indemnizacion_sin_cifra`, que dice qué cifra cargar o que se puede poner la configuración en «ninguna».
 - **Aún no**: agregar o quitar trabajadores a mano de una planilla, `jornadas_sin_repartir` (PL-CU), la revisión del mes
   declarado al IGSS (PL-10) y validar con el contador la ventana de días de la misma suspensión.
+
+### 22.19 PL-0ac programado (pantalla de Soporte → Parámetros legales, 2026-12-14)
+
+Solo cliente; no cambia el servidor ni agrega migraciones. Ruta `/plataforma/parametros-legales` (solo superacceso y sin empresa
+activa), con su entrada en el grupo Soporte del menú del core (como Plantillas de cheque de Bancos); la página y las rutas viven
+en `cliente/src/modulos/planilla/` (`soporte-del-modulo.ts`).
+
+- **Una página con cinco pestañas** (Cifras, Salarios mínimos, Circunscripciones, Suspensión sin IGSS, Asuetos), con flechas,
+  Inicio y Fin. Cada una muestra **lo que rige en una fecha** (hoy por omisión; la consulta es del servidor, `?fecha=`) o el
+  **historial completo**; los asuetos solo tienen historial (la ruta no filtra por fecha). En celular, tarjetas de una columna,
+  sin tabla ancha. Lo corregido lleva la marca «Corrección» (versión mayor que 1).
+- **Las cifras se leen por su nombre** («IGSS, cuota laboral», no `igss_laboral_pct`), con su unidad (%, quetzales, horas, días,
+  meses) y sin ceros de sobra; los selectores van por nombre. Departamentos con nombre desde un catálogo del cliente (22 códigos
+  del INE) porque `/geografia` pide empresa y Soporte no la tiene.
+- **Agregar** abre una ventana por tabla. Valida lo que falta o tiene mal formato (acepta la coma decimal) antes de molestar al
+  servidor, y mientras se escribe avisa **qué rige hoy** para esa misma cifra y si **ya existe con la misma vigencia** (entonces
+  la nueva la corrige). Al enviar pide una **confirmación con resumen** (qué, valor, desde cuándo, qué corrige, que aplica a todas
+  las cuentas y que no se borra). La versión nunca se escribe: la asigna el servidor.
+- **Escala de suspensión**: una vigencia nueva trae la escala completa, así que la ventana tiene una fila por escalón, un botón
+  «Partir de la escala que rige» y rechaza una antigüedad repetida (sería una corrección escondida). Se envía **un escalón por
+  solicitud** (el servidor no tiene lote).
+- **Lógica pura con pruebas**: `edicion-de-cifra.ts`, `tarjetas-de-cifras.ts`, `contexto-de-alta.ts`, `fecha-de-hoy.ts`
+  (`*.prueba.ts`, 17 casos).
+
+**Pendientes que deja**
+- **Lote atómico para la escala**: si falla el escalón 3 de 5 la escala queda incompleta y, como la lectura toma la vigencia más
+  reciente entera, puede regir incompleta. La pantalla lo dice y explica cómo completarla, pero lo correcto es un `POST` de la
+  escala completa en una transacción (servidor).
+- **Calendario de asuetos del año para Soporte**: `/planilla/parametros/asuetos/calendario` pide empresa activa; con una ruta
+  `/plataforma/…` la pestaña Asuetos mostraría también los que ya calcula el core y el efecto de lo cargado.
+- **Catálogo de departamentos para Soporte** en el servidor (hoy copiado en el cliente) y que `circunscripciones` devuelva el
+  nombre.
+- No se probó en el navegador (sin `npm run dev` por regla); `pruebas-qa` debe recorrer las cinco pestañas en celular, modo
+  oscuro y teclado.
