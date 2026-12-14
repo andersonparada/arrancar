@@ -14,6 +14,8 @@ import {
   operador,
   type EscenarioDeCostos,
 } from '../../../pruebas/escenario-de-costos.soporte.js';
+import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
+import { Costo, type CostoId } from '../../../dominio/costo.js';
 import { RecibirCostoDeInventario } from './recibir-costo-de-inventario.js';
 import { ReclasificarCosto } from './reclasificar-costo.js';
 
@@ -101,5 +103,19 @@ describe('ReclasificarCosto (U-7)', () => {
     expect(costoId).toBeTruthy();
 
     await expect(reclasificar.ejecutar(operador, await pedido())).rejects.toBeInstanceOf(CostoDeActivoNegativo);
+  });
+
+  it('no deja el costo del destino negativo al pasarle un crédito mayor que su total', async () => {
+    const [vigente] = await e.costos.vigentesDeActivo(origenId);
+    const credito = Costo.reconstruir({
+      ...vigente!.instantanea(),
+      id: Identificador.nuevo() as CostoId,
+      montoCentavos: -60_000,
+    });
+    await e.costos.agregarVarios([credito]);
+
+    await expect(reclasificar.ejecutar(operador, await pedido({ costoId: credito.id.valor }))).rejects.toBeInstanceOf(
+      CostoDeActivoNegativo,
+    );
   });
 });

@@ -31,7 +31,7 @@ export class ReclasificarCosto {
   /**
    * Anula el costo en su activo (con motivo, en la auditoría y con cómo estaba) y lo vuelve a registrar igual en el
    * activo de destino, todo en la misma transacción. Los dos activos deben estar en construcción; el total del origen
-   * no puede quedar negativo. El costo de una salida de Inventarios no se pasa: se devuelve la mercadería allá.
+   * ni el del destino pueden quedar negativos. El costo de una salida de Inventarios no se pasa: se devuelve la mercadería allá.
    * Publica `costo_anulado` y `activo_capitalizado`.
    * @throws RecursoNoEncontrado si el costo o un activo no existen.
    * @throws CostoNoAnulable si es el saldo inicial, de una división, de Inventarios o ya está anulado.
@@ -103,9 +103,17 @@ export class ReclasificarCosto {
       const { estado, tipoDeRegistro, codigo } = activo.instantanea();
       if (tipoDeRegistro !== 'activo' || estado !== 'en_construccion') throw new ActivoSinObraEnConstruccion(codigo);
     }
-    const total = (await this.dependencias.costos.totalesVigentes([activoId])).get(activoId) ?? 0;
-    if (total - montoCentavos < 0) throw new CostoDeActivoNegativo(origen.instantanea().codigo);
+    await this.exigirTotalesNoNegativos({ origen, destino }, montoCentavos);
     return { origen, destino };
+  }
+
+  private async exigirTotalesNoNegativos(activos: Activos, montoCentavos: number): Promise<void> {
+    const [origenId, destinoId] = [activos.origen.id.valor, activos.destino.id.valor];
+    const totales = await this.dependencias.costos.totalesVigentes([origenId, destinoId]);
+    if ((totales.get(origenId) ?? 0) - montoCentavos < 0)
+      throw new CostoDeActivoNegativo(activos.origen.instantanea().codigo);
+    if ((totales.get(destinoId) ?? 0) + montoCentavos < 0)
+      throw new CostoDeActivoNegativo(activos.destino.instantanea().codigo);
   }
 
   private async inciso(activo: Activo) {
