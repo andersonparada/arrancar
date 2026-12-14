@@ -2,6 +2,7 @@ import { Users } from 'lucide-vue-next';
 import type { DefinicionModuloCliente } from '@/modulos/core/tipos';
 import { NOMBRE_PLANILLA } from './textos';
 import { UsersRound } from 'lucide-vue-next';
+import { RUTAS_DE_SOPORTE } from './soporte-del-modulo';
 import { VENTANAS_PLANILLA } from './textos';
 // generador: importaciones
 
@@ -15,6 +16,7 @@ export const moduloPlanilla: DefinicionModuloCliente = {
       component: () => import('./paginas/ListaDeGruposDePago.vue'),
       meta: { permiso: 'planilla.grupos-de-pago.ver', titulo: VENTANAS_PLANILLA.gruposDePago.titulo },
     },
+    ...RUTAS_DE_SOPORTE,
     // generador: rutas
   ],
   menu: [
