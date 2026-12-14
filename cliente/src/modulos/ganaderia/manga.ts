@@ -4,7 +4,7 @@ import type { EntradaMenu } from '@/modulos/core/tipos';
 import { VENTANAS_GANADERIA } from './textos';
 
 /**
- * Rutas de la Manga (pesaje, servicios, palpación, aretear y destete; la sanidad llega con su paso) y de Pendientes.
+ * Rutas de la Manga (pesaje, servicios, palpación, aretear y destete; la sanidad tiene su propia Manga) y de Pendientes.
  * Para abrir una manga siempre hace falta «Crear jornadas»; cada actividad pide además su permiso.
  */
 export const RUTAS_DE_MANGA: RouteRecordRaw[] = [

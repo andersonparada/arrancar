@@ -62,7 +62,7 @@ export const VENTANAS_GANADERIA = {
   },
   manga: {
     titulo: 'Manga',
-    descripcion: 'Pese animal por animal: escriba el arete, el peso y toque Siguiente.',
+    descripcion: 'Pese, sirva, palpe, aretee o destete animal por animal: escriba el arete y toque Siguiente.',
   },
   pendientes: {
     titulo: 'Pendientes',

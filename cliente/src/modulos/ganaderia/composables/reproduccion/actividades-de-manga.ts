@@ -1,6 +1,6 @@
 import type { ActividadDeJornada } from '../../servicios/jornadas.api';
 
-/** Lo que se puede hacer en una manga con lo que hay programado hoy (la sanidad llega con su paso). */
+/** Lo que se puede hacer en una manga con lo que hay programado hoy (la sanidad tiene su propia Manga). */
 export type ActividadDeManga = Extract<
   ActividadDeJornada,
   'pesaje' | 'servicios' | 'palpacion' | 'aretear' | 'destete'

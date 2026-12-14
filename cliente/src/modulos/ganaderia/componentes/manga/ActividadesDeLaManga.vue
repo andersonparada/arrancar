@@ -1,15 +1,29 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { usarSesion } from '@/modulos/core/almacenes/sesion';
+import { actividadesDisponibles } from '../../composables/reproduccion/actividades-de-manga';
 
-/** Qué se hace en la manga: pesar o aplicar sanidad. Solo se ofrecen las actividades que el usuario puede hacer. */
-defineProps<{ actual: 'pesaje' | 'sanidad' }>();
+/**
+ * Qué Manga se usa: la de pesaje y reproducción (que elige su actividad al prepararse) o la de sanidad. Solo se ofrecen
+ * las que el usuario puede usar.
+ */
+defineProps<{ actual: 'manga' | 'sanidad' }>();
 const sesion = usarSesion();
 const actividades = computed(() =>
   [
-    { clave: 'pesaje', texto: 'Pesar', ruta: 'ganaderia.manga', permiso: 'ganaderia.pesajes.crear' },
-    { clave: 'sanidad', texto: 'Aplicar sanidad', ruta: 'ganaderia.manga-sanidad', permiso: 'ganaderia.sanidad.crear' },
-  ].filter((actividad) => sesion.puede(actividad.permiso)),
+    {
+      clave: 'manga',
+      texto: 'Pesaje y reproducción',
+      ruta: 'ganaderia.manga',
+      puede: actividadesDisponibles(sesion.puede).length > 0,
+    },
+    {
+      clave: 'sanidad',
+      texto: 'Aplicar sanidad',
+      ruta: 'ganaderia.manga-sanidad',
+      puede: sesion.puede('ganaderia.sanidad.crear'),
+    },
+  ].filter((actividad) => actividad.puede),
 );
 </script>
 

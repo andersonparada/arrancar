@@ -7,7 +7,7 @@ import { usarCapturaDeSanidad } from './usar-captura-de-sanidad';
 export function usarMangaDeSanidad() {
   const estado = usarEstadoDeLaManga();
   const captura = usarCapturaDeSanidad(estado.jornada, estado.animalesDelLote);
-  usarRetomaDeManga(estado.iniciar, captura.recuperar);
+  usarRetomaDeManga(estado.iniciar, captura.recuperar, (actividad) => actividad === 'sanidad');
   const textoDeCierre = () =>
     `${textoParaTerminarSanidad(captura.aplicadas.value.length, captura.pendientes.value?.length ?? null)} ` +
     'Ya no se podrán agregar más aplicaciones a esta manga.';

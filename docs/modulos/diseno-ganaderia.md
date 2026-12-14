@@ -1257,11 +1257,7 @@ Pesajes históricos y archivos de básculas: **no** en GA-1 (operación no impor
 | **GAN-6** (HECHO 2026-12-09) | Reproducción: `servicios`, `diagnosticos`, `partos` (crea crías), `lactancias` (`--custom`), secado, destete; `estado-reproductivo.ts`, `indicadores-reproductivos.ts`, `fecha-probable-de-parto.ts` **+ §22.4** | backend | GAN-5 | — |
 | GAN-6c (HECHO 2026-12-09) | Manga (servicios, palpación, aretear, destete), pestaña Reproducción, Pendientes (por palpar, partos, secar, destetar, sin arete) | frontend | GAN-6, GAN-5c | — |
 | GAN-6d | **Pendiente de la revisión de GAN-6c:** `porDestetar` en `GET /ganaderia/reproduccion/pendientes` (crías a las que ya toca, con los días de destete por especie) y la lista «Crías por destetar» de Pendientes pasa a usarlo | backend + frontend | GAN-6, GAN-6c | — |
-| GAN-4c | Lotes y planes de levante, Mover, Potreros | frontend | GAN-4, GAN-2c | — |
-| **GAN-5** | `pesajes`, `pesajes_de_lote`, `ganancia-diaria.ts`, clave de captura, registrar en serie **+ §22.4** | backend | GAN-4 | — |
-| GAN-5c | **Manga** (pesaje), pestaña Pesos con gráfica, avance del plan de levante | frontend | GAN-5, GAN-4c | — |
-| **GAN-6** | Reproducción: `servicios`, `diagnosticos`, `partos` (crea crías), `lactancias` (`--custom`), secado, destete; `estado-reproductivo.ts`, `indicadores-reproductivos.ts`, `fecha-probable-de-parto.ts` **+ §22.4** | backend | GAN-5 | — |
-| GAN-6c | Manga (servicios, palpación, aretear, destete), pestaña Reproducción, Pendientes (por palpar, partos, secar, destetar, sin arete) | frontend | GAN-6, GAN-5c | — |
+| GAN-7d | **Pendiente de la unión de GAN-6c con GAN-7c (2026-12-14):** la lista «En retiro» también en la pantalla Pendientes (hoy solo está en su propia lista) | frontend | GAN-6c, GAN-7c | — |
 | **GAN-7** (HECHO 2026-12-09) | Sanidad: `aplicaciones`, retiros, `ganaderia.retiros.forzar` (la regla del retiro de carne se aplica en GAN-9) **+ §22.4** | backend | GAN-5 | — |
 | GAN-7c (HECHO 2026-12-09) | Manga (sanidad, «aplicar a todo el lote»), pestaña Sanidad, En retiro | frontend | GAN-7, GAN-5c | — |
 | **GAN-8** | Leche: `ordenos`, `entregas_de_leche`, `controles_lecheros` (con `retiro_forzado`); aviso de retiro y de consumo gravado (art. 3 num. 6 y 9) con `regimen_en_la_fecha`; `balance-de-leche.ts` con litros entregados por comprador y período **+ §22.4** | backend | GAN-7 | GP-6 |
@@ -1383,9 +1379,9 @@ pantalla Pendientes. No usa el generador (no hay recurso nuevo: son pantallas so
 
 1. **La Manga elige actividad** al prepararla (botones grandes, solo las que los permisos del usuario permiten): Pesar
    (`pesajes.crear`), Servicios y Palpación (`reproduccion.crear`), Destete (`reproduccion.crear`) y Aretear
-   (`animales.editar`). La jornada se abre con esa `actividad`; la sanidad llega con GAN-7c. La ruta y el menú piden
+   (`animales.editar`). La jornada se abre con esa `actividad`; la sanidad tiene su propia Manga (GAN-7c). La ruta y el menú piden
    `jornadas.crear` (sin él no se abre ninguna manga) en vez de `pesajes.crear`. Una dirección con una jornada de otra
-   actividad (p. ej. sanidad) avisa que todavía no se captura ahí.
+   actividad (p. ej. sanidad) avisa que no se captura en esa pantalla (la sanidad se retoma en su Manga).
 2. **Captura en serie común** (`CapturaDeSerie`): servicios y palpación se eligen escribiendo el arete (solo hembras; con lote,
    las del lote sin llamar al servidor); destete y aretear se eligen **tocando la cría de una lista** (crías del hato de la
    finca o del lote, la más grande primero, con filtro por arete, nombre o madre; en aretear, solo las sin arete). Después, lo

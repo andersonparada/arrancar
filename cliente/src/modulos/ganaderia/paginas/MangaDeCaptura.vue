@@ -33,7 +33,7 @@ const mostrar = (kilos: number): string => captura.unidad.mostrar(kilos);
         Terminar la manga
       </BotonBase>
     </EncabezadoPagina>
-    <ActividadesDeLaManga v-if="m.fase.value === 'preparando'" actual="pesaje" />
+    <ActividadesDeLaManga v-if="m.fase.value === 'preparando'" actual="manga" />
 
     <p
       v-if="m.fase.value === 'preparando' && !preparacion.puedeAbrir"
