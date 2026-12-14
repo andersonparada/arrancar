@@ -1,13 +1,15 @@
-import { and, asc, eq, inArray, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, notExists, sql } from 'drizzle-orm';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type { CicloEnMarcha, CiclosParaRepartir } from '../../aplicacion/puertos/repartos.js';
 import { ultimoDiaDelMes } from '../../dominio/meses.js';
 import { ciclos, parcelasDeCiclos } from './ciclos.tablas.js';
+import { divisionesDeCiclo } from './divisiones-de-ciclo.tablas.js';
 
 /**
  * Los ciclos que reciben la bolsa de un mes: los `en_curso` de la localidad que empezaron (siembra real o, sin ella,
  * la planeada) a más tardar el último día del mes, con el área y el factor de cada parcela. Un ciclo ya cerrado no
- * recibe: su costo real ya se liquidó. La seguridad por localidad (RLS) deja ver solo lo que el operador ve.
+ * recibe: su costo real ya se liquidó. Un ciclo nacido de una división vigente no recibe meses anteriores a ella: lo de
+ * ese periodo se reparte en el origen (§22.3). La seguridad por localidad (RLS) deja ver solo lo que el operador ve.
  */
 export class CiclosParaRepartirDrizzle implements CiclosParaRepartir {
   async enMarcha(localidadId: string, mes: string): Promise<CicloEnMarcha[]> {
@@ -36,9 +38,26 @@ export class CiclosParaRepartirDrizzle implements CiclosParaRepartir {
           eq(ciclos.localidadId, localidadId),
           eq(ciclos.estado, 'en_curso'),
           sql`coalesce(${ciclos.fechaDeSiembra}, ${ciclos.fechaDeSiembraPlaneada}) <= ${ultimoDiaDelMes(mes)}`,
+          this.sinDivisionPosterior(mes),
         ),
       )
       .orderBy(asc(ciclos.codigo));
+  }
+
+  /** Que el ciclo no sea el nuevo de una división vigente posterior al fin del mes. */
+  private sinDivisionPosterior(mes: string) {
+    return notExists(
+      transaccionEnCurso()
+        .select({ id: divisionesDeCiclo.id })
+        .from(divisionesDeCiclo)
+        .where(
+          and(
+            eq(divisionesDeCiclo.cicloNuevoId, ciclos.id),
+            eq(divisionesDeCiclo.estado, 'vigente'),
+            sql`${divisionesDeCiclo.fecha} > ${ultimoDiaDelMes(mes)}`,
+          ),
+        ),
+    );
   }
 
   private parcelasDe(cicloIds: string[]) {

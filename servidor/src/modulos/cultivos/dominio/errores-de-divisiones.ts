@@ -49,3 +49,25 @@ export class DivisionConMovimientos extends ReglaDeNegocioInfringida {
     super('El ciclo nuevo ya tiene labores, aplicaciones, costos u otros movimientos: la división no se puede anular.');
   }
 }
+
+/** El ciclo nuevo de una división no recibe movimientos de antes de ella: lo compartido se registra en el origen. */
+export class MovimientoAnteriorALaDivision extends ReglaDeNegocioInfringida {
+  readonly codigo = 'movimiento_anterior_a_la_division';
+
+  constructor(fechaDeLaDivision: string) {
+    super(
+      `Este ciclo salió de una división del ${fechaDeLaDivision}: no acepta movimientos anteriores. Regístrelos en el ciclo de origen.`,
+    );
+  }
+}
+
+/** Un movimiento dejaría con saldo negativo un rubro de un ciclo que ya se dividió (el costo trasladado ya no está). */
+export class RubroDelOrigenNegativo extends ReglaDeNegocioInfringida {
+  readonly codigo = 'rubro_del_origen_negativo';
+
+  constructor() {
+    super(
+      'El movimiento dejaría el rubro con saldo negativo en un ciclo que ya se dividió. Corríjalo con fecha posterior a la división.',
+    );
+  }
+}

@@ -80,6 +80,7 @@ export function armarDivisiones() {
     { rubroId: RUBRO_B, centavos: 50_000 },
   ]);
   const validadas: unknown[] = [];
+  const inicioDeLaEmpresa: { valor: string | null } = { valor: '2026-01-01' };
   const dependencias: DependenciasDeDivisiones = {
     unidadDeTrabajo: new UnidadDeTrabajoEnMemoria(),
     auditoria,
@@ -104,6 +105,7 @@ export function armarDivisiones() {
     repositorio: divisiones,
     consultas: divisiones,
     costos,
+    fechaDeInicio: { obtener: async () => inicioDeLaEmpresa.valor },
   };
-  return { origen, ciclos, divisiones, auxiliar, auditoria, costos, validadas, dependencias };
+  return { origen, ciclos, divisiones, auxiliar, auditoria, costos, validadas, inicioDeLaEmpresa, dependencias };
 }

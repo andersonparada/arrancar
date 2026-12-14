@@ -39,8 +39,12 @@ beforeAll(async () => {
 });
 
 /** Una factura de Q1,000.00 de costo asignada al ciclo, en el rubro dado, por el monto dado. */
-async function asignarAlCiclo(cicloId: string, monto: string, rubroId = e.rubroId): Promise<void> {
-  const { lineaId } = await registrarFactura(e, { fechaEmision: FECHA_DEL_COSTO, fechaRecepcion: FECHA_DEL_COSTO });
+async function asignarAlCiclo(
+  cicloId: string,
+  monto: string,
+  { rubroId = e.rubroId, fecha = FECHA_DEL_COSTO } = {},
+): Promise<void> {
+  const { lineaId } = await registrarFactura(e, { fechaEmision: fecha, fechaRecepcion: fecha });
   const cuerpo = cuerpoDeAsignacion(e, { origen: 'linea_de_compra', origenId: lineaId, monto, cicloId, rubroId });
   const creada = await propietario().post(RUTA_DE_ASIGNACIONES, cuerpo);
   expect(creada.estado, JSON.stringify(creada.cuerpo)).toBe(201);
@@ -63,7 +67,7 @@ async function fincaNueva(montos = { a: '100', b: '50' }) {
   expect(ciclo.estado, JSON.stringify(ciclo.cuerpo)).toBe(201);
   const cicloId = ciclo.cuerpo.id as string;
   await asignarAlCiclo(cicloId, montos.a);
-  await asignarAlCiclo(cicloId, montos.b, rubroB);
+  await asignarAlCiclo(cicloId, montos.b, { rubroId: rubroB });
   return { localidadId, parcelaId, cicloId };
 }
 
@@ -132,7 +136,7 @@ describe('dividir un ciclo', () => {
       cicloId,
       cuerpoDeDivision(parcelaId, { parcelas: [{ parcelaId, cantidad: '4000', unidad: 'm2' }] }),
     );
-    const anterior = await dividir(cicloId, cuerpoDeDivision(parcelaId, { fecha: '2026-01-01' }));
+    const anterior = await dividir(cicloId, cuerpoDeDivision(parcelaId, { fecha: '2026-03-01' }));
     const primera = await dividir(cicloId, cuerpoDeDivision(parcelaId, { codigo: 'DIV-REPETIDO' }));
     const repetido = await dividir(cicloId, cuerpoDeDivision(parcelaId, { codigo: 'DIV-REPETIDO' }));
 
@@ -182,7 +186,7 @@ describe('anular la división', () => {
   it('no se anula dos veces ni si el ciclo nuevo ya tiene costos propios', async () => {
     const { parcelaId, cicloId } = await fincaNueva();
     const division = (await dividir(cicloId, cuerpoDeDivision(parcelaId))).cuerpo;
-    await asignarAlCiclo(division.cicloNuevoId, '10');
+    await asignarAlCiclo(division.cicloNuevoId, '10', { fecha: '2026-07-05' });
 
     const conMovimientos = await propietario().post(`${RUTA}/${division.id}/anular`, { motivo: 'x' });
 

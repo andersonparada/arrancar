@@ -5,6 +5,7 @@ import type { DependenciasDeDivisiones } from '../aplicacion/casos-uso/divisione
 import { DividirCiclo } from '../aplicacion/casos-uso/divisiones/dividir-ciclo.js';
 import { DivisionesControlador } from '../http/divisiones.controlador.js';
 import { rutasDivisiones } from '../http/divisiones.rutas.js';
+import { FechaDeInicioEnMediador } from '../infraestructura/fecha-de-inicio-en-mediador.js';
 import { AuxiliarDeCostosDrizzle } from '../infraestructura/persistencia/auxiliar-de-costos.drizzle.js';
 import { ConsultasCiclosDrizzle } from '../infraestructura/persistencia/consultas-ciclos.drizzle.js';
 import { ConsultasDeDivisionesDrizzle } from '../infraestructura/persistencia/consultas-de-divisiones.drizzle.js';
@@ -29,6 +30,7 @@ function dependenciasDeDivisiones(): DependenciasDeDivisiones {
     repositorio: new RepositorioDeDivisionesDrizzle(),
     consultas: new ConsultasDeDivisionesDrizzle(),
     costos: new CostosParaDividirDrizzle(),
+    fechaDeInicio: new FechaDeInicioEnMediador(),
   };
 }
 
