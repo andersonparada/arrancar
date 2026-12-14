@@ -120,6 +120,20 @@
       "when": 1796875849459,
       "tag": "0016_cu6_funciones",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1797271317252,
+      "tag": "0017_cu6b_cargos_por_depreciacion",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1797271323514,
+      "tag": "0018_cu6b_funciones",
+      "breakpoints": true
     }
   ]
 }

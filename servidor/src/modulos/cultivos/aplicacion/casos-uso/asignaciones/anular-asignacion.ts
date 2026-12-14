@@ -2,10 +2,10 @@ import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/erro
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
 import type { Asignacion } from '../../../dominio/asignacion.js';
-import { BolsaSinSaldo } from '../../../dominio/errores-de-repartos.js';
 import type { Ciclo } from '../../../dominio/ciclo.js';
 import type { AsignacionDto, VistaDeAsignaciones } from '../../dto/asignacion.dto.js';
 import { cicloAbiertoParaLabores } from '../labores/dependencias-de-labores.js';
+import { exigirBolsaSinDeuda } from '../repartos/exigir-bolsa-sin-deuda.js';
 import {
   datosDeEventoDeAsignacion,
   exigirCostos,
@@ -51,17 +51,6 @@ export class AnularAsignacion {
     });
   }
 
-  /** Lo asignado a la bolsa que ya se repartió no se anula sin anular primero el reparto. */
-  private async exigirBolsaSinDeuda(asignacion: Asignacion): Promise<void> {
-    if (!asignacion.aBolsa) return;
-    const { bolsa } = this.dependencias;
-    const { localidadId, fecha } = asignacion.instantanea();
-    await bolsa.bloquear(localidadId);
-    const primerDia = `${fecha.slice(0, 7)}-01`;
-    if ((await bolsa.hayRepartosDesde(localidadId, primerDia)) || (await bolsa.saldoCentavos(localidadId, null)) < 0)
-      throw new BolsaSinSaldo('Lo asignado a la bolsa ya se repartió: anule primero el reparto.');
-  }
-
   private cicloAbierto(asignacion: Asignacion): Promise<Ciclo | null> {
     const { cicloId } = asignacion.instantanea();
     return cicloId === null ? Promise.resolve(null) : cicloAbiertoParaLabores(this.dependencias.ciclos, cicloId);
@@ -70,24 +59,28 @@ export class AnularAsignacion {
   /** La fila contraria del auxiliar (si había ciclo) y el aviso a los demás módulos. */
   private async revertir(operador: Operador, entrada: { ciclo: Ciclo | null; asignacion: Asignacion }) {
     const { ciclo, asignacion } = entrada;
-    await this.exigirBolsaSinDeuda(asignacion);
-    const { id, empresaId, cicloId, localidadId, rubroId, montoCentavos, anulacion } = asignacion.instantanea();
+    const { localidadId, fecha: fechaAsignada, anulacion } = asignacion.instantanea();
+    if (asignacion.aBolsa) await exigirBolsaSinDeuda(this.dependencias.bolsa, { localidadId, fecha: fechaAsignada });
     const fecha = anulacion?.fecha as string;
-    if (cicloId !== null) {
-      await this.dependencias.auxiliar.agregar({
-        empresaId: empresaId.valor,
-        cicloId,
-        localidadId,
-        fecha,
-        rubroId,
-        parcelaId: null,
-        origen: 'asignacion',
-        origenId: id.valor,
-        montoCentavos: -montoCentavos,
-        esReversa: true,
-      });
-    }
+    await this.contrariaEnElAuxiliar({ asignacion, fecha });
     const datos = datosDeEventoDeAsignacion({ empresaId: operador.empresaId, ciclo, asignacion });
     await publicarAnulacionDeAsignacion(this.dependencias, { ...datos, fecha });
+  }
+
+  private async contrariaEnElAuxiliar({ asignacion, fecha }: { asignacion: Asignacion; fecha: string }) {
+    const { id, empresaId, cicloId, localidadId, rubroId, montoCentavos } = asignacion.instantanea();
+    if (cicloId === null) return;
+    await this.dependencias.auxiliar.agregar({
+      empresaId: empresaId.valor,
+      cicloId,
+      localidadId,
+      fecha,
+      rubroId,
+      parcelaId: null,
+      origen: 'asignacion',
+      origenId: id.valor,
+      montoCentavos: -montoCentavos,
+      esReversa: true,
+    });
   }
 }
