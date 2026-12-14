@@ -7,6 +7,7 @@ import {
   RentaFueraDelContrato,
 } from './errores-de-renta-en-especie.js';
 import { exigirMesYaEmpezado, exigirRentaValida, montoDeRentaEnCentavos, primerDiaDelMes } from './renta-en-especie.js';
+import { periodoDeRenta } from './periodo-de-renta.js';
 import { exigirContratoDeRenta, exigirDentroDeLoPactado } from './reglas-de-renta-en-especie.js';
 import type { ContratoDeRenta } from '../../core/contratos/parcelas.contratos.js';
 
@@ -150,5 +151,27 @@ describe('avisosDeRentaEnEspecie', () => {
     expect(avisos[0]).toMatchObject({ codigo: 'renta_en_especie_sin_devengar' });
     expect(avisos[0]?.mensaje).toContain('El costo de este ciclo no incluye la renta en especie del contrato 1 (maíz)');
     expect(avisosDeRentaEnEspecie(contratos, new Set(['a', 'b']))).toEqual([]);
+  });
+});
+
+describe('periodoDeRenta', () => {
+  const inicio = { fechaDeInicio: '2026-03-15' };
+
+  it.each([
+    { periodicidad: 'mensual', mes: '2026-05-01', desde: '2026-05-01', hasta: '2026-05-01' },
+    { periodicidad: 'bimestral', mes: '2026-04-01', desde: '2026-03-01', hasta: '2026-04-01' },
+    { periodicidad: 'trimestral', mes: '2026-06-01', desde: '2026-06-01', hasta: '2026-08-01' },
+    { periodicidad: 'anual', mes: '2027-02-01', desde: '2026-03-01', hasta: '2027-02-01' },
+    { periodicidad: 'anual', mes: '2027-03-01', desde: '2027-03-01', hasta: '2028-02-01' },
+  ])('$periodicidad: el mes $mes cae en el período $desde a $hasta', ({ periodicidad, mes, desde, hasta }) => {
+    expect(periodoDeRenta({ ...inicio, periodicidad }, mes)).toEqual({ desde, hasta });
+  });
+
+  it('por cosecha, única o sin periodicidad es todo el contrato', () => {
+    for (const periodicidad of ['por_cosecha', 'unica', null])
+      expect(periodoDeRenta({ ...inicio, periodicidad }, '2027-09-01')).toEqual({
+        desde: '2026-03-01',
+        hasta: '9999-12-01',
+      });
   });
 });

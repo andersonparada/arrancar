@@ -2022,3 +2022,9 @@ Aplicaciones de insumos con salida de Inventarios, carencia, dosis y avisos; rec
   (ciclos y bolsa) más lo nuevo no pasa de `cantidadPorPeriodo` (`renta_excede_lo_pactado`; con un candado de la base por contrato y mes
   contra la carrera; el porcentaje no tiene tope); devengar exige también `parcelas.contratos.ver` y su módulo activo
   (`sin_permiso_del_origen`), y el aviso de R-11 de los costos solo sale a quien lo tiene.
+- Corrección de la revisión de Opus (2026-12-14, decisión del programador sin consulta: **revisar con el contador-guatemala**): el
+  tope de `cantidadPorPeriodo` de la renta en cantidad se acumula por **período de la periodicidad del contrato**, contado desde el mes de
+  inicio (`dominio/periodo-de-renta.ts`: mensual 1 mes, bimestral 2, trimestral 3, semestral 6, anual 12; `por_cosecha`, `unica` o sin
+  periodicidad = todo el contrato). Así un contrato anual de 100 qq no admite 100 qq en cada mes. El aviso `parcelas.contrato_por_cambiar`
+  (`ContratoQueQuedara`) lleva ahora `periodicidad`, y editarla también se revisa contra lo ya devengado. Pendiente del contador: si en
+  `por_cosecha` el tope debe ser por ciclo y no por todo el contrato.

@@ -50,8 +50,8 @@ export function exigirContratoDeRenta(
 }
 
 /**
- * Con renta en cantidad, lo devengado en el mes entre todos los destinos (ciclos y bolsa) más lo nuevo no pasa de lo que
- * el contrato pacta por período. El porcentaje no tiene tope: depende de la cosecha.
+ * Con renta en cantidad, lo devengado en el período de su periodicidad (mensual, anual, por cosecha…) entre todos los destinos (ciclos y bolsa) más lo nuevo no pasa de lo que
+ * el contrato pacta por período. El porcentaje no tiene tope: depende de la cosecha. `yaDevengada` es la suma del período (`periodoDeRenta`).
  * @throws RentaExcedeLoPactado si se pasa.
  */
 export function exigirDentroDeLoPactado(

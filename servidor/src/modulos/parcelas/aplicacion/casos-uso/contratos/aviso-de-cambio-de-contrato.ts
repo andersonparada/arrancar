@@ -77,6 +77,7 @@ function avisarCambioDeContrato(
     quedara: {
       clase: c.clase,
       formaDeRenta: c.formaDeRenta,
+      periodicidad: c.periodicidad,
       cantidadPorPeriodo: c.cantidadPorPeriodo,
       fechaDeInicio: c.fechaDeInicio,
       ultimoDia: ultimoDiaDe(c.fechaDeFin, c.fechaDeTerminacion),

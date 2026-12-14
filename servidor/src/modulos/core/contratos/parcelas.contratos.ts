@@ -28,6 +28,7 @@ export interface ContratoDeRenta {
 export interface ContratoQueQuedara {
   clase: string;
   formaDeRenta: string | null;
+  periodicidad: string | null;
   cantidadPorPeriodo: string | null;
   fechaDeInicio: string;
   /** El último día en que regirá: el menor entre su fin pactado y su terminación; nulo si es indefinido. */

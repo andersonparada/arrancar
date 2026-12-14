@@ -81,10 +81,16 @@ export class AsignacionesEnMemoria implements RepositorioDeAsignaciones, Consult
       );
   }
 
-  async cantidadDevengadaDelMes(renta: { contratoId: string; mes: string }): Promise<string> {
+  async cantidadDevengadaEnPeriodo(renta: { contratoId: string; desde: string; hasta: string }): Promise<string> {
     const total = this.guardadas
       .map((asignacion) => asignacion.instantanea())
-      .filter((p) => p.estado === 'vigente' && p.renta?.contratoId === renta.contratoId && p.renta.mes === renta.mes)
+      .filter(
+        (p) =>
+          p.estado === 'vigente' &&
+          p.renta?.contratoId === renta.contratoId &&
+          p.renta.mes >= renta.desde &&
+          p.renta.mes <= renta.hasta,
+      )
       .reduce((suma, p) => suma + cantidadEnDiezmilesimas(p.renta?.cantidad ?? '0'), 0n);
     return `${total / 10000n}.${String(total % 10000n).padStart(4, '0')}`;
   }

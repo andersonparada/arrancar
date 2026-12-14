@@ -14,6 +14,7 @@ const renta = (cambios: Partial<RentaVigenteDeContrato> = {}): RentaVigenteDeCon
 const quedara = (cambios: Partial<ContratoQueQuedara> = {}): ContratoQueQuedara => ({
   clase: 'arrendamiento',
   formaDeRenta: 'especie_cantidad',
+  periodicidad: 'mensual',
   cantidadPorPeriodo: '10',
   fechaDeInicio: '2026-01-01',
   ultimoDia: '2026-12-31',
@@ -59,5 +60,20 @@ describe('exigirRentaSinAfectar', () => {
     expect(() =>
       exigirRentaSinAfectar([renta({ cantidad: '500' })], quedara({ formaDeRenta: 'especie_porcentaje' })),
     ).not.toThrow();
+  });
+
+  it('el tope es por período de la periodicidad: un contrato anual no admite 100 en cada mes', () => {
+    const anual = quedara({ periodicidad: 'anual', cantidadPorPeriodo: '100' });
+    const dosMeses = [renta({ cantidad: '100' }), renta({ cantidad: '100', mes: '2026-06-01' })];
+
+    expect(() => exigirRentaSinAfectar(dosMeses, anual)).toThrow(ContratoConRentaDevengada);
+    expect(() => exigirRentaSinAfectar(dosMeses, quedara({ cantidadPorPeriodo: '100' }))).not.toThrow();
+  });
+
+  it('cambiar la periodicidad a una más larga puede dejar la renta sin sustento', () => {
+    const rentas = [renta({ cantidad: '10' }), renta({ cantidad: '10', mes: '2026-06-01' })];
+    expect(() => exigirRentaSinAfectar(rentas, quedara({ periodicidad: 'bimestral' }))).toThrow(
+      ContratoConRentaDevengada,
+    );
   });
 });

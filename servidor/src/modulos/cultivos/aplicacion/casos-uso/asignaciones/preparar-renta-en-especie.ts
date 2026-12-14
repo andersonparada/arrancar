@@ -5,6 +5,7 @@ import { exigirFecha } from '../../../dominio/datos-de-ciclo.js';
 import { RentaYaDevengada } from '../../../dominio/errores-de-renta-en-especie.js';
 import type { FechaDeAsignacion } from '../../../dominio/fecha-de-asignacion.js';
 import { exigirMesYaEmpezado, montoDeRentaEnCentavos, primerDiaDelMes } from '../../../dominio/renta-en-especie.js';
+import { periodoDeRenta } from '../../../dominio/periodo-de-renta.js';
 import { exigirContratoDeRenta, exigirDentroDeLoPactado } from '../../../dominio/reglas-de-renta-en-especie.js';
 import type { AvisoDeAsignacion, SolicitudDeRentaEnEspecie } from '../../dto/asignacion.dto.js';
 import type { ContratoDeRenta } from '../../../../core/contratos/parcelas.contratos.js';
@@ -71,7 +72,7 @@ export class PreparadorDeRentaEnEspecie {
     const { contratoId } = contrato;
     if (await repositorio.existeRentaVigente({ contratoId, mes, cicloId: solicitud.cicloId, localidadId }))
       throw new RentaYaDevengada();
-    const yaDevengada = await repositorio.cantidadDevengadaDelMes({ contratoId, mes });
+    const yaDevengada = await repositorio.cantidadDevengadaEnPeriodo({ contratoId, ...periodoDeRenta(contrato, mes) });
     exigirDentroDeLoPactado(contrato, { yaDevengada, cantidad: solicitud.cantidad });
   }
 

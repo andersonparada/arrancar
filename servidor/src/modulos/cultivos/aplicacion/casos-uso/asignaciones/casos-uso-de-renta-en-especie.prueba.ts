@@ -214,6 +214,13 @@ describe('RegistrarRentaEnEspecie', () => {
     });
   });
 
+  it('con renta anual el tope es de todo el año, no de cada mes', async () => {
+    contratos.contrato = { ...contratoEnEspecie(), periodicidad: 'anual' };
+    await registrar({ cantidad: '10', mes: '2026-05-01' });
+
+    await expect(registrar({ cantidad: '1', mes: '2026-06-01' })).rejects.toBeInstanceOf(RentaExcedeLoPactado);
+  });
+
   it('rechaza cantidades o valores mal escritos y un monto menor que un centavo', async () => {
     await expect(registrar({ cantidad: '1,5' })).rejects.toBeInstanceOf(AsignacionInvalida);
     await expect(registrar({ valorUnitario: '0.000001' })).rejects.toBeInstanceOf(AsignacionInvalida);
