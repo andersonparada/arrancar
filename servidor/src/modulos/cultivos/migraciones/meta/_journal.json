@@ -162,6 +162,13 @@
       "when": 1797287183293,
       "tag": "0022_cu7_carencia_del_ciclo",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1797288860255,
+      "tag": "0023_cu7_cosechado_del_ciclo",
+      "breakpoints": true
     }
   ]
 }

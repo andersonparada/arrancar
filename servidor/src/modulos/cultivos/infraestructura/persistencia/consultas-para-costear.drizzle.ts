@@ -1,9 +1,7 @@
 import { and, eq, inArray, sql } from 'drizzle-orm';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type { ConsultasParaCostear, CostosParaCosechar } from '../../aplicacion/puertos/cosechas.js';
-import { cosechas } from './cosechas.tablas.js';
 import { costosDelCiclo, ORIGENES_DE_CARGO } from './costos-del-ciclo.tablas.js';
-import { renglonesDeCosecha } from './renglones-de-cosecha.tablas.js';
 import { renglonesDePresupuesto } from './presupuesto.tablas.js';
 
 const enCentavos = sql<string>`coalesce(sum(round(${costosDelCiclo.monto} * 100)), 0)`;
@@ -57,19 +55,11 @@ export class ConsultasParaCostearDrizzle implements ConsultasParaCostear {
       .where(eq(renglonesDePresupuesto.cicloId, cicloId));
   }
 
-  /** Lo cosechado y vigente que cuenta en la producción, en la unidad base, con cuatro decimales. */
+  /** Lo cosechado y vigente que cuenta en la producción, en la unidad base, sin el alcance de bodegas de quien registra. */
   private async cosechadoQueCuenta(cicloId: string): Promise<string> {
-    const [fila] = await transaccionEnCurso()
-      .select({ cantidad: sql<string>`coalesce(sum(${renglonesDeCosecha.cantidad}), 0)::numeric(14,4)::text` })
-      .from(renglonesDeCosecha)
-      .innerJoin(cosechas, eq(cosechas.id, renglonesDeCosecha.cosechaId))
-      .where(
-        and(
-          eq(cosechas.cicloId, cicloId),
-          eq(cosechas.estado, 'vigente'),
-          eq(renglonesDeCosecha.cuentaEnProduccion, true),
-        ),
-      );
-    return fila?.cantidad ?? '0.0000';
+    const resultado = await transaccionEnCurso().execute(
+      sql`select cultivos.cosechado_del_ciclo(${cicloId}::uuid)::text as cantidad`,
+    );
+    return (resultado.rows[0] as { cantidad: string } | undefined)?.cantidad ?? '0.0000';
   }
 }

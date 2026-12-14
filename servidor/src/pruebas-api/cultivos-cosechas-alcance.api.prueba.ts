@@ -192,3 +192,28 @@ describe('carencia para quien no ve la bodega de los insumos', () => {
     expect(creada.cuerpo.avisos.map((a: { codigo: string }) => a.codigo)).toContain('carencia');
   });
 });
+
+describe('costo provisional para quien no ve las bodegas de las cosechas anteriores', () => {
+  it('sale igual que para el propietario', async () => {
+    const otraBodega = await crearBodega(propietario);
+    const soloOtra = await usuarioDe('Solootra', [
+      ...['ver', 'crear'].map((a) => `cultivos.cosechas.${a}`),
+      'cultivos.ciclos.ver',
+      'cultivos.costos.ver',
+    ]);
+    await asignarBodegas(soloOtra, [otraBodega]);
+    const costoDeLaSegunda = async (quien: ClienteApi): Promise<string> => {
+      const cicloId = await cicloConInsumo();
+      const primera = await propietario.post(RUTA_COSECHAS, cuerpoDeCosecha(cicloId));
+      expect(primera.estado, JSON.stringify(primera.cuerpo)).toBe(201);
+      const segunda = await quien.post(RUTA_COSECHAS, cuerpoDeCosecha(cicloId, { bodegaId: otraBodega }));
+      expect(segunda.estado, JSON.stringify(segunda.cuerpo)).toBe(201);
+      return segunda.cuerpo.costoTotal as string;
+    };
+
+    const delPropietario = await costoDeLaSegunda(propietario);
+    const delLimitado = await costoDeLaSegunda(soloOtra);
+
+    expect(delLimitado).toBe(delPropietario);
+  });
+});
