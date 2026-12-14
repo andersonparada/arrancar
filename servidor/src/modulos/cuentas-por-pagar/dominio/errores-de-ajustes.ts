@@ -1,11 +1,11 @@
 import { DatoInvalido, ReglaDeNegocioInfringida } from '../../core/compartido/dominio/errores.js';
-import { fechaLegible, quetzales } from './avisos.js';
+import { fechaLegible, montoEnMoneda } from './avisos.js';
 
 export class AjusteMayorQueElSaldoLibre extends DatoInvalido {
   readonly codigo = 'ajuste_mayor_que_el_saldo_libre';
 
-  constructor(etiqueta: string, saldoLibreCentavos: number) {
-    super(`La nota ${etiqueta} solo tiene ${quetzales(saldoLibreCentavos)} a favor.`, { campo: 'monto' });
+  constructor(etiqueta: string, saldoLibreCentavos: number, moneda?: string) {
+    super(`La nota ${etiqueta} solo tiene ${montoEnMoneda(saldoLibreCentavos, moneda)} a favor.`, { campo: 'monto' });
   }
 }
 
@@ -29,9 +29,9 @@ export class NotaPendienteNoSeAjusta extends ReglaDeNegocioInfringida {
 export class DiferenciaMenorSobreElTope extends DatoInvalido {
   readonly codigo = 'diferencia_menor_sobre_el_tope';
 
-  constructor(topeCentavos: number) {
+  constructor(topeCentavos: number, moneda?: string) {
     super(
-      `Una diferencia menor llega hasta ${quetzales(topeCentavos)} (configuración de la empresa); para más, elija otra causa.`,
+      `Una diferencia menor llega hasta ${montoEnMoneda(topeCentavos, moneda)} (configuración de la empresa); para más, elija otra causa.`,
       { campo: 'monto' },
     );
   }

@@ -2,12 +2,12 @@ import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { apiSolicitudes, type Solicitud } from '../../servicios/solicitudes.api';
 import { usarBajaDeRegistro } from '../comunes/usar-baja-de-registro';
 import { formatearNumeroDeComprobante } from '../comunes/numero-de-comprobante';
-import { resumenDeAprobar, textoDeAprobada } from './detalles-de-solicitud';
+import { resumenDeAprobar, textoDeAprobada, type SolicitudConMoneda } from './detalles-de-solicitud';
 
 const numeroDe = (solicitud: Solicitud): string => formatearNumeroDeComprobante(solicitud) ?? '';
 
 /** Pide confirmar con el resumen de lo que pasará, aprueba y avisa; el error del servidor se muestra tal cual. */
-async function aprobarConResumen(solicitud: Solicitud, alTerminar: () => Promise<void>): Promise<void> {
+async function aprobarConResumen(solicitud: SolicitudConMoneda, alTerminar: () => Promise<void>): Promise<void> {
   const avisos = usarAvisos();
   const confirmado = await avisos.confirmar({
     titulo: `Aprobar la solicitud ${numeroDe(solicitud)}`,
@@ -28,7 +28,7 @@ async function aprobarConResumen(solicitud: Solicitud, alTerminar: () => Promise
  * cancelar (piden el motivo) y registrar la referencia del banco. Todo recarga la bandeja al terminar.
  */
 export function usarResolucionesDeSolicitud(alTerminar: () => Promise<void>) {
-  const aprobar = (solicitud: Solicitud) => aprobarConResumen(solicitud, alTerminar);
+  const aprobar = (solicitud: SolicitudConMoneda) => aprobarConResumen(solicitud, alTerminar);
 
   const rechazo = usarBajaDeRegistro<Solicitud>({
     ejecutar: (solicitud, { motivo }) => apiSolicitudes.rechazar(solicitud.id, motivo),

@@ -4,6 +4,8 @@ export interface FiltroDeNotasSinAplicar {
   /** `AAAA-MM-DD`. */
   corte: string;
   cuentaBancariaId?: string;
+  /** Solo las notas de cuentas de esta moneda; sin ella, todas (la conciliación de R1 pide `GTQ`). */
+  moneda?: string;
 }
 
 /** Una nota de débito marcada para Cuentas por pagar a la que, al corte, todavía le queda algo por aplicar. */
@@ -11,6 +13,8 @@ export interface NotaSinAplicar {
   movimientoId: string;
   cuentaBancariaId: string;
   cuenta: string;
+  /** La moneda de la cuenta: `monto`, `aplicado` y lo que falta están en ella. */
+  moneda: string;
   fecha: string;
   numero: number | null;
   referencia: string | null;

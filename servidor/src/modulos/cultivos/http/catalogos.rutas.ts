@@ -48,6 +48,7 @@ export function rutasDeCatalogos(obtener: ObtenerCatalogosDeCultivos): FastifyPl
           presupuesto:
             tieneAlguno(solicitud, ['cultivos.ciclos.editar']) && tieneAlguno(solicitud, ['cultivos.costos.ver']),
           labores: tieneAlguno(solicitud, PERMISOS_DE_LABORES),
+          asignaciones: tieneAlguno(solicitud, ['cultivos.asignaciones.ver', 'cultivos.asignaciones.crear']),
         };
         if (!Object.values(pedidas).some(Boolean)) throw new AccesoDenegado();
         return obtener.ejecutar(operadorDe(solicitud), pedidas);

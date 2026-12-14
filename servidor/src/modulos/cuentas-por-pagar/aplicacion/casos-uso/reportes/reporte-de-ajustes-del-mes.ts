@@ -41,12 +41,13 @@ export interface SolicitudDeAjustesDelMes {
 }
 
 interface Sumable {
-  monto: string;
+  montoEnQuetzales: string;
 }
 
+/** La cantidad y la suma en quetzales (los equivalentes guardados): R8 nunca suma montos de monedas distintas. */
 const sumaDe = (filas: readonly Sumable[]) => ({
   cantidad: filas.length,
-  monto: deCentavos(filas.reduce((total, fila) => total + aCentavos(fila.monto), 0)),
+  monto: deCentavos(filas.reduce((total, fila) => total + aCentavos(fila.montoEnQuetzales), 0)),
 });
 
 /** Los ajustes vigentes agrupados por causa (y su efecto), en el orden en que aparecen. */
@@ -73,7 +74,7 @@ interface LoLeido {
 }
 
 const deDocumentos = (filas: readonly FilaDeDocumentoRevertidoDto[]) =>
-  sumaDe(filas.map(({ total }) => ({ monto: total })));
+  sumaDe(filas.map(({ totalEnQuetzales }) => ({ montoEnQuetzales: totalEnQuetzales })));
 
 /** Las cinco secciones con sus totales. */
 function armarReporte(mes: string, leido: LoLeido): ReporteDeAjustesDelMesDto {

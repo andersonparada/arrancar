@@ -3,7 +3,7 @@ import { useRoute, useRouter } from 'vue-router';
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { usarIntercambio } from '@/modulos/core/composables/intercambio/usar-intercambio';
 import { apiSaldosIniciales, type SaldoInicial } from '../../servicios/saldos-iniciales.api';
-import { situacionDeLaCarga } from './detalles-de-saldo-inicial';
+import { diaDeCorte, situacionDeLaCarga } from './detalles-de-saldo-inicial';
 import { usarCuadreDeSaldosIniciales } from './usar-cuadre-de-saldos-iniciales';
 import { usarEliminacionDeSaldoInicial } from './usar-eliminacion-de-saldo-inicial';
 import { usarFormularioDeSaldoInicial } from './usar-formulario-de-saldo-inicial';
@@ -43,5 +43,6 @@ export function usarSaldosIniciales() {
   usarCorreccionDesdeEnlace(formulario.corregir);
 
   const situacion = computed(() => (lista.carga.value ? situacionDeLaCarga(lista.carga.value) : null));
-  return { ...lista, cuadre, situacion, formulario, eliminacion, intercambio, intercambioDelCuadre };
+  const fechaDeCorte = computed(() => diaDeCorte(lista.carga.value?.fechaDeInicio ?? null));
+  return { ...lista, cuadre, situacion, fechaDeCorte, formulario, eliminacion, intercambio, intercambioDelCuadre };
 }

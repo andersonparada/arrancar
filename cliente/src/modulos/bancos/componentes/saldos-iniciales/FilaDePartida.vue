@@ -7,6 +7,7 @@ import {
   montoConSigno,
   tituloDePartida,
 } from '../../composables/saldos-iniciales/detalles-de-partida';
+import { usarMonedaDeLaCuenta } from '../../composables/comunes/moneda-inyectada';
 import { insigniasDePartida } from '../../composables/saldos-iniciales/grupos-de-partidas';
 import type { PartidaDeApertura } from '../../servicios/tipos-de-saldos-iniciales';
 
@@ -15,6 +16,7 @@ import type { PartidaDeApertura } from '../../servicios/tipos-de-saldos-iniciale
  * que el servidor dice que se puede (`puedeCorregir`, `puedeEliminar`, `puedeAnular`) y el permiso del usuario.
  */
 const props = defineProps<{ partida: PartidaDeApertura; avisos: string[] }>();
+const moneda = usarMonedaDeLaCuenta();
 const emit = defineEmits<{ corregir: []; eliminar: []; anular: [] }>();
 const insignias = computed(() => insigniasDePartida(props.partida));
 const tachada = computed(() => props.partida.anulada || props.partida.revertida);
@@ -34,14 +36,14 @@ const tachada = computed(() => props.partida.anulada || props.partida.revertida)
           </InsigniaBase>
         </p>
         <dl class="mt-1 flex flex-wrap gap-x-4 gap-y-0.5 text-sm text-tierra-600 dark:text-tierra-300">
-          <div v-for="detalle in detallesDePartida(partida)" :key="detalle.etiqueta" class="min-w-0">
+          <div v-for="detalle in detallesDePartida(partida, moneda)" :key="detalle.etiqueta" class="min-w-0">
             <dt class="inline text-xs text-tierra-500">{{ detalle.etiqueta }}:</dt>
             <dd class="inline break-words">{{ detalle.valor }}</dd>
           </div>
         </dl>
       </div>
       <p class="shrink-0 font-semibold tabular-nums" :class="tachada ? 'line-through opacity-70' : ''">
-        {{ montoConSigno(partida) }}
+        {{ montoConSigno(partida, moneda) }}
       </p>
     </div>
     <p

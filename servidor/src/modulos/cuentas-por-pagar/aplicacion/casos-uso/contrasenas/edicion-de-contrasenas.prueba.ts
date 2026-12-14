@@ -21,6 +21,7 @@ import { AgregarDocumentosAContrasena } from './agregar-documentos-a-contrasena.
 import { CrearContrasena } from './crear-contrasena.js';
 import { EditarContrasena } from './editar-contrasena.js';
 import { QuitarDocumentoDeContrasena } from './quitar-documento-de-contrasena.js';
+import { TiposDeCambioEnMemoria } from '../../../pruebas/dobles-de-moneda.js';
 
 const operador = operadorDePrueba();
 let documentos: DocumentosEnMemoria;
@@ -47,7 +48,13 @@ beforeEach(() => {
     contrasenas,
     umbral: new UmbralFijo(),
   };
-  const compartidas = { documentos, consultas, repositorio: contrasenas, fechasDeEntrada: fechas };
+  const compartidas = {
+    documentos,
+    consultas,
+    repositorio: contrasenas,
+    fechasDeEntrada: fechas,
+    tiposDeCambio: new TiposDeCambioEnMemoria(),
+  };
   crear = new CrearContrasena({
     ...comunes,
     ...compartidas,

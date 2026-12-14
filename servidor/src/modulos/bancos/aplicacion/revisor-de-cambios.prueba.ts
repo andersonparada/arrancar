@@ -29,10 +29,12 @@ beforeEach(() => {
 });
 
 describe('RevisorDeCambios', () => {
-  it('un movimiento sin origen ni marca pasa sin avisar a nadie, aunque el módulo esté inactivo', async () => {
+  it('un movimiento sin origen ni marca también avisa (Cultivos lo frena si tiene costos asignados), aunque el módulo esté inactivo', async () => {
     await revisor(false).revisar(operador, { movimiento: movimiento(), cambio: 'eliminar' });
 
-    expect(avisos.recibidos).toEqual([]);
+    expect(avisos.recibidos).toMatchObject([
+      { movimientoId: 'movimiento-1', moduloDeOrigen: null, cambio: 'eliminar' },
+    ]);
   });
 
   it('con origen avisa con el cambio, la forma de anulación, el motivo y la fecha', async () => {

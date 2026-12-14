@@ -71,5 +71,14 @@ export const VENTANAS_CULTIVOS = {
     titulo: 'Aplicaciones',
     descripcion: 'Los insumos aplicados, con su carencia. Para corregir una, anúlela y regístrela de nuevo.',
   },
+  asignarCostos: {
+    titulo: 'Asignar costos',
+    descripcion:
+      'Las compras y los pagos que todavía no son costo de un cultivo. Elija a qué ciclo, o a la bolsa común, se cargan.',
+  },
+  asignaciones: {
+    titulo: 'Asignaciones',
+    descripcion: 'Los costos ya cargados a ciclos o a la bolsa común. Para corregir una, anúlela y asígnela de nuevo.',
+  },
   // generador: ventanas
 } as const;

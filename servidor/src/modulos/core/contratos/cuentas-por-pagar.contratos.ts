@@ -108,7 +108,10 @@ declare module '../eventos/bus-eventos.js' {
       proveedorId: string;
       serie: string | null;
       numero: string;
+      /** En la moneda del documento. */
       montoCentavos: number;
+      /** Lo que vale en quetzales al tipo del ajuste: es lo que Contabilidad asienta. */
+      montoEnQuetzalesCentavos: number;
       fecha: string;
       causa: 'no_recuperable' | 'diferencia_menor' | 'compensado_con_otra_cuenta';
       efecto: 'perdida' | 'transitoria' | 'ingreso';
@@ -141,7 +144,10 @@ declare module '../eventos/bus-eventos.js' {
       forma: FormaDePagoEnContrato;
       fecha: string;
       posfechado: boolean;
+      /** En la moneda de los cargos. */
       montoCentavos: number;
+      /** Lo que liquida en quetzales: es lo que Contabilidad asienta (el banco y Proveedores). */
+      montoEnQuetzalesCentavos: number;
       movimientoId: string | null;
       cuentaBancariaId: string | null;
       retiroId: string | null;

@@ -9,7 +9,7 @@ import {
 import type { FilaDeSaldo } from '../../servicios/tipos-de-reportes';
 
 /** Una fila de la tabla de saldos; `ficha` la pinta como subrenglón de un NIT con varias fichas. */
-defineProps<{ fila: FilaDeSaldo; corte: string; ficha?: boolean }>();
+defineProps<{ fila: FilaDeSaldo; corte: string; ficha?: boolean; moneda?: string }>();
 </script>
 
 <template>
@@ -28,15 +28,20 @@ defineProps<{ fila: FilaDeSaldo; corte: string; ficha?: boolean }>();
       </span>
     </th>
     <td v-for="tramo in tramosDe(fila)" :key="tramo.clave" class="px-3 py-2 text-right tabular-nums">
-      {{ formatearMonto(tramo.monto) }}
+      {{ formatearMonto(tramo.monto, moneda) }}
     </td>
-    <td class="px-3 py-2 text-right tabular-nums">{{ formatearMonto(fila.totalCargos) }}</td>
-    <td class="px-3 py-2 text-right tabular-nums">{{ formatearMonto(fila.saldosAFavor) }}</td>
-    <td class="px-3 py-2 text-right font-semibold tabular-nums">{{ formatearMonto(fila.saldoNeto) }}</td>
-    <td class="px-3 py-2 text-right tabular-nums">{{ formatearMonto(fila.comprometido) }}</td>
+    <td class="px-3 py-2 text-right tabular-nums">{{ formatearMonto(fila.totalCargos, moneda) }}</td>
+    <td class="px-3 py-2 text-right tabular-nums">{{ formatearMonto(fila.saldosAFavor, moneda) }}</td>
+    <td class="px-3 py-2 text-right font-semibold tabular-nums">
+      {{ formatearMonto(fila.saldoNeto, moneda) }}
+      <span v-if="fila.equivalenteEnQuetzales" class="block text-xs font-normal text-tierra-500 dark:text-tierra-300">
+        ≈ {{ formatearMonto(fila.equivalenteEnQuetzales, 'GTQ') }}
+      </span>
+    </td>
+    <td class="px-3 py-2 text-right tabular-nums">{{ formatearMonto(fila.comprometido, moneda) }}</td>
     <td class="px-3 py-2 text-right tabular-nums">
-      {{ fila.disponible === null ? '—' : formatearMonto(fila.disponible) }}
+      {{ fila.disponible === null ? '—' : formatearMonto(fila.disponible, moneda) }}
     </td>
-    <td class="px-3 py-2 text-right tabular-nums">{{ formatearMonto(fila.sinAutorizar) }}</td>
+    <td class="px-3 py-2 text-right tabular-nums">{{ formatearMonto(fila.sinAutorizar, moneda) }}</td>
   </tr>
 </template>

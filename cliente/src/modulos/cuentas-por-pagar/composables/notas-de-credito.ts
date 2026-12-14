@@ -52,6 +52,8 @@ export const OPCIONES_DE_ESTADO_DE_NOTA: { valor: EstadoBuscado; texto: string }
 export interface SaldoAFavorDeProveedor {
   proveedorId: string;
   proveedorNombre: string;
+  /** La moneda de las notas sumadas: nunca se suma una moneda con otra. */
+  moneda: string;
   /** Texto con dos decimales. */
   saldo: string;
   notas: number;
@@ -59,23 +61,45 @@ export interface SaldoAFavorDeProveedor {
 
 const aCentavos = (monto: string): number => Math.round(Number(monto) * 100);
 
-/** El saldo a favor de las notas dadas, sumado por proveedor y ordenado por nombre; sin saldo libre no cuenta. */
+/**
+ * El saldo a favor de las notas dadas, sumado por proveedor y por moneda y ordenado por nombre (y moneda); sin saldo
+ * libre no cuenta.
+ */
+type Grupo = { proveedorId: string; nombre: string; moneda: string; centavos: number; notas: number };
+
+/** Suma una nota al grupo de su proveedor y moneda (lo crea si no existe). */
+function sumarAlGrupo(grupos: Map<string, Grupo>, nota: DocumentoPorPagar, centavos: number): void {
+  const moneda = nota.moneda ?? 'GTQ';
+  const clave = `${nota.proveedorId}|${moneda}`;
+  const actual = grupos.get(clave) ?? {
+    proveedorId: nota.proveedorId,
+    nombre: nota.proveedorNombre,
+    moneda,
+    centavos: 0,
+    notas: 0,
+  };
+  grupos.set(clave, { ...actual, centavos: actual.centavos + centavos, notas: actual.notas + 1 });
+}
+
 export function saldosAFavorPorProveedor(notas: DocumentoPorPagar[]): SaldoAFavorDeProveedor[] {
-  const porProveedor = new Map<string, { nombre: string; centavos: number; notas: number }>();
+  const grupos = new Map<string, Grupo>();
   for (const nota of notas) {
     const centavos = aCentavos(nota.saldo);
-    if (nota.estado === 'anulado' || centavos <= 0) continue;
-    const actual = porProveedor.get(nota.proveedorId) ?? { nombre: nota.proveedorNombre, centavos: 0, notas: 0 };
-    porProveedor.set(nota.proveedorId, { ...actual, centavos: actual.centavos + centavos, notas: actual.notas + 1 });
+    if (nota.estado !== 'anulado' && centavos > 0) sumarAlGrupo(grupos, nota, centavos);
   }
-  return [...porProveedor.entries()]
-    .map(([proveedorId, { nombre, centavos, notas: cantidad }]) => ({
+  return [...grupos.values()]
+    .map(({ proveedorId, nombre, moneda, centavos, notas: cantidad }) => ({
       proveedorId,
       proveedorNombre: nombre,
+      moneda,
       saldo: (centavos / 100).toFixed(2),
       notas: cantidad,
     }))
-    .sort((a, b) => a.proveedorNombre.localeCompare(b.proveedorNombre, 'es', { sensitivity: 'base' }));
+    .sort(
+      (a, b) =>
+        a.proveedorNombre.localeCompare(b.proveedorNombre, 'es', { sensitivity: 'base' }) ||
+        a.moneda.localeCompare(b.moneda),
+    );
 }
 
 /** Los montos de una tarjeta: total, lo aplicado y lo ajustado (el saldo libre va aparte, destacado). */

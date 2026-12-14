@@ -17,6 +17,7 @@ const aContrasenaPorPagar = (fila: Fila): ContrasenaPorPagar => ({
   numero: numeroDeContrasena(Number(fila.numero), Number(fila.anio_de_numero)),
   proveedorId: String(fila.proveedor_id),
   proveedorNombre: String(fila.proveedor_nombre),
+  moneda: String(fila.moneda),
   fecha: String(fila.fecha),
   pagoPrometido: String(fila.pago_prometido),
   vence: fila.vence === null ? null : String(fila.vence),
@@ -39,7 +40,7 @@ export async function contrasenasPorPagar(
   const { rows } = await transaccion.execute(sql`
     with ${saldosAlCorte({ empresaId, corte: hoy, fechaDeInicio, proveedorId })}
     select c.id::text as id, c.numero, c.anio_de_numero, c.proveedor_id::text as proveedor_id,
-           t.nombre_mostrar as proveedor_nombre, c.fecha::text as fecha, c.fecha_de_pago::text as pago_prometido,
+           t.nombre_mostrar as proveedor_nombre, c.moneda, c.fecha::text as fecha, c.fecha_de_pago::text as pago_prometido,
            (min(s.vencimiento) filter (where s.saldo > 0))::text as vence,
            count(*) filter (where s.saldo > 0)::int as documentos_con_saldo,
            coalesce(sum(s.saldo), 0)::text as saldo,

@@ -15,7 +15,13 @@ export interface Movimiento {
   cuentaBancariaId: string;
   tipo: 'credito' | 'debito' | 'cheque';
   fecha: string;
+  /** En la moneda de su cuenta. */
   monto: string;
+  /** La moneda de su cuenta y lo guardado al registrarlo: el tipo (quetzales por unidad) y el equivalente en quetzales. */
+  moneda: string;
+  tipoDeCambio: string;
+  montoEnQuetzales: string;
+  fechaDelTipoDeCambio: string | null;
   saldoInicial: boolean;
   referencia: string | null;
   beneficiario: string | null;

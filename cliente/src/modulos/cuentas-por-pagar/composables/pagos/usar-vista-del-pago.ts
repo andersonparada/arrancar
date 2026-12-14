@@ -23,21 +23,29 @@ function usarFechasDeLaVista(
   };
 }
 
-/** Lo que la pantalla muestra y que sale de lo escrito: líneas, total, avisos, fechas y textos. */
-export function usarVistaDelPago(
-  edicion: EdicionDePago,
-  datos: Ref<ParaPagar | null>,
-  elegibles: { notas: Ref<NotaParaLigar[]>; cheques: Ref<ChequeDeApertura[]> },
-) {
-  const { notas, cheques } = elegibles;
+/** Lo elegido que alimenta los avisos: las notas y los cheques de Bancos y el tipo acordado del pago. */
+interface Elegibles {
+  notas: Ref<NotaParaLigar[]>;
+  cheques: Ref<ChequeDeApertura[]>;
+  tipoAcordado: Ref<string>;
+}
+
+function usarAvisosDeLaVista(edicion: EdicionDePago, datos: Ref<ParaPagar | null>, elegibles: Elegibles) {
   const hoy = fechaDeHoy();
   const lineas = computed(() => (datos.value ? lineasDelPago(edicion, datos.value) : []));
-  const cheque = computed(() => chequeElegido(edicion, cheques.value));
+  const cheque = computed(() => chequeElegido(edicion, elegibles.cheques.value));
   const avisos = computed(() => {
     if (!datos.value) return [];
-    const nota = notaElegida(edicion, notas.value);
-    return avisosDeLaVista(edicion, datos.value, { lineas: lineas.value, nota, cheque: cheque.value, hoy });
+    const nota = notaElegida(edicion, elegibles.notas.value);
+    const contexto = { lineas: lineas.value, nota, cheque: cheque.value, hoy };
+    return avisosDeLaVista(edicion, datos.value, { ...contexto, tipoAcordado: elegibles.tipoAcordado.value });
   });
+  return { lineas, cheque, avisos };
+}
+
+/** Lo que la pantalla muestra y que sale de lo escrito: líneas, total, avisos, fechas y textos. */
+export function usarVistaDelPago(edicion: EdicionDePago, datos: Ref<ParaPagar | null>, elegibles: Elegibles) {
+  const { lineas, cheque, avisos } = usarAvisosDeLaVista(edicion, datos, elegibles);
   return {
     lineas,
     avisos,

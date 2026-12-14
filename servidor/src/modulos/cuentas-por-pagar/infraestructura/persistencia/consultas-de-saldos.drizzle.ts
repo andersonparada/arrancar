@@ -9,6 +9,7 @@ import type {
   NotaConSaldoLibre,
   TotalesDelProveedor,
 } from '../../aplicacion/puertos/puertos-de-consultas.js';
+import { MONEDA_DE_LIBROS } from '../../dominio/conversion-de-moneda.js';
 import { chequesDeAperturaSinLigarDelProveedor } from './cheques-de-apertura-sin-ligar.drizzle.js';
 import { ConsultaBaseDeDocumentos } from './consulta-base-de-documentos.js';
 import { documentos } from './documentos.tablas.js';
@@ -17,9 +18,10 @@ import { posfechadosDelProveedor } from './posfechados-del-proveedor.drizzle.js'
 const esUnaNotaVigente = and(ne(documentos.estado, 'anulado'), eq(documentos.tipo, 'nota_de_credito'));
 
 /** Los cargos vigentes del proveedor (todo lo que no es nota de crédito ni está anulado). */
-const esUnCargoVigenteDe = (proveedorId: string) =>
+const esUnCargoVigenteDe = (proveedorId: string, moneda: string) =>
   and(
     eq(documentos.proveedorId, proveedorId),
+    eq(documentos.moneda, moneda),
     ne(documentos.estado, 'anulado'),
     ne(documentos.tipo, 'nota_de_credito'),
   );
@@ -45,7 +47,7 @@ function columnasDeSumas(base: ConsultaBaseDeDocumentos, hoy: string) {
 
 /** Las cuentas de un proveedor en la empresa activa; los saldos se calculan, no se guardan (RLS limita a la empresa). */
 export class ConsultasDeSaldosDrizzle implements ConsultasDeSaldos {
-  async totalesDelProveedor(proveedorId: string, hoy: string): Promise<TotalesDelProveedor | null> {
+  async totalesDelProveedor(proveedorId: string, hoy: string, moneda: string): Promise<TotalesDelProveedor | null> {
     const [proveedor] = await transaccionEnCurso()
       .select({ nombre: terceros.nombreMostrar })
       .from(proveedores)
@@ -54,13 +56,33 @@ export class ConsultasDeSaldosDrizzle implements ConsultasDeSaldos {
     if (!proveedor) return null;
     return {
       proveedorNombre: proveedor.nombre,
-      ...(await this.sumasDeLosCargos(proveedorId, hoy)),
-      chequesDeAperturaSinLigar: await chequesDeAperturaSinLigarDelProveedor(proveedorId, hoy),
+      ...(await this.sumasDeLosCargos(proveedorId, hoy, moneda)),
+      // Los cheques posfechados y los de apertura son siempre en quetzales (Bancos no admite posfechados en otra moneda).
+      chequesDeAperturaSinLigar:
+        moneda === MONEDA_DE_LIBROS
+          ? await chequesDeAperturaSinLigarDelProveedor(proveedorId, hoy)
+          : { cantidad: 0, totalCentavos: 0 },
     };
   }
 
+  /** Las monedas extranjeras en que el proveedor tiene documentos vigentes, ordenadas por código. */
+  async monedasExtranjerasDelProveedor(proveedorId: string): Promise<string[]> {
+    const filas = await transaccionEnCurso()
+      .selectDistinct({ moneda: documentos.moneda })
+      .from(documentos)
+      .where(
+        and(
+          eq(documentos.proveedorId, proveedorId),
+          ne(documentos.estado, 'anulado'),
+          ne(documentos.moneda, MONEDA_DE_LIBROS),
+        ),
+      )
+      .orderBy(asc(documentos.moneda));
+    return filas.map(({ moneda }) => moneda);
+  }
+
   /** Lo que se debe de los cargos vigentes con deuda, la parte ya vencida y la comprometida con posfechados. */
-  private async sumasDeLosCargos(proveedorId: string, hoy: string): Promise<SumasDeLosCargos> {
+  private async sumasDeLosCargos(proveedorId: string, hoy: string, moneda: string): Promise<SumasDeLosCargos> {
     const base = new ConsultaBaseDeDocumentos(hoy);
     const [sumas] = await transaccionEnCurso()
       .select(columnasDeSumas(base, hoy))
@@ -68,14 +90,15 @@ export class ConsultasDeSaldosDrizzle implements ConsultasDeSaldos {
       .leftJoin(base.alCargo, eq(base.alCargo.cargoId, documentos.id))
       .leftJoin(base.pagadoAlCargo, eq(base.pagadoAlCargo.cargoId, documentos.id))
       .leftJoin(base.ajustadoDeLaNota, eq(base.ajustadoDeLaNota.notaId, documentos.id))
-      .where(and(esUnCargoVigenteDe(proveedorId), sql`${base.deudaDelCargo()} > 0`));
+      .where(and(esUnCargoVigenteDe(proveedorId, moneda), sql`${base.deudaDelCargo()} > 0`));
     return {
       porPagarCentavos: aCentavos(sumas!.porPagar),
       vencidoCentavos: aCentavos(sumas!.vencido),
       comprometidoCentavos: aCentavos(sumas!.comprometido),
       vencidoComprometidoCentavos: aCentavos(sumas!.vencidoComprometido),
       cargosConSaldo: sumas!.cargos,
-      posfechados: await posfechadosDelProveedor(proveedorId, hoy, LIMITE_DE_POSFECHADOS),
+      posfechados:
+        moneda === MONEDA_DE_LIBROS ? await posfechadosDelProveedor(proveedorId, hoy, LIMITE_DE_POSFECHADOS) : [],
     };
   }
 
@@ -97,6 +120,7 @@ export class ConsultasDeSaldosDrizzle implements ConsultasDeSaldos {
         documentoId: documentos.documentoId,
         serie: documentos.serie,
         numero: documentos.numero,
+        moneda: documentos.moneda,
         fechaEmision: documentos.fechaEmision,
         total: documentos.total,
         saldoAlInicio: documentos.saldoAlInicio,

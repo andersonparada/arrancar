@@ -78,7 +78,7 @@ const anular = () => ficha.value && contrasena.anular.abrir(props.id, resumenDeA
       />
     </SeccionDeFicha>
     <SeccionDeFicha v-permiso="'cuentas-por-pagar.pagos.ver'" titulo="Pagos">
-      <SeccionDePagosDeLaContrasena :pagos="ficha.pagos" />
+      <SeccionDePagosDeLaContrasena :pagos="ficha.pagos" :moneda="ficha.moneda" />
     </SeccionDeFicha>
     <SeccionDeFicha titulo="Totales de hoy">
       <DatosDelRegistro :detalles="detallesDeTotalesDeContrasena(ficha)" />

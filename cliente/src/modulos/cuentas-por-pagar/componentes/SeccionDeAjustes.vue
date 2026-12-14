@@ -10,7 +10,7 @@ import { CAUSAS_DE_AJUSTE, EFECTOS_DEL_AJUSTE } from '../textos';
 import SeccionDeFicha from './SeccionDeFicha.vue';
 
 /** Los ajustes del saldo a favor de una nota, también los anulados; los vigentes se pueden anular con un motivo. */
-defineProps<{ ajustes: AjusteDelDocumento[] }>();
+defineProps<{ ajustes: AjusteDelDocumento[]; moneda?: string }>();
 defineEmits<{ anular: [id: string, resumen: string] }>();
 </script>
 
@@ -20,7 +20,9 @@ defineEmits<{ anular: [id: string, resumen: string] }>();
       <li v-for="ajuste in ajustes" :key="ajuste.id">
         <TarjetaBase class="space-y-2 text-sm" :class="ajuste.estado === 'anulado' ? 'opacity-75' : ''">
           <div class="flex flex-wrap items-center justify-between gap-2">
-            <span class="font-medium"> {{ formatearMonto(ajuste.monto) }} · {{ CAUSAS_DE_AJUSTE[ajuste.causa] }} </span>
+            <span class="font-medium">
+              {{ formatearMonto(ajuste.monto, moneda) }} · {{ CAUSAS_DE_AJUSTE[ajuste.causa] }}
+            </span>
             <span class="flex items-center gap-2">
               <InsigniaBase>{{ EFECTOS_DEL_AJUSTE[ajuste.efecto] }}</InsigniaBase>
               <InsigniaBase :tono="ajuste.estado === 'vigente' ? 'campo' : 'rojo'">
@@ -48,7 +50,7 @@ defineEmits<{ anular: [id: string, resumen: string] }>();
             variante="secundario"
             pequeno
             :icono="Ban"
-            @click="$emit('anular', ajuste.id, resumenDeAnularAjuste(ajuste))"
+            @click="$emit('anular', ajuste.id, resumenDeAnularAjuste(ajuste, moneda))"
           >
             Anular el ajuste
           </BotonBase>

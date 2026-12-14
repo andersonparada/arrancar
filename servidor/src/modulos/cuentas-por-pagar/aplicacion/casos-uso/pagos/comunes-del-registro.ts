@@ -1,6 +1,8 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { aCentavos } from '../../../../core/compartido/dominio/centavos.js';
+import { aMoneda, type ConversionAQuetzales } from '../../../dominio/conversion-de-moneda.js';
 import { etiquetaDe } from '../../../dominio/documento-por-pagar.js';
+import type { ConversionDelPago } from '../../../dominio/moneda-del-pago.js';
 import {
   exigirDiferenciasValidas,
   exigirLineasValidas,
@@ -33,6 +35,15 @@ export function pedidoEnCentavos(pedido: PeticionGuardable): PedidoEnCentavos {
   return { lineas, diferencias: (pedido.diferencias ?? []).map(enCentavos) };
 }
 
+/** La conversión de la moneda de los cargos de un pago a quetzales, con el tipo del pago. */
+export const conversionDeLosCargos = ({
+  monedaDeLosCargos,
+  tipoDeCambio,
+}: Pick<ConversionDelPago, 'monedaDeLosCargos' | 'tipoDeCambio'>): ConversionAQuetzales => ({
+  moneda: monedaDeLosCargos,
+  tipoDeCambio,
+});
+
 export const sumaDe = (lineas: readonly LineaRevisada[]): number =>
   lineas.reduce((suma, { montoCentavos }) => suma + montoCentavos, 0);
 
@@ -44,20 +55,31 @@ export function fechaMinimaDeLasLineas(lineas: readonly LineaRevisada[], fechaDe
 }
 
 /**
- * Cada diferencia es de un cargo del pago y cabe en lo que queda del cargo y en el tope de la empresa.
+ * Cada diferencia es de un cargo del pago y cabe en lo que queda del cargo y en el tope de la empresa. El tope es en
+ * quetzales: en un cargo extranjero se compara en su moneda, con el tipo del pago (`conversion`).
  * @throws DiferenciaFueraDelPago, MontoDePagoInvalido, DiferenciaDePagoSobreElTope, DiferenciaMayorQueElSaldo
  */
 export async function exigirDiferenciasDelPago(
   tope: TopeDeDiferenciaDelPago,
   operador: Operador,
-  { lineas, diferencias }: { lineas: readonly LineaRevisada[]; diferencias: readonly DiferenciaPedida[] },
+  datos: {
+    lineas: readonly LineaRevisada[];
+    diferencias: readonly DiferenciaPedida[];
+    conversion?: ConversionAQuetzales;
+  },
 ): Promise<void> {
+  const { lineas, diferencias, conversion } = datos;
   if (diferencias.length === 0) return;
   const restantes = new Map<string, RestanteDelCargo>(
     lineas.map(({ fila, saldoCentavos, montoCentavos }) => [
       fila.documento.id,
-      { etiqueta: etiquetaDe(fila.documento), restanteCentavos: saldoCentavos - montoCentavos },
+      {
+        etiqueta: etiquetaDe(fila.documento),
+        restanteCentavos: saldoCentavos - montoCentavos,
+        moneda: fila.documento.moneda,
+      },
     ]),
   );
-  exigirDiferenciasValidas(diferencias, restantes, await tope.centavos(operador));
+  const enQuetzales = await tope.centavos(operador);
+  exigirDiferenciasValidas(diferencias, restantes, conversion ? aMoneda(enQuetzales, conversion) : enQuetzales);
 }

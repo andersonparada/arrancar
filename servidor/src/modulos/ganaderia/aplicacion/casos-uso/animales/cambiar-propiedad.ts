@@ -20,11 +20,13 @@ export class CambiarPropiedad {
    * Cierra la propiedad vigente un día antes de la fecha y abre la nueva (propio, de tercero o en sociedad); deja la
    * auditoría `corregir` con cómo estaba el animal y publica el evento.
    * @throws RecursoNoEncontrado si el animal o el tercero no existen o no se ven.
+   * @throws PeriodoCerradoEnGanaderia si la fecha cae dentro del cierre de Ganadería.
    * @throws PropietarioObligatorio, PorcentajeInvalido, FechaFutura o FechaAnteriorALaVigente si no cumple las reglas.
    */
   ejecutar(operador: Operador, { animalId, solicitud }: CambioDePropiedad): Promise<FichaDeAnimalDto> {
-    const { unidadDeTrabajo, repositorio, consultas, auditoria, reloj } = this.dependencias;
+    const { unidadDeTrabajo, repositorio, consultas, auditoria, reloj, cierre } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
+      await cierre.exigirAbierto(solicitud.fecha);
       exigirFechaNoFutura(solicitud.fecha, await reloj.hoy(operador), 'Fecha del cambio');
       const animal = await animalExistente(repositorio, animalId);
       const anterior = await consultas.ficha(animalId);

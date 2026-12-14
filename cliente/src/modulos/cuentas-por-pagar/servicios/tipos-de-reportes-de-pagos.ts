@@ -18,6 +18,8 @@ export interface LineaDePagoRealizado {
   documentoId: string;
   serie: string | null;
   numeroDelDocumento: string;
+  /** La moneda del documento pagado: `monto`, `retencionDescontada` y `cubre` están en ella. */
+  moneda: string;
   monto: string;
   retencionDescontada: string;
   cubre: string;
@@ -41,10 +43,19 @@ export interface SumaDePagos {
 export interface TotalDePagosPorForma {
   forma: FormaDelPago;
   estado: EstadoDelPagoEnReporte;
+  /** La moneda de los documentos pagados: no se suma una moneda con otra. */
+  moneda: string;
   lineas: number;
   monto: string;
   retencion: string;
   cubre: string;
+}
+
+/** Las sumas de una moneda extranjera, en la moneda de los documentos y su equivalente liquidado. */
+export interface SumasDePagosEnMoneda {
+  moneda: string;
+  vigentes: SumaDePagos & { montoEnQuetzales: string };
+  anulados: SumaDePagos & { montoEnQuetzales: string };
 }
 
 export interface ReporteDePagosRealizados {
@@ -54,7 +65,13 @@ export interface ReporteDePagosRealizados {
   total: number;
   pagina: number;
   limite: number | null;
-  totales: { porForma: TotalDePagosPorForma[]; vigentes: SumaDePagos; anulados: SumaDePagos };
+  totales: {
+    porForma: TotalDePagosPorForma[];
+    /** Las sumas en quetzales; cada moneda extranjera va en `porMoneda`. */
+    vigentes: SumaDePagos;
+    anulados: SumaDePagos;
+    porMoneda?: SumasDePagosEnMoneda[];
+  };
   leyendas: string[];
 }
 

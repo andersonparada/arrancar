@@ -45,28 +45,36 @@ const hayRetencion = (linea: LineaDeLaFicha): boolean => linea.retencionesDelLib
               {{ linea.contrasena.numero }}
             </RouterLink>
             <template v-else>{{ linea.contrasena.numero }}</template>
-            · total {{ formatearMonto(linea.total) }}
+            · total {{ formatearMonto(linea.total, linea.moneda) }}
           </p>
         </div>
-        <p class="text-right font-semibold">{{ formatearMonto(linea.monto) }}</p>
+        <p class="text-right font-semibold">{{ formatearMonto(linea.monto, linea.moneda) }}</p>
       </div>
 
       <dl class="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 text-sm sm:grid-cols-3">
         <div v-if="hayRetencion(linea) || linea.retencionDescontada !== '0.00'">
           <dt class="text-xs text-tierra-500">Retención que se descontó</dt>
-          <dd>{{ formatearMonto(linea.retencionDescontada) }}</dd>
+          <dd>{{ formatearMonto(linea.retencionDescontada, linea.moneda) }}</dd>
+        </div>
+        <div v-if="linea.moneda !== ficha.moneda">
+          <dt class="text-xs text-tierra-500">Salió de la cuenta</dt>
+          <dd>{{ formatearMonto(linea.montoPagado, ficha.moneda) }}</dd>
+        </div>
+        <div v-if="linea.moneda !== 'GTQ'">
+          <dt class="text-xs text-tierra-500">Liquidado en quetzales</dt>
+          <dd>{{ formatearMonto(linea.montoEnQuetzales) }}</dd>
         </div>
         <div>
           <dt class="text-xs text-tierra-500">Cubre del documento</dt>
-          <dd>{{ formatearMonto(linea.cubre) }}</dd>
+          <dd>{{ formatearMonto(linea.cubre, linea.moneda) }}</dd>
         </div>
         <div>
           <dt class="text-xs text-tierra-500">Debe hoy</dt>
-          <dd>{{ formatearMonto(linea.saldoDelDocumento) }}</dd>
+          <dd>{{ formatearMonto(linea.saldoDelDocumento, linea.moneda) }}</dd>
         </div>
         <div v-if="linea.disponibleDelDocumento !== linea.saldoDelDocumento">
           <dt class="text-xs text-tierra-500">Disponible para pagar</dt>
-          <dd>{{ formatearMonto(linea.disponibleDelDocumento) }}</dd>
+          <dd>{{ formatearMonto(linea.disponibleDelDocumento, linea.moneda) }}</dd>
         </div>
       </dl>
 
@@ -75,7 +83,7 @@ const hayRetencion = (linea: LineaDeLaFicha): boolean => linea.retencionesDelLib
       </ul>
 
       <p v-if="diferenciaSaldadaDe(ficha, linea.documentoId)" class="mt-2 text-sm text-campo-700 dark:text-campo-300">
-        Diferencia saldada: {{ formatearMonto(diferenciaSaldadaDe(ficha, linea.documentoId) ?? '0') }}
+        Diferencia saldada: {{ formatearMonto(diferenciaSaldadaDe(ficha, linea.documentoId) ?? '0', linea.moneda) }}
       </p>
       <div v-if="sePuedeSaldar(ficha, linea)" v-permiso="'cuentas-por-pagar.ajustes.crear'" class="mt-2">
         <BotonBase
@@ -83,10 +91,10 @@ const hayRetencion = (linea: LineaDeLaFicha): boolean => linea.retencionesDelLib
           pequeno
           :icono="Scale"
           :deshabilitado="ocupado"
-          :aria-label="`Dar por saldada la diferencia de ${formatearMonto(linea.diferenciaOfrecible)} de ${tituloDeDocumento(linea)}`"
+          :aria-label="`Dar por saldada la diferencia de ${formatearMonto(linea.diferenciaOfrecible, linea.moneda)} de ${tituloDeDocumento(linea)}`"
           @click="$emit('saldar', linea)"
         >
-          Dar por saldada la diferencia de {{ formatearMonto(linea.diferenciaOfrecible) }}
+          Dar por saldada la diferencia de {{ formatearMonto(linea.diferenciaOfrecible, linea.moneda) }}
         </BotonBase>
       </div>
     </li>

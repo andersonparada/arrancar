@@ -9,6 +9,7 @@ import { filtroDeLaConsulta, filtrosPorOmision, type FiltrosPorConcepto } from '
 import { usarDetallesPorConcepto } from './usar-detalles-por-concepto';
 
 const REPORTE_VACIO: ReporteDeMovimientosPorConcepto = {
+  moneda: 'GTQ',
   desde: '',
   hasta: '',
   cuentaBancariaId: null,

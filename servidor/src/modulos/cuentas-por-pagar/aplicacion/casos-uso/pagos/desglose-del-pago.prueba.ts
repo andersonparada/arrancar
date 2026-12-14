@@ -6,6 +6,7 @@ import { documentoSembrado } from '../../../pruebas/dobles-de-aplicaciones.js';
 import type { DesgloseDelMovimiento } from '../../puertos/puertos-de-pagos.js';
 import type { LineaRevisada } from './dependencias-de-pagos.js';
 import { DesgloseDelPago } from './desglose-del-pago.js';
+import type { LineaDelReparto } from './orden-a-bancos.js';
 
 const operador = { usuarioId: 'u', cuentaId: 'c', empresaId: 'e', esSuperacceso: false } as Operador;
 
@@ -14,14 +15,18 @@ const nota: NotaParaLigar = {
   cuentaBancariaId: 'cb',
   fecha: '2026-11-01',
   montoCentavos: 336_000,
+  moneda: 'GTQ',
+  tipoDeCambio: '1',
   numero: 3,
   beneficiario: null,
   creadoPor: null,
   ligable: true,
 };
 
-const linea = (montoCentavos: number, tieneActivoFijo: boolean): LineaRevisada =>
-  ({ montoCentavos, fila: { documento: documentoSembrado({ tieneActivoFijo }) } }) as LineaRevisada;
+const linea = (montoPagadoCentavos: number, tieneActivoFijo: boolean): LineaDelReparto => ({
+  montoPagadoCentavos,
+  fila: { documento: documentoSembrado({ tieneActivoFijo }) } as LineaRevisada['fila'],
+});
 
 /** Lo que Bancos recibió y lo que la base dice que está ligado a la nota. */
 function armar(ligado = { totalCentavos: 0, deActivoCentavos: 0 }) {

@@ -43,7 +43,7 @@ const tono = computed(() => TONO[nivelDeAntiguedad(props.cheque.diasDeAntiguedad
       <span class="ml-1.5 text-xs text-tierra-500">{{ antiguedad.meses }}</span>
     </td>
     <td class="px-4 py-2.5">{{ formatearTexto(cheque.beneficiario) }}</td>
-    <td class="px-4 py-2.5 text-right whitespace-nowrap">{{ formatearMonto(cheque.monto) }}</td>
+    <td class="px-4 py-2.5 text-right whitespace-nowrap">{{ formatearMonto(cheque.monto, cheque.moneda) }}</td>
     <td class="px-4 py-2.5 whitespace-nowrap">
       <InsigniaBase :tono="cheque.mesConciliado ? 'campo' : 'tierra'">
         {{ cheque.mesConciliado ? 'Conciliado' : 'Abierto' }}

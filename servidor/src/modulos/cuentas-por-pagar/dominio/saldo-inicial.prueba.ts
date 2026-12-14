@@ -142,6 +142,12 @@ describe('los montos de un saldo inicial', () => {
     expect(() => prepararSaldoInicial(exceso, INICIO)).toThrow('(Q1,000.00)');
   });
 
+  it('en un saldo en dólares el máximo se dice en dólares', () => {
+    const exceso = datos({ moneda: 'USD', retencionesCentavos: 12000, saldoPendienteCentavos: 112000 });
+
+    expect(() => prepararSaldoInicial(exceso, INICIO)).toThrow('(USD 1,000.00)');
+  });
+
   it('las retenciones por practicar son parte de las retenciones y no cambian el saldo pendiente', () => {
     const parcial = datos({
       retencionesCentavos: 12000,

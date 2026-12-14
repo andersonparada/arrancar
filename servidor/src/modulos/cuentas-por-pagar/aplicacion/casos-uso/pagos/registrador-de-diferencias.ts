@@ -1,4 +1,5 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
+import { aQuetzales, MONEDA_DE_LIBROS } from '../../../dominio/conversion-de-moneda.js';
 import { EFECTO_DE_LA_DIFERENCIA_DE_UN_CARGO } from '../../../dominio/ajustes.js';
 import type { DocumentoConAplicaciones } from '../../../dominio/documento-por-pagar.js';
 import { AjusteRegistrado } from '../../../dominio/eventos-de-ajustes.js';
@@ -17,6 +18,8 @@ export interface DiferenciaPorRegistrar {
   /** El cargo bloqueado, como estaba antes del ajuste. */
   cargo: DocumentoConAplicaciones;
   montoCentavos: number;
+  /** El tipo del pago (quetzales por unidad de la moneda extranjera); se ignora si el cargo es en quetzales. */
+  tipoDeCambio?: string;
 }
 
 /**
@@ -30,6 +33,7 @@ export class RegistradorDeDiferencias {
   async registrar(operador: Operador, por: DiferenciaPorRegistrar): Promise<AjusteRegistrado> {
     const { documento } = por.cargo;
     const ajusteId = await this.guardar(por);
+    const conversion = { moneda: documento.moneda, tipoDeCambio: por.tipoDeCambio ?? '1' };
     return new AjusteRegistrado({
       documentoId: documento.id,
       proveedorId: documento.proveedorId,
@@ -38,6 +42,7 @@ export class RegistradorDeDiferencias {
       empresaId: operador.empresaId,
       ajusteId,
       montoCentavos: por.montoCentavos,
+      montoEnQuetzalesCentavos: aQuetzales(por.montoCentavos, conversion),
       fecha: por.fecha,
       causa: 'diferencia_menor',
       efecto: EFECTO_DE_LA_DIFERENCIA_DE_UN_CARGO,
@@ -56,6 +61,9 @@ export class RegistradorDeDiferencias {
       motivo,
       referencia: null,
       pagoId: por.pagoId,
+      ...(por.cargo.documento.moneda === MONEDA_DE_LIBROS || !por.tipoDeCambio
+        ? {}
+        : { tipoDeCambio: por.tipoDeCambio }),
     });
     await auditoria.registrar({
       recurso: RECURSO_DE_AJUSTES,

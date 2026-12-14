@@ -20,6 +20,7 @@ import { rutasDePagosEnEfectivoComponidas } from './composicion/pagos-en-efectiv
 import { respuestaDePagadoAlProveedorComponida } from './composicion/pagado-al-proveedor.js';
 import { respuestaDeLlavesDeEnlaceComponida } from './composicion/llaves-de-enlace.js';
 import { respuestaDeSaldosDeAuxiliaresComponida } from './composicion/saldos-de-auxiliares.js';
+import { respuestasDeMultimonedaComponidas } from './composicion/multimoneda.js';
 import { rutasDeReintegrosComponidas } from './composicion/reintegros.js';
 import { rutasDeReportesDeProveedorComponidas } from './composicion/reportes-de-proveedor.js';
 import { rutasDeReportesDeSaldosComponidas } from './composicion/reportes-de-saldos.js';
@@ -67,6 +68,7 @@ export const moduloCuentasPorPagar: DefinicionModulo = {
     respuestaDeLlavesDeEnlaceComponida(),
     rutasDeChequesAnuladosComponidas(),
     respuestaDeSaldosDeAuxiliaresComponida(),
+    respuestasDeMultimonedaComponidas(),
     // generador: rutas
   ]),
 };

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { cargoDeEjemplo, datosDeEjemplo, edicionDeEjemplo } from './ejemplos-de-pago';
-import { gruposIncluidos, gruposPorAgregar } from './grupos-del-pago';
+import { gruposIncluidos, gruposPorAgregar, motivoDeNoAgregar } from './grupos-del-pago';
 
 const a = cargoDeEjemplo('a');
 const b = cargoDeEjemplo('b', { saldo: '250.50', contrasenaId: 'c2' });
@@ -39,5 +39,23 @@ describe('grupos por contraseña (M2)', () => {
     expect(gruposIncluidos(edicion, datos)).toEqual([]);
     const por = gruposPorAgregar(edicion, datos);
     expect(por.map(({ id, cargos }) => [id, cargos.map(({ id: cargo }) => cargo)])).toEqual([['c2', ['i']]]);
+  });
+});
+
+describe('un pago es de una sola moneda', () => {
+  const enDolares = cargoDeEjemplo('d', { moneda: 'USD', tipoDeCambio: '7.70', contrasenaId: 'c2', saldo: '500.00' });
+  const mezcla = datosDeEjemplo([a, enDolares]);
+
+  it('la contraseña de otra moneda se ofrece apagada con la razón', () => {
+    const edicion = edicionDeEjemplo({ montos: {} });
+    const [otra] = gruposPorAgregar(edicion, mezcla);
+    expect(motivoDeNoAgregar(otra!, gruposIncluidos(edicion, mezcla))).toMatch(/Es en USD y este pago es en GTQ/);
+  });
+
+  it('la de la misma moneda se puede agregar, y sin nada incluido no se bloquea', () => {
+    const edicion = edicionDeEjemplo({ montos: {} });
+    const [misma] = gruposPorAgregar(edicion, datosDeEjemplo([a, b]));
+    expect(motivoDeNoAgregar(misma!, gruposIncluidos(edicion, datosDeEjemplo([a, b])))).toBeNull();
+    expect(motivoDeNoAgregar(misma!, [])).toBeNull();
   });
 });

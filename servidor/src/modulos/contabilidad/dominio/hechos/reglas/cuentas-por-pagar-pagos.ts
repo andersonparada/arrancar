@@ -36,7 +36,7 @@ function haberDelPago(
 }
 
 /**
- * Un pago a un proveedor: baja Proveedores por lo que se pagó y sale del banco, de los pagos por aplicar, del efectivo
+ * Un pago a un proveedor: baja Proveedores por lo que se pagó, en quetzales (`montoEnQuetzalesCentavos`; `montoCentavos` viene en la moneda de los cargos) y sale del banco, de los pagos por aplicar, del efectivo
  * para pagos, de la puente de apertura o, en la corrección de un error, de la transitoria `apertura_por_regularizar`
  * (V-4). La retención descontada es informativa y no se usa. Se fecha el día del cheque, aunque esté posfechado.
  */
@@ -45,8 +45,8 @@ export class ReglaDePagoRegistrado implements ReglaDeHecho {
 
   planear(evento: EventoParaRegla): PlanDeHecho {
     const datos = datosDelEvento<EventosDominio['cuentas-por-pagar.pago_registrado']>(evento);
-    if (datos.montoCentavos <= 0) return { tipo: 'sin_partida', fechaDelHecho: datos.fecha };
-    const monto = datos.montoCentavos;
+    const monto = datos.montoEnQuetzalesCentavos;
+    if (monto <= 0) return { tipo: 'sin_partida', fechaDelHecho: datos.fecha };
     return {
       tipo: 'partida',
       partida: {

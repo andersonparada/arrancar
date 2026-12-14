@@ -36,6 +36,8 @@ export interface ProveedorPorPagar {
   /** Lo que aún se puede pagar: `porPagar` menos lo comprometido. */
   disponible: string;
   contrasenas: number;
+  /** Las monedas de sus cargos por pagar; `porPagar` y `disponible` suman solo los de quetzales. */
+  monedas: string[];
 }
 
 export interface PaginaDeProveedoresPorPagar {
@@ -47,6 +49,10 @@ export interface PaginaDeProveedoresPorPagar {
 export interface CargoParaPagar {
   id: string;
   contrasenaId: string;
+  /** La moneda del cargo: todos sus montos están en ella. */
+  moneda: string;
+  /** Quetzales por unidad de `moneda` (el del documento); `"1"` en quetzales. */
+  tipoDeCambio: string;
   tipo: TipoDeDocumento;
   serie: string | null;
   numero: string;
@@ -70,6 +76,8 @@ export interface CargoParaPagar {
   /** `AAAA-MM`: el mes con el que se entera la retención más antigua. */
   mesDeRetencion: string | null;
   tieneActivoFijo: boolean;
+  /** Hasta cuánto se puede dar por saldada la diferencia de centavos, en la moneda del cargo (lo calcula el servidor). */
+  topeDiferencia: string;
   sobreUmbralDeBancarizacion: boolean;
 }
 
@@ -102,6 +110,8 @@ export interface CuentaParaPagar {
   nombre: string;
   bancoNombre: string | null;
   numero: string;
+  /** La moneda de la cuenta: `saldoCentavos` va en ella. */
+  moneda: string;
   saldoCentavos: number;
   chequeras: ChequeraParaPagar[];
   /** Con `conTarjetas` el servidor suma las tarjetas de crédito; las demás son cuentas de siempre. */
@@ -123,6 +133,10 @@ export interface NotaParaLigar {
   numero: number | null;
   referencia: string | null;
   beneficiario: string | null;
+  /** La moneda de la cuenta de la nota: `monto`, `aplicado` y `disponible` están en ella. */
+  moneda: string;
+  /** Quetzales por unidad de `moneda` con que Bancos registró la nota. */
+  tipoDeCambio: string;
   monto: string;
   aplicado: string;
   disponible: string;
@@ -141,6 +155,10 @@ interface SolicitudBase {
   observaciones?: string | null;
   aplicaciones: LineaSolicitada[];
   diferencias?: LineaSolicitada[];
+  /** Solo cuando la deuda y la cuenta son de monedas distintas: lo acordado (quetzales por unidad extranjera). */
+  tipoDeCambio?: string;
+  /** Acepta el tipo de un día anterior si el de la fecha no se publicó. */
+  confirmarTipoAnterior?: boolean;
 }
 
 export type SolicitudDePago =
@@ -190,7 +208,19 @@ export interface PagoRegistrado {
   forma: FormaDePago;
   fecha: string;
   posfechado: boolean;
+  /** En la moneda de los cargos. */
   monto: string;
+  monedaDeLosCargos: string;
+  /** La moneda de la cuenta de la que sale el dinero. */
+  moneda: string;
+  /** Lo que sale de la cuenta, en su moneda. */
+  montoPagado: string;
+  /** Quetzales por unidad de la moneda extranjera del pago (`1` si todo es en quetzales). */
+  tipoDeCambio: string;
+  /** La referencia del Banguat de la fecha; `null` en quetzales. */
+  tipoDeReferencia: string | null;
+  /** Lo que se liquidó en quetzales. */
+  montoEnQuetzales: string;
   movimiento: { id: string; cuentaBancariaId: string; numero: number } | null;
   estado: EstadoDeUnPago;
   avisos: string[];

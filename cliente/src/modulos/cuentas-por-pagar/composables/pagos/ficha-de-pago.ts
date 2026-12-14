@@ -6,7 +6,7 @@ import { tituloDeDocumento } from '../detalles-de-documento';
 import { centavosDe } from '../dinero';
 import { AVISO_DE_DIFERENCIA_CON_RETENCION } from './avisos-del-pago';
 import { textoDeRetenciones } from './comprobante-de-pago';
-import { documentoDelPago, nombreDeLaForma } from './detalles-de-pago';
+import { detallesDeMonedaDelPago, documentoDelPago, nombreDeLaForma } from './detalles-de-pago';
 
 export const AVISO_DE_COBRADO = 'Cobrado: el banco ya pagó este cheque o nota. Reaplíquelo o registre un reintegro.';
 
@@ -41,7 +41,8 @@ export function detallesDeFichaDePago(ficha: FichaDePago): DetalleDeRegistro[] {
     { etiqueta: 'Beneficiario', valor: ficha.beneficiario },
     { etiqueta: 'Forma', valor: nombreDeLaForma(ficha.forma) },
     { etiqueta: 'Fecha', valor: `${formatearFecha(ficha.fecha)}${ficha.posfechado ? ' (posfechado)' : ''}` },
-    { etiqueta: 'Monto', valor: formatearMonto(ficha.monto) },
+    { etiqueta: 'Monto', valor: formatearMonto(ficha.monto, ficha.monedaDeLosCargos) },
+    ...detallesDeMonedaDelPago(ficha),
     ...opcional(ficha.contrasenas.length > 1 ? 'Contraseñas' : 'Contraseña', contrasenas),
     ...opcional('Documento en Bancos', textoDelMovimiento(ficha)),
     ...opcional(
@@ -88,7 +89,7 @@ export function resumenDeAnularPago(ficha: FichaDePago): string {
   const diferencias =
     ficha.diferencias.length > 0 ? ' Las diferencias que se dieron por saldadas también se anulan.' : '';
   return (
-    `Se anulará el pago ${ficha.numero} de ${formatearMonto(ficha.monto)} a ${conPuntoFinal(ficha.proveedor.nombre)} ` +
+    `Se anulará el pago ${ficha.numero} de ${formatearMonto(ficha.monto, ficha.monedaDeLosCargos)} a ${conPuntoFinal(ficha.proveedor.nombre)} ` +
     `${documentos === 1 ? 'El documento que cubría recupera' : `Los ${documentos} documentos que cubría recuperan`} su saldo. ` +
     `${efectoEnBancos(ficha)}${diferencias} Esto no se puede deshacer.`
   );
@@ -98,8 +99,8 @@ export function resumenDeAnularPago(ficha: FichaDePago): string {
 export function resumenDeSaldarDiferencia(ficha: FichaDePago, linea: LineaDeLaFicha): string {
   const aviso = hayDinero(linea.retenciones) ? ` ${AVISO_DE_DIFERENCIA_CON_RETENCION}` : '';
   return (
-    `Se da por saldada la diferencia de ${formatearMonto(linea.diferenciaOfrecible)} de ${tituloDeDocumento(linea)}: ` +
-    `el documento quedará en Q0.00 con el pago ${ficha.numero}. No es un descuento del proveedor.${aviso}`
+    `Se da por saldada la diferencia de ${formatearMonto(linea.diferenciaOfrecible, linea.moneda)} de ${tituloDeDocumento(linea)}: ` +
+    `el documento quedará en ${formatearMonto('0', linea.moneda)} con el pago ${ficha.numero}. No es un descuento del proveedor.${aviso}`
   );
 }
 

@@ -3,6 +3,7 @@ import type { NumeroAsignado } from '../../../../core/compartido/aplicacion/corr
 import type { EventoDominio } from '../../../../core/compartido/dominio/evento-dominio.js';
 import { avisosDeLaApertura } from '../../../dominio/apertura-de-pagos.js';
 import type { AjusteRegistrado } from '../../../dominio/eventos-de-ajustes.js';
+import { conversionDe, type MonedaDelPago } from '../../../dominio/moneda-del-pago.js';
 import { retencionDelPago } from '../../../dominio/pago-con-tarjeta.js';
 import { numeroDelPago, type FormaDePago } from '../../../dominio/pagos.js';
 import { CLAVE_DE_PAGOS, type DiferenciaPedida } from '../../../dominio/registro-de-pago.js';
@@ -12,6 +13,7 @@ import { dtoDelPago, eventoDelPago, type PagoGuardado } from './armado-del-pago.
 import { ArmadorDeAvisosDelPago, type LineaConRetencion } from './avisos-del-pago.js';
 import type { DependenciasDeRegistrarPago, LineaRevisada } from './dependencias-de-pagos.js';
 import type { PeticionGuardable } from './peticion-de-pago.js';
+import { lineaNueva, monedaDelPago } from './lineas-del-pago.js';
 import { RegistradorDeDiferencias } from './registrador-de-diferencias.js';
 import type { PagoBloqueado } from './revisor-del-pago.js';
 
@@ -27,6 +29,8 @@ export interface PagoPorGuardar {
   bloqueado: PagoBloqueado;
   diferencias: DiferenciaPedida[];
   fechaDeInicio: string | null;
+  /** La moneda ya resuelta; sin ella el pago es en quetzales (efectivo, y se rechaza un cargo extranjero). */
+  moneda?: MonedaDelPago;
   /** Solo al ligar una nota: lo que le queda por aplicar después de este pago. */
   restanteDeLaNotaCentavos?: number;
   /** Solo en la cuenta de apertura: si la carga inicial estaba cerrada. */
@@ -78,14 +82,21 @@ const referenciaPropia = (pedido: PeticionGuardable): string | null =>
 /** La empresa, la cuenta y el usuario del pago: el evento los lleva para que un suscriptor arme su unidad de trabajo. */
 const dondeYQuien = ({ empresaId, cuentaId, usuarioId }: Operador) => ({ empresaId, cuentaId, usuarioId });
 
+/** Lo del pago que ya venía resuelto: su fecha, su beneficiario, el movimiento de Bancos y sus diferencias. */
+const delPedido = ({ fecha, hoy, beneficiario, movimiento, diferencias }: PagoPorGuardar) => ({
+  ...{ fecha, hoy, beneficiario, movimiento, diferencias },
+});
+
 /** El pago como quedó guardado, con lo que hace falta para su respuesta y su evento. */
 function pagoGuardado(
   operador: Operador,
   por: PagoPorGuardar,
-  { asignado, lineas, avisos }: { asignado: NumeroAsignado; lineas: LineaConRetencion[]; avisos: string[] },
+  datos: { asignado: NumeroAsignado; lineas: LineaConRetencion[]; avisos: string[]; moneda: MonedaDelPago },
 ): PagoGuardado {
+  const { asignado, lineas, avisos, moneda } = datos;
   return {
     ...dondeYQuien(operador),
+    conversion: conversionDe(moneda),
     pagoId: por.pagoId,
     numero: { numero: asignado.numero, anio: asignado.anio },
     forma: por.pedido.forma,
@@ -95,12 +106,8 @@ function pagoGuardado(
     sinBancarizar: por.sinBancarizar ?? false,
     estado: 'vigente',
     anulacion: null,
-    fecha: por.fecha,
-    hoy: por.hoy,
-    beneficiario: por.beneficiario,
-    movimiento: por.movimiento,
+    ...delPedido(por),
     lineas,
-    diferencias: por.diferencias,
     avisos,
   };
 }
@@ -116,17 +123,22 @@ export class GuardadorDelPago {
   }
 
   async guardar(operador: Operador, por: PagoPorGuardar): Promise<PagoYSusEventos> {
-    const lineas = await this.conRetencion(por.pedido.forma, por.bloqueado.lineas);
+    const moneda = monedaDelPago(por.moneda, por.bloqueado.lineas);
+    const lineas = await this.conRetencion(por.pedido.forma, { lineas: por.bloqueado.lineas, moneda });
     // Antes de insertar: lo pagado en el mes que se compara con el umbral no incluye este pago.
     const avisos = await this.avisosDe(operador, por, lineas);
     const asignado = await this.dependencias.correlativos.siguiente(CLAVE_DE_PAGOS, por.fecha);
-    await this.insertar(por, lineas, asignado);
-    const ajustes = await this.guardarDiferencias(operador, por, numeroDelPago(asignado.numero, asignado.anio));
-    const guardado = pagoGuardado(operador, por, { asignado, lineas, avisos });
+    await this.insertar(por, { lineas, asignado, moneda });
+    const numero = numeroDelPago(asignado.numero, asignado.anio);
+    const ajustes = await this.guardarDiferencias(operador, por, { numero, tipoDeCambio: moneda.tipoDeCambio });
+    const guardado = pagoGuardado(operador, por, { asignado, lineas, avisos, moneda });
     return { dto: dtoDelPago(guardado), eventos: [eventoDelPago(guardado), ...ajustes] };
   }
 
-  private insertar(por: PagoPorGuardar, lineas: LineaConRetencion[], asignado: NumeroAsignado): Promise<void> {
+  private insertar(
+    por: PagoPorGuardar,
+    { lineas, asignado, moneda }: { lineas: LineaConRetencion[]; asignado: NumeroAsignado; moneda: MonedaDelPago },
+  ): Promise<void> {
     const { pedido } = por;
     return this.dependencias.pagos.agregar({
       id: por.pagoId,
@@ -135,17 +147,13 @@ export class GuardadorDelPago {
       anioDeNumero: asignado.anio,
       forma: pedido.forma,
       fecha: por.fecha,
+      conversion: conversionDe(moneda),
       movimientoId: por.movimiento?.movimientoId ?? null,
       referencia: referenciaPropia(pedido),
       observaciones: pedido.observaciones ?? null,
       ...datosDeApertura(por),
       ...datosDeEfectivo(pedido),
-      lineas: lineas.map(({ fila, contrasena, montoCentavos, retencionDescontadaCentavos }) => ({
-        cargoId: fila.documento.id,
-        contrasenaId: contrasena.id,
-        montoCentavos,
-        retencionDescontadaCentavos,
-      })),
+      lineas: lineas.map((linea) => lineaNueva(linea)),
     });
   }
 
@@ -174,20 +182,28 @@ export class GuardadorDelPago {
   }
 
   /** A cada línea, las retenciones del cargo si este es su primer pago vigente; si no, cero. */
-  private async conRetencion(forma: FormaDePago, lineas: readonly LineaRevisada[]): Promise<LineaConRetencion[]> {
+  private async conRetencion(
+    forma: FormaDePago,
+    { lineas, moneda }: { lineas: readonly LineaRevisada[]; moneda: MonedaDelPago },
+  ): Promise<LineaConRetencion[]> {
     const ya = await this.dependencias.pagos.conRetencionYaDescontada(lineas.map(({ fila }) => fila.documento.id));
-    return lineas.map((linea) => ({
+    return lineas.map((linea, i) => ({
       ...linea,
+      ...moneda.lineas[i]!,
       retencionDescontadaCentavos: retencionDelPago(forma, linea.fila.documento, ya.has(linea.fila.documento.id)),
     }));
   }
 
   /** Las diferencias de centavos: un ajuste del cargo ligado al pago, auditado y con su evento (efecto `ingreso`). */
-  private async guardarDiferencias(operador: Operador, por: PagoPorGuardar, numero: string): Promise<EventoDominio[]> {
+  private async guardarDiferencias(
+    operador: Operador,
+    por: PagoPorGuardar,
+    { numero, tipoDeCambio }: { numero: string; tipoDeCambio: string },
+  ): Promise<EventoDominio[]> {
     const eventos: AjusteRegistrado[] = [];
     for (const { cargoId, montoCentavos } of por.diferencias) {
       const cargo = por.bloqueado.guardados.get(cargoId)!;
-      const por1 = { pagoId: por.pagoId, numeroDelPago: numero, fecha: por.fecha, cargo, montoCentavos };
+      const por1 = { pagoId: por.pagoId, numeroDelPago: numero, fecha: por.fecha, cargo, montoCentavos, tipoDeCambio };
       eventos.push(await this.diferencias.registrar(operador, por1));
     }
     return eventos;

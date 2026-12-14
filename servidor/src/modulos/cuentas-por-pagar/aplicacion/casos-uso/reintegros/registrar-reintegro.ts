@@ -9,6 +9,7 @@ import {
   exigirFechaDeReintegro,
   exigirMedioDeCobro,
   exigirNotasValidas,
+  exigirReintegroEnQuetzales,
   notasEnCentavos,
 } from '../../../dominio/registro-de-reintegro.js';
 import { CLAVE_DE_REINTEGROS, efectoDelReintegro, type Reintegro } from '../../../dominio/reintegros.js';
@@ -48,7 +49,7 @@ export class RegistrarReintegro {
   /**
    * @throws RecursoNoEncontrado si el proveedor no existe.
    * @throws ReintegroSinNotas, DemasiadasNotasEnReintegro, MontoDeReintegroInvalido, NotaRepetidaEnReintegro,
-   * CuentaDelDepositoObligatoria, ReferenciaDelReciboObligatoria, NoEsNotaConSaldo, NotaPendienteNoSeAjusta,
+   * MonedasMezcladasEnElReintegro, ReintegroEnMonedaExtranjeraSinCuenta, CuentaDelDepositoObligatoria, ReferenciaDelReciboObligatoria, NoEsNotaConSaldo, NotaPendienteNoSeAjusta,
    * NotaDeOtroProveedor, NotaEnContrasena, ReintegroMayorQueElSaldoLibre, FechaDeReintegroInvalida y lo que rechace Bancos.
    */
   async ejecutar(operador: Operador, pedido: PeticionDeReintegro): Promise<ReintegroDto> {
@@ -67,6 +68,7 @@ export class RegistrarReintegro {
     if (!proveedor) throw new RecursoNoEncontrado('El proveedor');
     const { fechaDeInicio } = await this.dependencias.cargaInicial.obtener(operador);
     const notas = await this.notas.bloquearYRevisar(pedido.proveedorId, pedidas);
+    exigirReintegroEnQuetzales(notas.map(({ moneda }) => moneda));
     const fecha = await this.fechaValida(operador, pedido, { notas, fechaDeInicio });
     const montoCentavos = notas.reduce((suma, { montoCentavos }) => suma + montoCentavos, 0);
     const datos = { reintegroId: crypto.randomUUID(), fecha, referencia, montoCentavos, proveedor, notas };

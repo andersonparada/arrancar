@@ -1,5 +1,6 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { aCentavos, deCentavos } from '../../../../core/compartido/dominio/centavos.js';
+import { MONEDA_DE_LIBROS } from '../../../dominio/conversion-de-moneda.js';
 import { diasEntre } from '../../../dominio/fechas-de-corte.js';
 import { esDeMesAnterior, numeroDelRetiro, ultimoDiaDelMesAnterior } from '../../../dominio/retiros.js';
 import type {
@@ -7,10 +8,13 @@ import type {
   FilaDeRetiroPorLiquidarDto,
   ReporteDeNotasSinAplicarDto,
   ReporteDeRetirosPorLiquidarDto,
+  TotalDeNotasEnMonedaDto,
 } from '../../dto/reportes-de-efectivo.dto.js';
+import type { SinEquivalente } from '../../dto/saldos-al-corte.dto.js';
 import type { ConsultasDeNotasSinAplicar, NotaSinAplicar } from '../../puertos/puertos-de-notas-sin-aplicar.js';
 import type { ConsultasDeRetiros, FilaDeRetiro } from '../../puertos/puertos-de-retiros.js';
 import { baseDelCorte, type DependenciasDeReportesDeSaldos } from './base-del-corte.js';
+import { avisoDeMonedasSinTipo, EquivalentesAlCorte } from './equivalentes-al-corte.js';
 
 /** Lo que necesitan R10 y R11: la base de los reportes con corte y las lecturas de retiros y de notas. */
 export interface DependenciasDeReportesDeEfectivo extends DependenciasDeReportesDeSaldos {
@@ -94,11 +98,12 @@ export class ReporteDeRetirosPorLiquidar {
   }
 }
 
-function filaDeNota(nota: NotaSinAplicar, corte: string): FilaDeNotaSinAplicarDto {
+function filaDeNota(nota: NotaSinAplicar, corte: string): SinEquivalente<FilaDeNotaSinAplicarDto> {
   return {
     movimientoId: nota.movimientoId,
     cuentaBancariaId: nota.cuentaBancariaId,
     cuenta: nota.cuenta,
+    moneda: nota.moneda,
     fecha: nota.fecha,
     numero: nota.numero,
     referencia: nota.referencia,
@@ -110,15 +115,42 @@ function filaDeNota(nota: NotaSinAplicar, corte: string): FilaDeNotaSinAplicarDt
   };
 }
 
+const totalDeNotas = (filas: readonly FilaDeNotaSinAplicarDto[]) => ({
+  cantidad: filas.length,
+  monto: sumar(filas, (f) => f.monto),
+  aplicado: sumar(filas, (f) => f.aplicado),
+  disponible: sumar(filas, (f) => f.disponible),
+});
+
+/** Las notas de cada moneda extranjera, con su total y su equivalente en quetzales al tipo del corte. */
+async function totalesExtranjeros(
+  filas: readonly FilaDeNotaSinAplicarDto[],
+  equivalentes: EquivalentesAlCorte,
+): Promise<TotalDeNotasEnMonedaDto[]> {
+  const monedas = [...new Set(filas.map(({ moneda }) => moneda).filter((moneda) => moneda !== MONEDA_DE_LIBROS))];
+  const totales: TotalDeNotasEnMonedaDto[] = [];
+  for (const moneda of monedas.sort()) {
+    const total = totalDeNotas(filas.filter((fila) => fila.moneda === moneda));
+    totales.push({
+      moneda,
+      ...total,
+      conversion: await equivalentes.conversion(moneda),
+      disponibleEnQuetzales: await equivalentes.enQuetzales(moneda, aCentavos(total.disponible)),
+    });
+  }
+  return totales;
+}
+
 /**
- * R11: las notas de débito marcadas para Cuentas por pagar que al corte tenían algo sin aplicar. Su total es el saldo de la
- * cuenta transitoria «Pagos a proveedores por aplicar».
+ * R11: las notas de débito marcadas para Cuentas por pagar que al corte tenían algo sin aplicar. Su total en quetzales es el
+ * saldo de la cuenta transitoria «Pagos a proveedores por aplicar»; las notas de cuentas en moneda extranjera van en su moneda,
+ * con su total y su equivalente al tipo del corte, y no se suman a la transitoria en quetzales.
  */
 export class ReporteDeNotasSinAplicar {
   constructor(private readonly dependencias: DependenciasDeReportesDeEfectivo) {}
 
   ejecutar(operador: Operador, solicitud: SolicitudDeNotasSinAplicar): Promise<ReporteDeNotasSinAplicarDto> {
-    const { unidadDeTrabajo, reloj, notasSinAplicar } = this.dependencias;
+    const { unidadDeTrabajo, reloj, notasSinAplicar, tipos } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
       const corte = solicitud.corte ?? ultimoDiaDelMesAnterior(await reloj.hoy(operador));
       await baseDelCorte(this.dependencias, operador, { corte, autorizacion: 'todos' });
@@ -127,16 +159,17 @@ export class ReporteDeNotasSinAplicar {
         corte,
         cuentaBancariaId: solicitud.cuentaBancariaId,
       });
-      const filas = notas.map((nota) => filaDeNota(nota, corte));
+      const equivalentes = new EquivalentesAlCorte(tipos, corte);
+      const filas = await equivalentes.conEquivalente(
+        notas.map((nota) => filaDeNota(nota, corte)),
+        (fila) => aCentavos(fila.disponible),
+      );
       return {
         corte,
         filas,
-        total: {
-          cantidad: filas.length,
-          monto: sumar(filas, (f) => f.monto),
-          aplicado: sumar(filas, (f) => f.aplicado),
-          disponible: sumar(filas, (f) => f.disponible),
-        },
+        total: totalDeNotas(filas.filter(({ moneda }) => moneda === MONEDA_DE_LIBROS)),
+        extranjeras: await totalesExtranjeros(filas, equivalentes),
+        avisos: avisoDeMonedasSinTipo(equivalentes),
         leyendas: LEYENDAS_DE_NOTAS,
       };
     });

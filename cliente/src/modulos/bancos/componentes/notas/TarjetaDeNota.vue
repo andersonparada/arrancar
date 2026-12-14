@@ -42,7 +42,7 @@ const conMarcar = computed(() => ofreceMarcar(props.registro, sesion.moduloActiv
   >
     <template #destacado>
       <p class="text-sm font-semibold" :class="CLASE_DE_TIPO[registro.tipo as 'credito' | 'debito']">
-        {{ SIGNO_DE_TIPO[registro.tipo as 'credito' | 'debito'] }} {{ formatearMonto(registro.monto) }}
+        {{ SIGNO_DE_TIPO[registro.tipo as 'credito' | 'debito'] }} {{ formatearMonto(registro.monto, registro.moneda) }}
       </p>
       <RouterLink
         v-if="destinoDeOrigenDelPago(registro) && sesion.puede('cuentas-por-pagar.pagos.ver')"

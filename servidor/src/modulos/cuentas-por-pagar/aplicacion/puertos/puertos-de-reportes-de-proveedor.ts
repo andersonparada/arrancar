@@ -10,6 +10,8 @@ export interface RangoDelEstado {
   desde: string;
   hasta: string;
   fechaDeInicio: string | null;
+  /** Los hechos de esta moneda (la de los documentos, pagos, ajustes y reintegros): un estado de cuenta por moneda. */
+  moneda: string;
 }
 
 /** Las notas con saldo libre al corte (R4); `incluirSinSaldo` trae también las de saldo cero. */
@@ -24,6 +26,8 @@ export interface ContrasenaPorPagar {
   numero: string;
   proveedorId: string;
   proveedorNombre: string;
+  /** La moneda de la contraseña (una sola): sus montos están en ella. */
+  moneda: string;
   fecha: string;
   pagoPrometido: string;
   /** El vencimiento más antiguo de sus documentos con saldo. */

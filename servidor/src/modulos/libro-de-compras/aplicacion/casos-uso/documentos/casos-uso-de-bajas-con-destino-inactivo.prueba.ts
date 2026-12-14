@@ -52,6 +52,6 @@ describe('bajas con el destino desactivado', () => {
     e.destinos.instalados = [];
 
     await expect(eliminar('cuentas-por-pagar')).resolves.toBeDefined();
-    expect(e.destinos.avisosDeEliminar).toEqual([]);
+    expect(e.destinos.avisosDeEliminar).toEqual([expect.objectContaining({ origen: 'cuentas-por-pagar' })]);
   });
 });

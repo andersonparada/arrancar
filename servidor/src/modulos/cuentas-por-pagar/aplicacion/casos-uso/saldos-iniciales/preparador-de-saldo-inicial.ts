@@ -6,16 +6,20 @@ import { claseDe } from '../../../dominio/tipos-de-documento.js';
 import { datosDeSolicitud } from '../../dto/dto-de-saldo-inicial.js';
 import type { SolicitudDeSaldoInicial } from '../../dto/saldo-inicial.dto.js';
 import type { CondicionesDeProveedores, PlazoPorOmision } from '../../puertos/puertos-de-documentos.js';
+import type { MonedasDelSaldo, TiposDeCambioPorPagar } from '../../puertos/puertos-de-moneda.js';
+import { ResolutorDeMonedaDelSaldo } from './resolutor-de-moneda-del-saldo.js';
 import type { ProveedoresParaSaldos, SaldoInicialAGuardar } from '../../puertos/puertos-de-saldos-iniciales.js';
 
 interface Dependencias {
   proveedores: ProveedoresParaSaldos;
   condiciones: CondicionesDeProveedores;
   plazo: PlazoPorOmision;
+  monedas: MonedasDelSaldo;
+  tiposDeCambio: TiposDeCambioPorPagar;
 }
 
 /**
- * Las validaciones de §5 que comparten cargar y corregir: la emisión, los montos, el proveedor y el vencimiento. Un
+ * Las validaciones de §5 que comparten cargar y corregir: la emisión, los montos, el proveedor, la moneda y el vencimiento. Un
  * cargo sin vencimiento recibe la propuesta de siempre, contada desde la emisión (no hay recepción).
  */
 export class PreparadorDeSaldoInicial {
@@ -31,7 +35,12 @@ export class PreparadorDeSaldoInicial {
   ): Promise<SaldoInicialAGuardar> {
     const datos = prepararSaldoInicial(datosDeSolicitud(solicitud), fechaDeInicio);
     if (!(await this.dependencias.proveedores.estaDisponible(datos.proveedorId))) throw new ProveedorNoDisponible();
-    return { ...datos, vencimiento: await this.vencimientoDe(operador, datos) };
+    const conversion = await new ResolutorDeMonedaDelSaldo(this.dependencias).resolver(
+      operador,
+      solicitud,
+      fechaDeInicio,
+    );
+    return { ...datos, ...conversion, vencimiento: await this.vencimientoDe(operador, datos) };
   }
 
   private async vencimientoDe(operador: Operador, datos: DatosDeSaldoInicial): Promise<string | null> {

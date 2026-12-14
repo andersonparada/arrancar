@@ -7,6 +7,15 @@ export interface SumaDePagosDto {
   retencionDescontada: string;
   /** Monto más retención: lo que los pagos cubren de los documentos. */
   cubre: string;
+  /** Lo liquidado en quetzales (el equivalente guardado en cada línea; en quetzales, igual a `monto`). */
+  montoEnQuetzales: string;
+}
+
+/** Las sumas de una moneda extranjera: vigentes y anulados, en la moneda de los documentos y su equivalente liquidado. */
+export interface SumasDePagosEnMonedaDto {
+  moneda: string;
+  vigentes: SumaDePagosDto;
+  anulados: SumaDePagosDto;
 }
 
 /** R6: las líneas de los pagos del rango (una por documento pagado) y sus totales. */
@@ -19,9 +28,14 @@ export interface ReporteDePagosRealizadosDto {
   pagina: number;
   limite: number | null;
   totales: {
+    /** Por moneda de los documentos, forma y estado. */
     porForma: Array<TotalDePagosPorForma & { cubre: string }>;
+    /** Las sumas de los pagos de documentos en quetzales; las de cada moneda extranjera van en `porMoneda`. */
     vigentes: SumaDePagosDto;
     anulados: SumaDePagosDto;
+    porMoneda: SumasDePagosEnMonedaDto[];
+    /** Lo liquidado en quetzales de todos los pagos vigentes, de todas las monedas (suma de los equivalentes guardados). */
+    vigentesEnQuetzales: string;
   };
   leyendas: string[];
 }
@@ -36,6 +50,8 @@ export interface FilaDeChequePosfechadoDto {
   numeroDeCheque: string | null;
   proveedorId: string;
   proveedorNombre: string;
+  /** La moneda de los cargos que paga; `monto` es lo que sale de la cuenta, siempre en quetzales. */
+  monedaDeLosCargos: string;
   monto: string;
   cobrado: boolean;
   /** `mm/aaaa` de la conciliación autorizada que lo marcó cobrado antes de su fecha. */

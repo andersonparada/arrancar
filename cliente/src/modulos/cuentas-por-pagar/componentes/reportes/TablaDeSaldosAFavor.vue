@@ -49,8 +49,10 @@ defineProps<{ filas: FilaDeSaldoAFavor[]; titulo: string }>();
             <span v-if="fila.enContrasena" class="block text-xs text-tierra-500">En una contraseña de pago</span>
           </th>
           <td class="px-3 py-2 text-right whitespace-nowrap">{{ formatearFecha(fila.fechaEmision) }}</td>
-          <td class="px-3 py-2 text-right tabular-nums">{{ formatearMonto(fila.base) }}</td>
-          <td class="px-3 py-2 text-right font-semibold tabular-nums">{{ formatearMonto(fila.saldoLibre) }}</td>
+          <td class="px-3 py-2 text-right tabular-nums">{{ formatearMonto(fila.base, fila.moneda) }}</td>
+          <td class="px-3 py-2 text-right font-semibold tabular-nums">
+            {{ formatearMonto(fila.saldoLibre, fila.moneda) }}
+          </td>
           <td class="px-3 py-2 text-right whitespace-nowrap">{{ formatearFecha(fila.ultimoMovimiento) }}</td>
           <td class="px-3 py-2 text-right whitespace-nowrap">{{ textoDeAntiguedad(fila) }}</td>
           <td class="px-3 py-2 text-right whitespace-nowrap">{{ TEXTOS_DE_TRAMO_DE_PRESCRIPCION[fila.tramo] }}</td>

@@ -1,5 +1,5 @@
 import type { Columna } from '../../core/intercambio/aplicacion/columnas.js';
-import type { ReporteDePagosRealizadosDto } from '../aplicacion/dto/reportes-de-pagos.dto.js';
+import type { ReporteDePagosRealizadosDto, SumaDePagosDto } from '../aplicacion/dto/reportes-de-pagos.dto.js';
 import type { LineaDePagoRealizado } from '../aplicacion/puertos/puertos-de-reportes-de-pagos.js';
 import { fechaLegible } from '../dominio/avisos.js';
 import { NOMBRES_DE_FORMAS } from '../dominio/nombres-de-formas.js';
@@ -16,9 +16,14 @@ export interface FilaExportadaDePagos {
   proveedor: string | null;
   contrasena: string | null;
   documento: string | null;
+  /** La moneda de `monto`, `retencion` y `cubre` (la del documento pagado). */
+  moneda: string | null;
   monto: string | null;
   retencion: string | null;
   cubre: string | null;
+  monedaDeLaCuenta: string | null;
+  montoPagado: string | null;
+  montoEnQuetzales: string | null;
   registroElDocumento: string | null;
   completoElDocumento: string | null;
   autorizoElDocumento: string | null;
@@ -39,9 +44,13 @@ const VACIA: FilaExportadaDePagos = {
   proveedor: null,
   contrasena: null,
   documento: null,
+  moneda: null,
   monto: null,
   retencion: null,
   cubre: null,
+  monedaDeLaCuenta: null,
+  montoPagado: null,
+  montoEnQuetzales: null,
   registroElDocumento: null,
   completoElDocumento: null,
   autorizoElDocumento: null,
@@ -67,24 +76,38 @@ function filaDeLinea(linea: LineaDePagoRealizado): FilaExportadaDePagos {
   };
 }
 
-/** Los totales por forma y estado, y los de vigentes y anulados. */
+const generalDe = (moneda: string, titulo: string, suma: SumaDePagosDto): FilaExportadaDePagos => ({
+  ...VACIA,
+  seccion: titulo,
+  moneda,
+  monto: suma.monto,
+  retencion: suma.retencionDescontada,
+  cubre: suma.cubre,
+  montoEnQuetzales: suma.montoEnQuetzales,
+});
+
+/** Los totales por moneda, forma y estado, y los de vigentes y anulados de cada moneda. */
 function filasDeTotales({ totales }: ReporteDePagosRealizadosDto): FilaExportadaDePagos[] {
   const porForma = totales.porForma.map((total) => ({
     ...VACIA,
     seccion: `Total ${total.estado === 'vigente' ? 'vigentes' : 'anulados'}`,
+    moneda: total.moneda,
     forma: NOMBRES_DE_FORMAS[total.forma],
     monto: total.monto,
     retencion: total.retencion,
     cubre: total.cubre,
+    montoEnQuetzales: total.montoEnQuetzales,
   }));
-  const general = (titulo: string, suma: typeof totales.vigentes): FilaExportadaDePagos => ({
-    ...VACIA,
-    seccion: titulo,
-    monto: suma.monto,
-    retencion: suma.retencionDescontada,
-    cubre: suma.cubre,
-  });
-  return [...porForma, general('Total vigentes', totales.vigentes), general('Total anulados', totales.anulados)];
+  return [
+    ...porForma,
+    generalDe('GTQ', 'Total vigentes', totales.vigentes),
+    generalDe('GTQ', 'Total anulados', totales.anulados),
+    ...totales.porMoneda.flatMap((suma) => [
+      generalDe(suma.moneda, 'Total vigentes', suma.vigentes),
+      generalDe(suma.moneda, 'Total anulados', suma.anulados),
+    ]),
+    { ...VACIA, seccion: 'Liquidado en quetzales', moneda: 'GTQ', montoEnQuetzales: totales.vigentesEnQuetzales },
+  ];
 }
 
 /** R6 en filas planas: las líneas, los totales y, al final, el rango y las leyendas. */
@@ -108,9 +131,13 @@ export const columnasDePagosRealizados: Columna[] = [
   { clave: 'proveedor', titulo: 'Proveedor', requerido: true, tipo: 'texto' },
   texto('contrasena', 'Contraseña'),
   texto('documento', 'Documento pagado'),
+  texto('moneda', 'Moneda'),
   dinero('monto', 'Monto'),
   dinero('retencion', 'Retención descontada'),
   dinero('cubre', 'Cubre'),
+  texto('monedaDeLaCuenta', 'Moneda de la cuenta'),
+  dinero('montoPagado', 'Salió de la cuenta'),
+  dinero('montoEnQuetzales', 'Liquidado en quetzales'),
   texto('registroElDocumento', 'Registró el documento'),
   texto('completoElDocumento', 'Completó el documento'),
   texto('autorizoElDocumento', 'Autorizó el documento'),

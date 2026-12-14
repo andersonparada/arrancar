@@ -1,9 +1,11 @@
 import type { Consulta } from '@/modulos/core/servicios/cliente-http';
 import { formatearFecha, formatearMonto } from '@/modulos/core/utilidades/formato';
+import { MONEDA_BASE } from '@/modulos/core/utilidades/opciones-de-moneda';
 import type {
   FormaDelPago,
   LineaDePagoRealizado,
   ReporteDePagosRealizados,
+  SumasDePagosEnMoneda,
 } from '../../servicios/tipos-de-reportes-de-pagos';
 import { esFechaCompleta, primerDiaDelMes } from './fechas-de-reportes';
 import type { TotalDelReporte } from './resumen-de-reportes';
@@ -119,6 +121,16 @@ export const textoDeQuienRegistro = (fila: DeQuienRegistro): string =>
 export const textoDelDocumentoPagado = (fila: Pick<LineaDePagoRealizado, 'serie' | 'numeroDelDocumento'>): string =>
   fila.serie ? `${fila.serie}-${fila.numeroDelDocumento}` : fila.numeroDelDocumento;
 
+/** Una cifra por moneda extranjera con pagos vigentes: en su moneda y lo liquidado en quetzales; nunca sumadas. */
+function cifrasDeMonedaExtranjera(monedas: readonly SumasDePagosEnMoneda[]): TotalDelReporte[] {
+  return monedas
+    .filter(({ vigentes }) => vigentes.lineas > 0)
+    .map(({ moneda, vigentes }) => ({
+      etiqueta: `Pagado en ${moneda} (liquidó ${formatearMonto(vigentes.montoEnQuetzales)})`,
+      valor: formatearMonto(vigentes.monto, moneda),
+    }));
+}
+
 /** Las cifras de arriba de R6: de todo lo filtrado, no solo de la página que se ve. */
 export function totalesDePagos({ totales, total }: ReporteDePagosRealizados): TotalDelReporte[] {
   const cifras: TotalDelReporte[] = [
@@ -130,12 +142,18 @@ export function totalesDePagos({ totales, total }: ReporteDePagosRealizados): To
   if (totales.anulados.lineas > 0) {
     cifras.push({ etiqueta: 'Anulados (no suman)', valor: formatearMonto(totales.anulados.monto) });
   }
-  return cifras;
+  return [...cifras, ...cifrasDeMonedaExtranjera(totales.porMoneda ?? [])];
 }
 
 /** Los pagos vigentes por forma, para el cuadro de totales. */
 export const totalesVigentesPorForma = ({ totales }: ReporteDePagosRealizados) =>
-  totales.porForma.filter((t) => t.estado === 'vigente').map((t) => ({ ...t, texto: TEXTOS_DE_FORMA[t.forma] }));
+  totales.porForma
+    .filter((t) => t.estado === 'vigente')
+    .map((t) => ({
+      ...t,
+      texto:
+        t.moneda && t.moneda !== MONEDA_BASE ? `${TEXTOS_DE_FORMA[t.forma]} en ${t.moneda}` : TEXTOS_DE_FORMA[t.forma],
+    }));
 
 const textoDeEstadoPedido = (estado: EstadoPedido): string =>
   OPCIONES_DE_ESTADO.find((o) => o.valor === estado)?.texto ?? estado;

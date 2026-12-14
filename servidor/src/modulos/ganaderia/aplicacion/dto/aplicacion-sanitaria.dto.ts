@@ -72,6 +72,17 @@ export type ClaseDeRetiro = 'leche' | 'carne';
 export interface FiltroDeEnRetiro {
   clase?: ClaseDeRetiro;
   localidadId?: string;
+  especie?: string;
+}
+
+/** La aplicación vigente que más dura el retiro de leche de un animal en una fecha. */
+export interface RetiroDeLecheVigenteDto {
+  aplicacionId: string;
+  productoId: string;
+  productoNombre: string;
+  /** La fecha de la aplicación y hasta cuándo dura el retiro (el último día todavía cuenta). */
+  aplicadaEl: string;
+  retiroDeLecheHasta: string;
 }
 
 /** Un animal que sigue en retiro, con lo que más dura de cada clase entre sus aplicaciones vigentes. */

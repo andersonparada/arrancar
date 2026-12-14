@@ -20,6 +20,8 @@ export interface NotaAlCorte {
   proveedorNit: string | null;
   serie: string | null;
   numero: string;
+  /** La moneda de la nota: todos sus montos están en ella. */
+  moneda: string;
   fechaEmision: string;
   baseCentavos: number;
   aplicadoCentavos: number;

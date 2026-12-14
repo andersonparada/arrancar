@@ -38,7 +38,10 @@ export interface PartidaDeApertura {
   /** En el error del banco dice si suma (`credito`) o resta (`debito`). */
   tipo: 'credito' | 'debito' | 'cheque';
   fecha: string;
+  /** En la moneda de la cuenta. */
   monto: string;
+  /** Lo que vale en quetzales al tipo del corte (igual a `monto` en una cuenta en quetzales). */
+  montoEnQuetzales: string;
   serie: string | null;
   numeroDeCheque: number | null;
   beneficiario: string | null;
@@ -60,6 +63,8 @@ export interface ResumenDeSaldoInicial {
   cuentaBancariaId: string;
   cuentaNombre: string;
   bancoNombre: string | null;
+  /** La moneda de la cuenta: todas las cifras van en ella, salvo el equivalente en quetzales y lo de los libros anteriores. */
+  moneda: string;
   forma: FormaDelSaldoInicial;
   fechaDeCorte: string | null;
   saldoSegunEstadoDeCuenta: string | null;
@@ -69,6 +74,8 @@ export interface ResumenDeSaldoInicial {
   /** Con signo: positivo suma al saldo en libros. */
   totalErroresDelBanco: string;
   saldoEnLibrosAlCorte: string;
+  /** Al tipo del corte: es el que se compara con los libros anteriores (igual al anterior en quetzales). */
+  saldoEnLibrosAlCorteEnQuetzales: string;
   saldoSegunLibrosAnteriores: string | null;
   diferencia: string | null;
   cuadra: boolean;
@@ -116,6 +123,8 @@ export interface DatosDeCabecera {
   saldoSegunEstadoDeCuenta: string;
   saldoSegunLibrosAnteriores: string | null;
   observaciones: string | null;
+  /** En una cuenta en moneda extranjera: acepta el tipo de cambio de un día anterior al corte si faltó su publicación. */
+  confirmarTipoAnterior?: boolean;
 }
 
 /** Lo que se manda al agregar o corregir una partida; lo que no aplica a su parte va como `null`. */
@@ -129,6 +138,8 @@ export interface DatosDePartida {
   beneficiario: string | null;
   referencia: string | null;
   observaciones: string | null;
+  /** En una cuenta en moneda extranjera: acepta el tipo de cambio de un día anterior al corte si faltó su publicación. */
+  confirmarTipoAnterior?: boolean;
 }
 
 export interface DatosDeAnulacionDePartida {

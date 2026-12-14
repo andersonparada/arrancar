@@ -33,11 +33,12 @@ async function crearCultivo(usuario: ClienteApi, cuerpo: Record<string, unknown>
 export async function armarEscenarioDeSiembras(
   entorno: ReturnType<typeof usarEntornoApi>,
   usuario: string,
+  modulosAdemas: string[] = [],
 ): Promise<EscenarioDeSiembras> {
   const cuenta = await darDeAltaCuenta(entorno, {
     nombre: `Siembras ${usuario}`,
     usuario,
-    modulos: MODULOS_DE_CULTIVOS,
+    modulos: [...MODULOS_DE_CULTIVOS, ...modulosAdemas],
   });
   const localidadId = await crearLocalidadDePrueba(cuenta.propietario, 'SIE-1');
   const tipoId = await tipoDeParcelaDePrueba(cuenta.propietario);

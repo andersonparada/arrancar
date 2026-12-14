@@ -13,6 +13,7 @@ const REPORTE_VACIO: ReporteDeIntereses = {
   isrRetenido: '0.00',
   neto: '0.00',
   notasSinDatos: 0,
+  porMoneda: [],
   porCuenta: [],
   intereses: [],
 };

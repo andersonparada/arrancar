@@ -8,7 +8,9 @@ import {
 import type { ImpresionDeContrasena } from '../servicios/tipos-de-contrasenas';
 
 /** Los cargos en el papel: total y retenciones son fijos; rebajado, pagado y saldo son de ese día y así se rotulan; comprometido es parte del saldo. */
-defineProps<{ impresion: ImpresionDeContrasena }>();
+const props = defineProps<{ impresion: ImpresionDeContrasena }>();
+/** Todo el papel va en la moneda de la contraseña. */
+const dinero = (valor: string) => formatearMonto(valor, props.impresion.contrasena.moneda);
 const celda = 'border border-black px-2 py-1';
 const celdaNumerica = `${celda} text-right tabular-nums`;
 </script>
@@ -40,23 +42,23 @@ const celdaNumerica = `${celda} text-right tabular-nums`;
             </span>
           </td>
           <td :class="celda">{{ formatearFecha(cargo.fechaEmision) }}</td>
-          <td :class="celdaNumerica">{{ formatearMonto(cargo.total) }}</td>
-          <td :class="celdaNumerica">{{ formatearMonto(cargo.retenciones) }}</td>
-          <td :class="celdaNumerica">{{ formatearMonto(cargo.rebajado) }}</td>
-          <td :class="celdaNumerica">{{ formatearMonto(cargo.pagado) }}</td>
-          <td :class="celdaNumerica">{{ formatearMonto(cargo.comprometido) }}</td>
-          <td :class="celdaNumerica">{{ formatearMonto(cargo.saldo) }}</td>
+          <td :class="celdaNumerica">{{ dinero(cargo.total) }}</td>
+          <td :class="celdaNumerica">{{ dinero(cargo.retenciones) }}</td>
+          <td :class="celdaNumerica">{{ dinero(cargo.rebajado) }}</td>
+          <td :class="celdaNumerica">{{ dinero(cargo.pagado) }}</td>
+          <td :class="celdaNumerica">{{ dinero(cargo.comprometido) }}</td>
+          <td :class="celdaNumerica">{{ dinero(cargo.saldo) }}</td>
         </tr>
       </tbody>
       <tfoot>
         <tr class="font-bold">
           <th scope="row" colspan="2" :class="`${celda} text-left`">Totales</th>
-          <td :class="celdaNumerica">{{ formatearMonto(impresion.totales.total) }}</td>
-          <td :class="celdaNumerica">{{ formatearMonto(impresion.totales.retenciones) }}</td>
-          <td :class="celdaNumerica">{{ formatearMonto(impresion.totales.rebajado) }}</td>
-          <td :class="celdaNumerica">{{ formatearMonto(impresion.totales.pagado) }}</td>
-          <td :class="celdaNumerica">{{ formatearMonto(impresion.totales.comprometido) }}</td>
-          <td :class="celdaNumerica">{{ formatearMonto(impresion.totales.saldo) }}</td>
+          <td :class="celdaNumerica">{{ dinero(impresion.totales.total) }}</td>
+          <td :class="celdaNumerica">{{ dinero(impresion.totales.retenciones) }}</td>
+          <td :class="celdaNumerica">{{ dinero(impresion.totales.rebajado) }}</td>
+          <td :class="celdaNumerica">{{ dinero(impresion.totales.pagado) }}</td>
+          <td :class="celdaNumerica">{{ dinero(impresion.totales.comprometido) }}</td>
+          <td :class="celdaNumerica">{{ dinero(impresion.totales.saldo) }}</td>
         </tr>
       </tfoot>
     </table>

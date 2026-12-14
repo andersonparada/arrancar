@@ -6,7 +6,7 @@ import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import { formatearFecha, formatearMonto } from '@/modulos/core/utilidades/formato';
 import { textoDeCentavos } from '../composables/dinero';
 import { esFormaDeApertura, type EdicionDePago } from '../composables/pagos/edicion-de-pago';
-import { gruposIncluidos, gruposPorAgregar } from '../composables/pagos/grupos-del-pago';
+import { gruposIncluidos, gruposPorAgregar, motivoDeNoAgregar } from '../composables/pagos/grupos-del-pago';
 import { descuentaRetencion } from '../composables/pagos/vista-del-pago';
 import { tituloDeDocumento } from '../composables/detalles-de-documento';
 import type { ParaPagar } from '../servicios/tipos-de-pagos';
@@ -58,8 +58,9 @@ const alternarDiferencia = (cargoId: string): void => {
         <h3 :id="`grupo-${grupo.id}`" class="font-medium">
           Contraseña {{ grupo.numero }}
           <span class="text-sm font-normal text-tierra-600 dark:text-tierra-300">
-            · {{ formatearFecha(grupo.fecha) }} · se paga {{ formatearMonto(textoDeCentavos(grupo.pagando)) }} de
-            {{ formatearMonto(grupo.porPagar) }}
+            · {{ formatearFecha(grupo.fecha) }} · se paga
+            {{ formatearMonto(textoDeCentavos(grupo.pagando), grupo.moneda) }} de
+            {{ formatearMonto(grupo.porPagar, grupo.moneda) }}
           </span>
         </h3>
         <BotonBase v-if="incluidos.length > 1" variante="fantasma" pequeno :icono="X" @click="emit('quitar', grupo.id)">
@@ -72,7 +73,6 @@ const alternarDiferencia = (cargoId: string): void => {
           :key="cargo.id"
           v-model="edicion.montos[cargo.id]"
           :cargo="cargo"
-          :tope="datos.topeDiferencia"
           :error="errores[`monto.${cargo.id}`]"
           :puede-saldar="puedeSaldar && !esFormaDeApertura(edicion.forma)"
           :descuenta-retencion="descuentaRetencion(edicion.forma)"
@@ -88,10 +88,24 @@ const alternarDiferencia = (cargoId: string): void => {
       </h3>
       <ul class="flex flex-wrap gap-2">
         <li v-for="grupo in porAgregar" :key="grupo.id">
-          <BotonBase variante="secundario" :icono="Plus" @click="emit('agregar', grupo.id)">
+          <BotonBase
+            variante="secundario"
+            :icono="Plus"
+            :deshabilitado="motivoDeNoAgregar(grupo, incluidos) !== null"
+            :aria-describedby="`motivo-${grupo.id}`"
+            @click="emit('agregar', grupo.id)"
+          >
             Contraseña {{ grupo.numero }} · {{ grupo.cargos.length }}
-            {{ grupo.cargos.length === 1 ? 'documento' : 'documentos' }} · {{ formatearMonto(grupo.porPagar) }}
+            {{ grupo.cargos.length === 1 ? 'documento' : 'documentos' }} ·
+            {{ formatearMonto(grupo.porPagar, grupo.moneda) }}
           </BotonBase>
+          <p
+            v-if="motivoDeNoAgregar(grupo, incluidos)"
+            :id="`motivo-${grupo.id}`"
+            class="mt-1 max-w-xs text-xs text-tierra-600 dark:text-tierra-300"
+          >
+            {{ motivoDeNoAgregar(grupo, incluidos) }}
+          </p>
         </li>
       </ul>
     </section>
@@ -108,7 +122,7 @@ const alternarDiferencia = (cargoId: string): void => {
           >
             {{ tituloDeDocumento(cargo) }}
           </RouterLink>
-          · debe {{ formatearMonto(cargo.saldo) }}. Autorícelo en Documentos por pagar para poder pagarlo.
+          · debe {{ formatearMonto(cargo.saldo, cargo.moneda) }}. Autorícelo en Documentos por pagar para poder pagarlo.
         </li>
       </ul>
     </section>

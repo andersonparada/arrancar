@@ -16,7 +16,7 @@ defineEmits<{ quitar: [id: string, resumen: string] }>();
 const enlaceA = (id: string) => ({ name: 'cuentas-por-pagar.documentos.ficha', params: { documentoId: id } });
 const etiquetaDe = (serie: string | null, numero: string) => (serie ? `${serie}-${numero}` : numero);
 const aviso = (): string | null => avisoDeAplicacionesManuales(props.ficha);
-const resumen = (aplicacion: AplicacionDelDocumento): string => resumenDeQuitar(aplicacion);
+const resumen = (aplicacion: AplicacionDelDocumento): string => resumenDeQuitar(aplicacion, props.ficha.moneda);
 </script>
 
 <template>
@@ -36,7 +36,7 @@ const resumen = (aplicacion: AplicacionDelDocumento): string => resumenDeQuitar(
             >
               {{ etiquetaDe(aplicacion.notaSerie, aplicacion.notaNumero) }}
             </RouterLink>
-            rebajó <strong>{{ formatearMonto(aplicacion.monto) }}</strong> de
+            rebajó <strong>{{ formatearMonto(aplicacion.monto, ficha.moneda) }}</strong> de
             <RouterLink
               :to="enlaceA(aplicacion.cargoId)"
               class="font-medium text-campo-700 underline dark:text-campo-300"

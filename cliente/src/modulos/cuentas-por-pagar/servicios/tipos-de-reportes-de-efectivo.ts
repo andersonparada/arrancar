@@ -99,6 +99,10 @@ export interface FilaDeNotaSinAplicar {
   movimientoId: string;
   cuentaBancariaId: string;
   cuenta: string;
+  /** La moneda de la cuenta: `monto`, `aplicado` y `disponible` están en ella. */
+  moneda: string;
+  tipoDeCambio?: string | null;
+  equivalenteEnQuetzales?: string | null;
   fecha: string;
   numero: number | null;
   referencia: string | null;
@@ -109,7 +113,19 @@ export interface FilaDeNotaSinAplicar {
   conciliada: boolean;
 }
 
+/** El total de las notas de una moneda extranjera, en ella y en quetzales al tipo del corte (nulo sin tipo). */
+export interface TotalDeNotasEnMoneda {
+  moneda: string;
+  cantidad: number;
+  monto: string;
+  aplicado: string;
+  disponible: string;
+  disponibleEnQuetzales: string | null;
+}
+
+/** R11: `total` es solo el de quetzales (la transitoria); cada moneda extranjera tiene el suyo en `extranjeras`. */
 export interface ReporteDeNotasSinAplicar {
+  extranjeras?: TotalDeNotasEnMoneda[];
   corte: string;
   filas: FilaDeNotaSinAplicar[];
   total: { cantidad: number; monto: string; aplicado: string; disponible: string };

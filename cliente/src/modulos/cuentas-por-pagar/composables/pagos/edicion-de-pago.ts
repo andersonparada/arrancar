@@ -8,6 +8,7 @@ import type {
   SolicitudDePago,
 } from '../../servicios/tipos-de-pagos';
 import { centavosDe, textoDeCentavos } from '../dinero';
+import { monedaDeLaContrasena, pideTipoAcordado, type CasoDeMoneda } from './moneda-del-pago';
 
 export const MAXIMO_DE_REFERENCIA = 100;
 export const MAXIMO_DEL_MOTIVO_DEL_PAGO = 300;
@@ -33,6 +34,10 @@ export interface EdicionDePago {
   referencia: string;
   motivo: string;
   observaciones: string;
+  /** Solo si la deuda y la cuenta son de monedas distintas: lo acordado (quetzales por unidad extranjera). */
+  tipoDeCambio: string;
+  /** Acepta el tipo de un día anterior si el de la fecha no se publicó. */
+  confirmarTipoAnterior: boolean;
 }
 
 export const edicionDePagoVacia = (hoy: string): EdicionDePago => ({
@@ -50,6 +55,8 @@ export const edicionDePagoVacia = (hoy: string): EdicionDePago => ({
   referencia: '',
   motivo: '',
   observaciones: '',
+  tipoDeCambio: '',
+  confirmarTipoAnterior: false,
 });
 
 /** Un cargo con lo que se le paga, en centavos. */
@@ -62,8 +69,12 @@ export interface LineaDelPago {
 export const esFormaDeApertura = (forma: FormaDePago): boolean =>
   forma === 'cuenta_de_apertura' || forma === 'cheque_de_apertura';
 
+/** El cheque de apertura (como el efectivo) solo paga cargos en quetzales: el servidor lo exige (PU-13). */
+export const formaSoloEnQuetzales = (forma: FormaDePago): boolean => forma === 'cheque_de_apertura';
+
 export const sirveParaLaForma = (cargo: CargoParaPagar, forma: FormaDePagoNuevo): boolean =>
-  !esFormaDeApertura(forma) || cargo.origen === 'saldo_inicial';
+  (!esFormaDeApertura(forma) || cargo.origen === 'saldo_inicial') &&
+  (!formaSoloEnQuetzales(forma) || cargo.moneda === 'GTQ');
 
 /** Los cargos pagables de las contraseñas incluidas, en el orden del servidor (por contraseña y vencimiento). */
 export function cargosIncluidos(edicion: EdicionDePago, datos: ParaPagar): CargoParaPagar[] {
@@ -100,11 +111,17 @@ export function proponerMontos(
   return montos;
 }
 
-/** La contraseña con la que se abre y las que entran de entrada: la abierta, o todas si se vino sin una. */
+/**
+ * La contraseña con la que se abre y las que entran de entrada: la abierta, o todas las de la moneda de la primera si se
+ * vino sin una (un pago es de una sola moneda; las demás se ofrecen aparte).
+ */
 export function contrasenasIniciales(datos: ParaPagar, abierta: string | null): string[] {
   const ids = datos.contrasenas.map(({ id }) => id);
   if (abierta && ids.includes(abierta)) return [abierta];
-  return ids;
+  const primera = ids[0];
+  if (!primera) return ids;
+  const moneda = monedaDeLaContrasena(datos, primera);
+  return ids.filter((id) => monedaDeLaContrasena(datos, id) === moneda);
 }
 
 /** Lo que queda sin pagar de un cargo cuando se le paga `monto`, en centavos; cero si no se le paga nada. */
@@ -114,19 +131,19 @@ export function residuoDelCargo(cargo: CargoParaPagar, monto: string): number {
 }
 
 /**
- * El residuo, si es una diferencia de centavos que se puede dar por saldada (mayor que cero y hasta el tope que dice el
- * servidor); `null` si no se ofrece.
+ * El residuo, si es una diferencia de centavos que se puede dar por saldada (mayor que cero y hasta el tope del cargo,
+ * que el servidor da en la moneda del cargo); `null` si no se ofrece.
  */
-export function diferenciaOfrecible(cargo: CargoParaPagar, monto: string, tope: string): number | null {
+export function diferenciaOfrecible(cargo: CargoParaPagar, monto: string): number | null {
   const residuo = residuoDelCargo(cargo, monto);
-  return residuo > 0 && residuo <= (centavosDe(tope) ?? 0) ? residuo : null;
+  return residuo > 0 && residuo <= (centavosDe(cargo.topeDiferencia) ?? 0) ? residuo : null;
 }
 
 /** Las diferencias marcadas que todavía se ofrecen con los montos de ahora. */
 export function diferenciasMarcadas(edicion: EdicionDePago, datos: ParaPagar): LineaSolicitada[] {
   if (esFormaDeApertura(edicion.forma)) return [];
   return lineasDelPago(edicion, datos).flatMap(({ cargo }) => {
-    const residuo = diferenciaOfrecible(cargo, edicion.montos[cargo.id] ?? '', datos.topeDiferencia);
+    const residuo = diferenciaOfrecible(cargo, edicion.montos[cargo.id] ?? '');
     return residuo !== null && edicion.diferencias.includes(cargo.id)
       ? [{ cargoId: cargo.id, monto: textoDeCentavos(residuo) }]
       : [];
@@ -176,22 +193,37 @@ function solicitudDeApertura(
   };
 }
 
+/**
+ * Lo de la moneda que viaja con un cheque o una nota de débito: el tipo acordado solo si la deuda y la cuenta son de
+ * monedas distintas (con la misma moneda lo fija Bancos y mandarlo es un error) y la confirmación solo si se marcó.
+ */
+function extrasDeMoneda(edicion: EdicionDePago, caso: CasoDeMoneda | null) {
+  return {
+    ...(pideTipoAcordado(caso) && edicion.tipoDeCambio.trim() ? { tipoDeCambio: edicion.tipoDeCambio.trim() } : {}),
+    ...(caso && edicion.confirmarTipoAnterior ? { confirmarTipoAnterior: true } : {}),
+  };
+}
+
 /** El cuerpo que recibe el servidor según la forma; el cliente no manda la contraseña de cada línea (la pone el servidor). */
-export function solicitudDePago(edicion: EdicionDePago, datos: ParaPagar): SolicitudDePago {
+export function solicitudDePago(
+  edicion: EdicionDePago,
+  datos: ParaPagar,
+  caso: CasoDeMoneda | null = null,
+): SolicitudDePago {
   const base = cuerpoComun(edicion, datos);
   switch (edicion.forma) {
     case 'cheque':
       return {
         ...base,
+        ...extrasDeMoneda(edicion, caso),
         forma: 'cheque',
         chequeraId: edicion.medio,
         noNegociable: edicion.noNegociable,
         paraAbonoEnCuenta: edicion.paraAbonoEnCuenta,
       };
     case 'nota_de_debito':
-      return { ...base, forma: 'nota_de_debito', cuentaBancariaId: edicion.medio };
     case 'tarjeta':
-      return { ...base, forma: 'tarjeta', cuentaBancariaId: edicion.medio };
+      return { ...base, ...extrasDeMoneda(edicion, caso), forma: edicion.forma, cuentaBancariaId: edicion.medio };
     case 'nota_ligada':
       return { ...base, forma: 'nota_ligada', movimientoId: edicion.movimientoId };
     default:

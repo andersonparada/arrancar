@@ -3,7 +3,7 @@ import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { quitarErrorAlCambiar, usarFormulario } from '@/modulos/core/composables/usar-formulario';
 import { apiContrasenas, type DocumentosDisponibles, type FichaDeContrasena } from '../../servicios/contrasenas.api';
 import { usarAccionConMotivo } from '../usar-baja-con-motivo';
-import { alternarMarca, SIN_DOCUMENTOS_DISPONIBLES } from './edicion-de-contrasena';
+import { alternarMarca, delaMoneda, SIN_DOCUMENTOS_DISPONIBLES } from './edicion-de-contrasena';
 import {
   AVISO_DE_RECUPERAR_EL_ORIGINAL,
   AVISO_DE_REIMPRESION,
@@ -100,14 +100,19 @@ function usarDisponiblesDelProveedor() {
 }
 
 /** Las casillas de la ventana de agregar. */
-function usarMarcasParaAgregar(edicion: Ref<MarcasParaAgregar>, disponibles: Ref<DocumentosDisponibles>) {
+function usarMarcasParaAgregar(
+  edicion: Ref<MarcasParaAgregar>,
+  disponibles: Ref<DocumentosDisponibles>,
+  moneda: () => string | undefined,
+) {
+  // Solo entran documentos de la moneda de la contraseña (una contraseña es de una sola moneda).
+  const paraMarcar = (documentos: { documentoId: string; moneda: string }[]) =>
+    delaMoneda(documentos, moneda() ?? null).map(({ documentoId }) => documentoId);
   return {
     alternarCargo: (id: string) => (edicion.value.cargos = alternarMarca(edicion.value.cargos, id)),
     alternarNota: (id: string) => (edicion.value.notas = alternarMarca(edicion.value.notas, id)),
-    marcarCargos: (marcar: boolean) =>
-      (edicion.value.cargos = marcar ? disponibles.value.cargos.map((cargo) => cargo.documentoId) : []),
-    marcarNotas: (marcar: boolean) =>
-      (edicion.value.notas = marcar ? disponibles.value.notas.map((nota) => nota.documentoId) : []),
+    marcarCargos: (marcar: boolean) => (edicion.value.cargos = marcar ? paraMarcar(disponibles.value.cargos) : []),
+    marcarNotas: (marcar: boolean) => (edicion.value.notas = marcar ? paraMarcar(disponibles.value.notas) : []),
   };
 }
 
@@ -156,6 +161,6 @@ export function usarAgregarDocumentos(ficha: FichaActual, alTerminar: AlTerminar
     ...proveedor,
     abrir,
     agregar: usarEnvioDeLoAgregado(ficha, ventana, alTerminar),
-    ...usarMarcasParaAgregar(ventana.edicion, proveedor.disponibles),
+    ...usarMarcasParaAgregar(ventana.edicion, proveedor.disponibles, () => ficha.value?.moneda),
   };
 }

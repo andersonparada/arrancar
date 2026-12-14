@@ -35,6 +35,8 @@ export function opcionesDeLista<Valor extends string>(
 export interface OpcionDeRegistro {
   valor: string | null;
   texto: string;
+  /** Solo en las cuentas bancarias: su moneda, para que el formulario sepa si pide tipo de cambio. */
+  moneda?: string;
 }
 
 /**

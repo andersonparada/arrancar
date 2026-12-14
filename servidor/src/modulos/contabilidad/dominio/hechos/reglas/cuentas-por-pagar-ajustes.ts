@@ -21,7 +21,7 @@ const CUENTA_DEL_EFECTO: Record<Exclude<Efecto, 'ingreso'>, RolDeCuenta> = {
 
 /** Pérdida y transitoria: Debe a esa cuenta, Haber a Proveedores. Ingreso (diferencia de centavos): al revés. */
 function lineasDelAjuste(datos: EventosDominio['cuentas-por-pagar.ajuste_registrado']): LineaPlanificada[] {
-  const monto = datos.montoCentavos;
+  const monto = datos.montoEnQuetzalesCentavos;
   const proveedor = { rol: 'proveedores' as const, proveedorId: datos.proveedorId };
   if (datos.efecto === 'ingreso') {
     return [
@@ -41,7 +41,7 @@ export class ReglaDeAjusteRegistrado implements ReglaDeHecho {
 
   planear(evento: EventoParaRegla): PlanDeHecho {
     const datos = datosDelEvento<EventosDominio['cuentas-por-pagar.ajuste_registrado']>(evento);
-    if (datos.montoCentavos <= 0) return { tipo: 'sin_partida', fechaDelHecho: datos.fecha };
+    if (datos.montoEnQuetzalesCentavos <= 0) return { tipo: 'sin_partida', fechaDelHecho: datos.fecha };
     return {
       tipo: 'partida',
       partida: {

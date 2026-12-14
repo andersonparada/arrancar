@@ -19,6 +19,7 @@ const cargo = (id: string, cambios: Partial<CargoDeContrasena> = {}): CargoDeCon
   tipo: 'factura',
   serie: 'A',
   numero: id,
+  moneda: 'GTQ',
   origen: 'libro_de_compras',
   fechaEmision: '2026-10-01',
   vencimiento: '2026-11-01',
@@ -42,6 +43,7 @@ const nota = (id: string, saldoLibre: string, cambios: Partial<NotaDisponible> =
   numero: id,
   fechaEmision: '2026-10-05',
   saldoLibre,
+  moneda: 'GTQ',
   ...cambios,
 });
 
@@ -92,6 +94,7 @@ describe('totales y marcas', () => {
     const marcados = documentosMarcados(marcando(['a', 'b'], ['n']), datos);
     const totales = totalesDeLaContrasena(marcados, repartirEnVivo(marcados.cargos, marcados.notas));
     expect(totales).toEqual({
+      moneda: 'GTQ',
       total: '200.00',
       retenciones: '5.00',
       rebajadoAntes: '0.00',

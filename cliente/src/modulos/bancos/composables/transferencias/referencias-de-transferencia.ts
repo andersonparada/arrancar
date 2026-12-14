@@ -1,11 +1,10 @@
 import { computed, type Ref } from 'vue';
-import { opcionesDeRegistros } from '@/modulos/core/utilidades/edicion';
+import { opcionesDeCuentasConMoneda } from '../comunes/moneda-de-la-cuenta';
 import type { CuentaBancaria } from '../../servicios/cuentas-bancarias.api';
 import type { EdicionDeTransferencia } from './edicion-de-transferencia';
 import { usarConceptoDeTransferencia } from './usar-concepto-de-transferencia';
 
 const porNombre = (a: CuentaBancaria, b: CuentaBancaria): number => a.nombre.localeCompare(b.nombre, 'es');
-const nombre = (cuentaBancaria: CuentaBancaria): string => cuentaBancaria.nombre;
 
 /**
  * Las cuentas para elegir origen y destino (por nombre): el destino nunca ofrece la que ya se eligió como origen, así
@@ -18,11 +17,9 @@ export function usarReferenciasDeTransferencia(
 ) {
   const { opciones, concepto } = usarConceptoDeTransferencia(cuentasBancarias, edicion);
   const referencias = computed(() => ({
-    cuentaOrigenId: opcionesDeRegistros([...cuentasBancarias.value].sort(porNombre), nombre, true),
-    cuentaDestinoId: opcionesDeRegistros(
+    cuentaOrigenId: opcionesDeCuentasConMoneda([...cuentasBancarias.value].sort(porNombre)),
+    cuentaDestinoId: opcionesDeCuentasConMoneda(
       cuentasBancarias.value.filter((cuenta) => cuenta.id !== edicion.value.cuentaOrigenId).sort(porNombre),
-      nombre,
-      true,
     ),
     conceptoId: opciones.value,
   }));

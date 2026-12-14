@@ -1,5 +1,6 @@
 import { and, desc, eq, gte, lte, sql, type SQL } from 'drizzle-orm';
 import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
+import { TipoDeCambio } from '../../../core/compartido/dominio/tipo-de-cambio.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import { conceptos } from '../../../bancos/infraestructura/persistencia/conceptos.tablas.js';
 import { cuentasBancarias } from '../../../bancos/infraestructura/persistencia/cuentas-bancarias.tablas.js';
@@ -38,6 +39,8 @@ const columnas = {
   cuentaBancariaId: movimientos.cuentaBancariaId,
   fecha: movimientos.fecha,
   monto: movimientos.monto,
+  moneda: movimientos.moneda,
+  tipoDeCambio: movimientos.tipoDeCambio,
   numero: movimientos.numero,
   beneficiario: movimientos.beneficiario,
   creadoPor: movimientos.creadoPor,
@@ -49,13 +52,19 @@ type FilaDeNota = {
   cuentaBancariaId: string;
   fecha: string;
   monto: string;
+  moneda: string;
+  tipoDeCambio: string;
   numero: number | null;
   beneficiario: string | null;
   creadoPor: string | null;
   ligable: boolean;
 };
 
-const aNota = ({ monto, ...resto }: FilaDeNota): NotaParaLigar => ({ ...resto, montoCentavos: aCentavos(monto) });
+const aNota = ({ monto, tipoDeCambio, ...resto }: FilaDeNota): NotaParaLigar => ({
+  ...resto,
+  tipoDeCambio: TipoDeCambio.crear(tipoDeCambio).valor,
+  montoCentavos: aCentavos(monto),
+});
 
 /**
  * Lee las notas de débito de Bancos (el `dependeDe` lo permite, solo lectura; las tablas tienen RLS por empresa) y bloquea

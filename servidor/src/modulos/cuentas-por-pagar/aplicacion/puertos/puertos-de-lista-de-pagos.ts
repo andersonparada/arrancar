@@ -32,7 +32,13 @@ export interface FilaDeListaDePagos {
   fecha: string;
   /** Desde cuándo rebaja la deuda: la fecha, o el fin del mes de su conciliación autorizada si fue antes. */
   fechaDeEfecto?: string;
+  /** El monto, en la moneda de los cargos (`monedaDeLosCargos`). */
   montoCentavos: number;
+  monedaDeLosCargos: string;
+  /** La moneda de la cuenta de la que salió el dinero (la de los cargos si el pago no usa cuenta). */
+  moneda: string;
+  /** Lo liquidado en quetzales. */
+  montoEnQuetzalesCentavos: number;
   estado: EstadoDeUnPago;
   fechaDeAnulacion: string | null;
   /** El cheque o la nota de Bancos del pago, si tiene. */

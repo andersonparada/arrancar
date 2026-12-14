@@ -6,6 +6,8 @@ import type { EstadoDeDocumento, OrigenDeDocumento, TipoDeDocumento } from '../.
 export interface CargoDeContrasenaDto {
   /** El id del documento en Cuentas por pagar. */
   documentoId: string;
+  /** La moneda del cargo: sus montos están en ella. */
+  moneda: string;
   tipo: TipoDeDocumento;
   serie: string | null;
   numero: string;
@@ -36,6 +38,8 @@ export interface CargoDeContrasenaDto {
 /** Una nota de crédito de la contraseña, con lo que aplicó dentro de ella y lo que le queda libre. */
 export interface NotaDeContrasenaDto {
   documentoId: string;
+  /** La moneda de la nota (la de la contraseña). */
+  moneda: string;
   serie: string | null;
   numero: string;
   fechaEmision: string;
@@ -75,6 +79,8 @@ export interface ContrasenaDto {
   proveedorNit: string | null;
   observaciones: string | null;
   estado: EstadoDeContrasena;
+  /** La moneda de todos los montos de la contraseña. */
+  moneda: string;
   cargos: CargoDeContrasenaDto[];
   notas: NotaDeContrasenaDto[];
   totales: TotalesDeContrasenaDto;
@@ -100,6 +106,7 @@ export interface ContrasenaResumenDto {
   fecha: string;
   fechaDePago: string;
   proveedorNombre: string;
+  moneda: string;
   /** Cuántos documentos lleva (cargos y notas). */
   documentos: number;
   /** La deuda de sus cargos (también lo comprometido con posfechados). */
@@ -123,6 +130,7 @@ export interface PaginaDeContrasenasDto {
 /** Una nota con saldo a favor que puede entrar en una contraseña. */
 export interface NotaDisponibleDto {
   documentoId: string;
+  moneda: string;
   serie: string | null;
   numero: string;
   fechaEmision: string;

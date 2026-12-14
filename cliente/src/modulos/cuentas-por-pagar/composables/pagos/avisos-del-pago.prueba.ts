@@ -8,14 +8,17 @@ const hoy = '2026-11-15';
 
 beforeEach(() => setActivePinia(createPinia()));
 
-type Cambios = Parameters<typeof edicionDeEjemplo>[0] & { datos?: Parameters<typeof datosDeEjemplo>[1] };
+type Cambios = Parameters<typeof edicionDeEjemplo>[0] & {
+  datos?: Parameters<typeof datosDeEjemplo>[1];
+  tipoAcordado?: string;
+};
 
 function avisosDe(cargos: Parameters<typeof datosDeEjemplo>[0], montos: Record<string, string>, cambios: Cambios = {}) {
-  const { datos: extra, ...deLaEdicion } = cambios;
+  const { datos: extra, tipoAcordado, ...deLaEdicion } = cambios;
   const datos = datosDeEjemplo(cargos, extra);
   const edicion = edicionDeEjemplo({ montos, ...deLaEdicion });
   const nota = deLaEdicion.forma === 'nota_ligada' ? notaDeEjemplo({ fecha: '2025-12-20' }) : null;
-  return avisosDelPago({ edicion, datos, lineas: lineasDelPago(edicion, datos), hoy, nota });
+  return avisosDelPago({ edicion, datos, lineas: lineasDelPago(edicion, datos), hoy, nota, tipoAcordado });
 }
 
 describe('retención', () => {
@@ -89,6 +92,20 @@ describe('bancarización', () => {
     const aviso = avisos.find((texto) => /Bancarización/.test(texto));
     expect(aviso).toMatch(/Decreto 20-2006/);
     expect(aviso).toMatch(/el sistema le dirá si afecta/);
+  });
+
+  it('un pago en dólares se compara en quetzales, con el tipo acordado, y nunca en dólares', () => {
+    const deuda = cargoDeEjemplo('u', { moneda: 'USD', tipoDeCambio: '7.70', saldo: '5000.00' });
+    const cambios = { datos: { sumaDelMesAlProveedor: '0.00' }, tipoAcordado: '7.60' };
+    // USD 5,000 a 7.60 son Q38,000: pasa el umbral de Q30,000 aunque 5,000 no lo pase.
+    const aviso = avisosDe([deuda], { u: '5000.00' }, cambios).find((texto) => /Bancarización/.test(texto));
+    expect(aviso).toMatch(/unos Q\s38,000\.00/);
+    // Sin tipo acordado se usa el del documento (7.70): Q38,500.
+    expect(avisosDe([deuda], { u: '5000.00' }).find((texto) => /Bancarización/.test(texto))).toMatch(
+      /unos Q\s38,500\.00/,
+    );
+    // USD 1,000 son Q7,600: no llega.
+    expect(avisosDe([deuda], { u: '1000.00' }, cambios).some((texto) => /Bancarización/.test(texto))).toBe(false);
   });
 
   it('avisa si un documento solo ya llega al umbral', () => {

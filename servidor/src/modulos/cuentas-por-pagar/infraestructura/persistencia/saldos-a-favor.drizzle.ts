@@ -39,6 +39,7 @@ const aNotaAlCorte = (fila: Fila): NotaAlCorte => ({
   proveedorNit: fila.proveedor_nit === null ? null : String(fila.proveedor_nit),
   serie: fila.serie === null ? null : String(fila.serie),
   numero: String(fila.numero),
+  moneda: String(fila.moneda),
   fechaEmision: String(fila.fecha_emision),
   baseCentavos: centavosDe(fila.base),
   aplicadoCentavos: centavosDe(fila.aplicado),
@@ -58,7 +59,7 @@ export async function notasConSaldoAlCorte(
   const { rows } = await transaccion.execute(sql`
     with ${saldosAlCorte(parametrosDe(filtro))}, ${movimientosDeLasNotas(filtro)}
     select s.id::text as id, s.proveedor_id::text as proveedor_id, t.nombre_mostrar as proveedor_nombre,
-           t.nit as proveedor_nit, s.serie, s.numero, s.fecha_emision::text as fecha_emision, s.base::text as base,
+           t.nit as proveedor_nit, s.serie, s.numero, s.moneda, s.fecha_emision::text as fecha_emision, s.base::text as base,
            s.aplicado::text as aplicado, s.ajustado::text as ajustado, s.reintegrado::text as reintegrado,
            s.saldo::text as saldo, greatest(s.fecha_emision, coalesce(u.fecha, s.fecha_emision))::text as ultimo_movimiento,
            exists (select 1 from cuentas_por_pagar.contrasena_documentos cd where cd.documento_id = s.id and cd.vigente) as en_contrasena

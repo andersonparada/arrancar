@@ -35,6 +35,7 @@ const cuenta = (id: string, nombre: string): CuentaParaPagar =>
     nombre,
     bancoNombre: null,
     numero: '1',
+    moneda: 'GTQ',
     saldoCentavos: 0,
     chequeras: [],
   }) as CuentaParaPagar;

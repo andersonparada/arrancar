@@ -19,11 +19,13 @@ export class ReclasificarAnimal {
   /**
    * Cierra la categoría vigente un día antes de la fecha y abre la nueva (propuesta por el dominio o elegida a mano).
    * @throws RecursoNoEncontrado si el animal no existe o no se ve.
+   * @throws PeriodoCerradoEnGanaderia si la fecha cae dentro del cierre de Ganadería.
    * @throws CategoriaNoCorresponde, FechaFutura, FechaAnteriorALaVigente o CambioSinEfecto si no cumple las reglas.
    */
   ejecutar(operador: Operador, { animalId, solicitud }: Reclasificacion): Promise<FichaDeAnimalDto> {
-    const { unidadDeTrabajo, repositorio, consultas, reloj } = this.dependencias;
+    const { unidadDeTrabajo, repositorio, consultas, reloj, cierre } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
+      await cierre.exigirAbierto(solicitud.fecha);
       exigirFechaNoFutura(solicitud.fecha, await reloj.hoy(operador), 'Fecha de la reclasificación');
       const animal = await animalExistente(repositorio, animalId);
       const antes = animal.instantanea();

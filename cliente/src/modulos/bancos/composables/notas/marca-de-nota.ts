@@ -55,8 +55,11 @@ export function explicacionDeOrigen(nota: Pick<Movimiento, 'moduloDeOrigen'>): s
 }
 
 /** El reparto por concepto de la ficha: una línea por concepto con su parte; nada si no hay reparto. */
-export function detallesDeDesglose(nota: Pick<Movimiento, 'desglose'>): DetalleDeRegistro[] {
-  return nota.desglose.map((linea) => ({ etiqueta: `Reparto: ${linea.concepto}`, valor: formatearMonto(linea.monto) }));
+export function detallesDeDesglose(nota: Pick<Movimiento, 'desglose' | 'moneda'>): DetalleDeRegistro[] {
+  return nota.desglose.map((linea) => ({
+    etiqueta: `Reparto: ${linea.concepto}`,
+    valor: formatearMonto(linea.monto, nota.moneda),
+  }));
 }
 
 /** La casilla «Para Cuentas por pagar» solo sale al registrar una nota de débito con el módulo activo. */
@@ -64,10 +67,10 @@ export const ofreceCasillaDeMarca = (edicion: Pick<EdicionDeNota, 'id' | 'tipo'>
   activo && edicion.id === null && edicion.tipo === 'debito';
 
 /** El resumen que se confirma antes de marcar. */
-export function resumenDeMarcado(nota: Pick<Movimiento, 'monto' | 'referencia' | 'beneficiario'>): string {
+export function resumenDeMarcado(nota: Pick<Movimiento, 'monto' | 'moneda' | 'referencia' | 'beneficiario'>): string {
   const detalle = nota.referencia ?? nota.beneficiario;
   return (
-    `Se marcará la nota de débito${detalle ? ` «${detalle}»` : ''} por ${formatearMonto(nota.monto)} ` +
+    `Se marcará la nota de débito${detalle ? ` «${detalle}»` : ''} por ${formatearMonto(nota.monto, nota.moneda)} ` +
     'para que Cuentas por pagar la aplique a facturas de un proveedor. Pasa al concepto «Pago a proveedores».'
   );
 }

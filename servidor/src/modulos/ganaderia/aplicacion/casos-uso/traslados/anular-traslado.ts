@@ -18,15 +18,17 @@ export class AnularTraslado {
    * animal otra vez en su finca y su potrero. Queda en la auditoría con el traslado y sus animales. Quien anula
    * necesita alcance sobre las dos fincas.
    * @throws RecursoNoEncontrado si el traslado no existe o no se ve.
+   * @throws PeriodoCerradoEnGanaderia si el traslado es entre fincas y su fecha cae dentro del cierre de Ganadería.
    * @throws LocalidadFueraDeAlcance si el operador ve una sola de las dos fincas.
    * @throws CambioSinEfecto si ya estaba anulado; MotivoMuyCorto si el motivo no sirve.
    * @throws TrasladoNoEsElUltimo si después hubo otro movimiento de alguno de sus animales.
    */
   ejecutar(operador: Operador, { trasladoId, solicitud }: Anulacion): Promise<FichaDeTrasladoDto> {
-    const { unidadDeTrabajo, repositorio, consultas, auditoria } = this.dependencias;
+    const { unidadDeTrabajo, repositorio, consultas, auditoria, cierre } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
       const traslado = await trasladoExistente(repositorio, trasladoId);
       const anterior = await consultas.ficha(trasladoId);
+      if (anterior.clase === 'entre_fincas') await cierre.exigirAbierto(anterior.fecha);
       traslado.anular({ por: operador.usuarioId, en: new Date(), motivo: solicitud.motivo });
       if (!(await repositorio.guardar(traslado)))
         throw new LocalidadFueraDeAlcance('Para anular un traslado necesita acceso a sus dos fincas.');

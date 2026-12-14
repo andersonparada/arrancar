@@ -4,11 +4,12 @@ import type { Operador } from '../../../../core/compartido/aplicacion/operador.j
 import type { UnidadDeTrabajo } from '../../../../core/compartido/aplicacion/unidad-de-trabajo.js';
 import { DatoInvalido } from '../../../../core/compartido/dominio/errores.js';
 import { exigirMarcaCambiable } from '../../../dominio/marca-de-inventario.js';
-import type { MarcasDeInventario } from '../../puertos/puertos-de-marca-de-inventario.js';
+import type { AvisosDeMarca, MarcasDeInventario } from '../../puertos/puertos-de-marca-de-inventario.js';
 
 interface Dependencias {
   unidadDeTrabajo: UnidadDeTrabajo;
   marcas: MarcasDeInventario;
+  avisos: AvisosDeMarca;
   auditoria: Auditoria;
 }
 
@@ -42,9 +43,10 @@ export class CambiarMarcaDeInventario {
    * @throws RecursoNoEncontrado si la línea no es de ese documento o de la empresa.
    * @throws DocumentoYaAnulado, InventarioNoEsBien, LineaConDosDestinosDelCosto según `exigirMarcaCambiable`.
    * @throws MotivoDeMarcaFaltante si falta el motivo.
+   * @throws lo que lance un módulo que ya costeó la línea (Cultivos con asignaciones vigentes) al ponerle la marca.
    */
   async ejecutar(operador: Operador, { lineaId, documentoId, esInventario, motivo }: CambioDeMarca): Promise<void> {
-    const { unidadDeTrabajo, marcas, auditoria } = this.dependencias;
+    const { unidadDeTrabajo, marcas, auditoria, avisos } = this.dependencias;
     const limpio = motivo.trim();
     if (!limpio) throw new MotivoDeMarcaFaltante();
     return unidadDeTrabajo.ejecutar(operador, async () => {
@@ -52,6 +54,7 @@ export class CambiarMarcaDeInventario {
       if (!linea) throw new RecursoNoEncontrado('La línea del documento');
       exigirMarcaCambiable(linea, esInventario);
       if (linea.esInventario === esInventario) return;
+      if (esInventario) await avisos.avisarPorMarcar(operador, { lineaId, documentoId });
       await marcas.cambiar(lineaId, esInventario);
       await auditoria.registrar({
         recurso: 'libro-de-compras.documentos',

@@ -80,14 +80,19 @@ const linea = 'mt-8 border-t border-black pt-1 text-xs';
       {{ leyendaDePosfechado(comprobante.pago) }}
     </p>
 
-    <TablaDelComprobante v-for="contrasena in comprobante.contrasenas" :key="contrasena.id" :contrasena="contrasena" />
+    <TablaDelComprobante
+      v-for="contrasena in comprobante.contrasenas"
+      :key="contrasena.id"
+      :contrasena="contrasena"
+      :moneda="comprobante.moneda"
+    />
 
     <div class="space-y-1">
-      <p class="text-lg font-bold">Total pagado {{ formatearMonto(comprobante.totalPagado) }}</p>
+      <p class="text-lg font-bold">Total pagado {{ formatearMonto(comprobante.totalPagado, comprobante.moneda) }}</p>
       <p class="text-sm">{{ comprobante.totalEnLetras }}</p>
       <p class="text-sm">
-        Retenciones {{ formatearMonto(comprobante.totalRetenciones) }} · total que cubre
-        {{ formatearMonto(comprobante.totalCubierto) }}
+        Retenciones {{ formatearMonto(comprobante.totalRetenciones, comprobante.moneda) }} · total que cubre
+        {{ formatearMonto(comprobante.totalCubierto, comprobante.moneda) }}
       </p>
     </div>
     <p v-for="leyenda in comprobante.leyendas" :key="leyenda" class="text-sm">{{ leyenda }}</p>

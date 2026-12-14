@@ -21,6 +21,8 @@ export interface ListasDeCultivosPedidas {
   presupuesto: boolean;
   /** Quien ve o registra labores: localidades, ciclos abiertos y tipos de labor, sin pedir permisos de ciclos ni de catálogos. */
   labores: boolean;
+  /** Quien asigna costos: localidades (la bolsa común), ciclos abiertos y rubros. */
+  asignaciones: boolean;
 }
 
 export interface DependenciasDeCatalogosDeCultivos {
@@ -58,15 +60,21 @@ function paraLabor(todos: CicloDto[]): CicloParaLaborDto[] {
 }
 
 /** Qué lista se entrega a quien pidió cada grupo: las labores comparten localidades, ciclos abiertos y tipos de labor. */
-function listasQueSeEntregan({ siembras, altaDeSiembras, presupuesto, labores }: ListasDeCultivosPedidas) {
+function listasQueSeEntregan({
+  siembras,
+  altaDeSiembras,
+  presupuesto,
+  labores,
+  asignaciones,
+}: ListasDeCultivosPedidas) {
   return {
-    localidades: siembras || labores,
+    localidades: siembras || labores || asignaciones,
     parcelas: altaDeSiembras,
-    ciclosParaLabor: labores,
+    ciclosParaLabor: labores || asignaciones,
     cultivos: siembras,
     variedades: siembras,
     destinos: altaDeSiembras,
-    rubros: presupuesto,
+    rubros: presupuesto || asignaciones,
     tiposDeLabor: presupuesto || labores,
   };
 }

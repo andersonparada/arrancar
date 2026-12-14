@@ -6,16 +6,22 @@ import { DocumentoYaRecibido, FacturaDeLaNotaNoRecibida } from '../../dominio/er
 import { fechaBaseDelPlazo, proponerVencimiento } from '../../dominio/propuesta-de-vencimiento.js';
 import { repartirNotaDeCredito } from '../../dominio/reparto-de-nota-de-credito.js';
 import type { DocumentoPorPagar } from '../../dominio/documento-por-pagar.js';
+import {
+  datosPropiosDe,
+  exigirMismaMonedaQueElSaldoInicial,
+  type FacturaDeLaNota,
+} from './datos-del-documento-recibido.js';
 import { claseDe } from '../../dominio/tipos-de-documento.js';
 import type {
   CondicionesDeProveedores,
   ConsultasDeCargos,
-  DocumentoNuevo,
   DocumentosDeCompra,
   PlazoPorOmision,
   RepositorioDeAplicaciones,
   RepositorioDeDocumentos,
 } from '../puertos/puertos-de-documentos.js';
+import type { TiposDeCambioPorPagar } from '../puertos/puertos-de-moneda.js';
+import { tipoDeLaFecha } from './tipo-de-la-fecha.js';
 
 interface Dependencias {
   unidadDeTrabajo: UnidadDeTrabajo;
@@ -25,33 +31,7 @@ interface Dependencias {
   condiciones: CondicionesDeProveedores;
   documentosDeCompra: DocumentosDeCompra;
   plazo: PlazoPorOmision;
-}
-
-/** La factura a la que apunta la nota que se recibe. */
-interface FacturaDeLaNota {
-  /** El id de aquí de la factura (del libro o saldo inicial); `null` si no hay. */
-  documentoAfectadoId: string | null;
-  /** El saldo inicial bloqueado, en las notas sobre una factura del sistema anterior que sí está cargada. */
-  saldoInicial: DocumentoPorPagar | null;
-  sistemaAnterior: boolean;
-}
-
-/** Lo que de la orden se guarda tal cual en el documento nuevo. */
-function datosPropiosDe(
-  documento: DocumentoParaDestino,
-  factura: FacturaDeLaNota,
-): Omit<DocumentoNuevo, 'serie' | 'numero' | 'vencimiento'> {
-  return {
-    documentoId: documento.documentoId,
-    tipo: documento.tipo,
-    proveedorId: documento.proveedorId,
-    documentoAfectadoId: factura.documentoAfectadoId,
-    facturaDelSistemaAnterior: factura.sistemaAnterior,
-    fechaEmision: documento.fechaEmision,
-    totalCentavos: documento.totalCentavos,
-    retencionesCentavos: documento.retencionesCentavos,
-    tieneActivoFijo: documento.tieneActivoFijo,
-  };
+  tiposDeCambio: TiposDeCambioPorPagar;
 }
 
 /** Lo que responde la orden: los avisos que Libro de compras suma a los suyos. */
@@ -79,6 +59,7 @@ export class RecibirDocumento {
     return this.dependencias.unidadDeTrabajo.ejecutar(operador, async () => {
       if (await this.dependencias.documentos.existe(documento.documentoId)) throw new DocumentoYaRecibido();
       const factura = await this.facturaDeLaNota(documento);
+      exigirMismaMonedaQueElSaldoInicial(documento, factura.saldoInicial);
       const { guardado, fechaRecepcion } = await this.guardar(operador, documento, factura);
       const saldoLibreCentavos =
         guardado.tipo === 'nota_de_credito' ? await this.aplicarALaFactura(guardado, fechaRecepcion) : 0;
@@ -124,7 +105,7 @@ export class RecibirDocumento {
         saldoLibreCentavos,
       });
     }
-    return saldoLibreCentavos > 0 ? [avisoDeSaldoALaFavor(saldoLibreCentavos)] : [];
+    return saldoLibreCentavos > 0 ? [avisoDeSaldoALaFavor(saldoLibreCentavos, guardado.moneda)] : [];
   }
 
   private async guardar(
@@ -179,6 +160,7 @@ export class RecibirDocumento {
         forma: 'automatica',
         fecha: fechaRecepcion,
         referencia: null,
+        tipoDeCambio: await tipoDeLaFecha(this.dependencias.tiposDeCambio, nota.moneda, fechaRecepcion),
       });
     }
     return reparto.saldoLibreCentavos;

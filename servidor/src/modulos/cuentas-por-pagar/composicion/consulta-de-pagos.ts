@@ -21,6 +21,7 @@ import { ListaDePagosDrizzle } from '../infraestructura/persistencia/lista-de-pa
 import { MovimientosDePagosDrizzle } from '../infraestructura/persistencia/movimientos-de-pagos.drizzle.js';
 import { RepositorioDeAjustesDrizzle } from '../infraestructura/persistencia/repositorio-de-ajustes.drizzle.js';
 import { RepositorioDePagosDrizzle } from '../infraestructura/persistencia/repositorio-de-pagos.drizzle.js';
+import { LetrasEnElNucleo } from '../infraestructura/monedas-en-mediador.js';
 import { TopeDeDiferenciaDelPagoEnConfiguracion } from '../infraestructura/tope-de-diferencia-del-pago-en-configuracion.js';
 
 export function armadorDeLaFicha(): ArmadorDeLaFichaDelPago {
@@ -54,7 +55,7 @@ export function rutasDeConsultaDePagosComponidas(): FastifyPluginAsync {
     new ConsultaDePagosControlador({
       listar: new ListarPagos({ unidadDeTrabajo, reloj, lista: new ListaDePagosDrizzle() }),
       obtener: new ObtenerPago({ unidadDeTrabajo, armador }),
-      comprobante: new ObtenerComprobanteDePago({ unidadDeTrabajo, armador, empresa }),
+      comprobante: new ObtenerComprobanteDePago({ unidadDeTrabajo, armador, empresa, letras: new LetrasEnElNucleo() }),
     }),
   );
 }

@@ -51,10 +51,10 @@ defineProps<{ filas: FilaDeContrasenaPorPagar[] }>();
             {{ textoDeAtraso(fila.diasDeAtraso) }}
           </td>
           <td class="px-3 py-2 text-right tabular-nums">{{ fila.documentosConSaldo }}</td>
-          <td class="px-3 py-2 text-right font-semibold tabular-nums">{{ formatearMonto(fila.saldo) }}</td>
-          <td class="px-3 py-2 text-right tabular-nums">{{ formatearMonto(fila.autorizado) }}</td>
-          <td class="px-3 py-2 text-right tabular-nums">{{ formatearMonto(fila.sinAutorizar) }}</td>
-          <td class="px-3 py-2 text-right tabular-nums">{{ formatearMonto(fila.comprometido) }}</td>
+          <td class="px-3 py-2 text-right font-semibold tabular-nums">{{ formatearMonto(fila.saldo, fila.moneda) }}</td>
+          <td class="px-3 py-2 text-right tabular-nums">{{ formatearMonto(fila.autorizado, fila.moneda) }}</td>
+          <td class="px-3 py-2 text-right tabular-nums">{{ formatearMonto(fila.sinAutorizar, fila.moneda) }}</td>
+          <td class="px-3 py-2 text-right tabular-nums">{{ formatearMonto(fila.comprometido, fila.moneda) }}</td>
         </tr>
       </tbody>
     </table>

@@ -40,7 +40,7 @@ const documento = () => documentoDeFila(props.fila);
         <div class="flex items-start justify-between gap-2">
           <p class="font-medium">{{ documento().titulo }}</p>
           <p class="shrink-0 text-sm font-semibold" :class="CLASE_DE_TIPO[fila.tipo]">
-            {{ SIGNO_DE_TIPO[fila.tipo] }} {{ formatearMonto(fila.monto) }}
+            {{ SIGNO_DE_TIPO[fila.tipo] }} {{ formatearMonto(fila.monto, fila.moneda) }}
           </p>
         </div>
         <p class="text-sm text-tierra-600 dark:text-tierra-300">

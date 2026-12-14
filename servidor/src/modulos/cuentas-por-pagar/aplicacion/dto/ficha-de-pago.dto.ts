@@ -54,7 +54,13 @@ export interface PagoResumenDto {
   forma: FormaDePago;
   fecha: string;
   posfechado: boolean;
+  /** En la moneda de los cargos (`monedaDeLosCargos`). */
   monto: string;
+  monedaDeLosCargos: string;
+  /** La moneda de la cuenta de la que salió el dinero. */
+  moneda: string;
+  /** Lo liquidado en quetzales. */
+  montoEnQuetzales: string;
   estado: 'vigente' | 'anulado';
   /** Solo en un pago anulado. */
   fechaDeAnulacion: string | null;

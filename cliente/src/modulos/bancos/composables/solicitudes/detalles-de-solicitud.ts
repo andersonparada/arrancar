@@ -1,7 +1,22 @@
 import type { DetalleDeRegistro } from '@/modulos/core/tipos';
-import { formatearFecha, formatearFechaHora, formatearMonto, formatearTexto } from '@/modulos/core/utilidades/formato';
+import {
+  formatearFecha,
+  formatearCantidad,
+  formatearFechaHora,
+  formatearMonto,
+  formatearTexto,
+} from '@/modulos/core/utilidades/formato';
 import { formatearNumeroDeComprobante } from '../comunes/numero-de-comprobante';
 import type { EstadoDeSolicitud, Solicitud, TipoDeSolicitud } from '../../servicios/solicitudes.api';
+
+/** Una solicitud con la moneda de su cuenta (el servidor no la manda; sale del catálogo de cuentas). */
+export type SolicitudConMoneda = Solicitud & { moneda?: string };
+
+/** El monto con su moneda; si no se conoce (sin permiso para ver las cuentas) va sin símbolo, nunca como quetzales. */
+export const montoDeSolicitud = (solicitud: SolicitudConMoneda): string =>
+  solicitud.moneda
+    ? formatearMonto(solicitud.monto, solicitud.moneda)
+    : `${formatearCantidad(solicitud.monto, undefined, 2)} (moneda no disponible)`;
 
 export const NOMBRE_DE_TIPO: Record<TipoDeSolicitud, string> = {
   cheque: 'Cheque',
@@ -60,10 +75,10 @@ export function detallesDeSolicitud(solicitud: Solicitud): DetalleDeRegistro[] {
 }
 
 /** La ficha completa de la solicitud, con su historia. */
-export function detallesDeLaFicha(solicitud: Solicitud): DetalleDeRegistro[] {
+export function detallesDeLaFicha(solicitud: SolicitudConMoneda): DetalleDeRegistro[] {
   const base = detallesDeSolicitud(solicitud);
   const resto: DetalleDeRegistro[] = [
-    { etiqueta: 'Monto', valor: formatearMonto(solicitud.monto) },
+    { etiqueta: 'Monto', valor: montoDeSolicitud(solicitud) },
     { etiqueta: 'Pedida el', valor: formatearFechaHora(solicitud.solicitadaEn) },
     { etiqueta: 'Aprobaciones', valor: avanceDeAprobaciones(solicitud) },
     ...solicitud.aprobaciones.map((a) => ({
@@ -84,8 +99,8 @@ export function detallesDeLaFicha(solicitud: Solicitud): DetalleDeRegistro[] {
 }
 
 /** Lo que pasa al aprobar, para el resumen de la confirmación: si es la última aprobación, se registra el pago. */
-export function resumenDeAprobar(solicitud: Solicitud): string {
-  const monto = formatearMonto(solicitud.monto);
+export function resumenDeAprobar(solicitud: SolicitudConMoneda): string {
+  const monto = montoDeSolicitud(solicitud);
   const que = `${tituloDeSolicitud(solicitud)} por ${monto}, pedida por ${solicitud.solicitadaPorNombre}`;
   const faltan = solicitud.aprobacionesRequeridas - solicitud.aprobaciones.length;
   if (faltan > 1)

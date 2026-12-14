@@ -16,6 +16,7 @@ const REPORTE_VACIO: ReporteDeChequesCaducos = {
   fechaDeCorte: '',
   totalDeCheques: 0,
   montoTotal: '0.00',
+  porMoneda: [],
   cheques: [],
 };
 
