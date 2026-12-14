@@ -93,6 +93,45 @@ describe('cifras de la ley: edición', () => {
     expect(erroresDeCifra(edicion)['escalones.1.antiguedadMinimaMeses']).toBe('Repite otro escalón.');
   });
 
+  it('la escala aplica los rangos del servidor antes de enviar nada', () => {
+    const edicion = conCampos('suspension', { vigenteDesde: '2027-01-01', fuente: 'x' });
+    const mal = (a: string, m: string, p: string) => ({
+      antiguedadMinimaMeses: a,
+      comparacion: 'mayor',
+      mesesCubiertos: m,
+      porcentaje: p,
+    });
+    edicion.escalones = [mal('1201', '0', '150'), mal('0', '121', '0'), mal('1200', '120', '100')];
+    const errores = erroresDeCifra(edicion);
+    expect(errores['escalones.0.antiguedadMinimaMeses']).toBeDefined();
+    expect(errores['escalones.0.mesesCubiertos']).toBeDefined();
+    expect(errores['escalones.0.porcentaje']).toBeDefined();
+    expect(errores['escalones.1.mesesCubiertos']).toBeDefined();
+    expect(errores['escalones.1.porcentaje']).toBeDefined();
+    expect(Object.keys(errores).filter((k) => k.startsWith('escalones.2'))).toEqual([]);
+  });
+
+  it('la fuente admite hasta 300 caracteres', () => {
+    const largo = conCampos('suspension', { vigenteDesde: '2027-01-01', fuente: 'x'.repeat(301) });
+    largo.escalones = [{ antiguedadMinimaMeses: '0', comparacion: 'mayor', mesesCubiertos: '1', porcentaje: '50' }];
+    expect(erroresDeCifra(largo).fuente).toBeDefined();
+    largo.campos.fuente = 'x'.repeat(300);
+    expect(erroresDeCifra(largo)).toEqual({});
+  });
+
+  it('los salarios diario y mensual deben ser mayores que cero', () => {
+    const edicion = conCampos('salarios-minimos', {
+      vigenteDesde: '2027-01-01',
+      fuente: 'x',
+      actividad: 'agricola',
+      circunscripcion: '1',
+      diario: '0',
+      mensual: '0.00',
+    });
+    expect(erroresDeCifra(edicion).diario).toBeDefined();
+    expect(erroresDeCifra(edicion).mensual).toBeDefined();
+  });
+
   it('partir de la escala vigente la copia ordenada por antigüedad y sin ceros de sobra', () => {
     const vigentes = [
       { antiguedadMinimaMeses: 9, comparacion: 'mayor_o_igual', mesesCubiertos: 3, porcentaje: '50.0000' },

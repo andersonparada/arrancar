@@ -103,31 +103,53 @@ function erroresDeVigencia(c: CamposDeCifra, campoFecha: 'vigenteDesde' | 'fecha
   const errores: Errores = {};
   if (!c[campoFecha]) errores[campoFecha] = 'Elija la fecha desde la que rige.';
   if (!c.fuente.trim()) errores.fuente = 'Escriba de dónde sale: acuerdo, decreto y artículo.';
+  else if (c.fuente.trim().length > 300) errores.fuente = 'La fuente admite hasta 300 caracteres; abrévie.';
   return errores;
 }
+
+const MAYOR_QUE_CERO = 'Escriba un monto mayor que cero.';
 
 function erroresDeSalario(c: CamposDeCifra): Errores {
   const errores: Errores = {};
   if (!c.actividad) errores.actividad = FALTA;
   if (!c.circunscripcion) errores.circunscripcion = FALTA;
   if (!esDecimal(c.diario, 2)) errores.diario = decimalMalo(2);
+  else if (!esPositivo(c.diario)) errores.diario = MAYOR_QUE_CERO;
   if (!esDecimal(c.mensual, 2)) errores.mensual = decimalMalo(2);
+  else if (!esPositivo(c.mensual)) errores.mensual = MAYOR_QUE_CERO;
   return errores;
 }
 
-/** Los problemas de un escalón, por campo (`escalones.<n>.<campo>`), y si repite la antigüedad de otro. */
+const enRango = (texto: string, minimo: number, maximo: number): boolean =>
+  esEntero(texto) && Number(texto) >= minimo && Number(texto) <= maximo;
+
+const esPositivo = (texto: string): boolean => Number(decimalDe(texto)) > 0;
+
+const MESES_CUBIERTOS = 'Escriba de 1 a 120 meses enteros.';
+const PORCENTAJE = 'Escriba un porcentaje mayor que 0 y hasta 100.';
+const ANTIGUEDAD = 'Escriba de 0 a 1200 meses enteros.';
+
+/** Los problemas de un escalón (mismos rangos que el servidor), por campo `escalones.<n>.<campo>`. */
+function erroresDeUnEscalon(e: EscalonEditable, i: number): Errores {
+  const errores: Errores = {};
+  if (!enRango(e.antiguedadMinimaMeses, 0, 1200)) errores[`escalones.${i}.antiguedadMinimaMeses`] = ANTIGUEDAD;
+  if (!enRango(e.mesesCubiertos, 1, 120)) errores[`escalones.${i}.mesesCubiertos`] = MESES_CUBIERTOS;
+  const pct = Number(decimalDe(e.porcentaje));
+  if (!esDecimal(e.porcentaje, 4) || !(pct > 0 && pct <= 100)) errores[`escalones.${i}.porcentaje`] = PORCENTAJE;
+  return errores;
+}
+
+/** Los problemas de la escala, y si un escalón repite la antigüedad de otro. */
 function erroresDeEscalones(escalones: EscalonEditable[]): Errores {
   const errores: Errores = {};
   if (escalones.length === 0) errores.escalones = 'Agregue al menos un escalón.';
-  const vistas = new Set<string>();
+  const vistas = new Set<number>();
   escalones.forEach((e, i) => {
-    const clave = (campo: string) => `escalones.${i}.${campo}`;
-    if (!esEntero(e.antiguedadMinimaMeses)) errores[clave('antiguedadMinimaMeses')] = 'Escriba meses enteros.';
-    else if (vistas.has(String(Number(e.antiguedadMinimaMeses))))
-      errores[clave('antiguedadMinimaMeses')] = 'Repite otro escalón.';
-    vistas.add(String(Number(e.antiguedadMinimaMeses)));
-    if (!esEntero(e.mesesCubiertos)) errores[clave('mesesCubiertos')] = 'Escriba meses enteros.';
-    if (!esDecimal(e.porcentaje, 4)) errores[clave('porcentaje')] = decimalMalo(4);
+    Object.assign(errores, erroresDeUnEscalon(e, i));
+    if (!esEntero(e.antiguedadMinimaMeses)) return;
+    const antiguedad = Number(e.antiguedadMinimaMeses);
+    if (vistas.has(antiguedad)) errores[`escalones.${i}.antiguedadMinimaMeses`] = 'Repite otro escalón.';
+    vistas.add(antiguedad);
   });
   return errores;
 }
