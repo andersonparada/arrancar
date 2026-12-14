@@ -1,0 +1,71 @@
+import { and, eq, gt, gte, inArray, lte } from 'drizzle-orm';
+import { transaccionEnCurso } from '../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
+import type { UsoDePlanilla } from '../aplicacion/puertos/puertos-de-la-ficha.js';
+import { planillas } from './persistencia/planillas.tablas.js';
+import { recibos } from './persistencia/recibos.tablas.js';
+
+/**
+ * Lo que se sabe de las planillas y los recibos para cuidar las fichas. La seguridad por alcance (RLS) limita lo que se
+ * ve; lo que se escape de ella lo detienen las llaves foráneas y los disparadores de la base (`0011`), que no la usan.
+ */
+export class UsoDePlanillaDrizzle implements UsoDePlanilla {
+  async trabajadorConRecibos(trabajadorId: string): Promise<boolean> {
+    const filas = await transaccionEnCurso()
+      .select({ id: recibos.id })
+      .from(recibos)
+      .where(eq(recibos.trabajadorId, trabajadorId))
+      .limit(1);
+    return filas.length > 0;
+  }
+
+  async condicionConRecibos(condicionId: string): Promise<boolean> {
+    const filas = await transaccionEnCurso()
+      .select({ id: recibos.id })
+      .from(recibos)
+      .where(eq(recibos.condicionId, condicionId))
+      .limit(1);
+    return filas.length > 0;
+  }
+
+  async periodoAprobadoDelGrupo(grupoDePagoId: string, fecha: string): Promise<boolean> {
+    const filas = await transaccionEnCurso()
+      .select({ id: planillas.id })
+      .from(planillas)
+      .where(
+        and(
+          eq(planillas.grupoDePagoId, grupoDePagoId),
+          inArray(planillas.estado, ['aprobada', 'pagada']),
+          lte(planillas.desde, fecha),
+          gte(planillas.hasta, fecha),
+        ),
+      )
+      .limit(1);
+    return filas.length > 0;
+  }
+
+  async finiquitoPagadoDe(relacionId: string): Promise<boolean> {
+    const filas = await transaccionEnCurso()
+      .select({ id: recibos.id })
+      .from(recibos)
+      .innerJoin(planillas, eq(planillas.id, recibos.planillaId))
+      .where(
+        and(
+          eq(recibos.relacionId, relacionId),
+          eq(recibos.vigente, true),
+          eq(planillas.tipo, 'finiquito'),
+          inArray(recibos.estadoDePago, ['pagado', 'sin_pago']),
+        ),
+      )
+      .limit(1);
+    return filas.length > 0;
+  }
+
+  async planillaPosterior(trabajadorId: string, fecha: string): Promise<boolean> {
+    const filas = await transaccionEnCurso()
+      .select({ id: recibos.id })
+      .from(recibos)
+      .where(and(eq(recibos.trabajadorId, trabajadorId), eq(recibos.vigente, true), gt(recibos.periodoHasta, fecha)))
+      .limit(1);
+    return filas.length > 0;
+  }
+}

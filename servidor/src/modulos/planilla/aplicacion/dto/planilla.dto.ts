@@ -1,0 +1,73 @@
+import type { EstadoDePlanilla, TipoDePlanilla } from '../../dominio/datos-de-planilla.js';
+
+/** Quién mira: si ve montos (`planilla.montos.ver`); sin ellos los totales salen en blanco (S6). */
+export interface VistaDeMontos {
+  verMontos: boolean;
+}
+
+/** Una planilla como la ve la pantalla. Los totales van como texto con dos decimales, o `null` sin permiso de ver montos. */
+export interface PlanillaDto {
+  id: string;
+  numero: number;
+  anio: number;
+  grupoDePagoId: string;
+  tipo: TipoDePlanilla;
+  complementaA: string | null;
+  desde: string;
+  hasta: string;
+  fechaDePago: string;
+  fechaDeDevengo: string;
+  mesDeSeguridadSocial: string;
+  estado: EstadoDePlanilla;
+  calculadaEn: string | null;
+  aprobadaEn: string | null;
+  anuladaEn: string | null;
+  fechaDeAnulacion: string | null;
+  motivoDeAnulacion: string | null;
+  motivoBajoMinimo: string | null;
+  motivoSinDocumento: string | null;
+  aprobadaPorLaMismaPersona: boolean;
+  localidadId: string | null;
+  totalDevengado: string | null;
+  totalDescuentos: string | null;
+  totalNeto: string | null;
+  totalAportes: string | null;
+  totalProvisiones: string | null;
+}
+
+/** Lo que se escribe para crear una planilla ordinaria; la fecha de pago y el mes del IGSS salen del período si faltan. */
+export interface SolicitudDePlanilla {
+  grupoDePagoId: string;
+  desde: string;
+  hasta: string;
+  fechaDePago?: string | null;
+  mesDeSeguridadSocial?: string | null;
+}
+
+/** El período que sigue en un grupo y las fechas que se sugieren para crear su planilla. */
+export interface SugerenciaDePlanilla {
+  grupoDePagoId: string;
+  desde: string;
+  hasta: string;
+  fechaDePago: string;
+  mesDeSeguridadSocial: string;
+}
+
+export interface FiltroDePlanillas {
+  grupoDePagoId?: string;
+  estado?: EstadoDePlanilla;
+  anio?: number;
+}
+
+/** El único lugar donde se decide qué cifras de una planilla ve cada quien: sin `montos.ver`, los totales salen en `null`. */
+export function proyectarMontosDePlanilla<T extends PlanillaDto>(planilla: T, vista: VistaDeMontos): T {
+  if (vista.verMontos) return planilla;
+  return {
+    ...planilla,
+    totalDevengado: null,
+    totalDescuentos: null,
+    totalNeto: null,
+    totalAportes: null,
+    totalProvisiones: null,
+  };
+}

@@ -19,6 +19,14 @@ export interface RazaParaElegirDto extends OpcionDeCatalogoDto {
   especie: string;
 }
 
+/** Un producto sanitario activo para aplicar: lo que hace falta para llenar la aplicación sin pedir el catálogo completo. */
+export interface ProductoParaAplicarDto extends OpcionDeCatalogoDto {
+  diasDeRetiroDeLeche: number;
+  diasDeRetiroDeCarne: number;
+  dosisSugerida: string | null;
+  unidadDeDosis: string | null;
+}
+
 /** Lo que Ganadería ofrece para elegir sin pedir los permisos de Empresas, Terceros ni Inventarios. */
 export interface CatalogosDeGanaderiaDto {
   fincas: OpcionDeCatalogoDto[];
@@ -28,4 +36,6 @@ export interface CatalogosDeGanaderiaDto {
   parcelas: PotreroParaElegirDto[];
   razas: RazaParaElegirDto[];
   fierros: OpcionDeCatalogoDto[];
+  /** Los productos activos, para quien registra aplicaciones sanitarias. */
+  productosSanitarios: ProductoParaAplicarDto[];
 }

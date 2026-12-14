@@ -1,0 +1,2 @@
+ALTER TABLE "planilla"."trabajadores" ADD COLUMN "es_madre" boolean DEFAULT false NOT NULL;--> statement-breakpoint
+ALTER TABLE "planilla"."trabajadores" ADD CONSTRAINT "trabajadores_madre_es_mujer" CHECK (not "planilla"."trabajadores"."es_madre" or "planilla"."trabajadores"."sexo" = 'F');

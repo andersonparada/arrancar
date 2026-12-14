@@ -1,6 +1,6 @@
 {
-  "id": "191d9dd0-18e7-4a25-a662-e2d889144659",
-  "prevId": "4925d680-166a-4889-9b1d-12c8c24f833f",
+  "id": "1d7624be-ed84-4a7a-8c87-4467c1e70def",
+  "prevId": "218b3989-c2d8-436b-b270-d584cea02222",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -1511,13 +1511,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "moneda": {
-          "name": "moneda",
-          "type": "char(3)",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'GTQ'"
-        },
         "observaciones": {
           "name": "observaciones",
           "type": "text",
@@ -1558,6 +1551,13 @@
           "primaryKey": false,
           "notNull": false,
           "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
+        },
+        "moneda": {
+          "name": "moneda",
+          "type": "char(3)",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'GTQ'"
         }
       },
       "indexes": {
@@ -1597,6 +1597,22 @@
           "method": "btree",
           "with": {}
         },
+        "cuentas_bancarias_tarjeta_principal_idx": {
+          "name": "cuentas_bancarias_tarjeta_principal_idx",
+          "columns": [
+            {
+              "expression": "tarjeta_principal_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "where": "\"bancos\".\"cuentas_bancarias\".\"tarjeta_principal_id\" is not null",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
         "cuentas_bancarias_moneda_idx": {
           "name": "cuentas_bancarias_moneda_idx",
           "columns": [
@@ -1614,22 +1630,6 @@
             }
           ],
           "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "cuentas_bancarias_tarjeta_principal_idx": {
-          "name": "cuentas_bancarias_tarjeta_principal_idx",
-          "columns": [
-            {
-              "expression": "tarjeta_principal_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "where": "\"bancos\".\"cuentas_bancarias\".\"tarjeta_principal_id\" is not null",
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -1968,12 +1968,6 @@
           "primaryKey": false,
           "notNull": true
         },
-        "monto_en_quetzales": {
-          "name": "monto_en_quetzales",
-          "type": "numeric(14, 2)",
-          "primaryKey": false,
-          "notNull": true
-        },
         "creado_en": {
           "name": "creado_en",
           "type": "timestamp with time zone",
@@ -2001,6 +1995,12 @@
           "primaryKey": false,
           "notNull": false,
           "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
+        },
+        "monto_en_quetzales": {
+          "name": "monto_en_quetzales",
+          "type": "numeric(14, 2)",
+          "primaryKey": false,
+          "notNull": true
         }
       },
       "indexes": {
@@ -2582,32 +2582,6 @@
           "primaryKey": false,
           "notNull": true
         },
-        "moneda": {
-          "name": "moneda",
-          "type": "char(3)",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'GTQ'"
-        },
-        "tipo_de_cambio": {
-          "name": "tipo_de_cambio",
-          "type": "numeric(16, 8)",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'1'"
-        },
-        "monto_en_quetzales": {
-          "name": "monto_en_quetzales",
-          "type": "numeric(14, 2)",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "fecha_del_tipo_de_cambio": {
-          "name": "fecha_del_tipo_de_cambio",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": false
-        },
         "saldo_inicial": {
           "name": "saldo_inicial",
           "type": "boolean",
@@ -2661,6 +2635,13 @@
           "primaryKey": false,
           "notNull": false
         },
+        "es_retiro_de_efectivo": {
+          "name": "es_retiro_de_efectivo",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
         "interes_bruto": {
           "name": "interes_bruto",
           "type": "numeric(14, 2)",
@@ -2669,12 +2650,6 @@
         },
         "isr_retenido": {
           "name": "isr_retenido",
-          "type": "numeric(14, 2)",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "isr_constancia_en_quetzales": {
-          "name": "isr_constancia_en_quetzales",
           "type": "numeric(14, 2)",
           "primaryKey": false,
           "notNull": false
@@ -2780,6 +2755,32 @@
           "primaryKey": false,
           "notNull": false,
           "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
+        },
+        "moneda": {
+          "name": "moneda",
+          "type": "char(3)",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'GTQ'"
+        },
+        "tipo_de_cambio": {
+          "name": "tipo_de_cambio",
+          "type": "numeric(16, 8)",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'1'"
+        },
+        "monto_en_quetzales": {
+          "name": "monto_en_quetzales",
+          "type": "numeric(14, 2)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "fecha_del_tipo_de_cambio": {
+          "name": "fecha_del_tipo_de_cambio",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
         }
       },
       "indexes": {
@@ -3123,6 +3124,20 @@
           "onDelete": "no action",
           "onUpdate": "no action"
         },
+        "movimientos_saldo_inicial_fk": {
+          "name": "movimientos_saldo_inicial_fk",
+          "tableFrom": "movimientos",
+          "tableTo": "saldos_iniciales",
+          "schemaTo": "bancos",
+          "columnsFrom": [
+            "saldo_inicial_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
         "movimientos_cuenta_y_moneda_fk": {
           "name": "movimientos_cuenta_y_moneda_fk",
           "tableFrom": "movimientos",
@@ -3135,20 +3150,6 @@
           "columnsTo": [
             "id",
             "moneda"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "movimientos_saldo_inicial_fk": {
-          "name": "movimientos_saldo_inicial_fk",
-          "tableFrom": "movimientos",
-          "tableTo": "saldos_iniciales",
-          "schemaTo": "bancos",
-          "columnsFrom": [
-            "saldo_inicial_id"
-          ],
-          "columnsTo": [
-            "id"
           ],
           "onDelete": "no action",
           "onUpdate": "no action"
@@ -3182,18 +3183,6 @@
           "name": "movimientos_intereses_cuadran",
           "value": "(\"bancos\".\"movimientos\".\"interes_bruto\" is null and \"bancos\".\"movimientos\".\"isr_retenido\" is null)\n        or (\"bancos\".\"movimientos\".\"interes_bruto\" is not null and \"bancos\".\"movimientos\".\"isr_retenido\" is not null and \"bancos\".\"movimientos\".\"tipo\" = 'credito'\n          and \"bancos\".\"movimientos\".\"isr_retenido\" >= 0 and \"bancos\".\"movimientos\".\"interes_bruto\" = \"bancos\".\"movimientos\".\"monto\" + \"bancos\".\"movimientos\".\"isr_retenido\")"
         },
-        "movimientos_isr_de_la_constancia_valido": {
-          "name": "movimientos_isr_de_la_constancia_valido",
-          "value": "\"bancos\".\"movimientos\".\"isr_constancia_en_quetzales\" is null or (\"bancos\".\"movimientos\".\"interes_bruto\" is not null and \"bancos\".\"movimientos\".\"isr_constancia_en_quetzales\" >= 0)"
-        },
-        "movimientos_quetzales_sin_cambio": {
-          "name": "movimientos_quetzales_sin_cambio",
-          "value": "\"bancos\".\"movimientos\".\"moneda\" <> 'GTQ' or (\"bancos\".\"movimientos\".\"tipo_de_cambio\" = 1 and \"bancos\".\"movimientos\".\"monto_en_quetzales\" = \"bancos\".\"movimientos\".\"monto\" and \"bancos\".\"movimientos\".\"fecha_del_tipo_de_cambio\" is null)"
-        },
-        "movimientos_tipo_y_equivalente_positivos": {
-          "name": "movimientos_tipo_y_equivalente_positivos",
-          "value": "\"bancos\".\"movimientos\".\"tipo_de_cambio\" > 0 and \"bancos\".\"movimientos\".\"monto_en_quetzales\" > 0"
-        },
         "movimientos_parte_de_apertura_valida": {
           "name": "movimientos_parte_de_apertura_valida",
           "value": "\"bancos\".\"movimientos\".\"parte_de_apertura\" is null or \"bancos\".\"movimientos\".\"parte_de_apertura\" in ('saldo_del_banco', 'cheque_en_circulacion', 'deposito_en_transito', 'debito_en_transito', 'error_del_banco', 'saldo_global', 'cheque_posfechado', 'compra_en_cuotas')"
@@ -3221,6 +3210,14 @@
         "movimientos_tipo_valido": {
           "name": "movimientos_tipo_valido",
           "value": "\"bancos\".\"movimientos\".\"tipo\" in ('credito', 'debito', 'cheque')"
+        },
+        "movimientos_quetzales_sin_cambio": {
+          "name": "movimientos_quetzales_sin_cambio",
+          "value": "\"bancos\".\"movimientos\".\"moneda\" <> 'GTQ' or (\"bancos\".\"movimientos\".\"tipo_de_cambio\" = 1 and \"bancos\".\"movimientos\".\"monto_en_quetzales\" = \"bancos\".\"movimientos\".\"monto\" and \"bancos\".\"movimientos\".\"fecha_del_tipo_de_cambio\" is null)"
+        },
+        "movimientos_tipo_y_equivalente_positivos": {
+          "name": "movimientos_tipo_y_equivalente_positivos",
+          "value": "\"bancos\".\"movimientos\".\"tipo_de_cambio\" > 0 and \"bancos\".\"movimientos\".\"monto_en_quetzales\" > 0"
         }
       },
       "isRLSEnabled": false
@@ -3784,12 +3781,6 @@
           "primaryKey": false,
           "notNull": true
         },
-        "monto_en_quetzales": {
-          "name": "monto_en_quetzales",
-          "type": "numeric(14, 2)",
-          "primaryKey": false,
-          "notNull": true
-        },
         "beneficiario": {
           "name": "beneficiario",
           "type": "text",
@@ -4286,13 +4277,9 @@
           "name": "solicitudes_monto_positivo",
           "value": "\"bancos\".\"solicitudes\".\"monto\" > 0"
         },
-        "solicitudes_monto_en_quetzales_positivo": {
-          "name": "solicitudes_monto_en_quetzales_positivo",
-          "value": "\"bancos\".\"solicitudes\".\"monto_en_quetzales\" > 0"
-        },
         "solicitudes_acumulado_incluye_el_monto": {
           "name": "solicitudes_acumulado_incluye_el_monto",
-          "value": "\"bancos\".\"solicitudes\".\"acumulado_al_solicitar\" >= \"bancos\".\"solicitudes\".\"monto_en_quetzales\""
+          "value": "\"bancos\".\"solicitudes\".\"acumulado_al_solicitar\" >= \"bancos\".\"solicitudes\".\"monto\""
         },
         "solicitudes_aprobaciones_requeridas_validas": {
           "name": "solicitudes_aprobaciones_requeridas_validas",
@@ -4361,33 +4348,6 @@
           "type": "numeric(14, 2)",
           "primaryKey": false,
           "notNull": true
-        },
-        "moneda_origen": {
-          "name": "moneda_origen",
-          "type": "char(3)",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'GTQ'"
-        },
-        "moneda_destino": {
-          "name": "moneda_destino",
-          "type": "char(3)",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'GTQ'"
-        },
-        "monto_destino": {
-          "name": "monto_destino",
-          "type": "numeric(14, 2)",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "diferencial_en_quetzales": {
-          "name": "diferencial_en_quetzales",
-          "type": "numeric(14, 2)",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'0'"
         },
         "concepto_id": {
           "name": "concepto_id",
@@ -4459,6 +4419,33 @@
           "primaryKey": false,
           "notNull": false,
           "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
+        },
+        "moneda_origen": {
+          "name": "moneda_origen",
+          "type": "char(3)",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'GTQ'"
+        },
+        "moneda_destino": {
+          "name": "moneda_destino",
+          "type": "char(3)",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'GTQ'"
+        },
+        "monto_destino": {
+          "name": "monto_destino",
+          "type": "numeric(14, 2)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "diferencial_en_quetzales": {
+          "name": "diferencial_en_quetzales",
+          "type": "numeric(14, 2)",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'0'"
         }
       },
       "indexes": {
@@ -4628,14 +4615,6 @@
         }
       },
       "checkConstraints": {
-        "transferencias_misma_moneda": {
-          "name": "transferencias_misma_moneda",
-          "value": "\"bancos\".\"transferencias\".\"moneda_origen\" <> \"bancos\".\"transferencias\".\"moneda_destino\" or (\"bancos\".\"transferencias\".\"monto_destino\" = \"bancos\".\"transferencias\".\"monto\" and \"bancos\".\"transferencias\".\"diferencial_en_quetzales\" = 0)"
-        },
-        "transferencias_monto_destino_positivo": {
-          "name": "transferencias_monto_destino_positivo",
-          "value": "\"bancos\".\"transferencias\".\"monto_destino\" > 0"
-        },
         "transferencias_monto_positivo": {
           "name": "transferencias_monto_positivo",
           "value": "\"bancos\".\"transferencias\".\"monto\" > 0"
@@ -4643,6 +4622,14 @@
         "transferencias_cuentas_distintas": {
           "name": "transferencias_cuentas_distintas",
           "value": "\"bancos\".\"transferencias\".\"cuenta_origen_id\" <> \"bancos\".\"transferencias\".\"cuenta_destino_id\""
+        },
+        "transferencias_misma_moneda": {
+          "name": "transferencias_misma_moneda",
+          "value": "\"bancos\".\"transferencias\".\"moneda_origen\" <> \"bancos\".\"transferencias\".\"moneda_destino\" or (\"bancos\".\"transferencias\".\"monto_destino\" = \"bancos\".\"transferencias\".\"monto\" and \"bancos\".\"transferencias\".\"diferencial_en_quetzales\" = 0)"
+        },
+        "transferencias_monto_destino_positivo": {
+          "name": "transferencias_monto_destino_positivo",
+          "value": "\"bancos\".\"transferencias\".\"monto_destino\" > 0"
         }
       },
       "isRLSEnabled": false

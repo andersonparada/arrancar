@@ -1,0 +1,113 @@
+import { Entidad } from '../../core/compartido/dominio/entidad.js';
+import { Identificador } from '../../core/compartido/dominio/identificador.js';
+import {
+  CAUSAS_DE_FIN,
+  type CausaDeFin,
+  type DatosDeRelacion,
+  type TerminacionDeRelacion,
+} from './datos-de-relacion.js';
+import { RelacionEnOtroEstado, TrabajadorInvalido } from './errores-de-trabajador.js';
+import {
+  exigirAntiguedad,
+  exigirFecha,
+  exigirPapelesDelContrato,
+  validarDatosDeRelacion,
+} from './reglas-de-relacion.js';
+
+export type RelacionId = Identificador<'RelacionLaboral'>;
+
+/** Dónde se ve la relación: la localidad y el grupo de pago del trabajador (copia para el alcance). */
+export interface UbicacionDeRelacion {
+  localidadId: string;
+  grupoDePagoId: string | null;
+}
+
+/** Lo que se anota después de celebrar el contrato. */
+export type PapelesDelContrato = Pick<DatosDeRelacion, 'fechaDeEnvioADgt' | 'constanciaVerbalEntregadaEn'>;
+
+export interface PropiedadesDeRelacion extends DatosDeRelacion, UbicacionDeRelacion {
+  id: RelacionId;
+  empresaId: Identificador<'Empresa'>;
+  trabajadorId: string;
+  fechaDeFin: string | null;
+  causaDeFin: CausaDeFin | null;
+}
+
+/**
+ * Cada vez que una persona trabaja para la empresa (`docs/modulos/diseno-planilla.md` §3.5): reingresar es otra
+ * relación. Que no se traslape con otra lo revisan el caso de uso y la base.
+ */
+export class RelacionLaboral extends Entidad<RelacionId> {
+  private constructor(private propiedades: PropiedadesDeRelacion) {
+    super(propiedades.id);
+  }
+
+  static crear(
+    empresaId: Identificador<'Empresa'>,
+    nueva: { trabajadorId: string; datos: DatosDeRelacion; ubicacion: UbicacionDeRelacion },
+  ): RelacionLaboral {
+    return new RelacionLaboral({
+      ...validarDatosDeRelacion(nueva.datos),
+      ...nueva.ubicacion,
+      id: Identificador.nuevo(),
+      empresaId,
+      trabajadorId: nueva.trabajadorId,
+      fechaDeFin: null,
+      causaDeFin: null,
+    });
+  }
+
+  static reconstruir(propiedades: PropiedadesDeRelacion): RelacionLaboral {
+    return new RelacionLaboral(propiedades);
+  }
+
+  get vigente(): boolean {
+    return this.propiedades.fechaDeFin === null;
+  }
+
+  /** @throws RelacionEnOtroEstado si ya terminó. @throws TrabajadorInvalido si la fecha o la causa no valen. */
+  terminar({ fechaDeFin, causaDeFin }: TerminacionDeRelacion): void {
+    if (!this.vigente) throw new RelacionEnOtroEstado('La relación laboral ya terminó.');
+    exigirFecha(fechaDeFin, 'Fecha de fin');
+    if (fechaDeFin < this.propiedades.fechaDeInicio) {
+      throw new TrabajadorInvalido('La relación no puede terminar antes de empezar.');
+    }
+    if (!CAUSAS_DE_FIN.includes(causaDeFin)) throw new TrabajadorInvalido('La causa de fin no es válida.');
+    this.propiedades = { ...this.propiedades, fechaDeFin, causaDeFin };
+  }
+
+  /** @throws RelacionEnOtroEstado si sigue vigente. */
+  reabrir(): void {
+    if (this.vigente) throw new RelacionEnOtroEstado('La relación laboral sigue vigente.');
+    this.propiedades = { ...this.propiedades, fechaDeFin: null, causaDeFin: null };
+  }
+
+  /**
+   * Cambia desde cuándo corre la antigüedad (CorregirAntiguedad: con motivo y auditoría).
+   * @throws TrabajadorInvalido si es posterior al inicio de la relación o no es una fecha.
+   */
+  corregirAntiguedad(antiguedadDesde: string): void {
+    exigirAntiguedad(antiguedadDesde, this.propiedades.fechaDeInicio);
+    this.propiedades = { ...this.propiedades, antiguedadDesde };
+  }
+
+  /**
+   * Anota el envío del contrato escrito a la DGT (CT art. 28) o la entrega de la constancia del contrato verbal (art. 27).
+   * @throws TrabajadorInvalido si el dato no va con el tipo de contrato (escrito o verbal).
+   */
+  registrarPapeles(papeles: PapelesDelContrato): void {
+    const nuevos = { ...this.propiedades, ...papeles };
+    exigirPapelesDelContrato(nuevos);
+    this.propiedades = nuevos;
+  }
+
+  /** Copia la localidad y el grupo del trabajador. */
+  ubicar(ubicacion: UbicacionDeRelacion): void {
+    this.propiedades = { ...this.propiedades, ...ubicacion };
+  }
+
+  /** Copia de solo lectura de sus propiedades, para guardarla. */
+  instantanea(): Readonly<PropiedadesDeRelacion> {
+    return { ...this.propiedades };
+  }
+}

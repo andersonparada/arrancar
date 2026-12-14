@@ -56,7 +56,7 @@ const baseDeLaOrden = (pedido: PeticionDeRetiro, datos: DatosParaElRetiro) => ({
   beneficiario: datos.beneficiario,
   conceptos: conceptosDelRetiro(datos.montoCentavos),
   ...conTexto('observaciones', pedido.observaciones),
-  origen: { modulo: MODULO_DE_ORIGEN, documentoId: datos.retiroId },
+  origen: { modulo: MODULO_DE_ORIGEN, documentoId: datos.retiroId, esRetiroDeEfectivo: true },
 });
 
 /** La orden a Bancos según la forma: emitir el cheque o registrar la nota de débito, con el retiro como origen. */

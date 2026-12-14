@@ -42,6 +42,22 @@ function verificarRecursosConAlcance(modulo: DefinicionModulo): void {
   }
 }
 
+/** Cada recurso sensible es del módulo, no se repite y su permiso lo declara el mismo módulo. */
+function verificarRecursosSensibles(modulo: DefinicionModulo): void {
+  const declarados = new Set(modulo.permisos.map((permiso) => permiso.clave));
+  const vistos = new Set<string>();
+  for (const { recurso, permisoParaVer } of modulo.recursosSensibles ?? []) {
+    if (!recurso.startsWith(`${modulo.clave}.`)) {
+      throw new Error(`El recurso sensible "${recurso}" debe empezar con "${modulo.clave}.".`);
+    }
+    if (vistos.has(recurso)) throw new Error(`El recurso sensible "${recurso}" está declarado dos veces.`);
+    vistos.add(recurso);
+    if (!declarados.has(permisoParaVer)) {
+      throw new Error(`El recurso sensible "${recurso}" usa el permiso "${permisoParaVer}", que su módulo no declara.`);
+    }
+  }
+}
+
 /** Los módulos de los que depende están instalados. */
 function verificarDependencias(modulo: DefinicionModulo, instalados: ReadonlySet<string>): void {
   const faltante = (modulo.dependeDe ?? []).find((dependencia) => !instalados.has(dependencia));
@@ -54,5 +70,6 @@ function verificarDependencias(modulo: DefinicionModulo, instalados: ReadonlySet
 export function verificarDeclaracion(modulo: DefinicionModulo, instalados: ReadonlySet<string>): void {
   verificarConfiguracion(modulo);
   verificarRecursosConAlcance(modulo);
+  verificarRecursosSensibles(modulo);
   verificarDependencias(modulo, instalados);
 }

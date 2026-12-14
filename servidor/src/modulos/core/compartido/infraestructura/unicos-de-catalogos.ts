@@ -66,12 +66,32 @@ export const UNICOS_DE_CATALOGOS: Readonly<Record<string, UnicoRepetido>> = {
   establecimientos_cue_unico: { mensaje: 'Ya existe un establecimiento con ese CUE.', campo: 'cue' },
   lotes_de_ganado_codigo_unico: { mensaje: 'Ya existe un lote con ese código.', campo: 'codigo' },
   pesajes_animal_fecha_unico: { mensaje: 'El animal ya tiene un pesaje en esa fecha.', campo: 'fecha' },
+  partos_madre_fecha_vigente_unico: { mensaje: 'La hembra ya tiene un parto vigente en esa fecha.', campo: 'fecha' },
   pesajes_de_lote_lote_fecha_unico: { mensaje: 'El lote ya tiene un pesaje en esa fecha.', campo: 'fecha' },
   animales_arete_en_hato: {
     mensaje: 'Ese arete ya existe en el hato de la empresa.',
     campo: 'arete',
   },
   animales_diio_en_hato: { mensaje: 'Ese DIIO ya existe en el hato de la empresa.', campo: 'diio' },
+  conceptos_de_planilla_codigo_unico: { mensaje: 'Ya existe un concepto con ese código.', campo: 'codigo' },
+  conceptos_de_planilla_nombre_unico: { mensaje: 'Ya existe un concepto con ese nombre.', campo: 'nombre' },
+  puestos_nombre_unico: { mensaje: 'Ya existe un puesto con ese nombre.', campo: 'nombre' },
+  fiestas_locales_anual_unica: {
+    mensaje: 'Esa localidad ya tiene su fiesta anual: cámbiela, o registre una fiesta de una sola fecha.',
+    campo: 'localidadId',
+  },
+  fiestas_locales_fecha_unica: { mensaje: 'Esa localidad ya tiene una fiesta en esa fecha.', campo: 'fecha' },
+  grupos_de_pago_codigo_unico: { mensaje: 'Ya existe un grupo de pago con ese código.', campo: 'codigo' },
+  grupos_de_pago_nombre_unico: { mensaje: 'Ya existe un grupo de pago con ese nombre.', campo: 'nombre' },
+  trabajadores_tercero_unico: {
+    mensaje: 'Esa persona ya está registrada como trabajadora de la empresa.',
+    campo: 'terceroId',
+  },
+  trabajadores_codigo_unico: { mensaje: 'Ya existe un trabajador con ese código.', campo: 'codigo' },
+  trabajadores_afiliacion_unica: {
+    mensaje: 'Ese número de afiliación al IGSS ya es de otro trabajador.',
+    campo: 'numeroDeAfiliacion',
+  },
   // Solo dicen que el código está en uso en la empresa: no revelan la localidad ni otro dato (S-13 c).
   ciclos_codigo_unico: { mensaje: 'Ese código ya está en uso en la empresa.', campo: 'codigo' },
   plantaciones_codigo_unico: { mensaje: 'Ese código ya está en uso en la empresa.', campo: 'codigo' },

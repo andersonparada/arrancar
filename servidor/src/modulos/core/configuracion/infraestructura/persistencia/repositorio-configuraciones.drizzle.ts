@@ -32,7 +32,7 @@ function condicionDelNivel(nivel: NivelConfiguracion, destino: DestinoConfigurac
 /**
  * La tabla no tiene RLS (guarda también valores de la instalación), así que cada
  * consulta filtra por el destino. Las lecturas usan la transacción en curso si la hay (no toman otra conexión del
- * grupo); las escrituras, la conexión directa.
+ * grupo); las escrituras también, para que un cambio auditado se guarde junto con su rastro.
  */
 export class RepositorioConfiguracionesDrizzle implements RepositorioConfiguraciones {
   constructor(private readonly bd: BaseDatos) {}
@@ -50,7 +50,7 @@ export class RepositorioConfiguracionesDrizzle implements RepositorioConfiguraci
   async guardar({ nivel, destino, clave, valor, usuarioId }: ValorAGuardar): Promise<void> {
     const cuentaId = nivel === 'instalacion' ? null : destino.cuentaId;
     const empresaId = nivel === 'empresa' ? destino.empresaId : null;
-    await this.bd
+    await ejecutorActual(this.bd)
       .insert(configuraciones)
       .values({ nivel, cuentaId, empresaId, clave, valor, actualizadoPor: usuarioId })
       .onConflictDoUpdate({
@@ -64,6 +64,8 @@ export class RepositorioConfiguracionesDrizzle implements RepositorioConfiguraci
   async eliminar(nivel: NivelConfiguracion, destino: DestinoConfiguracion, clave: string): Promise<void> {
     const condicion = condicionDelNivel(nivel, destino);
     if (!condicion) return;
-    await this.bd.delete(configuraciones).where(and(condicion, eq(configuraciones.clave, clave)));
+    await ejecutorActual(this.bd)
+      .delete(configuraciones)
+      .where(and(condicion, eq(configuraciones.clave, clave)));
   }
 }

@@ -58,6 +58,6 @@ export interface HistorialesDelAnimal {
   cerrarPropiedadVigente(animalId: string, hasta: string): Promise<void>;
   agregarFierro(animalId: string, datos: NuevoFierroDelAnimal): Promise<void>;
   agregarCambioDeIdentificacion(animalId: string, datos: NuevoCambioDeIdentificacion): Promise<void>;
-  /** Si el animal tiene algo más que lo de su alta: cambios de identificación o de categoría, ubicación o propiedad. */
+  /** Si el animal tiene algo más que lo de su alta: cambios de identificación, de categoría, ubicación, propiedad o lote, o eventos de reproducción. */
   tieneHistoriaPosteriorAlAlta(animalId: string): Promise<boolean>;
 }

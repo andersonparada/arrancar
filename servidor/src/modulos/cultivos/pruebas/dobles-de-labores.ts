@@ -109,7 +109,7 @@ export class LaboresEnMemoria implements RepositorioDeLabores, ConsultasDeLabore
   }
 
   async recientes() {
-    return { ciclos: [], tiposDeLabor: [] };
+    return { ciclos: [], tiposDeLabor: [], bodegas: [] };
   }
 }
 

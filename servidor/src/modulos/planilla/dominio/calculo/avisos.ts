@@ -1,0 +1,59 @@
+import type { ContextoDeCalculo } from './contexto.js';
+import type { DiasDelTramo } from './dias.js';
+import { novedadesFueraDeLaRelacion } from './dias.js';
+import { numeroDeTexto } from './dinero.js';
+import { esMenor, fraccion, sumar, type Fraccion } from './fraccion.js';
+import { estaBajoElMinimo } from './minimo.js';
+import { hayPermisoSinTarifa } from './permisos-con-goce.js';
+import type { AvisoDeRecibo, LineaCalculada } from './salida.js';
+import { haySemanaEntrePeriodos } from './septimo.js';
+import { suspensionesSinCobertura } from './suspension.js';
+
+const aviso = (codigo: string, detalle: string | null = null): AvisoDeRecibo => ({ codigo, detalle });
+
+/** Lo que el recibo avisa del IGSS: persona sin afiliar, afiliación sin número y estado de la inscripción de la empresa. */
+function avisosDelIgss(contexto: ContextoDeCalculo): AvisoDeRecibo[] {
+  const { trabajador, empresa } = contexto.entrada;
+  const avisos: AvisoDeRecibo[] = [];
+  if (!trabajador.afiliadoIgss) avisos.push(aviso('sin_igss'));
+  if (trabajador.afiliadoIgss && trabajador.numeroDeAfiliacion === null) avisos.push(aviso('afiliado_sin_numero'));
+  if (empresa.estadoDeInscripcion === 'no_inscrita') avisos.push(aviso('empresa_no_inscrita_en_igss'));
+  if (empresa.estadoDeInscripcion === 'en_tramite') avisos.push(aviso('inscripcion_en_tramite'));
+  return avisos;
+}
+
+/** Control de P-15: los días pagados sin DPI en el año pasan del plazo de la empresa (control interno, no plazo legal). */
+export function excedeLosDiasSinDpi(contexto: ContextoDeCalculo, diasPagados: Fraccion): boolean {
+  const { trabajador, configuracion } = contexto.entrada;
+  if (!trabajador.sinDocumento) return false;
+  const total = sumar(numeroDeTexto(trabajador.diasSinDocumentoPrevios), diasPagados);
+  return esMenor(fraccion(configuracion.diasSinDpiPorAnio), total);
+}
+
+/** El séptimo de una semana que cruza períodos solo se avisa con jornaleros en grupos quincenales o mensuales (D22-7). */
+function haySeptimoEntrePeriodos(contexto: ContextoDeCalculo, dias: readonly DiasDelTramo[]): boolean {
+  const { periodicidad } = contexto.entrada;
+  const delMes = periodicidad === 'mensual' || periodicidad === 'quincenal';
+  return delMes && dias.some((tramo) => tramo.esJornalero) && haySemanaEntrePeriodos(contexto);
+}
+
+/**
+ * Los avisos del recibo (§3.9, paso 11): no bloquean y no llevan cifras. Los de la ficha de la persona (datos
+ * incompletos, permiso de trabajo, menor con jornada completa) y los del puesto (plazo de pago) los suma `CalcularPlanilla`.
+ */
+export function avisosDelRecibo(
+  contexto: ContextoDeCalculo,
+  datos: { dias: readonly DiasDelTramo[]; lineas: readonly LineaCalculada[]; diasPagados: Fraccion },
+): AvisoDeRecibo[] {
+  const { dias, lineas, diasPagados } = datos;
+  const avisos = avisosDelIgss(contexto);
+  if (contexto.entrada.localidadSinDepartamento) avisos.push(aviso('localidad_sin_departamento'));
+  else if (estaBajoElMinimo(contexto, dias, lineas)) avisos.push(aviso('salario_bajo_el_minimo'));
+  if (hayPermisoSinTarifa(dias)) avisos.push(aviso('permiso_con_goce_sin_tarifa'));
+  if (haySeptimoEntrePeriodos(contexto, dias)) avisos.push(aviso('septimo_entre_periodos'));
+  if (suspensionesSinCobertura(contexto).length > 0) avisos.push(aviso('suspension_sin_cobertura_igss'));
+  if (excedeLosDiasSinDpi(contexto, diasPagados)) avisos.push(aviso('dias_sin_dpi_excedidos'));
+  for (const novedad of novedadesFueraDeLaRelacion(contexto))
+    avisos.push(aviso('novedad_fuera_de_la_relacion', novedad.fecha));
+  return avisos;
+}

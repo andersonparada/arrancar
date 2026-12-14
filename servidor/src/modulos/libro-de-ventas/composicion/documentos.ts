@@ -33,7 +33,7 @@ export function dependenciasDeDocumentos() {
   const filasDeLaBandeja = new RepositorioDeDteEmitidosDrizzle();
   return {
     unidadDeTrabajo: compartidas.unidadDeTrabajo,
-    publicadorEventos: compartidas.publicadorEventos,
+    publicadorEventos: compartidas.publicadorDeEventos,
     auditoria: compartidas.auditoria,
     reloj: compartidas.reloj,
     repositorio: new RepositorioDeDocumentosDeVentaDrizzle(),

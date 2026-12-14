@@ -10,7 +10,7 @@ type Publicador = Pick<DependenciasDeAnimales, 'publicadorDeEventos'>;
 export function publicarAltaDeAnimal(
   { publicadorDeEventos }: Publicador,
   operador: Operador,
-  { animal, pesoKg = null }: { animal: Animal; pesoKg?: string | null },
+  { animal, pesoKg = null, partoId }: { animal: Animal; pesoKg?: string | null; partoId?: string },
 ): Promise<void> {
   const { id, especie, categoria, proposito, localidadId, fechaDeAlta, origen } = animal.instantanea();
   const evento = new AnimalesDadosDeAlta({
@@ -18,6 +18,7 @@ export function publicarAltaDeAnimal(
     localidadId,
     fecha: fechaDeAlta,
     origen,
+    ...(partoId === undefined ? {} : { partoId }),
     animales: [
       { animalId: id.valor, especie, cabezas: 1, categoria, proposito, ...(pesoKg === null ? {} : { pesoKg }) },
     ],
@@ -27,9 +28,18 @@ export function publicarAltaDeAnimal(
 
 /** Compensa el alta publicada con lo que la ficha decía (animal eliminado o alta corregida). */
 export function publicarAltaAnulada(
-  { publicadorDeEventos }: Publicador,
+  publicador: Publicador,
   operador: Operador,
   ficha: FichaDeAnimalDto,
+): Promise<void> {
+  return publicarAltaAnuladaDeParto(publicador, operador, { ficha });
+}
+
+/** Igual que `publicarAltaAnulada`; si la cría era de un parto que se anula, el evento lleva su `partoId`. */
+export function publicarAltaAnuladaDeParto(
+  { publicadorDeEventos }: Publicador,
+  operador: Operador,
+  { ficha, partoId }: { ficha: FichaDeAnimalDto; partoId?: string },
 ): Promise<void> {
   const { id, especie, categoria, proposito, localidadId, fechaDeAlta, origen } = ficha;
   const evento = new AltaAnulada({
@@ -37,6 +47,7 @@ export function publicarAltaAnulada(
     localidadId,
     fecha: fechaDeAlta,
     origen,
+    ...(partoId === undefined ? {} : { partoId }),
     animales: [{ animalId: id, especie, cabezas: 1, categoria, proposito }],
   });
   return publicadorDeEventos.publicar([evento]);

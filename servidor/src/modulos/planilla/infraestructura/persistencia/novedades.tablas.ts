@@ -1,0 +1,59 @@
+import { date, numeric, text, unique, uuid } from 'drizzle-orm/pg-core';
+import { politicaPorAlcance } from '../../../core/base-datos/alcance.js';
+import { autoria, idPrimario, marcasDeTiempo, politicaPorEmpresa } from '../../../core/base-datos/columnas.js';
+import { empresas } from '../../../core/cuentas/infraestructura/persistencia/empresas.tablas.js';
+import { ALCANCE_DE_LOCALIDADES } from '../../../empresas/infraestructura/persistencia/localidades.tablas.js';
+import type {
+  ClaseDeNovedad,
+  EstadoDeNovedad,
+  MotivoDeAusencia,
+  OrigenDeNovedad,
+} from '../../dominio/datos-de-novedad.js';
+import { ALCANCE_DE_GRUPOS } from './alcance-de-grupos.js';
+import { esquemaPlanilla } from './esquema-planilla.tablas.js';
+import { llavesDeNovedad } from './novedades.llaves.js';
+import { indicesDeNovedad, reglasDeNovedad } from './novedades.restricciones.js';
+
+/**
+ * Lo que pasó con un trabajador en una fecha y cambia lo que cobra (`docs/modulos/diseno-planilla.md` §3.8 y §5.14):
+ * ausencias, días laborados, horas, unidades de destajo o un monto único. La localidad y el grupo son los de su
+ * condición vigente ese día (alcance). La planilla que la calcula la toma (`planilla_id`); aprobada, ya no se edita
+ * (disparador). Lo que llega de otro módulo lleva su documento de origen y no se repite. Las de cuadrilla (`origen`
+ * `cuadrilla`, `asistente_id`) llegan con PL-CU.
+ */
+export const novedades = esquemaPlanilla.table(
+  'novedades',
+  {
+    id: idPrimario(),
+    empresaId: uuid()
+      .notNull()
+      .references(() => empresas.id, { onDelete: 'cascade' }),
+    trabajadorId: uuid().notNull(),
+    localidadId: uuid().notNull(),
+    grupoDePagoId: uuid().notNull(),
+    fecha: date({ mode: 'string' }).notNull(),
+    clase: text().$type<ClaseDeNovedad>().notNull(),
+    motivoDeAusencia: text().$type<MotivoDeAusencia>(),
+    conceptoId: uuid(),
+    cantidad: numeric({ precision: 10, scale: 2 }),
+    monto: numeric({ precision: 14, scale: 2 }),
+    origen: text().$type<OrigenDeNovedad>().notNull().default('manual'),
+    moduloDeOrigen: text(),
+    documentoDeOrigenId: uuid(),
+    /** La planilla que la tomó al calcular; nula mientras nadie la usa. */
+    planillaId: uuid(),
+    estado: text().$type<EstadoDeNovedad>().notNull().default('vigente'),
+    observaciones: text(),
+    ...marcasDeTiempo,
+    ...autoria,
+  },
+  (t) => [
+    unique('novedades_id_empresa_unico').on(t.id, t.empresaId),
+    ...llavesDeNovedad(t),
+    ...indicesDeNovedad(t),
+    ...reglasDeNovedad(t),
+    politicaPorEmpresa(),
+    politicaPorAlcance(ALCANCE_DE_LOCALIDADES, 'localidad_id'),
+    politicaPorAlcance(ALCANCE_DE_GRUPOS, 'grupo_de_pago_id'),
+  ],
+);

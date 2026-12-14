@@ -1,0 +1,154 @@
+/**
+ * La matriz de naturalezas de `docs/modulos/diseno-planilla.md` §3.2: la ley interpretada. De la naturaleza de un
+ * concepto salen sus afectaciones; cambiar una fila es una decisión del contador y lleva su prueba.
+ */
+
+export type TipoDeConcepto = 'ingreso' | 'descuento' | 'aporte_patronal' | 'provision';
+
+/** En qué bases entra un concepto. Las copia a sus columnas el caso de uso que lo crea; el cálculo lee las columnas. */
+export interface Afectaciones {
+  afectaSeguridadSocial: boolean;
+  afectaIsr: boolean;
+  afectaIndemnizacion: boolean;
+  afectaAguinaldoBono14: boolean;
+  afectaVacaciones: boolean;
+  /** Cuenta para el salario mínimo (la especie, solo hasta el 30 % y con actividad agrícola, lo decide el motor). */
+  cuentaParaMinimo: boolean;
+}
+
+/** Las provisiones que un ingreso puede pagar. */
+export type NaturalezaDeProvision =
+  'provision_aguinaldo' | 'provision_bono_14' | 'provision_vacaciones' | 'provision_indemnizacion';
+
+export interface DefinicionDeNaturaleza {
+  tipo: TipoDeConcepto;
+  nombre: string;
+  afectaciones: Afectaciones;
+  /** El ingreso paga una provisión: Contabilidad lo carga contra ella y no contra el gasto (C2). */
+  cancelaProvision?: NaturalezaDeProvision;
+  /** Se resta de la base del ISR (la cuota laboral del IGSS). */
+  restaDeLaBaseDelIsr?: true;
+  /** Solo lo pone el motor: ninguna empresa crea conceptos propios con esta naturaleza. */
+  soloDeSistema?: true;
+}
+
+const SIN_AFECTACIONES: Afectaciones = {
+  afectaSeguridadSocial: false,
+  afectaIsr: false,
+  afectaIndemnizacion: false,
+  afectaAguinaldoBono14: false,
+  afectaVacaciones: false,
+  cuentaParaMinimo: false,
+};
+
+const afecta = (cambios: Partial<Afectaciones>): Afectaciones => ({ ...SIN_AFECTACIONES, ...cambios });
+
+/** Lo que afecta un salario completo: cotiza y entra en todas las bases de prestaciones y en el ISR. */
+const SALARIO = {
+  afectaSeguridadSocial: true,
+  afectaIsr: true,
+  afectaIndemnizacion: true,
+  afectaAguinaldoBono14: true,
+  afectaVacaciones: true,
+};
+
+const ingreso = (nombre: string, afectaciones: Afectaciones): DefinicionDeNaturaleza => ({
+  tipo: 'ingreso',
+  nombre,
+  afectaciones,
+});
+const descuento = (nombre: string): DefinicionDeNaturaleza => ({
+  tipo: 'descuento',
+  nombre,
+  afectaciones: SIN_AFECTACIONES,
+});
+const aporte = (nombre: string): DefinicionDeNaturaleza => ({
+  tipo: 'aporte_patronal',
+  nombre,
+  afectaciones: SIN_AFECTACIONES,
+  soloDeSistema: true,
+});
+const provision = (nombre: string): DefinicionDeNaturaleza => ({
+  tipo: 'provision',
+  nombre,
+  afectaciones: SIN_AFECTACIONES,
+  soloDeSistema: true,
+});
+
+/**
+ * Cada naturaleza con su tipo y sus afectaciones. Fuentes: Código de Trabajo (arts. 82 y 90), Decretos 78-89 y 37-2001
+ * (bonificación incentivo), Acuerdo 1421 del IGSS art. 4, Constitución art. 102 d (especie) y LAT arts. 70 y 72
+ * (el ISR de aguinaldo, bono 14 e indemnización queda en cero hasta lo legal; el tope lo decide la fase 2, C15).
+ */
+export const NATURALEZAS = {
+  salario_ordinario: ingreso('Salario ordinario (sueldo, jornal, destajo, séptimo día y asuetos)', {
+    ...afecta(SALARIO),
+    cuentaParaMinimo: true,
+  }),
+  salario_extraordinario: ingreso(
+    'Salario extraordinario (horas extra)',
+    afecta({ ...SALARIO, afectaAguinaldoBono14: false }),
+  ),
+  comision: ingreso('Comisión', afecta(SALARIO)),
+  especie_alimentos_campo: ingreso('Alimentos al trabajador del campo (en especie)', {
+    ...afecta(SALARIO),
+    cuentaParaMinimo: true,
+  }),
+  ventaja_economica: ingreso('Ventaja económica (vivienda, ración u otra)', afecta(SALARIO)),
+  bonificacion_voluntaria: ingreso('Bonificación voluntaria', afecta(SALARIO)),
+  bonificacion_incentivo: {
+    ...ingreso('Bonificación incentivo de ley', afecta({ afectaIsr: true })),
+    soloDeSistema: true,
+  },
+  bonificacion_productividad_documentada: ingreso(
+    'Bonificación de productividad documentada',
+    afecta({ afectaIsr: true }),
+  ),
+  vacaciones_gozadas: {
+    ...ingreso('Vacaciones gozadas', afecta({ ...SALARIO, afectaVacaciones: false })),
+    cancelaProvision: 'provision_vacaciones',
+  },
+  vacaciones_compensadas: {
+    ...ingreso('Vacaciones compensadas (al terminar la relación)', afecta({ afectaIsr: true })),
+    cancelaProvision: 'provision_vacaciones',
+  },
+  aguinaldo: {
+    ...ingreso('Aguinaldo', afecta({ afectaIndemnizacion: true })),
+    cancelaProvision: 'provision_aguinaldo',
+  },
+  bono_14: { ...ingreso('Bono 14', afecta({ afectaIndemnizacion: true })), cancelaProvision: 'provision_bono_14' },
+  indemnizacion: { ...ingreso('Indemnización', afecta({})), cancelaProvision: 'provision_indemnizacion' },
+  complemento_de_subsidio: ingreso('Complemento del subsidio del IGSS', afecta({ afectaIsr: true })),
+  reembolso: ingreso('Reembolso (viáticos liquidados con documentos)', afecta({})),
+  igss_laboral: { ...descuento('Cuota laboral del IGSS'), restaDeLaBaseDelIsr: true, soloDeSistema: true },
+  isr: { ...descuento('ISR retenido'), soloDeSistema: true },
+  embargo_alimentos: descuento('Embargo por alimentos'),
+  embargo_judicial: descuento('Embargo judicial'),
+  anticipo: descuento('Anticipo de salario'),
+  prestamo_de_tercero: descuento('Préstamo de tercero'),
+  cuota_sindical: descuento('Cuota sindical'),
+  otro_descuento_voluntario: descuento('Otro descuento voluntario'),
+  ajuste_de_neto: descuento('Ajuste del neto'),
+  igss_patronal: aporte('Cuota patronal del IGSS'),
+  irtra: aporte('Aporte al IRTRA'),
+  intecap: aporte('Aporte al INTECAP'),
+  provision_aguinaldo: provision('Provisión de aguinaldo'),
+  provision_bono_14: provision('Provisión de bono 14'),
+  provision_vacaciones: provision('Provisión de vacaciones'),
+  provision_indemnizacion: provision('Provisión de indemnización'),
+  // C16: las cuotas del IGSS, IRTRA e INTECAP que no se cotizaron; contra un gasto no deducible, no contra una cuenta de pasivo de prestaciones.
+  provision_cuotas_omitidas: provision('Provisión de cuotas omitidas (sin IGSS)'),
+} as const satisfies Record<string, DefinicionDeNaturaleza>;
+
+export type Naturaleza = keyof typeof NATURALEZAS;
+
+export const NATURALEZAS_VALIDAS = Object.keys(NATURALEZAS) as [Naturaleza, ...Naturaleza[]];
+
+/** La definición de la naturaleza, o `undefined` si el texto no es una (nunca resuelve claves heredadas como `__proto__`). */
+export function definicionDeNaturaleza(naturaleza: string): DefinicionDeNaturaleza | undefined {
+  if (!Object.hasOwn(NATURALEZAS, naturaleza)) return undefined;
+  return (NATURALEZAS as Record<string, DefinicionDeNaturaleza>)[naturaleza];
+}
+
+export const AFECTACIONES_DE_SEGURIDAD_SOCIAL_QUITADA =
+  'Según el Reglamento del IGSS (Acuerdo 1421, art. 4), es salario todo pago al trabajador sea cual fuere su nombre. Excluirlo puede generar cuotas atrasadas con recargos.';

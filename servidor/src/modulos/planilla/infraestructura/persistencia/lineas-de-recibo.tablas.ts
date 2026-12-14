@@ -1,0 +1,79 @@
+import { sql } from 'drizzle-orm';
+import { boolean, check, date, index, numeric, text, uuid } from 'drizzle-orm/pg-core';
+import { politicaPorAlcance } from '../../../core/base-datos/alcance.js';
+import { autoria, idPrimario, marcasDeTiempo, politicaPorEmpresa } from '../../../core/base-datos/columnas.js';
+import { empresas } from '../../../core/cuentas/infraestructura/persistencia/empresas.tablas.js';
+import { ALCANCE_DE_LOCALIDADES } from '../../../empresas/infraestructura/persistencia/localidades.tablas.js';
+import type { Naturaleza, TipoDeConcepto } from '../../dominio/naturalezas.js';
+import { ALCANCE_DE_GRUPOS } from './alcance-de-grupos.js';
+import { esquemaPlanilla } from './esquema-planilla.tablas.js';
+import { llavesDeLineaDeRecibo } from './lineas-de-recibo.llaves.js';
+import { parametrosLegales } from './parametros-legales.tablas.js';
+
+const ORIGENES_DE_LINEA = ['condicion', 'novedad', 'descuento_programado', 'sistema', 'ajuste_manual'] as const;
+type OrigenDeLinea = (typeof ORIGENES_DE_LINEA)[number];
+
+const ORIGENES = sql.raw(ORIGENES_DE_LINEA.map((origen) => `'${origen}'`).join(', '));
+
+/**
+ * Cada renglón del recibo (`docs/modulos/diseno-planilla.md` §5.16): el concepto con su naturaleza y afectaciones
+ * como estaban al calcular (foto), la cantidad, el valor y la base, y el monto en centavos. La localidad y el grupo
+ * se copian del recibo (llave compuesta: alcance sin subconsultas, S4). Se reescriben al recalcular en borrador; el
+ * disparador de la base protege las de una planilla aprobada. `descuento_programado_id` recibe su llave en PL-7.
+ */
+export const lineasDeRecibo = esquemaPlanilla.table(
+  'lineas_de_recibo',
+  {
+    id: idPrimario(),
+    empresaId: uuid()
+      .notNull()
+      .references(() => empresas.id, { onDelete: 'cascade' }),
+    reciboId: uuid().notNull(),
+    conceptoId: uuid().notNull(),
+    tipo: text().$type<TipoDeConcepto>().notNull(),
+    naturaleza: text().$type<Naturaleza>().notNull(),
+    afectaSeguridadSocial: boolean().notNull(),
+    afectaIsr: boolean().notNull(),
+    afectaIndemnizacion: boolean().notNull(),
+    afectaAguinaldoBono14: boolean().notNull(),
+    afectaVacaciones: boolean().notNull(),
+    cuentaParaMinimo: boolean().notNull(),
+    cantidad: numeric({ precision: 10, scale: 2 }),
+    valor: numeric({ precision: 14, scale: 4 }),
+    base: numeric({ precision: 14, scale: 2 }),
+    monto: numeric({ precision: 14, scale: 2 }).notNull(),
+    origen: text().$type<OrigenDeLinea>().notNull(),
+    novedadId: uuid(),
+    /** Sin llave todavía: la tabla de descuentos programados llega con PL-7. */
+    descuentoProgramadoId: uuid(),
+    parametroId: uuid().references(() => parametrosLegales.id),
+    motivoDeAjuste: text(),
+    pendienteNoDescontado: numeric({ precision: 14, scale: 2 }).notNull().default('0'),
+    /** Inicio de la semana de trabajo de una línea de séptimo día o de asueto (D22-5). */
+    semanaDesde: date({ mode: 'string' }),
+    localidadId: uuid().notNull(),
+    grupoDePagoId: uuid().notNull(),
+    ...marcasDeTiempo,
+    ...autoria,
+  },
+  (t) => [
+    ...llavesDeLineaDeRecibo(t),
+    index('lineas_de_recibo_recibo_idx').on(t.reciboId, t.localidadId, t.grupoDePagoId),
+    index('lineas_de_recibo_descuento_idx')
+      .on(t.descuentoProgramadoId)
+      .where(sql`${t.descuentoProgramadoId} is not null`),
+    index('lineas_de_recibo_novedad_idx')
+      .on(t.novedadId)
+      .where(sql`${t.novedadId} is not null`),
+    index('lineas_de_recibo_concepto_idx').on(t.conceptoId),
+    check('lineas_de_recibo_origen_valido', sql`${t.origen} in (${ORIGENES})`),
+    check('lineas_de_recibo_monto_no_negativo', sql`${t.monto} >= 0`),
+    check(
+      'lineas_de_recibo_ajuste_con_motivo',
+      sql`(${t.origen} = 'ajuste_manual') = (${t.motivoDeAjuste} is not null)`,
+    ),
+    politicaPorEmpresa(),
+    politicaPorAlcance(ALCANCE_DE_LOCALIDADES, 'localidad_id'),
+    politicaPorAlcance(ALCANCE_DE_GRUPOS, 'grupo_de_pago_id'),
+  ],
+);

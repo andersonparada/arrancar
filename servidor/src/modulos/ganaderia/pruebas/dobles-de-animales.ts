@@ -14,11 +14,12 @@ import type {
   NuevaCategoria,
   NuevaPropiedad,
 } from '../aplicacion/puertos/historiales-del-animal.js';
-import type { RepositorioAnimales } from '../aplicacion/puertos/repositorio-animales.js';
+import type { EnlacesDelAnimal, RepositorioAnimales } from '../aplicacion/puertos/repositorio-animales.js';
 import type { Animal, AnimalId } from '../dominio/animal.js';
 import { LotesEnMemoria, PertenenciasEnMemoria } from './dobles-de-lotes.js';
 import { ConfiguracionDeGanaderiaFija } from './dobles-de-ganaderia.js';
 import { PesajesEnMemoria } from './dobles-de-pesajes.js';
+import { PartosEnMemoria } from './dobles-de-reproduccion.js';
 
 /** Los animales de la prueba, en un mapa; el arete se busca como en el hato. */
 export class AnimalesEnMemoria implements RepositorioAnimales {
@@ -32,8 +33,13 @@ export class AnimalesEnMemoria implements RepositorioAnimales {
     return [...this.animales.values()].find((animal) => animal.instantanea().arete === arete) ?? null;
   }
 
-  async agregar(animal: Animal): Promise<void> {
+  /** Las crías de cada parto, para que el doble de partos las encuentre. */
+  readonly criasPorParto = new Map<string, string[]>();
+
+  async agregar(animal: Animal, enlaces: EnlacesDelAnimal = {}): Promise<void> {
     this.animales.set(animal.id.valor, animal);
+    if (enlaces.partoId)
+      this.criasPorParto.set(enlaces.partoId, [...(this.criasPorParto.get(enlaces.partoId) ?? []), animal.id.valor]);
   }
 
   async guardar(animal: Animal): Promise<void> {
@@ -160,6 +166,8 @@ const REFERENCIAS_DE_PRUEBA = {
   parcelas: PARCELAS_DE_PRUEBA,
 };
 
+const FIJOS_DE_PRUEBA = () => ({ reloj: new RelojFijo(), configuracion: new ConfiguracionDeGanaderiaFija() });
+
 /** Todo lo que usan los casos de uso de animales, en memoria; el que quiera cambiar algo lo pisa al armar. */
 export function dependenciasDeAnimalesEnMemoria(cambios: Partial<DependenciasDeAnimales> = {}) {
   const repositorio = new AnimalesEnMemoria();
@@ -175,13 +183,13 @@ export function dependenciasDeAnimalesEnMemoria(cambios: Partial<DependenciasDeA
     historiales,
     consultas: new ConsultasEnMemoria(repositorio),
     auditoria,
-    reloj: new RelojFijo(),
     publicadorDeEventos,
-    configuracion: new ConfiguracionDeGanaderiaFija(),
+    ...FIJOS_DE_PRUEBA(),
     ...REFERENCIAS_DE_PRUEBA,
     lotes,
     pertenencias,
     pesajes,
+    partos: new PartosEnMemoria(),
     ...cambios,
   };
   return { dependencias, repositorio, historiales, auditoria, publicadorDeEventos, lotes, pertenencias, pesajes };

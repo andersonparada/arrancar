@@ -18,13 +18,13 @@ import { ConsultasPorRecibirDrizzle } from '../infraestructura/persistencia/cons
 import { RepositorioDeCierresDrizzle } from '../infraestructura/persistencia/repositorio-de-cierres.drizzle.js';
 import { RepositorioDeMetodosDrizzle } from '../infraestructura/persistencia/repositorio-de-metodos.drizzle.js';
 
-function dependenciasDeCierres(): DependenciasDeCierres {
+export function dependenciasDeCierres(): DependenciasDeCierres {
   const compartidas = dependenciasCompartidas();
   return {
     unidadDeTrabajo: compartidas.unidadDeTrabajo,
     auditoria: compartidas.auditoria,
     reloj: compartidas.reloj,
-    publicadorEventos: compartidas.publicadorEventos,
+    publicadorEventos: compartidas.publicadorDeEventos,
     cierres: new RepositorioDeCierresDrizzle(),
     consultas: new ConsultasDeCierreDrizzle(),
     bandeja: new ConsultasPorRecibirDrizzle(),

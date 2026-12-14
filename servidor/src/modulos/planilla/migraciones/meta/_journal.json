@@ -1,0 +1,153 @@
+{
+  "version": "7",
+  "dialect": "postgresql",
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1796775209763,
+      "tag": "0000_cifras_de_la_ley",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1796775211705,
+      "tag": "0001_semilla_de_cifras_2026",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1796785445353,
+      "tag": "0002_datos_patronales_fiestas_y_conceptos",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796785450187,
+      "tag": "0003_auditoria_permanente",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796790367255,
+      "tag": "0004_puestos_y_sus_conceptos",
+      "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1796790371672,
+      "tag": "0005_auditoria_permanente_de_puestos",
+      "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1796796837815,
+      "tag": "0006_trabajadores_condiciones_y_grupos",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1796796876185,
+      "tag": "0007_alcance_proteccion_y_funciones",
+      "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1796802974319,
+      "tag": "0008_operaciones_idempotentes",
+      "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1796806570748,
+      "tag": "0009_alcance_del_grupo_de_pago",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1796808064622,
+      "tag": "0010_planillas_novedades_y_recibos",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796808073938,
+      "tag": "0011_proteccion_de_planillas",
+      "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1796819995388,
+      "tag": "0012_provision_de_cuotas_omitidas",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1796828622030,
+      "tag": "0013_alcance_de_recibos",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1796836278517,
+      "tag": "0014_alcance_del_calculo",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1796841069458,
+      "tag": "0015_septimo_y_asueto_ya_pagados",
+      "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1796848076267,
+      "tag": "0016_renombre_embargo_comun_max_pct",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1796848194937,
+      "tag": "0017_cifras_de_la_ley_pl_cr",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1796849145037,
+      "tag": "0018_es_madre",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1796851184073,
+      "tag": "0019_contratos_y_antiguedad",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1796872699114,
+      "tag": "0020_inicio_de_la_suspension",
+      "breakpoints": true
+    }
+  ]
+}
