@@ -34,8 +34,15 @@ export const cambiaElSalario = (
   vigente: OcupanteDelPuesto,
   puesto: Pick<Puesto, 'salarioBase' | 'unidadDelSalario'>,
 ): boolean =>
-  !mismoNumero(vigente.condicion.salarioBase, puesto.salarioBase) ||
-  vigente.condicion.unidadDelSalario !== puesto.unidadDelSalario;
+  puesto.salarioBase !== null &&
+  (!mismoNumero(vigente.condicion.salarioBase, puesto.salarioBase) ||
+    vigente.condicion.unidadDelSalario !== puesto.unidadDelSalario);
+
+/** Lo que el puesto reemplaza en una condición ajustada; sin salario en el puesto (confidencial) se conserva el de la persona. */
+export const queSePierde = (puesto: Pick<Puesto, 'salarioBase'>): string =>
+  puesto.salarioBase === null
+    ? 'el tipo de pago, la clase de trabajo y los conceptos del puesto'
+    : 'el tipo de pago, la clase de trabajo, el salario y los conceptos del puesto';
 
 /** Marca o desmarca una condición. */
 export function alternarCondicion(edicion: EdicionDeAplicacion, condicionId: string): string[] {
@@ -48,23 +55,42 @@ export function alternarCondicion(edicion: EdicionDeAplicacion, condicionId: str
 export const elegirTodas = (vigentes: OcupanteDelPuesto[], todas: boolean): string[] =>
   todas ? vigentes.map((vigente) => vigente.condicion.id) : [];
 
+/** Lo que lleva la aplicación: sin salario en el puesto, el de cada persona se queda. */
+function loQueSeLleva(edicion: EdicionDeAplicacion, puesto: Pick<Puesto, 'salarioBase'>): string {
+  const salario = puesto.salarioBase === null ? [] : ['el salario'];
+  const extras = [edicion.llevarJornada ? 'la jornada' : '', edicion.llevarActividad ? 'la actividad' : ''];
+  return [...salario, 'el tipo de pago', 'la clase de trabajo', 'los conceptos del puesto', ...extras]
+    .filter(Boolean)
+    .join(', ');
+}
+
+/** El aviso de las condiciones ajustadas elegidas, que pierden justo lo que el puesto reemplaza. */
+function avisoDeAjustadas(
+  edicion: EdicionDeAplicacion,
+  vigentes: OcupanteDelPuesto[],
+  puesto: Pick<Puesto, 'salarioBase'>,
+): string {
+  const ajustadas = vigentes.filter((v) => v.condicion.ajustada && edicion.elegidas.includes(v.condicion.id)).length;
+  if (!ajustadas) return '';
+  const cuales = ajustadas === 1 ? '1 de ellas estaba ajustada y' : `${ajustadas} de ellas estaban ajustadas y`;
+  return ` ${cuales} perderá ${queSePierde(puesto)} que tenía ajustados.`;
+}
+
 /**
  * Lo que va a pasar, dicho antes de confirmar: cuántas condiciones, desde cuándo, qué se lleva y qué se conserva. Las
- * ajustadas elegidas pierden sus ajustes de salario, y eso se dice.
+ * ajustadas elegidas pierden lo que el puesto reemplaza, y eso se dice.
  */
-export function resumenDeAplicacion(edicion: EdicionDeAplicacion, vigentes: OcupanteDelPuesto[]): string {
+export function resumenDeAplicacion(
+  edicion: EdicionDeAplicacion,
+  vigentes: OcupanteDelPuesto[],
+  puesto: Pick<Puesto, 'salarioBase'>,
+): string {
   if (!edicion.elegidas.length) return 'Elija al menos una condición para aplicar el puesto.';
   const cuantas = edicion.elegidas.length === 1 ? '1 condición' : `${edicion.elegidas.length} condiciones`;
   const desde = edicion.vigenteDesde ? ` desde el ${formatearFecha(edicion.vigenteDesde)}` : '';
-  const extras = [edicion.llevarJornada ? 'la jornada' : null, edicion.llevarActividad ? 'la actividad' : null].filter(
-    (extra) => extra !== null,
-  );
-  const llevar = ['el salario', 'el tipo de pago', 'los conceptos del puesto', ...extras].join(', ');
-  const ajustadas = vigentes.filter((v) => v.condicion.ajustada && edicion.elegidas.includes(v.condicion.id)).length;
-  const aviso = ajustadas
-    ? ` ${ajustadas === 1 ? '1 de ellas estaba ajustada y' : `${ajustadas} de ellas estaban ajustadas y`} perderá esos ajustes.`
-    : '';
-  return `Se cerrará la condición de hoy de ${cuantas} y se creará una nueva${desde} con ${llevar}. Los conceptos propios de cada persona se conservan.${aviso}`;
+  const conserva = puesto.salarioBase === null ? ' Cada persona conserva su salario, porque el puesto no lo fija.' : '';
+  const base = `Se cerrará la condición de hoy de ${cuantas} y se creará una nueva${desde} con ${loQueSeLleva(edicion, puesto)}.`;
+  return `${base} Los conceptos propios de cada persona se conservan.${conserva}${avisoDeAjustadas(edicion, vigentes, puesto)}`;
 }
 
 /** Lo que se manda al servidor; la clave de idempotencia evita aplicar dos veces si se repite la petición. */

@@ -12,6 +12,7 @@ import {
   cambiaElSalario,
   elegirTodas,
   ordenarVigentes,
+  queSePierde,
   resumenDeAplicacion,
   type EdicionDeAplicacion,
 } from '../../composables/puestos/edicion-de-aplicacion';
@@ -31,7 +32,7 @@ const emit = defineEmits<{ cerrar: []; aplicar: [] }>();
 const edicion = defineModel<EdicionDeAplicacion>({ required: true });
 
 const ordenadas = computed(() => ordenarVigentes(props.vigentes));
-const resumen = computed(() => resumenDeAplicacion(edicion.value, props.vigentes));
+const resumen = computed(() => resumenDeAplicacion(edicion.value, props.vigentes, props.puesto));
 const todasMarcadas = computed(() => edicion.value.elegidas.length === props.vigentes.length);
 const marcar = (id: string): void => {
   edicion.value.elegidas = alternarCondicion(edicion.value, id);
@@ -93,7 +94,7 @@ const marcarTodas = (): void => {
                 </span>
                 <span class="mt-1 flex flex-wrap gap-1">
                   <InsigniaBase v-if="vigente.condicion.ajustada" tono="trigo"
-                    >Ajustada: perdería sus ajustes</InsigniaBase
+                    >Ajustada: perdería {{ queSePierde(puesto) }}</InsigniaBase
                   >
                   <InsigniaBase v-else-if="cambiaElSalario(vigente, puesto)" tono="campo"
                     >Cambiaría su salario</InsigniaBase

@@ -14,10 +14,14 @@ const textoDeAplicadas = (aplicadas: number): string =>
   aplicadas === 1 ? 'Se aplicó el puesto a 1 condición.' : `Se aplicó el puesto a ${aplicadas} condiciones.`;
 
 /** Antes de mandar, dice con un resumen qué va a pasar. */
-const confirmarAplicacion = (edicion: EdicionDeAplicacion, ocupantes: OcupanteDelPuesto[]): Promise<boolean> =>
+const confirmarAplicacion = (
+  edicion: EdicionDeAplicacion,
+  ocupantes: OcupanteDelPuesto[],
+  puesto: Puesto,
+): Promise<boolean> =>
   usarAvisos().confirmar({
     titulo: 'Aplicar el puesto',
-    mensaje: resumenDeAplicacion(edicion, ocupantes),
+    mensaje: resumenDeAplicacion(edicion, ocupantes, puesto),
     textoConfirmar: 'Aplicar',
     peligroso: true,
   });
@@ -59,7 +63,7 @@ export function usarAplicarPuesto(
   };
 
   async function aplicar(): Promise<void> {
-    if (!(await confirmarAplicacion(edicion.value, ocupantes.value)) || !puesto.value) return;
+    if (!puesto.value || !(await confirmarAplicacion(edicion.value, ocupantes.value, puesto.value))) return;
     const datos = datosDeAplicacion(edicion.value, clave);
     if (!(await aplicarElegidas(formulario, puesto.value.id, datos))) return;
     cerrar();
