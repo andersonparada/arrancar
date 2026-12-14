@@ -20,6 +20,7 @@ import {
   PorAsignarFijo,
   ReferenciasDeAsignacionesEnMemoria,
 } from '../../../pruebas/dobles-de-asignaciones.js';
+import { BolsaFija } from '../../../pruebas/dobles-de-repartos.js';
 import { AuxiliarEnMemoria, CiclosEnMemoria, FechaDeInicioFija } from '../../../pruebas/dobles-de-labores.js';
 import type { SolicitudDeRentaEnEspecie, VistaDeAsignaciones } from '../../dto/asignacion.dto.js';
 import { SinPermisoDeCostos } from '../../errores-de-costos.js';
@@ -127,6 +128,7 @@ beforeEach(() => {
     fechas: new FechasAbiertasFijas(),
     fechaDeInicio: new FechaDeInicioFija(),
     referencias: new ReferenciasDeAsignacionesEnMemoria([RUBRO], [LOCALIDAD], [ARTICULO]),
+    bolsa: new BolsaFija(),
     contratos,
   };
 });
