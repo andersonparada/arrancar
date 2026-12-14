@@ -13,6 +13,7 @@ import { CicloConAsociadosAbiertos } from '../../../dominio/errores-de-ciclos.js
 import { ParcelaConLabores } from '../../../dominio/errores-de-labores.js';
 import {
   PARCELA_1,
+  RUBRO_A,
   PARCELA_2,
   armarDivisiones,
   operadorDeDivisiones as operador,
@@ -21,6 +22,7 @@ import {
 import type { SolicitudDeDivision, VistaDeDivisiones } from '../../dto/division.dto.js';
 import { SinPermisoDeCostos } from '../../errores-de-costos.js';
 import { AnularDivision } from './anular-division.js';
+import { RenglonDePresupuesto } from '../../../dominio/renglon-de-presupuesto.js';
 import { DividirCiclo } from './dividir-ciclo.js';
 
 const TODO: VistaDeDivisiones = { verCostos: true };
@@ -101,6 +103,42 @@ describe('DividirCiclo', () => {
     await dividir({ parcelas: [{ parcelaId: PARCELA_2, cantidad: '1000', unidad: 'm2', varasPorLadoDeCuerda: null }] });
 
     expect(a.origen.instantanea().parcelas.map((p) => p.parcelaId)).toEqual([PARCELA_1]);
+  });
+
+  it('con la bandera, copia al ciclo nuevo la parte proporcional del presupuesto de los meses que faltan', async () => {
+    const contexto = {
+      empresaId: Identificador.desde<'Empresa'>(operador.empresaId),
+      cicloId: a.origen.id.valor,
+      localidadId: 'l',
+    };
+    const renglon = (mes: string) =>
+      RenglonDePresupuesto.crear(contexto, {
+        rubroId: RUBRO_A,
+        tipoDeLaborId: null,
+        articuloId: null,
+        concepto: 'Abono',
+        mes,
+        cantidad: null,
+        unidad: null,
+        costoUnitario: null,
+        monto: '100.00',
+      });
+    a.presupuestoDelOrigen.push(renglon('2026-05-01'), renglon('2026-07-01'), renglon('2026-09-01'));
+
+    await dividir({ copiarPresupuesto: true });
+
+    const nuevoId = (await elNuevo()).id.valor;
+    expect(
+      a.presupuestoAgregado.map((r) => [r.instantanea().cicloId, r.instantanea().mes, r.instantanea().montoCentavos]),
+    ).toEqual([
+      [nuevoId, '2026-07-01', 2500],
+      [nuevoId, '2026-09-01', 2500],
+    ]);
+  });
+
+  it('sin la bandera no copia presupuesto', async () => {
+    await dividir();
+    expect(a.presupuestoAgregado).toEqual([]);
   });
 
   it('exige ver costos y no toca nada si falta', async () => {

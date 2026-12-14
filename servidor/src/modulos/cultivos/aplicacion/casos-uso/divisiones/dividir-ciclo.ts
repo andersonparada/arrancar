@@ -4,6 +4,7 @@ import { Identificador } from '../../../../core/compartido/dominio/identificador
 import { Ciclo, type DatosDeCiclo } from '../../../dominio/ciclo.js';
 import { DivisionDeCiclo } from '../../../dominio/division-de-ciclo.js';
 import { ParcelaConLabores } from '../../../dominio/errores-de-labores.js';
+import { presupuestoProporcional } from '../../../dominio/presupuesto-proporcional.js';
 import type { DivisionDto, SolicitudDeDivision, VistaDeDivisiones } from '../../dto/division.dto.js';
 import { exigirCostos } from '../asignaciones/dependencias-de-asignaciones.js';
 import { comprobarAsociadosDelPrincipal } from '../ciclos/comprobar-asociados-del-principal.js';
@@ -46,7 +47,9 @@ export class DividirCiclo {
   /**
    * Divide un ciclo anual en curso en dos: el ciclo nuevo (con su destino) recibe las parcelas y el área elegidas y, rubro
    * por rubro, la parte del costo acumulado en proporción a los m² que pasan; el último rubro absorbe el redondeo. Es
-   * una sola transacción, con el origen y las parcelas bloqueados, y deja en la auditoría el origen como estaba.
+   * una sola transacción, con el origen y las parcelas bloqueados, y deja en la auditoría el origen como estaba. Con
+   * `copiarPresupuesto` el ciclo nuevo recibe también la parte proporcional del presupuesto de los meses que faltan
+   * (Prototype, como `CopiarPresupuesto`); el presupuesto del origen no cambia.
    * @throws SinPermisoDeCostos si el operador no ve costos.
    * @throws RecursoNoEncontrado si el ciclo, el destino o una parcela no existen o el operador no los ve.
    * @throws CicloNoDivisible, CicloConCosechas, DivisionAnteriorAlCosto, DivisionInvalida, ParcelaConLabores,
@@ -69,10 +72,31 @@ export class DividirCiclo {
       await this.rebajarOrigen({ origen, plan, solicitud });
       const nuevo = await this.crearNuevo(operador, { origen, plan, solicitud });
       const division = await this.registrar(operador, { origen, nuevo, plan, fecha: solicitud.fecha });
+      if (solicitud.copiarPresupuesto)
+        await this.copiarPresupuesto(operador, { origen, nuevo, plan, fecha: solicitud.fecha });
       const registroId = division.id.valor;
       await auditoria.registrar({ recurso: 'cultivos.divisiones-de-ciclo', registroId, accion: 'dividir', anterior });
       return consultas.obtener(registroId);
     });
+  }
+
+  /** Al ciclo nuevo, la parte proporcional del presupuesto del origen que falta; en la misma transacción de la división. */
+  private async copiarPresupuesto(
+    operador: Operador,
+    entrada: { origen: Ciclo; nuevo: Ciclo; plan: PlanDeDivision; fecha: string },
+  ): Promise<void> {
+    const { origen, nuevo, plan, fecha } = entrada;
+    const renglones = await this.dependencias.presupuesto.deCiclo(origen.id.valor);
+    const copias = presupuestoProporcional(renglones, {
+      fechaDeLaDivision: fecha,
+      proporcion: plan.parcelas,
+      contexto: {
+        empresaId: Identificador.desde<'Empresa'>(operador.empresaId),
+        cicloId: nuevo.id.valor,
+        localidadId: nuevo.instantanea().localidadId,
+      },
+    });
+    if (copias.length > 0) await this.dependencias.presupuesto.agregar(copias);
   }
 
   private async comprobarDestino(destinoId: string | null): Promise<void> {

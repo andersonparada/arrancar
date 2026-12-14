@@ -1,7 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import type { Ciclo } from '../../servicios/ciclos.api';
 import type { AjustesDeSuperficie } from '../superficie/unidades-de-superficie';
-import { codigoSugerido, datosDeDivision, divisionNueva, pasarEntera, resumenDeDivision } from './edicion-de-division';
+import {
+  codigoSugerido,
+  datosDeDivision,
+  divisionNueva,
+  indicesQueSeEnvian,
+  pasarEntera,
+  resumenDeDivision,
+} from './edicion-de-division';
 
 const factores = { metrosPorVara: 0.836, varasCuadradasPorManzana: 10000, varasCuadradasPorCaballeria: 640000 };
 const ajustes = { unidadParaMostrar: 'm2', varasPorLadoDeCuerda: 25, factores } as AjustesDeSuperficie;
@@ -43,7 +50,21 @@ describe('datosDeDivision', () => {
     expect(datos.parcelas).toEqual([
       { parcelaId: 'p2', cantidad: '4000.00', unidad: 'm2', varasPorLadoDeCuerda: null },
     ]);
-    expect(datos).toMatchObject({ produccionEsperada: null, observaciones: null, destinoId: null });
+    expect(datos).toMatchObject({
+      produccionEsperada: null,
+      observaciones: null,
+      destinoId: null,
+      copiarPresupuesto: true,
+    });
+  });
+});
+
+describe('indicesQueSeEnvian', () => {
+  it('da el índice en pantalla de cada parcela con cifra, en el orden en que se manda', () => {
+    const edicion = divisionNueva(ciclo, ajustes, '2027-03-15');
+    expect(indicesQueSeEnvian(edicion)).toEqual([]);
+    edicion.parcelas[1] = pasarEntera(edicion.parcelas[1]!);
+    expect(indicesQueSeEnvian(edicion)).toEqual([1]);
   });
 });
 

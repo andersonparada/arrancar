@@ -20,6 +20,8 @@ export interface SolicitudDeDivision {
   /** La del origen, corregida; nula la deja como estaba. */
   produccionEsperadaDelOrigen: string | null;
   observaciones: string | null;
+  /** Copiar al ciclo nuevo la parte proporcional del presupuesto de los meses que faltan. */
+  copiarPresupuesto: boolean;
 }
 
 export interface FiltrosDeDivisiones {

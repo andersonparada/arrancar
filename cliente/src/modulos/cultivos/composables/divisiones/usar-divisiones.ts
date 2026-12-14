@@ -9,13 +9,15 @@ import { apiDivisiones, type Division } from '../../servicios/divisiones.api';
 import { opcionesDeDestinos } from '../siembra/opciones-de-siembra';
 import { usarCatalogosDeCultivos } from '../siembra/usar-catalogos-de-cultivos';
 import { usarAjustesDeSuperficie } from '../superficie/usar-ajustes-de-superficie';
+import { divisionesDelCiclo, mensajeDeDivision } from './divisiones-del-ciclo';
+import { erroresEnPantalla } from './errores-de-division';
 import {
-  copiarSinFallar,
-  divisionesDelCiclo,
-  mensajeDeDivision,
-  type ResultadoDeLaCopia,
-} from './copiar-presupuesto-proporcional';
-import { datosDeDivision, divisionCerrada, divisionNueva, type EdicionDeDivision } from './edicion-de-division';
+  datosDeDivision,
+  divisionCerrada,
+  divisionNueva,
+  indicesQueSeEnvian,
+  type EdicionDeDivision,
+} from './edicion-de-division';
 
 /** Lo que se le dice al operador antes de deshacer una división. */
 export const RESUMEN_DE_DESHACER_DIVISION =
@@ -30,38 +32,28 @@ export interface EdicionDeAnulacionDeDivision {
 
 const SIN_DIVISIONES: Division[] = [];
 
-/** Avisa cómo salió: en rojo si la copia del presupuesto dejó renglones sin copiar, aunque la división quedó hecha. */
-function avisarDivision(
-  avisos: ReturnType<typeof usarAvisos>,
-  mensaje: string,
-  copia: ResultadoDeLaCopia | null,
-): void {
-  if (copia?.fallidos) avisos.error(mensaje);
-  else avisos.exito(mensaje);
-}
-
-/** Dividir el ciclo que se está viendo; con la opción de copiar al nuevo la parte proporcional del presupuesto. */
+/** Dividir el ciclo que se está viendo; con la opción de que el servidor copie al nuevo su parte del presupuesto. */
 function usarDivision(ciclo: Ref<Ciclo | null>, recargar: () => Promise<void>) {
-  const avisos = usarAvisos();
-  const { ajustes } = usarAjustesDeSuperficie();
-  const { enviando, errores, enviar } = usarFormulario();
+  const [avisos, sesion, { ajustes }] = [usarAvisos(), usarSesion(), usarAjustesDeSuperficie()];
+  const { enviando, errores: erroresDelServidor, enviar } = usarFormulario();
   const edicion = ref<EdicionDeDivision>(divisionCerrada());
+  const enviadas = ref<number[]>([]);
+  const errores = computed(() => erroresEnPantalla(erroresDelServidor.value, enviadas.value));
 
   function abrir(): void {
     if (!ciclo.value) return;
-    errores.value = {};
+    erroresDelServidor.value = {};
     edicion.value = divisionNueva(ciclo.value, ajustes.value);
   }
 
   async function guardar(): Promise<void> {
     if (!ciclo.value) return;
     const hecha: { division: Division | null } = { division: null };
-    const datos = datosDeDivision(edicion.value);
-    const cicloId = ciclo.value.id;
-    if (!(await enviar(async () => (hecha.division = await apiDivisiones.dividir(cicloId, datos))))) return;
-    if (!hecha.division) return;
-    const copia = edicion.value.copiarPresupuesto ? await copiarSinFallar(hecha.division) : null;
-    avisarDivision(avisos, mensajeDeDivision(hecha.division, copia), copia);
+    const datos = datosDeDivision(edicion.value, sesion.puede('cultivos.ciclos.editar'));
+    enviadas.value = indicesQueSeEnvian(edicion.value);
+    const { id } = ciclo.value;
+    if (!(await enviar(async () => (hecha.division = await apiDivisiones.dividir(id, datos))))) return;
+    if (hecha.division) avisos.exito(mensajeDeDivision(hecha.division, datos.copiarPresupuesto));
     edicion.value.abierta = false;
     await recargar();
   }

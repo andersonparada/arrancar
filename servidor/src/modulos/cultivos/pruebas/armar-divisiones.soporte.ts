@@ -8,9 +8,11 @@ import { ConversorDeSuperficies } from '../aplicacion/conversor-de-superficies.j
 import type { DependenciasDeDivisiones } from '../aplicacion/casos-uso/divisiones/dependencias-de-divisiones.js';
 import type { SolicitudDeDivision } from '../aplicacion/dto/division.dto.js';
 import type { ConsultasCiclos } from '../aplicacion/puertos/repositorio-ciclos.js';
+import type { RepositorioDePresupuesto } from '../aplicacion/puertos/presupuesto.js';
 import type { ReferenciasDeSiembras } from '../aplicacion/puertos/siembras.js';
 import type { ValidadorDeAreaSembrada } from '../aplicacion/validador-de-area-sembrada.js';
 import { Ciclo } from '../dominio/ciclo.js';
+import type { RenglonDePresupuesto } from '../dominio/renglon-de-presupuesto.js';
 import { AuxiliarEnMemoria, CiclosEnMemoria } from './dobles-de-labores.js';
 import { CostosFijos, DivisionesEnMemoria } from './dobles-de-divisiones.js';
 
@@ -62,6 +64,7 @@ export const solicitudDeDivision = (cambios: Partial<SolicitudDeDivision> = {}):
   produccionEsperada: null,
   produccionEsperadaDelOrigen: null,
   observaciones: null,
+  copiarPresupuesto: false,
   ...cambios,
 });
 
@@ -79,6 +82,8 @@ export function armarDivisiones() {
     { rubroId: RUBRO_A, centavos: 100_000 },
     { rubroId: RUBRO_B, centavos: 50_000 },
   ]);
+  const presupuestoDelOrigen: RenglonDePresupuesto[] = [];
+  const presupuestoAgregado: RenglonDePresupuesto[] = [];
   const validadas: unknown[] = [];
   const inicioDeLaEmpresa: { valor: string | null } = { valor: '2026-01-01' };
   const dependencias: DependenciasDeDivisiones = {
@@ -105,7 +110,23 @@ export function armarDivisiones() {
     repositorio: divisiones,
     consultas: divisiones,
     costos,
+    presupuesto: {
+      deCiclo: async () => presupuestoDelOrigen,
+      agregar: async (renglones: RenglonDePresupuesto[]) => void presupuestoAgregado.push(...renglones),
+    } as unknown as RepositorioDePresupuesto,
     fechaDeInicio: { obtener: async () => inicioDeLaEmpresa.valor },
   };
-  return { origen, ciclos, divisiones, auxiliar, auditoria, costos, validadas, inicioDeLaEmpresa, dependencias };
+  return {
+    origen,
+    ciclos,
+    divisiones,
+    auxiliar,
+    auditoria,
+    costos,
+    presupuestoDelOrigen,
+    presupuestoAgregado,
+    validadas,
+    inicioDeLaEmpresa,
+    dependencias,
+  };
 }

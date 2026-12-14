@@ -44,6 +44,8 @@ export interface DatosDeDivision {
   produccionEsperada: string | null;
   produccionEsperadaDelOrigen: string | null;
   observaciones: string | null;
+  /** El servidor copia al ciclo nuevo la parte proporcional del presupuesto, en la misma transacción. */
+  copiarPresupuesto: boolean;
 }
 
 const RUTA = '/cultivos/divisiones';

@@ -98,8 +98,12 @@ const aParcelaQuePasa = (parcela: ParcelaQuePasa): DatosDeParcelaQuePasa => ({
   varasPorLadoDeCuerda: parcela.unidad === 'cuerda' ? numeroONulo(parcela.varasPorLadoDeCuerda) : null,
 });
 
-/** Lo que se manda al dividir: solo las parcelas de las que se escribió una cifra. */
-export const datosDeDivision = (edicion: EdicionDeDivision): DatosDeDivision => ({
+/** El índice en pantalla de cada parcela que se manda, en el orden en que se manda (el servidor numera con ese orden). */
+export const indicesQueSeEnvian = (edicion: EdicionDeDivision): number[] =>
+  edicion.parcelas.flatMap((parcela, indice) => (pasaAlgo(parcela) ? [indice] : []));
+
+/** Lo que se manda al dividir: solo las parcelas de las que se escribió una cifra; la copia del presupuesto, si puede. */
+export const datosDeDivision = (edicion: EdicionDeDivision, puedeCopiar = true): DatosDeDivision => ({
   fecha: edicion.fecha,
   codigo: edicion.codigo.trim(),
   nombre: edicion.nombre.trim(),
@@ -108,6 +112,7 @@ export const datosDeDivision = (edicion: EdicionDeDivision): DatosDeDivision => 
   produccionEsperada: textoONulo(edicion.produccionEsperada),
   produccionEsperadaDelOrigen: textoONulo(edicion.produccionEsperadaDelOrigen),
   observaciones: textoONulo(edicion.observaciones),
+  copiarPresupuesto: edicion.copiarPresupuesto && puedeCopiar,
 });
 
 /** Lo que pasa y lo que queda, para decírselo al operador antes de confirmar. */
