@@ -15,7 +15,7 @@ const SIN_ARTICULOS: ArticuloParaProducto[] = [];
 /** Lo que trae la pantalla al abrirse: los contratos, lo ya devengado y los artículos para elegir. */
 function usarCargasDeRenta() {
   const contratos = usarCarga(
-    () => apiContratosParaRenta.recibidosVigentes(),
+    () => apiContratosParaRenta.recibidos(),
     SIN_CONTRATOS,
     'No se pudieron cargar los contratos.',
   );
@@ -50,7 +50,8 @@ export function usarRentaEnEspecie() {
         contrato,
         detalles: resumenDeContrato(contrato, rentas.value),
         pendientes: mesesPendientes(contrato, rentas.value, hoyLocal()),
-      })),
+      }))
+      .filter(({ contrato, pendientes }) => contrato.estado === 'vigente' || pendientes.length > 0),
   );
   const cargando = computed(() => contratos.cargando.value || asignaciones.cargando.value);
   const fallo = computed(() => contratos.fallo.value || asignaciones.fallo.value);

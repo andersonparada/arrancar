@@ -1,7 +1,7 @@
 import { formatearMonto } from '@/modulos/core/utilidades/formato';
 import type { Asignacion, DatosDeRentaEnEspecie } from '../../servicios/asignaciones.api';
 import type { ContratoParaRenta } from '../../servicios/contratos-en-especie.api';
-import { nombreDelMes } from './meses-de-renta';
+import { cantidadDelMes, nombreDelMes } from './meses-de-renta';
 
 /** Lo escrito en la ventana de devengar la renta de un mes. */
 export interface EdicionDeRenta {
@@ -78,9 +78,9 @@ export function previoDeRenta(contratoId: string, rentas: readonly Asignacion[])
   };
 }
 
-/** La ventana de devengar un mes: con `especie_cantidad` ya trae la cantidad pactada; con porcentaje se escribe la real. */
+/** La ventana de devengar un mes: con `especie_cantidad` ya trae la parte del mes de la cantidad pactada; con porcentaje se escribe la real. */
 export function rentaNueva(contrato: ContratoParaRenta, mes: string, previo: PrevioDeRenta): EdicionDeRenta {
-  const cantidad = contrato.formaDeRenta === 'especie_cantidad' ? (contrato.cantidadPorPeriodo ?? '') : '';
+  const cantidad = contrato.formaDeRenta === 'especie_cantidad' ? (cantidadDelMes(contrato, mes) ?? '') : '';
   return { abierta: true, contrato, ...previo, mes, cantidad, observaciones: '' };
 }
 

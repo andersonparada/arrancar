@@ -53,31 +53,46 @@ export function mesesDelContrato(contrato: ContratoParaRenta, hoy: string): stri
   return meses;
 }
 
-/** El primer mes de cada período de la periodicidad, contado desde el inicio del contrato; vacío si no se propone por meses. */
-function iniciosDePeriodo(contrato: ContratoParaRenta, hoy: string): Array<{ inicio: string; meses: number }> {
-  const meses = MESES_POR_PERIODO[contrato.periodicidad ?? ''];
-  if (!meses) return [];
-  const ultimo = ultimoMes(contrato, hoy);
-  const periodos: Array<{ inicio: string; meses: number }> = [];
-  for (let mes = primerDiaDelMes(contrato.fechaDeInicio); mes <= ultimo; mes = sumarMeses(mes, meses))
-    periodos.push({ inicio: mes, meses });
-  return periodos;
+/** Cuántos meses dura el período de la periodicidad del contrato; 0 si no se propone por meses. */
+const mesesDelPeriodo = (contrato: ContratoParaRenta): number => MESES_POR_PERIODO[contrato.periodicidad ?? ''] ?? 0;
+
+/** Los meses entre el inicio del contrato y un mes. */
+const mesesDesdeElInicio = (contrato: ContratoParaRenta, mes: string): number =>
+  (Number(mes.slice(0, 4)) - Number(contrato.fechaDeInicio.slice(0, 4))) * 12 +
+  Number(mes.slice(5, 7)) -
+  Number(contrato.fechaDeInicio.slice(5, 7));
+
+/**
+ * La cantidad que toca devengar en un mes: la del período repartida en partes iguales entre sus meses (hasta cuatro
+ * decimales); el último mes del período absorbe el redondeo. `null` si la periodicidad no es por meses o no hay cantidad.
+ */
+export function cantidadDelMes(contrato: ContratoParaRenta, mes: string): string | null {
+  const meses = mesesDelPeriodo(contrato);
+  const total = /^(\d+)(?:\.(\d{1,4}))?$/.exec((contrato.cantidadPorPeriodo ?? '').trim());
+  if (!meses || !total) return null;
+  const enteros = BigInt(total[1] + (total[2] ?? '').padEnd(4, '0'));
+  const parte = enteros / BigInt(meses);
+  const esUltimo = mesesDesdeElInicio(contrato, mes) % meses === meses - 1;
+  const valor = esUltimo ? enteros - parte * BigInt(meses - 1) : parte;
+  const texto = valor.toString().padStart(5, '0');
+  const decimales = texto.slice(-4).replace(/0+$/, '');
+  return decimales ? `${texto.slice(0, -4)}.${decimales}` : texto.slice(0, -4);
 }
 
 /**
- * Los meses por proponer, del más antiguo al más reciente: el inicio de cada período de la periodicidad que todavía no
- * tiene ninguna renta vigente del contrato. Es solo una sugerencia: el servidor valida cada devengo.
+ * Los meses por proponer, del más antiguo al más reciente: cada mes de la periodicidad por meses que todavía no tiene
+ * ninguna renta vigente del contrato (la renta se devenga por mes). Es solo una sugerencia: el servidor valida cada devengo.
  */
 export function mesesPendientes(
   contrato: ContratoParaRenta,
   devengadas: readonly RentaDevengada[],
   hoy: string,
 ): string[] {
-  const vigentes = devengadas.filter((r) => r.contratoId === contrato.id && r.estado === 'vigente' && r.mes);
-  return iniciosDePeriodo(contrato, hoy)
-    .filter(({ inicio, meses }) => {
-      const fin = sumarMeses(inicio, meses);
-      return !vigentes.some((renta) => (renta.mes as string) >= inicio && (renta.mes as string) < fin);
-    })
-    .map(({ inicio }) => inicio);
+  if (!mesesDelPeriodo(contrato)) return [];
+  const hechos = new Set(
+    devengadas.filter((r) => r.contratoId === contrato.id && r.estado === 'vigente' && r.mes).map((r) => r.mes),
+  );
+  return mesesDelContrato(contrato, hoy)
+    .filter((mes) => !hechos.has(mes))
+    .reverse();
 }

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { ContratoParaRenta } from '../../servicios/contratos-en-especie.api';
 import {
+  cantidadDelMes,
   esEnEspecie,
   mesesDelContrato,
   mesesPendientes,
@@ -70,9 +71,23 @@ describe('meses pendientes', () => {
     expect(mesesPendientes(contrato(), [renta('2026-01-01', 'vigente', 'otro')], '2026-01-20')).toEqual(['2026-01-01']);
   });
 
-  it('en un contrato trimestral propone un mes por período', () => {
-    const trimestral = contrato({ periodicidad: 'trimestral' });
-    expect(mesesPendientes(trimestral, [renta('2026-02-01')], '2026-08-01')).toEqual(['2026-04-01', '2026-07-01']);
+  it('en un contrato trimestral propone cada mes sin renta, no solo el primero del período', () => {
+    const trimestral = contrato({ periodicidad: 'trimestral', fechaDeInicio: '2026-01-01' });
+    expect(mesesPendientes(trimestral, [renta('2026-02-01')], '2026-04-10')).toEqual([
+      '2026-01-01',
+      '2026-03-01',
+      '2026-04-01',
+    ]);
+  });
+
+  it('en un contrato anual propone los doce meses', () => {
+    const anual = contrato({ periodicidad: 'anual', fechaDeInicio: '2026-01-01' });
+    expect(mesesPendientes(anual, [], '2026-12-05')).toHaveLength(12);
+  });
+
+  it('propone los meses sin devengar de un contrato terminado', () => {
+    const terminado = contrato({ estado: 'terminado', fechaDeTerminacion: '2026-03-10' });
+    expect(mesesPendientes(terminado, [renta('2026-01-01')], '2026-09-01')).toEqual(['2026-02-01', '2026-03-01']);
   });
 
   it('no propone nada si la periodicidad no es por meses', () => {
@@ -87,5 +102,28 @@ describe('forma de renta', () => {
     expect(esEnEspecie(contrato({ formaDeRenta: 'especie_porcentaje' }))).toBe(true);
     expect(esEnEspecie(contrato({ formaDeRenta: 'dinero' }))).toBe(false);
     expect(esEnEspecie(contrato({ formaDeRenta: null }))).toBe(false);
+  });
+});
+
+describe('cantidad del mes', () => {
+  it('reparte la cantidad del período entre sus meses y el último absorbe el redondeo', () => {
+    const anual = contrato({ periodicidad: 'anual', fechaDeInicio: '2026-01-01', cantidadPorPeriodo: '100' });
+    expect(cantidadDelMes(anual, '2026-01-01')).toBe('8.3333');
+    expect(cantidadDelMes(anual, '2026-11-01')).toBe('8.3333');
+    expect(cantidadDelMes(anual, '2026-12-01')).toBe('8.3337');
+  });
+
+  it('en un contrato mensual es la cantidad completa', () => {
+    expect(cantidadDelMes(contrato({ cantidadPorPeriodo: '10' }), '2026-05-01')).toBe('10');
+  });
+
+  it('suma la cantidad del período en cada ciclo, también el segundo', () => {
+    const trimestral = contrato({ periodicidad: 'trimestral', fechaDeInicio: '2026-01-01', cantidadPorPeriodo: '30' });
+    expect(cantidadDelMes(trimestral, '2026-04-01')).toBe('10');
+    expect(cantidadDelMes(trimestral, '2026-06-01')).toBe('10');
+  });
+
+  it('es nula si la periodicidad no es por meses', () => {
+    expect(cantidadDelMes(contrato({ periodicidad: 'por_cosecha' }), '2026-05-01')).toBeNull();
   });
 });

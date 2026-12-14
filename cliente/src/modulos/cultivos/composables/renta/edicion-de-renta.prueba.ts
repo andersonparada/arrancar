@@ -66,6 +66,11 @@ describe('renta nueva', () => {
     expect(rentaNueva(contrato, '2026-03-01', SIN_PREVIO).cantidad).toBe('10');
   });
 
+  it('en un contrato anual propone la parte del mes y no toda la cantidad del año', () => {
+    const anual = { ...contrato, periodicidad: 'anual', fechaDeInicio: '2026-01-01', cantidadPorPeriodo: '120' };
+    expect(rentaNueva(anual, '2026-01-01', SIN_PREVIO).cantidad).toBe('10');
+  });
+
   it('deja la cantidad vacía si la renta es un porcentaje de la cosecha', () => {
     const porcentaje = { ...contrato, formaDeRenta: 'especie_porcentaje' as const };
     expect(rentaNueva(porcentaje, '2026-03-01', SIN_PREVIO).cantidad).toBe('');

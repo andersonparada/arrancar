@@ -25,9 +25,15 @@ export interface ContratoParaRenta {
 export class ApiContratosParaRenta {
   constructor(private readonly http: ClienteHttp) {}
 
-  /** Los contratos recibidos y vigentes; la pantalla se queda con los que se pagan en especie (requiere ver contratos). */
-  recibidosVigentes() {
-    return this.http.obtener<ContratoParaRenta[]>('/parcelas/contratos', { lado: 'recibido', estado: 'vigente' });
+  /**
+   * Los contratos recibidos, vigentes y terminados (un terminado puede tener meses sin devengar); la pantalla se queda
+   * con los que se pagan en especie (requiere ver contratos).
+   */
+  async recibidos(): Promise<ContratoParaRenta[]> {
+    const pedir = (estado: 'vigente' | 'terminado') =>
+      this.http.obtener<ContratoParaRenta[]>('/parcelas/contratos', { lado: 'recibido', estado });
+    const [vigentes, terminados] = await Promise.all([pedir('vigente'), pedir('terminado')]);
+    return [...vigentes, ...terminados];
   }
 }
 
