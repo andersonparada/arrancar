@@ -1,9 +1,7 @@
-import { Briefcase, Building2, ListChecks, Users } from 'lucide-vue-next';
+import { Briefcase, Building2, FileSpreadsheet, ListChecks, Users, UsersRound } from 'lucide-vue-next';
 import type { DefinicionModuloCliente } from '@/modulos/core/tipos';
-import { NOMBRE_PLANILLA } from './textos';
-import { UsersRound } from 'lucide-vue-next';
 import { RUTAS_DE_SOPORTE } from './soporte-del-modulo';
-import { VENTANAS_PLANILLA } from './textos';
+import { NOMBRE_PLANILLA, VENTANAS_PLANILLA } from './textos';
 // generador: importaciones
 
 /** Rutas y menú del módulo Planilla. Un grupo sin opciones no se muestra. */
@@ -68,6 +66,12 @@ export const moduloPlanilla: DefinicionModuloCliente = {
       props: true,
       meta: { permiso: 'planilla.puestos.editar', titulo: VENTANAS_PLANILLA.puestos.editar },
     },
+    {
+      path: '/planilla/reportes/planilla-del-periodo',
+      name: 'planilla.reporte-planilla-del-periodo',
+      component: () => import('./paginas/ReporteDePlanillaDelPeriodo.vue'),
+      meta: { permiso: 'planilla.planillas.ver', titulo: VENTANAS_PLANILLA.reporteDePlanilla.titulo },
+    },
     // generador: rutas
   ],
   menu: [
@@ -103,6 +107,13 @@ export const moduloPlanilla: DefinicionModuloCliente = {
           icono: Briefcase,
           seccion: 'administracion',
           permiso: 'planilla.puestos.ver',
+        },
+        {
+          titulo: VENTANAS_PLANILLA.reporteDePlanilla.titulo,
+          ruta: '/planilla/reportes/planilla-del-periodo',
+          icono: FileSpreadsheet,
+          seccion: 'reportes',
+          permiso: 'planilla.planillas.ver',
         },
         // generador: menu
       ],

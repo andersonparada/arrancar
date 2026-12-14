@@ -36,5 +36,10 @@ export const VENTANAS_PLANILLA = {
     nuevo: 'Nuevo puesto',
     editar: 'Editar puesto',
   },
+  reporteDePlanilla: {
+    titulo: 'Planilla del período',
+    descripcion:
+      'Los recibos de una planilla con cada concepto en su columna y los totales; imprime o exporta a Excel.',
+  },
   // generador: ventanas
 } as const;

@@ -5,6 +5,7 @@ import { rutasDeCifrasDeLaLey } from './composicion/cifras.js';
 import { rutasDeConceptos } from './composicion/conceptos.js';
 import { rutasDeDatosPatronalesDeLaEmpresa } from './composicion/datos-patronales.js';
 import { rutasDeFiestasLocales } from './composicion/fiestas-locales.js';
+import { rutasDeLaImpresionDePlanillas } from './composicion/impresion.js';
 import { rutasDeLasPlanillas } from './composicion/planillas.js';
 import { rutasDePuestos } from './composicion/puestos.js';
 import { rutasDeAccesosAGrupos, rutasDeGruposDePago } from './composicion/grupos-de-pago.js';
@@ -105,6 +106,14 @@ export const moduloPlanilla: DefinicionModulo = {
     },
     { clave: 'planilla.grupos-de-pago.importar', descripcion: 'Importar grupos de pago desde Excel' },
     { clave: 'planilla.grupos-de-pago.exportar', descripcion: 'Exportar grupos de pago a Excel' },
+    {
+      clave: 'planilla.reportes.ver',
+      descripcion: 'Ver los reportes de la planilla (también pide ver montos)',
+    },
+    {
+      clave: 'planilla.reportes.exportar',
+      descripcion: 'Exportar los reportes de la planilla a Excel (también pide ver montos)',
+    },
     // generador: permisos
   ],
   recursosConAlcance: [
@@ -136,6 +145,7 @@ export const moduloPlanilla: DefinicionModulo = {
     rutasDeAccesosAGrupos(),
     ...rutasDeTrabajadores(),
     rutasDeLasPlanillas(),
+    rutasDeLaImpresionDePlanillas(),
     // generador: rutas
   ]),
 };
