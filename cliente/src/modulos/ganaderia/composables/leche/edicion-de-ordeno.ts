@@ -146,12 +146,21 @@ function datosDeEntrega(entrega: EdicionDeEntrega, unidad: UnidadDeLeche): Datos
   };
 }
 
-/** La merma en litros: lo que falta del total ya convertido, sin pasar de cero por redondeos. */
-function mermaEnLitros(reparto: ReturnType<typeof repartoDeLeche>, unidad: UnidadDeLeche): string {
+/**
+ * Las cantidades ya en centilitros (litros), cada una redondeada sola. Lo entregado es la suma de las entregas
+ * convertidas y, si el redondeo hace que los destinos pasen del total por un centilitro, el total sube a esa suma,
+ * para que siempre cuadre como exige el servidor.
+ */
+function cantidadesEnLitros(
+  edicion: EdicionDeOrdeno,
+  reparto: ReturnType<typeof repartoDeLeche>,
+  unidad: UnidadDeLeche,
+) {
   const aLitros = (valor: number | null) => centesimasACentilitros(valor ?? 0, unidad);
-  const destinos = [reparto.entregada, reparto.aTerneros, reparto.consumo, reparto.descartada];
-  const falta = aLitros(reparto.total) - destinos.reduce<number>((suma, valor) => suma + aLitros(valor), 0);
-  return deCentilitros(Math.max(0, falta));
+  const entregado = edicion.entregas.reduce((suma, entrega) => suma + aLitros(aCentilitros(entrega.litros)), 0);
+  const destinos = entregado + aLitros(reparto.aTerneros) + aLitros(reparto.consumo) + aLitros(reparto.descartada);
+  const total = Math.max(aLitros(reparto.total), destinos);
+  return { entregado, total, merma: total - destinos };
 }
 
 /**
@@ -164,17 +173,18 @@ export function datosDeOrdeno(
 ): DatosDeCorreccionDeOrdeno | null {
   const reparto = repartoDeLeche(edicion);
   if (queFaltaParaGuardar(edicion, unidad) || reparto.total === null || reparto.merma === null) return null;
+  const litros = cantidadesEnLitros(edicion, reparto, unidad);
   return {
     fecha: edicion.fecha,
     especie: edicion.especie,
     turno: edicion.turno,
     hembrasOrdenadas: edicion.hembras.trim() ? Number(edicion.hembras) : null,
-    litrosTotales: enLitros(reparto.total, unidad),
-    litrosEntregados: enLitros(reparto.entregada, unidad),
+    litrosTotales: deCentilitros(litros.total),
+    litrosEntregados: deCentilitros(litros.entregado),
     litrosATerneros: enLitros(reparto.aTerneros, unidad),
     litrosConsumoInterno: enLitros(reparto.consumo, unidad),
     litrosDescartados: enLitros(reparto.descartada, unidad),
-    litrosMerma: mermaEnLitros(reparto, unidad),
+    litrosMerma: deCentilitros(litros.merma),
     observaciones: textoONulo(edicion.observaciones),
     entregas: edicion.entregas.map((entrega) => datosDeEntrega(entrega, unidad)),
   };

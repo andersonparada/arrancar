@@ -132,3 +132,35 @@ describe('ordeño del día', () => {
     });
   });
 });
+
+describe('ordeño en botellas con redondeo', () => {
+  const botella = { tipo: 'botella', litrosPorUnidad: 0.75 } as const;
+  const suma = (...valores: string[]) => valores.reduce((total, valor) => total + aCentilitros(valor)!, 0);
+
+  it('dos entregas de media botella: lo entregado es la suma de las entregas ya en litros', () => {
+    const edicion = base({
+      litrosTotales: '21',
+      entregas: [
+        { ...entregaNueva(), comprador: 'A', litros: '10.5' },
+        { ...entregaNueva(), comprador: 'B', litros: '10.5' },
+      ],
+    });
+    const datos = datosDeOrdeno(edicion, botella)!;
+    expect(datos.entregas.map((e) => e.litros)).toEqual(['7.88', '7.88']);
+    expect(datos.litrosEntregados).toBe('15.76');
+    expect(suma(datos.litrosEntregados, datos.litrosMerma)).toBe(aCentilitros(datos.litrosTotales));
+  });
+
+  it('destinos fraccionarios: el total cuadra con los destinos y la merma nunca es negativa', () => {
+    const edicion = base({
+      litrosTotales: '21',
+      litrosATerneros: '10.5',
+      litrosDescartados: '10.5',
+    });
+    const datos = datosDeOrdeno(edicion, botella)!;
+    expect(Number(datos.litrosMerma)).toBeGreaterThanOrEqual(0);
+    expect(suma(datos.litrosATerneros, datos.litrosDescartados, datos.litrosMerma)).toBe(
+      aCentilitros(datos.litrosTotales),
+    );
+  });
+});
