@@ -18,6 +18,7 @@ import { rutasDeAvisosDePago } from '../http/avisos-de-pago.rutas.js';
 import { ConfiguracionDelAvisoEnConfiguracion } from '../infraestructura/configuracion-del-aviso-en-configuracion.js';
 import { CorreosDelProveedorEnMediador } from '../infraestructura/correos-del-proveedor-en-mediador.js';
 import { DatosDeLaEmpresaEnMediador } from '../infraestructura/datos-de-empresa-en-mediador.js';
+import { LetrasEnElNucleo } from '../infraestructura/monedas-en-mediador.js';
 import { OperadorDelUsuarioEnIdentidad } from '../infraestructura/operador-del-usuario-en-identidad.js';
 import { GeneradorPdfkitDelComprobante } from '../infraestructura/pdf/generador-pdfkit-del-comprobante.js';
 import { EmpresaDelAvisoDrizzle } from '../infraestructura/persistencia/empresa-del-aviso.drizzle.js';
@@ -29,6 +30,7 @@ function piezas() {
     unidadDeTrabajo,
     armador: armadorDeLaFicha(),
     empresa: new DatosDeLaEmpresaEnMediador(),
+    letras: new LetrasEnElNucleo(),
   });
   const armador = new ArmadorDelAviso({
     comprobantes,

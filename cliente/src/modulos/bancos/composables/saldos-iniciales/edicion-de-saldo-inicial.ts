@@ -9,6 +9,7 @@ export interface EdicionDeSaldoInicial {
   saldoSegunEstadoDeCuenta: string | number;
   saldoSegunLibrosAnteriores: string | number;
   observaciones: string;
+  confirmarTipoAnterior: boolean;
 }
 
 /** La ventana abierta, vacía: todavía no hay saldo inicial. */
@@ -18,6 +19,7 @@ export const edicionNuevaDeSaldoInicial = (): EdicionDeSaldoInicial => ({
   saldoSegunEstadoDeCuenta: '',
   saldoSegunLibrosAnteriores: '',
   observaciones: '',
+  confirmarTipoAnterior: false,
 });
 
 /**
@@ -32,6 +34,7 @@ export function edicionDeSaldoInicial(saldo: SaldoInicialDeCuenta): EdicionDeSal
     saldoSegunEstadoDeCuenta: global ? '' : textoDeEdicion(saldo.saldoSegunEstadoDeCuenta),
     saldoSegunLibrosAnteriores: textoDeEdicion(saldo.saldoSegunLibrosAnteriores),
     observaciones: textoDeEdicion(saldo.observaciones),
+    confirmarTipoAnterior: false,
   };
 }
 
@@ -40,6 +43,7 @@ export const datosDeCabecera = (edicion: EdicionDeSaldoInicial): DatosDeCabecera
   saldoSegunEstadoDeCuenta: textoDeEdicion(edicion.saldoSegunEstadoDeCuenta),
   saldoSegunLibrosAnteriores: textoONulo(edicion.saldoSegunLibrosAnteriores),
   observaciones: textoONulo(edicion.observaciones),
+  ...(edicion.confirmarTipoAnterior ? { confirmarTipoAnterior: true } : {}),
 });
 
 /** El error del saldo del estado de cuenta si está vacío: dice cómo corregirlo (un banco en cero también se escribe). */

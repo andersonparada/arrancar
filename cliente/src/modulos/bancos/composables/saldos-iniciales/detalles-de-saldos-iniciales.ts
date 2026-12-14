@@ -1,5 +1,6 @@
 import type { DetalleDeRegistro } from '@/modulos/core/tipos';
 import { formatearFecha, formatearMonto, formatearTexto } from '@/modulos/core/utilidades/formato';
+import { MONEDA_BASE } from '@/modulos/core/utilidades/opciones-de-moneda';
 import type {
   HallazgoDeCierre,
   ResumenDeSaldoInicial,
@@ -46,19 +47,26 @@ export const ordenarCuentasPorNombre = (cuentas: readonly ResumenDeSaldoInicial[
 
 const formatearOMontoNulo = (monto: string | null): string | null => (monto === null ? null : formatearMonto(monto));
 
+/** Entre los libros anteriores y la diferencia de una cuenta extranjera todo va en quetzales: se dice en la etiqueta. */
+const enQuetzalesSiHaceFalta = (etiqueta: string, moneda: string): string =>
+  moneda === MONEDA_BASE ? etiqueta : `${etiqueta} (en quetzales)`;
+
 /** Lo que muestra la tarjeta de una cuenta; sin saldo inicial, solo lo que hay que hacer. */
 export function detallesDeLaCuenta(cuenta: ResumenDeSaldoInicial): DetalleDeRegistro[] {
   if (cuenta.forma === 'sin_saldo') return [{ etiqueta: 'Estado', valor: CUENTA_SIN_SALDO }];
   const detalles: DetalleDeRegistro[] = [
-    { etiqueta: 'Saldo según el estado de cuenta', valor: formatearMonto(cuenta.saldoSegunEstadoDeCuenta) },
     {
-      etiqueta: ETIQUETA_DE_LIBROS_ANTERIORES,
+      etiqueta: 'Saldo según el estado de cuenta',
+      valor: formatearMonto(cuenta.saldoSegunEstadoDeCuenta, cuenta.moneda),
+    },
+    {
+      etiqueta: enQuetzalesSiHaceFalta(ETIQUETA_DE_LIBROS_ANTERIORES, cuenta.moneda),
       valor: formatearTexto(formatearOMontoNulo(cuenta.saldoSegunLibrosAnteriores)),
     },
   ];
   if (cuenta.diferencia !== null) {
     detalles.push({
-      etiqueta: 'Diferencia',
+      etiqueta: enQuetzalesSiHaceFalta('Diferencia', cuenta.moneda),
       valor: `${formatearMonto(cuenta.diferencia)}. ${textoDeLaDiferencia(cuenta.diferencia)}`,
     });
   }

@@ -23,10 +23,10 @@ const disponible = computed(() => (tarjeta.value ? disponibleDeCredito(props.cue
   <div>
     <p class="text-xs text-tierra-500">{{ rotuloDeSaldo(cuenta.tipo, cuenta.saldo) }}</p>
     <p :class="grande ? 'text-2xl font-semibold' : 'text-sm font-semibold text-tierra-700 dark:text-tierra-200'">
-      {{ formatearMonto(monto) }}
+      {{ formatearMonto(monto, cuenta.moneda) }}
     </p>
     <p v-if="disponible !== null" class="text-xs text-tierra-500">
-      Disponible de crédito: {{ formatearMonto(disponible) }}
+      Disponible de crédito: {{ formatearMonto(disponible, cuenta.moneda) }}
     </p>
   </div>
 </template>

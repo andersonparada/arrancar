@@ -34,6 +34,7 @@ import { ProveedoresParaSaldosDrizzle } from './proveedores-para-saldos.drizzle.
 import { RepositorioDeAplicacionesDrizzle } from './repositorio-de-aplicaciones.drizzle.js';
 import { RepositorioDeDocumentosDrizzle } from './repositorio-de-documentos.drizzle.js';
 import { RepositorioDeSaldosInicialesDrizzle } from './repositorio-de-saldos-iniciales.drizzle.js';
+import { MonedasEnMemoria, TiposDeCambioEnMemoria } from '../../pruebas/dobles-de-moneda.js';
 
 let e: Escenario;
 let operador: Operador;
@@ -92,6 +93,8 @@ beforeEach(() => {
     proveedores: new ProveedoresParaSaldosDrizzle(),
     condiciones: new CondicionesDeProveedoresDrizzle(),
     plazo: new PlazoFijo(1),
+    monedas: new MonedasEnMemoria(),
+    tiposDeCambio: new TiposDeCambioEnMemoria(),
     auditoria: new AuditoriaPostgres(),
     reloj: new RelojFijo('2026-03-15'),
   };

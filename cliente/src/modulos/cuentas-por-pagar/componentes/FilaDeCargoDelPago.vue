@@ -22,7 +22,6 @@ import type { CargoParaPagar } from '../servicios/tipos-de-pagos';
  */
 const props = defineProps<{
   cargo: CargoParaPagar;
-  tope: string;
   error?: string;
   /** Muestra la casilla de la diferencia (permiso de ajustar y una forma que lo admite). */
   puedeSaldar: boolean;
@@ -34,7 +33,7 @@ const monto = defineModel<string>({ default: '' });
 const emit = defineEmits<{ alternarDiferencia: [] }>();
 
 const pagando = computed(() => (centavosDe(monto.value) ?? 0) > 0);
-const diferencia = computed(() => diferenciaOfrecible(props.cargo, monto.value, props.tope));
+const diferencia = computed(() => diferenciaOfrecible(props.cargo, monto.value));
 const sobrante = computed(() => residuoDelCargo(props.cargo, monto.value));
 const pasaDelTope = computed(() => sobrante.value > 0 && diferencia.value === null);
 const comprometido = computed(() => hayMontoPositivo(props.cargo.comprometido));
@@ -76,16 +75,16 @@ const alternar = (): void => {
         <p class="mt-1 text-sm text-tierra-600 dark:text-tierra-300">
           Emitida {{ formatearFecha(cargo.fechaDeEmision) }}
           <template v-if="cargo.vencimiento"> · vence {{ formatearFecha(cargo.vencimiento) }}</template>
-          · debe <strong>{{ formatearMonto(cargo.saldo) }}</strong>
+          · debe <strong>{{ formatearMonto(cargo.saldo, cargo.moneda) }}</strong>
         </p>
         <p v-if="comprometido" class="mt-1 text-sm text-trigo-800 dark:text-trigo-200">
           {{ etiquetaDeComprometido(cargo.comprometidoHasta) }}
-          {{ formatearMonto(cargo.comprometido) }} · disponible para pagar
-          <strong>{{ formatearMonto(cargo.disponible) }}</strong>
+          {{ formatearMonto(cargo.comprometido, cargo.moneda) }} · disponible para pagar
+          <strong>{{ formatearMonto(cargo.disponible, cargo.moneda) }}</strong>
         </p>
         <p v-if="conRetencion && descuentaRetencion" class="mt-1 text-xs text-tierra-600 dark:text-tierra-300">
-          Retención que se descontará con este pago: {{ formatearMonto(cargo.retencionPorDescontar) }} (el saldo ya
-          viene sin ella).
+          Retención que se descontará con este pago: {{ formatearMonto(cargo.retencionPorDescontar, cargo.moneda) }} (el
+          saldo ya viene sin ella).
         </p>
       </div>
     </div>
@@ -112,14 +111,15 @@ const alternar = (): void => {
           :checked="saldada"
           @change="emit('alternarDiferencia')"
         />
-        <span>Dar por saldada la diferencia de {{ formatearMonto(textoDeCentavos(diferencia)) }}</span>
+        <span>Dar por saldada la diferencia de {{ formatearMonto(textoDeCentavos(diferencia), cargo.moneda) }}</span>
       </label>
       <p v-if="tieneRetencion(cargo)" class="mt-1 text-xs text-tierra-600 dark:text-tierra-300">
         {{ AVISO_DE_DIFERENCIA_CON_RETENCION }}
       </p>
     </div>
     <p v-else-if="pasaDelTope" class="mt-3 text-xs text-tierra-600 sm:ml-8 dark:text-tierra-300">
-      Quedarán {{ formatearMonto(textoDeCentavos(sobrante)) }} sin pagar de este documento. {{ AVISO_DE_DESCUENTO }}
+      Quedarán {{ formatearMonto(textoDeCentavos(sobrante), cargo.moneda) }} sin pagar de este documento.
+      {{ AVISO_DE_DESCUENTO }}
     </p>
   </li>
 </template>

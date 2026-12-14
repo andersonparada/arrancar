@@ -1,8 +1,12 @@
 import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it } from 'vitest';
-import type { ProveedorParaSaldo } from '../../servicios/tipos-de-saldos-iniciales';
+import { formatearMonto, formatearTipoDeCambio } from '@/modulos/core/utilidades/formato';
+import type { ProveedorParaSaldo, SaldoInicial } from '../../servicios/tipos-de-saldos-iniciales';
 import {
   ayudaDeLaCarga,
+  detallesDeSaldo,
+  diaDeCorte,
+  resumenDeEliminacionDeSaldo,
   detallesDelCuadre,
   opcionesDeProveedorParaCargar,
   opcionesDeProveedorParaFiltro,
@@ -77,5 +81,44 @@ describe('cuadre', () => {
       'Neto (cargos menos notas)',
       'Retenciones por practicar',
     ]);
+  });
+});
+
+describe('saldo inicial en otra moneda', () => {
+  const enDolares = {
+    moneda: 'USD',
+    tipoDeCambio: '7.7',
+    fechaEmision: '2026-09-01',
+    vencimiento: null,
+    referencia: null,
+    total: '1000.00',
+    saldoPendiente: '800.00',
+    saldo: '800.00',
+    tipo: 'factura',
+    serie: null,
+    numero: '1',
+    proveedorNombre: 'Zeta',
+  } as unknown as SaldoInicial;
+
+  it('los montos de la ficha y de la lista llevan su moneda y el tipo del corte', () => {
+    const valores = Object.fromEntries(detallesDeSaldo(enDolares).map((d) => [d.etiqueta, d.valor]));
+    expect(valores['Total']).toBe(formatearMonto('1000.00', 'USD'));
+    expect(valores['Saldo de hoy']).toBe(formatearMonto('800.00', 'USD'));
+    expect(valores['Tipo de cambio del corte']).toBe(formatearTipoDeCambio('7.7'));
+  });
+
+  it('en quetzales no muestra tipo de cambio', () => {
+    const quetzales = { ...enDolares, moneda: 'GTQ', tipoDeCambio: '1' };
+    expect(detallesDeSaldo(quetzales).map((d) => d.etiqueta)).not.toContain('Tipo de cambio del corte');
+  });
+
+  it('la confirmación de eliminar dice el saldo en su moneda', () => {
+    expect(resumenDeEliminacionDeSaldo(enDolares)).toContain(formatearMonto('800.00', 'USD'));
+  });
+
+  it('la fecha de corte es el día anterior al inicio', () => {
+    expect(diaDeCorte('2026-10-04')).toBe('2026-10-03');
+    expect(diaDeCorte('2026-03-01')).toBe('2026-02-28');
+    expect(diaDeCorte(null)).toBe('');
   });
 });

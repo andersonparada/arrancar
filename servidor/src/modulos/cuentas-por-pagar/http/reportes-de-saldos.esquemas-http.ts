@@ -8,6 +8,8 @@ const LIMITE_POR_OMISION = 50;
 const LIMITE_MAXIMO = 2000;
 
 const comoBooleano = z.enum(['true', 'false']).transform((valor) => valor === 'true');
+/** El código ISO de una moneda (`USD`). */
+const MONEDA = z.string().regex(/^[A-Z]{3}$/, 'La moneda es un código de tres letras mayúsculas.');
 const AUTORIZACION = z.enum(['todos', 'autorizados', 'sin_autorizar']).default('todos');
 type TipoDeCargo = Exclude<TipoDeDocumento, 'nota_de_credito'>;
 const TIPOS_DE_CARGO = TIPOS_DE_DOCUMENTO.filter((tipo): tipo is TipoDeCargo => tipo !== 'nota_de_credito') as [
@@ -37,6 +39,8 @@ export const esquemaFiltroDeDocumentosAUnaFecha = z
     corte: z.iso.date().optional(),
     proveedorId: z.uuid().optional(),
     autorizacion: AUTORIZACION,
+    /** Solo los cargos de esta moneda; sin ella, todas (los totales van por moneda). */
+    moneda: MONEDA.optional(),
     vista: z.string().max(40).optional(),
     tipo: z.enum(TIPOS_DE_CARGO).optional(),
     origen: z.enum(ORIGENES_DE_DOCUMENTO).optional(),

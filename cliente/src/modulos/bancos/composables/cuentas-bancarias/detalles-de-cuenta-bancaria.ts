@@ -9,7 +9,7 @@ const detallesDeTarjeta = (registro: CuentaBancaria): DetalleDeRegistro[] => [
   { etiqueta: 'Últimos 4 dígitos', valor: formatearTexto(registro.ultimos4) },
   {
     etiqueta: 'Límite de crédito',
-    valor: registro.limiteDeCredito === null ? '—' : formatearMonto(registro.limiteDeCredito),
+    valor: registro.limiteDeCredito === null ? '—' : formatearMonto(registro.limiteDeCredito, registro.moneda),
   },
   { etiqueta: 'Día de corte', valor: formatearTexto(registro.diaDeCorte) },
   { etiqueta: 'Días para pagar', valor: formatearTexto(registro.diasParaPagar) },
@@ -26,6 +26,7 @@ export const detallesDeCuentaBancaria = (registro: CuentaBancaria): DetalleDeReg
     valor: formatearTexto(registro.numero),
   },
   { etiqueta: 'Tipo', valor: formatearOpcion(OPCIONES_DE_TIPO, registro.tipo) },
+  { etiqueta: 'Moneda', valor: registro.moneda },
   ...(esTarjeta(registro) ? detallesDeTarjeta(registro) : []),
   { etiqueta: 'Observaciones', valor: formatearTexto(registro.observaciones) },
 ];

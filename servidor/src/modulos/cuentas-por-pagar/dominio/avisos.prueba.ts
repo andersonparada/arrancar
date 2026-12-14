@@ -12,4 +12,10 @@ describe('aviso de saldo a favor de la empresa', () => {
     expect(avisoDeSaldoALaFavor(5)).toContain('Q0.05');
     expect(avisoDeSaldoALaFavor(99999999)).toContain('Q999,999.99');
   });
+
+  it('en una moneda extranjera nombra la moneda y no quetzales', () => {
+    const aviso = avisoDeSaldoALaFavor(10000, 'USD');
+    expect(aviso).toContain('USD 100.00');
+    expect(aviso).not.toContain('Q100');
+  });
 });

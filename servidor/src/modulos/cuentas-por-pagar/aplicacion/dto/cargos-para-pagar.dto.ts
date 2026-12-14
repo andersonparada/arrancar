@@ -6,6 +6,10 @@ export interface CargoParaPagarDto {
   id: string;
   /** La contraseña vigente del cargo: la línea del pago la lleva el servidor, no el cliente. */
   contrasenaId: string;
+  /** La moneda del cargo: todos sus montos están en ella. */
+  moneda: string;
+  /** Quetzales por unidad de `moneda` (el del documento); `"1"` en quetzales. */
+  tipoDeCambio: string;
   tipo: TipoDeDocumento;
   serie: string | null;
   numero: string;
@@ -34,6 +38,8 @@ export interface CargoParaPagarDto {
   /** `AAAA-MM` de la retención más antigua del libro; el mes con el que se enteran. */
   mesDeRetencion: string | null;
   tieneActivoFijo: boolean;
+  /** El tope de la diferencia de centavos que se puede dar por saldada, **en la moneda del cargo** (el tope en quetzales al tipo del documento). */
+  topeDiferencia: string;
   sobreUmbralDeBancarizacion: boolean;
 }
 
@@ -53,6 +59,7 @@ export interface CargosParaPagarDto {
   /** Lo pagado al proveedor en el mes de la fecha con cheques, notas de débito, notas ligadas y efectivo. */
   sumaDelMesAlProveedor: string;
   umbralDeBancarizacion: string;
+  /** El tope en quetzales; cada cargo trae el suyo en su moneda. */
   topeDiferencia: string;
   /** Posfechados de apertura sin ligar que podrían ser de este proveedor (AP-0); `cantidad` 0 si no hay. */
   chequesDeAperturaSinLigar: { cantidad: number; total: string };
@@ -67,4 +74,6 @@ export interface ProveedorPorPagarDto {
   /** Lo que aún se puede pagar: `porPagar` menos lo comprometido. */
   disponible: string;
   contrasenas: number;
+  /** Las monedas de sus cargos por pagar (siempre al menos una). `porPagar` y `disponible` suman solo los de quetzales. */
+  monedas: string[];
 }

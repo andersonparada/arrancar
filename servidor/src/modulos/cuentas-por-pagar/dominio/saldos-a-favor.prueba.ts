@@ -10,6 +10,7 @@ function nota(cambios: Partial<NotaAlCorte>): NotaAlCorte {
     proveedorNit: null,
     serie: null,
     numero: '1',
+    moneda: 'GTQ',
     fechaEmision: '2020-01-10',
     baseCentavos: 50_000,
     aplicadoCentavos: 0,

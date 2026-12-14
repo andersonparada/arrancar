@@ -124,7 +124,7 @@ export interface AjusteConDatos {
 /** Las cuentas del proveedor en la empresa: lo que se debe y lo que las notas dejaron a favor. */
 export interface TotalesDelProveedor {
   proveedorNombre: string;
-  /** La deuda de sus cargos vigentes (también lo comprometido con cheques posfechados). */
+  /** La deuda de sus cargos vigentes en la moneda pedida (también lo comprometido con cheques posfechados). */
   porPagarCentavos: number;
   /** La parte de la deuda cuyo cargo ya venció (cuenta lo comprometido). */
   vencidoCentavos: number;
@@ -185,6 +185,8 @@ export interface NotaConSaldoLibre {
   documentoId: string | null;
   serie: string | null;
   numero: string;
+  /** La moneda de la nota: `saldoLibreCentavos` está en ella. */
+  moneda: string;
   fechaEmision: string;
   saldoLibreCentavos: number;
 }
@@ -231,7 +233,9 @@ export interface ConsultasDeDocumentos {
 /** Las cuentas de un proveedor en la empresa activa. */
 export interface ConsultasDeSaldos {
   /** `null` si el proveedor no existe en la cuenta. */
-  totalesDelProveedor(proveedorId: string, hoy: string): Promise<TotalesDelProveedor | null>;
+  totalesDelProveedor(proveedorId: string, hoy: string, moneda: string): Promise<TotalesDelProveedor | null>;
+  /** Las monedas extranjeras (sin GTQ) en que el proveedor tiene documentos vigentes. */
+  monedasExtranjerasDelProveedor(proveedorId: string): Promise<string[]>;
   notasConSaldoLibre(proveedorId: string): Promise<NotaConSaldoLibre[]>;
   /** Los proveedores que tienen algún documento por pagar en la empresa activa, por nombre. */
   proveedoresConDocumentos(): Promise<ProveedorConDocumentosDto[]>;

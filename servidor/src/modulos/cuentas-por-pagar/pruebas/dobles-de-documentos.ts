@@ -43,6 +43,7 @@ export class AplicacionesEnMemoria implements RepositorioDeAplicaciones {
         ...datos,
         id: `aplicacion-${++this.contador}`,
         notaId: nota.id,
+        moneda: nota.moneda,
         // Solo se conoce la nota, que es el «otro» documento de lo recibido por un cargo.
         otraSerie: nota.serie,
         otroNumero: nota.numero,

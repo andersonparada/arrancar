@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { formatearFecha, formatearMonto, formatearTexto } from '@/modulos/core/utilidades/formato';
 import type { DetalleDeConcepto } from '../../composables/movimientos-por-concepto/usar-detalles-por-concepto';
+import EquivalenteEnQuetzales from '../comunes/EquivalenteEnQuetzales.vue';
 import { marcaDeReversion } from '../../composables/movimientos/estado-de-reversion';
 import { creditoDeFila, debitoDeFila, documentoDeFila } from '../../composables/movimientos/fila-del-reporte';
 
@@ -32,8 +33,22 @@ defineProps<{ detalle: DetalleDeConcepto }>();
           </span>
         </td>
         <td class="px-4 py-2">{{ formatearTexto(fila.beneficiario) }}</td>
-        <td class="px-4 py-2 text-right whitespace-nowrap">{{ formatearMonto(debitoDeFila(fila)) }}</td>
-        <td class="px-4 py-2 text-right whitespace-nowrap">{{ formatearMonto(creditoDeFila(fila)) }}</td>
+        <td class="px-4 py-2 text-right whitespace-nowrap">
+          {{ formatearMonto(debitoDeFila(fila), fila.moneda) }}
+          <EquivalenteEnQuetzales
+            :moneda="fila.moneda"
+            :en-quetzales="fila.montoEnQuetzales"
+            :aplica="debitoDeFila(fila) !== null"
+          />
+        </td>
+        <td class="px-4 py-2 text-right whitespace-nowrap">
+          {{ formatearMonto(creditoDeFila(fila), fila.moneda) }}
+          <EquivalenteEnQuetzales
+            :moneda="fila.moneda"
+            :en-quetzales="fila.montoEnQuetzales"
+            :aplica="creditoDeFila(fila) !== null"
+          />
+        </td>
       </tr>
     </tbody>
   </table>

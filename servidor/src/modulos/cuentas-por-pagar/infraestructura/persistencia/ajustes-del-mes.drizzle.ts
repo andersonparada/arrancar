@@ -30,7 +30,9 @@ function aAjuste(fila: Fila): AjusteDelMes {
     proveedorNombre: String(fila.proveedor_nombre),
     causa: String(fila.causa) as CausaDeAjuste,
     numeroDelPago: fila.pago_numero === null ? null : numeroDelPago(Number(fila.pago_numero), Number(fila.pago_anio)),
+    moneda: String(fila.moneda),
     montoCentavos: aCentavos(String(fila.monto)),
+    montoEnQuetzalesCentavos: aCentavos(String(fila.monto_en_quetzales)),
     referencia: textoONulo(fila.referencia),
     motivo: String(fila.motivo),
     registro: textoONulo(fila.registro),
@@ -44,7 +46,7 @@ function aAjuste(fila: Fila): AjusteDelMes {
 const SELECCION_DE_AJUSTES = sql`
     select a.id::text, a.fecha::text, a.documento_id::text, d.serie, d.numero, d.fecha_emision::text as emision,
            a.proveedor_id::text, t.nombre_mostrar as proveedor_nombre, a.causa, pg.numero as pago_numero,
-           pg.anio_de_numero as pago_anio, a.monto::text, a.referencia, a.motivo, ${persona('u')} as registro,
+           pg.anio_de_numero as pago_anio, a.moneda, a.monto::text, a.monto_en_quetzales::text, a.referencia, a.motivo, ${persona('u')} as registro,
            a.estado, ${persona('ua')} as anulado_por, a.anulado_en::text, a.motivo_de_anulacion
       from cuentas_por_pagar.ajustes_de_saldo a
       join cuentas_por_pagar.documentos d on d.id = a.documento_id
@@ -81,7 +83,7 @@ const numeroConSerie = (serie: unknown, numero: unknown): string => (serie ? `${
 const SELECCION_DE_MANUALES = sql`
     select ap.id::text, ap.fecha::text, ap.proveedor_id::text, t.nombre_mostrar as proveedor_nombre,
            n.serie as nota_serie, n.numero as nota_numero, c.serie as cargo_serie, c.numero as cargo_numero,
-           ap.monto::text, ap.referencia, ${persona('u')} as registro
+           ap.moneda, ap.monto::text, ap.monto_en_quetzales::text, ap.referencia, ${persona('u')} as registro
       from cuentas_por_pagar.aplicaciones_de_notas ap
       join cuentas_por_pagar.documentos n on n.id = ap.nota_id
       join cuentas_por_pagar.documentos c on c.id = ap.cargo_id
@@ -96,7 +98,9 @@ const aManual = (fila: Fila): AplicacionManualDelMes => ({
   proveedorNombre: String(fila.proveedor_nombre),
   nota: numeroConSerie(fila.nota_serie, fila.nota_numero),
   cargo: numeroConSerie(fila.cargo_serie, fila.cargo_numero),
+  moneda: String(fila.moneda),
   montoCentavos: aCentavos(String(fila.monto)),
+  montoEnQuetzalesCentavos: aCentavos(String(fila.monto_en_quetzales)),
   referencia: textoONulo(fila.referencia),
   registro: textoONulo(fila.registro),
 });
@@ -116,7 +120,7 @@ export async function aplicacionesManualesDelMes(
 
 const SELECCION_DE_APERTURA = sql`
     select p.id::text, p.numero, p.anio_de_numero, p.fecha::text, p.proveedor_id::text,
-           t.nombre_mostrar as proveedor_nombre, p.monto::text, p.motivo, p.con_carga_cerrada,
+           t.nombre_mostrar as proveedor_nombre, p.moneda_de_los_cargos as moneda, p.monto::text, p.monto_en_quetzales::text, p.motivo, p.con_carga_cerrada,
            ${persona('u')} as registro, p.estado
       from cuentas_por_pagar.pagos p
       join terceros.proveedores pr on pr.id = p.proveedor_id
@@ -129,7 +133,9 @@ const aApertura = (fila: Fila): PagoAAperturaDelMes => ({
   fecha: String(fila.fecha),
   proveedorId: String(fila.proveedor_id),
   proveedorNombre: String(fila.proveedor_nombre),
+  moneda: String(fila.moneda),
   montoCentavos: aCentavos(String(fila.monto)),
+  montoEnQuetzalesCentavos: aCentavos(String(fila.monto_en_quetzales)),
   motivo: textoONulo(fila.motivo),
   conCargaCerrada: fila.con_carga_cerrada === true,
   registro: textoONulo(fila.registro),

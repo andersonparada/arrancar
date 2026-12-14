@@ -132,6 +132,16 @@ describe('CorregirSaldoInicial', () => {
     id = (await e.crear.ejecutar(e.operador, e.solicitud())).id;
   });
 
+  it('sin moneda en la solicitud conserva la moneda guardada', async () => {
+    e.monedas.codigos = ['USD'];
+    e.tiposDeCambio.tipos.set('USD', { referencia: '7.5' });
+    const usd = (await e.crear.ejecutar(e.operador, e.solicitud({ numero: '2', moneda: 'USD' }))).id;
+
+    const dto = await e.corregir.ejecutar(e.operador, usd, e.solicitud({ numero: '2', referencia: 'X' }));
+
+    expect(dto).toMatchObject({ moneda: 'USD', tipoDeCambio: '7.5' });
+  });
+
   it('cambia lo cargado, deja el registro a nombre de quien corrige y audita lo anterior', async () => {
     const otra = { ...e.operador, usuarioId: crypto.randomUUID() };
 
@@ -166,6 +176,7 @@ describe('CorregirSaldoInicial', () => {
       forma: 'automatica',
       fecha: '2026-01-10',
       referencia: null,
+      tipoDeCambio: '1',
     });
     e.aplicaciones.lista[0]!.notaId = crypto.randomUUID();
 

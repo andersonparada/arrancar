@@ -1,4 +1,5 @@
 import { ErrorApi } from '@/modulos/core/servicios/cliente-http';
+import { MONEDA_BASE } from '@/modulos/core/utilidades/opciones-de-moneda';
 import type { ChequeCaduco } from '../../servicios/cheques-caducos.api';
 import { aCentavos, deCentavos } from '../comunes/centavos';
 import { numeroDeChequeConSerie } from './antiguedad-de-cheques';
@@ -10,11 +11,32 @@ export interface ProblemaDeCheque {
   mensaje: string;
 }
 
-/** Cuántos cheques y qué monto suman los seleccionados (en centavos enteros: nunca se suman decimales). */
-export function totalDeLaSeleccion(cheques: ChequeCaduco[], seleccion: string[]): { cantidad: number; monto: string } {
+/** Lo que suman los cheques elegidos de una moneda, en esa moneda. */
+export interface MontoDeUnaMoneda {
+  moneda: string;
+  monto: string;
+}
+
+/** Los montos por moneda de los cheques elegidos, quetzales primero y luego por código; nunca se mezclan monedas. */
+function montosPorMoneda(elegidos: ChequeCaduco[]): MontoDeUnaMoneda[] {
+  const sumas = new Map<string, number>();
+  elegidos.forEach((cheque) => sumas.set(cheque.moneda, (sumas.get(cheque.moneda) ?? 0) + aCentavos(cheque.monto)));
+  return [...sumas]
+    .sort(([a], [b]) => (a === MONEDA_BASE ? -1 : b === MONEDA_BASE ? 1 : a.localeCompare(b)))
+    .map(([moneda, centavos]) => ({ moneda, monto: deCentavos(centavos) }));
+}
+
+/**
+ * Cuántos cheques suman los seleccionados, su monto en quetzales (la suma de los equivalentes que guardó cada cheque) y
+ * el monto de cada moneda por separado. Todo en centavos enteros: nunca se suman decimales.
+ */
+export function totalDeLaSeleccion(
+  cheques: ChequeCaduco[],
+  seleccion: string[],
+): { cantidad: number; monto: string; porMoneda: MontoDeUnaMoneda[] } {
   const elegidos = cheques.filter((cheque) => seleccion.includes(cheque.chequeId));
-  const centavos = elegidos.reduce((suma, cheque) => suma + aCentavos(cheque.monto), 0);
-  return { cantidad: elegidos.length, monto: deCentavos(centavos) };
+  const centavos = elegidos.reduce((suma, cheque) => suma + aCentavos(cheque.montoEnQuetzales), 0);
+  return { cantidad: elegidos.length, monto: deCentavos(centavos), porMoneda: montosPorMoneda(elegidos) };
 }
 
 /** Cuántos de los seleccionados son de la carga inicial: su anulación siempre crea la nota inversa, después del corte. */

@@ -7,6 +7,7 @@ const SIN_TOTAL = { cantidadDeCuentas: 0, saldoEnLibros: '0.00', chequesPosfecha
 const REPORTE_VACIO: ReporteDeSaldosPorCuenta = {
   fecha: '',
   cuentas: [],
+  porMoneda: [],
   bancos: SIN_TOTAL,
   sobregiros: SIN_TOTAL,
   tarjetas: SIN_TOTAL,

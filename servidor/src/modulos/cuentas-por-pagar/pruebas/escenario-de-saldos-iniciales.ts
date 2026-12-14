@@ -14,6 +14,7 @@ import type { SolicitudDeSaldoInicial } from '../aplicacion/dto/saldo-inicial.dt
 import { ConsultasEnMemoria } from './dobles-de-acciones.js';
 import { AplicacionesEnMemoria, CondicionesEnMemoria, DocumentosEnMemoria, PlazoFijo } from './dobles-de-documentos.js';
 import { CargaInicialEnMemoria, ProveedoresEnMemoria, SaldosInicialesEnMemoria } from './dobles-de-saldos-iniciales.js';
+import { MonedasEnMemoria, TiposDeCambioEnMemoria } from './dobles-de-moneda.js';
 
 /** Todo lo que necesitan las pruebas de los casos de uso de saldos iniciales, armado con dobles en memoria. */
 export class EscenarioDeSaldosIniciales {
@@ -26,6 +27,8 @@ export class EscenarioDeSaldosIniciales {
   readonly proveedores = new ProveedoresEnMemoria();
   readonly condiciones = new CondicionesEnMemoria();
   readonly auditoria = new AuditoriaEnMemoria();
+  readonly monedas = new MonedasEnMemoria();
+  readonly tiposDeCambio = new TiposDeCambioEnMemoria();
   readonly crear: CrearSaldoInicial;
   readonly corregir: CorregirSaldoInicial;
   readonly eliminar: EliminarSaldoInicial;
@@ -43,6 +46,8 @@ export class EscenarioDeSaldosIniciales {
       proveedores: this.proveedores,
       condiciones: this.condiciones,
       plazo: new PlazoFijo(1),
+      monedas: this.monedas,
+      tiposDeCambio: this.tiposDeCambio,
       auditoria: this.auditoria,
       reloj: new RelojFijo('2026-03-15'),
     };

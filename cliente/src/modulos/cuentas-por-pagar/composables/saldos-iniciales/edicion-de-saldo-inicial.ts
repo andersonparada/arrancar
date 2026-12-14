@@ -1,4 +1,5 @@
 import { textoDeEdicion, textoONulo } from '@/modulos/core/utilidades/edicion';
+import { MONEDA_BASE } from '@/modulos/core/utilidades/opciones-de-moneda';
 import type { DatosDeSaldoInicial, SaldoInicial } from '../../servicios/tipos-de-saldos-iniciales';
 import type { TipoDeDocumento } from '../../servicios/tipos';
 
@@ -18,6 +19,9 @@ export interface EdicionDeSaldoInicial {
   retencionesPorPracticar: string | number;
   saldoPendiente: string | number;
   tieneActivoFijo: boolean;
+  /** La moneda de los montos escritos (quetzales por omisión) y si se acepta el tipo de un día anterior al del corte. */
+  moneda: string;
+  confirmarTipoAnterior: boolean;
   /** Verdadero cuando el usuario escribió el saldo pendiente: ya no se propone solo. */
   saldoEscrito: boolean;
 }
@@ -40,6 +44,8 @@ export const edicionVacia = (): EdicionDeSaldoInicial => ({
   retencionesPorPracticar: '',
   saldoPendiente: '',
   tieneActivoFijo: false,
+  moneda: MONEDA_BASE,
+  confirmarTipoAnterior: false,
   saldoEscrito: false,
 });
 
@@ -62,6 +68,8 @@ export const edicionDe = (saldo: SaldoInicial): EdicionDeSaldoInicial => ({
   retencionesPorPracticar: saldo.retencionesPorPracticar,
   saldoPendiente: saldo.saldoPendiente,
   tieneActivoFijo: saldo.tieneActivoFijo,
+  moneda: saldo.moneda,
+  confirmarTipoAnterior: false,
   saldoEscrito: true,
 });
 
@@ -119,5 +127,7 @@ export function datosDeSaldoInicial(edicion: EdicionDeSaldoInicial): DatosDeSald
     retencionesPorPracticar: sinRetenciones ? CERO : dinero(edicion.retencionesPorPracticar) || CERO,
     saldoPendiente: dinero(edicion.saldoPendiente),
     tieneActivoFijo: edicion.tieneActivoFijo,
+    moneda: edicion.moneda,
+    ...(edicion.confirmarTipoAnterior ? { confirmarTipoAnterior: true } : {}),
   };
 }

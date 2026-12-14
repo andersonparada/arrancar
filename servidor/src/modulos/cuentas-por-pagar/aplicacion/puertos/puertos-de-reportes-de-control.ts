@@ -25,7 +25,10 @@ export interface AjusteDelMes {
   causa: CausaDeAjuste;
   /** Solo en la diferencia de centavos de un cargo. */
   numeroDelPago: string | null;
+  /** La moneda de los montos de la fila; el equivalente en quetzales es el que se guardó con el hecho. */
+  moneda: string;
   montoCentavos: number;
+  montoEnQuetzalesCentavos: number;
   referencia: string | null;
   motivo: string;
   registro: string | null;
@@ -43,7 +46,10 @@ export interface AplicacionManualDelMes {
   proveedorNombre: string;
   nota: string;
   cargo: string;
+  /** La moneda de los montos de la fila; el equivalente en quetzales es el que se guardó con el hecho. */
+  moneda: string;
   montoCentavos: number;
+  montoEnQuetzalesCentavos: number;
   referencia: string | null;
   registro: string | null;
 }
@@ -55,7 +61,10 @@ export interface PagoAAperturaDelMes {
   fecha: string;
   proveedorId: string;
   proveedorNombre: string;
+  /** La moneda de los montos de la fila; el equivalente en quetzales es el que se guardó con el hecho. */
+  moneda: string;
   montoCentavos: number;
+  montoEnQuetzalesCentavos: number;
   motivo: string | null;
   conCargaCerrada: boolean;
   registro: string | null;
@@ -71,7 +80,10 @@ export interface DocumentoRevertidoEnElMes {
   proveedorId: string;
   proveedorNombre: string;
   emision: string;
+  /** La moneda de los montos de la fila; el total fiscal en quetzales es el del documento. */
+  moneda: string;
   totalCentavos: number;
+  totalEnQuetzalesCentavos: number;
   estabaAutorizado: boolean;
   motivo: string | null;
   quien: string | null;

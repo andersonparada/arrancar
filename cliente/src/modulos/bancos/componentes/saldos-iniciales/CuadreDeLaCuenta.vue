@@ -38,11 +38,17 @@ const colorDeLaDiferencia = computed(() =>
           <span class="inline-block w-4 text-tierra-500" aria-hidden="true">{{ linea.signo }}</span>
           {{ linea.etiqueta }}
         </dt>
-        <dd class="shrink-0 tabular-nums">{{ formatearMonto(linea.monto) }}</dd>
+        <dd class="shrink-0 tabular-nums">{{ formatearMonto(linea.monto, cuenta.moneda) }}</dd>
       </div>
     </dl>
 
     <dl v-if="cuenta.forma !== 'sin_saldo'" class="space-y-1 rounded-lg bg-tierra-50 p-2.5 dark:bg-tierra-900/50">
+      <div v-if="cuenta.moneda !== 'GTQ'" class="flex items-baseline justify-between gap-3">
+        <dt class="min-w-0 break-words text-tierra-600 dark:text-tierra-300">
+          Saldo en libros en quetzales (al tipo del corte)
+        </dt>
+        <dd class="shrink-0 tabular-nums">{{ formatearMonto(cuenta.saldoEnLibrosAlCorteEnQuetzales) }}</dd>
+      </div>
       <div class="flex items-baseline justify-between gap-3">
         <dt class="min-w-0 break-words text-tierra-600 dark:text-tierra-300">{{ ETIQUETA_DE_LIBROS_ANTERIORES }}</dt>
         <dd class="shrink-0 tabular-nums">
@@ -65,7 +71,7 @@ const colorDeLaDiferencia = computed(() =>
     <p v-if="cuenta.forma !== 'sin_saldo'" class="flex flex-wrap items-center gap-2">
       <InsigniaBase :tono="TONOS[situacion]">{{ ROTULO_DE_SITUACION[situacion] }}</InsigniaBase>
       <span v-if="cuenta.totalPosfechados !== '0.00'" class="text-xs text-tierra-500">
-        Posfechados (fuera del cuadre): {{ formatearMonto(cuenta.totalPosfechados) }}
+        Posfechados (fuera del cuadre): {{ formatearMonto(cuenta.totalPosfechados, cuenta.moneda) }}
       </span>
     </p>
   </div>

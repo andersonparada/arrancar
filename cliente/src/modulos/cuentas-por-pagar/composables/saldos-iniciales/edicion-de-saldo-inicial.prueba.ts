@@ -22,6 +22,10 @@ const saldo: SaldoInicial = {
   fechaEmision: '2026-09-15',
   vencimiento: null,
   total: '1000.00',
+  moneda: 'GTQ',
+  tipoDeCambio: '1',
+  totalEnQuetzales: '1000.00',
+  retencionesEnQuetzales: '50.00',
   retenciones: '50.00',
   retencionesPorPracticar: '20.00',
   saldoPendiente: '700.00',
@@ -122,6 +126,14 @@ describe('formulario y API', () => {
       retencionesPorPracticar: '0.00',
       total: '100',
     });
+  });
+
+  it('manda la moneda elegida y la confirmación del tipo anterior solo si se marcó', () => {
+    const edicion = edicionNueva();
+    expect(datosDeSaldoInicial(edicion)).toMatchObject({ moneda: 'GTQ' });
+    expect(datosDeSaldoInicial(edicion)).not.toHaveProperty('confirmarTipoAnterior');
+    Object.assign(edicion, { moneda: 'USD', confirmarTipoAnterior: true });
+    expect(datosDeSaldoInicial(edicion)).toMatchObject({ moneda: 'USD', confirmarTipoAnterior: true });
   });
 
   it('una nota de crédito se manda sin vencimiento ni retenciones aunque queden escritos', () => {

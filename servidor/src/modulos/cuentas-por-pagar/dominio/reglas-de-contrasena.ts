@@ -11,6 +11,7 @@ import {
   FechaDePagoInvalida,
   ObservacionesDeContrasenaInvalidas,
 } from './errores-de-contrasenas.js';
+import { MonedaDistintaEnLaContrasena } from './errores-de-moneda.js';
 import { claseDe } from './tipos-de-documento.js';
 
 /** Un documento con lo que debe (cargo) o lo que tiene libre a favor (nota de crédito), en centavos. */
@@ -50,6 +51,16 @@ export function exigirDocumentoDisponible(
     const esCargo = claseDe(documento.tipo) === 'cargo';
     throw new DocumentoNoDisponibleParaContrasena(etiqueta, esCargo ? 'sin_deuda' : 'sin_saldo_a_favor');
   }
+}
+
+/**
+ * Todos los documentos son de la moneda de la contraseña (PU-12): con facturas en dos monedas, dos contraseñas.
+ * @throws MonedaDistintaEnLaContrasena
+ */
+export function exigirUnaSolaMoneda(documentos: readonly DocumentoPorPagar[], moneda: string): void {
+  const otro = documentos.find((documento) => documento.moneda !== moneda);
+  if (otro)
+    throw new MonedaDistintaEnLaContrasena(etiquetaDe(otro), { delDocumento: otro.moneda, deLaContrasena: moneda });
 }
 
 /** @throws ContrasenaSinCargos si ningún documento es un cargo. */

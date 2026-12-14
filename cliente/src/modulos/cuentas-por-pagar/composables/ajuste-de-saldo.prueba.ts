@@ -60,9 +60,9 @@ describe('opcionesDeCausaDeAjuste', () => {
 describe('ayudaDeLaCausa', () => {
   const ayudas = { no_recuperable: 'A', diferencia_menor: 'B', compensado_con_otra_cuenta: 'C' };
   it('en diferencia menor dice el tope', () => {
-    expect(ayudaDeLaCausa('diferencia_menor', '25.00', ayudas)).toMatch(/^B Hasta .*25/);
-    expect(ayudaDeLaCausa('no_recuperable', '25.00', ayudas)).toBe('A');
-    expect(ayudaDeLaCausa('', '25.00', ayudas)).toBe('');
+    expect(ayudaDeLaCausa('diferencia_menor', { valor: '25.00' }, ayudas)).toMatch(/^B Hasta .*25/);
+    expect(ayudaDeLaCausa('no_recuperable', { valor: '25.00' }, ayudas)).toBe('A');
+    expect(ayudaDeLaCausa('', { valor: '25.00' }, ayudas)).toBe('');
   });
 });
 

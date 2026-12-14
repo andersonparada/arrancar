@@ -1,5 +1,5 @@
 import type { Consulta } from '@/modulos/core/servicios/cliente-http';
-import { formatearFecha, formatearMonto } from '@/modulos/core/utilidades/formato';
+import { formatearFecha, formatearMonto, formatearTipoDeCambio } from '@/modulos/core/utilidades/formato';
 import type {
   EstadoDeCuenta,
   HechoDelEstado,
@@ -16,6 +16,8 @@ export interface FiltrosDeEstadoDeCuenta {
   hasta: string;
   mostrarAnulados: boolean;
   presentacion: PresentacionDelEstado;
+  /** La moneda del estado (hay uno por moneda); vacío son quetzales. */
+  moneda: string;
 }
 
 export const OPCIONES_DE_PRESENTACION: { valor: PresentacionDelEstado; texto: string }[] = [
@@ -30,6 +32,7 @@ export const filtrosDeEstadoIniciales = (hoy: string, proveedorId = '', hasta = 
   hasta: hasta || hoy,
   mostrarAnulados: false,
   presentacion: 'interna',
+  moneda: '',
 });
 
 /**
@@ -63,6 +66,7 @@ export const consultaDeEstadoDeCuenta = (filtros: FiltrosDeEstadoDeCuenta): Cons
   proveedorId: filtros.proveedorId,
   desde: filtros.desde,
   hasta: filtros.hasta,
+  moneda: filtros.moneda || undefined,
   mostrarAnulados: filtros.mostrarAnulados || undefined,
   presentacion: filtros.presentacion === 'interna' ? undefined : filtros.presentacion,
 });
@@ -73,6 +77,7 @@ export function cantidadDeFiltrosDeEstado(filtros: FiltrosDeEstadoDeCuenta, hoy:
     filtros.desde !== primerDiaDelMes(hoy) || filtros.hasta !== hoy,
     filtros.mostrarAnulados,
     filtros.presentacion !== 'interna',
+    !!filtros.moneda,
   ];
   return cambios.filter(Boolean).length;
 }
@@ -101,33 +106,58 @@ export const textoDeLinea = (linea: LineaDelEstado): string =>
 export const tieneFicha = (linea: LineaDelEstado): boolean => linea.documentoId !== null;
 
 /** Un monto de una columna del estado: vacío si en esa línea no hay nada. */
-export const montoOVacio = (monto: string | null): string => (monto === null ? '' : formatearMonto(monto));
+export const montoOVacio = (monto: string | null, moneda?: string): string =>
+  monto === null ? '' : formatearMonto(monto, moneda);
 
 /** Lo pagado o rebajado de un saldo inicial antes de la fecha de inicio. */
-export const notaDeAnteriores = (linea: LineaDelEstado): string | null =>
+export const notaDeAnteriores = (linea: LineaDelEstado, moneda?: string): string | null =>
   linea.anterioresAlInicio === null
     ? null
-    : `Anteriores a la fecha de inicio de la empresa: ${formatearMonto(linea.anterioresAlInicio)}`;
+    : `Anteriores a la fecha de inicio de la empresa: ${formatearMonto(linea.anterioresAlInicio, moneda)}`;
 
 /** Las cifras de arriba de R3; la presentación interna agrega lo comprometido y lo disponible. */
-export function totalesDeEstado({ totales, alCorte }: EstadoDeCuenta): TotalDelReporte[] {
+export function totalesDeEstado({ totales, alCorte, moneda, equivalente }: EstadoDeCuenta): TotalDelReporte[] {
+  const en = (valor: string) => formatearMonto(valor, moneda);
   const base: TotalDelReporte[] = [
-    { etiqueta: 'Saldo final', valor: formatearMonto(totales.saldoFinal), destacado: true },
-    { etiqueta: 'Saldo anterior', valor: formatearMonto(totales.saldoAnterior) },
-    { etiqueta: 'Cargos del período', valor: formatearMonto(totales.cargos) },
-    { etiqueta: 'Abonos del período', valor: formatearMonto(totales.abonos) },
+    { etiqueta: 'Saldo final', valor: en(totales.saldoFinal), destacado: true },
+    ...(equivalente ? [equivalenteDelSaldoFinal(equivalente)] : []),
+    { etiqueta: 'Saldo anterior', valor: en(totales.saldoAnterior) },
+    { etiqueta: 'Cargos del período', valor: en(totales.cargos) },
+    { etiqueta: 'Abonos del período', valor: en(totales.abonos) },
   ];
   if (!alCorte) return base;
   return [
     ...base,
-    { etiqueta: 'Comprometido (posfechados)', valor: formatearMonto(alCorte.comprometido) },
-    { etiqueta: 'Disponible para pagar', valor: formatearMonto(alCorte.disponible) },
+    { etiqueta: 'Comprometido (posfechados)', valor: en(alCorte.comprometido) },
+    { etiqueta: 'Disponible para pagar', valor: en(alCorte.disponible) },
   ];
 }
 
+/** En otra moneda: lo que vale el saldo final en quetzales al tipo del día final, o que ese día no hay tipo. */
+function equivalenteDelSaldoFinal({
+  conversion,
+  saldoFinalEnQuetzales,
+}: NonNullable<EstadoDeCuenta['equivalente']>): TotalDelReporte {
+  if (saldoFinalEnQuetzales === null || !conversion.tipoDeCambio) {
+    return { etiqueta: 'Equivale en quetzales', valor: 'Sin tipo de cambio a esa fecha' };
+  }
+  return {
+    etiqueta: `Equivale en quetzales (tipo ${formatearTipoDeCambio(conversion.tipoDeCambio)})`,
+    valor: formatearMonto(saldoFinalEnQuetzales, 'GTQ'),
+  };
+}
+
+/** Las monedas para elegir entre estados de cuenta del proveedor: solo si tiene más de una (el quetzal es el valor vacío). */
+export function opcionesDeMonedaDelEstado(monedas: readonly string[] | undefined): { valor: string; texto: string }[] {
+  if (!monedas || monedas.length < 2) return [];
+  return [...monedas]
+    .sort((a, b) => a.localeCompare(b, 'es'))
+    .map((codigo) => ({ valor: codigo === 'GTQ' ? '' : codigo, texto: codigo }));
+}
+
 /** Lo que se dice cuando el rango no tiene movimientos: el saldo no cambió. */
-export const textoSinMovimientos = ({ totales }: EstadoDeCuenta): string =>
-  `No hubo movimientos en este período; el saldo se mantuvo en ${formatearMonto(totales.saldoFinal)}.`;
+export const textoSinMovimientos = ({ totales, moneda }: EstadoDeCuenta): string =>
+  `No hubo movimientos en este período; el saldo se mantuvo en ${formatearMonto(totales.saldoFinal, moneda)}.`;
 
 /** Las líneas del encabezado impreso del estado de cuenta. */
 export function lineasDeImpresionDeEstado(estado: EstadoDeCuenta): string[] {

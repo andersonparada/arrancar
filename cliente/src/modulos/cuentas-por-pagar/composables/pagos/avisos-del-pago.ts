@@ -1,3 +1,4 @@
+import { MONEDA_BASE } from '@/modulos/core/utilidades/opciones-de-moneda';
 import { formatearFecha, formatearMonto } from '@/modulos/core/utilidades/formato';
 import type { CargoParaPagar, NotaParaLigar, ParaPagar } from '../../servicios/tipos-de-pagos';
 import { etiquetaDeDocumento } from '../contrasenas/edicion-de-contrasena';
@@ -5,6 +6,7 @@ import { centavosDe, textoDeCentavos } from '../dinero';
 import type { EdicionDePago, LineaDelPago } from './edicion-de-pago';
 import { totalDelPago } from './edicion-de-pago';
 import { TEXTOS_DE_PAGO_CON_TARJETA } from '../../textos-de-tarjeta';
+import { pagoEnQuetzales } from './moneda-del-pago';
 import { esPosfechado } from './fechas-del-pago';
 
 const mesLegible = (mes: string): string => `${mes.slice(5, 7)}/${mes.slice(0, 4)}`;
@@ -35,7 +37,7 @@ export const hayAvisoDeConstancia = (avisos: readonly string[]): boolean =>
 function avisoDeRetencionesPorPracticar(cargo: CargoParaPagar): string[] {
   if ((centavosDe(cargo.retencionesPorPracticar) ?? 0) <= 0) return [];
   return [
-    `El documento ${etiquetaDeDocumento(cargo)} tiene ${formatearMonto(cargo.retencionesPorPracticar)} de retenciones por practicar del sistema anterior: emita la constancia en Retenciones Web y entérela. Arrancar no las descuenta del pago.`,
+    `El documento ${etiquetaDeDocumento(cargo)} tiene ${formatearMonto(cargo.retencionesPorPracticar, cargo.moneda)} de retenciones por practicar del sistema anterior: emita la constancia en Retenciones Web y entérela. Arrancar no las descuenta del pago.`,
   ];
 }
 
@@ -69,7 +71,11 @@ function avisosDeLaLineaConTarjeta({ cargo }: LineaDelPago, fecha: string, datos
 
 const avisoDeRetencionConTarjeta = (lineas: readonly LineaDelPago[]): string[] =>
   lineas.some(({ cargo }) => tieneRetencion(cargo))
-    ? [TEXTOS_DE_PAGO_CON_TARJETA.retencion.texto(formatearMonto(textoDeCentavos(totalDelPago(lineas))))]
+    ? [
+        TEXTOS_DE_PAGO_CON_TARJETA.retencion.texto(
+          formatearMonto(textoDeCentavos(totalDelPago(lineas)), lineas[0]?.cargo.moneda),
+        ),
+      ]
     : [];
 
 function avisoDelPosfechado(edicion: EdicionDePago, hoy: string): string[] {
@@ -86,14 +92,15 @@ function avisoDelPosfechado(edicion: EdicionDePago, hoy: string): string[] {
  * La bancarización depende del régimen de la empresa y de cada documento: el servidor la decide y la responde al
  * registrar. Antes de confirmar solo se anticipa que el mes llega al umbral, sin afirmar qué se pierde.
  */
-function avisoDeBancarizacion(lineas: readonly LineaDelPago[], datos: ParaPagar): string[] {
+function avisoDeBancarizacion(lineas: readonly LineaDelPago[], datos: ParaPagar, tipoAcordado: string): string[] {
   const umbral = centavosDe(datos.umbralDeBancarizacion) ?? 0;
   if (umbral <= 0 || lineas.length === 0) return [];
-  const suma = (centavosDe(datos.sumaDelMesAlProveedor) ?? 0) + totalDelPago(lineas);
+  const suma = (centavosDe(datos.sumaDelMesAlProveedor) ?? 0) + pagoEnQuetzales(lineas, tipoAcordado);
+  const aproximado = lineas.some(({ cargo }) => cargo.moneda !== MONEDA_BASE) ? 'unos ' : '';
   const unCargo = lineas.some(({ cargo }) => cargo.sobreUmbralDeBancarizacion);
   if (suma < umbral && !unCargo) return [];
   return [
-    `Bancarización (Decreto 20-2006): con este pago, lo pagado a este proveedor en el mes llega a ${formatearMonto(textoDeCentavos(suma))} y el umbral es ${formatearMonto(datos.umbralDeBancarizacion)}. Al registrar, el sistema le dirá si afecta el costo o el crédito fiscal. Se recomienda emitir el cheque no negociable.`,
+    `Bancarización (Decreto 20-2006): con este pago, lo pagado a este proveedor en el mes llega a ${aproximado}${formatearMonto(textoDeCentavos(suma), MONEDA_BASE)} y el umbral es ${formatearMonto(datos.umbralDeBancarizacion, MONEDA_BASE)}. Al registrar, el sistema le dirá si afecta el costo o el crédito fiscal. Se recomienda emitir el cheque no negociable.`,
   ];
 }
 
@@ -111,24 +118,26 @@ export interface ContextoDeAvisos {
   lineas: readonly LineaDelPago[];
   hoy: string;
   nota: NotaParaLigar | null;
+  /** El tipo acordado del pago, si cruza monedas (con él se pasa a quetzales lo que se paga en moneda extranjera). */
+  tipoAcordado?: string;
 }
 
 /** Los avisos que no bloquean, para leerlos antes de confirmar (el servidor responde los suyos y los de Bancos al registrar). */
-export function avisosDelPago({ edicion, datos, lineas, hoy, nota }: ContextoDeAvisos): string[] {
+export function avisosDelPago({ edicion, datos, lineas, hoy, nota, tipoAcordado = '' }: ContextoDeAvisos): string[] {
   if (edicion.forma === 'cuenta_de_apertura') return [];
   const fecha = edicion.fecha || hoy;
   if (edicion.forma === 'tarjeta') {
     return [
       ...avisoDeRetencionConTarjeta(lineas),
       ...lineas.flatMap((linea) => avisosDeLaLineaConTarjeta(linea, fecha, datos)),
-      ...avisoDeBancarizacion(lineas, datos),
+      ...avisoDeBancarizacion(lineas, datos, tipoAcordado),
     ];
   }
   return [
     ...lineas.flatMap((linea) => avisosDeLaLinea(linea, fecha, datos)),
     ...avisoDelPosfechado(edicion, hoy),
     ...avisoDeLaNota(edicion, nota),
-    ...avisoDeBancarizacion(lineas, datos),
+    ...avisoDeBancarizacion(lineas, datos, tipoAcordado),
   ];
 }
 

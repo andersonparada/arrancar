@@ -16,6 +16,7 @@ export interface EdicionDePartida {
   beneficiario: string;
   referencia: string;
   observaciones: string;
+  confirmarTipoAnterior: boolean;
 }
 
 /** Solo los cheques llevan serie, número y beneficiario. */
@@ -40,6 +41,7 @@ export function edicionNuevaDePartida(parte: ParteQueSeAgrega, fechaDeCorte: str
     beneficiario: '',
     referencia: '',
     observaciones: '',
+    confirmarTipoAnterior: false,
   };
 }
 
@@ -58,6 +60,7 @@ export function edicionDePartida(partida: PartidaDeApertura): EdicionDePartida {
     beneficiario: textoDeEdicion(partida.beneficiario),
     referencia: textoDeEdicion(partida.referencia),
     observaciones: textoDeEdicion(partida.observaciones),
+    confirmarTipoAnterior: false,
   };
 }
 
@@ -79,6 +82,7 @@ export function datosDePartida(edicion: EdicionDePartida): DatosDePartida {
     beneficiario: textoONulo(edicion.beneficiario),
     referencia: textoONulo(edicion.referencia),
     observaciones: textoONulo(edicion.observaciones),
+    ...(edicion.confirmarTipoAnterior ? { confirmarTipoAnterior: true } : {}),
   };
 }
 

@@ -31,7 +31,7 @@ defineProps<{ fila: FilaDeDocumentoAlCorte }>();
           <span class="block truncate text-sm text-tierra-600 dark:text-tierra-300">{{ fila.proveedorNombre }}</span>
         </span>
         <span class="flex shrink-0 items-center gap-1">
-          <span class="text-lg font-semibold tabular-nums">{{ formatearMonto(fila.saldo) }}</span>
+          <span class="text-lg font-semibold tabular-nums">{{ formatearMonto(fila.saldo, fila.moneda) }}</span>
           <ChevronRight class="size-4 text-tierra-400" aria-hidden="true" />
         </span>
       </span>
@@ -48,18 +48,21 @@ defineProps<{ fila: FilaDeDocumentoAlCorte }>();
         Emitido {{ formatearFecha(fila.fechaEmision) }} · {{ textoDeVencimiento(fila) }}
       </span>
       <span class="text-sm tabular-nums text-tierra-600 dark:text-tierra-300">
-        Total {{ formatearMonto(fila.total) }} · Pagado {{ formatearMonto(fila.pagado) }}
+        Total {{ formatearMonto(fila.total, fila.moneda) }} · Pagado {{ formatearMonto(fila.pagado, fila.moneda) }}
         <template v-if="Number(fila.comprometido) !== 0">
-          · Comprometido {{ formatearMonto(fila.comprometido) }} · Disponible para pagar
-          {{ formatearMonto(fila.disponible) }}</template
+          · Comprometido {{ formatearMonto(fila.comprometido, fila.moneda) }} · Disponible para pagar
+          {{ formatearMonto(fila.disponible, fila.moneda) }}</template
         >
       </span>
       <span v-if="textoDeContrasena(fila)" class="text-sm text-tierra-600 dark:text-tierra-300">
         Contraseña {{ textoDeContrasena(fila) }}
       </span>
-      <span v-for="nota in notasDeLaFila(fila, formatearMonto)" :key="nota" class="text-xs text-tierra-500">{{
-        nota
-      }}</span>
+      <span
+        v-for="nota in notasDeLaFila(fila, (monto) => formatearMonto(monto, fila.moneda))"
+        :key="nota"
+        class="text-xs text-tierra-500"
+        >{{ nota }}</span
+      >
     </RouterLink>
   </TarjetaBase>
 </template>

@@ -254,7 +254,7 @@ describe('el Excel', () => {
     const filas = await filasDe(`${R1}/exportar?corte=${CORTE}`);
     const textos = filas.map((fila) => fila.join('|'));
 
-    expect(textos.some((fila) => fila.startsWith(`Acreedores|${nitValido('5900001')}|Alfa S.A.`))).toBe(true);
+    expect(textos.some((fila) => fila.startsWith(`Acreedores|GTQ|${nitValido('5900001')}|Alfa S.A.`))).toBe(true);
     expect(textos.some((fila) => fila.startsWith('Total deudores'))).toBe(true);
     expect(textos.some((fila) => fila.startsWith('Saldo neto de Proveedores') && fila.includes('2880'))).toBe(true);
     expect(textos.some((fila) => fila.startsWith('Nota|') && fila.includes('31/10/2026'))).toBe(true);

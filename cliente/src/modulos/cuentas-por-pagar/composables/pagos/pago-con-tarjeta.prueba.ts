@@ -22,6 +22,7 @@ const hoy = '2026-11-15';
 const cuentaDeBanco: CuentaParaPagar = {
   cuentaBancariaId: 'cb1',
   nombre: 'Monetaria Banrural',
+  moneda: 'GTQ',
   bancoNombre: 'Banrural',
   numero: '123',
   saldoCentavos: 500000,

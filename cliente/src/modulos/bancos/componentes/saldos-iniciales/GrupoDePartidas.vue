@@ -6,6 +6,7 @@ import { formatearFecha, formatearMonto } from '@/modulos/core/utilidades/format
 import { textoDelAvisoDeLaFicha } from '../../composables/saldos-iniciales/avisos-de-partida';
 import type { GrupoDePartidas } from '../../composables/saldos-iniciales/grupos-de-partidas';
 import type { PartidaDeApertura } from '../../servicios/tipos-de-saldos-iniciales';
+import { usarMonedaDeLaCuenta } from '../../composables/comunes/moneda-inyectada';
 import FilaDePartida from './FilaDePartida.vue';
 
 /**
@@ -13,6 +14,7 @@ import FilaDePartida from './FilaDePartida.vue';
  * su ayuda, su total y «Agregar». Siempre se muestra, también vacío, para poder agregar la primera partida.
  */
 const props = defineProps<{ grupo: GrupoDePartidas; corte: string | null; ayuda: string; puedeAgregar: boolean }>();
+const moneda = usarMonedaDeLaCuenta();
 const emit = defineEmits<{
   agregar: [];
   corregir: [partida: PartidaDeApertura];
@@ -36,7 +38,7 @@ const avisosDe = (partida: PartidaDeApertura): string[] =>
         <p class="mt-0.5 text-xs text-tierra-500">{{ ayuda }}</p>
       </div>
       <div class="flex items-center gap-3">
-        <p class="font-semibold tabular-nums">{{ formatearMonto(grupo.total) }}</p>
+        <p class="font-semibold tabular-nums">{{ formatearMonto(grupo.total, moneda) }}</p>
         <span v-if="puedeAgregar" v-permiso="'bancos.saldos-iniciales.crear'" class="contents">
           <BotonBase variante="secundario" pequeno :icono="Plus" @click="emit('agregar')">{{
             grupo.agregar

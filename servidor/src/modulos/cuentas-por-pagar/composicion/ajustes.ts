@@ -10,6 +10,7 @@ import { FechasDeEntradaDrizzle } from '../infraestructura/persistencia/fechas-d
 import { RepositorioDeAjustesDrizzle } from '../infraestructura/persistencia/repositorio-de-ajustes.drizzle.js';
 import { RepositorioDeAplicacionesDrizzle } from '../infraestructura/persistencia/repositorio-de-aplicaciones.drizzle.js';
 import { RepositorioDeDocumentosDrizzle } from '../infraestructura/persistencia/repositorio-de-documentos.drizzle.js';
+import { TiposDeCambioEnElNucleo } from '../infraestructura/monedas-en-mediador.js';
 import { TopeDeDiferenciaEnConfiguracion } from '../infraestructura/tope-de-diferencia-en-configuracion.js';
 
 /** Raíz de composición de los ajustes del saldo libre de las notas de crédito: ajustar y anular el ajuste. */
@@ -26,6 +27,7 @@ export function rutasDeAjustesComponidas(): FastifyPluginAsync {
     cargaInicial: new CargaInicialEnMediador(),
     fechasDeEntrada: new FechasDeEntradaDrizzle(),
     topeDeDiferencia: new TopeDeDiferenciaEnConfiguracion(),
+    tiposDeCambio: new TiposDeCambioEnElNucleo(),
   };
   return rutasDeAjustes(
     new AjustesControlador({ ajustar: new AjustarSaldo(dependencias), anular: new AnularAjuste(dependencias) }),

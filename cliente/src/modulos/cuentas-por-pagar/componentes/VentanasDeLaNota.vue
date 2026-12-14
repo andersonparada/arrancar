@@ -24,6 +24,7 @@ const { aplicacion, ajuste, quitar, anularAjuste, reintegro, anularReintegro } =
     v-model="ajuste.edicion.value"
     :resumen="resumenDeAjuste(ajuste.edicion.value, ficha)"
     :tope="ficha.topeDiferenciaMenor"
+    :moneda="ficha.moneda"
     :errores="ajuste.errores.value"
     :enviando="ajuste.enviando.value"
     @cerrar="ajuste.cerrar"

@@ -1,10 +1,15 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { aCentavos, deCentavos } from '../../../../core/compartido/dominio/centavos.js';
 import { RangoDeReporteInvalido, RangoDeReporteMuyLargo } from '../../../dominio/errores-de-reportes.js';
+import { MONEDA_DE_LIBROS } from '../../../dominio/conversion-de-moneda.js';
 import { mesesEntre, primerDiaDelMes } from '../../../dominio/fechas-de-corte.js';
 import type { FormaDePago } from '../../../dominio/pagos.js';
 import { ProveedorDelReporteNoExiste } from '../../errores.js';
-import type { ReporteDePagosRealizadosDto, SumaDePagosDto } from '../../dto/reportes-de-pagos.dto.js';
+import type {
+  ReporteDePagosRealizadosDto,
+  SumaDePagosDto,
+  SumasDePagosEnMonedaDto,
+} from '../../dto/reportes-de-pagos.dto.js';
 import type { PaginacionDeDocumentos } from '../../puertos/puertos-de-consultas.js';
 import type {
   EstadoPedidoDePagos,
@@ -41,11 +46,13 @@ const sumar = (filas: readonly TotalDePagosPorForma[], estado: 'vigente' | 'anul
   const delEstado = filas.filter((fila) => fila.estado === estado);
   const monto = delEstado.reduce((total, fila) => total + aCentavos(fila.monto), 0);
   const retencion = delEstado.reduce((total, fila) => total + aCentavos(fila.retencion), 0);
+  const enQuetzales = delEstado.reduce((total, fila) => total + aCentavos(fila.montoEnQuetzales), 0);
   return {
     lineas: delEstado.reduce((total, fila) => total + fila.lineas, 0),
     monto: deCentavos(monto),
     retencionDescontada: deCentavos(retencion),
     cubre: deCentavos(monto + retencion),
+    montoEnQuetzales: deCentavos(enQuetzales),
   };
 };
 
@@ -58,15 +65,30 @@ function rangoDe(solicitud: SolicitudDePagosRealizados, hoy: string): { desde: s
   return { desde, hasta };
 }
 
-/** Las sumas del reporte: por forma y estado, y las de vigentes y anulados. */
+/** Las sumas de cada moneda extranjera con pagos en el rango. */
+function sumasExtranjeras(filas: readonly TotalDePagosPorForma[]): SumasDePagosEnMonedaDto[] {
+  const monedas = [...new Set(filas.map(({ moneda }) => moneda).filter((moneda) => moneda !== MONEDA_DE_LIBROS))];
+  return monedas.sort().map((moneda) => {
+    const propias = filas.filter((fila) => fila.moneda === moneda);
+    return { moneda, vigentes: sumar(propias, 'vigente'), anulados: sumar(propias, 'anulado') };
+  });
+}
+
+/**
+ * Las sumas del reporte: por moneda, forma y estado; las de vigentes y anulados de los pagos en quetzales y las de cada
+ * moneda extranjera aparte (monto y retención en la moneda de los documentos, más lo liquidado en quetzales).
+ */
 function totalesDe(filas: readonly TotalDePagosPorForma[]): ReporteDePagosRealizadosDto['totales'] {
+  const quetzales = filas.filter(({ moneda }) => moneda === MONEDA_DE_LIBROS);
   return {
     porForma: filas.map((fila) => ({
       ...fila,
       cubre: deCentavos(aCentavos(fila.monto) + aCentavos(fila.retencion)),
     })),
-    vigentes: sumar(filas, 'vigente'),
-    anulados: sumar(filas, 'anulado'),
+    vigentes: sumar(quetzales, 'vigente'),
+    anulados: sumar(quetzales, 'anulado'),
+    porMoneda: sumasExtranjeras(filas),
+    vigentesEnQuetzales: sumar(filas, 'vigente').montoEnQuetzales,
   };
 }
 

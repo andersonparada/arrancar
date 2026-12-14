@@ -28,7 +28,7 @@ const concepto = defineModel<string | null>('concepto', { required: true });
     <form v-if="fila" id="form-reclasificar" class="space-y-4" @submit.prevent="emit('confirmar')">
       <p class="rounded-lg bg-tierra-50 px-3 py-2 text-sm dark:bg-tierra-900/50">
         <strong>{{ documentoDeFila(fila).titulo }}</strong> del {{ formatearFecha(fila.fecha) }} por
-        {{ formatearMonto(fila.monto) }}
+        {{ formatearMonto(fila.monto, fila.moneda) }}
         <span class="block text-xs text-tierra-600 dark:text-tierra-300"
           >Concepto actual: {{ fila.conceptoNombre }}</span
         >

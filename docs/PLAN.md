@@ -7264,6 +7264,20 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   catálogo («MIL DÓLARES CON 25/100», «UN DÓLAR», V-10) y la moneda sin letras no se imprime (`moneda_sin_letras`, 422). Detalle y
   decisiones en `docs/modulos/diseno-multimoneda.md` («MM-B3: lo programado»). Pendientes: V-10 y V-11 sin dictamen del contador
   (se aplicó lo conservador); el cliente (MM-B4) debe adaptarse a los nuevos campos. Corrección de la revisión de Opus: importar la plantilla con «Moneda» vacía fallaba («se esperaba texto, recibido nulo»); el esquema toma celda vacía como quetzales y hay pruebas de API (vacía y USD sin Multimoneda).
+
+- **2026-12-02 · MM-B4 (Multimoneda, Bancos, cliente): pantallas con moneda.** La cuenta bancaria lleva el campo Moneda; notas, cheques,
+  saldo inicial y partidas de apertura muestran el tipo de cambio de la fecha (con aviso y confirmación del tipo anterior) y el equivalente
+  en quetzales; la transferencia entre monedas pide «Sale» y «Entra», muestra el tipo real y su diferencia con la referencia y, si el
+  servidor lo advierte, pide confirmar los montos. Saldos por cuenta, Flujo de efectivo (con el efecto del tipo de cambio), Movimientos,
+  por concepto, cheques caducos, intereses, estado de cuenta y conciliación muestran cada monto en su moneda y nunca suman monedas
+  distintas. Nada de reglas en el cliente (la moneda de una cuenta con movimientos la rechaza el servidor). Detalle y decisiones en
+  `docs/modulos/diseno-multimoneda.md` («MM-B4: lo programado»). Pendientes: moneda en el listado de cheques y en correlativos de cheques
+  del servidor, solicitudes y sugerencias aún en quetzales, y QA en el navegador. Corrección de la revisión de Opus (2026-12-08): las
+  opciones de cuenta de la transferencia no llevaban la moneda (no salían «Sale/Entra»); se corrigió, se limpia «Entra» al dejar de cruzar
+  monedas y el flujo muestra el efecto del tipo de cambio como línea del reporte. Pendiente: bloquear Moneda si la cuenta tiene movimientos
+  (requiere que el DTO lo informe). Segunda corrección (2026-12-08): las solicitudes de aprobación (tarjeta, ficha, resumen de aprobar)
+  y los correlativos de cheques muestran el monto en la moneda de la cuenta; queda pendiente la moneda del «Acumulado del beneficiario».
+
 - **2026-12-02 · MM-B5 (Multimoneda, Bancos, servidor): respuestas a Multimoneda.** Bancos responde por el mediador
   `multimoneda.partidas_en_moneda_extranjera` (cada cuenta en moneda extranjera como fondo, con saldos y equivalentes en quetzales del
   mes, y cada transferencia entre monedas con diferencial como realizado puntual) y `multimoneda.operaciones_con_tipo_por_revisar`
@@ -7381,3 +7395,95 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   Un activo dado de baja o un componente no se marca y la selección topa en 200 (máximo por boleta; revisión de Opus, 2026-12-02: al llegar al tope las casillas sin marcar se desactivan y la barra de selección va pegada abajo); las demás reglas las dice el servidor. Detalle en `docs/modulos/diseno-activos-fijos.md`.
 - **2026-12-09, Ganadería GAN-5c (cliente).** Manga de pesaje (`/ganaderia/manga`: preparar, pesar en serie con arete, peso y «Siguiente», terminar con resumen; retoma la jornada tras recargar), pestaña Pesos de la ficha del animal (gráfica SVG, ganancia diaria, pesar, corregir y eliminar) y «Pesos del lote» con el avance real del plan de levante y pesaje de lote. Sin cambios en el servidor. Decisiones en `diseno-ganaderia.md` (GAN-5c).
 - **2026-12-09, Ganadería GAN-7c (cliente).** Manga de sanidad (`/ganaderia/manga/sanidad`, Operación, mismas jornadas con actividad `sanidad`): el producto se elige una vez (propone su dosis y dice los días de retiro), cada arete se aplica con Intro o tocando al animal, y con un lote «Aplicar a todo el lote» confirma con resumen (qué, a cuántos, retiro) y manda una serie todo o nada; claves de captura por animal que no cambian mientras no cambie lo aplicado, «Deshacer» (`sanidad.eliminar`; las que descargaron inventario se anulan en la ficha), retoma tras recargar y resumen con el retiro más largo. Pestaña Sanidad de la ficha (retiro vigente en alerta, aplicar, eliminar o anular con motivo según si descargó inventario) y lista «En retiro» (Operación, filtros por clase y finca, lleva a la ficha). Ajuste de servidor: `GET /ganaderia/catalogos` devuelve `productosSanitarios` (activos, con retiros y dosis sugerida) a quien tiene `sanidad.crear`, para que el vaquero no necesite ver el catálogo; prueba de API nueva. Las pantallas de Manga comparten estado, cierre y retoma (`usar-estado-de-la-manga.ts`). Pendiente: `retiro_forzado`, el bloqueo de venta y las pantallas de Pendientes llegan con GAN-9c y la lista de Pendientes.
+- 2026-12-02 · MM-C2 (documentos de Cuentas por pagar con moneda). Recibir con moneda (deuda en la moneda del documento y
+  su equivalente fiscal en quetzales), saldos iniciales en moneda extranjera al tipo de la fecha de corte (formulario y
+  Excel, y el cuadre suma los equivalentes), contraseñas de una sola moneda, notas y ajustes con su moneda, tipo y
+  equivalente, aplicación manual solo entre cargos de la misma moneda. Decisión: un reintegro en moneda extranjera se
+  rechaza hasta que Bancos distinga monedas (MM-C3/MM-B2). Los pagos siguen en quetzales: no pagar un documento en
+  dólares hasta MM-C3. Detalle en `docs/modulos/diseno-multimoneda.md` («MM-C2: lo programado»).
+- 2026-12-02 · MM-C2, corrección de la revisión de Opus: la ficha de una nota da el tope de «Diferencia menor» en la
+  moneda del documento (antes en quetzales) y los avisos y errores de saldos, ajustes, aplicaciones y saldos iniciales
+  nombran la moneda del documento (`montoEnMoneda`) en vez de poner «Q» a dólares. Pruebas unitarias y de API.
+- 2026-12-02 · MM-C2, segunda corrección de la revisión de Opus: corregir un saldo inicial sin `moneda` conserva la moneda
+  guardada (antes lo pasaba a quetzales sin avisar); para pasarlo a quetzales hay que mandar `moneda: 'GTQ'`.
+- 2026-12-02 · MM-C3 (pagos de Cuentas por pagar con moneda, servidor). Un pago cubre cargos de una sola moneda y sale de
+  una cuenta: misma moneda (en dólares guarda el tipo y el equivalente que fijó Bancos), deuda en dólares con cuenta en
+  quetzales y deuda en quetzales con cuenta en dólares (tipo acordado, `tipoDeCambio` opcional; por omisión la
+  referencia). `pagos.monto` queda en la moneda de la deuda; las líneas guardan `monto_pagado` (moneda de la cuenta) y
+  `monto_en_quetzales`. La retención se descuenta en la moneda del cargo, la diferencia de centavos guarda moneda y tipo
+  (el tope se compara en la moneda del cargo), la bancarización compara con quetzales, la nota ligada exige su misma
+  moneda, la cuenta de apertura liquida al tipo del documento, el efectivo y el cheque de apertura solo pagan quetzales
+  (el cheque de apertura no cruza: queda decidido), reaplicar solo a cargos de la misma moneda y los eventos de pagos
+  llevan moneda, tipo y equivalente. Sin migración. Pendientes: deducir la deuda a partir de los quetzales escritos,
+  mostrar el diferencial antes de confirmar (MM-D1), V-12 sin dictamen (se usa lo conservador), reintegros en moneda
+  extranjera y reportes por moneda (MM-C4). Detalle en `docs/modulos/diseno-multimoneda.md` («MM-C3: lo programado»).
+
+- 2026-12-02 · MM-C4 (Multimoneda, Cuentas por pagar, servidor): reportes por moneda. R1, R2, R4, R5, R6 y R11 traen las cifras de
+  quetzales de siempre y una sección por moneda extranjera con su equivalente al tipo del corte (aviso si falta el tipo); R3 es uno
+  por moneda; R7 y R8 suman en quetzales; R9 y R10 solo quetzales; ficha del proveedor con `porMoneda`; Contabilidad recibe cada
+  documento al tipo de su entrada. Excel con columna Moneda. Pendiente: dictamen V-12 y el cliente (MM-C5). Detalle en
+  `docs/modulos/diseno-multimoneda.md` («MM-C4: lo programado»).
+
+- 2026-12-02 · MM-C4 (corrección de la revisión, Cuentas por pagar): equivalente en quetzales por fila. Las filas extranjeras de R1,
+  R2, R4, R5 y R11 traen `tipoDeCambio` y `equivalenteEnQuetzales`; sus Excel suman las columnas «Tipo de cambio» y «Equivalente en
+  quetzales» y agrupan las filas por moneda. El equivalente de cada fila se redondea aparte (la suma puede diferir centavos del
+  del total). Detalle en `docs/modulos/diseno-multimoneda.md` («MM-C4: lo programado»).
+- 2026-12-02 · MM-C3, corrección de la revisión de Opus. Contabilidad asienta los pagos y ajustes en quetzales
+  (`montoEnQuetzalesCentavos` en `pago_registrado` y `ajuste_registrado`); una línea que se redondea a cero (Q0.03 desde una cuenta en
+  dólares) se rechaza por campo (`monto_sin_equivalente_en_el_pago`) en vez de dar 500; el comprobante, su PDF y el aviso al proveedor
+  llevan la moneda de los cargos (letras con el código de la moneda, pendiente el nombre largo); y los pagos aceptan
+  `confirmarTipoAnterior` (PU-10) cuando la referencia de la fecha es el tipo anterior por falta de publicación.
+- **2026-12-02 · MM-B1 (Multimoneda, Bancos, servidor): datos.** Migración `bancos/0043_multimoneda` con §6.3: moneda de la cuenta
+  (FK a `core.monedas`), moneda, tipo, equivalente en quetzales y fecha del tipo en los movimientos, equivalente en el desglose,
+  monedas, monto destino y diferencial en las transferencias, las llaves compuestas con la moneda de la cuenta (la base impide
+  cambiar la moneda de una cuenta con movimientos o transferencias, con mensaje propio) y los `check`. Rellenos: GTQ, tipo 1,
+  equivalente = monto. Un disparador completa el equivalente solo cuando se deriva (quetzales o misma moneda) para que lo que no
+  conoce la multimoneda siga insertando hasta MM-B2; en moneda extranjera no adivina. Sin cambios de API ni de reglas. Detalle en
+  `docs/modulos/diseno-multimoneda.md` («MM-B1: lo programado»).
+- **2026-12-02 · MM-B2 (Multimoneda, Bancos, servidor): reglas.** `ConversionDeMoneda` decide la moneda de cada movimiento (la de su Corrección de la revisión de Opus: una transferencia entre monedas distintas no se puede solicitar para aprobación (la solicitud no guarda `montoDestino` ni `confirmarDiferencia`, así que al aprobar fallaba sin salida); `ValidadorDeSolicitud` la rechaza con `transferencia_entre_monedas_no_se_solicita` (422). Pendiente: llevar esos dos datos en la solicitud si se quieren aprobar conversiones.
+  cuenta) y su equivalente en quetzales: referencia del día, tipo anterior de hasta 7 días con confirmación, o lo acordado por el
+  módulo de origen. La cuenta bancaria suma `moneda` (solo con Multimoneda activo; cambia sin movimientos y queda auditada; con
+  movimientos, `moneda_de_cuenta_con_movimientos`, 409). Notas, cheques, saldo inicial y partidas de apertura (al tipo del corte)
+  guardan tipo y equivalente; el cheque posfechado en moneda extranjera se rechaza; corregir fecha o monto recalcula; el inverso copia
+  el valor del original. Transferencias entre monedas: `montoDestino`, patas a la referencia, diferencial, confirmación si lo
+  escrito se aleja más del 2 %. Las órdenes de Bancos reciben `monedaEsperada` (por omisión GTQ), tipo y quetzales acordados y
+  responden la moneda; `medios_de_pago` suma `moneda`. El cuadre del saldo inicial compara el equivalente en quetzales y los totales
+  de la empresa suman quetzales. Detalle y decisiones en `docs/modulos/diseno-multimoneda.md` («MM-B2: lo programado»). Pendientes:
+  V-5, V-7 y V-9 siguen sin dictamen del contador (se aplicó lo conservador del diseño); falta el umbral de aprobaciones en
+  quetzales y la regla de la tarjeta bimonetaria.
+
+- **2026-12-02 · MM-C6 (Multimoneda, Cuentas por pagar, servidor): respuestas a las preguntas de §9.2.** Cuentas por pagar responde
+  `multimoneda.partidas_en_moneda_extranjera` (cada cargo y nota en moneda extranjera con valor original sin retención, saldos al inicio y
+  al final y liquidaciones de pagos, notas, ajustes y apertura, que cuadran por construcción con el saldo al corte; los saldos iniciales
+  nacen en la fecha de corte) y `multimoneda.operaciones_con_tipo_por_revisar` (saldos iniciales, pagos de la misma moneda, aplicaciones de
+  notas y ajustes con el tipo guardado). Sin migración. Al unir la rama con main se renumeraron las migraciones por el cruce con
+  `0043_plantillas_de_cheque_en_capas` de Bancos (`0043_multimoneda` pasó a `0044_multimoneda`) y `0016_ct0d_destino_del_faltante` de
+  Cuentas por pagar (`0016_pago_con_tarjeta`, `0017_multimoneda` y `0018_tarjeta_cruza_monedas` pasaron a `0017`, `0018` y `0019`; sus
+  instantáneas se rehicieron sumando lo de CT-0d). Pendientes: documentos anulados dentro del mes con saldo extranjero, y la fecha del
+  tipo que no guardan pagos, notas y ajustes. Detalle en `docs/modulos/diseno-multimoneda.md` (MM-C6: lo programado).
+
+- **2026-12-02 · MM-C6, corrección de la revisión.** Un pago de un mes anterior anulado en el mes y sustituido por otro con fecha
+  anterior a la anulación dejaba una reapertura posterior a la nueva liquidación y `calcularDiferencial` lanzaba `PartidaIncoherente`
+  para todo el reporte. Ahora las reaperturas se fechan el primer día del mes y van primero (y Multimoneda ordena las negativas primero a
+  igual fecha). Prueba de API con nota de débito anulada con inverso y sustituta, y prueba unitaria del orden.
+
+- **2026-12-02 · MM-C6, segunda corrección de la revisión.** `operaciones_con_tipo_por_revisar` daba avisos falsos de «tipo distinto
+  del vigente» con los pagos de nota ligada (guardan el tipo de la nota) y con las diferencias menores ligadas a un pago (heredan su
+  tipo). Ahora se excluyen ambos. Prueba de API que falla sin la corrección.
+
+- **2026-12-02 · MM-C5 (Multimoneda, Cuentas por pagar, cliente), primera parte.** Documentos, notas, ajustes, aplicaciones,
+  contraseñas y «Nuevo pago» muestran y manejan la moneda de cada documento sin sumar monedas distintas; el pago que cruza monedas
+  pide el tipo acordado (el servidor valida). El servidor suma `moneda` a los DTO que el cliente leía. Quedan saldos iniciales,
+  reportes por moneda, comprobante del pago y QA en el navegador (ver `docs/modulos/diseno-multimoneda.md`, «MM-C5: lo programado»).
+- **2026-12-02 · MM-C5, corrección de la revisión.** El pago en la misma moneda ofrece confirmar el tipo anterior (antes quedaba
+  bloqueado sin publicación del Banguat); hoja de la contraseña, notas por ligar y reaplicación en su moneda; R2 y R6 por moneda; la
+  cantidad en letras del comprobante usa el catálogo («dólares»). Siguen pendientes: saldos iniciales con moneda, R1/R3/R4/R5/R7 a
+  R12 y estado de cuenta por moneda en el cliente, diferencial estimado y QA en el navegador (alcance de §15 incompleto, anotado).
+- **2026-12-02 · MM-C5, segunda corrección de la revisión.** El resumen de confirmar y el equivalente del pago salen en la moneda
+  correcta y con formato; saldos iniciales con Moneda; R1, R3, R4, R5, R7 a R12 y el estado de cuenta por moneda en el cliente;
+  `dtoDelComprobante` bajo el límite de ESLint. Pendiente: diferencial realizado estimado por cargo (necesita un servicio del servidor
+  porque depende del método de la empresa) y QA en el navegador.
+- **2026-12-09 · MM-C5, tercera corrección de la revisión.** «Agregar otra contraseña» no ofrece (muestra apagadas, con la razón) las
+  de otra moneda; el aviso de bancarización compara el pago en quetzales; el tope de la diferencia de centavos viene por cargo en su
+  moneda. **Pasos nuevos en la tabla de Multimoneda:** MM-C7 (servicio del servidor y cliente del diferencial realizado estimado por
+  cargo en Nuevo pago, depende de MM-D1 y V-6) y el QA en el navegador de MM-C5 dentro de MM-QA; MM-C5 queda hecho sin ellos.

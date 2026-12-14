@@ -16,6 +16,8 @@ export interface ConceptoDelReporte {
 }
 
 export interface ReporteDeMovimientosPorConcepto {
+  /** Siempre `GTQ`: los montos de otras monedas se suman por su equivalente en quetzales. */
+  moneda: 'GTQ';
   desde: string;
   hasta: string;
   cuentaBancariaId: string | null;

@@ -13,6 +13,7 @@ const datos: DatosCuentaBancaria = {
   ultimos4: null,
   tarjetaPrincipalId: null,
   observaciones: 'Una nota de prueba.',
+  moneda: 'GTQ',
   activo: true,
 };
 const cuentaBancaria: CuentaBancaria = { id: 'registro-1', ...datos, bancoNombre: null, saldo: '0.00' };
@@ -29,6 +30,12 @@ describe('ventana de cuentas bancarias', () => {
   it('lo que se abre para editar se manda igual si no se cambia nada', () => {
     expect(datosDeCuentaBancaria(edicionDe(cuentaBancaria))).toEqual(datos);
     expect(edicionDe(cuentaBancaria).id).toBe(cuentaBancaria.id);
+  });
+
+  it('una cuenta nueva empieza en quetzales y la moneda elegida viaja al guardar', () => {
+    expect(edicionDe().moneda).toBe('GTQ');
+    expect(datosDeCuentaBancaria({ ...edicionDe(cuentaBancaria), moneda: 'USD' }).moneda).toBe('USD');
+    expect(edicionDe({ ...cuentaBancaria, moneda: 'USD' }).moneda).toBe('USD');
   });
 
   it('un registro nuevo empieza sin id', () => {
@@ -57,5 +64,16 @@ describe('ventana de cuentas bancarias', () => {
       ultimos4: null,
       tarjetaPrincipalId: null,
     });
+  });
+
+  it('una tarjeta nueva o cambiada de tipo va en quetzales aunque se haya elegido otra moneda antes', () => {
+    const nueva = { ...edicionDe(), tipo: 'tarjeta_de_credito' as const, moneda: 'USD' };
+    expect(datosDeCuentaBancaria(nueva).moneda).toBe('GTQ');
+    const cambiada = { ...edicionDe({ ...cuentaBancaria, moneda: 'USD' }), tipo: 'tarjeta_de_credito' as const };
+    expect(datosDeCuentaBancaria(cambiada).moneda).toBe('GTQ');
+  });
+
+  it('una tarjeta existente conserva su moneda', () => {
+    expect(datosDeCuentaBancaria(edicionDe({ ...tarjeta, moneda: 'USD' })).moneda).toBe('USD');
   });
 });

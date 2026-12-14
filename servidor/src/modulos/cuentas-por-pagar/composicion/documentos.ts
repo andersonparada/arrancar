@@ -9,6 +9,7 @@ import { ConsultasDeCargosDrizzle } from '../infraestructura/persistencia/consul
 import { CondicionesDeProveedoresDrizzle } from '../infraestructura/persistencia/condiciones-de-proveedores.drizzle.js';
 import { RepositorioDeAplicacionesDrizzle } from '../infraestructura/persistencia/repositorio-de-aplicaciones.drizzle.js';
 import { RepositorioDeDocumentosDrizzle } from '../infraestructura/persistencia/repositorio-de-documentos.drizzle.js';
+import { TiposDeCambioEnElNucleo } from '../infraestructura/monedas-en-mediador.js';
 import { PlazoPorOmisionEnConfiguracion } from '../infraestructura/plazo-por-omision-en-configuracion.js';
 import { atenderOrdenesDeDocumentos } from './ordenes-de-documentos.js';
 
@@ -34,6 +35,7 @@ export function rutasDeDocumentosComponidas(): FastifyPluginAsync {
       condiciones,
       documentosDeCompra: new DocumentosDeCompraDrizzle(),
       plazo,
+      tiposDeCambio: new TiposDeCambioEnElNucleo(),
     }),
     anularPorAviso: new AnularPorAviso({ ...bajas, publicadorEventos, reglas: REGLAS_PARA_ANULAR }),
     eliminarPorAviso: new EliminarPorAviso({ ...bajas, reglas: REGLAS_PARA_ELIMINAR }),

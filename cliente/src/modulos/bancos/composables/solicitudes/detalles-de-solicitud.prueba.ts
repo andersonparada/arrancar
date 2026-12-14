@@ -79,6 +79,23 @@ describe('resumenDeAprobar', () => {
   });
 });
 
+describe('moneda de la cuenta', () => {
+  const enDolares = { ...base, aprobacionesRequeridas: 1, monto: '1000.00', moneda: 'USD' };
+
+  it('el resumen de aprobar y la ficha muestran el monto en la moneda de la cuenta, no en quetzales', () => {
+    expect(resumenDeAprobar(enDolares)).toMatch(/USD|US\$/);
+    expect(resumenDeAprobar(enDolares)).not.toContain('Q 1,000.00');
+    const monto = detallesDeLaFicha(enDolares).find((d) => d.etiqueta === 'Monto');
+    expect(monto?.valor).toMatch(/USD|US\$/);
+  });
+
+  it('sin moneda conocida se muestra sin símbolo de quetzal y lo avisa', () => {
+    expect(resumenDeAprobar(base)).toContain('60,000.00');
+    expect(resumenDeAprobar(base)).not.toContain('Q');
+    expect(resumenDeAprobar(base)).toContain('moneda no disponible');
+  });
+});
+
 describe('textos', () => {
   it('éxito al aprobar: registrada o solo su aprobación', () => {
     expect(textoDeAprobada({ ...base, estado: 'aprobada' })).toContain('quedó registrado');

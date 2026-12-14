@@ -23,7 +23,7 @@ defineProps<{ fila: LineaDePagoRealizado }>();
           Pago N.º {{ fila.numeroDelPago }} · {{ formatearFecha(fila.fecha) }}
         </p>
       </div>
-      <p class="shrink-0 text-lg font-semibold tabular-nums">{{ formatearMonto(fila.monto) }}</p>
+      <p class="shrink-0 text-lg font-semibold tabular-nums">{{ formatearMonto(fila.monto, fila.moneda) }}</p>
     </div>
     <div class="mt-2 flex flex-wrap gap-1.5">
       <InsigniaBase>{{ TEXTOS_DE_FORMA[fila.forma] }}</InsigniaBase>
@@ -37,7 +37,8 @@ defineProps<{ fila: LineaDePagoRealizado }>();
       Documento {{ textoDelDocumentoPagado(fila) }} · contraseña {{ fila.contrasena }}
     </RouterLink>
     <p class="mt-1 text-sm tabular-nums text-tierra-600 dark:text-tierra-300">
-      Retención {{ formatearMonto(fila.retencionDescontada) }} · Cubre {{ formatearMonto(fila.cubre) }}
+      Retención {{ formatearMonto(fila.retencionDescontada, fila.moneda) }} · Cubre
+      {{ formatearMonto(fila.cubre, fila.moneda) }}
     </p>
     <dl class="mt-2 space-y-0.5 text-xs text-tierra-600 dark:text-tierra-300">
       <div v-if="fila.documentoBancario || fila.cuenta">

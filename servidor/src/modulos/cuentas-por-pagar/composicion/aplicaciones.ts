@@ -10,6 +10,7 @@ import { ConsultasDeDocumentosDrizzle } from '../infraestructura/persistencia/co
 import { FechasDeEntradaDrizzle } from '../infraestructura/persistencia/fechas-de-entrada.drizzle.js';
 import { RepositorioDeAplicacionesDrizzle } from '../infraestructura/persistencia/repositorio-de-aplicaciones.drizzle.js';
 import { RepositorioDeDocumentosDrizzle } from '../infraestructura/persistencia/repositorio-de-documentos.drizzle.js';
+import { TiposDeCambioEnElNucleo } from '../infraestructura/monedas-en-mediador.js';
 import { TopeDeDiferenciaEnConfiguracion } from '../infraestructura/tope-de-diferencia-en-configuracion.js';
 import { UmbralDeBancarizacionEnConfiguracion } from '../infraestructura/umbral-de-bancarizacion-en-configuracion.js';
 
@@ -27,6 +28,7 @@ function casosDeUso(): CasosDeUsoDeAplicaciones {
     cargaInicial: new CargaInicialEnMediador(),
     fechasDeEntrada: new FechasDeEntradaDrizzle(),
     topeDeDiferencia: new TopeDeDiferenciaEnConfiguracion(),
+    tiposDeCambio: new TiposDeCambioEnElNucleo(),
   };
   const documentos = new RepositorioDeDocumentosDrizzle(aplicaciones);
   return {

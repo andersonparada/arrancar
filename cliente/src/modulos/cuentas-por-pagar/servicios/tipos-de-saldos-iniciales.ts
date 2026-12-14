@@ -20,6 +20,10 @@ export interface DatosDeSaldoInicial {
   retencionesPorPracticar: string;
   saldoPendiente: string;
   tieneActivoFijo: boolean;
+  /** La moneda de los montos; sin ella, quetzales. Otra requiere Multimoneda. */
+  moneda?: string;
+  /** Acepta el tipo de un día anterior al de la fecha de corte si ese día no se publicó. */
+  confirmarTipoAnterior?: boolean;
 }
 
 /** Un saldo inicial tal como lo manda el servidor, con lo que se puede hacer con él. */
@@ -32,6 +36,13 @@ export interface SaldoInicial extends DatosDeSaldoInicial {
   /** Lo que se debe hoy, tras notas y pagos. */
   saldo: string;
   estado: EstadoDeDocumento;
+  /** La moneda de todos los montos de la ficha. */
+  moneda: string;
+  /** Quetzales por unidad de `moneda` (el de la fecha de corte); `"1"` en quetzales. */
+  tipoDeCambio: string;
+  /** Total y retenciones en quetzales (los fiscales). */
+  totalEnQuetzales: string;
+  retencionesEnQuetzales: string;
   creadoEn: string;
   /** Notas del libro que citan esta factura y quedaron libres por registrarse antes de cargarla. */
   notasPosteriores: NotasPosteriores;

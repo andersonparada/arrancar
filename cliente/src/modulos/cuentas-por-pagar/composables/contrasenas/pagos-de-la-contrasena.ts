@@ -58,12 +58,14 @@ export interface FilaDePagoDeLaContrasena {
 }
 
 /** Los pagos de la contraseña (más antiguo primero, como los manda el servidor), con lo que cada uno entregó dentro de ella. */
-export function filasDePagosDeLaContrasena(ficha: Pick<FichaDeContrasena, 'pagos'>): FilaDePagoDeLaContrasena[] {
+export function filasDePagosDeLaContrasena(
+  ficha: Pick<FichaDeContrasena, 'pagos' | 'moneda'>,
+): FilaDePagoDeLaContrasena[] {
   return ficha.pagos.map((pago) => ({
     id: pago.pagoId,
     titulo: `Pago ${pago.numero} · ${nombreDeLaForma(pago.forma)}`,
     detalle: formatearFecha(pago.fecha),
-    monto: formatearMonto(pago.monto),
+    monto: formatearMonto(pago.monto, ficha.moneda),
     marcas: marcasDelPago(pago),
     anulado: pago.estado === 'anulado',
   }));

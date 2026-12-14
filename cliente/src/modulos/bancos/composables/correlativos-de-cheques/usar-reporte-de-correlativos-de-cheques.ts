@@ -7,6 +7,7 @@ import {
   type EstadoDelNumero,
   type ReporteDeCorrelativosDeCheques,
 } from '../../servicios/correlativos-de-cheques.api';
+import { monedaDeLaCuentaPorId } from '../comunes/moneda-de-la-cuenta';
 import { usarReferenciasDeCuenta } from '../cuentas-bancarias/referencias-de-cuenta';
 import { opcionesDeChequera } from './resumen-de-correlativos-de-cheques';
 
@@ -82,11 +83,13 @@ function usarExportacion(filtros: FiltrosDeCorrelativosDeCheques) {
  */
 export function usarReporteDeCorrelativosDeCheques() {
   const filtros = reactive<FiltrosDeCorrelativosDeCheques>({ cuentaBancariaId: null, chequeraId: null, estado: null });
-  const { filtroDeCuenta } = usarReferenciasDeCuenta();
+  const { filtroDeCuenta, cuentasBancarias } = usarReferenciasDeCuenta();
+  const moneda = computed(() => monedaDeLaCuentaPorId(cuentasBancarias.value, filtros.cuentaBancariaId));
   const opcionesDeLaChequera = usarChequerasDeLaCuenta(filtros);
   const opcionesDeCuenta = computed(() => filtroDeCuenta.value.filter((opcion) => opcion.valor !== null));
   return {
     filtros,
+    moneda,
     opcionesDeCuenta,
     opcionesDeLaChequera,
     ...usarCargaDelReporte(filtros),

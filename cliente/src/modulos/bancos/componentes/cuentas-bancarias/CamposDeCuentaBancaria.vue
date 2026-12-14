@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import CampoDeMoneda from '@/modulos/core/componentes/CampoDeMoneda.vue';
 import CampoInterruptor from '@/modulos/core/componentes/CampoInterruptor.vue';
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
@@ -42,6 +43,10 @@ const edicion = defineModel<EdicionDeCuentaBancaria>({ required: true });
       :ayuda="esTarjeta(edicion) ? TEXTOS_DE_TARJETA.numeroDeCuenta.texto : undefined"
       :error="errores.numero"
     />
+    <CampoDeMoneda v-model="edicion.moneda" :admite="!esTarjeta(edicion)" :error="errores.moneda" />
+    <p v-if="edicion.id && edicion.moneda" class="-mt-2 text-xs text-tierra-500">
+      La moneda solo se puede cambiar mientras la cuenta no tenga movimientos, ni siquiera anulados.
+    </p>
     <CamposDeTarjeta
       v-if="esTarjeta(edicion)"
       v-model="edicion"

@@ -14,6 +14,8 @@ export interface EdicionDeCheque {
   conceptoId: string | null;
   referencia: string;
   observaciones: string;
+  /** En una cuenta en moneda extranjera: confirma el tipo de cambio de un día anterior. */
+  confirmarTipoAnterior: boolean;
 }
 
 /** La ventana recién abierta, vacía, con «No negociable» marcado y «Para abono en cuenta» sin marcar. */
@@ -30,6 +32,7 @@ export function edicionDeCheque(): EdicionDeCheque {
     conceptoId: null,
     referencia: '',
     observaciones: '',
+    confirmarTipoAnterior: false,
   };
 }
 
@@ -43,4 +46,5 @@ export const datosDeEmisionDeCheque = (edicion: EdicionDeCheque): DatosDeEmision
   conceptoId: edicion.conceptoId ?? '',
   referencia: textoONulo(edicion.referencia),
   observaciones: textoONulo(edicion.observaciones),
+  ...(edicion.confirmarTipoAnterior ? { confirmarTipoAnterior: true } : {}),
 });

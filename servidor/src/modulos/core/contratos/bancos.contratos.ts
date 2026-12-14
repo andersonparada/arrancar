@@ -96,6 +96,8 @@ export interface MonedaDeLaOrden {
   monedaEsperada?: string;
   tipoDeCambio?: string;
   montoEnQuetzalesCentavos?: number;
+  /** El usuario confirmó usar el tipo anterior si Banguat no publicó el de la fecha. */
+  confirmarTipoAnterior?: boolean;
 }
 
 /** La moneda con que quedó el movimiento: la de la cuenta, el tipo usado y lo que vale en quetzales. */

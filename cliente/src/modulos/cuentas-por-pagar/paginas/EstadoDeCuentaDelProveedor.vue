@@ -33,6 +33,7 @@ const imprimir = (): void => window.print();
       v-model="r.filtros"
       :proveedores="r.proveedores.value"
       :error-del-rango="r.errorDelRango.value"
+      :monedas="estado?.monedasDelProveedor"
       :cantidad="r.cantidadDeFiltros.value"
       @quitar="r.quitarFiltros"
     />
@@ -62,7 +63,11 @@ const imprimir = (): void => window.print();
         </p>
         <ul class="grid grid-cols-1 gap-3 md:grid-cols-2 lg:hidden print:hidden">
           <li v-for="(linea, i) in estado.lineas" :key="i">
-            <TarjetaDeLineaDelEstado :linea="linea" :interna="estado.presentacion === 'interna'" />
+            <TarjetaDeLineaDelEstado
+              :linea="linea"
+              :interna="estado.presentacion === 'interna'"
+              :moneda="estado.moneda"
+            />
           </li>
         </ul>
         <div class="hidden lg:block print:block"><TablaDeEstadoDeCuenta :estado="estado" /></div>

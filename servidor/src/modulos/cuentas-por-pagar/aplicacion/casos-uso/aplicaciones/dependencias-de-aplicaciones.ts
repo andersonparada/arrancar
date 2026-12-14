@@ -11,6 +11,7 @@ import type {
   RepositorioDeDocumentos,
   UmbralDeBancarizacion,
 } from '../../puertos/puertos-de-documentos.js';
+import type { TiposDeCambioPorPagar } from '../../puertos/puertos-de-moneda.js';
 import type { TopeDeDiferenciaMenor } from '../../puertos/puertos-de-ajustes.js';
 import type { CargaInicial } from '../../puertos/puertos-de-saldos-iniciales.js';
 
@@ -27,6 +28,7 @@ export interface DependenciasDeAplicaciones {
   fechasDeEntrada: FechasDeEntrada;
   /** Para la ficha que devuelve. */
   topeDeDiferencia: TopeDeDiferenciaMenor;
+  tiposDeCambio: TiposDeCambioPorPagar;
   reloj: Reloj;
 }
 

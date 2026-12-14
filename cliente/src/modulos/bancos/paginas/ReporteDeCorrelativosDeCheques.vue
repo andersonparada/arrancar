@@ -22,7 +22,7 @@ import { VENTANAS_BANCOS } from '../textos';
 
 const ventana = VENTANAS_BANCOS.correlativosDeCheques;
 const PERMISOS_DE_INTERCAMBIO = { exportar: 'bancos.correlativos-de-cheques.exportar' };
-const { filtros, reporte, cargando, opcionesDeCuenta, opcionesDeLaChequera, exportar } =
+const { filtros, moneda, reporte, cargando, opcionesDeCuenta, opcionesDeLaChequera, exportar } =
   usarReporteDeCorrelativosDeCheques();
 
 const imprimir = (): void => window.print();
@@ -81,7 +81,7 @@ const sinRegistro = computed(() => (reporte.value ? numerosSinRegistro(reporte.v
       <p v-if="reporte.chequera.etiqueta" class="text-sm text-tierra-600 dark:text-tierra-300">
         {{ reporte.chequera.etiqueta }}
       </p>
-      <TablaDeCorrelativosDeCheques v-if="reporte.cheques.length" :cheques="reporte.cheques" />
+      <TablaDeCorrelativosDeCheques v-if="reporte.cheques.length" :cheques="reporte.cheques" :moneda="moneda" />
       <p v-else class="text-sm text-tierra-600 dark:text-tierra-300">Ningún número cumple con ese estado.</p>
       <ConteoFisicoDelPapel
         :disponibles-segun-el-sistema="reporte.conteoFisico.disponiblesSegunElSistema"

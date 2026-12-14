@@ -4,7 +4,7 @@ import { ETIQUETA_DE_CATEGORIA } from '../../composables/saldos-por-cuenta/texto
 import type { PartidaEnTransito } from '../../servicios/saldos-por-cuenta.api';
 
 /** El detalle desplegable de lo que el banco aún no ha visto. */
-defineProps<{ partidas: PartidaEnTransito[] }>();
+defineProps<{ partidas: PartidaEnTransito[]; moneda: string }>();
 
 const descripcion = (partida: PartidaEnTransito): string =>
   partida.tipo === 'cheque' ? `Cheque No. ${partida.numeroDeCheque ?? ''}` : ETIQUETA_DE_CATEGORIA[partida.categoria];
@@ -25,7 +25,7 @@ const descripcion = (partida: PartidaEnTransito): string =>
             <template v-if="partida.parteDeApertura"> — De la carga inicial</template>
           </span>
         </span>
-        <span class="whitespace-nowrap tabular-nums">{{ formatearMonto(partida.monto) }}</span>
+        <span class="whitespace-nowrap tabular-nums">{{ formatearMonto(partida.monto, moneda) }}</span>
       </li>
     </ul>
   </details>

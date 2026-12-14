@@ -26,6 +26,9 @@ type Dependencias = Pick<
 /** Una línea del pago con la retención que descuenta. */
 export interface LineaConRetencion extends LineaRevisada {
   retencionDescontadaCentavos: number;
+  /** Lo que sale de la cuenta por este cargo, en la moneda del pago, y lo que liquida en quetzales. */
+  montoPagadoCentavos: number;
+  montoEnQuetzalesCentavos: number;
 }
 
 /** Lo que el armador necesita saber del pago para avisar. */
@@ -120,8 +123,12 @@ export class ArmadorDeAvisosDelPago {
       proveedorNombre: pago.proveedorNombre,
       fecha: pago.fecha,
       umbralCentavos: await umbral.centavos(operador),
-      montoDelPagoCentavos: pago.lineas.reduce((suma, { montoCentavos }) => suma + montoCentavos, 0),
-      totalesDeLosCargosCentavos: pago.lineas.map(({ fila }) => fila.documento.totalCentavos),
+      // El umbral es en quetzales: se compara con lo liquidado y con el total fiscal de cada cargo (V-12, conservador).
+      montoDelPagoCentavos: pago.lineas.reduce(
+        (suma, { montoEnQuetzalesCentavos }) => suma + montoEnQuetzalesCentavos,
+        0,
+      ),
+      totalesDeLosCargosCentavos: pago.lineas.map(({ fila }) => fila.documento.totalEnQuetzalesCentavos),
       pagadoEnElMesCentavos: delMes.reduce((suma, { montoCentavos }) => suma + montoCentavos, 0),
       efectivoDelMes: efectos.delEfectivo,
       efectoDelPago: efectos.delPago,

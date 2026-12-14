@@ -105,9 +105,9 @@ const volver = { texto: VENTANAS_CUENTAS_POR_PAGAR.documentos.titulo, ruta: { na
     <FacturaDelSistemaAnterior :ficha="ficha" />
     <NotasDelDocumento :ficha="ficha" />
     <SeccionDeAplicaciones :ficha="ficha" @quitar="nota.quitar.abrir" />
-    <SeccionDeAjustes :ajustes="ficha.ajustes" @anular="nota.anularAjuste.abrir" />
+    <SeccionDeAjustes :ajustes="ficha.ajustes" :moneda="ficha.moneda" @anular="nota.anularAjuste.abrir" />
     <SeccionDeReintegros :reintegros="ficha.reintegros" @anular="nota.anularReintegro.abrir" />
-    <SeccionDePagosDelDocumento :pagos="ficha.pagos" />
+    <SeccionDePagosDelDocumento :pagos="ficha.pagos" :moneda="ficha.moneda" />
     <EnlacesDeLaFicha :ficha="ficha" />
 
     <VentanasDeLaNota :ficha="ficha" :acciones="nota" />

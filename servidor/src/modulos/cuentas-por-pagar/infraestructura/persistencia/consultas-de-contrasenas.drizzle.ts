@@ -59,8 +59,16 @@ function seleccionarContrasenas() {
 
 type FilaDeContrasena = Awaited<ReturnType<ReturnType<typeof seleccionarContrasenas>['limit']>>[number];
 
+function anulacionDe({ contrasena: c, ...resto }: FilaDeContrasena): ContrasenaGuardada['anulacion'] {
+  if (c.estado !== 'anulada' || c.anuladaEn === null) return null;
+  return {
+    motivo: c.motivoDeAnulacion ?? '',
+    anuladaPorNombre: nombreCompleto(resto.anuladorNombres, resto.anuladorApellidos),
+    anuladaEn: c.anuladaEn.toISOString(),
+  };
+}
+
 function aContrasenaGuardada({ contrasena: c, ...resto }: FilaDeContrasena): ContrasenaGuardada {
-  const anulada = c.estado === 'anulada' && c.anuladaEn !== null;
   return {
     id: c.id,
     proveedorId: c.proveedorId,
@@ -72,14 +80,9 @@ function aContrasenaGuardada({ contrasena: c, ...resto }: FilaDeContrasena): Con
     fechaDePago: c.fechaDePago,
     observaciones: c.observaciones,
     estado: c.estado as EstadoDeContrasena,
+    moneda: c.moneda,
     impresaEn: c.impresaEn?.toISOString() ?? null,
-    anulacion: anulada
-      ? {
-          motivo: c.motivoDeAnulacion ?? '',
-          anuladaPorNombre: nombreCompleto(resto.anuladorNombres, resto.anuladorApellidos),
-          anuladaEn: c.anuladaEn!.toISOString(),
-        }
-      : null,
+    anulacion: anulacionDe({ contrasena: c, ...resto }),
     creadoPorNombre: nombreCompleto(resto.creadorNombres, resto.creadorApellidos),
     creadoEn: c.creadoEn.toISOString(),
   };

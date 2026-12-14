@@ -18,6 +18,7 @@ import {
 import { RecibirDocumento } from '../recibir-documento.js';
 import { AnularPorAviso } from './anular-por-aviso.js';
 import { EliminarPorAviso } from './eliminar-por-aviso.js';
+import { TiposDeCambioEnMemoria } from '../../../pruebas/dobles-de-moneda.js';
 
 const PROVEEDOR = crypto.randomUUID();
 const operador = operadorDePrueba();
@@ -74,6 +75,7 @@ beforeEach(() => {
     condiciones: new CondicionesEnMemoria(),
     documentosDeCompra: new DocumentosDeCompraEnMemoria(),
     plazo: new PlazoFijo(1),
+    tiposDeCambio: new TiposDeCambioEnMemoria(),
   });
 });
 

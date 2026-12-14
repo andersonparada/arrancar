@@ -42,6 +42,12 @@ export interface TotalesDelEstado {
 
 export interface EstadoDeCuenta {
   proveedor: { id: string; nombre: string; nit: string | null };
+  /** La moneda de este estado: todos sus montos están en ella (hay uno por moneda). */
+  moneda?: string;
+  /** Las monedas en que el proveedor tiene documentos al día `hasta` (incluye quetzales). */
+  monedasDelProveedor?: string[];
+  /** En moneda extranjera: el tipo del día `hasta` y el saldo final en quetzales a ese tipo (nulo sin tipo). */
+  equivalente?: { conversion: ConversionDelCorte; saldoFinalEnQuetzales: string | null };
   presentacion: PresentacionDelEstado;
   desde: string;
   hasta: string;
@@ -58,6 +64,11 @@ export type TramoDePrescripcion = 'menos_de_1' | 'de_1_a_2' | 'de_2_a_3' | 'de_3
 /** Una nota con saldo a favor en R4. */
 export interface FilaDeSaldoAFavor {
   id: string;
+  /** La moneda de la nota: sus montos están en ella. */
+  moneda: string;
+  /** El tipo del corte y lo que vale el saldo en quetzales; nulos en quetzales o sin tipo. */
+  tipoDeCambio?: string | null;
+  equivalenteEnQuetzales?: string | null;
   proveedorId: string;
   proveedorNombre: string;
   proveedorNit: string | null;
@@ -77,10 +88,28 @@ export interface FilaDeSaldoAFavor {
   enContrasena: boolean;
 }
 
+/** Lo de una sección extranjera en quetzales al tipo del corte: nulo si no hay tipo. */
+export interface ConversionDelCorte {
+  tipoDeCambio: string | null;
+  fechaDelTipo: string | null;
+  fecha: string;
+}
+
+/** Los totales de R4 de una moneda extranjera, con el total en quetzales (nulo sin tipo). */
+export interface SaldosAFavorEnMoneda {
+  moneda: string;
+  total: string;
+  posiblementePrescrito: { cantidad: number; total: string };
+  conversion: ConversionDelCorte;
+  totalEnQuetzales: string | null;
+}
+
+/** R4: `total` y `totalesPorTramo` son solo de quetzales; cada moneda extranjera tiene los suyos en `extranjeras`. */
 export interface ReporteDeSaldosAFavor {
   corte: string;
   fechaDeInicio: string | null;
   filas: FilaDeSaldoAFavor[];
+  extranjeras?: SaldosAFavorEnMoneda[];
   totalesPorTramo: Record<TramoDePrescripcion, string>;
   total: string;
   posiblementePrescrito: { cantidad: number; total: string };
@@ -91,6 +120,10 @@ export interface ReporteDeSaldosAFavor {
 /** Una contraseña vigente con saldo y pago prometido vencido (R5). */
 export interface FilaDeContrasenaPorPagar {
   id: string;
+  /** La moneda de la contraseña: sus montos están en ella. */
+  moneda: string;
+  tipoDeCambio?: string | null;
+  equivalenteEnQuetzales?: string | null;
   numero: string;
   proveedorId: string;
   proveedorNombre: string;
@@ -106,7 +139,19 @@ export interface FilaDeContrasenaPorPagar {
   impresa: boolean;
 }
 
+/** Las sumas de R5 de una moneda extranjera, con el saldo en quetzales al tipo de hoy (nulo sin tipo). */
+export interface ContrasenasEnMoneda {
+  moneda: string;
+  cantidad: number;
+  saldo: string;
+  autorizado: string;
+  sinAutorizar: string;
+  conversion: ConversionDelCorte;
+  saldoEnQuetzales: string | null;
+}
+
 export interface ReporteDeContrasenasPorPagar {
+  extranjeras?: ContrasenasEnMoneda[];
   hoy: string;
   pagoPrometidoHasta: string;
   filas: FilaDeContrasenaPorPagar[];

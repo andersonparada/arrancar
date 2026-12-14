@@ -5,7 +5,7 @@ import type { CifrasDeSaldo, FilaDeSaldo } from '../../servicios/tipos-de-report
 import FilaDeTablaDeSaldo from './FilaDeTablaDeSaldo.vue';
 
 /** La tabla de un bloque (acreedores o deudores) con su total al pie; se desliza dentro de su tarjeta, no la página. */
-defineProps<{ filas: FilaDeSaldo[]; totales: CifrasDeSaldo; corte: string; titulo: string }>();
+defineProps<{ filas: FilaDeSaldo[]; totales: CifrasDeSaldo; corte: string; titulo: string; moneda?: string }>();
 </script>
 
 <template>
@@ -39,13 +39,14 @@ defineProps<{ filas: FilaDeSaldo[]; totales: CifrasDeSaldo; corte: string; titul
       </thead>
       <tbody class="divide-y divide-tierra-100 dark:divide-tierra-700">
         <template v-for="fila in filas" :key="fila.nit ?? fila.proveedorId ?? fila.nombre">
-          <FilaDeTablaDeSaldo :fila="fila" :corte="corte" />
+          <FilaDeTablaDeSaldo :fila="fila" :corte="corte" :moneda="moneda" />
           <template v-if="tieneFichas(fila)">
             <FilaDeTablaDeSaldo
               v-for="ficha in fila.fichas"
               :key="ficha.proveedorId ?? ficha.nombre"
               :fila="ficha"
               :corte="corte"
+              :moneda="moneda"
               ficha
             />
           </template>
@@ -55,16 +56,16 @@ defineProps<{ filas: FilaDeSaldo[]; totales: CifrasDeSaldo; corte: string; titul
         <tr>
           <th scope="row" class="px-3 py-2 text-left">Total</th>
           <td v-for="tramo in tramosDe(totales)" :key="tramo.clave" class="px-3 py-2 text-right tabular-nums">
-            {{ formatearMonto(tramo.monto) }}
+            {{ formatearMonto(tramo.monto, moneda) }}
           </td>
-          <td class="px-3 py-2 text-right tabular-nums">{{ formatearMonto(totales.totalCargos) }}</td>
-          <td class="px-3 py-2 text-right tabular-nums">{{ formatearMonto(totales.saldosAFavor) }}</td>
-          <td class="px-3 py-2 text-right tabular-nums">{{ formatearMonto(totales.saldoNeto) }}</td>
-          <td class="px-3 py-2 text-right tabular-nums">{{ formatearMonto(totales.comprometido) }}</td>
+          <td class="px-3 py-2 text-right tabular-nums">{{ formatearMonto(totales.totalCargos, moneda) }}</td>
+          <td class="px-3 py-2 text-right tabular-nums">{{ formatearMonto(totales.saldosAFavor, moneda) }}</td>
+          <td class="px-3 py-2 text-right tabular-nums">{{ formatearMonto(totales.saldoNeto, moneda) }}</td>
+          <td class="px-3 py-2 text-right tabular-nums">{{ formatearMonto(totales.comprometido, moneda) }}</td>
           <td class="px-3 py-2 text-right tabular-nums">
-            {{ totales.disponible === null ? '—' : formatearMonto(totales.disponible) }}
+            {{ totales.disponible === null ? '—' : formatearMonto(totales.disponible, moneda) }}
           </td>
-          <td class="px-3 py-2 text-right tabular-nums">{{ formatearMonto(totales.sinAutorizar) }}</td>
+          <td class="px-3 py-2 text-right tabular-nums">{{ formatearMonto(totales.sinAutorizar, moneda) }}</td>
         </tr>
       </tfoot>
     </table>

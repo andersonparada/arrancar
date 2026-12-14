@@ -8,7 +8,9 @@ import { tituloDeDocumento } from '../composables/detalles-de-documento';
 import type { CargoParaAplicar } from '../servicios/tipos';
 
 /** Un documento del proveedor en la ventana de aplicar: sus datos y el monto que se le aplica (`maximo` es lo que cabe). */
-const props = defineProps<{ cargo: CargoParaAplicar; maximo: string; error?: string }>();
+const props = defineProps<{ cargo: CargoParaAplicar; maximo: string; moneda?: string; error?: string }>();
+const etiquetaDelMonto = (): string =>
+  props.moneda && props.moneda !== 'GTQ' ? `Monto a aplicar en ${props.moneda}` : 'Monto a aplicar';
 const monto = defineModel<string>();
 const sinAutorizar = (): boolean => props.cargo.estado !== 'autorizado';
 const aplicarTodo = (): void => {
@@ -27,11 +29,11 @@ const aplicarTodo = (): void => {
     <p class="text-sm text-tierra-600 dark:text-tierra-300">
       Emisión {{ formatearFecha(cargo.fechaEmision) }}
       <template v-if="cargo.vencimiento"> · vence {{ formatearFecha(cargo.vencimiento) }}</template>
-      · debe <strong>{{ formatearMonto(cargo.saldo) }}</strong>
+      · debe <strong>{{ formatearMonto(cargo.saldo, moneda) }}</strong>
     </p>
     <div class="flex items-end gap-2">
       <div class="min-w-0 flex-1">
-        <CampoTexto v-model="monto" etiqueta="Monto a aplicar" tipo="number" paso="0.01" :error="error" />
+        <CampoTexto v-model="monto" :etiqueta="etiquetaDelMonto()" tipo="number" paso="0.01" :error="error" />
       </div>
       <BotonBase variante="secundario" :deshabilitado="maximo === '0.00'" @click="aplicarTodo">
         Todo lo que cabe

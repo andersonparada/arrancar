@@ -1,5 +1,6 @@
 import { deCentavos } from '../../../../core/compartido/dominio/centavos.js';
 import { dtoDePagoDelDocumento, dtoDeReintegro } from '../../dto/dto-de-pagos.js';
+import { aMoneda } from '../../../dominio/conversion-de-moneda.js';
 import { EFECTO_DE_LA_CAUSA } from '../../../dominio/ajustes.js';
 import { fechaMinimaDeAjuste } from '../../../dominio/reglas-de-ajuste.js';
 import type { AjusteDelDocumentoDto, FichaDelDocumentoPorPagarDto } from '../../dto/documento-por-pagar.dto.js';
@@ -15,6 +16,7 @@ import type { AjusteConDatos, ConsultasDeDocumentos, FilaDeDocumento } from '../
 /** Lo que la ficha de una nota necesita de fuera del documento: la fecha de inicio de la empresa y el tope de la diferencia menor. */
 export interface ExtrasDeFicha {
   fechaDeInicio: string | null;
+  /** El tope configurado, en quetzales; la ficha lo da en la moneda del documento, al tipo del documento. */
   topeDiferenciaMenorCentavos: number;
 }
 
@@ -54,7 +56,7 @@ export async function fichaDeUnDocumento(
       : (await consultas.pagosDe(documento.id)).map((linea) => dtoDePagoDelDocumento(linea, vista.hoy)),
     reintegros: esNota ? (await consultas.reintegrosDe(documento.id)).map(dtoDeReintegro) : [],
     fechaMinimaDeAjuste: esNota ? fechaMinimaDeAjuste(libro.fechaRecepcion, opciones.extras.fechaDeInicio) : null,
-    topeDiferenciaMenor: deCentavos(opciones.extras.topeDiferenciaMenorCentavos),
+    topeDiferenciaMenor: deCentavos(aMoneda(opciones.extras.topeDiferenciaMenorCentavos, documento)),
     anulacion: dtoDeAnulacion(fila),
     facturaAnterior: await facturaAnteriorDe(consultas, fila),
   };

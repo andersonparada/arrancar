@@ -42,6 +42,13 @@ describe('validarAjuste', () => {
     expect(() => validarAjuste(saldo, { ...datos, montoCentavos: 0 }, 2500)).toThrow(/mayor que cero/);
   });
 
+  it('en una nota en dólares los mensajes nombran la moneda del documento, no quetzales', () => {
+    const enDolares = { documento: { ...nota, moneda: 'USD' }, saldoLibreCentavos: 10000 };
+    expect(() => validarAjuste(enDolares, { ...datos, montoCentavos: 10001 }, 2500)).toThrow(/solo tiene USD 100\.00/);
+    const menor = { ...datos, causa: 'diferencia_menor', montoCentavos: 2501 };
+    expect(() => validarAjuste(enDolares, menor, 2500)).toThrow(/hasta USD 25\.00/);
+  });
+
   it('«Diferencia menor» llega hasta el tope inclusive y con tope cero no se usa', () => {
     const menor = { ...datos, causa: 'diferencia_menor', montoCentavos: 2500 };
     expect(() => validarAjuste(saldo, menor, 2500)).not.toThrow();

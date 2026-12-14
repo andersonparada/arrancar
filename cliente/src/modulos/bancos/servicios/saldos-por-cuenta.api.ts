@@ -13,6 +13,7 @@ export interface PartidaEnTransito {
   categoria: CategoriaEnTransito;
   tipo: 'credito' | 'debito' | 'cheque';
   fecha: string;
+  /** En la moneda de la cuenta. */
   monto: string;
   numeroDeCheque: number | null;
   referencia: string | null;
@@ -30,6 +31,8 @@ export interface SaldoDeCuenta {
   cuentaBancariaNombre: string;
   bancoNombre: string | null;
   numero: string;
+  /** La moneda de la cuenta: todos sus montos van en ella (nunca se suman monedas distintas). */
+  moneda: string;
   activo: boolean;
   tipo: TipoDeCuenta;
   /** Solo tarjetas de crédito. */
@@ -58,9 +61,20 @@ export interface TotalDeSaldos {
   disponible: string;
 }
 
+/** Los totales sin compensar de las cuentas de una misma moneda. */
+export interface TotalesDeUnaMoneda {
+  moneda: string;
+  bancos: TotalDeSaldos;
+  sobregiros: TotalDeSaldos;
+  tarjetas: TotalDeSaldos;
+  tarjetasConSaldoAFavor: TotalDeSaldos;
+}
+
 export interface ReporteDeSaldosPorCuenta {
   fecha: string;
   cuentas: SaldoDeCuenta[];
+  /** Los totales de cada moneda, quetzales primero; los de abajo son solo los de las cuentas en quetzales. */
+  porMoneda: TotalesDeUnaMoneda[];
   bancos: TotalDeSaldos;
   sobregiros: TotalDeSaldos;
   /** Tarjetas de crédito que se deben, sin compensar: `saldoEnLibros` es lo que se debe y `disponible`, lo que queda del límite. */

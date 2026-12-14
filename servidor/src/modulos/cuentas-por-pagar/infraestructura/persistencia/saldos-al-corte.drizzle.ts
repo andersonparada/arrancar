@@ -110,14 +110,23 @@ export class ConsultaDeSaldosAlCorte implements ConsultasDeSaldosAlCorte, Consul
     return (rows as Fila[]).map(aSaldoDeProveedor);
   }
 
+  /** Las monedas extranjeras con documentos al corte (de todos los que cuentan, sin importar la moneda pedida). */
+  async monedasExtranjerasDelCorte(base: BaseDelCorte): Promise<string[]> {
+    const { rows } = await this.transaccion.execute(sql`
+      with ${saldosAlCorte({ ...parametrosDe(base), moneda: undefined })}
+      select distinct s.moneda from saldos s where s.moneda <> 'GTQ' order by s.moneda`);
+    return (rows as Fila[]).map((fila) => String(fila.moneda));
+  }
+
+  /** Los avisos suman en quetzales (`total_en_quetzales`): un aviso no puede mezclar monedas. */
   async avisosDelCorte(base: BaseDelCorte): Promise<DatosParaAvisosDelCorte> {
     const [conteos] = (
       await this.transaccion.execute(sql`
-      with ${saldosAlCorte(parametrosDe(base))}
+      with ${saldosAlCorte({ ...parametrosDe(base), moneda: undefined })}
       select count(*) filter (where origen = 'libro_de_compras' and fecha_emision < ${base.fechaDeInicio}::date)::int as anteriores,
-             coalesce(sum(total) filter (where origen = 'libro_de_compras' and fecha_emision < ${base.fechaDeInicio}::date), 0)::text as anteriores_total,
+             coalesce(sum(total_en_quetzales) filter (where origen = 'libro_de_compras' and fecha_emision < ${base.fechaDeInicio}::date), 0)::text as anteriores_total,
              count(*) filter (where (creado_en at time zone 'America/Guatemala')::date > ${base.corte}::date)::int as tardios,
-             coalesce(sum(total) filter (where (creado_en at time zone 'America/Guatemala')::date > ${base.corte}::date), 0)::text as tardios_total
+             coalesce(sum(total_en_quetzales) filter (where (creado_en at time zone 'America/Guatemala')::date > ${base.corte}::date), 0)::text as tardios_total
         from docs`)
     ).rows as Fila[];
     return {

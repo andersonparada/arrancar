@@ -47,6 +47,7 @@ async function guardar(): Promise<void> {
         :hay-proveedor="!!nueva.edicion.proveedorId"
         :cargos-marcados="nueva.edicion.cargos"
         :notas-marcadas="nueva.edicion.notas"
+        :moneda="nueva.monedaQueRige.value"
         :error="nueva.errores.value.documentos"
         @alternar-cargo="nueva.alternarCargo"
         @alternar-nota="nueva.alternarNota"

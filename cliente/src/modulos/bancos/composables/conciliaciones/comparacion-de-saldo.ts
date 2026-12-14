@@ -1,4 +1,5 @@
 import { formatearMonto } from '@/modulos/core/utilidades/formato';
+import { MONEDA_BASE } from '@/modulos/core/utilidades/opciones-de-moneda';
 import { aCentavos, deCentavos } from '../comunes/centavos';
 
 export type ResultadoDeComparacion =
@@ -32,9 +33,9 @@ export function compararSaldo(escrito: string | null, calculado: string): Result
  * Lo que dice la pantalla cuando no coincide: el monto siempre positivo y hacia qué lado está el banco.
  * `diferencia` es calculado menos transcrito: si es positiva, el estado de cuenta muestra menos.
  */
-export function textoDeDiferencia(diferencia: string): string {
+export function textoDeDiferencia(diferencia: string, moneda = MONEDA_BASE): string {
   const centavos = aCentavos(diferencia);
-  const monto = formatearMonto(deCentavos(Math.abs(centavos)));
+  const monto = formatearMonto(deCentavos(Math.abs(centavos)), moneda);
   const lado = centavos > 0 ? 'menos' : 'más';
   return `Difiere en ${monto}: el estado de cuenta muestra ${monto} ${lado} que el saldo calculado. Revise las marcas o registre la nota que falte.`;
 }

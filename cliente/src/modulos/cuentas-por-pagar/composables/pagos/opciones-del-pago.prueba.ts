@@ -38,7 +38,7 @@ describe('cuentas para filtrar las notas', () => {
 describe('proveedores del pago', () => {
   beforeEach(() => setActivePinia(createPinia()));
 
-  const base = { proveedorId: 'p', nombre: 'Agro', nit: null, contrasenas: 1 };
+  const base = { proveedorId: 'p', nombre: 'Agro', nit: null, contrasenas: 1, monedas: ['GTQ'] };
 
   it('dice lo disponible solo si parte está comprometida', () => {
     const [con] = opcionesDeProveedores([{ ...base, porPagar: '1000.00', disponible: '700.00' }]);
@@ -56,6 +56,7 @@ describe('proveedor elegido en el selector', () => {
     porPagar: '1.00',
     disponible: '1.00',
     contrasenas: 0,
+    monedas: ['GTQ'],
   });
 
   it('no lo repite si la lista ya trae al mismo proveedor como otro objeto', () => {
@@ -94,5 +95,21 @@ describe('formas de pago disponibles', () => {
   it('las dos formas de apertura solo se ofrecen si el proveedor tiene saldos iniciales', () => {
     expect(formasDisponibles(todos, [delLibro])).toEqual(['cheque', 'nota_de_debito', 'tarjeta', 'nota_ligada']);
     expect(formasDisponibles(todos, null)).toContain('cheque_de_apertura');
+  });
+});
+
+describe('formas de pago con cargos en moneda extranjera', () => {
+  const puede = () => true;
+  const inicialEnDolares = cargoDeEjemplo('i', { origen: 'saldo_inicial', moneda: 'USD', tipoDeCambio: '7.80' });
+  const inicialEnQuetzales = cargoDeEjemplo('q', { origen: 'saldo_inicial' });
+
+  it('no ofrece el cheque de apertura si los saldos iniciales son en dólares, pero sí la cuenta de apertura', () => {
+    const formas = formasDisponibles(puede, [inicialEnDolares]);
+    expect(formas).not.toContain('cheque_de_apertura');
+    expect(formas).toContain('cuenta_de_apertura');
+  });
+
+  it('ofrece el cheque de apertura si hay un saldo inicial en quetzales', () => {
+    expect(formasDisponibles(puede, [inicialEnDolares, inicialEnQuetzales])).toContain('cheque_de_apertura');
   });
 });

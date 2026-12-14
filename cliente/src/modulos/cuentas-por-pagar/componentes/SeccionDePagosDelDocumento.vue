@@ -9,7 +9,7 @@ import type { PagoDelDocumento } from '../servicios/tipos';
 import SeccionDeFicha from './SeccionDeFicha.vue';
 
 /** Lo que los pagos entregaron a este cargo, vigentes y anulados; cada uno lleva a su ficha. */
-const props = defineProps<{ pagos: PagoDelDocumento[] }>();
+const props = defineProps<{ pagos: PagoDelDocumento[]; moneda?: string }>();
 const hayVigentes = computed(() => props.pagos.some(({ estado }) => estado === 'vigente'));
 </script>
 
@@ -36,14 +36,16 @@ const hayVigentes = computed(() => props.pagos.some(({ estado }) => estado === '
             <span class="block text-xs text-tierra-500">
               {{ formatearFecha(pago.fecha) }}
               <template v-if="Number(pago.retencionDescontada) > 0">
-                · Descontó {{ formatearMonto(pago.retencionDescontada) }} de retención
+                · Descontó {{ formatearMonto(pago.retencionDescontada, moneda) }} de retención
               </template>
             </span>
           </p>
           <span class="flex flex-wrap items-center gap-2">
             <InsigniaBase v-if="pago.estado === 'anulado'" tono="rojo">Anulado</InsigniaBase>
             <InsigniaBase v-else-if="pago.comprometido" tono="trigo">Posfechado</InsigniaBase>
-            <strong :class="{ 'line-through': pago.estado === 'anulado' }">{{ formatearMonto(pago.monto) }}</strong>
+            <strong :class="{ 'line-through': pago.estado === 'anulado' }">{{
+              formatearMonto(pago.monto, moneda)
+            }}</strong>
           </span>
         </TarjetaBase>
       </li>

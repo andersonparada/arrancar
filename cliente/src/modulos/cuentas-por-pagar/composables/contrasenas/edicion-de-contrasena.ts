@@ -62,6 +62,22 @@ export function documentosMarcados(
   };
 }
 
+/**
+ * La moneda que rige lo que se marca: la fija (la de la contraseña a la que se agrega) o la del primer documento marcado;
+ * `null` si todavía no hay ninguno. Una contraseña es de una sola moneda (PU-12).
+ */
+export function monedaQueRige(marcados: DocumentosMarcados, fija?: string | null): string | null {
+  return fija ?? marcados.cargos[0]?.moneda ?? marcados.notas[0]?.moneda ?? null;
+}
+
+/** Lo que se puede marcar con la moneda que rige: sin moneda que rija, todo. */
+export const delaMoneda = <T extends { moneda: string }>(documentos: readonly T[], rige: string | null): T[] =>
+  rige === null ? [...documentos] : documentos.filter(({ moneda }) => moneda === rige);
+
+/** Qué moneda usar al «marcar todas»: la que rige o, si nada está marcado, la del primer cargo ofrecido. */
+export const monedaParaMarcarTodo = (rige: string | null, disponibles: DocumentosDisponibles): string | null =>
+  rige ?? disponibles.cargos[0]?.moneda ?? disponibles.notas[0]?.moneda ?? null;
+
 /** Alterna un id dentro de una lista de marcados, sin repetirlo. */
 export const alternarMarca = (marcados: readonly string[], id: string): string[] =>
   marcados.includes(id) ? marcados.filter((marcado) => marcado !== id) : [...marcados, id];
@@ -78,6 +94,8 @@ export function fechaDePagoSugerida(cargos: readonly CargoDeContrasena[], fecha:
 }
 
 export interface TotalesDeLaContrasena {
+  /** La moneda de todos los montos. */
+  moneda: string;
   total: string;
   retenciones: string;
   /** Lo que los cargos ya traen rebajado (notas aplicadas antes, y en un saldo inicial, lo anterior a la fecha de inicio). */
@@ -95,6 +113,7 @@ export function totalesDeLaContrasena(
 ): TotalesDeLaContrasena {
   const aplicado = reparto.aplicaciones.reduce((suma, aplicacion) => suma + aplicacion.centavos, 0);
   return {
+    moneda: monedaQueRige(marcados) ?? 'GTQ',
     total: textoDeCentavos(sumaDe(marcados.cargos.map((cargo) => cargo.total))),
     retenciones: textoDeCentavos(sumaDe(marcados.cargos.map((cargo) => cargo.retenciones))),
     rebajadoAntes: textoDeCentavos(sumaDe(marcados.cargos.map((cargo) => cargo.rebajado))),
@@ -173,6 +192,8 @@ export function resumenDeContrasena(marcados: DocumentosMarcados, totales: Total
   const cuantos = marcados.cargos.length + marcados.notas.length;
   const documentos = cuantos === 1 ? '1 documento' : `${cuantos} documentos`;
   const notas =
-    centavosOCero(totales.notasAplicadas) > 0 ? `, con ${formatearMonto(totales.notasAplicadas)} de notas a favor` : '';
-  return `Se creará una contraseña con ${documentos}${notas}. Se prometerá pagar ${formatearMonto(totales.saldo)}.`;
+    centavosOCero(totales.notasAplicadas) > 0
+      ? `, con ${formatearMonto(totales.notasAplicadas, totales.moneda)} de notas a favor`
+      : '';
+  return `Se creará una contraseña con ${documentos}${notas}. Se prometerá pagar ${formatearMonto(totales.saldo, totales.moneda)}.`;
 }

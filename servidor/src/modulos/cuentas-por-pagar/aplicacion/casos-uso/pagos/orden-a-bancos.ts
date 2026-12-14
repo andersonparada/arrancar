@@ -1,7 +1,9 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { LineaDeConcepto } from '../../../../core/contratos/bancos.contratos.js';
+import type { MonedaDeLaOrden } from '../../../../core/contratos/bancos.contratos.js';
 import type { MovimientoCreado, PagosEnBancos } from '../../puertos/puertos-de-pagos.js';
 import type { LineaRevisada } from './dependencias-de-pagos.js';
+import type { MonedaDelPago } from '../../../dominio/moneda-del-pago.js';
 import type { PeticionDePago } from './peticion-de-pago.js';
 
 /** El módulo que origina los movimientos de Bancos. */
@@ -19,12 +21,23 @@ export function repartoPorActivo(totalCentavos: number, deActivoCentavos: number
   return conceptos.filter(({ montoCentavos }) => montoCentavos > 0);
 }
 
-/** El reparto del cheque, la nota o el cargo de tarjeta de un pago según sus cargos. */
-export function conceptosDelPago(lineas: readonly LineaRevisada[]): LineaDeConcepto[] {
+/** Un cargo del pago con lo que sale de la cuenta por él, en la moneda de la cuenta (la del movimiento de Bancos). */
+export type LineaDelReparto = Pick<LineaRevisada, 'fila'> & { montoPagadoCentavos: number };
+
+/** Los cargos del pago con lo que sale de la cuenta por cada uno (en el orden de las líneas de la moneda del pago). */
+export function lineasDelReparto(
+  lineas: readonly LineaRevisada[],
+  { lineas: convertidas }: Pick<MonedaDelPago, 'lineas'>,
+): LineaDelReparto[] {
+  return lineas.map(({ fila }, i) => ({ fila, montoPagadoCentavos: convertidas[i]!.montoPagadoCentavos }));
+}
+
+/** El reparto del cheque, la nota o el cargo de tarjeta de un pago según sus cargos, en la moneda del movimiento. */
+export function conceptosDelPago(lineas: readonly LineaDelReparto[]): LineaDeConcepto[] {
   const deActivo = lineas
     .filter(({ fila }) => fila.documento.tieneActivoFijo)
-    .reduce((suma, { montoCentavos }) => suma + montoCentavos, 0);
-  const total = lineas.reduce((suma, { montoCentavos }) => suma + montoCentavos, 0);
+    .reduce((suma, { montoPagadoCentavos }) => suma + montoPagadoCentavos, 0);
+  const total = lineas.reduce((suma, { montoPagadoCentavos }) => suma + montoPagadoCentavos, 0);
   return repartoPorActivo(total, deActivo);
 }
 
@@ -32,7 +45,10 @@ export function conceptosDelPago(lineas: readonly LineaRevisada[]): LineaDeConce
 export interface DatosParaBancos {
   pagoId: string;
   fecha: string;
+  /** En la moneda de la cuenta. */
   montoCentavos: number;
+  /** La moneda que se espera de la cuenta y, si se cruza hacia una cuenta extranjera, lo acordado. */
+  moneda?: MonedaDeLaOrden;
   beneficiario: string;
   conceptos: LineaDeConcepto[];
 }

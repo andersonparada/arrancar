@@ -21,9 +21,9 @@ const enlaceA = (id: string) => ({ name: 'cuentas-por-pagar.documentos.ficha', p
             {{ tituloDeDocumento(nota) }}
           </RouterLink>
           <span class="text-tierra-600 dark:text-tierra-300">
-            {{ formatearFecha(nota.fechaEmision) }} · {{ formatearMonto(nota.total) }}
+            {{ formatearFecha(nota.fechaEmision) }} · {{ formatearMonto(nota.total, ficha.moneda) }}
             <template v-if="nota.tipo === 'nota_de_credito'">
-              · rebajó {{ formatearMonto(nota.aplicadoAEsteDocumento) }}
+              · rebajó {{ formatearMonto(nota.aplicadoAEsteDocumento, ficha.moneda) }}
             </template>
           </span>
           <InsigniaBase :tono="tonoDeEstado(nota.estado)">{{ textoDeEstado(nota.estado) }}</InsigniaBase>

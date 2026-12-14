@@ -32,6 +32,7 @@ import {
   type FilaExportadaDeSaldosAFavor,
 } from '../http/saldos-a-favor.columnas.js';
 import { CargaInicialEnMediador } from '../infraestructura/carga-inicial-en-mediador.js';
+import { TiposDeCambioEnElNucleo } from '../infraestructura/monedas-en-mediador.js';
 import { ConsultaDeSaldosAlCorte } from '../infraestructura/persistencia/saldos-al-corte.drizzle.js';
 
 const noSeImporta = () => {
@@ -97,6 +98,7 @@ export function rutasDeReportesDeProveedorComponidas(): FastifyPluginAsync {
     reloj,
     cargaInicial: new CargaInicialEnMediador(),
     consultas,
+    tipos: new TiposDeCambioEnElNucleo(),
     consultasDeProveedor: consultas,
   };
   const reportes: Reportes = {

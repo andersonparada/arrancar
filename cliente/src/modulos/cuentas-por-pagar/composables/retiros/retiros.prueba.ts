@@ -221,6 +221,7 @@ describe('opciones', () => {
           nombre: 'Monetaria',
           bancoNombre: null,
           numero: '1',
+          moneda: 'GTQ',
           saldoCentavos: 0,
           chequeras: chequeras.map((c) => ({ ...c, serie: null, siguienteChequeId: null })),
         },

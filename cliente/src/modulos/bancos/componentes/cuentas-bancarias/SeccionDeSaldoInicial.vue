@@ -28,7 +28,7 @@ const { datos: saldo, cargando } = usarResumenDeSaldoInicial(props.cuentaBancari
         </div>
         <div>
           <dt class="text-xs text-tierra-500">Saldo en libros al corte</dt>
-          <dd class="font-medium tabular-nums">{{ formatearMonto(saldo.saldoEnLibrosAlCorte) }}</dd>
+          <dd class="font-medium tabular-nums">{{ formatearMonto(saldo.saldoEnLibrosAlCorte, saldo.moneda) }}</dd>
         </div>
       </dl>
       <RouterLink

@@ -13,6 +13,8 @@ export const MAXIMO_DE_LA_REFERENCIA = 100;
 /** Lo que se ve y se escribe en la ventana de aplicar; `montos` va por id de cargo, vacío es «nada». */
 export interface EdicionDeAplicacion {
   abierta: boolean;
+  /** La moneda de la nota y de los cargos: todos los montos están en ella. */
+  moneda: string;
   saldoLibre: string;
   fechaMinima: string | null;
   /** El umbral de bancarización de la empresa, con dos decimales. */
@@ -27,6 +29,7 @@ export interface EdicionDeAplicacion {
 
 export const edicionDeAplicacionVacia = (): EdicionDeAplicacion => ({
   abierta: false,
+  moneda: 'GTQ',
   saldoLibre: '0.00',
   fechaMinima: null,
   umbral: '0.00',
@@ -52,6 +55,7 @@ export function edicionDeAplicacion(
 ): EdicionDeAplicacion {
   return {
     abierta: true,
+    moneda: datos.moneda,
     saldoLibre: datos.saldoLibre,
     fechaMinima: datos.fechaMinima,
     umbral: datos.umbralDeBancarizacion,
@@ -106,18 +110,20 @@ export function origenDeLaFechaDeAplicacion(edicion: EdicionDeAplicacion): Orige
 export const tocaBancarizacion = (edicion: EdicionDeAplicacion): boolean =>
   cargosElegidos(edicion).some((cargo) => cargo.sobreUmbralDeBancarizacion);
 
-function errorDelMonto(texto: string | number, cargo: CargoParaAplicar): string | null {
+function errorDelMonto(texto: string | number, cargo: CargoParaAplicar, moneda: string): string | null {
   if (!String(texto).trim()) return null;
   const centavos = centavosDe(texto);
   if (centavos === null || centavos <= 0) return 'Escriba un monto mayor que cero, con hasta dos decimales.';
-  return centavos > centavosDelMonto(cargo.saldo) ? `El documento solo debe ${formatearMonto(cargo.saldo)}.` : null;
+  return centavos > centavosDelMonto(cargo.saldo)
+    ? `El documento solo debe ${formatearMonto(cargo.saldo, moneda)}.`
+    : null;
 }
 
 /** Errores por campo antes de molestar al servidor; las claves de los montos son `monto-<cargoId>`. */
 export function erroresDeAplicacion(edicion: EdicionDeAplicacion, hoy: string): Record<string, string> {
   const errores: Record<string, string> = {};
   for (const cargo of edicion.cargos) {
-    const error = errorDelMonto(edicion.montos[cargo.id] ?? '', cargo);
+    const error = errorDelMonto(edicion.montos[cargo.id] ?? '', cargo, edicion.moneda);
     if (error) errores[`monto-${cargo.id}`] = error;
   }
   Object.assign(errores, erroresDeLaFecha(edicion, hoy), erroresDelTotal(edicion));
@@ -130,7 +136,7 @@ function erroresDelTotal(edicion: EdicionDeAplicacion): Record<string, string> {
   if (cargosElegidos(edicion).length === 0) return { total: 'Escriba el monto de al menos un documento.' };
   return restanteDeLaNota(edicion) < 0
     ? {
-        total: `Lo escrito pasa del saldo a favor de la nota (${formatearMonto(edicion.saldoLibre)}). Baje algún monto.`,
+        total: `Lo escrito pasa del saldo a favor de la nota (${formatearMonto(edicion.saldoLibre, edicion.moneda)}). Baje algún monto.`,
       }
     : {};
 }
@@ -176,8 +182,9 @@ export function erroresDelServidor(
 /** Lo que va a pasar, para leerlo antes de confirmar. */
 export function resumenDeAplicacion(edicion: EdicionDeAplicacion): string {
   const cuantos = cargosElegidos(edicion).length;
-  const total = formatearMonto(textoDeCentavos(totalAplicado(edicion)));
+  const total = formatearMonto(textoDeCentavos(totalAplicado(edicion)), edicion.moneda);
   const sobra = restanteDeLaNota(edicion);
-  const queda = sobra > 0 ? ` A la nota le quedan ${formatearMonto(textoDeCentavos(sobra))} a favor.` : '';
+  const queda =
+    sobra > 0 ? ` A la nota le quedan ${formatearMonto(textoDeCentavos(sobra), edicion.moneda)} a favor.` : '';
   return `Se aplicarán ${total} a ${cuantos === 1 ? '1 documento' : `${cuantos} documentos`}.${queda}`;
 }

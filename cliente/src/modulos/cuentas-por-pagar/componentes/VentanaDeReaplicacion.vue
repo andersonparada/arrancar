@@ -14,6 +14,8 @@ import { MAXIMO_DEL_MOTIVO } from '../textos';
 defineProps<{
   numero: string;
   monto: string;
+  /** La moneda de los cargos: `monto` y lo que admite cada documento están en ella. */
+  moneda: string;
   candidatos: CandidatoDeReaplicacion[];
   textoDeLaSuma: string;
   errores: Record<string, string>;
@@ -31,8 +33,8 @@ const escribir = (id: string, valor: string | number | null | undefined): void =
   <VentanaModal :abierta="edicion.abierta" :titulo="`Reaplicar el pago ${numero}`" ancha @cerrar="emit('cerrar')">
     <form id="form-reaplicar-pago" class="space-y-4" novalidate @submit.prevent="emit('guardar')">
       <p class="text-sm">
-        Reparta los {{ formatearMonto(monto) }} del pago entre los documentos del proveedor. El dinero, la fecha y el
-        cheque no cambian: solo cambia a qué documentos se aplica.
+        Reparta los {{ formatearMonto(monto, moneda) }} del pago entre los documentos del proveedor. El dinero, la fecha
+        y el cheque no cambian: solo cambia a qué documentos se aplica.
       </p>
       <p v-if="cargando" class="text-sm text-tierra-500" role="status">Buscando los documentos del proveedor…</p>
       <ul v-else class="space-y-2">
@@ -45,7 +47,7 @@ const escribir = (id: string, valor: string | number | null | undefined): void =
             <p class="font-medium">{{ candidato.titulo }}</p>
             <p class="text-xs text-tierra-600 dark:text-tierra-300">
               Contraseña {{ candidato.contrasenaNumero }} · admite hasta
-              {{ formatearMonto(textoDeCentavos(candidato.disponible)) }}
+              {{ formatearMonto(textoDeCentavos(candidato.disponible), moneda) }}
             </p>
           </div>
           <CampoTexto

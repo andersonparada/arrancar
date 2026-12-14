@@ -8,6 +8,8 @@ import { textoDeCentavos } from '../composables/dinero';
 import { claveDeProveedor } from '../composables/pagos/errores-del-reparto';
 import {
   agregarContrasena,
+  avisoDeMonedaExtranjera,
+  datosPagablesEnEfectivo,
   lineasDelProveedor,
   quitarContrasena,
   totalDelProveedor,
@@ -28,6 +30,8 @@ defineEmits<{ quitar: [] }>();
 const idDelCuerpo = useId();
 const total = computed(() => formatearMonto(textoDeCentavos(totalDelProveedor(proveedor.value))));
 const cuantos = computed(() => lineasDelProveedor(proveedor.value).length);
+const soloQuetzales = computed(() => (proveedor.value.datos ? datosPagablesEnEfectivo(proveedor.value.datos) : null));
+const avisoDeMoneda = computed(() => avisoDeMonedaExtranjera(proveedor.value));
 const aviso = computed(() => avisoDeUmbral(proveedor.value));
 const explicacion = computed(() => explicacionDeBancarizacion(proveedor.value));
 const alternar = (): void => {
@@ -80,9 +84,16 @@ const alternar = (): void => {
         >
           {{ errores[claveDeProveedor(proveedor.proveedorId, 'sinMonto')] }}
         </p>
+        <p
+          v-if="avisoDeMoneda"
+          class="rounded-lg bg-trigo-50 p-2 text-sm text-trigo-900 dark:bg-trigo-900/30 dark:text-trigo-100"
+          role="status"
+        >
+          {{ avisoDeMoneda }}
+        </p>
         <CargosDelPago
           v-model="proveedor.edicion"
-          :datos="proveedor.datos"
+          :datos="soloQuetzales ?? proveedor.datos"
           :errores="errores"
           :puede-saldar="puedeSaldar"
           @agregar="agregarContrasena(proveedor, $event)"
