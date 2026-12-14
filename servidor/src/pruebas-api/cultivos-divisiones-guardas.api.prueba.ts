@@ -148,6 +148,40 @@ describe('el reparto de la bolsa con una división vigente', () => {
   });
 });
 
+describe('la bolsa de un mes anterior a la división, con otro ciclo en la localidad', () => {
+  it('el origen cuenta con el área de antes de dividir y el otro ciclo recibe lo que le toca', async () => {
+    const { localidadId, parcelaId, cicloId } = await cicloDividido();
+    const escenario = { ...e.siembras, localidadId };
+    const otraParcelaId = await crearParcelaSembrable(escenario, { codigo: `DG-O${contador}`, uso: 'cultivo_anual' });
+    const otro = await propietario().post(
+      RUTA_DE_CICLOS,
+      cuerpoDeCiclo(escenario, otraParcelaId, {
+        codigo: `DVG-O${contador}`,
+        fechaDeSiembraPlaneada: '2026-02-01',
+        parcelas: [{ parcelaId: otraParcelaId, cantidad: '4000', unidad: 'm2' }],
+      }),
+    );
+    expect(otro.estado, JSON.stringify(otro.cuerpo)).toBe(201);
+    expect((await asignar(otro.cuerpo.id, '10')).estado).toBe(201);
+    await dividir(cicloId, cuerpoDeDivision(parcelaId));
+    const { lineaId } = await registrarFactura(e, { fechaEmision: FECHA_DEL_COSTO, fechaRecepcion: FECHA_DEL_COSTO });
+    const bolsa = cuerpoDeAsignacion(e, {
+      origen: 'linea_de_compra',
+      origenId: lineaId,
+      monto: '100',
+      cicloId: null,
+      localidadId,
+    });
+    expect((await propietario().post(RUTA_DE_ASIGNACIONES, bolsa)).estado).toBe(201);
+
+    const ruta = `/api/cultivos/repartos/propuesta?localidadId=${localidadId}&mes=2026-06-01`;
+    const lineas = (await propietario().get(ruta)).cuerpo.lineas as Array<{ cicloId: string; baseCalculada: string }>;
+    const baseDe = (id: string) => lineas.find((linea) => linea.cicloId === id)?.baseCalculada;
+    expect(lineas, JSON.stringify(lineas)).toHaveLength(2);
+    expect(baseDe(cicloId)).toBe(baseDe(otro.cuerpo.id));
+  });
+});
+
 describe('anular un ciclo que es parte de una división vigente', () => {
   it('se rechaza en el origen y en el nuevo aunque no tengan costos; anulada la división, el origen se anula', async () => {
     const { parcelaId, cicloId } = await cicloSinCosto();
