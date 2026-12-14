@@ -19,6 +19,27 @@ const FAMILIAS_DE_FACTURA_DE_VENTA: TipoDeDocumento[] = [
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
+/** Busca la factura de venta vigente con esa autorización FEL. */
+async function buscarFacturaVigente(autorizacion: string) {
+  const [fila] = await transaccionEnCurso()
+    .select({
+      documentoId: documentos.id,
+      fechaEmision: documentos.fechaEmision,
+      cliente: documentos.nombreReceptor,
+      total: documentos.total,
+      moneda: documentos.moneda,
+    })
+    .from(documentos)
+    .where(
+      and(
+        eq(documentos.autorizacionFel, autorizacion),
+        eq(documentos.estado, 'vigente'),
+        inArray(documentos.tipo, FAMILIAS_DE_FACTURA_DE_VENTA),
+      ),
+    );
+  return fila;
+}
+
 /**
  * Atiende por el mediador la orden de Ganadería: buscar un documento de venta vigente por su número de autorización
  * FEL para ligarlo a una venta de ganado. Solo lee; no tiene ruta HTTP ni pide permiso propio (lo exige la ruta de la
@@ -27,22 +48,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export function atenderOrdenesDeGanaderia(): FastifyPluginAsync {
   mediador.atender('libro-de-ventas', 'libro-de-ventas.buscar_autorizacion', async ({ autorizacion }) => {
     if (!UUID.test(autorizacion)) return null;
-    const [fila] = await transaccionEnCurso()
-      .select({
-        documentoId: documentos.id,
-        fechaEmision: documentos.fechaEmision,
-        cliente: documentos.nombreReceptor,
-        total: documentos.total,
-        moneda: documentos.moneda,
-      })
-      .from(documentos)
-      .where(
-        and(
-          eq(documentos.autorizacionFel, autorizacion),
-          eq(documentos.estado, 'vigente'),
-          inArray(documentos.tipo, FAMILIAS_DE_FACTURA_DE_VENTA),
-        ),
-      );
+    const fila = await buscarFacturaVigente(autorizacion);
     if (!fila) return null;
     return {
       documentoId: fila.documentoId,
