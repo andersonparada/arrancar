@@ -120,6 +120,13 @@
       "when": 1796875849459,
       "tag": "0016_cu6_funciones",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1796883120531,
+      "tag": "0017_cu6d_division_de_ciclos",
+      "breakpoints": true
     }
   ]
 }

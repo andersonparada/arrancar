@@ -80,6 +80,9 @@ export const RESTRICCIONES_DE_CULTIVOS: Readonly<Record<string, RestriccionDePri
   // Los repartos se anulan, y sus líneas solo se agregan.
   'cultivos.repartos': { sin: ['delete'], actualizarSolo: COLUMNAS_DE_ANULACION },
   'cultivos.lineas_de_reparto': { sin: ['update', 'delete'] },
+  // Las divisiones se anulan, y sus renglones solo se agregan.
+  'cultivos.divisiones_de_ciclo': { sin: ['delete'], actualizarSolo: COLUMNAS_DE_ANULACION },
+  'cultivos.renglones_de_division': { sin: ['update', 'delete'] },
   // Nadie borra un ciclo ni una plantación con la aplicación (CU-3 suma las funciones que lo hacen con sus comprobaciones);
   // la identidad no se edita (§5.18, S-10).
   'cultivos.plantaciones': { sin: ['delete'], actualizarSolo: COLUMNAS_EDITABLES_DE_PLANTACIONES },
