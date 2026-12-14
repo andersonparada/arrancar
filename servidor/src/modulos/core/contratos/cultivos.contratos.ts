@@ -58,8 +58,57 @@ export interface DatosDeInsumosRecalculados extends BaseDeEventoDeCultivos {
   tratamiento: 'al_ciclo' | 'a_variacion';
 }
 
+/**
+ * Un costo de una compra o de un movimiento de Bancos se asignó a un ciclo o a la bolsa común de la localidad. Contabilidad
+ * lo reclasifica del gasto a «en proceso» (o a la bolsa); lleva el concepto de gasto o el bancario según el origen.
+ */
+export interface DatosDeCostoAsignado extends Omit<BaseDeEventoDeCultivos, 'cicloId' | 'cultivoId' | 'claseDeCiclo'> {
+  cicloId: string | null;
+  cultivoId: string | null;
+  claseDeCiclo: string | null;
+  asignacionId: string;
+  origen: 'linea_de_compra' | 'movimiento_bancario';
+  conceptoDeGastoId: string | null;
+  conceptoBancarioId: string | null;
+  aBolsa: boolean;
+  montoCentavos: number;
+}
+
+/** Lo que recibió un ciclo del reparto de la bolsa. */
+export interface LineaDeRepartoDeEvento {
+  cicloId: string;
+  cultivoId: string;
+  claseDeCiclo: string;
+  montoCentavos: number;
+}
+
+/**
+ * El reparto de la bolsa común de una localidad en un mes. Contabilidad pasa de `costos_agricolas_por_distribuir` a
+ * «en proceso» (o «en formación») de cada ciclo, y lo no absorbido a `costos_agricolas_no_absorbidos` (§9.3). El de
+ * cierre (`deCierre`) no tiene líneas: todo va a gasto.
+ */
+export interface DatosDeReparto {
+  empresaId: string;
+  localidadId: string;
+  repartoId: string;
+  /** El primer día del mes repartido. */
+  mes: string;
+  fecha: string;
+  deCierre: boolean;
+  noAbsorbidoCentavos: number;
+  lineas: LineaDeRepartoDeEvento[];
+}
+
 declare module '../eventos/bus-eventos.js' {
   interface EventosDominio {
+    /** Se asignó un costo del libro o de Bancos a un ciclo o a la bolsa común. */
+    'cultivos.costo_asignado': DatosDeCostoAsignado;
+    /** Se repartió la bolsa común de una localidad en un mes: una parte a cada ciclo y lo no absorbido, a gasto. */
+    'cultivos.reparto_registrado': DatosDeReparto;
+    /** Se anuló el reparto: compensa a `reparto_registrado`. */
+    'cultivos.reparto_anulado': DatosDeReparto;
+    /** Se anuló la asignación: compensa a `costo_asignado`. */
+    'cultivos.asignacion_anulada': DatosDeCostoAsignado;
     /** Una labor devengó jornales contra «Jornales por pagar» (el pago en Bancos o Caja chica lo cancela). */
     'cultivos.jornales_devengados': DatosDeJornales;
     /** Se anuló la labor: compensa a `jornales_devengados`. */

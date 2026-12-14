@@ -75,6 +75,11 @@ export const RESTRICCIONES_DE_CULTIVOS: Readonly<Record<string, RestriccionDePri
   'cultivos.recalculos_de_insumos': { sin: ['update', 'delete'] },
   // Una aplicación solo se anula; `costo_total` no está entre las columnas: solo lo cambia la función del recálculo (S-10 d).
   'cultivos.aplicaciones': { sin: ['delete'], actualizarSolo: COLUMNAS_DE_ANULACION },
+  // Lo mismo para lo asignado desde el libro y Bancos.
+  'cultivos.asignaciones': { sin: ['delete'], actualizarSolo: COLUMNAS_DE_ANULACION },
+  // Los repartos se anulan, y sus líneas solo se agregan.
+  'cultivos.repartos': { sin: ['delete'], actualizarSolo: COLUMNAS_DE_ANULACION },
+  'cultivos.lineas_de_reparto': { sin: ['update', 'delete'] },
   // Nadie borra un ciclo ni una plantación con la aplicación (CU-3 suma las funciones que lo hacen con sus comprobaciones);
   // la identidad no se edita (§5.18, S-10).
   'cultivos.plantaciones': { sin: ['delete'], actualizarSolo: COLUMNAS_EDITABLES_DE_PLANTACIONES },

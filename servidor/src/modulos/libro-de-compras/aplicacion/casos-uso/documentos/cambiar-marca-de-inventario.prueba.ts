@@ -41,6 +41,7 @@ const linea = (cambios: Partial<LineaParaMarcar> = {}): LineaParaMarcar => ({
 let marcas: MarcasEnMemoria;
 let auditoria: AuditoriaEnMemoria;
 let caso: CambiarMarcaDeInventario;
+let avisados: string[];
 const pedido = (esInventario: boolean, motivo = 'Era gasto') => ({
   lineaId: 'l1',
   documentoId: 'd1',
@@ -51,7 +52,13 @@ const pedido = (esInventario: boolean, motivo = 'Era gasto') => ({
 beforeEach(() => {
   marcas = new MarcasEnMemoria();
   auditoria = new AuditoriaEnMemoria();
-  caso = new CambiarMarcaDeInventario({ unidadDeTrabajo: new UnidadDeTrabajoEnMemoria(), marcas, auditoria });
+  avisados = [];
+  caso = new CambiarMarcaDeInventario({
+    unidadDeTrabajo: new UnidadDeTrabajoEnMemoria(),
+    marcas,
+    auditoria,
+    avisos: { avisarPorMarcar: async (_operador, aviso) => void avisados.push(aviso.lineaId) },
+  });
 });
 
 describe('cambiar la marca de inventario de una línea', () => {
@@ -79,6 +86,36 @@ describe('cambiar la marca de inventario de una línea', () => {
 
     expect(marcas.lineas.get('l1')!.esInventario).toBe(true);
     expect(auditoria.acciones()).toEqual(['libro-de-compras.documentos:corregir']);
+  });
+
+  it('avisa antes de poner la marca y, si el aviso la rechaza, no cambia nada', async () => {
+    marcas.lineas.set('l1', linea({ esInventario: false }));
+    const veto = new Error('costeada');
+    const vetado = new CambiarMarcaDeInventario({
+      unidadDeTrabajo: new UnidadDeTrabajoEnMemoria(),
+      marcas,
+      auditoria,
+      avisos: {
+        avisarPorMarcar: async () => {
+          throw veto;
+        },
+      },
+    });
+
+    await caso.ejecutar(operador, pedido(true));
+    marcas.lineas.set('l1', linea({ esInventario: false }));
+    await expect(vetado.ejecutar(operador, pedido(true))).rejects.toBe(veto);
+
+    expect(avisados).toEqual(['l1']);
+    expect(marcas.lineas.get('l1')!.esInventario).toBe(false);
+  });
+
+  it('quitar la marca no avisa', async () => {
+    marcas.lineas.set('l1', linea({ esInventario: true }));
+
+    await caso.ejecutar(operador, pedido(false));
+
+    expect(avisados).toEqual([]);
   });
 
   it('sin cambio real no escribe ni audita', async () => {
