@@ -111,6 +111,20 @@ describe('cosechas por API', () => {
     expect((await propietario.get(`${RUTA}?cicloId=${cicloId}`)).cuerpo).toEqual([]);
   });
 
+  it('una cosecha con fecha anterior a otra no absorbe más de lo que hoy queda en proceso', async () => {
+    const cicloId = await cicloConCosto();
+    const primera = await propietario.post(RUTA, cuerpoDeCosecha(cicloId));
+
+    const anterior = await propietario.post(RUTA, cuerpoDeCosecha(cicloId, { fecha: '2026-09-01' }));
+
+    expect(primera.cuerpo.costoTotal).toBe('20.00');
+    expect(anterior.estado, JSON.stringify(anterior.cuerpo)).toBe(201);
+    expect(anterior.cuerpo.costoTotal).toBe('0.00');
+    const costos = (await propietario.get(`${RUTA_DE_CICLOS}/${cicloId}/costos`)).cuerpo;
+    const saldo = costos.filas.reduce((suma: number, f: { monto: string }) => suma + Number(f.monto), 0);
+    expect(saldo).toBe(0);
+  });
+
   it('anular saca el producto de la bodega, agrega la fila contraria y deja el rastro', async () => {
     const cicloId = await cicloConCosto();
     const creada = await propietario.post(RUTA, cuerpoDeCosecha(cicloId));

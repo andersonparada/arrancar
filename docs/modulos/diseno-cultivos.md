@@ -2118,5 +2118,6 @@ Pendiente:
 
 - **CU-6e (reparto del costo tardío de una división) no está en `main`**: CU-7 no debe unirse sin él.
 - CU-7c (pantallas), CU-AR (acta de la pérdida: `archivo_id` y `archivo_sha256` llegan en su migración), CU-8 (`ajustar_costo_de_origen` y cierre).
-- La carencia se lee con el alcance de aplicaciones (la bodega puede ocultar alguna); `GET /cultivos/campo` sin hacer.
-- Pruebas de API con el usuario sin `costos.ver` y de alcance de bodega en cosechas: solo cubiertas en casos de uso.
+- `GET /cultivos/campo` sin hacer.
+
+Corrección de la revisión de Opus (2026-12-14): (1) el tope de una cosecha o pérdida es el menor entre el saldo a su fecha y el saldo total del ciclo, así una fecha anterior a otra cosecha o pérdida no deja negativo el costo en proceso; (2) la carencia se lee con `cultivos.carencia_del_ciclo` (función `security definer`, migración `0022`, limitada a la empresa activa), para que quien no ve la bodega de un insumo no se salte el aviso ni el bloqueo; (3) pruebas de API de `costos.ver` y del alcance de bodega en `cultivos-cosechas-alcance.api.prueba.ts`. **CU-6e sigue sin programarse: CU-7 no se une sin él o sin un cambio de orden escrito del representante del usuario.**

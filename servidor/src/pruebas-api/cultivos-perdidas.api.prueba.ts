@@ -95,6 +95,19 @@ describe('pérdidas por API', () => {
     expect(demasiado.cuerpo.error.codigo).toBe('perdida_mayor_que_saldo');
   });
 
+  it('una pérdida con fecha anterior a otra no pasa de lo que hoy queda en proceso', async () => {
+    const ciclo = await cicloConCosto();
+    const total = await propietario.post(RUTA, cuerpoDePerdida(ciclo, { porcentaje: '100' }));
+
+    const anterior = await propietario.post(RUTA, cuerpoDePerdida(ciclo, { fecha: '2026-09-01', porcentaje: '100' }));
+
+    expect(total.estado, JSON.stringify(total.cuerpo)).toBe(201);
+    expect(anterior.cuerpo.error.codigo).toBe('perdida_mayor_que_saldo');
+    const costos = (await propietario.get(`${RUTA_DE_CICLOS}/${ciclo.cicloId}/costos`)).cuerpo;
+    const saldo = costos.filas.reduce((suma: number, f: { monto: string }) => suma + Number(f.monto), 0);
+    expect(saldo).toBe(0);
+  });
+
   it('exige el porcentaje o el monto y una parcela del ciclo', async () => {
     const ciclo = await cicloConCosto();
 

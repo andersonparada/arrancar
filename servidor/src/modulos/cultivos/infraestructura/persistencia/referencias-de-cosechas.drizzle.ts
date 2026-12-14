@@ -5,7 +5,6 @@ import { unidades } from '../../../inventarios/infraestructura/persistencia/unid
 import type { ProductoParaCosechar, ReferenciasDeCosechas } from '../../aplicacion/puertos/cosechas.js';
 import { CosechaInvalida } from '../../dominio/errores-de-cosechas.js';
 import { escalar } from '../../dominio/medicion-de-cosecha.js';
-import { aplicaciones } from './aplicaciones.tablas.js';
 import { productosDeCultivo } from './productos-de-cultivo.tablas.js';
 
 /** Lo que una cosecha comprueba de otros registros, buscado por la RLS de la empresa. */
@@ -27,12 +26,12 @@ export class ReferenciasDeCosechasDrizzle implements ReferenciasDeCosechas {
       .where(eq(productosDeCultivo.cultivoId, cultivoId));
   }
 
+  /** La carencia más larga de las aplicaciones del ciclo, aunque el usuario no vea la bodega de algún insumo. */
   async carenciaDelCiclo(cicloId: string): Promise<string | null> {
-    const [fila] = await transaccionEnCurso()
-      .select({ hasta: sql<string | null>`max(${aplicaciones.carenciaHasta})` })
-      .from(aplicaciones)
-      .where(and(eq(aplicaciones.cicloId, cicloId), eq(aplicaciones.estado, 'vigente')));
-    return fila?.hasta ?? null;
+    const resultado = await transaccionEnCurso().execute(
+      sql`select cultivos.carencia_del_ciclo(${cicloId}::uuid)::text as hasta`,
+    );
+    return (resultado.rows[0] as { hasta: string | null } | undefined)?.hasta ?? null;
   }
 
   /** Toneladas a la unidad base: cantidad × factor de la tonelada ÷ factor de la base, ambos hacia la libra de referencia. */

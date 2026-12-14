@@ -13,8 +13,10 @@ export class ConsultasParaCostearDrizzle implements ConsultasParaCostear {
   async aLaFecha(cicloId: string, fecha: string): Promise<CostosParaCosechar> {
     const [auxiliar] = await this.auxiliar(cicloId, fecha);
     const [presupuesto] = await this.presupuesto(cicloId, fecha);
+    const saldoTotal = await this.saldoTotal(cicloId);
     return {
-      saldoCentavos: Number(auxiliar?.saldo),
+      // Una fecha anterior a otra cosecha o pérdida no puede absorber más de lo que hoy queda en proceso.
+      saldoCentavos: Math.min(Number(auxiliar?.saldo), saldoTotal),
       costoRealCentavos: Number(auxiliar?.costoReal),
       presupuestoTotalCentavos: Number(presupuesto?.total),
       presupuestoPosteriorCentavos: Number(presupuesto?.posterior),
@@ -32,6 +34,15 @@ export class ConsultasParaCostearDrizzle implements ConsultasParaCostear {
       })
       .from(costosDelCiclo)
       .where(and(eq(costosDelCiclo.cicloId, cicloId), sql`${costosDelCiclo.fecha} <= ${fecha}`));
+  }
+
+  /** Lo que queda hoy en proceso: todas las filas del auxiliar, sin importar su fecha. */
+  private async saldoTotal(cicloId: string): Promise<number> {
+    const [fila] = await transaccionEnCurso()
+      .select({ saldo: enCentavos })
+      .from(costosDelCiclo)
+      .where(eq(costosDelCiclo.cicloId, cicloId));
+    return Number(fila?.saldo);
   }
 
   /** El presupuesto del ciclo y el de los meses que empiezan después de la fecha. */
