@@ -1,5 +1,9 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { TerminacionDeRelacion } from '../../../dominio/datos-de-relacion.js';
+import {
+  CausaNoCorrespondeAlContrato,
+  ConfirmacionDeInamovilidadRequerida,
+} from '../../../dominio/errores-de-finiquito.js';
 import { RelacionEnOtroEstado } from '../../../dominio/errores-de-trabajador.js';
 import type { FichaDeTrabajador, VistaDelTrabajador } from '../../dto/trabajador.dto.js';
 import {
@@ -13,6 +17,8 @@ interface Terminacion {
   trabajadorId: string;
   terminacion: TerminacionDeRelacion;
   vista: VistaDelTrabajador;
+  /** Debe ser `true`: la persona no está embarazada, en lactancia ni con inamovilidad (CT art. 151 c, P-44). */
+  confirmoSinInamovilidad?: boolean;
 }
 
 export class TerminarRelacion {
@@ -21,12 +27,16 @@ export class TerminarRelacion {
   /**
    * Termina la relación vigente: cierra su condición vigente en la fecha de fin y deja a la persona fuera de las
    * planillas siguientes. Queda en la auditoría permanente con la relación como estaba.
+   * @throws ConfirmacionDeInamovilidadRequerida si no se confirmó que la persona no tiene inamovilidad.
+   * @throws CausaNoCorrespondeAlContrato si el contrato es indefinido y la causa es fin de plazo u obra.
    * @throws RelacionEnOtroEstado si no hay relación vigente o la condición vigente empieza después de la fecha de fin.
    * @throws TrabajadorInvalido si la fecha o la causa no valen.
    */
-  ejecutar(operador: Operador, { trabajadorId, terminacion, vista }: Terminacion): Promise<FichaDeTrabajador> {
+  ejecutar(operador: Operador, datos: Terminacion): Promise<FichaDeTrabajador> {
+    const { trabajadorId, terminacion, vista } = datos;
+    if (datos.confirmoSinInamovilidad !== true) throw new ConfirmacionDeInamovilidadRequerida();
     return this.dependencias.unidadDeTrabajo.ejecutar(operador, async () => {
-      await this.terminar(trabajadorId, terminacion);
+      await this.terminar(trabajadorId, terminacion, true);
       return fichaDe(this.dependencias, operador, { trabajadorId, vista });
     });
   }
@@ -34,7 +44,7 @@ export class TerminarRelacion {
   /**
    * Lo mismo que `ejecutar`, dentro de la transacción de quien llama (la terminación de un lote usa una sola) y sin armar
    * la ficha. Con `confirmoSinInamovilidad` el rastro de la auditoría lo lleva en su detalle (P-44).
-   * @throws RelacionEnOtroEstado, TrabajadorInvalido
+   * @throws CausaNoCorrespondeAlContrato, RelacionEnOtroEstado, TrabajadorInvalido
    */
   async terminar(
     trabajadorId: string,
@@ -45,6 +55,9 @@ export class TerminarRelacion {
     const trabajador = await trabajadorExistente(trabajadores, trabajadorId);
     const relacion = await relaciones.vigenteDe(trabajadorId);
     if (!relacion) throw new RelacionEnOtroEstado('La persona no tiene una relación laboral vigente.');
+    if (terminacion.causaDeFin === 'fin_de_plazo_u_obra' && relacion.instantanea().tipoDeContrato === 'indefinido') {
+      throw new CausaNoCorrespondeAlContrato([trabajadorId]);
+    }
     const anterior = (await consultas.relacionesDe(trabajadorId)).find(({ id }) => id === relacion.id.valor);
     relacion.terminar(terminacion);
     await this.cerrarCondicionVigente(relacion.id.valor, terminacion.fechaDeFin);

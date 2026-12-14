@@ -1,4 +1,5 @@
-import type { EstadoDePlanilla } from '../../dominio/datos-de-planilla.js';
+import type { EstadoDePlanilla, TipoDePlanilla } from '../../dominio/datos-de-planilla.js';
+import type { ComputoDeFiniquitoDto } from './computo-de-finiquito.dto.js';
 import type { LineaDeReciboDto, ReciboDto } from './recibo.dto.js';
 
 /** Una línea del recibo con lo que hace falta para imprimirla: el nombre del concepto y si se imprime. */
@@ -38,6 +39,7 @@ export interface PlanillaParaImprimir {
   hasta: string;
   fechaDePago: string;
   estado: EstadoDePlanilla;
+  tipo: TipoDePlanilla;
   grupo: string;
 }
 
@@ -47,6 +49,8 @@ export interface DatosDelPdfDeRecibos {
   planilla: PlanillaParaImprimir;
   recibos: ReciboImprimible[];
   politica: PoliticaDeImpresion;
+  /** Con esto el PDF es la constancia de liquidación de un finiquito, no el recibo de pago. */
+  constancia?: { computos: ComputoDeFiniquitoDto[] };
 }
 
 /** El archivo que se descarga: su nombre ya saneado y su contenido. */

@@ -66,6 +66,7 @@ async function aprobarLaOrdinaria(): Promise<void> {
 
 const terminar = () =>
   cuenta.propietario.post(`${RUTA_DE_TRABAJADORES}/${escenario.trabajadorId}/terminar`, {
+    confirmoSinInamovilidad: true,
     fechaDeFin: FIN,
     causaDeFin: 'fin_de_plazo_u_obra',
   });

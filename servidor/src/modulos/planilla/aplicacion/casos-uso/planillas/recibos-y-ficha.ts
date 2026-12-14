@@ -1,5 +1,6 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { VistaDeMontos } from '../../dto/planilla.dto.js';
+import { proyectarMontosDeComputo, type ComputoDeFiniquitoVisible } from '../../dto/computo-de-finiquito.dto.js';
 import { proyectarMontosDeRecibo, type FichaDeAprobacion, type ReciboDto } from '../../dto/recibo.dto.js';
 import type { DependenciasDeCalculo } from './dependencias-de-calculo.js';
 import { planillaExistente } from './dependencias-de-planillas.js';
@@ -16,6 +17,30 @@ export class ListarRecibos {
       await planillaExistente(planillas, datos.planillaId);
       const lista = await consultasDeRecibos.listar(datos.planillaId);
       return lista.map((recibo) => proyectarMontosDeRecibo(recibo, datos.vista));
+    });
+  }
+}
+
+export class ListarComputosDeFiniquito {
+  constructor(
+    private readonly dependencias: Pick<DependenciasDeCalculo, 'unidadDeTrabajo' | 'planillas' | 'consultasDeRecibos'>,
+  ) {}
+
+  /**
+   * El detalle de cada prestación de los recibos de un finiquito que el usuario ve (§23.4.4): días, ventana, salario o
+   * promedio usado y el que perdió el `max`. Sin `montos.ver` el dinero sale en `null`. Vacío si la planilla no es un finiquito.
+   * @throws RecursoNoEncontrado si la planilla no existe o el usuario no la ve.
+   */
+  ejecutar(
+    operador: Operador,
+    datos: { planillaId: string; vista: VistaDeMontos },
+  ): Promise<ComputoDeFiniquitoVisible[]> {
+    const { unidadDeTrabajo, planillas, consultasDeRecibos } = this.dependencias;
+    return unidadDeTrabajo.ejecutar(operador, async () => {
+      const planilla = await planillaExistente(planillas, datos.planillaId);
+      if (planilla.instantanea().tipo !== 'finiquito') return [];
+      const lista = await consultasDeRecibos.computosDeFiniquito(datos.planillaId);
+      return lista.map((computo) => proyectarMontosDeComputo(computo, datos.vista));
     });
   }
 }

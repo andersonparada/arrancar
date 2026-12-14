@@ -2824,7 +2824,7 @@ contrato S6).
 | **PL-CR** [§23] | Correcciones antes de unir Planilla: §23.2 (escala con `comparacion` y versión 2, fuentes, embargos, renombre a `embargo_comun_max_pct`, claves de PL-FT, `asuetos_laborales.aplica_a`), §23.3 PL-CR (`naturaleza_de_la_labor` sin `tipo_de_contrato` en puestos, modalidad y hecho, envío a la DGT, constancia verbal, `posible_contrato_indefinido`, `es_madre`, `dias_sin_actividad`) y Bancos (grupos, lista sugerida, leyenda del flujo; Cuentas por pagar en otro commit) | backend | PL-4 (rama de Planilla) | — |
 | **PL-1b** [§23] | `asuetos_de_empresa`: CRUD, alcance opcional, Excel, auditoría permanente | backend + frontend | PL-1, PL-1c | — |
 | **CORE-30J** [§23] | Traslado del 30 de junio en el calendario del core, con la revisión de sus usos | backend | — | — |
-| **PL-FT** [§23] | Liquidación de fin de relación o de temporada (§23.4): `computos_de_finiquito`, `periodo_de_prestacion` en novedades y líneas, único de finiquito por relación, disparador hermano de relaciones, `TerminarRelacionesEnLote`, motor de finiquito, constancia en PDF, configuración de §23.4.6, evento con `relacionesLiquidadas` | backend. **Servidor hecho (2026-12-14), ver §26; la constancia en PDF y los archivos adjuntos quedan pendientes** | PL-6, PL-7, PL-CR | Validación del contador (promedios, divisor, P-31, P-33) y del abogado (P-32) |
+| **PL-FT** [§23] | Liquidación de fin de relación o de temporada (§23.4): `computos_de_finiquito`, `periodo_de_prestacion` en novedades y líneas, único de finiquito por relación, disparador hermano de relaciones, `TerminarRelacionesEnLote`, motor de finiquito, constancia en PDF, configuración de §23.4.6, evento con `relacionesLiquidadas` | backend. **Servidor hecho (2026-12-14), ver §26 y §26.1; la constancia en PDF está; quedan partidos los adjuntos, la lista de relaciones y dos avisos (§26.1)** | PL-6, PL-7, PL-CR | Validación del contador (promedios, divisor, P-31, P-33) y del abogado (P-32) |
 | PL-FTc [§23] | Nueva planilla de finiquito, pestaña Cómputo, «Terminar temporada», constancia | frontend | PL-FT, PL-6c | — |
 
 **Cambios en filas existentes**
@@ -3413,16 +3413,52 @@ diseño es el predeterminado). Sin migración: no hay tablas nuevas, solo lectur
   instalación. Todas auditadas (con `planilla.configuracion` como recurso de auditoría permanente).
 - **Decisiones**: (1) la restricción de `lineas_de_recibo.periodo_de_prestacion` es más débil que la del diseño
   («naturaleza aguinaldo o Bono 14» equivale a «lleva período») para no romper líneas ordinarias con conceptos asignados por
-  condición; el dominio sí exige el período en novedades y finiquito. (2) `cotizaIgss = afiliadoIgss` en el recibo de finiquito
-  para que el PDF no diga que la empresa no cotizó. (3) `AjustarLinea` no se admite en un finiquito
-  (`ajuste_no_admitido_en_finiquito`). (4) `salario_usado` guarda el monto del período antes del porcentaje con aguinaldo y
-  Bono 14, y el salario diario con vacaciones. (5) `AnularTerminacion` sigue rechazando si hay planillas posteriores; el
-  disparador cubre la ruta directa y se prueba contra la base.
-- **Pendiente**: constancia de liquidación en PDF (pdfkit, `planilla.planillas.ver` + `montos.ver`, sin cláusulas de «nada se me
-  adeuda») y constancia firmada adjunta (`constancia_firmada_archivo_id`, permiso `adjuntar-constancia`, revisión de
-  seguridad); `autorizacion_de_descuento_archivo_id`; saldos iniciales de vacaciones (PL-13, hoy `dias_pendientes_iniciales` en
-  0); descuentos programados y embargos dentro del finiquito (PL-8, P-32); `finiquito.dias_para_pagar` y su aviso;
-  avisos `relacion_anterior_sin_finiquito`, `isr_de_finiquito_por_revisar` y `vacaciones_pendientes_mayores_a_5_anios`;
-  lista opcional de relaciones al crear la planilla; liberación de provisiones con `relacionesLiquidadas` (PL-CT); pantallas
-  (PL-FTc); reportes (PL-12); pago (PL-9); pruebas de aplicación con dobles; validaciones X-1, X-2, X-6 (contador) y R5
-  (abogado).
+  condición; el dominio sí exige el período en novedades y finiquito. (2) `salario_usado` guarda el monto del período antes del
+  porcentaje con aguinaldo y Bono 14, y el salario diario con vacaciones. (3) `AnularTerminacion` rechaza con un error propio si
+  la relación tiene finiquito vigente (el disparador queda de respaldo para la ruta directa).
+
+### 26.1 Correcciones de la revisión de PL-FT (2026-12-14)
+
+- **Ajustar una línea del finiquito sí se admite** (§23.4.7). Quien tiene historia anterior al sistema, o pagó un aguinaldo o un
+  Bono 14 fuera de él, corrige la línea con motivo (`corregir` en la auditoría); se recalculan las cuotas del IGSS sobre lo que
+  quedó. El cómputo (`computos_de_finiquito`) conserva lo que el sistema calculó y la constancia lo muestra con lo calculado,
+  lo ya pagado y lo que se paga; la línea ajustada lleva el motivo. Se quitó `ajuste_no_admitido_en_finiquito`. (Sustituye la
+  decisión (3) anterior, que había tomado quien programó sin respuesta del representante.)
+- **IGSS en el finiquito.** Lo que cotiza (una novedad de monto o las vacaciones compensadas si la empresa cambió su
+  afectación) lleva cuota laboral, IGSS patronal, IRTRA e INTECAP con el mismo paso del motor ordinario (`ContextoDeCuotas`);
+  `cotiza_igss` ya no es `afiliado_igss` sino «afiliado y empresa inscrita». Se quitó el aviso
+  `cuotas_del_igss_del_finiquito_por_revisar`.
+- **Vacaciones de los años completos anteriores** (CT arts. 130, 133 y 136). El cómputo suma, por cada año de servicio completo
+  de la cadena (hasta 5), `15 − días gozados en ese año` (nunca negativo), y lo guarda en `dias_pendientes_iniciales`; más
+  antiguos que 5 años: aviso `vacaciones_pendientes_mayores_a_5_anios`. **Sin recibos desde el inicio de la antigüedad no se
+  calcula ningún año anterior** (se evita pagar de más lo ya gozado fuera del sistema) y sale
+  `vacaciones_de_anios_anteriores_por_revisar`; hasta que exista PL-13 (saldos iniciales) se corrige con el ajuste de línea.
+  También `vacaciones_gozadas_sin_dias`.
+- **Terminación individual** (`POST /trabajadores/:id/terminar`): exige `confirmoSinInamovilidad` (error propio
+  `confirmacion_de_inamovilidad_requerida`; el esquema ya no usa `z.literal(true)`, que daba un 400 genérico, también en el
+  lote) y rechaza `fin_de_plazo_u_obra` con un contrato indefinido (`causa_no_corresponde_al_contrato`).
+- **Avisos del recibo de finiquito**: `indemnizacion_fuera_del_sistema` se amplía al despido injustificado de un contrato que
+  se tiene por indefinido (`posible_contrato_indefinido`), al fin de plazo de un contrato que se tiene por indefinido (CT
+  art. 26) y a la terminación del patrono antes del plazo; `terminacion_antes_del_plazo` (CT art. 84),
+  `prestacion_post_mortem_fuera_del_sistema` (causa `fallecimiento`) y `relacion_anterior_sin_finiquito`.
+- **Configuración y ficha**: `planilla.finiquito.dias_para_pagar` (0 a 30, empresa e instalación, no auditada) y aviso
+  `finiquito_sin_pagar` en la ficha de la persona terminada cuya relación no tiene finiquito vigente pagado pasados esos días.
+- **Novedades**: en una planilla de finiquito solo entran las de monto (`novedad_no_admitida_en_finiquito`).
+- **Cómputos por API**: `GET /planilla/planillas/:id/computos-de-finiquito` (`planilla.planillas.ver`): sin `montos.ver` el
+  dinero va en `null` (prueba de contrato). PL-FTc saca de ahí la pestaña «Cómputo» con `salario_alternativo`.
+- **Constancia de liquidación en PDF**: `GET /planilla/planillas/:id/constancias.pdf` (`planilla.planillas.ver` y
+  `montos.ver`, como los recibos, con el mismo límite de solicitudes). Sale de los datos congelados del recibo y de los
+  cómputos; no guarda nada, no lleva cláusulas de renuncia ni «nada se me adeuda». Solo para planillas de finiquito
+  (`constancia_solo_de_finiquito`).
+- **Pendiente, partido de PL-FT por no poderse decidir ni programar sin lo de abajo** (necesita al representante del usuario
+  y al arquitecto de datos; PL-FT queda «servidor hecho salvo estos puntos»):
+  1. Constancia firmada adjunta (`recibos.constancia_firmada_archivo_id`, permiso `planilla.planillas.adjuntar-constancia`,
+     aviso `constancia_firmada_sin_adjuntar`) y `relaciones.autorizacion_de_descuento_archivo_id`: tocan archivos subidos
+     (qpdf, `core.archivos`) y el disparador `proteger_planilla_cerrada`; piden la revisión de `seguridad` (§25 fila 13).
+  2. Lista opcional de relaciones al crear la planilla de finiquito, con los errores `relacion_no_terminada` y
+     `relacion_ya_finiquitada`: hay que guardar la lista (tabla o columna nueva, con RLS y clasificación de privilegios) para
+     que el cálculo la respete; sin ella los dos errores no tendrían dónde lanzarse.
+  3. `isr_de_finiquito_por_revisar` y `embargo_activo_en_terminacion`: dependen de que el finiquito lea los conceptos de la
+     condición (ISR) y de PL-8 (embargos).
+  4. Saldos iniciales de vacaciones y de aguinaldo/Bono 14 (PL-13); liberación de provisiones con `relacionesLiquidadas`
+     (PL-CT); pantallas (PL-FTc); reportes (PL-12); pago (PL-9); validaciones X-1, X-2, X-6 (contador) y R5 (abogado).

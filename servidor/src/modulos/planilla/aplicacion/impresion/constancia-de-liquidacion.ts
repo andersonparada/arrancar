@@ -1,0 +1,53 @@
+import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
+import { montoParaElPdf } from '../../../core/impresion/pdf/monto-del-pdf.js';
+import type { ComputoDeFiniquitoDto } from '../dto/computo-de-finiquito.dto.js';
+import type { ReciboImprimible } from '../dto/impresion.dto.js';
+import { armarBoleta, type Boleta } from './boleta-de-pago.js';
+
+/**
+ * Lo que va sobre la firma de la constancia. No lleva cláusulas de renuncia ni «nada se me adeuda»: lo que el trabajador
+ * no puede renunciar no se pide firmado (CT art. 12; Constitución art. 106).
+ */
+export const LEYENDA_DE_LA_CONSTANCIA =
+  'Esta constancia detalla lo liquidado a la fecha de fin de la relación. Firmarla acredita que se entregó este detalle y no significa renunciar a ningún derecho que la ley reconoce al trabajador.';
+
+const NOMBRE_DE_LA_PRESTACION = { aguinaldo: 'Aguinaldo', bono_14: 'Bono 14', vacaciones: 'Vacaciones' } as const;
+
+/** Los avisos del recibo que el trabajador debe ver escritos en su constancia. */
+const NOTA_DEL_AVISO: Record<string, string> = {
+  prestaciones_fuera_de_este_documento: 'Hay prestaciones que se liquidan fuera de este documento.',
+  indemnizacion_fuera_del_sistema: 'La indemnización, si corresponde, se liquida fuera de este documento.',
+  prestacion_post_mortem_fuera_del_sistema: 'La prestación por fallecimiento se liquida fuera de este documento.',
+  vacaciones_de_anios_anteriores_por_revisar: 'Las vacaciones de años anteriores se revisan fuera de este documento.',
+  sin_historial_completo: 'La relación empezó antes de que existiera historial en el sistema: revise lo liquidado.',
+};
+
+const quetzales = (monto: string | null): string => `Q ${montoParaElPdf(aCentavos(monto ?? '0'))}`;
+
+/** Una línea de texto por prestación: período, días, salario o promedio usado, divisor, lo ya pagado y lo que se paga. */
+function notaDelComputo(computo: ComputoDeFiniquitoDto): string {
+  const nombre = NOMBRE_DE_LA_PRESTACION[computo.prestacion];
+  const periodo = computo.periodoDePrestacion === null ? '' : ` (período desde ${computo.periodoDePrestacion})`;
+  const base = `${nombre}${periodo}: ${computo.diasComputados} días del ${computo.computoDesde} al ${computo.computoHasta}`;
+  const salario = `${computo.metodo === 'salario_vigente' ? 'salario' : 'promedio'} ${quetzales(computo.salarioUsado)}`;
+  const vacaciones =
+    computo.prestacion === 'vacaciones'
+      ? `, derecho ${computo.diasDeDerecho ?? '0.00'} días, gozados ${computo.diasGozados ?? '0.00'}, pendientes de años anteriores ${computo.diasPendientesIniciales ?? '0.00'}`
+      : '';
+  const cierre = `calculado ${quetzales(computo.calculado)}, ya pagado ${quetzales(computo.yaPagado)}, a pagar ${quetzales(computo.monto)}`;
+  return `${base}${vacaciones}, ${salario}, divisor ${computo.divisorAnual}; ${cierre}.`;
+}
+
+/**
+ * Lo que dice la constancia de liquidación de un recibo de finiquito: sus ingresos y descuentos, el detalle de cada
+ * prestación (período, días, salario o promedio, divisor, ya pagado) y lo que el documento no incluye. Función pura.
+ */
+export function armarConstancia(
+  recibo: ReciboImprimible,
+  datos: { computos: readonly ComputoDeFiniquitoDto[]; desde: string },
+): Boleta {
+  const boleta = armarBoleta(recibo, { mostrarAportesPatronales: false });
+  const delAviso = recibo.avisos.flatMap(({ codigo }) => NOTA_DEL_AVISO[codigo] ?? []);
+  const salarios = `Los salarios, séptimos y asuetos hasta el ${datos.desde} se pagan en la planilla ordinaria de su período.`;
+  return { ...boleta, notas: [...datos.computos.map(notaDelComputo), salarios, ...delAviso, ...boleta.notas] };
+}

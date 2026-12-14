@@ -154,6 +154,7 @@ describe('planilla.tercero_con_trabajador_activo', () => {
     expect(await conTrabajadorActivo(ajena, escenario.terceroId)).toBe(false);
 
     await propia.propietario.post(`${RUTA}/${trabajadorId}/terminar`, {
+      confirmoSinInamovilidad: true,
       fechaDeFin: '2026-04-30',
       causaDeFin: 'renuncia',
     });

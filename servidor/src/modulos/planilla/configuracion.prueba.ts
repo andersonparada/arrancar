@@ -26,6 +26,7 @@ describe('configuración de Planilla', () => {
         'planilla.finiquito.prestaciones',
         'planilla.finiquito.base_de_aguinaldo_y_bono14',
         'planilla.finiquito.divisor_anual',
+        'planilla.finiquito.dias_para_pagar',
         'planilla.finiquito.vacaciones_con_minimo_de_dias',
         'planilla.vacaciones.empresa_agricola_art_134',
       ]),

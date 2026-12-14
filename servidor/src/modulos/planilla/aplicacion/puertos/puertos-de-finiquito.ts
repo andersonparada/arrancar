@@ -14,7 +14,7 @@ import type {
   TipoDePago,
   UnidadDelSalario,
 } from '../../dominio/datos-de-puesto.js';
-import type { CausaDeFin } from '../../dominio/datos-de-relacion.js';
+import type { CausaDeFin, ModalidadDelPlazo } from '../../dominio/datos-de-relacion.js';
 import type { ActividadDeSalarioMinimo } from '../../dominio/salario-minimo.js';
 import type { PlanillaParaLeer } from './puertos-de-calculo.js';
 
@@ -35,6 +35,12 @@ export interface RelacionPorLiquidar {
   fechaDeFin: string;
   causaDeFin: CausaDeFin;
   tipoDeContrato: TipoDeContrato;
+  modalidadDelPlazo: ModalidadDelPlazo | null;
+  fechaDeFinEstimada: string | null;
+  /** Un contrato a plazo en una labor permanente o seguido de novedades pasado su plazo se tiene por indefinido (CT art. 26). */
+  posibleContratoIndefinido: boolean;
+  /** Otra relación de la misma persona terminó y nunca tuvo finiquito. */
+  relacionAnteriorSinFiniquito: boolean;
   tipoDePago: TipoDePago;
   unidadDelSalario: UnidadDelSalario | null;
   /** Centavos; nulo en el destajo. */

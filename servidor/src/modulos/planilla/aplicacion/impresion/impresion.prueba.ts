@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { lineaDePrueba, reciboDePrueba } from '../../pruebas/dobles-de-impresion.js';
+import type { ComputoDeFiniquitoDto } from '../dto/computo-de-finiquito.dto.js';
 import { armarBoleta } from './boleta-de-pago.js';
+import { armarConstancia, LEYENDA_DE_LA_CONSTANCIA } from './constancia-de-liquidacion.js';
 import { hojasDelReporte } from './hojas-del-reporte.js';
 import { armarReporteDePlanilla } from './reporte-de-planilla.js';
 
@@ -12,6 +14,7 @@ const planilla = {
   hasta: '2026-03-08',
   fechaDePago: '2026-03-08',
   estado: 'aprobada' as const,
+  tipo: 'ordinaria' as const,
   grupo: 'Semanal',
 };
 const empresa = { nombre: 'Finca', nit: null };
@@ -99,5 +102,38 @@ describe('reporte de la planilla', () => {
     expect(planillaHoja?.filas.at(-1)).toContain('Totales');
     expect(planillaHoja?.encabezados.slice(4, 7)).toEqual(['Jornal', 'Cuota laboral IGSS', 'Cuota patronal IGSS']);
     expect(datos?.filas[0]).toEqual(['Empresa', 'Finca']);
+  });
+});
+
+describe('constancia de liquidación', () => {
+  const computo = {
+    reciboId: 'r1',
+    prestacion: 'aguinaldo',
+    periodoDePrestacion: '2025-12-01',
+    computoDesde: '2026-02-02',
+    computoHasta: '2026-06-14',
+    diasComputados: '133.00',
+    metodo: 'doceava',
+    salarioUsado: '1330.00',
+    divisorAnual: 365,
+    calculado: '1330.00',
+    yaPagado: '10.00',
+    monto: '1320.00',
+  } as unknown as ComputoDeFiniquitoDto;
+
+  it('detalla cada prestación con su período, días, divisor y lo ya pagado', () => {
+    const constancia = armarConstancia(reciboDePrueba(), { computos: [computo], desde: '2026-06-14' });
+
+    expect(constancia.notas[0]).toContain(
+      'Aguinaldo (período desde 2025-12-01): 133.00 días del 2026-02-02 al 2026-06-14',
+    );
+    expect(constancia.notas[0]).toContain('divisor 365');
+    expect(constancia.notas[0]).toContain('ya pagado Q 10.00, a pagar Q 1,320.00');
+    expect(constancia.notas.join(' ')).toContain('hasta el 2026-06-14 se pagan en la planilla ordinaria');
+  });
+
+  it('no pide renunciar a nada: la leyenda no dice «nada se me adeuda»', () => {
+    expect(LEYENDA_DE_LA_CONSTANCIA).not.toMatch(/nada se me adeuda|renuncio/i);
+    expect(LEYENDA_DE_LA_CONSTANCIA).toContain('no significa renunciar');
   });
 });

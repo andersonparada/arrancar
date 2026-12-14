@@ -17,6 +17,10 @@ import type {
   RelacionPorLiquidar,
 } from './puertos/puertos-de-finiquito.js';
 import type { LectorDeCifras } from './lector-de-cifras.js';
+import type { RepositorioDeDatosPatronales } from './puertos/repositorio-de-datos-patronales.js';
+import { DATOS_PATRONALES_POR_OMISION } from '../dominio/datos-patronales.js';
+import { recalcularCuotasDeFiniquito } from '../dominio/calculo/finiquito/cuotas-de-finiquito.js';
+import type { RecalculoDeDependientes } from '../dominio/ajuste-de-linea.js';
 
 export interface DependenciasDelCalculadorDeFiniquito {
   relaciones: LectorDeRelacionesPorLiquidar;
@@ -24,6 +28,7 @@ export interface DependenciasDelCalculadorDeFiniquito {
   conceptos: LectorDeConceptosDeCalculo;
   cifras: Pick<LectorDeCifras, 'parametro'>;
   politicas: PoliticasDeFiniquito;
+  datosPatronales: Pick<RepositorioDeDatosPatronales, 'obtener'>;
 }
 
 /** Por qué una persona todavía no se puede liquidar; vacío si se puede. */
@@ -59,11 +64,47 @@ export class CalculadorDeFiniquito {
     if (lista.length === 0) throw new PlanillaSinRecibos();
     const { liquidables, pendientes } = await this.separar(planilla, lista);
     if (liquidables.length === 0) throw new FiniquitoConSalariosPendientes(pendientes);
-    const contexto = { politica, cifras: await this.cifras(planilla.hasta), catalogo: await conceptos.todos() };
+    const contexto = {
+      politica,
+      cifras: await this.cifras(planilla.hasta),
+      catalogo: await conceptos.todos(),
+      cuotas: await this.cuotas(planilla.hasta),
+    };
     const recibos = await this.liquidar(planilla, liquidables, contexto);
     return {
       recibos,
       sinRecibo: pendientes.map(({ trabajadorId }) => ({ trabajadorId, codigo: 'finiquito_con_salarios_pendientes' })),
+    };
+  }
+
+  /**
+   * Lo que recalcula el ajuste de una línea de un finiquito: las cuotas del IGSS y los aportes sobre lo que quedó.
+   * @throws RecursoNoEncontrado si la persona ya no entra en la planilla.
+   */
+  async recalculoDeCuotas(planilla: PlanillaParaLeer, trabajadorId: string): Promise<RecalculoDeDependientes> {
+    const relacion = (await this.dependencias.relaciones.leer(planilla)).find((r) => r.trabajadorId === trabajadorId);
+    if (relacion === undefined) throw new PlanillaSinRecibos();
+    const datos = {
+      ...(await this.cuotas(planilla.hasta)),
+      afiliadoIgss: relacion.afiliadoIgss,
+      conceptos: await this.dependencias.conceptos.todos(),
+    };
+    return (lineas) => recalcularCuotasDeFiniquito(datos, lineas);
+  }
+
+  /** La empresa y los porcentajes del IGSS vigentes en la fecha de la planilla. */
+  private async cuotas(fecha: string): Promise<ContextoDeLiquidacion['cuotas']> {
+    const { cifras, datosPatronales } = this.dependencias;
+    const valor = async (clave: Parameters<typeof cifras.parametro>[0]) => (await cifras.parametro(clave, fecha)).valor;
+    const patronales = (await datosPatronales.obtener()) ?? DATOS_PATRONALES_POR_OMISION;
+    return {
+      empresa: { estadoDeInscripcion: patronales.estadoDeInscripcion, aplicaIntecap: patronales.aplicaIntecap },
+      parametros: {
+        igssLaboralPct: await valor('igss_laboral_pct'),
+        igssPatronalPct: await valor('igss_patronal_pct'),
+        irtraPct: await valor('irtra_pct'),
+        intecapPct: await valor('intecap_pct'),
+      },
     };
   }
 

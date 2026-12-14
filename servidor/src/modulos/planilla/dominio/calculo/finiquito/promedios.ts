@@ -1,7 +1,7 @@
 import type { Periodo } from '../../periodos-de-planilla.js';
 import { CERO, fraccion, por, sumar, type Fraccion } from '../fraccion.js';
 import { diasDelRango, interseccion } from './fechas.js';
-import type { ReciboHistorico } from './tipos.js';
+import type { EntradaDeFiniquito, ReciboHistorico } from './tipos.js';
 
 /** Qué base de los recibos se suma. */
 export type BaseDelHistorial = 'baseOrdinaria' | 'baseVacaciones' | 'extraordinario';
@@ -28,3 +28,9 @@ export function sumaEnLaVentana(
 /** ¿Algún recibo toca el rango? Sirve para saber si hay historial de un período anterior. */
 export const hayRecibosEn = (historial: readonly ReciboHistorico[], rango: Periodo): boolean =>
   historial.some((recibo) => interseccion(recibo, rango) !== null);
+
+/** ¿Faltan recibos del sistema desde el inicio de la antigüedad? Entonces lo anterior no se puede calcular y se avisa. */
+export function faltaHistorial(entrada: Pick<EntradaDeFiniquito, 'historial' | 'antiguedadDesde'>): boolean {
+  const primero = entrada.historial.map(({ desde }) => desde).sort()[0];
+  return primero === undefined || primero > entrada.antiguedadDesde;
+}

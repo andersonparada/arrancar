@@ -54,6 +54,8 @@ export interface UsoDePlanilla {
    * antigüedad (§23.7.4, condición 2). Sin finiquito, no.
    */
   finiquitoPagadoDe(relacionId: string): Promise<boolean>;
+  /** ¿La relación tiene un finiquito vigente en una planilla no anulada? Mientras lo tenga no se reabre ni se corrige su fecha. */
+  finiquitoVigenteDe(relacionId: string): Promise<boolean>;
   /** De esas personas, las que tienen novedades vigentes posteriores a la fecha (alguien que siguió trabajando no se termina). */
   trabajadoresConNovedadesDespuesDe(trabajadorIds: string[], fecha: string): Promise<string[]>;
 }
@@ -68,6 +70,8 @@ export interface PoliticaDeTrabajadores {
   diasDeHuecoQueNoCortan(contexto: ContextoEmpresa): Promise<number | null>;
   /** La modalidad que el alta rápida propone a un puesto temporal sin tipo de contrato (`planilla.contratos.modalidad_temporal_predeterminada`). */
   modalidadTemporalPredeterminada(contexto: ContextoEmpresa): Promise<'hecho' | 'fecha'>;
+  /** Los días después de la fecha de fin que la empresa se da para pagar el finiquito (`planilla.finiquito.dias_para_pagar`). */
+  diasParaPagarElFiniquito(contexto: ContextoEmpresa): Promise<number>;
 }
 
 /** Una persona que el alta rápida pide registrar en Terceros (sin papel de cliente ni de proveedor). */

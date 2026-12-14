@@ -17,7 +17,11 @@ import { CrearPlanilla } from '../aplicacion/casos-uso/planillas/crear-planilla.
 import { DescartarPlanilla } from '../aplicacion/casos-uso/planillas/descartar-planilla.js';
 import type { DependenciasDeCalculo } from '../aplicacion/casos-uso/planillas/dependencias-de-calculo.js';
 import { ListarPlanillas, ObtenerPlanilla } from '../aplicacion/casos-uso/planillas/listar-y-obtener-planillas.js';
-import { CambiosDesdeLaUltimaAprobada, ListarRecibos } from '../aplicacion/casos-uso/planillas/recibos-y-ficha.js';
+import {
+  CambiosDesdeLaUltimaAprobada,
+  ListarComputosDeFiniquito,
+  ListarRecibos,
+} from '../aplicacion/casos-uso/planillas/recibos-y-ficha.js';
 import { SugerirPlanilla } from '../aplicacion/casos-uso/planillas/sugerir-planilla.js';
 import { VolverABorrador } from '../aplicacion/casos-uso/planillas/volver-a-borrador.js';
 import { CalculoControlador } from '../http/calculo.controlador.js';
@@ -66,6 +70,7 @@ const calculadorDeFiniquito = (conceptos: LectorDeConceptosDeCalculoDrizzle) =>
     conceptos,
     cifras: lectorDeCifras,
     politicas: new PoliticasDeFiniquitoEnConfiguracion(),
+    datosPatronales: new RepositorioDeDatosPatronalesDrizzle(),
   });
 
 /** El cálculo: lee personas, conceptos y la ley y corre el motor puro. */
@@ -134,6 +139,7 @@ function controladorDeCalculo(dependencias: DependenciasDeCalculo) {
     complementaria: new CrearComplementaria(dependencias),
     ajustarLinea: new AjustarLinea(dependencias),
     recibos: new ListarRecibos(dependencias),
+    computos: new ListarComputosDeFiniquito(dependencias),
     cambios: new CambiosDesdeLaUltimaAprobada(dependencias),
   });
 }

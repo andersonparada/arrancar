@@ -28,15 +28,6 @@ export class FiniquitoConSalariosPendientes extends ReglaDeNegocioInfringida {
   }
 }
 
-/** Una planilla de finiquito no se ajusta línea por línea: se corrige la novedad o se vuelve a calcular. */
-export class AjusteNoAdmitidoEnFiniquito extends ReglaDeNegocioInfringida {
-  readonly codigo = 'ajuste_no_admitido_en_finiquito';
-
-  constructor() {
-    super('Una planilla de finiquito no admite ajustar líneas: vuelva a calcularla con las novedades correctas.');
-  }
-}
-
 /** Una relación con novedades posteriores a su fecha de fin no se termina así: alguien siguió trabajando. */
 export class NovedadesDespuesDelFin extends ReglaDeNegocioInfringida {
   readonly codigo = 'novedades_despues_del_fin';
@@ -66,5 +57,16 @@ export class ConfirmacionDeInamovilidadRequerida extends DatoInvalido {
 
   constructor() {
     super('Confirme que nadie está embarazada, en lactancia ni con inamovilidad antes de terminar las relaciones.');
+  }
+}
+
+/** En una planilla de finiquito solo entran novedades de monto: los días, las horas y las ausencias van en la ordinaria. */
+export class NovedadNoAdmitidaEnFiniquito extends ReglaDeNegocioInfringida {
+  readonly codigo = 'novedad_no_admitida_en_finiquito';
+
+  constructor() {
+    super(
+      'Una planilla de finiquito solo admite novedades de monto: registre los días, las horas y las ausencias en la planilla ordinaria del período.',
+    );
   }
 }

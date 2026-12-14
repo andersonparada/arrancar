@@ -1,7 +1,8 @@
 import type { Operador } from '../../core/compartido/aplicacion/operador.js';
-import type { EntradaDeCalculo } from '../dominio/calculo/entrada.js';
 import { calcularRecibo } from '../dominio/calculo/motor.js';
-import { AjusteNoAdmitidoEnFiniquito } from '../dominio/errores-de-finiquito.js';
+import type { EntradaDeCalculo } from '../dominio/calculo/entrada.js';
+import type { RecalculoDeDependientes } from '../dominio/ajuste-de-linea.js';
+import { recalcularDependientes } from '../dominio/calculo/recalculo.js';
 import { PlanillaFueraDeAlcance, PlanillaSinRecibos } from '../dominio/errores-de-planilla.js';
 import type { PropiedadesDePlanilla } from '../dominio/planilla.js';
 import { avisosDeLaFicha } from '../dominio/totales-de-planilla.js';
@@ -69,22 +70,21 @@ export class CalculadorDeLaPlanilla {
   }
 
   /**
-   * La entrada del motor de una persona de la planilla, con los datos de hoy: sirve para recalcular lo que depende de un
-   * ajuste de línea (§24).
+   * Lo que se recalcula al ajustar una línea de una persona de la planilla: con los datos de hoy, lo que depende de las
+   * demás líneas (§24); en un finiquito, solo las cuotas del IGSS y los aportes sobre lo que quedó.
    * @throws PlanillaSinRecibos si la persona ya no entra en la planilla.
-   * @throws AjusteNoAdmitidoEnFiniquito si la planilla es un finiquito.
    */
-  async entradaDe(
+  async recalculoDe(
     operador: Operador,
     datos: { propiedades: Readonly<PropiedadesDePlanilla>; trabajadorId: string },
-  ): Promise<EntradaDeCalculo> {
-    if (datos.propiedades.tipo === 'finiquito') throw new AjusteNoAdmitidoEnFiniquito();
-    const lista = (await this.leerPersonas(planillaParaLeerDe(datos.propiedades))).filter(
-      ({ trabajadorId }) => trabajadorId === datos.trabajadorId,
-    );
+  ): Promise<RecalculoDeDependientes> {
+    const paraLeer = planillaParaLeerDe(datos.propiedades);
+    if (paraLeer.tipo === 'finiquito')
+      return this.dependencias.finiquito.recalculoDeCuotas(paraLeer, datos.trabajadorId);
+    const lista = (await this.leerPersonas(paraLeer)).filter(({ trabajadorId }) => trabajadorId === datos.trabajadorId);
     const [entrada] = await this.armar(operador, { propiedades: datos.propiedades, personas: lista });
     if (entrada === undefined) throw new PlanillaSinRecibos();
-    return entrada;
+    return (lineas) => recalcularDependientes(entrada, lineas);
   }
 
   private async leerPersonas(paraLeer: PlanillaParaLeer): Promise<PersonaParaCalcular[]> {

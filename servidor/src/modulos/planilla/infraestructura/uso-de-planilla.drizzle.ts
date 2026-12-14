@@ -1,4 +1,4 @@
-import { and, eq, gt, gte, inArray, lte } from 'drizzle-orm';
+import { and, eq, gt, gte, inArray, lte, ne } from 'drizzle-orm';
 import { transaccionEnCurso } from '../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type { UsoDePlanilla } from '../aplicacion/puertos/puertos-de-la-ficha.js';
 import { novedades } from './persistencia/novedades.tablas.js';
@@ -56,6 +56,23 @@ export class UsoDePlanillaDrizzle implements UsoDePlanilla {
           eq(planillas.tipo, 'finiquito'),
           inArray(planillas.estado, ['aprobada', 'pagada']),
           inArray(recibos.estadoDePago, ['pagado', 'sin_pago']),
+        ),
+      )
+      .limit(1);
+    return filas.length > 0;
+  }
+
+  async finiquitoVigenteDe(relacionId: string): Promise<boolean> {
+    const filas = await transaccionEnCurso()
+      .select({ id: recibos.id })
+      .from(recibos)
+      .innerJoin(planillas, eq(planillas.id, recibos.planillaId))
+      .where(
+        and(
+          eq(recibos.relacionId, relacionId),
+          eq(recibos.vigente, true),
+          eq(planillas.tipo, 'finiquito'),
+          ne(planillas.estado, 'anulada'),
         ),
       )
       .limit(1);

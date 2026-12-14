@@ -2,6 +2,7 @@ import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { dependenciasCompartidas } from '../../core/compartido/infraestructura/dependencias-compartidas.js';
 import { crearLibroDeExcel } from '../../core/intercambio/contexto.js';
 import type { DependenciasDeImpresion } from '../aplicacion/casos-uso/impresion/dependencias-de-impresion.js';
+import { GenerarConstanciasDeLiquidacion } from '../aplicacion/casos-uso/impresion/generar-constancias-de-liquidacion.js';
 import { GenerarRecibosEnPdf } from '../aplicacion/casos-uso/impresion/generar-recibos-en-pdf.js';
 import {
   ConsultarReporteDePlanilla,
@@ -27,6 +28,7 @@ function dependenciasDeImpresion(): DependenciasDeImpresion {
     empresa: new IdentidadDeLaEmpresaEnMediador(),
     generador: new GeneradorPdfkitDeRecibos(),
     excel: crearLibroDeExcel(),
+    computos: new ConsultasDeRecibosDrizzle(),
   };
 }
 
@@ -36,6 +38,7 @@ export function rutasDeLaImpresionDePlanillas(): FastifyPluginAsyncZod {
   return rutasDeImpresion(
     new ImpresionControlador({
       recibosEnPdf: new GenerarRecibosEnPdf(dependencias),
+      constancias: new GenerarConstanciasDeLiquidacion(dependencias),
       reporte: new ConsultarReporteDePlanilla(dependencias),
       exportar: new ExportarReporteDePlanilla(dependencias),
     }),

@@ -137,12 +137,15 @@ export class TrabajadoresControlador {
     });
   };
 
-  terminar = (solicitud: Con<ParamsTrabajador, TerminacionSolicitada>) =>
-    this.casos.terminar.ejecutar(operadorDe(solicitud), {
+  terminar = (solicitud: Con<ParamsTrabajador, TerminacionSolicitada>) => {
+    const { confirmoSinInamovilidad, ...terminacion } = solicitud.body;
+    return this.casos.terminar.ejecutar(operadorDe(solicitud), {
       trabajadorId: solicitud.params.trabajadorId,
-      terminacion: solicitud.body,
+      terminacion,
+      confirmoSinInamovilidad,
       vista: vistaDelTrabajadorDe(solicitud),
     });
+  };
 
   terminarEnLote = (solicitud: Con<unknown, TerminacionEnLoteSolicitada>) =>
     this.casos.terminarEnLote.ejecutar(operadorDe(solicitud), solicitud.body);

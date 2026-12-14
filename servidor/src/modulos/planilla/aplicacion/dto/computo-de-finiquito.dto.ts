@@ -23,3 +23,31 @@ export interface ComputoDeFiniquitoDto {
   monto: string;
   provisionado: string;
 }
+
+const DINERO_DEL_COMPUTO = [
+  'baseDeLaVentana',
+  'salarioUsado',
+  'salarioAlternativo',
+  'calculado',
+  'yaPagado',
+  'monto',
+  'provisionado',
+] as const;
+
+type DineroDelComputo = (typeof DINERO_DEL_COMPUTO)[number];
+
+/** El cómputo como lo ve quien no tiene `planilla.montos.ver`: el dinero sale en `null`; los días y las fechas, no. */
+export type ComputoDeFiniquitoVisible = Omit<ComputoDeFiniquitoDto, DineroDelComputo> & {
+  [campo in DineroDelComputo]: string | null;
+};
+
+/** El único lugar donde se decide qué cifras de un cómputo ve cada quien. */
+export function proyectarMontosDeComputo(
+  computo: ComputoDeFiniquitoDto,
+  vista: { verMontos: boolean },
+): ComputoDeFiniquitoVisible {
+  if (vista.verMontos) return computo;
+  const sinDinero: Partial<Record<DineroDelComputo, null>> = {};
+  for (const campo of DINERO_DEL_COMPUTO) sinDinero[campo] = null;
+  return { ...computo, ...sinDinero } as ComputoDeFiniquitoVisible;
+}

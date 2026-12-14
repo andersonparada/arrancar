@@ -6,6 +6,7 @@ import type { AvisoDeRecibo, LineaCalculada, ReciboCalculado } from '../salida.j
 import { totalesDe } from '../totales.js';
 import { centavosDeTexto } from '../dinero.js';
 import { aEntero } from '../fraccion.js';
+import { cotizaElFiniquito, cuotasDeFiniquito, type DatosDeCuotasDeFiniquito } from './cuotas-de-finiquito.js';
 import type { ComputoDeFiniquito } from './tipos.js';
 
 /** El concepto de sistema que paga cada prestación del finiquito. */
@@ -41,22 +42,23 @@ export function lineaDeNovedadDeMonto(novedad: NovedadDeCalculo, concepto: Conce
 
 /** Lo que el recibo guarda de la persona. */
 export interface DatosDelReciboDeFiniquito {
-  afiliadoIgss: boolean;
+  cuotas: DatosDeCuotasDeFiniquito;
   lineas: readonly LineaCalculada[];
   avisos: readonly AvisoDeRecibo[];
 }
 
 /**
- * El recibo de un finiquito: sus líneas, bases y totales. No paga días ni lleva cuotas, bonificación ni provisiones: la
- * relación terminó y estas líneas cancelan las provisiones (§23.4.3).
+ * El recibo de un finiquito: sus líneas, bases, cuotas y totales. Las cuotas del IGSS y los aportes se calculan sobre lo
+ * que afecta la seguridad social (§23.4.3); no paga días ni lleva bonificación ni provisiones: la relación terminó y estas
+ * líneas cancelan las provisiones.
  */
-export function reciboDeFiniquito({ afiliadoIgss, lineas, avisos }: DatosDelReciboDeFiniquito): ReciboCalculado {
-  const lista = [...lineas];
+export function reciboDeFiniquito({ cuotas, lineas, avisos }: DatosDelReciboDeFiniquito): ReciboCalculado {
+  const lista = [...lineas, ...cuotasDeFiniquito(cuotas, lineas)];
   return {
     diasPagados: '0.00',
     diasLaborados: '0.00',
-    afiliadoIgss,
-    cotizaIgss: afiliadoIgss,
+    afiliadoIgss: cuotas.afiliadoIgss,
+    cotizaIgss: cotizaElFiniquito(cuotas),
     sinDocumento: false,
     bases: basesDe(lista),
     ...totalesDe(lista),

@@ -60,6 +60,16 @@ export const configuracionDeFiniquito: DefinicionConfiguracion[] = [
     auditada: true,
   }),
   definirConfiguracion({
+    clave: 'planilla.finiquito.dias_para_pagar',
+    descripcion:
+      'Días después de la fecha de fin que la empresa se da para pagar el finiquito; pasados, la ficha avisa que está sin pagar.',
+    esquema: z.number().int().min(0).max(30),
+    predeterminado: 0,
+    niveles: NIVELES,
+    publica: false,
+    auditada: false,
+  }),
+  definirConfiguracion({
     clave: 'planilla.vacaciones.empresa_agricola_art_134',
     descripcion:
       'Si la empresa es agrícola o ganadera (CT art. 134): el salario de las vacaciones se promedia con los últimos 3 meses; si no, con los últimos 12. «Según la condición» decide por la actividad de la última condición de cada persona.',

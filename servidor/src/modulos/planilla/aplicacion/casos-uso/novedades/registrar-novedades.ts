@@ -1,6 +1,7 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { Intervencion } from '../../puertos/puertos-de-planillas.js';
 import { DatoInvalido } from '../../../../core/compartido/dominio/errores.js';
+import { NovedadNoAdmitidaEnFiniquito } from '../../../dominio/errores-de-finiquito.js';
 import type { Novedad } from '../../../dominio/novedad.js';
 import type { PropiedadesDePlanilla } from '../../../dominio/planilla.js';
 import {
@@ -44,6 +45,7 @@ export class RegistrarNovedades {
    * en la auditoría.
    * @throws RecursoNoEncontrado si la planilla, el trabajador o el concepto no existen o el usuario no los ve.
    * @throws PlanillaNoEditable si la planilla no es un borrador.
+   * @throws NovedadNoAdmitidaEnFiniquito si la planilla es un finiquito y la novedad no es de monto.
    * @throws MontosSinPermiso, NovedadInvalida, ConceptoNoSirveParaLaNovedad, NovedadFueraDelPeriodo, NovedadDeOtroGrupo o
    *   TrabajadorSinCondicionEnLaFecha si una novedad no cumple.
    */
@@ -51,6 +53,9 @@ export class RegistrarNovedades {
     if (novedades.length < 1 || novedades.length > TOPE_DE_NOVEDADES_POR_LOTE) throw new LoteDeNovedadesInvalido();
     return this.dependencias.unidadDeTrabajo.ejecutar(operador, async () => {
       const planilla = await this.planillaBorrador(planillaId);
+      if (planilla?.tipo === 'finiquito' && novedades.some(({ clase }) => clase !== 'monto')) {
+        throw new NovedadNoAdmitidaEnFiniquito();
+      }
       const creadas = await this.prepararTodas(novedades, { empresaId: operador.empresaId, planilla, vista });
       await this.dependencias.novedades.agregarVarias(creadas);
       await this.anotarYAuditar(operador, { creadas, planillaId });

@@ -122,6 +122,8 @@ export const esquemaReingreso = z.object({ relacion: esquemaRelacion, condicion:
 export const esquemaTerminacion = z.object({
   fechaDeFin: fechaObligatoria(),
   causaDeFin: opcionObligatoria(CAUSAS_DE_FIN),
+  /** Debe venir en `true`; sin ella el caso de uso responde `confirmacion_de_inamovilidad_requerida`. */
+  confirmoSinInamovilidad: z.boolean().optional(),
 });
 
 /** Terminar de una vez a varias personas (hasta 500): quién, cuándo, por qué y la confirmación de que ninguna tiene inamovilidad. */
@@ -129,7 +131,7 @@ export const esquemaTerminacionEnLote = z.object({
   trabajadorIds: z.array(z.uuid()).min(1).max(500),
   fechaDeFin: fechaObligatoria(),
   causaDeFin: z.enum(CAUSAS_DE_FIN).optional(),
-  confirmoSinInamovilidad: z.literal(true),
+  confirmoSinInamovilidad: z.boolean().optional(),
 });
 
 export const esquemaAfiliacion = z.object({

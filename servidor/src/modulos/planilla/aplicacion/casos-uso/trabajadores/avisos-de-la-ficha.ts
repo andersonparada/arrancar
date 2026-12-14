@@ -18,10 +18,10 @@ async function diasMaximosDelContratoVerbal(
 
 /** Los avisos del contrato de la relación vigente (`docs/modulos/diseno-planilla.md` §23.3). */
 export async function avisosDeContratoDeLaFicha(
-  datos: { relaciones: RelacionDto[]; condiciones: CondicionDto[]; hoy: string },
+  datos: { relaciones: RelacionDto[]; condiciones: CondicionDto[]; hoy: string; diasParaPagarElFiniquito: number },
   cifras: Pick<LectorDeCifras, 'parametro'>,
 ): Promise<AvisoDeContrato[]> {
-  const { relaciones, condiciones, hoy } = datos;
+  const { relaciones, condiciones, hoy, diasParaPagarElFiniquito } = datos;
   const diasMaxContratoVerbal = await diasMaximosDelContratoVerbal(cifras, hoy);
-  return avisosDeContrato({ relaciones, condiciones }, { hoy, diasMaxContratoVerbal });
+  return avisosDeContrato({ relaciones, condiciones }, { hoy, diasMaxContratoVerbal, diasParaPagarElFiniquito });
 }

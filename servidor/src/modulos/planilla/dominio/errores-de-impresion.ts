@@ -34,3 +34,12 @@ export class ColaDeRecibosLlena extends DemasiadasSolicitudes {
     super('El servidor está generando muchos recibos a la vez. Intente de nuevo en unos segundos.');
   }
 }
+
+/** La constancia de liquidación es del finiquito: las demás planillas imprimen recibos de pago. */
+export class ConstanciaSoloDeFiniquito extends ReglaDeNegocioInfringida {
+  readonly codigo = 'constancia_solo_de_finiquito';
+
+  constructor() {
+    super('La constancia de liquidación solo existe en las planillas de finiquito: imprima los recibos de pago.');
+  }
+}

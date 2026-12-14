@@ -13,7 +13,8 @@ export type AvisoDeContrato =
   | 'modificacion_sin_enviar_a_dgt'
   | 'contrato_verbal_sin_constancia'
   | 'contrato_verbal_no_permitido'
-  | 'antiguedad_por_revisar';
+  | 'antiguedad_por_revisar'
+  | 'finiquito_sin_pagar';
 
 /** Plazo de CT art. 28 para enviar un contrato escrito, o su modificación, a la Dirección General de Trabajo (días calendario). */
 const DIAS_PARA_ENVIAR_A_LA_DGT = 15;
@@ -33,6 +34,8 @@ export interface RelacionParaAvisosDeContrato extends Pick<
   naturalezaDelPuesto: NaturalezaDeLaLabor | null;
   /** Una relación a plazo con novedades después de su fecha de fin estimada. */
   conNovedadesTrasElPlazo: boolean;
+  /** Tiene un finiquito vigente ya pagado. */
+  conFiniquito?: boolean;
 }
 
 /** Lo que de una condición hace falta para los avisos del contrato. */
@@ -119,6 +122,19 @@ function avisoDeAntiguedad(relacion: RelacionParaAvisosDeContrato, hayAnteriores
   return hayAnteriores && relacion.antiguedadDesde === relacion.fechaDeInicio ? ['antiguedad_por_revisar'] : [];
 }
 
+/**
+ * La última relación terminó y su finiquito no se aprobó pasados los días que la empresa se da para pagarlo
+ * (`planilla.finiquito.dias_para_pagar`, §23.7.6): se avisa para no dejarlo olvidado.
+ */
+function avisoDelFiniquito(
+  ultima: RelacionParaAvisosDeContrato | undefined,
+  contexto: { hoy: string; diasParaPagarElFiniquito?: number },
+): AvisoDeContrato[] {
+  const fin = ultima?.fechaDeFin;
+  if (fin === undefined || fin === null || ultima?.conFiniquito !== false) return [];
+  return contexto.hoy > sumarDias(fin, contexto.diasParaPagarElFiniquito ?? 0) ? ['finiquito_sin_pagar'] : [];
+}
+
 export interface FichaParaAvisosDeContrato {
   /** La más reciente primero. */
   relaciones: ReadonlyArray<RelacionParaAvisosDeContrato & { id: string }>;
@@ -128,10 +144,10 @@ export interface FichaParaAvisosDeContrato {
 /** Los avisos del contrato de la relación vigente de la persona (sin repetir). */
 export function avisosDeContrato(
   ficha: FichaParaAvisosDeContrato,
-  contexto: { hoy: string; diasMaxContratoVerbal: number | null },
+  contexto: { hoy: string; diasMaxContratoVerbal: number | null; diasParaPagarElFiniquito?: number },
 ): AvisoDeContrato[] {
   const vigente = ficha.relaciones.find(({ fechaDeFin }) => fechaDeFin === null);
-  if (vigente === undefined) return [];
+  if (vigente === undefined) return avisoDelFiniquito(ficha.relaciones[0], contexto);
   const condicion = ficha.condiciones.find(({ relacionId }) => relacionId === vigente.id) ?? null;
   const propias = ficha.condiciones.filter(({ relacionId }) => relacionId === vigente.id);
   const escritas = new Set(vigente.contratoEscrito ? [vigente.id] : []);

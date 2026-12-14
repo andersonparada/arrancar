@@ -170,15 +170,16 @@ describe('montos y cuenta bancaria', () => {
   });
 });
 
+const FIN = { confirmoSinInamovilidad: true, fechaDeFin: '2026-04-30' };
+const terminar = (id: string, cuerpo: object) =>
+  cuenta.propietario.post(`${RUTA}/${id}/terminar`, { ...FIN, ...cuerpo });
+
 describe('relación laboral', () => {
   it('termina la relación, la reabre y permite el reingreso', async () => {
     const creado = await cuenta.propietario.post(RUTA, altaDeTrabajador(await conPersonaNueva()));
     const id = creado.cuerpo.trabajador.id;
 
-    const terminado = await cuenta.propietario.post(`${RUTA}/${id}/terminar`, {
-      fechaDeFin: '2026-04-30',
-      causaDeFin: 'fin_de_plazo_u_obra',
-    });
+    const terminado = await terminar(id, { causaDeFin: 'fin_de_plazo_u_obra' });
     expect(terminado.estado, JSON.stringify(terminado.cuerpo)).toBe(200);
     expect(terminado.cuerpo.trabajador.activo).toBe(false);
     expect(terminado.cuerpo.condiciones[0].vigenteHasta).toBe('2026-04-30');
@@ -186,7 +187,7 @@ describe('relación laboral', () => {
     expect(reabierto.cuerpo.trabajador.activo).toBe(true);
     expect(reabierto.cuerpo.condiciones[0].vigenteHasta).toBeNull();
 
-    await cuenta.propietario.post(`${RUTA}/${id}/terminar`, { fechaDeFin: '2026-04-30', causaDeFin: 'renuncia' });
+    await terminar(id, { causaDeFin: 'renuncia' });
     const traslape = await cuenta.propietario.post(`${RUTA}/${id}/relaciones`, {
       relacion: altaDeTrabajador(escenario).relacion,
       condicion: altaDeTrabajador(escenario).condicion,

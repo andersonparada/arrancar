@@ -1,6 +1,7 @@
 import { sumarDias } from '../../periodos-de-planilla.js';
 import { aEntero, aTexto, CERO, entre, fraccion, mayor, por, restar, sumar, type Fraccion } from '../fraccion.js';
 import { numeroDeTexto } from '../dinero.js';
+import { aniosAnteriores, diasGozadosEn, diasPendientesDeAniosAnteriores } from './anios-de-servicio.js';
 import { diasDelRango, sumarMeses, ultimoAniversario } from './fechas.js';
 import { sumaEnLaVentana } from './promedios.js';
 import type { ComputoDeFiniquito, EntradaDeFiniquito } from './tipos.js';
@@ -48,19 +49,14 @@ function salarioDiario(entrada: EntradaDeFiniquito, ventana: { desde: string; ha
   return { elegido, alternativo: gana === 'salario_vigente' ? promedio : vigente, metodo: gana };
 }
 
-/** Los días de vacaciones ya gozados en el año de servicio (de la fecha de su recibo, entre el aniversario y el fin). */
-function diasGozados(entrada: EntradaDeFiniquito, desde: string): Fraccion {
-  return entrada.goces
-    .filter(({ hasta }) => hasta >= desde && hasta <= entrada.fechaDeFin)
-    .reduce((suma, { dias }) => sumar(suma, numeroDeTexto(dias)), CERO);
-}
-
 /** Lo que salió de calcular las vacaciones, para armar su cómputo. */
 interface VacacionesCalculadas {
   desde: string;
   dias: number;
   derecho: Fraccion;
   gozados: Fraccion;
+  /** Días que quedaron sin gozar de los años de servicio completos anteriores. */
+  pendientes: Fraccion;
   ventana: { desde: string; hasta: string };
   diario: ReturnType<typeof salarioDiario>;
   calculado: number;
@@ -84,7 +80,7 @@ function computoArmado(entrada: EntradaDeFiniquito, v: VacacionesCalculadas): Co
     divisorAnual: entrada.configuracion.divisorAnual,
     diasDeDerecho: aTexto(v.derecho),
     diasGozados: aTexto(v.gozados),
-    diasPendientesIniciales: '0.00',
+    diasPendientesIniciales: aTexto(v.pendientes),
     calculado: v.calculado,
     yaPagado: 0,
     monto: v.calculado,
@@ -99,34 +95,35 @@ const parametrosDe = (entrada: EntradaDeFiniquito, bajoElMinimo: boolean) => ({
   bajoElMinimo,
 });
 
+/** Los días que se pagan: los del año en curso menos los gozados (cero bajo el mínimo) más los de años anteriores. */
+function diasPagables(dias: { derecho: Fraccion; gozados: Fraccion; pendientes: Fraccion }, bajoElMinimo: boolean) {
+  const delAnio = bajoElMinimo ? CERO : mayor(restar(dias.derecho, dias.gozados), CERO);
+  return sumar(delAnio, dias.pendientes);
+}
+
 /**
  * El cómputo de las vacaciones proporcionales (CT art. 133, párrafo 2): `15 días × días del año de servicio ÷ divisor`,
- * menos los ya gozados, por el salario diario; sin redondear nada hasta el monto final. Con la regla de los 150 días
+ * menos los ya gozados, más lo que quedó sin gozar de los años completos anteriores (CT arts. 130, 133 y 136), por el
+ * salario diario; sin redondear nada hasta el monto final. Con la regla de los 150 días
  * (solo de instalación) y menos días trabajados, no hay vacaciones.
  */
 export function computoDeVacaciones(entrada: EntradaDeFiniquito, provisionado: number): ComputoDeFiniquito {
   const desde = ultimoAniversario(entrada.antiguedadDesde, entrada.fechaDeFin);
   const dias = diasDelRango({ desde, hasta: entrada.fechaDeFin });
-  const { divisorAnual } = entrada.configuracion;
-  const derecho = por(numeroDeTexto(entrada.cifras.vacacionesDiasPorAnio), fraccion(dias, divisorAnual));
-  const gozados = diasGozados(entrada, desde);
+  const derecho = por(
+    numeroDeTexto(entrada.cifras.vacacionesDiasPorAnio),
+    fraccion(dias, entrada.configuracion.divisorAnual),
+  );
+  const gozados = diasGozadosEn(entrada, { desde, hasta: entrada.fechaDeFin });
+  const pendientes = diasPendientesDeAniosAnteriores(entrada, aniosAnteriores(entrada, desde));
   const bajoElMinimo =
     entrada.configuracion.vacacionesConMinimoDeDias && dias < Number(entrada.cifras.vacacionesDiasMinimos);
-  const pagables = bajoElMinimo ? CERO : mayor(restar(derecho, gozados), CERO);
+  const pagables = diasPagables({ derecho, gozados, pendientes }, bajoElMinimo);
   const ventana = ventanaDeVacaciones(entrada);
   const diario = salarioDiario(entrada, ventana);
   const calculado = aEntero(por(diario.elegido, pagables));
-  return computoArmado(entrada, {
-    desde,
-    dias,
-    derecho,
-    gozados,
-    ventana,
-    diario,
-    calculado,
-    provisionado,
-    bajoElMinimo,
-  });
+  const datos = { desde, dias, derecho, gozados, pendientes, ventana, diario, calculado, provisionado, bajoElMinimo };
+  return computoArmado(entrada, datos);
 }
 
 /** ¿Las vacaciones quedaron en cero por la regla de los 150 días? Para el aviso del recibo. */

@@ -1,5 +1,6 @@
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { operadorDe } from '../../core/compartido/http/operador-de-la-solicitud.js';
+import type { GenerarConstanciasDeLiquidacion } from '../aplicacion/casos-uso/impresion/generar-constancias-de-liquidacion.js';
 import type { GenerarRecibosEnPdf } from '../aplicacion/casos-uso/impresion/generar-recibos-en-pdf.js';
 import type {
   ConsultarReporteDePlanilla,
@@ -12,6 +13,7 @@ import { vistaDeMontosDe } from './planillas.controlador.js';
 
 export interface CasosDeUsoDeImpresion {
   recibosEnPdf: GenerarRecibosEnPdf;
+  constancias: GenerarConstanciasDeLiquidacion;
   reporte: ConsultarReporteDePlanilla;
   exportar: ExportarReporteDePlanilla;
 }
@@ -35,6 +37,18 @@ export class ImpresionControlador {
     respuesta: FastifyReply,
   ) => {
     const archivo = await this.casosDeUso.recibosEnPdf.ejecutar(operadorDe(solicitud), {
+      planillaId: solicitud.params.planillaId,
+      vista: vistaDeMontosDe(solicitud),
+      trabajadorId: solicitud.query.trabajadorId,
+    });
+    return enviar(respuesta, archivo, { mime: 'application/pdf', modo: 'inline' });
+  };
+
+  constanciasEnPdf = async (
+    solicitud: FastifyRequest<{ Params: ParamsPlanilla; Querystring: ConsultaDeRecibosEnPdf }>,
+    respuesta: FastifyReply,
+  ) => {
+    const archivo = await this.casosDeUso.constancias.ejecutar(operadorDe(solicitud), {
       planillaId: solicitud.params.planillaId,
       vista: vistaDeMontosDe(solicitud),
       trabajadorId: solicitud.query.trabajadorId,
