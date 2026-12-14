@@ -30,5 +30,11 @@ export const VENTANAS_PLANILLA = {
     nueva: 'Nueva fiesta local',
     editar: 'Editar fiesta local',
   },
+  puestos: {
+    titulo: 'Puestos',
+    descripcion: 'Lo que normalmente se pacta con quien ocupa cada puesto: cómo se paga, jornada y conceptos.',
+    nuevo: 'Nuevo puesto',
+    editar: 'Editar puesto',
+  },
   // generador: ventanas
 } as const;
