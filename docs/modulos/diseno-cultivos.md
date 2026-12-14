@@ -1286,7 +1286,7 @@ igual cada uno tiene su prueba con un usuario de una sola localidad.
 | CU-6dc | Dividir en la ficha del ciclo, con la copia proporcional del presupuesto | frontend | CU-6d, CU-2c | — |
 | CU-6bc | Cargos por depreciación (pantalla) | frontend | CU-6b, CU-6c | — |
 | CU-6c | Repartos | frontend | CU-6 | — |
-| **CU-7** | Cosechas con costo provisional (presupuesto pendiente definido) y productos conjuntos con precio copiado, calidades por valor relativo, destino del ciclo, método de medición, volumen, merma normal y humedad (§22.3, §22.4), cosechas de formación si CU-P13 = a, pérdidas sin archivo con los avisos (`0006`) | backend | CU-4, CU-0a, CU-5d, CU-6e | CU-P6, CU-P7, CU-P8, CU-P13, CU-P19, CU-P22, CU-P29 |
+| **CU-7** | **Hecho (servidor, 2026-12-14; decisiones al final).** Cosechas con costo provisional (presupuesto pendiente definido) y productos conjuntos con precio copiado, calidades por valor relativo, destino del ciclo, método de medición, volumen, merma normal y humedad (§22.3, §22.4), cosechas de formación si CU-P13 = a, pérdidas sin archivo con los avisos (`0006`) | backend | CU-4, CU-0a, CU-5d, CU-6e | CU-P6, CU-P7, CU-P8, CU-P13, CU-P19, CU-P22, CU-P29 |
 | CU-7c | Registrar cosecha (método de medición, calculadora de volumen, un renglón por calidad) y pérdida, listas, pestañas | frontend | CU-7, CU-4c | — |
 | **CU-8** | Cierre y reapertura (`0007`) con `costo_real` sin restar pérdidas (y con `traslado_entre_ciclos`), cierre del ciclo `productivo` sin Activos fijos, fecha de la última cosecha, deterioro; plantación en producción con aviso de `meses_de_formacion`, anular el inicio y retiro | backend | CU-7, CU-0a, CU-0b | CU-P3, CU-P23 |
 | CU-8c | Cierre en la ficha del ciclo; iniciar producción y retirar en la plantación | frontend | CU-8, CU-7c | — |
@@ -2099,3 +2099,24 @@ Aplicaciones de insumos con salida de Inventarios, carencia, dosis y avisos; rec
   contrato era un solo período y bloqueaba la segunda cosecha); pendiente del contador: si debe ser por ciclo.
 - Corrección de la revisión de Opus (2026-12-14, decisión del programador sin consulta): `EditarCiclo` no deja quitarle al ciclo todas las
   parcelas de un contrato que le devengó renta en especie vigente (`ciclo_con_renta_en_especie`; lee el contrato por el mediador).
+
+### CU-7 hecho (2026-12-14, servidor)
+
+Migraciones reales `0020_cu7_cosechas_y_perdidas` y `0021_cu7_auditoria_permanente` (las `0006` del plan eran un número viejo). Nuevo: `cosechas` y `renglones_de_cosecha`, `perdidas` y `perdidas_de_parcelas`; permisos `cultivos.cosechas.ver/crear/anular` y `cultivos.perdidas.ver/crear/anular`; rutas `/cultivos/cosechas` y `/cultivos/perdidas`; cuatro eventos (`cosecha_registrada/anulada`, `perdida_registrada/anulada`).
+
+Decisiones del programador:
+
+- Las cantidades se guardan solo en la unidad base del artículo (sin `cantidad_original` ni `unidad_original_id`). Por volumen, el servidor pasa toneladas (volumen × densidad) a la base con la unidad `t`; exige base de masa y unidad tonelada.
+- `cosechas` no lleva `parcela_id`. `renglones_de_cosecha` suma `cuenta_en_produccion` y `costos_de_venta_estimados` (copias). `perdidas_de_parcelas` lleva `ciclo_id` para su llave a `parcelas_de_ciclos`.
+- Con varios principales o coproductos todos necesitan precio de referencia (`precio_de_referencia_faltante`). `subproducto_importante` es aviso a más del 10 % del costo; el subproducto siempre rebaja el costo, sin pasar del costo de la cosecha.
+- Costo provisional (CU-P6 = a) con tope en el saldo; sin presupuesto o sin producción esperada cae al acumulado. Formación (CU-P13 = a): `valor_de_referencia` y sin fila en el auxiliar.
+- Carencia (`cultivos.carencia.bloquear_cosecha`): aviso `carencia` o error `cosecha_antes_de_la_carencia`.
+- Pérdida: porcentaje del saldo o monto (este pide `costos.ver`); `perdida_mayor_que_saldo` solo informa el saldo a quien ve costos; aviso `perdida_sin_acta`.
+- Auditoría permanente de `cultivos.cosechas` y `cultivos.perdidas`.
+
+Pendiente:
+
+- **CU-6e (reparto del costo tardío de una división) no está en `main`**: CU-7 no debe unirse sin él.
+- CU-7c (pantallas), CU-AR (acta de la pérdida: `archivo_id` y `archivo_sha256` llegan en su migración), CU-8 (`ajustar_costo_de_origen` y cierre).
+- La carencia se lee con el alcance de aplicaciones (la bodega puede ocultar alguna); `GET /cultivos/campo` sin hacer.
+- Pruebas de API con el usuario sin `costos.ver` y de alcance de bodega en cosechas: solo cubiertas en casos de uso.

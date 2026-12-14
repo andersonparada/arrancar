@@ -55,14 +55,21 @@ describe('tablas que solo se agregan (sin update ni delete)', () => {
 });
 
 describe('tablas que no se borran y solo cambian en lo permitido', () => {
-  it.each(['labores', 'aplicaciones', 'asignaciones', 'repartos', 'divisiones_de_ciclo', 'ciclos', 'plantaciones'])(
-    '%s no admite delete',
-    async (tabla) => {
-      expect(await tiene(tabla, 'INSERT')).toBe(true);
-      expect(await tiene(tabla, 'DELETE')).toBe(false);
-      expect(await tiene(tabla, 'UPDATE')).toBe(false);
-    },
-  );
+  it.each([
+    'labores',
+    'aplicaciones',
+    'cosechas',
+    'perdidas',
+    'asignaciones',
+    'repartos',
+    'divisiones_de_ciclo',
+    'ciclos',
+    'plantaciones',
+  ])('%s no admite delete', async (tabla) => {
+    expect(await tiene(tabla, 'INSERT')).toBe(true);
+    expect(await tiene(tabla, 'DELETE')).toBe(false);
+    expect(await tiene(tabla, 'UPDATE')).toBe(false);
+  });
 
   it('una labor solo cambia en las columnas de la anulación', async () => {
     expect(await puedeActualizarColumna('labores', 'estado')).toBe(true);
@@ -144,6 +151,10 @@ const TABLAS_RESTRINGIDAS = [
   'renglones_de_division',
   'renglones_de_aplicacion',
   'recalculos_de_insumos',
+  'cosechas',
+  'renglones_de_cosecha',
+  'perdidas',
+  'perdidas_de_parcelas',
   'ciclos',
   'plantaciones',
 ];

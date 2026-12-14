@@ -1,0 +1,60 @@
+import { and, eq, sql } from 'drizzle-orm';
+import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
+import { articulos } from '../../../inventarios/infraestructura/persistencia/articulos.tablas.js';
+import { unidades } from '../../../inventarios/infraestructura/persistencia/unidades.tablas.js';
+import type { ProductoParaCosechar, ReferenciasDeCosechas } from '../../aplicacion/puertos/cosechas.js';
+import { CosechaInvalida } from '../../dominio/errores-de-cosechas.js';
+import { escalar } from '../../dominio/medicion-de-cosecha.js';
+import { aplicaciones } from './aplicaciones.tablas.js';
+import { productosDeCultivo } from './productos-de-cultivo.tablas.js';
+
+/** Lo que una cosecha comprueba de otros registros, buscado por la RLS de la empresa. */
+export class ReferenciasDeCosechasDrizzle implements ReferenciasDeCosechas {
+  async productosDelCultivo(cultivoId: string): Promise<ProductoParaCosechar[]> {
+    return transaccionEnCurso()
+      .select({
+        articuloId: productosDeCultivo.articuloId,
+        nombre: articulos.nombre,
+        tipoDeInventario: articulos.tipoDeInventario,
+        papel: productosDeCultivo.papel,
+        destinoId: productosDeCultivo.destinoId,
+        precioDeReferencia: productosDeCultivo.precioDeReferencia,
+        costosDeVentaEstimados: productosDeCultivo.costosDeVentaEstimados,
+        cuentaEnProduccion: productosDeCultivo.cuentaEnProduccion,
+      })
+      .from(productosDeCultivo)
+      .innerJoin(articulos, eq(articulos.id, productosDeCultivo.articuloId))
+      .where(eq(productosDeCultivo.cultivoId, cultivoId));
+  }
+
+  async carenciaDelCiclo(cicloId: string): Promise<string | null> {
+    const [fila] = await transaccionEnCurso()
+      .select({ hasta: sql<string | null>`max(${aplicaciones.carenciaHasta})` })
+      .from(aplicaciones)
+      .where(and(eq(aplicaciones.cicloId, cicloId), eq(aplicaciones.estado, 'vigente')));
+    return fila?.hasta ?? null;
+  }
+
+  /** Toneladas a la unidad base: cantidad × factor de la tonelada ÷ factor de la base, ambos hacia la libra de referencia. */
+  async toneladasABase(articuloId: string, toneladas: string): Promise<string> {
+    const bd = transaccionEnCurso();
+    const [base] = await bd
+      .select({ factor: unidades.factorALaReferencia, magnitud: unidades.magnitud })
+      .from(articulos)
+      .innerJoin(unidades, eq(unidades.id, articulos.unidadBaseId))
+      .where(eq(articulos.id, articuloId));
+    const [tonelada] = await bd
+      .select({ factor: unidades.factorALaReferencia })
+      .from(unidades)
+      .where(and(eq(unidades.magnitud, 'masa'), sql`upper(${unidades.simbolo}) = 'T'`));
+    if (base?.magnitud !== 'masa' || !base.factor || !tonelada?.factor)
+      throw new CosechaInvalida(
+        'Medir por volumen pide que el producto se mida por masa y que la empresa tenga la unidad «tonelada» (símbolo t).',
+      );
+    const enBase =
+      (escalar(toneladas, 4) * escalar(tonelada.factor, 8) * 2n + escalar(base.factor, 8)) /
+      (escalar(base.factor, 8) * 2n);
+    const texto = enBase.toString().padStart(5, '0');
+    return `${texto.slice(0, -4)}.${texto.slice(-4)}`;
+  }
+}

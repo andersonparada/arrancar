@@ -1,0 +1,46 @@
+import type { BaseDeEventoDeCultivos } from './cultivos.contratos.js';
+
+/**
+ * Eventos de las cosechas y las pérdidas de Cultivos (`docs/modulos/diseno-cultivos.md` §9.2, paso CU-7). Contabilidad
+ * los escuchará en CU-CT. Dinero en centavos enteros.
+ */
+
+/** Un producto que entró a bodega con el tipo de inventario del artículo y el costo con que entró. */
+export interface RenglonDeCosechaEvento {
+  movimientoId: string;
+  articuloId: string;
+  tipoDeInventario: string;
+  costoCentavos: number;
+}
+
+/**
+ * Lo que dicen los eventos de una cosecha. Con `valuacion` `costo` Contabilidad pasa el costo de «en proceso» al inventario;
+ * con `valor_de_referencia` (plantación en formación, CU-P13 = a) lo acredita a «Ingresos por producción en formación».
+ */
+export interface DatosDeCosecha extends BaseDeEventoDeCultivos {
+  cosechaId: string;
+  documentoDeInventarioId: string;
+  valuacion: 'costo' | 'valor_de_referencia';
+  renglones: RenglonDeCosechaEvento[];
+}
+
+/** Lo que dicen los eventos de una pérdida: sale del ciclo a gasto (`perdidas_agricolas`). */
+export interface DatosDePerdidaEvento extends BaseDeEventoDeCultivos {
+  perdidaId: string;
+  causa: string;
+  soporte: string;
+  montoCentavos: number;
+}
+
+declare module '../eventos/bus-eventos.js' {
+  interface EventosDominio {
+    /** Una cosecha entró a bodega al costo provisional (o a valor de referencia, en una formación). */
+    'cultivos.cosecha_registrada': DatosDeCosecha;
+    /** Se anuló la cosecha: compensa a `cosecha_registrada`. */
+    'cultivos.cosecha_anulada': DatosDeCosecha;
+    /** Se dio de baja una parte del cultivo en pie por un siniestro. */
+    'cultivos.perdida_registrada': DatosDePerdidaEvento;
+    /** Se anuló la pérdida: compensa a `perdida_registrada`. */
+    'cultivos.perdida_anulada': DatosDePerdidaEvento;
+  }
+}

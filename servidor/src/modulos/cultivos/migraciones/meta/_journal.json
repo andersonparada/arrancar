@@ -141,6 +141,20 @@
       "when": 1796884500000,
       "tag": "0019_cu5d_cambio_de_contrato",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1797284254478,
+      "tag": "0020_cu7_cosechas_y_perdidas",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1797284263274,
+      "tag": "0021_cu7_auditoria_permanente",
+      "breakpoints": true
     }
   ]
 }
