@@ -109,4 +109,16 @@ describe('listas para elegir al asignar costos', () => {
     });
     expect((await sinPermisos.get(RUTA)).estado).toBe(403);
   });
+
+  it('quien solo ve repartos recibe las localidades y los rubros para repartir', async () => {
+    const repartidor = await crearUsuarioConPermisos(entorno, propio.cuenta, {
+      nombres: 'Repartidor',
+      apellidos: 'Costos',
+      permisos: ['cultivos.repartos.ver'],
+    });
+    const respuesta = await repartidor.get(RUTA);
+    expect(respuesta.estado).toBe(200);
+    expect(respuesta.cuerpo.rubros.length).toBeGreaterThan(0);
+    expect(respuesta.cuerpo.cultivos).toEqual([]);
+  });
 });
