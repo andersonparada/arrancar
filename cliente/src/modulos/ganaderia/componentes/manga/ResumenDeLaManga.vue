@@ -4,10 +4,9 @@ import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import TarjetaBase from '@/modulos/core/componentes/TarjetaBase.vue';
 import { rotuloDeAnimalEnManga, type AnimalParaPesar } from '../../composables/pesos/captura-de-manga';
 
-/** Lo que quedó de la manga: cuántos se pesaron, el promedio y, si era de un lote, los que faltaron. */
+/** Lo que quedó de la manga: cuántos registros se hicieron y, si era de un lote, los animales que faltaron. */
 defineProps<{
-  cabezas: number;
-  promedio: string;
+  texto: string;
   nombreDelLote: string | null;
   pendientes: AnimalParaPesar[] | null;
 }>();
@@ -21,9 +20,7 @@ const emit = defineEmits<{ nueva: [] }>();
       <div>
         <h2 class="font-semibold">Manga terminada</h2>
         <p class="text-sm text-tierra-600 dark:text-tierra-300" role="status">
-          {{ cabezas }} {{ cabezas === 1 ? 'animal pesado' : 'animales pesados'
-          }}<template v-if="cabezas">, promedio {{ promedio }}</template
-          >.
+          {{ texto }}
         </p>
       </div>
     </div>
