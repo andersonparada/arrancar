@@ -5,6 +5,8 @@ import {
   RelojFijo,
   UnidadDeTrabajoEnMemoria,
 } from '../../core/compartido/pruebas/dobles-compartidos.js';
+import { RevisorDelCierre } from '../aplicacion/casos-uso/cierre/revisor-del-cierre.js';
+import { CierresEnMemoria } from './dobles-de-cierre.js';
 import type { DependenciasDeAnimales } from '../aplicacion/casos-uso/animales/dependencias-de-animales.js';
 import type { AnimalDto, FichaDeAnimalDto } from '../aplicacion/dto/animal.dto.js';
 import type { CategoriaDelAnimalDto, PropiedadDelAnimalDto } from '../aplicacion/dto/historiales-del-animal.dto.js';
@@ -171,26 +173,26 @@ const FIJOS_DE_PRUEBA = () => ({ reloj: new RelojFijo(), configuracion: new Conf
 /** Todo lo que usan los casos de uso de animales, en memoria; el que quiera cambiar algo lo pisa al armar. */
 export function dependenciasDeAnimalesEnMemoria(cambios: Partial<DependenciasDeAnimales> = {}) {
   const repositorio = new AnimalesEnMemoria();
-  const historiales = new HistorialesEnMemoria();
   const pertenencias = new PertenenciasEnMemoria();
-  const lotes = new LotesEnMemoria(pertenencias);
-  const auditoria = new AuditoriaEnMemoria();
-  const publicadorDeEventos = new PublicadorEventosEnMemoria();
-  const pesajes = new PesajesEnMemoria();
+  const aparte = {
+    historiales: new HistorialesEnMemoria(),
+    lotes: new LotesEnMemoria(pertenencias),
+    pertenencias,
+    pesajes: new PesajesEnMemoria(),
+    cierres: new CierresEnMemoria(),
+    auditoria: new AuditoriaEnMemoria(),
+    publicadorDeEventos: new PublicadorEventosEnMemoria(),
+  };
   const dependencias: DependenciasDeAnimales = {
     unidadDeTrabajo: new UnidadDeTrabajoEnMemoria(),
     repositorio,
-    historiales,
     consultas: new ConsultasEnMemoria(repositorio),
-    auditoria,
-    publicadorDeEventos,
     ...FIJOS_DE_PRUEBA(),
     ...REFERENCIAS_DE_PRUEBA,
-    lotes,
-    pertenencias,
-    pesajes,
+    ...aparte,
     partos: new PartosEnMemoria(),
+    cierre: new RevisorDelCierre(aparte.cierres),
     ...cambios,
   };
-  return { dependencias, repositorio, historiales, auditoria, publicadorDeEventos, lotes, pertenencias, pesajes };
+  return { dependencias, repositorio, ...aparte };
 }

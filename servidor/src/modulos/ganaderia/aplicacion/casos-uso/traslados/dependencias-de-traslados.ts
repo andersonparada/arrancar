@@ -6,6 +6,7 @@ import type { Reloj } from '../../../../core/compartido/aplicacion/reloj.js';
 import type { UnidadDeTrabajo } from '../../../../core/compartido/aplicacion/unidad-de-trabajo.js';
 import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
 import type { Traslado } from '../../../dominio/traslado.js';
+import type { RevisorDelCierre } from '../cierre/revisor-del-cierre.js';
 import type { ConsultasTraslados } from '../../puertos/consultas-traslados.js';
 import type { MovimientosDelHato, RestitucionesDeTraslados } from '../../puertos/movimientos-del-hato.js';
 import type { ParcelasDeGanaderia } from '../../puertos/parcelas-de-ganaderia.js';
@@ -30,6 +31,8 @@ export interface DependenciasDeTraslados {
   reloj: Reloj;
   correlativos: Correlativos;
   publicadorDeEventos: PublicadorEventos;
+  /** Rechaza lo que cambie las existencias de una fecha ya cerrada (§3.11). */
+  cierre: RevisorDelCierre;
 }
 
 /** @throws RecursoNoEncontrado si no existe o el operador no ve ninguna de sus dos fincas. */

@@ -1,3 +1,4 @@
+import { crearRevisorDelCierre } from './cierre.js';
 import { dependenciasCompartidas } from '../../core/compartido/infraestructura/dependencias-compartidas.js';
 import '../../core/contratos/ganaderia.contratos.js';
 import { AnularTraslado } from '../aplicacion/casos-uso/traslados/anular-traslado.js';
@@ -22,6 +23,7 @@ const dependenciasDeTraslados = () => {
     reloj: compartidas.reloj,
     correlativos: compartidas.correlativos,
     publicadorDeEventos: compartidas.publicadorDeEventos,
+    cierre: crearRevisorDelCierre(),
     repositorio: new RepositorioTrasladosDrizzle(),
     consultas: new ConsultasTrasladosDrizzle(),
     movimientos: new MovimientosDelHatoDrizzle(),

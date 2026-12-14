@@ -1,3 +1,5 @@
+import { RevisorDelCierre } from '../aplicacion/casos-uso/cierre/revisor-del-cierre.js';
+import { CierresEnMemoria } from './dobles-de-cierre.js';
 import {
   PublicadorEventosEnMemoria,
   RelojFijo,
@@ -39,6 +41,7 @@ function doblesDeLeche() {
   return {
     ordenos,
     controles,
+    cierres: new CierresEnMemoria(),
     consultas: new ConsultasDeLecheEnMemoria(ordenos, controles),
     auditoria: new AuditoriaEnMemoria(),
     publicador: new PublicadorEventosEnMemoria(),
@@ -62,6 +65,7 @@ const dependenciasDeOrdenos = (dobles: DoblesDeLeche, sanidad: EscenarioDeSanida
   configuracion: new ConfiguracionDeGanaderiaFija(),
   regimen: dobles.regimen,
   publicadorDeEventos: dobles.publicador,
+  cierre: new RevisorDelCierre(dobles.cierres),
 });
 
 const sinJornadas = {

@@ -12,7 +12,8 @@ import type { RestriccionDePrivilegios } from './privilegios-restringidos.js';
  * lactancias se manejan con normalidad; los partos no se borran y solo cambian las columnas de su anulación.
  * GAN-7: las aplicaciones sanitarias solo cambian las
  * columnas de su anulación (se eliminan con auditoría las que no descargaron inventario). GAN-8: los ordeños, sus
- * entregas y los controles lecheros se corrigen y se eliminan con auditoría, así que no llevan restricción.
+ * entregas y los controles lecheros se corrigen y se eliminan con auditoría, así que no llevan restricción. GAN-9a: el
+ * historial de cierres solo se agrega (un cierre se mueve con una fila nueva, nunca se edita ni se borra).
  */
 export const RESTRICCIONES_DE_GANADERIA: Readonly<Record<string, RestriccionDePrivilegios | null>> = {
   'ganaderia.establecimientos': null,
@@ -49,4 +50,5 @@ export const RESTRICCIONES_DE_GANADERIA: Readonly<Record<string, RestriccionDePr
   'ganaderia.ordenos': null,
   'ganaderia.entregas_de_leche': null,
   'ganaderia.controles_lecheros': null,
+  'ganaderia.cierres': { sin: ['update', 'delete'] },
 };

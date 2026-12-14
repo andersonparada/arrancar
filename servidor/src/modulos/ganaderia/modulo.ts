@@ -15,6 +15,7 @@ import { rutasDePesajes, rutasDePesajesDeLote } from './composicion/pesajes.js';
 import { rutasDeReproduccion } from './composicion/reproduccion.js';
 import { rutasDeSanidad } from './composicion/sanidad.js';
 import { rutasDeLeche } from './composicion/leche.js';
+import { rutasDeCierre } from './composicion/cierre.js';
 // generador: importaciones
 
 /** Hato, sanidad, reproducción y leche de ganado bovino y búfalos. Ver `docs/modulos/ganaderia.md` y `docs/modulos/diseno-ganaderia.md`. */
@@ -129,6 +130,15 @@ export const moduloGanaderia: DefinicionModulo = {
       clave: 'ganaderia.leche.eliminar',
       descripcion: 'Eliminar ordeños y controles lecheros capturados por error',
     },
+    { clave: 'ganaderia.periodos.ver', descripcion: 'Ver hasta qué fecha está cerrada Ganadería y su historial' },
+    {
+      clave: 'ganaderia.periodos.cerrar',
+      descripcion: 'Cerrar Ganadería hasta una fecha (altas, bajas, partos y leche anteriores ya no cambian)',
+    },
+    {
+      clave: 'ganaderia.periodos.reabrir',
+      descripcion: 'Reabrir Ganadería moviendo la fecha de cierre hacia atrás, con motivo y auditoría',
+    },
     // generador: permisos
   ],
   configuracion: configuracionDeGanaderia,
@@ -148,6 +158,7 @@ export const moduloGanaderia: DefinicionModulo = {
     rutasDeReproduccion(),
     rutasDeSanidad(),
     rutasDeLeche(),
+    rutasDeCierre(),
     // generador: rutas
   ]),
 };
