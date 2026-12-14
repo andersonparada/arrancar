@@ -2054,3 +2054,7 @@ Descarga de medicinas y alimento desde Inventarios:
   tiene permisos de Inventarios. (2) Mostrar en la sanidad del animal y en la lista de la manga la bodega y la cantidad
   descontadas (hoy solo se sabe que hubo descarga). (3) Elegir el concepto de gasto en pantalla si GA-2 lo exige. (4) Pruebas
   de componentes y de navegador de las pantallas nuevas (solo hay pruebas de la lógica pura).
+
+### GAN-10c, corrección de la revisión (2026-12-14)
+
+El descuento de Inventarios al aplicar ya maneja artículos con lotes: si el artículo tiene lotes en la bodega elegida, aparece «Lote de inventario» (obligatorio, con lo que hay en cada uno), se manda `loteId` y «hay N» cuenta solo el lote elegido. El aviso de confirmación nombra el lote.

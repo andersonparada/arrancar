@@ -53,7 +53,7 @@ export const aplicacionNueva = (aplicadoPor = '', hoy: string = hoyEnIso()): Edi
 
 /** Un producto ligado a un artículo conserva la bodega y pide la cantidad de nuevo; uno sin artículo no descuenta. */
 const descargaDelProducto = (edicion: EdicionDeAplicacion, producto: ProductoParaAplicar | undefined) =>
-  producto?.articuloId ? { bodegaId: edicion.descarga.bodegaId, cantidad: '' } : descargaVacia();
+  producto?.articuloId ? { ...descargaVacia(), bodegaId: edicion.descarga.bodegaId } : descargaVacia();
 
 /** Al elegir el producto se propone su dosis y su unidad (el operador las puede cambiar). */
 export function conProducto(

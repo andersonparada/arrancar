@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed } from 'vue';
+import { computed, watch } from 'vue';
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import { formatearCantidadDeInventario } from '@/modulos/core/utilidades/formato';
@@ -13,12 +13,31 @@ import type { ReferenciasDeDescarga } from '../../composables/descarga/usar-refe
 const props = defineProps<{ referencias: ReferenciasDeDescarga; errores: Record<string, string> }>();
 const descarga = defineModel<EdicionDeDescarga>({ required: true });
 
+const conLotes = computed(() => props.referencias.lotes.length > 0);
+const lotes = computed(() => props.referencias.lotes);
+
+/** Sincroniza si el artículo pide lote y suelta el lote elegido si ya no está en la bodega. */
+watch(
+  [conLotes, lotes, () => descarga.value.bodegaId],
+  () => {
+    descarga.value.exigeLote = conLotes.value && descarga.value.bodegaId !== null;
+    if (descarga.value.loteId && !lotes.value.some((lote) => lote.valor === descarga.value.loteId))
+      descarga.value.loteId = null;
+  },
+  { immediate: true },
+);
+watch(
+  () => descarga.value.bodegaId,
+  () => (descarga.value.loteId = null),
+);
+
 const unidad = computed(() => props.referencias.hay?.unidad ?? null);
 const etiquetaDeCantidad = computed(() =>
   unidad.value ? `Cantidad por animal (${unidad.value})` : 'Cantidad por animal',
 );
 const hayEnBodega = computed(() => {
   if (!descarga.value.bodegaId || !props.referencias.puedeVerExistencias) return '';
+  if (descarga.value.exigeLote && !descarga.value.loteId) return '';
   const hay = props.referencias.hay;
   return hay
     ? `En esta bodega hay ${formatearCantidadDeInventario(hay.cantidad, hay.unidad)}.`
@@ -36,6 +55,14 @@ const hayEnBodega = computed(() => {
       :error="errores.bodegaId"
     />
     <template v-if="descarga.bodegaId">
+      <CampoSelector
+        v-if="conLotes"
+        v-model="descarga.loteId"
+        etiqueta="Lote de inventario"
+        :opciones="lotes"
+        requerido
+        :error="errores.loteId"
+      />
       <CampoTexto
         v-model="descarga.cantidad"
         :etiqueta="etiquetaDeCantidad"

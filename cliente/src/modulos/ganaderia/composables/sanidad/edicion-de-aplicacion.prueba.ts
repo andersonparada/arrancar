@@ -1,3 +1,4 @@
+import { descargaVacia } from '../descarga/edicion-de-descarga';
 import { describe, expect, it } from 'vitest';
 import type { ProductoParaAplicar } from '../../servicios/catalogos.api';
 import {
@@ -23,16 +24,18 @@ const lista = () => conProducto(aplicacionNueva('Juan', '2026-12-01'), producto)
 describe('edición de la aplicación sanitaria', () => {
   it('un producto ligado a un artículo conserva la bodega y pide la cantidad; uno sin artículo la quita', () => {
     const ligado = { ...producto, articuloId: 'art-1' };
-    const conBodega = { ...lista(), descarga: { bodegaId: 'b1', cantidad: '2' } };
-    expect(conProducto(conBodega, ligado).descarga).toEqual({ bodegaId: 'b1', cantidad: '' });
-    expect(conProducto(conBodega, producto).descarga).toEqual({ bodegaId: null, cantidad: '' });
+    const conBodega = { ...lista(), descarga: { ...descargaVacia(), bodegaId: 'b1', cantidad: '2' } };
+    expect(conProducto(conBodega, ligado).descarga).toEqual({ ...descargaVacia(), bodegaId: 'b1' });
+    expect(conProducto(conBodega, producto).descarga).toEqual(descargaVacia());
   });
 
   it('con bodega y cantidad manda la descarga; con la mitad, dice qué falta', () => {
-    const lleno = { ...lista(), descarga: { bodegaId: 'b1', cantidad: '0,5' } };
+    const lleno = { ...lista(), descarga: { ...descargaVacia(), bodegaId: 'b1', cantidad: '0,5' } };
     expect(datosDeAplicacion(lleno, 'a1', 'c')?.descarga).toEqual({ bodegaId: 'b1', cantidad: '0.5' });
     expect(datosDeAplicacion(lista(), 'a1', 'c')?.descarga).toBeNull();
-    expect(erroresDeAplicacion({ ...lista(), descarga: { bodegaId: 'b1', cantidad: '' } })).toHaveProperty('cantidad');
+    expect(erroresDeAplicacion({ ...lista(), descarga: { ...descargaVacia(), bodegaId: 'b1' } })).toHaveProperty(
+      'cantidad',
+    );
   });
 
   it('al elegir el producto propone su dosis y su unidad', () => {

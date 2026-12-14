@@ -6,7 +6,7 @@ import {
   type BodegaParaDescargar,
   type ExistenciaParaDescargar,
 } from '../../servicios/referencias-de-inventario.api';
-import { existenciaDelArticulo, opcionesDeBodegasParaDescargar } from './edicion-de-descarga';
+import { existenciaDelArticulo, lotesDelArticulo, opcionesDeBodegasParaDescargar } from './edicion-de-descarga';
 
 const SIN_BODEGAS: BodegaParaDescargar[] = [];
 const SIN_EXISTENCIAS: ExistenciaParaDescargar[] = [];
@@ -39,7 +39,11 @@ function usarExistenciasDeLaBodega(puede: boolean, bodegaId: () => string | null
  * pide solo si el usuario puede verla: sin ver bodegas no se ofrece el descuento, y sin ver existencias no se muestra
  * cuánto hay (el servidor valida igual al guardar).
  */
-export function usarReferenciasDeDescarga(entrada: { bodegaId: () => string | null; articuloId: () => string | null }) {
+export function usarReferenciasDeDescarga(entrada: {
+  bodegaId: () => string | null;
+  articuloId: () => string | null;
+  loteId?: () => string | null;
+}) {
   const sesion = usarSesion();
   const puedeVerBodegas = sesion.puede('inventarios.bodegas.ver') || sesion.puede('inventarios.bodegas.ver-todas');
   const puedeVerExistencias = sesion.puede('inventarios.existencias.ver');
@@ -50,7 +54,12 @@ export function usarReferenciasDeDescarga(entrada: { bodegaId: () => string | nu
     puedeVerExistencias,
     opcionesDeBodegas: computed(() => opcionesDeBodegasParaDescargar(bodegas.datos.value)),
     existencias: existencias.datos,
-    hay: computed(() => existenciaDelArticulo(existencias.datos.value, entrada.articuloId())),
+    lotes: computed(() => lotesDelArticulo(existencias.datos.value, entrada.articuloId())),
+    hay: computed(() =>
+      existenciaDelArticulo(existencias.datos.value, entrada.articuloId(), entrada.loteId?.() ?? null),
+    ),
+    codigoDeLote: (id: string | null): string | null =>
+      existencias.datos.value.find((fila) => fila.loteId === id)?.loteCodigo ?? null,
     nombreDeBodega: (id: string | null): string | null =>
       bodegas.datos.value.find((bodega) => bodega.id === id)?.nombre ?? null,
   };

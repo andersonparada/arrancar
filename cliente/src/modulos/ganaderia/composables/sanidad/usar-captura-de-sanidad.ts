@@ -119,12 +119,14 @@ function usarDescuentoDeLaManga(edicion: Ref<EdicionDeAplicacion>, productos: Re
   const referencias = usarReferenciasDeDescarga({
     bodegaId: () => edicion.value.descarga.bodegaId,
     articuloId: () => producto.value?.articuloId ?? null,
+    loteId: () => edicion.value.descarga.loteId,
   });
   const descuentoPara = (animales: number): string =>
     textoDeDescuento(edicion.value.descarga, {
       animales,
       bodega: referencias.nombreDeBodega(edicion.value.descarga.bodegaId),
       unidad: referencias.hay.value?.unidad ?? null,
+      lote: referencias.codigoDeLote(edicion.value.descarga.loteId),
     });
   return { producto, referencias, descuentoPara };
 }

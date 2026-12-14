@@ -30,6 +30,8 @@ export interface Aplicacion {
 export interface DatosDeDescarga {
   bodegaId: string;
   cantidad: string;
+  /** El lote de inventario, obligatorio si el artículo maneja lotes. */
+  loteId?: string;
 }
 
 /** Lo que se manda para una aplicación; sin días de retiro, el servidor usa los del producto. */

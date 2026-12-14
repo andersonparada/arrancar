@@ -94,6 +94,7 @@ function usarReferenciasDelProducto(edicion: Ref<EdicionDeAplicacion>, productos
   return usarReferenciasDeDescarga({
     bodegaId: () => edicion.value.descarga.bodegaId,
     articuloId: () => productos.value.find((p) => p.id === edicion.value.productoId)?.articuloId ?? null,
+    loteId: () => edicion.value.descarga.loteId,
   });
 }
 
