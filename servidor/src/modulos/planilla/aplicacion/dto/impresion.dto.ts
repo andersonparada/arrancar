@@ -1,0 +1,93 @@
+import type { EstadoDePlanilla } from '../../dominio/datos-de-planilla.js';
+import type { LineaDeReciboDto, ReciboDto } from './recibo.dto.js';
+
+/** Una línea del recibo con lo que hace falta para imprimirla: el nombre del concepto y si se imprime. */
+export interface LineaImprimible extends LineaDeReciboDto {
+  nombreDelConcepto: string;
+  imprimir: boolean;
+  ordenEnRecibo: number;
+}
+
+/** Un recibo con el código y el puesto del trabajador y sus líneas con nombre. */
+export interface ReciboImprimible extends Omit<ReciboDto, 'lineas'> {
+  codigoDelTrabajador: string;
+  nombreDelPuesto: string;
+  lineas: LineaImprimible[];
+}
+
+/** Las reglas con que la empresa imprime los recibos (configuración de `planilla.recibos_pdf.*`). */
+export interface PoliticaDeImpresion {
+  maximoPorSolicitud: number;
+  permitirSinAprobar: boolean;
+  copias: 1 | 2;
+  mostrarAportesPatronales: boolean;
+  leyendaDeConformidad: string;
+}
+
+/** Quién emite los recibos. */
+export interface EmpresaParaImprimir {
+  nombre: string;
+  nit: string | null;
+}
+
+/** La planilla a la que pertenecen los recibos impresos. */
+export interface PlanillaParaImprimir {
+  numero: number;
+  anio: number;
+  desde: string;
+  hasta: string;
+  fechaDePago: string;
+  estado: EstadoDePlanilla;
+  grupo: string;
+}
+
+/** Todo lo que el generador del PDF necesita; no hay nada más que leer. */
+export interface DatosDelPdfDeRecibos {
+  empresa: EmpresaParaImprimir;
+  planilla: PlanillaParaImprimir;
+  recibos: ReciboImprimible[];
+  politica: PoliticaDeImpresion;
+}
+
+/** El archivo que se descarga: su nombre ya saneado y su contenido. */
+export interface ArchivoGenerado {
+  nombre: string;
+  contenido: Buffer;
+}
+
+/** Una columna del reporte: un concepto que aparece en algún recibo. */
+export interface ColumnaDelReporte {
+  conceptoId: string;
+  codigo: string;
+  nombre: string;
+  tipo: LineaImprimible['tipo'];
+}
+
+/** Las sumas de un recibo o de toda la planilla, con dos decimales como texto. */
+export interface SumasDelReporte {
+  /** Por concepto: solo los conceptos que la fila tiene. */
+  montos: Record<string, string>;
+  devengado: string;
+  descuentos: string;
+  neto: string;
+  aportes: string;
+  provisiones: string;
+}
+
+/** Una fila del reporte: un recibo con su monto por concepto. */
+export interface FilaDelReporte extends SumasDelReporte {
+  reciboId: string;
+  numero: number;
+  codigoDelTrabajador: string;
+  nombreDelTrabajador: string;
+  diasPagados: string;
+}
+
+/** La planilla del período: recibos en filas, conceptos en columnas y la suma de cada una. */
+export interface ReporteDePlanilla {
+  planilla: PlanillaParaImprimir;
+  empresa: EmpresaParaImprimir;
+  columnas: ColumnaDelReporte[];
+  filas: FilaDelReporte[];
+  totales: SumasDelReporte;
+}

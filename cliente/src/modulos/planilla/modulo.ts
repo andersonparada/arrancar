@@ -1,7 +1,7 @@
 import { Users } from 'lucide-vue-next';
 import type { DefinicionModuloCliente } from '@/modulos/core/tipos';
 import { NOMBRE_PLANILLA } from './textos';
-import { UsersRound } from 'lucide-vue-next';
+import { FileSpreadsheet, UsersRound } from 'lucide-vue-next';
 import { VENTANAS_PLANILLA } from './textos';
 // generador: importaciones
 
@@ -14,6 +14,12 @@ export const moduloPlanilla: DefinicionModuloCliente = {
       name: 'planilla.grupos-de-pago',
       component: () => import('./paginas/ListaDeGruposDePago.vue'),
       meta: { permiso: 'planilla.grupos-de-pago.ver', titulo: VENTANAS_PLANILLA.gruposDePago.titulo },
+    },
+    {
+      path: '/planilla/reportes/planilla-del-periodo',
+      name: 'planilla.reporte-planilla-del-periodo',
+      component: () => import('./paginas/ReporteDePlanillaDelPeriodo.vue'),
+      meta: { permiso: 'planilla.planillas.ver', titulo: VENTANAS_PLANILLA.reporteDePlanilla.titulo },
     },
     // generador: rutas
   ],
@@ -29,6 +35,13 @@ export const moduloPlanilla: DefinicionModuloCliente = {
           icono: UsersRound,
           seccion: 'administracion',
           permiso: 'planilla.grupos-de-pago.ver',
+        },
+        {
+          titulo: VENTANAS_PLANILLA.reporteDePlanilla.titulo,
+          ruta: '/planilla/reportes/planilla-del-periodo',
+          icono: FileSpreadsheet,
+          seccion: 'reportes',
+          permiso: 'planilla.planillas.ver',
         },
         // generador: menu
       ],
