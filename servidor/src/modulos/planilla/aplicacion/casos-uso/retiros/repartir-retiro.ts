@@ -1,4 +1,5 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
+import { CustodioSinAlcance } from '../../../dominio/pagos/errores-de-pago.js';
 import { avisosDeBancarizacion } from '../../../dominio/pagos/avisos-de-pago.js';
 import { exigirRetiroAbierto, exigirSaldoParaRepartir } from '../../../dominio/pagos/reglas-de-retiro.js';
 import type { ReciboPorPagar, RetiroDePlanilla } from '../../../dominio/pagos/datos-de-pago.js';
@@ -39,7 +40,7 @@ export class RepartirRetiro {
   }
 
   /**
-   * @throws MontosSinPermiso, RecursoNoEncontrado, RetiroNoAbierto, RetiroSinSaldo, FechaDePagoInvalida,
+   * @throws MontosSinPermiso, RecursoNoEncontrado, RetiroNoAbierto, RetiroSinSaldo, CustodioSinAlcance, FechaDePagoInvalida,
    *   PeriodoContableCerrado, RecibosDelPagoInvalidos, ReciboYaPagado, ReciboNoPagable y QuienAproboNoPaga.
    */
   ejecutar(
@@ -53,12 +54,22 @@ export class RepartirRetiro {
       exigirRetiroAbierto(retiro);
       const fecha = await fechaDeOperacion(this.dependencias, operador, solicitud.fecha);
       const recibos = await this.registrador.recibosPagables(solicitud.reciboIds);
+      await this.exigirCustodioConAlcance(retiro, recibos);
       await this.exigirSaldo(retiro, recibos);
       await this.exigirDobleControl(operador, { retiro, recibos, fecha });
       const pago = await this.repartir(operador, { retiro, recibos, fecha });
       const avisos = await this.avisos(recibos, fecha);
       return fichaDelPagoPorId(this.dependencias, pago.id, { vista, avisos });
     });
+  }
+
+  /** Si el custodio no ve algún recibo, nadie más puede marcarlo (S14) y el retiro no se liquidaría nunca. */
+  private async exigirCustodioConAlcance(retiro: RetiroDePlanilla, recibos: ReciboPorPagar[]): Promise<void> {
+    const reciboIds = recibos.map(({ reciboId }) => reciboId);
+    const puede =
+      retiro.custodioUsuarioId !== null &&
+      (await this.dependencias.custodios.puedeEntregar(retiro.custodioUsuarioId, reciboIds));
+    if (!puede) throw new CustodioSinAlcance();
   }
 
   private async exigirSaldo(retiro: RetiroDePlanilla, recibos: ReciboPorPagar[]): Promise<void> {

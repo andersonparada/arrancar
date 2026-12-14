@@ -91,21 +91,30 @@ export function proyectarPago(
   };
 }
 
-/** Lo mismo para un retiro: con `repartidoCentavos` calcula lo disponible. */
+/**
+ * Lo mismo para un retiro: con `repartidoCentavos` calcula lo disponible. El monto retirado sigue `vista`; lo repartido
+ * y lo que sale de ello siguen `vistaDeLoRepartido` (sin ver completos los pagos del retiro, va en `null`).
+ */
 export function proyectarRetiro(
   retiro: RetiroDePlanilla,
-  datos: { repartidoCentavos: number; vista: VistaDeMontos; avisos?: AvisoDePago[] },
+  datos: {
+    repartidoCentavos: number;
+    vista: VistaDeMontos;
+    vistaDeLoRepartido?: VistaDeMontos;
+    avisos?: AvisoDePago[];
+  },
 ): RetiroDto {
   const { montoCentavos, sobranteCentavos, faltanteCentavos, ...resto } = retiro;
   const { vista, repartidoCentavos } = datos;
+  const derivado = datos.vistaDeLoRepartido ?? vista;
   const disponible = retiro.estado === 'abierto' ? montoCentavos - repartidoCentavos : 0;
   return {
     ...resto,
     monto: texto(montoCentavos, vista),
-    repartido: texto(repartidoCentavos, vista),
-    disponible: texto(disponible, vista),
-    sobrante: texto(sobranteCentavos, vista),
-    faltante: texto(faltanteCentavos, vista),
+    repartido: texto(repartidoCentavos, derivado),
+    disponible: texto(disponible, derivado),
+    sobrante: texto(sobranteCentavos, derivado),
+    faltante: texto(faltanteCentavos, derivado),
     avisos: datos.avisos ?? [],
   };
 }

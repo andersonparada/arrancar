@@ -35,11 +35,11 @@ const PERMISOS_PARCIALES = [
   'planilla.pagos.pagar',
 ];
 
-async function usuarioDeLaLocalidadA(nombres: string, permisos: string[]) {
+async function usuarioDeLaLocalidadA(nombres: string, permisos: string[], localidades = [dos.localidadA]) {
   const cliente = await crearUsuarioConPermisos(entorno, cuenta, { nombres, apellidos: 'De alcance', permisos });
   const id = (await cliente.get('/api/sesion')).cuerpo.usuario.id as string;
   const acceso = await cuenta.propietario.put(`/api/empresas/localidades/accesos/${id}`, {
-    localidadIds: [dos.localidadA],
+    localidadIds: localidades,
   });
   expect(acceso.estado, JSON.stringify(acceso.cuerpo)).toBeLessThan(300);
   return { cliente, id };
@@ -78,7 +78,7 @@ beforeAll(async () => {
     'planilla.pagos.anular',
     'planilla.trabajadores.cuenta-bancaria',
   ]);
-  custodio = await usuarioDeLaLocalidadA('Custodio', PERMISOS_PARCIALES);
+  custodio = await usuarioDeLaLocalidadA('Custodio', PERMISOS_PARCIALES, [dos.localidadA, dos.localidadB]);
 });
 
 afterAll(async () => {

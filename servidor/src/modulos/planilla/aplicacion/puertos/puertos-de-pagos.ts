@@ -179,4 +179,9 @@ export interface PoliticasDePagos {
 /** El nombre de un usuario de Arrancar, para el custodio del retiro. */
 export interface CustodiosDeRetiros {
   nombreDelUsuario(usuarioId: string): Promise<string | null>;
+  /**
+   * Si el usuario puede marcar las entregas: tiene `planilla.pagos.pagar` y ve (localidad y grupo) todos los recibos
+   * dados. Sin recibos, solo revisa el permiso.
+   */
+  puedeEntregar(usuarioId: string, reciboIds: readonly string[]): Promise<boolean>;
 }

@@ -22,3 +22,20 @@ export async function exigirAlcanceCompletoDelPago(
 ): Promise<void> {
   if (!(await pagosVistosCompletos(consultas, [pago])).has(pago.id)) throw new PagoFueraDeAlcance();
 }
+
+/**
+ * Los retiros cuyos pagos el usuario ve completos. Lo repartido, lo disponible y el sobrante o faltante suman pagos
+ * enteros: si alguno incluye recibos ajenos, esas cifras revelarían el neto de otra localidad o grupo.
+ */
+export async function retirosVistosCompletos(
+  consultas: Pick<ConsultasDePagos, 'listar' | 'recibosDeLosPagos'>,
+  retiroIds: readonly string[],
+): Promise<Set<string>> {
+  const completos = new Set<string>();
+  for (const retiroId of retiroIds) {
+    const pagos = await consultas.listar({ retiroId });
+    const vistos = await pagosVistosCompletos(consultas, pagos);
+    if (vistos.size === pagos.length) completos.add(retiroId);
+  }
+  return completos;
+}

@@ -3,7 +3,7 @@ import type { AvisoDePago } from '../../../dominio/pagos/avisos-de-pago.js';
 import type { PagoDePlanilla, RetiroDePlanilla } from '../../../dominio/pagos/datos-de-pago.js';
 import { proyectarPago, proyectarRetiro, type PagoDto, type RetiroDto } from '../../dto/pago.dto.js';
 import type { VistaDeMontos } from '../../dto/planilla.dto.js';
-import { pagosVistosCompletos } from './alcance-del-pago.js';
+import { pagosVistosCompletos, retirosVistosCompletos } from './alcance-del-pago.js';
 import type { DependenciasDePagos } from './dependencias-de-pagos.js';
 
 type Lectura = Pick<DependenciasDePagos, 'pagos' | 'retiros' | 'consultas'>;
@@ -48,14 +48,17 @@ export async function fichaDelPagoPorId(
   return fichaDelPago(dependencias, pago, datos);
 }
 
-/** Un retiro con lo repartido y lo disponible. */
+/** Un retiro con lo repartido y lo disponible; esas cifras solo salen si el usuario ve completos los pagos del retiro. */
 export async function fichaDelRetiro(
   dependencias: Pick<Lectura, 'consultas'>,
   retiro: RetiroDePlanilla,
   datos: { vista: VistaDeMontos; avisos?: AvisoDePago[] },
 ): Promise<RetiroDto> {
-  const repartidoCentavos = await dependencias.consultas.repartidoDelRetiro(retiro.id);
-  return proyectarRetiro(retiro, { repartidoCentavos, ...datos });
+  const { consultas } = dependencias;
+  const repartidoCentavos = await consultas.repartidoDelRetiro(retiro.id);
+  const completo = (await retirosVistosCompletos(consultas, [retiro.id])).has(retiro.id);
+  const vistaDeLoRepartido = completo ? datos.vista : { verMontos: false };
+  return proyectarRetiro(retiro, { repartidoCentavos, vistaDeLoRepartido, ...datos });
 }
 
 /** El retiro recién guardado, leído de la base. @throws RecursoNoEncontrado */

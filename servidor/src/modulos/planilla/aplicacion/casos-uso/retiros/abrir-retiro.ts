@@ -1,6 +1,6 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { aCentavos } from '../../../../core/compartido/dominio/centavos.js';
-import { CustodioInvalido } from '../../../dominio/pagos/errores-de-pago.js';
+import { CustodioInvalido, CustodioSinAlcance } from '../../../dominio/pagos/errores-de-pago.js';
 import { RetiroAbierto } from '../../../dominio/pagos/eventos-de-pago.js';
 import { exigirMontoDeRetiro, nombreDelCustodio } from '../../../dominio/pagos/reglas-de-retiro.js';
 import type { RetiroDto } from '../../dto/pago.dto.js';
@@ -53,7 +53,7 @@ export class AbrirRetiro {
   constructor(private readonly dependencias: DependenciasDePagos) {}
 
   /**
-   * @throws MontosSinPermiso, RequiereBancos, MontoDeRetiroInvalido, CustodioInvalido, FechaDePagoInvalida,
+   * @throws MontosSinPermiso, RequiereBancos, MontoDeRetiroInvalido, CustodioInvalido, CustodioSinAlcance, FechaDePagoInvalida,
    *   PeriodoContableCerrado y lo que rechace Bancos.
    */
   ejecutar(operador: Operador, datos: { solicitud: SolicitudDeRetiro; vista: VistaDeMontos }): Promise<RetiroDto> {
@@ -75,6 +75,7 @@ export class AbrirRetiro {
       throw new CustodioInvalido('Elija al usuario que lleva el efectivo: solo él marca las entregas.');
     const delUsuario = await this.dependencias.custodios.nombreDelUsuario(usuarioId);
     if (delUsuario === null) throw new CustodioInvalido();
+    if (!(await this.dependencias.custodios.puedeEntregar(usuarioId, []))) throw new CustodioSinAlcance();
     return { nombre: nombreDelCustodio(solicitud.custodio, delUsuario), usuarioId };
   }
 

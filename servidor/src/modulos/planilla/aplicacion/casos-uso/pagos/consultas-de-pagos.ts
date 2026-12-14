@@ -5,7 +5,7 @@ import { proyectarPago, proyectarRetiro, type PagoDto, type RetiroDto } from '..
 import type { VistaDeMontos } from '../../dto/planilla.dto.js';
 import type { FiltroDePagos } from '../../puertos/puertos-de-pagos.js';
 import type { DependenciasDePagos } from './dependencias-de-pagos.js';
-import { pagosVistosCompletos } from './alcance-del-pago.js';
+import { pagosVistosCompletos, retirosVistosCompletos } from './alcance-del-pago.js';
 import { fichaDelPago, fichaDelRetiro } from './ficha-del-pago.js';
 
 type Lectura = Pick<DependenciasDePagos, 'unidadDeTrabajo' | 'pagos' | 'retiros' | 'consultas'>;
@@ -51,9 +51,18 @@ export class ListarRetiros {
     return unidadDeTrabajo.ejecutar(operador, async () => {
       const lista = await consultas.listarRetiros(datos.estado ? { estado: datos.estado } : {});
       const repartido = await consultas.repartidoDe(lista.map(({ id }) => id));
-      return lista.map((retiro) =>
-        proyectarRetiro(retiro, { repartidoCentavos: repartido.get(retiro.id) ?? 0, vista: datos.vista }),
+      const completos = await retirosVistosCompletos(
+        consultas,
+        lista.map(({ id }) => id),
       );
+      return lista.map((retiro) => {
+        const vistaDeLoRepartido = completos.has(retiro.id) ? datos.vista : { verMontos: false };
+        return proyectarRetiro(retiro, {
+          repartidoCentavos: repartido.get(retiro.id) ?? 0,
+          vista: datos.vista,
+          vistaDeLoRepartido,
+        });
+      });
     });
   }
 }

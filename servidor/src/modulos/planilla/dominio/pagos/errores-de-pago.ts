@@ -133,6 +133,17 @@ export class SoloElCustodioEntrega extends ReglaDeNegocioInfringida {
   }
 }
 
+/** El custodio no puede marcar las entregas: le falta el permiso de pagar o no ve los recibos que se reparten. */
+export class CustodioSinAlcance extends ReglaDeNegocioInfringida {
+  readonly codigo = 'custodio_sin_alcance';
+
+  constructor() {
+    super(
+      'El custodio no podría marcar estas entregas: necesita el permiso de pagar planillas y ver las localidades y grupos de todos los recibos.',
+    );
+  }
+}
+
 /** La entrega no se puede marcar: el pago no es de un retiro, está anulado o el recibo ya se entregó. */
 export class EntregaNoPosible extends ReglaDeNegocioInfringida {
   readonly codigo = 'entrega_no_posible';
