@@ -1,3 +1,4 @@
+import { BolsaFija } from '../../../pruebas/dobles-de-repartos.js';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
 import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
@@ -128,6 +129,7 @@ beforeEach(() => {
     fechaDeInicio: new FechaDeInicioFija(),
     referencias: new ReferenciasDeAsignacionesEnMemoria([RUBRO], [LOCALIDAD], [ARTICULO]),
     contratos,
+    bolsa: new BolsaFija(),
   };
 });
 

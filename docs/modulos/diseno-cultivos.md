@@ -1277,7 +1277,7 @@ igual cada uno tiene su prueba con un usuario de una sola localidad.
 | CU-4c | **Hecho (2026-12-09; decisiones al final).** Aplicar insumos y lista, pestaña Insumos del ciclo | frontend | CU-4, CU-3c | — |
 | **CU-5** | Asignaciones y bandeja (`0004`) con fecha del origen, misma localidad, sin pagos de jornales, permisos del módulo dueño; avisos del libro y de Bancos por funciones `security definer` (prueba con un operador sin la localidad); `requiere_*` con los módulos apagados | backend | CU-3 | CU-P20 |
 | **CU-5d** | **Hecho (servidor, 2026-12-09; decisiones al final).** Renta en especie (CU-P14 = a): origen `renta_en_especie` en `asignaciones` (`contrato_id` FK compuesta a `parcelas.contratos`, `cantidad`, `articulo_id`, `valor_unitario`), devengo mensual valuado a mercado, `renta_en_especie_por_pagar` y el aviso de R-11 en los costos del ciclo mientras no esté (parcela con contrato en especie: «el costo de este ciclo no incluye la renta en especie») | backend | CU-5, CU-0c | CU-P14 |
-| **CU-5dc** | Pantalla de la renta en especie | frontend | CU-5d, CU-5c | CU-P14 |
+| **CU-5dc** | **Hecho (2026-12-14; decisiones al final).** Pantalla de la renta en especie | frontend | CU-5d, CU-5c | CU-P14 |
 | CU-5c | **Hecho (2026-12-09; decisiones al final).** Asignar costos (bandeja) con los avisos | frontend | CU-5 | — |
 | **CU-6** | **Hecho (servidor, 2026-12-09; decisiones al final).** Bolsa común y repartos (`0005`) sobre superficie útil, no absorbido y reparto de cierre | backend | CU-5 | CU-P5, CU-P16 |
 | **CU-6b** | Cargos por depreciación (`0008`), con el activo dedicado repartido entre ciclos (§22.4) | backend | CU-6, CU-0b | CU-P17 |
@@ -2009,7 +2009,7 @@ Aplicaciones de insumos con salida de Inventarios, carencia, dosis y avisos; rec
 
 ### CU-5d hecho (2026-12-09, servidor)
 
-- Migración `cultivos/0015_cu5d_renta_en_especie` (sin tocar la `0013`): `asignaciones.origen` acepta `renta_en_especie` y suma `contrato_id`
+- Migración `cultivos/0017_cu5d_renta_en_especie (y la 0018_cu5d_cambio_de_contrato; se renumeraron al unir con CU-6, que ya había usado 0015 y 0016)` (sin tocar la `0013`): `asignaciones.origen` acepta `renta_en_especie` y suma `contrato_id`
   (llave compuesta `(contrato_id, empresa_id, localidad_id)` a `parcelas.contratos`, que obliga a que el destino sea de la localidad del
   contrato), `mes` (día 1; **columna que el diseño no nombraba**), `cantidad numeric(14,4)`, `articulo_id` (llave a `inventarios.articulos`)
   y `valor_unitario numeric(15,6)`. Un check amarra las columnas al origen (todas con renta, ninguna sin ella) y un único parcial
@@ -2046,3 +2046,14 @@ Aplicaciones de insumos con salida de Inventarios, carencia, dosis y avisos; rec
   contrato era un solo período y bloqueaba la segunda cosecha); pendiente del contador: si debe ser por ciclo.
 - Corrección de la revisión de Opus (2026-12-14, decisión del programador sin consulta): `EditarCiclo` no deja quitarle al ciclo todas las
   parcelas de un contrato que le devengó renta en especie vigente (`ciclo_con_renta_en_especie`; lee el contrato por el mediador).
+
+### CU-5dc hecho (2026-12-14, cliente)
+
+- Pantalla **Renta en especie** (`/cultivos/renta-en-especie`, Operación; permiso `asignaciones.crear` más `asignaciones.ver`, `costos.ver` y `parcelas.contratos.ver`, que el servidor exige igual). Es una lista de tarjetas (aptas para el celular) de los contratos recibidos, vigentes y pagados en especie (`especie_cantidad` o `especie_porcentaje`); el filtro por forma de renta es solo para no mostrar lo que no sirve.
+- **Proponer los meses pendientes**: cada tarjeta ofrece como botones los meses sin renta vigente del contrato (hasta 4, los más antiguos primero, y «Otro mes (n más)»). Un mes pendiente es el inicio de cada período de la periodicidad (mensual 1, bimestral 2, trimestral 3, semestral 6, anual 12), contado desde el inicio del contrato hasta el mes en curso, o hasta el fin o la terminación si fue antes; en `por_cosecha`, `unica` o sin periodicidad no se propone nada y se elige el mes a mano. Es solo una sugerencia: el servidor valida cada devengo (`meses-de-renta.ts`, con pruebas).
+- La ventana **Devengar la renta en especie** trae lo de la última renta vigente del contrato (ciclo o bolsa, rubro, artículo y valor de mercado) y la cantidad pactada si es `especie_cantidad`, para que un mes normal sea revisar y guardar. Con porcentaje de la cosecha la cantidad se escribe. Muestra un resumen antes de guardar (cuánto, a dónde, que queda como deuda con el dueño de la tierra y que no sale nada de la bodega) con el monto **estimado** en el cliente con enteros (cantidad × valor, mitad hacia arriba), solo para informar: el monto lo fija el servidor. Los ciclos que se ofrecen son los abiertos de la localidad del contrato sobre sus parcelas; la bolsa común es la de la localidad del contrato.
+- Las rentas devengadas se ven en **Asignaciones** (origen «Renta en especie», con mes, cantidad y valor) y se anulan con la ruta de siempre; el texto de la anulación dice que el mes se puede devengar de nuevo. La pestaña **Costos** del ciclo muestra el aviso R-11 (`renta_en_especie_sin_devengar`) con un botón a la pantalla.
+- Lee `/parcelas/contratos` (recibidos y vigentes) y `/inventarios/articulos` con servicios propios de Cultivos, como ya hacen los productos de cosecha.
+- Migraciones: al unir CU-5d con CU-6 chocaban los números `0015` y `0016`; las de la renta pasaron a `0017` y `0018`, y su snapshot se regeneró.
+- Decisiones del programador (sin consulta; revisar): el valor de mercado se escribe cada vez (se recuerda el de la renta anterior); la fecha del costo y la regla de tope siguen siendo las del servidor.
+- Pendientes: devengar varios meses de una vez (lote) con un mismo valor; mostrar en la tarjeta lo devengado contra lo pactado del período (tope) antes de guardar, para lo que el servidor tendría que ofrecer ese dato; la prueba de punta a punta en el navegador de una parcela arrendada pagada en quintales (CU-QA); filtro por localidad en la lista.

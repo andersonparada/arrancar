@@ -99,7 +99,6 @@ export interface DatosDeReparto {
   lineas: LineaDeRepartoDeEvento[];
 }
 
-
 /**
  * Una renta en especie del mes se devengó como costo del ciclo (o de la bolsa común): cantidad × valor de mercado. Va en
  * Debe de «en proceso» (o de la bolsa) y en Haber de `renta_en_especie_por_pagar`; la entrega por Ventas y cobros la cancela.

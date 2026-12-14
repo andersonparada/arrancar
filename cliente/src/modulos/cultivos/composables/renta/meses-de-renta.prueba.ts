@@ -1,0 +1,91 @@
+import { describe, expect, it } from 'vitest';
+import type { ContratoParaRenta } from '../../servicios/contratos-en-especie.api';
+import {
+  esEnEspecie,
+  mesesDelContrato,
+  mesesPendientes,
+  nombreDelMes,
+  primerDiaDelMes,
+  sumarMeses,
+} from './meses-de-renta';
+
+const contrato = (cambios: Partial<ContratoParaRenta> = {}): ContratoParaRenta => ({
+  id: 'c1',
+  numero: 1,
+  anioDeNumero: 2026,
+  localidadId: 'l1',
+  localidadNombre: 'Finca',
+  contraparte: 'Dueño',
+  clase: 'arrendamiento',
+  estado: 'vigente',
+  fechaDeInicio: '2026-01-15',
+  fechaDeFin: null,
+  fechaDeTerminacion: null,
+  formaDeRenta: 'especie_cantidad',
+  periodicidad: 'mensual',
+  cantidadPorPeriodo: '10',
+  unidadDeEspecie: 'quintal',
+  porcentajeDeCosecha: null,
+  producto: 'Maíz',
+  parcelas: [],
+  ...cambios,
+});
+
+const renta = (mes: string, estado: 'vigente' | 'anulada' = 'vigente', contratoId = 'c1') => ({
+  contratoId,
+  mes,
+  estado,
+});
+
+describe('fechas de la renta', () => {
+  it('suma meses cruzando el año', () => {
+    expect(sumarMeses('2026-11-01', 3)).toBe('2027-02-01');
+    expect(sumarMeses('2026-01-01', 12)).toBe('2027-01-01');
+  });
+
+  it('da el primer día y el nombre del mes', () => {
+    expect(primerDiaDelMes('2026-03-18')).toBe('2026-03-01');
+    expect(nombreDelMes('2026-03-01')).toBe('Marzo de 2026');
+  });
+});
+
+describe('meses del contrato', () => {
+  it('va del inicio al mes en curso, el más reciente primero', () => {
+    expect(mesesDelContrato(contrato(), '2026-03-20')).toEqual(['2026-03-01', '2026-02-01', '2026-01-01']);
+  });
+
+  it('se detiene en la terminación o el fin, lo que ocurra antes', () => {
+    const terminado = contrato({ fechaDeFin: '2026-12-31', fechaDeTerminacion: '2026-02-10' });
+    expect(mesesDelContrato(terminado, '2026-06-01')).toEqual(['2026-02-01', '2026-01-01']);
+  });
+});
+
+describe('meses pendientes', () => {
+  it('propone los meses sin renta vigente, del más antiguo al más reciente', () => {
+    const hechas = [renta('2026-02-01'), renta('2026-03-01', 'anulada')];
+    expect(mesesPendientes(contrato(), hechas, '2026-03-20')).toEqual(['2026-01-01', '2026-03-01']);
+  });
+
+  it('no cuenta las rentas de otro contrato', () => {
+    expect(mesesPendientes(contrato(), [renta('2026-01-01', 'vigente', 'otro')], '2026-01-20')).toEqual(['2026-01-01']);
+  });
+
+  it('en un contrato trimestral propone un mes por período', () => {
+    const trimestral = contrato({ periodicidad: 'trimestral' });
+    expect(mesesPendientes(trimestral, [renta('2026-02-01')], '2026-08-01')).toEqual(['2026-04-01', '2026-07-01']);
+  });
+
+  it('no propone nada si la periodicidad no es por meses', () => {
+    expect(mesesPendientes(contrato({ periodicidad: 'por_cosecha' }), [], '2026-08-01')).toEqual([]);
+    expect(mesesPendientes(contrato({ periodicidad: null }), [], '2026-08-01')).toEqual([]);
+  });
+});
+
+describe('forma de renta', () => {
+  it('reconoce la renta en especie', () => {
+    expect(esEnEspecie(contrato())).toBe(true);
+    expect(esEnEspecie(contrato({ formaDeRenta: 'especie_porcentaje' }))).toBe(true);
+    expect(esEnEspecie(contrato({ formaDeRenta: 'dinero' }))).toBe(false);
+    expect(esEnEspecie(contrato({ formaDeRenta: null }))).toBe(false);
+  });
+});

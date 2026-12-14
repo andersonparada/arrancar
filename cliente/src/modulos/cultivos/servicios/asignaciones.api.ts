@@ -1,6 +1,6 @@
 import { clienteHttp, type ClienteHttp } from '@/modulos/core/servicios/cliente-http';
 
-export type OrigenDeAsignacion = 'linea_de_compra' | 'movimiento_bancario';
+export type OrigenDeAsignacion = 'linea_de_compra' | 'movimiento_bancario' | 'renta_en_especie';
 
 /** Una recomendación del servidor que no impide asignar. */
 export interface AvisoDeAsignacion {
@@ -22,6 +22,12 @@ export interface Asignacion {
   rubroId: string;
   rubroNombre: string;
   origen: OrigenDeAsignacion;
+  /** Solo en la renta en especie. */
+  contratoId: string | null;
+  mes: string | null;
+  cantidad: string | null;
+  articuloId: string | null;
+  valorUnitario: string | null;
   monto: string;
   observaciones: string | null;
   estado: 'vigente' | 'anulada';
@@ -80,6 +86,20 @@ export interface DatosDeAsignacion {
   observaciones: string | null;
 }
 
+/** Una renta en especie del mes; el monto lo calcula el servidor (cantidad × valor de mercado). */
+export interface DatosDeRentaEnEspecie {
+  contratoId: string;
+  cicloId: string | null;
+  localidadId: string | null;
+  rubroId: string;
+  /** Cualquier día del mes; viaja el día 1. */
+  mes: string;
+  cantidad: string;
+  articuloId: string;
+  valorUnitario: string;
+  observaciones: string | null;
+}
+
 export interface FiltrosDeBandeja {
   desde?: string | null;
   hasta?: string | null;
@@ -113,6 +133,11 @@ export class ApiAsignaciones {
 
   asignar(datos: DatosDeAsignacion) {
     return this.http.crear<Asignacion>(RUTA, datos);
+  }
+
+  /** Devenga la renta en especie de un mes contra un contrato de Parcelas. */
+  devengarRenta(datos: DatosDeRentaEnEspecie) {
+    return this.http.crear<Asignacion>(`${RUTA}/renta-en-especie`, datos);
   }
 
   anular(id: string, motivo: string) {

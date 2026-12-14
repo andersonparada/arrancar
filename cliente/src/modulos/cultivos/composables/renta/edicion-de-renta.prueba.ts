@@ -1,0 +1,145 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+import { createPinia, setActivePinia } from 'pinia';
+import type { Asignacion } from '../../servicios/asignaciones.api';
+import type { ContratoParaRenta } from '../../servicios/contratos-en-especie.api';
+import {
+  datosDeRenta,
+  faltaParaDevengar,
+  montoEstimado,
+  previoDeRenta,
+  rentaNueva,
+  resumenAntesDeDevengar,
+  SIN_PREVIO,
+  type EdicionDeRenta,
+} from './edicion-de-renta';
+
+const contrato: ContratoParaRenta = {
+  id: 'c1',
+  numero: 3,
+  anioDeNumero: 2026,
+  localidadId: 'l1',
+  localidadNombre: 'Finca',
+  contraparte: 'Dueño',
+  clase: 'arrendamiento',
+  estado: 'vigente',
+  fechaDeInicio: '2026-01-01',
+  fechaDeFin: null,
+  fechaDeTerminacion: null,
+  formaDeRenta: 'especie_cantidad',
+  periodicidad: 'mensual',
+  cantidadPorPeriodo: '10',
+  unidadDeEspecie: 'quintal',
+  porcentajeDeCosecha: null,
+  producto: 'Maíz',
+  parcelas: [],
+};
+
+const completa = (cambios: Partial<EdicionDeRenta> = {}): EdicionDeRenta => ({
+  ...rentaNueva(contrato, '2026-03-01', SIN_PREVIO),
+  cicloId: 'ciclo1',
+  rubroId: 'rubro1',
+  articuloId: 'art1',
+  valorUnitario: '250',
+  ...cambios,
+});
+
+beforeEach(() => setActivePinia(createPinia()));
+
+describe('monto estimado', () => {
+  it('multiplica con enteros y redondea la mitad hacia arriba', () => {
+    expect(montoEstimado('10', '250')).toBe('2500.00');
+    expect(montoEstimado('0.5', '0.01')).toBe('0.01');
+    expect(montoEstimado('1.2345', '1.234567')).toBe('1.52');
+    expect(montoEstimado('0.0001', '1')).toBe('0.00');
+  });
+
+  it('no es válido con texto, signos o demasiados decimales', () => {
+    expect(montoEstimado('', '1')).toBeNull();
+    expect(montoEstimado('-1', '1')).toBeNull();
+    expect(montoEstimado('1.12345', '1')).toBeNull();
+    expect(montoEstimado('1', '1.1234567')).toBeNull();
+  });
+});
+
+describe('renta nueva', () => {
+  it('trae la cantidad pactada si la renta es en cantidad', () => {
+    expect(rentaNueva(contrato, '2026-03-01', SIN_PREVIO).cantidad).toBe('10');
+  });
+
+  it('deja la cantidad vacía si la renta es un porcentaje de la cosecha', () => {
+    const porcentaje = { ...contrato, formaDeRenta: 'especie_porcentaje' as const };
+    expect(rentaNueva(porcentaje, '2026-03-01', SIN_PREVIO).cantidad).toBe('');
+  });
+});
+
+describe('lo que falta', () => {
+  it('pide primero lo que se elige y luego las cifras', () => {
+    expect(faltaParaDevengar(completa({ cicloId: null }))).toMatch(/ciclo/);
+    expect(faltaParaDevengar(completa({ rubroId: null }))).toMatch(/rubro/);
+    expect(faltaParaDevengar(completa({ articuloId: null }))).toMatch(/artículo/);
+    expect(faltaParaDevengar(completa({ cantidad: '0' }))).toMatch(/cantidad/);
+    expect(faltaParaDevengar(completa({ valorUnitario: '' }))).toMatch(/valor de mercado/);
+  });
+
+  it('a la bolsa común no pide ciclo', () => {
+    expect(faltaParaDevengar(completa({ destino: 'bolsa', cicloId: null }))).toBeNull();
+  });
+
+  it('avisa si el costo sale en cero', () => {
+    expect(faltaParaDevengar(completa({ cantidad: '0.0001', valorUnitario: '1' }))).toMatch(/cero/);
+  });
+
+  it('con todo completo no falta nada', () => {
+    expect(faltaParaDevengar(completa())).toBeNull();
+  });
+});
+
+describe('datos para el servidor', () => {
+  it('manda el ciclo o la localidad del contrato, nunca los dos', () => {
+    expect(datosDeRenta(completa())).toMatchObject({ cicloId: 'ciclo1', localidadId: null, mes: '2026-03-01' });
+    expect(datosDeRenta(completa({ destino: 'bolsa' }))).toMatchObject({ cicloId: null, localidadId: 'l1' });
+  });
+});
+
+describe('resumen', () => {
+  it('dice cuánto, a dónde y que no mueve la bodega', () => {
+    const resumen = resumenAntesDeDevengar(completa(), { ciclo: 'MAIZ-1', rubro: 'Arrendamiento', articulo: 'Maíz' });
+    expect(resumen).toMatch(/2,500\.00/);
+    expect(resumen).toContain('ciclo MAIZ-1');
+    expect(resumen).toContain('Marzo de 2026');
+    expect(resumen).toContain('no sale nada de la bodega');
+  });
+
+  it('no dice nada si las cifras no valen', () => {
+    expect(resumenAntesDeDevengar(completa({ cantidad: '' }), { ciclo: '', rubro: '', articulo: '' })).toBe('');
+  });
+});
+
+describe('previo', () => {
+  const renta = (cambios: Partial<Asignacion>): Asignacion =>
+    ({
+      origen: 'renta_en_especie',
+      contratoId: 'c1',
+      estado: 'vigente',
+      mes: '2026-01-01',
+      cicloId: 'ciclo1',
+      rubroId: 'r1',
+      articuloId: 'a1',
+      valorUnitario: '240.000000',
+      ...cambios,
+    }) as Asignacion;
+
+  it('recuerda lo de la renta vigente más reciente del contrato', () => {
+    const previo = previoDeRenta('c1', [
+      renta({ mes: '2026-01-01' }),
+      renta({ mes: '2026-02-01', valorUnitario: '260.000000', cicloId: null }),
+      renta({ mes: '2026-03-01', estado: 'anulada' }),
+      renta({ mes: '2026-04-01', contratoId: 'otro' }),
+    ]);
+    expect(previo).toMatchObject({ destino: 'bolsa', valorUnitario: '260.000000', articuloId: 'a1' });
+  });
+
+  it('sin rentas no recuerda nada', () => {
+    expect(previoDeRenta('c1', [])).toEqual(SIN_PREVIO);
+  });
+});
