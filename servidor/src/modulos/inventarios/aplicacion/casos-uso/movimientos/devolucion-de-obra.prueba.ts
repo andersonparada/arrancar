@@ -72,6 +72,28 @@ describe('devolución de obra (U-7)', () => {
     await expect(devolver('1', '2026-09-01')).rejects.toThrow(DevolucionDeObraAntesDeLaSalida);
   });
 
+  it('toma el candado del artículo y recién entonces lee lo ya devuelto (dos devoluciones simultáneas se turnan)', async () => {
+    const dependencias = dependenciasDeObraEnMemoria(e.dependencias, e.kardex);
+    const leer = dependencias.obra.salidasDeObra.bind(dependencias.obra);
+    dependencias.obra.salidasDeObra = async (ids) => {
+      e.kardex.orden.push('leer_salidas');
+      return leer(ids);
+    };
+    e.kardex.orden.length = 0;
+
+    await new RegistrarDevolucionDeObra(dependencias).ejecutar(
+      e.operador,
+      {
+        fecha: '2026-09-03',
+        observaciones: null,
+        renglones: [{ movimientoDeSalidaId, cantidad: '1', unidadId: null }],
+      },
+      e.vista,
+    );
+
+    expect(e.kardex.orden.lastIndexOf('leer_salidas')).toBeGreaterThan(e.kardex.orden.indexOf('bloquear'));
+  });
+
   it('rechaza un movimiento que no es de una salida a obra', async () => {
     const entrada = e.kardex.movimientos.find((m) => m.tipo === 'entrada')!;
 

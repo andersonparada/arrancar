@@ -2422,6 +2422,14 @@ construcción, sin tocar Inventarios; no pasa el costo que viene de una salida d
 ni el de una mejora, un saldo inicial, una división ni uno con archivo adjunto. El activo ya en uso con mes cerrado sigue por
 un costo posterior en un tramo nuevo (§7.4).
 
+**Cliente de U-7 y U-6 (corrección de la revisión).** La ficha de una salida a obra vigente trae «Devolver a bodega»
+(`inventarios.devoluciones-de-obra.crear`): una cantidad por renglón, en blanco lo que se queda. La pestaña Costos del activo
+trae «Pasar a otro activo» (`activos-fijos.costos.reclasificar`) en el costo que se puede pasar (no el de Inventarios, saldo
+inicial, división ni mejora), con el destino entre los activos en construcción y el motivo. La salida a obra nueva empieza con
+«Qué sale a la obra» sin elegir cuando `inventarios.salidas.exigir_uso_de_la_obra` está encendida (el cliente la lee de la sesión);
+apagada, propone material de obra. La devolución de obra toma el candado de los artículos **antes** de leer lo ya devuelto, para
+que dos devoluciones simultáneas de la misma salida se turnen.
+
 **Configuración de las respuestas (todas en niveles empresa e instalación; la respuesta del usuario es el predeterminado).**
 U-1 `cuentas-por-pagar.diferencias.comparar_tope_en` (`quetzales`, o `moneda_del_documento`); U-2
 `cuentas-por-pagar.tipos_de_cambio.pedir_confirmacion_del_tipo_anterior` (`true`); U-4

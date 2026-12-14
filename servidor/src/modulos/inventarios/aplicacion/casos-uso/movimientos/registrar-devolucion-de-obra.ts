@@ -63,7 +63,7 @@ export class RegistrarDevolucionDeObra {
 
   private async registrar(operador: Operador, solicitud: SolicitudDeDevolucionDeObra): Promise<DocumentoDto> {
     const { consultas, publicadorEventos } = this.dependencias;
-    const salidas = await this.salidas(solicitud);
+    const salidas = await this.salidasBloqueadas(solicitud);
     const registro = await this.guardar(operador, { solicitud, salidas });
     await this.devolverElCosto(operador, { salida: salidas[0]!, registro, fecha: solicitud.fecha });
     await publicadorEventos.publicar(registro.eventosDeRecalculo);
@@ -75,7 +75,6 @@ export class RegistrarDevolucionDeObra {
     datos: { solicitud: SolicitudDeDevolucionDeObra; salidas: readonly SalidaDeObra[] },
   ): Promise<ResultadoDeRegistro> {
     const { solicitud, salidas } = datos;
-    await this.dependencias.almacen.bloquear(salidas.map((salida) => salida.articuloId));
     const resueltos = await this.resolutor.resolver(solicitados(solicitud, salidas));
     const renglones: RenglonDeObraDevuelto[] = resueltos.renglones.map((renglon, indice) => ({
       salida: salidas[indice]!,
@@ -100,6 +99,13 @@ export class RegistrarDevolucionDeObra {
       montoCentavos: -centavos,
       claseDeCosto: CLASE_DE_COSTO_SEGUN_EL_USO[salida.usoDeLaObra],
     });
+  }
+
+  /** Toma el candado de los artículos y recién entonces lee lo ya devuelto: dos devoluciones de la misma salida se turnan. */
+  private async salidasBloqueadas(solicitud: SolicitudDeDevolucionDeObra): Promise<SalidaDeObra[]> {
+    const previas = await this.salidas(solicitud);
+    await this.dependencias.almacen.bloquear(previas.map((salida) => salida.articuloId));
+    return this.salidas(solicitud);
   }
 
   private async salidas(solicitud: SolicitudDeDevolucionDeObra): Promise<SalidaDeObra[]> {
