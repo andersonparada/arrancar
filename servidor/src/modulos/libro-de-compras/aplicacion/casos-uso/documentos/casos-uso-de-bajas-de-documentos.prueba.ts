@@ -146,10 +146,10 @@ describe('anular un documento', () => {
     expect(e.publicadorEventos.publicados).toHaveLength(0);
   });
 
-  it('si lo pide el propio destino, no se le devuelve el aviso', async () => {
+  it('si lo pide el propio destino, el aviso sale igual con su origen para que los demás oyentes lo atiendan', async () => {
     await anular('Lo anuló el destino', 'cuentas-por-pagar');
 
-    expect(e.destinos.avisosDeAnular).toHaveLength(0);
+    expect(e.destinos.avisosDeAnular).toEqual([expect.objectContaining({ origen: 'cuentas-por-pagar' })]);
     expect(e.guardados.filas.get(documentoId)?.estado).toBe('anulado');
     expect(e.publicadorEventos.nombres()).toEqual(['libro-de-compras.documento_anulado']);
   });
@@ -218,10 +218,10 @@ describe('eliminar un documento', () => {
     expect(e.publicadorEventos.publicados).toHaveLength(0);
   });
 
-  it('si lo pide el propio destino, no se le devuelve el aviso', async () => {
+  it('si lo pide el propio destino, el aviso sale igual con su origen para que los demás oyentes lo atiendan', async () => {
     await eliminar('cuentas-por-pagar');
 
-    expect(e.destinos.avisosDeEliminar).toHaveLength(0);
+    expect(e.destinos.avisosDeEliminar).toEqual([expect.objectContaining({ origen: 'cuentas-por-pagar' })]);
     expect(e.guardados.eliminados).toEqual([documentoId]);
   });
 });

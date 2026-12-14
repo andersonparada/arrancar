@@ -15,31 +15,28 @@ const NOMBRES_DE_DESTINO: Record<DestinoDeDocumento, string> = {
  * al destino sin enterarse, el documento solo se da de baja si su destino está activo.
  * @throws DestinoInactivo si el módulo de destino no está activo en la cuenta.
  */
-async function exigirDestinoActivo(destinos: DestinosDeDocumentos, operador: Operador, destino: DestinoDeDocumento) {
+async function exigirDestinoActivo(destinos: DestinosDeDocumentos, operador: Operador, aviso: AvisoDeBaja) {
+  const { destino, origen } = aviso;
+  if (origen === destino) return;
   if (!(await destinos.activos(operador)).includes(destino)) throw new DestinoInactivo(NOMBRES_DE_DESTINO[destino]);
 }
 
-/** El aviso de una baja y, si la pidió el propio destino, cuál es (`origen`): a ese no se le devuelve el aviso. */
-type BajaPedida = AvisoDeBaja & { origen?: DestinoDeDocumento };
-
-/** Avisa al destino que el documento se va a anular; no hace nada si el destino mismo pidió la anulación. */
+/** Avisa al destino que el documento se va a anular; si la pidió el propio destino (`origen`), él no la atiende otra vez pero los demás oyentes sí. */
 export async function avisarAnulacion(
   destinos: DestinosDeDocumentos,
   operador: Operador,
-  { origen, ...aviso }: BajaPedida & Pick<AvisoDeAnulacion, 'motivo' | 'causa'>,
+  aviso: AvisoDeBaja & Pick<AvisoDeAnulacion, 'motivo' | 'causa'>,
 ): Promise<void> {
-  if (origen === aviso.destino) return;
-  await exigirDestinoActivo(destinos, operador, aviso.destino);
+  await exigirDestinoActivo(destinos, operador, aviso);
   await destinos.avisarPorAnular(operador, aviso);
 }
 
-/** Avisa al destino que el documento se va a eliminar; no hace nada si el destino mismo pidió la eliminación. */
+/** Avisa al destino que el documento se va a eliminar; si la pidió el propio destino (`origen`), él no la atiende otra vez pero los demás oyentes sí. */
 export async function avisarEliminacion(
   destinos: DestinosDeDocumentos,
   operador: Operador,
-  { origen, ...aviso }: BajaPedida,
+  aviso: AvisoDeBaja,
 ): Promise<void> {
-  if (origen === aviso.destino) return;
-  await exigirDestinoActivo(destinos, operador, aviso.destino);
+  await exigirDestinoActivo(destinos, operador, aviso);
   await destinos.avisarPorEliminar(operador, aviso);
 }

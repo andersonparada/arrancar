@@ -131,6 +131,8 @@ export type AvisoDeAnulacion = AvisoDeBaja & { motivo: string; causa: CausaDeAnu
 export interface AvisoDeBaja {
   documentoId: string;
   destino: DestinoDeDocumento;
+  /** El destino que pidió la baja, si fue él: ese no la atiende otra vez, pero los demás oyentes sí. */
+  origen?: DestinoDeDocumento;
 }
 
 /** Datos de la empresa activa que guarda el módulo de Empresas. */
