@@ -1485,7 +1485,7 @@ Componentes: `CamposDePuesto`, `CamposDeCuadrilla`, `VentanaDeAplicarPuesto` [§
 | **PL-5** | Motor de cálculo (§3.9-§3.11, §7) con los casos del contador; `monto_mensual` (C10), especie (C1), suspensión sin IGSS (C11), cuotas omitidas (C16); **jornal, destajo y mixto: días pagados de lo laborado, sin recibo si no devengó, bonificación y séptimo del jornalero** [§21.4]; **[§22] bonificación automática por día pagado y jornada parcial configurable, séptimo por semana de trabajo (divisor configurable, proporcional, entre dos planillas), asuetos con fiesta local, escala de suspensión sin IGSS, sin cuotas con empresa `no_inscrita`, control de días sin DPI** | backend | PL-2, PL-4 | Casos de referencia (§18.6; los de §22.3 ya están). C7 y §18.8 resueltos en §22 |
 | **PL-6** | Calcular, ajustar línea, aprobar (intervinientes, misma persona con su columna, ficha de cambios desde la última aprobada, mínimo con motivo, **motivo sin documento** [§22], período abierto), anular, complementaria; eventos `planilla_aprobada`/`anulada` | backend | PL-5 | P-6 |
 | PL-6c | Planillas (lista, ficha con recibos, avisos y costo), grilla de Novedades, «Asistencia de la cuadrilla» en el celular | frontend | PL-6, PL-3c | — |
-| **PL-7** | Recibos en PDF y reporte de la planilla | backend + frontend | PL-6 | — |
+| **PL-7** | Recibos en PDF y reporte de la planilla. **Servidor hecho (2026-12-14), ver §25**; el cliente queda para el programador de frontend | backend + frontend | PL-6 | — |
 | **PL-8** | `descuentos_programados`, prelación y límites en el motor con la base y la combinación configurables (C12), anticipos (con pago) | backend | PL-6, PL-9 para el anticipo | **revisión de un abogado laboralista** (P-14) |
 | **PL-9** | `pagos`, `pagos_de_recibos` (con `constancia` [§22]), `retiros_de_efectivo`; transferencia, cheques, retiro con reparto, entrega del custodio (firma o huella) y liquidación, sin banco; montos del servidor y disparadores (S16); `evaluar_aprobacion`; avisos de cuenta reciente o repetida (S1) y de bancarización por recibo (C8); eventos de pago; aviso de Bancos | backend | PL-6, PL-0b | P-4, P-5; revisión de `seguridad` del paso |
 | PL-9c | Pagos y retiros; «Recibos para firmar» en el celular | frontend | PL-9, PL-6c | — |
@@ -3335,3 +3335,49 @@ y el valor del diseño es el predeterminado).
   `planilla_provision_indemnizacion_sin_cifra`, que dice qué cifra cargar o que se puede poner la configuración en «ninguna».
 - **Aún no**: agregar o quitar trabajadores a mano de una planilla, `jornadas_sin_repartir` (PL-CU), la revisión del mes
   declarado al IGSS (PL-10) y validar con el contador la ventana de días de la misma suspensión.
+
+## 25. PL-7 programado, servidor (2026-12-14)
+
+Recibos en PDF y la planilla del período, con lo decidido al programar (todo lo de negocio es configurable y el valor del
+diseño es el predeterminado). Sin migración: no hay tablas nuevas, solo lectura de los recibos que ya guarda PL-6.
+
+- **Rutas** (todas con `proteger({ permiso })`, `Cache-Control: private, no-store` y límite de 10 solicitudes por minuto por
+  usuario en el PDF y en el Excel, error 429 `demasiados_impresos_de_planilla`, S17):
+  - `GET /planilla/planillas/:planillaId/recibos.pdf[?trabajadorId=]` (`planilla.planillas.ver` **y** `planilla.montos.ver`, código
+    `montos_sin_permiso`): un PDF carta, un recibo por hoja, con la fuente Noto Sans y `pdfkit` (sin enlaces, imágenes ni
+    archivos incrustados; los textos pasan por `textoParaElPdf`). Sale solo con los recibos que el usuario ve por su localidad y
+    su grupo (la base los limita). No se guarda: se dibuja al pedirlo, **fuera de la transacción**, de a uno por vez.
+  - `GET /planilla/reportes/planilla-del-periodo/:planillaId` (`planilla.reportes.ver` y `montos.ver`) y `…/exportar`
+    (`planilla.reportes.exportar` y `montos.ver`; Excel de dos hojas: «Planilla» con una fila por recibo, un concepto por
+    columna y la fila de totales, y «Datos» con la empresa, el grupo y el período). La ruta del reporte es esta y no
+    `/planilla/reportes/*` genérica: PL-12 agrega los demás reportes de §13 bajo `/planilla/reportes/<nombre>`.
+- **Permisos nuevos**: `planilla.reportes.ver` y `planilla.reportes.exportar` (§10.1). Sin `montos.ver` el reporte y el PDF
+  responden 400 en vez de salir en blanco: son todo dinero. La prueba de contrato de montos lo espera así.
+- **Contenido del recibo**: encabezado con la razón social (o el nombre) y el NIT de la empresa (orden del mediador
+  `empresas.obtener_datos_de_empresa`), número `<recibo>-<año>`, trabajador con su código y su puesto, período, grupo, fecha de
+  pago y días pagados; ingresos y descuentos con cantidad × valor y monto; totales con **neto a recibir**; firma o huella con la
+  leyenda de conformidad. Solo líneas de conceptos con `imprimir` y de monto distinto de cero; las provisiones nunca salen; los
+  aportes de la empresa solo si la configuración lo pide. Avisa «no afiliado al IGSS: no se descontó la cuota laboral» (columna
+  `afiliado_igss`) o «la empresa no cotizó…» (`cotiza_igss` falso). Los avisos internos del cálculo (`avisos`) no se imprimen.
+  Un recibo largo sigue en otra página con el encabezado repetido.
+- **Estados**: una planilla anulada nunca se imprime (`planilla_no_imprimible`); en borrador o calculada sale con la leyenda roja
+  «VISTA PREVIA: la planilla todavía no está aprobada…» y la empresa puede prohibirlo.
+- **Tope**: más recibos que `maximo_por_solicitud` responde `demasiados_recibos_para_el_pdf`; el recibo de una sola persona
+  (`trabajadorId`) siempre se puede pedir. Un trabajador sin recibo en la planilla es 404.
+- **Configuración** (empresa e instalación, no auditada porque no cambia un cálculo ni apaga un control):
+  `planilla.recibos_pdf.maximo_por_solicitud` (200; 1 a 500), `.permitir_sin_aprobar` (verdadero), `.copias` (1 o 2: original
+  y copia de la empresa), `.mostrar_aportes_patronales` (falso) y `.leyenda_de_conformidad` (texto de hasta 300).
+- **Reporte**: las columnas son los conceptos que aparecen en algún recibo, primero ingresos, luego descuentos, aportes y
+  provisiones, cada grupo por `orden_en_recibo`; las sumas se hacen en centavos enteros (nunca `parseFloat`). A diferencia del
+  recibo, el reporte incluye aportes y provisiones y los conceptos que no se imprimen.
+- **Código**: casos de uso en `aplicacion/casos-uso/impresion/` (`GenerarRecibosEnPdf`, `ConsultarReporteDePlanilla`,
+  `ExportarReporteDePlanilla`); contenido puro en `aplicacion/impresion/` (`boleta-de-pago.ts`, `reporte-de-planilla.ts`,
+  `hojas-del-reporte.ts`); dibujo en `infraestructura/pdf/`; consulta `ConsultasParaImprimirDrizzle` (suma al recibo el código,
+  el puesto y el nombre de cada concepto); composición en `composicion/impresion.ts`.
+- **Para el cliente (PL-7c)**: botón «Imprimir recibos» en la ficha de la planilla y «Recibo» en la ficha del trabajador (abrir
+  `recibos.pdf` en otra pestaña; manejar 400, 422 y 429 con su mensaje), y el reporte (tabla con conceptos en columnas, totales y
+  «Exportar a Excel»). Permisos del cliente: `planilla.reportes.ver` y `.exportar`; los botones también piden `montos.ver`.
+- **Pendiente**: imprimir el reporte en PDF (hoy la pantalla se imprime desde el navegador); «Recibos para firmar» del celular y
+  el retiro con reparto son de PL-9; el libro de salarios y los demás reportes de §13 son de PL-12; si la empresa quiere dos
+  recibos por hoja (ahorro de papel) se agrega como configuración cuando lo pida; el contador debe confirmar que la leyenda de
+  conformidad por omisión sirve como constancia de pago (no hay validación fiscal de este texto).
