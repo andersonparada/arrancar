@@ -27,6 +27,8 @@ export interface SolicitudDeSuministro {
   cantidad: string;
   kilos: string | null;
   conceptoDeGastoId: string | null;
+  /** El lote de Inventarios del que sale, obligatorio si el artículo maneja lotes. */
+  loteId?: string | null;
   observaciones: string | null;
 }
 

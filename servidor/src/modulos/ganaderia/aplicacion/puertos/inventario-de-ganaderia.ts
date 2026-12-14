@@ -11,6 +11,8 @@ export interface PedidoDeDescarga {
   cantidad: string;
   /** Lo que Contabilidad lleva a gasto (V-6); si es nulo, Inventarios usa el del artículo y, sin él, rechaza la descarga. */
   conceptoDeGastoId: string | null;
+  /** El lote de Inventarios del que sale; obligatorio si el artículo maneja lotes. */
+  loteId?: string | null;
   /** La finca donde se consume. */
   localidadId: string;
   observaciones: string;

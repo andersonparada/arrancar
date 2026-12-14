@@ -18,6 +18,7 @@ export const esquemaSuministro = z
     cantidad: decimalObligatorio(3),
     kilos: decimalOpcional(2),
     conceptoDeGastoId: idOpcional(),
+    loteId: idOpcional(),
     observaciones: textoOpcional(300),
   })
   .strict();

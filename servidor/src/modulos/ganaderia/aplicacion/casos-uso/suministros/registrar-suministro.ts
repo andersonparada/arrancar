@@ -49,7 +49,7 @@ export class RegistrarSuministro {
     operador: Operador,
     { id, lote, solicitud }: { id: SuministroId; lote: Readonly<PropiedadesDeLote>; solicitud: SolicitudDeSuministro },
   ): Promise<string> {
-    const { fecha, articuloId, bodegaId, cantidad, conceptoDeGastoId } = solicitud;
+    const { fecha, articuloId, bodegaId, cantidad, conceptoDeGastoId, loteId } = solicitud;
     return this.dependencias.inventario.descargar(operador, {
       origenId: id.valor,
       fecha,
@@ -57,6 +57,7 @@ export class RegistrarSuministro {
       bodegaId,
       cantidad,
       conceptoDeGastoId,
+      loteId,
       localidadId: lote.localidadId,
       observaciones: `Alimento para el lote ${lote.codigo}`,
     });

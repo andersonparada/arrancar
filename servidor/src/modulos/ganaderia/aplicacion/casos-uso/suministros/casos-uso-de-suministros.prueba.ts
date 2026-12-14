@@ -121,6 +121,12 @@ describe('dar alimento a un lote', () => {
     expect(e.suministros.cantidad).toBe(0);
   });
 
+  it('pasa a Inventarios el lote del que sale el alimento', async () => {
+    await e.registrar.ejecutar(operador, e.loteId, solicitud({ loteId: 'lote-de-inventario' }));
+
+    expect(e.inventario.salidas[0]).toMatchObject({ loteId: 'lote-de-inventario' });
+  });
+
   it('si Inventarios rechaza la salida, el error pasa y no queda el suministro', async () => {
     e.inventario.fallar = new Error('Sin existencia');
 

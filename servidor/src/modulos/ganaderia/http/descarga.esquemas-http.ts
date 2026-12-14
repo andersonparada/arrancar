@@ -6,6 +6,7 @@ export const camposDeDescarga = {
   bodegaId: idObligatorio(),
   cantidad: decimalObligatorio(3),
   conceptoDeGastoId: idOpcional(),
+  loteId: idOpcional(),
 };
 
 /** La descarga de una aplicación: opcional, sin ella solo se registra. */

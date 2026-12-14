@@ -8,12 +8,12 @@ const MODULO = 'ganaderia';
 /** Le ordena a Inventarios, por el mediador y dentro de la transacción de quien pide, la salida de bodega y su anulación. */
 export class InventarioDeGanaderiaEnMediador implements InventarioDeGanaderia {
   async descargar(operador: Operador, pedido: PedidoDeDescarga): Promise<string> {
-    const { origenId, articuloId, cantidad, ...resto } = pedido;
+    const { origenId, articuloId, cantidad, loteId, ...resto } = pedido;
     const respuesta = await mediador.enviar(operador, 'inventarios.registrar_salida_para_otro_modulo', {
       ...resto,
       exigirConceptoDeGasto: true,
       origen: { modulo: MODULO, documentoId: origenId },
-      renglones: [{ articuloId, cantidad }],
+      renglones: [{ articuloId, cantidad, loteId: loteId ?? null }],
     });
     return respuesta.documentoId;
   }

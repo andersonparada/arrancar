@@ -7,4 +7,6 @@ export interface DescargaSolicitada {
   bodegaId: string;
   cantidad: string;
   conceptoDeGastoId: string | null;
+  /** El lote de Inventarios del que sale, obligatorio si el artículo maneja lotes. */
+  loteId?: string | null;
 }

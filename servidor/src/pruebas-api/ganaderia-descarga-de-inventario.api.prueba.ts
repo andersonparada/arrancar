@@ -10,6 +10,7 @@ import {
 } from './soporte/ayudantes-de-descarga.js';
 import { AyudantesDeSanidad, RUTA_DE_APLICACIONES, auditadas } from './soporte/ayudantes-de-sanidad.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
+import { crearArticulo, entrada } from './soporte/escenario-de-kardex.js';
 import { crearLocalidadDePrueba } from './soporte/escenario-de-parcelas.js';
 import { crearUsuarioConPermisos, darDeAltaCuenta, type CuentaDePrueba } from './soporte/escenarios.js';
 
@@ -116,6 +117,41 @@ describe('aplicar un producto descargando inventario, por API', () => {
 
     expect(con.estado).toBeGreaterThanOrEqual(400);
     expect(sin.estado).toBe(201);
+  });
+});
+
+describe('descargar un artículo que maneja lotes, por API', () => {
+  it('exige el lote de Inventarios y, con él, descarga la aplicación y el suministro', async () => {
+    const articuloId = await crearArticulo(cuenta.propietario, bodega.referencias, { manejaLotes: true });
+    const loteInv = (await cuenta.propietario.post(`/api/inventarios/articulos/${articuloId}/lotes`, { codigo: 'M-1' }))
+      .cuerpo.id as string;
+    const ingreso = await entrada(cuenta.propietario, {
+      bodegaId: bodega.bodegaId,
+      fecha: '2026-03-01',
+      renglones: [{ articuloId, cantidad: '50', costoTotal: '100.00', loteId: loteInv }],
+    });
+    expect(ingreso.estado).toBe(201);
+    const producto = await s.crearProducto({ nombre: 'Vacuna con lote', articuloId });
+    const animalId = await s.nuevoAnimal();
+    const sinLote = { bodegaId: bodega.bodegaId, cantidad: '2' };
+
+    const rechazada = await cuenta.propietario.post(
+      RUTA_DE_APLICACIONES,
+      s.aplicacion(animalId, { productoId: producto, descarga: sinLote }),
+    );
+    const aplicada = await cuenta.propietario.post(
+      RUTA_DE_APLICACIONES,
+      s.aplicacion(animalId, { productoId: producto, descarga: { ...sinLote, loteId: loteInv } }),
+    );
+    const suministrado = await cuenta.propietario.post(
+      `${LOTES}/${await nuevoLote()}/suministros`,
+      suministro({ articuloId, cantidad: '3', loteId: loteInv }),
+    );
+
+    expect(rechazada.cuerpo.error.codigo).toBe('lote_obligatorio');
+    expect(aplicada.estado).toBe(201);
+    expect(suministrado.estado).toBe(201);
+    expect(Number(await existenciaDe(cuenta, articuloId))).toBe(45);
   });
 });
 
