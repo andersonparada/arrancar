@@ -65,11 +65,30 @@ describe('inventarios.registrar_salida_para_otro_modulo', () => {
     });
   });
 
-  it('sin concepto de gasto también registra (el módulo capitaliza)', async () => {
+  it('sin concepto de gasto toma el que propone el artículo', async () => {
     await e.registrarEntrada();
 
     const respuesta = await consumir('aplicacion-1', '10', null);
 
+    expect(documentoDe(respuesta.documentoId).conceptoDeGastoId).toBe('concepto-1');
+  });
+
+  it('sin concepto en la orden ni en el artículo registra sin él, o rechaza si se exige', async () => {
+    await e.registrarEntrada();
+    e.kardex.articulosDelCatalogo.set(ARTICULO, {
+      ...e.kardex.articulosDelCatalogo.get(ARTICULO)!,
+      conceptoDeGastoId: null,
+    });
+    const orden = (exigirConceptoDeGasto: boolean) => ({
+      origen: { modulo: MODULO, documentoId: `aplicacion-${exigirConceptoDeGasto}` },
+      bodegaId: BODEGA,
+      fecha: '2026-09-05',
+      exigirConceptoDeGasto,
+      renglones: [{ articuloId: ARTICULO, cantidad: '10' }],
+    });
+
+    await expect(salida.ejecutar(e.operador, orden(true))).rejects.toBeInstanceOf(DocumentoInvalido);
+    const respuesta = await salida.ejecutar(e.operador, orden(false));
     expect(documentoDe(respuesta.documentoId).conceptoDeGastoId).toBeNull();
   });
 

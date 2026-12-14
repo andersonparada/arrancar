@@ -2020,12 +2020,13 @@ Descarga de medicinas y alimento desde Inventarios:
   `ganaderia.suministros.ver`, `.crear` y `.anular` (no hay `.eliminar`: nunca se borra, se anula con auditoría
   `ganaderia.suministros`). Reglas: lote abierto, fecha no futura ni anterior al inicio del lote, cantidad y kilos positivos.
 - **Decisiones.** (1) `ganaderia.aplicaciones` suma `documento_de_inventario_id` a las columnas actualizables (se escribe tras
-  descargar). (2) El concepto de gasto no sale del producto ni del alimento (ninguno lo guarda): llega en la solicitud y es
-  opcional; sin él, la salida no va a gasto. (3) La cantidad descargada no se guarda en la aplicación (vive en el documento de
+  descargar). (2) El concepto de gasto llega en la solicitud y es
+  opcional; si falta, Inventarios usa el que propone el artículo (`inventarios.articulos.concepto_de_gasto_id`, INV-A10) y, si
+  el artículo tampoco lo tiene, rechaza la descarga (`documento_invalido`): la orden de Ganadería envía
+  `exigirConceptoDeGasto` porque en GA-1 la salida va a gasto y GA-2 (capitalizar al costo acumulado) aún no existe. (3) La cantidad descargada no se guarda en la aplicación (vive en el documento de
   Inventarios); el suministro sí la guarda. (4) Un producto ligado a un artículo no descarga solo: la descarga es una decisión
   de quien aplica. (5) Ni la aplicación ni el suministro revisan el cierre de Ganadería (no cambian existencias de animales).
 - **Pendiente.** (1) Unidad distinta de la base en la descarga (`unidadId` del renglón de la orden): hoy solo la unidad base.
-  (2) Un concepto de gasto por defecto en la configuración (empresa/instalación) o ligado al producto y al alimento, cuando
-  Contabilidad escuche `salida_registrada` con destino `otro_modulo` (GA-1). (3) GAN-10c (cliente): bodega y cantidad en la
+  (2) Al llegar GA-2, quitar `exigirConceptoDeGasto` para lo que se capitaliza. (3) GAN-10c (cliente): bodega y cantidad en la
   aplicación, Suministro de alimento, y mostrar la referencia de la salida. (4) Excel de suministros: no se hizo. (5) Un
   suministro no se corrige: se anula y se vuelve a registrar. (6) La conversión alimenticia (fase 2) leerá `suministros.kilos`.

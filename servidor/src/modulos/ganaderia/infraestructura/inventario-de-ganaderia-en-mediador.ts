@@ -11,6 +11,7 @@ export class InventarioDeGanaderiaEnMediador implements InventarioDeGanaderia {
     const { origenId, articuloId, cantidad, ...resto } = pedido;
     const respuesta = await mediador.enviar(operador, 'inventarios.registrar_salida_para_otro_modulo', {
       ...resto,
+      exigirConceptoDeGasto: true,
       origen: { modulo: MODULO, documentoId: origenId },
       renglones: [{ articuloId, cantidad }],
     });

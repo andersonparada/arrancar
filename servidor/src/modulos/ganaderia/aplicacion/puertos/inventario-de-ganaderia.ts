@@ -9,7 +9,7 @@ export interface PedidoDeDescarga {
   articuloId: string;
   /** En la unidad base del artículo, como texto. */
   cantidad: string;
-  /** Lo que Contabilidad lleva a gasto (V-6); sin él, la salida no va a gasto. */
+  /** Lo que Contabilidad lleva a gasto (V-6); si es nulo, Inventarios usa el del artículo y, sin él, rechaza la descarga. */
   conceptoDeGastoId: string | null;
   /** La finca donde se consume. */
   localidadId: string;

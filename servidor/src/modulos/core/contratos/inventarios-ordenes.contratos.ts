@@ -74,8 +74,9 @@ declare module './mediador.contratos.js' {
     /**
      * Saca de la bodega lo que consume otro módulo (medicinas y alimento de Ganadería, insumos de una siembra): una salida
      * por consumo con destino `otro_modulo`, al costo del método. `origen.modulo` es el módulo de destino y
-     * `origen.documentoId` su referencia. El concepto de gasto es lo que Contabilidad lleva a gasto (GA-1); sin él, la
-     * salida no va a gasto y el módulo la capitaliza. Anular: `inventarios.anular_documento_de_origen` con la clase
+     * `origen.documentoId` su referencia. El concepto de gasto es lo que Contabilidad lleva a gasto (GA-1); si no viene,
+     * se toma el que propone el primer artículo (INV-A10). Si aun así falta, la salida no va a gasto y el módulo la
+     * capitaliza, salvo que pida `exigirConceptoDeGasto` (Ganadería en GA-1): entonces se rechaza. Anular: `inventarios.anular_documento_de_origen` con la clase
      * `salida_por_consumo`.
      */
     'inventarios.registrar_salida_para_otro_modulo': {
@@ -85,6 +86,7 @@ declare module './mediador.contratos.js' {
         fecha: string;
         observaciones?: string | null;
         conceptoDeGastoId?: string | null;
+        exigirConceptoDeGasto?: boolean;
         localidadId?: string | null;
         departamentoId?: string | null;
         renglones: RenglonDeOrdenDeInventarios[];
