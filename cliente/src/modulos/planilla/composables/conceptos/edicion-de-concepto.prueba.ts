@@ -92,6 +92,38 @@ describe('edición de conceptos', () => {
     expect(datosDeConcepto(edicionDe(deSistema))).toMatchObject({ valor: '250.0000', formaDeCalculo: 'sistema' });
   });
 
+  it('un concepto de ley de otra forma de calcular también conserva lo protegido', () => {
+    const isr = {
+      ...concepto,
+      claveDeSistema: 'isr',
+      naturaleza: 'isr',
+      tipo: 'descuento' as const,
+      formaDeCalculo: 'monto_mensual' as const,
+      valor: null,
+      proporcional: false,
+    };
+    expect(datosDeConcepto({ ...edicionDe(isr), nombre: 'ISR mensual', activo: false })).toMatchObject({
+      proporcional: false,
+      valor: null,
+      formaDeCalculo: 'monto_mensual',
+      nombre: 'ISR mensual',
+      activo: false,
+    });
+    const destajo = {
+      ...concepto,
+      claveDeSistema: 'destajo',
+      formaDeCalculo: 'por_unidad' as const,
+      unidad: 'quintal',
+      valor: '12.0000',
+      proporcional: false,
+    };
+    expect(datosDeConcepto(edicionDe(destajo))).toMatchObject({
+      unidad: 'quintal',
+      valor: '12.0000',
+      proporcional: false,
+    });
+  });
+
   it('pide los datos que corresponden a cada forma de calcular', () => {
     expect(camposQueAplican('por_unidad', null, null)).toMatchObject({ valor: true, unidad: true, formula: false });
     expect(camposQueAplican('porcentaje', null, 'conceptos')).toMatchObject({ base: true, conceptosBase: true });

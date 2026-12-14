@@ -143,13 +143,17 @@ const siAplica = <T>(aplica: boolean, valor: T, vacio: T): T => (aplica ? valor 
 /** El valor escrito con punto decimal (el teclado del celular puede dar coma); vacío es `null`. */
 const decimalONulo = (texto: string): string | null => textoONulo(texto)?.replace(',', '.') ?? null;
 
+/** Un concepto de ley (o que calcula el motor) no cambia sus datos protegidos desde esta pantalla. */
+const esDeSistema = (edicion: EdicionDeConcepto): boolean =>
+  edicion.claveDeSistema !== null || edicion.formaDeCalculo === 'sistema';
+
 /**
  * Lo que de verdad se manda: los datos que no aplican a la forma de calcular elegida van vacíos. Un concepto de
- * sistema conserva lo que tenía: lo calcula el motor y esta pantalla no lo toca.
+ * sistema (de ley, sea cual sea su forma) conserva lo que tenía: lo calcula el motor y esta pantalla no lo toca.
  */
 function datosSegunLaForma(edicion: EdicionDeConcepto) {
   const aplica = camposQueAplican(edicion.formaDeCalculo, edicion.naturaleza, edicion.baseDePorcentaje);
-  const todo = edicion.formaDeCalculo === 'sistema';
+  const todo = esDeSistema(edicion);
   return {
     referenciaDeProductividad: siAplica(aplica.referencia || todo, textoONulo(edicion.referenciaDeProductividad), null),
     valor: siAplica(aplica.valor || todo, decimalONulo(edicion.valor), null),
