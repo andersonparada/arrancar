@@ -103,6 +103,10 @@ describe('forma de renta', () => {
     expect(esEnEspecie(contrato({ formaDeRenta: 'dinero' }))).toBe(false);
     expect(esEnEspecie(contrato({ formaDeRenta: null }))).toBe(false);
   });
+
+  it('no ofrece la aparcería, cuya parte del dueño no se devenga como costo', () => {
+    expect(esEnEspecie(contrato({ clase: 'aparceria', formaDeRenta: 'especie_porcentaje' }))).toBe(false);
+  });
 });
 
 describe('cantidad del mes', () => {

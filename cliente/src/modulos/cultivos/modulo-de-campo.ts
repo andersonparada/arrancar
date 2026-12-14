@@ -55,7 +55,12 @@ export const RUTAS_DE_CAMPO: RouteRecordRaw[] = [
     component: () => import('./paginas/RentaEnEspecie.vue'),
     meta: {
       permiso: 'cultivos.asignaciones.crear',
-      ademasPermisos: ['cultivos.asignaciones.ver', 'cultivos.costos.ver', 'parcelas.contratos.ver'],
+      ademasPermisos: [
+        'cultivos.asignaciones.ver',
+        'cultivos.costos.ver',
+        'parcelas.contratos.ver',
+        'inventarios.articulos.ver',
+      ],
       titulo: VENTANAS_CULTIVOS.rentaEnEspecie.titulo,
     },
   },
@@ -112,6 +117,11 @@ export const ENTRADAS_DE_CAMPO: EntradaMenu[] = [
     icono: Wheat,
     seccion: 'operacion',
     permiso: 'cultivos.asignaciones.crear',
-    ademasPermisos: ['cultivos.asignaciones.ver', 'cultivos.costos.ver', 'parcelas.contratos.ver'],
+    ademasPermisos: [
+      'cultivos.asignaciones.ver',
+      'cultivos.costos.ver',
+      'parcelas.contratos.ver',
+      'inventarios.articulos.ver',
+    ],
   },
 ];

@@ -33,9 +33,13 @@ export function nombreDelMes(mes: string): string {
   return texto.charAt(0).toUpperCase() + texto.slice(1);
 }
 
-/** ¿Se paga en especie? El servidor decide después si de verdad se puede devengar. */
-export const esEnEspecie = (contrato: Pick<ContratoParaRenta, 'formaDeRenta'>): boolean =>
-  contrato.formaDeRenta === 'especie_cantidad' || contrato.formaDeRenta === 'especie_porcentaje';
+/**
+ * ¿Se paga en especie y se puede devengar? La parte del dueño en una aparcería no se devenga como costo (el servidor
+ * la rechaza), así que no se ofrece. El servidor decide después el resto.
+ */
+export const esEnEspecie = (contrato: Pick<ContratoParaRenta, 'formaDeRenta' | 'clase'>): boolean =>
+  contrato.clase !== 'aparceria' &&
+  (contrato.formaDeRenta === 'especie_cantidad' || contrato.formaDeRenta === 'especie_porcentaje');
 
 /** El último mes que puede devengar el contrato: el en curso, o el de su fin o terminación si fue antes. */
 function ultimoMes(contrato: ContratoParaRenta, hoy: string): string {
