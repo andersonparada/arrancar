@@ -9,6 +9,7 @@ import type { ClaseDeDocumento } from '../../dominio/documento.js';
 import type { PlanDeDocumento } from '../../dominio/plan-de-documento.js';
 import type { RenglonSolicitado } from '../dto/documento.dto.js';
 import type { DependenciasDelKardex } from './dependencias-del-kardex.js';
+import type { DatosParaEventos } from './eventos-del-kardex.js';
 import { RegistradorDeDocumento } from './registrador-de-documento.js';
 import { respuestaDeOrden } from './respuesta-de-orden.js';
 import { ResolutorDeRenglones, type RenglonesResueltos } from './resolutor-de-renglones.js';
@@ -49,6 +50,14 @@ export abstract class RegistroConOrigen<Datos extends DatosDeOrdenConOrigen> {
     return renglon.loteId ?? null;
   }
 
+  /** Revisiones de la orden antes de armar el plan (referencias que deben existir); por omisión, ninguna. */
+  protected async revisarOrden(_orden: Datos): Promise<void> {}
+
+  /** Los eventos propios de la clase, además del recálculo; por omisión, ninguno. */
+  protected eventosDelDocumento(_datos: DatosParaEventos): EventoDominio[] {
+    return [];
+  }
+
   /** El plan del documento, ya con los renglones pasados a la unidad base. */
   protected abstract planDe(orden: Datos, resueltos: RenglonesResueltos): PlanDeDocumento;
 
@@ -79,7 +88,7 @@ export abstract class RegistroConOrigen<Datos extends DatosDeOrdenConOrigen> {
     return this.registrarNueva(operador, orden);
   }
 
-  private async registrarNueva(operador: Operador, orden: Datos): Promise<Resultado> {
+  private async solicitadosDe(operador: Operador, orden: Datos): Promise<RenglonSolicitado[]> {
     const solicitados: RenglonSolicitado[] = [];
     for (const renglon of orden.renglones) {
       solicitados.push({
@@ -90,12 +99,25 @@ export abstract class RegistroConOrigen<Datos extends DatosDeOrdenConOrigen> {
         costoTotal: null,
       });
     }
+    return solicitados;
+  }
+
+  private async registrarNueva(operador: Operador, orden: Datos): Promise<Resultado> {
+    const solicitados = await this.solicitadosDe(operador, orden);
+    await this.revisarOrden(orden);
     const resueltos = await this.resolutor.resolver(solicitados);
     const plan = this.planDe(orden, resueltos);
     const registro = await this.registrador.registrar(operador, { plan, articulos: resueltos.articulos });
+    const { documento, movimientos } = registro;
+    const propios = this.eventosDelDocumento({
+      empresaId: operador.empresaId,
+      documento,
+      movimientos,
+      articulos: resueltos.articulos,
+    });
     return {
-      respuesta: respuestaDeOrden(registro.documento, registro.movimientos),
-      eventos: registro.eventosDeRecalculo,
+      respuesta: respuestaDeOrden(documento, movimientos),
+      eventos: [...propios, ...registro.eventosDeRecalculo],
     };
   }
 }

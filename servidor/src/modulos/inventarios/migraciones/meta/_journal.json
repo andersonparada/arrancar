@@ -183,6 +183,13 @@
       "when": 1796773748030,
       "tag": "0025_cu0a_costo_de_origen",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1797269729776,
+      "tag": "0026_inv_ga_salida_para_otro_modulo",
+      "breakpoints": true
     }
   ]
 }
