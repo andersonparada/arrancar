@@ -37,8 +37,8 @@ async function asignar(cicloId: string, monto: string, fecha = FECHA_DEL_COSTO) 
   return propietario().post(RUTA_DE_ASIGNACIONES, cuerpo);
 }
 
-/** Un ciclo de 4,000 m², en curso, con Q100.00 asignados, y su división de 1,000 m² (se queda con Q75.00). */
-async function cicloDividido() {
+/** Un ciclo de 4,000 m², sin costos. */
+async function cicloSinCosto() {
   contador += 1;
   const localidadId = await crearLocalidadDePrueba(propietario(), `DVG-${contador}`);
   const escenario = { ...e.siembras, localidadId };
@@ -52,7 +52,12 @@ async function cicloDividido() {
     }),
   );
   expect(ciclo.estado, JSON.stringify(ciclo.cuerpo)).toBe(201);
-  const cicloId = ciclo.cuerpo.id as string;
+  return { localidadId, parcelaId, cicloId: ciclo.cuerpo.id as string };
+}
+
+/** Un ciclo de 4,000 m², en curso, con Q100.00 asignados, y su división de 1,000 m² (se queda con Q75.00). */
+async function cicloDividido() {
+  const { localidadId, parcelaId, cicloId } = await cicloSinCosto();
   const asignacion = await asignar(cicloId, '100');
   expect(asignacion.estado, JSON.stringify(asignacion.cuerpo)).toBe(201);
   return { localidadId, parcelaId, cicloId, asignacionId: asignacion.cuerpo.id as string };
@@ -140,5 +145,27 @@ describe('el reparto de la bolsa con una división vigente', () => {
 
     expect(await ciclosDe('2026-06-01')).toEqual([cicloId]);
     expect(await ciclosDe('2026-07-01')).toEqual([cicloId, nuevoId].sort());
+  });
+});
+
+describe('anular un ciclo que es parte de una división vigente', () => {
+  it('se rechaza en el origen y en el nuevo aunque no tengan costos; anulada la división, el origen se anula', async () => {
+    const { parcelaId, cicloId } = await cicloSinCosto();
+    const sembrado = await propietario().post(`${RUTA_DE_CICLOS}/${cicloId}/siembra`, { fecha: '2026-02-01' });
+    expect(sembrado.estado, JSON.stringify(sembrado.cuerpo)).toBe(200);
+    const creada = await dividir(cicloId, cuerpoDeDivision(parcelaId));
+    expect(creada.estado, JSON.stringify(creada.cuerpo)).toBe(201);
+    const division = creada.cuerpo;
+    const anular = (id: string) => propietario().post(`${RUTA_DE_CICLOS}/${id}/anular`, { motivo: 'Prueba' });
+
+    const delOrigen = await anular(cicloId);
+    const delNuevo = await anular(division.cicloNuevoId);
+
+    expect(delOrigen.estado).toBe(422);
+    expect(delOrigen.cuerpo.error.codigo).toBe('ciclo_en_division_vigente');
+    expect(delNuevo.estado).toBe(422);
+    expect(delNuevo.cuerpo.error.codigo).toBe('ciclo_en_division_vigente');
+    await propietario().post(`/api/cultivos/divisiones/${division.id}/anular`, { motivo: 'Me equivoqué' });
+    expect((await anular(cicloId)).estado).toBe(200);
   });
 });

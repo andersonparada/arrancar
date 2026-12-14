@@ -71,3 +71,12 @@ export class RubroDelOrigenNegativo extends ReglaDeNegocioInfringida {
     );
   }
 }
+
+/** El ciclo es el origen o el nuevo de una división vigente: una división se deshace solo anulándola. */
+export class CicloEnDivisionVigente extends ReglaDeNegocioInfringida {
+  readonly codigo = 'ciclo_en_division_vigente';
+
+  constructor() {
+    super('El ciclo forma parte de una división vigente: anule la división en vez del ciclo.');
+  }
+}
