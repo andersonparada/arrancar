@@ -16,4 +16,6 @@ export interface RepositorioAnimales {
   eliminar(animal: Animal): Promise<void>;
   /** Si algún animal lo tiene como madre o como padre. */
   tieneDescendientes(id: AnimalId): Promise<boolean>;
+  /** La compra que lo dio de alta, o `null` si no vino de una. */
+  compraDe(id: AnimalId): Promise<string | null>;
 }

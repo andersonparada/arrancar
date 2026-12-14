@@ -115,7 +115,8 @@ const dependenciasDeCompras = (): DependenciasDeCompras => {
   };
 };
 
-const controladorDeDocumentos = () => {
+/** Controlador de los documentos de respaldo, compartido con los traslados. */
+export const controladorDeDocumentos = () => {
   const compartidas = dependenciasCompartidas();
   const dependencias = {
     unidadDeTrabajo: compartidas.unidadDeTrabajo,

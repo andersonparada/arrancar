@@ -368,6 +368,8 @@ entregado al auditor cambian en silencio.
   ordeños y entregas de leche, conteos confirmados; y editar `fecha_de_alta`, `fecha_de_nacimiento`, `sexo`,
   `especie`, `castrado`, `madre_id` o `padre_id` de un animal con alta dentro del cierre. Pesajes, sanidad,
   servicios, diagnósticos y traslados internos **no** se bloquean (no cambian existencias).
+  Tampoco se bloquea ligar o desligar el documento de una venta ni ligar o quitar líneas del libro de una compra
+  (GAN-9, corrección de revisión): una factura FEL que llega después del cierre debe poder ligarse sin reabrir.
 - Para corregir: `ganaderia.periodos.reabrir` mueve la fecha hacia atrás con motivo (10 a 300 caracteres) y auditoría
   `reabrir` (recurso `ganaderia.periodos`, permanente); se corrige y se vuelve a cerrar (`ganaderia.periodos.cerrar`,
   auditoría `cerrar`).

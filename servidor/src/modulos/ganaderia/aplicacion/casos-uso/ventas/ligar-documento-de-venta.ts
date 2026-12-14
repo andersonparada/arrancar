@@ -18,17 +18,15 @@ export class LigarDocumentoDeVenta {
   /**
    * Liga la venta de ganado con su documento: la factura del Libro de ventas (por su número de autorización FEL) o la
    * venta de Ventas y cobros (por su número y su fecha). El documento lo busca el módulo dueño por el mediador, dentro
-   * de esta misma transacción. Una venta con otro documento ligado lo reemplaza (el anterior queda en la auditoría como `quitar`, con la venta como estaba).
+   * de esta misma transacción. Una venta con otro documento ligado lo reemplaza (el anterior queda en la auditoría como `quitar`, con la venta como estaba). Ligar no cambia existencias: el cierre de Ganadería no lo bloquea (§3.11).
    * @throws RecursoNoEncontrado si la venta o el documento no existen o no se ven.
-   * @throws PeriodoCerradoEnGanaderia si la fecha de la venta cae dentro del cierre de Ganadería.
    * @throws DocumentoDeVentaYaLigado si el documento ya respalda otra venta de ganado.
    * @throws ModuloNoDisponible si el módulo del documento no está activo.
    */
   ejecutar(operador: Operador, { ventaId, solicitud }: Liga): Promise<FichaDeVentaDto> {
-    const { unidadDeTrabajo, repositorio, documentosDeVenta, cierre } = this.dependencias;
+    const { unidadDeTrabajo, repositorio, documentosDeVenta } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
       const venta = await ventaExistente(repositorio, ventaId);
-      await cierre.exigirAbierto(venta.instantanea().fecha);
       const documento = await documentosDeVenta.buscar(operador, solicitud);
       if (!documento) throw new RecursoNoEncontrado('El documento de venta');
       await this.exigirLibre(solicitud, { documentoId: documento.documentoId, ventaId });
@@ -74,14 +72,12 @@ export class DesligarDocumentoDeVenta {
    * Quita el documento ligado a la venta (el documento sigue en su módulo). Queda en la auditoría como `quitar`, con la
    * venta como estaba.
    * @throws RecursoNoEncontrado si la venta no existe o no se ve.
-   * @throws PeriodoCerradoEnGanaderia si la fecha de la venta cae dentro del cierre de Ganadería.
    * @throws VentaSinDocumentoLigado si la venta no tiene documento.
    */
   ejecutar(operador: Operador, ventaId: string): Promise<FichaDeVentaDto> {
-    const { unidadDeTrabajo, repositorio, auditoria, cierre } = this.dependencias;
+    const { unidadDeTrabajo, repositorio, auditoria } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
       const venta = await ventaExistente(repositorio, ventaId);
-      await cierre.exigirAbierto(venta.instantanea().fecha);
       if (venta.instantanea().documentoDeVentaId === null)
         throw new VentaSinDocumentoLigado('La venta no tiene documento ligado.');
       const anterior = await fichaDeVenta(this.dependencias, operador, ventaId);

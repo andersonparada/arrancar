@@ -104,7 +104,7 @@ describe('el cierre de Ganadería en compras, ventas y bajas', () => {
     expect((await propietario.get(`${VENTAS}/${ventaId}`)).cuerpo.estado).toBe('vigente');
   });
 
-  it('rechaza ligar o desligar el documento de una venta cerrada, y tras reabrir ya se puede anular', async () => {
+  it('ligar el documento de una venta cerrada no lo frena el cierre, y tras reabrir ya se puede anular', async () => {
     const propietario = cuenta.propietario;
 
     const ligar = await propietario.post(`${VENTAS}/${ventaId}/documento`, {
@@ -117,7 +117,7 @@ describe('el cierre de Ganadería en compras, ventas y bajas', () => {
     });
     const anulada = await propietario.post(`${VENTAS}/${ventaId}/anulacion`, { motivo: 'Fue un error de captura' });
 
-    expect(codigoDe(ligar)).toBe('422 periodo_cerrado_en_ganaderia');
+    expect(codigoDe(ligar)).not.toContain('periodo_cerrado_en_ganaderia');
     expect(reabierto.estado).toBe(200);
     expect(anulada.cuerpo).toMatchObject({ estado: 'anulado' });
   });

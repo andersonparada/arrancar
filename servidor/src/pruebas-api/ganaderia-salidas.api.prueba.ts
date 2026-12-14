@@ -187,6 +187,25 @@ describe('compras por API', () => {
     expect(await auditadas('ganaderia.animales', 'eliminar', (animales[0] as { id: string }).id)).toHaveLength(1);
   });
 
+  it('no deja eliminar un animal de la compra, y la compra se anula aunque sus animales se hayan pesado', async () => {
+    const hecha = await cuenta.propietario.post(COMPRAS, compra(1));
+    const id = hecha.cuerpo.compra.id as string;
+    const animalId = (hecha.cuerpo.compra.animales as { id: string }[])[0]?.id as string;
+    const pesaje = { animalId, fecha: '2026-03-05', pesoKg: '350', metodo: 'bascula' };
+
+    const eliminado = await cuenta.propietario.delete(`/api/ganaderia/animales/${animalId}`);
+    const pesado = await cuenta.propietario.post('/api/ganaderia/pesajes', pesaje);
+    const anulada = await cuenta.propietario.post(`${COMPRAS}/${id}/anulacion`, {
+      motivo: 'Compra capturada dos veces',
+    });
+
+    expect(eliminado.estado).toBe(422);
+    expect(eliminado.cuerpo.error.mensaje).toContain('anule la compra');
+    expect(pesado.estado).toBe(201);
+    expect(anulada.cuerpo).toMatchObject({ estado: 'anulado' });
+    expect(await estadoDelAnimal(animalId)).toBeUndefined();
+  });
+
   it('rechaza una compra sin animales y a quien no tiene el permiso de ver', async () => {
     const vacia = await cuenta.propietario.post(COMPRAS, compra(0));
     const sin = await crearUsuarioConPermisos(entorno, cuenta, { nombres: 'Sinc', apellidos: 'Compras', permisos: [] });

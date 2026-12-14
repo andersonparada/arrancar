@@ -62,7 +62,7 @@ export class AnularCompra {
     const animales: Animal[] = [];
     for (const { id } of compra.animales) {
       const animal = await animalExistente(hato.repositorio, id);
-      if (animal.instantanea().estado !== 'en_hato' || (await animalConHistoria(hato, animal)))
+      if (animal.instantanea().estado !== 'en_hato' || (await animalConHistoria(hato, animal, { conPesajes: false })))
         throw new AltaConEventos(
           'Un animal de la compra ya tiene historia o salió del hato: no se puede anular la compra.',
         );

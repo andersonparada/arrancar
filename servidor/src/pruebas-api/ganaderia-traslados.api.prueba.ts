@@ -81,6 +81,29 @@ describe('traslados por API', () => {
     expect((await cuenta.propietario.post(`${RUTA}/${id}/anulacion`, { motivo: 'Otra vez más' })).estado).toBe(400);
   });
 
+  it('agrega, lista y quita la guía de movilización de un traslado, y exige sus permisos', async () => {
+    const destino = await crearLocalidadDePrueba(cuenta.propietario, `TRA-G${++contador}`);
+    const animalId = await nuevoAnimal(fincaAjena);
+    const id = (await cuenta.propietario.post(RUTA, traslado([animalId], destino))).cuerpo.traslado.id as string;
+    const guia = { clase: 'guia_de_movilizacion', numero: 'G-1', fecha: '2026-03-01', emitidoPor: 'MAGA' };
+
+    const agregada = await cuenta.propietario.post(`${RUTA}/${id}/documentos`, guia);
+    const lista = await cuenta.propietario.get(`${RUTA}/${id}/documentos`);
+    const sinPermiso = await crearUsuarioConPermisos(entorno, cuenta, {
+      nombres: 'Sin',
+      apellidos: 'Guia',
+      permisos: [],
+    });
+    const rechazada = await sinPermiso.post(`${RUTA}/${id}/documentos`, guia);
+    const quitada = await cuenta.propietario.delete(`${RUTA}/${id}/documentos/${agregada.cuerpo.id}`);
+
+    expect(agregada.estado).toBe(201);
+    expect(lista.cuerpo).toHaveLength(1);
+    expect(rechazada.estado).toBe(403);
+    expect(quitada.estado).toBe(204);
+    expect((await cuenta.propietario.get(`${RUTA}/${id}/documentos`)).cuerpo).toHaveLength(0);
+  });
+
   it('no anula si después un animal entró a un lote de la finca de destino', async () => {
     const destino = await crearLocalidadDePrueba(cuenta.propietario, `TRA-L${++contador}`);
     const animalId = await nuevoAnimal(fincaAjena);

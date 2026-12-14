@@ -10,20 +10,18 @@ export class LigarLineasDeCompra {
   constructor(private readonly dependencias: DependenciasDeCompras) {}
 
   /**
-   * Liga líneas del Libro de compras a una compra vigente (la del ganado, la del flete…).
+   * Liga líneas del Libro de compras a una compra vigente (la del ganado, la del flete…). Ligar no cambia existencias: el cierre de Ganadería no lo bloquea (§3.11).
    * @throws RecursoNoEncontrado si la compra o una línea no existen o no se ven.
-   * @throws PeriodoCerradoEnGanaderia si la fecha de la compra cae dentro del cierre de Ganadería.
    * @throws CambioSinEfecto si la compra está anulada; LineaDelLibroYaLigada si una línea ya alimenta una compra.
    */
   ejecutar(
     operador: Operador,
     datos: { compraId: string; solicitud: SolicitudDeLineasDeCompra },
   ): Promise<FichaDeCompraDto> {
-    const { unidadDeTrabajo, repositorio, hato, consultas } = this.dependencias;
+    const { unidadDeTrabajo, repositorio, consultas } = this.dependencias;
     const { compraId, solicitud } = datos;
     return unidadDeTrabajo.ejecutar(operador, async () => {
       const compra = await compraExistente(repositorio, compraId);
-      await hato.cierre.exigirAbierto(compra.instantanea().fecha);
       exigirVigente(compra.instantanea().estado);
       await ligarLineasDelLibro(this.dependencias, { compraId, nuevas: solicitud.lineas });
       const lineas = await consultas.lineas(compraId);
@@ -40,14 +38,12 @@ export class QuitarLineaDeCompra {
    * Quita una línea del libro de la compra (el documento del libro queda libre). Queda en la auditoría como `quitar`, con
    * la compra como estaba.
    * @throws RecursoNoEncontrado si la compra o la línea no existen o no se ven.
-   * @throws PeriodoCerradoEnGanaderia si la fecha de la compra cae dentro del cierre de Ganadería.
    */
   ejecutar(operador: Operador, datos: { compraId: string; lineaId: string }): Promise<FichaDeCompraDto> {
     const { unidadDeTrabajo, repositorio, hato, consultas, lineas } = this.dependencias;
     const { compraId, lineaId } = datos;
     return unidadDeTrabajo.ejecutar(operador, async () => {
       const compra = await compraExistente(repositorio, compraId);
-      await hato.cierre.exigirAbierto(compra.instantanea().fecha);
       const anterior = await fichaDeCompra(this.dependencias, compraId);
       if (!(await lineas.quitar(compraId, lineaId))) throw new RecursoNoEncontrado('La línea de la compra');
       await hato.auditoria.registrar({
