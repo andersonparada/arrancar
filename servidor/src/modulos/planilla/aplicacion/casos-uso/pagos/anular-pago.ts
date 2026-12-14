@@ -1,0 +1,99 @@
+import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
+import { exigirPagoAnulable } from '../../../dominio/pagos/reglas-de-retiro.js';
+import { exigirMotivoDePago } from '../../../dominio/pagos/reglas-de-pago.js';
+import type { PagoDePlanilla } from '../../../dominio/pagos/datos-de-pago.js';
+import type { PagoDto } from '../../dto/pago.dto.js';
+import type { VistaDeMontos } from '../../dto/planilla.dto.js';
+import { DesgloseDelRetiro } from '../retiros/desglose-del-retiro.js';
+import {
+  exigirMontosParaPagar,
+  fechaDeOperacion,
+  pagoParaModificar,
+  RECURSO_DE_PAGOS,
+  retiroParaModificar,
+  type DependenciasDePagos,
+} from './dependencias-de-pagos.js';
+import { fichaDelPago, fichaDelPagoPorId } from './ficha-del-pago.js';
+import { RegistradorDePagos } from './registrador-de-pagos.js';
+
+export interface SolicitudDeAnulacionDePago {
+  motivo: string;
+  /** `AAAA-MM-DD`: la fecha contable de la anulación; hoy si falta. */
+  fecha?: string | null;
+}
+
+/**
+ * Anula un pago (`planilla.pagos.anular`): si salió por Bancos, ordena anular su cheque o nota (a la antigua o con
+ * inverso; si Bancos lanza, nada cambia); si fue efectivo de un retiro, lo repartido vuelve al retiro. Los recibos
+ * quedan pendientes y la planilla, aprobada otra vez. Audita `anular` con el pago como estaba y publica
+ * `planilla.pago_anulado` en la misma transacción. Un pago de un retiro ya liquidado no se anula.
+ */
+export class AnularPago {
+  private readonly registrador: RegistradorDePagos;
+  private readonly desglose: DesgloseDelRetiro;
+
+  constructor(private readonly dependencias: DependenciasDePagos) {
+    this.registrador = new RegistradorDePagos(dependencias);
+    this.desglose = new DesgloseDelRetiro(dependencias);
+  }
+
+  /**
+   * @throws MontosSinPermiso, MotivoDePagoInvalido, RecursoNoEncontrado, PagoYaAnulado, PagoDeRetiroLiquidado,
+   *   FechaDePagoInvalida, PeriodoContableCerrado y lo que rechace Bancos.
+   */
+  ejecutar(
+    operador: Operador,
+    datos: { pagoId: string; solicitud: SolicitudDeAnulacionDePago; vista: VistaDeMontos },
+  ): Promise<PagoDto> {
+    exigirMontosParaPagar(datos.vista);
+    const motivo = exigirMotivoDePago(datos.solicitud.motivo);
+    return this.dependencias.unidadDeTrabajo.ejecutar(operador, async () => {
+      const pago = await pagoParaModificar(this.dependencias.pagos, datos.pagoId);
+      const retiro = pago.retiroId ? await retiroParaModificar(this.dependencias.retiros, pago.retiroId) : null;
+      exigirPagoAnulable(pago, retiro);
+      const fecha = await fechaDeOperacion(this.dependencias, operador, datos.solicitud.fecha);
+      const antes = await fichaDelPago(this.dependencias, pago, { vista: datos.vista });
+      const contable = await this.anularEnBancos(operador, { pago, motivo, fecha });
+      await this.dependencias.pagos.anular(pago.id, { fecha: contable, motivo });
+      await this.registrador.actualizarPlanillas(await this.planillasDe(pago), false);
+      if (retiro) await this.desglose.fijar(operador, retiro);
+      await this.dejarRastro(operador, { pago, antes, motivo, fecha: contable });
+      return fichaDelPagoPorId(this.dependencias, pago.id, { vista: datos.vista });
+    });
+  }
+
+  /** Si el pago salió por Bancos, lo anula allá y devuelve la fecha contable (la del inverso si lo hubo). */
+  private async anularEnBancos(
+    operador: Operador,
+    datos: { pago: PagoDePlanilla; motivo: string; fecha: string },
+  ): Promise<string> {
+    const { pago, motivo, fecha } = datos;
+    if (pago.movimientoId === null) return fecha;
+    const hecha = await this.dependencias.bancos.anularMovimiento(operador, {
+      documentoId: pago.id,
+      movimientoId: pago.movimientoId,
+      motivo: `Anulado desde Planilla: ${motivo}`,
+      fecha,
+    });
+    return hecha.fechaDelInverso ?? fecha;
+  }
+
+  private planillasDe(pago: PagoDePlanilla): Promise<string[]> {
+    return this.dependencias.consultas.planillasDe(pago.recibos.map(({ reciboId }) => reciboId));
+  }
+
+  private async dejarRastro(
+    operador: Operador,
+    datos: { pago: PagoDePlanilla; antes: PagoDto; motivo: string; fecha: string },
+  ): Promise<void> {
+    const { pago, antes, motivo, fecha } = datos;
+    await this.dependencias.auditoria.registrar({
+      recurso: RECURSO_DE_PAGOS,
+      registroId: pago.id,
+      accion: 'anular',
+      anterior: antes,
+      motivo,
+    });
+    await this.dependencias.eventos.publicar([this.registrador.eventoDeAnulacion(operador, pago, fecha)]);
+  }
+}

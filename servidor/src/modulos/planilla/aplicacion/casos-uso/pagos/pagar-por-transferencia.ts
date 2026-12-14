@@ -1,0 +1,132 @@
+import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
+import { avisosDeCuenta, type AvisoDePago } from '../../../dominio/pagos/avisos-de-pago.js';
+import type { ReciboPorPagar } from '../../../dominio/pagos/datos-de-pago.js';
+import { ReciboSinCuentaBancaria } from '../../../dominio/pagos/errores-de-pago.js';
+import { totalDeLosRecibos } from '../../../dominio/pagos/reglas-de-pago.js';
+import type { PagoDto } from '../../dto/pago.dto.js';
+import type { VistaDeMontos } from '../../dto/planilla.dto.js';
+import type { CuentaBancariaDelTrabajador } from '../../puertos/puertos-de-pagos.js';
+import { armarElPago, reservarElPago } from './armado-del-pago.js';
+import {
+  exigirBancos,
+  exigirMontosParaPagar,
+  fechaDeOperacion,
+  type DependenciasDePagos,
+} from './dependencias-de-pagos.js';
+import { fichaDelPagoPorId } from './ficha-del-pago.js';
+import { RegistradorDePagos } from './registrador-de-pagos.js';
+
+export interface SolicitudDeTransferencia {
+  reciboIds: string[];
+  cuentaBancariaId: string;
+  /** `AAAA-MM-DD`: hoy si falta; nunca futura. */
+  fecha?: string | null;
+  /** El número de la transferencia o del comprobante del banco. */
+  referencia?: string | null;
+}
+
+/** El aviso de Bancos y el de la aprobación, para mostrarlos junto con los de la cuenta. */
+export function avisosDeBancos(mensajes: readonly string[], aprobadores: number): AvisoDePago[] {
+  const avisos = mensajes.map((detalle) => ({ codigo: 'aviso_de_bancos', detalle }));
+  if (aprobadores > 0) avisos.push({ codigo: 'requiere_aprobacion_en_bancos', detalle: `${aprobadores}` });
+  return avisos;
+}
+
+/**
+ * Paga recibos aprobados con **una** nota de débito de Bancos por el total (concepto «Pago de planilla»), a la cuenta de
+ * la empresa que se elija. El monto sale de los recibos, nunca del cuerpo de la solicitud (S16). Avisa, sin bloquear,
+ * de las cuentas cambiadas hace poco o repetidas en otro trabajador (S1) y de si Bancos pedirá aprobación. Audita
+ * `pagar` y publica `planilla.pago_registrado` en la misma transacción.
+ */
+export class PagarPorTransferencia {
+  private readonly registrador: RegistradorDePagos;
+
+  constructor(private readonly dependencias: DependenciasDePagos) {
+    this.registrador = new RegistradorDePagos(dependencias);
+  }
+
+  /**
+   * @throws MontosSinPermiso, RequiereBancos, FechaDePagoInvalida, PeriodoContableCerrado, RecibosDelPagoInvalidos,
+   *   RecursoNoEncontrado, ReciboYaPagado, ReciboNoPagable, ReciboSinCuentaBancaria y lo que rechace Bancos.
+   */
+  ejecutar(operador: Operador, datos: { solicitud: SolicitudDeTransferencia; vista: VistaDeMontos }): Promise<PagoDto> {
+    exigirMontosParaPagar(datos.vista);
+    const { solicitud, vista } = datos;
+    return this.dependencias.unidadDeTrabajo.ejecutar(operador, async () => {
+      await exigirBancos(this.dependencias.bancos, operador);
+      const fecha = await fechaDeOperacion(this.dependencias, operador, solicitud.fecha);
+      const recibos = await this.registrador.recibosPagables(solicitud.reciboIds);
+      const cuentas = await this.cuentasCompletas(recibos);
+      const avisosDeLaCuenta = await this.avisosDeLaCuenta(operador, { cuentas, fecha });
+      const pagado = await this.pagar(operador, { solicitud, recibos, fecha });
+      return fichaDelPagoPorId(this.dependencias, pagado.pagoId, {
+        vista,
+        avisos: [...avisosDeLaCuenta, ...pagado.avisos],
+      });
+    });
+  }
+
+  /** Cada persona debe tener su cuenta: sin ella no hay a dónde transferir. @throws ReciboSinCuentaBancaria */
+  private async cuentasCompletas(recibos: ReciboPorPagar[]): Promise<CuentaBancariaDelTrabajador[]> {
+    const todas = await this.dependencias.consultas.cuentasDe(recibos.map(({ trabajadorId }) => trabajadorId));
+    return recibos.map((recibo) => {
+      const cuenta = todas.get(recibo.trabajadorId);
+      if (!cuenta?.banco || !cuenta.numeroDeCuenta) throw new ReciboSinCuentaBancaria(recibo.nombreDelTrabajador);
+      return cuenta;
+    });
+  }
+
+  private async avisosDeLaCuenta(
+    operador: Operador,
+    datos: { cuentas: CuentaBancariaDelTrabajador[]; fecha: string },
+  ): Promise<AvisoDePago[]> {
+    const dias = await this.dependencias.politicas.diasDeCuentaReciente(operador);
+    return avisosDeCuenta(datos.cuentas, { hoy: datos.fecha, dias });
+  }
+
+  private async pagar(
+    operador: Operador,
+    datos: { solicitud: SolicitudDeTransferencia; recibos: ReciboPorPagar[]; fecha: string },
+  ): Promise<{ pagoId: string; avisos: AvisoDePago[] }> {
+    const { consultas } = this.dependencias;
+    const { solicitud, recibos, fecha } = datos;
+    const reservado = await reservarElPago(this.dependencias, fecha);
+    const nota = await this.ordenarLaNota(operador, {
+      solicitud,
+      reservado,
+      montoCentavos: totalDeLosRecibos(recibos),
+      fecha,
+    });
+    const pago = await armarElPago(
+      { consultas },
+      { reservado, recibos, pago: { forma: 'transferencia', fecha, movimientoId: nota.movimientoId } },
+    );
+    await this.registrador.guardar(operador, pago);
+    return { pagoId: pago.id, avisos: avisosDeBancos(nota.avisos, nota.aprobadores) };
+  }
+
+  /** La nota de débito de todo el lote, a nombre de la planilla pagada, y cuántos aprobadores pide Bancos. */
+  private async ordenarLaNota(
+    operador: Operador,
+    datos: {
+      solicitud: SolicitudDeTransferencia;
+      reservado: { id: string; numero: number; anio: number };
+      montoCentavos: number;
+      fecha: string;
+    },
+  ) {
+    const { bancos } = this.dependencias;
+    const { solicitud, reservado, montoCentavos, fecha } = datos;
+    const orden = { beneficiario: `Planilla - pago ${reservado.numero}/${reservado.anio}`, montoCentavos, fecha };
+    const aprobadores = await bancos.evaluarAprobacion(operador, { ...orden, tipo: 'nota_de_debito' });
+    const nota = await bancos.registrarNota(operador, {
+      ...orden,
+      tipo: 'debito',
+      cuentaBancariaId: solicitud.cuentaBancariaId,
+      documentoId: reservado.id,
+      conceptos: [{ claveDeSistema: 'pago_de_planilla', montoCentavos }],
+      ...(solicitud.referencia ? { referencia: solicitud.referencia } : {}),
+    });
+    return { ...nota, aprobadores };
+  }
+}

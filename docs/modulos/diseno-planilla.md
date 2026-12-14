@@ -1487,7 +1487,7 @@ Componentes: `CamposDePuesto`, `CamposDeCuadrilla`, `VentanaDeAplicarPuesto` [§
 | PL-6c | Planillas (lista, ficha con recibos, avisos y costo), grilla de Novedades, «Asistencia de la cuadrilla» en el celular | frontend | PL-6, PL-3c | — |
 | **PL-7** | Recibos en PDF y reporte de la planilla | backend + frontend | PL-6 | — |
 | **PL-8** | `descuentos_programados`, prelación y límites en el motor con la base y la combinación configurables (C12), anticipos (con pago) | backend | PL-6, PL-9 para el anticipo | **revisión de un abogado laboralista** (P-14) |
-| **PL-9** | `pagos`, `pagos_de_recibos` (con `constancia` [§22]), `retiros_de_efectivo`; transferencia, cheques, retiro con reparto, entrega del custodio (firma o huella) y liquidación, sin banco; montos del servidor y disparadores (S16); `evaluar_aprobacion`; avisos de cuenta reciente o repetida (S1) y de bancarización por recibo (C8); eventos de pago; aviso de Bancos | backend | PL-6, PL-0b | P-4, P-5; revisión de `seguridad` del paso |
+| **PL-9** [hecho 2026-12-14, servidor: §25] | `pagos`, `pagos_de_recibos` (con `constancia` [§22]), `retiros_de_efectivo`; transferencia, cheques, retiro con reparto, entrega del custodio (firma o huella) y liquidación, sin banco; montos del servidor y disparadores (S16); `evaluar_aprobacion`; avisos de cuenta reciente o repetida (S1) y de bancarización por recibo (C8); eventos de pago; aviso de Bancos | backend | PL-6, PL-0b | P-4, P-5; revisión de `seguridad` del paso |
 | PL-9c | Pagos y retiros; «Recibos para firmar» en el celular | frontend | PL-9, PL-6c | — |
 | PL-8c | Descuentos en la ficha del trabajador | frontend | PL-8, PL-3c | — |
 | **PL-10** | `declaraciones_de_igss`: preparar (solo recibos con `cotiza_igss` [§22]), presentar, pagar; bloqueo del mes; aviso del día 15; pago y aviso del ISR retenido (C9) | backend | PL-6, PL-9 | — |
@@ -3335,3 +3335,51 @@ y el valor del diseño es el predeterminado).
   `planilla_provision_indemnizacion_sin_cifra`, que dice qué cifra cargar o que se puede poner la configuración en «ninguna».
 - **Aún no**: agregar o quitar trabajadores a mano de una planilla, `jornadas_sin_repartir` (PL-CU), la revisión del mes
   declarado al IGSS (PL-10) y validar con el contador la ventana de días de la misma suspensión.
+
+## 25. PL-9 programado (servidor, 2026-12-14)
+
+**Hecho (servidor):** tablas `pagos`, `pagos_de_recibos` y `retiros_de_efectivo` (migraciones 0021 y 0022), con RLS por empresa
+y el alcance de localidad y grupo del recibo; casos de uso de pagos y retiros; rutas bajo `/planilla/pagos` y
+`/planilla/retiros`; permisos `planilla.pagos.ver`, `.pagar` y `.anular`; configuración
+`planilla.pagos.dias_de_cuenta_reciente` (30 días por omisión, empresa e instalación); eventos `planilla.pago_registrado`,
+`pago_anulado`, `retiro_abierto`, `retiro_liquidado` y `retiro_anulado`; y el aviso de Bancos
+`bancos.movimiento_por_cambiar`, que rechaza el cambio de un movimiento que respalda un pago o un retiro.
+
+**Decisiones:**
+
+- **Pagar exige `planilla.montos.ver`**, además del permiso de la acción; el servidor calcula siempre el monto (suma de los
+  netos de los recibos) y la solicitud nunca lo trae (S16). Un disparador y restricciones diferidas lo vuelven a verificar:
+  el monto del pago es la suma de sus recibos vigentes, un recibo no se paga dos veces (índice único parcial) y lo repartido
+  de un retiro no pasa de lo retirado.
+- **Transferencia**: una sola nota de débito por lote, a nombre `Planilla - pago N/AAAA`. **Cheque**: un cheque, no
+  negociable, por recibo y un pago por cheque. **Efectivo sin banco**: solo si Bancos no está activo; quien paga se escribe y
+  cada recibo lleva la constancia de la persona (`firma` o `huella`).
+- **Retiro**: el monto es explícito (cheque a nombre del custodio o nota de débito, con el concepto «Efectivo para planilla»).
+  Repartir crea un pago de forma `efectivo` con el neto de cada recibo; marca el recibo `pagado` y deja la planilla `pagada`.
+  La entrega la marca solo el custodio (S14) y no se revierte sin anular el pago. Liquidar exige todas las entregas hechas y que
+  lo devuelto más el faltante sea el sobrante; el faltante lleva motivo. El reparto por concepto del movimiento se vuelve a
+  fijar en Bancos al repartir, anular un pago y liquidar. Anular un pago de un retiro ya liquidado se rechaza.
+- **Anular un pago** ordena a Bancos anular el movimiento (con la fecha del inverso si lo hubo), deja los recibos pendientes y
+  la planilla `aprobada`. **Anular una planilla con pagos vigentes** se rechaza (`planilla_con_pagos`).
+- **Avisos** (no bloquean): cuenta cambiada hace menos de `dias_de_cuenta_reciente` o repetida en otro trabajador (S1, solo en
+  transferencias); bancarización por recibo en efectivo (C8), solo si soporte cargó `umbral_bancarizacion`. La semilla de 2026 no
+  trae esa cifra y no se adivina: sin ella no hay aviso.
+- **Archivo para la banca** (fase 1): una lista con las cuentas completas, que exige `planilla.pagos.pagar` y
+  `planilla.trabajadores.cuenta-bancaria`, sin caché y con una entrada de auditoría cada vez que se pide.
+- La auditoría de `planilla.pagos` y `planilla.retiros` es permanente y sus entradas son sensibles (`planilla.montos.ver`).
+  Las acciones nuevas son `pagar` y `entregar`.
+- **Se evitó un error**: drizzle no admite `for update of` con la tabla calificada con su esquema; los recibos se bloquean con
+  una consulta propia antes de leerlos.
+
+**Pendiente (anotado, no hecho):**
+
+- **«Quien aprobó no paga»** (S16): `evaluar_aprobacion` hoy solo da un aviso con el número de aprobadores; no bloquea ni se
+  compara con quien aprobó la planilla.
+- **Pagar la retención a un tercero** y **pagar el ISR retenido** no están en la fila de PL-9: quedan para PL-8 (anticipos y
+  descuentos con pago) y PL-10 (ISR retenido).
+- **Formato del archivo de cada banco** (fase 2 de §3.12) y la carga de `umbral_bancarizacion` por soporte con la cifra del
+  contador.
+- **Revisión de `seguridad`** del paso, **PL-9c** (pantallas de pagos y retiros, «Recibos para firmar» en el celular) y los
+  eventos para Contabilidad (PL-CT), que todavía no escucha a nadie.
+- Pruebas de concurrencia (dos pagos del mismo recibo a la vez) y de alcance por grupo y localidad sobre pagos: las llaves y
+  las políticas están, falta un caso de API que las ejerza.

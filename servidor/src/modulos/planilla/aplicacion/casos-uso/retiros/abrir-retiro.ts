@@ -1,0 +1,151 @@
+import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
+import { aCentavos } from '../../../../core/compartido/dominio/centavos.js';
+import { CustodioInvalido } from '../../../dominio/pagos/errores-de-pago.js';
+import { RetiroAbierto } from '../../../dominio/pagos/eventos-de-pago.js';
+import { exigirMontoDeRetiro, nombreDelCustodio } from '../../../dominio/pagos/reglas-de-retiro.js';
+import type { RetiroDto } from '../../dto/pago.dto.js';
+import type { VistaDeMontos } from '../../dto/planilla.dto.js';
+import { datosDelEventoDeRetiro } from './datos-del-evento-de-retiro.js';
+import type { MovimientoCreado } from '../../puertos/puertos-de-pagos.js';
+import {
+  CLAVE_DE_RETIROS,
+  exigirBancos,
+  exigirMontosParaPagar,
+  fechaDeOperacion,
+  RECURSO_DE_RETIROS,
+  type DependenciasDePagos,
+} from '../pagos/dependencias-de-pagos.js';
+import { fichaDelRetiroPorId } from '../pagos/ficha-del-pago.js';
+
+interface BaseDelRetiro {
+  /** El efectivo que se saca del banco, en quetzales con dos decimales. */
+  monto: string;
+  /** `AAAA-MM-DD`: hoy si falta; nunca futura. */
+  fecha?: string | null;
+  /** Quién lleva el efectivo; con `custodioUsuarioId` se toma el nombre del usuario. */
+  custodio?: string | null;
+  custodioUsuarioId?: string | null;
+}
+
+/** Un cheque de la chequera, a nombre del custodio (nunca al portador) y no negociable. */
+export interface RetiroEnCheque extends BaseDelRetiro {
+  forma: 'cheque';
+  chequeraId: string;
+  chequeId?: string | null;
+}
+
+/** Una nota de débito: retiro en ventanilla con boleta o en cajero; `referencia` es el número de la boleta. */
+export interface RetiroEnNota extends BaseDelRetiro {
+  forma: 'nota_de_debito';
+  cuentaBancariaId: string;
+  referencia?: string | null;
+}
+
+export type SolicitudDeRetiro = RetiroEnCheque | RetiroEnNota;
+
+/**
+ * Abre un retiro de efectivo para pagar sueldos (P-4): ordena a Bancos el cheque (a nombre del custodio, no negociable) o
+ * la nota de débito con el retiro como origen y el concepto «Efectivo para planilla», sin flujo hasta que se reparta.
+ * Si Bancos lanza (saldo, chequera, mes conciliado), nada se guarda. Audita `pagar` y publica `planilla.retiro_abierto`.
+ */
+export class AbrirRetiro {
+  constructor(private readonly dependencias: DependenciasDePagos) {}
+
+  /**
+   * @throws MontosSinPermiso, RequiereBancos, MontoDeRetiroInvalido, CustodioInvalido, FechaDePagoInvalida,
+   *   PeriodoContableCerrado y lo que rechace Bancos.
+   */
+  ejecutar(operador: Operador, datos: { solicitud: SolicitudDeRetiro; vista: VistaDeMontos }): Promise<RetiroDto> {
+    exigirMontosParaPagar(datos.vista);
+    const { solicitud, vista } = datos;
+    const montoCentavos = exigirMontoDeRetiro(aCentavos(solicitud.monto));
+    return this.dependencias.unidadDeTrabajo.ejecutar(operador, async () => {
+      await exigirBancos(this.dependencias.bancos, operador);
+      const fecha = await fechaDeOperacion(this.dependencias, operador, solicitud.fecha);
+      const custodio = await this.custodio(solicitud);
+      const retiroId = await this.guardar(operador, { solicitud, fecha, montoCentavos, custodio });
+      return fichaDelRetiroPorId(this.dependencias, retiroId, { vista });
+    });
+  }
+
+  private async custodio(solicitud: SolicitudDeRetiro): Promise<{ nombre: string; usuarioId: string | null }> {
+    const usuarioId = solicitud.custodioUsuarioId ?? null;
+    const delUsuario = usuarioId === null ? null : await this.dependencias.custodios.nombreDelUsuario(usuarioId);
+    if (usuarioId !== null && delUsuario === null) throw new CustodioInvalido();
+    return { nombre: nombreDelCustodio(solicitud.custodio, delUsuario), usuarioId };
+  }
+
+  private async guardar(
+    operador: Operador,
+    datos: {
+      solicitud: SolicitudDeRetiro;
+      fecha: string;
+      montoCentavos: number;
+      custodio: { nombre: string; usuarioId: string | null };
+    },
+  ): Promise<string> {
+    const { solicitud, fecha, montoCentavos, custodio } = datos;
+    const id = crypto.randomUUID();
+    const movimiento = await this.ordenarElRetiro(operador, { id, solicitud, fecha, montoCentavos, custodio });
+    const { numero, anio } = await this.dependencias.correlativos.siguiente(CLAVE_DE_RETIROS, fecha);
+    const retiro = { id, numero, anio, fecha, montoCentavos, forma: solicitud.forma };
+    await this.dependencias.retiros.agregar({
+      ...retiro,
+      movimientoId: movimiento.movimientoId,
+      custodio: custodio.nombre,
+      custodioUsuarioId: custodio.usuarioId,
+    });
+    await this.dejarRastro(operador, id);
+    return id;
+  }
+
+  /** Audita `pagar` con el retiro abierto y publica `planilla.retiro_abierto`, en la misma transacción. */
+  private async dejarRastro(operador: Operador, retiroId: string): Promise<void> {
+    const { retiros, auditoria, eventos } = this.dependencias;
+    const abierto = (await retiros.buscar(retiroId))!;
+    const registro = { recurso: RECURSO_DE_RETIROS, registroId: retiroId };
+    await auditoria.registrar({ ...registro, accion: 'pagar', anterior: abierto });
+    await eventos.publicar([new RetiroAbierto(datosDelEventoDeRetiro(operador, abierto, abierto.fecha))]);
+  }
+
+  /** La orden a Bancos según la forma: emitir el cheque o registrar la nota de débito, con el retiro como origen. */
+  private ordenarElRetiro(
+    operador: Operador,
+    datos: {
+      id: string;
+      solicitud: SolicitudDeRetiro;
+      fecha: string;
+      montoCentavos: number;
+      custodio: { nombre: string };
+    },
+  ): Promise<MovimientoCreado> {
+    const { solicitud } = datos;
+    const { bancos } = this.dependencias;
+    const base = baseDeLaOrden(datos);
+    if (solicitud.forma === 'nota_de_debito') return bancos.registrarNota(operador, ordenDeNota(base, solicitud));
+    return bancos.emitirCheque(operador, ordenDeCheque(base, solicitud));
+  }
+}
+
+function ordenDeNota(base: ReturnType<typeof baseDeLaOrden>, solicitud: RetiroEnNota) {
+  const referencia = solicitud.referencia ? { referencia: solicitud.referencia } : {};
+  return { ...base, ...referencia, tipo: 'debito' as const, cuentaBancariaId: solicitud.cuentaBancariaId };
+}
+
+function ordenDeCheque(base: ReturnType<typeof baseDeLaOrden>, solicitud: RetiroEnCheque) {
+  const chequeId = solicitud.chequeId ? { chequeId: solicitud.chequeId } : {};
+  return { ...base, ...chequeId, chequeraId: solicitud.chequeraId, noNegociable: true };
+}
+
+/** Lo que llevan igual el cheque y la nota: el retiro como origen y todo el monto como «Efectivo para planilla». */
+function baseDeLaOrden(datos: { id: string; fecha: string; montoCentavos: number; custodio: { nombre: string } }) {
+  const { id, fecha, montoCentavos, custodio } = datos;
+  return {
+    documentoId: id,
+    fecha,
+    montoCentavos,
+    beneficiario: custodio.nombre,
+    conceptos: [{ claveDeSistema: 'efectivo_para_planilla' as const, montoCentavos }],
+    esRetiroDeEfectivo: true,
+  };
+}

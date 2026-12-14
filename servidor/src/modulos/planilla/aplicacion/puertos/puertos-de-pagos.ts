@@ -1,0 +1,174 @@
+import type { Operador } from '../../../core/compartido/aplicacion/operador.js';
+import type { FormaDeAnulacion, LineaDeConcepto, MediosDePago } from '../../../core/contratos/bancos.contratos.js';
+import type {
+  ConstanciaDeEntrega,
+  FormaDePago,
+  FormaDeRetiro,
+  PagoDePlanilla,
+  ReciboPorPagar,
+  RetiroDePlanilla,
+} from '../../dominio/pagos/datos-de-pago.js';
+import type { CuentaDelRecibo } from '../../dominio/pagos/avisos-de-pago.js';
+
+/** Un pago por guardar: lo que el servidor calculó, con los recibos que cubre. */
+export interface PagoPorGuardar {
+  id: string;
+  numero: number;
+  anio: number;
+  forma: FormaDePago;
+  fecha: string;
+  montoCentavos: number;
+  movimientoId: string | null;
+  retiroId: string | null;
+  pagador: string | null;
+  recibos: { recibo: ReciboPorPagar; localidadId: string; grupoDePagoId: string }[];
+  entrega: { usuarioId: string; constancias: ReadonlyMap<string, 'firma' | 'huella'> } | null;
+}
+
+/** Un retiro por guardar. */
+export interface RetiroPorGuardar {
+  id: string;
+  numero: number;
+  anio: number;
+  forma: FormaDeRetiro;
+  movimientoId: string;
+  custodio: string;
+  custodioUsuarioId: string | null;
+  fecha: string;
+  montoCentavos: number;
+}
+
+/** Lo que se escribe al liquidar un retiro. */
+export interface LiquidacionPorGuardar {
+  sobranteCentavos: number;
+  faltanteCentavos: number;
+  motivoDeFaltante: string | null;
+  movimientoDeDepositoId: string | null;
+}
+
+/** Guarda y recupera los pagos. La seguridad por empresa, localidad y grupo (RLS) limita lo que se ve. */
+export interface RepositorioDePagos {
+  /** Guarda el pago con sus recibos y deja los recibos `pagado`. */
+  agregar(pago: PagoPorGuardar): Promise<void>;
+  /** Toma el candado del pago (y lo trae) hasta el fin de la transacción. */
+  bloquear(id: string): Promise<PagoDePlanilla | null>;
+  buscar(id: string): Promise<PagoDePlanilla | null>;
+  /** Deja el pago anulado, sus recibos sin vigencia y los recibos de la planilla otra vez pendientes. */
+  anular(id: string, anulacion: { fecha: string; motivo: string }): Promise<void>;
+  /** Marca la entrega del efectivo de un recibo del pago. */
+  marcarEntrega(
+    pagoId: string,
+    entrega: { reciboId: string; usuarioId: string; constancia: ConstanciaDeEntrega },
+  ): Promise<void>;
+  /** Los pagos (vigentes o no) que usaron ese movimiento de Bancos. */
+  delMovimiento(movimientoId: string): Promise<PagoDePlanilla[]>;
+}
+
+/** Guarda y recupera los retiros de efectivo. */
+export interface RepositorioDeRetiros {
+  agregar(retiro: RetiroPorGuardar): Promise<void>;
+  /** Toma el candado del retiro (y lo trae) hasta el fin de la transacción. */
+  bloquear(id: string): Promise<RetiroDePlanilla | null>;
+  buscar(id: string): Promise<RetiroDePlanilla | null>;
+  liquidar(id: string, liquidacion: LiquidacionPorGuardar): Promise<void>;
+  anular(id: string, anulacion: { fecha: string; motivo: string }): Promise<void>;
+  /** Los retiros que usaron ese movimiento de Bancos (como retiro o como depósito del sobrante). */
+  delMovimiento(movimientoId: string): Promise<RetiroDePlanilla[]>;
+}
+
+/** Un registro de la lista de pagos o de retiros con sus montos repartidos. */
+export interface FiltroDePagos {
+  planillaId?: string;
+  estado?: 'vigente' | 'anulado';
+  retiroId?: string;
+}
+
+/** Lo que los casos de uso preguntan de los pagos y recibos. */
+export interface ConsultasDePagos {
+  /** Los recibos con su planilla y neto, con el candado de cada uno hasta el fin de la transacción. */
+  recibosPorPagar(ids: readonly string[]): Promise<ReciboPorPagar[]>;
+  /** La localidad y el grupo de cada recibo (se copian al pago para el alcance, S4). */
+  alcanceDe(ids: readonly string[]): Promise<Map<string, { localidadId: string; grupoDePagoId: string }>>;
+  /** Los datos de la cuenta bancaria de cada trabajador, completos: solo para armar el pago o el archivo del banco. */
+  cuentasDe(trabajadorIds: readonly string[]): Promise<Map<string, CuentaBancariaDelTrabajador>>;
+  /** Cuántos recibos de la planilla siguen pendientes de pago, sin limitar por alcance. */
+  recibosPorPagarDeLaPlanilla(planillaId: string): Promise<number>;
+  /** Las planillas de esos recibos (para pasarlas a pagadas o aprobadas). */
+  planillasDe(reciboIds: readonly string[]): Promise<string[]>;
+  listar(filtro: FiltroDePagos): Promise<PagoDePlanilla[]>;
+  nombresDeTrabajadores(ids: readonly string[]): Promise<Map<string, string>>;
+  /** Lo que ya se repartió del retiro: la suma de sus pagos vigentes, en centavos. */
+  repartidoDelRetiro(retiroId: string): Promise<number>;
+  /** Cuántos recibos vigentes del retiro siguen sin marcar entregados. */
+  entregasPendientesDelRetiro(retiroId: string): Promise<number>;
+  listarRetiros(filtro: { estado?: RetiroDePlanilla['estado'] }): Promise<RetiroDePlanilla[]>;
+  /** Para las listas de retiros: lo repartido de cada uno. */
+  repartidoDe(retiroIds: readonly string[]): Promise<Map<string, number>>;
+}
+
+/** La cuenta bancaria de la persona, tal como se guardó. */
+export interface CuentaBancariaDelTrabajador extends CuentaDelRecibo {
+  banco: string | null;
+  tipoDeCuenta: string | null;
+  numeroDeCuenta: string | null;
+}
+
+/** Una nota de débito, un cheque o un depósito que Bancos registró. */
+export interface MovimientoCreado {
+  movimientoId: string;
+  avisos: string[];
+}
+
+/** Lo que se ordena a Bancos: el origen de cada orden es el pago o el retiro de Planilla. */
+export interface OrdenDeMovimiento {
+  documentoId: string;
+  fecha: string;
+  montoCentavos: number;
+  beneficiario: string;
+  conceptos: LineaDeConcepto[];
+  referencia?: string;
+  esRetiroDeEfectivo?: boolean;
+}
+
+/** Las órdenes a Bancos; Planilla las pide por el mediador y no importa nada de Bancos. */
+export interface OrdenesABancos {
+  /** ¿Está Bancos activo en la cuenta? (P-5: sin Bancos solo se paga en efectivo sin banco). */
+  estaActivo(operador: Operador): Promise<boolean>;
+  medios(operador: Operador, fecha: string): Promise<MediosDePago>;
+  /** Si pagar eso pasaría por la aprobación de Bancos y de cuántas personas. */
+  evaluarAprobacion(
+    operador: Operador,
+    pago: { tipo: 'cheque' | 'nota_de_debito'; beneficiario: string; montoCentavos: number; fecha: string },
+  ): Promise<number>;
+  registrarNota(
+    operador: Operador,
+    orden: OrdenDeMovimiento & { tipo: 'debito' | 'credito'; cuentaBancariaId: string },
+  ): Promise<MovimientoCreado>;
+  emitirCheque(
+    operador: Operador,
+    orden: OrdenDeMovimiento & { chequeraId: string; chequeId?: string; noNegociable: boolean },
+  ): Promise<MovimientoCreado>;
+  anularMovimiento(
+    operador: Operador,
+    anulacion: { documentoId: string; movimientoId: string; motivo: string; fecha: string },
+  ): Promise<{ forma: FormaDeAnulacion; fechaDelInverso: string | null }>;
+  /** Vuelve a fijar el reparto por concepto del movimiento de un retiro (idempotente). */
+  fijarDesglose(
+    operador: Operador,
+    desglose: { documentoId: string; movimientoId: string; conceptos: LineaDeConcepto[] },
+  ): Promise<void>;
+  /** La cuenta de Bancos donde se hizo un movimiento, para depositar el sobrante en la misma. */
+  cuentaDelMovimiento(movimientoId: string): Promise<string | null>;
+}
+
+/** Lo que las reglas de pago leen de la configuración y de la ley. */
+export interface PoliticasDePagos {
+  diasDeCuentaReciente(operador: Operador): Promise<number>;
+  /** El umbral de bancarización vigente a la fecha, en centavos; `null` si soporte no lo cargó. */
+  umbralDeBancarizacion(fecha: string): Promise<number | null>;
+}
+
+/** El nombre de un usuario de Arrancar, para el custodio del retiro. */
+export interface CustodiosDeRetiros {
+  nombreDelUsuario(usuarioId: string): Promise<string | null>;
+}

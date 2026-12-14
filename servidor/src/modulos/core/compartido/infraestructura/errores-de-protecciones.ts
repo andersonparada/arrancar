@@ -9,6 +9,11 @@ const MENSAJES_DE_PROTECCION: Readonly<Record<string, string>> = {
     'Quien aprueba la planilla no puede ser quien intervino en ella (novedades, cálculo, altas o cambios de salario o de cuenta).',
   condicion_con_recibos: 'La condición ya tiene recibos: cree otra desde una fecha nueva.',
   novedad_tomada: 'La novedad ya la usa una planilla aprobada o pagada y no se puede cambiar.',
+  monto_de_pago_no_cuadra: 'El monto del pago no coincide con el neto de sus recibos.',
+  recibo_no_pagable: 'El recibo no se puede pagar: su planilla no está aprobada o el recibo ya no vale.',
+  retiro_excedido: 'Lo repartido del retiro no puede pasar de lo retirado.',
+  entrega_no_se_revierte: 'La entrega del efectivo ya se marcó: solo se revierte anulando el pago.',
+  pago_anulado_no_cambia: 'El pago ya está anulado y sus recibos no cambian.',
 };
 
 /** Un disparador de la base rechazó un cambio que tocaba algo ya aprobado o ya usado. */

@@ -1,0 +1,191 @@
+import { DatoInvalido, ReglaDeNegocioInfringida } from '../../../core/compartido/dominio/errores.js';
+
+/** El recibo ya tiene un pago vigente: se paga entero y una sola vez. */
+export class ReciboYaPagado extends ReglaDeNegocioInfringida {
+  readonly codigo = 'recibo_ya_pagado';
+
+  constructor() {
+    super('Uno de los recibos ya está pagado: anule su pago antes de pagarlo otra vez.');
+  }
+}
+
+/** El recibo no se puede pagar: su planilla no está aprobada, ya no vale o no tiene nada que pagar. */
+export class ReciboNoPagable extends ReglaDeNegocioInfringida {
+  readonly codigo = 'recibo_no_pagable';
+
+  constructor(motivo: string) {
+    super(`No se puede pagar el recibo: ${motivo}`);
+  }
+}
+
+/** El pago pide al menos un recibo y ninguno repetido. */
+export class RecibosDelPagoInvalidos extends DatoInvalido {
+  readonly codigo = 'recibos_del_pago_invalidos';
+}
+
+/** Para transferir hace falta la cuenta bancaria de la persona. */
+export class ReciboSinCuentaBancaria extends ReglaDeNegocioInfringida {
+  readonly codigo = 'recibo_sin_cuenta_bancaria';
+
+  constructor(nombre: string) {
+    super(`${nombre} no tiene cuenta bancaria registrada: pague en cheque o en efectivo.`);
+  }
+}
+
+/** Con Bancos activo la empresa paga por banco: el pago en efectivo sin banco es solo para quien no lo usa (P-5). */
+export class PagoSinBancoConBancosActivo extends ReglaDeNegocioInfringida {
+  readonly codigo = 'pago_sin_banco_con_bancos_activo';
+
+  constructor() {
+    super('Bancos está activo: pague por transferencia, cheque o con un retiro de efectivo.');
+  }
+}
+
+/** Los pagos por banco necesitan el módulo Bancos activo. */
+export class RequiereBancos extends ReglaDeNegocioInfringida {
+  readonly codigo = 'requiere_bancos';
+
+  constructor() {
+    super('Este pago necesita el módulo Bancos activo en la cuenta.');
+  }
+}
+
+/** El retiro no tiene saldo para repartir esos recibos. */
+export class RetiroSinSaldo extends ReglaDeNegocioInfringida {
+  readonly codigo = 'retiro_sin_saldo';
+
+  constructor() {
+    super('El retiro no alcanza para pagar esos recibos: lo repartido no puede pasar del monto retirado.');
+  }
+}
+
+/** El retiro ya no está abierto: se liquidó o se anuló. */
+export class RetiroNoAbierto extends ReglaDeNegocioInfringida {
+  readonly codigo = 'retiro_no_abierto';
+
+  constructor(estado: string) {
+    super(`El retiro está ${estado}: solo un retiro abierto admite esta acción.`);
+  }
+}
+
+/** Un retiro con pagos vigentes no se anula: se anulan antes esos pagos. */
+export class RetiroConPagos extends ReglaDeNegocioInfringida {
+  readonly codigo = 'retiro_con_pagos';
+
+  constructor() {
+    super('El retiro tiene pagos vigentes: anúlelos antes de anular el retiro.');
+  }
+}
+
+/** No se liquida mientras haya efectivo repartido que nadie entregó: se entrega o se anula ese pago. */
+export class RetiroConEntregasPendientes extends ReglaDeNegocioInfringida {
+  readonly codigo = 'retiro_con_entregas_pendientes';
+
+  constructor() {
+    super('Hay recibos repartidos sin entregar: márquelos entregados o anule su pago antes de liquidar el retiro.');
+  }
+}
+
+/** Lo devuelto y el faltante no suman lo que sobró del retiro. */
+export class LiquidacionNoCuadra extends DatoInvalido {
+  readonly codigo = 'liquidacion_no_cuadra';
+
+  constructor() {
+    super('Lo devuelto más el faltante debe ser igual a lo que sobró del retiro.');
+  }
+}
+
+/** Un faltante exige su motivo. */
+export class MotivoDeFaltanteObligatorio extends DatoInvalido {
+  readonly codigo = 'motivo_de_faltante_obligatorio';
+
+  constructor() {
+    super('Escriba el motivo del faltante (de 10 a 300 caracteres).');
+  }
+}
+
+/** Solo el custodio del retiro marca la entrega del efectivo (S14). */
+export class SoloElCustodioEntrega extends ReglaDeNegocioInfringida {
+  readonly codigo = 'solo_el_custodio_entrega';
+
+  constructor() {
+    super('Solo el custodio del retiro puede marcar la entrega del efectivo.');
+  }
+}
+
+/** La entrega no se puede marcar: el pago no es de un retiro, está anulado o el recibo ya se entregó. */
+export class EntregaNoPosible extends ReglaDeNegocioInfringida {
+  readonly codigo = 'entrega_no_posible';
+}
+
+/** El pago ya está anulado. */
+export class PagoYaAnulado extends ReglaDeNegocioInfringida {
+  readonly codigo = 'pago_ya_anulado';
+
+  constructor() {
+    super('El pago ya está anulado.');
+  }
+}
+
+/** Un pago con efectivo de un retiro liquidado no se anula: el retiro ya se cerró. */
+export class PagoDeRetiroLiquidado extends ReglaDeNegocioInfringida {
+  readonly codigo = 'pago_de_retiro_liquidado';
+
+  constructor() {
+    super('El retiro de ese pago ya está liquidado: no se puede anular el pago.');
+  }
+}
+
+/** Bancos no deja cambiar un movimiento que respalda un pago o un retiro de planilla: se anula desde Planilla. */
+export class MovimientoDePlanilla extends ReglaDeNegocioInfringida {
+  readonly codigo = 'movimiento_de_planilla';
+
+  constructor() {
+    super('Ese movimiento respalda un pago o un retiro de planilla: anúlelo desde Planilla.');
+  }
+}
+
+/** Una anulación, liquidación o faltante sin motivo, o fuera del largo permitido. */
+export class MotivoDePagoInvalido extends DatoInvalido {
+  readonly codigo = 'motivo_de_pago_invalido';
+
+  constructor() {
+    super('Escriba el motivo (de 10 a 300 caracteres).');
+  }
+}
+
+/** Sin banco se anota quién paga: el nombre de 3 a 150 caracteres. */
+export class PagadorInvalido extends DatoInvalido {
+  readonly codigo = 'pagador_invalido';
+
+  constructor() {
+    super('Escriba quién paga (de 3 a 150 caracteres).');
+  }
+}
+
+/** Quien lleva el efectivo debe tener nombre: el de un usuario o uno escrito. */
+export class CustodioInvalido extends DatoInvalido {
+  readonly codigo = 'custodio_invalido';
+
+  constructor() {
+    super('Escriba quién lleva el efectivo o elija a un usuario (de 3 a 150 caracteres).');
+  }
+}
+
+/** La fecha del pago o del retiro no es válida: mal escrita o futura. */
+export class FechaDePagoInvalida extends DatoInvalido {
+  readonly codigo = 'fecha_de_pago_invalida';
+
+  constructor() {
+    super('La fecha debe ser AAAA-MM-DD y no puede ser futura.');
+  }
+}
+
+/** El monto del retiro debe ser positivo. */
+export class MontoDeRetiroInvalido extends DatoInvalido {
+  readonly codigo = 'monto_de_retiro_invalido';
+
+  constructor() {
+    super('El monto del retiro debe ser mayor que cero.');
+  }
+}

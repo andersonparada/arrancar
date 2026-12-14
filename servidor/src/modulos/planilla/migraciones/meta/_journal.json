@@ -148,6 +148,20 @@
       "when": 1796872699114,
       "tag": "0020_inicio_de_la_suspension",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1797271432412,
+      "tag": "0021_pagos_y_retiros",
+      "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1797271452686,
+      "tag": "0022_proteccion_de_pagos",
+      "breakpoints": true
     }
   ]
 }
