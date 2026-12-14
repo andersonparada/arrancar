@@ -4,6 +4,7 @@
  */
 import { beforeAll, describe, expect, it } from 'vitest';
 import { crearArticuloDe, crearReferencias } from './cultivos.soporte.js';
+import { crearParcelaSembrable, cuerpoDeCiclo } from './soporte/escenario-de-ciclos.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import { RUTA_DE_CICLOS } from './soporte/escenario-de-ciclos.js';
 import {
@@ -134,5 +135,40 @@ describe('editar un contrato con renta devengada', () => {
 
     expect(subida.estado, JSON.stringify(subida.cuerpo)).toBe(200);
     expect(subida.cuerpo.cantidadPorPeriodo).toBe('12.000');
+  });
+});
+
+describe('editar un ciclo con renta en especie devengada', () => {
+  const editarCiclo = async (cicloId: string, parcelaIds: string[]) => {
+    const ficha = (await propietario().get(`${RUTA_DE_CICLOS}/${cicloId}`)).cuerpo;
+    return propietario().put(
+      `${RUTA_DE_CICLOS}/${cicloId}`,
+      cuerpoDeCiclo(e.siembras, parcelaIds[0]!, {
+        codigo: ficha.codigo,
+        parcelas: parcelaIds.map((parcelaId) => ({ parcelaId, cantidad: '0.5', unidad: 'manzana' })),
+      }),
+    );
+  };
+
+  it('rechaza quitarle todas las parcelas del contrato y acepta conservar una', async () => {
+    const { cicloId, parcelaIds } = await contratoConRenta();
+    const otra = await crearParcelaSembrable(e.siembras, { codigo: 'OTRA-RENTA', uso: 'cultivo_anual' });
+
+    const sinLaDelContrato = await editarCiclo(cicloId, [otra]);
+    const conAmbas = await editarCiclo(cicloId, [...parcelaIds, otra]);
+
+    expect(sinLaDelContrato.estado, JSON.stringify(sinLaDelContrato.cuerpo)).toBe(422);
+    expect(sinLaDelContrato.cuerpo.error).toMatchObject({ codigo: 'ciclo_con_renta_en_especie' });
+    expect(conAmbas.estado, JSON.stringify(conAmbas.cuerpo)).toBe(200);
+  });
+
+  it('con la renta anulada ya puede cambiar de parcela', async () => {
+    const { cicloId, rentaId } = await contratoConRenta();
+    const otra = await crearParcelaSembrable(e.siembras, { codigo: 'OTRA-LIBRE', uso: 'cultivo_anual' });
+    await propietario().post(`${RUTA}/${rentaId}/anular`, { motivo: 'Se corrige' });
+
+    const cambio = await editarCiclo(cicloId, [otra]);
+
+    expect(cambio.estado, JSON.stringify(cambio.cuerpo)).toBe(200);
   });
 });

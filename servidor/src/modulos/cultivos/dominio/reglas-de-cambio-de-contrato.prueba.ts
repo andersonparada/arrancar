@@ -70,6 +70,13 @@ describe('exigirRentaSinAfectar', () => {
     expect(() => exigirRentaSinAfectar(dosMeses, quedara({ cantidadPorPeriodo: '100' }))).not.toThrow();
   });
 
+  it('por cosecha no tiene tope por período', () => {
+    const rentas = [renta({ cantidad: '20' }), renta({ cantidad: '20', mes: '2026-09-01' })];
+    expect(() =>
+      exigirRentaSinAfectar(rentas, quedara({ periodicidad: 'por_cosecha', cantidadPorPeriodo: '20' })),
+    ).not.toThrow();
+  });
+
   it('cambiar la periodicidad a una más larga puede dejar la renta sin sustento', () => {
     const rentas = [renta({ cantidad: '10' }), renta({ cantidad: '10', mes: '2026-06-01' })];
     expect(() => exigirRentaSinAfectar(rentas, quedara({ periodicidad: 'bimestral' }))).toThrow(

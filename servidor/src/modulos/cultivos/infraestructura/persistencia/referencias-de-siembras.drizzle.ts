@@ -10,6 +10,7 @@ import type {
 } from '../../aplicacion/puertos/siembras.js';
 import type { CultivoParaSiembra } from '../../dominio/reglas-de-clase.js';
 import { textoACentesimas } from '../../dominio/superficie.js';
+import { asignaciones } from './asignaciones.tablas.js';
 import { aplicaciones } from './aplicaciones.tablas.js';
 import { ciclos, parcelasDeCiclos } from './ciclos.tablas.js';
 import { costosDelCiclo } from './costos-del-ciclo.tablas.js';
@@ -115,6 +116,20 @@ export class ReferenciasDeSiembrasDrizzle implements ReferenciasDeSiembras {
       .groupBy(costosDelCiclo.rubroId)
       .having(sql`sum(${costosDelCiclo.monto}) <> 0`);
     return saldos.length > 0;
+  }
+
+  async contratosConRentaEnCiclo(cicloId: string): Promise<string[]> {
+    const filas = await transaccionEnCurso()
+      .selectDistinct({ contratoId: asignaciones.contratoId })
+      .from(asignaciones)
+      .where(
+        and(
+          eq(asignaciones.cicloId, cicloId),
+          eq(asignaciones.origen, 'renta_en_especie'),
+          eq(asignaciones.estado, 'vigente'),
+        ),
+      );
+    return filas.flatMap(({ contratoId }) => (contratoId ? [contratoId] : []));
   }
 
   async parcelasConLabores(cicloId: string, parcelaIds: readonly string[]): Promise<string[]> {

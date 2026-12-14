@@ -14,6 +14,11 @@ const MESES_POR_PERIODICIDAD: Record<string, number> = {
 
 const SIN_LIMITE = '9999-12-01';
 
+/** Con `por_cosecha` no hay tope por período: cuántas cosechas caben en el contrato no lo dice el calendario. */
+export function periodicidadConTope(periodicidad: string | null): boolean {
+  return periodicidad !== 'por_cosecha';
+}
+
 function numeroDeMes(fecha: string): number {
   return Number(fecha.slice(0, 4)) * 12 + Number(fecha.slice(5, 7)) - 1;
 }
@@ -24,7 +29,7 @@ function mesDesdeNumero(numero: number): string {
 
 /**
  * El período de la periodicidad del contrato al que pertenece el mes: se cuenta desde el mes de inicio del contrato en
- * bloques de 1, 2, 3, 6 o 12 meses. `por_cosecha`, `unica` o sin periodicidad: todo el contrato es un solo período.
+ * bloques de 1, 2, 3, 6 o 12 meses. `unica` o sin periodicidad: todo el contrato es un solo período. `por_cosecha` no tiene tope (`periodicidadConTope`).
  */
 export function periodoDeRenta(
   contrato: { periodicidad: string | null; fechaDeInicio: string },

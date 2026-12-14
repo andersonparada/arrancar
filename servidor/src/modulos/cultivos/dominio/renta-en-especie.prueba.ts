@@ -2,13 +2,18 @@ import { describe, expect, it } from 'vitest';
 import { avisosDeRentaEnEspecie } from './aviso-de-renta-en-especie.js';
 import { AsignacionInvalida } from './errores-de-asignaciones.js';
 import {
+  CicloConRentaEnEspecie,
   ContratoSinRentaEnEspecie,
   RentaExcedeLoPactado,
   RentaFueraDelContrato,
 } from './errores-de-renta-en-especie.js';
 import { exigirMesYaEmpezado, exigirRentaValida, montoDeRentaEnCentavos, primerDiaDelMes } from './renta-en-especie.js';
 import { periodoDeRenta } from './periodo-de-renta.js';
-import { exigirContratoDeRenta, exigirDentroDeLoPactado } from './reglas-de-renta-en-especie.js';
+import {
+  exigirContratoDeRenta,
+  exigirDentroDeLoPactado,
+  exigirParcelaDelContrato,
+} from './reglas-de-renta-en-especie.js';
 import type { ContratoDeRenta } from '../../core/contratos/parcelas.contratos.js';
 
 describe('montoDeRentaEnCentavos', () => {
@@ -132,9 +137,22 @@ describe('exigirDentroDeLoPactado', () => {
     );
   });
 
+  it('por cosecha no tiene tope: cada cosecha puede devengar lo pactado', () => {
+    const porCosecha = contrato({ periodicidad: 'por_cosecha', cantidadPorPeriodo: '20' });
+    expect(() => exigirDentroDeLoPactado(porCosecha, { yaDevengada: '20', cantidad: '20' })).not.toThrow();
+  });
+
   it('el porcentaje no tiene tope', () => {
     const porcentaje = contrato({ formaDeRenta: 'especie_porcentaje', cantidadPorPeriodo: null });
     expect(() => exigirDentroDeLoPactado(porcentaje, { yaDevengada: '100', cantidad: '100' })).not.toThrow();
+  });
+});
+
+describe('exigirParcelaDelContrato', () => {
+  it('el ciclo conserva alguna parcela del contrato o se rechaza', () => {
+    const delContrato = contrato({ parcelaIds: ['p1', 'p2'] });
+    expect(() => exigirParcelaDelContrato(delContrato, ['p2', 'p9'])).not.toThrow();
+    expect(() => exigirParcelaDelContrato(delContrato, ['p9'])).toThrow(CicloConRentaEnEspecie);
   });
 });
 
@@ -167,8 +185,8 @@ describe('periodoDeRenta', () => {
     expect(periodoDeRenta({ ...inicio, periodicidad }, mes)).toEqual({ desde, hasta });
   });
 
-  it('por cosecha, única o sin periodicidad es todo el contrato', () => {
-    for (const periodicidad of ['por_cosecha', 'unica', null])
+  it('única o sin periodicidad es todo el contrato', () => {
+    for (const periodicidad of ['unica', null])
       expect(periodoDeRenta({ ...inicio, periodicidad }, '2027-09-01')).toEqual({
         desde: '2026-03-01',
         hasta: '9999-12-01',

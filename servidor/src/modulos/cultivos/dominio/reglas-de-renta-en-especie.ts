@@ -1,9 +1,11 @@
 import type { ContratoDeRenta } from '../../core/contratos/parcelas.contratos.js';
 import {
+  CicloConRentaEnEspecie,
   ContratoSinRentaEnEspecie,
   RentaExcedeLoPactado,
   RentaFueraDelContrato,
 } from './errores-de-renta-en-especie.js';
+import { periodicidadConTope } from './periodo-de-renta.js';
 import { cantidadEnDiezmilesimas } from './renta-en-especie.js';
 
 /** Dónde se quiere devengar: la localidad y, si hay ciclo, las parcelas que ocupa. */
@@ -50,8 +52,16 @@ export function exigirContratoDeRenta(
 }
 
 /**
+ * Un ciclo con renta de un contrato debe conservar alguna de las parcelas de ese contrato.
+ * @throws CicloConRentaEnEspecie si ninguna de las parcelas que quedan es del contrato.
+ */
+export function exigirParcelaDelContrato(contrato: ContratoDeRenta, parcelasQueQuedan: readonly string[]): void {
+  if (!parcelasQueQuedan.some((parcela) => contrato.parcelaIds.includes(parcela))) throw new CicloConRentaEnEspecie();
+}
+
+/**
  * Con renta en cantidad, lo devengado en el período de su periodicidad (mensual, anual, por cosecha…) entre todos los destinos (ciclos y bolsa) más lo nuevo no pasa de lo que
- * el contrato pacta por período. El porcentaje no tiene tope: depende de la cosecha. `yaDevengada` es la suma del período (`periodoDeRenta`).
+ * el contrato pacta por período. El porcentaje y `por_cosecha` no tienen tope: dependen de la cosecha (decisión provisional hasta que el contador defina el tope por ciclo). `yaDevengada` es la suma del período (`periodoDeRenta`).
  * @throws RentaExcedeLoPactado si se pasa.
  */
 export function exigirDentroDeLoPactado(
@@ -59,6 +69,7 @@ export function exigirDentroDeLoPactado(
   entrada: { yaDevengada: string; cantidad: string },
 ): void {
   if (contrato.formaDeRenta !== 'especie_cantidad' || contrato.cantidadPorPeriodo === null) return;
+  if (!periodicidadConTope(contrato.periodicidad)) return;
   const total = cantidadEnDiezmilesimas(entrada.yaDevengada) + cantidadEnDiezmilesimas(entrada.cantidad);
   if (total > cantidadEnDiezmilesimas(contrato.cantidadPorPeriodo))
     throw new RentaExcedeLoPactado({ pactada: contrato.cantidadPorPeriodo, devengada: entrada.yaDevengada });

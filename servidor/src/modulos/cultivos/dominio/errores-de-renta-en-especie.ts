@@ -50,3 +50,14 @@ export class ContratoConRentaDevengada extends ReglaDeNegocioInfringida {
     );
   }
 }
+
+/** Quitar parcelas del ciclo lo dejaría sin ninguna del contrato que le devengó renta en especie. */
+export class CicloConRentaEnEspecie extends ReglaDeNegocioInfringida {
+  readonly codigo = 'ciclo_con_renta_en_especie';
+
+  constructor() {
+    super(
+      'El ciclo tiene renta en especie devengada de un contrato y debe conservar al menos una de las parcelas de ese contrato; anule primero esa renta.',
+    );
+  }
+}

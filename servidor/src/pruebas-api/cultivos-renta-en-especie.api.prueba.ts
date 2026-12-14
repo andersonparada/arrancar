@@ -207,4 +207,14 @@ describe('un contrato terminado y los topes de la renta', () => {
     expect(demasiado.cuerpo.error).toMatchObject({ codigo: 'renta_excede_lo_pactado' });
     expect(resto.estado, JSON.stringify(resto.cuerpo)).toBe(201);
   });
+
+  it('con periodicidad por cosecha no hay tope: cada cosecha devenga lo pactado', async () => {
+    const { cicloId, contratoId } = await cicloConContrato({ periodicidad: 'por_cosecha', cantidadPorPeriodo: '20' });
+
+    const primera = await devengar(contratoId, cicloId, { cantidad: '20' });
+    const segunda = await devengar(contratoId, cicloId, { cantidad: '20', mes: '2026-09-01' });
+
+    expect(primera.estado, JSON.stringify(primera.cuerpo)).toBe(201);
+    expect(segunda.estado, JSON.stringify(segunda.cuerpo)).toBe(201);
+  });
 });

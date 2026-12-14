@@ -1,6 +1,6 @@
 import type { ContratoQueQuedara } from '../../core/contratos/parcelas.contratos.js';
 import { ContratoConRentaDevengada } from './errores-de-renta-en-especie.js';
-import { periodoDeRenta } from './periodo-de-renta.js';
+import { periodicidadConTope, periodoDeRenta } from './periodo-de-renta.js';
 import { cantidadEnDiezmilesimas } from './renta-en-especie.js';
 
 /** Una renta en especie vigente de un contrato: el mes (día 1), la cantidad y las parcelas de su ciclo (vacío en la bolsa). */
@@ -30,6 +30,7 @@ function cicloSinParcelasDelContrato(renta: RentaVigenteDeContrato, quedara: Con
 
 function pasaDeLoPactado(rentas: readonly RentaVigenteDeContrato[], quedara: ContratoQueQuedara): boolean {
   if (quedara.formaDeRenta !== 'especie_cantidad' || quedara.cantidadPorPeriodo === null) return false;
+  if (!periodicidadConTope(quedara.periodicidad)) return false;
   const pactada = cantidadEnDiezmilesimas(quedara.cantidadPorPeriodo);
   const porPeriodo = new Map<string, bigint>();
   for (const renta of rentas) {
