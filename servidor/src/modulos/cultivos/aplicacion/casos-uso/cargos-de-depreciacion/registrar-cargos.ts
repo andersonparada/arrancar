@@ -21,10 +21,17 @@ import {
 } from './dependencias-de-cargos.js';
 import { PreparadorDeCargo, type CargoPreparado, type ContextoDeCargo } from './preparar-cargo.js';
 
-/** Los cargos pedidos en orden de activo y ciclo: dos personas cargando a la vez toman los candados en el mismo orden. */
+/**
+ * Los cargos pedidos en orden de activo: dos personas cargando a la vez toman los candados en el mismo orden. Dentro de
+ * un activo, primero los renglones con monto y al final el automático, que lleva lo que falta.
+ */
 function enOrdenDeCandados(cargos: CargoSolicitado[]): CargoSolicitado[] {
-  return [...cargos].sort((a, b) =>
-    `${a.activoFijoId}:${a.cicloId ?? ''}`.localeCompare(`${b.activoFijoId}:${b.cicloId ?? ''}`),
+  const sinMonto = (cargo: CargoSolicitado) => (cargo.monto === null ? 1 : 0);
+  return [...cargos].sort(
+    (a, b) =>
+      a.activoFijoId.localeCompare(b.activoFijoId) ||
+      sinMonto(a) - sinMonto(b) ||
+      (a.cicloId ?? '').localeCompare(b.cicloId ?? ''),
   );
 }
 

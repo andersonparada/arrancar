@@ -5,16 +5,14 @@
  */
 import { randomUUID } from 'node:crypto';
 import { beforeAll, describe, expect, it } from 'vitest';
-import type { Operador } from '../modulos/core/compartido/aplicacion/operador.js';
-import { dependenciasCompartidas } from '../modulos/core/compartido/infraestructura/dependencias-compartidas.js';
-import '../modulos/core/contratos/activos-fijos-origen.contratos.js';
-import { mediador } from '../modulos/core/mediador/contexto.js';
+import { recibirActivo } from './soporte/recibir-activo.js';
 import { auditoriaDe } from './cultivos.soporte.js';
 import { comoPropietario } from './soporte/consultas-de-propietario.js';
 import type { ClienteApi } from './soporte/cliente-api.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import {
   RUTA_DE_CICLOS,
+  cuerpoDeCiclo,
   RUTA_DE_PLANTACIONES,
   armarEscenarioDeSiembras,
   crearParcelaSembrable,
@@ -40,30 +38,6 @@ const propuesta = (localidadId = e.localidadId) =>
 const cuerpo = (cargos: Array<Record<string, unknown>>) => ({ localidadId: e.localidadId, mes, cargos });
 const cargo = (activoFijoId: string, cambios: Record<string, unknown> = {}) => ({ activoFijoId, ...cambios });
 
-async function operador(): Promise<Operador> {
-  const [fila] = await comoPropietario<{ id: string }>('select id from core.usuarios where usuario = $1', [
-    e.cuenta.usuario,
-  ]);
-  return { usuarioId: fila!.id, cuentaId: e.cuenta.cuentaId, empresaId: e.cuenta.empresaId, esSuperacceso: false };
-}
-
-/** Un activo entregado por otro módulo, ya disponible, con su costo en centavos. */
-async function recibirActivo(origenId: string, descripcion: string, costoCentavos: number): Promise<string> {
-  const quien = { ...(await operador()), recursosAlcanceTotal: ['empresas.localidades'] };
-  const { activoId } = await dependenciasCompartidas().unidadDeTrabajo.ejecutar(quien, () =>
-    mediador.enviar(quien, 'activos-fijos.recibir_activo_de_origen', {
-      modulo: 'cultivos',
-      origenId,
-      claseIncisoFiscal: 'plantaciones',
-      descripcion,
-      localidadId: e.localidadId,
-      fechaDisponible: '2026-09-10',
-      costoCentavos,
-    }),
-  );
-  return activoId;
-}
-
 /**
  * Una plantación con su activo y su campaña. CU-8 hará esto al pasarla a producción; mientras, la prueba liga el
  * activo y vuelve campaña el ciclo de formación directo en la base.
@@ -79,7 +53,11 @@ async function plantacionConActivo(): Promise<{ activoId: string; campanaId: str
     parcelas: [{ parcelaId, cantidad: '0.5', unidad: 'manzana' }],
   });
   expect(creada.estado, JSON.stringify(creada.cuerpo)).toBe(201);
-  const activoId = await recibirActivo(creada.cuerpo.id, 'Cafetal de la finca', 20_000_000);
+  const activoId = await recibirActivo(e, {
+    origenId: creada.cuerpo.id,
+    descripcion: 'Cafetal de la finca',
+    costoCentavos: 20_000_000,
+  });
   await comoPropietario('update cultivos.plantaciones set activo_fijo_id = $1 where id = $2', [
     activoId,
     creada.cuerpo.id,
@@ -110,7 +88,11 @@ beforeAll(async () => {
   e = await armarEscenarioDeSiembras(entorno, 'cargosdepreciacion', ['activos-fijos']);
   rubroDeTierra = await nombreDelRubro('Preparación de tierra');
   rubroOtros = await nombreDelRubro('Otros');
-  tractorId = await recibirActivo(randomUUID(), 'Tractor de la finca', 15_000_000);
+  tractorId = await recibirActivo(e, {
+    origenId: randomUUID(),
+    descripcion: 'Tractor de la finca',
+    costoCentavos: 15_000_000,
+  });
   ({ activoId: cafetalId, campanaId } = await plantacionConActivo());
   mes = (await propietario().get('/api/activos-fijos/depreciacion')).cuerpo.siguienteMes as string;
 });
@@ -200,6 +182,23 @@ describe('con el mes cerrado', () => {
     expect(rechazo.cuerpo.error.codigo).toBe('bolsa_sin_saldo');
     expect(despues.estado, JSON.stringify(despues.cuerpo)).toBe(200);
     expect((await auditoriaDe(deTractor.id)).map((a) => a.accion)).toEqual(['anular']);
+  });
+
+  it('un activo dedicado se reparte entre un ciclo y la bolsa en una sola solicitud', async () => {
+    const parcelaId = await crearParcelaSembrable(e, { codigo: 'CD-ANUAL', uso: 'cultivo_anual' });
+    const ciclo = await propietario().post(RUTA_DE_CICLOS, cuerpoDeCiclo(e, parcelaId, { codigo: 'CD-CA' }));
+    const pedidos = [cargo(tractorId), cargo(tractorId, { monto: '400', cicloId: ciclo.cuerpo.id })];
+
+    const respuesta = await propietario().post(RUTA, cuerpo(pedidos));
+
+    expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(201);
+    const formas = respuesta.cuerpo.map((c: { cicloId: string | null; forma: string }) => [c.cicloId, c.forma]);
+    expect(formas).toEqual(
+      expect.arrayContaining([
+        [ciclo.cuerpo.id, 'manual'],
+        [null, 'automatica'],
+      ]),
+    );
   });
 
   it('anular el de la campaña agrega la fila contraria; no se anula dos veces y se puede cargar de nuevo', async () => {

@@ -100,6 +100,15 @@ describe('RegistrarCargosDeDepreciacion', () => {
     expect(await a.cargos.cargadoVigente({ activoFijoId: TRACTOR, mes: '2026-04-01' })).toBe(150_000);
   });
 
+  it('reparte un activo entre un ciclo y la bolsa en una sola solicitud: el renglón sin monto lleva lo que falta', async () => {
+    const cargos = await registrar([pedido(TRACTOR), pedido(TRACTOR, { monto: '400', cicloId: a.campana.id.valor })]);
+
+    const aCiclo = cargos.find((cargo) => cargo.cicloId !== null);
+    const aBolsa = cargos.find((cargo) => cargo.cicloId === null);
+    expect(aCiclo).toMatchObject({ monto: '400.00', forma: 'manual' });
+    expect(aBolsa).toMatchObject({ monto: '1100.00', forma: 'automatica' });
+  });
+
   it('no deja pasar de la depreciación del mes ni cargar dos veces al mismo destino', async () => {
     await registrar([pedido(TRACTOR, { monto: '600' })]);
 
