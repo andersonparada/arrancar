@@ -13,6 +13,8 @@ export interface RepositorioTerceros {
   buscarDeProveedor(proveedorId: string): Promise<Tercero | null>;
   /** El tercero de la cuenta que tiene ese NIT (ya normalizado), con sus papeles, o `null` si está libre. */
   buscarPorNit(nit: string): Promise<Tercero | null>;
+  /** El tercero de la cuenta que tiene ese DPI (ya normalizado), con sus papeles, o `null` si está libre. */
+  buscarPorDpi(dpi: string): Promise<Tercero | null>;
   agregar(tercero: Tercero): Promise<void>;
   guardar(tercero: Tercero): Promise<void>;
 }

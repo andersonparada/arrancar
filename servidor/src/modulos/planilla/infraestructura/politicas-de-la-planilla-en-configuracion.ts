@@ -1,0 +1,38 @@
+import type { ContextoEmpresa } from '../../core/compartido/aplicacion/contexto-empresa.js';
+import { configuracion } from '../../core/configuracion/contexto.js';
+import type {
+  PoliticaDeAprobacionLeida,
+  PoliticaDeCalculo,
+  PoliticasDeLaPlanilla,
+} from '../aplicacion/puertos/puertos-de-calculo.js';
+
+/** Lee de la configuración (empresa, instalación o predeterminado) las reglas con que la planilla calcula y aprueba. */
+export class PoliticasDeLaPlanillaEnConfiguracion implements PoliticasDeLaPlanilla {
+  async paraCalcular({ cuentaId, empresaId }: ContextoEmpresa): Promise<PoliticaDeCalculo> {
+    const destino = { cuentaId, empresaId };
+    const leer = <T>(clave: string) => configuracion.lector.obtener<T>(`planilla.${clave}`, destino);
+    const diasPorMes = await leer<30 | 'reales'>('calculo.dias_por_mes');
+    return {
+      configuracion: {
+        diasPorMes: diasPorMes === 'reales' ? null : diasPorMes,
+        septimoDiasDeLaSemana: await leer<5 | 6>('septimo.dias_de_la_semana'),
+        bonificacionJornadaParcial: await leer<'completa' | 'proporcional'>('bonificacion.jornada_parcial'),
+        indemnizacion: await leer<'ninguna' | 'fiscal'>('provisiones.indemnizacion'),
+        cuotasOmitidas: await leer<'revelar' | 'provisionar'>('contingencia.cuotas_omitidas'),
+        diasSinDpiPorAnio: await leer<number>('sin_dpi.dias_por_anio'),
+      },
+      diasDeLaMismaSuspension: await leer<number>('suspension.dias_de_la_misma_suspension'),
+    };
+  }
+
+  async paraAprobar({ cuentaId, empresaId }: ContextoEmpresa): Promise<PoliticaDeAprobacionLeida> {
+    const destino = { cuentaId, empresaId };
+    const leer = (clave: string) => configuracion.lector.obtener<boolean>(`planilla.aprobacion.${clave}`, destino);
+    return {
+      mismaPersona: await leer('misma_persona'),
+      exigirMotivoBajoMinimo: await leer('exigir_motivo_bajo_minimo'),
+      exigirMotivoSinDocumento: await leer('exigir_motivo_sin_documento'),
+      exigirPeriodoAbierto: await leer('exigir_periodo_abierto'),
+    };
+  }
+}

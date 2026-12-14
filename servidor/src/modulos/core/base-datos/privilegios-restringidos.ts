@@ -1,6 +1,7 @@
 import pg from 'pg';
 import { RESTRICCIONES_DE_GANADERIA } from './restricciones-de-ganaderia.js';
 import { RESTRICCIONES_DE_CULTIVOS } from './restricciones-de-cultivos.js';
+import { RESTRICCIONES_DE_PLANILLA } from './restricciones-de-planilla.js';
 import { RESTRICCIONES_DE_VENTAS_Y_COBROS } from './restricciones-de-ventas-y-cobros.js';
 
 /** Lo que `arrancar_app` nunca debe hacer en una tabla, aunque las variables de la transacción estén bien puestas. */
@@ -83,6 +84,7 @@ export const RESTRICCIONES_DE_PRIVILEGIOS: Readonly<Record<string, RestriccionDe
   ...RESTRICCIONES_DE_VENTAS_Y_COBROS,
   ...RESTRICCIONES_DE_GANADERIA,
   ...RESTRICCIONES_DE_CULTIVOS,
+  ...RESTRICCIONES_DE_PLANILLA,
 };
 
 function tablaCitada(tabla: string): string {

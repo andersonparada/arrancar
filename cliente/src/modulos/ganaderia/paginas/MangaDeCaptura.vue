@@ -4,6 +4,7 @@ import { Flag } from 'lucide-vue-next';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
 import { formatearFecha } from '@/modulos/core/utilidades/formato';
+import ActividadesDeLaManga from '../componentes/manga/ActividadesDeLaManga.vue';
 import CapturaDeManga from '../componentes/manga/CapturaDeManga.vue';
 import CapturaDeSerie from '../componentes/manga/CapturaDeSerie.vue';
 import HechosDeLaManga from '../componentes/manga/HechosDeLaManga.vue';
@@ -32,6 +33,7 @@ const mostrar = (kilos: number): string => captura.unidad.mostrar(kilos);
         Terminar la manga
       </BotonBase>
     </EncabezadoPagina>
+    <ActividadesDeLaManga v-if="m.fase.value === 'preparando'" actual="pesaje" />
 
     <p
       v-if="m.fase.value === 'preparando' && !preparacion.puedeAbrir"

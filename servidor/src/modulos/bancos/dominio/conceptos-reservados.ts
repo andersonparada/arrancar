@@ -7,11 +7,15 @@ export const MODULO_CUENTAS_POR_PAGAR = 'cuentas-por-pagar';
 /** Cuentas por cobrar genera los cobros y marca las notas de crédito que aplica a facturas (VC-0b). */
 export const MODULO_CUENTAS_POR_COBRAR = 'cuentas-por-cobrar';
 
+/** Planilla paga sueldos, cuotas, impuestos y retenciones por órdenes a Bancos (PL-0b). */
+export const MODULO_PLANILLA = 'planilla';
+
 const NOMBRES_DE_MODULOS: Readonly<Record<string, string>> = {
   [MODULO_CAJA_CHICA]: 'Caja chica',
   [MODULO_CUENTAS_POR_LIQUIDAR]: 'Cuentas por liquidar',
   [MODULO_CUENTAS_POR_PAGAR]: 'Cuentas por pagar',
   [MODULO_CUENTAS_POR_COBRAR]: 'Ventas y cobros',
+  [MODULO_PLANILLA]: 'Planilla',
 };
 
 /** El nombre del módulo para mostrarlo; si no se conoce, su clave. */
@@ -37,6 +41,11 @@ export const CONCEPTOS_RESERVADOS_POR_MODULO: Readonly<Record<string, string>> =
   devolucion_a_cliente: MODULO_CUENTAS_POR_COBRAR,
   cheque_rechazado: MODULO_CUENTAS_POR_COBRAR,
   deposito_de_efectivo_cobrado: MODULO_CUENTAS_POR_COBRAR,
+  pago_de_planilla: MODULO_PLANILLA,
+  pago_de_cuotas_igss: MODULO_PLANILLA,
+  pago_de_isr_retenido: MODULO_PLANILLA,
+  pago_de_retencion_a_tercero: MODULO_PLANILLA,
+  anticipo_de_salario: MODULO_PLANILLA,
 };
 
 /** La clave del cargo de tarjeta que nadie ha documentado: a diferencia de los demás conceptos de sistema, se elige a mano. */

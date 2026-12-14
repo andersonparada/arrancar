@@ -60,6 +60,36 @@ Actualizado: **2026-11-23** (noche). El usuario pidió seguir mañana. Si otra s
 - **Recomendaciones aceptadas en todos los puntos:** Cuentas por cobrar y Ventas (VC-P1 a VC-P24), Contabilidad (CT-P1 a
   CT-P18), Bancos aprobaciones y tarjeta (§16) y Parcelas (PA-1 a PA-19).
 
+**2026-12-09 23:05 — pausa hasta mañana. `main` en `0907e642` + docs.** Para retomar:
+- **Planilla completa (PL-0a..PL-6, PL-CR) YA ESTÁ EN MAIN** (suite: servidor 15873, cliente 4447, generador 46; 6 archivos por
+  memoria compartida pasan solos; S15 clasifica los lectores de Cuentas por cobrar). Siguiente: lanzar PL-1b, PL-FT y PL-FTc (§23.5). Bajos de PL-CR a anotar: escala del art. 67 sin líneas previas
+  puede pagar un escalón de más; prueba de punta a punta del retiro de efectivo de CxP; fecha de envío a la DGT ≥ celebración.
+- **Cultivos** `wf_cd45ee7c-7f7`: CU-5 aprobado (rama `worktree-wf_62192648-097-3`); en curso CU-5c, CU-5d, CU-6; siguen CU-5dc,
+  CU-6c, CU-6d, CU-6dc, CU-7, CU-7c (guion `cu6.js`).
+- **Ganadería** `wf_511bad1e-357` terminó. **Listos para unir:** GAN-6c (`worktree-wf_511bad1e-357-1`), GAN-8 (`-357-2`) y GAN-9a
+  (`-357-10`). **Corregir antes:** GAN-8c (`-357-9`): con leche en botellas, las cantidades se pasan a litros y se redondean una por
+  una, y las sumas del cliente no cuadran con las del servidor. GAN-9 (`-357-15`): `libro-de-ventas.buscar_autorizacion` no filtra
+  el tipo de documento (se puede ligar una venta a una nota de crédito) y `cuantasExisten` no revisa el estado o el tipo del documento
+  del Libro de compras. Falta GAN-9c. Detalle en `abiertos-gan8.json` del scratchpad (o en el journal del flujo).
+- **Multimoneda** `wf_7f04443c-44d` terminó: **MM al día 2 aprobado, listo para unir** (rama `worktree-wf_7f04443c-44d-1`, trae
+  MM-C2..C6, MM-B4). **MM-B2b + U-1..U-9** (rama `worktree-wf_7f04443c-44d-3`) queda en «corregir antes» tras dos rondas: (1) U-7
+  carrera en la devolución de obra (leer lo devuelto después del candado de artículos, con prueba de concurrencia); (2) U-7 sin pantallas
+  (devolución de obra y reclasificar costo de activo) ni pendiente anotado; (3) U-6 `usoDeLaObra` no debe venir preseleccionado cuando
+  `inventarios.salidas.exigir_uso_de_la_obra` está encendida. Bajos: anotar en el diseño lo no programado del dictamen.
+- Si la sesión se cerró, los flujos se detuvieron: reanudar con `resumeFromRunId` (guiones en el scratchpad de la sesión) o relanzar
+  desde las ramas aprobadas.
+
+**2026-12-09 21:45 — `main` en `0907e642`.** Unido INV-CT0a3: todos los casos de uso de Inventarios (unos 24) y 4 de Libro de ventas
+publican dentro de la unidad de trabajo; Terceros y Empresas siguen con el bus después de confirmar (eventos de cuenta). Suite: 43 archivos
+cayeron por memoria compartida del entorno y pasan solos. CU-5 vuelve a corrección (prueba falsa de bajas del libro y montos en USD) en
+`wf_cd45ee7c-7f7`, que ahora incluye CU-5d y CU-5dc (renta en especie en paso propio, decisión del representante) antes de CU-7.
+
+**2026-12-09 17:30 — `main` en `336fec74`.** Unidos además GAN-5c, GAN-6, GAN-7c, CU-3c, CU-4, CU-4c (conflictos de Inventarios
+resueltos a mano: publicar dentro de la transacción y lógica de Activos fijos de main). Suite: servidor 14959, cliente 4444, generador 46
+(8 archivos por memoria compartida, pasan solos). Cadenas: PL-CR corrige con PL-0b unido (`wf_51a700b9-75d`); Planilla PL-0..PL-6 aprobada,
+se une con PL-CR. MM-B2b se programa sobre MM al día 2 aprobado (`wf_7f04443c-44d`). GAN-8/9a/9/9c (`wf_511bad1e-357`). CU-5 corrige y
+sigue CU-5c..CU-7c (`wf_a38f5141-702`). INV-CT0a3: eventos de Inventarios dentro de la transacción (`wf_fb076a76-289`, pedido del usuario).
+
 **2026-12-09 15:10 — `main` en `e43411a1`.** Unidos: CORE-30J (traslado del 30 de junio), Ganadería GAN-4, GAN-4c, GAN-5, GAN-7;
 Cultivos CU-2, CU-2c, CU-3; base de Multimoneda puesta al día (MM-B1..B5, TC-5/8, MM-C1, AB-5/6, INV-AF, AFI-9, AFI-4c). Suite:
 servidor 14829, cliente 4325, generador 46 (4 archivos con «out of shared memory», pasan solos). Cadenas: Multimoneda C2/C3/C4/C6/B4/C5

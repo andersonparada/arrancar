@@ -1,12 +1,11 @@
 import { opcionesDeRegistros, type OpcionDeRegistro } from '@/modulos/core/utilidades/edicion';
-import type { DatosDeJornada } from '../../servicios/jornadas.api';
+import type { ActividadDeJornada, DatosDeJornada } from '../../servicios/jornadas.api';
 import type { Lote } from '../../servicios/lotes.api';
 import { hoyEnIso } from '../animales/edicion-de-animal';
-import type { ActividadDeManga } from '../reproduccion/actividades-de-manga';
 
-/** Lo que se elige para abrir una manga. */
+/** Lo que se elige para abrir una manga (la de sanidad llega con su actividad fija). */
 export interface EdicionDeManga {
-  actividad: ActividadDeManga;
+  actividad: ActividadDeJornada;
   localidadId: string | null;
   /** Opcional: con lote, la manga conoce a los animales y dice cuáles faltan por pesar. */
   loteId: string | null;
@@ -17,7 +16,7 @@ export interface EdicionDeManga {
 export const edicionDeMangaNueva = (
   responsable: string,
   hoy: string = hoyEnIso(),
-  actividad: ActividadDeManga = 'pesaje',
+  actividad: ActividadDeJornada = 'pesaje',
 ): EdicionDeManga => ({
   actividad,
   localidadId: null,

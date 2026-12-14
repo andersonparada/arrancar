@@ -1,0 +1,78 @@
+import { boolean, date, integer, jsonb, numeric, smallint, text, uuid } from 'drizzle-orm/pg-core';
+import { politicaPorAlcance } from '../../../core/base-datos/alcance.js';
+import { autoria, idPrimario, marcasDeTiempo, politicaPorEmpresa } from '../../../core/base-datos/columnas.js';
+import { empresas } from '../../../core/cuentas/infraestructura/persistencia/empresas.tablas.js';
+import { ALCANCE_DE_LOCALIDADES } from '../../../empresas/infraestructura/persistencia/localidades.tablas.js';
+import type { TipoDePlanilla } from '../../dominio/datos-de-planilla.js';
+import { ALCANCE_DE_GRUPOS } from './alcance-de-grupos.js';
+import { esquemaPlanilla } from './esquema-planilla.tablas.js';
+import { indicesDeRecibo, reglasDeRecibo } from './recibos.restricciones.js';
+import { llavesDeRecibo } from './recibos.llaves.js';
+
+const dinero = () => numeric({ precision: 14, scale: 2 }).notNull().default('0');
+const dias = () => numeric({ precision: 5, scale: 2 }).notNull().default('0');
+
+/** Un aviso del cálculo: su código y un detalle sin montos de otros recibos. */
+export interface AvisoDeRecibo {
+  codigo: string;
+  detalle: string | null;
+}
+
+/**
+ * El recibo de cada trabajador en una planilla (`docs/modulos/diseno-planilla.md` §3.9 y §5.15): la foto de con qué se
+ * calculó (relación, condición, afiliación al IGSS, si cotiza y si no tenía DPI), las bases y los totales. Su período y
+ * su tipo se copian de la planilla: la exclusión de la migración `--custom` impide que una persona esté en dos
+ * ordinarias vigentes del mismo grupo con períodos que se cruzan. Inmutable al aprobar la planilla (disparador).
+ */
+export const recibos = esquemaPlanilla.table(
+  'recibos',
+  {
+    id: idPrimario(),
+    empresaId: uuid()
+      .notNull()
+      .references(() => empresas.id, { onDelete: 'cascade' }),
+    planillaId: uuid().notNull(),
+    numero: integer().notNull(),
+    anio: smallint().notNull(),
+    trabajadorId: uuid().notNull(),
+    relacionId: uuid().notNull(),
+    condicionId: uuid().notNull(),
+    grupoDePagoId: uuid().notNull(),
+    localidadId: uuid().notNull(),
+    departamentoId: uuid(),
+    periodoDesde: date({ mode: 'string' }).notNull(),
+    periodoHasta: date({ mode: 'string' }).notNull(),
+    tipoDePlanilla: text().$type<TipoDePlanilla>().notNull(),
+    /** Falso cuando la planilla se anula: deja de contar para la exclusión de períodos. */
+    vigente: boolean().notNull().default(true),
+    afiliadoIgss: boolean().notNull(),
+    /** Afiliado y con la empresa inscrita o en trámite (D22-19): la declaración del IGSS se basa en ella. */
+    cotizaIgss: boolean().notNull(),
+    /** El tercero no tenía DPI al calcular: suma de días pagados por año para el control de P-15. */
+    sinDocumento: boolean().notNull().default(false),
+    diasPagados: dias(),
+    diasLaborados: dias(),
+    baseSeguridadSocial: dinero(),
+    baseIsr: dinero(),
+    baseOrdinaria: dinero(),
+    baseIndemnizacion: dinero(),
+    baseVacaciones: dinero(),
+    devengado: dinero(),
+    descuentos: dinero(),
+    neto: dinero(),
+    aportes: dinero(),
+    provisiones: dinero(),
+    avisos: jsonb().$type<AvisoDeRecibo[]>().notNull().default([]),
+    estadoDePago: text().$type<'pendiente' | 'pagado' | 'sin_pago'>().notNull().default('pendiente'),
+    ...marcasDeTiempo,
+    ...autoria,
+  },
+  (t) => [
+    ...llavesDeRecibo(t),
+    ...indicesDeRecibo(t),
+    ...reglasDeRecibo(t),
+    politicaPorEmpresa(),
+    politicaPorAlcance(ALCANCE_DE_LOCALIDADES, 'localidad_id'),
+    politicaPorAlcance(ALCANCE_DE_GRUPOS, 'grupo_de_pago_id'),
+  ],
+);

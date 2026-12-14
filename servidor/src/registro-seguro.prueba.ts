@@ -35,6 +35,16 @@ describe('redacción de los registros', () => {
     for (const numero of [1, 2, 3, 4, 5, 6]) expect(salida).not.toContain(`secreta-${numero}`);
   });
 
+  it('oculta cuentas, documentos personales y dinero en los cuerpos de solicitud', () => {
+    const salida = registrar({
+      req: { body: { numero_de_cuenta: 'cuenta-1', dpi: 'dpi-2', numeroDeDocumento: 'doc-3', salarioBase: 'din-4' } },
+      cuerpo: { trabajador: { numeroDeCuenta: 'cuenta-5', monto: 'din-6', salario: 'din-7' }, centavos: 'din-8' },
+    });
+    for (const secreto of ['cuenta-1', 'dpi-2', 'doc-3', 'din-4', 'cuenta-5', 'din-6', 'din-7', 'din-8']) {
+      expect(salida).not.toContain(secreto);
+    }
+  });
+
   it('no toca el resto de los datos', () => {
     expect(registrar({ servidor: 'smtp.proveedor.com' })).toContain('smtp.proveedor.com');
   });

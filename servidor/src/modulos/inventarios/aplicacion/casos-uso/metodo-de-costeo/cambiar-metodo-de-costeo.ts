@@ -78,8 +78,11 @@ export class CambiarMetodoDeCosteo {
   async ejecutar(operador: Operador, pedido: PedidoDeCambioDeMetodo): Promise<CambioDeMetodoDto> {
     const { unidadDeTrabajo, publicadorEventos, reloj } = this.dependencias;
     const cambio = revisarCambioDeMetodo(pedido, await reloj.hoy(operador));
-    const resultado = await unidadDeTrabajo.ejecutar(operador, () => this.cambiar(operador, cambio));
-    await publicadorEventos.publicar(resultado.eventos);
+    const resultado = await unidadDeTrabajo.ejecutar(operador, async () => {
+      const hecho = await this.cambiar(operador, cambio);
+      await publicadorEventos.publicar(hecho.eventos);
+      return hecho;
+    });
     const politica = await new ObtenerPoliticaDeCosteo(this.dependencias).ejecutar(operador);
     return { ...politica, articulosRecalculados: resultado.articulosRecalculados };
   }

@@ -89,6 +89,15 @@ export class RegistroModulos {
     return this.configuracionesDe().find((c) => c.clave === clave);
   }
 
+  /** Permiso que da derecho a ver el contenido de las entradas de auditoría de un recurso sensible, si lo es. */
+  permisoDelRecursoSensible(recurso: string): string | undefined {
+    for (const modulo of this.modulos.values()) {
+      const sensible = modulo.recursosSensibles?.find((r) => r.recurso === recurso);
+      if (sensible) return sensible.permisoParaVer;
+    }
+    return undefined;
+  }
+
   /** Módulo al que pertenece un permiso, o `undefined` si ningún módulo lo declara. */
   moduloDelPermiso(permiso: string): string | undefined {
     return this.listar().find((m) => m.permisos.some((p) => p.clave === permiso))?.clave;

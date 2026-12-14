@@ -3,10 +3,10 @@ import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import { usarFormulario } from '@/modulos/core/composables/usar-formulario';
 import type { OpcionDeRegistro } from '@/modulos/core/utilidades/edicion';
-import { apiJornadas, type Jornada } from '../../servicios/jornadas.api';
+import { apiJornadas, type ActividadDeJornada, type Jornada } from '../../servicios/jornadas.api';
 import { apiLotes, type Lote } from '../../servicios/lotes.api';
 import { usarCatalogos } from '../catalogos/usar-catalogos';
-import { actividadesDisponibles } from '../reproduccion/actividades-de-manga';
+import { actividadesDisponibles, type DefinicionDeActividad } from '../reproduccion/actividades-de-manga';
 import {
   datosDeJornada,
   type EdicionDeManga,
@@ -105,14 +105,17 @@ function usarApertura(edicion: Ref<EdicionDeManga>, alAbrir: (jornada: Jornada) 
   return { enviando, errores, abrir };
 }
 
-/** El paso de preparar la manga: elegir qué se hace, finca, lote (opcional), fecha y responsable, y abrir la jornada. */
-export function usarPreparacionDeManga(alAbrir: (jornada: Jornada) => void) {
+/**
+ * El paso de preparar la manga: elegir qué se hace, finca, lote (opcional), fecha y responsable, y abrir la jornada.
+ * Con `actividadFija` (la Manga de sanidad) no se elige la actividad.
+ */
+export function usarPreparacionDeManga(alAbrir: (jornada: Jornada) => void, actividadFija?: ActividadDeJornada) {
   const sesion = usarSesion();
   const catalogos = usarCatalogos(['ganaderia.jornadas.crear']);
   const lotes = usarLotesAbiertos();
-  const edicion = ref(edicionDeMangaNueva(sesion.usuario?.nombre ?? ''));
+  const edicion = ref(edicionDeMangaNueva(sesion.usuario?.nombre ?? '', undefined, actividadFija));
   usarElecciones(edicion, catalogos.fincas, lotes);
-  const actividades = usarActividades(edicion);
+  const actividades = actividadFija ? computed<DefinicionDeActividad[]>(() => []) : usarActividades(edicion);
 
   return {
     edicion,
@@ -122,6 +125,6 @@ export function usarPreparacionDeManga(alAbrir: (jornada: Jornada) => void) {
     puedeAbrir: computed(() => sesion.puede('ganaderia.jornadas.crear')),
     puedeElegirLote: computed(() => sesion.puede('ganaderia.lotes.ver')),
     opcionesDeLotes: computed(() => opcionesDeLotesDeManga(lotesDeLaFinca(lotes.value, edicion.value.localidadId))),
-    falta: usarLoQueFalta(edicion, () => actividades.value.length > 0),
+    falta: usarLoQueFalta(edicion, () => Boolean(actividadFija) || actividades.value.length > 0),
   };
 }

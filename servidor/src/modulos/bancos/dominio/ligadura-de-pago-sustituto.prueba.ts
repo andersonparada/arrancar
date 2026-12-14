@@ -39,6 +39,7 @@ const pago = (cambios: Partial<PropiedadesDeMovimiento> = {}): Movimiento =>
     anioDeNumero: 0,
     moduloDeOrigen: null,
     documentoDeOrigenId: null,
+    esRetiroDeEfectivo: false,
     parteDeApertura: null,
     saldoInicialId: null,
     paraAbonoEnCuenta: false,

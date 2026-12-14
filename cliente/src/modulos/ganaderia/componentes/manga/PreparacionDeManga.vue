@@ -14,15 +14,25 @@ import SelectorDeOpciones from '../reproduccion/SelectorDeOpciones.vue';
  * El primer paso de la Manga: qué se hace, dónde y cuándo. Con un lote, la manga sabe cuántos animales faltan; sin lote,
  * se busca cada animal por su arete.
  */
-defineProps<{
-  actividades: DefinicionDeActividad[];
-  fincas: OpcionDeRegistro[];
-  lotes: OpcionDeRegistro[];
-  puedeElegirLote: boolean;
-  errores: Record<string, string>;
-  enviando: boolean;
-  falta: string;
-}>();
+withDefaults(
+  defineProps<{
+    titulo?: string;
+    ayudaDelLote?: string;
+    /** Las actividades que se pueden elegir; vacío cuando la pantalla ya fija la suya (sanidad). */
+    actividades?: DefinicionDeActividad[];
+    fincas: OpcionDeRegistro[];
+    lotes: OpcionDeRegistro[];
+    puedeElegirLote: boolean;
+    errores: Record<string, string>;
+    enviando: boolean;
+    falta: string;
+  }>(),
+  {
+    titulo: 'Preparar la manga',
+    ayudaDelLote: 'Con un lote, la manga le dice cuáles animales faltan.',
+    actividades: () => [],
+  },
+);
 const emit = defineEmits<{ abrir: [] }>();
 const edicion = defineModel<EdicionDeManga>({ required: true });
 </script>
@@ -30,7 +40,7 @@ const edicion = defineModel<EdicionDeManga>({ required: true });
 <template>
   <form @submit.prevent="emit('abrir')">
     <TarjetaBase class="space-y-4">
-      <h2 class="font-semibold">Preparar la manga</h2>
+      <h2 class="font-semibold">{{ titulo }}</h2>
       <SelectorDeOpciones
         v-if="actividades.length > 1"
         v-model="edicion.actividad"
@@ -38,7 +48,7 @@ const edicion = defineModel<EdicionDeManga>({ required: true });
         nombre="actividad-de-la-manga"
         :opciones="actividades.map(({ valor, texto }) => ({ valor, texto }))"
       />
-      <p class="-mt-2 text-sm text-tierra-600 dark:text-tierra-300">
+      <p v-if="actividades.length" class="-mt-2 text-sm text-tierra-600 dark:text-tierra-300">
         {{ actividades.find((actividad) => actividad.valor === edicion.actividad)?.ayuda }}
       </p>
       <CampoSelector
@@ -56,7 +66,7 @@ const edicion = defineModel<EdicionDeManga>({ required: true });
         :error="errores.loteId"
       />
       <p v-if="puedeElegirLote" class="-mt-2 text-xs text-tierra-500">
-        Con un lote, la manga le dice cuáles animales faltan.
+        {{ ayudaDelLote }}
       </p>
       <div class="grid gap-4 sm:grid-cols-2">
         <CampoTexto

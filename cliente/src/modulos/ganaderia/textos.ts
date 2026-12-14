@@ -68,5 +68,13 @@ export const VENTANAS_GANADERIA = {
     titulo: 'Pendientes',
     descripcion: 'Lo que toca hacer en el hato: palpar, secar, destetar, aretear y los próximos partos.',
   },
+  mangaDeSanidad: {
+    titulo: 'Manga de sanidad',
+    descripcion: 'Elija el producto una vez y aplíquelo animal por animal, o a todo el lote con un solo toque.',
+  },
+  enRetiro: {
+    titulo: 'En retiro',
+    descripcion: 'Animales cuya leche no se entrega y cuya carne no se vende ni se consume todavía.',
+  },
   // generador: ventanas
 } as const;

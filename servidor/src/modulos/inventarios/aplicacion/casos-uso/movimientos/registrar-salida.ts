@@ -38,14 +38,15 @@ export class RegistrarSalida {
    */
   async ejecutar(operador: Operador, solicitud: SolicitudDeSalida, vista: VistaDelKardex): Promise<DocumentoDto> {
     const { unidadDeTrabajo, publicadorEventos } = this.dependencias;
-    const { registro, articulos, dto } = await unidadDeTrabajo.ejecutar(operador, () =>
-      this.guardar(operador, solicitud),
-    );
-    const { documento, movimientos } = registro;
-    await publicadorEventos.publicar([
-      eventoDeSalida({ empresaId: operador.empresaId, documento, movimientos, articulos }),
-      ...registro.eventosDeRecalculo,
-    ]);
+    const dto = await unidadDeTrabajo.ejecutar(operador, async () => {
+      const { registro, articulos, dto } = await this.guardar(operador, solicitud);
+      const { documento, movimientos } = registro;
+      await publicadorEventos.publicar([
+        eventoDeSalida({ empresaId: operador.empresaId, documento, movimientos, articulos }),
+        ...registro.eventosDeRecalculo,
+      ]);
+      return dto;
+    });
     return documentoSegunLaVista(dto, vista);
   }
 

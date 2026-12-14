@@ -13,6 +13,7 @@ import LineaDeTiempo from '../componentes/animales/LineaDeTiempo.vue';
 import PestanasDeAnimal from '../componentes/animales/PestanasDeAnimal.vue';
 import PestanaDePesos from '../componentes/pesos/PestanaDePesos.vue';
 import PestanaDeReproduccion from '../componentes/reproduccion/PestanaDeReproduccion.vue';
+import PestanaDeSanidad from '../componentes/sanidad/PestanaDeSanidad.vue';
 import VentanaDeIdentificacion from '../componentes/animales/VentanaDeIdentificacion.vue';
 import VentanaDeReclasificacion from '../componentes/animales/VentanaDeReclasificacion.vue';
 import { detallesDeFicha } from '../composables/animales/detalles-de-animal';
@@ -21,7 +22,6 @@ import { usarFichaDeAnimal } from '../composables/animales/usar-ficha-de-animal'
 import { nombreDeCategoria } from '../composables/animales/textos-de-animales';
 
 const props = defineProps<{ animalId: string }>();
-
 const router = useRouter();
 const f = usarFichaDeAnimal(props.animalId);
 const { ficha } = f;
@@ -36,6 +36,7 @@ const PESTANAS = computed(() => [
   ...(sesion.puede('ganaderia.reproduccion.ver') && ficha.value?.sexo === 'hembra'
     ? [{ clave: 'reproduccion', texto: 'Reproducción' }]
     : []),
+  ...(sesion.puede('ganaderia.sanidad.ver') ? [{ clave: 'sanidad', texto: 'Sanidad' }] : []),
 ]);
 const volver = { texto: 'Volver al hato', ruta: { name: 'ganaderia.hato' } };
 
@@ -79,7 +80,12 @@ async function eliminar(): Promise<void> {
       <DatosDelRegistro v-if="pestana === 'datos'" :detalles="detallesDeFicha(ficha)" />
       <LineaDeTiempo v-else-if="pestana === 'linea'" :eventos="f.eventos.value" />
       <PestanaDePesos v-else-if="pestana === 'pesos'" :animal-id="animalId" />
-      <PestanaDeReproduccion v-else :animal-id="animalId" :rotulo="tituloDeAnimal(ficha)" />
+      <PestanaDeReproduccion
+        v-else-if="pestana === 'reproduccion'"
+        :animal-id="animalId"
+        :rotulo="tituloDeAnimal(ficha)"
+      />
+      <PestanaDeSanidad v-else-if="pestana === 'sanidad'" :animal-id="animalId" />
     </div>
 
     <VentanaDeReclasificacion

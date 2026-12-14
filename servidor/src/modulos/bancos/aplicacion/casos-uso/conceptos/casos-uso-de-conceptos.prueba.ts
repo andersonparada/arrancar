@@ -71,7 +71,7 @@ describe('conceptos', () => {
 
     expect(primera).toHaveLength(CONCEPTOS_INICIALES.length);
     expect(segunda).toEqual(primera);
-    expect(primera.filter((c) => c.claveDeSistema)).toHaveLength(28);
+    expect(primera.filter((c) => c.claveDeSistema)).toHaveLength(36);
     expect(primera.every((c) => !c.admiteFactura)).toBe(true);
   });
 

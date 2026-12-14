@@ -1,0 +1,1 @@
+ALTER TABLE "terceros"."terceros" ADD CONSTRAINT "terceros_id_cuenta_unico" UNIQUE("id","cuenta_id");

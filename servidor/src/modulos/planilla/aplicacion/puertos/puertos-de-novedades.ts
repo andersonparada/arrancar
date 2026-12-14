@@ -1,0 +1,36 @@
+import type { Jornada } from '../../dominio/datos-de-puesto.js';
+import type { Novedad, NovedadId } from '../../dominio/novedad.js';
+import type { ConceptoDeNovedad } from '../../dominio/reglas-de-novedad.js';
+import type { FiltroDeNovedades, NovedadDto } from '../dto/novedad.dto.js';
+
+/** Guarda y recupera las novedades para modificarlas. La seguridad por empresa, localidad y grupo (RLS) limita lo que se ve. */
+export interface RepositorioDeNovedades {
+  buscar(id: NovedadId): Promise<Novedad | null>;
+  agregarVarias(novedades: Novedad[]): Promise<void>;
+  guardar(novedad: Novedad): Promise<void>;
+}
+
+/** Lo que rige a una persona un día: su condición vigente y dónde cae su novedad. */
+export interface CondicionDeLaFecha {
+  condicionId: string;
+  localidadId: string;
+  grupoDePagoId: string;
+  jornada: Jornada;
+  horasSemanales: string | null;
+}
+
+/** Lo ya registrado de una persona en una fecha, en centésimas de día y de hora (novedades vigentes). */
+export interface RegistradoEnLaFecha {
+  dias: number;
+  horas: number;
+}
+
+export interface ConsultasDeNovedades {
+  listar(filtro: FiltroDeNovedades): Promise<NovedadDto[]>;
+  /** @throws RecursoNoEncontrado si no existe o el usuario no la ve. */
+  obtener(novedadId: string): Promise<NovedadDto>;
+  /** La condición vigente de la persona en la fecha, con relación vigente; `null` si no tiene o el usuario no la ve. */
+  condicionDeLaFecha(trabajadorId: string, fecha: string): Promise<CondicionDeLaFecha | null>;
+  concepto(conceptoId: string): Promise<ConceptoDeNovedad | null>;
+  registradoEn(trabajadorId: string, fecha: string): Promise<RegistradoEnLaFecha>;
+}

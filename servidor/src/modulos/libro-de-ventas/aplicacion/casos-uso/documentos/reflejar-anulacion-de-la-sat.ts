@@ -54,22 +54,22 @@ export class ReflejarAnulacionDeLaSat {
   ): Promise<AnulacionDeDocumentoDeVentaDto> {
     const motivo = motivoDeAnulacionValido(peticion.motivo ?? MOTIVO_POR_OMISION);
     const { unidadDeTrabajo, publicadorEventos } = this.dependencias;
-    const salida = await unidadDeTrabajo.ejecutar(operador, () =>
-      this.reflejar(operador, peticion.documentoId, motivo),
-    );
-    const { id, destino, anulacion, periodo, fechaEmision } = salida.documento;
-    await publicadorEventos.publicar([
-      new DocumentoDeVentaAnulado({
-        documentoId: id,
-        empresaId: operador.empresaId,
-        destino,
-        fechaDeAnulacion: anulacion!.fecha,
-        periodo,
-        fechaDeEmision: fechaEmision,
-        liquidacion: [],
-      }),
-    ]);
-    return salida;
+    return unidadDeTrabajo.ejecutar(operador, async () => {
+      const salida = await this.reflejar(operador, peticion.documentoId, motivo);
+      const { id, destino, anulacion, periodo, fechaEmision } = salida.documento;
+      await publicadorEventos.publicar([
+        new DocumentoDeVentaAnulado({
+          documentoId: id,
+          empresaId: operador.empresaId,
+          destino,
+          fechaDeAnulacion: anulacion!.fecha,
+          periodo,
+          fechaDeEmision: fechaEmision,
+          liquidacion: [],
+        }),
+      ]);
+      return salida;
+    });
   }
 
   private async reflejar(

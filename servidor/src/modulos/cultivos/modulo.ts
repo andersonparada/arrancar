@@ -13,6 +13,7 @@ import { rutasDePlantaciones } from './composicion/plantaciones.js';
 import { rutasDePresupuesto } from './composicion/presupuesto.js';
 import { rutasDeCatalogosDeCultivos } from './composicion/catalogos.js';
 import { rutasDeLabores } from './composicion/labores.js';
+import { rutasDeAplicaciones } from './composicion/aplicaciones.js';
 import { configuracionDeCultivos } from './configuracion.js';
 // generador: importaciones
 
@@ -75,6 +76,12 @@ export const moduloCultivos: DefinicionModulo = {
       clave: 'cultivos.labores.cambiar-tarifa',
       descripcion: 'Fijar una tarifa de jornal distinta de la de la empresa al registrar una labor',
     },
+    { clave: 'cultivos.aplicaciones.ver', descripcion: 'Ver las aplicaciones de insumos y su registro fitosanitario' },
+    { clave: 'cultivos.aplicaciones.crear', descripcion: 'Registrar aplicaciones de insumos (salen de una bodega)' },
+    {
+      clave: 'cultivos.aplicaciones.anular',
+      descripcion: 'Anular aplicaciones de insumos (los insumos vuelven a la bodega)',
+    },
     { clave: 'cultivos.costos.ver', descripcion: 'Ver el dinero de los ciclos: presupuesto y costos' },
     // generador: permisos
   ],
@@ -93,6 +100,7 @@ export const moduloCultivos: DefinicionModulo = {
     rutasDePresupuesto(),
     rutasDeCatalogosDeCultivos(),
     rutasDeLabores(),
+    rutasDeAplicaciones(),
     // generador: rutas
   ]),
 };

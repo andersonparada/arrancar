@@ -120,6 +120,8 @@ export const movimientos = esquemaBancos.table(
      */
     moduloDeOrigen: text(),
     documentoDeOrigenId: uuid(),
+    /** Es el retiro de efectivo del módulo de origen: el flujo avisa que sus pagos salen en la fecha del retiro. */
+    esRetiroDeEfectivo: boolean().default(false).notNull(),
     /**
      * Intereses acreditados (H8): el interés bruto y el ISR que el banco retuvo; el `monto` es el neto (bruto - ISR).
      * Los dos juntos o ninguno, solo en notas de crédito. El inverso (un débito) no los copia: sale del reporte

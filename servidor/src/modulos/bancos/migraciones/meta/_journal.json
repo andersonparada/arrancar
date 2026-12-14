@@ -330,6 +330,27 @@
       "when": 1796822000077,
       "tag": "0046_multimoneda",
       "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1796857965736,
+      "tag": "0047_conceptos_de_planilla",
+      "breakpoints": true
+    },
+    {
+      "idx": 48,
+      "version": "7",
+      "when": 1796858220363,
+      "tag": "0048_retiro_de_efectivo_en_movimientos",
+      "breakpoints": true
+    },
+    {
+      "idx": 49,
+      "version": "7",
+      "when": 1796858229030,
+      "tag": "0049_grupos_de_planilla_del_flujo",
+      "breakpoints": true
     }
   ]
 }
