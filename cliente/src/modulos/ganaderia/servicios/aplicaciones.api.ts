@@ -26,6 +26,12 @@ export interface Aplicacion {
   motivoDeAnulacion: string | null;
 }
 
+/** Lo que sale de Inventarios con la aplicación: de qué bodega y cuánto (unidad base del artículo). */
+export interface DatosDeDescarga {
+  bodegaId: string;
+  cantidad: string;
+}
+
 /** Lo que se manda para una aplicación; sin días de retiro, el servidor usa los del producto. */
 export interface DatosDeAplicacion {
   animalId: string;
@@ -40,6 +46,8 @@ export interface DatosDeAplicacion {
   diasDeRetiroDeCarne: number | null;
   /** Identifica el intento: reenviarlo tras una caída de la señal no duplica la aplicación. */
   claveDeCaptura: string | null;
+  /** Sin ella la aplicación solo se registra; con ella descuenta del inventario en la misma operación. */
+  descarga: DatosDeDescarga | null;
 }
 
 export interface AplicacionRegistrada {

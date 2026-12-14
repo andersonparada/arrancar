@@ -1,8 +1,11 @@
 import { computed, ref, watch, type Ref } from 'vue';
 import { usarFormulario } from '@/modulos/core/composables/usar-formulario';
+import type { ProductoParaAplicar } from '../../servicios/catalogos.api';
 import { apiAplicaciones, type AplicacionRegistrada } from '../../servicios/aplicaciones.api';
 import type { Jornada } from '../../servicios/jornadas.api';
 import { usarCatalogos } from '../catalogos/usar-catalogos';
+import { textoDeDescuento } from '../descarga/edicion-de-descarga';
+import { usarReferenciasDeDescarga } from '../descarga/usar-referencias-de-descarga';
 import { animalEscrito, claveNueva, rotuloDeAnimalEnManga, type AnimalParaPesar } from '../pesos/captura-de-manga';
 import { usarSugerenciasDeManga } from '../pesos/usar-sugerencias-de-manga';
 import { aplicadaDeLaAplicacion } from './aplicaciones-de-la-manga';
@@ -110,6 +113,22 @@ function usarEleccionPorArete(
   return { aplicarAlEscrito, candidatos: sugerencias.candidatos };
 }
 
+/** Lo que se puede descontar de Inventarios con el producto elegido y la frase que lo explica al confirmar. */
+function usarDescuentoDeLaManga(edicion: Ref<EdicionDeAplicacion>, productos: Ref<ProductoParaAplicar[]>) {
+  const producto = computed(() => productos.value.find((p) => p.id === edicion.value.productoId));
+  const referencias = usarReferenciasDeDescarga({
+    bodegaId: () => edicion.value.descarga.bodegaId,
+    articuloId: () => producto.value?.articuloId ?? null,
+  });
+  const descuentoPara = (animales: number): string =>
+    textoDeDescuento(edicion.value.descarga, {
+      animales,
+      bodega: referencias.nombreDeBodega(edicion.value.descarga.bodegaId),
+      unidad: referencias.hay.value?.unidad ?? null,
+    });
+  return { producto, referencias, descuentoPara };
+}
+
 /**
  * La captura en serie de la manga de sanidad: se elige el producto una vez y cada arete se aplica con Intro; con un lote,
  * «aplicar a todo el lote» pone el producto a los que faltan, todos o ninguno.
@@ -121,21 +140,20 @@ export function usarCapturaDeSanidad(jornada: Ref<Jornada | null>, animalesDelLo
   const { edicion, claveDe } = usarEdicionDeLaManga(jornada);
   const lista = usarAplicacionesDeLaManga();
   const contexto: ContextoDeSanidad = { jornada, edicion, lista, formulario, claveDe };
-  const producto = computed(() => catalogos.productosParaAplicar.value.find((p) => p.id === edicion.value.productoId));
   const pendientes = usarPendientesDeSanidad(contexto, () => animalesDelLote.value);
+  const { producto, referencias, descuentoPara } = usarDescuentoDeLaManga(edicion, catalogos.productosParaAplicar);
   const aUno = usarAplicacionAUno(contexto, campo);
-
   return {
     ...lista,
     ...aUno,
     ...usarEleccionPorArete(campo, { jornada, delLote: () => animalesDelLote.value }, aUno.aplicarA),
-    ...usarAplicacionALote(contexto, { pendientes, producto }),
-    texto: campo.texto,
-    aviso: campo.aviso,
+    ...usarAplicacionALote(contexto, { pendientes, producto, descuentoPara }),
+    ...campo,
     edicion,
     enviando: formulario.enviando,
     errores: formulario.errores,
     productos: catalogos.productosParaAplicar,
+    referencias,
     pendientes,
     falta: computed(() => queFaltaParaAplicar(edicion.value)),
   };

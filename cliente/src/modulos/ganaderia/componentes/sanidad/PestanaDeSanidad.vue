@@ -9,6 +9,7 @@ import VentanaDeAplicacion from './VentanaDeAplicacion.vue';
 const props = defineProps<{ animalId: string }>();
 const s = usarSanidadDelAnimal(props.animalId);
 const ventana = reactive(s.ventana);
+const referencias = reactive(s.referencias);
 </script>
 
 <template>
@@ -21,6 +22,7 @@ const ventana = reactive(s.ventana);
   <VentanaDeAplicacion
     v-model="ventana.edicion"
     :productos="s.productos.value"
+    :referencias="referencias"
     :errores="ventana.errores"
     :enviando="ventana.enviando"
     @cerrar="ventana.edicion.abierta = false"

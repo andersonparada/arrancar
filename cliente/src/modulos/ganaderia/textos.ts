@@ -72,5 +72,9 @@ export const VENTANAS_GANADERIA = {
     titulo: 'En retiro',
     descripcion: 'Animales cuya leche no se entrega y cuya carne no se vende ni se consume todavía.',
   },
+  suministros: {
+    titulo: 'Alimento',
+    descripcion: 'El alimento que se da a cada lote: sale de la bodega y queda anotado con su fecha.',
+  },
   // generador: ventanas
 } as const;

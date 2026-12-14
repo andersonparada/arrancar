@@ -75,6 +75,7 @@ export class ConsultasDeCatalogosDeGanaderiaDrizzle implements ConsultasDeCatalo
         diasDeRetiroDeCarne: productosSanitarios.diasDeRetiroDeCarne,
         dosisSugerida: productosSanitarios.dosisSugerida,
         unidadDeDosis: productosSanitarios.unidadDeDosis,
+        articuloId: productosSanitarios.articuloId,
       })
       .from(productosSanitarios)
       .where(eq(productosSanitarios.activo, true))

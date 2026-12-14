@@ -1271,7 +1271,7 @@ Pesajes históricos y archivos de básculas: **no** en GA-1 (operación no impor
 | GAN-9c | Compras, Ventas y Bajas de ganado; ligar documentos; Pendientes (ventas sin documento, bajas sin soporte) | frontend | GAN-9, GAN-4c | — |
 | **INV-GA** (HECHO 2026-12-14) | Inventarios: destino `otro_modulo`, orden `registrar_salida_para_otro_modulo` idempotente, anular desde el origen. Decisiones abajo, en «INV-GA hecho» | backend | VCJ-3 en `main`, GAN-0d | — |
 | **GAN-10** (HECHO 2026-12-14) | Descarga de medicinas y alimento: aplicación con producto ligado a un artículo y suministro de alimento al lote (`suministros`: lote, fecha, artículo, cantidad, bodega, documento de inventario) **+ §22.4** | backend | INV-GA, GAN-7 | — |
-| GAN-10c | Bodega y cantidad en la aplicación; Suministro de alimento | frontend | GAN-10, GAN-7c | — |
+| **GAN-10c** (HECHO 2026-12-14) | Bodega y cantidad en la aplicación; Suministro de alimento | frontend | GAN-10, GAN-7c | — |
 | **GAN-AR** | Archivos: imagen y registro del fierro y documentos de respaldo, **todos** por `DocumentosProtegidos` con `recurso_dueno` (`ganaderia.fierros`, `ganaderia.documentos`; `buscarImagen` exige dueño nulo, así que la imagen del fierro va como documento y se sirve solo por la ruta del módulo). La descarga autoriza por la fila dueña dentro de la unidad de trabajo, con la RLS de §5 (documento → baja → animal → finca), y exige el `.ver` del dueño. PDF por qpdf (JavaScript, incrustados, acciones); fotos por `OptimizadorSharp` (WebP sin EXIF ni GPS); `limitarSubidas`, tope de tamaño y de páginas, auditoría `quitar`. Corrige `enviar-documento.ts`: `filename*` con RFC 5987, y mantiene `X-Content-Type-Options: nosniff` y una CSP `sandbox` en la descarga | backend | GAN-1, GAN-9 | revisión de `seguridad` |
 | GAN-ARc | Subir y ver los archivos | frontend | GAN-AR | — |
 | **GAN-12** | Conteo físico: `conteos`, `lineas_de_conteo`, `animales_contados`, actividad `conteo` en la jornada, cerrar con la foto del sistema, faltante a baja **+ §22.4** | backend | GAN-9 | — |
@@ -2030,3 +2030,27 @@ Descarga de medicinas y alimento desde Inventarios:
   (2) Al llegar GA-2, quitar `exigirConceptoDeGasto` para lo que se capitaliza. (3) GAN-10c (cliente): bodega y cantidad en la
   aplicación, Suministro de alimento, y mostrar la referencia de la salida. (4) Excel de suministros: no se hizo. (5) Un
   suministro no se corrige: se anula y se vuelve a registrar. (6) La conversión alimenticia (fase 2) leerá `suministros.kilos`.
+
+## GAN-10c hecho (2026-12-14, cliente)
+
+- **Aplicación con descuento.** En la ventana de aplicar de la ficha del animal y en la Manga de sanidad, si el producto está
+  ligado a un artículo y el usuario puede ver bodegas, aparece «Descontar de Inventarios (opcional)»: bodega y cantidad por
+  animal (en la unidad base del artículo; si puede ver existencias, dice cuánto hay en la bodega y la unidad). Sin bodega solo
+  se anota. Bodega y cantidad van juntas (error por campo). «Aplicar a todo el lote» suma al resumen de confirmación
+  «Se descontarán N unidad de la bodega X de Inventarios» (cantidad por animal x animales a aplicar). Al cambiar de producto
+  se conserva la bodega y se pide la cantidad de nuevo; con un producto sin artículo se limpia.
+- **Suministro de alimento.** Pantalla `Alimento` (`/ganaderia/alimento`, Operación, sin Excel, permiso `ganaderia.suministros.ver`):
+  lista con filtro por lote (acepta `?loteId=`), tarjetas con fecha, cantidad, kilos y bodega, y anulación con motivo que
+  explica que lo descontado vuelve a la bodega. «Dar alimento» (`.crear`): lote abierto, fecha, bodega, alimento elegido de lo que
+  hay en esa bodega (artículo y lote de inventario), cantidad, kilos totales opcionales y observaciones; antes de guardar muestra
+  una frase con qué se da, a qué lote y de qué bodega sale. La ficha del lote tiene el botón «Alimento del lote».
+- **Servidor (cambio mínimo).** `GET /ganaderia/catalogos` devuelve `articuloId` en cada producto sanitario, para saber en el
+  cliente si ofrecer el descuento sin adivinar reglas.
+- **Decisiones.** (1) Las bodegas y existencias se leen de `/inventarios/bodegas` y `/inventarios/existencias` (como Cultivos),
+  con sus permisos: sin ellos no se ofrece el descuento y la ventana de alimento explica qué permiso falta. (2) El concepto
+  de gasto no se pide en pantalla: lo propone el artículo y, si no lo tiene, el servidor rechaza con su mensaje. (3) Un
+  suministro no se corrige: se anula y se vuelve a registrar (se dice en la ventana de anular).
+- **Pendiente.** (1) Un catálogo de bodegas y existencias propio de Ganadería (como `GET /ganaderia/catalogos`) para quien no
+  tiene permisos de Inventarios. (2) Mostrar en la sanidad del animal y en la lista de la manga la bodega y la cantidad
+  descontadas (hoy solo se sabe que hubo descarga). (3) Elegir el concepto de gasto en pantalla si GA-2 lo exige. (4) Pruebas
+  de componentes y de navegador de las pantallas nuevas (solo hay pruebas de la lógica pura).

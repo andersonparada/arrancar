@@ -24,6 +24,8 @@ export interface ProductoParaAplicar extends OpcionDeCatalogo {
   diasDeRetiroDeCarne: number;
   dosisSugerida: string | null;
   unidadDeDosis: string | null;
+  /** El artículo de Inventarios ligado; sin él, la aplicación no descuenta de una bodega. */
+  articuloId: string | null;
 }
 
 /** Lo que Ganadería ofrece para elegir sin pedir los permisos de Empresas, Terceros ni Inventarios. */
