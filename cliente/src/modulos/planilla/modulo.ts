@@ -1,4 +1,4 @@
-import { Building2, ListChecks, Users } from 'lucide-vue-next';
+import { Briefcase, Building2, ListChecks, Users } from 'lucide-vue-next';
 import type { DefinicionModuloCliente } from '@/modulos/core/tipos';
 import { NOMBRE_PLANILLA } from './textos';
 import { UsersRound } from 'lucide-vue-next';
@@ -40,6 +40,32 @@ export const moduloPlanilla: DefinicionModuloCliente = {
       component: () => import('./paginas/DatosPatronales.vue'),
       meta: { permiso: 'planilla.datos-patronales.ver', titulo: VENTANAS_PLANILLA.datosPatronales.titulo },
     },
+    {
+      path: '/planilla/puestos',
+      name: 'planilla.puestos',
+      component: () => import('./paginas/ListaDePuestos.vue'),
+      meta: { permiso: 'planilla.puestos.ver', titulo: VENTANAS_PLANILLA.puestos.titulo },
+    },
+    {
+      path: '/planilla/puestos/nuevo',
+      name: 'planilla.puestos.nuevo',
+      component: () => import('./paginas/FormularioDePuesto.vue'),
+      meta: { permiso: 'planilla.puestos.crear', titulo: VENTANAS_PLANILLA.puestos.nuevo },
+    },
+    {
+      path: '/planilla/puestos/:puestoId',
+      name: 'planilla.puestos.ficha',
+      component: () => import('./paginas/FichaDePuesto.vue'),
+      props: true,
+      meta: { permiso: 'planilla.puestos.ver', titulo: VENTANAS_PLANILLA.puestos.titulo },
+    },
+    {
+      path: '/planilla/puestos/:puestoId/editar',
+      name: 'planilla.puestos.editar',
+      component: () => import('./paginas/FormularioDePuesto.vue'),
+      props: true,
+      meta: { permiso: 'planilla.puestos.editar', titulo: VENTANAS_PLANILLA.puestos.editar },
+    },
     // generador: rutas
   ],
   menu: [
@@ -68,6 +94,13 @@ export const moduloPlanilla: DefinicionModuloCliente = {
           icono: Building2,
           seccion: 'administracion',
           permiso: 'planilla.datos-patronales.ver',
+        },
+        {
+          titulo: VENTANAS_PLANILLA.puestos.titulo,
+          ruta: '/planilla/puestos',
+          icono: Briefcase,
+          seccion: 'administracion',
+          permiso: 'planilla.puestos.ver',
         },
         // generador: menu
       ],
