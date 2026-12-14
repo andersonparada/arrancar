@@ -6,6 +6,7 @@ import {
   CampanaNoAbiertaEnElMes,
   CargoDeDepreciacionRepetido,
   CargoInvalido,
+  CargoMayorQueLaDepreciacion,
   DepreciacionNoDisponible,
 } from '../../../dominio/errores-de-cargos.js';
 import {
@@ -24,6 +25,9 @@ import type {
 } from '../../puertos/cargos-de-depreciacion.js';
 import type { RepositorioCiclos } from '../../puertos/repositorio-ciclos.js';
 import { cicloAbiertoParaLabores } from '../labores/dependencias-de-labores.js';
+
+const nombreDe = (activo: DatosDelActivo): string => `${activo.codigo} · ${activo.descripcion}`;
+const minuscula = (texto: string): string => texto.charAt(0).toLowerCase() + texto.slice(1);
 
 /** Lo que sale de revisar un cargo pedido: sus datos, el ciclo bloqueado (si hay) y el activo. */
 export interface CargoPreparado {
@@ -67,8 +71,10 @@ export class PreparadorDeCargo {
     const cicloId = ciclo?.id.valor ?? null;
     const { mes } = contexto;
     if (await this.piezas.repositorio.existeVigente({ activoFijoId: activo.activoId, mes, cicloId }))
-      throw new CargoDeDepreciacionRepetido();
-    const montoCentavos = await this.monto({ depreciacion, pedido, mes });
+      throw new CargoDeDepreciacionRepetido(
+        `${nombreDe(activo)}: ya tiene cargada su depreciación de ese mes en ese destino.`,
+      );
+    const montoCentavos = await this.monto({ activo, depreciacion, pedido, mes });
     const rubroId = await this.rubro({ activo, pedido });
     const forma = pedido.monto === null ? 'automatica' : 'manual';
     const { localidadId, fecha } = contexto;
@@ -119,14 +125,27 @@ export class PreparadorDeCargo {
     return cicloAbiertoParaLabores(this.piezas.ciclos, abierta.cicloId);
   }
 
-  private async monto(entrada: { depreciacion: DepreciacionDelActivo; pedido: CargoSolicitado; mes: string }) {
-    const { depreciacion, pedido, mes } = entrada;
+  private async monto(entrada: {
+    activo: DatosDelActivo;
+    depreciacion: DepreciacionDelActivo;
+    pedido: CargoSolicitado;
+    mes: string;
+  }) {
+    const { activo, depreciacion, pedido, mes } = entrada;
     const cargadoCentavos = await this.piezas.repositorio.cargadoVigente({ activoFijoId: depreciacion.activoId, mes });
-    return montoACargar({
-      depreciacionCentavos: depreciacion.montoCentavos,
-      cargadoCentavos,
-      pedidoCentavos: pedido.monto === null ? null : aCentavos(pedido.monto),
-    });
+    try {
+      return montoACargar({
+        depreciacionCentavos: depreciacion.montoCentavos,
+        cargadoCentavos,
+        pedidoCentavos: pedido.monto === null ? null : aCentavos(pedido.monto),
+      });
+    } catch (error) {
+      if (error instanceof CargoDeDepreciacionRepetido)
+        throw new CargoDeDepreciacionRepetido(`${nombreDe(activo)}: ${minuscula(error.message)}`);
+      if (error instanceof CargoMayorQueLaDepreciacion)
+        throw new CargoMayorQueLaDepreciacion(`${nombreDe(activo)}: ${minuscula(error.message)}`);
+      throw error;
+    }
   }
 
   /** El rubro elegido (activo) o el de la plantación («Otros») o la maquinaria («Preparación de tierra»). */

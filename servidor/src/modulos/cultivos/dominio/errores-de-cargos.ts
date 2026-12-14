@@ -36,8 +36,8 @@ export class CargoDeDepreciacionRepetido extends ReglaDeNegocioInfringida {
 export class CargoMayorQueLaDepreciacion extends ReglaDeNegocioInfringida {
   readonly codigo = 'cargo_mayor_que_la_depreciacion';
 
-  constructor() {
-    super('Lo cargado de ese activo en el mes no puede pasar de su depreciación del mes.');
+  constructor(mensaje = 'Lo cargado de ese activo en el mes no puede pasar de su depreciación del mes.') {
+    super(mensaje);
   }
 }
 

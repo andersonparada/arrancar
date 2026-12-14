@@ -6,6 +6,7 @@ import {
   cuantosNoSePueden,
   datosDeCargos,
   decisionesDeLaPropuesta,
+  montoFijo,
   faltaParaCargar,
   totalACargar,
 } from './edicion-de-cargos';
@@ -83,5 +84,36 @@ describe('edición de cargos por depreciación', () => {
     const ninguno = edicionCon();
     for (const decision of Object.values(ninguno.decisiones)) decision.incluir = false;
     expect(faltaParaCargar(ninguno, propuesta)).toMatch(/Marque/);
+  });
+
+  it('la plantación se carga completa: no deja escribir un monto menor y no lo manda', () => {
+    expect(montoFijo(propuesta.renglones[1]!)).toBe(true);
+    expect(faltaParaCargar(edicionCon({ a2: '100' }), propuesta)).toMatch(/PL-1.*se carga completa/);
+    expect(datosDeCargos(edicionCon(), propuesta).cargos[1]).toMatchObject({ activoFijoId: 'a2', monto: null });
+  });
+
+  it('una maquinaria con un cargo parcial no se marca de entrada; la plantación con cargo parcial no se puede cargar', () => {
+    const parcial = {
+      ...propuesta,
+      renglones: [
+        renglon({ cargado: '200.00', pendiente: '300.00' }),
+        renglon({
+          activoFijoId: 'a2',
+          destino: 'campana',
+          cargado: '200.00',
+          pendiente: '300.00',
+          motivoDeNoCarga: 'campana_ya_cargada',
+        }),
+      ],
+    };
+    const decisiones = decisionesDeLaPropuesta(parcial);
+    expect(decisiones.a1!.incluir).toBe(false);
+    expect(decisiones.a2!.incluir).toBe(false);
+    const edicion = { ...cargosNuevos('loc'), mes: '2026-11', decisiones };
+    expect(faltaParaCargar(edicion, parcial)).toMatch(/Marque/);
+    edicion.decisiones.a1!.incluir = true;
+    expect(datosDeCargos(edicion, parcial).cargos).toEqual([
+      { activoFijoId: 'a1', cicloId: null, rubroId: 'r1', monto: null },
+    ]);
   });
 });

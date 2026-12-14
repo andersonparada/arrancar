@@ -29,7 +29,7 @@ export interface CargoDeDepreciacion {
 }
 
 export type MotivoDeNoCarga =
-  'mes_sin_cerrar' | 'sin_depreciacion' | 'ya_cargada' | 'campana_no_abierta_en_el_mes' | null;
+  'mes_sin_cerrar' | 'sin_depreciacion' | 'ya_cargada' | 'campana_no_abierta_en_el_mes' | 'campana_ya_cargada' | null;
 
 /** Un activo de la localidad con su depreciación del mes y adónde se cargaría. */
 export interface RenglonDePropuesta {

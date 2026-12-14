@@ -13,6 +13,8 @@ export const MOTIVOS_DE_NO_CARGA: Record<Exclude<MotivoDeNoCarga, null>, string>
   mes_sin_cerrar: 'Activos fijos todavía no cerró la depreciación de este mes. Ciérrela allá y vuelva.',
   sin_depreciacion: 'No tiene depreciación en este mes.',
   ya_cargada: 'Ya se cargó completa en este mes.',
+  campana_ya_cargada:
+    'Una plantación tiene un solo destino (su campaña) y ya tiene un cargo parcial. Para cargarla completa, anule ese cargo y cárguela de nuevo.',
   campana_no_abierta_en_el_mes:
     'No hay una campaña abierta de esta plantación en ese mes: la depreciación queda como gasto.',
 };

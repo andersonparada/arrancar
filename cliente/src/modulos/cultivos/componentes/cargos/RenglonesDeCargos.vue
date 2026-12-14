@@ -37,7 +37,8 @@ const decisiones = defineModel<Record<string, DecisionDeCargo>>({ required: true
       {{ cuantosNoSePueden(propuesta) }} activo(s) no se pueden cargar todavía; cada uno dice por qué.
     </p>
     <p class="text-xs text-tierra-500">
-      Para repartir un activo entre varios destinos, cargue una parte (escriba el monto) y repita con el resto.
+      Para repartir una maquinaria entre varios destinos, cargue una parte (escriba el monto) y repita con el resto y
+      otro destino. Las plantaciones se cargan completas.
     </p>
   </section>
 </template>

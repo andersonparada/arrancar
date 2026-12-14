@@ -36,14 +36,24 @@ export const cargosNuevos = (localidadId: string | null): EdicionDeCargos => ({
 export const sePuedeCargar = (renglon: RenglonDePropuesta): boolean =>
   renglon.motivoDeNoCarga === null && Number(renglon.pendiente) > 0;
 
-/** Lo que se marca de entrada: todo lo que se puede cargar, por todo lo pendiente y con el rubro que ofrece el servidor. */
+/**
+ * Una maquinaria que ya tiene un cargo parcial en el mes: ese destino (casi seguro la bolsa) ya está usado, así que no
+ * se marca de entrada; el usuario la marca y elige otro destino si quiere repartir el resto.
+ */
+export const tieneCargoParcial = (renglon: RenglonDePropuesta): boolean =>
+  renglon.destino === 'bolsa' && Number(renglon.cargado) > 0;
+
+/** La plantación solo tiene un destino (su campaña): se carga completa, no se puede repartir. */
+export const montoFijo = (renglon: RenglonDePropuesta): boolean => renglon.destino === 'campana';
+
+/** Lo que se marca de entrada: lo que se puede cargar y no tiene ya un cargo parcial, con el rubro del servidor. */
 export function decisionesDeLaPropuesta(propuesta: PropuestaDeCargos | null): Record<string, DecisionDeCargo> {
   const renglones = propuesta?.renglones ?? [];
   return Object.fromEntries(
     renglones.map((renglon) => [
       renglon.activoFijoId,
       {
-        incluir: sePuedeCargar(renglon),
+        incluir: sePuedeCargar(renglon) && !tieneCargoParcial(renglon),
         monto: renglon.pendiente,
         cicloId: null,
         rubroId: renglon.rubroId,
@@ -68,6 +78,8 @@ function problemaDelActivo(renglon: RenglonDePropuesta, decision: DecisionDeCarg
   const nombre = `${renglon.activoCodigo} · ${renglon.activoDescripcion}`;
   if (monto === null || monto <= 0)
     return `${nombre}: escriba el monto en quetzales, mayor que cero y con hasta dos decimales.`;
+  if (montoFijo(renglon) && monto !== centavosDe(renglon.pendiente))
+    return `${nombre}: una plantación se carga completa a su campaña (${formatearMonto(renglon.pendiente)}).`;
   if (monto > (centavosDe(renglon.pendiente) ?? 0))
     return `${nombre}: el monto pasa de lo pendiente (${formatearMonto(renglon.pendiente)}).`;
   if (!decision.rubroId) return `${nombre}: elija el rubro al que se carga la depreciación.`;
@@ -97,7 +109,10 @@ export function datosDeCargos(edicion: EdicionDeCargos, propuesta: PropuestaDeCa
       activoFijoId: renglon.activoFijoId,
       cicloId: renglon.destino === 'bolsa' ? decision.cicloId : null,
       rubroId: decision.rubroId,
-      monto: centavosDe(decision.monto) === centavosDe(renglon.pendiente) ? null : decision.monto.trim(),
+      monto:
+        montoFijo(renglon) || centavosDe(decision.monto) === centavosDe(renglon.pendiente)
+          ? null
+          : decision.monto.trim(),
     })),
   };
 }
