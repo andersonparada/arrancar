@@ -1476,7 +1476,7 @@ Componentes: `CamposDePuesto`, `CamposDeCuadrilla`, `VentanaDeAplicarPuesto` [§
 | PL-0c | Adenda a `diseno-cultivos.md` (§4.2 **y §21.8**: vínculo `jornaleros.trabajador_id`, cuadrilla en la labor) y a `diseno-ganaderia.md` (§21.8: trabajadores y cuadrillas en la jornada, orden `ganaderia.jornales_del_periodo`) | arquitecto | — | P-11 |
 | **PL-1** | `datos_patronales` (**con `estado_de_inscripcion`** [§22] y el aviso de empresa no inscrita, C4), **`fiestas_locales`** (CRUD, alcance, Excel, auditoría permanente) [§22], `conceptos` (semilla con bonificación, séptimo y asueto de sistema [§22]), `conceptos_base`, `dominio/naturalezas.ts` con la matriz corregida (C1, C5, C6, `cancela_provision`), semilla perezosa, CRUD, ajuste de afectaciones con permiso y auditoría permanente (`0004 --custom`), Excel sin afectaciones (S9) | backend | PL-0a, PL-0e | P-1, P-8 |
 | **PL-2** | Fórmula acotada: analizador, evaluador, ciclos, `ProbarFormula` (dominio puro y ruta) con los controles de S8 | backend | PL-1 | — |
-| PL-1c | Conceptos (lista, formulario con editor de fórmula y «Probar»), Datos patronales | frontend | PL-1, PL-2 | — |
+| PL-1c **(hecho 2026-12-14, §25)** | Conceptos (lista, formulario con editor de fórmula y «Probar»), Datos patronales **y Fiestas locales dentro de Datos patronales** [§22]. Decisiones: el tipo sale de la naturaleza elegida; el ajuste de afectaciones es una ventana aparte con resumen y motivo; «Probar» pide solo los datos que la fórmula usa; los datos patronales piden solo lo que corresponde al estado de la inscripción | frontend | PL-1, PL-2 | — |
 | **PL-PU** [§21] | `puestos` (**con `clase_de_trabajo` y `tipo_de_contrato`** [§22]), `conceptos_de_puesto` (§21.3): CRUD, conceptos de oficio por tipo de pago, reglas de conceptos admitidos (sin especie, ISR, descuentos **ni conceptos de sistema** [§22]; bonificación, séptimo y asueto solo de lectura), aviso `puesto_bajo_minimo` y `periodo_de_pago_mayor_al_legal`, montos con `montos.ver` en el proyector, auditoría permanente, Excel | backend | PL-1 | — |
 | PL-PUc [§21] | Puestos (lista, formulario con conceptos por omisión, ficha con quiénes lo ocupan) | frontend | PL-PU, PL-1c | — |
 | **PL-3** | `trabajadores` (DPI opcional y `datos_incompletos` [§21.5], **sexo obligatorio, municipio de vecindad, declaración de mayoría de edad con su privilegio por columna, función `posibles_duplicados`, sin cuenta sin DPI** [§22], cuenta con fecha de cambio; `cuenta_id` y FK compuesta a Terceros), `relaciones_laborales` (**`fecha_de_fin_estimada`, avisos `relacion_sin_actividad` y `relacion_vencida`** [§22]), `condiciones` (**con `puesto_id`, `nombre_del_puesto`, `tipo_de_pago` y `ajustada`; copia del puesto** [§21.2]), `conceptos_de_condicion` (alcance copiado, `del_puesto`), `grupos_de_pago` (y accesos si P-7 = b); casos de uso de §6 con su auditoría (S1); **alta rápida** por la orden de PL-0f; **`AplicarPuestoACondiciones`** [§21.2]; alcance por localidad (y grupo); **proyector de DTO y prueba de contrato de `montos.ver`** (S6); función `tercero_con_trabajador_activo`; Excel con el puesto por nombre (S9) | backend | PL-1, PL-0d, **PL-PU, PL-0f** | P-15 (§21.10); revisión de `seguridad` del paso (alta sin DPI y aplicar en lote) |
@@ -3335,3 +3335,53 @@ y el valor del diseño es el predeterminado).
   `planilla_provision_indemnizacion_sin_cifra`, que dice qué cifra cargar o que se puede poner la configuración en «ninguna».
 - **Aún no**: agregar o quitar trabajadores a mano de una planilla, `jornadas_sin_repartir` (PL-CU), la revisión del mes
   declarado al IGSS (PL-10) y validar con el contador la ventana de días de la misma suspensión.
+
+## 25. PL-1c programado (2026-12-14)
+
+Pantallas de Conceptos, Datos patronales y Fiestas locales (cliente, sin cambios en el servidor).
+
+- **Menú** (sección Administración, cada una con su permiso `.ver`): «Conceptos» y «Datos patronales». Las fiestas locales no tienen
+  entrada propia: son una sección de Datos patronales, visible solo con `planilla.fiestas-locales.ver` (así el usuario sin ese permiso
+  no dispara una consulta que el servidor rechaza). Excel de conceptos y de fiestas con `AccionesDeIntercambio`.
+- **Conceptos, lista**: tarjetas ordenadas como el recibo (ingresos, descuentos, aportes patronales, provisiones; luego «lugar en el
+  recibo» y nombre), con buscador (código, nombre y nombre del recibo, sin importar tildes), filtro por tipo y «Ver inactivos».
+  Marcas: «De ley» (concepto de sistema), «Afectaciones ajustadas» y «Depende del IGSS» (la fórmula usa `afiliado_igss`, S8.8). Los de
+  sistema no se eliminan (sin botón); eliminar pide confirmación y, si el servidor lo rechaza por uso, el aviso indica inactivarlo.
+- **Conceptos, formulario en página** (`FormularioDeConcepto`, `CamposDeConcepto`, `CamposDeCalculoDeConcepto`): la **naturaleza** se
+  elige en un selector agrupado por tipo y el **tipo se deduce** de ella (menos clics y sin combinaciones incoherentes; el servidor
+  valida igual). No se ofrecen las naturalezas que solo pone el motor. Solo se piden los datos que la forma de calcular necesita
+  (`camposQueAplican`); lo demás se manda vacío. La base «suma de conceptos» es una lista de casillas con los otros conceptos (por
+  nombre). Un concepto de sistema muestra un aviso y solo deja cambiar nombre, código, lugar en el recibo, impresión y activo.
+  El orden en el recibo se propone de diez en diez después del último.
+- **Editor de fórmula** (`EditorDeFormula`, `PanelDePruebaDeFormula`; lógica en `edicion-de-formula.ts`): texto con contador de 300
+  caracteres, botones de funciones (`min`, `max`, `redondear`, `si`) y tres selectores que agregan un dato del motor, una cifra de ley
+  (`param.*`) o el código de otro concepto. «Probar fórmula» (también con Enter) manda la fórmula sin datos: el servidor responde qué
+  datos usa y la pantalla los pide uno por uno (con su explicación); la siguiente prueba da el resultado en quetzales. Los errores del
+  analizador (con su posición), de división entre cero, de resultado inválido y del límite de 30 pruebas por minuto se muestran tal
+  cual bajo el editor. Nunca se prueba con un trabajador real. Si la fórmula usa `afiliado_igss`, se sugiere probar con 1 y con 0.
+  Enter dentro del editor no envía el formulario del concepto.
+- **Afectaciones**: la tarjeta «Qué afecta este concepto» (solo en edición) lista las seis bases con Sí/No, el motivo del ajuste y las
+  `advertencias` fijas que manda el servidor. «Ajustar» (permiso `planilla.conceptos.ajustar-afectaciones`, oculto en los de sistema)
+  abre una ventana con seis interruptores y el motivo (10 a 300, con contador); quitar la cuota del IGSS muestra el texto del
+  Reglamento (Acuerdo 1421, art. 4); antes de enviar se confirma con un resumen de lo que pasa a contar o deja de contar y que queda en
+  la bitácora. Al ajustar, solo se reemplaza el concepto de la tarjeta: lo escrito en el formulario no se pierde.
+- **Datos patronales**: formulario de una sola tarjeta. Según el estado de la inscripción pide el número patronal y la fecha de
+  inscripción (inscrita), la fecha de trámite (en trámite) o nada (no inscrita); sin INTECAP pide el motivo. Los avisos de la empresa
+  que manda el servidor (`avisos`) salen arriba, en un recuadro amarillo. Al pasar de inscrita o en trámite a **no inscrita** se pide
+  confirmar, porque desaparece el IGSS laboral de los recibos y hay que recalcular las planillas sin aprobar. Sin el permiso de editar,
+  el formulario queda desactivado y sin botón.
+- **Fiestas locales** (`SeccionDeFiestasLocales`): tarjetas por localidad y nombre; la ventana pide la localidad (selector por nombre
+  con las localidades de Empresas, solo si el usuario tiene `empresas.localidades.ver`; si no, conserva la de la fiesta), el nombre, si
+  se repite cada año (mes y día) o es de una sola fecha, y «solo medio día». El mes se ofrece en orden de calendario, no alfabético.
+- **Pruebas** (`*.prueba.ts`, 41 en Planilla del cliente): edición de conceptos, filtros y orden, edición y prueba de fórmulas,
+  datos patronales, fiestas locales y una prueba de contrato que compara el catálogo de naturalezas del cliente con la matriz de
+  `servidor/.../dominio/naturalezas.ts` (mismas claves, mismo tipo, mismas «solo de sistema»).
+- **Pendiente**:
+  - Un endpoint `GET /planilla/conceptos/naturalezas` que entregue el catálogo (clave, tipo, nombre, si es de sistema) quitaría la
+    copia del cliente; mientras tanto la prueba de contrato avisa si se separan.
+  - La lista de variables y cifras de ley del editor de fórmula también está copiada (`vocabulario-de-formula.ts`); si soporte agrega
+    una clave de parámetro, hay que sumarla ahí (el servidor la acepta igual).
+  - Datos patronales no muestra el aviso «no inscrita con trabajadores activos» más allá del que ya manda el servidor (PL-3 lo afina).
+  - Falta el aviso `localidad_sin_fiesta_local` (lo trae el servidor cuando exista) y el uso del concepto en condiciones (PL-3c).
+  - Probar en el navegador de punta a punta (`pruebas-qa`): editor de fórmula en el celular, el selector agrupado de naturalezas y la
+    ventana de ajuste.
