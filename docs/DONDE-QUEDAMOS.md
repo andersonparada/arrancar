@@ -60,6 +60,17 @@ Actualizado: **2026-11-23** (noche). El usuario pidió seguir mañana. Si otra s
 - **Recomendaciones aceptadas en todos los puntos:** Cuentas por cobrar y Ventas (VC-P1 a VC-P24), Contabilidad (CT-P1 a
   CT-P18), Bancos aprobaciones y tarjeta (§16) y Parcelas (PA-1 a PA-19).
 
+**2026-12-14 — se retoma tras la pausa (la sesión anterior se cerró y sus flujos se detuvieron).**
+- **Integración en curso** (`.claude/worktrees/integracion`): MM al día 2 (`-44d-1`), CU-5 (`097-3`), CU-5c (`7f7-3`), CU-6
+  (`7f7-5`), GAN-8 (`357-2`) y GAN-9a (`357-10`). Suite s35 corriendo; si sale en verde, a main.
+- **GAN-6c** (`worktree-wf_511bad1e-357-1`): chocaba con GAN-7c en la Manga; resuelto a mano en su worktree (commit `9c1693f1`:
+  la Manga elige actividad y la de sanidad la fija, estado compartido); en revisión de Opus. Se une en la tanda siguiente.
+- **Flujo `wf_b99a8ebb-1f4`** (guion en `workflows/scripts/arrancar-tanda-2026-12-14-wf_b99a8ebb-1f4.js`; hallazgos abiertos en
+  `herramientas/abiertos-2026-12-14.json`): corrige CU-5d, CU-6c, CU-6d (antes, contador y representante deciden el traslado de
+  costo de la división), GAN-8c, GAN-9 y MM-B2b; programa CU-5dc, CU-6b, CU-6bc, CU-6dc, CU-7, CU-7c; GAN-9c, GAN-5d, GAN-12,
+  GAN-12c, INV-GA, GAN-10, GAN-10c; PL-0ac, PL-1c, PL-PUc, PL-3c, PL-6c, PL-7, PL-1b, PL-9, PL-9c, PL-8, PL-8c, PL-10,
+  PL-10c, PL-FT, PL-FTc. Hasta 7 agentes pesados a la vez. Si se corta, reanudar con `resumeFromRunId`.
+
 **2026-12-09 23:05 — pausa hasta mañana. `main` en `0907e642` + docs.** Para retomar:
 - **Planilla completa (PL-0a..PL-6, PL-CR) YA ESTÁ EN MAIN** (suite: servidor 15873, cliente 4447, generador 46; 6 archivos por
   memoria compartida pasan solos; S15 clasifica los lectores de Cuentas por cobrar). Siguiente: lanzar PL-1b, PL-FT y PL-FTc (§23.5). Bajos de PL-CR a anotar: escala del art. 67 sin líneas previas
