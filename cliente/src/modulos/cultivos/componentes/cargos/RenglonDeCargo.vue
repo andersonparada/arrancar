@@ -46,7 +46,7 @@ const motivo = () => (props.renglon.motivoDeNoCarga ? MOTIVOS_DE_NO_CARGA[props.
       Ya tiene un cargo este mes. Para cargar el resto elija un destino distinto del que ya usó (si ya fue a la bolsa
       común, elija un ciclo).
     </p>
-    <div v-else-if="decision.incluir" class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
+    <div v-if="!motivo() && decision.incluir" class="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
       <CampoTexto
         v-model="decision.monto"
         etiqueta="Monto a cargar (Q)"

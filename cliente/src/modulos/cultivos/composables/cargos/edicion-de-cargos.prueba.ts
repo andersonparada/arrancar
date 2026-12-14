@@ -116,4 +116,16 @@ describe('edición de cargos por depreciación', () => {
       { activoFijoId: 'a1', cicloId: null, rubroId: 'r1', monto: null },
     ]);
   });
+
+  it('con un cargo parcial acepta el ciclo y el monto elegidos y los manda', () => {
+    const parcial: PropuestaDeCargos = {
+      ...propuesta,
+      renglones: [renglon({ cargado: '200.00', pendiente: '300.00' })],
+    };
+    const edicion = { ...cargosNuevos('loc'), mes: '2026-11', decisiones: decisionesDeLaPropuesta(parcial) };
+    expect(edicion.decisiones.a1!.incluir).toBe(false);
+    edicion.decisiones.a1 = { incluir: true, monto: '100.00', cicloId: 'c9', rubroId: 'r1' };
+    expect(faltaParaCargar(edicion, parcial)).toBeNull();
+    expect(datosDeCargos(edicion, parcial).cargos[0]).toMatchObject({ cicloId: 'c9', monto: '100.00' });
+  });
 });
