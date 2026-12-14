@@ -6,6 +6,7 @@ import { DivisionDeCiclo } from '../../../dominio/division-de-ciclo.js';
 import { ParcelaConLabores } from '../../../dominio/errores-de-labores.js';
 import { presupuestoProporcional } from '../../../dominio/presupuesto-proporcional.js';
 import type { DivisionDto, SolicitudDeDivision, VistaDeDivisiones } from '../../dto/division.dto.js';
+import { SinPermisoParaCopiarPresupuesto } from '../../errores-de-costos.js';
 import { exigirCostos } from '../asignaciones/dependencias-de-asignaciones.js';
 import { comprobarAsociadosDelPrincipal } from '../ciclos/comprobar-asociados-del-principal.js';
 import { cicloExistente, pedidoDeAreaDe } from '../ciclos/dependencias-de-ciclos.js';
@@ -51,6 +52,7 @@ export class DividirCiclo {
    * `copiarPresupuesto` el ciclo nuevo recibe también la parte proporcional del presupuesto de los meses que faltan
    * (Prototype, como `CopiarPresupuesto`); el presupuesto del origen no cambia.
    * @throws SinPermisoDeCostos si el operador no ve costos.
+   * @throws SinPermisoParaCopiarPresupuesto si pide copiar el presupuesto sin poder editar ciclos.
    * @throws RecursoNoEncontrado si el ciclo, el destino o una parcela no existen o el operador no los ve.
    * @throws CicloNoDivisible, CicloConCosechas, DivisionAnteriorAlCosto, DivisionInvalida, ParcelaConLabores,
    *   CicloConAsociadosAbiertos o AreaSembradaMayorQueUtil si no se puede dividir así.
@@ -64,6 +66,7 @@ export class DividirCiclo {
     const { cicloId, solicitud } = entrada;
     return unidadDeTrabajo.ejecutar(operador, async () => {
       exigirCostos(entrada.vista);
+      if (solicitud.copiarPresupuesto && !entrada.vista.puedeEditarCiclos) throw new SinPermisoParaCopiarPresupuesto();
       const origen = await cicloExistente(ciclos, cicloId);
       exigirDivisible(origen);
       await this.comprobarDestino(solicitud.destinoId);

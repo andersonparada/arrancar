@@ -35,14 +35,26 @@ export function pestanasDeCiclo({
 const usarCiclo = (cicloId: string) =>
   usarCarga(() => apiCiclos.obtener(cicloId), null as Ciclo | null, 'No se pudo cargar el ciclo.');
 
+/** El presupuesto y los costos (solo con `costos.ver`) y cómo pedirlos de nuevo junto con la ficha: dividir o deshacer mueve dinero entre ciclos. */
+function usarDineroDelCiclo(entrada: { cicloId: string; veCostos: boolean; recargarFicha: () => Promise<void> }) {
+  const { cicloId, veCostos, recargarFicha } = entrada;
+  const presupuesto = veCostos ? usarPresupuesto(cicloId) : null;
+  const costos = veCostos ? usarCostosDelCiclo(cicloId) : null;
+  const recargarTodo = async () => {
+    await Promise.all([recargarFicha(), presupuesto?.cargar(), costos?.cargar()]);
+  };
+  return { presupuesto, costos, recargarTodo };
+}
+
 /** La ficha de un ciclo: sus datos, su resumen, su presupuesto, sus divisiones y registrar la siembra, dividirlo o anularlo. */
 export function usarFichaDeCiclo(cicloId: string) {
   const sesion = usarSesion();
   const { datos: ciclo, cargando, fallo, cargar } = usarCiclo(cicloId);
-  const divisiones = usarDivisiones(cicloId, ciclo, cargar);
   const [veCostos, veLabores, veAplicaciones] = ['costos', 'labores', 'aplicaciones'].map((clave) =>
     sesion.puede(`cultivos.${clave}.ver`),
   ) as [boolean, boolean, boolean];
+  const { presupuesto, costos, recargarTodo } = usarDineroDelCiclo({ cicloId, veCostos, recargarFicha: cargar });
+  const divisiones = usarDivisiones(cicloId, ciclo, recargarTodo);
 
   return {
     ciclo,
@@ -54,9 +66,9 @@ export function usarFichaDeCiclo(cicloId: string) {
     abierto: computed(() => ciclo.value?.estado === 'planificado' || ciclo.value?.estado === 'en_curso'),
     acciones: usarAccionesDeCiclo(ciclo, cargar),
     divisiones,
-    presupuesto: veCostos ? usarPresupuesto(cicloId) : null,
+    presupuesto,
     labores: veLabores ? usarLabores(cicloId) : null,
     aplicaciones: veAplicaciones ? usarAplicaciones(cicloId) : null,
-    costos: veCostos ? usarCostosDelCiclo(cicloId) : null,
+    costos,
   };
 }

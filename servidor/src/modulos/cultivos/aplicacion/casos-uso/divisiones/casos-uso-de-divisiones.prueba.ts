@@ -20,12 +20,12 @@ import {
   solicitudDeDivision,
 } from '../../../pruebas/armar-divisiones.soporte.js';
 import type { SolicitudDeDivision, VistaDeDivisiones } from '../../dto/division.dto.js';
-import { SinPermisoDeCostos } from '../../errores-de-costos.js';
+import { SinPermisoDeCostos, SinPermisoParaCopiarPresupuesto } from '../../errores-de-costos.js';
 import { AnularDivision } from './anular-division.js';
 import { RenglonDePresupuesto } from '../../../dominio/renglon-de-presupuesto.js';
 import { DividirCiclo } from './dividir-ciclo.js';
 
-const TODO: VistaDeDivisiones = { verCostos: true };
+const TODO: VistaDeDivisiones = { verCostos: true, puedeEditarCiclos: true };
 
 let a: ReturnType<typeof armarDivisiones>;
 
@@ -136,13 +136,20 @@ describe('DividirCiclo', () => {
     ]);
   });
 
+  it('sin poder editar ciclos no copia el presupuesto: se rechaza y no se divide', async () => {
+    const vista = { verCostos: true, puedeEditarCiclos: false };
+    await expect(dividir({ copiarPresupuesto: true }, vista)).rejects.toBeInstanceOf(SinPermisoParaCopiarPresupuesto);
+    expect(a.presupuestoAgregado).toHaveLength(0);
+    await expect(dividir({}, vista)).resolves.toBeDefined();
+  });
+
   it('sin la bandera no copia presupuesto', async () => {
     await dividir();
     expect(a.presupuestoAgregado).toEqual([]);
   });
 
   it('exige ver costos y no toca nada si falta', async () => {
-    await expect(dividir({}, { verCostos: false })).rejects.toBeInstanceOf(SinPermisoDeCostos);
+    await expect(dividir({}, { verCostos: false, puedeEditarCiclos: true })).rejects.toBeInstanceOf(SinPermisoDeCostos);
     expect(a.divisiones.guardadas).toEqual([]);
   });
 
@@ -245,7 +252,7 @@ describe('AnularDivision', () => {
       new AnularDivision(a.dependencias).ejecutar(operador, {
         divisionId: division.id,
         motivo: 'x',
-        vista: { verCostos: false },
+        vista: { verCostos: false, puedeEditarCiclos: true },
       }),
     ).rejects.toBeInstanceOf(SinPermisoDeCostos);
   });
