@@ -7,10 +7,12 @@ import { NOMBRES_DE_ESPECIE } from '../especies';
 import { NOMBRES_DE_FINALIDAD } from './edicion-de-lote';
 import { diasALaMeta, esPlanDeLevante, textoDeDiasALaMeta } from './plan-de-levante';
 
-const peso = (kilos: string | number | null, unidad: UnidadDePeso) =>
+/** Un peso guardado en kilos, en la unidad de la empresa; raya si no hay. */
+export const peso = (kilos: string | number | null, unidad: UnidadDePeso) =>
   kilos === null ? '—' : formatearCantidad(unidad === 'lb' ? kilosALibras(Number(kilos)) : Number(kilos), unidad, 2);
 
-const ganancia = (kilos: string | null, unidad: UnidadDePeso) =>
+/** Una ganancia diaria guardada en kilos, en la unidad de la empresa; raya si no hay. */
+export const ganancia = (kilos: string | number | null, unidad: UnidadDePeso) =>
   kilos === null
     ? '—'
     : formatearCantidad(unidad === 'lb' ? Number(kilos) * LIBRAS_POR_KILO : Number(kilos), `${unidad} por día`, 3);

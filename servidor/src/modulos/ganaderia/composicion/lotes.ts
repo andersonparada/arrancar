@@ -19,6 +19,7 @@ import { rutasLotes } from '../http/lotes.rutas.js';
 import { ConfiguracionDeGanaderiaEnConfiguracion } from '../infraestructura/configuracion-de-ganaderia-en-configuracion.js';
 import { ConsultasLotesDrizzle } from '../infraestructura/persistencia/consultas-lotes.drizzle.js';
 import { PertenenciasALotesDrizzle } from '../infraestructura/persistencia/pertenencias-a-lotes.drizzle.js';
+import { PesosRecientesDrizzle } from '../infraestructura/persistencia/pesos-recientes.drizzle.js';
 import { LocalidadesVisiblesDrizzle } from '../infraestructura/persistencia/referencias-de-establecimientos.drizzle.js';
 import { RepositorioLotesDrizzle } from '../infraestructura/persistencia/repositorio-lotes.drizzle.js';
 
@@ -31,6 +32,7 @@ const dependenciasDeLotes = () => ({
   pertenencias: new PertenenciasALotesDrizzle(),
   configuracion: new ConfiguracionDeGanaderiaEnConfiguracion(),
   localidades: new LocalidadesVisiblesDrizzle(),
+  pesos: new PesosRecientesDrizzle(),
 });
 
 type Dependencias = ReturnType<typeof dependenciasDeLotes>;
