@@ -4,13 +4,12 @@ import { exigirConstancia, exigirCustodio, exigirEntregable } from '../../../dom
 import type { PagoDto } from '../../dto/pago.dto.js';
 import type { VistaDeMontos } from '../../dto/planilla.dto.js';
 import {
-  exigirMontosParaPagar,
   pagoParaModificar,
   RECURSO_DE_PAGOS,
   retiroParaModificar,
   type DependenciasDePagos,
 } from '../pagos/dependencias-de-pagos.js';
-import { fichaDelPago, fichaDelPagoPorId } from '../pagos/ficha-del-pago.js';
+import { fichaDelPagoPorId, fichaParaAuditar } from '../pagos/ficha-del-pago.js';
 import type { ReciboEntregado } from '../pagos/pagar-sin-banco.js';
 
 export interface SolicitudDeEntrega {
@@ -20,20 +19,20 @@ export interface SolicitudDeEntrega {
 
 /**
  * Marca como entregado el efectivo de uno o varios recibos de un pago de retiro (`planilla.pagos.pagar`): solo lo hace el
- * custodio del retiro (S14) y cada entrega lleva la constancia de la persona, firma o huella. No se revierte sin anular el
- * pago (un disparador lo impide). Queda auditada como `entregar` con el pago como estaba.
+ * custodio del retiro (S14) y cada entrega lleva la constancia de la persona, firma o huella. El custodio no necesita ver
+ * montos: sin ese permiso la respuesta sale sin dinero. No se revierte sin anular el pago (un disparador lo impide). Queda
+ * auditada como `entregar` con el pago como estaba.
  */
 export class MarcarEntregado {
   constructor(private readonly dependencias: DependenciasDePagos) {}
 
   /**
-   * @throws MontosSinPermiso, RecursoNoEncontrado, SoloElCustodioEntrega, EntregaNoPosible.
+   * @throws RecursoNoEncontrado, SoloElCustodioEntrega, EntregaNoPosible.
    */
   ejecutar(
     operador: Operador,
     datos: { pagoId: string; solicitud: SolicitudDeEntrega; vista: VistaDeMontos },
   ): Promise<PagoDto> {
-    exigirMontosParaPagar(datos.vista);
     const { pagoId, solicitud, vista } = datos;
     const { unidadDeTrabajo, pagos, retiros, auditoria } = this.dependencias;
     const reciboIds = solicitud.entregas.map(({ reciboId }) => reciboId);
@@ -42,7 +41,7 @@ export class MarcarEntregado {
       const pago = await pagoParaModificar(pagos, pagoId);
       if (pago.retiroId === null) throw new EntregaNoPosible('Solo se marca la entrega en pagos hechos con un retiro.');
       exigirCustodio(await retiroParaModificar(retiros, pago.retiroId), operador.usuarioId);
-      const antes = await fichaDelPago(this.dependencias, pago, { vista });
+      const antes = await fichaParaAuditar(this.dependencias, pago);
       for (const entrega of solicitud.entregas) {
         exigirEntregable(pago, entrega.reciboId);
         const constancia = exigirConstancia(entrega.constancia);

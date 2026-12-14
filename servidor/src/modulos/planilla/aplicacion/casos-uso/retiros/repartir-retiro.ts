@@ -12,6 +12,7 @@ import {
   retiroParaModificar,
   type DependenciasDePagos,
 } from '../pagos/dependencias-de-pagos.js';
+import { exigirQuienAproboNoPaga } from '../pagos/doble-control.js';
 import { fichaDelPagoPorId } from '../pagos/ficha-del-pago.js';
 import { RegistradorDePagos } from '../pagos/registrador-de-pagos.js';
 import { DesgloseDelRetiro } from './desglose-del-retiro.js';
@@ -39,7 +40,7 @@ export class RepartirRetiro {
 
   /**
    * @throws MontosSinPermiso, RecursoNoEncontrado, RetiroNoAbierto, RetiroSinSaldo, FechaDePagoInvalida,
-   *   PeriodoContableCerrado, RecibosDelPagoInvalidos, ReciboYaPagado y ReciboNoPagable.
+   *   PeriodoContableCerrado, RecibosDelPagoInvalidos, ReciboYaPagado, ReciboNoPagable y QuienAproboNoPaga.
    */
   ejecutar(
     operador: Operador,
@@ -53,6 +54,7 @@ export class RepartirRetiro {
       const fecha = await fechaDeOperacion(this.dependencias, operador, solicitud.fecha);
       const recibos = await this.registrador.recibosPagables(solicitud.reciboIds);
       await this.exigirSaldo(retiro, recibos);
+      await this.exigirDobleControl(operador, { retiro, recibos, fecha });
       const pago = await this.repartir(operador, { retiro, recibos, fecha });
       const avisos = await this.avisos(recibos, fecha);
       return fichaDelPagoPorId(this.dependencias, pago.id, { vista, avisos });
@@ -64,6 +66,21 @@ export class RepartirRetiro {
       repartidoCentavos: await this.dependencias.consultas.repartidoDelRetiro(retiro.id),
       nuevoCentavos: totalDeLosRecibos(recibos),
     });
+  }
+
+  /** El retiro no pasó por la aprobación de Bancos: quien reparte no puede haber aprobado esas planillas (S16). */
+  private async exigirDobleControl(
+    operador: Operador,
+    datos: { retiro: RetiroDePlanilla; recibos: ReciboPorPagar[]; fecha: string },
+  ): Promise<void> {
+    const { retiro, recibos, fecha } = datos;
+    const decision = await this.dependencias.bancos.evaluarAprobacion(operador, {
+      tipo: retiro.forma,
+      beneficiario: retiro.custodio,
+      montoCentavos: retiro.montoCentavos,
+      fecha,
+    });
+    await exigirQuienAproboNoPaga(this.dependencias, { operador, recibos, decision });
   }
 
   private async repartir(

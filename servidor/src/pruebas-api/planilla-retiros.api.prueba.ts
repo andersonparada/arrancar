@@ -161,7 +161,7 @@ describe('retiros de efectivo para pagar sueldos', () => {
       forma: 'nota_de_debito',
       cuentaBancariaId,
       monto: '10.00',
-      custodio: 'Encargado de la finca',
+      custodioUsuarioId: custodioId,
     });
 
     const respuesta = await repartir(corto.cuerpo.id, reciboId);

@@ -3371,15 +3371,26 @@ y el alcance de localidad y grupo del recibo; casos de uso de pagos y retiros; r
 - **Se evitó un error**: drizzle no admite `for update of` con la tabla calificada con su esquema; los recibos se bloquean con
   una consulta propia antes de leerlos.
 
+**Corregido tras la revisión (2026-12-14):**
+
+- **Pagos que mezclan localidades o grupos**: la migración 0023 agrega `planilla.recibos_de_los_pagos` y
+  `planilla.entregas_pendientes_del_retiro` (`security definer`, empresa de `app.empresa_id`, solo números). Anular un pago y
+  generar su archivo para la banca exigen ver todos sus recibos (`pago_fuera_de_alcance`); quien no los ve todos recibe el
+  detalle y la lista sin dinero; liquidar cuenta las entregas pendientes de todo el retiro. Un disparador diferido rechaza
+  un pago anulado que conserve recibos vigentes.
+- **Custodio**: abrir un retiro exige un usuario como custodio (`custodio_invalido`); marcar la entrega ya no pide
+  `planilla.montos.ver` (la respuesta sale sin dinero).
+- **«Quien aprobó no paga»** (S16): si `bancos.evaluar_aprobacion` dice que aplica, quien aprobó alguna de las planillas de los
+  recibos no transfiere, no emite cheques ni reparte un retiro (`quien_aprobo_no_paga`). Abrir el retiro no se bloquea: no
+  tiene planilla; el control va al repartir, con los datos del retiro. Decisión simple tomada al programar, sin consulta
+  al representante del usuario: confirmar en la revisión del paso.
+
 **Pendiente (anotado, no hecho):**
 
-- **«Quien aprobó no paga»** (S16): `evaluar_aprobacion` hoy solo da un aviso con el número de aprobadores; no bloquea ni se
-  compara con quien aprobó la planilla.
 - **Pagar la retención a un tercero** y **pagar el ISR retenido** no están en la fila de PL-9: quedan para PL-8 (anticipos y
   descuentos con pago) y PL-10 (ISR retenido).
 - **Formato del archivo de cada banco** (fase 2 de §3.12) y la carga de `umbral_bancarizacion` por soporte con la cifra del
   contador.
 - **Revisión de `seguridad`** del paso, **PL-9c** (pantallas de pagos y retiros, «Recibos para firmar» en el celular) y los
   eventos para Contabilidad (PL-CT), que todavía no escucha a nadie.
-- Pruebas de concurrencia (dos pagos del mismo recibo a la vez) y de alcance por grupo y localidad sobre pagos: las llaves y
-  las políticas están, falta un caso de API que las ejerza.
+- Pruebas de concurrencia (dos pagos del mismo recibo a la vez): las llaves y las políticas están, falta un caso de API que las ejerza.

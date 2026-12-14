@@ -13,6 +13,8 @@ const MENSAJES_DE_PROTECCION: Readonly<Record<string, string>> = {
   recibo_no_pagable: 'El recibo no se puede pagar: su planilla no está aprobada o el recibo ya no vale.',
   retiro_excedido: 'Lo repartido del retiro no puede pasar de lo retirado.',
   entrega_no_se_revierte: 'La entrega del efectivo ya se marcó: solo se revierte anulando el pago.',
+  pago_anulado_con_recibos_vigentes:
+    'Un pago anulado no puede conservar recibos vigentes: anúlelo viendo todos los recibos del pago.',
   pago_anulado_no_cambia: 'El pago ya está anulado y sus recibos no cambian.',
 };
 

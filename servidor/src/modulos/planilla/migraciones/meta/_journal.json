@@ -162,6 +162,13 @@
       "when": 1797271452686,
       "tag": "0022_proteccion_de_pagos",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1797278415431,
+      "tag": "0023_alcance_completo_de_pagos",
+      "breakpoints": true
     }
   ]
 }

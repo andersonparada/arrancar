@@ -5,6 +5,7 @@ import type { PagoDePlanilla } from '../../../dominio/pagos/datos-de-pago.js';
 import { EntregaNoPosible } from '../../../dominio/pagos/errores-de-pago.js';
 import type { CuentaBancariaDelTrabajador } from '../../puertos/puertos-de-pagos.js';
 import type { VistaDeMontos } from '../../dto/planilla.dto.js';
+import { exigirAlcanceCompletoDelPago } from './alcance-del-pago.js';
 import {
   exigirMontosParaPagar,
   pagoParaModificar,
@@ -38,7 +39,7 @@ export interface ArchivoDeBancaDto {
 export class GenerarArchivoDeBanca {
   constructor(private readonly dependencias: DependenciasDePagos) {}
 
-  /** @throws MontosSinPermiso, AccesoDenegado, RecursoNoEncontrado, EntregaNoPosible si el pago no es una transferencia vigente. */
+  /** @throws MontosSinPermiso, AccesoDenegado, RecursoNoEncontrado, PagoFueraDeAlcance, EntregaNoPosible si el pago no es una transferencia vigente. */
   ejecutar(
     operador: Operador,
     datos: { pagoId: string; vista: VistaDeMontos; verCuentas: boolean },
@@ -51,6 +52,7 @@ export class GenerarArchivoDeBanca {
       if (pago.forma !== 'transferencia' || pago.estado !== 'vigente') {
         throw new EntregaNoPosible('Solo una transferencia vigente tiene archivo para la banca.');
       }
+      await exigirAlcanceCompletoDelPago(this.dependencias.consultas, pago);
       const archivo = await this.armar(pago);
       await auditoria.registrar({
         recurso: RECURSO_DE_PAGOS,

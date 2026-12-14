@@ -50,6 +50,26 @@ export class RequiereBancos extends ReglaDeNegocioInfringida {
   }
 }
 
+/** El pago mezcla recibos de localidades o grupos que el usuario no ve: otra persona con ese alcance debe hacerlo. */
+export class PagoFueraDeAlcance extends ReglaDeNegocioInfringida {
+  readonly codigo = 'pago_fuera_de_alcance';
+
+  constructor() {
+    super('El pago incluye recibos de localidades o grupos que usted no ve: pídale a quien los vea que lo haga.');
+  }
+}
+
+/** Con el doble control de Bancos aplicable, quien aprobó la planilla no puede pagarla (S1, S16). */
+export class QuienAproboNoPaga extends ReglaDeNegocioInfringida {
+  readonly codigo = 'quien_aprobo_no_paga';
+
+  constructor() {
+    super(
+      'Usted aprobó una de esas planillas y este pago pasa por el doble control de Bancos: que lo pague otra persona.',
+    );
+  }
+}
+
 /** El retiro no tiene saldo para repartir esos recibos. */
 export class RetiroSinSaldo extends ReglaDeNegocioInfringida {
   readonly codigo = 'retiro_sin_saldo';
@@ -167,8 +187,8 @@ export class PagadorInvalido extends DatoInvalido {
 export class CustodioInvalido extends DatoInvalido {
   readonly codigo = 'custodio_invalido';
 
-  constructor() {
-    super('Escriba quién lleva el efectivo o elija a un usuario (de 3 a 150 caracteres).');
+  constructor(mensaje = 'Escriba quién lleva el efectivo o elija a un usuario (de 3 a 150 caracteres).') {
+    super(mensaje);
   }
 }
 

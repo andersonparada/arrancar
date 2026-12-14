@@ -22,8 +22,9 @@ interface BaseDelRetiro {
   monto: string;
   /** `AAAA-MM-DD`: hoy si falta; nunca futura. */
   fecha?: string | null;
-  /** Quién lleva el efectivo; con `custodioUsuarioId` se toma el nombre del usuario. */
+  /** El nombre con que sale el custodio; si falta se toma el del usuario. */
   custodio?: string | null;
+  /** El usuario que lleva el efectivo y, por eso, el único que marca las entregas (S14). Obligatorio. */
   custodioUsuarioId?: string | null;
 }
 
@@ -70,8 +71,10 @@ export class AbrirRetiro {
 
   private async custodio(solicitud: SolicitudDeRetiro): Promise<{ nombre: string; usuarioId: string | null }> {
     const usuarioId = solicitud.custodioUsuarioId ?? null;
-    const delUsuario = usuarioId === null ? null : await this.dependencias.custodios.nombreDelUsuario(usuarioId);
-    if (usuarioId !== null && delUsuario === null) throw new CustodioInvalido();
+    if (usuarioId === null)
+      throw new CustodioInvalido('Elija al usuario que lleva el efectivo: solo él marca las entregas.');
+    const delUsuario = await this.dependencias.custodios.nombreDelUsuario(usuarioId);
+    if (delUsuario === null) throw new CustodioInvalido();
     return { nombre: nombreDelCustodio(solicitud.custodio, delUsuario), usuarioId };
   }
 

@@ -6,7 +6,12 @@ import type { FormaDeAnulacion, MediosDePago } from '../../core/contratos/bancos
 import { mediador } from '../../core/mediador/contexto.js';
 import type { ModulosActivosDeLaCuenta } from '../../core/mediador/aplicacion/puertos/modulos-activos-de-la-cuenta.js';
 import { movimientos } from '../../bancos/infraestructura/persistencia/movimientos.tablas.js';
-import type { MovimientoCreado, OrdenDeMovimiento, OrdenesABancos } from '../aplicacion/puertos/puertos-de-pagos.js';
+import type {
+  DecisionDeAprobacion,
+  MovimientoCreado,
+  OrdenDeMovimiento,
+  OrdenesABancos,
+} from '../aplicacion/puertos/puertos-de-pagos.js';
 
 /** El módulo que origina los movimientos de Bancos. */
 export const MODULO_DE_ORIGEN = 'planilla';
@@ -37,9 +42,8 @@ export class OrdenesABancosEnMediador implements OrdenesABancos {
   async evaluarAprobacion(
     operador: Operador,
     pago: { tipo: 'cheque' | 'nota_de_debito'; beneficiario: string; montoCentavos: number; fecha: string },
-  ): Promise<number> {
-    const { aprobadores } = await mediador.enviar(operador, 'bancos.evaluar_aprobacion', pago);
-    return aprobadores;
+  ): Promise<DecisionDeAprobacion> {
+    return mediador.enviar(operador, 'bancos.evaluar_aprobacion', pago);
   }
 
   async registrarNota(

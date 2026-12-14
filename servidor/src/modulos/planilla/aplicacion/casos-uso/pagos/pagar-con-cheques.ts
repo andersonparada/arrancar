@@ -9,6 +9,7 @@ import {
   fechaDeOperacion,
   type DependenciasDePagos,
 } from './dependencias-de-pagos.js';
+import { exigirQuienAproboNoPaga } from './doble-control.js';
 import { fichaDelPagoPorId } from './ficha-del-pago.js';
 import { avisosDeBancos } from './pagar-por-transferencia.js';
 import { RegistradorDePagos } from './registrador-de-pagos.js';
@@ -40,7 +41,7 @@ export class PagarConCheques {
 
   /**
    * @throws MontosSinPermiso, RequiereBancos, FechaDePagoInvalida, PeriodoContableCerrado, RecibosDelPagoInvalidos,
-   *   RecursoNoEncontrado, ReciboYaPagado, ReciboNoPagable y lo que rechace Bancos (chequera, saldo, mes conciliado).
+   *   RecursoNoEncontrado, ReciboYaPagado, ReciboNoPagable, QuienAproboNoPaga y lo que rechace Bancos (chequera, saldo, mes conciliado).
    */
   ejecutar(operador: Operador, datos: { solicitud: SolicitudDeCheques; vista: VistaDeMontos }): Promise<PagoDto[]> {
     exigirMontosParaPagar(datos.vista);
@@ -82,7 +83,8 @@ export class PagarConCheques {
     const { bancos } = this.dependencias;
     const { cheque, recibo, fecha, documentoId } = datos;
     const orden = { beneficiario: recibo.nombreDelTrabajador, montoCentavos: recibo.netoCentavos, fecha };
-    const aprobadores = await bancos.evaluarAprobacion(operador, { ...orden, tipo: 'cheque' });
+    const decision = await bancos.evaluarAprobacion(operador, { ...orden, tipo: 'cheque' });
+    await exigirQuienAproboNoPaga(this.dependencias, { operador, recibos: [recibo], decision });
     const emitido = await bancos.emitirCheque(operador, {
       ...orden,
       documentoId,
@@ -91,6 +93,6 @@ export class PagarConCheques {
       noNegociable: true,
       conceptos: [{ claveDeSistema: 'pago_de_planilla', montoCentavos: orden.montoCentavos }],
     });
-    return { ...emitido, aprobadores };
+    return { ...emitido, aprobadores: decision.aprobadores };
   }
 }

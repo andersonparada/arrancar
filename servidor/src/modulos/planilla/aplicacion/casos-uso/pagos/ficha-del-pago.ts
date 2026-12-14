@@ -3,12 +3,30 @@ import type { AvisoDePago } from '../../../dominio/pagos/avisos-de-pago.js';
 import type { PagoDePlanilla, RetiroDePlanilla } from '../../../dominio/pagos/datos-de-pago.js';
 import { proyectarPago, proyectarRetiro, type PagoDto, type RetiroDto } from '../../dto/pago.dto.js';
 import type { VistaDeMontos } from '../../dto/planilla.dto.js';
+import { pagosVistosCompletos } from './alcance-del-pago.js';
 import type { DependenciasDePagos } from './dependencias-de-pagos.js';
 
 type Lectura = Pick<DependenciasDePagos, 'pagos' | 'retiros' | 'consultas'>;
 
-/** Un pago ya guardado tal como lo ve la pantalla, con los nombres de las personas y sin dinero si no ve montos. */
+/**
+ * Un pago ya guardado tal como lo ve la pantalla, con los nombres de las personas y sin dinero si no ve montos. Si el pago
+ * incluye recibos de localidades o grupos que el usuario no ve, tampoco lleva dinero: el total revelaría lo ajeno.
+ */
 export async function fichaDelPago(
+  dependencias: Lectura,
+  pago: PagoDePlanilla,
+  datos: { vista: VistaDeMontos; avisos?: AvisoDePago[] },
+): Promise<PagoDto> {
+  const completo = (await pagosVistosCompletos(dependencias.consultas, [pago])).has(pago.id);
+  return fichaConVista(dependencias, pago, { ...datos, vista: completo ? datos.vista : { verMontos: false } });
+}
+
+/** El pago como estaba, con todas sus cifras: lo que se guarda en la auditoría (que la filtra al leerse). */
+export function fichaParaAuditar(dependencias: Lectura, pago: PagoDePlanilla): Promise<PagoDto> {
+  return fichaConVista(dependencias, pago, { vista: { verMontos: true } });
+}
+
+async function fichaConVista(
   dependencias: Lectura,
   pago: PagoDePlanilla,
   datos: { vista: VistaDeMontos; avisos?: AvisoDePago[] },

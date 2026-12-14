@@ -99,7 +99,9 @@ export interface ConsultasDePagos {
   nombresDeTrabajadores(ids: readonly string[]): Promise<Map<string, string>>;
   /** Lo que ya se repartió del retiro: la suma de sus pagos vigentes, en centavos. */
   repartidoDelRetiro(retiroId: string): Promise<number>;
-  /** Cuántos recibos vigentes del retiro siguen sin marcar entregados. */
+  /** Cuántos recibos tiene cada pago, sin limitar por alcance (para exigir que el usuario los vea todos). */
+  recibosDeLosPagos(pagoIds: readonly string[]): Promise<Map<string, number>>;
+  /** Cuántos recibos vigentes del retiro siguen sin marcar entregados, sin limitar por alcance. */
   entregasPendientesDelRetiro(retiroId: string): Promise<number>;
   listarRetiros(filtro: { estado?: RetiroDePlanilla['estado'] }): Promise<RetiroDePlanilla[]>;
   /** Para las listas de retiros: lo repartido de cada uno. */
@@ -130,6 +132,12 @@ export interface OrdenDeMovimiento {
   esRetiroDeEfectivo?: boolean;
 }
 
+/** Lo que Bancos dice de un pago por hacer: si pasaría por su aprobación y de cuántas personas. */
+export interface DecisionDeAprobacion {
+  aplica: boolean;
+  aprobadores: number;
+}
+
 /** Las órdenes a Bancos; Planilla las pide por el mediador y no importa nada de Bancos. */
 export interface OrdenesABancos {
   /** ¿Está Bancos activo en la cuenta? (P-5: sin Bancos solo se paga en efectivo sin banco). */
@@ -139,7 +147,7 @@ export interface OrdenesABancos {
   evaluarAprobacion(
     operador: Operador,
     pago: { tipo: 'cheque' | 'nota_de_debito'; beneficiario: string; montoCentavos: number; fecha: string },
-  ): Promise<number>;
+  ): Promise<DecisionDeAprobacion>;
   registrarNota(
     operador: Operador,
     orden: OrdenDeMovimiento & { tipo: 'debito' | 'credito'; cuentaBancariaId: string },

@@ -1,4 +1,4 @@
-import { and, count, desc, eq, inArray, isNull, sql } from 'drizzle-orm';
+import { and, desc, eq, inArray, sql } from 'drizzle-orm';
 import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import { terceros } from '../../../terceros/infraestructura/persistencia/terceros.tablas.js';
@@ -9,7 +9,6 @@ import type {
 } from '../../aplicacion/puertos/puertos-de-pagos.js';
 import type { PagoDePlanilla, ReciboPorPagar, RetiroDePlanilla } from '../../dominio/pagos/datos-de-pago.js';
 import { retiroDePlanilla } from './pagos.mapeadores.js';
-import { pagosDeRecibos } from './pagos-de-recibos.tablas.js';
 import { pagos } from './pagos.tablas.js';
 import { pagosConSusRecibos } from './repositorio-de-pagos.drizzle.js';
 import { planillas } from './planillas.tablas.js';
@@ -127,20 +126,23 @@ export class ConsultasDePagosDrizzle implements ConsultasDePagos {
     return (await this.repartidoDe([retiroId])).get(retiroId) ?? 0;
   }
 
+  async recibosDeLosPagos(pagoIds: readonly string[]): Promise<Map<string, number>> {
+    if (pagoIds.length === 0) return new Map();
+    const ids = sql.join(
+      pagoIds.map((id) => sql`${id}::uuid`),
+      sql`, `,
+    );
+    const respuesta = await transaccionEnCurso().execute<{ pago_id: string; total: number }>(
+      sql`select pago_id, total from planilla.recibos_de_los_pagos(array[${ids}]::uuid[])`,
+    );
+    return new Map(respuesta.rows.map(({ pago_id, total }) => [pago_id, Number(total)]));
+  }
+
   async entregasPendientesDelRetiro(retiroId: string): Promise<number> {
-    const [fila] = await transaccionEnCurso()
-      .select({ total: count() })
-      .from(pagosDeRecibos)
-      .innerJoin(pagos, eq(pagos.id, pagosDeRecibos.pagoId))
-      .where(
-        and(
-          eq(pagos.retiroId, retiroId),
-          eq(pagos.estado, 'vigente'),
-          eq(pagosDeRecibos.vigente, true),
-          isNull(pagosDeRecibos.entregadoEn),
-        ),
-      );
-    return fila?.total ?? 0;
+    const respuesta = await transaccionEnCurso().execute<{ total: number }>(
+      sql`select planilla.entregas_pendientes_del_retiro(${retiroId}::uuid) as total`,
+    );
+    return Number(respuesta.rows[0]?.total ?? 0);
   }
 
   async listarRetiros(filtro: { estado?: RetiroDePlanilla['estado'] }): Promise<RetiroDePlanilla[]> {

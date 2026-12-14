@@ -13,7 +13,8 @@ import {
   retiroParaModificar,
   type DependenciasDePagos,
 } from './dependencias-de-pagos.js';
-import { fichaDelPago, fichaDelPagoPorId } from './ficha-del-pago.js';
+import { exigirAlcanceCompletoDelPago } from './alcance-del-pago.js';
+import { fichaDelPagoPorId, fichaParaAuditar } from './ficha-del-pago.js';
 import { RegistradorDePagos } from './registrador-de-pagos.js';
 
 export interface SolicitudDeAnulacionDePago {
@@ -26,7 +27,7 @@ export interface SolicitudDeAnulacionDePago {
  * Anula un pago (`planilla.pagos.anular`): si salió por Bancos, ordena anular su cheque o nota (a la antigua o con
  * inverso; si Bancos lanza, nada cambia); si fue efectivo de un retiro, lo repartido vuelve al retiro. Los recibos
  * quedan pendientes y la planilla, aprobada otra vez. Audita `anular` con el pago como estaba y publica
- * `planilla.pago_anulado` en la misma transacción. Un pago de un retiro ya liquidado no se anula.
+ * `planilla.pago_anulado` en la misma transacción. Un pago de un retiro ya liquidado no se anula, ni el que incluye recibos que el usuario no ve.
  */
 export class AnularPago {
   private readonly registrador: RegistradorDePagos;
@@ -38,7 +39,7 @@ export class AnularPago {
   }
 
   /**
-   * @throws MontosSinPermiso, MotivoDePagoInvalido, RecursoNoEncontrado, PagoYaAnulado, PagoDeRetiroLiquidado,
+   * @throws MontosSinPermiso, MotivoDePagoInvalido, RecursoNoEncontrado, PagoFueraDeAlcance, PagoYaAnulado, PagoDeRetiroLiquidado,
    *   FechaDePagoInvalida, PeriodoContableCerrado y lo que rechace Bancos.
    */
   ejecutar(
@@ -51,8 +52,9 @@ export class AnularPago {
       const pago = await pagoParaModificar(this.dependencias.pagos, datos.pagoId);
       const retiro = pago.retiroId ? await retiroParaModificar(this.dependencias.retiros, pago.retiroId) : null;
       exigirPagoAnulable(pago, retiro);
+      await exigirAlcanceCompletoDelPago(this.dependencias.consultas, pago);
       const fecha = await fechaDeOperacion(this.dependencias, operador, datos.solicitud.fecha);
-      const antes = await fichaDelPago(this.dependencias, pago, { vista: datos.vista });
+      const antes = await fichaParaAuditar(this.dependencias, pago);
       const contable = await this.anularEnBancos(operador, { pago, motivo, fecha });
       await this.dependencias.pagos.anular(pago.id, { fecha: contable, motivo });
       await this.registrador.actualizarPlanillas(await this.planillasDe(pago), false);

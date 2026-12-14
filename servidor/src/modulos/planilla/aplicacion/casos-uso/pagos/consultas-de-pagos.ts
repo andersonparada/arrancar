@@ -5,6 +5,7 @@ import { proyectarPago, proyectarRetiro, type PagoDto, type RetiroDto } from '..
 import type { VistaDeMontos } from '../../dto/planilla.dto.js';
 import type { FiltroDePagos } from '../../puertos/puertos-de-pagos.js';
 import type { DependenciasDePagos } from './dependencias-de-pagos.js';
+import { pagosVistosCompletos } from './alcance-del-pago.js';
 import { fichaDelPago, fichaDelRetiro } from './ficha-del-pago.js';
 
 type Lectura = Pick<DependenciasDePagos, 'unidadDeTrabajo' | 'pagos' | 'retiros' | 'consultas'>;
@@ -17,9 +18,13 @@ export class ListarPagos {
     const { unidadDeTrabajo, consultas } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
       const lista = await consultas.listar(datos.filtro);
+      const completos = await pagosVistosCompletos(consultas, lista);
       const ids = lista.flatMap(({ recibos }) => recibos.map(({ trabajadorId }) => trabajadorId));
       const nombres = await consultas.nombresDeTrabajadores(ids);
-      return lista.map((pago) => proyectarPago(pago, { nombres, vista: datos.vista }));
+      return lista.map((pago) => {
+        const vista = completos.has(pago.id) ? datos.vista : { verMontos: false };
+        return proyectarPago(pago, { nombres, vista });
+      });
     });
   }
 }
