@@ -54,6 +54,8 @@ export interface UsoDePlanilla {
    * antigüedad (§23.7.4, condición 2). Sin finiquito, no.
    */
   finiquitoPagadoDe(relacionId: string): Promise<boolean>;
+  /** De esas personas, las que tienen novedades vigentes posteriores a la fecha (alguien que siguió trabajando no se termina). */
+  trabajadoresConNovedadesDespuesDe(trabajadorIds: string[], fecha: string): Promise<string[]>;
 }
 
 /** Las reglas de la empresa que afectan al alta (`planilla.trabajadores.permitir_sin_igss`). */

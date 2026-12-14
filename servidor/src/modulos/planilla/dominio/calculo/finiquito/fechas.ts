@@ -1,0 +1,52 @@
+import { diasDelPeriodo, sumarDias, type Periodo } from '../../periodos-de-planilla.js';
+
+const partes = (fecha: string): [number, number, number] => {
+  const [anio = 0, mes = 1, dia = 1] = fecha.split('-').map(Number);
+  return [anio, mes, dia];
+};
+
+const aTexto = (anio: number, mes: number, dia: number): string =>
+  `${String(anio).padStart(4, '0')}-${String(mes).padStart(2, '0')}-${String(dia).padStart(2, '0')}`;
+
+const ultimoDia = (anio: number, mes: number): number => new Date(Date.UTC(anio, mes, 0)).getUTCDate();
+
+/** La fecha `meses` meses después (o antes, si es negativo); si el día no existe en el mes de llegada, cae su último día. */
+export function sumarMeses(fecha: string, meses: number): string {
+  const [anio, mes, dia] = partes(fecha);
+  const indice = anio * 12 + (mes - 1) + meses;
+  const anioNuevo = Math.floor(indice / 12);
+  const mesNuevo = (indice % 12) + 1;
+  return aTexto(anioNuevo, mesNuevo, Math.min(dia, ultimoDia(anioNuevo, mesNuevo)));
+}
+
+/** El último aniversario de `inicio` que no pasa de `fecha` (el mismo `inicio` si todavía no cumple un año). */
+export function ultimoAniversario(inicio: string, fecha: string): string {
+  const [anioDeInicio] = partes(inicio);
+  const [anioDeLaFecha] = partes(fecha);
+  const candidato = sumarMeses(inicio, (anioDeLaFecha - anioDeInicio) * 12);
+  return candidato > fecha ? sumarMeses(inicio, (anioDeLaFecha - anioDeInicio - 1) * 12) : candidato;
+}
+
+/** Cuántos días calendario tiene el rango, con ambos extremos incluidos; cero si termina antes de empezar. */
+export function diasDelRango(rango: Periodo): number {
+  return rango.hasta < rango.desde ? 0 : diasDelPeriodo(rango);
+}
+
+/** La parte común de dos rangos, o `null` si no se tocan. */
+export function interseccion(a: Periodo, b: Periodo): Periodo | null {
+  const desde = a.desde > b.desde ? a.desde : b.desde;
+  const hasta = a.hasta < b.hasta ? a.hasta : b.hasta;
+  return desde > hasta ? null : { desde, hasta };
+}
+
+/** El primer día del período de aguinaldo (1 de diciembre) o de Bono 14 (1 de julio) que ya empezó en `fecha`. */
+export function inicioDelPeriodoDeLaPrestacion(prestacion: 'aguinaldo' | 'bono_14', fecha: string): string {
+  const [anio, mes] = partes(fecha);
+  const mesDeInicio = prestacion === 'aguinaldo' ? 12 : 7;
+  return mes >= mesDeInicio ? aTexto(anio, mesDeInicio, 1) : aTexto(anio - 1, mesDeInicio, 1);
+}
+
+/** El último día del período que empieza en `inicio`: un año después menos un día. */
+export function finDelPeriodoDeLaPrestacion(inicio: string): string {
+  return sumarDias(sumarMeses(inicio, 12), -1);
+}

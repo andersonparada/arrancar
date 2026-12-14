@@ -27,16 +27,26 @@ export interface TotalesDeEventoDePlanilla {
   provisionesCentavos: number;
 }
 
+/** Una relación que el finiquito liquidó: Contabilidad libera lo que sobre de sus provisiones (P-33). */
+export interface RelacionLiquidadaEnElEvento {
+  trabajadorId: string;
+  relacionId: string;
+  causaDeFin: string;
+  tipoDeContrato: 'indefinido' | 'plazo_fijo' | 'obra_determinada';
+}
+
 interface DatosDeLaPlanillaEnElEvento {
   empresaId: string;
   planillaId: string;
   numero: number;
   anio: number;
-  tipo: 'ordinaria' | 'complementaria';
+  tipo: 'ordinaria' | 'complementaria' | 'finiquito';
   fechaDeDevengo: string;
   mesDeSeguridadSocial: string;
   lineas: LineaDeEventoDePlanilla[];
   totales: TotalesDeEventoDePlanilla;
+  /** Solo con `tipo` `finiquito`: las relaciones liquidadas (vacío en las demás). */
+  relacionesLiquidadas: RelacionLiquidadaEnElEvento[];
 }
 
 declare module '../eventos/bus-eventos.js' {

@@ -124,6 +124,14 @@ export const esquemaTerminacion = z.object({
   causaDeFin: opcionObligatoria(CAUSAS_DE_FIN),
 });
 
+/** Terminar de una vez a varias personas (hasta 500): quién, cuándo, por qué y la confirmación de que ninguna tiene inamovilidad. */
+export const esquemaTerminacionEnLote = z.object({
+  trabajadorIds: z.array(z.uuid()).min(1).max(500),
+  fechaDeFin: fechaObligatoria(),
+  causaDeFin: z.enum(CAUSAS_DE_FIN).optional(),
+  confirmoSinInamovilidad: z.literal(true),
+});
+
 export const esquemaAfiliacion = z.object({
   afiliadoIgss: z.boolean(),
   numeroDeAfiliacion: textoOpcional(20),
@@ -202,6 +210,7 @@ export type TrabajadorNuevo = z.infer<typeof esquemaTrabajadorNuevo>;
 export type EdicionSolicitada = z.infer<typeof esquemaEdicionDeTrabajador>;
 export type ReingresoSolicitado = z.infer<typeof esquemaReingreso>;
 export type TerminacionSolicitada = z.infer<typeof esquemaTerminacion>;
+export type TerminacionEnLoteSolicitada = z.infer<typeof esquemaTerminacionEnLote>;
 export type AfiliacionSolicitada = z.infer<typeof esquemaAfiliacion>;
 export type CompletarSolicitado = z.infer<typeof esquemaCompletar>;
 export type AltaRapidaSolicitada = z.infer<typeof esquemaAltaRapida>;

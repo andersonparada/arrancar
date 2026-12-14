@@ -16,6 +16,7 @@ import type {
   ListarTrabajadores,
   ObtenerTrabajador,
 } from '../aplicacion/casos-uso/trabajadores/listar-y-obtener-trabajadores.js';
+import type { TerminarRelacionesEnLote } from '../aplicacion/casos-uso/trabajadores/terminar-relaciones-en-lote.js';
 import type { TerminarRelacion } from '../aplicacion/casos-uso/trabajadores/terminar-relacion.js';
 import type { VistaDelTrabajador } from '../aplicacion/dto/trabajador.dto.js';
 import { PERMISO_VER_MONTOS } from './puestos.controlador.js';
@@ -30,6 +31,7 @@ import type {
   ParamsCondicion,
   ParamsTrabajador,
   ReingresoSolicitado,
+  TerminacionEnLoteSolicitada,
   TerminacionSolicitada,
   TrabajadorNuevo,
 } from './trabajadores.esquemas-http.js';
@@ -47,6 +49,7 @@ export interface CasosDeUsoDeTrabajadores {
   completar: CompletarDatosDelTrabajador;
   afiliacion: CambiarAfiliacion;
   terminar: TerminarRelacion;
+  terminarEnLote: TerminarRelacionesEnLote;
   anularTerminacion: AnularTerminacion;
   reingresar: IniciarRelacion;
   crearCondicion: CrearCondicion;
@@ -140,6 +143,9 @@ export class TrabajadoresControlador {
       terminacion: solicitud.body,
       vista: vistaDelTrabajadorDe(solicitud),
     });
+
+  terminarEnLote = (solicitud: Con<unknown, TerminacionEnLoteSolicitada>) =>
+    this.casos.terminarEnLote.ejecutar(operadorDe(solicitud), solicitud.body);
 
   anularTerminacion = (solicitud: FastifyRequest<{ Params: ParamsTrabajador }>) =>
     this.casos.anularTerminacion.ejecutar(operadorDe(solicitud), {

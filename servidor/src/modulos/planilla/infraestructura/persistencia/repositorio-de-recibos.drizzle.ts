@@ -11,6 +11,8 @@ import type {
 } from '../../aplicacion/puertos/puertos-de-recibos.js';
 import type { ReciboAjustado } from '../../dominio/ajuste-de-linea.js';
 import type { NumeracionDePlanilla } from '../../dominio/planilla.js';
+import { computosDeFiniquito } from './computos-de-finiquito.tablas.js';
+import { filaDeComputo } from './computos-de-finiquito.mapeador.js';
 import { costosDeRecibo } from './costos-de-recibo.tablas.js';
 import { lineasDeRecibo } from './lineas-de-recibo.tablas.js';
 import {
@@ -124,6 +126,8 @@ export class RepositorioDeRecibosDrizzle implements RepositorioDeRecibos {
     for (let i = 0; i < lineas.length; i += LINEAS_POR_CONSULTA) {
       await transaccion.insert(lineasDeRecibo).values(lineas.slice(i, i + LINEAS_POR_CONSULTA));
     }
+    const computos = filas.flatMap(({ datos, fila }) => (datos.computos ?? []).map((c) => filaDeComputo(c, fila)));
+    if (computos.length > 0) await transaccion.insert(computosDeFiniquito).values(computos);
     await transaccion.insert(costosDeRecibo).values(
       filas.map(({ datos, fila }) => ({
         empresaId: deLaTransaccion.empresa(),

@@ -62,6 +62,8 @@ export const RESTRICCIONES_DE_PLANILLA: Readonly<Record<string, RestriccionDePri
   /** Se reescriben al recalcular (`delete` + `insert` en borrador); el disparador protege las de una planilla aprobada. */
   'planilla.lineas_de_recibo': { sin: ['update'] },
   'planilla.costos_de_recibo': { sin: ['update'] },
+  /** Se reescribe al recalcular (`delete` + `insert` en borrador); el disparador protege los de una planilla aprobada. */
+  'planilla.computos_de_finiquito': { sin: ['update'] },
   /** Lo respondido a una clave no se reescribe ni se borra. */
   'planilla.operaciones_idempotentes': SOLO_AGREGAR,
 };

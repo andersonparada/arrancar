@@ -36,4 +36,9 @@ export interface DatosDeNovedad {
   cantidad: string | null;
   monto: string | null;
   observaciones: string | null;
+  /**
+   * Primer día del período de aguinaldo (1 de diciembre) o de Bono 14 (1 de julio) que paga una novedad de monto con un
+   * concepto de esa naturaleza: el finiquito descuenta lo ya pagado de cada período (§23.4.3).
+   */
+  periodoDePrestacion?: string | null;
 }

@@ -96,7 +96,12 @@ export class PlanillasEnMemoria implements RepositorioDePlanillas, ConsultasDePl
 
 function novedadADto(novedad: Novedad): NovedadDto {
   const { id, empresaId, documentoDeOrigenId, ...datos } = novedad.instantanea();
-  return { ...datos, id: id.valor, localidadId: datos.localidadId };
+  return {
+    ...datos,
+    id: id.valor,
+    localidadId: datos.localidadId,
+    periodoDePrestacion: datos.periodoDePrestacion ?? null,
+  };
 }
 
 /** Guarda las novedades en memoria; la condición de cada persona, los conceptos y lo registrado se fijan desde la prueba. */

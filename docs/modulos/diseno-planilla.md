@@ -2824,7 +2824,7 @@ contrato S6).
 | **PL-CR** [§23] | Correcciones antes de unir Planilla: §23.2 (escala con `comparacion` y versión 2, fuentes, embargos, renombre a `embargo_comun_max_pct`, claves de PL-FT, `asuetos_laborales.aplica_a`), §23.3 PL-CR (`naturaleza_de_la_labor` sin `tipo_de_contrato` en puestos, modalidad y hecho, envío a la DGT, constancia verbal, `posible_contrato_indefinido`, `es_madre`, `dias_sin_actividad`) y Bancos (grupos, lista sugerida, leyenda del flujo; Cuentas por pagar en otro commit) | backend | PL-4 (rama de Planilla) | — |
 | **PL-1b** [§23] | `asuetos_de_empresa`: CRUD, alcance opcional, Excel, auditoría permanente | backend + frontend | PL-1, PL-1c | — |
 | **CORE-30J** [§23] | Traslado del 30 de junio en el calendario del core, con la revisión de sus usos | backend | — | — |
-| **PL-FT** [§23] | Liquidación de fin de relación o de temporada (§23.4): `computos_de_finiquito`, `periodo_de_prestacion` en novedades y líneas, único de finiquito por relación, disparador hermano de relaciones, `TerminarRelacionesEnLote`, motor de finiquito, constancia en PDF, configuración de §23.4.6, evento con `relacionesLiquidadas` | backend | PL-6, PL-7, PL-CR | Validación del contador (promedios, divisor, P-31, P-33) y del abogado (P-32) |
+| **PL-FT** [§23] | Liquidación de fin de relación o de temporada (§23.4): `computos_de_finiquito`, `periodo_de_prestacion` en novedades y líneas, único de finiquito por relación, disparador hermano de relaciones, `TerminarRelacionesEnLote`, motor de finiquito, constancia en PDF, configuración de §23.4.6, evento con `relacionesLiquidadas` | backend. **Servidor hecho (2026-12-14), ver §26; la constancia en PDF y los archivos adjuntos quedan pendientes** | PL-6, PL-7, PL-CR | Validación del contador (promedios, divisor, P-31, P-33) y del abogado (P-32) |
 | PL-FTc [§23] | Nueva planilla de finiquito, pestaña Cómputo, «Terminar temporada», constancia | frontend | PL-FT, PL-6c | — |
 
 **Cambios en filas existentes**
@@ -3387,3 +3387,42 @@ diseño es el predeterminado). Sin migración: no hay tablas nuevas, solo lectur
 - **Pantalla**: Reportes → «Planilla del período» (`/planilla/reportes/planilla-del-periodo?planilla=<id>`; la ruta y el menú piden `planilla.planillas.ver`, porque el selector usa la lista de planillas, y la pantalla además `planilla.reportes.ver` y `montos.ver`). Selector de planilla (la más reciente primero, con número, grupo, período y estado; la elegida queda en la dirección), cifras de arriba (recibos, devengado, descuentos, neto, aportes), tabla con conceptos en columnas agrupadas por tipo, columna del trabajador fija y totales al pie. Se desliza dentro de su tarjeta, no la página; «Imprimir» usa el navegador con encabezado de empresa.
 - **Botones**: «Exportar» (con `planilla.reportes.exportar`) y «Imprimir recibos» (con `planilla.planillas.ver` y `montos.ver`; abre el PDF en otra pestaña y, si el navegador la bloquea, lo descarga). Se bloquean mientras se genera para no gastar el límite de 10 por minuto. Sin `montos.ver` la pantalla explica qué permiso falta. Las planillas en borrador o calculadas muestran un aviso de «vista previa» y las anuladas no ofrecen imprimir.
 - **Reutilizable**: `usarImpresionDePlanilla().imprimirRecibos(planillaId, trabajadorId?)` queda listo para el botón de la ficha de la planilla y el «Recibo» de la ficha del trabajador, que se agregan cuando existan esas fichas (PL-6c y PL-3c todavía no están en esta rama).
+
+## 26. PL-FT programado, servidor (2026-12-14)
+
+- **Dominio** (`dominio/calculo/finiquito/`): cálculo puro con `Fraccion` y un solo redondeo por línea. Aguinaldo y Bono 14 por
+  período (el en curso, el anterior y los anteriores mientras haya historial), con «ya pagado» del mismo
+  `periodo_de_prestacion` a lo largo de toda la cadena de antigüedad; base `max(vigente, Σ ÷ 12)` con sueldo y doceava con
+  jornal, destajo y mixto; vacaciones proporcionales menos las gozadas. Los recibos que cruzan el borde de la ventana se
+  prorratean por días calendario (P-36). Pruebas con los casos 1 y 2 del diseño (14 pruebas).
+- **Datos** (migraciones `0021_finiquitos` y `0022_proteccion_de_finiquitos`): tabla `computos_de_finiquito` (RLS por empresa,
+  localidad y grupo; sin `update`), `periodo_de_prestacion` en novedades y líneas, único recibo de finiquito vigente por relación,
+  recibo de un solo día, disparador hermano `proteger_relacion_con_finiquito` (`relacion_con_finiquito`) y cuatro funciones
+  `security definer` que ven el historial de la persona sin el alcance de localidad y grupo.
+- **Flujo**: `POST /planilla/planillas/finiquito` (`planilla.planillas.crear`) crea el borrador con el rango de fechas de fin
+  (hasta 31 días); calcular, aprobar y anular usan las rutas de siempre. Un finiquito exige la ordinaria del grupo aprobada
+  (P-35, opción a): quien aún tiene salarios, séptimos o novedades pendientes queda «sin recibo»
+  (`finiquito_con_salarios_pendientes`); si nadie se puede liquidar, `422`. Las novedades de monto pendientes entran al recibo.
+- **Terminar en lote**: `POST /planilla/trabajadores/terminar-en-lote` (`planilla.trabajadores.editar`), hasta 500 personas,
+  una transacción, idempotente; pasa por `TerminarRelacion` y deja `cerrar` en la auditoría con `confirmoSinInamovilidad`
+  (obligatorio, P-44). Errores `causa_no_corresponde_al_contrato` y `novedades_despues_del_fin`.
+- **Evento**: `PlanillaAprobada` y `PlanillaAnulada` traen `tipo: 'finiquito'` y `relacionesLiquidadas` (trabajador, relación,
+  causa y tipo de contrato).
+- **Configuración**: `planilla.finiquito.{habilitado,prestaciones,base_de_aguinaldo_y_bono14,divisor_anual}` y
+  `planilla.vacaciones.empresa_agricola_art_134` (empresa e instalación); `finiquito.vacaciones_con_minimo_de_dias` solo de
+  instalación. Todas auditadas (con `planilla.configuracion` como recurso de auditoría permanente).
+- **Decisiones**: (1) la restricción de `lineas_de_recibo.periodo_de_prestacion` es más débil que la del diseño
+  («naturaleza aguinaldo o Bono 14» equivale a «lleva período») para no romper líneas ordinarias con conceptos asignados por
+  condición; el dominio sí exige el período en novedades y finiquito. (2) `cotizaIgss = afiliadoIgss` en el recibo de finiquito
+  para que el PDF no diga que la empresa no cotizó. (3) `AjustarLinea` no se admite en un finiquito
+  (`ajuste_no_admitido_en_finiquito`). (4) `salario_usado` guarda el monto del período antes del porcentaje con aguinaldo y
+  Bono 14, y el salario diario con vacaciones. (5) `AnularTerminacion` sigue rechazando si hay planillas posteriores; el
+  disparador cubre la ruta directa y se prueba contra la base.
+- **Pendiente**: constancia de liquidación en PDF (pdfkit, `planilla.planillas.ver` + `montos.ver`, sin cláusulas de «nada se me
+  adeuda») y constancia firmada adjunta (`constancia_firmada_archivo_id`, permiso `adjuntar-constancia`, revisión de
+  seguridad); `autorizacion_de_descuento_archivo_id`; saldos iniciales de vacaciones (PL-13, hoy `dias_pendientes_iniciales` en
+  0); descuentos programados y embargos dentro del finiquito (PL-8, P-32); `finiquito.dias_para_pagar` y su aviso;
+  avisos `relacion_anterior_sin_finiquito`, `isr_de_finiquito_por_revisar` y `vacaciones_pendientes_mayores_a_5_anios`;
+  lista opcional de relaciones al crear la planilla; liberación de provisiones con `relacionesLiquidadas` (PL-CT); pantallas
+  (PL-FTc); reportes (PL-12); pago (PL-9); pruebas de aplicación con dobles; validaciones X-1, X-2, X-6 (contador) y R5
+  (abogado).

@@ -25,24 +25,37 @@ export class TerminarRelacion {
    * @throws TrabajadorInvalido si la fecha o la causa no valen.
    */
   ejecutar(operador: Operador, { trabajadorId, terminacion, vista }: Terminacion): Promise<FichaDeTrabajador> {
-    const { unidadDeTrabajo, trabajadores, relaciones, consultas, auditoria } = this.dependencias;
-    return unidadDeTrabajo.ejecutar(operador, async () => {
-      const trabajador = await trabajadorExistente(trabajadores, trabajadorId);
-      const relacion = await relaciones.vigenteDe(trabajadorId);
-      if (!relacion) throw new RelacionEnOtroEstado('La persona no tiene una relación laboral vigente.');
-      const anterior = (await consultas.relacionesDe(trabajadorId)).find(({ id }) => id === relacion.id.valor);
-      relacion.terminar(terminacion);
-      await this.cerrarCondicionVigente(relacion.id.valor, terminacion.fechaDeFin);
-      await relaciones.guardar(relacion);
-      trabajador.marcarActivo(false);
-      await trabajadores.guardar(trabajador);
-      await auditoria.registrar({
-        recurso: RECURSO_DE_TRABAJADORES,
-        registroId: trabajadorId,
-        accion: 'cerrar',
-        anterior,
-      });
+    return this.dependencias.unidadDeTrabajo.ejecutar(operador, async () => {
+      await this.terminar(trabajadorId, terminacion);
       return fichaDe(this.dependencias, operador, { trabajadorId, vista });
+    });
+  }
+
+  /**
+   * Lo mismo que `ejecutar`, dentro de la transacción de quien llama (la terminación de un lote usa una sola) y sin armar
+   * la ficha. Con `confirmoSinInamovilidad` el rastro de la auditoría lo lleva en su detalle (P-44).
+   * @throws RelacionEnOtroEstado, TrabajadorInvalido
+   */
+  async terminar(
+    trabajadorId: string,
+    terminacion: TerminacionDeRelacion,
+    confirmoSinInamovilidad = false,
+  ): Promise<void> {
+    const { trabajadores, relaciones, consultas, auditoria } = this.dependencias;
+    const trabajador = await trabajadorExistente(trabajadores, trabajadorId);
+    const relacion = await relaciones.vigenteDe(trabajadorId);
+    if (!relacion) throw new RelacionEnOtroEstado('La persona no tiene una relación laboral vigente.');
+    const anterior = (await consultas.relacionesDe(trabajadorId)).find(({ id }) => id === relacion.id.valor);
+    relacion.terminar(terminacion);
+    await this.cerrarCondicionVigente(relacion.id.valor, terminacion.fechaDeFin);
+    await relaciones.guardar(relacion);
+    trabajador.marcarActivo(false);
+    await trabajadores.guardar(trabajador);
+    await auditoria.registrar({
+      recurso: RECURSO_DE_TRABAJADORES,
+      registroId: trabajadorId,
+      accion: 'cerrar',
+      anterior: confirmoSinInamovilidad ? { ...anterior, confirmoSinInamovilidad } : anterior,
     });
   }
 

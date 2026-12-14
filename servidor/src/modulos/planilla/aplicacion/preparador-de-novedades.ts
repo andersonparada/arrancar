@@ -11,7 +11,12 @@ import {
 import { Novedad } from '../dominio/novedad.js';
 import { diasDelPeriodo } from '../dominio/periodos-de-planilla.js';
 import type { PropiedadesDePlanilla } from '../dominio/planilla.js';
-import { exigirConceptoDeLaClase, horasOrdinariasDelDia, type LimitesDeNovedad } from '../dominio/reglas-de-novedad.js';
+import {
+  exigirConceptoDeLaClase,
+  exigirPeriodoDeLaPrestacion,
+  horasOrdinariasDelDia,
+  type LimitesDeNovedad,
+} from '../dominio/reglas-de-novedad.js';
 import type { SolicitudDeNovedad } from './dto/novedad.dto.js';
 import type { VistaDeMontos } from './dto/planilla.dto.js';
 import type { LectorDeCifras } from './lector-de-cifras.js';
@@ -68,11 +73,12 @@ export class PreparadorDeNovedades {
     return condicion;
   }
 
-  private async revisarConcepto({ clase, conceptoId }: DatosDeNovedad): Promise<void> {
-    if (conceptoId === null) return;
-    const concepto = await this.consultas.concepto(conceptoId);
+  private async revisarConcepto(datos: DatosDeNovedad): Promise<void> {
+    if (datos.conceptoId === null) return exigirPeriodoDeLaPrestacion(datos, null);
+    const concepto = await this.consultas.concepto(datos.conceptoId);
     if (!concepto) throw new RecursoNoEncontrado('El concepto');
-    exigirConceptoDeLaClase(clase, concepto);
+    exigirConceptoDeLaClase(datos.clase, concepto);
+    exigirPeriodoDeLaPrestacion(datos, concepto);
   }
 
   /** Los topes de ese día: el período, la jornada total máxima de la ley y lo ya registrado (en la base y en el lote). */
@@ -107,6 +113,7 @@ function datosDe(solicitud: SolicitudDeNovedad): DatosDeNovedad {
     cantidad: solicitud.cantidad ?? null,
     monto: solicitud.monto ?? null,
     observaciones: solicitud.observaciones ?? null,
+    periodoDePrestacion: solicitud.periodoDePrestacion ?? null,
   };
 }
 

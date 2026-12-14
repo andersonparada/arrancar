@@ -1,0 +1,98 @@
+import type { ContextoEmpresa } from '../../../core/compartido/aplicacion/contexto-empresa.js';
+import type {
+  ConfiguracionDeFiniquito,
+  GoceDeVacaciones,
+  PagoDePrestacion,
+  PrestacionDeFiniquito,
+  ReciboHistorico,
+} from '../../dominio/calculo/finiquito/tipos.js';
+import type { NovedadDeCalculo } from '../../dominio/calculo/entrada.js';
+import type {
+  ClaseDeTrabajo,
+  DestinoDelCosto,
+  TipoDeContrato,
+  TipoDePago,
+  UnidadDelSalario,
+} from '../../dominio/datos-de-puesto.js';
+import type { CausaDeFin } from '../../dominio/datos-de-relacion.js';
+import type { ActividadDeSalarioMinimo } from '../../dominio/salario-minimo.js';
+import type { PlanillaParaLeer } from './puertos-de-calculo.js';
+
+/** Una relación que terminó dentro del rango de la planilla de finiquito, con lo de su última condición. */
+export interface RelacionPorLiquidar {
+  trabajadorId: string;
+  relacionId: string;
+  /** La última condición: la que el recibo guarda como foto. */
+  condicionId: string;
+  grupoDePagoId: string;
+  localidadId: string;
+  departamentoId: string | null;
+  claseDeTrabajo: ClaseDeTrabajo;
+  destinoDelCosto: DestinoDelCosto;
+  datosIncompletos: boolean;
+  fechaDeInicio: string;
+  antiguedadDesde: string;
+  fechaDeFin: string;
+  causaDeFin: CausaDeFin;
+  tipoDeContrato: TipoDeContrato;
+  tipoDePago: TipoDePago;
+  unidadDelSalario: UnidadDelSalario | null;
+  /** Centavos; nulo en el destajo. */
+  salarioBase: number | null;
+  actividad: ActividadDeSalarioMinimo;
+  afiliadoIgss: boolean;
+}
+
+/** Quiénes terminaron dentro del rango y qué novedades de monto esperan al finiquito. */
+export interface LectorDeRelacionesPorLiquidar {
+  /** Las relaciones terminadas con fecha de fin en el rango, de ese grupo, sin finiquito vigente en otra planilla. */
+  leer(planilla: PlanillaParaLeer): Promise<RelacionPorLiquidar[]>;
+  /** Cuántas hay en total, sin limitar por alcance de localidad y grupo (§10.1). */
+  contarTodas(planilla: PlanillaParaLeer): Promise<number>;
+  /** Las novedades de monto vigentes que ninguna otra planilla tomó, hasta la fecha de fin de cada persona. */
+  novedadesDeMonto(planilla: PlanillaParaLeer, trabajadorIds: string[]): Promise<Map<string, NovedadDeFiniquito[]>>;
+}
+
+/** Una novedad de monto con quien la registró (S1). */
+export interface NovedadDeFiniquito extends NovedadDeCalculo {
+  registradaPor: string | null;
+}
+
+/** Lo que las otras planillas ya dicen de la persona: recibos, pagos de prestaciones, goces y lo provisionado. */
+export interface HistorialDeLaPersona {
+  recibos: ReciboHistorico[];
+  /** Con la fecha del recibo (`hasta`) para recortar por la cadena de antigüedad. */
+  pagos: (PagoDePrestacion & { hasta: string })[];
+  goces: GoceDeVacaciones[];
+  /** Σ de las provisiones menos Σ de lo pagado, por prestación, centavos (nunca negativo). */
+  provisionado: Record<PrestacionDeFiniquito, number>;
+}
+
+/** Lo que impide liquidar a una persona hoy (§23.4.2). */
+export interface PendientesDeLaPersona {
+  /** Novedades vigentes (no de monto) hasta su fecha de fin que ninguna planilla aprobada tomó. */
+  novedades: number;
+  /** Recibos suyos en una planilla en borrador o calculada. */
+  recibosSinAprobar: number;
+  /** La ordinaria del grupo que contiene su fecha de fin no está aprobada (o no existe). */
+  ordinariaSinAprobar: boolean;
+}
+
+export interface LectorDeHistorialDeFiniquito {
+  historial(planillaId: string, trabajadorIds: string[]): Promise<Map<string, HistorialDeLaPersona>>;
+  pendientes(
+    planilla: PlanillaParaLeer,
+    personas: readonly { trabajadorId: string; fechaDeFin: string }[],
+  ): Promise<Map<string, PendientesDeLaPersona>>;
+}
+
+/** Las reglas de la empresa para liquidar (`planilla.finiquito.*` y `planilla.vacaciones.*`). */
+export interface PoliticaDeFiniquito extends Omit<ConfiguracionDeFiniquito, 'mesesDelPromedioDeVacaciones'> {
+  habilitado: boolean;
+  prestaciones: readonly PrestacionDeFiniquito[];
+  empresaAgricola: 'si' | 'no' | 'segun_condicion';
+}
+
+export interface PoliticasDeFiniquito {
+  leer(contexto: ContextoEmpresa): Promise<PoliticaDeFiniquito>;
+}

@@ -22,12 +22,21 @@ describe('configuración de Planilla', () => {
         'planilla.relaciones.dias_sin_actividad',
         'planilla.antiguedad.dias_de_hueco_que_no_cortan',
         'planilla.antiguedad.dias_de_hueco_minimo',
+        'planilla.finiquito.habilitado',
+        'planilla.finiquito.prestaciones',
+        'planilla.finiquito.base_de_aguinaldo_y_bono14',
+        'planilla.finiquito.divisor_anual',
+        'planilla.finiquito.vacaciones_con_minimo_de_dias',
+        'planilla.vacaciones.empresa_agricola_art_134',
       ]),
     );
     for (const { clave, niveles } of configuracionDePlanilla) {
       // El tope de la instalación para el hueco de la antigüedad no se baja en la empresa (§23.7.6).
-      const esperados =
-        clave === 'planilla.antiguedad.dias_de_hueco_minimo' ? ['instalacion'] : ['empresa', 'instalacion'];
+      const soloInstalacion = [
+        'planilla.antiguedad.dias_de_hueco_minimo',
+        'planilla.finiquito.vacaciones_con_minimo_de_dias',
+      ];
+      const esperados = soloInstalacion.includes(clave) ? ['instalacion'] : ['empresa', 'instalacion'];
       expect(niveles, clave).toEqual(esperados);
     }
   });
