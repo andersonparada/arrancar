@@ -3,17 +3,24 @@ import { computed } from 'vue';
 import TarjetaDeRegistro from '@/modulos/core/componentes/TarjetaDeRegistro.vue';
 import { detallesDeTarjeta } from '../../composables/animales/detalles-de-animal';
 import { etiquetasDeAnimal, tituloDeAnimal } from '../../composables/animales/filtros-del-hato';
-import type { Animal } from '../../servicios/animales.api';
+import { detallesDePesoDelAnimal } from '../../composables/pesos/avance-en-listas';
+import { usarUnidadDePeso } from '../../composables/animales/usar-unidad-de-peso';
+import type { AnimalEnLista } from '../../servicios/animales.api';
 
 /** Un animal en la lista del hato (con la especie solo si hay varias): su arete bien grande, lo que conviene notar y a dónde lleva (su ficha). */
-const props = withDefaults(defineProps<{ animal: Animal; conEspecie?: boolean }>(), { conEspecie: true });
+const props = withDefaults(defineProps<{ animal: AnimalEnLista; conEspecie?: boolean }>(), { conEspecie: true });
+const { unidad } = usarUnidadDePeso();
+const detalles = computed(() => [
+  ...detallesDeTarjeta(props.animal, props.conEspecie),
+  ...detallesDePesoDelAnimal(props.animal, unidad.value),
+]);
 const etiquetas = computed(() => etiquetasDeAnimal(props.animal).join(' · '));
 </script>
 
 <template>
   <TarjetaDeRegistro
     :titulo="tituloDeAnimal(animal)"
-    :detalles="detallesDeTarjeta(animal, conEspecie)"
+    :detalles="detalles"
     permiso="ganaderia.animales.editar"
     :insignia="etiquetas || undefined"
     :destino="{ name: 'ganaderia.animales.ficha', params: { animalId: animal.id } }"
