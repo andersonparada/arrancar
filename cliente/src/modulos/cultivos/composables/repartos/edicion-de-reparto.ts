@@ -74,7 +74,7 @@ export function faltaParaRepartir(edicion: EdicionDeReparto, propuesta: Propuest
   return null;
 }
 
-/** Lo que se manda: sin correcciones el servidor reparte solo; con ellas van los montos de cada ciclo. */
+/** Lo que se manda: sin correcciones el servidor reparte solo; con ellas van los montos de cada ciclo (el que queda en 0 se deja fuera). */
 export function datosDeReparto(edicion: EdicionDeReparto, propuesta: PropuestaDeReparto): DatosDeReparto {
   const manual = hayCorreccion(propuesta, edicion.montos);
   return {
@@ -84,7 +84,9 @@ export function datosDeReparto(edicion: EdicionDeReparto, propuesta: PropuestaDe
     monto: manual ? propuesta.monto : null,
     deCierre: edicion.deCierre,
     lineas: manual
-      ? propuesta.lineas.map(({ cicloId }) => ({ cicloId, monto: (edicion.montos[cicloId] ?? '0').trim() }))
+      ? propuesta.lineas
+          .map(({ cicloId }) => ({ cicloId, monto: (edicion.montos[cicloId] ?? '0').trim() }))
+          .filter(({ monto }) => centavosDe(monto) !== 0)
       : null,
   };
 }

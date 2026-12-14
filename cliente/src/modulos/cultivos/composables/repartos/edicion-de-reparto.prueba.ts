@@ -96,4 +96,15 @@ describe('lo que se manda', () => {
       { cicloId: 'b', monto: '250.00' },
     ]);
   });
+
+  it('un ciclo en cero se deja fuera y lo no asignado queda sin absorber', () => {
+    const datos = datosDeReparto({ ...lista(), montos: { a: '0', b: '250.00' } }, propuesta);
+    expect(datos.lineas).toEqual([{ cicloId: 'b', monto: '250.00' }]);
+  });
+
+  it('con todos los ciclos en cero se manda sin líneas', () => {
+    const datos = datosDeReparto({ ...lista(), montos: { a: '0.00', b: '0' } }, propuesta);
+    expect(datos.lineas).toEqual([]);
+    expect(datos.monto).toBe('1000.00');
+  });
 });
