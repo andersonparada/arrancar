@@ -76,5 +76,9 @@ export const VENTANAS_GANADERIA = {
     titulo: 'En retiro',
     descripcion: 'Animales cuya leche no se entrega y cuya carne no se vende ni se consume todavía.',
   },
+  ordeno: {
+    titulo: 'Ordeño del día',
+    descripcion: 'Anote la leche del tanque, a dónde fue y a quién se entregó.',
+  },
   // generador: ventanas
 } as const;

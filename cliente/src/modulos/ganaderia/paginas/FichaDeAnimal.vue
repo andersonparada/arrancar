@@ -13,12 +13,14 @@ import LineaDeTiempo from '../componentes/animales/LineaDeTiempo.vue';
 import PestanasDeAnimal from '../componentes/animales/PestanasDeAnimal.vue';
 import PestanaDePesos from '../componentes/pesos/PestanaDePesos.vue';
 import PestanaDeReproduccion from '../componentes/reproduccion/PestanaDeReproduccion.vue';
+import PestanaDeLeche from '../componentes/leche/PestanaDeLeche.vue';
 import PestanaDeSanidad from '../componentes/sanidad/PestanaDeSanidad.vue';
 import VentanaDeIdentificacion from '../componentes/animales/VentanaDeIdentificacion.vue';
 import VentanaDeReclasificacion from '../componentes/animales/VentanaDeReclasificacion.vue';
 import { detallesDeFicha } from '../composables/animales/detalles-de-animal';
 import { etiquetasDeAnimal, tituloDeAnimal } from '../composables/animales/filtros-del-hato';
 import { usarFichaDeAnimal } from '../composables/animales/usar-ficha-de-animal';
+import { pestanasDeLaFicha } from '../composables/animales/pestanas-de-la-ficha';
 import { nombreDeCategoria } from '../composables/animales/textos-de-animales';
 
 const props = defineProps<{ animalId: string }>();
@@ -29,15 +31,7 @@ const reclasificacion = reactive(f.reclasificacion);
 const identificacion = reactive(f.identificacion);
 const pestana = ref('datos');
 const sesion = usarSesion();
-const PESTANAS = computed(() => [
-  { clave: 'datos', texto: 'Datos' },
-  { clave: 'linea', texto: 'Línea de tiempo' },
-  ...(sesion.puede('ganaderia.pesajes.ver') ? [{ clave: 'pesos', texto: 'Pesos' }] : []),
-  ...(sesion.puede('ganaderia.reproduccion.ver') && ficha.value?.sexo === 'hembra'
-    ? [{ clave: 'reproduccion', texto: 'Reproducción' }]
-    : []),
-  ...(sesion.puede('ganaderia.sanidad.ver') ? [{ clave: 'sanidad', texto: 'Sanidad' }] : []),
-]);
+const PESTANAS = computed(() => pestanasDeLaFicha({ puede: sesion.puede, animal: ficha.value }));
 const volver = { texto: 'Volver al hato', ruta: { name: 'ganaderia.hato' } };
 
 async function eliminar(): Promise<void> {
@@ -86,6 +80,7 @@ async function eliminar(): Promise<void> {
         :rotulo="tituloDeAnimal(ficha)"
       />
       <PestanaDeSanidad v-else-if="pestana === 'sanidad'" :animal-id="animalId" />
+      <PestanaDeLeche v-else :animal-id="animalId" />
     </div>
 
     <VentanaDeReclasificacion
