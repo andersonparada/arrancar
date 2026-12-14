@@ -14,5 +14,21 @@ export const VENTANAS_PLANILLA = {
     descripcion:
       'Las cifras de la ley que usa la planilla, con la fecha desde la que rigen. Soporte las agrega; una cifra cargada no se borra, se corrige con otra.',
   },
+  conceptos: {
+    titulo: 'Conceptos',
+    descripcion: 'Ingresos, descuentos, aportes y provisiones que forman el recibo de la planilla.',
+    nuevo: 'Nuevo concepto',
+    editar: 'Editar concepto',
+  },
+  datosPatronales: {
+    titulo: 'Datos patronales',
+    descripcion: 'La inscripción de la empresa en el IGSS, el INTECAP y el libro de salarios.',
+  },
+  fiestasLocales: {
+    titulo: 'Fiestas locales',
+    descripcion: 'La feria o fiesta de cada localidad: la planilla la paga como asueto.',
+    nueva: 'Nueva fiesta local',
+    editar: 'Editar fiesta local',
+  },
   // generador: ventanas
 } as const;
