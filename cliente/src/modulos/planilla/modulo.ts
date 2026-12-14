@@ -1,4 +1,4 @@
-import { Users } from 'lucide-vue-next';
+import { Building2, ListChecks, Users } from 'lucide-vue-next';
 import type { DefinicionModuloCliente } from '@/modulos/core/tipos';
 import { NOMBRE_PLANILLA } from './textos';
 import { UsersRound } from 'lucide-vue-next';
@@ -15,6 +15,31 @@ export const moduloPlanilla: DefinicionModuloCliente = {
       component: () => import('./paginas/ListaDeGruposDePago.vue'),
       meta: { permiso: 'planilla.grupos-de-pago.ver', titulo: VENTANAS_PLANILLA.gruposDePago.titulo },
     },
+    {
+      path: '/planilla/conceptos',
+      name: 'planilla.conceptos',
+      component: () => import('./paginas/ListaDeConceptos.vue'),
+      meta: { permiso: 'planilla.conceptos.ver', titulo: VENTANAS_PLANILLA.conceptos.titulo },
+    },
+    {
+      path: '/planilla/conceptos/nuevo',
+      name: 'planilla.conceptos.nuevo',
+      component: () => import('./paginas/FormularioDeConcepto.vue'),
+      meta: { permiso: 'planilla.conceptos.crear', titulo: VENTANAS_PLANILLA.conceptos.nuevo },
+    },
+    {
+      path: '/planilla/conceptos/:conceptoId/editar',
+      name: 'planilla.conceptos.editar',
+      component: () => import('./paginas/FormularioDeConcepto.vue'),
+      props: true,
+      meta: { permiso: 'planilla.conceptos.editar', titulo: VENTANAS_PLANILLA.conceptos.editar },
+    },
+    {
+      path: '/planilla/datos-patronales',
+      name: 'planilla.datos-patronales',
+      component: () => import('./paginas/DatosPatronales.vue'),
+      meta: { permiso: 'planilla.datos-patronales.ver', titulo: VENTANAS_PLANILLA.datosPatronales.titulo },
+    },
     // generador: rutas
   ],
   menu: [
@@ -29,6 +54,20 @@ export const moduloPlanilla: DefinicionModuloCliente = {
           icono: UsersRound,
           seccion: 'administracion',
           permiso: 'planilla.grupos-de-pago.ver',
+        },
+        {
+          titulo: VENTANAS_PLANILLA.conceptos.titulo,
+          ruta: '/planilla/conceptos',
+          icono: ListChecks,
+          seccion: 'administracion',
+          permiso: 'planilla.conceptos.ver',
+        },
+        {
+          titulo: VENTANAS_PLANILLA.datosPatronales.titulo,
+          ruta: '/planilla/datos-patronales',
+          icono: Building2,
+          seccion: 'administracion',
+          permiso: 'planilla.datos-patronales.ver',
         },
         // generador: menu
       ],
