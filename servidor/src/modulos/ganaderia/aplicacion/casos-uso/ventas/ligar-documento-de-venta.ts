@@ -18,7 +18,7 @@ export class LigarDocumentoDeVenta {
   /**
    * Liga la venta de ganado con su documento: la factura del Libro de ventas (por su número de autorización FEL) o la
    * venta de Ventas y cobros (por su número y su fecha). El documento lo busca el módulo dueño por el mediador, dentro
-   * de esta misma transacción. Una venta con otro documento ligado lo reemplaza (el anterior queda en el rastro del evento).
+   * de esta misma transacción. Una venta con otro documento ligado lo reemplaza (el anterior queda en la auditoría como `quitar`, con la venta como estaba).
    * @throws RecursoNoEncontrado si la venta o el documento no existen o no se ven.
    * @throws PeriodoCerradoEnGanaderia si la fecha de la venta cae dentro del cierre de Ganadería.
    * @throws DocumentoDeVentaYaLigado si el documento ya respalda otra venta de ganado.
@@ -32,6 +32,7 @@ export class LigarDocumentoDeVenta {
       const documento = await documentosDeVenta.buscar(operador, solicitud);
       if (!documento) throw new RecursoNoEncontrado('El documento de venta');
       await this.exigirLibre(solicitud, { documentoId: documento.documentoId, ventaId });
+      await this.dejarRastroDelReemplazo(operador, ventaId);
       venta.ligar({
         modulo: solicitud.modulo,
         documentoId: documento.documentoId,
@@ -43,6 +44,15 @@ export class LigarDocumentoDeVenta {
       await publicarVenta(this.dependencias, operador, { venta, evento: VentaDeGanadoLigada, documento: enEvento });
       return fichaDeVentaParaElOperador(this.dependencias, operador, ventaId);
     });
+  }
+
+  /** Reemplazar un documento ligado es quitarlo: queda la entrada `quitar` con la venta como estaba. */
+  private async dejarRastroDelReemplazo(operador: Operador, ventaId: string): Promise<void> {
+    const { repositorio, auditoria } = this.dependencias;
+    const venta = await ventaExistente(repositorio, ventaId);
+    if (venta.instantanea().documentoDeVentaId === null) return;
+    const anterior = await fichaDeVenta(this.dependencias, operador, ventaId);
+    await auditoria.registrar({ recurso: 'ganaderia.ventas', registroId: ventaId, accion: 'quitar', anterior });
   }
 
   /** El mismo documento no respalda dos ventas de ganado; el número solo se muestra si el operador ve esa venta. */

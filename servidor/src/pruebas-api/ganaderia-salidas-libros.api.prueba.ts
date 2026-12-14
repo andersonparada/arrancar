@@ -166,6 +166,23 @@ describe('venta de ganado ligada a una factura del Libro de ventas', () => {
     expect(await auditadas('ganaderia.ventas', 'quitar', ganado)).toHaveLength(1);
   });
 
+  it('ligar otra factura sobre una venta ya ligada deja la entrada «quitar» con el documento anterior', async () => {
+    const ganado = await ventaDeGanado();
+    const [primera, segunda] = [await facturaDeVenta(), await facturaDeVenta()];
+    await ligarFactura(ganado, primera.autorizacionFel);
+    expect(await auditadas('ganaderia.ventas', 'quitar', ganado)).toHaveLength(0);
+
+    const reemplazo = await ligarFactura(ganado, segunda.autorizacionFel);
+
+    expect(reemplazo.cuerpo.documentoDeVentaId).toBe(segunda.id);
+    const rastro = await comoPropietario<{ anterior: { documentoDeVentaId: string } }>(
+      `select anterior from core.auditoria where recurso = 'ganaderia.ventas' and accion = 'quitar' and registro_id = $1`,
+      [ganado],
+    );
+    expect(rastro).toHaveLength(1);
+    expect(rastro[0]?.anterior.documentoDeVentaId).toBe(primera.id);
+  });
+
   it('al anular la factura (sin destino) la venta queda con «documento anulado», aunque quien anula no vea la finca', async () => {
     const ganado = await ventaDeGanado();
     const factura = await facturaDeVenta();

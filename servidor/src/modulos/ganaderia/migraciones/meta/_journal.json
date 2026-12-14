@@ -127,6 +127,13 @@
       "when": 1796867557286,
       "tag": "0017_gan9_origen_compra",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1797275094048,
+      "tag": "0018_gan9_pertenencia_cerrada_por_baja",
+      "breakpoints": true
     }
   ]
 }
