@@ -54,7 +54,7 @@ const quitar = (conceptoId: string): void => {
   <div class="space-y-4">
     <p v-if="proponiendo" class="text-sm text-tierra-500" role="status">Buscando los conceptos de este tipo de pago…</p>
     <p v-else-if="!conceptos.length" class="text-sm text-tierra-600 dark:text-tierra-300">
-      Este puesto no propone conceptos. Sume los que se pagan siempre a quien lo ocupe.
+      Sin conceptos por ahora. Sume los que se pagan siempre.
     </p>
     <p v-for="mensaje in erroresGenerales" :key="mensaje" class="text-sm text-red-700 dark:text-red-400" role="alert">
       {{ mensaje }}

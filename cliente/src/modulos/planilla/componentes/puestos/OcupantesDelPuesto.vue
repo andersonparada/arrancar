@@ -1,5 +1,7 @@
 <script setup lang="ts">
-import { Users } from 'lucide-vue-next';
+import { RefreshCw, Users } from 'lucide-vue-next';
+import { RouterLink } from 'vue-router';
+import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import EstadoVacio from '@/modulos/core/componentes/EstadoVacio.vue';
 import InsigniaBase from '@/modulos/core/componentes/InsigniaBase.vue';
 import TarjetaBase from '@/modulos/core/componentes/TarjetaBase.vue';
@@ -7,13 +9,32 @@ import { formatearFecha } from '@/modulos/core/utilidades/formato';
 import { resumenDeOcupantes, textoDelSalario } from '../../composables/puestos/detalles-de-puesto';
 import type { OcupanteDelPuesto } from '../../servicios/puestos.api';
 
-/** Quienes ocupan hoy el puesto, con su condición vigente. Los ajustados ya no coinciden con el puesto. */
-defineProps<{ ocupantes: OcupanteDelPuesto[]; verMontos: boolean }>();
+/**
+ * Quienes ocupan hoy el puesto, con su condición vigente. Los ajustados ya no coinciden con el puesto. Con
+ * `puedeAplicar` se ofrece llevar el puesto a sus condiciones; con `puedeVerTrabajador`, cada nombre lleva a su ficha.
+ */
+defineProps<{
+  ocupantes: OcupanteDelPuesto[];
+  verMontos: boolean;
+  puedeAplicar?: boolean;
+  puedeVerTrabajador?: boolean;
+}>();
+defineEmits<{ aplicar: [] }>();
 </script>
 
 <template>
   <TarjetaBase>
-    <h2 class="text-base font-semibold">Quiénes lo ocupan</h2>
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <h2 class="text-base font-semibold">Quiénes lo ocupan</h2>
+      <BotonBase
+        v-if="puedeAplicar && ocupantes.length"
+        variante="secundario"
+        :icono="RefreshCw"
+        @click="$emit('aplicar')"
+      >
+        Aplicar a condiciones vigentes
+      </BotonBase>
+    </div>
     <p class="mt-1 text-sm text-tierra-600 dark:text-tierra-300" role="status">{{ resumenDeOcupantes(ocupantes) }}</p>
     <EstadoVacio
       v-if="!ocupantes.length"
@@ -29,7 +50,14 @@ defineProps<{ ocupantes: OcupanteDelPuesto[]; verMontos: boolean }>();
         class="flex flex-col gap-1 py-2 sm:flex-row sm:items-center sm:justify-between"
       >
         <div class="min-w-0">
-          <p class="truncate font-medium">{{ ocupante.trabajadorNombre }}</p>
+          <RouterLink
+            v-if="puedeVerTrabajador"
+            :to="{ name: 'planilla.trabajadores.ficha', params: { trabajadorId: ocupante.trabajadorId } }"
+            class="block truncate font-medium hover:underline"
+          >
+            {{ ocupante.trabajadorNombre }}
+          </RouterLink>
+          <p v-else class="truncate font-medium">{{ ocupante.trabajadorNombre }}</p>
           <p class="text-xs text-tierra-600 dark:text-tierra-300">
             {{ ocupante.trabajadorCodigo }} · desde {{ formatearFecha(ocupante.condicion.vigenteDesde) }}
           </p>
