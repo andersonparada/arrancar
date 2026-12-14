@@ -52,6 +52,7 @@ export const ETIQUETAS_DE_DESTINO: Record<DestinoDeSalida, string> = {
   consumo_interno: 'Consumo interno',
   obra_de_activo_fijo: 'Obra o uso propio (activo en construcción)',
   mantenimiento_de_activo_fijo: 'Mantenimiento de un activo fijo',
+  otro_modulo: 'Otro módulo (lo ordena su módulo)',
 };
 
 export const ETIQUETAS_DE_ESTADO: Record<EstadoDeDocumento, string> = { vigente: 'Vigente', anulado: 'Anulado' };

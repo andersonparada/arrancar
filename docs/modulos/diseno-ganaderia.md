@@ -1271,7 +1271,7 @@ Pesajes históricos y archivos de básculas: **no** en GA-1 (operación no impor
 | **GAN-9a** | Cierre de Ganadería: `ganaderia.cierres`, `cierre.ts`, permisos `periodos.*`, revisión del cierre en todos los casos de uso ya programados que cambian existencias (alta, reclasificación, traslado entre fincas, parto, ordeño); recurso permanente `ganaderia.periodos` | backend | GAN-8 | GP-14 |
 | **GAN-9** | `compras`, `lineas_de_compras`, `ventas`, `bajas`, `documentos_de_respaldo` (sin archivos); altas por compra, ventas, bajas (con `sacrificio_sanitario`, `eutanasia` y `devolucion_al_propietario`), anulaciones con su auditoría bajo `ganaderia.animales`; retiro de carne con forzado; escuchas del libro de compras y de ventas por las funciones `security definer` (prueba con un operador de una sola finca); liga a `libro-de-ventas` (y a `cuentas-por-cobrar` si VYC está en `main`); avisos FESP (solo régimen general), IVA por faltante, donación, soporte y reproductor ligado; `soporte-de-baja.ts`; precios quitados por el servidor; recursos permanentes **+ §22.4** | backend | GAN-4, GAN-7, GAN-9a | GP-7, GP-8, GP-9, GP-15, GP-16 |
 | GAN-9c | Compras, Ventas y Bajas de ganado; ligar documentos; Pendientes (ventas sin documento, bajas sin soporte) | frontend | GAN-9, GAN-4c | — |
-| **INV-GA** | Inventarios: destino `otro_modulo`, orden `registrar_salida_para_otro_modulo` idempotente, anular desde el origen | backend | VCJ-3 en `main`, GAN-0d | — |
+| **INV-GA** (HECHO 2026-12-14) | Inventarios: destino `otro_modulo`, orden `registrar_salida_para_otro_modulo` idempotente, anular desde el origen. Decisiones abajo, en «INV-GA hecho» | backend | VCJ-3 en `main`, GAN-0d | — |
 | **GAN-10** | Descarga de medicinas y alimento: aplicación con producto ligado a un artículo y suministro de alimento al lote (`suministros`: lote, fecha, artículo, cantidad, bodega, documento de inventario) **+ §22.4** | backend | INV-GA, GAN-7 | — |
 | GAN-10c | Bodega y cantidad en la aplicación; Suministro de alimento | frontend | GAN-10, GAN-7c | — |
 | **GAN-AR** | Archivos: imagen y registro del fierro y documentos de respaldo, **todos** por `DocumentosProtegidos` con `recurso_dueno` (`ganaderia.fierros`, `ganaderia.documentos`; `buscarImagen` exige dueño nulo, así que la imagen del fierro va como documento y se sirve solo por la ruta del módulo). La descarga autoriza por la fila dueña dentro de la unidad de trabajo, con la RLS de §5 (documento → baja → animal → finca), y exige el `.ver` del dueño. PDF por qpdf (JavaScript, incrustados, acciones); fotos por `OptimizadorSharp` (WebP sin EXIF ni GPS); `limitarSubidas`, tope de tamaño y de páginas, auditoría `quitar`. Corrige `enviar-documento.ts`: `filename*` con RFC 5987, y mantiene `X-Content-Type-Options: nosniff` y una CSP `sandbox` en la descarga | backend | GAN-1, GAN-9 | revisión de `seguridad` |
@@ -2008,3 +2008,36 @@ tablas de la fase 1.
 - **GP-19 = a:** catálogo propio «Instalaciones» (galpones y corrales) en Ganadería, dentro de una finca de Parcelas.
 - **GP-20 = a:** huevos como la leche (producción diaria, destinos y entregas por comprador; factura en Ventas y cobros). La
   clasificación por tamaño y la entrada a bodega, después, si un cliente la pide.
+
+## INV-GA hecho (2026-12-14, migración `inventarios/0026_inv_ga_salida_para_otro_modulo`)
+
+Lo que quedó en Inventarios para que GAN-10 descargue medicinas y alimento:
+
+- **Orden `inventarios.registrar_salida_para_otro_modulo`**: `origen` (`modulo` y `documentoId`), `bodegaId`, `fecha`, `observaciones`,
+  `conceptoDeGastoId`, `localidadId`, `departamentoId` y `renglones`. Responde igual que la salida por venta (documento, número, costo
+  y costo por línea). Corre en la transacción de quien la pide, con su operador y sin permiso propio; la ruta de Ganadería exige el suyo.
+  Es una `salida_por_consumo` con destino `otro_modulo`, al costo del método, que publica `inventarios.salida_registrada`
+  **dentro de la transacción** (CT-0a3) con `moduloDeDestino` y `referenciaDeDestino`.
+- **Decisión 1: sin columnas nuevas.** `modulo_de_destino` y `referencia_de_destino` del diseño son `modulo_de_origen` y
+  `documento_de_origen_id` del documento (en la orden, `origen.modulo` y `origen.documentoId`): así la idempotencia (único parcial de
+  VCJ-3 por empresa, clase, módulo y documento, solo vigentes) y la regla «un documento con origen solo se anula desde él» valen sin
+  tocar nada. La migración solo cambia tres `check` de `documentos`: `destino` admite `otro_modulo`; `origen_segun_clase` exige
+  origen en las clases con origen **o** en una salida por consumo con destino `otro_modulo`; `concepto_segun_destino` deja el
+  concepto opcional en ese destino.
+- **Decisión 2: el concepto de gasto es opcional.** En GA-1 Ganadería lo envía y Contabilidad lleva la salida a gasto (V-6); sin él,
+  la salida no va a gasto y el módulo la capitaliza (GA-2), sin cambiar el contrato. Si se envía, debe existir (`no_encontrado`).
+- **Anular:** `inventarios.anular_documento_de_origen` admite la clase `salida_por_consumo`. La ruta de Inventarios la rechaza
+  (`documento_de_otro_modulo`, 422). La anulación deja su auditoría en `inventarios.salidas` y publica `documento_anulado`.
+- **`otro_modulo` no se ofrece a mano:** `DESTINOS_DE_SALIDA` (los de la ventana y la API) no lo trae; `DESTINOS_GUARDADOS` sí. La salida
+  manual con ese destino se rechaza con 400. Un `error_de_registro` de un ajuste tampoco corrige una salida de otro módulo
+  (`error_de_registro_de_otro_modulo`): se anula desde su origen.
+- **Código:** `dominio/salida-para-otro-modulo.ts`, `aplicacion/casos-uso/otros-modulos/registrar-salida-para-otro-modulo.ts` (sobre
+  `RegistroConOrigen`, que ganó los ganchos `revisarOrden` y `eventosDelDocumento`) y `composicion/otros-modulos.ts`. Los contratos de
+  órdenes pasaron a `core/contratos/inventarios-ordenes.contratos.ts` (se re-exportan desde `inventarios.contratos.ts`) por el tope de
+  200 líneas.
+- **Pendiente:** (1) la adenda en `diseno-inventarios.md` §3.7 y §9 que GAN-0d anunciaba no estaba escrita: se agregó en este paso.
+  (2) El cliente de Inventarios ya conoce el destino `otro_modulo` (etiqueta «Otro módulo (lo ordena su módulo)»), no ofrece «Anular»
+  en la ficha de un documento con `moduloDeOrigen` y no lista esas salidas entre las corregibles de un ajuste; si GAN-10c quiere
+  mostrar la referencia (el lote o la aplicación), el DTO ya trae `moduloDeOrigen` y `documentoDeOrigenId`. (3) Contabilidad todavía no escucha
+  `salida_registrada` con ese destino: lo hará con su rol de enlace en GA-2. (4) GAN-10 debe tomar el concepto de gasto del
+  producto sanitario o del alimento y enviar como `origen.documentoId` el id de la aplicación o del suministro.

@@ -42,7 +42,8 @@ const llevaConcepto = (destino: DestinoDeSalida): boolean =>
 /** El destino existe y se puede usar en esta cuenta: los de activos fijos, con Activos fijos activo. */
 function exigirDestinoDisponible(datos: SalidaEscrita): void {
   const { destino, conLibroDeCompras } = datos;
-  if (!DESTINOS_DE_SALIDA.includes(destino)) throw new DocumentoInvalido('El destino de la salida no es válido.');
+  if (!(DESTINOS_DE_SALIDA as readonly string[]).includes(destino))
+    throw new DocumentoInvalido('El destino de la salida no es válido.');
   if (esDestinoDeActivoFijo(destino) && !datos.conActivosFijos) throw new DestinoNoDisponible();
   if (destino === 'consumo_interno' && conLibroDeCompras) {
     throw new DocumentoInvalido('El consumo interno solo se usa sin Libro de compras: con él, saque a gasto.');
