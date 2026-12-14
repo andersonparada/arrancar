@@ -80,5 +80,9 @@ export const VENTANAS_GANADERIA = {
     titulo: 'Ordeño del día',
     descripcion: 'Anote la leche del tanque, a dónde fue y a quién se entregó.',
   },
+  suministros: {
+    titulo: 'Alimento',
+    descripcion: 'El alimento que se da a cada lote: sale de la bodega y queda anotado con su fecha.',
+  },
   // generador: ventanas
 } as const;

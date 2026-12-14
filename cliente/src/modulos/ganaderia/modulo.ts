@@ -3,6 +3,7 @@ import type { DefinicionModuloCliente } from '@/modulos/core/tipos';
 import { ENTRADAS_DE_MANGA, RUTAS_DE_MANGA } from './manga';
 import { ENTRADAS_DE_SANIDAD, RUTAS_DE_SANIDAD } from './sanidad';
 import { ENTRADAS_DE_LECHE, RUTAS_DE_LECHE } from './leche';
+import { ENTRADAS_DE_SUMINISTROS, RUTAS_DE_SUMINISTROS } from './suministros';
 import { ENTRADAS_DE_LOTES_Y_TRASLADOS, RUTAS_DE_LOTES_Y_TRASLADOS } from './lotes-y-traslados';
 import { NOMBRE_GANADERIA, VENTANAS_GANADERIA } from './textos';
 // generador: importaciones
@@ -73,6 +74,7 @@ export const moduloGanaderia: DefinicionModuloCliente = {
     ...RUTAS_DE_MANGA,
     ...RUTAS_DE_SANIDAD,
     ...RUTAS_DE_LECHE,
+    ...RUTAS_DE_SUMINISTROS,
     // generador: rutas
   ],
   menu: [
@@ -127,6 +129,7 @@ export const moduloGanaderia: DefinicionModuloCliente = {
         ...ENTRADAS_DE_MANGA,
         ...ENTRADAS_DE_SANIDAD,
         ...ENTRADAS_DE_LECHE,
+        ...ENTRADAS_DE_SUMINISTROS,
         // generador: menu
       ],
     },
