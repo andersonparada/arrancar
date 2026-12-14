@@ -10,6 +10,11 @@ import { RegistrarLabor } from '../aplicacion/casos-uso/labores/registrar-labor.
 import { LaboresControlador } from '../http/labores.controlador.js';
 import { rutasLabores } from '../http/labores.rutas.js';
 import { ConfiguracionDeJornalesEnConfiguracion } from '../infraestructura/configuracion-de-jornales-en-configuracion.js';
+import {
+  AvisosDeRentaDelCicloEnMediador,
+  ContratosDeRentaEnMediador,
+} from '../infraestructura/renta-en-especie-en-mediador.js';
+import { ConsultasCiclosDrizzle } from '../infraestructura/persistencia/consultas-ciclos.drizzle.js';
 import { FechaDeInicioEnMediador } from '../infraestructura/fecha-de-inicio-en-mediador.js';
 import { AuxiliarDeCostosDrizzle } from '../infraestructura/persistencia/auxiliar-de-costos.drizzle.js';
 import { ConsultasDeLaboresDrizzle } from '../infraestructura/persistencia/consultas-de-labores.drizzle.js';
@@ -35,6 +40,14 @@ function dependenciasDeLabores(): DependenciasDeLabores {
   };
 }
 
+function avisosDeRenta({ reloj }: DependenciasDeLabores) {
+  return new AvisosDeRentaDelCicloEnMediador({
+    ciclos: new ConsultasCiclosDrizzle(),
+    contratos: new ContratosDeRentaEnMediador(),
+    reloj,
+  });
+}
+
 /** Raíz de composición de las labores: el único lugar donde se eligen las implementaciones concretas. */
 export function rutasDeLabores() {
   const dependencias = dependenciasDeLabores();
@@ -45,7 +58,7 @@ export function rutasDeLabores() {
       registrar: new RegistrarLabor(dependencias),
       anular: new AnularLabor(dependencias),
       recientes: new ObtenerCamposRecientes(dependencias),
-      costos: new ObtenerCostosDelCiclo(dependencias),
+      costos: new ObtenerCostosDelCiclo(dependencias, avisosDeRenta(dependencias)),
     }),
   );
 }

@@ -26,7 +26,9 @@ import { movimientos } from '../../../bancos/infraestructura/persistencia/movimi
 import { ALCANCE_DE_LOCALIDADES } from '../../../empresas/infraestructura/persistencia/accesos-a-localidades.tablas.js';
 import { conceptosDeGasto } from '../../../libro-de-compras/infraestructura/persistencia/conceptos-de-gasto.tablas.js';
 import { lineasDeDocumento } from '../../../libro-de-compras/infraestructura/persistencia/lineas-de-documento.tablas.js';
+import type { OrigenDeAsignacion } from '../../dominio/asignacion.js';
 import { ciclos } from './ciclos.tablas.js';
+import { restriccionesDeRentaEnEspecie } from './renta-de-asignaciones.restricciones.js';
 import { esquemaCultivos } from './esquema.tablas.js';
 import { rubros } from './rubros.tablas.js';
 
@@ -43,7 +45,7 @@ const columnas = {
   /** Nulo = bolsa común de la localidad. */
   cicloId: uuid(),
   rubroId: uuid().notNull(),
-  origen: text().$type<'linea_de_compra' | 'movimiento_bancario'>().notNull(),
+  origen: text().$type<OrigenDeAsignacion>().notNull(),
   lineaDeDocumentoId: uuid(),
   documentoDeCompraId: uuid(),
   movimientoBancarioId: uuid(),
@@ -51,6 +53,12 @@ const columnas = {
   conceptoDeGastoId: uuid(),
   conceptoBancarioId: uuid(),
   monto: numeric({ precision: 14, scale: 2 }).notNull(),
+  /** Solo en la renta en especie: el contrato de Parcelas, el mes devengado (día 1), la cantidad y el valor de mercado. */
+  contratoId: uuid(),
+  mes: date(),
+  cantidad: numeric({ precision: 14, scale: 4 }),
+  articuloId: uuid(),
+  valorUnitario: numeric({ precision: 15, scale: 6 }),
   observaciones: text(),
   estado: text().$type<'vigente' | 'anulada'>().notNull().default('vigente'),
   fechaDeAnulacion: date(),
@@ -104,13 +112,18 @@ const reglas = (t: Columnas) => [
   check('asignaciones_estado_valido', sql`${t.estado} in ('vigente', 'anulada')`),
   check('asignaciones_numero_valido', sql`${t.numero} > 0`),
   check('asignaciones_monto_positivo', sql`${t.monto} > 0`),
-  check('asignaciones_origen_valido', sql`${t.origen} in ('linea_de_compra', 'movimiento_bancario')`),
+  check(
+    'asignaciones_origen_valido',
+    sql`${t.origen} in ('linea_de_compra', 'movimiento_bancario', 'renta_en_especie')`,
+  ),
   check(
     'asignaciones_llaves_de_su_origen',
     sql`(${t.origen} = 'linea_de_compra' and ${t.lineaDeDocumentoId} is not null and ${t.documentoDeCompraId} is not null
         and ${t.conceptoDeGastoId} is not null and ${t.movimientoBancarioId} is null and ${t.conceptoBancarioId} is null)
       or (${t.origen} = 'movimiento_bancario' and ${t.movimientoBancarioId} is not null and ${t.conceptoBancarioId} is not null
-        and ${t.lineaDeDocumentoId} is null and ${t.documentoDeCompraId} is null and ${t.conceptoDeGastoId} is null)`,
+        and ${t.lineaDeDocumentoId} is null and ${t.documentoDeCompraId} is null and ${t.conceptoDeGastoId} is null)
+      or (${t.origen} = 'renta_en_especie' and ${t.lineaDeDocumentoId} is null and ${t.documentoDeCompraId} is null
+        and ${t.conceptoDeGastoId} is null and ${t.movimientoBancarioId} is null and ${t.conceptoBancarioId} is null)`,
   ),
   check('asignaciones_observaciones_validas', textoRecortado(t.observaciones, 300)),
   ...restriccionesDeAnulacion('asignaciones', t, 'anulada'),
@@ -140,6 +153,7 @@ const indices = (t: Columnas) => [
 export const asignaciones = esquemaCultivos.table('asignaciones', columnas, (t) => [
   ...llavesPropias(t),
   ...llavesAlOrigen(t),
+  ...restriccionesDeRentaEnEspecie(t),
   ...reglas(t),
   ...indices(t),
   politicaPorEmpresa(),

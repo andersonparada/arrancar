@@ -4,7 +4,9 @@ import { Identificador } from '../../../../core/compartido/dominio/identificador
 import type { Asignacion } from '../../../dominio/asignacion.js';
 import { BolsaSinSaldo } from '../../../dominio/errores-de-repartos.js';
 import type { Ciclo } from '../../../dominio/ciclo.js';
+import { RentaEnEspecieAnulada } from '../../../dominio/eventos.js';
 import type { AsignacionDto, VistaDeAsignaciones } from '../../dto/asignacion.dto.js';
+import { datosDeEventoDeRenta } from './eventos-de-renta-en-especie.js';
 import { cicloAbiertoParaLabores } from '../labores/dependencias-de-labores.js';
 import {
   datosDeEventoDeAsignacion,
@@ -71,23 +73,27 @@ export class AnularAsignacion {
   private async revertir(operador: Operador, entrada: { ciclo: Ciclo | null; asignacion: Asignacion }) {
     const { ciclo, asignacion } = entrada;
     await this.exigirBolsaSinDeuda(asignacion);
-    const { id, empresaId, cicloId, localidadId, rubroId, montoCentavos, anulacion } = asignacion.instantanea();
+    const { id, empresaId, cicloId, localidadId, rubroId, montoCentavos, origen, anulacion } = asignacion.instantanea();
     const fecha = anulacion?.fecha as string;
     if (cicloId !== null) {
+      const origenDelCosto = origen === 'renta_en_especie' ? 'renta_en_especie' : 'asignacion';
       await this.dependencias.auxiliar.agregar({
-        empresaId: empresaId.valor,
-        cicloId,
-        localidadId,
-        fecha,
-        rubroId,
-        parcelaId: null,
-        origen: 'asignacion',
-        origenId: id.valor,
-        montoCentavos: -montoCentavos,
-        esReversa: true,
+        ...{ empresaId: empresaId.valor, cicloId, localidadId, fecha, rubroId, parcelaId: null },
+        ...{ origen: origenDelCosto, origenId: id.valor, montoCentavos: -montoCentavos, esReversa: true },
       });
     }
-    const datos = datosDeEventoDeAsignacion({ empresaId: operador.empresaId, ciclo, asignacion });
+    await this.avisar(operador, { ciclo, asignacion, fecha });
+  }
+
+  private async avisar(operador: Operador, entrada: { ciclo: Ciclo | null; asignacion: Asignacion; fecha: string }) {
+    const { ciclo, asignacion, fecha } = entrada;
+    const empresaId = operador.empresaId;
+    if (asignacion.instantanea().origen === 'renta_en_especie') {
+      const datos = datosDeEventoDeRenta({ empresaId, ciclo, asignacion });
+      await this.dependencias.publicadorDeEventos.publicar([new RentaEnEspecieAnulada({ ...datos, fecha })]);
+      return;
+    }
+    const datos = datosDeEventoDeAsignacion({ empresaId, ciclo, asignacion });
     await publicarAnulacionDeAsignacion(this.dependencias, { ...datos, fecha });
   }
 }
