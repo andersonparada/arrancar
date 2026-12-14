@@ -2009,7 +2009,7 @@ tablas de la fase 1.
 - **GP-20 = a:** huevos como la leche (producción diaria, destinos y entregas por comprador; factura en Ventas y cobros). La
   clasificación por tamaño y la entrada a bodega, después, si un cliente la pide.
 
-## INV-GA hecho (2026-12-14, migración `inventarios/0026_inv_ga_salida_para_otro_modulo`)
+## INV-GA hecho (2026-12-14, migración `inventarios/0028_inv_ga_salida_para_otro_modulo`)
 
 Lo que quedó en Inventarios para que GAN-10 descargue medicinas y alimento:
 
