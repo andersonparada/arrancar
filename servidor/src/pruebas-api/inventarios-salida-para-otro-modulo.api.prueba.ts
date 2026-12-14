@@ -102,7 +102,7 @@ describe('inventarios.registrar_salida_para_otro_modulo', () => {
     expect((await saldoFinal(articulo)).saldoCantidad).toBe('90.0000');
   });
 
-  it('sin concepto de gasto registra igual; con uno que no existe, no registra nada', async () => {
+  it('sin concepto de gasto toma el del artículo; con uno que no existe, no registra nada', async () => {
     const articulo = await articuloConExistencia();
 
     const sinConcepto = await consumirConConcepto(articulo, nuevoId(), null);
@@ -111,7 +111,7 @@ describe('inventarios.registrar_salida_para_otro_modulo', () => {
       codigo: 'no_encontrado',
     });
 
-    expect((await documentoDe(sinConcepto.documentoId)).conceptoDeGastoId).toBeNull();
+    expect((await documentoDe(sinConcepto.documentoId)).conceptoDeGastoId).toBe(e.referencias.conceptoDeGastoId);
     const filas = await comoPropietario(`select 1 from inventarios.documentos where documento_de_origen_id = $1`, [
       inexistente,
     ]);

@@ -42,6 +42,10 @@ export class AplicacionesEnMemoria implements RepositorioAplicaciones, Consultas
     return true;
   }
 
+  async guardarDescarga(aplicacion: AplicacionSanitaria): Promise<void> {
+    this.registros.set(aplicacion.id.valor, { aplicacion, registradaPor: this.registradaPor });
+  }
+
   async guardarAnulacion(aplicacion: AplicacionSanitaria): Promise<void> {
     this.registros.set(aplicacion.id.valor, { aplicacion, registradaPor: this.registradaPor });
   }

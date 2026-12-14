@@ -33,6 +33,14 @@ export class RepositorioAplicacionesDrizzle implements RepositorioAplicaciones {
     return filas.length > 0;
   }
 
+  async guardarDescarga(aplicacion: AplicacionSanitaria): Promise<void> {
+    const { id, documentoDeInventarioId } = aplicacion.instantanea();
+    await transaccionEnCurso()
+      .update(aplicaciones)
+      .set({ documentoDeInventarioId })
+      .where(eq(aplicaciones.id, id.valor));
+  }
+
   async guardarAnulacion(aplicacion: AplicacionSanitaria): Promise<void> {
     const { id, estado, anuladoEn, anuladoPor, motivoDeAnulacion } = aplicacion.instantanea();
     await transaccionEnCurso()

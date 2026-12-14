@@ -1224,7 +1224,7 @@ Pesajes históricos y archivos de básculas: **no** en GA-1 (operación no impor
 | R-3 | Sin señal en el potrero | La app no guarda datos | Clave de captura para los reintentos; GP-2 |
 | R-4 | Copias en `animales` | Pueden desalinearse si un caso de uso olvida actualizarlas | Solo los casos de uso de historiales las escriben; prueba de coherencia por caso de uso |
 | R-5 | Ventas y cobros sin unir | La liga con ventas de control no tiene contra qué validar | La venta de ganado funciona sin documento; la liga a `cuentas-por-cobrar` entra en GAN-9 después de que VYC esté en `main` |
-| R-6 | Inventarios sin VCJ-3 | La descarga de medicinas no tiene columnas de origen | GAN-10 espera VCJ-3 e INV-GA; mientras, la aplicación sanitaria no descarga |
+| R-6 | Inventarios sin VCJ-3 | La descarga de medicinas no tiene columnas de origen | GAN-10 espera VCJ-3 e INV-GA; mientras, la aplicación sanitaria no descarga **(resuelto el 2026-12-14: GAN-10 descarga por la orden de INV-GA)** |
 | R-7 | Lotes grandes | Mover 500 animales crea 500 ubicaciones | Un `insert … select` en una transacción; índices por animal; prueba de 1,000 animales bajo 2 s |
 | R-8 | Aretes reutilizados | Dos animales históricos con el mismo arete | El único es parcial (en hato); el kárdex y los reportes muestran también la fecha de alta |
 | R-9 | Régimen pecuario (dictamen §4.3) | Ganadería no lo aplica | Lo aplican Ventas y cobros y Libro de compras con el régimen vigente; Ganadería solo avisa |
@@ -1272,7 +1272,7 @@ Pesajes históricos y archivos de básculas: **no** en GA-1 (operación no impor
 | **GAN-9** | `compras`, `lineas_de_compras`, `ventas`, `bajas`, `documentos_de_respaldo` (sin archivos); altas por compra, ventas, bajas (con `sacrificio_sanitario`, `eutanasia` y `devolucion_al_propietario`), anulaciones con su auditoría bajo `ganaderia.animales`; retiro de carne con forzado; escuchas del libro de compras y de ventas por las funciones `security definer` (prueba con un operador de una sola finca); liga a `libro-de-ventas` (y a `cuentas-por-cobrar` si VYC está en `main`); avisos FESP (solo régimen general), IVA por faltante, donación, soporte y reproductor ligado; `soporte-de-baja.ts`; precios quitados por el servidor; recursos permanentes **+ §22.4** | backend | GAN-4, GAN-7, GAN-9a | GP-7, GP-8, GP-9, GP-15, GP-16 |
 | GAN-9c | Compras, Ventas y Bajas de ganado; ligar documentos; Pendientes (ventas sin documento, bajas sin soporte) | frontend | GAN-9, GAN-4c | — |
 | **INV-GA** (HECHO 2026-12-14) | Inventarios: destino `otro_modulo`, orden `registrar_salida_para_otro_modulo` idempotente, anular desde el origen. Decisiones abajo, en «INV-GA hecho» | backend | VCJ-3 en `main`, GAN-0d | — |
-| **GAN-10** | Descarga de medicinas y alimento: aplicación con producto ligado a un artículo y suministro de alimento al lote (`suministros`: lote, fecha, artículo, cantidad, bodega, documento de inventario) **+ §22.4** | backend | INV-GA, GAN-7 | — |
+| **GAN-10** (HECHO 2026-12-14) | Descarga de medicinas y alimento: aplicación con producto ligado a un artículo y suministro de alimento al lote (`suministros`: lote, fecha, artículo, cantidad, bodega, documento de inventario) **+ §22.4** | backend | INV-GA, GAN-7 | — |
 | GAN-10c | Bodega y cantidad en la aplicación; Suministro de alimento | frontend | GAN-10, GAN-7c | — |
 | **GAN-AR** | Archivos: imagen y registro del fierro y documentos de respaldo, **todos** por `DocumentosProtegidos` con `recurso_dueno` (`ganaderia.fierros`, `ganaderia.documentos`; `buscarImagen` exige dueño nulo, así que la imagen del fierro va como documento y se sirve solo por la ruta del módulo). La descarga autoriza por la fila dueña dentro de la unidad de trabajo, con la RLS de §5 (documento → baja → animal → finca), y exige el `.ver` del dueño. PDF por qpdf (JavaScript, incrustados, acciones); fotos por `OptimizadorSharp` (WebP sin EXIF ni GPS); `limitarSubidas`, tope de tamaño y de páginas, auditoría `quitar`. Corrige `enviar-documento.ts`: `filename*` con RFC 5987, y mantiene `X-Content-Type-Options: nosniff` y una CSP `sandbox` en la descarga | backend | GAN-1, GAN-9 | revisión de `seguridad` |
 | GAN-ARc | Subir y ver los archivos | frontend | GAN-AR | — |
@@ -2041,3 +2041,35 @@ Lo que quedó en Inventarios para que GAN-10 descargue medicinas y alimento:
   mostrar la referencia (el lote o la aplicación), el DTO ya trae `moduloDeOrigen` y `documentoDeOrigenId`. (3) Contabilidad todavía no escucha
   `salida_registrada` con ese destino: lo hará con su rol de enlace en GA-2. (4) GAN-10 debe tomar el concepto de gasto del
   producto sanitario o del alimento y enviar como `origen.documentoId` el id de la aplicación o del suministro.
+
+## GAN-10 hecho (2026-12-14, migración `ganaderia/0015_gan10_suministros`)
+
+Descarga de medicinas y alimento desde Inventarios:
+
+- **Aplicación con descarga.** La solicitud de `POST /ganaderia/aplicaciones` (y cada fila de la serie) admite `descarga`
+  (`bodegaId`, `cantidad` en la unidad base del artículo y `conceptoDeGastoId` opcional). Si viene, el producto debe estar ligado
+  a un artículo (`producto_sanitario_sin_articulo`, 422): se registra la aplicación, se ordena la salida
+  `inventarios.registrar_salida_para_otro_modulo` con `origen = { modulo: 'ganaderia', documentoId: id de la aplicación }` y la
+  finca del animal, y se guarda `documento_de_inventario_id`, todo en la misma transacción (si Inventarios rechaza, por ejemplo
+  `existencia_negativa`, no queda nada; con Inventarios apagado en la cuenta, el mediador responde que el módulo no está
+  disponible). **Anular** una aplicación con descarga anula también su salida (`anular_documento_de_origen`, clase
+  `salida_por_consumo`) en la misma transacción. Reintentar con la misma clave de captura no descarga dos veces.
+- **Suministros de alimento** (`ganaderia.suministros`, migración `0015`): lote, fecha, artículo (llave compuesta a
+  `inventarios.articulos`), bodega (sin llave: la valida Inventarios), `cantidad numeric(14,3)`, `kilos numeric(12,2)` nulo
+  (§22.4), observaciones, `documento_de_inventario_id` (obligatorio: un suministro siempre descarga) y anulación completa.
+  RLS por empresa y por la finca del lote (política de padre). Privilegios: sin `delete` y solo las columnas de la anulación.
+  Rutas: `POST /ganaderia/lotes/:loteId/suministros`, `GET /ganaderia/suministros` (filtros `loteId`, `articuloId`, `desde`,
+  `hasta`), `GET /ganaderia/suministros/:id` y `POST /ganaderia/suministros/:id/anulacion`. Permisos
+  `ganaderia.suministros.ver`, `.crear` y `.anular` (no hay `.eliminar`: nunca se borra, se anula con auditoría
+  `ganaderia.suministros`). Reglas: lote abierto, fecha no futura ni anterior al inicio del lote, cantidad y kilos positivos.
+- **Decisiones.** (1) `ganaderia.aplicaciones` suma `documento_de_inventario_id` a las columnas actualizables (se escribe tras
+  descargar). (2) El concepto de gasto llega en la solicitud y es
+  opcional; si falta, Inventarios usa el que propone el artículo (`inventarios.articulos.concepto_de_gasto_id`, INV-A10) y, si
+  el artículo tampoco lo tiene, rechaza la descarga (`documento_invalido`): la orden de Ganadería envía
+  `exigirConceptoDeGasto` porque en GA-1 la salida va a gasto y GA-2 (capitalizar al costo acumulado) aún no existe. (3) La cantidad descargada no se guarda en la aplicación (vive en el documento de
+  Inventarios); el suministro sí la guarda. (4) Un producto ligado a un artículo no descarga solo: la descarga es una decisión
+  de quien aplica. (5) Ni la aplicación ni el suministro revisan el cierre de Ganadería (no cambian existencias de animales).
+- **Pendiente.** (1) Unidad distinta de la base en la descarga (`unidadId` del renglón de la orden): hoy solo la unidad base.
+  (2) Al llegar GA-2, quitar `exigirConceptoDeGasto` para lo que se capitaliza. (3) GAN-10c (cliente): bodega y cantidad en la
+  aplicación, Suministro de alimento, y mostrar la referencia de la salida. (4) Excel de suministros: no se hizo. (5) Un
+  suministro no se corrige: se anula y se vuelve a registrar. (6) La conversión alimenticia (fase 2) leerá `suministros.kilos`.
