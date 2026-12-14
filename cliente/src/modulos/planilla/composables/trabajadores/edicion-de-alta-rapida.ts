@@ -105,7 +105,8 @@ export function datosDeAltaRapida(
     puestoId: edicion.puestoId as string,
     grupoDePagoId: edicion.grupoDePagoId as string,
     fechaDeInicio: edicion.fechaDeInicio,
-    tipoDeContrato: contrato,
+    // Sin elección no se manda el tipo: decide el servidor con la configuración de la empresa (§23).
+    ...(edicion.tipoDeContrato ? { tipoDeContrato: edicion.tipoDeContrato } : {}),
     fechaDeFinEstimada: aPlazo ? textoONulo(edicion.fechaDeFinEstimada) : null,
     descripcionDelHecho: aPlazo ? textoONulo(edicion.descripcionDelHecho) : null,
     personas: personasPorMandar(edicion).map(personaAEnviar),

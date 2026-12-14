@@ -57,6 +57,13 @@ describe('alta rápida', () => {
     expect(personas.map((p) => p.declaraMayoriaDeEdad)).toEqual([true, false]);
   });
 
+  it('sin elección no viaja el tipo de contrato; con elección sí', () => {
+    const contexto = { puesto: temporal, claveDeIdempotencia: 'k' };
+    expect(datosDeAltaRapida(lote(), contexto)).not.toHaveProperty('tipoDeContrato');
+    const elegido = datosDeAltaRapida({ ...lote(), tipoDeContrato: 'indefinido' }, contexto);
+    expect(elegido.tipoDeContrato).toBe('indefinido');
+  });
+
   it('con contrato indefinido no viaja la fecha de fin', () => {
     const edicion = { ...lote(), fechaDeFinEstimada: '2027-01-01' };
     expect(datosDeAltaRapida(edicion, { puesto: null, claveDeIdempotencia: 'k' }).fechaDeFinEstimada).toBeNull();

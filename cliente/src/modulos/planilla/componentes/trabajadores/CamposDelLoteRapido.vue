@@ -64,13 +64,13 @@ const opcionesDeGrupo = computed(() =>
         v-model="lote.fechaDeFinEstimada"
         etiqueta="Fecha estimada de fin"
         tipo="date"
-        requerido
-        ayuda="El puesto es de temporada: el contrato es a plazo y necesita fecha de fin."
+        ayuda="El puesto es de temporada: el contrato es temporal. Según la configuración de la empresa se pide la fecha de fin o el hecho que le pone fin."
         :error="errores.fechaDeFinEstimada"
       />
       <CampoTexto
         v-model="lote.descripcionDelHecho"
-        etiqueta="Qué hecho le pone fin (opcional)"
+        etiqueta="Qué hecho le pone fin"
+        ayuda="Si la empresa hace los contratos temporales por hecho, es obligatorio."
         placeholder="Fin de la cosecha de tabaco 2026"
         :error="errores.descripcionDelHecho"
       />
