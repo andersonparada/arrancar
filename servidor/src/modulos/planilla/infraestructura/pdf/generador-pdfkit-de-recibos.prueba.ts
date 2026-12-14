@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { DatosDelPdfDeRecibos } from '../../aplicacion/dto/impresion.dto.js';
 import { POLITICA_POR_OMISION, lineaDePrueba, reciboDePrueba } from '../../pruebas/dobles-de-impresion.js';
+import { ColaDeRecibosLlena } from '../../dominio/errores-de-impresion.js';
 import { GeneradorPdfkitDeRecibos } from './generador-pdfkit-de-recibos.js';
 
 const textoDelPdf = (pdf: Buffer) => pdf.toString('latin1');
@@ -66,5 +67,19 @@ describe('PDF de los recibos con pdfkit', () => {
 
     expect(paginasDe(pdf)).toBe(1);
     expect(performance.now() - inicio).toBeLessThan(5000);
+  });
+});
+
+describe('fila de espera del PDF', () => {
+  it('rechaza con ColaDeRecibosLlena lo que pasa del tope de la fila y deja pedir de nuevo después', async () => {
+    const acotado = new GeneradorPdfkitDeRecibos(1);
+
+    const resultados = await Promise.allSettled([1, 2, 3, 4].map(() => acotado.generar(datos())));
+    const rechazadas = resultados.filter((r) => r.status === 'rejected');
+
+    expect(resultados.filter((r) => r.status === 'fulfilled')).toHaveLength(2);
+    expect(rechazadas).toHaveLength(2);
+    expect((rechazadas[0] as PromiseRejectedResult).reason).toBeInstanceOf(ColaDeRecibosLlena);
+    await expect(acotado.generar(datos())).resolves.toBeInstanceOf(Buffer);
   });
 });

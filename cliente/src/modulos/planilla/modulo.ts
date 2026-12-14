@@ -19,7 +19,7 @@ export const moduloPlanilla: DefinicionModuloCliente = {
       path: '/planilla/reportes/planilla-del-periodo',
       name: 'planilla.reporte-planilla-del-periodo',
       component: () => import('./paginas/ReporteDePlanillaDelPeriodo.vue'),
-      meta: { permiso: 'planilla.reportes.ver', titulo: VENTANAS_PLANILLA.reporteDePlanilla.titulo },
+      meta: { permiso: 'planilla.planillas.ver', titulo: VENTANAS_PLANILLA.reporteDePlanilla.titulo },
     },
     // generador: rutas
   ],
@@ -41,7 +41,7 @@ export const moduloPlanilla: DefinicionModuloCliente = {
           ruta: '/planilla/reportes/planilla-del-periodo',
           icono: FileSpreadsheet,
           seccion: 'reportes',
-          permiso: 'planilla.reportes.ver',
+          permiso: 'planilla.planillas.ver',
         },
         // generador: menu
       ],

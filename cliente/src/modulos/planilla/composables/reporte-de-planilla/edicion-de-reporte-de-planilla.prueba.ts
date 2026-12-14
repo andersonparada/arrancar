@@ -94,6 +94,9 @@ describe('impresión según el estado', () => {
   it('los códigos conocidos tienen su mensaje y los demás usan el del servidor', () => {
     expect(mensajeDeImpresion('demasiados_impresos_de_planilla', 'x')).toContain('minuto');
     expect(mensajeDeImpresion('demasiados_recibos_para_el_pdf', 'Pida menos recibos.')).toBe('Pida menos recibos.');
+    expect(mensajeDeImpresion('planilla_no_imprimible', 'Apruebe la planilla primero.')).toBe(
+      'Apruebe la planilla primero.',
+    );
     expect(mensajeDeImpresion(undefined, 'Algo falló.')).toBe('Algo falló.');
   });
 });

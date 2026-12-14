@@ -1,4 +1,4 @@
-import { ReglaDeNegocioInfringida } from '../../core/compartido/dominio/errores.js';
+import { DemasiadasSolicitudes, ReglaDeNegocioInfringida } from '../../core/compartido/dominio/errores.js';
 import type { EstadoDePlanilla } from './datos-de-planilla.js';
 
 /** La planilla está en un estado en que sus recibos no se imprimen (anulada, o sin aprobar si la empresa lo exige). */
@@ -22,5 +22,15 @@ export class DemasiadosRecibosParaElPdf extends ReglaDeNegocioInfringida {
     super(
       `La planilla tiene ${cantidad} recibos y el PDF admite hasta ${maximo}: pida los recibos de un trabajador o suba el tope en la configuración.`,
     );
+  }
+}
+
+/** Ya hay demasiados PDF de recibos esperando turno en el servidor (HTTP 429); se pide de nuevo en unos segundos. */
+export class ColaDeRecibosLlena extends DemasiadasSolicitudes {
+  readonly codigo = 'cola_de_recibos_llena';
+  override readonly reintentarEnSegundos = 15;
+
+  constructor() {
+    super('El servidor está generando muchos recibos a la vez. Intente de nuevo en unos segundos.');
   }
 }

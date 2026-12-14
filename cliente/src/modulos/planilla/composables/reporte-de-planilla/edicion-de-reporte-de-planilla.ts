@@ -63,7 +63,7 @@ export function etiquetaDePlanilla(
 export function avisoDeImpresion(estado: EstadoDePlanilla): string | null {
   if (estado === 'anulada') return 'Esta planilla está anulada: sus recibos no se pueden imprimir.';
   if (estado === 'borrador' || estado === 'calculada') {
-    return 'Esta planilla todavía no está aprobada: los recibos saldrán marcados como «vista previa» y no sirven para pagar ni firmar.';
+    return 'Esta planilla todavía no está aprobada: si la empresa permite imprimirla así, los recibos saldrán marcados como «vista previa» y no sirven para pagar ni firmar.';
   }
   return null;
 }
@@ -74,7 +74,6 @@ export const puedeImprimirRecibos = (estado: EstadoDePlanilla): boolean => estad
 const MENSAJES_DE_IMPRESION: Record<string, string> = {
   demasiados_impresos_de_planilla: 'Se pidieron demasiados impresos seguidos. Espere un minuto y vuelva a intentarlo.',
   montos_sin_permiso: 'No tiene permiso para ver los montos de la planilla, así que no puede imprimirla.',
-  planilla_no_imprimible: 'Esta planilla está anulada y no se puede imprimir.',
 };
 
 /** Lo que se le dice al usuario cuando el servidor rechaza el PDF o el Excel; sin código conocido, el mensaje del servidor. */

@@ -5,7 +5,11 @@ import { textoParaElPdf } from '../../../core/impresion/pdf/texto-para-el-pdf.js
 import type { DatosDelPdfDeRecibos } from '../../aplicacion/dto/impresion.dto.js';
 import { armarBoleta } from '../../aplicacion/impresion/boleta-de-pago.js';
 import type { GeneradorDePdfDeRecibos } from '../../aplicacion/puertos/puertos-de-impresion.js';
+import { ColaDeRecibosLlena } from '../../dominio/errores-de-impresion.js';
 import { HojaDeBoleta, TAMANO_DE_BOLETA } from './hoja-de-boleta.js';
+
+/** Cuántos PDF pueden esperar su turno (sin contar el que se dibuja); los demás se rechazan. */
+export const MAXIMO_EN_FILA = 8;
 
 const ROTULOS = ['Original', 'Copia de la empresa'] as const;
 
@@ -49,9 +53,18 @@ function dibujar(doc: PDFKit.PDFDocument, datos: DatosDelPdfDeRecibos): void {
  */
 export class GeneradorPdfkitDeRecibos implements GeneradorDePdfDeRecibos {
   private readonly turno = new Semaforo(1);
+  private pendientes = 0;
 
-  generar(datos: DatosDelPdfDeRecibos): Promise<Buffer> {
-    return this.turno.ejecutar(() => this.escribir(datos));
+  constructor(private readonly maximoEnFila = MAXIMO_EN_FILA) {}
+
+  async generar(datos: DatosDelPdfDeRecibos): Promise<Buffer> {
+    if (this.pendientes > this.maximoEnFila) throw new ColaDeRecibosLlena();
+    this.pendientes += 1;
+    try {
+      return await this.turno.ejecutar(() => this.escribir(datos));
+    } finally {
+      this.pendientes -= 1;
+    }
   }
 
   private escribir(datos: DatosDelPdfDeRecibos): Promise<Buffer> {

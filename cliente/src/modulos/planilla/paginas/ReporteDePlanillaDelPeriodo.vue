@@ -29,7 +29,7 @@ const { opciones, planillaId, planilla, reporte, cargandoLista, cargandoReporte,
   usarReporteDePlanilla();
 const { imprimiendo, imprimirRecibos, exportar } = usarImpresionDePlanilla();
 
-const verMontos = computed(() => sesion.puede('planilla.montos.ver'));
+const verMontos = computed(() => sesion.puede('planilla.montos.ver') && sesion.puede('planilla.reportes.ver'));
 const puedeVerRecibos = computed(() => verMontos.value && sesion.puede('planilla.planillas.ver'));
 const aviso = computed(() => (reporte.value ? avisoDeImpresion(reporte.value.planilla.estado) : null));
 const lineasDeImpresion = computed(() => {
@@ -67,7 +67,7 @@ const alImprimirRecibos = (): Promise<void> => imprimirRecibos(planillaId.value!
       v-if="!verMontos"
       :icono="FileSpreadsheet"
       titulo="Falta el permiso para ver montos"
-      descripcion="Este reporte es todo dinero. Pida a quien administra los roles el permiso «Ver montos de la planilla»."
+      descripcion="Este reporte es todo dinero. Pida a quien administra los roles los permisos «Ver montos de la planilla» y «Ver reportes de planilla»."
     />
     <p v-else-if="cargandoLista" class="text-sm text-tierra-500">Cargando…</p>
     <EstadoVacio
