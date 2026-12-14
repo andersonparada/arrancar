@@ -1,0 +1,88 @@
+import type { ColumnaDelReporte, FilaDelReporte, TipoDeConcepto } from '../../servicios/reporte-de-planilla.api';
+import type { EstadoDePlanilla, PlanillaDeLista } from '../../servicios/planillas.api';
+
+/** Cómo se llama cada estado de la planilla en pantalla. */
+export const NOMBRES_DE_ESTADO: Record<EstadoDePlanilla, string> = {
+  borrador: 'Borrador',
+  calculada: 'Calculada',
+  aprobada: 'Aprobada',
+  pagada: 'Pagada',
+  anulada: 'Anulada',
+};
+
+const TITULOS_DE_GRUPO: Record<TipoDeConcepto, string> = {
+  ingreso: 'Ingresos',
+  descuento: 'Descuentos',
+  aporte_patronal: 'Aportes de la empresa',
+  provision: 'Provisiones',
+};
+
+/** Un grupo de columnas del mismo tipo, con su título para el encabezado de arriba. */
+export interface GrupoDeColumnas {
+  tipo: TipoDeConcepto;
+  titulo: string;
+  columnas: ColumnaDelReporte[];
+}
+
+/** Junta las columnas por tipo conservando el orden en que vienen (el servidor ya las ordena). */
+export function agruparColumnas(columnas: ColumnaDelReporte[]): GrupoDeColumnas[] {
+  const grupos: GrupoDeColumnas[] = [];
+  for (const columna of columnas) {
+    const ultimo = grupos[grupos.length - 1];
+    if (ultimo?.tipo === columna.tipo) ultimo.columnas.push(columna);
+    else grupos.push({ tipo: columna.tipo, titulo: TITULOS_DE_GRUPO[columna.tipo], columnas: [columna] });
+  }
+  return grupos;
+}
+
+/** El monto de un concepto en una fila; `null` si el recibo no lo tiene (se ve como un guion). */
+export const montoDeCelda = (montos: FilaDelReporte['montos'], conceptoId: string): string | null =>
+  montos[conceptoId] ?? null;
+
+/** Las más recientes primero: por el fin del período y, si coincide, por su número. */
+export function ordenarPlanillas(planillas: PlanillaDeLista[]): PlanillaDeLista[] {
+  return [...planillas].sort((a, b) => b.hasta.localeCompare(a.hasta) || b.numero - a.numero);
+}
+
+/** El texto del selector: «5-2026 · Semanal · del 01/12/2026 al 07/12/2026 · Calculada». */
+export function etiquetaDePlanilla(
+  planilla: PlanillaDeLista,
+  nombreDelGrupo: string | undefined,
+  fecha: (valor: string) => string,
+): string {
+  const partes = [
+    `${planilla.numero}-${planilla.anio}`,
+    nombreDelGrupo,
+    `del ${fecha(planilla.desde)} al ${fecha(planilla.hasta)}`,
+    NOMBRES_DE_ESTADO[planilla.estado],
+  ];
+  return partes.filter(Boolean).join(' · ');
+}
+
+/** Lo que hay que avisar antes de imprimir recibos de una planilla que todavía no es definitiva; `null` si no hace falta. */
+export function avisoDeImpresion(estado: EstadoDePlanilla): string | null {
+  if (estado === 'anulada') return 'Esta planilla está anulada: sus recibos no se pueden imprimir.';
+  if (estado === 'borrador' || estado === 'calculada') {
+    return 'Esta planilla todavía no está aprobada: los recibos saldrán marcados como «vista previa» y no sirven para pagar ni firmar.';
+  }
+  return null;
+}
+
+/** Los recibos solo se piden si la planilla no está anulada. */
+export const puedeImprimirRecibos = (estado: EstadoDePlanilla): boolean => estado !== 'anulada';
+
+const MENSAJES_DE_IMPRESION: Record<string, string> = {
+  demasiados_impresos_de_planilla: 'Se pidieron demasiados impresos seguidos. Espere un minuto y vuelva a intentarlo.',
+  montos_sin_permiso: 'No tiene permiso para ver los montos de la planilla, así que no puede imprimirla.',
+  planilla_no_imprimible: 'Esta planilla está anulada y no se puede imprimir.',
+};
+
+/** Lo que se le dice al usuario cuando el servidor rechaza el PDF o el Excel; sin código conocido, el mensaje del servidor. */
+export const mensajeDeImpresion = (codigo: string | undefined, delServidor: string): string =>
+  (codigo && MENSAJES_DE_IMPRESION[codigo]) || delServidor;
+
+/** El `planilla` de la dirección, solo si es de una planilla conocida. */
+export const planillaDeLaDireccion = (valor: unknown, planillas: PlanillaDeLista[]): string | undefined => {
+  const id = Array.isArray(valor) ? valor[0] : valor;
+  return typeof id === 'string' && planillas.some((p) => p.id === id) ? id : undefined;
+};

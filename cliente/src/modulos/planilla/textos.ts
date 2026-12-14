@@ -9,5 +9,10 @@ export const VENTANAS_PLANILLA = {
     nuevo: 'Nuevo grupo de pago',
     editar: 'Editar grupo de pago',
   },
+  reporteDePlanilla: {
+    titulo: 'Planilla del período',
+    descripcion:
+      'Los recibos de una planilla con cada concepto en su columna y los totales; imprime o exporta a Excel.',
+  },
   // generador: ventanas
 } as const;
