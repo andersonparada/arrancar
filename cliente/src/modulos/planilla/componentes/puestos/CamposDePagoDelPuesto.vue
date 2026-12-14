@@ -65,7 +65,8 @@ const conSalario = computed(() => props.verMontos && edicion.value.tipoDePago !=
       />
     </div>
     <p v-if="conSalario && edicion.tipoDePago === 'sueldo'" class="-mt-2 text-xs text-tierra-600 dark:text-tierra-300">
-      Con un sueldo por semana, quincena o mes, el salario ya incluye el séptimo día y los asuetos.
+      Con un sueldo por mes o quincena, el salario ya incluye el séptimo día y los asuetos. Con un sueldo por semana
+      incluye el séptimo, pero los asuetos se pagan aparte: no los sume al sueldo.
     </p>
     <p v-else-if="edicion.tipoDePago === 'destajo'" class="-mt-2 text-xs text-tierra-600 dark:text-tierra-300">
       El destajo no lleva salario: se paga por unidad con el concepto de destajo.

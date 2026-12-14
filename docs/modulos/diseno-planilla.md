@@ -1708,7 +1708,8 @@ sección. No hay código ni migraciones de Planilla: todo entra en `0001_planill
 | `activo` | boolean | no | default `true` |
 
 `unique (id, empresa_id)` (destino de la FK de `condiciones`). **[§22]** La ayuda del puesto explica que con unidad
-`semana`, `quincena` o `mes` el salario ya incluye el séptimo y los asuetos (D22-4). Índice `(empresa_id, activo)`. Inactivo: no se ofrece para
+`mes` o `quincena` el salario ya incluye el séptimo y los asuetos; con `semana` incluye el séptimo, pero el asueto se paga aparte
+(`asueto_pagado`, D22-4 y D22-6; corregido en la revisión de PL-PUc). Índice `(empresa_id, activo)`. Inactivo: no se ofrece para
 condiciones nuevas (`puesto_inactivo`); las existentes siguen. Se elimina solo sin condiciones (`puesto_en_uso`; la FK de
 `condiciones` es `no action`).
 

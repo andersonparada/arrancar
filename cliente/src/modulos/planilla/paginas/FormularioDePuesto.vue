@@ -62,6 +62,7 @@ async function guardarYAbrir(): Promise<void> {
           :de-sistema="formulario.deSistema.value"
           :ver-montos="verMontos"
           :proponiendo="formulario.proponiendo.value"
+          :errores="formulario.errores.value"
         />
       </TarjetaBase>
     </template>

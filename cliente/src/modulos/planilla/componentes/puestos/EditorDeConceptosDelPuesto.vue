@@ -10,6 +10,7 @@ import {
   conceptosParaSumar,
   type ConceptoEnEdicion,
 } from '../../composables/puestos/edicion-de-puesto';
+import { errorDelConcepto, erroresGeneralesDeConceptos } from '../../composables/puestos/errores-de-conceptos';
 import type { Concepto } from '../../servicios/conceptos.api';
 import type { ConceptoDeSistemaDelPuesto } from '../../servicios/puestos.api';
 
@@ -22,9 +23,11 @@ const props = defineProps<{
   deSistema: ConceptoDeSistemaDelPuesto[];
   verMontos: boolean;
   proponiendo: boolean;
+  errores?: Record<string, string>;
 }>();
 const conceptos = defineModel<ConceptoEnEdicion[]>({ required: true });
 
+const erroresGenerales = computed(() => erroresGeneralesDeConceptos(props.errores ?? {}, props.verMontos));
 const elegido = ref<string | null>(null);
 const porSumar = computed(() => conceptosParaSumar(props.catalogo, conceptos.value));
 const opciones = computed(() => [
@@ -53,9 +56,12 @@ const quitar = (conceptoId: string): void => {
     <p v-else-if="!conceptos.length" class="text-sm text-tierra-600 dark:text-tierra-300">
       Este puesto no propone conceptos. Sume los que se pagan siempre a quien lo ocupe.
     </p>
+    <p v-for="mensaje in erroresGenerales" :key="mensaje" class="text-sm text-red-700 dark:text-red-400" role="alert">
+      {{ mensaje }}
+    </p>
     <ul v-if="conceptos.length" class="space-y-3" aria-label="Conceptos del puesto">
       <li
-        v-for="concepto in conceptos"
+        v-for="(concepto, indice) in conceptos"
         :key="concepto.conceptoId"
         class="rounded-xl p-3 ring-1 ring-tierra-200 dark:ring-tierra-700"
       >
@@ -78,6 +84,7 @@ const quitar = (conceptoId: string): void => {
             :etiqueta="etiquetaDelValorDe(concepto.conceptoId)"
             modo-de-entrada="decimal"
             sin-correccion
+            :error="errorDelConcepto(errores ?? {}, indice, 'valor')"
             ayuda="Si lo deja vacío se usa el valor del concepto."
           />
           <CampoTexto
@@ -85,6 +92,7 @@ const quitar = (conceptoId: string): void => {
             etiqueta="Cantidad (opcional)"
             modo-de-entrada="decimal"
             sin-correccion
+            :error="errorDelConcepto(errores ?? {}, indice, 'cantidad')"
             ayuda="Días, horas o unidades que se pagan de forma habitual."
           />
         </div>
