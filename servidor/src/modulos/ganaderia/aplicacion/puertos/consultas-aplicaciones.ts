@@ -3,6 +3,7 @@ import type {
   AplicacionDto,
   FiltroDeAplicaciones,
   FiltroDeEnRetiro,
+  RetiroDeLecheVigenteDto,
 } from '../dto/aplicacion-sanitaria.dto.js';
 
 /** Lecturas de aplicaciones para pantallas: devuelven datos planos, sin reconstruir entidades. */
@@ -17,4 +18,6 @@ export interface ConsultasAplicaciones {
   delAnimal(animalId: string): Promise<AplicacionDto[]>;
   /** Los animales con retiro vigente a `hoy` (las aplicaciones anuladas no cuentan). */
   enRetiro(hoy: string, filtro: FiltroDeEnRetiro): Promise<AnimalEnRetiroDto[]>;
+  /** El retiro de leche que más dura entre las aplicaciones vigentes del animal hechas hasta `fecha` y que aún cubren `fecha`. */
+  retiroDeLeche(animalId: string, fecha: string): Promise<RetiroDeLecheVigenteDto | null>;
 }

@@ -68,6 +68,14 @@ export const UNICOS_DE_CATALOGOS: Readonly<Record<string, UnicoRepetido>> = {
   pesajes_animal_fecha_unico: { mensaje: 'El animal ya tiene un pesaje en esa fecha.', campo: 'fecha' },
   partos_madre_fecha_vigente_unico: { mensaje: 'La hembra ya tiene un parto vigente en esa fecha.', campo: 'fecha' },
   pesajes_de_lote_lote_fecha_unico: { mensaje: 'El lote ya tiene un pesaje en esa fecha.', campo: 'fecha' },
+  ordenos_finca_fecha_turno_especie_unico: {
+    mensaje: 'Esa finca ya tiene un ordeño de esa especie en ese día y turno: corríjalo en vez de repetirlo.',
+    campo: 'turno',
+  },
+  controles_lecheros_hembra_fecha_unico: {
+    mensaje: 'La hembra ya tiene un control lechero en esa fecha.',
+    campo: 'fecha',
+  },
   animales_arete_en_hato: {
     mensaje: 'Ese arete ya existe en el hato de la empresa.',
     campo: 'arete',

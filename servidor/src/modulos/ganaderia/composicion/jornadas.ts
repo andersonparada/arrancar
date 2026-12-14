@@ -17,6 +17,8 @@ import {
   ServiciosDeJornadaDrizzle,
 } from '../infraestructura/persistencia/eventos-de-reproduccion-de-jornada.drizzle.js';
 import { AplicacionesDeJornadaDrizzle } from '../infraestructura/persistencia/aplicaciones-de-jornada.drizzle.js';
+import { ControlesLecherosDeJornadaDrizzle } from '../infraestructura/persistencia/controles-de-jornada.drizzle.js';
+import { ConsultasDeLecheDrizzle } from '../infraestructura/persistencia/consultas-de-leche.drizzle.js';
 import { ConsultasAplicacionesDrizzle } from '../infraestructura/persistencia/consultas-aplicaciones.drizzle.js';
 import { ConsultasPesajesDrizzle } from '../infraestructura/persistencia/consultas-pesajes.drizzle.js';
 import { ConsultasJornadasDrizzle } from '../infraestructura/persistencia/consultas-jornadas.drizzle.js';
@@ -40,6 +42,7 @@ const dependenciasDeJornadas = () => ({
     new ServiciosDeJornadaDrizzle(new ConsultasDeServiciosDrizzle()),
     new DiagnosticosDeJornadaDrizzle(new ConsultasDeDiagnosticosDrizzle()),
     new AplicacionesDeJornadaDrizzle(new ConsultasAplicacionesDrizzle()),
+    new ControlesLecherosDeJornadaDrizzle(new ConsultasDeLecheDrizzle()),
   ],
 });
 

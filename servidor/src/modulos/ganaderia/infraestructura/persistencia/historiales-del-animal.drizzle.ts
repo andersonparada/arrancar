@@ -14,6 +14,7 @@ import { AnimalConHistoria } from '../../dominio/errores-de-animales.js';
 import { animales } from './animales.tablas.js';
 import { tieneEventosDeReproduccion } from './eventos-de-reproduccion-del-animal.drizzle.js';
 import { aplicaciones } from './aplicaciones.tablas.js';
+import { controlesLecheros } from './controles-lecheros.tablas.js';
 import { lotes } from './lotes.tablas.js';
 import { cambiosDeIdentificacion, fierrosDeAnimales } from './identificacion-de-animales.tablas.js';
 import { animalesEnLotes } from './pertenencias-a-lotes.tablas.js';
@@ -143,6 +144,7 @@ export class HistorialesDelAnimalDrizzle implements HistorialesDelAnimal {
     ) => (await tx.select({ n: count() }).from(tabla).where(eq(tabla.animalId, animalId)))[0]?.n ?? 0;
     if ((await total(cambiosDeIdentificacion)) > 0) return true;
     if (await this.tieneAplicaciones(animalId)) return true;
+    if (await this.tieneControlesLecheros(animalId)) return true;
     for (const tabla of [categoriasDeAnimales, ubicaciones, propiedadesDeAnimales]) {
       if ((await total(tabla)) > 1) return true;
     }
@@ -156,6 +158,15 @@ export class HistorialesDelAnimalDrizzle implements HistorialesDelAnimal {
       .select({ n: count() })
       .from(aplicaciones)
       .where(eq(aplicaciones.animalId, animalId));
+    return (fila?.n ?? 0) > 0;
+  }
+
+  /** Un control lechero es historia: el animal ya no se elimina ni cambia su fecha de alta. */
+  private async tieneControlesLecheros(animalId: string): Promise<boolean> {
+    const [fila] = await transaccionEnCurso()
+      .select({ n: count() })
+      .from(controlesLecheros)
+      .where(eq(controlesLecheros.hembraId, animalId));
     return (fila?.n ?? 0) > 0;
   }
 
