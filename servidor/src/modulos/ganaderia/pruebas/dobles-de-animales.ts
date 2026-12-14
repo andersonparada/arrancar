@@ -5,6 +5,7 @@ import {
   RelojFijo,
   UnidadDeTrabajoEnMemoria,
 } from '../../core/compartido/pruebas/dobles-compartidos.js';
+import { PesosRecientesEnMemoria } from './dobles-de-pesos-recientes.js';
 import type { DependenciasDeAnimales } from '../aplicacion/casos-uso/animales/dependencias-de-animales.js';
 import type { AnimalDto, FichaDeAnimalDto } from '../aplicacion/dto/animal.dto.js';
 import type { CategoriaDelAnimalDto, PropiedadDelAnimalDto } from '../aplicacion/dto/historiales-del-animal.dto.js';
@@ -166,7 +167,11 @@ const REFERENCIAS_DE_PRUEBA = {
   parcelas: PARCELAS_DE_PRUEBA,
 };
 
-const FIJOS_DE_PRUEBA = () => ({ reloj: new RelojFijo(), configuracion: new ConfiguracionDeGanaderiaFija() });
+const FIJOS_DE_PRUEBA = () => ({
+  reloj: new RelojFijo(),
+  configuracion: new ConfiguracionDeGanaderiaFija(),
+  pesos: new PesosRecientesEnMemoria(),
+});
 
 /** Todo lo que usan los casos de uso de animales, en memoria; el que quiera cambiar algo lo pisa al armar. */
 export function dependenciasDeAnimalesEnMemoria(cambios: Partial<DependenciasDeAnimales> = {}) {
