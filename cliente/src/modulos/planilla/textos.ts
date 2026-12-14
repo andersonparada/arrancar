@@ -25,5 +25,11 @@ export const VENTANAS_PLANILLA = {
     nueva: 'Nueva fiesta local',
     editar: 'Editar fiesta local',
   },
+  asuetosDeEmpresa: {
+    titulo: 'Asuetos de la empresa',
+    descripcion: 'Los días que la empresa concede además de los de ley: la planilla los paga como asueto.',
+    nuevo: 'Nuevo asueto de la empresa',
+    editar: 'Editar asueto de la empresa',
+  },
   // generador: ventanas
 } as const;

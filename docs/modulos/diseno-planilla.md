@@ -2561,8 +2561,10 @@ Decisiones:
   `avisos: string[]`; trae el aviso del art. 20 si el registro tiene más de un año (`creado_en`). Pendiente de PL-5: cuando
   el motor registre en qué planillas se pagó, el aviso debe medirse por uso real y no por antigüedad del registro
   (`ConsultasAsuetosDeEmpresa.tieneMasDeUnAnio` es el único punto que cambiaría).
-- **Pendiente para el cliente (PL-1b, frontend):** pantalla junto a Fiestas locales (en Datos patronales), mostrar `avisos`
-  del `PUT` con `usarAvisos`, selector de localidad con la opción «Todas», y los permisos nuevos en los textos.
+- **Cliente hecho (2026-12-14):** sección «Asuetos de la empresa» en Datos patronales, bajo Fiestas locales (visible con
+  `planilla.asuetos-de-empresa.ver`), con tarjetas, ventana de alta y edición, Excel (importar y exportar) y eliminación con
+  confirmación. El selector de localidad empieza en «Todas las localidades» (`null`); los `avisos` del `PUT` (condición
+  adquirida) se muestran como avisos informativos tras guardar, y la ventana advierte antes en el interruptor «Activo».
 - **Pendiente para PL-5:** el motor debe leer los asuetos de la empresa (activos, de la localidad del puesto o de todas; el anual
   y el de fecha concreta reemplazan a la anual en ese año) y pagarlos como `asueto_pagado`; la eliminación debe impedirse si una
   planilla ya los usó (hoy se elimina y queda en la auditoría permanente).
@@ -2843,7 +2845,7 @@ contrato S6).
 | Paso | Qué | Quién | Depende de | Espera |
 |---|---|---|---|---|
 | **PL-CR** [§23] | Correcciones antes de unir Planilla: §23.2 (escala con `comparacion` y versión 2, fuentes, embargos, renombre a `embargo_comun_max_pct`, claves de PL-FT, `asuetos_laborales.aplica_a`), §23.3 PL-CR (`naturaleza_de_la_labor` sin `tipo_de_contrato` en puestos, modalidad y hecho, envío a la DGT, constancia verbal, `posible_contrato_indefinido`, `es_madre`, `dias_sin_actividad`) y Bancos (grupos, lista sugerida, leyenda del flujo; Cuentas por pagar en otro commit) | backend | PL-4 (rama de Planilla) | — |
-| **PL-1b** [§23] **(servidor hecho 2026-12-14; falta el cliente)** | `asuetos_de_empresa`: CRUD, alcance opcional, Excel, auditoría permanente | backend + frontend | PL-1, PL-1c | — |
+| **PL-1b** [§23] **(servidor y cliente hechos 2026-12-14)** | `asuetos_de_empresa`: CRUD, alcance opcional, Excel, auditoría permanente | backend + frontend | PL-1, PL-1c | — |
 | **CORE-30J** [§23] | Traslado del 30 de junio en el calendario del core, con la revisión de sus usos | backend | — | — |
 | **PL-FT** [§23] | Liquidación de fin de relación o de temporada (§23.4): `computos_de_finiquito`, `periodo_de_prestacion` en novedades y líneas, único de finiquito por relación, disparador hermano de relaciones, `TerminarRelacionesEnLote`, motor de finiquito, constancia en PDF, configuración de §23.4.6, evento con `relacionesLiquidadas` | backend | PL-6, PL-7, PL-CR | Validación del contador (promedios, divisor, P-31, P-33) y del abogado (P-32) |
 | PL-FTc [§23] | Nueva planilla de finiquito, pestaña Cómputo, «Terminar temporada», constancia | frontend | PL-FT, PL-6c | — |
