@@ -33,22 +33,36 @@ export function exigirFechaDeConsumo(fecha: string, hoy: string): void {
   if (fecha > hoy) throw new FechaDeConsumoFutura();
 }
 
+/** Textos del contador (dictamen de Multimoneda, U-5, 2026-12-09). */
 const AVISO_DE_IVA =
-  'Pagada con tarjeta, la retención de IVA la practica el emisor de la tarjeta: no registre retención de IVA en esta factura. Revise con su contador y, si la registró, corríjala en Libro de compras antes de pagar.';
+  'Pago con tarjeta: la retención del IVA de esta factura la practica la operadora de la tarjeta al proveedor, no su empresa. No le retenga IVA ni emita constancia por esta factura. Si ya registró la retención en Libro de compras, quítela antes de pagar; si ya emitió la constancia en Retenciones Web, anúlela allí. Consulte a su contador.';
 
 const AVISO_DE_ISR =
-  'La forma tarjeta no descuenta retenciones: el emisor cobrará el total de la factura. Revise con su contador si debe retener; si no, corrija la retención en Libro de compras antes de pagar.';
+  'La tarjeta no descuenta retenciones: el proveedor recibirá el total. La retención del ISR sigue siendo obligación de su empresa (la operadora de la tarjeta no la hace). Antes de pagar con tarjeta, acuerde con el proveedor cómo se le descontará o consulte a su contador.';
+
+/** Texto neutral hasta cotejar con el reglamento si la operadora también sustituye la retención del 5 % al pequeño contribuyente. */
+const AVISO_DE_PEQUENO_CONTRIBUYENTE =
+  'Pago con tarjeta: revise con su contador si debe retener el IVA de esta factura.';
+
+const REGLAS_DE_IVA_QUE_NO_PRACTICA_LA_OPERADORA = ['iva_factura_especial', 'iva_pequeno_contribuyente'];
 
 /**
- * Los avisos de retención de un pago con tarjeta, separados por impuesto (diseño TC §4.6, P-2 b). El pago no descuenta
- * ninguna retención: con tarjeta, la de IVA la practica el emisor y la de ISR del régimen opcional simplificado no la
- * practica nadie. Un aviso por impuesto, aunque varios cargos tengan retención, y el de IVA va primero. La retención de
- * factura especial es de la empresa y no depende de cómo se pague.
+ * Los avisos de retención de un pago con tarjeta, separados por impuesto (diseño TC §4.6, P-2 b y U-5). El pago no descuenta
+ * ninguna retención: con tarjeta, la de IVA la practica la operadora y la de ISR del régimen opcional simplificado no la
+ * practica nadie. Un aviso por caso, aunque varios cargos tengan retención, y el de IVA va primero. La retención de
+ * factura especial es de la empresa y no depende de cómo se pague (no lleva aviso de IVA); la del 5 % al pequeño
+ * contribuyente lleva un aviso neutral.
  */
 export function avisosDeRetencionConTarjeta(retenciones: readonly RetencionDelLibro[]): string[] {
-  const conIva = retenciones.some(({ impuesto, regla }) => impuesto === 'iva' && regla !== 'iva_factura_especial');
+  const deIva = retenciones.filter(({ impuesto }) => impuesto === 'iva');
+  const conIva = deIva.some(({ regla }) => !REGLAS_DE_IVA_QUE_NO_PRACTICA_LA_OPERADORA.includes(regla ?? ''));
+  const conPequeno = deIva.some(({ regla }) => regla === 'iva_pequeno_contribuyente');
   const conIsr = retenciones.some(({ impuesto, regla }) => impuesto === 'isr' && regla === 'isr_opcional_simplificado');
-  return [...(conIva ? [AVISO_DE_IVA] : []), ...(conIsr ? [AVISO_DE_ISR] : [])];
+  return [
+    ...(conIva ? [AVISO_DE_IVA] : []),
+    ...(conPequeno ? [AVISO_DE_PEQUENO_CONTRIBUYENTE] : []),
+    ...(conIsr ? [AVISO_DE_ISR] : []),
+  ];
 }
 
 /** La retención que descuenta un pago: la de `retencionPorDescontar`, salvo con tarjeta, que no descuenta ninguna. */

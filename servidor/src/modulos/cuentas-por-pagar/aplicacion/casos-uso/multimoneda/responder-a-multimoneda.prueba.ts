@@ -32,10 +32,14 @@ class ConsultasFalsas implements ConsultasDePartidasEnMoneda {
   constructor(
     private readonly documentos: DocumentoEnMoneda[],
     private readonly hechos: HechoDeLiquidacion[] = [],
+    private readonly anulados: DocumentoEnMoneda[] = [],
   ) {}
   async documentosAlFinal(rango: RangoDeLaPregunta) {
     this.rangos.push(rango);
     return this.documentos;
+  }
+  async anuladosEnElRango() {
+    return this.anulados;
   }
   async saldosAlInicio() {
     return new Map([['d1', 100000]]);
@@ -70,6 +74,21 @@ describe('ResponderPartidasEnMonedaExtranjera', () => {
       { fecha: '2026-05-15', montoCentavos: 40000, enQuetzalesCentavos: 312000, clase: 'pago' },
     ]);
     expect(consultas.rangos[0]).toEqual({ empresaId: 'e', ...MES, fechaDeInicio: '2026-01-01' });
+  });
+
+  it('un documento anulado en el mes con saldo pendiente se informa con una liquidación de clase anulacion', async () => {
+    const anulado = documento('d1', { saldoAlFinalCentavos: 0, anuladoEl: '2026-05-10' });
+    const consultas = new ConsultasFalsas([], [], [anulado]);
+
+    const { partidas } = await new ResponderPartidasEnMonedaExtranjera({ consultas, cargaInicial }).ejecutar(
+      operador,
+      MES,
+    );
+
+    expect(partidas[0]).toMatchObject({ saldoAlInicioCentavos: 100000, saldoAlFinalCentavos: 0 });
+    expect(partidas[0]!.liquidaciones).toEqual([
+      { fecha: '2026-05-10', montoCentavos: 100000, enQuetzalesCentavos: 750000, clase: 'anulacion' },
+    ]);
   });
 
   it('sin documentos extranjeros responde vacío', async () => {

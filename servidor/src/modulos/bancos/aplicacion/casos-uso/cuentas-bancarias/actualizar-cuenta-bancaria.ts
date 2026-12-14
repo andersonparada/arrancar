@@ -1,6 +1,6 @@
 import { auditarCambioDeEstado } from '../../../../core/compartido/aplicacion/auditoria.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
-import { MonedaDeCuentaConMovimientos } from '../../errores-de-moneda.js';
+import { MonedaDeCuentaConMovimientos, MonedaDeCuentaConSolicitudesPendientes } from '../../errores-de-moneda.js';
 import { datosDeCuentaBancaria } from '../../datos-de-cuenta-bancaria.js';
 import type { CuentaBancariaDto, SolicitudDeCuentaBancaria } from '../../dto/cuenta-bancaria.dto.js';
 import {
@@ -24,6 +24,7 @@ export class ActualizarCuentaBancaria {
    * @throws TarjetaSinCheques si la cuenta con chequeras pasa a tarjeta.
    * @throws TarjetaInvalida si una principal de otras deja de ser tarjeta o cambia de banco.
    * @throws MonedaDeCuentaConMovimientos si cambia la moneda de una cuenta con movimientos (aunque estén anulados).
+   * @throws MonedaDeCuentaConSolicitudesPendientes si la cuenta tiene solicitudes de aprobación pendientes.
    * @throws MonedaNoDisponible si la moneda nueva es extranjera y Multimoneda no la ofrece.
    */
   ejecutar(operador: Operador, { cuentaBancariaId, solicitud }: CambioDeCuentaBancaria): Promise<CuentaBancariaDto> {
@@ -63,7 +64,9 @@ export class ActualizarCuentaBancaria {
     const { moneda } = solicitud;
     if (moneda === undefined || moneda === anterior.moneda) return;
     const { consultas, auditoria } = this.dependencias;
-    if ((await consultas.usoDe(cuentaBancariaId)).movimientos) throw new MonedaDeCuentaConMovimientos();
+    const uso = await consultas.usoDe(cuentaBancariaId);
+    if (uso.movimientos) throw new MonedaDeCuentaConMovimientos();
+    if (uso.solicitudesPendientes) throw new MonedaDeCuentaConSolicitudesPendientes();
     await exigirMonedaDisponible(this.dependencias, operador, moneda);
     await auditoria.registrar({
       recurso: 'bancos.cuentas-bancarias',

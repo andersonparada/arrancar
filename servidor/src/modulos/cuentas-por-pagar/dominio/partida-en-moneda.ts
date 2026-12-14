@@ -1,6 +1,11 @@
 import { TipoDeCambio } from '../../core/compartido/dominio/tipo-de-cambio.js';
 import type { PartidaEnMonedaExtranjera } from '../../core/contratos/multimoneda.contratos.js';
-import { liquidacionesDelMes, type HechoDeLiquidacion, type RangoDelMes } from './liquidaciones-del-mes.js';
+import {
+  liquidacionesDelMes,
+  type HechoDeLiquidacion,
+  type LiquidacionDeLaPartida,
+  type RangoDelMes,
+} from './liquidaciones-del-mes.js';
 
 /** Un documento en moneda extranjera con lo que Multimoneda necesita de él, leído del saldo al corte (centavos). */
 export interface DocumentoEnMoneda {
@@ -19,8 +24,10 @@ export interface DocumentoEnMoneda {
   retencionesEnQuetzalesCentavos: number;
   /** Lo que se debe (cargo, sin retenciones) o el saldo a favor original (nota), en la moneda del documento. */
   montoOriginalCentavos: number;
-  /** El saldo al último día del mes, en la moneda del documento. */
+  /** El saldo al último día del mes, en la moneda del documento (cero si se anuló en el mes). */
   saldoAlFinalCentavos: number;
+  /** El día (`AAAA-MM-DD`) en que se anuló, si fue dentro del mes consultado; su saldo pendiente se liquida como `anulacion`. */
+  anuladoEl?: string;
 }
 
 /** El día anterior a una fecha `AAAA-MM-DD`. */
@@ -68,6 +75,35 @@ export interface ContextoDeLaPartida {
   hechos: readonly HechoDeLiquidacion[];
 }
 
+/** Lo que se liquidó de la partida en el mes, con su signo (lo que reabre resta). */
+const sumaDeLiquidaciones = (liquidaciones: readonly { montoCentavos: number }[]): number =>
+  liquidaciones.reduce((suma, { montoCentavos }) => suma + montoCentavos, 0);
+
+/**
+ * Un documento anulado en el mes con saldo pendiente (U-3): la anulación liquida ese saldo al **valor original
+ * proporcional**, el día de la anulación, para que el diferencial acumulado de los meses anteriores se deshaga en el mes
+ * de la anulación y los meses anteriores no cambien. Lo que nació y se anuló en el mismo mes no deja rastro.
+ */
+function liquidacionDeLaAnulacion(
+  documento: DocumentoEnMoneda,
+  contexto: ContextoDeLaPartida,
+  nacioEnElMes: boolean,
+): LiquidacionDeLaPartida[] {
+  if (!documento.anuladoEl || nacioEnElMes) return [];
+  const delMes = liquidacionesDelMes(contexto.hechos, { rango: contexto.rango, nacioEnElMes });
+  const pendienteCentavos = contexto.saldoAlInicioCentavos - sumaDeLiquidaciones(delMes);
+  if (pendienteCentavos <= 0 || documento.montoOriginalCentavos === 0) return [];
+  const original = valorOriginalDe(documento);
+  return [
+    {
+      fecha: documento.anuladoEl,
+      montoCentavos: pendienteCentavos,
+      enQuetzalesCentavos: Math.round((original * pendienteCentavos) / documento.montoOriginalCentavos),
+      clase: 'anulacion',
+    },
+  ];
+}
+
 /** Qué es la partida y dónde se ve. */
 function identidadDe(documento: DocumentoEnMoneda) {
   return {
@@ -101,7 +137,10 @@ export function partidaDeDocumento(
   if (fechaDeOrigen > contexto.rango.hasta) return null;
   const nacioEnElMes = fechaDeOrigen >= contexto.rango.desde;
   const saldoAlInicioCentavos = nacioEnElMes ? 0 : contexto.saldoAlInicioCentavos;
-  const liquidaciones = liquidacionesDelMes(contexto.hechos, { rango: contexto.rango, nacioEnElMes });
+  const liquidaciones = [
+    ...liquidacionesDelMes(contexto.hechos, { rango: contexto.rango, nacioEnElMes }),
+    ...liquidacionDeLaAnulacion(documento, contexto, nacioEnElMes),
+  ];
   if (saldoAlInicioCentavos === 0 && documento.saldoAlFinalCentavos === 0 && liquidaciones.length === 0) return null;
   return {
     ...identidadDe(documento),

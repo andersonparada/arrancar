@@ -3,6 +3,8 @@ import {
   DatosDeInteresesNoAplican,
   DatosDeInteresesObligatorios,
   InteresesNoCuadran,
+  IsrDeConstanciaNoAplica,
+  exigirConstanciaEnMonedaExtranjera,
   exigirInteresesCoherentes,
 } from './intereses.js';
 
@@ -42,5 +44,22 @@ describe('datos de intereses de una nota', () => {
     expect(() => exigirInteresesCoherentes({ ...credito, isrRetenido: '0.00' }, false)).toThrow(
       DatosDeInteresesNoAplican,
     );
+  });
+});
+
+describe('ISR de la constancia en quetzales (U-8)', () => {
+  const datos = { ...credito, interesBruto: '100.00', isrRetenido: '10.00', isrConstanciaEnQuetzales: '76.00' };
+
+  it('con un concepto de intereses acepta una constancia no negativa y rechaza una negativa', () => {
+    expect(() => exigirInteresesCoherentes(datos, true)).not.toThrow();
+    expect(() => exigirInteresesCoherentes({ ...datos, isrConstanciaEnQuetzales: '-1.00' }, true)).toThrow(
+      InteresesNoCuadran,
+    );
+  });
+
+  it('solo se admite en una cuenta en moneda extranjera', () => {
+    expect(() => exigirConstanciaEnMonedaExtranjera(datos, 'USD')).not.toThrow();
+    expect(() => exigirConstanciaEnMonedaExtranjera(datos, 'GTQ')).toThrow(IsrDeConstanciaNoAplica);
+    expect(() => exigirConstanciaEnMonedaExtranjera({ interesBruto: null }, 'GTQ')).not.toThrow();
   });
 });

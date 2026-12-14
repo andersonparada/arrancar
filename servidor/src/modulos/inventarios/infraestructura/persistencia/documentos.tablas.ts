@@ -25,6 +25,7 @@ import type {
   DestinoDeSalida,
   EstadoDeDocumento,
   EstadoDeTraslado,
+  UsoDeLaObra,
 } from '../../dominio/documento.js';
 import { ALCANCE_DE_BODEGAS } from './alcance-de-bodegas.js';
 import { ajustes } from './ajustes.tablas.js';
@@ -34,6 +35,7 @@ import {
   reglasDeDocumento,
   reglasDeOrigen,
   reglasDeTextoYAnulacion,
+  reglasDeDevolucionDeObra,
   reglasDeTraslado,
 } from './documentos.reglas.js';
 import { esquemaInventarios } from './esquema.tablas.js';
@@ -59,6 +61,8 @@ const columnas = {
   departamentoId: uuid(),
   /** Sin llave: Activos fijos puede estar inactivo (`diseno-inventarios.md` §4.3). */
   activoFijoId: uuid(),
+  /** Solo en la salida a obra (U-6): material de obra o mercadería para uso propio; define la clase del costo en Activos fijos. */
+  usoDeLaObra: text().$type<UsoDeLaObra>(),
   entregadoA: text(),
   soporte: text(),
   requiereFactura: boolean().default(false).notNull(),
@@ -177,6 +181,7 @@ export const documentos = esquemaInventarios.table('documentos', columnas, (t) =
   ...reglasDeTextoYAnulacion(t),
   ...reglasDeOrigen(t),
   ...reglasDeTraslado(t),
+  ...reglasDeDevolucionDeObra(t),
   politicaPorEmpresa(),
   politicaPorAlcanceOpcionalOEn(ALCANCE_DE_BODEGAS, 'bodega_id', 'bodega_de_destino_id'),
 ]);

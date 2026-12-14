@@ -28,5 +28,5 @@ export function usarFichaDeDocumento(documentoId: string) {
     },
   );
 
-  return { documento: datos, cargando, ...anulacion, fel: usarFelDeDocumento(datos) };
+  return { documento: datos, cargando, recargar: cargar, ...anulacion, fel: usarFelDeDocumento(datos) };
 }

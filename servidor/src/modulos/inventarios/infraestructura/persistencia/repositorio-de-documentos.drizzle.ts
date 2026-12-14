@@ -40,6 +40,7 @@ function datosDelHecho(fila: Fila) {
     localidadId: fila.localidadId,
     departamentoId: fila.departamentoId,
     activoFijoId: fila.activoFijoId,
+    usoDeLaObra: fila.usoDeLaObra,
     entregadoA: fila.entregadoA,
     soporte: fila.soporte,
     observaciones: fila.observaciones,

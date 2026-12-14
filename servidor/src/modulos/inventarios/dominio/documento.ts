@@ -18,6 +18,7 @@ export const CLASES_DE_DOCUMENTO = [
   'devolucion_de_venta',
   'salida_a_produccion',
   'entrada_de_produccion',
+  'devolucion_de_obra',
 ] as const;
 
 export type ClaseDeDocumento = (typeof CLASES_DE_DOCUMENTO)[number];
@@ -47,6 +48,20 @@ export const DESTINOS_DE_SALIDA = [
 
 export type DestinoDeSalida = (typeof DESTINOS_DE_SALIDA)[number];
 
+/**
+ * Qué es lo que sale a una obra de activo fijo (U-6 del dictamen de Multimoneda): material de la obra (el costo es de
+ * clase construcción) o mercadería de la empresa para uso propio (clase adquisición). Solo con `obra_de_activo_fijo`.
+ */
+export const USOS_DE_LA_OBRA = ['material_de_obra', 'mercaderia_para_uso_propio'] as const;
+
+export type UsoDeLaObra = (typeof USOS_DE_LA_OBRA)[number];
+
+/** La clase de costo que le toca en Activos fijos a cada uso de la obra. */
+export const CLASE_DE_COSTO_SEGUN_EL_USO: Record<UsoDeLaObra, 'construccion' | 'adquisicion'> = {
+  material_de_obra: 'construccion',
+  mercaderia_para_uso_propio: 'adquisicion',
+};
+
 export type EstadoDeDocumento = 'vigente' | 'anulado';
 
 /** Dónde va un traslado: `en_transito` salió del origen y no entró a ninguna bodega; `recibido` ya entró al destino. */
@@ -75,6 +90,7 @@ export const TIPO_DE_MOVIMIENTO_POR_CLASE = {
   devolucion_de_venta: 'entrada',
   salida_a_produccion: 'salida',
   entrada_de_produccion: 'entrada',
+  devolucion_de_obra: 'entrada',
 } as const satisfies Record<ClaseDeDocumento, 'entrada' | 'salida' | 'valor' | 'traslado' | 'mixto'>;
 
 /** Cómo se llama cada clase en los mensajes («Recepción 3»). */
@@ -94,6 +110,7 @@ export const NOMBRE_DE_CLASE: Record<ClaseDeDocumento, string> = {
   devolucion_de_venta: 'Devolución de venta',
   salida_a_produccion: 'Salida a producción',
   entrada_de_produccion: 'Entrada de producción',
+  devolucion_de_obra: 'Devolución de obra',
 };
 
 /**

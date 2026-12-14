@@ -48,8 +48,16 @@ const solicitudesPendientes = (tipos: ('cheque' | 'nota_de_debito' | 'transferen
     lte(solicitudes.fecha, periodo.hasta),
   );
 
+/** La nota de la pata de origen de cada transferencia: lo que salió, ya en quetzales. */
+const patasDeOrigen = and(
+  eq(movimientos.transferenciaId, transferencias.id),
+  eq(movimientos.cuentaBancariaId, transferencias.cuentaOrigenId),
+  eq(movimientos.tipo, 'debito'),
+  isNull(movimientos.revierteAId),
+);
+
 /**
- * La suma de lo ya pagado o pedido al mismo beneficiario (§3.4). Usa los índices por beneficiario normalizado y fecha
+ * La suma de lo ya pagado o pedido al mismo beneficiario (§3.4), siempre en quetzales (el umbral es uno solo): suma `monto_en_quetzales`. Usa los índices por beneficiario normalizado y fecha
  * (`movimientos_beneficiario_para_comparar_idx`, `solicitudes_beneficiario_idx`) y por cuenta destino; la seguridad por
  * empresa (RLS) limita todo a la empresa activa.
  */
@@ -57,12 +65,12 @@ export class ConsultasDeAcumuladoDrizzle implements ConsultasDeAcumulado {
   async deUnBeneficiario(filtro: Filtro): Promise<number> {
     const bd = transaccionEnCurso();
     const pagados = bd
-      .select({ total: sumaDe(movimientos.monto) })
+      .select({ total: sumaDe(movimientos.montoEnQuetzales) })
       .from(movimientos)
       .innerJoin(conceptos, eq(conceptos.id, movimientos.conceptoId))
       .where(movimientosQueCuentan(filtro));
     const pedidos = bd
-      .select({ total: sumaDe(solicitudes.monto) })
+      .select({ total: sumaDe(solicitudes.montoEnQuetzales) })
       .from(solicitudes)
       .where(
         and(
@@ -77,8 +85,9 @@ export class ConsultasDeAcumuladoDrizzle implements ConsultasDeAcumulado {
     const { cuentaDestinoId, periodo } = filtro;
     const bd = transaccionEnCurso();
     const hechas = bd
-      .select({ total: sumaDe(transferencias.monto) })
+      .select({ total: sumaDe(movimientos.montoEnQuetzales) })
       .from(transferencias)
+      .innerJoin(movimientos, patasDeOrigen)
       .where(
         and(
           eq(transferencias.cuentaDestinoId, cuentaDestinoId),
@@ -88,7 +97,7 @@ export class ConsultasDeAcumuladoDrizzle implements ConsultasDeAcumulado {
         ),
       );
     const pedidas = bd
-      .select({ total: sumaDe(solicitudes.monto) })
+      .select({ total: sumaDe(solicitudes.montoEnQuetzales) })
       .from(solicitudes)
       .where(and(solicitudesPendientes(['transferencia'], periodo), eq(solicitudes.cuentaDestinoId, cuentaDestinoId)));
     return (await enCentavos(hechas)) + (await enCentavos(pedidas));

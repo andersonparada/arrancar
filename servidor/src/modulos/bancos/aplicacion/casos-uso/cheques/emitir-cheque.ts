@@ -57,7 +57,7 @@ export class EmitirCheque {
       const { cuentaBancariaId } = chequera.instantanea();
       if (!(await consultasMovimientos.cuentaEstaActiva(cuentaBancariaId))) throw new CuentaBancariaInactiva();
       await this.exigirCuentaDeCheques(operador, { cuentaBancariaId, fecha: solicitud.fecha });
-      await this.exigirSinAprobacion(operador, solicitud);
+      await this.exigirSinAprobacion(operador, solicitud, cuentaBancariaId);
 
       const revisado = await this.nuevoMovimientoRevisado(operador, solicitud, { chequera, cheque });
       const { movimiento, reparto } = revisado;
@@ -92,13 +92,18 @@ export class EmitirCheque {
   }
 
   /** Lo que emite otro módulo y lo que ya aprobó una solicitud no vuelven a pasar por la aprobación. */
-  private async exigirSinAprobacion(operador: Operador, solicitud: SolicitudDeEmisionDeCheque): Promise<void> {
+  private async exigirSinAprobacion(
+    operador: Operador,
+    solicitud: SolicitudDeEmisionDeCheque,
+    cuentaBancariaId: string,
+  ): Promise<void> {
     if (solicitud.origen || solicitud.desdeSolicitud) return;
     const { fecha, monto, beneficiario } = solicitud;
     await this.dependencias.aprobaciones.exigirQueNoPida(operador, {
       tipo: 'cheque',
       pideElConcepto: true,
       cuentaDestinoId: null,
+      cuentaBancariaId,
       fecha,
       monto,
       beneficiario,

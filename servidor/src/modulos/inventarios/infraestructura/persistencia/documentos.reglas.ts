@@ -29,6 +29,7 @@ type Columnas = Record<
   | 'destino'
   | 'conceptoDeGastoId'
   | 'activoFijoId'
+  | 'usoDeLaObra'
   | 'entregadoA'
   | 'soporte'
   | 'observaciones'
@@ -58,6 +59,14 @@ export function reglasDeDocumento(t: Columnas) {
       'documentos_activo_fijo_segun_destino',
       sql`coalesce(${t.destino} in ('obra_de_activo_fijo', 'mantenimiento_de_activo_fijo'), false) = (${t.activoFijoId} is not null)`,
     ),
+    check(
+      'documentos_uso_de_la_obra_segun_destino',
+      sql`coalesce(${t.destino} = 'obra_de_activo_fijo', false) = (${t.usoDeLaObra} is not null)`,
+    ),
+    check(
+      'documentos_uso_de_la_obra_valido',
+      sql`${t.usoDeLaObra} is null or ${t.usoDeLaObra} in ('material_de_obra', 'mercaderia_para_uso_propio')`,
+    ),
   ];
 }
 
@@ -83,6 +92,16 @@ export function reglasDeTraslado(t: Columnas) {
     check(
       'documentos_recepcion_ligada',
       sql`${t.clase} <> 'entrada_de_traslado' or ${t.documentoRelacionadoId} is not null`,
+    ),
+  ];
+}
+
+/** La devolución de una salida a obra va ligada a ella (U-7). */
+export function reglasDeDevolucionDeObra(t: Columnas) {
+  return [
+    check(
+      'documentos_devolucion_de_obra_ligada',
+      sql`${t.clase} <> 'devolucion_de_obra' or ${t.documentoRelacionadoId} is not null`,
     ),
   ];
 }

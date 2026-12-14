@@ -1,4 +1,4 @@
-import { DESTINOS_DE_SALIDA, type DestinoDeSalida } from './documento.js';
+import { DESTINOS_DE_SALIDA, USOS_DE_LA_OBRA, type DestinoDeSalida, type UsoDeLaObra } from './documento.js';
 import { DestinoNoDisponible, DocumentoInvalido } from './errores-de-kardex.js';
 import {
   exigirRenglones,
@@ -16,6 +16,10 @@ export interface SalidaEscrita extends EscritoComun {
   departamentoId: string | null;
   /** El activo de `obra_de_activo_fijo` (en construcción) o de `mantenimiento_de_activo_fijo` (INV-AF). */
   activoFijoId: string | null;
+  /** Solo con `obra_de_activo_fijo` (U-6): si es material de la obra o mercadería de la empresa para uso propio. */
+  usoDeLaObra?: UsoDeLaObra | null;
+  /** Pedir `usoDeLaObra` en la salida a obra (`inventarios.salidas.exigir_uso_de_la_obra`); por omisión sí. */
+  exigirUsoDeLaObra?: boolean;
   /** Quien recibe lo que sale (firma de la boleta). */
   entregadoA: string | null;
   /** Si Libro de compras está activo en la cuenta: define si vale `gasto` (con libro) o `consumo_interno` (sin él). */
@@ -46,12 +50,22 @@ function exigirDestinoDisponible(datos: SalidaEscrita): void {
 }
 
 /** Lo que cada destino pide: el concepto de gasto y, en los de activos fijos, el activo. */
-function exigirDatosDelDestino({ destino, conceptoDeGastoId, activoFijoId }: SalidaEscrita): void {
+function exigirDatosDelDestino(datos: SalidaEscrita): void {
+  const { destino, conceptoDeGastoId, activoFijoId } = datos;
   if (llevaConcepto(destino) && !conceptoDeGastoId) {
     throw new DocumentoInvalido('Elija el concepto de gasto: este destino lo necesita.');
   }
   if (esDestinoDeActivoFijo(destino) && !activoFijoId) {
     throw new DocumentoInvalido('Elija el activo al que va la salida.');
+  }
+  if (destino === 'obra_de_activo_fijo') exigirUsoDeLaObra(datos);
+}
+
+/** El uso de la obra, si se pide, es uno de los dos; si la empresa no lo pide y falta, queda como material de obra. */
+function exigirUsoDeLaObra({ usoDeLaObra, exigirUsoDeLaObra: exigir = true }: SalidaEscrita): void {
+  const valido = !!usoDeLaObra && USOS_DE_LA_OBRA.includes(usoDeLaObra);
+  if (!valido && (exigir || usoDeLaObra)) {
+    throw new DocumentoInvalido('Diga si lo que sale es material de obra o mercadería para uso propio.');
   }
 }
 
@@ -77,6 +91,7 @@ export function planDeSalida(datos: SalidaEscrita): PlanDeDocumento {
     localidadId: datos.localidadId,
     departamentoId: datos.departamentoId,
     activoFijoId: esDestinoDeActivoFijo(datos.destino) ? datos.activoFijoId : null,
+    usoDeLaObra: datos.destino === 'obra_de_activo_fijo' ? (datos.usoDeLaObra ?? 'material_de_obra') : null,
     entregadoA: textoOpcional(datos.entregadoA, 'Entregado a', 150),
     soporte: null,
     observaciones: textoOpcional(datos.observaciones, 'Observaciones', 500),

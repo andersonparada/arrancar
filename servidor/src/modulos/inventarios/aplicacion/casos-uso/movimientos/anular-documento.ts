@@ -31,6 +31,7 @@ const RECURSO_DE_AUDITORIA: Record<ClaseDeDocumento, string> = {
   devolucion_de_venta: 'inventarios.devoluciones-de-venta',
   salida_a_produccion: 'inventarios.salidas-a-produccion',
   entrada_de_produccion: 'inventarios.entradas-de-produccion',
+  devolucion_de_obra: 'inventarios.devoluciones-de-obra',
 };
 
 /** Revisión extra de una clase antes de anular (por ejemplo, que una recepción no tenga devoluciones vigentes). */
@@ -110,15 +111,20 @@ export class AnularDocumento {
   }
 
   /**
-   * La salida a obra o uso propio ya le dio su costo a un activo en construcción (§4.3): Activos fijos lo anula con ella o
+   * La salida a obra o uso propio (y su devolución) ya le dio su costo a un activo en construcción (§4.3): Activos fijos lo anula con ella o
    * lanza su error (el activo ya se puso en uso o se dio de baja) y la anulación entera se deshace.
    */
   private async avisarALaObra(operador: Operador, documento: DocumentoGuardado): Promise<void> {
-    if (documento.destino !== 'obra_de_activo_fijo' || !documento.activoFijoId) return;
-    await this.dependencias.activosFijos.avisarSalidaPorAnular(operador, {
-      documentoId: documento.id,
-      activoId: documento.activoFijoId,
-    });
+    const activoId = await this.activoDeLaObra(documento);
+    if (!activoId) return;
+    await this.dependencias.activosFijos.avisarSalidaPorAnular(operador, { documentoId: documento.id, activoId });
+  }
+
+  /** El activo que recibió el costo del documento: el de la salida a obra o, en una devolución de obra, el de su salida (U-7). */
+  private async activoDeLaObra(documento: DocumentoGuardado): Promise<string | null> {
+    if (documento.destino === 'obra_de_activo_fijo') return documento.activoFijoId;
+    if (documento.clase !== 'devolucion_de_obra' || !documento.documentoRelacionadoId) return null;
+    return (await this.dependencias.documentos.buscar(documento.documentoRelacionadoId))?.activoFijoId ?? null;
   }
 
   /** Toma los candados antes de revisar el estado: otra anulación del mismo documento espera y lo ve ya anulado. */
