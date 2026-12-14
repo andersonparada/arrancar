@@ -1,6 +1,7 @@
 import { and, eq, inArray, sql } from 'drizzle-orm';
 import { deLaTransaccion } from '../../../core/base-datos/columnas.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
+import { documentos } from '../../../libro-de-compras/infraestructura/persistencia/documentos.tablas.js';
 import { lineasDeDocumento } from '../../../libro-de-compras/infraestructura/persistencia/lineas-de-documento.tablas.js';
 import type { LineaDelLibroSolicitada } from '../../aplicacion/dto/compra.dto.js';
 import type {
@@ -25,6 +26,16 @@ export class LineasDeComprasDrizzle implements LineasDeCompras {
         .map((l) => l.lineaDeDocumentoId),
     );
     return validas.size;
+  }
+
+  async cuantasDeDocumentosAnulados(lineas: LineaDelLibroSolicitada[]): Promise<number> {
+    const ids = [...new Set(lineas.map((l) => l.lineaDeDocumentoId))];
+    const filas = await transaccionEnCurso()
+      .select({ id: lineasDeDocumento.id })
+      .from(lineasDeDocumento)
+      .innerJoin(documentos, eq(documentos.id, lineasDeDocumento.documentoId))
+      .where(and(inArray(lineasDeDocumento.id, ids), eq(documentos.estado, 'anulado')));
+    return filas.length;
   }
 
   async yaLigadas(lineas: LineaDelLibroSolicitada[]): Promise<string[]> {

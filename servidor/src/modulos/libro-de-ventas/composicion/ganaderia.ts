@@ -4,7 +4,18 @@ import { transaccionEnCurso } from '../../core/compartido/infraestructura/unidad
 import '../../core/contratos/libro-de-ventas.contratos.js';
 import { mediador } from '../../core/mediador/contexto.js';
 import { documentos } from '../infraestructura/persistencia/documentos.tablas.js';
-import { and, eq } from 'drizzle-orm';
+import { and, eq, inArray } from 'drizzle-orm';
+import type { TipoDeDocumento } from '../dominio/tipos-de-documento.js';
+
+/** Las familias que respaldan la entrega del ganado: facturas de venta (no notas, ni factura especial recibida, ni recibo). */
+const FAMILIAS_DE_FACTURA_DE_VENTA: TipoDeDocumento[] = [
+  'factura',
+  'factura_cambiaria',
+  'factura_pequeno_contribuyente',
+  'factura_pequeno_contribuyente_electronico',
+  'factura_contribuyente_agropecuario',
+  'factura_primario_pecuario',
+];
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -25,7 +36,13 @@ export function atenderOrdenesDeGanaderia(): FastifyPluginAsync {
         moneda: documentos.moneda,
       })
       .from(documentos)
-      .where(and(eq(documentos.autorizacionFel, autorizacion), eq(documentos.estado, 'vigente')));
+      .where(
+        and(
+          eq(documentos.autorizacionFel, autorizacion),
+          eq(documentos.estado, 'vigente'),
+          inArray(documentos.tipo, FAMILIAS_DE_FACTURA_DE_VENTA),
+        ),
+      );
     if (!fila) return null;
     return {
       documentoId: fila.documentoId,

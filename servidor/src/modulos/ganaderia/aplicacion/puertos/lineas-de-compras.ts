@@ -4,6 +4,8 @@ import type { LineaDelLibroSolicitada } from '../dto/compra.dto.js';
 export interface LineasDeCompras {
   /** Cuántas de esas líneas existen en el libro de la empresa. */
   cuantasExisten(lineas: LineaDelLibroSolicitada[]): Promise<number>;
+  /** Cuántas de esas líneas pertenecen a un documento del libro ya anulado. */
+  cuantasDeDocumentosAnulados(lineas: LineaDelLibroSolicitada[]): Promise<number>;
   /** Cuáles de esas líneas ya alimentan una compra (las ids de las líneas del libro). */
   yaLigadas(lineas: LineaDelLibroSolicitada[]): Promise<string[]>;
   agregar(compraId: string, lineas: LineaDelLibroSolicitada[]): Promise<void>;

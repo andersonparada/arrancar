@@ -1,4 +1,4 @@
-import { LineaDelLibroYaLigada } from '../../../dominio/errores-de-salidas.js';
+import { DocumentoDeCompraAnulado, LineaDelLibroYaLigada } from '../../../dominio/errores-de-salidas.js';
 import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { FichaDeCompraDto, LineaDelLibroSolicitada } from '../../dto/compra.dto.js';
@@ -28,6 +28,7 @@ export async function fichaDeCompraParaElOperador(
  * Liga líneas del Libro de compras a la compra: cada una debe existir en el libro de la empresa y no alimentar otra
  * compra (una línea del libro alimenta una sola; una compra puede tener la del ganado y la del flete).
  * @throws RecursoNoEncontrado si alguna línea no existe en el libro.
+ * @throws DocumentoDeCompraAnulado si alguna es de un documento anulado.
  * @throws LineaDelLibroYaLigada si alguna ya alimenta una compra.
  */
 export async function ligarLineasDelLibro(
@@ -38,6 +39,8 @@ export async function ligarLineasDelLibro(
   if (nuevas.length === 0) return;
   if ((await lineas.cuantasExisten(nuevas)) !== new Set(nuevas.map((l) => l.lineaDeDocumentoId)).size)
     throw new RecursoNoEncontrado('Una de las líneas del libro de compras');
+  if ((await lineas.cuantasDeDocumentosAnulados(nuevas)) > 0)
+    throw new DocumentoDeCompraAnulado('Una de las líneas pertenece a un documento anulado del libro de compras.');
   if ((await lineas.yaLigadas(nuevas)).length > 0)
     throw new LineaDelLibroYaLigada('Una de las líneas del libro ya alimenta una compra de ganado.');
   await lineas.agregar(compraId, nuevas);

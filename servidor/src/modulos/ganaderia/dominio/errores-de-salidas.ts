@@ -70,6 +70,11 @@ export class BajaAnteriorAUnMovimiento extends ReglaDeNegocioInfringida {
   readonly codigo = 'baja_anterior_a_un_movimiento';
 }
 
+/** La línea pertenece a un documento del Libro de compras que ya está anulado. */
+export class DocumentoDeCompraAnulado extends ReglaDeNegocioInfringida {
+  readonly codigo = 'documento_de_compra_anulado';
+}
+
 /** La línea del libro ya alimenta otra compra de ganado. */
 export class LineaDelLibroYaLigada extends ReglaDeNegocioInfringida {
   readonly codigo = 'linea_del_libro_ya_ligada';

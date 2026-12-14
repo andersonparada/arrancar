@@ -180,6 +180,22 @@ describe('venta de ganado ligada a una factura del Libro de ventas', () => {
   });
 });
 
+describe('venta de ganado: solo facturas respaldan la entrega', () => {
+  it('rechaza ligar una nota de crédito aunque tenga autorización FEL', async () => {
+    const ganado = await ventaDeGanado();
+    const nota = await facturaDeVenta();
+    await comoPropietario(
+      `update libro_de_ventas.documentos set tipo = 'nota_de_credito', tipo_dte = 'NCRE', factura_anterior_numero = '1', factura_anterior_fecha = '2026-01-01' where id = $1`,
+      [nota.id],
+    );
+
+    const rechazo = await ligarFactura(ganado, nota.autorizacionFel);
+
+    expect(rechazo.estado).toBeGreaterThanOrEqual(400);
+    expect((await cuenta.propietario.get(`${VENTAS}/${ganado}`)).cuerpo.documentoDeVentaId).toBeNull();
+  });
+});
+
 describe('compra de ganado ligada al Libro de compras', () => {
   it('liga líneas al registrar, rechaza anular o eliminar el documento y al quitar la línea queda libre', async () => {
     const { documentoId, lineaId } = await documentoDeCompra();
@@ -222,5 +238,17 @@ describe('compra de ganado ligada al Libro de compras', () => {
     expect(rechazo.cuerpo.error.codigo).toBe('compra_ligada_en_ganaderia');
     expect(rechazo.cuerpo.error.mensaje).toContain('no tiene asignada');
     expect(rechazo.cuerpo.error.mensaje).not.toMatch(/\d+\/\d{4}/);
+  });
+
+  it('rechaza ligar una línea de un documento de compra ya anulado', async () => {
+    const { documentoId, lineaId } = await documentoDeCompra();
+    await cuenta.propietario.post(`${RUTA_DOCUMENTOS}/${documentoId}/anular`, {
+      causa: 'error_de_captura',
+      motivo: 'Prueba',
+    });
+
+    const rechazo = await compraDeGanado([{ lineaDeDocumentoId: lineaId, documentoDeCompraId: documentoId }]);
+
+    expect(rechazo.cuerpo.error.codigo).toBe('documento_de_compra_anulado');
   });
 });
