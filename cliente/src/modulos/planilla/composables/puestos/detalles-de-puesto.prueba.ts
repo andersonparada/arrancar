@@ -67,6 +67,16 @@ describe('textos del puesto', () => {
     expect(textoDelConcepto({ valor: null, cantidad: null })).toBe('Con el valor del concepto');
     expect(textoDelConcepto({ valor: '35.0000', cantidad: '8' })).toMatch(/valor .*35.*cantidad 8/);
   });
+
+  it('un porcentaje se muestra con %, no como monto', () => {
+    const texto = textoDelConcepto({ valor: '5.0000', cantidad: null, formaDeCalculo: 'porcentaje' });
+    expect(texto).toMatch(/valor 5 ?%/);
+    expect(texto).not.toMatch(/Q/);
+  });
+
+  it('un precio por unidad conserva sus decimales', () => {
+    expect(textoDelConcepto({ valor: '0.3750', cantidad: null, formaDeCalculo: 'por_unidad' })).toMatch(/0\.375/);
+  });
 });
 
 describe('quienes ocupan el puesto', () => {

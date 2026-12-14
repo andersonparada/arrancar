@@ -1,5 +1,11 @@
 import type { DetalleDeRegistro } from '@/modulos/core/tipos';
-import { formatearMonto, formatearOpcion, formatearTexto } from '@/modulos/core/utilidades/formato';
+import {
+  formatearCantidad,
+  formatearCostoUnitario,
+  formatearMonto,
+  formatearOpcion,
+  formatearTexto,
+} from '@/modulos/core/utilidades/formato';
 import type { OcupanteDelPuesto, Puesto } from '../../servicios/puestos.api';
 import {
   NOMBRES_CORTOS_DE_TIPO_DE_PAGO,
@@ -54,10 +60,24 @@ export function detallesDeLaFicha(puesto: Puesto, verMontos: boolean): DetalleDe
   return detalles;
 }
 
+const FORMAS_CON_DECIMALES = ['por_unidad', 'por_dia', 'por_hora'];
+
+/** El valor según la forma de cálculo: porcentaje con «%» y los precios por unidad, día u hora con sus decimales. */
+function textoDelValor(valor: string, formaDeCalculo: string): string {
+  if (formaDeCalculo === 'porcentaje') {
+    const numero = Number(valor);
+    return `${formatearCantidad(numero, undefined, String(numero).split('.')[1]?.length ?? 0)} %`;
+  }
+  if (FORMAS_CON_DECIMALES.includes(formaDeCalculo)) return formatearCostoUnitario(valor);
+  return formatearMonto(valor);
+}
+
 /** El valor y la cantidad de un concepto del puesto como texto; sin ellos, usa lo que trae el concepto. */
-export function textoDelConcepto(concepto: Pick<Puesto['conceptos'][number], 'valor' | 'cantidad'>): string {
+export function textoDelConcepto(
+  concepto: Pick<Puesto['conceptos'][number], 'valor' | 'cantidad'> & { formaDeCalculo?: string },
+): string {
   const partes = [
-    concepto.valor === null ? null : `valor ${formatearMonto(concepto.valor)}`,
+    concepto.valor === null ? null : `valor ${textoDelValor(concepto.valor, concepto.formaDeCalculo ?? '')}`,
     concepto.cantidad === null ? null : `cantidad ${concepto.cantidad}`,
   ].filter((parte) => parte !== null);
   return partes.length ? partes.join(' · ') : 'Con el valor del concepto';
