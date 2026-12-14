@@ -23,7 +23,7 @@ const actividades = computed(() =>
       ruta: 'ganaderia.manga-sanidad',
       puede: sesion.puede('ganaderia.sanidad.crear'),
     },
-  ].filter((actividad) => actividad.puede),
+  ].filter((actividad) => actividad.puede && sesion.puede('ganaderia.jornadas.crear')),
 );
 </script>
 
