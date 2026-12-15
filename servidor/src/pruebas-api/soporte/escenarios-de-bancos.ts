@@ -2,7 +2,11 @@ import type { ClienteApi } from './cliente-api.js';
 import { crearImagenPng } from './imagenes.js';
 
 /** Un banco y una cuenta bancaria activa, con saldo inicial de Q 1,000.00 el 2026-01-01. */
-export async function crearCuentaBancaria(usuario: ClienteApi, nombre: string): Promise<string> {
+export async function crearCuentaBancaria(
+  usuario: ClienteApi,
+  nombre: string,
+  saldoInicial = '1000.00',
+): Promise<string> {
   const banco = await usuario.post('/api/bancos/bancos', { nombre, observaciones: null, activo: true });
   const cuentaBancaria = await usuario.post('/api/bancos/cuentas-bancarias', {
     nombre,
@@ -16,7 +20,7 @@ export async function crearCuentaBancaria(usuario: ClienteApi, nombre: string): 
     cuentaBancariaId: cuentaBancaria.cuerpo.id,
     tipo: 'credito',
     fecha: '2026-01-01',
-    monto: '1000.00',
+    monto: saldoInicial,
     referencia: null,
     observaciones: null,
   });

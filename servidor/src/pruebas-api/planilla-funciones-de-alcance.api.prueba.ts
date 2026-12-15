@@ -77,6 +77,10 @@ describe('ninguna función security definer de Planilla está abierta a public',
     'planilla.posibles_duplicados(jsonb)',
     'planilla.tercero_con_trabajador_activo(uuid)',
     'planilla.grupo_con_condiciones_de_otra_localidad(uuid, uuid)',
+    'planilla.recibos_por_pagar_de_la_planilla(uuid)',
+    'planilla.trabajadores_con_cuenta_repetida(uuid[])',
+    'planilla.recibos_de_los_pagos(uuid[])',
+    'planilla.entregas_pendientes_del_retiro(uuid)',
   ])('%s solo la ejecuta la aplicación', async (funcion) => {
     const [permisos] = await comoPropietario<{ publico: boolean; aplicacion: boolean }>(
       `select has_function_privilege('public', '${funcion}', 'execute') as publico,

@@ -8,6 +8,7 @@ import { rutasDeAsuetosDeEmpresa } from './composicion/asuetos-de-empresa.js';
 import { rutasDeFiestasLocales } from './composicion/fiestas-locales.js';
 import { rutasDeLaImpresionDePlanillas } from './composicion/impresion.js';
 import { rutasDeLasPlanillas } from './composicion/planillas.js';
+import { rutasDePagosComponidas } from './composicion/pagos.js';
 import { rutasDePuestos } from './composicion/puestos.js';
 import { rutasDeAccesosAGrupos, rutasDeGruposDePago } from './composicion/grupos-de-pago.js';
 import { rutasDeTrabajadores } from './composicion/trabajadores.js';
@@ -114,6 +115,13 @@ export const moduloPlanilla: DefinicionModulo = {
       clave: 'planilla.novedades.crear',
       descripcion: 'Registrar novedades (también desde el celular del campo) y anular las que ninguna planilla usa',
     },
+    { clave: 'planilla.pagos.ver', descripcion: 'Ver los pagos de planilla y los retiros de efectivo' },
+    {
+      clave: 'planilla.pagos.pagar',
+      descripcion:
+        'Pagar planillas (transferencia, cheque o efectivo), abrir y liquidar retiros, marcar entregas y pedir el archivo de la banca',
+    },
+    { clave: 'planilla.pagos.anular', descripcion: 'Anular pagos de planilla y retiros de efectivo' },
     { clave: 'planilla.grupos-de-pago.importar', descripcion: 'Importar grupos de pago desde Excel' },
     { clave: 'planilla.grupos-de-pago.exportar', descripcion: 'Exportar grupos de pago a Excel' },
     {
@@ -143,6 +151,8 @@ export const moduloPlanilla: DefinicionModulo = {
     // Las planillas llevan totales y las novedades de monto, su importe.
     { recurso: 'planilla.planillas', permisoParaVer: 'planilla.montos.ver' },
     { recurso: 'planilla.novedades', permisoParaVer: 'planilla.montos.ver' },
+    { recurso: 'planilla.pagos', permisoParaVer: 'planilla.montos.ver' },
+    { recurso: 'planilla.retiros', permisoParaVer: 'planilla.montos.ver' },
   ],
   configuracion: configuracionDePlanilla,
   rutas: rutasDelModulo([
@@ -156,6 +166,7 @@ export const moduloPlanilla: DefinicionModulo = {
     rutasDeAccesosAGrupos(),
     ...rutasDeTrabajadores(),
     rutasDeLasPlanillas(),
+    rutasDePagosComponidas(),
     rutasDeLaImpresionDePlanillas(),
     // generador: rutas
   ]),
