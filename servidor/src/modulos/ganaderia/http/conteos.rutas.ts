@@ -1,0 +1,66 @@
+import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
+import { proteger } from '../../core/compartido/http/guardias.js';
+import type { ConteosControlador } from './conteos.controlador.js';
+import {
+  esquemaAnimalesContados,
+  esquemaAnulacionDeConteo,
+  esquemaConteo,
+  esquemaFaltante,
+  esquemaFiltroDeConteos,
+  esquemaLineasDeConteo,
+  esquemaParamsConteo,
+} from './conteos.esquemas-http.js';
+
+const etiquetas = ['Ganadería'];
+const RUTA = '/ganaderia/conteos';
+const conId = { tags: etiquetas, params: esquemaParamsConteo };
+
+type App = Parameters<FastifyPluginAsyncZod>[0];
+
+function rutasDeLectura(app: App, controlador: ConteosControlador): void {
+  const ver = proteger({ permiso: 'ganaderia.conteos.ver' });
+  app.get(RUTA, {
+    schema: { tags: etiquetas, querystring: esquemaFiltroDeConteos },
+    preHandler: ver,
+    handler: controlador.listar,
+  });
+  app.get(`${RUTA}/:conteoId`, { schema: conId, preHandler: ver, handler: controlador.obtener });
+  app.get(`${RUTA}/:conteoId/faltantes`, { schema: conId, preHandler: ver, handler: controlador.faltantes });
+}
+
+function rutasDeEscritura(app: App, controlador: ConteosControlador): void {
+  const crear = proteger({ permiso: 'ganaderia.conteos.crear' });
+  app.post(RUTA, { schema: { tags: etiquetas, body: esquemaConteo }, preHandler: crear, handler: controlador.abrir });
+  app.put(`${RUTA}/:conteoId/lineas`, {
+    schema: { ...conId, body: esquemaLineasDeConteo },
+    preHandler: crear,
+    handler: controlador.registrarLineas,
+  });
+  app.put(`${RUTA}/:conteoId/animales`, {
+    schema: { ...conId, body: esquemaAnimalesContados },
+    preHandler: crear,
+    handler: controlador.registrarAnimales,
+  });
+  app.post(`${RUTA}/:conteoId/cierre`, { schema: conId, preHandler: crear, handler: controlador.cerrar });
+  app.post(`${RUTA}/:conteoId/faltantes`, {
+    schema: { ...conId, body: esquemaFaltante },
+    preHandler: crear,
+    handler: controlador.registrarFaltante,
+  });
+  app.post(`${RUTA}/:conteoId/anulacion`, {
+    schema: { ...conId, body: esquemaAnulacionDeConteo },
+    preHandler: proteger({ permiso: 'ganaderia.conteos.anular' }),
+    handler: controlador.anular,
+  });
+}
+
+/**
+ * Ver es `.ver`; abrir, contar, cerrar y confirmar un faltante es `.crear` (el faltante pide además
+ * `ganaderia.bajas.crear`, porque da de baja); anular es `.anular`.
+ */
+export function rutasConteos(controlador: ConteosControlador): FastifyPluginAsyncZod {
+  return async (app) => {
+    rutasDeLectura(app, controlador);
+    rutasDeEscritura(app, controlador);
+  };
+}

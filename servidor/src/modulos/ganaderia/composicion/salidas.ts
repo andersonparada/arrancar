@@ -55,7 +55,7 @@ import { RegimenDeLaEmpresaEnMediador } from '../infraestructura/referencias-de-
 import { dependenciasDeAnimales } from './animales.js';
 import { crearRevisorDelCierre } from './cierre.js';
 
-const dependenciasDeBajas = (): DependenciasDeBajas => {
+export const dependenciasDeBajas = (): DependenciasDeBajas => {
   const compartidas = dependenciasCompartidas();
   return {
     unidadDeTrabajo: compartidas.unidadDeTrabajo,

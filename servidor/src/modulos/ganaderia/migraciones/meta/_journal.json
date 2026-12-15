@@ -127,6 +127,13 @@
       "when": 1797293471966,
       "tag": "0017_gan9_funciones_y_permanentes",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1797301667942,
+      "tag": "0018_gan12_conteos",
+      "breakpoints": true
     }
   ]
 }
