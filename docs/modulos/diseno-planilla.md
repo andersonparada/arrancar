@@ -1502,7 +1502,7 @@ Componentes: `CamposDePuesto`, `CamposDeCuadrilla`, `VentanaDeAplicarPuesto` [§
 | **PL-GA** [§21.8] | Integración con Ganadería: traer días de los trabajadores y cuadrillas de las jornadas (`ganaderia.jornales_del_periodo`), costo a `mano_de_obra_por_asignar` con llave de localidad hasta GA-2 | backend | PL-6, GAN-4 con la adenda | — |
 | **PL-12** | Reportes de §13 (fase 1, con los de §21 **y «Sueldos no deducibles por falta de planilla del IGSS»** [§22]) y su exportación | backend | PL-10 | — |
 | PL-12c | Pantallas de reportes | frontend | PL-12 | — |
-| **PL-13** | Saldos iniciales (Excel) y respuesta a la carga inicial. **Servidor y cliente hechos (2026-12-14), ver §29 y §30; corregido tras la revisión de Opus (alcance de la fecha y de la revisión, llaves compuestas, personas al corte, eliminar ficha con saldo) y con la decisión del representante (§29): avisos de coherencia sin dinero, `montos_en_revision`, tope de vacaciones, `detalle_de_provisiones` declarado y totales por tipo de provisión en la pantalla y su Excel.** Pendiente: respuesta de `seguridad` (RLS, funciones `0025` y `0026`, exportación con montos; si el total de provisiones de Planilla en el desglose de la revisión de Contabilidad es aceptable frente a S6; si `totales` pide un mínimo de saldos) y de `abogado-laboral-guatemala` (tope de vacaciones, art. 136). Lo de PL-CT y PL-FT está en sus filas | backend + frontend | PL-3 | — |
+| **PL-13** | Saldos iniciales (Excel) y respuesta a la carga inicial. **Servidor y cliente hechos (2026-12-14), ver §29 y §30; corregido tras la revisión de Opus (alcance de la fecha y de la revisión, llaves compuestas, personas al corte, eliminar ficha con saldo) y con la decisión del representante (§29): avisos de coherencia sin dinero, `montos_en_revision`, tope de vacaciones, `detalle_de_provisiones` declarado y totales por tipo de provisión en la pantalla y su Excel.** **Revisión de seguridad (2026-12-14, §29): `totales` no lleva mínimo de saldos, exige `planilla.montos.ver` y suma solo lo que el operador ve; el cambio de la fecha de inicio también rechaza saldos de relaciones ya terminadas al corte (migración `0027`).** Pendiente: que `seguridad` confirme el RLS de `saldos_iniciales`, las funciones `0025`, `0026` y `0027` y la exportación con montos; que Empresas filtre las cifras de tipo monto al leer los cierres guardados (hoy las lee quien tiene `empresas.carga-inicial.ver-cierres`); y la respuesta de `abogado-laboral-guatemala` (tope de vacaciones, art. 136). Lo de PL-CT y PL-FT está en sus filas | backend + frontend | PL-3 | — |
 | PL-QA | Punta a punta: conceptos con un bono propio ajustado → **puestos «Secretaria» (sueldo mensual) y «Cortador» (jornal y destajo semanal)** → trabajador afiliado, uno sin IGSS, un jornalero **dado de alta solo con su nombre** y una **cuadrilla de corte** → **cambiar el puesto y aplicarlo a una condición** → planilla semanal con asistencia del celular → calcular → aprobar con otra persona → pagar por transferencia y por retiro → declaración del mes → partida → costo en un ciclo | pruebas-qa | todo lo anterior | — |
 | PL-20 a PL-25 (fase 2) | Aguinaldo y bono 14 · vacaciones · finiquito · ISR por proyección (con el texto del Decreto 13-2026) · archivos del IGSS y del MINTRAB · Ganadería en GA-2 | varios | fase 1 | diseño de cada uno |
 
@@ -3646,7 +3646,8 @@ Saldos iniciales de planilla (§5.22, §8, §23.5 y §23.7.5) y la respuesta de 
 - **Preguntas abiertas**: (a) la revisión sin provisiones ni ISR **quedó resuelta** con la respuesta del representante (abajo); (b) la
   revisión de seguridad del paso (RLS de `saldos_iniciales`, las funciones `security definer` de `0025` y `0026`, que usan solo
   `app.empresa_id`, sin parámetro de empresa, sin `execute` para `public`, y la exportación con montos, que pide
-  `planilla.montos.ver` en todas las rutas) **sigue pendiente** en la tabla de pasos.
+  `planilla.montos.ver` en todas las rutas) **tuvo dos respuestas de `seguridad` (abajo, 2026-12-14)**; la confirmación final del RLS y de las
+  funciones sigue en la tabla de pasos.
 
 **Respuesta del representante del usuario (2026-12-14) — PL-13: qué revisa el cierre de la carga y qué pasa a PL-CT**
 
@@ -3682,7 +3683,21 @@ Saldos iniciales de planilla (§5.22, §8, §23.5 y §23.7.5) y la respuesta de 
 - **Cuadre propio**: `GET /planilla/saldos-iniciales/totales` y `…/totales/exportar` (permisos `ver` y `exportar` del recurso y
   `planilla.montos.ver`) devuelven la suma de las provisiones que el usuario ve y `parcial` si hay saldos que no ve. El cliente
   lo muestra sobre la lista, dice si es parcial y exporta el Excel (§30).
-- **Pendiente**: el mínimo de saldos para mostrar `totales` (solo si `seguridad` lo pide); lo de PL-CT y PL-FT está en sus filas.
+- **Revisión de seguridad (2026-12-14)**: (a) un mínimo de saldos **no basta** para `totales`: la revisión es un GET repetible mientras la
+  carga está abierta y la diferencia entre dos consultas, antes y después de cargar, corregir o eliminar un saldo, da las
+  provisiones exactas de una persona (la de aguinaldo equivale a su salario por los meses que van, lo que rompe S6; CWE-202). Por eso
+  con `totales` la revisión **solo trae cifras de dinero si el operador tiene `planilla.montos.ver`** (puerto `PermisoDeMontos`; el
+  superacceso pasa) y suma **lo que el operador ve** (`totalesVisibles`), no toda la empresa; sin el permiso solo lleva la cantidad de
+  saldos. La descripción «nunca por persona» ahora es cierta para quien no ve montos; quien los ve ya los ve por persona en la pantalla.
+  (b) Lo mismo vale para el total de provisiones de Planilla en el desglose por módulo de Contabilidad (PL-CT): es aceptable frente a S6
+  solo si ese desglose exige `planilla.montos.ver` y no se puede consultar antes y después de cada carga sin él; PL-CT lo cumple o no
+  lo muestra. (c) La función de `0025` que cuenta saldos por la fecha de inicio nueva ahora también cuenta los de una relación que ya
+  había terminado antes del corte (`fecha_de_fin < corte`), que `CrearSaldoInicial` rechazaría; se corrigió con la migración
+  `0027_saldos_con_relacion_fuera_del_corte` (la `0025` no se toca). Un saldo que se vuelve a fechar a una relación más reciente de la
+  misma persona sigue sin existir: el saldo está atado a su relación y el cambio se rechaza si esa relación ya no está en curso.
+- **Pendiente**: Empresas debe filtrar las cifras de tipo `monto` al leer los cierres guardados con un `permisoParaVer` que declare cada
+  módulo (hoy un lector de `ver-cierres` sin `planilla.montos.ver` vería las hojas guardadas); mientras tanto, `totales` es opción de
+  soporte y no debe activarse sin eso. Lo de PL-CT y PL-FT está en sus filas.
 
 ## 30. PL-13 programado, cliente (2026-12-14)
 

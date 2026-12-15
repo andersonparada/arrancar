@@ -47,7 +47,7 @@ export class SaldosConRelacionPosterior extends ReglaDeNegocioInfringida {
 
   constructor(cantidad: number) {
     super(
-      `${cantidad} saldos iniciales de planilla son de relaciones que empezaron desde esa fecha: elimínelos o use una fecha posterior.`,
+      `${cantidad} saldos iniciales de planilla son de relaciones que empezaron desde esa fecha o ya habían terminado antes del corte: corríjalos o elimínelos, o use otra fecha.`,
     );
   }
 }

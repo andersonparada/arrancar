@@ -8,6 +8,7 @@ import {
 import {
   CargaInicialDePrueba,
   ConfiguracionDeLaCargaDePrueba,
+  PermisoDeMontosDePrueba,
   SaldosInicialesEnMemoria,
 } from '../../../pruebas/dobles-de-saldos-iniciales.js';
 import type { SolicitudDeSaldoInicial } from '../../dto/saldo-inicial.dto.js';
@@ -44,6 +45,7 @@ const saldo = (trabajadorId: string, cambios: Partial<SolicitudDeSaldoInicial> =
 
 let registros: SaldosInicialesEnMemoria;
 let configuracion: ConfiguracionDeLaCargaDePrueba;
+let permisoDeMontos: PermisoDeMontosDePrueba;
 let crear: CrearSaldoInicial;
 let revisar: RevisarCierreDeCargaEnPlanilla;
 let totales: ObtenerTotalesDeSaldos;
@@ -55,6 +57,7 @@ beforeEach(() => {
     { id: ROSA, nombre: 'Rosa Díaz', codigo: 'T-0003', relacion: relacionDe(), fechaDeInicio: '2023-02-01' },
   ]);
   configuracion = new ConfiguracionDeLaCargaDePrueba();
+  permisoDeMontos = new PermisoDeMontosDePrueba();
   const dependencias = {
     unidadDeTrabajo: new UnidadDeTrabajoEnMemoria(),
     repositorio: registros,
@@ -62,6 +65,7 @@ beforeEach(() => {
     auditoria: new AuditoriaEnMemoria(),
     cargaInicial: new CargaInicialDePrueba(),
     configuracion,
+    permisoDeMontos,
   };
   crear = new CrearSaldoInicial(dependencias);
   revisar = new RevisarCierreDeCargaEnPlanilla(dependencias);
@@ -174,7 +178,7 @@ describe('avisos de coherencia de la revisión del cierre', () => {
 });
 
 describe('montos en la revisión (planilla.carga_inicial.montos_en_revision)', () => {
-  it('con totales suma cada provisión de toda la empresa, nunca por persona ni el ISR', async () => {
+  it('con totales suma cada provisión de lo que el usuario ve, nunca por persona ni el ISR', async () => {
     await crear.ejecutar(operador, saldo(ANA, { isrRetenidoEnElAnio: '999.00' }));
     await crear.ejecutar(operador, saldo(LUIS, { provisionAguinaldo: '250.50' }));
     registros.invisibles.add(LUIS);
@@ -184,13 +188,23 @@ describe('montos en la revisión (planilla.carga_inicial.montos_en_revision)', (
 
     expect(cifras.map(({ clave, valor }) => [clave, valor])).toEqual([
       ['saldos', '2'],
-      ['total_provision_aguinaldo', '1250.50'],
-      ['total_provision_bono14', '2000.00'],
-      ['total_provision_vacaciones', '1000.00'],
+      ['total_provision_aguinaldo', '1000.00'],
+      ['total_provision_bono14', '1000.00'],
+      ['total_provision_vacaciones', '500.00'],
       ['total_provision_indemnizacion', '0.00'],
     ]);
     expect(cifras.every(({ registro }) => registro === null)).toBe(true);
     expect(JSON.stringify(cifras)).not.toContain('999');
+  });
+
+  it('sin permiso de ver montos no hay ninguna cifra de dinero, aunque la empresa pida totales', async () => {
+    await crear.ejecutar(operador, saldo(ANA));
+    configuracion.ajustes = { ...configuracion.ajustes, montosEnRevision: 'totales' };
+    permisoDeMontos.concedido = false;
+
+    const { cifras } = await revision();
+
+    expect(cifras.map(({ clave }) => clave)).toEqual(['saldos']);
   });
 });
 

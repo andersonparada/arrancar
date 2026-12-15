@@ -190,6 +190,13 @@
       "when": 1797310310114,
       "tag": "0026_funciones_de_coherencia_de_la_carga",
       "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1797313715717,
+      "tag": "0027_saldos_con_relacion_fuera_del_corte",
+      "breakpoints": true
     }
   ]
 }

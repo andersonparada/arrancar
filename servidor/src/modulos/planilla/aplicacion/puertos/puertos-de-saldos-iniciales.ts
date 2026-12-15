@@ -35,6 +35,11 @@ export interface ConfiguracionDeLaCarga {
   leer(contexto: ContextoEmpresa): Promise<AjustesDeLaCarga>;
 }
 
+/** Si el operador puede ver montos (`planilla.montos.ver`); la revisión del cierre solo le muestra dinero a quien puede. */
+export interface PermisoDeMontos {
+  puedeVer(operador: Operador): Promise<boolean>;
+}
+
 /** Guarda y recupera los saldos iniciales para modificarlos. La seguridad por empresa y alcance (RLS) limita lo que se ve. */
 export interface RepositorioDeSaldosIniciales {
   buscar(id: SaldoInicialId): Promise<SaldoInicial | null>;

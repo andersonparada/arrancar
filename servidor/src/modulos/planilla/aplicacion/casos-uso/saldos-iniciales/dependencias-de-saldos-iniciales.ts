@@ -9,6 +9,7 @@ import type {
   CargaInicial,
   ConfiguracionDeLaCarga,
   ConsultasDeSaldosIniciales,
+  PermisoDeMontos,
   RepositorioDeSaldosIniciales,
 } from '../../puertos/puertos-de-saldos-iniciales.js';
 
@@ -20,6 +21,7 @@ export interface DependenciasDeSaldosIniciales {
   consultas: ConsultasDeSaldosIniciales;
   cargaInicial: CargaInicial;
   configuracion: ConfiguracionDeLaCarga;
+  permisoDeMontos: PermisoDeMontos;
 }
 
 export const RECURSO_DE_SALDOS_INICIALES = 'planilla.saldos-iniciales';

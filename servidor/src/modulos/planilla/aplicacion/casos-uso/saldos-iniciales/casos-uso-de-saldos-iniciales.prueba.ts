@@ -17,6 +17,7 @@ import {
 import {
   CargaInicialDePrueba,
   ConfiguracionDeLaCargaDePrueba,
+  PermisoDeMontosDePrueba,
   SaldosInicialesEnMemoria,
 } from '../../../pruebas/dobles-de-saldos-iniciales.js';
 import type { SolicitudDeSaldoInicial } from '../../dto/saldo-inicial.dto.js';
@@ -76,6 +77,7 @@ function casosDeUso() {
     auditoria,
     cargaInicial: carga,
     configuracion: new ConfiguracionDeLaCargaDePrueba(),
+    permisoDeMontos: new PermisoDeMontosDePrueba(),
   };
   return {
     listar: new ListarSaldosIniciales(dependencias),
@@ -218,6 +220,17 @@ describe('cambio de la fecha de inicio de la empresa', () => {
     await expect(
       casos.validarFecha.ejecutar(operador, { empresaId: operador.empresaId, fechaDeInicio: '2025-01-10' }),
     ).rejects.toBeInstanceOf(SaldosConRelacionPosterior);
+  });
+
+  it('rechaza una fecha que deja el saldo de una relación que ya había terminado antes del corte', async () => {
+    registros.terminarRelacion(ANA, '2026-04-10');
+    await casos.crear.ejecutar(operador, solicitud());
+
+    await expect(
+      casos.validarFecha.ejecutar(operador, { empresaId: operador.empresaId, fechaDeInicio: '2026-06-01' }),
+    ).rejects.toBeInstanceOf(SaldosConRelacionPosterior);
+    await casos.validarFecha.ejecutar(operador, { empresaId: operador.empresaId, fechaDeInicio: '2026-04-10' });
+    expect(registros.corteReubicado).toBe('2026-04-09');
   });
 
   it('con una fecha válida pone el corte nuevo', async () => {

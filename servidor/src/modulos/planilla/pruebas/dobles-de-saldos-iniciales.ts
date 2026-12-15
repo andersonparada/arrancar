@@ -13,10 +13,11 @@ import type {
   ConfiguracionDeLaCarga,
   ConsultasDeSaldosIniciales,
   EstadoDeLaCarga,
+  PermisoDeMontos,
   RepositorioDeSaldosIniciales,
 } from '../aplicacion/puertos/puertos-de-saldos-iniciales.js';
 import { aCentavos, deCentavos } from '../../core/compartido/dominio/centavos.js';
-import type { SaldoInicial, SaldoInicialId } from '../dominio/saldo-inicial.js';
+import { fechaDeCorteDe, type SaldoInicial, type SaldoInicialId } from '../dominio/saldo-inicial.js';
 
 /** La carga inicial que la prueba ajusta a su gusto. */
 export class CargaInicialDePrueba implements CargaInicial {
@@ -24,6 +25,15 @@ export class CargaInicialDePrueba implements CargaInicial {
 
   async obtener(_operador: Operador): Promise<EstadoDeLaCarga> {
     return this.estado;
+  }
+}
+
+/** El permiso de montos que la prueba concede o quita. */
+export class PermisoDeMontosDePrueba implements PermisoDeMontos {
+  constructor(public concedido = true) {}
+
+  async puedeVer(): Promise<boolean> {
+    return this.concedido;
   }
 }
 
@@ -46,6 +56,8 @@ export class ConfiguracionDeLaCargaDePrueba implements ConfiguracionDeLaCarga {
 export interface PersonaDePrueba extends TrabajadorParaSaldo {
   relacion: RelacionAnteriorAlCorte | null;
   fechaDeInicio: string;
+  /** Si la relación ya terminó, el día en que terminó. */
+  fechaDeFin?: string;
 }
 
 /** Guarda los saldos iniciales en memoria y responde tanto de repositorio como de consultas. */
@@ -111,10 +123,19 @@ export class SaldosInicialesEnMemoria implements RepositorioDeSaldosIniciales, C
     return { saldos: this.registros.size, sinSaldo: (await this.trabajadoresSinSaldo()).length };
   }
 
+  /** La prueba da por terminada la relación de una persona el día indicado. */
+  terminarRelacion(trabajadorId: string, fechaDeFin: string): void {
+    const persona = this.personas.find(({ id }) => id === trabajadorId);
+    if (persona) persona.fechaDeFin = fechaDeFin;
+  }
+
   async saldosConRelacionDesde(fecha: string): Promise<number> {
-    const desde = new Map(this.personas.map((persona) => [persona.id, persona.fechaDeInicio]));
-    return [...this.registros.values()].filter((saldo) => (desde.get(saldo.instantanea().trabajadorId) ?? '') >= fecha)
-      .length;
+    const relaciones = new Map(this.personas.map((persona) => [persona.id, persona]));
+    const corte = fechaDeCorteDe(fecha);
+    return [...this.registros.values()].filter((saldo) => {
+      const persona = relaciones.get(saldo.instantanea().trabajadorId);
+      return (persona?.fechaDeInicio ?? '') >= fecha || (persona?.fechaDeFin ?? '9999-12-31') < corte;
+    }).length;
   }
 
   /** Las personas que la prueba declara invisibles para el operador (alcance), por id. */

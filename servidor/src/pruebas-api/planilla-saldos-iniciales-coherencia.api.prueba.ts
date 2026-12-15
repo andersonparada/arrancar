@@ -93,17 +93,27 @@ describe('avisos de coherencia en la revisión del cierre', () => {
     }
   });
 
-  it('con montos_en_revision en «totales» suma por tipo de provisión de toda la empresa, aunque no la vea entera', async () => {
+  it('con montos_en_revision en «totales» suma lo que el usuario ve; sin ver montos no hay ninguna cifra de dinero', async () => {
+    const sinMontos = await crearUsuarioConPermisos(entorno, cuenta, {
+      nombres: 'Cierra',
+      apellidos: 'SinMontos',
+      permisos: ['empresas.ver', 'empresas.carga-inicial.cerrar'],
+    });
     await entorno.soporte.put('/api/sesion/empresa-activa', { empresaId: cuenta.empresaId });
     const fijada = await entorno.soporte.put(CLAVE_MONTOS, { nivel: 'empresa', valor: 'totales', motivo: 'Prueba' });
     expect(fijada.estado, JSON.stringify(fijada.cuerpo)).toBe(204);
 
-    const m = await modulo(limitado);
+    const conMontos = await modulo(limitado);
+    const sinPermiso = await modulo(sinMontos);
     await entorno.soporte.delete(`${CLAVE_MONTOS}?nivel=empresa&motivo=Prueba`);
 
-    const valores = Object.fromEntries(m.cifras.map((c: { clave: string; valor: string }) => [c.clave, c.valor]));
-    expect(valores).toMatchObject({ saldos: '2', total_provision_aguinaldo: '150.25', total_provision_bono14: '0.00' });
-    expect(JSON.stringify(m)).not.toContain('777');
+    const valores = Object.fromEntries(
+      conMontos.cifras.map((c: { clave: string; valor: string }) => [c.clave, c.valor]),
+    );
+    expect(valores).toMatchObject({ saldos: '2', total_provision_aguinaldo: '100.00', total_provision_bono14: '0.00' });
+    expect(JSON.stringify(conMontos)).not.toContain('777');
+    expect(sinPermiso.cifras.map((c: { clave: string }) => c.clave)).toEqual(['saldos']);
+    expect(JSON.stringify(sinPermiso)).not.toMatch(/total_provision|100\.00|150\.25/);
   });
 });
 

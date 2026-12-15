@@ -1,4 +1,5 @@
 import '../../core/contratos/empresas.contratos.js';
+import { permisosDeUsuario } from '../../core/autorizacion/contexto.js';
 import { dependenciasCompartidas } from '../../core/compartido/infraestructura/dependencias-compartidas.js';
 import { contextoEnCurso } from '../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import { opcionesDe } from '../../core/intercambio/aplicacion/columnas.js';
@@ -28,6 +29,7 @@ import { SaldosInicialesControlador } from '../http/saldos-iniciales.controlador
 import { esquemaSaldoInicial } from '../http/saldos-iniciales.esquemas-http.js';
 import { rutasSaldosIniciales } from '../http/saldos-iniciales.rutas.js';
 import { ConfiguracionDeLaCargaEnConfiguracion } from '../infraestructura/configuracion-de-la-carga-en-configuracion.js';
+import { PermisoDeMontosEnAutorizacion } from '../infraestructura/permiso-de-montos-en-autorizacion.js';
 import { CargaInicialEnMediador } from '../infraestructura/carga-inicial-en-mediador.js';
 import { ConsultasDeSaldosInicialesDrizzle } from '../infraestructura/persistencia/consultas-de-saldos-iniciales.drizzle.js';
 import { RepositorioDeSaldosInicialesDrizzle } from '../infraestructura/persistencia/repositorio-de-saldos-iniciales.drizzle.js';
@@ -41,6 +43,7 @@ function dependenciasDeSaldosIniciales(): DependenciasDeSaldosIniciales {
     consultas: new ConsultasDeSaldosInicialesDrizzle(),
     cargaInicial: new CargaInicialEnMediador(),
     configuracion: new ConfiguracionDeLaCargaEnConfiguracion(),
+    permisoDeMontos: new PermisoDeMontosEnAutorizacion(permisosDeUsuario),
   };
 }
 
