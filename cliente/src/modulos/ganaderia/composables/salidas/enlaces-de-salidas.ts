@@ -1,4 +1,5 @@
 import type { RouteLocationRaw } from 'vue-router';
+import type { ModuloDeDocumentoDeVenta } from '../../servicios/ventas.api';
 import type { Baja } from '../../servicios/bajas.api';
 import type { AnimalDeCompra } from '../../servicios/compras.api';
 import { nombreDeCategoria } from '../animales/textos-de-animales';
@@ -29,4 +30,20 @@ export function enlacesDeBajasDeVenta(bajas: Baja[], puedeVerBajas: boolean): El
     detalle: baja.cabezas > 1 ? `${baja.cabezas} cabezas` : '',
     destino: puedeVerBajas ? { name: 'ganaderia.bajas.ficha', params: { bajaId: baja.id } } : null,
   }));
+}
+
+/** A dónde lleva «Ver el documento» y qué permiso pide: en Ventas y cobros el id guardado es el de la venta. */
+export function enlaceDelDocumentoDeVenta(
+  modulo: ModuloDeDocumentoDeVenta,
+  id: string,
+): { destino: RouteLocationRaw; permiso: string } {
+  if (modulo === 'libro-de-ventas')
+    return {
+      destino: { name: 'libro-de-ventas.documentos.ficha', params: { documentoId: id } },
+      permiso: 'libro-de-ventas.documentos.ver',
+    };
+  return {
+    destino: { name: 'cuentas-por-cobrar.venta', params: { ventaId: id } },
+    permiso: 'cuentas-por-cobrar.ventas.ver',
+  };
 }

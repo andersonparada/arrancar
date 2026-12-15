@@ -24,3 +24,9 @@ export function erroresDeForzado(edicion: ForzadoEscrito): Record<string, string
   if (motivo.length >= 10 && motivo.length <= 300) return {};
   return { motivo: 'Explique por qué sigue pese al retiro: de 10 a 300 letras.' };
 }
+
+/** Deja el forzado como al principio: sin motivo y sin pedirlo (lo que se eligió cambió y el retiro ya no vale). */
+export function quitarForzado(edicion: ForzadoEscrito): void {
+  edicion.pideForzar = false;
+  edicion.motivoDeForzado = '';
+}

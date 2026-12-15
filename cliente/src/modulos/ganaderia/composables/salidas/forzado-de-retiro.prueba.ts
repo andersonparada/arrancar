@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { erroresDeForzado, forzadoDe } from './forzado-de-retiro';
+import { erroresDeForzado, forzadoDe, quitarForzado } from './forzado-de-retiro';
 
 describe('forzado de retiro', () => {
   it('sin pedirlo no manda nada ni exige motivo', () => {
@@ -16,5 +16,11 @@ describe('forzado de retiro', () => {
     expect(forzadoDe({ pideForzar: true, motivoDeForzado: '  Urgencia del dueño ' })).toEqual({
       motivo: 'Urgencia del dueño',
     });
+  });
+  it('quitarForzado vuelve al principio: sin pedirlo y sin motivo', () => {
+    const e = { pideForzar: true, motivoDeForzado: 'El comprador pidió el animal' };
+    quitarForzado(e);
+    expect(e).toEqual({ pideForzar: false, motivoDeForzado: '' });
+    expect(forzadoDe(e)).toBeNull();
   });
 });

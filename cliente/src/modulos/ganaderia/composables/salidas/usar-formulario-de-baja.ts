@@ -72,7 +72,11 @@ export function usarFormularioDeBaja(animalId: string | null) {
   const { enviando, errores, enviar } = usarFormulario();
   const unidad = usarUnidadDePeso();
   const edicion = ref<EdicionDeBaja>(bajaNueva(animalId));
-  const forzado = usarForzadoDeRetiroDeCarne(edicion);
+  const forzado = usarForzadoDeRetiroDeCarne(edicion, () => [
+    edicion.value.animalId,
+    edicion.value.tipo,
+    edicion.value.fecha,
+  ]);
   onMounted(() => elegirAnimalDeLaRuta(edicion.value, animalId));
   const guardar = () => registrarBaja({ edicion, enKilos: unidad.enKilos, forzado, errores, enviar });
 

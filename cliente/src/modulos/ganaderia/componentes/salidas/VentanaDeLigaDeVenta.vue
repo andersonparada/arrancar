@@ -42,9 +42,10 @@ const edicion = defineModel<EdicionDeLiga>({ required: true });
       <CampoTexto
         v-if="edicion.modulo === 'cuentas-por-cobrar'"
         v-model="edicion.fecha"
-        etiqueta="Fecha de esa venta (opcional)"
+        etiqueta="Fecha de esa venta"
+        requerido
         tipo="date"
-        ayuda="Ayuda a encontrarla si el número se repite."
+        ayuda="Con el número y la fecha se encuentra la venta."
         :error="errores.fecha"
       />
     </form>

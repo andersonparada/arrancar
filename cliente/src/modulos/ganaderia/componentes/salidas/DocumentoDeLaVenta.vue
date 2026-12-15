@@ -1,11 +1,12 @@
 <script setup lang="ts">
 import { Link2, Unlink } from 'lucide-vue-next';
-import { RouterLink, type RouteLocationRaw } from 'vue-router';
+import { RouterLink } from 'vue-router';
 import { computed } from 'vue';
 import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import InsigniaBase from '@/modulos/core/componentes/InsigniaBase.vue';
 import TarjetaBase from '@/modulos/core/componentes/TarjetaBase.vue';
+import { enlaceDelDocumentoDeVenta } from '../../composables/salidas/enlaces-de-salidas';
 import { NOMBRES_DE_MODULO_DE_VENTA } from '../../composables/salidas/textos-de-salidas';
 import type { Venta } from '../../servicios/ventas.api';
 
@@ -17,19 +18,12 @@ const props = defineProps<{ venta: Venta }>();
 const emit = defineEmits<{ ligar: []; desligar: [] }>();
 const sesion = usarSesion();
 
-const destino = computed<RouteLocationRaw | null>(() => {
+const enlace = computed(() => {
   const { moduloDelDocumento, documentoDeVentaId } = props.venta;
   if (!documentoDeVentaId || !moduloDelDocumento) return null;
-  const nombre =
-    moduloDelDocumento === 'libro-de-ventas'
-      ? 'libro-de-ventas.documentos.ficha'
-      : 'cuentas-por-cobrar.documentos.ficha';
-  return { name: nombre, params: { documentoId: documentoDeVentaId } };
+  return enlaceDelDocumentoDeVenta(moduloDelDocumento, documentoDeVentaId);
 });
-const puedeVer = computed(() => {
-  const modulo = props.venta.moduloDelDocumento;
-  return modulo !== null && sesion.puede(`${modulo}.documentos.ver`);
-});
+const puedeVer = computed(() => enlace.value !== null && sesion.puede(enlace.value.permiso));
 const vigente = computed(() => props.venta.estado === 'vigente');
 </script>
 
@@ -72,8 +66,8 @@ const vigente = computed(() => props.venta.estado === 'vigente');
         El documento ligado se anuló. Ligue el documento que lo reemplaza.
       </p>
       <RouterLink
-        v-if="destino && puedeVer"
-        :to="destino"
+        v-if="enlace && puedeVer"
+        :to="enlace.destino"
         class="mt-1 inline-block text-sm font-medium text-campo-800 underline-offset-2 hover:underline focus-visible:outline-2 focus-visible:outline-campo-600 dark:text-campo-300"
       >
         Ver el documento

@@ -70,7 +70,10 @@ export function usarFormularioDeVenta(animalId: string | null) {
   const unidad = usarUnidadDePeso();
   const catalogos = usarCatalogos(['ganaderia.ventas.crear']);
   const edicion = ref<EdicionDeVenta>(ventaNueva());
-  const forzado = usarForzadoDeRetiroDeCarne(edicion);
+  const forzado = usarForzadoDeRetiroDeCarne(edicion, () => [
+    edicion.value.animales.map((animal) => animal.id).join(','),
+    edicion.value.fecha,
+  ]);
   onMounted(() => marcarAnimalDeLaRuta(edicion.value, animalId));
 
   const comprador = () => catalogos.terceros.value.find((t) => t.valor === edicion.value.clienteId)?.texto ?? null;
