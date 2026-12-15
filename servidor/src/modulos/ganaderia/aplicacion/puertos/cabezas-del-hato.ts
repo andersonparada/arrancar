@@ -1,5 +1,7 @@
 import type { FaltanteDelConteoDto } from '../dto/conteo.dto.js';
+import type { CorteDeCabezas, MovimientoDeCabezas } from '../../dominio/cabezas-del-hato.js';
 import type { FilaDeCabezas } from '../../dominio/diferencias-de-conteo.js';
+import type { CorteDeExistencias } from '../../dominio/existencias-del-hato.js';
 
 /**
  * Lo que el hato tenía en una finca al final de un día (`diseno-ganaderia.md` §22.4): de aquí sale la foto del sistema de
@@ -11,4 +13,13 @@ export interface CabezasDelHato {
   deLaFinca(localidadId: string, fecha: string): Promise<FilaDeCabezas[]>;
   /** Los animales individuales de la finca ese día (para saber quién faltó en un conteo por arete). */
   animalesDeLaFinca(localidadId: string, fecha: string): Promise<FaltanteDelConteoDto[]>;
+  /**
+   * Las cabezas de **todas** las fincas de la empresa al final de `fecha`, con su propósito y su propiedad de ese día. No
+   * limita por finca: quien la usa deja las que el operador ve (los reportes de GAN-11).
+   */
+  existenciasEn(fecha: string): Promise<CorteDeExistencias[]>;
+  /** Lo mismo, sin propósito, para el inicial y el final del movimiento del hato. */
+  cortesEn(fecha: string): Promise<CorteDeCabezas[]>;
+  /** Lo que entró y salió de cada finca entre las dos fechas (incluidas), de todas las fincas de la empresa. */
+  movimientosEntre(desde: string, hasta: string): Promise<MovimientoDeCabezas[]>;
 }

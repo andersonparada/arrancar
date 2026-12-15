@@ -1,0 +1,152 @@
+import type { CargaAnimalDto } from '../aplicacion/casos-uso/reportes/carga-animal.js';
+import type { ConteoContraElSistemaDto } from '../aplicacion/casos-uso/reportes/conteo-contra-el-sistema.js';
+import type { GanadoAjenoDto } from '../aplicacion/casos-uso/reportes/ganado-ajeno.js';
+import type { MortalidadDto } from '../aplicacion/casos-uso/reportes/mortalidad.js';
+import type { MovimientoDelHatoDto } from '../aplicacion/casos-uso/reportes/movimiento-del-hato.js';
+import type { ExistenciasDelHato, FilaDeExistencias } from '../dominio/existencias-del-hato.js';
+import { conNotaDeAlcance, decimal, entero, legible, siNo, texto, type ExcelDeReporte } from './excel-de-reportes.js';
+
+const movimiento: ExcelDeReporte<MovimientoDelHatoDto> = {
+  nombre: 'Movimiento del hato',
+  archivo: 'movimiento-del-hato',
+  columnas: [
+    ...[texto('propiedad', 'Propiedad'), texto('especie', 'Especie'), texto('categoria', 'Categoría')],
+    ...[entero('inicial', 'Inicial'), entero('nacimientos', 'Nacimientos'), entero('compras', 'Compras')],
+    ...[entero('otrasAltas', 'Otras altas'), entero('reclasificaciones', 'Reclasificaciones')],
+    ...[entero('traslados', 'Traslados entre fincas'), entero('cambiosDePropiedad', 'Cambios de propiedad')],
+    ...[entero('ventas', 'Ventas'), entero('muertes', 'Muertes'), entero('robosYExtravios', 'Robos y extravíos')],
+    ...[entero('consumo', 'Consumo'), entero('donaciones', 'Donaciones'), entero('devoluciones', 'Devoluciones')],
+    ...[entero('final', 'Final'), siNo('cuadra', 'Cuadra')],
+  ],
+  filas: (datos) =>
+    conNotaDeAlcance(
+      datos.grupos.flatMap((grupo) => [
+        ...grupo.filas.map((fila) => ({
+          ...fila,
+          propiedad: legible(grupo.propiedad),
+          categoria: legible(fila.categoria),
+        })),
+        { ...grupo.total, propiedad: legible(grupo.propiedad), categoria: 'TOTAL' },
+      ]),
+      datos.soloFincasAsignadas,
+      'propiedad',
+    ),
+};
+
+const filaDeExistencias = (grupo: string) => (fila: FilaDeExistencias) => ({
+  grupo,
+  ...{ finca: fila.localidadNombre, especie: fila.especie, categoria: legible(fila.categoria) },
+  ...{ proposito: legible(fila.proposito), porcentajePropio: fila.porcentajePropio ?? '', cabezas: fila.cabezas },
+});
+
+const existencias: ExcelDeReporte<ExistenciasDelHato> = {
+  nombre: 'Existencias de ganado',
+  archivo: 'existencias-de-ganado',
+  columnas: [
+    ...[texto('grupo', 'Grupo'), texto('finca', 'Finca'), texto('especie', 'Especie')],
+    ...[texto('categoria', 'Categoría'), texto('proposito', 'Propósito')],
+    ...[texto('porcentajePropio', '% de la empresa'), entero('cabezas', 'Cabezas')],
+  ],
+  filas: (datos) =>
+    conNotaDeAlcance(
+      [
+        ...datos.propias.map(filaDeExistencias('Propias')),
+        ...datos.enSociedad.map(filaDeExistencias('En sociedad')),
+        ...datos.enFincaAjena.map(filaDeExistencias('Propias en finca ajena')),
+        ...datos.ajenoEnLaFinca.map(filaDeExistencias('Ajeno en la finca (no es de la empresa)')),
+        { grupo: 'TOTAL PROPIAS', cabezas: datos.totales.propias },
+        { grupo: datos.aviso },
+      ],
+      datos.soloFincasAsignadas,
+      'grupo',
+    ),
+};
+
+const mortalidad: ExcelDeReporte<MortalidadDto> = {
+  nombre: 'Mortalidad',
+  archivo: 'mortalidad',
+  columnas: [
+    ...[texto('propiedad', 'Propiedad'), texto('especie', 'Especie'), texto('categoria', 'Categoría')],
+    ...[texto('causa', 'Causa'), entero('muertes', 'Muertes')],
+    ...[decimal('promedioDeCabezas', 'Promedio de cabezas'), decimal('porcentaje', '% de mortalidad')],
+  ],
+  filas: (datos) =>
+    conNotaDeAlcance(
+      datos.grupos.flatMap((grupo) =>
+        grupo.filas.map((fila) => ({
+          ...fila,
+          propiedad: legible(grupo.propiedad),
+          categoria: legible(fila.categoria),
+          causa: fila.causa === null ? 'Todas' : legible(fila.causa),
+        })),
+      ),
+      datos.soloFincasAsignadas,
+      'propiedad',
+    ),
+};
+
+const conteo: ExcelDeReporte<ConteoContraElSistemaDto> = {
+  nombre: 'Conteo contra el sistema',
+  archivo: 'conteo-contra-el-sistema',
+  columnas: [
+    ...[texto('especie', 'Especie'), texto('categoria', 'Categoría'), texto('propiedad', 'Propiedad')],
+    ...[entero('cabezasContadas', 'Contadas'), entero('cabezasEnSistema', 'En el sistema')],
+    ...[entero('diferencia', 'Diferencia'), texto('clase', 'Resultado'), texto('arete', 'Arete del que faltó')],
+  ],
+  filas: (datos) => [
+    ...datos.cortes.map((c) => ({
+      ...c,
+      categoria: legible(c.categoria),
+      propiedad: legible(c.propiedad),
+      clase: legible(c.clase),
+    })),
+    ...datos.faltantes.map((f) => ({
+      ...{ especie: f.especie, categoria: legible(f.categoria), propiedad: legible(f.propiedad) },
+      clase: 'Faltó en el conteo',
+      arete: f.arete ?? f.diio ?? f.nombre ?? f.animalId,
+    })),
+  ],
+};
+
+const carga: ExcelDeReporte<CargaAnimalDto> = {
+  nombre: 'Carga animal',
+  archivo: 'carga-animal',
+  columnas: [
+    ...[texto('finca', 'Finca'), texto('potrero', 'Potrero'), entero('cabezas', 'Cabezas')],
+    ...[decimal('unidadesAnimal', 'Unidades animal'), decimal('superficieUtilM2', 'Superficie útil (m²)')],
+    ...[decimal('cargaUaPorHa', 'UA por hectárea'), decimal('capacidadUa', 'Capacidad (UA)')],
+  ],
+  filas: (datos) =>
+    conNotaDeAlcance(
+      datos.fincas.flatMap((finca) => [
+        ...finca.potreros.map((p) => ({ ...p, finca: finca.localidadNombre, potrero: `${p.codigo} ${p.nombre}` })),
+        { ...finca, finca: finca.localidadNombre, potrero: 'TOTAL DE LA FINCA' },
+      ]),
+      datos.soloFincasAsignadas,
+      'finca',
+    ),
+};
+
+const ajeno: ExcelDeReporte<GanadoAjenoDto> = {
+  nombre: 'Ganado ajeno en la finca',
+  archivo: 'ganado-ajeno-en-la-finca',
+  columnas: [
+    ...[texto('localidadNombre', 'Finca'), texto('propietario', 'Propietario'), texto('propiedad', 'Propiedad')],
+    ...[
+      texto('porcentajePropio', '% de la empresa'),
+      entero('cabezas', 'Cabezas'),
+      entero('cabezasDia', 'Cabezas-día'),
+    ],
+  ],
+  filas: (datos) =>
+    conNotaDeAlcance(
+      [
+        ...datos.filas.map((f) => ({ ...f, propiedad: legible(f.propiedad) })),
+        { propietario: 'TOTAL', cabezasDia: datos.totalDeCabezasDia },
+      ],
+      datos.soloFincasAsignadas,
+      'localidadNombre',
+    ),
+};
+
+export const excelDelHato = { movimiento, existencias, mortalidad, conteo, carga, ajeno };

@@ -88,4 +88,6 @@ export interface FiltroDeVentas {
   sinDocumento?: boolean;
   /** Lo pone el caso de uso (el día de la empresa) para `sinDocumento`. */
   hoy?: string;
+  /** Máximo de filas; sin él, 500 (los reportes piden más). */
+  limite?: number;
 }

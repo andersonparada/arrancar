@@ -37,7 +37,7 @@ const aDto = ({ anuladoEn, ...resto }: Fila, lineasDelLibro: number): CompraDto 
 
 /** Lee las compras que la RLS deja ver (empresa y fincas del operador). */
 export class ConsultasComprasDrizzle implements ConsultasCompras {
-  async listar({ localidadId, estado, desde, hasta }: FiltroDeCompras): Promise<CompraDto[]> {
+  async listar({ localidadId, estado, desde, hasta, limite }: FiltroDeCompras): Promise<CompraDto[]> {
     const filas = await transaccionEnCurso()
       .select(columnas)
       .from(compras)
@@ -50,7 +50,7 @@ export class ConsultasComprasDrizzle implements ConsultasCompras {
         ),
       )
       .orderBy(desc(compras.fecha), desc(compras.anioDeNumero), desc(compras.numero))
-      .limit(500);
+      .limit(limite ?? 500);
     const resultado: CompraDto[] = [];
     for (const fila of filas) resultado.push(aDto(fila, await this.contarLineas(fila.id)));
     return resultado;

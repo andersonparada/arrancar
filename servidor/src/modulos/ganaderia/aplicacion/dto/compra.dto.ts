@@ -97,6 +97,8 @@ export interface ResultadoDeCompra {
 }
 
 export interface FiltroDeCompras {
+  /** Máximo de filas; sin él, 500 (los reportes piden más). */
+  limite?: number;
   localidadId?: string;
   estado?: EstadoDeRegistro;
   desde?: string;

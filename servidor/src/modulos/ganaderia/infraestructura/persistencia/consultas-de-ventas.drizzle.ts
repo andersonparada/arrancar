@@ -38,17 +38,18 @@ const aDto = ({ anuladoEn, ligadaEn, ...resto }: Fila): VentaLeida => ({
   ligadaEn: ligadaEn?.toISOString() ?? null,
 });
 
+/** Las vigentes sin documento que valga y de un día anterior a `hoy`. */
+const sinDocumentoQueValga = (hoy: string) =>
+  and(
+    eq(ventas.estado, 'vigente'),
+    or(isNull(ventas.documentoDeVentaId), eq(ventas.documentoAnulado, true)),
+    lt(ventas.fecha, hoy),
+  );
+
 /** Lee las ventas que la RLS deja ver (empresa y fincas del operador). */
 export class ConsultasVentasDrizzle implements ConsultasVentas {
-  async listar({ localidadId, estado, desde, hasta, sinDocumento, hoy }: FiltroDeVentas): Promise<VentaLeida[]> {
-    const faltaElDocumento =
-      sinDocumento && hoy
-        ? and(
-            eq(ventas.estado, 'vigente'),
-            or(isNull(ventas.documentoDeVentaId), eq(ventas.documentoAnulado, true)),
-            lt(ventas.fecha, hoy),
-          )
-        : undefined;
+  async listar(filtro: FiltroDeVentas): Promise<VentaLeida[]> {
+    const { localidadId, estado, desde, hasta, sinDocumento, hoy, limite } = filtro;
     const filas = await transaccionEnCurso()
       .select(columnas)
       .from(ventas)
@@ -58,11 +59,11 @@ export class ConsultasVentasDrizzle implements ConsultasVentas {
           estado ? eq(ventas.estado, estado) : undefined,
           desde ? gte(ventas.fecha, desde) : undefined,
           hasta ? lte(ventas.fecha, hasta) : undefined,
-          faltaElDocumento,
+          sinDocumento && hoy ? sinDocumentoQueValga(hoy) : undefined,
         ),
       )
       .orderBy(desc(ventas.fecha), desc(ventas.anioDeNumero), desc(ventas.numero))
-      .limit(500);
+      .limit(limite ?? 500);
     return filas.map(aDto);
   }
 

@@ -1277,7 +1277,7 @@ Pesajes históricos y archivos de básculas: **no** en GA-1 (operación no impor
 | GAN-ARc | Subir y ver los archivos | frontend | GAN-AR | — |
 | **GAN-12** (HECHO 2026-12-14) | Conteo físico: `conteos`, `lineas_de_conteo`, `animales_contados`, actividad `conteo` en la jornada, cerrar con la foto del sistema, faltante a baja **+ §22.4**. Migraciones `ganaderia/0019_gan12_conteos` y `0020_gan12_foto_del_hato`; decisiones y pendientes al final («GAN-12 hecho») | backend | GAN-9 | — |
 | GAN-12c | Pantalla Conteo y Manga de conteo | frontend | GAN-12, GAN-9c | — |
-| **GAN-11** | Reportes de §13 (consultas y exportar; precios quitados por el servidor; límite de solicitudes); respuesta a `empresas.revisar_cierre_de_carga` **+ §22.4** | backend | GAN-9, GAN-8, GAN-6, GAN-12 | — |
+| **GAN-11** (HECHO 2026-12-14) | Reportes de §13 (consultas y exportar; precios quitados por el servidor; límite de solicitudes); respuesta a `empresas.revisar_cierre_de_carga` **+ §22.4**. Migraciones `ganaderia/0021_gan11_reportes` y `0022_gan11_revision_de_cierre`; decisiones y pendientes al final («GAN-11 hecho») | backend | GAN-9, GAN-8, GAN-6, GAN-12 | — |
 | GAN-11c | Pantallas de reportes | frontend | GAN-11 | — |
 | GAN-QA | Punta a punta en el celular: inventario inicial por Excel → lote de levante → Manga de pesaje (50 animales) → palpación → parto con cría → aretear → vacunación con retiro → venta bloqueada por retiro y forzada → ordeño con descarte → muerte sin soporte → conteo con faltante → cierre al 30-06 y anulación rechazada → reportes; usuario con una sola finca | pruebas-qa | todo lo anterior | — |
 | **GAV-0d** | Diseño de GA-2 (valoración y contabilidad) con el contador | arquitecto | GAN-9 | G-2 a G-10, dictamen §8, GP-10, GP-11 |
@@ -2201,3 +2201,48 @@ con `OptimizadorSharp`, `limitarSubidas`, tope de tamaño y de páginas del core
   respaldo (mostrar `archivoId` en las listas, abrir por la ruta del dueño). (2) Revisión de `seguridad` del paso (marcada en
   la tabla). (3) La foto del animal (v2) y los documentos de otros recursos no se tocaron. (4) Prueba con una foto que traiga
   EXIF/GPS real (R-15) en la API de Ganadería: hoy la garantiza el optimizador del core, que tiene sus propias pruebas.
+
+## GAN-11 hecho (2026-12-14, migraciones `ganaderia/0021_gan11_reportes` y `0022_gan11_revision_de_cierre`)
+
+Reportes de §13, límites de §6.3, revisión del cierre de la carga (§8) y precios (§11.1), servidor:
+
+- **Rutas** (`/ganaderia/reportes/<ruta>`, todas `GET` y cada una con `/exportar` a Excel): `movimiento-del-hato`,
+  `existencias`, `kardex/:animalId`, `conteo-contra-el-sistema`, `mortalidad`, `carga-animal`, `ganado-ajeno`,
+  `ganancia-de-peso`, `indicadores-reproductivos`, `guias-de-movilizacion`, `compras-y-ventas`, `bajas-con-soporte`,
+  `retiros-vigentes` y `balance-de-leche` (reutiliza `ConsultarBalanceDeLeche`). Permisos `ganaderia.reportes.ver` y
+  `ganaderia.reportes.exportar` (ver un reporte no da derecho a llevárselo en Excel). Los que reciben un período piden
+  `desde` y `hasta` y aceptan hasta 366 días (`ReporteInvalido`, `reporte_invalido`); la finca y la especie son opcionales.
+- **Cabezas.** `0021` agrega tres funciones `security definer` (empresa de `app.empresa_id`, `search_path` vacío, sin
+  `execute` para `public`): `hato_en_fecha(fecha)`, `movimientos_del_hato(desde, hasta)` y `ganado_ajeno(desde, hasta)`. Un
+  reporte histórico no puede depender del RLS por la finca actual del animal (un animal trasladado dejaría de verse en su
+  finca de antes), así que las funciones leen todo y el servidor filtra por las fincas que el operador ve
+  (`LocalidadesVisibles`); con alcance limitado el reporte lo dice (`soloFincasAsignadas`). Se leen por el puerto
+  `CabezasDelHato` (extendido con `existenciasEn`, `cortesEn` y `movimientosEntre`).
+- **Cuadre.** Inicial + movimientos = final por categoría y por finca. Un animal que cambia varias cosas el mismo día cuenta
+  como una sola salida y una sola entrada, con prioridad traslado, luego propiedad, luego categoría; así la suma siempre
+  cuadra. Las filas que no cuadran salen con `cuadra: false` para que se revise el dato. El traslado entre fincas se ve al
+  elegir una finca y se anula entre todas.
+- **Precios.** Los precios de compras y ventas los quita el servidor en el reporte de compras y ventas, en el kárdex y en
+  el Excel a quien no tiene `ganaderia.compras.ver` o `ganaderia.ventas.ver` (la columna sale vacía). El kárdex pide además
+  `ganaderia.animales.ver`.
+- **Límites.** Las consultas pesadas (movimiento del hato, existencias, kárdex y conteo) 30 por minuto por usuario y todas las
+  exportaciones 10 por minuto (`DemasiadosReportes`, 429). Extendí el 30 por minuto a las consultas pesadas por mi lectura de
+  §6.3. Para eso el core de intercambio ganó la opción `guardiasDeExportar` en `rutasDeIntercambio`. Los filtros de compras,
+  ventas y bajas ganaron un `limite` opcional (500 por omisión; los reportes piden 2,000 y el de ganancia de peso tope de
+  20,000 pesajes).
+- **Revisión del cierre.** `0022` agrega `ganaderia.cabezas_sin_peso_al_alta(corte)`; Ganadería responde
+  `empresas.revisar_cierre_de_carga` con la cifra «Cabezas en el hato al corte» (todas las fincas, al día anterior al inicio) y
+  un aviso, nunca pide motivo, si hay animales sin pesaje el día de su alta. Sin cabezas no responde.
+- **Pruebas.** Unitarias del dominio (movimiento, existencias, mortalidad, indicadores, ganancia de peso, período) y del caso
+  de uso de la revisión; de API `ganaderia-reportes-del-hato`, `ganaderia-reportes-de-operacion` (permisos, precios,
+  kárdex, 429 y Excel) y `ganaderia-revision-de-cierre`.
+- **Decisiones sin consultar al contador ni al representante.** (1) Un animal de una finca ajena propio de la empresa se
+  cuenta en el movimiento como propio y en las existencias aparte («en finca ajena»). (2) La «hembra reproductiva» de los
+  indicadores es la vaca o la que tiene algún servicio, diagnóstico o parto; los promedios son por hembra. (3) La carga
+  animal reutiliza `gruposEnFecha`. (4) El asistente de Excel de reportes (`http/excel-de-reportes.ts`) es una copia local del
+  patrón de Activos fijos, porque los módulos no se importan. (5) La revisión del cierre no valida la categoría contra la
+  edad (necesita los umbrales por especie, que viven en configuración): solo el peso al alta.
+- **Pendiente.** (1) GAN-11c: pantallas de reportes. (2) El kárdex no muestra la compra del animal sino su `origen`
+  (`AnimalDto` no guarda `compraId`). (3) «Reproductores ligados a Activos fijos» en las existencias: no hay vínculo en
+  `animales`. (4) Los reportes están acotados por los límites de arriba (2,000 compras o ventas, 20,000 pesajes); sin
+  paginar. (5) Validar la categoría contra la edad al alta en la revisión del cierre. (6) Revisión de `seguridad` del paso.

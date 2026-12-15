@@ -148,6 +148,20 @@
       "when": 1797309894646,
       "tag": "0020_gan12_foto_del_hato",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1797347052602,
+      "tag": "0021_gan11_reportes",
+      "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1797348123714,
+      "tag": "0022_gan11_revision_de_cierre",
+      "breakpoints": true
     }
   ]
 }

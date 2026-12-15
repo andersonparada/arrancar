@@ -28,7 +28,7 @@ import { RepositorioJornadasDrizzle } from '../infraestructura/persistencia/repo
 import { crearRevisorDelCierre } from './cierre.js';
 import { dependenciasDeBajas } from './salidas.js';
 
-const dependenciasDeConteos = (): DependenciasDeConteos => {
+export const dependenciasDeConteos = (): DependenciasDeConteos => {
   const compartidas = dependenciasCompartidas();
   return {
     unidadDeTrabajo: compartidas.unidadDeTrabajo,

@@ -34,11 +34,12 @@ type Fila = Omit<BajaLeida, 'anuladoEn' | 'clasesDeDocumento'> & { anuladoEn: Da
 
 /** Lee las bajas que la RLS deja ver, con las clases de documento que cada una tiene (el dominio calcula el soporte). */
 export class ConsultasBajasDrizzle implements ConsultasBajas {
-  async listar({ localidadId, tipo, estado, desde, hasta }: FiltroDeBajas): Promise<BajaLeida[]> {
+  async listar({ localidadId, animalId, tipo, estado, desde, hasta, limite }: FiltroDeBajas): Promise<BajaLeida[]> {
     const filas = await this.consulta()
       .where(
         and(
           localidadId ? eq(animales.localidadId, localidadId) : undefined,
+          animalId ? eq(bajas.animalId, animalId) : undefined,
           tipo ? eq(bajas.tipo, tipo) : undefined,
           estado ? eq(bajas.estado, estado) : undefined,
           desde ? gte(bajas.fecha, desde) : undefined,
@@ -46,7 +47,7 @@ export class ConsultasBajasDrizzle implements ConsultasBajas {
         ),
       )
       .orderBy(desc(bajas.fecha), desc(bajas.creadoEn))
-      .limit(500);
+      .limit(limite ?? 500);
     return this.conClases(filas);
   }
 
