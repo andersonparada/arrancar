@@ -146,6 +146,20 @@ describe('divisiones en cadena y repetidas', () => {
     expect(await a.costoRealDe(segunda.cicloNuevoId)).toBe(4500);
     expect(await a.costoRealDe(x.cicloId)).toBe(9000);
   });
+
+  it('con varios costos anteriores, cada división sigue dando lo que daría dividir con todo el costo', async () => {
+    const x = await a.cicloConCosto('120');
+    const primera = await a.dividir(x);
+    const segunda = await a.dividir(x, { fecha: '2026-07-15' });
+
+    await a.asignar(x.cicloId, '60', { fecha: ANTES_DE_LA_DIVISION });
+    await a.asignar(x.cicloId, '40', { fecha: ANTES_DE_LA_DIVISION });
+
+    // Q220 en total: 25 % = Q55; un tercio de los Q165 que quedaban = Q55; lo demás, Q110.
+    expect(await a.costoRealDe(primera.cicloNuevoId)).toBe(5500);
+    expect(await a.costoRealDe(segunda.cicloNuevoId)).toBe(5500);
+    expect(await a.costoRealDe(x.cicloId)).toBe(11_000);
+  });
 });
 
 describe('el redondeo del ajuste', () => {

@@ -176,6 +176,13 @@
       "when": 1797296972860,
       "tag": "0024_cu6e_reparto_del_costo_tardio",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1797304687508,
+      "tag": "0025_cu6e_base_de_la_division",
+      "breakpoints": true
     }
   ]
 }

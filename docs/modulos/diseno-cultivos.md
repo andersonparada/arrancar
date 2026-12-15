@@ -1282,7 +1282,7 @@ igual cada uno tiene su prueba con un usuario de una sola localidad.
 | **CU-6** | **Hecho (servidor, 2026-12-09; decisiones al final).** Bolsa común y repartos (`0005`) sobre superficie útil, no absorbido y reparto de cierre | backend | CU-5 | CU-P5, CU-P16 |
 | **CU-6b** | **Hecho (servidor, 2026-12-14; decisiones al final).** Cargos por depreciación (`0008`), con el activo dedicado repartido entre ciclos (§22.4) | backend | CU-6, CU-0b | CU-P17 |
 | **CU-6d** | **Hecho (servidor, 2026-12-10; decisiones al final).** Dividir ciclo (`0009`): `divisiones_de_ciclo`, renglones por rubro, origen `traslado_entre_ciclos`, `AnularDivision`, permiso `.dividir`; pruebas de redondeo, de costo real y con un usuario de una sola localidad (§22.3) | backend | CU-6 | — |
-| **CU-6e** | **Hecho (servidor, 2026-12-14; decisiones al final).** Reparto del costo que llega tarde a un ciclo dividido (§22.3, respuesta del 2026-12-14): ajustes `traslado_entre_ciclos` por anulaciones, recálculos de insumos y registros con fecha anterior a la división, tabla de ajustes de la división (la diseña `arquitecto-de-datos`), configuración `cultivos.divisiones.costo_anterior_a_la_division` (`repartir` o `al_origen`, auditada), ciclo cerrado (recálculo a `variacion_de_produccion_agricola`, operación manual rechazada) y hoja de costo con la leyenda del ajuste. Diseño de datos: «CU-6e: diseño de datos (2026-12-14)» | backend | CU-6d | — |
+| **CU-6e** | **Hecho (servidor, 2026-12-14; decisiones al final).** Reparto del costo que llega tarde a un ciclo dividido (§22.3, respuesta del 2026-12-14): ajustes `traslado_entre_ciclos` por anulaciones, recálculos de insumos y registros con fecha anterior a la división, tabla de ajustes de la división (la diseña `arquitecto-de-datos`), configuración `cultivos.divisiones.costo_anterior_a_la_division` (`repartir` o `al_origen`, auditada), ciclo cerrado (recálculo a `variacion_de_produccion_agricola`, operación manual rechazada) y hoja de costo con la leyenda del ajuste. Diseño de datos: «CU-6e: diseño de datos (2026-12-14)». **Pendientes que bloquean CU-7 y CU-CT:** dictamen de `contador-guatemala` sobre CU-6e-P3 y CU-6e-P6; respuesta del `representante-del-usuario` a CU-6e-P1 a P5 (P1 cambia su respuesta del 2026-12-14); el reparto está programado con las recomendaciones del diseño como decisiones provisionales | backend | CU-6d | — |
 | CU-6dc | Dividir en la ficha del ciclo, con la copia proporcional del presupuesto | frontend | CU-6d, CU-2c | — |
 | CU-6f | Reapertura de Activos fijos con cargos vigentes de Cultivos (§22.4, CU-6b): orden de consulta y bloqueo (a) o ajuste (b), según el contador | backend | CU-6b | — |
 | CU-6bc | **Hecho (cliente, 2026-12-14; decisiones al final).** Cargos por depreciación (pantalla) | frontend | CU-6b, CU-6c | — |
@@ -2581,7 +2581,7 @@ tabla de §16 no citaba número).
 - **Lectura**: `GET /cultivos/ciclos/:id/costos` suma a cada fila `traslado_entre_ciclos` el objeto `traslado` (`divisionId`, `tipo`
   `division` | `ajuste`, `otroCicloId`, `otroCicloNombre`, `causa`) y a toda fila `fechaDelHecho`; `GET /cultivos/divisiones[/:id]`
   suma `politicaDeCostoTardio` y `ajustes` (fecha, hecho, causa, tratamiento, monto y renglones). La leyenda la arma la pantalla.
-- **Decisiones tomadas por el programador** (revisar): CU-6e-P1 a P5 con las recomendaciones del diseño (P3 = a: origen cerrado con
+- **Decisiones provisionales, sin respuesta del representante del usuario ni del contador** (el programador no puede consultarlos; queda como pendiente en §16): CU-6e-P1 a P5 con las recomendaciones del diseño. P1 cambia la respuesta del representante del 2026-12-14 («cuenta y empresa») por empresa e instalación, por la regla del proyecto: solo el representante puede confirmarlo. P3 es una decisión contable que espera al contador (P3 = a: origen cerrado con
   ciclo nuevo abierto no manda al nuevo su parte; P5 = a: redondeo acumulado). Dos divisiones del mismo origen con la misma fecha se
   ordenan por `creado_en` e `id`; en ese empate la base de la primera puede incluir el traslado de la segunda (caso límite sin
   prueba). El reparto de la bolsa no cambió (§9 del diseño).
@@ -2592,6 +2592,9 @@ tabla de §16 no citaba número).
   (recálculo por una compra de quien no ve la localidad, y con el ciclo nuevo cerrado).
 
 **Pendiente de CU-6e**
+- **Corrección de la base (migración `0025_cu6e_base_de_la_division`)**: `diferencias_de_la_division` excluye de la base los traslados y
+  ajustes de las divisiones posteriores del mismo origen (por `fecha, creado_en, id`), no solo los de la propia; sin eso, desde el
+  segundo costo tardío el reparto de varias divisiones quedaba mal. Prueba con dos costos tardíos sobre dos divisiones.
 - Validación del contador de la partida del evento (CU-6e-P6) y su consumo en CU-CT; además, anular una aplicación que ya tuvo
   ajustes a variación no devuelve esa parte (hoy `insumos_aplicados` no la conoce).
 - La pantalla de la leyenda («Traslado al ciclo X», «Ajuste de la división con el ciclo X por … del …») y la política en la ventana de
