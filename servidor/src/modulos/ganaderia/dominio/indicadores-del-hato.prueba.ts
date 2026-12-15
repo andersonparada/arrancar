@@ -7,7 +7,7 @@ import {
 
 const hembra = (id: string, cambios: Partial<HembraParaIndicadores> = {}): HembraParaIndicadores => ({
   ...{ id, especie: 'bovino', categoria: 'vaca', proposito: 'cria', propiedad: 'propio' },
-  ...{ fechaDeNacimiento: '2022-01-01', diasEnElHato: 365, localidadIds: ['f1'] },
+  ...{ fechaDeNacimiento: '2022-01-01', tramos: [{ localidadId: 'f1', dias: 365 }] },
   ...{ servicios: [], diagnosticos: [], partos: [], lactancias: [] },
   ...cambios,
 });
@@ -17,19 +17,20 @@ const anual = (
   cambios: Partial<EntradaDeIndicadores> = {},
 ): EntradaDeIndicadores => ({
   ...{ desde: '2026-01-01', hasta: '2026-12-31', hembras },
-  ...{ mesesParaVientre: new Map([['bovino', 21]]), incluirEnSociedad: true },
+  ...{ mesesParaVientre: new Map([['bovino', 21]]), incluirEnSociedad: true, fincas: new Set(['f1']) },
   ...cambios,
 });
 
-const parto = { fecha: '2026-03-01', tipo: 'normal' as const, criasVivas: 1 };
+const parto = { fecha: '2026-03-01', tipo: 'normal' as const, criasVivas: 1, localidadId: 'f1' };
+const enDias = (dias: number) => [{ localidadId: 'f1', dias }];
 
 describe('armarIndicadoresDelHato', () => {
   it('la natalidad es de los partos con cría viva sobre los vientres promedio, y los abortos no cuentan como cría', () => {
     const resultado = armarIndicadoresDelHato(
       anual([
         hembra('a', { partos: [parto] }),
-        hembra('b', { partos: [{ fecha: '2026-04-01', tipo: 'aborto', criasVivas: 0 }] }),
-        hembra('c', { diasEnElHato: 182.5 }),
+        hembra('b', { partos: [{ fecha: '2026-04-01', tipo: 'aborto', criasVivas: 0, localidadId: 'f1' }] }),
+        hembra('c', { tramos: enDias(182.5) }),
         hembra('d', { categoria: 'ternera' }),
       ]),
     );
@@ -42,7 +43,7 @@ describe('armarIndicadoresDelHato', () => {
   });
 
   it('el denominador es el promedio de vientres: la que estuvo medio período pesa la mitad', () => {
-    const entera = anual([hembra('a', { partos: [parto] }), hembra('b', { diasEnElHato: 73 })]);
+    const entera = anual([hembra('a', { partos: [parto] }), hembra('b', { tramos: enDias(73) })]);
 
     const resultado = armarIndicadoresDelHato(entera).porEspecie[0];
 
@@ -56,7 +57,11 @@ describe('armarIndicadoresDelHato', () => {
       anual([
         hembra('sin-edad', { categoria: 'novilla', fechaDeNacimiento: joven }),
         hembra('con-edad', { categoria: 'novilla', fechaDeNacimiento: '2024-01-01' }),
-        hembra('con-servicio', { categoria: 'novilla', fechaDeNacimiento: joven, servicios: ['2026-05-01'] }),
+        hembra('con-servicio', {
+          categoria: 'novilla',
+          fechaDeNacimiento: joven,
+          servicios: [{ fecha: '2026-05-01', localidadId: 'f1' }],
+        }),
       ]),
     );
 
@@ -79,7 +84,7 @@ describe('armarIndicadoresDelHato', () => {
   });
 
   it('cada promedio trae cuántas hembras lo dieron', () => {
-    const dosPartos = [parto, { fecha: '2026-11-01', tipo: 'normal' as const, criasVivas: 1 }];
+    const dosPartos = [parto, { fecha: '2026-11-01', tipo: 'normal' as const, criasVivas: 1, localidadId: 'f1' }];
     const resultado = armarIndicadoresDelHato(
       anual([hembra('a', { partos: dosPartos }), hembra('b', { partos: [parto] }), hembra('c')]),
     ).porEspecie[0];
@@ -94,7 +99,7 @@ describe('armarIndicadoresDelHato', () => {
 
   it('un período menor de 12 meses lleva la nota y la cifra no se anualiza; uno de 12 meses, no', () => {
     const corto = armarIndicadoresDelHato(
-      anual([hembra('a', { partos: [parto], diasEnElHato: 90 })], { hasta: '2026-03-31' }),
+      anual([hembra('a', { partos: [parto], tramos: enDias(90) })], { hasta: '2026-03-31' }),
     );
 
     expect(corto.notaDeNatalidad).toContain('12 meses');
@@ -106,5 +111,49 @@ describe('armarIndicadoresDelHato', () => {
     const cerda = hembra('a', { especie: 'porcino', categoria: 'vaca' });
 
     expect(armarIndicadoresDelHato(anual([cerda])).porEspecie[0]?.rotuloDeNatalidad).toBe('Crías vivas por vientre');
+  });
+
+  describe('por finca: cada dato se atribuye a la finca donde estaba la hembra', () => {
+    const trasladada = (): HembraParaIndicadores =>
+      hembra('t', {
+        tramos: [
+          { localidadId: 'fa', dias: 31 },
+          { localidadId: 'fb', dias: 334 },
+        ],
+        partos: [{ ...parto, localidadId: 'fb', fecha: '2026-06-01' }],
+      });
+    const de = (...fincas: string[]) => armarIndicadoresDelHato(anual([trasladada()], { fincas: new Set(fincas) }));
+
+    it('los hembra-días y el parto van a la finca donde estaba, y la suma de las fincas da la empresa', () => {
+      const [a, b, todas] = [de('fa').porEspecie[0], de('fb').porEspecie[0], de('fa', 'fb').porEspecie[0]];
+
+      expect(a).toMatchObject({ vientres: 1, partosConCriaViva: 0 });
+      expect(a?.vientresPromedio).toBe(0.08);
+      expect(b).toMatchObject({ vientres: 1, partosConCriaViva: 1, vientresPromedio: 0.92 });
+      expect(todas).toMatchObject({ partosConCriaViva: 1, vientresPromedio: 1, natalidadPorcentaje: 100 });
+      expect((a?.vientresPromedio ?? 0) + (b?.vientresPromedio ?? 0)).toBeCloseTo(todas?.vientresPromedio ?? 0, 2);
+    });
+
+    it('una finca donde la hembra no estuvo no la cuenta', () => {
+      expect(de('fc').porEspecie).toEqual([]);
+    });
+
+    it('el intervalo entre partos es de la finca del parto que lo cierra', () => {
+      const dosPartos = hembra('d', {
+        tramos: [
+          { localidadId: 'fa', dias: 100 },
+          { localidadId: 'fb', dias: 265 },
+        ],
+        partos: [
+          { ...parto, localidadId: 'fa', fecha: '2026-02-01' },
+          { ...parto, localidadId: 'fb', fecha: '2026-12-01' },
+        ],
+      });
+      const en = (finca: string) =>
+        armarIndicadoresDelHato(anual([dosPartos], { fincas: new Set([finca]) })).porEspecie[0];
+
+      expect(en('fa')).toMatchObject({ intervaloEntrePartosDias: null, edadAlPrimerPartoMeses: 49 });
+      expect(en('fb')).toMatchObject({ intervaloEntrePartosDias: 303, edadAlPrimerPartoMeses: null });
+    });
   });
 });

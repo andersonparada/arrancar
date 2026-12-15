@@ -130,7 +130,7 @@ const indicadores: DefinicionConfiguracion[] = [
       'Meses que se suman a los de reemplazo para que una novilla sin servicio, diagnóstico ni parto cuente como vientre en los indicadores reproductivos.',
     esquema: z.number().int().min(0).max(36),
     predeterminado: 6,
-    niveles: ['empresa', 'instalacion'],
+    niveles: ['empresa', 'cuenta', 'instalacion'],
     publica: false,
   }),
   definirConfiguracion({
@@ -138,7 +138,7 @@ const indicadores: DefinicionConfiguracion[] = [
     descripcion: 'Si el ganado en sociedad entra en los indicadores reproductivos (la finca lo maneja).',
     esquema: z.boolean(),
     predeterminado: true,
-    niveles: ['empresa', 'instalacion'],
+    niveles: ['empresa', 'cuenta', 'instalacion'],
     publica: false,
   }),
 ];
@@ -150,7 +150,7 @@ const cierre: DefinicionConfiguracion[] = [
       'Meses de tolerancia al revisar la categoría contra la edad al cerrar la carga inicial; con fecha de nacimiento estimada se aplica el doble.',
     esquema: z.number().int().min(0).max(24),
     predeterminado: 3,
-    niveles: ['empresa', 'instalacion'],
+    niveles: ['empresa', 'cuenta', 'instalacion'],
     publica: false,
   }),
 ];

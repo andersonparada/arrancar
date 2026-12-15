@@ -2,12 +2,17 @@ import type { Propiedad, Proposito } from './datos-del-animal.js';
 import { diasEntre, mesesCumplidos } from './edad.js';
 import type { Especie } from './especies.js';
 import {
-  indicadoresDeLaHembra,
-  natalidad,
-  type DiagnosticoParaIndicadores,
-  type IndicadoresDeLaHembra,
-} from './indicadores-reproductivos.js';
-import type { TipoDeParto } from './reglas-del-parto.js';
+  diasEnLasFincas,
+  enLasFincas,
+  indicadoresEnLasFincas,
+  type DiagnosticoDeFinca,
+  type Fincas,
+  type IndicadoresPorFinca,
+  type PartoDeFinca,
+  type ServicioDeFinca,
+  type TramoDeFinca,
+} from './indicadores-por-finca.js';
+import { natalidad } from './indicadores-reproductivos.js';
 
 /** La historia reproductiva de una hembra que estuvo en el hato en el período, en bruto: de aquí salen los indicadores del hato. */
 export interface HembraParaIndicadores {
@@ -18,14 +23,13 @@ export interface HembraParaIndicadores {
   proposito: Proposito;
   propiedad: Propiedad;
   fechaDeNacimiento: string | null;
-  /** Los días del período que estuvo en el hato (cuenta el día de entrada y no el de la baja). */
-  diasEnElHato: number;
-  /** Las fincas donde estuvo en el período. */
-  localidadIds: string[];
-  servicios: string[];
-  diagnosticos: DiagnosticoParaIndicadores[];
+  /** Los días del período que estuvo en cada finca (cuenta el día de entrada y no el de la baja). */
+  tramos: TramoDeFinca[];
+  /** Cada servicio, diagnóstico y parto trae la finca donde estaba ese día. */
+  servicios: ServicioDeFinca[];
+  diagnosticos: DiagnosticoDeFinca[];
   /** Solo los partos vigentes. */
-  partos: { fecha: string; tipo: TipoDeParto; criasVivas: number }[];
+  partos: PartoDeFinca[];
   lactancias: { desde: string; hasta: string | null }[];
 }
 
@@ -68,6 +72,8 @@ export interface EntradaDeIndicadores {
   mesesParaVientre: ReadonlyMap<Especie, number | null>;
   /** El ganado en sociedad entra o no (configuración). */
   incluirEnSociedad: boolean;
+  /** Las fincas que el reporte recorre (las que el operador ve o la que pidió): a ellas se atribuye cada dato. */
+  fincas: Fincas;
 }
 
 const CATEGORIA_DE_VACA = 'vaca';
@@ -79,6 +85,7 @@ const ROTULOS: Readonly<Partial<Record<Especie, string>>> = { bovino: ROTULO_BOV
 interface Periodo {
   desde: string;
   hasta: string;
+  fincas: Fincas;
 }
 
 const promedio = (valores: readonly number[]): number | null =>
@@ -103,21 +110,8 @@ function esVientre(hembra: HembraParaIndicadores, entrada: EntradaDeIndicadores)
   return conEventos(hembra) || (meses !== null && edad !== null && edad >= meses);
 }
 
-/** Los indicadores de la hembra con lo que se sabía al último día del período (nada posterior cuenta). */
-function indicadoresAlCorte(hembra: HembraParaIndicadores, hasta: string): IndicadoresDeLaHembra {
-  const lactancia = hembra.lactancias.filter((l) => l.desde <= hasta).at(-1) ?? null;
-  return indicadoresDeLaHembra({
-    fechaDeNacimiento: hembra.fechaDeNacimiento,
-    partos: hembra.partos.filter((p) => p.fecha <= hasta).map((p) => p.fecha),
-    servicios: hembra.servicios.filter((fecha) => fecha <= hasta),
-    diagnosticos: hembra.diagnosticos.filter((d) => d.fecha <= hasta),
-    ultimaLactancia: lactancia ? { desde: lactancia.desde, hasta: lactancia.hasta } : null,
-    hoy: hasta,
-  });
-}
-
-function promediosDe(calculados: readonly IndicadoresDeLaHembra[]) {
-  const de = (dato: (c: IndicadoresDeLaHembra) => number | null) => presentes(calculados.map(dato));
+function promediosDe(calculados: readonly IndicadoresPorFinca[]) {
+  const de = (dato: (c: IndicadoresPorFinca) => number | null) => presentes(calculados.map(dato));
   const [intervalo, abiertos] = [de((c) => c.intervaloEntrePartosDias), de((c) => c.diasAbiertos)];
   const [servicios, edad] = [de((c) => c.serviciosPorConcepcion), de((c) => c.edadAlPrimerPartoMeses)];
   return {
@@ -129,10 +123,14 @@ function promediosDe(calculados: readonly IndicadoresDeLaHembra[]) {
 }
 
 function deUnaEspecie(especie: Especie, vientres: readonly HembraParaIndicadores[], periodo: Periodo) {
-  const partos = vientres.flatMap((h) => h.partos).filter((p) => enElPeriodo(p.fecha, periodo));
+  const { fincas } = periodo;
+  const partos = enLasFincas(
+    vientres.flatMap((h) => h.partos),
+    fincas,
+  ).filter((p) => enElPeriodo(p.fecha, periodo));
   const conCriaViva = partos.filter((p) => p.criasVivas > 0 && p.tipo !== 'aborto').length;
   const diasDelPeriodo = diasEntre(periodo.desde, periodo.hasta) + 1;
-  const hembraDias = vientres.reduce((suma, h) => suma + h.diasEnElHato, 0);
+  const hembraDias = vientres.reduce((suma, h) => suma + diasEnLasFincas(h.tramos, fincas), 0);
   return {
     especie,
     vientres: vientres.length,
@@ -141,7 +139,7 @@ function deUnaEspecie(especie: Especie, vientres: readonly HembraParaIndicadores
     abortos: partos.filter((p) => p.tipo === 'aborto').length,
     rotuloDeNatalidad: ROTULOS[especie] ?? 'Crías vivas por vientre',
     natalidadPorcentaje: natalidad(conCriaViva, hembraDias / diasDelPeriodo),
-    ...promediosDe(vientres.map((hembra) => indicadoresAlCorte(hembra, periodo.hasta))),
+    ...promediosDe(vientres.map((hembra) => indicadoresEnLasFincas(hembra, periodo.hasta, fincas))),
   };
 }
 
@@ -151,7 +149,10 @@ function deUnaEspecie(especie: Especie, vientres: readonly HembraParaIndicadores
  */
 export function armarIndicadoresDelHato(entrada: EntradaDeIndicadores): IndicadoresDelHato {
   const porEspecie = new Map<Especie, HembraParaIndicadores[]>();
-  const candidatas = entrada.hembras.filter((h) => entrada.incluirEnSociedad || h.propiedad !== 'en_sociedad');
+  const candidatas = entrada.hembras.filter(
+    (h) =>
+      (entrada.incluirEnSociedad || h.propiedad !== 'en_sociedad') && diasEnLasFincas(h.tramos, entrada.fincas) > 0,
+  );
   for (const hembra of candidatas.filter((h) => esVientre(h, entrada))) {
     porEspecie.set(hembra.especie, [...(porEspecie.get(hembra.especie) ?? []), hembra]);
   }

@@ -28,29 +28,48 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = '' AS $$
 $$;--> statement-breakpoint
 
 -- Las hembras que estuvieron en el hato en algún día del período (vendidas o muertas después también), con la categoría, el
--- propósito y la propiedad que tenían al final del período o el día de su baja, las fincas donde estuvieron en él, los días
--- que estuvieron en el hato dentro del período (cuenta el día de entrada y no el de la baja) y su historia reproductiva hasta
--- `p_hasta` (servicios, diagnósticos, partos vigentes y lactancias), para los indicadores de ese período y no los de hoy.
+-- propósito y la propiedad que tenían al final del período o el día de su baja y su historia reproductiva hasta `p_hasta`
+-- (servicios, diagnósticos, partos vigentes y lactancias), para los indicadores de ese período y no los de hoy.
+-- Cada dato trae la finca a la que se atribuye, para que el reporte por finca no cuente dos veces a la hembra trasladada:
+-- los días van por tramo de ubicación (`tramos`: finca y días; cuenta el día de entrada y no el de salida, así el traslado
+-- no se cuenta dos veces) y cada servicio, diagnóstico y parto, por la finca donde estaba ese día (`localidadId`, nula si
+-- no tenía ubicación).
 -- Quedan fuera las de propósito engorde, descarte o trabajo y las de pastaje (`de_tercero`): su reproducción no es de la empresa.
-CREATE OR REPLACE FUNCTION ganaderia.historia_reproductiva(p_desde date, p_hasta date)
+DROP FUNCTION IF EXISTS ganaderia.historia_reproductiva(date, date);--> statement-breakpoint
+CREATE FUNCTION ganaderia.historia_reproductiva(p_desde date, p_hasta date)
 RETURNS TABLE (
   hembra_id uuid, especie text, categoria text, proposito text, propiedad text, fecha_de_nacimiento text,
-  dias_en_el_hato integer, localidad_ids uuid[], servicios jsonb, diagnosticos jsonb, partos jsonb, lactancias jsonb
+  tramos jsonb, servicios jsonb, diagnosticos jsonb, partos jsonb, lactancias jsonb
 )
 LANGUAGE sql STABLE SECURITY DEFINER SET search_path = '' AS $$
   SELECT a.id, a.especie, c.categoria, c.proposito, pr.propiedad, a.fecha_de_nacimiento::text,
-         greatest(0, least(p_hasta, coalesce(b.fecha - 1, p_hasta)) - greatest(p_desde, a.fecha_de_alta) + 1)::int,
-         (SELECT array_agg(DISTINCT u.localidad_id) FROM ganaderia.ubicaciones u
-           WHERE u.animal_id = a.id AND u.empresa_id = a.empresa_id
-             AND u.desde <= p_hasta AND (u.hasta IS NULL OR u.hasta >= p_desde)),
-         coalesce((SELECT jsonb_agg(s.fecha::text ORDER BY s.fecha) FROM ganaderia.servicios s
+         coalesce((SELECT jsonb_agg(jsonb_build_object('localidadId', t.localidad_id, 'dias', t.dias))
+                     FROM (SELECT u.localidad_id,
+                                  sum(least(p_hasta, coalesce(b.fecha - 1, p_hasta), coalesce(u.hasta, p_hasta))
+                                      - greatest(p_desde, a.fecha_de_alta, u.desde) + 1)::int AS dias
+                             FROM ganaderia.ubicaciones u
+                            WHERE u.animal_id = a.id AND u.empresa_id = a.empresa_id
+                              AND least(p_hasta, coalesce(b.fecha - 1, p_hasta), coalesce(u.hasta, p_hasta))
+                                  >= greatest(p_desde, a.fecha_de_alta, u.desde)
+                            GROUP BY u.localidad_id) t), '[]'::jsonb),
+         coalesce((SELECT jsonb_agg(jsonb_build_object('fecha', s.fecha::text, 'localidadId', (
+                           SELECT u.localidad_id FROM ganaderia.ubicaciones u
+                            WHERE u.animal_id = a.id AND u.empresa_id = a.empresa_id
+                              AND u.desde <= s.fecha AND (u.hasta IS NULL OR u.hasta >= s.fecha) LIMIT 1)) ORDER BY s.fecha)
+                     FROM ganaderia.servicios s
                     WHERE s.hembra_id = a.id AND s.empresa_id = a.empresa_id AND s.fecha <= p_hasta), '[]'::jsonb),
          coalesce((SELECT jsonb_agg(jsonb_build_object('fecha', d.fecha::text, 'resultado', d.resultado,
-                                                       'diasDeGestacion', d.dias_de_gestacion) ORDER BY d.fecha)
+                                                       'diasDeGestacion', d.dias_de_gestacion, 'localidadId', (
+                           SELECT u.localidad_id FROM ganaderia.ubicaciones u
+                            WHERE u.animal_id = a.id AND u.empresa_id = a.empresa_id
+                              AND u.desde <= d.fecha AND (u.hasta IS NULL OR u.hasta >= d.fecha) LIMIT 1)) ORDER BY d.fecha)
                      FROM ganaderia.diagnosticos d
                     WHERE d.hembra_id = a.id AND d.empresa_id = a.empresa_id AND d.fecha <= p_hasta), '[]'::jsonb),
          coalesce((SELECT jsonb_agg(jsonb_build_object('fecha', pa.fecha::text, 'tipo', pa.tipo,
-                                                       'criasVivas', pa.crias_vivas) ORDER BY pa.fecha)
+                                                       'criasVivas', pa.crias_vivas, 'localidadId', (
+                           SELECT u.localidad_id FROM ganaderia.ubicaciones u
+                            WHERE u.animal_id = a.id AND u.empresa_id = a.empresa_id
+                              AND u.desde <= pa.fecha AND (u.hasta IS NULL OR u.hasta >= pa.fecha) LIMIT 1)) ORDER BY pa.fecha)
                      FROM ganaderia.partos pa
                     WHERE pa.madre_id = a.id AND pa.empresa_id = a.empresa_id AND pa.estado = 'vigente'
                       AND pa.fecha <= p_hasta), '[]'::jsonb),
@@ -130,10 +149,10 @@ LANGUAGE sql STABLE SECURITY DEFINER SET search_path = '' AS $$
 $$;--> statement-breakpoint
 
 REVOKE ALL ON FUNCTION ganaderia.hato_por_potrero_en_fecha(date) FROM PUBLIC;--> statement-breakpoint
-REVOKE ALL ON FUNCTION ganaderia.historia_reproductiva(date, date) FROM PUBLIC;--> statement-breakpoint
 REVOKE ALL ON FUNCTION ganaderia.animales_del_corte(date) FROM PUBLIC;--> statement-breakpoint
 GRANT EXECUTE ON FUNCTION ganaderia.hato_por_potrero_en_fecha(date) TO arrancar_app;--> statement-breakpoint
-GRANT EXECUTE ON FUNCTION ganaderia.historia_reproductiva(date, date) TO arrancar_app;--> statement-breakpoint
 GRANT EXECUTE ON FUNCTION ganaderia.animales_del_corte(date) TO arrancar_app;--> statement-breakpoint
 REVOKE ALL ON FUNCTION ganaderia.ganado_ajeno(date, date) FROM PUBLIC;--> statement-breakpoint
-GRANT EXECUTE ON FUNCTION ganaderia.ganado_ajeno(date, date) TO arrancar_app;
+GRANT EXECUTE ON FUNCTION ganaderia.ganado_ajeno(date, date) TO arrancar_app;--> statement-breakpoint
+REVOKE ALL ON FUNCTION ganaderia.historia_reproductiva(date, date) FROM PUBLIC;--> statement-breakpoint
+GRANT EXECUTE ON FUNCTION ganaderia.historia_reproductiva(date, date) TO arrancar_app;

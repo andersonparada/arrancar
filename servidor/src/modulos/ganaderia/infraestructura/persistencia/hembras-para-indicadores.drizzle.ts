@@ -9,8 +9,7 @@ type FilaDeHembra = {
   proposito: HembraParaIndicadores['proposito'];
   propiedad: HembraParaIndicadores['propiedad'];
   fecha_de_nacimiento: string | null;
-  dias_en_el_hato: number;
-  localidad_ids: string[] | null;
+  tramos: HembraParaIndicadores['tramos'];
   servicios: HembraParaIndicadores['servicios'];
   diagnosticos: HembraParaIndicadores['diagnosticos'];
   partos: HembraParaIndicadores['partos'];
@@ -20,7 +19,7 @@ type FilaDeHembra = {
 /**
  * Las hembras que estuvieron en el hato en algún día del período (también las que ya se vendieron o murieron) con su
  * historia reproductiva hasta el fin del período (sin las de engorde, descarte, trabajo ni pastaje). Sale de `ganaderia.historia_reproductiva`, una función de la empresa
- * activa: ni la finca ni el estado de hoy cambian el informe de un período pasado. Quien la usa deja las fincas que ve.
+ * activa: ni la finca ni el estado de hoy cambian el informe de un período pasado. Cada dato trae su finca (los días por tramo, los eventos por la finca de ese día); quien la usa deja las fincas que ve.
  */
 export async function hembrasDelPeriodo(periodo: { desde: string; hasta: string }): Promise<HembraParaIndicadores[]> {
   const { rows } = await transaccionEnCurso().execute<FilaDeHembra>(
@@ -33,8 +32,7 @@ export async function hembrasDelPeriodo(periodo: { desde: string; hasta: string 
     proposito: fila.proposito,
     propiedad: fila.propiedad,
     fechaDeNacimiento: fila.fecha_de_nacimiento,
-    diasEnElHato: fila.dias_en_el_hato,
-    localidadIds: fila.localidad_ids ?? [],
+    tramos: fila.tramos,
     servicios: fila.servicios,
     diagnosticos: fila.diagnosticos,
     partos: fila.partos,
