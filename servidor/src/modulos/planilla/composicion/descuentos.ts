@@ -58,7 +58,7 @@ function controladorDeDescuentos(
     listar: new ListarDescuentos(comunes),
     obtener: new ObtenerDescuento(comunes),
     crear,
-    editar: new EditarDescuento(comunes),
+    editar: new EditarDescuento({ ...comunes, politicas: conBancos.politicas }),
     terminar: new TerminarDescuento({ ...comunes, politicas: conBancos.politicas }),
     anular: new AnularDescuento(conBancos),
     anticipo: new RegistrarAnticipo({ ...conBancos, operaciones: new RegistroDeOperacionesDrizzle() }),

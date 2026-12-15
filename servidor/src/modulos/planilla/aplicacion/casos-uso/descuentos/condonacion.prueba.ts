@@ -74,18 +74,38 @@ describe('condonar un saldo', () => {
   });
 });
 
-describe('cuándo anular condona', () => {
+describe('cuándo anular condona (se decide por el estado)', () => {
   const caso = (cambios: Partial<DescuentoDto>) =>
-    anularCondona({ clase: 'anticipo', formaDePago: 'efectivo_sin_banco', movimientoId: null, ...cambios });
+    anularCondona({ clase: 'anticipo', estado: 'vigente', movimientoId: null, ...cambios });
 
-  it('un anticipo ya entregado sin Bancos o una deuda con el patrono sí', () => {
+  it('un anticipo vigente sin Bancos condona, tenga o no forma de pago; también una deuda con el patrono', () => {
     expect(caso({})).toBe(true);
-    expect(caso({ clase: 'deuda_con_el_patrono', formaDePago: null })).toBe(true);
+    expect(caso({ formaDePago: null } as Partial<DescuentoDto>)).toBe(true);
+    expect(caso({ clase: 'deuda_con_el_patrono' })).toBe(true);
   });
 
   it('un anticipo por pagar o pagado por Bancos no: ahí el control es del flujo o de Bancos', () => {
-    expect(caso({ formaDePago: null })).toBe(false);
-    expect(caso({ formaDePago: 'transferencia', movimientoId: 'mov' })).toBe(false);
-    expect(caso({ clase: 'prestamo_de_tercero', formaDePago: null })).toBe(false);
+    expect(caso({ estado: 'por_pagar' })).toBe(false);
+    expect(caso({ movimientoId: 'mov' })).toBe(false);
+    expect(caso({ clase: 'prestamo_de_tercero' })).toBe(false);
+  });
+});
+
+describe('condonar por una edición que baja el monto', () => {
+  const base = { descuento: dto({ saldo: null }), usuarioId: 'otra', separacion: async () => 'bloquear' as const };
+
+  it('se exige sobre lo que baja, aunque el saldo sea otro', async () => {
+    const sinPermiso = { ...base, vista: vista(false), condonadoCentavos: 5_000 };
+    const conPermiso = { ...base, vista: vista(true), condonadoCentavos: 5_000 };
+
+    await expect(exigirCondonacionPermitida(sinPermiso)).rejects.toThrow(CondonarSinPermiso);
+    const avisos = await exigirCondonacionPermitida(conPermiso);
+    expect(avisos.map((a) => a.codigo)).toEqual(['condonacion_puede_ser_salario']);
+  });
+
+  it('si no baja nada no se pide nada', async () => {
+    await expect(exigirCondonacionPermitida({ ...base, vista: vista(false), condonadoCentavos: 0 })).resolves.toEqual(
+      [],
+    );
   });
 });

@@ -25,7 +25,8 @@ const AVISO_QUIEN_LO_HIZO: AvisoDePago = {
 };
 
 /**
- * Condonar un saldo (terminar o anular un anticipo ya entregado, o una deuda con el patrono con saldo) pide
+ * Condonar un saldo (terminar o anular un anticipo ya entregado, bajar el monto total de uno vigente o de una deuda con
+ * el patrono, o terminar o anular una deuda con saldo) pide
  * `planilla.anticipos.condonar` y, con `bloquear`, que no lo haga quien lo registró ni quien lo pagó; con `avisar` se
  * permite con el aviso `condona_quien_registro`. Toda condonación avisa `condonacion_puede_ser_salario`. Sin saldo no se
  * exige nada.
@@ -36,9 +37,11 @@ export async function exigirCondonacionPermitida(datos: {
   vista: VistaDeDescuentos;
   usuarioId: string;
   separacion: () => Promise<SeparacionDeAnticipos>;
+  /** Lo que se deja de cobrar si no es el saldo (bajar el monto total al editar, §31.5 2). */
+  condonadoCentavos?: number;
 }): Promise<AvisoDePago[]> {
   const { descuento, vista, usuarioId } = datos;
-  if (saldoCondonado(descuento) === 0) return [];
+  if ((datos.condonadoCentavos ?? saldoCondonado(descuento)) === 0) return [];
   if (!vista.condonarAnticipos) throw new CondonarSinPermiso();
   const esQuienLoHizo = descuento.registradoPor === usuarioId || descuento.pagadoPor === usuarioId;
   if (!esQuienLoHizo) return [AVISO_CONDONACION_PUEDE_SER_SALARIO];
@@ -46,14 +49,21 @@ export async function exigirCondonacionPermitida(datos: {
   return [AVISO_QUIEN_LO_HIZO, AVISO_CONDONACION_PUEDE_SER_SALARIO];
 }
 
-/** Lo que se anula con dinero ya entregado sin Bancos que lo revierta, o una deuda con saldo, es condonar (§31.4 2 b). */
-export function anularCondona(descuento: Pick<DescuentoDto, 'clase' | 'formaDePago' | 'movimientoId'>): boolean {
+/**
+ * Lo que se anula con dinero ya entregado sin Bancos que lo revierta, o una deuda con saldo, es condonar (§31.4 2 b). Se
+ * decide por el estado y no por la forma de pago: un anticipo vigente sin movimiento de Bancos ya lo recibió el trabajador,
+ * venga del formulario, de Excel o de `PagarAnticipo`; solo el `por_pagar` se anula libre (§31.5 1).
+ */
+export function anularCondona(descuento: Pick<DescuentoDto, 'clase' | 'estado' | 'movimientoId'>): boolean {
   if (descuento.clase === 'deuda_con_el_patrono') return true;
-  return descuento.clase === 'anticipo' && descuento.formaDePago !== null && descuento.movimientoId === null;
+  return descuento.clase === 'anticipo' && descuento.estado === 'vigente' && descuento.movimientoId === null;
 }
 
 /** La entrada de auditoría `anterior`: el descuento como estaba y, si condona, el saldo condonado. */
-export function anteriorConSaldoCondonado(antes: DescuentoDto): DescuentoDto & { saldoCondonadoCentavos?: number } {
-  const condonado = saldoCondonado(antes);
+export function anteriorConSaldoCondonado(
+  antes: DescuentoDto,
+  condonadoCentavos?: number,
+): DescuentoDto & { saldoCondonadoCentavos?: number } {
+  const condonado = condonadoCentavos ?? saldoCondonado(antes);
   return condonado > 0 ? { ...antes, saldoCondonadoCentavos: condonado } : antes;
 }

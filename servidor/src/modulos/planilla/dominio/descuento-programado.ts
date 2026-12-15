@@ -1,13 +1,26 @@
 import { Entidad } from '../../core/compartido/dominio/entidad.js';
 import { Identificador } from '../../core/compartido/dominio/identificador.js';
-import type { DatosDeDescuento, EstadoDeDescuento, PagoDeAnticipo } from './datos-de-descuento.js';
+import {
+  esCondonable,
+  type DatosDeDescuento,
+  type EstadoDeDescuento,
+  type PagoDeAnticipo,
+} from './datos-de-descuento.js';
 import {
   AnticipoNoEstaPorPagar,
   AnticipoPagadoNoSeCorrige,
   DescuentoNoVigente,
   DescuentoYaAnulado,
+  MontoTotalNoSeQuita,
 } from './errores-de-descuento.js';
 import { validarDescuento } from './reglas-de-descuento.js';
+
+/** Lo que una corrección deja de cobrar de un anticipo o una deuda con el patrono; quitar el monto total no se permite. */
+function centavosQueDejaDeCobrar(antes: DatosDeDescuento, despues: DatosDeDescuento): number {
+  if (!esCondonable(antes.clase) || antes.montoTotalCentavos === null) return 0;
+  if (despues.montoTotalCentavos === null) throw new MontoTotalNoSeQuita();
+  return Math.max(0, antes.montoTotalCentavos - despues.montoTotalCentavos);
+}
 
 export type DescuentoProgramadoId = Identificador<'DescuentoProgramado'>;
 
@@ -65,14 +78,20 @@ export class DescuentoProgramado extends Entidad<DescuentoProgramadoId> {
 
   /**
    * Cambia lo escrito (el trabajador y la clase no cambian). El caso de uso revisa antes que ninguna planilla lo haya
-   * aplicado.
-   * @throws DescuentoNoVigente, AnticipoPagadoNoSeCorrige, DescuentoInvalido, AnticipoInvalido o DescuentoSinAutorizacion.
+   * aplicado. En un anticipo o una deuda con el patrono no se quita el monto total, y bajarlo es condonar la diferencia:
+   * la devuelve (en centavos) para que el caso de uso exija el control de condonar (§31.5 2).
+   * @returns los centavos que la corrección deja de cobrar (0 si no baja el monto total).
+   * @throws DescuentoNoVigente, AnticipoPagadoNoSeCorrige, MontoTotalNoSeQuita, DescuentoInvalido, AnticipoInvalido o
+   *   DescuentoSinAutorizacion.
    */
-  corregir(datos: DatosDeDescuento): void {
+  corregir(datos: DatosDeDescuento): number {
     this.exigirVigente();
     if (this.propiedades.pago !== null) throw new AnticipoPagadoNoSeCorrige();
     const { trabajadorId, clase } = this.propiedades;
-    this.propiedades = { ...this.propiedades, ...validarDescuento({ ...datos, trabajadorId, clase }) };
+    const nuevos = validarDescuento({ ...datos, trabajadorId, clase });
+    const reducido = centavosQueDejaDeCobrar(this.propiedades, nuevos);
+    this.propiedades = { ...this.propiedades, ...nuevos };
+    return reducido;
   }
 
   /** Registra el pago de un anticipo «por pagar» y desde ahora se descuenta. @throws AnticipoNoEstaPorPagar */

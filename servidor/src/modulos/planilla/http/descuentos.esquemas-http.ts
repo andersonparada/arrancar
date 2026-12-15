@@ -36,6 +36,9 @@ export const esquemaDescuento = z.object({
   alimentosAtrasadosDesde: fechaOpcional(),
 });
 
+/** Editar lleva además el motivo, obligatorio cuando baja el monto total (es condonar); lo revisa el dominio. */
+export const esquemaEdicionDeDescuento = esquemaDescuento.extend({ motivo: textoOpcional(300) });
+
 /** Lo que trae una fila del Excel: el concepto es el de sistema de la clase y el beneficiario se escribe en la pantalla. */
 export const esquemaDescuentoEnExcel = esquemaDescuento.omit({ conceptoId: true, beneficiarioTerceroId: true });
 
@@ -78,6 +81,7 @@ export const esquemaConsultaDeDescuentos = z.object({
 });
 
 export type DescuentoSolicitado = z.infer<typeof esquemaDescuento>;
+export type EdicionDeDescuentoSolicitada = z.infer<typeof esquemaEdicionDeDescuento>;
 export type PagoDeAnticipoSolicitado = z.infer<typeof esquemaPagoDeAnticipo>;
 export type AnticipoSolicitado = z.infer<typeof esquemaAnticipo>;
 export type MotivoDeDescuentoSolicitado = z.infer<typeof esquemaMotivoDeDescuento>;

@@ -146,3 +146,12 @@ export class QuienRegistroOPagoNoCondona extends ReglaDeNegocioInfringida {
     super('Quien registró o pagó el anticipo no puede condonar su saldo: debe hacerlo otra persona con el permiso.');
   }
 }
+
+/** Un anticipo o una deuda con el patrono vigente no se deja sin monto total: sería condonarlo sin el control (§31.5 2). */
+export class MontoTotalNoSeQuita extends ReglaDeNegocioInfringida {
+  readonly codigo = 'monto_total_no_se_quita';
+
+  constructor() {
+    super('No se quita el monto total de un anticipo o de una deuda con el patrono: bájelo (es condonar) o termínelo.');
+  }
+}

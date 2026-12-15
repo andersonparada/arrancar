@@ -1488,7 +1488,7 @@ Componentes: `CamposDePuesto`, `CamposDeCuadrilla`, `VentanaDeAplicarPuesto` [§
 | **PL-6** | Calcular, ajustar línea, aprobar (intervinientes, misma persona con su columna, ficha de cambios desde la última aprobada, mínimo con motivo, **motivo sin documento** [§22], período abierto), anular, complementaria; eventos `planilla_aprobada`/`anulada` | backend | PL-5 | P-6 |
 | PL-6c **(hecho 2026-12-14, §30)** | Planillas (lista, ficha con recibos, avisos y costo), grilla de Novedades, «Asistencia de la cuadrilla» en el celular. Decisiones: aprobar es la confirmación, con resumen, cambios desde la última aprobada y solo los motivos que la planilla pide; las acciones salen según el estado y el permiso; la grilla se marca con un pincel y el teclado; la asistencia es de tarjetas con botones grandes y confirma con resumen | frontend | PL-6, PL-3c | — |
 | **PL-7** | Recibos en PDF y reporte de la planilla. **Servidor hecho (2026-12-14), ver §25; cliente hecho (2026-12-14): pantalla «Planilla del período», PL-7c pendiente de los botones en las fichas** | backend + frontend | PL-6 | — |
-| **PL-8** [hecho 2026-12-14, servidor: §31 y §31.1 (correcciones tras la revisión de Opus); pendiente: pagar la retención a un tercero (paso PL-8b, necesita su modelo de datos de `arquitecto-de-datos`), reglas del finiquito (PL-FT), piso exacto con el contador, cotejo de los arts. 96 y 97 con el DCA, las pantallas PL-8c; **tercera ronda (2026-12-15, §31.3): consultas de §31.2 respondidas, rótulo único del embargo en todas las salidas, separación de funciones del anticipo (estado «por pagar», `PagarAnticipo`, migración `0035`) y condonación con `planilla.anticipos.condonar`**; **cuarta ronda (2026-12-15, §31.4): pago de anticipo con bloqueo e idempotencia, anular cuando el dinero ya salió es condonar (mismas reglas) o pasa por Bancos, y el aviso `condonacion_puede_ser_salario`; pendientes nuevos: consulta al contador y variable `tratamiento_de_condonacion`, abono por devolución (§31.4 2 d) y proponer el descuento del saldo en la liquidación**; siguen pendientes: PL-8c con la forma `vale_del_periodo` y la variable `planilla.anticipos.vales_del_periodo`, los reportes «Anticipos registrados y pagados por la misma persona» y «Anticipos terminados con saldo (condonados)», la variable `planilla.anticipos.periodos_minimos`, la constancia del sindicato (número y fecha del oficio) y la de daños (§31.3, puntos 2 d) y 3), la regla del rótulo en el libro de salarios cuando exista, la consulta al contador sobre la condonación, el cotejo de los arts. 61, 96, 97 y 99 con el DCA y P-29 (dueño)] | `descuentos_programados`, prelación y límites en el motor con la base y la combinación configurables (C12), anticipos (con pago) | backend | PL-6, PL-9 para el anticipo | cotejo del abogado laboralista (ya no espera para la base: PE-1 a PE-3 respondidas) |
+| **PL-8** [hecho 2026-12-14, servidor: §31 y §31.1 (correcciones tras la revisión de Opus); pendiente: pagar la retención a un tercero (paso PL-8b, necesita su modelo de datos de `arquitecto-de-datos`), reglas del finiquito (PL-FT), piso exacto con el contador, cotejo de los arts. 96 y 97 con el DCA, las pantallas PL-8c; **tercera ronda (2026-12-15, §31.3): consultas de §31.2 respondidas, rótulo único del embargo en todas las salidas, separación de funciones del anticipo (estado «por pagar», `PagarAnticipo`, migración `0035`) y condonación con `planilla.anticipos.condonar`**; **cuarta ronda (2026-12-15, §31.4): pago de anticipo con bloqueo e idempotencia, anular cuando el dinero ya salió es condonar (mismas reglas) o pasa por Bancos, y el aviso `condonacion_puede_ser_salario`; pendientes nuevos: consulta al contador y variable `tratamiento_de_condonacion`, abono por devolución (§31.4 2 d) y proponer el descuento del saldo en la liquidación**; **quinta ronda (2026-12-15, §31.5): anular un anticipo vigente se decide por el estado y bajar el monto total editando es condonar; pendientes nuevos en PL-8c: variable `aumento_de_deuda`, aviso `inicio_de_cobro_lejano` y el reporte «Anticipos y deudas condonados (total o parcial)»**; siguen pendientes: PL-8c con la forma `vale_del_periodo` y la variable `planilla.anticipos.vales_del_periodo`, los reportes «Anticipos registrados y pagados por la misma persona» y «Anticipos terminados con saldo (condonados)», la variable `planilla.anticipos.periodos_minimos`, la constancia del sindicato (número y fecha del oficio) y la de daños (§31.3, puntos 2 d) y 3), la regla del rótulo en el libro de salarios cuando exista, la consulta al contador sobre la condonación, el cotejo de los arts. 61, 96, 97 y 99 con el DCA y P-29 (dueño)] | `descuentos_programados`, prelación y límites en el motor con la base y la combinación configurables (C12), anticipos (con pago) | backend | PL-6, PL-9 para el anticipo | cotejo del abogado laboralista (ya no espera para la base: PE-1 a PE-3 respondidas) |
 | **PL-9** [hecho 2026-12-14, servidor: §27 a §27.2; decisión del representante programada en §27.3; pendiente: clave de idempotencia en calcular y aprobar, pantallas y ayuda (PL-9c), tarea aparte de Cuentas por pagar (O2), ayuda de usuario sobre entregas (O1), nombre legal del DPI y arqueo por muestreo (fase 2); el visto bueno de `seguridad` de las funciones `security definer` 0024 y 0025 lo reemplaza la revisión de Opus (§27.4); el destino del faltante ya está en la 0026, §27.4] | `pagos`, `pagos_de_recibos` (con `constancia` [§22]), `retiros_de_efectivo`; transferencia, cheques, retiro con reparto, entrega del custodio (firma o huella) y liquidación, sin banco; montos del servidor y disparadores (S16); `evaluar_aprobacion`; avisos de cuenta reciente o repetida (S1) y de bancarización por recibo (C8); eventos de pago; aviso de Bancos | backend | PL-6, PL-0b | P-4, P-5; revisión de `seguridad` del paso |
 | PL-9c [hecho 2026-12-14, ver §31] | Pagos y retiros; «Recibos para firmar» en el celular | frontend | PL-9, PL-6c | — |
 | PL-8c | Descuentos en la ficha del trabajador | frontend | PL-8, PL-3c | — |
@@ -4005,6 +4005,97 @@ _Responde los tres hallazgos de la revisión de PL-8 y las preguntas de los dict
 - **Punto 2.** `AnularDescuento` bloquea la fila, aplica `exigirCondonacionPermitida` cuando `anularCondona` (anticipo entregado sin movimiento de Bancos o deuda con el patrono), deja `cerrar` con `saldoCondonadoCentavos` además de `anular` y devuelve `advertencias`. Si Bancos rechaza revertir (cualquier `ReglaDeNegocioInfringida` o `RecursoEnUso` suyo), sale 422 `anticipo_sin_reversa_en_bancos`. Un anticipo `por_pagar` no pide nada más. Pruebas: `planilla-anticipos-anular.api.prueba.ts`, `anular-descuento.prueba.ts` (el rechazo de Bancos, con doble) y `condonacion.prueba.ts`.
 - **Punto 3 (aviso).** `condonacion_puede_ser_salario` en toda condonación (`AVISO_CONDONACION_PUEDE_SER_SALARIO`).
 - **Para otro paso** (fila PL-8 de §16): la consulta al contador y `tratamiento_de_condonacion`, el abono por devolución (2 d), la propuesta de descontar el saldo en la liquidación (fila de la liquidación), el reporte «Anticipos terminados con saldo (condonados)» (ya lo alimenta la entrada `cerrar`) y lo de §31.3 que seguía pendiente.
+
+#### 31.5 Respuesta del representante del usuario (2026-12-15): segunda revisión de PL-8 (anular y editar anticipos y deudas)
+
+_Responde los dos hallazgos de la segunda revisión de PL-8 y las preguntas de los dictámenes de `abogado-laboral-guatemala` y `seguridad` del 2026-12-15. Los dictámenes cumplen las confirmaciones que pedía el diseño. El dueño puede revisar y cambiar estas respuestas._
+
+**Resumen de los dictámenes**
+- **Abogado laboral: el diseño de §31.4 es correcto; la implementación deja abiertas dos puertas.**
+  - Anular un anticipo `vigente` (registrado por el formulario o por Excel) es condonar, porque el trabajador ya recibió el dinero.
+  - Bajar o quitar el monto total editando es una condonación parcial o total.
+  - Recomienda tratar la reducción como condonación, con un solo control y una sola entrada auditada, porque sirve para el vale mal capturado.
+  - No pide una excepción por «error de captura»: se anula con el permiso de condonar y el motivo lo dice.
+  - Fuera del hallazgo: subir la deuda del trabajador sin un documento que él firme puede reclamarse como retención indebida (CT arts. 88, 99 y 100). Pide motivo y rastro, sin bloquear.
+  - Falta cotejar los arts. 97, 99 y 100 con el DCA. Lo de ISR sigue consultado al contador.
+- **Seguridad: los dos hallazgos son medios.** Son autorización incorrecta y lógica de negocio (OWASP A01, CWE-863 y CWE-840).
+  - Hallazgo 1: se decide por `estado` y no por `formaDePago`.
+  - Hallazgo 2: recomienda prohibir la reducción por edición (422) para no abrir una tercera puerta. Acepta como alternativa válida pasarla por `exigirCondonacionPermitida`.
+  - Pide rechazar una cuota o un porcentaje en 0 en anticipo y deuda.
+  - Pregunta si se pone un tope a `fechaDeInicio`.
+  - La regla no debe ser configurable.
+
+**Decisiones**
+
+1. **Anular un anticipo `vigente` sin movimiento de Bancos es condonar (hallazgo 1).** Es una corrección del código; no se configura nada.
+   - `anularCondona` decide por `estado`. Solo `por_pagar` se anula libre con `planilla.descuentos.anular` (§31.4 2 a).
+   - Todo anticipo `vigente` sin `movimientoId` aplica §31.4 2 b), tenga o no `formaDePago` y venga del formulario, de Excel o de `PagarAnticipo`:
+     - permiso `planilla.anticipos.condonar` y motivo;
+     - separación de funciones;
+     - entrada `cerrar` con `saldoCondonadoCentavos`;
+     - avisos `condona_quien_registro` y `condonacion_puede_ser_salario`.
+   - Con `movimientoId` aplica §31.4 2 c). La deuda con el patrono queda como está.
+   - No hay excepción por «error de captura»: un vale duplicado se anula con el permiso de condonar y el motivo lo explica. El contador descarta el aviso de salario cuando no aplica.
+   - Pruebas:
+     - la de `condonacion.prueba.ts` que espera «no condona» con `formaDePago: null` se invierte y se escribe por `estado`;
+     - prueba de API: un anticipo creado por el formulario y anulado sin el permiso da 403 `anticipos_sin_permiso`;
+     - con el permiso, deja `cerrar` con `saldoCondonadoCentavos` y los dos avisos.
+   - Por qué: §31.4 ya dice «anticipo pagado sin movimiento de Bancos». El efecto económico manda y los dos especialistas coinciden.
+
+2. **Bajar el monto total editando es condonar (hallazgo 2, opción del abogado).**
+   - **Anticipo `vigente` o `deuda_con_el_patrono`:** si la edición baja `montoTotalCentavos`, pasa por la misma función de dominio `exigirCondonacionPermitida`:
+     - permiso `planilla.anticipos.condonar` (si falta, 403 `anticipos_sin_permiso`) y motivo obligatorio;
+     - respeta `planilla.anticipos.separacion_de_funciones`;
+     - la entrada `corregir` lleva `saldoCondonadoCentavos` con la diferencia;
+     - avisos `condona_quien_registro` y `condonacion_puede_ser_salario`;
+     - aparece en el reporte de condonados, que pasa a llamarse «Anticipos y deudas condonados (total o parcial)».
+   - **Quitar el monto total** (dejarlo vacío) en un anticipo o una deuda `vigente` no se permite: 422 `monto_total_no_se_quita`.
+   - **El monto total no puede quedar por debajo de lo ya descontado** en planillas aprobadas: 422.
+   - **Cuota o porcentaje en 0** en anticipo y deuda: se rechazan siempre (422).
+   - En `por_pagar` la edición sigue libre, porque no ha salido dinero.
+   - La regla va en el dominio (`DescuentoProgramado.corregir` o la función común), no en el controlador, para que también valga si algún día se edita con Excel.
+   - **No es configurable:** es un control de integridad, como dijo seguridad. La separación de funciones y el permiso por rol siguen siendo configurables como hasta ahora; no hay variable nueva.
+   - Pruebas:
+     - bajar el monto sin el permiso da 403;
+     - con el permiso, el motivo y los avisos se registran;
+     - con `bloquear`, quien registró no puede bajarlo;
+     - quitar el monto da 422;
+     - una cuota en 0 da 422;
+     - en `por_pagar` la edición sigue libre.
+   - Por qué no prohibirla, como prefería seguridad:
+     - En §31.4 (pregunta 1 de seguridad) ya se eligió permitir anular con los permisos de condonar, con una sola regla, un solo permiso y un solo reporte. Aquí se aplica lo mismo, sin agregar otro control.
+     - El dueño valora el trabajo diario: el vale mal capturado se corrige en un paso.
+     - Prohibir obliga a terminar con saldo y volver a registrar cuando parte del anticipo ya se descontó. Eso deja dos registros y una condonación falsa por el total.
+     - El control es el mismo.
+
+3. **Subir el monto total de un anticipo o una deuda `vigente` (punto del abogado).**
+   - Se permite con motivo obligatorio y deja la entrada `corregir` con el valor anterior y el nuevo. El comprobante del descuento muestra el cambio.
+   - Variable nueva `planilla.descuentos.aumento_de_deuda` (empresa e instalación; `auditada: true`), con dos valores:
+     - `avisar` (predeterminado): sale el aviso `aumento_sin_constancia`, que recomienda guardar la aceptación escrita del trabajador;
+     - `exigir_constancia`: pide el número o archivo de la constancia firmada.
+   - Si el aumento es dinero nuevo entregado, el aviso sugiere registrarlo como otro anticipo, que pasa por pago y separación de funciones.
+   - Puede ir en PL-8c y no bloquea la unión.
+   - Por qué: protege al trabajador (CT arts. 99 y 100) sin bloquear correcciones legítimas. Se avisa en vez de bloquear porque el riesgo para la empresa es bajo, y la empresa más estricta lo cambia.
+
+4. **Tope a `fechaDeInicio` (pregunta 2 de seguridad).**
+   - No se bloquea: posponer el cobro no condona nada, y si al final queda saldo se exige condonar.
+   - Aviso `inicio_de_cobro_lejano` cuando el inicio queda más allá de `planilla.descuentos.dias_aviso_inicio_lejano` (empresa e instalación; 90 por omisión).
+   - La liquidación debe ver el saldo pendiente (fila de la liquidación en §16).
+   - Va en PL-8c y no bloquea la unión.
+
+**Para unir PL-8:** antes deben cumplirse los puntos 1 y 2, con sus pruebas.
+
+**Pendiente sin bloquear la unión:**
+- los puntos 3 y 4 (PL-8c);
+- el cotejo de los arts. 97, 99 y 100 con el DCA;
+- lo que seguía pendiente de §31.3 y §31.4: la consulta al contador y `tratamiento_de_condonacion`, el abono por devolución y la propuesta de descontar el saldo en la liquidación.
+
+**Lo programado con esta respuesta (2026-12-15)**
+
+- **Punto 1.** `anularCondona(descuento)` decide por `estado === 'vigente'` y `movimientoId === null` (o deuda con el patrono), sin mirar `formaDePago`. Pruebas: `condonacion.prueba.ts` y `planilla-anticipos-condonar-por-correccion.api.prueba.ts`.
+- **Punto 2.** `DescuentoProgramado.corregir` devuelve los centavos que deja de cobrar (anticipo o deuda con el patrono) y lanza `MontoTotalNoSeQuita` (422 `monto_total_no_se_quita`) si se quita el monto total. `EditarDescuento` recibe `motivo` (la solicitud `PUT` lo acepta), lo exige si baja el monto, llama a `exigirCondonacionPermitida` con `condonadoCentavos` y deja la entrada `corregir` con `saldoCondonadoCentavos`; devuelve `advertencias`. La cuota o el porcentaje en 0 ya se rechazaban en `validarDescuento` (hay prueba nueva). El reporte «Anticipos y deudas condonados (total o parcial)» queda en PL-8c.
+- **Sin cambio:** un anticipo `por_pagar` sigue sin editarse (solo se anula, libre), como ya decía el dominio; «no puede quedar por debajo de lo ya descontado» no hace falta aún, porque editar exige que ninguna planilla aprobada lo haya aplicado (el descontado es siempre 0).
+- **Para otro paso (PL-8c):** los puntos 3 y 4 (`aumento_de_deuda`, `inicio_de_cobro_lejano`), el cotejo de los arts. 97, 99 y 100 con el DCA y lo pendiente de §31.3 y §31.4.
 
 ## 31. PL-9c programado (2026-12-14)
 

@@ -9,6 +9,7 @@ import {
   esquemaAnticipo,
   esquemaConsultaDeDescuentos,
   esquemaDescuento,
+  esquemaEdicionDeDescuento,
   esquemaMotivoDeDescuento,
   esquemaPagoDeAnticipo,
   esquemaParamsDescuento,
@@ -86,7 +87,7 @@ function rutasDeEscritura(app: Aplicacion, controlador: DescuentosControlador): 
     handler: controlador.crear,
   });
   app.put(`${RUTA}/:descuentoId`, {
-    schema: { ...conId, body: esquemaDescuento },
+    schema: { ...conId, body: esquemaEdicionDeDescuento },
     preHandler: proteger({ permiso: 'planilla.descuentos.editar' }),
     handler: controlador.editar,
   });

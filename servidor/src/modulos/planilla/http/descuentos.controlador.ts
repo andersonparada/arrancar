@@ -16,6 +16,7 @@ import type {
   AnticipoSolicitado,
   ConsultaDeDescuentos,
   DescuentoSolicitado,
+  EdicionDeDescuentoSolicitada,
   MotivoDeDescuentoSolicitado,
   PagoDeAnticipoSolicitado,
   ParamsDescuento,
@@ -72,10 +73,11 @@ export class DescuentosControlador {
     return respuesta.status(201).send(creado);
   };
 
-  editar = (solicitud: FastifyRequest<{ Params: ParamsDescuento; Body: DescuentoSolicitado }>) =>
+  editar = (solicitud: FastifyRequest<{ Params: ParamsDescuento; Body: EdicionDeDescuentoSolicitada }>) =>
     this.casosDeUso.editar.ejecutar(operadorDe(solicitud), {
       descuentoId: solicitud.params.descuentoId,
       solicitud: solicitud.body,
+      motivo: solicitud.body.motivo,
       vista: vistaDeDescuentosDe(solicitud),
     });
 

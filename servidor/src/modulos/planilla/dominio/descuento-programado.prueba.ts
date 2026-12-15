@@ -10,6 +10,7 @@ import {
   DescuentoNoVigente,
   DescuentoSinAutorizacion,
   DescuentoYaAnulado,
+  MontoTotalNoSeQuita,
 } from './errores-de-descuento.js';
 
 const UBICACION = { localidadId: 'loc', grupoDePagoId: 'grupo' };
@@ -169,6 +170,37 @@ describe('descuento programado: su ciclo de vida', () => {
       trabajadorId: 't1',
       clase: 'prestamo_de_tercero',
       cuotaCentavos: 30_000,
+    });
+  });
+
+  describe('corregir un anticipo o una deuda con el patrono (§31.5 2)', () => {
+    const deuda = (monto: number | null = 100_000) =>
+      DescuentoProgramado.crear(EMPRESA, {
+        datos: prestamo({ clase: 'deuda_con_el_patrono', autorizacionEscrita: false, montoTotalCentavos: monto }),
+        ubicacion: UBICACION,
+      });
+    const nueva = (monto: number | null) =>
+      prestamo({ clase: 'deuda_con_el_patrono', autorizacionEscrita: false, montoTotalCentavos: monto });
+
+    it('devuelve lo que deja de cobrar al bajar el monto total, y 0 si lo sube o lo deja igual', () => {
+      expect(deuda().corregir(nueva(70_000))).toBe(30_000);
+      expect(deuda().corregir(nueva(100_000))).toBe(0);
+      expect(deuda().corregir(nueva(150_000))).toBe(0);
+    });
+
+    it('no se quita el monto total, y una cuota o un porcentaje en 0 se rechaza', () => {
+      expect(() => deuda().corregir(nueva(null))).toThrow(MontoTotalNoSeQuita);
+      expect(() => deuda().corregir({ ...nueva(100_000), cuotaCentavos: 0 })).toThrow(DescuentoInvalido);
+      const porcentaje = { ...nueva(100_000), forma: 'porcentaje' as const, cuotaCentavos: null, porcentaje: '0' };
+      expect(() => deuda().corregir(porcentaje)).toThrow(DescuentoInvalido);
+    });
+
+    it('una deuda que nació sin monto total puede recibir uno', () => {
+      expect(deuda(null).corregir(nueva(50_000))).toBe(0);
+    });
+
+    it('un préstamo de tercero baja su monto sin condonar', () => {
+      expect(crear(prestamo()).corregir(prestamo({ montoTotalCentavos: 50_000 }))).toBe(0);
     });
   });
 
