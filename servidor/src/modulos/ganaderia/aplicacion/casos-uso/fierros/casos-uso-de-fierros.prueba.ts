@@ -7,6 +7,7 @@ import {
   UnidadDeTrabajoEnMemoria,
   operadorDePrueba,
 } from '../../../../core/compartido/pruebas/dobles-compartidos.js';
+import { DocumentosEnMemoria } from '../../../../core/compartido/pruebas/documentos-en-memoria.js';
 import { FechaFutura } from '../../../dominio/fecha-no-futura.js';
 import { FierroInvalido } from '../../../dominio/fierro.js';
 import { FierrosEnMemoria } from '../../../pruebas/dobles-de-fierros.js';
@@ -40,6 +41,7 @@ function casosDeUso() {
     consultas: registros,
     auditoria,
     reloj: new RelojFijo('2026-09-29'),
+    documentos: new DocumentosEnMemoria(),
   };
   return {
     listar: new ListarFierros(dependencias),

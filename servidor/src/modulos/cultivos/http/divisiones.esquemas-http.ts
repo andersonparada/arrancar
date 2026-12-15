@@ -26,6 +26,7 @@ export const esquemaDivision = z.object({
   produccionEsperada: decimalOpcional(4),
   produccionEsperadaDelOrigen: decimalOpcional(4),
   observaciones: textoOpcional(500),
+  copiarPresupuesto: z.boolean().default(false),
 });
 
 export const esquemaAnulacionDeDivision = z.object({ motivo: textoObligatorio(300) });

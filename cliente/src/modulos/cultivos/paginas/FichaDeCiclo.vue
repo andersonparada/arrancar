@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Ban, Pencil, Sprout } from 'lucide-vue-next';
+import { Ban, Pencil, Scissors, Sprout } from 'lucide-vue-next';
 import { useRouter } from 'vue-router';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
@@ -9,6 +9,8 @@ import { avisosDelCiclo, detallesDeCiclo, parcelasDelCiclo } from '../composable
 import { OPCIONES_DE_ESTADO_DE_CICLO } from '../composables/ciclos/edicion-de-ciclo';
 import { usarFichaDeCiclo } from '../composables/ciclos/usar-ficha-de-ciclo';
 import { usarAjustesDeSuperficie } from '../composables/superficie/usar-ajustes-de-superficie';
+import PanelDeDivisiones from '../componentes/divisiones/PanelDeDivisiones.vue';
+import VentanasDeDivision from '../componentes/divisiones/VentanasDeDivision.vue';
 import ResumenDelCiclo from '../componentes/ciclos/ResumenDelCiclo.vue';
 import VentanaDeAnulacionDeCiclo from '../componentes/ciclos/VentanaDeAnulacionDeCiclo.vue';
 import VentanaDeSiembra from '../componentes/ciclos/VentanaDeSiembra.vue';
@@ -51,6 +53,13 @@ const editar = () => router.push({ name: 'cultivos.ciclos.editar', params: { cic
         <BotonBase v-permiso="'cultivos.ciclos.editar'" variante="secundario" :icono="Pencil" @click="editar">
           Editar
         </BotonBase>
+        <span
+          v-if="ficha.veCostos && ciclo.estado === 'en_curso'"
+          v-permiso="'cultivos.ciclos.dividir'"
+          class="contents"
+        >
+          <BotonBase variante="secundario" :icono="Scissors" @click="ficha.divisiones.dividir.abrir">Dividir</BotonBase>
+        </span>
         <BotonBase v-permiso="'cultivos.ciclos.anular'" variante="fantasma" :icono="Ban" @click="anulacion.abrir">
           Anular
         </BotonBase>
@@ -73,6 +82,7 @@ const editar = () => router.push({ name: 'cultivos.ciclos.editar', params: { cic
       <PanelDeLabores v-else-if="pestana === 'labores' && ficha.labores" :labores="ficha.labores" />
       <PanelDeAplicaciones v-else-if="pestana === 'insumos' && ficha.aplicaciones" :aplicaciones="ficha.aplicaciones" />
       <CostosDelCiclo v-else-if="pestana === 'costos' && ficha.costos" :auxiliar="ficha.costos" />
+      <PanelDeDivisiones v-else-if="pestana === 'divisiones'" :divisiones="ficha.divisiones" :ciclo-id="cicloId" />
       <PanelDePresupuesto v-else-if="ficha.presupuesto" :presupuesto="ficha.presupuesto" :ciclo="ciclo" />
     </div>
 
@@ -84,6 +94,7 @@ const editar = () => router.push({ name: 'cultivos.ciclos.editar', params: { cic
       @cerrar="siembra.edicion.value.abierta = false"
       @guardar="siembra.guardar"
     />
+    <VentanasDeDivision :divisiones="ficha.divisiones" :ciclo="ciclo" />
     <VentanaDeAnulacionDeCiclo
       v-model="anulacion.edicion.value"
       :errores="anulacion.errores.value"

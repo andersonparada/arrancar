@@ -1,0 +1,84 @@
+<script setup lang="ts">
+import { computed, ref, useId } from 'vue';
+import { ChevronDown, Pencil, TriangleAlert } from 'lucide-vue-next';
+import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
+import InsigniaBase from '@/modulos/core/componentes/InsigniaBase.vue';
+import { formatearCantidad, formatearMonto } from '@/modulos/core/utilidades/formato';
+import { gravedadDeAviso, textoDeAvisoDeRecibo } from '../../composables/planillas/avisos-de-recibo';
+import { lineasPorTipo } from '../../composables/planillas/edicion-de-ajuste';
+import type { LineaDeRecibo, Recibo } from '../../servicios/planillas.api';
+
+/**
+ * El recibo de una persona: su nombre y su neto a la vista y, al abrirlo, cada línea por tipo con sus avisos. Con
+ * `puedeAjustar` cada línea tiene su botón para cambiar el monto.
+ */
+const props = defineProps<{
+  recibo: Recibo;
+  puedeAjustar: boolean;
+  nombreDelConcepto: (conceptoId: string, codigo: string) => string;
+}>();
+const emit = defineEmits<{ ajustar: [linea: LineaDeRecibo] }>();
+
+const abierto = ref(false);
+const idDelDetalle = useId();
+const grupos = computed(() => lineasPorTipo(props.recibo));
+const porRevisar = computed(() => props.recibo.avisos.filter((a) => gravedadDeAviso(a.codigo) === 'revisar').length);
+</script>
+
+<template>
+  <article class="rounded-2xl bg-white ring-1 ring-tierra-200/70 dark:bg-tierra-800/60 dark:ring-tierra-700">
+    <button
+      type="button"
+      class="flex w-full items-center gap-3 rounded-2xl p-4 text-left"
+      :aria-expanded="abierto"
+      :aria-controls="idDelDetalle"
+      @click="abierto = !abierto"
+    >
+      <span class="min-w-0 flex-1">
+        <span class="block truncate font-medium">{{ recibo.nombreDelTrabajador }}</span>
+        <span class="block text-xs text-tierra-500">
+          Recibo {{ recibo.numero }} · {{ formatearCantidad(recibo.diasPagados, 'días', 2) }} pagados
+        </span>
+      </span>
+      <TriangleAlert v-if="porRevisar" class="size-5 shrink-0 text-amber-600" aria-label="Tiene avisos por revisar" />
+      <InsigniaBase v-if="recibo.sinDocumento" tono="trigo">Sin DPI</InsigniaBase>
+      <span class="shrink-0 text-right">
+        <span class="block text-xs text-tierra-500">Neto</span>
+        <span class="block font-semibold tabular-nums">{{ formatearMonto(recibo.neto) }}</span>
+      </span>
+      <ChevronDown class="size-5 shrink-0 transition-transform" :class="{ 'rotate-180': abierto }" aria-hidden="true" />
+    </button>
+
+    <div v-show="abierto" :id="idDelDetalle" class="space-y-4 border-t border-tierra-100 p-4 dark:border-tierra-700">
+      <ul v-if="recibo.avisos.length" class="space-y-1 text-sm">
+        <li v-for="aviso in recibo.avisos" :key="aviso.codigo" class="flex gap-2">
+          <TriangleAlert class="mt-0.5 size-4 shrink-0 text-amber-600" aria-hidden="true" />
+          <span>{{ textoDeAvisoDeRecibo(aviso.codigo) }}</span>
+        </li>
+      </ul>
+      <section v-for="grupo in grupos" :key="grupo.tipo" :aria-label="grupo.titulo">
+        <h4 class="text-xs font-semibold uppercase tracking-wide text-tierra-500">{{ grupo.titulo }}</h4>
+        <ul class="mt-1 divide-y divide-tierra-100 dark:divide-tierra-700">
+          <li v-for="linea in grupo.lineas" :key="linea.id" class="flex items-center gap-2 py-2 text-sm">
+            <span class="min-w-0 flex-1">
+              <span class="block">{{ nombreDelConcepto(linea.conceptoId, linea.codigo) }}</span>
+              <span v-if="linea.motivoDeAjuste" class="block text-xs text-amber-700 dark:text-amber-300">
+                Ajustada a mano: {{ linea.motivoDeAjuste }}
+              </span>
+            </span>
+            <span class="tabular-nums">{{ formatearMonto(linea.monto) }}</span>
+            <BotonBase
+              v-if="puedeAjustar && linea.monto !== null"
+              variante="fantasma"
+              pequeno
+              :icono="Pencil"
+              :aria-label="`Ajustar ${nombreDelConcepto(linea.conceptoId, linea.codigo)} de ${recibo.nombreDelTrabajador}`"
+              @click="emit('ajustar', linea)"
+            />
+          </li>
+        </ul>
+      </section>
+      <p v-if="!grupos.length" class="text-sm text-tierra-600">Este recibo no tiene líneas.</p>
+    </div>
+  </article>
+</template>

@@ -2,6 +2,7 @@ import { computed } from 'vue';
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import { usarCarga } from '@/modulos/core/composables/usar-carga';
+import { apiAplicaciones, type AnimalEnRetiro } from '../../servicios/aplicaciones.api';
 import { apiAnimales, type Animal } from '../../servicios/animales.api';
 import { apiReproduccion, type PendientesDeReproduccion } from '../../servicios/reproduccion.api';
 import { hoyEnIso } from '../animales/edicion-de-animal';
@@ -11,10 +12,11 @@ import { diagnosticoNuevo } from './edicion-de-diagnostico';
 import { partoNuevo } from './edicion-de-parto';
 import { desteteNuevo, secadoNuevo } from './edicion-de-secado-y-destete';
 import {
-  criasPorDestetar,
   criasSinArete,
   filasDeProximosPartos,
+  filasEnRetiro,
   filasPorPalpar,
+  filasPorDestetar,
   filasPorSecar,
   type FilaDePendiente,
 } from './filas-de-pendientes';
@@ -24,9 +26,10 @@ import { usarVentanasDeReproduccion } from './usar-ventanas-de-reproduccion';
 interface DatosDePendientes {
   reproduccion: PendientesDeReproduccion | null;
   crias: Animal[];
+  enRetiro: AnimalEnRetiro[];
 }
 
-const SIN_DATOS: DatosDePendientes = { reproduccion: null, crias: [] };
+const SIN_DATOS: DatosDePendientes = { reproduccion: null, crias: [], enRetiro: [] };
 
 /** Las crías del hato (hasta 1,000 de cada categoría) que siguen en él. */
 async function criasDelHato(): Promise<Animal[]> {
@@ -41,11 +44,12 @@ function usarDatosDePendientes() {
   const sesion = usarSesion();
   return usarCarga<DatosDePendientes>(
     async () => {
-      const [reproduccion, crias] = await Promise.all([
+      const [reproduccion, crias, enRetiro] = await Promise.all([
         sesion.puede('ganaderia.reproduccion.ver') ? apiReproduccion.pendientes() : null,
         sesion.puede('ganaderia.animales.ver') ? criasDelHato() : [],
+        sesion.puede('ganaderia.sanidad.ver') ? apiAplicaciones.enRetiro() : [],
       ]);
-      return { reproduccion, crias };
+      return { reproduccion, crias, enRetiro };
     },
     SIN_DATOS,
     'No se pudieron cargar los pendientes.',
@@ -70,7 +74,7 @@ const comoAnimal = (fila: FilaDePendiente) => ({ id: fila.animalId, rotulo: fila
 
 /**
  * La pantalla Pendientes: las listas de lo que toca hacer en el hato, cada una con la acción que lo resuelve sin salir
- * de la pantalla. Las listas reproductivas las calcula el servidor con los días de cada especie; las de crías salen del hato.
+ * de la pantalla. Las listas reproductivas (también las crías por destetar) las calcula el servidor con los días de cada especie; las crías sin arete salen del hato.
  */
 export function usarPendientes() {
   const { datos, cargando, fallo, cargar } = usarDatosDePendientes();
@@ -85,10 +89,11 @@ export function usarPendientes() {
     recargar: cargar,
     ventanas,
     arete,
+    enRetiro: computed(() => filasEnRetiro(datos.value.enRetiro)),
     porPalpar: computed(() => filasPorPalpar(reproduccion.value?.porPalpar ?? [])),
     proximosPartos: computed(() => filasDeProximosPartos(reproduccion.value?.proximosPartos ?? [])),
     porSecar: computed(() => filasPorSecar(reproduccion.value?.porSecar ?? [])),
-    porDestetar: computed(() => criasPorDestetar(datos.value.crias, hoy.value)),
+    porDestetar: computed(() => filasPorDestetar(reproduccion.value?.porDestetar ?? [])),
     sinArete: computed(() => criasSinArete(datos.value.crias, hoy.value)),
     palpar: (fila: FilaDePendiente) => ventanas.diagnostico.abrir(diagnosticoNuevo(comoAnimal(fila))),
     registrarParto: (fila: FilaDePendiente) => ventanas.parto.abrir(partoNuevo(comoAnimal(fila))),

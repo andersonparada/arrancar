@@ -1,7 +1,7 @@
 import type { AvisoDeCondicion } from '../../dominio/avisos-de-condicion.js';
 import type { AvisoDeContrato } from '../../dominio/avisos-de-contrato.js';
 import type { AvisoDeTrabajador } from '../../dominio/avisos-de-trabajador.js';
-import type { NaturalezaDeLaLabor } from '../../dominio/datos-de-puesto.js';
+import type { NaturalezaDeLaLabor, TipoDePago } from '../../dominio/datos-de-puesto.js';
 import type { DatosDeCondicion } from '../../dominio/datos-de-condicion.js';
 import type { CausaDeFin, DatosDeRelacion } from '../../dominio/datos-de-relacion.js';
 import type { DatosDeTrabajador, FormaDeTrabajador, Sexo, TipoDeCuenta } from '../../dominio/datos-de-trabajador.js';
@@ -44,6 +44,8 @@ export interface TrabajadorDto {
   datosIncompletos: boolean;
   incompletoDesde: string | null;
   activo: boolean;
+  /** Cómo se le paga según su condición de hoy (de ella sale quién cobra por jornal); no se escribe. `null` sin relación vigente. */
+  tipoDePagoActual?: TipoDePago | null;
 }
 
 /** Una relación laboral de la persona. */

@@ -61,3 +61,59 @@ export class CicloConRentaEnEspecie extends ReglaDeNegocioInfringida {
     );
   }
 }
+
+/** La renta en porcentaje y la de «por cosecha» dependen de la cosecha: el destino debe ser un ciclo, no la bolsa común. */
+export class RentaRequiereCiclo extends ReglaDeNegocioInfringida {
+  readonly codigo = 'renta_requiere_ciclo';
+
+  constructor() {
+    super(
+      'La renta en porcentaje de la cosecha o por cosecha depende de la cosecha: devénguela en el ciclo que la produjo, no en la bolsa común.',
+    );
+  }
+}
+
+/** El porcentaje de la cosecha se devenga una vez por ciclo (en el mes de la cosecha o en cada corte). */
+export class PorcentajeYaDevengadoEnElCiclo extends ReglaDeNegocioInfringida {
+  readonly codigo = 'porcentaje_ya_devengado_en_el_ciclo';
+
+  constructor() {
+    super(
+      'La renta en porcentaje de la cosecha ya está devengada para ese contrato en ese ciclo; anule la anterior para registrarla de nuevo.',
+    );
+  }
+}
+
+/** El mes no cae en la vida del ciclo: contarlo en él puede contar dos veces el mismo costo con la bolsa o con otro ciclo. */
+export class RentaFueraDeLaVidaDelCiclo extends ReglaDeNegocioInfringida {
+  readonly codigo = 'renta_fuera_de_la_vida_del_ciclo';
+
+  constructor(motivo: string) {
+    super(`La renta de ese mes no cae en la vida del ciclo: ${motivo}.`);
+  }
+}
+
+/** En un mismo contrato y mes, los ciclos ocupan todas las parcelas: mandar además renta a la bolsa la contaría dos veces. */
+export class RentaMezclaCicloYBolsa extends ReglaDeNegocioInfringida {
+  readonly codigo = 'renta_mezcla_ciclo_y_bolsa';
+
+  constructor() {
+    super(
+      'En ese mes el contrato ya devenga renta en ciclos que ocupan todas sus parcelas; no se mezcla con la bolsa común porque el costo se contaría dos veces.',
+    );
+  }
+}
+
+/** El artículo es distinto al de las rentas vigentes del contrato y hay que confirmarlo (o la empresa no lo permite). */
+export class ArticuloDeRentaDistinto extends ReglaDeNegocioInfringida {
+  readonly codigo: string;
+
+  constructor(entrada: { bloqueado: boolean }) {
+    super(
+      entrada.bloqueado
+        ? 'El artículo es distinto al de las rentas vigentes de este contrato y la empresa no lo permite: use el mismo artículo.'
+        : 'El artículo es distinto al de las rentas vigentes de este contrato: confirme que es el producto que se entrega.',
+    );
+    this.codigo = entrada.bloqueado ? 'articulo_de_renta_distinto' : 'articulo_de_renta_por_confirmar';
+  }
+}

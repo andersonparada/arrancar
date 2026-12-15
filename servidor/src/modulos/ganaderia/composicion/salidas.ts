@@ -20,6 +20,10 @@ import {
   ListarDocumentosDeRespaldo,
   QuitarDocumentoDeRespaldo,
 } from '../aplicacion/casos-uso/documentos/documentos-de-respaldo.js';
+import {
+  AbrirArchivoDeDocumento,
+  SubirArchivoDeDocumento,
+} from '../aplicacion/casos-uso/documentos/archivo-del-documento.js';
 import { AnularVenta } from '../aplicacion/casos-uso/ventas/anular-venta.js';
 import { ListarVentas, ObtenerVenta } from '../aplicacion/casos-uso/ventas/consultar-ventas.js';
 import type { DependenciasDeVentas } from '../aplicacion/casos-uso/ventas/dependencias-de-ventas.js';
@@ -129,11 +133,14 @@ export const controladorDeDocumentos = () => {
     auditoria: compartidas.auditoria,
     reloj: compartidas.reloj,
     documentos: new DocumentosDeRespaldoDrizzle(),
+    archivos: compartidas.documentos,
   };
   return new DocumentosDeRespaldoControlador({
     listar: new ListarDocumentosDeRespaldo(dependencias),
     agregar: new AgregarDocumentoDeRespaldo(dependencias),
     quitar: new QuitarDocumentoDeRespaldo(dependencias),
+    subirArchivo: new SubirArchivoDeDocumento(dependencias),
+    abrirArchivo: new AbrirArchivoDeDocumento(dependencias),
   });
 };
 

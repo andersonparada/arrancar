@@ -10,6 +10,7 @@ import InsigniaBase from '@/modulos/core/componentes/InsigniaBase.vue';
 import AvisosDelPuesto from '../componentes/puestos/AvisosDelPuesto.vue';
 import ConceptosDelPuestoEnFicha from '../componentes/puestos/ConceptosDelPuestoEnFicha.vue';
 import OcupantesDelPuesto from '../componentes/puestos/OcupantesDelPuesto.vue';
+import VentanaDeAplicarPuesto from '../componentes/puestos/VentanaDeAplicarPuesto.vue';
 import { detallesDeLaFicha } from '../composables/puestos/detalles-de-puesto';
 import { usarFichaDePuesto } from '../composables/puestos/usar-ficha-de-puesto';
 import { VENTANAS_PLANILLA } from '../textos';
@@ -55,6 +56,23 @@ async function eliminar(): Promise<void> {
     <AvisosDelPuesto :avisos="ficha.avisos.value" />
     <DatosDelRegistro :detalles="detallesDeLaFicha(ficha.puesto.value, verMontos)" />
     <ConceptosDelPuestoEnFicha :puesto="ficha.puesto.value" :ver-montos="verMontos" />
-    <OcupantesDelPuesto v-if="ficha.puedeVerOcupantes" :ocupantes="ficha.ocupantes.value" :ver-montos="verMontos" />
+    <OcupantesDelPuesto
+      v-if="ficha.puedeVerOcupantes"
+      :ocupantes="ficha.ocupantes.value"
+      :ver-montos="verMontos"
+      :puede-aplicar="ficha.puedeAplicar.value"
+      :puede-ver-trabajador="sesion.puede('planilla.trabajadores.ver')"
+      @aplicar="ficha.aplicar.abrir"
+    />
+    <VentanaDeAplicarPuesto
+      v-if="ficha.puedeAplicar.value"
+      v-model="ficha.aplicar.edicion.value"
+      :puesto="ficha.puesto.value"
+      :vigentes="ficha.ocupantes.value"
+      :errores="ficha.aplicar.errores.value"
+      :enviando="ficha.aplicar.enviando.value"
+      @cerrar="ficha.aplicar.cerrar"
+      @aplicar="ficha.aplicar.aplicar"
+    />
   </div>
 </template>
