@@ -55,6 +55,7 @@ export class IndicadoresReproductivosReporte implements ReporteDeGanaderia<
             desde,
             hasta,
             fincas: new Set(fincas.keys()),
+            filtraPorFinca: filtro.localidadId !== undefined,
             mesesParaVientre: await mesesParaVientre(this.dependencias, operador, hembras),
           },
           incluirEnSociedad: await this.dependencias.configuracion.incluirEnSociedadEnIndicadores(operador),

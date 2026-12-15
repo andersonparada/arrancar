@@ -5,7 +5,7 @@ import {
   type DiagnosticoParaIndicadores,
   type IndicadoresDeLaHembra,
 } from './indicadores-reproductivos.js';
-import type { TipoDeParto } from './reglas-del-parto.js';
+import { cuentaComoParto, type TipoDeParto } from './reglas-del-parto.js';
 
 /** Los días que una hembra estuvo en una finca dentro del período (cuenta el día de entrada y no el de salida). */
 export interface TramoDeFinca {
@@ -44,6 +44,10 @@ export const enLasFincas = <T extends DeFinca>(eventos: readonly T[], fincas: Fi
 export const diasEnLasFincas = (tramos: readonly TramoDeFinca[], fincas: Fincas): number =>
   tramos.filter((tramo) => fincas.has(tramo.localidadId)).reduce((suma, tramo) => suma + tramo.dias, 0);
 
+/** La hembra que estuvo en las fincas elegidas y también en otra (propia o ajena) dentro del período. */
+export const estuvoEnOtraFinca = (tramos: readonly TramoDeFinca[], fincas: Fincas): boolean =>
+  diasEnLasFincas(tramos, fincas) > 0 && tramos.some((tramo) => tramo.dias > 0 && !fincas.has(tramo.localidadId));
+
 const porFecha = <T extends { fecha: string }>(eventos: readonly T[]): T[] =>
   [...eventos].sort((a, b) => a.fecha.localeCompare(b.fecha));
 
@@ -71,7 +75,7 @@ function edadAlPrimerPartoEn(historia: HistoriaPorFinca, primero: PartoDeFinca |
  * concepción, fincas de los servicios y de los diagnósticos; edad al primer parto, finca de ese parto.
  */
 export function indicadoresEnLasFincas(historia: HistoriaPorFinca, hasta: string, fincas: Fincas): IndicadoresPorFinca {
-  const partos = porFecha(historia.partos.filter((parto) => parto.fecha <= hasta));
+  const partos = porFecha(historia.partos.filter((parto) => cuentaComoParto(parto.tipo) && parto.fecha <= hasta));
   const diagnosticos = historia.diagnosticos.filter((d) => d.fecha <= hasta);
   const servicios = enLasFincas(historia.servicios, fincas).filter((s) => s.fecha <= hasta);
   return {

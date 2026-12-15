@@ -56,3 +56,17 @@ describe('los indicadores reproductivos por finca de una hembra trasladada (un m
     expect(suma([a, b], 'partosConCriaViva')).toBe(1);
   });
 });
+
+describe('las hembras trasladadas entre fincas en el período', () => {
+  const trasladadas = async (finca?: string): Promise<number> => {
+    const filtro = finca ? `&localidadId=${finca}` : '';
+    const respuesta = await cuenta.propietario.get(`${RUTA}/indicadores-reproductivos?${PERIODO}${filtro}`);
+    return respuesta.cuerpo.hembrasTrasladadas as number;
+  };
+
+  it('con filtro de la finca A o de la B es 1, y sin filtro es 0', async () => {
+    expect(await trasladadas(fincaA)).toBe(1);
+    expect(await trasladadas(fincaB)).toBe(1);
+    expect(await trasladadas()).toBe(0);
+  });
+});

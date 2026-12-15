@@ -4,6 +4,7 @@ import type { Especie } from './especies.js';
 import {
   diasEnLasFincas,
   enLasFincas,
+  estuvoEnOtraFinca,
   indicadoresEnLasFincas,
   type DiagnosticoDeFinca,
   type Fincas,
@@ -61,6 +62,8 @@ export interface IndicadoresDelHato {
   hasta: string;
   /** Con un período menor de 12 meses: «la natalidad se interpreta sobre 12 meses». La cifra no se anualiza. */
   notaDeNatalidad: string | null;
+  /** Con filtro de finca: los vientres que estuvieron en las fincas elegidas y también en otra dentro del período; sin filtro, 0. */
+  hembrasTrasladadas: number;
   porEspecie: IndicadoresDeUnaEspecie[];
 }
 
@@ -74,6 +77,8 @@ export interface EntradaDeIndicadores {
   incluirEnSociedad: boolean;
   /** Las fincas que el reporte recorre (las que el operador ve o la que pidió): a ellas se atribuye cada dato. */
   fincas: Fincas;
+  /** El reporte se pidió para una finca: solo entonces se cuentan las hembras trasladadas. */
+  filtraPorFinca: boolean;
 }
 
 const CATEGORIA_DE_VACA = 'vaca';
@@ -160,6 +165,9 @@ export function armarIndicadoresDelHato(entrada: EntradaDeIndicadores): Indicado
     desde: entrada.desde,
     hasta: entrada.hasta,
     notaDeNatalidad: diasEntre(entrada.desde, entrada.hasta) + 1 < 365 ? NOTA_DE_NATALIDAD : null,
+    hembrasTrasladadas: entrada.filtraPorFinca
+      ? [...porEspecie.values()].flat().filter((h) => estuvoEnOtraFinca(h.tramos, entrada.fincas)).length
+      : 0,
     porEspecie: [...porEspecie.entries()]
       .sort(([a], [b]) => a.localeCompare(b))
       .map(([especie, hembras]) => deUnaEspecie(especie, hembras, entrada)),

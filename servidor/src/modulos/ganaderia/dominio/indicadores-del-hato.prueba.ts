@@ -17,7 +17,12 @@ const anual = (
   cambios: Partial<EntradaDeIndicadores> = {},
 ): EntradaDeIndicadores => ({
   ...{ desde: '2026-01-01', hasta: '2026-12-31', hembras },
-  ...{ mesesParaVientre: new Map([['bovino', 21]]), incluirEnSociedad: true, fincas: new Set(['f1']) },
+  ...{
+    mesesParaVientre: new Map([['bovino', 21]]),
+    incluirEnSociedad: true,
+    fincas: new Set(['f1']),
+    filtraPorFinca: false,
+  },
   ...cambios,
 });
 
