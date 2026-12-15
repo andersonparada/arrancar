@@ -89,6 +89,27 @@ export const RESTRICCIONES_DE_PLANILLA: Readonly<Record<string, RestriccionDePri
       'actualizado_por',
     ],
   },
+  /** Una declaración del IGSS no se borra ni se reescriben sus cifras: avanza de estado o se anula (§5.24). */
+  'planilla.declaraciones_de_igss': {
+    sin: ['delete'],
+    actualizarSolo: [
+      'estado',
+      'numero_de_planilla_igss',
+      'fecha_de_presentacion',
+      'pago_movimiento_id',
+      'fecha_de_pago',
+      'observaciones',
+      'fecha_de_anulacion',
+      'motivo_de_anulacion',
+      'actualizado_en',
+      'actualizado_por',
+    ],
+  },
+  /** El pago del ISR retenido no se borra: solo se anula. */
+  'planilla.pagos_de_isr_retenido': {
+    sin: ['delete'],
+    actualizarSolo: ['estado', 'fecha_de_anulacion', 'motivo_de_anulacion', 'actualizado_en', 'actualizado_por'],
+  },
   /** Lo respondido a una clave no se reescribe ni se borra. */
   'planilla.operaciones_idempotentes': SOLO_AGREGAR,
 };

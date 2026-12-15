@@ -1,6 +1,7 @@
-import { and, count, eq, sql } from 'drizzle-orm';
+import { and, count, eq, inArray, sql } from 'drizzle-orm';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type { ConsultasDeAprobacion, ConteoDeHallazgos } from '../../aplicacion/puertos/puertos-de-recibos.js';
+import { declaracionesDeIgss } from './declaraciones-de-igss.tablas.js';
 import { pagosDeRecibos } from './pagos-de-recibos.tablas.js';
 import { intervinientesDePlanilla } from './intervinientes-de-planilla.tablas.js';
 import { recibos } from './recibos.tablas.js';
@@ -51,6 +52,14 @@ export class ConsultasDeAprobacionDrizzle implements ConsultasDeAprobacion {
       .from(pagosDeRecibos)
       .innerJoin(recibos, eq(recibos.id, pagosDeRecibos.reciboId))
       .where(and(eq(recibos.planillaId, planillaId), eq(pagosDeRecibos.vigente, true)));
+    return (fila?.total ?? 0) > 0;
+  }
+
+  async mesDeIgssPresentado(mes: string): Promise<boolean> {
+    const [fila] = await transaccionEnCurso()
+      .select({ total: count() })
+      .from(declaracionesDeIgss)
+      .where(and(eq(declaracionesDeIgss.mes, mes), inArray(declaracionesDeIgss.estado, ['presentada', 'pagada'])));
     return (fila?.total ?? 0) > 0;
   }
 }

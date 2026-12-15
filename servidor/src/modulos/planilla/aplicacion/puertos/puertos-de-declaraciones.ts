@@ -1,0 +1,74 @@
+import type { Operador } from '../../../core/compartido/aplicacion/operador.js';
+import type {
+  DeclaracionDeIgss,
+  EstadoDeDeclaracion,
+  PagoDeIsrRetenido,
+  ResumenDelMes,
+} from '../../dominio/declaraciones/datos-de-declaracion.js';
+
+/** Una declaración por guardar: el mes y las cifras que el servidor sumó de las planillas aprobadas. */
+export interface DeclaracionPorGuardar {
+  mes: string;
+  resumen: ResumenDelMes;
+}
+
+/** Lo que se escribe al presentar la declaración. */
+export interface PresentacionPorGuardar {
+  numeroDePlanillaIgss: string;
+  fecha: string;
+  observaciones: string | null;
+}
+
+/** Guarda y recupera las declaraciones del IGSS. La seguridad por empresa (RLS) la pone la base. */
+export interface RepositorioDeDeclaraciones {
+  /** Guarda la declaración preparada y devuelve su id. */
+  agregar(declaracion: DeclaracionPorGuardar): Promise<string>;
+  /** Toma el candado de la declaración (y la trae) hasta el fin de la transacción. */
+  bloquear(id: string): Promise<DeclaracionDeIgss | null>;
+  buscar(id: string): Promise<DeclaracionDeIgss | null>;
+  /** La declaración del mes que no está anulada, si la hay. */
+  delMes(mes: string): Promise<DeclaracionDeIgss | null>;
+  presentar(id: string, presentacion: PresentacionPorGuardar): Promise<void>;
+  pagar(id: string, pago: { movimientoId: string; fecha: string }): Promise<void>;
+  anular(id: string, anulacion: { fecha: string; motivo: string }): Promise<void>;
+  /** Las declaraciones que usaron ese movimiento de Bancos (vigentes o no). */
+  delMovimiento(movimientoId: string): Promise<DeclaracionDeIgss[]>;
+}
+
+/** Un pago del ISR retenido por guardar. El id se escoge antes: Bancos lo guarda como origen del movimiento. */
+export interface PagoDeIsrPorGuardar {
+  id: string;
+  mes: string;
+  montoCentavos: number;
+  fecha: string;
+  movimientoId: string;
+}
+
+/** Guarda y recupera los pagos del ISR retenido. */
+export interface RepositorioDePagosDeIsr {
+  agregar(pago: PagoDeIsrPorGuardar): Promise<void>;
+  bloquear(id: string): Promise<PagoDeIsrRetenido | null>;
+  buscar(id: string): Promise<PagoDeIsrRetenido | null>;
+  /** El pago vigente del mes, si lo hay. */
+  vigenteDelMes(mes: string): Promise<PagoDeIsrRetenido | null>;
+  anular(id: string, anulacion: { fecha: string; motivo: string }): Promise<void>;
+  listar(): Promise<PagoDeIsrRetenido[]>;
+  delMovimiento(movimientoId: string): Promise<PagoDeIsrRetenido[]>;
+}
+
+/** Lo que los casos de uso preguntan de las planillas de la empresa entera, sin limitar por alcance. */
+export interface ConsultasDeDeclaraciones {
+  /** Lo que suman los recibos que cotizan de las planillas aprobadas del mes (`planilla.resumen_para_declarar`). */
+  resumenDelMes(mes: string): Promise<ResumenDelMes>;
+  /** El ISR retenido del mes en centavos (`planilla.isr_retenido_del_mes`). */
+  isrRetenidoDelMes(mes: string): Promise<number>;
+  listar(filtro: { estado?: EstadoDeDeclaracion }): Promise<DeclaracionDeIgss[]>;
+}
+
+/** Lo que las declaraciones leen de la configuración. */
+export interface PoliticasDeDeclaraciones {
+  /** Desde qué día del mes avisa la declaración del IGSS pendiente (`planilla.igss.dia_de_aviso`). */
+  diaDeAvisoDelIgss(operador: Operador): Promise<number>;
+  /** Desde qué día del mes avisa el ISR retenido sin pago (`planilla.isr.dia_de_aviso`). */
+  diaDeAvisoDelIsr(operador: Operador): Promise<number>;
+}

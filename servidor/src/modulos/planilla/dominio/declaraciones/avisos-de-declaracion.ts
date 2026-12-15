@@ -1,0 +1,66 @@
+import type { EstadoDeDeclaracion, ResumenDelMes } from './datos-de-declaracion.js';
+
+/** Un aviso de la declaración o del ISR: su código y un detalle sin cifras de dinero. */
+export interface AvisoDeDeclaracion {
+  codigo: string;
+  detalle: string;
+}
+
+/** El primer día del mes anterior a `hoy` (`2026-03-15` da `2026-02-01`). */
+export function mesAnteriorA(hoy: string): string {
+  const [anio = 0, mes = 1] = hoy.split('-').map(Number);
+  return new Date(Date.UTC(anio, mes - 2, 1)).toISOString().slice(0, 10);
+}
+
+/** El primer día del mes de una fecha. */
+export function primerDiaDelMes(fecha: string): string {
+  return `${fecha.slice(0, 7)}-01`;
+}
+
+/** Lo que conviene revisar antes de presentar la declaración del mes: afiliados sin número y planillas sin aprobar. */
+export function avisosDelResumen(resumen: Pick<ResumenDelMes, 'afiliadosSinNumero' | 'planillasSinAprobar'>) {
+  const avisos: AvisoDeDeclaracion[] = [];
+  if (resumen.afiliadosSinNumero > 0) {
+    avisos.push({ codigo: 'afiliacion_sin_numero', detalle: `${resumen.afiliadosSinNumero}` });
+  }
+  if (resumen.planillasSinAprobar > 0) {
+    avisos.push({ codigo: 'planillas_sin_aprobar', detalle: `${resumen.planillasSinAprobar}` });
+  }
+  return avisos;
+}
+
+/** Desde el día `diaDeAviso` del mes, lo del mes anterior que sigue pendiente se avisa. */
+export function yaCorrespondeAvisar(hoy: string, diaDeAviso: number): boolean {
+  return Number(hoy.slice(8, 10)) >= diaDeAviso;
+}
+
+/**
+ * El aviso de la declaración del IGSS del mes anterior: desde el día configurado (el plazo legal es el 20), si había
+ * algo que declarar y la declaración no está presentada ni pagada.
+ */
+export function avisoDeIgssPendiente(datos: {
+  hoy: string;
+  diaDeAviso: number;
+  trabajadoresDelMesAnterior: number;
+  estado: EstadoDeDeclaracion | null;
+}): AvisoDeDeclaracion | null {
+  const { hoy, diaDeAviso, trabajadoresDelMesAnterior, estado } = datos;
+  if (trabajadoresDelMesAnterior === 0 || !yaCorrespondeAvisar(hoy, diaDeAviso)) return null;
+  if (estado === 'presentada' || estado === 'pagada') return null;
+  return { codigo: 'declaracion_igss_pendiente', detalle: mesAnteriorA(hoy) };
+}
+
+/**
+ * El aviso del ISR retenido del mes anterior sin pago (C9): desde el día configurado, si ese mes retuvo algo y no tiene
+ * un pago vigente. El plazo es de diez días hábiles.
+ */
+export function avisoDeIsrPendiente(datos: {
+  hoy: string;
+  diaDeAviso: number;
+  retenidoCentavos: number;
+  conPago: boolean;
+}): AvisoDeDeclaracion | null {
+  const { hoy, diaDeAviso, retenidoCentavos, conPago } = datos;
+  if (retenidoCentavos <= 0 || conPago || !yaCorrespondeAvisar(hoy, diaDeAviso)) return null;
+  return { codigo: 'isr_retenido_pendiente', detalle: mesAnteriorA(hoy) };
+}

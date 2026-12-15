@@ -190,6 +190,20 @@
       "when": 1797348418716,
       "tag": "0026_destino_del_faltante",
       "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1797352098910,
+      "tag": "0027_declaraciones_de_igss_e_isr",
+      "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1797352112502,
+      "tag": "0028_funciones_de_declaraciones",
+      "breakpoints": true
     }
   ]
 }

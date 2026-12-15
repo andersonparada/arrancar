@@ -1,0 +1,182 @@
+import { describe, expect, it } from 'vitest';
+import { PrepararDeclaracion } from './preparar-declaracion.js';
+import { MarcarPresentada } from './marcar-presentada.js';
+import { PagarDeclaracion } from './pagar-declaracion.js';
+import { AnularDeclaracion } from './anular-declaracion.js';
+import { ConsultarAvisosDeDeclaraciones } from './consultas-de-declaraciones.js';
+import { entornoDeDeclaraciones, operador, vista, type OpcionesDelEntorno } from './dobles-de-declaraciones.soporte.js';
+
+const MES = '2026-03-01';
+/** Los casos de uso revisan permisos y datos antes de abrir la transacción: sus errores salen al llamarlos. */
+const rechazo = async (llamada: () => Promise<unknown>) => llamada();
+const cuenta = { cuentaBancariaId: 'cuenta-1' };
+
+async function preparada(opciones: OpcionesDelEntorno = {}) {
+  const entorno = entornoDeDeclaraciones(opciones);
+  const ficha = await new PrepararDeclaracion(entorno.dependencias).ejecutar(operador, { mes: MES, vista });
+  return { ...entorno, ficha };
+}
+
+async function presentada(opciones: OpcionesDelEntorno = {}) {
+  const hecho = await preparada(opciones);
+  const ficha = await new MarcarPresentada(hecho.dependencias).ejecutar(operador, {
+    declaracionId: hecho.ficha.id,
+    solicitud: { numeroDePlanillaIgss: 'PL-0326' },
+    vista,
+  });
+  return { ...hecho, ficha };
+}
+
+describe('preparar la declaración', () => {
+  it('suma lo de las planillas aprobadas, calcula el total y deja rastro', async () => {
+    const { ficha, anotaciones } = await preparada();
+
+    expect(ficha).toMatchObject({ mes: MES, estado: 'preparada', trabajadores: 2, base: '8000.00', total: '1400.00' });
+    expect(ficha).toMatchObject({ laboral: '386.40', patronal: '853.60', irtra: '80.00', intecap: '80.00', altas: 1 });
+    expect(anotaciones.auditoria).toEqual([
+      expect.objectContaining({ accion: 'crear', recurso: 'planilla.declaraciones' }),
+    ]);
+  });
+
+  it('no prepara el mismo mes dos veces, un mes futuro ni un mes sin recibos', async () => {
+    const { dependencias } = await preparada();
+    const preparar = new PrepararDeclaracion(dependencias);
+    await expect(preparar.ejecutar(operador, { mes: MES, vista })).rejects.toMatchObject({
+      codigo: 'declaracion_ya_existe',
+    });
+    await expect(preparar.ejecutar(operador, { mes: '2026-05-01', vista })).rejects.toMatchObject({
+      codigo: 'mes_de_declaracion_futuro',
+    });
+    const vacio = entornoDeDeclaraciones({ resumen: { trabajadores: 0 } });
+    await expect(
+      new PrepararDeclaracion(vacio.dependencias).ejecutar(operador, { mes: MES, vista }),
+    ).rejects.toMatchObject({
+      codigo: 'declaracion_sin_recibos',
+    });
+  });
+
+  it('exige ver montos', async () => {
+    const { dependencias } = entornoDeDeclaraciones();
+    await expect(
+      rechazo(() =>
+        new PrepararDeclaracion(dependencias).ejecutar(operador, { mes: MES, vista: { verMontos: false } }),
+      ),
+    ).rejects.toMatchObject({ codigo: 'montos_sin_permiso' });
+  });
+});
+
+describe('presentar la declaración', () => {
+  it('queda presentada con el número del IGSS y avisa de lo pendiente', async () => {
+    const { ficha, anotaciones } = await presentada({ resumen: { afiliadosSinNumero: 1 } });
+
+    expect(ficha).toMatchObject({ estado: 'presentada', numeroDePlanillaIgss: 'PL-0326' });
+    expect(ficha.avisos).toEqual([{ codigo: 'afiliacion_sin_numero', detalle: '1' }]);
+    expect(anotaciones.auditoria.map(({ accion }) => accion)).toEqual(['crear', 'autorizar']);
+  });
+
+  it('rechaza si las planillas del mes cambiaron desde que se preparó', async () => {
+    const { dependencias, ficha, resumen } = await preparada();
+    resumen.patronalCentavos += 100;
+
+    await expect(
+      new MarcarPresentada(dependencias).ejecutar(operador, {
+        declaracionId: ficha.id,
+        solicitud: { numeroDePlanillaIgss: 'PL-0326' },
+        vista,
+      }),
+    ).rejects.toMatchObject({ codigo: 'declaracion_desactualizada' });
+  });
+
+  it('no se presenta dos veces', async () => {
+    const { dependencias, ficha } = await presentada();
+    await expect(
+      new MarcarPresentada(dependencias).ejecutar(operador, {
+        declaracionId: ficha.id,
+        solicitud: { numeroDePlanillaIgss: 'PL-0327' },
+        vista,
+      }),
+    ).rejects.toMatchObject({ codigo: 'declaracion_en_otro_estado' });
+  });
+});
+
+describe('pagar y anular la declaración', () => {
+  it('paga el total con una nota de Bancos con su concepto y publica el evento', async () => {
+    const { dependencias, ficha, anotaciones } = await presentada();
+
+    const pagada = await new PagarDeclaracion(dependencias).ejecutar(operador, {
+      declaracionId: ficha.id,
+      solicitud: cuenta,
+      vista,
+    });
+
+    expect(pagada).toMatchObject({ estado: 'pagada', pagoMovimientoId: 'm1', total: '1400.00' });
+    expect(anotaciones.bancos).toEqual(['nota:pago_de_cuotas_igss']);
+    expect(anotaciones.eventos).toEqual(['planilla.declaracion_pagada']);
+    expect(anotaciones.auditoria.at(-1)).toMatchObject({ accion: 'pagar' });
+  });
+
+  it('no paga una declaración que solo está preparada, ni sin Bancos', async () => {
+    const { dependencias, ficha } = await preparada();
+    const pagar = new PagarDeclaracion(dependencias);
+    await expect(pagar.ejecutar(operador, { declaracionId: ficha.id, solicitud: cuenta, vista })).rejects.toMatchObject(
+      {
+        codigo: 'declaracion_en_otro_estado',
+      },
+    );
+    const sinBancos = entornoDeDeclaraciones({ bancosActivo: false });
+    await expect(
+      new PagarDeclaracion(sinBancos.dependencias).ejecutar(operador, {
+        declaracionId: 'd1',
+        solicitud: cuenta,
+        vista,
+      }),
+    ).rejects.toMatchObject({ codigo: 'requiere_bancos' });
+  });
+
+  it('anular una pagada anula la nota en Bancos y publica la reversa; el mes queda libre', async () => {
+    const { dependencias, ficha, anotaciones } = await presentada();
+    await new PagarDeclaracion(dependencias).ejecutar(operador, { declaracionId: ficha.id, solicitud: cuenta, vista });
+
+    const anulada = await new AnularDeclaracion(dependencias).ejecutar(operador, {
+      declaracionId: ficha.id,
+      solicitud: { motivo: 'Se pagó con otra cuenta' },
+      vista,
+    });
+
+    expect(anulada).toMatchObject({ estado: 'anulada', altas: null, avisos: [] });
+    expect(anotaciones.bancos).toEqual(['nota:pago_de_cuotas_igss', 'anular:m1']);
+    expect(anotaciones.eventos).toEqual(['planilla.declaracion_pagada', 'planilla.pago_de_declaracion_anulado']);
+    expect(await dependencias.declaraciones.delMes(MES)).toBeNull();
+  });
+
+  it('anular una preparada no toca Bancos y pide motivo', async () => {
+    const { dependencias, ficha, anotaciones } = await preparada();
+    const anular = new AnularDeclaracion(dependencias);
+    await expect(
+      rechazo(() => anular.ejecutar(operador, { declaracionId: ficha.id, solicitud: { motivo: ' ' }, vista })),
+    ).rejects.toMatchObject({ codigo: 'motivo_de_pago_invalido' });
+
+    await anular.ejecutar(operador, { declaracionId: ficha.id, solicitud: { motivo: 'Faltó una planilla' }, vista });
+
+    expect(anotaciones.bancos).toEqual([]);
+    expect(anotaciones.eventos).toEqual([]);
+    expect(anotaciones.auditoria.at(-1)).toMatchObject({ accion: 'anular', motivo: 'Faltó una planilla' });
+  });
+});
+
+describe('los avisos de lo pendiente', () => {
+  const avisos = (opciones: OpcionesDelEntorno) =>
+    new ConsultarAvisosDeDeclaraciones(entornoDeDeclaraciones(opciones).dependencias).ejecutar(operador);
+
+  it('desde el día configurado avisa el IGSS y el ISR del mes anterior sin pagar', async () => {
+    expect((await avisos({ hoy: '2026-04-20' })).map(({ codigo }) => codigo)).toEqual([
+      'declaracion_igss_pendiente',
+      'isr_retenido_pendiente',
+    ]);
+  });
+
+  it('antes del día no avisa y sin retención ni trabajadores tampoco', async () => {
+    expect(await avisos({ hoy: '2026-04-03' })).toEqual([]);
+    expect(await avisos({ hoy: '2026-04-20', isrCentavos: 0, resumen: { trabajadores: 0 } })).toEqual([]);
+  });
+});
