@@ -175,6 +175,15 @@ const DIVISIONES: readonly DefinicionConfiguracion[] = [
     niveles: ['cuenta', 'empresa'],
     publica: true,
   }),
+  definirConfiguracion({
+    clave: 'cultivos.divisiones.costo_anterior_a_la_division',
+    descripcion:
+      'Qué pasa con un costo que llega tarde a un ciclo dividido (anulación, recálculo o registro con fecha anterior a la división): repartirlo entre los dos ciclos en proporción al área, o dejarlo entero en el ciclo de origen. Rige para las divisiones que se hagan después del cambio.',
+    esquema: z.enum(['repartir', 'al_origen']),
+    predeterminado: 'repartir',
+    niveles: ['empresa', 'instalacion'],
+    auditada: true,
+  }),
 ];
 
 /** Qué pasa con los cargos por depreciación cuando Activos fijos reabre un mes (§22.4, CU-6f). */
@@ -192,9 +201,9 @@ const DEPRECIACION: readonly DefinicionConfiguracion[] = [
 
 export const configuracionDeCultivos: readonly DefinicionConfiguracion[] = [
   ...JORNALES,
+  ...DIVISIONES,
   ...COSECHA_Y_REPARTO,
   ...SEGUIMIENTO,
   ...RENTA_EN_ESPECIE,
-  ...DIVISIONES,
   ...DEPRECIACION,
 ];

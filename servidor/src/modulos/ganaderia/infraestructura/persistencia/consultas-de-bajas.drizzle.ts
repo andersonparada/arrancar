@@ -1,4 +1,4 @@
-import { and, desc, eq, gte, inArray, lte } from 'drizzle-orm';
+import { and, desc, eq, gte, inArray, lte, type SQL } from 'drizzle-orm';
 import { RecursoNoEncontrado } from '../../../core/compartido/aplicacion/errores.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type { BajaLeida, FiltroDeBajas } from '../../aplicacion/dto/baja.dto.js';
@@ -30,17 +30,23 @@ const columnas = {
   observaciones: bajas.observaciones,
 };
 
+/** Antes del límite de filas: solo los tipos que piden soporte (las ventas y los consumos nunca lo piden). */
+const tiposQuePidenSoporte = (): SQL | undefined => inArray(bajas.tipo, ['muerte', 'robo', 'extravio']);
+
 type Fila = Omit<BajaLeida, 'anuladoEn' | 'clasesDeDocumento'> & { anuladoEn: Date | null };
 
 /** Lee las bajas que la RLS deja ver, con las clases de documento que cada una tiene (el dominio calcula el soporte). */
 export class ConsultasBajasDrizzle implements ConsultasBajas {
-  async listar({ localidadId, animalId, tipo, estado, desde, hasta, limite }: FiltroDeBajas): Promise<BajaLeida[]> {
+  async listar(filtro: FiltroDeBajas): Promise<BajaLeida[]> {
+    const { localidadId, animalId, tipo, desde, hasta, limite } = filtro;
+    const estado = filtro.sinSoporte ? 'vigente' : filtro.estado;
     const filas = await this.consulta()
       .where(
         and(
           localidadId ? eq(animales.localidadId, localidadId) : undefined,
           animalId ? eq(bajas.animalId, animalId) : undefined,
           tipo ? eq(bajas.tipo, tipo) : undefined,
+          filtro.sinSoporte ? tiposQuePidenSoporte() : undefined,
           estado ? eq(bajas.estado, estado) : undefined,
           desde ? gte(bajas.fecha, desde) : undefined,
           hasta ? lte(bajas.fecha, hasta) : undefined,

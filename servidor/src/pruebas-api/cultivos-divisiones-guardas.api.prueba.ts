@@ -15,6 +15,7 @@ import {
   type EscenarioDeAsignaciones,
 } from './soporte/escenario-de-asignaciones.js';
 import { RUTA_DE_CICLOS, crearParcelaSembrable, cuerpoDeCiclo } from './soporte/escenario-de-ciclos.js';
+import { VARIABLE_DE_POLITICA, fijarPoliticaDeCostoTardio } from './soporte/escenario-de-costo-tardio.js';
 
 const FECHA_DEL_COSTO = '2026-03-10';
 const FECHA_DE_LA_DIVISION = '2026-07-01';
@@ -101,11 +102,13 @@ describe('después de dividir', () => {
     expect(despues.estado, JSON.stringify(despues.cuerpo)).toBe(201);
   });
 
-  it('el origen no queda con un rubro negativo si se anula lo que ya se trasladó en parte', async () => {
+  it('con «al_origen», el origen no queda con un rubro negativo si se anula lo que ya se trasladó en parte', async () => {
+    await fijarPoliticaDeCostoTardio(entorno, e.siembras.cuenta.empresaId, 'al_origen');
     const { parcelaId, cicloId, asignacionId } = await cicloDividido();
     await dividir(cicloId, cuerpoDeDivision(parcelaId));
 
     const anulada = await propietario().post(`${RUTA_DE_ASIGNACIONES}/${asignacionId}/anular`, { motivo: 'Error' });
+    await entorno.soporte.delete(`/api/configuracion/${VARIABLE_DE_POLITICA}?nivel=empresa&motivo=Prueba`);
 
     expect(anulada.estado).toBe(422);
     expect(anulada.cuerpo.error.codigo).toBe('rubro_del_origen_negativo');

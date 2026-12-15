@@ -17,12 +17,13 @@ export async function operadorDeLaCuenta(cuenta: CuentaDePrueba): Promise<Operad
   return { usuarioId: usuario!.id, cuentaId: cuenta.cuentaId, empresaId: cuenta.empresaId, esSuperacceso: false };
 }
 
-/** Una cuenta bancaria con Q 1,000.00 de saldo inicial y una chequera del 1 al 50. */
+/** Una cuenta bancaria con Q 1,000.00 de saldo inicial (o el que se pida) y una chequera del 1 al 50. */
 export async function cuentaConChequera(
   usuario: ClienteApi,
   nombre: string,
+  saldoInicial?: string,
 ): Promise<{ cuentaBancariaId: string; chequeraId: string }> {
-  const cuentaBancariaId = await crearCuentaBancaria(usuario, nombre);
+  const cuentaBancariaId = await crearCuentaBancaria(usuario, nombre, saldoInicial);
   const chequera = await usuario.post(`/api/bancos/cuentas-bancarias/${cuentaBancariaId}/chequeras`, {
     serie: null,
     desde: 1,

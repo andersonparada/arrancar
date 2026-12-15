@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Calculator, CircleCheck, CopyPlus, Trash2, Undo2, Ban } from 'lucide-vue-next';
+import { Calculator, CircleCheck, CopyPlus, HandCoins, Trash2, Undo2, Ban } from 'lucide-vue-next';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import type { AccionesDeLaPlanilla } from '../../composables/planillas/edicion-de-planilla';
 import type { EstadoDePlanilla } from '../../servicios/planillas.api';
@@ -12,6 +12,7 @@ defineProps<{ acciones: AccionesDeLaPlanilla; estado: EstadoDePlanilla; veMontos
 const emit = defineEmits<{
   calcular: [];
   aprobar: [];
+  pagar: [];
   volverABorrador: [];
   anular: [];
   descartar: [];
@@ -20,6 +21,15 @@ const emit = defineEmits<{
 </script>
 
 <template>
+  <BotonBase
+    v-if="acciones.pagar && veMontos"
+    v-permiso="'planilla.pagos.pagar'"
+    :icono="HandCoins"
+    :deshabilitado="trabajando"
+    @click="emit('pagar')"
+  >
+    Pagar
+  </BotonBase>
   <BotonBase
     v-if="acciones.aprobar && veMontos"
     v-permiso="'planilla.planillas.aprobar'"

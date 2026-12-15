@@ -8,6 +8,7 @@ import AccionesDeLaPlanilla from '../componentes/planillas/AccionesDeLaPlanilla.
 import AvisosDeLaPlanilla from '../componentes/planillas/AvisosDeLaPlanilla.vue';
 import CostoDeLaPlanilla from '../componentes/planillas/CostoDeLaPlanilla.vue';
 import NovedadesDeLaPlanilla from '../componentes/planillas/NovedadesDeLaPlanilla.vue';
+import PagosDeLaPlanilla from '../componentes/pagos/PagosDeLaPlanilla.vue';
 import PestanasDeLaPlanilla from '../componentes/planillas/PestanasDeLaPlanilla.vue';
 import RecibosDeLaPlanilla from '../componentes/planillas/RecibosDeLaPlanilla.vue';
 import TotalesDeLaPlanilla from '../componentes/planillas/TotalesDeLaPlanilla.vue';
@@ -55,6 +56,7 @@ const sugerencia = computed(() => {
         :trabajando="ficha.trabajando.value"
         @calcular="ficha.calcular"
         @aprobar="ficha.aprobacion.abrir"
+        @pagar="ficha.irAPagar"
         @volver-a-borrador="ficha.volverABorrador"
         @anular="ficha.anulacion.abrir"
         @descartar="ficha.descartar"
@@ -95,6 +97,13 @@ const sugerencia = computed(() => {
         v-else-if="pestana === 'avisos'"
         :avisos="ficha.avisos.value"
         :calculada="planilla.estado !== 'borrador'"
+      />
+      <PagosDeLaPlanilla
+        v-else-if="pestana === 'pagos'"
+        :planilla-id="planilla.id"
+        :pagos="ficha.pagos.value ?? []"
+        :por-pagar="ficha.porPagar.value"
+        :puede-pagar="ficha.puedePagar.value"
       />
       <CostoDeLaPlanilla
         v-else

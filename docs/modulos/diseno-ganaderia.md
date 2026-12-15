@@ -1269,7 +1269,8 @@ Pesajes históricos y archivos de básculas: **no** en GA-1 (operación no impor
 | GAN-8c (HECHO 2026-12-09) | Ordeño del día, pestaña Leche | frontend | GAN-8, GAN-7c | — |
 | **GAN-9a** (HECHO 2026-12-09) | Cierre de Ganadería: `ganaderia.cierres`, `cierre.ts`, permisos `periodos.*`, revisión del cierre en todos los casos de uso ya programados que cambian existencias (alta, reclasificación, traslado entre fincas, parto, ordeño); recurso permanente `ganaderia.periodos` | backend | GAN-8 | GP-14 |
 | **GAN-9** (HECHO 2026-12-09, servidor) | `compras`, `lineas_de_compras`, `ventas`, `bajas`, `documentos_de_respaldo` (sin archivos); altas por compra, ventas, bajas (con `sacrificio_sanitario`, `eutanasia` y `devolucion_al_propietario`), anulaciones con su auditoría bajo `ganaderia.animales`; retiro de carne con forzado; escuchas del libro de compras y de ventas por las funciones `security definer` (prueba con un operador de una sola finca); liga a `libro-de-ventas` (y a `cuentas-por-cobrar` si VYC está en `main`); avisos FESP (solo régimen general), IVA por faltante, donación, soporte y reproductor ligado; `soporte-de-baja.ts`; precios quitados por el servidor; recursos permanentes **+ §22.4** | backend | GAN-4, GAN-7, GAN-9a | GP-7, GP-8, GP-9, GP-15, GP-16 |
-| GAN-9c | Compras, Ventas y Bajas de ganado; ligar documentos; Pendientes (ventas sin documento, bajas sin soporte) | frontend | GAN-9, GAN-4c | — |
+| **GAN-9c** (HECHO 2026-12-14) | Compras, Ventas y Bajas de ganado; ligar documentos; Pendientes (ventas sin documento, bajas sin soporte). Ver «GAN-9c hecho» | frontend | GAN-9, GAN-4c | — |
+| **GAN-9d** | **Pendiente de GAN-9c (§12):** pantalla de Administración «Cierre de Ganadería»: fecha vigente, historial, cerrar y reabrir con motivo (`/ganaderia/cierre`, `periodos.*`) | frontend | GAN-9a, GAN-9c | — |
 | **INV-GA** (HECHO 2026-12-14) | Inventarios: destino `otro_modulo`, orden `registrar_salida_para_otro_modulo` idempotente, anular desde el origen. Decisiones abajo, en «INV-GA hecho» | backend | VCJ-3 en `main`, GAN-0d | — |
 | **GAN-10** (HECHO 2026-12-14) | Descarga de medicinas y alimento: aplicación con producto ligado a un artículo y suministro de alimento al lote (`suministros`: lote, fecha, artículo, cantidad, bodega, documento de inventario) **+ §22.4** | backend | INV-GA, GAN-7 | — |
 | **GAN-10c** (HECHO 2026-12-14) | Bodega y cantidad en la aplicación; Suministro de alimento | frontend | GAN-10, GAN-7c | — |
@@ -2103,6 +2104,48 @@ Descarga de medicinas y alimento desde Inventarios:
 ### GAN-10c, corrección de la revisión (2026-12-14)
 
 El descuento de Inventarios al aplicar ya maneja artículos con lotes: si el artículo tiene lotes en la bodega elegida, aparece «Lote de inventario» (obligatorio, con lo que hay en cada uno), se manda `loteId` y «hay N» cuenta solo el lote elegido. El aviso de confirmación nombra el lote.
+
+## GAN-9c hecho (2026-12-14, cliente)
+
+- **Pantallas (Operación, sin Excel).** `Compras`, `Ventas` y `Bajas` (`/ganaderia/compras`, `/ventas`, `/bajas`): lista con
+  filtros (finca, estado, fechas; abren con las vigentes), formulario en página y ficha. Las ventas aceptan `?sinDocumento=1` y
+  las bajas `?sinSoporte=1`. La ficha del animal en hato tiene «Vender» y «Dar de baja» (llevan `?animalId=`).
+- **Compra.** Datos, vendedor (tercero o nombre), peso y precio (con IVA obligatorio si hay precio), y las filas de animales
+  (se agregan de a varias por sexo, hasta 1,000; aretes repetidos se avisan en pantalla). Antes de guardar, un resumen. Los avisos
+  fiscales que devuelve el servidor se muestran en una ventana que hay que cerrar. La factura del Libro de compras se liga desde
+  la ficha (`FacturasDeLaCompra`).
+- **Venta.** Se marcan animales (de una sola finca), comprador, guía, peso y precio informativos. Si el servidor responde
+  `animal_en_retiro` y el usuario tiene `ganaderia.retiros.forzar`, se explica y se pide el motivo (10 a 300 letras); sin el
+  permiso solo se explica. La ficha destaca el documento: ligar (Libro de ventas o Ventas y cobros), ir a él o desligar.
+- **Baja.** Tipo, causa (muerte), detalle (según el tipo), peso en la unidad de la empresa y el mismo forzado del retiro. En la
+  ficha, la ayuda dice qué papel conviene agregar según el soporte que calcula el servidor.
+- **Papeles de respaldo.** Se agregan y se quitan (con confirmación) desde la ficha de las tres; sin archivos (GAN-ARc).
+- **Pendientes del hato.** Dos tarjetas nuevas: ventas sin documento (rojo si pasó el plazo, «Ligar documento» en la fila) y
+  bajas sin soporte («Agregar papel» en la fila).
+- **Servidor (cambios mínimos).** `GET /ganaderia/compras/lineas-del-libro` (permiso `compras.editar`): las líneas vigentes
+  del Libro de compras que aún no están ligadas, para poder ligarlas (la API del libro no daba el id de la línea). Y los
+  catálogos (`/ganaderia/catalogos`) llegan también a quien solo tiene permisos de compras, ventas o bajas.
+- **Decisiones.** (1) Todo texto de confirmación dice qué pasará (alta de animales, salida del hato, qué vuelve al anular).
+  (2) Nada de reglas de negocio en el cliente: el estado del documento, el soporte y el plazo vienen del servidor. (3) El peso
+  se escribe en la unidad de la empresa y viaja en kilos.
+- **Revisión de Opus (2026-12-14).** (a) El filtro de líneas del libro ahora es `terceroId` (el tercero de la compra,
+  `compras.proveedor_id`): el servidor lo traduce al papel de proveedor (`terceros.proveedores.tercero_id`) porque
+  `documentos.proveedor_id` guarda el papel, no el tercero; antes el interruptor «Solo facturas del vendedor» nunca
+  encontraba nada. (b) `GET /ganaderia/compras/lineas-del-libro` exige `ganaderia.compras.editar`, `ganaderia.compras.ver`
+  y `libro-de-compras.documentos.ver` (con el módulo activo): muestra proveedor y total de cualquier factura. Decisión
+  tomada aquí por ser una cuestión de seguridad de la propia ruta; `seguridad` puede objetarla. (c) Pendientes agrega la
+  tarjeta «Cierre de Ganadería» (`ganaderia.periodos.ver`): sugiere cerrar hasta el último 30-06 o 31-12 ya pasado si es
+  posterior al cierre vigente (`cierre-sugerido.ts`), con el botón «Cerrar al …» (`periodos.cerrar`, con confirmación que
+  explica el efecto). Es solo una sugerencia; el servidor decide si procede.
+- **Corrección de la revisión (2026-12-14, segunda).** La ventana de ligar facturas ahora tiene «Emitidas desde / hasta»
+  (el servidor ya aceptaba `desde`/`hasta`); abre con la fecha de la compra más y menos 30 días (`filtros-de-lineas-del-libro.ts`),
+  se puede vaciar o cambiar, y al cambiar un filtro se vuelve a buscar y se sueltan las líneas marcadas que ya no aparecen.
+  Falta la búsqueda por texto del proveedor: el servidor corta en las 100 más recientes; queda como pendiente de un paso
+  futuro (**GAN-9d**, junto con el filtro de texto en el servidor).
+- **Pendiente.** (1) ~~Revisión de `seguridad` del endpoint de líneas del libro~~ (hecha la corrección arriba). (2) Una línea ligada por una compra de una finca que el operador no ve aparece como libre; el índice único lo
+  rechaza al ligar. (3) Excel no aplica (Operación). (4) Ligar facturas en el mismo formulario de compra (hoy desde la ficha).
+  (5) Compras de cientos de animales: el formulario es de filas, sin carga desde hoja. (6) GP-16 «Permuta» no se hizo.
+  (7) Archivos de los papeles (GAN-ARc). (8) Pruebas de componentes y de navegador (solo hay pruebas de la lógica pura). (9) La pantalla de Administración «Cierre de Ganadería» (historial, reabrir con motivo, §12) no existe todavía: hoy solo se cierra desde Pendientes; pasa a **GAN-9d**.
 
 ## GAN-12 hecho (2026-12-14, migración `ganaderia/0019_gan12_conteos`)
 

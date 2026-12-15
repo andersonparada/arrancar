@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowRightLeft, Hash, Trash2, Truck } from 'lucide-vue-next';
+import { ArrowRightLeft, Hash, HeartCrack, Tag, Trash2, Truck } from 'lucide-vue-next';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import { esCria } from '../../composables/reproduccion/crias';
 import type { FichaDeAnimal } from '../../servicios/animales.api';
@@ -12,6 +12,8 @@ const emit = defineEmits<{
   reclasificar: [];
   identificar: [campo: 'arete' | 'diio'];
   eliminar: [];
+  vender: [];
+  darDeBaja: [];
   recargar: [];
 }>();
 </script>
@@ -43,6 +45,24 @@ const emit = defineEmits<{
       @click="emit('identificar', 'diio')"
     >
       Cambiar DIIO
+    </BotonBase>
+    <BotonBase
+      v-if="ficha.estado === 'en_hato'"
+      v-permiso="'ganaderia.ventas.crear'"
+      variante="secundario"
+      :icono="Tag"
+      @click="emit('vender')"
+    >
+      Vender
+    </BotonBase>
+    <BotonBase
+      v-if="ficha.estado === 'en_hato'"
+      v-permiso="'ganaderia.bajas.crear'"
+      variante="secundario"
+      :icono="HeartCrack"
+      @click="emit('darDeBaja')"
+    >
+      Dar de baja
     </BotonBase>
     <BotonBase v-permiso="'ganaderia.animales.eliminar'" variante="fantasma" :icono="Trash2" @click="emit('eliminar')">
       Eliminar

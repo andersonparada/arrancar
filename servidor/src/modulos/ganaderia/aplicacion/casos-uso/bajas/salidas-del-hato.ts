@@ -70,7 +70,10 @@ export class SalidasDelHato {
   async registrar(operador: Operador, salida: SalidaPedida): Promise<SalidaRegistrada> {
     const { repositorio, vida } = this.dependencias;
     const animal = await this.animalQueSale(salida);
-    const autorizacion = await this.retiro.revisar(operador, salida);
+    const autorizacion = await this.retiro.revisar(operador, {
+      ...salida,
+      arete: animal.instantanea().arete ?? null,
+    });
     const baja = Baja.registrar(Identificador.desde(operador.empresaId), datosDeBaja(salida), autorizacion !== null);
     await repositorio.agregar(baja);
     await vida.darDeBaja({ animalId: salida.animalId, bajaId: baja.id.valor, fecha: salida.fecha });

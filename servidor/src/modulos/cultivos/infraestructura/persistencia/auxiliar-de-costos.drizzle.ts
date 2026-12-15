@@ -1,11 +1,12 @@
-import { asc, eq, sql } from 'drizzle-orm';
+import { and, asc, eq, sql } from 'drizzle-orm';
 import { RecursoNoEncontrado } from '../../../core/compartido/aplicacion/errores.js';
 import { aCentavos, deCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
-import type { CostoDelCicloDto, CostosDelAuxiliarDto } from '../../aplicacion/dto/labor.dto.js';
+import type { CostoDelCicloDto, CostosDelAuxiliarDto, TrasladoDelCicloDto } from '../../aplicacion/dto/labor.dto.js';
 import type { AuxiliarDeCostos, FilaNuevaDelAuxiliar } from '../../aplicacion/puertos/labores.js';
 import { ciclos } from './ciclos.tablas.js';
 import { costosDelCiclo, ORIGENES_DE_CARGO, type OrigenDeCosto } from './costos-del-ciclo.tablas.js';
+import { trasladosDelCiclo } from './traslados-del-ciclo.drizzle.js';
 import { GuardasDeDivision } from './guardas-de-division.drizzle.js';
 import { rubros } from './rubros.tablas.js';
 
@@ -14,13 +15,16 @@ export class AuxiliarDeCostosDrizzle implements AuxiliarDeCostos {
   private readonly guardas = new GuardasDeDivision();
 
   async agregar(fila: FilaNuevaDelAuxiliar): Promise<void> {
-    await this.guardas.comprobar(fila);
-    await transaccionEnCurso()
+    const fechaDelHecho = fila.fechaDelHecho ?? (await this.fechaDelHechoDe(fila));
+    await this.guardas.comprobar({ ...fila, fechaDelHecho });
+    const bd = transaccionEnCurso();
+    const [nueva] = await bd
       .insert(costosDelCiclo)
       .values({
         cicloId: fila.cicloId,
         localidadId: fila.localidadId,
         fecha: fila.fecha,
+        fechaDelHecho,
         rubroId: fila.rubroId,
         origen: fila.origen as OrigenDeCosto,
         origenId: fila.origenId,
@@ -28,7 +32,29 @@ export class AuxiliarDeCostosDrizzle implements AuxiliarDeCostos {
         esReversa: fila.esReversa,
         parcelaId: fila.parcelaId,
         empresaId: fila.empresaId,
-      });
+      })
+      .returning({ id: costosDelCiclo.id });
+    // Un cargo con fecha anterior a una división se reparte entre sus ciclos (CU-6e); la función ignora lo demás.
+    if (nueva && fila.origen !== 'traslado_entre_ciclos')
+      await bd.execute(sql`select cultivos.repartir_costo_tardio(${nueva.id}::uuid)`);
+  }
+
+  /** La de la fila, o en una reversa la de su fila original (mismo origen, registro y ciclo): CU-6e §1. */
+  private async fechaDelHechoDe(fila: FilaNuevaDelAuxiliar): Promise<string> {
+    if (!fila.esReversa) return fila.fecha;
+    const [original] = await transaccionEnCurso()
+      .select({ fechaDelHecho: costosDelCiclo.fechaDelHecho })
+      .from(costosDelCiclo)
+      .where(
+        and(
+          eq(costosDelCiclo.cicloId, fila.cicloId),
+          eq(costosDelCiclo.origen, fila.origen as OrigenDeCosto),
+          eq(costosDelCiclo.origenId, fila.origenId),
+          eq(costosDelCiclo.esReversa, false),
+        ),
+      );
+    if (!original) throw new Error(`La reversa de ${fila.origen} ${fila.origenId} no encontró su fila original.`);
+    return original.fechaDelHecho;
   }
 
   async deCiclo(cicloId: string): Promise<CostosDelAuxiliarDto> {
@@ -40,10 +66,14 @@ export class AuxiliarDeCostosDrizzle implements AuxiliarDeCostos {
       .leftJoin(rubros, eq(costosDelCiclo.rubroId, rubros.id))
       .where(eq(costosDelCiclo.cicloId, cicloId))
       .orderBy(asc(costosDelCiclo.fecha), asc(costosDelCiclo.creadoEn));
+    const idsDeTraslado = filas
+      .filter(({ fila }) => fila.origen === 'traslado_entre_ciclos')
+      .map(({ fila }) => fila.origenId);
+    const traslados = await trasladosDelCiclo(cicloId, idsDeTraslado);
     return {
       cicloId,
       costoReal: deCentavos(costoRealDe(filas.map((f) => f.fila))),
-      filas: filas.map(({ fila, rubroNombre }) => aDto(fila, rubroNombre)),
+      filas: filas.map(({ fila, rubroNombre }) => aDto(fila, rubroNombre, traslados.get(fila.origenId) ?? null)),
     };
   }
 
@@ -66,7 +96,24 @@ function costoRealDe(filas: ReadonlyArray<typeof costosDelCiclo.$inferSelect>): 
   return filas.filter((fila) => cargos.includes(fila.origen)).reduce((suma, fila) => suma + aCentavos(fila.monto), 0);
 }
 
-function aDto(fila: typeof costosDelCiclo.$inferSelect, rubroNombre: string | null): CostoDelCicloDto {
-  const { id, fecha, origen, origenId, rubroId, parcelaId, monto, esReversa } = fila;
-  return { id, fecha, origen, origenId, rubroId, rubroNombre, parcelaId, monto, esReversa };
+function aDto(
+  fila: typeof costosDelCiclo.$inferSelect,
+  rubroNombre: string | null,
+  traslado: TrasladoDelCicloDto | null,
+): CostoDelCicloDto {
+  const { id, fecha, fechaDelHecho, origen, origenId, rubroId, parcelaId, monto, esReversa } = fila;
+  const esTraslado = origen === 'traslado_entre_ciclos';
+  return {
+    id,
+    fecha,
+    fechaDelHecho,
+    origen,
+    origenId,
+    rubroId,
+    rubroNombre,
+    parcelaId,
+    monto,
+    esReversa,
+    traslado: esTraslado ? traslado : null,
+  };
 }
