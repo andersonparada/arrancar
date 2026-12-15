@@ -55,14 +55,20 @@ describe('tablas que solo se agregan (sin update ni delete)', () => {
 });
 
 describe('tablas que no se borran y solo cambian en lo permitido', () => {
-  it.each(['labores', 'aplicaciones', 'asignaciones', 'repartos', 'divisiones_de_ciclo', 'ciclos', 'plantaciones'])(
-    '%s no admite delete',
-    async (tabla) => {
-      expect(await tiene(tabla, 'INSERT')).toBe(true);
-      expect(await tiene(tabla, 'DELETE')).toBe(false);
-      expect(await tiene(tabla, 'UPDATE')).toBe(false);
-    },
-  );
+  it.each([
+    'labores',
+    'aplicaciones',
+    'asignaciones',
+    'repartos',
+    'divisiones_de_ciclo',
+    'cargos_por_depreciacion',
+    'ciclos',
+    'plantaciones',
+  ])('%s no admite delete', async (tabla) => {
+    expect(await tiene(tabla, 'INSERT')).toBe(true);
+    expect(await tiene(tabla, 'DELETE')).toBe(false);
+    expect(await tiene(tabla, 'UPDATE')).toBe(false);
+  });
 
   it('una labor solo cambia en las columnas de la anulación', async () => {
     expect(await puedeActualizarColumna('labores', 'estado')).toBe(true);
@@ -100,6 +106,14 @@ describe('tablas que no se borran y solo cambian en lo permitido', () => {
     expect(await puedeActualizarColumna('repartos', 'motivo_de_anulacion')).toBe(true);
     for (const columna of ['monto', 'monto_no_absorbido', 'mes', 'fecha', 'localidad_id', 'de_cierre']) {
       expect(await puedeActualizarColumna('repartos', columna), columna).toBe(false);
+    }
+  });
+
+  it('un cargo por depreciación solo cambia en las columnas de la anulación', async () => {
+    expect(await puedeActualizarColumna('cargos_por_depreciacion', 'estado')).toBe(true);
+    expect(await puedeActualizarColumna('cargos_por_depreciacion', 'motivo_de_anulacion')).toBe(true);
+    for (const columna of ['monto', 'mes', 'fecha', 'activo_fijo_id', 'ciclo_id', 'localidad_id', 'forma']) {
+      expect(await puedeActualizarColumna('cargos_por_depreciacion', columna), columna).toBe(false);
     }
   });
 
@@ -142,6 +156,7 @@ const TABLAS_RESTRINGIDAS = [
   'lineas_de_reparto',
   'divisiones_de_ciclo',
   'renglones_de_division',
+  'cargos_por_depreciacion',
   'renglones_de_aplicacion',
   'recalculos_de_insumos',
   'ciclos',

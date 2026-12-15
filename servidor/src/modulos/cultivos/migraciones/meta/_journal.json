@@ -141,6 +141,20 @@
       "when": 1797292563286,
       "tag": "0019_cu5d_cambio_de_contrato",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1797292880018,
+      "tag": "0020_cu6b_cargos_por_depreciacion",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1797292884509,
+      "tag": "0021_cu6b_funciones",
+      "breakpoints": true
     }
   ]
 }

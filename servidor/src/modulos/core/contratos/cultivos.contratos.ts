@@ -117,8 +117,31 @@ export interface DatosDeRentaEnEspecie extends Omit<BaseDeEventoDeCultivos, 'cic
   montoCentavos: number;
 }
 
+/**
+ * La depreciación de un mes de un activo de Activos fijos que se cargó a un ciclo (la campaña de su plantación o el
+ * ciclo de un activo dedicado) o a la bolsa común. Contabilidad reclasifica el gasto de depreciación de la clase del
+ * activo a «en proceso» o «en formación», o a `costos_agricolas_por_distribuir` si va a la bolsa (§9.3).
+ */
+export interface DatosDeDepreciacionCargada extends Omit<
+  BaseDeEventoDeCultivos,
+  'cicloId' | 'cultivoId' | 'claseDeCiclo'
+> {
+  cicloId: string | null;
+  cultivoId: string | null;
+  claseDeCiclo: string | null;
+  cargoId: string;
+  activoFijoId: string;
+  claseDeActivoId: string;
+  aBolsa: boolean;
+  montoCentavos: number;
+}
+
 declare module '../eventos/bus-eventos.js' {
   interface EventosDominio {
+    /** La depreciación de un mes de un activo se cargó a un ciclo o a la bolsa común. */
+    'cultivos.depreciacion_cargada': DatosDeDepreciacionCargada;
+    /** Se anuló el cargo por depreciación: compensa a `depreciacion_cargada`. */
+    'cultivos.cargo_de_depreciacion_anulado': DatosDeDepreciacionCargada;
     /** Se asignó un costo del libro o de Bancos a un ciclo o a la bolsa común. */
     'cultivos.costo_asignado': DatosDeCostoAsignado;
     /** Se repartió la bolsa común de una localidad en un mes: una parte a cada ciclo y lo no absorbido, a gasto. */
