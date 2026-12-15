@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { armarIndicadoresDelHato, type HembraParaIndicadores } from './indicadores-del-hato.js';
 
 const hembra = (id: string, cambios: Partial<HembraParaIndicadores> = {}): HembraParaIndicadores => ({
-  ...{ id, especie: 'bovino', categoria: 'vaca', fechaDeNacimiento: '2022-01-01' },
+  ...{ id, especie: 'bovino', categoria: 'vaca', fechaDeNacimiento: '2022-01-01', localidadIds: ['f1'] },
   ...{ servicios: [], diagnosticos: [], partos: [], lactancias: [] },
   ...cambios,
 });

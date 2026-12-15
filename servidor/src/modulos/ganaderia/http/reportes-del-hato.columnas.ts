@@ -112,15 +112,21 @@ const carga: ExcelDeReporte<CargaAnimalDto> = {
   nombre: 'Carga animal',
   archivo: 'carga-animal',
   columnas: [
-    ...[texto('finca', 'Finca'), texto('potrero', 'Potrero'), entero('cabezas', 'Cabezas')],
+    ...[texto('finca', 'Finca'), texto('potrero', 'Potrero'), texto('especies', 'Especies')],
+    entero('cabezas', 'Cabezas'),
     ...[decimal('unidadesAnimal', 'Unidades animal'), decimal('superficieUtilM2', 'Superficie útil (m²)')],
     ...[decimal('cargaUaPorHa', 'UA por hectárea'), decimal('capacidadUa', 'Capacidad (UA)')],
   ],
   filas: (datos) =>
     conNotaDeAlcance(
       datos.fincas.flatMap((finca) => [
-        ...finca.potreros.map((p) => ({ ...p, finca: finca.localidadNombre, potrero: `${p.codigo} ${p.nombre}` })),
-        { ...finca, finca: finca.localidadNombre, potrero: 'TOTAL DE LA FINCA' },
+        ...finca.potreros.map((p) => ({
+          ...p,
+          finca: finca.localidadNombre,
+          potrero: `${p.codigo} ${p.nombre}`,
+          especies: p.especies.join(', '),
+        })),
+        { ...finca, finca: finca.localidadNombre, potrero: 'TOTAL DE LA FINCA', especies: finca.especies.join(', ') },
       ]),
       datos.soloFincasAsignadas,
       'finca',

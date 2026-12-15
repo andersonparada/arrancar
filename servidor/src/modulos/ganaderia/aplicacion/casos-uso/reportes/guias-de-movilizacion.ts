@@ -1,5 +1,5 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
-import { exigirPeriodo } from '../../../dominio/errores-de-reportes.js';
+import { exigirListaCompleta, exigirPeriodo } from '../../../dominio/errores-de-reportes.js';
 import { fincasDelReporte, type DependenciasDeReportes, type ReporteDeGanaderia } from './dependencias-de-reportes.js';
 
 export interface FiltroDeGuias {
@@ -57,7 +57,8 @@ export class GuiasDeMovilizacionReporte implements ReporteDeGanaderia<FiltroDeGu
   }
 
   private async compras({ sinGuia, ...filtro }: FiltroDeGuias): Promise<FilaDeGuiaDto[]> {
-    const compras = await this.dependencias.compras.listar({ ...filtro, estado: 'vigente', limite: MAXIMO_POR_CLASE });
+    const pedido = { ...filtro, estado: 'vigente' as const, limite: MAXIMO_POR_CLASE + 1 };
+    const compras = exigirListaCompleta(await this.dependencias.compras.listar(pedido), MAXIMO_POR_CLASE, 'compras');
     return compras.map((c) => ({
       ...{ origen: 'compra' as const, referenciaId: c.id, numero: numeroDe(c.anioDeNumero, c.numero), fecha: c.fecha },
       ...{ cabezas: c.cabezas, guiaDeMovilizacion: c.guiaDeMovilizacion, fechaDeLaGuia: c.fechaDeLaGuia },
@@ -66,7 +67,8 @@ export class GuiasDeMovilizacionReporte implements ReporteDeGanaderia<FiltroDeGu
   }
 
   private async ventas({ sinGuia, ...filtro }: FiltroDeGuias): Promise<FilaDeGuiaDto[]> {
-    const ventas = await this.dependencias.ventas.listar({ ...filtro, estado: 'vigente', limite: MAXIMO_POR_CLASE });
+    const pedido = { ...filtro, estado: 'vigente' as const, limite: MAXIMO_POR_CLASE + 1 };
+    const ventas = exigirListaCompleta(await this.dependencias.ventas.listar(pedido), MAXIMO_POR_CLASE, 'ventas');
     return ventas.map((v) => ({
       ...{ origen: 'venta' as const, referenciaId: v.id, numero: numeroDe(v.anioDeNumero, v.numero), fecha: v.fecha },
       ...{ cabezas: v.cabezas, guiaDeMovilizacion: v.guiaDeMovilizacion, fechaDeLaGuia: v.fechaDeLaGuia },

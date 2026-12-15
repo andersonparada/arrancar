@@ -19,7 +19,7 @@ export const esquemaFiltroDeMovimiento = z.object({ ...periodo, localidadId: fin
 
 export const esquemaFiltroDeExistencias = z.object({ ...aFecha, localidadId: finca, especie });
 
-export const esquemaFiltroDeCarga = z.object({ ...aFecha, localidadId: finca });
+export const esquemaFiltroDeCarga = z.object({ ...aFecha, localidadId: finca, especie });
 
 export const esquemaFiltroDeRetiros = z.object({ ...aFecha, localidadId: finca });
 

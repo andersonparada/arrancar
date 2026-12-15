@@ -1,5 +1,5 @@
 import type { FaltanteDelConteoDto } from '../dto/conteo.dto.js';
-import type { CorteDeCabezas, MovimientoDeCabezas } from '../../dominio/cabezas-del-hato.js';
+import type { CabezasDePotrero, CorteDeCabezas, MovimientoDeCabezas } from '../../dominio/cabezas-del-hato.js';
 import type { FilaDeCabezas } from '../../dominio/diferencias-de-conteo.js';
 import type { CorteDeExistencias } from '../../dominio/existencias-del-hato.js';
 
@@ -22,4 +22,9 @@ export interface CabezasDelHato {
   cortesEn(fecha: string): Promise<CorteDeCabezas[]>;
   /** Lo que entró y salió de cada finca entre las dos fechas (incluidas), de todas las fincas de la empresa. */
   movimientosEntre(desde: string, hasta: string): Promise<MovimientoDeCabezas[]>;
+  /**
+   * Las cabezas en potreros de **todas** las fincas al final de `fecha`, por potrero, especie y categoría de ese día, con su
+   * peso. Es la fuente de la carga animal; quien la usa deja las fincas que el operador ve.
+   */
+  cabezasPorPotreroEn(fecha: string): Promise<CabezasDePotrero[]>;
 }

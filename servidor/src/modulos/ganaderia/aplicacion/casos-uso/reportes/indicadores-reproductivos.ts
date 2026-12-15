@@ -24,9 +24,9 @@ export class IndicadoresReproductivosReporte implements ReporteDeGanaderia<
     const { unidadDeTrabajo, consultas } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
       exigirPeriodo(filtro.desde, filtro.hasta);
-      if (filtro.localidadId) await fincasDelReporte(this.dependencias, filtro.localidadId);
-      const hembras = await consultas.hembrasParaIndicadores(
-        filtro.localidadId ? { localidadId: filtro.localidadId } : {},
+      const fincas = await fincasDelReporte(this.dependencias, filtro.localidadId);
+      const hembras = (await consultas.hembrasParaIndicadores(filtro)).filter((hembra) =>
+        hembra.localidadIds.some((id) => fincas.has(id)),
       );
       return {
         ...armarIndicadoresDelHato({ hembras, desde: filtro.desde, hasta: filtro.hasta }),

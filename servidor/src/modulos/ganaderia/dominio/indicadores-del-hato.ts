@@ -7,12 +7,14 @@ import {
 } from './indicadores-reproductivos.js';
 import type { TipoDeParto } from './reglas-del-parto.js';
 
-/** La historia reproductiva de una hembra del hato, en bruto: de aquí salen los indicadores del hato. */
+/** La historia reproductiva de una hembra que estuvo en el hato en el período, en bruto: de aquí salen los indicadores del hato. */
 export interface HembraParaIndicadores {
   id: string;
   especie: Especie;
   categoria: string;
   fechaDeNacimiento: string | null;
+  /** Las fincas donde estuvo en el período. */
+  localidadIds: string[];
   servicios: string[];
   diagnosticos: DiagnosticoParaIndicadores[];
   /** Solo los partos vigentes. */

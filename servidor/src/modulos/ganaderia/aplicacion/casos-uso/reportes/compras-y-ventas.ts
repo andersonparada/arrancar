@@ -1,5 +1,5 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
-import { exigirPeriodo } from '../../../dominio/errores-de-reportes.js';
+import { exigirListaCompleta, exigirPeriodo } from '../../../dominio/errores-de-reportes.js';
 import type { CompraDto } from '../../dto/compra.dto.js';
 import { sinPreciosDeCompra, sinPreciosDeVenta } from '../../dto/precios.js';
 import type { VentaLeida } from '../../puertos/consultas-de-salidas.js';
@@ -24,7 +24,7 @@ export interface ComprasYVentasDto {
   ventasSinDocumentoFiscal: number;
 }
 
-/** Las compras y ventas se leen vigentes, hasta este tope por clase. */
+/** Las compras y ventas se leen vigentes, hasta este tope por clase; con más, el reporte se rechaza. */
 const MAXIMO_POR_CLASE = 2000;
 
 /**
@@ -55,12 +55,14 @@ export class ComprasYVentasReporte implements ReporteDeGanaderia<FiltroDeCompras
   }
 
   private async compras({ terceroId, ...filtro }: FiltroDeComprasYVentas): Promise<CompraDto[]> {
-    const compras = await this.dependencias.compras.listar({ ...filtro, estado: 'vigente', limite: MAXIMO_POR_CLASE });
-    return compras.filter((compra) => !terceroId || compra.proveedorId === terceroId);
+    const pedido = { ...filtro, ...(terceroId ? { proveedorId: terceroId } : {}), estado: 'vigente' as const };
+    const leidas = await this.dependencias.compras.listar({ ...pedido, limite: MAXIMO_POR_CLASE + 1 });
+    return [...exigirListaCompleta(leidas, MAXIMO_POR_CLASE, 'compras')];
   }
 
   private async ventas({ terceroId, ...filtro }: FiltroDeComprasYVentas): Promise<VentaLeida[]> {
-    const leidas = await this.dependencias.ventas.listar({ ...filtro, estado: 'vigente', limite: MAXIMO_POR_CLASE });
-    return leidas.filter((venta) => !terceroId || venta.clienteId === terceroId);
+    const pedido = { ...filtro, ...(terceroId ? { clienteId: terceroId } : {}), estado: 'vigente' as const };
+    const leidas = await this.dependencias.ventas.listar({ ...pedido, limite: MAXIMO_POR_CLASE + 1 });
+    return [...exigirListaCompleta(leidas, MAXIMO_POR_CLASE, 'ventas')];
   }
 }

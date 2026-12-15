@@ -14,7 +14,7 @@ let comprado: string;
 
 const periodo = 'desde=2026-01-01&hasta=2026-12-31';
 const PERMISOS = [
-  ...['ganaderia.reportes.ver', 'ganaderia.reportes.exportar', 'ganaderia.animales.ver'],
+  ...['ganaderia.reportes.ver', 'ganaderia.reportes.exportar', 'ganaderia.animales.ver', 'ganaderia.bajas.ver'],
   ...['empresas.localidades.ver', 'empresas.localidades.crear', 'empresas.tipos-de-localidad.ver'],
 ];
 
@@ -145,6 +145,21 @@ describe('el límite de solicitudes de los reportes', () => {
     for (let i = 0; i < 31; i++) ultimo = (await limitado.get(`${RUTA}/existencias?fecha=2026-11-01`)).estado;
 
     expect(ultimo).toBe(429);
+  });
+
+  it('mortalidad, ganado ajeno, indicadores, ganancia de peso y carga animal cuentan en el mismo límite de 30', async () => {
+    const limitado = await crearUsuarioConPermisos(entorno, cuenta, {
+      nombres: 'Muy C',
+      apellidos: 'Insistente',
+      permisos: PERMISOS,
+    });
+    const rutas = ['mortalidad', 'ganado-ajeno', 'indicadores-reproductivos', 'ganancia-de-peso'];
+    const consultas = [...rutas.map((ruta) => `${ruta}?${periodo}`), 'carga-animal?fecha=2026-11-01'];
+    const estados: number[] = [];
+    for (let i = 0; i < 31; i++) estados.push((await limitado.get(`${RUTA}/${consultas[i % 5]}`)).estado);
+
+    expect(estados.slice(0, 30)).not.toContain(429);
+    expect(estados[30]).toBe(429);
   });
 
   it('la exportación 11 en un minuto recibe 429', async () => {

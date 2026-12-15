@@ -1,6 +1,6 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { avanceDelLote } from '../../../dominio/avance-de-peso.js';
-import { exigirPeriodo } from '../../../dominio/errores-de-reportes.js';
+import { exigirListaCompleta, exigirPeriodo } from '../../../dominio/errores-de-reportes.js';
 import { gananciaPorAnimal, type GananciaDelAnimal } from '../../../dominio/ganancia-de-peso.js';
 import type { LoteEnListaDto } from '../../dto/lote.dto.js';
 import type { DependenciasDeReportes, ReporteDeGanaderia } from './dependencias-de-reportes.js';
@@ -21,6 +21,9 @@ export interface GananciaDePesoDto {
   lotes: LoteEnListaDto[];
 }
 
+/** Con más pesajes que esto el reporte se rechaza (pida un lote, una categoría o un período más corto). */
+const MAXIMO_DE_PESAJES = 20000;
+
 /** Reporte «Ganancia de peso» (§13): ganancia diaria por animal y por lote, y avance de los planes de levante. */
 export class GananciaDePesoReporte implements ReporteDeGanaderia<FiltroDeGananciaDePeso, GananciaDePesoDto> {
   constructor(private readonly dependencias: DependenciasDeReportes) {}
@@ -29,7 +32,8 @@ export class GananciaDePesoReporte implements ReporteDeGanaderia<FiltroDeGananci
     const { unidadDeTrabajo, consultas } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
       exigirPeriodo(filtro.desde, filtro.hasta);
-      const pesajes = await consultas.pesajesDelPeriodo({ ...filtro });
+      const leidos = await consultas.pesajesDelPeriodo({ ...filtro, limite: MAXIMO_DE_PESAJES + 1 });
+      const pesajes = exigirListaCompleta(leidos, MAXIMO_DE_PESAJES, 'pesajes');
       return {
         desde: filtro.desde,
         hasta: filtro.hasta,

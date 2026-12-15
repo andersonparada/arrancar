@@ -7,7 +7,7 @@ import type {
   FiltroDeConteos,
 } from '../aplicacion/dto/conteo.dto.js';
 import type { CabezasDelHato } from '../aplicacion/puertos/cabezas-del-hato.js';
-import type { CorteDeCabezas, MovimientoDeCabezas } from '../dominio/cabezas-del-hato.js';
+import type { CabezasDePotrero, CorteDeCabezas, MovimientoDeCabezas } from '../dominio/cabezas-del-hato.js';
 import type { CorteDeExistencias } from '../dominio/existencias-del-hato.js';
 import type { ConsultasConteos } from '../aplicacion/puertos/consultas-conteos.js';
 import type { ParcelasDeGanaderia, PotreroEnFecha } from '../aplicacion/puertos/parcelas-de-ganaderia.js';
@@ -144,6 +144,13 @@ export class CabezasDelHatoFijas implements CabezasDelHato {
 
   async movimientosEntre(): Promise<MovimientoDeCabezas[]> {
     return [];
+  }
+
+  /** Lo que devuelve `cabezasPorPotreroEn`. */
+  porPotrero: CabezasDePotrero[] = [];
+
+  async cabezasPorPotreroEn(): Promise<CabezasDePotrero[]> {
+    return this.porPotrero;
   }
 }
 

@@ -10,13 +10,10 @@ import type { TenenciaDeEstablecimiento } from '../../dominio/establecimiento.js
 import type { PesajeParaGanancia } from '../../dominio/ganancia-de-peso.js';
 import type { HembraParaIndicadores } from '../../dominio/indicadores-del-hato.js';
 import { animales } from './animales.tablas.js';
-import { hembrasConHistoria } from './hembras-para-indicadores.drizzle.js';
+import { hembrasDelPeriodo } from './hembras-para-indicadores.drizzle.js';
 import { establecimientos } from './establecimientos.tablas.js';
 import { lotes } from './lotes.tablas.js';
 import { pesajes } from './pesajes.tablas.js';
-
-/** El tope de pesajes que un reporte lee: con más, conviene pedirlo por lote o en rangos más cortos. */
-const MAXIMO_DE_PESAJES = 20000;
 
 const columnasDePesaje = {
   animalId: pesajes.animalId,
@@ -74,6 +71,7 @@ export class ConsultasDeReportesDrizzle implements ConsultasDeReportes {
     hasta,
     loteId,
     categoria,
+    limite,
   }: FiltroDePesajesParaGanancia): Promise<PesajeParaGanancia[]> {
     const filas = await transaccionEnCurso()
       .select(columnasDePesaje)
@@ -90,11 +88,11 @@ export class ConsultasDeReportesDrizzle implements ConsultasDeReportes {
         ),
       )
       .orderBy(asc(pesajes.fecha))
-      .limit(MAXIMO_DE_PESAJES);
+      .limit(limite);
     return filas.map((fila) => ({ ...fila, pesoKg: Number(fila.pesoKg) }));
   }
 
-  hembrasParaIndicadores(filtro: { localidadId?: string }): Promise<HembraParaIndicadores[]> {
-    return hembrasConHistoria(filtro);
+  hembrasParaIndicadores(periodo: { desde: string; hasta: string }): Promise<HembraParaIndicadores[]> {
+    return hembrasDelPeriodo(periodo);
   }
 }

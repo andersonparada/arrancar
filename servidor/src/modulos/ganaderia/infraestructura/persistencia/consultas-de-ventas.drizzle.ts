@@ -46,24 +46,25 @@ const sinDocumentoQueValga = (hoy: string) =>
     lt(ventas.fecha, hoy),
   );
 
+const condiciones = ({ localidadId, estado, desde, hasta, clienteId, sinDocumento, hoy }: FiltroDeVentas) =>
+  and(
+    localidadId ? eq(ventas.localidadId, localidadId) : undefined,
+    estado ? eq(ventas.estado, estado) : undefined,
+    desde ? gte(ventas.fecha, desde) : undefined,
+    hasta ? lte(ventas.fecha, hasta) : undefined,
+    clienteId ? eq(ventas.clienteId, clienteId) : undefined,
+    sinDocumento && hoy ? sinDocumentoQueValga(hoy) : undefined,
+  );
+
 /** Lee las ventas que la RLS deja ver (empresa y fincas del operador). */
 export class ConsultasVentasDrizzle implements ConsultasVentas {
   async listar(filtro: FiltroDeVentas): Promise<VentaLeida[]> {
-    const { localidadId, estado, desde, hasta, sinDocumento, hoy, limite } = filtro;
     const filas = await transaccionEnCurso()
       .select(columnas)
       .from(ventas)
-      .where(
-        and(
-          localidadId ? eq(ventas.localidadId, localidadId) : undefined,
-          estado ? eq(ventas.estado, estado) : undefined,
-          desde ? gte(ventas.fecha, desde) : undefined,
-          hasta ? lte(ventas.fecha, hasta) : undefined,
-          sinDocumento && hoy ? sinDocumentoQueValga(hoy) : undefined,
-        ),
-      )
+      .where(condiciones(filtro))
       .orderBy(desc(ventas.fecha), desc(ventas.anioDeNumero), desc(ventas.numero))
-      .limit(limite ?? 500);
+      .limit(filtro.limite ?? 500);
     return filas.map(aDto);
   }
 

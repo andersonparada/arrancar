@@ -132,8 +132,20 @@ const leche: ExcelDeReporte<BalanceDeLeche> = {
 
 type LineaDeKardex = { fecha: string; clase: string; detalle: string };
 
+const delaCompra = ({ compra }: KardexDelAnimalDto): LineaDeKardex[] =>
+  compra
+    ? [
+        {
+          fecha: compra.compra.fecha,
+          clase: 'Compra',
+          detalle: `${compra.compra.numero}/${compra.compra.anioDeNumero} a ${compra.compra.proveedor}: ${compra.lineas.length} línea(s) del libro, ${compra.documentos.length} documento(s)`,
+        },
+      ]
+    : [];
+
 const delAnimal = (datos: KardexDelAnimalDto): LineaDeKardex[] => [
   { fecha: datos.ficha.fechaDeAlta, clase: 'Alta', detalle: legible(datos.ficha.origen) },
+  ...delaCompra(datos),
   ...datos.ficha.categorias.map((c) => ({
     ...{ fecha: c.desde, clase: 'Categoría', detalle: `${legible(c.categoria)} (${legible(c.proposito)})` },
   })),

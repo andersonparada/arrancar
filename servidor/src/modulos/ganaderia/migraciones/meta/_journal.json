@@ -162,6 +162,13 @@
       "when": 1797348123714,
       "tag": "0022_gan11_revision_de_cierre",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1797351083210,
+      "tag": "0023_gan11_correcciones_de_reportes",
+      "breakpoints": true
     }
   ]
 }

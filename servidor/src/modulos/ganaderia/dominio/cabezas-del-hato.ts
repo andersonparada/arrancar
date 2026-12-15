@@ -10,6 +10,17 @@ export interface CorteDeCabezas {
   cabezas: number;
 }
 
+/** Las cabezas de una especie y categoría en un potrero al final de un día, con el peso promedio de las que se pesaron. */
+export interface CabezasDePotrero {
+  localidadId: string;
+  parcelaId: string;
+  especie: Especie;
+  categoria: string;
+  cabezas: number;
+  /** El promedio del último pesaje (hasta ese día) de estas cabezas; nulo si no se pesaron (la carga usa el peso típico). */
+  pesoKg: number | null;
+}
+
 /** Las clases de movimiento que cambian las cabezas de una finca (`diseno-ganaderia.md` §13 y §22.4). */
 export const TIPOS_DE_MOVIMIENTO = [
   ...['nacimiento', 'compra', 'otra_alta'],

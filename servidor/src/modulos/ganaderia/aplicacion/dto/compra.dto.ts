@@ -103,4 +103,5 @@ export interface FiltroDeCompras {
   estado?: EstadoDeRegistro;
   desde?: string;
   hasta?: string;
+  proveedorId?: string;
 }

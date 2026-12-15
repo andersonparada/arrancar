@@ -37,7 +37,7 @@ const aDto = ({ anuladoEn, ...resto }: Fila, lineasDelLibro: number): CompraDto 
 
 /** Lee las compras que la RLS deja ver (empresa y fincas del operador). */
 export class ConsultasComprasDrizzle implements ConsultasCompras {
-  async listar({ localidadId, estado, desde, hasta, limite }: FiltroDeCompras): Promise<CompraDto[]> {
+  async listar({ localidadId, estado, desde, hasta, proveedorId, limite }: FiltroDeCompras): Promise<CompraDto[]> {
     const filas = await transaccionEnCurso()
       .select(columnas)
       .from(compras)
@@ -47,6 +47,7 @@ export class ConsultasComprasDrizzle implements ConsultasCompras {
           estado ? eq(compras.estado, estado) : undefined,
           desde ? gte(compras.fecha, desde) : undefined,
           hasta ? lte(compras.fecha, hasta) : undefined,
+          proveedorId ? eq(compras.proveedorId, proveedorId) : undefined,
         ),
       )
       .orderBy(desc(compras.fecha), desc(compras.anioDeNumero), desc(compras.numero))
@@ -85,6 +86,14 @@ export class ConsultasComprasDrizzle implements ConsultasCompras {
       .from(animales)
       .where(eq(animales.compraId, compraId));
     return filas.map((f) => f.id);
+  }
+
+  async compraDelAnimal(animalId: string): Promise<string | null> {
+    const [fila] = await transaccionEnCurso()
+      .select({ compraId: animales.compraId })
+      .from(animales)
+      .where(eq(animales.id, animalId));
+    return fila?.compraId ?? null;
   }
 
   private async contarLineas(compraId: string): Promise<number> {

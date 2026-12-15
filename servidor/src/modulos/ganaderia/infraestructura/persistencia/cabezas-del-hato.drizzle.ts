@@ -2,7 +2,7 @@ import { sql, type SQL } from 'drizzle-orm';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type { FaltanteDelConteoDto } from '../../aplicacion/dto/conteo.dto.js';
 import type { CabezasDelHato } from '../../aplicacion/puertos/cabezas-del-hato.js';
-import type { CorteDeCabezas, MovimientoDeCabezas } from '../../dominio/cabezas-del-hato.js';
+import type { CabezasDePotrero, CorteDeCabezas, MovimientoDeCabezas } from '../../dominio/cabezas-del-hato.js';
 import type { FilaDeCabezas } from '../../dominio/diferencias-de-conteo.js';
 import type { CorteDeExistencias } from '../../dominio/existencias-del-hato.js';
 
@@ -48,6 +48,15 @@ type FilaDeMovimientoSql = Omit<FilaDeExistenciasSql, 'proposito' | 'porcentaje_
   tipo: string;
   fecha: string;
   causa: string | null;
+};
+
+type FilaDePotreroSql = {
+  localidad_id: string;
+  parcela_id: string;
+  especie: string;
+  categoria: string;
+  cabezas: number;
+  peso_kg: string | null;
 };
 
 /**
@@ -128,6 +137,20 @@ export class CabezasDelHatoDrizzle implements CabezasDelHato {
       causa: fila.causa,
       loteId: null,
       cabezas: fila.cabezas,
+    }));
+  }
+
+  async cabezasPorPotreroEn(fecha: string): Promise<CabezasDePotrero[]> {
+    const { rows } = await transaccionEnCurso().execute<FilaDePotreroSql>(
+      sql`select * from ganaderia.hato_por_potrero_en_fecha(${fecha}::date)`,
+    );
+    return rows.map((fila) => ({
+      localidadId: fila.localidad_id,
+      parcelaId: fila.parcela_id,
+      especie: fila.especie as CabezasDePotrero['especie'],
+      categoria: fila.categoria,
+      cabezas: fila.cabezas,
+      pesoKg: fila.peso_kg === null ? null : Number(fila.peso_kg),
     }));
   }
 }
