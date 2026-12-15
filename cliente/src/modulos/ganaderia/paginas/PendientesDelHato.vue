@@ -5,6 +5,8 @@ import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
 import SeccionDePendientes from '../componentes/reproduccion/SeccionDePendientes.vue';
+import CierreSugerido from '../componentes/cierre/CierreSugerido.vue';
+import PendientesDeSalidas from '../componentes/salidas/PendientesDeSalidas.vue';
 import VentanaDeArete from '../componentes/reproduccion/VentanaDeArete.vue';
 import VentanasDeReproduccion from '../componentes/reproduccion/VentanasDeReproduccion.vue';
 import { usarPendientes } from '../composables/reproduccion/usar-pendientes';
@@ -91,6 +93,8 @@ const ventana = VENTANAS_GANADERIA.pendientes;
       </SeccionDePendientes>
     </template>
 
+    <PendientesDeSalidas />
+    <CierreSugerido />
     <SeccionDePendientes
       v-if="sesion.puede('ganaderia.sanidad.ver')"
       titulo="En retiro"

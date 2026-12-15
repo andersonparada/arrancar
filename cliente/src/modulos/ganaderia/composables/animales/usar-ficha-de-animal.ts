@@ -107,6 +107,8 @@ export function usarFichaDeAnimal(animalId: string) {
     recargar: cargar,
     /** Abre «Mover» con este animal ya marcado. */
     mover: () => router.push({ name: 'ganaderia.mover', query: { animalId } }),
+    vender: () => router.push({ name: 'ganaderia.ventas.nueva', query: { animalId } }),
+    darDeBaja: () => router.push({ name: 'ganaderia.bajas.nueva', query: { animalId } }),
     cargando,
     eventos: computed(() => (ficha.value ? lineaDeTiempo(ficha.value) : [])),
     reclasificacion: usarReclasificacion(actual, cargar),

@@ -58,6 +58,7 @@ export const RESTRICCIONES_DE_PLANILLA: Readonly<Record<string, RestriccionDePri
   'planilla.planillas': null,
   'planilla.novedades': null,
   'planilla.recibos': null,
+  'planilla.saldos_iniciales': null,
   /** Quien intervino queda anotado: solo se agrega y se quita en borrador o calculada (el disparador lo exige). */
   'planilla.intervinientes_de_planilla': { sin: ['update'] },
   /** Se reescriben al recalcular (`delete` + `insert` en borrador); el disparador protege las de una planilla aprobada. */
@@ -65,6 +66,32 @@ export const RESTRICCIONES_DE_PLANILLA: Readonly<Record<string, RestriccionDePri
   'planilla.costos_de_recibo': { sin: ['update'] },
   /** Se reescribe al recalcular (`delete` + `insert` en borrador); el disparador protege los de una planilla aprobada. */
   'planilla.computos_de_finiquito': { sin: ['update'] },
+  /** Un pago no se borra: se anula (solo cambian su estado y la fecha y el motivo de la anulación; §5.24, S10). */
+  'planilla.pagos': {
+    sin: ['delete'],
+    actualizarSolo: ['estado', 'fecha_de_anulacion', 'motivo_de_anulacion', 'actualizado_en', 'actualizado_por'],
+  },
+  /** De un recibo pagado solo cambian su vigencia y la entrega que marca el custodio (§5.24). */
+  'planilla.pagos_de_recibos': {
+    sin: ['delete'],
+    actualizarSolo: ['vigente', 'entregado_en', 'entregado_por', 'constancia', 'actualizado_en', 'actualizado_por'],
+  },
+  /** Un retiro no se borra: se liquida o se anula. */
+  'planilla.retiros_de_efectivo': {
+    sin: ['delete'],
+    actualizarSolo: [
+      'estado',
+      'sobrante',
+      'faltante',
+      'motivo_de_faltante',
+      'destino_del_faltante',
+      'movimiento_de_deposito_id',
+      'fecha_de_anulacion',
+      'motivo_de_anulacion',
+      'actualizado_en',
+      'actualizado_por',
+    ],
+  },
   /** Lo respondido a una clave no se reescribe ni se borra. */
   'planilla.operaciones_idempotentes': SOLO_AGREGAR,
 };

@@ -73,6 +73,8 @@ export interface ConsultasDeAprobacion {
   hallazgos(planillaId: string): Promise<ConteoDeHallazgos>;
   /** ¿El usuario ve todos los recibos de la planilla? (la base los cuenta sin limitar por alcance). */
   veTodosLosRecibos(planillaId: string): Promise<boolean>;
+  /** ¿Algún recibo de la planilla tiene un pago vigente? Con pagos no se anula (PL-9). */
+  tienePagosVigentes(planillaId: string): Promise<boolean>;
 }
 
 /** Los cambios que cuentan para quien aprueba (S1): altas, salario, cuenta, novedades de monto y ajustes. */

@@ -2,7 +2,9 @@ import { z } from 'zod';
 import { definirConfiguracion, type DefinicionConfiguracion } from '../core/modulos-sistema/definicion-modulo.js';
 import { configuracionDeAprobacion } from './configuracion-de-aprobacion.js';
 import { configuracionDeFiniquito } from './configuracion-de-finiquito.js';
+import { configuracionDePagos } from './configuracion-de-pagos.js';
 import { configuracionDeImpresion } from './configuracion-de-impresion.js';
+import { configuracionDeLaCarga } from './configuracion-de-la-carga.js';
 
 const NIVELES = ['empresa', 'instalacion'] as const;
 
@@ -120,5 +122,7 @@ export const configuracionDePlanilla: DefinicionConfiguracion[] = [
   }),
   ...configuracionDeAprobacion,
   ...configuracionDeFiniquito,
+  ...configuracionDePagos,
   ...configuracionDeImpresion,
+  ...configuracionDeLaCarga,
 ];

@@ -1,0 +1,119 @@
+<script setup lang="ts">
+import { computed } from 'vue';
+import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
+import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
+import TarjetaBase from '@/modulos/core/componentes/TarjetaBase.vue';
+import { hoyEnIso } from '../../composables/animales/edicion-de-animal';
+import { etiquetaDelDetalle, type EdicionDeBaja } from '../../composables/salidas/edicion-de-baja';
+import {
+  AYUDA_POR_TIPO_DE_BAJA,
+  NOMBRES_DE_CAUSA,
+  NOMBRES_DE_TIPO_DE_BAJA,
+  TIPOS_DE_BAJA_SIN_VENTA,
+} from '../../composables/salidas/textos-de-salidas';
+import SelectorDeAnimal from '../animales/SelectorDeAnimal.vue';
+
+/** Los campos de una baja: qué animal, cómo salió y, según el tipo, la causa y el detalle. */
+const props = defineProps<{
+  errores: Record<string, string>;
+  conCausa: boolean;
+  detalleObligatorio: boolean;
+  unidadDePeso: string;
+}>();
+const edicion = defineModel<EdicionDeBaja>({ required: true });
+const hoy = hoyEnIso();
+
+const tipos = [
+  { valor: null, texto: 'Elija una opción' },
+  ...TIPOS_DE_BAJA_SIN_VENTA.map((valor) => ({ valor, texto: NOMBRES_DE_TIPO_DE_BAJA[valor] })),
+];
+const causas = [
+  { valor: null, texto: 'Elija una opción' },
+  ...Object.entries(NOMBRES_DE_CAUSA)
+    .map(([valor, texto]) => ({ valor, texto }))
+    .sort((a, b) => a.texto.localeCompare(b.texto, 'es')),
+];
+const ayuda = computed(() => (edicion.value.tipo ? AYUDA_POR_TIPO_DE_BAJA[edicion.value.tipo] : undefined));
+const causa = computed({
+  get: () => edicion.value.causa as string | null,
+  set: (valor) => (edicion.value.causa = valor as EdicionDeBaja['causa']),
+});
+const etiquetaDeDetalle = computed(
+  () => etiquetaDelDetalle(edicion.value.tipo) + (props.detalleObligatorio ? '' : ' (opcional)'),
+);
+</script>
+
+<template>
+  <div class="space-y-4">
+    <TarjetaBase>
+      <h2 class="mb-4 font-semibold">Qué animal sale</h2>
+      <SelectorDeAnimal
+        v-model="edicion.animalId"
+        etiqueta="Animal (escriba el arete o el nombre)"
+        :texto-actual="edicion.animalTexto"
+        requerido
+        :error="errores.animalId"
+      />
+      <p class="mt-2 text-sm text-tierra-600 dark:text-tierra-300">
+        Para una venta use «Ventas de ganado»: allí queda el documento y el comprador.
+      </p>
+    </TarjetaBase>
+
+    <TarjetaBase>
+      <h2 class="mb-4 font-semibold">Cómo salió</h2>
+      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <CampoTexto
+          v-model="edicion.fecha"
+          etiqueta="Fecha"
+          tipo="date"
+          :maximo="hoy"
+          requerido
+          :error="errores.fecha"
+        />
+        <CampoSelector
+          v-model="edicion.tipo"
+          etiqueta="Tipo de baja"
+          :opciones="tipos"
+          requerido
+          :error="errores.tipo"
+        />
+        <p v-if="ayuda" class="text-sm text-tierra-600 sm:col-span-2 dark:text-tierra-300" role="status">{{ ayuda }}</p>
+        <CampoSelector
+          v-if="conCausa"
+          v-model="causa"
+          etiqueta="Causa de la muerte"
+          :opciones="causas"
+          requerido
+          :error="errores.causa"
+        />
+        <CampoTexto
+          v-if="edicion.tipo"
+          v-model="edicion.detalleDeCausa"
+          class="sm:col-span-2"
+          :etiqueta="etiquetaDeDetalle"
+          multilinea
+          :requerido="detalleObligatorio"
+          :longitud-maxima="300"
+          contar
+          :error="errores.detalleDeCausa"
+        />
+        <CampoTexto
+          v-model="edicion.peso"
+          :etiqueta="`Peso (${unidadDePeso}, opcional)`"
+          modo-de-entrada="decimal"
+          sin-correccion
+          :error="errores.peso"
+        />
+      </div>
+      <CampoTexto
+        v-model="edicion.observaciones"
+        class="mt-4"
+        etiqueta="Observaciones"
+        multilinea
+        :longitud-maxima="500"
+        contar
+        :error="errores.observaciones"
+      />
+    </TarjetaBase>
+  </div>
+</template>

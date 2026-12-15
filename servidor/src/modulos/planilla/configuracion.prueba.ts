@@ -87,4 +87,20 @@ describe('configuración de Planilla', () => {
       expect(definicion(clave).auditada, clave).toBe(true);
     }
   });
+
+  it('la carga inicial no muestra dinero ni parte la contabilidad por persona sin que nadie lo pida, y los cambios dejan motivo', () => {
+    const montos = definicion('planilla.carga_inicial.montos_en_revision');
+    const detalle = definicion('planilla.contabilidad.detalle_de_provisiones');
+    const tope = definicion('planilla.carga_inicial.tope_de_dias_de_vacaciones');
+
+    expect([montos.predeterminado, detalle.predeterminado, tope.predeterminado]).toEqual([
+      'ninguno',
+      'por_trabajador',
+      30,
+    ]);
+    expect([montos.auditada, detalle.auditada]).toEqual([true, true]);
+    expect(montos.esquema.safeParse('por_persona').success).toBe(false);
+    expect(detalle.esquema.safeParse('por_rol').success).toBe(true);
+    expect(tope.esquema.safeParse(0).success).toBe(false);
+  });
 });

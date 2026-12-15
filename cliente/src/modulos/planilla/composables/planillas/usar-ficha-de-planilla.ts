@@ -1,10 +1,12 @@
 import { computed, type ComputedRef } from 'vue';
+import { useRouter } from 'vue-router';
 import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import type { LineaDeRecibo, Recibo } from '../../servicios/planillas.api';
 import { agruparAvisos, recibosPorRevisar } from './avisos-de-recibo';
 import { costoDeLaPlanilla } from './costo-de-planilla';
 import { ajusteDe } from './edicion-de-ajuste';
 import { accionesDeLaPlanilla, type AccionesDeLaPlanilla } from './edicion-de-planilla';
+import { conteoDePagos } from '../pagos/seleccion-de-recibos';
 import { pestanasDeLaPlanilla } from './pestanas-de-planilla';
 import { usarAccionesDePlanilla } from './usar-acciones-de-planilla';
 import { usarAnulacionDeNovedad } from './usar-anulacion-de-novedad';
@@ -22,11 +24,13 @@ function usarDatosDeLaFicha(carga: Carga) {
     planilla,
     recibos,
     novedades: computed(() => carga.ficha.value?.novedades ?? []),
+    pagos: computed(() => carga.ficha.value?.pagos ?? null),
     cambios: computed(() => carga.ficha.value?.cambios ?? null),
     acciones: computed(() => (planilla.value ? accionesDeLaPlanilla(planilla.value) : null)),
     costo: computed(() => (planilla.value ? costoDeLaPlanilla(planilla.value) : null)),
     avisos: computed(() => agruparAvisos(recibos.value)),
     porRevisar: computed(() => recibosPorRevisar(recibos.value)),
+    porPagar: computed(() => conteoDePagos(recibos.value).porPagar),
   };
 }
 
@@ -37,6 +41,7 @@ function usarPermisosDeLaFicha(acciones: ComputedRef<AccionesDeLaPlanilla | null
   return {
     veMontos,
     veNovedades: sesion.puede('planilla.novedades.ver'),
+    puedePagar: computed(() => Boolean(acciones.value?.pagar) && veMontos && sesion.puede('planilla.pagos.pagar')),
     puedeAjustar: computed(
       () => Boolean(acciones.value?.ajustarLineas) && veMontos && sesion.puede('planilla.planillas.ajustar-linea'),
     ),
@@ -48,6 +53,13 @@ function usarPermisosDeLaFicha(acciones: ComputedRef<AccionesDeLaPlanilla | null
 
 type Datos = ReturnType<typeof usarDatosDeLaFicha>;
 
+/** La pestaña Pagos solo sale si quien mira los ve y la planilla ya se aprobó; cuenta los pagos vigentes. */
+function pagosParaLaPestana(datos: Datos): number | null {
+  const estado = datos.planilla.value?.estado;
+  if (datos.pagos.value === null || (estado !== 'aprobada' && estado !== 'pagada')) return null;
+  return datos.pagos.value.filter((pago) => pago.estado === 'vigente').length;
+}
+
 /** Las pestañas con la cuenta de cada una: recibos, novedades vigentes y recibos con avisos por revisar. */
 function usarPestanas(datos: Datos, veNovedades: boolean) {
   return computed(() =>
@@ -56,6 +68,7 @@ function usarPestanas(datos: Datos, veNovedades: boolean) {
       novedades: datos.novedades.value.filter((n) => n.estado === 'vigente').length,
       porRevisar: datos.porRevisar.value,
       veNovedades,
+      pagos: pagosParaLaPestana(datos),
     }),
   );
 }
@@ -79,7 +92,9 @@ export function usarFichaDePlanilla(planillaId: string) {
   const carga = usarCargaDeLaPlanilla(planillaId);
   const datos = usarDatosDeLaFicha(carga);
   const permisos = usarPermisosDeLaFicha(datos.acciones);
+  const router = useRouter();
   return {
+    irAPagar: () => router.push({ name: 'planilla.planillas.pagar', params: { planillaId } }),
     cargando: carga.cargando,
     fallo: carga.fallo,
     ...datos,

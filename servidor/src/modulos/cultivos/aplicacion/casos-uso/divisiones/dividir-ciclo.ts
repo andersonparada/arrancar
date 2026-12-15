@@ -173,6 +173,7 @@ export class DividirCiclo {
       areaTrasladadaCentesimas: plan.parcelas.trasladadaCentesimas,
       areaDelOrigenCentesimas: plan.parcelas.delOrigenCentesimas,
       renglones: plan.renglones,
+      politicaDeCostoTardio: await this.dependencias.configuracion.politicaDeCostoTardio(operador),
     });
     await this.dependencias.repositorio.agregar(division);
     await trasladarEnElAuxiliar(this.dependencias.auxiliar, division, { fecha, esReversa: false });

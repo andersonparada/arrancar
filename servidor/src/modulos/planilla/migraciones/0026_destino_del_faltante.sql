@@ -1,0 +1,4 @@
+ALTER TABLE "planilla"."retiros_de_efectivo" ADD COLUMN "destino_del_faltante" text;--> statement-breakpoint
+UPDATE "planilla"."retiros_de_efectivo" SET "destino_del_faltante" = 'perdida' WHERE "faltante" > 0;--> statement-breakpoint
+ALTER TABLE "planilla"."retiros_de_efectivo" ADD CONSTRAINT "retiros_destino_de_faltante" CHECK (("planilla"."retiros_de_efectivo"."faltante" > 0) = ("planilla"."retiros_de_efectivo"."destino_del_faltante" is not null));--> statement-breakpoint
+ALTER TABLE "planilla"."retiros_de_efectivo" ADD CONSTRAINT "retiros_destino_de_faltante_valido" CHECK ("planilla"."retiros_de_efectivo"."destino_del_faltante" is null or "planilla"."retiros_de_efectivo"."destino_del_faltante" in ('cuenta_por_cobrar_al_custodio', 'perdida'));

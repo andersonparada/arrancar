@@ -642,7 +642,9 @@ son labores pagadas; si un día se registran jornales en Ganadería, se usa la m
 
 Roles nuevos en `roles-de-enlace.ts` (§9.3); `llaves_de_enlace` de Planilla responde los conceptos; `saldos_de_auxiliares`
 responde sueldos por pagar por trabajador, cuotas por pagar por mes, retenciones a terceros por descuento y provisiones por
-trabajador.
+trabajador (por omisión; `planilla.contabilidad.detalle_de_provisiones` = `por_rol` las pasa por tipo, sin tercero). Con
+`proposito = 'apertura'` responde las cuatro provisiones como saldo acreedor, desde los saldos iniciales (caso a) o el saldo del
+auxiliar el día anterior al inicio contable (caso b); no responde `isr_retenido_en_el_anio` (§29).
 
 ### 4.4 Ganadería
 
@@ -1480,15 +1482,15 @@ Componentes: `CamposDePuesto`, `CamposDeCuadrilla`, `VentanaDeAplicarPuesto` [§
 | **PL-PU** [§21] | `puestos` (**con `clase_de_trabajo` y `tipo_de_contrato`** [§22]), `conceptos_de_puesto` (§21.3): CRUD, conceptos de oficio por tipo de pago, reglas de conceptos admitidos (sin especie, ISR, descuentos **ni conceptos de sistema** [§22]; bonificación, séptimo y asueto solo de lectura), aviso `puesto_bajo_minimo` y `periodo_de_pago_mayor_al_legal`, montos con `montos.ver` en el proyector, auditoría permanente, Excel | backend | PL-1 | — |
 | PL-PUc [§21] **(hecho 2026-12-14, §26)** | Puestos (lista, formulario con conceptos por omisión, ficha con quiénes lo ocupan). Decisiones: la tarjeta lleva a la ficha y desde ahí se edita, inactiva, reactiva o elimina; al guardar se abre la ficha, donde están los avisos; el tipo de pago propone la clase y los conceptos de oficio (solo en el puesto nuevo); sin `montos.ver` no se ven ni se mandan montos y el Excel se oculta; los ocupantes salen solo con `puestos.aplicar` | frontend | PL-PU, PL-1c | — |
 | **PL-3** | `trabajadores` (DPI opcional y `datos_incompletos` [§21.5], **sexo obligatorio, municipio de vecindad, declaración de mayoría de edad con su privilegio por columna, función `posibles_duplicados`, sin cuenta sin DPI** [§22], cuenta con fecha de cambio; `cuenta_id` y FK compuesta a Terceros), `relaciones_laborales` (**`fecha_de_fin_estimada`, avisos `relacion_sin_actividad` y `relacion_vencida`** [§22]), `condiciones` (**con `puesto_id`, `nombre_del_puesto`, `tipo_de_pago` y `ajustada`; copia del puesto** [§21.2]), `conceptos_de_condicion` (alcance copiado, `del_puesto`), `grupos_de_pago` (y accesos si P-7 = b); casos de uso de §6 con su auditoría (S1); **alta rápida** por la orden de PL-0f; **`AplicarPuestoACondiciones`** [§21.2]; alcance por localidad (y grupo); **proyector de DTO y prueba de contrato de `montos.ver`** (S6); función `tercero_con_trabajador_activo`; Excel con el puesto por nombre (S9) | backend | PL-1, PL-0d, **PL-PU, PL-0f** | P-15 (§21.10); revisión de `seguridad` del paso (alta sin DPI y aplicar en lote) |
-| PL-3c **(hecho 2026-12-14, §27)** | Trabajadores (formulario donde el puesto llena la condición y marca lo ajustado, alta rápida, filtro de datos incompletos, ficha con relaciones y condiciones), Grupos de pago, «Aplicar a condiciones vigentes» en la ficha del puesto [§21]. Decisiones: el puesto llena la condición y solo se manda lo que la persona cambia (se muestra «Ajustada»); alta rápida con confirmación y clave de idempotencia; reingreso y condiciones nuevas piden `montos.ver`; Excel de trabajadores exporta solo con `montos.ver`; Grupos de pago suma localidad, eliminar y accesos | frontend | PL-3, PL-1c, PL-PUc | — |
+| PL-3c **(hecho 2026-12-14, §29)** | Trabajadores (formulario donde el puesto llena la condición y marca lo ajustado, alta rápida, filtro de datos incompletos, ficha con relaciones y condiciones), Grupos de pago, «Aplicar a condiciones vigentes» en la ficha del puesto [§21]. Decisiones: el puesto llena la condición y solo se manda lo que la persona cambia (se muestra «Ajustada»); alta rápida con confirmación y clave de idempotencia; reingreso y condiciones nuevas piden `montos.ver`; Excel de trabajadores exporta solo con `montos.ver`; Grupos de pago suma localidad, eliminar y accesos | frontend | PL-3, PL-1c, PL-PUc | — |
 | **PL-4** | `planillas` (con `motivo_sin_documento` [§22]), `intervinientes_de_planilla`, `novedades` (topes con `jornada_total_max_horas`, S14 y [§22]; `origen` `cuadrilla` y `asistente_id` se agregan en PL-CU), `recibos` (con `cotiza_igss` y `sin_documento` [§22]), `lineas_de_recibo`, `costos_de_recibo` (alcance copiado); crear, novedades (lote y celular), disparador de protección, hermanos (S10) y exclusiones (`0003 --custom`) | backend | PL-3 | — |
 | **PL-5** | Motor de cálculo (§3.9-§3.11, §7) con los casos del contador; `monto_mensual` (C10), especie (C1), suspensión sin IGSS (C11), cuotas omitidas (C16); **jornal, destajo y mixto: días pagados de lo laborado, sin recibo si no devengó, bonificación y séptimo del jornalero** [§21.4]; **[§22] bonificación automática por día pagado y jornada parcial configurable, séptimo por semana de trabajo (divisor configurable, proporcional, entre dos planillas), asuetos con fiesta local, escala de suspensión sin IGSS, sin cuotas con empresa `no_inscrita`, control de días sin DPI** | backend | PL-2, PL-4 | Casos de referencia (§18.6; los de §22.3 ya están). C7 y §18.8 resueltos en §22 |
 | **PL-6** | Calcular, ajustar línea, aprobar (intervinientes, misma persona con su columna, ficha de cambios desde la última aprobada, mínimo con motivo, **motivo sin documento** [§22], período abierto), anular, complementaria; eventos `planilla_aprobada`/`anulada` | backend | PL-5 | P-6 |
-| PL-6c **(hecho 2026-12-14, §28)** | Planillas (lista, ficha con recibos, avisos y costo), grilla de Novedades, «Asistencia de la cuadrilla» en el celular. Decisiones: aprobar es la confirmación, con resumen, cambios desde la última aprobada y solo los motivos que la planilla pide; las acciones salen según el estado y el permiso; la grilla se marca con un pincel y el teclado; la asistencia es de tarjetas con botones grandes y confirma con resumen | frontend | PL-6, PL-3c | — |
+| PL-6c **(hecho 2026-12-14, §30)** | Planillas (lista, ficha con recibos, avisos y costo), grilla de Novedades, «Asistencia de la cuadrilla» en el celular. Decisiones: aprobar es la confirmación, con resumen, cambios desde la última aprobada y solo los motivos que la planilla pide; las acciones salen según el estado y el permiso; la grilla se marca con un pincel y el teclado; la asistencia es de tarjetas con botones grandes y confirma con resumen | frontend | PL-6, PL-3c | — |
 | **PL-7** | Recibos en PDF y reporte de la planilla. **Servidor hecho (2026-12-14), ver §25; cliente hecho (2026-12-14): pantalla «Planilla del período», PL-7c pendiente de los botones en las fichas** | backend + frontend | PL-6 | — |
 | **PL-8** | `descuentos_programados`, prelación y límites en el motor con la base y la combinación configurables (C12), anticipos (con pago) | backend | PL-6, **PL-FTa** (no se abre el descuento sobre prestaciones sin el escrito guardado), PL-9 para el anticipo | **revisión de un abogado laboralista** (P-14) |
-| **PL-9** | `pagos`, `pagos_de_recibos` (con `constancia` [§22]), `retiros_de_efectivo`; transferencia, cheques, retiro con reparto, entrega del custodio (firma o huella) y liquidación, sin banco; montos del servidor y disparadores (S16); `evaluar_aprobacion`; avisos de cuenta reciente o repetida (S1) y de bancarización por recibo (C8); eventos de pago; aviso de Bancos | backend | PL-6, PL-0b | P-4, P-5; revisión de `seguridad` del paso |
-| PL-9c | Pagos y retiros; «Recibos para firmar» en el celular | frontend | PL-9, PL-6c | — |
+| **PL-9** [hecho 2026-12-14, servidor: §27 a §27.2; decisión del representante programada en §27.3; pendiente: clave de idempotencia en calcular y aprobar, pantallas y ayuda (PL-9c), tarea aparte de Cuentas por pagar (O2), ayuda de usuario sobre entregas (O1), nombre legal del DPI y arqueo por muestreo (fase 2); el visto bueno de `seguridad` de las funciones `security definer` 0024 y 0025 lo reemplaza la revisión de Opus (§27.4); el destino del faltante ya está en la 0026, §27.4] | `pagos`, `pagos_de_recibos` (con `constancia` [§22]), `retiros_de_efectivo`; transferencia, cheques, retiro con reparto, entrega del custodio (firma o huella) y liquidación, sin banco; montos del servidor y disparadores (S16); `evaluar_aprobacion`; avisos de cuenta reciente o repetida (S1) y de bancarización por recibo (C8); eventos de pago; aviso de Bancos | backend | PL-6, PL-0b | P-4, P-5; revisión de `seguridad` del paso |
+| PL-9c [hecho 2026-12-14, ver §31] | Pagos y retiros; «Recibos para firmar» en el celular | frontend | PL-9, PL-6c | — |
 | PL-8c | Descuentos en la ficha del trabajador | frontend | PL-8, PL-3c | — |
 | **PL-10** | `declaraciones_de_igss`: preparar (solo recibos con `cotiza_igss` [§22]), presentar, pagar; bloqueo del mes; aviso del día 15; pago y aviso del ISR retenido (C9) | backend | PL-6, PL-9 | — |
 | PL-10c | Declaración del IGSS | frontend | PL-10 | — |
@@ -1496,11 +1498,11 @@ Componentes: `CamposDePuesto`, `CamposDeCuadrilla`, `VentanaDeAplicarPuesto` [§
 | PL-CUc [§21.6, §22] | Cuadrillas (catálogo con los datos del contratista; «Jornada de la cuadrilla» y «Repartir» en el celular; jornadas sin repartir en la ficha de la planilla) | frontend | PL-CU, PL-6c | — |
 | **PL-JC** [§21.8] | Vincular jornaleros de Cultivos con trabajadores de Planilla (asistente: crea por alta rápida los que falten y manda `cultivos.vincular_jornalero`) | backend + frontend | PL-3, CU-1 con la adenda | — |
 | **PL-11** | Integración con Cultivos: traer jornales **por trabajador vinculado y por cuadrilla** [§21.8], reparto del costo por labor, órdenes de asignar y anular costo **agregadas por planilla y labor** (S7), aviso `labor_por_anular` (funciones con las reglas de S12) | backend | PL-6, CU-3 con la adenda | P-11 |
-| **PL-CT** | Contabilidad: roles de §9.3, reglas de los eventos de §9.2 **con el cargo a la provisión de lo pagado por prestaciones (C2)**, `llaves_de_enlace` y `saldos_de_auxiliares`. Debe estar en `main` antes del primer diciembre con Planilla en uso | backend | PL-6, PL-9, PL-10 | validación del contador (§18) |
+| **PL-CT** | Contabilidad: roles de §9.3, reglas de los eventos de §9.2 **con el cargo a la provisión de lo pagado por prestaciones (C2)**, `llaves_de_enlace` y `saldos_de_auxiliares`. **Además, según la respuesta del representante (§29): (a)** `saldos_de_auxiliares` con `proposito = 'apertura'` trae las cuatro provisiones como saldo acreedor (caso a: los de `planilla.saldos_iniciales` al corte; caso b: el saldo del auxiliar el día anterior al inicio contable; se pasa lo cargado aunque la política de indemnización sea `ninguna`); **(b)** una sola función «saldo de provisión por relación y tipo a una fecha» = saldo inicial + provisiones de los recibos aprobados − lo cargado por `cancela_provision` − lo liberado (P-33), que usan C2, la apertura, la cuadratura mensual y `computos_de_finiquito.provisionado`; **(c)** prueba obligatoria: una relación con saldo inicial de aguinaldo y el pago de diciembre después del inicio carga primero la provisión de apertura y manda solo el exceso al gasto; **(d)** no responde `isr_retenido_en_el_anio`, y avisa en `pendientes` que sueldos por pagar, cuotas del IGSS e ISR por enterar al corte no tienen auxiliar en Planilla y van en la partida de apertura del contador; **(e)** el detalle de las líneas sigue `planilla.contabilidad.detalle_de_provisiones` (`por_trabajador` por omisión; ya declarada en PL-13); **(f)** el total de provisiones de Planilla en el desglose por módulo de la revisión de Contabilidad se muestra solo a quien tenga `planilla.montos.ver`, y sin ese permiso no se puede consultar antes y después de cada carga; si no se cumple, el desglose no se muestra (revisión de `seguridad`, §29 (b)); antes de programar, verificar el numeral del art. 21 del Decreto 10-2012 de la reserva de indemnización del 8.33 %. Debe estar en `main` antes del primer diciembre con Planilla en uso | backend | PL-6, PL-9, PL-10 | validación del contador (§18) |
 | **PL-GA** [§21.8] | Integración con Ganadería: traer días de los trabajadores y cuadrillas de las jornadas (`ganaderia.jornales_del_periodo`), costo a `mano_de_obra_por_asignar` con llave de localidad hasta GA-2 | backend | PL-6, GAN-4 con la adenda | — |
 | **PL-12** | Reportes de §13 (fase 1, con los de §21 **y «Sueldos no deducibles por falta de planilla del IGSS»** [§22]) y su exportación | backend | PL-10 | — |
 | PL-12c | Pantallas de reportes | frontend | PL-12 | — |
-| **PL-13** | Saldos iniciales (Excel) y respuesta a la carga inicial | backend + frontend | PL-3 | — |
+| **PL-13** | Saldos iniciales (Excel) y respuesta a la carga inicial. **Servidor y cliente hechos (2026-12-14), ver §29 y §30; corregido tras la revisión de Opus (alcance de la fecha y de la revisión, llaves compuestas, personas al corte, eliminar ficha con saldo) y con la decisión del representante (§29): avisos de coherencia sin dinero, `montos_en_revision`, tope de vacaciones, `detalle_de_provisiones` declarado y totales por tipo de provisión en la pantalla y su Excel.** **Revisión de seguridad (2026-12-14, §29): `totales` no lleva mínimo de saldos, exige `planilla.montos.ver` y suma solo lo que el operador ve; el cambio de la fecha de inicio también rechaza saldos de relaciones ya terminadas al corte (migración `0030`).** Pendiente: que `seguridad` confirme el RLS de `saldos_iniciales`, las funciones `0028`, `0029` y `0030` y la exportación con montos; que Empresas filtre las cifras de tipo monto al leer los cierres guardados (hoy las lee quien tiene `empresas.carga-inicial.ver-cierres`); y la respuesta de `abogado-laboral-guatemala` (tope de vacaciones, art. 136). Lo de PL-CT y PL-FT está en sus filas | backend + frontend | PL-3 | — |
 | PL-QA | Punta a punta: conceptos con un bono propio ajustado → **puestos «Secretaria» (sueldo mensual) y «Cortador» (jornal y destajo semanal)** → trabajador afiliado, uno sin IGSS, un jornalero **dado de alta solo con su nombre** y una **cuadrilla de corte** → **cambiar el puesto y aplicarlo a una condición** → planilla semanal con asistencia del celular → calcular → aprobar con otra persona → pagar por transferencia y por retiro → declaración del mes → partida → costo en un ciclo | pruebas-qa | todo lo anterior | — |
 | PL-20 a PL-25 (fase 2) | Aguinaldo y bono 14 · vacaciones · finiquito · ISR por proyección (con el texto del Decreto 13-2026) · archivos del IGSS y del MINTRAB · Ganadería en GA-2 | varios | fase 1 | diseño de cada uno |
 
@@ -2728,7 +2730,7 @@ Líneas: `aguinaldo`, `bono_14` y `vacaciones_compensadas` (conceptos de sistema
 | `divisor_anual` | smallint | no | `in (360, 365)` |
 | `dias_de_derecho`, `dias_gozados`, `dias_pendientes_iniciales` | numeric(6,2) | sí | Solo con `vacaciones` (check) |
 | `calculado`, `ya_pagado`, `monto` | numeric(14,2) | no | `monto = greatest(calculado − ya_pagado, 0)`; todos `>= 0` |
-| `provisionado` | numeric(14,2) | no | Σ de las líneas de provisión de la relación (informativo: la diferencia con `monto` la resuelve Contabilidad, C2) |
+| `provisionado` | numeric(14,2) | no | Saldo de provisión de la relación a la fecha: saldo inicial + Σ de las líneas de provisión − lo cargado a la provisión − lo liberado (informativo: la diferencia con `monto` la resuelve Contabilidad, C2). Corrección de §29: el saldo inicial cuenta |
 | `parametros` | jsonb | no | Ids y valores de los parámetros usados (foto, como `lineas_de_recibo.parametro_id`) |
 
 Índice `(recibo_id, localidad_id, grupo_de_pago_id)`. `politicaPorEmpresa()` + `politicaPorAlcance` de localidades y de
@@ -3522,7 +3524,7 @@ diseño es el predeterminado). Sin migración: no hay tablas nuevas, solo lectur
   `periodo_de_prestacion` a lo largo de toda la cadena de antigüedad; base `max(vigente, Σ ÷ 12)` con sueldo y doceava con
   jornal, destajo y mixto; vacaciones proporcionales menos las gozadas. Los recibos que cruzan el borde de la ventana se
   prorratean por días calendario (P-36). Pruebas con los casos 1 y 2 del diseño (14 pruebas).
-- **Datos** (migraciones `0023_finiquitos`, `0024_proteccion_de_finiquitos` y `0025_vacaciones_compensadas_en_la_cadena`): tabla `computos_de_finiquito` (RLS por empresa,
+- **Datos** (migraciones `0031_finiquitos`, `0032_proteccion_de_finiquitos` y `0033_vacaciones_compensadas_en_la_cadena`): tabla `computos_de_finiquito` (RLS por empresa,
   localidad y grupo; sin `update`), `periodo_de_prestacion` en novedades y líneas, único recibo de finiquito vigente por relación,
   recibo de un solo día, disparador hermano `proteger_relacion_con_finiquito` (`relacion_con_finiquito`) y cuatro funciones
   `security definer` que ven el historial de la persona sin el alcance de localidad y grupo.
@@ -3560,7 +3562,7 @@ diseño es el predeterminado). Sin migración: no hay tablas nuevas, solo lectur
   salir): pagables = `max(Σ 15 días de los años completos (hasta 5) + derecho proporcional del año en curso − Σ goces desde el
   inicio de ese tramo, 0)`. `dias_pendientes_iniciales` guarda lo que queda de los años anteriores y `dias_gozados`, los goces
   que ya cayeron en el año en curso. Las vacaciones que un finiquito anterior de la cadena ya compensó abonan igual que un
-  goce (`parametros.diasPagados` del cómputo, leído por `prestaciones_para_finiquito`, migración `0023`). Más
+  goce (`parametros.diasPagados` del cómputo, leído por `prestaciones_para_finiquito`, migración `0032`). Más
   antiguos que 5 años: aviso `vacaciones_pendientes_mayores_a_5_anios`. **Sin recibos desde el inicio de la antigüedad no se
   calcula ningún año anterior** (se evita pagar de más lo ya gozado fuera del sistema) y sale
   `vacaciones_de_anios_anteriores_por_revisar`; hasta que exista PL-13 (saldos iniciales) se corrige con el ajuste de línea.
@@ -3674,11 +3676,11 @@ diseño es el predeterminado). Sin migración: no hay tablas nuevas, solo lectur
 - **Períodos** (`dominio/calculo/finiquito/periodos-de-prestacion.ts`): el en curso siempre; el inmediato anterior según
   `planilla.finiquito.periodo_anterior` (ventana de pago o prueba de historial con `faltaHistorial`); los anteriores a ese solo con
   recibos de la cadena; ninguno más allá del parámetro de ley `finiquito_periodos_anteriores_max` (2 por omisión, migración
-  `0026_periodo_anterior_del_finiquito`, fuente CT art. 264). Cada período sin calcular da `periodo_anterior_sin_historial`
+  `0034_periodo_anterior_del_finiquito`, fuente CT art. 264). Cada período sin calcular da `periodo_anterior_sin_historial`
   (con `aguinaldo` o `bono_14` y el inicio del período en el detalle); cada período anterior calculado sin pago registrado da
   `prestacion_anterior_sin_pago_registrado`. La constancia dice «se liquida fuera de este documento».
   El historial de relaciones y condiciones de la persona (salario por fecha de la cadena, aviso `relacion_anterior_sin_finiquito`) se
-  lee con la función `security definer` `planilla.cadena_para_finiquito` (migración `0027`), sin alcance de localidad o grupo. La
+  lee con la función `security definer` `planilla.cadena_para_finiquito` (migración `0035`), sin alcance de localidad o grupo. La
   constancia toma lo que se paga de la línea del recibo: si se ajustó, muestra el monto ajustado, el calculado y el motivo.
 - **Base por fecha** (`salario-por-fecha.ts`): `RelacionPorLiquidar.condiciones` trae todas las condiciones de la relación con
   su `vigenteDesde`; el período ya cerrado usa el salario de la condición que regía a su último día, el en curso el de la fecha
@@ -3773,7 +3775,203 @@ como «Respuesta del representante del usuario (fecha)».
    último período pagado, o debe ser `30` siempre en la liquidación? Cambiarlo es una línea de `divisorDelMes` y su prueba
    (`finiquito-vacaciones-dias-por-mes.prueba.ts`), sin migración. La configuración por omisión (`30`) no se ve afectada.
 
-## 27. PL-3c programado (2026-12-14)
+### 26.5 Revisión de PL-FT: aviso del art. 84 y despido indirecto (2026-12-15)
+
+- **Art. 84 (cosecha y obra):** `terminacion_antes_del_plazo` e `indemnizacion_fuera_del_sistema` salen con
+  `despido_injustificado` en cualquier contrato que no sea `indefinido` (plazo fijo por `fecha` o por `hecho`, y obra
+  determinada): si la terminación no fuera anticipada la causa sería `fin_de_plazo_u_obra`. La fecha pactada solo va en el
+  detalle del aviso cuando la modalidad es `fecha`.
+- **Despido indirecto (CT arts. 79 y 82):** no existe una causa que lo exprese en `CAUSAS_DE_FIN`; una renuncia con justa causa
+  imputable al patrono queda como `renuncia` u `otra` y sale sin aviso de indemnización. **Pasa a otro paso** (cambio de
+  datos para `arquitecto-de-datos`: causa `despido_indirecto` en el check de `relaciones_laborales`, el cliente y el aviso),
+  anotado en la tabla de pasos como PL-FTd.
+
+## 27. PL-9 programado (servidor, 2026-12-14)
+
+**Hecho (servidor):** tablas `pagos`, `pagos_de_recibos` y `retiros_de_efectivo` (migraciones 0023 y 0024), con RLS por empresa
+y el alcance de localidad y grupo del recibo; casos de uso de pagos y retiros; rutas bajo `/planilla/pagos` y
+`/planilla/retiros`; permisos `planilla.pagos.ver`, `.pagar` y `.anular`; configuración
+`planilla.pagos.dias_de_cuenta_reciente` (30 días por omisión, empresa e instalación); eventos `planilla.pago_registrado`,
+`pago_anulado`, `retiro_abierto`, `retiro_liquidado` y `retiro_anulado`; y el aviso de Bancos
+`bancos.movimiento_por_cambiar`, que rechaza el cambio de un movimiento que respalda un pago o un retiro.
+
+**Decisiones:**
+
+- **Pagar exige `planilla.montos.ver`**, además del permiso de la acción; el servidor calcula siempre el monto (suma de los
+  netos de los recibos) y la solicitud nunca lo trae (S16). Un disparador y restricciones diferidas lo vuelven a verificar:
+  el monto del pago es la suma de sus recibos vigentes, un recibo no se paga dos veces (índice único parcial) y lo repartido
+  de un retiro no pasa de lo retirado.
+- **Transferencia**: una sola nota de débito por lote, a nombre `Planilla - pago N/AAAA`. **Cheque**: un cheque, no
+  negociable, por recibo y un pago por cheque. **Efectivo sin banco**: solo si Bancos no está activo; quien paga se escribe y
+  cada recibo lleva la constancia de la persona (`firma` o `huella`).
+- **Retiro**: el monto es explícito (cheque a nombre del custodio o nota de débito, con el concepto «Efectivo para planilla»).
+  Repartir crea un pago de forma `efectivo` con el neto de cada recibo; marca el recibo `pagado` y deja la planilla `pagada`.
+  La entrega la marca solo el custodio (S14) y no se revierte sin anular el pago. Liquidar exige todas las entregas hechas y que
+  lo devuelto más el faltante sea el sobrante; el faltante lleva motivo. El reparto por concepto del movimiento se vuelve a
+  fijar en Bancos al repartir, anular un pago y liquidar. Anular un pago de un retiro ya liquidado se rechaza.
+- **Anular un pago** ordena a Bancos anular el movimiento (con la fecha del inverso si lo hubo), deja los recibos pendientes y
+  la planilla `aprobada`. **Anular una planilla con pagos vigentes** se rechaza (`planilla_con_pagos`).
+- **Avisos** (no bloquean): cuenta cambiada hace menos de `dias_de_cuenta_reciente` o repetida en otro trabajador (S1, solo en
+  transferencias); bancarización por recibo en efectivo (C8), solo si soporte cargó `umbral_bancarizacion`. La semilla de 2026 no
+  trae esa cifra y no se adivina: sin ella no hay aviso.
+- **Archivo para la banca** (fase 1): una lista con las cuentas completas, que exige `planilla.pagos.pagar` y
+  `planilla.trabajadores.cuenta-bancaria`, sin caché y con una entrada de auditoría cada vez que se pide.
+- La auditoría de `planilla.pagos` y `planilla.retiros` es permanente y sus entradas son sensibles (`planilla.montos.ver`).
+  Las acciones nuevas son `pagar` y `entregar`.
+- **Se evitó un error**: drizzle no admite `for update of` con la tabla calificada con su esquema; los recibos se bloquean con
+  una consulta propia antes de leerlos.
+
+**Corregido tras la revisión (2026-12-14):**
+
+- **Pagos que mezclan localidades o grupos**: la migración 0025 agrega `planilla.recibos_de_los_pagos` y
+  `planilla.entregas_pendientes_del_retiro` (`security definer`, empresa de `app.empresa_id`, solo números). Anular un pago y
+  generar su archivo para la banca exigen ver todos sus recibos (`pago_fuera_de_alcance`); quien no los ve todos recibe el
+  detalle y la lista sin dinero; liquidar cuenta las entregas pendientes de todo el retiro. Un disparador diferido rechaza
+  un pago anulado que conserve recibos vigentes.
+- **Custodio**: abrir un retiro exige un usuario como custodio (`custodio_invalido`); marcar la entrega ya no pide
+  `planilla.montos.ver` (la respuesta sale sin dinero).
+- **«Quien aprobó no paga»** (S16): si `bancos.evaluar_aprobacion` dice que aplica, quien aprobó alguna de las planillas de los
+  recibos no transfiere, no emite cheques ni reparte un retiro (`quien_aprobo_no_paga`). Abrir el retiro no se bloquea: no
+  tiene planilla; el control va al repartir, con los datos del retiro. Decisión simple tomada al programar, sin consulta
+  al representante del usuario: confirmar en la revisión del paso.
+
+**Pendiente (anotado, no hecho):**
+
+- **Pagar la retención a un tercero** y **pagar el ISR retenido** no están en la fila de PL-9: quedan para PL-8 (anticipos y
+  descuentos con pago) y PL-10 (ISR retenido).
+- **Formato del archivo de cada banco** (fase 2 de §3.12) y la carga de `umbral_bancarizacion` por soporte con la cifra del
+  contador.
+- **Revisión de `seguridad`** del paso, **PL-9c** (pantallas de pagos y retiros, «Recibos para firmar» en el celular) y los
+  eventos para Contabilidad (PL-CT), que todavía no escucha a nadie.
+- Pruebas de concurrencia (dos pagos del mismo recibo a la vez): las llaves y las políticas están, falta un caso de API que las ejerza.
+
+### 27.1 PL-9: correcciones tras la revisión de Opus (2026-12-14)
+
+- **Archivo para la banca con la cuenta de hoy**: se arma con la cuenta que el trabajador tiene al pedirlo, así que ahora
+  devuelve `avisos` calculados en ese momento (`avisosDeArchivoDeBanca`): `cuenta_cambiada_despues_del_pago` (la cuenta se
+  cambió desde el día del pago, de modo que el dinero iría a una cuenta que nadie vio al pagar) y `cuenta_repetida`. No bloquea:
+  quien carga el archivo decide. La auditoría del archivo cuenta los avisos. No se guarda la cuenta al pagar: se prefirió
+  avisar con lo que ya hay antes que agregar columnas.
+- **Idempotencia (§11)**: la transferencia, los cheques, el pago sin banco, abrir un retiro y repartirlo aceptan
+  `claveDeIdempotencia` (uuid, opcional) y la guardan en `planilla.operaciones_idempotentes` (operaciones `pagar_transferencia`,
+  `pagar_cheques`, `pagar_sin_banco`, `abrir_retiro` y `repartir_retiro:<retiro>`): con la misma clave un reintento devuelve lo ya
+  hecho y no ordena nada más a Bancos. Es opcional para no romper a quien ya llama; **PL-9c debe mandarla siempre**.
+- **Pendiente**: la clave de idempotencia de calcular y aprobar la planilla (§11) no es de PL-9; queda para un paso propio.
+
+### 27.2 PL-9: segunda revisión de Opus (2026-12-14)
+
+- **El acumulado de Bancos no cuenta dos veces el retiro**: al repartir, `evaluar_aprobacion` recibe
+  `excluirMovimientoId` con el cheque o la nota del retiro (ya registrado desde que se abrió). Así `quien_aprobo_no_paga` solo
+  salta cuando el retiro mismo llega al umbral, y no cuando se suma a sí mismo.
+- **Una sola persona no saca el efectivo y lo da por perdido** (S1, S16, CWE-654): liquidar un retiro **con faltante** exige
+  `planilla.pagos.anular` (`faltante_sin_permiso`) y que quien liquida no sea el custodio (`custodio_no_liquida_faltante`).
+  Liquidar devolviendo todo el sobrante no cambia: el custodio puede hacerlo. Es la opción (a) y (b) de la revisión, sin
+  depender de que Bancos pida aprobación.
+- **Respuesta del representante del usuario**: ya llegó, en §27.3 (queda en pie lo que sigue como historia). El paso se programó en un entorno sin acceso a ese agente. Quedan por
+  confirmar con él antes de unir: (1) «quien aprobó no paga» (`quien_aprobo_no_paga`) cuando Bancos tiene aprobaciones
+  activas, aun si el dueño de una finca pequeña aprueba y paga; (2) que **abrir un retiro no tenga doble control** (hoy
+  no lo tiene: el control va al repartir y al liquidar con faltante); (3) que el custodio no pueda liquidar con faltante, lo
+  que en una finca de una sola persona obliga a nombrar a otro custodio.
+- **Hecho en §27.4**: el destino del faltante (pérdida o cuenta por cobrar al custodio, como en Cuentas por pagar). **Pendiente**:
+  el aviso cuando el custodio liquida su propio retiro, para PL-9c, y la regla contable del destino, para PL-CT.
+- **Anular un retiro tampoco lo hace el custodio** (tercera revisión de Opus, CWE-654): `AnularRetiro` rechaza con
+  `custodio_no_anula_retiro` (422) si quien anula es el custodio; si no, anular devolvía el efectivo al libro de bancos sin
+  dejar faltante. Decisión simple tomada al programar: **no** se rechaza a quien abrió el retiro (`creado_por`) cuando no es
+  el custodio, para que un dueño que abre y nombra a otro custodio pueda anular. Pendiente de confirmar con el
+  representante. El aviso de «el custodio liquida su propio retiro» (PL-9c) debe cubrir también la anulación.
+- **Pendiente, sin respuesta (sin acceso al agente en este entorno)**: las tres preguntas de arriba al
+  `representante-del-usuario` (`quien_aprobo_no_paga` con aprobaciones activas, abrir un retiro sin `evaluar_aprobacion` ni
+  doble control, y custodio que no liquida con faltante ni anula). Las reglas siguen fijas en el código; si él pide
+  elegirlas, se vuelven configuración de empresa (p. ej. `planilla.pagos.custodio_liquida_faltante`) con su
+  predeterminado actual. También sigue pendiente la **revisión de `seguridad` del paso** (dinero, cuentas completas del
+  archivo para la banca, funciones `security definer` 0024 y 0025, privilegios por columna). Ambas son condición para unir.
+
+### 27.3 PL-9: decisión del representante y su programación (2026-12-14)
+
+**Respuesta del representante del usuario (2026-12-14), PL-9: pagos y retiros de efectivo (confirmación)**
+
+*Resumen del dictamen de seguridad*
+
+Dos hallazgos de gravedad media:
+- **H1.** Quien abre un retiro por nota de débito puede sacar el efectivo y después liquidarlo con faltante, porque la regla solo excluía al custodio.
+- **H2.** El cheque del retiro podía salir a nombre de un texto libre distinto del usuario custodio, lo que anula el control S14.
+
+Lo que propone el dictamen:
+- dejar `quien_aprobo_no_paga` atado a Bancos (Q-A3), con un aviso cuando Bancos no tenga aprobaciones;
+- poner un tope al retiro en vez de crear un flujo de aprobación (ASVS 5.0 §2.3.2);
+- volver configurable la separación de funciones del faltante y de la anulación, con `bloquear` por omisión.
+
+Observaciones:
+- **O1.** Las entregas solo las atestigua el custodio.
+- **O2.** Cuentas por pagar tiene el mismo hueco.
+
+Hecho clave: las aprobaciones de Bancos vienen apagadas y Bancos no deja autoaprobar. Por eso nada que dependa de `evaluar_aprobacion` afecta a una empresa de una sola persona.
+
+*Decisión (decidida, sin escalar; confirma §27.3)*
+
+1. **`quien_aprobo_no_paga`**
+   - Queda fija y activa solo cuando `bancos.evaluar_aprobacion` responde que aplica. No tiene variable propia de Planilla.
+   - Cuando no aplica, sale el aviso `aprobo_y_paga` («Usted aprobó esta planilla y también la paga»). No bloquea y queda en la auditoría.
+   - Por qué: Q-A3 = (a).
+
+2. **Abrir un retiro**
+   - No hay flujo de aprobación nuevo: sería la «solicitud de origen» que Q-A6 dejó para más adelante.
+   - Variable `planilla.retiros.tope` (empresa e instalación, `auditada: true`):
+     - `por_pagar` (predeterminado): lo retirado no pasa de los netos aprobados y pendientes, menos lo que falta repartir en otros retiros abiertos. Se calcula con los recibos bloqueados y cuenta los anticipos de PL-8.
+     - `sin_tope`: para la finca que paga el jornal del día antes de aprobar la planilla.
+   - Si `evaluar_aprobacion` aplica al retiro, ese retiro queda en `bloquear`.
+
+3. **`planilla.retiros.separacion_de_funciones`** (`bloquear` o `avisar`; empresa e instalación; `auditada: true`)
+   - **`bloquear` (predeterminado)**, para liquidar con faltante y para anular:
+     - se exige `planilla.pagos.anular`;
+     - no puede hacerlo el custodio;
+     - con nota de débito, tampoco quien abrió el retiro (`quien_abrio_no_liquida_faltante` o `quien_abrio_no_anula_retiro`, 422);
+     - con cheque, quien lo abrió sí puede, porque no pudo cobrarlo. Así funciona «A abre, B cobra, A revisa» sin necesitar una tercera persona.
+   - **`avisar`**: se permite con aviso, motivo obligatorio y auditoría permanente.
+   - Liquidar devolviendo todo el sobrante siempre lo puede hacer el custodio.
+   - La empresa de una sola persona cambia la variable a `avisar` una vez, con motivo.
+   - Por qué `bloquear` por omisión, aunque Caja chica y CP usan aviso: el dueño quiere bloqueos donde se pierde dinero. Un faltante es definitivo, pasa pocas veces y un retiro de planilla mueve montos grandes.
+
+4. **Beneficiario del cheque (H2), regla fija**
+   - El cheque sale siempre a nombre (nombres y apellidos) del usuario custodio; un texto distinto se rechaza (`custodio_invalido`).
+   - Es fija porque protege la integridad del documento y del control S14.
+   - El nombre legal según el DPI, como dato auditado de la ficha del usuario, va en la fase 2.
+
+5. **O1:** el control es la hoja «Recibos para firmar» (PL-9c) más el reclamo del trabajador, y se explica en la ayuda. El arqueo por muestreo hecho por otra persona va en la fase 2.
+
+6. **O2:** se abre una tarea aparte en Cuentas por pagar. Pasar allí del aviso al bloqueo cambiaría la decisión CP4-E-h/E-8 del dueño, así que esa parte se le consulta a él cuando se revise ese módulo. Planilla no espera por eso.
+
+**Programado (servidor):**
+- Variables `planilla.retiros.tope` y `planilla.retiros.separacion_de_funciones` (`configuracion-de-pagos.ts`); `planilla.configuracion` ya era de auditoría permanente.
+- `RetiroDePlanilla.creadoPor` (de `creado_por`, sin migración; no sale en el DTO). Reglas en `dominio/pagos/reglas-de-separacion.ts`; errores `quien_abrio_no_liquida_faltante` y `quien_abrio_no_anula_retiro` (422), `retiro_pasa_del_tope` (422).
+- **Decisión simple tomada al programar:** que Bancos aplique su aprobación al retiro no se guarda en una columna: se vuelve a preguntar a `evaluar_aprobacion` al liquidar o anular (con el movimiento del retiro excluido, como al repartir) y, si aplica, manda `bloquear`. Al abrir se hace la misma pregunta solo para avisar (`retiro_con_separacion_estricta`).
+- Con `avisar`, la respuesta lleva el aviso `retiro_sin_separacion_de_funciones` y la auditoría `autorizar` de `planilla.retiros` con el motivo (el del faltante o el de la anulación).
+- El tope se calcula con los recibos que el usuario ve (RLS por localidad y grupo) y bloqueados (`for update`); quien ve menos tiene un tope más estricto, nunca más flojo. El aviso `aprobo_y_paga` sale en transferir, cheques y repartir, con auditoría `autorizar` de `planilla.pagos`.
+- `custodio` escrito distinto del nombre del usuario custodio se rechaza con `custodio_invalido` (vale en cheque y en nota de débito, porque el depósito del sobrante sale a ese nombre).
+- **Pendiente:** la ayuda de usuario (entregas, O1), el nombre legal del DPI en la ficha del usuario y el arqueo por muestreo (fase 2), y la pantalla de PL-9c con los avisos y los dos ajustes; la tarea aparte de Cuentas por pagar (O2); el aviso del custodio en PL-9c ya lo trae la respuesta del servidor. Visto bueno de las funciones `security definer` 0024 y 0025: ver §27.4 (lo reemplaza la revisión de Opus).
+
+### 27.4 PL-9: hallazgos de la tercera revisión de Opus (2026-12-15)
+
+- **Destino del faltante decidido en el evento** (dictamen contable 2026-11-18, gravedad media): `retiros_de_efectivo` suma
+  `destino_del_faltante` (`cuenta_por_cobrar_al_custodio` o `perdida`) con la migración 0026, igual que Cuentas por pagar
+  (CT-0d): check `(faltante > 0) = (destino_del_faltante is not null)` y check de valores. Liquidar con faltante lo exige
+  (`destino_del_faltante_obligatorio`, 400, campo `destinoDelFaltante`); sin faltante se ignora y queda nulo. Sale en el DTO
+  del retiro y en el evento `planilla.retiro_liquidado` (`destinoDelFaltante`; nulo en la apertura y la anulación). Los
+  retiros ya liquidados con faltante quedan como `perdida`, que es como se trataban (flujo `faltante_de_efectivo_de_planilla`).
+  **Pendiente (PL-CT):** la regla contable que lee el destino (cuenta por cobrar al custodio o pérdida); **PL-9c:** el
+  selector del destino al liquidar.
+- **Funciones `security definer` 0024 y 0025**: la revisión de Opus no halló nada grave (la empresa sale de `app.empresa_id`,
+  `search_path` fijo, `revoke` a `public`, `grant` solo a `arrancar_app`, devuelven números o los ids pedidos) y las pruebas
+  de `planilla-funciones-de-pagos` y `planilla-funciones-de-alcance` cubren el aislamiento por empresa y que ninguna esté abierta
+  a `public`. El resto: aceptan ids fuera de la localidad o grupo de quien llama, pero la aplicación solo se las pasa de registros que
+  ya leyó con la RLS (la planilla de los recibos que paga, el retiro que cargó con bloqueo, los pagos de la lista, los trabajadores
+  de los recibos que ve), y la API no ofrece ninguna ruta que reciba esos ids sueltos. **Visto bueno (2026-12-15):** una segunda
+  revisión de Opus volvió a leer las funciones de las migraciones 0024 y 0025 y los disparadores `verificar_pago_de_recibo` y
+  `verificar_totales_del_pago` y no halló fugas (la llave compuesta impide cruzar empresas y los errores son genéricos). Esa
+  revisión **reemplaza** el visto bueno del agente `seguridad` para unir este paso, como permite esta sección; si `seguridad`
+  revisa PL-9c, puede repasar de paso estas funciones.
+
+## 29. PL-3c programado (2026-12-14)
 
 - **Rutas del cliente**: `/planilla/trabajadores` (lista con filtro de datos incompletos), `/nuevo`, `/alta-rapida`, `/:id` (ficha) y `/:id/editar`. En Puestos, «Aplicar a condiciones vigentes» y el enlace de cada ocupante a su ficha. En Grupos de pago: localidad, eliminar y ventana de accesos.
 - **Decisiones de interfaz**:
@@ -3788,14 +3986,14 @@ como «Respuesta del representante del usuario (fecha)».
   - Descuentos y recibos en la ficha: PL-8c y PL-6c.
   - Pruebas de navegador de punta a punta (alta rápida en celular, ficha, aplicar puesto, usuario sin `montos.ver`).
 
-### 27.1 Correcciones de la revisión de PL-3c (2026-12-14)
+### 29.1 Correcciones de la revisión de PL-3c (2026-12-14)
 
 - **Conceptos de la condición**: el editor de la condición tiene su propio filtro (`conceptosParaSumarEnCondicion`): ingresos activos que no calcula el motor, **incluida la especie** (los alimentos del campo solo en actividad agrícola; la vivienda y otras ventajas, siempre) y el **ISR retenido**. Cada concepto en especie pide la fecha de consentimiento de la persona (C1) y cambiarla cuenta como ajuste respecto del puesto. El puesto sigue sin ofrecer especie ni ISR.
 - **Contrato en la ficha** (servidor de PL-CR): «Corregir antigüedad» (fecha y motivo de 10 letras en adelante; queda en la auditoría), «Envío a la DGT» (contrato escrito) o «Constancia verbal» (art. 27) en la relación, y «Envío a la DGT» en las condiciones posteriores a la primera de un contrato escrito. Piden `planilla.trabajadores.editar`; el servidor valida y su mensaje se muestra. La relación y la condición muestran la fecha o «Sin enviar» / «Sin entregar».
 - **Pendiente**: la fecha de celebración del contrato escrito se escribe al crear la relación; no hay pantalla para cambiarla después (el servidor tampoco lo ofrece).
 
 
-## 28. PL-6c programado (2026-12-14)
+## 30. PL-6c programado (2026-12-14)
 
 Casi todo es cliente y depende de lo que ya devuelven las rutas de PL-4 y PL-6; la revisión de Opus (2026-12-14) pidió además tres cambios pequeños del servidor, sin migraciones (ver «Correcciones de la revisión»).
 
@@ -3826,13 +4024,235 @@ Casi todo es cliente y depende de lo que ya devuelven las rutas de PL-4 y PL-6; 
 - La lista no pagina (carga todas las planillas); con años de historial conviene filtrar por año desde el servidor (la ruta ya lo admite).
 - No se probó en el navegador (sin `npm run dev`): `pruebas-qa` debe recorrer la lista, la ficha en cada estado, aprobar con motivos, la grilla con teclado y la asistencia en celular, en modo claro y oscuro.
 
-### 26.5 Revisión de PL-FT: aviso del art. 84 y despido indirecto (2026-12-15)
+## 31. PL-9c programado (2026-12-14)
 
-- **Art. 84 (cosecha y obra):** `terminacion_antes_del_plazo` e `indemnizacion_fuera_del_sistema` salen con
-  `despido_injustificado` en cualquier contrato que no sea `indefinido` (plazo fijo por `fecha` o por `hecho`, y obra
-  determinada): si la terminación no fuera anticipada la causa sería `fin_de_plazo_u_obra`. La fecha pactada solo va en el
-  detalle del aviso cuando la modalidad es `fecha`.
-- **Despido indirecto (CT arts. 79 y 82):** no existe una causa que lo exprese en `CAUSAS_DE_FIN`; una renuncia con justa causa
-  imputable al patrono queda como `renuncia` u `otra` y sale sin aviso de indemnización. **Pasa a otro paso** (cambio de
-  datos para `arquitecto-de-datos`: causa `despido_indirecto` en el check de `relaciones_laborales`, el cliente y el aviso),
-  anotado en la tabla de pasos como PL-FTd.
+Solo cliente; no cambia el servidor ni hay migraciones. Operación no lleva Excel.
+
+- **Rutas**: `/planilla/pagos` («Pagos y retiros», con pestañas Pagos y Retiros y filtro por estado, lo más reciente primero),
+  `/planilla/pagos/:pagoId` (ficha), `/planilla/retiros/:retiroId` (ficha), `/planilla/planillas/:id/pagar` y
+  `/planilla/recibos-para-firmar`. Las dos de menú, en Operación. La ficha de la planilla suma el botón «Pagar» (planilla
+  aprobada, con `planilla.pagos.pagar` y `montos.ver`) y la pestaña **Pagos** (con `planilla.pagos.ver`, planilla aprobada o pagada;
+  dice cuántos recibos faltan y lleva a «Pagar ahora»).
+- **Pagar** (`PagarPlanilla`): los recibos pendientes vienen todos marcados, con buscador, «Marcar todos» y «Quitar todos»; la forma
+  se elige en pestañas con flechas: con Bancos activo, **Transferencia**, **Cheques** (una chequera para todos, un cheque por
+  persona) y **Efectivo de un retiro**; sin Bancos, **Efectivo** (pagador escrito y, por persona, «Firmó» o «Puso huella», con
+  «Todos firmaron» y «Todos pusieron huella»). Si solo hay una cuenta o chequera, queda elegida. Antes de enviar se pide
+  confirmación con el resumen (cuántos, cuánto y de dónde; quien paga queda registrado) y la barra de abajo siempre dice cuántas
+  personas y cuánto suman. La solicitud nunca lleva montos (S16). Cada intento lleva su `claveDeIdempotencia` (la misma si es
+  el mismo contenido: un reintento no repite el pago; nueva si cambió algo). Al terminar se muestra el resultado con **todos los
+  avisos que mandó el servidor** (cuenta reciente o repetida, bancarización, «aprobó y paga», aprobación de Bancos) y el atajo
+  «Pagar a los demás». Si lo que se reparte pasa de lo que queda del retiro, se avisa como ayuda (no bloquea; decide el servidor).
+- **Retiros**: «Retirar efectivo» (solo con Bancos activo y `pagos.pagar`) pide forma (nota de débito o cheque), cuenta o chequera,
+  monto, fecha y **custodio, que siempre es un usuario** (con `usuarios.ver` se elige entre los de la empresa, por nombre; sin él,
+  solo uno mismo). El nombre del custodio no se manda: el servidor usa el del usuario, que es también el del cheque (H2). La
+  ficha del retiro muestra lo retirado, repartido, devuelto y faltante, sus pagos, el atajo para **repartir** (lista de
+  planillas aprobadas que lleva a «Pagar» con el retiro ya elegido), **Cerrar el retiro** y **Anular**.
+- **Cerrar el retiro** (liquidar): se parte de que el custodio devuelve todo lo que sobró; el **faltante sale de la resta** (no se
+  escribe), y si es mayor que cero pide motivo (10 a 300 letras) y **destino** (se le cobra al custodio, o pérdida: §27.4);
+  el resumen de confirmación dice que un faltante no se deshace. Lo devuelto pide la cuenta del depósito.
+- **Avisos de separación de funciones**: los que trae la respuesta del servidor al liquidar o anular
+  (`retiro_sin_separacion_de_funciones`, `retiro_con_separacion_estricta`, `aprobo_y_paga`) se muestran en la ficha del retiro y en
+  el resultado del pago. El cliente no decide quién puede liquidar o anular con faltante: muestra los botones por estado y
+  permiso, y el servidor responde con su mensaje (`custodio_no_liquida_faltante`, `quien_abrio_no_anula_retiro`…).
+- **Los dos ajustes** `planilla.retiros.tope` y `planilla.retiros.separacion_de_funciones` ya salen en Configuración (las pinta la
+  pantalla genérica de variables del core, con motivo obligatorio por ser auditadas): PL-9c no necesitó pantalla propia.
+- **Ficha de un pago**: personas con su monto y, en el efectivo de un retiro, quién entregó, cuándo y si firmó o puso huella;
+  **Anular** (motivo de 10 a 300 letras y fecha contable opcional; dice qué pasa) y, en una transferencia vigente, **Lista para el
+  banco** (con `pagos.pagar`, `montos.ver` y `trabajadores.cuenta-bancaria`): total y registros para comparar con el banco, avisos
+  S1 con la cuenta de hoy y descarga en CSV; cada vez que se pide, el servidor la audita.
+- **«Recibos para firmar»** (celular, exige `planilla.pagos.pagar` y `pagos.ver`): solo los retiros abiertos de los que quien mira es
+  custodio, con una tarjeta por pago y, por persona, dos botones de 48 px («Firmó», «Puso huella»; tocar de nuevo quita la
+  marca), «Todos firmaron» y «Todos pusieron huella», barra pegada abajo con «n por marcar» y confirmación con el resumen
+  («2 firmaron y 1 puso huella; no se puede deshacer»). Lleva una explicación breve de cómo funciona (O1 de §27.3). El monto sale
+  solo con `montos.ver`.
+- **Lógica pura con pruebas**: clave de intento, textos y avisos, selección de recibos, opciones de cuentas y chequeras, formulario del
+  pago, del retiro y de la liquidación, anulación, recibos para firmar, acciones por estado y permiso, detalles de tarjeta y ficha,
+  archivo CSV de la banca y filtros.
+- **Decisiones**: (1) la hoja de firmas pide `pagos.pagar` porque marcar la entrega la exige; el custodio también necesita `pagos.ver`
+  para listar sus retiros. (2) Sin permisos de Bancos para ver cuentas o chequeras, la pantalla lo dice y manda a pedirlos, sin
+  ofrecer opciones inventadas. (3) La forma de pago por defecto es la primera disponible; no se adivina la cuenta si hay varias.
+  (4) Las cuentas ofrecidas son activas, en quetzales y que no sean tarjeta; las chequeras, activas, con cheques disponibles y
+  que no sean de la carga inicial (ayuda de lectura: el servidor decide).
+
+**Pendientes que deja**
+- **Ayuda de usuario** (entregas, O1): el proyecto aún no tiene sistema de ayuda; por ahora hay una nota desplegable en
+  «Recibos para firmar».
+- **Pagar la retención a un tercero y el ISR retenido**, y los **anticipos** (PL-8, PL-10): no tienen pantalla.
+- **Formato del archivo de cada banco** (fase 2 de §3.12): hoy la lista es un CSV general.
+- **Idempotencia de la grilla de novedades y de calcular y aprobar** (§27.1): sigue pendiente en el servidor.
+- **Pestaña de jornadas sin repartir**: la agrega PL-CUc.
+- **Paginación**: las listas de pagos y retiros traen todo; si el historial crece, filtrar por año o estado desde el servidor.
+- **No se probó en el navegador** (sin `npm run dev`): `pruebas-qa` debe recorrer pagar en cada forma (con y sin Bancos), el retiro de
+  punta a punta (abrir, repartir, entregar, liquidar con y sin faltante, anular), la hoja de firmas en celular, la lista para el banco y
+  los mensajes del servidor, en modo claro y oscuro.
+
+## 29. PL-13 programado, servidor (2026-12-14)
+
+*Al integrar (2026-12-15) las migraciones de PL-13 se renumeraron detrás de las de PL-9: `0027_saldos_iniciales` (el SQL de las antiguas 0023 y 0024, una tras otra en un solo archivo), `0028`, `0029` y `0030` (SQL idéntico).*
+
+Saldos iniciales de planilla (§5.22, §8, §23.5 y §23.7.5) y la respuesta de Planilla a la carga inicial de Empresas. Migración
+`0027_saldos_iniciales`. Todo lo de negocio sigue siendo el valor del diseño; este paso no agrega configuración.
+
+- **Tabla `planilla.saldos_iniciales`**: la de §5.22 con `id`, `empresa_id`, `trabajador_id`, `relacion_id`, `fecha_de_corte`,
+  `ordinario_desde_dic`, `ordinario_desde_jul`, `promedio_ultimos6_meses`, `dias_de_vacaciones_pendientes numeric(5,2)`,
+  `provision_aguinaldo`, `provision_bono14`, `provision_vacaciones`, `provision_indemnizacion`, `isr_retenido_en_el_anio`, las tres de
+  §23.5 (`aguinaldo_pagado_del_periodo`, `bono14_pagado_del_periodo`, `promedio_diario_de_vacaciones`) y las dos de §23.7.5
+  (`aguinaldo_pendiente_periodo_anterior`, `bono14_pendiente_periodo_anterior`). Todas `numeric(14,2)` no nulas con 0 por omisión
+  y check `>= 0`; único `(empresa_id, relacion_id)`. Con `localidad_id` y `grupo_de_pago_id` copiados de la relación para el
+  alcance (RLS por empresa, localidad y grupo); `ubicarTodasDe` los mantiene al mover a la persona. Se borra con su relación y con
+  su trabajador (`on delete cascade`); la `antiguedad_desde` va en la relación, como dice §23.7.5. Clasificada sin restricción de
+  privilegios en `restricciones-de-planilla.ts`.
+- **`fecha_de_corte`** no se escribe: es el día anterior a la fecha de inicio de la empresa (como en Activos fijos). Si la fecha de
+  inicio cambia, Planilla escucha `empresas.fecha_de_inicio_por_cambiar`: la rechaza (`saldo_inicial_con_relacion_posterior`) si algún
+  saldo es de una relación iniciada desde la fecha nueva, y si no, vuelve a fechar **todos** los saldos de la empresa (ver la corrección de la revisión de Opus, abajo).
+- **Rutas** (`/planilla/saldos-iniciales`): `GET` lista y `GET /:id`, `POST` (cargar), `PUT /:id` (corregir montos), `DELETE /:id`,
+  `GET /exportar`, `GET /plantilla`, `POST /importar?ensayo=`. Permisos `planilla.saldos-iniciales.ver`, `.crear`, `.editar`,
+  `.eliminar`, `.importar` y `.exportar` (**además** `planilla.montos.ver` en todas, porque todo el recurso es dinero; sin él, 403, y la
+  prueba de contrato de montos lo espera para la exportación). El recurso `planilla.saldos-iniciales` es de auditoría sensible.
+- **Cargar**: se manda `trabajadorId` y los montos (los que falten valen cero); el sistema toma la relación de esa persona que
+  estaba en curso al corte (la más reciente iniciada al corte o antes y no terminada antes de él). Errores: sin fecha de inicio
+  (`saldo_inicial_sin_fecha_de_inicio`), carga cerrada (`carga_inicial_cerrada`), sin relación al corte
+  (`saldo_inicial_sin_relacion_anterior`), ya cargado (`saldo_inicial_repetido`) y montos negativos o más de 999.99 días
+  (`saldo_inicial_invalido`). Corregir y eliminar exigen la carga abierta y dejan auditoría `corregir` y `eliminar` con el saldo como
+  estaba, en la misma transacción.
+- **Excel «Saldos iniciales de planilla»**: columna «Trabajador» (por nombre o por código) y una columna por monto; importar es
+  todo o nada, con ensayo, y cada fila pasa por el mismo caso de uso que el formulario.
+- **Respuesta a `empresas.revisar_cierre_de_carga`**: resumen de saldos cargados, un aviso por cada persona (hasta 20, luego uno
+  general) con relación en curso al corte y sin saldo inicial, y la cifra de cuántos saldos hay. Todos son avisos: nunca piden
+  motivo ni bloquean el cierre. **Sin cifras de dinero** (corrección de la revisión de Opus, abajo).
+- **Código**: `dominio/saldo-inicial.ts` (entidad `SaldoInicial`, `fechaDeCorteDe`) y `errores-de-saldo-inicial.ts`; casos de uso en
+  `aplicacion/casos-uso/saldos-iniciales/`; puertos en `aplicacion/puertos/puertos-de-saldos-iniciales.ts`; infraestructura
+  `consultas-de-saldos-iniciales.drizzle.ts`, `repositorio-de-saldos-iniciales.drizzle.ts` y `carga-inicial-en-mediador.ts`; composición
+  `composicion/saldos-iniciales.ts`. No se usó el generador de recursos porque el saldo no tiene nombre ni catálogo: se parte de
+  una persona y su relación, como los saldos iniciales de Activos fijos.
+- **Para el cliente (PL-13c)**: pantalla Administración → «Saldos iniciales» (`/planilla/saldos-iniciales`; lista por persona con la
+  fecha de corte, formulario para cargar con selector de persona con relación vigente al corte (activa o no) y los montos agrupados en «Para aguinaldo y Bono 14»,
+  «Vacaciones», «Provisiones al corte» e «ISR del año», ventana de corrección, `AccionesDeIntercambio` y el aviso de carga
+  cerrada). El menú y la ruta piden `planilla.saldos-iniciales.ver` y `planilla.montos.ver`. La ruta `/planilla/saldos-iniciales` es la
+  que devuelve la revisión del cierre.
+- **Pendiente**: (1) el finiquito (PL-FT) debe leer estos saldos para la parte anterior al corte (§23.4.3) y emitir
+  `sin_historial_completo` cuando falten; (2) las provisiones al corte pasan a Contabilidad como `saldos_de_auxiliares` contra el
+  puente de apertura en PL-CT (hoy solo se guardan y se suman en la revisión); (3) resuelto en la segunda corrección de la revisión de Opus (abajo); (4) resuelto en la corrección de la revisión de Opus (abajo); (5) no hay migración de
+  permisos porque los seis permisos son nuevos; (6) revisión de `seguridad` del paso (RLS y exportación con montos): **abierta, ver abajo**.
+
+**Corrección de la revisión de Opus (2026-12-14)**, migraciones `0027_saldos_iniciales (antes 0024, unida a la 0027 al integrar)` y `0028_funciones_de_saldos_iniciales`:
+
+- **Fecha de inicio sin alcance**: tres funciones `security definer` (`planilla.contar_saldos_iniciales_desde`,
+  `contar_saldos_y_faltantes` y `reubicar_saldos_iniciales`; sin `execute` para `public`, solo la empresa de la transacción,
+  como `inventarios.reubicar_saldos_iniciales`) cuentan y vuelven a fechar los saldos de **toda** la empresa, vea o no el usuario
+  todas las localidades y grupos, y no devuelven montos ni nombres. Prueba de API con un usuario sin alcance (rechaza y mueve).
+- **Revisión del cierre**: los conteos (saldos y personas sin saldo) vienen de toda la empresa. Las personas se nombran solo si el
+  usuario las ve; las que no ve entran en el aviso general «N personas más» sin nombre. **La revisión no lleva provisiones ni
+  ISR por omisión (ver la respuesta del representante, abajo)**: el `Operador` no trae permisos y Empresas guarda las cifras en sus cierres, donde las ve quien tenga
+  `empresas.carga-inicial.cerrar` o `.ver-cierres` sin `planilla.montos.ver`; con una sola persona, la provisión revela su salario
+  (S6). Decisión del programador por lo más simple que respeta S6, **aceptada por el contador con ajustes (abajo)**; las
+  provisiones llegarán a Contabilidad en PL-CT, desde Planilla y no desde la revisión (pendiente en PL-CT).
+- **Llaves compuestas [S4]**: `saldos_iniciales_relacion_fk` `(relacion_id, empresa_id, trabajador_id, localidad_id)` y
+  `saldos_iniciales_relacion_grupo_fk` `(relacion_id, empresa_id, grupo_de_pago_id)` hacia `relaciones_laborales` (con dos únicos
+  nuevos en ella), ambas `on update cascade` y `on delete cascade`: la base no deja desviar persona, localidad ni grupo, y al
+  mover la relación la copia la sigue. Límite conocido: el grupo es opcional y una llave con columna nula no se revisa, así que
+  un saldo con grupo nulo bajo una relación con grupo solo lo evita el repositorio (`ubicarTodasDe`, que sigue copiándolo).
+
+**Segunda corrección de la revisión de Opus (2026-12-14)**:
+
+- **Personas del saldo**: quien trabajaba al corte y terminó su relación después sigue siendo elegible. El Excel y el selector toman
+  a las personas con relación vigente al corte, **activas o no** (`ConsultasDeSaldosIniciales.trabajadoresAlCorte`; sin fecha de
+  inicio de la empresa no hay corte y la lista va vacía). El cliente la pide a `GET /planilla/saldos-iniciales/personas` (permiso
+  `.crear` y ver montos) en vez de `/planilla/trabajadores?activo=true`; con ello el selector tampoco exige ya
+  `planilla.trabajadores.ver`. Queda disponible el finiquito de quien necesita saldos (§23.4.3, PL-FT).
+- **Eliminar la ficha con saldo inicial**: `EliminarTrabajador` rechaza (`trabajador_con_saldo_inicial`, 422) si la persona tiene
+  saldo inicial, sea cual sea el estado de la carga. Para quitarlo se elimina primero el saldo, que exige la carga abierta y deja
+  su auditoría con los montos como estaban; así nada de una carga cerrada se pierde en cascada. El borrado en cascada de la base
+  queda solo como red de seguridad.
+- **Preguntas abiertas**: (a) la revisión sin provisiones ni ISR **quedó resuelta** con la respuesta del representante (abajo); (b) la
+  revisión de seguridad del paso (RLS de `saldos_iniciales`, las funciones `security definer` de `0028` y `0029`, que usan solo
+  `app.empresa_id`, sin parámetro de empresa, sin `execute` para `public`, y la exportación con montos, que pide
+  `planilla.montos.ver` en todas las rutas) **tuvo dos respuestas de `seguridad` (abajo, 2026-12-14)**; la confirmación final del RLS y de las
+  funciones sigue en la tabla de pasos.
+
+**Respuesta del representante del usuario (2026-12-14) — PL-13: qué revisa el cierre de la carga y qué pasa a PL-CT**
+
+*Resumen del dictamen de `contador-guatemala` (2026-12-14):* lo que hizo el programador es correcto con ajustes. Está bien sacar `isr_retenido_en_el_anio` de las cifras del cierre: no es una cuenta del balance, es un acumulado para la proyección y la constancia de retención (Decreto 10-2012, rentas del trabajo). También se acepta sacar los montos de las provisiones, pero por otra razón que la que dio el programador. El cuadre contra el balance de apertura ya lo hace Contabilidad (`diseno-contabilidad.md` §3.6) y repetirlo en Planilla no agrega control. La razón «S6» no basta, porque el desglose por módulo de Contabilidad mostrará el total de provisiones de Planilla. Faltan tres cosas. Primero, que la revisión haga controles de coherencia sin montos (hoy solo cuenta). Segundo, que Planilla tenga su propio cuadre de totales para la empresa sin Contabilidad. Tercero, que la fila de PL-CT diga cómo entran los saldos iniciales en `saldos_de_auxiliares` y en C2. Si no, el primer aguinaldo, Bono 14 o vacaciones pagado después del inicio iría entero al gasto: un doble cargo y una doble deducción (NIIF para las Pymes, sección 28; Decreto 10-2012, art. 21). El contador también encontró un error para PL-FT: `computos_de_finiquito.provisionado` deja fuera el saldo inicial.
+
+*Decisión (valores predeterminados; todo configurable):*
+
+1. **Revisión del cierre de la carga (respuesta de Planilla a `empresas.revisar_cierre_de_carga`).** Por omisión, solo conteos y ningún monto. Se agregan estos avisos (ninguno bloquea ni pide motivo, como manda EM-2): `trabajador_sin_saldo_inicial` (su texto debe decir que sin el saldo fallan el aguinaldo, el Bono 14, las vacaciones, el finiquito y la proyección del ISR), `saldo_sin_provisiones`, `aguinaldo_pendiente_esperado`, `bono_14_pendiente_esperado`, `vacaciones_sin_promedio`, `vacaciones_pendientes_altas`, `sin_promedio_de_seis_meses`, `indemnizacion_sin_politica` e `isr_del_anio_con_corte_al_31_12`. Las condiciones son las de la tabla 2 del dictamen. Se nombra a una persona solo si el usuario la ve; a las demás se las cuenta.
+   - Configuración `planilla.carga_inicial.montos_en_revision` (empresa, auditada): `ninguno` por omisión. La opción `totales` muestra la suma por tipo de provisión, nunca por persona ni el ISR, y si `seguridad` lo pide, solo con un mínimo de saldos.
+   - Configuración `planilla.carga_inicial.tope_de_dias_de_vacaciones` (empresa): por omisión 2 períodos, hasta que `abogado-laboral-guatemala` confirme el tope (Código de Trabajo, art. 136).
+2. **Cuadre propio de Planilla (en PL-13c o PL-12):** la pantalla de saldos iniciales y su exportación muestran los totales por tipo de provisión, con `planilla.montos.ver`. Si el usuario no ve todas las localidades o grupos, el total dice que es parcial. Así cuadra también la empresa que no usa Contabilidad («cada módulo exporta su propio cuadre», EM-2 §2).
+3. **Para la fila de PL-CT (y §4.3 y §23.5):** (a) Responder `contabilidad.saldos_de_auxiliares` con `proposito = 'apertura'` con las cuatro provisiones como saldo acreedor. En el caso a, los saldos de `planilla.saldos_iniciales` al corte; en el caso b, el saldo del auxiliar el día anterior al inicio contable. Se pasa lo que esté cargado aunque la política de indemnización sea `ninguna`. (b) Una sola función «saldo de provisión por relación y tipo a una fecha» = saldo inicial + provisiones de los recibos aprobados − lo cargado por `cancela_provision` − lo liberado (P-33). La usan C2, la apertura, la cuadratura mensual y `computos_de_finiquito.provisionado` (esa corrección va en PL-FT). (c) Prueba obligatoria: una relación con saldo inicial de aguinaldo y el pago de diciembre después del inicio. Debe cargar primero la provisión de apertura y mandar solo el exceso al gasto. (d) No responder `isr_retenido_en_el_anio`. Avisar en `pendientes` que los sueldos por pagar, las cuotas del IGSS y el ISR por enterar al corte no tienen auxiliar en Planilla y van en la partida de apertura del contador. (e) El detalle de las líneas sigue la configuración del punto 4.
+4. **Provisiones en Contabilidad: por trabajador por omisión**, porque el dueño ya lo decidió (P-11 y §4.3: «es el auxiliar que pide el contador»). El representante no cambia una decisión del dueño. Se agrega la configuración `planilla.contabilidad.detalle_de_provisiones` (empresa, auditada): `por_trabajador` por omisión, `por_rol` como opción para la empresa que no quiera mostrar en el Diario lo provisionado a cada persona. En los dos casos el control por persona (C2 y finiquito) vive en Planilla. La recomendación del contador de usar `por_rol` por omisión queda anotada para que el dueño la revise si quiere.
+
+*Por qué:* se aceptó la recomendación del especialista en lo contable: es lo correcto y lo conservador con los impuestos, porque evita la doble deducción. Se escogen avisos en vez de bloqueos porque el riesgo de la carga es bajo y el cierre ya tiene su propio control (EM-2). Lo que tiene dos prácticas válidas queda como opción por empresa. Y se respeta la decisión anterior del dueño (P-11) sobre el auxiliar por trabajador.
+
+*Pendiente:* `seguridad` debe confirmar si el total de provisiones de Planilla en el desglose por módulo de la revisión de Contabilidad es aceptable frente a S6, y si hace falta un mínimo de saldos para mostrar totales. `abogado-laboral-guatemala` debe confirmar el tope de vacaciones. Antes de PL-CT hay que verificar el numeral del art. 21 del Decreto 10-2012 que fija la reserva de indemnización del 8.33 %.
+
+**Lo programado con esa respuesta (migración `0029_funciones_de_coherencia_de_la_carga`)**
+
+- **Avisos de coherencia**: `dominio/coherencia-de-la-carga.ts` decide, con banderas verdadero/falso por saldo, qué avisar; la
+  función `planilla.coherencia_de_saldos_iniciales(corte, tope_de_dias)` (`security definer`, solo `app.empresa_id`, sin
+  `execute` para `public`) las da para **toda la empresa**, sin nombres ni montos. `aguinaldo_pendiente_esperado` (corte del 1
+  de diciembre al 15 de enero) y `bono_14_pendiente_esperado` (corte del 1 al 15 de julio) son de toda la carga: avisan si ningún
+  saldo trae pendiente. `indemnizacion_sin_politica` usa `planilla.provisiones.indemnizacion`. `isr_del_anio_con_corte_al_31_12`
+  solo con corte el 31 de diciembre. Cada aviso nombra hasta 5 personas que el usuario ve y cuenta al resto.
+- **Configuración** (`configuracion-de-la-carga.ts`): `planilla.carga_inicial.montos_en_revision` y
+  `planilla.contabilidad.detalle_de_provisiones` (esta solo se declara; la lee PL-CT), ambas auditadas, y
+  `planilla.carga_inicial.tope_de_dias_de_vacaciones`, **en días** (30 = dos períodos de 15 días hábiles, art. 130), porque las
+  vacaciones pendientes del saldo se cargan en días. La migración suma `planilla.configuracion` a
+  `core.recursos_de_auditoria_permanente`. Con `totales` la revisión suma `planilla.totales_de_provisiones_iniciales()` (otra
+  función `security definer`, de toda la empresa): una cifra por tipo de provisión, nunca por persona ni el ISR.
+- **Cuadre propio**: `GET /planilla/saldos-iniciales/totales` y `…/totales/exportar` (permisos `ver` y `exportar` del recurso y
+  `planilla.montos.ver`) devuelven la suma de las provisiones que el usuario ve y `parcial` si hay saldos que no ve. El cliente
+  lo muestra sobre la lista, dice si es parcial y exporta el Excel (§30).
+- **Revisión de seguridad (2026-12-14)**: (a) un mínimo de saldos **no basta** para `totales`: la revisión es un GET repetible mientras la
+  carga está abierta y la diferencia entre dos consultas, antes y después de cargar, corregir o eliminar un saldo, da las
+  provisiones exactas de una persona (la de aguinaldo equivale a su salario por los meses que van, lo que rompe S6; CWE-202). Por eso
+  con `totales` la revisión **solo trae cifras de dinero si el operador tiene `planilla.montos.ver`** (puerto `PermisoDeMontos`; el
+  superacceso pasa) y suma **lo que el operador ve** (`totalesVisibles`), no toda la empresa; sin el permiso solo lleva la cantidad de
+  saldos. La descripción «nunca por persona» ahora es cierta para quien no ve montos; quien los ve ya los ve por persona en la pantalla.
+  (b) Lo mismo vale para el total de provisiones de Planilla en el desglose por módulo de Contabilidad (PL-CT): es aceptable frente a S6
+  solo si ese desglose exige `planilla.montos.ver` y no se puede consultar antes y después de cada carga sin él; PL-CT lo cumple o no
+  lo muestra. (c) La función de `0028` que cuenta saldos por la fecha de inicio nueva ahora también cuenta los de una relación que ya
+  había terminado antes del corte (`fecha_de_fin < corte`), que `CrearSaldoInicial` rechazaría; se corrigió con la migración
+  `0030_saldos_con_relacion_fuera_del_corte` (la `0028` no se toca). Un saldo que se vuelve a fechar a una relación más reciente de la
+  misma persona sigue sin existir: el saldo está atado a su relación y el cambio se rechaza si esa relación ya no está en curso.
+- **Pendiente**: Empresas debe filtrar las cifras de tipo `monto` al leer los cierres guardados con un `permisoParaVer` que declare cada
+  módulo (hoy un lector de `ver-cierres` sin `planilla.montos.ver` vería las hojas guardadas); mientras tanto, `totales` es opción de
+  soporte y no debe activarse sin eso. Lo de PL-CT y PL-FT está en sus filas.
+
+**Respuesta del representante del usuario (2026-12-14, ratificación) — PL-13: qué revisa el cierre de la carga y qué pasa a PL-CT**
+
+*Resumen del dictamen de `contador-guatemala` (2026-12-14):* lo que hizo el programador es correcto con ajustes. Está bien sacar `isr_retenido_en_el_anio` del cierre: no es una cuenta del balance, es un acumulado para la proyección y la constancia de retención. Sacar los montos de las provisiones también se acepta, pero porque el cuadre contra la apertura ya lo hace Contabilidad (§3.6), no por S6. Ese cambio tiene tres condiciones: avisos de coherencia sin montos, un cuadre de totales propio de Planilla y que la fila de PL-CT diga cómo entran los saldos iniciales en `saldos_de_auxiliares` y en C2. Esto último evita el doble cargo y la doble deducción del primer aguinaldo, Bono 14 o vacaciones pagado después del inicio (NIIF para las Pymes, sección 28; Decreto 10-2012, art. 21).
+
+*Decisión:* se confirma sin cambios la respuesta anterior del representante en esta misma sección (§29). Está programada en la migración `0029` y en §30:
+1. **Revisión del cierre.** Lleva conteos y nueve avisos sin dinero, que no bloquean ni piden motivo: `trabajador_sin_saldo_inicial`, `saldo_sin_provisiones`, `aguinaldo_pendiente_esperado`, `bono_14_pendiente_esperado`, `vacaciones_sin_promedio`, `vacaciones_pendientes_altas`, `sin_promedio_de_seis_meses`, `indemnizacion_sin_politica` e `isr_del_anio_con_corte_al_31_12`. Opciones por empresa:
+   - `planilla.carga_inicial.montos_en_revision`: `ninguno` por omisión. Está auditada. Con `totales`, las cifras salen solo si el operador tiene `planilla.montos.ver` y suman solo lo que él ve (revisión de `seguridad`).
+   - `planilla.carga_inicial.tope_de_dias_de_vacaciones`: 30 días hasta que el abogado lo confirme.
+2. **Cuadre propio de Planilla.** Totales por tipo de provisión en la pantalla y en su Excel, con la marca «parcial» si el usuario no ve todos los saldos.
+3. **PL-CT.** Su fila ya tiene los puntos (a) a (e). Se le agrega:
+   **(f)** El total de provisiones de Planilla en el desglose por módulo de la revisión de Contabilidad se muestra solo a quien tenga `planilla.montos.ver`, y sin ese permiso no se puede consultar antes y después de cada carga. Si no se cumple, el desglose no se muestra (revisión de `seguridad`, §29 (b)).
+4. **Detalle de las provisiones.** `planilla.contabilidad.detalle_de_provisiones` queda en `por_trabajador` por omisión, porque es decisión del dueño (P-11). `por_rol` queda como opción por empresa. La recomendación del contador de usar `por_rol` por omisión queda anotada para que el dueño la revise.
+
+*Por qué:* una decisión anterior manda y el representante no cambia lo que decidió el dueño (P-11). Se aceptó la recomendación del especialista, que es lo correcto y lo conservador con los impuestos. Son avisos y no bloqueos porque el riesgo de la carga es bajo.
+
+*Pendiente (sin cambios):*
+- Que Empresas filtre las cifras de tipo `monto` en los cierres guardados. Mientras no lo haga, no se activa `totales`.
+- El tope de vacaciones de `abogado-laboral-guatemala` (art. 136).
+- Verificar el numeral del art. 21 del Decreto 10-2012 de la reserva del 8.33 % antes de PL-CT.
+- La corrección de `computos_de_finiquito.provisionado` en PL-FT.
+
+## 30. PL-13 programado, cliente (2026-12-14)
+
+Pantalla Administración → «Saldos iniciales» (`/planilla/saldos-iniciales`); ruta y menú piden `planilla.saldos-iniciales.ver` y
+`planilla.montos.ver`.
+
+- **Lista**: una tarjeta por persona (corte, inicio de la relación, días de vacaciones, suma de provisiones e ISR del año), buscador
+  por nombre o código, estado vacío que explica cuándo no hace falta cargar nada, y `AccionesDeIntercambio` (exportar siempre con
+  permiso; importar solo con la carga abierta).
+- **Ventana de carga y corrección**: selector de persona (con relación vigente al corte, por nombre, sin las que ya tienen saldo) y los montos en cuatro
+  grupos («Para aguinaldo y Bono 14», «Vacaciones», «Provisiones al corte», «ISR del año»); un monto vacío vale cero. «Guardar y
+  cargar otra» sigue con la siguiente persona; corregir confirma con lo que va a pasar y eliminar también.
+- **Totales por tipo de provisión** (cuadre propio, §29): una tarjeta sobre la lista con aguinaldo, Bono 14, vacaciones e indemnización (nunca el ISR), que dice si el total es de toda la empresa o parcial por el alcance del usuario, y «Exportar totales» (Excel con una fila por provisión y su alcance). Se recarga al cargar, corregir, eliminar o importar.
+- **Estado de la carga**: el cliente lee `GET /empresas/:id/carga-inicial` (solo con `empresas.ver`) para avisar si falta la fecha de
+  inicio o la carga está cerrada y ocultar las acciones. Si no puede verla, ofrece las acciones y el servidor decide con sus errores.
+- **Pendiente**: falta la prueba de punta a punta en el navegador. (La lista de personas ya no exige `planilla.trabajadores.ver`: viene de `GET /planilla/saldos-iniciales/personas`, ver §29.)

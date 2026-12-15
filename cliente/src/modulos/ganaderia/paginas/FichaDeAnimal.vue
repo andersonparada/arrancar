@@ -66,6 +66,8 @@ async function eliminar(): Promise<void> {
       @reclasificar="reclasificacion.abrir"
       @identificar="identificacion.abrir"
       @eliminar="eliminar"
+      @vender="f.vender"
+      @dar-de-baja="f.darDeBaja"
       @recargar="f.recargar"
     />
 

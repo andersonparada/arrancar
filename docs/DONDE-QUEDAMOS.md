@@ -60,6 +60,18 @@ Actualizado: **2026-11-23** (noche). El usuario pidió seguir mañana. Si otra s
 - **Recomendaciones aceptadas en todos los puntos:** Cuentas por cobrar y Ventas (VC-P1 a VC-P24), Contabilidad (CT-P1 a
   CT-P18), Bancos aprobaciones y tarjeta (§16) y Parcelas (PA-1 a PA-19).
 
+**2026-12-14 (noche) — flujo `wf_6544fac8-9ec` terminó (84 agentes).** Resultado en `herramientas/tanda-2026-12-14b.json`.
+- **Aprobados y en main** (`e51b1b6f`; suite s37 en verde tras repetir solos los 119 archivos que cayeron por memoria compartida): CU-5dc, CU-6dc, CU-6f, GAN-9,
+  GAN-AR, GAN-6d, GAN-7d, PL-3c, PL-6c. La migración de CU-6f se renumeró a mano a `cultivos/0023` (SQL idéntico).
+- **Flujo `wf_907cba8d-845`** (guion `workflows/scripts/arrancar-tanda-2026-12-14c.js`; hallazgos en
+  `herramientas/abiertos-2026-12-14c.json`): corrige CU-6e (contador y representante sobre P1-P6), GAN-9c, GAN-12, PL-9
+  (seguridad y representante sobre los controles del retiro), PL-FT y PL-13 (contador sobre la revisión del cierre); después
+  sigue CU-7 (agrónomo), CU-7c, CU-8, CU-8c, CU-9, CU-10, CU-10c, CU-CT (contador), GAN-12c, GAN-11, GAN-11c, PL-9c, PL-8,
+  PL-8c, PL-10, PL-10c, PL-FTc, PL-12, PL-12c y PL-CT (contador). Si se corta, reanudar con `resumeFromRunId`.
+- La base de desarrollo tenía tablas de ramas viejas en `ganaderia` (42P07 al migrar): con permiso del dueño (2026-12-15) se
+  borró el esquema, su historial `drizzle.migraciones_ganaderia` y sus filas de `core.recursos_de_auditoria_permanente`, y se
+  migró de nuevo. Los agentes no deben correr `bd:migrar` contra la base `arrancar` desde sus ramas.
+
 **2026-12-14 (tarde) — tanda `wf_b99a8ebb-1f4` terminó (123 agentes).** Resultado en `herramientas/tanda-2026-12-14.json`.
 - **Aprobados y en main** (`ba834d49`, suite s36 en verde; los 23 archivos que fallaron por carga pasaron solos): GAN-6c, MM-B2b, CU-5d,
   CU-6c, CU-6d, CU-6b, CU-6bc, GAN-8c, GAN-5d, INV-GA, GAN-10, GAN-10c, PL-0ac, PL-1c, PL-PUc, PL-7, PL-1b. Migraciones
