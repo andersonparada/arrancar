@@ -2526,7 +2526,9 @@ movimiento que los causa.
 
 #### 13. Preguntas (van al representante del usuario; P3 y P6, antes al contador)
 
-- **CU-6e-P1**: los niveles de la configuración.
+- **CU-6e-P1**: los niveles de la configuración. **Resuelta por la regla del proyecto (2026-12-14):** la configuración nueva va
+  solo en los niveles empresa e instalación (`CLAUDE.md`); el «cuenta y empresa» de la respuesta del 2026-12-14 se lee como «la
+  empresa decide» y el código queda con `['empresa', 'instalacion']`. Si el representante pide otra cosa, solo cambia `niveles`.
   - Opciones: (a) `empresa` e `instalacion`, la regla del proyecto; (b) `cuenta` y `empresa`, como dice la respuesta del
     2026-12-14.
   - Recomendación: (a).
@@ -2545,6 +2547,12 @@ movimiento que los causa.
 - **CU-6e-P6** (contador): la partida del evento `ajuste_de_division_a_variacion` (§7).
 
 ### CU-6e hecho (2026-12-14, servidor)
+
+**Estado de las preguntas tras la revisión (2026-12-14):** el programador no puede consultar a los especialistas, así que siguen
+**sin respuesta** CU-6e-P2, P4 y P5 (`representante-del-usuario`) y CU-6e-P3 y P6 (`contador-guatemala`, luego el representante);
+el código usa las recomendaciones como decisión provisional y cada una se anotará como «Respuesta del representante del usuario
+(fecha)» al llegar. Mientras tanto, el contrato del evento lleva la advertencia de que su partida no está validada. P1 quedó
+resuelta por la regla del proyecto (ver arriba). CU-7 y CU-CT no se unen sin esas respuestas.
 
 Se programó el diseño de datos de «CU-6e: diseño de datos (2026-12-14)» en cuatro commits (CU-6e-1 a CU-6e-4). Migraciones de
 Cultivos `0022_cu6e_ajustes_de_division`, `0023_cu6e_configuracion` y `0024_cu6e_reparto_del_costo_tardio` (la numeración real; la

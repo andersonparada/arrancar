@@ -178,7 +178,11 @@ declare module '../eventos/bus-eventos.js' {
     'cultivos.aplicacion_anulada': DatosDeInsumosDeAplicacion;
     /** El recálculo de Inventarios cambió el costo de un insumo ya aplicado. */
     'cultivos.insumos_recalculados': DatosDeInsumosRecalculados;
-    /** La parte de un recálculo que le tocaba a un ciclo nuevo de una división ya cerrado fue a variación. */
+    /**
+     * La parte de un recálculo que le tocaba a un ciclo nuevo de una división ya cerrado fue a variación.
+     * Partida propuesta (Debe `variacion_de_produccion_agricola`, Haber `cultivos_en_proceso`) sin validar por
+     * `contador-guatemala` (CU-6e-P6): Contabilidad no debe escucharlo hasta tener su dictamen.
+     */
     'cultivos.ajuste_de_division_a_variacion': DatosDeAjusteDeDivisionAVariacion;
   }
 }
