@@ -162,6 +162,13 @@
       "when": 1797294142365,
       "tag": "0022_cu6dc_rebajas_de_presupuesto",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1797309490760,
+      "tag": "0023_cu6f_reapertura_de_activos_fijos",
+      "breakpoints": true
     }
   ]
 }
