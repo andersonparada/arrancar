@@ -32,9 +32,9 @@ export interface ConsultasParaCerrar {
   totales(cicloId: string): Promise<TotalesDelCiclo>;
   /** Los renglones de las cosechas vigentes a costo, en orden de fecha. */
   renglones(cicloId: string): Promise<RenglonDeCosechaParaCerrar[]>;
-  /** La fecha de la última pérdida vigente y si alguna fue total (el 100 % o todo el costo). */
+  /** La fecha de la última pérdida vigente y si las pérdidas vigentes cubren el 100 % del área sembrada del ciclo. */
   perdidas(cicloId: string): Promise<{ ultimaFecha: string | null; hayPerdidaTotal: boolean }>;
-  /** La fecha de la última labor o aplicación vigente; nula si no hay. */
+  /** La fecha del último costo o cosecha vigente del ciclo (labores, aplicaciones y todo cargo del auxiliar); nula si no hay. */
   ultimoMovimiento(cicloId: string): Promise<string | null>;
   /** Lo que la fila de liquidación del cierre movió en el auxiliar (con signo); cero si no hubo fila. */
   montoLiquidado(cierreId: string): Promise<number>;
@@ -44,7 +44,7 @@ export interface ConsultasParaCerrar {
   mesesDeFormacionDelCultivo(cultivoId: string): Promise<number | null>;
   /** Si el cultivo tiene subproductos entre sus productos. */
   cultivoConSubproductos(cultivoId: string): Promise<boolean>;
-  /** Las labores, aplicaciones, cargos, asignaciones y cosechas vigentes del ciclo con fecha posterior a `fecha`. */
+  /** Las labores, aplicaciones, cargos, asignaciones, repartos, rentas en especie y cosechas vigentes del ciclo con fecha del hecho posterior a `fecha`. */
   movimientosDespuesDe(cicloId: string, fecha: string): Promise<MovimientoDelCiclo[]>;
   /** Los precios de referencia vigentes del catálogo de productos del cultivo (los que tienen precio). */
   preciosDelCatalogo(cultivoId: string): Promise<Array<{ articuloId: string; precioDeReferencia: string }>>;
@@ -146,4 +146,6 @@ export interface InventarioParaCerrar {
 export interface ConfiguracionDeCierre {
   /** `cultivos.cierre.avisar_subproducto_pendiente`. */
   avisarSubproductoPendiente(operador: { cuentaId: string; empresaId: string }): Promise<boolean>;
+  /** `cultivos.cierre.fecha_sugerida`: la fecha que la pantalla propone para cerrar. */
+  fechaSugerida(operador: { cuentaId: string; empresaId: string }): Promise<'ultimo_movimiento' | 'hoy'>;
 }

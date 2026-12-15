@@ -13,6 +13,7 @@ import type {
   RepositorioDeCierres,
 } from '../../puertos/cierres.js';
 import type { AuxiliarDeCostos } from '../../puertos/labores.js';
+import type { RepositorioPlantaciones } from '../../puertos/repositorio-plantaciones.js';
 import type { RepositorioCiclos } from '../../puertos/repositorio-ciclos.js';
 import type { ConsultasCiclos } from '../../puertos/repositorio-ciclos.js';
 import type { RevisorDeRentaDelCierre } from './revisor-de-renta-del-cierre.js';
@@ -24,6 +25,7 @@ export interface DependenciasDeCierres {
   reloj: Reloj;
   publicadorDeEventos: PublicadorEventos;
   ciclos: RepositorioCiclos;
+  plantaciones: RepositorioPlantaciones;
   consultasDeCiclos: ConsultasCiclos;
   auxiliar: AuxiliarDeCostos;
   repositorio: RepositorioDeCierres;
@@ -54,6 +56,7 @@ export function cierreParaVer(cierre: CierreDeCicloDto, vista: VistaDeCierres): 
     deterioro: null,
     absorbido: null,
     aResultados: null,
-    ajustesDeRenta: cierre.ajustesDeRenta.map((ajuste) => ({ ...ajuste, monto: null })),
+    ajustesDeRenta: cierre.ajustesDeRenta.map((ajuste) => ({ ...ajuste, monto: null, valorUnitario: null })),
+    preciosDeReferencia: cierre.preciosDeReferencia.map((precio) => ({ ...precio, precio: null })),
   };
 }

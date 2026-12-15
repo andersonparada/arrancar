@@ -77,6 +77,25 @@ describe('ajustesDeRenta: lo que falta', () => {
     expect(ajuste).toMatchObject({ cantidad: '1.0000', cantidadPropuesta: '2.0000', motivo: pedido.motivo });
   });
 
+  it('se puede bajar hasta cero con motivo: queda anotado con monto cero, con o sin valor de dónde sacarlo', () => {
+    const pedido = { contratoId: 'c1', cantidad: '0', motivo: 'Renta perdonada' };
+    const sinValor = cuenta(
+      { devengado: '3.0000', cosechado: '50.0000' },
+      { ultimoValorUnitario: null, valorDeCatalogo: null },
+    );
+
+    const [conValor] = ajustesDeRenta([faltante()], [pedido]);
+    const [sinNada] = ajustesDeRenta([sinValor], [pedido]);
+
+    expect(conValor).toMatchObject({
+      cantidad: '0.0000',
+      cantidadPropuesta: '2.0000',
+      montoCentavos: 0,
+      motivo: pedido.motivo,
+    });
+    expect(sinNada).toMatchObject({ cantidad: '0.0000', valorUnitario: '0.000001', montoCentavos: 0 });
+  });
+
   it('bajarlo sin motivo o pasarse de lo propuesto se rechaza', () => {
     const sinMotivo = { contratoId: 'c1', cantidad: '1.0000' };
     const demasiado = { contratoId: 'c1', cantidad: '2.5000', motivo: 'x' };

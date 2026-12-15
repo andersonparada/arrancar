@@ -10,7 +10,7 @@ import {
 } from '../../core/compartido/http/esquemas-comunes.js';
 import { esquemaSuperficie } from './ciclos.esquemas-http.js';
 
-const ESTADOS = ['en_formacion', 'en_produccion', 'retirada'] as const;
+const ESTADOS = ['en_formacion', 'en_produccion', 'retirada', 'perdida'] as const;
 
 const datosEditables = {
   variedadId: idOpcional(),

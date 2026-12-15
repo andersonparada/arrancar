@@ -38,12 +38,18 @@ export async function preciosParaRepartir(
   return { anotados, catalogo };
 }
 
-/** El aviso de cada artículo repartido con el precio del catálogo. */
-export function avisosDePrecios(usados: readonly PrecioUsado[]): AvisoDeCierre[] {
+/** El aviso de cada artículo repartido con el precio del catálogo; sin `costos.ver` no dice el precio. */
+export function avisosDePrecios(usados: readonly PrecioUsado[], verCostos: boolean): AvisoDeCierre[] {
   return usados
     .filter((usado) => usado.origen === 'catalogo')
-    .map((usado) => ({
-      codigo: 'precio_de_referencia_del_catalogo',
-      mensaje: `El costo de ${usado.articuloNombre} se repartió con el precio de referencia del catálogo (Q ${precioComoTexto(usado.precioEnMillonesimas)} por unidad): anote su precio en finca si es otro.`,
-    }));
+    .map((usado) => {
+      const precio = verCostos ? ` (Q ${precioComoTexto(usado.precioEnMillonesimas)} por unidad)` : '';
+      const otro = verCostos
+        ? 'anote su precio en finca si es otro'
+        : 'quien vea los costos puede anotar el de la finca';
+      return {
+        codigo: 'precio_de_referencia_del_catalogo',
+        mensaje: `El costo de ${usado.articuloNombre} se repartió con el precio de referencia del catálogo${precio}: ${otro}.`,
+      };
+    });
 }

@@ -51,7 +51,7 @@ export interface OcupacionDeParcelas {
 export interface PlantacionParaCiclo {
   localidadId: string;
   cultivoId: string;
-  estado: 'en_formacion' | 'en_produccion' | 'retirada';
+  estado: 'en_formacion' | 'en_produccion' | 'retirada' | 'perdida';
 }
 
 export interface CicloParaAsociar {

@@ -14,6 +14,7 @@ import {
   CierresEnMemoria,
   ContratosDeRentaFijos,
   CostosParaCerrarFijos,
+  PlantacionesEnMemoria,
   InventarioParaCerrarEnMemoria,
   RentasDelCicloEnMemoria,
 } from './dobles-de-cierres.js';
@@ -61,13 +62,19 @@ export function armarCierres() {
   const contratos = new ContratosDeRentaFijos();
   const cosechado = new CosechadoFijo();
   const politica = new ConfiguracionDeRentaFija();
-  const configuracion = { avisar: true, avisarSubproductoPendiente: async () => configuracion.avisar };
+  const configuracion = {
+    ...{ avisar: true, fecha: 'ultimo_movimiento' as 'ultimo_movimiento' | 'hoy' },
+    avisarSubproductoPendiente: async () => configuracion.avisar,
+    fechaSugerida: async () => configuracion.fecha,
+  };
+  const plantaciones = new PlantacionesEnMemoria();
   const dependencias: DependenciasDeCierres = {
     unidadDeTrabajo: new UnidadDeTrabajoEnMemoria(),
     auditoria,
     reloj: { hoy: async () => '2026-10-20' },
     publicadorDeEventos: publicador,
     ciclos: new CiclosEnMemoria([ciclo]),
+    plantaciones,
     consultasDeCiclos: { obtener: async (id: string) => ({ id, estado: 'en_curso' }) } as unknown as ConsultasCiclos,
     auxiliar,
     repositorio: cierres,
@@ -79,7 +86,7 @@ export function armarCierres() {
     renta: new RevisorDeRentaDelCierre({ rentas, contratos, cosechado, politica }),
   };
   return {
-    ...{ ciclo, auxiliar, auditoria, publicador, costos, cierres, inventario, rentas, contratos },
+    ...{ ciclo, auxiliar, auditoria, publicador, costos, cierres, inventario, rentas, contratos, plantaciones },
     ...{ cosechado, politica, configuracion, dependencias },
   };
 }

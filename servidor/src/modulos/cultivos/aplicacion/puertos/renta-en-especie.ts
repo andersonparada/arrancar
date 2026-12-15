@@ -1,5 +1,6 @@
 import type { Operador } from '../../../core/compartido/aplicacion/operador.js';
 import type { ContratoDeRenta } from '../../../core/contratos/parcelas.contratos.js';
+import type { CosechaDelDia } from '../../dominio/cosechas-por-contrato.js';
 import type { PoliticaDeRenta } from '../../dominio/politica-de-renta.js';
 import type { AvisoDeRentaEnEspecie } from '../../dominio/aviso-de-renta-en-especie.js';
 import type { RentaVigenteDeContrato } from '../../dominio/reglas-de-cambio-de-contrato.js';
@@ -8,8 +9,14 @@ import type { RentaVigenteDeContrato } from '../../dominio/reglas-de-cambio-de-c
 export interface ContratosDeRenta {
   /** @throws RecursoNoEncontrado si el contrato no existe o el operador no lo ve. */
   obtener(operador: Operador, contratoId: string): Promise<ContratoDeRenta>;
-  /** Los contratos recibidos con renta en especie, vigentes en la fecha, sobre alguna de esas parcelas. */
-  enEspecieDeParcelas(operador: Operador, entrada: { parcelaIds: string[]; fecha: string }): Promise<ContratoDeRenta[]>;
+  /**
+   * Los contratos recibidos con renta en especie, vigentes en la fecha, sobre alguna de esas parcelas; con `hasta`, los
+   * que rigieron algún día entre `fecha` y `hasta`, aunque ya hayan vencido o terminado.
+   */
+  enEspecieDeParcelas(
+    operador: Operador,
+    entrada: { parcelaIds: string[]; fecha: string; hasta?: string },
+  ): Promise<ContratoDeRenta[]>;
 }
 
 /** Cómo la empresa quiere la renta en especie: sus seis variables de configuración, a nivel de empresa. */
@@ -33,6 +40,8 @@ export interface CosechadoParaRenta {
   hayCosechas(cicloId: string): Promise<boolean>;
   /** Lo cosechado y vigente del artículo en el ciclo (unidad base, cuatro decimales); nulo si el ciclo no tiene cosechas. */
   delArticulo(entrada: { cicloId: string; articuloId: string }): Promise<string | null>;
+  /** Lo cosechado y vigente del artículo en el ciclo, día por día (cuatro decimales), del más antiguo al más reciente. */
+  porFecha(entrada: { cicloId: string; articuloId: string }): Promise<CosechaDelDia[]>;
 }
 
 /** Un devengo de renta en especie vigente de un contrato en un ciclo. */

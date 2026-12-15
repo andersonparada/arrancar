@@ -48,7 +48,7 @@ export const opcionesDeDestinos = (destinos: Destino[], actual: string | null): 
 export const opcionesDePlantaciones = (plantaciones: Plantacion[]): OpcionDeRegistro[] =>
   opcionesPorNombre(
     plantaciones
-      .filter(({ estado }) => estado !== 'retirada')
+      .filter(({ estado }) => estado !== 'retirada' && estado !== 'perdida')
       .map(({ id, codigo, cultivoNombre }) => ({ valor: id, texto: `${codigo} · ${cultivoNombre}` })),
     { valor: null, texto: 'Elija una plantación' },
   );

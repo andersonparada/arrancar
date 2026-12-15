@@ -10,4 +10,12 @@ export class ConfiguracionDeCierreEnConfiguracion implements ConfiguracionDeCier
       empresaId,
     });
   }
+
+  fechaSugerida(operador: { cuentaId: string; empresaId: string }): Promise<'ultimo_movimiento' | 'hoy'> {
+    const { cuentaId, empresaId } = operador;
+    return configuracion.lector.obtener<'ultimo_movimiento' | 'hoy'>('cultivos.cierre.fecha_sugerida', {
+      cuentaId,
+      empresaId,
+    });
+  }
 }

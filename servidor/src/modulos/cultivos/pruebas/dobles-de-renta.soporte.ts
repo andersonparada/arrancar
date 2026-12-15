@@ -1,4 +1,5 @@
 import type { ConfiguracionDeRenta, CosechadoParaRenta } from '../aplicacion/puertos/renta-en-especie.js';
+import type { CosechaDelDia } from '../dominio/cosechas-por-contrato.js';
 import type { Asignacion } from '../dominio/asignacion.js';
 import type { Ciclo } from '../dominio/ciclo.js';
 import type { PoliticaDeRenta } from '../dominio/politica-de-renta.js';
@@ -58,5 +59,13 @@ export class CosechadoFijo implements CosechadoParaRenta {
 
   async delArticulo(): Promise<string | null> {
     return this.cosechado;
+  }
+
+  /** Por omisión todo lo cosechado cae el 15 de septiembre de 2026; una prueba puede fijar los días. */
+  dias: CosechaDelDia[] | null = null;
+
+  async porFecha(): Promise<CosechaDelDia[]> {
+    if (this.dias) return this.dias;
+    return this.cosechado === null ? [] : [{ fecha: '2026-09-15', cantidad: this.cosechado }];
   }
 }

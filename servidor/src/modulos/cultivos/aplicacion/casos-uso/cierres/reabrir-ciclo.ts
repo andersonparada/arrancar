@@ -7,6 +7,7 @@ import { CicloReabierto } from '../../../dominio/eventos-de-cierres.js';
 import type { CierreDeCicloDto, VistaDeCierres } from '../../dto/cierre.dto.js';
 import type { CierreVigente } from '../../puertos/cierres.js';
 import { devolverAlCiclo } from './devolver-al-ciclo.js';
+import { devolverLaPlantacion } from './plantacion-del-cierre.js';
 import { cicloExistente } from '../ciclos/dependencias-de-ciclos.js';
 import { baseDeEventoDe, cierreParaVer, type DependenciasDeCierres } from './dependencias-de-cierres.js';
 
@@ -16,7 +17,8 @@ export class ReabrirCiclo {
   /**
    * Reabre un ciclo cerrado: solo si el mes del cierre sigue abierto en Contabilidad y en Inventarios. Anula en
    * Inventarios el costo adicional y la rebaja del cierre, devuelve a la liquidación su fila contraria en el auxiliar,
-   * marca el cierre como revertido y deja la auditoría con el ciclo y el cierre como estaban.
+   * marca el cierre como revertido (y devuelve a `en_formacion` la plantación que se perdió) y deja la auditoría con el
+   * ciclo y el cierre como estaban.
    * @throws RecursoNoEncontrado si el ciclo no existe o el operador no lo ve.
    * @throws CicloInvalido si falta el motivo.
    * @throws CicloNoCerrado si el ciclo no está cerrado.
@@ -71,6 +73,7 @@ export class ReabrirCiclo {
     const hoy = await reloj.hoy(operador);
     const fecha = hoy > vigente.fecha ? hoy : vigente.fecha;
     await devolverAlCiclo(this.dependencias, { ciclo, vigente, cierre, fecha });
+    await devolverLaPlantacion(this.dependencias, { ciclo, motivo });
     ciclo.reabrir();
     await ciclos.guardar(ciclo);
     await repositorio.marcarRevertido({ cierreId: vigente.id, fecha, motivo });

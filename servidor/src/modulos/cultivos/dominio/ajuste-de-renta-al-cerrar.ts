@@ -25,7 +25,7 @@ export interface CuentaParaAjustar {
 /** Lo que quien cierra pide cambiar de un ajuste propuesto. */
 export interface PedidoDeAjuste {
   contratoId: string;
-  /** Una cantidad menor a la propuesta (solo para lo que falta devengar); pide `motivo`. */
+  /** Una cantidad menor a la propuesta, hasta cero (solo para lo que falta devengar); pide `motivo`. */
   cantidad?: string | undefined;
   /** El valor de mercado a la fecha del cierre, si no se quiere el del último devengo. */
   valorUnitario?: string | undefined;
@@ -101,25 +101,34 @@ function cantidadADevengar(
 ): { cantidad: bigint; motivo: string | null } {
   if (pedido?.cantidad === undefined) return { cantidad: faltante, motivo: null };
   const cantidad = cantidadEnDiezmilesimas(pedido.cantidad);
-  if (cantidad <= 0n || cantidad > faltante)
-    throw new AjusteDeRentaInvalido(`La renta a devengar va de 0.0001 a ${aTexto(faltante)}: no puede pasar del tope.`);
+  if (cantidad < 0n || cantidad > faltante)
+    throw new AjusteDeRentaInvalido(`La renta a devengar va de 0 a ${aTexto(faltante)}: no puede pasar del tope.`);
   return { cantidad, motivo: cantidad === faltante ? null : motivoDeBajar(pedido) };
 }
 
+const textoDelPedido = (entrada: CuentaParaAjustar, pedido: PedidoDeAjuste | undefined) =>
+  pedido?.valorUnitario ?? entrada.ultimoValorUnitario ?? entrada.valorDeCatalogo;
+
 function valorDelAjuste(entrada: CuentaParaAjustar, pedido: PedidoDeAjuste | undefined): bigint {
-  const texto = pedido?.valorUnitario ?? entrada.ultimoValorUnitario ?? entrada.valorDeCatalogo;
+  const texto = textoDelPedido(entrada, pedido);
   if (texto === null || texto === undefined)
     throw new RentaSinValorParaAjustar({ contratoId: entrada.cuenta.contratoId, numero: entrada.numeroDeContrato });
   return valorEnMillonesimas(texto);
+}
+
+/** Al bajar la renta a cero el valor no pesa: se guarda el que haya o el mínimo (una millonésima). */
+function valorDeUnaBajaACero(entrada: CuentaParaAjustar, pedido: PedidoDeAjuste | undefined): bigint {
+  const texto = textoDelPedido(entrada, pedido);
+  return texto === null || texto === undefined ? 1n : valorEnMillonesimas(texto);
 }
 
 /** Lo que falta de renta se devenga al valor de mercado del cierre (el pedido, el último devengo o el catálogo). */
 function devengo(entrada: CuentaParaAjustar, pedido: PedidoDeAjuste | undefined): AjusteDeRentaPropuesto | null {
   const faltante = entrada.cuenta.diferenciaEnDiezmilesimas;
   const { cantidad, motivo } = cantidadADevengar(faltante, pedido);
-  const valor = valorDelAjuste(entrada, pedido);
+  const valor = cantidad === 0n ? valorDeUnaBajaACero(entrada, pedido) : valorDelAjuste(entrada, pedido);
   const monto = dividirRedondeando(cantidad * valor, 100_000_000n);
-  if (monto === 0n) return null;
+  if (monto === 0n && cantidad !== 0n) return null;
   return {
     ...datosComunes(entrada),
     ...{ sentido: 'devengar', cantidad: conSigno(cantidad), cantidadPropuesta: conSigno(faltante) },
@@ -130,7 +139,7 @@ function devengo(entrada: CuentaParaAjustar, pedido: PedidoDeAjuste | undefined)
 /**
  * Los devengos de ajuste que lleva el cierre (`diseno-cultivos.md` §5.11, regla 3): por cada contrato en porcentaje, el
  * tope (% × lo cosechado en sus parcelas, cero sin cosecha) menos lo devengado. Lo que sobra se revierte; lo que falta se
- * devenga entero, o menos si quien cierra lo baja con motivo. Los contratos sin diferencia no llevan ajuste.
+ * devenga entero, o menos (hasta cero) si quien cierra lo baja con motivo; la baja a cero queda anotada con monto cero. Los contratos sin diferencia no llevan ajuste.
  * @throws AjusteDeRentaInvalido si un pedido no es de un contrato que falta o pasa de lo propuesto.
  * @throws RentaSinValorParaAjustar si falta el valor con que devengar.
  */

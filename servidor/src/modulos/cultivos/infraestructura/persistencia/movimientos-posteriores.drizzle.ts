@@ -54,3 +54,9 @@ export async function movimientosDespuesDe(cicloId: string, fecha: string): Prom
     .filter((movimiento) => !vistos.has(movimiento.id) && vistos.add(movimiento.id))
     .sort((a, b) => a.fecha.localeCompare(b.fecha));
 }
+
+/** La fecha del hecho más tardía de lo que el ciclo tiene vigente (costos y cosechas); nula si no tiene nada. */
+export async function fechaDelUltimoMovimiento(cicloId: string): Promise<string | null> {
+  const todos = await movimientosDespuesDe(cicloId, '0001-01-01');
+  return todos.at(-1)?.fecha ?? null;
+}

@@ -127,6 +127,15 @@ const SEGUIMIENTO: readonly DefinicionConfiguracion[] = [
     predeterminado: true,
     niveles: ['empresa', 'instalacion'],
   }),
+  definirConfiguracion({
+    clave: 'cultivos.cierre.fecha_sugerida',
+    descripcion:
+      'La fecha que la pantalla propone al cerrar un ciclo: la del último movimiento (cosecha, pérdida o costo del ciclo) o la de hoy. La regla del corte no se configura: el cierre solo liquida costos con fecha del hecho hasta la fecha del cierre.',
+    esquema: z.enum(['ultimo_movimiento', 'hoy']),
+    predeterminado: 'ultimo_movimiento',
+    niveles: ['cuenta', 'empresa'],
+    publica: true,
+  }),
 ];
 
 /** Dividir un ciclo (§22.3). */

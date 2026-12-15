@@ -9,21 +9,47 @@ export class CicloSinCosecha extends ReglaDeNegocioInfringida {
   }
 }
 
-/** Una formación no se cierra con `cerrar`: termina al iniciar la producción de su plantación. */
+/** Una formación no se cierra con `cerrar` salvo con pérdida total: termina al iniciar la producción de su plantación. */
 export class CierreDeFormacion extends ReglaDeNegocioInfringida {
   readonly codigo = 'cierre_de_formacion';
 
   constructor() {
-    super('El ciclo de formación se cierra al iniciar la producción de su plantación.');
+    super(
+      'El ciclo de formación se cierra al iniciar la producción de su plantación, o con la pérdida total de lo sembrado.',
+    );
   }
 }
 
-/** Hay una labor o una aplicación vigente con fecha posterior a la del cierre. */
+/**
+ * El ciclo tiene costos o cosechas con fecha del hecho posterior a la del cierre (labores, aplicaciones, depreciación,
+ * asignaciones, repartos, renta en especie): el cierre solo liquida lo incurrido hasta su fecha (NIIF Pymes 2.36, 13.5, 13.8).
+ */
 export class MovimientoPosteriorAlCierre extends ReglaDeNegocioInfringida {
-  readonly codigo = 'labor_posterior_al_cierre';
+  readonly codigo = 'costos_posteriores_al_cierre';
 
-  constructor(ultima: string) {
-    super(`El ciclo tiene labores o aplicaciones hasta el ${ultima}: el cierre no puede ser anterior.`, { ultima });
+  constructor(detalles: { fecha: string; movimientos: Array<{ tipo: string; id: string; fecha: string }> }) {
+    super(
+      'Hay costos después de la fecha elegida (curado, depreciación, renta…): cierre en una fecha posterior o pase esos movimientos a otro ciclo.',
+      detalles,
+    );
+  }
+}
+
+/** Quien cierra no ve los costos y quiso escribir un valor o un precio: se aplican solas las reglas acordadas. */
+export class MontoDelCierreSinPermiso extends DatoInvalido {
+  readonly codigo = 'monto_sin_permiso';
+
+  constructor() {
+    super('Escribir el valor de la renta o el precio en finca pide poder ver los costos: déjelos en blanco.');
+  }
+}
+
+/** Falta un precio de referencia y quien cierra no puede verlos ni anotarlos. */
+export class PrecioDeReferenciaSinPermiso extends ReglaDeNegocioInfringida {
+  readonly codigo = 'precio_de_referencia_sin_permiso';
+
+  constructor(nombre: string) {
+    super(`Falta el precio de referencia de ${nombre}; lo debe anotar quien tenga permiso de ver costos.`, { nombre });
   }
 }
 

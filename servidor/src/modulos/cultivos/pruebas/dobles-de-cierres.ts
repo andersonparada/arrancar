@@ -16,7 +16,28 @@ import type {
   TotalesDelCiclo,
 } from '../aplicacion/puertos/cierres.js';
 import type { ContratosDeRenta, DevengoDeRenta, RentasDelCiclo } from '../aplicacion/puertos/renta-en-especie.js';
+import type { Plantacion, PlantacionId } from '../dominio/plantacion.js';
+import type { RepositorioPlantaciones } from '../aplicacion/puertos/repositorio-plantaciones.js';
 import type { AuxiliarEnMemoria } from './dobles-de-labores.js';
+
+/** Las plantaciones en memoria: lo que el cierre de una formación con pérdida total necesita para marcarlas. */
+export class PlantacionesEnMemoria implements RepositorioPlantaciones {
+  constructor(readonly plantaciones: Plantacion[] = []) {}
+
+  async buscarBloqueando(id: PlantacionId) {
+    return this.plantaciones.find((plantacion) => plantacion.id.valor === id.valor) ?? null;
+  }
+  async buscarPorCodigo() {
+    return null;
+  }
+  async agregar(plantacion: Plantacion) {
+    this.plantaciones.push(plantacion);
+  }
+  async guardar() {}
+  async eliminarSinHistoria() {
+    return 'no_encontrado' as const;
+  }
+}
 
 /** Lo que el ciclo lleva en el auxiliar y sus cosechas, fijo por prueba. */
 export class CostosParaCerrarFijos implements ConsultasParaCerrar {
@@ -62,8 +83,8 @@ export class CostosParaCerrarFijos implements ConsultasParaCerrar {
   async cultivoConSubproductos() {
     return this.conSubproductos;
   }
-  async movimientosDespuesDe() {
-    return this.posteriores;
+  async movimientosDespuesDe(_cicloId: string, fecha: string) {
+    return this.posteriores.filter((movimiento) => movimiento.fecha > fecha);
   }
   async preciosDelCatalogo() {
     return this.catalogo;

@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { contratoVigenteEn, venceProntoEn, type ContratoParaVigencia } from './vigencia-de-contrato.js';
+import {
+  contratoRigioEntre,
+  contratoVigenteEn,
+  venceProntoEn,
+  type ContratoParaVigencia,
+} from './vigencia-de-contrato.js';
 
 const contrato = (cambios: Partial<ContratoParaVigencia>): ContratoParaVigencia => ({
   estado: 'vigente',
@@ -28,5 +33,18 @@ describe('vigencia de un contrato', () => {
   it('con prórroga automática no se marca como por vencer', () => {
     expect(venceProntoEn(contrato({}), '2025-11-25')).toBe(true);
     expect(venceProntoEn(contrato({ prorrogaAutomatica: true }), '2025-11-25')).toBe(false);
+  });
+
+  it('rigió entre dos fechas aunque ya haya vencido o terminado, pero no si se anuló', () => {
+    const rango = { desde: '2025-06-01', hasta: '2025-09-30' };
+
+    expect(contratoRigioEntre(contrato({}), rango)).toBe(true);
+    expect(contratoRigioEntre(contrato({}), { desde: '2026-01-01', hasta: '2026-03-01' })).toBe(false);
+    expect(contratoRigioEntre(contrato({ fechaDeInicio: '2025-10-01' }), rango)).toBe(false);
+    expect(contratoRigioEntre(contrato({ estado: 'terminado', fechaDeTerminacion: '2025-06-01' }), rango)).toBe(true);
+    expect(contratoRigioEntre(contrato({ estado: 'anulado' }), rango)).toBe(false);
+    expect(
+      contratoRigioEntre(contrato({ prorrogaAutomatica: true }), { desde: '2030-01-01', hasta: '2030-02-01' }),
+    ).toBe(true);
   });
 });

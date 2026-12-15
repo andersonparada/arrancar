@@ -6,7 +6,7 @@ import { PlantacionInvalida } from './errores-de-ciclos.js';
 import { hayParcelasRepetidas, type ParcelaDePlantacion } from './parcelas-de-siembra.js';
 
 export type PlantacionId = Identificador<'Plantacion'>;
-export type EstadoDePlantacion = 'en_formacion' | 'en_produccion' | 'retirada';
+export type EstadoDePlantacion = 'en_formacion' | 'en_produccion' | 'retirada' | 'perdida';
 
 /** Lo que el usuario escribe de una plantación. */
 export interface DatosDePlantacion {
@@ -149,6 +149,29 @@ export class Plantacion extends Entidad<PlantacionId> {
     if (!esFechaValida(entrada.fecha) || entrada.fecha < (fechaDeInicioDeProduccion ?? ''))
       throw new PlantacionInvalida('La fecha del retiro no es válida o es anterior al inicio de la producción.');
     this.propiedades = { ...this.propiedades, estado: 'retirada', fechaDeRetiro: entrada.fecha, causaDeRetiro: causa };
+  }
+
+  /**
+   * Una plantación en formación que se perdió entera: queda en el estado final `perdida` con la fecha y la causa, y su
+   * parcela queda libre.
+   * @throws PlantacionFueraDeEstado si no está en formación.
+   * @throws PlantacionInvalida si la fecha no es válida o es anterior a la siembra, o falta la causa.
+   */
+  perderPorCompleto(entrada: { fecha: string; causa: string }): void {
+    const { estado, fechaDeSiembra } = this.propiedades;
+    if (estado !== 'en_formacion') throw new PlantacionFueraDeEstado('La plantación no está en formación.');
+    const causa = entrada.causa.trim();
+    if (!causa || causa.length > 300)
+      throw new PlantacionInvalida('La causa de la pérdida lleva de 1 a 300 caracteres.');
+    if (!esFechaValida(entrada.fecha) || entrada.fecha < fechaDeSiembra)
+      throw new PlantacionInvalida('La fecha de la pérdida no es válida o es anterior a la siembra.');
+    this.propiedades = { ...this.propiedades, estado: 'perdida', fechaDeRetiro: entrada.fecha, causaDeRetiro: causa };
+  }
+
+  /** Deshace la pérdida total (se reabrió el cierre del ciclo de formación): vuelve a estar en formación. */
+  deshacerPerdida(): void {
+    if (this.propiedades.estado !== 'perdida') throw new PlantacionFueraDeEstado('La plantación no está perdida.');
+    this.propiedades = { ...this.propiedades, estado: 'en_formacion', fechaDeRetiro: null, causaDeRetiro: null };
   }
 
   /** Copia de solo lectura de sus propiedades, para guardarla. */

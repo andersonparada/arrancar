@@ -26,6 +26,7 @@ const vistaDe = (solicitud: FastifyRequest): VistaDeCierres => ({
 const solicitudDeCierre = (cuerpo: CierreSolicitado): SolicitudDeCierre => ({
   fecha: cuerpo.fecha ?? undefined,
   enLaFechaDeLaUltimaCosecha: cuerpo.enLaFechaDeLaUltimaCosecha,
+  enLaFechaDelUltimoMovimiento: cuerpo.enLaFechaDelUltimoMovimiento,
   preciosEnFinca: cuerpo.preciosEnFinca,
   ajustesDeRenta: cuerpo.ajustesDeRenta?.map(({ motivo, ...ajuste }) => ({ ...ajuste, motivo: motivo ?? undefined })),
 });

@@ -30,9 +30,14 @@ export const TODO = { verCostos: true };
 export const SIN_COSTOS = { verCostos: false };
 
 export function cicloNuevo(
-  cambios: { clase?: 'anual' | 'formacion'; destinoId?: string | null; produccionEsperada?: string | null } = {},
+  cambios: {
+    clase?: 'anual' | 'formacion';
+    destinoId?: string | null;
+    produccionEsperada?: string | null;
+    plantacionId?: string;
+  } = {},
 ): Ciclo {
-  const { clase = 'anual', destinoId = null, produccionEsperada = '100' } = cambios;
+  const { clase = 'anual', destinoId = null, produccionEsperada = '100', plantacionId } = cambios;
   return Ciclo.crear(Identificador.desde(operador.empresaId), {
     codigo: 'MZ-2026',
     nombre: 'Maíz de primera',
@@ -41,7 +46,7 @@ export function cicloNuevo(
     cultivoId: crypto.randomUUID(),
     variedadId: null,
     destinoId,
-    plantacionId: clase === 'formacion' ? crypto.randomUUID() : null,
+    plantacionId: clase === 'formacion' ? (plantacionId ?? crypto.randomUUID()) : null,
     asociadoACicloId: null,
     divididoDeCicloId: null,
     fechaDeSiembraPlaneada: '2026-05-01',

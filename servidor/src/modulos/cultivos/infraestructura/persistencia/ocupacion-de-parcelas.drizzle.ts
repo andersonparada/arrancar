@@ -1,4 +1,4 @@
-import { and, count, eq, inArray, ne, sql, type SQL } from 'drizzle-orm';
+import { and, count, eq, inArray, ne, notInArray, sql, type SQL } from 'drizzle-orm';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type { OcupacionAbierta, OcupacionDeParcelas } from '../../aplicacion/puertos/siembras.js';
 import { textoACentesimas } from '../../dominio/superficie.js';
@@ -37,7 +37,9 @@ export class OcupacionDeParcelasDrizzle implements OcupacionDeParcelas {
       .select({ codigo: plantaciones.codigo })
       .from(parcelasDePlantaciones)
       .innerJoin(plantaciones, eq(parcelasDePlantaciones.plantacionId, plantaciones.id))
-      .where(and(eq(parcelasDePlantaciones.parcelaId, parcelaId), ne(plantaciones.estado, 'retirada')));
+      .where(
+        and(eq(parcelasDePlantaciones.parcelaId, parcelaId), notInArray(plantaciones.estado, ['retirada', 'perdida'])),
+      );
     return filas.map(({ codigo }) => codigo);
   }
 

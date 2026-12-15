@@ -7,6 +7,7 @@ import { cicloExistente } from '../ciclos/dependencias-de-ciclos.js';
 import { ajustarEnInventarios, type AjusteEnInventarios } from './ajustar-en-inventarios.js';
 import { baseDeEventoDe, cierreParaVer, type DependenciasDeCierres } from './dependencias-de-cierres.js';
 import { guardarElCierre } from './guardar-el-cierre.js';
+import { perderLaPlantacion } from './plantacion-del-cierre.js';
 import { PreparadorDelCierre, type CierrePreparado } from './preparar-cierre.js';
 
 export class CerrarCiclo {
@@ -20,10 +21,11 @@ export class CerrarCiclo {
    * Cierra el ciclo (§3.6): liquida el costo real contra lo provisional de las cosechas y las pérdidas, manda a
    * Inventarios lo que sube y lo que baja el costo de cada entrada de principal o coproducto (por su valor de referencia),
    * deja la fila de liquidación en el auxiliar para que el saldo quede en cero, guarda el cierre y anuncia `ciclo_cerrado`.
+   * Una formación solo se cierra con pérdida total: su plantación pasa a `perdida` y el saldo va a deterioro del ciclo.
    * Todo en la misma transacción. Sin `costos.ver` el cierre sale sin montos.
    * @throws RecursoNoEncontrado si el ciclo no existe o el operador no lo ve.
    * @throws CierreDeFormacion, CicloNoAbierto, CicloSinCosecha, FechaDeCierreAnterior, MovimientoPosteriorAlCierre,
-   *   FechaDeCierreCerrada, RentaPasaDeLaCosechaAlCerrar y lo que responda Inventarios (mes cerrado…).
+   *   FechaDeCierreCerrada, RentaPasaDeLaCosechaAlCerrar, MontoDelCierreSinPermiso y lo que responda Inventarios (mes cerrado…).
    */
   ejecutar(
     operador: Operador,
@@ -46,6 +48,7 @@ export class CerrarCiclo {
     const ajuste = await ajustarEnInventarios(inventario, operador, { cierreId, fecha, ajustes: liquidacion.ajustes });
     const idsDeAjustes = preparado.ajustesDeRenta.map(() => Identificador.nuevo<'AjusteDeRenta'>().valor);
     await guardarElCierre(this.dependencias, { ciclo, cierreId, idsDeAjustes, preparado, ajuste });
+    await perderLaPlantacion(this.dependencias, { ciclo, fecha });
     const cierre = await consultas.obtener(cierreId);
     const accion = { recurso: 'cultivos.ciclos', registroId: cicloId, accion: 'cerrar' } as const;
     await auditoria.registrar({ ...accion, anterior: { ciclo: anterior, cierre } });

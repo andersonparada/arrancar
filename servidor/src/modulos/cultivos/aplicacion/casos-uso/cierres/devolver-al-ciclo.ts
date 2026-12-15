@@ -30,7 +30,9 @@ export async function devolverAlCiclo(dependencias: DependenciasDeCierres, entra
     ...{ parcelaId: null, esReversa: true },
   };
   await devolverLoQueSalio(dependencias, entrada, base);
-  for (const ajuste of await dependencias.repositorio.ajustesDe(entrada.vigente.id))
+  for (const ajuste of (await dependencias.repositorio.ajustesDe(entrada.vigente.id)).filter(
+    (a) => a.montoCentavos !== 0,
+  ))
     await dependencias.auxiliar.agregar({
       ...base,
       rubroId: ajuste.rubroId,

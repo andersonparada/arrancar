@@ -7,10 +7,11 @@ import {
   textoOpcional,
 } from '../../core/compartido/http/esquemas-comunes.js';
 
-/** Cerrar: la fecha (hoy por omisión) o la de la última cosecha. */
+/** Cerrar: la fecha (hoy por omisión), la de la última cosecha o la del último movimiento. */
 export const esquemaCierre = z.object({
   fecha: fechaOpcional(),
   enLaFechaDeLaUltimaCosecha: z.boolean().optional(),
+  enLaFechaDelUltimoMovimiento: z.boolean().optional(),
   preciosEnFinca: z
     .array(z.object({ articuloId: idObligatorio(), precio: decimalObligatorio(6) }))
     .max(50)

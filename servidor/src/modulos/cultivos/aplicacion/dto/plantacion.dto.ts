@@ -21,7 +21,7 @@ export interface PlantacionDto {
   fechaDeSiembra: string;
   plantas: number | null;
   distanciamiento: string | null;
-  estado: 'en_formacion' | 'en_produccion' | 'retirada';
+  estado: 'en_formacion' | 'en_produccion' | 'retirada' | 'perdida';
   fechaDeInicioDeProduccion: string | null;
   activoFijoId: string | null;
   fechaDeRetiro: string | null;

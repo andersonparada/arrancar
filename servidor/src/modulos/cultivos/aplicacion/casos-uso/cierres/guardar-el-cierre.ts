@@ -37,10 +37,10 @@ async function dejarLiquidacion(dependencias: DependenciasDeCierres, entrada: En
     });
 }
 
-/** Cada devengo de ajuste de la renta es un cargo (o su reversa) del ciclo, con la fecha del cierre. */
+/** Cada devengo de ajuste de la renta es un cargo (o su reversa) del ciclo, con la fecha del cierre; la baja a cero no mueve nada. */
 async function dejarAjustesDeRenta(dependencias: DependenciasDeCierres, entrada: Entrada): Promise<void> {
   const { ciclo, preparado } = entrada;
-  for (const ajuste of ajustesParaGuardar(entrada))
+  for (const ajuste of ajustesParaGuardar(entrada).filter((a) => a.montoCentavos !== 0))
     await dependencias.auxiliar.agregar({
       ...filaDelCierre(ciclo, preparado.fecha),
       rubroId: ajuste.rubroId,

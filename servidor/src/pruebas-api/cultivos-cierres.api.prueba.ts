@@ -196,7 +196,7 @@ describe('cerrar un ciclo', () => {
 
     expect(vacio.cuerpo.error.codigo).toBe('ciclo_sin_cosecha');
     expect(anterior.cuerpo.error.codigo).toBe('fecha_de_cierre_anterior');
-    expect(conLaborDespues.cuerpo.error.codigo).toBe('labor_posterior_al_cierre');
+    expect(conLaborDespues.cuerpo.error.codigo).toBe('costos_posteriores_al_cierre');
     expect(otraVez.cuerpo.error.codigo).toBe('ciclo_no_abierto');
     expect((await propietario.get(`${RUTA_DE_CICLOS}/${sinCosecha.cicloId}`)).cuerpo.estado).not.toBe('cerrado');
   });

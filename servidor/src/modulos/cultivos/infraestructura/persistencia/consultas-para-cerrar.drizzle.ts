@@ -7,11 +7,11 @@ import type {
 } from '../../aplicacion/puertos/cierres.js';
 import { cantidadEnDiezmilesimas } from '../../dominio/renta-en-especie.js';
 import { aplicaciones } from './aplicaciones.tablas.js';
-import { ciclos } from './ciclos.tablas.js';
+import { ciclos, parcelasDeCiclos } from './ciclos.tablas.js';
 import { costosDelCiclo, ORIGENES_DE_CARGO } from './costos-del-ciclo.tablas.js';
 import { cultivos } from './cultivos.tablas.js';
 import { labores } from './labores.tablas.js';
-import { movimientosDespuesDe } from './movimientos-posteriores.drizzle.js';
+import { fechaDelUltimoMovimiento, movimientosDespuesDe } from './movimientos-posteriores.drizzle.js';
 import { perdidas } from './perdidas.tablas.js';
 import { productosDeCultivo } from './productos-de-cultivo.tablas.js';
 
@@ -36,6 +36,9 @@ type FilaDeRenglon = {
   costos_de_venta_pct: string | null;
   costo_centavos: string;
 };
+
+/** Las pérdidas vigentes cubren todo el área sembrada: la pérdida es total. */
+const cubreElAreaDelCiclo = (afectada: number, sembrada: number): boolean => afectada > 0 && afectada >= sembrada;
 
 /** Lo que el cierre lee del ciclo; lo de las cosechas, con una función `security definer` (sin el alcance de bodegas). */
 export class ConsultasParaCerrarDrizzle implements ConsultasParaCerrar {
@@ -88,11 +91,21 @@ export class ConsultasParaCerrarDrizzle implements ConsultasParaCerrar {
     const [fila] = await transaccionEnCurso()
       .select({
         ultima: max(perdidas.fecha),
-        total: sql<boolean>`coalesce(bool_or(${perdidas.porcentaje} >= 100), false)`,
+        afectada: sql<string | null>`sum(${perdidas.superficieAfectadaM2})`,
       })
       .from(perdidas)
       .where(and(eq(perdidas.cicloId, cicloId), eq(perdidas.estado, 'vigente')));
-    return { ultimaFecha: fila?.ultima ?? null, hayPerdidaTotal: fila?.total === true };
+    const cubre = cubreElAreaDelCiclo(Number(fila?.afectada ?? 0), await this.areaSembrada(cicloId));
+    return { ultimaFecha: fila?.ultima ?? null, hayPerdidaTotal: cubre };
+  }
+
+  /** Los m² sembrados del ciclo; cero si no tiene parcelas. */
+  private async areaSembrada(cicloId: string): Promise<number> {
+    const [fila] = await transaccionEnCurso()
+      .select({ sembrada: sql<string | null>`sum(${parcelasDeCiclos.areaSembradaM2})` })
+      .from(parcelasDeCiclos)
+      .where(eq(parcelasDeCiclos.cicloId, cicloId));
+    return Number(fila?.sembrada ?? 0);
   }
 
   async ultimoMovimiento(cicloId: string): Promise<string | null> {
@@ -105,7 +118,8 @@ export class ConsultasParaCerrarDrizzle implements ConsultasParaCerrar {
       .select({ fecha: max(aplicaciones.fecha) })
       .from(aplicaciones)
       .where(and(eq(aplicaciones.cicloId, cicloId), eq(aplicaciones.estado, 'vigente')));
-    const fechas = [deLabores?.fecha, deAplicaciones?.fecha].filter((fecha): fecha is string => !!fecha);
+    const delAuxiliar = await fechaDelUltimoMovimiento(cicloId);
+    const fechas = [deLabores?.fecha, deAplicaciones?.fecha, delAuxiliar].filter((fecha): fecha is string => !!fecha);
     return fechas.length === 0 ? null : fechas.reduce((mayor, fecha) => (fecha > mayor ? fecha : mayor));
   }
 

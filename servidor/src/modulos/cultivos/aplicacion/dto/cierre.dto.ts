@@ -8,18 +8,20 @@ export interface AvisoDeCierre {
     | 'renta_por_debajo_de_la_cosecha'
     | 'renta_ajustada_al_cerrar'
     | 'precio_de_referencia_del_catalogo'
-    | 'fecha_de_cierre_movida';
+    | 'fecha_de_cierre_movida'
+    | 'cosecha_fuera_de_contrato'
+    | 'renta_no_devengada';
   mensaje: string;
 }
 
-/** El devengo de ajuste de la renta en porcentaje que lleva el cierre; el monto es nulo para quien no tiene `costos.ver`. */
+/** El devengo de ajuste de la renta en porcentaje que lleva el cierre; el monto y el valor son nulos para quien no tiene `costos.ver`. */
 export interface AjusteDeRentaDto {
   contratoId: string;
   sentido: 'devengar' | 'revertir';
   /** Con signo. */
   cantidad: string;
   cantidadPropuesta: string;
-  valorUnitario: string;
+  valorUnitario: string | null;
   monto: string | null;
   motivo: string | null;
 }
@@ -40,7 +42,8 @@ export interface CierreDeCicloDto {
   aResultados: string | null;
   documentosDeInventarioIds: string[];
   ajustesDeRenta: AjusteDeRentaDto[];
-  preciosDeReferencia: Array<{ articuloId: string; origen: 'anotado' | 'catalogo'; precio: string }>;
+  /** El precio es nulo para quien no tiene `costos.ver`. */
+  preciosDeReferencia: Array<{ articuloId: string; origen: 'anotado' | 'catalogo'; precio: string | null }>;
   fechaDeReversion: string | null;
   motivoDeReversion: string | null;
 }
@@ -48,6 +51,8 @@ export interface CierreDeCicloDto {
 /** Lo que se ve antes de confirmar el cierre: nada se escribe; los montos son nulos sin `costos.ver`. */
 export interface PropuestaDeCierreDto {
   fecha: string;
+  /** La fecha que la pantalla propone según `cultivos.cierre.fecha_sugerida`; nula si su período está cerrado. */
+  fechaSugerida: string | null;
   diferencia: string | null;
   ajustado: string | null;
   deterioro: string | null;
@@ -62,11 +67,13 @@ export interface ResultadoDeCierreDto {
   avisos: AvisoDeCierre[];
 }
 
-/** Lo que se pide para cerrar: la fecha (hoy por omisión) o la de la última cosecha. */
+/** Lo que se pide para cerrar: la fecha (hoy por omisión), la de la última cosecha o la del último movimiento. */
 export interface SolicitudDeCierre {
   fecha?: string | undefined;
-  /** Usa la fecha de la última cosecha o pérdida en lugar de hoy. */
+  /** Usa la fecha de la última cosecha o pérdida en lugar de hoy; se rechaza si el ciclo tiene algo posterior. */
   enLaFechaDeLaUltimaCosecha?: boolean | undefined;
+  /** Usa la fecha de la última cosecha, pérdida o costo del ciclo, la que sea más tardía. */
+  enLaFechaDelUltimoMovimiento?: boolean | undefined;
   /** El precio en finca (quetzales por unidad base) de los artículos a los que los cortes no copiaron precio. */
   preciosEnFinca?: Array<{ articuloId: string; precio: string }> | undefined;
   /** Lo que se baja de la renta propuesta, o el valor de mercado con que se devenga (renta en porcentaje). */

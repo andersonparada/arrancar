@@ -69,15 +69,15 @@ const llavesDeLaRenta = (t: Columnas) => [
 ];
 
 const reglasDeLosNumeros = (t: Columnas) => [
-  check('ajustes_de_renta_al_cerrar_cantidad_valida', sql`${t.cantidad} <> 0`),
+  check('ajustes_de_renta_al_cerrar_cantidad_valida', sql`(${t.cantidad} = 0) = (${t.monto} = 0)`),
   check('ajustes_de_renta_al_cerrar_valor_valido', sql`${t.valorUnitario} > 0`),
-  check('ajustes_de_renta_al_cerrar_monto_del_signo', sql`${t.monto} <> 0 and (${t.monto} > 0) = (${t.cantidad} > 0)`),
+  check('ajustes_de_renta_al_cerrar_monto_del_signo', sql`${t.monto} = 0 or (${t.monto} > 0) = (${t.cantidad} > 0)`),
 ];
 
 const reglasDeLaBajada = (t: Columnas) => [
   check(
     'ajustes_de_renta_al_cerrar_propuesta_valida',
-    sql`(${t.cantidadPropuesta} > 0) = (${t.cantidad} > 0) and abs(${t.cantidad}) <= abs(${t.cantidadPropuesta})`,
+    sql`(${t.cantidad} = 0 and ${t.cantidadPropuesta} > 0) or ((${t.cantidadPropuesta} > 0) = (${t.cantidad} > 0) and abs(${t.cantidad}) <= abs(${t.cantidadPropuesta}))`,
   ),
   check(
     'ajustes_de_renta_al_cerrar_motivo_si_baja',
