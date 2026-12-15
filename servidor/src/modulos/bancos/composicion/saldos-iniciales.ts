@@ -37,6 +37,7 @@ import { RepositorioDeCuotasDrizzle } from '../infraestructura/persistencia/repo
 import { RepositorioConceptosDrizzle } from '../infraestructura/persistencia/repositorio-conceptos.drizzle.js';
 import { RepositorioDeSaldosInicialesDrizzle } from '../infraestructura/persistencia/repositorio-de-saldos-iniciales.drizzle.js';
 import { RepositorioMovimientosDrizzle } from '../infraestructura/persistencia/repositorio-movimientos.drizzle.js';
+import { PoliticaDeAvisoDeCorteEnConfiguracion } from '../infraestructura/politica-de-aviso-de-corte.configuracion.js';
 import { PoliticaDeSobregiroEnConfiguracion } from '../infraestructura/politica-de-sobregiro.configuracion.js';
 import { PoliticaDeVencimientoDeChequesEnConfiguracion } from '../infraestructura/politica-de-vencimiento-de-cheques.configuracion.js';
 import { dependenciasDeCheques } from './cheques.js';
@@ -53,6 +54,7 @@ function fichaDeSaldoInicial(consultas: ConsultasDeSaldosInicialesDrizzle, carga
     cargaInicial,
     politicaDeSobregiro: new PoliticaDeSobregiroEnConfiguracion(),
     politicaDeVencimiento: new PoliticaDeVencimientoDeChequesEnConfiguracion(),
+    politicaDeAvisoDeCorte: new PoliticaDeAvisoDeCorteEnConfiguracion(),
   });
 }
 

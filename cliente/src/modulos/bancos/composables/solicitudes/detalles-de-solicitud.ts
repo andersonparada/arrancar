@@ -63,7 +63,10 @@ export function detallesDeSolicitud(solicitud: Solicitud): DetalleDeRegistro[] {
     { etiqueta: 'La pidió', valor: formatearTexto(solicitud.solicitadaPorNombre) },
   ];
   if (solicitud.estado === 'solicitada') {
-    detalles.push({ etiqueta: 'Acumulado del beneficiario', valor: formatearMonto(solicitud.acumuladoAlSolicitar) });
+    detalles.push({
+      etiqueta: 'Acumulado del beneficiario (en quetzales)',
+      valor: formatearMonto(solicitud.acumuladoAlSolicitar),
+    });
   }
   if (solicitud.motivo) detalles.push({ etiqueta: 'Motivo', valor: solicitud.motivo, largo: true });
   if (solicitud.ejecutadaEn)
@@ -74,11 +77,18 @@ export function detallesDeSolicitud(solicitud: Solicitud): DetalleDeRegistro[] {
   return detalles;
 }
 
+/** El equivalente en quetzales, solo si la cuenta es de otra moneda: con él se compara el umbral de aprobación. */
+function equivalenteEnQuetzales(solicitud: SolicitudConMoneda): DetalleDeRegistro[] {
+  if (!solicitud.moneda || solicitud.moneda === 'GTQ') return [];
+  return [{ etiqueta: 'Equivalente en quetzales', valor: formatearMonto(solicitud.montoEnQuetzales) }];
+}
+
 /** La ficha completa de la solicitud, con su historia. */
 export function detallesDeLaFicha(solicitud: SolicitudConMoneda): DetalleDeRegistro[] {
   const base = detallesDeSolicitud(solicitud);
   const resto: DetalleDeRegistro[] = [
     { etiqueta: 'Monto', valor: montoDeSolicitud(solicitud) },
+    ...equivalenteEnQuetzales(solicitud),
     { etiqueta: 'Pedida el', valor: formatearFechaHora(solicitud.solicitadaEn) },
     { etiqueta: 'Aprobaciones', valor: avanceDeAprobaciones(solicitud) },
     ...solicitud.aprobaciones.map((a) => ({

@@ -16,6 +16,7 @@ import { ClaveDeCapturaReutilizada } from '../../errores-de-pesajes.js';
 import { animalExistente } from '../animales/dependencias-de-animales.js';
 import { jornadaExistente } from '../jornadas/dependencias-de-jornadas.js';
 import type { DependenciasDeSanidad } from './dependencias-de-sanidad.js';
+import { articuloDelProducto, descargarAplicacion } from './descarga-de-aplicacion.js';
 
 type DatosPedidos = DatosDeAplicacion & { animalId: string };
 
@@ -42,9 +43,15 @@ export class RegistradorDeAplicacion {
     const pedido = this.datosPedidos(solicitud, producto);
     const previo = await this.reintento(operador, pedido);
     if (previo) return { aplicacion: await consultas.obtener(previo), repetido: true };
+    const articuloId = solicitud.descarga ? articuloDelProducto(producto) : null;
     await this.exigirQuePuedaAplicarse(operador, { animal, producto, pedido });
     const aplicacion = AplicacionSanitaria.registrar(Identificador.desde(operador.empresaId), pedido.animalId, pedido);
     if (!(await this.dependencias.repositorio.agregar(aplicacion))) return this.alChocar(operador, pedido);
+    if (solicitud.descarga && articuloId) {
+      const { localidadId } = animal.instantanea();
+      const datos = { operador, aplicacion, descarga: solicitud.descarga, articuloId, localidadId };
+      await descargarAplicacion(this.dependencias, datos);
+    }
     return { aplicacion: await consultas.obtener(aplicacion.id.valor), repetido: false };
   }
 
@@ -56,7 +63,7 @@ export class RegistradorDeAplicacion {
 
   /** Los retiros salen de los días que dio quien aplica o, si no dio, de los del producto. */
   private datosPedidos(solicitud: SolicitudDeAplicacion, producto: ProductoSanitario): DatosPedidos {
-    const { diasDeRetiroDeLeche, diasDeRetiroDeCarne, ...datos } = solicitud;
+    const { diasDeRetiroDeLeche, diasDeRetiroDeCarne, descarga: _descarga, ...datos } = solicitud;
     const delProducto = producto.instantanea();
     const dias = {
       leche: diasDeRetiroDeLeche ?? delProducto.diasDeRetiroDeLeche,

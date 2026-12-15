@@ -160,6 +160,15 @@ export const moduloBancos: DefinicionModulo = {
       niveles: ['instalacion', 'empresa'],
       publica: true,
     }),
+    definirConfiguracion({
+      clave: 'bancos.intereses.pedir_isr_de_la_constancia',
+      descripcion:
+        'En una nota de intereses de una cuenta en moneda extranjera, ofrece escribir el ISR en quetzales de la constancia del banco (el bruto en quetzales es el neto convertido más ese ISR).',
+      esquema: z.boolean(),
+      predeterminado: true,
+      niveles: ['instalacion', 'empresa'],
+      publica: true,
+    }),
     ...configuracionDeSugerencias,
   ],
   rutas: rutasDelModulo([

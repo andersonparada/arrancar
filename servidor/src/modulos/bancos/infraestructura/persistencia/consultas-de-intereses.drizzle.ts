@@ -36,6 +36,7 @@ export class ConsultasDeInteresesDrizzle implements ConsultasDeIntereses {
         referencia: movimientos.referencia,
         interesBruto: movimientos.interesBruto,
         isrRetenido: movimientos.isrRetenido,
+        isrConstanciaEnQuetzales: movimientos.isrConstanciaEnQuetzales,
         neto: movimientos.monto,
         moneda: movimientos.moneda,
         tipoDeCambio: movimientos.tipoDeCambio,

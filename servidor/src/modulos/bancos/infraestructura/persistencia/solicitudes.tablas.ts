@@ -80,6 +80,8 @@ export const solicitudes = esquemaBancos.table(
     /** La fecha pedida; al aprobar se usa la de la regla A-5. */
     fecha: date().notNull(),
     monto: numeric({ precision: 14, scale: 2 }).notNull(),
+    /** Lo que vale `monto` en quetzales al tipo de la fecha de la solicitud; el umbral de aprobación se compara en quetzales. */
+    montoEnQuetzales: numeric({ precision: 14, scale: 2 }).notNull(),
     beneficiario: text(),
     /** El beneficiario normalizado por `bancos.nombre_para_comparar`, como en `movimientos`; lo calcula la base. */
     beneficiarioParaComparar: text().generatedAlwaysAs(sql`bancos.nombre_para_comparar(beneficiario)`),

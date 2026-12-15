@@ -43,7 +43,12 @@ describe('EvaluadorDeAprobacion.decidir', () => {
 
   it('tres cheques de Q20,000 al mismo beneficiario el mismo día suman Q60,000 y piden dos personas', () => {
     const decision = evaluador().decidir({ montoCentavos: 2_000_000, previoCentavos: 4_000_000 });
-    expect(decision).toEqual({ aprobadores: 2, nivel: 2, acumuladoCentavos: 6_000_000 });
+    expect(decision).toEqual({
+      aprobadores: 2,
+      nivel: 2,
+      acumuladoCentavos: 6_000_000,
+      montoEnQuetzalesCentavos: 2_000_000,
+    });
   });
 
   it('con dos niveles, el monto de nivel uno queda en una persona', () => {

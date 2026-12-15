@@ -36,7 +36,13 @@ async function aplicarAlTocado(animal: Parameters<typeof props.captura.aplicarA>
   <div class="space-y-4">
     <TarjetaBase>
       <h2 class="mb-3 font-semibold">¿Qué se aplica?</h2>
-      <CamposDeAplicacion v-model="edicion" :productos="captura.productos" :errores="captura.errores" sin-fecha />
+      <CamposDeAplicacion
+        v-model="edicion"
+        :productos="captura.productos"
+        :referencias="captura.referencias"
+        :errores="captura.errores"
+        sin-fecha
+      />
       <p v-if="!captura.productos.length" class="mt-3 text-sm text-tierra-600 dark:text-tierra-300" role="status">
         No hay productos sanitarios activos. Pida al administrador que los registre en «Productos sanitarios».
       </p>

@@ -104,6 +104,7 @@ export function usarFichaDeAnimal(animalId: string) {
 
   return {
     ficha,
+    recargar: cargar,
     /** Abre «Mover» con este animal ya marcado. */
     mover: () => router.push({ name: 'ganaderia.mover', query: { animalId } }),
     cargando,

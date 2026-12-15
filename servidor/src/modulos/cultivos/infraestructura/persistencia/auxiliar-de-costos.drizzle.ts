@@ -6,11 +6,15 @@ import type { CostoDelCicloDto, CostosDelAuxiliarDto } from '../../aplicacion/dt
 import type { AuxiliarDeCostos, FilaNuevaDelAuxiliar } from '../../aplicacion/puertos/labores.js';
 import { ciclos } from './ciclos.tablas.js';
 import { costosDelCiclo, ORIGENES_DE_CARGO, type OrigenDeCosto } from './costos-del-ciclo.tablas.js';
+import { GuardasDeDivision } from './guardas-de-division.drizzle.js';
 import { rubros } from './rubros.tablas.js';
 
 /** El auxiliar de costos: solo se agregan filas (la aplicación no tiene `update` ni `delete` sobre la tabla). */
 export class AuxiliarDeCostosDrizzle implements AuxiliarDeCostos {
+  private readonly guardas = new GuardasDeDivision();
+
   async agregar(fila: FilaNuevaDelAuxiliar): Promise<void> {
+    await this.guardas.comprobar(fila);
     await transaccionEnCurso()
       .insert(costosDelCiclo)
       .values({

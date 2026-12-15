@@ -17,6 +17,7 @@ export const OPCIONES_DE_ORIGEN_DE_COSTO: Record<string, string> = {
   perdida: 'Pérdida',
   liquidacion: 'Liquidación',
   traslado_a_activo: 'Traslado a activo fijo',
+  traslado_entre_ciclos: 'Traslado entre ciclos',
 };
 
 /** El número que ve el operador: «2026-15» para la labor 15 del año. */

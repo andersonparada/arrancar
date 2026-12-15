@@ -5,6 +5,7 @@ import type { UnidadDeTrabajo } from '../../../../core/compartido/aplicacion/uni
 import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
 import type { AplicacionSanitaria } from '../../../dominio/aplicacion-sanitaria.js';
 import type { ConsultasAplicaciones } from '../../puertos/consultas-aplicaciones.js';
+import type { InventarioDeGanaderia } from '../../puertos/inventario-de-ganaderia.js';
 import type { RepositorioAnimales } from '../../puertos/repositorio-animales.js';
 import type { RepositorioAplicaciones } from '../../puertos/repositorio-aplicaciones.js';
 import type { RepositorioJornadas } from '../../puertos/repositorio-jornadas.js';
@@ -18,6 +19,7 @@ export interface DependenciasDeSanidad {
   animales: RepositorioAnimales;
   productos: RepositorioProductosSanitarios;
   jornadas: RepositorioJornadas;
+  inventario: InventarioDeGanaderia;
   auditoria: Auditoria;
   reloj: Reloj;
 }

@@ -22,6 +22,7 @@ import {
   ReferenciasDeAsignacionesEnMemoria,
 } from '../../../pruebas/dobles-de-asignaciones.js';
 import { AuxiliarEnMemoria, CiclosEnMemoria, FechaDeInicioFija } from '../../../pruebas/dobles-de-labores.js';
+import { BolsaFija } from '../../../pruebas/dobles-de-repartos.js';
 import type { SolicitudDeRentaEnEspecie, VistaDeAsignaciones } from '../../dto/asignacion.dto.js';
 import { SinPermisoDeCostos } from '../../errores-de-costos.js';
 import type { ContratosDeRenta } from '../../puertos/renta-en-especie.js';

@@ -8,3 +8,12 @@ export class MonedaDeCuentaConMovimientos extends RecursoEnUso {
     super('La cuenta ya tiene movimientos, aunque estén anulados, y no se puede cambiar su moneda.');
   }
 }
+
+/** Una solicitud pendiente guarda su monto en la moneda de la cuenta y su equivalente en quetzales: cambiarla las desfasaría. */
+export class MonedaDeCuentaConSolicitudesPendientes extends RecursoEnUso {
+  override readonly codigo = 'moneda_de_cuenta_con_solicitudes_pendientes';
+
+  constructor() {
+    super('La cuenta tiene solicitudes de aprobación pendientes: resuélvalas o cancélelas antes de cambiar su moneda.');
+  }
+}

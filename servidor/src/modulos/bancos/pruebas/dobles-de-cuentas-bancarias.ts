@@ -52,6 +52,12 @@ export class CuentasBancariasEnMemoria implements RepositorioCuentasBancarias, C
     const secundarias = [...this.registros.values()].some(
       (cuenta) => cuenta.instantanea().tarjetaPrincipalId === cuentaBancariaId,
     );
-    return { movimientos: false, chequeras: false, secundarias, ...this.usos.get(cuentaBancariaId) };
+    return {
+      movimientos: false,
+      chequeras: false,
+      secundarias,
+      solicitudesPendientes: false,
+      ...this.usos.get(cuentaBancariaId),
+    };
   }
 }

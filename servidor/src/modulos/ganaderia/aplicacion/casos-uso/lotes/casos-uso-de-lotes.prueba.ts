@@ -13,6 +13,7 @@ import {
 import { FechaFutura } from '../../../dominio/fecha-no-futura.js';
 import { EspecieNoHabilitada } from '../../../dominio/habilitacion-de-especies.js';
 import { dependenciasDeLotesEnMemoria } from '../../../pruebas/dobles-de-lotes.js';
+import { PesosRecientesEnMemoria } from '../../../pruebas/dobles-de-pesos-recientes.js';
 import { ConfiguracionDeGanaderiaFija } from '../../../pruebas/dobles-de-ganaderia.js';
 import type { SolicitudDeLote } from '../../dto/lote.dto.js';
 import { ActualizarLote } from './actualizar-lote.js';
@@ -44,8 +45,11 @@ const solicitud = (cambios: Partial<SolicitudDeLote> = {}): SolicitudDeLote => (
 function escenario() {
   const parte = dependenciasDeLotesEnMemoria();
   const { dependencias } = parte;
+  const pesos = new PesosRecientesEnMemoria();
+  dependencias.pesos = pesos;
   return {
     ...parte,
+    pesos,
     listar: new ListarLotes(dependencias),
     obtener: new ObtenerLote(dependencias),
     crear: new CrearLote(dependencias),
@@ -69,7 +73,30 @@ describe('crear y editar lotes', () => {
     const creado = await e.crear.ejecutar(operador, solicitud());
 
     expect(creado).toMatchObject({ estado: 'abierto', cabezas: 0 });
-    expect(await e.listar.ejecutar(operador)).toEqual([creado]);
+    expect(await e.listar.ejecutar(operador)).toMatchObject([creado]);
+  });
+
+  it('la lista trae el avance contra la meta, y vacío si el lote no se ha pesado', async () => {
+    const pesado = await e.crear.ejecutar(operador, solicitud({ codigo: 'L-1', nombre: 'Pesado' }));
+    const sinPesar = await e.crear.ejecutar(operador, solicitud({ codigo: 'L-2', nombre: 'Sin pesar' }));
+    e.pesos.poner(pesado.id, [
+      { fecha: '2026-10-01', pesoKg: 300 },
+      { fecha: '2026-10-11', pesoKg: 309 },
+    ]);
+
+    const [primero, segundo] = await e.listar.ejecutar(operador);
+
+    expect(primero!.id).toBe(pesado.id);
+    expect(primero!.avance).toMatchObject({
+      pesoPromedioKg: 309,
+      fechaDelUltimoPeso: '2026-10-11',
+      gananciaDiariaKg: 0.9,
+      porcentajeDeLaMetaDePeso: 68.67,
+      porcentajeDeLaMetaDeGanancia: 105.88,
+      proyeccion: { dias: 157, fecha: '2027-03-17' },
+    });
+    expect(segundo!.id).toBe(sinPesar.id);
+    expect(segundo!.avance).toMatchObject({ pesoPromedioKg: null, gananciaDiariaKg: null, proyeccion: null });
   });
 
   it('exige una finca visible, una especie habilitada y una fecha de inicio no futura', async () => {

@@ -25,6 +25,23 @@ export interface Lote {
   cabezas: number;
 }
 
+/** El avance de un lote contra su plan de levante; todo nulo sin pesajes o sin metas. */
+export interface AvanceDelLote {
+  pesoPromedioKg: number | null;
+  fechaDelUltimoPeso: string | null;
+  gananciaDiariaKg: number | null;
+  /** Peso promedio sobre la meta de peso, en %: puede pasar de 100. */
+  porcentajeDeLaMetaDePeso: number | null;
+  porcentajeDeLaMetaDeGanancia: number | null;
+  /** Cuándo llegaría a la meta de peso a ese ritmo; `dias` 0 si ya la alcanzó. */
+  proyeccion: { dias: number; fecha: string } | null;
+}
+
+/** Un lote de la lista: sus datos y su avance. */
+export interface LoteEnLista extends Lote {
+  avance: AvanceDelLote;
+}
+
 /** Un animal que está en el lote. */
 export interface AnimalDelLote {
   id: string;
@@ -72,7 +89,7 @@ export class ApiLotes {
   }
 
   listar(filtros: FiltrosDeLotes = {}) {
-    return this.http.obtener<Lote[]>(RUTA, { ...filtros });
+    return this.http.obtener<LoteEnLista[]>(RUTA, { ...filtros });
   }
 
   obtener(id: string) {

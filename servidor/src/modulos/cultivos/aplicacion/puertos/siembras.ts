@@ -85,6 +85,8 @@ export interface ReferenciasDeSiembras {
   asociadosAbiertosDe(cicloId: string): Promise<AsociadoAbierto[]>;
   /** Si el ciclo tiene algo en el auxiliar de costos o labores (cada paso suma lo suyo). */
   cicloTieneMovimientos(cicloId: string): Promise<boolean>;
+  /** Si el ciclo es el origen o el nuevo de una división vigente. */
+  estaEnDivisionVigente(cicloId: string): Promise<boolean>;
   /** Los contratos que tienen renta en especie vigente devengada en el ciclo, sin repetir. */
   contratosConRentaEnCiclo(cicloId: string): Promise<string[]>;
   /** Cuáles de esas parcelas tienen labores en el ciclo. */

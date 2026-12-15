@@ -43,7 +43,12 @@ describe('productos para aplicar en las listas de Ganadería', () => {
     expect(respuesta.estado).toBe(200);
     expect(respuesta.cuerpo.productosSanitarios).toEqual([
       expect.objectContaining({ nombre: 'Alfa vacuna', diasDeRetiroDeLeche: 2, diasDeRetiroDeCarne: 7 }),
-      expect.objectContaining({ nombre: 'Zeta vacuna', diasDeRetiroDeCarne: 21, unidadDeDosis: 'ml' }),
+      expect.objectContaining({
+        nombre: 'Zeta vacuna',
+        diasDeRetiroDeCarne: 21,
+        unidadDeDosis: 'ml',
+        articuloId: null,
+      }),
     ]);
     expect(respuesta.cuerpo.articulos).toEqual([]);
   });

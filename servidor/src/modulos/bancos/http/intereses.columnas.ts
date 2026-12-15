@@ -23,6 +23,8 @@ export interface FilaExportadaDeInteres {
   interesBrutoEnQuetzales: string | null;
   isrRetenidoEnQuetzales: string | null;
   netoEnQuetzales: string | null;
+  /** Constancia menos cálculo al tipo de la nota, en quetzales (U-8); vacío sin constancia. */
+  diferenciaDelIsrEnQuetzales: string | null;
 }
 
 const SIN_QUETZALES = {
@@ -30,6 +32,7 @@ const SIN_QUETZALES = {
   interesBrutoEnQuetzales: null,
   isrRetenidoEnQuetzales: null,
   netoEnQuetzales: null,
+  diferenciaDelIsrEnQuetzales: null,
 };
 
 const deNota = (nota: InteresDelReporteDto): FilaExportadaDeInteres => ({
@@ -45,6 +48,7 @@ const deNota = (nota: InteresDelReporteDto): FilaExportadaDeInteres => ({
   interesBrutoEnQuetzales: nota.interesBrutoEnQuetzales,
   isrRetenidoEnQuetzales: nota.isrRetenidoEnQuetzales,
   netoEnQuetzales: nota.netoEnQuetzales,
+  diferenciaDelIsrEnQuetzales: nota.diferenciaDelIsrEnQuetzales,
 });
 
 const deMoneda = (total: InteresesDeUnaMonedaDto): FilaExportadaDeInteres => ({
@@ -76,6 +80,7 @@ export const aFilasExportadasDeIntereses = (reporte: ReporteDeInteresesDto): Fil
     interesBrutoEnQuetzales: reporte.interesBruto,
     isrRetenidoEnQuetzales: reporte.isrRetenido,
     netoEnQuetzales: reporte.neto,
+    diferenciaDelIsrEnQuetzales: null,
   },
 ];
 
@@ -100,4 +105,5 @@ export const columnasDeIntereses: Columna[] = [
   decimal('interesBrutoEnQuetzales', 'Interés bruto en quetzales', true),
   decimal('isrRetenidoEnQuetzales', 'ISR retenido en quetzales', true),
   decimal('netoEnQuetzales', 'Neto acreditado en quetzales', true),
+  decimal('diferenciaDelIsrEnQuetzales', 'Diferencia del ISR con la constancia (Q)'),
 ];

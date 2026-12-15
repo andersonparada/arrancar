@@ -18,6 +18,8 @@ export interface RangoDeLaPregunta {
 export interface ConsultasDePartidasEnMoneda {
   /** Los documentos en moneda extranjera que cuentan al último día del rango, con su saldo en esa fecha. */
   documentosAlFinal(rango: RangoDeLaPregunta): Promise<DocumentoEnMoneda[]>;
+  /** Los documentos extranjeros anulados dentro del rango que ya contaban al inicio: su saldo pendiente se liquida como `anulacion`. */
+  anuladosEnElRango(rango: RangoDeLaPregunta): Promise<DocumentoEnMoneda[]>;
   /** El saldo en moneda de cada documento extranjero el día anterior al rango (por id; el que no existía no está). */
   saldosAlInicio(rango: RangoDeLaPregunta): Promise<Map<string, number>>;
   /** Pagos, notas, ajustes y reintegros que contaban para el saldo al inicio o cuentan al final del rango. */

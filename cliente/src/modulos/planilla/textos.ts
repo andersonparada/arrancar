@@ -9,5 +9,43 @@ export const VENTANAS_PLANILLA = {
     nuevo: 'Nuevo grupo de pago',
     editar: 'Editar grupo de pago',
   },
+  parametrosLegales: {
+    titulo: 'Parámetros legales',
+    descripcion:
+      'Las cifras de la ley que usa la planilla, con la fecha desde la que rigen. Soporte las agrega; una cifra cargada no se borra, se corrige con otra.',
+  },
+  conceptos: {
+    titulo: 'Conceptos',
+    descripcion: 'Ingresos, descuentos, aportes y provisiones que forman el recibo de la planilla.',
+    nuevo: 'Nuevo concepto',
+    editar: 'Editar concepto',
+  },
+  datosPatronales: {
+    titulo: 'Datos patronales',
+    descripcion: 'La inscripción de la empresa en el IGSS, el INTECAP y el libro de salarios.',
+  },
+  fiestasLocales: {
+    titulo: 'Fiestas locales',
+    descripcion: 'La feria o fiesta de cada localidad: la planilla la paga como asueto.',
+    nueva: 'Nueva fiesta local',
+    editar: 'Editar fiesta local',
+  },
+  puestos: {
+    titulo: 'Puestos',
+    descripcion: 'Lo que normalmente se pacta con quien ocupa cada puesto: cómo se paga, jornada y conceptos.',
+    nuevo: 'Nuevo puesto',
+    editar: 'Editar puesto',
+  },
+  reporteDePlanilla: {
+    titulo: 'Planilla del período',
+    descripcion:
+      'Los recibos de una planilla con cada concepto en su columna y los totales; imprime o exporta a Excel.',
+  },
+  asuetosDeEmpresa: {
+    titulo: 'Asuetos de la empresa',
+    descripcion: 'Los días que la empresa concede además de los de ley: la planilla los paga como asueto.',
+    nuevo: 'Nuevo asueto de la empresa',
+    editar: 'Editar asueto de la empresa',
+  },
   // generador: ventanas
 } as const;

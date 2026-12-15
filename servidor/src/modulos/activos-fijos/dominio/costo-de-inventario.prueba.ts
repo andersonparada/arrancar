@@ -27,9 +27,9 @@ describe('costo que llega de Inventarios', () => {
     });
   });
 
-  it('exige un monto entero mayor que cero', () => {
+  it('exige un monto entero distinto de cero; la devolución de obra lo manda negativo (U-7)', () => {
     expect(() => nuevo(0)).toThrow(CostoInvalido);
-    expect(() => nuevo(-5)).toThrow(CostoInvalido);
+    expect(nuevo(-5).instantanea().montoCentavos).toBe(-5);
     expect(() => nuevo(10.5)).toThrow(CostoInvalido);
   });
 

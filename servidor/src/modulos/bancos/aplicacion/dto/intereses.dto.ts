@@ -17,14 +17,23 @@ export interface InteresDelReporteDto {
   tipoDeCambio: string;
   /** El equivalente de lo acreditado, tal como lo guardó la nota. */
   netoEnQuetzales: string;
-  /** El ISR llevado a quetzales al tipo de la nota (V-11). */
+  /** El ISR de la constancia del banco en quetzales (U-8); nulo si no se escribió. */
+  isrConstanciaEnQuetzales: string | null;
+  /** El ISR en quetzales: el de la constancia si lo hay; si no, el de la nota llevado al tipo de la nota (V-11). */
   isrRetenidoEnQuetzales: string;
+  /** El ISR de la nota al tipo de la nota, sin tomar en cuenta la constancia. */
+  isrCalculadoEnQuetzales: string;
+  /** Constancia menos cálculo, en quetzales; nulo si no hay constancia. Lo que cuadra contra la constancia del banco. */
+  diferenciaDelIsrEnQuetzales: string | null;
   /** Neto más ISR en quetzales: así el bruto de la constancia siempre cuadra al centavo con lo acreditado. */
   interesBrutoEnQuetzales: string;
 }
 
 /** Una nota como la lee la base: sin los equivalentes que calcula el reporte. */
-export type InteresCrudo = Omit<InteresDelReporteDto, 'isrRetenidoEnQuetzales' | 'interesBrutoEnQuetzales'>;
+export type InteresCrudo = Omit<
+  InteresDelReporteDto,
+  'isrRetenidoEnQuetzales' | 'interesBrutoEnQuetzales' | 'isrCalculadoEnQuetzales' | 'diferenciaDelIsrEnQuetzales'
+>;
 
 /** Los totales de una cuenta: para conciliar con la constancia de retención que da cada banco. */
 export interface InteresesDeUnaCuentaDto {

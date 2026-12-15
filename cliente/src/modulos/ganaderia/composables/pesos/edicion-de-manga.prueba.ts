@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
-  datosDeJornadaDePesaje,
+  datosDeJornada,
   edicionDeMangaNueva,
   lotesDeLaFinca,
   opcionesDeLotesDeManga,
@@ -13,7 +13,7 @@ describe('abrir la manga', () => {
     const edicion = edicionDeMangaNueva('Ana Pérez', '2026-12-01');
     expect(edicion).toMatchObject({ fecha: '2026-12-01', responsable: 'Ana Pérez', loteId: null });
     expect(queFaltaParaAbrirManga(edicion)).toMatch(/finca/);
-    expect(datosDeJornadaDePesaje(edicion)).toBeNull();
+    expect(datosDeJornada(edicion)).toBeNull();
   });
 
   it('pide quién la hace', () => {
@@ -23,7 +23,7 @@ describe('abrir la manga', () => {
 
   it('con todo arma una jornada de pesaje', () => {
     const edicion = { ...edicionDeMangaNueva(' Ana ', '2026-12-01'), localidadId: 'f1', loteId: 'l1' };
-    expect(datosDeJornadaDePesaje(edicion)).toEqual({
+    expect(datosDeJornada(edicion)).toEqual({
       fecha: '2026-12-01',
       localidadId: 'f1',
       loteId: 'l1',
@@ -34,8 +34,15 @@ describe('abrir la manga', () => {
   });
 
   it('la misma preparación abre una jornada de sanidad', () => {
-    const edicion = { ...edicionDeMangaNueva('Ana', '2026-12-01'), localidadId: 'f1' };
-    expect(datosDeJornadaDePesaje(edicion, 'sanidad')?.actividad).toBe('sanidad');
+    const edicion = { ...edicionDeMangaNueva('Ana', '2026-12-01', 'sanidad'), localidadId: 'f1' };
+    expect(datosDeJornada(edicion)?.actividad).toBe('sanidad');
+  });
+});
+
+describe('la actividad de la manga', () => {
+  it('abre la jornada de la actividad elegida', () => {
+    const edicion = { ...edicionDeMangaNueva('Ana', '2026-12-01', 'palpacion'), localidadId: 'f1' };
+    expect(datosDeJornada(edicion)).toMatchObject({ actividad: 'palpacion', localidadId: 'f1', loteId: null });
   });
 });
 

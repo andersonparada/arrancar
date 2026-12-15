@@ -124,15 +124,36 @@
     {
       "idx": 17,
       "version": "7",
-      "when": 1796875850459,
-      "tag": "0017_cu5d_renta_en_especie",
+      "when": 1796883120531,
+      "tag": "0017_cu6d_division_de_ciclos",
       "breakpoints": true
     },
     {
       "idx": 18,
       "version": "7",
-      "when": 1796875851459,
-      "tag": "0018_cu5d_cambio_de_contrato",
+      "when": 1797292558919,
+      "tag": "0018_cu5d_renta_en_especie",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1797292563286,
+      "tag": "0019_cu5d_cambio_de_contrato",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1797292880018,
+      "tag": "0020_cu6b_cargos_por_depreciacion",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1797292884509,
+      "tag": "0021_cu6b_funciones",
       "breakpoints": true
     }
   ]

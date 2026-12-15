@@ -1,0 +1,155 @@
+import type { Boleta, FilaDeBoleta } from '../../aplicacion/impresion/boleta-de-pago.js';
+import type { EmpresaParaImprimir, PlanillaParaImprimir } from '../../aplicacion/dto/impresion.dto.js';
+import type { PincelDelPdf } from '../../../core/impresion/pdf/pincel-del-pdf.js';
+
+/** Carta vertical, en puntos. */
+export const TAMANO_DE_BOLETA: [number, number] = [612, 792];
+const MARGEN = 40;
+const ANCHO = TAMANO_DE_BOLETA[0] - 2 * MARGEN;
+const LIMITE_INFERIOR = 690;
+const ALTO_DE_FILA = 14;
+const COLUMNA_DEL_DETALLE = 250;
+const COLUMNA_DEL_MONTO = ANCHO - 90;
+
+export interface DatosDeLaHoja {
+  empresa: EmpresaParaImprimir;
+  planilla: PlanillaParaImprimir;
+  boleta: Boleta;
+  /** «Original» o «Copia de la empresa». */
+  rotulo: string;
+  leyenda: string;
+  /** La planilla aún no se aprueba: el recibo no vale como constancia. */
+  vistaPrevia: boolean;
+}
+
+/**
+ * Una hoja del recibo: encabezado, datos de la persona, ingresos, descuentos, totales, notas y firma. Si las filas no
+ * caben, sigue en otra página con el encabezado repetido.
+ */
+export class HojaDeBoleta {
+  private y = MARGEN;
+
+  constructor(
+    private readonly pincel: PincelDelPdf,
+    private readonly datos: DatosDeLaHoja,
+  ) {}
+
+  dibujar(): void {
+    this.paginaNueva();
+    this.persona();
+    this.seccion('Ingresos', this.datos.boleta.ingresos);
+    this.seccion('Descuentos', this.datos.boleta.descuentos);
+    this.seccion('Aportes de la empresa (no se descuentan al trabajador)', this.datos.boleta.aportes);
+    this.totales();
+    this.notas();
+    this.firma();
+  }
+
+  private paginaNueva(): void {
+    const { pincel, datos } = this;
+    pincel.documento.addPage();
+    const { empresa, planilla, boleta, rotulo } = datos;
+    pincel.texto(empresa.nombre, { x: MARGEN, y: MARGEN, ancho: 330 }, { tamano: 12, negrita: true, maximo: 100 });
+    pincel.texto(`NIT: ${empresa.nit ?? 'sin NIT'}`, { x: MARGEN, y: MARGEN + 16, ancho: 330 }, { tamano: 8 });
+    const derecha = { x: MARGEN + 330, ancho: ANCHO - 330 };
+    pincel.texto('RECIBO DE PAGO', { ...derecha, y: MARGEN }, { tamano: 12, negrita: true, alinear: 'right' });
+    const numero = `No. ${boleta.numero} · Planilla ${planilla.numero}-${planilla.anio}`;
+    pincel.texto(numero, { ...derecha, y: MARGEN + 16 }, { tamano: 8, alinear: 'right' });
+    pincel.texto(rotulo, { ...derecha, y: MARGEN + 28 }, { tamano: 8, negrita: true, alinear: 'right' });
+    pincel.linea({ x: MARGEN, y: MARGEN + 44 }, ANCHO, 1);
+    this.y = MARGEN + 54;
+    if (datos.vistaPrevia) this.avisoDeVistaPrevia();
+  }
+
+  private avisoDeVistaPrevia(): void {
+    const aviso = 'VISTA PREVIA: la planilla todavía no está aprobada, este recibo no es constancia de pago.';
+    this.pincel.texto(aviso, { x: MARGEN, y: this.y, ancho: ANCHO }, { tamano: 8, negrita: true, color: '#B00020' });
+    this.y += ALTO_DE_FILA;
+  }
+
+  private persona(): void {
+    const { trabajador, diasPagados } = this.datos.boleta;
+    const { planilla } = this.datos;
+    this.par('Trabajador', `${trabajador.nombre} (${trabajador.codigo})`);
+    this.par('Puesto', trabajador.puesto);
+    this.par('Período', `${planilla.desde} al ${planilla.hasta} · Grupo ${planilla.grupo}`);
+    this.par('Fecha de pago', `${planilla.fechaDePago} · Días pagados: ${diasPagados}`);
+    this.y += 6;
+  }
+
+  private par(rotulo: string, valor: string): void {
+    this.pincel.texto(rotulo, { x: MARGEN, y: this.y, ancho: 90 }, { tamano: 9, negrita: true });
+    this.pincel.texto(valor, { x: MARGEN + 95, y: this.y, ancho: ANCHO - 95 }, { tamano: 9, maximo: 120 });
+    this.y += ALTO_DE_FILA - 2;
+  }
+
+  private seccion(titulo: string, filas: FilaDeBoleta[]): void {
+    if (filas.length === 0) return;
+    this.asegurar(ALTO_DE_FILA * 2);
+    this.pincel.texto(titulo, { x: MARGEN, y: this.y, ancho: ANCHO }, { tamano: 9, negrita: true, color: '#333333' });
+    this.pincel.linea({ x: MARGEN, y: this.y + 12 }, ANCHO);
+    this.y += ALTO_DE_FILA + 2;
+    for (const fila of filas) this.fila(fila);
+    this.y += 4;
+  }
+
+  private fila(fila: FilaDeBoleta): void {
+    this.asegurar(ALTO_DE_FILA);
+    const { pincel, y } = this;
+    pincel.texto(fila.descripcion, { x: MARGEN, y, ancho: COLUMNA_DEL_DETALLE - 10 }, { tamano: 9, maximo: 60 });
+    pincel.texto(fila.detalle, { x: MARGEN + COLUMNA_DEL_DETALLE, y, ancho: 150 }, { tamano: 8, color: '#555555' });
+    pincel.texto(
+      fila.monto,
+      { x: MARGEN + COLUMNA_DEL_MONTO, y, ancho: 90 },
+      { tamano: 9, alinear: 'right', numero: true },
+    );
+    this.y += ALTO_DE_FILA;
+  }
+
+  private totales(): void {
+    const { devengado, totalDeDescuentos, neto } = this.datos.boleta;
+    this.asegurar(ALTO_DE_FILA * 4);
+    this.pincel.linea({ x: MARGEN, y: this.y }, ANCHO, 1);
+    this.y += 4;
+    this.total('Total devengado', devengado, false);
+    this.total('Total de descuentos', totalDeDescuentos, false);
+    this.total('NETO A RECIBIR', neto, true);
+  }
+
+  private total(rotulo: string, monto: string, negrita: boolean): void {
+    const tamano = negrita ? 11 : 9;
+    this.pincel.texto(rotulo, { x: MARGEN, y: this.y, ancho: COLUMNA_DEL_DETALLE }, { tamano, negrita });
+    this.pincel.texto(
+      `Q ${monto}`,
+      { x: MARGEN + COLUMNA_DEL_MONTO - 40, y: this.y, ancho: 130 },
+      { tamano, negrita, alinear: 'right', numero: true },
+    );
+    this.y += ALTO_DE_FILA + (negrita ? 2 : 0);
+  }
+
+  private notas(): void {
+    for (const nota of this.datos.boleta.notas) {
+      this.asegurar(ALTO_DE_FILA);
+      this.pincel.texto(nota, { x: MARGEN, y: this.y, ancho: ANCHO }, { tamano: 8, maximo: 160, color: '#444444' });
+      this.y += ALTO_DE_FILA - 2;
+    }
+  }
+
+  private firma(): void {
+    this.asegurar(90);
+    this.y += 20;
+    this.pincel.texto(this.datos.leyenda, { x: MARGEN, y: this.y, ancho: ANCHO }, { tamano: 8, maximo: 300 });
+    const y = this.y + 52;
+    this.pincel.linea({ x: MARGEN, y }, 220, 0.6);
+    this.pincel.linea({ x: MARGEN + 300, y }, 130, 0.6);
+    this.pincel.texto('Firma o huella del trabajador', { x: MARGEN, y: y + 3, ancho: 220 }, { tamano: 8 });
+    this.pincel.texto('Fecha', { x: MARGEN + 300, y: y + 3, ancho: 130 }, { tamano: 8 });
+    this.y = y + 20;
+  }
+
+  /** Si el alto pedido no cabe en lo que queda de la página, sigue en otra. */
+  private asegurar(alto: number): void {
+    if (this.y + alto <= LIMITE_INFERIOR) return;
+    this.paginaNueva();
+  }
+}

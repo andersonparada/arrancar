@@ -116,3 +116,23 @@ export class RepartoAnulado extends EventoDominio<DatosDeRepartoRegistrado> {
     super(datos);
   }
 }
+
+export type DatosDeDepreciacionCargada = EventosDominio['cultivos.depreciacion_cargada'];
+
+/** La depreciación de un mes de un activo se cargó a un ciclo o a la bolsa (lo escuchará Contabilidad en CU-CT). */
+export class DepreciacionCargada extends EventoDominio<DatosDeDepreciacionCargada> {
+  readonly nombre = 'cultivos.depreciacion_cargada';
+
+  constructor(datos: DatosDeDepreciacionCargada) {
+    super(datos);
+  }
+}
+
+/** Se anuló un cargo por depreciación: compensa a `DepreciacionCargada`. */
+export class CargoDeDepreciacionAnulado extends EventoDominio<DatosDeDepreciacionCargada> {
+  readonly nombre = 'cultivos.cargo_de_depreciacion_anulado';
+
+  constructor(datos: DatosDeDepreciacionCargada) {
+    super(datos);
+  }
+}

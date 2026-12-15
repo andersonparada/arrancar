@@ -20,6 +20,12 @@ export interface InteresDelReporte {
   netoEnQuetzales: string;
   isrRetenidoEnQuetzales: string;
   interesBrutoEnQuetzales: string;
+  /** El ISR de la constancia del banco en quetzales (U-8); nulo si no se escribió. */
+  isrConstanciaEnQuetzales: string | null;
+  /** El ISR de la nota al tipo de la nota, sin la constancia. */
+  isrCalculadoEnQuetzales: string;
+  /** Constancia menos cálculo, en quetzales; nulo sin constancia. */
+  diferenciaDelIsrEnQuetzales: string | null;
 }
 
 /** Los totales de una cuenta, para cotejarlos con la constancia de retención que da el banco. */
