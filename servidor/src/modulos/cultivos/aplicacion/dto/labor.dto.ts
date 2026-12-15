@@ -114,6 +114,8 @@ export interface CamposRecientesDto {
 export interface CostoDelCicloDto {
   id: string;
   fecha: string;
+  /** La fecha del hecho que causa la fila (en una reversa, la de su original). */
+  fechaDelHecho: string;
   origen: string;
   origenId: string;
   rubroId: string | null;

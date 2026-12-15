@@ -155,6 +155,20 @@
       "when": 1797292884509,
       "tag": "0021_cu6b_funciones",
       "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1797295148509,
+      "tag": "0022_cu6e_ajustes_de_division",
+      "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1797295163732,
+      "tag": "0023_cu6e_configuracion",
+      "breakpoints": true
     }
   ]
 }

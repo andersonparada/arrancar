@@ -47,6 +47,8 @@ export interface DivisionDto {
   areaTrasladadaM2: string;
   areaDelOrigenM2: string;
   monto: string;
+  /** Cómo se trata el costo que llega tarde a esta división; se fijó al dividir. */
+  politicaDeCostoTardio: 'repartir' | 'al_origen';
   estado: 'vigente' | 'anulada';
   fechaDeAnulacion: string | null;
   motivoDeAnulacion: string | null;

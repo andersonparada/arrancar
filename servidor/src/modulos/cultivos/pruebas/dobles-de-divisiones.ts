@@ -23,6 +23,7 @@ function aDto(division: DivisionDeCiclo): DivisionDto {
     areaTrasladadaM2: centesimasATexto(p.areaTrasladadaCentesimas),
     areaDelOrigenM2: centesimasATexto(p.areaDelOrigenCentesimas),
     monto: deCentavos(p.montoCentavos),
+    politicaDeCostoTardio: p.politicaDeCostoTardio,
     estado: p.estado,
     fechaDeAnulacion: p.anulacion?.fecha ?? null,
     motivoDeAnulacion: p.anulacion?.motivo ?? null,

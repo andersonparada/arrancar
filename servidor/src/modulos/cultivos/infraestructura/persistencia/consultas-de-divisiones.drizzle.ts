@@ -36,6 +36,7 @@ function aDto({ division: d, origenCodigo, nuevoCodigo }: Fila, renglones: Rengl
     areaTrasladadaM2: d.areaTrasladadaM2,
     areaDelOrigenM2: d.areaDelOrigenM2,
     monto: d.monto,
+    politicaDeCostoTardio: d.politicaDeCostoTardio,
     estado: d.estado,
     fechaDeAnulacion: d.fechaDeAnulacion,
     motivoDeAnulacion: d.motivoDeAnulacion,

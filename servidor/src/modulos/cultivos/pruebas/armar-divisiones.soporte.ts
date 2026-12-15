@@ -106,6 +106,7 @@ export function armarDivisiones() {
     consultas: divisiones,
     costos,
     fechaDeInicio: { obtener: async () => inicioDeLaEmpresa.valor },
+    configuracion: { politicaDeCostoTardio: async () => 'repartir' },
   };
   return { origen, ciclos, divisiones, auxiliar, auditoria, costos, validadas, inicioDeLaEmpresa, dependencias };
 }

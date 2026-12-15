@@ -5,6 +5,8 @@ import { DivisionInvalida, DivisionYaAnulada } from './errores-de-divisiones.js'
 
 export type DivisionId = Identificador<'DivisionDeCiclo'>;
 export type EstadoDeDivision = 'vigente' | 'anulada';
+/** Qué pasa con un costo que llega tarde a un ciclo dividido: repartirlo entre los dos ciclos o dejarlo en el origen. */
+export type PoliticaDeCostoTardio = 'repartir' | 'al_origen';
 
 /** Lo que pasó al ciclo nuevo de un rubro. */
 export interface RenglonDeDivision {
@@ -22,6 +24,8 @@ export interface DatosDeDivision {
   areaTrasladadaCentesimas: number;
   areaDelOrigenCentesimas: number;
   renglones: Array<{ rubroId: string; montoCentavos: number }>;
+  /** La vigente al dividir; sin ella, `repartir`. No cambia durante la vida de la división. */
+  politicaDeCostoTardio?: PoliticaDeCostoTardio;
 }
 
 export interface AnulacionDeDivision {
@@ -29,7 +33,8 @@ export interface AnulacionDeDivision {
   motivo: string;
 }
 
-export interface PropiedadesDeDivision extends Omit<DatosDeDivision, 'renglones'> {
+export interface PropiedadesDeDivision extends Omit<DatosDeDivision, 'renglones' | 'politicaDeCostoTardio'> {
+  politicaDeCostoTardio: PoliticaDeCostoTardio;
   id: DivisionId;
   empresaId: Identificador<'Empresa'>;
   renglones: RenglonDeDivision[];
@@ -69,6 +74,7 @@ export class DivisionDeCiclo extends Entidad<DivisionId> {
     exigirDatosValidos(datos);
     return new DivisionDeCiclo({
       ...datos,
+      politicaDeCostoTardio: datos.politicaDeCostoTardio ?? 'repartir',
       id: Identificador.nuevo(),
       empresaId,
       renglones: datos.renglones.map((renglon) => ({ ...renglon, id: Identificador.nuevo() })),

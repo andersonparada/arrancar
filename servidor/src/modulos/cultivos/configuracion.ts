@@ -119,8 +119,22 @@ const SEGUIMIENTO: readonly DefinicionConfiguracion[] = [
   }),
 ];
 
+/** Divisiones de ciclo (§22.3): cómo se trata el costo que llega tarde a un ciclo dividido. */
+const DIVISIONES: readonly DefinicionConfiguracion[] = [
+  definirConfiguracion({
+    clave: 'cultivos.divisiones.costo_anterior_a_la_division',
+    descripcion:
+      'Qué pasa con un costo que llega tarde a un ciclo dividido (anulación, recálculo o registro con fecha anterior a la división): repartirlo entre los dos ciclos en proporción al área, o dejarlo entero en el ciclo de origen. Rige para las divisiones que se hagan después del cambio.',
+    esquema: z.enum(['repartir', 'al_origen']),
+    predeterminado: 'repartir',
+    niveles: ['empresa', 'instalacion'],
+    auditada: true,
+  }),
+];
+
 export const configuracionDeCultivos: readonly DefinicionConfiguracion[] = [
   ...JORNALES,
+  ...DIVISIONES,
   ...COSECHA_Y_REPARTO,
   ...SEGUIMIENTO,
 ];

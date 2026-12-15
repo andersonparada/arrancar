@@ -17,6 +17,7 @@ export const mapeadorDeDivision = {
       cicloDeOrigenId: fila.cicloDeOrigenId,
       cicloNuevoId: fila.cicloNuevoId,
       fecha: fila.fecha,
+      politicaDeCostoTardio: fila.politicaDeCostoTardio,
       areaTrasladadaCentesimas: textoACentesimas(fila.areaTrasladadaM2),
       areaDelOrigenCentesimas: textoACentesimas(fila.areaDelOrigenM2),
       renglones: renglones.map((renglon) => ({
@@ -42,6 +43,7 @@ export const mapeadorDeDivision = {
       cicloDeOrigenId: p.cicloDeOrigenId,
       cicloNuevoId: p.cicloNuevoId,
       fecha: p.fecha,
+      politicaDeCostoTardio: p.politicaDeCostoTardio,
       areaTrasladadaM2: centesimasATexto(p.areaTrasladadaCentesimas),
       areaDelOrigenM2: centesimasATexto(p.areaDelOrigenCentesimas),
       monto: deCentavos(p.montoCentavos),

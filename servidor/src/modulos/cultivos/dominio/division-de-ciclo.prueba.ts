@@ -28,6 +28,12 @@ describe('DivisionDeCiclo.registrar', () => {
     expect(division.renglones).toHaveLength(2);
   });
 
+  it('reparte el costo tardío si no se dice otra política, y guarda la que se pidió', () => {
+    expect(DivisionDeCiclo.registrar(empresa, datos()).instantanea().politicaDeCostoTardio).toBe('repartir');
+    const alOrigen = datos({ politicaDeCostoTardio: 'al_origen' });
+    expect(DivisionDeCiclo.registrar(empresa, alOrigen).instantanea().politicaDeCostoTardio).toBe('al_origen');
+  });
+
   it('acepta una división sin costo acumulado', () => {
     expect(DivisionDeCiclo.registrar(empresa, datos({ renglones: [] })).instantanea().montoCentavos).toBe(0);
   });
