@@ -4,6 +4,7 @@ import { Identificador } from '../../../../core/compartido/dominio/identificador
 import type { Ciclo } from '../../../dominio/ciclo.js';
 import type { DivisionDeCiclo } from '../../../dominio/division-de-ciclo.js';
 import { DivisionConMovimientos } from '../../../dominio/errores-de-divisiones.js';
+import { devolverPresupuesto } from './devolver-presupuesto.js';
 import { devolverParcelas } from '../../../dominio/parcelas-de-division.js';
 import type { DivisionDto, VistaDeDivisiones } from '../../dto/division.dto.js';
 import { exigirCostos } from '../asignaciones/dependencias-de-asignaciones.js';
@@ -19,7 +20,7 @@ export class AnularDivision {
   /**
    * Deshace la división: el ciclo nuevo se anula, sus parcelas y su área vuelven al origen y el costo que pasó vuelve
    * (el auxiliar agrega las filas contrarias, no borra nada). Solo se puede si el ciclo nuevo no tiene más que la fila
-   * del traslado. La fecha de la anulación es hoy, o la de la división si fuera posterior.
+   * del traslado, y lo que se le rebajó al presupuesto del origen se le devuelve. La fecha de la anulación es hoy, o la de la división si fuera posterior.
    * @throws SinPermisoDeCostos si el operador no ve costos.
    * @throws RecursoNoEncontrado si la división no existe o el operador no la ve.
    * @throws DivisionYaAnulada si ya estaba anulada.
@@ -92,6 +93,7 @@ export class AnularDivision {
     origen.cambiarParcelas(parcelas);
     await validador.validar(operador, pedidoDeAreaDe(origen, parcelas));
     await ciclos.guardar(origen);
+    await devolverPresupuesto(this.dependencias, division, operador);
   }
 
   /** El ciclo nuevo se anula y queda en la auditoría de los ciclos como estaba. */

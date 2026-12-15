@@ -12,6 +12,7 @@ export const esquemaParamsDeAplicacion = z.object({ aplicacionId: z.uuid() });
 export const esquemaAplicarNota = z.object({
   fecha: z.iso.date({ error: 'Escriba la fecha como AAAA-MM-DD.' }).optional(),
   referencia: z.string().nullable().optional(),
+  confirmarTipoAnterior: z.boolean().optional(),
   aplicaciones: z
     .array(
       z.object({

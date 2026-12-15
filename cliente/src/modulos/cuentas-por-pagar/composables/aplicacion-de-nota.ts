@@ -25,6 +25,8 @@ export interface EdicionDeAplicacion {
   montos: Record<string, string>;
   fecha: string;
   referencia: string;
+  /** Acepta el tipo de cambio anterior si falta la publicación del día (solo en moneda extranjera). */
+  confirmarTipoAnterior: boolean;
 }
 
 export const edicionDeAplicacionVacia = (): EdicionDeAplicacion => ({
@@ -38,6 +40,7 @@ export const edicionDeAplicacionVacia = (): EdicionDeAplicacion => ({
   montos: {},
   fecha: '',
   referencia: '',
+  confirmarTipoAnterior: false,
 });
 
 /** El monto propuesto por el servidor solo se pone donde hay algo que aplicar. */
@@ -64,6 +67,7 @@ export function edicionDeAplicacion(
     montos: montosPropuestos(datos.cargos),
     fecha: hoy,
     referencia: '',
+    confirmarTipoAnterior: false,
   };
 }
 
@@ -155,6 +159,7 @@ export function datosDeAplicacion(edicion: EdicionDeAplicacion): DatosDeAplicaci
   return {
     fecha: edicion.fecha,
     referencia: edicion.referencia.trim() || null,
+    ...(edicion.confirmarTipoAnterior ? { confirmarTipoAnterior: true } : {}),
     aplicaciones: cargosElegidos(edicion).map((cargo) => ({
       cargoId: cargo.id,
       monto: textoDeCentavos(centavosDelMonto(edicion.montos[cargo.id])),

@@ -1,4 +1,10 @@
-import type { CausaDeDocumento, ClaseDeDocumento, DestinoDeSalida, EstadoDeTraslado } from './documento.js';
+import type {
+  CausaDeDocumento,
+  ClaseDeDocumento,
+  DestinoDeSalida,
+  EstadoDeTraslado,
+  UsoDeLaObra,
+} from './documento.js';
 import { DocumentoInvalido } from './errores-de-kardex.js';
 import type { BaseDeReparto } from './rebaja.js';
 
@@ -50,6 +56,8 @@ export interface PlanDeDocumento {
   localidadId: string | null;
   departamentoId: string | null;
   activoFijoId: string | null;
+  /** Solo en la salida a obra de un activo fijo (U-6). */
+  usoDeLaObra?: UsoDeLaObra | null;
   entregadoA: string | null;
   soporte: string | null;
   observaciones: string | null;

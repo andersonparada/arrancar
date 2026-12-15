@@ -19,6 +19,7 @@ import { rutasDeRepartos } from './composicion/repartos.js';
 import { rutasDeDivisiones } from './composicion/divisiones.js';
 import { rutasDeCosechas } from './composicion/cosechas.js';
 import { rutasDePerdidas } from './composicion/perdidas.js';
+import { rutasDeCargosDeDepreciacion } from './composicion/cargos-de-depreciacion.js';
 import { configuracionDeCultivos } from './configuracion.js';
 // generador: importaciones
 
@@ -118,6 +119,15 @@ export const moduloCultivos: DefinicionModulo = {
       descripcion: 'Registrar pérdidas del cultivo en pie (dan de baja costo del ciclo)',
     },
     { clave: 'cultivos.perdidas.anular', descripcion: 'Anular pérdidas del cultivo en pie' },
+    {
+      clave: 'cultivos.cargos-por-depreciacion.ver',
+      descripcion: 'Ver la depreciación de activos que se carga a los ciclos y a la bolsa, y su propuesta',
+    },
+    {
+      clave: 'cultivos.cargos-por-depreciacion.crear',
+      descripcion: 'Cargar a las campañas, a los ciclos o a la bolsa la depreciación del mes de los activos',
+    },
+    { clave: 'cultivos.cargos-por-depreciacion.anular', descripcion: 'Anular cargos por depreciación' },
     { clave: 'cultivos.costos.ver', descripcion: 'Ver el dinero de los ciclos: presupuesto y costos' },
     // generador: permisos
   ],
@@ -142,6 +152,7 @@ export const moduloCultivos: DefinicionModulo = {
     rutasDeDivisiones(),
     rutasDeCosechas(),
     rutasDePerdidas(),
+    rutasDeCargosDeDepreciacion(),
     // generador: rutas
   ]),
 };

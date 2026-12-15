@@ -123,6 +123,16 @@ export const AYUDA_DE_REPUESTOS =
 export const TEXTO_DE_OBRA_O_USO_PROPIO =
   'Materiales de una obra o mercadería que la empresa toma para su uso: lo que sale pasa a ser costo del activo en construcción, que luego queda disponible para uso.';
 
+/** U-6: lo que sale a una obra se capitaliza; para uso personal el hecho es otro y genera IVA (texto fijo, lo dictó el contador). */
+export const TEXTO_DE_USO_PERSONAL =
+  'Si el bien es para uso personal del dueño, socios o empleados, no use esta salida: es un retiro y genera IVA (Ley del IVA art. 3 num. 6).';
+
+/** U-6: las dos cosas que pueden salir a una obra de activo fijo; de la elección depende la clase del costo. */
+export const OPCIONES_DE_USO_DE_LA_OBRA = [
+  { valor: 'material_de_obra', texto: 'Material de obra (costo de construcción)' },
+  { valor: 'mercaderia_para_uso_propio', texto: 'Mercadería de la empresa para uso propio (costo de adquisición)' },
+] as const;
+
 /** Lo que se dice en la salida a mantenimiento: es gasto ligado al activo, sin sumar a su costo. */
 export const TEXTO_DE_MANTENIMIENTO =
   'Repuestos menores y lubricantes de una máquina: es gasto con su concepto, ligado al activo para su historial. No suma a su costo.';

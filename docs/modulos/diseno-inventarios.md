@@ -247,7 +247,7 @@ Cada salida por consumo dice **para qué** fue (dictamen §4: «destino obligato
 | `gasto` | `concepto_de_gasto_id` (del libro, obligatorio, propuesto por el artículo), `localidad_id` y `departamento_id` (opcionales, centro de costo) | Insumos y suministros que se gastan; Contabilidad sacará la cuenta del concepto |
 | `obra_de_activo_fijo` | `activo_fijo_id` (sin llave, §4.3) | En pantalla: **«Obra o uso propio (activo en construcción)»** (AFI). Materiales que forman parte de una obra en construcción (NIIF 13.21) y mercadería que la empresa toma para su uso (un distribuidor que se queda con un tractor: I-10 a; el activo se da de alta en construcción y luego queda disponible). Solo con Activos fijos activo |
 | `mantenimiento_de_activo_fijo` | `activo_fijo_id` y `concepto_de_gasto_id` | Repuestos menores y lubricantes de una máquina: es gasto, ligado al activo para su historial (y para el futuro Maquinaria) |
-| `otro_modulo` | Reservado: `modulo_de_destino` y `referencia_de_destino` (siembra, lote de ganado) | Cultivos y Ganadería, cuando existan, con su orden |
+| `otro_modulo` | **Solo por la orden** `inventarios.registrar_salida_para_otro_modulo` (INV-GA): el módulo de destino y su referencia son `modulo_de_origen` y `documento_de_origen_id` del documento (siembra, lote de ganado, aplicación sanitaria). `concepto_de_gasto_id` opcional (con él Contabilidad lleva la salida a gasto; sin él, el módulo la capitaliza). No se ofrece en la ventana de salida y solo se anula desde su origen | Ganadería (GAN-10); Cultivos, cuando lo pida |
 
 El destino va en el **documento** (una salida = un destino); si una requisición abarca varios destinos, son varias
 salidas.
@@ -1026,6 +1026,8 @@ Mediador: Inventarios **escucha** `libro-de-compras.documento_por_anular` y `…
 `activos-fijos.obtener_umbral_de_capitalizacion`, AFI). Para Ventas y Cultivos quedan reservadas (se declaran con ellos): `inventarios.registrar_salida_por_venta`
 (responde el costo), `inventarios.registrar_devolucion_de_venta` (al costo de la salida original) e
 `inventarios.registrar_entrada_de_produccion` (con el valor que da Cultivos, NIIF 13.15).
+**Adenda INV-GA (2026-12-14):** `inventarios.registrar_salida_para_otro_modulo` (idempotente por origen, responde el costo; publica
+`salida_registrada` con `moduloDeDestino` y `referenciaDeDestino`) y `anular_documento_de_origen` con la clase `salida_por_consumo`.
 
 ## 10. Permisos, auditoría, errores y configuración
 

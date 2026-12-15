@@ -83,6 +83,17 @@ describe('detalles de un documento', () => {
     expect(permisoParaAnularDocumento(documento({ clase: 'ajuste' }))).toBeNull();
   });
 
+  it('una salida que otro módulo ordenó no se anula desde su ficha y muestra su destino', () => {
+    const deGanaderia = documento({
+      clase: 'salida_por_consumo',
+      causa: null,
+      destino: 'otro_modulo',
+      moduloDeOrigen: 'ganaderia',
+    });
+    expect(permisoParaAnularDocumento(deGanaderia)).toBeNull();
+    expect(motivoDelDocumento(deGanaderia)).toBe('Otro módulo (lo ordena su módulo)');
+  });
+
   it('los documentos de una venta se anulan solo desde Ventas y cobros, con su propio nombre en pantalla', () => {
     expect(permisoParaAnularDocumento(documento({ clase: 'salida_por_venta' }))).toBeNull();
     expect(permisoParaAnularDocumento(documento({ clase: 'devolucion_de_venta' }))).toBeNull();

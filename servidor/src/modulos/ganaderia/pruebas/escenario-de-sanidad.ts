@@ -20,12 +20,14 @@ import { ProductoSanitario } from '../dominio/producto-sanitario.js';
 import { altaDePrueba } from './altas-de-prueba.js';
 import { dependenciasDeAnimalesEnMemoria } from './dobles-de-animales.js';
 import { AplicacionesEnMemoria } from './dobles-de-aplicaciones.js';
+import { InventarioEnMemoria } from './dobles-de-inventario.js';
 import { ProductosSanitariosEnMemoria } from './dobles-de-productos-sanitarios.js';
 
 export const operador = operadorDePrueba();
 const empresaId = Identificador.desde<'Empresa'>(operador.empresaId);
 export const JORNADA_ABIERTA = Identificador.nuevo<'Jornada'>().valor;
 export const JORNADA_CERRADA = Identificador.nuevo<'Jornada'>().valor;
+export const ARTICULO_DEL_PRODUCTO = Identificador.nuevo().valor;
 
 /** Dos jornadas de prueba, ambas de la finca de los animales de prueba: una abierta y una cerrada. */
 function jornadasDePrueba(): RepositorioJornadas {
@@ -70,9 +72,14 @@ async function productosDePrueba() {
   const inactivo = ProductoSanitario.crear(empresaId, datosDelProducto({ nombre: 'Viejo', activo: false }));
   const vitamina = datosDelProducto({ nombre: 'Vitamina', diasDeRetiroDeLeche: 0, diasDeRetiroDeCarne: 0 });
   const sinRetiro = ProductoSanitario.crear(empresaId, vitamina);
-  for (const producto of [ivermectina, inactivo, sinRetiro]) await productos.agregar(producto);
+  const conArticulo = ProductoSanitario.crear(
+    empresaId,
+    datosDelProducto({ nombre: 'Oxitetraciclina', articuloId: ARTICULO_DEL_PRODUCTO }),
+  );
+  for (const producto of [ivermectina, inactivo, sinRetiro, conArticulo]) await productos.agregar(producto);
   return {
     productos,
+    conArticuloId: conArticulo.id.valor,
     ivermectinaId: ivermectina.id.valor,
     inactivoId: inactivo.id.valor,
     sinRetiroId: sinRetiro.id.valor,
@@ -99,7 +106,9 @@ export async function escenario() {
   const { productos, ...ids } = await productosDePrueba();
   const aplicaciones = new AplicacionesEnMemoria(operador.usuarioId);
   const auditoria = new AuditoriaEnMemoria();
+  const inventario = new InventarioEnMemoria();
   const dependencias: DependenciasDeSanidad = {
+    inventario,
     unidadDeTrabajo: new UnidadDeTrabajoEnMemoria(),
     repositorio: aplicaciones,
     consultas: aplicaciones,
@@ -109,7 +118,7 @@ export async function escenario() {
     auditoria,
     reloj: new RelojFijo('2026-12-01'),
   };
-  return { vaca, otra, base, aplicaciones, auditoria, ...ids, ...casosDeUso(dependencias) };
+  return { vaca, otra, base, aplicaciones, auditoria, inventario, ...ids, ...casosDeUso(dependencias) };
 }
 
 export type EscenarioDeSanidad = Awaited<ReturnType<typeof escenario>>;

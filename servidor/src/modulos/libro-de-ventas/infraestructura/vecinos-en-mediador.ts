@@ -59,14 +59,14 @@ export class DestinosDeVentaEnMediador implements DestinosDeVenta {
 
   avisarPorAnular(
     operador: Operador,
-    aviso: { documentoId: string; destino: DestinoDeDocumentoDeVenta; motivo: string },
+    aviso: { documentoId: string; destino: DestinoDeDocumentoDeVenta | null; motivo: string },
   ): Promise<void> {
     return mediador.avisar(operador, 'libro-de-ventas.documento_por_anular', aviso);
   }
 
   avisarPorEliminar(
     operador: Operador,
-    aviso: { documentoId: string; destino: DestinoDeDocumentoDeVenta },
+    aviso: { documentoId: string; destino: DestinoDeDocumentoDeVenta | null },
   ): Promise<void> {
     return mediador.avisar(operador, 'libro-de-ventas.documento_por_eliminar', aviso);
   }

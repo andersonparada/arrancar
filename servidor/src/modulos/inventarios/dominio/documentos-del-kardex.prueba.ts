@@ -107,14 +107,21 @@ describe('salida por consumo', () => {
   });
 
   it('a obra o uso propio lleva el activo y ningún concepto de gasto', () => {
-    const obra = salida({ destino: 'obra_de_activo_fijo', conActivosFijos: true, activoFijoId: 'af1' });
+    const obra = salida({
+      destino: 'obra_de_activo_fijo',
+      conActivosFijos: true,
+      activoFijoId: 'af1',
+      usoDeLaObra: 'material_de_obra',
+    });
 
     expect(planDeSalida(obra)).toMatchObject({
       destino: 'obra_de_activo_fijo',
       activoFijoId: 'af1',
+      usoDeLaObra: 'material_de_obra',
       conceptoDeGastoId: null,
     });
     expect(() => planDeSalida({ ...obra, activoFijoId: null })).toThrow(DocumentoInvalido);
+    expect(() => planDeSalida({ ...obra, usoDeLaObra: null })).toThrow(DocumentoInvalido);
   });
 
   it('a mantenimiento lleva el activo y el concepto de gasto', () => {

@@ -4,6 +4,7 @@ import { Animal } from '../../../dominio/animal.js';
 import type { AltaDeAnimalDto, AvisoDeAnimal } from '../../dto/animal.dto.js';
 import type { SolicitudDeAltaDeAnimal } from '../../dto/solicitudes-de-animal.dto.js';
 import type { DependenciasDeAnimales } from './dependencias-de-animales.js';
+import type { EnlacesDelAnimal } from '../../puertos/repositorio-animales.js';
 import { publicarAltaDeAnimal } from './eventos-de-animales.js';
 import { abrirHistoriaDeAlta } from './historia-de-alta.js';
 import { registrarPesoAlAlta } from './peso-al-alta.js';
@@ -43,18 +44,22 @@ export class DarDeAltaAnimal {
 
   /**
    * Lo mismo que `ejecutar` sin armar la ficha: para la importación desde Excel, que no la usa y repite el alta
-   * miles de veces. Corre dentro de la unidad de trabajo del llamador.
+   * miles de veces, y para el alta por compra, que pasa su `compraId` en `enlaces`. Corre dentro de la unidad de trabajo del llamador.
    */
-  async registrar(operador: Operador, solicitud: SolicitudDeAltaDeAnimal): Promise<AltaRegistrada> {
+  async registrar(
+    operador: Operador,
+    solicitud: SolicitudDeAltaDeAnimal,
+    enlaces: EnlacesDelAnimal = {},
+  ): Promise<AltaRegistrada> {
     const { repositorio, cierre } = this.dependencias;
     await cierre.exigirAbierto(solicitud.fechaDeAlta);
     const { nuevo, propiedad, avisos } = await this.preparar.ejecutar(operador, solicitud);
     const animal = Animal.crear(Identificador.desde(operador.empresaId), nuevo);
-    await repositorio.agregar(animal);
+    await repositorio.agregar(animal, enlaces);
     await abrirHistoriaDeAlta(this.dependencias, { animal, propiedad, fierro: solicitud });
     if (solicitud.loteId) await ponerEnLoteAlDarDeAlta(this.dependencias, { animal, loteId: solicitud.loteId });
     const pesoKg = await registrarPesoAlAlta(this.dependencias, { operador, animal, solicitud });
-    await publicarAltaDeAnimal(this.dependencias, operador, { animal, pesoKg });
+    await publicarAltaDeAnimal(this.dependencias, operador, { animal, pesoKg, ...enlaces });
     const avisoDelDiio = await this.avisarDelDiio(animal.instantanea().diio);
     return { animalId: animal.id.valor, avisos: [...avisos, ...avisoDelDiio] };
   }

@@ -18,8 +18,9 @@ export function usarFichaDeDocumento(documentoId: string) {
   );
   const anulacion = usarVentanaDeMotivo(
     (motivo) => {
-      const { id, clase, documentoRelacionadoId } = datos.value!;
-      if (esDeOtroOrigen(clase)) throw new Error('Este documento se anula desde donde se creó (el ajuste o la venta).');
+      const { id, clase, documentoRelacionadoId, moduloDeOrigen } = datos.value!;
+      if (moduloDeOrigen || esDeOtroOrigen(clase))
+        throw new Error('Este documento se anula desde donde se creó (el ajuste, la venta o el módulo que lo ordenó).');
       return apiDocumentos.anular({ id, clase, documentoRelacionadoId }, motivo);
     },
     async () => {
@@ -28,5 +29,5 @@ export function usarFichaDeDocumento(documentoId: string) {
     },
   );
 
-  return { documento: datos, cargando, ...anulacion, fel: usarFelDeDocumento(datos) };
+  return { documento: datos, cargando, recargar: cargar, ...anulacion, fel: usarFelDeDocumento(datos) };
 }

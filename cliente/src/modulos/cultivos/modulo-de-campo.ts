@@ -1,4 +1,4 @@
-import { ClipboardList, FlaskConical, Inbox, ListChecks, Tractor } from 'lucide-vue-next';
+import { ClipboardList, FlaskConical, Inbox, ListChecks, Split, Tractor, TrendingDown, Wheat } from 'lucide-vue-next';
 import type { EntradaMenu } from '@/modulos/core/tipos';
 import type { RouteRecordRaw } from 'vue-router';
 import { VENTANAS_CULTIVOS } from './textos';
@@ -50,6 +50,41 @@ export const RUTAS_DE_CAMPO: RouteRecordRaw[] = [
     },
   },
   {
+    path: '/cultivos/renta-en-especie',
+    name: 'cultivos.renta-en-especie',
+    component: () => import('./paginas/RentaEnEspecie.vue'),
+    meta: {
+      permiso: 'cultivos.asignaciones.crear',
+      ademasPermisos: [
+        'cultivos.asignaciones.ver',
+        'cultivos.costos.ver',
+        'parcelas.contratos.ver',
+        'inventarios.articulos.ver',
+      ],
+      titulo: VENTANAS_CULTIVOS.rentaEnEspecie.titulo,
+    },
+  },
+  {
+    path: '/cultivos/repartos',
+    name: 'cultivos.repartos',
+    component: () => import('./paginas/ListaDeRepartos.vue'),
+    meta: {
+      permiso: 'cultivos.repartos.ver',
+      ademasPermisos: ['cultivos.costos.ver'],
+      titulo: VENTANAS_CULTIVOS.repartos.titulo,
+    },
+  },
+  {
+    path: '/cultivos/depreciacion',
+    name: 'cultivos.depreciacion',
+    component: () => import('./paginas/ListaDeCargos.vue'),
+    meta: {
+      permiso: 'cultivos.cargos-por-depreciacion.ver',
+      ademasPermisos: ['cultivos.costos.ver'],
+      titulo: VENTANAS_CULTIVOS.cargosDeDepreciacion.titulo,
+    },
+  },
+  {
     path: '/cultivos/labores',
     name: 'cultivos.labores',
     component: () => import('./paginas/ListaDeLabores.vue'),
@@ -94,6 +129,35 @@ export const ENTRADAS_DE_CAMPO: EntradaMenu[] = [
     icono: ListChecks,
     seccion: 'operacion',
     permiso: 'cultivos.asignaciones.ver',
+    ademasPermisos: ['cultivos.costos.ver'],
+  },
+  {
+    titulo: VENTANAS_CULTIVOS.rentaEnEspecie.titulo,
+    ruta: '/cultivos/renta-en-especie',
+    icono: Wheat,
+    seccion: 'operacion',
+    permiso: 'cultivos.asignaciones.crear',
+    ademasPermisos: [
+      'cultivos.asignaciones.ver',
+      'cultivos.costos.ver',
+      'parcelas.contratos.ver',
+      'inventarios.articulos.ver',
+    ],
+  },
+  {
+    titulo: VENTANAS_CULTIVOS.repartos.titulo,
+    ruta: '/cultivos/repartos',
+    icono: Split,
+    seccion: 'operacion',
+    permiso: 'cultivos.repartos.ver',
+    ademasPermisos: ['cultivos.costos.ver'],
+  },
+  {
+    titulo: VENTANAS_CULTIVOS.cargosDeDepreciacion.titulo,
+    ruta: '/cultivos/depreciacion',
+    icono: TrendingDown,
+    seccion: 'operacion',
+    permiso: 'cultivos.cargos-por-depreciacion.ver',
     ademasPermisos: ['cultivos.costos.ver'],
   },
 ];

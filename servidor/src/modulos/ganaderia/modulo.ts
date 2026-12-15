@@ -16,6 +16,10 @@ import { rutasDeReproduccion } from './composicion/reproduccion.js';
 import { rutasDeSanidad } from './composicion/sanidad.js';
 import { rutasDeLeche } from './composicion/leche.js';
 import { rutasDeCierre } from './composicion/cierre.js';
+import { escucharALosLibros } from './composicion/escuchas-de-los-libros.js';
+import { rutasDeBajas, rutasDeCompras, rutasDeVentas } from './composicion/salidas.js';
+import { permisosDeSalidas } from './permisos-de-salidas.js';
+import { rutasDeSuministros } from './composicion/suministros.js';
 // generador: importaciones
 
 /** Hato, sanidad, reproducción y leche de ganado bovino y búfalos. Ver `docs/modulos/ganaderia.md` y `docs/modulos/diseno-ganaderia.md`. */
@@ -139,6 +143,16 @@ export const moduloGanaderia: DefinicionModulo = {
       clave: 'ganaderia.periodos.reabrir',
       descripcion: 'Reabrir Ganadería moviendo la fecha de cierre hacia atrás, con motivo y auditoría',
     },
+    ...permisosDeSalidas,
+    { clave: 'ganaderia.suministros.ver', descripcion: 'Ver los suministros de alimento a los lotes' },
+    {
+      clave: 'ganaderia.suministros.crear',
+      descripcion: 'Dar alimento a un lote (descarga el artículo de la bodega)',
+    },
+    {
+      clave: 'ganaderia.suministros.anular',
+      descripcion: 'Anular suministros de alimento (devuelve el artículo a la bodega)',
+    },
     // generador: permisos
   ],
   configuracion: configuracionDeGanaderia,
@@ -159,6 +173,11 @@ export const moduloGanaderia: DefinicionModulo = {
     rutasDeSanidad(),
     rutasDeLeche(),
     rutasDeCierre(),
+    rutasDeBajas(),
+    rutasDeCompras(),
+    rutasDeVentas(),
+    escucharALosLibros(),
+    rutasDeSuministros(),
     // generador: rutas
   ]),
 };

@@ -92,7 +92,7 @@ const conCasilla = computed(() => ofreceCasillaDeMarca(edicion.value, sesion.mod
       :sugerencia="sugerencia"
       @usar="edicion.conceptoId = $event"
     />
-    <CamposDeIntereses v-if="pideIntereses" v-model="edicion" :errores="errores" />
+    <CamposDeIntereses v-if="pideIntereses" v-model="edicion" :errores="errores" :moneda="moneda" />
     <CampoTexto v-model="edicion.observaciones" etiqueta="Observaciones" multilinea :error="errores.observaciones" />
   </div>
 </template>

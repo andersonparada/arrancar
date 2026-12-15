@@ -7,8 +7,10 @@ import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
 import FichaNoEncontrada from '@/modulos/core/componentes/FichaNoEncontrada.vue';
 import InsigniaBase from '@/modulos/core/componentes/InsigniaBase.vue';
 import VentanaDeMotivo from '../componentes/compartido/VentanaDeMotivo.vue';
+import AccionDeDevolucionDeObra from '../componentes/documentos/AccionDeDevolucionDeObra.vue';
 import VentanaDeFel from '../componentes/documentos/VentanaDeFel.vue';
 import RenglonesDelDocumento from '../componentes/documentos/RenglonesDelDocumento.vue';
+import { sePuedeDevolver } from '../composables/documentos/edicion-de-devolucion-de-obra';
 import {
   detallesDeLaFicha,
   permisoParaAnularDocumento,
@@ -19,7 +21,7 @@ import { VENTANAS_INVENTARIOS } from '../textos';
 
 const props = defineProps<{ documentoId: string }>();
 
-const { documento, cargando, edicion, enviando, errores, abrir, guardar, fel } = usarFichaDeDocumento(
+const { documento, cargando, recargar, edicion, enviando, errores, abrir, guardar, fel } = usarFichaDeDocumento(
   props.documentoId,
 );
 const imprimir = () => window.print();
@@ -34,6 +36,7 @@ const volver = {
     <EncabezadoPagina :titulo="tituloDeDocumento(documento)" descripcion="Movimiento de inventario" :volver="volver">
       <InsigniaBase v-if="documento.estado === 'anulado'" tono="rojo">Anulado</InsigniaBase>
       <BotonBase variante="secundario" :icono="Printer" class="print:hidden" @click="imprimir"> Imprimir </BotonBase>
+      <AccionDeDevolucionDeObra v-if="sePuedeDevolver(documento)" :documento="documento" @devuelta="recargar" />
       <span
         v-if="documento.estado === 'vigente' && documento.clase === 'salida_especial'"
         v-permiso="'inventarios.salidas-especiales.editar'"

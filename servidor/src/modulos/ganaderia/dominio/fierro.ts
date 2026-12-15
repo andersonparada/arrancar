@@ -17,7 +17,14 @@ export interface DatosDeFierro {
 export interface PropiedadesDeFierro extends DatosDeFierro {
   id: FierroId;
   empresaId: Identificador<'Empresa'>;
+  /** Foto del fierro: archivo de `core.archivos` con dueño `ganaderia.fierros`. */
+  imagenArchivoId: string | null;
+  /** Documento del registro del fierro (PDF o foto), también con dueño `ganaderia.fierros`. */
+  documentoArchivoId: string | null;
 }
+
+/** Cuál de los dos archivos del fierro. */
+export type ArchivoDeFierro = 'imagen' | 'documento';
 
 /** Un dato del fierro no cumple sus reglas. */
 export class FierroInvalido extends DatoInvalido {
@@ -43,7 +50,13 @@ export class Fierro extends Entidad<FierroId> {
   }
 
   static crear(empresaId: Identificador<'Empresa'>, datos: DatosDeFierro): Fierro {
-    return new Fierro({ ...datosValidos(datos), empresaId, id: Identificador.nuevo() });
+    return new Fierro({
+      ...datosValidos(datos),
+      empresaId,
+      id: Identificador.nuevo(),
+      imagenArchivoId: null,
+      documentoArchivoId: null,
+    });
   }
 
   static reconstruir(propiedades: PropiedadesDeFierro): Fierro {
@@ -52,6 +65,19 @@ export class Fierro extends Entidad<FierroId> {
 
   cambiarDatos(datos: DatosDeFierro): void {
     this.propiedades = { ...this.propiedades, ...datosValidos(datos) };
+  }
+
+  /** El archivo que tiene ahora la imagen o el documento, o nulo. */
+  archivoDe(cual: ArchivoDeFierro): string | null {
+    return cual === 'imagen' ? this.propiedades.imagenArchivoId : this.propiedades.documentoArchivoId;
+  }
+
+  /** Deja el archivo nuevo en la imagen o el documento (el anterior ya no se usa) o, con nulo, los quita. */
+  ponerArchivo(cual: ArchivoDeFierro, archivoId: string | null): void {
+    this.propiedades =
+      cual === 'imagen'
+        ? { ...this.propiedades, imagenArchivoId: archivoId }
+        : { ...this.propiedades, documentoArchivoId: archivoId };
   }
 
   /** Copia de solo lectura de sus propiedades, para guardarla. */

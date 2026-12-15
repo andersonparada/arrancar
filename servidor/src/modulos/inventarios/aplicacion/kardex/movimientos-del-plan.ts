@@ -20,7 +20,8 @@ function tipoDelRenglon(documento: DocumentoGuardado, renglon: RenglonDePlan) {
  * La entrada de una devolución de venta se ordena dentro del día con las salidas (después de la venta que devuelve) y su
  * costo lo calcula el método, siguiendo el de su salida (A-15).
  */
-const esDevolucionDeVenta = (documento: DocumentoGuardado): boolean => documento.clase === 'devolucion_de_venta';
+const esDevolucionDeVenta = (documento: DocumentoGuardado): boolean =>
+  documento.clase === 'devolucion_de_venta' || documento.clase === 'devolucion_de_obra';
 
 /** Dentro del día: la entrada primero, salvo la devolución de una venta, que va con las salidas. */
 const ordenDelDiaDe = (documento: DocumentoGuardado, esEntrada: boolean): 0 | 2 =>

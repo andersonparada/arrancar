@@ -21,6 +21,7 @@ import type {
 } from './dto/saldo-inicial.dto.js';
 import type { CargaInicial } from './puertos/carga-inicial.js';
 import type { ConsultasDeSaldosIniciales, PartidaDeLaBase } from './puertos/consultas-de-saldos-iniciales.js';
+import type { PoliticaDeAvisoDeCorte } from './puertos/politica-de-aviso-de-corte.js';
 import type { PoliticaDeSobregiro } from './puertos/politica-de-sobregiro.js';
 import type { PoliticaDeVencimientoDeCheques } from './puertos/politica-de-vencimiento-de-cheques.js';
 
@@ -33,6 +34,7 @@ export interface DependenciasDeLaFicha {
   cargaInicial: CargaInicial;
   politicaDeSobregiro: PoliticaDeSobregiro;
   politicaDeVencimiento: PoliticaDeVencimientoDeCheques;
+  politicaDeAvisoDeCorte: PoliticaDeAvisoDeCorte;
 }
 
 /**
@@ -124,8 +126,11 @@ export class FichaDeSaldoInicial {
 
   /** Los avisos de la cuenta al guardar: saldo negativo sin permiso de sobregiro y diferencia con los libros. */
   async avisosDeLaCuenta(operador: Operador, resumen: SaldoInicialResumenDto): Promise<AvisoDeApertura[]> {
-    const permiteSobregiro = await this.dependencias.politicaDeSobregiro.permiteSobregiro(operador);
-    return avisosDeLaCuenta(resumen, permiteSobregiro);
+    const { politicaDeSobregiro, politicaDeAvisoDeCorte } = this.dependencias;
+    return avisosDeLaCuenta(resumen, {
+      permiteSobregiro: await politicaDeSobregiro.permiteSobregiro(operador),
+      avisaElCorte: await politicaDeAvisoDeCorte.avisaCorteQueNoEsFinDeMes(operador),
+    });
   }
 
   async revision(operador: Operador): Promise<HallazgoDeCierre[]> {

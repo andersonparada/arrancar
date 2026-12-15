@@ -7,6 +7,8 @@ export interface UsoDeLaCuenta {
   chequeras: boolean;
   /** Otras tarjetas que la tienen como principal. */
   secundarias: boolean;
+  /** Solicitudes de aprobación pendientes de la cuenta (como origen o como destino): su monto está en la moneda de la cuenta. */
+  solicitudesPendientes: boolean;
 }
 
 /** Lecturas para pantallas: devuelven datos planos, sin reconstruir entidades. */

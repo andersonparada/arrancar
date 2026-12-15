@@ -4,6 +4,7 @@ import { Identificador } from '../../core/compartido/dominio/identificador.js';
 import type { DatosDeNovedad } from '../dominio/datos-de-novedad.js';
 import { MontosSinPermiso } from '../dominio/errores-de-puesto.js';
 import {
+  DiasNoSePagaAUnAsalariado,
   NovedadDeOtroGrupo,
   NovedadFueraDelPeriodo,
   TrabajadorSinCondicionEnLaFecha,
@@ -40,6 +41,7 @@ export class PreparadorDeNovedades {
   /**
    * @throws MontosSinPermiso si escribe un monto sin ver montos.
    * @throws TrabajadorSinCondicionEnLaFecha, NovedadFueraDelPeriodo o NovedadDeOtroGrupo si no cae donde debe.
+   * @throws DiasNoSePagaAUnAsalariado si anota días laborados a una persona con sueldo.
    * @throws ConceptoNoSirveParaLaNovedad o NovedadInvalida si el concepto o la cantidad no sirven.
    */
   async preparar(solicitud: SolicitudDeNovedad, contexto: ContextoDeNovedad): Promise<Novedad> {
@@ -65,6 +67,7 @@ export class PreparadorDeNovedades {
       throw new NovedadFueraDelPeriodo();
     }
     if (planilla && condicion.grupoDePagoId !== planilla.grupoDePagoId) throw new NovedadDeOtroGrupo();
+    exigirQueSePaguenLosDias(solicitud.clase, condicion);
     return condicion;
   }
 
@@ -91,6 +94,11 @@ export class PreparadorDeNovedades {
       horasRegistradas: registrado.horas + delLote.horas,
     };
   }
+}
+
+/** Los días laborados son de quien cobra por día: a quien tiene sueldo ya se le pagan por el período. */
+function exigirQueSePaguenLosDias(clase: DatosDeNovedad['clase'], condicion: CondicionDeLaFecha): void {
+  if (clase === 'dias' && condicion.tipoDePago === 'sueldo') throw new DiasNoSePagaAUnAsalariado();
 }
 
 const llaveDelLote = ({ trabajadorId, fecha }: Pick<DatosDeNovedad, 'trabajadorId' | 'fecha'>) =>

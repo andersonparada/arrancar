@@ -110,7 +110,7 @@ y, cuando hay un documento fiscal, lo **liga** en lugar de capturarlo otra vez (
     `definitiva`; sin Contabilidad, la fecha se toma por abierta). Libro de compras tiene su propio cierre
     (`libro-de-compras.periodos.declarar` / `.reabrir`). Ganadería no tiene ninguno todavía (§3.11).
 13. **Descarga de archivos**: `core/compartido/http/enviar-documento.ts` arma `Content-Disposition: inline;
-    filename="${archivo.nombre}"` sin codificar (corregir en GAN-AR, §16).
+    filename="${archivo.nombre}"` sin codificar (corregido en GAN-AR, §16).
 10. **Auditoría**: `AccionAuditada` incluye `eliminar`, `anular`, `corregir`, `autorizar`, `cerrar`, `reabrir`, `quitar`,
     `adjuntar`; no hace falta ninguna acción nueva.
 11. **Base de desarrollo (solo leída)**: no hay esquema `ganaderia` ni datos que convertir.
@@ -368,6 +368,8 @@ entregado al auditor cambian en silencio.
   ordeños y entregas de leche, conteos confirmados; y editar `fecha_de_alta`, `fecha_de_nacimiento`, `sexo`,
   `especie`, `castrado`, `madre_id` o `padre_id` de un animal con alta dentro del cierre. Pesajes, sanidad,
   servicios, diagnósticos y traslados internos **no** se bloquean (no cambian existencias).
+  Tampoco se bloquea ligar o desligar el documento de una venta ni ligar o quitar líneas del libro de una compra
+  (GAN-9, corrección de revisión): una factura FEL que llega después del cierre debe poder ligarse sin reabrir.
 - Para corregir: `ganaderia.periodos.reabrir` mueve la fecha hacia atrás con motivo (10 a 300 caracteres) y auditoría
   `reabrir` (recurso `ganaderia.periodos`, permanente); se corrige y se vuelve a cerrar (`ganaderia.periodos.cerrar`,
   auditoría `cerrar`).
@@ -962,7 +964,7 @@ valor se calcula fuera del sistema con el método de valuación de la empresa».
 | `libro-de-compras.documento_por_anular` / `_por_eliminar` | avisos (existen) | **Ganadería escucha** | Rechaza si hay una compra de ganado vigente ligada, preguntando a `ganaderia.compra_vigente_del_documento` (§5.15; sin depender de la RLS de quien anula) |
 | `libro-de-ventas.buscar_autorizacion` | orden (de VCJ) | Libro de ventas | Ligar la venta por el número de autorización FEL |
 | `cuentas-por-cobrar.obtener_venta` | orden **nueva** (adenda pequeña en Ventas y cobros) | Ventas y cobros | Ligar una venta de control por su número; responde id, fecha, cliente y total |
-| `libro-de-ventas.documento_por_anular` / Ventas `venta_anulada` | aviso / evento | **Ganadería escucha** | Marca la venta de ganado «documento anulado» (no la anula: el ganado ya salió) y la vuelve a la lista sin documento, por `ganaderia.marcar_documento_de_venta_anulado` (§5.16) |
+| `libro-de-ventas.documento_por_anular` y `…_por_eliminar` (siempre, con o sin destino) / Ventas `venta_por_anular` | aviso / aviso | **Ganadería escucha** | Marca la venta de ganado «documento anulado» (no la anula: el ganado ya salió) y la vuelve a la lista sin documento, por `ganaderia.marcar_documento_de_venta_anulado` (§5.16) |
 | `contabilidad.estado_de_la_fecha` | orden (existe) | Contabilidad | Solo si GP-14 elige el cierre de Contabilidad en vez del propio (§3.11) |
 | `inventarios.registrar_salida_para_otro_modulo` / `anular_documento_de_origen` | órdenes (adenda INV-GA) | Inventarios | Descargar medicinas y alimento (GAN-10) |
 | `ganaderia.animales_en_parcela` | orden **nueva** (Ganadería atiende) | — | Para Cultivos (rastrojo, pastoreo de residuos) y el panel; `{ parcelaId, fecha }` → `{ cabezas, unidadesAnimal }` |
@@ -1224,7 +1226,7 @@ Pesajes históricos y archivos de básculas: **no** en GA-1 (operación no impor
 | R-3 | Sin señal en el potrero | La app no guarda datos | Clave de captura para los reintentos; GP-2 |
 | R-4 | Copias en `animales` | Pueden desalinearse si un caso de uso olvida actualizarlas | Solo los casos de uso de historiales las escriben; prueba de coherencia por caso de uso |
 | R-5 | Ventas y cobros sin unir | La liga con ventas de control no tiene contra qué validar | La venta de ganado funciona sin documento; la liga a `cuentas-por-cobrar` entra en GAN-9 después de que VYC esté en `main` |
-| R-6 | Inventarios sin VCJ-3 | La descarga de medicinas no tiene columnas de origen | GAN-10 espera VCJ-3 e INV-GA; mientras, la aplicación sanitaria no descarga |
+| R-6 | Inventarios sin VCJ-3 | La descarga de medicinas no tiene columnas de origen | GAN-10 espera VCJ-3 e INV-GA; mientras, la aplicación sanitaria no descarga **(resuelto el 2026-12-14: GAN-10 descarga por la orden de INV-GA)** |
 | R-7 | Lotes grandes | Mover 500 animales crea 500 ubicaciones | Un `insert … select` en una transacción; índices por animal; prueba de 1,000 animales bajo 2 s |
 | R-8 | Aretes reutilizados | Dos animales históricos con el mismo arete | El único es parcial (en hato); el kárdex y los reportes muestran también la fecha de alta |
 | R-9 | Régimen pecuario (dictamen §4.3) | Ganadería no lo aplica | Lo aplican Ventas y cobros y Libro de compras con el régimen vigente; Ganadería solo avisa |
@@ -1250,29 +1252,28 @@ Pesajes históricos y archivos de básculas: **no** en GA-1 (operación no impor
 | GAN-1e (NO APLICA, 2026-12-08), GAN-2e (NO APLICA, 2026-12-08) | **Solo si** GAN-1 o GAN-2 se unieron sin §22.4: pasos de ajuste (§22.4.1) | backend | GAN-1, GAN-2 | — |
 | **GAN-3** (HECHO 2026-12-09) | `potreros`; escuchas de `parcela_por_inactivar` y `parcela_por_eliminar`; `carga-animal.ts`; orden `ganaderia.animales_en_parcela` **+ §22.4** | backend | GAN-2 | — |
 | **GAN-4** (HECHO 2026-12-09) | `lotes`, `animales_en_lotes` (`--custom`), `traslados`, `jornadas`; mover lote o animales, interno o entre fincas, anular traslado; `politicasDeDosLocalidades` en traslados (prueba: trasladar a una finca ajena y anular un traslado ajeno sin dejar filas); límites de arreglo y de solicitudes; eliminar jornada con su auditoría; recurso permanente `ganaderia.traslados` **+ §22.4** | backend | GAN-3 | — |
-| GAN-4c | Lotes y planes de levante, Mover, Potreros | frontend | GAN-4, GAN-2c | — |
 | **GAN-5** (HECHO 2026-12-09) | `pesajes`, `pesajes_de_lote`, `ganancia-diaria.ts`, clave de captura, registrar en serie **+ §22.4** | backend | GAN-4 | — |
 | GAN-4c (HECHO 2026-12-09) | Lotes y planes de levante, Mover, Potreros | frontend | GAN-4, GAN-2c | — |
-| **GAN-5** | `pesajes`, `pesajes_de_lote`, `ganancia-diaria.ts`, clave de captura, registrar en serie **+ §22.4** | backend | GAN-4 | — |
-| GAN-5c | **Manga** (pesaje), pestaña Pesos con gráfica, avance del plan de levante | frontend | GAN-5, GAN-4c | — |
 | GAN-5c (HECHO 2026-12-09) | **Manga** (pesaje), pestaña Pesos con gráfica, avance del plan de levante | frontend | GAN-5, GAN-4c | — |
 | GAN-5d | **Pendiente de la revisión de GAN-5c (§12.1):** «último peso, GDP» en las tarjetas del Hato y avance del plan (peso promedio contra la meta, GDP real contra la meta, días a la meta) en la lista de «Lotes y planes de levante». Pide un ajuste menor en el servidor: que las listas de animales y de lotes devuelvan el último pesaje y el avance (calculados con `ganancia-diaria.ts`, sin adivinar en el cliente) | backend + frontend | GAN-5, GAN-5c | — |
-| **GAN-6** | Reproducción: `servicios`, `diagnosticos`, `partos` (crea crías), `lactancias` (`--custom`), secado, destete; `estado-reproductivo.ts`, `indicadores-reproductivos.ts`, `fecha-probable-de-parto.ts` **+ §22.4** | backend | GAN-5 | — |
+| GAN-5d (HECHO 2026-12-14: servidor y cliente) | **Pendiente de la revisión de GAN-5c (§12.1):** «último peso, GDP» en las tarjetas del Hato y avance del plan en la lista de «Lotes y planes de levante». **Servidor hecho:** `GET /animales` agrega a cada animal `ultimoPesoKg` (texto, 2 decimales), `fechaDelUltimoPeso` y `gananciaDiariaKg` (ganancia reciente de `ganancia-diaria.ts`: último pesaje contra el más cercano a 7 días o más; nulos sin pesajes o con poca distancia); `GET /lotes` agrega a cada lote `avance` = `{ pesoPromedioKg, fechaDelUltimoPeso, gananciaDiariaKg, porcentajeDeLaMetaDePeso, porcentajeDeLaMetaDeGanancia, proyeccion: { dias, fecha } | null }` (todo nulo sin pesajes o sin metas; `dias` 0 si ya alcanzó la meta). Decisiones: no hay migración ni cambio de tablas; un puerto nuevo `PesosRecientes` (`pesos-recientes.drizzle.ts`) trae en una sola consulta con `row_number()` los últimos 8 pesajes de los animales o lotes de la página, y el cálculo vive en el dominio (`avance-de-peso.ts`); la ficha del lote, la ficha del animal y el Excel no cambian (el Excel sigue con `AnimalDto`). **Cliente hecho:** la tarjeta del animal agrega «Último peso» (con su fecha, o «Sin pesar») y «Ganancia diaria»; la del lote agrega peso promedio y ganancia con su % de la meta y «Llega a la meta» (no en lotes cerrados), «Sin pesar» si es un plan sin pesajes; todo en la unidad de peso de la empresa y con los porcentajes del servidor (`composables/pesos/avance-en-listas.ts`) | | backend + frontend | GAN-5, GAN-5c | — |
 | **GAN-6** (HECHO 2026-12-09) | Reproducción: `servicios`, `diagnosticos`, `partos` (crea crías), `lactancias` (`--custom`), secado, destete; `estado-reproductivo.ts`, `indicadores-reproductivos.ts`, `fecha-probable-de-parto.ts` **+ §22.4** | backend | GAN-5 | — |
-| GAN-6c | Manga (servicios, palpación, aretear, destete), pestaña Reproducción, Pendientes (por palpar, partos, secar, destetar, sin arete) | frontend | GAN-6, GAN-5c | — |
+| GAN-6c (HECHO 2026-12-09) | Manga (servicios, palpación, aretear, destete), pestaña Reproducción, Pendientes (por palpar, partos, secar, destetar, sin arete) | frontend | GAN-6, GAN-5c | — |
+| GAN-6d (HECHO 2026-12-14, servidor y cliente) | **Pendiente de la revisión de GAN-6c:** `porDestetar` en `GET /ganaderia/reproduccion/pendientes` (crías a las que ya toca, con los días de destete por especie) y la lista «Crías por destetar» de Pendientes pasa a usarlo | backend + frontend | GAN-6, GAN-6c | — |
+| GAN-7d | **Pendiente de la unión de GAN-6c con GAN-7c (2026-12-14):** la lista «En retiro» también en la pantalla Pendientes (hoy solo está en su propia lista) | frontend | GAN-6c, GAN-7c | — |
+| GAN-6d | **Pendiente de la revisión de GAN-6c:** `porDestetar` en `GET /ganaderia/reproduccion/pendientes` (crías a las que ya toca, con los días de destete por especie) y la lista «Crías por destetar» de Pendientes pasa a usarlo | backend + frontend | GAN-6, GAN-6c | — |
+| GAN-7d (HECHO 2026-12-14) | La lista «En retiro» también en la pantalla Pendientes: sección con los animales en retiro, primero los que antes salen (carne o leche, lo que venza antes), con enlace a la ficha y sin acción (no hay nada que «resolver», solo esperar la fecha); solo con `ganaderia.sanidad.ver`; usa el mismo `GET /ganaderia/aplicaciones/en-retiro` sin filtros, sin cambios de servidor. Pendiente: sin nombre de finca en la fila (la lista completa «En retiro» sí lo trae) | frontend | GAN-6c, GAN-7c | — |
 | **GAN-7** (HECHO 2026-12-09) | Sanidad: `aplicaciones`, retiros, `ganaderia.retiros.forzar` (la regla del retiro de carne se aplica en GAN-9) **+ §22.4** | backend | GAN-5 | — |
 | GAN-7c (HECHO 2026-12-09) | Manga (sanidad, «aplicar a todo el lote»), pestaña Sanidad, En retiro | frontend | GAN-7, GAN-5c | — |
-| **GAN-8** | Leche: `ordenos`, `entregas_de_leche`, `controles_lecheros` (con `retiro_forzado`); aviso de retiro y de consumo gravado (art. 3 num. 6 y 9) con `regimen_en_la_fecha`; `balance-de-leche.ts` con litros entregados por comprador y período **+ §22.4** | backend | GAN-7 | GP-6 |
-| GAN-7c | Manga (sanidad, «aplicar a todo el lote»), pestaña Sanidad, En retiro | frontend | GAN-7, GAN-5c | — |
 | **GAN-8** (HECHO 2026-12-09) | Leche: `ordenos`, `entregas_de_leche`, `controles_lecheros` (con `retiro_forzado`); aviso de retiro y de consumo gravado (art. 3 num. 6 y 9) con `regimen_en_la_fecha`; `balance-de-leche.ts` con litros entregados por comprador y período **+ §22.4** | backend | GAN-7 | GP-6 |
-| GAN-8c | Ordeño del día, pestaña Leche | frontend | GAN-8, GAN-7c | — |
+| GAN-8c (HECHO 2026-12-09) | Ordeño del día, pestaña Leche | frontend | GAN-8, GAN-7c | — |
 | **GAN-9a** (HECHO 2026-12-09) | Cierre de Ganadería: `ganaderia.cierres`, `cierre.ts`, permisos `periodos.*`, revisión del cierre en todos los casos de uso ya programados que cambian existencias (alta, reclasificación, traslado entre fincas, parto, ordeño); recurso permanente `ganaderia.periodos` | backend | GAN-8 | GP-14 |
-| **GAN-9** | `compras`, `lineas_de_compras`, `ventas`, `bajas`, `documentos_de_respaldo` (sin archivos); altas por compra, ventas, bajas (con `sacrificio_sanitario`, `eutanasia` y `devolucion_al_propietario`), anulaciones con su auditoría bajo `ganaderia.animales`; retiro de carne con forzado; escuchas del libro de compras y de ventas por las funciones `security definer` (prueba con un operador de una sola finca); liga a `libro-de-ventas` (y a `cuentas-por-cobrar` si VYC está en `main`); avisos FESP (solo régimen general), IVA por faltante, donación, soporte y reproductor ligado; `soporte-de-baja.ts`; precios quitados por el servidor; recursos permanentes **+ §22.4** | backend | GAN-4, GAN-7, GAN-9a | GP-7, GP-8, GP-9, GP-15, GP-16 |
+| **GAN-9** (HECHO 2026-12-09, servidor) | `compras`, `lineas_de_compras`, `ventas`, `bajas`, `documentos_de_respaldo` (sin archivos); altas por compra, ventas, bajas (con `sacrificio_sanitario`, `eutanasia` y `devolucion_al_propietario`), anulaciones con su auditoría bajo `ganaderia.animales`; retiro de carne con forzado; escuchas del libro de compras y de ventas por las funciones `security definer` (prueba con un operador de una sola finca); liga a `libro-de-ventas` (y a `cuentas-por-cobrar` si VYC está en `main`); avisos FESP (solo régimen general), IVA por faltante, donación, soporte y reproductor ligado; `soporte-de-baja.ts`; precios quitados por el servidor; recursos permanentes **+ §22.4** | backend | GAN-4, GAN-7, GAN-9a | GP-7, GP-8, GP-9, GP-15, GP-16 |
 | GAN-9c | Compras, Ventas y Bajas de ganado; ligar documentos; Pendientes (ventas sin documento, bajas sin soporte) | frontend | GAN-9, GAN-4c | — |
-| **INV-GA** | Inventarios: destino `otro_modulo`, orden `registrar_salida_para_otro_modulo` idempotente, anular desde el origen | backend | VCJ-3 en `main`, GAN-0d | — |
-| **GAN-10** | Descarga de medicinas y alimento: aplicación con producto ligado a un artículo y suministro de alimento al lote (`suministros`: lote, fecha, artículo, cantidad, bodega, documento de inventario) **+ §22.4** | backend | INV-GA, GAN-7 | — |
-| GAN-10c | Bodega y cantidad en la aplicación; Suministro de alimento | frontend | GAN-10, GAN-7c | — |
-| **GAN-AR** | Archivos: imagen y registro del fierro y documentos de respaldo, **todos** por `DocumentosProtegidos` con `recurso_dueno` (`ganaderia.fierros`, `ganaderia.documentos`; `buscarImagen` exige dueño nulo, así que la imagen del fierro va como documento y se sirve solo por la ruta del módulo). La descarga autoriza por la fila dueña dentro de la unidad de trabajo, con la RLS de §5 (documento → baja → animal → finca), y exige el `.ver` del dueño. PDF por qpdf (JavaScript, incrustados, acciones); fotos por `OptimizadorSharp` (WebP sin EXIF ni GPS); `limitarSubidas`, tope de tamaño y de páginas, auditoría `quitar`. Corrige `enviar-documento.ts`: `filename*` con RFC 5987, y mantiene `X-Content-Type-Options: nosniff` y una CSP `sandbox` en la descarga | backend | GAN-1, GAN-9 | revisión de `seguridad` |
+| **INV-GA** (HECHO 2026-12-14) | Inventarios: destino `otro_modulo`, orden `registrar_salida_para_otro_modulo` idempotente, anular desde el origen. Decisiones abajo, en «INV-GA hecho» | backend | VCJ-3 en `main`, GAN-0d | — |
+| **GAN-10** (HECHO 2026-12-14) | Descarga de medicinas y alimento: aplicación con producto ligado a un artículo y suministro de alimento al lote (`suministros`: lote, fecha, artículo, cantidad, bodega, documento de inventario) **+ §22.4** | backend | INV-GA, GAN-7 | — |
+| **GAN-10c** (HECHO 2026-12-14) | Bodega y cantidad en la aplicación; Suministro de alimento | frontend | GAN-10, GAN-7c | — |
+| **GAN-AR** (HECHO 2026-12-14, servidor; decisiones abajo, en «GAN-AR hecho») | Archivos: imagen y registro del fierro y documentos de respaldo, **todos** por `DocumentosProtegidos` con `recurso_dueno` (`ganaderia.fierros`, `ganaderia.documentos`; `buscarImagen` exige dueño nulo, así que la imagen del fierro va como documento y se sirve solo por la ruta del módulo). La descarga autoriza por la fila dueña dentro de la unidad de trabajo, con la RLS de §5 (documento → baja → animal → finca), y exige el `.ver` del dueño. PDF por qpdf (JavaScript, incrustados, acciones); fotos por `OptimizadorSharp` (WebP sin EXIF ni GPS); `limitarSubidas`, tope de tamaño y de páginas, auditoría `quitar`. Corrige `enviar-documento.ts`: `filename*` con RFC 5987, y mantiene `X-Content-Type-Options: nosniff` y una CSP `sandbox` en la descarga | backend | GAN-1, GAN-9 | revisión de `seguridad` |
 | GAN-ARc | Subir y ver los archivos | frontend | GAN-AR | — |
 | **GAN-12** | Conteo físico: `conteos`, `lineas_de_conteo`, `animales_contados`, actividad `conteo` en la jornada, cerrar con la foto del sistema, faltante a baja **+ §22.4** | backend | GAN-9 | — |
 | GAN-12c | Pantalla Conteo y Manga de conteo | frontend | GAN-12, GAN-9c | — |
@@ -1376,6 +1377,49 @@ lote. No usa el generador (no hay recurso nuevo: son pantallas sobre `jornadas`,
    cabezas, acepta una muestra, muestra el promedio por cabeza antes de guardar y permite corregir y eliminar.
 7. **Pendiente de pasos posteriores:** «último peso, GDP» en las tarjetas del Hato y el avance del plan en la lista de lotes (§12.1; GAN-5d, el servidor debe darlos en las listas); las demás actividades de la Manga (servicios, palpación, aretear, destete: GAN-6c; sanidad: GAN-7c), los
    pendientes y el conteo por arete (GAN-12c).
+
+**GAN-6c (hecho, 2026-12-09).** La Manga deja de ser solo de pesaje, se agrega la pestaña Reproducción de la ficha y la
+pantalla Pendientes. No usa el generador (no hay recurso nuevo: son pantallas sobre `jornadas`, `servicios`, `diagnosticos`,
+`partos`, secado y destete de GAN-6). Decisiones:
+
+1. **La Manga elige actividad** al prepararla (botones grandes, solo las que los permisos del usuario permiten): Pesar
+   (`pesajes.crear`), Servicios y Palpación (`reproduccion.crear`), Destete (`reproduccion.crear`) y Aretear
+   (`animales.editar`). La jornada se abre con esa `actividad`; la sanidad tiene su propia Manga (GAN-7c). La ruta y el menú piden
+   `jornadas.crear` (sin él no se abre ninguna manga) en vez de `pesajes.crear`. Una dirección con una jornada de otra
+   actividad (p. ej. sanidad) avisa que no se captura en esa pantalla (la sanidad se retoma en su Manga).
+2. **Captura en serie común** (`CapturaDeSerie`): servicios y palpación se eligen escribiendo el arete (solo hembras; con lote,
+   las del lote sin llamar al servidor); destete y aretear se eligen **tocando la cría de una lista** (crías del hato de la
+   finca o del lote, la más grande primero, con filtro por arete, nombre o madre; en aretear, solo las sin arete). Después, lo
+   propio de la actividad: tipo de servicio y toro (del hato o ajeno/pajilla); resultado (preñada, vacía o dudosa, sin
+   preseleccionar) con días de gestación solo si es preñada; peso opcional al destete; número del arete. «Siguiente» guarda al
+   momento con su `clave_de_captura` (servicios y palpación) y deja la fecha, el responsable y la jornada de la manga. Lo
+   que se repite entre animales (tipo, toro, método) queda; resultado, días, peso y arete se borran.
+3. **Lista de lo registrado** con «Deshacer» solo en servicios y palpaciones (elimina el registro; permiso
+   `reproduccion.eliminar`). El destete y el arete no se deshacen ahí: la nota dice que se corrigen en la ficha. Servicios y
+   palpaciones se recuperan al recargar por `?jornadaId=`; destete y aretear no guardan la jornada en el servidor, así que su
+   lista en pantalla se vacía al recargar (lo registrado queda guardado). Al terminar, el resumen dice cuántos se
+   registraron y, con lote, cuáles faltaron.
+4. **Pestaña Reproducción** (hembras, con `reproduccion.ver`): botones Servicio, Palpar, Parto y (solo si el servidor dice que
+   hay lactancia vigente) Secar; estado reproductivo, fecha probable de parto, lactancia e indicadores tal como los calcula el
+   servidor; historia de servicios, diagnósticos y partos con eliminar (servicios y diagnósticos) y anular (partos, pide el
+   motivo y avisa que las crías se eliminan). El parto registra una fila por cría viva (mellizos), con sexo obligatorio y
+   arete, nombre y peso al nacer opcionales, las crías muertas aparte y el texto «si nació viva y murió después, regístrela
+   viva y désela de baja». Tras el primer parto, si el servidor propone otra categoría para la madre (p. ej. «vaca»), se le
+   **pregunta** al usuario (nunca se cambia en silencio; sin `animales.editar` solo se avisa).
+5. **Destetar** es un botón de la ficha de toda cría (categoría ternero o ternera): ventana con el día y el peso opcional (queda
+   como peso al destete). El servidor decide si se puede y su mensaje se muestra tal cual.
+6. **Pendientes** (`/ganaderia/pendientes`, Operación, sin Excel, `animales.ver`): Por palpar, Próximos partos y Por secar
+   salen del servidor (días por especie de la configuración); Crías por destetar y Crías sin arete salen de las crías del
+   hato. Cada fila lleva a la ficha y trae su acción (Palpar, Registrar parto, Secar, Destetar, Poner arete), que abre la
+   misma ventana de la ficha sin salir de la lista y recarga al guardar. Cada lista dice qué hay que hacer y, vacía, lo
+   dice en positivo.
+7. **Pendiente de pasos posteriores:** «Por destetar» no puede decir a quién ya le toca porque los días de destete por
+   especie son configuración no pública del servidor (`ganaderia.categorias.dias_de_destete`); mientras tanto la lista
+   mostraba todas las crías por edad. Resuelto en GAN-6d: el servidor calcula `porDestetar` y la lista lo usa. Las demás listas de Pendientes
+   (en retiro, ventas sin documento, bajas sin soporte, cierre) llegan con GAN-7c y GAN-9c.
+
+**GAN-6d, servidor (hecho, 2026-12-14).** `GET /ganaderia/reproduccion/pendientes` suma `porDestetar` (mismo formato que las demás listas: `animalId`, `arete`, `especie`, `fechaIndicada` = nacimiento + días de destete, `diasDeAtraso`; de la más antigua a la más reciente). Decisiones: (1) cría = animal `en_hato` con categoría de cría de su especie (`ternero`/`ternera`, `CATEGORIAS_DE_CRIA` de `dominio/destete.ts`) y **fecha de nacimiento**; sin fecha no aparece (el operador la destetará desde la ficha). (2) Los días salen de `ganaderia.categorias.dias_de_destete` con el catálogo por omisión (`parametroDeEspecie`); las especies sin destete en el sistema no aparecen. (3) Las crías se leen en una consulta aparte (`criasEnElHato`), no se mezclan con las hembras. 
+**GAN-6d, cliente (hecho, 2026-12-14).** «Crías por destetar» de Pendientes usa `porDestetar` del servidor (`filasPorDestetar`): dice «Tocaba destetar el … (hace N días)» y ya no lista todas las crías. Pasó al bloque de `ganaderia.reproduccion.ver` (de ahí viene el dato); la acción Destetar sigue con `reproduccion.crear`. «Crías sin arete» sigue saliendo de las crías del hato (`animales.ver`).
 
 **GAN-1a (hecho, 2026-12-02).** `politicaPorPadreConAlcance({ padre, hija, columna, opcional? })` y
 `politicasDeDosLocalidades(alcance, origen, destino)` viven en `core/base-datos/alcance.ts`; pruebas en
@@ -1965,3 +2009,131 @@ tablas de la fase 1.
 - **GP-19 = a:** catálogo propio «Instalaciones» (galpones y corrales) en Ganadería, dentro de una finca de Parcelas.
 - **GP-20 = a:** huevos como la leche (producción diaria, destinos y entregas por comprador; factura en Ventas y cobros). La
   clasificación por tamaño y la entrada a bodega, después, si un cliente la pide.
+
+## INV-GA hecho (2026-12-14, migración `inventarios/0028_inv_ga_salida_para_otro_modulo`)
+
+Lo que quedó en Inventarios para que GAN-10 descargue medicinas y alimento:
+
+- **Orden `inventarios.registrar_salida_para_otro_modulo`**: `origen` (`modulo` y `documentoId`), `bodegaId`, `fecha`, `observaciones`,
+  `conceptoDeGastoId`, `localidadId`, `departamentoId` y `renglones`. Responde igual que la salida por venta (documento, número, costo
+  y costo por línea). Corre en la transacción de quien la pide, con su operador y sin permiso propio; la ruta de Ganadería exige el suyo.
+  Es una `salida_por_consumo` con destino `otro_modulo`, al costo del método, que publica `inventarios.salida_registrada`
+  **dentro de la transacción** (CT-0a3) con `moduloDeDestino` y `referenciaDeDestino`.
+- **Decisión 1: sin columnas nuevas.** `modulo_de_destino` y `referencia_de_destino` del diseño son `modulo_de_origen` y
+  `documento_de_origen_id` del documento (en la orden, `origen.modulo` y `origen.documentoId`): así la idempotencia (único parcial de
+  VCJ-3 por empresa, clase, módulo y documento, solo vigentes) y la regla «un documento con origen solo se anula desde él» valen sin
+  tocar nada. La migración solo cambia tres `check` de `documentos`: `destino` admite `otro_modulo`; `origen_segun_clase` exige
+  origen en las clases con origen **o** en una salida por consumo con destino `otro_modulo`; `concepto_segun_destino` deja el
+  concepto opcional en ese destino.
+- **Decisión 2: el concepto de gasto es opcional.** En GA-1 Ganadería lo envía y Contabilidad lleva la salida a gasto (V-6); sin él,
+  la salida no va a gasto y el módulo la capitaliza (GA-2), sin cambiar el contrato. Si se envía, debe existir (`no_encontrado`).
+- **Anular:** `inventarios.anular_documento_de_origen` admite la clase `salida_por_consumo`. La ruta de Inventarios la rechaza
+  (`documento_de_otro_modulo`, 422). La anulación deja su auditoría en `inventarios.salidas` y publica `documento_anulado`.
+- **`otro_modulo` no se ofrece a mano:** `DESTINOS_DE_SALIDA` (los de la ventana y la API) no lo trae; `DESTINOS_GUARDADOS` sí. La salida
+  manual con ese destino se rechaza con 400. Un `error_de_registro` de un ajuste tampoco corrige una salida de otro módulo
+  (`error_de_registro_de_otro_modulo`): se anula desde su origen.
+- **Código:** `dominio/salida-para-otro-modulo.ts`, `aplicacion/casos-uso/otros-modulos/registrar-salida-para-otro-modulo.ts` (sobre
+  `RegistroConOrigen`, que ganó los ganchos `revisarOrden` y `eventosDelDocumento`) y `composicion/otros-modulos.ts`. Los contratos de
+  órdenes pasaron a `core/contratos/inventarios-ordenes.contratos.ts` (se re-exportan desde `inventarios.contratos.ts`) por el tope de
+  200 líneas.
+- **Pendiente:** (1) la adenda en `diseno-inventarios.md` §3.7 y §9 que GAN-0d anunciaba no estaba escrita: se agregó en este paso.
+  (2) El cliente de Inventarios ya conoce el destino `otro_modulo` (etiqueta «Otro módulo (lo ordena su módulo)»), no ofrece «Anular»
+  en la ficha de un documento con `moduloDeOrigen` y no lista esas salidas entre las corregibles de un ajuste; si GAN-10c quiere
+  mostrar la referencia (el lote o la aplicación), el DTO ya trae `moduloDeOrigen` y `documentoDeOrigenId`. (3) Contabilidad todavía no escucha
+  `salida_registrada` con ese destino: lo hará con su rol de enlace en GA-2. (4) GAN-10 debe tomar el concepto de gasto del
+  producto sanitario o del alimento y enviar como `origen.documentoId` el id de la aplicación o del suministro.
+
+## GAN-10 hecho (2026-12-14, migración `ganaderia/0015_gan10_suministros`)
+
+Descarga de medicinas y alimento desde Inventarios:
+
+- **Aplicación con descarga.** La solicitud de `POST /ganaderia/aplicaciones` (y cada fila de la serie) admite `descarga`
+  (`bodegaId`, `cantidad` en la unidad base del artículo y `conceptoDeGastoId` opcional). Si viene, el producto debe estar ligado
+  a un artículo (`producto_sanitario_sin_articulo`, 422): se registra la aplicación, se ordena la salida
+  `inventarios.registrar_salida_para_otro_modulo` con `origen = { modulo: 'ganaderia', documentoId: id de la aplicación }` y la
+  finca del animal, y se guarda `documento_de_inventario_id`, todo en la misma transacción (si Inventarios rechaza, por ejemplo
+  `existencia_negativa`, no queda nada; con Inventarios apagado en la cuenta, el mediador responde que el módulo no está
+  disponible). **Anular** una aplicación con descarga anula también su salida (`anular_documento_de_origen`, clase
+  `salida_por_consumo`) en la misma transacción. Reintentar con la misma clave de captura no descarga dos veces.
+- **Suministros de alimento** (`ganaderia.suministros`, migración `0015`): lote, fecha, artículo (llave compuesta a
+  `inventarios.articulos`), bodega (sin llave: la valida Inventarios), `cantidad numeric(14,3)`, `kilos numeric(12,2)` nulo
+  (§22.4), observaciones, `documento_de_inventario_id` (obligatorio: un suministro siempre descarga) y anulación completa.
+  RLS por empresa y por la finca del lote (política de padre). Privilegios: sin `delete` y solo las columnas de la anulación.
+  Rutas: `POST /ganaderia/lotes/:loteId/suministros`, `GET /ganaderia/suministros` (filtros `loteId`, `articuloId`, `desde`,
+  `hasta`), `GET /ganaderia/suministros/:id` y `POST /ganaderia/suministros/:id/anulacion`. Permisos
+  `ganaderia.suministros.ver`, `.crear` y `.anular` (no hay `.eliminar`: nunca se borra, se anula con auditoría
+  `ganaderia.suministros`). Reglas: lote abierto, fecha no futura ni anterior al inicio del lote, cantidad y kilos positivos.
+- **Decisiones.** (1) `ganaderia.aplicaciones` suma `documento_de_inventario_id` a las columnas actualizables (se escribe tras
+  descargar). (2) El concepto de gasto llega en la solicitud y es
+  opcional; si falta, Inventarios usa el que propone el artículo (`inventarios.articulos.concepto_de_gasto_id`, INV-A10) y, si
+  el artículo tampoco lo tiene, rechaza la descarga (`documento_invalido`): la orden de Ganadería envía
+  `exigirConceptoDeGasto` porque en GA-1 la salida va a gasto y GA-2 (capitalizar al costo acumulado) aún no existe. (3) La cantidad descargada no se guarda en la aplicación (vive en el documento de
+  Inventarios); el suministro sí la guarda. (4) Un producto ligado a un artículo no descarga solo: la descarga es una decisión
+  de quien aplica. (5) Ni la aplicación ni el suministro revisan el cierre de Ganadería (no cambian existencias de animales).
+- **Pendiente.** (1) Unidad distinta de la base en la descarga (`unidadId` del renglón de la orden): hoy solo la unidad base.
+  (2) Al llegar GA-2, quitar `exigirConceptoDeGasto` para lo que se capitaliza. (3) GAN-10c (cliente): bodega y cantidad en la
+  aplicación, Suministro de alimento, y mostrar la referencia de la salida. (4) Excel de suministros: no se hizo. (5) Un
+  suministro no se corrige: se anula y se vuelve a registrar. (6) La conversión alimenticia (fase 2) leerá `suministros.kilos`.
+
+## GAN-10c hecho (2026-12-14, cliente)
+
+- **Aplicación con descuento.** En la ventana de aplicar de la ficha del animal y en la Manga de sanidad, si el producto está
+  ligado a un artículo y el usuario puede ver bodegas, aparece «Descontar de Inventarios (opcional)»: bodega y cantidad por
+  animal (en la unidad base del artículo; si puede ver existencias, dice cuánto hay en la bodega y la unidad). Sin bodega solo
+  se anota. Bodega y cantidad van juntas (error por campo). «Aplicar a todo el lote» suma al resumen de confirmación
+  «Se descontarán N unidad de la bodega X de Inventarios» (cantidad por animal x animales a aplicar). Al cambiar de producto
+  se conserva la bodega y se pide la cantidad de nuevo; con un producto sin artículo se limpia.
+- **Suministro de alimento.** Pantalla `Alimento` (`/ganaderia/alimento`, Operación, sin Excel, permiso `ganaderia.suministros.ver`):
+  lista con filtro por lote (acepta `?loteId=`), tarjetas con fecha, cantidad, kilos y bodega, y anulación con motivo que
+  explica que lo descontado vuelve a la bodega. «Dar alimento» (`.crear`): lote abierto, fecha, bodega, alimento elegido de lo que
+  hay en esa bodega (artículo y lote de inventario), cantidad, kilos totales opcionales y observaciones; antes de guardar muestra
+  una frase con qué se da, a qué lote y de qué bodega sale. La ficha del lote tiene el botón «Alimento del lote».
+- **Servidor (cambio mínimo).** `GET /ganaderia/catalogos` devuelve `articuloId` en cada producto sanitario, para saber en el
+  cliente si ofrecer el descuento sin adivinar reglas.
+- **Decisiones.** (1) Las bodegas y existencias se leen de `/inventarios/bodegas` y `/inventarios/existencias` (como Cultivos),
+  con sus permisos: sin ellos no se ofrece el descuento y la ventana de alimento explica qué permiso falta. (2) El concepto
+  de gasto no se pide en pantalla: lo propone el artículo y, si no lo tiene, el servidor rechaza con su mensaje. (3) Un
+  suministro no se corrige: se anula y se vuelve a registrar (se dice en la ventana de anular).
+- **Pendiente.** (1) Un catálogo de bodegas y existencias propio de Ganadería (como `GET /ganaderia/catalogos`) para quien no
+  tiene permisos de Inventarios. (2) Mostrar en la sanidad del animal y en la lista de la manga la bodega y la cantidad
+  descontadas (hoy solo se sabe que hubo descarga). (3) Elegir el concepto de gasto en pantalla si GA-2 lo exige. (4) Pruebas
+  de componentes y de navegador de las pantallas nuevas (solo hay pruebas de la lógica pura).
+
+### GAN-10c, corrección de la revisión (2026-12-14)
+
+El descuento de Inventarios al aplicar ya maneja artículos con lotes: si el artículo tiene lotes en la bodega elegida, aparece «Lote de inventario» (obligatorio, con lo que hay en cada uno), se manda `loteId` y «hay N» cuenta solo el lote elegido. El aviso de confirmación nombra el lote.
+
+## GAN-AR hecho (2026-12-14, migración `ganaderia/0018_gan_ar_archivos`)
+
+Archivos de Ganadería, todos por `DocumentosProtegidos` (revisión por contenido, qpdf para PDF, fotos a WebP sin EXIF ni GPS
+con `OptimizadorSharp`, `limitarSubidas`, tope de tamaño y de páginas del core):
+
+- **Fierros.** `ganaderia.fierros` suma `imagen_archivo_id` y `documento_archivo_id` (FK a `core.archivos`, únicos parciales).
+  Los dos archivos son de `recurso_dueno = 'ganaderia.fierros'` y no salen por `/api/archivos`. Rutas
+  `POST|GET|DELETE /ganaderia/fierros/:fierroId/imagen` y `.../documento`: subir y quitar con `ganaderia.fierros.editar`, abrir con
+  `.ver`. Subir de nuevo reemplaza y borra el anterior (auditoría `adjuntar` con `habiaArchivo`); quitar borra el archivo y deja
+  `quitar` en `ganaderia.fierros` con el fierro como estaba (`quitado: 'imagen' | 'documento'`); eliminar el fierro borra sus dos
+  archivos en la misma transacción. El DTO del fierro devuelve `imagenArchivoId` y `documentoArchivoId`; el formulario y el Excel
+  no los llevan (el esquema sigue siendo `strict`).
+- **Documentos de respaldo.** `documentos_de_respaldo.archivo_id` ya existía; ahora es único parcial y es de
+  `ganaderia.documentos`. Rutas bajo cada dueño (`bajas`, `compras`, `ventas`, `traslados`):
+  `POST|GET /ganaderia/<dueño>/:id/documentos/:documentoId/archivo`. Se sube con el permiso de escritura del dueño y se abre con
+  el `.ver` del dueño; el documento debe ser de ese dueño (si no, 404). La lectura corre dentro de la unidad de trabajo, así
+  que la RLS (documento, baja, animal, finca) decide: con el permiso pero sin acceso a la finca del animal, es 404.
+  Quitar el documento borra su archivo (auditoría `quitar` permanente, como antes). No hay ruta para quitar solo el archivo: se
+  reemplaza o se quita el documento.
+- **`enviar-documento.ts` (core).** `Content-Disposition` usa `filename="…"` tal cual si el nombre es seguro
+  (`[A-Za-z0-9._-]`) y, si no, suma `filename*=UTF-8''…` (RFC 5987) con un respaldo ASCII; los nombres los arma el servidor, así
+  que hoy siempre son seguros. Lo que no es PDF se sirve además con `Content-Security-Policy` más `sandbox` (se suma a la de
+  helmet); `X-Content-Type-Options: nosniff` lo pone el servidor en todas las respuestas (hay pruebas). Prueba unitaria propia.
+- **Pruebas.** Unitarias de los casos de uso de fierros y de documentos (dobles en memoria nuevos:
+  `pruebas/dobles-de-documentos-de-respaldo.ts`) y de API: `ganaderia-archivos-de-fierros` y `ganaderia-archivos-de-documentos`
+  (cabeceras, reemplazo, borrado, auditoría, texto rechazado, permisos, alcance por finca y otra cuenta).
+- **Decisiones.** (1) La imagen del fierro va como documento (se vuelve WebP) y se sirve solo por la ruta del módulo, como
+  pedía el diseño. (2) Los PDF no llevan `sandbox`: el visor del navegador no abre un PDF en un documento aislado, y qpdf ya les
+  quita JavaScript, archivos incrustados y acciones; las fotos sí lo llevan. (3) Un fierro inactivo también recibe archivos.
+  (4) Un documento de una baja anulada también recibe archivo (igual que ya podía agregarse documento).
+- **Pendiente.** (1) GAN-ARc (cliente): subir y ver la imagen y el documento del fierro, y el archivo de cada documento de
+  respaldo (mostrar `archivoId` en las listas, abrir por la ruta del dueño). (2) Revisión de `seguridad` del paso (marcada en
+  la tabla). (3) La foto del animal (v2) y los documentos de otros recursos no se tocaron. (4) Prueba con una foto que traiga
+  EXIF/GPS real (R-15) en la API de Ganadería: hoy la garantiza el optimizador del core, que tiene sus propias pruebas.

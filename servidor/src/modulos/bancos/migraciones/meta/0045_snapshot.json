@@ -41,12 +41,8 @@
           "tableFrom": "aprobaciones_de_solicitudes",
           "tableTo": "empresas",
           "schemaTo": "core",
-          "columnsFrom": [
-            "empresa_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["empresa_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -55,14 +51,8 @@
           "tableFrom": "aprobaciones_de_solicitudes",
           "tableTo": "solicitudes",
           "schemaTo": "bancos",
-          "columnsFrom": [
-            "solicitud_id",
-            "empresa_id"
-          ],
-          "columnsTo": [
-            "id",
-            "empresa_id"
-          ],
+          "columnsFrom": ["solicitud_id", "empresa_id"],
+          "columnsTo": ["id", "empresa_id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -70,10 +60,7 @@
       "compositePrimaryKeys": {
         "aprobaciones_de_solicitudes_pkey": {
           "name": "aprobaciones_de_solicitudes_pkey",
-          "columns": [
-            "solicitud_id",
-            "usuario_id"
-          ]
+          "columns": ["solicitud_id", "usuario_id"]
         }
       },
       "uniqueConstraints": {},
@@ -82,18 +69,14 @@
           "name": "agregar_en_la_empresa",
           "as": "PERMISSIVE",
           "for": "INSERT",
-          "to": [
-            "arrancar_app"
-          ],
+          "to": ["arrancar_app"],
           "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
         },
         "leer_en_la_empresa": {
           "name": "leer_en_la_empresa",
           "as": "PERMISSIVE",
           "for": "SELECT",
-          "to": [
-            "arrancar_app"
-          ],
+          "to": ["arrancar_app"],
           "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
         }
       },
@@ -194,12 +177,8 @@
           "tableFrom": "bancos",
           "tableTo": "empresas",
           "schemaTo": "core",
-          "columnsFrom": [
-            "empresa_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["empresa_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -211,9 +190,7 @@
           "name": "aislamiento_por_empresa",
           "as": "PERMISSIVE",
           "for": "ALL",
-          "to": [
-            "arrancar_app"
-          ],
+          "to": ["arrancar_app"],
           "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
           "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
         }
@@ -429,12 +406,8 @@
           "tableFrom": "chequeras",
           "tableTo": "empresas",
           "schemaTo": "core",
-          "columnsFrom": [
-            "empresa_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["empresa_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -443,12 +416,8 @@
           "tableFrom": "chequeras",
           "tableTo": "cuentas_bancarias",
           "schemaTo": "bancos",
-          "columnsFrom": [
-            "cuenta_bancaria_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["cuenta_bancaria_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -457,12 +426,8 @@
           "tableFrom": "chequeras",
           "tableTo": "formatos_de_cheque",
           "schemaTo": "bancos",
-          "columnsFrom": [
-            "formato_de_cheque_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["formato_de_cheque_id"],
+          "columnsTo": ["id"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         },
@@ -471,14 +436,8 @@
           "tableFrom": "chequeras",
           "tableTo": "versiones_de_plantillas_de_cheque",
           "schemaTo": "bancos",
-          "columnsFrom": [
-            "plantilla_de_cheque",
-            "version_de_plantilla"
-          ],
-          "columnsTo": [
-            "clave",
-            "numero"
-          ],
+          "columnsFrom": ["plantilla_de_cheque", "version_de_plantilla"],
+          "columnsTo": ["clave", "numero"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -490,9 +449,7 @@
           "name": "aislamiento_por_empresa",
           "as": "PERMISSIVE",
           "for": "ALL",
-          "to": [
-            "arrancar_app"
-          ],
+          "to": ["arrancar_app"],
           "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
           "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
         }
@@ -650,12 +607,8 @@
           "tableFrom": "cheques",
           "tableTo": "empresas",
           "schemaTo": "core",
-          "columnsFrom": [
-            "empresa_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["empresa_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -664,12 +617,8 @@
           "tableFrom": "cheques",
           "tableTo": "chequeras",
           "schemaTo": "bancos",
-          "columnsFrom": [
-            "chequera_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["chequera_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -678,12 +627,8 @@
           "tableFrom": "cheques",
           "tableTo": "movimientos",
           "schemaTo": "bancos",
-          "columnsFrom": [
-            "movimiento_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["movimiento_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -693,10 +638,7 @@
         "cheques_chequera_numero_unico": {
           "name": "cheques_chequera_numero_unico",
           "nullsNotDistinct": false,
-          "columns": [
-            "chequera_id",
-            "numero"
-          ]
+          "columns": ["chequera_id", "numero"]
         }
       },
       "policies": {
@@ -704,9 +646,7 @@
           "name": "aislamiento_por_empresa",
           "as": "PERMISSIVE",
           "for": "ALL",
-          "to": [
-            "arrancar_app"
-          ],
+          "to": ["arrancar_app"],
           "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
           "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
         }
@@ -896,12 +836,8 @@
           "tableFrom": "conceptos",
           "tableTo": "empresas",
           "schemaTo": "core",
-          "columnsFrom": [
-            "empresa_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["empresa_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -911,10 +847,7 @@
         "conceptos_id_empresa_unico": {
           "name": "conceptos_id_empresa_unico",
           "nullsNotDistinct": false,
-          "columns": [
-            "id",
-            "empresa_id"
-          ]
+          "columns": ["id", "empresa_id"]
         }
       },
       "policies": {
@@ -922,9 +855,7 @@
           "name": "aislamiento_por_empresa",
           "as": "PERMISSIVE",
           "for": "ALL",
-          "to": [
-            "arrancar_app"
-          ],
+          "to": ["arrancar_app"],
           "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
           "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
         }
@@ -1129,12 +1060,8 @@
           "tableFrom": "conciliaciones",
           "tableTo": "empresas",
           "schemaTo": "core",
-          "columnsFrom": [
-            "empresa_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["empresa_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -1143,12 +1070,8 @@
           "tableFrom": "conciliaciones",
           "tableTo": "cuentas_bancarias",
           "schemaTo": "bancos",
-          "columnsFrom": [
-            "cuenta_bancaria_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["cuenta_bancaria_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -1157,12 +1080,8 @@
           "tableFrom": "conciliaciones",
           "tableTo": "archivos",
           "schemaTo": "core",
-          "columnsFrom": [
-            "estado_de_cuenta_archivo_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["estado_de_cuenta_archivo_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -1171,12 +1090,8 @@
           "tableFrom": "conciliaciones",
           "tableTo": "cortes_de_tarjeta",
           "schemaTo": "bancos",
-          "columnsFrom": [
-            "corte_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["corte_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -1186,25 +1101,17 @@
         "conciliaciones_cuenta_mes_unico": {
           "name": "conciliaciones_cuenta_mes_unico",
           "nullsNotDistinct": false,
-          "columns": [
-            "cuenta_bancaria_id",
-            "anio",
-            "mes"
-          ]
+          "columns": ["cuenta_bancaria_id", "anio", "mes"]
         },
         "conciliaciones_corte_unico": {
           "name": "conciliaciones_corte_unico",
           "nullsNotDistinct": false,
-          "columns": [
-            "corte_id"
-          ]
+          "columns": ["corte_id"]
         },
         "conciliaciones_estado_de_cuenta_unico": {
           "name": "conciliaciones_estado_de_cuenta_unico",
           "nullsNotDistinct": false,
-          "columns": [
-            "estado_de_cuenta_archivo_id"
-          ]
+          "columns": ["estado_de_cuenta_archivo_id"]
         }
       },
       "policies": {
@@ -1212,9 +1119,7 @@
           "name": "aislamiento_por_empresa",
           "as": "PERMISSIVE",
           "for": "ALL",
-          "to": [
-            "arrancar_app"
-          ],
+          "to": ["arrancar_app"],
           "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
           "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
         }
@@ -1344,12 +1249,8 @@
           "tableFrom": "cortes_de_tarjeta",
           "tableTo": "empresas",
           "schemaTo": "core",
-          "columnsFrom": [
-            "empresa_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["empresa_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -1358,12 +1259,8 @@
           "tableFrom": "cortes_de_tarjeta",
           "tableTo": "archivos",
           "schemaTo": "core",
-          "columnsFrom": [
-            "archivo_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["archivo_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -1372,14 +1269,8 @@
           "tableFrom": "cortes_de_tarjeta",
           "tableTo": "cuentas_bancarias",
           "schemaTo": "bancos",
-          "columnsFrom": [
-            "cuenta_bancaria_id",
-            "empresa_id"
-          ],
-          "columnsTo": [
-            "id",
-            "empresa_id"
-          ],
+          "columnsFrom": ["cuenta_bancaria_id", "empresa_id"],
+          "columnsTo": ["id", "empresa_id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -1389,17 +1280,12 @@
         "cortes_de_tarjeta_cuenta_fecha_unico": {
           "name": "cortes_de_tarjeta_cuenta_fecha_unico",
           "nullsNotDistinct": false,
-          "columns": [
-            "cuenta_bancaria_id",
-            "fecha_de_corte"
-          ]
+          "columns": ["cuenta_bancaria_id", "fecha_de_corte"]
         },
         "cortes_de_tarjeta_archivo_unico": {
           "name": "cortes_de_tarjeta_archivo_unico",
           "nullsNotDistinct": false,
-          "columns": [
-            "archivo_id"
-          ]
+          "columns": ["archivo_id"]
         }
       },
       "policies": {
@@ -1407,9 +1293,7 @@
           "name": "aislamiento_por_empresa",
           "as": "PERMISSIVE",
           "for": "ALL",
-          "to": [
-            "arrancar_app"
-          ],
+          "to": ["arrancar_app"],
           "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
           "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
         }
@@ -1613,12 +1497,8 @@
           "tableFrom": "cuentas_bancarias",
           "tableTo": "empresas",
           "schemaTo": "core",
-          "columnsFrom": [
-            "empresa_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["empresa_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -1627,12 +1507,8 @@
           "tableFrom": "cuentas_bancarias",
           "tableTo": "bancos",
           "schemaTo": "bancos",
-          "columnsFrom": [
-            "banco_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["banco_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -1641,12 +1517,8 @@
           "tableFrom": "cuentas_bancarias",
           "tableTo": "cuentas_bancarias",
           "schemaTo": "bancos",
-          "columnsFrom": [
-            "tarjeta_principal_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["tarjeta_principal_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -1656,19 +1528,12 @@
         "cuentas_bancarias_numero_por_banco_unico": {
           "name": "cuentas_bancarias_numero_por_banco_unico",
           "nullsNotDistinct": false,
-          "columns": [
-            "empresa_id",
-            "banco_id",
-            "numero_normalizado"
-          ]
+          "columns": ["empresa_id", "banco_id", "numero_normalizado"]
         },
         "cuentas_bancarias_id_empresa_unico": {
           "name": "cuentas_bancarias_id_empresa_unico",
           "nullsNotDistinct": false,
-          "columns": [
-            "id",
-            "empresa_id"
-          ]
+          "columns": ["id", "empresa_id"]
         }
       },
       "policies": {
@@ -1676,9 +1541,7 @@
           "name": "aislamiento_por_empresa",
           "as": "PERMISSIVE",
           "for": "ALL",
-          "to": [
-            "arrancar_app"
-          ],
+          "to": ["arrancar_app"],
           "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
           "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
         }
@@ -1808,12 +1671,8 @@
           "tableFrom": "cuotas_de_tarjeta",
           "tableTo": "empresas",
           "schemaTo": "core",
-          "columnsFrom": [
-            "empresa_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["empresa_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -1822,12 +1681,8 @@
           "tableFrom": "cuotas_de_tarjeta",
           "tableTo": "conciliaciones",
           "schemaTo": "bancos",
-          "columnsFrom": [
-            "conciliacion_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["conciliacion_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -1836,14 +1691,8 @@
           "tableFrom": "cuotas_de_tarjeta",
           "tableTo": "movimientos",
           "schemaTo": "bancos",
-          "columnsFrom": [
-            "movimiento_id",
-            "empresa_id"
-          ],
-          "columnsTo": [
-            "id",
-            "empresa_id"
-          ],
+          "columnsFrom": ["movimiento_id", "empresa_id"],
+          "columnsTo": ["id", "empresa_id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -1853,10 +1702,7 @@
         "cuotas_de_tarjeta_numero_unico": {
           "name": "cuotas_de_tarjeta_numero_unico",
           "nullsNotDistinct": false,
-          "columns": [
-            "movimiento_id",
-            "numero"
-          ]
+          "columns": ["movimiento_id", "numero"]
         }
       },
       "policies": {
@@ -1864,9 +1710,7 @@
           "name": "aislamiento_por_empresa",
           "as": "PERMISSIVE",
           "for": "ALL",
-          "to": [
-            "arrancar_app"
-          ],
+          "to": ["arrancar_app"],
           "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
           "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
         }
@@ -1970,12 +1814,8 @@
           "tableFrom": "desglose_de_movimientos",
           "tableTo": "empresas",
           "schemaTo": "core",
-          "columnsFrom": [
-            "empresa_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["empresa_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -1984,12 +1824,8 @@
           "tableFrom": "desglose_de_movimientos",
           "tableTo": "movimientos",
           "schemaTo": "bancos",
-          "columnsFrom": [
-            "movimiento_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["movimiento_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -1998,14 +1834,8 @@
           "tableFrom": "desglose_de_movimientos",
           "tableTo": "conceptos",
           "schemaTo": "bancos",
-          "columnsFrom": [
-            "concepto_id",
-            "empresa_id"
-          ],
-          "columnsTo": [
-            "id",
-            "empresa_id"
-          ],
+          "columnsFrom": ["concepto_id", "empresa_id"],
+          "columnsTo": ["id", "empresa_id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -2015,10 +1845,7 @@
         "desglose_de_movimientos_concepto_unico": {
           "name": "desglose_de_movimientos_concepto_unico",
           "nullsNotDistinct": false,
-          "columns": [
-            "movimiento_id",
-            "concepto_id"
-          ]
+          "columns": ["movimiento_id", "concepto_id"]
         }
       },
       "policies": {
@@ -2026,9 +1853,7 @@
           "name": "aislamiento_por_empresa",
           "as": "PERMISSIVE",
           "for": "ALL",
-          "to": [
-            "arrancar_app"
-          ],
+          "to": ["arrancar_app"],
           "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
           "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
         }
@@ -2202,12 +2027,8 @@
           "tableFrom": "formatos_de_cheque",
           "tableTo": "cuentas",
           "schemaTo": "core",
-          "columnsFrom": [
-            "cuenta_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["cuenta_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -2216,14 +2037,8 @@
           "tableFrom": "formatos_de_cheque",
           "tableTo": "versiones_de_plantillas_de_cheque",
           "schemaTo": "bancos",
-          "columnsFrom": [
-            "base",
-            "version_de_base"
-          ],
-          "columnsTo": [
-            "clave",
-            "numero"
-          ],
+          "columnsFrom": ["base", "version_de_base"],
+          "columnsTo": ["clave", "numero"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -2235,9 +2050,7 @@
           "name": "aislamiento_por_cuenta",
           "as": "PERMISSIVE",
           "for": "ALL",
-          "to": [
-            "arrancar_app"
-          ],
+          "to": ["arrancar_app"],
           "using": "cuenta_id = nullif(current_setting('app.cuenta_id', true), '')::uuid",
           "withCheck": "cuenta_id = nullif(current_setting('app.cuenta_id', true), '')::uuid"
         }
@@ -2409,12 +2222,8 @@
           "tableFrom": "impresiones_de_cheques",
           "tableTo": "empresas",
           "schemaTo": "core",
-          "columnsFrom": [
-            "empresa_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["empresa_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -2423,12 +2232,8 @@
           "tableFrom": "impresiones_de_cheques",
           "tableTo": "cheques",
           "schemaTo": "bancos",
-          "columnsFrom": [
-            "cheque_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["cheque_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -2437,12 +2242,8 @@
           "tableFrom": "impresiones_de_cheques",
           "tableTo": "movimientos",
           "schemaTo": "bancos",
-          "columnsFrom": [
-            "movimiento_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["movimiento_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -2454,18 +2255,14 @@
           "name": "agregar_en_la_empresa",
           "as": "PERMISSIVE",
           "for": "INSERT",
-          "to": [
-            "arrancar_app"
-          ],
+          "to": ["arrancar_app"],
           "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
         },
         "leer_en_la_empresa": {
           "name": "leer_en_la_empresa",
           "as": "PERMISSIVE",
           "for": "SELECT",
-          "to": [
-            "arrancar_app"
-          ],
+          "to": ["arrancar_app"],
           "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
         }
       },
@@ -2954,12 +2751,8 @@
           "tableFrom": "movimientos",
           "tableTo": "empresas",
           "schemaTo": "core",
-          "columnsFrom": [
-            "empresa_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["empresa_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -2968,12 +2761,8 @@
           "tableFrom": "movimientos",
           "tableTo": "cuentas_bancarias",
           "schemaTo": "bancos",
-          "columnsFrom": [
-            "cuenta_bancaria_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["cuenta_bancaria_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -2982,12 +2771,8 @@
           "tableFrom": "movimientos",
           "tableTo": "transferencias",
           "schemaTo": "bancos",
-          "columnsFrom": [
-            "transferencia_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["transferencia_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -2996,12 +2781,8 @@
           "tableFrom": "movimientos",
           "tableTo": "conciliaciones",
           "schemaTo": "bancos",
-          "columnsFrom": [
-            "conciliacion_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["conciliacion_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -3010,12 +2791,8 @@
           "tableFrom": "movimientos",
           "tableTo": "movimientos",
           "schemaTo": "bancos",
-          "columnsFrom": [
-            "revierte_a_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["revierte_a_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -3024,14 +2801,8 @@
           "tableFrom": "movimientos",
           "tableTo": "conceptos",
           "schemaTo": "bancos",
-          "columnsFrom": [
-            "concepto_id",
-            "empresa_id"
-          ],
-          "columnsTo": [
-            "id",
-            "empresa_id"
-          ],
+          "columnsFrom": ["concepto_id", "empresa_id"],
+          "columnsTo": ["id", "empresa_id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -3040,12 +2811,8 @@
           "tableFrom": "movimientos",
           "tableTo": "saldos_iniciales",
           "schemaTo": "bancos",
-          "columnsFrom": [
-            "saldo_inicial_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["saldo_inicial_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -3055,10 +2822,7 @@
         "movimientos_id_empresa_unico": {
           "name": "movimientos_id_empresa_unico",
           "nullsNotDistinct": false,
-          "columns": [
-            "id",
-            "empresa_id"
-          ]
+          "columns": ["id", "empresa_id"]
         }
       },
       "policies": {
@@ -3066,9 +2830,7 @@
           "name": "aislamiento_por_empresa",
           "as": "PERMISSIVE",
           "for": "ALL",
-          "to": [
-            "arrancar_app"
-          ],
+          "to": ["arrancar_app"],
           "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
           "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
         }
@@ -3142,18 +2904,14 @@
           "name": "agregar_por_superacceso",
           "as": "PERMISSIVE",
           "for": "INSERT",
-          "to": [
-            "arrancar_app"
-          ],
+          "to": ["arrancar_app"],
           "withCheck": "core.transaccion_de_superacceso()"
         },
         "leer_en_la_instalacion": {
           "name": "leer_en_la_instalacion",
           "as": "PERMISSIVE",
           "for": "SELECT",
-          "to": [
-            "arrancar_app"
-          ],
+          "to": ["arrancar_app"],
           "using": "true"
         }
       },
@@ -3238,14 +2996,8 @@
           "tableFrom": "retiros_de_versiones_de_cheque",
           "tableTo": "versiones_de_plantillas_de_cheque",
           "schemaTo": "bancos",
-          "columnsFrom": [
-            "clave",
-            "numero"
-          ],
-          "columnsTo": [
-            "clave",
-            "numero"
-          ],
+          "columnsFrom": ["clave", "numero"],
+          "columnsTo": ["clave", "numero"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -3257,18 +3009,14 @@
           "name": "agregar_por_superacceso",
           "as": "PERMISSIVE",
           "for": "INSERT",
-          "to": [
-            "arrancar_app"
-          ],
+          "to": ["arrancar_app"],
           "withCheck": "core.transaccion_de_superacceso()"
         },
         "leer_en_la_instalacion": {
           "name": "leer_en_la_instalacion",
           "as": "PERMISSIVE",
           "for": "SELECT",
-          "to": [
-            "arrancar_app"
-          ],
+          "to": ["arrancar_app"],
           "using": "true"
         }
       },
@@ -3359,12 +3107,8 @@
           "tableFrom": "versiones_de_plantillas_de_cheque",
           "tableTo": "plantillas_de_cheque",
           "schemaTo": "bancos",
-          "columnsFrom": [
-            "clave"
-          ],
-          "columnsTo": [
-            "clave"
-          ],
+          "columnsFrom": ["clave"],
+          "columnsTo": ["clave"],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -3372,10 +3116,7 @@
       "compositePrimaryKeys": {
         "versiones_de_plantillas_de_cheque_pkey": {
           "name": "versiones_de_plantillas_de_cheque_pkey",
-          "columns": [
-            "clave",
-            "numero"
-          ]
+          "columns": ["clave", "numero"]
         }
       },
       "uniqueConstraints": {},
@@ -3384,18 +3125,14 @@
           "name": "agregar_por_superacceso",
           "as": "PERMISSIVE",
           "for": "INSERT",
-          "to": [
-            "arrancar_app"
-          ],
+          "to": ["arrancar_app"],
           "withCheck": "core.transaccion_de_superacceso()"
         },
         "leer_en_la_instalacion": {
           "name": "leer_en_la_instalacion",
           "as": "PERMISSIVE",
           "for": "SELECT",
-          "to": [
-            "arrancar_app"
-          ],
+          "to": ["arrancar_app"],
           "using": "true"
         }
       },
@@ -3520,12 +3257,8 @@
           "tableFrom": "saldos_iniciales",
           "tableTo": "empresas",
           "schemaTo": "core",
-          "columnsFrom": [
-            "empresa_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["empresa_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -3534,12 +3267,8 @@
           "tableFrom": "saldos_iniciales",
           "tableTo": "cuentas_bancarias",
           "schemaTo": "bancos",
-          "columnsFrom": [
-            "cuenta_bancaria_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["cuenta_bancaria_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -3548,12 +3277,8 @@
           "tableFrom": "saldos_iniciales",
           "tableTo": "archivos",
           "schemaTo": "core",
-          "columnsFrom": [
-            "evidencia_archivo_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["evidencia_archivo_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -3563,16 +3288,12 @@
         "saldos_iniciales_cuenta_unico": {
           "name": "saldos_iniciales_cuenta_unico",
           "nullsNotDistinct": false,
-          "columns": [
-            "cuenta_bancaria_id"
-          ]
+          "columns": ["cuenta_bancaria_id"]
         },
         "saldos_iniciales_evidencia_unica": {
           "name": "saldos_iniciales_evidencia_unica",
           "nullsNotDistinct": false,
-          "columns": [
-            "evidencia_archivo_id"
-          ]
+          "columns": ["evidencia_archivo_id"]
         }
       },
       "policies": {
@@ -3580,9 +3301,7 @@
           "name": "aislamiento_por_empresa",
           "as": "PERMISSIVE",
           "for": "ALL",
-          "to": [
-            "arrancar_app"
-          ],
+          "to": ["arrancar_app"],
           "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
           "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
         }
@@ -4012,12 +3731,8 @@
           "tableFrom": "solicitudes",
           "tableTo": "empresas",
           "schemaTo": "core",
-          "columnsFrom": [
-            "empresa_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["empresa_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -4026,12 +3741,8 @@
           "tableFrom": "solicitudes",
           "tableTo": "cuentas_bancarias",
           "schemaTo": "bancos",
-          "columnsFrom": [
-            "cuenta_bancaria_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["cuenta_bancaria_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -4040,12 +3751,8 @@
           "tableFrom": "solicitudes",
           "tableTo": "cuentas_bancarias",
           "schemaTo": "bancos",
-          "columnsFrom": [
-            "cuenta_destino_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["cuenta_destino_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -4054,12 +3761,8 @@
           "tableFrom": "solicitudes",
           "tableTo": "chequeras",
           "schemaTo": "bancos",
-          "columnsFrom": [
-            "chequera_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["chequera_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -4068,12 +3771,8 @@
           "tableFrom": "solicitudes",
           "tableTo": "movimientos",
           "schemaTo": "bancos",
-          "columnsFrom": [
-            "movimiento_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["movimiento_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -4082,12 +3781,8 @@
           "tableFrom": "solicitudes",
           "tableTo": "transferencias",
           "schemaTo": "bancos",
-          "columnsFrom": [
-            "transferencia_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["transferencia_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -4096,14 +3791,8 @@
           "tableFrom": "solicitudes",
           "tableTo": "conceptos",
           "schemaTo": "bancos",
-          "columnsFrom": [
-            "concepto_id",
-            "empresa_id"
-          ],
-          "columnsTo": [
-            "id",
-            "empresa_id"
-          ],
+          "columnsFrom": ["concepto_id", "empresa_id"],
+          "columnsTo": ["id", "empresa_id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -4113,10 +3802,7 @@
         "solicitudes_id_empresa_unico": {
           "name": "solicitudes_id_empresa_unico",
           "nullsNotDistinct": false,
-          "columns": [
-            "id",
-            "empresa_id"
-          ]
+          "columns": ["id", "empresa_id"]
         }
       },
       "policies": {
@@ -4124,9 +3810,7 @@
           "name": "aislamiento_por_empresa",
           "as": "PERMISSIVE",
           "for": "ALL",
-          "to": [
-            "arrancar_app"
-          ],
+          "to": ["arrancar_app"],
           "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
           "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
         }
@@ -4374,12 +4058,8 @@
           "tableFrom": "transferencias",
           "tableTo": "empresas",
           "schemaTo": "core",
-          "columnsFrom": [
-            "empresa_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["empresa_id"],
+          "columnsTo": ["id"],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -4388,12 +4068,8 @@
           "tableFrom": "transferencias",
           "tableTo": "cuentas_bancarias",
           "schemaTo": "bancos",
-          "columnsFrom": [
-            "cuenta_origen_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["cuenta_origen_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -4402,12 +4078,8 @@
           "tableFrom": "transferencias",
           "tableTo": "cuentas_bancarias",
           "schemaTo": "bancos",
-          "columnsFrom": [
-            "cuenta_destino_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
+          "columnsFrom": ["cuenta_destino_id"],
+          "columnsTo": ["id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -4416,14 +4088,8 @@
           "tableFrom": "transferencias",
           "tableTo": "conceptos",
           "schemaTo": "bancos",
-          "columnsFrom": [
-            "concepto_id",
-            "empresa_id"
-          ],
-          "columnsTo": [
-            "id",
-            "empresa_id"
-          ],
+          "columnsFrom": ["concepto_id", "empresa_id"],
+          "columnsTo": ["id", "empresa_id"],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -4435,9 +4101,7 @@
           "name": "aislamiento_por_empresa",
           "as": "PERMISSIVE",
           "for": "ALL",
-          "to": [
-            "arrancar_app"
-          ],
+          "to": ["arrancar_app"],
           "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
           "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
         }

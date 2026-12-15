@@ -127,6 +127,26 @@ describe('la ficha de cambios y los recursos sensibles de la auditoría (S15)', 
   });
 });
 
+describe('la ficha dice qué motivos exige la política de la empresa', () => {
+  it('con la exigencia apagada la ficha lo informa; al restablecerla, vuelve a exigirlos', async () => {
+    const planillaId = await calculada(23);
+    const ruta = `${RUTA_DE_PLANILLAS}/${planillaId}/cambios-desde-la-ultima`;
+    const clave = '/api/configuracion/planilla.aprobacion.exigir_motivo_bajo_minimo';
+    expect((await cuenta.propietario.get(ruta)).cuerpo).toMatchObject({
+      exigeMotivoBajoMinimo: true,
+      exigeMotivoSinDocumento: true,
+    });
+
+    await entorno.soporte.put('/api/sesion/empresa-activa', { empresaId: cuenta.empresaId });
+    const fijada = await entorno.soporte.put(clave, { nivel: 'empresa', valor: false, motivo: 'Prueba' });
+    expect(fijada.estado, JSON.stringify(fijada.cuerpo)).toBe(204);
+    const apagada = (await cuenta.propietario.get(ruta)).cuerpo;
+    await entorno.soporte.delete(`${clave}?nivel=empresa&motivo=Prueba`);
+
+    expect(apagada).toMatchObject({ exigeMotivoBajoMinimo: false, exigeMotivoSinDocumento: true });
+  });
+});
+
 describe('ajustar una línea mantiene el costo del recibo', () => {
   it('salarial + cargas sigue siendo devengado + aportes + provisiones', async () => {
     const planillaId = await calculada(22);

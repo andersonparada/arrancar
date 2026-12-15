@@ -74,6 +74,8 @@ export interface CargosParaAplicar {
 export interface DatosDeAplicacion {
   fecha: string;
   referencia: string | null;
+  /** Acepta que, por falta de publicación del día, se use el tipo de cambio anterior (solo moneda extranjera). */
+  confirmarTipoAnterior?: boolean;
   aplicaciones: { cargoId: string; monto: string }[];
 }
 
@@ -83,4 +85,6 @@ export interface DatosDeAjuste {
   causa: CausaDeAjuste;
   motivo: string;
   referencia: string | null;
+  /** Acepta que, por falta de publicación del día, se use el tipo de cambio anterior (solo moneda extranjera). */
+  confirmarTipoAnterior?: boolean;
 }

@@ -23,7 +23,7 @@ export class NombresDeCuentaEnMemoria implements ConsultasCuentasBancarias {
   async exigirReferencias(): Promise<void> {}
 
   async usoDe(): Promise<UsoDeLaCuenta> {
-    return { movimientos: false, chequeras: false, secundarias: false };
+    return { movimientos: false, chequeras: false, secundarias: false, solicitudesPendientes: false };
   }
 
   async nombreDe(cuentaBancariaId: string): Promise<string> {

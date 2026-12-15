@@ -62,7 +62,12 @@ export const VENTANAS_GANADERIA = {
   },
   manga: {
     titulo: 'Manga',
-    descripcion: 'Pese animal por animal: escriba el arete, el peso y toque Siguiente.',
+    descripcion: 'Pese, sirva, palpe, aretee o destete animal por animal: escriba el arete y toque Siguiente.',
+  },
+  pendientes: {
+    titulo: 'Pendientes',
+    descripcion:
+      'Lo que toca hacer en el hato: palpar, secar, destetar, aretear, los próximos partos y los animales en retiro.',
   },
   mangaDeSanidad: {
     titulo: 'Manga de sanidad',
@@ -71,6 +76,14 @@ export const VENTANAS_GANADERIA = {
   enRetiro: {
     titulo: 'En retiro',
     descripcion: 'Animales cuya leche no se entrega y cuya carne no se vende ni se consume todavía.',
+  },
+  ordeno: {
+    titulo: 'Ordeño del día',
+    descripcion: 'Anote la leche del tanque, a dónde fue y a quién se entregó.',
+  },
+  suministros: {
+    titulo: 'Alimento',
+    descripcion: 'El alimento que se da a cada lote: sale de la bodega y queda anotado con su fecha.',
   },
   // generador: ventanas
 } as const;

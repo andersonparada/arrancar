@@ -41,6 +41,15 @@ export class ErrorDeRegistroSinSalida extends ReglaDeNegocioInfringida {
   }
 }
 
+/** Una salida que ordenó otro módulo no se corrige con un ajuste: se anula desde ese módulo (A-14). */
+export class ErrorDeRegistroDeOtroModulo extends ReglaDeNegocioInfringida {
+  readonly codigo = 'error_de_registro_de_otro_modulo';
+
+  constructor() {
+    super('Una salida que ordenó otro módulo no se corrige así: anúlela desde ese módulo.');
+  }
+}
+
 /** Se pidió corregir más de lo que salió en esa salida (menos lo ya corregido). */
 export class ErrorDeRegistroMayorQueLaSalida extends ReglaDeNegocioInfringida {
   readonly codigo = 'error_de_registro_mayor_que_la_salida';

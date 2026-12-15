@@ -11,6 +11,7 @@ export function usarCostosDelCiclo(cicloId: string) {
     datos: costos,
     cargando,
     fallo,
+    cargar,
   } = usarCarga(() => apiLabores.costosDelCiclo(cicloId), SIN_COSTOS(cicloId), 'No se pudieron cargar los costos.');
-  return { costos, cargando, fallo, totales: computed(() => totalesPorOrigen(costos.value.filas)) };
+  return { costos, cargando, fallo, cargar, totales: computed(() => totalesPorOrigen(costos.value.filas)) };
 }

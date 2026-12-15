@@ -20,6 +20,7 @@ function movimiento(datos: Partial<MovimientoDto> & Pick<MovimientoDto, 'tipo' |
     conceptoNombre: 'General',
     interesBruto: null,
     isrRetenido: null,
+    isrConstanciaEnQuetzales: null,
     puedeReclasificar: true,
     anuladoEn: null,
     motivoDeAnulacion: null,

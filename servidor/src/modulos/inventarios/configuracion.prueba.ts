@@ -11,13 +11,15 @@ const PREDETERMINADOS: Record<string, boolean | number | string> = {
   'inventarios.ajustes.destino_del_sobrante': 'otros_ingresos',
   'inventarios.conteos.bloquear_bodega': true,
   'inventarios.vencimientos.dias_de_aviso': 30,
+  'inventarios.salidas.exigir_uso_de_la_obra': true,
+  'inventarios.salidas.avisar_entradas_sin_documento': true,
   'inventarios.codigos.prefijo': 'ART-',
 };
 
 const definicion = (clave: string) => configuracionDeInventarios.find((c) => c.clave === clave)!;
 
 describe('configuración de inventarios (§10.4)', () => {
-  it('declara las ocho variables del diseño con sus valores por omisión', () => {
+  it('declara las diez variables del diseño con sus valores por omisión', () => {
     const declaradas = Object.fromEntries(configuracionDeInventarios.map((c) => [c.clave, c.predeterminado]));
 
     expect(declaradas).toEqual(PREDETERMINADOS);
@@ -30,10 +32,10 @@ describe('configuración de inventarios (§10.4)', () => {
     for (const variable of configuracionDeInventarios) expect(variable.niveles).not.toContain('cuenta');
   });
 
-  it('solo el prefijo del código llega al formulario del cliente', () => {
+  it('solo el prefijo del código y la exigencia del uso de la obra llegan al formulario del cliente', () => {
     const publicas = configuracionDeInventarios.filter((c) => c.publica).map((c) => c.clave);
 
-    expect(publicas).toEqual(['inventarios.codigos.prefijo']);
+    expect(publicas.sort()).toEqual(['inventarios.codigos.prefijo', 'inventarios.salidas.exigir_uso_de_la_obra']);
   });
 
   it('valida los valores de cada variable', () => {
@@ -56,7 +58,7 @@ describe('configuración de inventarios (§10.4)', () => {
 
     expect(moduloInventarios.dependeDe).toEqual([]);
     expect(moduloInventarios.usaTablasDe).toEqual(['libro-de-compras']);
-    expect(registro.configuracionesDe(['inventarios'])).toHaveLength(8);
+    expect(registro.configuracionesDe(['inventarios'])).toHaveLength(10);
     expect(registro.definicionConfiguracion('inventarios.codigos.prefijo')?.predeterminado).toBe('ART-');
   });
 });

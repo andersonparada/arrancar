@@ -9,6 +9,15 @@ export class SinPermisoDeCostos extends AccesoDenegado {
   }
 }
 
+/** Quien divide con copia del presupuesto no puede editar ciclos, que es lo que exige llevar el presupuesto. */
+export class SinPermisoParaCopiarPresupuesto extends AccesoDenegado {
+  override readonly codigo = 'sin_permiso_para_copiar_presupuesto';
+
+  constructor() {
+    super('Para copiar el presupuesto al dividir necesita también permiso para editar ciclos. Divida sin copiarlo.');
+  }
+}
+
 /** Quien asigna costos no puede ver el Libro de compras o Bancos, de donde sale lo que asigna (S-2). */
 export class SinPermisoDelOrigen extends AccesoDenegado {
   override readonly codigo = 'sin_permiso_del_origen';

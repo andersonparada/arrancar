@@ -18,6 +18,7 @@ export const ETIQUETA_DE_DESTINO: Readonly<Record<string, string>> = {
   consumo_interno: 'Consumo interno',
   obra_de_activo_fijo: 'Obra o uso propio (activo en construcción)',
   mantenimiento_de_activo_fijo: 'Mantenimiento de activo fijo',
+  otro_modulo: 'Otro módulo (lo ordena su módulo)',
 };
 
 export const ETIQUETA_DE_CAUSA_DE_AJUSTE: Readonly<Record<string, string>> = {

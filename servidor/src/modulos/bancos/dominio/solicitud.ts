@@ -38,7 +38,10 @@ export interface DatosDeSolicitud {
 /** Lo que la solicitud congela al nacer: cuántas personas la aprueban y la suma que lo decidió. */
 export interface NivelDeLaSolicitud {
   aprobacionesRequeridas: 1 | 2;
+  /** La suma que decidió el nivel, en quetzales. */
   acumuladoAlSolicitar: string;
+  /** Lo que vale el monto en quetzales al tipo de la fecha (el mismo del umbral). */
+  montoEnQuetzales: string;
 }
 
 export interface PropiedadesDeSolicitud extends DatosDeSolicitud, NivelDeLaSolicitud {

@@ -21,6 +21,16 @@ const DESTETES: Readonly<Partial<Record<Especie, DesteteDeLaEspecie>>> = {
   bubalino: DESTETE_BOVINO,
 };
 
+/** Las categorías de cría de las especies con destete (`ternera`, `ternero`). */
+export const CATEGORIAS_DE_CRIA: readonly string[] = [
+  ...new Set(Object.values(DESTETES).flatMap((d) => Object.values(d).map((p) => p.de))),
+];
+
+/** Si el animal aún es una cría de su especie, es decir, si se le puede registrar el destete. */
+export function esCriaPorDestetar(animal: { especie: Especie; sexo: Sexo; categoria: string }): boolean {
+  return DESTETES[animal.especie]?.[animal.sexo]?.de === animal.categoria;
+}
+
 /**
  * La categoría a la que pasa la cría al destetarla (`destete_hembra` o `destete_macho`): solo se desteta a una cría que
  * aún lleva la categoría de cría de su especie (`ternera` o `ternero`).

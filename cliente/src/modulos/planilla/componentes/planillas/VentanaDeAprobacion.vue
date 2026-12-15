@@ -1,0 +1,88 @@
+<script setup lang="ts">
+import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
+import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
+import VentanaModal from '@/modulos/core/componentes/VentanaModal.vue';
+import { formatearFecha, formatearMonto } from '@/modulos/core/utilidades/formato';
+import {
+  numeroDePlanilla,
+  type EdicionDeAprobacion,
+  type MotivosPedidos,
+} from '../../composables/planillas/edicion-de-planilla';
+import type { FichaDeAprobacion, Planilla } from '../../servicios/planillas.api';
+import CambiosDeLaFicha from './CambiosDeLaFicha.vue';
+
+/**
+ * Aprobar es la confirmación: resume la planilla (período, recibos, neto y costo), muestra qué cambió desde la última
+ * aprobada y pide solo los motivos que esta planilla necesita. Una vez aprobada ya no se edita, solo se anula.
+ */
+defineProps<{
+  planilla: Planilla;
+  recibos: number;
+  cambios: FichaDeAprobacion | null;
+  pedidos: MotivosPedidos;
+  errores: Record<string, string>;
+  enviando: boolean;
+}>();
+const emit = defineEmits<{ cerrar: []; guardar: [] }>();
+const edicion = defineModel<EdicionDeAprobacion>({ required: true });
+</script>
+
+<template>
+  <VentanaModal
+    :abierta="edicion.abierta"
+    :titulo="`Aprobar la planilla ${numeroDePlanilla(planilla)}`"
+    ancha
+    @cerrar="emit('cerrar')"
+  >
+    <form id="form-aprobacion" class="space-y-4" @submit.prevent="emit('guardar')">
+      <dl class="grid grid-cols-2 gap-3 rounded-xl bg-tierra-50 p-3 text-sm dark:bg-tierra-800/60">
+        <div>
+          <dt class="text-xs text-tierra-500">Período</dt>
+          <dd>{{ formatearFecha(planilla.desde) }} al {{ formatearFecha(planilla.hasta) }}</dd>
+        </div>
+        <div>
+          <dt class="text-xs text-tierra-500">Fecha de pago</dt>
+          <dd>{{ formatearFecha(planilla.fechaDePago) }}</dd>
+        </div>
+        <div>
+          <dt class="text-xs text-tierra-500">Recibos</dt>
+          <dd>{{ recibos }}</dd>
+        </div>
+        <div>
+          <dt class="text-xs text-tierra-500">Neto a pagar</dt>
+          <dd class="font-semibold">{{ formatearMonto(planilla.totalNeto) }}</dd>
+        </div>
+      </dl>
+      <p class="text-sm text-tierra-700 dark:text-tierra-200">
+        Al aprobar, la planilla queda cerrada: ya no se calcula ni se ajusta, y solo se corrige anulándola o con una
+        complementaria. Quien calculó o ajustó la planilla puede no tener permitido aprobarla; en ese caso el sistema lo
+        dice y debe aprobarla otra persona.
+      </p>
+      <CambiosDeLaFicha v-if="cambios" :ficha="cambios" />
+      <CampoTexto
+        v-if="pedidos.bajoMinimo"
+        v-model="edicion.motivoBajoMinimo"
+        etiqueta="Por qué hay recibos bajo el salario mínimo"
+        multilinea
+        requerido
+        :longitud-maxima="300"
+        :error="errores.motivoBajoMinimo"
+        :ayuda="`${cambios?.recibosBajoElMinimo ?? 0} recibo(s) quedan debajo del mínimo de ley. Mínimo 10 letras.`"
+      />
+      <CampoTexto
+        v-if="pedidos.sinDocumento"
+        v-model="edicion.motivoSinDocumento"
+        etiqueta="Por qué hay personas sin DPI pasado el plazo"
+        multilinea
+        requerido
+        :longitud-maxima="300"
+        :error="errores.motivoSinDocumento"
+        :ayuda="`${cambios?.recibosSinDocumentoExcedido ?? 0} recibo(s) son de personas con más días sin DPI de los permitidos. Mínimo 10 letras.`"
+      />
+    </form>
+    <template #pie>
+      <BotonBase variante="secundario" @click="emit('cerrar')">Todavía no</BotonBase>
+      <BotonBase tipo="submit" form="form-aprobacion" :cargando="enviando">Aprobar planilla</BotonBase>
+    </template>
+  </VentanaModal>
+</template>

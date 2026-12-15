@@ -46,6 +46,7 @@ describe('tablas que solo se agregan (sin update ni delete)', () => {
     ['recalculos_de_insumos', 'diferencia'],
     ['lineas_de_reparto', 'monto'],
     ['renglones_de_division', 'monto'],
+    ['rebajas_de_presupuesto', 'monto_rebajado'],
   ])('%s solo admite insert', async (tabla, columnaDeDinero) => {
     expect(await tiene(tabla, 'INSERT')).toBe(true);
     expect(await tiene(tabla, 'UPDATE')).toBe(false);
@@ -63,6 +64,7 @@ describe('tablas que no se borran y solo cambian en lo permitido', () => {
     'asignaciones',
     'repartos',
     'divisiones_de_ciclo',
+    'cargos_por_depreciacion',
     'ciclos',
     'plantaciones',
   ])('%s no admite delete', async (tabla) => {
@@ -110,6 +112,14 @@ describe('tablas que no se borran y solo cambian en lo permitido', () => {
     }
   });
 
+  it('un cargo por depreciación solo cambia en las columnas de la anulación', async () => {
+    expect(await puedeActualizarColumna('cargos_por_depreciacion', 'estado')).toBe(true);
+    expect(await puedeActualizarColumna('cargos_por_depreciacion', 'motivo_de_anulacion')).toBe(true);
+    for (const columna of ['monto', 'mes', 'fecha', 'activo_fijo_id', 'ciclo_id', 'localidad_id', 'forma']) {
+      expect(await puedeActualizarColumna('cargos_por_depreciacion', columna), columna).toBe(false);
+    }
+  });
+
   it('un ciclo nunca cambia su clase, su localidad, su cultivo ni su código', async () => {
     expect(await puedeActualizarColumna('ciclos', 'estado')).toBe(true);
     for (const columna of ['clase', 'localidad_id', 'cultivo_id', 'codigo']) {
@@ -149,6 +159,8 @@ const TABLAS_RESTRINGIDAS = [
   'lineas_de_reparto',
   'divisiones_de_ciclo',
   'renglones_de_division',
+  'rebajas_de_presupuesto',
+  'cargos_por_depreciacion',
   'renglones_de_aplicacion',
   'recalculos_de_insumos',
   'cosechas',

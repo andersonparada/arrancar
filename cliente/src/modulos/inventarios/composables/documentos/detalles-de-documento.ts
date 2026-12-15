@@ -22,11 +22,12 @@ export const PERMISO_DE_ANULACION: Record<Exclude<Documento['clase'], ClaseSinAn
   entrada_de_traslado: 'inventarios.traslados.anular',
   salida_especial: 'inventarios.salidas-especiales.anular',
   costo_adicional: 'inventarios.costos-adicionales.anular',
+  devolucion_de_obra: 'inventarios.devoluciones-de-obra.anular',
 };
 
-/** El permiso para anular el documento desde su ficha, o `null` si esa clase se anula desde otra pantalla. */
-export const permisoParaAnularDocumento = (documento: Pick<Documento, 'clase'>): string | null =>
-  esDeOtroOrigen(documento.clase) ? null : PERMISO_DE_ANULACION[documento.clase];
+/** El permiso para anular el documento desde su ficha, o `null` si se anula desde otra pantalla o desde el módulo que lo ordenó. */
+export const permisoParaAnularDocumento = (documento: Pick<Documento, 'clase' | 'moduloDeOrigen'>): string | null =>
+  documento.moduloDeOrigen || esDeOtroOrigen(documento.clase) ? null : PERMISO_DE_ANULACION[documento.clase];
 
 /** Lo que dice la factura FEL de una salida especial, o `null` si todavía no se anotó. */
 export function textoDeLaFel(documento: Pick<Documento, 'serieFel' | 'numeroFel' | 'autorizacionFel'>): string | null {

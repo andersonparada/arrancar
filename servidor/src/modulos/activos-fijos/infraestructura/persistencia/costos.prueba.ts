@@ -111,6 +111,18 @@ describe('costos: lo que la base garantiza', () => {
     );
   });
 
+  it('el costo de Inventarios admite monto negativo: la devolución de obra (U-7)', async () => {
+    const devolucion = costo({
+      origen: 'inventario',
+      claseDeCosto: 'construccion',
+      documentoDeSoporte: null,
+      referenciaDeOrigen: crypto.randomUUID(),
+      monto: '-10.00',
+    });
+
+    await expect(insertar(devolucion)).resolves.toBeTruthy();
+  });
+
   it('fuera del libro fiscal lleva motivo y solo en costos manuales (V-8)', async () => {
     const sinMotivo = await restriccion(costo({ aplicaAlLibroFiscal: false }));
     const conMotivoDentro = await restriccion(costo({ motivoFueraDelLibroFiscal: 'Sin documento' }));

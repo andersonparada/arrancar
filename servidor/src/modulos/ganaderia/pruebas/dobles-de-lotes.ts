@@ -13,6 +13,7 @@ import type { RepositorioLotes } from '../aplicacion/puertos/repositorio-lotes.j
 import type { HistoriaDelLote } from '../dominio/errores-de-lotes.js';
 import type { Lote, LoteId } from '../dominio/lote.js';
 import type { AnimalParaLote } from '../dominio/pertenencia-a-lote.js';
+import { PesosRecientesEnMemoria } from './dobles-de-pesos-recientes.js';
 import { ConfiguracionDeGanaderiaFija } from './dobles-de-ganaderia.js';
 
 /** Guarda los lotes en memoria y responde tanto de repositorio como de consultas (con las cabezas que diga la prueba). */
@@ -129,6 +130,7 @@ export function dependenciasDeLotesEnMemoria(cambios: Partial<DependenciasDeLote
     reloj: new RelojFijo('2026-12-01'),
     configuracion: new ConfiguracionDeGanaderiaFija(),
     localidades: new LocalidadesDePrueba(),
+    pesos: new PesosRecientesEnMemoria(),
     ...cambios,
   };
   return { dependencias, lotes, pertenencias, auditoria };

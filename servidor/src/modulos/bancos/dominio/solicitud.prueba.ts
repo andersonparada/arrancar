@@ -12,7 +12,13 @@ import {
 import { Solicitud, type DatosDeSolicitud } from './solicitud.js';
 
 const empresaId = Identificador.nuevo<'Empresa'>();
-const nivel = { aprobacionesRequeridas: 1 as const, acumuladoAlSolicitar: '100.00', numero: 1, anioDeNumero: 0 };
+const nivel = {
+  aprobacionesRequeridas: 1 as const,
+  acumuladoAlSolicitar: '100.00',
+  montoEnQuetzales: '100.00',
+  numero: 1,
+  anioDeNumero: 0,
+};
 
 const cheque = (cambios: Partial<DatosDeSolicitud> = {}): DatosDeSolicitud => ({
   tipo: 'cheque',

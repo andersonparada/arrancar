@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { definirConfiguracion, type DefinicionConfiguracion } from '../core/modulos-sistema/definicion-modulo.js';
 import { configuracionDeAprobacion } from './configuracion-de-aprobacion.js';
+import { configuracionDeImpresion } from './configuracion-de-impresion.js';
 
 const NIVELES = ['empresa', 'instalacion'] as const;
 
@@ -81,11 +82,11 @@ export const configuracionDePlanilla: DefinicionConfiguracion[] = [
   definirConfiguracion({
     clave: 'planilla.contratos.modalidad_temporal_predeterminada',
     descripcion:
-      'Cómo se propone el plazo de un puesto temporal en el alta rápida cuando no se indica el tipo de contrato: «hecho» (a plazo fijo por un hecho, que se describe; no dispara la presunción de contrato indefinido del art. 84) o «fecha» (a plazo fijo hasta una fecha).',
+      'Cómo se propone el plazo de un puesto temporal (en el formulario del trabajador y en el alta rápida cuando no se indica el tipo de contrato): «hecho» (a plazo fijo por un hecho, que se describe; no dispara la presunción de contrato indefinido del art. 84) o «fecha» (a plazo fijo hasta una fecha).',
     esquema: z.enum(['hecho', 'fecha']),
     predeterminado: 'hecho',
     niveles: NIVELES,
-    publica: false,
+    publica: true,
   }),
   definirConfiguracion({
     clave: 'planilla.relaciones.dias_sin_actividad',
@@ -117,4 +118,5 @@ export const configuracionDePlanilla: DefinicionConfiguracion[] = [
     auditada: true,
   }),
   ...configuracionDeAprobacion,
+  ...configuracionDeImpresion,
 ];

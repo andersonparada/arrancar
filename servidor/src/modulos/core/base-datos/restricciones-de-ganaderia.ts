@@ -1,5 +1,15 @@
 import type { RestriccionDePrivilegios } from './privilegios-restringidos.js';
 
+/** Lo único que cambia de un registro que se anula (con quién y cuándo se tocó). */
+const COLUMNAS_DE_ANULACION = [
+  'estado',
+  'anulado_en',
+  'anulado_por',
+  'motivo_de_anulacion',
+  'actualizado_en',
+  'actualizado_por',
+];
+
 /**
  * Ganadería (`diseno-ganaderia.md` §5.20): clasifica **todas** sus tablas, para proteger la trazabilidad del hato
  * (bajas, compras, traslados, cambios de arete) frente a una inyección SQL o un error de programación. Crece en cada
@@ -13,7 +23,11 @@ import type { RestriccionDePrivilegios } from './privilegios-restringidos.js';
  * GAN-7: las aplicaciones sanitarias solo cambian las
  * columnas de su anulación (se eliminan con auditoría las que no descargaron inventario). GAN-8: los ordeños, sus
  * entregas y los controles lecheros se corrigen y se eliminan con auditoría, así que no llevan restricción. GAN-9a: el
- * historial de cierres solo se agrega (un cierre se mueve con una fila nueva, nunca se edita ni se borra).
+ * historial de cierres solo se agrega (un cierre se mueve con una fila nueva, nunca se edita ni se borra). GAN-9: las
+ * compras y las bajas no se borran y solo cambian las columnas de su anulación; las ventas, además, las del documento
+ * ligado (se liga, se desliga y las escuchas lo marcan anulado); las líneas de compras y los documentos de respaldo se
+ * quitan con auditoría, así que no llevan restricción. GAN-10: los suministros de alimento no se borran y solo cambian
+ * las columnas de su anulación; la aplicación sanitaria suma poder fijar `documento_de_inventario_id`.
  */
 export const RESTRICCIONES_DE_GANADERIA: Readonly<Record<string, RestriccionDePrivilegios | null>> = {
   'ganaderia.establecimientos': null,
@@ -45,10 +59,38 @@ export const RESTRICCIONES_DE_GANADERIA: Readonly<Record<string, RestriccionDePr
   'ganaderia.lactancias': null,
   'ganaderia.aplicaciones': {
     sin: [],
+    actualizarSolo: [
+      'documento_de_inventario_id',
+      'estado',
+      'anulado_en',
+      'anulado_por',
+      'motivo_de_anulacion',
+      'actualizado_en',
+      'actualizado_por',
+    ],
+  },
+  'ganaderia.suministros': {
+    sin: ['delete'],
     actualizarSolo: ['estado', 'anulado_en', 'anulado_por', 'motivo_de_anulacion', 'actualizado_en', 'actualizado_por'],
   },
   'ganaderia.ordenos': null,
   'ganaderia.entregas_de_leche': null,
   'ganaderia.controles_lecheros': null,
   'ganaderia.cierres': { sin: ['update', 'delete'] },
+  'ganaderia.compras': { sin: ['delete'], actualizarSolo: COLUMNAS_DE_ANULACION },
+  'ganaderia.lineas_de_compras': null,
+  'ganaderia.ventas': {
+    sin: ['delete'],
+    actualizarSolo: [
+      ...COLUMNAS_DE_ANULACION,
+      'modulo_del_documento',
+      'documento_de_venta_id',
+      'ligada_en',
+      'ligada_por',
+      'documento_anulado',
+      'documento_anulado_en',
+    ],
+  },
+  'ganaderia.bajas': { sin: ['delete'], actualizarSolo: COLUMNAS_DE_ANULACION },
+  'ganaderia.documentos_de_respaldo': null,
 };

@@ -76,9 +76,24 @@ export const VENTANAS_CULTIVOS = {
     descripcion:
       'Las compras y los pagos que todavía no son costo de un cultivo. Elija a qué ciclo, o a la bolsa común, se cargan.',
   },
+  rentaEnEspecie: {
+    titulo: 'Renta en especie',
+    descripcion:
+      'La tierra que se paga en quintales o en un porcentaje de la cosecha. Cada mes se devenga como costo del cultivo, a valor de mercado.',
+  },
   asignaciones: {
     titulo: 'Asignaciones',
     descripcion: 'Los costos ya cargados a ciclos o a la bolsa común. Para corregir una, anúlela y asígnela de nuevo.',
+  },
+  repartos: {
+    titulo: 'Repartos',
+    descripcion:
+      'Los costos comunes de la finca, repartidos cada mes entre los ciclos. Para corregir uno, anúlelo y repártalo de nuevo.',
+  },
+  cargosDeDepreciacion: {
+    titulo: 'Depreciación',
+    descripcion:
+      'La depreciación de la plantación, el tractor o la bomba, cargada cada mes a su campaña, a un ciclo o a la bolsa común. Para corregir un cargo, anúlelo y cárguelo de nuevo.',
   },
   // generador: ventanas
 } as const;

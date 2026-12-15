@@ -100,7 +100,9 @@ describe('contrato de planilla.montos.ver', () => {
     for (const url of exportaciones) {
       const respuesta = await sinMontos.get(concretar(url));
       const conSalarios = url.includes('/puestos/') || url.includes('/trabajadores/');
-      expect(respuesta.estado, url).toBe(conSalarios ? 403 : 200);
+      // El reporte de la planilla es todo dinero: sin ver montos responde 400 `montos_sin_permiso`, nunca una cifra.
+      const esperado = url.includes('/planilla-del-periodo/') ? 400 : conSalarios ? 403 : 200;
+      expect(respuesta.estado, url).toBe(esperado);
     }
   });
 });

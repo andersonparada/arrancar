@@ -1,0 +1,39 @@
+import { ref } from 'vue';
+import { usarAvisos } from '@/modulos/core/almacenes/avisos';
+import { ErrorApi, type ArchivoDescargado } from '@/modulos/core/servicios/cliente-http';
+import { abrirArchivo, guardarArchivo } from '@/modulos/core/utilidades/archivos';
+import { apiReporteDePlanilla } from '../../servicios/reporte-de-planilla.api';
+import { mensajeDeImpresion } from './edicion-de-reporte-de-planilla';
+
+/**
+ * Los recibos en PDF (de toda la planilla o de un trabajador) y el Excel del reporte. Mientras se genera el archivo
+ * el botón se bloquea para que un doble clic no gaste el límite de impresos; si el servidor rechaza el pedido, el
+ * aviso dice por qué y qué hacer.
+ */
+export function usarImpresionDePlanilla() {
+  const avisos = usarAvisos();
+  const imprimiendo = ref(false);
+
+  async function ejecutar(obtener: () => Promise<ArchivoDescargado>, mostrar: (a: ArchivoDescargado) => void) {
+    if (imprimiendo.value) return;
+    imprimiendo.value = true;
+    try {
+      mostrar(await obtener());
+    } catch (error) {
+      const codigo = error instanceof ErrorApi ? error.codigo : undefined;
+      avisos.error(
+        mensajeDeImpresion(codigo, error instanceof Error ? error.message : 'No se pudo generar el archivo.'),
+      );
+    } finally {
+      imprimiendo.value = false;
+    }
+  }
+
+  return {
+    imprimiendo,
+    /** Sin `trabajadorId` salen todos los recibos, uno por hoja; con él, solo el de esa persona. */
+    imprimirRecibos: (planillaId: string, trabajadorId?: string) =>
+      ejecutar(() => apiReporteDePlanilla.recibosEnPdf(planillaId, trabajadorId), abrirArchivo),
+    exportar: (planillaId: string) => ejecutar(() => apiReporteDePlanilla.exportar(planillaId), guardarArchivo),
+  };
+}

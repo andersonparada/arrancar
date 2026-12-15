@@ -20,7 +20,13 @@ export interface ActivosFijosDeInventarios {
   /** Suma lo que salió a un activo en construcción a su costo, en la misma transacción (rechaza el que no lo está). */
   recibirCosto(
     operador: Operador,
-    datos: { activoId: string; documentoDeInventarioId: string; fecha: string; montoCentavos: number },
+    datos: {
+      activoId: string;
+      documentoDeInventarioId: string;
+      fecha: string;
+      montoCentavos: number;
+      claseDeCosto: 'construccion' | 'adquisicion';
+    },
   ): Promise<void>;
   /** Avisa que la salida a obra se va a anular: Activos fijos anula su costo o lanza su error (que deshace todo). */
   avisarSalidaPorAnular(operador: Operador, datos: { documentoId: string; activoId: string }): Promise<void>;

@@ -7,6 +7,7 @@ import type {
 } from '../aplicacion/puertos/puertos-de-ajustes.js';
 import type { AjusteDeSaldo } from '../dominio/ajustes.js';
 import type { DocumentoPorPagar } from '../dominio/documento-por-pagar.js';
+import type { ComparadoEn } from '../dominio/tope-de-diferencia.js';
 import type { DocumentosEnMemoria } from './dobles-de-documentos.js';
 
 /** Los ajustes viven en la lista de los documentos en memoria, para que las consultas los vean. */
@@ -47,9 +48,16 @@ export class AjustesEnMemoria implements RepositorioDeAjustes {
 
 /** El tope de la diferencia menor, fijo (Q25.00 por omisión). */
 export class TopeFijo implements TopeDeDiferenciaMenor {
-  constructor(public topeCentavos = 2500) {}
+  constructor(
+    public topeCentavos = 2500,
+    public comparar: ComparadoEn = 'quetzales',
+  ) {}
 
   async centavos(_contexto: ContextoEmpresa): Promise<number> {
     return this.topeCentavos;
+  }
+
+  async comparadoEn(_contexto: ContextoEmpresa): Promise<ComparadoEn> {
+    return this.comparar;
   }
 }
