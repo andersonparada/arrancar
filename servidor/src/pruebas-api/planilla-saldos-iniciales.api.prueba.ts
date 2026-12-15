@@ -134,6 +134,14 @@ describe('cargar, corregir y eliminar', () => {
   });
 });
 
+/** Alguien que cambia la fecha y cierra la carga, pero no ve todas las localidades (ni tiene asignada ninguna). */
+const usuarioLimitado = (nombres: string) =>
+  crearUsuarioConPermisos(entorno, cuenta, {
+    nombres,
+    apellidos: 'Limitado',
+    permisos: ['empresas.ver', 'empresas.editar', 'empresas.carga-inicial.cerrar'],
+  });
+
 describe('cambiar la fecha de inicio de la empresa', () => {
   it('rechaza una fecha que deja una relación con saldo iniciada después del corte', async () => {
     const respuesta = await cuenta.propietario.put(`/api/empresas/${cuenta.empresaId}/carga-inicial`, {
@@ -142,6 +150,34 @@ describe('cambiar la fecha de inicio de la empresa', () => {
 
     expect(respuesta.estado).toBe(422);
     expect(respuesta.cuerpo.error.codigo).toBe('saldo_inicial_con_relacion_posterior');
+  });
+
+  it('quien no ve las localidades también la ve rechazada: el chequeo cuenta toda la empresa', async () => {
+    const limitado = await usuarioLimitado('Cambia');
+    expect((await limitado.get(SALDOS)).estado).toBe(403);
+
+    const respuesta = await limitado.put(`/api/empresas/${cuenta.empresaId}/carga-inicial`, {
+      fechaDeInicio: '2025-06-02',
+    });
+
+    expect(respuesta.estado).toBe(422);
+    expect(respuesta.cuerpo.error.codigo).toBe('saldo_inicial_con_relacion_posterior');
+  });
+
+  it('quien no ve las localidades vuelve a fechar el corte de todos los saldos', async () => {
+    const limitado = await usuarioLimitado('Mueve');
+
+    const respuesta = await limitado.put(`/api/empresas/${cuenta.empresaId}/carga-inicial`, {
+      fechaDeInicio: '2026-03-15',
+    });
+
+    expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(200);
+    expect((await cuenta.propietario.get(`${SALDOS}/${saldoId}`)).cuerpo.fechaDeCorte).toBe('2026-03-14');
+    const devuelta = await cuenta.propietario.put(`/api/empresas/${cuenta.empresaId}/carga-inicial`, {
+      fechaDeInicio: '2026-03-01',
+    });
+    expect(devuelta.estado).toBe(200);
+    expect((await cuenta.propietario.get(`${SALDOS}/${saldoId}`)).cuerpo.fechaDeCorte).toBe('2026-02-28');
   });
 });
 
@@ -177,15 +213,28 @@ describe('Excel', () => {
 });
 
 describe('revisión del cierre de la carga', () => {
-  it('avisa de quien ya trabajaba al corte y no tiene saldo, y da las provisiones', async () => {
+  it('avisa de quien ya trabajaba al corte y no tiene saldo, y cuenta los saldos sin cifras de dinero', async () => {
     const sinSaldo = await darDeAlta('2025-01-06');
 
     const revision = (await cuenta.propietario.get(rutaDeCarga('revision-de-cierre'))).cuerpo;
 
     const modulo = revision.modulos.find((m: { nombreDelModulo: string }) => m.nombreDelModulo === 'Planilla');
     expect(modulo.hallazgos.map((h: { registro: { id: string } }) => h.registro.id)).toEqual([sinSaldo.id]);
-    expect(modulo.cifras.find((c: { clave: string }) => c.clave === 'provision_aguinaldo').valor).toBe('1400.00');
+    expect(modulo.cifras).toEqual([expect.objectContaining({ clave: 'saldos', tipo: 'cantidad', valor: '2' })]);
     expect(revision.pideMotivo).toBe(false);
+  });
+
+  it('quien no ve las localidades recibe las mismas cuentas, y a los que no ve sin nombre', async () => {
+    const limitado = await usuarioLimitado('Revisa');
+
+    const revision = (await limitado.get(rutaDeCarga('revision-de-cierre'))).cuerpo;
+
+    const modulo = revision.modulos.find((m: { nombreDelModulo: string }) => m.nombreDelModulo === 'Planilla');
+    expect(modulo.cifras).toEqual([expect.objectContaining({ clave: 'saldos', valor: '2' })]);
+    expect(modulo.hallazgos).toEqual([
+      expect.objectContaining({ codigo: 'trabajadores_sin_saldo_inicial', registro: null }),
+    ]);
+    expect(JSON.stringify(modulo)).not.toMatch(/provision|isr_retenido/);
   });
 
   it('con la carga cerrada los saldos ya no se tocan', async () => {

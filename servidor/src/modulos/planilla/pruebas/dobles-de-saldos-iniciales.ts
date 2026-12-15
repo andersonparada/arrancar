@@ -87,6 +87,10 @@ export class SaldosInicialesEnMemoria implements RepositorioDeSaldosIniciales, C
       .map(({ id, nombre, codigo }) => ({ id, nombre, codigo }));
   }
 
+  async conteoDeLaRevision(): Promise<{ saldos: number; sinSaldo: number }> {
+    return { saldos: this.registros.size, sinSaldo: (await this.trabajadoresSinSaldo()).length };
+  }
+
   async saldosConRelacionDesde(fecha: string): Promise<number> {
     const desde = new Map(this.personas.map((persona) => [persona.id, persona.fechaDeInicio]));
     return [...this.registros.values()].filter((saldo) => (desde.get(saldo.instantanea().trabajadorId) ?? '') >= fecha)

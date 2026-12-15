@@ -24,7 +24,7 @@ export interface RepositorioDeSaldosIniciales {
   agregar(saldo: SaldoInicial): Promise<void>;
   guardar(saldo: SaldoInicial): Promise<void>;
   eliminar(saldo: SaldoInicial): Promise<void>;
-  /** Pone el día de corte nuevo a todos los saldos (la fecha de inicio de la empresa cambió). */
+  /** Pone el día de corte nuevo a todos los saldos de la empresa, los vea o no el usuario (la fecha de inicio cambió). */
   reubicar(fechaDeCorte: string): Promise<void>;
 }
 
@@ -41,8 +41,13 @@ export interface ConsultasDeSaldosIniciales {
    * @throws RecursoNoEncontrado si la persona no existe o el usuario no la ve.
    */
   relacionAnteriorAlCorte(trabajadorId: string, fechaDeCorte: string): Promise<RelacionAnteriorAlCorte | null>;
-  /** Las personas con relación iniciada al corte o antes, vigente en él, sin saldo inicial. */
+  /**
+   * Cuántos saldos hay y cuántas relaciones vigentes al corte no tienen, **de toda la empresa** (sin el alcance del
+   * usuario: solo conteos, nunca datos de nadie).
+   */
+  conteoDeLaRevision(fechaDeCorte: string): Promise<{ saldos: number; sinSaldo: number }>;
+  /** Las personas con relación iniciada al corte o antes, vigente en él, sin saldo inicial; solo las que el usuario ve. */
   trabajadoresSinSaldo(fechaDeCorte: string): Promise<TrabajadorParaSaldo[]>;
-  /** ¿Cuántos saldos son de relaciones iniciadas desde la fecha (la fecha de inicio propuesta)? */
+  /** ¿Cuántos saldos de toda la empresa son de relaciones iniciadas desde la fecha (la de inicio propuesta)? Sin alcance. */
   saldosConRelacionDesde(fecha: string): Promise<number>;
 }

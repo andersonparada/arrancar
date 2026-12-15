@@ -76,13 +76,19 @@ export class ConsultasDeSaldosInicialesDrizzle implements ConsultasDeSaldosInici
       .orderBy(asc(terceros.nombreMostrar));
   }
 
+  /** Cuenta con funciones de la base que ven toda la empresa y no devuelven más que números. */
   async saldosConRelacionDesde(fecha: string): Promise<number> {
-    const [fila] = await transaccionEnCurso()
-      .select({ cantidad: sql<number>`count(*)::int` })
-      .from(saldosIniciales)
-      .innerJoin(relacionesLaborales, eq(relacionesLaborales.id, saldosIniciales.relacionId))
-      .where(gte(relacionesLaborales.fechaDeInicio, fecha));
-    return fila?.cantidad ?? 0;
+    const { rows } = await transaccionEnCurso().execute<{ n: number }>(
+      sql`select planilla.contar_saldos_iniciales_desde(${fecha}::date) as n`,
+    );
+    return rows[0]!.n;
+  }
+
+  async conteoDeLaRevision(corte: string): Promise<{ saldos: number; sinSaldo: number }> {
+    const { rows } = await transaccionEnCurso().execute<{ saldos: number; sin_saldo: number }>(
+      sql`select * from planilla.contar_saldos_y_faltantes(${corte}::date)`,
+    );
+    return { saldos: rows[0]!.saldos, sinSaldo: rows[0]!.sin_saldo };
   }
 
   private consulta() {

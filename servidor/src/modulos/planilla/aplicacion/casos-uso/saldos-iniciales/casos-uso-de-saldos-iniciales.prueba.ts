@@ -174,7 +174,7 @@ describe('corregir y eliminar', () => {
 });
 
 describe('revisión del cierre de la carga', () => {
-  it('avisa de quien ya trabajaba al corte y no tiene saldo, y suma las provisiones', async () => {
+  it('avisa de quien ya trabajaba al corte y no tiene saldo, y cuenta los saldos sin cifras de dinero', async () => {
     await casos.crear.ejecutar(operador, solicitud());
 
     const revision = await casos.revisar.ejecutar(operador, { fechaDeInicio: '2026-03-01' });
@@ -183,7 +183,7 @@ describe('revisión del cierre de la carga', () => {
     expect(revision.hallazgos.map(({ codigo, mensaje }) => [codigo, mensaje.includes('Luis Gómez')])).toEqual([
       ['trabajador_sin_saldo_inicial', true],
     ]);
-    expect(revision.cifras.find(({ clave }) => clave === 'provision_aguinaldo')?.valor).toBe('1000.00');
+    expect(revision.cifras).toEqual([expect.objectContaining({ clave: 'saldos', tipo: 'cantidad', valor: '1' })]);
   });
 });
 

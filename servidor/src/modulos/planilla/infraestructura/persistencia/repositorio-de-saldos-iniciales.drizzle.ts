@@ -1,4 +1,4 @@
-import { eq } from 'drizzle-orm';
+import { eq, sql } from 'drizzle-orm';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type { RepositorioDeSaldosIniciales } from '../../aplicacion/puertos/puertos-de-saldos-iniciales.js';
 import type { SaldoInicial, SaldoInicialId } from '../../dominio/saldo-inicial.js';
@@ -37,6 +37,6 @@ export class RepositorioDeSaldosInicialesDrizzle implements RepositorioDeSaldosI
   }
 
   async reubicar(fechaDeCorte: string): Promise<void> {
-    await transaccionEnCurso().update(saldosIniciales).set({ fechaDeCorte });
+    await transaccionEnCurso().execute(sql`select planilla.reubicar_saldos_iniciales(${fechaDeCorte}::date)`);
   }
 }

@@ -8,7 +8,7 @@ type Lectura = Pick<DependenciasDeSaldosIniciales, 'unidadDeTrabajo' | 'consulta
 
 /**
  * La revisión de Planilla al cerrar la carga inicial (EM-2): avisa de las personas que ya trabajaban al corte y no
- * tienen saldo inicial, y da las cifras de las provisiones. Empresas junta las revisiones de los módulos activos.
+ * tienen saldo inicial, y cuenta los saldos de toda la empresa, sin dinero. Empresas junta las revisiones de los módulos activos.
  */
 export class RevisarCierreDeCargaEnPlanilla {
   constructor(private readonly dependencias: Lectura) {}
@@ -17,7 +17,11 @@ export class RevisarCierreDeCargaEnPlanilla {
     const { unidadDeTrabajo, consultas } = this.dependencias;
     const corte = fechaDeCorteDe(fechaDeInicio);
     return unidadDeTrabajo.ejecutar(operador, async () =>
-      revisionDeCierreDePlanilla(await consultas.listar(), await consultas.trabajadoresSinSaldo(corte), corte),
+      revisionDeCierreDePlanilla(
+        await consultas.conteoDeLaRevision(corte),
+        await consultas.trabajadoresSinSaldo(corte),
+        corte,
+      ),
     );
   }
 }

@@ -1500,7 +1500,7 @@ Componentes: `CamposDePuesto`, `CamposDeCuadrilla`, `VentanaDeAplicarPuesto` [§
 | **PL-GA** [§21.8] | Integración con Ganadería: traer días de los trabajadores y cuadrillas de las jornadas (`ganaderia.jornales_del_periodo`), costo a `mano_de_obra_por_asignar` con llave de localidad hasta GA-2 | backend | PL-6, GAN-4 con la adenda | — |
 | **PL-12** | Reportes de §13 (fase 1, con los de §21 **y «Sueldos no deducibles por falta de planilla del IGSS»** [§22]) y su exportación | backend | PL-10 | — |
 | PL-12c | Pantallas de reportes | frontend | PL-12 | — |
-| **PL-13** | Saldos iniciales (Excel) y respuesta a la carga inicial. **Servidor y cliente hechos (2026-12-14), ver §27 y §28** | backend + frontend | PL-3 | — |
+| **PL-13** | Saldos iniciales (Excel) y respuesta a la carga inicial. **Servidor y cliente hechos (2026-12-14), ver §27 y §28; corregido tras la revisión de Opus (alcance de la fecha y de la revisión, llaves compuestas).** Pendiente: confirmar con `seguridad` y el contador que la revisión del cierre no lleve cifras de dinero, y que PL-CT pase las provisiones a Contabilidad | backend + frontend | PL-3 | — |
 | PL-QA | Punta a punta: conceptos con un bono propio ajustado → **puestos «Secretaria» (sueldo mensual) y «Cortador» (jornal y destajo semanal)** → trabajador afiliado, uno sin IGSS, un jornalero **dado de alta solo con su nombre** y una **cuadrilla de corte** → **cambiar el puesto y aplicarlo a una condición** → planilla semanal con asistencia del celular → calcular → aprobar con otra persona → pagar por transferencia y por retiro → declaración del mes → partida → costo en un ciclo | pruebas-qa | todo lo anterior | — |
 | PL-20 a PL-25 (fase 2) | Aguinaldo y bono 14 · vacaciones · finiquito · ISR por proyección (con el texto del Decreto 13-2026) · archivos del IGSS y del MINTRAB · Ganadería en GA-2 | varios | fase 1 | diseño de cada uno |
 
@@ -3528,7 +3528,7 @@ Saldos iniciales de planilla (§5.22, §8, §23.5 y §23.7.5) y la respuesta de 
   privilegios en `restricciones-de-planilla.ts`.
 - **`fecha_de_corte`** no se escribe: es el día anterior a la fecha de inicio de la empresa (como en Activos fijos). Si la fecha de
   inicio cambia, Planilla escucha `empresas.fecha_de_inicio_por_cambiar`: la rechaza (`saldo_inicial_con_relacion_posterior`) si algún
-  saldo es de una relación iniciada desde la fecha nueva, y si no, vuelve a fechar los saldos que el usuario ve.
+  saldo es de una relación iniciada desde la fecha nueva, y si no, vuelve a fechar **todos** los saldos de la empresa (ver la corrección de la revisión de Opus, abajo).
 - **Rutas** (`/planilla/saldos-iniciales`): `GET` lista y `GET /:id`, `POST` (cargar), `PUT /:id` (corregir montos), `DELETE /:id`,
   `GET /exportar`, `GET /plantilla`, `POST /importar?ensayo=`. Permisos `planilla.saldos-iniciales.ver`, `.crear`, `.editar`,
   `.eliminar`, `.importar` y `.exportar` (**además** `planilla.montos.ver` en todas, porque todo el recurso es dinero; sin él, 403, y la
@@ -3542,8 +3542,8 @@ Saldos iniciales de planilla (§5.22, §8, §23.5 y §23.7.5) y la respuesta de 
 - **Excel «Saldos iniciales de planilla»**: columna «Trabajador» (por nombre o por código) y una columna por monto; importar es
   todo o nada, con ensayo, y cada fila pasa por el mismo caso de uso que el formulario.
 - **Respuesta a `empresas.revisar_cierre_de_carga`**: resumen de saldos cargados, un aviso por cada persona (hasta 20, luego uno
-  general) con relación en curso al corte y sin saldo inicial, y las cifras de provisiones (aguinaldo, Bono 14, vacaciones e
-  indemnización) e ISR retenido. Todos son avisos: nunca piden motivo ni bloquean el cierre.
+  general) con relación en curso al corte y sin saldo inicial, y la cifra de cuántos saldos hay. Todos son avisos: nunca piden
+  motivo ni bloquean el cierre. **Sin cifras de dinero** (corrección de la revisión de Opus, abajo).
 - **Código**: `dominio/saldo-inicial.ts` (entidad `SaldoInicial`, `fechaDeCorteDe`) y `errores-de-saldo-inicial.ts`; casos de uso en
   `aplicacion/casos-uso/saldos-iniciales/`; puertos en `aplicacion/puertos/puertos-de-saldos-iniciales.ts`; infraestructura
   `consultas-de-saldos-iniciales.drizzle.ts`, `repositorio-de-saldos-iniciales.drizzle.ts` y `carga-inicial-en-mediador.ts`; composición
@@ -3557,9 +3557,26 @@ Saldos iniciales de planilla (§5.22, §8, §23.5 y §23.7.5) y la respuesta de 
 - **Pendiente**: (1) el finiquito (PL-FT) debe leer estos saldos para la parte anterior al corte (§23.4.3) y emitir
   `sin_historial_completo` cuando falten; (2) las provisiones al corte pasan a Contabilidad como `saldos_de_auxiliares` contra el
   puente de apertura en PL-CT (hoy solo se guardan y se suman en la revisión); (3) la eliminación de un trabajador borra en
-  cascada su saldo inicial sin entrada propia en la auditoría (queda la del trabajador); (4) si el usuario que cambia la fecha de
-  inicio de la empresa no ve todas las localidades, los saldos de las que no ve conservan el corte anterior; (5) no hay migración de
+  cascada su saldo inicial sin entrada propia en la auditoría (queda la del trabajador); (4) resuelto en la corrección de la revisión de Opus (abajo); (5) no hay migración de
   permisos porque los seis permisos son nuevos; (6) revisión de `seguridad` del paso (RLS y exportación con montos).
+
+**Corrección de la revisión de Opus (2026-12-14)**, migraciones `0024_llaves_de_la_copia_de_saldos` y `0025_funciones_de_saldos_iniciales`:
+
+- **Fecha de inicio sin alcance**: tres funciones `security definer` (`planilla.contar_saldos_iniciales_desde`,
+  `contar_saldos_y_faltantes` y `reubicar_saldos_iniciales`; sin `execute` para `public`, solo la empresa de la transacción,
+  como `inventarios.reubicar_saldos_iniciales`) cuentan y vuelven a fechar los saldos de **toda** la empresa, vea o no el usuario
+  todas las localidades y grupos, y no devuelven montos ni nombres. Prueba de API con un usuario sin alcance (rechaza y mueve).
+- **Revisión del cierre**: los conteos (saldos y personas sin saldo) vienen de toda la empresa. Las personas se nombran solo si el
+  usuario las ve; las que no ve entran en el aviso general «N personas más» sin nombre. **La revisión ya no lleva provisiones ni
+  ISR**: el `Operador` no trae permisos y Empresas guarda las cifras en sus cierres, donde las ve quien tenga
+  `empresas.carga-inicial.cerrar` o `.ver-cierres` sin `planilla.montos.ver`; con una sola persona, la provisión revela su salario
+  (S6). Decisión del programador por lo más simple que respeta S6, **pendiente de confirmar con `seguridad` y el contador**; las
+  provisiones llegarán a Contabilidad en PL-CT, desde Planilla y no desde la revisión (pendiente en PL-CT).
+- **Llaves compuestas [S4]**: `saldos_iniciales_relacion_fk` `(relacion_id, empresa_id, trabajador_id, localidad_id)` y
+  `saldos_iniciales_relacion_grupo_fk` `(relacion_id, empresa_id, grupo_de_pago_id)` hacia `relaciones_laborales` (con dos únicos
+  nuevos en ella), ambas `on update cascade` y `on delete cascade`: la base no deja desviar persona, localidad ni grupo, y al
+  mover la relación la copia la sigue. Límite conocido: el grupo es opcional y una llave con columna nula no se revisa, así que
+  un saldo con grupo nulo bajo una relación con grupo solo lo evita el repositorio (`ubicarTodasDe`, que sigue copiándolo).
 
 ## 28. PL-13 programado, cliente (2026-12-14)
 

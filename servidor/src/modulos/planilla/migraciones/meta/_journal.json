@@ -169,6 +169,20 @@
       "when": 1797293605030,
       "tag": "0023_saldos_iniciales",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1797302914188,
+      "tag": "0024_llaves_de_la_copia_de_saldos",
+      "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1797302920068,
+      "tag": "0025_funciones_de_saldos_iniciales",
+      "breakpoints": true
     }
   ]
 }
