@@ -1,0 +1,64 @@
+<script setup lang="ts">
+import { computed } from 'vue';
+import { CalendarX, Grid3x3, X } from 'lucide-vue-next';
+import { RouterLink } from 'vue-router';
+import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
+import EstadoVacio from '@/modulos/core/componentes/EstadoVacio.vue';
+import { formatearCantidad, formatearFecha, formatearMonto } from '@/modulos/core/utilidades/formato';
+import { novedadesVigentes, textoDeNovedad } from '../../composables/novedades/texto-de-novedad';
+import type { Novedad } from '../../servicios/novedades.api';
+
+/** Las novedades del período: lo que se capturó de cada persona. En borrador se capturan en la grilla y se anulan una a una. */
+const props = defineProps<{
+  planillaId: string;
+  novedades: Novedad[];
+  nombreDeLaPersona: (trabajadorId: string) => string;
+  puedeCapturar: boolean;
+  puedeAnular: boolean;
+}>();
+const emit = defineEmits<{ anular: [novedad: Novedad] }>();
+
+const vigentes = computed(() => novedadesVigentes(props.novedades, props.nombreDeLaPersona));
+const cifra = (valor: string | null): string => (valor === null ? '' : formatearCantidad(valor));
+</script>
+
+<template>
+  <div class="space-y-3">
+    <RouterLink
+      v-if="puedeCapturar"
+      :to="{ name: 'planilla.planillas.novedades', params: { planillaId } }"
+      class="inline-flex items-center gap-2 rounded-lg bg-campo-700 px-4 py-2.5 text-sm font-medium text-white hover:bg-campo-800 dark:bg-campo-600"
+    >
+      <Grid3x3 class="size-4" aria-hidden="true" />
+      Capturar novedades
+    </RouterLink>
+    <EstadoVacio
+      v-if="!vigentes.length"
+      :icono="CalendarX"
+      titulo="Sin novedades en este período"
+      descripcion="Un sueldo fijo no necesita novedades. Para jornales, horas extra, destajos o faltas, capture lo que pasó en cada día."
+    />
+    <ul
+      v-else
+      class="divide-y divide-tierra-100 rounded-2xl bg-white ring-1 ring-tierra-200/70 dark:divide-tierra-700 dark:bg-tierra-800/60 dark:ring-tierra-700"
+    >
+      <li v-for="novedad in vigentes" :key="novedad.id" class="flex items-center gap-3 p-3 text-sm">
+        <span class="w-20 shrink-0 text-tierra-500">{{ formatearFecha(novedad.fecha) }}</span>
+        <span class="min-w-0 flex-1">
+          <span class="block truncate font-medium">{{ nombreDeLaPersona(novedad.trabajadorId) }}</span>
+          <span class="block text-tierra-600 dark:text-tierra-300">
+            {{ textoDeNovedad(novedad, novedad.clase === 'monto' ? formatearMonto : cifra) }}
+          </span>
+        </span>
+        <BotonBase
+          v-if="puedeAnular"
+          variante="fantasma"
+          pequeno
+          :icono="X"
+          :aria-label="`Anular la novedad de ${nombreDeLaPersona(novedad.trabajadorId)} del ${formatearFecha(novedad.fecha)}`"
+          @click="emit('anular', novedad)"
+        />
+      </li>
+    </ul>
+  </div>
+</template>

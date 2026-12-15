@@ -57,6 +57,8 @@ export interface Trabajador {
   datosIncompletos: boolean;
   incompletoDesde: string | null;
   activo: boolean;
+  /** Cómo se le paga según su condición de hoy; `null` sin relación vigente. De él depende si se le anotan días. */
+  tipoDePagoActual?: TipoDePago | null;
 }
 
 /** Lo que se escribe de una relación laboral. */

@@ -1,5 +1,6 @@
 import { Briefcase, Building2, FileSpreadsheet, ListChecks, UserRound, Users, UsersRound } from 'lucide-vue-next';
 import type { DefinicionModuloCliente } from '@/modulos/core/tipos';
+import { ENTRADAS_DE_OPERACION, RUTAS_DE_OPERACION } from './operacion-del-modulo';
 import { RUTAS_DE_SOPORTE } from './soporte-del-modulo';
 import { NOMBRE_PLANILLA, VENTANAS_PLANILLA } from './textos';
 // generador: importaciones
@@ -104,6 +105,7 @@ export const moduloPlanilla: DefinicionModuloCliente = {
       component: () => import('./paginas/ReporteDePlanillaDelPeriodo.vue'),
       meta: { permiso: 'planilla.planillas.ver', titulo: VENTANAS_PLANILLA.reporteDePlanilla.titulo },
     },
+    ...RUTAS_DE_OPERACION,
     // generador: rutas
   ],
   menu: [
@@ -154,6 +156,7 @@ export const moduloPlanilla: DefinicionModuloCliente = {
           seccion: 'reportes',
           permiso: 'planilla.planillas.ver',
         },
+        ...ENTRADAS_DE_OPERACION,
         // generador: menu
       ],
     },
