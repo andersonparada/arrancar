@@ -28,11 +28,12 @@ export const COSECHAS_APARTE: readonly DefinicionConfiguracion[] = [
   definirConfiguracion({
     clave: 'cultivos.cosechas.subproducto_tras_cierre',
     descripcion:
-      'Subproducto que llega con el ciclo ya cerrado: «rechazar» (reabra el ciclo o regístrelo como entrada en Inventarios). La opción «otros_ingresos» se habilitará cuando el contador defina su contrapartida y su tratamiento en el ISR.',
+      'Subproducto que llega con el ciclo ya cerrado: «rechazar» (véndalo directo en Ventas como otro ingreso, o regístrelo como entrada en Inventarios a costo cero). La opción «otros_ingresos» se habilitará cuando el contador defina su contrapartida y su tratamiento en el ISR.',
     esquema: z.enum(['rechazar']),
     predeterminado: 'rechazar',
     niveles: ['cuenta', 'empresa'],
     auditada: true,
+    publica: true,
   }),
   definirConfiguracion({
     clave: 'cultivos.cosechas.umbral_subproducto_importante',

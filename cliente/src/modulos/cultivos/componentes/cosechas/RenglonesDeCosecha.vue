@@ -18,7 +18,6 @@ defineProps<{
   vistas: Map<number, VistaDeMedicion | null>;
   errores: Record<string, string>;
   hayCiclo: boolean;
-  sinPermiso: boolean;
 }>();
 const emit = defineEmits<{ agregarProducto: []; agregarCalidad: [clave: number]; quitar: [clave: number] }>();
 const renglones = defineModel<RenglonEnEdicion[]>({ required: true });
@@ -33,9 +32,6 @@ const campo = (indice: number, nombre: string): string => `renglones.${indice}.$
       Productos cosechados<span class="text-red-600" aria-hidden="true"> *</span>
     </legend>
     <p v-if="!hayCiclo" class="text-sm text-tierra-500">Elija primero el ciclo para ver qué productos da.</p>
-    <p v-else-if="sinPermiso" class="text-sm text-amber-800 dark:text-amber-300" role="status">
-      Su usuario no puede ver los ciclos o los cultivos, así que no se pueden ofrecer los productos. Pida ese permiso.
-    </p>
     <p v-else-if="productos.length < 2" class="text-sm text-amber-800 dark:text-amber-300" role="status">
       Este cultivo no tiene productos para este destino. Agréguelos en la ficha del cultivo, en Productos.
     </p>

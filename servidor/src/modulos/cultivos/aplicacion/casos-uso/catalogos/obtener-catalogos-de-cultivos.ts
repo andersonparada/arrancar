@@ -1,8 +1,10 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { UnidadDeTrabajo } from '../../../../core/compartido/aplicacion/unidad-de-trabajo.js';
-import type { CatalogosDeCultivosDto, CicloParaLaborDto } from '../../dto/catalogos.dto.js';
+import type { CatalogosDeCultivosDto, CicloParaLaborDto, ProductosDeCicloDto } from '../../dto/catalogos.dto.js';
 import type { ConsultasCiclos } from '../../puertos/repositorio-ciclos.js';
+import type { ProductoDeCultivoDto } from '../../dto/producto-de-cultivo.dto.js';
 import type { CicloDto } from '../../dto/ciclo.dto.js';
+import type { ConsultasDeProductosDeCultivo } from '../../puertos/productos-de-cultivo.js';
 import type { ConsultasCultivos } from '../../puertos/consultas-cultivos.js';
 import type { ConsultasDeReferenciasDeSiembra } from '../../puertos/consultas-de-referencias-de-siembra.js';
 import type { ConsultasDestinos } from '../../puertos/consultas-destinos.js';
@@ -23,6 +25,8 @@ export interface ListasDeCultivosPedidas {
   labores: boolean;
   /** Quien asigna costos: localidades (la bolsa común), ciclos abiertos y rubros. */
   asignaciones: boolean;
+  /** Quien registra cosechas o pérdidas: ciclos en curso y sus productos, sin saldos ni costos. */
+  cosechas: boolean;
 }
 
 export interface DependenciasDeCatalogosDeCultivos {
@@ -35,6 +39,7 @@ export interface DependenciasDeCatalogosDeCultivos {
   rubros: ConsultasRubros;
   tiposDeLabor: ConsultasTiposDeLabor;
   ciclos: ConsultasCiclos;
+  productos: ConsultasDeProductosDeCultivo;
 }
 
 /** De cada ciclo abierto, solo lo que hace falta para elegirlo al registrar una labor. */
@@ -59,6 +64,20 @@ function paraLabor(todos: CicloDto[]): CicloParaLaborDto[] {
   );
 }
 
+/** Los productos del destino del ciclo (o sin destino), sin repetir artículo y sin precios ni costos. */
+function productosParaCosechar(productos: ProductoDeCultivoDto[], destinoId: string | null) {
+  const vistos = new Set<string>();
+  return productos
+    .filter((p) => p.destinoId === null || p.destinoId === destinoId)
+    .filter((p) => !vistos.has(p.articuloId) && !!vistos.add(p.articuloId))
+    .map(({ articuloId, articuloNombre, papel, mermaNormalPct }) => ({
+      articuloId,
+      articuloNombre,
+      papel,
+      mermaNormalPct,
+    }));
+}
+
 /** Qué lista se entrega a quien pidió cada grupo: las labores comparten localidades, ciclos abiertos y tipos de labor. */
 function listasQueSeEntregan({
   siembras,
@@ -66,11 +85,13 @@ function listasQueSeEntregan({
   presupuesto,
   labores,
   asignaciones,
+  cosechas,
 }: ListasDeCultivosPedidas) {
   return {
     localidades: siembras || labores || asignaciones,
     parcelas: altaDeSiembras,
-    ciclosParaLabor: labores || asignaciones,
+    ciclosParaLabor: labores || asignaciones || cosechas,
+    productosDeCiclos: cosechas,
     cultivos: siembras,
     variedades: siembras,
     destinos: altaDeSiembras,
@@ -88,20 +109,45 @@ export class ObtenerCatalogosDeCultivos {
     const lista = listasQueSeEntregan(pedidas);
     return d.unidadDeTrabajo.ejecutar(operador, async () => {
       await d.siembra.ejecutar(operador);
+      const abiertos = lista.ciclosParaLabor ? await d.ciclos.listar({}) : [];
       return {
-        localidades: lista.localidades ? await d.referencias.localidades() : [],
-        parcelas: lista.parcelas ? await d.referencias.parcelas() : [],
-        cultivos: lista.cultivos ? await d.cultivos.listar() : [],
-        variedades: lista.variedades ? await d.variedades.listarTodas() : [],
-        destinos: lista.destinos ? await d.destinos.listar() : [],
-        rubros: lista.rubros ? await d.rubros.listar() : [],
-        tiposDeLabor: lista.tiposDeLabor ? await d.tiposDeLabor.listar() : [],
-        ciclosParaLabor: await this.ciclosAbiertos(lista.ciclosParaLabor),
+        ...(await this.deReferencias(lista)),
+        ...(await this.deLosCiclos(abiertos, lista.productosDeCiclos)),
       };
     });
   }
 
-  private async ciclosAbiertos(pedidos: boolean): Promise<CicloParaLaborDto[]> {
-    return pedidos ? paraLabor(await this.dependencias.ciclos.listar({})) : [];
+  /** Las listas de referencias (localidades, parcelas y catálogos) que quien llama puede ver. */
+  private async deReferencias(lista: ReturnType<typeof listasQueSeEntregan>) {
+    const d = this.dependencias;
+    return {
+      localidades: lista.localidades ? await d.referencias.localidades() : [],
+      parcelas: lista.parcelas ? await d.referencias.parcelas() : [],
+      cultivos: lista.cultivos ? await d.cultivos.listar() : [],
+      variedades: lista.variedades ? await d.variedades.listarTodas() : [],
+      destinos: lista.destinos ? await d.destinos.listar() : [],
+      rubros: lista.rubros ? await d.rubros.listar() : [],
+      tiposDeLabor: lista.tiposDeLabor ? await d.tiposDeLabor.listar() : [],
+    };
+  }
+
+  /** Los ciclos abiertos para elegir y, si se piden, los productos de cada uno. */
+  private async deLosCiclos(abiertos: CicloDto[], conProductos: boolean) {
+    return {
+      ciclosParaLabor: paraLabor(abiertos),
+      productosDeCiclos: conProductos ? await this.productosDeCiclos(abiertos) : [],
+    };
+  }
+
+  /** Los productos de cada ciclo en curso; se piden una vez por cultivo. */
+  private async productosDeCiclos(ciclos: CicloDto[]): Promise<ProductosDeCicloDto[]> {
+    const enCurso = ciclos.filter(({ estado }) => estado === 'en_curso');
+    const porCultivo = new Map<string, Awaited<ReturnType<ConsultasDeProductosDeCultivo['listar']>>>();
+    for (const { cultivoId } of enCurso)
+      if (!porCultivo.has(cultivoId)) porCultivo.set(cultivoId, await this.dependencias.productos.listar(cultivoId));
+    return enCurso.map(({ id, cultivoId, destinoId }) => ({
+      cicloId: id,
+      productos: productosParaCosechar(porCultivo.get(cultivoId) ?? [], destinoId),
+    }));
   }
 }

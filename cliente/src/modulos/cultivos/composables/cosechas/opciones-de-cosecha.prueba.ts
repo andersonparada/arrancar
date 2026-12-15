@@ -1,42 +1,21 @@
 import { describe, expect, it } from 'vitest';
-import type { ProductoDeCultivo } from '../../servicios/productos-de-cultivo.api';
+import type { ProductoParaCosechar } from '../../servicios/catalogos-de-cultivos.api';
 import {
   mermaPropuesta,
   opcionesDeCiclosParaCosecha,
   opcionesDeProductos,
   principalUnico,
-  productosDelDestino,
 } from './opciones-de-cosecha';
 
-const producto = (cambios: Partial<ProductoDeCultivo>): ProductoDeCultivo => ({
-  id: 'p',
+const producto = (cambios: Partial<ProductoParaCosechar>): ProductoParaCosechar => ({
   articuloId: 'a',
   articuloNombre: 'Maíz',
-  destinoId: null,
-  destinoNombre: null,
   papel: 'principal',
-  precioDeReferencia: null,
-  costosDeVentaEstimados: null,
-  cuentaEnProduccion: true,
   mermaNormalPct: null,
   ...cambios,
 });
 
 describe('opciones de la cosecha', () => {
-  it('solo ofrece los productos del destino del ciclo y los que no tienen destino', () => {
-    const lista = [
-      producto({ articuloId: 'a1' }),
-      producto({ articuloId: 'a2', destinoId: 'semilla' }),
-      producto({ articuloId: 'a3', destinoId: 'venta' }),
-    ];
-    expect(productosDelDestino(lista, 'venta').map(({ articuloId }) => articuloId)).toEqual(['a1', 'a3']);
-  });
-
-  it('no repite un artículo', () => {
-    const lista = [producto({ articuloId: 'a1' }), producto({ articuloId: 'a1', destinoId: 'venta' })];
-    expect(productosDelDestino(lista, 'venta')).toHaveLength(1);
-  });
-
   it('ordena los productos por nombre y dice su papel', () => {
     const opciones = opcionesDeProductos([
       producto({ articuloId: 'b', articuloNombre: 'Rastrojo', papel: 'subproducto' }),

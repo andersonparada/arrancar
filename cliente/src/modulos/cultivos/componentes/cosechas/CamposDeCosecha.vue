@@ -4,7 +4,7 @@ import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import { opcionesDeMetodo } from '../../composables/cosechas/opciones-de-cosecha';
 import type { usarRegistroDeCosecha } from '../../composables/cosechas/usar-registro-de-cosecha';
 import { hoyEnIso } from '../../composables/siembra/fechas';
-import AvisoDeCicloCerrado from './AvisoDeCicloCerrado.vue';
+import CicloCerradoEnCosecha from './CicloCerradoEnCosecha.vue';
 import RenglonesDeCosecha from './RenglonesDeCosecha.vue';
 
 /** Los campos de una cosecha, en una columna y en el orden en que se piensan: ciclo, fecha, bodega, productos. */
@@ -23,6 +23,7 @@ const metodos = opcionesDeMetodo();
       :error="errores.cicloId"
       requerido
     />
+    <CicloCerradoEnCosecha :forzar="registro.subproductoConCicloCerrado.value" />
     <CampoTexto v-model="edicion.fecha" etiqueta="Fecha" tipo="date" :maximo="hoy" requerido :error="errores.fecha" />
     <CampoSelector
       v-model="edicion.bodegaId"
@@ -38,12 +39,10 @@ const metodos = opcionesDeMetodo();
       :vistas="registro.vistas.value"
       :errores="errores"
       :hay-ciclo="!!edicion.cicloId"
-      :sin-permiso="registro.sinPermisoParaProductos"
       @agregar-producto="registro.agregarProducto"
       @agregar-calidad="registro.agregarCalidad"
       @quitar="registro.quitarRenglon"
     />
-    <AvisoDeCicloCerrado v-if="registro.subproductoConCicloCerrado.value" />
     <CampoTexto
       v-model="edicion.observaciones"
       etiqueta="Observaciones"

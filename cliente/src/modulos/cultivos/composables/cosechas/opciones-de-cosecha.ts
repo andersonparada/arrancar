@@ -1,7 +1,7 @@
 import { opcionesDeLista, type OpcionDeRegistro } from '@/modulos/core/utilidades/edicion';
-import type { CicloParaLabor } from '../../servicios/catalogos-de-cultivos.api';
+import type { CicloParaLabor, ProductoParaCosechar } from '../../servicios/catalogos-de-cultivos.api';
 import type { MetodoDeMedicion } from '../../servicios/cosechas.api';
-import type { PapelDeProducto, ProductoDeCultivo } from '../../servicios/productos-de-cultivo.api';
+import type { PapelDeProducto } from '../../servicios/productos-de-cultivo.api';
 import { METODOS_DE_MEDICION } from './medicion-de-cosecha';
 
 const porTexto = (a: OpcionDeRegistro, b: OpcionDeRegistro): number => a.texto.localeCompare(b.texto, 'es');
@@ -24,16 +24,8 @@ export function opcionesDeCiclosParaCosecha(ciclos: CicloParaLabor[]): OpcionDeR
   ];
 }
 
-/** Los productos del cultivo que el ciclo da: los de su destino y los que no tienen destino, sin repetir el artículo. */
-export function productosDelDestino(productos: ProductoDeCultivo[], destinoId: string | null): ProductoDeCultivo[] {
-  const vistos = new Set<string>();
-  return productos
-    .filter((producto) => producto.destinoId === null || producto.destinoId === destinoId)
-    .filter((producto) => !vistos.has(producto.articuloId) && !!vistos.add(producto.articuloId));
-}
-
 /** Los productos que se pueden cosechar, por nombre, con su papel a la vista. */
-export function opcionesDeProductos(productos: ProductoDeCultivo[]): OpcionDeRegistro[] {
+export function opcionesDeProductos(productos: ProductoParaCosechar[]): OpcionDeRegistro[] {
   return [
     { valor: null, texto: 'Elija el producto' },
     ...productos
@@ -46,11 +38,11 @@ export function opcionesDeProductos(productos: ProductoDeCultivo[]): OpcionDeReg
 }
 
 /** El producto que se propone al abrir: el principal, si el cultivo tiene uno solo en ese destino. */
-export function principalUnico(productos: ProductoDeCultivo[]): ProductoDeCultivo | null {
+export function principalUnico(productos: ProductoParaCosechar[]): ProductoParaCosechar | null {
   const principales = productos.filter(({ papel }) => papel === 'principal');
   return principales.length === 1 ? (principales[0] ?? null) : null;
 }
 
 /** La merma normal que el cultivo da a un producto, para proponerla al elegirlo; vacío si no tiene. */
-export const mermaPropuesta = (productos: ProductoDeCultivo[], articuloId: string | null): string =>
+export const mermaPropuesta = (productos: ProductoParaCosechar[], articuloId: string | null): string =>
   productos.find((producto) => producto.articuloId === articuloId)?.mermaNormalPct ?? '';

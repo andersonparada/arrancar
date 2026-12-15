@@ -30,6 +30,20 @@ export interface CicloParaLaborDto {
   parcelas: Array<{ parcelaId: string; parcelaCodigo: string; parcelaNombre: string }>;
 }
 
+/** Un producto que un ciclo puede cosechar, sin precios ni costos: lo que ve quien pesa. */
+export interface ProductoParaCosecharDto {
+  articuloId: string;
+  articuloNombre: string;
+  papel: 'principal' | 'coproducto' | 'subproducto';
+  mermaNormalPct: string | null;
+}
+
+/** Los productos que da el cultivo de un ciclo en curso, en el destino del ciclo o sin destino, sin repetir artículo. */
+export interface ProductosDeCicloDto {
+  cicloId: string;
+  productos: ProductoParaCosecharDto[];
+}
+
 /**
  * Lo que las ventanas de Cultivos ofrecen para elegir sin pedir los permisos de Parcelas ni de los catálogos de
  * Cultivos; lo que quien llama no necesita va vacío.
@@ -44,4 +58,6 @@ export interface CatalogosDeCultivosDto {
   tiposDeLabor: TipoDeLaborDto[];
   /** Los ciclos abiertos de las localidades del usuario, solo para quien ve o registra labores. */
   ciclosParaLabor: CicloParaLaborDto[];
+  /** Los productos de cada ciclo en curso, solo para quien registra cosechas o pérdidas. */
+  productosDeCiclos: ProductosDeCicloDto[];
 }

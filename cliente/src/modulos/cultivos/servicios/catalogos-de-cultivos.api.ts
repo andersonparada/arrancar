@@ -16,6 +16,20 @@ export interface CicloParaLabor {
   parcelas: Array<{ parcelaId: string; parcelaCodigo: string; parcelaNombre: string }>;
 }
 
+/** Un producto que un ciclo puede cosechar, sin precios ni costos. */
+export interface ProductoParaCosechar {
+  articuloId: string;
+  articuloNombre: string;
+  papel: 'principal' | 'coproducto' | 'subproducto';
+  mermaNormalPct: string | null;
+}
+
+/** Los productos del ciclo en curso (de su destino o sin destino), ya sin repetir artículo. */
+export interface ProductosDeCiclo {
+  cicloId: string;
+  productos: ProductoParaCosechar[];
+}
+
 /** Lo que Cultivos ofrece para elegir; lo que el usuario no necesita según sus permisos llega vacío. */
 export interface CatalogosDeCultivos {
   localidades: LocalidadParaElegir[];
@@ -26,6 +40,8 @@ export interface CatalogosDeCultivos {
   rubros: Rubro[];
   tiposDeLabor: TipoDeLabor[];
   ciclosParaLabor: CicloParaLabor[];
+  /** Para quien registra cosechas o pérdidas: lo que pide su pantalla sin permisos de ciclos ni de cultivos. */
+  productosDeCiclos: ProductosDeCiclo[];
 }
 
 export class ApiCatalogosDeCultivos {

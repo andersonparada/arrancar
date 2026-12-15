@@ -38,6 +38,9 @@ const PERMISOS_DE_COSTOS = [
   'cultivos.cargos-por-depreciacion.crear',
 ];
 
+/** Quien pesa o anota pérdidas recibe solo los ciclos en curso y sus productos: no necesita ver ciclos ni costos. */
+const PERMISOS_DE_COSECHA = ['cultivos.cosechas.crear', 'cultivos.perdidas.crear'];
+
 const tieneAlguno = (solicitud: FastifyRequest, permisos: string[]) =>
   permisos.some((permiso) => solicitud.contexto?.permisos?.has(permiso));
 
@@ -59,6 +62,7 @@ export function rutasDeCatalogos(obtener: ObtenerCatalogosDeCultivos): FastifyPl
             tieneAlguno(solicitud, ['cultivos.ciclos.editar']) && tieneAlguno(solicitud, ['cultivos.costos.ver']),
           labores: tieneAlguno(solicitud, PERMISOS_DE_LABORES),
           asignaciones: tieneAlguno(solicitud, PERMISOS_DE_COSTOS),
+          cosechas: tieneAlguno(solicitud, PERMISOS_DE_COSECHA),
         };
         if (!Object.values(pedidas).some(Boolean)) throw new AccesoDenegado();
         return obtener.ejecutar(operadorDe(solicitud), pedidas);
