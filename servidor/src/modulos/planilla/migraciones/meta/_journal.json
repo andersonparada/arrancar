@@ -183,6 +183,13 @@
       "when": 1797302920068,
       "tag": "0025_funciones_de_saldos_iniciales",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1797310310114,
+      "tag": "0026_funciones_de_coherencia_de_la_carga",
+      "breakpoints": true
     }
   ]
 }

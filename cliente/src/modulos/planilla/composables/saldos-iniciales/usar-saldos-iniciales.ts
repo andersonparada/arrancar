@@ -7,6 +7,7 @@ import { apiCargaDeLaEmpresa, type CargaDeLaEmpresa } from '../../servicios/carg
 import { apiSaldosIniciales, type SaldoInicial } from '../../servicios/saldos-iniciales.api';
 import { estadoDeLaCarga, sePuedeCapturar } from './estado-de-la-carga';
 import { filtrarSaldos, mensajeDeEliminar } from './textos-de-saldos';
+import { usarTotalesDeSaldos } from './usar-totales-de-saldos';
 
 const SIN_SALDOS: SaldoInicial[] = [];
 
@@ -60,12 +61,18 @@ function usarListaYCarga() {
 
 /** La pantalla «Saldos iniciales» de Planilla: lo cargado por persona y qué se puede hacer según la carga de la empresa. */
 export function usarSaldosIniciales() {
-  const { carga, datos, cargando, cargar } = usarListaYCarga();
+  const { carga, datos, cargando, cargar: cargarLista } = usarListaYCarga();
+  const { totales, recargarTotales, exportarTotales } = usarTotalesDeSaldos();
+  const cargar = async (): Promise<void> => {
+    await Promise.all([cargarLista(), recargarTotales()]);
+  };
   const busqueda = ref('');
   const estado = computed(() => estadoDeLaCarga(carga.value));
 
   return {
     saldos: datos,
+    totales,
+    exportarTotales,
     cargando,
     recargar: cargar,
     busqueda,

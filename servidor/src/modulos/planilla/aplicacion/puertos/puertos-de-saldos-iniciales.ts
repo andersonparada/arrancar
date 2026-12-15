@@ -1,6 +1,13 @@
 import type { Operador } from '../../../core/compartido/aplicacion/operador.js';
 import type { SaldoInicial, SaldoInicialId } from '../../dominio/saldo-inicial.js';
-import type { RelacionAnteriorAlCorte, SaldoInicialDto, TrabajadorParaSaldo } from '../dto/saldo-inicial.dto.js';
+import type { ContextoEmpresa } from '../../../core/compartido/aplicacion/contexto-empresa.js';
+import type { BanderasDeSaldo } from '../../dominio/coherencia-de-la-carga.js';
+import type {
+  RelacionAnteriorAlCorte,
+  SaldoInicialDto,
+  TotalesDeProvisiones,
+  TrabajadorParaSaldo,
+} from '../dto/saldo-inicial.dto.js';
 
 /** La fecha de inicio de la empresa y si su carga inicial ya se cerró (`null` si todavía no tiene fecha). */
 export interface EstadoDeLaCarga {
@@ -14,6 +21,18 @@ export interface EstadoDeLaCarga {
  */
 export interface CargaInicial {
   obtener(operador: Operador): Promise<EstadoDeLaCarga>;
+}
+
+/** Los ajustes de la carga inicial que lee la revisión del cierre (`planilla.carga_inicial.*` y la política de indemnización). */
+export interface AjustesDeLaCarga {
+  politicaDeIndemnizacion: 'ninguna' | 'fiscal';
+  montosEnRevision: 'ninguno' | 'totales';
+  topeDeDiasDeVacaciones: number;
+}
+
+/** De dónde salen los ajustes de la carga: la configuración de la empresa. */
+export interface ConfiguracionDeLaCarga {
+  leer(contexto: ContextoEmpresa): Promise<AjustesDeLaCarga>;
 }
 
 /** Guarda y recupera los saldos iniciales para modificarlos. La seguridad por empresa y alcance (RLS) limita lo que se ve. */
@@ -53,4 +72,15 @@ export interface ConsultasDeSaldosIniciales {
   trabajadoresSinSaldo(fechaDeCorte: string): Promise<TrabajadorParaSaldo[]>;
   /** ¿Cuántos saldos de toda la empresa son de relaciones iniciadas desde la fecha (la de inicio propuesta)? Sin alcance. */
   saldosConRelacionDesde(fecha: string): Promise<number>;
+  /**
+   * Una bandera por saldo de **toda la empresa** (sin el alcance del usuario): solo si cada cifra es o no cero, nunca el
+   * dinero. `topeDeDias` es el de las vacaciones pendientes que ya se consideran altas.
+   */
+  banderasDeLaRevision(fechaDeCorte: string, topeDeDias: number): Promise<BanderasDeSaldo[]>;
+  /** Las personas de la lista que el usuario ve, para nombrarlas en la revisión. */
+  trabajadoresPorId(ids: readonly string[]): Promise<TrabajadorParaSaldo[]>;
+  /** La suma de las provisiones de los saldos que el usuario ve. */
+  totalesVisibles(): Promise<TotalesDeProvisiones>;
+  /** La suma de las provisiones de **toda la empresa**, sin el alcance del usuario (una función de la base; sin nombres). */
+  totalesDeLaEmpresa(): Promise<TotalesDeProvisiones>;
 }

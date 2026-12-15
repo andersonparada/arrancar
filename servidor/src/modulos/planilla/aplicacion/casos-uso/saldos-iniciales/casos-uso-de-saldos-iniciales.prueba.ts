@@ -14,7 +14,11 @@ import {
   SaldosConRelacionPosterior,
   SinRelacionAnteriorAlCorte,
 } from '../../../dominio/errores-de-saldo-inicial.js';
-import { CargaInicialDePrueba, SaldosInicialesEnMemoria } from '../../../pruebas/dobles-de-saldos-iniciales.js';
+import {
+  CargaInicialDePrueba,
+  ConfiguracionDeLaCargaDePrueba,
+  SaldosInicialesEnMemoria,
+} from '../../../pruebas/dobles-de-saldos-iniciales.js';
 import type { SolicitudDeSaldoInicial } from '../../dto/saldo-inicial.dto.js';
 import {
   ListarPersonasParaSaldo,
@@ -71,6 +75,7 @@ function casosDeUso() {
     consultas: registros,
     auditoria,
     cargaInicial: carga,
+    configuracion: new ConfiguracionDeLaCargaDePrueba(),
   };
   return {
     listar: new ListarSaldosIniciales(dependencias),

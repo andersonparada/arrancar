@@ -1,16 +1,21 @@
 import { RecursoNoEncontrado } from '../../core/compartido/aplicacion/errores.js';
 import type { Operador } from '../../core/compartido/aplicacion/operador.js';
+import type { BanderasDeSaldo } from '../dominio/coherencia-de-la-carga.js';
 import type {
   RelacionAnteriorAlCorte,
   SaldoInicialDto,
+  TotalesDeProvisiones,
   TrabajadorParaSaldo,
 } from '../aplicacion/dto/saldo-inicial.dto.js';
 import type {
+  AjustesDeLaCarga,
   CargaInicial,
+  ConfiguracionDeLaCarga,
   ConsultasDeSaldosIniciales,
   EstadoDeLaCarga,
   RepositorioDeSaldosIniciales,
 } from '../aplicacion/puertos/puertos-de-saldos-iniciales.js';
+import { aCentavos, deCentavos } from '../../core/compartido/dominio/centavos.js';
 import type { SaldoInicial, SaldoInicialId } from '../dominio/saldo-inicial.js';
 
 /** La carga inicial que la prueba ajusta a su gusto. */
@@ -19,6 +24,21 @@ export class CargaInicialDePrueba implements CargaInicial {
 
   async obtener(_operador: Operador): Promise<EstadoDeLaCarga> {
     return this.estado;
+  }
+}
+
+/** Los ajustes de la carga que la prueba cambia a su gusto. */
+export class ConfiguracionDeLaCargaDePrueba implements ConfiguracionDeLaCarga {
+  constructor(
+    public ajustes: AjustesDeLaCarga = {
+      politicaDeIndemnizacion: 'fiscal',
+      montosEnRevision: 'ninguno',
+      topeDeDiasDeVacaciones: 30,
+    },
+  ) {}
+
+  async leer(): Promise<AjustesDeLaCarga> {
+    return this.ajustes;
   }
 }
 
@@ -95,6 +115,56 @@ export class SaldosInicialesEnMemoria implements RepositorioDeSaldosIniciales, C
     const desde = new Map(this.personas.map((persona) => [persona.id, persona.fechaDeInicio]));
     return [...this.registros.values()].filter((saldo) => (desde.get(saldo.instantanea().trabajadorId) ?? '') >= fecha)
       .length;
+  }
+
+  /** Las personas que la prueba declara invisibles para el operador (alcance), por id. */
+  invisibles = new Set<string>();
+
+  async banderasDeLaRevision(_corte: string, topeDeDias: number): Promise<BanderasDeSaldo[]> {
+    return [...this.registros.values()].map((saldo) => {
+      const d = saldo.instantanea();
+      const cero = (monto: string) => aCentavos(monto) === 0;
+      return {
+        trabajadorId: d.trabajadorId,
+        sinProvisiones:
+          (!cero(d.ordinarioDesdeDic) || !cero(d.ordinarioDesdeJul)) &&
+          [d.provisionAguinaldo, d.provisionBono14, d.provisionVacaciones, d.provisionIndemnizacion].every(cero),
+        sinAguinaldoPendiente: cero(d.aguinaldoPendientePeriodoAnterior),
+        sinBono14Pendiente: cero(d.bono14PendientePeriodoAnterior),
+        vacacionesSinPromedio: !cero(d.diasDeVacacionesPendientes) && cero(d.promedioDiarioDeVacaciones),
+        vacacionesSobreElTope: aCentavos(d.diasDeVacacionesPendientes) > topeDeDias * 100,
+        sinPromedioDeSeisMeses: cero(d.promedioUltimos6Meses),
+        conIndemnizacion: !cero(d.provisionIndemnizacion),
+        conIsr: !cero(d.isrRetenidoEnElAnio),
+      };
+    });
+  }
+
+  async trabajadoresPorId(ids: readonly string[]): Promise<TrabajadorParaSaldo[]> {
+    return this.personas
+      .filter(({ id }) => ids.includes(id) && !this.invisibles.has(id))
+      .map(({ id, nombre, codigo }) => ({ id, nombre, codigo }));
+  }
+
+  async totalesVisibles(): Promise<TotalesDeProvisiones> {
+    return this.sumar((saldo) => !this.invisibles.has(saldo.instantanea().trabajadorId));
+  }
+
+  async totalesDeLaEmpresa(): Promise<TotalesDeProvisiones> {
+    return this.sumar(() => true);
+  }
+
+  private sumar(incluir: (saldo: SaldoInicial) => boolean): TotalesDeProvisiones {
+    const saldos = [...this.registros.values()].filter(incluir).map((saldo) => saldo.instantanea());
+    const suma = (campo: 'provisionAguinaldo' | 'provisionBono14' | 'provisionVacaciones' | 'provisionIndemnizacion') =>
+      deCentavos(saldos.reduce((total, saldo) => total + aCentavos(saldo[campo]), 0));
+    return {
+      saldos: saldos.length,
+      aguinaldo: suma('provisionAguinaldo'),
+      bono14: suma('provisionBono14'),
+      vacaciones: suma('provisionVacaciones'),
+      indemnizacion: suma('provisionIndemnizacion'),
+    };
   }
 
   private aDto(saldo: SaldoInicial): SaldoInicialDto {

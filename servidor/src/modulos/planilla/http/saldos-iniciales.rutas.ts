@@ -21,6 +21,13 @@ const EN_EXCEL = {
   permisos: { importar: 'planilla.saldos-iniciales.importar', exportar: 'planilla.saldos-iniciales.exportar' },
 };
 
+/** El cuadre propio de Planilla (totales por tipo de provisión): solo se exporta. */
+const TOTALES_EN_EXCEL = {
+  ruta: `${RUTA}/totales`,
+  archivo: 'totales-de-saldos-iniciales-de-planilla',
+  permisos: { exportar: 'planilla.saldos-iniciales.exportar' },
+};
+
 const conId = { tags: etiquetas, params: esquemaParamsSaldoInicial };
 
 /** Todo en un saldo inicial es dinero o acumulado de dinero: cada ruta pide, además de su permiso, ver montos. */
@@ -58,7 +65,7 @@ function rutasDeEscritura(app: Aplicacion, controlador: SaldosInicialesControlad
 
 export function rutasSaldosIniciales(
   controlador: SaldosInicialesControlador,
-  intercambio: OpcionesDeIntercambio['intercambio'],
+  intercambios: { saldos: OpcionesDeIntercambio['intercambio']; totales: OpcionesDeIntercambio['intercambio'] },
 ): FastifyPluginAsyncZod {
   return async (app) => {
     const ver = proteger({ permiso: 'planilla.saldos-iniciales.ver' });
@@ -70,8 +77,10 @@ export function rutasSaldosIniciales(
       preHandler: proteger({ permiso: 'planilla.saldos-iniciales.crear' }),
       handler: controlador.personas,
     });
+    app.get(`${RUTA}/totales`, { schema: { tags: etiquetas }, preHandler: ver, handler: controlador.totales });
+    rutasDeIntercambio(app, { ...TOTALES_EN_EXCEL, intercambio: intercambios.totales });
     app.get(`${RUTA}/:saldoId`, { schema: conId, preHandler: ver, handler: controlador.obtener });
     rutasDeEscritura(app, controlador);
-    rutasDeIntercambio(app, { ...EN_EXCEL, intercambio });
+    rutasDeIntercambio(app, { ...EN_EXCEL, intercambio: intercambios.saldos });
   };
 }

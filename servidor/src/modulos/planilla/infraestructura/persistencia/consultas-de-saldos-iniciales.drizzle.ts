@@ -1,11 +1,14 @@
-import { and, asc, desc, eq, getTableColumns, gte, isNull, lte, or, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, getTableColumns, gte, inArray, isNull, lte, or, sql } from 'drizzle-orm';
 import { RecursoNoEncontrado } from '../../../core/compartido/aplicacion/errores.js';
+import { deCentavos, aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { exigirQueExista } from '../../../core/compartido/infraestructura/exigir-que-exista.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import { terceros } from '../../../terceros/infraestructura/persistencia/terceros.tablas.js';
+import type { BanderasDeSaldo } from '../../dominio/coherencia-de-la-carga.js';
 import type {
   RelacionAnteriorAlCorte,
   SaldoInicialDto,
+  TotalesDeProvisiones,
   TrabajadorParaSaldo,
 } from '../../aplicacion/dto/saldo-inicial.dto.js';
 import type { ConsultasDeSaldosIniciales } from '../../aplicacion/puertos/puertos-de-saldos-iniciales.js';
@@ -27,6 +30,43 @@ const vigenteAlCorte = (corte: string) =>
     lte(relacionesLaborales.fechaDeInicio, corte),
     or(isNull(relacionesLaborales.fechaDeFin), gte(relacionesLaborales.fechaDeFin, corte)),
   );
+
+interface FilaDeBanderas extends Record<string, unknown> {
+  trabajador_id: string;
+  sin_provisiones: boolean;
+  sin_aguinaldo_pendiente: boolean;
+  sin_bono_14_pendiente: boolean;
+  vacaciones_sin_promedio: boolean;
+  vacaciones_sobre_el_tope: boolean;
+  sin_promedio_de_seis_meses: boolean;
+  con_indemnizacion: boolean;
+  con_isr: boolean;
+}
+
+type FilaDeTotales = TotalesDeProvisiones & Record<string, unknown>;
+
+const aBanderas = (fila: FilaDeBanderas): BanderasDeSaldo => ({
+  trabajadorId: fila.trabajador_id,
+  sinProvisiones: fila.sin_provisiones,
+  sinAguinaldoPendiente: fila.sin_aguinaldo_pendiente,
+  sinBono14Pendiente: fila.sin_bono_14_pendiente,
+  vacacionesSinPromedio: fila.vacaciones_sin_promedio,
+  vacacionesSobreElTope: fila.vacaciones_sobre_el_tope,
+  sinPromedioDeSeisMeses: fila.sin_promedio_de_seis_meses,
+  conIndemnizacion: fila.con_indemnizacion,
+  conIsr: fila.con_isr,
+});
+
+const dosDecimales = (monto: string): string => deCentavos(aCentavos(monto));
+
+/** Las sumas de la base vienen como numérico; se muestran siempre con dos decimales. */
+const conDosDecimales = (fila: TotalesDeProvisiones): TotalesDeProvisiones => ({
+  saldos: Number(fila.saldos),
+  aguinaldo: dosDecimales(fila.aguinaldo),
+  bono14: dosDecimales(fila.bono14),
+  vacaciones: dosDecimales(fila.vacaciones),
+  indemnizacion: dosDecimales(fila.indemnizacion),
+});
 
 /** Lee con todos los montos: quien entrega el resultado al usuario ya exigió `planilla.montos.ver`. */
 export class ConsultasDeSaldosInicialesDrizzle implements ConsultasDeSaldosIniciales {
@@ -90,6 +130,45 @@ export class ConsultasDeSaldosInicialesDrizzle implements ConsultasDeSaldosInici
       sql`select * from planilla.contar_saldos_y_faltantes(${corte}::date)`,
     );
     return { saldos: rows[0]!.saldos, sinSaldo: rows[0]!.sin_saldo };
+  }
+
+  async banderasDeLaRevision(corte: string, topeDeDias: number): Promise<BanderasDeSaldo[]> {
+    const { rows } = await transaccionEnCurso().execute<FilaDeBanderas>(
+      sql`select * from planilla.coherencia_de_saldos_iniciales(${corte}::date, ${topeDeDias}::numeric)`,
+    );
+    return rows.map(aBanderas);
+  }
+
+  trabajadoresPorId(ids: readonly string[]): Promise<TrabajadorParaSaldo[]> {
+    if (ids.length === 0) return Promise.resolve([]);
+    return transaccionEnCurso()
+      .selectDistinct({ id: trabajadores.id, nombre: terceros.nombreMostrar, codigo: trabajadores.codigo })
+      .from(relacionesLaborales)
+      .innerJoin(trabajadores, eq(trabajadores.id, relacionesLaborales.trabajadorId))
+      .innerJoin(terceros, eq(terceros.id, trabajadores.terceroId))
+      .where(inArray(trabajadores.id, [...ids]))
+      .orderBy(asc(terceros.nombreMostrar));
+  }
+
+  async totalesVisibles(): Promise<TotalesDeProvisiones> {
+    const [fila] = await transaccionEnCurso()
+      .select({
+        saldos: sql<number>`count(*)::integer`,
+        aguinaldo: sql<string>`coalesce(sum(${saldosIniciales.provisionAguinaldo}), 0)::text`,
+        bono14: sql<string>`coalesce(sum(${saldosIniciales.provisionBono14}), 0)::text`,
+        vacaciones: sql<string>`coalesce(sum(${saldosIniciales.provisionVacaciones}), 0)::text`,
+        indemnizacion: sql<string>`coalesce(sum(${saldosIniciales.provisionIndemnizacion}), 0)::text`,
+      })
+      .from(saldosIniciales);
+    return conDosDecimales(fila!);
+  }
+
+  async totalesDeLaEmpresa(): Promise<TotalesDeProvisiones> {
+    const { rows } = await transaccionEnCurso().execute<FilaDeTotales>(
+      sql`select saldos, aguinaldo::text, bono_14::text as bono14, vacaciones::text, indemnizacion::text
+            from planilla.totales_de_provisiones_iniciales()`,
+    );
+    return conDosDecimales(rows[0]!);
   }
 
   private consulta() {

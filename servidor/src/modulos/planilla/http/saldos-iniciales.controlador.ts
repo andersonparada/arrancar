@@ -7,6 +7,7 @@ import type {
   ListarPersonasParaSaldo,
   ListarSaldosIniciales,
   ObtenerSaldoInicial,
+  ObtenerTotalesDeSaldos,
 } from '../aplicacion/casos-uso/saldos-iniciales/consultas-de-saldos-iniciales.js';
 import type {
   CorreccionDeSaldoInicialSolicitada,
@@ -18,6 +19,7 @@ export interface CasosDeUsoDeSaldosIniciales {
   listar: ListarSaldosIniciales;
   personas: ListarPersonasParaSaldo;
   obtener: ObtenerSaldoInicial;
+  totales: ObtenerTotalesDeSaldos;
   crear: CrearSaldoInicial;
   corregir: CorregirSaldoInicial;
   eliminar: EliminarSaldoInicial;
@@ -30,6 +32,8 @@ export class SaldosInicialesControlador {
   listar = (solicitud: FastifyRequest) => this.casosDeUso.listar.ejecutar(operadorDe(solicitud));
 
   personas = (solicitud: FastifyRequest) => this.casosDeUso.personas.ejecutar(operadorDe(solicitud));
+
+  totales = (solicitud: FastifyRequest) => this.casosDeUso.totales.ejecutar(operadorDe(solicitud));
 
   obtener = (solicitud: FastifyRequest<{ Params: ParamsSaldoInicial }>) =>
     this.casosDeUso.obtener.ejecutar(operadorDe(solicitud), solicitud.params.saldoId);

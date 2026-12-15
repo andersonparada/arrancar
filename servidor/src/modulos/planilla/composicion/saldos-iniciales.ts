@@ -9,6 +9,7 @@ import {
   ListarPersonasParaSaldo,
   ListarSaldosIniciales,
   ObtenerSaldoInicial,
+  ObtenerTotalesDeSaldos,
 } from '../aplicacion/casos-uso/saldos-iniciales/consultas-de-saldos-iniciales.js';
 import { CorregirSaldoInicial } from '../aplicacion/casos-uso/saldos-iniciales/corregir-saldo-inicial.js';
 import { CrearSaldoInicial } from '../aplicacion/casos-uso/saldos-iniciales/crear-saldo-inicial.js';
@@ -17,10 +18,16 @@ import { EliminarSaldoInicial } from '../aplicacion/casos-uso/saldos-iniciales/e
 import { RevisarCierreDeCargaEnPlanilla } from '../aplicacion/casos-uso/saldos-iniciales/revisar-cierre-de-carga-en-planilla.js';
 import { ValidarFechaDeInicioEnPlanilla } from '../aplicacion/casos-uso/saldos-iniciales/validar-fecha-de-inicio-en-planilla.js';
 import type { SaldoInicialDto, SolicitudDeSaldoInicial } from '../aplicacion/dto/saldo-inicial.dto.js';
+import {
+  aFilasDeTotales,
+  columnasDeTotalesDeSaldos,
+  type FilaDeTotalDeProvision,
+} from '../http/saldos-iniciales-totales.columnas.js';
 import { columnasDeSaldosIniciales } from '../http/saldos-iniciales.columnas.js';
 import { SaldosInicialesControlador } from '../http/saldos-iniciales.controlador.js';
 import { esquemaSaldoInicial } from '../http/saldos-iniciales.esquemas-http.js';
 import { rutasSaldosIniciales } from '../http/saldos-iniciales.rutas.js';
+import { ConfiguracionDeLaCargaEnConfiguracion } from '../infraestructura/configuracion-de-la-carga-en-configuracion.js';
 import { CargaInicialEnMediador } from '../infraestructura/carga-inicial-en-mediador.js';
 import { ConsultasDeSaldosInicialesDrizzle } from '../infraestructura/persistencia/consultas-de-saldos-iniciales.drizzle.js';
 import { RepositorioDeSaldosInicialesDrizzle } from '../infraestructura/persistencia/repositorio-de-saldos-iniciales.drizzle.js';
@@ -33,6 +40,7 @@ function dependenciasDeSaldosIniciales(): DependenciasDeSaldosIniciales {
     repositorio: new RepositorioDeSaldosInicialesDrizzle(),
     consultas: new ConsultasDeSaldosInicialesDrizzle(),
     cargaInicial: new CargaInicialEnMediador(),
+    configuracion: new ConfiguracionDeLaCargaEnConfiguracion(),
   };
 }
 
@@ -60,6 +68,20 @@ function intercambioDeSaldos(
   });
 }
 
+/** El Excel del cuadre propio de Planilla: los totales por tipo de provisión; solo se exporta. */
+function intercambioDeTotales(totales: ObtenerTotalesDeSaldos) {
+  return crearIntercambio<FilaDeTotalDeProvision, never>({
+    nombre: 'Totales de saldos iniciales de planilla',
+    columnas: columnasDeTotalesDeSaldos,
+    validar: () => ({ errores: [] }),
+    listar: async (operador) => aFilasDeTotales(await totales.ejecutar(operador)),
+    soloExportar: true,
+    crear: () => {
+      throw new Error('Los totales de saldos iniciales no se importan.');
+    },
+  });
+}
+
 /** Planilla responde la revisión que Empresas pide antes de cerrar la carga y escucha el cambio de la fecha de inicio. */
 function registrarEnElMediador(dependencias: DependenciasDeSaldosIniciales): void {
   const revisar = new RevisarCierreDeCargaEnPlanilla(dependencias);
@@ -80,9 +102,13 @@ export function rutasDeSaldosIniciales() {
     listar: new ListarSaldosIniciales(dependencias),
     personas: new ListarPersonasParaSaldo(dependencias),
     obtener: new ObtenerSaldoInicial(dependencias),
+    totales: new ObtenerTotalesDeSaldos(dependencias),
     crear: new CrearSaldoInicial(dependencias),
     corregir: new CorregirSaldoInicial(dependencias),
     eliminar: new EliminarSaldoInicial(dependencias),
   };
-  return rutasSaldosIniciales(new SaldosInicialesControlador(casos), intercambioDeSaldos(dependencias, casos));
+  return rutasSaldosIniciales(new SaldosInicialesControlador(casos), {
+    saldos: intercambioDeSaldos(dependencias, casos),
+    totales: intercambioDeTotales(casos.totales),
+  });
 }

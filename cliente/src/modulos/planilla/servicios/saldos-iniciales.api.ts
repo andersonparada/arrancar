@@ -30,6 +30,19 @@ export interface SaldoInicial extends DatosDeSaldoInicial {
   fechaDeCorte: string;
 }
 
+/**
+ * El cuadre propio de Planilla: la suma de cada provisión de los saldos que el usuario ve. `parcial` dice que hay saldos de
+ * localidades o grupos que no ve, así que no es el total de toda la empresa.
+ */
+export interface TotalesDeProvisiones {
+  saldos: number;
+  aguinaldo: string;
+  bono14: string;
+  vacaciones: string;
+  indemnizacion: string;
+  parcial: boolean;
+}
+
 /** Lo que se manda al cargar: de quién es y sus montos (los que faltan valen cero). */
 export type SaldoInicialNuevo = Partial<DatosDeSaldoInicial> & { trabajadorId: string };
 
@@ -46,6 +59,15 @@ export class ApiSaldosIniciales {
 
   listar() {
     return this.http.obtener<SaldoInicial[]>(RUTA);
+  }
+
+  totales() {
+    return this.http.obtener<TotalesDeProvisiones>(`${RUTA}/totales`);
+  }
+
+  /** El Excel del cuadre: una fila por tipo de provisión, con su alcance. */
+  exportarTotales() {
+    return this.http.descargar(`${RUTA}/totales/exportar`);
   }
 
   cargar(datos: SaldoInicialNuevo) {

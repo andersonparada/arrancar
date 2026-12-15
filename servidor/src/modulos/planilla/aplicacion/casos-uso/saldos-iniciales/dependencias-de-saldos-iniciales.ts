@@ -7,6 +7,7 @@ import { CargaInicialCerrada, SaldoInicialSinFechaDeInicio } from '../../../domi
 import type { SaldoInicial } from '../../../dominio/saldo-inicial.js';
 import type {
   CargaInicial,
+  ConfiguracionDeLaCarga,
   ConsultasDeSaldosIniciales,
   RepositorioDeSaldosIniciales,
 } from '../../puertos/puertos-de-saldos-iniciales.js';
@@ -18,6 +19,7 @@ export interface DependenciasDeSaldosIniciales {
   repositorio: RepositorioDeSaldosIniciales;
   consultas: ConsultasDeSaldosIniciales;
   cargaInicial: CargaInicial;
+  configuracion: ConfiguracionDeLaCarga;
 }
 
 export const RECURSO_DE_SALDOS_INICIALES = 'planilla.saldos-iniciales';

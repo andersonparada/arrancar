@@ -8,6 +8,7 @@ import EstadoVacio from '@/modulos/core/componentes/EstadoVacio.vue';
 import TarjetaDeRegistro from '@/modulos/core/componentes/TarjetaDeRegistro.vue';
 import AccionesDeIntercambio from '@/modulos/core/componentes/intercambio/AccionesDeIntercambio.vue';
 import VentanaDeImportacion from '@/modulos/core/componentes/intercambio/VentanaDeImportacion.vue';
+import TotalesDeProvisiones from '../componentes/saldos-iniciales/TotalesDeProvisiones.vue';
 import PanelDeLaCarga from '../componentes/saldos-iniciales/PanelDeLaCarga.vue';
 import VentanaDeSaldoInicial from '../componentes/saldos-iniciales/VentanaDeSaldoInicial.vue';
 import { detallesDeSaldo } from '../composables/saldos-iniciales/textos-de-saldos';
@@ -16,8 +17,20 @@ import { usarVentanaDeSaldo } from '../composables/saldos-iniciales/usar-ventana
 import { VENTANAS_PLANILLA } from '../textos';
 
 const ventana = VENTANAS_PLANILLA.saldosIniciales;
-const { saldos, visibles, cargando, recargar, busqueda, estado, carga, sePuedeCapturar, intercambio, eliminar } =
-  usarSaldosIniciales();
+const {
+  saldos,
+  totales,
+  exportarTotales,
+  visibles,
+  cargando,
+  recargar,
+  busqueda,
+  estado,
+  carga,
+  sePuedeCapturar,
+  intercambio,
+  eliminar,
+} = usarSaldosIniciales();
 const saldo = usarVentanaDeSaldo({
   recargar,
   conSaldo: () => new Set(saldos.value.map((cargado) => cargado.trabajadorId)),
@@ -51,6 +64,7 @@ const permisosDeExcel = computed(() => ({
     <p v-if="cargando" class="text-sm text-tierra-500">Cargando…</p>
     <template v-else>
       <PanelDeLaCarga :carga="carga" :estado="estado" :cantidad="saldos.length" />
+      <TotalesDeProvisiones v-if="saldos.length" :totales="totales" @exportar="exportarTotales" />
       <EstadoVacio
         v-if="!saldos.length"
         :icono="PackageOpen"

@@ -1,6 +1,6 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { fechaDeCorteDe } from '../../../dominio/saldo-inicial.js';
-import type { SaldoInicialDto, TrabajadorParaSaldo } from '../../dto/saldo-inicial.dto.js';
+import type { SaldoInicialDto, TotalesDeProvisionesDto, TrabajadorParaSaldo } from '../../dto/saldo-inicial.dto.js';
 import type { DependenciasDeSaldosIniciales } from './dependencias-de-saldos-iniciales.js';
 
 type Lectura = Pick<DependenciasDeSaldosIniciales, 'unidadDeTrabajo' | 'consultas'>;
@@ -42,6 +42,23 @@ export class ListarPersonasParaSaldo {
     return unidadDeTrabajo.ejecutar(operador, async () => {
       const { fechaDeInicio } = await cargaInicial.obtener(operador);
       return fechaDeInicio ? consultas.trabajadoresAlCorte(fechaDeCorteDe(fechaDeInicio)) : [];
+    });
+  }
+}
+
+/**
+ * El cuadre propio de Planilla (§29): la suma de cada provisión de los saldos que el operador ve, que es lo que se compara
+ * con el balance de apertura (o con el cuadre de Contabilidad). Si hay saldos que no ve, el total es parcial y lo dice.
+ */
+export class ObtenerTotalesDeSaldos {
+  constructor(private readonly dependencias: Lectura) {}
+
+  ejecutar(operador: Operador): Promise<TotalesDeProvisionesDto> {
+    const { unidadDeTrabajo, consultas } = this.dependencias;
+    return unidadDeTrabajo.ejecutar(operador, async () => {
+      const visibles = await consultas.totalesVisibles();
+      const { saldos: deLaEmpresa } = await consultas.totalesDeLaEmpresa();
+      return { ...visibles, parcial: visibles.saldos < deLaEmpresa };
     });
   }
 }

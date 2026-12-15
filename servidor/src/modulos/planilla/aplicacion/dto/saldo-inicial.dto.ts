@@ -26,3 +26,21 @@ export interface RelacionAnteriorAlCorte {
   localidadId: string;
   grupoDePagoId: string | null;
 }
+
+/** La suma de lo cargado en cada provisión (dos decimales); nunca por persona. */
+export interface TotalesDeProvisiones {
+  /** Cuántos saldos suman. */
+  saldos: number;
+  aguinaldo: string;
+  bono14: string;
+  vacaciones: string;
+  indemnizacion: string;
+}
+
+/**
+ * El cuadre propio de Planilla (§29): los totales por tipo de provisión que ve el usuario. `parcial` dice que hay saldos de
+ * localidades o grupos que el usuario no ve y que, por tanto, el total no es el de toda la empresa.
+ */
+export interface TotalesDeProvisionesDto extends TotalesDeProvisiones {
+  parcial: boolean;
+}

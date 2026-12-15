@@ -1,4 +1,13 @@
-import { Briefcase, Building2, FileSpreadsheet, ListChecks, PackageOpen, UserRound, Users, UsersRound } from 'lucide-vue-next';
+import {
+  Briefcase,
+  Building2,
+  FileSpreadsheet,
+  ListChecks,
+  PackageOpen,
+  UserRound,
+  Users,
+  UsersRound,
+} from 'lucide-vue-next';
 import type { DefinicionModuloCliente } from '@/modulos/core/tipos';
 import { ENTRADAS_DE_OPERACION, RUTAS_DE_OPERACION } from './operacion-del-modulo';
 import { RUTAS_DE_SOPORTE } from './soporte-del-modulo';
