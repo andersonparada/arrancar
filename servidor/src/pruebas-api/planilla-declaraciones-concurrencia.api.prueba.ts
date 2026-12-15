@@ -7,6 +7,7 @@ import { usarEntornoApi } from './soporte/entorno-api.js';
 import { crearUsuarioConPermisos, darDeAltaCuenta, type CuentaDePrueba } from './soporte/escenarios.js';
 import { cuentaConChequera } from './soporte/ordenes-de-bancos.js';
 import { RUTA_DE_PLANILLAS } from './planilla-planillas.soporte.js';
+import { fijarVariableDePlanilla } from './planilla-pagos.soporte.js';
 import {
   APROBACION,
   MES,
@@ -51,6 +52,11 @@ beforeAll(async () => {
     permisos: [...PERMISOS_DE_DECLARACIONES, 'planilla.planillas.aprobar'],
   });
   const afiliado = (n: number) => afiliadoConSueldoMensual(cuenta, { n, numeroDeAfiliacion: `77${n}01` });
+  // Estas pruebas cuentan el ISR por devengo (marzo); el criterio de pago se prueba en `planilla-isr-retenido`.
+  await fijarVariableDePlanilla(entorno, cuenta.empresaId, {
+    clave: 'planilla.isr.mes_de_retencion',
+    valor: 'devengo',
+  });
   await planillaDeMarzo(cuenta, { escenario: await afiliado(30), aprobador });
   segunda = await planillaDeMarzo(cuenta, { escenario: await afiliado(31) });
   tercera = await planillaDeMarzo(cuenta, { escenario: await afiliado(32) });

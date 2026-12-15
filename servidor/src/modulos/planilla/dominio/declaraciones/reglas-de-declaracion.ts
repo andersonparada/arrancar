@@ -6,6 +6,7 @@ import {
   DeclaracionSinRecibos,
   MesDeDeclaracionFuturo,
   MesDeDeclaracionInvalido,
+  MesNoCerrado,
   NumeroDePlanillaIgssInvalido,
 } from './errores-de-declaracion.js';
 
@@ -18,6 +19,29 @@ export function exigirMesDeDeclaracion(mes: string): string {
 /** Declarar o pagar un mes que no ha empezado no tiene sentido. @throws MesDeDeclaracionFuturo */
 export function exigirMesYaEmpezado(mes: string, hoy: string): void {
   if (mes > hoy) throw new MesDeDeclaracionFuturo();
+}
+
+/** El primer día del mes siguiente (`2026-12-01` da `2027-01-01`). */
+export function primerDiaDelMesSiguiente(mes: string): string {
+  const [anio = 0, numero = 1] = mes.split('-').map(Number);
+  return new Date(Date.UTC(anio, numero, 1)).toISOString().slice(0, 10);
+}
+
+/** Un mes está cerrado desde el primer día del mes siguiente. */
+export function mesCerrado(mes: string, hoy: string): boolean {
+  return hoy >= primerDiaDelMesSiguiente(mes);
+}
+
+/**
+ * El IGSS recibe la planilla del mes calendario vencido (Acuerdo 1421, art. 9): ni hoy ni la fecha de presentación o de
+ * pago pueden ser anteriores al primer día del mes siguiente. Es regla de ley, no se configura. @throws MesNoCerrado
+ */
+export function exigirMesCerrado(mes: string, fechas: { hoy: string; fecha?: string }): void {
+  const cierre = primerDiaDelMesSiguiente(mes);
+  if (fechas.hoy < cierre) throw new MesNoCerrado();
+  if (fechas.fecha !== undefined && fechas.fecha < cierre) {
+    throw new MesNoCerrado('La fecha no puede ser anterior al primer día del mes siguiente al declarado.');
+  }
 }
 
 /** Lo que se paga al IGSS en una boleta: la cuota laboral, la patronal, el IRTRA y el INTECAP. */

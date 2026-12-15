@@ -6,17 +6,21 @@ import {
   DeclaracionSinRecibos,
   MesDeDeclaracionFuturo,
   MesDeDeclaracionInvalido,
+  MesNoCerrado,
   NumeroDePlanillaIgssInvalido,
 } from './errores-de-declaracion.js';
 import {
   exigirAlgoQueDeclarar,
   exigirAnulable,
   exigirCifrasVigentes,
+  exigirMesCerrado,
   exigirMesDeDeclaracion,
   exigirMesYaEmpezado,
   exigirNumeroDePlanillaIgss,
   exigirPagable,
   exigirPresentable,
+  mesCerrado,
+  primerDiaDelMesSiguiente,
   totalDeCuotas,
 } from './reglas-de-declaracion.js';
 
@@ -91,5 +95,24 @@ describe('los estados', () => {
       expect(() => exigirAnulable(en(estado))).not.toThrow();
     }
     expect(() => exigirAnulable(en('anulada'))).toThrow(DeclaracionEnOtroEstado);
+  });
+});
+
+describe('el mes vencido del IGSS', () => {
+  it('el primer día del mes siguiente cruza el año', () => {
+    expect(primerDiaDelMesSiguiente('2026-12-01')).toBe('2027-01-01');
+    expect(primerDiaDelMesSiguiente('2026-02-01')).toBe('2026-03-01');
+  });
+
+  it('el 15 de diciembre diciembre no está cerrado; el 2 de enero sí', () => {
+    expect(mesCerrado('2026-12-01', '2026-12-15')).toBe(false);
+    expect(mesCerrado('2026-12-01', '2026-12-31')).toBe(false);
+    expect(mesCerrado('2026-12-01', '2027-01-01')).toBe(true);
+  });
+
+  it('rechaza hoy dentro del mes y una fecha anterior al cierre', () => {
+    expect(() => exigirMesCerrado('2026-12-01', { hoy: '2026-12-15' })).toThrow(MesNoCerrado);
+    expect(() => exigirMesCerrado('2026-12-01', { hoy: '2027-01-02', fecha: '2026-12-31' })).toThrow(MesNoCerrado);
+    expect(() => exigirMesCerrado('2026-12-01', { hoy: '2027-01-02', fecha: '2027-01-02' })).not.toThrow();
   });
 });

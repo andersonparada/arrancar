@@ -1,11 +1,8 @@
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { operadorDe } from '../../core/compartido/http/operador-de-la-solicitud.js';
-import type {
-  AnularPagoDeIsr,
-  ConsultarIsrDelMes,
-  ListarPagosDeIsr,
-  PagarIsrRetenido,
-} from '../aplicacion/casos-uso/declaraciones/isr-retenido.js';
+import type { AnularPagoDeIsr } from '../aplicacion/casos-uso/declaraciones/anular-pago-de-isr.js';
+import type { ConsultarIsrDelMes, ListarPagosDeIsr } from '../aplicacion/casos-uso/declaraciones/consultas-de-isr.js';
+import type { PagarIsrRetenido } from '../aplicacion/casos-uso/declaraciones/isr-retenido.js';
 import type {
   AnulacionDeDeclaracionSolicitada,
   ConsultaDelIsr,

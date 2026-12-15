@@ -1,6 +1,7 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import {
   exigirCifrasVigentes,
+  exigirMesCerrado,
   exigirNumeroDePlanillaIgss,
   exigirPresentable,
 } from '../../../dominio/declaraciones/reglas-de-declaracion.js';
@@ -27,14 +28,15 @@ export interface SolicitudDePresentacion {
 /**
  * Marca la declaración como presentada al IGSS, con el número de su planilla. Antes vuelve a sumar las planillas del mes:
  * si cambiaron desde que se preparó, hay que prepararla otra vez. Presentada, el mes queda bloqueado: no se aprueban ni
- * se anulan planillas con ese mes de seguridad social. Audita `autorizar` con la declaración como estaba.
+ * se anulan planillas con ese mes de seguridad social. El IGSS recibe el mes calendario vencido: ni hoy ni la fecha de
+ * presentación pueden ser anteriores al primer día del mes siguiente (`mes_no_cerrado`). Audita `autorizar` con la declaración como estaba.
  */
 export class MarcarPresentada {
   constructor(private readonly dependencias: DependenciasDeDeclaraciones) {}
 
   /**
    * @throws MontosSinPermiso, RecursoNoEncontrado, DeclaracionEnOtroEstado, NumeroDePlanillaIgssInvalido,
-   *   FechaDePagoInvalida, DeclaracionDesactualizada
+   *   FechaDePagoInvalida, DeclaracionDesactualizada, MesNoCerrado
    */
   ejecutar(
     operador: Operador,
@@ -52,17 +54,19 @@ export class MarcarPresentada {
     });
   }
 
-  /** Preparada, con las cifras de hoy iguales a las preparadas y con una fecha real que no sea futura. */
+  /** Preparada, con el mes cerrado, las cifras de hoy iguales a las preparadas y una fecha que no sea futura. */
   private async exigirPresentable(
     operador: Operador,
     declaracion: DeclaracionDeIgss,
     fecha: string | null | undefined,
   ): Promise<string> {
     exigirPresentable(declaracion);
-    exigirCifrasVigentes(declaracion, await this.dependencias.consultas.resumenDelMes(declaracion.mes));
     const hoy = await this.dependencias.reloj.hoy(operador);
-    exigirFechaDePago(fecha ?? hoy, hoy);
-    return fecha ?? hoy;
+    const elegida = fecha ?? hoy;
+    exigirMesCerrado(declaracion.mes, { hoy, fecha: elegida });
+    exigirCifrasVigentes(declaracion, await this.dependencias.consultas.resumenDelMes(declaracion.mes));
+    exigirFechaDePago(elegida, hoy);
+    return elegida;
   }
 
   /** Marca la presentación y deja la auditoría `autorizar` con la declaración como estaba. */

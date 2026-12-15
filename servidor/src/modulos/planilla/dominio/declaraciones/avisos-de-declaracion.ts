@@ -78,3 +78,23 @@ export function avisoDeIsrConDiferencia(datos: {
   if (datos.retenidoCentavos === datos.pagadoCentavos) return null;
   return { codigo: 'isr_retenido_con_diferencia', detalle: datos.mes };
 }
+
+/**
+ * El aviso del ISR retenido de un mes cuando se cuenta por pago: hay recibos aprobados con ISR que todavía no se pagan y se
+ * verán en el mes en que se paguen. Sin cifras.
+ */
+export function avisoDeIsrSinPagar(recibosSinPagar: number): AvisoDeDeclaracion | null {
+  if (recibosSinPagar <= 0) return null;
+  return {
+    codigo: 'isr_con_recibos_sin_pagar',
+    detalle: 'Hay recibos aprobados con ISR que todavía no se pagan; se verán en el mes en que se paguen.',
+  };
+}
+
+/** El aviso de haber pagado el ISR de un mes que todavía no termina (la empresa eligió `avisar`). */
+export function avisoDeIsrAntesDelCierre(mes: string): AvisoDeDeclaracion {
+  return {
+    codigo: 'isr_pagado_antes_del_cierre',
+    detalle: `El mes ${mes} todavía no termina: lo que se retenga después de este pago quedará sin enterar.`,
+  };
+}

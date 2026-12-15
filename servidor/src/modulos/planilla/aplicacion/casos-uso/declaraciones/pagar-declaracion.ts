@@ -2,7 +2,7 @@ import type { Operador } from '../../../../core/compartido/aplicacion/operador.j
 import type { DatosDeLaDeclaracionEnElEvento } from '../../../../core/contratos/planilla.contratos.js';
 import type { DeclaracionDeIgss } from '../../../dominio/declaraciones/datos-de-declaracion.js';
 import { DeclaracionPagada } from '../../../dominio/declaraciones/eventos-de-declaracion.js';
-import { exigirPagable } from '../../../dominio/declaraciones/reglas-de-declaracion.js';
+import { exigirMesCerrado, exigirPagable } from '../../../dominio/declaraciones/reglas-de-declaracion.js';
 import type { DeclaracionDto } from '../../dto/declaracion.dto.js';
 import type { VistaDeMontos } from '../../dto/planilla.dto.js';
 import {
@@ -53,14 +53,14 @@ export function datosDelEventoDeDeclaracion(
  * Paga la declaración presentada con **una** nota de débito de Bancos por el total de las cuotas (concepto «Pago de
  * cuotas de IGSS, IRTRA e INTECAP»), a nombre del IGSS. El monto sale de la declaración, nunca de la solicitud. Audita
  * `pagar` y publica `planilla.declaracion_pagada` en la misma transacción; con la misma clave, un reintento no repite el
- * pago.
+ * pago. Solo con el mes cerrado: ni hoy ni la fecha del pago pueden ser anteriores al primer día del mes siguiente.
  */
 export class PagarDeclaracion {
   constructor(private readonly dependencias: DependenciasDeDeclaraciones) {}
 
   /**
    * @throws MontosSinPermiso, RequiereBancos, RecursoNoEncontrado, DeclaracionEnOtroEstado, FechaDePagoInvalida,
-   *   PeriodoContableCerrado y lo que rechace Bancos.
+   *   PeriodoContableCerrado, MesNoCerrado y lo que rechace Bancos.
    */
   ejecutar(
     operador: Operador,
@@ -78,6 +78,7 @@ export class PagarDeclaracion {
       const declaracion = await declaracionParaModificar(this.dependencias.declaraciones, datos.declaracionId);
       exigirPagable(declaracion);
       const fecha = await fechaDeOperacion(this.dependencias, operador, solicitud.fecha);
+      exigirMesCerrado(declaracion.mes, { hoy: await this.dependencias.reloj.hoy(operador), fecha });
       const nota = await this.ordenarLaNota(operador, { declaracion, solicitud, fecha });
       return this.dejarPagada(operador, { declaracion, nota, fecha, vista });
     });

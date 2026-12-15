@@ -7,6 +7,7 @@ import type {
   ResumenDelMes,
 } from '../../dominio/declaraciones/datos-de-declaracion.js';
 import { avisosDelResumen, type AvisoDeDeclaracion } from '../../dominio/declaraciones/avisos-de-declaracion.js';
+import { totalDeCuotas } from '../../dominio/declaraciones/reglas-de-declaracion.js';
 import type { VistaDeMontos } from './planilla.dto.js';
 
 /** La declaración del IGSS tal como la ve la pantalla. El dinero va como texto, o `null` sin ver montos. */
@@ -32,6 +33,25 @@ export interface DeclaracionDto {
   altas: number | null;
   /** Personas declaradas cuya relación terminó en el mes; `null` en una declaración anulada. */
   bajas: number | null;
+  avisos: AvisoDeDeclaracion[];
+}
+
+/**
+ * Las cifras de un mes que todavía no termina, solo para verlas: no hay declaración, ni id, ni estado, y el mes no se
+ * bloquea. Preparar de verdad exige el mes cerrado.
+ */
+export interface VistaPreviaDeDeclaracionDto {
+  vistaPrevia: true;
+  mes: string;
+  trabajadores: number;
+  base: string | null;
+  laboral: string | null;
+  patronal: string | null;
+  irtra: string | null;
+  intecap: string | null;
+  total: string | null;
+  altas: number;
+  bajas: number;
   avisos: AvisoDeDeclaracion[];
 }
 
@@ -82,6 +102,28 @@ export function proyectarDeclaracion(
     altas: resumen?.altas ?? null,
     bajas: resumen?.bajas ?? null,
     avisos: resumen ? avisosDelResumen(resumen) : [],
+  };
+}
+
+/** Las cifras del mes en curso, con el mismo cuidado de los montos que la declaración. */
+export function proyectarVistaPrevia(
+  mes: string,
+  datos: { vista: VistaDeMontos; resumen: ResumenDelMes },
+): VistaPreviaDeDeclaracionDto {
+  const { vista, resumen } = datos;
+  return {
+    vistaPrevia: true,
+    mes,
+    trabajadores: resumen.trabajadores,
+    base: texto(resumen.baseCentavos, vista),
+    laboral: texto(resumen.laboralCentavos, vista),
+    patronal: texto(resumen.patronalCentavos, vista),
+    irtra: texto(resumen.irtraCentavos, vista),
+    intecap: texto(resumen.intecapCentavos, vista),
+    total: texto(totalDeCuotas(resumen), vista),
+    altas: resumen.altas,
+    bajas: resumen.bajas,
+    avisos: avisosDelResumen(resumen),
   };
 }
 

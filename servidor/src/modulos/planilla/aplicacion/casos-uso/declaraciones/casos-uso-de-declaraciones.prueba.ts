@@ -4,7 +4,9 @@ import { MarcarPresentada } from './marcar-presentada.js';
 import { PagarDeclaracion } from './pagar-declaracion.js';
 import { AnularDeclaracion } from './anular-declaracion.js';
 import { ConsultarAvisosDeDeclaraciones } from './consultas-de-declaraciones.js';
-import { ConsultarIsrDelMes, PagarIsrRetenido } from './isr-retenido.js';
+import { ConsultarIsrDelMes } from './consultas-de-isr.js';
+import { PagarIsrRetenido } from './isr-retenido.js';
+import type { DeclaracionDto } from '../../dto/declaracion.dto.js';
 import { entornoDeDeclaraciones, operador, vista, type OpcionesDelEntorno } from './dobles-de-declaraciones.soporte.js';
 
 const MES = '2026-03-01';
@@ -14,7 +16,10 @@ const cuenta = { cuentaBancariaId: 'cuenta-1' };
 
 async function preparada(opciones: OpcionesDelEntorno = {}) {
   const entorno = entornoDeDeclaraciones(opciones);
-  const ficha = await new PrepararDeclaracion(entorno.dependencias).ejecutar(operador, { mes: MES, vista });
+  const ficha = (await new PrepararDeclaracion(entorno.dependencias).ejecutar(operador, {
+    mes: MES,
+    vista,
+  })) as DeclaracionDto;
   return { ...entorno, ficha };
 }
 

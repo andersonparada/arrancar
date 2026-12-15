@@ -58,6 +58,13 @@ export class ConsultasDeDeclaracionesDrizzle implements ConsultasDeDeclaraciones
     return aCentavos(String(respuesta.rows[0]?.total ?? '0'));
   }
 
+  async recibosConIsrSinPagar(mes: string): Promise<number> {
+    const respuesta = await transaccionEnCurso().execute<{ total: number }>(
+      sql`select planilla.recibos_con_isr_sin_pagar(${mes}::date) as total`,
+    );
+    return Number(respuesta.rows[0]?.total ?? 0);
+  }
+
   async listar(filtro: { estado?: EstadoDeDeclaracion }): Promise<DeclaracionDeIgss[]> {
     const consulta = transaccionEnCurso().select().from(declaracionesDeIgss);
     const filtrada = filtro.estado ? consulta.where(eq(declaracionesDeIgss.estado, filtro.estado)) : consulta;

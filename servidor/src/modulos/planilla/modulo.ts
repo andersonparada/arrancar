@@ -2,6 +2,7 @@ import type { DefinicionModulo } from '../core/modulos-sistema/definicion-modulo
 import { rutasDelModulo } from '../core/modulos-sistema/rutas-del-modulo.js';
 import { configuracionDePlanilla } from './configuracion.js';
 import { rutasDeCifrasDeLaLey } from './composicion/cifras.js';
+import { PERMISOS_DE_DECLARACIONES } from './permisos-de-declaraciones.js';
 import { rutasDeDeclaracionesComponidas } from './composicion/declaraciones.js';
 import { rutasDeConceptos } from './composicion/conceptos.js';
 import { rutasDeDatosPatronalesDeLaEmpresa } from './composicion/datos-patronales.js';
@@ -124,27 +125,7 @@ export const moduloPlanilla: DefinicionModulo = {
         'Pagar planillas (transferencia, cheque o efectivo), abrir y liquidar retiros, marcar entregas y pedir el archivo de la banca',
     },
     { clave: 'planilla.pagos.anular', descripcion: 'Anular pagos de planilla y retiros de efectivo' },
-    {
-      clave: 'planilla.declaraciones.ver',
-      descripcion: 'Ver las declaraciones del IGSS, el ISR retenido y sus avisos',
-    },
-    {
-      clave: 'planilla.declaraciones.preparar',
-      descripcion:
-        'Preparar la declaración mensual del IGSS con lo que suman las planillas aprobadas (también pide ver montos)',
-    },
-    {
-      clave: 'planilla.declaraciones.presentar',
-      descripcion: 'Marcar la declaración como presentada al IGSS (bloquea el mes; también pide ver montos)',
-    },
-    {
-      clave: 'planilla.declaraciones.pagar',
-      descripcion: 'Pagar las cuotas del IGSS, IRTRA e INTECAP y el ISR retenido por Bancos (también pide ver montos)',
-    },
-    {
-      clave: 'planilla.declaraciones.anular',
-      descripcion: 'Anular declaraciones del IGSS y pagos del ISR retenido (también pide ver montos)',
-    },
+    ...PERMISOS_DE_DECLARACIONES,
     { clave: 'planilla.grupos-de-pago.importar', descripcion: 'Importar grupos de pago desde Excel' },
     { clave: 'planilla.grupos-de-pago.exportar', descripcion: 'Exportar grupos de pago a Excel' },
     {

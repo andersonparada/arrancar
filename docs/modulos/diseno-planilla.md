@@ -1335,7 +1335,8 @@ Avisos: `inscripcion_en_tramite`, `septimo_entre_periodos`, `relacion_sin_activi
 | `planilla.contingencia.cuotas_omitidas` | empresa | `revelar` | C16: `revelar` (solo el reporte) o `provisionar` (provisión mensual contra gasto no deducible). **Auditada** |
 | `planilla.recibos.texto_al_pie` | empresa | vacío | Texto del recibo (p. ej. «Recibí conforme») |
 | `planilla.igss.dia_de_aviso` | empresa | `15` | Desde qué día avisa la declaración pendiente |
-| `planilla.isr.mes_de_retencion` | empresa | `pago` | PL-10: mes al que pertenece el ISR retenido de una planilla, el de su fecha de pago (por omisión: la retención se hace al pagar o acreditar, LAT) o el de su fecha de devengo. **Auditada** (su rastro es permanente, migración 0030). Ver «Respuesta del contador» en §32 |
+| `planilla.isr.pago_antes_del_cierre` | empresa | `bloquear` | PL-10: qué hace pagar el ISR retenido de un mes que todavía no termina: `bloquear` (`mes_no_cerrado`) o `avisar`. **Auditada** (§32) |
+| `planilla.isr.mes_de_retencion` | empresa | `pago` | PL-10: mes al que pertenece el ISR retenido de una planilla, el de su fecha de pago (por omisión: la retención se hace al pagar o acreditar, LAT) o el de su fecha de devengo. **Auditada** (su rastro es permanente: `planilla.configuracion` ya está en el catálogo desde la migración 0029 de PL-13). Ver «Respuesta del contador» en §32 |
 | `planilla.isr.dia_de_aviso` | empresa | `5` | C9: desde qué día del mes avisa el ISR retenido del mes anterior sin pago (plazo: 10 días hábiles) |
 | `planilla.pagos.dias_de_cuenta_reciente` | empresa | `30` | S1: avisa al pagar a una cuenta cambiada hace menos de esos días |
 | `planilla.septimo.dias_de_la_semana` [§22] | empresa | `6` | D22-5, P-19: `5` o `6` días de la semana «según costumbre» (divisor del séptimo). **Auditada** |
@@ -1494,7 +1495,7 @@ Componentes: `CamposDePuesto`, `CamposDeCuadrilla`, `VentanaDeAplicarPuesto` [§
 | **PL-9** [hecho 2026-12-14, servidor: §27 a §27.2; decisión del representante programada en §27.3; pendiente: clave de idempotencia en calcular y aprobar, pantallas y ayuda (PL-9c), tarea aparte de Cuentas por pagar (O2), ayuda de usuario sobre entregas (O1), nombre legal del DPI y arqueo por muestreo (fase 2); el visto bueno de `seguridad` de las funciones `security definer` 0024 y 0025 lo reemplaza la revisión de Opus (§27.4); el destino del faltante ya está en la 0026, §27.4] | `pagos`, `pagos_de_recibos` (con `constancia` [§22]), `retiros_de_efectivo`; transferencia, cheques, retiro con reparto, entrega del custodio (firma o huella) y liquidación, sin banco; montos del servidor y disparadores (S16); `evaluar_aprobacion`; avisos de cuenta reciente o repetida (S1) y de bancarización por recibo (C8); eventos de pago; aviso de Bancos | backend | PL-6, PL-0b | P-4, P-5; revisión de `seguridad` del paso |
 | PL-9c [hecho 2026-12-14, ver §31] | Pagos y retiros; «Recibos para firmar» en el celular | frontend | PL-9, PL-6c | — |
 | PL-8c | Descuentos en la ficha del trabajador | frontend | PL-8, PL-3c | — |
-| **PL-10** **(hecho 2026-12-14, servidor: §32)** | `declaraciones_de_igss`: preparar (solo recibos con `cotiza_igss` [§22]), presentar, pagar; bloqueo del mes; aviso del día 15; pago y aviso del ISR retenido (C9). Decisiones: las cifras las suma el servidor de toda la empresa con dos funciones `security definer`; presentar revisa que las planillas no hayan cambiado; el ISR tiene su propia tabla de pagos (`pagos_de_isr_retenido`, un pago vigente por mes) y comparte los permisos `planilla.declaraciones.*`; migraciones 0027, 0028, 0029 (mes de retención del ISR) y 0030 (`planilla.configuracion` permanente). Pendiente: PL-10c, eventos para Contabilidad (PL-CT), plazo legal y artículo del ISR y número exacto del artículo y del plazo del ISR (§18.1), pago complementario del ISR | backend | PL-6, PL-9 | — |
+| **PL-10** **(hecho 2026-12-14, servidor: §32)** | `declaraciones_de_igss`: preparar (solo recibos con `cotiza_igss` [§22]), presentar, pagar; bloqueo del mes; aviso del día 15; pago y aviso del ISR retenido (C9). Decisiones: las cifras las suma el servidor de toda la empresa con dos funciones `security definer`; presentar revisa que las planillas no hayan cambiado; el ISR tiene su propia tabla de pagos (`pagos_de_isr_retenido`, un pago vigente por mes) y comparte los permisos `planilla.declaraciones.*`; migraciones 0031 (tablas), 0032 (funciones), 0033 (mes de retención del ISR) y 0034 (el ISR por la fecha real del pago); la auditoría permanente de `planilla.configuracion` la trae la 0029 de PL-13. **Corregido tras la revisión de Opus (2026-12-15), ver §32:** el IGSS solo se prepara, presenta y paga con el mes cerrado (`mes_no_cerrado`; el mes en curso es una vista previa), el ISR por pago cuenta por la fecha del pago vigente del recibo y pagar un mes no cerrado se configura con `planilla.isr.pago_antes_del_cierre`. Pendiente: PL-10c (con la vista previa del mes en curso), el aviso de pago en otro mes que `mes_de_seguridad_social` al aprobar y al pagar (§32, nota 4; PL-6 y PL-9), la constancia anual del ISR por fecha real de pago, eventos para Contabilidad (PL-CT), plazo legal y artículo del ISR y número exacto del artículo y del plazo del ISR (§18.1), pago complementario del ISR | backend | PL-6, PL-9 | — |
 | PL-10c | Declaración del IGSS | frontend | PL-10 | — |
 | **PL-CU** [§21.6, §22] | `cuadrillas` (con los datos del contratista y el aviso `posible_intermediario`), `jornadas_de_cuadrilla`, **`asistentes_de_jornada`**; `novedades` suma el origen `cuadrilla` y `asistente_id`: catálogo, jornadas (celular), **`RepartirJornada`** (asistentes con nombre, alta rápida en la misma transacción, novedades individuales, interviniente `reparto_de_cuadrilla`), bloqueo de aprobar con jornadas sin repartir, disparador hermano; cuadrilla de contratista solo con cantidades; reporte de cuadrillas y contingencia. Sin liquidación ni pago al encargado (P-18) | backend | PL-6, PL-3 | Revisión de `seguridad` del paso (reparto y alta en lote) |
 | PL-CUc [§21.6, §22] | Cuadrillas (catálogo con los datos del contratista; «Jornada de la cuadrilla» y «Repartir» en el celular; jornadas sin repartir en la ficha de la planilla) | frontend | PL-CU, PL-6c | — |
@@ -3989,8 +3990,8 @@ Pantalla Administración → «Saldos iniciales» (`/planilla/saldos-iniciales`)
 
 ## 32. PL-10 programado (servidor, 2026-12-14)
 
-**Hecho (servidor):** tablas `declaraciones_de_igss` y `pagos_de_isr_retenido` (migración 0027) y dos funciones `security definer`
-(migración 0028, que también agrega a la auditoría permanente `planilla.declaraciones` y `planilla.isr-retenido`); casos de uso de la
+**Hecho (servidor):** tablas `declaraciones_de_igss` y `pagos_de_isr_retenido` (migración 0031) y dos funciones `security definer`
+(migración 0032, que también agrega a la auditoría permanente `planilla.declaraciones` y `planilla.isr-retenido`); casos de uso de la
 declaración (`PrepararDeclaracion`, `MarcarPresentada`, `PagarDeclaracion`, `AnularDeclaracion`, lista, ficha y avisos) y del ISR
 (`ConsultarIsrDelMes`, `ListarPagosDeIsr`, `PagarIsrRetenido`, `AnularPagoDeIsr`); rutas `/planilla/declaraciones` (GET, GET
 `avisos`, GET `:id`, POST preparar, `:id/presentada`, `:id/pagar`, `:id/anular`) y `/planilla/isr-retenido` (GET, GET `del-mes`, POST,
@@ -4024,7 +4025,7 @@ aprobar y anular planillas.
 - **ISR retenido: tabla propia.** El diseño pedía «un pago por mes con el total del reporte» sin tabla; se agregó
   `pagos_de_isr_retenido` (mes, monto, fecha, movimiento de Bancos, estado) con un único pago vigente por mes y su anulación con
   motivo. El mes del ISR es el de la **fecha de pago** de la planilla por omisión (la retención se hace al pagar o acreditar), y la empresa puede cambiarlo al de su fecha de devengo con
-  `planilla.isr.mes_de_retencion` (auditada; migración 0029, que reemplaza la función de 0028 por `isr_retenido_del_mes(mes, por)`);
+  `planilla.isr.mes_de_retencion` (auditada; migración 0033, que reemplaza la función de 0032 por `isr_retenido_del_mes(mes, por)`; la 0034 la vuelve a escribir para contar por la fecha real del pago);
   es distinto del `mes_de_seguridad_social` del IGSS. Ver la decisión de la revisión al final de esta sección. Usa los mismos permisos `planilla.declaraciones.*` (ver, pagar, anular): no se crearon
   permisos nuevos. Concepto de Bancos `pago_de_isr_retenido`, a nombre de la SAT.
 - **Montos.** Preparar, presentar, pagar y anular exigen `planilla.montos.ver` además del permiso de la acción
@@ -4057,5 +4058,43 @@ aprobar y anular planillas.
   empresa que su contador indique otro criterio lo cambia (auditado, con motivo). El artículo y el plazo de C9 siguen sin
   número de artículo confirmado.
 - **Rectificación** de una declaración presentada (fase 2): hoy se anula y lo que falte va en el mes siguiente.
-- **Revisión de `seguridad`** de las funciones 0028 (toman la empresa de la sesión y devuelven solo totales, igual que las de 0013,
+- **Revisión de `seguridad`** de las funciones 0032 y 0034 (toman la empresa de la sesión y devuelven solo totales, igual que las de 0013,
   0024 y 0025).
+
+### Respuesta del representante del usuario (2026-12-15) — PL-10, hallazgos de la revisión
+
+Dictámenes:
+- **contador-guatemala.** Hallazgo 1 (mes del ISR): **correcto con ajustes**. El criterio `pago` está bien, porque la LAT hace agente de retención al patrono que «pague o acredite», el entero vence en los diez días hábiles del mes siguiente y la liquidación anual va sobre lo pagado. Pero el dato que usa está mal: `planillas.fecha_de_pago` es la fecha prevista. Debe contarse por la fecha real del pago vigente del recibo. No recomienda una tercera opción «fecha prevista».
+  Hallazgo 2 (IGSS): **correcto**, hay que corregirlo antes de unir. Pide lo mismo para el pago del ISR del mes, como control.
+  Queda pendiente para §18.1 / C9, sin bloquear la unión: cotejar los arts. 75-80 de la LAT con el texto vigente, incluida la reforma del Decreto 13-2026 al art. 76.
+- **abogado-laboral-guatemala.** Hallazgo 2: **incorrecto, se corrige antes de unir**. El Acuerdo 1421, art. 9, dice que el período de contribución es el mes calendario vencido y que se presenta y paga a más tardar el 20 del mes siguiente. Es regla de ley, no configurable. Recomienda que preparar el mes en curso sea solo una vista previa sin guardar.
+  Hallazgo 1: coincide con el contador en usar la fecha real del pago, y propone esa misma fecha como única fuente de «cuándo se pagó» para el IGSS y para el ISR.
+  Con esto queda cumplida la confirmación del contador que §31 exigía.
+
+Decisiones:
+1. **IGSS, mes no cerrado (regla de ley, fija).**
+   - `MarcarPresentada` y `PagarDeclaracion` exigen que hoy sea igual o posterior al primer día del mes siguiente al declarado, y que la fecha de presentación y la del pago de la boleta sean iguales o posteriores a ese día. Si no, se rechaza con el código nuevo `mes_no_cerrado`.
+   - `PrepararDeclaracion` del mes en curso devuelve solo una **vista previa**: las cifras de `resumen_para_declarar`, sin crear la declaración, sin estado `preparada` y sin bloquear el mes. Preparar de verdad, con registro, exige el mes cerrado.
+   - Pruebas: el 15 de diciembre, presentar diciembre se rechaza; el 2 de enero se acepta; una fecha de presentación del 31 de diciembre para diciembre se rechaza.
+   - No es configurable porque la ley no deja elegir. Lo configurable sigue siendo `planilla.igss.dia_de_aviso` (15).
+2. **Pagar el ISR retenido de un mes no cerrado.**
+   - Configuración nueva `planilla.isr.pago_antes_del_cierre`, a nivel de empresa e instalación, con valores `bloquear` | `avisar`. **Predeterminado `bloquear`**, con el código `mes_no_cerrado`.
+   - Con el criterio de pago, en el mes todavía se pagan recibos con ISR, y el pago único del mes quedaría corto. Por eso se bloquea por omisión.
+   - La ley no prohíbe enterar antes, por eso es configurable. Con `avisar`, el pago se acepta con un aviso claro.
+3. **Mes del ISR retenido (`planilla.isr.mes_de_retencion`).**
+   - Se confirma `pago` como predeterminado, y `devengo` (mes de `hasta`) como alternativa de la empresa, auditada y con motivo, como ya está.
+   - Con `pago`, `isr_retenido_del_mes` toma la **fecha del pago vigente de cada recibo** (`pagos_de_recibos`, PL-9). Un recibo sin pago vigente todavía no cuenta como retenido.
+   - Si se anula el pago de un recibo, su ISR sale de ese mes. Si el ISR de ese mes ya estaba pagado, sale el aviso existente `isr_retenido_con_diferencia`.
+   - Aviso nuevo, sin cifras, en `del-mes`: «hay recibos aprobados con ISR que todavía no se pagan; se verán en el mes en que se paguen».
+   - En el cambio de año, una planilla de diciembre pagada en enero va al año siguiente, tanto para el entero como para la constancia anual.
+   - No se agrega la opción «fecha prevista».
+4. **IGSS cuando la planilla se paga en el mes siguiente (nota del abogado; no bloquea PL-10).**
+   - `mes_de_seguridad_social` sigue siendo el mes de `hasta`, editable en borrador.
+   - Al aprobar, o al registrar el pago, se avisa sin bloquear si la fecha de pago (la real cuando ya exista) cae en otro mes que `mes_de_seguridad_social`.
+   - Sigue pendiente confirmar con el IGSS (Dirección de Recaudación) el criterio «pagados o devengados» del Acuerdo 1421 reformado por el 1520. La consulta la hace el dueño o el abogado cuando sea posible; mientras tanto, nada se frena.
+
+Por qué: el dueño acepta la recomendación del especialista cuando viene con argumentos, y prefiere lo correcto en lo legal y lo conservador con los impuestos. Bloquea donde se rompe un control o se pierde dinero (recargos y multa del IGSS, entero corto a la SAT) y avisa donde el riesgo es bajo. Lo que la ley deja elegir queda configurable con este predeterminado; lo que fija la ley (el mes vencido del IGSS) no se configura.
+
+**Cómo quedó (servidor):** `mes_no_cerrado` en `MarcarPresentada`, `PagarDeclaracion` y `PagarIsrRetenido` (con `bloquear`); la vista previa es `{ vistaPrevia: true, … }` con estado HTTP 200 (la preparación real responde 201); `isr_retenido_del_mes(mes, 'pago')` cuenta por `pagos.fecha` del pago vigente del recibo (migración 0034) y `recibos_con_isr_sin_pagar` alimenta el aviso `isr_con_recibos_sin_pagar`; con `avisar` el pago devuelve `isr_pagado_antes_del_cierre`. Pruebas: reglas del dominio, `mes-cerrado.prueba.ts` y `planilla-isr-retenido.api.prueba.ts`.
+
+**Pendiente (anotado en la tabla de pasos):** el aviso de la nota 4 al aprobar y al registrar el pago (PL-6 y PL-9; no se programó aquí porque no bloquea PL-10); la constancia anual del ISR por la fecha real del pago (la consulta ya cuenta por año de pago); la pantalla de la vista previa (PL-10c); cotejar los arts. 75-80 de la LAT con el texto vigente, incluida la reforma del Decreto 13-2026 al art. 76 (§18.1 / C9); la consulta al IGSS sobre «pagados o devengados».

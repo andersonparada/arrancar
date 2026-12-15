@@ -12,12 +12,9 @@ import {
   ObtenerDeclaracion,
 } from '../aplicacion/casos-uso/declaraciones/consultas-de-declaraciones.js';
 import type { DependenciasDeDeclaraciones } from '../aplicacion/casos-uso/declaraciones/dependencias-de-declaraciones.js';
-import {
-  AnularPagoDeIsr,
-  ConsultarIsrDelMes,
-  ListarPagosDeIsr,
-  PagarIsrRetenido,
-} from '../aplicacion/casos-uso/declaraciones/isr-retenido.js';
+import { AnularPagoDeIsr } from '../aplicacion/casos-uso/declaraciones/anular-pago-de-isr.js';
+import { ConsultarIsrDelMes, ListarPagosDeIsr } from '../aplicacion/casos-uso/declaraciones/consultas-de-isr.js';
+import { PagarIsrRetenido } from '../aplicacion/casos-uso/declaraciones/isr-retenido.js';
 import { MarcarPresentada } from '../aplicacion/casos-uso/declaraciones/marcar-presentada.js';
 import { PagarDeclaracion } from '../aplicacion/casos-uso/declaraciones/pagar-declaracion.js';
 import { PrepararDeclaracion } from '../aplicacion/casos-uso/declaraciones/preparar-declaracion.js';

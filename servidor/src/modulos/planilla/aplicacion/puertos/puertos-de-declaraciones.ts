@@ -59,12 +59,17 @@ export interface RepositorioDePagosDeIsr {
 /** El criterio del mes al que pertenece el ISR retenido de una planilla. */
 export type MesDeRetencionDelIsr = 'devengo' | 'pago';
 
+/** Qué hace el pago del ISR retenido de un mes que todavía no termina. */
+export type PagoDelIsrAntesDelCierre = 'bloquear' | 'avisar';
+
 /** Lo que los casos de uso preguntan de las planillas de la empresa entera, sin limitar por alcance. */
 export interface ConsultasDeDeclaraciones {
   /** Lo que suman los recibos que cotizan de las planillas aprobadas del mes (`planilla.resumen_para_declarar`). */
   resumenDelMes(mes: string): Promise<ResumenDelMes>;
   /** El ISR retenido del mes en centavos (`planilla.isr_retenido_del_mes`), contado por devengo o por pago. */
   isrRetenidoDelMes(mes: string, por: MesDeRetencionDelIsr): Promise<number>;
+  /** Los recibos aprobados con ISR, devengados hasta ese mes, que no tienen pago vigente (`planilla.recibos_con_isr_sin_pagar`). */
+  recibosConIsrSinPagar(mes: string): Promise<number>;
   listar(filtro: { estado?: EstadoDeDeclaracion }): Promise<DeclaracionDeIgss[]>;
 }
 
@@ -76,4 +81,6 @@ export interface PoliticasDeDeclaraciones {
   diaDeAvisoDelIsr(operador: Operador): Promise<number>;
   /** Si el ISR retenido de una planilla cuenta en el mes de su devengo o de su pago (`planilla.isr.mes_de_retencion`). */
   mesDeRetencionDelIsr(operador: Operador): Promise<MesDeRetencionDelIsr>;
+  /** Si pagar el ISR de un mes no cerrado se bloquea o solo se avisa (`planilla.isr.pago_antes_del_cierre`). */
+  pagoDelIsrAntesDelCierre(operador: Operador): Promise<PagoDelIsrAntesDelCierre>;
 }

@@ -4,6 +4,7 @@ import { comoPropietario } from './soporte/consultas-de-propietario.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import { crearUsuarioConPermisos, darDeAltaCuenta, type CuentaDePrueba } from './soporte/escenarios.js';
 import { auditoriaDe, cuentaConChequera } from './soporte/ordenes-de-bancos.js';
+import { fijarVariableDePlanilla } from './planilla-pagos.soporte.js';
 import {
   MES,
   PERMISOS_DE_DECLARACIONES,
@@ -21,6 +22,7 @@ let cuenta: CuentaDePrueba;
 let pagador: ClienteApi;
 let sinMontos: ClienteApi;
 let cuentaBancariaId: string;
+let planillaId: string;
 
 beforeAll(async () => {
   await comoPropietario(`delete from planilla.parametros_legales where fuente = 'Acuerdo de prueba'`, []);
@@ -57,7 +59,12 @@ beforeAll(async () => {
     apellidos: 'Del ISR',
     permisos: ['planilla.declaraciones.ver', 'planilla.declaraciones.pagar'],
   });
-  await planillaDeMarzo(cuenta, {
+  // Estas pruebas cuentan por devengo (marzo); el criterio de pago tiene su propio bloque al final.
+  await fijarVariableDePlanilla(entorno, cuenta.empresaId, {
+    clave: 'planilla.isr.mes_de_retencion',
+    valor: 'devengo',
+  });
+  planillaId = await planillaDeMarzo(cuenta, {
     escenario: await afiliadoConSueldoMensual(cuenta, { n: 3, numeroDeAfiliacion: '555003' }),
     aprobador,
   });
@@ -142,5 +149,61 @@ describe('los avisos de lo pendiente', () => {
 
     expect(avisos.estado).toBe(200);
     expect(avisos.cuerpo).toEqual([]);
+  });
+});
+
+describe('el mes del ISR retenido por pago (criterio por omisión)', () => {
+  const delMes = (mes: string) => pagador.get(`${RUTA_DEL_ISR}/del-mes?mes=${mes}`);
+
+  it('un recibo sin pago todavía no cuenta y avisa que se verá en el mes en que se pague', async () => {
+    await fijarVariableDePlanilla(entorno, cuenta.empresaId, { clave: 'planilla.isr.mes_de_retencion', valor: null });
+    const respuesta = await delMes(MES);
+
+    expect(respuesta.cuerpo.retenido).toBe('0.00');
+    expect(respuesta.cuerpo.avisos.map(({ codigo }: { codigo: string }) => codigo)).toContain(
+      'isr_con_recibos_sin_pagar',
+    );
+  });
+
+  it('con el pago del recibo, el ISR cuenta en el mes de la fecha real del pago y sale si se anula', async () => {
+    const [recibo] = await comoPropietario<{ id: string }>(`select id from planilla.recibos where planilla_id = $1`, [
+      planillaId,
+    ]);
+    const { chequeraId } = await cuentaConChequera(cuenta.propietario, 'Cheques del ISR', '50000.00');
+    const pago = await cuenta.propietario.post('/api/planilla/pagos/cheques', {
+      cheques: [{ reciboId: recibo!.id, chequeraId }],
+    });
+    expect(pago.estado, JSON.stringify(pago.cuerpo)).toBe(201);
+    const [fila] = await comoPropietario<{ mes: string }>(
+      `select to_char(date_trunc('month', fecha), 'YYYY-MM-DD') as mes from planilla.pagos where id = $1`,
+      [pago.cuerpo[0].id],
+    );
+
+    const delPago = await delMes(fila!.mes);
+    const delDevengo = await delMes(MES);
+    const anulado = await cuenta.propietario.post(`/api/planilla/pagos/${pago.cuerpo[0].id}/anular`, {
+      motivo: 'Se anula para la prueba',
+    });
+    const despues = await delMes(fila!.mes);
+
+    expect(delPago.cuerpo.retenido).toBe('400.00');
+    expect(delPago.cuerpo.avisos).toEqual([]);
+    expect(delDevengo.cuerpo.retenido).toBe('0.00');
+    expect(anulado.estado, JSON.stringify(anulado.cuerpo)).toBe(200);
+    expect(despues.cuerpo.retenido).toBe('0.00');
+  });
+});
+
+describe('pagar el ISR de un mes que todavía no termina', () => {
+  it('se bloquea por omisión con mes_no_cerrado (la opción avisar se prueba en los casos de uso)', async () => {
+    const mesEnCurso = `${new Date().toISOString().slice(0, 7)}-01`;
+    await fijarVariableDePlanilla(entorno, cuenta.empresaId, {
+      clave: 'planilla.isr.mes_de_retencion',
+      valor: 'devengo',
+    });
+    const bloqueado = await pagar(pagador, { mes: mesEnCurso });
+
+    expect(bloqueado.estado).toBe(422);
+    expect(bloqueado.cuerpo.error.codigo).toBe('mes_no_cerrado');
   });
 });

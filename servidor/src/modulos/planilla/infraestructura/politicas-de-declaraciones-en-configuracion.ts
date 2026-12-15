@@ -1,6 +1,10 @@
 import type { Operador } from '../../core/compartido/aplicacion/operador.js';
 import { configuracion } from '../../core/configuracion/contexto.js';
-import type { MesDeRetencionDelIsr, PoliticasDeDeclaraciones } from '../aplicacion/puertos/puertos-de-declaraciones.js';
+import type {
+  MesDeRetencionDelIsr,
+  PagoDelIsrAntesDelCierre,
+  PoliticasDeDeclaraciones,
+} from '../aplicacion/puertos/puertos-de-declaraciones.js';
 
 /** Lee de la configuración desde qué día se avisan la declaración del IGSS y el ISR retenido pendientes. */
 export class PoliticasDeDeclaracionesEnConfiguracion implements PoliticasDeDeclaraciones {
@@ -14,5 +18,12 @@ export class PoliticasDeDeclaracionesEnConfiguracion implements PoliticasDeDecla
 
   mesDeRetencionDelIsr({ cuentaId, empresaId }: Operador): Promise<MesDeRetencionDelIsr> {
     return configuracion.lector.obtener<MesDeRetencionDelIsr>('planilla.isr.mes_de_retencion', { cuentaId, empresaId });
+  }
+
+  pagoDelIsrAntesDelCierre({ cuentaId, empresaId }: Operador): Promise<PagoDelIsrAntesDelCierre> {
+    return configuracion.lector.obtener<PagoDelIsrAntesDelCierre>('planilla.isr.pago_antes_del_cierre', {
+      cuentaId,
+      empresaId,
+    });
   }
 }

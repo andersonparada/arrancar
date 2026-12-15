@@ -52,7 +52,7 @@ export class DeclaracionesControlador {
       mes: solicitud.body.mes,
       vista: vistaDeMontosDe(solicitud),
     });
-    return respuesta.status(201).send(declaracion);
+    return respuesta.status('vistaPrevia' in declaracion ? 200 : 201).send(declaracion);
   };
 
   presentar = (solicitud: FastifyRequest<{ Params: ParamsDeclaracion; Body: PresentacionSolicitada }>) =>

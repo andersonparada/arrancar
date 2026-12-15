@@ -98,3 +98,14 @@ export class PagoDeIsrYaAnulado extends ReglaDeNegocioInfringida {
     super('Ese pago del ISR retenido ya está anulado.');
   }
 }
+
+/** El mes todavía no termina o la fecha es anterior a su cierre: la ley del IGSS pide el mes calendario vencido. */
+export class MesNoCerrado extends ReglaDeNegocioInfringida {
+  readonly codigo = 'mes_no_cerrado';
+
+  constructor(
+    detalle = 'Ese mes todavía no termina: se presenta y se paga a partir del primer día del mes siguiente.',
+  ) {
+    super(detalle);
+  }
+}

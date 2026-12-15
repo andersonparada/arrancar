@@ -34,4 +34,14 @@ export const configuracionDeDeclaraciones: DefinicionConfiguracion[] = [
     publica: false,
     auditada: true,
   }),
+  definirConfiguracion({
+    clave: 'planilla.isr.pago_antes_del_cierre',
+    descripcion:
+      'Qué hace la planilla si se paga el ISR retenido de un mes que todavía no termina: `bloquear` (por omisión: con el criterio de pago, en el mes todavía se pagan recibos con ISR y el pago quedaría corto) o `avisar` (la ley no prohíbe enterar antes; se acepta con un aviso).',
+    esquema: z.enum(['bloquear', 'avisar']),
+    predeterminado: 'bloquear',
+    niveles: ['empresa', 'instalacion'],
+    publica: false,
+    auditada: true,
+  }),
 ];
