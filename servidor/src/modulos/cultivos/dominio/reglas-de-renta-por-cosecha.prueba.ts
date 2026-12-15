@@ -203,6 +203,18 @@ describe('el artículo y la unidad de la renta', () => {
     expect(() => revisarArticuloDeRenta(bloqueando, true)).toThrow(/no lo permite/);
   });
 
+  it('se compara con la renta vigente más reciente: tras confirmar un cambio, el artículo nuevo ya no pide confirmar', () => {
+    const rentas = [
+      renta({ mes: '2026-01-01', articuloId: 'maiz' }),
+      renta({ mes: '2026-02-01', articuloId: 'frijol' }),
+    ];
+
+    expect(revisarArticuloDeRenta({ ...entrada, rentas }, false)).toEqual([]);
+    expect(() => revisarArticuloDeRenta({ ...entrada, rentas, articuloId: 'maiz' }, false)).toThrow(
+      ArticuloDeRentaDistinto,
+    );
+  });
+
   it('la unidad que no coincide con el texto del contrato solo avisa; nombre o símbolo, sin tildes ni mayúsculas', () => {
     const quintal = { nombre: 'Quintal', simbolo: 'qq' };
 

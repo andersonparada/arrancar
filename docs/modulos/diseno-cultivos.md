@@ -2154,6 +2154,8 @@ Aplicaciones de insumos con salida de Inventarios, carencia, dosis y avisos; rec
 
 ### CU-5dc corregido (2026-12-14, servidor y cliente)
 
+> Ajuste posterior: el artículo se compara con la renta vigente más reciente del contrato (servidor y cliente igual), no con todas; tras confirmar un cambio, los meses siguientes con el artículo nuevo no vuelven a pedir confirmación.
+
 **Respuesta del representante del usuario (2026-12-14), CU-5dc / CU-5d: renta en especie, los cinco puntos que la revisión de Opus dejó como bajos**
 
 Resumen del dictamen del contador-guatemala: el diseño es correcto, con ajustes. Lo de fondo es que la renta en porcentaje y la de «por cosecha» dependen de la cosecha y no del paso del tiempo (NIIF 16 §38(b); Sección 20 de la NIIF para PYMES). Tratarlas como mensuales permite contar dos veces el mismo costo (punto 4), y eso hay que corregirlo antes de que CU-7 use el costo acumulado. Ya estaba bien: devengar como costo del ciclo o de la bolsa, valuado a mercado, contra `renta_en_especie_por_pagar`; el tope por período de la periodicidad en `especie_cantidad`; repartir por igual entre los meses del período (lineal, NIIF para PYMES 20.15); devengar solo meses que ya empezaron; no devengar la aparcería. Lo fiscal no cambia: la deducción del arrendamiento depende de los documentos, y la entrega en especie se factura como venta (permuta).

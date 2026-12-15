@@ -12,7 +12,7 @@ export interface UnidadDeArticulo {
 const normalizar = (texto: string): string => texto.normalize('NFD').replace(/[̀-ͯ]/g, '').trim().toLowerCase();
 
 /**
- * Si el artículo cambia entre las rentas vigentes del contrato hay que confirmarlo (o la empresa lo bloquea).
+ * Si el artículo cambia respecto al de la renta vigente más reciente del contrato hay que confirmarlo (o la empresa lo bloquea).
  * @throws ArticuloDeRentaDistinto si es distinto y no se confirmó, o si la empresa lo bloquea.
  */
 export function revisarArticuloDeRenta(
@@ -20,7 +20,8 @@ export function revisarArticuloDeRenta(
   confirmado: boolean,
 ): AvisoDeRenta[] {
   const { politica, rentas, articuloId } = entrada;
-  if (rentas.every((renta) => renta.articuloId === articuloId)) return [];
+  const ultima = [...rentas].sort((a, b) => b.mes.localeCompare(a.mes))[0];
+  if (!ultima || ultima.articuloId === articuloId) return [];
   const bloqueado = politica.articuloDistinto === 'bloquear';
   if (bloqueado || !confirmado) throw new ArticuloDeRentaDistinto({ bloqueado });
   return [
