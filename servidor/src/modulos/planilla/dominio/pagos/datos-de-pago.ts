@@ -60,6 +60,8 @@ export interface RetiroDePlanilla {
   movimientoId: string;
   custodio: string;
   custodioUsuarioId: string | null;
+  /** Quien abrió el retiro (`creado_por`); no sale en el DTO. */
+  creadoPor: string | null;
   fecha: string;
   montoCentavos: number;
   estado: EstadoDelRetiro;

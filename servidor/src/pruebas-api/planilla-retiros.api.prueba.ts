@@ -11,6 +11,7 @@ import {
   RUTA_DE_RETIROS,
   estadoDe,
   planillaAprobada,
+  fijarTopeDeRetiros,
 } from './planilla-pagos.soporte.js';
 
 const entorno = usarEntornoApi();
@@ -36,6 +37,7 @@ beforeAll(async () => {
     usuario: 'propietarioretiros',
     modulos: ['terceros', 'planilla', 'bancos'],
   });
+  await fijarTopeDeRetiros(entorno, cuenta.empresaId, 'sin_tope');
   escenario = await prepararPlanilla(cuenta);
   aprobador = await crearUsuarioConPermisos(entorno, cuenta, {
     nombres: 'Aprobador',

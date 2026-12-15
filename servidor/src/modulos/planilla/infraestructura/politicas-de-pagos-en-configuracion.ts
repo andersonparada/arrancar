@@ -13,6 +13,14 @@ export class PoliticasDePagosEnConfiguracion implements PoliticasDePagos {
     return configuracion.lector.obtener<number>('planilla.pagos.dias_de_cuenta_reciente', { cuentaId, empresaId });
   }
 
+  topeDeRetiros({ cuentaId, empresaId }: Operador): Promise<'por_pagar' | 'sin_tope'> {
+    return configuracion.lector.obtener('planilla.retiros.tope', { cuentaId, empresaId });
+  }
+
+  separacionDeFunciones({ cuentaId, empresaId }: Operador): Promise<'bloquear' | 'avisar'> {
+    return configuracion.lector.obtener('planilla.retiros.separacion_de_funciones', { cuentaId, empresaId });
+  }
+
   /** Sin cifra cargada por soporte (§18) no hay umbral: el aviso de bancarización no se da, porque no se adivina. */
   async umbralDeBancarizacion(fecha: string): Promise<number | null> {
     try {

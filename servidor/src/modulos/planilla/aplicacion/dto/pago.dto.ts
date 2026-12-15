@@ -104,7 +104,7 @@ export function proyectarRetiro(
     avisos?: AvisoDePago[];
   },
 ): RetiroDto {
-  const { montoCentavos, sobranteCentavos, faltanteCentavos, ...resto } = retiro;
+  const { montoCentavos, sobranteCentavos, faltanteCentavos, creadoPor: _creadoPor, ...resto } = retiro;
   const { vista, repartidoCentavos } = datos;
   const derivado = datos.vistaDeLoRepartido ?? vista;
   const disponible = retiro.estado === 'abierto' ? montoCentavos - repartidoCentavos : 0;

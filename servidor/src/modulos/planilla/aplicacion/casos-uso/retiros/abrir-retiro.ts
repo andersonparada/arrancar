@@ -6,6 +6,8 @@ import { exigirMontoDeRetiro, nombreDelCustodio } from '../../../dominio/pagos/r
 import type { RetiroDto } from '../../dto/pago.dto.js';
 import type { VistaDeMontos } from '../../dto/planilla.dto.js';
 import { datosDelEventoDeRetiro } from './datos-del-evento-de-retiro.js';
+import { exigirTopeDelRetiro } from './tope-del-retiro.js';
+import type { AvisoDePago } from '../../../dominio/pagos/avisos-de-pago.js';
 import type { MovimientoCreado } from '../../puertos/puertos-de-pagos.js';
 import {
   CLAVE_DE_RETIROS,
@@ -25,13 +27,13 @@ interface BaseDelRetiro {
   monto: string;
   /** `AAAA-MM-DD`: hoy si falta; nunca futura. */
   fecha?: string | null;
-  /** El nombre con que sale el custodio; si falta se toma el del usuario. */
+  /** Opcional: si viene, debe ser el nombre del usuario custodio (el cheque sale siempre a su nombre, S14). */
   custodio?: string | null;
   /** El usuario que lleva el efectivo y, por eso, el único que marca las entregas (S14). Obligatorio. */
   custodioUsuarioId?: string | null;
 }
 
-/** Un cheque de la chequera, a nombre del custodio (nunca al portador) y no negociable. */
+/** Un cheque de la chequera, a nombre del usuario custodio (nunca al portador) y no negociable. */
 export interface RetiroEnCheque extends BaseDelRetiro {
   forma: 'cheque';
   chequeraId: string;
@@ -48,15 +50,17 @@ export interface RetiroEnNota extends BaseDelRetiro {
 export type SolicitudDeRetiro = RetiroEnCheque | RetiroEnNota;
 
 /**
- * Abre un retiro de efectivo para pagar sueldos (P-4): ordena a Bancos el cheque (a nombre del custodio, no negociable) o
+ * Abre un retiro de efectivo para pagar sueldos (P-4): ordena a Bancos el cheque (a nombre del usuario custodio, no negociable) o
  * la nota de débito con el retiro como origen y el concepto «Efectivo para planilla», sin flujo hasta que se reparta.
+ * Con `planilla.retiros.tope` en `por_pagar`, no deja retirar más de lo aprobado y pendiente de pago. Pregunta a Bancos si
+ * aplicaría su aprobación y, si sí, avisa que el retiro tendrá la separación de funciones en `bloquear`.
  * Si Bancos lanza (saldo, chequera, mes conciliado), nada se guarda. Audita `pagar` y publica `planilla.retiro_abierto`.
  */
 export class AbrirRetiro {
   constructor(private readonly dependencias: DependenciasDePagos) {}
 
   /**
-   * @throws MontosSinPermiso, RequiereBancos, MontoDeRetiroInvalido, CustodioInvalido, CustodioSinAlcance, FechaDePagoInvalida,
+   * @throws MontosSinPermiso, RequiereBancos, MontoDeRetiroInvalido, RetiroPasaDelTope, CustodioInvalido, CustodioSinAlcance, FechaDePagoInvalida,
    *   PeriodoContableCerrado y lo que rechace Bancos.
    */
   ejecutar(operador: Operador, datos: { solicitud: SolicitudDeRetiro; vista: VistaDeMontos }): Promise<RetiroDto> {
@@ -70,8 +74,10 @@ export class AbrirRetiro {
         await exigirBancos(this.dependencias.bancos, operador);
         const fecha = await fechaDeOperacion(this.dependencias, operador, solicitud.fecha);
         const custodio = await this.custodio(solicitud);
+        await exigirTopeDelRetiro(this.dependencias, { operador, montoCentavos });
+        const avisos = await this.avisosDeAprobacion(operador, { solicitud, fecha, montoCentavos, custodio });
         const retiroId = await this.guardar(operador, { solicitud, fecha, montoCentavos, custodio });
-        return fichaDelRetiroPorId(this.dependencias, retiroId, { vista });
+        return fichaDelRetiroPorId(this.dependencias, retiroId, { vista, avisos });
       },
     );
   }
@@ -84,6 +90,27 @@ export class AbrirRetiro {
     if (delUsuario === null) throw new CustodioInvalido();
     if (!(await this.dependencias.custodios.puedeEntregar(usuarioId, []))) throw new CustodioSinAlcance();
     return { nombre: nombreDelCustodio(solicitud.custodio, delUsuario), usuarioId };
+  }
+
+  /** Si Bancos aplicaría su aprobación, el retiro no admite que su custodio o quien lo abrió lo cierre con faltante. */
+  private async avisosDeAprobacion(
+    operador: Operador,
+    datos: {
+      solicitud: SolicitudDeRetiro;
+      fecha: string;
+      montoCentavos: number;
+      custodio: { nombre: string };
+    },
+  ): Promise<AvisoDePago[]> {
+    const { solicitud, fecha, montoCentavos, custodio } = datos;
+    const decision = await this.dependencias.bancos.evaluarAprobacion(operador, {
+      tipo: solicitud.forma,
+      beneficiario: custodio.nombre,
+      montoCentavos,
+      fecha,
+    });
+    if (!decision.aplica) return [];
+    return [{ codigo: 'retiro_con_separacion_estricta', detalle: `${decision.aprobadores}` }];
   }
 
   private async guardar(

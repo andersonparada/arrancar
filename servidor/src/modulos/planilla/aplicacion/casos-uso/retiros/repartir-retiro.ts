@@ -14,7 +14,7 @@ import {
   retiroParaModificar,
   type DependenciasDePagos,
 } from '../pagos/dependencias-de-pagos.js';
-import { exigirQuienAproboNoPaga } from '../pagos/doble-control.js';
+import { conAvisoDeAproboYPaga, dejarRastroDeAproboYPaga, exigirQuienAproboNoPaga } from '../pagos/doble-control.js';
 import { fichaDelPagoPorId } from '../pagos/ficha-del-pago.js';
 import { RegistradorDePagos } from '../pagos/registrador-de-pagos.js';
 import { DesgloseDelRetiro } from './desglose-del-retiro.js';
@@ -62,9 +62,10 @@ export class RepartirRetiro {
         const recibos = await this.registrador.recibosPagables(solicitud.reciboIds);
         await this.exigirCustodioConAlcance(retiro, recibos);
         await this.exigirSaldo(retiro, recibos);
-        await this.exigirDobleControl(operador, { retiro, recibos, fecha });
+        const aviso = await this.exigirDobleControl(operador, { retiro, recibos, fecha });
         const pago = await this.repartir(operador, { retiro, recibos, fecha });
-        const avisos = await this.avisos(recibos, fecha);
+        await dejarRastroDeAproboYPaga(this.dependencias, { pagoId: pago.id, aviso });
+        const avisos = conAvisoDeAproboYPaga(await this.avisos(recibos, fecha), aviso);
         return fichaDelPagoPorId(this.dependencias, pago.id, { vista, avisos });
       },
     );
@@ -86,11 +87,11 @@ export class RepartirRetiro {
     });
   }
 
-  /** El retiro no pasó por la aprobación de Bancos: quien reparte no puede haber aprobado esas planillas (S16). */
+  /** El retiro no pasó por la aprobación de Bancos: quien reparte no puede haber aprobado esas planillas (S16); si no aplica, se avisa y se deja rastro. */
   private async exigirDobleControl(
     operador: Operador,
     datos: { retiro: RetiroDePlanilla; recibos: ReciboPorPagar[]; fecha: string },
-  ): Promise<void> {
+  ) {
     const { retiro, recibos, fecha } = datos;
     const decision = await this.dependencias.bancos.evaluarAprobacion(operador, {
       tipo: retiro.forma,
@@ -99,7 +100,7 @@ export class RepartirRetiro {
       fecha,
       excluirMovimientoId: retiro.movimientoId,
     });
-    await exigirQuienAproboNoPaga(this.dependencias, { operador, recibos, decision });
+    return exigirQuienAproboNoPaga(this.dependencias, { operador, recibos, decision });
   }
 
   private async repartir(

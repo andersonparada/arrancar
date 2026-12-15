@@ -8,8 +8,6 @@ import {
   exigirLiquidacionCuadrada,
   exigirMontoDeRetiro,
   exigirPagoAnulable,
-  exigirQuienPuedeAnularRetiro,
-  exigirQuienPuedeDejarFaltante,
   exigirRetiroAbierto,
   exigirRetiroSinPagos,
   exigirSaldoParaRepartir,
@@ -35,9 +33,11 @@ describe('reglas del retiro de efectivo', () => {
     expect(() => exigirMontoDeRetiro(10.5)).toThrow();
   });
 
-  it('el custodio es el nombre escrito o el del usuario', () => {
-    expect(nombreDelCustodio('  Encargado ', null)).toBe('Encargado');
+  it('el custodio es siempre el nombre del usuario: un texto distinto se rechaza', () => {
     expect(nombreDelCustodio(null, 'Ana López')).toBe('Ana López');
+    expect(nombreDelCustodio('  ana   LÓPEZ ', 'Ana López')).toBe('Ana López');
+    expect(() => nombreDelCustodio('Encargado', 'Ana López')).toThrow('a nombre del usuario custodio');
+    expect(() => nombreDelCustodio('Ana López', null)).toThrow();
     expect(() => nombreDelCustodio(null, null)).toThrow();
   });
 
@@ -98,20 +98,5 @@ describe('reglas del retiro de efectivo', () => {
     expect(() => exigirPagoAnulable(pago(), retiro())).not.toThrow();
     expect(() => exigirPagoAnulable(pago({ estado: 'anulado' }), null)).toThrow();
     expect(() => exigirPagoAnulable(pago(), retiro({ estado: 'liquidado' }))).toThrow();
-  });
-
-  it('un faltante exige permiso de anular y que no lo deje el custodio', () => {
-    const base = { faltanteCentavos: 1000, puedeAnular: true, esElCustodio: false };
-    expect(() => exigirQuienPuedeDejarFaltante(base)).not.toThrow();
-    expect(() => exigirQuienPuedeDejarFaltante({ ...base, puedeAnular: false })).toThrow('permiso de anular');
-    expect(() => exigirQuienPuedeDejarFaltante({ ...base, esElCustodio: true })).toThrow('custodio');
-    expect(() =>
-      exigirQuienPuedeDejarFaltante({ faltanteCentavos: 0, puedeAnular: false, esElCustodio: true }),
-    ).not.toThrow();
-  });
-
-  it('el custodio no anula su propio retiro', () => {
-    expect(() => exigirQuienPuedeAnularRetiro({ esElCustodio: false })).not.toThrow();
-    expect(() => exigirQuienPuedeAnularRetiro({ esElCustodio: true })).toThrow('custodio');
   });
 });

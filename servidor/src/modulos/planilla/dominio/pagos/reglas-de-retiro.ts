@@ -3,10 +3,7 @@ import type { ConstanciaDeEntrega, PagoDePlanilla, RetiroDePlanilla } from './da
 import { CONSTANCIAS } from './datos-de-pago.js';
 import {
   CustodioInvalido,
-  CustodioNoAnulaRetiro,
-  CustodioNoLiquidaFaltante,
   EntregaNoPosible,
-  FaltanteSinPermiso,
   LiquidacionNoCuadra,
   MontoDeRetiroInvalido,
   MotivoDeFaltanteObligatorio,
@@ -25,11 +22,20 @@ export function exigirMontoDeRetiro(centavos: number): number {
   return centavos;
 }
 
-/** Quien lleva el efectivo: el nombre escrito o, si es un usuario, el suyo. @throws CustodioInvalido */
+const comparable = (texto: string): string => texto.trim().replace(/\s+/g, ' ').toLowerCase();
+
+/**
+ * Quien lleva el efectivo: siempre el nombre del usuario custodio, que es también el beneficiario del cheque (S14). Un
+ * nombre escrito distinto se rechaza: el cheque no puede salir a nombre de otra persona.
+ * @throws CustodioInvalido
+ */
 export function nombreDelCustodio(escrito: string | null | undefined, delUsuario: string | null): string {
-  const limpio = escrito?.trim() || delUsuario?.trim() || '';
-  if (limpio.length < 3 || limpio.length > 150) throw new CustodioInvalido();
-  return limpio;
+  const nombre = delUsuario?.trim() ?? '';
+  if (nombre.length < 3 || nombre.length > 150) throw new CustodioInvalido();
+  if (escrito?.trim() && comparable(escrito) !== comparable(nombre)) {
+    throw new CustodioInvalido('El retiro sale a nombre del usuario custodio: no puede ser otro nombre.');
+  }
+  return nombre;
 }
 
 /** @throws RetiroNoAbierto */
@@ -107,29 +113,4 @@ export function exigirEntregable(pago: PagoDePlanilla, reciboId: string): void {
 export function exigirPagoAnulable(pago: Pick<PagoDePlanilla, 'estado'>, retiro: RetiroDePlanilla | null): void {
   if (pago.estado === 'anulado') throw new PagoYaAnulado();
   if (retiro !== null && retiro.estado === 'liquidado') throw new PagoDeRetiroLiquidado();
-}
-
-/**
- * Quien deja un faltante tiene el permiso de anular pagos y no es el custodio del retiro: una sola persona no puede
- * sacar efectivo y darlo por perdido (S1, S16). Sin faltante no se exige nada.
- * @throws FaltanteSinPermiso, CustodioNoLiquidaFaltante
- */
-export function exigirQuienPuedeDejarFaltante(datos: {
-  faltanteCentavos: number;
-  puedeAnular: boolean;
-  esElCustodio: boolean;
-}): void {
-  if (datos.faltanteCentavos === 0) return;
-  if (!datos.puedeAnular) throw new FaltanteSinPermiso();
-  if (datos.esElCustodio) throw new CustodioNoLiquidaFaltante();
-}
-
-/**
- * El custodio no anula el retiro que tuvo a su cargo: anularlo devuelve el efectivo al libro de bancos sin dejar faltante,
- * y una sola persona podría sacarlo y borrar el rastro (S1, S16, CWE-654). Quien lo abrió sí puede anularlo siempre que no
- * sea el custodio (decisión simple, pendiente de confirmar con el representante del usuario).
- * @throws CustodioNoAnulaRetiro
- */
-export function exigirQuienPuedeAnularRetiro(datos: { esElCustodio: boolean }): void {
-  if (datos.esElCustodio) throw new CustodioNoAnulaRetiro();
 }

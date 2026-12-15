@@ -14,7 +14,7 @@ import {
   fechaDeOperacion,
   type DependenciasDePagos,
 } from './dependencias-de-pagos.js';
-import { exigirQuienAproboNoPaga } from './doble-control.js';
+import { conAvisoDeAproboYPaga, dejarRastroDeAproboYPaga, exigirQuienAproboNoPaga } from './doble-control.js';
 import { fichaDelPagoPorId } from './ficha-del-pago.js';
 import { RegistradorDePagos } from './registrador-de-pagos.js';
 
@@ -39,7 +39,7 @@ export function avisosDeBancos(mensajes: readonly string[], aprobadores: number)
 /**
  * Paga recibos aprobados con **una** nota de débito de Bancos por el total (concepto «Pago de planilla»), a la cuenta de
  * la empresa que se elija. El monto sale de los recibos, nunca del cuerpo de la solicitud (S16). Avisa, sin bloquear,
- * de las cuentas cambiadas hace poco o repetidas en otro trabajador (S1) y de si Bancos pedirá aprobación; si la pide, quien aprobó una de las planillas no paga (S16). Audita
+ * de las cuentas cambiadas hace poco o repetidas en otro trabajador (S1) y de si Bancos pedirá aprobación; si la pide, quien aprobó una de las planillas no paga (S16); si no la pide, avisa y deja rastro cuando quien paga aprobó alguna. Audita
  * `pagar` y publica `planilla.pago_registrado` en la misma transacción.
  */
 export class PagarPorTransferencia {
@@ -111,7 +111,11 @@ export class PagarPorTransferencia {
       { reservado, recibos, pago: { forma: 'transferencia', fecha, movimientoId: nota.movimientoId } },
     );
     await this.registrador.guardar(operador, pago);
-    return { pagoId: pago.id, avisos: avisosDeBancos(nota.avisos, nota.aprobadores) };
+    await dejarRastroDeAproboYPaga(this.dependencias, { pagoId: pago.id, aviso: nota.aviso });
+    return {
+      pagoId: pago.id,
+      avisos: conAvisoDeAproboYPaga(avisosDeBancos(nota.avisos, nota.aprobadores), nota.aviso),
+    };
   }
 
   /** La nota de débito de todo el lote, a nombre de la planilla pagada, y cuántos aprobadores pide Bancos. */
@@ -129,7 +133,7 @@ export class PagarPorTransferencia {
     const { solicitud, recibos, reservado, montoCentavos, fecha } = datos;
     const orden = { beneficiario: `Planilla - pago ${reservado.numero}/${reservado.anio}`, montoCentavos, fecha };
     const decision = await bancos.evaluarAprobacion(operador, { ...orden, tipo: 'nota_de_debito' });
-    await exigirQuienAproboNoPaga(this.dependencias, { operador, recibos, decision });
+    const aviso = await exigirQuienAproboNoPaga(this.dependencias, { operador, recibos, decision });
     const nota = await bancos.registrarNota(operador, {
       ...orden,
       tipo: 'debito',
@@ -138,6 +142,6 @@ export class PagarPorTransferencia {
       conceptos: [{ claveDeSistema: 'pago_de_planilla', montoCentavos }],
       ...(solicitud.referencia ? { referencia: solicitud.referencia } : {}),
     });
-    return { ...nota, aprobadores: decision.aprobadores };
+    return { ...nota, aprobadores: decision.aprobadores, aviso };
   }
 }

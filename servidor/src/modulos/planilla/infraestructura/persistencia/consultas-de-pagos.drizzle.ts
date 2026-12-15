@@ -155,6 +155,25 @@ export class ConsultasDePagosDrizzle implements ConsultasDePagos {
     return filas.map(retiroDePlanilla);
   }
 
+  async netoPorPagarAprobado(): Promise<number> {
+    const respuesta = await transaccionEnCurso().execute<{ total: string }>(sql`
+      select coalesce(sum(neto), 0)::numeric(14,2)::text as total from (
+        select r.neto from planilla.recibos r join planilla.planillas p on p.id = r.planilla_id
+         where r.vigente and r.estado_de_pago = 'pendiente' and r.neto > 0 and p.estado = 'aprobada'
+           for update of r
+      ) pendientes`);
+    return aCentavos(respuesta.rows[0]?.total ?? '0');
+  }
+
+  async sinRepartirEnRetirosAbiertos(): Promise<number> {
+    const respuesta = await transaccionEnCurso().execute<{ total: string }>(sql`
+      select coalesce(sum(e.monto - coalesce((
+        select sum(pg.monto) from planilla.pagos pg where pg.retiro_id = e.id and pg.estado = 'vigente'), 0)), 0)
+        ::numeric(14,2)::text as total
+      from planilla.retiros_de_efectivo e where e.estado = 'abierto'`);
+    return aCentavos(respuesta.rows[0]?.total ?? '0');
+  }
+
   async repartidoDe(retiroIds: readonly string[]): Promise<Map<string, number>> {
     if (retiroIds.length === 0) return new Map();
     const filas = await transaccionEnCurso()

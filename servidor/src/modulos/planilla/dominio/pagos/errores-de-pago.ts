@@ -247,3 +247,34 @@ export class CustodioNoAnulaRetiro extends ReglaDeNegocioInfringida {
     super('El custodio no puede anular el retiro que tuvo a su cargo: que lo anule otra persona.');
   }
 }
+
+/** Quien abrió el retiro con nota de débito no lo liquida con faltante: pudo sacar el efectivo en ventanilla (S1, S16). */
+export class QuienAbrioNoLiquidaFaltante extends ReglaDeNegocioInfringida {
+  readonly codigo = 'quien_abrio_no_liquida_faltante';
+
+  constructor() {
+    super(
+      'Quien abrió el retiro con nota de débito no puede liquidarlo con faltante: que lo haga otra persona, o liquídelo devolviendo todo el sobrante.',
+    );
+  }
+}
+
+/** Quien abrió el retiro con nota de débito no lo anula: pudo sacar el efectivo en ventanilla (S1, S16). */
+export class QuienAbrioNoAnulaRetiro extends ReglaDeNegocioInfringida {
+  readonly codigo = 'quien_abrio_no_anula_retiro';
+
+  constructor() {
+    super('Quien abrió el retiro con nota de débito no puede anularlo: que lo anule otra persona.');
+  }
+}
+
+/** Lo que se retira no pasa de lo aprobado y pendiente de pago (`planilla.retiros.tope`). */
+export class RetiroPasaDelTope extends ReglaDeNegocioInfringida {
+  readonly codigo = 'retiro_pasa_del_tope';
+
+  constructor() {
+    super(
+      'El retiro pasa de lo que hay por pagar en planillas aprobadas, menos lo que otros retiros abiertos aún no reparten: apruebe primero la planilla.',
+    );
+  }
+}

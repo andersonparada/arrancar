@@ -10,7 +10,7 @@ import {
   fechaDeOperacion,
   type DependenciasDePagos,
 } from './dependencias-de-pagos.js';
-import { exigirQuienAproboNoPaga } from './doble-control.js';
+import { conAvisoDeAproboYPaga, dejarRastroDeAproboYPaga, exigirQuienAproboNoPaga } from './doble-control.js';
 import { fichaDelPagoPorId } from './ficha-del-pago.js';
 import { avisosDeBancos } from './pagar-por-transferencia.js';
 import { RegistradorDePagos } from './registrador-de-pagos.js';
@@ -79,7 +79,11 @@ export class PagarConCheques {
       { reservado, recibos: [recibo], pago: { forma: 'cheque', fecha, movimientoId: emitido.movimientoId } },
     );
     await this.registrador.guardar(operador, pago);
-    return { pagoId: pago.id, avisos: avisosDeBancos(emitido.avisos, emitido.aprobadores) };
+    await dejarRastroDeAproboYPaga(this.dependencias, { pagoId: pago.id, aviso: emitido.aviso });
+    return {
+      pagoId: pago.id,
+      avisos: conAvisoDeAproboYPaga(avisosDeBancos(emitido.avisos, emitido.aprobadores), emitido.aviso),
+    };
   }
 
   /** El cheque a nombre de la persona, no negociable, y cuántos aprobadores pide Bancos. */
@@ -91,7 +95,7 @@ export class PagarConCheques {
     const { cheque, recibo, fecha, documentoId } = datos;
     const orden = { beneficiario: recibo.nombreDelTrabajador, montoCentavos: recibo.netoCentavos, fecha };
     const decision = await bancos.evaluarAprobacion(operador, { ...orden, tipo: 'cheque' });
-    await exigirQuienAproboNoPaga(this.dependencias, { operador, recibos: [recibo], decision });
+    const aviso = await exigirQuienAproboNoPaga(this.dependencias, { operador, recibos: [recibo], decision });
     const emitido = await bancos.emitirCheque(operador, {
       ...orden,
       documentoId,
@@ -100,6 +104,6 @@ export class PagarConCheques {
       noNegociable: true,
       conceptos: [{ claveDeSistema: 'pago_de_planilla', montoCentavos: orden.montoCentavos }],
     });
-    return { ...emitido, aprobadores: decision.aprobadores };
+    return { ...emitido, aprobadores: decision.aprobadores, aviso };
   }
 }

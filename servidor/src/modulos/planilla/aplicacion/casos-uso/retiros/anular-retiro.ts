@@ -2,11 +2,8 @@ import type { Operador } from '../../../../core/compartido/aplicacion/operador.j
 import type { RetiroDePlanilla } from '../../../dominio/pagos/datos-de-pago.js';
 import { RetiroAnulado } from '../../../dominio/pagos/eventos-de-pago.js';
 import { exigirMotivoDePago } from '../../../dominio/pagos/reglas-de-pago.js';
-import {
-  exigirQuienPuedeAnularRetiro,
-  exigirRetiroAbierto,
-  exigirRetiroSinPagos,
-} from '../../../dominio/pagos/reglas-de-retiro.js';
+import { exigirRetiroAbierto, exigirRetiroSinPagos } from '../../../dominio/pagos/reglas-de-retiro.js';
+import { exigirQuienPuedeAnularRetiro } from '../../../dominio/pagos/reglas-de-separacion.js';
 import { datosDelEventoDeRetiro } from './datos-del-evento-de-retiro.js';
 import type { RetiroDto } from '../../dto/pago.dto.js';
 import type { VistaDeMontos } from '../../dto/planilla.dto.js';
@@ -18,6 +15,7 @@ import {
   type DependenciasDePagos,
 } from '../pagos/dependencias-de-pagos.js';
 import { fichaDelRetiro, fichaDelRetiroPorId } from '../pagos/ficha-del-pago.js';
+import { conflictoDelOperador, dejarRastroDeSeparacion, separacionDelRetiro } from './separacion-del-retiro.js';
 
 export interface SolicitudDeAnulacionDeRetiro {
   motivo: string;
@@ -26,7 +24,7 @@ export interface SolicitudDeAnulacionDeRetiro {
 }
 
 /**
- * Anula un retiro abierto y sin pagos vigentes (`planilla.pagos.anular`, y quien anula no es el custodio: S1, S16): ordena a Bancos anular el cheque o la nota (a la
+ * Anula un retiro abierto y sin pagos vigentes (`planilla.pagos.anular`; con `planilla.retiros.separacion_de_funciones` en `bloquear`, o si Bancos aplica su aprobación, quien anula no es el custodio ni quien abrió el retiro con nota de débito: S1, S16): ordena a Bancos anular el cheque o la nota (a la
  * antigua o con inverso; si Bancos lanza, nada cambia) y lo deja `anulado` con su fecha contable. Audita `anular` con el
  * retiro como estaba y publica `planilla.retiro_anulado` en la misma transacción.
  */
@@ -34,7 +32,7 @@ export class AnularRetiro {
   constructor(private readonly dependencias: DependenciasDePagos) {}
 
   /**
-   * @throws MontosSinPermiso, MotivoDePagoInvalido, RecursoNoEncontrado, RetiroNoAbierto, CustodioNoAnulaRetiro, RetiroConPagos,
+   * @throws MontosSinPermiso, MotivoDePagoInvalido, RecursoNoEncontrado, RetiroNoAbierto, CustodioNoAnulaRetiro, QuienAbrioNoAnulaRetiro, RetiroConPagos,
    *   FechaDePagoInvalida, PeriodoContableCerrado y lo que rechace Bancos.
    */
   ejecutar(
@@ -47,7 +45,7 @@ export class AnularRetiro {
     return this.dependencias.unidadDeTrabajo.ejecutar(operador, async () => {
       const retiro = await retiroParaModificar(this.dependencias.retiros, retiroId);
       exigirRetiroAbierto(retiro);
-      exigirQuienPuedeAnularRetiro({ esElCustodio: retiro.custodioUsuarioId === operador.usuarioId });
+      const conflicto = await this.exigirQuienPuedeAnular(operador, retiro);
       const pagos = await this.dependencias.consultas.listar({ retiroId, estado: 'vigente' });
       exigirRetiroSinPagos(pagos.length);
       const fecha = await fechaDeOperacion(this.dependencias, operador, solicitud.fecha);
@@ -55,8 +53,17 @@ export class AnularRetiro {
       const contable = await this.anularEnBancos(operador, { retiro, motivo, fecha });
       await this.dependencias.retiros.anular(retiro.id, { fecha: contable, motivo });
       await this.dejarRastro(operador, { retiro, antes, motivo, fecha: contable });
-      return fichaDelRetiroPorId(this.dependencias, retiroId, { vista });
+      const avisos = await dejarRastroDeSeparacion(this.dependencias, { retiro, conflicto, motivo });
+      return fichaDelRetiroPorId(this.dependencias, retiroId, { vista, avisos });
     });
+  }
+
+  /** Devuelve el conflicto que se permite con `avisar`. */
+  private async exigirQuienPuedeAnular(operador: Operador, retiro: RetiroDePlanilla) {
+    const conflicto = conflictoDelOperador(operador, retiro);
+    const separacion =
+      conflicto === null ? 'bloquear' : await separacionDelRetiro(this.dependencias, { operador, retiro });
+    return exigirQuienPuedeAnularRetiro({ conflicto, separacion });
   }
 
   /** Ordena a Bancos anular el cheque o la nota y devuelve la fecha contable (la del inverso si lo hubo). */

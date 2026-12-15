@@ -6,7 +6,7 @@ import { crearUsuarioConPermisos, darDeAltaCuenta, type CuentaDePrueba } from '.
 import { cuentaConChequera } from './soporte/ordenes-de-bancos.js';
 import { prepararPlanilla } from './planilla-planillas.soporte.js';
 import { prepararEscenario } from './planilla-trabajadores.soporte.js';
-import { PERMISOS_DE_PAGOS, RUTA_DE_RETIROS } from './planilla-pagos.soporte.js';
+import { PERMISOS_DE_PAGOS, RUTA_DE_RETIROS, fijarTopeDeRetiros } from './planilla-pagos.soporte.js';
 import {
   darDeAltaLaSegundaLocalidad,
   planillaDeDosLocalidades,
@@ -55,6 +55,7 @@ beforeAll(async () => {
     usuario: 'propietarioalcanceretiros',
     modulos: ['terceros', 'planilla', 'bancos'],
   });
+  await fijarTopeDeRetiros(entorno, cuenta.empresaId, 'sin_tope');
   const escenario = await prepararPlanilla(cuenta);
   const otra = await prepararEscenario(cuenta);
   dos = await darDeAltaLaSegundaLocalidad(cuenta, { escenario, localidadB: otra.localidadId });

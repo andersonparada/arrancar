@@ -6,7 +6,7 @@ import { usarEntornoApi } from './soporte/entorno-api.js';
 import { crearUsuarioConPermisos, darDeAltaCuenta, type CuentaDePrueba } from './soporte/escenarios.js';
 import { cuentaConChequera, operadorDeLaCuenta } from './soporte/ordenes-de-bancos.js';
 import { prepararPlanilla, type EscenarioDePlanilla } from './planilla-planillas.soporte.js';
-import { PERMISOS_DE_PAGOS, RUTA_DE_RETIROS, planillaAprobada } from './planilla-pagos.soporte.js';
+import { PERMISOS_DE_PAGOS, RUTA_DE_RETIROS, planillaAprobada, fijarTopeDeRetiros } from './planilla-pagos.soporte.js';
 
 /**
  * PL-9, segunda revisión: al repartir, Bancos no suma el cheque del retiro (ya registrado) a su propio acumulado, así que
@@ -33,6 +33,7 @@ beforeAll(async () => {
     usuario: 'propietarioretdc',
     modulos: ['terceros', 'planilla', 'bancos'],
   });
+  await fijarTopeDeRetiros(entorno, cuenta.empresaId, 'sin_tope');
   escenario = await prepararPlanilla(cuenta);
   aprobadorQuePaga = await crearUsuarioConPermisos(entorno, cuenta, {
     nombres: 'Aprobador',

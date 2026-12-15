@@ -13,6 +13,7 @@ import {
   darCuentaBancaria,
   estadoDe,
   planillaAprobada,
+  fijarTopeDeRetiros,
 } from './planilla-pagos.soporte.js';
 
 const entorno = usarEntornoApi();
@@ -37,6 +38,7 @@ beforeAll(async () => {
     usuario: 'propietariopagos',
     modulos: ['terceros', 'planilla', 'bancos'],
   });
+  await fijarTopeDeRetiros(entorno, cuenta.empresaId, 'sin_tope');
   escenario = await prepararPlanilla(cuenta);
   await darCuentaBancaria(cuenta, escenario.trabajadorId);
   aprobador = await crearUsuarioConPermisos(entorno, cuenta, {

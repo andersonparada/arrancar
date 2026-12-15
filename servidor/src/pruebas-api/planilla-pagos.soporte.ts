@@ -1,4 +1,5 @@
 import { expect } from 'vitest';
+import type { EntornoApi } from './soporte/entorno-api.js';
 import type { ClienteApi } from './soporte/cliente-api.js';
 import { comoPropietario } from './soporte/consultas-de-propietario.js';
 import type { CuentaDePrueba } from './soporte/escenarios.js';
@@ -63,4 +64,27 @@ export async function estadoDe(planillaId: string): Promise<{ planilla: string; 
     [planillaId],
   );
   return fila!;
+}
+
+/**
+ * Pone una variable de Planilla en el nivel empresa (soporte la cambia con la empresa activa; las auditadas piden motivo);
+ * un valor `null` la restablece.
+ */
+export async function fijarVariableDePlanilla(
+  entorno: EntornoApi,
+  empresaId: string,
+  datos: { clave: string; valor: unknown },
+): Promise<void> {
+  await entorno.soporte.put('/api/sesion/empresa-activa', { empresaId });
+  const ruta = `/api/configuracion/${datos.clave}`;
+  const respuesta =
+    datos.valor === null
+      ? await entorno.soporte.delete(`${ruta}?nivel=empresa&motivo=Prueba`)
+      : await entorno.soporte.put(ruta, { nivel: 'empresa', valor: datos.valor, motivo: 'Prueba de retiros' });
+  expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(204);
+}
+
+/** Las pruebas que abren retiros grandes sin aprobar antes parten de `sin_tope`. */
+export function fijarTopeDeRetiros(entorno: EntornoApi, empresaId: string, valor: 'por_pagar' | 'sin_tope' | null) {
+  return fijarVariableDePlanilla(entorno, empresaId, { clave: 'planilla.retiros.tope', valor });
 }

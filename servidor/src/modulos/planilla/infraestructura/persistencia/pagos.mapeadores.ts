@@ -47,6 +47,7 @@ export function retiroDePlanilla(fila: FilaDeRetiro): RetiroDePlanilla {
     movimientoId: fila.movimientoId,
     custodio: fila.custodio,
     custodioUsuarioId: fila.custodioUsuarioId,
+    creadoPor: fila.creadoPor,
     fecha: fila.fecha,
     montoCentavos: aCentavos(fila.monto),
     estado: fila.estado,

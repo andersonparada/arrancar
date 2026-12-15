@@ -12,6 +12,7 @@ import {
   RUTA_DE_RETIROS,
   darCuentaBancaria,
   planillaAprobada,
+  fijarTopeDeRetiros,
 } from './planilla-pagos.soporte.js';
 
 /** PL-9: los eventos de pagos y retiros salen en la misma transacción y Bancos no cambia lo que Planilla respalda. */
@@ -37,6 +38,7 @@ beforeAll(async () => {
     usuario: 'propietarioeventospagos',
     modulos: ['terceros', 'planilla', 'bancos'],
   });
+  await fijarTopeDeRetiros(entorno, cuenta.empresaId, 'sin_tope');
   escenario = await prepararPlanilla(cuenta);
   await darCuentaBancaria(cuenta, escenario.trabajadorId);
   aprobador = await crearUsuarioConPermisos(entorno, cuenta, {

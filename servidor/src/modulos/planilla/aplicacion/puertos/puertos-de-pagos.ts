@@ -104,6 +104,13 @@ export interface ConsultasDePagos {
   /** Cuántos recibos vigentes del retiro siguen sin marcar entregados, sin limitar por alcance. */
   entregasPendientesDelRetiro(retiroId: string): Promise<number>;
   listarRetiros(filtro: { estado?: RetiroDePlanilla['estado'] }): Promise<RetiroDePlanilla[]>;
+  /**
+   * Los netos de los recibos vigentes, pendientes de pago y de planillas aprobadas, en centavos, con cada recibo
+   * bloqueado hasta el fin de la transacción: dos retiros a la vez no cuentan lo mismo dos veces. Lo que el usuario ve.
+   */
+  netoPorPagarAprobado(): Promise<number>;
+  /** Lo que los retiros abiertos aún no reparten (monto menos pagos vigentes), en centavos. Lo que el usuario ve. */
+  sinRepartirEnRetirosAbiertos(): Promise<number>;
   /** Para las listas de retiros: lo repartido de cada uno. */
   repartidoDe(retiroIds: readonly string[]): Promise<Map<string, number>>;
 }
@@ -179,6 +186,10 @@ export interface OrdenesABancos {
 /** Lo que las reglas de pago leen de la configuración y de la ley. */
 export interface PoliticasDePagos {
   diasDeCuentaReciente(operador: Operador): Promise<number>;
+  /** El tope de lo que se retira en efectivo (`planilla.retiros.tope`). */
+  topeDeRetiros(operador: Operador): Promise<'por_pagar' | 'sin_tope'>;
+  /** Qué se hace si el custodio o quien abrió el retiro lo liquida con faltante o lo anula. */
+  separacionDeFunciones(operador: Operador): Promise<'bloquear' | 'avisar'>;
   /** El umbral de bancarización vigente a la fecha, en centavos; `null` si soporte no lo cargó. */
   umbralDeBancarizacion(fecha: string): Promise<number | null>;
 }
