@@ -113,6 +113,20 @@
       "when": 1797279311361,
       "tag": "0015_gan10_suministros",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1797293470237,
+      "tag": "0016_gan9_compras_ventas_bajas",
+      "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1797293471966,
+      "tag": "0017_gan9_funciones_y_permanentes",
+      "breakpoints": true
     }
   ]
 }
