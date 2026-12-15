@@ -41,11 +41,7 @@ export type EstadoDeTraslado = 'en_transito' | 'recibido';
 export type CausaDeEntrada = 'produccion_propia' | 'donacion_recibida' | 'aporte' | 'otra';
 export type CausaDeSalidaEspecial = 'retiro_del_dueno' | 'donacion' | 'muestra';
 export type DestinoDeSalida =
-  | 'gasto'
-  | 'obra_de_activo_fijo'
-  | 'mantenimiento_de_activo_fijo'
-  | 'consumo_interno'
-  | 'otro_modulo';
+  'gasto' | 'obra_de_activo_fijo' | 'mantenimiento_de_activo_fijo' | 'consumo_interno' | 'otro_modulo';
 export type UsoDeLaObra = 'material_de_obra' | 'mercaderia_para_uso_propio';
 export type EstadoDeDocumento = 'vigente' | 'anulado';
 

@@ -7,6 +7,7 @@ import {
   criasSinArete,
   diasEntreFechas,
   filasDeProximosPartos,
+  filasEnRetiro,
   filasPorPalpar,
   rotuloDeCria,
   textoDeEdad,
@@ -106,5 +107,27 @@ describe('las crías que se ofrecen en la manga', () => {
     expect(sinArete.map((c) => c.id)).toEqual(['2']);
     const porMadre = criasQueSeOfrecen(crias, { texto: '77', yaHecho: () => false, soloSinArete: false });
     expect(porMadre.map((c) => c.id)).toEqual(['2']);
+  });
+});
+
+describe('animales en retiro en Pendientes', () => {
+  const retiro = (animalId: string, arete: string | null, fechas: { carne?: string; leche?: string }) => ({
+    animalId,
+    arete,
+    localidadId: 'f',
+    retiroDeCarneHasta: fechas.carne ?? null,
+    retiroDeLecheHasta: fechas.leche ?? null,
+  });
+
+  it('pone primero al que antes sale y dice qué retiro tiene', () => {
+    const filas = filasEnRetiro([
+      retiro('1', '101', { carne: '2026-12-30' }),
+      retiro('2', null, { carne: '2026-12-28', leche: '2026-12-20' }),
+    ]);
+    expect(filas.map((fila) => fila.animalId)).toEqual(['2', '1']);
+    expect(filas[0]?.rotulo).toBe('Sin arete');
+    expect(filas[0]?.detalle).toContain('Carne: no vender hasta el');
+    expect(filas[0]?.detalle).toContain('Leche: no entregar hasta el');
+    expect(filas[1]?.detalle).not.toContain('Leche');
   });
 });
