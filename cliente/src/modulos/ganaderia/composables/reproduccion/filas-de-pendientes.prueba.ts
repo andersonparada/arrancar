@@ -1,9 +1,11 @@
 import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it } from 'vitest';
+import { formatearFecha } from '@/modulos/core/utilidades/formato';
 import type { Animal } from '../../servicios/animales.api';
 import { criasQueSeOfrecen } from './usar-animal-de-la-serie';
 import {
-  criasPorDestetar,
+  filasDeCrias,
+  filasPorDestetar,
   criasSinArete,
   diasEntreFechas,
   filasDeProximosPartos,
@@ -38,8 +40,8 @@ describe('las crías de Pendientes', () => {
     expect(rotuloDeCria(cria({ madreArete: '012' }))).toBe('Sin arete · hija de 012');
   });
 
-  it('por destetar: la más grande primero y las de fecha desconocida al final', () => {
-    const filas = criasPorDestetar(
+  it('crías: la más grande primero y las de fecha desconocida al final', () => {
+    const filas = filasDeCrias(
       [
         cria({ id: '1', arete: 'B', fechaDeNacimiento: '2026-11-01' }),
         cria({ id: '2', arete: 'C' }),
@@ -59,6 +61,29 @@ describe('las crías de Pendientes', () => {
   it('solo ternero y ternera son crías', () => {
     expect(esCria('ternera')).toBe(true);
     expect(esCria('vaca')).toBe(false);
+  });
+});
+
+describe('crías por destetar del servidor', () => {
+  it('dice el día en que tocaba y el atraso, y nombra a la cría sin arete', () => {
+    const base = { especie: 'bovino', fechaIndicada: '2026-11-28', diasDeAtraso: 16 };
+    const filas = filasPorDestetar([
+      { ...base, animalId: 'c1', arete: '045' },
+      { ...base, animalId: 'c2', arete: null },
+    ]);
+    expect(filas.map((fila) => fila.rotulo)).toEqual(['045', 'Sin arete']);
+    expect(filas[0]?.detalle).toBe(`Tocaba destetar el ${formatearFecha('2026-11-28')} (hace 16 días)`);
+  });
+});
+
+describe('rótulo de las crías por destetar', () => {
+  it('nombra a la cría sin arete por su nombre y su madre', () => {
+    const base = { especie: 'bovino', fechaIndicada: '2026-11-28', diasDeAtraso: 16 };
+    const filas = filasPorDestetar([
+      { ...base, animalId: 'c1', arete: null, nombre: 'Manchita', madreArete: '012' },
+      { ...base, animalId: 'c2', arete: null, nombre: null, madreArete: '020' },
+    ]);
+    expect(filas.map((fila) => fila.rotulo)).toEqual(['Manchita · hija de 012', 'Sin arete · hija de 020']);
   });
 });
 
