@@ -14,6 +14,7 @@ import { AnimalConHistoria } from '../../dominio/errores-de-animales.js';
 import { animales } from './animales.tablas.js';
 import { tieneEventosDeReproduccion } from './eventos-de-reproduccion-del-animal.drizzle.js';
 import { aplicaciones } from './aplicaciones.tablas.js';
+import { animalesContados } from './conteos.tablas.js';
 import { controlesLecheros } from './controles-lecheros.tablas.js';
 import { lotes } from './lotes.tablas.js';
 import { cambiosDeIdentificacion, fierrosDeAnimales } from './identificacion-de-animales.tablas.js';
@@ -145,6 +146,7 @@ export class HistorialesDelAnimalDrizzle implements HistorialesDelAnimal {
     if ((await total(cambiosDeIdentificacion)) > 0) return true;
     if (await this.tieneAplicaciones(animalId)) return true;
     if (await this.tieneControlesLecheros(animalId)) return true;
+    if (await this.tieneConteos(animalId)) return true;
     for (const tabla of [categoriasDeAnimales, ubicaciones, propiedadesDeAnimales]) {
       if ((await total(tabla)) > 1) return true;
     }
@@ -158,6 +160,15 @@ export class HistorialesDelAnimalDrizzle implements HistorialesDelAnimal {
       .select({ n: count() })
       .from(aplicaciones)
       .where(eq(aplicaciones.animalId, animalId));
+    return (fila?.n ?? 0) > 0;
+  }
+
+  /** Haber sido visto en un conteo por arete es historia: el animal ya no se elimina ni cambia su fecha de alta. */
+  private async tieneConteos(animalId: string): Promise<boolean> {
+    const [fila] = await transaccionEnCurso()
+      .select({ n: count() })
+      .from(animalesContados)
+      .where(eq(animalesContados.animalId, animalId));
     return (fila?.n ?? 0) > 0;
   }
 

@@ -2,8 +2,14 @@ import { and, asc, desc, eq, inArray, or, type SQL } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { RecursoNoEncontrado } from '../../../core/compartido/aplicacion/errores.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
-import type { DivisionDto, FiltrosDeDivisiones, RenglonDeDivisionDto } from '../../aplicacion/dto/division.dto.js';
+import type {
+  AjusteDeDivisionDto,
+  DivisionDto,
+  FiltrosDeDivisiones,
+  RenglonDeDivisionDto,
+} from '../../aplicacion/dto/division.dto.js';
 import type { ConsultasDeDivisiones } from '../../aplicacion/puertos/divisiones.js';
+import { ajustesDeLasDivisiones } from './consultas-de-ajustes-de-division.drizzle.js';
 import { ciclos } from './ciclos.tablas.js';
 import { divisionesDeCiclo, renglonesDeDivision } from './divisiones-de-ciclo.tablas.js';
 import { rubros } from './rubros.tablas.js';
@@ -24,7 +30,10 @@ function condiciones(filtros: FiltrosDeDivisiones): SQL[] {
   return lista;
 }
 
-function aDto({ division: d, origenCodigo, nuevoCodigo }: Fila, renglones: RenglonDeDivisionDto[]): DivisionDto {
+function aDto(
+  { division: d, origenCodigo, nuevoCodigo }: Fila,
+  detalle: { renglones: RenglonDeDivisionDto[]; ajustes: AjusteDeDivisionDto[] },
+): DivisionDto {
   return {
     id: d.id,
     localidadId: d.localidadId,
@@ -36,10 +45,11 @@ function aDto({ division: d, origenCodigo, nuevoCodigo }: Fila, renglones: Rengl
     areaTrasladadaM2: d.areaTrasladadaM2,
     areaDelOrigenM2: d.areaDelOrigenM2,
     monto: d.monto,
+    politicaDeCostoTardio: d.politicaDeCostoTardio,
     estado: d.estado,
     fechaDeAnulacion: d.fechaDeAnulacion,
     motivoDeAnulacion: d.motivoDeAnulacion,
-    renglones,
+    ...detalle,
   };
 }
 
@@ -49,15 +59,18 @@ export class ConsultasDeDivisionesDrizzle implements ConsultasDeDivisiones {
     const filas = await this.consulta()
       .where(and(...condiciones(filtros)))
       .orderBy(desc(divisionesDeCiclo.fecha), desc(divisionesDeCiclo.creadoEn));
-    const renglones = await this.renglonesDe(filas.map(({ division }) => division.id));
-    return filas.map((fila) => aDto(fila, renglones.get(fila.division.id) ?? []));
+    const ids = filas.map(({ division }) => division.id);
+    const [renglones, ajustes] = [await this.renglonesDe(ids), await ajustesDeLasDivisiones(ids)];
+    return filas.map((fila) =>
+      aDto(fila, { renglones: renglones.get(fila.division.id) ?? [], ajustes: ajustes.get(fila.division.id) ?? [] }),
+    );
   }
 
   async obtener(divisionId: string): Promise<DivisionDto> {
     const [fila] = await this.consulta().where(eq(divisionesDeCiclo.id, divisionId));
     if (!fila) throw new RecursoNoEncontrado('La división');
-    const renglones = await this.renglonesDe([divisionId]);
-    return aDto(fila, renglones.get(divisionId) ?? []);
+    const [renglones, ajustes] = [await this.renglonesDe([divisionId]), await ajustesDeLasDivisiones([divisionId])];
+    return aDto(fila, { renglones: renglones.get(divisionId) ?? [], ajustes: ajustes.get(divisionId) ?? [] });
   }
 
   private consulta() {

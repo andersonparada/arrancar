@@ -30,6 +30,11 @@ describe('el módulo Ganadería', () => {
     expect(claves).not.toContain('ganaderia.suministros.eliminar');
   });
 
+  it('los conteos declaran ver, crear y anular: un conteo nunca se elimina', () => {
+    for (const accion of ['ver', 'crear', 'anular']) expect(claves).toContain(`ganaderia.conteos.${accion}`);
+    expect(claves).not.toContain('ganaderia.conteos.eliminar');
+  });
+
   it('la leche declara ver, crear, editar y eliminar, sin gestionar', () => {
     for (const accion of ['ver', 'crear', 'editar', 'eliminar']) expect(claves).toContain(`ganaderia.leche.${accion}`);
   });
@@ -44,6 +49,7 @@ describe('el módulo Ganadería', () => {
 
     expect(tablas.sort()).toEqual([
       'ganaderia.animales',
+      'ganaderia.animales_contados',
       'ganaderia.animales_en_lotes',
       'ganaderia.aplicaciones',
       'ganaderia.bajas',
@@ -51,6 +57,7 @@ describe('el módulo Ganadería', () => {
       'ganaderia.categorias_de_animales',
       'ganaderia.cierres',
       'ganaderia.compras',
+      'ganaderia.conteos',
       'ganaderia.controles_lecheros',
       'ganaderia.diagnosticos',
       'ganaderia.documentos_de_respaldo',
@@ -61,6 +68,7 @@ describe('el módulo Ganadería', () => {
       'ganaderia.jornadas',
       'ganaderia.lactancias',
       'ganaderia.lineas_de_compras',
+      'ganaderia.lineas_de_conteo',
       'ganaderia.lotes',
       'ganaderia.ordenos',
       'ganaderia.partos',

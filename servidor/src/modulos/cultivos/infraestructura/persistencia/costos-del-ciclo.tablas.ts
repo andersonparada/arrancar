@@ -62,6 +62,8 @@ const columnas = {
   cicloId: uuid().notNull(),
   localidadId: uuid().notNull(),
   fecha: date().notNull(),
+  /** La fecha del hecho que causa la fila (la de la labor, aplicación…); en una reversa, la de su original (CU-6e). */
+  fechaDelHecho: date().notNull(),
   rubroId: uuid(),
   origen: text().$type<OrigenDeCosto>().notNull(),
   origenId: uuid().notNull(),
@@ -77,6 +79,7 @@ type Columnas = Record<keyof typeof columnas, AnyPgColumn>;
 const lista = sql.raw(ORIGENES_DE_COSTO.map((origen) => `'${origen}'`).join(', '));
 
 const reglas = (t: Columnas) => [
+  check('costos_del_ciclo_hecho_no_posterior', sql`${t.fechaDelHecho} <= ${t.fecha}`),
   check('costos_del_ciclo_origen_valido', sql`${t.origen} in (${lista})`),
   check('costos_del_ciclo_monto_valido', sql`${t.monto} <> 0`),
   // Solo la cosecha, la pérdida, la liquidación y el traslado a Activos fijos no llevan rubro.
@@ -109,7 +112,10 @@ export const costosDelCiclo = esquemaCultivos.table('costos_del_ciclo', columnas
   ...reglas(t),
   // Los dos lados de un traslado entre ciclos comparten el renglón de origen: el ciclo los distingue.
   unique('costos_del_ciclo_origen_unico').on(t.origen, t.origenId, t.cicloId, t.esReversa),
+  // Destino de la llave de los ajustes de una división.
+  unique('costos_del_ciclo_id_empresa_localidad_unico').on(t.id, t.empresaId, t.localidadId),
   index('costos_del_ciclo_ciclo_fecha_idx').on(t.cicloId, t.fecha),
+  index('costos_del_ciclo_ciclo_rubro_hecho_idx').on(t.cicloId, t.rubroId, t.fechaDelHecho),
   index('costos_del_ciclo_empresa_fecha_idx').on(t.empresaId, t.localidadId, t.fecha),
   index('costos_del_ciclo_parcela_idx')
     .on(t.parcelaId)

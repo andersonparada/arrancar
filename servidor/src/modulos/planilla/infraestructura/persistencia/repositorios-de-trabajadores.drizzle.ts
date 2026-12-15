@@ -11,6 +11,7 @@ import type { Trabajador, TrabajadorId } from '../../dominio/trabajador.js';
 import { conceptosDeCondicion } from './conceptos-de-condicion.tablas.js';
 import { condiciones } from './condiciones.tablas.js';
 import { relacionesLaborales } from './relaciones-laborales.tablas.js';
+import { saldosIniciales } from './saldos-iniciales.tablas.js';
 import { mapeadorDeCondicion, mapeadorDeRelacion, mapeadorDeTrabajador } from './trabajadores.mapeadores.js';
 import { trabajadores } from './trabajadores.tablas.js';
 
@@ -84,6 +85,10 @@ export class RepositorioDeRelacionesDrizzle implements RepositorioDeRelaciones {
     await transaccionEnCurso().execute(
       sql`select planilla.ubicar_descuentos_de(${trabajadorId}::uuid, ${ubicacion.localidadId}::uuid, ${ubicacion.grupoDePagoId}::uuid)`,
     );
+    await transaccionEnCurso()
+      .update(saldosIniciales)
+      .set({ localidadId: ubicacion.localidadId, grupoDePagoId: ubicacion.grupoDePagoId })
+      .where(eq(saldosIniciales.trabajadorId, trabajadorId));
   }
 
   async eliminarTodasDe(trabajadorId: string): Promise<void> {

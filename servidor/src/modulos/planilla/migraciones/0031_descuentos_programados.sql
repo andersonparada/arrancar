@@ -32,7 +32,7 @@ CREATE TABLE "planilla"."descuentos_programados" (
 	"creado_por" uuid DEFAULT nullif(current_setting('app.usuario_id', true), '')::uuid,
 	"actualizado_por" uuid DEFAULT nullif(current_setting('app.usuario_id', true), '')::uuid,
 	CONSTRAINT "descuentos_id_empresa_unico" UNIQUE("id","empresa_id"),
-	CONSTRAINT "descuentos_clase_valida" CHECK ("planilla"."descuentos_programados"."clase" in ('embargo_alimentos', 'embargo_comun', 'anticipo', 'prestamo_de_tercero', 'cuota_sindical', 'otro_voluntario')),
+	CONSTRAINT "descuentos_clase_valida" CHECK ("planilla"."descuentos_programados"."clase" in ('embargo_alimentos', 'embargo_comun', 'anticipo', 'deuda_con_el_patrono', 'prestamo_de_tercero', 'cuota_sindical', 'otro_voluntario')),
 	CONSTRAINT "descuentos_forma_valida" CHECK ("planilla"."descuentos_programados"."forma" in ('cuota', 'porcentaje', 'monto_mensual')),
 	CONSTRAINT "descuentos_forma_con_su_cuota" CHECK (("planilla"."descuentos_programados"."forma" = 'porcentaje' and "planilla"."descuentos_programados"."porcentaje" > 0 and "planilla"."descuentos_programados"."porcentaje" <= 100 and "planilla"."descuentos_programados"."cuota" is null)
         or ("planilla"."descuentos_programados"."forma" in ('cuota', 'monto_mensual') and "planilla"."descuentos_programados"."cuota" > 0 and "planilla"."descuentos_programados"."porcentaje" is null)),

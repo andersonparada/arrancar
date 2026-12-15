@@ -54,6 +54,11 @@ export const VENTANAS_PLANILLA = {
     nuevo: 'Nuevo asueto de la empresa',
     editar: 'Editar asueto de la empresa',
   },
+  saldosIniciales: {
+    titulo: 'Saldos iniciales',
+    descripcion:
+      'Lo que cada persona traía al día de corte de la carga inicial: acumulados para aguinaldo y Bono 14, vacaciones, provisiones e ISR.',
+  },
   planillas: {
     titulo: 'Planillas',
     descripcion: 'El pago de cada grupo en cada período: se capturan las novedades, se calcula, se aprueba y se paga.',
@@ -66,6 +71,15 @@ export const VENTANAS_PLANILLA = {
   asistenciaDeCuadrilla: {
     titulo: 'Asistencia de la cuadrilla',
     descripcion: 'Anote quién trabajó hoy, medio día o faltó, con un toque por persona.',
+  },
+  pagos: {
+    titulo: 'Pagos y retiros',
+    descripcion: 'Lo que ya se pagó de las planillas y el efectivo que se retiró del banco para pagar jornales.',
+    nuevoRetiro: 'Retirar efectivo',
+  },
+  recibosParaFirmar: {
+    titulo: 'Recibos para firmar',
+    descripcion: 'Entregue el efectivo y marque si cada persona firmó o puso su huella.',
   },
   // generador: ventanas
 } as const;

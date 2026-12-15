@@ -60,6 +60,7 @@ export const RESTRICCIONES_DE_PLANILLA: Readonly<Record<string, RestriccionDePri
   /** Un descuento no se borra: se termina o se anula (con su motivo); el disparador protege los ya aplicados. */
   'planilla.descuentos_programados': { sin: ['delete'] },
   'planilla.recibos': null,
+  'planilla.saldos_iniciales': null,
   /** Quien intervino queda anotado: solo se agrega y se quita en borrador o calculada (el disparador lo exige). */
   'planilla.intervinientes_de_planilla': { sin: ['update'] },
   /** Se reescriben al recalcular (`delete` + `insert` en borrador); el disparador protege las de una planilla aprobada. */

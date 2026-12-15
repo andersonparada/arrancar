@@ -81,6 +81,11 @@ describe('ninguna función security definer de Planilla está abierta a public',
     'planilla.trabajadores_con_cuenta_repetida(uuid[])',
     'planilla.recibos_de_los_pagos(uuid[])',
     'planilla.entregas_pendientes_del_retiro(uuid)',
+    'planilla.contar_saldos_iniciales_desde(date)',
+    'planilla.contar_saldos_y_faltantes(date)',
+    'planilla.reubicar_saldos_iniciales(date)',
+    'planilla.coherencia_de_saldos_iniciales(date, numeric)',
+    'planilla.totales_de_provisiones_iniciales()',
   ])('%s solo la ejecuta la aplicación', async (funcion) => {
     const [permisos] = await comoPropietario<{ publico: boolean; aplicacion: boolean }>(
       `select has_function_privilege('public', '${funcion}', 'execute') as publico,

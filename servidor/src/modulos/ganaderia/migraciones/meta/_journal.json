@@ -134,6 +134,20 @@
       "when": 1797301521949,
       "tag": "0018_gan_ar_archivos",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1797309890325,
+      "tag": "0019_gan12_conteos",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1797309894646,
+      "tag": "0020_gan12_foto_del_hato",
+      "breakpoints": true
     }
   ]
 }

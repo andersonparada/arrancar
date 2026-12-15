@@ -204,6 +204,7 @@ describe('las reglas de las tablas de Ganadería', () => {
 
     expect(tablas.map(({ relname }) => relname)).toEqual([
       'animales',
+      'animales_contados',
       'animales_en_lotes',
       'aplicaciones',
       'bajas',
@@ -211,6 +212,7 @@ describe('las reglas de las tablas de Ganadería', () => {
       'categorias_de_animales',
       'cierres',
       'compras',
+      'conteos',
       'controles_lecheros',
       'diagnosticos',
       'documentos_de_respaldo',
@@ -221,6 +223,7 @@ describe('las reglas de las tablas de Ganadería', () => {
       'jornadas',
       'lactancias',
       'lineas_de_compras',
+      'lineas_de_conteo',
       'lotes',
       'ordenos',
       'partos',
