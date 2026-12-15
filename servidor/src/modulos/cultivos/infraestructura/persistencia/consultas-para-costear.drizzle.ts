@@ -1,6 +1,6 @@
 import { and, eq, inArray, sql } from 'drizzle-orm';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
-import type { ConsultasParaCostear, CostosParaCosechar } from '../../aplicacion/puertos/cosechas.js';
+import type { ConsultasParaCostear, CostosParaCosechar, ValorCosechado } from '../../aplicacion/puertos/cosechas.js';
 import { costosDelCiclo, ORIGENES_DE_CARGO } from './costos-del-ciclo.tablas.js';
 import { renglonesDePresupuesto } from './presupuesto.tablas.js';
 
@@ -19,6 +19,17 @@ export class ConsultasParaCostearDrizzle implements ConsultasParaCostear {
       presupuestoTotalCentavos: Number(presupuesto?.total),
       presupuestoPosteriorCentavos: Number(presupuesto?.posterior),
       cosechadoQueCuenta: await this.cosechadoQueCuenta(cicloId),
+    };
+  }
+
+  async valorCosechado(cicloId: string): Promise<ValorCosechado> {
+    const resultado = await transaccionEnCurso().execute(
+      sql`select total_centavos::text, subproductos_centavos::text from cultivos.valor_cosechado_del_ciclo(${cicloId}::uuid)`,
+    );
+    const fila = resultado.rows[0] as { total_centavos: string; subproductos_centavos: string } | undefined;
+    return {
+      totalCentavos: Number(fila?.total_centavos ?? 0),
+      subproductosCentavos: Number(fila?.subproductos_centavos ?? 0),
     };
   }
 

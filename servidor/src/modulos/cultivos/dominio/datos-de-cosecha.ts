@@ -107,8 +107,6 @@ export function exigirCosechaValida(datos: DatosDeCosecha): void {
   if (renglones.length === 0) throw new CosechaInvalida('Escriba al menos un producto.');
   if (renglones.length > MAXIMO_DE_RENGLONES_DE_COSECHA)
     throw new CosechaInvalida(`Una cosecha lleva hasta ${MAXIMO_DE_RENGLONES_DE_COSECHA} productos.`);
-  if (!renglones.some((renglon) => renglon.papel !== 'subproducto'))
-    throw new CosechaInvalida('Una cosecha lleva al menos un producto principal o coproducto.');
   renglones.forEach(exigirRenglon);
   exigirTexto(datos.observaciones, 'Observaciones', 300);
 }

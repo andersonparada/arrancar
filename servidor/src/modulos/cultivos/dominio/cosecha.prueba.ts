@@ -61,10 +61,16 @@ describe('Cosecha', () => {
     expect(() => Cosecha.registrar(identidad(), datos({ renglones: [] }))).toThrow(CosechaInvalida);
   });
 
-  it('pide al menos un principal o coproducto: un subproducto solo no es una cosecha', () => {
-    const soloSubproducto = datos({ renglones: [renglon({ papel: 'subproducto' })] });
+  it('un subproducto o un coproducto pueden cosecharse solos: lo que decide es el papel, no que cuente en la producción', () => {
+    const soloSubproducto = datos({ renglones: [renglon({ papel: 'subproducto', cuentaEnProduccion: false })] });
 
-    expect(() => Cosecha.registrar(identidad(), soloSubproducto)).toThrow(CosechaInvalida);
+    expect(Cosecha.registrar(identidad(), soloSubproducto).instantanea().estado).toBe('vigente');
+  });
+
+  it('una cosecha con todas las cantidades en cero no es una cosecha', () => {
+    const enCero = datos({ renglones: [renglon({ cantidad: '0' })] });
+
+    expect(() => Cosecha.registrar(identidad(), enCero)).toThrow(CosechaInvalida);
   });
 
   it('medir por volumen pide volumen y densidad, y medir de otra forma no los admite', () => {

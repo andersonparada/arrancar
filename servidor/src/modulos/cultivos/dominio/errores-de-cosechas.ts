@@ -46,6 +46,33 @@ export class CosechaDeCicloCerrado extends ReglaDeNegocioInfringida {
   }
 }
 
+/** Un subproducto llega con el ciclo ya cerrado: no se cambia un cierre hecho (respuesta del 2026-12-14, CU-7). */
+export class SubproductoDeCicloCerrado extends ReglaDeNegocioInfringida {
+  readonly codigo = 'subproducto_de_ciclo_cerrado';
+
+  constructor() {
+    super('El ciclo está cerrado: reábralo para registrar esta cosecha o regístrela como entrada en Inventarios.');
+  }
+}
+
+/** La empresa configuró no aceptar la cosecha de un coproducto sin el principal. */
+export class CoproductoSinPrincipalRechazado extends ReglaDeNegocioInfringida {
+  readonly codigo = 'coproducto_sin_principal_rechazado';
+
+  constructor() {
+    super('La empresa no acepta cosechar un coproducto sin el producto principal: regístrelos en la misma cosecha.');
+  }
+}
+
+/** La empresa configuró no aceptar la cosecha de un subproducto solo. */
+export class SubproductoSoloRechazado extends ReglaDeNegocioInfringida {
+  readonly codigo = 'subproducto_solo_rechazado';
+
+  constructor() {
+    super('La empresa no acepta cosechar un subproducto solo: regístrelo junto con el producto principal.');
+  }
+}
+
 /** Se cosechó antes de que pasara la carencia del último insumo aplicado y la empresa pidió bloquearlo. */
 export class CosechaAntesDeLaCarencia extends ReglaDeNegocioInfringida {
   readonly codigo = 'cosecha_antes_de_la_carencia';

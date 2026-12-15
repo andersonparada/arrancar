@@ -55,7 +55,7 @@ describe('RegistrarCosecha', () => {
   });
 
   it('con el modo acumulado ignora el presupuesto', async () => {
-    configuracion.parametros = { costoProvisional: 'acumulado', bloquearPorCarencia: false };
+    configuracion.parametros = { ...configuracion.parametros, costoProvisional: 'acumulado' };
 
     const cosecha = await registrar();
 
@@ -88,7 +88,7 @@ describe('RegistrarCosecha', () => {
     expect(inventario.entradas).toEqual([]);
   });
 
-  it('la milpa reparte el costo entre maíz y frijol por valor de referencia, y solo el maíz cuenta en la producción', async () => {
+  it('la milpa cosecha el frijol con el costo del maíz por su precio relativo, y solo el maíz cuenta en la producción', async () => {
     armar([
       productoDePrueba({ articuloId: MAIZ, precioDeReferencia: '200' }),
       productoDePrueba({
@@ -103,9 +103,9 @@ describe('RegistrarCosecha', () => {
       renglones: [producto(MAIZ, { cantidad: '10' }), producto(FRIJOL, { cantidad: '2' })],
     });
 
-    expect(cosecha.costoTotal).toBe('150.00');
-    expect(cosecha.renglones.map((renglon) => renglon.costo)).toEqual(['93.75', '56.25']);
-    expect(auxiliar.filas[0]!.montoCentavos).toBe(-15_000);
+    expect(cosecha.costoTotal).toBe('240.00');
+    expect(cosecha.renglones.map((renglon) => renglon.costo)).toEqual(['150.00', '90.00']);
+    expect(auxiliar.filas[0]!.montoCentavos).toBe(-24_000);
   });
 
   it('las calidades con precio distinto cuentan en la producción y se reparten por valor relativo', async () => {
@@ -118,8 +118,8 @@ describe('RegistrarCosecha', () => {
       renglones: [producto(MAIZ, { cantidad: '10' }), producto(OTRO, { cantidad: '10' })],
     });
 
-    expect(cosecha.costoTotal).toBe('300.00');
-    expect(cosecha.renglones.map((renglon) => renglon.costo)).toEqual(['200.00', '100.00']);
+    expect(cosecha.costoTotal).toBe('225.00');
+    expect(cosecha.renglones.map((renglon) => renglon.costo)).toEqual(['150.00', '75.00']);
   });
 
   it('el subproducto entra a su valor neto y rebaja el costo, con aviso si es importante', async () => {
@@ -139,7 +139,7 @@ describe('RegistrarCosecha', () => {
     });
 
     expect(cosecha.renglones.map((renglon) => renglon.costo)).toEqual(['0.00', '150.00']);
-    expect(cosecha.avisos.map((aviso) => aviso.codigo)).toEqual(['subproducto_importante']);
+    expect(cosecha.avisos.map((aviso) => aviso.codigo)).toEqual(['subproducto_importante', 'subproducto_sin_saldo']);
   });
 
   it('una plantación en formación entra a valor de referencia menos costos de venta y no toca el auxiliar', async () => {
@@ -165,7 +165,7 @@ describe('RegistrarCosecha', () => {
     referencias.carenciaHasta = '2026-09-25';
 
     const cosecha = await registrar();
-    configuracion.parametros = { costoProvisional: 'estimado', bloquearPorCarencia: true };
+    configuracion.parametros = { ...configuracion.parametros, bloquearPorCarencia: true };
 
     expect(cosecha.avisoDeCarencia).toBe(true);
     expect(cosecha.avisos.map((aviso) => aviso.codigo)).toEqual(['carencia']);

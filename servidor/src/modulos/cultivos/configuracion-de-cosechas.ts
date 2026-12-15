@@ -1,0 +1,45 @@
+import { z } from 'zod';
+import { definirConfiguracion, type DefinicionConfiguracion } from '../core/modulos-sistema/definicion-modulo.js';
+
+/**
+ * Cosechas de un coproducto o un subproducto que llegan aparte del principal (`docs/modulos/diseno-cultivos.md` §3.6 y la
+ * respuesta del 2026-12-14, CU-7). Rigen solo hacia adelante; la fórmula de equivalentes y los topes (valor neto realizable
+ * y saldo del ciclo) no se configuran.
+ */
+export const COSECHAS_APARTE: readonly DefinicionConfiguracion[] = [
+  definirConfiguracion({
+    clave: 'cultivos.cosechas.coproducto_aparte',
+    descripcion:
+      'Cosecha de un coproducto sin el principal (el frijol de la milpa, que se arranca otro día): «equivalente_por_valor» le da el costo del principal por su precio relativo; «valor_neto» lo deja a su valor neto de venta; «rechazar» no la acepta.',
+    esquema: z.enum(['equivalente_por_valor', 'valor_neto', 'rechazar']),
+    predeterminado: 'equivalente_por_valor',
+    niveles: ['cuenta', 'empresa'],
+    auditada: true,
+  }),
+  definirConfiguracion({
+    clave: 'cultivos.cosechas.subproducto_aparte',
+    descripcion:
+      'Cosecha de un subproducto solo (el rastrojo o la broza): «valor_neto_con_tope» entra a su valor neto de venta sin pasar del saldo del ciclo; «sin_valor» entra a costo cero (solo si es de poca importancia); «rechazar» no la acepta.',
+    esquema: z.enum(['valor_neto_con_tope', 'sin_valor', 'rechazar']),
+    predeterminado: 'valor_neto_con_tope',
+    niveles: ['cuenta', 'empresa'],
+    auditada: true,
+  }),
+  definirConfiguracion({
+    clave: 'cultivos.cosechas.subproducto_tras_cierre',
+    descripcion:
+      'Subproducto que llega con el ciclo ya cerrado: «rechazar» (reabra el ciclo o regístrelo como entrada en Inventarios). La opción «otros_ingresos» se habilitará cuando el contador defina su contrapartida y su tratamiento en el ISR.',
+    esquema: z.enum(['rechazar']),
+    predeterminado: 'rechazar',
+    niveles: ['cuenta', 'empresa'],
+    auditada: true,
+  }),
+  definirConfiguracion({
+    clave: 'cultivos.cosechas.umbral_subproducto_importante',
+    descripcion:
+      'Porcentaje del valor cosechado del ciclo (cantidad por precio de referencia copiado) desde el cual el subproducto deja de ser de poca importancia y se avisa para que pase a coproducto.',
+    esquema: z.number().min(0).max(100).multipleOf(0.01),
+    predeterminado: 10,
+    niveles: ['cuenta', 'empresa'],
+  }),
+];

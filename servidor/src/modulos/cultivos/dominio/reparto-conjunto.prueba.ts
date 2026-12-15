@@ -38,19 +38,7 @@ describe('repartirCostoConjunto', () => {
 
     expect(reparto.costosCentavos).toEqual([91_000, 9_000]);
     expect(reparto.subproductosCentavos).toBe(9_000);
-    expect(reparto.subproductoImportante).toBe(false);
-  });
-
-  it('avisa cuando los subproductos pasan del 10 % del costo', () => {
-    const cafe = producto({});
-    const broza = producto({
-      papel: 'subproducto',
-      cantidad: 50_000n,
-      precioMicro: 20_000_000n,
-      costosDeVentaCentesimas: 1000,
-    });
-
-    expect(repartirCostoConjunto([cafe, broza], 10_000).subproductoImportante).toBe(true);
+    expect(reparto.subproductoRecortado).toBe(false);
   });
 
   it('los subproductos nunca pasan del costo que salió del ciclo', () => {
@@ -60,6 +48,29 @@ describe('repartirCostoConjunto', () => {
     const reparto = repartirCostoConjunto([cafe, broza], 5_000);
 
     expect(reparto.costosCentavos).toEqual([0, 5_000]);
+    expect(reparto.subproductoRecortado).toBe(true);
+  });
+
+  it('un subproducto que llega solo entra a su valor neto con tope en el saldo y avisa si lo recorta', () => {
+    const rastrojo = producto({ papel: 'subproducto', cantidad: 50_000n, precioMicro: 20_000_000n });
+
+    expect(repartirCostoConjunto([rastrojo], 50_000).costosCentavos).toEqual([10_000]);
+    const recortado = repartirCostoConjunto([rastrojo], 4_000);
+    expect(recortado.costosCentavos).toEqual([4_000]);
+    expect(recortado.subproductoRecortado).toBe(true);
+  });
+
+  it('un coproducto nunca pasa de su valor neto realizable: lo que sobra va al principal, o se queda en el saldo', () => {
+    const maiz = producto({ cantidad: 100_000n, precioMicro: 10_000_000n });
+    const frijol = producto({
+      papel: 'coproducto',
+      cantidad: 100_000n,
+      precioMicro: 10_000_000n,
+      costosDeVentaCentesimas: 2000,
+    });
+
+    expect(repartirCostoConjunto([maiz, frijol], 100_000).costosCentavos).toEqual([92_000, 8_000]);
+    expect(repartirCostoConjunto([frijol], 100_000).costosCentavos).toEqual([8_000]);
   });
 
   it('el último de los repartidos se lleva el redondeo, así que la suma siempre es el total', () => {

@@ -55,18 +55,33 @@ export interface CostosParaCosechar {
   presupuestoTotalCentavos: number;
   /** El presupuesto de los meses posteriores al de la fecha. */
   presupuestoPosteriorCentavos: number;
-  /** Lo ya cosechado que cuenta en la producción, en la unidad base, con cuatro decimales. */
+  /** Lo ya cosechado del producto principal (todas sus calidades), en la unidad base, con cuatro decimales. */
   cosechadoQueCuenta: string;
+}
+
+/** El valor de referencia (cantidad por precio copiado) de lo cosechado y vigente de un ciclo, en centavos. */
+export interface ValorCosechado {
+  totalCentavos: number;
+  /** La parte que son subproductos. */
+  subproductosCentavos: number;
 }
 
 export interface ConsultasParaCostear {
   aLaFecha(cicloId: string, fecha: string): Promise<CostosParaCosechar>;
+  /** Lo cosechado del ciclo, sin el alcance de bodegas de quien registra. */
+  valorCosechado(cicloId: string): Promise<ValorCosechado>;
 }
 
-/** Lo que Cultivos configuró para sus cosechas (`cultivos.cosecha.*` y `cultivos.carencia.*`). */
+/** Lo que Cultivos configuró para sus cosechas (`cultivos.cosecha.*`, `cultivos.cosechas.*` y `cultivos.carencia.*`). */
 export interface ParametrosDeCosecha {
   costoProvisional: 'estimado' | 'acumulado';
   bloquearPorCarencia: boolean;
+  /** Qué hace una cosecha de coproducto sin el principal: costo por equivalentes, valor neto, o no se acepta. */
+  coproductoAparte: 'equivalente_por_valor' | 'valor_neto' | 'rechazar';
+  /** Qué hace una cosecha de solo subproductos: valor neto con tope en el saldo, sin valor, o no se acepta. */
+  subproductoAparte: 'valor_neto_con_tope' | 'sin_valor' | 'rechazar';
+  /** Porcentaje del valor cosechado del ciclo desde el cual el subproducto deja de ser de poca importancia. */
+  umbralSubproductoImportante: number;
 }
 
 export interface ConfiguracionDeCosechas {

@@ -3,7 +3,7 @@ import type { PapelDeProducto } from '../../dominio/productos-de-cultivo.js';
 
 /** Una recomendación que no impide guardar la cosecha. */
 export interface AvisoDeCosecha {
-  codigo: 'carencia' | 'subproducto_importante';
+  codigo: 'carencia' | 'subproducto_importante' | 'subproducto_sin_saldo';
   mensaje: string;
 }
 

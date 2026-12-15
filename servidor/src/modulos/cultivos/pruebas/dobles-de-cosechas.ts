@@ -13,6 +13,7 @@ import type {
   ParametrosDeCosecha,
   ProductoParaCosechar,
   ReferenciasDeCosechas,
+  ValorCosechado,
   RepositorioDeCosechas,
 } from '../aplicacion/puertos/cosechas.js';
 import type { Cosecha, CosechaId } from '../dominio/cosecha.js';
@@ -111,13 +112,26 @@ export class CostosParaCostearFijos implements ConsultasParaCostear {
     cosechadoQueCuenta: '0.0000',
   };
 
+  /** Lo cosechado y vigente del ciclo, escrito por la prueba. */
+  valor: ValorCosechado = { totalCentavos: 0, subproductosCentavos: 0 };
+
   async aLaFecha(): Promise<CostosParaCosechar> {
     return this.costos;
+  }
+
+  async valorCosechado(): Promise<ValorCosechado> {
+    return this.valor;
   }
 }
 
 export class ConfiguracionDeCosechasFija implements ConfiguracionDeCosechas {
-  parametros: ParametrosDeCosecha = { costoProvisional: 'estimado', bloquearPorCarencia: false };
+  parametros: ParametrosDeCosecha = {
+    costoProvisional: 'estimado',
+    bloquearPorCarencia: false,
+    coproductoAparte: 'equivalente_por_valor',
+    subproductoAparte: 'valor_neto_con_tope',
+    umbralSubproductoImportante: 10,
+  };
 
   async obtener(): Promise<ParametrosDeCosecha> {
     return this.parametros;

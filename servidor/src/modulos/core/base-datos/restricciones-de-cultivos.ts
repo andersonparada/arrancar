@@ -83,17 +83,14 @@ export const RESTRICCIONES_DE_CULTIVOS: Readonly<Record<string, RestriccionDePri
   // Las divisiones se anulan, y sus renglones solo se agregan.
   'cultivos.divisiones_de_ciclo': { sin: ['delete'], actualizarSolo: COLUMNAS_DE_ANULACION },
   'cultivos.renglones_de_division': { sin: ['update', 'delete'] },
-<<<<<<< HEAD
   // Las cosechas y las pérdidas se anulan, y sus renglones y parcelas solo se agregan.
   'cultivos.cosechas': { sin: ['delete'], actualizarSolo: COLUMNAS_DE_ANULACION },
   'cultivos.renglones_de_cosecha': { sin: ['update', 'delete'] },
   'cultivos.perdidas': { sin: ['delete'], actualizarSolo: COLUMNAS_DE_ANULACION },
   'cultivos.perdidas_de_parcelas': { sin: ['update', 'delete'] },
-=======
   // Los ajustes de una división (el costo que llega tarde) solo los escribe la función `security definer` del reparto.
   'cultivos.ajustes_de_division': { sin: ['insert', 'update', 'delete'] },
   'cultivos.renglones_de_ajuste_de_division': { sin: ['insert', 'update', 'delete'] },
->>>>>>> worktree-wf_6544fac8-9ec-20
   // Lo que una división le rebajó al presupuesto del origen solo se agrega.
   'cultivos.rebajas_de_presupuesto': { sin: ['update', 'delete'] },
   // Los cargos por depreciación también solo se anulan.

@@ -8,7 +8,7 @@ import type { AvisoDeCosecha, CosechaDto, SolicitudDeCosecha, VistaDeCosechas } 
 import { datosDeCosecha } from './armar-cosecha.js';
 import { CosteadorDeCosecha, type CosechaCosteada } from './costear-cosecha.js';
 import { datosDeEventoDeCosecha, filaDeCosecha, tiposDeInventarioDe } from './datos-de-cosecha-para-otros.js';
-import { cicloAbiertoParaCosechar, type DependenciasDeCosechas } from './dependencias-de-cosechas.js';
+import { cicloParaCosechar, exigirCicloAbiertoPara, type DependenciasDeCosechas } from './dependencias-de-cosechas.js';
 import { PreparadorDeCosecha, type CosechaPreparada } from './preparar-cosecha.js';
 import { cosechaParaVer } from './recortar-cosecha.js';
 
@@ -40,7 +40,9 @@ export class RegistrarCosecha {
    * pide a Inventarios la entrada de producción con su lote del ciclo, guarda la cosecha, resta su costo del auxiliar del
    * ciclo y anuncia la cosecha. Un ciclo planificado pasa a «en curso».
    * @throws RecursoNoEncontrado si el ciclo o la bodega no existen o el operador no los ve.
-   * @throws CosechaDeCicloCerrado si el ciclo está cerrado o anulado.
+   * @throws CosechaDeCicloCerrado si el ciclo está cerrado o anulado; SubproductoDeCicloCerrado si está cerrado y solo
+   * se cosechan subproductos.
+   * @throws CoproductoSinPrincipalRechazado o SubproductoSoloRechazado si la empresa no acepta lo que llega aparte.
    * @throws FechaDeCosechaInvalida, ProductoNoEsDelCultivo, CosechaInvalida… si algo no cumple las reglas.
    * @throws MesCerrado… los que responde Inventarios; nada queda a medias.
    */
@@ -51,10 +53,14 @@ export class RegistrarCosecha {
     const { unidadDeTrabajo, ciclos, reloj, consultas, configuracion } = this.dependencias;
     const { solicitud, vista } = entrada;
     return unidadDeTrabajo.ejecutar(operador, async () => {
-      const ciclo = await cicloAbiertoParaCosechar(ciclos, solicitud.cicloId);
+      const ciclo = await cicloParaCosechar(ciclos, solicitud.cicloId);
       const hoy = await reloj.hoy(operador);
       const { bloquearPorCarencia } = await configuracion.obtener(operador);
       const preparada = await this.preparador.preparar({ operador, ciclo, solicitud, hoy, bloquearPorCarencia });
+      exigirCicloAbiertoPara(
+        ciclo,
+        preparada.productos.map((producto) => producto.papel),
+      );
       const costeada = await this.costeador.costear({ operador, ciclo, fecha: solicitud.fecha, preparada });
       const cosecha = await this.meterALaBodega({ operador, ciclo, solicitud, preparada, costeada });
       await this.guardar(operador, { ciclo, cosecha });
@@ -108,7 +114,12 @@ export class RegistrarCosecha {
       avisos.push({
         codigo: 'subproducto_importante',
         mensaje:
-          'Los subproductos pasan del 10 % del costo: si ya no son de poca importancia, cambie su papel a coproducto en el cultivo.',
+          'Los subproductos pasan del umbral del valor cosechado del ciclo: si ya no son de poca importancia, cambie su papel a coproducto en el cultivo.',
+      });
+    if (costeada.subproductoSinSaldo)
+      avisos.push({
+        codigo: 'subproducto_sin_saldo',
+        mensaje: 'El saldo del ciclo no alcanzó: el subproducto entró a un valor menor que su valor neto de venta.',
       });
     return avisos;
   }

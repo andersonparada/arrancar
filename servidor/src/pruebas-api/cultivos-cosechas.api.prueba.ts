@@ -49,6 +49,17 @@ async function cicloConCosto(): Promise<string> {
   return cicloId;
 }
 
+/** Un ciclo sin ningún costo: su primera cosecha entra a costo cero y no deja fila en el auxiliar. */
+async function cicloSinCosto(): Promise<{ cicloId: string; parcelaId: string }> {
+  const parcelaId = await crearParcelaSembrable(escenario, { codigo: `CS-${(contador += 1)}`, uso: 'cultivo_anual' });
+  const creado = await propietario.post(
+    RUTA_DE_CICLOS,
+    cuerpoDeCiclo(escenario, parcelaId, { codigo: `COS-${contador}` }),
+  );
+  expect(creado.estado, JSON.stringify(creado.cuerpo)).toBe(201);
+  return { cicloId: creado.cuerpo.id as string, parcelaId };
+}
+
 const cuerpoDeCosecha = (cicloId: string, cambios: Record<string, unknown> = {}) => ({
   cicloId,
   fecha: '2026-09-15',
@@ -151,5 +162,50 @@ describe('cosechas por API', () => {
 
     expect((await sinPermisos.get(RUTA)).estado).toBe(403);
     expect((await sinPermisos.post(RUTA, cuerpoDeCosecha(crypto.randomUUID()))).estado).toBe(403);
+  });
+
+  it('un ciclo con una cosecha de costo cero no se puede dividir mientras la cosecha esté vigente', async () => {
+    const { cicloId, parcelaId } = await cicloSinCosto();
+    const cosecha = await propietario.post(RUTA, cuerpoDeCosecha(cicloId));
+    const dividir = () =>
+      propietario.post(`${RUTA_DE_CICLOS}/${cicloId}/dividir`, {
+        fecha: '2026-09-20',
+        codigo: `DIV-COS-${contador}`,
+        nombre: 'Maíz para silo',
+        parcelas: [{ parcelaId, cantidad: '0.25', unidad: 'manzana' }],
+      });
+
+    expect(cosecha.cuerpo.costoTotal).toBe('0.00');
+    const rechazada = await dividir();
+    await propietario.post(`${RUTA}/${cosecha.cuerpo.id}/anular`, { motivo: 'Prueba de la división' });
+    const permitida = await dividir();
+
+    expect(rechazada.cuerpo.error.codigo).toBe('ciclo_con_cosechas');
+    expect(permitida.estado, JSON.stringify(permitida.cuerpo)).toBe(201);
+  });
+
+  it('el frijol de la milpa se cosecha solo, a su valor neto como tope, y el principal debe tener precio', async () => {
+    const frijolId = await crearArticuloDe(escenario.cuenta, referencias, {
+      tipoDeInventario: 'producto_terminado',
+      manejaLotes: true,
+    });
+    const ruta = `/api/cultivos/cultivos/${escenario.anualId}/productos`;
+    const maiz = { articuloId: maizId, papel: 'principal', cuentaEnProduccion: true };
+    const frijol = { articuloId: frijolId, papel: 'coproducto', cuentaEnProduccion: false, precioDeReferencia: '0.20' };
+
+    const sinPrecio = await propietario.put(ruta, { productos: [maiz, frijol] });
+    const conPrecio = await propietario.put(ruta, { productos: [{ ...maiz, precioDeReferencia: '10' }, frijol] });
+    const cicloId = await cicloConCosto();
+    const sola = await propietario.post(
+      RUTA,
+      cuerpoDeCosecha(cicloId, { renglones: [{ articuloId: frijolId, cantidad: '5', metodoDeMedicion: 'bascula' }] }),
+    );
+
+    expect(sinPrecio.estado).toBe(400);
+    expect(conPrecio.estado, JSON.stringify(conPrecio.cuerpo)).toBe(200);
+    expect(sola.estado, JSON.stringify(sola.cuerpo)).toBe(201);
+    expect(sola.cuerpo.costoTotal).toBe('1.00');
+    const costos = (await propietario.get(`${RUTA_DE_CICLOS}/${cicloId}/costos`)).cuerpo;
+    expect(costos.filas.map((f: { origen: string }) => f.origen).sort()).toEqual(['cosecha', 'insumos']);
   });
 });

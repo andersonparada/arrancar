@@ -17,8 +17,8 @@ export interface RepartoConjunto {
   costosCentavos: number[];
   /** Lo que entró por los subproductos y rebajó el costo de los demás. */
   subproductosCentavos: number;
-  /** Los subproductos pasan del 10 % del costo: quizá ya no son de poca importancia (NIIF Pymes 13.10). */
-  subproductoImportante: boolean;
+  /** Algún subproducto entró por menos de su valor neto porque el costo disponible no alcanzó. */
+  subproductoRecortado: boolean;
 }
 
 /** Una cantidad en diezmilésimas por un precio en millonésimas son 10^-10 de quetzal: a centavos se divide entre 10^8. */
@@ -59,14 +59,42 @@ function repartirPorPeso(total: bigint, pesos: readonly bigint[]): bigint[] {
 }
 
 /** Cada subproducto entra a su valor neto, sin pasar de lo que queda por repartir. */
-function costosDeSubproductos(subproductos: readonly ProductoParaRepartir[], total: bigint): bigint[] {
+function costosDeSubproductos(subproductos: readonly ProductoParaRepartir[], total: bigint) {
   let restante = total;
-  return subproductos.map((producto) => {
+  let recortado = false;
+  const costos = subproductos.map((producto) => {
     const costo = valorNetoEnCentavos({ ...producto, precioMicro: producto.precioMicro ?? 0n });
     const tomado = costo < restante ? costo : restante;
+    recortado = recortado || tomado < costo;
     restante -= tomado;
     return tomado;
   });
+  return { costos, recortado };
+}
+
+/**
+ * Un coproducto no entra a la bodega por encima de su valor neto realizable (NIIF Pymes 13.19): lo que sobra pasa a los
+ * productos principales por su peso, y si la cosecha no tiene principal se queda en el saldo del ciclo.
+ */
+function toparCoproductos(productos: readonly ProductoParaRepartir[], costos: readonly bigint[]): bigint[] {
+  let sobrante = 0n;
+  const topados = costos.map((costo, indice) => {
+    const producto = productos[indice]!;
+    if (producto.papel !== 'coproducto' || producto.precioMicro === null) return costo;
+    const tope = valorNetoEnCentavos({ ...producto, precioMicro: producto.precioMicro });
+    if (costo <= tope) return costo;
+    sobrante += costo - tope;
+    return tope;
+  });
+  const posiciones = productos.flatMap((producto, i) => (producto.papel === 'principal' ? [i] : []));
+  if (sobrante === 0n || posiciones.length === 0) return topados;
+  const pesos = pesosDe(productos);
+  const extra = repartirPorPeso(
+    sobrante,
+    posiciones.map((i) => pesos[i]!),
+  );
+  posiciones.forEach((posicion, i) => (topados[posicion] = topados[posicion]! + extra[i]!));
+  return topados;
 }
 
 /**
@@ -87,14 +115,15 @@ export function repartirCostoConjunto(
     subproductos.map(({ producto }) => producto),
     total,
   );
-  const sumaDeSubproductos = deSubproductos.reduce((suma, costo) => suma + costo, 0n);
-  const deLosDemas = repartirPorPeso(total - sumaDeSubproductos, pesosDe(principales.map(({ producto }) => producto)));
+  const sumaDeSubproductos = deSubproductos.costos.reduce((suma, costo) => suma + costo, 0n);
+  const demas = principales.map(({ producto }) => producto);
+  const deLosDemas = toparCoproductos(demas, repartirPorPeso(total - sumaDeSubproductos, pesosDe(demas)));
   const costos = new Array<number>(productos.length).fill(0);
-  subproductos.forEach(({ indice }, i) => (costos[indice] = Number(deSubproductos[i])));
+  subproductos.forEach(({ indice }, i) => (costos[indice] = Number(deSubproductos.costos[i])));
   principales.forEach(({ indice }, i) => (costos[indice] = Number(deLosDemas[i])));
   return {
     costosCentavos: costos,
     subproductosCentavos: Number(sumaDeSubproductos),
-    subproductoImportante: sumaDeSubproductos * 10n > total && sumaDeSubproductos > 0n,
+    subproductoRecortado: deSubproductos.recortado,
   };
 }

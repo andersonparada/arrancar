@@ -56,6 +56,26 @@ function exigirProductoValido(producto: DatosDeProducto): void {
     throw new ProductoDeCultivoInvalido('Un subproducto no cuenta en la producción: su valor se resta del costo.');
 }
 
+/**
+ * Un coproducto se cosecha en equivalentes del principal, así que el principal con el que puede salir necesita su precio de
+ * referencia (§3.6, punto 3). Un producto sin destino sale con cualquier principal.
+ */
+function exigirPrecioDelPrincipal(productos: readonly DatosDeProducto[]): void {
+  const coproductos = productos.filter((producto) => producto.papel === 'coproducto');
+  const conPareja = (principal: DatosDeProducto) =>
+    coproductos.some(
+      (coproducto) =>
+        coproducto.destinoId === null || principal.destinoId === null || coproducto.destinoId === principal.destinoId,
+    );
+  const sinPrecio = productos.some(
+    (producto) => producto.papel === 'principal' && producto.precioDeReferencia === null && conPareja(producto),
+  );
+  if (sinPrecio)
+    throw new ProductoDeCultivoInvalido(
+      'El producto principal necesita su precio de referencia porque el cultivo tiene coproductos.',
+    );
+}
+
 function exigirSinRepetidos(productos: readonly DatosDeProducto[]): void {
   const vistos = new Set<string>();
   for (const producto of productos) {
@@ -131,6 +151,7 @@ export function validarProductosDeCultivo(
   }));
   normalizados.forEach(exigirProductoValido);
   exigirSinRepetidos(normalizados);
+  exigirPrecioDelPrincipal(normalizados);
   exigirUnPrincipalPorDestino(normalizados);
   exigirArticulos(normalizados, articulos);
   exigirUnidadesSumables(normalizados, articulos);
