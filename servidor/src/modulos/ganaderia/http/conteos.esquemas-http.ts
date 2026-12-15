@@ -49,6 +49,8 @@ export const esquemaFaltante = z
 
 export const esquemaParamsConteo = z.object({ conteoId: z.uuid() });
 
+export const esquemaParamsAnimalContado = z.object({ conteoId: z.uuid(), animalId: z.uuid() });
+
 export const esquemaFiltroDeConteos = z.object({
   localidadId: z.uuid().optional(),
   estado: opcionObligatoria(ESTADOS_DE_CONTEO).optional(),
@@ -61,5 +63,6 @@ export type LineasDeConteoSolicitadas = z.infer<typeof esquemaLineasDeConteo>;
 export type AnimalesContadosSolicitados = z.infer<typeof esquemaAnimalesContados>;
 export type AnulacionDeConteoSolicitada = z.infer<typeof esquemaAnulacionDeConteo>;
 export type FaltanteSolicitado = z.infer<typeof esquemaFaltante>;
+export type ParamsAnimalContado = z.infer<typeof esquemaParamsAnimalContado>;
 export type ParamsConteo = z.infer<typeof esquemaParamsConteo>;
 export type FiltroDeConteosSolicitado = z.infer<typeof esquemaFiltroDeConteos>;

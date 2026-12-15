@@ -43,6 +43,13 @@ export interface DependenciasDeConteos {
   reloj: Reloj;
 }
 
+/** Como `conteoExistente`, pero bloquea la fila: todo caso de uso que cambia el conteo pasa por aquí. */
+export async function conteoParaActualizar(repositorio: RepositorioConteos, id: string): Promise<Conteo> {
+  const conteo = await repositorio.buscarParaActualizar(Identificador.desde(id));
+  if (!conteo) throw new RecursoNoEncontrado('El conteo');
+  return conteo;
+}
+
 /** @throws RecursoNoEncontrado si no existe o es de una finca que el operador no ve. */
 export async function conteoExistente(repositorio: RepositorioConteos, id: string): Promise<Conteo> {
   const conteo = await repositorio.buscar(Identificador.desde(id));

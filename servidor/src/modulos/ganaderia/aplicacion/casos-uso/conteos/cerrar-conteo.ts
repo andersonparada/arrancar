@@ -3,7 +3,7 @@ import { conLaFotoDelSistema } from '../../../dominio/diferencias-de-conteo.js';
 import { ConteoInvalido } from '../../../dominio/errores-de-conteos.js';
 import { exigirFechaNoFutura } from '../../../dominio/fecha-no-futura.js';
 import type { FichaDeConteoDto } from '../../dto/conteo.dto.js';
-import { conteoExistente, type DependenciasDeConteos } from './dependencias-de-conteos.js';
+import { conteoParaActualizar, type DependenciasDeConteos } from './dependencias-de-conteos.js';
 
 export class CerrarConteo {
   constructor(private readonly dependencias: DependenciasDeConteos) {}
@@ -19,7 +19,7 @@ export class CerrarConteo {
   ejecutar(operador: Operador, conteoId: string): Promise<FichaDeConteoDto> {
     const { unidadDeTrabajo, repositorio, consultas, hato, cierre, reloj } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
-      const conteo = await conteoExistente(repositorio, conteoId);
+      const conteo = await conteoParaActualizar(repositorio, conteoId);
       conteo.exigirAbierto();
       const { fecha, localidadId } = conteo.instantanea();
       exigirFechaNoFutura(fecha, await reloj.hoy(operador), 'Fecha del conteo');

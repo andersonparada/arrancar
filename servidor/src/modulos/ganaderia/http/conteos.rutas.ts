@@ -8,6 +8,7 @@ import {
   esquemaFaltante,
   esquemaFiltroDeConteos,
   esquemaLineasDeConteo,
+  esquemaParamsAnimalContado,
   esquemaParamsConteo,
 } from './conteos.esquemas-http.js';
 
@@ -26,6 +27,21 @@ function rutasDeLectura(app: App, controlador: ConteosControlador): void {
   });
   app.get(`${RUTA}/:conteoId`, { schema: conId, preHandler: ver, handler: controlador.obtener });
   app.get(`${RUTA}/:conteoId/faltantes`, { schema: conId, preHandler: ver, handler: controlador.faltantes });
+}
+
+function rutasDeAnimalesVistos(app: App, controlador: ConteosControlador): void {
+  const crear = proteger({ permiso: 'ganaderia.conteos.crear' });
+  const unAnimal = { tags: etiquetas, params: esquemaParamsAnimalContado };
+  app.put(`${RUTA}/:conteoId/animales/:animalId`, {
+    schema: unAnimal,
+    preHandler: crear,
+    handler: controlador.anotarAnimal,
+  });
+  app.delete(`${RUTA}/:conteoId/animales/:animalId`, {
+    schema: unAnimal,
+    preHandler: crear,
+    handler: controlador.quitarAnimal,
+  });
 }
 
 function rutasDeEscritura(app: App, controlador: ConteosControlador): void {
@@ -55,12 +71,13 @@ function rutasDeEscritura(app: App, controlador: ConteosControlador): void {
 }
 
 /**
- * Ver es `.ver`; abrir, contar, cerrar y confirmar un faltante es `.crear` (el faltante pide además
+ * Ver es `.ver`; abrir, contar (también anotar o quitar un animal visto, uno por uno), cerrar y confirmar un faltante es `.crear` (el faltante pide además
  * `ganaderia.bajas.crear`, porque da de baja); anular es `.anular`.
  */
 export function rutasConteos(controlador: ConteosControlador): FastifyPluginAsyncZod {
   return async (app) => {
     rutasDeLectura(app, controlador);
     rutasDeEscritura(app, controlador);
+    rutasDeAnimalesVistos(app, controlador);
   };
 }

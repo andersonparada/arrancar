@@ -2,7 +2,7 @@ import type { Operador } from '../../../../core/compartido/aplicacion/operador.j
 import { ConteoInvalido } from '../../../dominio/errores-de-conteos.js';
 import { animalExistente } from '../animales/dependencias-de-animales.js';
 import type { FichaDeConteoDto, SolicitudDeAnimalesContados } from '../../dto/conteo.dto.js';
-import { conteoExistente, type DependenciasDeConteos } from './dependencias-de-conteos.js';
+import { conteoParaActualizar, type DependenciasDeConteos } from './dependencias-de-conteos.js';
 
 const MAXIMO_DE_ANIMALES = 5000;
 
@@ -24,7 +24,7 @@ export class RegistrarAnimalesContados {
   ejecutar(operador: Operador, { conteoId, solicitud }: Contados): Promise<FichaDeConteoDto> {
     const { unidadDeTrabajo, repositorio, consultas, animales } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
-      const conteo = await conteoExistente(repositorio, conteoId);
+      const conteo = await conteoParaActualizar(repositorio, conteoId);
       conteo.exigirAbierto();
       const ids = [...new Set(solicitud.animalIds)];
       if (ids.length > MAXIMO_DE_ANIMALES) throw new ConteoInvalido('Un conteo lleva hasta 5,000 animales vistos.');

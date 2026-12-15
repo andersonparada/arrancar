@@ -1,6 +1,7 @@
 import { permisosDeUsuario } from '../../core/autorizacion/contexto.js';
 import { dependenciasCompartidas } from '../../core/compartido/infraestructura/dependencias-compartidas.js';
 import { AbrirConteo } from '../aplicacion/casos-uso/conteos/abrir-conteo.js';
+import { AnotarAnimalContado, QuitarAnimalContado } from '../aplicacion/casos-uso/conteos/animal-contado.js';
 import { AnularConteo } from '../aplicacion/casos-uso/conteos/anular-conteo.js';
 import { CerrarConteo } from '../aplicacion/casos-uso/conteos/cerrar-conteo.js';
 import {
@@ -56,6 +57,8 @@ export function rutasDeConteos() {
     abrir: new AbrirConteo(dependencias),
     lineas: new RegistrarLineasDeConteo(dependencias),
     animales: new RegistrarAnimalesContados(dependencias),
+    anotarAnimal: new AnotarAnimalContado(dependencias),
+    quitarAnimal: new QuitarAnimalContado(dependencias),
     cerrar: new CerrarConteo(dependencias),
     anular: new AnularConteo(dependencias),
     faltantes: new ListarFaltantesDelConteo(dependencias),

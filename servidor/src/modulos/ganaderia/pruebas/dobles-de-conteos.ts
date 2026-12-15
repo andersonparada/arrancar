@@ -28,6 +28,10 @@ export class ConteosEnMemoria implements RepositorioConteos, ConsultasConteos {
     return this.registros.get(id.valor) ?? null;
   }
 
+  async buscarParaActualizar(id: ConteoId): Promise<Conteo | null> {
+    return this.buscar(id);
+  }
+
   async agregar(conteo: Conteo): Promise<void> {
     this.registros.set(conteo.id.valor, conteo);
   }
@@ -46,6 +50,19 @@ export class ConteosEnMemoria implements RepositorioConteos, ConsultasConteos {
 
   async animalesContados(conteoId: ConteoId): Promise<string[]> {
     return [...(this.vistosPorConteo.get(conteoId.valor) ?? [])];
+  }
+
+  async agregarAnimalContado(conteo: Conteo, animalId: string): Promise<void> {
+    const vistos = this.vistosPorConteo.get(conteo.id.valor) ?? [];
+    if (!vistos.includes(animalId)) this.vistosPorConteo.set(conteo.id.valor, [...vistos, animalId]);
+  }
+
+  async quitarAnimalContado(conteo: Conteo, animalId: string): Promise<void> {
+    const vistos = this.vistosPorConteo.get(conteo.id.valor) ?? [];
+    this.vistosPorConteo.set(
+      conteo.id.valor,
+      vistos.filter((id) => id !== animalId),
+    );
   }
 
   async reemplazarAnimalesContados(conteo: Conteo, animalIds: readonly string[]): Promise<void> {

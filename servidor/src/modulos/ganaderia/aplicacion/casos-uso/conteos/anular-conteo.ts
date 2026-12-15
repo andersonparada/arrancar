@@ -1,6 +1,6 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { FichaDeConteoDto, SolicitudDeAnulacionDeConteo } from '../../dto/conteo.dto.js';
-import { conteoExistente, type DependenciasDeConteos } from './dependencias-de-conteos.js';
+import { conteoParaActualizar, type DependenciasDeConteos } from './dependencias-de-conteos.js';
 
 interface Anulacion {
   conteoId: string;
@@ -20,7 +20,7 @@ export class AnularConteo {
   ejecutar(operador: Operador, { conteoId, solicitud }: Anulacion): Promise<FichaDeConteoDto> {
     const { unidadDeTrabajo, repositorio, consultas, auditoria, cierre } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
-      const conteo = await conteoExistente(repositorio, conteoId);
+      const conteo = await conteoParaActualizar(repositorio, conteoId);
       const anterior = await consultas.obtener(conteoId);
       if (conteo.instantanea().estado === 'cerrado') await cierre.exigirAbierto(conteo.instantanea().fecha);
       conteo.anular({ por: operador.usuarioId, en: new Date(), motivo: solicitud.motivo });

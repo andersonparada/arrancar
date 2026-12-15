@@ -88,3 +88,36 @@ describe('el conteo y el cierre de Ganadería', () => {
     expect(reabierto.estado).toBe(200);
   });
 });
+
+describe('anotar animales de uno en uno y cambios a la vez', () => {
+  it('anota y quita un animal sin repetir ni pisar a los demás, y no deja cambiar un conteo cerrado', async () => {
+    const [a1, a2] = [await nuevoAnimal(), await nuevoAnimal()];
+    const id = await abrir({ fecha: '2026-12-08' });
+    const anotar = (animal: string) => cuenta.propietario.put(`${RUTA}/${id}/animales/${animal}`);
+
+    await anotar(a1);
+    await anotar(a2);
+    const repetido = await anotar(a1);
+    const quitado = await cuenta.propietario.delete(`${RUTA}/${id}/animales/${a1}`);
+    await contar(id, [vacas(1)]);
+    await cuenta.propietario.post(`${RUTA}/${id}/cierre`);
+    const tarde = await anotar(a1);
+
+    expect(repetido.cuerpo.animalesContados).toBe(2);
+    expect(quitado.cuerpo.animalesContados).toBe(1);
+    expect([tarde.estado, tarde.cuerpo.error.codigo]).toEqual([422, 'conteo_cerrado']);
+  });
+
+  it('cerrar y contar a la vez deja un conteo cerrado con todas sus líneas con la foto del sistema', async () => {
+    await nuevoAnimal();
+    const id = await abrir({ fecha: '2026-12-09' });
+    await contar(id, [vacas(1)]);
+
+    await Promise.all([cuenta.propietario.post(`${RUTA}/${id}/cierre`), contar(id, [vacas(2)])]);
+
+    const ficha = (await cuenta.propietario.get(`${RUTA}/${id}`)).cuerpo;
+    expect(ficha.estado).toBe('cerrado');
+    expect(ficha.lineas.length).toBeGreaterThan(0);
+    for (const linea of ficha.lineas) expect(linea.cabezasEnSistema).not.toBeNull();
+  });
+});

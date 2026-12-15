@@ -1,4 +1,4 @@
-import { eq } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type { RepositorioConteos } from '../../aplicacion/puertos/repositorio-conteos.js';
 import type { Conteo, ConteoId } from '../../dominio/conteo.js';
@@ -10,6 +10,11 @@ import { animalesContados, conteos, lineasDeConteo } from './conteos.tablas.js';
 export class RepositorioConteosDrizzle implements RepositorioConteos {
   async buscar(id: ConteoId): Promise<Conteo | null> {
     const [fila] = await transaccionEnCurso().select().from(conteos).where(eq(conteos.id, id.valor));
+    return fila ? mapeadorDeConteo.aEntidad(fila) : null;
+  }
+
+  async buscarParaActualizar(id: ConteoId): Promise<Conteo | null> {
+    const [fila] = await transaccionEnCurso().select().from(conteos).where(eq(conteos.id, id.valor)).for('update');
     return fila ? mapeadorDeConteo.aEntidad(fila) : null;
   }
 
@@ -46,6 +51,20 @@ export class RepositorioConteosDrizzle implements RepositorioConteos {
       .from(animalesContados)
       .where(eq(animalesContados.conteoId, conteoId.valor));
     return filas.map((fila) => fila.animalId);
+  }
+
+  async agregarAnimalContado(conteo: Conteo, animalId: string): Promise<void> {
+    const { id, empresaId } = conteo.instantanea();
+    await transaccionEnCurso()
+      .insert(animalesContados)
+      .values({ animalId, conteoId: id.valor, empresaId: empresaId.valor })
+      .onConflictDoNothing({ target: [animalesContados.conteoId, animalesContados.animalId] });
+  }
+
+  async quitarAnimalContado(conteo: Conteo, animalId: string): Promise<void> {
+    await transaccionEnCurso()
+      .delete(animalesContados)
+      .where(and(eq(animalesContados.conteoId, conteo.id.valor), eq(animalesContados.animalId, animalId)));
   }
 
   async reemplazarAnimalesContados(conteo: Conteo, animalIds: readonly string[]): Promise<void> {

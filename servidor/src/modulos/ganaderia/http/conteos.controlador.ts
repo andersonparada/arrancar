@@ -1,6 +1,7 @@
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { operadorDe } from '../../core/compartido/http/operador-de-la-solicitud.js';
 import type { AbrirConteo } from '../aplicacion/casos-uso/conteos/abrir-conteo.js';
+import type { AnotarAnimalContado, QuitarAnimalContado } from '../aplicacion/casos-uso/conteos/animal-contado.js';
 import type { AnularConteo } from '../aplicacion/casos-uso/conteos/anular-conteo.js';
 import type { CerrarConteo } from '../aplicacion/casos-uso/conteos/cerrar-conteo.js';
 import type {
@@ -18,6 +19,7 @@ import type {
   FaltanteSolicitado,
   FiltroDeConteosSolicitado,
   LineasDeConteoSolicitadas,
+  ParamsAnimalContado,
   ParamsConteo,
 } from './conteos.esquemas-http.js';
 
@@ -27,6 +29,8 @@ export interface CasosDeUsoDeConteos {
   abrir: AbrirConteo;
   lineas: RegistrarLineasDeConteo;
   animales: RegistrarAnimalesContados;
+  anotarAnimal: AnotarAnimalContado;
+  quitarAnimal: QuitarAnimalContado;
   cerrar: CerrarConteo;
   anular: AnularConteo;
   faltantes: ListarFaltantesDelConteo;
@@ -62,6 +66,12 @@ export class ConteosControlador {
       conteoId: solicitud.params.conteoId,
       solicitud: solicitud.body,
     });
+
+  anotarAnimal = (solicitud: FastifyRequest<{ Params: ParamsAnimalContado }>) =>
+    this.casosDeUso.anotarAnimal.ejecutar(operadorDe(solicitud), solicitud.params);
+
+  quitarAnimal = (solicitud: FastifyRequest<{ Params: ParamsAnimalContado }>) =>
+    this.casosDeUso.quitarAnimal.ejecutar(operadorDe(solicitud), solicitud.params);
 
   cerrar = (solicitud: SinCuerpo) => this.casosDeUso.cerrar.ejecutar(operadorDe(solicitud), solicitud.params.conteoId);
 

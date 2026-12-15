@@ -2138,7 +2138,13 @@ Conteo físico (§3.12, §5.22, §22.4), servidor:
   7. *Fase 1:* `lote_id` de las líneas es siempre nulo y la solicitud no lo acepta; las especies de las líneas deben estar
      habilitadas (`especie_no_habilitada`). Anular un conteo deja auditoría `anular` (`ganaderia.conteos`) con el conteo y sus
      líneas; el recurso no se agregó a los permanentes (no figura en §11.2).
-- **Pendiente.** (1) GAN-12c: pantalla Conteo y Manga de conteo (por arete). (2) El reporte «Conteo contra el sistema» (§13) y
+  8. *Concurrencia y la Manga (revisión de GAN-12):* todo caso de uso que cambia un conteo (contar, animales, cerrar, anular,
+     faltante) lo lee con `buscarParaActualizar` (`for update`): cerrar y contar, o cerrar y anular, se turnan y el segundo ve el
+     estado nuevo. Para la Manga, `PUT /:id/animales/:animalId` anota un animal visto y `DELETE` lo quita; ambos son
+     idempotentes (repetir no cambia nada, el único `(conteo_id, animal_id)` con `on conflict do nothing`) y validan un solo
+     animal por toque. `PUT /:id/animales` sigue para cargar la lista entera. Solo con el conteo abierto, permiso `.crear`.
+     No se agregó `clave_de_captura` a `animales_contados`: la propia clave natural del animal ya hace idempotente el toque.
+- **Pendiente.** (1) GAN-12c: pantalla Conteo y Manga de conteo (por arete). GAN-12c usa las rutas animal por animal. (2) El reporte «Conteo contra el sistema» (§13) y
   su exportación llegan con GAN-11. (3) Excel de conteos: no se hizo. (4) Los sobrantes (alta `otra` o `recibido_de_tercero`)
   se registran a mano. (5) Contar por lote (fase 2, GAN-E1) usará `lote_id` y la fuente de lotes de `CabezasDelHato`.
   (6) Un conteo abierto no se edita (fecha, finca, responsable): se anula y se abre otro.

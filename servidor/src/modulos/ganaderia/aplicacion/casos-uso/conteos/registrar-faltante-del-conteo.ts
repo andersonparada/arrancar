@@ -3,7 +3,7 @@ import type { Operador } from '../../../../core/compartido/aplicacion/operador.j
 import { FaltanteNoCorresponde } from '../../../dominio/errores-de-conteos.js';
 import type { ResultadoDeBaja } from '../../dto/baja.dto.js';
 import type { SolicitudDeFaltante } from '../../dto/conteo.dto.js';
-import { conteoExistente, type DependenciasDeConteos } from './dependencias-de-conteos.js';
+import { conteoParaActualizar, type DependenciasDeConteos } from './dependencias-de-conteos.js';
 import { faltantesDelConteo } from './faltantes-del-conteo.js';
 
 interface Faltante {
@@ -27,7 +27,7 @@ export class RegistrarFaltanteDelConteo {
     const { unidadDeTrabajo, repositorio, permisos, bajas } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
       if (!(await permisos.tiene(operador, 'ganaderia.bajas.crear'))) throw new AccesoDenegado();
-      const conteo = await conteoExistente(repositorio, conteoId);
+      const conteo = await conteoParaActualizar(repositorio, conteoId);
       conteo.exigirCerrado();
       const faltantes = await faltantesDelConteo(this.dependencias, conteo);
       if (!faltantes.some((f) => f.animalId === solicitud.animalId))

@@ -5,7 +5,7 @@ import { ConteoInvalido } from '../../../dominio/errores-de-conteos.js';
 import { exigirEspecieUsable } from '../../../dominio/habilitacion-de-especies.js';
 import { exigirLineasValidas } from '../../../dominio/reglas-del-conteo.js';
 import type { FichaDeConteoDto, SolicitudDeLineaDeConteo, SolicitudDeLineasDeConteo } from '../../dto/conteo.dto.js';
-import { conteoExistente, type DependenciasDeConteos } from './dependencias-de-conteos.js';
+import { conteoParaActualizar, type DependenciasDeConteos } from './dependencias-de-conteos.js';
 
 interface Conteos {
   conteoId: string;
@@ -28,7 +28,7 @@ export class RegistrarLineasDeConteo {
   ejecutar(operador: Operador, { conteoId, solicitud }: Conteos): Promise<FichaDeConteoDto> {
     const { unidadDeTrabajo, repositorio, consultas } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
-      const conteo = await conteoExistente(repositorio, conteoId);
+      const conteo = await conteoParaActualizar(repositorio, conteoId);
       conteo.exigirAbierto();
       const lineas = solicitud.lineas.map(aLinea);
       exigirLineasValidas(lineas);
