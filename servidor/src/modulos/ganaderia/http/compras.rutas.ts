@@ -5,6 +5,7 @@ import {
   esquemaAnulacion,
   esquemaCompra,
   esquemaFiltroDeCompras,
+  esquemaFiltroDeLineasDelLibro,
   esquemaLineasDeCompra,
   esquemaParamsCompra,
   esquemaParamsLineaDeCompra,
@@ -25,6 +26,16 @@ function rutasDeLecturaYAlta(app: App, controlador: ComprasControlador): void {
     schema: { tags: etiquetas, querystring: esquemaFiltroDeCompras },
     preHandler: ver,
     handler: controlador.listar,
+  });
+  // Va antes de `/:compraId`. Muestra proveedor y total de cualquier factura: pide también `.ver` de compras y del Libro.
+  app.get(`${RUTA}/lineas-del-libro`, {
+    schema: { tags: etiquetas, querystring: esquemaFiltroDeLineasDelLibro },
+    preHandler: [
+      proteger({ permiso: 'ganaderia.compras.editar' }),
+      proteger({ permiso: 'ganaderia.compras.ver' }),
+      proteger({ permiso: 'libro-de-compras.documentos.ver' }),
+    ],
+    handler: controlador.lineasDelLibro,
   });
   app.get(`${RUTA}/:compraId`, { schema: conId, preHandler: ver, handler: controlador.obtener });
   app.post(RUTA, {

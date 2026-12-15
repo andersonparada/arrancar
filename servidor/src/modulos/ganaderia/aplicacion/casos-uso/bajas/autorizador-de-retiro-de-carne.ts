@@ -11,6 +11,15 @@ import type { PermisosDelOperador } from '../../puertos/eventos-de-jornadas.js';
 const MOTIVO_MINIMO = 10;
 const MOTIVO_MAXIMO = 300;
 
+/** El error que dice cuál animal está en retiro (por su arete, para que en una venta de varios se sepa cuál quitar). */
+function enRetiro(salida: SalidaParaAutorizar, retiro: RetiroDeCarneVigenteDto): AnimalEnRetiro {
+  const cual = salida.arete ? `con arete ${salida.arete} ` : '';
+  return new AnimalEnRetiro(
+    `El animal ${cual}está en retiro de carne hasta el ${retiro.retiroDeCarneHasta} (${retiro.productoNombre}).`,
+    { retiroHasta: retiro.retiroDeCarneHasta, animalId: salida.animalId, arete: salida.arete ?? null },
+  );
+}
+
 /** El retiro que se aceptó forzar y por qué: lo que queda en la auditoría `autorizar` (`diseno-ganaderia.md` §3.7). */
 export interface AutorizacionDeRetiroDeCarne {
   retiro: RetiroDeCarneVigenteDto;
@@ -23,6 +32,8 @@ export interface SalidaParaAutorizar {
   fecha: string;
   tipo: TipoDeBaja;
   forzarRetiro: { motivo: string } | null;
+  /** El arete del animal, para decir cuál está en retiro cuando se venden varios. */
+  arete?: string | null;
 }
 
 interface Dependencias {
@@ -49,11 +60,7 @@ export class AutorizadorDeRetiroDeCarne {
     if (!TIPOS_CON_RETIRO_DE_CARNE.includes(salida.tipo)) return null;
     const retiro = await this.dependencias.aplicaciones.retiroDeCarne(salida.animalId, salida.fecha);
     if (!retiro) return null;
-    if (salida.forzarRetiro === null)
-      throw new AnimalEnRetiro(
-        `El animal está en retiro de carne hasta el ${retiro.retiroDeCarneHasta} (${retiro.productoNombre}).`,
-        { retiroHasta: retiro.retiroDeCarneHasta },
-      );
+    if (salida.forzarRetiro === null) throw enRetiro(salida, retiro);
     const motivo = salida.forzarRetiro.motivo.trim();
     if (motivo.length < MOTIVO_MINIMO || motivo.length > MOTIVO_MAXIMO)
       throw new MotivoMuyCorto(

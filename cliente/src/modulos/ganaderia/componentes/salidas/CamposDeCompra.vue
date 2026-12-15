@@ -1,0 +1,158 @@
+<script setup lang="ts">
+import { computed } from 'vue';
+import CampoDeMoneda from '@/modulos/core/componentes/CampoDeMoneda.vue';
+import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
+import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
+import TarjetaBase from '@/modulos/core/componentes/TarjetaBase.vue';
+import type { OpcionDeRegistro } from '@/modulos/core/utilidades/edicion';
+import { hoyEnIso } from '../../composables/animales/edicion-de-animal';
+import { NOMBRES_DE_PROPOSITO } from '../../composables/animales/textos-de-animales';
+import { opcionesDeEspecie, type Especie } from '../../composables/especies';
+import type { EdicionDeCompra } from '../../composables/salidas/edicion-de-compra';
+import type { Sexo } from '../../servicios/animales.api';
+import FilasDeAnimalesComprados from './FilasDeAnimalesComprados.vue';
+
+/** Todos los campos de una compra de ganado, en tarjetas por tema: la compra, lo que se paga y los animales. */
+const props = defineProps<{
+  errores: Record<string, string>;
+  fincas: OpcionDeRegistro[];
+  terceros: OpcionDeRegistro[];
+  razas: OpcionDeRegistro[];
+  especies: Especie[];
+  /** La unidad de peso de la empresa: el peso se escribe en ella y el servidor lo guarda en kilos. */
+  unidadDePeso: string;
+}>();
+const emit = defineEmits<{ agregar: [cantidad: number, sexo: Sexo]; quitar: [clave: number] }>();
+const edicion = defineModel<EdicionDeCompra>({ required: true });
+
+const hoy = hoyEnIso();
+const opcionesDeEspecies = computed(() =>
+  Object.entries(opcionesDeEspecie(props.especies, edicion.value.especie)).map(([valor, texto]) => ({ valor, texto })),
+);
+const propositos = Object.entries(NOMBRES_DE_PROPOSITO)
+  .map(([valor, texto]) => ({ valor, texto }))
+  .sort((a, b) => a.texto.localeCompare(b.texto, 'es'));
+const IVA = [
+  { valor: null, texto: 'Elija una opción' },
+  { valor: 'si', texto: 'Sí, incluye IVA' },
+  { valor: 'no', texto: 'No, el IVA va aparte' },
+];
+const incluyeIva = computed<string | null>({
+  get: () => (edicion.value.precioIncluyeIva === null ? null : edicion.value.precioIncluyeIva ? 'si' : 'no'),
+  set: (valor) => (edicion.value.precioIncluyeIva = valor === null ? null : valor === 'si'),
+});
+</script>
+
+<template>
+  <div class="space-y-4">
+    <TarjetaBase>
+      <h2 class="mb-4 font-semibold">La compra</h2>
+      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <CampoTexto
+          v-model="edicion.fecha"
+          etiqueta="Fecha en que llegaron"
+          tipo="date"
+          :maximo="hoy"
+          requerido
+          :error="errores.fecha"
+        />
+        <CampoSelector
+          v-model="edicion.localidadId"
+          etiqueta="Finca que recibe"
+          :opciones="fincas"
+          requerido
+          :error="errores.localidadId"
+        />
+        <CampoSelector
+          v-model="edicion.proveedorId"
+          etiqueta="Vendedor"
+          :opciones="terceros"
+          :error="errores.proveedorId"
+        />
+        <CampoTexto
+          v-if="!edicion.proveedorId"
+          v-model="edicion.proveedor"
+          etiqueta="Nombre del vendedor (si no está en Terceros)"
+          :longitud-maxima="150"
+          :error="errores.proveedor"
+        />
+        <CampoTexto
+          v-model="edicion.guiaDeMovilizacion"
+          etiqueta="Guía de movilización"
+          sin-correccion
+          :longitud-maxima="40"
+          ayuda="Si falta, el sistema se lo recordará: la guía acompaña al ganado que se mueve."
+          :error="errores.guiaDeMovilizacion"
+        />
+        <CampoTexto
+          v-model="edicion.fechaDeLaGuia"
+          etiqueta="Fecha de la guía"
+          tipo="date"
+          :maximo="hoy"
+          :error="errores.fechaDeLaGuia"
+        />
+      </div>
+    </TarjetaBase>
+
+    <TarjetaBase>
+      <h2 class="mb-1 font-semibold">Lo pactado con el vendedor</h2>
+      <p class="mb-4 text-sm text-tierra-600 dark:text-tierra-300">
+        Es informativo. El costo contable sale de la factura del Libro de compras, que se liga después de registrar.
+      </p>
+      <div class="grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <CampoTexto
+          v-model="edicion.pesoTotal"
+          :etiqueta="`Peso total (${unidadDePeso})`"
+          modo-de-entrada="decimal"
+          sin-correccion
+          :error="errores.pesoTotal"
+        />
+        <CampoTexto
+          v-model="edicion.precioTotal"
+          etiqueta="Precio total pactado"
+          modo-de-entrada="decimal"
+          sin-correccion
+          :error="errores.precioTotal"
+        />
+        <CampoDeMoneda v-model="edicion.moneda" :error="errores.moneda" />
+        <CampoSelector
+          v-if="edicion.precioTotal.trim()"
+          v-model="incluyeIva"
+          etiqueta="¿El precio incluye IVA?"
+          :opciones="IVA"
+          requerido
+          :error="errores.precioIncluyeIva"
+        />
+      </div>
+    </TarjetaBase>
+
+    <TarjetaBase>
+      <h2 class="mb-1 font-semibold">Qué animales son</h2>
+      <p class="mb-4 text-sm text-tierra-600 dark:text-tierra-300">
+        Lo que comparten todos se elige una vez; abajo, un renglón por animal con su arete y su sexo.
+      </p>
+      <div class="mb-4 grid grid-cols-1 gap-4 sm:grid-cols-3">
+        <CampoSelector v-model="edicion.especie" etiqueta="Especie" :opciones="opcionesDeEspecies" requerido />
+        <CampoSelector v-model="edicion.razaId" etiqueta="Raza" :opciones="razas" />
+        <CampoSelector v-model="edicion.proposito" etiqueta="Para qué sirven" :opciones="propositos" requerido />
+      </div>
+      <FilasDeAnimalesComprados
+        v-model="edicion.animales"
+        :error="errores.animales"
+        @agregar="(cantidad, sexo) => emit('agregar', cantidad, sexo)"
+        @quitar="(clave) => emit('quitar', clave)"
+      />
+    </TarjetaBase>
+
+    <TarjetaBase>
+      <CampoTexto
+        v-model="edicion.observaciones"
+        etiqueta="Observaciones"
+        multilinea
+        :longitud-maxima="300"
+        contar
+        :error="errores.observaciones"
+      />
+    </TarjetaBase>
+  </div>
+</template>

@@ -102,3 +102,23 @@ export interface FiltroDeCompras {
   desde?: string;
   hasta?: string;
 }
+
+/** Una línea vigente del Libro de compras que todavía no alimenta ninguna compra de ganado, para elegirla al ligar. */
+export interface LineaDelLibroParaLigarDto {
+  lineaDeDocumentoId: string;
+  documentoDeCompraId: string;
+  numeroDeLinea: number;
+  descripcion: string | null;
+  total: string;
+  proveedorId: string;
+  proveedor: string;
+  serie: string | null;
+  numeroDelDocumento: string;
+  fechaDeEmision: string;
+}
+
+export interface FiltroDeLineasDelLibro {
+  terceroId?: string;
+  desde?: string;
+  hasta?: string;
+}

@@ -1,0 +1,82 @@
+import type { CausaDeBaja, SoporteDeBaja, TipoDeBaja } from '../../servicios/bajas.api';
+import type { ClaseDeDocumento } from '../../servicios/documentos-de-respaldo.api';
+import type { ModuloDeDocumentoDeVenta } from '../../servicios/ventas.api';
+
+export const NOMBRES_DE_TIPO_DE_BAJA: Record<TipoDeBaja, string> = {
+  venta: 'Venta',
+  muerte: 'Muerte',
+  robo: 'Robo',
+  extravio: 'Extravío',
+  consumo_interno: 'Consumo interno',
+  donacion: 'Donación',
+  devolucion_al_propietario: 'Devolución al propietario',
+};
+
+/** Las opciones del filtro «Cómo salió» de la lista de bajas, por nombre. */
+export const OPCIONES_DE_TIPO_DE_BAJA: { valor: TipoDeBaja | null; texto: string }[] = [
+  { valor: null, texto: 'Todas' },
+  ...(Object.entries(NOMBRES_DE_TIPO_DE_BAJA) as [TipoDeBaja, string][])
+    .map(([valor, texto]) => ({ valor, texto }))
+    .sort((a, b) => a.texto.localeCompare(b.texto, 'es')),
+];
+
+/** Los tipos de baja que se registran en el formulario de Bajas: la venta tiene su propia pantalla. */
+export const TIPOS_DE_BAJA_SIN_VENTA = [
+  'consumo_interno',
+  'devolucion_al_propietario',
+  'donacion',
+  'extravio',
+  'muerte',
+  'robo',
+] as const;
+
+export const NOMBRES_DE_CAUSA: Record<CausaDeBaja, string> = {
+  enfermedad: 'Enfermedad',
+  accidente: 'Accidente',
+  parto: 'Complicación del parto',
+  depredador: 'Ataque de un depredador',
+  rayo: 'Rayo',
+  intoxicacion: 'Intoxicación',
+  sacrificio_sanitario: 'Sacrificio sanitario (ordenado por la autoridad)',
+  eutanasia: 'Eutanasia',
+  desconocida: 'Desconocida',
+  otra: 'Otra (explíquela abajo)',
+};
+
+export const NOMBRES_DE_CLASE_DE_DOCUMENTO: Record<ClaseDeDocumento, string> = {
+  guia_de_movilizacion: 'Guía de movilización',
+  acta_notarial: 'Acta notarial',
+  acta_administrativa: 'Acta administrativa',
+  informe_veterinario: 'Informe veterinario',
+  certificacion_de_denuncia: 'Certificación de la denuncia',
+  orden_o_acta_del_maga: 'Orden o acta del MAGA',
+  carta_de_venta: 'Carta de venta',
+  certificado: 'Certificado',
+  otro: 'Otro papel',
+};
+
+export const NOMBRES_DE_SOPORTE: Record<SoporteDeBaja, string> = {
+  suficiente: 'Con soporte',
+  debil: 'Soporte débil',
+  sin_soporte: 'Sin soporte',
+  no_aplica: 'No lo necesita',
+};
+
+export const NOMBRES_DE_MODULO_DE_VENTA: Record<ModuloDeDocumentoDeVenta, string> = {
+  'libro-de-ventas': 'Factura del Libro de ventas (por su autorización FEL)',
+  'cuentas-por-cobrar': 'Venta de Ventas y cobros (por su número)',
+};
+
+/** Qué conviene anotar y guardar según cómo salió el animal (el servidor avisa de lo fiscal al guardar). */
+export const AYUDA_POR_TIPO_DE_BAJA: Record<Exclude<TipoDeBaja, 'venta'>, string> = {
+  muerte:
+    'Elija la causa. Después de guardar, agregue el acta notarial o el informe del veterinario: sin ese papel la pérdida puede no ser deducible.',
+  robo: 'Cuente qué pasó. Después de guardar, agregue la certificación de la denuncia ante la policía.',
+  extravio: 'Cuente qué pasó. Después de guardar, agregue el acta notarial de lo ocurrido.',
+  consumo_interno: 'Animal que usa el dueño, un socio o un empleado.',
+  donacion: 'Escriba a quién se dona el animal.',
+  devolucion_al_propietario: 'Para ganado de un tercero que se devuelve a su dueño; no es una venta.',
+};
+
+/** Cómo se lee el número de una compra o una venta: «12/2026». */
+export const numeroDeSalida = (numero: number, anio: number): string => `${numero}/${anio}`;

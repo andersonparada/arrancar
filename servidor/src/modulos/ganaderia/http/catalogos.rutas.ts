@@ -13,7 +13,13 @@ const PERMISOS_DE_APLICACIONES = ['ganaderia.sanidad.crear'];
 /** Quien registra o corrige ordeños necesita las fincas y los terceros (compradores). */
 const PERMISOS_DE_LECHE = ['ganaderia.leche.crear', 'ganaderia.leche.editar'];
 
-const PERMISOS_DE_ALTA_DE_ANIMALES = ['ganaderia.animales.crear', 'ganaderia.animales.editar'];
+/** Quien da de alta o corrige animales, o registra una compra (animales nuevos) o una venta (comprador), necesita terceros, razas y fierros. */
+const PERMISOS_DE_ALTA_DE_ANIMALES = [
+  'ganaderia.animales.crear',
+  'ganaderia.animales.editar',
+  'ganaderia.compras.crear',
+  'ganaderia.ventas.crear',
+];
 
 /** Quien ve animales, maneja lotes, traslada, abre jornadas (la Manga) o edita potreros necesita las fincas y los potreros para elegir. */
 const PERMISOS_DE_UBICACIONES = [
@@ -23,6 +29,11 @@ const PERMISOS_DE_UBICACIONES = [
   'ganaderia.traslados.crear',
   'ganaderia.potreros.ver',
   'ganaderia.jornadas.crear',
+  // Las compras, ventas y bajas se filtran y se registran por finca.
+  'ganaderia.compras.ver',
+  'ganaderia.ventas.ver',
+  'ganaderia.bajas.ver',
+  'ganaderia.bajas.crear',
 ];
 
 const tieneAlguno = (solicitud: FastifyRequest, permisos: string[]) =>

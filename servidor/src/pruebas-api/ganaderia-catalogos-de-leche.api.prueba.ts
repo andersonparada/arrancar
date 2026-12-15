@@ -49,4 +49,25 @@ describe('fincas y compradores para el ordeño del día', () => {
 
     expect((await lector.get(RUTA)).estado).toBe(403);
   });
+
+  it('quien registra compras recibe los terceros; quien solo registra bajas, las fincas y no los terceros', async () => {
+    const comprador = await crearUsuarioConPermisos(entorno, cuenta, {
+      nombres: 'Camila',
+      apellidos: 'Compradora',
+      permisos: ['ganaderia.compras.ver', 'ganaderia.compras.crear'],
+    });
+    const bajero = await crearUsuarioConPermisos(entorno, cuenta, {
+      nombres: 'Bruno',
+      apellidos: 'Bajero',
+      permisos: ['ganaderia.bajas.ver', 'ganaderia.bajas.crear'],
+    });
+
+    const deCompras = await comprador.get(RUTA);
+    const deBajas = await bajero.get(RUTA);
+
+    expect(deCompras.estado).toBe(200);
+    expect(deCompras.cuerpo.terceros.length).toBeGreaterThan(0);
+    expect(deBajas.estado).toBe(200);
+    expect(deBajas.cuerpo.terceros).toEqual([]);
+  });
 });
