@@ -104,6 +104,7 @@ export class DescuentosControlador {
     this.casosDeUso.pagarAnticipo.ejecutar(operadorDe(solicitud), {
       descuentoId: solicitud.params.descuentoId,
       pago: solicitud.body,
+      claveDeIdempotencia: solicitud.body.claveDeIdempotencia,
       vista: vistaDeDescuentosDe(solicitud),
     });
 }

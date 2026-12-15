@@ -15,6 +15,15 @@ export class RepositorioDeDescuentosDrizzle implements RepositorioDeDescuentos, 
     return fila ? mapeadorDeDescuento.aEntidad(fila) : null;
   }
 
+  async bloquear(id: DescuentoProgramadoId): Promise<DescuentoProgramado | null> {
+    await transaccionEnCurso()
+      .select({ id: descuentosProgramados.id })
+      .from(descuentosProgramados)
+      .where(eq(descuentosProgramados.id, id.valor))
+      .for('update');
+    return this.buscar(id);
+  }
+
   async agregar(descuento: DescuentoProgramado): Promise<void> {
     await transaccionEnCurso().insert(descuentosProgramados).values(mapeadorDeDescuento.aFila(descuento));
   }

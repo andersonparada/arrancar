@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { QuienRegistroOPagoNoCondona } from '../../../dominio/errores-de-descuento.js';
 import type { DescuentoDto, VistaDeDescuentos } from '../../dto/descuento.dto.js';
-import { exigirCondonacionPermitida, saldoCondonado } from './condonacion.js';
+import { anularCondona, exigirCondonacionPermitida, saldoCondonado } from './condonacion.js';
 import { CondonarSinPermiso } from './errores-de-anticipos.js';
 
 const dto = (cambios: Partial<DescuentoDto> = {}): DescuentoDto =>
@@ -56,8 +56,11 @@ describe('condonar un saldo', () => {
     }
   });
 
-  it('otra persona con el permiso condona sin aviso', async () => {
-    await expect(exigir(base)).resolves.toEqual([]);
+  it('otra persona con el permiso condona con el aviso de que puede ser salario', async () => {
+    const avisos = await exigir(base);
+
+    expect(avisos.map((a) => a.codigo)).toEqual(['condonacion_puede_ser_salario']);
+    expect(avisos[0]?.detalle).toContain('IGSS e ISR');
   });
 
   it.each(['registra', 'paga'])('con bloquear no condona quien %s el anticipo', async (usuario) => {
@@ -67,6 +70,22 @@ describe('condonar un saldo', () => {
   it.each(['registra', 'paga'])('con avisar condona quien %s el anticipo, con aviso', async (usuario) => {
     const avisos = await exigir({ ...base, usuario, separacion: 'avisar' });
 
-    expect(avisos.map((a) => a.codigo)).toEqual(['condona_quien_registro']);
+    expect(avisos.map((a) => a.codigo)).toEqual(['condona_quien_registro', 'condonacion_puede_ser_salario']);
+  });
+});
+
+describe('cuándo anular condona', () => {
+  const caso = (cambios: Partial<DescuentoDto>) =>
+    anularCondona({ clase: 'anticipo', formaDePago: 'efectivo_sin_banco', movimientoId: null, ...cambios });
+
+  it('un anticipo ya entregado sin Bancos o una deuda con el patrono sí', () => {
+    expect(caso({})).toBe(true);
+    expect(caso({ clase: 'deuda_con_el_patrono', formaDePago: null })).toBe(true);
+  });
+
+  it('un anticipo por pagar o pagado por Bancos no: ahí el control es del flujo o de Bancos', () => {
+    expect(caso({ formaDePago: null })).toBe(false);
+    expect(caso({ formaDePago: 'transferencia', movimientoId: 'mov' })).toBe(false);
+    expect(caso({ clase: 'prestamo_de_tercero', formaDePago: null })).toBe(false);
   });
 });

@@ -39,6 +39,16 @@ export async function descuentoExistente(
   return descuento;
 }
 
+/** Como `descuentoExistente`, con la fila bloqueada hasta el final de la transacción. @throws RecursoNoEncontrado */
+export async function descuentoBloqueado(
+  repositorio: RepositorioDeDescuentos,
+  id: string,
+): Promise<DescuentoProgramado> {
+  const descuento = await repositorio.bloquear(Identificador.desde(id));
+  if (!descuento) throw new RecursoNoEncontrado('El descuento');
+  return descuento;
+}
+
 /** Escribir un descuento mueve dinero de la persona (montos) y un embargo exige ver embargos. */
 export function exigirPermisosDeEscritura(vista: VistaDeDescuentos, esDeEmbargo: boolean): void {
   if (!vista.verMontos) throw new MontosSinPermiso('Para registrar o cambiar descuentos necesita ver montos.');

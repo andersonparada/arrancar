@@ -11,6 +11,8 @@ import type { DescuentoDto, FiltroDeDescuentos } from '../dto/descuento.dto.js';
 /** Guarda y recupera los descuentos para modificarlos. La seguridad por empresa, localidad y grupo (RLS) limita lo que se ve. */
 export interface RepositorioDeDescuentos {
   buscar(id: DescuentoProgramadoId): Promise<DescuentoProgramado | null>;
+  /** Lo busca con la fila bloqueada hasta el final de la transacción: dos pagos o anulaciones a la vez no se cruzan. */
+  bloquear(id: DescuentoProgramadoId): Promise<DescuentoProgramado | null>;
   agregar(descuento: DescuentoProgramado): Promise<void>;
   guardar(descuento: DescuentoProgramado): Promise<void>;
 }

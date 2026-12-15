@@ -3,7 +3,7 @@ import { DescuentoInvalido } from '../../../dominio/errores-de-descuento.js';
 import { motivoValido } from '../../../dominio/motivos-de-planilla.js';
 import { proyectarDescuento, type DescuentoDto, type VistaDeDescuentos } from '../../dto/descuento.dto.js';
 import type { PoliticasDeAnticipos } from '../../puertos/puertos-de-descuentos.js';
-import { exigirCondonacionPermitida, saldoCondonado } from './condonacion.js';
+import { anteriorConSaldoCondonado, exigirCondonacionPermitida } from './condonacion.js';
 import {
   descuentoExistente,
   exigirPermisosDeCierre,
@@ -39,8 +39,7 @@ export class TerminarDescuento {
       descuento.terminar(motivo);
       const advertencias = await this.revisarCondonacion(operador, { antes, vista: datos.vista });
       await descuentos.guardar(descuento);
-      const condonado = saldoCondonado(antes);
-      const anterior = condonado > 0 ? { ...antes, saldoCondonadoCentavos: condonado } : antes;
+      const anterior = anteriorConSaldoCondonado(antes);
       const entrada = { recurso: RECURSO_DE_DESCUENTOS, registroId: datos.descuentoId, accion: 'cerrar' as const };
       await auditoria.registrar({ ...entrada, anterior, motivo });
       const terminado = await consultas.obtener(datos.descuentoId);

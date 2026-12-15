@@ -51,7 +51,7 @@ const camposDelPago = {
 };
 
 /** Pagar un anticipo que quedó «por pagar». */
-export const esquemaPagoDeAnticipo = z.object(camposDelPago);
+export const esquemaPagoDeAnticipo = z.object({ ...camposDelPago, claveDeIdempotencia: z.uuid().optional() });
 
 /** Un anticipo y su pago: Bancos pone el resto. */
 export const esquemaAnticipo = z.object({

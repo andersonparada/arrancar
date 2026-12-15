@@ -92,7 +92,10 @@ describe('terminar un anticipo con saldo', () => {
       const respuesta = await terminar(condona, id);
 
       expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(200);
-      expect(respuesta.cuerpo).toMatchObject({ estado: 'terminado', advertencias: [] });
+      expect(respuesta.cuerpo).toMatchObject({ estado: 'terminado' });
+      expect(respuesta.cuerpo.advertencias.map((a: { codigo: string }) => a.codigo)).toEqual([
+        'condonacion_puede_ser_salario',
+      ]);
       expect(await cerrarDe(id)).toMatchObject({ saldoCondonadoCentavos: 30_000 });
     },
   );
@@ -104,7 +107,10 @@ describe('terminar un anticipo con saldo', () => {
     const respuesta = await terminar(condona, id);
 
     expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(200);
-    expect(respuesta.cuerpo.advertencias.map((a: { codigo: string }) => a.codigo)).toEqual(['condona_quien_registro']);
+    expect(respuesta.cuerpo.advertencias.map((a: { codigo: string }) => a.codigo)).toEqual([
+      'condona_quien_registro',
+      'condonacion_puede_ser_salario',
+    ]);
   });
 
   it('con bloquear quien lo registró no lo condona; otra persona sí', async () => {

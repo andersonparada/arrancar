@@ -116,6 +116,7 @@ describe('Bancos aplica su aprobación al pago', () => {
         forma: 'transferencia',
         cuentaBancariaId: cuentaBancaria,
       });
+      expect(repetido.estado).toBe(409);
       expect(repetido.cuerpo.error.codigo).toBe('anticipo_no_esta_por_pagar');
     },
   );
