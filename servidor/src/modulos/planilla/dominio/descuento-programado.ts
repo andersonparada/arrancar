@@ -1,7 +1,12 @@
 import { Entidad } from '../../core/compartido/dominio/entidad.js';
 import { Identificador } from '../../core/compartido/dominio/identificador.js';
 import type { DatosDeDescuento, EstadoDeDescuento, PagoDeAnticipo } from './datos-de-descuento.js';
-import { AnticipoPagadoNoSeCorrige, DescuentoNoVigente, DescuentoYaAnulado } from './errores-de-descuento.js';
+import {
+  AnticipoNoEstaPorPagar,
+  AnticipoPagadoNoSeCorrige,
+  DescuentoNoVigente,
+  DescuentoYaAnulado,
+} from './errores-de-descuento.js';
 import { validarDescuento } from './reglas-de-descuento.js';
 
 export type DescuentoProgramadoId = Identificador<'DescuentoProgramado'>;
@@ -35,14 +40,20 @@ export class DescuentoProgramado extends Entidad<DescuentoProgramadoId> {
   /** @throws DescuentoInvalido o DescuentoSinAutorizacion si lo escrito no cumple. */
   static crear(
     empresaId: Identificador<'Empresa'>,
-    datos: { datos: DatosDeDescuento; ubicacion: UbicacionDeDescuento; pago?: PagoDeAnticipo | null },
+    datos: {
+      datos: DatosDeDescuento;
+      ubicacion: UbicacionDeDescuento;
+      pago?: PagoDeAnticipo | null;
+      /** Un anticipo que otra persona debe pagar: no se descuenta hasta que se pague. */
+      porPagar?: boolean;
+    },
   ): DescuentoProgramado {
     return new DescuentoProgramado({
       ...validarDescuento(datos.datos),
       ...datos.ubicacion,
       id: Identificador.nuevo(),
       empresaId,
-      estado: 'vigente',
+      estado: datos.porPagar === true ? 'por_pagar' : 'vigente',
       motivo: null,
       pago: datos.pago ?? null,
     });
@@ -62,6 +73,12 @@ export class DescuentoProgramado extends Entidad<DescuentoProgramadoId> {
     if (this.propiedades.pago !== null) throw new AnticipoPagadoNoSeCorrige();
     const { trabajadorId, clase } = this.propiedades;
     this.propiedades = { ...this.propiedades, ...validarDescuento({ ...datos, trabajadorId, clase }) };
+  }
+
+  /** Registra el pago de un anticipo «por pagar» y desde ahora se descuenta. @throws AnticipoNoEstaPorPagar */
+  pagar(pago: PagoDeAnticipo): void {
+    if (this.propiedades.estado !== 'por_pagar') throw new AnticipoNoEstaPorPagar();
+    this.propiedades = { ...this.propiedades, estado: 'vigente', pago };
   }
 
   /** Lo deja de descontar sin borrarlo: lo ya descontado se conserva. @throws DescuentoNoVigente */

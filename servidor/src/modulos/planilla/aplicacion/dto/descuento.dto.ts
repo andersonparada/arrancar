@@ -14,6 +14,8 @@ export interface VistaDeDescuentos {
   verMontos: boolean;
   verEmbargos: boolean;
   pagarAnticipos: boolean;
+  /** `planilla.anticipos.condonar`: terminar un anticipo o una deuda con saldo. */
+  condonarAnticipos: boolean;
 }
 
 /**
@@ -50,6 +52,9 @@ export interface DescuentoDto {
   movimientoId: string | null;
   pagador: string | null;
   fechaDePago: string | null;
+  /** El usuario que lo registró y, si es un anticipo pagado, el que lo pagó (separación de funciones). */
+  registradoPor: string | null;
+  pagadoPor: string | null;
 }
 
 /** Lo que se escribe de un descuento; el dinero va como texto y el concepto, si falta, es el de sistema de la clase. */
@@ -78,11 +83,8 @@ export interface FiltroDeDescuentos {
   estado?: EstadoDeDescuento;
 }
 
-/** Lo que se pide para registrar un anticipo y pagarlo; el monto de Bancos sale del servidor, no de la forma de pago. */
-export interface SolicitudDeAnticipo {
-  trabajadorId: string;
-  /** El anticipo entregado, en quetzales. */
-  monto: string;
+/** Cómo sale el dinero de un anticipo: por Bancos (transferencia o cheque no negociable) o en efectivo sin banco. */
+export interface DatosDePagoDeAnticipo {
   /** `AAAA-MM-DD`: hoy si falta; nunca futura. */
   fecha?: string | null;
   forma: FormaDePagoDeAnticipo;
@@ -92,6 +94,13 @@ export interface SolicitudDeAnticipo {
   referencia?: string | null;
   /** Quien entrega el efectivo, cuando no hay banco. */
   pagador?: string | null;
+}
+
+/** Lo que se pide para registrar un anticipo y pagarlo; el monto de Bancos sale del servidor, no de la forma de pago. */
+export interface SolicitudDeAnticipo extends DatosDePagoDeAnticipo {
+  trabajadorId: string;
+  /** El anticipo entregado, en quetzales. */
+  monto: string;
   /** Cómo se descuenta: la cuota de cada planilla (por omisión, todo en la primera) o un porcentaje. */
   cuota?: string | null;
   porcentaje?: string | null;
@@ -99,6 +108,8 @@ export interface SolicitudDeAnticipo {
   autorizacionEscrita?: boolean;
   conceptoId?: string | null;
   claveDeIdempotencia?: string;
+  /** Por qué se registra y paga a la vez (opcional): queda en el rastro de `planilla.anticipos.separacion_de_funciones`. */
+  motivo?: string | null;
 }
 
 /** El único lugar donde se decide qué ve cada quien de un descuento (S6, P-14). */

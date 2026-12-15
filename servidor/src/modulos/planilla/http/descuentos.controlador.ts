@@ -8,6 +8,7 @@ import type {
   ListarDescuentos,
   ObtenerDescuento,
 } from '../aplicacion/casos-uso/descuentos/listar-y-obtener-descuentos.js';
+import type { PagarAnticipo } from '../aplicacion/casos-uso/descuentos/pagar-anticipo.js';
 import type { RegistrarAnticipo } from '../aplicacion/casos-uso/descuentos/registrar-anticipo.js';
 import type { TerminarDescuento } from '../aplicacion/casos-uso/descuentos/terminar-descuento.js';
 import type { VistaDeDescuentos } from '../aplicacion/dto/descuento.dto.js';
@@ -16,12 +17,14 @@ import type {
   ConsultaDeDescuentos,
   DescuentoSolicitado,
   MotivoDeDescuentoSolicitado,
+  PagoDeAnticipoSolicitado,
   ParamsDescuento,
 } from './descuentos.esquemas-http.js';
 import { PERMISO_VER_MONTOS } from './puestos.controlador.js';
 
 export const PERMISO_VER_EMBARGOS = 'planilla.embargos.ver';
 export const PERMISO_PAGAR_ANTICIPOS = 'planilla.anticipos.pagar';
+export const PERMISO_CONDONAR_ANTICIPOS = 'planilla.anticipos.condonar';
 
 /** Quién mira: si ve montos, si ve embargos y si paga anticipos. */
 export const vistaDeDescuentosDe = (solicitud: FastifyRequest): VistaDeDescuentos => {
@@ -30,6 +33,7 @@ export const vistaDeDescuentosDe = (solicitud: FastifyRequest): VistaDeDescuento
     verMontos: permisos.has(PERMISO_VER_MONTOS),
     verEmbargos: permisos.has(PERMISO_VER_EMBARGOS),
     pagarAnticipos: permisos.has(PERMISO_PAGAR_ANTICIPOS),
+    condonarAnticipos: permisos.has(PERMISO_CONDONAR_ANTICIPOS),
   };
 };
 
@@ -41,6 +45,7 @@ export interface CasosDeUsoDeDescuentos {
   terminar: TerminarDescuento;
   anular: AnularDescuento;
   anticipo: RegistrarAnticipo;
+  pagarAnticipo: PagarAnticipo;
 }
 
 /** Traduce las peticiones HTTP a casos de uso; no contiene reglas de negocio. */
@@ -95,4 +100,10 @@ export class DescuentosControlador {
     });
     return respuesta.status(201).send(resultado);
   };
+  pagarAnticipo = (solicitud: FastifyRequest<{ Params: ParamsDescuento; Body: PagoDeAnticipoSolicitado }>) =>
+    this.casosDeUso.pagarAnticipo.ejecutar(operadorDe(solicitud), {
+      descuentoId: solicitud.params.descuentoId,
+      pago: solicitud.body,
+      vista: vistaDeDescuentosDe(solicitud),
+    });
 }

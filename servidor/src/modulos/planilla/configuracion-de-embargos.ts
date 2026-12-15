@@ -3,6 +3,7 @@ import { definirConfiguracion, type DefinicionConfiguracion } from '../core/modu
 
 const BASES = ['literal', 'total_con_piso'] as const;
 const COMBINACIONES = ['adicional', 'excluyentes'] as const;
+const ROTULOS = ['generico', 'concepto'] as const;
 
 /**
  * Los ajustes de los embargos (`docs/modulos/diseno-planilla.md` §23.3, PL-8). La empresa elige entre lo que la
@@ -26,6 +27,16 @@ export const configuracionDeEmbargos: DefinicionConfiguracion[] = [
       'Qué pasa cuando hay embargo por alimentos y otros embargos: adicional (alimentos primero y los comunes con un porcentaje adicional, con un tope total) o excluyentes (con alimentos no se aplica otro embargo).',
     esquema: z.enum(COMBINACIONES),
     predeterminado: 'adicional',
+    niveles: ['empresa', 'instalacion'],
+    publica: false,
+    auditada: true,
+  }),
+  definirConfiguracion({
+    clave: 'planilla.embargos.rotulo_en_boleta',
+    descripcion:
+      'Cómo se rotula un embargo en la boleta que se entrega al trabajador: generico («Embargo judicial» para todos, sin la clase) o concepto (el nombre del concepto, solo para quien tiene permiso de ver embargos). No cambia recibos ya cerrados.',
+    esquema: z.enum(ROTULOS),
+    predeterminado: 'generico',
     niveles: ['empresa', 'instalacion'],
     publica: false,
     auditada: true,

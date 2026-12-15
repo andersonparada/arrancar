@@ -20,6 +20,7 @@ type Columnas = Record<
   | 'formaDePago'
   | 'movimientoId'
   | 'pagador'
+  | 'pagadoPor'
   | 'fechaDePago'
   | 'cubiertoEnPlanillaId',
   AnyPgColumn
@@ -81,10 +82,14 @@ function reglasDeLaClase(t: Columnas) {
 /** El estado y su motivo; lo que cubrió una planilla es siempre «terminado». */
 function reglasDelEstado(t: Columnas) {
   return [
-    check('descuentos_estado_valido', sql`${t.estado} in ('vigente', 'terminado', 'anulado')`),
+    check('descuentos_estado_valido', sql`${t.estado} in ('vigente', 'por_pagar', 'terminado', 'anulado')`),
     check(
       'descuentos_anulado_con_motivo',
-      sql`${t.estado} = 'vigente' or ${t.cubiertoEnPlanillaId} is not null or char_length(trim(${t.motivo})) between 5 and 300`,
+      sql`${t.estado} in ('vigente', 'por_pagar') or ${t.cubiertoEnPlanillaId} is not null or char_length(trim(${t.motivo})) between 5 and 300`,
+    ),
+    check(
+      'descuentos_por_pagar_sin_pago',
+      sql`${t.estado} <> 'por_pagar' or (${t.clase} = 'anticipo' and ${t.formaDePago} is null)`,
     ),
     check('descuentos_cubierto_solo_terminado', sql`${t.cubiertoEnPlanillaId} is null or ${t.estado} = 'terminado'`),
   ];
@@ -95,7 +100,8 @@ function reglasDelPago(t: Columnas) {
   return [
     check(
       'descuentos_pago_de_anticipo',
-      sql`(${t.formaDePago} is null and ${t.movimientoId} is null and ${t.pagador} is null and ${t.fechaDePago} is null)
+      sql`(${t.formaDePago} is null and ${t.movimientoId} is null and ${t.pagador} is null and ${t.fechaDePago} is null
+          and ${t.pagadoPor} is null)
         or (${t.clase} = 'anticipo' and ${t.fechaDePago} is not null
           and ((${t.formaDePago} in ('transferencia', 'cheque') and ${t.movimientoId} is not null and ${t.pagador} is null)
             or (${t.formaDePago} = 'efectivo_sin_banco' and ${t.movimientoId} is null and char_length(trim(${t.pagador})) between 3 and 150)))`,

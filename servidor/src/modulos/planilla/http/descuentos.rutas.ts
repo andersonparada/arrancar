@@ -10,6 +10,7 @@ import {
   esquemaConsultaDeDescuentos,
   esquemaDescuento,
   esquemaMotivoDeDescuento,
+  esquemaPagoDeAnticipo,
   esquemaParamsDescuento,
 } from './descuentos.esquemas-http.js';
 
@@ -59,6 +60,11 @@ export function rutasDeDescuentos(
       schema: { tags: etiquetas, body: esquemaAnticipo },
       preHandler: proteger({ permiso: 'planilla.anticipos.pagar' }),
       handler: controlador.anticipo,
+    });
+    app.post('/planilla/anticipos/:descuentoId/pagar', {
+      schema: { tags: etiquetas, params: esquemaParamsDescuento, body: esquemaPagoDeAnticipo },
+      preHandler: proteger({ permiso: 'planilla.anticipos.pagar' }),
+      handler: controlador.pagarAnticipo,
     });
   };
 }

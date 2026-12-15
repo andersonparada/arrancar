@@ -99,4 +99,17 @@ describe('configuración de Planilla', () => {
     expect(detalle.esquema.safeParse('por_rol').success).toBe(true);
     expect(tope.esquema.safeParse(0).success).toBe(false);
   });
+
+  it('los embargos y los anticipos parten de lo acordado en §31.3', () => {
+    const por = (clave: string) => configuracionDePlanilla.find((c) => c.clave === clave);
+
+    // L-3 (P-29): `excluyentes` se conserva en el código, pero la instalación solo permite `adicional`.
+    expect(por('planilla.embargos.combinacion')?.predeterminado).toBe('adicional');
+    expect(por('planilla.embargos.combinaciones_permitidas')?.predeterminado).toEqual(['adicional']);
+    expect(por('planilla.embargos.rotulo_en_boleta')).toMatchObject({ predeterminado: 'generico', auditada: true });
+    expect(por('planilla.anticipos.separacion_de_funciones')).toMatchObject({
+      predeterminado: 'avisar',
+      auditada: true,
+    });
+  });
 });

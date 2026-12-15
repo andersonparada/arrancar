@@ -5,6 +5,7 @@ import type {
 } from '../../dominio/descuento-programado.js';
 import type { ClaseDeDescuento } from '../../dominio/datos-de-descuento.js';
 import type { Naturaleza, TipoDeConcepto } from '../../dominio/naturalezas.js';
+import type { Operador } from '../../../core/compartido/aplicacion/operador.js';
 import type { DescuentoDto, FiltroDeDescuentos } from '../dto/descuento.dto.js';
 
 /** Guarda y recupera los descuentos para modificarlos. La seguridad por empresa, localidad y grupo (RLS) limita lo que se ve. */
@@ -12,6 +13,12 @@ export interface RepositorioDeDescuentos {
   buscar(id: DescuentoProgramadoId): Promise<DescuentoProgramado | null>;
   agregar(descuento: DescuentoProgramado): Promise<void>;
   guardar(descuento: DescuentoProgramado): Promise<void>;
+}
+
+/** Lo que la configuración decide de los anticipos. */
+export interface PoliticasDeAnticipos {
+  /** `planilla.anticipos.separacion_de_funciones`: quien registra el anticipo, ¿puede pagarlo (`avisar`) o no (`bloquear`)? */
+  separacionDeFunciones(operador: Operador): Promise<'bloquear' | 'avisar'>;
 }
 
 /** Lo que Planilla hace con los descuentos al aprobar y al anular una planilla (§5.18). */

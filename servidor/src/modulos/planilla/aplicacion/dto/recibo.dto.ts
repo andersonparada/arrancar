@@ -1,6 +1,7 @@
 import type { PapelDeInterviniente } from '../../dominio/datos-de-planilla.js';
 import type { Naturaleza, TipoDeConcepto } from '../../dominio/naturalezas.js';
 import type { VistaDeMontos } from './planilla.dto.js';
+import { conEmbargosGenericos, puedeVerEmbargos } from './rotulo-de-embargos.js';
 
 /** Un aviso del cálculo: su código y, si hace falta, un dato corto. Nunca lleva cifras de dinero. */
 export interface AvisoDeReciboDto {
@@ -120,31 +121,9 @@ const DINERO_DEL_RECIBO = [
 
 const DINERO_DE_LA_LINEA = ['base', 'monto', 'pendienteNoDescontado', 'valor'] as const;
 
-const NATURALEZAS_DE_EMBARGO: readonly string[] = ['embargo_alimentos', 'embargo_judicial'];
-
-/**
- * Sin `planilla.embargos.ver` (P-14) un embargo de alimentos revelaría un litigio familiar: la línea sale como un descuento
- * judicial cualquiera, sin su concepto ni su descuento, y los avisos de embargos sin el dato de cuál es.
- */
-function sinDetalleDeEmbargos(recibo: ReciboDto): ReciboDto {
-  const lineas = recibo.lineas.map((linea) =>
-    NATURALEZAS_DE_EMBARGO.includes(linea.naturaleza)
-      ? {
-          ...linea,
-          conceptoId: '',
-          codigo: 'EMB_JUDICIAL',
-          naturaleza: 'embargo_judicial' as const,
-          descuentoProgramadoId: null,
-        }
-      : linea,
-  );
-  const avisos = recibo.avisos.map((aviso) => (aviso.codigo.includes('embargo') ? { ...aviso, detalle: null } : aviso));
-  return { ...recibo, lineas, avisos };
-}
-
 /** El único lugar donde se decide qué cifras de un recibo ve cada quien: sin `montos.ver`, el dinero sale en `null`. */
 export function proyectarMontosDeRecibo(recibo: ReciboDto, vista: VistaDeMontos): ReciboDto {
-  const visible = vista.verEmbargos === false ? sinDetalleDeEmbargos(recibo) : recibo;
+  const visible = puedeVerEmbargos(vista) ? recibo : conEmbargosGenericos(recibo);
   if (vista.verMontos) return visible;
   const sinDinero: Partial<Record<(typeof DINERO_DEL_RECIBO)[number], null>> = {};
   for (const campo of DINERO_DEL_RECIBO) sinDinero[campo] = null;

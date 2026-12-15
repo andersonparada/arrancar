@@ -13,7 +13,13 @@ const textoONulo = (centavos: number | null): string | null => (centavos === nul
 /** El pago del anticipo, si la fila lo trae completo. */
 function pagoDe(fila: Fila): PagoDeAnticipo | null {
   if (fila.formaDePago === null || fila.fechaDePago === null) return null;
-  return { forma: fila.formaDePago, fecha: fila.fechaDePago, movimientoId: fila.movimientoId, pagador: fila.pagador };
+  return {
+    forma: fila.formaDePago,
+    fecha: fila.fechaDePago,
+    movimientoId: fila.movimientoId,
+    pagador: fila.pagador,
+    pagadoPor: fila.pagadoPor,
+  };
 }
 
 /** Lo que la fila, la entidad y la pantalla guardan igual; lo demás (dinero y pago) cada uno lo arma a su manera. */
@@ -63,8 +69,14 @@ const comunes = (f: Comunes): Comunes => ({
 /** Las columnas del pago del anticipo; vacías si no lo lleva. */
 const columnasDelPago = (pago: PagoDeAnticipo | null) =>
   pago === null
-    ? { formaDePago: null, movimientoId: null, pagador: null, fechaDePago: null }
-    : { formaDePago: pago.forma, movimientoId: pago.movimientoId, pagador: pago.pagador, fechaDePago: pago.fecha };
+    ? { formaDePago: null, movimientoId: null, pagador: null, fechaDePago: null, pagadoPor: null }
+    : {
+        formaDePago: pago.forma,
+        movimientoId: pago.movimientoId,
+        pagador: pago.pagador,
+        fechaDePago: pago.fecha,
+        pagadoPor: pago.pagadoPor,
+      };
 
 /** Traduce entre la fila de la tabla, la entidad y lo que ve la pantalla. */
 export const mapeadorDeDescuento = {
@@ -102,6 +114,8 @@ export const mapeadorDeDescuento = {
       descontado: deCentavos(descontadoCentavos),
       saldo: total === null ? null : deCentavos(total - descontadoCentavos),
       ...columnasDelPago(pagoDe(fila)),
+      registradoPor: fila.creadoPor,
+      pagadoPor: fila.pagadoPor,
     };
   },
 };

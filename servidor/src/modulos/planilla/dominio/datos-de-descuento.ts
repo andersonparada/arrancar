@@ -10,7 +10,7 @@ export const CLASES_DE_DESCUENTO = [
   'otro_voluntario',
 ] as const;
 export const FORMAS_DE_DESCUENTO = ['cuota', 'porcentaje', 'monto_mensual'] as const;
-export const ESTADOS_DE_DESCUENTO = ['vigente', 'terminado', 'anulado'] as const;
+export const ESTADOS_DE_DESCUENTO = ['vigente', 'por_pagar', 'terminado', 'anulado'] as const;
 export const FORMAS_DE_PAGO_DE_ANTICIPO = ['transferencia', 'cheque', 'efectivo_sin_banco'] as const;
 
 export type ClaseDeDescuento = (typeof CLASES_DE_DESCUENTO)[number];
@@ -44,6 +44,8 @@ export interface PagoDeAnticipo {
   movimientoId: string | null;
   /** Quien entregó el efectivo, en texto, cuando no hay banco. */
   pagador: string | null;
+  /** El usuario que pagó el anticipo; `null` en los pagos anotados antes de existir este dato. */
+  pagadoPor: string | null;
 }
 
 /**
@@ -69,3 +71,7 @@ export interface DatosDeDescuento {
   incluyeBonificacion: boolean;
   alimentosAtrasadosDesde: string | null;
 }
+
+/** Las clases que se condonan al terminarlas con saldo: lo que el patrono adelantó o prestó (§31.3). */
+export const esCondonable = (clase: ClaseDeDescuento): boolean =>
+  clase === 'anticipo' || clase === 'deuda_con_el_patrono';

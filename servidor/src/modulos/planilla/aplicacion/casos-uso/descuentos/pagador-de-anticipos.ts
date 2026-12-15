@@ -1,21 +1,23 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
+import type { AvisoDePago } from '../../../dominio/pagos/avisos-de-pago.js';
 import type { PagoDeAnticipo } from '../../../dominio/datos-de-descuento.js';
 import { AnticipoInvalido } from '../../../dominio/errores-de-descuento.js';
 import { PagoSinBancoConBancosActivo } from '../../../dominio/pagos/errores-de-pago.js';
-import type { SolicitudDeAnticipo } from '../../dto/descuento.dto.js';
+import type { DatosDePagoDeAnticipo } from '../../dto/descuento.dto.js';
 import type { ConsultasDeDescuentos } from '../../puertos/puertos-de-descuentos.js';
 import type { OrdenesABancos } from '../../puertos/puertos-de-pagos.js';
 import { exigirBancos } from '../pagos/dependencias-de-pagos.js';
 
-/** El resultado de pagar: cómo y cuándo se pagó, y los avisos de Bancos. */
+/** El resultado de pagar: cómo y cuándo se pagó, los avisos de Bancos y si Bancos pedirá aprobación. */
 export interface AnticipoPagadoPor {
   pago: PagoDeAnticipo;
   avisos: string[];
+  advertencias: AvisoDePago[];
 }
 
-interface OrdenDeAnticipo {
-  solicitud: SolicitudDeAnticipo;
+export interface OrdenDeAnticipo {
+  solicitud: DatosDePagoDeAnticipo & { trabajadorId: string };
   monto: number;
   fecha: string;
   documentoId: string;
@@ -36,9 +38,17 @@ export class PagadorDeAnticipos {
         ? await this.transferir(operador, orden)
         : await this.emitirCheque(operador, orden);
     const { forma } = orden.solicitud;
+    const { aprobadores } = movimiento;
     return {
-      pago: { forma, fecha: orden.fecha, movimientoId: movimiento.movimientoId, pagador: null },
+      pago: {
+        forma,
+        fecha: orden.fecha,
+        movimientoId: movimiento.movimientoId,
+        pagador: null,
+        pagadoPor: operador.usuarioId,
+      },
       avisos: movimiento.avisos,
+      advertencias: aprobadores > 0 ? [{ codigo: 'requiere_aprobacion_en_bancos', detalle: `${aprobadores}` }] : [],
     };
   }
 
@@ -46,7 +56,8 @@ export class PagadorDeAnticipos {
     if (await this.bancos.estaActivo(operador)) throw new PagoSinBancoConBancosActivo();
     const pagador = (orden.solicitud.pagador ?? '').trim();
     if (pagador.length < 3 || pagador.length > 150) throw new AnticipoInvalido('Escriba quién entrega el efectivo.');
-    return { pago: { forma: 'efectivo_sin_banco', fecha: orden.fecha, movimientoId: null, pagador }, avisos: [] };
+    const pago = { forma: 'efectivo_sin_banco' as const, fecha: orden.fecha, movimientoId: null, pagador };
+    return { pago: { ...pago, pagadoPor: operador.usuarioId }, avisos: [], advertencias: [] };
   }
 
   /** Lo que se manda a Bancos en cualquiera de las dos formas: a nombre de la persona, por el concepto de sistema. */
@@ -68,21 +79,23 @@ export class PagadorDeAnticipos {
     const { cuentaBancariaId } = orden.solicitud;
     if (!cuentaBancariaId) throw new AnticipoInvalido('Elija la cuenta de la empresa de donde sale el anticipo.');
     const datos = await this.ordenDeBancos(operador, orden);
-    await this.bancos.evaluarAprobacion(operador, { ...resumen(datos), tipo: 'nota_de_debito' });
-    return this.bancos.registrarNota(operador, { ...datos, tipo: 'debito', cuentaBancariaId });
+    const decision = await this.bancos.evaluarAprobacion(operador, { ...resumen(datos), tipo: 'nota_de_debito' });
+    const nota = await this.bancos.registrarNota(operador, { ...datos, tipo: 'debito', cuentaBancariaId });
+    return { ...nota, aprobadores: decision.aplica ? decision.aprobadores : 0 };
   }
 
   private async emitirCheque(operador: Operador, orden: OrdenDeAnticipo) {
     const { chequeraId, chequeId } = orden.solicitud;
     if (!chequeraId) throw new AnticipoInvalido('Elija la chequera del cheque del anticipo.');
     const datos = await this.ordenDeBancos(operador, orden);
-    await this.bancos.evaluarAprobacion(operador, { ...resumen(datos), tipo: 'cheque' });
-    return this.bancos.emitirCheque(operador, {
+    const decision = await this.bancos.evaluarAprobacion(operador, { ...resumen(datos), tipo: 'cheque' });
+    const cheque = await this.bancos.emitirCheque(operador, {
       ...datos,
       chequeraId,
       ...(chequeId ? { chequeId } : {}),
       noNegociable: true,
     });
+    return { ...cheque, aprobadores: decision.aplica ? decision.aprobadores : 0 };
   }
 }
 

@@ -15,6 +15,7 @@ export const POLITICA_POR_OMISION: PoliticaDeImpresion = {
   permitirSinAprobar: true,
   copias: 1,
   mostrarAportesPatronales: false,
+  rotuloDeEmbargos: 'generico',
   leyendaDeConformidad: 'Recibí conforme.',
 };
 

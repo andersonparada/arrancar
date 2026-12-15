@@ -119,3 +119,30 @@ export class EmbargosSinPermiso extends DatoInvalido {
     super('Para registrar o cambiar un embargo necesita el permiso de ver embargos.');
   }
 }
+
+/** Solo un anticipo registrado «por pagar» se paga: el que ya se pagó o se anuló no. */
+export class AnticipoNoEstaPorPagar extends ReglaDeNegocioInfringida {
+  readonly codigo = 'anticipo_no_esta_por_pagar';
+
+  constructor() {
+    super('Ese anticipo no está por pagar.');
+  }
+}
+
+/** Con la separación de funciones, quien registró el anticipo no lo paga: lo paga otra persona (CWE-duty). */
+export class QuienRegistroNoPagaElAnticipo extends ReglaDeNegocioInfringida {
+  readonly codigo = 'quien_registro_no_paga_el_anticipo';
+
+  constructor() {
+    super('Quien registró el anticipo no puede pagarlo: debe pagarlo otra persona con el permiso de pagar anticipos.');
+  }
+}
+
+/** Con `bloquear`, quien registró o pagó el anticipo no lo condona: lo hace otra persona. */
+export class QuienRegistroOPagoNoCondona extends ReglaDeNegocioInfringida {
+  readonly codigo = 'quien_registro_o_pago_no_condona';
+
+  constructor() {
+    super('Quien registró o pagó el anticipo no puede condonar su saldo: debe hacerlo otra persona con el permiso.');
+  }
+}

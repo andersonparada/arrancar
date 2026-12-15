@@ -16,7 +16,7 @@ import { esquemaDescuentoEnExcel } from '../http/descuentos.esquemas-http.js';
 import { ConsultasDeTrabajadoresParaExcel } from '../infraestructura/persistencia/consultas-de-trabajadores-para-excel.drizzle.js';
 
 /** Las rutas del Excel piden ver montos y ver embargos, así que aquí se escriben ambos. */
-const CON_TODO = { verMontos: true, verEmbargos: true, pagarAnticipos: false };
+const CON_TODO = { verMontos: true, verEmbargos: true, pagarAnticipos: false, condonarAnticipos: false };
 
 /**
  * Exportar e importar descuentos en Excel: cada fila importada pasa por las mismas reglas que el formulario (el concepto es

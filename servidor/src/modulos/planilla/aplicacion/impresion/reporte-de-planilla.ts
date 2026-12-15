@@ -8,6 +8,7 @@ import type {
   ReporteDePlanilla,
   SumasDelReporte,
 } from '../dto/impresion.dto.js';
+import { CONCEPTO_GENERICO_DE_EMBARGO } from '../dto/rotulo-de-embargos.js';
 
 const ORDEN_DE_TIPOS = ['ingreso', 'descuento', 'aporte_patronal', 'provision'] as const;
 
@@ -17,7 +18,8 @@ function columnasDe(recibos: ReciboImprimible[]): ColumnaDelReporte[] {
   for (const { lineas } of recibos) {
     for (const linea of lineas) {
       if (vistos.has(linea.conceptoId)) continue;
-      const { conceptoId, codigo, tipo, nombreDelConcepto: nombre, ordenEnRecibo: orden } = linea;
+      const { conceptoId, codigo, tipo, ordenEnRecibo: orden } = linea;
+      const nombre = conceptoId === CONCEPTO_GENERICO_DE_EMBARGO ? 'Embargos judiciales' : linea.nombreDelConcepto;
       vistos.set(conceptoId, { conceptoId, codigo, nombre, tipo, orden });
     }
   }

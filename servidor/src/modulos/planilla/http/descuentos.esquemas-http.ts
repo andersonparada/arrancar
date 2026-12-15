@@ -39,10 +39,8 @@ export const esquemaDescuento = z.object({
 /** Lo que trae una fila del Excel: el concepto es el de sistema de la clase y el beneficiario se escribe en la pantalla. */
 export const esquemaDescuentoEnExcel = esquemaDescuento.omit({ conceptoId: true, beneficiarioTerceroId: true });
 
-/** Un anticipo y su pago: Bancos pone el resto. */
-export const esquemaAnticipo = z.object({
-  trabajadorId: idObligatorio(),
-  monto: z.string().trim().min(1, 'Campo obligatorio.').max(15),
+/** Cómo sale el dinero de un anticipo: Bancos pone el resto. */
+const camposDelPago = {
   fecha: fechaOpcional(),
   forma: opcionObligatoria(FORMAS_DE_PAGO_DE_ANTICIPO),
   cuentaBancariaId: idOpcional(),
@@ -50,11 +48,22 @@ export const esquemaAnticipo = z.object({
   chequeId: idOpcional(),
   referencia: textoOpcional(60),
   pagador: textoOpcional(150),
+};
+
+/** Pagar un anticipo que quedó «por pagar». */
+export const esquemaPagoDeAnticipo = z.object(camposDelPago);
+
+/** Un anticipo y su pago: Bancos pone el resto. */
+export const esquemaAnticipo = z.object({
+  ...camposDelPago,
+  trabajadorId: idObligatorio(),
+  monto: z.string().trim().min(1, 'Campo obligatorio.').max(15),
   cuota: decimalOpcional(2),
   porcentaje: decimalOpcional(4),
   autorizacionEscrita: z.boolean().default(false),
   conceptoId: idOpcional(),
   claveDeIdempotencia: z.uuid().optional(),
+  motivo: textoOpcional(300),
 });
 
 /** Terminar o anular lleva su motivo; el dominio revisa el largo. */
@@ -69,6 +78,7 @@ export const esquemaConsultaDeDescuentos = z.object({
 });
 
 export type DescuentoSolicitado = z.infer<typeof esquemaDescuento>;
+export type PagoDeAnticipoSolicitado = z.infer<typeof esquemaPagoDeAnticipo>;
 export type AnticipoSolicitado = z.infer<typeof esquemaAnticipo>;
 export type MotivoDeDescuentoSolicitado = z.infer<typeof esquemaMotivoDeDescuento>;
 export type ParamsDescuento = z.infer<typeof esquemaParamsDescuento>;

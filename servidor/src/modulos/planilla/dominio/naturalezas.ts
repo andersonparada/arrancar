@@ -158,3 +158,12 @@ export function definicionDeNaturaleza(naturaleza: string): DefinicionDeNaturale
 
 export const AFECTACIONES_DE_SEGURIDAD_SOCIAL_QUITADA =
   'Según el Reglamento del IGSS (Acuerdo 1421, art. 4), es salario todo pago al trabajador sea cual fuere su nombre. Excluirlo puede generar cuotas atrasadas con recargos.';
+
+const NATURALEZAS_DE_EMBARGO: readonly string[] = ['embargo_alimentos', 'embargo_judicial'];
+
+/** Si la naturaleza es de un embargo (de alimentos o común). */
+export const esNaturalezaDeEmbargo = (naturaleza: string): boolean => NATURALEZAS_DE_EMBARGO.includes(naturaleza);
+
+/** La naturaleza que se informa afuera sin permiso de ver embargos: el de alimentos sale como judicial (CT art. 102). */
+export const naturalezaSinDetalleDeEmbargo = (naturaleza: Naturaleza): Naturaleza =>
+  esNaturalezaDeEmbargo(naturaleza) ? 'embargo_judicial' : naturaleza;

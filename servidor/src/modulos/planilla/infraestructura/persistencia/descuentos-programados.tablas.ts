@@ -65,6 +65,8 @@ export const descuentosProgramados = esquemaPlanilla.table(
     formaDePago: text().$type<FormaDePagoDeAnticipo>(),
     movimientoId: uuid(),
     pagador: text(),
+    /** El usuario que pagó el anticipo (separación de funciones, §31.3). */
+    pagadoPor: uuid(),
     fechaDePago: date({ mode: 'string' }),
     ...marcasDeTiempo,
     ...autoria,

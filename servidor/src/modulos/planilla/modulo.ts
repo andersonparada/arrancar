@@ -1,6 +1,7 @@
 import type { DefinicionModulo } from '../core/modulos-sistema/definicion-modulo.js';
 import { rutasDelModulo } from '../core/modulos-sistema/rutas-del-modulo.js';
 import { configuracionDePlanilla } from './configuracion.js';
+import { permisosDeDescuentos } from './permisos-de-descuentos.js';
 import { rutasDeCifrasDeLaLey } from './composicion/cifras.js';
 import { rutasDeConceptos } from './composicion/conceptos.js';
 import { rutasDeDatosPatronalesDeLaEmpresa } from './composicion/datos-patronales.js';
@@ -134,33 +135,7 @@ export const moduloPlanilla: DefinicionModulo = {
       clave: 'planilla.reportes.exportar',
       descripcion: 'Exportar los reportes de la planilla a Excel (también pide ver montos)',
     },
-    { clave: 'planilla.descuentos.ver', descripcion: 'Ver los descuentos programados (anticipos, préstamos y cuotas)' },
-    { clave: 'planilla.descuentos.crear', descripcion: 'Registrar descuentos programados (también pide ver montos)' },
-    {
-      clave: 'planilla.descuentos.editar',
-      descripcion:
-        'Corregir y terminar descuentos programados que ninguna planilla aprobada aplicó (también pide ver montos)',
-    },
-    {
-      clave: 'planilla.descuentos.anular',
-      descripcion: 'Anular descuentos programados que ninguna planilla aprobada aplicó',
-    },
-    {
-      clave: 'planilla.descuentos.importar',
-      descripcion: 'Importar descuentos programados desde Excel (también pide ver montos y ver embargos)',
-    },
-    {
-      clave: 'planilla.descuentos.exportar',
-      descripcion: 'Exportar descuentos programados a Excel (también pide ver montos y ver embargos)',
-    },
-    {
-      clave: 'planilla.embargos.ver',
-      descripcion: 'Ver y registrar los embargos judiciales (juzgado, expediente, beneficiario y alimentos)',
-    },
-    {
-      clave: 'planilla.anticipos.pagar',
-      descripcion: 'Registrar y pagar anticipos de salario por Bancos o en efectivo (también pide ver montos)',
-    },
+    ...permisosDeDescuentos,
     {
       clave: 'planilla.saldos-iniciales.ver',
       descripcion: 'Ver los saldos iniciales de planilla (también pide ver montos)',

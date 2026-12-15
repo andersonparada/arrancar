@@ -12,6 +12,7 @@ import {
   RegistrarAnticipo,
   type DependenciasDeAnticipos,
 } from '../aplicacion/casos-uso/descuentos/registrar-anticipo.js';
+import { PagarAnticipo } from '../aplicacion/casos-uso/descuentos/pagar-anticipo.js';
 import { TerminarDescuento } from '../aplicacion/casos-uso/descuentos/terminar-descuento.js';
 import { intercambioDeDescuentos } from './descuentos-excel.js';
 import { DescuentosControlador } from '../http/descuentos.controlador.js';
@@ -19,6 +20,7 @@ import { rutasDeDescuentos } from '../http/descuentos.rutas.js';
 import { OrdenesABancosEnMediador } from '../infraestructura/ordenes-a-bancos-en-mediador.js';
 import { ConsultasDeTrabajadoresParaExcel } from '../infraestructura/persistencia/consultas-de-trabajadores-para-excel.drizzle.js';
 import { ConsultasDeDescuentosDrizzle } from '../infraestructura/persistencia/consultas-de-descuentos.drizzle.js';
+import { PoliticasDeAnticiposEnConfiguracion } from '../infraestructura/politicas-de-anticipos-en-configuracion.js';
 import { RegistroDeOperacionesDrizzle } from '../infraestructura/persistencia/registro-de-operaciones.drizzle.js';
 import { RepositorioDeDescuentosDrizzle } from '../infraestructura/persistencia/repositorio-de-descuentos.drizzle.js';
 
@@ -37,6 +39,7 @@ export function rutasDeDescuentosComponidas(): FastifyPluginAsyncZod {
     reloj: compartidas.reloj,
     periodos: new PeriodosContablesEnMediador(),
     eventos: compartidas.publicadorDeEventos,
+    politicas: new PoliticasDeAnticiposEnConfiguracion(),
   };
   const crear = new CrearDescuento(comunes);
   const listar = new ListarDescuentosParaExcel({ ...comunes, personas: new ConsultasDeTrabajadoresParaExcel() });
@@ -56,8 +59,9 @@ function controladorDeDescuentos(
     obtener: new ObtenerDescuento(comunes),
     crear,
     editar: new EditarDescuento(comunes),
-    terminar: new TerminarDescuento(comunes),
+    terminar: new TerminarDescuento({ ...comunes, politicas: conBancos.politicas }),
     anular: new AnularDescuento(conBancos),
     anticipo: new RegistrarAnticipo({ ...conBancos, operaciones: new RegistroDeOperacionesDrizzle() }),
+    pagarAnticipo: new PagarAnticipo({ ...conBancos, operaciones: new RegistroDeOperacionesDrizzle() }),
   });
 }

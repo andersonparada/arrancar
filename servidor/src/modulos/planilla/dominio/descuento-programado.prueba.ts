@@ -4,6 +4,7 @@ import type { DatosDeDescuento } from './datos-de-descuento.js';
 import { DescuentoProgramado } from './descuento-programado.js';
 import {
   AnticipoInvalido,
+  AnticipoNoEstaPorPagar,
   AnticipoPagadoNoSeCorrige,
   DescuentoInvalido,
   DescuentoNoVigente,
@@ -131,7 +132,13 @@ describe('descuento programado: su ciclo de vida', () => {
   });
 
   it('un anticipo con su pago registrado no se corrige', () => {
-    const pago = { forma: 'efectivo_sin_banco' as const, fecha: '2026-03-02', movimientoId: null, pagador: 'Caja' };
+    const pago = {
+      forma: 'efectivo_sin_banco' as const,
+      fecha: '2026-03-02',
+      movimientoId: null,
+      pagador: 'Caja',
+      pagadoPor: 'u1',
+    };
     const anticipo = DescuentoProgramado.crear(EMPRESA, {
       datos: prestamo({ clase: 'anticipo', autorizacionEscrita: false }),
       ubicacion: UBICACION,
@@ -162,6 +169,56 @@ describe('descuento programado: su ciclo de vida', () => {
       trabajadorId: 't1',
       clase: 'prestamo_de_tercero',
       cuotaCentavos: 30_000,
+    });
+  });
+
+  describe('anticipo por pagar', () => {
+    const porPagar = () =>
+      DescuentoProgramado.crear(EMPRESA, {
+        datos: prestamo({ clase: 'anticipo', autorizacionEscrita: false }),
+        ubicacion: UBICACION,
+        porPagar: true,
+      });
+
+    it('nace por pagar, sin pago, y no se corrige ni se termina hasta pagarlo', () => {
+      const anticipo = porPagar();
+
+      expect(anticipo.instantanea()).toMatchObject({ estado: 'por_pagar', pago: null });
+      expect(() => anticipo.terminar('Se pagó por otro medio')).toThrow(DescuentoNoVigente);
+    });
+
+    it('al pagarlo pasa a vigente con su pago y quien lo pagó; solo se paga una vez', () => {
+      const anticipo = porPagar();
+      const pago = {
+        forma: 'efectivo_sin_banco' as const,
+        fecha: '2026-03-02',
+        movimientoId: null,
+        pagador: 'Caja',
+        pagadoPor: 'u2',
+      };
+      anticipo.pagar(pago);
+
+      expect(anticipo.instantanea()).toMatchObject({ estado: 'vigente', pago });
+      expect(() => anticipo.pagar(pago)).toThrow(AnticipoNoEstaPorPagar);
+    });
+
+    it('un descuento vigente no se «paga»', () => {
+      const pago = {
+        forma: 'efectivo_sin_banco' as const,
+        fecha: '2026-03-02',
+        movimientoId: null,
+        pagador: 'Caja',
+        pagadoPor: 'u2',
+      };
+
+      expect(() => crear(prestamo()).pagar(pago)).toThrow(AnticipoNoEstaPorPagar);
+    });
+
+    it('un anticipo por pagar se puede anular', () => {
+      const anticipo = porPagar();
+      anticipo.anular('Se registró por error');
+
+      expect(anticipo.instantanea().estado).toBe('anulado');
     });
   });
 });
