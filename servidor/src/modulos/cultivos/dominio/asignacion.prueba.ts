@@ -27,6 +27,7 @@ const deLinea = (cambios: Partial<DatosDeAsignacion> = {}): DatosDeAsignacion =>
   conceptoBancarioId: null,
   montoCentavos: 12_500,
   observaciones: null,
+  renta: null,
   ...cambios,
 });
 

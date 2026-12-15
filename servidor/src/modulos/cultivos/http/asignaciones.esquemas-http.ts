@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import {
   decimalObligatorio,
+  fechaObligatoria,
   idObligatorio,
   idOpcional,
   opcionObligatoria,
@@ -29,6 +30,24 @@ export const esquemaAsignacion = z
     path: ['cicloId'],
   });
 
+/** Una renta en especie del mes: el monto no se escribe, sale de cantidad × valor de mercado. */
+export const esquemaRentaEnEspecie = z
+  .object({
+    contratoId: idObligatorio(),
+    cicloId: idOpcional(),
+    localidadId: idOpcional(),
+    rubroId: idObligatorio(),
+    mes: fechaObligatoria(),
+    cantidad: decimalObligatorio(4),
+    articuloId: idObligatorio(),
+    valorUnitario: decimalObligatorio(6),
+    observaciones: textoOpcional(300),
+  })
+  .refine((renta) => renta.cicloId !== null || renta.localidadId !== null, {
+    message: 'Indique el ciclo o la localidad de la bolsa común.',
+    path: ['cicloId'],
+  });
+
 export const esquemaAnulacionDeAsignacion = z.object({ motivo: textoObligatorio(300) });
 
 export const esquemaFiltrosDeAsignaciones = z.object({
@@ -50,6 +69,7 @@ export const esquemaFiltrosPorAsignar = z.object({
 export const esquemaParamsAsignacion = z.object({ asignacionId: z.uuid() });
 
 export type AsignacionSolicitada = z.infer<typeof esquemaAsignacion>;
+export type RentaEnEspecieSolicitada = z.infer<typeof esquemaRentaEnEspecie>;
 export type AnulacionDeAsignacionSolicitada = z.infer<typeof esquemaAnulacionDeAsignacion>;
 export type FiltrosDeAsignacionesSolicitados = z.infer<typeof esquemaFiltrosDeAsignaciones>;
 export type FiltrosPorAsignarSolicitados = z.infer<typeof esquemaFiltrosPorAsignar>;

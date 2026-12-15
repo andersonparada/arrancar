@@ -13,7 +13,7 @@ import type {
   LaborSolicitada,
   ParamsLabor,
 } from './labores.esquemas-http.js';
-import { vistaDeCostosDe } from './vista-de-costos.js';
+import { puedeVerContratosDe, vistaDeCostosDe } from './vista-de-costos.js';
 
 export interface CasosDeUsoDeLabores {
   listar: ListarLabores;
@@ -62,5 +62,6 @@ export class LaboresControlador {
     this.casosDeUso.costos.ejecutar(operadorDe(solicitud), {
       cicloId: solicitud.params.cicloId,
       vista: vistaDeCostosDe(solicitud),
+      verContratos: puedeVerContratosDe(solicitud),
     });
 }

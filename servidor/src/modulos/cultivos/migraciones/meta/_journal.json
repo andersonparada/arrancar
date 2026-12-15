@@ -127,6 +127,20 @@
       "when": 1796883120531,
       "tag": "0017_cu6d_division_de_ciclos",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1797292558919,
+      "tag": "0018_cu5d_renta_en_especie",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1797292563286,
+      "tag": "0019_cu5d_cambio_de_contrato",
+      "breakpoints": true
     }
   ]
 }

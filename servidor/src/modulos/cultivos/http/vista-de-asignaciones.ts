@@ -19,5 +19,6 @@ export function vistaDeAsignacionesDe(solicitud: FastifyRequest): VistaDeAsignac
     verCostos: contexto.permisos.has(PERMISO_VER_COSTOS),
     libro: accesoA(contexto, 'libro-de-compras', 'libro-de-compras.documentos.ver'),
     bancos: accesoA(contexto, 'bancos', 'bancos.movimientos.ver'),
+    contratos: accesoA(contexto, 'parcelas', 'parcelas.contratos.ver'),
   };
 }

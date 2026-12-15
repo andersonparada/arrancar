@@ -7,7 +7,7 @@ import { conceptosDeGasto } from '../../../libro-de-compras/infraestructura/pers
 import { documentos } from '../../../libro-de-compras/infraestructura/persistencia/documentos.tablas.js';
 import { lineasDeDocumento } from '../../../libro-de-compras/infraestructura/persistencia/lineas-de-documento.tablas.js';
 import type { OrigenesDeCosto, OrigenLeido } from '../../aplicacion/puertos/asignaciones.js';
-import type { OrigenDeAsignacion } from '../../dominio/asignacion.js';
+import type { OrigenDeCompra } from '../../dominio/asignacion.js';
 import {
   costoDeLineaSql,
   egresoAsignableSql,
@@ -42,7 +42,7 @@ const COLUMNAS_DE_MOVIMIENTO = {
 
 /** Lee la línea o el movimiento como lo deja ver la RLS de la empresa; Cultivos no escribe en esas tablas. */
 export class OrigenesDeCostoDrizzle implements OrigenesDeCosto {
-  async leer(origen: OrigenDeAsignacion, id: string): Promise<OrigenLeido | null> {
+  async leer(origen: OrigenDeCompra, id: string): Promise<OrigenLeido | null> {
     return origen === 'linea_de_compra' ? this.linea(id) : this.movimiento(id);
   }
 
@@ -50,7 +50,7 @@ export class OrigenesDeCostoDrizzle implements OrigenesDeCosto {
    * Candado consultivo por línea o movimiento y `for share` de su documento o movimiento: quien anula o elimina el
    * documento espera a que termine la asignación (y al revés), y dos asignaciones de lo mismo se turnan.
    */
-  async bloquear(origen: OrigenDeAsignacion, id: string): Promise<void> {
+  async bloquear(origen: OrigenDeCompra, id: string): Promise<void> {
     const bd = transaccionEnCurso();
     await bd.execute(
       sql`select pg_advisory_xact_lock(hashtextextended(${`cultivos.asignaciones:${origen}:${id}`}, 0))`,
@@ -69,7 +69,7 @@ export class OrigenesDeCostoDrizzle implements OrigenesDeCosto {
       await bd.select({ id: documentos.id }).from(documentos).where(eq(documentos.id, linea.documentoId)).for('share');
   }
 
-  async asignadoVigente(origen: OrigenDeAsignacion, id: string): Promise<number> {
+  async asignadoVigente(origen: OrigenDeCompra, id: string): Promise<number> {
     const { rows } = await transaccionEnCurso().execute<{ total: string }>(
       sql`select cultivos.asignado_vigente(${origen}, ${id}::uuid) as total`,
     );
