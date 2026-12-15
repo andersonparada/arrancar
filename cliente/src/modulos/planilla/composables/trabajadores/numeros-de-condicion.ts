@@ -1,4 +1,6 @@
 import { textoONulo } from '@/modulos/core/utilidades/edicion';
+import type { ConceptoEnEdicion } from '../puestos/edicion-de-puesto';
+import type { DatosDeCondicion } from '../../servicios/trabajadores.api';
 
 /** El número escrito con punto decimal (el teclado del celular puede dar coma); vacío es `null`. */
 export const decimalONulo = (texto: string | null | undefined): string | null =>
@@ -11,3 +13,12 @@ export function mismoNumero(a: string | null | undefined, b: string | null | und
   if (x === null || y === null) return x === y;
   return Number(x) === Number(y);
 }
+
+/** La lista de conceptos que se manda, con su fecha de consentimiento si la tenían. */
+export const conceptosAEnviar = (conceptos: ConceptoEnEdicion[]): NonNullable<DatosDeCondicion['conceptos']> =>
+  conceptos.map((concepto) => ({
+    conceptoId: concepto.conceptoId,
+    valor: decimalONulo(concepto.valor),
+    cantidad: decimalONulo(concepto.cantidad),
+    consentimientoEn: textoONulo(concepto.consentimientoEn),
+  }));

@@ -1,7 +1,7 @@
 import { textoDeEdicion, textoONulo } from '@/modulos/core/utilidades/edicion';
 import type { ConceptoEnEdicion } from '../puestos/edicion-de-puesto';
 import { unidadSegunElTipo } from '../puestos/opciones-de-puesto';
-import { decimalONulo, mismoNumero } from './numeros-de-condicion';
+import { conceptosAEnviar, decimalONulo, mismoNumero } from './numeros-de-condicion';
 import { grupoSugerido } from './referencias-de-trabajadores';
 import type { ActividadDeSalarioMinimo } from '../../servicios/datos-patronales.api';
 import type {
@@ -21,6 +21,8 @@ export interface EdicionDeCondicion {
   puestoId: string | null;
   grupoDePagoId: string | null;
   localidadId: string | null;
+  /** Departamento de la persona: el del puesto hasta que se ajusta. */
+  departamentoId: string | null;
   /** Solo se usa al agregar una condición nueva a una persona que ya existe. */
   vigenteDesde: string;
   actividad: ActividadDeSalarioMinimo | null;
@@ -40,6 +42,7 @@ export function condicionVacia(vigenteDesde = ''): EdicionDeCondicion {
     puestoId: null,
     grupoDePagoId: null,
     localidadId: null,
+    departamentoId: null,
     vigenteDesde,
     actividad: null,
     jornada: 'diurna',
@@ -58,6 +61,7 @@ export function copiarDelPuesto(edicion: EdicionDeCondicion, puesto: Puesto): Ed
   return {
     ...edicion,
     puestoId: puesto.id,
+    departamentoId: puesto.departamentoId,
     actividad: puesto.actividad,
     jornada: puesto.jornada,
     horasSemanales: textoDeEdicion(puesto.horasSemanales),
@@ -101,6 +105,7 @@ export function edicionDeLaCondicion(condicion: Condicion): EdicionDeCondicion {
     puestoId: condicion.puestoId,
     grupoDePagoId: condicion.grupoDePagoId,
     localidadId: condicion.localidadId,
+    departamentoId: condicion.departamentoId,
     vigenteDesde: condicion.vigenteDesde,
     actividad: condicion.actividad,
     jornada: condicion.jornada,
@@ -152,6 +157,7 @@ const COMPARADORES_DE_FORMA: Comparador[] = [
     'Jornada',
     (e, p) => e.jornada !== p.jornada || (e.jornada === 'parcial' && !mismoNumero(e.horasSemanales, p.horasSemanales)),
   ],
+  ['Departamento', (e, p) => e.departamentoId !== p.departamentoId],
   ['Actividad', (e, p) => e.actividad !== p.actividad],
   ['Clase de trabajo', (e, p) => e.claseDeTrabajo !== p.claseDeTrabajo],
   ['Destino del costo', (e, p) => e.destinoDelCosto !== p.destinoDelCosto],
@@ -216,15 +222,6 @@ export function ajustesDeCondicion(
   return verMontos ? { ...deForma, ...ajustesDeDinero(edicion, delPuesto) } : deForma;
 }
 
-/** La lista de conceptos que se manda, con su fecha de consentimiento si la tenían. */
-const conceptosAEnviar = (conceptos: ConceptoEnEdicion[]): NonNullable<DatosDeCondicion['conceptos']> =>
-  conceptos.map((concepto) => ({
-    conceptoId: concepto.conceptoId,
-    valor: decimalONulo(concepto.valor),
-    cantidad: decimalONulo(concepto.cantidad),
-    consentimientoEn: textoONulo(concepto.consentimientoEn),
-  }));
-
 /**
  * Lo que se manda al servidor: el puesto, el grupo, la localidad y, solo si la persona se aparta del puesto y el usuario
  * ve montos, los ajustes y la lista de conceptos completa. Sin ajustes el servidor copia el puesto tal cual.
@@ -235,6 +232,7 @@ export function datosDeCondicion(edicion: EdicionDeCondicion, puesto: Puesto, ve
     grupoDePagoId: edicion.grupoDePagoId as string,
     localidadId: edicion.localidadId as string,
   };
+  if (edicion.departamentoId !== puesto.departamentoId) datos.departamentoId = edicion.departamentoId;
   const ajustes = ajustesDeCondicion(edicion, puesto, verMontos);
   if (Object.keys(ajustes).length) datos.ajustes = ajustes;
   if (verMontos && !mismosConceptos(edicion.conceptos, comoCondicion(puesto).conceptos)) {

@@ -12,6 +12,7 @@ import {
 
 const puesto = {
   id: 'P1',
+  departamentoId: 'D1',
   nombre: 'Jornalero',
   periodicidad: 'quincenal',
   actividad: 'agricola',
@@ -42,6 +43,13 @@ describe('edición de la condición', () => {
       grupoDePagoId: 'G1',
       localidadId: 'L1',
     });
+  });
+
+  it('conserva el departamento de la condición aunque el puesto cambie', () => {
+    const guardada = { ...delPuesto(), departamentoId: 'D0' };
+    expect(diferenciasConElPuesto(guardada, puesto, true)).toEqual(['Departamento']);
+    expect(datosDeCondicion(guardada, puesto, true)).toMatchObject({ departamentoId: 'D0' });
+    expect(datosDeCondicion(delPuesto(), puesto, true)).not.toHaveProperty('departamentoId');
   });
 
   it('manda como ajuste solo lo que la persona cambia', () => {
