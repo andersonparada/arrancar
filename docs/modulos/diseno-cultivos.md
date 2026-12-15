@@ -1282,7 +1282,7 @@ igual cada uno tiene su prueba con un usuario de una sola localidad.
 | **CU-6** | **Hecho (servidor, 2026-12-09; decisiones al final).** Bolsa común y repartos (`0005`) sobre superficie útil, no absorbido y reparto de cierre | backend | CU-5 | CU-P5, CU-P16 |
 | **CU-6b** | **Hecho (servidor, 2026-12-14; decisiones al final).** Cargos por depreciación (`0008`), con el activo dedicado repartido entre ciclos (§22.4) | backend | CU-6, CU-0b | CU-P17 |
 | **CU-6d** | **Hecho (servidor, 2026-12-10; decisiones al final).** Dividir ciclo (`0009`): `divisiones_de_ciclo`, renglones por rubro, origen `traslado_entre_ciclos`, `AnularDivision`, permiso `.dividir`; pruebas de redondeo, de costo real y con un usuario de una sola localidad (§22.3) | backend | CU-6 | — |
-| **CU-6e** | Reparto del costo que llega tarde a un ciclo dividido (§22.3, respuesta del 2026-12-14): ajustes `traslado_entre_ciclos` por anulaciones, recálculos de insumos y registros con fecha anterior a la división, tabla de ajustes de la división (la diseña `arquitecto-de-datos`), configuración `cultivos.divisiones.costo_anterior_a_la_division` (`repartir` o `al_origen`, auditada), ciclo cerrado (recálculo a `variacion_de_produccion_agricola`, operación manual rechazada) y hoja de costo con la leyenda del ajuste. Diseño de datos: «CU-6e: diseño de datos (2026-12-14)» | backend | CU-6d | — |
+| **CU-6e** | **Hecho (servidor, 2026-12-14; decisiones al final).** Reparto del costo que llega tarde a un ciclo dividido (§22.3, respuesta del 2026-12-14): ajustes `traslado_entre_ciclos` por anulaciones, recálculos de insumos y registros con fecha anterior a la división, tabla de ajustes de la división (la diseña `arquitecto-de-datos`), configuración `cultivos.divisiones.costo_anterior_a_la_division` (`repartir` o `al_origen`, auditada), ciclo cerrado (recálculo a `variacion_de_produccion_agricola`, operación manual rechazada) y hoja de costo con la leyenda del ajuste. Diseño de datos: «CU-6e: diseño de datos (2026-12-14)» | backend | CU-6d | — |
 | CU-6dc | Dividir en la ficha del ciclo, con la copia proporcional del presupuesto | frontend | CU-6d, CU-2c | — |
 | CU-6f | Reapertura de Activos fijos con cargos vigentes de Cultivos (§22.4, CU-6b): orden de consulta y bloqueo (a) o ajuste (b), según el contador | backend | CU-6b | — |
 | CU-6bc | **Hecho (cliente, 2026-12-14; decisiones al final).** Cargos por depreciación (pantalla) | frontend | CU-6b, CU-6c | — |
@@ -1719,6 +1719,7 @@ Decisiones:
 Por qué: se acepta la recomendación argumentada del contador. Es lo contablemente correcto y aplica la misma política a hechos iguales. No hay clientes todavía, así que se elige lo correcto y se deja configurable. Solo queda fijo lo que protege un control o un cierre ya hecho. El dueño puede cambiar esta decisión.
 
 - **Hecho en CU-6d (2026-12-14)**: fecha (futura, anterior a la siembra del origen o al inicio de la empresa: `division_invalida`); `AnularDivision` rechaza asociados abiertos; el ciclo nuevo rechaza costos con fecha anterior a su división (`movimiento_anterior_a_la_division`, en `AuxiliarDeCostosDrizzle` con `GuardasDeDivision`); el origen rechaza una anulación que deje un rubro negativo (`rubro_del_origen_negativo`); el reparto de la bolsa no incluye al ciclo nuevo en meses anteriores a su división. Lo que queda para CU-6e: el reparto del costo tardío, la configuración, el recálculo de Inventarios (que escribe en SQL y no pasa por esas guardas) y el ciclo ya cerrado.
+- **Hecho en CU-6e (2026-12-14)**: el reparto completo de los puntos 1 a 3 (ajustes por anulaciones, recálculos y registros con fecha anterior a la división; política `repartir` o `al_origen` fijada en cada división; ciclo nuevo cerrado), con la salvaguarda del rubro negativo solo con `al_origen`. Ver «CU-6e hecho».
 
 ### 22.4 Tabaco: curado, peso seco y calidades (cambia §3.6 punto 3, §5.3, §5.4 y §5.11 b)
 
@@ -2542,3 +2543,62 @@ movimiento que los causa.
   - Opciones: (a) acumulado, como `trasladarCostos` (puede mover un centavo de otro rubro); (b) por rubro.
   - Recomendación: (a).
 - **CU-6e-P6** (contador): la partida del evento `ajuste_de_division_a_variacion` (§7).
+
+### CU-6e hecho (2026-12-14, servidor)
+
+Se programó el diseño de datos de «CU-6e: diseño de datos (2026-12-14)» en cuatro commits (CU-6e-1 a CU-6e-4). Migraciones de
+Cultivos `0022_cu6e_ajustes_de_division`, `0023_cu6e_configuracion` y `0024_cu6e_reparto_del_costo_tardio` (la numeración real; la
+tabla de §16 no citaba número).
+
+- **`fecha_del_hecho`** en `costos_del_ciclo` (not null, check `<= fecha`, índice `(ciclo_id, rubro_id, fecha_del_hecho)`, único
+  `(id, empresa_id, localidad_id)`). La llena `AuxiliarDeCostosDrizzle.agregar` (fila normal: su fecha; reversa: la de su original) y
+  `registrar_recalculo_de_insumo` (la de la aplicación, con `least` contra la fecha del recálculo para no romper el check si la
+  aplicación estuviera fechada a futuro). La `0022` rellena las filas existentes antes de poner el `not null`.
+- **Política por división** (CU-6e-P2 = A): `divisiones_de_ciclo.politica_de_costo_tardio` (`repartir` por omisión; no está entre
+  las columnas actualizables). `DividirCiclo` la lee de `cultivos.divisiones.costo_anterior_a_la_division` (niveles empresa e
+  instalación, CU-6e-P1 = a; `auditada`; la `0023` suma `cultivos.configuracion` a la auditoría permanente) y la guarda.
+  Las divisiones que ya existían quedan en `repartir`.
+- **Tablas** `ajustes_de_division` y `renglones_de_ajuste_de_division` (RLS por empresa y localidad; sin `insert`, `update` ni
+  `delete` para `arrancar_app`: solo las escribe la función). **Cambio al diseño:** `ajustes_de_division.monto` no lleva el check
+  `<> 0`, porque con el redondeo acumulado los renglones de un ajuste pueden sumar cero (un centavo que pasa de un rubro a otro);
+  los renglones sí lo llevan.
+- **Reparto en SQL** (`0024`): `repartir_costo_tardio(fila)` (con `grant` a `arrancar_app`; bloquea el ciclo `for share`),
+  `repartir_en_divisiones` y `diferencias_de_la_division` (internas, sin `grant`; la segunda es la regla de `traslado-de-costos.ts`
+  con enteros y `numeric`), `ajustes_a_variacion_del_recalculo` y `rubro_en_uso` (suma los renglones de ajuste).
+  `registrar_recalculo_de_insumo` llama al reparto. `AuxiliarDeCostosDrizzle.agregar` llama a `repartir_costo_tardio` con cada cargo
+  que no sea traslado. El ajuste en cadena sigue al ciclo nuevo mientras sea `al_ciclo`.
+- **Guardas** (`GuardasDeDivision`): `exigirRubroSinNegativo` solo con una división vigente `al_origen` del origen con fecha
+  `>= fecha_del_hecho` (bajo de CU-6d resuelto: con `repartir` el origen ya no queda trabado); `exigirCiclosNuevosAbiertos`
+  (`with recursive` sobre las divisiones `repartir`) rechaza con `ciclo_de_la_division_cerrado` una operación manual que llegaría a
+  un ciclo nuevo cerrado. El recálculo no pasa por ahí: su parte va a variación.
+- **`AnularDivision`**: orden de candados origen → división → ciclo nuevo; devuelve también los renglones de ajuste (los
+  `al_ciclo` en los dos ciclos); `division_con_divisiones_posteriores` (CU-6e-P4 = sí) y `division_con_ajustes_a_variacion`
+  (hoy inalcanzable porque anular exige el ciclo nuevo abierto y no hay `ReabrirCiclo`). `tieneMovimientosPropios` cuenta las filas de
+  los ajustes como de la división.
+- **Evento** `cultivos.ajuste_de_division_a_variacion` (`AtenderRecalculoDeInsumos`, `cicloId` = origen, con `cicloNuevoId`,
+  `tipoDeInventario` y `montoCentavos` con signo). Partida propuesta para CU-CT: Debe `variacion_de_produccion_agricola`, Haber
+  `cultivos_en_proceso`; **falta la validación del contador (CU-6e-P6)**.
+- **Lectura**: `GET /cultivos/ciclos/:id/costos` suma a cada fila `traslado_entre_ciclos` el objeto `traslado` (`divisionId`, `tipo`
+  `division` | `ajuste`, `otroCicloId`, `otroCicloNombre`, `causa`) y a toda fila `fechaDelHecho`; `GET /cultivos/divisiones[/:id]`
+  suma `politicaDeCostoTardio` y `ajustes` (fecha, hecho, causa, tratamiento, monto y renglones). La leyenda la arma la pantalla.
+- **Decisiones tomadas por el programador** (revisar): CU-6e-P1 a P5 con las recomendaciones del diseño (P3 = a: origen cerrado con
+  ciclo nuevo abierto no manda al nuevo su parte; P5 = a: redondeo acumulado). Dos divisiones del mismo origen con la misma fecha se
+  ordenan por `creado_en` e `id`; en ese empate la base de la primera puede incluir el traslado de la segunda (caso límite sin
+  prueba). El reparto de la bolsa no cambió (§9 del diseño).
+- Pruebas: dominio (política por omisión), `atender-recalculo-de-insumos` (evento a variación), privilegios de las tablas y funciones,
+  `cultivos-divisiones-politica`, `cultivos-divisiones-costo-tardio` (reparto de un costo anterior, anulación con `repartir` y
+  `al_origen`, cadena X → Y → Z, dos divisiones del mismo origen, redondeo con dos rubros contra `trasladarCostos`, ciclo nuevo
+  cerrado, un costo anterior a la vez que dividir, anular con ajustes y con divisiones posteriores) y `cultivos-divisiones-recalculo`
+  (recálculo por una compra de quien no ve la localidad, y con el ciclo nuevo cerrado).
+
+**Pendiente de CU-6e**
+- Validación del contador de la partida del evento (CU-6e-P6) y su consumo en CU-CT; además, anular una aplicación que ya tuvo
+  ajustes a variación no devuelve esa parte (hoy `insumos_aplicados` no la conoce).
+- La pantalla de la leyenda («Traslado al ciclo X», «Ajuste de la división con el ciclo X por … del …») y la política en la ventana de
+  dividir: van en CU-6dc o en la hoja de costo (el servidor ya entrega `traslado` y `politicaDeCostoTardio`).
+- Concurrencia: las pruebas no pueden forzar el entrelazado de dos transacciones por la API; el orden de candados (`for share` del
+  reparto contra `for update` de `DividirCiclo`) se probó solo de punta a punta.
+- La regla de que la fecha de la división no sea anterior a un reparto de cierre del mes siguiente sigue en `arquitecto-de-datos`.
+- Con el origen cerrado y el ciclo nuevo abierto, un recálculo manda todo a variación (CU-6e-P3 = a); si el contador pide otra
+  cosa, se agrega.
+
