@@ -12,6 +12,7 @@ import {
   PagoMayorQueElSaldo,
   PagoSinDocumentos,
 } from './errores-de-registro-de-pago.js';
+import { compararConElTope, type TopeDeDiferencia } from './tope-de-diferencia.js';
 import { claseDe } from './tipos-de-documento.js';
 
 /** Un pago lleva de 1 a 100 documentos. */
@@ -124,7 +125,7 @@ export interface RestanteDelCargo {
 export function exigirDiferenciasValidas(
   diferencias: readonly DiferenciaPedida[],
   restantes: ReadonlyMap<string, RestanteDelCargo>,
-  topeCentavos: number,
+  tope: TopeDeDiferencia,
 ): void {
   const vistos = new Set<string>();
   diferencias.forEach(({ cargoId, montoCentavos }, indice) => {
@@ -132,9 +133,8 @@ export function exigirDiferenciasValidas(
     if (!restante || vistos.has(cargoId)) throw new DiferenciaFueraDelPago(indice);
     vistos.add(cargoId);
     if (montoCentavos <= 0) throw new MontoDePagoInvalido(`diferencias.${indice}.monto`);
-    if (montoCentavos > topeCentavos) {
-      throw new DiferenciaDePagoSobreElTope({ centavos: topeCentavos, moneda: restante.moneda }, indice);
-    }
+    const { pasa, ...comparacion } = compararConElTope(tope, { montoCentavos, moneda: restante.moneda });
+    if (pasa) throw new DiferenciaDePagoSobreElTope(comparacion, indice);
     if (montoCentavos > restante.restanteCentavos) {
       throw new DiferenciaMayorQueElSaldo(restante, indice);
     }

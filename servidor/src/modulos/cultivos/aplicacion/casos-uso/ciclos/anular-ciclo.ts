@@ -1,6 +1,7 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { CicloDto, SolicitudDeAnulacionDeCiclo } from '../../dto/ciclo.dto.js';
 import { FormacionDePlantacionVigente } from '../../../dominio/errores-de-ciclos.js';
+import { CicloEnDivisionVigente } from '../../../dominio/errores-de-divisiones.js';
 import { CicloConMovimientos } from '../../../dominio/errores-de-labores.js';
 import { comprobarAsociadosDelPrincipal } from './comprobar-asociados-del-principal.js';
 import type { Ciclo } from '../../../dominio/ciclo.js';
@@ -18,6 +19,7 @@ export class AnularCiclo {
    * @throws CicloInvalido si falta el motivo.
    * @throws CicloConMovimientos si tiene labores vigentes o un saldo de costos distinto de cero.
    * @throws CicloConAsociadosAbiertos si tiene ciclos asociados abiertos.
+   * @throws CicloEnDivisionVigente si es el origen o el nuevo de una división vigente (se anula la división).
    * @throws FormacionDePlantacionVigente si es el ciclo de formación de una plantación en formación.
    */
   ejecutar(
@@ -27,7 +29,7 @@ export class AnularCiclo {
     const { unidadDeTrabajo, repositorio, consultas, auditoria, reloj } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
       const ciclo = await cicloExistente(repositorio, entrada.cicloId);
-      await this.comprobarFormacion(ciclo);
+      await this.comprobarPertenencia(ciclo);
       if (await this.dependencias.referencias.cicloTieneMovimientos(entrada.cicloId))
         throw new CicloConMovimientos('anular');
       const anterior = await consultas.obtener(entrada.cicloId);
@@ -43,6 +45,12 @@ export class AnularCiclo {
       });
       return consultas.obtener(entrada.cicloId);
     });
+  }
+
+  private async comprobarPertenencia(ciclo: Ciclo): Promise<void> {
+    await this.comprobarFormacion(ciclo);
+    const { referencias } = this.dependencias;
+    if (await referencias.estaEnDivisionVigente(ciclo.instantanea().id.valor)) throw new CicloEnDivisionVigente();
   }
 
   private async comprobarFormacion(ciclo: Ciclo): Promise<void> {

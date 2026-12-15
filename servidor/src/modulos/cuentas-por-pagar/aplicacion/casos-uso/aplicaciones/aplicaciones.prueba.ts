@@ -23,9 +23,11 @@ let carga: CargaInicialFija;
 let auditoria: AuditoriaEnMemoria;
 let aplicar: AplicarNota;
 let quitar: QuitarAplicacion;
+let tipos: TiposDeCambioEnMemoria;
 
 beforeEach(() => {
   aplicaciones = new AplicacionesEnMemoria();
+  tipos = new TiposDeCambioEnMemoria();
   documentos = new DocumentosEnMemoria(aplicaciones);
   fechas = new FechasDeEntradaFijas();
   carga = new CargaInicialFija();
@@ -40,7 +42,7 @@ beforeEach(() => {
     cargaInicial: carga,
     fechasDeEntrada: fechas,
     topeDeDiferencia: new TopeFijo(),
-    tiposDeCambio: new TiposDeCambioEnMemoria(),
+    tiposDeCambio: tipos,
     reloj: new RelojFijo('2026-06-01'),
   });
   quitar = new QuitarAplicacion({ unidadDeTrabajo, documentos, consultas, aplicaciones, auditoria });
@@ -56,6 +58,23 @@ function sembrar(cambios: Partial<DocumentoPorPagar>, recepcion: string | null =
 
 const nota = (cambios: Partial<DocumentoPorPagar> = {}, recepcion: string | null = '2026-03-10') =>
   sembrar({ tipo: 'nota_de_credito', totalCentavos: 5000, vencimiento: null, ...cambios }, recepcion);
+
+describe('AplicarNota en moneda extranjera', () => {
+  it('pide confirmar el tipo anterior si falta la publicación de la fecha (U-2) y con la confirmación aplica', async () => {
+    tipos.tipos.set('USD', { referencia: '7.5', fechaDelTipo: '2026-05-29', motivoDelAnterior: 'falta_publicacion' });
+    const cargo = sembrar({ moneda: 'USD' });
+    const origen = nota({ moneda: 'USD' });
+    const pedido = { notaId: origen.id, aplicaciones: [{ cargoId: cargo.id, monto: '10.00' }] };
+
+    await expect(aplicar.ejecutar(operador, pedido)).rejects.toMatchObject({
+      codigo: 'tipo_de_cambio_anterior_sin_confirmar',
+    });
+    expect(aplicaciones.lista).toEqual([]);
+
+    await aplicar.ejecutar(operador, { ...pedido, confirmarTipoAnterior: true });
+    expect(aplicaciones.datos).toMatchObject([{ forma: 'manual', tipoDeCambio: '7.5' }]);
+  });
+});
 
 describe('AplicarNota', () => {
   it('aplica a varios cargos con forma manual, la fecha de hoy y la referencia recortada', async () => {

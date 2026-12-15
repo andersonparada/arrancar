@@ -87,6 +87,14 @@ export interface AlmacenDelKardex {
   reemplazarCapas(articuloId: string, derivado: DerivadoDePeps): Promise<void>;
   guardarSaldo(articuloId: string, saldo: SaldoDelArticulo): Promise<void>;
   agregarRecalculo(recalculo: NuevoRecalculo): Promise<void>;
+  /**
+   * De esos artículos, los que tienen entradas vigentes sin documento de compra (entradas manuales: producción propia,
+   * donación, aporte) con fecha dentro del período; la salida a obra lo avisa porque su costo no tiene factura (U-6).
+   */
+  articulosConEntradasSinDocumento(
+    articuloIds: readonly string[],
+    periodo: { desde: string; hasta: string },
+  ): Promise<string[]>;
   /** Los artículos con algún movimiento vigente con fecha `>= fecha` (los que un cambio de método obliga a recalcular). */
   articulosConMovimientosDesde(fecha: string): Promise<string[]>;
 }

@@ -267,6 +267,11 @@ declare module './mediador.contratos.js' {
         cuentaBancariaId?: string;
         beneficiario: string;
         montoCentavos: number;
+        /**
+         * Lo que vale el monto en quetzales, si quien pregunta ya lo conoce (el umbral de aprobación es en quetzales). Sin él,
+         * Bancos lo convierte con la moneda de `cuentaBancariaId` al tipo de la fecha; sin cuenta, el monto se toma en quetzales.
+         */
+        montoEnQuetzalesCentavos?: number;
         fecha: string;
         excluirMovimientoId?: string;
       };

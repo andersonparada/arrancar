@@ -1,4 +1,5 @@
 import type { Especie } from '../../dominio/especies.js';
+import type { ProyeccionALaMeta } from '../../dominio/ganancia-diaria.js';
 import type { EstadoDeLote, FinalidadDeLote } from '../../dominio/finalidades-de-lote.js';
 
 /** Lote tal como lo ve la lista: sus datos, su finca y cuántas cabezas tiene hoy. */
@@ -19,6 +20,25 @@ export interface LoteDto {
   observaciones: string | null;
   /** Los animales vigentes en el lote. */
   cabezas: number;
+}
+
+/** El avance de un lote contra su plan de levante, calculado con sus pesajes de lote (§12.1). */
+export interface AvanceDelLoteDto {
+  /** Peso promedio del último pesaje y su fecha; nulos si el lote no se ha pesado. */
+  pesoPromedioKg: number | null;
+  fechaDelUltimoPeso: string | null;
+  gananciaDiariaKg: number | null;
+  /** El peso promedio sobre la meta de peso (en %, puede pasar de 100); nulo sin meta o sin pesajes. */
+  porcentajeDeLaMetaDePeso: number | null;
+  /** La ganancia reciente sobre la meta de ganancia (en %); nulo sin meta o sin ganancia. */
+  porcentajeDeLaMetaDeGanancia: number | null;
+  /** Días y fecha en que llegaría a la meta de peso a ese ritmo; nulo sin meta o sin ganancia positiva. */
+  proyeccion: ProyeccionALaMeta | null;
+}
+
+/** Un lote de la lista: sus datos y su avance. */
+export interface LoteEnListaDto extends LoteDto {
+  avance: AvanceDelLoteDto;
 }
 
 /** Un animal que está en el lote, para su ficha. */

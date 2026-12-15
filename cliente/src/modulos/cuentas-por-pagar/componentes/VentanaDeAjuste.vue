@@ -4,6 +4,7 @@ import { Info, TriangleAlert } from 'lucide-vue-next';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
+import TipoDeCambioDeLaOperacion from '@/modulos/core/componentes/TipoDeCambioDeLaOperacion.vue';
 import VentanaModal from '@/modulos/core/componentes/VentanaModal.vue';
 import {
   ayudaDeLaCausa,
@@ -52,6 +53,12 @@ const referenciaObligatoria = computed(() => edicion.value.causa === 'compensado
       </p>
       <CampoTexto v-model="edicion.monto" etiqueta="Monto" tipo="number" paso="0.01" requerido :error="errores.monto" />
       <CampoTexto v-model="edicion.fecha" etiqueta="Fecha del ajuste" tipo="date" requerido :error="errores.fecha" />
+      <TipoDeCambioDeLaOperacion
+        v-if="moneda && moneda !== 'GTQ'"
+        v-model:confirmar-tipo-anterior="edicion.confirmarTipoAnterior"
+        :moneda="moneda"
+        :fecha="edicion.fecha"
+      />
       <p v-if="deAnioAnterior" class="flex gap-2 text-sm text-tierra-800 dark:text-trigo-300" role="note">
         <TriangleAlert class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
         <span>{{ AVISO_DE_AÑO_ANTERIOR }}</span>

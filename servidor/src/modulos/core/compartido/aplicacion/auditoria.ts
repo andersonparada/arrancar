@@ -17,6 +17,7 @@
  * `adoptar`: un formato o una chequera pasó a otra versión de la base de cheques de soporte; `anterior` lleva la versión y la prueba que tenía (Bancos).
  * `configurar`: se cambió una configuración de la empresa; `anterior` lleva los valores de antes y de después (Cuentas por pagar: avisos de pago).
  * `confirmar`: el usuario confirmó expresamente, con su motivo, un registro que va contra la regla general (Libro de ventas: factura especial de una persona jurídica).
+ * `dividir`: un ciclo se dividió en dos y parte de su costo pasó al nuevo; `anterior` lleva el ciclo de origen como estaba (Cultivos).
  * `crear`: se creó un registro que por su riesgo deja rastro aunque no se borre (Ventas y cobros: cobro directo, sin caja ni banco); `anterior` lleva el registro como quedó.
  */
 export type AccionAuditada =
@@ -44,6 +45,7 @@ export type AccionAuditada =
   | 'cambiar_contrasena'
   | 'configurar'
   | 'confirmar'
+  | 'dividir'
   | 'crear';
 
 /** Una baja (o su reversa): qué registro, qué se hizo, por qué y cómo estaba antes. */

@@ -11,20 +11,21 @@ export class AnularAplicacion {
   constructor(private readonly dependencias: DependenciasDeSanidad) {}
 
   /**
-   * Anula una aplicación que descargó inventario (la salida de bodega se anula con GAN-10); queda en la auditoría con
+   * Anula una aplicación que descargó inventario, y con ella su salida de bodega (la orden de origen); queda en la auditoría con
    * cómo estaba y el motivo. Una anulada deja de contar para el retiro.
    * @throws RecursoNoEncontrado si no existe o no se ve.
    * @throws AplicacionSinDescarga si no descargó inventario (esa se elimina).
    * @throws CambioSinEfecto si ya estaba anulada; MotivoMuyCorto si el motivo no sirve.
    */
   ejecutar(operador: Operador, { aplicacionId, solicitud }: Anulacion): Promise<AplicacionDto> {
-    const { unidadDeTrabajo, repositorio, consultas, auditoria } = this.dependencias;
+    const { unidadDeTrabajo, repositorio, consultas, auditoria, inventario } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
       const aplicacion = await aplicacionExistente(repositorio, aplicacionId);
       const anterior = await consultas.obtener(aplicacionId);
       aplicacion.anular({ por: operador.usuarioId, en: new Date(), motivo: solicitud.motivo });
       await repositorio.guardarAnulacion(aplicacion);
       const { motivoDeAnulacion: motivo } = aplicacion.instantanea();
+      await inventario.anularDescarga(operador, { origenId: aplicacionId, motivo: motivo ?? solicitud.motivo });
       await auditoria.registrar({
         recurso: 'ganaderia.sanidad',
         registroId: aplicacionId,

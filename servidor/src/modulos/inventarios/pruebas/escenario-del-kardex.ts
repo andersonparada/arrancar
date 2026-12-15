@@ -28,6 +28,7 @@ import {
   LibroDeComprasFijo,
   MesesCerradosFijos,
   MetodoInicialFijo,
+  PoliticasDeObraFijas,
   TransitoFijo,
 } from './dobles-del-entorno.js';
 import { KardexEnMemoria } from './dobles-del-kardex.js';
@@ -71,6 +72,7 @@ export class EscenarioDelKardex {
   readonly transito = new TransitoFijo();
   readonly conteoEnCurso = new BodegasEnConteoFijas();
   readonly libroDeCompras = new LibroDeComprasFijo();
+  readonly politicasDeObra = new PoliticasDeObraFijas();
   readonly activosFijos = new ActivosFijosFijos();
   readonly dependencias: DependenciasDelKardex;
 
@@ -94,6 +96,7 @@ export class EscenarioDelKardex {
       conteoEnCurso: this.conteoEnCurso,
       metodoInicial: this.metodoInicial,
       libroDeCompras: this.libroDeCompras,
+      politicasDeObra: this.politicasDeObra,
       activosFijos: this.activosFijos,
     };
   }

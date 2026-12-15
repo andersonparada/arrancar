@@ -1470,7 +1470,7 @@ Componentes: `CamposDePuesto`, `CamposDeCuadrilla`, `VentanaDeAplicarPuesto` [§
 | **PL-0a** | Esqueleto del módulo (`dependeDe: ['terceros']`, `usaTablasDe`), `parametros_legales` (**con las claves de §5.1 ajustadas** [§22]), `salarios_minimos`, `circunscripciones`, **`escala_de_suspension_sin_igss` y `asuetos_laborales`** [§22] (`0001`, `0002 --custom` con la semilla 2026 de §5.1, §5.2 y §5.3b), lectura por fecha y versión, **calendario laboral de Planilla** (core + `asuetos_laborales`) [§22], panel de Soporte; privilegios de esas tablas; `core.es_superacceso_de_la_transaccion()`, política de `insert` solo para soporte y registro en la bitácora, con la prueba del `42501` (S3) | backend | — | — (§22.2 resolvió la cifra de maquila; el contador coteja la columna `fuente` con el DCA en la revisión del paso) |
 | **PL-0d** | Terceros: `unique (id, cuenta_id)` (S11) | backend | — | — |
 | **PL-0e** | Core: marca `auditada` en `definirConfiguracion` (S2), registro de recursos con datos sensibles para lectores de `core.auditoria` (S15) y `redact` de pino (S13) | backend | — | — |
-| PL-0ac | Soporte → Parámetros legales | frontend | PL-0a | — |
+| PL-0ac | Soporte → Parámetros legales **(hecho 2026-12-14, §22.19)** | frontend | PL-0a | — |
 | **PL-0b** | Bancos: claves de concepto de sistema de §4.1 y su semilla | backend | — | — |
 | **PL-0f** [§21] | Terceros: orden `terceros.registrar_personas_individuales` (lote; solo nombres y apellidos, DPI y NIT opcionales, Terceros valida y deduplica por DPI) para el alta rápida (§21.5) | backend | — | — |
 | PL-0c | Adenda a `diseno-cultivos.md` (§4.2 **y §21.8**: vínculo `jornaleros.trabajador_id`, cuadrilla en la labor) y a `diseno-ganaderia.md` (§21.8: trabajadores y cuadrillas en la jornada, orden `ganaderia.jornales_del_periodo`) | arquitecto | — | P-11 |
@@ -1485,7 +1485,7 @@ Componentes: `CamposDePuesto`, `CamposDeCuadrilla`, `VentanaDeAplicarPuesto` [§
 | **PL-5** | Motor de cálculo (§3.9-§3.11, §7) con los casos del contador; `monto_mensual` (C10), especie (C1), suspensión sin IGSS (C11), cuotas omitidas (C16); **jornal, destajo y mixto: días pagados de lo laborado, sin recibo si no devengó, bonificación y séptimo del jornalero** [§21.4]; **[§22] bonificación automática por día pagado y jornada parcial configurable, séptimo por semana de trabajo (divisor configurable, proporcional, entre dos planillas), asuetos con fiesta local, escala de suspensión sin IGSS, sin cuotas con empresa `no_inscrita`, control de días sin DPI** | backend | PL-2, PL-4 | Casos de referencia (§18.6; los de §22.3 ya están). C7 y §18.8 resueltos en §22 |
 | **PL-6** | Calcular, ajustar línea, aprobar (intervinientes, misma persona con su columna, ficha de cambios desde la última aprobada, mínimo con motivo, **motivo sin documento** [§22], período abierto), anular, complementaria; eventos `planilla_aprobada`/`anulada` | backend | PL-5 | P-6 |
 | PL-6c | Planillas (lista, ficha con recibos, avisos y costo), grilla de Novedades, «Asistencia de la cuadrilla» en el celular | frontend | PL-6, PL-3c | — |
-| **PL-7** | Recibos en PDF y reporte de la planilla | backend + frontend | PL-6 | — |
+| **PL-7** | Recibos en PDF y reporte de la planilla. **Servidor hecho (2026-12-14), ver §25; cliente hecho (2026-12-14): pantalla «Planilla del período», PL-7c pendiente de los botones en las fichas** | backend + frontend | PL-6 | — |
 | **PL-8** | `descuentos_programados`, prelación y límites en el motor con la base y la combinación configurables (C12), anticipos (con pago) | backend | PL-6, PL-9 para el anticipo | **revisión de un abogado laboralista** (P-14) |
 | **PL-9** | `pagos`, `pagos_de_recibos` (con `constancia` [§22]), `retiros_de_efectivo`; transferencia, cheques, retiro con reparto, entrega del custodio (firma o huella) y liquidación, sin banco; montos del servidor y disparadores (S16); `evaluar_aprobacion`; avisos de cuenta reciente o repetida (S1) y de bancarización por recibo (C8); eventos de pago; aviso de Bancos | backend | PL-6, PL-0b | P-4, P-5; revisión de `seguridad` del paso |
 | PL-9c | Pagos y retiros; «Recibos para firmar» en el celular | frontend | PL-9, PL-6c | — |
@@ -2547,6 +2547,29 @@ exporta); pantalla junto a Fiestas locales. Error `asueto_de_empresa_ya_existe` 
 coalesce(localidad_id, '00000000-0000-0000-0000-000000000000'), mes, dia) where repeticion = 'anual' and activo` y el
 equivalente por `fecha`).
 
+**Servidor hecho (2026-12-14).** Migraciones `0021_asuetos_de_empresa` y `0022_auditoria_permanente_de_asuetos_de_empresa`
+(`--custom`); rutas `/api/planilla/asuetos-de-empresa` (CRUD, `exportar`, `plantilla`, `importar`) con los seis permisos.
+Decisiones:
+- **Únicos solo entre activos.** Tanto el anual `(empresa, localidad o 0, mes, día)` como el de fecha `(empresa, localidad o 0, fecha)` llevan
+  `where activo`; así un asueto inactivo no estorba al que lo reemplaza. Se llaman `asuetos_de_empresa_anual_unico` y
+  `asuetos_de_empresa_fecha_unica` y se registraron en `unicos-de-catalogos.ts` (la respuesta es `409` con código `conflicto`,
+  como el resto de los catálogos; no se creó un código `asueto_de_empresa_ya_existe` aparte).
+- **Dominio** `AsuetoDeEmpresa` con `localidadId` nulable; el error de datos es `asueto_de_empresa_invalido`. Con localidad
+  se exige que exista, se vea y esté activa; sin ella no se revisa nada.
+- **Alcance:** `politicaPorAlcanceOpcional`: quien tiene acceso limitado a localidades ve y registra los de «todas» y los de sus
+  localidades. En Excel la columna Localidad no es obligatoria (vacía = todas).
+- **Aviso de condición adquirida (abogado R9).** Al inactivar un asueto **anual** el `PUT` responde el asueto con
+  `avisos: string[]`; trae el aviso del art. 20 si el registro tiene más de un año (`creado_en`). Pendiente de PL-5: cuando
+  el motor registre en qué planillas se pagó, el aviso debe medirse por uso real y no por antigüedad del registro
+  (`ConsultasAsuetosDeEmpresa.tieneMasDeUnAnio` es el único punto que cambiaría).
+- **Cliente hecho (2026-12-14):** sección «Asuetos de la empresa» en Datos patronales, bajo Fiestas locales (visible con
+  `planilla.asuetos-de-empresa.ver`), con tarjetas, ventana de alta y edición, Excel (importar y exportar) y eliminación con
+  confirmación. El selector de localidad empieza en «Todas las localidades» (`null`); los `avisos` del `PUT` (condición
+  adquirida) se muestran como avisos informativos tras guardar, y la ventana advierte antes en el interruptor «Activo».
+- **Pendiente para PL-5:** el motor debe leer los asuetos de la empresa (activos, de la localidad del puesto o de todas; el anual
+  y el de fecha concreta reemplazan a la anual en ese año) y pagarlos como `asueto_pagado`; la eliminación debe impedirse si una
+  planilla ya los usó (hoy se elimina y queda en la auditoría permanente).
+
 #### PL-8: embargos [PE-1 a PE-3, nota del dueño]
 
 **Configuración** (reemplaza las dos filas de embargos de §10.4):
@@ -2823,7 +2846,7 @@ contrato S6).
 | Paso | Qué | Quién | Depende de | Espera |
 |---|---|---|---|---|
 | **PL-CR** [§23] | Correcciones antes de unir Planilla: §23.2 (escala con `comparacion` y versión 2, fuentes, embargos, renombre a `embargo_comun_max_pct`, claves de PL-FT, `asuetos_laborales.aplica_a`), §23.3 PL-CR (`naturaleza_de_la_labor` sin `tipo_de_contrato` en puestos, modalidad y hecho, envío a la DGT, constancia verbal, `posible_contrato_indefinido`, `es_madre`, `dias_sin_actividad`) y Bancos (grupos, lista sugerida, leyenda del flujo; Cuentas por pagar en otro commit) | backend | PL-4 (rama de Planilla) | — |
-| **PL-1b** [§23] | `asuetos_de_empresa`: CRUD, alcance opcional, Excel, auditoría permanente | backend + frontend | PL-1, PL-1c | — |
+| **PL-1b** [§23] **(servidor y cliente hechos 2026-12-14)** | `asuetos_de_empresa`: CRUD, alcance opcional, Excel, auditoría permanente | backend + frontend | PL-1, PL-1c | — |
 | **CORE-30J** [§23] | Traslado del 30 de junio en el calendario del core, con la revisión de sus usos | backend | — | — |
 | **PL-FT** [§23] | Liquidación de fin de relación o de temporada (§23.4): `computos_de_finiquito`, `periodo_de_prestacion` en novedades y líneas, único de finiquito por relación, disparador hermano de relaciones, `TerminarRelacionesEnLote`, motor de finiquito, constancia en PDF, configuración de §23.4.6, evento con `relacionesLiquidadas` | backend | PL-6, PL-7, PL-CR | Validación del contador (promedios, divisor, P-31, P-33) y del abogado (P-32) |
 | PL-FTc [§23] | Nueva planilla de finiquito, pestaña Cómputo, «Terminar temporada», constancia | frontend | PL-FT, PL-6c | — |
@@ -3337,6 +3360,40 @@ y el valor del diseño es el predeterminado).
 - **Aún no**: agregar o quitar trabajadores a mano de una planilla, `jornadas_sin_repartir` (PL-CU), la revisión del mes
   declarado al IGSS (PL-10) y validar con el contador la ventana de días de la misma suspensión.
 
+### 22.19 PL-0ac programado (pantalla de Soporte → Parámetros legales, 2026-12-14)
+
+Solo cliente; no cambia el servidor ni agrega migraciones. Ruta `/plataforma/parametros-legales` (solo superacceso y sin empresa
+activa), con su entrada en el grupo Soporte del menú del core (como Plantillas de cheque de Bancos); la página y las rutas viven
+en `cliente/src/modulos/planilla/` (`soporte-del-modulo.ts`).
+
+- **Una página con cinco pestañas** (Cifras, Salarios mínimos, Circunscripciones, Suspensión sin IGSS, Asuetos), con flechas,
+  Inicio y Fin. Cada una muestra **lo que rige en una fecha** (hoy por omisión; la consulta es del servidor, `?fecha=`) o el
+  **historial completo**; los asuetos solo tienen historial (la ruta no filtra por fecha). En celular, tarjetas de una columna,
+  sin tabla ancha. Lo corregido lleva la marca «Corrección» (versión mayor que 1).
+- **Las cifras se leen por su nombre** («IGSS, cuota laboral», no `igss_laboral_pct`), con su unidad (%, quetzales, horas, días,
+  meses) y sin ceros de sobra; los selectores van por nombre. Departamentos con nombre desde un catálogo del cliente (22 códigos
+  del INE) porque `/geografia` pide empresa y Soporte no la tiene.
+- **Agregar** abre una ventana por tabla. Valida lo que falta o tiene mal formato (acepta la coma decimal) antes de molestar al
+  servidor, y mientras se escribe avisa **qué rige hoy** para esa misma cifra y si **ya existe con la misma vigencia** (entonces
+  la nueva la corrige). Al enviar pide una **confirmación con resumen** (qué, valor, desde cuándo, qué corrige, que aplica a todas
+  las cuentas y que no se borra). La versión nunca se escribe: la asigna el servidor.
+- **Escala de suspensión**: una vigencia nueva trae la escala completa, así que la ventana tiene una fila por escalón, un botón
+  «Partir de la escala que rige» y rechaza una antigüedad repetida (sería una corrección escondida). Se envía **un escalón por
+  solicitud** (el servidor no tiene lote).
+- **Lógica pura con pruebas**: `edicion-de-cifra.ts`, `tarjetas-de-cifras.ts`, `contexto-de-alta.ts`, `fecha-de-hoy.ts`
+  (`*.prueba.ts`, 17 casos).
+
+**Pendientes que deja**
+- **Lote atómico para la escala**: si falla el escalón 3 de 5 la escala queda incompleta y, como la lectura toma la vigencia más
+  reciente entera, puede regir incompleta. La pantalla lo dice y explica cómo completarla, pero lo correcto es un `POST` de la
+  escala completa en una transacción (servidor).
+- **Calendario de asuetos del año para Soporte**: `/planilla/parametros/asuetos/calendario` pide empresa activa; con una ruta
+  `/plataforma/…` la pestaña Asuetos mostraría también los que ya calcula el core y el efecto de lo cargado.
+- **Catálogo de departamentos para Soporte** en el servidor (hoy copiado en el cliente) y que `circunscripciones` devuelva el
+  nombre.
+- No se probó en el navegador (sin `npm run dev` por regla); `pruebas-qa` debe recorrer las cinco pestañas en celular, modo
+  oscuro y teclado.
+
 ## 25. PL-1c programado (2026-12-14)
 
 Pantallas de Conceptos, Datos patronales y Fiestas locales (cliente, sin cambios en el servidor).
@@ -3402,6 +3459,58 @@ Pantallas de Puestos en `cliente/src/modulos/planilla/` (servicio `puestos.api.t
   - Los departamentos se leen de `/empresas/departamentos` con un tipo propio del servicio de Planilla (los módulos del cliente no se importan entre sí); si Empresas agrega un campo que Planilla necesite, hay que sumarlo.
   - Un puesto nuevo no ofrece cambiar los conceptos de sistema por unidad (con sueldo por semana el asueto aparece al guardar); un endpoint de propuesta que reciba la unidad lo afinaría.
   - Probar en el navegador de punta a punta (`pruebas-qa`): el formulario en el celular, el cambio de tipo de pago con la propuesta, y un usuario sin `montos.ver`.
+
+## 25. PL-7 programado, servidor (2026-12-14)
+
+Recibos en PDF y la planilla del período, con lo decidido al programar (todo lo de negocio es configurable y el valor del
+diseño es el predeterminado). Sin migración: no hay tablas nuevas, solo lectura de los recibos que ya guarda PL-6.
+
+- **Rutas** (todas con `proteger({ permiso })`, `Cache-Control: private, no-store` y límite de 10 solicitudes por minuto por
+  usuario en el PDF y en el Excel, error 429 `demasiados_impresos_de_planilla`, S17):
+  - `GET /planilla/planillas/:planillaId/recibos.pdf[?trabajadorId=]` (`planilla.planillas.ver` **y** `planilla.montos.ver`, código
+    `montos_sin_permiso`): un PDF carta, un recibo por hoja, con la fuente Noto Sans y `pdfkit` (sin enlaces, imágenes ni
+    archivos incrustados; los textos pasan por `textoParaElPdf`). Sale solo con los recibos que el usuario ve por su localidad y
+    su grupo (la base los limita). No se guarda: se dibuja al pedirlo, **fuera de la transacción**, de a uno por vez.
+  - `GET /planilla/reportes/planilla-del-periodo/:planillaId` (`planilla.reportes.ver` y `montos.ver`) y `…/exportar`
+    (`planilla.reportes.exportar` y `montos.ver`; Excel de dos hojas: «Planilla» con una fila por recibo, un concepto por
+    columna y la fila de totales, y «Datos» con la empresa, el grupo y el período). La ruta del reporte es esta y no
+    `/planilla/reportes/*` genérica: PL-12 agrega los demás reportes de §13 bajo `/planilla/reportes/<nombre>`.
+- **Permisos nuevos**: `planilla.reportes.ver` y `planilla.reportes.exportar` (§10.1). Sin `montos.ver` el reporte y el PDF
+  responden 400 en vez de salir en blanco: son todo dinero. La prueba de contrato de montos lo espera así.
+- **Contenido del recibo**: encabezado con la razón social (o el nombre) y el NIT de la empresa (orden del mediador
+  `empresas.obtener_datos_de_empresa`), número `<recibo>-<año>`, trabajador con su código y su puesto, período, grupo, fecha de
+  pago y días pagados; ingresos y descuentos con cantidad × valor y monto; totales con **neto a recibir**; firma o huella con la
+  leyenda de conformidad. Solo líneas de conceptos con `imprimir` y de monto distinto de cero; las provisiones nunca salen; los
+  aportes de la empresa solo si la configuración lo pide. Avisa «no afiliado al IGSS: no se descontó la cuota laboral» (columna
+  `afiliado_igss`) o «la empresa no cotizó…» (`cotiza_igss` falso). Los avisos internos del cálculo (`avisos`) no se imprimen.
+  Un recibo largo sigue en otra página con el encabezado repetido.
+- **Estados**: una planilla anulada nunca se imprime (`planilla_no_imprimible`); en borrador o calculada sale con la leyenda roja
+  «VISTA PREVIA: la planilla todavía no está aprobada…» y la empresa puede prohibirlo.
+- **Tope**: más recibos que `maximo_por_solicitud` responde `demasiados_recibos_para_el_pdf`; el recibo de una sola persona
+  (`trabajadorId`) siempre se puede pedir. Un trabajador sin recibo en la planilla es 404.
+- **Configuración** (empresa e instalación, no auditada porque no cambia un cálculo ni apaga un control):
+  `planilla.recibos_pdf.maximo_por_solicitud` (200; 1 a 500), `.permitir_sin_aprobar` (verdadero), `.copias` (1 o 2: original
+  y copia de la empresa), `.mostrar_aportes_patronales` (falso) y `.leyenda_de_conformidad` (texto de hasta 300).
+- **Reporte**: las columnas son los conceptos que aparecen en algún recibo, primero ingresos, luego descuentos, aportes y
+  provisiones, cada grupo por `orden_en_recibo`; las sumas se hacen en centavos enteros (nunca `parseFloat`). A diferencia del
+  recibo, el reporte incluye aportes y provisiones y los conceptos que no se imprimen.
+- **Código**: casos de uso en `aplicacion/casos-uso/impresion/` (`GenerarRecibosEnPdf`, `ConsultarReporteDePlanilla`,
+  `ExportarReporteDePlanilla`); contenido puro en `aplicacion/impresion/` (`boleta-de-pago.ts`, `reporte-de-planilla.ts`,
+  `hojas-del-reporte.ts`); dibujo en `infraestructura/pdf/`; consulta `ConsultasParaImprimirDrizzle` (suma al recibo el código,
+  el puesto y el nombre de cada concepto); composición en `composicion/impresion.ts`.
+- **Para el cliente (PL-7c)**: botón «Imprimir recibos» en la ficha de la planilla y «Recibo» en la ficha del trabajador (abrir
+  `recibos.pdf` en otra pestaña; manejar 400, 422 y 429 con su mensaje), y el reporte (tabla con conceptos en columnas, totales y
+  «Exportar a Excel»). Permisos del cliente: `planilla.planillas.ver`, `planilla.reportes.ver` y `.exportar`; los botones también piden `montos.ver`.
+- **Pendiente**: imprimir el reporte en PDF (hoy la pantalla se imprime desde el navegador); «Recibos para firmar» del celular y
+  el retiro con reparto son de PL-9; el libro de salarios y los demás reportes de §13 son de PL-12; si la empresa quiere dos
+  recibos por hoja (ahorro de papel) se agrega como configuración cuando lo pida; el contador debe confirmar que la leyenda de
+  conformidad por omisión sirve como constancia de pago (no hay validación fiscal de este texto).
+
+### 25.1 PL-7 programado, cliente (2026-12-14)
+
+- **Pantalla**: Reportes → «Planilla del período» (`/planilla/reportes/planilla-del-periodo?planilla=<id>`; la ruta y el menú piden `planilla.planillas.ver`, porque el selector usa la lista de planillas, y la pantalla además `planilla.reportes.ver` y `montos.ver`). Selector de planilla (la más reciente primero, con número, grupo, período y estado; la elegida queda en la dirección), cifras de arriba (recibos, devengado, descuentos, neto, aportes), tabla con conceptos en columnas agrupadas por tipo, columna del trabajador fija y totales al pie. Se desliza dentro de su tarjeta, no la página; «Imprimir» usa el navegador con encabezado de empresa.
+- **Botones**: «Exportar» (con `planilla.reportes.exportar`) y «Imprimir recibos» (con `planilla.planillas.ver` y `montos.ver`; abre el PDF en otra pestaña y, si el navegador la bloquea, lo descarga). Se bloquean mientras se genera para no gastar el límite de 10 por minuto. Sin `montos.ver` la pantalla explica qué permiso falta. Las planillas en borrador o calculadas muestran un aviso de «vista previa» y las anuladas no ofrecen imprimir.
+- **Reutilizable**: `usarImpresionDePlanilla().imprimirRecibos(planillaId, trabajadorId?)` queda listo para el botón de la ficha de la planilla y el «Recibo» de la ficha del trabajador, que se agregan cuando existan esas fichas (PL-6c y PL-3c todavía no están en esta rama).
 
 ## 27. PL-3c programado (2026-12-14)
 

@@ -31,7 +31,15 @@ declare module './mediador.contratos.js' {
      * transacción de la salida. Rechaza el activo que no está en construcción.
      */
     'activos-fijos.recibir_costo_de_inventario': {
-      datos: { activoId: string; documentoDeInventarioId: string; fecha: string; montoCentavos: number };
+      datos: {
+        activoId: string;
+        documentoDeInventarioId: string;
+        fecha: string;
+        /** Con signo desde U-7: la devolución de obra manda un costo negativo (`origen = 'inventario'`). */
+        montoCentavos: number;
+        /** U-6: `construccion` si es material de la obra y `adquisicion` si es mercadería de la empresa para uso propio. */
+        claseDeCosto?: 'construccion' | 'adquisicion';
+      };
       respuesta: { costoId: string };
     };
   }

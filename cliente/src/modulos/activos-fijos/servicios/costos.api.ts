@@ -46,6 +46,12 @@ export interface DatosDeCostoManual {
   noEsEdificacion: boolean;
 }
 
+/** Pasar un costo a otro activo en construcción, con su motivo (U-7). */
+export interface DatosDeReclasificacion {
+  activoDestinoId: string;
+  motivo: string;
+}
+
 export class ApiCostos {
   constructor(private readonly http: ClienteHttp) {}
 
@@ -59,6 +65,11 @@ export class ApiCostos {
 
   anular(costoId: string, motivo: string) {
     return this.http.crear<Costo>(`/activos-fijos/costos/${costoId}/anular`, { motivo });
+  }
+
+  /** Anula el costo en su activo y lo vuelve a registrar igual en el destino; devuelve el costo nuevo. */
+  reclasificar(costoId: string, datos: DatosDeReclasificacion) {
+    return this.http.crear<Costo>(`/activos-fijos/costos/${costoId}/reclasificar`, datos);
   }
 }
 

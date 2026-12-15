@@ -8,7 +8,7 @@ import {
   CLASES_CON_ORIGEN,
   CLASES_DE_DOCUMENTO,
   CLASES_DEL_LIBRO,
-  DESTINOS_DE_SALIDA,
+  DESTINOS_GUARDADOS,
 } from '../../dominio/documento.js';
 
 type Columnas = Record<
@@ -29,6 +29,7 @@ type Columnas = Record<
   | 'destino'
   | 'conceptoDeGastoId'
   | 'activoFijoId'
+  | 'usoDeLaObra'
   | 'entregadoA'
   | 'soporte'
   | 'observaciones'
@@ -49,14 +50,22 @@ export function reglasDeDocumento(t: Columnas) {
     check('documentos_numero_positivo', sql`${t.numero} > 0`),
     check('documentos_estado', sql`${t.estado} in ('vigente', 'anulado')`),
     check('documentos_destino_segun_clase', sql`(${t.clase} = 'salida_por_consumo') = (${t.destino} is not null)`),
-    check('documentos_destino_valido', sql`${t.destino} is null or ${t.destino} in (${enSql(DESTINOS_DE_SALIDA)})`),
+    check('documentos_destino_valido', sql`${t.destino} is null or ${t.destino} in (${enSql(DESTINOS_GUARDADOS)})`),
     check(
       'documentos_concepto_segun_destino',
-      sql`coalesce(${t.destino} in ('gasto', 'mantenimiento_de_activo_fijo'), false) = (${t.conceptoDeGastoId} is not null)`,
+      sql`coalesce(${t.destino} in ('gasto', 'mantenimiento_de_activo_fijo'), false) = (${t.conceptoDeGastoId} is not null) or coalesce(${t.destino} = 'otro_modulo', false)`,
     ),
     check(
       'documentos_activo_fijo_segun_destino',
       sql`coalesce(${t.destino} in ('obra_de_activo_fijo', 'mantenimiento_de_activo_fijo'), false) = (${t.activoFijoId} is not null)`,
+    ),
+    check(
+      'documentos_uso_de_la_obra_segun_destino',
+      sql`coalesce(${t.destino} = 'obra_de_activo_fijo', false) = (${t.usoDeLaObra} is not null)`,
+    ),
+    check(
+      'documentos_uso_de_la_obra_valido',
+      sql`${t.usoDeLaObra} is null or ${t.usoDeLaObra} in ('material_de_obra', 'mercaderia_para_uso_propio')`,
     ),
   ];
 }
@@ -83,6 +92,16 @@ export function reglasDeTraslado(t: Columnas) {
     check(
       'documentos_recepcion_ligada',
       sql`${t.clase} <> 'entrada_de_traslado' or ${t.documentoRelacionadoId} is not null`,
+    ),
+  ];
+}
+
+/** La devolución de una salida a obra va ligada a ella (U-7). */
+export function reglasDeDevolucionDeObra(t: Columnas) {
+  return [
+    check(
+      'documentos_devolucion_de_obra_ligada',
+      sql`${t.clase} <> 'devolucion_de_obra' or ${t.documentoRelacionadoId} is not null`,
     ),
   ];
 }
@@ -115,13 +134,14 @@ export function reglasDeTextoYAnulacion(t: Columnas) {
 
 /**
  * Las clases que ordena otro módulo llevan quién y con qué documento; las demás, ninguno (A-14, §7.1). El costo adicional
- * y la rebaja de costo lo llevan solo cuando los pide el origen (el cierre de un ciclo, `ajustar_costo_de_origen`).
+ * y la rebaja de costo lo llevan solo cuando los pide el origen (el cierre de un ciclo, `ajustar_costo_de_origen`). La
+ * salida por consumo lo lleva cuando su destino es `otro_modulo` (INV-GA); el concepto de gasto es opcional en ese destino.
  */
 export function reglasDeOrigen(t: Columnas) {
   return [
     check(
       'documentos_origen_segun_clase',
-      sql`${t.clase} in ('costo_adicional', 'rebaja_de_costo') or (${t.clase} in (${enSql(CLASES_CON_ORIGEN)})) = (${t.moduloDeOrigen} is not null)`,
+      sql`${t.clase} in ('costo_adicional', 'rebaja_de_costo') or (${t.clase} in (${enSql(CLASES_CON_ORIGEN)}) or coalesce(${t.destino} = 'otro_modulo', false)) = (${t.moduloDeOrigen} is not null)`,
     ),
     check('documentos_origen_completo', sql`(${t.moduloDeOrigen} is null) = (${t.documentoDeOrigenId} is null)`),
     check('documentos_modulo_de_origen_largo', sql`${largo(t.moduloDeOrigen, 60)}`),

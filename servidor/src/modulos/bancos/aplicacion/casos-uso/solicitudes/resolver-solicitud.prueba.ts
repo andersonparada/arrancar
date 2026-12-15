@@ -55,7 +55,13 @@ async function pedir(requeridas: 1 | 2 = 1, cambios: Partial<DatosDeSolicitud> =
   const solicitud = Solicitud.crear(
     Identificador.desde(solicitante.empresaId),
     { ...datos, ...cambios },
-    { aprobacionesRequeridas: requeridas, acumuladoAlSolicitar: '1500.00', numero: 1, anioDeNumero: 0 },
+    {
+      aprobacionesRequeridas: requeridas,
+      acumuladoAlSolicitar: '1500.00',
+      montoEnQuetzales: '1500.00',
+      numero: 1,
+      anioDeNumero: 0,
+    },
   );
   solicitudes.solicitantes.set(solicitud.id.valor, solicitante.usuarioId);
   const propiedades = solicitud.instantanea();

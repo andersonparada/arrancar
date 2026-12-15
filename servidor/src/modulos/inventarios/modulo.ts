@@ -14,17 +14,21 @@ import { rutasDeSaldosIniciales } from './composicion/saldos-iniciales.js';
 import { rutasDeCierres } from './composicion/cierres.js';
 import { rutasDeAjustes } from './composicion/ajustes.js';
 import { rutasDeConteos } from './composicion/conteos.js';
+import { rutasDeDevolucionesDeObra } from './composicion/devoluciones-de-obra.js';
 import { rutasDeSalidasEspeciales } from './composicion/salidas-especiales.js';
 import { rutasDeDeterioros } from './composicion/deterioros.js';
 import { permisosDeMetodoDeCosteo } from './permisos-de-metodo-de-costeo.js';
 import { permisosDeConteos } from './permisos-de-conteos.js';
 import { permisosDeDeterioros } from './permisos-de-deterioros.js';
+import { permisosDeSalidasEspeciales } from './permisos-de-salidas-especiales.js';
+import { permisosDeDevolucionesDeObra } from './permisos-de-devoluciones-de-obra.js';
 import { permisosDeAutorizacionesDelLibro } from './permisos-de-autorizaciones-del-libro.js';
 import { permisosDeReportes } from './permisos-de-reportes.js';
 import { rutasDeReportesDeInventarios } from './composicion/reportes.js';
 import { ALCANCE_DE_BODEGAS } from './infraestructura/persistencia/accesos-a-bodegas.tablas.js';
 import { rutasDeAutorizacionesDelLibro } from './composicion/autorizaciones-del-libro.js';
 import { atenderOrdenesDeProduccion } from './composicion/produccion.js';
+import { atenderOrdenesParaOtrosModulos } from './composicion/otros-modulos.js';
 import { atenderOrdenesDeVenta } from './composicion/ventas.js';
 // generador: importaciones
 
@@ -142,15 +146,7 @@ export const moduloInventarios: DefinicionModulo = {
       clave: 'inventarios.cierres.reabrir',
       descripcion: 'Reabrir el último mes cerrado del inventario, con su motivo (exige ver todas las bodegas)',
     },
-    {
-      clave: 'inventarios.salidas-especiales.crear',
-      descripcion: 'Registrar salidas especiales de mercadería: retiro del dueño, donación o muestra',
-    },
-    {
-      clave: 'inventarios.salidas-especiales.editar',
-      descripcion: 'Anotar o corregir la factura (FEL) emitida por una salida especial',
-    },
-    { clave: 'inventarios.salidas-especiales.anular', descripcion: 'Anular salidas especiales de mercadería' },
+    ...permisosDeSalidasEspeciales,
     { clave: 'inventarios.ajustes.ver', descripcion: 'Ver los ajustes de faltantes y sobrantes y sus soportes' },
     {
       clave: 'inventarios.ajustes.crear',
@@ -163,6 +159,7 @@ export const moduloInventarios: DefinicionModulo = {
     { clave: 'inventarios.ajustes.anular', descripcion: 'Anular ajustes de faltantes y sobrantes ya aprobados' },
     ...permisosDeConteos,
     ...permisosDeDeterioros,
+    ...permisosDeDevolucionesDeObra,
     ...permisosDeReportes,
     ...permisosDeAutorizacionesDelLibro,
     // generador: permisos
@@ -190,12 +187,14 @@ export const moduloInventarios: DefinicionModulo = {
     rutasDeSaldosIniciales(),
     rutasDeCierres(),
     rutasDeSalidasEspeciales(),
+    rutasDeDevolucionesDeObra(),
     rutasDeAjustes(),
     rutasDeConteos(),
     rutasDeDeterioros(),
     rutasDeReportesDeInventarios(),
     rutasDeAutorizacionesDelLibro(),
     atenderOrdenesDeVenta(),
+    atenderOrdenesParaOtrosModulos(),
     atenderOrdenesDeProduccion(),
     // generador: rutas
   ]),

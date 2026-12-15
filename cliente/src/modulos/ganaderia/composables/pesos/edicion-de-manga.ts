@@ -3,8 +3,9 @@ import type { ActividadDeJornada, DatosDeJornada } from '../../servicios/jornada
 import type { Lote } from '../../servicios/lotes.api';
 import { hoyEnIso } from '../animales/edicion-de-animal';
 
-/** Lo que se elige para abrir una manga de pesaje. */
+/** Lo que se elige para abrir una manga (la de sanidad llega con su actividad fija). */
 export interface EdicionDeManga {
+  actividad: ActividadDeJornada;
   localidadId: string | null;
   /** Opcional: con lote, la manga conoce a los animales y dice cuáles faltan por pesar. */
   loteId: string | null;
@@ -12,7 +13,12 @@ export interface EdicionDeManga {
   responsable: string;
 }
 
-export const edicionDeMangaNueva = (responsable: string, hoy: string = hoyEnIso()): EdicionDeManga => ({
+export const edicionDeMangaNueva = (
+  responsable: string,
+  hoy: string = hoyEnIso(),
+  actividad: ActividadDeJornada = 'pesaje',
+): EdicionDeManga => ({
+  actividad,
   localidadId: null,
   loteId: null,
   fecha: hoy,
@@ -34,7 +40,7 @@ export function opcionesDeLotesDeManga(lotes: Pick<Lote, 'id' | 'nombre' | 'cabe
 
 /** Lo que falta para abrir la manga, dicho como instrucción; vacío si ya se puede. */
 export function queFaltaParaAbrirManga(edicion: EdicionDeManga): string {
-  if (!edicion.localidadId) return 'Elija la finca donde se pesa.';
+  if (!edicion.localidadId) return 'Elija la finca donde se hace la manga.';
   if (!edicion.fecha) return 'Escriba la fecha de la manga.';
   if (!edicion.responsable.trim()) return 'Escriba quién hace la manga.';
   return '';
@@ -56,17 +62,14 @@ export function queFaltaParaBuscarAnimales(
   return '';
 }
 
-/** La jornada que se abre (de pesaje por omisión); `null` si aún falta algo. */
-export function datosDeJornadaDePesaje(
-  edicion: EdicionDeManga,
-  actividad: ActividadDeJornada = 'pesaje',
-): DatosDeJornada | null {
+/** La jornada que se abre, de la actividad elegida; `null` si aún falta algo. */
+export function datosDeJornada(edicion: EdicionDeManga): DatosDeJornada | null {
   if (queFaltaParaAbrirManga(edicion) || !edicion.localidadId) return null;
   return {
     fecha: edicion.fecha,
     localidadId: edicion.localidadId,
     loteId: edicion.loteId,
-    actividad,
+    actividad: edicion.actividad,
     responsable: edicion.responsable.trim(),
     observaciones: null,
   };

@@ -24,6 +24,7 @@ let tope: TopeFijo;
 let auditoria: AuditoriaEnMemoria;
 let publicador: PublicadorEventosEnMemoria;
 let ajustes: AjustesEnMemoria;
+let tipos: TiposDeCambioEnMemoria;
 let ajustar: AjustarSaldo;
 let anular: AnularAjuste;
 
@@ -35,6 +36,7 @@ beforeEach(() => {
   auditoria = new AuditoriaEnMemoria();
   publicador = new PublicadorEventosEnMemoria();
   ajustes = new AjustesEnMemoria(documentos);
+  tipos = new TiposDeCambioEnMemoria();
   const dependencias = {
     unidadDeTrabajo: new UnidadDeTrabajoEnMemoria(),
     documentos,
@@ -43,7 +45,7 @@ beforeEach(() => {
     cargaInicial: carga,
     fechasDeEntrada: fechas,
     topeDeDiferencia: tope,
-    tiposDeCambio: new TiposDeCambioEnMemoria(),
+    tiposDeCambio: tipos,
     auditoria,
     publicadorEventos: publicador,
     reloj: new RelojFijo('2026-06-01'),

@@ -104,12 +104,13 @@ export class RegistrarTransferencia {
   }
 
   private exigirSinAprobacion(operador: Operador, solicitud: SolicitudDeTransferencia): Promise<void> {
-    const { fecha, monto, cuentaDestinoId } = solicitud;
+    const { fecha, monto, cuentaDestinoId, cuentaOrigenId } = solicitud;
     return this.dependencias.aprobaciones.exigirQueNoPida(operador, {
       tipo: 'transferencia',
       pideElConcepto: true,
       beneficiario: null,
       cuentaDestinoId,
+      cuentaBancariaId: cuentaOrigenId,
       fecha,
       monto,
     });

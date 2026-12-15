@@ -65,6 +65,11 @@ export function datosDeLaSerie(
   return filas.every((fila) => fila !== null) ? (filas as DatosDeAplicacion[]) : null;
 }
 
+const textoDeAnimales = (cabezas: number): string => `${cabezas} ${cabezas === 1 ? 'animal' : 'animales'}`;
+
+const textoDeDosisPorAnimal = (edicion: EdicionDeAplicacion): string =>
+  edicion.dosis.trim() ? ` (${edicion.dosis.trim()} ${edicion.unidadDeDosis ?? ''} por animal)` : '';
+
 /** El mensaje para confirmar «aplicar a todo el lote»: qué, a cuántos, y qué retiro trae. */
 export function resumenParaAplicarALote(
   contexto: {
@@ -73,16 +78,16 @@ export function resumenParaAplicarALote(
     nombreDelLote: string | null;
     /** Cuántos pendientes se dejan fuera. */
     dejadosFuera?: number;
+    /** Lo que sale de Inventarios, ya dicho en una frase; vacío si la aplicación no descuenta. */
+    descuento?: string;
   },
   cabezas: number,
 ): string {
-  const { producto, edicion, nombreDelLote, dejadosFuera = 0 } = contexto;
-  const dosis = edicion.dosis.trim() ? ` (${edicion.dosis.trim()} ${edicion.unidadDeDosis ?? ''} por animal)` : '';
+  const { producto, edicion, nombreDelLote, dejadosFuera = 0, descuento = '' } = contexto;
   const destino = nombreDelLote ? `del lote ${nombreDelLote}` : 'de la manga';
-  const animales = `${cabezas} ${cabezas === 1 ? 'animal' : 'animales'}`;
-  const retiro = textoDeRetiroDeAplicacion(edicion, producto);
   const fuera = dejadosFuera ? ` Se dejan fuera ${dejadosFuera} (los que usted desmarcó).` : '';
-  return `Se aplicará ${producto.nombre}${dosis} a ${animales} ${destino} que faltan.${fuera} ${retiro} Se guardan todas o ninguna.`;
+  const retiro = [textoDeRetiroDeAplicacion(edicion, producto), descuento].filter(Boolean).join(' ');
+  return `Se aplicará ${producto.nombre}${textoDeDosisPorAnimal(edicion)} a ${textoDeAnimales(cabezas)} ${destino} que faltan.${fuera} ${retiro} Se guardan todas o ninguna.`;
 }
 
 /** Lo que se le dice al operador antes de terminar la manga de sanidad. */

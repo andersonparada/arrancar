@@ -6,11 +6,12 @@ import TarjetaBase from '@/modulos/core/componentes/TarjetaBase.vue';
 import TarjetaDeRegistro from '@/modulos/core/componentes/TarjetaDeRegistro.vue';
 import { formatearMonto } from '@/modulos/core/utilidades/formato';
 import { detallesDeCosto, montoDeCosto } from '../../composables/costos/edicion-de-costo';
+import { sePuedeReclasificar } from '../../composables/costos/reclasificacion-de-costo';
 import type { Costo } from '../../servicios/costos.api';
 
 /** La pestaña Costos de la ficha: lo que costó el activo, de dónde viene cada parte y cómo corregirlo. */
 defineProps<{ costos: Costo[]; total: string; cargando: boolean }>();
-const emit = defineEmits<{ registrar: []; anular: [costo: Costo] }>();
+const emit = defineEmits<{ registrar: []; anular: [costo: Costo]; reclasificar: [costo: Costo] }>();
 </script>
 
 <template>
@@ -43,6 +44,15 @@ const emit = defineEmits<{ registrar: []; anular: [costo: Costo] }>();
           sin-editar
         >
           <template #acciones-extra>
+            <BotonBase
+              v-if="sePuedeReclasificar(costo)"
+              v-permiso="'activos-fijos.costos.reclasificar'"
+              variante="fantasma"
+              pequeno
+              @click="emit('reclasificar', costo)"
+            >
+              Pasar a otro activo
+            </BotonBase>
             <BotonBase
               v-if="costo.estado === 'vigente' && costo.origen !== 'inventario'"
               v-permiso="'activos-fijos.costos.anular'"

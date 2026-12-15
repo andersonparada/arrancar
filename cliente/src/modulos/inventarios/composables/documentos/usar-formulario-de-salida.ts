@@ -32,9 +32,18 @@ function proponerConcepto(edicion: EdicionDeSalida, propuesto: string | null | u
   }
 }
 
+/** `inventarios.salidas.exigir_uso_de_la_obra`: si la salida a obra debe decir qué sale (U-6). */
+const exigeUsoDeLaObra = (): boolean => usarSesion().config<boolean>('inventarios.salidas.exigir_uso_de_la_obra', true);
+
+const erroresDelFormulario = (edicion: EdicionDeSalida, exigirUso: boolean): Record<string, string> => ({
+  ...erroresDeSalida(edicion, exigirUso),
+  ...erroresDeRenglones(edicion.renglones, false),
+});
+
 /** El formulario de una salida por consumo: destino con su concepto de gasto, renglones y confirmación con resumen. */
 export function usarFormularioDeSalida() {
-  const edicion = ref(salidaNueva(fechaDeHoy(), usarSesion().moduloActivo('libro-de-compras')));
+  const exigirUso = exigeUsoDeLaObra();
+  const edicion = ref(salidaNueva(fechaDeHoy(), usarSesion().moduloActivo('libro-de-compras'), exigirUso));
   const { registrar, resumen, renglones, catalogo, ...base } = usarBaseDeDocumento(edicion, 'salida');
 
   const destinos = usarDestinosSincronizados(edicion);
@@ -47,7 +56,7 @@ export function usarFormularioDeSalida() {
 
   const guardar = () =>
     registrar({
-      errores: () => ({ ...erroresDeSalida(edicion.value), ...erroresDeRenglones(edicion.value.renglones, false) }),
+      errores: () => erroresDelFormulario(edicion.value, exigirUso),
       resumen,
       titulo: 'Registrar salida',
       enviar: () => apiDocumentos.registrarSalida(datosDeSalida(edicion.value)),

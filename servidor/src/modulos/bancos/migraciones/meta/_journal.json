@@ -351,6 +351,13 @@
       "when": 1796858229030,
       "tag": "0049_grupos_de_planilla_del_flujo",
       "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1797275823076,
+      "tag": "0050_aprobaciones_en_quetzales",
+      "breakpoints": true
     }
   ]
 }

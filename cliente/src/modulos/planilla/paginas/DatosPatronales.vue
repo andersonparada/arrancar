@@ -5,6 +5,7 @@ import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
 import TarjetaBase from '@/modulos/core/componentes/TarjetaBase.vue';
 import AvisosDeLaEmpresa from '../componentes/datos-patronales/AvisosDeLaEmpresa.vue';
 import CamposDeDatosPatronales from '../componentes/datos-patronales/CamposDeDatosPatronales.vue';
+import SeccionDeAsuetosDeEmpresa from '../componentes/asuetos-de-empresa/SeccionDeAsuetosDeEmpresa.vue';
 import SeccionDeFiestasLocales from '../componentes/fiestas-locales/SeccionDeFiestasLocales.vue';
 import { usarDatosPatronales } from '../composables/datos-patronales/usar-datos-patronales';
 import { VENTANAS_PLANILLA } from '../textos';
@@ -45,5 +46,6 @@ const { edicion, guardados, cargando, fallo, enviando, errores, guardar } = usar
     </form>
 
     <SeccionDeFiestasLocales v-if="sesion.puede('planilla.fiestas-locales.ver')" />
+    <SeccionDeAsuetosDeEmpresa v-if="sesion.puede('planilla.asuetos-de-empresa.ver')" />
   </div>
 </template>

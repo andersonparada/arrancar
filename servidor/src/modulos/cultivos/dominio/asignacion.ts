@@ -3,13 +3,16 @@ import { Entidad } from '../../core/compartido/dominio/entidad.js';
 import { Identificador } from '../../core/compartido/dominio/identificador.js';
 import { exigirFecha } from './datos-de-ciclo.js';
 import { AsignacionInvalida, AsignacionYaAnulada } from './errores-de-asignaciones.js';
+import { exigirRentaValida, type RentaEnEspecie } from './renta-en-especie.js';
 
 /** Lo máximo que cabe en `numeric(14,2)`, en centavos. */
 const MAXIMO_EN_CENTAVOS = 99_999_999_999_999;
 
 export type AsignacionId = Identificador<'Asignacion'>;
 export type EstadoDeAsignacion = 'vigente' | 'anulada';
-export type OrigenDeAsignacion = 'linea_de_compra' | 'movimiento_bancario';
+/** Lo que se asigna desde el Libro de compras o desde Bancos. */
+export type OrigenDeCompra = 'linea_de_compra' | 'movimiento_bancario';
+export type OrigenDeAsignacion = OrigenDeCompra | 'renta_en_especie';
 
 /** Lo que se decide al asignar: dónde cae el costo y de qué viene. */
 export interface DatosDeAsignacion {
@@ -27,6 +30,8 @@ export interface DatosDeAsignacion {
   conceptoBancarioId: string | null;
   montoCentavos: number;
   observaciones: string | null;
+  /** Solo con origen `renta_en_especie`: el contrato, el mes, la cantidad y su valor de mercado. */
+  renta: RentaEnEspecie | null;
 }
 
 export interface AnulacionDeAsignacion {
@@ -48,14 +53,28 @@ export interface NumeroDeAsignacion {
   numero: number;
 }
 
-/** El origen dice qué llaves lleva: la línea con su documento y su concepto de gasto, o el movimiento con su concepto. */
+/**
+ * El origen dice qué llaves lleva: la línea con su documento y su concepto de gasto, el movimiento con su concepto, o la
+ * renta con su contrato (y ninguna de las otras).
+ */
 function exigirOrigenCoherente(datos: DatosDeAsignacion): void {
-  const { origen } = datos;
   const deLinea = [datos.lineaDeDocumentoId, datos.documentoDeCompraId, datos.conceptoDeGastoId];
   const deMovimiento = [datos.movimientoBancarioId, datos.conceptoBancarioId];
-  const [propias, ajenas] = origen === 'linea_de_compra' ? [deLinea, deMovimiento] : [deMovimiento, deLinea];
-  if (propias.some((llave) => llave === null) || ajenas.some((llave) => llave !== null))
+  const llaves: Record<OrigenDeAsignacion, Array<string | null>> = {
+    linea_de_compra: deLinea,
+    movimiento_bancario: deMovimiento,
+    renta_en_especie: [],
+  };
+  const propias = llaves[datos.origen];
+  const ajenas = [...deLinea, ...deMovimiento].filter((llave) => !propias.includes(llave));
+  const conRenta = datos.origen === 'renta_en_especie';
+  if (
+    propias.some((llave) => llave === null) ||
+    ajenas.some((llave) => llave !== null) ||
+    conRenta !== (datos.renta !== null)
+  )
     throw new AsignacionInvalida('El origen de la asignación no es coherente con sus llaves.');
+  if (datos.renta !== null) exigirRentaValida(datos.renta);
 }
 
 function exigirDatosValidos(datos: DatosDeAsignacion): void {
@@ -102,6 +121,13 @@ export class Asignacion extends Entidad<AsignacionId> {
 
   get aBolsa(): boolean {
     return this.propiedades.cicloId === null;
+  }
+
+  /** El origen de una compra o de un movimiento de Bancos. @throws AsignacionInvalida si es una renta en especie. */
+  get origenDeCompra(): OrigenDeCompra {
+    if (this.propiedades.origen === 'renta_en_especie')
+      throw new AsignacionInvalida('Una renta en especie no viene de una compra ni de un movimiento.');
+    return this.propiedades.origen;
   }
 
   get montoTexto(): string {

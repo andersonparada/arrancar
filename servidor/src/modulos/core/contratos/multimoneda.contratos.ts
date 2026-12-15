@@ -42,7 +42,11 @@ export interface PartidaEnMonedaExtranjera {
     fecha: string;
     montoCentavos: number;
     enQuetzalesCentavos: number;
-    clase: 'pago' | 'nota' | 'ajuste' | 'apertura';
+    /**
+     * `anulacion`: el saldo pendiente de un documento anulado en el mes, liquidado al valor original proporcional (U-3 del
+     * dictamen de Multimoneda); deshace el diferencial acumulado de los meses anteriores.
+     */
+    clase: 'pago' | 'nota' | 'ajuste' | 'apertura' | 'anulacion';
   }[];
   /** Realizado puntual (conversión), en quetzales con signo: positivo es ganancia. */
   diferencialCentavos?: number;

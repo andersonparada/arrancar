@@ -6,6 +6,7 @@ import {
   MonedasMezcladasEnElPago,
   TipoDeCambioDelPagoNoEditable,
 } from '../../../dominio/errores-de-pagos-en-moneda.js';
+import { TarjetaEnQuetzalesNoPermitida } from '../../../dominio/errores-de-pago-con-tarjeta.js';
 import { documentoSembrado } from '../../../pruebas/dobles-de-aplicaciones.js';
 import type { MovimientoCreado } from '../../puertos/puertos-de-pagos.js';
 import type { LineaRevisada } from './dependencias-de-pagos.js';
@@ -28,12 +29,17 @@ const cuenta = (cuentaBancariaId: string, moneda: string, chequeraId: string): C
   chequeras: [{ chequeraId, serie: null, siguienteChequeId: null, siguienteNumero: 1 }],
 });
 
+let tarjetaEnQuetzales = true;
+
 const resolutor = () =>
   new ResolutorDeMonedaDelPago({
     bancos: {
       medios: async () => ({ cuentas: [cuenta('en-gtq', 'GTQ', 'q-gtq'), cuenta('en-usd', 'USD', 'q-usd')] }),
     },
     tiposDeCambio: {
+      pideConfirmarElTipoAnterior: async () => true,
+      avisaCorteQueNoEsFinDeMes: async () => true,
+      permiteTarjetaEnQuetzalesConDeudaExtranjera: async () => tarjetaEnQuetzales,
       vigente: async (moneda: string, fecha: string): Promise<TipoVigente> => ({
         ...{ moneda, fecha, fechaDelTipo: fecha, compra: null, venta: null },
         ...{ referencia: '7.5', origen: 'manual', exacto: true, motivoDelAnterior: null },
@@ -100,6 +106,17 @@ describe('la moneda de un pago con nota de débito, cheque o tarjeta', () => {
     await expect(resolver(nota('en-usd', { tipoDeCambio: '7.7' }), [linea('USD', 1)])).rejects.toThrow(
       TipoDeCambioDelPagoNoEditable,
     );
+  });
+
+  it('una deuda extranjera con tarjeta en quetzales se rechaza si la empresa apagó U-4', async () => {
+    const tarjeta = nota('en-gtq', { forma: 'tarjeta', tipoDeCambio: '7.7' });
+    tarjetaEnQuetzales = false;
+
+    await expect(resolver(tarjeta, [linea('USD', 10_000)])).rejects.toThrow(TarjetaEnQuetzalesNoPermitida);
+    await expect(resolver(nota('en-gtq', { tipoDeCambio: '7.7' }), [linea('USD', 10_000)])).resolves.toBeTruthy();
+
+    tarjetaEnQuetzales = true;
+    await expect(resolver(tarjeta, [linea('USD', 10_000)])).resolves.toBeTruthy();
   });
 
   it('si Bancos no ofrece la cuenta, supone la moneda de los cargos y deja que Bancos la rechace', async () => {

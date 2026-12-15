@@ -1,8 +1,7 @@
-import { Briefcase, Building2, ListChecks, UserRound, Users } from 'lucide-vue-next';
+import { Briefcase, Building2, FileSpreadsheet, ListChecks, UserRound, Users, UsersRound } from 'lucide-vue-next';
 import type { DefinicionModuloCliente } from '@/modulos/core/tipos';
-import { NOMBRE_PLANILLA } from './textos';
-import { UsersRound } from 'lucide-vue-next';
-import { VENTANAS_PLANILLA } from './textos';
+import { RUTAS_DE_SOPORTE } from './soporte-del-modulo';
+import { NOMBRE_PLANILLA, VENTANAS_PLANILLA } from './textos';
 // generador: importaciones
 
 /** Rutas y menú del módulo Planilla. Un grupo sin opciones no se muestra. */
@@ -15,6 +14,7 @@ export const moduloPlanilla: DefinicionModuloCliente = {
       component: () => import('./paginas/ListaDeGruposDePago.vue'),
       meta: { permiso: 'planilla.grupos-de-pago.ver', titulo: VENTANAS_PLANILLA.gruposDePago.titulo },
     },
+    ...RUTAS_DE_SOPORTE,
     {
       path: '/planilla/conceptos',
       name: 'planilla.conceptos',
@@ -98,6 +98,12 @@ export const moduloPlanilla: DefinicionModuloCliente = {
       props: true,
       meta: { permiso: 'planilla.trabajadores.editar', titulo: VENTANAS_PLANILLA.trabajadores.editar },
     },
+    {
+      path: '/planilla/reportes/planilla-del-periodo',
+      name: 'planilla.reporte-planilla-del-periodo',
+      component: () => import('./paginas/ReporteDePlanillaDelPeriodo.vue'),
+      meta: { permiso: 'planilla.planillas.ver', titulo: VENTANAS_PLANILLA.reporteDePlanilla.titulo },
+    },
     // generador: rutas
   ],
   menu: [
@@ -140,6 +146,13 @@ export const moduloPlanilla: DefinicionModuloCliente = {
           icono: UserRound,
           seccion: 'administracion',
           permiso: 'planilla.trabajadores.ver',
+        },
+        {
+          titulo: VENTANAS_PLANILLA.reporteDePlanilla.titulo,
+          ruta: '/planilla/reportes/planilla-del-periodo',
+          icono: FileSpreadsheet,
+          seccion: 'reportes',
+          permiso: 'planilla.planillas.ver',
         },
         // generador: menu
       ],

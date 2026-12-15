@@ -4,6 +4,7 @@ import type {
   DestinoDeSalida,
   EstadoDeDocumento,
   EstadoDeTraslado,
+  UsoDeLaObra,
 } from '../../dominio/documento.js';
 
 /** Un documento del kardex tal como se guarda (§5.9). */
@@ -25,6 +26,8 @@ export interface DocumentoGuardado {
   localidadId: string | null;
   departamentoId: string | null;
   activoFijoId: string | null;
+  /** Solo en la salida a obra de un activo fijo (U-6). */
+  usoDeLaObra?: UsoDeLaObra | null;
   entregadoA: string | null;
   soporte: string | null;
   observaciones: string | null;

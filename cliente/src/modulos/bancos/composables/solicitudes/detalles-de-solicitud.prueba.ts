@@ -32,6 +32,7 @@ const base: Solicitud = {
   noNegociable: true,
   paraAbonoEnCuenta: false,
   aprobacionesRequeridas: 2,
+  montoEnQuetzales: '1500.00',
   acumuladoAlSolicitar: '60000.00',
   solicitadaPorNombre: 'Ana López',
   solicitadaEn: '2026-11-24T10:00:00.000Z',
@@ -87,6 +88,15 @@ describe('moneda de la cuenta', () => {
     expect(resumenDeAprobar(enDolares)).not.toContain('Q 1,000.00');
     const monto = detallesDeLaFicha(enDolares).find((d) => d.etiqueta === 'Monto');
     expect(monto?.valor).toMatch(/USD|US\$/);
+  });
+
+  it('la ficha de una cuenta en dólares muestra el equivalente en quetzales y la de quetzales no', () => {
+    const equivalente = detallesDeLaFicha({ ...enDolares, montoEnQuetzales: '7500.00' }).find(
+      (d) => d.etiqueta === 'Equivalente en quetzales',
+    );
+    expect(equivalente?.valor).toContain('7,500.00');
+    const enQuetzales = detallesDeLaFicha({ ...base, moneda: 'GTQ' });
+    expect(enQuetzales.some((d) => d.etiqueta === 'Equivalente en quetzales')).toBe(false);
   });
 
   it('sin moneda conocida se muestra sin símbolo de quetzal y lo avisa', () => {

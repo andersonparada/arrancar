@@ -194,3 +194,13 @@ describe('erroresDelServidor', () => {
     });
   });
 });
+
+describe('confirmar el tipo anterior', () => {
+  it('manda la confirmación solo si se marcó', () => {
+    const edicion = edicionDeAplicacion(datos([cargo('a', '60.00')]), HOY);
+    edicion.montos = { a: '10' };
+    expect(datosDeAplicacion(edicion)).not.toHaveProperty('confirmarTipoAnterior');
+    edicion.confirmarTipoAnterior = true;
+    expect(datosDeAplicacion(edicion)).toMatchObject({ confirmarTipoAnterior: true });
+  });
+});

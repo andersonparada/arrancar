@@ -63,7 +63,7 @@ const imprimir = (): void => window.print();
           />
           <TotalesPorNaturaleza :totales="d.reporte.value.totalesPorNaturaleza" :con-reversion="d.conReversion.value" />
           <ul class="grid grid-cols-1 gap-3 md:grid-cols-2 xl:hidden print:hidden">
-            <li v-for="fila in d.reporte.value.filas" :key="`${fila.recurso}-${fila.registroId}`">
+            <li v-for="fila in d.reporte.value.filas" :key="`${fila.recurso}-${fila.registroId}-${fila.naturaleza}`">
               <TarjetaDelDiferencial :fila="fila" :con-reversion="d.conReversion.value" />
             </li>
           </ul>

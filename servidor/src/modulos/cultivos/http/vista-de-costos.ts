@@ -18,3 +18,8 @@ export function vistaDeCostosDe(solicitud: FastifyRequest): VistaDeCostos {
     verDpi: permisos.has(PERMISO_VER_JORNALEROS),
   };
 }
+
+/** Si puede ver los contratos de Parcelas (los avisos de renta en especie los nombran). */
+export function puedeVerContratosDe(solicitud: FastifyRequest): boolean {
+  return contextoDe(solicitud).permisos.has('parcelas.contratos.ver');
+}

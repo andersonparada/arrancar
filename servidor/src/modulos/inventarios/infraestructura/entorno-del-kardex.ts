@@ -9,6 +9,7 @@ import type {
   LectorDeTransito,
   LectorDelMetodoInicial,
   LibroDeComprasActivo,
+  PoliticasDeObra,
 } from '../aplicacion/puertos/entorno-del-kardex.js';
 import type { MetodoDeCosteo } from '../dominio/costeo/tipos.js';
 
@@ -23,6 +24,20 @@ export class CargaInicialEnMediador implements CargaInicial {
 export class MetodoInicialEnConfiguracion implements LectorDelMetodoInicial {
   paraEmpresa({ cuentaId, empresaId }: Operador): Promise<MetodoDeCosteo> {
     return configuracion.lector.obtener<MetodoDeCosteo>('inventarios.costeo.metodo_inicial', { cuentaId, empresaId });
+  }
+}
+
+/** Lee de la configuración las dos políticas de la salida a obra (U-6). */
+export class PoliticasDeObraEnConfiguracion implements PoliticasDeObra {
+  exigeUsoDeLaObra({ cuentaId, empresaId }: Operador): Promise<boolean> {
+    return configuracion.lector.obtener<boolean>('inventarios.salidas.exigir_uso_de_la_obra', { cuentaId, empresaId });
+  }
+
+  avisaEntradasSinDocumento({ cuentaId, empresaId }: Operador): Promise<boolean> {
+    return configuracion.lector.obtener<boolean>('inventarios.salidas.avisar_entradas_sin_documento', {
+      cuentaId,
+      empresaId,
+    });
   }
 }
 
