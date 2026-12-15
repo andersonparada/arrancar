@@ -71,8 +71,19 @@ describe('crías por destetar del servidor', () => {
       { ...base, animalId: 'c1', arete: '045' },
       { ...base, animalId: 'c2', arete: null },
     ]);
-    expect(filas.map((fila) => fila.rotulo)).toEqual(['045', 'Cría sin arete']);
+    expect(filas.map((fila) => fila.rotulo)).toEqual(['045', 'Sin arete']);
     expect(filas[0]?.detalle).toBe(`Tocaba destetar el ${formatearFecha('2026-11-28')} (hace 16 días)`);
+  });
+});
+
+describe('rótulo de las crías por destetar', () => {
+  it('nombra a la cría sin arete por su nombre y su madre', () => {
+    const base = { especie: 'bovino', fechaIndicada: '2026-11-28', diasDeAtraso: 16 };
+    const filas = filasPorDestetar([
+      { ...base, animalId: 'c1', arete: null, nombre: 'Manchita', madreArete: '012' },
+      { ...base, animalId: 'c2', arete: null, nombre: null, madreArete: '020' },
+    ]);
+    expect(filas.map((fila) => fila.rotulo)).toEqual(['Manchita · hija de 012', 'Sin arete · hija de 020']);
   });
 });
 

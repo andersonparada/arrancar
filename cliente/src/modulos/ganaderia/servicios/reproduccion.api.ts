@@ -142,6 +142,9 @@ export interface HembraPendiente {
   fechaIndicada: string;
   /** Días desde `fechaIndicada` (negativo en los próximos partos: faltan). */
   diasDeAtraso: number;
+  /** Solo en las crías por destetar. */
+  nombre?: string | null;
+  madreArete?: string | null;
 }
 
 export interface PendientesDeReproduccion {

@@ -108,7 +108,7 @@ describe('pendientes de la reproducción por API', () => {
     expect(ids(cuerpo.porDestetar)).not.toContain(chica.cuerpo.animal.id);
     expect(ids(cuerpo.porDestetar)).not.toContain(destetado.cuerpo.animal.id);
     const fila = cuerpo.porDestetar.find((p: { animalId: string }) => p.animalId === grande.cuerpo.animal.id);
-    expect(fila).toMatchObject({ fechaIndicada: '2025-08-29' });
+    expect(fila).toMatchObject({ fechaIndicada: '2025-08-29', nombre: null, madreArete: null });
   });
 
   it('la otra cuenta no ve esas hembras y sin permiso de ver no entra', async () => {

@@ -1,4 +1,5 @@
 import { and, asc, eq, inArray, isNotNull } from 'drizzle-orm';
+import { alias } from 'drizzle-orm/pg-core';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import { CATEGORIAS_DE_CRIA } from '../../dominio/destete.js';
 import type { CriaEnElHato, HembraConEventos } from '../../aplicacion/dto/pendientes-de-reproduccion.dto.js';
@@ -7,6 +8,17 @@ import { animales } from './animales.tablas.js';
 import { lactancias, partos } from './partos.tablas.js';
 import { diagnosticos, servicios } from './servicios.tablas.js';
 
+const madre = alias(animales, 'madre');
+const columnasDeCria = {
+  id: animales.id,
+  arete: animales.arete,
+  nombre: animales.nombre,
+  madreArete: madre.arete,
+  especie: animales.especie,
+  sexo: animales.sexo,
+  categoria: animales.categoria,
+  fechaDeNacimiento: animales.fechaDeNacimiento,
+};
 const enElHato = and(eq(animales.sexo, 'hembra'), eq(animales.estado, 'en_hato'));
 
 /** Lee en bloque (una consulta por tabla, no por hembra) lo reproductivo de las hembras en el hato; RLS limita las fincas. */
@@ -33,15 +45,9 @@ export class ConsultasDePendientesDeReproduccionDrizzle implements ConsultasDePe
 
   async criasEnElHato(): Promise<CriaEnElHato[]> {
     const filas = await transaccionEnCurso()
-      .select({
-        id: animales.id,
-        arete: animales.arete,
-        especie: animales.especie,
-        sexo: animales.sexo,
-        categoria: animales.categoria,
-        fechaDeNacimiento: animales.fechaDeNacimiento,
-      })
+      .select(columnasDeCria)
       .from(animales)
+      .leftJoin(madre, eq(madre.id, animales.madreId))
       .where(
         and(
           eq(animales.estado, 'en_hato'),

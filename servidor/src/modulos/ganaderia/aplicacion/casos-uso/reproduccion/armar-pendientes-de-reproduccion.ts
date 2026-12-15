@@ -91,6 +91,8 @@ function criasPorDestetar(crias: CriaEnElHato[], hoy: string, dias: ValoresPorEs
           {
             animalId: cria.id,
             arete: cria.arete,
+            nombre: cria.nombre,
+            madreArete: cria.madreArete,
             especie: cria.especie,
             fechaIndicada: toca,
             diasDeAtraso: diasEntre(toca, hoy),

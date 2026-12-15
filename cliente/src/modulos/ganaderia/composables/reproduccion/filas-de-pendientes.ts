@@ -28,7 +28,9 @@ export function textoDeEdad(dias: number): string {
 }
 
 /** Cómo se nombra una cría: su arete o nombre (o «Sin arete») y, si se sabe, de qué madre es. */
-export function rotuloDeCria(cria: Pick<Animal, 'arete' | 'nombre'> & { madreArete?: string | null }): string {
+export function rotuloDeCria(
+  cria: Pick<Animal, 'arete'> & { nombre?: string | null; madreArete?: string | null },
+): string {
   const propio = cria.arete ?? cria.nombre ?? 'Sin arete';
   const nombre = cria.arete && cria.nombre ? ` · ${cria.nombre}` : '';
   const madre = cria.madreArete ? ` · hija de ${cria.madreArete}` : '';
@@ -92,7 +94,7 @@ export function filasDeProximosPartos(hembras: HembraPendiente[]): FilaDePendien
 export function filasPorDestetar(crias: HembraPendiente[]): FilaDePendiente[] {
   return crias.map((cria) => ({
     animalId: cria.animalId,
-    rotulo: cria.arete ?? 'Cría sin arete',
+    rotulo: rotuloDeCria(cria),
     detalle: `Tocaba destetar el ${formatearFecha(cria.fechaIndicada)} (${textoDeDias(cria.diasDeAtraso)})`,
   }));
 }

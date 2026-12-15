@@ -8,6 +8,8 @@ let numero = 0;
 const cria = (nacio: string, cambios: Partial<CriaEnElHato> = {}): CriaEnElHato => ({
   id: `c${++numero}`,
   arete: null,
+  nombre: null,
+  madreArete: null,
   especie: 'bovino',
   sexo: 'hembra',
   categoria: 'ternera',
