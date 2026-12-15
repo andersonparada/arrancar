@@ -1277,7 +1277,7 @@ Pesajes históricos y archivos de básculas: **no** en GA-1 (operación no impor
 | **GAN-AR** (HECHO 2026-12-14, servidor; decisiones abajo, en «GAN-AR hecho») | Archivos: imagen y registro del fierro y documentos de respaldo, **todos** por `DocumentosProtegidos` con `recurso_dueno` (`ganaderia.fierros`, `ganaderia.documentos`; `buscarImagen` exige dueño nulo, así que la imagen del fierro va como documento y se sirve solo por la ruta del módulo). La descarga autoriza por la fila dueña dentro de la unidad de trabajo, con la RLS de §5 (documento → baja → animal → finca), y exige el `.ver` del dueño. PDF por qpdf (JavaScript, incrustados, acciones); fotos por `OptimizadorSharp` (WebP sin EXIF ni GPS); `limitarSubidas`, tope de tamaño y de páginas, auditoría `quitar`. Corrige `enviar-documento.ts`: `filename*` con RFC 5987, y mantiene `X-Content-Type-Options: nosniff` y una CSP `sandbox` en la descarga | backend | GAN-1, GAN-9 | revisión de `seguridad` |
 | GAN-ARc | Subir y ver los archivos | frontend | GAN-AR | — |
 | **GAN-12** (HECHO 2026-12-14) | Conteo físico: `conteos`, `lineas_de_conteo`, `animales_contados`, actividad `conteo` en la jornada, cerrar con la foto del sistema, faltante a baja **+ §22.4**. Migraciones `ganaderia/0019_gan12_conteos` y `0020_gan12_foto_del_hato`; decisiones y pendientes al final («GAN-12 hecho») | backend | GAN-9 | — |
-| GAN-12c | Pantalla Conteo y Manga de conteo | frontend | GAN-12, GAN-9c | — |
+| **GAN-12c** (HECHO 2026-12-14) | Pantalla Conteo y Manga de conteo (por arete). Ver «GAN-12c hecho» | frontend | GAN-12, GAN-9c | — |
 | **GAN-11** | Reportes de §13 (consultas y exportar; precios quitados por el servidor; límite de solicitudes); respuesta a `empresas.revisar_cierre_de_carga` **+ §22.4** | backend | GAN-9, GAN-8, GAN-6, GAN-12 | — |
 | GAN-11c | Pantallas de reportes | frontend | GAN-11 | — |
 | GAN-QA | Punta a punta en el celular: inventario inicial por Excel → lote de levante → Manga de pesaje (50 animales) → palpación → parto con cría → aretear → vacunación con retiro → venta bloqueada por retiro y forzada → ordeño con descarte → muerte sin soporte → conteo con faltante → cierre al 30-06 y anulación rechazada → reportes; usuario con una sola finca | pruebas-qa | todo lo anterior | — |
@@ -2167,6 +2167,36 @@ Conteo físico (§3.12, §5.22, §22.4), servidor:
 ### GAN-12c, corrección de la revisión (2026-12-14)
 
 En un conteo por potrero, la lista de faltantes y la confirmación del faltante como baja se limitan a los animales de los potreros contados (`faltantesDelConteo` filtra por `parcelaId`), igual que la foto del sistema. Un conteo de toda la finca (alguna línea sin potrero) sigue cubriendo la finca entera.
+
+## GAN-12c hecho (2026-12-14, cliente)
+
+- **Pantallas (Operación, sin Excel).** `Conteo` (`/ganaderia/conteos`, permiso `.ver`): lista con filtros (finca, estado, fechas), «Abrir un
+  conteo» en ventana (finca, fecha de hoy, responsable = el usuario, observaciones; con una sola finca queda elegida) que lleva
+  directo a la ficha. Ficha (`/ganaderia/conteos/:id`): con el conteo **abierto**, lo contado por corte en filas (potrero si se cuenta
+  por potrero, especie si hay más de una habilitada, categoría, de quién es, cabezas), con «Contar por potrero», total y «Guardar lo
+  contado»; con el conteo **cerrado**, cada corte con lo contado, lo del sistema y la diferencia (faltan/sobran primero) y una
+  frase de resumen; los **animales que no se vieron** con «Dar de baja» (extravío o robo, con la fecha del conteo; pide
+  `ganaderia.bajas.crear`). Cada fila de corte es una tarjeta, sin desplazamiento horizontal en el celular.
+- **Manga de conteo** (`/ganaderia/conteos/:id/manga`, `.crear`): se escribe el arete o DIIO y Intro. Solo un arete exacto cuenta solo;
+  con parecidos se toca el correcto (en un conteo no se adivina). Busca solo en el hato de la finca del conteo. Cada toque va al
+  servidor (`PUT /:id/animales/:animalId`, idempotente); «Deshacer» lo quita. Repetir un arete avisa «ya estaba contado».
+  «Terminar la manga» arma las cuentas por categoría con lo visto (con «Separar por potrero» opcional) y las guarda; así el
+  conteo ya se puede cerrar y los animales no vistos salen como faltantes.
+- **Cerrar** pide confirmar con un resumen («N cabezas en M cortes… ya no se podrá cambiar, solo anular… no da de alta ni de baja por
+  sí solo») y queda deshabilitado, con la instrucción, mientras haya cambios sin guardar o no haya nada contado. **Anular** pide el
+  motivo (ventana común de anulación) y avisa que las bajas por faltantes no se deshacen solas.
+- **Decisiones de interfaz.** (1) Los errores de las filas solo se ven después de intentar guardar. (2) Un mismo corte en dos filas se
+  avisa en pantalla antes de que el servidor lo rechace. (3) Acciones por permiso (`v-permiso`) y por estado del conteo; las reglas de
+  fondo (cierre de Ganadería, fecha futura) las dice el servidor. (4) Sin lógica de negocio en el cliente: la diferencia, la foto y los
+  faltantes vienen del servidor. (5) Lógica pura con pruebas: `edicion-de-conteo`, `edicion-de-lineas`, `edicion-de-faltante`,
+  `manga-de-conteo`, `textos-de-conteos`.
+- **Pendiente.** (1) Los animales vistos de una sesión anterior no se pueden listar (el servidor solo devuelve cuántos): si se recarga la
+  Manga a la mitad, al terminar no se pueden armar las cuentas solas y se manda a la ficha a escribirlas; una ruta de lectura de
+  `animales_contados` (o guardar los vistos en el dispositivo) lo resolvería. (2) El conteo no se liga a una jornada de actividad
+  `conteo` desde la pantalla (`jornadaId` va nulo). (3) Los sobrantes (animal que no está en el sistema) se dan de alta a mano desde
+  Hato; no hay botón desde el conteo. (4) Reporte «Conteo contra el sistema» y su impresión: GAN-11. (5) Pruebas de componentes y de
+  navegador (solo hay pruebas de la lógica pura). (6) Contar por lote queda para GAN-E1. (7) El enlace al conteo desde Pendientes («conteo
+  abierto») no se agregó.
 
 ## GAN-9c hecho (2026-12-14, cliente)
 

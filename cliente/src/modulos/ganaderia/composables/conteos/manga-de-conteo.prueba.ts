@@ -1,0 +1,63 @@
+import { describe, expect, it } from 'vitest';
+import {
+  animalExacto,
+  avisoDeAnotado,
+  lineasDeLosVistos,
+  sePuedenArmarLasCuentas,
+  type AnimalVisto,
+} from './manga-de-conteo';
+
+const animal = (id: string, categoria: string, parcelaId: string | null = null): AnimalVisto => ({
+  id,
+  arete: id,
+  diio: null,
+  nombre: null,
+  especie: 'bovino',
+  categoria,
+  propiedad: 'propio',
+  parcelaId,
+});
+
+describe('manga de conteo', () => {
+  it('agrupa los vistos por categoría en toda la finca', () => {
+    const lineas = lineasDeLosVistos(
+      [animal('1', 'vaca', 'p1'), animal('2', 'vaca', 'p2'), animal('3', 'novilla')],
+      false,
+    );
+    expect(lineas).toEqual([
+      { parcelaId: null, especie: 'bovino', categoria: 'novilla', propiedad: 'propio', cabezasContadas: 1 },
+      { parcelaId: null, especie: 'bovino', categoria: 'vaca', propiedad: 'propio', cabezasContadas: 2 },
+    ]);
+  });
+
+  it('separa por potrero cuando se pide', () => {
+    const lineas = lineasDeLosVistos(
+      [animal('1', 'vaca', 'p1'), animal('2', 'vaca', 'p2'), animal('3', 'vaca', 'p1')],
+      true,
+    );
+    expect(lineas.map((l) => [l.parcelaId, l.cabezasContadas])).toEqual([
+      ['p1', 2],
+      ['p2', 1],
+    ]);
+  });
+
+  it('solo arma las cuentas si todo lo anotado es de esta sesión', () => {
+    expect(sePuedenArmarLasCuentas(5, 5)).toBe(true);
+    expect(sePuedenArmarLasCuentas(5, 9)).toBe(false);
+    expect(sePuedenArmarLasCuentas(0, 0)).toBe(false);
+  });
+
+  it('avisa si el animal ya estaba contado', () => {
+    expect(avisoDeAnotado('0123', false, 4)).toBe('0123 contado. Van 4.');
+    expect(avisoDeAnotado('0123', true, 4)).toContain('ya estaba contado');
+  });
+
+  it('solo elige solo un arete exacto, nunca un parecido', () => {
+    const a = animal('123', 'vaca');
+    const b = animal('12', 'vaca');
+    expect(animalExacto([a, b], '12')).toBe(b);
+    expect(animalExacto([a], '12')).toBeNull();
+    expect(animalExacto([a, b], ' ')).toBeNull();
+    expect(animalExacto([a, { ...a, id: 'x' }], '123')).toBeNull();
+  });
+});
