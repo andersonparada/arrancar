@@ -40,11 +40,16 @@ export interface DocumentosDeRespaldo {
   /** Si el dueño existe y el operador lo ve. */
   existeElDueno(dueno: DuenoDeDocumento): Promise<boolean>;
   delDueno(dueno: DuenoDeDocumento): Promise<DocumentoDeRespaldoDto[]>;
-  /** El documento y su dueño, si el operador lo ve. */
-  buscar(documentoId: string): Promise<{ documento: DocumentoDeRespaldoDto; dueno: DuenoDeDocumento } | null>;
+  /** El documento y su dueño, si el operador lo ve; con `bloqueando`, la fila queda bloqueada hasta el final de la transacción. */
+  buscar(
+    documentoId: string,
+    bloqueando?: boolean,
+  ): Promise<{ documento: DocumentoDeRespaldoDto; dueno: DuenoDeDocumento } | null>;
   agregar(
     dueno: DuenoDeDocumento,
     datos: Omit<DocumentoDeRespaldoDto, 'id' | 'archivoId'>,
   ): Promise<DocumentoDeRespaldoDto>;
+  /** Deja el archivo nuevo en el documento (el anterior ya no se usa). */
+  ponerArchivo(documentoId: string, archivoId: string): Promise<void>;
   quitar(documentoId: string): Promise<void>;
 }

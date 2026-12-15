@@ -1,4 +1,5 @@
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
+import { limitarSubidas } from '../../core/archivos/http/limite-de-subidas.js';
 import { proteger } from '../../core/compartido/http/guardias.js';
 import { rutasDeIntercambio, type OpcionesDeIntercambio } from '../../core/intercambio/http/rutas-de-intercambio.js';
 import type { FierrosControlador } from './fierros.controlador.js';
@@ -35,6 +36,22 @@ function rutasDeEscritura(app: Aplicacion, controlador: FierrosControlador) {
   app.delete(`${RUTA}/:fierroId`, { schema: conId, preHandler: eliminar, handler: controlador.eliminar });
 }
 
+/** La imagen y el documento del registro: se suben y se quitan con `fierros.editar` y se abren con `ver`. */
+function rutasDeArchivos(app: Aplicacion, controlador: FierrosControlador) {
+  const editar = proteger({ permiso: 'ganaderia.fierros.editar' });
+  const ver = proteger({ permiso: 'ganaderia.fierros.ver' });
+  for (const cual of ['imagen', 'documento'] as const) {
+    const ruta = `${RUTA}/:fierroId/${cual}`;
+    app.post(ruta, {
+      schema: { ...conId, consumes: ['multipart/form-data'] },
+      preHandler: [editar, limitarSubidas(app)],
+      handler: controlador.subirArchivo(cual),
+    });
+    app.get(ruta, { schema: conId, preHandler: ver, handler: controlador.abrirArchivo(cual) });
+    app.delete(ruta, { schema: conId, preHandler: editar, handler: controlador.quitarArchivo(cual) });
+  }
+}
+
 export function rutasFierros(
   controlador: FierrosControlador,
   intercambio: OpcionesDeIntercambio['intercambio'],
@@ -45,6 +62,7 @@ export function rutasFierros(
     app.get(RUTA, { schema: { tags: etiquetas }, preHandler: ver, handler: controlador.listar });
     app.get(`${RUTA}/:fierroId`, { schema: conId, preHandler: ver, handler: controlador.obtener });
     rutasDeEscritura(app, controlador);
+    rutasDeArchivos(app, controlador);
     rutasDeIntercambio(app, { ...EN_EXCEL, intercambio });
   };
 }

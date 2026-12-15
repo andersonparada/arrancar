@@ -17,6 +17,10 @@ export class FierrosEnMemoria implements RepositorioFierros, ConsultasFierros {
     return this.registros.get(id.valor) ?? null;
   }
 
+  async buscarBloqueando(id: FierroId): Promise<Fierro | null> {
+    return this.buscar(id);
+  }
+
   async agregar(fierro: Fierro): Promise<void> {
     this.registros.set(fierro.id.valor, fierro);
   }
