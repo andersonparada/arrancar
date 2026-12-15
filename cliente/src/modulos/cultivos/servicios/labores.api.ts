@@ -99,10 +99,18 @@ export interface CostoDelCiclo {
   esReversa: boolean;
 }
 
+/** Una recomendación sobre el costo (p. ej. la renta en especie que falta devengar). */
+export interface AvisoDeCostos {
+  codigo: string;
+  mensaje: string;
+}
+
 export interface CostosDelCiclo {
   cicloId: string;
   costoReal: string;
   filas: CostoDelCiclo[];
+  /** Solo para quien ve los contratos de Parcelas. */
+  avisos?: AvisoDeCostos[];
 }
 
 const RUTA = '/cultivos/labores';

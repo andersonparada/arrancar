@@ -1,0 +1,116 @@
+import { describe, expect, it } from 'vitest';
+import {
+  accionesDeLaPlanilla,
+  aprobacionCerrada,
+  conLaSugerencia,
+  datosDeAprobacion,
+  datosDePlanillaNueva,
+  motivosPedidos,
+  planillaNuevaCerrada,
+  problemasDeAnulacion,
+  problemasDeAprobacion,
+  problemasDePlanillaNueva,
+} from './edicion-de-planilla';
+
+describe('accionesDeLaPlanilla', () => {
+  it('un borrador se calcula, se descarta y recibe novedades; no se aprueba', () => {
+    const acciones = accionesDeLaPlanilla({ estado: 'borrador', tipo: 'ordinaria' });
+    expect(acciones).toMatchObject({ calcular: true, descartar: true, capturarNovedades: true, aprobar: false });
+  });
+
+  it('una calculada se aprueba, se recalcula, vuelve a borrador y admite ajustes; ya no recibe novedades', () => {
+    const acciones = accionesDeLaPlanilla({ estado: 'calculada', tipo: 'ordinaria' });
+    expect(acciones).toMatchObject({ aprobar: true, volverABorrador: true, ajustarLineas: true, calcular: true });
+    expect(acciones.capturarNovedades).toBe(false);
+  });
+
+  it('una aprobada se anula y admite complementaria solo si es ordinaria', () => {
+    expect(accionesDeLaPlanilla({ estado: 'aprobada', tipo: 'ordinaria' })).toMatchObject({
+      anular: true,
+      complementaria: true,
+      calcular: false,
+    });
+    expect(accionesDeLaPlanilla({ estado: 'aprobada', tipo: 'complementaria' }).complementaria).toBe(false);
+  });
+
+  it('una pagada admite complementaria pero no se anula desde aquí; una anulada no hace nada', () => {
+    expect(accionesDeLaPlanilla({ estado: 'pagada', tipo: 'ordinaria' })).toMatchObject({
+      complementaria: true,
+      anular: false,
+    });
+    const anulada = accionesDeLaPlanilla({ estado: 'anulada', tipo: 'ordinaria' });
+    expect(Object.values(anulada).some(Boolean)).toBe(false);
+  });
+});
+
+describe('planilla nueva', () => {
+  it('pide grupo y período, y que no termine antes de empezar', () => {
+    expect(Object.keys(problemasDePlanillaNueva(planillaNuevaCerrada()))).toEqual(['grupoDePagoId', 'desde', 'hasta']);
+    const alReves = { ...planillaNuevaCerrada(), grupoDePagoId: 'g', desde: '2026-12-10', hasta: '2026-12-01' };
+    expect(problemasDePlanillaNueva(alReves).hasta).toMatch(/antes de empezar/);
+  });
+
+  it('toma las fechas sugeridas y manda vacías como nulas', () => {
+    const sugerida = conLaSugerencia(
+      { ...planillaNuevaCerrada(), grupoDePagoId: 'g' },
+      {
+        grupoDePagoId: 'g',
+        desde: '2026-12-01',
+        hasta: '2026-12-15',
+        fechaDePago: '2026-12-15',
+        mesDeSeguridadSocial: '2026-12-01',
+      },
+    );
+    expect(datosDePlanillaNueva(sugerida)).toEqual({
+      grupoDePagoId: 'g',
+      desde: '2026-12-01',
+      hasta: '2026-12-15',
+      fechaDePago: '2026-12-15',
+      mesDeSeguridadSocial: '2026-12-01',
+    });
+    expect(datosDePlanillaNueva({ ...sugerida, fechaDePago: '' }).fechaDePago).toBeNull();
+  });
+});
+
+describe('aprobación', () => {
+  const ficha = (bajo: number, sinDocumento: number, exige = true) => ({
+    planillaId: 'p',
+    desde: null,
+    cambios: [],
+    recibosBajoElMinimo: bajo,
+    recibosSinDocumentoExcedido: sinDocumento,
+    exigeMotivoBajoMinimo: exige,
+    exigeMotivoSinDocumento: exige,
+  });
+
+  it('pide solo los motivos que la ficha encontró', () => {
+    expect(motivosPedidos(ficha(0, 0))).toEqual({ bajoMinimo: false, sinDocumento: false });
+    expect(motivosPedidos(ficha(2, 0))).toEqual({ bajoMinimo: true, sinDocumento: false });
+    expect(motivosPedidos(ficha(2, 3, false))).toEqual({ bajoMinimo: false, sinDocumento: false });
+    expect(motivosPedidos(null)).toEqual({ bajoMinimo: false, sinDocumento: false });
+  });
+
+  it('el motivo pedido necesita 10 letras; el no pedido no se revisa ni se manda', () => {
+    const edicion = { ...aprobacionCerrada(), motivoBajoMinimo: 'corto', motivoSinDocumento: 'x' };
+    const pedidos = { bajoMinimo: true, sinDocumento: false };
+    expect(Object.keys(problemasDeAprobacion(edicion, pedidos))).toEqual(['motivoBajoMinimo']);
+    const completa = { ...edicion, motivoBajoMinimo: '  Trabaja medio tiempo  ' };
+    expect(problemasDeAprobacion(completa, pedidos)).toEqual({});
+    expect(datosDeAprobacion(completa, pedidos)).toEqual({
+      motivoBajoMinimo: 'Trabaja medio tiempo',
+      motivoSinDocumento: null,
+    });
+  });
+
+  it('el motivo de más de 300 letras se rechaza', () => {
+    const edicion = { ...aprobacionCerrada(), motivoSinDocumento: 'a'.repeat(301) };
+    expect(problemasDeAprobacion(edicion, { bajoMinimo: false, sinDocumento: true }).motivoSinDocumento).toMatch(/300/);
+  });
+});
+
+describe('anulación', () => {
+  it('exige el motivo', () => {
+    expect(problemasDeAnulacion({ abierta: true, motivo: '  ', fecha: '' }).motivo).toBeDefined();
+    expect(problemasDeAnulacion({ abierta: true, motivo: 'Error en el período', fecha: '' })).toEqual({});
+  });
+});

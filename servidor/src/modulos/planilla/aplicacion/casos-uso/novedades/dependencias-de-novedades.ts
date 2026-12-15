@@ -3,6 +3,7 @@ import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/erro
 import type { UnidadDeTrabajo } from '../../../../core/compartido/aplicacion/unidad-de-trabajo.js';
 import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
 import type { Novedad } from '../../../dominio/novedad.js';
+import type { RegistroDeOperaciones } from '../../puertos/registro-de-operaciones.js';
 import type { LectorDeCifras } from '../../lector-de-cifras.js';
 import type { ConsultasDeNovedades, RepositorioDeNovedades } from '../../puertos/puertos-de-novedades.js';
 import type { RegistroDeIntervinientes, RepositorioDePlanillas } from '../../puertos/puertos-de-planillas.js';
@@ -16,6 +17,8 @@ export interface DependenciasDeNovedades {
   planillas: RepositorioDePlanillas;
   intervinientes: RegistroDeIntervinientes;
   cifras: Pick<LectorDeCifras, 'parametro'>;
+  /** Guarda lo respondido con cada clave de idempotencia (el lote del celular). */
+  operaciones: RegistroDeOperaciones;
 }
 
 export const RECURSO_DE_NOVEDADES = 'planilla.novedades';

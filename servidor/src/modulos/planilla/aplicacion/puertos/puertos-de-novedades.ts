@@ -1,4 +1,4 @@
-import type { Jornada } from '../../dominio/datos-de-puesto.js';
+import type { Jornada, TipoDePago } from '../../dominio/datos-de-puesto.js';
 import type { Novedad, NovedadId } from '../../dominio/novedad.js';
 import type { ConceptoDeNovedad } from '../../dominio/reglas-de-novedad.js';
 import type { FiltroDeNovedades, NovedadDto } from '../dto/novedad.dto.js';
@@ -17,6 +17,7 @@ export interface CondicionDeLaFecha {
   grupoDePagoId: string;
   jornada: Jornada;
   horasSemanales: string | null;
+  tipoDePago: TipoDePago;
 }
 
 /** Lo ya registrado de una persona en una fecha, en centésimas de día y de hora (novedades vigentes). */

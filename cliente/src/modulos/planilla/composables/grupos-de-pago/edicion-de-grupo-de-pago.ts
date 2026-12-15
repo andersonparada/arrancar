@@ -4,7 +4,7 @@ import type { DatosGrupoDePago, GrupoDePago } from '../../servicios/grupos-de-pa
 export const OPCIONES_DE_PERIODICIDAD = {
   mensual: 'Mensual',
   quincenal: 'Quincenal',
-  catorcenal: 'Catorcenal',
+  catorcenal: 'Catorcenal (cada 14 días)',
   semanal: 'Semanal',
 };
 
@@ -16,6 +16,8 @@ export interface EdicionDeGrupoDePago {
   nombre: string;
   periodicidad: 'mensual' | 'quincenal' | 'catorcenal' | 'semanal';
   fechaAncla: string;
+  /** Si se elige, el grupo solo admite condiciones de esa localidad. */
+  localidadId: string | null;
   activo: boolean;
 }
 
@@ -24,6 +26,7 @@ const GRUPO_DE_PAGO_NUEVO: Omit<EdicionDeGrupoDePago, 'abierta' | 'id'> = {
   nombre: '',
   periodicidad: 'mensual',
   fechaAncla: '',
+  localidadId: null,
   activo: true,
 };
 
@@ -37,15 +40,17 @@ export function edicionDe(grupoDePago?: GrupoDePago): EdicionDeGrupoDePago {
     nombre: textoDeEdicion(grupoDePago.nombre),
     periodicidad: grupoDePago.periodicidad,
     fechaAncla: textoDeEdicion(grupoDePago.fechaAncla),
+    localidadId: grupoDePago.localidadId,
     activo: grupoDePago.activo,
   };
 }
 
-/** Lo que se manda al servidor: lo vacío como `null` y los números como números. */
+/** Lo que se manda al servidor. */
 export const datosDeGrupoDePago = (edicion: EdicionDeGrupoDePago): DatosGrupoDePago => ({
   codigo: edicion.codigo,
   nombre: edicion.nombre,
   periodicidad: edicion.periodicidad,
   fechaAncla: edicion.fechaAncla,
+  localidadId: edicion.localidadId,
   activo: edicion.activo,
 });

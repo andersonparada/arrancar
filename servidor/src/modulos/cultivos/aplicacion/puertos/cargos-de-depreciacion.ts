@@ -3,6 +3,9 @@ import type { CargoDeDepreciacion, CargoId } from '../../dominio/cargo-de-deprec
 import type { CargoDto, FiltrosDeCargos } from '../dto/cargo-de-depreciacion.dto.js';
 import type { ReferenciasDeAsignaciones } from './asignaciones.js';
 
+/** Cómo se toma el candado de los cargos de un mes: la carga lo comparte; quien reabre lo toma solo. */
+export type ModoDeCandadoDelMes = 'compartido' | 'exclusivo';
+
 /** Guarda y recupera los cargos por depreciación. La seguridad por empresa y localidad (RLS) limita lo que se ve. */
 export interface RepositorioDeCargos {
   /** El cargo con su fila bloqueada hasta el fin de la transacción. */
@@ -10,6 +13,8 @@ export interface RepositorioDeCargos {
   agregar(cargo: CargoDeDepreciacion): Promise<void>;
   /** Guarda la anulación (lo único que cambia de un cargo registrado). */
   guardarAnulacion(cargo: CargoDeDepreciacion): Promise<void>;
+  /** Toma el candado de los cargos del mes de la empresa hasta el fin de la transacción (ver `CargosVigentesDelMes`). */
+  bloquearMes(mes: string, modo: ModoDeCandadoDelMes): Promise<void>;
   /** Toma el candado del activo hasta el fin de la transacción: dos cargos a la vez no pasan de su depreciación. */
   bloquearActivo(activoFijoId: string): Promise<void>;
   /** Lo cargado en vigente del activo en el mes, a cualquier destino, en centavos. */

@@ -218,10 +218,11 @@ declare module '../eventos/bus-eventos.js' {
       totalFiscalCentavos: number;
       regimenIsr: string | null;
     };
-    /** Se reabrió un mes: quien contabilizó sus cuotas debe revertirlas. */
+    /** Se reabrió un mes: quien contabilizó sus cuotas debe revertirlas. Lleva el motivo de la reapertura. */
     'activos-fijos.depreciacion_reabierta': {
       empresaId: string;
       periodo: string;
+      motivo: string;
       totalContableCentavos: number;
       totalFiscalCentavos: number;
     };

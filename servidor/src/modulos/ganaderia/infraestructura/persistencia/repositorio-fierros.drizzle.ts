@@ -12,6 +12,11 @@ export class RepositorioFierrosDrizzle implements RepositorioFierros {
     return fila ? mapeadorDeFierro.aEntidad(fila) : null;
   }
 
+  async buscarBloqueando(id: FierroId): Promise<Fierro | null> {
+    const [fila] = await transaccionEnCurso().select().from(fierros).where(eq(fierros.id, id.valor)).for('update');
+    return fila ? mapeadorDeFierro.aEntidad(fila) : null;
+  }
+
   async agregar(fierro: Fierro): Promise<void> {
     await transaccionEnCurso().insert(fierros).values(mapeadorDeFierro.aFila(fierro));
   }

@@ -1,0 +1,104 @@
+import type { EstadoDeRegistro } from '../../dominio/tipos-de-salida.js';
+import type { SolicitudDeAltaDeAnimal } from './solicitudes-de-animal.dto.js';
+import type { DocumentoDeRespaldoDto } from './documento-de-respaldo.dto.js';
+
+/** Un aviso que no impide guardar. */
+export interface AvisoDeSalida {
+  codigo: string;
+  mensaje: string;
+}
+
+/**
+ * Una compra de ganado tal como la ve la lista. Sin el permiso de ver compras con precios, el servidor quita
+ * `precioTotal`, `precioIncluyeIva` y `moneda` (`diseno-ganaderia.md` §11.1).
+ */
+export interface CompraDto {
+  id: string;
+  numero: number;
+  anioDeNumero: number;
+  fecha: string;
+  localidadId: string;
+  proveedorId: string | null;
+  proveedor: string;
+  cabezas: number;
+  pesoTotalKg: string | null;
+  precioTotal?: string | null;
+  moneda?: string | null;
+  precioIncluyeIva?: boolean | null;
+  guiaDeMovilizacion: string | null;
+  fechaDeLaGuia: string | null;
+  estado: EstadoDeRegistro;
+  anuladoEn: string | null;
+  motivoDeAnulacion: string | null;
+  observaciones: string | null;
+  /** Cuántas líneas del libro de compras la alimentan. */
+  lineasDelLibro: number;
+}
+
+export interface LineaDeCompraDto {
+  id: string;
+  lineaDeDocumentoId: string;
+  documentoDeCompraId: string;
+}
+
+export interface AnimalDeCompraDto {
+  id: string;
+  arete: string | null;
+  categoria: string;
+  estado: string;
+}
+
+export interface FichaDeCompraDto extends CompraDto {
+  animales: AnimalDeCompraDto[];
+  lineas: LineaDeCompraDto[];
+  documentos: DocumentoDeRespaldoDto[];
+}
+
+/** Un animal que entra por la compra: la finca, la fecha de alta, el origen y la propiedad los pone la compra. */
+export type SolicitudDeAnimalComprado = Omit<
+  SolicitudDeAltaDeAnimal,
+  'origen' | 'fechaDeAlta' | 'localidadId' | 'propiedad' | 'propietarioId' | 'propietario' | 'porcentajePropio'
+>;
+
+export interface LineaDelLibroSolicitada {
+  lineaDeDocumentoId: string;
+  documentoDeCompraId: string;
+}
+
+export interface SolicitudDeCompra {
+  fecha: string;
+  localidadId: string;
+  proveedorId: string | null;
+  /** El nombre del vendedor sin registrar; con `proveedorId` se ignora (el nombre sale del tercero). */
+  proveedor: string | null;
+  pesoTotalKg: string | null;
+  precioTotal: string | null;
+  moneda: string | null;
+  precioIncluyeIva: boolean | null;
+  guiaDeMovilizacion: string | null;
+  fechaDeLaGuia: string | null;
+  observaciones: string | null;
+  animales: SolicitudDeAnimalComprado[];
+  lineasDelLibro: LineaDelLibroSolicitada[];
+}
+
+export interface SolicitudDeLineasDeCompra {
+  lineas: LineaDelLibroSolicitada[];
+}
+
+export interface SolicitudDeAnulacion {
+  motivo: string;
+}
+
+/** Lo que responde registrar una compra: la compra y lo que conviene avisar. */
+export interface ResultadoDeCompra {
+  compra: FichaDeCompraDto;
+  avisos: AvisoDeSalida[];
+}
+
+export interface FiltroDeCompras {
+  localidadId?: string;
+  estado?: EstadoDeRegistro;
+  desde?: string;
+  hasta?: string;
+}

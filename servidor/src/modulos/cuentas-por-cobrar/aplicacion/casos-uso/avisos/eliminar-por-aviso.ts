@@ -14,7 +14,7 @@ interface Dependencias {
 export interface AvisoDeEliminacion {
   /** El id del documento en Libro de ventas. */
   documentoId: string;
-  destino: string;
+  destino: string | null;
 }
 
 /**

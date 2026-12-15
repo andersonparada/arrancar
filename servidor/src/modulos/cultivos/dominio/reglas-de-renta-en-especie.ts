@@ -29,10 +29,14 @@ function exigirContratoEnEspecie(contrato: ContratoDeRenta, mes: string): void {
     throw new ContratoSinRentaEnEspecie('no estaba vigente en ese mes');
 }
 
-/** El último día en que rigió: el menor entre su fin pactado y su terminación anticipada. */
+/**
+ * El último día en que rigió, con la regla de Parcelas: la terminación anticipada manda; sin ella, la prórroga automática
+ * deja el contrato rigiendo mientras esté vigente (sin fin) y, si no, rige su fin pactado.
+ */
 function finEfectivo(contrato: ContratoDeRenta): string {
-  const fechas = [contrato.fechaDeFin, contrato.fechaDeTerminacion].filter((f): f is string => f !== null);
-  return fechas.length === 0 ? '9999-12-31' : fechas.sort()[0]!;
+  if (contrato.fechaDeTerminacion !== null) return contrato.fechaDeTerminacion;
+  if (contrato.prorrogaAutomatica) return '9999-12-31';
+  return contrato.fechaDeFin ?? '9999-12-31';
 }
 
 /**
@@ -61,7 +65,8 @@ export function exigirParcelaDelContrato(contrato: ContratoDeRenta, parcelasQueQ
 
 /**
  * Con renta en cantidad, lo devengado en el período de su periodicidad (mensual, anual, por cosecha…) entre todos los destinos (ciclos y bolsa) más lo nuevo no pasa de lo que
- * el contrato pacta por período. El porcentaje y `por_cosecha` no tienen tope: dependen de la cosecha (decisión provisional hasta que el contador defina el tope por ciclo). `yaDevengada` es la suma del período (`periodoDeRenta`).
+ * el contrato pacta por período. El porcentaje y `por_cosecha` no se topan por mes: dependen de la cosecha y tienen su tope
+ * propio (`reglas-de-renta-por-cosecha.ts`). `yaDevengada` es la suma del período (`periodoDeRenta`).
  * @throws RentaExcedeLoPactado si se pasa.
  */
 export function exigirDentroDeLoPactado(

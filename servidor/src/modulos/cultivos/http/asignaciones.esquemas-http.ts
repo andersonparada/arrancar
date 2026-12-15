@@ -41,6 +41,7 @@ export const esquemaRentaEnEspecie = z
     cantidad: decimalObligatorio(4),
     articuloId: idObligatorio(),
     valorUnitario: decimalObligatorio(6),
+    confirmarArticuloDistinto: z.boolean().default(false),
     observaciones: textoOpcional(300),
   })
   .refine((renta) => renta.cicloId !== null || renta.localidadId !== null, {

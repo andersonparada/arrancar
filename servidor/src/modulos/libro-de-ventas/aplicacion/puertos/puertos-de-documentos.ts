@@ -141,11 +141,11 @@ export interface DestinosDeVenta {
   ): Promise<string[]>;
   avisarPorAnular(
     operador: Operador,
-    aviso: { documentoId: string; destino: DestinoDeDocumentoDeVenta; motivo: string },
+    aviso: { documentoId: string; destino: DestinoDeDocumentoDeVenta | null; motivo: string },
   ): Promise<void>;
   avisarPorEliminar(
     operador: Operador,
-    aviso: { documentoId: string; destino: DestinoDeDocumentoDeVenta },
+    aviso: { documentoId: string; destino: DestinoDeDocumentoDeVenta | null },
   ): Promise<void>;
   /** Antes de anular una retención: la cartera lanza su error si ya la aplicó a un cobro. */
   avisarRetencionPorAnular(

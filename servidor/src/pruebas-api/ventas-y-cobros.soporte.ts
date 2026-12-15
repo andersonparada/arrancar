@@ -91,11 +91,15 @@ async function mediosDePago(cuenta: CuentaDePrueba): Promise<EscenarioDeVentas['
  * Deja listo todo lo que una venta necesita: la caja encendida, una caja con su turno abierto y asignada al vendedor y
  * al encargado, y una forma de control con su numeración general `CV`.
  */
-export async function prepararVentas(entorno: EntornoApi, nombre: string): Promise<EscenarioDeVentas> {
+export async function prepararVentas(
+  entorno: EntornoApi,
+  nombre: string,
+  modulos: string[] = ['terceros', 'cuentas-por-cobrar'],
+): Promise<EscenarioDeVentas> {
   const cuenta = await darDeAltaCuenta(entorno, {
     nombre,
     usuario: `propietario${nombre.toLowerCase().replace(/[^a-z]/g, '')}`,
-    modulos: ['terceros', 'cuentas-por-cobrar'],
+    modulos,
   });
   await comoPropietario(`update cuentas_por_cobrar.funciones_de_empresa set caja = true where empresa_id = $1`, [
     cuenta.empresaId,

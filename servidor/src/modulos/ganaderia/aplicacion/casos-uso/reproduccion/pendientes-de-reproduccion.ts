@@ -17,7 +17,7 @@ export class PendientesDeReproduccion {
   constructor(private readonly dependencias: DependenciasDePendientesDeReproduccion) {}
 
   /**
-   * Las hembras del hato (de las fincas que el operador ve) a las que toca palpar o secar, y los próximos partos,
+   * Las hembras del hato (de las fincas que el operador ve) a las que toca palpar o secar, los próximos partos y las crías a las que ya toca el destete,
    * según los días configurados por especie.
    */
   ejecutar(operador: Operador): Promise<PendientesDeReproduccionDto> {
@@ -27,8 +27,10 @@ export class PendientesDeReproduccion {
       const parametros = {
         diasParaDiagnostico: await configuracion.parametro(operador, 'diasParaDiagnostico'),
         diasAntesDelPartoParaSecar: await configuracion.parametro(operador, 'diasAntesDelPartoParaSecar'),
+        diasDeDestete: await configuracion.parametro(operador, 'diasDeDestete'),
       };
-      return armarPendientesDeReproduccion({ hembras, hoy: await reloj.hoy(operador) }, parametros);
+      const crias = await consultasDePendientes.criasEnElHato();
+      return armarPendientesDeReproduccion({ hembras, crias, hoy: await reloj.hoy(operador) }, parametros);
     });
   }
 }

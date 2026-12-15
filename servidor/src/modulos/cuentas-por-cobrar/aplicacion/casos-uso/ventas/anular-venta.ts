@@ -164,7 +164,8 @@ export class AnularVenta extends CasoDeUsoConFuncion<SolicitudDeAnulacion, Venta
     { operador, venta, anterior }: { operador: Operador; venta: VentaParaAnular; anterior: VentaDto },
     { motivo, hoy, autorizacionId }: { motivo: string; hoy: string; autorizacionId: string },
   ): Promise<void> {
-    const { ventas, auditoria, publicadorDeEventos } = this.dependencias;
+    const { ventas, auditoria, publicadorDeEventos, avisos } = this.dependencias;
+    await avisos.avisarPorAnular(operador, venta.id);
     await ventas.anular(venta.id, { anuladoPor: operador.usuarioId, motivo, fechaDeAnulacion: hoy, autorizacionId });
     await auditoria.registrar({ recurso: RECURSO_DE_VENTAS, registroId: venta.id, accion: 'anular', motivo, anterior });
     await publicadorDeEventos.publicar([eventoDeAnulacion({ operador, venta, hoy })]);

@@ -16,9 +16,13 @@ export interface ContratoDeRenta {
   producto: string | null;
   unidadDeEspecie: string | null;
   cantidadPorPeriodo: string | null;
+  /** El porcentaje de la cosecha que se paga como renta (con `especie_porcentaje`), hasta 2 decimales. */
+  porcentajeDeCosecha: string | null;
   fechaDeInicio: string;
-  /** El último día del contrato; nulo si es indefinido. */
+  /** El último día pactado del contrato; nulo si es indefinido. Con prórroga automática no lo cierra. */
   fechaDeFin: string | null;
+  /** Con prórroga, la fecha de fin no cierra el contrato: sigue rigiendo mientras esté vigente (como en Parcelas). */
+  prorrogaAutomatica: boolean;
   /** El día en que se terminó antes de tiempo; nulo si no se ha terminado. Desde ahí ya no se devenga renta. */
   fechaDeTerminacion: string | null;
   parcelaIds: string[];

@@ -4,6 +4,11 @@ import { validadorDeZod } from '../../core/intercambio/http/rutas-de-intercambio
 import type { FierroDto, SolicitudDeFierro } from '../aplicacion/dto/fierro.dto.js';
 import { columnasDeFierros } from '../http/fierros.columnas.js';
 import { esquemaFierro } from '../http/fierros.esquemas-http.js';
+import {
+  AbrirArchivoDeFierro,
+  QuitarArchivoDeFierro,
+  SubirArchivoDeFierro,
+} from '../aplicacion/casos-uso/fierros/archivos-del-fierro.js';
 import { ActualizarFierro } from '../aplicacion/casos-uso/fierros/actualizar-fierro.js';
 import { CrearFierro } from '../aplicacion/casos-uso/fierros/crear-fierro.js';
 import { EliminarFierro } from '../aplicacion/casos-uso/fierros/eliminar-fierro.js';
@@ -18,6 +23,7 @@ const dependenciasDeFierros = () => ({
   unidadDeTrabajo: dependenciasCompartidas().unidadDeTrabajo,
   auditoria: dependenciasCompartidas().auditoria,
   reloj: dependenciasCompartidas().reloj,
+  documentos: dependenciasCompartidas().documentos,
   repositorio: new RepositorioFierrosDrizzle(),
   consultas: new ConsultasFierrosDrizzle(),
 });
@@ -30,6 +36,9 @@ const casosDeUso = (dependencias: Dependencias) => ({
   crear: new CrearFierro(dependencias),
   actualizar: new ActualizarFierro(dependencias),
   eliminar: new EliminarFierro(dependencias),
+  subirArchivo: new SubirArchivoDeFierro(dependencias),
+  abrirArchivo: new AbrirArchivoDeFierro(dependencias),
+  quitarArchivo: new QuitarArchivoDeFierro(dependencias),
 });
 
 /** Exportar e importar en Excel; cada fila importada pasa por las mismas reglas que el formulario. */
