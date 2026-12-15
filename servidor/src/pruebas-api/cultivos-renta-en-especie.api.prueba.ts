@@ -21,6 +21,7 @@ import { cicloConContratoDe, cuerpoDeRentaDe } from './soporte/escenario-de-rent
 const entorno = usarEntornoApi();
 let e: EscenarioDeAsignaciones;
 let articuloId = '';
+let referenciasDeArticulos: Awaited<ReturnType<typeof crearReferencias>>;
 let contraparteId = '';
 
 const propietario = () => propietarioDe(e);
@@ -35,8 +36,10 @@ const devengar = (contratoId: string, cicloId: string, cambios: Record<string, u
 
 beforeAll(async () => {
   e = await armarEscenarioDeAsignaciones(entorno, 'rentaespecie');
-  const referencias = await crearReferencias(propietario());
-  articuloId = await crearArticuloDe(e.siembras.cuenta, referencias, { tipoDeInventario: 'producto_terminado' });
+  referenciasDeArticulos = await crearReferencias(propietario());
+  articuloId = await crearArticuloDe(e.siembras.cuenta, referenciasDeArticulos, {
+    tipoDeInventario: 'producto_terminado',
+  });
   contraparteId = await crearTerceroDePrueba(propietario(), 'Dueño de la Tierra, S. A.');
 });
 
@@ -54,7 +57,7 @@ describe('devengar la renta en especie de un mes', () => {
       origen: 'renta_en_especie',
       monto: '2505.00',
       mes: '2026-05-01',
-      fecha: '2026-05-01',
+      fecha: '2026-05-31',
       cantidad: '10.0000',
       valorUnitario: '250.500000',
       contratoId,
@@ -77,7 +80,7 @@ describe('devengar la renta en especie de un mes', () => {
 
     expect(respuestas.map((r) => r.estado).sort()).toEqual([201, 422]);
     expect(respuestas.find((r) => r.estado === 422)?.cuerpo.error).toMatchObject({ codigo: 'renta_ya_devengada' });
-    expect(otroMes.cuerpo).toMatchObject({ mes: '2026-06-01', fecha: '2026-06-01' });
+    expect(otroMes.cuerpo).toMatchObject({ mes: '2026-06-01', fecha: '2026-06-30' });
     expect((await costosDe(cicloId)).costoReal).toBe('5010.00');
   });
 
@@ -190,7 +193,7 @@ describe('un contrato terminado y los topes de la renta', () => {
     expect(futuro.estado).toBe(400);
   });
 
-  it('el mes de un contrato en cantidad se reparte entre ciclo y bolsa sin pasar de lo pactado', async () => {
+  it('el mes de un contrato en cantidad no pasa de lo pactado y no mezcla ciclo y bolsa si el ciclo ocupa todas sus parcelas', async () => {
     const { cicloId, contratoId } = await cicloConContrato();
     const aLaBolsa = (cantidad: string) =>
       propietario().post(
@@ -205,16 +208,83 @@ describe('un contrato terminado y los topes de la renta', () => {
     expect(primera.estado).toBe(201);
     expect(demasiado.estado).toBe(422);
     expect(demasiado.cuerpo.error).toMatchObject({ codigo: 'renta_excede_lo_pactado' });
-    expect(resto.estado, JSON.stringify(resto.cuerpo)).toBe(201);
+    expect(resto.estado).toBe(422);
+    expect(resto.cuerpo.error).toMatchObject({ codigo: 'renta_mezcla_ciclo_y_bolsa' });
   });
 
-  it('con periodicidad por cosecha no hay tope: cada cosecha devenga lo pactado', async () => {
+  it('con periodicidad por cosecha va solo a un ciclo y la temporada no pasa de lo pactado', async () => {
     const { cicloId, contratoId } = await cicloConContrato({ periodicidad: 'por_cosecha', cantidadPorPeriodo: '20' });
 
     const primera = await devengar(contratoId, cicloId, { cantidad: '20' });
-    const segunda = await devengar(contratoId, cicloId, { cantidad: '20', mes: '2026-09-01' });
+    const segunda = await devengar(contratoId, cicloId, { cantidad: '1', mes: '2026-09-01' });
+    const aLaBolsa = await propietario().post(
+      `${RUTA}/renta-en-especie`,
+      cuerpoDeRenta(contratoId, { cicloId: null, localidadId: e.siembras.localidadId }),
+    );
 
     expect(primera.estado, JSON.stringify(primera.cuerpo)).toBe(201);
-    expect(segunda.estado, JSON.stringify(segunda.cuerpo)).toBe(201);
+    expect(segunda.estado).toBe(422);
+    expect(segunda.cuerpo.error).toMatchObject({ codigo: 'renta_excede_lo_pactado' });
+    expect(aLaBolsa.estado).toBe(422);
+    expect(aLaBolsa.cuerpo.error).toMatchObject({ codigo: 'renta_requiere_ciclo' });
+  });
+
+  it('el porcentaje de la cosecha se devenga una vez por ciclo', async () => {
+    const { cicloId, contratoId } = await cicloConContrato({
+      formaDeRenta: 'especie_porcentaje',
+      periodicidad: 'por_cosecha',
+      cantidadPorPeriodo: null,
+      porcentajeDeCosecha: '20',
+    });
+
+    const sinCosecha = await costosDe(cicloId);
+    const primera = await devengar(contratoId, cicloId, { cantidad: '8' });
+    const otraVez = await devengar(contratoId, cicloId, { cantidad: '2', mes: '2026-06-01' });
+
+    expect(sinCosecha.avisos).toEqual([]);
+    expect(primera.estado, JSON.stringify(primera.cuerpo)).toBe(201);
+    expect(otraVez.estado).toBe(422);
+    expect(otraVez.cuerpo.error).toMatchObject({ codigo: 'porcentaje_ya_devengado_en_el_ciclo' });
+  });
+
+  it('un artículo distinto al de las rentas del contrato hay que confirmarlo', async () => {
+    const { cicloId, contratoId } = await cicloConContrato();
+    const otroArticulo = await crearArticuloDe(e.siembras.cuenta, referenciasDeArticulos, {
+      tipoDeInventario: 'producto_terminado',
+      nombre: 'Frijol negro',
+      codigo: 'FRIJOL-1',
+    });
+    await devengar(contratoId, cicloId);
+
+    const sinConfirmar = await devengar(contratoId, cicloId, { articuloId: otroArticulo, mes: '2026-06-01' });
+    const confirmada = await devengar(contratoId, cicloId, {
+      articuloId: otroArticulo,
+      mes: '2026-06-01',
+      confirmarArticuloDistinto: true,
+    });
+
+    expect(sinConfirmar.estado).toBe(422);
+    expect(sinConfirmar.cuerpo.error).toMatchObject({ codigo: 'articulo_de_renta_por_confirmar' });
+    expect(confirmada.estado, JSON.stringify(confirmada.cuerpo)).toBe(201);
+    expect(confirmada.cuerpo.avisos).toEqual(
+      expect.arrayContaining([expect.objectContaining({ codigo: 'articulo_de_renta_distinto' })]),
+    );
+  });
+
+  it('un contrato con prórroga automática sigue devengando después de su fecha de fin', async () => {
+    const { cicloId, contratoId } = await cicloConContrato({ fechaDeFin: '2026-05-31', prorrogaAutomatica: true });
+
+    const despues = await devengar(contratoId, cicloId, { mes: '2026-06-01' });
+
+    expect(despues.estado, JSON.stringify(despues.cuerpo)).toBe(201);
+  });
+
+  it('un mes antes del ciclo se bloquea porque contaría el costo fuera de su vida', async () => {
+    const { cicloId, contratoId } = await cicloConContrato({ fechaDeInicio: '2025-01-01' });
+
+    const antes = await devengar(contratoId, cicloId, { mes: '2025-06-01' });
+
+    expect(antes.estado).toBe(422);
+    expect(antes.cuerpo.error).toMatchObject({ codigo: 'renta_fuera_de_la_vida_del_ciclo' });
   });
 });
