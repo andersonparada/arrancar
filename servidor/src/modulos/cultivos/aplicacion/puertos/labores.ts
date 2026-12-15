@@ -80,4 +80,6 @@ export interface AuxiliarDeCostos {
   agregar(fila: FilaNuevaDelAuxiliar): Promise<void>;
   /** @throws RecursoNoEncontrado si el ciclo no existe o el operador no lo ve. */
   deCiclo(cicloId: string): Promise<CostosDelAuxiliarDto>;
+  /** La fecha del primer costo vigente (sin su reversa) del ciclo, sin contar la renta en especie; nulo si no tiene. */
+  primerCostoVigente(cicloId: string): Promise<string | null>;
 }

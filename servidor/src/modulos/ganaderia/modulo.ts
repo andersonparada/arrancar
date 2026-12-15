@@ -16,6 +16,9 @@ import { rutasDeReproduccion } from './composicion/reproduccion.js';
 import { rutasDeSanidad } from './composicion/sanidad.js';
 import { rutasDeLeche } from './composicion/leche.js';
 import { rutasDeCierre } from './composicion/cierre.js';
+import { escucharALosLibros } from './composicion/escuchas-de-los-libros.js';
+import { rutasDeBajas, rutasDeCompras, rutasDeVentas } from './composicion/salidas.js';
+import { permisosDeSalidas } from './permisos-de-salidas.js';
 import { rutasDeSuministros } from './composicion/suministros.js';
 // generador: importaciones
 
@@ -140,6 +143,7 @@ export const moduloGanaderia: DefinicionModulo = {
       clave: 'ganaderia.periodos.reabrir',
       descripcion: 'Reabrir Ganadería moviendo la fecha de cierre hacia atrás, con motivo y auditoría',
     },
+    ...permisosDeSalidas,
     { clave: 'ganaderia.suministros.ver', descripcion: 'Ver los suministros de alimento a los lotes' },
     {
       clave: 'ganaderia.suministros.crear',
@@ -169,6 +173,10 @@ export const moduloGanaderia: DefinicionModulo = {
     rutasDeSanidad(),
     rutasDeLeche(),
     rutasDeCierre(),
+    rutasDeBajas(),
+    rutasDeCompras(),
+    rutasDeVentas(),
+    escucharALosLibros(),
     rutasDeSuministros(),
     // generador: rutas
   ]),

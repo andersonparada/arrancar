@@ -1,3 +1,4 @@
+import type { RebajaDePresupuesto } from '../dominio/rebaja-de-presupuesto.js';
 import { RecursoNoEncontrado } from '../../core/compartido/aplicacion/errores.js';
 import { deCentavos } from '../../core/compartido/dominio/centavos.js';
 import type { DivisionDto, FiltrosDeDivisiones } from '../aplicacion/dto/division.dto.js';
@@ -40,6 +41,7 @@ function aDto(division: DivisionDeCiclo): DivisionDto {
 export class DivisionesEnMemoria implements RepositorioDeDivisiones, ConsultasDeDivisiones {
   readonly guardadas: DivisionDeCiclo[] = [];
   posterior = false;
+  readonly rebajas = new Map<string, RebajaDePresupuesto[]>();
 
   async buscarBloqueando(id: DivisionId): Promise<DivisionDeCiclo | null> {
     return this.guardadas.find((division) => division.id.valor === id.valor) ?? null;
@@ -51,6 +53,14 @@ export class DivisionesEnMemoria implements RepositorioDeDivisiones, ConsultasDe
 
   async hayPosterior(): Promise<boolean> {
     return this.posterior;
+  }
+
+  async agregarRebajas(division: DivisionDeCiclo, rebajas: readonly RebajaDePresupuesto[]): Promise<void> {
+    this.rebajas.set(division.id.valor, [...rebajas]);
+  }
+
+  async rebajasDe(id: DivisionId): Promise<RebajaDePresupuesto[]> {
+    return this.rebajas.get(id.valor) ?? [];
   }
 
   async guardarAnulacion(): Promise<void> {}

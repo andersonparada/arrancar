@@ -85,6 +85,7 @@ export function usarPresupuesto(cicloId: string) {
   return {
     renglones,
     cargando,
+    cargar,
     tabla: computed(() => tablaDePresupuesto(renglones.value)),
     ...usarCatalogosDelPresupuesto(),
     quitar: usarQuitarRenglon(cicloId, cargar),

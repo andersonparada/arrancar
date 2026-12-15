@@ -78,6 +78,29 @@ export interface RetencionDelClienteParaDestino {
   periodoDeAplicacion: string;
 }
 
+/** Un documento de venta del libro, tal como lo ve Ganadería al ligarlo a una venta de ganado. */
+export interface DocumentoDeVentaEncontrado {
+  documentoId: string;
+  /** `AAAA-MM-DD`. */
+  fechaEmision: string;
+  cliente: string;
+  totalCentavos: number;
+  moneda: string;
+}
+
+declare module './mediador.contratos.js' {
+  interface OrdenesEntreModulos {
+    /**
+     * Busca un documento de venta vigente por su número de autorización FEL (Ganadería liga con él la venta de
+     * ganado). Responde `null` si no hay ninguno; no lo marca ni lo cambia.
+     */
+    'libro-de-ventas.buscar_autorizacion': {
+      datos: { autorizacion: string };
+      respuesta: DocumentoDeVentaEncontrado | null;
+    };
+  }
+}
+
 declare module './mediador.contratos.js' {
   interface OrdenesEntreModulos {
     /** El destino marca el documento como procesado (`true`) o lo devuelve a pendiente (`false`). */
@@ -113,14 +136,18 @@ declare module './mediador.contratos.js' {
     };
   }
   interface AvisosEntreModulos {
-    /** Antes de anular: el destino revierte lo suyo o lanza su error (se deshace todo). Su manejador es idempotente. */
+    /**
+     * Antes de anular: el destino revierte lo suyo o lanza su error (se deshace todo). Su manejador es idempotente.
+     * Llega siempre, también con `destino` nulo (documento registrado directo en el libro): así Ganadería sabe que el
+     * documento de una venta de ganado ya no vale.
+     */
     'libro-de-ventas.documento_por_anular': {
       documentoId: string;
-      destino: DestinoDeDocumentoDeVenta;
+      destino: DestinoDeDocumentoDeVenta | null;
       motivo: string;
     };
     /** Antes de eliminar: igual que el de anular. */
-    'libro-de-ventas.documento_por_eliminar': { documentoId: string; destino: DestinoDeDocumentoDeVenta };
+    'libro-de-ventas.documento_por_eliminar': { documentoId: string; destino: DestinoDeDocumentoDeVenta | null };
     /** Antes de anular una retención: la cartera lanza su error si ya la aplicó a un cobro. Su manejador es idempotente. */
     'libro-de-ventas.retencion_por_anular': {
       retencionId: string;

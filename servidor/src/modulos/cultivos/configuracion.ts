@@ -119,8 +119,62 @@ const SEGUIMIENTO: readonly DefinicionConfiguracion[] = [
   }),
 ];
 
-/** Divisiones de ciclo (§22.3): cómo se trata el costo que llega tarde a un ciclo dividido. */
+/**
+ * La renta en especie (`docs/modulos/diseno-cultivos.md` §5.11 y la respuesta del 2026-12-14): lo que es interpretación
+ * se configura; la aritmética del contrato y la integridad del costo no.
+ */
+const RENTA_EN_ESPECIE: readonly DefinicionConfiguracion[] = [
+  definirConfiguracion({
+    clave: 'cultivos.renta_en_especie.fecha_contable',
+    descripcion: 'Fecha contable de la renta de un mes: su último día (sin pasar de hoy) o su primer día.',
+    esquema: z.enum(['ultimo_dia', 'primer_dia']),
+    predeterminado: 'ultimo_dia',
+    niveles: ['empresa'],
+  }),
+  definirConfiguracion({
+    clave: 'cultivos.renta_en_especie.tope_por_cosecha',
+    descripcion:
+      'Tope de la renta «por cosecha»: por temporada (los ciclos del contrato que se traslapan), por ciclo, o sin tope y solo con aviso.',
+    esquema: z.enum(['por_temporada', 'por_ciclo', 'sin_tope_con_aviso']),
+    predeterminado: 'por_temporada',
+    niveles: ['empresa'],
+  }),
+  definirConfiguracion({
+    clave: 'cultivos.renta_en_especie.porcentaje',
+    descripcion:
+      'Renta en porcentaje de la cosecha: se devenga a la cosecha (una vez por ciclo) o se estima por mes y se ajusta contra la cosecha real al cerrar.',
+    esquema: z.enum(['a_la_cosecha', 'estimado_mensual_con_ajuste']),
+    predeterminado: 'a_la_cosecha',
+    niveles: ['empresa'],
+  }),
+  definirConfiguracion({
+    clave: 'cultivos.renta_en_especie.fuera_de_la_vida_del_ciclo',
+    descripcion: 'Devengar la renta de un mes que no cae en la vida del ciclo destino: bloquear o solo avisar.',
+    esquema: z.enum(['bloquear', 'avisar']),
+    predeterminado: 'bloquear',
+    niveles: ['empresa'],
+  }),
+  definirConfiguracion({
+    clave: 'cultivos.renta_en_especie.articulo_distinto',
+    descripcion:
+      'Un artículo distinto al de las rentas vigentes del contrato: se avisa y hay que confirmarlo, o se bloquea.',
+    esquema: z.enum(['avisar', 'bloquear']),
+    predeterminado: 'avisar',
+    niveles: ['empresa'],
+  }),
+];
+
+/** Dividir un ciclo (§22.3). */
 const DIVISIONES: readonly DefinicionConfiguracion[] = [
+  definirConfiguracion({
+    clave: 'cultivos.divisiones.copiar_presupuesto_al_nuevo',
+    descripcion:
+      'Estado inicial del interruptor «Copiar al ciclo nuevo su parte del presupuesto» al dividir un ciclo. El presupuesto del origen se rebaja siempre; con sí el nuevo recibe lo rebajado, con no nace sin presupuesto (por ejemplo, el silo con labores propias).',
+    esquema: z.boolean(),
+    predeterminado: true,
+    niveles: ['cuenta', 'empresa'],
+    publica: true,
+  }),
   definirConfiguracion({
     clave: 'cultivos.divisiones.costo_anterior_a_la_division',
     descripcion:
@@ -132,9 +186,24 @@ const DIVISIONES: readonly DefinicionConfiguracion[] = [
   }),
 ];
 
+/** Qué pasa con los cargos por depreciación cuando Activos fijos reabre un mes (§22.4, CU-6f). */
+const DEPRECIACION: readonly DefinicionConfiguracion[] = [
+  definirConfiguracion({
+    clave: 'cultivos.depreciacion.al_reabrir_activos_fijos',
+    descripcion:
+      'Qué pasa cuando Activos fijos reabre un mes con depreciación ya cargada a ciclos o a la bolsa: «bloquear» no deja reabrir hasta anular esos cargos en Cultivos; «anular_cargos» los anula todos en el mismo momento (si quien reabre puede anularlos y ningún ciclo está cerrado ni la bolsa repartida).',
+    esquema: z.enum(['bloquear', 'anular_cargos']),
+    predeterminado: 'bloquear',
+    niveles: ['empresa', 'instalacion'],
+    auditada: true,
+  }),
+];
+
 export const configuracionDeCultivos: readonly DefinicionConfiguracion[] = [
   ...JORNALES,
   ...DIVISIONES,
   ...COSECHA_Y_REPARTO,
   ...SEGUIMIENTO,
+  ...RENTA_EN_ESPECIE,
+  ...DEPRECIACION,
 ];

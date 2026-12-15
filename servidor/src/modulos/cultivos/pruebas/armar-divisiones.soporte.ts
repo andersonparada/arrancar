@@ -8,9 +8,11 @@ import { ConversorDeSuperficies } from '../aplicacion/conversor-de-superficies.j
 import type { DependenciasDeDivisiones } from '../aplicacion/casos-uso/divisiones/dependencias-de-divisiones.js';
 import type { SolicitudDeDivision } from '../aplicacion/dto/division.dto.js';
 import type { ConsultasCiclos } from '../aplicacion/puertos/repositorio-ciclos.js';
+import type { RepositorioDePresupuesto } from '../aplicacion/puertos/presupuesto.js';
 import type { ReferenciasDeSiembras } from '../aplicacion/puertos/siembras.js';
 import type { ValidadorDeAreaSembrada } from '../aplicacion/validador-de-area-sembrada.js';
 import { Ciclo } from '../dominio/ciclo.js';
+import type { RenglonDePresupuesto } from '../dominio/renglon-de-presupuesto.js';
 import { AuxiliarEnMemoria, CiclosEnMemoria } from './dobles-de-labores.js';
 import { CostosFijos, DivisionesEnMemoria } from './dobles-de-divisiones.js';
 
@@ -62,6 +64,7 @@ export const solicitudDeDivision = (cambios: Partial<SolicitudDeDivision> = {}):
   produccionEsperada: null,
   produccionEsperadaDelOrigen: null,
   observaciones: null,
+  copiarPresupuesto: false,
   ...cambios,
 });
 
@@ -79,6 +82,7 @@ export function armarDivisiones() {
     { rubroId: RUBRO_A, centavos: 100_000 },
     { rubroId: RUBRO_B, centavos: 50_000 },
   ]);
+  const presupuestoDelOrigen: RenglonDePresupuesto[] = [];
   const validadas: unknown[] = [];
   const inicioDeLaEmpresa: { valor: string | null } = { valor: '2026-01-01' };
   const dependencias: DependenciasDeDivisiones = {
@@ -105,8 +109,33 @@ export function armarDivisiones() {
     repositorio: divisiones,
     consultas: divisiones,
     costos,
+    presupuesto: {
+      buscar: async (id) => presupuestoDelOrigen.find((r) => r.id.valor === id.valor) ?? null,
+      deCiclo: async (cicloId) => presupuestoDelOrigen.filter((r) => r.instantanea().cicloId === cicloId),
+      agregar: async (renglones) => void presupuestoDelOrigen.push(...renglones),
+      guardar: async (renglon) => {
+        const posicion = presupuestoDelOrigen.findIndex((r) => r.id.valor === renglon.id.valor);
+        if (posicion >= 0) presupuestoDelOrigen[posicion] = renglon;
+      },
+      eliminar: async (id) => {
+        const posicion = presupuestoDelOrigen.findIndex((r) => r.id.valor === id.valor);
+        if (posicion >= 0) presupuestoDelOrigen.splice(posicion, 1);
+      },
+    } satisfies RepositorioDePresupuesto,
     fechaDeInicio: { obtener: async () => inicioDeLaEmpresa.valor },
     configuracion: { politicaDeCostoTardio: async () => 'repartir' },
   };
-  return { origen, ciclos, divisiones, auxiliar, auditoria, costos, validadas, inicioDeLaEmpresa, dependencias };
+  return {
+    origen,
+    ciclos,
+    divisiones,
+    auxiliar,
+    auditoria,
+    costos,
+    /** Todos los renglones de presupuesto de todos los ciclos (el origen y el nuevo). */
+    presupuestoDelOrigen,
+    validadas,
+    inicioDeLaEmpresa,
+    dependencias,
+  };
 }

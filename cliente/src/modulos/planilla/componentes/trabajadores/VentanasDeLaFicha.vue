@@ -1,0 +1,99 @@
+<script setup lang="ts">
+import { computed } from 'vue';
+import type { usarFichaDeTrabajador } from '../../composables/trabajadores/usar-ficha-de-trabajador';
+import VentanaDeAfiliacion from './VentanaDeAfiliacion.vue';
+import VentanaDeAntiguedad from './VentanaDeAntiguedad.vue';
+import VentanaDePapelDelContrato from './VentanaDePapelDelContrato.vue';
+import VentanaDeCompletarDatos from './VentanaDeCompletarDatos.vue';
+import VentanaDeCondicion from './VentanaDeCondicion.vue';
+import VentanaDeReingreso from './VentanaDeReingreso.vue';
+import VentanaDeTerminacion from './VentanaDeTerminacion.vue';
+
+/** Las ventanas que cambian la ficha: terminar, afiliación, completar datos, condición y reingreso. */
+const props = defineProps<{ ficha: ReturnType<typeof usarFichaDeTrabajador> }>();
+const { terminar, afiliacion, completar, condiciones, reingreso, referencias, contrato } = props.ficha;
+const inicioDe = (relacionId: string): string =>
+  props.ficha.ficha.value?.relaciones.find(({ id }) => id === relacionId)?.fechaDeInicio ?? '';
+const listas = computed(() => ({
+  puestos: referencias.puestos.value,
+  grupos: referencias.grupos.value,
+  localidades: referencias.localidades.value,
+  catalogo: referencias.catalogo.value,
+  puedeElegir: referencias.puedeElegir,
+}));
+</script>
+
+<template>
+  <template v-if="ficha.ficha.value">
+    <VentanaDeTerminacion
+      v-model="terminar.edicion.value"
+      :errores="terminar.errores.value"
+      :enviando="terminar.enviando.value"
+      :nombre="ficha.ficha.value.trabajador.nombre"
+      @cerrar="terminar.cerrar"
+      @guardar="terminar.guardar"
+    />
+    <VentanaDeAfiliacion
+      v-model="afiliacion.edicion.value"
+      :errores="afiliacion.errores.value"
+      :enviando="afiliacion.enviando.value"
+      @cerrar="afiliacion.cerrar"
+      @guardar="afiliacion.guardar"
+    />
+    <VentanaDeCompletarDatos
+      v-model="completar.edicion.value"
+      :errores="completar.errores.value"
+      :enviando="completar.enviando.value"
+      :afiliado="ficha.ficha.value.trabajador.afiliadoIgss"
+      @cerrar="completar.cerrar"
+      @guardar="completar.guardar"
+    />
+    <VentanaDeAntiguedad
+      v-model="contrato.antiguedad.edicion.value"
+      :errores="contrato.antiguedad.errores.value"
+      :enviando="contrato.antiguedad.enviando.value"
+      :inicio="inicioDe(contrato.antiguedad.edicion.value.relacionId)"
+      @cerrar="contrato.antiguedad.cerrar"
+      @guardar="contrato.antiguedad.guardar"
+    />
+    <VentanaDePapelDelContrato
+      v-model="contrato.papel.edicion.value"
+      :errores="contrato.papel.errores.value"
+      :enviando="contrato.papel.enviando.value"
+      @cerrar="contrato.papel.cerrar"
+      @guardar="contrato.papel.guardar"
+    />
+    <VentanaDeCondicion
+      v-model="condiciones.condicion.value"
+      :abierta="condiciones.edicion.value.abierta"
+      :es-correccion="condiciones.edicion.value.condicionId !== null"
+      :errores="condiciones.errores.value"
+      :enviando="condiciones.enviando.value"
+      v-bind="listas"
+      :puesto="condiciones.enCondicion.puesto.value"
+      :diferencias="condiciones.enCondicion.diferencias.value"
+      :ver-montos="condiciones.verMontos"
+      @cerrar="condiciones.cerrar"
+      @guardar="condiciones.guardar"
+      @elegir-puesto="condiciones.enCondicion.elegirPuesto"
+      @volver-al-puesto="condiciones.enCondicion.volverAlPuesto"
+      @cambiar-tipo="condiciones.enCondicion.cambiarTipoDePago"
+    />
+    <VentanaDeReingreso
+      v-model:relacion="reingreso.relacion.value"
+      v-model:condicion="reingreso.condicion.value"
+      :abierta="reingreso.edicion.value.abierta"
+      :errores="reingreso.errores.value"
+      :enviando="reingreso.enviando.value"
+      v-bind="listas"
+      :puesto="reingreso.enCondicion.puesto.value"
+      :diferencias="reingreso.enCondicion.diferencias.value"
+      :ver-montos="reingreso.verMontos"
+      @cerrar="reingreso.cerrar"
+      @guardar="reingreso.guardar"
+      @elegir-puesto="reingreso.enCondicion.elegirPuesto"
+      @volver-al-puesto="reingreso.enCondicion.volverAlPuesto"
+      @cambiar-tipo="reingreso.enCondicion.cambiarTipoDePago"
+    />
+  </template>
+</template>

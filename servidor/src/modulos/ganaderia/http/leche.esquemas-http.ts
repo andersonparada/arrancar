@@ -65,7 +65,7 @@ export const esquemaFiltroDeOrdenos = z.object({
 });
 
 /** Quien vende leche de una hembra en retiro dice por qué (10 a 300 caracteres); la solicitud nunca trae `retiroForzado`. */
-const forzarRetiro = z
+export const forzarRetiro = z
   .object({ motivo: z.string().trim().min(10, 'Escriba al menos 10 caracteres.').max(300) })
   .strict()
   .nullish()

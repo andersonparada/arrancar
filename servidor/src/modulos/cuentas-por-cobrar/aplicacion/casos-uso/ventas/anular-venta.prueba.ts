@@ -53,6 +53,12 @@ beforeEach(async () => {
 });
 
 describe('AnularVenta: lo que hace', () => {
+  it('avisa a los demás módulos antes de anular, con el id de la venta', async () => {
+    await anular();
+
+    expect(e.avisados).toEqual([venta.id]);
+  });
+
   it('anula con la autorización de otra persona, deja la venta tal como estaba en la auditoría y avisa', async () => {
     const respuesta = await anular({ motivo: ' Error de registro ' });
 

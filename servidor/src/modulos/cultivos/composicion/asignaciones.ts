@@ -14,6 +14,7 @@ import { RechazarCambioDeContrato } from '../aplicacion/casos-uso/avisos/rechaza
 import { RechazarConAsignaciones } from '../aplicacion/casos-uso/asignaciones/rechazar-con-asignaciones.js';
 import { AsignacionesControlador } from '../http/asignaciones.controlador.js';
 import { rutasAsignaciones } from '../http/asignaciones.rutas.js';
+import { ConfiguracionDeRentaEnConfiguracion } from '../infraestructura/configuracion-de-renta-en-configuracion.js';
 import { ContratosDeRentaEnMediador } from '../infraestructura/renta-en-especie-en-mediador.js';
 import { FechaDeInicioEnMediador } from '../infraestructura/fecha-de-inicio-en-mediador.js';
 import { FechasAbiertasEnContabilidadEInventarios } from '../infraestructura/fechas-abiertas.js';
@@ -90,7 +91,11 @@ export function rutasDeAsignaciones() {
       obtener: new ObtenerAsignacion(dependencias),
       asignar: new AsignarCosto(dependencias),
       anular: new AnularAsignacion(dependencias),
-      registrarRenta: new RegistrarRentaEnEspecie({ ...dependencias, contratos: new ContratosDeRentaEnMediador() }),
+      registrarRenta: new RegistrarRentaEnEspecie({
+        ...dependencias,
+        contratos: new ContratosDeRentaEnMediador(),
+        configuracion: new ConfiguracionDeRentaEnConfiguracion(),
+      }),
       porAsignar: new ListarPorAsignar(dependencias),
     }),
   );

@@ -6,12 +6,17 @@ import type {
   TrabajadorDto,
 } from '../../aplicacion/dto/trabajador.dto.js';
 import { conceptosDeSistemaDelPuesto } from '../../dominio/conceptos-de-sistema-del-puesto.js';
+import type { TipoDePago } from '../../dominio/datos-de-puesto.js';
 import type { DerivadosDeRelacion } from './derivados-de-relaciones.drizzle.js';
 import type { condiciones } from './condiciones.tablas.js';
 import type { relacionesLaborales } from './relaciones-laborales.tablas.js';
 import type { trabajadores } from './trabajadores.tablas.js';
 
-export type FilaDeTrabajador = typeof trabajadores.$inferSelect & { nombre: string; dpi: string | null };
+export type FilaDeTrabajador = typeof trabajadores.$inferSelect & {
+  nombre: string;
+  dpi: string | null;
+  tipoDePagoActual?: TipoDePago | null;
+};
 
 /** La cuenta de la fila, entera: quien entrega el resultado al usuario decide si la ve o la enmascara. */
 export const cuentaDeLaFila = (fila: FilaDeTrabajador): CuentaDto | null =>

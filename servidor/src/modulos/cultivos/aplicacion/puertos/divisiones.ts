@@ -1,5 +1,6 @@
 import type { Operador } from '../../../core/compartido/aplicacion/operador.js';
 import type { DivisionDeCiclo, DivisionId, PoliticaDeCostoTardio } from '../../dominio/division-de-ciclo.js';
+import type { RebajaDePresupuesto } from '../../dominio/rebaja-de-presupuesto.js';
 import type { CostoDeRubro } from '../../dominio/traslado-de-costos.js';
 import type { DivisionDto, FiltrosDeDivisiones } from '../dto/division.dto.js';
 
@@ -11,6 +12,10 @@ export interface RepositorioDeDivisiones {
   hayPosterior(division: DivisionDeCiclo): Promise<boolean>;
   /** Guarda la división y sus renglones. */
   agregar(division: DivisionDeCiclo): Promise<void>;
+  /** Guarda lo que la división le rebajó al presupuesto del origen. */
+  agregarRebajas(division: DivisionDeCiclo, rebajas: readonly RebajaDePresupuesto[]): Promise<void>;
+  /** Lo que la división le rebajó al presupuesto del origen. */
+  rebajasDe(id: DivisionId): Promise<RebajaDePresupuesto[]>;
   /** Guarda la anulación (lo único que cambia de una división registrada). */
   guardarAnulacion(division: DivisionDeCiclo): Promise<void>;
 }

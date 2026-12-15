@@ -46,6 +46,7 @@ describe('tablas que solo se agregan (sin update ni delete)', () => {
     ['recalculos_de_insumos', 'diferencia'],
     ['lineas_de_reparto', 'monto'],
     ['renglones_de_division', 'monto'],
+    ['rebajas_de_presupuesto', 'monto_rebajado'],
   ])('%s solo admite insert', async (tabla, columnaDeDinero) => {
     expect(await tiene(tabla, 'INSERT')).toBe(true);
     expect(await tiene(tabla, 'UPDATE')).toBe(false);
@@ -158,6 +159,7 @@ const TABLAS_RESTRINGIDAS = [
   'renglones_de_division',
   'ajustes_de_division',
   'renglones_de_ajuste_de_division',
+  'rebajas_de_presupuesto',
   'cargos_por_depreciacion',
   'renglones_de_aplicacion',
   'recalculos_de_insumos',

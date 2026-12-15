@@ -10,6 +10,17 @@ export class ConceptoNoSirveParaLaNovedad extends DatoInvalido {
   readonly codigo = 'concepto_no_sirve_para_la_novedad';
 }
 
+/** Los días laborados (`dias`) son de quien cobra por jornal, destajo o mixto: al asalariado ya se le pagan sus días. */
+export class DiasNoSePagaAUnAsalariado extends DatoInvalido {
+  readonly codigo = 'dias_no_aplican_al_sueldo';
+
+  constructor() {
+    super(
+      'A una persona con sueldo no se le anotan días laborados: ya se le pagan por el período. Anótele solo faltas, horas extra o unidades.',
+    );
+  }
+}
+
 /** La persona no tiene relación laboral ni condición vigente en la fecha de la novedad. */
 export class TrabajadorSinCondicionEnLaFecha extends ReglaDeNegocioInfringida {
   readonly codigo = 'trabajador_sin_condicion_en_la_fecha';

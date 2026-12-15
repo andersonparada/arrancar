@@ -1,4 +1,5 @@
 import type { ContratoDeRenta } from '../../../../core/contratos/parcelas.contratos.js';
+import { contratoVigenteEn } from '../../../dominio/vigencia-de-contrato.js';
 import type { ContratoDto } from '../../dto/contrato.dto.js';
 import type { ConsultasContratos } from '../../puertos/contratos.js';
 
@@ -17,8 +18,10 @@ function aContratoDeRenta(contrato: ContratoDto): ContratoDeRenta {
     producto: contrato.producto,
     unidadDeEspecie: contrato.unidadDeEspecie,
     cantidadPorPeriodo: contrato.cantidadPorPeriodo,
+    porcentajeDeCosecha: contrato.porcentajeDeCosecha,
     fechaDeInicio: contrato.fechaDeInicio,
     fechaDeFin: contrato.fechaDeFin,
+    prorrogaAutomatica: contrato.prorrogaAutomatica,
     fechaDeTerminacion: contrato.fechaDeTerminacion,
     parcelaIds: contrato.parcelas.map(({ parcelaId }) => parcelaId),
   };
@@ -38,8 +41,7 @@ function esEnEspecieVigenteEn(contrato: ContratoDto, fecha: string): boolean {
   return (
     contrato.clase !== 'aparceria' &&
     (contrato.formaDeRenta === 'especie_cantidad' || contrato.formaDeRenta === 'especie_porcentaje') &&
-    contrato.fechaDeInicio <= fecha &&
-    (contrato.fechaDeFin === null || contrato.fechaDeFin >= fecha)
+    contratoVigenteEn(contrato, fecha)
   );
 }
 

@@ -87,6 +87,21 @@ export interface OcupanteDelPuesto {
   };
 }
 
+/** Lo que se pide al aplicar el puesto a condiciones vigentes. */
+export interface DatosDeAplicacion {
+  vigenteDesde: string;
+  condicionIds: string[];
+  llevarJornada: boolean;
+  llevarActividad: boolean;
+  claveDeIdempotencia: string;
+}
+
+/** Lo que quedó al aplicar: cuántas condiciones nuevas se crearon. */
+export interface ResultadoDeAplicacion {
+  aplicadas: number;
+  condicionesNuevas: string[];
+}
+
 /** Un departamento de la empresa para elegirlo en el puesto. */
 export interface DepartamentoParaPuesto {
   id: string;
@@ -144,6 +159,11 @@ export class ApiPuestos {
   /** Las condiciones vigentes que usan el puesto y que el usuario ve (pide `planilla.puestos.aplicar`). */
   ocupantes(id: string) {
     return this.http.obtener<OcupanteDelPuesto[]>(`${RUTA}/${id}/condiciones-vigentes`);
+  }
+
+  /** Lleva lo que hoy dice el puesto a las condiciones elegidas, todo o nada (pide `puestos.aplicar` y `montos.ver`). */
+  aplicar(id: string, datos: DatosDeAplicacion) {
+    return this.http.crear<ResultadoDeAplicacion>(`${RUTA}/${id}/aplicar`, datos);
   }
 }
 

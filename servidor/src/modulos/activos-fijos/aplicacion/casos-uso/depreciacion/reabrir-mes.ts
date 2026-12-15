@@ -53,6 +53,7 @@ export class ReabrirMes {
     const evento = new DepreciacionReabierta({
       empresaId: operador.empresaId,
       periodo,
+      motivo,
       totalContableCentavos: anterior.totalContableCentavos,
       totalFiscalCentavos: anterior.totalFiscalCentavos,
     });

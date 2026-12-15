@@ -4,13 +4,22 @@ import { Identificador } from '../../../../core/compartido/dominio/identificador
 import { Ciclo, type DatosDeCiclo } from '../../../dominio/ciclo.js';
 import { DivisionDeCiclo } from '../../../dominio/division-de-ciclo.js';
 import { ParcelaConLabores } from '../../../dominio/errores-de-labores.js';
+import { repartirPresupuesto } from '../../../dominio/presupuesto-proporcional.js';
+import type { RenglonDePresupuesto } from '../../../dominio/renglon-de-presupuesto.js';
 import type { DivisionDto, SolicitudDeDivision, VistaDeDivisiones } from '../../dto/division.dto.js';
+import { SinPermisoParaCopiarPresupuesto } from '../../errores-de-costos.js';
 import { exigirCostos } from '../asignaciones/dependencias-de-asignaciones.js';
 import { comprobarAsociadosDelPrincipal } from '../ciclos/comprobar-asociados-del-principal.js';
 import { cicloExistente, pedidoDeAreaDe } from '../ciclos/dependencias-de-ciclos.js';
 import type { DependenciasDeDivisiones } from './dependencias-de-divisiones.js';
 import { trasladarEnElAuxiliar } from './filas-de-traslado.js';
 import { exigirDivisible, planearDivision, type PlanDeDivision } from './planear-division.js';
+
+/** El renglón como estaba, para la auditoría de la división. */
+function resumenDeRenglon(renglon: RenglonDePresupuesto) {
+  const { id, empresaId: _empresa, cicloId: _ciclo, localidadId: _localidad, ...datos } = renglon.instantanea();
+  return { id: id.valor, ...datos };
+}
 
 interface Division {
   origen: Ciclo;
@@ -46,8 +55,11 @@ export class DividirCiclo {
   /**
    * Divide un ciclo anual en curso en dos: el ciclo nuevo (con su destino) recibe las parcelas y el área elegidas y, rubro
    * por rubro, la parte del costo acumulado en proporción a los m² que pasan; el último rubro absorbe el redondeo. Es
-   * una sola transacción, con el origen y las parcelas bloqueados, y deja en la auditoría el origen como estaba.
+   * una sola transacción, con el origen y las parcelas bloqueados, y deja en la auditoría el origen como estaba (con
+   * su presupuesto). El presupuesto del origen se rebaja siempre en la misma proporción (todos los meses) para que lo
+   * que pasa no cuente dos veces; con `copiarPresupuesto` el ciclo nuevo recibe exactamente lo rebajado.
    * @throws SinPermisoDeCostos si el operador no ve costos.
+   * @throws SinPermisoParaCopiarPresupuesto si pide copiar el presupuesto sin poder editar ciclos.
    * @throws RecursoNoEncontrado si el ciclo, el destino o una parcela no existen o el operador no los ve.
    * @throws CicloNoDivisible, CicloConCosechas, DivisionAnteriorAlCosto, DivisionInvalida, ParcelaConLabores,
    *   CicloConAsociadosAbiertos o AreaSembradaMayorQueUtil si no se puede dividir así.
@@ -57,22 +69,59 @@ export class DividirCiclo {
     operador: Operador,
     entrada: { cicloId: string; solicitud: SolicitudDeDivision; vista: VistaDeDivisiones },
   ): Promise<DivisionDto> {
-    const { unidadDeTrabajo, ciclos, consultasDeCiclos, consultas, auditoria } = this.dependencias;
+    const { unidadDeTrabajo, ciclos, consultas, auditoria } = this.dependencias;
     const { cicloId, solicitud } = entrada;
     return unidadDeTrabajo.ejecutar(operador, async () => {
       exigirCostos(entrada.vista);
+      if (solicitud.copiarPresupuesto && !entrada.vista.puedeEditarCiclos) throw new SinPermisoParaCopiarPresupuesto();
       const origen = await cicloExistente(ciclos, cicloId);
       exigirDivisible(origen);
       await this.comprobarDestino(solicitud.destinoId);
-      const anterior = await consultasDeCiclos.obtener(cicloId);
+      const anterior = await this.origenComoEstaba(cicloId);
       const plan = await planearDivision(this.dependencias, operador, { origen, ...solicitud });
       await this.rebajarOrigen({ origen, plan, solicitud });
       const nuevo = await this.crearNuevo(operador, { origen, plan, solicitud });
       const division = await this.registrar(operador, { origen, nuevo, plan, fecha: solicitud.fecha });
+      await this.repartirElPresupuesto(operador, { division, nuevo, plan, copiar: solicitud.copiarPresupuesto });
       const registroId = division.id.valor;
       await auditoria.registrar({ recurso: 'cultivos.divisiones-de-ciclo', registroId, accion: 'dividir', anterior });
       return consultas.obtener(registroId);
     });
+  }
+
+  /** El origen como estaba para la auditoría: el ciclo y su presupuesto. */
+  private async origenComoEstaba(cicloId: string): Promise<object> {
+    const ciclo = await this.dependencias.consultasDeCiclos.obtener(cicloId);
+    const renglones = await this.dependencias.presupuesto.deCiclo(cicloId);
+    return { ...ciclo, presupuesto: renglones.map(resumenDeRenglon) };
+  }
+
+  /**
+   * Rebaja el presupuesto del origen en la proporción de la división (siempre) y, si se pidió, pone lo rebajado en el
+   * ciclo nuevo; guarda el rastro de cada renglón para deshacer. Mismo mecanismo que `CopiarPresupuesto`.
+   */
+  private async repartirElPresupuesto(
+    operador: Operador,
+    entrada: { division: DivisionDeCiclo; nuevo: Ciclo; plan: PlanDeDivision; copiar: boolean },
+  ): Promise<void> {
+    const { division, nuevo, plan, copiar } = entrada;
+    const { presupuesto, repositorio } = this.dependencias;
+    const { cicloDeOrigenId } = division.instantanea();
+    const repartos = repartirPresupuesto(await presupuesto.deCiclo(cicloDeOrigenId), {
+      proporcion: plan.parcelas,
+      contexto: {
+        empresaId: Identificador.desde<'Empresa'>(operador.empresaId),
+        cicloId: nuevo.id.valor,
+        localidadId: nuevo.instantanea().localidadId,
+      },
+    });
+    for (const { origen, eliminarOrigen } of repartos)
+      await (eliminarOrigen ? presupuesto.eliminar(origen.id) : presupuesto.guardar(origen));
+    if (copiar) await presupuesto.agregar(repartos.map((reparto) => reparto.copia));
+    await repositorio.agregarRebajas(
+      division,
+      repartos.map(({ rebaja, copia }) => ({ ...rebaja, renglonNuevoId: copiar ? copia.id.valor : null })),
+    );
   }
 
   private async comprobarDestino(destinoId: string | null): Promise<void> {
