@@ -1,0 +1,70 @@
+import { textoDeEdicion } from '@/modulos/core/utilidades/edicion';
+import type { DatosDeSaldoInicial, SaldoInicial, SaldoInicialNuevo } from '../../servicios/saldos-iniciales.api';
+import { TODOS_LOS_CAMPOS, type CampoDeSaldo } from './campos-de-saldo';
+
+/** Lo que muestra cada campo de la ventana mientras se carga o corrige el saldo de una persona. */
+export interface EdicionDeSaldo {
+  abierta: boolean;
+  /** El saldo que se corrige; `null` al cargar uno nuevo. */
+  id: string | null;
+  trabajadorId: string | null;
+  /** Para decir de quién es el saldo al corregirlo. */
+  trabajadorNombre: string;
+  montos: Record<CampoDeSaldo, string>;
+}
+
+const MONTOS_VACIOS = (): Record<CampoDeSaldo, string> =>
+  Object.fromEntries(TODOS_LOS_CAMPOS.map((campo) => [campo.clave, ''])) as Record<CampoDeSaldo, string>;
+
+/** La ventana abierta y vacía para cargar el saldo de una persona; con `trabajadorId` ya viene elegida. */
+export const edicionNueva = (trabajadorId: string | null = null): EdicionDeSaldo => ({
+  abierta: true,
+  id: null,
+  trabajadorId,
+  trabajadorNombre: '',
+  montos: MONTOS_VACIOS(),
+});
+
+/** La ventana abierta con lo cargado: un monto en cero se ve vacío para que lo escrito destaque. */
+export function edicionDe(saldo: SaldoInicial): EdicionDeSaldo {
+  const montos = MONTOS_VACIOS();
+  for (const { clave } of TODOS_LOS_CAMPOS) {
+    const valor = textoDeEdicion(saldo[clave]);
+    montos[clave] = Number(valor) === 0 ? '' : valor;
+  }
+  return {
+    abierta: true,
+    id: saldo.id,
+    trabajadorId: saldo.trabajadorId,
+    trabajadorNombre: saldo.trabajadorNombre,
+    montos,
+  };
+}
+
+/** Solo lo escrito: lo que se deja vacío lo toma el servidor como cero. */
+export function montosEscritos(edicion: EdicionDeSaldo): Partial<DatosDeSaldoInicial> {
+  const datos: Partial<DatosDeSaldoInicial> = {};
+  for (const { clave } of TODOS_LOS_CAMPOS) {
+    const texto = edicion.montos[clave].trim().replace(',', '.');
+    if (texto) datos[clave] = texto;
+  }
+  return datos;
+}
+
+/** Lo que se manda al cargar. */
+export const datosParaCargar = (edicion: EdicionDeSaldo): SaldoInicialNuevo => ({
+  trabajadorId: edicion.trabajadorId ?? '',
+  ...montosEscritos(edicion),
+});
+
+const ES_DECIMAL = /^\d+(\.\d{1,2})?$/;
+
+/** Errores por campo que se pueden ver sin el servidor: falta la persona o un monto no es un número. */
+export function erroresDeSaldo(edicion: EdicionDeSaldo): Record<string, string> {
+  const errores: Record<string, string> = {};
+  if (!edicion.id && !edicion.trabajadorId) errores.trabajadorId = 'Elija la persona.';
+  for (const [clave, valor] of Object.entries(montosEscritos(edicion))) {
+    if (!ES_DECIMAL.test(valor)) errores[clave] = 'Escriba un monto con hasta dos decimales, por ejemplo 1250.50.';
+  }
+  return errores;
+}

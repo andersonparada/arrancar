@@ -3,6 +3,7 @@ import { definirConfiguracion, type DefinicionConfiguracion } from '../core/modu
 import { configuracionDeAprobacion } from './configuracion-de-aprobacion.js';
 import { configuracionDePagos } from './configuracion-de-pagos.js';
 import { configuracionDeImpresion } from './configuracion-de-impresion.js';
+import { configuracionDeLaCarga } from './configuracion-de-la-carga.js';
 
 const NIVELES = ['empresa', 'instalacion'] as const;
 
@@ -121,4 +122,5 @@ export const configuracionDePlanilla: DefinicionConfiguracion[] = [
   ...configuracionDeAprobacion,
   ...configuracionDePagos,
   ...configuracionDeImpresion,
+  ...configuracionDeLaCarga,
 ];

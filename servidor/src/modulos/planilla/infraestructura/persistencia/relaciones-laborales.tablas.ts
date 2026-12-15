@@ -49,6 +49,9 @@ export const relacionesLaborales = esquemaPlanilla.table(
   },
   (t) => [
     unique('relaciones_laborales_id_empresa_unico').on(t.id, t.empresaId),
+    // Blanco de las llaves compuestas de `saldos_iniciales`: la copia de persona, localidad y grupo no se desvía.
+    unique('relaciones_laborales_id_ubicacion_unico').on(t.id, t.empresaId, t.trabajadorId, t.localidadId),
+    unique('relaciones_laborales_id_grupo_unico').on(t.id, t.empresaId, t.grupoDePagoId),
     foreignKey({
       name: 'relaciones_laborales_trabajador_fk',
       columns: [t.trabajadorId, t.empresaId],

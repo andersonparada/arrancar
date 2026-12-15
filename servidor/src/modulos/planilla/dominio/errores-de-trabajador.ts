@@ -97,6 +97,17 @@ export class TrabajadorConRecibos extends ReglaDeNegocioInfringida {
   }
 }
 
+/** Los saldos iniciales se quitan primero, con la carga abierta y su auditoría: eliminar la ficha no los borra en silencio. */
+export class TrabajadorConSaldoInicial extends ReglaDeNegocioInfringida {
+  readonly codigo = 'trabajador_con_saldo_inicial';
+
+  constructor() {
+    super(
+      'El trabajador tiene saldo inicial cargado: elimine primero su saldo inicial (con la carga abierta) y luego la ficha.',
+    );
+  }
+}
+
 /** Una relación vigente o ya terminada no admite lo pedido (terminar una terminada, reingresar con otra vigente…). */
 export class RelacionEnOtroEstado extends ReglaDeNegocioInfringida {
   readonly codigo = 'relacion_en_otro_estado';

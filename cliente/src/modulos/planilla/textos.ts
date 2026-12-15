@@ -54,6 +54,11 @@ export const VENTANAS_PLANILLA = {
     nuevo: 'Nuevo asueto de la empresa',
     editar: 'Editar asueto de la empresa',
   },
+  saldosIniciales: {
+    titulo: 'Saldos iniciales',
+    descripcion:
+      'Lo que cada persona traía al día de corte de la carga inicial: acumulados para aguinaldo y Bono 14, vacaciones, provisiones e ISR.',
+  },
   planillas: {
     titulo: 'Planillas',
     descripcion: 'El pago de cada grupo en cada período: se capturan las novedades, se calcula, se aprueba y se paga.',
