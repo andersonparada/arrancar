@@ -24,6 +24,8 @@ export interface LineaDeReciboDto {
   motivoDeAjuste: string | null;
   pendienteNoDescontado: string | null;
   semanaDesde: string | null;
+  /** Primer día del período de aguinaldo o Bono 14 que paga la línea. */
+  periodoDePrestacion: string | null;
 }
 
 /** El recibo de una persona en una planilla, con sus líneas y avisos. */

@@ -2,6 +2,7 @@ import { LINEA_DE_EMBARGO_EN_LA_TERMINACION } from '../../dominio/embargo-en-la-
 import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { montoParaElPdf } from '../../../core/impresion/pdf/monto-del-pdf.js';
 import type { ComputoDeFiniquitoDto } from '../dto/computo-de-finiquito.dto.js';
+import type { LineaDeReciboDto } from '../dto/recibo.dto.js';
 import type { OrdinariaDeLaConstancia, ReciboImprimible } from '../dto/impresion.dto.js';
 import { armarBoleta, type Boleta } from './boleta-de-pago.js';
 
@@ -27,8 +28,30 @@ const NOTA_DEL_AVISO: Record<string, string> = {
 
 const quetzales = (monto: string | null): string => `Q ${montoParaElPdf(aCentavos(monto ?? '0'))}`;
 
+const NATURALEZA_DE_LA_PRESTACION = {
+  aguinaldo: 'aguinaldo',
+  bono_14: 'bono_14',
+  vacaciones: 'vacaciones_compensadas',
+} as const;
+
+/** La línea del recibo que paga esa prestación: lo que se paga es lo de la línea, que pudo ajustarse (§26.1). */
+const lineaDelComputo = (computo: ComputoDeFiniquitoDto, lineas: readonly LineaDeReciboDto[]) =>
+  lineas.find(
+    (linea) =>
+      linea.naturaleza === NATURALEZA_DE_LA_PRESTACION[computo.prestacion] &&
+      linea.periodoDePrestacion === computo.periodoDePrestacion,
+  );
+
+/** Lo que se paga de la prestación; si la línea se ajustó, el monto ajustado con el calculado y el motivo. */
+function loAPagar(computo: ComputoDeFiniquitoDto, linea: LineaDeReciboDto | undefined): string {
+  if (linea === undefined || linea.monto === null) return quetzales(computo.monto);
+  const pagar = quetzales(linea.monto);
+  if (linea.motivoDeAjuste === null || linea.monto === computo.monto) return pagar;
+  return `${pagar} (ajustado de ${quetzales(computo.monto)}; motivo: ${linea.motivoDeAjuste})`;
+}
+
 /** Una línea de texto por prestación: período, días, salario o promedio usado, divisor, lo ya pagado y lo que se paga. */
-function notaDelComputo(computo: ComputoDeFiniquitoDto): string {
+function notaDelComputo(computo: ComputoDeFiniquitoDto, lineas: readonly LineaDeReciboDto[]): string {
   const nombre = NOMBRE_DE_LA_PRESTACION[computo.prestacion];
   const periodo = computo.periodoDePrestacion === null ? '' : ` (período desde ${computo.periodoDePrestacion})`;
   const base = `${nombre}${periodo}: ${computo.diasComputados} días del ${computo.computoDesde} al ${computo.computoHasta}`;
@@ -37,7 +60,7 @@ function notaDelComputo(computo: ComputoDeFiniquitoDto): string {
     computo.prestacion === 'vacaciones'
       ? `, derecho ${computo.diasDeDerecho ?? '0.00'} días, gozados ${computo.diasGozados ?? '0.00'}, pendientes de años anteriores ${computo.diasPendientesIniciales ?? '0.00'}`
       : '';
-  const cierre = `calculado ${quetzales(computo.calculado)}, ya pagado ${quetzales(computo.yaPagado)}, a pagar ${quetzales(computo.monto)}`;
+  const cierre = `calculado ${quetzales(computo.calculado)}, ya pagado ${quetzales(computo.yaPagado)}, a pagar ${loAPagar(computo, lineaDelComputo(computo, lineas))}`;
   return `${base}${vacaciones}, ${salario}, divisor ${computo.divisorAnual}; ${cierre}.`;
 }
 
@@ -63,7 +86,7 @@ export function armarConstancia(
   return {
     ...boleta,
     notas: [
-      ...datos.computos.map(notaDelComputo),
+      ...datos.computos.map((computo) => notaDelComputo(computo, recibo.lineas)),
       salarios,
       ...delAviso,
       LINEA_DE_EMBARGO_EN_LA_TERMINACION,

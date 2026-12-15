@@ -136,6 +136,26 @@ describe('constancia de liquidación', () => {
     expect(constancia.notas.join(' ')).toContain('hasta el 2026-06-14 se pagan en la planilla ordinaria 7/2026');
   });
 
+  it('una línea ajustada se paga por su monto ajustado, con lo calculado y el motivo', () => {
+    const ajustada = lineaDePrueba({
+      naturaleza: 'aguinaldo',
+      periodoDePrestacion: '2025-12-01',
+      monto: '1500.00',
+      origen: 'ajuste_manual',
+      motivoDeAjuste: 'Acuerdo por escrito con el trabajador',
+    });
+    const constancia = armarConstancia(reciboDePrueba({ lineas: [ajustada] }), {
+      computos: [{ ...computo, monto: '1000.00' }],
+      fechaDeFin: '2026-06-14',
+      ordinaria: null,
+    });
+
+    expect(constancia.notas[0]).toContain(
+      'a pagar Q 1,500.00 (ajustado de Q 1,000.00; motivo: Acuerdo por escrito con el trabajador)',
+    );
+    expect(constancia.notas[0]).not.toContain('a pagar Q 1,000.00');
+  });
+
   it('cada constancia dice la fecha de fin de su persona y la ordinaria que pagó sus salarios', () => {
     const ordinarias = [
       { numero: 6, anio: 2026, desde: '2026-06-01', hasta: '2026-06-15' },

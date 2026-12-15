@@ -77,6 +77,7 @@ describe('ninguna función security definer de Planilla está abierta a public',
     'planilla.posibles_duplicados(jsonb)',
     'planilla.tercero_con_trabajador_activo(uuid)',
     'planilla.grupo_con_condiciones_de_otra_localidad(uuid, uuid)',
+    'planilla.cadena_para_finiquito(uuid[])',
   ])('%s solo la ejecuta la aplicación', async (funcion) => {
     const [permisos] = await comoPropietario<{ publico: boolean; aplicacion: boolean }>(
       `select has_function_privilege('public', '${funcion}', 'execute') as publico,
@@ -170,5 +171,37 @@ describe('planilla.grupo_con_condiciones_de_otra_localidad', () => {
     expect(await otraLocalidad(propia, escenario.grupoDePagoId, escenario.localidadId)).toBe(false);
     expect(await otraLocalidad(propia, escenario.grupoDePagoId, otra)).toBe(true);
     expect(await otraLocalidad(ajena, escenario.grupoDePagoId, otra)).toBe(false);
+  });
+});
+
+describe('planilla.cadena_para_finiquito', () => {
+  const cadena = (cuenta: CuentaDePrueba, sql: string) =>
+    comoAplicacion<{ relaciones: string; condiciones: string }>(sesion(cuenta), {
+      sql,
+      parametros: [trabajadorId],
+    });
+
+  it('trae las relaciones y las condiciones de la persona aunque quien consulta no vea su localidad ni su grupo', async () => {
+    const [sinAlcance] = await cadena(
+      propia,
+      'select count(*)::text as relaciones, 0::text as condiciones from planilla.relaciones_laborales where trabajador_id = $1::uuid',
+    );
+    const [completa] = await cadena(
+      propia,
+      `select count(distinct relacion_id)::text as relaciones, count(vigente_desde)::text as condiciones
+         from planilla.cadena_para_finiquito(array[$1::uuid])`,
+    );
+
+    expect(sinAlcance!.relaciones).toBe('0');
+    expect(completa).toEqual({ relaciones: '1', condiciones: '1' });
+  });
+
+  it('no trae nada de otra empresa', async () => {
+    const [filas] = await cadena(
+      ajena,
+      `select count(*)::text as relaciones, 0::text as condiciones from planilla.cadena_para_finiquito(array[$1::uuid])`,
+    );
+
+    expect(filas!.relaciones).toBe('0');
   });
 });

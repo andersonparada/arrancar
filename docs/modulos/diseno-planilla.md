@@ -3676,6 +3676,9 @@ diseño es el predeterminado). Sin migración: no hay tablas nuevas, solo lectur
   `0026_periodo_anterior_del_finiquito`, fuente CT art. 264). Cada período sin calcular da `periodo_anterior_sin_historial`
   (con `aguinaldo` o `bono_14` y el inicio del período en el detalle); cada período anterior calculado sin pago registrado da
   `prestacion_anterior_sin_pago_registrado`. La constancia dice «se liquida fuera de este documento».
+  El historial de relaciones y condiciones de la persona (salario por fecha de la cadena, aviso `relacion_anterior_sin_finiquito`) se
+  lee con la función `security definer` `planilla.cadena_para_finiquito` (migración `0027`), sin alcance de localidad o grupo. La
+  constancia toma lo que se paga de la línea del recibo: si se ajustó, muestra el monto ajustado, el calculado y el motivo.
 - **Base por fecha** (`salario-por-fecha.ts`): `RelacionPorLiquidar.condiciones` trae todas las condiciones de la relación con
   su `vigenteDesde`; el período ya cerrado usa el salario de la condición que regía a su último día, el en curso el de la fecha
   de fin. Las vacaciones siguen con el de la fecha de fin.

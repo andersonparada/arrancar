@@ -35,6 +35,7 @@ export function lineaDePrueba(cambios: Partial<LineaImprimible> = {}): LineaImpr
     motivoDeAjuste: null,
     pendienteNoDescontado: '0.00',
     semanaDesde: null,
+    periodoDePrestacion: null,
     nombreDelConcepto: 'Jornal',
     imprimir: true,
     ordenEnRecibo: 10,

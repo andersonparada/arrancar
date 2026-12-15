@@ -4,6 +4,7 @@ import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type { PlanillaParaLeer } from '../../aplicacion/puertos/puertos-de-calculo.js';
 import type {
+  CondicionDeSalario,
   LectorDeRelacionesPorLiquidar,
   NovedadDeFiniquito,
   RelacionPorLiquidar,
@@ -16,6 +17,7 @@ import {
 import { derivadosDeRelaciones, type DerivadosDeRelacion } from './derivados-de-relaciones.drizzle.js';
 import { condicionesDeLaCadena } from './condiciones-de-la-cadena.drizzle.js';
 import { relacionesAnterioresSinFiniquito } from './relaciones-anteriores-sin-finiquito.drizzle.js';
+import { relacionesDeLasPersonas } from './cadena-de-relaciones.drizzle.js';
 import { novedades } from './novedades.tablas.js';
 import { recibos } from './recibos.tablas.js';
 import { relacionesLaborales } from './relaciones-laborales.tablas.js';
@@ -28,7 +30,7 @@ interface DerivadosDeLaLiquidacion {
   posibleContratoIndefinido: boolean;
   relacionAnteriorSinFiniquito: boolean;
   conceptoIsrEnLaCondicion: boolean;
-  condicionesDeLaCadena: FilaDeCondicion[];
+  condicionesDeLaCadena: CondicionDeSalario[];
 }
 
 const condicionDeSalario = (fila: FilaDeCondicion) => ({
@@ -73,7 +75,7 @@ function relacionPorLiquidar(
     modalidadDelPlazo: relacion.modalidadDelPlazo,
     fechaDeFinEstimada: relacion.fechaDeFinEstimada,
     ...derivados,
-    condicionesDeLaCadena: derivados.condicionesDeLaCadena.map(condicionDeSalario),
+    condicionesDeLaCadena: derivados.condicionesDeLaCadena,
     afiliadoIgss: trabajador.afiliadoIgss,
     esMadre: trabajador.esMadre,
   };
@@ -97,7 +99,7 @@ function derivadosDe(
   fuentes: {
     naturalezas: Map<string, DerivadosDeRelacion>;
     sinFiniquito: Set<string>;
-    cadenas: Map<string, FilaDeCondicion[]>;
+    cadenas: Map<string, CondicionDeSalario[]>;
     conIsr: boolean;
   },
 ): DerivadosDeLaLiquidacion {
@@ -136,13 +138,14 @@ async function fuentesDeLasRelaciones(planilla: PlanillaParaLeer, relaciones: Fi
   const condicionesPorRelacion = await condicionesDeLasRelaciones(ids);
   const ultimas = [...condicionesPorRelacion.values()].map((lista) => lista[lista.length - 1]!.id);
   const derivadas = await derivadosDeRelaciones(relaciones);
+  const delTrabajador = await relacionesDeLasPersonas([...new Set(relaciones.map(({ trabajadorId }) => trabajadorId))]);
   return {
     liquidadas: await yaLiquidadas(planilla, ids),
     condiciones: condicionesPorRelacion,
     conIsr: await condicionesConConceptoIsr(ultimas),
     naturalezas: new Map(relaciones.map((relacion, i) => [relacion.id, derivadas[i]!])),
-    sinFiniquito: await relacionesAnterioresSinFiniquito(relaciones),
-    cadenas: await condicionesDeLaCadena(relaciones),
+    sinFiniquito: relacionesAnterioresSinFiniquito(relaciones, delTrabajador),
+    cadenas: condicionesDeLaCadena(relaciones, delTrabajador),
   };
 }
 
