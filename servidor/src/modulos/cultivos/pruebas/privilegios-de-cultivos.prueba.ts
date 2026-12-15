@@ -157,6 +157,8 @@ const TABLAS_RESTRINGIDAS = [
   'lineas_de_reparto',
   'divisiones_de_ciclo',
   'renglones_de_division',
+  'ajustes_de_division',
+  'renglones_de_ajuste_de_division',
   'rebajas_de_presupuesto',
   'cargos_por_depreciacion',
   'renglones_de_aplicacion',

@@ -5,12 +5,26 @@ import { DivisionInvalida, DivisionYaAnulada } from './errores-de-divisiones.js'
 
 export type DivisionId = Identificador<'DivisionDeCiclo'>;
 export type EstadoDeDivision = 'vigente' | 'anulada';
+/** Qué pasa con un costo que llega tarde a un ciclo dividido: repartirlo entre los dos ciclos o dejarlo en el origen. */
+export type PoliticaDeCostoTardio = 'repartir' | 'al_origen';
 
 /** Lo que pasó al ciclo nuevo de un rubro. */
 export interface RenglonDeDivision {
   id: Identificador<'RenglonDeDivision'>;
   rubroId: string;
   montoCentavos: number;
+}
+
+/** Lo que un costo tardío movió de un rubro de la división (con signo: positivo es más costo para el ciclo nuevo). */
+export interface RenglonDeAjuste {
+  id: string;
+  rubroId: string;
+  montoCentavos: number;
+  /**
+   * `a_variacion`: el ciclo nuevo ya estaba cerrado y su parte fue a variación de producción agrícola.
+   * `desde_variacion`: el origen estaba cerrado y el ciclo nuevo recibió su parte desde la variación.
+   */
+  tratamiento: 'al_ciclo' | 'a_variacion' | 'desde_variacion';
 }
 
 /** Lo que se decide al dividir: entre qué ciclos, desde cuándo, cuánta área y cuánto costo de cada rubro. */
@@ -22,6 +36,8 @@ export interface DatosDeDivision {
   areaTrasladadaCentesimas: number;
   areaDelOrigenCentesimas: number;
   renglones: Array<{ rubroId: string; montoCentavos: number }>;
+  /** La vigente al dividir; sin ella, `repartir`. No cambia durante la vida de la división. */
+  politicaDeCostoTardio?: PoliticaDeCostoTardio;
 }
 
 export interface AnulacionDeDivision {
@@ -29,10 +45,13 @@ export interface AnulacionDeDivision {
   motivo: string;
 }
 
-export interface PropiedadesDeDivision extends Omit<DatosDeDivision, 'renglones'> {
+export interface PropiedadesDeDivision extends Omit<DatosDeDivision, 'renglones' | 'politicaDeCostoTardio'> {
+  politicaDeCostoTardio: PoliticaDeCostoTardio;
   id: DivisionId;
   empresaId: Identificador<'Empresa'>;
   renglones: RenglonDeDivision[];
+  /** Lo que los costos tardíos movieron después (CU-6e); solo se leen, los escribe el reparto en la base. */
+  ajustes: RenglonDeAjuste[];
   /** La suma de los renglones. */
   montoCentavos: number;
   estado: EstadoDeDivision;
@@ -69,8 +88,10 @@ export class DivisionDeCiclo extends Entidad<DivisionId> {
     exigirDatosValidos(datos);
     return new DivisionDeCiclo({
       ...datos,
+      politicaDeCostoTardio: datos.politicaDeCostoTardio ?? 'repartir',
       id: Identificador.nuevo(),
       empresaId,
+      ajustes: [],
       renglones: datos.renglones.map((renglon) => ({ ...renglon, id: Identificador.nuevo() })),
       montoCentavos: datos.renglones.reduce((suma, renglon) => suma + renglon.montoCentavos, 0),
       estado: 'vigente',

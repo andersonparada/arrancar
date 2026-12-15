@@ -87,6 +87,25 @@ export interface InsumoAfectado {
   claseDeCiclo: string;
 }
 
+/** Un ajuste de división que movió la variación de producción por un recálculo (`a_variacion` o `desde_variacion`). */
+export interface AjusteAVariacion {
+  ajusteId: string;
+  divisionId: string;
+  tratamiento: 'a_variacion' | 'desde_variacion';
+  /** El ciclo que cede: el origen de esa división. */
+  cicloDeOrigenId: string;
+  cultivoDeOrigenId: string;
+  claseDeOrigen: string;
+  /** El ciclo que recibe. */
+  cicloNuevoId: string;
+  cultivoNuevoId: string;
+  claseNueva: string;
+  destinoNuevoId: string | null;
+  localidadId: string;
+  fecha: string;
+  montoCentavos: number;
+}
+
 /** El recálculo de los insumos aplicados, que corre con funciones acotadas y no con la RLS del operador (S-1). */
 export interface RecalculosDeInsumos {
   aplicacionesDe(movimientoIds: readonly string[]): Promise<InsumoAfectado[]>;
@@ -98,4 +117,6 @@ export interface RecalculosDeInsumos {
     fecha: string;
     diferenciaCentavos: number;
   }): Promise<'al_ciclo' | 'a_variacion' | null>;
+  /** Lo que el recálculo `(movimiento, evento)` movió de la variación por ciclos nuevos de divisiones (a ella o desde ella). */
+  ajustesAVariacion(movimientoId: string, eventoId: string): Promise<AjusteAVariacion[]>;
 }

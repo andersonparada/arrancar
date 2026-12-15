@@ -17,6 +17,28 @@ export interface PersonaParaElegir {
   activo: boolean;
 }
 
+/** Una cuenta bancaria de Bancos desde la que se puede pagar (exige `bancos.cuentas-bancarias.ver`). */
+export interface CuentaParaPagar {
+  id: string;
+  nombre: string;
+  bancoNombre: string | null;
+  tipo: 'monetaria' | 'ahorro' | 'tarjeta_de_credito';
+  moneda: string;
+  activo: boolean;
+}
+
+/** Una chequera de Bancos (exige `bancos.chequeras.ver`). */
+export interface ChequeraParaPagar {
+  id: string;
+  cuentaBancariaNombre: string;
+  serie: string | null;
+  desde: number;
+  hasta: number;
+  activa: boolean;
+  deApertura: boolean;
+  disponibles: number;
+}
+
 /** Las listas de otros módulos que Planilla necesita para sus selectores; cada una exige su permiso `.ver`. */
 export class ApiReferenciasDePlanilla {
   constructor(private readonly http: ClienteHttp) {}
@@ -29,6 +51,14 @@ export class ApiReferenciasDePlanilla {
   async buscarPersonas(texto: string): Promise<PersonaParaElegir[]> {
     const encontradas = await this.http.obtener<PersonaParaElegir[]>('/terceros', { texto, activo: true });
     return encontradas.filter((tercero) => tercero.tipo === 'individual');
+  }
+
+  cuentasBancarias() {
+    return this.http.obtener<CuentaParaPagar[]>('/bancos/cuentas-bancarias');
+  }
+
+  chequeras() {
+    return this.http.obtener<ChequeraParaPagar[]>('/bancos/chequeras');
   }
 }
 

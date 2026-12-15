@@ -67,7 +67,7 @@ export const VENTANAS_GANADERIA = {
   pendientes: {
     titulo: 'Pendientes',
     descripcion:
-      'Lo que toca hacer en el hato: palpar, secar, destetar, aretear, los próximos partos y los animales en retiro.',
+      'Lo que toca hacer en el hato: palpar, secar, destetar, aretear, los próximos partos, los animales en retiro, las ventas sin documento y las bajas sin soporte.',
   },
   mangaDeSanidad: {
     titulo: 'Manga de sanidad',
@@ -84,6 +84,26 @@ export const VENTANAS_GANADERIA = {
   suministros: {
     titulo: 'Alimento',
     descripcion: 'El alimento que se da a cada lote: sale de la bodega y queda anotado con su fecha.',
+  },
+  compras: {
+    titulo: 'Compras de ganado',
+    descripcion:
+      'El ganado que entra por compra: cada compra da de alta a sus animales y se liga a la factura del vendedor.',
+    nueva: 'Nueva compra de ganado',
+    ficha: 'Compra de ganado',
+  },
+  ventas: {
+    titulo: 'Ventas de ganado',
+    descripcion: 'El ganado que sale por venta, con su comprador y el documento que la respalda.',
+    nueva: 'Nueva venta de ganado',
+    ficha: 'Venta de ganado',
+  },
+  bajas: {
+    titulo: 'Bajas',
+    descripcion:
+      'Los animales que salen del hato sin venderse: muerte, robo, extravío, consumo, donación o devolución.',
+    nueva: 'Dar de baja un animal',
+    ficha: 'Baja de animal',
   },
   // generador: ventanas
 } as const;

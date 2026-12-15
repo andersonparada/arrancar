@@ -194,29 +194,29 @@
     {
       "idx": 27,
       "version": "7",
-      "when": 1797352098910,
-      "tag": "0027_declaraciones_de_igss_e_isr",
+      "when": 1797361717933,
+      "tag": "0027_saldos_iniciales",
       "breakpoints": true
     },
     {
       "idx": 28,
       "version": "7",
-      "when": 1797352112502,
-      "tag": "0028_funciones_de_declaraciones",
+      "when": 1797361728104,
+      "tag": "0028_funciones_de_saldos_iniciales",
       "breakpoints": true
     },
     {
       "idx": 29,
       "version": "7",
-      "when": 1797355742892,
-      "tag": "0029_mes_de_retencion_del_isr",
+      "when": 1797361729095,
+      "tag": "0029_funciones_de_coherencia_de_la_carga",
       "breakpoints": true
     },
     {
       "idx": 30,
       "version": "7",
-      "when": 1797357062242,
-      "tag": "0030_auditoria_permanente_de_la_configuracion",
+      "when": 1797361730084,
+      "tag": "0030_saldos_con_relacion_fuera_del_corte",
       "breakpoints": true
     }
   ]
