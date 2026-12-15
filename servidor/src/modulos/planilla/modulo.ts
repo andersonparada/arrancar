@@ -10,6 +10,7 @@ import { rutasDeLaImpresionDePlanillas } from './composicion/impresion.js';
 import { rutasDeLasPlanillas } from './composicion/planillas.js';
 import { rutasDePuestos } from './composicion/puestos.js';
 import { rutasDeAccesosAGrupos, rutasDeGruposDePago } from './composicion/grupos-de-pago.js';
+import { rutasDeSaldosIniciales } from './composicion/saldos-iniciales.js';
 import { rutasDeTrabajadores } from './composicion/trabajadores.js';
 import { ALCANCE_DE_GRUPOS } from './infraestructura/persistencia/alcance-de-grupos.js';
 // generador: importaciones
@@ -124,6 +125,30 @@ export const moduloPlanilla: DefinicionModulo = {
       clave: 'planilla.reportes.exportar',
       descripcion: 'Exportar los reportes de la planilla a Excel (también pide ver montos)',
     },
+    {
+      clave: 'planilla.saldos-iniciales.ver',
+      descripcion: 'Ver los saldos iniciales de planilla (también pide ver montos)',
+    },
+    {
+      clave: 'planilla.saldos-iniciales.crear',
+      descripcion: 'Cargar saldos iniciales de planilla con la carga abierta (también pide ver montos)',
+    },
+    {
+      clave: 'planilla.saldos-iniciales.editar',
+      descripcion: 'Corregir saldos iniciales de planilla con la carga abierta (también pide ver montos)',
+    },
+    {
+      clave: 'planilla.saldos-iniciales.eliminar',
+      descripcion: 'Eliminar saldos iniciales de planilla con la carga abierta (también pide ver montos)',
+    },
+    {
+      clave: 'planilla.saldos-iniciales.importar',
+      descripcion: 'Importar saldos iniciales de planilla desde Excel (también pide ver montos)',
+    },
+    {
+      clave: 'planilla.saldos-iniciales.exportar',
+      descripcion: 'Exportar saldos iniciales de planilla a Excel (también pide ver montos)',
+    },
     // generador: permisos
   ],
   recursosConAlcance: [
@@ -143,6 +168,8 @@ export const moduloPlanilla: DefinicionModulo = {
     // Las planillas llevan totales y las novedades de monto, su importe.
     { recurso: 'planilla.planillas', permisoParaVer: 'planilla.montos.ver' },
     { recurso: 'planilla.novedades', permisoParaVer: 'planilla.montos.ver' },
+    // Todo el saldo inicial es dinero acumulado.
+    { recurso: 'planilla.saldos-iniciales', permisoParaVer: 'planilla.montos.ver' },
   ],
   configuracion: configuracionDePlanilla,
   rutas: rutasDelModulo([
@@ -155,6 +182,7 @@ export const moduloPlanilla: DefinicionModulo = {
     rutasDeGruposDePago(),
     rutasDeAccesosAGrupos(),
     ...rutasDeTrabajadores(),
+    rutasDeSaldosIniciales(),
     rutasDeLasPlanillas(),
     rutasDeLaImpresionDePlanillas(),
     // generador: rutas

@@ -91,16 +91,20 @@ describe('contrato de planilla.montos.ver', () => {
     }
   });
 
-  it('exportar puestos y trabajadores pide ver montos; las demás exportaciones no llevan salarios', async () => {
+  it('exportar puestos, trabajadores y saldos iniciales pide ver montos; las demás exportaciones no llevan salarios', async () => {
     const exportaciones = (await rutasDeLectura()).filter((url) => url.endsWith('/exportar'));
 
     expect(exportaciones).toEqual(
-      expect.arrayContaining(['/planilla/puestos/exportar', '/planilla/trabajadores/exportar']),
+      expect.arrayContaining([
+        '/planilla/puestos/exportar',
+        '/planilla/trabajadores/exportar',
+        '/planilla/saldos-iniciales/exportar',
+      ]),
     );
     for (const url of exportaciones) {
       const respuesta = await sinMontos.get(concretar(url));
-      const conSalarios = url.includes('/puestos/') || url.includes('/trabajadores/');
-      // El reporte de la planilla es todo dinero: sin ver montos responde 400 `montos_sin_permiso`, nunca una cifra.
+      const conSalarios = ['/puestos/', '/trabajadores/', '/saldos-iniciales/'].some((parte) => url.includes(parte));
+      // Los saldos iniciales y el reporte de la planilla son todo dinero: sin ver montos responde 400 `montos_sin_permiso`, nunca una cifra.
       const esperado = url.includes('/planilla-del-periodo/') ? 400 : conSalarios ? 403 : 200;
       expect(respuesta.estado, url).toBe(esperado);
     }

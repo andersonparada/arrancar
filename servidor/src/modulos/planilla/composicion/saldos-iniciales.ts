@@ -1,0 +1,81 @@
+import '../../core/contratos/empresas.contratos.js';
+import { dependenciasCompartidas } from '../../core/compartido/infraestructura/dependencias-compartidas.js';
+import { opcionesDe } from '../../core/intercambio/aplicacion/columnas.js';
+import { crearIntercambio } from '../../core/intercambio/contexto.js';
+import { validadorDeZod } from '../../core/intercambio/http/rutas-de-intercambio.js';
+import { mediador } from '../../core/mediador/contexto.js';
+import {
+  ListarSaldosIniciales,
+  ObtenerSaldoInicial,
+} from '../aplicacion/casos-uso/saldos-iniciales/consultas-de-saldos-iniciales.js';
+import { CorregirSaldoInicial } from '../aplicacion/casos-uso/saldos-iniciales/corregir-saldo-inicial.js';
+import { CrearSaldoInicial } from '../aplicacion/casos-uso/saldos-iniciales/crear-saldo-inicial.js';
+import type { DependenciasDeSaldosIniciales } from '../aplicacion/casos-uso/saldos-iniciales/dependencias-de-saldos-iniciales.js';
+import { EliminarSaldoInicial } from '../aplicacion/casos-uso/saldos-iniciales/eliminar-saldo-inicial.js';
+import { RevisarCierreDeCargaEnPlanilla } from '../aplicacion/casos-uso/saldos-iniciales/revisar-cierre-de-carga-en-planilla.js';
+import { ValidarFechaDeInicioEnPlanilla } from '../aplicacion/casos-uso/saldos-iniciales/validar-fecha-de-inicio-en-planilla.js';
+import type { SaldoInicialDto, SolicitudDeSaldoInicial } from '../aplicacion/dto/saldo-inicial.dto.js';
+import { columnasDeSaldosIniciales } from '../http/saldos-iniciales.columnas.js';
+import { SaldosInicialesControlador } from '../http/saldos-iniciales.controlador.js';
+import { esquemaSaldoInicial } from '../http/saldos-iniciales.esquemas-http.js';
+import { rutasSaldosIniciales } from '../http/saldos-iniciales.rutas.js';
+import { CargaInicialEnMediador } from '../infraestructura/carga-inicial-en-mediador.js';
+import { ConsultasDeSaldosInicialesDrizzle } from '../infraestructura/persistencia/consultas-de-saldos-iniciales.drizzle.js';
+import { RepositorioDeSaldosInicialesDrizzle } from '../infraestructura/persistencia/repositorio-de-saldos-iniciales.drizzle.js';
+
+function dependenciasDeSaldosIniciales(): DependenciasDeSaldosIniciales {
+  const compartidas = dependenciasCompartidas();
+  return {
+    unidadDeTrabajo: compartidas.unidadDeTrabajo,
+    auditoria: compartidas.auditoria,
+    repositorio: new RepositorioDeSaldosInicialesDrizzle(),
+    consultas: new ConsultasDeSaldosInicialesDrizzle(),
+    cargaInicial: new CargaInicialEnMediador(),
+  };
+}
+
+/** Exportar e importar en Excel: cada fila importada pasa por las mismas reglas que el formulario. */
+function intercambioDeSaldos(
+  dependencias: DependenciasDeSaldosIniciales,
+  casos: { listar: ListarSaldosIniciales; crear: CrearSaldoInicial },
+) {
+  return crearIntercambio<SaldoInicialDto, SolicitudDeSaldoInicial>({
+    nombre: 'Saldos iniciales de planilla',
+    columnas: columnasDeSaldosIniciales(
+      opcionesDe({ listar: () => dependencias.consultas.trabajadores() }, 'nombre', 'codigo'),
+    ),
+    validar: validadorDeZod(esquemaSaldoInicial),
+    listar: (operador) => casos.listar.ejecutar(operador),
+    crear: (operador, solicitud) => casos.crear.ejecutar(operador, solicitud),
+    notasDeInstrucciones: [
+      'Cada fila es una persona que ya trabajaba al día anterior a la fecha de inicio de la empresa; se escribe por su nombre o su código.',
+      'Lo que se deja vacío vale cero. Los acumulados son de la relación laboral que estaba en curso al corte.',
+    ],
+  });
+}
+
+/** Planilla responde la revisión que Empresas pide antes de cerrar la carga y escucha el cambio de la fecha de inicio. */
+function registrarEnElMediador(dependencias: DependenciasDeSaldosIniciales): void {
+  const revisar = new RevisarCierreDeCargaEnPlanilla(dependencias);
+  mediador.responder('planilla', 'empresas.revisar_cierre_de_carga', (datos, operador) =>
+    revisar.ejecutar(operador, datos),
+  );
+  const validarFecha = new ValidarFechaDeInicioEnPlanilla(dependencias);
+  mediador.escuchar('planilla', 'empresas.fecha_de_inicio_por_cambiar', (aviso, operador) =>
+    validarFecha.ejecutar(operador, aviso),
+  );
+}
+
+/** Raíz de composición de los saldos iniciales de planilla: el único lugar donde se eligen las implementaciones. */
+export function rutasDeSaldosIniciales() {
+  const dependencias = dependenciasDeSaldosIniciales();
+  registrarEnElMediador(dependencias);
+  const casos = {
+    listar: new ListarSaldosIniciales(dependencias),
+    obtener: new ObtenerSaldoInicial(dependencias),
+    crear: new CrearSaldoInicial(dependencias),
+    corregir: new CorregirSaldoInicial(dependencias),
+    eliminar: new EliminarSaldoInicial(dependencias),
+  };
+  return rutasSaldosIniciales(new SaldosInicialesControlador(casos), intercambioDeSaldos(dependencias, casos));
+}

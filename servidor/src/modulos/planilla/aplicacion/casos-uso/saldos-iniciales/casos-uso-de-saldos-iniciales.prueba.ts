@@ -1,0 +1,206 @@
+import { randomUUID } from 'node:crypto';
+import { beforeEach, describe, expect, it } from 'vitest';
+import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
+import {
+  AuditoriaEnMemoria,
+  UnidadDeTrabajoEnMemoria,
+  operadorDePrueba,
+} from '../../../../core/compartido/pruebas/dobles-compartidos.js';
+import {
+  CargaInicialCerrada,
+  SaldoInicialInvalido,
+  SaldoInicialRepetido,
+  SaldoInicialSinFechaDeInicio,
+  SaldosConRelacionPosterior,
+  SinRelacionAnteriorAlCorte,
+} from '../../../dominio/errores-de-saldo-inicial.js';
+import { CargaInicialDePrueba, SaldosInicialesEnMemoria } from '../../../pruebas/dobles-de-saldos-iniciales.js';
+import type { SolicitudDeSaldoInicial } from '../../dto/saldo-inicial.dto.js';
+import { ListarSaldosIniciales, ObtenerSaldoInicial } from './consultas-de-saldos-iniciales.js';
+import { CorregirSaldoInicial } from './corregir-saldo-inicial.js';
+import { CrearSaldoInicial } from './crear-saldo-inicial.js';
+import { EliminarSaldoInicial } from './eliminar-saldo-inicial.js';
+import { RevisarCierreDeCargaEnPlanilla } from './revisar-cierre-de-carga-en-planilla.js';
+import { ValidarFechaDeInicioEnPlanilla } from './validar-fecha-de-inicio-en-planilla.js';
+
+const operador = operadorDePrueba();
+const ANA = randomUUID();
+const LUIS = randomUUID();
+const SIN_RELACION = randomUUID();
+
+const solicitud = (cambios: Partial<SolicitudDeSaldoInicial> = {}): SolicitudDeSaldoInicial => ({
+  trabajadorId: ANA,
+  ordinarioDesdeDic: '12000.00',
+  ordinarioDesdeJul: '9000.00',
+  promedioUltimos6Meses: '2000.00',
+  diasDeVacacionesPendientes: '7.50',
+  provisionAguinaldo: '1000.00',
+  provisionBono14: '1000.00',
+  provisionVacaciones: '500.00',
+  provisionIndemnizacion: '0.00',
+  isrRetenidoEnElAnio: '0.00',
+  aguinaldoPagadoDelPeriodo: '0.00',
+  bono14PagadoDelPeriodo: '0.00',
+  promedioDiarioDeVacaciones: '85.00',
+  aguinaldoPendientePeriodoAnterior: '0.00',
+  bono14PendientePeriodoAnterior: '0.00',
+  ...cambios,
+});
+
+const relacionDe = () => ({ relacionId: randomUUID(), localidadId: randomUUID(), grupoDePagoId: null });
+
+let auditoria: AuditoriaEnMemoria;
+let registros: SaldosInicialesEnMemoria;
+let carga: CargaInicialDePrueba;
+
+function casosDeUso() {
+  registros = new SaldosInicialesEnMemoria([
+    { id: ANA, nombre: 'Ana Pérez', codigo: 'T-0001', relacion: relacionDe(), fechaDeInicio: '2024-05-01' },
+    { id: LUIS, nombre: 'Luis Gómez', codigo: 'T-0002', relacion: relacionDe(), fechaDeInicio: '2025-01-10' },
+    { id: SIN_RELACION, nombre: 'Rosa Nueva', codigo: 'T-0003', relacion: null, fechaDeInicio: '2026-04-01' },
+  ]);
+  auditoria = new AuditoriaEnMemoria();
+  carga = new CargaInicialDePrueba();
+  const dependencias = {
+    unidadDeTrabajo: new UnidadDeTrabajoEnMemoria(),
+    repositorio: registros,
+    consultas: registros,
+    auditoria,
+    cargaInicial: carga,
+  };
+  return {
+    listar: new ListarSaldosIniciales(dependencias),
+    obtener: new ObtenerSaldoInicial(dependencias),
+    crear: new CrearSaldoInicial(dependencias),
+    corregir: new CorregirSaldoInicial(dependencias),
+    eliminar: new EliminarSaldoInicial(dependencias),
+    revisar: new RevisarCierreDeCargaEnPlanilla(dependencias),
+    validarFecha: new ValidarFechaDeInicioEnPlanilla(dependencias),
+  };
+}
+
+let casos: ReturnType<typeof casosDeUso>;
+
+beforeEach(() => {
+  casos = casosDeUso();
+});
+
+describe('cargar el saldo inicial', () => {
+  it('guarda el saldo con el día anterior al inicio de la empresa como corte', async () => {
+    const creado = await casos.crear.ejecutar(operador, solicitud());
+
+    expect(creado).toMatchObject({
+      trabajadorNombre: 'Ana Pérez',
+      fechaDeCorte: '2026-02-28',
+      ordinarioDesdeDic: '12000.00',
+    });
+    expect(await casos.listar.ejecutar(operador)).toHaveLength(1);
+  });
+
+  it('sin fecha de inicio de la empresa no hay día de corte', async () => {
+    carga.estado = { fechaDeInicio: null, cerrada: false };
+
+    await expect(casos.crear.ejecutar(operador, solicitud())).rejects.toBeInstanceOf(SaldoInicialSinFechaDeInicio);
+  });
+
+  it('con la carga cerrada no se escribe', async () => {
+    carga.estado = { fechaDeInicio: '2026-03-01', cerrada: true };
+
+    await expect(casos.crear.ejecutar(operador, solicitud())).rejects.toBeInstanceOf(CargaInicialCerrada);
+  });
+
+  it('una persona que no trabajaba al corte no lleva saldo', async () => {
+    await expect(casos.crear.ejecutar(operador, solicitud({ trabajadorId: SIN_RELACION }))).rejects.toBeInstanceOf(
+      SinRelacionAnteriorAlCorte,
+    );
+  });
+
+  it('una persona que no existe es «no encontrada»', async () => {
+    await expect(casos.crear.ejecutar(operador, solicitud({ trabajadorId: randomUUID() }))).rejects.toBeInstanceOf(
+      RecursoNoEncontrado,
+    );
+  });
+
+  it('no se carga dos veces la misma relación', async () => {
+    await casos.crear.ejecutar(operador, solicitud());
+
+    await expect(casos.crear.ejecutar(operador, solicitud())).rejects.toBeInstanceOf(SaldoInicialRepetido);
+  });
+
+  it('rechaza montos negativos y más de 999.99 días', async () => {
+    await expect(casos.crear.ejecutar(operador, solicitud({ provisionAguinaldo: '-1.00' }))).rejects.toBeInstanceOf(
+      SaldoInicialInvalido,
+    );
+    await expect(
+      casos.crear.ejecutar(operador, solicitud({ diasDeVacacionesPendientes: '1000.00' })),
+    ).rejects.toBeInstanceOf(SaldoInicialInvalido);
+  });
+});
+
+describe('corregir y eliminar', () => {
+  it('corregir cambia los montos y deja la auditoría con cómo estaba', async () => {
+    const creado = await casos.crear.ejecutar(operador, solicitud());
+    const { trabajadorId, ...datos } = solicitud({ provisionAguinaldo: '1500.00' });
+
+    const corregido = await casos.corregir.ejecutar(operador, { saldoId: creado.id, datos });
+
+    expect(trabajadorId).toBe(ANA);
+    expect(corregido.provisionAguinaldo).toBe('1500.00');
+    expect(auditoria.acciones()).toEqual(['planilla.saldos-iniciales:corregir']);
+    expect(auditoria.entradas[0]?.anterior).toMatchObject({ provisionAguinaldo: '1000.00' });
+  });
+
+  it('eliminar deja la auditoría y permite cargar otro', async () => {
+    const creado = await casos.crear.ejecutar(operador, solicitud());
+
+    await casos.eliminar.ejecutar(operador, creado.id);
+
+    expect(auditoria.acciones()).toEqual(['planilla.saldos-iniciales:eliminar']);
+    expect(await casos.listar.ejecutar(operador)).toHaveLength(0);
+    await expect(casos.obtener.ejecutar(operador, creado.id)).rejects.toBeInstanceOf(RecursoNoEncontrado);
+    await casos.crear.ejecutar(operador, solicitud());
+  });
+
+  it('con la carga cerrada no se corrige ni se elimina', async () => {
+    const creado = await casos.crear.ejecutar(operador, solicitud());
+    carga.estado = { fechaDeInicio: '2026-03-01', cerrada: true };
+    const { trabajadorId: _, ...datos } = solicitud();
+
+    await expect(casos.corregir.ejecutar(operador, { saldoId: creado.id, datos })).rejects.toBeInstanceOf(
+      CargaInicialCerrada,
+    );
+    await expect(casos.eliminar.ejecutar(operador, creado.id)).rejects.toBeInstanceOf(CargaInicialCerrada);
+  });
+});
+
+describe('revisión del cierre de la carga', () => {
+  it('avisa de quien ya trabajaba al corte y no tiene saldo, y suma las provisiones', async () => {
+    await casos.crear.ejecutar(operador, solicitud());
+
+    const revision = await casos.revisar.ejecutar(operador, { fechaDeInicio: '2026-03-01' });
+
+    expect(revision.nombreDelModulo).toBe('Planilla');
+    expect(revision.hallazgos.map(({ codigo, mensaje }) => [codigo, mensaje.includes('Luis Gómez')])).toEqual([
+      ['trabajador_sin_saldo_inicial', true],
+    ]);
+    expect(revision.cifras.find(({ clave }) => clave === 'provision_aguinaldo')?.valor).toBe('1000.00');
+  });
+});
+
+describe('cambio de la fecha de inicio de la empresa', () => {
+  it('rechaza una fecha que deja una relación con saldo iniciada después del corte', async () => {
+    await casos.crear.ejecutar(operador, solicitud({ trabajadorId: LUIS }));
+
+    await expect(
+      casos.validarFecha.ejecutar(operador, { empresaId: operador.empresaId, fechaDeInicio: '2025-01-10' }),
+    ).rejects.toBeInstanceOf(SaldosConRelacionPosterior);
+  });
+
+  it('con una fecha válida pone el corte nuevo', async () => {
+    await casos.crear.ejecutar(operador, solicitud());
+
+    await casos.validarFecha.ejecutar(operador, { empresaId: operador.empresaId, fechaDeInicio: '2026-04-01' });
+
+    expect(registros.corteReubicado).toBe('2026-03-31');
+  });
+});

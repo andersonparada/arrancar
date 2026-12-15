@@ -162,6 +162,13 @@
       "when": 1797278432767,
       "tag": "0022_auditoria_permanente_de_asuetos_de_empresa",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1797293605030,
+      "tag": "0023_saldos_iniciales",
+      "breakpoints": true
     }
   ]
 }
