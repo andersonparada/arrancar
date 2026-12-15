@@ -2201,7 +2201,7 @@ Por qué: el dueño prefiere lo correcto en lo contable y lo conservador con la 
 
 Diseño de `arquitecto-de-datos` para la fila CU-6e de §16: el reparto del costo que llega tarde a un ciclo dividido
 (§22.3, respuesta del representante del 2026-12-14, puntos 1 a 4). No cambia nada de lo ya decidido; donde hay que elegir,
-se dice la opción tomada y queda la pregunta al final. Migraciones nuevas de Cultivos: `0022` y `0023` (paso 1) y `0024`
+se dice la opción tomada y queda la pregunta al final. Migraciones nuevas de Cultivos: `0024` y `0025` (paso 1) y `0026`
 (paso 2); Cultivos llega hoy hasta la `0021`.
 
 #### 1. Qué decide a qué ciclo va un costo: `fecha_del_hecho`
@@ -2268,7 +2268,7 @@ definirConfiguracion({
 - **Niveles**: la respuesta del representante dice «cuenta y empresa», pero la regla del proyecto para configuración nueva
   es empresa e instalación (como `planilla`). Se propone `['empresa', 'instalacion']`. Pregunta CU-6e-P1.
 - `publica`: no. La pantalla de dividir muestra la política que trae la división en su DTO (`politicaDeCostoTardio`).
-- `auditada: true`: el core deja la entrada `configurar` en `cultivos.configuracion`. La `0023` agrega
+- `auditada: true`: el core deja la entrada `configurar` en `cultivos.configuracion`. La `0025` agrega
   `('cultivos.configuracion', 'Configuración auditada de Cultivos: decide cómo se reparte el costo entre ciclos divididos')`
   a `core.recursos_de_auditoria_permanente` (`on conflict do nothing`).
 - La auditoría `dividir` lleva la división como queda, con su política.
@@ -2329,7 +2329,7 @@ El único `(origen, origen_id, ciclo_id, es_reversa)` del auxiliar ya admite los
 la división de uno de ajuste es la tabla donde está su `origen_id`: `renglones_de_division` o
 `renglones_de_ajuste_de_division`.
 
-#### 4. El cálculo: funciones de la `0024`
+#### 4. El cálculo: funciones de la `0026`
 
 Todo el reparto vive en **una sola implementación en SQL**, porque el recálculo ya corre dentro de una función
 `security definer` y no puede pasar por el servidor con la RLS del operador (§5.17, S-1). Hacerlo dos veces, una en
@@ -2506,7 +2506,7 @@ cualquier hecho.
   - columna `fecha_del_hecho`, índice y único de `costos_del_ciclo`;
   - `politica_de_costo_tardio` en `divisiones_de_ciclo`;
   - las dos tablas nuevas con sus llaves, checks, índices y políticas.
-- **Ajuste de la `0022` antes de aplicarla** (se puede, porque todavía no corre en ningún lado). drizzle-kit escribe
+- **Ajuste de la `0024` antes de aplicarla** (se puede, porque todavía no corre en ningún lado). drizzle-kit escribe
   `add column … not null`, y eso falla si hay filas. El SQL queda así:
   1. `add column "fecha_del_hecho" date` (con nulos);
   2. `update … set fecha_del_hecho = fecha where not es_reversa and origen <> 'recalculo_de_insumos'`;
@@ -2522,7 +2522,7 @@ cualquier hecho.
 - **Divisiones existentes**: quedan con `'repartir'` (el `default`). No se reprocesa nada al migrar. El primer hecho tardío
   de cada una la pone al día, porque el cálculo es completo, y es la decisión del representante (reparto como predeterminado).
 - **`0023_cu6e_configuracion`** (custom): la nueva `registrar_recalculo_de_insumo`, que escribe `fecha_del_hecho` pero
-  todavía no reparte, y `cultivos.configuracion` en la auditoría permanente. Va en el mismo paso que la `0022`, porque sin
+  todavía no reparte, y `cultivos.configuracion` en la auditoría permanente. Va en el mismo paso que la `0024`, porque sin
   ella el recálculo fallaría por el `not null`.
 - **`0024_cu6e_reparto_del_costo_tardio`** (custom): `repartir_costo_tardio`, `repartir_en_divisiones`,
   `ajustes_a_variacion_del_recalculo`, `rubro_en_uso` y la `registrar_recalculo_de_insumo` que ya llama al reparto.
@@ -2563,7 +2563,7 @@ movimiento que los causa.
 #### 12. Pasos (un commit cada uno)
 
 1. **CU-6e-1**:
-   - migraciones `0022` y `0023`;
+   - migraciones `0024` y `0025`;
    - tablas en Drizzle y restricciones;
    - `fechaDelHecho` en el puerto y en `AuxiliarDeCostosDrizzle`;
    - configuración declarada;
@@ -2571,7 +2571,7 @@ movimiento que los causa.
    - DTO de división con la política;
    - pruebas de privilegios y de `fecha_del_hecho`.
 2. **CU-6e-2**:
-   - migración `0024`;
+   - migración `0026`;
    - llamada a `repartir_costo_tardio` desde `agregar`;
    - las guardas de §5;
    - el orden de candados y los cambios de `AnularDivision` de §6;
@@ -2617,16 +2617,16 @@ tabla de §16 no citaba número).
 - **`fecha_del_hecho`** en `costos_del_ciclo` (not null, check `<= fecha`, índice `(ciclo_id, rubro_id, fecha_del_hecho)`, único
   `(id, empresa_id, localidad_id)`). La llena `AuxiliarDeCostosDrizzle.agregar` (fila normal: su fecha; reversa: la de su original) y
   `registrar_recalculo_de_insumo` (la de la aplicación, con `least` contra la fecha del recálculo para no romper el check si la
-  aplicación estuviera fechada a futuro). La `0022` rellena las filas existentes antes de poner el `not null`.
+  aplicación estuviera fechada a futuro). La `0024` rellena las filas existentes antes de poner el `not null`.
 - **Política por división** (CU-6e-P2 = A): `divisiones_de_ciclo.politica_de_costo_tardio` (`repartir` por omisión; no está entre
   las columnas actualizables). `DividirCiclo` la lee de `cultivos.divisiones.costo_anterior_a_la_division` (niveles empresa e
-  instalación, CU-6e-P1 = a; `auditada`; la `0023` suma `cultivos.configuracion` a la auditoría permanente) y la guarda.
+  instalación, CU-6e-P1 = a; `auditada`; la `0025` suma `cultivos.configuracion` a la auditoría permanente) y la guarda.
   Las divisiones que ya existían quedan en `repartir`.
 - **Tablas** `ajustes_de_division` y `renglones_de_ajuste_de_division` (RLS por empresa y localidad; sin `insert`, `update` ni
   `delete` para `arrancar_app`: solo las escribe la función). **Cambio al diseño:** `ajustes_de_division.monto` no lleva el check
   `<> 0`, porque con el redondeo acumulado los renglones de un ajuste pueden sumar cero (un centavo que pasa de un rubro a otro);
   los renglones sí lo llevan.
-- **Reparto en SQL** (`0024`): `repartir_costo_tardio(fila)` (con `grant` a `arrancar_app`; bloquea el ciclo `for share`),
+- **Reparto en SQL** (`0026`): `repartir_costo_tardio(fila)` (con `grant` a `arrancar_app`; bloquea el ciclo `for share`),
   `repartir_en_divisiones` y `diferencias_de_la_division` (internas, sin `grant`; la segunda es la regla de `traslado-de-costos.ts`
   con enteros y `numeric`), `ajustes_a_variacion_del_recalculo` y `rubro_en_uso` (suma los renglones de ajuste).
   `registrar_recalculo_de_insumo` llama al reparto. `AuxiliarDeCostosDrizzle.agregar` llama a `repartir_costo_tardio` con cada cargo
