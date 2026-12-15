@@ -7,6 +7,7 @@ import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
 import { fechaDeHoy } from '../composables/cifras/fecha-de-hoy';
 import { opcionesDeEstado } from '../composables/pagos/filtros-de-pagos';
 import { usarPagosYRetiros } from '../composables/pagos/usar-pagos-y-retiros';
+import AvisosDelPago from '../componentes/pagos/AvisosDelPago.vue';
 import ListaDePagos from '../componentes/pagos/ListaDePagos.vue';
 import ListaDeRetiros from '../componentes/pagos/ListaDeRetiros.vue';
 import VentanaDeRetiroNuevo from '../componentes/pagos/VentanaDeRetiroNuevo.vue';
@@ -33,6 +34,10 @@ const pestanas = computed(() => [
 
     <p v-if="datos.cargando.value" class="text-sm text-tierra-500" role="status">Cargando…</p>
     <template v-else>
+      <div v-if="datos.avisosDelRetiro.value.length" class="space-y-2">
+        <AvisosDelPago :avisos="datos.avisosDelRetiro.value" titulo="El retiro quedó abierto, pero revise esto" />
+        <BotonBase variante="secundario" @click="datos.cerrarAvisosDelRetiro">Entendido</BotonBase>
+      </div>
       <p
         v-if="datos.retirosAbiertos.value"
         class="rounded-xl bg-trigo-300/30 p-3 text-sm dark:bg-trigo-500/10"

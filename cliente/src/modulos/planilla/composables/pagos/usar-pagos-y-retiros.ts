@@ -2,7 +2,7 @@ import { computed, ref } from 'vue';
 import { usarCarga } from '@/modulos/core/composables/usar-carga';
 import { apiPagos } from '../../servicios/pagos.api';
 import { apiRetiros } from '../../servicios/retiros.api';
-import type { EstadoDelPago, EstadoDelRetiro, Pago, Retiro } from '../../servicios/pagos.tipos';
+import type { AvisoDePago, EstadoDelPago, EstadoDelRetiro, Pago, Retiro } from '../../servicios/pagos.tipos';
 import { masRecientesPrimero } from './detalles-de-pago';
 import { usarCustodios } from './usar-custodios';
 import { usarMediosDePago } from './usar-medios-de-pago';
@@ -38,11 +38,21 @@ export function usarPagosYRetiros() {
   const listas = usarListas();
   const medios = usarMediosDePago();
   const custodios = usarCustodios();
+  /** Los avisos del retiro recién abierto (p. ej. separación de funciones en Bancos): se quedan a la vista hasta cerrarlos. */
+  const avisosDelRetiro = ref<AvisoDePago[]>([]);
+  const alRegistrar = async (retiro: Retiro): Promise<void> => {
+    avisosDelRetiro.value = retiro.avisos ?? [];
+    await listas.recargarRetiros();
+  };
   return {
     ...listas,
+    avisosDelRetiro,
+    cerrarAvisosDelRetiro: () => {
+      avisosDelRetiro.value = [];
+    },
     permisos: usarPermisosDePagos(),
     medios,
     custodios,
-    nuevo: usarRetiroNuevo({ medios, custodios }, () => listas.recargarRetiros()),
+    nuevo: usarRetiroNuevo({ medios, custodios }, alRegistrar),
   };
 }

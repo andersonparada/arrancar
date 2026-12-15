@@ -22,6 +22,25 @@ describe('archivoDeBancaCsv', () => {
     expect(filas.slice(-2)).toEqual(['Registros,2', 'Total,300.00']);
   });
 
+  it('neutraliza las celdas que Excel leería como fórmula', () => {
+    const peligroso: ArchivoDeBanca = {
+      ...archivo,
+      renglones: [
+        {
+          nombre: '=HYPERLINK("http://x")',
+          banco: '+cmd|calc',
+          tipoDeCuenta: '@x',
+          numeroDeCuenta: '-1',
+          monto: '1.00',
+        },
+        { nombre: '\tTab', banco: '\rRet', tipoDeCuenta: null, numeroDeCuenta: '9', monto: '2.00' },
+      ],
+    };
+    const filas = archivoDeBancaCsv(peligroso).split('\r\n');
+    expect(filas[1]).toBe('"\'=HYPERLINK(""http://x"")",\'+cmd|calc,\'@x,\'-1,1.00');
+    expect(filas[2]).toBe(`'\tTab,"'\rRet",,9,2.00`);
+  });
+
   it('nombra el archivo con el número del pago', () => {
     expect(nombreDelArchivoDeBanca(archivo)).toBe('pago-de-planilla-3-2026.csv');
   });

@@ -1,7 +1,13 @@
 import type { ArchivoDeBanca } from '../../servicios/pagos.tipos';
 
-/** Una celda de CSV: entre comillas si lleva coma, comillas o saltos de línea. */
-const celda = (valor: string): string => (/[",\n\r]/.test(valor) ? `"${valor.replace(/"/g, '""')}"` : valor);
+/** Un texto que Excel leería como fórmula (`=`, `+`, `-`, `@`, tabulador o retorno) se antecede con `'` (CSV injection). */
+const sinFormula = (valor: string): string => (/^[=+\-@\t\r]/.test(valor) ? `'${valor}` : valor);
+
+/** Una celda de CSV: sin fórmulas, y entre comillas si lleva coma, comillas o saltos de línea. */
+const celda = (valor: string): string => {
+  const limpio = sinFormula(valor);
+  return /[",\n\r]/.test(limpio) ? `"${limpio.replace(/"/g, '""')}"` : limpio;
+};
 
 /** La lista para la banca en línea como CSV (fase 1: sin el formato propio de cada banco). */
 export function archivoDeBancaCsv(archivo: ArchivoDeBanca): string {
