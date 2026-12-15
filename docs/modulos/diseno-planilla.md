@@ -1496,7 +1496,7 @@ Componentes: `CamposDePuesto`, `CamposDeCuadrilla`, `VentanaDeAplicarPuesto` [§
 | PL-9c [hecho 2026-12-14, ver §31] | Pagos y retiros; «Recibos para firmar» en el celular | frontend | PL-9, PL-6c | — |
 | PL-8c | Descuentos en la ficha del trabajador | frontend | PL-8, PL-3c | — |
 | **PL-10** **(hecho 2026-12-14, servidor: §32)** | `declaraciones_de_igss`: preparar (solo recibos con `cotiza_igss` [§22]), presentar, pagar; bloqueo del mes; aviso del día 15; pago y aviso del ISR retenido (C9). Decisiones: las cifras las suma el servidor de toda la empresa con dos funciones `security definer`; presentar revisa que las planillas no hayan cambiado; el ISR tiene su propia tabla de pagos (`pagos_de_isr_retenido`, un pago vigente por mes) y comparte los permisos `planilla.declaraciones.*`; migraciones 0031 (tablas), 0032 (funciones), 0033 (mes de retención del ISR), 0034 (el ISR por la fecha real del pago) y 0035 (el ISR de los recibos con neto 0); la auditoría permanente de `planilla.configuracion` la trae la 0029 de PL-13. **Corregido tras la revisión de Opus (2026-12-15), ver §32:** el IGSS solo se prepara, presenta y paga con el mes cerrado (`mes_no_cerrado`; el mes en curso es una vista previa), el ISR por pago cuenta por la fecha del pago vigente del recibo y pagar un mes no cerrado se configura con `planilla.isr.pago_antes_del_cierre`. Pendiente: la constancia anual con el mismo criterio de los recibos `sin_pago` (§32), el caso d de pruebas (finiquito con neto 0 por anticipo, con PL-8) y el reparto del anticipo en mínimo 5 períodos sin autorización escrita (art. 99, PL-8, revisión del abogado), el aviso `isr_retenido_con_diferencia` al aprobar en vez de solo al consultar (PL-6), PL-10c (con la vista previa del mes en curso), el aviso de pago en otro mes que `mes_de_seguridad_social` al aprobar y al pagar (§32, nota 4; PL-6 y PL-9), la constancia anual del ISR por fecha real de pago, eventos para Contabilidad (PL-CT), plazo legal y artículo del ISR y número exacto del artículo y del plazo del ISR (§18.1), pago complementario del ISR | backend | PL-6, PL-9 | — |
-| PL-10c | Declaración del IGSS | frontend | PL-10 | — |
+| PL-10c [hecho 2026-12-15, ver §33] | Declaración del IGSS y pago del ISR retenido | frontend | PL-10 | — |
 | **PL-CU** [§21.6, §22] | `cuadrillas` (con los datos del contratista y el aviso `posible_intermediario`), `jornadas_de_cuadrilla`, **`asistentes_de_jornada`**; `novedades` suma el origen `cuadrilla` y `asistente_id`: catálogo, jornadas (celular), **`RepartirJornada`** (asistentes con nombre, alta rápida en la misma transacción, novedades individuales, interviniente `reparto_de_cuadrilla`), bloqueo de aprobar con jornadas sin repartir, disparador hermano; cuadrilla de contratista solo con cantidades; reporte de cuadrillas y contingencia. Sin liquidación ni pago al encargado (P-18) | backend | PL-6, PL-3 | Revisión de `seguridad` del paso (reparto y alta en lote) |
 | PL-CUc [§21.6, §22] | Cuadrillas (catálogo con los datos del contratista; «Jornada de la cuadrilla» y «Repartir» en el celular; jornadas sin repartir en la ficha de la planilla) | frontend | PL-CU, PL-6c | — |
 | **PL-JC** [§21.8] | Vincular jornaleros de Cultivos con trabajadores de Planilla (asistente: crea por alta rápida los que falten y manda `cultivos.vincular_jornalero`) | backend + frontend | PL-3, CU-1 con la adenda | — |
@@ -4152,3 +4152,47 @@ Decisiones:
 Por qué: el dueño acepta la recomendación del especialista cuando viene con argumentos. Prefiere lo correcto en lo legal y lo conservador con los impuestos: que el entero a la SAT salga completo. Tampoco quiere cambiar reportes ya cerrados. Esta decisión sigue la de esta misma fecha sobre la fecha real (decisión 3 de la respuesta anterior de PL-10).
 
 **Cómo quedó (servidor):** migración 0035 (reemplaza las dos funciones de la 0034; la 0034 no se toca): `isr_retenido_del_mes(mes, 'pago')` cuenta los recibos `sin_pago` por `greatest(fecha_de_pago, aprobada_en en hora de Guatemala)` y `recibos_con_isr_sin_pagar` los excluye. El aviso `isr_retenido_con_diferencia` sale solo al consultar, porque compara lo pagado con lo retenido que da la función. Pruebas en `planilla-isr-retenido.api.prueba.ts` (a, b y c; con `devengo` no cambia). **No probado de punta a punta:** el caso d (finiquito con neto 0 por anticipo): el anticipo es de PL-8; usa la misma función, cubierta con a-c. Queda como pendiente en la tabla de pasos, junto con el aviso al aprobar y la constancia anual.
+
+## 33. PL-10c programado (2026-12-15)
+
+Solo cliente; no cambia el servidor ni hay migraciones. Es una pantalla de operación: no lleva Excel.
+
+- **Rutas y menú (Operación, `planilla.declaraciones.ver`)**: `/planilla/declaraciones` («Declaración del IGSS»),
+  `/planilla/declaraciones/:declaracionId` (ficha) y `/planilla/isr-retenido` («ISR retenido»). Viven en
+  `declaraciones-del-modulo.ts`.
+- **Declaración del IGSS**: arriba, los avisos del servidor (`GET /avisos`: declaración o ISR del mes anterior sin pagar). Luego un
+  campo de **mes** (viene el mes pasado, que es el que toca declarar) y «Preparar declaración». Si ese mes ya tiene una declaración
+  no anulada, el botón lleva a ella en vez de pedir otra. Con el mes cerrado el servidor crea la declaración y se abre su ficha; con
+  el mes en curso responde la **vista previa** (200, sin id ni estado) y la pantalla la muestra con una franja que dice que no se
+  guarda, no bloquea el mes y cambia si se aprueban más planillas (nota 1 de §32). Debajo, las declaraciones, la más reciente primero.
+- **Ficha de la declaración**: personas, altas, bajas, las cuatro cuotas y el total, número de la planilla del IGSS, fechas y el
+  motivo si se anuló, más los avisos de revisión (afiliados sin número, planillas del mes sin aprobar). Botones por estado y permiso:
+  **Marcar como presentada** (`preparada`; pide el número de la planilla del IGSS de 3 a 30 caracteres, fecha y observaciones, y
+  confirma diciendo que el mes no admitirá aprobar ni anular planillas), **Pagar la boleta** (`presentada`; cuenta de Bancos,
+  fecha y boleta; confirma con el total, el mes y la cuenta) y **Anular** (en cualquier estado menos `anulada`; motivo de 10 a 300
+  letras y una lista de lo que pasa, que crece con el estado: libera el mes, vuelve a permitir aprobar y anular planillas y, si
+  estaba pagada, anula la nota de Bancos). Pagar y anular reutilizan `usarAccionConVentana` y `VentanaDeAnulacionDePago`.
+- **ISR retenido**: se elige el mes (por omisión el pasado) y se ve lo retenido, si está «Por pagar», «Pagado a la SAT» o «Sin
+  retención», el pago vigente y los avisos (`isr_retenido_con_diferencia`, `isr_con_recibos_sin_pagar`). **Pagar a la SAT** aparece
+  solo con retenido mayor que cero y sin pago vigente; **Anular el pago** con pago vigente. Abajo, el historial de pagos (vigentes y
+  anulados) con un atajo «Ver este mes arriba».
+- **Todo lo que depende de la configuración lo decide el servidor, no el cliente.** `planilla.isr.mes_de_retencion`,
+  `planilla.isr.pago_antes_del_cierre` y los días de aviso no son públicos, así que la pantalla no los lee ni adivina qué mes
+  está cerrado: el servidor devuelve la cifra del mes elegido, rechaza con `mes_no_cerrado` (el mensaje dice «espere al mes
+  siguiente») o acepta con el aviso `isr_pagado_antes_del_cierre`, y el cliente muestra lo que responde. Los avisos del pago
+  (Bancos, aprobaciones y el de pagar antes del cierre) se muestran en un recuadro «El pago quedó hecho, pero revise esto».
+- **Idempotencia y montos**: los dos pagos mandan siempre `claveDeIdempotencia` (la misma si el contenido no cambió; nueva si
+  cambió algo) y nunca montos (los suma el servidor). Preparar, presentar, pagar y anular exigen también `planilla.montos.ver`: sin
+  él los botones no salen y las cifras muestran solo lo que el servidor deja ver. Pagar exige además Bancos activo y poder ver sus
+  cuentas; si no hay cuentas, la ventana dice dónde crearlas.
+- **Cambio en una pieza común**: `usarAccionConVentana` acepta `confirmar` (resumen de lo que va a pasar antes de enviar).
+- **Pruebas**: mes de la declaración, textos de los avisos, formulario de presentar y pagar (con la clave de idempotencia),
+  acciones por estado y permiso, detalles de tarjeta y ficha y resúmenes de confirmación.
+
+**Pendiente (no hecho en este paso):**
+
+- El aviso de la nota 4 de §32 (pago en otro mes que `mes_de_seguridad_social`) cuando el servidor lo mande, en la ficha de la
+  planilla y en el pago (PL-6 y PL-9).
+- La hoja de la planilla electrónica del IGSS (fase 2) y la constancia anual del ISR.
+- Cuando el servidor diga qué acciones caben (hoy el cliente las muestra por estado y permiso), cambiarlas por lo que responda.
+- Prueba en el navegador de punta a punta (`pruebas-qa`) de preparar, presentar, pagar y anular, y del pago del ISR.
