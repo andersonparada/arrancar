@@ -7,6 +7,11 @@ export const esquemaFiltroDeEstadoDeCuenta = z.object({
   proveedorId: z.uuid(),
   desde: z.iso.date().optional(),
   hasta: z.iso.date().optional(),
+  /** El estado de cuenta de esta moneda (hay uno por moneda); quetzales si falta. */
+  moneda: z
+    .string()
+    .regex(/^[A-Z]{3}$/, 'La moneda es un código de tres letras mayúsculas.')
+    .optional(),
   mostrarAnulados: comoBooleano.default(false),
   presentacion: z.enum(['interna', 'para_el_proveedor']).default('interna'),
 });

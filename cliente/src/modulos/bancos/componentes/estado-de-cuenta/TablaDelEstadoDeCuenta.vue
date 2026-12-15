@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { usarMonedaDeLaCuenta } from '../../composables/comunes/moneda-inyectada';
 import { formatearFecha, formatearMonto, formatearTexto } from '@/modulos/core/utilidades/formato';
 import { formatearNumeroDeComprobante } from '../../composables/comunes/numero-de-comprobante';
 import { textoDeConciliado } from '../../composables/comunes/mes-de-conciliacion';
@@ -24,6 +25,9 @@ const saldo = (valor: string | null): string | null =>
   props.tarjeta && valor !== null ? saldoComoPasivo(valor) : valor;
 
 const FILA_DE_SALDO = 'bg-tierra-50/60 font-medium dark:bg-tierra-900/40';
+
+/** La moneda de la cuenta de la pantalla: todos los montos van en ella. */
+const moneda = usarMonedaDeLaCuenta();
 </script>
 
 <template>
@@ -48,7 +52,7 @@ const FILA_DE_SALDO = 'bg-tierra-50/60 font-medium dark:bg-tierra-900/40';
         <tr :class="FILA_DE_SALDO">
           <td class="px-4 py-2.5 print:px-2 print:py-1" colspan="5">Saldo anterior</td>
           <td class="px-4 py-2.5 print:px-2 print:py-1 text-right tabular-nums">
-            {{ formatearMonto(saldo(reporte.saldoAnterior)) }}
+            {{ formatearMonto(saldo(reporte.saldoAnterior), moneda) }}
           </td>
           <td></td>
         </tr>
@@ -72,13 +76,13 @@ const FILA_DE_SALDO = 'bg-tierra-50/60 font-medium dark:bg-tierra-900/40';
             </p>
           </td>
           <td class="px-4 py-2.5 print:px-2 print:py-1 text-right whitespace-nowrap tabular-nums">
-            {{ formatearMonto(debitoDeFila(fila)) }}
+            {{ formatearMonto(debitoDeFila(fila), moneda) }}
           </td>
           <td class="px-4 py-2.5 print:px-2 print:py-1 text-right whitespace-nowrap tabular-nums">
-            {{ formatearMonto(creditoDeFila(fila)) }}
+            {{ formatearMonto(creditoDeFila(fila), moneda) }}
           </td>
           <td class="px-4 py-2.5 print:px-2 print:py-1 text-right whitespace-nowrap tabular-nums">
-            {{ formatearMonto(saldo(fila.saldo)) }}
+            {{ formatearMonto(saldo(fila.saldo), moneda) }}
           </td>
           <td class="px-4 py-2.5 print:px-2 print:py-1 text-xs whitespace-nowrap no-underline">
             {{ textoDeConciliado(fila.conciliadoEn) }}
@@ -90,7 +94,7 @@ const FILA_DE_SALDO = 'bg-tierra-50/60 font-medium dark:bg-tierra-900/40';
         <tr :class="FILA_DE_SALDO">
           <td class="px-4 py-2.5 print:px-2 print:py-1" colspan="5">Saldo final</td>
           <td class="px-4 py-2.5 print:px-2 print:py-1 text-right tabular-nums">
-            {{ formatearMonto(saldo(reporte.saldoFinal)) }}
+            {{ formatearMonto(saldo(reporte.saldoFinal), moneda) }}
           </td>
           <td></td>
         </tr>

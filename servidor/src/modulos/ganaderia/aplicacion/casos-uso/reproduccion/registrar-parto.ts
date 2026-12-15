@@ -48,6 +48,7 @@ export class RegistrarParto {
    * @throws RecursoNoEncontrado si la madre o el servicio no existen o el operador no los ve.
    * @throws PartoInvalido, CriasPorPartoFueraDeRango, ServicioNoCorresponde, FechaFutura, EventoFueraDeLaVida,
    *   EventoSoloParaHembras, EspecieSinReproduccion o AnimalDadoDeBaja si no cumple las reglas.
+   * @throws PeriodoCerradoEnGanaderia si la fecha del parto cae dentro del cierre de Ganadería.
    * @throws PartoYaRegistrado si la hembra ya tiene un parto vigente ese día.
    * @throws ClaveDeCapturaReutilizada si la clave ya creó otro parto.
    * Con `claveDeCaptura`, repetir la misma solicitud devuelve el parto ya creado con sus crías (`repetido`).
@@ -57,11 +58,12 @@ export class RegistrarParto {
   }
 
   private async registrar(operador: Operador, solicitud: SolicitudDeParto): Promise<PartoRegistradoDto> {
-    const { partos, consultasDePartos, animales } = this.dependencias;
+    const { partos, consultasDePartos, animales, hato } = this.dependencias;
     const { madreId, fecha } = solicitud;
     const madreVista = await animalExistente(animales, madreId);
     const previo = await this.reintento(operador, solicitud);
     if (previo) return this.repetir(operador, { madre: madreVista, partoId: previo });
+    await hato.cierre.exigirAbierto(fecha);
     const evento = { hembraId: madreId, fecha, jornadaId: null, nombre: 'El parto' };
     const madre = await prepararEventoDeHembra(this.dependencias, operador, evento);
     const padre = await this.padreDelServicio(solicitud);

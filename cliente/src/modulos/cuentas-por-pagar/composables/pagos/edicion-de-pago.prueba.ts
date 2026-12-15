@@ -77,14 +77,14 @@ describe('líneas y totales', () => {
 describe('diferencia de centavos', () => {
   it('se ofrece si queda algo mayor que cero y hasta el tope del servidor', () => {
     expect(residuoDelCargo(a, '999.97')).toBe(3);
-    expect(diferenciaOfrecible(a, '999.97', '0.05')).toBe(3);
-    expect(diferenciaOfrecible(a, '999.95', '0.05')).toBe(5);
+    expect(diferenciaOfrecible(a, '999.97')).toBe(3);
+    expect(diferenciaOfrecible(a, '999.95')).toBe(5);
   });
 
   it('no se ofrece si queda más del tope, si se paga todo o si no se paga nada', () => {
-    expect(diferenciaOfrecible(a, '999.94', '0.05')).toBeNull();
-    expect(diferenciaOfrecible(a, '1000.00', '0.05')).toBeNull();
-    expect(diferenciaOfrecible(a, '', '0.05')).toBeNull();
+    expect(diferenciaOfrecible(a, '999.94')).toBeNull();
+    expect(diferenciaOfrecible(a, '1000.00')).toBeNull();
+    expect(diferenciaOfrecible(a, '')).toBeNull();
     expect(residuoDelCargo(a, '')).toBe(0);
   });
 
@@ -93,6 +93,18 @@ describe('diferencia de centavos', () => {
     const edicion = edicionDeEjemplo({ montos: { a: '999.97' }, diferencias: ['a', 'fantasma'] });
     expect(diferenciasMarcadas(edicion, datos)).toEqual([{ cargoId: 'a', monto: '0.03' }]);
     expect(diferenciasMarcadas({ ...edicion, montos: { a: '900.00' } }, datos)).toEqual([]);
+  });
+
+  it('el tope es el del cargo, en su moneda: el de quetzales no se compara con un residuo en dólares', () => {
+    // Tope de Q1.00 al tipo 7.80 = USD 0.12: un residuo de USD 0.50 no se ofrece aunque 0.50 < 1.00.
+    const dolares = cargoDeEjemplo('u', {
+      moneda: 'USD',
+      tipoDeCambio: '7.80',
+      saldo: '100.00',
+      topeDiferencia: '0.12',
+    });
+    expect(diferenciaOfrecible(dolares, '99.50')).toBeNull();
+    expect(diferenciaOfrecible(dolares, '99.89')).toBe(11);
   });
 
   it('la cuenta de apertura nunca lleva diferencias', () => {
@@ -137,6 +149,19 @@ describe('cuerpo de la solicitud', () => {
       forma: 'nota_ligada',
       movimientoId: 'n1',
     });
+  });
+
+  it('con la misma moneda manda la confirmación del tipo anterior, sin tipo acordado', () => {
+    const edicion = edicionDeEjemplo({
+      montos: { a: '100.00' },
+      forma: 'nota_de_debito',
+      medio: 'cb1',
+      tipoDeCambio: '7.70',
+      confirmarTipoAnterior: true,
+    });
+    const cuerpo = solicitudDePago(edicion, datos, 'misma');
+    expect(cuerpo).toMatchObject({ confirmarTipoAnterior: true });
+    expect('tipoDeCambio' in cuerpo).toBe(false);
   });
 
   it('no manda diferencias vacías (el servidor exige al menos una si vienen)', () => {

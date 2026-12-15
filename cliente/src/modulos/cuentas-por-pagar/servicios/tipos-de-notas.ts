@@ -62,6 +62,8 @@ export interface CargoParaAplicar {
 
 /** Lo que la ventana de aplicar necesita; los cargos vienen en el orden en que se ofrecen. */
 export interface CargosParaAplicar {
+  /** La moneda de la nota y de todos los cargos que se ofrecen. */
+  moneda: string;
   saldoLibre: string;
   /** Desde cuánto el total de un cargo pide dejar constancia por medios bancarios (dos decimales). */
   umbralDeBancarizacion: string;
@@ -72,6 +74,8 @@ export interface CargosParaAplicar {
 export interface DatosDeAplicacion {
   fecha: string;
   referencia: string | null;
+  /** Acepta que, por falta de publicación del día, se use el tipo de cambio anterior (solo moneda extranjera). */
+  confirmarTipoAnterior?: boolean;
   aplicaciones: { cargoId: string; monto: string }[];
 }
 
@@ -81,4 +85,6 @@ export interface DatosDeAjuste {
   causa: CausaDeAjuste;
   motivo: string;
   referencia: string | null;
+  /** Acepta que, por falta de publicación del día, se use el tipo de cambio anterior (solo moneda extranjera). */
+  confirmarTipoAnterior?: boolean;
 }

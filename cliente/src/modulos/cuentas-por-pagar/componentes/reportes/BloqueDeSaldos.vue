@@ -15,6 +15,8 @@ defineProps<{
   totales: CifrasDeSaldo;
   corte: string;
   deudor?: boolean;
+  /** La moneda de las cifras; quetzales si falta. */
+  moneda?: string;
 }>();
 </script>
 
@@ -26,11 +28,11 @@ defineProps<{
     </header>
     <ul class="space-y-3 lg:hidden print:hidden">
       <li v-for="fila in filas" :key="fila.nit ?? fila.proveedorId ?? fila.nombre">
-        <TarjetaDeSaldo :fila="fila" :corte="corte" :deudor="!!deudor" />
+        <TarjetaDeSaldo :fila="fila" :corte="corte" :deudor="!!deudor" :moneda="moneda" />
       </li>
     </ul>
     <div class="hidden lg:block print:block">
-      <TablaDeSaldos :filas="filas" :totales="totales" :corte="corte" :titulo="titulo" />
+      <TablaDeSaldos :filas="filas" :totales="totales" :corte="corte" :titulo="titulo" :moneda="moneda" />
     </div>
   </section>
 </template>

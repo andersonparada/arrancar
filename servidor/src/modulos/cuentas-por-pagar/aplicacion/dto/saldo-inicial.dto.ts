@@ -20,6 +20,10 @@ export interface SolicitudDeSaldoInicial {
   saldoPendiente: string;
   referencia: string | null;
   tieneActivoFijo?: boolean;
+  /** La moneda del documento (el dinero va en ella); quetzales si falta. Otra requiere Multimoneda activo. */
+  moneda?: string;
+  /** Acepta el tipo de un día anterior al del corte si ese día no se publicó (si no, pide confirmar). */
+  confirmarTipoAnterior?: boolean;
 }
 
 /** Lo que dejaron las notas posteriores que citan un saldo inicial sin estar enlazadas a él. */
@@ -42,6 +46,13 @@ export interface SaldoInicialDto {
   referencia: string | null;
   fechaEmision: string;
   vencimiento: string | null;
+  /** La moneda de todos los montos de la ficha. */
+  moneda: string;
+  /** Quetzales por unidad de `moneda` (el de la fecha de corte); `"1"` en quetzales. */
+  tipoDeCambio: string;
+  /** Total y retenciones en quetzales (los fiscales); iguales a los de arriba si la moneda es GTQ. */
+  totalEnQuetzales: string;
+  retencionesEnQuetzales: string;
   total: string;
   retenciones: string;
   retencionesPorPracticar: string;
@@ -62,6 +73,8 @@ export interface SaldoInicialDto {
   /** Carga abierta, completado (no autorizado) y sin movimientos; el permiso lo mira el cliente. */
   puedeCorregir: boolean;
   puedeEliminar: boolean;
+  /** Solo al crear o corregir: avisos que no bloquean (corte que no es fin de mes en moneda extranjera). */
+  avisos?: string[];
 }
 
 export interface PaginaDeSaldosInicialesDto {

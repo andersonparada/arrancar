@@ -8,6 +8,9 @@
 
 import { describe, expect, it } from 'vitest';
 import tablaDeCargosImpresos from './TablaDeCargosImpresos.vue?raw';
+import notasParaLigar from './NotasParaLigar.vue?raw';
+import ventanaDeReaplicacion from './VentanaDeReaplicacion.vue?raw';
+import tipoDelPago from './TipoDeCambioDelPago.vue?raw';
 import tablaDelComprobante from './TablaDelComprobante.vue?raw';
 
 describe('la hoja impresa de la contraseña', () => {
@@ -30,5 +33,25 @@ describe('la hoja del comprobante de pago', () => {
 
   it('dice cuánto de lo que queda está comprometido con cheques posfechados', () => {
     expect(tabla).toMatch(/comprometido/i);
+  });
+});
+
+describe('los montos en moneda extranjera', () => {
+  it('la tabla de cargos impresos usa la moneda de la contraseña en todas sus cifras', () => {
+    expect(tablaDeCargosImpresos).toContain('contrasena.moneda');
+    expect(tablaDeCargosImpresos).not.toMatch(/formatearMonto\((cargo|impresion\.totales)/);
+  });
+
+  it('las notas por ligar y la reaplicación muestran cada monto en su moneda', () => {
+    expect(notasParaLigar).toContain('formatearMonto(nota.disponible, nota.moneda)');
+    expect(notasParaLigar).not.toMatch(/formatearMonto\(nota\.\w+\)/);
+    expect(ventanaDeReaplicacion.match(/formatearMonto\(/g)?.length).toBe(2);
+    expect(ventanaDeReaplicacion.match(/, moneda\)/g)?.length).toBe(2);
+  });
+
+  it('el pago en la misma moneda también ofrece confirmar el tipo anterior', () => {
+    expect(tipoDelPago).toContain(':acordado="caso !== \'misma\'"');
+    expect(tipoDelPago).toContain('v-model:confirmar-tipo-anterior');
+    expect(tipoDelPago).not.toContain('v-if="caso === \'misma\'"');
   });
 });

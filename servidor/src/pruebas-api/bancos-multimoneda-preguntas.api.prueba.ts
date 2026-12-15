@@ -177,3 +177,34 @@ describe('preguntas de Bancos a Multimoneda', () => {
     expect(await partidasDe({ desde: HOY, hasta: HOY }, operadorAjeno)).toEqual([]);
   });
 });
+
+describe('por las rutas reales de Multimoneda (sin unidad de trabajo de quien pregunta)', () => {
+  it('el diferencial y la lista por revisar responden 200 con Bancos activo', async () => {
+    const cuenta = await e.cuentaEn('USD');
+    expect((await e.nota(cuenta.id)).estado).toBe(201);
+
+    const finDeMes = new Date(Date.UTC(Number(HOY.slice(0, 4)), Number(HOY.slice(5, 7)) - 1, 0))
+      .toISOString()
+      .slice(0, 10);
+    const iniciales = new Date(`${finDeMes.slice(0, 7)}-01T00:00:00Z`);
+    iniciales.setUTCDate(0);
+    // El diferencial pide el tipo del cierre del mes y el del cierre del anterior.
+    for (const fecha of [iniciales.toISOString().slice(0, 10), finDeMes]) {
+      const cierre = await entorno.soporte.post('/api/tipos-de-cambio', {
+        moneda: 'USD',
+        fecha,
+        referencia: '7.5',
+        motivo: 'Cierre de la prueba de rutas',
+      });
+      expect(cierre.estado, JSON.stringify(cierre.cuerpo)).toBe(201);
+    }
+
+    const diferencial = await e.propietario.get(`/api/multimoneda/diferencial?mes=${finDeMes.slice(0, 7)}`);
+    const porRevisar = await e.propietario.get(
+      `/api/multimoneda/diferencial/por-revisar?desde=${finDeMes.slice(0, 7)}-01&hasta=${finDeMes}`,
+    );
+
+    expect(diferencial.estado, JSON.stringify(diferencial.cuerpo)).toBe(200);
+    expect(porRevisar.estado, JSON.stringify(porRevisar.cuerpo)).toBe(200);
+  });
+});

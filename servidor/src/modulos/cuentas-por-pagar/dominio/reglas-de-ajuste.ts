@@ -11,6 +11,7 @@ import {
   ReferenciaObligatoria,
 } from './errores-de-ajustes.js';
 import { NoEsNotaConSaldo } from './errores-de-aplicaciones.js';
+import { compararConElTope, type TopeDeDiferencia } from './tope-de-diferencia.js';
 
 /** Lo que se pide para ajustar, ya con el monto en centavos. */
 export interface DatosDelAjuste {
@@ -36,6 +37,12 @@ export function exigirNotaQueSeAjusta(nota: DocumentoPorPagar): void {
   if (nota.estado === 'pendiente') throw new NotaPendienteNoSeAjusta(etiquetaDe(nota));
 }
 
+/** @throws DiferenciaMenorSobreElTope si el equivalente en quetzales de la diferencia pasa el tope. */
+function exigirDentroDelTope(tope: TopeDeDiferencia, diferencia: { montoCentavos: number; moneda: string }): void {
+  const { pasa, ...comparacion } = compararConElTope(tope, diferencia);
+  if (pasa) throw new DiferenciaMenorSobreElTope(comparacion);
+}
+
 /**
  * Causa conocida, monto entre cero y el saldo libre, tope de la diferencia menor y referencia (obligatoria al compensar
  * con otra cuenta).
@@ -45,16 +52,16 @@ export function exigirNotaQueSeAjusta(nota: DocumentoPorPagar): void {
 export function validarAjuste(
   nota: { documento: DocumentoPorPagar; saldoLibreCentavos: number },
   datos: DatosDelAjuste,
-  topeCentavos: number,
+  tope: TopeDeDiferencia,
 ): AjusteValido {
   const causa = CAUSAS_DE_AJUSTE.find((clave) => clave === datos.causa);
   if (!causa) throw new CausaDeAjusteInvalida();
   const { montoCentavos } = datos;
   if (montoCentavos <= 0) throw new MontoDeAjusteInvalido();
   if (montoCentavos > nota.saldoLibreCentavos) {
-    throw new AjusteMayorQueElSaldoLibre(etiquetaDe(nota.documento), nota.saldoLibreCentavos);
+    throw new AjusteMayorQueElSaldoLibre(etiquetaDe(nota.documento), nota.saldoLibreCentavos, nota.documento.moneda);
   }
-  if (causa === 'diferencia_menor' && montoCentavos > topeCentavos) throw new DiferenciaMenorSobreElTope(topeCentavos);
+  if (causa === 'diferencia_menor') exigirDentroDelTope(tope, { montoCentavos, moneda: nota.documento.moneda });
   const referencia = referenciaDelAcuerdo(datos.referencia);
   if (causa === 'compensado_con_otra_cuenta' && referencia === null) throw new ReferenciaObligatoria();
   return { montoCentavos, causa, referencia };

@@ -22,12 +22,16 @@ defineProps<{ totales: Array<TotalDePagosPorForma & { texto: string }> }>();
         </tr>
       </thead>
       <tbody>
-        <tr v-for="total in totales" :key="total.forma" class="border-t border-tierra-100 dark:border-tierra-700">
+        <tr
+          v-for="total in totales"
+          :key="`${total.forma}-${total.moneda}`"
+          class="border-t border-tierra-100 dark:border-tierra-700"
+        >
           <th scope="row" class="px-2 py-1 text-left font-normal">{{ total.texto }}</th>
           <td class="px-2 py-1 text-right tabular-nums">{{ total.lineas }}</td>
-          <td class="px-2 py-1 text-right tabular-nums">{{ formatearMonto(total.monto) }}</td>
-          <td class="px-2 py-1 text-right tabular-nums">{{ formatearMonto(total.retencion) }}</td>
-          <td class="px-2 py-1 text-right tabular-nums">{{ formatearMonto(total.cubre) }}</td>
+          <td class="px-2 py-1 text-right tabular-nums">{{ formatearMonto(total.monto, total.moneda) }}</td>
+          <td class="px-2 py-1 text-right tabular-nums">{{ formatearMonto(total.retencion, total.moneda) }}</td>
+          <td class="px-2 py-1 text-right tabular-nums">{{ formatearMonto(total.cubre, total.moneda) }}</td>
         </tr>
       </tbody>
     </table>

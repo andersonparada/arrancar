@@ -9,6 +9,7 @@ import {
   PlazoFijo,
 } from '../../pruebas/dobles-de-documentos.js';
 import { RecibirDocumento } from './recibir-documento.js';
+import { TiposDeCambioEnMemoria } from '../../pruebas/dobles-de-moneda.js';
 
 const PROVEEDOR = crypto.randomUUID();
 
@@ -46,6 +47,7 @@ beforeEach(() => {
     condiciones,
     documentosDeCompra,
     plazo: new PlazoFijo(1),
+    tiposDeCambio: new TiposDeCambioEnMemoria(),
   });
 });
 
@@ -178,7 +180,9 @@ describe('recibir una nota de crédito', () => {
 
     await recibir.ejecutar(operador, nota);
 
-    expect(aplicaciones.datos).toEqual([{ forma: 'automatica', fecha: '2026-03-25', referencia: null }]);
+    expect(aplicaciones.datos).toEqual([
+      { forma: 'automatica', fecha: '2026-03-25', referencia: null, tipoDeCambio: '1' },
+    ]);
   });
 
   it('una devolución total de una factura con retenciones deja libre lo retenido', async () => {

@@ -52,10 +52,16 @@ describe('marca de la nota', () => {
 
   it('el reparto se muestra línea por línea', () => {
     const desglose = [{ conceptoId: 'a', concepto: 'Pago a proveedores', monto: '100.00' }];
-    expect(detallesDeDesglose({ desglose })).toEqual([
+    expect(detallesDeDesglose({ desglose, moneda: 'GTQ' })).toEqual([
       { etiqueta: 'Reparto: Pago a proveedores', valor: formatearMonto('100.00') },
     ]);
-    expect(detallesDeDesglose({ desglose: [] })).toEqual([]);
+    expect(detallesDeDesglose({ desglose: [], moneda: 'GTQ' })).toEqual([]);
+  });
+
+  it('el reparto de una nota en dólares se muestra en su moneda', () => {
+    const desglose = [{ conceptoId: 'a', concepto: 'Pago a proveedores', monto: '100.00' }];
+    expect(detallesDeDesglose({ desglose, moneda: 'USD' })[0]?.valor).toBe(formatearMonto('100.00', 'USD'));
+    expect(detallesDeDesglose({ desglose, moneda: 'USD' })[0]?.valor).not.toBe(formatearMonto('100.00', 'GTQ'));
   });
 
   it('la casilla solo sale al registrar una nota de débito con el módulo activo', () => {
@@ -66,7 +72,15 @@ describe('marca de la nota', () => {
   });
 
   it('el resumen nombra la nota y el monto', () => {
-    expect(resumenDeMarcado({ monto: '50.00', referencia: 'Seguro', beneficiario: null })).toContain('«Seguro»');
+    expect(resumenDeMarcado({ monto: '50.00', moneda: 'GTQ', referencia: 'Seguro', beneficiario: null })).toContain(
+      '«Seguro»',
+    );
+  });
+
+  it('el resumen de una nota en dólares usa su moneda', () => {
+    const texto = resumenDeMarcado({ monto: '1000.00', moneda: 'USD', referencia: null, beneficiario: null });
+    expect(texto).toContain(formatearMonto('1000.00', 'USD'));
+    expect(texto).not.toContain(formatearMonto('1000.00', 'GTQ'));
   });
 });
 

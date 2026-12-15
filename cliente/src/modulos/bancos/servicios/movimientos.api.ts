@@ -15,7 +15,13 @@ export interface Movimiento {
   cuentaBancariaId: string;
   tipo: 'credito' | 'debito' | 'cheque';
   fecha: string;
+  /** En la moneda de su cuenta. */
   monto: string;
+  /** La moneda de su cuenta y lo guardado al registrarlo: el tipo (quetzales por unidad) y el equivalente en quetzales. */
+  moneda: string;
+  tipoDeCambio: string;
+  montoEnQuetzales: string;
+  fechaDelTipoDeCambio: string | null;
   saldoInicial: boolean;
   referencia: string | null;
   beneficiario: string | null;
@@ -26,6 +32,8 @@ export interface Movimiento {
   /** Intereses (H8): el bruto y el ISR retenido de una nota con un concepto que los pide; el `monto` es el neto. */
   interesBruto: string | null;
   isrRetenido: string | null;
+  /** En una cuenta en moneda extranjera (U-8): el ISR en quetzales de la constancia del banco. */
+  isrConstanciaEnQuetzales?: string | null;
   cuentaBancariaNombre: string | null;
   anuladoEn: string | null;
   motivoDeAnulacion: string | null;

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { usarMonedaDeLaCuenta } from '../../composables/comunes/moneda-inyectada';
 import { CLASE_DE_TIPO, SIGNO_DE_TIPO } from '../../composables/movimientos/estilo-de-tipo';
 import { formatearFecha, formatearMonto } from '@/modulos/core/utilidades/formato';
 import EstadoVacio from '@/modulos/core/componentes/EstadoVacio.vue';
@@ -20,6 +21,9 @@ const descripcion = (m: MovimientoConMarca): string =>
   m.tipo === 'cheque'
     ? `Cheque ${m.numeroDeCheque ?? ''} · ${m.beneficiario ?? ''}`
     : (m.beneficiario ?? m.referencia ?? '—');
+
+/** La moneda de la cuenta de la pantalla: todos los montos van en ella. */
+const moneda = usarMonedaDeLaCuenta();
 </script>
 
 <template>
@@ -51,7 +55,7 @@ const descripcion = (m: MovimientoConMarca): string =>
         </span>
       </span>
       <span class="shrink-0 whitespace-nowrap font-semibold" :class="CLASE_DE_TIPO[movimiento.tipo]">
-        {{ SIGNO_DE_TIPO[movimiento.tipo] }} {{ formatearMonto(movimiento.monto) }}
+        {{ SIGNO_DE_TIPO[movimiento.tipo] }} {{ formatearMonto(movimiento.monto, moneda) }}
       </span>
     </label>
   </TarjetaBase>

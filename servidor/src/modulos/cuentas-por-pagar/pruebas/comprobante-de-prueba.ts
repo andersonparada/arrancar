@@ -40,6 +40,7 @@ const PAGO_VIGENTE: ComprobanteDePagoDto['pago'] = {
 };
 
 const TOTALES_DE_LA_PRUEBA = {
+  moneda: 'GTQ',
   totalPagado: '1000.00',
   totalRetenciones: '120.00',
   totalCubierto: '1120.00',

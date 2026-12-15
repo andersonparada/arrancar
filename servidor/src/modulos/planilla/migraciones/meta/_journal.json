@@ -152,22 +152,36 @@
     {
       "idx": 21,
       "version": "7",
-      "when": 1797271432412,
-      "tag": "0021_pagos_y_retiros",
+      "when": 1797278429229,
+      "tag": "0021_asuetos_de_empresa",
       "breakpoints": true
     },
     {
       "idx": 22,
       "version": "7",
-      "when": 1797271452686,
-      "tag": "0022_proteccion_de_pagos",
+      "when": 1797278432767,
+      "tag": "0022_auditoria_permanente_de_asuetos_de_empresa",
       "breakpoints": true
     },
     {
       "idx": 23,
       "version": "7",
-      "when": 1797278415431,
-      "tag": "0023_alcance_completo_de_pagos",
+      "when": 1797293459376,
+      "tag": "0023_pagos_y_retiros",
+      "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1797293464701,
+      "tag": "0024_proteccion_de_pagos",
+      "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1797293466376,
+      "tag": "0025_alcance_completo_de_pagos",
       "breakpoints": true
     }
   ]

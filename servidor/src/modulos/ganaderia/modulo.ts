@@ -14,6 +14,9 @@ import { rutasDeJornadas } from './composicion/jornadas.js';
 import { rutasDePesajes, rutasDePesajesDeLote } from './composicion/pesajes.js';
 import { rutasDeReproduccion } from './composicion/reproduccion.js';
 import { rutasDeSanidad } from './composicion/sanidad.js';
+import { rutasDeLeche } from './composicion/leche.js';
+import { rutasDeCierre } from './composicion/cierre.js';
+import { rutasDeSuministros } from './composicion/suministros.js';
 // generador: importaciones
 
 /** Hato, sanidad, reproducción y leche de ganado bovino y búfalos. Ver `docs/modulos/ganaderia.md` y `docs/modulos/diseno-ganaderia.md`. */
@@ -115,6 +118,37 @@ export const moduloGanaderia: DefinicionModulo = {
       clave: 'ganaderia.retiros.forzar',
       descripcion: 'Vender, consumir o donar animales (o recibir leche) en retiro, con motivo y auditoría',
     },
+    {
+      clave: 'ganaderia.leche.ver',
+      descripcion: 'Ver ordeños, entregas de leche, controles lecheros y el balance de leche',
+    },
+    {
+      clave: 'ganaderia.leche.crear',
+      descripcion: 'Registrar ordeños con sus entregas y controles lecheros, sueltos o en serie',
+    },
+    { clave: 'ganaderia.leche.editar', descripcion: 'Corregir ordeños, sus entregas y controles lecheros' },
+    {
+      clave: 'ganaderia.leche.eliminar',
+      descripcion: 'Eliminar ordeños y controles lecheros capturados por error',
+    },
+    { clave: 'ganaderia.periodos.ver', descripcion: 'Ver hasta qué fecha está cerrada Ganadería y su historial' },
+    {
+      clave: 'ganaderia.periodos.cerrar',
+      descripcion: 'Cerrar Ganadería hasta una fecha (altas, bajas, partos y leche anteriores ya no cambian)',
+    },
+    {
+      clave: 'ganaderia.periodos.reabrir',
+      descripcion: 'Reabrir Ganadería moviendo la fecha de cierre hacia atrás, con motivo y auditoría',
+    },
+    { clave: 'ganaderia.suministros.ver', descripcion: 'Ver los suministros de alimento a los lotes' },
+    {
+      clave: 'ganaderia.suministros.crear',
+      descripcion: 'Dar alimento a un lote (descarga el artículo de la bodega)',
+    },
+    {
+      clave: 'ganaderia.suministros.anular',
+      descripcion: 'Anular suministros de alimento (devuelve el artículo a la bodega)',
+    },
     // generador: permisos
   ],
   configuracion: configuracionDeGanaderia,
@@ -133,6 +167,9 @@ export const moduloGanaderia: DefinicionModulo = {
     rutasDePesajesDeLote(),
     rutasDeReproduccion(),
     rutasDeSanidad(),
+    rutasDeLeche(),
+    rutasDeCierre(),
+    rutasDeSuministros(),
     // generador: rutas
   ]),
 };

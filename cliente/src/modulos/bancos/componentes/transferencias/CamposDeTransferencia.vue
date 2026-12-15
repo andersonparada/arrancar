@@ -3,6 +3,7 @@ import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import { TEXTOS_DE_TARJETA } from '../../textos-de-tarjeta';
 import AvisoDeFecha from '../comunes/AvisoDeFecha.vue';
+import MontosDeTransferencia from './MontosDeTransferencia.vue';
 import type { OpcionDeRegistro } from '@/modulos/core/utilidades/edicion';
 import type { MovimientoDeTarjeta } from '../../composables/transferencias/concepto-de-transferencia';
 import type { EdicionDeTransferencia } from '../../composables/transferencias/edicion-de-transferencia';
@@ -62,7 +63,7 @@ const edicion = defineModel<EdicionDeTransferencia>({ required: true });
     </template>
     <CampoTexto v-model="edicion.fecha" etiqueta="Fecha" tipo="date" requerido :error="errores.fecha" />
     <AvisoDeFecha :fecha="edicion.fecha" />
-    <CampoTexto v-model="edicion.monto" etiqueta="Monto" tipo="number" paso="any" requerido :error="errores.monto" />
+    <MontosDeTransferencia v-model="edicion" :cuentas="referencias.cuentaOrigenId" :errores="errores" />
     <CampoTexto
       v-model="edicion.referencia"
       etiqueta="Referencia (boleta o autorización)"

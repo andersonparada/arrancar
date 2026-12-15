@@ -9,7 +9,10 @@ export interface DatosDeAjusteRegistrado {
   /** Serie y número de la nota, para la glosa de la partida. */
   serie: string | null;
   numero: string;
+  /** En la moneda del documento. */
   montoCentavos: number;
+  /** Lo que vale en quetzales al tipo del ajuste: es lo que Contabilidad asienta. */
+  montoEnQuetzalesCentavos: number;
   fecha: string;
   causa: CausaDeAjuste;
   efecto: EfectoDelAjuste;

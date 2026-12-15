@@ -18,6 +18,7 @@ import VentanasDeCostos from '../componentes/costos/VentanasDeCostos.vue';
 import { usarFichaDeActivo } from '../composables/activos/usar-ficha-de-activo';
 import { usarAccionesDeFicha } from '../composables/activos/usar-acciones-de-ficha';
 import { usarAnulacionDeCosto } from '../composables/costos/usar-anulacion-de-costo';
+import { usarReclasificacionDeCosto } from '../composables/costos/usar-reclasificacion-de-costo';
 import { usarCostosDeActivo } from '../composables/costos/usar-costos-de-activo';
 import { usarSaldoDeFicha } from '../composables/saldos-iniciales/usar-saldo-de-ficha';
 import { VENTANAS_ACTIVOS_FIJOS } from '../textos';
@@ -28,9 +29,10 @@ const ventana = VENTANAS_ACTIVOS_FIJOS.activos;
 const { registro, cargando, cargar, detalles, etiquetas } = usarFichaDeActivo(props.activoId);
 const costos = usarCostosDeActivo(props.activoId, () => registro.value?.incisoFiscal === 'edificios', cargar);
 const anulacion = usarAnulacionDeCosto(() => costos.datos.value.total, costos.anular);
-const saldo = usarSaldoDeFicha(() => registro.value);
-// Una mejora cambia los costos (y su total): la pestaña Costos se vuelve a traer junto con la ficha.
+// Una mejora o un costo que pasa a otro activo cambian los costos y su total: se trae todo junto con la ficha.
 const cargarTodo = async () => void (await Promise.all([cargar(), costos.cargar()]));
+const reclasificacion = usarReclasificacionDeCosto(props.activoId, cargarTodo);
+const saldo = usarSaldoDeFicha(() => registro.value);
 const acciones = usarAccionesDeFicha(props.activoId, registro, cargarTodo);
 const volver = { texto: `Volver a ${ventana.titulo}`, ruta: { name: 'activos-fijos.activos' } };
 const pestanas = [
@@ -97,16 +99,21 @@ const pestana = ref('datos');
         :cargando="costos.cargando.value"
         @registrar="costos.abrir"
         @anular="anulacion.pedir"
+        @reclasificar="reclasificacion.pedir"
       />
     </div>
-
     <VentanasDeAcciones
       :acciones="acciones"
       :es-edificio="acciones.esEdificio()"
       :vida-total="registro.vidaUtilContableMeses"
       :residual="registro.valorResidual"
     />
-    <VentanasDeCostos :costos="costos" :anulacion="anulacion" :es-edificio="registro.incisoFiscal === 'edificios'" />
+    <VentanasDeCostos
+      :costos="costos"
+      :anulacion="anulacion"
+      :reclasificacion="reclasificacion"
+      :es-edificio="acciones.esEdificio()"
+    />
   </div>
   <p v-else-if="cargando" class="text-sm text-tierra-500">Cargando…</p>
   <FichaNoEncontrada v-else titulo="Activo" :volver="volver" />

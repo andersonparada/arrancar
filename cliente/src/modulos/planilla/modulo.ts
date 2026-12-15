@@ -1,8 +1,7 @@
-import { Users } from 'lucide-vue-next';
+import { Briefcase, Building2, FileSpreadsheet, ListChecks, Users, UsersRound } from 'lucide-vue-next';
 import type { DefinicionModuloCliente } from '@/modulos/core/tipos';
-import { NOMBRE_PLANILLA } from './textos';
-import { UsersRound } from 'lucide-vue-next';
-import { VENTANAS_PLANILLA } from './textos';
+import { RUTAS_DE_SOPORTE } from './soporte-del-modulo';
+import { NOMBRE_PLANILLA, VENTANAS_PLANILLA } from './textos';
 // generador: importaciones
 
 /** Rutas y menú del módulo Planilla. Un grupo sin opciones no se muestra. */
@@ -14,6 +13,64 @@ export const moduloPlanilla: DefinicionModuloCliente = {
       name: 'planilla.grupos-de-pago',
       component: () => import('./paginas/ListaDeGruposDePago.vue'),
       meta: { permiso: 'planilla.grupos-de-pago.ver', titulo: VENTANAS_PLANILLA.gruposDePago.titulo },
+    },
+    ...RUTAS_DE_SOPORTE,
+    {
+      path: '/planilla/conceptos',
+      name: 'planilla.conceptos',
+      component: () => import('./paginas/ListaDeConceptos.vue'),
+      meta: { permiso: 'planilla.conceptos.ver', titulo: VENTANAS_PLANILLA.conceptos.titulo },
+    },
+    {
+      path: '/planilla/conceptos/nuevo',
+      name: 'planilla.conceptos.nuevo',
+      component: () => import('./paginas/FormularioDeConcepto.vue'),
+      meta: { permiso: 'planilla.conceptos.crear', titulo: VENTANAS_PLANILLA.conceptos.nuevo },
+    },
+    {
+      path: '/planilla/conceptos/:conceptoId/editar',
+      name: 'planilla.conceptos.editar',
+      component: () => import('./paginas/FormularioDeConcepto.vue'),
+      props: true,
+      meta: { permiso: 'planilla.conceptos.editar', titulo: VENTANAS_PLANILLA.conceptos.editar },
+    },
+    {
+      path: '/planilla/datos-patronales',
+      name: 'planilla.datos-patronales',
+      component: () => import('./paginas/DatosPatronales.vue'),
+      meta: { permiso: 'planilla.datos-patronales.ver', titulo: VENTANAS_PLANILLA.datosPatronales.titulo },
+    },
+    {
+      path: '/planilla/puestos',
+      name: 'planilla.puestos',
+      component: () => import('./paginas/ListaDePuestos.vue'),
+      meta: { permiso: 'planilla.puestos.ver', titulo: VENTANAS_PLANILLA.puestos.titulo },
+    },
+    {
+      path: '/planilla/puestos/nuevo',
+      name: 'planilla.puestos.nuevo',
+      component: () => import('./paginas/FormularioDePuesto.vue'),
+      meta: { permiso: 'planilla.puestos.crear', titulo: VENTANAS_PLANILLA.puestos.nuevo },
+    },
+    {
+      path: '/planilla/puestos/:puestoId',
+      name: 'planilla.puestos.ficha',
+      component: () => import('./paginas/FichaDePuesto.vue'),
+      props: true,
+      meta: { permiso: 'planilla.puestos.ver', titulo: VENTANAS_PLANILLA.puestos.titulo },
+    },
+    {
+      path: '/planilla/puestos/:puestoId/editar',
+      name: 'planilla.puestos.editar',
+      component: () => import('./paginas/FormularioDePuesto.vue'),
+      props: true,
+      meta: { permiso: 'planilla.puestos.editar', titulo: VENTANAS_PLANILLA.puestos.editar },
+    },
+    {
+      path: '/planilla/reportes/planilla-del-periodo',
+      name: 'planilla.reporte-planilla-del-periodo',
+      component: () => import('./paginas/ReporteDePlanillaDelPeriodo.vue'),
+      meta: { permiso: 'planilla.planillas.ver', titulo: VENTANAS_PLANILLA.reporteDePlanilla.titulo },
     },
     // generador: rutas
   ],
@@ -29,6 +86,34 @@ export const moduloPlanilla: DefinicionModuloCliente = {
           icono: UsersRound,
           seccion: 'administracion',
           permiso: 'planilla.grupos-de-pago.ver',
+        },
+        {
+          titulo: VENTANAS_PLANILLA.conceptos.titulo,
+          ruta: '/planilla/conceptos',
+          icono: ListChecks,
+          seccion: 'administracion',
+          permiso: 'planilla.conceptos.ver',
+        },
+        {
+          titulo: VENTANAS_PLANILLA.datosPatronales.titulo,
+          ruta: '/planilla/datos-patronales',
+          icono: Building2,
+          seccion: 'administracion',
+          permiso: 'planilla.datos-patronales.ver',
+        },
+        {
+          titulo: VENTANAS_PLANILLA.puestos.titulo,
+          ruta: '/planilla/puestos',
+          icono: Briefcase,
+          seccion: 'administracion',
+          permiso: 'planilla.puestos.ver',
+        },
+        {
+          titulo: VENTANAS_PLANILLA.reporteDePlanilla.titulo,
+          ruta: '/planilla/reportes/planilla-del-periodo',
+          icono: FileSpreadsheet,
+          seccion: 'reportes',
+          permiso: 'planilla.planillas.ver',
         },
         // generador: menu
       ],

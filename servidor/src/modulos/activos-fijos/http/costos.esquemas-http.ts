@@ -2,6 +2,7 @@ import { z } from 'zod';
 import {
   decimalObligatorio,
   fechaObligatoria,
+  idObligatorio,
   opcionObligatoria,
   textoObligatorio,
   textoOpcional,
@@ -22,8 +23,15 @@ export const esquemaCostoManual = z.object({
 
 export const esquemaAnulacionDeCosto = z.object({ motivo: textoObligatorio(300) });
 
+/** U-7: pasar un costo a otro activo en construcción, con su motivo. */
+export const esquemaReclasificacionDeCosto = z.object({
+  activoDestinoId: idObligatorio(),
+  motivo: textoObligatorio(300),
+});
+
 export const esquemaParamsCosto = z.object({ costoId: z.uuid() });
 
 export type CostoManualSolicitado = z.infer<typeof esquemaCostoManual>;
 export type AnulacionDeCostoSolicitada = z.infer<typeof esquemaAnulacionDeCosto>;
+export type ReclasificacionDeCostoSolicitada = z.infer<typeof esquemaReclasificacionDeCosto>;
 export type ParamsCosto = z.infer<typeof esquemaParamsCosto>;

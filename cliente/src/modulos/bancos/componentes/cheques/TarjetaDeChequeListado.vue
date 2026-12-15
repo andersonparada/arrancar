@@ -40,7 +40,7 @@ const titulo = () => tituloDeChequeListado(props.registro);
   >
     <template #destacado>
       <p v-if="registro.monto" class="text-sm font-semibold text-red-700 dark:text-red-400">
-        − {{ formatearMonto(registro.monto) }}
+        − {{ formatearMonto(registro.monto, registro.moneda) }}
       </p>
       <label
         v-if="registro.puedeImprimir"

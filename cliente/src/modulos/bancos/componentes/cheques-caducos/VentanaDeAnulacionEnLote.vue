@@ -4,6 +4,8 @@ import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import VentanaModal from '@/modulos/core/componentes/VentanaModal.vue';
 import { formatearFecha, formatearMonto } from '@/modulos/core/utilidades/formato';
+import { textoPorMoneda } from '../../composables/cheques-caducos/texto-por-moneda';
+import type { MontoDeUnaMoneda } from '../../composables/cheques-caducos/seleccion-de-cheques-caducos';
 import { textoDeAnulacionEnLoteDeApertura } from '../../textos-de-apertura';
 
 /**
@@ -15,6 +17,7 @@ const props = defineProps<{
   abierta: boolean;
   cantidad: number;
   monto: string;
+  porMoneda: MontoDeUnaMoneda[];
   /** Cuántos de los cheques marcados son de la carga inicial. */
   cantidadDeApertura: number;
   /** La fecha de corte de la carga inicial, ya formateada; `null` si no se pudo traer. */
@@ -28,6 +31,7 @@ const motivo = defineModel<string>('motivo', { required: true });
 const fecha = defineModel<string>('fecha', { required: true });
 const confirmado = defineModel<boolean>('confirmado', { required: true });
 
+const hayMonedaExtranjera = computed(() => props.porMoneda.some(({ moneda }) => moneda !== 'GTQ'));
 const textoDeApertura = computed(() => textoDeAnulacionEnLoteDeApertura(props.cantidadDeApertura, props.corte));
 
 const AYUDA_DE_LA_FECHA =
@@ -41,6 +45,10 @@ const AYUDA_DE_LA_FECHA =
         Se crearán {{ cantidad }} {{ cantidad === 1 ? 'nota de crédito' : 'notas de crédito' }} por
         {{ formatearMonto(monto) }} en la fecha {{ formatearFecha(fecha) }}. Los cheques quedan anulados y su número no
         se vuelve a usar. Anular no extingue la deuda con el beneficiario.
+      </p>
+      <p v-if="hayMonedaExtranjera" class="text-sm text-tierra-600 dark:text-tierra-300">
+        Cada nota inversa va en la moneda de su cuenta ({{ textoPorMoneda(porMoneda) }}); el monto de arriba es su
+        equivalente en quetzales al tipo con que se emitió cada cheque.
       </p>
       <p
         v-if="cantidadDeApertura > 0"

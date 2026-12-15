@@ -27,9 +27,11 @@ export function nacioEnElMes({ partida, desde }: EntradaDeCalculo): boolean {
   return partida.fechaDeOrigen >= desde;
 }
 
-/** Las liquidaciones del mes por fecha (a igual fecha, en el orden en que llegaron). */
+/** Las liquidaciones del mes por fecha; a igual fecha las negativas (reaperturas) primero y luego el orden en que llegaron. */
 export function liquidacionesEnOrden(partida: PartidaEnMonedaExtranjera): Liquidacion[] {
-  return [...(partida.liquidaciones ?? [])].sort((a, b) => a.fecha.localeCompare(b.fecha));
+  return [...(partida.liquidaciones ?? [])].sort(
+    (a, b) => a.fecha.localeCompare(b.fecha) || Math.sign(a.montoCentavos) - Math.sign(b.montoCentavos),
+  );
 }
 
 /** El saldo en moneda con que arranca el cálculo del mes. */

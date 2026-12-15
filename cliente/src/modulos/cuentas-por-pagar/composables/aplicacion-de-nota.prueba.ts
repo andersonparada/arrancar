@@ -40,6 +40,7 @@ function cargo(id: string, saldo: string, resto: Partial<CargoParaAplicar> = {})
 
 const datos = (cargos: CargoParaAplicar[], saldoLibre = '100.00'): CargosParaAplicar => ({
   saldoLibre,
+  moneda: 'GTQ',
   umbralDeBancarizacion: '30000.00',
   fechaMinima: '2026-10-05',
   cargos,
@@ -191,5 +192,15 @@ describe('erroresDelServidor', () => {
       'monto-y': 'mal',
       fecha: 'tarde',
     });
+  });
+});
+
+describe('confirmar el tipo anterior', () => {
+  it('manda la confirmación solo si se marcó', () => {
+    const edicion = edicionDeAplicacion(datos([cargo('a', '60.00')]), HOY);
+    edicion.montos = { a: '10' };
+    expect(datosDeAplicacion(edicion)).not.toHaveProperty('confirmarTipoAnterior');
+    edicion.confirmarTipoAnterior = true;
+    expect(datosDeAplicacion(edicion)).toMatchObject({ confirmarTipoAnterior: true });
   });
 });

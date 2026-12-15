@@ -79,6 +79,9 @@ function pagosDe(fila: FilaDeDocumento, saldo: SaldoDelDocumento, hoy: string) {
 }
 
 const montosDe = (documento: DocumentoPorPagar, saldo: SaldoDelDocumento) => ({
+  moneda: documento.moneda,
+  tipoDeCambio: documento.tipoDeCambio,
+  totalEnQuetzales: deCentavos(documento.totalEnQuetzalesCentavos),
   total: deCentavos(documento.totalCentavos),
   retenciones: deCentavos(documento.retencionesCentavos),
   neto: deCentavos(saldo.netoCentavos),

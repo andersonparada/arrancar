@@ -28,6 +28,11 @@ const documento = (cambios: Partial<DocumentoPorPagar> = {}): DocumentoPorPagar 
   retencionesCentavos: 0,
   saldoAlInicioCentavos: null,
   retencionesPorPracticarCentavos: null,
+  moneda: 'GTQ',
+  tipoDeCambio: '1',
+  fechaDelTipoDeCambio: null,
+  totalEnQuetzalesCentavos: 10000,
+  retencionesEnQuetzalesCentavos: 0,
   referencia: null,
   tieneActivoFijo: false,
   vencimiento: '2026-04-10',
@@ -122,6 +127,15 @@ describe('exigirMontosQueCaben', () => {
     expect(codigoDe(() => exigirMontosQueCaben(nota, cargos, [{ cargoId: 'a', montoCentavos: 3001 }]))).toBe(
       'aplicacion_mayor_que_el_saldo',
     );
+  });
+
+  it('en dólares los mensajes nombran la moneda', () => {
+    const enDolares = { documento: documento({ tipo: 'nota_de_credito', moneda: 'USD' }), saldoLibreCentavos: 5000 };
+    const cargo = new Map([['a', { documento: documento({ moneda: 'USD' }), saldoCentavos: 3000 }]]);
+    expect(() => exigirMontosQueCaben(enDolares, cargo, [{ cargoId: 'a', montoCentavos: 3001 }])).toThrow(/USD 30\.00/);
+    const muchas = [{ cargoId: 'a', montoCentavos: 3000 }];
+    const poca = { ...enDolares, saldoLibreCentavos: 100 };
+    expect(() => exigirMontosQueCaben(poca, cargo, muchas)).toThrow(/USD 1\.00/);
   });
 
   it('rechaza una suma mayor que el saldo libre de la nota', () => {

@@ -18,6 +18,15 @@ export class CuentaDelPagoNoEsTarjeta extends DatoInvalido {
   }
 }
 
+/** La empresa no admite pagar una deuda en moneda extranjera con una tarjeta en quetzales (U-4 apagada). */
+export class TarjetaEnQuetzalesNoPermitida extends ReglaDeNegocioInfringida {
+  readonly codigo = 'tarjeta_en_quetzales_no_permitida';
+
+  constructor() {
+    super('Esta empresa no paga deudas en moneda extranjera con una tarjeta en quetzales. Use otra forma de pago.');
+  }
+}
+
 /** La fecha del pago con tarjeta es la del consumo: ya ocurrió, no puede ser futura. */
 export class FechaDeConsumoFutura extends DatoInvalido {
   readonly codigo = 'fecha_de_consumo_futura';

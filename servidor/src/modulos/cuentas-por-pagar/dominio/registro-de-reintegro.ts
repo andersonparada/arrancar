@@ -14,6 +14,8 @@ import {
   ReintegroMayorQueElSaldoLibre,
   ReintegroSinNotas,
 } from './errores-de-reintegros.js';
+import { MONEDA_DE_LIBROS } from './conversion-de-moneda.js';
+import { MonedasMezcladasEnElReintegro, ReintegroEnMonedaExtranjeraSinCuenta } from './errores-de-moneda.js';
 import { exigirNotaFueraDeContrasena } from './nota-en-contrasena.js';
 import { exigirNotaQueSeAjusta } from './reglas-de-ajuste.js';
 import { MAXIMO_DE_NOTAS_POR_REINTEGRO, type FormaDeReintegro, type NotaDelReintegro } from './reintegros.js';
@@ -122,4 +124,15 @@ export function conceptosDelReintegro(
     { claveDeSistema: 'reintegro_de_proveedor_de_activo', montoCentavos: deActivo },
   ];
   return conceptos.filter(({ montoCentavos }) => montoCentavos > 0);
+}
+
+/**
+ * Un reintegro devuelve notas de una sola moneda, y solo en quetzales por ahora: uno en moneda extranjera necesita
+ * depositarse en una cuenta de esa moneda y Bancos todavía no distingue monedas (se habilita con MM-C3).
+ * @throws MonedasMezcladasEnElReintegro, ReintegroEnMonedaExtranjeraSinCuenta
+ */
+export function exigirReintegroEnQuetzales(monedas: readonly string[]): void {
+  if (new Set(monedas).size > 1) throw new MonedasMezcladasEnElReintegro();
+  const extranjera = monedas.find((moneda) => moneda !== MONEDA_DE_LIBROS);
+  if (extranjera) throw new ReintegroEnMonedaExtranjeraSinCuenta(extranjera);
 }

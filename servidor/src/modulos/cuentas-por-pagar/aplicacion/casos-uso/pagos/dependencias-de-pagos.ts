@@ -25,6 +25,7 @@ import type {
   RetencionesDelLibro,
   TopeDeDiferenciaDelPago,
 } from '../../puertos/puertos-de-pagos.js';
+import type { TiposDeCambioPorPagar } from '../../puertos/puertos-de-moneda.js';
 import type { NotasParaLigar } from '../../puertos/puertos-de-notas-para-ligar.js';
 import type { ConsultasDeRetiros, RepositorioDeRetiros } from '../../puertos/puertos-de-retiros.js';
 import type { CargaInicial } from '../../puertos/puertos-de-saldos-iniciales.js';
@@ -50,6 +51,8 @@ export interface DependenciasDeRegistrarPago {
   fiscal: DatosFiscalesDeLaEmpresa;
   umbral: UmbralDeBancarizacion;
   topeDeDiferencia: TopeDeDiferenciaDelPago;
+  /** La referencia de la fecha del pago en moneda extranjera (servicio `tiposDeCambio` del núcleo). */
+  tiposDeCambio: TiposDeCambioPorPagar;
   cargaInicial: CargaInicial;
   fechasDeEntrada: FechasDeEntrada;
   /** Los cheques de apertura de Bancos: la cuenta de apertura revisa el que dice haber pagado lo mismo. */

@@ -1,4 +1,6 @@
 import type { ContextoEmpresa } from '../../core/compartido/aplicacion/contexto-empresa.js';
+import type { ComparadoEn } from '../dominio/tope-de-diferencia.js';
+import { comparadoEnDeLaEmpresa } from './comparado-en-configuracion.js';
 import { configuracion } from '../../core/configuracion/contexto.js';
 import type { TopeDeDiferenciaDelPago } from '../aplicacion/puertos/puertos-de-pagos.js';
 
@@ -9,5 +11,9 @@ export class TopeDeDiferenciaDelPagoEnConfiguracion implements TopeDeDiferenciaD
   async centavos({ cuentaId, empresaId }: ContextoEmpresa): Promise<number> {
     const quetzales = await configuracion.lector.obtener<number>(TOPE, { cuentaId, empresaId });
     return Math.round(quetzales * 100);
+  }
+
+  comparadoEn(contexto: ContextoEmpresa): Promise<ComparadoEn> {
+    return comparadoEnDeLaEmpresa(contexto);
   }
 }

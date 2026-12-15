@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
 import {
   ActivoSinObraEnConstruccion,
+  CostoDeActivoNegativo,
   CostoInvalido,
   CostoNoAnulable,
   SalidaDeObraNoAnulable,
@@ -64,13 +65,31 @@ describe('RecibirCostoDeInventario', () => {
     expect(e.publicador.nombres()).toEqual(['activos-fijos.activo_capitalizado']);
   });
 
-  it('rechaza un activo que no existe, un monto que no es mayor que cero y el que ya no está en construcción', async () => {
+  it('rechaza un activo que no existe, un monto en cero y el que ya no está en construcción', async () => {
     await expect(recibir.ejecutar(operador, pedido({ activoId: 'no-existe' }))).rejects.toBeInstanceOf(
       RecursoNoEncontrado,
     );
     await expect(recibir.ejecutar(operador, pedido({ montoCentavos: 0 }))).rejects.toBeInstanceOf(CostoInvalido);
     ponerEnUso();
     await expect(recibir.ejecutar(operador, pedido())).rejects.toBeInstanceOf(ActivoSinObraEnConstruccion);
+  });
+
+  it('una devolución de obra manda un costo negativo que resta del activo (U-7)', async () => {
+    await recibir.ejecutar(operador, pedido());
+
+    const { costoId } = await recibir.ejecutar(
+      operador,
+      pedido({ documentoDeInventarioId: 'a3f6a1d0-0000-4000-8000-000000000002', montoCentavos: -15_000 }),
+    );
+
+    expect(await e.costos.obtener(costoId)).toMatchObject({ origen: 'inventario', monto: '-150.00' });
+    expect((await e.costos.totalesVigentes([activoId])).get(activoId)).toBe(130_000);
+  });
+
+  it('una devolución que dejaría el costo del activo negativo se rechaza', async () => {
+    await expect(recibir.ejecutar(operador, pedido({ montoCentavos: -100_001 }))).rejects.toBeInstanceOf(
+      CostoDeActivoNegativo,
+    );
   });
 
   it('el costo que viene de Inventarios no se anula con el anular costo de Activos fijos', async () => {

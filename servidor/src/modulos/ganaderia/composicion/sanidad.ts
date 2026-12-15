@@ -11,6 +11,7 @@ import { RegistrarAplicacion } from '../aplicacion/casos-uso/sanidad/registrar-a
 import { RegistrarAplicaciones } from '../aplicacion/casos-uso/sanidad/registrar-aplicaciones.js';
 import { SanidadControlador } from '../http/sanidad.controlador.js';
 import { rutasSanidad } from '../http/sanidad.rutas.js';
+import { InventarioDeGanaderiaEnMediador } from '../infraestructura/inventario-de-ganaderia-en-mediador.js';
 import { ConsultasAplicacionesDrizzle } from '../infraestructura/persistencia/consultas-aplicaciones.drizzle.js';
 import { RepositorioAnimalesDrizzle } from '../infraestructura/persistencia/repositorio-animales.drizzle.js';
 import { RepositorioAplicacionesDrizzle } from '../infraestructura/persistencia/repositorio-aplicaciones.drizzle.js';
@@ -29,6 +30,7 @@ export function rutasDeSanidad() {
     animales: new RepositorioAnimalesDrizzle(),
     productos: new RepositorioProductosSanitariosDrizzle(),
     jornadas: new RepositorioJornadasDrizzle(),
+    inventario: new InventarioDeGanaderiaEnMediador(),
   };
   const casos = {
     listar: new ListarAplicaciones(dependencias),

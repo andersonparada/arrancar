@@ -119,7 +119,8 @@ function agruparPorDocumento(filas: Fila[]): DocumentoSobreElUmbral[] {
 }
 
 /**
- * Las lecturas de R9 (bancarización): los pagos en efectivo de los meses pedidos con sus cargos y los cargos de Q30,000 o
+ * Las lecturas de R9 (bancarización), siempre en quetzales: el efectivo solo paga cargos en quetzales (§7.4.5), así que los
+ * cargos en moneda extranjera no tienen pagos en efectivo y no salen (la guarda `d.moneda = 'GTQ'` lo deja explícito): los pagos en efectivo de los meses pedidos con sus cargos y los cargos de Q30,000 o
  * más (el umbral) pagados en parte en efectivo con todos sus pagos. Lee las tablas de Libro de compras solo para el IVA.
  */
 export class BancarizacionDelReporteDrizzle implements ConsultasDeBancarizacion {
@@ -144,6 +145,7 @@ export class BancarizacionDelReporteDrizzle implements ConsultasDeBancarizacion 
         join terceros.terceros t on t.id = pr.tercero_id
         left join libro_de_compras.documentos ld on ld.id = d.documento_id
        where d.empresa_id = ${filtro.empresaId}::uuid and d.tipo <> 'nota_de_credito' and d.estado <> 'anulado'
+         and d.moneda = 'GTQ'
          and coalesce(d.saldo_al_inicio, d.total) >= ${umbral}::numeric
          ${filtro.proveedorId ? sql`and d.proveedor_id = ${filtro.proveedorId}::uuid` : sql``}
          and exists (select 1 from cuentas_por_pagar.aplicaciones_de_pagos a2

@@ -13,12 +13,23 @@ export interface ChequeCaduco {
   fecha: string;
   diasDeAntiguedad: number;
   beneficiario: string | null;
+  /** En la moneda de su cuenta. */
   monto: string;
+  moneda: string;
+  /** El equivalente en quetzales que guardó el cheque al emitirse (igual a `monto` en quetzales). */
+  montoEnQuetzales: string;
   /** Si el mes del cheque ya está conciliado: anularlo exige una nota inversa. */
   mesConciliado: boolean;
   origen: 'cuentas_por_pagar' | 'apertura' | 'suelto';
   /** La parte de la carga inicial que es; `null` si se emitió en Arrancar. */
   parteDeApertura: ParteDeApertura | null;
+}
+
+/** Cuántos cheques caducos tiene una moneda y cuánto suman, en esa moneda. */
+export interface TotalDeChequesDeUnaMoneda {
+  moneda: string;
+  cantidad: number;
+  monto: string;
 }
 
 export interface ReporteDeChequesCaducos {
@@ -27,7 +38,10 @@ export interface ReporteDeChequesCaducos {
   /** Aparecen los cheques con fecha anterior a esta. */
   fechaDeCorte: string;
   totalDeCheques: number;
+  /** La suma de los equivalentes en quetzales: nunca se suman monedas distintas. */
   montoTotal: string;
+  /** Cantidad y monto de cada moneda (en esa moneda), quetzales primero. */
+  porMoneda: TotalDeChequesDeUnaMoneda[];
   cheques: ChequeCaduco[];
 }
 
@@ -48,6 +62,7 @@ export interface AnulacionEnLote {
 
 export interface ResultadoDeAnulacionEnLote {
   totalDeCheques: number;
+  /** La suma de los equivalentes en quetzales de los cheques anulados. */
   montoTotal: string;
   fecha: string;
 }

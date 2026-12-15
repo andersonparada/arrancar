@@ -95,7 +95,7 @@ function reglasDeValores(t: Columnas) {
     check('costos_estado', sql`${t.estado} in (${enSql(ESTADOS_DE_COSTO)})`),
     check(
       'costos_monto_con_signo',
-      sql`${t.monto} <> 0 and (${t.monto} < 0) = (${t.claseDeCosto} in ('nota_de_credito', 'division_cedida'))`,
+      sql`${t.monto} <> 0 and ((${t.monto} < 0) = (${t.claseDeCosto} in ('nota_de_credito', 'division_cedida')) or ${t.origen} = 'inventario')`,
     ),
     check('costos_de_division_completo', sql`(${t.origen} = 'division') = (${t.divisionId} is not null)`),
     check(

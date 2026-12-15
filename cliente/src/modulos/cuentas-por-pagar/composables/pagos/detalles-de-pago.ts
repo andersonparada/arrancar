@@ -1,5 +1,5 @@
 import type { DetalleDeRegistro } from '@/modulos/core/tipos';
-import { formatearFecha, formatearMonto } from '@/modulos/core/utilidades/formato';
+import { formatearFecha, formatearMonto, formatearTipoDeCambio } from '@/modulos/core/utilidades/formato';
 import type { EstadoDePago, FormaDePago, PagoDeLaContrasena, PagoRegistrado } from '../../servicios/tipos-de-pagos';
 
 const NOMBRES_DE_FORMA: Record<FormaDePago, string> = {
@@ -47,6 +47,35 @@ export function marcasDelPago(pago: Pick<PagoDeLaContrasena, 'estado' | 'comprom
   return [...(pago.estado === 'anulado' ? ['Anulado'] : []), ...(pago.comprometido ? ['Posfechado'] : [])];
 }
 
+/** Lo que un pago guarda de sus monedas: la de los cargos, la de la cuenta, el tipo y lo liquidado en quetzales. */
+export interface DatosDeMonedaDelPago {
+  monedaDeLosCargos: string;
+  moneda: string;
+  montoPagado: string;
+  tipoDeCambio: string;
+  tipoDeReferencia: string | null;
+  montoEnQuetzales: string;
+}
+
+/**
+ * Lo que sale de la cuenta (si no es de la moneda de los cargos), el tipo con que se pasó a quetzales y lo liquidado en
+ * quetzales; nada si todo es en quetzales (así lo de siempre no cambia).
+ */
+export function detallesDeMonedaDelPago(pago: DatosDeMonedaDelPago): DetalleDeRegistro[] {
+  if (pago.monedaDeLosCargos === 'GTQ' && pago.moneda === 'GTQ') return [];
+  const detalles: DetalleDeRegistro[] = [];
+  if (pago.moneda !== pago.monedaDeLosCargos) {
+    detalles.push({ etiqueta: 'Salió de la cuenta', valor: formatearMonto(pago.montoPagado, pago.moneda) });
+  }
+  const referencia =
+    pago.tipoDeReferencia && pago.tipoDeReferencia !== pago.tipoDeCambio
+      ? ` (referencia del día: Q ${formatearTipoDeCambio(pago.tipoDeReferencia)})`
+      : '';
+  detalles.push({ etiqueta: 'Tipo de cambio', valor: `Q ${formatearTipoDeCambio(pago.tipoDeCambio)}${referencia}` });
+  detalles.push({ etiqueta: 'Liquidado en quetzales', valor: formatearMonto(pago.montoEnQuetzales) });
+  return detalles;
+}
+
 /** Lo que se ve del pago recién registrado. */
 export function detallesDelPagoRegistrado(pago: PagoRegistrado): DetalleDeRegistro[] {
   return [
@@ -55,7 +84,8 @@ export function detallesDelPagoRegistrado(pago: PagoRegistrado): DetalleDeRegist
     { etiqueta: 'Beneficiario', valor: pago.beneficiario },
     { etiqueta: 'Forma', valor: documentoDelPago(pago) },
     { etiqueta: 'Fecha', valor: `${formatearFecha(pago.fecha)}${pago.posfechado ? ' (posfechado)' : ''}` },
-    { etiqueta: 'Monto', valor: formatearMonto(pago.monto) },
+    { etiqueta: 'Monto', valor: formatearMonto(pago.monto, pago.monedaDeLosCargos) },
+    ...detallesDeMonedaDelPago(pago),
   ];
 }
 

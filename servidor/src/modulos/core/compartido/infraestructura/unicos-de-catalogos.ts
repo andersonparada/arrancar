@@ -68,6 +68,14 @@ export const UNICOS_DE_CATALOGOS: Readonly<Record<string, UnicoRepetido>> = {
   pesajes_animal_fecha_unico: { mensaje: 'El animal ya tiene un pesaje en esa fecha.', campo: 'fecha' },
   partos_madre_fecha_vigente_unico: { mensaje: 'La hembra ya tiene un parto vigente en esa fecha.', campo: 'fecha' },
   pesajes_de_lote_lote_fecha_unico: { mensaje: 'El lote ya tiene un pesaje en esa fecha.', campo: 'fecha' },
+  ordenos_finca_fecha_turno_especie_unico: {
+    mensaje: 'Esa finca ya tiene un ordeño de esa especie en ese día y turno: corríjalo en vez de repetirlo.',
+    campo: 'turno',
+  },
+  controles_lecheros_hembra_fecha_unico: {
+    mensaje: 'La hembra ya tiene un control lechero en esa fecha.',
+    campo: 'fecha',
+  },
   animales_arete_en_hato: {
     mensaje: 'Ese arete ya existe en el hato de la empresa.',
     campo: 'arete',
@@ -81,6 +89,14 @@ export const UNICOS_DE_CATALOGOS: Readonly<Record<string, UnicoRepetido>> = {
     campo: 'localidadId',
   },
   fiestas_locales_fecha_unica: { mensaje: 'Esa localidad ya tiene una fiesta en esa fecha.', campo: 'fecha' },
+  asuetos_de_empresa_anual_unico: {
+    mensaje: 'Ya hay un asueto de la empresa activo ese día en esa localidad (o en todas): cámbielo o inactívelo.',
+    campo: 'dia',
+  },
+  asuetos_de_empresa_fecha_unica: {
+    mensaje: 'Ya hay un asueto de la empresa activo en esa fecha en esa localidad (o en todas).',
+    campo: 'fecha',
+  },
   grupos_de_pago_codigo_unico: { mensaje: 'Ya existe un grupo de pago con ese código.', campo: 'codigo' },
   grupos_de_pago_nombre_unico: { mensaje: 'Ya existe un grupo de pago con ese nombre.', campo: 'nombre' },
   trabajadores_tercero_unico: {

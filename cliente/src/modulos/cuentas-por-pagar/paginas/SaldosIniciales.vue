@@ -80,6 +80,7 @@ const permisos = computed(() => ({
       :errores="formulario.errores.value"
       :enviando="formulario.enviando.value"
       :proveedores="pantalla.proveedores.value"
+      :fecha-de-corte="pantalla.fechaDeCorte.value"
       @cerrar="formulario.edicion.value.abierta = false"
       @guardar="formulario.guardar"
     />

@@ -43,6 +43,7 @@ export function usarInteresesDeNota(edicion: Ref<EdicionDeNota>, conceptos: Ref<
     if (pide) return;
     edicion.value.interesBruto = '';
     edicion.value.isrRetenido = '';
+    edicion.value.isrConstanciaEnQuetzales = '';
   });
 
   return { pideIntereses };

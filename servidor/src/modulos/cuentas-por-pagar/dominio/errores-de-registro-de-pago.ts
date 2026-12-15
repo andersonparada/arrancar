@@ -1,5 +1,6 @@
 import { DatoInvalido, ReglaDeNegocioInfringida } from '../../core/compartido/dominio/errores.js';
-import { fechaLegible, quetzales } from './avisos.js';
+import { fechaLegible, montoEnMoneda, quetzales } from './avisos.js';
+import { textoDeLaComparacion, type ComparacionConElTope } from './tope-de-diferencia.js';
 
 /** Un dato del pago que no cumple su regla; `detalles.campo` dice cuál (`aplicaciones.<i>.monto`, `fecha`...). */
 abstract class DatoDelPagoInvalido extends DatoInvalido {
@@ -35,8 +36,11 @@ export class MontoDePagoInvalido extends DatoDelPagoInvalido {
 export class PagoMayorQueElSaldo extends DatoDelPagoInvalido {
   readonly codigo = 'pago_mayor_que_el_saldo';
 
-  constructor(etiqueta: string, saldoCentavos: number, indice: number) {
-    super(`El documento ${etiqueta} solo debe ${quetzales(saldoCentavos)}.`, `aplicaciones.${indice}.monto`);
+  constructor(etiqueta: string, saldo: { centavos: number; moneda: string }, indice: number) {
+    super(
+      `El documento ${etiqueta} solo debe ${montoEnMoneda(saldo.centavos, saldo.moneda)}.`,
+      `aplicaciones.${indice}.monto`,
+    );
   }
 }
 
@@ -72,9 +76,10 @@ export class DiferenciaFueraDelPago extends DatoDelPagoInvalido {
 export class DiferenciaMayorQueElSaldo extends DatoDelPagoInvalido {
   readonly codigo = 'diferencia_mayor_que_el_saldo';
 
-  constructor(etiqueta: string, restanteCentavos: number, indice: number) {
+  constructor(restante: { etiqueta: string; restanteCentavos: number; moneda?: string }, indice: number) {
+    const { etiqueta, restanteCentavos, moneda } = restante;
     super(
-      `Al documento ${etiqueta} solo le quedan ${quetzales(restanteCentavos)} después de este pago.`,
+      `Al documento ${etiqueta} solo le quedan ${montoEnMoneda(restanteCentavos, moneda)} después de este pago.`,
       `diferencias.${indice}.monto`,
     );
   }
@@ -84,9 +89,9 @@ export class DiferenciaMayorQueElSaldo extends DatoDelPagoInvalido {
 export class DiferenciaDePagoSobreElTope extends DatoDelPagoInvalido {
   readonly codigo = 'diferencia_de_pago_sobre_el_tope';
 
-  constructor(topeCentavos: number, indice: number) {
+  constructor(comparacion: ComparacionConElTope, indice: number) {
     super(
-      `Una diferencia al pagar llega hasta ${quetzales(topeCentavos)}. Si el proveedor hizo un descuento, pídale la nota de crédito (Ley del IVA, arts. 17 y 29).`,
+      `Una diferencia al pagar no pasa del tope en quetzales de la empresa: ${textoDeLaComparacion(comparacion)}. Si el proveedor hizo un descuento, pídale la nota de crédito (Ley del IVA, arts. 17 y 29).`,
       `diferencias.${indice}.monto`,
     );
   }

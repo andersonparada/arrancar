@@ -43,13 +43,16 @@ export class EditarAnimal {
    * Corrige los datos del animal (no su arete ni su DIIO). Lo que fija la categoría deja la auditoría `corregir` con
    * cómo estaba; si deja a la categoría sin sentido, `categoria` la corrige en el mismo paso.
    * @throws RecursoNoEncontrado si no existe, o si la raza, la madre o el padre no existen o no se ven.
+   * @throws PeriodoCerradoEnGanaderia si cambia lo que fija la categoría de un animal con alta dentro del cierre.
    * @throws AnimalInvalido, FechaFutura, EspecieNoHabilitada, CategoriaNoCorresponde o AnimalConHistoria si no cumple las reglas.
    */
   ejecutar(operador: Operador, { animalId, solicitud }: CambioDeAnimal): Promise<FichaDeAnimalDto> {
-    const { unidadDeTrabajo, repositorio, consultas, auditoria } = this.dependencias;
+    const { unidadDeTrabajo, repositorio, consultas, auditoria, cierre } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
       const animal = await animalExistente(repositorio, animalId);
       const anterior = await consultas.ficha(animalId);
+      if (cambiaLoQueFijaLaCategoria(anterior, solicitud))
+        await cierre.exigirAbierto(anterior.fechaDeAlta, solicitud.fechaDeAlta);
       await this.revisar(operador, solicitud, anterior);
       const { categoria, ...datos } = solicitud;
       animal.cambiarDatos(datos);

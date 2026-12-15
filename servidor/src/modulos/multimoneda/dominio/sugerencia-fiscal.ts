@@ -16,7 +16,7 @@ export interface SugerenciaFiscal {
 /** La leyenda que acompaña toda sugerencia: la decide el contador de la empresa. */
 export const LEYENDA_DE_LA_SUGERENCIA = 'Sugerencia para la conciliación del ISR; la decide su contador.';
 
-type Naturaleza = PartidaEnMonedaExtranjera['naturaleza'];
+type Naturaleza = PartidaEnMonedaExtranjera['naturaleza'] | 'reversion_por_anulacion';
 
 const TEXTOS: Record<TratoEnElIsr, string> = {
   renta_bruta: 'Renta bruta (art. 20 de la Ley del ISR).',
@@ -48,7 +48,7 @@ export function sugerirTratoFiscal(entrada: {
   regimen: RegimenDeLaEmpresa | null;
 }): SugerenciaFiscal | null {
   const { naturaleza, realizado, montoCentavos, regimen } = entrada;
-  if (montoCentavos === 0) return null;
+  if (montoCentavos === 0 || naturaleza === 'reversion_por_anulacion') return null;
   if (!regimen) return sugerir('sin_regimen');
   if (regimen.regimenIva.startsWith('pequeno_contribuyente')) return sugerir('sin_efecto');
   return sugerir(tratoSegunIsr(regimen.regimenIsr, { naturaleza, realizado, montoCentavos }));

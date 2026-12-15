@@ -2,7 +2,7 @@ import type { Consulta } from '@/modulos/core/servicios/cliente-http';
 import { formatearFecha, formatearMonto } from '@/modulos/core/utilidades/formato';
 import type { FilaDeNotaSinAplicar, ReporteDeNotasSinAplicar } from '../../servicios/tipos-de-reportes-de-efectivo';
 import { esFechaCompleta, primerDiaDelMes, sumarDias } from './fechas-de-reportes';
-import type { TotalDelReporte } from './resumen-de-reportes';
+import { totalEnMoneda, type TotalDelReporte } from './resumen-de-reportes';
 
 export interface FiltrosDeNotas {
   corte: string;
@@ -50,12 +50,17 @@ export const textoDeDiasSinAplicar = (dias: number): string => (dias === 1 ? '1 
 export const textoDeConciliada = (conciliada: boolean): string => (conciliada ? 'Conciliada' : 'Sin conciliar');
 
 /** Las cifras de arriba de R11: la primera es el saldo de la transitoria «Pagos a proveedores por aplicar». */
-export function totalesDeNotas({ total }: ReporteDeNotasSinAplicar): TotalDelReporte[] {
+export function totalesDeNotas({ total, extranjeras }: ReporteDeNotasSinAplicar): TotalDelReporte[] {
+  const enMonedas = (extranjeras ?? []).flatMap((m) => [
+    totalEnMoneda('Por aplicar', m.moneda, { monto: m.disponible, equivalente: m.disponibleEnQuetzales }),
+    { etiqueta: `Monto de las notas en ${m.moneda}`, valor: formatearMonto(m.monto, m.moneda) },
+  ]);
   return [
     { etiqueta: 'Por aplicar (saldo de la transitoria)', valor: formatearMonto(total.disponible), destacado: true },
     { etiqueta: total.cantidad === 1 ? 'Nota' : 'Notas', valor: String(total.cantidad) },
     { etiqueta: 'Monto de las notas', valor: formatearMonto(total.monto) },
     { etiqueta: 'Ya aplicado', valor: formatearMonto(total.aplicado) },
+    ...enMonedas,
   ];
 }
 

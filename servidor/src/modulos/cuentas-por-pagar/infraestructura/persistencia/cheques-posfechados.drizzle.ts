@@ -22,6 +22,7 @@ function aCheque(fila: Fila): ChequePosfechado {
     numeroDeCheque: textoONulo(fila.numero_de_cheque),
     proveedorId: String(fila.proveedor_id),
     proveedorNombre: String(fila.proveedor_nombre),
+    monedaDeLosCargos: String(fila.moneda_de_los_cargos),
     montoCentavos: aCentavos(String(fila.monto)),
     cobrado: fila.cobrado === true,
     cobradoEn: fila.cobrado_anio === null ? null : { anio: Number(fila.cobrado_anio), mes: Number(fila.cobrado_mes) },
@@ -31,7 +32,8 @@ function aCheque(fila: Fila): ChequePosfechado {
 const SELECCION_DE_CHEQUES = sql`
     select p.id::text as pago_id, p.numero, p.anio_de_numero, p.fecha::text as fecha,
            m.cuenta_bancaria_id::text as cuenta_bancaria_id, cb.nombre as cuenta, m.referencia as numero_de_cheque,
-           p.proveedor_id::text as proveedor_id, t.nombre_mostrar as proveedor_nombre, p.monto::text as monto,
+           p.proveedor_id::text as proveedor_id, t.nombre_mostrar as proveedor_nombre, p.moneda_de_los_cargos,
+           p.monto_en_quetzales::text as monto,
            m.conciliacion_id is not null as cobrado,
            case when ${FIN_DE_MES_COBRADO} < p.fecha then cn.anio end as cobrado_anio,
            case when ${FIN_DE_MES_COBRADO} < p.fecha then cn.mes end as cobrado_mes

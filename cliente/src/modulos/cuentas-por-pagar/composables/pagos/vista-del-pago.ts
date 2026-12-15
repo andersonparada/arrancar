@@ -23,16 +23,17 @@ export interface ContextoDeLaVista {
   nota: NotaParaLigar | null;
   cheque: ChequeDeApertura | null;
   hoy: string;
+  tipoAcordado?: string;
 }
 
 /** Los avisos de la forma elegida, para leerlos antes de confirmar. */
 export function avisosDeLaVista(edicion: EdicionDePago, datos: ParaPagar, contexto: ContextoDeLaVista): string[] {
-  const { lineas, nota, cheque, hoy } = contexto;
+  const { lineas, nota, cheque, hoy, tipoAcordado } = contexto;
   if (edicion.forma === 'cuenta_de_apertura') return avisosDeApertura(datos);
   if (edicion.forma === 'cheque_de_apertura') {
     return avisosDelChequeDeApertura(cheque, datos.beneficiario ?? 'este proveedor', hoy);
   }
-  return avisosDelPago({ edicion, datos, lineas, hoy, nota });
+  return avisosDelPago({ edicion, datos, lineas, hoy, nota, tipoAcordado });
 }
 
 /** La fecha que se usará sin poder cambiarla: la del cheque de apertura o, con la carga abierta, la de inicio. */

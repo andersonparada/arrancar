@@ -10,7 +10,10 @@ export interface FilaDeAjusteDelMesDto {
   proveedorNombre: string;
   causa: CausaDeAjuste;
   efecto: EfectoDelAjuste;
+  /** La moneda de `monto`; `montoEnQuetzales` es el equivalente que se guardó con el hecho. */
+  moneda: string;
   monto: string;
+  montoEnQuetzales: string;
   referencia: string | null;
   motivo: string;
   /** El pago que dejó la diferencia de centavos, si es de un cargo. */
@@ -31,7 +34,10 @@ export interface FilaDeAplicacionManualDto {
   proveedorNombre: string;
   nota: string;
   cargo: string;
+  /** La moneda de `monto`; `montoEnQuetzales` es el equivalente que se guardó con el hecho. */
+  moneda: string;
   monto: string;
+  montoEnQuetzales: string;
   referencia: string | null;
   registro: string | null;
 }
@@ -42,7 +48,10 @@ export interface FilaDePagoAAperturaDto {
   fecha: string;
   proveedorId: string;
   proveedorNombre: string;
+  /** La moneda de `monto`; `montoEnQuetzales` es el equivalente que se guardó con el hecho. */
+  moneda: string;
   monto: string;
+  montoEnQuetzales: string;
   motivo: string | null;
   conCargaCerrada: boolean;
   registro: string | null;
@@ -57,7 +66,10 @@ export interface FilaDeDocumentoRevertidoDto {
   proveedorId: string;
   proveedorNombre: string;
   emision: string;
+  /** La moneda de `total`; `totalEnQuetzales` es el total fiscal del documento. */
+  moneda: string;
   total: string;
+  totalEnQuetzales: string;
   estabaAutorizado: boolean;
   motivo: string | null;
   quien: string | null;
@@ -72,6 +84,7 @@ export interface TotalPorCausaDto {
   causa: CausaDeAjuste;
   efecto: EfectoDelAjuste;
   cantidad: number;
+  /** En quetzales: la suma de los equivalentes (nunca se suman montos de monedas distintas). */
   monto: string;
 }
 

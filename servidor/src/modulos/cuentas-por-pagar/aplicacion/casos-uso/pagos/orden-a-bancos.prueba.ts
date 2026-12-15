@@ -3,13 +3,15 @@ import type { Operador } from '../../../../core/compartido/aplicacion/operador.j
 import { documentoSembrado } from '../../../pruebas/dobles-de-aplicaciones.js';
 import type { ChequeAEmitir, NotaDeDebitoARegistrar, PagosEnBancos } from '../../puertos/puertos-de-pagos.js';
 import type { LineaRevisada } from './dependencias-de-pagos.js';
-import { conceptosDelPago, ordenarABancos, repartoPorActivo } from './orden-a-bancos.js';
+import { conceptosDelPago, ordenarABancos, repartoPorActivo, type LineaDelReparto } from './orden-a-bancos.js';
 import type { PeticionDePago } from './peticion-de-pago.js';
 
 const operador = { usuarioId: 'u', cuentaId: 'c', empresaId: 'e', esSuperacceso: false } as Operador;
 
-const linea = (montoCentavos: number, tieneActivoFijo: boolean): LineaRevisada =>
-  ({ montoCentavos, fila: { documento: documentoSembrado({ tieneActivoFijo }) } }) as LineaRevisada;
+const linea = (montoPagadoCentavos: number, tieneActivoFijo: boolean): LineaDelReparto => ({
+  montoPagadoCentavos,
+  fila: { documento: documentoSembrado({ tieneActivoFijo }) } as LineaRevisada['fila'],
+});
 
 class BancosFalso implements PagosEnBancos {
   cheque: ChequeAEmitir | null = null;

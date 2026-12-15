@@ -8,6 +8,10 @@ export interface NotaParaLigarDto {
   numero: number | null;
   referencia: string | null;
   beneficiario: string | null;
+  /** La moneda de la cuenta de la nota: `monto`, `aplicado` y `disponible` están en ella. */
+  moneda: string;
+  /** Quetzales por unidad de `moneda` con que Bancos registró la nota; `"1"` en quetzales. */
+  tipoDeCambio: string;
   monto: string;
   /** Lo que suman los pagos vigentes que la ligan. */
   aplicado: string;

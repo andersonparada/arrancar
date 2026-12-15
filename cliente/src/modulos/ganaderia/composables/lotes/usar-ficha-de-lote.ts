@@ -67,6 +67,7 @@ export function usarFichaDeLote(loteId: string) {
     ...usarReapertura(actual, cargar),
     ...usarEliminacionDeLote(actual, () => router.push({ name: 'ganaderia.lotes' })),
     editar: () => router.push({ name: 'ganaderia.lotes.editar', params: { loteId } }),
+    alimento: () => router.push({ name: 'ganaderia.suministros', query: { loteId } }),
     mover: () => router.push({ name: 'ganaderia.mover', query: { loteId } }),
   };
 }

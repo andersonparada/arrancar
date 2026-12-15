@@ -1,4 +1,4 @@
-import { fechaLegible, quetzales } from './avisos.js';
+import { fechaLegible, montoEnMoneda } from './avisos.js';
 import { DatoInvalido, ReglaDeNegocioInfringida } from '../../core/compartido/dominio/errores.js';
 
 /** Un dato de la solicitud que no cumple su regla; `detalles.campo` dice cuál. */
@@ -53,9 +53,9 @@ export class EmisionDemasiadoAntigua extends DatoDeSaldoInicialInvalido {
 export class SaldoPendienteInvalido extends DatoDeSaldoInicialInvalido {
   readonly codigo = 'saldo_pendiente_invalido';
 
-  constructor(maximoCentavos: number) {
+  constructor(maximoCentavos: number, moneda?: string) {
     super(
-      `El saldo pendiente es lo que falta pagarle al proveedor, sin retenciones: debe ser mayor que cero y no pasar del total menos las retenciones (${quetzales(maximoCentavos)}).`,
+      `El saldo pendiente es lo que falta pagarle al proveedor, sin retenciones: debe ser mayor que cero y no pasar del total menos las retenciones (${montoEnMoneda(maximoCentavos, moneda)}).`,
       'saldoPendiente',
     );
   }
@@ -75,9 +75,9 @@ export class RetencionesInvalidas extends DatoDeSaldoInicialInvalido {
 export class RetencionesPorPracticarInvalidas extends DatoDeSaldoInicialInvalido {
   readonly codigo = 'retenciones_por_practicar_invalidas';
 
-  constructor(retencionesCentavos: number) {
+  constructor(retencionesCentavos: number, moneda?: string) {
     super(
-      `Las retenciones por practicar son parte de las retenciones del documento: no pueden pasar de ${quetzales(retencionesCentavos)}.`,
+      `Las retenciones por practicar son parte de las retenciones del documento: no pueden pasar de ${montoEnMoneda(retencionesCentavos, moneda)}.`,
       'retencionesPorPracticar',
     );
   }

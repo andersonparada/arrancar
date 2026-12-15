@@ -24,6 +24,7 @@ const { cambio, agregar, quitar, anular } = props.acciones;
     :disponibles="agregar.disponibles.value"
     :cargando="agregar.cargando.value"
     :impresa="ficha.impresa"
+    :moneda="ficha.moneda"
     :error="agregar.errores.value.documentos"
     :enviando="agregar.enviando.value"
     @cerrar="agregar.cerrar"

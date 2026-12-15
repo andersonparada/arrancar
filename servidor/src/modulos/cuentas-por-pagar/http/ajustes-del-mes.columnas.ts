@@ -17,7 +17,10 @@ export interface FilaExportadaDeAjustes {
   proveedor: string | null;
   causa: string | null;
   efecto: string | null;
+  /** La moneda de `monto`; `montoEnQuetzales` es el equivalente guardado con el hecho (los totales van en quetzales). */
+  moneda: string | null;
   monto: string | null;
+  montoEnQuetzales: string | null;
   referencia: string | null;
   motivo: string | null;
   pago: string | null;
@@ -36,7 +39,9 @@ const VACIA: FilaExportadaDeAjustes = {
   proveedor: null,
   causa: null,
   efecto: null,
+  moneda: null,
   monto: null,
+  montoEnQuetzales: null,
   referencia: null,
   motivo: null,
   pago: null,
@@ -81,7 +86,9 @@ const filaDeRevertido = (fila: FilaDeDocumentoRevertidoDto): FilaExportadaDeAjus
   fecha: fila.cuando.slice(0, 10),
   documento: fila.documento,
   proveedor: fila.proveedorNombre,
+  moneda: fila.moneda,
   monto: fila.total,
+  montoEnQuetzales: fila.totalEnQuetzales,
   motivo: fila.motivo,
   registro: fila.quien,
   estado: fila.estabaAutorizado ? 'Estaba autorizado' : 'No estaba autorizado',
@@ -102,7 +109,8 @@ export function aFilasExportadasDeAjustes(reporte: ReporteDeAjustesDelMesDto): F
       seccion: 'Total por causa y efecto',
       causa: total.causa,
       efecto: total.efecto,
-      monto: total.monto,
+      moneda: 'GTQ',
+      montoEnQuetzales: total.monto,
     })),
     nota(`Ajustes y cambios del mes ${reporte.mes}.`),
     nota(MARCA_DE_MES_ANTERIOR),
@@ -118,7 +126,9 @@ export const columnasDeAjustesDelMes: Columna[] = [
   { clave: 'proveedor', titulo: 'Proveedor', requerido: true, tipo: 'texto' },
   texto('causa', 'Causa'),
   texto('efecto', 'Efecto'),
+  texto('moneda', 'Moneda'),
   dinero('monto', 'Monto'),
+  dinero('montoEnQuetzales', 'Equivalente en quetzales'),
   texto('referencia', 'Referencia'),
   texto('motivo', 'Motivo'),
   texto('pago', 'Pago'),

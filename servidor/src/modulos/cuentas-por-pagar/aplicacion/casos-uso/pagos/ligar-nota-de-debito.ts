@@ -1,5 +1,8 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { ejecutarYPublicar } from '../ejecutar-y-publicar.js';
+import { MONEDA_DE_LIBROS } from '../../../dominio/conversion-de-moneda.js';
+import { convertirPago, type MonedaDelPago } from '../../../dominio/moneda-del-pago.js';
+import { exigirMonedaDeLaNota, monedaDeLosCargos } from '../../../dominio/reglas-de-moneda-del-pago.js';
 import { avisoDeNotaDeAnioAnterior } from '../../../dominio/avisos-de-pagos.js';
 import {
   disponibleDeLaNota,
@@ -11,6 +14,7 @@ import {
 import type { PagoDto } from '../../dto/registro-de-pago.dto.js';
 import type { MovimientoCreado } from '../../puertos/puertos-de-pagos.js';
 import {
+  conversionDeLosCargos,
   exigirDiferenciasDelPago,
   fechaMinimaDeLasLineas,
   pedidoEnCentavos,
@@ -23,6 +27,19 @@ import { GuardadorDelPago, type PagoPorGuardar, type PagoYSusEventos } from './g
 import type { PeticionDeNotaLigada } from './peticion-de-pago.js';
 import { RevisorDeAutorizador } from './revisor-de-autorizador.js';
 import { RevisorDelPago } from './revisor-del-pago.js';
+
+/** La moneda de la nota ligada: la de sus cargos, que debe ser la suya, al tipo con que Bancos la registró (PU-13). */
+function monedaDeLaNota(nota: NotaParaLigar, previas: readonly LineaRevisada[]): MonedaDelPago {
+  const cargos = monedaDeLosCargos(previas.map(({ fila }) => fila.documento.moneda));
+  exigirMonedaDeLaNota(nota.moneda, cargos);
+  return convertirPago({
+    monedaDeLosCargos: cargos,
+    monedaDeLaCuenta: nota.moneda,
+    tipoDeCambio: nota.tipoDeCambio,
+    tipoDeReferencia: cargos === MONEDA_DE_LIBROS ? null : nota.tipoDeCambio,
+    montosCentavos: previas.map(({ montoCentavos }) => montoCentavos),
+  });
+}
 
 const laMayor = (una: string, otra: string): string => (una > otra ? una : otra);
 
@@ -61,7 +78,7 @@ export class LigarNotaDeDebito {
   }
 
   /**
-   * @throws MovimientoNoLigable, PagoMayorQueLaNota, AutorizadorNoPaga, FechaDeAplicacionInvalida y los del pago con cheque (cargos, montos y
+   * @throws MovimientoNoLigable, PagoMayorQueLaNota, MonedasMezcladasEnElPago, MonedaDeLaNotaDistinta, AutorizadorNoPaga, FechaDeAplicacionInvalida y los del pago con cheque (cargos, montos y
    * diferencias).
    */
   async ejecutar(operador: Operador, pedido: PeticionDeNotaLigada): Promise<PagoDto> {
@@ -79,16 +96,17 @@ export class LigarNotaDeDebito {
     const nota = await notas.bloquear(pedido.movimientoId);
     exigirNotaLigable(nota);
     const previas = await this.revisor.revisar(pedido.proveedorId, pedidas.lineas);
+    const moneda = monedaDeLaNota(nota, previas);
     await this.exigirOtroAutorizador(operador, { nota, previas });
-    await this.exigirDiferencias(operador, previas, pedidas);
+    await this.exigirDiferencias(operador, previas, { pedidas, moneda });
     const restante = await this.exigirQueCabe(nota, sumaDe(previas));
     const hoy = await reloj.hoy(operador);
     const fecha = pedido.fecha ?? hoy;
     const minima = laMayor(fechaMinimaDeLasLineas(previas, fechaDeInicio), nota.fecha);
     exigirFechaDeLaAplicacion(fecha, { minima, hoy });
     const bloqueado = await this.revisor.bloquearYRevisar(pedido.proveedorId, pedidas.lineas, previas);
-    await this.exigirDiferencias(operador, bloqueado.lineas, pedidas);
-    const por = { pedido, fecha, hoy, bloqueado, diferencias: pedidas.diferencias, fechaDeInicio };
+    await this.exigirDiferencias(operador, bloqueado.lineas, { pedidas, moneda });
+    const por = { pedido, fecha, hoy, bloqueado, diferencias: pedidas.diferencias, fechaDeInicio, moneda };
     return this.guardar(operador, nota, { ...por, restanteDeLaNotaCentavos: restante });
   }
 
@@ -115,8 +133,14 @@ export class LigarNotaDeDebito {
     });
   }
 
-  private exigirDiferencias(operador: Operador, lineas: readonly LineaRevisada[], { diferencias }: PedidoEnCentavos) {
-    return exigirDiferenciasDelPago(this.dependencias.topeDeDiferencia, operador, { lineas, diferencias });
+  private exigirDiferencias(
+    operador: Operador,
+    lineas: readonly LineaRevisada[],
+    { pedidas, moneda }: { pedidas: PedidoEnCentavos; moneda: MonedaDelPago },
+  ) {
+    const { diferencias } = pedidas;
+    const conversion = conversionDeLosCargos(moneda);
+    return exigirDiferenciasDelPago(this.dependencias.topeDeDiferencia, operador, { lineas, diferencias, conversion });
   }
 
   /** Guarda el pago con la nota como su movimiento y, con ella bloqueada, vuelve a fijar su reparto por concepto. */

@@ -2,6 +2,7 @@ import { textoONulo } from '@/modulos/core/utilidades/edicion';
 import type { OpcionBuscable } from '@/modulos/core/utilidades/busqueda-de-opciones';
 import type { ParaPagar, ProveedorPorPagar } from '../../servicios/tipos-de-pagos';
 import type { PagoEnEfectivoSolicitado, SolicitudDeReparto } from '../../servicios/tipos-de-retiros';
+import { MONEDA_BASE } from '@/modulos/core/utilidades/opciones-de-moneda';
 import { centavosDe, textoDeCentavos } from '../dinero';
 import {
   contrasenasIniciales,
@@ -64,11 +65,41 @@ export function proveedorDelReparto(proveedor: ProveedorPorPagar, fecha: string)
   };
 }
 
-/** Cuando llegan sus cargos: se incluyen las contraseñas (la de la que se vino, o todas) con todo el saldo propuesto. */
+/** El efectivo solo paga cargos en quetzales (PU-13): los de otra moneda se pagan con cheque o transferencia. */
+export const cargoPagableEnEfectivo = ({ moneda }: { moneda: string }): boolean => moneda === MONEDA_BASE;
+
+/** Los cargos del proveedor que no se pueden pagar en efectivo por estar en moneda extranjera (para avisarlo). */
+export const cargosEnMonedaExtranjera = (proveedor: ProveedorDelReparto): number =>
+  proveedor.datos?.cargos.filter((cargo) => !cargoPagableEnEfectivo(cargo)).length ?? 0;
+
+/** Los datos del proveedor sin lo que está en moneda extranjera: lo único que el reparto en efectivo muestra y paga. */
+export function datosPagablesEnEfectivo(datos: ParaPagar): ParaPagar {
+  const cargos = datos.cargos.filter(cargoPagableEnEfectivo);
+  const ids = new Set(cargos.map(({ contrasenaId }) => contrasenaId));
+  return { ...datos, cargos, contrasenas: datos.contrasenas.filter(({ id }) => ids.has(id)) };
+}
+
+/** El aviso de lo que se dejó fuera por ser de otra moneda, con cómo pagarlo; `null` si no se dejó nada. */
+export function avisoDeMonedaExtranjera(proveedor: ProveedorDelReparto): string | null {
+  const cuantos = cargosEnMonedaExtranjera(proveedor);
+  if (cuantos === 0) return null;
+  const documentos = cuantos === 1 ? '1 documento está' : `${cuantos} documentos están`;
+  return `${documentos} en moneda extranjera y no entra en el reparto: el efectivo solo paga quetzales. Págue${cuantos === 1 ? 'lo' : 'los'} con cheque o transferencia desde Nuevo pago.`;
+}
+
+/**
+ * Cuando llegan sus cargos: se incluyen las contraseñas en quetzales (la de la que se vino, o todas) con todo el saldo
+ * propuesto. Las contraseñas y cargos en moneda extranjera quedan fuera del reparto.
+ */
 export function conLosCargos(proveedor: ProveedorDelReparto, datos: ParaPagar, abierta: string | null): void {
   proveedor.datos = datos;
   proveedor.cargando = false;
-  proveedor.edicion.contrasenasIncluidas = contrasenasIniciales(datos, abierta);
+  const enQuetzales = new Set(datos.cargos.filter(cargoPagableEnEfectivo).map(({ contrasenaId }) => contrasenaId));
+  const iniciales = contrasenasIniciales(
+    { ...datos, contrasenas: datos.contrasenas.filter(({ id }) => enQuetzales.has(id)) },
+    abierta && enQuetzales.has(abierta) ? abierta : null,
+  );
+  proveedor.edicion.contrasenasIncluidas = iniciales;
   proveedor.edicion.montos = proponerMontos(datos.cargos, proveedor.edicion.contrasenasIncluidas, {});
 }
 
@@ -82,6 +113,8 @@ export const conSumaDeOtroMes = (proveedores: readonly ProveedorDelReparto[]): P
 /** Suma una contraseña del proveedor al pago, con todo el saldo de sus documentos propuesto (sin pisar lo ya escrito). */
 export function agregarContrasena(proveedor: ProveedorDelReparto, contrasenaId: string): void {
   if (!proveedor.datos || proveedor.edicion.contrasenasIncluidas.includes(contrasenaId)) return;
+  if (!proveedor.datos.cargos.some((cargo) => cargo.contrasenaId === contrasenaId && cargoPagableEnEfectivo(cargo)))
+    return;
   proveedor.edicion.contrasenasIncluidas = [...proveedor.edicion.contrasenasIncluidas, contrasenaId];
   proveedor.edicion.montos = proponerMontos(proveedor.datos.cargos, [contrasenaId], proveedor.edicion.montos);
 }
@@ -91,7 +124,9 @@ export function quitarContrasena(proveedor: ProveedorDelReparto, contrasenaId: s
 }
 
 export const lineasDelProveedor = (proveedor: ProveedorDelReparto): LineaDelPago[] =>
-  proveedor.datos ? lineasDelPago(proveedor.edicion, proveedor.datos) : [];
+  proveedor.datos
+    ? lineasDelPago(proveedor.edicion, proveedor.datos).filter(({ cargo }) => cargoPagableEnEfectivo(cargo))
+    : [];
 
 export const totalDelProveedor = (proveedor: ProveedorDelReparto): number =>
   totalDelPago(lineasDelProveedor(proveedor));

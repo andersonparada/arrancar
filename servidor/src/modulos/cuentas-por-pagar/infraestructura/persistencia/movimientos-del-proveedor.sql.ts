@@ -76,7 +76,7 @@ export function documentosDelProveedor(rango: RangoDelEstado): SQL {
            coalesce(d.saldo_al_inicio, d.total) as base
       from cuentas_por_pagar.documentos d
      where d.empresa_id = ${rango.empresaId}::uuid and d.proveedor_id = ${rango.proveedorId}::uuid
-       and d.fecha_emision <= ${rango.hasta}::date)`;
+       and d.moneda = ${rango.moneda} and d.fecha_emision <= ${rango.hasta}::date)`;
 }
 
 /** Los pagos del proveedor con su fecha de efecto (§2.1: un cheque cobrado antes de su fecha rebaja desde su conciliación). */
@@ -89,6 +89,7 @@ export function pagosDelProveedor(rango: RangoDelEstado): SQL {
       left join bancos.movimientos m on m.id = p.movimiento_id
       left join bancos.conciliaciones cn on cn.id = m.conciliacion_id and cn.estado = 'autorizada'
      where p.empresa_id = ${rango.empresaId}::uuid and p.proveedor_id = ${rango.proveedorId}::uuid
+       and p.moneda_de_los_cargos = ${rango.moneda}
        and (p.fecha <= ${rango.hasta}::date or ${diaEnGuatemala('p.creado_en')} <= ${rango.hasta}::date))`;
 }
 
@@ -101,7 +102,7 @@ export function ajustesDelProveedor(rango: RangoDelEstado): SQL {
       from cuentas_por_pagar.ajustes_de_saldo a
       join cuentas_por_pagar.documentos d on d.id = a.documento_id
      where a.empresa_id = ${rango.empresaId}::uuid and a.proveedor_id = ${rango.proveedorId}::uuid
-       and a.fecha <= ${rango.hasta}::date)`;
+       and a.moneda = ${rango.moneda} and a.fecha <= ${rango.hasta}::date)`;
 }
 
 /** Los hechos de los documentos: los del rango (anulados dentro de él, marcados) y la reversa de los anteriores. */
@@ -153,7 +154,7 @@ export function hechosDePagos(rango: RangoDelEstado): SQL[] {
 
 /** Los hechos de los reintegros del proveedor (la devolución aumenta lo que se debe; su anulación lo rebaja). */
 export function hechosDeReintegros(rango: RangoDelEstado): SQL[] {
-  const delProveedor = sql`from cuentas_por_pagar.reintegros p where p.empresa_id = ${rango.empresaId}::uuid and p.proveedor_id = ${rango.proveedorId}::uuid`;
+  const delProveedor = sql`from cuentas_por_pagar.reintegros p where p.empresa_id = ${rango.empresaId}::uuid and p.proveedor_id = ${rango.proveedorId}::uuid and p.moneda = ${rango.moneda}`;
   const hechos = sql`select ${proyeccion({
     ...DEL_REGISTRO,
     monto: sql.raw('p.monto'),

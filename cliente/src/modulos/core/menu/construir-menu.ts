@@ -35,13 +35,16 @@ function grupoPermitido(grupo: GrupoMenu, modulo: string, filtro: FiltroMenu): b
   return grupo.soloSuperacceso ? filtro.esSuperacceso : filtro.moduloActivo(modulo);
 }
 
-function seccionesVisibles(grupo: GrupoMenu, filtro: FiltroMenu): SeccionVisible[] {
-  const permitidas = grupo.entradas.filter(
-    (entrada) =>
-      (!entrada.permiso || filtro.puede(entrada.permiso)) &&
-      (!entrada.requiereModulo || filtro.moduloActivo(entrada.requiereModulo)) &&
-      (!entrada.requiereFuncion || filtro.funcionEncendida?.(entrada.requiereFuncion) === true),
+function entradaPermitida(entrada: EntradaMenu, filtro: FiltroMenu): boolean {
+  return (
+    [entrada.permiso, ...(entrada.ademasPermisos ?? [])].every((permiso) => !permiso || filtro.puede(permiso)) &&
+    (!entrada.requiereModulo || filtro.moduloActivo(entrada.requiereModulo)) &&
+    (!entrada.requiereFuncion || filtro.funcionEncendida?.(entrada.requiereFuncion) === true)
   );
+}
+
+function seccionesVisibles(grupo: GrupoMenu, filtro: FiltroMenu): SeccionVisible[] {
+  const permitidas = grupo.entradas.filter((entrada) => entradaPermitida(entrada, filtro));
   return ORDEN_DE_SECCIONES.map((seccion) => ({
     clave: `${grupo.clave}/${seccion}`,
     titulo: SECCIONES_DEL_MENU[seccion],

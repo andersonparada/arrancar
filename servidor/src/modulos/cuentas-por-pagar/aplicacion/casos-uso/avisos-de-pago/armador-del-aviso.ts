@@ -3,7 +3,7 @@ import type { DestinatarioPorEncolar } from '../../../../core/correo/dominio/des
 import { DireccionDeEnvio } from '../../../../core/correo/dominio/direccion-de-envio.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { aCentavos } from '../../../../core/compartido/dominio/centavos.js';
-import { fechaLegible, quetzales } from '../../../dominio/avisos.js';
+import { fechaLegible, montoEnMoneda } from '../../../dominio/avisos.js';
 import {
   MARCADORES_DEL_ASUNTO,
   MARCADORES_DEL_MENSAJE,
@@ -62,7 +62,7 @@ function valoresDe(comprobante: ComprobanteDePagoDto, empresa: EmpresaDelAviso):
     numero: pago.numero,
     fecha: fechaLegible(pago.fecha),
     forma: textoDeLaForma(pago.forma),
-    monto: quetzales(aCentavos(comprobante.totalPagado)),
+    monto: montoEnMoneda(aCentavos(comprobante.totalPagado), comprobante.moneda),
     documentos: documentosEnTexto(documentos),
     fecha_de_cobro: pago.posfechado ? fechaLegible(pago.fecha) : '',
   };

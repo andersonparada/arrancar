@@ -8,6 +8,7 @@ const CONTROL_VACIO = {
   saldoAlInicio: '0.00',
   saldosInicialesDelRango: '0.00',
   flujoNeto: '0.00',
+  efectoDelTipoDeCambio: '0.00',
   saldoCalculado: '0.00',
   saldoAlFinal: '0.00',
   diferencia: '0.00',
@@ -15,11 +16,13 @@ const CONTROL_VACIO = {
 };
 
 const REPORTE_VACIO: ReporteDeFlujoDeEfectivo = {
+  moneda: 'GTQ',
   desde: '',
   hasta: '',
   cuentaBancariaId: null,
   actividades: [],
   lineasAparte: [],
+  efectoDelTipoDeCambio: '0.00',
   control: CONTROL_VACIO,
   leyenda: null,
 };

@@ -1,12 +1,19 @@
 <script setup lang="ts">
 import type { UsoDeCostos } from '../../composables/costos/usar-costos-de-activo';
 import type { AnulacionDeCosto } from '../../composables/costos/usar-anulacion-de-costo';
+import type { ReclasificacionDeCosto } from '../../composables/costos/usar-reclasificacion-de-costo';
 import VentanaDeMotivo from '../comunes/VentanaDeMotivo.vue';
 import VentanaDeCosto from './VentanaDeCosto.vue';
+import VentanaDeReclasificacion from './VentanaDeReclasificacion.vue';
 
 /** Las ventanas de la pestaña Costos: registrar un costo y anular uno con su motivo. */
-const props = defineProps<{ costos: UsoDeCostos; anulacion: AnulacionDeCosto; esEdificio: boolean }>();
-const { costos, anulacion } = props;
+const props = defineProps<{
+  costos: UsoDeCostos;
+  anulacion: AnulacionDeCosto;
+  reclasificacion: ReclasificacionDeCosto;
+  esEdificio: boolean;
+}>();
+const { costos, anulacion, reclasificacion } = props;
 </script>
 
 <template>
@@ -30,4 +37,5 @@ const { costos, anulacion } = props;
     @cerrar="anulacion.cerrar"
     @confirmar="anulacion.confirmar"
   />
+  <VentanaDeReclasificacion :reclasificacion="reclasificacion" />
 </template>

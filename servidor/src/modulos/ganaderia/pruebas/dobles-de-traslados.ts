@@ -1,4 +1,6 @@
 import { RecursoNoEncontrado } from '../../core/compartido/aplicacion/errores.js';
+import { RevisorDelCierre } from '../aplicacion/casos-uso/cierre/revisor-del-cierre.js';
+import { CierresEnMemoria } from './dobles-de-cierre.js';
 import {
   AuditoriaEnMemoria,
   CorrelativosEnMemoria,
@@ -168,6 +170,7 @@ export function dependenciasDeTrasladosEnMemoria(cambios: Partial<DependenciasDe
   const lotes = new LotesEnMemoria(new PertenenciasEnMemoria());
   const auditoria = new AuditoriaEnMemoria();
   const publicador = new PublicadorEventosEnMemoria();
+  const cierres = new CierresEnMemoria();
   const dependencias: DependenciasDeTraslados = {
     unidadDeTrabajo: new UnidadDeTrabajoEnMemoria(),
     repositorio: traslados,
@@ -181,7 +184,8 @@ export function dependenciasDeTrasladosEnMemoria(cambios: Partial<DependenciasDe
     reloj: new RelojFijo('2026-12-01'),
     correlativos: new CorrelativosEnMemoria(),
     publicadorDeEventos: publicador,
+    cierre: new RevisorDelCierre(cierres),
     ...cambios,
   };
-  return { dependencias, hato, traslados, lotes, auditoria, publicador };
+  return { dependencias, hato, traslados, lotes, auditoria, publicador, cierres };
 }

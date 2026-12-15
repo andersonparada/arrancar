@@ -12,10 +12,30 @@ import type {
   RepositorioDeContrasenas,
 } from '../../aplicacion/puertos/puertos-de-contrasenas.js';
 import { numeroDeContrasena } from '../../dominio/contrasena.js';
-import type { AplicacionDeContrasena } from '../../dominio/reparto-de-contrasena.js';
+import { aQuetzales } from '../../dominio/conversion-de-moneda.js';
+import type { AplicacionConTipoDeCambio } from '../../dominio/reparto-de-contrasena.js';
 import { aplicacionesDeNotas } from './aplicaciones-de-notas.tablas.js';
 import { contrasenaDocumentos } from './contrasena-documentos.tablas.js';
 import { contrasenas } from './contrasenas.tablas.js';
+
+/** La fila de `aplicaciones_de_notas` de una aplicación del reparto: con su moneda, el tipo de su fecha y el equivalente. */
+function filaDeReparto(
+  { notaId, cargoId, montoCentavos, fecha, tipoDeCambio }: AplicacionConTipoDeCambio,
+  contrasena: { empresaId: string; proveedorId: string; contrasenaId: string; moneda: string },
+) {
+  const { moneda, ...resto } = contrasena;
+  return {
+    ...resto,
+    notaId,
+    cargoId,
+    moneda,
+    tipoDeCambio,
+    monto: deCentavos(montoCentavos),
+    montoEnQuetzales: deCentavos(aQuetzales(montoCentavos, { moneda, tipoDeCambio })),
+    forma: 'contrasena' as const,
+    fecha,
+  };
+}
 
 /** Las tablas tienen seguridad por empresa (RLS). */
 export class RepositorioDeContrasenasDrizzle implements RepositorioDeContrasenas {
@@ -32,9 +52,19 @@ export class RepositorioDeContrasenasDrizzle implements RepositorioDeContrasenas
 
   async agregarDocumentos(contrasenaId: string, proveedorId: string, documentoIds: readonly string[]): Promise<void> {
     const { empresaId } = contextoEnCurso();
+    const moneda = await this.monedaDe(contrasenaId);
     await transaccionEnCurso()
       .insert(contrasenaDocumentos)
-      .values(documentoIds.map((documentoId) => ({ empresaId, proveedorId, contrasenaId, documentoId })));
+      .values(documentoIds.map((documentoId) => ({ empresaId, proveedorId, contrasenaId, documentoId, moneda })));
+  }
+
+  /** La moneda de la contraseña (la de todos sus documentos). */
+  private async monedaDe(contrasenaId: string): Promise<string> {
+    const [fila] = await transaccionEnCurso()
+      .select({ moneda: contrasenas.moneda })
+      .from(contrasenas)
+      .where(eq(contrasenas.id, contrasenaId));
+    return fila!.moneda;
   }
 
   async quitarDocumento(contrasenaId: string, documentoId: string): Promise<void> {
@@ -87,25 +117,15 @@ export class RepositorioDeContrasenasDrizzle implements RepositorioDeContrasenas
   async guardarReparto(
     contrasenaId: string,
     proveedorId: string,
-    aplicaciones: readonly AplicacionDeContrasena[],
+    aplicaciones: readonly AplicacionConTipoDeCambio[],
   ): Promise<void> {
     if (aplicaciones.length === 0) return;
     const { empresaId } = contextoEnCurso();
+    const moneda = await this.monedaDe(contrasenaId);
     await transaccionEnCurso()
       .insert(aplicacionesDeNotas)
       .values(
-        aplicaciones.map(({ notaId, cargoId, montoCentavos, fecha }) => ({
-          empresaId,
-          proveedorId,
-          notaId,
-          cargoId,
-          monto: deCentavos(montoCentavos),
-          // Solo quetzales hasta MM-C2: el equivalente es el mismo monto.
-          montoEnQuetzales: deCentavos(montoCentavos),
-          forma: 'contrasena',
-          fecha,
-          contrasenaId,
-        })),
+        aplicaciones.map((aplicacion) => filaDeReparto(aplicacion, { empresaId, proveedorId, contrasenaId, moneda })),
       );
   }
 

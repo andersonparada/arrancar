@@ -6,7 +6,11 @@ export interface NotaParaLigar {
   cuentaBancariaId: string;
   /** `AAAA-MM-DD`. */
   fecha: string;
+  /** En la moneda de la cuenta de la nota. */
   montoCentavos: number;
+  moneda: string;
+  /** Quetzales por unidad de `moneda` con que Bancos registró la nota (`"1"` en quetzales). */
+  tipoDeCambio: string;
   /** El correlativo de la nota; nulo si Bancos no le dio uno. */
   numero: number | null;
   beneficiario: string | null;

@@ -3,14 +3,21 @@ import { aCentavos } from '../../core/compartido/dominio/centavos.js';
 import { operadorDe } from '../../core/compartido/http/operador-de-la-solicitud.js';
 import type { AnularCosto } from '../aplicacion/casos-uso/costos/anular-costo.js';
 import type { ListarCostosDeActivo } from '../aplicacion/casos-uso/costos/listar-costos-de-activo.js';
+import type { ReclasificarCosto } from '../aplicacion/casos-uso/costos/reclasificar-costo.js';
 import type { RegistrarCostoManual } from '../aplicacion/casos-uso/costos/registrar-costo-manual.js';
 import type { ParamsActivo } from './activos.esquemas-http.js';
-import type { AnulacionDeCostoSolicitada, CostoManualSolicitado, ParamsCosto } from './costos.esquemas-http.js';
+import type {
+  AnulacionDeCostoSolicitada,
+  CostoManualSolicitado,
+  ParamsCosto,
+  ReclasificacionDeCostoSolicitada,
+} from './costos.esquemas-http.js';
 
 export interface CasosDeUsoDeCostos {
   listar: ListarCostosDeActivo;
   registrarManual: RegistrarCostoManual;
   anular: AnularCosto;
+  reclasificar: ReclasificarCosto;
 }
 
 /** Traduce las peticiones HTTP de los costos a casos de uso; no contiene reglas de negocio. */
@@ -36,5 +43,11 @@ export class CostosControlador {
     this.casosDeUso.anular.ejecutar(operadorDe(solicitud), {
       costoId: solicitud.params.costoId,
       motivo: solicitud.body.motivo,
+    });
+
+  reclasificar = (solicitud: FastifyRequest<{ Params: ParamsCosto; Body: ReclasificacionDeCostoSolicitada }>) =>
+    this.casosDeUso.reclasificar.ejecutar(operadorDe(solicitud), {
+      costoId: solicitud.params.costoId,
+      ...solicitud.body,
     });
 }

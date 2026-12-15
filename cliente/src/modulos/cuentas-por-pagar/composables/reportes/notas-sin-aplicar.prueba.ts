@@ -22,6 +22,7 @@ const HOY = '2026-11-18';
 const fila = (cuentaBancariaId: string, cuenta: string): FilaDeNotaSinAplicar => ({
   movimientoId: `m-${cuentaBancariaId}`,
   cuentaBancariaId,
+  moneda: 'GTQ',
   cuenta,
   fecha: '2026-10-10',
   numero: 7,
@@ -76,5 +77,25 @@ describe('notas de débito sin aplicar', () => {
     };
     expect(totalesDeNotas(reporte)[0]).toMatchObject({ valor: formatearMonto('400.00'), destacado: true });
     expect(lineasDeImpresionDeNotas({ corte: HOY, cuentaBancariaId: '' }, null)[1]).toBe('Cuenta: todas');
+  });
+});
+
+describe('R11 con notas en otra moneda', () => {
+  it('lo por aplicar de cada moneda extranjera va aparte y en su moneda', () => {
+    const reporte = {
+      total: { cantidad: 0, monto: '0.00', aplicado: '0.00', disponible: '0.00' },
+      extranjeras: [
+        {
+          moneda: 'USD',
+          cantidad: 1,
+          monto: '100.00',
+          aplicado: '0.00',
+          disponible: '100.00',
+          disponibleEnQuetzales: '765.00',
+        },
+      ],
+    } as unknown as ReporteDeNotasSinAplicar;
+    const valores = totalesDeNotas(reporte).map((t) => t.valor);
+    expect(valores).toContain(`${formatearMonto('100.00', 'USD')} (≈ ${formatearMonto('765.00', 'GTQ')})`);
   });
 });

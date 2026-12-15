@@ -1,4 +1,5 @@
 import { formatearFecha, formatearFechaHora, formatearTexto } from '@/modulos/core/utilidades/formato';
+import { MONEDA_BASE } from '@/modulos/core/utilidades/opciones-de-moneda';
 import type { DetalleDeRegistro } from '@/modulos/core/tipos';
 import { detalleDeApertura } from '../comunes/de-apertura';
 import { textoDeCausaDeAnulacion, textoDeOrigen } from '../movimientos/origen-y-causa';
@@ -16,10 +17,15 @@ function detallesDeImpresion(registro: ChequeListado): DetalleDeRegistro[] {
   return detalles;
 }
 
+/** La moneda del cheque, solo si no es el quetzal (así las tarjetas de siempre no cambian). */
+const detalleDeMoneda = (moneda: string | undefined): DetalleDeRegistro[] =>
+  moneda && moneda !== MONEDA_BASE ? [{ etiqueta: 'Moneda', valor: moneda }] : [];
+
 /** Lo que muestra la tarjeta de un cheque de la lista de la empresa; el monto va aparte, destacado. */
 export function detallesDeChequeListado(registro: ChequeListado): DetalleDeRegistro[] {
   const detalles: DetalleDeRegistro[] = [
     { etiqueta: 'Cuenta', valor: registro.cuentaBancariaNombre },
+    ...detalleDeMoneda(registro.moneda),
     { etiqueta: 'Fecha', valor: formatearFecha(registro.fecha) },
     { etiqueta: 'Beneficiario', valor: formatearTexto(registro.beneficiario) },
     { etiqueta: 'Referencia', valor: formatearTexto(registro.referencia) },

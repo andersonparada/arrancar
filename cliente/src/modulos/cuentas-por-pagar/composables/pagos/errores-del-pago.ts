@@ -14,6 +14,7 @@ import {
 } from './edicion-de-pago';
 import { chequeElegido, errorDelChequeDeApertura } from './cheques-de-apertura';
 import { errorDeLaFecha, notaElegida } from './fechas-del-pago';
+import { errorDelTipoAcordado, type CasoDeMoneda } from './moneda-del-pago';
 
 export interface ContextoDeErrores {
   datos: ParaPagar;
@@ -21,6 +22,8 @@ export interface ContextoDeErrores {
   /** Los posfechados de apertura que se ofrecieron (solo con la forma «Cheque de apertura»). */
   cheques?: readonly ChequeDeApertura[];
   hoy: string;
+  /** Cómo se cruzan la moneda de los cargos y la de la cuenta; pide el tipo acordado si son distintas. */
+  caso?: CasoDeMoneda | null;
 }
 
 type Errores = Record<string, string>;
@@ -47,7 +50,7 @@ function errorDeLaNota(total: number, nota: NotaParaLigar | null): string | null
   if (!nota) return 'Escoja la nota de débito que ya está registrada en Bancos.';
   const disponible = centavosDe(nota.disponible) ?? 0;
   return total > disponible
-    ? `A la nota solo le quedan ${formatearMonto(nota.disponible)} por aplicar: baje el total del pago o escoja otra nota.`
+    ? `A la nota solo le quedan ${formatearMonto(nota.disponible, nota.moneda)} por aplicar: baje el total del pago o escoja otra nota.`
     : null;
 }
 
@@ -108,6 +111,8 @@ export function erroresDelPago(edicion: EdicionDePago, contexto: ContextoDeError
   }
   const fecha = errorDeLaFecha(edicion, { hoy, datos, lineas, nota: notaElegida(edicion, notas) });
   if (fecha) errores.fecha = fecha;
+  const tipo = errorDelTipoAcordado(contexto.caso ?? null, edicion.tipoDeCambio);
+  if (tipo) errores.tipoDeCambio = tipo;
   return { ...errores, ...erroresDelMedio(edicion, lineas, contexto), ...erroresDeTextos(edicion) };
 }
 
@@ -126,4 +131,5 @@ export function repartirErroresDelServidor(errores: Errores, lineas: readonly Li
 }
 
 /** «Q1,250.00» del total, para los textos de la pantalla. */
-export const montoDeCentavos = (centavos: number): string => formatearMonto(textoDeCentavos(centavos));
+export const montoDeCentavos = (centavos: number, moneda?: string): string =>
+  formatearMonto(textoDeCentavos(centavos), moneda);

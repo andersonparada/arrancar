@@ -11,7 +11,7 @@ import type { NumeroDeCheque } from '../../servicios/correlativos-de-cheques.api
  * Todos los números de la chequera, uno por renglón. En el celular cada número es una tarjeta (sin desplazamiento
  * horizontal); en pantalla ancha y en papel, una tabla. Un número sin fila del rango se marca con texto, no solo con color.
  */
-defineProps<{ cheques: NumeroDeCheque[] }>();
+defineProps<{ cheques: NumeroDeCheque[]; moneda?: string }>();
 const celda = 'px-2 py-1.5 align-top';
 const destacar = (numero: NumeroDeCheque): string =>
   esAlerta(numero) ? 'font-semibold text-red-700 dark:text-red-400' : '';
@@ -45,7 +45,9 @@ const destacar = (numero: NumeroDeCheque): string =>
           <td :class="celda">{{ textoDelEstado(numero) }}</td>
           <td :class="celda">{{ numero.fecha ? formatearFecha(numero.fecha) : '' }}</td>
           <td :class="celda">{{ formatearTexto(numero.beneficiario) }}</td>
-          <td :class="[celda, 'text-right tabular-nums']">{{ numero.monto ? formatearMonto(numero.monto) : '' }}</td>
+          <td :class="[celda, 'text-right tabular-nums']">
+            {{ numero.monto ? formatearMonto(numero.monto, moneda) : '' }}
+          </td>
           <td :class="celda">{{ numero.estado === 'emitido' ? textoDeImpreso(numero) : '' }}</td>
           <td :class="celda">{{ formatearTexto(numero.motivoDeAnulacion) }}</td>
         </tr>
@@ -63,7 +65,7 @@ const destacar = (numero: NumeroDeCheque): string =>
         <p class="text-sm">{{ textoDelEstado(numero) }}</p>
         <p v-if="numero.beneficiario" class="text-sm">
           {{ numero.fecha ? `${formatearFecha(numero.fecha)} · ` : '' }}{{ numero.beneficiario }}
-          <span v-if="numero.monto" class="tabular-nums"> · {{ formatearMonto(numero.monto) }}</span>
+          <span v-if="numero.monto" class="tabular-nums"> · {{ formatearMonto(numero.monto, moneda) }}</span>
         </p>
         <p v-if="numero.estado === 'emitido'" class="text-xs text-tierra-500">Impreso: {{ textoDeImpreso(numero) }}</p>
         <p v-if="numero.motivoDeAnulacion" class="text-xs">Motivo: {{ numero.motivoDeAnulacion }}</p>

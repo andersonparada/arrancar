@@ -8,6 +8,29 @@ export interface AvisoDelReporteDto {
   mensaje: string;
 }
 
+/**
+ * El tipo con que una sección en moneda extranjera pasa a quetzales: el de la fecha de corte (`fecha`). Sin tipo
+ * utilizable, `tipoDeCambio` y `fechaDelTipo` van nulos y los equivalentes también.
+ */
+export interface ConversionAlCorteDto {
+  tipoDeCambio: string | null;
+  /** El día del tipo usado (anterior a `fecha` si faltó la publicación). */
+  fechaDelTipo: string | null;
+  fecha: string;
+}
+
+/**
+ * Lo que una fila en moneda extranjera vale en quetzales al tipo del corte (§7.4.7): el tipo usado y el equivalente de su
+ * saldo. Ambos van nulos en las filas en quetzales y, en las extranjeras, cuando no hay tipo utilizable.
+ */
+export interface EquivalenteDeFilaDto {
+  tipoDeCambio: string | null;
+  equivalenteEnQuetzales: string | null;
+}
+
+/** Una fila tal como la arma su mapeador, antes de ponerle su equivalente en quetzales. */
+export type SinEquivalente<T> = Omit<T, keyof EquivalenteDeFilaDto>;
+
 /** El saldo de los cargos por tramo de antigüedad (por «Vence»), en quetzales como texto. */
 export interface TramosDto {
   porVencer: string;
@@ -32,7 +55,7 @@ export interface CifrasDeSaldoDto extends TramosDto {
 }
 
 /** Una fila de R1: un NIT (o un proveedor sin NIT real) con sus fichas si el NIT está en más de una. */
-export interface FilaDeSaldoDto extends CifrasDeSaldoDto {
+export interface FilaDeSaldoDto extends CifrasDeSaldoDto, EquivalenteDeFilaDto {
   nit: string | null;
   nombre: string;
   /** La ficha de proveedor; nulo si el NIT está en varias (cada una va en `fichas`). */
@@ -61,12 +84,34 @@ export interface ConciliacionDeSaldosDto {
   proveedoresNetoDePagosPorAplicar: string;
 }
 
-export interface ReporteDeSaldosPorProveedorDto {
-  corte: string;
-  fechaDeInicio: string | null;
+/** Lo de una sección en moneda extranjera que pasa a quetzales al tipo del corte; todo `null` si no hay tipo. */
+export interface EquivalenteDeSaldosDto {
+  totalCargos: string | null;
+  saldosAFavor: string | null;
+  saldoNeto: string | null;
+}
+
+/** Una sección de R1 en moneda extranjera: el mismo cuerpo que el de quetzales, en su moneda, con su equivalente. */
+export interface SeccionDeSaldosEnMonedaDto {
+  moneda: string;
   acreedores: FilaDeSaldoDto[];
   deudores: FilaDeSaldoDto[];
   totales: TotalesDeSaldosDto;
+  conversion: ConversionAlCorteDto;
+  equivalenteEnQuetzales: EquivalenteDeSaldosDto;
+}
+
+export interface ReporteDeSaldosPorProveedorDto {
+  corte: string;
+  fechaDeInicio: string | null;
+  /** La sección en quetzales (las cifras de siempre): `acreedores`, `deudores` y `totales` son solo de GTQ. */
+  acreedores: FilaDeSaldoDto[];
+  deudores: FilaDeSaldoDto[];
+  totales: TotalesDeSaldosDto;
+  /** Una sección por cada moneda extranjera con documentos al corte; nunca se suma una moneda con otra. */
+  extranjeras: SeccionDeSaldosEnMonedaDto[];
+  /** El saldo neto de todas las secciones en quetzales (el de GTQ más los equivalentes); nulo si falta algún tipo. */
+  saldoNetoGeneralEnQuetzales: string | null;
   /** Falta si se filtró por proveedor o por autorización: la transitoria no es de un proveedor. */
   conciliacion?: ConciliacionDeSaldosDto;
   avisos: AvisoDelReporteDto[];
@@ -74,13 +119,15 @@ export interface ReporteDeSaldosPorProveedorDto {
 }
 
 /** Un cargo de R2 con todo lo que explica su saldo al corte. */
-export interface FilaDeDocumentoAlCorteDto {
+export interface FilaDeDocumentoAlCorteDto extends EquivalenteDeFilaDto {
   id: string;
   proveedorId: string;
   proveedorNombre: string;
   proveedorNit: string | null;
   tipo: TipoDeDocumento;
   origen: OrigenDeDocumento;
+  /** La moneda del documento: todos los montos de la fila están en ella. */
+  moneda: string;
   serie: string | null;
   numero: string;
   fechaEmision: string;
@@ -115,6 +162,14 @@ export interface TotalesDeDocumentosAlCorteDto {
   disponible: string;
 }
 
+/** Las sumas de lo filtrado de una moneda, con su equivalente en quetzales al tipo del corte (nulo sin tipo). */
+export interface TotalesDeDocumentosEnMonedaDto extends TotalesDeDocumentosAlCorteDto {
+  moneda: string;
+  cantidad: number;
+  conversion: ConversionAlCorteDto;
+  saldoEnQuetzales: string | null;
+}
+
 export interface ReporteDeDocumentosAUnaFechaDto {
   corte: string;
   fechaDeInicio: string | null;
@@ -123,7 +178,12 @@ export interface ReporteDeDocumentosAUnaFechaDto {
   total: number;
   pagina: number;
   limite: number | null;
+  /** Las sumas de los cargos en quetzales (cero si no hay); las de las demás monedas van en `totalesPorMoneda`. */
   totales: TotalesDeDocumentosAlCorteDto;
+  /** Una por moneda con cargos en lo filtrado: nunca se suma una moneda con otra. */
+  totalesPorMoneda: TotalesDeDocumentosEnMonedaDto[];
+  /** La suma de los saldos de todas las monedas en quetzales; nula si a alguna le falta el tipo. */
+  saldoGeneralEnQuetzales: string | null;
   avisos: AvisoDelReporteDto[];
   leyendas: string[];
 }

@@ -88,3 +88,49 @@ describe('ciclos para elegir al registrar una labor', () => {
     expect(await idsParaLabor(ajeno.cuenta.propietario)).toEqual([deOtraCuentaId]);
   });
 });
+
+describe('listas para elegir al asignar costos', () => {
+  it('quien solo ve asignaciones recibe los rubros y los ciclos abiertos, y quien no tiene ninguna lista no entra', async () => {
+    const asignador = await crearUsuarioConPermisos(entorno, propio.cuenta, {
+      nombres: 'Asignador',
+      apellidos: 'Costos',
+      permisos: ['cultivos.asignaciones.ver', 'cultivos.asignaciones.crear'],
+    });
+    const respuesta = await asignador.get(RUTA);
+    expect(respuesta.estado).toBe(200);
+    expect(Array.isArray(respuesta.cuerpo.rubros)).toBe(true);
+    expect(respuesta.cuerpo.rubros.length).toBeGreaterThan(0);
+    expect(respuesta.cuerpo.cultivos).toEqual([]);
+
+    const sinPermisos = await crearUsuarioConPermisos(entorno, propio.cuenta, {
+      nombres: 'Sinlistas',
+      apellidos: 'Nada',
+      permisos: ['cultivos.rubros.ver'],
+    });
+    expect((await sinPermisos.get(RUTA)).estado).toBe(403);
+  });
+
+  it('quien solo ve repartos recibe las localidades y los rubros para repartir', async () => {
+    const repartidor = await crearUsuarioConPermisos(entorno, propio.cuenta, {
+      nombres: 'Repartidor',
+      apellidos: 'Costos',
+      permisos: ['cultivos.repartos.ver'],
+    });
+    const respuesta = await repartidor.get(RUTA);
+    expect(respuesta.estado).toBe(200);
+    expect(respuesta.cuerpo.rubros.length).toBeGreaterThan(0);
+    expect(respuesta.cuerpo.cultivos).toEqual([]);
+  });
+
+  it('quien solo ve cargos por depreciación recibe las localidades, los ciclos y los rubros para cargar', async () => {
+    const depreciador = await crearUsuarioConPermisos(entorno, propio.cuenta, {
+      nombres: 'Depreciador',
+      apellidos: 'Costos',
+      permisos: ['cultivos.cargos-por-depreciacion.ver'],
+    });
+    const respuesta = await depreciador.get(RUTA);
+    expect(respuesta.estado).toBe(200);
+    expect(respuesta.cuerpo.rubros.length).toBeGreaterThan(0);
+    expect(respuesta.cuerpo.cultivos).toEqual([]);
+  });
+});

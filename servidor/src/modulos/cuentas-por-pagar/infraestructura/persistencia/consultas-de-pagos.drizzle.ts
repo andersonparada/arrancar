@@ -50,7 +50,7 @@ export class ConsultasDePagosDrizzle implements ConsultasDePagos {
       numero: fila.numero,
       anioDeNumero: fila.anioDeNumero,
       forma: fila.forma as PagoDelMes['forma'],
-      montoCentavos: aCentavos(fila.monto),
+      montoCentavos: aCentavos(fila.montoEnQuetzales),
       cargoIds: cargos.get(fila.id) ?? [],
     }));
   }
@@ -96,6 +96,7 @@ export class ConsultasDePagosDrizzle implements ConsultasDePagos {
         porPagarCentavos: aCentavos(fila.porPagar),
         disponibleCentavos: aCentavos(fila.disponible),
         contrasenas: fila.contrasenas,
+        monedas: fila.monedas,
       })),
     };
   }
@@ -143,8 +144,10 @@ const columnasDeProveedor = ({ deuda, disponible }: { deuda: SQL; disponible: SQ
   proveedorId: proveedores.id,
   nombre: terceros.nombreMostrar,
   nit: terceros.nit,
-  porPagar: sql<string>`sum(${deuda})`,
-  disponible: sql<string>`sum(${disponible}) filter (where ${disponible} > 0)`,
+  // Nunca se suma una moneda con otra: las cifras son las de los cargos en quetzales y `monedas` dice en cuáles más debe.
+  porPagar: sql<string>`coalesce(sum(${deuda}) filter (where ${documentos.moneda} = 'GTQ'), 0)`,
+  disponible: sql<string>`coalesce(sum(${disponible}) filter (where ${disponible} > 0 and ${documentos.moneda} = 'GTQ'), 0)`,
+  monedas: sql<string[]>`array_agg(distinct ${documentos.moneda} order by ${documentos.moneda})`,
   contrasenas: sql<number>`count(distinct ${contrasenaDocumentos.contrasenaId})`.mapWith(Number),
   total: sql<number>`count(*) over ()`.mapWith(Number),
 });

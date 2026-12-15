@@ -29,6 +29,9 @@ export interface AplicacionDeContrasena {
   fecha: string;
 }
 
+/** Una aplicación de la contraseña con el tipo de cambio de su fecha (`"1"` en quetzales), listo para guardar. */
+export type AplicacionConTipoDeCambio = AplicacionDeContrasena & { tipoDeCambio: string };
+
 export interface RepartoDeContrasena {
   aplicaciones: AplicacionDeContrasena[];
   /** Lo que queda por pagar de cada cargo después del reparto, en centavos. */

@@ -1,0 +1,123 @@
+import { clienteHttp, type ClienteHttp } from '@/modulos/core/servicios/cliente-http';
+
+export type OrigenDeAsignacion = 'linea_de_compra' | 'movimiento_bancario';
+
+/** Una recomendación del servidor que no impide asignar. */
+export interface AvisoDeAsignacion {
+  codigo: 'fecha_movida_a_periodo_abierto' | 'costo_sin_factura';
+  mensaje: string;
+  fechaOriginal?: string;
+}
+
+/** Una asignación tal como la manda el servidor; el dinero va como texto. */
+export interface Asignacion {
+  id: string;
+  anio: number;
+  numero: number;
+  fecha: string;
+  fechaDelOrigen: string;
+  localidadId: string;
+  cicloId: string | null;
+  cicloCodigo: string | null;
+  rubroId: string;
+  rubroNombre: string;
+  origen: OrigenDeAsignacion;
+  monto: string;
+  observaciones: string | null;
+  estado: 'vigente' | 'anulada';
+  fechaDeAnulacion: string | null;
+  motivoDeAnulacion: string | null;
+  avisos: AvisoDeAsignacion[];
+}
+
+/** Una línea de una compra con saldo por asignar. */
+export interface LineaPorAsignar {
+  lineaId: string;
+  documentoId: string;
+  numeroDeLinea: number;
+  documento: string;
+  fecha: string;
+  proveedorNombre: string;
+  conceptoId: string;
+  conceptoNombre: string;
+  descripcion: string | null;
+  costo: string;
+  asignado: string;
+  porAsignar: string;
+  sinFactura: boolean;
+}
+
+/** Un egreso de Bancos con saldo por asignar. */
+export interface MovimientoPorAsignar {
+  movimientoId: string;
+  fecha: string;
+  cuentaNombre: string;
+  beneficiario: string | null;
+  referencia: string | null;
+  conceptoId: string;
+  conceptoNombre: string;
+  monto: string;
+  asignado: string;
+  porAsignar: string;
+}
+
+/** La bandeja: lo que se ofrece de cada módulo y el aviso fijo para lo que no tiene factura. */
+export interface Bandeja {
+  lineas: LineaPorAsignar[];
+  movimientos: MovimientoPorAsignar[];
+  ofrece: { libro: boolean; bancos: boolean };
+  avisoSinFactura: string;
+}
+
+/** Lo que se manda para asignar: con `cicloId` va al ciclo; sin él, a la bolsa común de `localidadId`. */
+export interface DatosDeAsignacion {
+  origen: OrigenDeAsignacion;
+  origenId: string;
+  cicloId: string | null;
+  localidadId: string | null;
+  rubroId: string;
+  monto: string;
+  observaciones: string | null;
+}
+
+export interface FiltrosDeBandeja {
+  desde?: string | null;
+  hasta?: string | null;
+}
+
+export interface FiltrosDeAsignaciones extends FiltrosDeBandeja {
+  cicloId?: string | null;
+  localidadId?: string | null;
+}
+
+const RUTA = '/cultivos/asignaciones';
+
+/** Solo viaja lo que tiene valor. */
+function consultaDe(filtros: FiltrosDeAsignaciones, base: Record<string, string> = {}): Record<string, string> {
+  const consulta = { ...base };
+  for (const [clave, valor] of Object.entries(filtros)) if (valor) consulta[clave] = valor;
+  return consulta;
+}
+
+export class ApiAsignaciones {
+  constructor(private readonly http: ClienteHttp) {}
+
+  bandeja(filtros: FiltrosDeBandeja = {}) {
+    return this.http.obtener<Bandeja>('/cultivos/por-asignar', consultaDe(filtros));
+  }
+
+  /** Con las anuladas, para que el historial quede completo. */
+  listar(filtros: FiltrosDeAsignaciones = {}) {
+    return this.http.obtener<Asignacion[]>(RUTA, consultaDe(filtros, { incluirAnuladas: 'true' }));
+  }
+
+  asignar(datos: DatosDeAsignacion) {
+    return this.http.crear<Asignacion>(RUTA, datos);
+  }
+
+  anular(id: string, motivo: string) {
+    return this.http.crear<Asignacion>(`${RUTA}/${id}/anular`, { motivo });
+  }
+}
+
+export const apiAsignaciones = new ApiAsignaciones(clienteHttp);

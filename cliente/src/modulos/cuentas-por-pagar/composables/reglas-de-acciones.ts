@@ -54,7 +54,7 @@ export function errorDelVencimiento(vencimiento: string, fechaEmision: string): 
 }
 
 const describir = (documento: DocumentoPorPagar): string =>
-  `${tituloDeDocumento(documento)} de ${documento.proveedorNombre} por ${formatearMonto(documento.total)}`;
+  `${tituloDeDocumento(documento)} de ${documento.proveedorNombre} por ${formatearMonto(documento.total, documento.moneda)}`;
 
 /** Lo que va a pasar al anular, para que se lea antes de confirmar. */
 export function resumenDeAnulacion(ficha: FichaDelDocumento): string {
@@ -69,7 +69,7 @@ export function mensajeDeEliminacion(ficha: FichaDelDocumento): string {
 /** Lo que se aprobó a pagar: el saldo pendiente (en un saldo inicial, lo que se debía al arrancar), no el total. */
 function describirLoAprobado(ficha: FichaDelDocumento): string {
   const esSaldoInicial = ficha.origen === 'saldo_inicial' && ficha.saldoAlInicio !== null;
-  const monto = formatearMonto(esSaldoInicial ? ficha.saldoAlInicio : ficha.saldo);
+  const monto = formatearMonto(esSaldoInicial ? ficha.saldoAlInicio : ficha.saldo, ficha.moneda);
   const cual = esSaldoInicial ? 'saldo al inicio' : 'saldo';
   return `${tituloDeDocumento(ficha)} de ${ficha.proveedorNombre} con ${cual} de ${monto}`;
 }
@@ -110,12 +110,21 @@ const CODIGOS_DE_DOCUMENTO_CAMBIADO = ['documento_ya_autorizado', 'documento_ya_
 export const documentoYaCambio = (error: unknown): boolean =>
   error instanceof ErrorApi && CODIGOS_DE_DOCUMENTO_CAMBIADO.includes(error.codigo);
 
+/** Lo que se aprueba a pagar: una cifra por moneda (nunca se suma una moneda con otra), la de quetzales primero. */
+export function aprobadoPorMoneda(cargos: readonly DocumentoPorPagar[]): string[] {
+  const centavos = new Map<string, number>();
+  for (const { saldo, moneda } of cargos) {
+    centavos.set(moneda, (centavos.get(moneda) ?? 0) + Math.round(Number(saldo) * 100));
+  }
+  const monedas = [...centavos.keys()].sort((a, b) => (a === 'GTQ' ? -1 : b === 'GTQ' ? 1 : a.localeCompare(b)));
+  return monedas.map((moneda) => formatearMonto((centavos.get(moneda)! / 100).toFixed(2), moneda));
+}
+
 /** Lo que va a pasar al autorizar, con cuánto se aprueba a pagar. */
 export function resumenDeAutorizacion(documentos: readonly DocumentoPorPagar[]): string {
   const cargos = documentos.filter(({ clase }) => clase === 'cargo');
-  const centavos = cargos.reduce((suma, { saldo }) => suma + Math.round(Number(saldo) * 100), 0);
   const cuantos = documentos.length === 1 ? 'el documento marcado' : `los ${documentos.length} documentos marcados`;
-  const aprobado = cargos.length > 0 ? ` Se aprueban a pagar ${formatearMonto((centavos / 100).toFixed(2))}.` : '';
+  const aprobado = cargos.length > 0 ? ` Se aprueban a pagar ${aprobadoPorMoneda(cargos).join(' y ')}.` : '';
   return `Se autorizarán ${cuantos}.${aprobado}`;
 }
 

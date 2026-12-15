@@ -35,6 +35,11 @@ let secuencia = 0;
 const SIN_SEGUIMIENTO = {
   saldoAlInicioCentavos: null,
   retencionesPorPracticarCentavos: null,
+  moneda: 'GTQ',
+  tipoDeCambio: '1',
+  fechaDelTipoDeCambio: null,
+  totalEnQuetzalesCentavos: 10000,
+  retencionesEnQuetzalesCentavos: 0,
   referencia: null,
   ingresadoPor: null,
   registradoEn: null,

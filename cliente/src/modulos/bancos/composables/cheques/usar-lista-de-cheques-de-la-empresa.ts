@@ -1,7 +1,8 @@
-import { reactive, watch } from 'vue';
+import { computed, reactive, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { usarCarga } from '@/modulos/core/composables/usar-carga';
 import { apiCheques, type ChequeListado } from '../../servicios/cheques.api';
+import { conMonedaDeLaCuenta } from '../comunes/moneda-de-la-cuenta';
 import { usarReferenciasDeCuenta } from '../cuentas-bancarias/referencias-de-cuenta';
 import { filtroDeLaConsulta, filtrosDesdeLaRuta, type FiltrosDeCheques } from './filtros-de-cheques';
 import { usarImpresionDeUnCheque } from '../impresion-de-cheques/usar-impresion-de-un-cheque';
@@ -15,7 +16,7 @@ import { usarSeleccionParaLote } from './usar-seleccion-para-lote';
 export function usarListaDeChequesDeLaEmpresa() {
   const filtros = reactive<FiltrosDeCheques>(filtrosDesdeLaRuta(useRoute().query));
   const {
-    datos: cheques,
+    datos: chequesCrudos,
     cargando,
     cargar,
   } = usarCarga(
@@ -25,7 +26,8 @@ export function usarListaDeChequesDeLaEmpresa() {
   );
   watch(filtros, cargar);
 
-  const { campos: referencias, filtroDeCuenta: opcionesDeCuenta } = usarReferenciasDeCuenta();
+  const { campos: referencias, filtroDeCuenta: opcionesDeCuenta, cuentasBancarias } = usarReferenciasDeCuenta();
+  const cheques = computed(() => conMonedaDeLaCuenta(chequesCrudos.value, cuentasBancarias.value));
   const emision = usarFormularioDeCheque(cargar);
   const lote = reactive(usarSeleccionParaLote(cheques));
   const impresion = usarImpresionDeUnCheque(cargar);

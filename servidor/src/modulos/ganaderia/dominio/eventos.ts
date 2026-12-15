@@ -56,3 +56,25 @@ export class AnimalesTrasladados extends EventoDominio<DatosDeAnimalesTrasladado
     super(datos);
   }
 }
+
+export type DatosDeLecheRegistrada = EventosDominio['ganaderia.leche_registrada'];
+
+/** Se registró el ordeño de una finca (lo escuchará Contabilidad en GA-2). */
+export class LecheRegistrada extends EventoDominio<DatosDeLecheRegistrada> {
+  readonly nombre = 'ganaderia.leche_registrada';
+
+  constructor(datos: DatosDeLecheRegistrada) {
+    super(datos);
+  }
+}
+
+export type DatosDeLecheCorregida = EventosDominio['ganaderia.leche_corregida'];
+
+/** Un ordeño se corrigió o se eliminó: compensa a `leche_registrada`. */
+export class LecheCorregida extends EventoDominio<DatosDeLecheCorregida> {
+  readonly nombre = 'ganaderia.leche_corregida';
+
+  constructor(datos: DatosDeLecheCorregida) {
+    super(datos);
+  }
+}

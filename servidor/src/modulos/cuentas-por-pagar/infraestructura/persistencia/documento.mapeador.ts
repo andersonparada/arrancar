@@ -12,6 +12,11 @@ const centavosONulo = (valor: string | null): number | null => (valor === null ?
 const montosDe = (fila: FilaDeDocumento) => ({
   totalCentavos: aCentavos(fila.total),
   retencionesCentavos: aCentavos(fila.retenciones),
+  moneda: fila.moneda,
+  tipoDeCambio: fila.tipoDeCambio,
+  fechaDelTipoDeCambio: fila.fechaDelTipoDeCambio,
+  totalEnQuetzalesCentavos: aCentavos(fila.totalEnQuetzales),
+  retencionesEnQuetzalesCentavos: aCentavos(fila.retencionesEnQuetzales),
   saldoAlInicioCentavos: centavosONulo(fila.saldoAlInicio),
   retencionesPorPracticarCentavos: centavosONulo(fila.retencionesPorPracticar),
   referencia: fila.referencia,
@@ -49,14 +54,14 @@ export const mapeadorDeDocumento = {
   },
 
   aFila(nuevo: DocumentoNuevo): ValoresDeDocumento {
-    const { totalCentavos, retencionesCentavos, ...resto } = nuevo;
-    // Solo quetzales hasta MM-C2: los equivalentes son los mismos montos.
+    const { totalCentavos, retencionesCentavos, totalEnQuetzalesCentavos, retencionesEnQuetzalesCentavos, ...resto } =
+      nuevo;
     return {
       ...resto,
       total: deCentavos(totalCentavos),
       retenciones: deCentavos(retencionesCentavos),
-      totalEnQuetzales: deCentavos(totalCentavos),
-      retencionesEnQuetzales: deCentavos(retencionesCentavos),
+      totalEnQuetzales: deCentavos(totalEnQuetzalesCentavos),
+      retencionesEnQuetzales: deCentavos(retencionesEnQuetzalesCentavos),
     };
   },
 };

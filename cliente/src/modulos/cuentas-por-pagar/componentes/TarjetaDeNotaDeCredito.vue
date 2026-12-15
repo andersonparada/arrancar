@@ -54,14 +54,16 @@ const destino = computed(() => ({
       <dl class="grid grid-cols-3 gap-x-3 gap-y-1.5 text-sm">
         <div v-for="detalle in detallesDeNota(nota)" :key="detalle.clave" class="min-w-0">
           <dt class="text-xs text-tierra-500">{{ detalle.etiqueta }}</dt>
-          <dd class="truncate">{{ formatearMonto(detalle.monto) }}</dd>
+          <dd class="truncate">{{ formatearMonto(detalle.monto, nota.moneda) }}</dd>
         </div>
       </dl>
       <p
         class="mt-auto flex items-baseline justify-between gap-2 border-t border-tierra-200 pt-2 dark:border-tierra-700"
       >
         <span class="text-sm text-tierra-600 dark:text-tierra-300">Saldo a favor</span>
-        <span class="text-lg font-semibold text-campo-700 dark:text-campo-300">{{ formatearMonto(nota.saldo) }}</span>
+        <span class="text-lg font-semibold text-campo-700 dark:text-campo-300">{{
+          formatearMonto(nota.saldo, nota.moneda)
+        }}</span>
       </p>
     </RouterLink>
   </TarjetaBase>

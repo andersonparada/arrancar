@@ -82,6 +82,11 @@ export class AplicacionSanitaria extends Entidad<AplicacionSanitariaId> {
     return new AplicacionSanitaria(propiedades);
   }
 
+  /** Deja registrada la salida de bodega que descargó el producto aplicado (GAN-10). */
+  descargar(documentoDeInventarioId: string): void {
+    this.propiedades = { ...this.propiedades, documentoDeInventarioId };
+  }
+
   /** Si descargó inventario: la anulan y no la eliminan. */
   get descargoInventario(): boolean {
     return this.propiedades.documentoDeInventarioId !== null;

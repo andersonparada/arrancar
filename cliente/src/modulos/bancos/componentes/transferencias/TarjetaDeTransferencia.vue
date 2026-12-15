@@ -29,7 +29,12 @@ const insignia = computed(() => (props.registro.anuladaEn ? 'Anulada' : undefine
     sin-editar
   >
     <template #destacado>
-      <p class="text-sm font-semibold text-campo-700 dark:text-campo-400">{{ formatearMonto(registro.monto) }}</p>
+      <p class="text-sm font-semibold text-campo-700 dark:text-campo-400">
+        {{ formatearMonto(registro.monto, registro.monedaOrigen) }}
+      </p>
+      <p v-if="registro.monedaOrigen !== registro.monedaDestino" class="text-xs text-tierra-600 dark:text-tierra-300">
+        → {{ formatearMonto(registro.montoDestino, registro.monedaDestino) }}
+      </p>
     </template>
     <template #acciones-extra>
       <BotonBase

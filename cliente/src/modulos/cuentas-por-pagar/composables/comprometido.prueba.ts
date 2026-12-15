@@ -25,6 +25,7 @@ const proveedor = (cambios: Partial<SaldoDelProveedor> = {}): SaldoDelProveedor 
   chequesDeAperturaSinLigar: { cantidad: 0, total: '0.00' },
   saldosDeudores: '0.00',
   notasConSaldoLibre: [],
+  porMoneda: [],
   ...cambios,
 });
 

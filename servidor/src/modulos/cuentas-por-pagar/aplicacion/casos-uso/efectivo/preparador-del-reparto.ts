@@ -1,5 +1,6 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { exigirFechaDelPagoEnEfectivo, exigirQueAlcanzaElRetiro } from '../../../dominio/reparto-de-efectivo.js';
+import { exigirCargosEnQuetzales } from '../../../dominio/reglas-de-moneda-del-pago.js';
 import { disponibleDelRetiro, type RetiroDeEfectivo } from '../../../dominio/retiros.js';
 import { exigirDiferenciasDelPago, fechaMinimaDeLasLineas, sumaDe } from '../pagos/comunes-del-registro.js';
 import type { DependenciasDeEfectivo } from './dependencias-de-efectivo.js';
@@ -39,7 +40,7 @@ export class PreparadorDelReparto {
   }
 
   /**
-   * @throws PagoMayorQueElRetiro, FechaDePagoEnEfectivoInvalida, EfectivoSobreElUmbral, MotivoSinBancarizarObligatorio y las
+   * @throws FormaDePagoSoloEnQuetzales, PagoMayorQueElRetiro, FechaDePagoEnEfectivoInvalida, EfectivoSobreElUmbral, MotivoSinBancarizarObligatorio y las
    * diferencias de centavos.
    */
   async preparar(
@@ -64,6 +65,10 @@ export class PreparadorDelReparto {
 
   private async prepararUno(operador: Operador, pago: PagoRevisado, contexto: ContextoDelReparto): Promise<PagoListo> {
     const { retiro, hoy, fechaDeInicio, puedeSinBancarizar } = contexto;
+    exigirCargosEnQuetzales(
+      'El pago en efectivo',
+      pago.lineas.map(({ fila }) => fila.documento.moneda),
+    );
     const fecha = pago.peticion.fecha ?? hoy;
     const minima = fechaMinimaDeLasLineas(pago.lineas, fechaDeInicio);
     exigirFechaDelPagoEnEfectivo(fecha, { minima, fechaDelRetiro: retiro.fecha, hoy });

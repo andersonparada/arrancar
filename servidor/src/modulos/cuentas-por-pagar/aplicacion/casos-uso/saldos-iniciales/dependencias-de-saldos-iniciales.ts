@@ -3,6 +3,8 @@ import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/erro
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { Reloj } from '../../../../core/compartido/aplicacion/reloj.js';
 import type { UnidadDeTrabajo } from '../../../../core/compartido/aplicacion/unidad-de-trabajo.js';
+import { avisoDeCorteQueNoEsFinDeMes } from '../../../../core/monedas/dominio/aviso-de-corte.js';
+import { sumarDias } from '../../../dominio/fechas-de-corte.js';
 import type { DocumentoConAplicaciones } from '../../../dominio/documento-por-pagar.js';
 import {
   CargaInicialCerradaParaSaldos,
@@ -16,6 +18,7 @@ import type {
   PlazoPorOmision,
   RepositorioDeDocumentos,
 } from '../../puertos/puertos-de-documentos.js';
+import type { MonedasDelSaldo, TiposDeCambioPorPagar } from '../../puertos/puertos-de-moneda.js';
 import type { ConsultasDeDocumentos } from '../../puertos/puertos-de-consultas.js';
 import type {
   CargaInicial,
@@ -33,6 +36,8 @@ export interface DependenciasDeSaldosIniciales {
   proveedores: ProveedoresParaSaldos;
   condiciones: CondicionesDeProveedores;
   plazo: PlazoPorOmision;
+  monedas: MonedasDelSaldo;
+  tiposDeCambio: TiposDeCambioPorPagar;
   auditoria: Auditoria;
   reloj: Reloj;
 }
@@ -85,4 +90,18 @@ export async function dtoDelSaldoInicial(
   const { documento } = fila;
   const notasPosteriores = notasPosterioresDe(documento, await consultas.notasLibresDelSistemaAnterior());
   return dtoDeSaldoInicial(fila, cargaCerrada, notasPosteriores);
+}
+
+/**
+ * El saldo recién guardado con sus avisos que no bloquean: en moneda extranjera, el corte (el día anterior a la fecha de
+ * inicio) que no es fin de mes (U-9 del dictamen de Multimoneda), si la empresa no lo apagó.
+ */
+export async function conAvisosDelCorte(
+  saldo: SaldoInicialDto,
+  datos: { fechaDeInicio: string; operador: Operador; tipos: TiposDeCambioPorPagar },
+): Promise<SaldoInicialDto> {
+  const { fechaDeInicio, operador, tipos } = datos;
+  if (!(await tipos.avisaCorteQueNoEsFinDeMes(operador))) return saldo;
+  const aviso = avisoDeCorteQueNoEsFinDeMes({ moneda: saldo.moneda, corte: sumarDias(fechaDeInicio, -1) });
+  return aviso ? { ...saldo, avisos: [aviso] } : saldo;
 }

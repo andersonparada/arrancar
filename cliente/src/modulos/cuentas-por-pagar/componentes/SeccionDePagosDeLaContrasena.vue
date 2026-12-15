@@ -7,9 +7,9 @@ import { filasDePagosDeLaContrasena } from '../composables/contrasenas/pagos-de-
 import type { PagoDeLaContrasena } from '../servicios/tipos-de-pagos';
 
 /** Los pagos que entregaron algo a esta contraseña (vigentes y anulados) con lo que cada uno entregó dentro de ella. */
-const props = defineProps<{ pagos: PagoDeLaContrasena[] }>();
+const props = defineProps<{ pagos: PagoDeLaContrasena[]; moneda: string }>();
 const sesion = usarSesion();
-const filas = computed(() => filasDePagosDeLaContrasena({ pagos: props.pagos }));
+const filas = computed(() => filasDePagosDeLaContrasena({ pagos: props.pagos, moneda: props.moneda }));
 </script>
 
 <template>

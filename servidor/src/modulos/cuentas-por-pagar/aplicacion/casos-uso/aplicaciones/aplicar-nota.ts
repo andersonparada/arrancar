@@ -17,6 +17,7 @@ import type { FichaDelDocumentoPorPagarDto } from '../../dto/documento-por-pagar
 import { bloquear } from '../acciones/dependencias-de-acciones.js';
 import { puntoDeVistaDe } from '../consultas/dependencias-de-consultas.js';
 import { fichaDeUnDocumento } from '../consultas/ficha-de-un-documento.js';
+import { tipoConfirmadoDeLaFecha } from '../tipo-de-la-fecha.js';
 import { filaExistente, saldoDeLaFila, type DependenciasDeAplicaciones } from './dependencias-de-aplicaciones.js';
 
 export interface PeticionDeAplicacion {
@@ -24,6 +25,8 @@ export interface PeticionDeAplicacion {
   /** La del acuerdo (`AAAA-MM-DD`); hoy si falta. */
   fecha?: string;
   referencia?: string | null;
+  /** Acepta que, por falta de publicación, se use el tipo de cambio anterior (hasta 7 días). */
+  confirmarTipoAnterior?: boolean;
   /** Dinero como texto con dos decimales. */
   aplicaciones: Array<{ cargoId: string; monto: string }>;
 }
@@ -39,7 +42,7 @@ export class AplicarNota {
   /**
    * @throws RecursoNoEncontrado si la nota no existe.
    * @throws NoEsNotaConSaldo, NotaEnContrasena, CargoNoDisponible, CargoRepetido, MontoDeAplicacionInvalido, AplicacionMayorQueElSaldo,
-   * AplicacionMayorQueElSaldoLibre, FechaDeAplicacionInvalida, ReferenciaDeAplicacionInvalida
+   * AplicacionMayorQueElSaldoLibre, MonedaDistintaEnLaAplicacion, TipoAnteriorSinConfirmar, FechaDeAplicacionInvalida, ReferenciaDeAplicacionInvalida
    */
   ejecutar(operador: Operador, pedido: PeticionDeAplicacion): Promise<FichaDelDocumentoPorPagarDto> {
     const { unidadDeTrabajo, cargaInicial, aplicaciones } = this.dependencias;
@@ -52,7 +55,12 @@ export class AplicarNota {
       const cargos = await this.cargarCargos(nota, lineas);
       exigirMontosQueCaben(nota, cargos, lineas);
       const fecha = await this.fechaValida(operador, pedido.fecha, { nota, cargos, fechaDeInicio });
-      await aplicaciones.agregar(nota.documento, lineas, { forma: 'manual', fecha, referencia });
+      const tipoDeCambio = await tipoConfirmadoDeLaFecha(
+        this.dependencias.tiposDeCambio,
+        { moneda: nota.documento.moneda, fecha, contexto: operador },
+        pedido.confirmarTipoAnterior,
+      );
+      await aplicaciones.agregar(nota.documento, lineas, { forma: 'manual', fecha, referencia, tipoDeCambio });
       return this.ficha(operador, pedido.notaId, fechaDeInicio);
     });
   }

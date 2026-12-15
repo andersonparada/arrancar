@@ -2,6 +2,8 @@ import { computed } from 'vue';
 import { usarCarga } from '@/modulos/core/composables/usar-carga';
 import { apiSaldosIniciales } from '../../servicios/saldos-iniciales.api';
 import type { SaldoInicialDeCuenta } from '../../servicios/tipos-de-saldos-iniciales';
+import { MONEDA_BASE } from '@/modulos/core/utilidades/opciones-de-moneda';
+import { proveerMonedaDeLaCuenta } from '../comunes/moneda-inyectada';
 import { agruparPartidas } from './grupos-de-partidas';
 import { usarAnulacionDePartida } from './usar-anulacion-de-partida';
 import { usarEvidenciaDeApertura } from './usar-evidencia-de-apertura';
@@ -20,6 +22,7 @@ export function usarFichaDeSaldoInicial(cuentaBancariaId: string) {
     null as SaldoInicialDeCuenta | null,
     'No se pudo cargar el saldo inicial de la cuenta.',
   );
+  proveerMonedaDeLaCuenta(computed(() => saldo.value?.moneda ?? MONEDA_BASE));
   return {
     saldo,
     cargando,

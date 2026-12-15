@@ -10,6 +10,7 @@ import {
   filtrosDeEstadoIniciales,
   lineasDeImpresionDeEstado,
   montoOVacio,
+  opcionesDeMonedaDelEstado,
   notaDeAnteriores,
   puedePedirElEstado,
   textoDeLinea,
@@ -58,6 +59,7 @@ describe('filtros del estado de cuenta', () => {
       hasta: HOY,
       mostrarAnulados: false,
       presentacion: 'interna',
+      moneda: '',
     });
     expect(cantidadDeFiltrosDeEstado(filtros, HOY)).toBe(0);
     expect(puedePedirElEstado(filtros)).toBe(false);
@@ -161,5 +163,53 @@ describe('lo que el enlace pide al estado de cuenta', () => {
 
   it('descarta lo que no sirve', () => {
     expect(ajustesDeEstadoDesdeLaRuta({ desde: '1/1/2026', hasta: ['2026-10-31'], presentacion: 'otra' })).toEqual({});
+  });
+});
+
+describe('estado de cuenta en otra moneda', () => {
+  const estadoEnDolares = {
+    moneda: 'USD',
+    totales: { saldoAnterior: '0.00', cargos: '1000.00', abonos: '0.00', saldoFinal: '1000.00' },
+    equivalente: {
+      conversion: { tipoDeCambio: '7.65', fechaDelTipo: '2026-11-30', fecha: '2026-11-30' },
+      saldoFinalEnQuetzales: '7650.00',
+    },
+  } as unknown as EstadoDeCuenta;
+
+  it('las cifras van en su moneda y el equivalente en quetzales al tipo del día final', () => {
+    const totales = totalesDeEstado(estadoEnDolares);
+    expect(totales[0]?.valor).toBe(formatearMonto('1000.00', 'USD'));
+    expect(totales[1]).toMatchObject({ valor: formatearMonto('7650.00', 'GTQ') });
+  });
+
+  it('sin tipo ese día lo dice en vez de inventar el equivalente', () => {
+    const sinTipo = {
+      ...estadoEnDolares,
+      equivalente: {
+        conversion: { tipoDeCambio: null, fechaDelTipo: null, fecha: '2026-11-30' },
+        saldoFinalEnQuetzales: null,
+      },
+    } as unknown as EstadoDeCuenta;
+    expect(totalesDeEstado(sinTipo)[1]?.valor).toBe('Sin tipo de cambio a esa fecha');
+  });
+
+  it('los montos de las líneas llevan la moneda y el texto sin movimientos también', () => {
+    expect(montoOVacio('10.5', 'USD')).toBe(formatearMonto('10.5', 'USD'));
+    expect(textoSinMovimientos(estadoEnDolares)).toContain(formatearMonto('1000.00', 'USD'));
+  });
+
+  it('ofrece elegir moneda solo si el proveedor tiene más de una; el quetzal es el valor vacío', () => {
+    expect(opcionesDeMonedaDelEstado(['GTQ'])).toEqual([]);
+    expect(opcionesDeMonedaDelEstado(undefined)).toEqual([]);
+    expect(opcionesDeMonedaDelEstado(['USD', 'GTQ'])).toEqual([
+      { valor: '', texto: 'GTQ' },
+      { valor: 'USD', texto: 'USD' },
+    ]);
+  });
+
+  it('pide la moneda al servidor solo si no es quetzales', () => {
+    const filtros = filtrosDeEstadoIniciales('2026-11-30', 'p1');
+    expect(consultaDeEstadoDeCuenta(filtros).moneda).toBeUndefined();
+    expect(consultaDeEstadoDeCuenta({ ...filtros, moneda: 'USD' }).moneda).toBe('USD');
   });
 });

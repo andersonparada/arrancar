@@ -2,6 +2,26 @@ import { EventoDominio } from '../../core/compartido/dominio/evento-dominio.js';
 import type { EventosDominio } from '../../core/eventos/bus-eventos.js';
 import '../../core/contratos/cultivos.contratos.js';
 
+export type DatosDeRentaEnEspecie = EventosDominio['cultivos.renta_en_especie_devengada'];
+
+/** Se devengó la renta en especie de un mes (lo escuchará Contabilidad en CU-CT). */
+export class RentaEnEspecieDevengada extends EventoDominio<DatosDeRentaEnEspecie> {
+  readonly nombre = 'cultivos.renta_en_especie_devengada';
+
+  constructor(datos: DatosDeRentaEnEspecie) {
+    super(datos);
+  }
+}
+
+/** Se anuló una renta devengada: compensa a `RentaEnEspecieDevengada`. */
+export class RentaEnEspecieAnulada extends EventoDominio<DatosDeRentaEnEspecie> {
+  readonly nombre = 'cultivos.renta_en_especie_anulada';
+
+  constructor(datos: DatosDeRentaEnEspecie) {
+    super(datos);
+  }
+}
+
 export type DatosDeJornalesDevengados = EventosDominio['cultivos.jornales_devengados'];
 
 /** Una labor devengó jornales (lo escuchará Contabilidad en CU-CT). */
@@ -53,6 +73,66 @@ export class InsumosRecalculados extends EventoDominio<DatosDeInsumosRecalculado
   readonly nombre = 'cultivos.insumos_recalculados';
 
   constructor(datos: DatosDeInsumosRecalculados) {
+    super(datos);
+  }
+}
+
+export type DatosDeCostoAsignado = EventosDominio['cultivos.costo_asignado'];
+
+/** Un costo del libro o de Bancos se asignó a un ciclo o a la bolsa (lo escuchará Contabilidad en CU-CT). */
+export class CostoAsignado extends EventoDominio<DatosDeCostoAsignado> {
+  readonly nombre = 'cultivos.costo_asignado';
+
+  constructor(datos: DatosDeCostoAsignado) {
+    super(datos);
+  }
+}
+
+/** Se anuló una asignación: compensa a `CostoAsignado`. */
+export class AsignacionAnulada extends EventoDominio<DatosDeCostoAsignado> {
+  readonly nombre = 'cultivos.asignacion_anulada';
+
+  constructor(datos: DatosDeCostoAsignado) {
+    super(datos);
+  }
+}
+
+export type DatosDeRepartoRegistrado = EventosDominio['cultivos.reparto_registrado'];
+
+/** Se repartió la bolsa común de una localidad en un mes (lo escuchará Contabilidad en CU-CT). */
+export class RepartoRegistrado extends EventoDominio<DatosDeRepartoRegistrado> {
+  readonly nombre = 'cultivos.reparto_registrado';
+
+  constructor(datos: DatosDeRepartoRegistrado) {
+    super(datos);
+  }
+}
+
+/** Se anuló un reparto: compensa a `RepartoRegistrado`. */
+export class RepartoAnulado extends EventoDominio<DatosDeRepartoRegistrado> {
+  readonly nombre = 'cultivos.reparto_anulado';
+
+  constructor(datos: DatosDeRepartoRegistrado) {
+    super(datos);
+  }
+}
+
+export type DatosDeDepreciacionCargada = EventosDominio['cultivos.depreciacion_cargada'];
+
+/** La depreciación de un mes de un activo se cargó a un ciclo o a la bolsa (lo escuchará Contabilidad en CU-CT). */
+export class DepreciacionCargada extends EventoDominio<DatosDeDepreciacionCargada> {
+  readonly nombre = 'cultivos.depreciacion_cargada';
+
+  constructor(datos: DatosDeDepreciacionCargada) {
+    super(datos);
+  }
+}
+
+/** Se anuló un cargo por depreciación: compensa a `DepreciacionCargada`. */
+export class CargoDeDepreciacionAnulado extends EventoDominio<DatosDeDepreciacionCargada> {
+  readonly nombre = 'cultivos.cargo_de_depreciacion_anulado';
+
+  constructor(datos: DatosDeDepreciacionCargada) {
     super(datos);
   }
 }

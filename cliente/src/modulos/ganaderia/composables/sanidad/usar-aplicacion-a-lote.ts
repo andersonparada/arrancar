@@ -49,6 +49,8 @@ export function usarAplicacionALote(
   contenido: {
     pendientes: ComputedRef<AnimalParaPesar[] | null>;
     producto: ComputedRef<ProductoParaAplicar | undefined>;
+    /** Lo que se descontará de Inventarios si se aplica a tantos animales; vacío si no se descuenta. */
+    descuentoPara: (animales: number) => string;
   },
 ) {
   const { excluidos, aAplicar, alternarExcluido } = usarExcluidos(contenido.pendientes);
@@ -58,11 +60,12 @@ export function usarAplicacionALote(
     const filas = datosDeLaSerie(contexto.edicion.value, faltan, contexto.claveDe);
     const producto = contenido.producto.value;
     if (!filas || !producto || !faltan.length) return false;
-    const nombreDelLote = contexto.jornada.value?.loteNombre ?? null;
-    const datos = { producto, edicion: contexto.edicion.value, nombreDelLote, dejadosFuera: excluidos.value.length };
-    const mensaje = resumenParaAplicarALote(datos, faltan.length);
-    const textoConfirmar = `Aplicar a ${faltan.length}`;
-    if (!(await usarAvisos().confirmar({ titulo: 'Aplicar a todo el lote', mensaje, textoConfirmar }))) return false;
+    const datos = { nombreDelLote: contexto.jornada.value?.loteNombre ?? null, dejadosFuera: excluidos.value.length };
+    const descuento = contenido.descuentoPara(faltan.length);
+    const resumen = { producto, edicion: contexto.edicion.value, ...datos, descuento };
+    const mensaje = resumenParaAplicarALote(resumen, faltan.length);
+    const confirmar = { titulo: 'Aplicar a todo el lote', mensaje, textoConfirmar: `Aplicar a ${faltan.length}` };
+    if (!(await usarAvisos().confirmar(confirmar))) return false;
     return guardarSerie(contexto, filas, faltan);
   }
 

@@ -77,6 +77,7 @@ const exportar = (): Promise<void> => intercambio.exportar(filtroDeLaConsulta(fi
       v-if="puedeAnular"
       :cantidad="anulacion.total.value.cantidad"
       :monto="anulacion.total.value.monto"
+      :por-moneda="anulacion.total.value.porMoneda"
       @anular="anulacion.ventana.abrir"
       @limpiar="anulacion.marcarTodos(false)"
     />
@@ -87,6 +88,7 @@ const exportar = (): Promise<void> => intercambio.exportar(filtroDeLaConsulta(fi
       :abierta="anulacion.ventana.abierta.value"
       :cantidad="anulacion.total.value.cantidad"
       :monto="anulacion.total.value.monto"
+      :por-moneda="anulacion.total.value.porMoneda"
       :cantidad-de-apertura="anulacion.deApertura.value"
       :corte="anulacion.corte.value"
       :errores="anulacion.ventana.errores.value"

@@ -1,10 +1,17 @@
+import type { ConversionDelPago } from './moneda-del-pago.js';
 import type { EstadoDeUnPago, FormaDePago } from './pagos.js';
 
 /** Una línea de un pago guardado: lo que entregó a un cargo de una de las contraseñas de su proveedor. */
 export interface LineaGuardadaDePago {
   cargoId: string;
   contrasenaId: string;
+  /** En la moneda del cargo. */
   montoCentavos: number;
+  /** La moneda del cargo. */
+  moneda: string;
+  /** Lo que salió de la cuenta por este cargo, en la moneda del pago. */
+  montoPagadoCentavos: number;
+  montoEnQuetzalesCentavos: number;
   retencionDescontadaCentavos: number;
 }
 
@@ -18,7 +25,10 @@ export interface PagoConLineas {
   forma: FormaDePago;
   /** `AAAA-MM-DD`. */
   fecha: string;
+  /** En la moneda de los cargos (la deuda que paga). */
   montoCentavos: number;
+  /** Las monedas del pago, el tipo y el equivalente en quetzales. */
+  conversion: ConversionDelPago;
   /** El cheque o la nota de Bancos (en la nota ligada, la nota); nulo en la cuenta de apertura y en efectivo. */
   movimientoId: string | null;
   retiroId: string | null;

@@ -15,6 +15,7 @@ const resumen = (cambios: Partial<ContrasenaResumen> = {}): ContrasenaResumen =>
   fecha: '2026-11-01',
   fechaDePago: '2026-11-30',
   proveedorNombre: 'Agro',
+  moneda: 'GTQ',
   documentos: 3,
   saldo: '1250.00',
   disponible: '1250.00',

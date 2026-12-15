@@ -1,0 +1,5 @@
+ALTER TABLE "inventarios"."documentos" ADD COLUMN "uso_de_la_obra" text;--> statement-breakpoint
+-- Lo que salió antes a obra se costeaba como construcción: es material de obra.
+UPDATE "inventarios"."documentos" SET "uso_de_la_obra" = 'material_de_obra' WHERE "destino" = 'obra_de_activo_fijo';--> statement-breakpoint
+ALTER TABLE "inventarios"."documentos" ADD CONSTRAINT "documentos_uso_de_la_obra_segun_destino" CHECK (coalesce("inventarios"."documentos"."destino" = 'obra_de_activo_fijo', false) = ("inventarios"."documentos"."uso_de_la_obra" is not null));--> statement-breakpoint
+ALTER TABLE "inventarios"."documentos" ADD CONSTRAINT "documentos_uso_de_la_obra_valido" CHECK ("inventarios"."documentos"."uso_de_la_obra" is null or "inventarios"."documentos"."uso_de_la_obra" in ('material_de_obra', 'mercaderia_para_uso_propio'));

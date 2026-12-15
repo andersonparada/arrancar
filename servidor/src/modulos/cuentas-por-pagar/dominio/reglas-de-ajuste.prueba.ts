@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { documentoSembrado } from '../pruebas/dobles-de-aplicaciones.js';
 import { EFECTO_DE_LA_CAUSA } from './ajustes.js';
+import { topeEnQuetzales } from './tope-de-diferencia.js';
 import { exigirFechaDeAjuste, exigirNotaQueSeAjusta, fechaMinimaDeAjuste, validarAjuste } from './reglas-de-ajuste.js';
 
 const nota = documentoSembrado({ tipo: 'nota_de_credito', estado: 'registrado' });
@@ -29,7 +30,7 @@ describe('exigirNotaQueSeAjusta', () => {
 
 describe('validarAjuste', () => {
   it('devuelve los datos limpios; la referencia vacía es nula', () => {
-    expect(validarAjuste(saldo, { ...datos, referencia: '  ' }, 2500)).toEqual({
+    expect(validarAjuste(saldo, { ...datos, referencia: '  ' }, topeEnQuetzales(2500))).toEqual({
       montoCentavos: 5000,
       causa: 'no_recuperable',
       referencia: null,
@@ -37,26 +38,51 @@ describe('validarAjuste', () => {
   });
 
   it('el monto no pasa del saldo libre y es mayor que cero', () => {
-    expect(() => validarAjuste(saldo, { ...datos, montoCentavos: 10000 }, 2500)).not.toThrow();
-    expect(() => validarAjuste(saldo, { ...datos, montoCentavos: 10001 }, 2500)).toThrow(/solo tiene Q100\.00/);
-    expect(() => validarAjuste(saldo, { ...datos, montoCentavos: 0 }, 2500)).toThrow(/mayor que cero/);
+    expect(() => validarAjuste(saldo, { ...datos, montoCentavos: 10000 }, topeEnQuetzales(2500))).not.toThrow();
+    expect(() => validarAjuste(saldo, { ...datos, montoCentavos: 10001 }, topeEnQuetzales(2500))).toThrow(
+      /solo tiene Q100\.00/,
+    );
+    expect(() => validarAjuste(saldo, { ...datos, montoCentavos: 0 }, topeEnQuetzales(2500))).toThrow(/mayor que cero/);
+  });
+
+  it('en una nota en dólares los mensajes nombran la moneda del documento, no quetzales', () => {
+    const enDolares = { documento: { ...nota, moneda: 'USD' }, saldoLibreCentavos: 10000 };
+    expect(() => validarAjuste(enDolares, { ...datos, montoCentavos: 10001 }, topeEnQuetzales(2500))).toThrow(
+      /solo tiene USD 100\.00/,
+    );
+  });
+
+  it('el tope de la diferencia menor se compara con el equivalente en quetzales y el mensaje trae las dos cifras (U-1)', () => {
+    const enDolares = { documento: { ...nota, moneda: 'USD' }, saldoLibreCentavos: 10000 };
+    const tope = { topeEnQuetzalesCentavos: 2500, tipoDeCambio: '7.64489' };
+    const menor = { ...datos, causa: 'diferencia_menor' };
+    expect(() => validarAjuste(enDolares, { ...menor, montoCentavos: 327 }, tope)).not.toThrow();
+    expect(() => validarAjuste(enDolares, { ...menor, montoCentavos: 330 }, tope)).toThrow(
+      'USD 3.30 = Q25.23 al tipo 7.64489; el máximo es Q25.00',
+    );
   });
 
   it('«Diferencia menor» llega hasta el tope inclusive y con tope cero no se usa', () => {
     const menor = { ...datos, causa: 'diferencia_menor', montoCentavos: 2500 };
-    expect(() => validarAjuste(saldo, menor, 2500)).not.toThrow();
-    expect(() => validarAjuste(saldo, { ...menor, montoCentavos: 2501 }, 2500)).toThrow(/hasta Q25\.00/);
-    expect(() => validarAjuste(saldo, { ...menor, montoCentavos: 1 }, 0)).toThrow(/hasta Q0\.00/);
+    expect(() => validarAjuste(saldo, menor, topeEnQuetzales(2500))).not.toThrow();
+    expect(() => validarAjuste(saldo, { ...menor, montoCentavos: 2501 }, topeEnQuetzales(2500))).toThrow(
+      /el máximo es Q25\.00/,
+    );
+    expect(() => validarAjuste(saldo, { ...menor, montoCentavos: 1 }, topeEnQuetzales(0))).toThrow(
+      /el máximo es Q0\.00/,
+    );
   });
 
   it('compensar con otra cuenta exige la referencia', () => {
     const compensar = { ...datos, causa: 'compensado_con_otra_cuenta' };
-    expect(() => validarAjuste(saldo, compensar, 2500)).toThrow(/con qué se compensó/);
-    expect(validarAjuste(saldo, { ...compensar, referencia: ' Recibo 1 ' }, 2500).referencia).toBe('Recibo 1');
+    expect(() => validarAjuste(saldo, compensar, topeEnQuetzales(2500))).toThrow(/con qué se compensó/);
+    expect(validarAjuste(saldo, { ...compensar, referencia: ' Recibo 1 ' }, topeEnQuetzales(2500)).referencia).toBe(
+      'Recibo 1',
+    );
   });
 
   it('rechaza una causa que no existe', () => {
-    expect(() => validarAjuste(saldo, { ...datos, causa: 'otra' }, 2500)).toThrow(/causa/);
+    expect(() => validarAjuste(saldo, { ...datos, causa: 'otra' }, topeEnQuetzales(2500))).toThrow(/causa/);
   });
 });
 

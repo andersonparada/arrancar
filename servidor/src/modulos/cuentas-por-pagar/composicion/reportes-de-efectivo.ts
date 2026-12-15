@@ -37,6 +37,7 @@ import { ConsultasDePagosDrizzle } from '../infraestructura/persistencia/consult
 import { ConsultasDeRetirosDrizzle } from '../infraestructura/persistencia/consultas-de-retiros.drizzle.js';
 import { DatosFiscalesDeLaEmpresaDrizzle } from '../infraestructura/persistencia/lecturas-del-libro.drizzle.js';
 import { NotasSinAplicarDrizzle } from '../infraestructura/persistencia/notas-sin-aplicar.drizzle.js';
+import { TiposDeCambioEnElNucleo } from '../infraestructura/monedas-en-mediador.js';
 import { ConsultaDeSaldosAlCorte } from '../infraestructura/persistencia/saldos-al-corte.drizzle.js';
 import { UmbralDeBancarizacionEnConfiguracion } from '../infraestructura/umbral-de-bancarizacion-en-configuracion.js';
 import { intercambioDe } from './reportes-de-pagos.js';
@@ -76,6 +77,7 @@ function baseDeLosReportes() {
     reloj,
     cargaInicial: new CargaInicialEnMediador(),
     consultas: new ConsultaDeSaldosAlCorte(),
+    tipos: new TiposDeCambioEnElNucleo(),
   };
 }
 

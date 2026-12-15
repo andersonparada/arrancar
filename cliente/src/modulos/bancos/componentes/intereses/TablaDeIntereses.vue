@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { formatearFecha, formatearMonto, formatearTexto } from '@/modulos/core/utilidades/formato';
 import type { InteresDelReporte } from '../../servicios/intereses.api';
+import EquivalenteEnQuetzales from '../comunes/EquivalenteEnQuetzales.vue';
 
 /** Cada nota de intereses; en el celular la tabla se desliza dentro de su tarjeta, sin mover la página. */
 defineProps<{ intereses: InteresDelReporte[] }>();
@@ -31,9 +32,22 @@ defineProps<{ intereses: InteresDelReporte[] }>();
           <td class="px-4 py-2.5">{{ interes.cuentaBancariaNombre }}</td>
           <td class="px-4 py-2.5 whitespace-nowrap">{{ formatearTexto(interes.numero) }}</td>
           <td class="px-4 py-2.5">{{ formatearTexto(interes.referencia) }}</td>
-          <td class="px-4 py-2.5 text-right whitespace-nowrap">{{ formatearMonto(interes.interesBruto) }}</td>
-          <td class="px-4 py-2.5 text-right whitespace-nowrap">{{ formatearMonto(interes.isrRetenido) }}</td>
-          <td class="px-4 py-2.5 text-right whitespace-nowrap">{{ formatearMonto(interes.neto) }}</td>
+          <td class="px-4 py-2.5 text-right whitespace-nowrap">
+            {{ formatearMonto(interes.interesBruto, interes.moneda) }}
+            <EquivalenteEnQuetzales :moneda="interes.moneda" :en-quetzales="interes.interesBrutoEnQuetzales" />
+          </td>
+          <td class="px-4 py-2.5 text-right whitespace-nowrap">
+            {{ formatearMonto(interes.isrRetenido, interes.moneda) }}
+            <EquivalenteEnQuetzales :moneda="interes.moneda" :en-quetzales="interes.isrRetenidoEnQuetzales" />
+            <span v-if="interes.diferenciaDelIsrEnQuetzales !== null" class="block text-xs text-tierra-500">
+              Constancia: diferencia de {{ formatearMonto(interes.diferenciaDelIsrEnQuetzales, 'GTQ') }} con el cálculo
+              al tipo de la nota
+            </span>
+          </td>
+          <td class="px-4 py-2.5 text-right whitespace-nowrap">
+            {{ formatearMonto(interes.neto, interes.moneda) }}
+            <EquivalenteEnQuetzales :moneda="interes.moneda" :en-quetzales="interes.netoEnQuetzales" />
+          </td>
         </tr>
       </tbody>
     </table>

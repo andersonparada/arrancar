@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { usarMonedaDeLaCuenta } from '../../composables/comunes/moneda-inyectada';
 import { computed, ref, watch } from 'vue';
 import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
@@ -45,7 +46,9 @@ const comparacion = computed(() =>
 const textoDeLaDiferencia = computed(() => {
   if (comparacion.value.estado !== 'difiere') return '';
   const { diferencia } = comparacion.value;
-  return esTarjeta.value ? textoDeDiferenciaDeTarjeta(diferencia) : textoDeDiferencia(diferencia);
+  return esTarjeta.value
+    ? textoDeDiferenciaDeTarjeta(diferencia, moneda.value)
+    : textoDeDiferencia(diferencia, moneda.value);
 });
 const errorVisible = computed(
   () => props.error ?? (formatoInvalido.value ? 'Escriba el saldo como 1250.50 (hasta 2 decimales).' : undefined),
@@ -59,6 +62,9 @@ function guardar(): void {
   if (formatoInvalido.value || monto === guardado.value) return;
   emit('guardar', monto);
 }
+
+/** La moneda de la cuenta de la pantalla: todos los montos van en ella. */
+const moneda = usarMonedaDeLaCuenta();
 </script>
 
 <template>
@@ -93,7 +99,7 @@ function guardar(): void {
         :class="{ 'hidden print:block': editable }"
         class="text-2xl font-bold"
       >
-        {{ formatearMonto(guardado ?? conciliacion.saldoEstadoDeCuenta) }}
+        {{ formatearMonto(guardado ?? conciliacion.saldoEstadoDeCuenta, moneda) }}
       </p>
       <p v-else-if="!editable" class="text-sm text-tierra-500">No se transcribió el saldo.</p>
       <p

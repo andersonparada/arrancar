@@ -43,6 +43,7 @@ export interface MovimientoDto {
   /** Intereses (H8): el bruto y el ISR retenido de una nota con un concepto que los pide; el `monto` es el neto. */
   interesBruto: string | null;
   isrRetenido: string | null;
+  isrConstanciaEnQuetzales: string | null;
   anuladoEn: string | null;
   motivoDeAnulacion: string | null;
   cuentaBancariaNombre: string | null;
@@ -127,6 +128,7 @@ export type SolicitudDeMovimiento = Omit<
   | 'conceptoNombre'
   | 'interesBruto'
   | 'isrRetenido'
+  | 'isrConstanciaEnQuetzales'
 > & {
   tipo: 'credito' | 'debito';
   /** Solo un cargo de tarjeta de crédito: en cuántas cuotas se reparte (2 a 60); sin valor, no es una compra en cuotas. */
@@ -134,6 +136,8 @@ export type SolicitudDeMovimiento = Omit<
   /** Solo con un concepto que pide datos de intereses (H8); si no, van vacíos. */
   interesBruto?: string | null;
   isrRetenido?: string | null;
+  /** En una cuenta en moneda extranjera (U-8): el ISR en quetzales de la constancia del banco. */
+  isrConstanciaEnQuetzales?: string | null;
   /** Lo elige el usuario en una nota; el saldo inicial no lo trae: lo asigna el sistema. */
   conceptoId?: string;
   /** Registrar la nota de débito ya marcada para Cuentas por pagar (exige el módulo activo). */

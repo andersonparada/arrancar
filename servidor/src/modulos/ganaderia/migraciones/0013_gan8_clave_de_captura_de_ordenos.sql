@@ -1,0 +1,2 @@
+ALTER TABLE "ganaderia"."ordenos" ADD COLUMN "clave_de_captura" uuid;--> statement-breakpoint
+CREATE UNIQUE INDEX "ordenos_clave_de_captura_unica" ON "ganaderia"."ordenos" USING btree ("empresa_id","clave_de_captura") WHERE "ganaderia"."ordenos"."clave_de_captura" is not null;

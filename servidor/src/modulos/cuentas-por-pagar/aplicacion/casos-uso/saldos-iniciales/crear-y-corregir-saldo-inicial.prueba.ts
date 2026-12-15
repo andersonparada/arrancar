@@ -125,11 +125,49 @@ describe('CrearSaldoInicial', () => {
   });
 });
 
+describe('aviso de corte que no es fin de mes (U-9)', () => {
+  const crearEnDolares = async (fechaDeInicio: string, numero: string) => {
+    e.monedas.codigos = ['USD'];
+    e.tiposDeCambio.tipos.set('USD', { referencia: '7.5' });
+    e.carga.estado = { fechaDeInicio, cerrada: false };
+    return e.crear.ejecutar(e.operador, e.solicitud({ moneda: 'USD', numero }));
+  };
+
+  it('un saldo en dólares con corte a mitad de mes lo avisa; con fin de mes o en quetzales, no', async () => {
+    const aviso = await crearEnDolares('2026-12-15', '501');
+    const finDeMes = await crearEnDolares('2027-01-01', '502');
+    e.carga.estado = { fechaDeInicio: '2026-12-15', cerrada: false };
+    const enQuetzales = await e.crear.ejecutar(e.operador, e.solicitud({ numero: '77' }));
+
+    expect(aviso.avisos).toEqual([expect.stringContaining('El corte no es fin de mes')]);
+    expect(finDeMes.avisos).toBeUndefined();
+    expect(enQuetzales.avisos).toBeUndefined();
+  });
+
+  it('si la empresa apagó el aviso (U-9), no lo da', async () => {
+    e.tiposDeCambio.avisarCorte = false;
+
+    const saldo = await crearEnDolares('2026-12-15', '503');
+
+    expect(saldo.avisos).toBeUndefined();
+  });
+});
+
 describe('CorregirSaldoInicial', () => {
   let id: string;
 
   beforeEach(async () => {
     id = (await e.crear.ejecutar(e.operador, e.solicitud())).id;
+  });
+
+  it('sin moneda en la solicitud conserva la moneda guardada', async () => {
+    e.monedas.codigos = ['USD'];
+    e.tiposDeCambio.tipos.set('USD', { referencia: '7.5' });
+    const usd = (await e.crear.ejecutar(e.operador, e.solicitud({ numero: '2', moneda: 'USD' }))).id;
+
+    const dto = await e.corregir.ejecutar(e.operador, usd, e.solicitud({ numero: '2', referencia: 'X' }));
+
+    expect(dto).toMatchObject({ moneda: 'USD', tipoDeCambio: '7.5' });
   });
 
   it('cambia lo cargado, deja el registro a nombre de quien corrige y audita lo anterior', async () => {
@@ -166,6 +204,7 @@ describe('CorregirSaldoInicial', () => {
       forma: 'automatica',
       fecha: '2026-01-10',
       referencia: null,
+      tipoDeCambio: '1',
     });
     e.aplicaciones.lista[0]!.notaId = crypto.randomUUID();
 

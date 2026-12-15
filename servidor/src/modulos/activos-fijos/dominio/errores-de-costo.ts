@@ -164,3 +164,8 @@ export class CostoAnteriorADivision extends ReglaDeNegocioInfringida {
     );
   }
 }
+
+/** El costo no se puede pasar a otro activo (U-7): es del mismo activo, de una mejora o trae un archivo adjunto. */
+export class CostoNoReclasificable extends ReglaDeNegocioInfringida {
+  readonly codigo = 'costo_no_reclasificable';
+}

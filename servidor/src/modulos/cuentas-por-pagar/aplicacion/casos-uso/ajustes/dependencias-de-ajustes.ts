@@ -7,6 +7,7 @@ import type { FichaDelDocumentoPorPagarDto } from '../../dto/documento-por-pagar
 import type { ConsultasDeDocumentos } from '../../puertos/puertos-de-consultas.js';
 import type { TopeDeDiferenciaMenor, RepositorioDeAjustes } from '../../puertos/puertos-de-ajustes.js';
 import type { FechasDeEntrada, RepositorioDeDocumentos } from '../../puertos/puertos-de-documentos.js';
+import type { TiposDeCambioPorPagar } from '../../puertos/puertos-de-moneda.js';
 import type { CargaInicial } from '../../puertos/puertos-de-saldos-iniciales.js';
 import { puntoDeVistaDe } from '../consultas/dependencias-de-consultas.js';
 import { fichaDeUnDocumento } from '../consultas/ficha-de-un-documento.js';
@@ -24,6 +25,7 @@ export interface DependenciasDeAjustes {
   cargaInicial: CargaInicial;
   fechasDeEntrada: FechasDeEntrada;
   topeDeDiferencia: TopeDeDiferenciaMenor;
+  tiposDeCambio: TiposDeCambioPorPagar;
   auditoria: Auditoria;
   /** Se publica después de confirmar la transacción de la propia petición. */
   publicadorEventos: PublicadorEventos;

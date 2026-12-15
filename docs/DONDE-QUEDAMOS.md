@@ -61,10 +61,11 @@ Actualizado: **2026-11-23** (noche). El usuario pidió seguir mañana. Si otra s
   CT-P18), Bancos aprobaciones y tarjeta (§16) y Parcelas (PA-1 a PA-19).
 
 **2026-12-14 — se retoma tras la pausa (la sesión anterior se cerró y sus flujos se detuvieron).**
-- **Integración en curso** (`.claude/worktrees/integracion`): MM al día 2 (`-44d-1`), CU-5 (`097-3`), CU-5c (`7f7-3`), CU-6
-  (`7f7-5`), GAN-8 (`357-2`) y GAN-9a (`357-10`). Suite s35 corriendo; si sale en verde, a main.
-- **GAN-6c** (`worktree-wf_511bad1e-357-1`): chocaba con GAN-7c en la Manga; resuelto a mano en su worktree (commit `9c1693f1`:
-  la Manga elige actividad y la de sanidad la fija, estado compartido); en revisión de Opus. Se une en la tanda siguiente.
+- **YA EN MAIN (`e47aae21`):** MM al día 2, CU-5, CU-5c, CU-6, GAN-8 y GAN-9a. Suite s35 en verde (servidor 16310,
+  cliente 4545, generador 46).
+- **GAN-6c listo para unir** (`worktree-wf_511bad1e-357-1`, hasta `22043d92`): el choque con GAN-7c en la Manga se resolvió a
+  mano (la Manga elige actividad y la de sanidad la fija; barra «Pesaje y reproducción»/«Aplicar sanidad» según permisos y
+  `jornadas.crear`); Opus: unir. Pendiente anotado GAN-7d («En retiro» en Pendientes). Va en la tanda siguiente.
 - **Flujo `wf_b99a8ebb-1f4`** (guion en `workflows/scripts/arrancar-tanda-2026-12-14-wf_b99a8ebb-1f4.js`; hallazgos abiertos en
   `herramientas/abiertos-2026-12-14.json`): corrige CU-5d, CU-6c, CU-6d (antes, contador y representante deciden el traslado de
   costo de la división), GAN-8c, GAN-9 y MM-B2b; programa CU-5dc, CU-6b, CU-6bc, CU-6dc, CU-7, CU-7c; GAN-9c, GAN-5d, GAN-12,

@@ -58,8 +58,102 @@ export interface DatosDeInsumosRecalculados extends BaseDeEventoDeCultivos {
   tratamiento: 'al_ciclo' | 'a_variacion';
 }
 
+/**
+ * Un costo de una compra o de un movimiento de Bancos se asignó a un ciclo o a la bolsa común de la localidad. Contabilidad
+ * lo reclasifica del gasto a «en proceso» (o a la bolsa); lleva el concepto de gasto o el bancario según el origen.
+ */
+export interface DatosDeCostoAsignado extends Omit<BaseDeEventoDeCultivos, 'cicloId' | 'cultivoId' | 'claseDeCiclo'> {
+  cicloId: string | null;
+  cultivoId: string | null;
+  claseDeCiclo: string | null;
+  asignacionId: string;
+  origen: 'linea_de_compra' | 'movimiento_bancario';
+  conceptoDeGastoId: string | null;
+  conceptoBancarioId: string | null;
+  aBolsa: boolean;
+  montoCentavos: number;
+}
+
+/** Lo que recibió un ciclo del reparto de la bolsa. */
+export interface LineaDeRepartoDeEvento {
+  cicloId: string;
+  cultivoId: string;
+  claseDeCiclo: string;
+  montoCentavos: number;
+}
+
+/**
+ * El reparto de la bolsa común de una localidad en un mes. Contabilidad pasa de `costos_agricolas_por_distribuir` a
+ * «en proceso» (o «en formación») de cada ciclo, y lo no absorbido a `costos_agricolas_no_absorbidos` (§9.3). El de
+ * cierre (`deCierre`) no tiene líneas: todo va a gasto.
+ */
+export interface DatosDeReparto {
+  empresaId: string;
+  localidadId: string;
+  repartoId: string;
+  /** El primer día del mes repartido. */
+  mes: string;
+  fecha: string;
+  deCierre: boolean;
+  noAbsorbidoCentavos: number;
+  lineas: LineaDeRepartoDeEvento[];
+}
+
+/**
+ * Una renta en especie del mes se devengó como costo del ciclo (o de la bolsa común): cantidad × valor de mercado. Va en
+ * Debe de «en proceso» (o de la bolsa) y en Haber de `renta_en_especie_por_pagar`; la entrega por Ventas y cobros la cancela.
+ */
+export interface DatosDeRentaEnEspecie extends Omit<BaseDeEventoDeCultivos, 'cicloId' | 'cultivoId' | 'claseDeCiclo'> {
+  cicloId: string | null;
+  cultivoId: string | null;
+  claseDeCiclo: string | null;
+  asignacionId: string;
+  contratoId: string;
+  articuloId: string;
+  /** El mes devengado (primer día). */
+  mes: string;
+  cantidad: string;
+  aBolsa: boolean;
+  montoCentavos: number;
+}
+
+/**
+ * La depreciación de un mes de un activo de Activos fijos que se cargó a un ciclo (la campaña de su plantación o el
+ * ciclo de un activo dedicado) o a la bolsa común. Contabilidad reclasifica el gasto de depreciación de la clase del
+ * activo a «en proceso» o «en formación», o a `costos_agricolas_por_distribuir` si va a la bolsa (§9.3).
+ */
+export interface DatosDeDepreciacionCargada extends Omit<
+  BaseDeEventoDeCultivos,
+  'cicloId' | 'cultivoId' | 'claseDeCiclo'
+> {
+  cicloId: string | null;
+  cultivoId: string | null;
+  claseDeCiclo: string | null;
+  cargoId: string;
+  activoFijoId: string;
+  claseDeActivoId: string;
+  aBolsa: boolean;
+  montoCentavos: number;
+}
+
 declare module '../eventos/bus-eventos.js' {
   interface EventosDominio {
+    /** La depreciación de un mes de un activo se cargó a un ciclo o a la bolsa común. */
+    'cultivos.depreciacion_cargada': DatosDeDepreciacionCargada;
+    /** Se anuló el cargo por depreciación: compensa a `depreciacion_cargada`. */
+    'cultivos.cargo_de_depreciacion_anulado': DatosDeDepreciacionCargada;
+    /** Se asignó un costo del libro o de Bancos a un ciclo o a la bolsa común. */
+    'cultivos.costo_asignado': DatosDeCostoAsignado;
+    /** Se repartió la bolsa común de una localidad en un mes: una parte a cada ciclo y lo no absorbido, a gasto. */
+    'cultivos.reparto_registrado': DatosDeReparto;
+    /** Se anuló el reparto: compensa a `reparto_registrado`. */
+    'cultivos.reparto_anulado': DatosDeReparto;
+    /** Se anuló la asignación: compensa a `costo_asignado`. */
+    'cultivos.asignacion_anulada': DatosDeCostoAsignado;
+    /** Se devengó la renta en especie de un mes contra «Renta en especie por pagar». */
+    'cultivos.renta_en_especie_devengada': DatosDeRentaEnEspecie;
+    /** Se anuló la renta devengada: compensa a `renta_en_especie_devengada`. */
+    'cultivos.renta_en_especie_anulada': DatosDeRentaEnEspecie;
     /** Una labor devengó jornales contra «Jornales por pagar» (el pago en Bancos o Caja chica lo cancela). */
     'cultivos.jornales_devengados': DatosDeJornales;
     /** Se anuló la labor: compensa a `jornales_devengados`. */

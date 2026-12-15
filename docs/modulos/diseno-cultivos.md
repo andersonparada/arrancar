@@ -1276,15 +1276,17 @@ igual cada uno tiene su prueba con un usuario de una sola localidad.
 | **CU-4** | Aplicaciones (`0003`) con las órdenes de Inventarios, carencia, escucha de `core.eventos_registrados` (recálculos) por las funciones `security definer` e `inventarios.documento_por_anular`; prueba con un operador sin la localidad (S-1) | backend | CU-3, REC-2 | CU-P12, CU-P22 |
 | CU-4c | **Hecho (2026-12-09; decisiones al final).** Aplicar insumos y lista, pestaña Insumos del ciclo | frontend | CU-4, CU-3c | — |
 | **CU-5** | Asignaciones y bandeja (`0004`) con fecha del origen, misma localidad, sin pagos de jornales, permisos del módulo dueño; avisos del libro y de Bancos por funciones `security definer` (prueba con un operador sin la localidad); `requiere_*` con los módulos apagados | backend | CU-3 | CU-P20 |
-| **CU-5d** | Renta en especie (CU-P14 = a): origen `renta_en_especie` en `asignaciones` con el contrato de Parcelas (llave compuesta a `parcelas.contratos`), cantidad × valor de mercado, devengada por mes, contra `renta_en_especie_por_pagar`; migración nueva (no edita la `0004`) | backend | CU-5 | CU-P14 |
+| **CU-5d** | **Hecho (servidor, 2026-12-09; decisiones al final).** Renta en especie (CU-P14 = a): origen `renta_en_especie` en `asignaciones` (`contrato_id` FK compuesta a `parcelas.contratos`, `cantidad`, `articulo_id`, `valor_unitario`), devengo mensual valuado a mercado, `renta_en_especie_por_pagar` y el aviso de R-11 en los costos del ciclo mientras no esté (parcela con contrato en especie: «el costo de este ciclo no incluye la renta en especie») | backend | CU-5, CU-0c | CU-P14 |
 | **CU-5dc** | Pantalla de la renta en especie | frontend | CU-5d, CU-5c | CU-P14 |
-| CU-5c | Asignar costos (bandeja) con los avisos | frontend | CU-5 | — |
-| **CU-6** | Bolsa común y repartos (`0005`) sobre superficie útil, no absorbido y reparto de cierre | backend | CU-5 | CU-P5, CU-P16 |
-| **CU-6b** | Cargos por depreciación (`0008`), con el activo dedicado repartido entre ciclos (§22.4) | backend | CU-6, CU-0b | CU-P17 |
-| **CU-6d** | Dividir ciclo (`0009`): `divisiones_de_ciclo`, renglones por rubro, origen `traslado_entre_ciclos`, `AnularDivision`, permiso `.dividir`; pruebas de redondeo, de costo real y con un usuario de una sola localidad (§22.3) | backend | CU-6 | — |
+| CU-5c | **Hecho (2026-12-09; decisiones al final).** Asignar costos (bandeja) con los avisos | frontend | CU-5 | — |
+| **CU-6** | **Hecho (servidor, 2026-12-09; decisiones al final).** Bolsa común y repartos (`0005`) sobre superficie útil, no absorbido y reparto de cierre | backend | CU-5 | CU-P5, CU-P16 |
+| **CU-6b** | **Hecho (servidor, 2026-12-14; decisiones al final).** Cargos por depreciación (`0008`), con el activo dedicado repartido entre ciclos (§22.4) | backend | CU-6, CU-0b | CU-P17 |
+| **CU-6d** | **Hecho (servidor, 2026-12-10; decisiones al final).** Dividir ciclo (`0009`): `divisiones_de_ciclo`, renglones por rubro, origen `traslado_entre_ciclos`, `AnularDivision`, permiso `.dividir`; pruebas de redondeo, de costo real y con un usuario de una sola localidad (§22.3) | backend | CU-6 | — |
+| **CU-6e** | Reparto del costo que llega tarde a un ciclo dividido (§22.3, respuesta del 2026-12-14): ajustes `traslado_entre_ciclos` por anulaciones, recálculos de insumos y registros con fecha anterior a la división, tabla de ajustes de la división (la diseña `arquitecto-de-datos`), configuración `cultivos.divisiones.costo_anterior_a_la_division` (`repartir` o `al_origen`, auditada), ciclo cerrado (recálculo a `variacion_de_produccion_agricola`, operación manual rechazada) y hoja de costo con la leyenda del ajuste | backend | CU-6d | — |
 | CU-6dc | Dividir en la ficha del ciclo, con la copia proporcional del presupuesto | frontend | CU-6d, CU-2c | — |
-| CU-6bc | Cargos por depreciación (pantalla) | frontend | CU-6b, CU-6c | — |
-| CU-6c | Repartos | frontend | CU-6 | — |
+| CU-6f | Reapertura de Activos fijos con cargos vigentes de Cultivos (§22.4, CU-6b): orden de consulta y bloqueo (a) o ajuste (b), según el contador | backend | CU-6b | — |
+| CU-6bc | **Hecho (cliente, 2026-12-14; decisiones al final).** Cargos por depreciación (pantalla) | frontend | CU-6b, CU-6c | — |
+| CU-6c | **Hecho (2026-12-10; decisiones al final).** Repartos | frontend | CU-6 | — |
 | **CU-7** | Cosechas con costo provisional (presupuesto pendiente definido) y productos conjuntos con precio copiado, calidades por valor relativo, destino del ciclo, método de medición, volumen, merma normal y humedad (§22.3, §22.4), cosechas de formación si CU-P13 = a, pérdidas sin archivo con los avisos (`0006`) | backend | CU-4, CU-0a, CU-5d | CU-P6, CU-P7, CU-P8, CU-P13, CU-P19, CU-P22, CU-P29 |
 | CU-7c | Registrar cosecha (método de medición, calculadora de volumen, un renglón por calidad) y pérdida, listas, pestañas | frontend | CU-7, CU-4c | — |
 | **CU-8** | Cierre y reapertura (`0007`) con `costo_real` sin restar pérdidas (y con `traslado_entre_ciclos`), cierre del ciclo `productivo` sin Activos fijos, fecha de la última cosecha, deterioro; plantación en producción con aviso de `meses_de_formacion`, anular el inicio y retiro | backend | CU-7, CU-0a, CU-0b | CU-P3, CU-P23 |
@@ -1673,6 +1675,51 @@ Después de la división, cada ciclo recibe la bolsa con su propia área (§5.12
 - **Pendiente para Ganadería** (INV-GA): confirmar que la salida acepta artículos `producto_terminado`, porque el producto
   de una cosecha lo es (§5.3).
 
+**Respuesta del representante del usuario (2026-12-14), CU-6d: costo que llega tarde a un ciclo dividido**
+
+Hallazgo: la división guarda una foto del costo a su fecha. Lo que después se anula, se recalcula o se registra con fecha anterior en el ciclo de origen cae entero en el origen. El silo y el grano quedan mal medidos, un rubro del origen puede quedar negativo y el ciclo nuevo conserva un costo que ya no existe.
+
+Resumen del dictamen del contador: el reparto proporcional por área de §22.3 está bien. Lo que falla es tomar el costo como una foto. Todo lo gastado hasta la división es costo común de los dos ciclos, y la división es el punto de separación. Por eso lo que decide a qué ciclo va un costo es el período al que pertenece, no el día en que se registra. La base es NIIF para las PYMES: 13.6 a 13.8, distribución racional y coherente; 10.7, uniformidad; y 34.8 a 34.10, modelo del costo. También el Código de Comercio, art. 368, y el Decreto 10-2012, arts. 21 y 41. El contador recomienda (b), repartir, y descarta (a), bloquear, como regla general: el recálculo llega por evento de Inventarios y no se puede bloquear, la división queda trabada porque el ciclo nuevo enseguida tiene labores propias, y lleva a registrar correcciones con fechas falsas. Los números de párrafo de la NIIF están pendientes de verificar contra el PDF oficial.
+
+Decisiones:
+1. **Camino (b), repartir, como valor predeterminado.**
+   - Se reparte todo costo cuya **fecha del hecho original** sea igual o anterior a la fecha de la división, aunque se registre después:
+     - una anulación (aunque su fila contraria lleve la fecha del día en que se anula);
+     - un recálculo de insumos (cuenta la fecha de la aplicación);
+     - una labor registrada después con fecha anterior.
+   - Se usa la proporción guardada (`area_trasladada_m2 / area_del_origen_m2`) con la regla de redondeo de `traslado-de-costos.ts`. Para cada rubro, ajuste = redondeo(proporción × costo del origen con fecha igual o anterior a la división, sin contar los traslados de esta división) − lo ya trasladado. Así no se acumulan centavos.
+   - El ajuste se registra como un par de filas `traslado_entre_ciclos`:
+     - fecha: la mayor entre la fecha de la fila que lo causa y la de la división;
+     - en la misma transacción que el movimiento que lo causa, también dentro de la función `security definer` del recálculo (§5.17);
+     - rastreable hasta el movimiento que lo causó y hasta la división;
+     - en la hoja de costo, con la leyenda «Ajuste de la división con el ciclo X por <labor o aplicación> del <fecha>».
+   - Si hay varias divisiones (repetidas o en cadena), se aplican en orden cronológico.
+   - La tabla de ajustes de la división (o una solución equivalente, porque el `origen_id` del auxiliar hoy es el renglón de la división) la diseña `arquitecto-de-datos`.
+2. **Configurable**: `cultivos.divisiones.costo_anterior_a_la_division`, en los niveles cuenta y empresa, con los valores `repartir` (predeterminado) o `al_origen`.
+   - `auditada: true`, con motivo obligatorio.
+   - Rige solo hacia adelante: no reprocesa ajustes ya hechos.
+   - El recurso de auditoría se agrega a `core.recursos_de_auditoria_permanente`.
+   - No se ofrece «bloquear» como política general.
+3. **Fijo (protege controles y cierres)**:
+   - Con `al_origen`, se rechaza un movimiento que deje negativo un rubro del origen.
+   - Si el otro ciclo ya está cerrado:
+     - lo que viene de un **recálculo** va a `variacion_de_produccion_agricola`, igual que en §3.6.5;
+     - una **operación manual** en el origen se rechaza con el mensaje «El ciclo X, que salió de este, ya está cerrado. Reábralo o registre la corrección con fecha posterior a la división».
+   - El ciclo nuevo no acepta movimientos con fecha anterior a su división. Lo del período compartido se registra en el origen y se reparte.
+4. **Fecha de la división (fijo)**:
+   - no puede ser futura (según la hora de Guatemala);
+   - no puede ser anterior a la siembra del origen ni a la fecha de inicio o del saldo inicial de la empresa en el sistema;
+   - no puede ser anterior a la última fila del auxiliar del origen (se mantiene la regla actual).
+   - Si además no puede ser anterior a un reparto de cierre del mes posterior en la localidad, lo define `arquitecto-de-datos`.
+5. **Primer hallazgo (asociados)**: `AnularDivision` se rechaza si el ciclo nuevo tiene asociados abiertos, igual que `AnularCiclo` (integridad del área, §3.3).
+6. **Momento**:
+   - Antes de unir CU-6d: los puntos 4 y 5, la regla del ciclo nuevo y la salvaguarda contra rubros negativos.
+   - El reparto completo (puntos 1 y 2) va en el paso inmediato **CU-6e**. CU-7 (cosechas) depende de CU-6e y no se une sin él, porque ahí el error empieza a llegar al inventario.
+
+Por qué: se acepta la recomendación argumentada del contador. Es lo contablemente correcto y aplica la misma política a hechos iguales. No hay clientes todavía, así que se elige lo correcto y se deja configurable. Solo queda fijo lo que protege un control o un cierre ya hecho. El dueño puede cambiar esta decisión.
+
+- **Hecho en CU-6d (2026-12-14)**: fecha (futura, anterior a la siembra del origen o al inicio de la empresa: `division_invalida`); `AnularDivision` rechaza asociados abiertos; el ciclo nuevo rechaza costos con fecha anterior a su división (`movimiento_anterior_a_la_division`, en `AuxiliarDeCostosDrizzle` con `GuardasDeDivision`); el origen rechaza una anulación que deje un rubro negativo (`rubro_del_origen_negativo`); el reparto de la bolsa no incluye al ciclo nuevo en meses anteriores a su división. Lo que queda para CU-6e: el reparto del costo tardío, la configuración, el recálculo de Inventarios (que escribe en SQL y no pasa por esas guardas) y el ciclo ya cerrado.
+
 ### 22.4 Tabaco: curado, peso seco y calidades (cambia §3.6 punto 3, §5.3, §5.4 y §5.11 b)
 
 - **El curado se queda dentro del ciclo** (dictamen §3):
@@ -1970,3 +2017,125 @@ Aplicaciones de insumos con salida de Inventarios, carencia, dosis y avisos; rec
 - Cada lista se pide solo si el usuario puede verla (bodegas, existencias, fichas de insumos, labores); sin ver existencias la pantalla explica por qué no hay insumos que elegir.
 - Servidor: `GET /cultivos/catalogos` entrega ciclos abiertos, localidades y tipos de labor también a quien ve o registra aplicaciones.
 - Pendientes: la cantidad no se escribe en otra unidad (solo la base); el menú Campo sigue pidiendo `labores.crear` (quien solo aplica entra por Aplicaciones); sin `labores.ver` no hay ciclos ni bodegas «recientes» y se usan los catálogos.
+
+### CU-5 hecho (2026-12-09, servidor)
+- Tabla `cultivos.asignaciones` (sin borrado; solo se actualizan las columnas de la anulación) con RLS por empresa y alcance de localidades; migraciones `0013` (tabla) y `0014` (funciones `security definer` acotadas a `app.empresa_id`: cuentan asignaciones vigentes por documento y por movimiento, y reconocen el pago de jornales; también suman las asignaciones, junto con las aplicaciones de CU-4, a `ciclo_con_movimientos` y `rubro_en_uso`).
+- Origen `linea_de_compra` o `movimiento_bancario`; la fecha del costo es la del origen (si cae en un período contable cerrado pasa al primer día abierto y el aviso lo dice). Misma localidad entre origen y ciclo; sin ciclo va a la bolsa de una localidad. La suma de lo vigente no pasa del costo (candado `pg_advisory_xact_lock` por origen y `for share` del documento o movimiento).
+- No se asigna: inventario, concepto marcado `no_asignable_a_produccion` (CU-0d), nota de crédito ni pago de jornales. Bandeja `GET /cultivos/por-asignar`; asignar y anular con auditoría y fila contraria en el auxiliar; eventos `cultivos.costo_asignado` y `cultivos.asignacion_anulada`.
+- Permisos: `costos.ver` más el `.ver` del módulo dueño (`sin_permiso_de_costos`, `sin_permiso_del_origen`); módulos apagados responden `requiere_libro_de_compras` y `requiere_bancos`. El libro y Bancos rechazan anular o eliminar lo asignado (`documento_con_asignaciones`, `movimiento_con_asignaciones`) sin decir el ciclo, probado con un operador sin la localidad. Un ciclo con asignaciones, aunque anuladas, no se elimina.
+- Pendiente: los documentos no llevan localidad, el período cerrado solo tiene prueba unitaria, y el cliente (CU-5c).
+- Renta en especie (CU-P14 = a) **no se programó en CU-5**: necesita el contrato de Parcelas con su valor de mercado, el devengo mensual y
+  el rol contable `renta_en_especie_por_pagar`, que son de otro tamaño; queda como paso propio **CU-5d** (arriba), con el aviso de R-11.
+  Decisión del programador (2026-12-09, sin consulta al representante del usuario: revisar), la más simple que respeta la intención de
+  la tabla de §21: hasta CU-5d los ciclos en tierra con renta en especie salen con el costo bajo.
+- Revisión de Opus (2026-12-09): la asignación rechaza una fecha anterior a la de inicio de la empresa (`asignacion_invalida`; el
+  saldo inicial del ciclo ya la cubre) y el libro avisa `linea_por_marcar_como_inventario` antes de poner la marca de inventario:
+  Cultivos responde `linea_con_asignaciones` si la línea tiene asignaciones vigentes (cierra el camino descartar, asignar,
+  devolver a la bandeja y recibir).
+- Segunda revisión de Opus (2026-12-09): Bancos avisa `bancos.movimiento_por_cambiar` siempre (antes salía sin avisar si el
+  movimiento no tenía origen ni marca, que es justo lo que Cultivos asigna), también al reclasificar; hay prueba con las rutas
+  reales de anular, corregir, reclasificar y eliminar. Contar asignaciones de una línea o de un movimiento toma el mismo candado
+  consultivo que `AsignarCosto`, para que la marca de inventario no corra en paralelo con una asignación. Un movimiento que tuvo
+  asignaciones (aunque anuladas) ya no se puede eliminar (`en_uso`): queda el rastro.
+
+### CU-5c hecho (2026-12-09, cliente)
+
+- Pantallas: **Asignar costos** (`/cultivos/asignar-costos`, Operación; permiso `asignaciones.crear`) y **Asignaciones** (`/cultivos/asignaciones`, permiso `asignaciones.ver`; lista con filtros de ciclo, localidad y fechas, y anular con resumen y motivo).
+- La bandeja son tarjetas (aptas para el celular) en dos secciones, Compras y Pagos de Bancos, que solo salen si el servidor las ofrece (`ofrece`); sin ninguna, el estado vacío explica que hace falta ver el Libro de compras o Bancos. Las fechas se piden al servidor; la búsqueda por proveedor, documento, concepto o beneficiario se aplica en el cliente sobre lo recibido. Lo sin factura lleva la insignia «Sin factura».
+- La ventana de asignar propone todo lo que falta por asignar (se puede asignar una parte), recuerda el último destino y rubro para asignar varias seguidas, muestra el aviso fijo de deducibilidad con el texto del servidor, y antes de guardar un resumen («se cargarán Q… al ciclo…, quedan Q… por asignar; no se compra ni se paga nada de nuevo»). El botón queda desactivado mientras algo falte y el texto dice qué. Los avisos que devuelve el servidor (p. ej. fecha movida a un período abierto) se muestran tras guardar. El cliente no adivina reglas: no filtra ciclos por localidad ni por saldo; el servidor responde.
+- Servidor: `GET /cultivos/catalogos` también entrega localidades, ciclos abiertos y rubros a quien tiene `asignaciones.ver` o `.crear` (prueba nueva).
+- Pendientes: asignar en lote varias líneas a un mismo ciclo; pestaña de asignaciones en la ficha del ciclo; filtro por proveedor y concepto del lado del servidor; la prueba de punta a punta en el navegador (CU-QA).
+### CU-6 hecho (2026-12-09, servidor)
+- Tablas `cultivos.repartos` y `cultivos.lineas_de_reparto` (migración `0015`; la `0016` suma `repartos` a `rubro_en_uso` y a la auditoría permanente). `repartos` no se borra (solo cambian las columnas de la anulación) y las líneas solo se agregan; RLS por empresa y alcance de localidades.
+- **La bolsa no tiene tabla**: su saldo es lo asignado a la bolsa (asignaciones vigentes sin ciclo, con fecha hasta el fin del mes) menos todos los repartos vigentes de la localidad. Un candado consultivo por localidad (`cultivos.bolsa:<id>`) serializa repartos, anulaciones y la anulación de lo asignado a la bolsa. `AnularAsignacion` (CU-5) responde `bolsa_sin_saldo` si lo asignado a la bolsa ya se repartió: primero se anula el reparto.
+- **Cálculo** (`dominio/reparto-de-bolsa.ts`, con BigInt, sin flotantes): base del ciclo = Σ (área × factor de ocupación) × días del ciclo en el mes. Con `superficie_util_por_dias` cada ciclo recibe `monto × base ÷ (superficie útil × días del mes)` y lo no sembrado es `monto_no_absorbido` (redondeado hacia abajo; el último renglón absorbe el redondeo de los ciclos, así Σ + no absorbido = monto); con `solo_sembrado` todo va a los ciclos y la respuesta trae el aviso `base_fuera_de_niif`. El principal deja fuera el m² × factor que ocupan sus asociados en la misma parcela. Si lo sembrado pasa de la superficie útil, el denominador es lo sembrado (no queda negativo).
+- **Decisiones del programador** (la más simple que respeta la intención; revisar): (1) entran los ciclos `en_curso` de la localidad con siembra real o, sin ella, la planeada, a más tardar el último día del mes; un ciclo ya `cerrado` no recibe (su costo real ya se liquidó), así que conviene repartir antes de cerrarlo; (2) la superficie útil se mide al último día del mes con `parcelas.obtener_parcela_en_fecha` (solo parcelas activas con uso `cultivo_anual` o `cultivo_permanente`); (3) el reparto lleva **un solo rubro** (`rubro_id`, elegido por el usuario) para las filas del auxiliar, porque la bolsa mezcla rubros; (4) la fecha contable es el último día del mes sin pasar de hoy, movida al primer día abierto con el aviso `fecha_movida_a_periodo_abierto` como en las asignaciones; (5) no se reparte un mes que no ha empezado (`reparto_de_mes_futuro`); (6) el de cierre es el de diciembre, lleva todo el saldo (todo a gasto, sin líneas, `base = manual`) y hay uno por localidad y año; (7) el reparto no lleva número correlativo.
+- **Manual**: si el cuerpo trae `lineas` (ciclo y monto), el reparto es `manual`, lo no absorbido es `monto − Σ líneas` y se audita `corregir` con la propuesta y lo confirmado. Todo exige `cultivos.costos.ver` (en el caso de uso) además de `cultivos.repartos.ver|crear|anular`.
+- Rutas: `GET /cultivos/repartos/propuesta?localidadId&mes[&deCierre]` (sin guardar; con saldo cero va vacía), `GET/POST /cultivos/repartos`, `GET …/:id`, `POST …/:id/anular`. Eventos `cultivos.reparto_registrado` y `cultivos.reparto_anulado` (empresa, localidad, mes, fecha, `deCierre`, `noAbsorbidoCentavos`, líneas con ciclo, cultivo, clase y monto); Contabilidad los escuchará en CU-CT. Anular agrega la fila contraria de cada línea (los ciclos deben seguir abiertos) y audita `anular` (permanente).
+- Pendiente: el reparto con horas de máquina (v2); el cliente (CU-6c); `revisar_cierre` ya avisa de la bolsa con saldo por `saldos_de_auxiliares`, que Cultivos responderá en CU-9; CU-6b sumará los cargos por depreciación a la bolsa en `saldoCentavos`.
+
+### CU-6c hecho (2026-12-10, cliente)
+
+- Pantalla **Repartos** (`/cultivos/repartos`, Operación; permisos `repartos.ver` y `costos.ver`; «Repartir la bolsa» con `repartos.crear`, «Anular» con `repartos.anular`). Lista en tarjetas con filtros de localidad y fechas, y los anulados con su motivo.
+- La ventana de repartir pide localidad, mes (campo de mes, por omisión el actual), rubro y, si es el caso, «reparto de cierre del año». En cuanto hay localidad y mes pide la propuesta al servidor y muestra el saldo de la bolsa, la base, cada ciclo con su monto (corregible a mano) y lo que va a gasto (no absorbido), más los avisos del servidor (p. ej. la base fuera de NIIF). Si el usuario cambia algún monto, el reparto se manda manual (monto y líneas); si no, el servidor reparte solo. Antes de guardar, un resumen dice cuánto, entre cuántos ciclos y cuánto va a gasto; el botón queda desactivado y el texto dice qué falta (sin saldo, ciclos que suman más que la bolsa, montos mal escritos). Recuerda la última localidad y rubro.
+- Anular dice que el costo vuelve a la bolsa, que los ciclos deben seguir abiertos y pide el motivo. El cliente no decide reglas: errores como `bolsa_sin_saldo` o ciclo cerrado se muestran con el mensaje del servidor.
+- Servidor: `GET /cultivos/catalogos` también entrega localidades, ciclos y rubros a quien tiene `repartos.ver` o `.crear` (prueba nueva).
+- Pendientes: la prueba de punta a punta en el navegador (CU-QA); mostrar el saldo de la bolsa de cada localidad en la lista (el servidor hoy solo lo da dentro de la propuesta).
+
+### CU-6d hecho (2026-12-10, servidor)
+
+- Migración `cultivos/0017_cu6d_division_de_ciclos` (la numeración real del esquema; el `0009` de la tabla es el del plan original): tablas `divisiones_de_ciclo` y `renglones_de_division` (RLS por empresa y localidad; sin `delete`, la primera solo actualiza las columnas de la anulación, la segunda solo se agrega); origen `traslado_entre_ciclos` en el check del auxiliar, con signo libre, dentro de los cargos del costo real; el único del auxiliar pasa a `(origen, origen_id, ciclo_id, es_reversa)`; `cultivos.divisiones-de-ciclo` en la auditoría permanente. El nombre de columna de las áreas lo pone el generador (`area_trasladada_m_2`, como `superficie_util_m_2`).
+- Permiso `cultivos.ciclos.dividir` (dividir y deshacer) más `cultivos.costos.ver` en el caso de uso. Rutas: `POST /cultivos/ciclos/:cicloId/dividir`, `GET /cultivos/divisiones[?cicloId]`, `GET …/:id`, `POST …/:id/anular`. Auditoría `dividir` (nueva acción de `AccionAuditada`) con el origen como estaba; la anulación audita la división y también el ciclo nuevo como `anular` de `cultivos.ciclos`.
+- **Reparto del costo** (`dominio/traslado-de-costos.ts`, BigInt): cada rubro redondea sobre el acumulado de los anteriores, así los renglones suman exacto el traslado del total (redondeo de mitad hacia arriba) y el último rubro absorbe el redondeo. Solo pasan rubros con saldo a favor; la división sin costo es válida.
+- **Decisiones del programador** (revisar): (1) el costo acumulado son los cargos del auxiliar con sus reversas y traslados previos, por rubro (un ciclo que ya es el nuevo de otra división se puede dividir otra vez); (2) «sin cosechas vigentes» se lee del auxiliar (filas `cosecha` sin su reversa) porque la tabla de cosechas llega en CU-7; (3) el ciclo nuevo hereda cultivo, variedad, clase, fechas de siembra y cosecha esperada y el ciclo asociado del origen, y el factor de ocupación de cada parcela; la cantidad escrita de una parcela que conserva solo parte del área se borra (ya no la describe); (4) una parcela con labores no sale entera del origen (`parcela_con_labores`, como al editar) y si el origen es principal de asociados abiertos se revisa que les cabrían; (5) deshacer exige que el ciclo nuevo no tenga más que las filas del traslado ni labores, aplicaciones o asignaciones; anula el ciclo nuevo, le devuelve al origen el área de las parcelas del nuevo (revalidada contra la superficie útil) y agrega las filas contrarias con la fecha de hoy (o la de la división si fuera posterior); (6) sin eventos ni partida contable: las dos cuentas son `cultivos_en_proceso`; (7) el presupuesto no se divide aquí (CU-6dc ofrece copiarlo).
+- Pruebas: dominio (traslado, parcelas, división), casos de uso con dobles, privilegios de las dos tablas nuevas y `cultivos-divisiones.api.prueba.ts` (proporción, redondeo, anulación, auditoría, permisos de costos y un usuario de una sola localidad).
+
+### CU-5d hecho (2026-12-09, servidor)
+
+- Migración `cultivos/0018_cu5d_renta_en_especie` (sin tocar la `0013`): `asignaciones.origen` acepta `renta_en_especie` y suma `contrato_id`
+  (llave compuesta `(contrato_id, empresa_id, localidad_id)` a `parcelas.contratos`, que obliga a que el destino sea de la localidad del
+  contrato), `mes` (día 1; **columna que el diseño no nombraba**), `cantidad numeric(14,4)`, `articulo_id` (llave a `inventarios.articulos`)
+  y `valor_unitario numeric(15,6)`. Un check amarra las columnas al origen (todas con renta, ninguna sin ella) y un único parcial
+  `(contrato_id, mes, coalesce(ciclo_id, localidad_id))` vigente impide devengar dos veces el mismo mes en el mismo destino.
+- `POST /cultivos/asignaciones/renta-en-especie` (permiso `cultivos.asignaciones.crear`, más `costos.ver` en el caso de uso): el
+  usuario escribe contrato, ciclo o localidad de la bolsa, rubro (el sembrado «Arrendamiento»), mes, cantidad, artículo y **valor de
+  mercado por unidad**; el monto sale de cantidad × valor con enteros (`BigInt`, mitad hacia arriba), nunca se escribe. La fecha del
+  costo es el día 1 del mes, sin pasar del cierre del ciclo y movida al primer día abierto si su período cerró (mismo aviso que las
+  compras). Agrega la fila `renta_en_especie` del auxiliar, pone el ciclo en curso y publica `cultivos.renta_en_especie_devengada`.
+- Anular usa la ruta de siempre (`/asignaciones/:id/anular`): fila contraria `renta_en_especie`, `cultivos.renta_en_especie_anulada`
+  y auditoría en la misma transacción; después el mes se puede devengar de nuevo.
+- Parcelas atiende dos órdenes nuevas: `parcelas.obtener_contrato_de_renta` y `parcelas.contratos_en_especie_de_parcelas`. Se aceptan
+  contratos recibidos con `especie_cantidad` o `especie_porcentaje` (en este último el usuario escribe la cantidad real del mes),
+  no anulados, vigentes ese mes, y con el ciclo ocupando alguna de sus parcelas (la bolsa no pide parcela).
+- Aviso de R-11: `GET /cultivos/ciclos/:id/costos` suma `avisos` con `renta_en_especie_sin_devengar` por cada contrato en especie vigente hoy sobre
+  las parcelas de un ciclo abierto que aún no tiene renta devengada vigente en él («El costo de este ciclo no incluye la renta en especie…»).
+- Decisiones del programador (2026-12-09, sin consulta al representante del usuario: revisar): el valor de mercado lo escribe el
+  usuario cada vez (no hay lista de precios de mercado en el sistema); el devengo no se propone solo desde el calendario de cuotas
+  (queda para CU-5dc: «Proponer los meses pendientes»); el evento lleva monto y cantidad, y la partida
+  (Debe en proceso o bolsa, Haber `renta_en_especie_por_pagar`) la arma Contabilidad en CU-CT. Un contrato con renta devengada no se
+  puede borrar (la llave es `no action`).
+- Correcciones de la revisión de Opus (2026-12-10, decisiones del programador sin consulta: revisar con el contador y el representante):
+  un contrato terminado antes de tiempo deja de devengar desde su `fechaDeTerminacion` (fin efectivo = el menor entre `fechaDeFin` y la
+  terminación); solo se devenga un mes ya empezado (hasta el mes en curso; la fecha contable sigue siendo el día 1 del mes: **pendiente
+  que el contador diga si es el día 1 o el último día**); con renta `especie_cantidad`, lo devengado en el mes entre todos los destinos
+  (ciclos y bolsa) más lo nuevo no pasa de `cantidadPorPeriodo` (`renta_excede_lo_pactado`; con un candado de la base por contrato y mes
+  contra la carrera; el porcentaje no tiene tope); devengar exige también `parcelas.contratos.ver` y su módulo activo
+  (`sin_permiso_del_origen`), y el aviso de R-11 de los costos solo sale a quien lo tiene.
+- Corrección de la revisión de Opus (2026-12-14, decisión del programador sin consulta: **revisar con el contador-guatemala**): el
+  tope de `cantidadPorPeriodo` de la renta en cantidad se acumula por **período de la periodicidad del contrato**, contado desde el mes de
+  inicio (`dominio/periodo-de-renta.ts`: mensual 1 mes, bimestral 2, trimestral 3, semestral 6, anual 12; `por_cosecha`, `unica` o sin
+  periodicidad = todo el contrato). Así un contrato anual de 100 qq no admite 100 qq en cada mes. El aviso `parcelas.contrato_por_cambiar`
+  (`ContratoQueQuedara`) lleva ahora `periodicidad`, y editarla también se revisa contra lo ya devengado. En `por_cosecha` ya **no hay tope** (antes todo el
+  contrato era un solo período y bloqueaba la segunda cosecha); pendiente del contador: si debe ser por ciclo.
+- Corrección de la revisión de Opus (2026-12-14, decisión del programador sin consulta): `EditarCiclo` no deja quitarle al ciclo todas las
+  parcelas de un contrato que le devengó renta en especie vigente (`ciclo_con_renta_en_especie`; lee el contrato por el mediador).
+
+### CU-6b hecho (2026-12-14, servidor)
+
+- Tabla `cultivos.cargos_por_depreciacion` (migración `0020`; la `0021` suma los cargos a `rubro_en_uso` y a la auditoría permanente `cultivos.cargos-por-depreciacion`). Sin borrado: solo cambian las columnas de la anulación; RLS por empresa y alcance de localidades. Único parcial `(empresa_id, activo_fijo_id, mes, coalesce(ciclo_id, 0-uuid)) where estado = 'vigente'`: drizzle no expresa `nulls not distinct` en un índice parcial, y el `coalesce` hace lo mismo (la bolsa cuenta como un destino). Los números de migración son `0017` y `0018` (no `0008`): el esquema ya llevaba 16 migraciones cuando se programó el paso.
+- **Cargo**: un activo, un mes, un destino. `ciclo_id` nulo = bolsa de la localidad. La **plantación** (activo ligado por `plantaciones.activo_fijo_id`) va siempre a su **campaña abierta** (ciclo `campana` `planificado` o `en_curso` que empezó a más tardar el último día del mes; si hay varias, la más reciente) y sin campaña responde `campana_no_abierta_en_el_mes` (la depreciación queda como gasto). Cualquier otro activo (maquinaria, o dedicado: galera, horno, silo) va a la **bolsa** o, si el usuario elige `cicloId`, a un ciclo `anual` o `productivo` abierto de la misma localidad. Rubro por omisión: «Otros» (plantación) y «Preparación de tierra» (lo demás), editable; si la empresa no tiene ese rubro el cargo pide elegirlo.
+- **Monto**: lo que Activos fijos depreció en el mes (`activos-fijos.depreciacion_del_mes`, solo si `cerrada`; si no, `depreciacion_no_disponible`). Sin `monto` el cargo es `automatica` y lleva lo que falta de la depreciación; con `monto` es `manual` (así se reparte un activo dedicado entre la bolsa y varios ciclos). El dominio exige que lo vigente del activo en el mes no pase de su depreciación (`cargo_mayor_que_la_depreciacion`; sin nada por cargar, `cargo_de_depreciacion_repetido`), con un candado consultivo por activo (`cultivos.depreciacion:<activo>`). Un mismo activo y destino no se carga dos veces en el mes (`cargo_de_depreciacion_repetido`).
+- **Registrar** (`POST /cultivos/cargos-por-depreciacion`, `{ localidadId, mes, cargos: [{ activoFijoId, cicloId?, rubroId?, monto? }] }`) es todo o nada en una transacción y devuelve un cargo por renglón. Cada cargo a un ciclo agrega una fila `depreciacion` al auxiliar (y pone en curso el ciclo planificado); el de la bolsa no tiene fila. Fecha contable: el último día del mes, movido al primer día abierto con el aviso `fecha_movida_a_periodo_abierto`. Eventos `cultivos.depreciacion_cargada` / `cultivos.cargo_de_depreciacion_anulado` con `cargoId`, `activoFijoId`, `claseDeActivoId`, `aBolsa` y `montoCentavos` (ciclo, cultivo y clase nulos en la bolsa).
+- **Propuesta** (`GET …/propuesta?localidadId&mes`, sin guardar): un renglón por cada activo de la localidad con depreciación (el que da la orden de Activos fijos), con lo depreciado, lo ya cargado, lo pendiente, el destino (`campana` o `bolsa`), la campaña, el rubro por omisión y `motivoDeNoCarga` (`mes_sin_cerrar`, `sin_depreciacion`, `ya_cargada`, `campana_no_abierta_en_el_mes`). Si Activos fijos no tiene nada cerrado en esa localidad, la propuesta va vacía con el aviso `sin_depreciacion_cerrada`. **Decisión**: la propuesta lista todos los activos con depreciación de la localidad (Cultivos no sabe cuál es maquinaria de la finca); el usuario confirma solo los que quiere cargar.
+- **Anular**: fila contraria en el auxiliar (el ciclo debe seguir abierto), evento y auditoría `anular` permanente con el cargo como estaba. Un cargo a la bolsa cuyo mes ya tiene reparto no se anula sin anular primero el reparto (`bolsa_sin_saldo`); la regla es la misma de las asignaciones y se movió a `exigirBolsaSinDeuda`. **El saldo de la bolsa** (`BolsaDeLaLocalidad.saldoCentavos`) ahora suma lo asignado sin ciclo y los cargos sin ciclo, menos lo repartido.
+- Permisos: `cultivos.cargos-por-depreciacion.ver|crear|anular`, y `cultivos.costos.ver` en el caso de uso. Proponer y cargar responden `requiere_activos_fijos` (422) si Activos fijos no está activo en la cuenta; listar, ver y anular no lo necesitan. Cultivos lee `activos_fijos.activos` (código, descripción, clase) solo desde `infraestructura`, por estar en `usaTablasDe`.
+- Pruebas: dominio, casos de uso con dobles y API (`cultivos-cargos-de-depreciacion.api.prueba.ts`: propuesta, mes sin cerrar, plantación a su campaña, maquinaria a la bolsa, saldo, repetir, anular con la bolsa ya repartida, auditoría, permisos y Activos fijos apagado). La prueba liga el activo a la plantación y vuelve campaña su ciclo de formación directo en la base, porque el paso a producción es de CU-8.
+- Pendiente: la pantalla (CU-6bc); que CU-8 ligue el activo y abra la campaña (hoy solo lo hace la prueba); el reparto por horas de máquina (v2); validar con `contador-guatemala` que el aviso de la depreciación sin campaña quede como gasto sin más partida; Contabilidad (CU-CT) escuchará los dos eventos; si Activos fijos da de baja o vende un activo con cargos vigentes los cargos quedan (la depreciación ya cerrada no cambia), pero Activos fijos no avisa a Cultivos.
+- **Reapertura de un mes de Activos fijos con cargos vigentes (decisión pendiente, 2026-12-14).** La regla «lo vigente cargado de un activo en un mes no pasa de su depreciación» (§22.4) solo se revisa al cargar. Activos fijos puede reabrir un mes cerrado: sus cuotas pasan a `vigente = false` y se recalculan al cerrarlo otra vez; Cultivos no recibe aviso y sus cargos quedarían con el monto viejo (Contabilidad reclasificaría de más o de menos). Salidas: (a) Activos fijos no reabre un mes con cargos vigentes de Cultivos, consultándolo por una orden (`cultivos.cargos_vigentes_del_activo`); (b) Activos fijos avisa por evento y Cultivos marca o anula esos cargos; (c) pendiente explícito. **Decisión mientras tanto: (c)**, con la recomendación de **(a)** por ser la más simple y no dejar montos desfasados (el usuario anula el cargo y reabre). Queda **bloqueando a CU-CT**: antes de que Contabilidad escuche `cultivos.depreciacion_cargada`, el paso **CU-6e** (backend, después de CU-6b y antes de CU-CT; toca Activos fijos, así que se consulta antes de moverle alcance) implementa la salida que dictamine `contador-guatemala`. Pregunta para el contador: ¿se bloquea la reapertura o se ajusta el cargo, y con qué rastro? Hasta entonces no hay código nuevo.
+
+### CU-6c hecho (2026-12-10, cliente)
+
+- Pantalla **Repartos** (`/cultivos/repartos`, Operación; permisos `repartos.ver` y `costos.ver`; «Repartir la bolsa» con `repartos.crear`, «Anular» con `repartos.anular`). Lista en tarjetas con filtros de localidad y fechas, y los anulados con su motivo.
+- La ventana de repartir pide localidad, mes (campo de mes, por omisión el actual), rubro y, si es el caso, «reparto de cierre del año». En cuanto hay localidad y mes pide la propuesta al servidor y muestra el saldo de la bolsa, la base, cada ciclo con su monto (corregible a mano) y lo que va a gasto (no absorbido), más los avisos del servidor (p. ej. la base fuera de NIIF). Si el usuario cambia algún monto, el reparto se manda manual (monto y líneas); si no, el servidor reparte solo. Antes de guardar, un resumen dice cuánto, entre cuántos ciclos y cuánto va a gasto; el botón queda desactivado y el texto dice qué falta (sin saldo, ciclos que suman más que la bolsa, montos mal escritos). Recuerda la última localidad y rubro.
+- Anular dice que el costo vuelve a la bolsa, que los ciclos deben seguir abiertos y pide el motivo. El cliente no decide reglas: errores como `bolsa_sin_saldo` o ciclo cerrado se muestran con el mensaje del servidor.
+- Servidor: `GET /cultivos/catalogos` también entrega localidades, ciclos y rubros a quien tiene `repartos.ver` o `.crear` (prueba nueva).
+- Pendientes: la prueba de punta a punta en el navegador (CU-QA); mostrar el saldo de la bolsa de cada localidad en la lista (el servidor hoy solo lo da dentro de la propuesta).
+
+### CU-6bc hecho (2026-12-14, cliente)
+
+- Pantalla **Depreciación** (`/cultivos/depreciacion`, Operación; permisos `cargos-por-depreciacion.ver` y `costos.ver`; «Cargar depreciación del mes» con `.crear`, «Anular» con `.anular`). Lista de tarjetas (aptas para el celular) con filtros de localidad y mes, anulados incluidos con su motivo, y un estado vacío que explica de dónde salen los cargos.
+- La ventana de cargar pide localidad y mes (el actual por omisión; recuerda la última localidad) y, en cuanto hay ambos, pide la propuesta al servidor. Cada activo es un renglón con casilla: viene marcado lo que el servidor deja cargar, por todo lo pendiente; lo que no (mes sin cerrar en Activos fijos, ya cargada, sin depreciación, plantación sin campaña abierta) sale sin casilla y con el motivo y qué hacer. Los renglones marcados dejan cambiar el monto, el destino (solo para lo que va a la bolsa: la bolsa común o un ciclo abierto de la localidad; la plantación va a su campaña y no se elige) y el rubro (el que ofrece el servidor; se exige si no hay). Sin tocar el monto no se manda monto (el servidor carga lo que falta); con un monto menor, el cargo es manual y el resto queda pendiente para repetir con otro destino (así se reparte un activo dedicado). El botón dice con palabras qué falta y el resumen dice cuánto, de qué mes y de cuántos activos. Un solo envío, todo o nada.
+- Anular dice qué pasa según el destino (el costo del ciclo baja, o el saldo de la bolsa sube y, si ya se repartió, hay que anular primero el reparto) y pide el motivo. Los errores del servidor (`requiere_activos_fijos`, `depreciacion_no_disponible`, `bolsa_sin_saldo`…) se muestran tal cual, sin reglas en el cliente.
+- Servidor: `GET /cultivos/catalogos` también entrega localidades, ciclos abiertos y rubros a quien tiene `cargos-por-depreciacion.ver` o `.crear` (prueba nueva en `cultivos-ciclos-para-labor.api.prueba.ts`).
+- Pruebas del cliente: edición de cargos (marcas, qué se manda, qué falta) y detalles (tarjeta y anulación).
+- Pendientes: la prueba de punta a punta en el navegador (CU-QA); el selector de ciclo de un activo dedicado ofrece todos los ciclos abiertos de la localidad (el catálogo no trae el tipo), así que si se elige uno que no es `anual` o `productivo` el servidor lo rechaza con su mensaje: ofrecer solo los válidos cuando el catálogo traiga el tipo; la pestaña de depreciación en la ficha del ciclo; la acción de Activos fijos «ir a cerrar el mes» desde el motivo `mes_sin_cerrar` (hoy solo se dice que se cierre allá).

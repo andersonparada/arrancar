@@ -11,6 +11,8 @@ import EncabezadoDelEstado from '../componentes/estado-de-cuenta/EncabezadoDelEs
 import FiltrosDelEstadoDeCuenta from '../componentes/estado-de-cuenta/FiltrosDelEstadoDeCuenta.vue';
 import TablaDelEstadoDeCuenta from '../componentes/estado-de-cuenta/TablaDelEstadoDeCuenta.vue';
 import TotalesDelEstado from '../componentes/estado-de-cuenta/TotalesDelEstado.vue';
+import { proveerMonedaDeLaCuenta } from '../composables/comunes/moneda-inyectada';
+import { MONEDA_BASE } from '@/modulos/core/utilidades/opciones-de-moneda';
 import { usarReferenciasDeCuenta } from '../composables/cuentas-bancarias/referencias-de-cuenta';
 import { esTarjeta } from '../composables/cuentas-bancarias/tarjeta-de-credito';
 import { totalesDelEstado } from '../composables/estado-de-cuenta/totales-del-estado-de-cuenta';
@@ -35,6 +37,7 @@ const opcionesDeCuenta = computed(() => [
 ]);
 const cuenta = computed(() => cuentasBancarias.value.find((c) => c.id === filtros.cuentaBancariaId));
 const totales = computed(() => totalesDelEstado(reporte.value.filas));
+proveerMonedaDeLaCuenta(computed(() => cuenta.value?.moneda ?? MONEDA_BASE));
 
 const imprimir = (): void => window.print();
 const exportar = (): Promise<void> => intercambio.exportar(filtroDeLaConsulta(filtros));

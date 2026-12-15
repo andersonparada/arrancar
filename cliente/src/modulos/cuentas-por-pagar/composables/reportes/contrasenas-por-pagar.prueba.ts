@@ -57,3 +57,17 @@ describe('contraseñas con pago prometido vencido', () => {
     ]);
   });
 });
+
+describe('R5 con contraseñas en otra moneda', () => {
+  it('muestra el saldo de cada moneda extranjera aparte, en su moneda', () => {
+    const reporte = {
+      totales: { cantidad: 0, saldo: '0.00', autorizado: '0.00', sinAutorizar: '0.00' },
+      extranjeras: [
+        { moneda: 'USD', saldo: '500.00', autorizado: '200.00', sinAutorizar: '300.00', saldoEnQuetzales: '3825.00' },
+      ],
+    } as unknown as ReporteDeContrasenasPorPagar;
+    const valores = totalesDeContrasenas(reporte).map((t) => t.valor);
+    expect(valores).toContain(`${formatearMonto('500.00', 'USD')} (≈ ${formatearMonto('3825.00', 'GTQ')})`);
+    expect(valores).toContain(formatearMonto('200.00', 'USD'));
+  });
+});

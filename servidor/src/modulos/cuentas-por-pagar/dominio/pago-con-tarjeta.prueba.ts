@@ -51,8 +51,9 @@ describe('los avisos de retención con tarjeta', () => {
     const avisos = avisosDeRetencionConTarjeta([retencion('iva', 'iva_contribuyente_especial')]);
 
     expect(avisos).toHaveLength(1);
-    expect(avisos[0]).toContain('la retención de IVA la practica el emisor de la tarjeta');
-    expect(avisos[0]).toContain('no registre retención de IVA');
+    expect(avisos[0]).toContain('la retención del IVA de esta factura la practica la operadora de la tarjeta');
+    expect(avisos[0]).toContain('No le retenga IVA ni emita constancia por esta factura');
+    expect(avisos[0]).toContain('anúlela allí. Consulte a su contador.');
   });
 
   it('varios cargos con IVA dan un solo aviso de IVA', () => {
@@ -65,7 +66,7 @@ describe('los avisos de retención con tarjeta', () => {
     const avisos = avisosDeRetencionConTarjeta([retencion('isr', 'isr_opcional_simplificado')]);
 
     expect(avisos).toHaveLength(1);
-    expect(avisos[0]).toContain('La forma tarjeta no descuenta retenciones');
+    expect(avisos[0]).toContain('La tarjeta no descuenta retenciones');
   });
 
   it('con las dos, primero el aviso de IVA y después el de ISR', () => {
@@ -75,7 +76,7 @@ describe('los avisos de retención con tarjeta', () => {
     ]);
 
     expect(avisos).toHaveLength(2);
-    expect(avisos[0]).toContain('retención de IVA');
+    expect(avisos[0]).toContain('retención del IVA');
     expect(avisos[1]).toContain('no descuenta retenciones');
   });
 
@@ -83,6 +84,19 @@ describe('los avisos de retención con tarjeta', () => {
     expect(
       avisosDeRetencionConTarjeta([retencion('iva', 'iva_factura_especial'), retencion('isr', 'isr_factura_especial')]),
     ).toEqual([]);
+  });
+
+  it('el pequeño contribuyente (5 %) lleva un texto neutral, no el de IVA (U-5)', () => {
+    const avisos = avisosDeRetencionConTarjeta([retencion('iva', 'iva_pequeno_contribuyente')]);
+
+    expect(avisos).toEqual(['Pago con tarjeta: revise con su contador si debe retener el IVA de esta factura.']);
+  });
+
+  it('el aviso de ISR dice que la retención sigue siendo de la empresa (U-5)', () => {
+    const [aviso] = avisosDeRetencionConTarjeta([retencion('isr', 'isr_opcional_simplificado')]);
+
+    expect(aviso).toContain('el proveedor recibirá el total');
+    expect(aviso).toContain('sigue siendo obligación de su empresa');
   });
 });
 

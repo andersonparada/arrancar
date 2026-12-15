@@ -28,6 +28,7 @@ export class AnularParto {
    * Queda en la auditoría el parto con sus crías y su lactancia (`anular`, recurso permanente) y, además, una entrada
    * `eliminar` por cría bajo `ganaderia.animales`. Todo en la misma transacción.
    * @throws RecursoNoEncontrado si el parto no existe o no se ve.
+   * @throws PeriodoCerradoEnGanaderia si la fecha del parto cae dentro del cierre de Ganadería.
    * @throws CambioSinEfecto si ya estaba anulado; MotivoMuyCorto si el motivo no sirve.
    * @throws CriasDelPartoNoVisibles si alguna cría no se ve (p. ej. está en otra finca).
    * @throws PartoConCriasConHistoria si alguna cría ya tiene historia (eventos, traslados, otra categoría).
@@ -37,6 +38,7 @@ export class AnularParto {
     return unidadDeTrabajo.ejecutar(operador, async () => {
       const parto = await partoExistente(partos, partoId);
       const anterior = await consultasDePartos.obtener(partoId);
+      await this.dependencias.hato.cierre.exigirAbierto(anterior.fecha);
       parto.anular({ por: operador.usuarioId, en: new Date(), motivo: solicitud.motivo });
       const criasIds = await partos.criasDelParto(partoId);
       this.exigirTodasLasCrias(parto, criasIds);

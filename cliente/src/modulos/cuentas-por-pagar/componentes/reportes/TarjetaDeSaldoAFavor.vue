@@ -23,7 +23,7 @@ defineProps<{ fila: FilaDeSaldoAFavor }>();
           <span class="block truncate text-sm text-tierra-600 dark:text-tierra-300">{{ fila.proveedorNombre }}</span>
         </span>
         <span class="flex shrink-0 items-center gap-1">
-          <span class="text-lg font-semibold tabular-nums">{{ formatearMonto(fila.saldoLibre) }}</span>
+          <span class="text-lg font-semibold tabular-nums">{{ formatearMonto(fila.saldoLibre, fila.moneda) }}</span>
           <ChevronRight class="size-4 text-tierra-400" aria-hidden="true" />
         </span>
       </span>

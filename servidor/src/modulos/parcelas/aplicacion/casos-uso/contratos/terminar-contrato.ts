@@ -1,6 +1,7 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { FichaDeContratoDto, SolicitudDeTerminacion } from '../../dto/contrato.dto.js';
 import { omitirLasPendientes } from './calendario-de-rentas.js';
+import { terminarYAvisar } from './aviso-de-cambio-de-contrato.js';
 import { contratoParaAuditar } from './contrato-para-auditar.js';
 import { contratoExistente, RECURSO_DE_CONTRATOS, type DependenciasDeContratos } from './dependencias-de-contratos.js';
 import { publicarContratoTerminado } from './eventos-de-contratos.js';
@@ -22,14 +23,14 @@ export class TerminarContrato {
    * @throws RecursoNoEncontrado si no existe o el operador no lo ve.
    * @throws ContratoNoVigente si ya está terminado o anulado.
    * @throws ContratoInvalido si la fecha es anterior al inicio o falta el motivo.
-   * @throws ErrorEsperado de un módulo de rubro si no deja cerrar el uso.
+   * @throws ErrorEsperado de un módulo de rubro si no deja cerrar el uso o si la terminación dejaría renta devengada sin sustento.
    */
   ejecutar(operador: Operador, { contratoId, solicitud }: TerminacionDeContrato): Promise<FichaDeContratoDto> {
     const { unidadDeTrabajo, contratos, auditoria } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
       const contrato = await contratoExistente(contratos, contratoId);
       const anterior = await contratoParaAuditar(this.dependencias, contratoId);
-      contrato.terminar({ fecha: solicitud.fecha, motivo: solicitud.motivo });
+      await terminarYAvisar(this.dependencias, operador, { contrato, solicitud, parcelas: anterior.parcelas });
       await contratos.guardar(contrato);
       const omitidas = await omitirLasPendientes(this.dependencias, {
         contrato,

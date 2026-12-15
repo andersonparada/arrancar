@@ -51,6 +51,10 @@ export const moduloActivosFijos: DefinicionModulo = {
     },
     { clave: 'activos-fijos.costos.crear', descripcion: 'Capitalizar líneas de la bandeja y registrar costos a mano' },
     { clave: 'activos-fijos.costos.anular', descripcion: 'Anular costos de los activos' },
+    {
+      clave: 'activos-fijos.costos.reclasificar',
+      descripcion: 'Pasar un costo de un activo en construcción a otro (queda en la auditoría)',
+    },
     { clave: 'activos-fijos.depreciacion.ver', descripcion: 'Ver los cierres de depreciación y revisar un mes' },
     { clave: 'activos-fijos.depreciacion.cerrar', descripcion: 'Cerrar un mes de depreciación' },
     { clave: 'activos-fijos.depreciacion.reabrir', descripcion: 'Reabrir el último mes de depreciación cerrado' },

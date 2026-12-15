@@ -22,6 +22,7 @@ function avisarDelGuardado(avisos: ReturnType<typeof usarAvisos>, esNuevo: boole
   avisos.exito(esNuevo ? 'Saldo inicial cargado.' : 'Saldo inicial corregido.');
   const notas = avisoDeNotasPosteriores(saldo?.notasPosteriores);
   if (notas) avisos.info(notas);
+  for (const aviso of saldo?.avisos ?? []) avisos.info(aviso);
 }
 
 /** La ventana de cargar o corregir un saldo inicial: abrirla y guardarla. `alGuardar` recarga la lista y el cuadre. */

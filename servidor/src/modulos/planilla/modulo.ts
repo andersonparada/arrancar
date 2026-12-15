@@ -4,7 +4,9 @@ import { configuracionDePlanilla } from './configuracion.js';
 import { rutasDeCifrasDeLaLey } from './composicion/cifras.js';
 import { rutasDeConceptos } from './composicion/conceptos.js';
 import { rutasDeDatosPatronalesDeLaEmpresa } from './composicion/datos-patronales.js';
+import { rutasDeAsuetosDeEmpresa } from './composicion/asuetos-de-empresa.js';
 import { rutasDeFiestasLocales } from './composicion/fiestas-locales.js';
+import { rutasDeLaImpresionDePlanillas } from './composicion/impresion.js';
 import { rutasDeLasPlanillas } from './composicion/planillas.js';
 import { rutasDePagosComponidas } from './composicion/pagos.js';
 import { rutasDePuestos } from './composicion/puestos.js';
@@ -51,6 +53,15 @@ export const moduloPlanilla: DefinicionModulo = {
     { clave: 'planilla.fiestas-locales.eliminar', descripcion: 'Eliminar fiestas locales' },
     { clave: 'planilla.fiestas-locales.importar', descripcion: 'Importar fiestas locales desde Excel' },
     { clave: 'planilla.fiestas-locales.exportar', descripcion: 'Exportar fiestas locales a Excel' },
+    { clave: 'planilla.asuetos-de-empresa.ver', descripcion: 'Ver los asuetos que concede la empresa' },
+    { clave: 'planilla.asuetos-de-empresa.crear', descripcion: 'Registrar asuetos de la empresa' },
+    {
+      clave: 'planilla.asuetos-de-empresa.editar',
+      descripcion: 'Editar, inactivar y reactivar asuetos de la empresa',
+    },
+    { clave: 'planilla.asuetos-de-empresa.eliminar', descripcion: 'Eliminar asuetos de la empresa' },
+    { clave: 'planilla.asuetos-de-empresa.importar', descripcion: 'Importar asuetos de la empresa desde Excel' },
+    { clave: 'planilla.asuetos-de-empresa.exportar', descripcion: 'Exportar asuetos de la empresa a Excel' },
     {
       clave: 'planilla.montos.ver',
       descripcion: 'Ver y escribir salarios, valores y demás montos de la planilla (sin él salen en blanco)',
@@ -113,6 +124,14 @@ export const moduloPlanilla: DefinicionModulo = {
     { clave: 'planilla.pagos.anular', descripcion: 'Anular pagos de planilla y retiros de efectivo' },
     { clave: 'planilla.grupos-de-pago.importar', descripcion: 'Importar grupos de pago desde Excel' },
     { clave: 'planilla.grupos-de-pago.exportar', descripcion: 'Exportar grupos de pago a Excel' },
+    {
+      clave: 'planilla.reportes.ver',
+      descripcion: 'Ver los reportes de la planilla (también pide ver montos)',
+    },
+    {
+      clave: 'planilla.reportes.exportar',
+      descripcion: 'Exportar los reportes de la planilla a Excel (también pide ver montos)',
+    },
     // generador: permisos
   ],
   recursosConAlcance: [
@@ -141,12 +160,14 @@ export const moduloPlanilla: DefinicionModulo = {
     rutasDeDatosPatronalesDeLaEmpresa(),
     rutasDeConceptos(),
     rutasDeFiestasLocales(),
+    rutasDeAsuetosDeEmpresa(),
     rutasDePuestos(),
     rutasDeGruposDePago(),
     rutasDeAccesosAGrupos(),
     ...rutasDeTrabajadores(),
     rutasDeLasPlanillas(),
     rutasDePagosComponidas(),
+    rutasDeLaImpresionDePlanillas(),
     // generador: rutas
   ]),
 };

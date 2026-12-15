@@ -85,6 +85,34 @@
       "when": 1796844088704,
       "tag": "0011_gan6_clave_de_captura_de_partos",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1796852277703,
+      "tag": "0012_gan8_leche",
+      "breakpoints": true
+    },
+    {
+      "idx": 13,
+      "version": "7",
+      "when": 1796857957875,
+      "tag": "0013_gan8_clave_de_captura_de_ordenos",
+      "breakpoints": true
+    },
+    {
+      "idx": 14,
+      "version": "7",
+      "when": 1796860287744,
+      "tag": "0014_gan9a_cierres",
+      "breakpoints": true
+    },
+    {
+      "idx": 15,
+      "version": "7",
+      "when": 1797279311361,
+      "tag": "0015_gan10_suministros",
+      "breakpoints": true
     }
   ]
 }

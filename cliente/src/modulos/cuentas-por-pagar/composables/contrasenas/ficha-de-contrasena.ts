@@ -96,15 +96,21 @@ export function detallesDeFichaDeContrasena(ficha: FichaDeContrasena): DetalleDe
 export function detallesDeTotalesDeContrasena(ficha: FichaDeContrasena): DetalleDeRegistro[] {
   const { totales } = ficha;
   return [
-    { etiqueta: 'Total de las facturas', valor: formatearMonto(totales.total) },
-    { etiqueta: 'Retenciones', valor: formatearMonto(totales.retenciones) },
-    { etiqueta: 'Rebajado (notas y pagos anteriores al inicio)', valor: formatearMonto(totales.rebajado) },
-    { etiqueta: 'Pagado', valor: formatearMonto(totales.pagado) },
-    { etiqueta: 'Saldo por pagar', valor: formatearMonto(totales.saldo) },
+    { etiqueta: 'Total de las facturas', valor: formatearMonto(totales.total, ficha.moneda) },
+    { etiqueta: 'Retenciones', valor: formatearMonto(totales.retenciones, ficha.moneda) },
+    {
+      etiqueta: 'Rebajado (notas y pagos anteriores al inicio)',
+      valor: formatearMonto(totales.rebajado, ficha.moneda),
+    },
+    { etiqueta: 'Pagado', valor: formatearMonto(totales.pagado, ficha.moneda) },
+    { etiqueta: 'Saldo por pagar', valor: formatearMonto(totales.saldo, ficha.moneda) },
     ...(hayMontoPositivo(totales.comprometido)
       ? [
-          { etiqueta: 'De lo cual comprometido (cheques posfechados)', valor: formatearMonto(totales.comprometido) },
-          { etiqueta: 'Disponible para pagar', valor: formatearMonto(totales.disponible) },
+          {
+            etiqueta: 'De lo cual comprometido (cheques posfechados)',
+            valor: formatearMonto(totales.comprometido, ficha.moneda),
+          },
+          { etiqueta: 'Disponible para pagar', valor: formatearMonto(totales.disponible, ficha.moneda) },
         ]
       : []),
   ];

@@ -38,6 +38,16 @@ export interface DatosDeAltaDeAnimales extends BaseDeEventoDeGanaderia {
   animales: AnimalEnAlta[];
 }
 
+/** Los litros de un ordeño y a dónde fueron (cada uno como texto con dos decimales). */
+export interface LitrosDeLecheEnEvento {
+  total: string;
+  entregada: string;
+  aTerneros: string;
+  consumoInterno: string;
+  descartada: string;
+  merma: string;
+}
+
 declare module './mediador.contratos.js' {
   interface OrdenesEntreModulos {
     /**
@@ -76,6 +86,21 @@ declare module '../eventos/bus-eventos.js' {
       origen: { localidadId: string; parcelaId?: string };
       destino: { localidadId: string; parcelaId?: string };
       animales: Array<CabezasEnEvento & { categoria: string }>;
+    };
+    /** Se registró el ordeño de una finca (GAN-8): litros totales y por destino. */
+    'ganaderia.leche_registrada': BaseDeEventoDeGanaderia & {
+      ordenoId: string;
+      especie: string;
+      litros: LitrosDeLecheEnEvento;
+    };
+    /**
+     * Se corrigió o se eliminó un ordeño: `anterior` dice cómo estaba (con su fecha y especie) y `nuevo` cómo quedó;
+     * `nuevo` es `null` si el ordeño se eliminó.
+     */
+    'ganaderia.leche_corregida': BaseDeEventoDeGanaderia & {
+      ordenoId: string;
+      anterior: LitrosDeLecheEnEvento & { fecha: string; especie: string };
+      nuevo: (LitrosDeLecheEnEvento & { especie: string }) | null;
     };
     /** La propiedad de un animal cambió (propio, de tercero, en sociedad) en `fecha`. */
     'ganaderia.propiedad_cambiada': BaseDeEventoDeGanaderia & {

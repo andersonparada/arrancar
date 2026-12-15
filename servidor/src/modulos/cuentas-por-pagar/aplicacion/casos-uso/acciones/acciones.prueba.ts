@@ -21,6 +21,7 @@ import { AutorizarDocumentos } from './autorizar-documentos.js';
 import { CambiarVencimiento } from './cambiar-vencimiento.js';
 import { CompletarDocumentos } from './completar-documentos.js';
 import { DesautorizarDocumento } from './desautorizar-documento.js';
+import { TiposDeCambioEnMemoria } from '../../../pruebas/dobles-de-moneda.js';
 
 const ana = operadorDePrueba();
 const beto = operadorDePrueba({ cuentaId: ana.cuentaId, empresaId: ana.empresaId });
@@ -52,6 +53,7 @@ beforeEach(() => {
     condiciones: new CondicionesEnMemoria(),
     documentosDeCompra: new DocumentosDeCompraEnMemoria(),
     plazo: new PlazoFijo(1),
+    tiposDeCambio: new TiposDeCambioEnMemoria(),
   });
   completar = new CompletarDocumentos(base);
   cambiarVencimiento = new CambiarVencimiento(conAutorizacion);

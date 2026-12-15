@@ -19,13 +19,15 @@ export class Trasladar {
    * ubicación de cada animal, abre la nueva, copia finca, potrero y lote en el animal y publica un solo evento. Quien
    * traslada necesita alcance sobre las dos fincas; una finca que no ve se trata como inexistente.
    * @throws RecursoNoEncontrado si algún animal, el lote, la finca o el potrero no existen o no se ven.
+   * @throws PeriodoCerradoEnGanaderia si el traslado es entre fincas y su fecha cae dentro del cierre de Ganadería.
    * @throws TrasladoInvalido, TrasladoSinAnimales, AnimalesDeVariasFincas, AnimalDadoDeBaja, FechaFutura,
    *   FechaAnteriorALaVigente, ParcelaDeOtraLocalidad, ParcelaInactiva, LoteCerrado o CambioSinEfecto si no cumple.
    */
   ejecutar(operador: Operador, solicitud: SolicitudDeTraslado): Promise<ResultadoDeTraslado> {
-    const { unidadDeTrabajo, consultas } = this.dependencias;
+    const { unidadDeTrabajo, consultas, cierre } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
       const preparado = await this.preparar.ejecutar(operador, solicitud);
+      if (preparado.clase === 'entre_fincas') await cierre.exigirAbierto(solicitud.fecha);
       const traslado = await this.registrar(operador, { solicitud, preparado });
       await this.mover(traslado, preparado, solicitud);
       await this.publicar(operador, { traslado, preparado });

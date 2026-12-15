@@ -2,6 +2,7 @@ import type { Operador } from '../../../../core/compartido/aplicacion/operador.j
 import { deCentavos } from '../../../../core/compartido/dominio/centavos.js';
 import { superaElUmbralDeBancarizacion } from '../../../dominio/aplicacion-manual.js';
 import { posfechadosDe } from '../../../dominio/pagos.js';
+import { aMoneda } from '../../../dominio/conversion-de-moneda.js';
 import { fechaMinimaDelPago, retencionPorDescontar } from '../../../dominio/registro-de-pago.js';
 import type { CargoParaPagarDto, CargosParaPagarDto } from '../../dto/cargos-para-pagar.dto.js';
 import type { FilaDeDocumento } from '../../puertos/puertos-de-consultas.js';
@@ -20,6 +21,7 @@ type Conexion = {
   delLibro: Map<string, RetencionDelLibro[]>;
   yaDescontadas: Set<string>;
   umbralCentavos: number;
+  topeCentavos: number;
   hoy: string;
 };
 
@@ -53,6 +55,20 @@ function datosDeLaRetencion(fila: FilaDeDocumento, conexion: Conexion) {
   };
 }
 
+/** El umbral es en quetzales: se compara con el total en quetzales del documento (V-12). */
+const sobreElUmbral = (documento: FilaDeDocumento['documento'], conexion: Conexion) =>
+  superaElUmbralDeBancarizacion(documento.totalEnQuetzalesCentavos, conexion.umbralCentavos);
+
+/** Lo que identifica al documento en la pantalla: su moneda con el tipo, y cómo se llama en el papel. */
+const identidadDe = ({ moneda, tipoDeCambio, tipo, serie, numero, origen }: FilaDeDocumento['documento']) => ({
+  moneda,
+  tipoDeCambio,
+  tipo,
+  serie,
+  numero,
+  origen,
+});
+
 function dtoDeCargo(fila: FilaDeDocumento, conexion: Conexion): CargoParaPagarDto {
   const { documento, libro } = fila;
   const saldos = saldosDeLaFila(fila, conexion.hoy);
@@ -60,10 +76,7 @@ function dtoDeCargo(fila: FilaDeDocumento, conexion: Conexion): CargoParaPagarDt
   return {
     id: documento.id,
     contrasenaId: fila.contrasena!.id,
-    tipo: documento.tipo,
-    serie: documento.serie,
-    numero: documento.numero,
-    origen: documento.origen,
+    ...identidadDe(documento),
     fechaDeEmision: documento.fechaEmision,
     fechaDeRecepcion: libro.fechaRecepcion,
     vencimiento: documento.vencimiento,
@@ -75,7 +88,8 @@ function dtoDeCargo(fila: FilaDeDocumento, conexion: Conexion): CargoParaPagarDt
     propuesto: disponible,
     ...datosDeLaRetencion(fila, conexion),
     tieneActivoFijo: documento.tieneActivoFijo,
-    sobreUmbralDeBancarizacion: superaElUmbralDeBancarizacion(documento.totalCentavos, conexion.umbralCentavos),
+    topeDiferencia: deCentavos(aMoneda(conexion.topeCentavos, documento)),
+    sobreUmbralDeBancarizacion: sobreElUmbral(documento, conexion),
   };
 }
 
@@ -155,6 +169,7 @@ export class ListarCargosParaPagar {
       delLibro: await retenciones.deCargos(ids),
       yaDescontadas: await pagos.conRetencionYaDescontada(ids),
       umbralCentavos: await umbral.centavos(operador),
+      topeCentavos: await this.dependencias.topeDeDiferencia.centavos(operador),
       hoy: await this.dependencias.reloj.hoy(operador),
     };
   }

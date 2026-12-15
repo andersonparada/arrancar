@@ -19,6 +19,7 @@
  * `confirmar`: el usuario confirmó expresamente, con su motivo, un registro que va contra la regla general (Libro de ventas: factura especial de una persona jurídica).
  * `pagar`: se pagó dinero de un registro (Planilla: pagos, retiros de efectivo y su liquidación); `anterior` lleva lo registrado.
  * `entregar`: quien lleva el efectivo marcó que lo entregó, con la constancia de la persona (Planilla).
+ * `dividir`: un ciclo se dividió en dos y parte de su costo pasó al nuevo; `anterior` lleva el ciclo de origen como estaba (Cultivos).
  * `crear`: se creó un registro que por su riesgo deja rastro aunque no se borre (Ventas y cobros: cobro directo, sin caja ni banco); `anterior` lleva el registro como quedó.
  */
 export type AccionAuditada =
@@ -48,6 +49,7 @@ export type AccionAuditada =
   | 'confirmar'
   | 'pagar'
   | 'entregar'
+  | 'dividir'
   | 'crear';
 
 /** Una baja (o su reversa): qué registro, qué se hizo, por qué y cómo estaba antes. */
