@@ -6,11 +6,11 @@ import { usarFormulario } from '@/modulos/core/composables/usar-formulario';
 import { apiTrabajadores, type FichaDeTrabajador } from '../../servicios/trabajadores.api';
 import { condicionVacia, datosDeCondicion, type EdicionDeCondicion } from './edicion-de-condicion';
 import {
-  conTipoDeContrato,
-  contratoDelPuesto,
+  conContratoDelPuesto,
   datosDeRelacion,
   relacionNueva,
   type EdicionDeRelacion,
+  type ModalidadTemporal,
 } from './edicion-de-relacion';
 import {
   afiliacionDelAlta,
@@ -111,10 +111,13 @@ function usarEleccionDelPuesto(
   relacion: Ref<EdicionDeRelacion>,
   enCondicion: ReturnType<typeof usarCondicionEnEdicion>,
 ) {
+  const sesion = usarSesion();
   return (puestoId: string | null): void => {
     enCondicion.elegirPuesto(puestoId);
     const puesto = enCondicion.puesto.value;
-    if (puesto) relacion.value = conTipoDeContrato(relacion.value, contratoDelPuesto(puesto));
+    if (!puesto) return;
+    const modalidad = sesion.config<ModalidadTemporal>('planilla.contratos.modalidad_temporal_predeterminada', 'hecho');
+    relacion.value = conContratoDelPuesto(relacion.value, puesto, modalidad);
   };
 }
 

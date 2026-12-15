@@ -30,6 +30,9 @@ export function relacionNueva(fechaDeInicio = ''): EdicionDeRelacion {
   };
 }
 
+/** Lo que decide la empresa para el plazo de un puesto temporal (`planilla.contratos.modalidad_temporal_predeterminada`). */
+export type ModalidadTemporal = Extract<ModalidadDelPlazo, 'hecho' | 'fecha'>;
+
 /** El contrato que propone el puesto: lo permanente es indefinido y lo de temporada, a plazo fijo. */
 export const contratoDelPuesto = (puesto: Pick<Puesto, 'naturalezaDeLaLabor'>): TipoDeContrato =>
   puesto.naturalezaDeLaLabor === 'temporal' ? 'plazo_fijo' : 'indefinido';
@@ -44,6 +47,20 @@ export function conTipoDeContrato(edicion: EdicionDeRelacion, tipo: TipoDeContra
     descripcionDelHecho: aPlazo ? edicion.descripcionDelHecho : '',
     fechaDeFinEstimada: tipo === 'indefinido' ? '' : edicion.fechaDeFinEstimada,
   };
+}
+
+/**
+ * Aplica el contrato que propone el puesto: permanente es indefinido; temporal es plazo fijo con la modalidad que
+ * configura la empresa (por omisión «hecho», que no dispara la presunción de contrato indefinido).
+ */
+export function conContratoDelPuesto(
+  edicion: EdicionDeRelacion,
+  puesto: Pick<Puesto, 'naturalezaDeLaLabor'>,
+  modalidadTemporal: ModalidadTemporal,
+): EdicionDeRelacion {
+  const tipo = contratoDelPuesto(puesto);
+  const base = conTipoDeContrato({ ...edicion, modalidadDelPlazo: null }, tipo);
+  return tipo === 'plazo_fijo' ? { ...base, modalidadDelPlazo: modalidadTemporal } : base;
 }
 
 /** ¿Pide la fecha de fin estimada? Todo contrato que no es indefinido. */

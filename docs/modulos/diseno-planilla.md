@@ -3520,6 +3520,7 @@ diseño es el predeterminado). Sin migración: no hay tablas nuevas, solo lectur
   - Alta rápida: lo común del lote se escribe una vez; cada fila pide nombre, sexo y vecindad (copia la de la fila anterior). Las filas vacías no se mandan, con dos o más personas se confirma con resumen, y la clave de idempotencia se renueva solo al empezar otro lote. El resultado marca «Posible duplicado» y «Datos incompletos».
   - La ficha muestra relaciones y condiciones; terminar, anular la terminación, reingresar, nueva condición, corregir y eliminar piden confirmación o ventana y muestran el mensaje del servidor si no se puede.
   - Los avisos de la condición salen como avisos emergentes.
+  - Al elegir un puesto temporal, el formulario propone plazo fijo con la modalidad de `planilla.contratos.modalidad_temporal_predeterminada` (ahora `publica: true`, `hecho` por omisión), igual que el alta rápida en el servidor.
 - **Pendiente**:
   - Antigüedad: la propone el servidor y no hay campo para cambiarla en pantalla.
   - Catálogo de conceptos en condiciones limitado a ingresos sin especie (descuentos, ISR y especie).
