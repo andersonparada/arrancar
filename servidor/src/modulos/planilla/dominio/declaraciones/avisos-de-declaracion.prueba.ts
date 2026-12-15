@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   avisoDeIgssPendiente,
+  avisoDeIsrConDiferencia,
   avisoDeIsrPendiente,
   avisosDelResumen,
   mesAnteriorA,
@@ -42,11 +43,11 @@ describe('la declaración del IGSS pendiente', () => {
     expect(avisoDeIgssPendiente(base)).toEqual({ codigo: 'declaracion_igss_pendiente', detalle: '2026-02-01' });
     expect(avisoDeIgssPendiente({ ...base, estado: 'preparada' })).not.toBeNull();
     expect(avisoDeIgssPendiente({ ...base, estado: 'anulada' })).not.toBeNull();
+    expect(avisoDeIgssPendiente({ ...base, estado: 'presentada' })).not.toBeNull();
   });
 
-  it('no avisa antes del día, con el mes presentado o pagado, ni si no había nada que declarar', () => {
+  it('no avisa antes del día, con el mes pagado, ni si no había nada que declarar', () => {
     expect(avisoDeIgssPendiente({ ...base, hoy: '2026-03-14' })).toBeNull();
-    expect(avisoDeIgssPendiente({ ...base, estado: 'presentada' })).toBeNull();
     expect(avisoDeIgssPendiente({ ...base, estado: 'pagada' })).toBeNull();
     expect(avisoDeIgssPendiente({ ...base, trabajadoresDelMesAnterior: 0 })).toBeNull();
   });
@@ -63,5 +64,17 @@ describe('el ISR retenido pendiente', () => {
     expect(avisoDeIsrPendiente({ ...base, retenidoCentavos: 0 })).toBeNull();
     expect(avisoDeIsrPendiente({ ...base, conPago: true })).toBeNull();
     expect(avisoDeIsrPendiente({ ...base, hoy: '2026-03-04' })).toBeNull();
+  });
+});
+
+describe('el ISR pagado que ya no coincide', () => {
+  it('avisa cuando lo retenido del mes cambió después de pagarlo, en más o en menos', () => {
+    const base = { mes: '2026-02-01', retenidoCentavos: 40000, pagadoCentavos: 40000 };
+    expect(avisoDeIsrConDiferencia(base)).toBeNull();
+    expect(avisoDeIsrConDiferencia({ ...base, retenidoCentavos: 45000 })).toEqual({
+      codigo: 'isr_retenido_con_diferencia',
+      detalle: '2026-02-01',
+    });
+    expect(avisoDeIsrConDiferencia({ ...base, retenidoCentavos: 0 })).not.toBeNull();
   });
 });

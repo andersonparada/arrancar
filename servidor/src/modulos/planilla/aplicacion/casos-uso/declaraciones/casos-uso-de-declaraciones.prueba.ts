@@ -4,6 +4,7 @@ import { MarcarPresentada } from './marcar-presentada.js';
 import { PagarDeclaracion } from './pagar-declaracion.js';
 import { AnularDeclaracion } from './anular-declaracion.js';
 import { ConsultarAvisosDeDeclaraciones } from './consultas-de-declaraciones.js';
+import { ConsultarIsrDelMes, PagarIsrRetenido } from './isr-retenido.js';
 import { entornoDeDeclaraciones, operador, vista, type OpcionesDelEntorno } from './dobles-de-declaraciones.soporte.js';
 
 const MES = '2026-03-01';
@@ -178,5 +179,47 @@ describe('los avisos de lo pendiente', () => {
   it('antes del día no avisa y sin retención ni trabajadores tampoco', async () => {
     expect(await avisos({ hoy: '2026-04-03' })).toEqual([]);
     expect(await avisos({ hoy: '2026-04-20', isrCentavos: 0, resumen: { trabajadores: 0 } })).toEqual([]);
+  });
+});
+
+describe('el ISR retenido según el mes de retención de la empresa', () => {
+  const delMes = (opciones: OpcionesDelEntorno) =>
+    new ConsultarIsrDelMes(entornoDeDeclaraciones(opciones).dependencias).ejecutar(operador, { mes: MES, vista });
+
+  it('cuenta por devengo o por pago, según la configuración', async () => {
+    const montos = { isrCentavos: 40000, isrPorPagoCentavos: 25000 };
+
+    expect((await delMes({ ...montos, mesDeRetencionDelIsr: 'devengo' })).retenido).toBe('400.00');
+    expect((await delMes({ ...montos, mesDeRetencionDelIsr: 'pago' })).retenido).toBe('250.00');
+  });
+
+  it('paga el monto del criterio configurado', async () => {
+    const { dependencias } = entornoDeDeclaraciones({
+      isrCentavos: 40000,
+      isrPorPagoCentavos: 25000,
+      mesDeRetencionDelIsr: 'pago',
+    });
+    const pago = await new PagarIsrRetenido(dependencias).ejecutar(operador, {
+      solicitud: { mes: MES, ...cuenta },
+      vista,
+    });
+
+    expect(pago.monto).toBe('250.00');
+  });
+});
+
+describe('el ISR pagado que cambió después', () => {
+  it('avisa en el mes y en los avisos generales cuando lo retenido ya no es lo pagado', async () => {
+    const opciones: OpcionesDelEntorno = { hoy: '2026-04-03' };
+    const { dependencias } = entornoDeDeclaraciones(opciones);
+    await new PagarIsrRetenido(dependencias).ejecutar(operador, { solicitud: { mes: MES, ...cuenta }, vista });
+    const igual = await new ConsultarIsrDelMes(dependencias).ejecutar(operador, { mes: MES, vista });
+    opciones.isrCentavos = 65000;
+    const distinto = await new ConsultarIsrDelMes(dependencias).ejecutar(operador, { mes: MES, vista });
+    const generales = await new ConsultarAvisosDeDeclaraciones(dependencias).ejecutar(operador);
+
+    expect(igual.avisos).toEqual([]);
+    expect(distinto.avisos).toEqual([{ codigo: 'isr_retenido_con_diferencia', detalle: MES }]);
+    expect(generales.map(({ codigo }) => codigo)).toContain('isr_retenido_con_diferencia');
   });
 });

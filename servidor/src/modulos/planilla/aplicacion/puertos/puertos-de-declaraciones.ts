@@ -56,12 +56,15 @@ export interface RepositorioDePagosDeIsr {
   delMovimiento(movimientoId: string): Promise<PagoDeIsrRetenido[]>;
 }
 
+/** El criterio del mes al que pertenece el ISR retenido de una planilla. */
+export type MesDeRetencionDelIsr = 'devengo' | 'pago';
+
 /** Lo que los casos de uso preguntan de las planillas de la empresa entera, sin limitar por alcance. */
 export interface ConsultasDeDeclaraciones {
   /** Lo que suman los recibos que cotizan de las planillas aprobadas del mes (`planilla.resumen_para_declarar`). */
   resumenDelMes(mes: string): Promise<ResumenDelMes>;
-  /** El ISR retenido del mes en centavos (`planilla.isr_retenido_del_mes`). */
-  isrRetenidoDelMes(mes: string): Promise<number>;
+  /** El ISR retenido del mes en centavos (`planilla.isr_retenido_del_mes`), contado por devengo o por pago. */
+  isrRetenidoDelMes(mes: string, por: MesDeRetencionDelIsr): Promise<number>;
   listar(filtro: { estado?: EstadoDeDeclaracion }): Promise<DeclaracionDeIgss[]>;
 }
 
@@ -71,4 +74,6 @@ export interface PoliticasDeDeclaraciones {
   diaDeAvisoDelIgss(operador: Operador): Promise<number>;
   /** Desde qué día del mes avisa el ISR retenido sin pago (`planilla.isr.dia_de_aviso`). */
   diaDeAvisoDelIsr(operador: Operador): Promise<number>;
+  /** Si el ISR retenido de una planilla cuenta en el mes de su devengo o de su pago (`planilla.isr.mes_de_retencion`). */
+  mesDeRetencionDelIsr(operador: Operador): Promise<MesDeRetencionDelIsr>;
 }

@@ -34,6 +34,9 @@ export interface OpcionesDelEntorno {
   resumen?: Partial<ResumenDelMes>;
   hoy?: string;
   isrCentavos?: number;
+  /** Lo retenido si la empresa cuenta el ISR por la fecha de pago (por omisión, lo mismo que por devengo). */
+  isrPorPagoCentavos?: number;
+  mesDeRetencionDelIsr?: 'devengo' | 'pago';
   bancosActivo?: boolean;
 }
 
@@ -106,7 +109,8 @@ export function entornoDeDeclaraciones(opciones: OpcionesDelEntorno = {}) {
     },
     consultas: {
       resumenDelMes: async () => resumen,
-      isrRetenidoDelMes: async () => opciones.isrCentavos ?? 40000,
+      isrRetenidoDelMes: async (_: string, por: string) =>
+        (por === 'pago' ? opciones.isrPorPagoCentavos : undefined) ?? opciones.isrCentavos ?? 40000,
       listar: async () => [...guardadas.values()],
     },
     bancos: {
@@ -121,7 +125,11 @@ export function entornoDeDeclaraciones(opciones: OpcionesDelEntorno = {}) {
         return { forma: 'inverso', fechaDelInverso: null };
       },
     },
-    politicas: { diaDeAvisoDelIgss: async () => 15, diaDeAvisoDelIsr: async () => 5 },
+    politicas: {
+      diaDeAvisoDelIgss: async () => 15,
+      diaDeAvisoDelIsr: async () => 5,
+      mesDeRetencionDelIsr: async () => opciones.mesDeRetencionDelIsr ?? 'devengo',
+    },
   };
   return { dependencias: dependencias as unknown as DependenciasDeDeclaraciones, anotaciones, resumen };
 }

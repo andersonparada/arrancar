@@ -204,6 +204,13 @@
       "when": 1797352112502,
       "tag": "0028_funciones_de_declaraciones",
       "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1797355742892,
+      "tag": "0029_mes_de_retencion_del_isr",
+      "breakpoints": true
     }
   ]
 }

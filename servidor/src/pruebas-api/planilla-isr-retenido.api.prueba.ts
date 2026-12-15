@@ -77,8 +77,8 @@ describe('el ISR retenido del mes', () => {
     const sin = await sinMontos.get(`${RUTA_DEL_ISR}/del-mes?mes=${MES}`);
     const otroMes = await pagador.get(`${RUTA_DEL_ISR}/del-mes?mes=2026-01-01`);
 
-    expect(conMontos.cuerpo).toEqual({ mes: MES, retenido: '400.00', pago: null });
-    expect(sin.cuerpo).toEqual({ mes: MES, retenido: null, pago: null });
+    expect(conMontos.cuerpo).toEqual({ mes: MES, retenido: '400.00', pago: null, avisos: [] });
+    expect(sin.cuerpo).toEqual({ mes: MES, retenido: null, pago: null, avisos: [] });
     expect(otroMes.cuerpo.retenido).toBe('0.00');
   });
 });

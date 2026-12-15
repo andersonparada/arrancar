@@ -2,7 +2,10 @@ import { desc, eq } from 'drizzle-orm';
 import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import { sql } from 'drizzle-orm';
-import type { ConsultasDeDeclaraciones } from '../../aplicacion/puertos/puertos-de-declaraciones.js';
+import type {
+  ConsultasDeDeclaraciones,
+  MesDeRetencionDelIsr,
+} from '../../aplicacion/puertos/puertos-de-declaraciones.js';
 import type {
   DeclaracionDeIgss,
   EstadoDeDeclaracion,
@@ -48,9 +51,9 @@ export class ConsultasDeDeclaracionesDrizzle implements ConsultasDeDeclaraciones
     };
   }
 
-  async isrRetenidoDelMes(mes: string): Promise<number> {
+  async isrRetenidoDelMes(mes: string, por: MesDeRetencionDelIsr): Promise<number> {
     const respuesta = await transaccionEnCurso().execute<{ total: string }>(
-      sql`select planilla.isr_retenido_del_mes(${mes}::date) as total`,
+      sql`select planilla.isr_retenido_del_mes(${mes}::date, ${por}::text) as total`,
     );
     return aCentavos(String(respuesta.rows[0]?.total ?? '0'));
   }

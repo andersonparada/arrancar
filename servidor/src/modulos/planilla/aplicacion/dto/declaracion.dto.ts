@@ -53,6 +53,8 @@ export interface IsrDelMesDto {
   mes: string;
   retenido: string | null;
   pago: PagoDeIsrDto | null;
+  /** `isr_retenido_con_diferencia` si lo pagado ya no es lo retenido. */
+  avisos: AvisoDeDeclaracion[];
 }
 
 const texto = (centavos: number, vista: VistaDeMontos): string | null =>

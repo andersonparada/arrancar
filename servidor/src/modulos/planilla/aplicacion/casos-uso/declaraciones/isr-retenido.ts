@@ -9,6 +9,7 @@ import {
   IsrYaPagado,
   PagoDeIsrYaAnulado,
 } from '../../../dominio/declaraciones/errores-de-declaracion.js';
+import { avisoDeIsrConDiferencia } from '../../../dominio/declaraciones/avisos-de-declaracion.js';
 import { exigirMesDeDeclaracion, exigirMesYaEmpezado } from '../../../dominio/declaraciones/reglas-de-declaracion.js';
 import { exigirMotivoDePago } from '../../../dominio/pagos/reglas-de-pago.js';
 import { proyectarPagoDeIsr, type IsrDelMesDto, type PagoDeIsrDto } from '../../dto/declaracion.dto.js';
@@ -46,20 +47,26 @@ function datosDelEvento(operador: Operador, pago: PagoDeIsrRetenido): DatosDelPa
 /** El ISR retenido de un mes (de las planillas aprobadas) y su pago, si ya se hizo. */
 export class ConsultarIsrDelMes {
   constructor(
-    private readonly dependencias: Pick<DependenciasDeDeclaraciones, 'unidadDeTrabajo' | 'consultas' | 'pagosDeIsr'>,
+    private readonly dependencias: Pick<
+      DependenciasDeDeclaraciones,
+      'unidadDeTrabajo' | 'consultas' | 'pagosDeIsr' | 'politicas'
+    >,
   ) {}
 
   /** @throws MesDeDeclaracionInvalido */
   ejecutar(operador: Operador, datos: { mes: string; vista: VistaDeMontos }): Promise<IsrDelMesDto> {
     const mes = exigirMesDeDeclaracion(datos.mes);
-    const { unidadDeTrabajo, consultas, pagosDeIsr } = this.dependencias;
+    const { unidadDeTrabajo, consultas, pagosDeIsr, politicas } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
-      const retenido = await consultas.isrRetenidoDelMes(mes);
+      const retenido = await consultas.isrRetenidoDelMes(mes, await politicas.mesDeRetencionDelIsr(operador));
       const pago = await pagosDeIsr.vigenteDelMes(mes);
+      const aviso =
+        pago && avisoDeIsrConDiferencia({ mes, retenidoCentavos: retenido, pagadoCentavos: pago.montoCentavos });
       return {
         mes,
         retenido: datos.vista.verMontos ? deCentavos(retenido) : null,
         pago: pago ? proyectarPagoDeIsr(pago, datos) : null,
+        avisos: aviso ? [aviso] : [],
       };
     });
   }
@@ -100,11 +107,16 @@ export class PagarIsrRetenido {
       await exigirBancos(this.dependencias.bancos, operador);
       exigirMesYaEmpezado(mes, await this.dependencias.reloj.hoy(operador));
       if (await this.dependencias.pagosDeIsr.vigenteDelMes(mes)) throw new IsrYaPagado();
-      const montoCentavos = await this.dependencias.consultas.isrRetenidoDelMes(mes);
+      const montoCentavos = await this.retenidoDelMes(operador, mes);
       if (montoCentavos <= 0) throw new IsrSinRetencion();
       const fecha = await fechaDeOperacion(this.dependencias, operador, solicitud.fecha);
       return this.pagar(operador, { solicitud: { ...solicitud, mes }, montoCentavos, fecha, vista });
     });
+  }
+
+  private async retenidoDelMes(operador: Operador, mes: string): Promise<number> {
+    const { consultas, politicas } = this.dependencias;
+    return consultas.isrRetenidoDelMes(mes, await politicas.mesDeRetencionDelIsr(operador));
   }
 
   private async pagar(

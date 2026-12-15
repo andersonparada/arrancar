@@ -36,7 +36,8 @@ export function yaCorrespondeAvisar(hoy: string, diaDeAviso: number): boolean {
 
 /**
  * El aviso de la declaración del IGSS del mes anterior: desde el día configurado (el plazo legal es el 20), si había
- * algo que declarar y la declaración no está presentada ni pagada.
+ * algo que declarar y la declaración no está pagada: el plazo legal es para pagar las cuotas, así que presentada sin pagar
+ * también avisa.
  */
 export function avisoDeIgssPendiente(datos: {
   hoy: string;
@@ -46,7 +47,7 @@ export function avisoDeIgssPendiente(datos: {
 }): AvisoDeDeclaracion | null {
   const { hoy, diaDeAviso, trabajadoresDelMesAnterior, estado } = datos;
   if (trabajadoresDelMesAnterior === 0 || !yaCorrespondeAvisar(hoy, diaDeAviso)) return null;
-  if (estado === 'presentada' || estado === 'pagada') return null;
+  if (estado === 'pagada') return null;
   return { codigo: 'declaracion_igss_pendiente', detalle: mesAnteriorA(hoy) };
 }
 
@@ -63,4 +64,17 @@ export function avisoDeIsrPendiente(datos: {
   const { hoy, diaDeAviso, retenidoCentavos, conPago } = datos;
   if (retenidoCentavos <= 0 || conPago || !yaCorrespondeAvisar(hoy, diaDeAviso)) return null;
   return { codigo: 'isr_retenido_pendiente', detalle: mesAnteriorA(hoy) };
+}
+
+/**
+ * El aviso de un mes con ISR ya pagado cuyo retenido cambió después (se aprobó o anuló una planilla devengada o pagada en
+ * ese mes): lo pagado a la SAT ya no es lo retenido. Se corrige anulando el pago y pagando el total vigente.
+ */
+export function avisoDeIsrConDiferencia(datos: {
+  mes: string;
+  retenidoCentavos: number;
+  pagadoCentavos: number;
+}): AvisoDeDeclaracion | null {
+  if (datos.retenidoCentavos === datos.pagadoCentavos) return null;
+  return { codigo: 'isr_retenido_con_diferencia', detalle: datos.mes };
 }

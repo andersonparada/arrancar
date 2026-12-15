@@ -24,4 +24,14 @@ export const configuracionDeDeclaraciones: DefinicionConfiguracion[] = [
     niveles: ['empresa', 'instalacion'],
     publica: false,
   }),
+  definirConfiguracion({
+    clave: 'planilla.isr.mes_de_retencion',
+    descripcion:
+      'A qué mes pertenece el ISR retenido de una planilla: el de su fecha de devengo (`devengo`) o el de su fecha de pago (`pago`). Pendiente de confirmar con el contador; cambia qué monto se paga a la SAT en cada mes.',
+    esquema: z.enum(['devengo', 'pago']),
+    predeterminado: 'devengo',
+    niveles: ['empresa', 'instalacion'],
+    publica: false,
+    auditada: true,
+  }),
 ];
