@@ -36,4 +36,16 @@ describe('textos', () => {
     expect(textoDeAvisoDeRecibo('algo_nuevo')).toBe('algo nuevo');
     expect(recibosPorRevisar([recibo('1', 'Ana', ['algo_nuevo']), recibo('2', 'Beto', ['sin_igss'])])).toBe(1);
   });
+
+  it('la suspensión sin cobertura del IGSS dice que se paga, no que se descuenta', () => {
+    const texto = textoDeAvisoDeRecibo('suspension_sin_cobertura_igss');
+    expect(texto).toContain('debe pagar');
+    expect(texto).not.toContain('descuenta');
+  });
+
+  it('los avisos de mínimo y de DPI no mandan escribir el motivo si la empresa no lo exige', () => {
+    for (const codigo of ['salario_bajo_el_minimo', 'dias_sin_dpi_excedidos']) {
+      expect(textoDeAvisoDeRecibo(codigo)).toContain('solo si la empresa lo exige');
+    }
+  });
 });

@@ -1,5 +1,7 @@
 import type { DatosDeNovedad, Novedad } from '../../servicios/novedades.api';
 import type { Trabajador } from '../../servicios/trabajadores.api';
+import { cobraPorDia, pincelAplica } from './cobro-por-dia';
+import { extrasYaRegistrados } from './extras-registrados';
 import {
   novedadesDeUnaPersona,
   SIN_EXTRAS,
@@ -16,6 +18,10 @@ export interface FilaDeAsistencia {
   extras: ExtrasDelDia;
   /** Lo que ya está registrado ese día: la fila no se puede marcar otra vez. */
   yaRegistrado: Marca | null;
+  /** Cobra por jornal, destajo o mixto: solo a esas personas se les anota el día; a las de sueldo, solo la falta. */
+  cobraPorDia: boolean;
+  /** Las horas extra y unidades que ya tiene anotadas ese día. */
+  extrasRegistrados: ExtrasDelDia;
 }
 
 export interface FiltroDeCuadrilla {
@@ -37,6 +43,7 @@ export function filasDeAsistencia(
   filtro: FiltroDeCuadrilla,
 ): FilaDeAsistencia[] {
   const yaMarcadas = new Map<string, Marca>();
+  const extrasPorPersona = extrasYaRegistrados(datos.registradas);
   for (const novedad of datos.registradas) {
     const marca = marcaDeLaNovedad(novedad);
     if (marca) yaMarcadas.set(novedad.trabajadorId, marca);
@@ -51,12 +58,17 @@ export function filasDeAsistencia(
       marca: null,
       extras: { ...SIN_EXTRAS },
       yaRegistrado: yaMarcadas.get(t.id) ?? null,
+      cobraPorDia: cobraPorDia(t),
+      extrasRegistrados: extrasPorPersona[t.id] ?? { ...SIN_EXTRAS },
     }));
 }
 
-/** Marca a todas las personas que todavía no tienen registro ese día (el caso común: vino toda la cuadrilla). */
+/**
+ * Marca a las personas que todavía no tienen registro ese día (el caso común: vino toda la cuadrilla). A quien tiene
+ * sueldo no se le pone día: ya se le paga por el período.
+ */
 export function marcarATodas(filas: FilaDeAsistencia[], marca: Marca): void {
-  for (const fila of filas) if (!fila.yaRegistrado) fila.marca = marca;
+  for (const fila of filas) if (!fila.yaRegistrado && pincelAplica(marca, fila.cobraPorDia)) fila.marca = marca;
 }
 
 /** Las filas que llevan algo por mandar. */
@@ -69,7 +81,12 @@ export function novedadesDeAsistencia(
 ): DatosDeNovedad[] {
   return filasConCambios(filas).flatMap((fila) =>
     novedadesDeUnaPersona(
-      { trabajadorId: fila.trabajadorId, fecha: captura.fecha, marca: fila.marca, extras: fila.extras },
+      {
+        trabajadorId: fila.trabajadorId,
+        fecha: captura.fecha,
+        marca: fila.marca && pincelAplica(fila.marca, fila.cobraPorDia) ? fila.marca : null,
+        extras: fila.extras,
+      },
       captura.conceptos,
     ),
   );
@@ -89,5 +106,6 @@ export function resumenDeAsistencia(filas: FilaDeAsistencia[]): string {
     .join(', ');
 }
 
-/** Las personas sin marca ni registro: a quienes aún no se les anotó nada ese día. */
-export const sinMarcar = (filas: FilaDeAsistencia[]): number => filas.filter((f) => !f.marca && !f.yaRegistrado).length;
+/** Las personas que cobran por día y no tienen marca ni registro: a quienes aún no se les anotó nada ese día. */
+export const sinMarcar = (filas: FilaDeAsistencia[]): number =>
+  filas.filter((f) => f.cobraPorDia && !f.marca && !f.yaRegistrado).length;

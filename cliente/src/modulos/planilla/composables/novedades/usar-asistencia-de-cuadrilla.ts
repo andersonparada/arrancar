@@ -16,6 +16,7 @@ import {
   sinMarcar,
   type FilaDeAsistencia,
 } from './edicion-de-asistencia';
+import { usarClaveDeEnvio } from './clave-de-envio';
 import { problemasDeLaCaptura, type Marca } from './novedades-de-captura';
 import { usarConceptosDeCaptura } from './usar-conceptos-de-captura';
 
@@ -80,6 +81,7 @@ function usarEnvioDeAsistencia(
   const avisos = usarAvisos();
   const { enviando, enviar } = usarFormulario();
   const { filas, fecha } = dia;
+  const claves = usarClaveDeEnvio();
   const novedades = computed(() =>
     novedadesDeAsistencia(filas.value, { fecha: fecha.value, conceptos: conceptos.elegidos.value }),
   );
@@ -89,7 +91,10 @@ function usarEnvioDeAsistencia(
     if (!novedades.value.length || problemas.value.length) return;
     const mensaje = `Se anota la asistencia del ${fecha.value}: ${resumenDeAsistencia(filas.value)}.`;
     const aceptado = await avisos.confirmar({ titulo: 'Guardar la asistencia', mensaje, textoConfirmar: 'Guardar' });
-    if (!aceptado || !(await enviar(() => apiNovedades.registrarDeCampo(novedades.value)))) return;
+    if (!aceptado) return;
+    const clave = claves.para(novedades.value);
+    if (!(await enviar(() => apiNovedades.registrarDeCampo(novedades.value, clave)))) return;
+    claves.olvidar();
     avisos.exito('Asistencia guardada.');
     await dia.recargarElDia();
   }

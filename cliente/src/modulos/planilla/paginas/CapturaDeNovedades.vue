@@ -67,6 +67,7 @@ const enBorrador = computed(() => planilla.value?.estado === 'borrador');
         :dias="grilla.dias.value"
         :celdas="celdas"
         :ya-registradas="grilla.yaRegistradas.value"
+        :extras-registrados="grilla.extrasRegistrados.value"
         @marcar="grilla.marcar"
       />
       <ul

@@ -10,6 +10,7 @@ import type {
   FiltroDeTrabajadores,
   PersonaParaDuplicados,
 } from '../../aplicacion/puertos/consultas-de-trabajadores.js';
+import type { TipoDePago } from '../../dominio/datos-de-puesto.js';
 import { condicionesConConceptos } from './condiciones-con-conceptos.drizzle.js';
 import { condiciones } from './condiciones.tablas.js';
 import { derivadosDeRelaciones } from './derivados-de-relaciones.drizzle.js';
@@ -105,9 +106,33 @@ export class ConsultasDeTrabajadoresDrizzle implements ConsultasDeTrabajadores {
     return resultado.rows[0]?.respuesta ?? [];
   }
 
+  /** El tipo de pago de la condición que rige hoy a la persona, o `null` si no tiene relación vigente. */
+  private tipoDePagoDeHoy() {
+    const subconsulta = transaccionEnCurso()
+      .select({ tipoDePago: condiciones.tipoDePago })
+      .from(condiciones)
+      .innerJoin(relacionesLaborales, eq(condiciones.relacionId, relacionesLaborales.id))
+      .where(
+        and(
+          eq(relacionesLaborales.trabajadorId, trabajadores.id),
+          lte(relacionesLaborales.fechaDeInicio, sql`current_date`),
+          or(isNull(relacionesLaborales.fechaDeFin), sql`${relacionesLaborales.fechaDeFin} >= current_date`),
+          lte(condiciones.vigenteDesde, sql`current_date`),
+          or(isNull(condiciones.vigenteHasta), sql`${condiciones.vigenteHasta} >= current_date`),
+        ),
+      )
+      .limit(1);
+    return sql<TipoDePago | null>`(${subconsulta})`.as('tipo_de_pago_actual');
+  }
+
   private consulta() {
     return transaccionEnCurso()
-      .select({ ...getTableColumns(trabajadores), nombre: terceros.nombreMostrar, dpi: terceros.dpi })
+      .select({
+        ...getTableColumns(trabajadores),
+        nombre: terceros.nombreMostrar,
+        dpi: terceros.dpi,
+        tipoDePagoActual: this.tipoDePagoDeHoy(),
+      })
       .from(trabajadores)
       .innerJoin(terceros, eq(trabajadores.terceroId, terceros.id));
   }

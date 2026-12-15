@@ -1,17 +1,22 @@
 <script setup lang="ts">
+import { computed } from 'vue';
 import { Lock } from 'lucide-vue-next';
+import { marcasQueAplican } from '../../composables/novedades/cobro-por-dia';
+import { textoDeExtrasRegistrados } from '../../composables/novedades/extras-registrados';
 import type { FilaDeAsistencia } from '../../composables/novedades/edicion-de-asistencia';
 import { NOMBRES_DE_MARCA, type Marca } from '../../composables/novedades/novedades-de-captura';
 
 /** Una persona de la cuadrilla: tres botones grandes (día, medio día, faltó) y, aparte, horas extra y unidades. */
 const fila = defineModel<FilaDeAsistencia>({ required: true });
 
-const MARCAS: Marca[] = ['dia', 'medio', 'ausencia'];
 const ESTILOS: Record<Marca, string> = {
   dia: 'bg-campo-700 text-white ring-campo-700',
   medio: 'bg-campo-200 text-campo-900 ring-campo-300 dark:bg-campo-800 dark:text-campo-100 dark:ring-campo-600',
   ausencia: 'bg-red-700 text-white ring-red-700',
 };
+
+const marcas = computed<Marca[]>(() => marcasQueAplican(fila.value.cobraPorDia));
+const anotados = computed(() => textoDeExtrasRegistrados(fila.value.extrasRegistrados));
 
 /** Tocar la marca elegida la quita: así se corrige un toque equivocado sin otro botón. */
 function elegir(marca: Marca): void {
@@ -31,10 +36,19 @@ function elegir(marca: Marca): void {
         Ya anotado: {{ NOMBRES_DE_MARCA[fila.yaRegistrado].toLowerCase() }}
       </span>
     </div>
+    <p v-if="anotados" class="mb-2 text-xs text-tierra-600 dark:text-tierra-300">Ya anotado hoy: {{ anotados }}.</p>
+    <p v-if="!fila.cobraPorDia && !fila.yaRegistrado" class="mb-2 text-xs text-tierra-600 dark:text-tierra-300">
+      Tiene sueldo: ya se le pagan sus días. Marque solo si faltó.
+    </p>
     <div v-if="!fila.yaRegistrado" class="space-y-2">
-      <div class="grid grid-cols-3 gap-2" role="group" :aria-label="`Asistencia de ${fila.nombre}`">
+      <div
+        class="grid gap-2"
+        :class="marcas.length === 1 ? 'grid-cols-1' : 'grid-cols-3'"
+        role="group"
+        :aria-label="`Asistencia de ${fila.nombre}`"
+      >
         <button
-          v-for="marca in MARCAS"
+          v-for="marca in marcas"
           :key="marca"
           type="button"
           class="min-h-12 rounded-xl px-2 text-sm font-medium ring-1 ring-tierra-300 focus-visible:ring-2 focus-visible:ring-campo-500 focus-visible:outline-none dark:ring-tierra-600"

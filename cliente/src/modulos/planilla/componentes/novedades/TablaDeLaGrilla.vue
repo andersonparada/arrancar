@@ -15,18 +15,22 @@ import {
   type ExtrasDelDia,
   type Marca,
 } from '../../composables/novedades/novedades-de-captura';
+import { cobraPorDia } from '../../composables/novedades/cobro-por-dia';
 import { celdaSiguiente, pincelDeLaTecla } from '../../composables/novedades/teclas-de-la-grilla';
 import type { Trabajador } from '../../servicios/trabajadores.api';
 
 /**
  * La grilla: una fila por persona y una columna por día. Un toque marca la celda con el pincel elegido; con el teclado,
- * las flechas se mueven y 1, 2, F y Supr marcan. Lo ya registrado se ve en gris con candado y no se toca aquí.
+ * las flechas se mueven y 1, 2, F y Supr marcan. Lo ya registrado se ve en gris con candado y no se toca aquí. A quien
+ * tiene sueldo solo se le marca la falta (sus días ya se pagan por el período); las horas extra y unidades ya anotadas
+ * se ven bajo su casilla.
  */
 const props = defineProps<{
   personas: Trabajador[];
   dias: string[];
   celdas: Celdas;
   yaRegistradas: Celdas;
+  extrasRegistrados: Record<string, ExtrasDelDia>;
 }>();
 const extras = defineModel<Record<string, ExtrasDelDia>>('extras', { required: true });
 const emit = defineEmits<{ marcar: [clave: string, pincel?: Pincel] }>();
@@ -105,6 +109,9 @@ function alPulsarUnaTecla(evento: KeyboardEvent, posicion: { fila: number; colum
         >
           <th scope="row" class="sticky left-0 z-10 bg-white p-2 text-left font-medium dark:bg-tierra-900">
             <span class="block max-w-44 truncate">{{ persona.nombre }}</span>
+            <span v-if="!cobraPorDia(persona)" class="block text-xs font-normal text-tierra-600 dark:text-tierra-300">
+              Con sueldo: solo faltas
+            </span>
           </th>
           <td v-for="(dia, columna) in dias" :key="dia" class="p-0.5 text-center">
             <button
@@ -140,6 +147,12 @@ function alPulsarUnaTecla(evento: KeyboardEvent, posicion: { fila: number; colum
               :aria-label="`Horas extra de ${persona.nombre}`"
               @input="escribir(persona.id, 'horas', ($event.target as HTMLInputElement).value)"
             />
+            <span
+              v-if="extrasRegistrados[persona.id]?.horas"
+              class="block text-xs text-tierra-600 dark:text-tierra-300"
+            >
+              Ya: {{ extrasRegistrados[persona.id]?.horas }}
+            </span>
           </td>
           <td class="p-1">
             <input
@@ -149,6 +162,12 @@ function alPulsarUnaTecla(evento: KeyboardEvent, posicion: { fila: number; colum
               :aria-label="`Unidades de ${persona.nombre}`"
               @input="escribir(persona.id, 'unidades', ($event.target as HTMLInputElement).value)"
             />
+            <span
+              v-if="extrasRegistrados[persona.id]?.unidades"
+              class="block text-xs text-tierra-600 dark:text-tierra-300"
+            >
+              Ya: {{ extrasRegistrados[persona.id]?.unidades }}
+            </span>
           </td>
         </tr>
       </tbody>

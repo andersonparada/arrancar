@@ -3536,7 +3536,7 @@ diseño es el predeterminado). Sin migración: no hay tablas nuevas, solo lectur
 
 ## 28. PL-6c programado (2026-12-14)
 
-Solo cliente; no cambia el servidor ni agrega migraciones. Todo depende de lo que ya devuelven las rutas de PL-4 y PL-6.
+Casi todo es cliente y depende de lo que ya devuelven las rutas de PL-4 y PL-6; la revisión de Opus (2026-12-14) pidió además tres cambios pequeños del servidor, sin migraciones (ver «Correcciones de la revisión»).
 
 - **Rutas**: `/planilla/planillas` (lista), `/planilla/planillas/:id` (ficha), `/planilla/planillas/:id/novedades` (grilla) y `/planilla/asistencia` («Asistencia de la cuadrilla»). Las dos primeras y la última están en el menú de Operación; la grilla se abre desde la ficha. Operación no lleva Excel.
 - **Lista**: tarjetas con número, tipo, grupo, período, fecha de pago, estado y (con `montos.ver`) el neto; filtros por grupo, estado y año (selectores por nombre); aviso con atajo «Ver solo esas» cuando hay planillas calculadas esperando aprobación. «Nueva planilla» pide el grupo y trae del servidor el período que sigue (con fecha de pago y mes del IGSS); si solo hay un grupo queda elegido.
@@ -3548,8 +3548,15 @@ Solo cliente; no cambia el servidor ni agrega migraciones. Todo depende de lo qu
 - **Lógica pura con pruebas** (`*.prueba.ts`): acciones por estado, planilla nueva, motivos de aprobación y anulación, costo, avisos por código, filtros, ajuste de línea, buscador de recibos, cambios de la ficha, pestañas, detalles, texto de novedades, captura (día, horas, unidades, conceptos), grilla (días del período, pincel, ya registradas), teclas de la grilla y asistencia.
 - **Decisiones**: los nombres de grupo, concepto y persona son ayuda de lectura (sin permiso para verlos, la pantalla sigue y muestra el código); el filtro de conceptos por forma de cálculo es solo una ayuda, el servidor decide si sirve; las acciones nunca adivinan reglas de negocio, solo el estado y los permisos.
 
+**Correcciones de la revisión de Opus (2026-12-14)**
+- **Días solo a quien cobra por día**: `GET trabajadores` suma `tipoDePagoActual` (tipo de pago de la condición que rige hoy; no se escribe) y `POST novedades` (de la planilla y del campo) rechaza `dias` a una persona con sueldo (`dias_no_aplican_al_sueldo`), porque el motor ya le paga sus días por el período y se los pagaría dos veces (§3.8: `dias` son los días laborados de un jornalero). En la grilla y en la asistencia, a quien tiene sueldo o no tiene tipo de pago conocido solo se le ofrece «Faltó» y los extras; «Todas vinieron el día completo» no lo marca y no cuenta como «por marcar». Quien no tiene tipo de pago no se adivina: el servidor decide.
+- **Motivos de aprobación según la política**: `GET planillas/:id/cambios-desde-la-ultima` suma `exigeMotivoBajoMinimo` y `exigeMotivoSinDocumento` (de `planilla.aprobacion.exigir_motivo_*`); la ventana de aprobación pide el motivo solo si hay recibos con el aviso **y** la empresa lo exige. Los textos de los avisos ya no mandan escribir el motivo: dicen que se pedirá solo si la empresa lo exige.
+- **Idempotencia del celular**: `POST novedades/campo` acepta `claveDeIdempotencia` (uuid, opcional; operación `novedades_de_campo` por usuario). La asistencia manda una clave por contenido: un reintento idéntico la reutiliza y no duplica horas ni unidades; si cambia algo, la clave es nueva. La grilla de la planilla no la lleva: es de una planilla en borrador y un reintento se ve en lo ya registrado.
+- **Extras ya anotados**: la tarjeta de asistencia muestra «Ya anotado hoy: 2 horas extra y 3 unidades» y la grilla «Ya: N» bajo cada casilla de horas y unidades. No se bloquean (se puede anotar más ese día; el tope de jornada lo revisa el servidor).
+- Texto del aviso `suspension_sin_cobertura_igss`: dice que la empresa debe pagar una parte del salario según la escala por antigüedad (C11, §3.8, CT art. 67), no que se descuenta.
+
 **Pendientes que deja**
-- **Idempotencia de las novedades**: `POST novedades/campo` y el de la planilla no aceptan clave de idempotencia (el diseño la pedía para el celular); mientras tanto el botón se bloquea al enviar, pero un reintento tras un corte de red puede duplicar horas o unidades. Pedirlo al servidor (como el alta rápida).
+- **Idempotencia de la grilla**: el lote de la planilla (`POST planillas/:id/novedades`) no acepta clave; un reintento tras un corte se evita mirando lo ya registrado (se ve con candado). Pedirlo al servidor si hace falta.
 - **Costo por destino y localidad**: la pestaña Costo muestra el costo total; el reparto por destino y localidad (`costos_de_recibo`) no tiene ruta de lectura todavía.
 - **Pestaña Pagos y jornadas sin repartir**: PL-9c y PL-CUc las agregan a la ficha; los botones «Imprimir recibos» y reporte en la ficha, PL-7c.
 - **Asistencia por cuadrilla**: hoy se elige grupo y localidad; la cuadrilla como tal llega con PL-CUc.

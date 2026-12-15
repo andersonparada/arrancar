@@ -110,15 +110,18 @@ export function datosDePlanillaNueva(edicion: EdicionDePlanillaNueva): DatosDePl
 const LARGO_MINIMO_DEL_MOTIVO = 10;
 const LARGO_MAXIMO_DEL_MOTIVO = 300;
 
-/** Qué motivos pide aprobar según lo que la ficha de aprobación encontró. */
+/** Qué motivos pide aprobar: los que la ficha encontró y la política de la empresa exige. */
 export interface MotivosPedidos {
   bajoMinimo: boolean;
   sinDocumento: boolean;
 }
 
+const pide = (hallazgos: number | undefined, exige: boolean | undefined): boolean =>
+  (hallazgos ?? 0) > 0 && exige === true;
+
 export const motivosPedidos = (ficha: FichaDeAprobacion | null): MotivosPedidos => ({
-  bajoMinimo: (ficha?.recibosBajoElMinimo ?? 0) > 0,
-  sinDocumento: (ficha?.recibosSinDocumentoExcedido ?? 0) > 0,
+  bajoMinimo: pide(ficha?.recibosBajoElMinimo, ficha?.exigeMotivoBajoMinimo),
+  sinDocumento: pide(ficha?.recibosSinDocumentoExcedido, ficha?.exigeMotivoSinDocumento),
 });
 
 function problemaDelMotivo(texto: string): string | null {

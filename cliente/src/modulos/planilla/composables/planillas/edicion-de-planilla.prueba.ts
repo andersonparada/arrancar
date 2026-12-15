@@ -73,17 +73,20 @@ describe('planilla nueva', () => {
 });
 
 describe('aprobación', () => {
-  const ficha = (bajo: number, sinDocumento: number) => ({
+  const ficha = (bajo: number, sinDocumento: number, exige = true) => ({
     planillaId: 'p',
     desde: null,
     cambios: [],
     recibosBajoElMinimo: bajo,
     recibosSinDocumentoExcedido: sinDocumento,
+    exigeMotivoBajoMinimo: exige,
+    exigeMotivoSinDocumento: exige,
   });
 
   it('pide solo los motivos que la ficha encontró', () => {
     expect(motivosPedidos(ficha(0, 0))).toEqual({ bajoMinimo: false, sinDocumento: false });
     expect(motivosPedidos(ficha(2, 0))).toEqual({ bajoMinimo: true, sinDocumento: false });
+    expect(motivosPedidos(ficha(2, 3, false))).toEqual({ bajoMinimo: false, sinDocumento: false });
     expect(motivosPedidos(null)).toEqual({ bajoMinimo: false, sinDocumento: false });
   });
 

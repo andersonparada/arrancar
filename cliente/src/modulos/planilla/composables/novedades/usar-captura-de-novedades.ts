@@ -14,6 +14,8 @@ import {
   type Celdas,
   type Pincel,
 } from './edicion-de-novedades';
+import { avisoDeSueldo, cobraPorDia, pincelAplica } from './cobro-por-dia';
+import { extrasYaRegistrados } from './extras-registrados';
 import { problemasDeLaCaptura, SIN_EXTRAS, type ConceptosDeCaptura, type ExtrasDelDia } from './novedades-de-captura';
 import { usarConceptosDeCaptura } from './usar-conceptos-de-captura';
 
@@ -53,11 +55,13 @@ function usarDatosDeLaGrilla(planillaId: string) {
     personas: computed(() => (carga.datos.value ? personasDelGrupo(carga.datos.value) : [])),
     dias: computed(() => (planilla.value ? diasDelPeriodo(planilla.value.desde, planilla.value.hasta) : [])),
     yaRegistradas: computed(() => celdasYaRegistradas(carga.datos.value?.novedades ?? [])),
+    extrasRegistrados: computed(() => extrasYaRegistrados(carga.datos.value?.novedades ?? [])),
   };
 }
 
 /** Lo que se marcó y se escribió en la grilla y todavía no se manda. */
-function usarMarcasPendientes(yaRegistradas: Ref<Celdas>) {
+function usarMarcasPendientes(yaRegistradas: Ref<Celdas>, personas: Ref<Trabajador[]>) {
+  const avisos = usarAvisos();
   const celdas = ref<Celdas>({});
   const pincel = ref<Pincel>('dia');
   const extras = ref<Record<string, ExtrasDelDia>>({});
@@ -65,7 +69,13 @@ function usarMarcasPendientes(yaRegistradas: Ref<Celdas>) {
 
   function marcar(clave: string, pincelPropio?: Pincel): void {
     if (yaRegistradas.value[clave]) return;
-    celdas.value = aplicarPincel(celdas.value, clave, pincelPropio ?? pincel.value);
+    const elegido = pincelPropio ?? pincel.value;
+    const persona = personas.value.find((p) => p.id === clave.split('|')[0]);
+    if (persona && !pincelAplica(elegido, cobraPorDia(persona))) {
+      avisos.error(avisoDeSueldo(persona.nombre));
+      return;
+    }
+    celdas.value = aplicarPincel(celdas.value, clave, elegido);
   }
 
   function descartar(): void {
@@ -133,7 +143,7 @@ function usarEnvioDeLaGrilla(entrada: EntradaDelEnvio) {
 export function usarCapturaDeNovedades(planillaId: string) {
   const datos = usarDatosDeLaGrilla(planillaId);
   const conceptos = usarConceptosDeCaptura();
-  const marcas = usarMarcasPendientes(datos.yaRegistradas);
+  const marcas = usarMarcasPendientes(datos.yaRegistradas, datos.personas);
   const envio = usarEnvioDeLaGrilla({
     planillaId,
     planilla: datos.planilla,

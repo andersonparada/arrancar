@@ -59,9 +59,12 @@ export class ApiNovedades {
     return this.http.crear<Novedad[]>(`/planilla/planillas/${planillaId}/novedades`, { novedades });
   }
 
-  /** Todo o nada; sin planilla, solo contra la condición vigente de cada persona. */
-  registrarDeCampo(novedades: DatosDeNovedad[]) {
-    return this.http.crear<Novedad[]>(`${RUTA}/campo`, { novedades });
+  /**
+   * Todo o nada; sin planilla, solo contra la condición vigente de cada persona. Con la misma clave de idempotencia, un
+   * reintento tras un corte de red no repite lo ya guardado.
+   */
+  registrarDeCampo(novedades: DatosDeNovedad[], claveDeIdempotencia?: string) {
+    return this.http.crear<Novedad[]>(`${RUTA}/campo`, { novedades, claveDeIdempotencia });
   }
 
   anular(novedadId: string) {

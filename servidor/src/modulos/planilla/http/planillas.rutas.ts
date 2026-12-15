@@ -1,7 +1,12 @@
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { proteger } from '../../core/compartido/http/guardias.js';
 import type { NovedadesControlador } from './novedades.controlador.js';
-import { esquemaConsultaDeNovedades, esquemaLoteDeNovedades, esquemaParamsNovedad } from './novedades.esquemas-http.js';
+import {
+  esquemaConsultaDeNovedades,
+  esquemaLoteDeCampo,
+  esquemaLoteDeNovedades,
+  esquemaParamsNovedad,
+} from './novedades.esquemas-http.js';
 import type { PlanillasControlador } from './planillas.controlador.js';
 import {
   esquemaConsultaDePlanillas,
@@ -68,7 +73,7 @@ function rutasDeNovedades(app: Aplicacion, controlador: NovedadesControlador) {
     handler: controlador.registrarEnLaPlanilla,
   });
   app.post(`${RUTA_DE_NOVEDADES}/campo`, {
-    schema: { tags: etiquetas, body: esquemaLoteDeNovedades },
+    schema: { tags: etiquetas, body: esquemaLoteDeCampo },
     preHandler: crear,
     handler: controlador.registrarDeCampo,
   });

@@ -10,12 +10,13 @@ interface TextoDeAviso {
 /** Lo que dice cada aviso del cálculo y qué hacer; un código que no se conoce se muestra tal cual. */
 const TEXTOS: Record<string, TextoDeAviso> = {
   salario_bajo_el_minimo: {
-    texto: 'Gana menos del mínimo de ley. Corrija el salario de la persona o escriba el motivo al aprobar.',
+    texto:
+      'Gana menos del mínimo de ley. Corrija el salario de la persona; si es correcto, al aprobar se le pedirá el motivo solo si la empresa lo exige.',
     gravedad: 'revisar',
   },
   dias_sin_dpi_excedidos: {
     texto:
-      'Lleva más días sin DPI de los permitidos. Pídale el DPI y complete sus datos, o escriba el motivo al aprobar.',
+      'Lleva más días sin DPI de los permitidos. Pídale el DPI y complete sus datos; si sigue pendiente, al aprobar se le pedirá el motivo solo si la empresa lo exige.',
     gravedad: 'revisar',
   },
   localidad_sin_departamento: {
@@ -27,7 +28,8 @@ const TEXTOS: Record<string, TextoDeAviso> = {
     gravedad: 'revisar',
   },
   suspension_sin_cobertura_igss: {
-    texto: 'Suspensión sin cobertura del IGSS: se descuenta según la escala configurada.',
+    texto:
+      'Suspensión sin cobertura del IGSS: la empresa debe pagar una parte del salario, según el porcentaje de la escala por antigüedad (Código de Trabajo, art. 67).',
     gravedad: 'revisar',
   },
   permiso_con_goce_sin_tarifa: {

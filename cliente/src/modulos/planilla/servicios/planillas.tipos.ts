@@ -132,6 +132,9 @@ export interface FichaDeAprobacion {
   cambios: CambioDeLaFicha[];
   recibosBajoElMinimo: number;
   recibosSinDocumentoExcedido: number;
+  /** Lo que la política de la empresa exige escribir al aprobar. */
+  exigeMotivoBajoMinimo: boolean;
+  exigeMotivoSinDocumento: boolean;
 }
 
 export interface PersonaSinRecibo {
