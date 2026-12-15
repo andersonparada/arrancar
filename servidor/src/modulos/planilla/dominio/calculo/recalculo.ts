@@ -28,6 +28,7 @@ export interface RecalculoDelRecibo {
 /** ¿La línea sale de otras líneas? Las cuotas, los aportes y las provisiones, y los porcentajes y fórmulas de la condición. */
 function dependeDeOtras(linea: LineaCalculada, contexto: ContextoDeCalculo): boolean {
   if (linea.origen === 'ajuste_manual') return false;
+  if (linea.origen === 'descuento_programado') return true;
   if (linea.claveDeSistema !== null && CLAVES_DE_CARGAS.has(linea.claveDeSistema)) return true;
   const forma = contexto.conceptoPorId.get(linea.conceptoId)?.formaDeCalculo;
   return linea.origen === 'condicion' && (forma === 'porcentaje' || forma === 'formula');

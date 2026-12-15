@@ -1,0 +1,45 @@
+import { eq, sql } from 'drizzle-orm';
+import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
+import type { CierreDeDescuentos, RepositorioDeDescuentos } from '../../aplicacion/puertos/puertos-de-descuentos.js';
+import type { DescuentoProgramado, DescuentoProgramadoId } from '../../dominio/descuento-programado.js';
+import { mapeadorDeDescuento } from './descuento.mapeador.js';
+import { descuentosProgramados } from './descuentos-programados.tablas.js';
+
+/** La tabla tiene seguridad por empresa, localidad y grupo (RLS): ninguna consulta filtra por ellas. */
+export class RepositorioDeDescuentosDrizzle implements RepositorioDeDescuentos, CierreDeDescuentos {
+  async buscar(id: DescuentoProgramadoId): Promise<DescuentoProgramado | null> {
+    const [fila] = await transaccionEnCurso()
+      .select()
+      .from(descuentosProgramados)
+      .where(eq(descuentosProgramados.id, id.valor));
+    return fila ? mapeadorDeDescuento.aEntidad(fila) : null;
+  }
+
+  async agregar(descuento: DescuentoProgramado): Promise<void> {
+    await transaccionEnCurso().insert(descuentosProgramados).values(mapeadorDeDescuento.aFila(descuento));
+  }
+
+  async guardar(descuento: DescuentoProgramado): Promise<void> {
+    const { id, empresaId, ...cambios } = mapeadorDeDescuento.aFila(descuento);
+    await transaccionEnCurso()
+      .update(descuentosProgramados)
+      .set(cambios)
+      .where(eq(descuentosProgramados.id, descuento.id.valor));
+    void id;
+    void empresaId;
+  }
+
+  async terminarCubiertosPor(planillaId: string): Promise<string[]> {
+    const { rows } = await transaccionEnCurso().execute<{ descuento_id: string }>(
+      sql`select * from planilla.terminar_descuentos_cubiertos(${planillaId}::uuid)`,
+    );
+    return rows.map((fila) => fila.descuento_id);
+  }
+
+  async reabrirCubiertosPor(planillaId: string): Promise<string[]> {
+    const { rows } = await transaccionEnCurso().execute<{ descuento_id: string }>(
+      sql`select * from planilla.reabrir_descuentos_cubiertos(${planillaId}::uuid)`,
+    );
+    return rows.map((fila) => fila.descuento_id);
+  }
+}

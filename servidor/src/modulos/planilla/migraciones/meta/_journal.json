@@ -190,6 +190,20 @@
       "when": 1797348418716,
       "tag": "0026_destino_del_faltante",
       "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1797352178721,
+      "tag": "0027_descuentos_programados",
+      "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1797352197732,
+      "tag": "0028_proteccion_de_descuentos",
+      "breakpoints": true
     }
   ]
 }

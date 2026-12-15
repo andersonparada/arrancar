@@ -6,6 +6,7 @@ import type { Jornada, Periodicidad, TipoDePago, UnidadDelSalario } from '../dat
 import type { EstadoDeInscripcion } from '../datos-patronales.js';
 import type { NodoDeFormula } from '../formula/arbol.js';
 import type { Afectaciones, Naturaleza, TipoDeConcepto } from '../naturalezas.js';
+import type { ClaseDeDescuento, FormaDeDescuento } from '../datos-de-descuento.js';
 import type { ActividadDeSalarioMinimo } from '../salario-minimo.js';
 import type { YaPagado } from './ya-pagado.js';
 
@@ -82,6 +83,21 @@ export interface ParametrosDeCalculo {
   intecapPct: string;
   recargoHoraExtraPct: string;
   provisionIndemnizacionFiscalPct: string;
+  /** Los límites de los embargos (CT arts. 96 y 97), en porcentaje de la base embargable. */
+  embargoAlimentosMaxPct: string;
+  embargoComunMaxPct: string;
+  embargoAdicionalConAlimentosPct: string;
+  embargoTotalMaxConAlimentosPct: string;
+}
+
+/** Cómo se leen los embargos en esta empresa (§23.3, PL-8). */
+export interface ReglasDeEmbargo {
+  /** `literal`: hasta el porcentaje de la base aunque el neto baje del mínimo; `total_con_piso`: sin bajarlo del mínimo. */
+  base: 'literal' | 'total_con_piso';
+  /** `adicional`: con alimentos, los comunes toman un porcentaje adicional; `excluyentes`: con alimentos no hay otro embargo. */
+  combinacion: 'adicional' | 'excluyentes';
+  /** La elección de la empresa no está entre las que la instalación permite: se usa la de la instalación y se avisa. */
+  fueraDeLoPermitido: boolean;
 }
 
 /** La configuración de la empresa (§10.4). */
@@ -93,6 +109,29 @@ export interface ConfiguracionDeCalculo {
   indemnizacion: 'ninguna' | 'fiscal';
   cuotasOmitidas: 'revelar' | 'provisionar';
   diasSinDpiPorAnio: number;
+  embargos: ReglasDeEmbargo;
+}
+
+/** Un descuento programado vigente de la persona, con lo que ya se descontó (§3.10 y §5.18). */
+export interface DescuentoDeCalculo {
+  id: string;
+  /** El concepto de descuento con que sale la línea; debe estar en el catálogo (`conceptos`). */
+  conceptoId: string;
+  clase: ClaseDeDescuento;
+  forma: FormaDeDescuento;
+  /** Centavos: la cuota de cada planilla (`cuota`) o el tope del mes (`monto_mensual`). */
+  cuota: number | null;
+  /** Porcentaje de la base embargable (`porcentaje`), en texto. */
+  porcentaje: string | null;
+  /** Lo que falta por descontar (monto total menos lo de planillas aprobadas), en centavos; `null` sin monto total. */
+  saldo: number | null;
+  /** Lo descontado en las otras planillas del mismo mes calculadas o aprobadas (el tope de `monto_mensual`). */
+  descontadoEnElMes: number;
+  fechaDeInicio: string;
+  fechaDeNotificacion: string | null;
+  alcanzaAguinaldoYBono14: boolean;
+  incluyeBonificacion: boolean;
+  alimentosAtrasadosDesde: string | null;
 }
 
 export interface TrabajadorDeCalculo {
@@ -163,4 +202,6 @@ export interface EntradaDeCalculo {
    * (tope de la bonificación y del ISR). Incluye las pendientes de aprobar: si no, la planilla de cierre retendría de más.
    */
   aplicadoEnElMes: ReadonlyMap<string, number>;
+  /** Los descuentos programados vigentes de la persona; una complementaria no los vuelve a descontar. */
+  descuentos: readonly DescuentoDeCalculo[];
 }

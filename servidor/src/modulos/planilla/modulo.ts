@@ -5,6 +5,7 @@ import { rutasDeCifrasDeLaLey } from './composicion/cifras.js';
 import { rutasDeConceptos } from './composicion/conceptos.js';
 import { rutasDeDatosPatronalesDeLaEmpresa } from './composicion/datos-patronales.js';
 import { rutasDeAsuetosDeEmpresa } from './composicion/asuetos-de-empresa.js';
+import { rutasDeDescuentosComponidas } from './composicion/descuentos.js';
 import { rutasDeFiestasLocales } from './composicion/fiestas-locales.js';
 import { rutasDeLaImpresionDePlanillas } from './composicion/impresion.js';
 import { rutasDeLasPlanillas } from './composicion/planillas.js';
@@ -132,6 +133,25 @@ export const moduloPlanilla: DefinicionModulo = {
       clave: 'planilla.reportes.exportar',
       descripcion: 'Exportar los reportes de la planilla a Excel (también pide ver montos)',
     },
+    { clave: 'planilla.descuentos.ver', descripcion: 'Ver los descuentos programados (anticipos, préstamos y cuotas)' },
+    { clave: 'planilla.descuentos.crear', descripcion: 'Registrar descuentos programados (también pide ver montos)' },
+    {
+      clave: 'planilla.descuentos.editar',
+      descripcion:
+        'Corregir y terminar descuentos programados que ninguna planilla aprobada aplicó (también pide ver montos)',
+    },
+    {
+      clave: 'planilla.descuentos.anular',
+      descripcion: 'Anular descuentos programados que ninguna planilla aprobada aplicó',
+    },
+    {
+      clave: 'planilla.embargos.ver',
+      descripcion: 'Ver y registrar los embargos judiciales (juzgado, expediente, beneficiario y alimentos)',
+    },
+    {
+      clave: 'planilla.anticipos.pagar',
+      descripcion: 'Registrar y pagar anticipos de salario por Bancos o en efectivo (también pide ver montos)',
+    },
     // generador: permisos
   ],
   recursosConAlcance: [
@@ -153,6 +173,8 @@ export const moduloPlanilla: DefinicionModulo = {
     { recurso: 'planilla.novedades', permisoParaVer: 'planilla.montos.ver' },
     { recurso: 'planilla.pagos', permisoParaVer: 'planilla.montos.ver' },
     { recurso: 'planilla.retiros', permisoParaVer: 'planilla.montos.ver' },
+    // Un embargo revela litigios de la persona: su rastro solo lo ve quien ve embargos (P-14).
+    { recurso: 'planilla.descuentos', permisoParaVer: 'planilla.embargos.ver' },
   ],
   configuracion: configuracionDePlanilla,
   rutas: rutasDelModulo([
@@ -168,6 +190,7 @@ export const moduloPlanilla: DefinicionModulo = {
     rutasDeLasPlanillas(),
     rutasDePagosComponidas(),
     rutasDeLaImpresionDePlanillas(),
+    rutasDeDescuentosComponidas(),
     // generador: rutas
   ]),
 };

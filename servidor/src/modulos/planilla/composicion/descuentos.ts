@@ -1,0 +1,54 @@
+import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
+import { dependenciasCompartidas } from '../../core/compartido/infraestructura/dependencias-compartidas.js';
+import { PeriodosContablesEnMediador } from '../../core/compartido/infraestructura/periodos-contables-en-mediador.js';
+import { ModulosActivosDeLaCuentaEnRegistro } from '../../core/mediador/infraestructura/modulos-activos-de-la-cuenta-en-registro.js';
+import { AnularDescuento } from '../aplicacion/casos-uso/descuentos/anular-descuento.js';
+import { CrearDescuento } from '../aplicacion/casos-uso/descuentos/crear-descuento.js';
+import type { DependenciasDeDescuentos } from '../aplicacion/casos-uso/descuentos/dependencias-de-descuentos.js';
+import { EditarDescuento } from '../aplicacion/casos-uso/descuentos/editar-descuento.js';
+import { ListarDescuentos, ObtenerDescuento } from '../aplicacion/casos-uso/descuentos/listar-y-obtener-descuentos.js';
+import {
+  RegistrarAnticipo,
+  type DependenciasDeAnticipos,
+} from '../aplicacion/casos-uso/descuentos/registrar-anticipo.js';
+import { TerminarDescuento } from '../aplicacion/casos-uso/descuentos/terminar-descuento.js';
+import { DescuentosControlador } from '../http/descuentos.controlador.js';
+import { rutasDeDescuentos } from '../http/descuentos.rutas.js';
+import { OrdenesABancosEnMediador } from '../infraestructura/ordenes-a-bancos-en-mediador.js';
+import { ConsultasDeDescuentosDrizzle } from '../infraestructura/persistencia/consultas-de-descuentos.drizzle.js';
+import { RegistroDeOperacionesDrizzle } from '../infraestructura/persistencia/registro-de-operaciones.drizzle.js';
+import { RepositorioDeDescuentosDrizzle } from '../infraestructura/persistencia/repositorio-de-descuentos.drizzle.js';
+
+/** Raíz de composición de los descuentos programados y los anticipos: aquí se eligen las implementaciones concretas. */
+export function rutasDeDescuentosComponidas(): FastifyPluginAsyncZod {
+  const compartidas = dependenciasCompartidas();
+  const comunes = {
+    unidadDeTrabajo: compartidas.unidadDeTrabajo,
+    auditoria: compartidas.auditoria,
+    descuentos: new RepositorioDeDescuentosDrizzle(),
+    consultas: new ConsultasDeDescuentosDrizzle(),
+  };
+  const conBancos = {
+    ...comunes,
+    bancos: new OrdenesABancosEnMediador(new ModulosActivosDeLaCuentaEnRegistro()),
+    reloj: compartidas.reloj,
+    periodos: new PeriodosContablesEnMediador(),
+    eventos: compartidas.publicadorDeEventos,
+  };
+  return rutasDeDescuentos(controladorDeDescuentos(comunes, conBancos));
+}
+
+function controladorDeDescuentos(
+  comunes: DependenciasDeDescuentos,
+  conBancos: Omit<DependenciasDeAnticipos, 'operaciones'>,
+) {
+  return new DescuentosControlador({
+    listar: new ListarDescuentos(comunes),
+    obtener: new ObtenerDescuento(comunes),
+    crear: new CrearDescuento(comunes),
+    editar: new EditarDescuento(comunes),
+    terminar: new TerminarDescuento(comunes),
+    anular: new AnularDescuento(conBancos),
+    anticipo: new RegistrarAnticipo({ ...conBancos, operaciones: new RegistroDeOperacionesDrizzle() }),
+  });
+}

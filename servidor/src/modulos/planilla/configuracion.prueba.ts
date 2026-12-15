@@ -7,6 +7,12 @@ const definicion = (clave: string) => {
   return encontrada;
 };
 
+const SOLO_INSTALACION = new Set([
+  'planilla.antiguedad.dias_de_hueco_minimo',
+  'planilla.embargos.bases_permitidas',
+  'planilla.embargos.combinaciones_permitidas',
+]);
+
 describe('configuración de Planilla', () => {
   it('declara los ajustes del motor de cálculo, solo con niveles empresa e instalación', () => {
     const claves = configuracionDePlanilla.map(({ clave }) => clave);
@@ -22,12 +28,13 @@ describe('configuración de Planilla', () => {
         'planilla.relaciones.dias_sin_actividad',
         'planilla.antiguedad.dias_de_hueco_que_no_cortan',
         'planilla.antiguedad.dias_de_hueco_minimo',
+        'planilla.embargos.base',
+        'planilla.embargos.combinacion',
       ]),
     );
     for (const { clave, niveles } of configuracionDePlanilla) {
-      // El tope de la instalación para el hueco de la antigüedad no se baja en la empresa (§23.7.6).
-      const esperados =
-        clave === 'planilla.antiguedad.dias_de_hueco_minimo' ? ['instalacion'] : ['empresa', 'instalacion'];
+      // Los topes de la instalación (hueco de la antigüedad, bases y combinaciones de embargo permitidas) no se bajan en la empresa (§23.7).
+      const esperados = SOLO_INSTALACION.has(clave) ? ['instalacion'] : ['empresa', 'instalacion'];
       expect(niveles, clave).toEqual(esperados);
     }
   });

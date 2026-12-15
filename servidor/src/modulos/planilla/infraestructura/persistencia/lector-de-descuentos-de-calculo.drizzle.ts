@@ -1,0 +1,75 @@
+import { and, inArray, lte, eq } from 'drizzle-orm';
+import { sql } from 'drizzle-orm';
+import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
+import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
+import type { DescuentoDeCalculo } from '../../dominio/calculo/entrada.js';
+import type { LectorDeDescuentosDeCalculo, PlanillaParaLeer } from '../../aplicacion/puertos/puertos-de-calculo.js';
+import { primerDiaDelMes, ultimoDiaDelMes } from '../../dominio/periodos-de-planilla.js';
+import { descuentosProgramados } from './descuentos-programados.tablas.js';
+
+type Fila = typeof descuentosProgramados.$inferSelect;
+
+/** Lo descontado por las otras planillas de cada descuento: lo aprobado (el saldo) y lo del mes (el tope mensual). */
+async function descontadoDe(
+  planilla: PlanillaParaLeer,
+  trabajadorIds: string[],
+): Promise<Map<string, { aprobado: number; delMes: number }>> {
+  const ids = sql.join(
+    trabajadorIds.map((id) => sql`${id}::uuid`),
+    sql`, `,
+  );
+  const consulta = sql`select * from planilla.descontado_de_los_descuentos(${planilla.planillaId}::uuid, array[${ids}]::uuid[], ${primerDiaDelMes(planilla.hasta)}::date, ${ultimoDiaDelMes(planilla.hasta)}::date)`;
+  const { rows } = await transaccionEnCurso().execute<{ descuento_id: string; aprobado: string; en_el_mes: string }>(
+    consulta,
+  );
+  return new Map(
+    rows.map((fila) => [fila.descuento_id, { aprobado: aCentavos(fila.aprobado), delMes: aCentavos(fila.en_el_mes) }]),
+  );
+}
+
+function aDescuentoDeCalculo(
+  fila: Fila,
+  descontado: { aprobado: number; delMes: number } | undefined,
+): DescuentoDeCalculo {
+  return {
+    id: fila.id,
+    conceptoId: fila.conceptoId,
+    clase: fila.clase,
+    forma: fila.forma,
+    cuota: fila.cuota === null ? null : aCentavos(fila.cuota),
+    porcentaje: fila.porcentaje,
+    saldo: fila.montoTotal === null ? null : aCentavos(fila.montoTotal) - (descontado?.aprobado ?? 0),
+    descontadoEnElMes: descontado?.delMes ?? 0,
+    fechaDeInicio: fila.fechaDeInicio,
+    fechaDeNotificacion: fila.fechaDeNotificacion,
+    alcanzaAguinaldoYBono14: fila.alcanzaAguinaldoYBono14,
+    incluyeBonificacion: fila.incluyeBonificacion,
+    alimentosAtrasadosDesde: fila.alimentosAtrasadosDesde,
+  };
+}
+
+/**
+ * Los descuentos programados vigentes de las personas de la planilla que ya empezaron, con su saldo y lo descontado en el
+ * mes. Calcular exige ver todas las personas del período, así que se leen sin pensar en el alcance; lo ya descontado por
+ * otras planillas viene de una función de la base que suma sin limitar por localidad ni grupo.
+ */
+export class LectorDeDescuentosDeCalculoDrizzle implements LectorDeDescuentosDeCalculo {
+  async de(planilla: PlanillaParaLeer, trabajadorIds: string[]): Promise<Map<string, DescuentoDeCalculo[]>> {
+    const resultado = new Map<string, DescuentoDeCalculo[]>(trabajadorIds.map((id) => [id, []]));
+    if (trabajadorIds.length === 0) return resultado;
+    const filas = await transaccionEnCurso()
+      .select()
+      .from(descuentosProgramados)
+      .where(
+        and(
+          inArray(descuentosProgramados.trabajadorId, trabajadorIds),
+          eq(descuentosProgramados.estado, 'vigente'),
+          lte(descuentosProgramados.fechaDeInicio, planilla.hasta),
+        ),
+      );
+    const descontado = await descontadoDe(planilla, trabajadorIds);
+    for (const fila of filas)
+      resultado.get(fila.trabajadorId)?.push(aDescuentoDeCalculo(fila, descontado.get(fila.id)));
+    return resultado;
+  }
+}

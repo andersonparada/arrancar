@@ -70,7 +70,7 @@ export function filaDeLinea(
     base: linea.base === null ? null : dinero(linea.base),
     monto: dinero(linea.monto),
     origen: linea.origen,
-    novedadId: linea.novedadId,
+    ...referenciasDe(linea),
     motivoDeAjuste: linea.motivoDeAjuste ?? null,
     pendienteNoDescontado: dinero(linea.pendienteNoDescontado),
     semanaDesde: linea.semanaDesde,
@@ -79,6 +79,12 @@ export function filaDeLinea(
   };
 }
 
+/** De dónde viene la línea: la novedad o el descuento programado. */
+const referenciasDe = (linea: Pick<LineaCalculada, 'novedadId' | 'descuentoProgramadoId'>) => ({
+  novedadId: linea.novedadId,
+  descuentoProgramadoId: linea.descuentoProgramadoId,
+});
+
 const afectacionesDe = (linea: typeof lineasDeRecibo.$inferSelect): LineaCalculada['afectaciones'] => ({
   afectaSeguridadSocial: linea.afectaSeguridadSocial,
   afectaIsr: linea.afectaIsr,
@@ -86,6 +92,7 @@ const afectacionesDe = (linea: typeof lineasDeRecibo.$inferSelect): LineaCalcula
   afectaAguinaldoBono14: linea.afectaAguinaldoBono14,
   afectaVacaciones: linea.afectaVacaciones,
   cuentaParaMinimo: linea.cuentaParaMinimo,
+  afectaBaseEmbargable: linea.afectaBaseEmbargable,
 });
 
 /** Una línea leída de la base como la usa el dominio (en centavos, con el código del concepto). */
@@ -108,7 +115,7 @@ export function lineaGuardada(fila: {
     base: linea.base === null ? null : aCentavos(linea.base),
     monto: aCentavos(linea.monto),
     origen: linea.origen as LineaGuardada['origen'],
-    novedadId: linea.novedadId,
+    ...referenciasDe(linea),
     semanaDesde: linea.semanaDesde,
     pendienteNoDescontado: aCentavos(linea.pendienteNoDescontado),
     motivoDeAjuste: linea.motivoDeAjuste,

@@ -21,6 +21,8 @@ export interface LineaDeReciboDto {
   monto: string | null;
   origen: string;
   novedadId: string | null;
+  /** El descuento programado que la originó (embargo, anticipo, préstamo…); nulo en las demás. */
+  descuentoProgramadoId: string | null;
   motivoDeAjuste: string | null;
   pendienteNoDescontado: string | null;
   semanaDesde: string | null;

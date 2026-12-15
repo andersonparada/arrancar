@@ -75,6 +75,17 @@ export interface DatosDelRetiroEnElEvento {
   destinoDelFaltante: 'cuenta_por_cobrar_al_custodio' | 'perdida' | null;
 }
 
+/** Un anticipo de salario pagado o anulado: nace una cuenta por cobrar al trabajador (`cuentas_por_cobrar_a_empleados`). */
+export interface DatosDelAnticipoEnElEvento {
+  empresaId: string;
+  descuentoId: string;
+  trabajadorId: string;
+  fecha: string;
+  forma: 'transferencia' | 'cheque' | 'efectivo_sin_banco';
+  movimientoId: string | null;
+  montoCentavos: number;
+}
+
 declare module '../eventos/bus-eventos.js' {
   interface EventosDominio {
     /** Se pagaron recibos (PL-9): el auxiliar de sueldos por pagar necesita el detalle por trabajador. */
@@ -85,6 +96,10 @@ declare module '../eventos/bus-eventos.js' {
     /** Se liquidó el retiro: `sobranteCentavos` se depositó de vuelta y `faltanteCentavos` queda con su motivo. */
     'planilla.retiro_liquidado': DatosDelRetiroEnElEvento;
     'planilla.retiro_anulado': DatosDelRetiroEnElEvento & { fechaDeAnulacion: string };
+    /** Se pagó un anticipo de salario (PL-8). */
+    'planilla.anticipo_pagado': DatosDelAnticipoEnElEvento;
+    /** Se anuló un anticipo: `fechaDeAnulacion` es la fecha contable de la reversa. */
+    'planilla.anticipo_anulado': DatosDelAnticipoEnElEvento & { fechaDeAnulacion: string };
     /** Se aprobó una planilla: Contabilidad registra el devengo y Cultivos recibe el costo. */
     'planilla.planilla_aprobada': DatosDeLaPlanillaEnElEvento;
     /** Se anuló una planilla aprobada: `fechaDeAnulacion` es la fecha contable de la reversa. */

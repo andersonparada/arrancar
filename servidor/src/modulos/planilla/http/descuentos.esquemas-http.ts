@@ -1,0 +1,71 @@
+import { z } from 'zod';
+import {
+  decimalOpcional,
+  fechaObligatoria,
+  fechaOpcional,
+  idObligatorio,
+  idOpcional,
+  opcionObligatoria,
+  textoObligatorio,
+  textoOpcional,
+} from '../../core/compartido/http/esquemas-comunes.js';
+import {
+  CLASES_DE_DESCUENTO,
+  ESTADOS_DE_DESCUENTO,
+  FORMAS_DE_DESCUENTO,
+  FORMAS_DE_PAGO_DE_ANTICIPO,
+} from '../dominio/datos-de-descuento.js';
+
+/** Forma de un descuento programado; las reglas (cuota, embargo, autorización) las revisa el dominio. */
+export const esquemaDescuento = z.object({
+  trabajadorId: idObligatorio(),
+  conceptoId: idOpcional(),
+  clase: opcionObligatoria(CLASES_DE_DESCUENTO),
+  forma: opcionObligatoria(FORMAS_DE_DESCUENTO),
+  cuota: decimalOpcional(2),
+  porcentaje: decimalOpcional(4),
+  montoTotal: decimalOpcional(2),
+  fechaDeInicio: fechaObligatoria(),
+  juzgado: textoOpcional(120),
+  expediente: textoOpcional(60),
+  fechaDeNotificacion: fechaOpcional(),
+  beneficiarioTerceroId: idOpcional(),
+  autorizacionEscrita: z.boolean().default(false),
+  alcanzaAguinaldoYBono14: z.boolean().default(false),
+  incluyeBonificacion: z.boolean().default(false),
+  alimentosAtrasadosDesde: fechaOpcional(),
+});
+
+/** Un anticipo y su pago: Bancos pone el resto. */
+export const esquemaAnticipo = z.object({
+  trabajadorId: idObligatorio(),
+  monto: z.string().trim().min(1, 'Campo obligatorio.').max(15),
+  fecha: fechaOpcional(),
+  forma: opcionObligatoria(FORMAS_DE_PAGO_DE_ANTICIPO),
+  cuentaBancariaId: idOpcional(),
+  chequeraId: idOpcional(),
+  chequeId: idOpcional(),
+  referencia: textoOpcional(60),
+  pagador: textoOpcional(150),
+  cuota: decimalOpcional(2),
+  porcentaje: decimalOpcional(4),
+  conceptoId: idOpcional(),
+  claveDeIdempotencia: z.uuid().optional(),
+});
+
+/** Terminar o anular lleva su motivo; el dominio revisa el largo. */
+export const esquemaMotivoDeDescuento = z.object({ motivo: textoObligatorio(300) });
+
+export const esquemaParamsDescuento = z.object({ descuentoId: z.uuid() });
+
+export const esquemaConsultaDeDescuentos = z.object({
+  trabajadorId: z.uuid().optional(),
+  clase: z.enum(CLASES_DE_DESCUENTO).optional(),
+  estado: z.enum(ESTADOS_DE_DESCUENTO).optional(),
+});
+
+export type DescuentoSolicitado = z.infer<typeof esquemaDescuento>;
+export type AnticipoSolicitado = z.infer<typeof esquemaAnticipo>;
+export type MotivoDeDescuentoSolicitado = z.infer<typeof esquemaMotivoDeDescuento>;
+export type ParamsDescuento = z.infer<typeof esquemaParamsDescuento>;
+export type ConsultaDeDescuentos = z.infer<typeof esquemaConsultaDeDescuentos>;

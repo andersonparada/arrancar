@@ -1,0 +1,52 @@
+import { z } from 'zod';
+import { definirConfiguracion, type DefinicionConfiguracion } from '../core/modulos-sistema/definicion-modulo.js';
+
+const BASES = ['literal', 'total_con_piso'] as const;
+const COMBINACIONES = ['adicional', 'excluyentes'] as const;
+
+/**
+ * Los ajustes de los embargos (`docs/modulos/diseno-planilla.md` §23.3, PL-8). La empresa elige entre lo que la
+ * instalación permite; si su valor queda fuera de la lista, Planilla usa el de la instalación y avisa en la planilla.
+ * Cambiarlos cambia cuánto se retiene a una persona: todos son auditados.
+ */
+export const configuracionDeEmbargos: DefinicionConfiguracion[] = [
+  definirConfiguracion({
+    clave: 'planilla.embargos.base',
+    descripcion:
+      'Sobre qué se calcula el límite de un embargo común: literal (hasta el 35 % de la base embargable aunque el neto quede bajo el mínimo, art. 96 e) o total_con_piso (el 35 % sin bajar al trabajador del salario mínimo).',
+    esquema: z.enum(BASES),
+    predeterminado: 'literal',
+    niveles: ['empresa', 'instalacion'],
+    publica: false,
+    auditada: true,
+  }),
+  definirConfiguracion({
+    clave: 'planilla.embargos.combinacion',
+    descripcion:
+      'Qué pasa cuando hay embargo por alimentos y otros embargos: adicional (alimentos primero y los comunes con un porcentaje adicional, con un tope total) o excluyentes (con alimentos no se aplica otro embargo).',
+    esquema: z.enum(COMBINACIONES),
+    predeterminado: 'adicional',
+    niveles: ['empresa', 'instalacion'],
+    publica: false,
+    auditada: true,
+  }),
+  definirConfiguracion({
+    clave: 'planilla.embargos.bases_permitidas',
+    descripcion: 'El tope de la instalación: qué valores de la base de los embargos puede elegir una empresa.',
+    esquema: z.array(z.enum(BASES)).min(1),
+    predeterminado: [...BASES],
+    niveles: ['instalacion'],
+    publica: false,
+    auditada: true,
+  }),
+  definirConfiguracion({
+    clave: 'planilla.embargos.combinaciones_permitidas',
+    descripcion:
+      'El tope de la instalación: qué combinaciones de embargos puede elegir una empresa. «Excluyentes» retiene menos de lo que ordena el juzgado y solo la habilita Soporte.',
+    esquema: z.array(z.enum(COMBINACIONES)).min(1),
+    predeterminado: ['adicional'],
+    niveles: ['instalacion'],
+    publica: false,
+    auditada: true,
+  }),
+];

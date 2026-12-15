@@ -3,6 +3,7 @@ import type { DiasDelTramo } from './dias.js';
 import { novedadesFueraDeLaRelacion } from './dias.js';
 import { numeroDeTexto } from './dinero.js';
 import { esMenor, fraccion, sumar, type Fraccion } from './fraccion.js';
+import { avisosDeEmbargos } from './embargos.js';
 import { estaBajoElMinimo } from './minimo.js';
 import { hayPermisoSinTarifa } from './permisos-con-goce.js';
 import type { AvisoDeRecibo, LineaCalculada } from './salida.js';
@@ -53,6 +54,7 @@ export function avisosDelRecibo(
   if (haySeptimoEntrePeriodos(contexto, dias)) avisos.push(aviso('septimo_entre_periodos'));
   if (suspensionesSinCobertura(contexto).length > 0) avisos.push(aviso('suspension_sin_cobertura_igss'));
   if (excedeLosDiasSinDpi(contexto, diasPagados)) avisos.push(aviso('dias_sin_dpi_excedidos'));
+  avisos.push(...avisosDeEmbargos(contexto, lineas));
   for (const novedad of novedadesFueraDeLaRelacion(contexto))
     avisos.push(aviso('novedad_fuera_de_la_relacion', novedad.fecha));
   return avisos;

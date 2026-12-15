@@ -1,0 +1,131 @@
+import { describe, expect, it } from 'vitest';
+import { Identificador } from '../../core/compartido/dominio/identificador.js';
+import type { DatosDeDescuento } from './datos-de-descuento.js';
+import { DescuentoProgramado } from './descuento-programado.js';
+import {
+  DescuentoInvalido,
+  DescuentoNoVigente,
+  DescuentoSinAutorizacion,
+  DescuentoYaAnulado,
+} from './errores-de-descuento.js';
+
+const UBICACION = { localidadId: 'loc', grupoDePagoId: 'grupo' };
+const EMPRESA = Identificador.nuevo<'Empresa'>();
+
+const prestamo = (cambios: Partial<DatosDeDescuento> = {}): DatosDeDescuento => ({
+  trabajadorId: 't1',
+  conceptoId: 'c1',
+  clase: 'prestamo_de_tercero',
+  forma: 'cuota',
+  cuotaCentavos: 20_000,
+  porcentaje: null,
+  montoTotalCentavos: 100_000,
+  fechaDeInicio: '2026-03-01',
+  juzgado: null,
+  expediente: null,
+  fechaDeNotificacion: null,
+  beneficiarioTerceroId: null,
+  autorizacionEscrita: true,
+  alcanzaAguinaldoYBono14: false,
+  incluyeBonificacion: false,
+  alimentosAtrasadosDesde: null,
+  ...cambios,
+});
+
+const embargo = (cambios: Partial<DatosDeDescuento> = {}): DatosDeDescuento =>
+  prestamo({
+    clase: 'embargo_comun',
+    autorizacionEscrita: false,
+    montoTotalCentavos: null,
+    juzgado: 'Juzgado Primero de Familia',
+    expediente: '01234-2026-00001',
+    fechaDeNotificacion: '2026-02-20',
+    ...cambios,
+  });
+
+const crear = (datos: DatosDeDescuento) => DescuentoProgramado.crear(EMPRESA, { datos, ubicacion: UBICACION });
+
+describe('descuento programado: lo escrito', () => {
+  it('nace vigente, con la ubicación de la persona', () => {
+    const descuento = crear(prestamo());
+
+    expect(descuento.instantanea()).toMatchObject({ estado: 'vigente', motivo: null, ...UBICACION });
+  });
+
+  it('un voluntario exige la autorización escrita del trabajador', () => {
+    expect(() => crear(prestamo({ autorizacionEscrita: false }))).toThrow(DescuentoSinAutorizacion);
+    expect(() => crear(prestamo({ clase: 'cuota_sindical', autorizacionEscrita: false }))).toThrow(
+      DescuentoSinAutorizacion,
+    );
+  });
+
+  it('la forma lleva solo lo suyo: cuota con monto, porcentaje con porcentaje', () => {
+    expect(() => crear(prestamo({ cuotaCentavos: null }))).toThrow(DescuentoInvalido);
+    expect(() => crear(prestamo({ cuotaCentavos: 0 }))).toThrow(DescuentoInvalido);
+    expect(() => crear(prestamo({ porcentaje: '5.0000' }))).toThrow(DescuentoInvalido);
+    expect(() => crear(prestamo({ forma: 'porcentaje', cuotaCentavos: null, porcentaje: '0' }))).toThrow(
+      DescuentoInvalido,
+    );
+    expect(() => crear(prestamo({ forma: 'porcentaje', cuotaCentavos: null, porcentaje: '100.5' }))).toThrow(
+      DescuentoInvalido,
+    );
+    expect(() => crear(prestamo({ forma: 'porcentaje', cuotaCentavos: null, porcentaje: '12.5000' }))).not.toThrow();
+  });
+
+  it('el monto total, si va, es mayor que cero; el anticipo siempre lo lleva', () => {
+    expect(() => crear(prestamo({ montoTotalCentavos: 0 }))).toThrow(DescuentoInvalido);
+    expect(() => crear(prestamo({ clase: 'anticipo', montoTotalCentavos: null }))).toThrow(DescuentoInvalido);
+    expect(() => crear(prestamo({ clase: 'anticipo', autorizacionEscrita: false }))).not.toThrow();
+  });
+
+  it('un embargo lleva juzgado, expediente y fecha de notificación', () => {
+    expect(() => crear(embargo())).not.toThrow();
+    expect(() => crear(embargo({ juzgado: null }))).toThrow(DescuentoInvalido);
+    expect(() => crear(embargo({ expediente: '  ' }))).toThrow(DescuentoInvalido);
+    expect(() => crear(embargo({ fechaDeNotificacion: null }))).toThrow(DescuentoInvalido);
+    expect(() => crear(embargo({ fechaDeNotificacion: '2026-02-30' }))).toThrow(DescuentoInvalido);
+  });
+
+  it('lo propio del embargo no va en los demás descuentos', () => {
+    expect(() => crear(prestamo({ juzgado: 'Juzgado' }))).toThrow(DescuentoInvalido);
+    expect(() => crear(prestamo({ incluyeBonificacion: true }))).toThrow(DescuentoInvalido);
+  });
+
+  it('los alimentos atrasados son solo del embargo por alimentos y con fecha real', () => {
+    const alimentos = embargo({ clase: 'embargo_alimentos', alimentosAtrasadosDesde: '2025-05-01' });
+    expect(() => crear(alimentos)).not.toThrow();
+    expect(() => crear(embargo({ alimentosAtrasadosDesde: '2025-05-01' }))).toThrow(DescuentoInvalido);
+    expect(() => crear({ ...alimentos, alimentosAtrasadosDesde: '2025-13-01' })).toThrow(DescuentoInvalido);
+  });
+});
+
+describe('descuento programado: su ciclo de vida', () => {
+  it('termina con su motivo y ya no se corrige ni se vuelve a terminar', () => {
+    const descuento = crear(prestamo());
+    descuento.terminar('Se pagó por otro medio');
+
+    expect(descuento.instantanea()).toMatchObject({ estado: 'terminado', motivo: 'Se pagó por otro medio' });
+    expect(() => descuento.terminar('Otra vez sin razón')).toThrow(DescuentoNoVigente);
+    expect(() => descuento.corregir(prestamo())).toThrow(DescuentoNoVigente);
+  });
+
+  it('se anula una vez, aun si ya terminó', () => {
+    const descuento = crear(prestamo());
+    descuento.terminar('Se pagó por otro medio');
+    descuento.anular('Se capturó por error');
+
+    expect(descuento.instantanea().estado).toBe('anulado');
+    expect(() => descuento.anular('Otra vez sin razón')).toThrow(DescuentoYaAnulado);
+  });
+
+  it('al corregir no cambian la persona ni la clase', () => {
+    const descuento = crear(prestamo());
+    descuento.corregir(prestamo({ trabajadorId: 'otro', clase: 'cuota_sindical', cuotaCentavos: 30_000 }));
+
+    expect(descuento.instantanea()).toMatchObject({
+      trabajadorId: 't1',
+      clase: 'prestamo_de_tercero',
+      cuotaCentavos: 30_000,
+    });
+  });
+});

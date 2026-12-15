@@ -6,6 +6,7 @@ import { MontosSinPermiso } from '../../../dominio/errores-de-puesto.js';
 import type { CalculadorDeLaPlanilla } from '../../calculador-de-planilla.js';
 import type { VistaDeMontos } from '../../dto/planilla.dto.js';
 import type { PoliticasDeLaPlanilla } from '../../puertos/puertos-de-calculo.js';
+import type { CierreDeDescuentos, ConsultasDeDescuentos } from '../../puertos/puertos-de-descuentos.js';
 import type { RegistroDeIntervinientes } from '../../puertos/puertos-de-planillas.js';
 import type {
   ConsultasDeAprobacion,
@@ -26,6 +27,9 @@ export interface DependenciasDeCalculo extends DependenciasDePlanillas {
   intervinientes: RegistroDeIntervinientes;
   periodos: PeriodosContables;
   eventos: PublicadorEventos;
+  /** Terminar los descuentos cubiertos al aprobar y reabrirlos al anular. */
+  descuentos: CierreDeDescuentos;
+  consultasDeDescuentos: Pick<ConsultasDeDescuentos, 'obtener'>;
 }
 
 /** Calcular, aprobar y ajustar tocan dinero de las personas: exigen ver montos (§10.1). @throws MontosSinPermiso */
