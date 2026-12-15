@@ -1486,7 +1486,7 @@ Componentes: `CamposDePuesto`, `CamposDeCuadrilla`, `VentanaDeAplicarPuesto` [§
 | **PL-6** | Calcular, ajustar línea, aprobar (intervinientes, misma persona con su columna, ficha de cambios desde la última aprobada, mínimo con motivo, **motivo sin documento** [§22], período abierto), anular, complementaria; eventos `planilla_aprobada`/`anulada` | backend | PL-5 | P-6 |
 | PL-6c **(hecho 2026-12-14, §30)** | Planillas (lista, ficha con recibos, avisos y costo), grilla de Novedades, «Asistencia de la cuadrilla» en el celular. Decisiones: aprobar es la confirmación, con resumen, cambios desde la última aprobada y solo los motivos que la planilla pide; las acciones salen según el estado y el permiso; la grilla se marca con un pincel y el teclado; la asistencia es de tarjetas con botones grandes y confirma con resumen | frontend | PL-6, PL-3c | — |
 | **PL-7** | Recibos en PDF y reporte de la planilla. **Servidor hecho (2026-12-14), ver §25; cliente hecho (2026-12-14): pantalla «Planilla del período», PL-7c pendiente de los botones en las fichas** | backend + frontend | PL-6 | — |
-| **PL-8** | `descuentos_programados`, prelación y límites en el motor con la base y la combinación configurables (C12), anticipos (con pago) | backend | PL-6, PL-9 para el anticipo | **revisión de un abogado laboralista** (P-14) |
+| **PL-8** [hecho 2026-12-14, servidor: §31; pendiente: Excel de descuentos, pagar la retención a un tercero, reglas del finiquito (PL-FT), piso exacto con el contador, cotejo de los arts. 96 y 97 con el DCA y las pantallas PL-8c] | `descuentos_programados`, prelación y límites en el motor con la base y la combinación configurables (C12), anticipos (con pago) | backend | PL-6, PL-9 para el anticipo | cotejo del abogado laboralista (ya no espera para la base: PE-1 a PE-3 respondidas) |
 | **PL-9** [hecho 2026-12-14, servidor: §27 a §27.2; decisión del representante programada en §27.3; pendiente: clave de idempotencia en calcular y aprobar, pantallas y ayuda (PL-9c), tarea aparte de Cuentas por pagar (O2), ayuda de usuario sobre entregas (O1), nombre legal del DPI y arqueo por muestreo (fase 2); el visto bueno de `seguridad` de las funciones `security definer` 0024 y 0025 lo reemplaza la revisión de Opus (§27.4); el destino del faltante ya está en la 0026, §27.4] | `pagos`, `pagos_de_recibos` (con `constancia` [§22]), `retiros_de_efectivo`; transferencia, cheques, retiro con reparto, entrega del custodio (firma o huella) y liquidación, sin banco; montos del servidor y disparadores (S16); `evaluar_aprobacion`; avisos de cuenta reciente o repetida (S1) y de bancarización por recibo (C8); eventos de pago; aviso de Bancos | backend | PL-6, PL-0b | P-4, P-5; revisión de `seguridad` del paso |
 | PL-9c | Pagos y retiros; «Recibos para firmar» en el celular | frontend | PL-9, PL-6c | — |
 | PL-8c | Descuentos en la ficha del trabajador | frontend | PL-8, PL-3c | — |
@@ -3749,3 +3749,71 @@ Casi todo es cliente y depende de lo que ya devuelven las rutas de PL-4 y PL-6; 
 - **Más de 200 novedades** hay que guardarlas en partes (el servidor las acepta todo o nada hasta 200).
 - La lista no pagina (carga todas las planillas); con años de historial conviene filtrar por año desde el servidor (la ruta ya lo admite).
 - No se probó en el navegador (sin `npm run dev`): `pruebas-qa` debe recorrer la lista, la ficha en cada estado, aprobar con motivos, la grilla con teclado y la asistencia en celular, en modo claro y oscuro.
+
+## 31. PL-8 programado (servidor, 2026-12-14)
+
+**Hecho (servidor):** tabla `planilla.descuentos_programados` (migración 0027, con RLS por empresa y el alcance de
+localidad y grupo copiado de la condición de la persona al crear) y las funciones y el disparador de la migración 0028;
+columna `afecta_base_embargable` en `conceptos` y `lineas_de_recibo` (la llevan salario, horas extra, comisión,
+bonificación voluntaria y vacaciones; PE-3); llave de `lineas_de_recibo.descuento_programado_id`; motor con prelación
+(§3.10) y embargos (§23.3); configuración `planilla.embargos.base`, `.combinacion`, `.bases_permitidas` y
+`.combinaciones_permitidas` (las dos últimas solo de instalación, todas auditadas); casos de uso crear, editar, terminar,
+anular, listar, obtener y `RegistrarAnticipo`; rutas `/planilla/descuentos` y `POST /planilla/anticipos`; permisos
+`planilla.descuentos.ver|crear|editar|anular`, `planilla.embargos.ver` y `planilla.anticipos.pagar`; eventos
+`planilla.anticipo_pagado` y `planilla.anticipo_anulado`; el aviso de Bancos `bancos.movimiento_por_cambiar` ahora
+rechaza también el movimiento de un anticipo.
+
+**Decisiones:**
+
+- **Clases y formas.** Clases: `embargo_alimentos`, `embargo_comun`, `anticipo`, `prestamo_de_tercero`, `cuota_sindical` y
+  `otro_voluntario`. Formas: `cuota` (fija por planilla), `porcentaje` (de la base embargable) y `monto_mensual` (tope por
+  mes calendario). El concepto sale de la clase (su naturaleza); `otro_voluntario` no tiene concepto de sistema: se elige
+  uno o se toma el activo de esa naturaleza. Los voluntarios exigen la autorización escrita (CT art. 61).
+- **Base del embargo (PE-3).** Lo salarial que el concepto marca como embargable, más la bonificación incentivo si la
+  orden la incluye, más aguinaldo y Bono 14 si la orden los alcanza, y la indemnización solo con alimentos; menos el IGSS y
+  el ISR retenidos. Manda la orden: sin esas marcas, solo el salario.
+- **Límites.** Alimentos hasta el 50 % de su base; comunes hasta el 35 %. Con alimentos y combinación `adicional`, los
+  comunes solo toman el 10 % adicional y el total no pasa del 50 %; con `excluyentes`, los comunes quedan en cero y avisan
+  `embargo_sin_margen`. Los comunes comparten una capacidad y la agotan por fecha de notificación. Alimentos atrasados de
+  más de seis meses se tratan como un embargo común.
+- **Base `total_con_piso`.** Solo recorta los embargos comunes (los alimentos no se limitan por piso) para que el neto no
+  baje del piso. Con `literal` no hay piso, pero se avisa `neto_bajo_minimo_por_embargo`. El piso es el mínimo diario por los
+  días del período; sin mínimo conocido es cero (no se adivina). Es una simplificación pendiente del contador.
+- **Instalación manda.** Si la elección de la empresa no está en `bases_permitidas` o `combinaciones_permitidas`, rige la de
+  la instalación y el recibo avisa `configuracion_de_embargos_no_permitida`. El predeterminado de las combinaciones es
+  `['adicional']`.
+- **Prelación.** IGSS, ISR, alimentos, otros embargos, anticipos y deudas con el patrono, préstamos de terceros, cuotas
+  sindicales y otros voluntarios; lo que no cabe en el neto queda en `pendienteNoDescontado`. Los embargos programados se
+  calculan antes que los descuentos de concepto de la condición. Los descuentos que no son embargo toman su porcentaje de la
+  base salarial. Una planilla complementaria no vuelve a descontar. Un embargo ajustado a mano conserva su
+  `descuentoProgramadoId` y no se recalcula desde el descuento.
+- **Saldo y cierre.** El saldo es el monto total menos lo de planillas aprobadas o pagadas (función
+  `planilla.descontado_de_los_descuentos`, `security definer`, por empresa). Al aprobar, los descuentos con monto total
+  cubierto pasan a `terminado` y guardan la planilla que los cubrió; al anular la planilla, vuelven a vigente. Ambos dejan su
+  rastro (`cerrar` y `reabrir`) en la misma transacción.
+- **Lo ya aplicado no cambia.** Un disparador (`AR010`, `descuento_con_aplicaciones`) impide editar o anular un descuento que
+  una planilla aprobada ya descontó; solo se termina. La tabla no se borra (`delete` quitado a la aplicación).
+- **Anticipos.** `RegistrarAnticipo` crea el descuento por el monto entregado y lo paga: nota de débito o cheque no
+  negociable por Bancos (concepto `anticipo_de_salario`) o efectivo sin banco con el pagador anotado (solo si Bancos no
+  está activo). Por omisión se descuenta todo en la primera planilla; se puede dar una cuota o un porcentaje. Acepta clave
+  de idempotencia, audita `pagar` y publica `planilla.anticipo_pagado`. Anular el anticipo ordena la anulación a Bancos y
+  publica `planilla.anticipo_anulado`.
+- **Permisos.** Escribir un descuento exige `planilla.montos.ver` (como pagar); un embargo, además `planilla.embargos.ver`,
+  sin el cual los embargos no se listan ni se obtienen. Sin ver montos, el dinero sale en blanco. El rastro de
+  `planilla.descuentos` solo lo ve quien ve embargos y se conserva mientras exista la empresa.
+- **Cliente.** Solo el cambio mínimo: `afectaBaseEmbargable` en las afectaciones del concepto (el servidor ahora exige el
+  campo en el ajuste).
+
+**Pendientes que deja**
+- **Excel de descuentos** (importar, exportar y plantilla).
+- **Pagar la retención a un tercero** (`PagarRetencionATercero`) y pagar el ISR retenido.
+- **Reglas de descuentos en el finiquito** (§23.7.5): PL-FT todavía no existe en el código.
+- **Piso exacto** del embargo `total_con_piso` con el contador (hoy, mínimo diario por los días del período).
+- **Cotejo del abogado** de los arts. 96 y 97 con el DCA.
+- **Pantallas PL-8c**: descuentos en la ficha del trabajador, embargos, anticipo con su pago y configuración de embargos.
+- **Aprobación de Bancos del anticipo:** `RegistrarAnticipo` consulta a Bancos, pero no muestra todavía el aviso de
+  «aprobó y paga» que sí tienen los pagos de recibos; revisar con `seguridad` si hace falta.
+- **Recibo y embargos:** las líneas de embargo del recibo se ven con el permiso del recibo; decidir si se ocultan sin
+  `planilla.embargos.ver` (hoy solo se protege el recurso de descuentos).
+- **Cuentas por cobrar a empleados:** el evento `planilla.anticipo_pagado` espera quien lo escuche para abrir la cuenta por
+  cobrar; no se escribió ese oyente.
