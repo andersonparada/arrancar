@@ -1,0 +1,72 @@
+import { clienteHttp, type ClienteHttp } from '@/modulos/core/servicios/cliente-http';
+
+export type ClaseDeNovedad = 'ausencia' | 'dias' | 'horas' | 'unidades' | 'monto';
+export type MotivoDeAusencia =
+  'injustificada' | 'permiso_sin_goce' | 'suspension_igss' | 'suspension_sin_cobertura_igss' | 'permiso_con_goce';
+export type EstadoDeNovedad = 'vigente' | 'anulada';
+
+/** Una novedad como la manda el servidor; el monto de la clase `monto` llega en `null` sin ver montos. */
+export interface Novedad {
+  id: string;
+  trabajadorId: string;
+  localidadId: string;
+  grupoDePagoId: string;
+  fecha: string;
+  clase: ClaseDeNovedad;
+  motivoDeAusencia: MotivoDeAusencia | null;
+  conceptoId: string | null;
+  cantidad: string | null;
+  monto: string | null;
+  origen: string;
+  moduloDeOrigen: string | null;
+  planillaId: string | null;
+  estado: EstadoDeNovedad;
+  observaciones: string | null;
+}
+
+/** Lo que se escribe de una novedad. */
+export interface DatosDeNovedad {
+  trabajadorId: string;
+  fecha: string;
+  clase: ClaseDeNovedad;
+  motivoDeAusencia?: MotivoDeAusencia | null;
+  conceptoId?: string | null;
+  cantidad?: string | null;
+  monto?: string | null;
+  observaciones?: string | null;
+}
+
+/** Lo más que el servidor acepta por solicitud. */
+export const TOPE_DE_NOVEDADES_POR_LOTE = 200;
+
+const RUTA = '/planilla/novedades';
+
+/** Las novedades: las de una planilla en borrador (grilla) y las que se mandan sin planilla desde el campo. */
+export class ApiNovedades {
+  constructor(private readonly http: ClienteHttp) {}
+
+  /** Las novedades de un grupo y un rango de fechas (para ver lo que ya se registró). */
+  listar(filtro: { grupoDePagoId?: string; trabajadorId?: string; desde?: string; hasta?: string }) {
+    return this.http.obtener<Novedad[]>(RUTA, { ...filtro });
+  }
+
+  deLaPlanilla(planillaId: string) {
+    return this.http.obtener<Novedad[]>(`/planilla/planillas/${planillaId}/novedades`);
+  }
+
+  /** Todo o nada; cada novedad se revisa contra el período y el grupo de la planilla. */
+  registrarEnLaPlanilla(planillaId: string, novedades: DatosDeNovedad[]) {
+    return this.http.crear<Novedad[]>(`/planilla/planillas/${planillaId}/novedades`, { novedades });
+  }
+
+  /** Todo o nada; sin planilla, solo contra la condición vigente de cada persona. */
+  registrarDeCampo(novedades: DatosDeNovedad[]) {
+    return this.http.crear<Novedad[]>(`${RUTA}/campo`, { novedades });
+  }
+
+  anular(novedadId: string) {
+    return this.http.crear(`${RUTA}/${novedadId}/anular`);
+  }
+}
+
+export const apiNovedades = new ApiNovedades(clienteHttp);
