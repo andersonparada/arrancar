@@ -1,0 +1,120 @@
+<script setup lang="ts">
+import { computed } from 'vue';
+import { Plus, Save, Trash2 } from 'lucide-vue-next';
+import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
+import CampoInterruptor from '@/modulos/core/componentes/CampoInterruptor.vue';
+import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
+import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
+import TarjetaBase from '@/modulos/core/componentes/TarjetaBase.vue';
+import type { OpcionDeRegistro } from '@/modulos/core/utilidades/edicion';
+import {
+  categoriasDeLasEspecies,
+  nombreDeCategoria,
+  NOMBRES_DE_PROPIEDAD,
+} from '../../composables/animales/textos-de-animales';
+import type { Propiedad } from '../../servicios/animales.api';
+import type { EdicionDeLineas } from '../../composables/conteos/edicion-de-lineas';
+import { NOMBRES_DE_ESPECIE, type Especie } from '../../composables/especies';
+
+/**
+ * Lo contado por corte: una fila por categoría (y por potrero, si se cuenta por potrero). Con el celular cada fila es una
+ * tarjeta; nada se desplaza hacia los lados.
+ */
+const props = defineProps<{
+  potreros: OpcionDeRegistro[];
+  especies: Especie[];
+  errores: Record<string, string>;
+  total: number;
+  sinGuardar: boolean;
+  enviando: boolean;
+}>();
+const emit = defineEmits<{ agregar: []; quitar: [clave: number]; guardar: [] }>();
+const edicion = defineModel<EdicionDeLineas>({ required: true });
+
+const opcionesDeEspecie = computed(() => props.especies.map((valor) => ({ valor, texto: NOMBRES_DE_ESPECIE[valor] })));
+const opcionesDePropiedad = (Object.keys(NOMBRES_DE_PROPIEDAD) as Propiedad[]).map((valor) => ({
+  valor,
+  texto: NOMBRES_DE_PROPIEDAD[valor],
+}));
+const categoriasDe = (especie: Especie) =>
+  categoriasDeLasEspecies([especie]).map((valor) => ({ valor, texto: nombreDeCategoria(valor) }));
+const potrerosElegibles = computed(() => props.potreros.filter((potrero) => potrero.valor !== null));
+</script>
+
+<template>
+  <TarjetaBase class="space-y-4">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <h2 class="font-semibold">Lo contado</h2>
+      <CampoInterruptor v-model="edicion.porPotrero" etiqueta="Contar por potrero" />
+    </div>
+    <p class="text-sm text-tierra-600 dark:text-tierra-300">
+      {{
+        edicion.porPotrero
+          ? 'Cada fila lleva su potrero. Se comparan con el sistema solo los potreros que cuente.'
+          : 'Cuente la finca entera por categoría. Si prefiere contar potrero por potrero, active «Contar por potrero».'
+      }}
+    </p>
+
+    <ul class="space-y-3">
+      <li
+        v-for="fila in edicion.filas"
+        :key="fila.clave"
+        class="grid grid-cols-1 gap-3 rounded-xl border border-tierra-200 p-3 sm:grid-cols-2 lg:grid-cols-6 dark:border-tierra-700"
+      >
+        <CampoSelector
+          v-if="edicion.porPotrero"
+          v-model="fila.parcelaId"
+          etiqueta="Potrero"
+          :opciones="potrerosElegibles"
+          :error="errores[`${fila.clave}.parcelaId`]"
+        />
+        <CampoSelector
+          v-if="especies.length > 1"
+          v-model="fila.especie"
+          etiqueta="Especie"
+          :opciones="opcionesDeEspecie"
+        />
+        <CampoSelector
+          v-model="fila.categoria"
+          etiqueta="Categoría"
+          :opciones="categoriasDe(fila.especie)"
+          :error="errores[`${fila.clave}.categoria`]"
+        />
+        <CampoSelector v-model="fila.propiedad" etiqueta="De quién es" :opciones="opcionesDePropiedad" />
+        <CampoTexto
+          v-model="fila.cabezas"
+          etiqueta="Cabezas"
+          modo-de-entrada="numeric"
+          autocompletar="off"
+          :error="errores[`${fila.clave}.cabezas`]"
+        />
+        <div class="flex items-end">
+          <BotonBase variante="secundario" :icono="Trash2" class="min-h-11" @click="emit('quitar', fila.clave)">
+            Quitar
+          </BotonBase>
+        </div>
+      </li>
+    </ul>
+
+    <div class="flex flex-wrap items-center justify-between gap-3">
+      <BotonBase variante="secundario" :icono="Plus" class="min-h-11" @click="emit('agregar')">
+        Agregar categoría
+      </BotonBase>
+      <p class="text-sm font-medium" role="status">Total: {{ total }} cabezas</p>
+    </div>
+    <div class="flex flex-wrap items-center justify-end gap-3">
+      <p v-if="sinGuardar" class="text-sm text-tierra-600 dark:text-tierra-300" role="status">
+        Hay cambios sin guardar.
+      </p>
+      <BotonBase
+        :icono="Save"
+        :cargando="enviando"
+        :deshabilitado="!sinGuardar"
+        class="min-h-11"
+        @click="emit('guardar')"
+      >
+        Guardar lo contado
+      </BotonBase>
+    </div>
+  </TarjetaBase>
+</template>

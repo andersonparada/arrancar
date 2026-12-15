@@ -1,7 +1,7 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { animalExistente } from '../animales/dependencias-de-animales.js';
-import type { FichaDeConteoDto } from '../../dto/conteo.dto.js';
-import { conteoParaActualizar, type DependenciasDeConteos } from './dependencias-de-conteos.js';
+import type { AnimalesVistosDelConteoDto, CorteDelSistemaDto, FichaDeConteoDto } from '../../dto/conteo.dto.js';
+import { conteoExistente, conteoParaActualizar, type DependenciasDeConteos } from './dependencias-de-conteos.js';
 
 interface AnimalDelConteo {
   conteoId: string;
@@ -43,6 +43,29 @@ export class QuitarAnimalContado {
       conteo.exigirAbierto();
       await repositorio.quitarAnimalContado(conteo, animalId);
       return consultas.obtener(conteoId);
+    });
+  }
+}
+
+/** Los animales vistos hasta ahora, para retomar la Manga si se recargó o se cayó la señal. */
+export class ListarAnimalesVistosDelConteo {
+  constructor(private readonly dependencias: DependenciasDeConteos) {}
+
+  /**
+   * Con su categoría y potrero del día del conteo, más los cortes del hato de la finca (sin cantidades).
+   * @throws RecursoNoEncontrado si el conteo no existe o no se ve.
+   */
+  ejecutar(operador: Operador, conteoId: string): Promise<AnimalesVistosDelConteoDto> {
+    const { unidadDeTrabajo, repositorio, hato } = this.dependencias;
+    return unidadDeTrabajo.ejecutar(operador, async () => {
+      const conteo = await conteoExistente(repositorio, conteoId);
+      const { localidadId, fecha } = conteo.instantanea();
+      const vistos = new Set(await repositorio.animalesContados(conteo.id));
+      const delDia = await hato.animalesDeLaFinca(localidadId, fecha);
+      const cortes = new Map<string, CorteDelSistemaDto>();
+      for (const { parcelaId, especie, categoria, propiedad } of await hato.deLaFinca(localidadId, fecha))
+        cortes.set([parcelaId, especie, categoria, propiedad].join('|'), { parcelaId, especie, categoria, propiedad });
+      return { vistos: delDia.filter((animal) => vistos.has(animal.animalId)), cortesDelSistema: [...cortes.values()] };
     });
   }
 }
