@@ -16,8 +16,7 @@ CREATE TABLE "cultivos"."ajustes_de_division" (
 	CONSTRAINT "ajustes_de_division_hecho_unico" UNIQUE("division_id","fila_causante_id"),
 	CONSTRAINT "ajustes_de_division_id_empresa_localidad_unico" UNIQUE("id","empresa_id","localidad_id"),
 	CONSTRAINT "ajustes_de_division_hecho_no_posterior" CHECK ("cultivos"."ajustes_de_division"."fecha_del_hecho" <= "cultivos"."ajustes_de_division"."fecha"),
-	CONSTRAINT "ajustes_de_division_tratamiento_valido" CHECK ("cultivos"."ajustes_de_division"."tratamiento" in ('al_ciclo', 'a_variacion')),
-	CONSTRAINT "ajustes_de_division_monto_valido" CHECK ("cultivos"."ajustes_de_division"."monto" <> 0)
+	CONSTRAINT "ajustes_de_division_tratamiento_valido" CHECK ("cultivos"."ajustes_de_division"."tratamiento" in ('al_ciclo', 'a_variacion'))
 );
 --> statement-breakpoint
 ALTER TABLE "cultivos"."ajustes_de_division" ENABLE ROW LEVEL SECURITY;--> statement-breakpoint

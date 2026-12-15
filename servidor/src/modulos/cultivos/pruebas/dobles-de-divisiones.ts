@@ -27,6 +27,7 @@ function aDto(division: DivisionDeCiclo): DivisionDto {
     estado: p.estado,
     fechaDeAnulacion: p.anulacion?.fecha ?? null,
     motivoDeAnulacion: p.anulacion?.motivo ?? null,
+    ajustes: [],
     renglones: p.renglones.map((r) => ({
       rubroId: r.rubroId,
       rubroNombre: 'Rubro',
@@ -38,6 +39,7 @@ function aDto(division: DivisionDeCiclo): DivisionDto {
 /** Divisiones en memoria: el repositorio y las consultas de una sola vez. */
 export class DivisionesEnMemoria implements RepositorioDeDivisiones, ConsultasDeDivisiones {
   readonly guardadas: DivisionDeCiclo[] = [];
+  posterior = false;
 
   async buscarBloqueando(id: DivisionId): Promise<DivisionDeCiclo | null> {
     return this.guardadas.find((division) => division.id.valor === id.valor) ?? null;
@@ -45,6 +47,10 @@ export class DivisionesEnMemoria implements RepositorioDeDivisiones, ConsultasDe
 
   async agregar(division: DivisionDeCiclo): Promise<void> {
     this.guardadas.push(division);
+  }
+
+  async hayPosterior(): Promise<boolean> {
+    return this.posterior;
   }
 
   async guardarAnulacion(): Promise<void> {}

@@ -7,6 +7,8 @@ import type { DivisionDto, FiltrosDeDivisiones } from '../dto/division.dto.js';
 export interface RepositorioDeDivisiones {
   /** La división con sus renglones y su fila bloqueada hasta el fin de la transacción. */
   buscarBloqueando(id: DivisionId): Promise<DivisionDeCiclo | null>;
+  /** Si el origen tiene otra división vigente más reciente que esta (se deshacen en orden inverso). */
+  hayPosterior(division: DivisionDeCiclo): Promise<boolean>;
   /** Guarda la división y sus renglones. */
   agregar(division: DivisionDeCiclo): Promise<void>;
   /** Guarda la anulación (lo único que cambia de una división registrada). */

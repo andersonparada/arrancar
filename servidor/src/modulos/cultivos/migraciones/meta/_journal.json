@@ -169,6 +169,13 @@
       "when": 1797295163732,
       "tag": "0023_cu6e_configuracion",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1797296972860,
+      "tag": "0024_cu6e_reparto_del_costo_tardio",
+      "breakpoints": true
     }
   ]
 }

@@ -33,7 +33,6 @@ type Columnas = Record<keyof typeof columnas, AnyPgColumn>;
 const reglas = (t: Columnas) => [
   check('ajustes_de_division_hecho_no_posterior', sql`${t.fechaDelHecho} <= ${t.fecha}`),
   check('ajustes_de_division_tratamiento_valido', sql`${t.tratamiento} in ('al_ciclo', 'a_variacion')`),
-  check('ajustes_de_division_monto_valido', sql`${t.monto} <> 0`),
 ];
 
 const llaves = (t: Columnas) => [

@@ -38,4 +38,13 @@ describe('ajustes de una división', () => {
 
     expect(await consultar(sql, ['politica_de_costo_tardio'])).toBe(false);
   });
+
+  it('arrancar_app ejecuta el punto de entrada del reparto y no las funciones internas', async () => {
+    const sql = `select has_function_privilege('arrancar_app', $1, 'EXECUTE') as ok`;
+
+    expect(await consultar(sql, ['cultivos.repartir_costo_tardio(uuid)'])).toBe(true);
+    expect(await consultar(sql, ['cultivos.ajustes_a_variacion_del_recalculo(uuid, uuid)'])).toBe(true);
+    expect(await consultar(sql, ['cultivos.repartir_en_divisiones(uuid, date, date, uuid, uuid)'])).toBe(false);
+    expect(await consultar(sql, ['cultivos.diferencias_de_la_division(cultivos.divisiones_de_ciclo)'])).toBe(false);
+  });
 });

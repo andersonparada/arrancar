@@ -3,7 +3,12 @@ import type { Operador } from '../../../../core/compartido/aplicacion/operador.j
 import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
 import type { Ciclo } from '../../../dominio/ciclo.js';
 import type { DivisionDeCiclo } from '../../../dominio/division-de-ciclo.js';
-import { DivisionConMovimientos } from '../../../dominio/errores-de-divisiones.js';
+import {
+  DivisionConAjustesAVariacion,
+  DivisionConDivisionesPosteriores,
+  DivisionConMovimientos,
+  DivisionYaAnulada,
+} from '../../../dominio/errores-de-divisiones.js';
 import { devolverParcelas } from '../../../dominio/parcelas-de-division.js';
 import type { DivisionDto, VistaDeDivisiones } from '../../dto/division.dto.js';
 import { exigirCostos } from '../asignaciones/dependencias-de-asignaciones.js';
@@ -24,6 +29,8 @@ export class AnularDivision {
    * @throws RecursoNoEncontrado si la división no existe o el operador no la ve.
    * @throws DivisionYaAnulada si ya estaba anulada.
    * @throws DivisionConMovimientos si el ciclo nuevo ya tiene movimientos propios.
+   * @throws DivisionConDivisionesPosteriores si el origen tiene otra división vigente más reciente.
+   * @throws DivisionConAjustesAVariacion si parte del costo tardío ya fue a variación de producción.
    * @throws CicloConAsociadosAbiertos si el ciclo nuevo tiene ciclos asociados abiertos.
    * @throws LaborDeCicloCerrado si el origen o el nuevo están cerrados o anulados.
    * @throws DivisionInvalida si falta el motivo.
@@ -35,11 +42,14 @@ export class AnularDivision {
     const { unidadDeTrabajo, consultas } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
       exigirCostos(entrada.vista);
-      const division = await this.bloqueada(entrada.divisionId);
+      // Orden de candados (CU-6e): ciclo de origen, división y ciclo nuevo; es el mismo del reparto del costo tardío.
       const anterior = await consultas.obtener(entrada.divisionId);
+      if (anterior.estado === 'anulada') throw new DivisionYaAnulada();
+      const origen = await cicloAbiertoParaLabores(this.dependencias.ciclos, anterior.cicloDeOrigenId);
+      const division = await this.bloqueada(entrada.divisionId);
       const fecha = await this.fechaDeAnulacion(operador, anterior.fecha);
       division.anular({ fecha, motivo: entrada.motivo });
-      const { origen, nuevo } = await this.ciclosAbiertos(division);
+      const nuevo = await cicloAbiertoParaLabores(this.dependencias.ciclos, anterior.cicloNuevoId);
       await this.deshacer({ division, origen, nuevo, operador }, entrada.motivo);
       await this.cerrar(division, { fecha, anterior, motivo: entrada.motivo.trim() });
       return consultas.obtener(entrada.divisionId);
@@ -69,29 +79,29 @@ export class AnularDivision {
     return division;
   }
 
-  /** Los dos ciclos, abiertos y bloqueados en orden de id. */
-  private async ciclosAbiertos(division: DivisionDeCiclo): Promise<{ origen: Ciclo; nuevo: Ciclo }> {
-    const { cicloDeOrigenId, cicloNuevoId } = division.instantanea();
-    const porId = new Map<string, Ciclo>();
-    for (const id of [cicloDeOrigenId, cicloNuevoId].sort())
-      porId.set(id, await cicloAbiertoParaLabores(this.dependencias.ciclos, id));
-    return { origen: porId.get(cicloDeOrigenId) as Ciclo, nuevo: porId.get(cicloNuevoId) as Ciclo };
-  }
-
   /** Anula el ciclo nuevo y le devuelve al origen sus parcelas y su área, que debe seguir cabiendo en la parcela. */
   private async deshacer(
     entrada: { division: DivisionDeCiclo; origen: Ciclo; nuevo: Ciclo; operador: Operador },
     motivo: string,
   ): Promise<void> {
     const { division, origen, nuevo, operador } = entrada;
-    const { ciclos, costos, validador } = this.dependencias;
-    if (await costos.tieneMovimientosPropios(nuevo.id.valor, division.id.valor)) throw new DivisionConMovimientos();
+    const { ciclos, validador } = this.dependencias;
+    await this.exigirDeshacible(division, nuevo);
     await comprobarAsociadosDelPrincipal(this.dependencias.referencias, { cicloId: nuevo.id.valor, parcelas: [] });
     await this.anularElNuevo(nuevo, { fecha: division.instantanea().anulacion?.fecha as string, motivo });
     const parcelas = devolverParcelas(origen.instantanea().parcelas, nuevo.instantanea().parcelas);
     origen.cambiarParcelas(parcelas);
     await validador.validar(operador, pedidoDeAreaDe(origen, parcelas));
     await ciclos.guardar(origen);
+  }
+
+  /** Sin movimientos propios en el ciclo nuevo, sin divisiones más recientes y sin ajustes que ya fueron a variación. */
+  private async exigirDeshacible(division: DivisionDeCiclo, nuevo: Ciclo): Promise<void> {
+    const { costos, repositorio } = this.dependencias;
+    if (await costos.tieneMovimientosPropios(nuevo.id.valor, division.id.valor)) throw new DivisionConMovimientos();
+    if (await repositorio.hayPosterior(division)) throw new DivisionConDivisionesPosteriores();
+    if (division.instantanea().ajustes.some((ajuste) => ajuste.tratamiento === 'a_variacion'))
+      throw new DivisionConAjustesAVariacion();
   }
 
   /** El ciclo nuevo se anula y queda en la auditoría de los ciclos como estaba. */

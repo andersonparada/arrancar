@@ -19,6 +19,12 @@ export const FECHA_DE_LA_DIVISION = '2026-07-01';
 export const RUTA_DE_DIVISIONES = '/api/cultivos/divisiones';
 export const VARIABLE_DE_POLITICA = 'cultivos.divisiones.costo_anterior_a_la_division';
 
+export interface OpcionesDeAsignacion {
+  fecha?: string;
+  localidadId?: string;
+  rubroId?: string;
+}
+
 export interface CicloDePrueba {
   localidadId: string;
   parcelaId: string;
@@ -30,15 +36,19 @@ export function ayudantesDeDivision(e: EscenarioDeAsignaciones) {
   let contador = 0;
   const propietario = () => propietarioDe(e);
 
-  /** Asigna Q`monto` a un ciclo (o a la bolsa) con la fecha del documento dada. */
-  async function asignar(
-    cicloId: string | null,
-    monto: string,
-    { fecha = FECHA_DEL_COSTO, localidadId }: { fecha?: string; localidadId?: string } = {},
-  ) {
+  /** Asigna Q`monto` a un ciclo (o a la bolsa) con la fecha del documento dada, en el rubro del escenario o el pedido. */
+  async function asignar(cicloId: string | null, monto: string, opciones: OpcionesDeAsignacion = {}) {
+    const { fecha = FECHA_DEL_COSTO, localidadId, rubroId = e.rubroId } = opciones;
     const { lineaId } = await registrarFactura(e, { fechaEmision: fecha, fechaRecepcion: fecha });
-    const cambios = { origen: 'linea_de_compra', origenId: lineaId, monto, cicloId, localidadId };
+    const cambios = { origen: 'linea_de_compra', origenId: lineaId, monto, cicloId, localidadId, rubroId };
     return propietario().post(RUTA_DE_ASIGNACIONES, cuerpoDeAsignacion(e, cambios));
+  }
+
+  /** Un rubro nuevo de la empresa. */
+  async function crearRubro(nombre: string): Promise<string> {
+    const creado = await propietario().post('/api/cultivos/rubros', { nombre, orden: 5, activo: true });
+    expect(creado.estado, JSON.stringify(creado.cuerpo)).toBe(201);
+    return creado.cuerpo.id as string;
   }
 
   /** Un ciclo anual de 4,000 m², sin costos, en una localidad nueva. */
@@ -96,6 +106,13 @@ export function ayudantesDeDivision(e: EscenarioDeAsignaciones) {
       fecha: string;
       fechaDelHecho: string;
       esReversa: boolean;
+      traslado: {
+        divisionId: string;
+        tipo: string;
+        otroCicloId: string;
+        otroCicloNombre: string;
+        causa: { origen: string; fechaDelHecho: string } | null;
+      } | null;
     }>;
   }
 
@@ -106,6 +123,7 @@ export function ayudantesDeDivision(e: EscenarioDeAsignaciones) {
       if (fila.origen !== 'traslado_entre_ciclos') continue;
       porRubro.set(fila.rubroId, (porRubro.get(fila.rubroId) ?? 0) + Math.round(Number(fila.monto) * 100));
     }
+    for (const [rubroId, centavos] of porRubro) if (centavos === 0) porRubro.delete(rubroId);
     return porRubro;
   }
 
@@ -115,7 +133,17 @@ export function ayudantesDeDivision(e: EscenarioDeAsignaciones) {
     return Math.round(Number(costos.cuerpo.costoReal) * 100);
   }
 
-  return { asignar, cicloSinCosto, cicloConCosto, cuerpoDeDivision, dividir, filasDe, trasladosDe, costoRealDe };
+  return {
+    asignar,
+    crearRubro,
+    cicloSinCosto,
+    cicloConCosto,
+    cuerpoDeDivision,
+    dividir,
+    filasDe,
+    trasladosDe,
+    costoRealDe,
+  };
 }
 
 /** Fija la política del costo tardío en la empresa (con motivo, porque la variable es auditada). */

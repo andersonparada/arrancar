@@ -212,10 +212,6 @@
         "ajustes_de_division_tratamiento_valido": {
           "name": "ajustes_de_division_tratamiento_valido",
           "value": "\"cultivos\".\"ajustes_de_division\".\"tratamiento\" in ('al_ciclo', 'a_variacion')"
-        },
-        "ajustes_de_division_monto_valido": {
-          "name": "ajustes_de_division_monto_valido",
-          "value": "\"cultivos\".\"ajustes_de_division\".\"monto\" <> 0"
         }
       },
       "isRLSEnabled": false

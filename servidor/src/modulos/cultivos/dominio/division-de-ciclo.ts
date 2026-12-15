@@ -15,6 +15,15 @@ export interface RenglonDeDivision {
   montoCentavos: number;
 }
 
+/** Lo que un costo tardío movió de un rubro de la división (con signo: positivo es más costo para el ciclo nuevo). */
+export interface RenglonDeAjuste {
+  id: string;
+  rubroId: string;
+  montoCentavos: number;
+  /** `a_variacion`: el ciclo nuevo ya estaba cerrado y su parte fue a variación de producción agrícola. */
+  tratamiento: 'al_ciclo' | 'a_variacion';
+}
+
 /** Lo que se decide al dividir: entre qué ciclos, desde cuándo, cuánta área y cuánto costo de cada rubro. */
 export interface DatosDeDivision {
   localidadId: string;
@@ -38,6 +47,8 @@ export interface PropiedadesDeDivision extends Omit<DatosDeDivision, 'renglones'
   id: DivisionId;
   empresaId: Identificador<'Empresa'>;
   renglones: RenglonDeDivision[];
+  /** Lo que los costos tardíos movieron después (CU-6e); solo se leen, los escribe el reparto en la base. */
+  ajustes: RenglonDeAjuste[];
   /** La suma de los renglones. */
   montoCentavos: number;
   estado: EstadoDeDivision;
@@ -77,6 +88,7 @@ export class DivisionDeCiclo extends Entidad<DivisionId> {
       politicaDeCostoTardio: datos.politicaDeCostoTardio ?? 'repartir',
       id: Identificador.nuevo(),
       empresaId,
+      ajustes: [],
       renglones: datos.renglones.map((renglon) => ({ ...renglon, id: Identificador.nuevo() })),
       montoCentavos: datos.renglones.reduce((suma, renglon) => suma + renglon.montoCentavos, 0),
       estado: 'vigente',
