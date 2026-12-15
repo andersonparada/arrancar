@@ -1,6 +1,10 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { Ciclo } from '../../../dominio/ciclo.js';
-import { FormacionSinCosto, PlantacionFueraDeEstado } from '../../../dominio/errores-de-cierres.js';
+import {
+  FormacionConMovimientosPosteriores,
+  FormacionSinCosto,
+  PlantacionFueraDeEstado,
+} from '../../../dominio/errores-de-cierres.js';
 import { CicloNoAbierto } from '../../../dominio/errores-de-ciclos.js';
 import { PlantacionEnProduccion } from '../../../dominio/eventos-de-cierres.js';
 import type {
@@ -51,6 +55,7 @@ export class IniciarProduccion {
    * @throws RecursoNoEncontrado si la plantación no existe o el operador no la ve.
    * @throws PlantacionFueraDeEstado si ya no está en formación.
    * @throws CicloNoAbierto si el ciclo de formación está anulado.
+   * @throws FormacionConMovimientosPosteriores si hay labores, aplicaciones, cargos, asignaciones o cosechas de la formación posteriores a la fecha.
    * @throws FormacionSinCosto si la formación no tiene saldo que capitalizar.
    * @throws FechaDeCierreCerrada, CicloInvalido según la fecha; y lo que responda Activos fijos.
    */
@@ -86,7 +91,10 @@ export class IniciarProduccion {
     const ciclo = await cicloDeFormacionDe(this.dependencias.ciclos, anterior);
     if (!ciclo.estaAbierto()) throw new CicloNoAbierto();
     const fecha = await fechaDelPaso(this.dependencias, operador, entrada.fecha);
-    const saldo = (await this.dependencias.costos.totales(ciclo.id.valor)).saldoCentavos;
+    const { costos } = this.dependencias;
+    const posteriores = await costos.movimientosDespuesDe(ciclo.id.valor, fecha);
+    if (posteriores.length > 0) throw new FormacionConMovimientosPosteriores({ fecha, movimientos: posteriores });
+    const saldo = (await costos.totales(ciclo.id.valor)).saldoCentavos;
     if (saldo <= 0) throw new FormacionSinCosto();
     return { ciclo, fecha, saldo };
   }

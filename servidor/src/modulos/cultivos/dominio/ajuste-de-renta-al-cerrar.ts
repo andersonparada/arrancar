@@ -1,0 +1,158 @@
+import {
+  AjusteDeRentaInvalido,
+  RentaSinRubroParaAjustar,
+  RentaSinValorParaAjustar,
+} from './errores-de-ajuste-de-renta.js';
+import type { CuentaConDiferencia } from './reglas-de-renta-al-cerrar.js';
+import { aTexto } from './reglas-de-renta-por-cosecha.js';
+import { cantidadEnDiezmilesimas } from './renta-en-especie.js';
+
+/** Un contrato en porcentaje del ciclo con lo que hace falta para ajustar su renta. */
+export interface CuentaParaAjustar {
+  cuenta: CuentaConDiferencia;
+  numeroDeContrato: number;
+  articuloId: string;
+  /** El rubro del último devengo o «Arrendamiento»; nulo si no hay ninguno de los dos. */
+  rubroId: string | null;
+  /** Lo devengado en el ciclo, en centavos. */
+  devengadoEnCentavos: number;
+  /** El valor unitario del último devengo del contrato en el ciclo (hasta 6 decimales); nulo si no tiene devengos. */
+  ultimoValorUnitario: string | null;
+  /** El precio de referencia del catálogo para el artículo; nulo si no tiene. */
+  valorDeCatalogo: string | null;
+}
+
+/** Lo que quien cierra pide cambiar de un ajuste propuesto. */
+export interface PedidoDeAjuste {
+  contratoId: string;
+  /** Una cantidad menor a la propuesta (solo para lo que falta devengar); pide `motivo`. */
+  cantidad?: string | undefined;
+  /** El valor de mercado a la fecha del cierre, si no se quiere el del último devengo. */
+  valorUnitario?: string | undefined;
+  motivo?: string | undefined;
+}
+
+/** El devengo de ajuste de un contrato: con signo, positivo suma renta al ciclo y negativo la revierte. */
+export interface AjusteDeRentaPropuesto {
+  contratoId: string;
+  numeroDeContrato: number;
+  articuloId: string;
+  rubroId: string;
+  sentido: 'devengar' | 'revertir';
+  /** Con signo, cuatro decimales. */
+  cantidad: string;
+  cantidadPropuesta: string;
+  valorUnitario: string;
+  montoCentavos: number;
+  motivo: string | null;
+}
+
+const MILLONESIMAS = 6;
+const FORMA_DEL_VALOR = /^\d{1,9}(\.\d{1,6})?$/;
+
+function valorEnMillonesimas(texto: string): bigint {
+  if (!FORMA_DEL_VALOR.test(texto))
+    throw new AjusteDeRentaInvalido('El valor unitario debe ser un número mayor que cero.');
+  const [enteros = '0', decimales = ''] = texto.split('.');
+  return BigInt(enteros + decimales.padEnd(MILLONESIMAS, '0'));
+}
+
+function textoDelValor(millonesimas: bigint): string {
+  const valor = millonesimas < 1n ? 1n : millonesimas;
+  return `${valor / 1_000_000n}.${String(valor % 1_000_000n).padStart(MILLONESIMAS, '0')}`;
+}
+
+const conSigno = (cantidad: bigint): string => (cantidad < 0n ? `-${aTexto(-cantidad)}` : aTexto(cantidad));
+const dividirRedondeando = (numerador: bigint, divisor: bigint): bigint => (numerador * 2n + divisor) / (divisor * 2n);
+
+/** Lo devengado de más se revierte al valor promedio de lo devengado, para deshacer exactamente lo que se cargó. */
+function reversion(entrada: CuentaParaAjustar): AjusteDeRentaPropuesto | null {
+  const { cuenta, devengadoEnCentavos } = entrada;
+  const sobra = -cuenta.diferenciaEnDiezmilesimas;
+  const devengado = cantidadEnDiezmilesimas(cuenta.devengado);
+  const monto = dividirRedondeando(sobra * BigInt(devengadoEnCentavos), devengado);
+  if (monto === 0n) return null;
+  const promedio = dividirRedondeando(BigInt(devengadoEnCentavos) * 100_000_000n, devengado);
+  return {
+    ...datosComunes(entrada),
+    ...{ sentido: 'revertir', cantidad: conSigno(-sobra), cantidadPropuesta: conSigno(-sobra) },
+    ...{ valorUnitario: textoDelValor(promedio), montoCentavos: -Number(monto), motivo: null },
+  };
+}
+
+function datosComunes(entrada: CuentaParaAjustar) {
+  const { cuenta, numeroDeContrato, articuloId, rubroId } = entrada;
+  if (rubroId === null) throw new RentaSinRubroParaAjustar({ contratoId: cuenta.contratoId, numero: numeroDeContrato });
+  return { contratoId: cuenta.contratoId, numeroDeContrato, articuloId, rubroId };
+}
+
+/** El motivo de bajar la renta: de 1 a 300 caracteres. */
+function motivoDeBajar(pedido: PedidoDeAjuste): string {
+  const motivo = pedido.motivo?.trim() ?? '';
+  if (motivo === '' || motivo.length > 300)
+    throw new AjusteDeRentaInvalido('Explique en 1 a 300 caracteres por qué baja la renta.');
+  return motivo;
+}
+
+/** La cantidad que se devenga: lo que falta, o menos si quien cierra la baja con su motivo. */
+function cantidadADevengar(
+  faltante: bigint,
+  pedido: PedidoDeAjuste | undefined,
+): { cantidad: bigint; motivo: string | null } {
+  if (pedido?.cantidad === undefined) return { cantidad: faltante, motivo: null };
+  const cantidad = cantidadEnDiezmilesimas(pedido.cantidad);
+  if (cantidad <= 0n || cantidad > faltante)
+    throw new AjusteDeRentaInvalido(`La renta a devengar va de 0.0001 a ${aTexto(faltante)}: no puede pasar del tope.`);
+  return { cantidad, motivo: cantidad === faltante ? null : motivoDeBajar(pedido) };
+}
+
+function valorDelAjuste(entrada: CuentaParaAjustar, pedido: PedidoDeAjuste | undefined): bigint {
+  const texto = pedido?.valorUnitario ?? entrada.ultimoValorUnitario ?? entrada.valorDeCatalogo;
+  if (texto === null || texto === undefined)
+    throw new RentaSinValorParaAjustar({ contratoId: entrada.cuenta.contratoId, numero: entrada.numeroDeContrato });
+  return valorEnMillonesimas(texto);
+}
+
+/** Lo que falta de renta se devenga al valor de mercado del cierre (el pedido, el último devengo o el catálogo). */
+function devengo(entrada: CuentaParaAjustar, pedido: PedidoDeAjuste | undefined): AjusteDeRentaPropuesto | null {
+  const faltante = entrada.cuenta.diferenciaEnDiezmilesimas;
+  const { cantidad, motivo } = cantidadADevengar(faltante, pedido);
+  const valor = valorDelAjuste(entrada, pedido);
+  const monto = dividirRedondeando(cantidad * valor, 100_000_000n);
+  if (monto === 0n) return null;
+  return {
+    ...datosComunes(entrada),
+    ...{ sentido: 'devengar', cantidad: conSigno(cantidad), cantidadPropuesta: conSigno(faltante) },
+    ...{ valorUnitario: textoDelValor(valor), montoCentavos: Number(monto), motivo },
+  };
+}
+
+/**
+ * Los devengos de ajuste que lleva el cierre (`diseno-cultivos.md` §5.11, regla 3): por cada contrato en porcentaje, el
+ * tope (% × lo cosechado en sus parcelas, cero sin cosecha) menos lo devengado. Lo que sobra se revierte; lo que falta se
+ * devenga entero, o menos si quien cierra lo baja con motivo. Los contratos sin diferencia no llevan ajuste.
+ * @throws AjusteDeRentaInvalido si un pedido no es de un contrato que falta o pasa de lo propuesto.
+ * @throws RentaSinValorParaAjustar si falta el valor con que devengar.
+ */
+export function ajustesDeRenta(
+  cuentas: readonly CuentaParaAjustar[],
+  pedidos: readonly PedidoDeAjuste[],
+): AjusteDeRentaPropuesto[] {
+  const conocidos = new Set(
+    cuentas.filter((c) => c.cuenta.diferenciaEnDiezmilesimas > 0n).map((c) => c.cuenta.contratoId),
+  );
+  const ajeno = pedidos.find((pedido) => !conocidos.has(pedido.contratoId));
+  if (ajeno) throw new AjusteDeRentaInvalido('Ese contrato no tiene renta por devengar en este ciclo.');
+  return cuentas.flatMap((entrada) => {
+    const diferencia = entrada.cuenta.diferenciaEnDiezmilesimas;
+    if (diferencia === 0n) return [];
+    const ajuste =
+      diferencia < 0n
+        ? reversion(entrada)
+        : devengo(
+            entrada,
+            pedidos.find((p) => p.contratoId === entrada.cuenta.contratoId),
+          );
+    return ajuste ? [ajuste] : [];
+  });
+}

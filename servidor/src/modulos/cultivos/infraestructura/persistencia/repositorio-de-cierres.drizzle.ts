@@ -1,8 +1,14 @@
 import { and, eq, sql } from 'drizzle-orm';
 import { deLaTransaccion } from '../../../core/base-datos/columnas.js';
-import { deCentavos } from '../../../core/compartido/dominio/centavos.js';
+import { aCentavos, deCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
-import type { CierreNuevo, CierreVigente, RepositorioDeCierres } from '../../aplicacion/puertos/cierres.js';
+import type {
+  AjusteDeRentaNuevo,
+  CierreNuevo,
+  CierreVigente,
+  RepositorioDeCierres,
+} from '../../aplicacion/puertos/cierres.js';
+import { ajustesDeRentaAlCerrar } from './ajustes-de-renta-al-cerrar.tablas.js';
 import { cierresDeCiclo } from './cierres-de-ciclo.tablas.js';
 
 export class RepositorioDeCierresDrizzle implements RepositorioDeCierres {
@@ -23,7 +29,40 @@ export class RepositorioDeCierresDrizzle implements RepositorioDeCierres {
         aResultados: deCentavos(cierre.aResultadosCentavos),
         documentoAdicionalId: cierre.documentoAdicionalId,
         documentoDeRebajaId: cierre.documentoDeRebajaId,
+        preciosDeReferencia: cierre.preciosDeReferencia,
       });
+    await this.agregarAjustes(cierre);
+  }
+
+  private async agregarAjustes(cierre: CierreNuevo): Promise<void> {
+    if (cierre.ajustesDeRenta.length === 0) return;
+    await transaccionEnCurso()
+      .insert(ajustesDeRentaAlCerrar)
+      .values(
+        cierre.ajustesDeRenta.map((ajuste) => ({
+          ...{ id: ajuste.id, empresaId: cierre.empresaId, cierreId: cierre.id, cicloId: cierre.cicloId },
+          ...{ localidadId: cierre.localidadId, contratoId: ajuste.contratoId, articuloId: ajuste.articuloId },
+          ...{ rubroId: ajuste.rubroId, cantidad: ajuste.cantidad, valorUnitario: ajuste.valorUnitario },
+          ...{
+            monto: deCentavos(ajuste.montoCentavos),
+            cantidadPropuesta: ajuste.cantidadPropuesta,
+            motivo: ajuste.motivo,
+          },
+        })),
+      );
+  }
+
+  async ajustesDe(cierreId: string): Promise<AjusteDeRentaNuevo[]> {
+    const filas = await transaccionEnCurso()
+      .select()
+      .from(ajustesDeRentaAlCerrar)
+      .where(eq(ajustesDeRentaAlCerrar.cierreId, cierreId));
+    return filas.map((fila) => ({
+      ...{ id: fila.id, contratoId: fila.contratoId, articuloId: fila.articuloId, rubroId: fila.rubroId },
+      ...{ cantidad: fila.cantidad, cantidadPropuesta: fila.cantidadPropuesta, valorUnitario: fila.valorUnitario },
+      montoCentavos: aCentavos(fila.monto),
+      motivo: fila.motivo,
+    }));
   }
 
   async vigenteDe(cicloId: string): Promise<CierreVigente | null> {

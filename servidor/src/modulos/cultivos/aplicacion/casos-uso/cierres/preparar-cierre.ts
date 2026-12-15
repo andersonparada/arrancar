@@ -7,13 +7,15 @@ import {
   FechaDeCierreAnterior,
   FechaDeCierreCerrada,
   MovimientoPosteriorAlCierre,
-  RentaPasaDeLaCosechaAlCerrar,
 } from '../../../dominio/errores-de-cierres.js';
 import { CicloInvalido, CicloNoAbierto } from '../../../dominio/errores-de-ciclos.js';
+import type { AjusteDeRentaPropuesto } from '../../../dominio/ajuste-de-renta-al-cerrar.js';
 import { liquidarCierre, type LiquidacionDelCierre } from '../../../dominio/liquidacion-del-cierre.js';
 import type { AvisoDeCierre, SolicitudDeCierre } from '../../dto/cierre.dto.js';
 import type { RenglonDeCosechaParaCerrar, TotalesDelCiclo } from '../../puertos/cierres.js';
 import type { DependenciasDeCierres } from './dependencias-de-cierres.js';
+import { avisosDePrecios, preciosParaRepartir } from './precios-del-cierre.js';
+import { PreparadorDeRentaDelCierre } from './preparar-renta-del-cierre.js';
 
 /** Todo lo que el cierre decide antes de escribir nada. */
 export interface CierrePreparado {
@@ -21,7 +23,19 @@ export interface CierrePreparado {
   totales: TotalesDelCiclo;
   renglones: RenglonDeCosechaParaCerrar[];
   liquidacion: LiquidacionDelCierre;
+  /** Los devengos de ajuste de la renta en porcentaje que el cierre escribirá; los totales ya los incluyen. */
+  ajustesDeRenta: AjusteDeRentaPropuesto[];
   avisos: AvisoDeCierre[];
+}
+
+/** Los totales del ciclo con el ajuste de la renta ya cargado: sube (o baja) el costo real y el saldo. */
+function conLaRentaAjustada(totales: TotalesDelCiclo, ajustes: readonly AjusteDeRentaPropuesto[]): TotalesDelCiclo {
+  const neto = ajustes.reduce((suma, ajuste) => suma + ajuste.montoCentavos, 0);
+  return {
+    ...totales,
+    costoRealCentavos: totales.costoRealCentavos + neto,
+    saldoCentavos: totales.saldoCentavos + neto,
+  };
 }
 
 const mayor = (fechas: ReadonlyArray<string | null>): string | null =>
@@ -29,15 +43,20 @@ const mayor = (fechas: ReadonlyArray<string | null>): string | null =>
 
 /** Revisa que el ciclo se pueda cerrar y calcula su liquidación, sin tocar nada. */
 export class PreparadorDelCierre {
-  constructor(private readonly dependencias: DependenciasDeCierres) {}
+  private readonly renta: PreparadorDeRentaDelCierre;
+
+  constructor(private readonly dependencias: DependenciasDeCierres) {
+    this.renta = new PreparadorDeRentaDelCierre(dependencias.renta);
+  }
 
   /**
    * @throws CierreDeFormacion si es un ciclo de formación (termina al iniciar la producción).
    * @throws CicloNoAbierto si ya está cerrado o anulado.
-   * @throws CicloSinCosecha si no tiene cosechas ni pérdida total.
+   * @throws CicloSinCosecha si no tiene cosechas ni pérdidas.
    * @throws CicloInvalido si la fecha es futura.
    * @throws FechaDeCierreAnterior, MovimientoPosteriorAlCierre, FechaDeCierreCerrada según la fecha.
-   * @throws RentaPasaDeLaCosechaAlCerrar si la renta en porcentaje pasa de lo cosechado.
+   * @throws RentaPasaDeLaCosechaAlCerrar, RentaPorAjustarAlCerrar y los del ajuste de la renta según la configuración.
+   * @throws PrecioParaRepartirFaltante si hay varios artículos y a alguno le falta el precio.
    */
   async preparar(
     operador: Operador,
@@ -46,15 +65,38 @@ export class PreparadorDelCierre {
     const { ciclo, solicitud, verCostos } = entrada;
     if (ciclo.clase === 'formacion') throw new CierreDeFormacion();
     if (!ciclo.estaAbierto()) throw new CicloNoAbierto();
-    const { totales, renglones, ultima } = await this.leer(ciclo);
+    const { totales: delAuxiliar, renglones, ultima } = await this.leer(ciclo);
     const fecha = await this.fechaDelCierre(operador, { ciclo, solicitud, ultima });
-    const liquidacion = liquidarCierre({
+    const renta = await this.renta.preparar(operador, { ciclo, fecha, solicitud });
+    const totales = conLaRentaAjustada(delAuxiliar, renta.ajustes);
+    const liquidacion = await this.liquidar({ ciclo, solicitud, totales, renglones });
+    const avisos = await this.avisos(operador, { ciclo, renglones, liquidacion, verCostos });
+    const delPrecio = avisosDePrecios(liquidacion.preciosUsados);
+    return {
+      fecha,
+      totales,
+      renglones,
+      liquidacion,
+      ajustesDeRenta: renta.ajustes,
+      avisos: [...avisos, ...renta.avisos, ...delPrecio],
+    };
+  }
+
+  private async liquidar(entrada: {
+    ciclo: Ciclo;
+    solicitud: SolicitudDeCierre;
+    totales: TotalesDelCiclo;
+    renglones: RenglonDeCosechaParaCerrar[];
+  }): Promise<LiquidacionDelCierre> {
+    const { ciclo, solicitud, totales, renglones } = entrada;
+    const cultivoId = ciclo.instantanea().cultivoId;
+    const precios = await preciosParaRepartir(this.dependencias.costos, { cultivoId, solicitud });
+    return liquidarCierre({
       costoRealCentavos: totales.costoRealCentavos,
       perdidasCentavos: totales.perdidasCentavos,
       renglones,
+      precios,
     });
-    const avisos = await this.avisos(operador, { ciclo, renglones, liquidacion, verCostos });
-    return { fecha, totales, renglones, liquidacion, avisos };
   }
 
   /** Lo que el ciclo lleva: totales, renglones de cosecha y la fecha de la última cosecha o pérdida. */
@@ -64,10 +106,7 @@ export class PreparadorDelCierre {
     const totales = await costos.totales(cicloId);
     const renglones = await costos.renglones(cicloId);
     const perdidas = await costos.perdidas(cicloId);
-    const perdidaTotal =
-      perdidas.hayPerdidaTotal ||
-      (totales.costoRealCentavos > 0 && totales.perdidasCentavos >= totales.costoRealCentavos);
-    if (renglones.length === 0 && !perdidaTotal) throw new CicloSinCosecha();
+    if (renglones.length === 0 && perdidas.ultimaFecha === null) throw new CicloSinCosecha();
     return { totales, renglones, ultima: mayor([perdidas.ultimaFecha, ...renglones.map((r) => r.fecha)]) };
   }
 
@@ -102,14 +141,6 @@ export class PreparadorDelCierre {
   ): Promise<AvisoDeCierre[]> {
     const { ciclo, renglones, liquidacion, verCostos } = entrada;
     const avisos = [...(await this.avisoDeSubproducto(operador, { ciclo, renglones }))];
-    const cuentas = await this.dependencias.renta.revisar(operador, ciclo);
-    const exceso = cuentas.excesos[0];
-    if (exceso) throw new RentaPasaDeLaCosechaAlCerrar(exceso);
-    for (const faltante of cuentas.faltantes)
-      avisos.push({
-        codigo: 'renta_por_debajo_de_la_cosecha',
-        mensaje: `La renta en especie devengada (${faltante.devengado}) es menor que el ${faltante.porcentaje} % de la cosecha (${faltante.tope}): revise si falta devengar.`,
-      });
     if (liquidacion.deterioroCentavos > 0) avisos.push(avisoDeDeterioro(liquidacion.deterioroCentavos, verCostos));
     return avisos;
   }
@@ -135,6 +166,6 @@ function avisoDeDeterioro(deterioroCentavos: number, verCostos: boolean): AvisoD
   const monto = verCostos ? ` de Q ${deCentavos(deterioroCentavos)}` : '';
   return {
     codigo: 'deterioro_posible',
-    mensaje: `Deterioro posible${monto}: el costo del ciclo pasa del valor neto de lo cosechado. Cultivos no lo ajusta; es una partida de Contabilidad.`,
+    mensaje: `Deterioro posible${monto}: el costo del ciclo pasa del valor neto de lo cosechado. Sale del ciclo como deterioro del ciclo, una partida de Contabilidad.`,
   };
 }

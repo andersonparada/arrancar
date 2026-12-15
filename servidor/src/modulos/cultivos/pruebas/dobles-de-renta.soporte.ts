@@ -39,6 +39,7 @@ export class ConfiguracionDeRentaFija implements ConfiguracionDeRenta {
       porcentaje: 'a_la_cosecha',
       fueraDeLaVidaDelCiclo: 'bloquear',
       articuloDistinto: 'avisar',
+      ajusteAlCerrar: 'automatico',
     },
   ) {}
 

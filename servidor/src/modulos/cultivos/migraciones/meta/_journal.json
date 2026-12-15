@@ -281,6 +281,20 @@
       "when": 1797364346779,
       "tag": "0039_cu8_renglones_para_cierre",
       "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1797368687193,
+      "tag": "0040_cu8_ajustes_de_renta_y_deterioro",
+      "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1797368695096,
+      "tag": "0041_cu8_renglones_con_cantidad",
+      "breakpoints": true
     }
   ]
 }

@@ -20,6 +20,11 @@ export function rutasCierres(controlador: CierresControlador): FastifyPluginAsyn
       preHandler: proteger({ permiso: 'cultivos.ciclos.cerrar' }),
       handler: controlador.cerrar,
     });
+    app.post(`${RUTA}/cierre/propuesta`, {
+      schema: { tags: etiquetas, params: esquemaParamsCiclo, body: esquemaCierre },
+      preHandler: proteger({ permiso: 'cultivos.ciclos.cerrar' }),
+      handler: controlador.proponer,
+    });
     app.post(`${RUTA}/reabrir`, {
       schema: { tags: etiquetas, params: esquemaParamsCiclo, body: esquemaReaperturaDeCiclo },
       preHandler: proteger({ permiso: 'cultivos.ciclos.reabrir' }),

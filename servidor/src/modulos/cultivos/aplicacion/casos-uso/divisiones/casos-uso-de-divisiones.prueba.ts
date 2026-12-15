@@ -203,6 +203,51 @@ describe('AnularDivision', () => {
     ]);
   });
 
+  describe('la producción esperada del origen', () => {
+    const FRIJOL = [{ articuloId: 'frijol', cantidad: '20.0000' }];
+    const anotar = () => a.produccionesEsperadas.porCiclo.set(a.origen.id.valor, [...FRIJOL]);
+
+    it('recupera la del principal y la de los coproductos que cedió', async () => {
+      anotar();
+      const division = await dividir({ produccionEsperadaDelOrigen: '60' });
+      expect(a.origen.instantanea().produccionEsperada).toBe('60');
+
+      const anulada = await anular(division.id);
+
+      expect(a.origen.instantanea().produccionEsperada).toBe('100');
+      expect(a.produccionesEsperadas.porCiclo.get(a.origen.id.valor)).toEqual(FRIJOL);
+      expect(anulada.avisos).toBeUndefined();
+    });
+
+    it('si la del coproducto cambió después de dividir, conserva la actual y avisa', async () => {
+      anotar();
+      const division = await dividir();
+      a.produccionesEsperadas.porCiclo.set(a.origen.id.valor, [{ articuloId: 'frijol', cantidad: '9.0000' }]);
+
+      const anulada = await anular(division.id);
+
+      expect(a.produccionesEsperadas.porCiclo.get(a.origen.id.valor)).toEqual([
+        { articuloId: 'frijol', cantidad: '9.0000' },
+      ]);
+      expect(anulada.avisos).toEqual([
+        {
+          codigo: 'produccion_esperada_cambio_despues_de_dividir',
+          mensaje: 'La producción esperada del ciclo cambió después de la división; revísela.',
+        },
+      ]);
+    });
+
+    it('si la del principal cambió después de dividir, conserva la actual y avisa', async () => {
+      const division = await dividir();
+      a.origen.cambiarParcelas(a.origen.instantanea().parcelas, '80');
+
+      const anulada = await anular(division.id);
+
+      expect(a.origen.instantanea().produccionEsperada).toBe('80');
+      expect(anulada.avisos).toHaveLength(1);
+    });
+  });
+
   it('no se anula si el ciclo nuevo ya tiene movimientos propios', async () => {
     const division = await dividir();
     a.costos.movimientosPropios = true;

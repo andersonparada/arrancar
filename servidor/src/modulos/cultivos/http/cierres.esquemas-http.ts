@@ -1,10 +1,31 @@
 import { z } from 'zod';
-import { fechaOpcional, textoObligatorio } from '../../core/compartido/http/esquemas-comunes.js';
+import {
+  decimalObligatorio,
+  fechaOpcional,
+  idObligatorio,
+  textoObligatorio,
+  textoOpcional,
+} from '../../core/compartido/http/esquemas-comunes.js';
 
 /** Cerrar: la fecha (hoy por omisión) o la de la última cosecha. */
 export const esquemaCierre = z.object({
   fecha: fechaOpcional(),
   enLaFechaDeLaUltimaCosecha: z.boolean().optional(),
+  preciosEnFinca: z
+    .array(z.object({ articuloId: idObligatorio(), precio: decimalObligatorio(6) }))
+    .max(50)
+    .optional(),
+  ajustesDeRenta: z
+    .array(
+      z.object({
+        contratoId: idObligatorio(),
+        cantidad: decimalObligatorio(4).optional(),
+        valorUnitario: decimalObligatorio(6).optional(),
+        motivo: textoOpcional(300),
+      }),
+    )
+    .max(50)
+    .optional(),
 });
 
 export const esquemaReaperturaDeCiclo = z.object({ motivo: textoObligatorio(300) });

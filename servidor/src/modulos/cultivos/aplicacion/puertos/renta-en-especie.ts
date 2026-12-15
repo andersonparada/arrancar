@@ -12,7 +12,7 @@ export interface ContratosDeRenta {
   enEspecieDeParcelas(operador: Operador, entrada: { parcelaIds: string[]; fecha: string }): Promise<ContratoDeRenta[]>;
 }
 
-/** Cómo la empresa quiere la renta en especie: sus cinco variables de configuración, a nivel de empresa. */
+/** Cómo la empresa quiere la renta en especie: sus seis variables de configuración, a nivel de empresa. */
 export interface ConfiguracionDeRenta {
   politica(operador: Operador): Promise<PoliticaDeRenta>;
 }
@@ -35,7 +35,28 @@ export interface CosechadoParaRenta {
   delArticulo(entrada: { cicloId: string; articuloId: string }): Promise<string | null>;
 }
 
-/** Lo devengado de renta en especie en un ciclo, por contrato y artículo (cantidad en la unidad base, cuatro decimales). */
+/** Un devengo de renta en especie vigente de un contrato en un ciclo. */
+export interface DevengoDeRenta {
+  asignacionId: string;
+  /** Primer día del mes devengado. */
+  mes: string;
+  /** Cantidad en la unidad base, cuatro decimales. */
+  cantidad: string;
+  montoCentavos: number;
+  /** Valor de mercado de una unidad, hasta seis decimales. */
+  valorUnitario: string;
+  articuloId: string;
+  rubroId: string;
+}
+
+/** Lo devengado de renta en especie en un ciclo y lo que el cierre necesita para ajustarlo. */
 export interface RentasDelCiclo {
-  devengadasPorContrato(cicloId: string): Promise<Array<{ contratoId: string; articuloId: string; cantidad: string }>>;
+  /** Los contratos con algún devengo vigente en el ciclo. */
+  contratosConDevengos(cicloId: string): Promise<string[]>;
+  /** Los devengos vigentes del contrato en el ciclo, del más antiguo al más reciente. */
+  devengosDelContrato(entrada: { cicloId: string; contratoId: string }): Promise<DevengoDeRenta[]>;
+  /** El artículo y el precio de referencia del producto principal del cultivo; nulo si no tiene principal. */
+  principalDelCultivo(cultivoId: string): Promise<{ articuloId: string; precioDeReferencia: string | null } | null>;
+  /** El rubro «Arrendamiento» activo de la empresa; nulo si no existe. */
+  rubroDeArrendamiento(): Promise<string | null>;
 }

@@ -3,6 +3,7 @@ import { dependenciasCompartidas } from '../../core/compartido/infraestructura/d
 import { CerrarCiclo } from '../aplicacion/casos-uso/cierres/cerrar-ciclo.js';
 import type { DependenciasDeCierres } from '../aplicacion/casos-uso/cierres/dependencias-de-cierres.js';
 import { ObtenerCierre } from '../aplicacion/casos-uso/cierres/obtener-cierre.js';
+import { ProponerCierre } from '../aplicacion/casos-uso/cierres/proponer-cierre.js';
 import { ReabrirCiclo } from '../aplicacion/casos-uso/cierres/reabrir-ciclo.js';
 import { RevisorDeRentaDelCierre } from '../aplicacion/casos-uso/cierres/revisor-de-renta-del-cierre.js';
 import { CierresControlador } from '../http/cierres.controlador.js';
@@ -59,6 +60,7 @@ export function rutasDeCierres() {
       cerrar: new CerrarCiclo(dependencias),
       reabrir: new ReabrirCiclo(dependencias),
       obtener: new ObtenerCierre(dependencias),
+      proponer: new ProponerCierre(dependencias),
     }),
   );
 }

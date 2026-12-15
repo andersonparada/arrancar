@@ -1,15 +1,17 @@
-import { and, count, eq, inArray, max, ne, sql } from 'drizzle-orm';
+import { and, count, eq, inArray, isNotNull, max, ne, sql } from 'drizzle-orm';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type {
   ConsultasParaCerrar,
   RenglonDeCosechaParaCerrar,
   TotalesDelCiclo,
 } from '../../aplicacion/puertos/cierres.js';
+import { cantidadEnDiezmilesimas } from '../../dominio/renta-en-especie.js';
 import { aplicaciones } from './aplicaciones.tablas.js';
 import { ciclos } from './ciclos.tablas.js';
 import { costosDelCiclo, ORIGENES_DE_CARGO } from './costos-del-ciclo.tablas.js';
 import { cultivos } from './cultivos.tablas.js';
 import { labores } from './labores.tablas.js';
+import { movimientosDespuesDe } from './movimientos-posteriores.drizzle.js';
 import { perdidas } from './perdidas.tablas.js';
 import { productosDeCultivo } from './productos-de-cultivo.tablas.js';
 
@@ -26,6 +28,9 @@ type FilaDeRenglon = {
   fecha: string;
   renglon_id: string;
   movimiento_id: string;
+  articulo_id: string;
+  articulo_nombre: string;
+  cantidad: string;
   papel: RenglonDeCosechaParaCerrar['papel'];
   valor_centavos: string | null;
   costos_de_venta_pct: string | null;
@@ -67,6 +72,9 @@ export class ConsultasParaCerrarDrizzle implements ConsultasParaCerrar {
       cosechaId: fila.cosecha_id,
       documentoDeInventarioId: fila.documento_de_inventario_id,
       movimientoId: fila.movimiento_id,
+      articuloId: fila.articulo_id,
+      articuloNombre: fila.articulo_nombre,
+      cantidadEnDiezmilesimas: Number(cantidadEnDiezmilesimas(fila.cantidad)),
       fecha: String(fila.fecha).slice(0, 10),
       papel: fila.papel,
       valorDeReferenciaCentavos: fila.valor_centavos === null ? null : Number(fila.valor_centavos),
@@ -138,5 +146,19 @@ export class ConsultasParaCerrarDrizzle implements ConsultasParaCerrar {
       .from(productosDeCultivo)
       .where(and(eq(productosDeCultivo.cultivoId, cultivoId), eq(productosDeCultivo.papel, 'subproducto')));
     return (fila?.cuantos ?? 0) > 0;
+  }
+
+  movimientosDespuesDe(cicloId: string, fecha: string) {
+    return movimientosDespuesDe(cicloId, fecha);
+  }
+
+  async preciosDelCatalogo(cultivoId: string) {
+    const filas = await transaccionEnCurso()
+      .select({ articuloId: productosDeCultivo.articuloId, precio: productosDeCultivo.precioDeReferencia })
+      .from(productosDeCultivo)
+      .where(and(eq(productosDeCultivo.cultivoId, cultivoId), isNotNull(productosDeCultivo.precioDeReferencia)));
+    return filas.flatMap(({ articuloId, precio }) =>
+      precio === null ? [] : [{ articuloId, precioDeReferencia: precio }],
+    );
   }
 }

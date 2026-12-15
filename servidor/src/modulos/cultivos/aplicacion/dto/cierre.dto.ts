@@ -1,7 +1,27 @@
+import type { PedidoDeAjuste } from '../../dominio/ajuste-de-renta-al-cerrar.js';
+
 /** Una recomendación del cierre que no lo impide. */
 export interface AvisoDeCierre {
-  codigo: 'subproducto_pendiente' | 'deterioro_posible' | 'renta_por_debajo_de_la_cosecha' | 'fecha_de_cierre_movida';
+  codigo:
+    | 'subproducto_pendiente'
+    | 'deterioro_posible'
+    | 'renta_por_debajo_de_la_cosecha'
+    | 'renta_ajustada_al_cerrar'
+    | 'precio_de_referencia_del_catalogo'
+    | 'fecha_de_cierre_movida';
   mensaje: string;
+}
+
+/** El devengo de ajuste de la renta en porcentaje que lleva el cierre; el monto es nulo para quien no tiene `costos.ver`. */
+export interface AjusteDeRentaDto {
+  contratoId: string;
+  sentido: 'devengar' | 'revertir';
+  /** Con signo. */
+  cantidad: string;
+  cantidadPropuesta: string;
+  valorUnitario: string;
+  monto: string | null;
+  motivo: string | null;
 }
 
 /** Lo que liquidó el cierre de un ciclo; los montos son nulos para quien no tiene `costos.ver`. */
@@ -19,8 +39,21 @@ export interface CierreDeCicloDto {
   absorbido: string | null;
   aResultados: string | null;
   documentosDeInventarioIds: string[];
+  ajustesDeRenta: AjusteDeRentaDto[];
+  preciosDeReferencia: Array<{ articuloId: string; origen: 'anotado' | 'catalogo'; precio: string }>;
   fechaDeReversion: string | null;
   motivoDeReversion: string | null;
+}
+
+/** Lo que se ve antes de confirmar el cierre: nada se escribe; los montos son nulos sin `costos.ver`. */
+export interface PropuestaDeCierreDto {
+  fecha: string;
+  diferencia: string | null;
+  ajustado: string | null;
+  deterioro: string | null;
+  ajustesDeRenta: AjusteDeRentaDto[];
+  preciosDeReferencia: CierreDeCicloDto['preciosDeReferencia'];
+  avisos: AvisoDeCierre[];
 }
 
 /** Lo que responde cerrar un ciclo: el cierre y los avisos. */
@@ -34,6 +67,10 @@ export interface SolicitudDeCierre {
   fecha?: string | undefined;
   /** Usa la fecha de la última cosecha o pérdida en lugar de hoy. */
   enLaFechaDeLaUltimaCosecha?: boolean | undefined;
+  /** El precio en finca (quetzales por unidad base) de los artículos a los que los cortes no copiaron precio. */
+  preciosEnFinca?: Array<{ articuloId: string; precio: string }> | undefined;
+  /** Lo que se baja de la renta propuesta, o el valor de mercado con que se devenga (renta en porcentaje). */
+  ajustesDeRenta?: PedidoDeAjuste[] | undefined;
 }
 
 export interface VistaDeCierres {

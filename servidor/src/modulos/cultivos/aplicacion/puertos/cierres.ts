@@ -20,6 +20,13 @@ export interface RenglonDeCosechaParaCerrar extends RenglonDeCierre {
   fecha: string;
 }
 
+/** Algo que el ciclo tiene vigente con fecha posterior a una fecha dada. */
+export interface MovimientoDelCiclo {
+  tipo: 'labor' | 'aplicacion' | 'asignacion' | 'cargo' | 'cosecha';
+  id: string;
+  fecha: string;
+}
+
 /** Lo que el cierre pregunta del ciclo (sin el alcance de bodegas de quien cierra). */
 export interface ConsultasParaCerrar {
   totales(cicloId: string): Promise<TotalesDelCiclo>;
@@ -37,6 +44,33 @@ export interface ConsultasParaCerrar {
   mesesDeFormacionDelCultivo(cultivoId: string): Promise<number | null>;
   /** Si el cultivo tiene subproductos entre sus productos. */
   cultivoConSubproductos(cultivoId: string): Promise<boolean>;
+  /** Las labores, aplicaciones, cargos, asignaciones y cosechas vigentes del ciclo con fecha posterior a `fecha`. */
+  movimientosDespuesDe(cicloId: string, fecha: string): Promise<MovimientoDelCiclo[]>;
+  /** Los precios de referencia vigentes del catálogo de productos del cultivo (los que tienen precio). */
+  preciosDelCatalogo(cultivoId: string): Promise<Array<{ articuloId: string; precioDeReferencia: string }>>;
+}
+
+/** Un precio de referencia con que el cierre repartió un artículo al que los cortes no copiaron precio. */
+export interface PrecioDeReferenciaDelCierre {
+  articuloId: string;
+  origen: 'anotado' | 'catalogo';
+  /** Quetzales por unidad base, seis decimales. */
+  precio: string;
+}
+
+/** Un devengo de ajuste de renta tal como se guarda con el cierre. */
+export interface AjusteDeRentaNuevo {
+  id: string;
+  contratoId: string;
+  articuloId: string;
+  rubroId: string;
+  /** Con signo. */
+  cantidad: string;
+  cantidadPropuesta: string;
+  valorUnitario: string;
+  /** Con signo. */
+  montoCentavos: number;
+  motivo: string | null;
 }
 
 /** Un cierre tal como se guarda. */
@@ -54,6 +88,8 @@ export interface CierreNuevo {
   aResultadosCentavos: number;
   documentoAdicionalId: string | null;
   documentoDeRebajaId: string | null;
+  preciosDeReferencia: PrecioDeReferenciaDelCierre[];
+  ajustesDeRenta: AjusteDeRentaNuevo[];
 }
 
 /** El cierre vigente de un ciclo, con lo que hace falta para reabrirlo. */
@@ -65,7 +101,10 @@ export interface CierreVigente {
 }
 
 export interface RepositorioDeCierres {
+  /** Guarda el cierre con los ajustes de renta que llevó. */
   agregar(cierre: CierreNuevo): Promise<void>;
+  /** Los ajustes de renta de un cierre. */
+  ajustesDe(cierreId: string): Promise<AjusteDeRentaNuevo[]>;
   /** El cierre vigente del ciclo, si lo tiene. */
   vigenteDe(cicloId: string): Promise<CierreVigente | null>;
   marcarRevertido(entrada: { cierreId: string; fecha: string; motivo: string }): Promise<void>;

@@ -1,11 +1,11 @@
 import { DatoInvalido, ReglaDeNegocioInfringida } from '../../core/compartido/dominio/errores.js';
 
-/** El ciclo no tiene cosecha registrada ni pérdida total: no hay qué liquidar. */
+/** El ciclo no tiene cosecha ni pérdida registrada: no hay qué liquidar. */
 export class CicloSinCosecha extends ReglaDeNegocioInfringida {
   readonly codigo = 'ciclo_sin_cosecha';
 
   constructor() {
-    super('El ciclo no tiene cosechas ni una pérdida total: registre una cosecha antes de cerrarlo.');
+    super('El ciclo no tiene cosechas ni pérdidas: registre una cosecha o una pérdida antes de cerrarlo.');
   }
 }
 
@@ -81,9 +81,16 @@ export class RentaPasaDeLaCosechaAlCerrar extends ReglaDeNegocioInfringida {
 export class CosechaConRentaDevengada extends ReglaDeNegocioInfringida {
   readonly codigo = 'cosecha_con_renta_devengada';
 
-  constructor(detalles: { contratoId: string; porcentaje: string; tope: string; devengado: string }) {
+  constructor(detalles: {
+    contratoId: string;
+    porcentaje: string;
+    tope: string;
+    devengado: string;
+    devengos: Array<{ asignacionId: string; mes: string; cantidad: string }>;
+  }) {
+    const lista = detalles.devengos.map((devengo) => `${devengo.mes.slice(0, 7)}: ${devengo.cantidad}`).join('; ');
     super(
-      `No se puede anular la cosecha: la renta devengada (${detalles.devengado}) pasaría del ${detalles.porcentaje} % de lo que quedaría cosechado (${detalles.tope}). Anule antes la renta.`,
+      `Ya se devengó renta sobre esta cosecha: registre primero la cosecha corregida o anule o baje estos devengos (${lista}). Lo devengado (${detalles.devengado}) pasaría del ${detalles.porcentaje} % de lo que quedaría cosechado (${detalles.tope}).`,
       detalles,
     );
   }
@@ -120,5 +127,36 @@ export class PlantacionRequiereActivosFijos extends ReglaDeNegocioInfringida {
 
   constructor() {
     super('La plantación productiva se deprecia en Activos fijos: ese módulo no está activo en esta cuenta.');
+  }
+}
+
+/** Hay varios artículos y a alguno le falta el precio con que repartir el costo: se pide el precio en finca. */
+export class PrecioParaRepartirFaltante extends ReglaDeNegocioInfringida {
+  readonly codigo = 'precio_de_referencia_faltante_al_cerrar';
+
+  constructor(detalles: { articuloId: string; nombre: string }) {
+    super(`Anote el precio de referencia de ${detalles.nombre} para repartir el costo.`, detalles);
+  }
+}
+
+/** El precio en finca anotado en el cierre no es un número válido. */
+export class PrecioEnFincaInvalido extends DatoInvalido {
+  readonly codigo = 'precio_en_finca_invalido';
+
+  constructor(articuloId: string) {
+    super('El precio en finca debe ser un número mayor que cero, con hasta 6 decimales.', { articuloId });
+  }
+}
+
+/** Hay movimientos de la formación con fecha posterior al inicio de la producción: ya no son costo de formación. */
+export class FormacionConMovimientosPosteriores extends ReglaDeNegocioInfringida {
+  readonly codigo = 'movimientos_de_formacion_posteriores';
+
+  constructor(detalles: { fecha: string; movimientos: Array<{ tipo: string; id: string; fecha: string }> }) {
+    const lista = detalles.movimientos.map((movimiento) => `${movimiento.tipo} del ${movimiento.fecha}`).join(', ');
+    super(
+      `La formación tiene movimientos posteriores al ${detalles.fecha} (${lista}). Pase estos movimientos a la campaña o elija una fecha posterior.`,
+      detalles,
+    );
   }
 }

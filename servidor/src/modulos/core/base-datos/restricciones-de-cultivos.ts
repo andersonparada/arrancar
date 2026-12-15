@@ -96,6 +96,8 @@ export const RESTRICCIONES_DE_CULTIVOS: Readonly<Record<string, RestriccionDePri
   'cultivos.rebajas_de_presupuesto': { sin: ['update', 'delete'] },
   // Los cierres de ciclo se revierten (reabrir), nunca se borran.
   'cultivos.cierres_de_ciclo': { sin: ['delete'], actualizarSolo: COLUMNAS_DE_ANULACION },
+  // Lo que el cierre ajustó de la renta en porcentaje solo se agrega.
+  'cultivos.ajustes_de_renta_al_cerrar': { sin: ['update', 'delete'] },
   // Los cargos por depreciación también solo se anulan.
   'cultivos.cargos_por_depreciacion': { sin: ['delete'], actualizarSolo: COLUMNAS_DE_ANULACION },
   // Nadie borra un ciclo ni una plantación con la aplicación (CU-3 suma las funciones que lo hacen con sus comprobaciones);

@@ -17,6 +17,7 @@ import type {
 } from '../../puertos/cosechas.js';
 import type { AuxiliarDeCostos, FechaDeInicioDeLaEmpresa } from '../../puertos/labores.js';
 import type { RepositorioCiclos } from '../../puertos/repositorio-ciclos.js';
+import type { RevisorDeRentaDelCierre } from '../cierres/revisor-de-renta-del-cierre.js';
 
 /** Lo que usan los casos de uso de las cosechas. */
 export interface DependenciasDeCosechas {
@@ -34,6 +35,8 @@ export interface DependenciasDeCosechas {
   configuracion: ConfiguracionDeCosechas;
   inventario: InventarioParaCosechar;
   fechaDeInicio: FechaDeInicioDeLaEmpresa;
+  /** Cuida que anular una cosecha no deje la renta en porcentaje por encima de lo cosechado. */
+  renta: Pick<RevisorDeRentaDelCierre, 'revisar'>;
 }
 
 /**

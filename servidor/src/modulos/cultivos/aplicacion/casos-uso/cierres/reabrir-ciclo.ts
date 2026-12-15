@@ -6,6 +6,7 @@ import { CicloInvalido } from '../../../dominio/errores-de-ciclos.js';
 import { CicloReabierto } from '../../../dominio/eventos-de-cierres.js';
 import type { CierreDeCicloDto, VistaDeCierres } from '../../dto/cierre.dto.js';
 import type { CierreVigente } from '../../puertos/cierres.js';
+import { devolverAlCiclo } from './devolver-al-ciclo.js';
 import { cicloExistente } from '../ciclos/dependencias-de-ciclos.js';
 import { baseDeEventoDe, cierreParaVer, type DependenciasDeCierres } from './dependencias-de-cierres.js';
 
@@ -43,7 +44,7 @@ export class ReabrirCiclo {
     const ciclo = await cicloExistente(ciclos, cicloId);
     const vigente = await this.vigente(operador, { ciclo, cicloId });
     const anterior = { ciclo: await consultasDeCiclos.obtener(cicloId), cierre: await consultas.obtener(vigente.id) };
-    await this.deshacer(operador, { ciclo, vigente, motivo });
+    await this.deshacer(operador, { ciclo, vigente, cierre: anterior.cierre, motivo });
     await auditoria.registrar({ recurso: 'cultivos.ciclos', registroId: cicloId, accion: 'reabrir', anterior, motivo });
     const cierre = await consultas.obtener(vigente.id);
     await publicadorDeEventos.publicar([new CicloReabierto(eventoDe(ciclo, cierre))]);
@@ -60,25 +61,16 @@ export class ReabrirCiclo {
 
   private async deshacer(
     operador: Operador,
-    entrada: { ciclo: Ciclo; vigente: CierreVigente; motivo: string },
+    entrada: { ciclo: Ciclo; vigente: CierreVigente; cierre: CierreDeCicloDto; motivo: string },
   ): Promise<void> {
-    const { ciclo, vigente, motivo } = entrada;
-    const { inventario, auxiliar, repositorio, ciclos, costos, reloj } = this.dependencias;
+    const { ciclo, vigente, cierre, motivo } = entrada;
+    const { inventario, repositorio, ciclos, reloj } = this.dependencias;
     const dePedido = { cierreId: vigente.id, motivo };
     if (vigente.documentoAdicionalId) await inventario.anular(operador, { ...dePedido, clase: 'costo_adicional' });
     if (vigente.documentoDeRebajaId) await inventario.anular(operador, { ...dePedido, clase: 'rebaja_de_costo' });
     const hoy = await reloj.hoy(operador);
     const fecha = hoy > vigente.fecha ? hoy : vigente.fecha;
-    const liquidado = await costos.montoLiquidado(vigente.id);
-    const { id, localidadId, empresaId } = ciclo.instantanea();
-    if (liquidado !== 0)
-      await auxiliar.agregar({
-        ...{ empresaId: empresaId.valor, cicloId: id.valor, localidadId, fecha },
-        ...{ rubroId: null, parcelaId: null, esReversa: true },
-        origen: 'liquidacion',
-        origenId: vigente.id,
-        montoCentavos: -liquidado,
-      });
+    await devolverAlCiclo(this.dependencias, { ciclo, vigente, cierre, fecha });
     ciclo.reabrir();
     await ciclos.guardar(ciclo);
     await repositorio.marcarRevertido({ cierreId: vigente.id, fecha, motivo });

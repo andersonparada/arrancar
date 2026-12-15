@@ -98,6 +98,19 @@ beforeAll(async () => {
 });
 
 describe('pasar una plantación a producción', () => {
+  it('con movimientos de la formación posteriores a la fecha se rechaza y los lista; con una fecha posterior pasa', async () => {
+    const plantacion = await nuevaPlantacion();
+    await cargarFormacion(plantacion);
+
+    const antes = await iniciar(plantacion.id, { fecha: '2026-04-01' });
+    const despues = await iniciar(plantacion.id, { fecha: '2026-09-10' });
+
+    expect(antes.estado, JSON.stringify(antes.cuerpo)).toBe(422);
+    expect(antes.cuerpo.error.codigo).toBe('movimientos_de_formacion_posteriores');
+    expect(antes.cuerpo.error.mensaje).toContain('Pase estos movimientos a la campaña o elija una fecha posterior');
+    expect(despues.estado, JSON.stringify(despues.cuerpo)).toBe(200);
+  });
+
   it('una formación sin costo no se capitaliza y el ciclo de formación no se cierra con cerrar', async () => {
     const plantacion = await nuevaPlantacion();
 

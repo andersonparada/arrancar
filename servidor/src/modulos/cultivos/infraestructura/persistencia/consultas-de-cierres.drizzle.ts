@@ -1,13 +1,14 @@
 import { desc, eq } from 'drizzle-orm';
 import { RecursoNoEncontrado } from '../../../core/compartido/aplicacion/errores.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
-import type { CierreDeCicloDto } from '../../aplicacion/dto/cierre.dto.js';
+import type { AjusteDeRentaDto, CierreDeCicloDto } from '../../aplicacion/dto/cierre.dto.js';
 import type { ConsultasDeCierres } from '../../aplicacion/puertos/cierres.js';
+import { ajustesDeRentaAlCerrar } from './ajustes-de-renta-al-cerrar.tablas.js';
 import { cierresDeCiclo } from './cierres-de-ciclo.tablas.js';
 
 type Fila = typeof cierresDeCiclo.$inferSelect;
 
-function aDto(fila: Fila): CierreDeCicloDto {
+function aDto(fila: Fila, ajustes: AjusteDeRentaDto[]): CierreDeCicloDto {
   return {
     id: fila.id,
     cicloId: fila.cicloId,
@@ -24,9 +25,27 @@ function aDto(fila: Fila): CierreDeCicloDto {
     documentosDeInventarioIds: [fila.documentoAdicionalId, fila.documentoDeRebajaId].filter(
       (id): id is string => id !== null,
     ),
+    ajustesDeRenta: ajustes,
+    preciosDeReferencia: fila.preciosDeReferencia,
     fechaDeReversion: fila.fechaDeAnulacion,
     motivoDeReversion: fila.motivoDeAnulacion,
   };
+}
+
+async function ajustesDe(cierreId: string): Promise<AjusteDeRentaDto[]> {
+  const filas = await transaccionEnCurso()
+    .select()
+    .from(ajustesDeRentaAlCerrar)
+    .where(eq(ajustesDeRentaAlCerrar.cierreId, cierreId));
+  return filas.map((fila) => ({
+    contratoId: fila.contratoId,
+    sentido: Number(fila.cantidad) < 0 ? 'revertir' : 'devengar',
+    cantidad: fila.cantidad,
+    cantidadPropuesta: fila.cantidadPropuesta,
+    valorUnitario: fila.valorUnitario,
+    monto: fila.monto,
+    motivo: fila.motivo,
+  }));
 }
 
 /** Lee los cierres con la seguridad por empresa y localidad: los montos completos; el caso de uso los recorta. */
@@ -38,12 +57,12 @@ export class ConsultasDeCierresDrizzle implements ConsultasDeCierres {
       .where(eq(cierresDeCiclo.cicloId, cicloId))
       .orderBy(desc(cierresDeCiclo.creadoEn))
       .limit(1);
-    return fila ? aDto(fila) : null;
+    return fila ? aDto(fila, await ajustesDe(fila.id)) : null;
   }
 
   async obtener(cierreId: string): Promise<CierreDeCicloDto> {
     const [fila] = await transaccionEnCurso().select().from(cierresDeCiclo).where(eq(cierresDeCiclo.id, cierreId));
     if (!fila) throw new RecursoNoEncontrado('El cierre del ciclo');
-    return aDto(fila);
+    return aDto(fila, await ajustesDe(fila.id));
   }
 }

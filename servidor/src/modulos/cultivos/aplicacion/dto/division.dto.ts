@@ -76,4 +76,6 @@ export interface DivisionDto {
   renglones: RenglonDeDivisionDto[];
   /** De la más antigua a la más reciente. */
   ajustes: AjusteDeDivisionDto[];
+  /** Solo al anular: lo que quien anuló debe revisar (la producción esperada cambió después de dividir). */
+  avisos?: Array<{ codigo: string; mensaje: string }>;
 }

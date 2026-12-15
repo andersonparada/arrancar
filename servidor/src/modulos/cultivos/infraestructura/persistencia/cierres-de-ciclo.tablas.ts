@@ -2,6 +2,7 @@ import { sql } from 'drizzle-orm';
 import {
   check,
   date,
+  jsonb,
   foreignKey,
   index,
   numeric,
@@ -40,6 +41,11 @@ const columnas = {
   deterioro: numeric({ precision: 14, scale: 2 }).notNull().default('0'),
   absorbido: numeric({ precision: 14, scale: 2 }).notNull().default('0'),
   aResultados: numeric({ precision: 14, scale: 2 }).notNull().default('0'),
+  /** Los precios de referencia con que se repartió un artículo al que los cortes no copiaron precio (finca o catálogo). */
+  preciosDeReferencia: jsonb()
+    .$type<Array<{ articuloId: string; origen: 'anotado' | 'catalogo'; precio: string }>>()
+    .notNull()
+    .default(sql`'[]'::jsonb`),
   /** El costo adicional y la rebaja de costo que pidió el cierre a Inventarios (cada uno, si hubo). */
   documentoAdicionalId: uuid(),
   documentoDeRebajaId: uuid(),

@@ -151,7 +151,7 @@ describe('cerrar un ciclo', () => {
     expect(await saldoDelAuxiliar(ciclo.cicloId)).toBe(0);
   });
 
-  it('el costo del ciclo por encima del valor neto de lo cosechado es deterioro posible y no se carga a la entrada', async () => {
+  it('el costo de la entrada baja a su valor neto (rebaja) y el exceso sale del ciclo como deterioro, sin cargarse a la entrada', async () => {
     const cultivoId = (
       await propietario.post('/api/cultivos/cultivos', {
         nombre: 'Maíz barato',
@@ -174,8 +174,8 @@ describe('cerrar un ciclo', () => {
     const cierre = await cerrar(ciclo.cicloId);
 
     expect(cierre.estado, JSON.stringify(cierre.cuerpo)).toBe(200);
-    expect(cierre.cuerpo.cierre).toMatchObject({ diferencia: '10.00', ajustado: '0.00', deterioro: '10.00' });
-    expect(cierre.cuerpo.cierre.documentosDeInventarioIds).toEqual([]);
+    expect(cierre.cuerpo.cierre).toMatchObject({ diferencia: '10.00', ajustado: '-15.00', deterioro: '25.00' });
+    expect(cierre.cuerpo.cierre.documentosDeInventarioIds).toHaveLength(1);
     expect(cierre.cuerpo.avisos).toEqual(
       expect.arrayContaining([expect.objectContaining({ codigo: 'deterioro_posible' })]),
     );
