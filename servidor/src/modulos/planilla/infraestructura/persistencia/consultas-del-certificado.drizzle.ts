@@ -1,5 +1,4 @@
-import { and, desc, eq, inArray, ne } from 'drizzle-orm';
-import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
+import { and, desc, eq, inArray, type SQL } from 'drizzle-orm';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import { terceros } from '../../../terceros/infraestructura/persistencia/terceros.tablas.js';
 import type { DatosParaElCertificado } from '../../aplicacion/dto/certificado.dto.js';
@@ -8,6 +7,7 @@ import { condiciones } from './condiciones.tablas.js';
 import { planillas } from './planillas.tablas.js';
 import { recibos } from './recibos.tablas.js';
 import { relacionesLaborales } from './relaciones-laborales.tablas.js';
+import { sumarPeriodoConComplementarias } from './periodo-del-certificado.js';
 import { trabajadores } from './trabajadores.tablas.js';
 
 /** Lee, bajo la seguridad por empresa, localidad y grupo (RLS), lo que lleva el certificado de trabajo de una relación. */
@@ -45,10 +45,29 @@ export class ConsultasDelCertificadoDrizzle implements ConsultasDelCertificado {
     return condicion;
   }
 
-  /** El recibo más reciente de una planilla aprobada o pagada que no sea de finiquito (es de un solo día): su período de pago. */
+  /**
+   * El período de pago de la planilla ordinaria aprobada o pagada más reciente (no el de una de finiquito, aguinaldo o
+   * complementaria), con lo ordinario y extraordinario de sus complementarias, que completan ese mismo período.
+   */
   private async ultimoPeriodo(relacionId: string): Promise<DatosParaElCertificado['ultimoPeriodo']> {
-    const [ultimo] = await transaccionEnCurso()
+    const deLaRelacion = eq(recibos.relacionId, relacionId);
+    const [ultima] = await this.recibosDe([deLaRelacion, eq(recibos.tipoDePlanilla, 'ordinaria')])
+      .orderBy(desc(recibos.periodoHasta), desc(planillas.numero), desc(planillas.id))
+      .limit(1);
+    if (ultima === undefined) return null;
+    const complementarias = await this.recibosDe([
+      deLaRelacion,
+      eq(recibos.tipoDePlanilla, 'complementaria'),
+      eq(planillas.complementaA, ultima.planillaId),
+    ]);
+    return sumarPeriodoConComplementarias(ultima, complementarias);
+  }
+
+  /** Los recibos vigentes de planillas aprobadas o pagadas que cumplen las condiciones dadas. */
+  private recibosDe(filtros: SQL[]) {
+    return transaccionEnCurso()
       .select({
+        planillaId: recibos.planillaId,
         desde: recibos.periodoDesde,
         hasta: recibos.periodoHasta,
         ordinaria: recibos.baseOrdinaria,
@@ -56,19 +75,6 @@ export class ConsultasDelCertificadoDrizzle implements ConsultasDelCertificado {
       })
       .from(recibos)
       .innerJoin(planillas, eq(planillas.id, recibos.planillaId))
-      .where(
-        and(
-          eq(recibos.relacionId, relacionId),
-          eq(recibos.vigente, true),
-          ne(recibos.tipoDePlanilla, 'finiquito'),
-          inArray(planillas.estado, ['aprobada', 'pagada']),
-        ),
-      )
-      .orderBy(desc(recibos.periodoHasta))
-      .limit(1);
-    if (ultimo === undefined) return null;
-    const ordinario = aCentavos(ultimo.ordinaria ?? '0');
-    const total = aCentavos(ultimo.conExtraordinario ?? '0');
-    return { desde: ultimo.desde, hasta: ultimo.hasta, ordinario, extraordinario: Math.max(total - ordinario, 0) };
+      .where(and(eq(recibos.vigente, true), inArray(planillas.estado, ['aprobada', 'pagada']), ...filtros));
   }
 }

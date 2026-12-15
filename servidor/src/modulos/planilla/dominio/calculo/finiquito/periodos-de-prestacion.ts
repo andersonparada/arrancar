@@ -5,7 +5,7 @@ import {
   sumarMeses,
   ventanaDePagoDelAnterior,
 } from './fechas.js';
-import { faltaHistorial, hayRecibosEn } from './promedios.js';
+import { historialCubreDesde } from './promedios.js';
 import type { EntradaDeFiniquito } from './tipos.js';
 
 type Prestacion = 'aguinaldo' | 'bono_14';
@@ -28,7 +28,7 @@ function calculaElAnterior(entrada: EntradaDeFiniquito, prestacion: Prestacion, 
     case 'solo_ventana':
       return enVentana;
     default:
-      return enVentana || !faltaHistorial(entrada);
+      return enVentana || historialCubreDesde(entrada, sumarMeses(enCurso, -MESES_DEL_PERIODO));
   }
 }
 
@@ -43,12 +43,16 @@ export function periodosDeLaPrestacion(prestacion: Prestacion, entrada: EntradaD
   const enCurso = inicioDelPeriodoDeLaPrestacion(prestacion, entrada.fechaDeFin);
   const resultado: PeriodosDeLaPrestacion = { inicios: [enCurso], omitidos: [] };
   const maximo = Number(entrada.cifras.periodosAnterioresMaximos);
+  let anteriorCalculado = true;
   for (let atras = 1; atras <= maximo; atras++) {
     const inicio = sumarMeses(enCurso, -MESES_DEL_PERIODO * atras);
     const rango = rangoDelPeriodo(inicio);
     if (rango.hasta < entrada.antiguedadDesde) break;
-    const calcula =
-      atras === 1 ? calculaElAnterior(entrada, prestacion, enCurso) : hayRecibosEn(entrada.historial, rango);
+    const calcula: boolean =
+      atras === 1
+        ? calculaElAnterior(entrada, prestacion, enCurso)
+        : anteriorCalculado && historialCubreDesde(entrada, inicio);
+    anteriorCalculado = calcula;
     if (calcula) {
       resultado.inicios.unshift(inicio);
       continue;

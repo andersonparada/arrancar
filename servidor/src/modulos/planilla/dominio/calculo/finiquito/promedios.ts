@@ -25,9 +25,18 @@ export function sumaEnLaVentana(
   }, CERO);
 }
 
-/** ¿Algún recibo toca el rango? Sirve para saber si hay historial de un período anterior. */
-export const hayRecibosEn = (historial: readonly ReciboHistorico[], rango: Periodo): boolean =>
-  historial.some((recibo) => interseccion(recibo, rango) !== null);
+/**
+ * ¿El historial cubre un período desde su inicio, o desde la antigüedad si esta es posterior? Un período anterior solo
+ * se calcula si el sistema tiene los recibos desde ahí (§23.7.3 fila 1, §26.2): que un recibo lo toque no basta.
+ */
+export function historialCubreDesde(
+  entrada: Pick<EntradaDeFiniquito, 'historial' | 'antiguedadDesde'>,
+  inicioDelPeriodo: string,
+): boolean {
+  const primero = entrada.historial.map(({ desde }) => desde).sort()[0];
+  const exigido = inicioDelPeriodo > entrada.antiguedadDesde ? inicioDelPeriodo : entrada.antiguedadDesde;
+  return primero !== undefined && primero <= exigido;
+}
 
 /** ¿Faltan recibos del sistema desde el inicio de la antigüedad? Entonces lo anterior no se puede calcular y se avisa. */
 export function faltaHistorial(entrada: Pick<EntradaDeFiniquito, 'historial' | 'antiguedadDesde'>): boolean {

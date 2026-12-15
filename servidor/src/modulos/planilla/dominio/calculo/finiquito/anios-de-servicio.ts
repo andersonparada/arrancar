@@ -1,5 +1,5 @@
 import { sumarDias, type Periodo } from '../../periodos-de-planilla.js';
-import { CERO, fraccion, mayor, por, restar, sumar, type Fraccion } from '../fraccion.js';
+import { CERO, fraccion, mayor, menor, por, restar, sumar, type Fraccion } from '../fraccion.js';
 import { numeroDeTexto } from '../dinero.js';
 import { sumarMeses } from './fechas.js';
 import { faltaHistorial } from './promedios.js';
@@ -15,6 +15,8 @@ export interface AniosAnteriores {
   anios: Periodo[];
   /** Hay años completos más viejos que los 5 reclamables: quedan sin pagar y se avisa. */
   haySinReclamar: boolean;
+  /** Todos los años completos desde la antigüedad, también los que ya no se reclaman. */
+  totalDeAnios: number;
 }
 
 /**
@@ -24,13 +26,15 @@ export interface AniosAnteriores {
 export function aniosAnteriores(entrada: EntradaDeFiniquito, ultimoAniversario: string): AniosAnteriores {
   const anios: Periodo[] = [];
   let haySinReclamar = false;
+  let totalDeAnios = 0;
   for (let atras = 1; ; atras++) {
     const desde = sumarMeses(ultimoAniversario, -MESES_DEL_ANIO * atras);
     if (desde < entrada.antiguedadDesde) break;
+    totalDeAnios++;
     if (atras > ANIOS_QUE_SE_RECLAMAN) haySinReclamar = true;
     else anios.push({ desde, hasta: sumarDias(sumarMeses(desde, MESES_DEL_ANIO), -1) });
   }
-  return { anios, haySinReclamar };
+  return { anios, haySinReclamar, totalDeAnios };
 }
 
 /** ¿Hay años completos anteriores que el sistema no puede calcular por falta de historial? */
@@ -54,20 +58,27 @@ export interface RepartoDeVacaciones {
 
 /**
  * Reparte los goces entre los años anteriores y el año en curso: el derecho nace al cumplir cada año y se goza después
- * (CT art. 130), así que cada goce abona el saldo más antiguo que todavía se puede reclamar (art. 136). Con historial
- * incompleto no se cuentan años anteriores y solo cuentan los goces del año en curso.
+ * (CT art. 130), así que se suma el derecho de todos los años completos desde la antigüedad y se restan todos los
+ * goces desde ella; lo que sobra del derecho son los pendientes (máximo 5 años, art. 136) y lo que sobra de los goces
+ * se carga al año en curso. Con historial incompleto no se sabe qué se gozó antes: los goces del año en curso abonan
+ * primero el derecho del año completo anterior, que ya no está en el sistema, y solo el resto se carga al año en curso.
  */
 export function repartirGoces(
   entrada: EntradaDeFiniquito,
   datos: { anteriores: AniosAnteriores; inicioDelAnioEnCurso: string },
 ): RepartoDeVacaciones {
-  const anios = faltaHistorial(entrada) ? [] : datos.anteriores.anios;
-  const inicio =
-    anios.length === 0 ? datos.inicioDelAnioEnCurso : (anios[anios.length - 1]?.desde ?? datos.inicioDelAnioEnCurso);
-  const derecho = por(numeroDeTexto(entrada.cifras.vacacionesDiasPorAnio), fraccion(anios.length));
-  const gozados = diasGozadosDesde(entrada, inicio);
+  const porAnio = numeroDeTexto(entrada.cifras.vacacionesDiasPorAnio);
+  if (faltaHistorial(entrada)) {
+    const hayAnioAnterior = datos.anteriores.totalDeAnios > 0;
+    const derechoDelAnterior = hayAnioAnterior ? porAnio : CERO;
+    const gozados = diasGozadosDesde(entrada, datos.inicioDelAnioEnCurso);
+    return { pendientes: CERO, gozadosDelAnioEnCurso: mayor(restar(gozados, derechoDelAnterior), CERO) };
+  }
+  const derecho = por(porAnio, fraccion(datos.anteriores.totalDeAnios));
+  const gozados = diasGozadosDesde(entrada, entrada.antiguedadDesde);
+  const tope = por(porAnio, fraccion(ANIOS_QUE_SE_RECLAMAN));
   return {
-    pendientes: mayor(restar(derecho, gozados), CERO),
+    pendientes: menor(mayor(restar(derecho, gozados), CERO), tope),
     gozadosDelAnioEnCurso: mayor(restar(gozados, derecho), CERO),
   };
 }

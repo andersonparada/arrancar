@@ -3700,6 +3700,14 @@ diseño es el predeterminado). Sin migración: no hay tablas nuevas, solo lectur
 - Aguinaldo y Bono 14 (naturalezas `aguinaldo` y `bono_14`) ya no se asignan a una condición (`motivoDeNoAsignar`): se pagan con novedades de monto que llevan su `periodo_de_prestacion`, así el finiquito siempre las cuenta como pagadas.
 - El salario de un período cerrado que cae en una relación anterior de la cadena de antigüedad se mide con las condiciones de esa relación (`RelacionPorLiquidar.condicionesDeLaCadena`, leídas por `condiciones-de-la-cadena.drizzle.ts`), no con el de hoy.
 
+### 26.y PL-FT: segunda ronda de correcciones de la revisión (2026-12-14)
+
+- **Cobertura por período** (`historialCubreDesde`): un período anterior de Aguinaldo o Bono 14 se calcula con `ventana_o_historial` solo si el historial empieza a más tardar en `max(inicio del período, antigüedad)`; el segundo anterior solo se calcula si el primero se calculó y está cubierto igual (que un recibo lo toque ya no basta). Lo que no se calcula sigue en `omitidos` y avisa `periodo_anterior_sin_historial`.
+- **Vacaciones con más de 5 años** (`repartirGoces`): el derecho es el de todos los años completos desde la antigüedad y los goces son todos los de la cadena; lo que sobra del derecho son los pendientes (tope de 5 años, CT art. 136) y lo que sobra de los goces se carga al año en curso. Con historial incompleto, el goce del año en curso abona primero el derecho del año completo anterior y solo el resto se carga al proporcional en curso.
+- **Certificado del art. 87**: el «último período» es el de la planilla ordinaria aprobada o pagada más reciente (desempate por número de planilla) y suma sus complementarias (`complementa_a`); ya no toma finiquitos, aguinaldos ni complementarias sueltas.
+- **Pruebas de seguridad**: `planilla-finiquito-seguridad.api.prueba.ts` cubre `finiquito_deshabilitado` (crear y calcular), `planilla_fuera_de_alcance` (ve la planilla pero no la localidad) y el aislamiento entre empresas y cuentas de las cuatro funciones `security definer` de la 0024.
+- **Pendiente**: la consulta del certificado (`ConsultasDelCertificadoDrizzle`) se prueba por su función pura de suma; el PDF no permite leer el período desde una prueba de API.
+
 ## 27. PL-3c programado (2026-12-14)
 
 - **Rutas del cliente**: `/planilla/trabajadores` (lista con filtro de datos incompletos), `/nuevo`, `/alta-rapida`, `/:id` (ficha) y `/:id/editar`. En Puestos, «Aplicar a condiciones vigentes» y el enlace de cada ocupante a su ficha. En Grupos de pago: localidad, eliminar y ventana de accesos.
