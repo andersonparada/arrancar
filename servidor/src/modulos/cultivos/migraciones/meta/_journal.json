@@ -197,6 +197,13 @@
       "when": 1797310098361,
       "tag": "0027_cu6e_base_de_la_division",
       "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1797310341513,
+      "tag": "0028_cu6e_desde_variacion",
+      "breakpoints": true
     }
   ]
 }

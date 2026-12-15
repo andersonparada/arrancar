@@ -4,6 +4,7 @@ import {
   operadorDePrueba,
 } from '../../../../core/compartido/pruebas/dobles-compartidos.js';
 import { RecalculosEnMemoria, ReferenciasDeAplicacionesEnMemoria } from '../../../pruebas/dobles-de-aplicaciones.js';
+import type { AjusteAVariacion } from '../../puertos/aplicaciones.js';
 import { AtenderRecalculoDeInsumos } from './atender-recalculo-de-insumos.js';
 
 const ARTICULO = '00000000-0000-4000-8000-0000000000a1';
@@ -41,39 +42,81 @@ describe('AtenderRecalculoDeInsumos', () => {
     expect(publicador.publicados[0]?.datos).toHaveProperty('tipoDeInventario');
   });
 
-  it('anuncia a variación la parte de un ciclo nuevo de una división ya cerrado', async () => {
-    const movimientoId = crypto.randomUUID();
-    const publicador = new PublicadorEventosEnMemoria();
-    const recalculos = new RecalculosEnMemoria([
-      {
-        ...{ movimientoId, articuloId: ARTICULO, aplicacionId: crypto.randomUUID() },
-        ...{ cicloId: crypto.randomUUID(), localidadId: crypto.randomUUID(), cultivoId: crypto.randomUUID() },
-        claseDeCiclo: 'anual',
-      },
-    ]);
-    const cicloNuevoId = crypto.randomUUID();
-    recalculos.ajustes = [
-      {
-        ...{ ajusteId: crypto.randomUUID(), divisionId: crypto.randomUUID(), cicloNuevoId },
-        ...{ cicloDeOrigenId: crypto.randomUUID(), localidadId: crypto.randomUUID(), fecha: '2026-06-01' },
-        montoCentavos: 250,
-      },
-    ];
-    const atender = new AtenderRecalculoDeInsumos({
-      recalculos,
-      referencias: new ReferenciasDeAplicacionesEnMemoria({ labores: {}, insumos: { [ARTICULO]: { nombre: 'Urea' } } }),
-      reloj: { hoy: async () => '2026-06-01' },
-      publicadorDeEventos: publicador,
+  describe('con ajustes de división sobre la variación', () => {
+    const ajusteBase = () => ({
+      ...{ ajusteId: crypto.randomUUID(), divisionId: crypto.randomUUID(), localidadId: crypto.randomUUID() },
+      ...{ cicloDeOrigenId: crypto.randomUUID(), cultivoDeOrigenId: crypto.randomUUID(), claseDeOrigen: 'anual' },
+      ...{ cicloNuevoId: crypto.randomUUID(), cultivoNuevoId: crypto.randomUUID(), claseNueva: 'perenne' },
+      ...{ destinoNuevoId: crypto.randomUUID() as string | null, fecha: '2026-06-01', montoCentavos: 250 },
     });
-    const evento = {
-      id: crypto.randomUUID(),
-      nombre: 'inventarios.costo_recalculado',
-      datos: { diferencias: [{ movimientoId, diferenciaCentavos: 1000 }] },
-    };
 
-    await atender.ejecutar(operadorDePrueba(), [evento as never]);
+    async function atenderConAjustes(ajustes: AjusteAVariacion[]) {
+      const movimientoId = crypto.randomUUID();
+      const publicador = new PublicadorEventosEnMemoria();
+      const recalculos = new RecalculosEnMemoria([
+        {
+          ...{ movimientoId, articuloId: ARTICULO, aplicacionId: crypto.randomUUID() },
+          ...{ cicloId: crypto.randomUUID(), localidadId: crypto.randomUUID(), cultivoId: crypto.randomUUID() },
+          claseDeCiclo: 'anual',
+        },
+      ]);
+      recalculos.ajustes = ajustes;
+      const atender = new AtenderRecalculoDeInsumos({
+        recalculos,
+        referencias: new ReferenciasDeAplicacionesEnMemoria({
+          labores: {},
+          insumos: { [ARTICULO]: { nombre: 'Urea' } },
+        }),
+        reloj: { hoy: async () => '2026-06-01' },
+        publicadorDeEventos: publicador,
+      });
+      const datos = { diferencias: [{ movimientoId, diferenciaCentavos: 1000 }] };
+      const evento = { id: crypto.randomUUID(), nombre: 'inventarios.costo_recalculado', datos };
+      await atender.ejecutar(operadorDePrueba(), [evento as never]);
+      return publicador;
+    }
 
-    expect(publicador.nombres()).toEqual(['cultivos.insumos_recalculados', 'cultivos.ajuste_de_division_a_variacion']);
-    expect(publicador.publicados[1]?.datos).toMatchObject({ cicloNuevoId, montoCentavos: 250 });
+    it('anuncia a variación la parte de un ciclo nuevo de una división ya cerrado, con el ciclo que cede y el que recibe', async () => {
+      const ajuste = { ...ajusteBase(), tratamiento: 'a_variacion' as const };
+
+      const publicador = await atenderConAjustes([ajuste]);
+
+      expect(publicador.nombres()).toEqual([
+        'cultivos.insumos_recalculados',
+        'cultivos.ajuste_de_division_a_variacion',
+      ]);
+      expect(publicador.publicados[1]?.datos).toMatchObject({
+        ...{ cicloId: ajuste.cicloDeOrigenId, cultivoId: ajuste.cultivoDeOrigenId, claseDeCiclo: 'anual' },
+        ...{ cicloNuevoId: ajuste.cicloNuevoId, cultivoNuevoId: ajuste.cultivoNuevoId, claseDeCicloNuevo: 'perenne' },
+        ...{ destinoNuevoId: ajuste.destinoNuevoId, montoCentavos: 250 },
+      });
+    });
+
+    it('anuncia desde variación la parte que recibió un ciclo nuevo abierto con el origen cerrado', async () => {
+      const ajuste = { ...ajusteBase(), tratamiento: 'desde_variacion' as const, destinoNuevoId: null };
+
+      const publicador = await atenderConAjustes([ajuste]);
+
+      expect(publicador.nombres()).toEqual([
+        'cultivos.insumos_recalculados',
+        'cultivos.ajuste_de_division_desde_variacion',
+      ]);
+      expect(publicador.publicados[1]?.datos).toMatchObject({
+        ...{ cicloId: ajuste.cicloDeOrigenId, cicloNuevoId: ajuste.cicloNuevoId, destinoNuevoId: null },
+        ...{ claseDeCicloNuevo: 'perenne', montoCentavos: 250 },
+      });
+    });
+
+    it('en una cadena, cada ajuste lleva como ciclo que cede el origen de su división', async () => {
+      const primero = { ...ajusteBase(), tratamiento: 'desde_variacion' as const };
+      const segundo = { ...ajusteBase(), tratamiento: 'a_variacion' as const, cicloDeOrigenId: primero.cicloNuevoId };
+
+      const publicador = await atenderConAjustes([primero, segundo]);
+
+      expect(publicador.publicados.slice(1).map((e) => (e.datos as { cicloId: string }).cicloId)).toEqual([
+        primero.cicloDeOrigenId,
+        primero.cicloNuevoId,
+      ]);
+    });
   });
 });

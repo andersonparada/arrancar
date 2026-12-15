@@ -46,8 +46,11 @@ export interface AjusteDeDivisionDto {
   fechaDelHecho: string;
   /** El origen del hecho: `asignacion`, `jornales`, `insumos`, `recalculo_de_insumos`… */
   causa: string;
-  /** `a_variacion`: el ciclo nuevo ya estaba cerrado y la parte fue a variación de producción agrícola. */
-  tratamiento: 'al_ciclo' | 'a_variacion';
+  /**
+   * `a_variacion`: el ciclo nuevo ya estaba cerrado y la parte fue a variación de producción agrícola.
+   * `desde_variacion`: el origen estaba cerrado y el ciclo nuevo recibió su parte desde la variación.
+   */
+  tratamiento: 'al_ciclo' | 'a_variacion' | 'desde_variacion';
   /** Con signo: positivo es más costo para el ciclo nuevo. */
   monto: string;
   renglones: RenglonDeDivisionDto[];

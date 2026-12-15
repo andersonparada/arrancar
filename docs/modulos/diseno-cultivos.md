@@ -1283,7 +1283,7 @@ igual cada uno tiene su prueba con un usuario de una sola localidad.
 | **CU-6** | **Hecho (servidor, 2026-12-09; decisiones al final).** Bolsa común y repartos (`0005`) sobre superficie útil, no absorbido y reparto de cierre | backend | CU-5 | CU-P5, CU-P16 |
 | **CU-6b** | **Hecho (servidor, 2026-12-14; decisiones al final).** Cargos por depreciación (`0008`), con el activo dedicado repartido entre ciclos (§22.4) | backend | CU-6, CU-0b | CU-P17 |
 | **CU-6d** | **Hecho (servidor, 2026-12-10; decisiones al final).** Dividir ciclo (`0009`): `divisiones_de_ciclo`, renglones por rubro, origen `traslado_entre_ciclos`, `AnularDivision`, permiso `.dividir`; pruebas de redondeo, de costo real y con un usuario de una sola localidad (§22.3) | backend | CU-6 | — |
-| **CU-6e** | **Hecho (servidor, 2026-12-14; decisiones al final).** Reparto del costo que llega tarde a un ciclo dividido (§22.3, respuesta del 2026-12-14): ajustes `traslado_entre_ciclos` por anulaciones, recálculos de insumos y registros con fecha anterior a la división, tabla de ajustes de la división (la diseña `arquitecto-de-datos`), configuración `cultivos.divisiones.costo_anterior_a_la_division` (`repartir` o `al_origen`, auditada), ciclo cerrado (recálculo a `variacion_de_produccion_agricola`, operación manual rechazada) y hoja de costo con la leyenda del ajuste. Diseño de datos: «CU-6e: diseño de datos (2026-12-14)». **Pendientes que bloquean CU-7 y CU-CT:** dictamen de `contador-guatemala` sobre CU-6e-P3 y CU-6e-P6; respuesta del `representante-del-usuario` a CU-6e-P1 a P5 (P1 cambia su respuesta del 2026-12-14); el reparto está programado con las recomendaciones del diseño como decisiones provisionales | backend | CU-6d | — |
+| **CU-6e** | **Hecho (servidor, 2026-12-14; decisiones al final).** Reparto del costo que llega tarde a un ciclo dividido (§22.3, respuesta del 2026-12-14): ajustes `traslado_entre_ciclos` por anulaciones, recálculos de insumos y registros con fecha anterior a la división, tabla de ajustes de la división (la diseña `arquitecto-de-datos`), configuración `cultivos.divisiones.costo_anterior_a_la_division` (`repartir` o `al_origen`, auditada), ciclo cerrado (recálculo a `variacion_de_produccion_agricola`, operación manual rechazada) y hoja de costo con la leyenda del ajuste. Diseño de datos: «CU-6e: diseño de datos (2026-12-14)». **Corregido con la respuesta del 2026-12-14 (CU-6e-P1 a P6, en «CU-6e hecho»):** el ciclo nuevo abierto recibe su parte cuando el origen está cerrado (`desde_variacion`, `0028`), y los eventos de variación llevan el ciclo que cede y el que recibe. **Pendientes:** consumo de los eventos en CU-CT; con `ReabrirCiclo`, la partida contraria al anular lo que fue a variación; la leyenda «Ajuste de redondeo de la división con el ciclo X» en la hoja de costo (pantalla) | backend | CU-6d | — |
 | CU-6dc | **Hecho (2026-12-14; decisiones al final).** Dividir en la ficha del ciclo; el origen rebaja su presupuesto y el nuevo lo recibe si se pide, de todos los meses | frontend | CU-6d, CU-2c | — |
 | **CU-6f** | **Hecho (servidor, 2026-12-14; decisiones al final).** Reapertura de un mes de Activos fijos con cargos vigentes de Cultivos (§22.4, CU-6b): veto de Cultivos sobre `activos-fijos.depreciacion_reabierta` (o anulación de los cargos con `cultivos.depreciacion.al_reabrir_activos_fijos`); Activos fijos no cambia salvo el motivo en el evento | backend | CU-6b | — |
 | CU-6bc | **Hecho (cliente, 2026-12-14; decisiones al final).** Cargos por depreciación (pantalla) | frontend | CU-6b, CU-6c | — |
@@ -2392,7 +2392,7 @@ no cambia):
 - después del `insert` llama a `perform cultivos.repartir_costo_tardio(<id>)`.
 
 La función ya bloquea el ciclo `for update`, que cubre el `for share`. Si el ciclo de origen está cerrado (`a_variacion`),
-no hay fila en el auxiliar ni ajuste: la diferencia completa va a variación. Pregunta CU-6e-P3.
+no hay fila en el auxiliar del origen y la diferencia completa va a variación; **decidido (CU-6e-P3 = b):** el ciclo nuevo abierto recibe su parte con un ajuste `desde_variacion` (ver «CU-6e hecho»).
 
 **`cultivos.ajustes_a_variacion_del_recalculo(movimiento uuid, evento uuid)`**: devuelve
 `table (ajuste_id, division_id, ciclo_de_origen_id, ciclo_nuevo_id, localidad_id, fecha, monto)`, con `grant` a
@@ -2502,7 +2502,7 @@ cualquier hecho.
 
 #### 10. Migraciones y datos existentes
 
-- **`0022_cu6e_ajustes_de_division`** (generada con `bd:generar`):
+- **`0024_cu6e_ajustes_de_division`** (generada con `bd:generar`):
   - columna `fecha_del_hecho`, índice y único de `costos_del_ciclo`;
   - `politica_de_costo_tardio` en `divisiones_de_ciclo`;
   - las dos tablas nuevas con sus llaves, checks, índices y políticas.
@@ -2521,10 +2521,10 @@ cualquier hecho.
   `costos_del_ciclo` ni en `divisiones_de_ciclo`, y no hay clientes.
 - **Divisiones existentes**: quedan con `'repartir'` (el `default`). No se reprocesa nada al migrar. El primer hecho tardío
   de cada una la pone al día, porque el cálculo es completo, y es la decisión del representante (reparto como predeterminado).
-- **`0023_cu6e_configuracion`** (custom): la nueva `registrar_recalculo_de_insumo`, que escribe `fecha_del_hecho` pero
+- **`0025_cu6e_configuracion`** (custom): la nueva `registrar_recalculo_de_insumo`, que escribe `fecha_del_hecho` pero
   todavía no reparte, y `cultivos.configuracion` en la auditoría permanente. Va en el mismo paso que la `0024`, porque sin
   ella el recálculo fallaría por el `not null`.
-- **`0024_cu6e_reparto_del_costo_tardio`** (custom): `repartir_costo_tardio`, `repartir_en_divisiones`,
+- **`0026_cu6e_reparto_del_costo_tardio`** (custom): `repartir_costo_tardio`, `repartir_en_divisiones`,
   `ajustes_a_variacion_del_recalculo`, `rubro_en_uso` y la `registrar_recalculo_de_insumo` que ya llama al reparto.
 - `restricciones-de-cultivos.ts`: las dos tablas nuevas. `privilegios-de-cultivos.prueba.ts`:
   - que `arrancar_app` no puede `insert`, `update` ni `delete` en ellas;
@@ -2582,36 +2582,80 @@ movimiento que los causa.
 
 #### 13. Preguntas (van al representante del usuario; P3 y P6, antes al contador)
 
-- **CU-6e-P1**: los niveles de la configuración. **Resuelta por la regla del proyecto (2026-12-14):** la configuración nueva va
-  solo en los niveles empresa e instalación (`CLAUDE.md`); el «cuenta y empresa» de la respuesta del 2026-12-14 se lee como «la
-  empresa decide» y el código queda con `['empresa', 'instalacion']`. Si el representante pide otra cosa, solo cambia `niveles`.
-  - Opciones: (a) `empresa` e `instalacion`, la regla del proyecto; (b) `cuenta` y `empresa`, como dice la respuesta del
-    2026-12-14.
-  - Recomendación: (a).
-- **CU-6e-P2**: cuándo se fija la política.
+- **CU-6e-P1**: los niveles de la configuración. **Decidida: (a), `['empresa', 'instalacion']`** (respuesta del representante del
+  2026-12-14, abajo en «CU-6e hecho»; corrige la anterior de «cuenta y empresa»).
+  - Opciones: (a) `empresa` e `instalacion`; (b) `cuenta` y `empresa`.
+- **CU-6e-P2**: cuándo se fija la política. **Decidida: (A), por división, al dividir.**
   - Opciones: (A) por división, al dividir; (B) por hecho, con marcas y herencia.
-  - Recomendación: (A).
-- **CU-6e-P3**: origen ya cerrado y ciclo nuevo abierto cuando llega un recálculo.
-  - Hoy todo va a variación, como §3.6.5, y el ciclo nuevo no recibe su parte.
-  - Opciones: (a) dejarlo así; (b) mandar al nuevo su parte proporcional por el auxiliar y solo el resto a variación.
-  - Recomendación: (a), por ser el caso raro (el origen cierra antes que el nuevo), salvo que el contador diga otra cosa.
-- **CU-6e-P4**: deshacer divisiones en orden inverso (`division_con_divisiones_posteriores`).
-  - Recomendación: sí.
-- **CU-6e-P5**: el redondeo del ajuste.
-  - Opciones: (a) acumulado, como `trasladarCostos` (puede mover un centavo de otro rubro); (b) por rubro.
-  - Recomendación: (a).
-- **CU-6e-P6** (contador): la partida del evento `ajuste_de_division_a_variacion` (§7).
+- **CU-6e-P3**: origen ya cerrado y ciclo nuevo abierto cuando llega un recálculo. **Decidida: (b), el ciclo nuevo abierto
+  recibe su parte** (`desde_variacion`).
+  - Opciones: (a) todo a variación y el ciclo nuevo sin su parte; (b) el ciclo nuevo recibe su parte proporcional y el
+    origen deja todo en variación.
+- **CU-6e-P4**: deshacer divisiones en orden inverso (`division_con_divisiones_posteriores`). **Decidida: sí.**
+- **CU-6e-P5**: el redondeo del ajuste. **Decidida: (a), acumulado**, como `trasladarCostos`.
+  - Opciones: (a) acumulado (puede mover un centavo de otro rubro); (b) por rubro.
+- **CU-6e-P6** (contador): la partida del evento `ajuste_de_division_a_variacion` (§7). **Decidida: la partida es correcta**,
+  con cinco ajustes al evento.
 
 ### CU-6e hecho (2026-12-14, servidor)
 
-**Estado de las preguntas tras la revisión (2026-12-14):** el programador no puede consultar a los especialistas, así que siguen
-**sin respuesta** CU-6e-P2, P4 y P5 (`representante-del-usuario`) y CU-6e-P3 y P6 (`contador-guatemala`, luego el representante);
-el código usa las recomendaciones como decisión provisional y cada una se anotará como «Respuesta del representante del usuario
-(fecha)» al llegar. Mientras tanto, el contrato del evento lleva la advertencia de que su partida no está validada. P1 quedó
-resuelta por la regla del proyecto (ver arriba). CU-7 y CU-CT no se unen sin esas respuestas.
+**Respuesta del representante del usuario (2026-12-14), CU-6e-P1 a P6.** Esta respuesta resume el dictamen de `contador-guatemala` y lo acepta. El dueño puede revisarla y cambiarla.
+
+Resumen del dictamen del contador:
+- **P3:** mandar todo a variación cuando el origen está cerrado y el ciclo nuevo está abierto es incorrecto. Lo que decide a qué ciclo va un costo es el período del hecho, y la variación de §3.6.5 existe solo para el ciclo que ya no puede absorberlo (NIIF para las PYMES 13.8). Además, a dos hechos iguales se les aplica la misma regla (10.7).
+- **P6:** la partida es correcta, pero al evento le faltan los datos del ciclo nuevo y hay que precisar el Haber.
+- **P1, P2, P4 y P5:** dio su opinión, que se recoge abajo.
+
+- **CU-6e-P3. Decidida: (b), el ciclo nuevo abierto recibe su parte.**
+  - Aplica cuando la política de la división es `repartir`, el origen está cerrado, el ciclo nuevo está abierto y la fecha del hecho es igual o anterior a la de la división.
+  - En el origen se deja `insumos_recalculados` con `a_variacion` por la diferencia completa, como hoy.
+  - En el ciclo nuevo va un ajuste con el tratamiento nuevo `desde_variacion`: una sola fila `+monto` en su auxiliar.
+    - Partida: Debe `cultivos_en_proceso` (o `plantaciones_en_formacion`, según la clase del ciclo nuevo), Haber `variacion_de_produccion_agricola`.
+    - Monto: redondeo de (diferencia × área trasladada / área del origen), en el rubro del insumo.
+  - Si el ciclo nuevo a su vez se dividió, se sigue la cadena con las mismas reglas.
+  - Evento nuevo `cultivos.ajuste_de_division_desde_variacion` (o el mismo evento con un campo `sentido`; lo elige `arquitecto-de-datos`).
+  - Con `al_origen`, o con los dos ciclos cerrados, todo va a variación, como hoy.
+  - **No hay variable nueva.** Lo configurable es la política que ya tiene cada división, y `repartir` es el valor predeterminado. Separar las dos cosas permitiría reglas distintas para hechos iguales.
+  - CU-7 y CU-CT no se unen sin este cambio.
+  - Por qué: el dueño acepta la recomendación argumentada del especialista. Esto sigue la decisión 1 de §22.3 (el costo va al ciclo según la fecha del hecho) y no deja el costo del ciclo nuevo (por ejemplo, el silo) más bajo de lo real. El efecto fiscal es solo de momento (art. 21 del Decreto 10-2012).
+- **CU-6e-P6. Decidida: la partida es correcta** (Debe `variacion_de_produccion_agricola`, Haber en proceso del ciclo que cede). La advertencia del contrato se quita y Contabilidad puede escuchar el evento cuando estén estos cinco ajustes:
+  1. El Haber depende de la clase del ciclo que cede: `cultivos_en_proceso` o `plantaciones_en_formacion`, como en la tabla de §9.3.
+  2. El evento lleva `cultivoNuevoId`, `claseDeCicloNuevo` y el destino del ciclo nuevo si existe. La variación se analiza con el cultivo del ciclo nuevo.
+  3. `cicloId` es el origen de esa división, no la raíz de la cadena. En X → Y → Z, el ciclo que cede es Y; lo confirma una prueba de la cadena.
+  4. El signo va documentado en el contrato: si `montoCentavos > 0`, Debe variación y Haber en proceso; si es menor que cero, la partida al revés.
+  5. `tipoDeInventario` solo informa: CU-CT no lo usa para abonar inventario, porque eso ya lo hizo `insumos_recalculados`.
+
+  Además:
+  - La fecha de la partida es la del recálculo. Si el período contable está cerrado, se aplica la misma regla que a `insumos_recalculados`.
+  - Queda pendiente: cuando exista `ReabrirCiclo`, anular una aplicación que tuvo ajustes a variación se resuelve con la partida contraria, para que no quede variación huérfana. Hoy la guarda `ciclo_de_la_division_cerrado` impide llegar a ese caso.
+- **CU-6e-P1. Decidida: (a), niveles `['empresa', 'instalacion']`**, que es lo que ya tiene el código.
+  - Corrige la respuesta del representante del 2026-12-14 («cuenta y empresa»). Esa respuesta era del representante, no del dueño, así que el representante puede corregirla.
+  - Por qué: una política contable es de cada empresa, que es un contribuyente con libros propios (Código de Comercio, arts. 368 y 372; NIIF para las PYMES 10.2 a 10.13). Un nivel cuenta cambiaría de una vez la política de varias empresas. Además, todas las variables nuevas de `docs/PLAN.md` van en empresa e instalación, y la instalación solo da el valor por omisión.
+- **CU-6e-P2. Decidida: (A), la política se fija en cada división** (`politica_de_costo_tardio`).
+  - Por qué: una misma división se mide con un solo criterio (10.7). Con (B), un hecho registrado con `al_origen` y anulado con `repartir` le quitaría al ciclo nuevo algo que nunca recibió. Además coincide con «rige solo hacia adelante» de la decisión 2 de §22.3.
+- **CU-6e-P4. Decidida: sí, las divisiones se deshacen en orden inverso** (`division_con_divisiones_posteriores`; es fijo porque protege la integridad de los montos).
+  - Por qué: la proporción de la división posterior se calculó con el área que dejó la anterior. Deshacerlas en otro orden deja montos sin sustento.
+- **CU-6e-P5. Decidida: (a), redondeo acumulado**, como `trasladarCostos`.
+  - Por qué: se cumple la invariante (lo trasladado en total es igual a dividir hoy con todos los costos), y un centavo entre rubros no es importante (NIIF para las PYMES 2.6).
+  - Ajuste de presentación: la hoja de costo muestra ese renglón como «Ajuste de redondeo de la división con el ciclo X», para que el contador no lo tome por un error.
+  - Se acepta que un ajuste sume cero.
+
+**Cómo quedó en el código (corrección de la revisión de Opus):** migración de Cultivos `0028_cu6e_desde_variacion` (con la regla de los ajustes
+`desde_variacion`; `ajustes_de_division.fila_causante_id` puede ser nulo cuando lo causa un recálculo con el origen cerrado,
+y `recalculo_id` dice cuál: uno u otro, nunca los dos); `repartir_recalculo_con_origen_cerrado` reparte lo que le queda al
+origen por el área de cada división (`repartir`, fecha de la división igual o posterior al hecho, ciclo nuevo abierto) y, si el
+ciclo nuevo a su vez se dividió, sigue la cadena con `repartir_en_divisiones`. Se eligió **un evento aparte**,
+`cultivos.ajuste_de_division_desde_variacion` (en vez de un campo `sentido`): la partida es la inversa y Contabilidad la escucha
+sin ramificar. Los dos eventos llevan `cicloId`, `cultivoId` y `claseDeCiclo` del ciclo que cede y `cicloNuevoId`,
+`cultivoNuevoId`, `claseDeCicloNuevo` y `destinoNuevoId` del que recibe; el contrato (`cultivos.contratos.ts`) documenta el signo
+y ya no lleva la advertencia. La API de la hoja de costo suma `traslado.esDeRedondeo` (el ajuste suma cero) para la leyenda
+«Ajuste de redondeo de la división con el ciclo X». Anular una división con ajustes `a_variacion` o `desde_variacion` sigue
+bloqueado (`division_con_ajustes_a_variacion`). Pruebas: `cultivos-divisiones-desde-variacion` (origen cerrado con nuevo abierto,
+los dos cerrados, `al_origen`, anulación bloqueada y la cadena X → Y → Z con `cicloId` = Y en la segunda división) y
+`atender-recalculo-de-insumos` (los dos eventos y el que cede en cadena).
 
 Se programó el diseño de datos de «CU-6e: diseño de datos (2026-12-14)» en cuatro commits (CU-6e-1 a CU-6e-4). Migraciones de
-Cultivos `0022_cu6e_ajustes_de_division`, `0023_cu6e_configuracion` y `0024_cu6e_reparto_del_costo_tardio` (la numeración real; la
+Cultivos `0024_cu6e_ajustes_de_division`, `0025_cu6e_configuracion` y `0026_cu6e_reparto_del_costo_tardio` (la numeración real; la
 tabla de §16 no citaba número).
 
 - **`fecha_del_hecho`** en `costos_del_ciclo` (not null, check `<= fecha`, índice `(ciclo_id, rubro_id, fecha_del_hecho)`, único
@@ -2645,8 +2689,7 @@ tabla de §16 no citaba número).
 - **Lectura**: `GET /cultivos/ciclos/:id/costos` suma a cada fila `traslado_entre_ciclos` el objeto `traslado` (`divisionId`, `tipo`
   `division` | `ajuste`, `otroCicloId`, `otroCicloNombre`, `causa`) y a toda fila `fechaDelHecho`; `GET /cultivos/divisiones[/:id]`
   suma `politicaDeCostoTardio` y `ajustes` (fecha, hecho, causa, tratamiento, monto y renglones). La leyenda la arma la pantalla.
-- **Decisiones provisionales, sin respuesta del representante del usuario ni del contador** (el programador no puede consultarlos; queda como pendiente en §16): CU-6e-P1 a P5 con las recomendaciones del diseño. P1 cambia la respuesta del representante del 2026-12-14 («cuenta y empresa») por empresa e instalación, por la regla del proyecto: solo el representante puede confirmarlo. P3 es una decisión contable que espera al contador (P3 = a: origen cerrado con
-  ciclo nuevo abierto no manda al nuevo su parte; P5 = a: redondeo acumulado). Dos divisiones del mismo origen con la misma fecha se
+- **Decisiones**: P1 a P6 ya tienen respuesta (arriba). Dos divisiones del mismo origen con la misma fecha se
   ordenan por `creado_en` e `id`; en ese empate la base de la primera puede incluir el traslado de la segunda (caso límite sin
   prueba). El reparto de la bolsa no cambió (§9 del diseño).
 - Pruebas: dominio (política por omisión), `atender-recalculo-de-insumos` (evento a variación), privilegios de las tablas y funciones,
@@ -2656,18 +2699,18 @@ tabla de §16 no citaba número).
   (recálculo por una compra de quien no ve la localidad, y con el ciclo nuevo cerrado).
 
 **Pendiente de CU-6e**
-- **Corrección de la base (migración `0025_cu6e_base_de_la_division`)**: `diferencias_de_la_division` excluye de la base los traslados y
+- **Corrección de la base (migración `0027_cu6e_base_de_la_division`)**: `diferencias_de_la_division` excluye de la base los traslados y
   ajustes de las divisiones posteriores del mismo origen (por `fecha, creado_en, id`), no solo los de la propia; sin eso, desde el
   segundo costo tardío el reparto de varias divisiones quedaba mal. Prueba con dos costos tardíos sobre dos divisiones.
-- Validación del contador de la partida del evento (CU-6e-P6) y su consumo en CU-CT; además, anular una aplicación que ya tuvo
-  ajustes a variación no devuelve esa parte (hoy `insumos_aplicados` no la conoce).
+- El consumo de los dos eventos en CU-CT (partida validada, ver arriba). Anular una aplicación que ya tuvo ajustes a variación
+  no devuelve esa parte (hoy `insumos_aplicados` no la conoce); cuando exista `ReabrirCiclo`, se resuelve con la partida contraria
+  para que no quede variación huérfana (hoy lo impide `ciclo_de_la_division_cerrado`).
 - La pantalla de la leyenda («Traslado al ciclo X», «Ajuste de la división con el ciclo X por … del …») y la política en la ventana de
   dividir: van en CU-6dc o en la hoja de costo (el servidor ya entrega `traslado` y `politicaDeCostoTardio`).
 - Concurrencia: las pruebas no pueden forzar el entrelazado de dos transacciones por la API; el orden de candados (`for share` del
   reparto contra `for update` de `DividirCiclo`) se probó solo de punta a punta.
 - La regla de que la fecha de la división no sea anterior a un reparto de cierre del mes siguiente sigue en `arquitecto-de-datos`.
-- Con el origen cerrado y el ciclo nuevo abierto, un recálculo manda todo a variación (CU-6e-P3 = a); si el contador pide otra
-  cosa, se agrega.
+- La pantalla de la hoja de costo debe mostrar `traslado.esDeRedondeo` como «Ajuste de redondeo de la división con el ciclo X» (CU-6dc o la hoja de costo).
 ### CU-5dc hecho (2026-12-14, cliente)
 
 - Pantalla **Renta en especie** (`/cultivos/renta-en-especie`, Operación; permiso `asignaciones.crear` más `asignaciones.ver`, `costos.ver` y `parcelas.contratos.ver`, que el servidor exige igual). Es una lista de tarjetas (aptas para el celular) de los contratos recibidos pagados en especie (`especie_cantidad` o `especie_porcentaje`), vigentes y también terminados (un terminado puede tener meses sin devengar; se muestra solo si los tiene). La **aparcería** no se lista: la parte del dueño no se devenga como costo y el servidor la rechaza. El filtro es solo para no mostrar lo que no sirve. Pide además `inventarios.articulos.ver` (ruta y menú), porque los artículos se eligen leyendo Inventarios.

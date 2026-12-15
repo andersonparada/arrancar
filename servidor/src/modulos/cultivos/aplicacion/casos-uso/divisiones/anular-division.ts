@@ -97,12 +97,12 @@ export class AnularDivision {
     await devolverPresupuesto(this.dependencias, division, operador);
   }
 
-  /** Sin movimientos propios en el ciclo nuevo, sin divisiones más recientes y sin ajustes que ya fueron a variación. */
+  /** Sin movimientos propios en el ciclo nuevo, sin divisiones más recientes y sin ajustes que pasaron por variación (a ella o desde ella). */
   private async exigirDeshacible(division: DivisionDeCiclo, nuevo: Ciclo): Promise<void> {
     const { costos, repositorio } = this.dependencias;
     if (await costos.tieneMovimientosPropios(nuevo.id.valor, division.id.valor)) throw new DivisionConMovimientos();
     if (await repositorio.hayPosterior(division)) throw new DivisionConDivisionesPosteriores();
-    if (division.instantanea().ajustes.some((ajuste) => ajuste.tratamiento === 'a_variacion'))
+    if (division.instantanea().ajustes.some((ajuste) => ajuste.tratamiento !== 'al_ciclo'))
       throw new DivisionConAjustesAVariacion();
   }
 

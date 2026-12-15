@@ -20,8 +20,11 @@ export interface RenglonDeAjuste {
   id: string;
   rubroId: string;
   montoCentavos: number;
-  /** `a_variacion`: el ciclo nuevo ya estaba cerrado y su parte fue a variación de producción agrícola. */
-  tratamiento: 'al_ciclo' | 'a_variacion';
+  /**
+   * `a_variacion`: el ciclo nuevo ya estaba cerrado y su parte fue a variación de producción agrícola.
+   * `desde_variacion`: el origen estaba cerrado y el ciclo nuevo recibió su parte desde la variación.
+   */
+  tratamiento: 'al_ciclo' | 'a_variacion' | 'desde_variacion';
 }
 
 /** Lo que se decide al dividir: entre qué ciclos, desde cuándo, cuánta área y cuánto costo de cada rubro. */

@@ -7,6 +7,7 @@ import { ALCANCE_DE_LOCALIDADES } from '../../../empresas/infraestructura/persis
 import { costosDelCiclo } from './costos-del-ciclo.tablas.js';
 import { divisionesDeCiclo } from './divisiones-de-ciclo.tablas.js';
 import { esquemaCultivos } from './esquema.tablas.js';
+import { recalculosDeInsumos } from './recalculos-de-insumos.tablas.js';
 import { rubros } from './rubros.tablas.js';
 
 const columnas = {
@@ -16,13 +17,15 @@ const columnas = {
     .references(() => empresas.id, { onDelete: 'cascade' }),
   localidadId: uuid().notNull(),
   divisionId: uuid().notNull(),
-  /** El hecho de raíz (nunca una fila de traslado), aunque el ajuste venga en cadena. */
-  filaCausanteId: uuid().notNull(),
+  /** El hecho de raíz (nunca una fila de traslado), aunque el ajuste venga en cadena. Nulo si el hecho es un recálculo con el origen cerrado. */
+  filaCausanteId: uuid(),
+  /** El recálculo de insumos que causó el ajuste cuando el origen ya estaba cerrado y no hay fila en su auxiliar (`desde_variacion`). */
+  recalculoId: uuid(),
   /** El ajuste de la división anterior de la cadena, si lo hay. */
   ajusteAnteriorId: uuid(),
   fecha: date().notNull(),
   fechaDelHecho: date().notNull(),
-  tratamiento: text().$type<'al_ciclo' | 'a_variacion'>().notNull(),
+  tratamiento: text().$type<'al_ciclo' | 'a_variacion' | 'desde_variacion'>().notNull(),
   monto: numeric({ precision: 14, scale: 2 }).notNull(),
   ...marcasDeTiempo,
   ...autoria,
@@ -32,7 +35,11 @@ type Columnas = Record<keyof typeof columnas, AnyPgColumn>;
 
 const reglas = (t: Columnas) => [
   check('ajustes_de_division_hecho_no_posterior', sql`${t.fechaDelHecho} <= ${t.fecha}`),
-  check('ajustes_de_division_tratamiento_valido', sql`${t.tratamiento} in ('al_ciclo', 'a_variacion')`),
+  check(
+    'ajustes_de_division_tratamiento_valido',
+    sql`${t.tratamiento} in ('al_ciclo', 'a_variacion', 'desde_variacion')`,
+  ),
+  check('ajustes_de_division_un_solo_causante', sql`(${t.filaCausanteId} is null) <> (${t.recalculoId} is null)`),
 ];
 
 const llaves = (t: Columnas) => [
@@ -45,6 +52,11 @@ const llaves = (t: Columnas) => [
     name: 'ajustes_de_division_causante_fk',
     columns: [t.filaCausanteId, t.empresaId, t.localidadId],
     foreignColumns: [costosDelCiclo.id, costosDelCiclo.empresaId, costosDelCiclo.localidadId],
+  }),
+  foreignKey({
+    name: 'ajustes_de_division_recalculo_fk',
+    columns: [t.recalculoId, t.empresaId, t.localidadId],
+    foreignColumns: [recalculosDeInsumos.id, recalculosDeInsumos.empresaId, recalculosDeInsumos.localidadId],
   }),
   foreignKey({
     name: 'ajustes_de_division_anterior_fk',
@@ -61,8 +73,12 @@ export const ajustesDeDivision = esquemaCultivos.table('ajustes_de_division', co
   ...llaves(t),
   ...reglas(t),
   unique('ajustes_de_division_hecho_unico').on(t.divisionId, t.filaCausanteId),
+  unique('ajustes_de_division_recalculo_unico').on(t.divisionId, t.recalculoId),
   unique('ajustes_de_division_id_empresa_localidad_unico').on(t.id, t.empresaId, t.localidadId),
   index('ajustes_de_division_causante_idx').on(t.filaCausanteId),
+  index('ajustes_de_division_recalculo_idx')
+    .on(t.recalculoId)
+    .where(sql`${t.recalculoId} is not null`),
   index('ajustes_de_division_anterior_idx')
     .on(t.ajusteAnteriorId)
     .where(sql`${t.ajusteAnteriorId} is not null`),

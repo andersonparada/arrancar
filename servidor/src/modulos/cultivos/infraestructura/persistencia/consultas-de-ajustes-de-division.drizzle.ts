@@ -5,7 +5,7 @@ import { ajustesDeDivision, renglonesDeAjusteDeDivision } from './ajustes-de-div
 import { costosDelCiclo } from './costos-del-ciclo.tablas.js';
 import { rubros } from './rubros.tablas.js';
 
-/** Los ajustes de cada división, con el hecho que los causó y sus renglones por rubro; la RLS limita empresa y localidad. */
+/** Los ajustes de cada división, con el hecho que los causó (sin fila de causa es un recálculo con el origen cerrado) y sus renglones por rubro; la RLS limita empresa y localidad. */
 export async function ajustesDeLasDivisiones(divisionIds: string[]): Promise<Map<string, AjusteDeDivisionDto[]>> {
   const porDivision = new Map<string, AjusteDeDivisionDto[]>();
   if (divisionIds.length === 0) return porDivision;
@@ -13,13 +13,14 @@ export async function ajustesDeLasDivisiones(divisionIds: string[]): Promise<Map
   const ajustes = await bd
     .select({ ajuste: ajustesDeDivision, causa: costosDelCiclo.origen })
     .from(ajustesDeDivision)
-    .innerJoin(costosDelCiclo, eq(ajustesDeDivision.filaCausanteId, costosDelCiclo.id))
+    .leftJoin(costosDelCiclo, eq(ajustesDeDivision.filaCausanteId, costosDelCiclo.id))
     .where(inArray(ajustesDeDivision.divisionId, divisionIds))
     .orderBy(asc(ajustesDeDivision.fecha), asc(ajustesDeDivision.creadoEn));
   const renglones = await renglonesDe(ajustes.map(({ ajuste }) => ajuste.id));
   for (const { ajuste, causa } of ajustes) {
     const { id, fecha, fechaDelHecho, tratamiento, monto } = ajuste;
-    const dto = { id, fecha, fechaDelHecho, causa, tratamiento, monto, renglones: renglones.get(id) ?? [] };
+    const delAjuste = { id, fecha, fechaDelHecho, tratamiento, monto };
+    const dto = { ...delAjuste, causa: causa ?? 'recalculo_de_insumos', renglones: renglones.get(id) ?? [] };
     porDivision.set(ajuste.divisionId, [...(porDivision.get(ajuste.divisionId) ?? []), dto]);
   }
   return porDivision;

@@ -30,7 +30,8 @@ async function deDivisiones(cicloId: string, renglonIds: string[], traslados: Tr
     .innerJoin(divisionesDeCiclo, eq(renglonesDeDivision.divisionId, divisionesDeCiclo.id))
     .innerJoin(otros, elOtro(cicloId))
     .where(inArray(renglonesDeDivision.id, renglonIds));
-  for (const { renglonId, ...fila } of filas) traslados.set(renglonId, { ...fila, tipo: 'division', causa: null });
+  for (const { renglonId, ...fila } of filas)
+    traslados.set(renglonId, { ...fila, tipo: 'division', esDeRedondeo: false, causa: null });
 }
 
 async function deAjustes(cicloId: string, renglonIds: string[], traslados: Traslados): Promise<void> {
@@ -42,15 +43,18 @@ async function deAjustes(cicloId: string, renglonIds: string[], traslados: Trasl
       otroCicloNombre: otros.nombre,
       origen: costosDelCiclo.origen,
       fechaDelHecho: ajustesDeDivision.fechaDelHecho,
+      montoDelAjuste: ajustesDeDivision.monto,
     })
     .from(renglonesDeAjusteDeDivision)
     .innerJoin(ajustesDeDivision, eq(renglonesDeAjusteDeDivision.ajusteId, ajustesDeDivision.id))
     .innerJoin(divisionesDeCiclo, eq(ajustesDeDivision.divisionId, divisionesDeCiclo.id))
     .innerJoin(otros, elOtro(cicloId))
-    .innerJoin(costosDelCiclo, eq(ajustesDeDivision.filaCausanteId, costosDelCiclo.id))
+    .leftJoin(costosDelCiclo, eq(ajustesDeDivision.filaCausanteId, costosDelCiclo.id))
     .where(inArray(renglonesDeAjusteDeDivision.id, renglonIds));
-  for (const { renglonId, origen, fechaDelHecho, ...fila } of filas)
-    traslados.set(renglonId, { ...fila, tipo: 'ajuste', causa: { origen, fechaDelHecho } });
+  for (const { renglonId, origen, fechaDelHecho, montoDelAjuste, ...fila } of filas) {
+    const causa = { origen: origen ?? 'recalculo_de_insumos', fechaDelHecho };
+    traslados.set(renglonId, { ...fila, tipo: 'ajuste', esDeRedondeo: Number(montoDelAjuste) === 0, causa });
+  }
 }
 
 /**
