@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { Ciclo } from '../../../dominio/ciclo.js';
-import type { ConfiguracionDeRentaFija } from '../../../pruebas/dobles-de-renta.soporte.js';
+import type { ConfiguracionDeRentaFija, CosechadoFijo } from '../../../pruebas/dobles-de-renta.soporte.js';
 import type { AuxiliarEnMemoria } from '../../../pruebas/dobles-de-labores.js';
 import {
   ARTICULO,
@@ -79,6 +79,14 @@ describe('la política de la renta en especie (respuesta del 2026-12-14)', () =>
     );
     politica().politicaActual = { ...politica().politicaActual, porcentaje: 'estimado_mensual_con_ajuste' };
     await expect(registrar({ mes: '2026-06-01', cantidad: '5' })).resolves.toMatchObject({ mes: '2026-06-01' });
+  });
+
+  it('con cosecha en el ciclo, el porcentaje no pasa del % de lo cosechado en las parcelas del contrato', async () => {
+    contratos.contrato = { ...contratoEnEspecie(), formaDeRenta: 'especie_porcentaje', porcentajeDeCosecha: '20.00' };
+    (dependencias.cosechado as CosechadoFijo).cosechado = '100.0000';
+
+    await expect(registrar({ cantidad: '20.0001' })).rejects.toMatchObject({ codigo: 'renta_excede_la_cosecha' });
+    await expect(registrar({ cantidad: '20' })).resolves.toMatchObject({ cantidad: '20' });
   });
 
   it('la renta por cosecha exige ciclo y no pasa de lo pactado en la temporada', async () => {

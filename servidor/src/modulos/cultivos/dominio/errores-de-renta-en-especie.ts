@@ -29,6 +29,17 @@ export class RentaExcedeLoPactado extends ReglaDeNegocioInfringida {
   }
 }
 
+/** La renta en porcentaje pasaría del % del contrato sobre lo cosechado del ciclo en sus parcelas (tope duro, no configurable). */
+export class RentaExcedeLaCosecha extends ReglaDeNegocioInfringida {
+  readonly codigo = 'renta_excede_la_cosecha';
+
+  constructor(entrada: { porcentaje: string; tope: string; total: string }) {
+    super(
+      `La renta del ciclo (${entrada.total}) pasaría de ${entrada.porcentaje} % de lo cosechado en las parcelas del contrato (${entrada.tope}): baje la cantidad.`,
+    );
+  }
+}
+
 /** Ese contrato ya devengó la renta de ese mes en ese destino. */
 export class RentaYaDevengada extends ReglaDeNegocioInfringida {
   readonly codigo = 'renta_ya_devengada';

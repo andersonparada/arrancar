@@ -3,6 +3,7 @@ import type { ContratoDeRenta } from '../../core/contratos/parcelas.contratos.js
 import {
   ArticuloDeRentaDistinto,
   PorcentajeYaDevengadoEnElCiclo,
+  RentaExcedeLaCosecha,
   RentaExcedeLoPactado,
   RentaMezclaCicloYBolsa,
   RentaRequiereCiclo,
@@ -11,7 +12,9 @@ import type { PoliticaDeRenta } from './politica-de-renta.js';
 import { avisoDeUnidadDistinta, revisarArticuloDeRenta } from './reglas-de-articulo-de-renta.js';
 import {
   avisoDePorcentajeSobreLoEsperado,
+  cosechadoEnLasParcelasDelContrato,
   exigirCicloYUnaVezPorCiclo,
+  exigirPorcentajeDentroDeLaCosecha,
   revisarTopeDeRentaPorCosecha,
 } from './reglas-de-renta-por-cosecha.js';
 import {
@@ -59,6 +62,7 @@ const ciclo = (cambios: Partial<CicloDeRenta> = {}): CicloDeRenta => ({
   cierre: null,
   primerCosto: null,
   produccionEsperada: null,
+  cosechado: null,
   ...cambios,
 });
 
@@ -148,6 +152,56 @@ describe('avisoDePorcentajeSobreLoEsperado', () => {
 
   it('sin producción esperada no hay con qué comparar', () => {
     expect(avisoDePorcentajeSobreLoEsperado(porcentaje, { rentas: [], ciclo: ciclo(), cantidad: '999' })).toEqual([]);
+  });
+});
+
+describe('exigirPorcentajeDentroDeLaCosecha (tope duro)', () => {
+  const porcentaje = contrato({ formaDeRenta: 'especie_porcentaje', porcentajeDeCosecha: '25.00' });
+  const conCosecha = ciclo({ cosechado: '400.0000', produccionEsperada: '9999.0000' });
+
+  it('deja devengar hasta el % de lo cosechado y rechaza lo que pase, contando lo ya devengado', () => {
+    const previa = renta({ cantidad: '60' });
+
+    expect(() =>
+      exigirPorcentajeDentroDeLaCosecha(porcentaje, { rentas: [previa], ciclo: conCosecha, cantidad: '40' }),
+    ).not.toThrow();
+    expect(() =>
+      exigirPorcentajeDentroDeLaCosecha(porcentaje, { rentas: [previa], ciclo: conCosecha, cantidad: '40.0001' }),
+    ).toThrow(RentaExcedeLaCosecha);
+  });
+
+  it('sin cosecha en el ciclo no bloquea (rige el aviso contra lo esperado) y no aplica a otras formas de renta', () => {
+    const entrada = { rentas: [], cantidad: '999' };
+
+    expect(() => exigirPorcentajeDentroDeLaCosecha(porcentaje, { ...entrada, ciclo: ciclo() })).not.toThrow();
+    expect(() => exigirPorcentajeDentroDeLaCosecha(contrato(), { ...entrada, ciclo: conCosecha })).not.toThrow();
+  });
+
+  it('con cosecha el aviso contra la producción esperada ya no sale', () => {
+    expect(avisoDePorcentajeSobreLoEsperado(porcentaje, { rentas: [], ciclo: conCosecha, cantidad: '999' })).toEqual(
+      [],
+    );
+  });
+});
+
+describe('cosechadoEnLasParcelasDelContrato', () => {
+  const parcelas = [
+    { parcelaId: 'p1', areaSembradaCentesimas: 3000 },
+    { parcelaId: 'p3', areaSembradaCentesimas: 1000 },
+  ];
+
+  it('toma la parte del área del ciclo que ocupan las parcelas del contrato', () => {
+    expect(cosechadoEnLasParcelasDelContrato('400.0000', { contrato: contrato(), parcelas })).toBe('300.0000');
+  });
+
+  it('nulo si no hay cosechas, y todo si el ciclo no tiene área sembrada', () => {
+    expect(cosechadoEnLasParcelasDelContrato(null, { contrato: contrato(), parcelas })).toBeNull();
+    expect(
+      cosechadoEnLasParcelasDelContrato('400.0000', {
+        contrato: contrato(),
+        parcelas: [{ parcelaId: 'p1', areaSembradaCentesimas: 0 }],
+      }),
+    ).toBe('400.0000');
   });
 });
 

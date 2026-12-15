@@ -1,6 +1,7 @@
 import type { ContratoDeRenta } from '../../core/contratos/parcelas.contratos.js';
 import {
   PorcentajeYaDevengadoEnElCiclo,
+  RentaExcedeLaCosecha,
   RentaExcedeLoPactado,
   RentaRequiereCiclo,
 } from './errores-de-renta-en-especie.js';
@@ -73,21 +74,77 @@ function aTexto(diezmilesimas: bigint): string {
   return `${diezmilesimas / 10000n}.${String(diezmilesimas % 10000n).padStart(4, '0')}`;
 }
 
+/** El % del contrato (dos decimales) de una cantidad en diezmilésimas. */
+function porcentajeDe(porcentaje: string, base: bigint): bigint {
+  const [enteros = '0', decimales = ''] = porcentaje.split('.');
+  return (base * BigInt(enteros + decimales.padEnd(2, '0').slice(0, 2))) / 10000n;
+}
+
 /**
- * La renta en porcentaje no pasa del % del contrato × la cosecha del ciclo. Mientras no exista el registro de cosechas
- * (CU-7) el tope es blando: un aviso contra el % × la producción esperada del ciclo, si existe.
+ * Lo cosechado en las parcelas del contrato: la parte del área del ciclo que ocupan, porque las cosechas no llevan parcela.
+ * Nulo si el ciclo no tiene cosechas; sin área sembrada se toma todo.
+ */
+export function cosechadoEnLasParcelasDelContrato(
+  cosechado: string | null,
+  entrada: {
+    contrato: ContratoDeRenta;
+    parcelas: ReadonlyArray<{ parcelaId: string; areaSembradaCentesimas: number }>;
+  },
+): string | null {
+  if (cosechado === null) return null;
+  const total = entrada.parcelas.reduce((suma, parcela) => suma + parcela.areaSembradaCentesimas, 0);
+  const delContrato = entrada.parcelas
+    .filter((parcela) => entrada.contrato.parcelaIds.includes(parcela.parcelaId))
+    .reduce((suma, parcela) => suma + parcela.areaSembradaCentesimas, 0);
+  if (total === 0) return cosechado;
+  return aTexto((cantidadEnDiezmilesimas(cosechado) * BigInt(delContrato)) / BigInt(total));
+}
+
+function totalConLaNueva(entrada: {
+  rentas: readonly RentaDelContrato[];
+  ciclo: CicloDeRenta;
+  cantidad: string;
+}): bigint {
+  const { rentas, ciclo, cantidad } = entrada;
+  return sumar(rentas.filter((renta) => renta.cicloId === ciclo.cicloId)) + cantidadEnDiezmilesimas(cantidad);
+}
+
+/**
+ * Con cosecha vigente en el ciclo, la renta en porcentaje no pasa del % del contrato × lo cosechado en sus parcelas:
+ * tope duro, aritmética del contrato (dictamen del contador, punto 3). Sin cosecha no hay de qué sacar el porcentaje y
+ * rige solo el aviso contra la producción esperada.
+ * @throws RentaExcedeLaCosecha si se pasa.
+ */
+export function exigirPorcentajeDentroDeLaCosecha(
+  contrato: ContratoDeRenta,
+  entrada: { rentas: readonly RentaDelContrato[]; ciclo: CicloDeRenta; cantidad: string },
+): void {
+  const { ciclo } = entrada;
+  if (contrato.formaDeRenta !== 'especie_porcentaje' || contrato.porcentajeDeCosecha === null) return;
+  if (ciclo.cosechado === null) return;
+  const tope = porcentajeDe(contrato.porcentajeDeCosecha, cantidadEnDiezmilesimas(ciclo.cosechado));
+  const total = totalConLaNueva(entrada);
+  if (total > tope)
+    throw new RentaExcedeLaCosecha({
+      porcentaje: contrato.porcentajeDeCosecha,
+      tope: aTexto(tope),
+      total: aTexto(total),
+    });
+}
+
+/**
+ * Mientras el ciclo no tenga cosechas, la renta en porcentaje solo avisa si pasa del % del contrato × la producción
+ * esperada del ciclo, si existe; con cosecha rige el tope duro (`exigirPorcentajeDentroDeLaCosecha`).
  */
 export function avisoDePorcentajeSobreLoEsperado(
   contrato: ContratoDeRenta,
   entrada: { rentas: readonly RentaDelContrato[]; ciclo: CicloDeRenta; cantidad: string },
 ): AvisoDeRenta[] {
-  const { rentas, ciclo, cantidad } = entrada;
-  if (contrato.formaDeRenta !== 'especie_porcentaje') return [];
-  if (contrato.porcentajeDeCosecha === null || ciclo.produccionEsperada === null) return [];
-  const [enteros = '0', decimales = ''] = contrato.porcentajeDeCosecha.split('.');
-  const centesimas = BigInt(enteros + decimales.padEnd(2, '0').slice(0, 2));
-  const tope = (cantidadEnDiezmilesimas(ciclo.produccionEsperada) * centesimas) / 10000n;
-  const total = sumar(rentas.filter((renta) => renta.cicloId === ciclo.cicloId)) + cantidadEnDiezmilesimas(cantidad);
+  const { ciclo } = entrada;
+  if (contrato.formaDeRenta !== 'especie_porcentaje' || contrato.porcentajeDeCosecha === null) return [];
+  if (ciclo.cosechado !== null || ciclo.produccionEsperada === null) return [];
+  const tope = porcentajeDe(contrato.porcentajeDeCosecha, cantidadEnDiezmilesimas(ciclo.produccionEsperada));
+  const total = totalConLaNueva(entrada);
   if (total <= tope) return [];
   return [
     {

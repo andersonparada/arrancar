@@ -1,4 +1,4 @@
-import type { ConfiguracionDeRenta } from '../aplicacion/puertos/renta-en-especie.js';
+import type { ConfiguracionDeRenta, CosechadoParaRenta } from '../aplicacion/puertos/renta-en-especie.js';
 import type { Asignacion } from '../dominio/asignacion.js';
 import type { Ciclo } from '../dominio/ciclo.js';
 import type { PoliticaDeRenta } from '../dominio/politica-de-renta.js';
@@ -44,5 +44,18 @@ export class ConfiguracionDeRentaFija implements ConfiguracionDeRenta {
 
   async politica(): Promise<PoliticaDeRenta> {
     return this.politicaActual;
+  }
+}
+
+/** Lo cosechado que cada prueba fije; por omisión, el ciclo no tiene cosechas. */
+export class CosechadoFijo implements CosechadoParaRenta {
+  constructor(public cosechado: string | null = null) {}
+
+  async hayCosechas(): Promise<boolean> {
+    return this.cosechado !== null;
+  }
+
+  async delArticulo(): Promise<string | null> {
+    return this.cosechado;
   }
 }

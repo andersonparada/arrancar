@@ -232,6 +232,13 @@
       "when": 1797317903929,
       "tag": "0032_cu7_funciones_de_cosechas",
       "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1797320021689,
+      "tag": "0033_cu7_cosechado_para_la_renta",
+      "breakpoints": true
     }
   ]
 }
