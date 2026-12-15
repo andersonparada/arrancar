@@ -21,7 +21,7 @@ import {
 
 /** Lo que se le dice al operador antes de deshacer una división. */
 export const RESUMEN_DE_DESHACER_DIVISION =
-  'El ciclo nuevo se anula, el área vuelve al ciclo de origen y el costo trasladado regresa con la fecha de hoy. Solo se puede si el ciclo nuevo todavía no tiene labores, aplicaciones ni costos propios; si los tiene, el sistema lo dice.';
+  'El ciclo nuevo se anula, el área vuelve al ciclo de origen y el costo trasladado regresa con la fecha de hoy y al presupuesto del origen se le devuelve lo que se le rebajó. Solo se puede si el ciclo nuevo todavía no tiene labores, aplicaciones ni costos propios; si los tiene, el sistema lo dice.';
 
 /** Lo escrito en la ventana de deshacer una división. */
 export interface EdicionDeAnulacionDeDivision {
@@ -29,6 +29,9 @@ export interface EdicionDeAnulacionDeDivision {
   motivo: string;
   division: Division | null;
 }
+
+/** Estado inicial del interruptor de copiar el presupuesto al ciclo nuevo; el operador lo cambia en cada división. */
+const CLAVE_DE_COPIA_DEL_PRESUPUESTO = 'cultivos.divisiones.copiar_presupuesto_al_nuevo';
 
 const SIN_DIVISIONES: Division[] = [];
 
@@ -44,6 +47,7 @@ function usarDivision(ciclo: Ref<Ciclo | null>, recargar: () => Promise<void>) {
     if (!ciclo.value) return;
     erroresDelServidor.value = {};
     edicion.value = divisionNueva(ciclo.value, ajustes.value);
+    edicion.value.copiarPresupuesto = sesion.config(CLAVE_DE_COPIA_DEL_PRESUPUESTO, true);
   }
 
   async function guardar(): Promise<void> {

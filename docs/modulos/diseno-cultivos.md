@@ -1283,7 +1283,7 @@ igual cada uno tiene su prueba con un usuario de una sola localidad.
 | **CU-6b** | **Hecho (servidor, 2026-12-14; decisiones al final).** Cargos por depreciación (`0008`), con el activo dedicado repartido entre ciclos (§22.4) | backend | CU-6, CU-0b | CU-P17 |
 | **CU-6d** | **Hecho (servidor, 2026-12-10; decisiones al final).** Dividir ciclo (`0009`): `divisiones_de_ciclo`, renglones por rubro, origen `traslado_entre_ciclos`, `AnularDivision`, permiso `.dividir`; pruebas de redondeo, de costo real y con un usuario de una sola localidad (§22.3) | backend | CU-6 | — |
 | **CU-6e** | Reparto del costo que llega tarde a un ciclo dividido (§22.3, respuesta del 2026-12-14): ajustes `traslado_entre_ciclos` por anulaciones, recálculos de insumos y registros con fecha anterior a la división, tabla de ajustes de la división (la diseña `arquitecto-de-datos`), configuración `cultivos.divisiones.costo_anterior_a_la_division` (`repartir` o `al_origen`, auditada), ciclo cerrado (recálculo a `variacion_de_produccion_agricola`, operación manual rechazada) y hoja de costo con la leyenda del ajuste | backend | CU-6d | — |
-| CU-6dc | **Hecho (2026-12-14; decisiones al final).** Dividir en la ficha del ciclo, con la copia proporcional del presupuesto | frontend | CU-6d, CU-2c | — |
+| CU-6dc | **Hecho (2026-12-14; decisiones al final).** Dividir en la ficha del ciclo; el origen rebaja su presupuesto y el nuevo lo recibe si se pide, de todos los meses | frontend | CU-6d, CU-2c | — |
 | CU-6f | Reapertura de Activos fijos con cargos vigentes de Cultivos (§22.4, CU-6b): orden de consulta y bloqueo (a) o ajuste (b), según el contador | backend | CU-6b | — |
 | CU-6bc | **Hecho (cliente, 2026-12-14; decisiones al final).** Cargos por depreciación (pantalla) | frontend | CU-6b, CU-6c | — |
 | CU-6c | **Hecho (2026-12-10; decisiones al final).** Repartos | frontend | CU-6 | — |
@@ -1617,10 +1617,11 @@ siendo coproducto en los dos (CU-P19 = a no cambia) y el rastrojo del grano sigu
      - la fecha no es anterior a la última fila del auxiliar del origen;
      - el área que pasa es mayor que 0 y menor que la del origen.
    - Permisos: `cultivos.ciclos.dividir` (nuevo) y `costos.ver`, porque mueve dinero.
-   - Auditoría `dividir`, con el origen como estaba.
+   - Auditoría `dividir`, con el origen como estaba (incluido su presupuesto).
    - Se deshace con `AnularDivision`: solo si el ciclo nuevo no tiene más filas que la del traslado.
-   - El presupuesto **no** se divide solo: la pantalla ofrece copiar al nuevo la parte proporcional de los meses que
-     faltan (Prototype, como `CopiarPresupuesto`).
+   - El presupuesto del origen **siempre se rebaja** en la proporción de la división (la misma del costo) y la pantalla
+     ofrece copiar al nuevo exactamente lo rebajado: se reparten **todos los meses**, no solo los que faltan (respuesta
+     del representante del usuario del 2026-12-14 en «CU-6dc hecho»; Prototype, como `CopiarPresupuesto`).
 
 **Tablas nuevas** (migración `0009_cu6d_division_de_ciclos`):
 - **`cultivos.divisiones_de_ciclo`**:
@@ -2067,15 +2068,62 @@ Aplicaciones de insumos con salida de Inventarios, carencia, dosis y avisos; rec
 - Migración `cultivos/0017_cu6d_division_de_ciclos` (la numeración real del esquema; el `0009` de la tabla es el del plan original): tablas `divisiones_de_ciclo` y `renglones_de_division` (RLS por empresa y localidad; sin `delete`, la primera solo actualiza las columnas de la anulación, la segunda solo se agrega); origen `traslado_entre_ciclos` en el check del auxiliar, con signo libre, dentro de los cargos del costo real; el único del auxiliar pasa a `(origen, origen_id, ciclo_id, es_reversa)`; `cultivos.divisiones-de-ciclo` en la auditoría permanente. El nombre de columna de las áreas lo pone el generador (`area_trasladada_m_2`, como `superficie_util_m_2`).
 - Permiso `cultivos.ciclos.dividir` (dividir y deshacer) más `cultivos.costos.ver` en el caso de uso. Rutas: `POST /cultivos/ciclos/:cicloId/dividir`, `GET /cultivos/divisiones[?cicloId]`, `GET …/:id`, `POST …/:id/anular`. Auditoría `dividir` (nueva acción de `AccionAuditada`) con el origen como estaba; la anulación audita la división y también el ciclo nuevo como `anular` de `cultivos.ciclos`.
 - **Reparto del costo** (`dominio/traslado-de-costos.ts`, BigInt): cada rubro redondea sobre el acumulado de los anteriores, así los renglones suman exacto el traslado del total (redondeo de mitad hacia arriba) y el último rubro absorbe el redondeo. Solo pasan rubros con saldo a favor; la división sin costo es válida.
-- **Decisiones del programador** (revisar): (1) el costo acumulado son los cargos del auxiliar con sus reversas y traslados previos, por rubro (un ciclo que ya es el nuevo de otra división se puede dividir otra vez); (2) «sin cosechas vigentes» se lee del auxiliar (filas `cosecha` sin su reversa) porque la tabla de cosechas llega en CU-7; (3) el ciclo nuevo hereda cultivo, variedad, clase, fechas de siembra y cosecha esperada y el ciclo asociado del origen, y el factor de ocupación de cada parcela; la cantidad escrita de una parcela que conserva solo parte del área se borra (ya no la describe); (4) una parcela con labores no sale entera del origen (`parcela_con_labores`, como al editar) y si el origen es principal de asociados abiertos se revisa que les cabrían; (5) deshacer exige que el ciclo nuevo no tenga más que las filas del traslado ni labores, aplicaciones o asignaciones; anula el ciclo nuevo, le devuelve al origen el área de las parcelas del nuevo (revalidada contra la superficie útil) y agrega las filas contrarias con la fecha de hoy (o la de la división si fuera posterior); (6) sin eventos ni partida contable: las dos cuentas son `cultivos_en_proceso`; (7) el presupuesto no se divide aquí (CU-6dc ofrece copiarlo).
+- **Decisiones del programador** (revisar): (1) el costo acumulado son los cargos del auxiliar con sus reversas y traslados previos, por rubro (un ciclo que ya es el nuevo de otra división se puede dividir otra vez); (2) «sin cosechas vigentes» se lee del auxiliar (filas `cosecha` sin su reversa) porque la tabla de cosechas llega en CU-7; (3) el ciclo nuevo hereda cultivo, variedad, clase, fechas de siembra y cosecha esperada y el ciclo asociado del origen, y el factor de ocupación de cada parcela; la cantidad escrita de una parcela que conserva solo parte del área se borra (ya no la describe); (4) una parcela con labores no sale entera del origen (`parcela_con_labores`, como al editar) y si el origen es principal de asociados abiertos se revisa que les cabrían; (5) deshacer exige que el ciclo nuevo no tenga más que las filas del traslado ni labores, aplicaciones o asignaciones; anula el ciclo nuevo, le devuelve al origen el área de las parcelas del nuevo (revalidada contra la superficie útil) y agrega las filas contrarias con la fecha de hoy (o la de la división si fuera posterior); (6) sin eventos ni partida contable: las dos cuentas son `cultivos_en_proceso`; (7) el presupuesto del origen se rebaja al dividir y CU-6dc ofrece copiarlo al nuevo (respuesta del 2026-12-14 en «CU-6dc hecho»).
 - Pruebas: dominio (traslado, parcelas, división), casos de uso con dobles, privilegios de las dos tablas nuevas y `cultivos-divisiones.api.prueba.ts` (proporción, redondeo, anulación, auditoría, permisos de costos y un usuario de una sola localidad).
 
 ### CU-6dc hecho (2026-12-14, cliente)
 
 - Ficha del ciclo: botón «Dividir» (en curso, con `cultivos.ciclos.dividir` y `cultivos.costos.ver`) y pestaña «Divisiones» (solo con `costos.ver`, porque el servidor exige dinero) con tarjetas por división (fecha, área y costo trasladados, rubros, y si se deshizo, cuándo y por qué), enlace al otro ciclo y «Deshacer» con motivo.
 - Ventana de dividir: fecha (hoy), código y nombre propuestos, destino, parcelas del origen con «Pasa entera» (en m², sin redondeo) o la cifra en cualquier unidad con su equivalencia en vivo, producción esperada de cada lado y un resumen «pasa el X % del área y del costo acumulado» antes de confirmar. El reparto del costo lo hace el servidor.
-- **Decisiones del programador** (revisar): (1) el botón se muestra con el estado `en_curso` (no hay banderas de acciones posibles en el DTO); el servidor rechaza lo demás con su mensaje; (2) la copia proporcional del presupuesto la hace el servidor dentro de `DividirCiclo` (bandera `copiarPresupuesto`, en la misma transacción, con la regla en `dominio/presupuesto-proporcional.ts`): renglones del mes de la división en adelante, con la cantidad (o el monto, si no hay cantidad y costo unitario) multiplicada por área trasladada ÷ área del origen, redondeo de mitad hacia arriba y sin renglones que queden en cero; el cliente solo manda la bandera; (3) la copia es un interruptor encendido, solo para quien puede editar ciclos; (4) el presupuesto del origen no se reduce.
-- **Pendientes**: (a) hecho: la copia pasó al servidor (corrección de la revisión de Opus); (b) **por consultar al `representante-del-usuario`** (no se decidió): si al copiar también se resta al presupuesto del origen la parte que pasó (hoy el origen conserva todo y la suma de los dos ciclos duplica la parte que pasó, con lo que presupuesto contra real del origen queda inflado); anotar aquí su respuesta con fecha; (c) prueba en navegador (CU-QA) de dividir con una parcela parcial y otra entera, y de deshacer.
+- **Decisiones del programador** (revisar): (1) el botón se muestra con el estado `en_curso` (no hay banderas de acciones posibles en el DTO); el servidor rechaza lo demás con su mensaje; (2) la copia proporcional del presupuesto la hace el servidor dentro de `DividirCiclo` (bandera `copiarPresupuesto`, en la misma transacción, con la regla en `dominio/presupuesto-proporcional.ts`): renglones del mes de la división en adelante, con la cantidad (o el monto, si no hay cantidad y costo unitario) multiplicada por área trasladada ÷ área del origen, redondeo de mitad hacia arriba y sin renglones que queden en cero; el cliente solo manda la bandera; (3) la copia es un interruptor encendido, solo para quien puede editar ciclos; (4) ~~el presupuesto del origen no se reduce~~ reemplazada el 2026-12-14: el origen se rebaja siempre y se reparten todos los meses (respuesta del representante, abajo).
+- **Pendientes**: (a) hecho: la copia pasó al servidor (corrección de la revisión de Opus); (b) hecho (2026-12-14): la respuesta del representante del usuario está abajo y se programó; (c) prueba en navegador (CU-QA) de dividir con una parcela parcial y otra entera, y de deshacer.
+
+**Respuesta del representante del usuario (2026-12-14), CU-6dc pendiente (b): presupuesto del ciclo de origen al dividir**
+
+Hallazgo: al dividir, el ciclo nuevo recibía una copia proporcional del presupuesto, pero solo de los meses desde la división, y el origen conservaba todo su presupuesto. La parte que pasó se contaba dos veces.
+
+Resumen del dictamen del contador: no es un tema de informes, es un error de cálculo con efecto contable.
+- El presupuesto entra en el **costo provisional** de cada cosecha (§3.6 punto 2): (costo acumulado + presupuesto pendiente) ÷ producción esperada pendiente.
+- El traslado ya le resta al origen el costo real que pasó, pero el presupuesto total del origen no baja. Su «presupuesto total − real» sube justo en la parte trasladada.
+- Con eso el origen sobrevalora el inventario de la cosecha y el costo de lo vendido, da avisos falsos de «Deterioro posible» (§3.6.4), muestra un ahorro que no existe en la hoja de costo y el error se acumula en divisiones en cadena.
+- Rebajar solo los meses que faltan tampoco basta. Si el presupuesto es B, el costo real a la fecha R y la proporción p, el pendiente correcto del origen es (1−p)(B−R). Rebajar solo los meses futuros lo deja inflado en p × (presupuesto de los meses pasados), porque el costo real de esos meses sí se fue al ciclo nuevo.
+- Base: NIIF para las PYMES 13.16 (el costo estándar se admite si se aproxima al costo), 13.8 (distribución racional y coherente) y 10.7 (uniformidad); Decreto 10-2012, art. 41; Código de Comercio, art. 368. Ninguna ley habla de presupuestos: que el presupuesto se reparta igual que el costo es buena práctica que se desprende de ahí. Los números de párrafo de la NIIF están pendientes de verificar contra el PDF oficial.
+
+Decisiones:
+1. **Rebaja fija del origen.** Al dividir, cada renglón del presupuesto del origen se rebaja en la proporción de la división (`area_trasladada_m2 / area_del_origen_m2`, la misma del costo).
+   - Se hace siempre, aunque no se copie nada al ciclo nuevo.
+   - No se configura, por dos razones: no existe la práctica de contar el presupuesto dos veces, y esa cifra valúa inventario a partir de CU-7. Es un control, como en la respuesta anterior del mismo día.
+2. **Se reparten todos los meses**, no solo desde la división. Cambia §22.3: «copiar al nuevo la parte proporcional de los meses que faltan» pasa a «repartir todo el presupuesto en la proporción del área».
+   - Es fijo, por coherencia con el traslado del costo acumulado, que también lleva todos los meses.
+   - En la vista mensual del ciclo nuevo, los meses anteriores a la división tienen presupuesto pero no costo. Lo explica la leyenda «Traslado desde el ciclo X» de la hoja de costo.
+3. **Copia al ciclo nuevo configurable.** Variable `cultivos.divisiones.copiar_presupuesto_al_nuevo`:
+   - niveles cuenta y empresa, booleana, predeterminado `true`;
+   - no auditada, porque no cambia montos contables;
+   - fija el estado inicial del interruptor de la ventana de dividir, que el usuario puede cambiar en cada división (solo quien puede editar ciclos).
+   - Encendido: el ciclo nuevo recibe exactamente lo que se rebajó al origen.
+   - Apagado: el ciclo nuevo nace sin presupuesto. Es el caso del silo, con labores propias: picado, plástico, compactación.
+4. **Se conserva el total.**
+   - Lo que queda en el origen = original − copia; no se redondea por separado (como en `traslado-de-costos.ts`).
+   - En los renglones con cantidad × costo unitario: cantidad del origen = cantidad original − cantidad copiada, y el monto se recalcula con el check de §5.8.
+   - Se mantiene el redondeo de mitad hacia arriba y no se crean renglones en cero.
+   - Se admite una diferencia documentada de un centavo en el total, porque el presupuesto no es contable.
+5. **Rastro y deshacer.**
+   - Por división se guarda qué renglón del origen se rebajó, cuánto, y qué renglón nuevo se creó. La tabla, o columnas equivalentes, la diseña `arquitecto-de-datos`.
+   - `AnularDivision` devuelve al origen lo rebajado: suma la diferencia aunque el renglón se haya editado después, y si el renglón se borró, lo recrea.
+   - La auditoría `dividir` incluye el presupuesto del origen como estaba.
+6. **Después de dividir**, cada ciclo edita su presupuesto como siempre (§5.8).
+7. **Cuándo se corrige: antes de unir CU-6dc.** No hay clientes ni datos reales que migrar, así que no se une un error de valuación conocido. Plazo máximo: antes de CU-7, que es cuando el presupuesto empieza a valuar inventario.
+   - Cambios: `dominio/presupuesto-proporcional.ts` (todos los meses; la rebaja del origen; quitar «El origen no cambia»), `DividirCiclo`, `AnularDivision`, y aquí la decisión 4 del programador en «CU-6dc hecho».
+   - Pruebas:
+     - origen + nuevo = presupuesto original, por rubro;
+     - presupuesto pendiente de los dos ciclos después de dividir;
+     - divisiones en cadena;
+     - deshacer devuelve el presupuesto;
+     - con el interruptor apagado, el origen igual se rebaja.
+
+Por qué: el dueño prefiere lo correcto en lo contable y lo conservador con la valuación, y acepta la recomendación del especialista cuando viene con argumentos. Además es coherente con la respuesta del 2026-12-14 sobre el costo que llega tarde: el presupuesto se reparte con la misma proporción que el costo. Solo queda fijo lo que protege un control (que no se cuente dos veces lo que valúa inventario); copiar o no al ciclo nuevo es práctica de cada empresa y queda configurable.
+
+- **Programado (2026-12-14, corrección de la revisión de Opus)**: `dominio/presupuesto-proporcional.ts` (`repartirPresupuesto`, todos los meses, sin tocar el renglón recibido) y `dominio/rebaja-de-presupuesto.ts`; tabla `cultivos.rebajas_de_presupuesto` (migración `0022_cu6dc_rebajas_de_presupuesto`, solo se agrega: renglón del origen sin llave porque puede borrarse, renglón nuevo, datos para recrearlo, cantidad y monto rebajados); `DividirCiclo` rebaja siempre (borra el renglón que se queda sin nada) y copia si se pidió; `AnularDivision` devuelve lo rebajado (suma sobre el renglón de hoy; si hoy el renglón tiene cantidad y la rebaja fue de monto, lo convierte a cantidad al costo unitario de hoy; si se borró, lo recrea). La variable `cultivos.divisiones.copiar_presupuesto_al_nuevo` es pública y el cliente la usa para el estado inicial del interruptor. **Decisiones del programador** (revisar): (1) el servidor no lee la variable: `copiarPresupuesto` sigue viniendo en la solicitud (predeterminado `false` en la API); (2) quien no puede editar ciclos no copia, pero el origen se rebaja igual, porque es un control; (3) la copia que ya está en el ciclo nuevo no se borra al deshacer (el ciclo nuevo queda anulado con su presupuesto).
 
 ### CU-5d hecho (2026-12-09, servidor)
 

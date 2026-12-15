@@ -83,7 +83,6 @@ export function armarDivisiones() {
     { rubroId: RUBRO_B, centavos: 50_000 },
   ]);
   const presupuestoDelOrigen: RenglonDePresupuesto[] = [];
-  const presupuestoAgregado: RenglonDePresupuesto[] = [];
   const validadas: unknown[] = [];
   const inicioDeLaEmpresa: { valor: string | null } = { valor: '2026-01-01' };
   const dependencias: DependenciasDeDivisiones = {
@@ -111,9 +110,18 @@ export function armarDivisiones() {
     consultas: divisiones,
     costos,
     presupuesto: {
-      deCiclo: async () => presupuestoDelOrigen,
-      agregar: async (renglones: RenglonDePresupuesto[]) => void presupuestoAgregado.push(...renglones),
-    } as unknown as RepositorioDePresupuesto,
+      buscar: async (id) => presupuestoDelOrigen.find((r) => r.id.valor === id.valor) ?? null,
+      deCiclo: async (cicloId) => presupuestoDelOrigen.filter((r) => r.instantanea().cicloId === cicloId),
+      agregar: async (renglones) => void presupuestoDelOrigen.push(...renglones),
+      guardar: async (renglon) => {
+        const posicion = presupuestoDelOrigen.findIndex((r) => r.id.valor === renglon.id.valor);
+        if (posicion >= 0) presupuestoDelOrigen[posicion] = renglon;
+      },
+      eliminar: async (id) => {
+        const posicion = presupuestoDelOrigen.findIndex((r) => r.id.valor === id.valor);
+        if (posicion >= 0) presupuestoDelOrigen.splice(posicion, 1);
+      },
+    } satisfies RepositorioDePresupuesto,
     fechaDeInicio: { obtener: async () => inicioDeLaEmpresa.valor },
   };
   return {
@@ -123,8 +131,8 @@ export function armarDivisiones() {
     auxiliar,
     auditoria,
     costos,
+    /** Todos los renglones de presupuesto de todos los ciclos (el origen y el nuevo). */
     presupuestoDelOrigen,
-    presupuestoAgregado,
     validadas,
     inicioDeLaEmpresa,
     dependencias,

@@ -34,7 +34,7 @@ export interface EdicionDeDivision {
   produccionEsperada: string | number;
   produccionEsperadaDelOrigen: string | number;
   observaciones: string;
-  /** Después de dividir, copiar al ciclo nuevo la parte proporcional del presupuesto que falta. */
+  /** Después de dividir, el ciclo nuevo recibe lo que se rebajó al presupuesto del origen (que se rebaja siempre). */
   copiarPresupuesto: boolean;
 }
 

@@ -9,5 +9,8 @@ export const divisionesDelCiclo = (cicloId: string): Promise<Division[]> =>
 /** El aviso que sigue a dividir; si se copió el presupuesto, lo dice. */
 export function mensajeDeDivision(division: Division, copiaPedida: boolean): string {
   const base = `Ciclo «${division.cicloNuevoCodigo}» creado.`;
-  return copiaPedida ? `${base} Se copió su parte del presupuesto, en proporción al área.` : base;
+  const origen = 'Al presupuesto del ciclo de origen se le rebajó la parte que pasó, en proporción al área.';
+  return copiaPedida
+    ? `${base} ${origen} El ciclo nuevo recibió esa parte.`
+    : `${base} ${origen} El ciclo nuevo nace sin presupuesto.`;
 }

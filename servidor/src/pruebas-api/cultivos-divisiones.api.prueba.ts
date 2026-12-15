@@ -111,24 +111,6 @@ describe('dividir un ciclo', () => {
     expect((await auditoriaDe(division.id)).map((fila) => fila.accion)).toEqual(['dividir']);
   });
 
-  it('con la bandera copia al ciclo nuevo la parte proporcional del presupuesto de los meses que faltan, en una sola solicitud', async () => {
-    const { parcelaId, cicloId } = await fincaNueva();
-    const renglon = (mes: string) => ({ rubroId: e.rubroId, concepto: 'Abono', mes, monto: '100.00' });
-    for (const mes of ['2026-06-01', '2026-07-01', '2026-09-01'])
-      expect((await propietario().post(`${RUTA_DE_CICLOS}/${cicloId}/presupuesto`, renglon(mes))).estado).toBe(201);
-
-    const respuesta = await dividir(cicloId, cuerpoDeDivision(parcelaId, { copiarPresupuesto: true }));
-
-    expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(201);
-    const nuevo = (await propietario().get(`${RUTA_DE_CICLOS}/${respuesta.cuerpo.cicloNuevoId}/presupuesto`)).cuerpo;
-    expect(nuevo.map((r: { mes: string; monto: string }) => [r.mes, r.monto])).toEqual([
-      ['2026-07-01', '25.00'],
-      ['2026-09-01', '25.00'],
-    ]);
-    const origen = (await propietario().get(`${RUTA_DE_CICLOS}/${cicloId}/presupuesto`)).cuerpo;
-    expect(origen).toHaveLength(3);
-  });
-
   it('un tercio del área: los renglones suman exactamente el traslado del total, sin perder centavos', async () => {
     const { parcelaId, cicloId } = await fincaNueva({ a: '100.01', b: '50.02' });
     const antes = await costoReal(cicloId);

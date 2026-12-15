@@ -94,7 +94,7 @@ const porcentaje = computed(() => resumenDeDivision(edicion.value.parcelas, prop
         v-if="puedeCopiarPresupuesto"
         v-model="edicion.copiarPresupuesto"
         etiqueta="Copiar al ciclo nuevo su parte del presupuesto"
-        descripcion="Los renglones del mes de la fecha en adelante se copian en proporción al área, todo junto con la división. El presupuesto del origen no se toca."
+        descripcion="El presupuesto de todos los meses se reparte en proporción al área: el ciclo de origen siempre baja la parte que pasa, para que no cuente dos veces. Encendido, el ciclo nuevo recibe esa parte; apagado, nace sin presupuesto (por ejemplo, el silo con labores propias)."
       />
       <p
         class="rounded-xl bg-campo-50 p-3 text-sm ring-1 ring-campo-200/70 dark:bg-campo-900/30 dark:ring-campo-800"
