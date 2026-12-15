@@ -204,6 +204,13 @@
       "when": 1797310341513,
       "tag": "0028_cu6e_desde_variacion",
       "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1797347405621,
+      "tag": "0029_cu6e_desde_variacion_en_cadena",
+      "breakpoints": true
     }
   ]
 }

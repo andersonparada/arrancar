@@ -209,4 +209,41 @@ describe('cadena X → Y → Z con X cerrado', () => {
       }),
     );
   });
+  it('X abierto, Y cerrado, Z abierto: Z recibe su parte desde variación por la división de Y', async () => {
+    const { cicloId: x, nuevoId: y, parcelaId, articuloId } = await cicloAplicadoYDividido();
+    const z = await dividir(y, '2026-08-01', { parcelaId, cantidad: '500' });
+    await cerrar(y);
+
+    await recalcular(articuloId);
+
+    // X (abierto) lleva Q30; Y (cerrado) debía quedar con Q7.50, así que le faltan Q2.50 (a variación), y Z recibe la mitad.
+    expect(await costoReal(x)).toBe(2250);
+    expect(await ajustesDe(y)).toEqual([{ tratamiento: 'a_variacion', monto: '2.50', recalculo: false }]);
+    expect(await ajustesDe(z)).toEqual([{ tratamiento: 'desde_variacion', monto: '1.25', recalculo: true }]);
+    expect(await costoReal(z)).toBe(375);
+    expect(eventos).toContainEqual(
+      expect.objectContaining({
+        nombre: 'cultivos.ajuste_de_division_desde_variacion',
+        cicloId: y,
+        cicloNuevoId: z,
+        montoCentavos: 125,
+      }),
+    );
+  });
+
+  it('X cerrado, Y cerrado, Z abierto: Z recibe su parte desde variación y sale el evento de Y a Z', async () => {
+    const { cicloId: x, nuevoId: y, parcelaId, articuloId } = await cicloAplicadoYDividido();
+    const z = await dividir(y, '2026-08-01', { parcelaId, cantidad: '500' });
+    await cerrar(x);
+    await cerrar(y);
+
+    await recalcular(articuloId);
+
+    expect(await ajustesDe(y)).toEqual([]);
+    expect(await ajustesDe(z)).toEqual([{ tratamiento: 'desde_variacion', monto: '1.25', recalculo: true }]);
+    expect(await costoReal(z)).toBe(375);
+    expect(eventos).toMatchObject([
+      { nombre: 'cultivos.ajuste_de_division_desde_variacion', cicloId: y, cicloNuevoId: z, montoCentavos: 125 },
+    ]);
+  });
 });
