@@ -1488,7 +1488,7 @@ Componentes: `CamposDePuesto`, `CamposDeCuadrilla`, `VentanaDeAplicarPuesto` [§
 | **PL-7** | Recibos en PDF y reporte de la planilla. **Servidor hecho (2026-12-14), ver §25; cliente hecho (2026-12-14): pantalla «Planilla del período», PL-7c pendiente de los botones en las fichas** | backend + frontend | PL-6 | — |
 | **PL-8** | `descuentos_programados`, prelación y límites en el motor con la base y la combinación configurables (C12), anticipos (con pago) | backend | PL-6, PL-9 para el anticipo | **revisión de un abogado laboralista** (P-14) |
 | **PL-9** [hecho 2026-12-14, servidor: §27 a §27.2; decisión del representante programada en §27.3; pendiente: clave de idempotencia en calcular y aprobar, pantallas y ayuda (PL-9c), tarea aparte de Cuentas por pagar (O2), ayuda de usuario sobre entregas (O1), nombre legal del DPI y arqueo por muestreo (fase 2); el visto bueno de `seguridad` de las funciones `security definer` 0024 y 0025 lo reemplaza la revisión de Opus (§27.4); el destino del faltante ya está en la 0026, §27.4] | `pagos`, `pagos_de_recibos` (con `constancia` [§22]), `retiros_de_efectivo`; transferencia, cheques, retiro con reparto, entrega del custodio (firma o huella) y liquidación, sin banco; montos del servidor y disparadores (S16); `evaluar_aprobacion`; avisos de cuenta reciente o repetida (S1) y de bancarización por recibo (C8); eventos de pago; aviso de Bancos | backend | PL-6, PL-0b | P-4, P-5; revisión de `seguridad` del paso |
-| PL-9c | Pagos y retiros; «Recibos para firmar» en el celular | frontend | PL-9, PL-6c | — |
+| PL-9c [hecho 2026-12-14, ver §31] | Pagos y retiros; «Recibos para firmar» en el celular | frontend | PL-9, PL-6c | — |
 | PL-8c | Descuentos en la ficha del trabajador | frontend | PL-8, PL-3c | — |
 | **PL-10** | `declaraciones_de_igss`: preparar (solo recibos con `cotiza_igss` [§22]), presentar, pagar; bloqueo del mes; aviso del día 15; pago y aviso del ISR retenido (C9) | backend | PL-6, PL-9 | — |
 | PL-10c | Declaración del IGSS | frontend | PL-10 | — |
@@ -3749,3 +3749,65 @@ Casi todo es cliente y depende de lo que ya devuelven las rutas de PL-4 y PL-6; 
 - **Más de 200 novedades** hay que guardarlas en partes (el servidor las acepta todo o nada hasta 200).
 - La lista no pagina (carga todas las planillas); con años de historial conviene filtrar por año desde el servidor (la ruta ya lo admite).
 - No se probó en el navegador (sin `npm run dev`): `pruebas-qa` debe recorrer la lista, la ficha en cada estado, aprobar con motivos, la grilla con teclado y la asistencia en celular, en modo claro y oscuro.
+
+## 31. PL-9c programado (2026-12-14)
+
+Solo cliente; no cambia el servidor ni hay migraciones. Operación no lleva Excel.
+
+- **Rutas**: `/planilla/pagos` («Pagos y retiros», con pestañas Pagos y Retiros y filtro por estado, lo más reciente primero),
+  `/planilla/pagos/:pagoId` (ficha), `/planilla/retiros/:retiroId` (ficha), `/planilla/planillas/:id/pagar` y
+  `/planilla/recibos-para-firmar`. Las dos de menú, en Operación. La ficha de la planilla suma el botón «Pagar» (planilla
+  aprobada, con `planilla.pagos.pagar` y `montos.ver`) y la pestaña **Pagos** (con `planilla.pagos.ver`, planilla aprobada o pagada;
+  dice cuántos recibos faltan y lleva a «Pagar ahora»).
+- **Pagar** (`PagarPlanilla`): los recibos pendientes vienen todos marcados, con buscador, «Marcar todos» y «Quitar todos»; la forma
+  se elige en pestañas con flechas: con Bancos activo, **Transferencia**, **Cheques** (una chequera para todos, un cheque por
+  persona) y **Efectivo de un retiro**; sin Bancos, **Efectivo** (pagador escrito y, por persona, «Firmó» o «Puso huella», con
+  «Todos firmaron» y «Todos pusieron huella»). Si solo hay una cuenta o chequera, queda elegida. Antes de enviar se pide
+  confirmación con el resumen (cuántos, cuánto y de dónde; quien paga queda registrado) y la barra de abajo siempre dice cuántas
+  personas y cuánto suman. La solicitud nunca lleva montos (S16). Cada intento lleva su `claveDeIdempotencia` (la misma si es
+  el mismo contenido: un reintento no repite el pago; nueva si cambió algo). Al terminar se muestra el resultado con **todos los
+  avisos que mandó el servidor** (cuenta reciente o repetida, bancarización, «aprobó y paga», aprobación de Bancos) y el atajo
+  «Pagar a los demás». Si lo que se reparte pasa de lo que queda del retiro, se avisa como ayuda (no bloquea; decide el servidor).
+- **Retiros**: «Retirar efectivo» (solo con Bancos activo y `pagos.pagar`) pide forma (nota de débito o cheque), cuenta o chequera,
+  monto, fecha y **custodio, que siempre es un usuario** (con `usuarios.ver` se elige entre los de la empresa, por nombre; sin él,
+  solo uno mismo). El nombre del custodio no se manda: el servidor usa el del usuario, que es también el del cheque (H2). La
+  ficha del retiro muestra lo retirado, repartido, devuelto y faltante, sus pagos, el atajo para **repartir** (lista de
+  planillas aprobadas que lleva a «Pagar» con el retiro ya elegido), **Cerrar el retiro** y **Anular**.
+- **Cerrar el retiro** (liquidar): se parte de que el custodio devuelve todo lo que sobró; el **faltante sale de la resta** (no se
+  escribe), y si es mayor que cero pide motivo (10 a 300 letras) y **destino** (se le cobra al custodio, o pérdida: §27.4);
+  el resumen de confirmación dice que un faltante no se deshace. Lo devuelto pide la cuenta del depósito.
+- **Avisos de separación de funciones**: los que trae la respuesta del servidor al liquidar o anular
+  (`retiro_sin_separacion_de_funciones`, `retiro_con_separacion_estricta`, `aprobo_y_paga`) se muestran en la ficha del retiro y en
+  el resultado del pago. El cliente no decide quién puede liquidar o anular con faltante: muestra los botones por estado y
+  permiso, y el servidor responde con su mensaje (`custodio_no_liquida_faltante`, `quien_abrio_no_anula_retiro`…).
+- **Los dos ajustes** `planilla.retiros.tope` y `planilla.retiros.separacion_de_funciones` ya salen en Configuración (las pinta la
+  pantalla genérica de variables del core, con motivo obligatorio por ser auditadas): PL-9c no necesitó pantalla propia.
+- **Ficha de un pago**: personas con su monto y, en el efectivo de un retiro, quién entregó, cuándo y si firmó o puso huella;
+  **Anular** (motivo de 10 a 300 letras y fecha contable opcional; dice qué pasa) y, en una transferencia vigente, **Lista para el
+  banco** (con `pagos.pagar`, `montos.ver` y `trabajadores.cuenta-bancaria`): total y registros para comparar con el banco, avisos
+  S1 con la cuenta de hoy y descarga en CSV; cada vez que se pide, el servidor la audita.
+- **«Recibos para firmar»** (celular, exige `planilla.pagos.pagar` y `pagos.ver`): solo los retiros abiertos de los que quien mira es
+  custodio, con una tarjeta por pago y, por persona, dos botones de 48 px («Firmó», «Puso huella»; tocar de nuevo quita la
+  marca), «Todos firmaron» y «Todos pusieron huella», barra pegada abajo con «n por marcar» y confirmación con el resumen
+  («2 firmaron y 1 puso huella; no se puede deshacer»). Lleva una explicación breve de cómo funciona (O1 de §27.3). El monto sale
+  solo con `montos.ver`.
+- **Lógica pura con pruebas**: clave de intento, textos y avisos, selección de recibos, opciones de cuentas y chequeras, formulario del
+  pago, del retiro y de la liquidación, anulación, recibos para firmar, acciones por estado y permiso, detalles de tarjeta y ficha,
+  archivo CSV de la banca y filtros.
+- **Decisiones**: (1) la hoja de firmas pide `pagos.pagar` porque marcar la entrega la exige; el custodio también necesita `pagos.ver`
+  para listar sus retiros. (2) Sin permisos de Bancos para ver cuentas o chequeras, la pantalla lo dice y manda a pedirlos, sin
+  ofrecer opciones inventadas. (3) La forma de pago por defecto es la primera disponible; no se adivina la cuenta si hay varias.
+  (4) Las cuentas ofrecidas son activas, en quetzales y que no sean tarjeta; las chequeras, activas, con cheques disponibles y
+  que no sean de la carga inicial (ayuda de lectura: el servidor decide).
+
+**Pendientes que deja**
+- **Ayuda de usuario** (entregas, O1): el proyecto aún no tiene sistema de ayuda; por ahora hay una nota desplegable en
+  «Recibos para firmar».
+- **Pagar la retención a un tercero y el ISR retenido**, y los **anticipos** (PL-8, PL-10): no tienen pantalla.
+- **Formato del archivo de cada banco** (fase 2 de §3.12): hoy la lista es un CSV general.
+- **Idempotencia de la grilla de novedades y de calcular y aprobar** (§27.1): sigue pendiente en el servidor.
+- **Pestaña de jornadas sin repartir**: la agrega PL-CUc.
+- **Paginación**: las listas de pagos y retiros traen todo; si el historial crece, filtrar por año o estado desde el servidor.
+- **No se probó en el navegador** (sin `npm run dev`): `pruebas-qa` debe recorrer pagar en cada forma (con y sin Bancos), el retiro de
+  punta a punta (abrir, repartir, entregar, liquidar con y sin faltante, anular), la hoja de firmas en celular, la lista para el banco y
+  los mensajes del servidor, en modo claro y oscuro.

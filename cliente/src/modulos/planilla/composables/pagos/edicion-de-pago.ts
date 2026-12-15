@@ -1,0 +1,125 @@
+import { aCentavos, centavosATexto } from '@/modulos/core/utilidades/conversion-de-montos';
+import type {
+  ConstanciaDeEntrega,
+  DatosDeCheques,
+  DatosDePagoSinBanco,
+  DatosDeReparto,
+  DatosDeTransferencia,
+} from '../../servicios/pagos.tipos';
+import { formatearMonto } from '@/modulos/core/utilidades/formato';
+
+/** Cómo se va a pagar: lo que el operador elige, no lo que el servidor guarda. */
+export type FormaDeEleccion = 'transferencia' | 'cheques' | 'retiro' | 'sin_banco';
+
+export const NOMBRES_DE_ELECCION: Record<FormaDeEleccion, string> = {
+  transferencia: 'Transferencia',
+  cheques: 'Cheques',
+  retiro: 'Efectivo de un retiro',
+  sin_banco: 'Efectivo',
+};
+
+/** Lo que se escribe en la pantalla de pagar. */
+export interface EdicionDePago {
+  forma: FormaDeEleccion;
+  recibos: string[];
+  cuentaBancariaId: string;
+  chequeraId: string;
+  retiroId: string;
+  referencia: string;
+  pagador: string;
+  /** Solo en el efectivo sin banco: la constancia de cada recibo. */
+  constancias: Record<string, ConstanciaDeEntrega | ''>;
+}
+
+/** Las formas que se ofrecen: con Bancos activo, las tres de Bancos; sin Bancos, solo el efectivo sin banco. */
+export function formasDisponibles(bancosActivo: boolean): FormaDeEleccion[] {
+  return bancosActivo ? ['transferencia', 'cheques', 'retiro'] : ['sin_banco'];
+}
+
+export function edicionDePagoVacia(forma: FormaDeEleccion, recibos: string[]): EdicionDePago {
+  return {
+    forma,
+    recibos,
+    cuentaBancariaId: '',
+    chequeraId: '',
+    retiroId: '',
+    referencia: '',
+    pagador: '',
+    constancias: {},
+  };
+}
+
+const FALTA_POR_FORMA: Partial<Record<FormaDeEleccion, [keyof EdicionDePago, string, string]>> = {
+  transferencia: ['cuentaBancariaId', 'cuentaBancariaId', 'Elija la cuenta de la que sale el dinero.'],
+  cheques: ['chequeraId', 'chequeraId', 'Elija la chequera de la que salen los cheques.'],
+  retiro: ['retiroId', 'retiroId', 'Elija el retiro del que sale el efectivo.'],
+};
+
+function problemasDeSinBanco(edicion: EdicionDePago): Record<string, string> {
+  const problemas: Record<string, string> = {};
+  const largo = edicion.pagador.trim().length;
+  if (largo < 3 || largo > 150) problemas.pagador = 'Escriba quién paga el efectivo (de 3 a 150 letras).';
+  const sin = edicion.recibos.filter((id) => !edicion.constancias[id]).length;
+  if (sin > 0) {
+    problemas.constancias = `Falta indicar si ${sin === 1 ? 'una persona firmó o puso huella' : `${sin} personas firmaron o pusieron huella`}.`;
+  }
+  return problemas;
+}
+
+/** Lo que falta o está mal antes de enviar, por campo; el servidor revisa lo demás. */
+export function problemasDelPago(edicion: EdicionDePago): Record<string, string> {
+  if (edicion.recibos.length === 0) return { recibos: 'Elija al menos un recibo para pagar.' };
+  if (edicion.forma === 'sin_banco') return problemasDeSinBanco(edicion);
+  const requisito = FALTA_POR_FORMA[edicion.forma];
+  if (!requisito) return {};
+  const [campo, llave, mensaje] = requisito;
+  return edicion[campo] ? {} : { [llave]: mensaje };
+}
+
+export const datosDeTransferencia = (edicion: EdicionDePago, clave: string): DatosDeTransferencia => ({
+  reciboIds: edicion.recibos,
+  cuentaBancariaId: edicion.cuentaBancariaId,
+  ...(edicion.referencia.trim() ? { referencia: edicion.referencia.trim() } : {}),
+  claveDeIdempotencia: clave,
+});
+
+export const datosDeCheques = (edicion: EdicionDePago, clave: string): DatosDeCheques => ({
+  cheques: edicion.recibos.map((reciboId) => ({ reciboId, chequeraId: edicion.chequeraId })),
+  claveDeIdempotencia: clave,
+});
+
+export const datosDeReparto = (edicion: EdicionDePago, clave: string): DatosDeReparto => ({
+  reciboIds: edicion.recibos,
+  claveDeIdempotencia: clave,
+});
+
+export const datosDePagoSinBanco = (edicion: EdicionDePago, clave: string): DatosDePagoSinBanco => ({
+  recibos: edicion.recibos.map((reciboId) => ({
+    reciboId,
+    constancia: edicion.constancias[reciboId] as ConstanciaDeEntrega,
+  })),
+  pagador: edicion.pagador.trim(),
+  claveDeIdempotencia: clave,
+});
+
+const PREGUNTA_POR_FORMA: Record<FormaDeEleccion, string> = {
+  transferencia: 'se transfiere desde',
+  cheques: 'se emite un cheque por persona de',
+  retiro: 'se reparte del retiro',
+  sin_banco: 'se paga en efectivo, lo entrega',
+};
+
+/** Lo que se le cuenta al operador antes de confirmar: a cuántos, cuánto y de dónde sale; sin ver montos, sin cifra. */
+export function resumenDelPago(edicion: EdicionDePago, datos: { total: number | null; medio: string }): string {
+  const personas = edicion.recibos.length === 1 ? '1 recibo' : `${edicion.recibos.length} recibos`;
+  const cifra = datos.total === null ? '' : ` por ${formatearMonto(centavosATexto(datos.total))}`;
+  const medio = edicion.forma === 'sin_banco' ? edicion.pagador.trim() : datos.medio;
+  return `Se van a pagar ${personas}${cifra}: ${PREGUNTA_POR_FORMA[edicion.forma]} ${medio}. Quedará registrado a su nombre y, para deshacerlo, habrá que anular el pago.`;
+}
+
+/** Una ayuda, no una regla: si lo que se reparte pasa de lo que queda del retiro, se dice antes de que el servidor lo rechace. */
+export function avisoDeExcesoEnElRetiro(total: number | null, disponible: string | null): string | null {
+  const queda = disponible === null ? null : aCentavos(disponible);
+  if (total === null || queda === null || total <= queda) return null;
+  return `Esto pasa de lo que queda por repartir del retiro (${formatearMonto(disponible ?? '0')}): quite personas o use otro retiro.`;
+}

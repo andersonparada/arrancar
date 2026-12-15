@@ -12,4 +12,10 @@ describe('pestanasDeLaPlanilla', () => {
     const pestanas = pestanasDeLaPlanilla({ recibos: 0, novedades: 0, porRevisar: 0, veNovedades: false });
     expect(pestanas.map((p) => p.clave)).toEqual(['recibos', 'avisos', 'costo']);
   });
+
+  it('Pagos aparece entre Avisos y Costo cuando se puede ver, con cuántos pagos vigentes hay', () => {
+    const pestanas = pestanasDeLaPlanilla({ recibos: 1, novedades: 0, porRevisar: 0, veNovedades: true, pagos: 2 });
+    expect(pestanas.map((p) => p.clave)).toEqual(['recibos', 'novedades', 'avisos', 'pagos', 'costo']);
+    expect(pestanas.find((p) => p.clave === 'pagos')?.cuenta).toBe(2);
+  });
 });
