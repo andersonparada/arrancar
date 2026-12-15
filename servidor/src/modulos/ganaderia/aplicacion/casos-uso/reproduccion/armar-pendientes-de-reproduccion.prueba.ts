@@ -18,8 +18,8 @@ const hembra = (cambios: Partial<HembraConEventos> = {}): HembraConEventos => ({
 
 const armar = (hembras: HembraConEventos[], parametros = {}) =>
   armarPendientesDeReproduccion(
-    { hembras, hoy: HOY },
-    { diasParaDiagnostico: {}, diasAntesDelPartoParaSecar: {}, ...parametros },
+    { hembras, crias: [], hoy: HOY },
+    { diasParaDiagnostico: {}, diasAntesDelPartoParaSecar: {}, diasDeDestete: {}, ...parametros },
   );
 
 describe('por palpar', () => {

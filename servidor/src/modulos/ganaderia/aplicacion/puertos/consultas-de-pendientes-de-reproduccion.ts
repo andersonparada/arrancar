@@ -1,7 +1,9 @@
-import type { HembraConEventos } from '../dto/pendientes-de-reproduccion.dto.js';
+import type { CriaEnElHato, HembraConEventos } from '../dto/pendientes-de-reproduccion.dto.js';
 
 /** Lectura masiva (sin una consulta por hembra) de lo reproductivo de las hembras en el hato. */
 export interface ConsultasDePendientesDeReproduccion {
   /** Las hembras que siguen en el hato y que el operador ve, con sus servicios, diagnósticos, partos y lactancias. */
   hembrasEnElHato(): Promise<HembraConEventos[]>;
+  /** Las crías (categoría de cría de su especie) en el hato con fecha de nacimiento, de las fincas que el operador ve. */
+  criasEnElHato(): Promise<CriaEnElHato[]>;
 }

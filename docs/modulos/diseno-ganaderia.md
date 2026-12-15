@@ -1258,7 +1258,7 @@ Pesajes históricos y archivos de básculas: **no** en GA-1 (operación no impor
 | **GAN-6** | Reproducción: `servicios`, `diagnosticos`, `partos` (crea crías), `lactancias` (`--custom`), secado, destete; `estado-reproductivo.ts`, `indicadores-reproductivos.ts`, `fecha-probable-de-parto.ts` **+ §22.4** | backend | GAN-5 | — |
 | **GAN-6** (HECHO 2026-12-09) | Reproducción: `servicios`, `diagnosticos`, `partos` (crea crías), `lactancias` (`--custom`), secado, destete; `estado-reproductivo.ts`, `indicadores-reproductivos.ts`, `fecha-probable-de-parto.ts` **+ §22.4** | backend | GAN-5 | — |
 | GAN-6c (HECHO 2026-12-09) | Manga (servicios, palpación, aretear, destete), pestaña Reproducción, Pendientes (por palpar, partos, secar, destetar, sin arete) | frontend | GAN-6, GAN-5c | — |
-| GAN-6d | **Pendiente de la revisión de GAN-6c:** `porDestetar` en `GET /ganaderia/reproduccion/pendientes` (crías a las que ya toca, con los días de destete por especie) y la lista «Crías por destetar» de Pendientes pasa a usarlo | backend + frontend | GAN-6, GAN-6c | — |
+| GAN-6d (servidor HECHO 2026-12-14; falta el cliente) | **Pendiente de la revisión de GAN-6c:** `porDestetar` en `GET /ganaderia/reproduccion/pendientes` (crías a las que ya toca, con los días de destete por especie) y la lista «Crías por destetar» de Pendientes pasa a usarlo | backend + frontend | GAN-6, GAN-6c | — |
 | GAN-7d | **Pendiente de la unión de GAN-6c con GAN-7c (2026-12-14):** la lista «En retiro» también en la pantalla Pendientes (hoy solo está en su propia lista) | frontend | GAN-6c, GAN-7c | — |
 | **GAN-7** (HECHO 2026-12-09) | Sanidad: `aplicaciones`, retiros, `ganaderia.retiros.forzar` (la regla del retiro de carne se aplica en GAN-9) **+ §22.4** | backend | GAN-5 | — |
 | GAN-7c (HECHO 2026-12-09) | Manga (sanidad, «aplicar a todo el lote»), pestaña Sanidad, En retiro | frontend | GAN-7, GAN-5c | — |
@@ -1419,6 +1419,8 @@ pantalla Pendientes. No usa el generador (no hay recurso nuevo: son pantallas so
    muestra todas las crías por edad y el operador decide. Cuando el servidor las calcule (GAN-6d, backend: `porDestetar`
    en `/ganaderia/reproduccion/pendientes`), la lista pasa a usarlas sin cambiar la pantalla. Las demás listas de Pendientes
    (en retiro, ventas sin documento, bajas sin soporte, cierre) llegan con GAN-7c y GAN-9c.
+
+**GAN-6d, servidor (hecho, 2026-12-14).** `GET /ganaderia/reproduccion/pendientes` suma `porDestetar` (mismo formato que las demás listas: `animalId`, `arete`, `especie`, `fechaIndicada` = nacimiento + días de destete, `diasDeAtraso`; de la más antigua a la más reciente). Decisiones: (1) cría = animal `en_hato` con categoría de cría de su especie (`ternero`/`ternera`, `CATEGORIAS_DE_CRIA` de `dominio/destete.ts`) y **fecha de nacimiento**; sin fecha no aparece (el operador la destetará desde la ficha). (2) Los días salen de `ganaderia.categorias.dias_de_destete` con el catálogo por omisión (`parametroDeEspecie`); las especies sin destete en el sistema no aparecen. (3) Las crías se leen en una consulta aparte (`criasEnElHato`), no se mezclan con las hembras. Pendiente: el cliente (la lista «Crías por destetar» de Pendientes debe usar `porDestetar`).
 
 **GAN-1a (hecho, 2026-12-02).** `politicaPorPadreConAlcance({ padre, hija, columna, opcional? })` y
 `politicasDeDosLocalidades(alcance, origen, destino)` viven en `core/base-datos/alcance.ts`; pruebas en

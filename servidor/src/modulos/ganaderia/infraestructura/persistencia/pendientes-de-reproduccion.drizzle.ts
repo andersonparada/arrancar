@@ -1,6 +1,7 @@
-import { and, asc, eq } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNotNull } from 'drizzle-orm';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
-import type { HembraConEventos } from '../../aplicacion/dto/pendientes-de-reproduccion.dto.js';
+import { CATEGORIAS_DE_CRIA } from '../../dominio/destete.js';
+import type { CriaEnElHato, HembraConEventos } from '../../aplicacion/dto/pendientes-de-reproduccion.dto.js';
 import type { ConsultasDePendientesDeReproduccion } from '../../aplicacion/puertos/consultas-de-pendientes-de-reproduccion.js';
 import { animales } from './animales.tablas.js';
 import { lactancias, partos } from './partos.tablas.js';
@@ -28,6 +29,30 @@ export class ConsultasDePendientesDeReproduccionDrizzle implements ConsultasDePe
     for (const f of filasDeServicios) ids.get(f.hembraId)?.servicios.push(f.fecha);
     await this.agregarDiagnosticosPartosYLactancias(ids);
     return [...ids.values()];
+  }
+
+  async criasEnElHato(): Promise<CriaEnElHato[]> {
+    const filas = await transaccionEnCurso()
+      .select({
+        id: animales.id,
+        arete: animales.arete,
+        especie: animales.especie,
+        sexo: animales.sexo,
+        categoria: animales.categoria,
+        fechaDeNacimiento: animales.fechaDeNacimiento,
+      })
+      .from(animales)
+      .where(
+        and(
+          eq(animales.estado, 'en_hato'),
+          inArray(animales.categoria, [...CATEGORIAS_DE_CRIA]),
+          isNotNull(animales.fechaDeNacimiento),
+        ),
+      )
+      .orderBy(asc(animales.id));
+    return filas.flatMap(({ fechaDeNacimiento, ...resto }) =>
+      fechaDeNacimiento ? [{ ...resto, fechaDeNacimiento }] : [],
+    );
   }
 
   private async agregarDiagnosticosPartosYLactancias(hembras: Map<string, HembraConEventos>): Promise<void> {
