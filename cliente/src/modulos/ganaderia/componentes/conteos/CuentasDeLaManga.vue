@@ -4,9 +4,10 @@ import { computed } from 'vue';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import CampoInterruptor from '@/modulos/core/componentes/CampoInterruptor.vue';
 import TarjetaBase from '@/modulos/core/componentes/TarjetaBase.vue';
-import { potrerosSinVer } from '../../composables/conteos/manga-de-conteo';
+import { potrerosSinVer, rotuloDelVisto } from '../../composables/conteos/manga-de-conteo';
 import { nombreDeCategoria } from '../../composables/animales/textos-de-animales';
 import { NOMBRES_DE_ESPECIE } from '../../composables/especies';
+import type { AnimalVisto } from '../../composables/conteos/manga-de-conteo';
 import type { DatosDeLineaDeConteo } from '../../servicios/conteos.api';
 
 /**
@@ -19,6 +20,7 @@ const props = defineProps<{
   anotados: number;
   guardando: boolean;
   potreros: Record<string, string>;
+  sinPotrero: AnimalVisto[];
 }>();
 const emit = defineEmits<{ guardar: []; seguir: [] }>();
 const sinVer = computed(() => potrerosSinVer(props.lineas).map((id) => props.potreros[id] ?? 'Potrero'));
@@ -37,6 +39,19 @@ const porPotrero = defineModel<boolean>('porPotrero', { required: true });
       <p v-if="porPotrero" class="text-sm text-tierra-600 dark:text-tierra-300">
         Solo se comparan los potreros de esta lista; el ganado del sistema que no tiene potrero queda fuera.
       </p>
+      <div
+        v-if="porPotrero && sinPotrero.length"
+        class="space-y-2 rounded-lg bg-trigo-300/30 px-3 py-2 text-sm dark:bg-trigo-500/20"
+        role="status"
+      >
+        <p>
+          {{ sinPotrero.length }}
+          {{ sinPotrero.length === 1 ? 'animal visto sin potrero no entra' : 'animales vistos sin potrero no entran' }}
+          en este conteo: {{ sinPotrero.map(rotuloDelVisto).join(', ') }}. El ganado sin potrero que no se vio tampoco
+          se revisa como faltante.
+        </p>
+        <BotonBase variante="secundario" @click="porPotrero = false">Contar por finca</BotonBase>
+      </div>
       <p
         v-if="porPotrero && sinVer.length"
         class="rounded-lg bg-trigo-300/30 px-3 py-2 text-sm dark:bg-trigo-500/20"
@@ -54,9 +69,13 @@ const porPotrero = defineModel<boolean>('porPotrero', { required: true });
           <strong>{{ linea.cabezasContadas }}</strong>
         </li>
       </ul>
+      <p v-if="!lineas.length" class="text-sm text-red-700 dark:text-red-400" role="alert">
+        No queda nada para guardar: todos los animales vistos están sin potrero. Cuente por finca.
+      </p>
       <BotonBase
         :icono="ClipboardCheck"
         :cargando="guardando"
+        :deshabilitado="!lineas.length"
         class="min-h-12 w-full sm:w-auto"
         @click="emit('guardar')"
       >

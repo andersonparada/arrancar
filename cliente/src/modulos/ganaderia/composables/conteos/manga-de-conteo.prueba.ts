@@ -4,6 +4,8 @@ import {
   avisoDeAnotado,
   lineasDeLosVistos,
   potrerosSinVer,
+  rotuloDelVisto,
+  vistosSinPotrero,
   sePuedenArmarLasCuentas,
   type AnimalVisto,
 } from './manga-de-conteo';
@@ -55,6 +57,20 @@ describe('manga de conteo', () => {
       ['p2', 0],
     ]);
     expect(potrerosSinVer(lineas)).toEqual(['p2']);
+  });
+
+  it('por potrero no manda los vistos sin potrero y los señala', () => {
+    const vistos = [animal('1', 'vaca', 'p1'), animal('2', 'vaca'), animal('3', 'novilla')];
+    const lineas = lineasDeLosVistos(vistos, true);
+    expect(lineas.map((l) => [l.parcelaId, l.categoria, l.cabezasContadas])).toEqual([['p1', 'vaca', 1]]);
+    expect(lineas.some((l) => l.parcelaId === null)).toBe(false);
+    expect(vistosSinPotrero(vistos, true).map(rotuloDelVisto)).toEqual(['2', '3']);
+    expect(vistosSinPotrero(vistos, false)).toEqual([]);
+    expect(lineasDeLosVistos(vistos, false)).toHaveLength(2);
+  });
+
+  it('por potrero con todos los vistos sin potrero no queda ninguna línea', () => {
+    expect(lineasDeLosVistos([animal('1', 'vaca')], true)).toEqual([]);
   });
 
   it('en toda la finca no agrega potreros en 0', () => {

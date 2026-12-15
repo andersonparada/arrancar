@@ -1278,6 +1278,8 @@ Pesajes históricos y archivos de básculas: **no** en GA-1 (operación no impor
 | GAN-ARc | Subir y ver los archivos | frontend | GAN-AR | — |
 | **GAN-12** (HECHO 2026-12-14) | Conteo físico: `conteos`, `lineas_de_conteo`, `animales_contados`, actividad `conteo` en la jornada, cerrar con la foto del sistema, faltante a baja **+ §22.4**. Migraciones `ganaderia/0019_gan12_conteos` y `0020_gan12_foto_del_hato`; decisiones y pendientes al final («GAN-12 hecho») | backend | GAN-9 | — |
 | **GAN-12c** (HECHO 2026-12-14) | Pantalla Conteo y Manga de conteo (por arete). Ver «GAN-12c hecho» | frontend | GAN-12, GAN-9c | — |
+| **GAN-12d** (pendiente) | Alcance del conteo (`finca` o `potrero`) y corte «Sin potrero» en el servidor: `exigirLineasValidas`, la foto, `faltantesDelConteo`, el corte en 0 del cierre y el reporte de GAN-11; configuración `ganaderia.conteos.alcance_predeterminado`. El arquitecto-de-datos revisa la migración. Debe estar hecho antes de dar por terminado el conteo por potrero | backend | GAN-12c | — |
+| **GAN-12e** (pendiente) | `ganaderia.ubicacion.potrero_obligatorio` (sí/no, por empresa, `no` por omisión) en el alta y en los traslados; con GAN-E1 dice «potrero o instalación obligatorio». Los corrales y galpones no son parcelas de uso «corral» (GP-19 = a) | backend + frontend | GAN-12c | — |
 | **GAN-11** | Reportes de §13 (consultas y exportar; precios quitados por el servidor; límite de solicitudes); respuesta a `empresas.revisar_cierre_de_carga` **+ §22.4** | backend | GAN-9, GAN-8, GAN-6, GAN-12 | — |
 | GAN-11c | Pantallas de reportes | frontend | GAN-11 | — |
 | GAN-QA | Punta a punta en el celular: inventario inicial por Excel → lote de levante → Manga de pesaje (50 animales) → palpación → parto con cría → aretear → vacunación con retiro → venta bloqueada por retiro y forzada → ordeño con descarte → muerte sin soporte → conteo con faltante → cierre al 30-06 y anulación rechazada → reportes; usuario con una sola finca | pruebas-qa | todo lo anterior | — |
@@ -2207,6 +2209,50 @@ En un conteo por potrero, la lista de faltantes y la confirmación del faltante 
   con una línea en 0, así el cierre lo muestra como faltante. La pantalla lo avisa con los nombres y dice que el ganado sin potrero
   queda fuera de esa comparación. Pendiente: contar el ganado sin potrero en un conteo por potrero (hoy una línea sin potrero vuelve
   el conteo de toda la finca).
+
+### GAN-12c, respuesta del representante del usuario (2026-12-15)
+
+**Por qué se pregunta.** La segunda revisión encontró un error en `manga-de-conteo.ts`. Con «Separar por potrero», un animal visto que no tiene potrero crea una línea sin potrero junto a las que sí tienen. El servidor rechaza la mezcla (`conteo_invalido`), así que una finca con parte del ganado fuera de los potreros no puede guardar lo contado. Además, el diseño dejaba pendiente cómo se cuenta el ganado sin potrero en un conteo por potrero.
+
+**Dictamen del experto-ganadero (resumen).** Correcto, con ajustes:
+- En la finca, «sin potrero» es un lugar normal, no un error: terneros en la ternerera, vacas de ordeño en el establo, toros y animales enfermos en el corral, bestias de trabajo, ganado recién comprado.
+- Quien cuenta por potrero quiere cuadrar el hato entero por lugar.
+- La obligación oficial (SINAT-GT, AM 24-2014; SINART, AM 119-2026) se refiere al establecimiento, es decir a la finca, y no al potrero. El potrero es control interno.
+- El defecto de fondo es que `parcela_id` nulo significa dos cosas: «toda la finca» y «ganado sin potrero».
+- Recomienda: B (solo en el cliente) ya, para unir sin el error, y A (el alcance del conteo y el corte «Sin potrero» en el servidor) como paso propio. La C (apagar el interruptor) no la recomienda.
+- Nada de esto cambia lo contable: la diferencia de la finca y las bajas por faltante siguen igual.
+
+**Decisiones.**
+
+1. **Ahora, la B en GAN-12c.**
+   - Con «Separar por potrero», los animales vistos sin potrero no se mandan en las líneas.
+   - La Manga avisa: «N animales vistos sin potrero no entran en este conteo», con sus aretes. Aclara que el ganado sin potrero que no se vio tampoco se revisa como faltante y ofrece «Contar por finca».
+   - El interruptor arranca apagado (conteo por finca).
+   - Se agrega a `manga-de-conteo.prueba.ts` una prueba con un animal visto sin potrero en el modo por potrero.
+
+2. **Después, la A en un paso nuevo, GAN-12d** (servidor; el arquitecto-de-datos revisa la migración). Debe estar hecho antes de dar por terminado el conteo por potrero.
+   - El conteo guarda su **alcance**: `finca` o `potrero`.
+   - En un conteo por potrero, la línea con `parcela_id` nulo es un corte más, «Sin potrero». Se compara con el ganado de la finca que ese día no tenía potrero, y sus faltantes entran en la lista y se pueden dar de baja.
+   - Al cerrar, ese corte entra con 0 si nadie lo contó.
+   - Cambian `exigirLineasValidas`, la foto, `faltantesDelConteo` y el corte en 0 del cierre.
+   - En los conteos ya guardados, el alcance se deduce de sus líneas. Los cerrados conservan la foto que fijaron al cerrar; no se recalcula nada ya cerrado.
+   - El reporte «Conteo contra el sistema» de GAN-11 muestra el corte «Sin potrero».
+   - Nueva configuración `ganaderia.conteos.alcance_predeterminado` (`finca` | `potrero`), por empresa, con `finca` por omisión.
+   - Cuando llegue GAN-E1, el corte «Sin potrero» podrá abrirse por instalación.
+
+3. **`ganaderia.ubicacion.potrero_obligatorio`** (sí/no), por empresa, con `no` por omisión. Se pide en el alta y en los traslados. Va en un paso aparte (GAN-12e) y no frena GAN-12c.
+   - Ajuste al dictamen: los corrales y galpones **no** se registran como parcelas de uso «corral». El dueño ya decidió (GP-19 = a) que viven en el catálogo «Instalaciones» de Ganadería (GAN-E1). Con GAN-E1, la opción dice «potrero o instalación obligatorio».
+
+4. **Origen de cada tanda en la Manga** («¿de qué potrero o instalación viene este grupo?»). Entra en la fase 2, junto con GAN-E1 y el conteo por lote. Es optativo.
+   - Cada animal guarda dónde se vio. Si no coincide con el lugar que tiene en el sistema, sale como «visto en otro lugar» y se puede registrar el traslado ahí mismo.
+
+5. **Fijo, sin configuración:**
+   - El nombre del corte, «Sin potrero».
+   - En un conteo por potrero, los faltantes sin potrero sí entran en la lista (desde GAN-12d). Encontrar faltantes es la razón del conteo.
+
+**Por qué.** Seguí la recomendación del especialista, con sus argumentos. No se frena un paso porque todavía no hay clientes. Lo correcto llega en un paso propio con revisión de la migración y sin tocar conteos cerrados. El valor por omisión es lo más común (contar por finca), y la empresa que rota potreros puede configurar otra cosa. Se respeta lo que el dueño ya decidió sobre corrales e instalaciones (GP-19 = a). No se escala nada al dueño: no hay dinero, no hay riesgo legal, no hay nada irreversible y no se cambia ninguna decisión suya.
+
+**Hecho en GAN-12c (2026-12-15).** `lineasDeLosVistos` deja fuera a los vistos sin potrero en el modo por potrero; `CuentasDeLaManga` los avisa con sus aretes y ofrece «Contar por finca» (si no queda ninguna línea, no deja guardar). Prueba nueva en `manga-de-conteo.prueba.ts`. Pendientes: GAN-12d, GAN-12e y el origen de la tanda (fase 2).
 
 ## GAN-9c hecho (2026-12-14, cliente)
 

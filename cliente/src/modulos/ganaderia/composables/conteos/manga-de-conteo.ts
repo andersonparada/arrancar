@@ -26,7 +26,7 @@ export function lineasDeLosVistos(
   cortesDelSistema: readonly CorteDelSistema[] = [],
 ): DatosDeLineaDeConteo[] {
   const cortes = new Map<string, DatosDeLineaDeConteo>();
-  for (const animal of vistos) {
+  for (const animal of vistosParaContar(vistos, porPotrero)) {
     const parcelaId = porPotrero ? animal.parcelaId : null;
     const llave = [parcelaId, animal.especie, animal.categoria, animal.propiedad].join('|');
     const corte = cortes.get(llave);
@@ -40,6 +40,18 @@ export function lineasDeLosVistos(
       nombreDeCategoria(a.categoria).localeCompare(nombreDeCategoria(b.categoria), 'es'),
   );
 }
+
+/** Por potrero, un animal sin potrero no entra: mezclarlo con los demás haría rechazar el conteo (es todo finca o todo potrero). */
+const vistosParaContar = (vistos: readonly AnimalVisto[], porPotrero: boolean): readonly AnimalVisto[] =>
+  porPotrero ? vistos.filter((animal) => animal.parcelaId !== null) : vistos;
+
+/** Los animales vistos que quedan fuera de un conteo por potrero por no tener potrero (para avisarlo con sus aretes). */
+export const vistosSinPotrero = (vistos: readonly AnimalVisto[], porPotrero: boolean): AnimalVisto[] =>
+  porPotrero ? vistos.filter((animal) => animal.parcelaId === null) : [];
+
+/** Cómo se nombra un animal visto en los avisos: su arete, su DIIO o su nombre. */
+export const rotuloDelVisto = (animal: AnimalVisto): string =>
+  animal.arete ?? animal.diio ?? animal.nombre ?? 'Sin arete';
 
 const cortePorNombre = (corte: CorteDelSistema | AnimalVisto, parcelaId: string | null) => ({
   parcelaId,

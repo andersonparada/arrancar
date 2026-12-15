@@ -5,7 +5,13 @@ import { usarCarga } from '@/modulos/core/composables/usar-carga';
 import { apiAnimales, type Animal } from '../../servicios/animales.api';
 import { apiConteos, type CorteDelSistema, type FichaDeConteo } from '../../servicios/conteos.api';
 import { usarCatalogos } from '../catalogos/usar-catalogos';
-import { animalExacto, lineasDeLosVistos, sePuedenArmarLasCuentas, type AnimalVisto } from './manga-de-conteo';
+import {
+  animalExacto,
+  lineasDeLosVistos,
+  sePuedenArmarLasCuentas,
+  vistosSinPotrero,
+  type AnimalVisto,
+} from './manga-de-conteo';
 import { usarAnimalesVistos } from './usar-animales-vistos';
 import { usarLlamada } from './usar-llamada';
 
@@ -117,6 +123,7 @@ function usarCuentas(
   const potreros = usarCatalogos(['ganaderia.conteos.crear']).potreros;
   return {
     lineas: computed(() => lineasDeLosVistos(vistos.vistos.value, porPotrero.value, vistos.cortesDelSistema.value)),
+    sinPotrero: computed(() => vistosSinPotrero(vistos.vistos.value, porPotrero.value)),
     nombresDePotreros: computed(() => Object.fromEntries(potreros.value.map((p) => [p.id, p.nombre]))),
     sePuedeCerrarDesdeAqui: computed(() =>
       sePuedenArmarLasCuentas(vistos.vistos.value.length, ficha.value?.animalesContados ?? 0),
