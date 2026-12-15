@@ -11,10 +11,10 @@ import { diagnosticoNuevo } from './edicion-de-diagnostico';
 import { partoNuevo } from './edicion-de-parto';
 import { desteteNuevo, secadoNuevo } from './edicion-de-secado-y-destete';
 import {
-  criasPorDestetar,
   criasSinArete,
   filasDeProximosPartos,
   filasPorPalpar,
+  filasPorDestetar,
   filasPorSecar,
   type FilaDePendiente,
 } from './filas-de-pendientes';
@@ -70,7 +70,7 @@ const comoAnimal = (fila: FilaDePendiente) => ({ id: fila.animalId, rotulo: fila
 
 /**
  * La pantalla Pendientes: las listas de lo que toca hacer en el hato, cada una con la acción que lo resuelve sin salir
- * de la pantalla. Las listas reproductivas las calcula el servidor con los días de cada especie; las de crías salen del hato.
+ * de la pantalla. Las listas reproductivas (también las crías por destetar) las calcula el servidor con los días de cada especie; las crías sin arete salen del hato.
  */
 export function usarPendientes() {
   const { datos, cargando, fallo, cargar } = usarDatosDePendientes();
@@ -88,7 +88,7 @@ export function usarPendientes() {
     porPalpar: computed(() => filasPorPalpar(reproduccion.value?.porPalpar ?? [])),
     proximosPartos: computed(() => filasDeProximosPartos(reproduccion.value?.proximosPartos ?? [])),
     porSecar: computed(() => filasPorSecar(reproduccion.value?.porSecar ?? [])),
-    porDestetar: computed(() => criasPorDestetar(datos.value.crias, hoy.value)),
+    porDestetar: computed(() => filasPorDestetar(reproduccion.value?.porDestetar ?? [])),
     sinArete: computed(() => criasSinArete(datos.value.crias, hoy.value)),
     palpar: (fila: FilaDePendiente) => ventanas.diagnostico.abrir(diagnosticoNuevo(comoAnimal(fila))),
     registrarParto: (fila: FilaDePendiente) => ventanas.parto.abrir(partoNuevo(comoAnimal(fila))),

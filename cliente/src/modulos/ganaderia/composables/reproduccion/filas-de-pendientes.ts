@@ -35,8 +35,8 @@ export function rotuloDeCria(cria: Pick<Animal, 'arete' | 'nombre'> & { madreAre
   return `${propio}${nombre}${madre}`;
 }
 
-/** Las crías del hato, de la más grande a la más chica (las de fecha desconocida, al final). */
-export function criasPorDestetar(crias: Animal[], hoy: string): FilaDePendiente[] {
+/** Las crías dadas, de la más grande a la más chica (las de fecha desconocida, al final). */
+export function filasDeCrias(crias: Animal[], hoy: string): FilaDePendiente[] {
   const antiguedad = (cria: Animal): string => cria.fechaDeNacimiento ?? '9999-12-31';
   return [...crias]
     .sort((a, b) => antiguedad(a).localeCompare(antiguedad(b)))
@@ -51,7 +51,7 @@ export function criasPorDestetar(crias: Animal[], hoy: string): FilaDePendiente[
 
 /** Las crías a las que aún no se les pone arete, la más grande primero. */
 export function criasSinArete(crias: Animal[], hoy: string): FilaDePendiente[] {
-  return criasPorDestetar(
+  return filasDeCrias(
     crias.filter((cria) => !cria.arete),
     hoy,
   );
@@ -85,5 +85,14 @@ export function filasDeProximosPartos(hembras: HembraPendiente[]): FilaDePendien
     detalle: `Parto probable el ${formatearFecha(hembra.fechaIndicada)} (${textoDeDias(hembra.diasDeAtraso)})${
       hembra.diasDeAtraso > 0 ? ': ya pasó la fecha' : ''
     }`,
+  }));
+}
+
+/** Crías a las que el servidor dice que ya toca el destete (según los días de su especie). */
+export function filasPorDestetar(crias: HembraPendiente[]): FilaDePendiente[] {
+  return crias.map((cria) => ({
+    animalId: cria.animalId,
+    rotulo: cria.arete ?? 'Cría sin arete',
+    detalle: `Tocaba destetar el ${formatearFecha(cria.fechaIndicada)} (${textoDeDias(cria.diasDeAtraso)})`,
   }));
 }

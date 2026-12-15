@@ -61,14 +61,12 @@ const ventana = VENTANAS_GANADERIA.pendientes;
           </BotonBase>
         </template>
       </SeccionDePendientes>
-    </template>
 
-    <template v-if="sesion.puede('ganaderia.animales.ver')">
       <SeccionDePendientes
         titulo="Crías por destetar"
-        ayuda="Las crías del hato, de la más grande a la más chica: usted decide cuáles ya se destetan."
+        ayuda="Crías a las que ya les toca el destete según su especie, la más atrasada primero."
         :filas="p.porDestetar.value"
-        vacio="No hay crías sin destetar."
+        vacio="Ninguna cría está por destetar."
       >
         <template #acciones="{ fila }">
           <BotonBase v-permiso="'ganaderia.reproduccion.crear'" :icono="Milk" pequeno @click="p.destetar(fila)">
@@ -76,7 +74,9 @@ const ventana = VENTANAS_GANADERIA.pendientes;
           </BotonBase>
         </template>
       </SeccionDePendientes>
+    </template>
 
+    <template v-if="sesion.puede('ganaderia.animales.ver')">
       <SeccionDePendientes
         titulo="Crías sin arete"
         ayuda="Crías a las que todavía no se les pone arete."
