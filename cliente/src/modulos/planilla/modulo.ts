@@ -9,6 +9,7 @@ import {
   UsersRound,
 } from 'lucide-vue-next';
 import type { DefinicionModuloCliente } from '@/modulos/core/tipos';
+import { ENTRADAS_DE_DECLARACIONES, RUTAS_DE_DECLARACIONES } from './declaraciones-del-modulo';
 import { ENTRADAS_DE_OPERACION, RUTAS_DE_OPERACION } from './operacion-del-modulo';
 import { RUTAS_DE_SOPORTE } from './soporte-del-modulo';
 import { NOMBRE_PLANILLA, VENTANAS_PLANILLA } from './textos';
@@ -125,6 +126,7 @@ export const moduloPlanilla: DefinicionModuloCliente = {
       },
     },
     ...RUTAS_DE_OPERACION,
+    ...RUTAS_DE_DECLARACIONES,
     // generador: rutas
   ],
   menu: [
@@ -184,6 +186,7 @@ export const moduloPlanilla: DefinicionModuloCliente = {
           ademasPermisos: ['planilla.montos.ver'],
         },
         ...ENTRADAS_DE_OPERACION,
+        ...ENTRADAS_DE_DECLARACIONES,
         // generador: menu
       ],
     },

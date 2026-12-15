@@ -218,6 +218,41 @@
       "when": 1797361730084,
       "tag": "0030_saldos_con_relacion_fuera_del_corte",
       "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1797362353917,
+      "tag": "0031_declaraciones_de_igss_e_isr",
+      "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1797362359960,
+      "tag": "0032_funciones_de_declaraciones",
+      "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1797362361291,
+      "tag": "0033_mes_de_retencion_del_isr",
+      "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1797362420028,
+      "tag": "0034_isr_retenido_por_fecha_de_pago",
+      "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1797367299433,
+      "tag": "0035_isr_de_recibos_sin_pago",
+      "breakpoints": true
     }
   ]
 }
