@@ -27,7 +27,7 @@ export interface CicloParaLaborDto {
   nombre: string;
   localidadId: string;
   estado: 'planificado' | 'en_curso';
-  parcelas: Array<{ parcelaId: string; parcelaCodigo: string; parcelaNombre: string }>;
+  parcelas: Array<{ parcelaId: string; parcelaCodigo: string; parcelaNombre: string; areaSembradaM2: string }>;
 }
 
 /** Un producto que un ciclo puede cosechar, sin precios ni costos: lo que ve quien pesa. */

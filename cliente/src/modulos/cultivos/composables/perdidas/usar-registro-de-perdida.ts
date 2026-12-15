@@ -1,9 +1,8 @@
 import { computed, ref, watch } from 'vue';
 import { useRoute } from 'vue-router';
 import { usarSesion } from '@/modulos/core/almacenes/sesion';
-import { usarCarga } from '@/modulos/core/composables/usar-carga';
 import { usarFormulario } from '@/modulos/core/composables/usar-formulario';
-import { apiCiclos, type Ciclo } from '../../servicios/ciclos.api';
+import type { CicloParaLabor } from '../../servicios/catalogos-de-cultivos.api';
 import { apiPerdidas, type Perdida } from '../../servicios/perdidas.api';
 import { opcionesDeCiclosParaCosecha } from '../cosechas/opciones-de-cosecha';
 import { hoyEnIso } from '../siembra/fechas';
@@ -24,20 +23,15 @@ function cicloDeLaDireccion(): string | null {
   return typeof cicloId === 'string' ? cicloId : null;
 }
 
-/** Al elegir el ciclo se piden sus parcelas (con su superficie sembrada) para marcar las afectadas. */
-function usarParcelasDelCiclo(edicion: { value: EdicionDePerdida }, puede: boolean) {
-  const { datos, cargar } = usarCarga(
-    async () => (puede && edicion.value.cicloId ? apiCiclos.obtener(edicion.value.cicloId) : null),
-    null as Ciclo | null,
-    'No se pudieron cargar las parcelas del ciclo.',
-  );
-  const poner = () => (edicion.value.parcelas = parcelasParaElegir(datos.value?.parcelas ?? []));
-  watch(datos, poner);
+/** Al elegir el ciclo se ponen sus parcelas (de las listas para elegir, con su superficie sembrada) para marcar las afectadas. */
+function usarParcelasDelCiclo(edicion: { value: EdicionDePerdida }, ciclos: { value: CicloParaLabor[] }) {
   watch(
-    () => edicion.value.cicloId,
-    () => void cargar(),
+    () => [edicion.value.cicloId, ciclos.value] as const,
+    ([cicloId]) => {
+      const ciclo = ciclos.value.find(({ id }) => id === cicloId);
+      edicion.value.parcelas = parcelasParaElegir(ciclo?.parcelas ?? []);
+    },
   );
-  return { sinPermisoParaParcelas: !puede };
 }
 
 /** Guardar la pérdida: revisa lo que falta, la manda y deja a la vista la registrada. */
@@ -79,11 +73,14 @@ export function usarRegistroDePerdida() {
     factores: ajustes.value.factores,
     varasPorLadoDeCuerda: ajustes.value.varasPorLadoDeCuerda,
   }));
+  usarParcelasDelCiclo(
+    edicion,
+    computed(() => catalogos.value.ciclosParaLabor),
+  );
   return {
     edicion,
     puedeEscribirMonto: sesion.puede('cultivos.costos.ver'),
     opcionesDeCiclos: computed(() => opcionesDeCiclosParaCosecha(catalogos.value.ciclosParaLabor)),
-    ...usarParcelasDelCiclo(edicion, sesion.puede('cultivos.ciclos.ver')),
     ...usarGuardado(edicion, contexto),
   };
 }

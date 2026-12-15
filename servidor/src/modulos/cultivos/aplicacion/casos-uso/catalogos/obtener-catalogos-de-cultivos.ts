@@ -53,10 +53,11 @@ function paraLabor(todos: CicloDto[]): CicloParaLaborDto[] {
             nombre: c.nombre,
             localidadId: c.localidadId,
             estado: c.estado,
-            parcelas: c.parcelas.map(({ parcelaId, parcelaCodigo, parcelaNombre }) => ({
+            parcelas: c.parcelas.map(({ parcelaId, parcelaCodigo, parcelaNombre, areaSembradaM2 }) => ({
               parcelaId,
               parcelaCodigo,
               parcelaNombre,
+              areaSembradaM2,
             })),
           },
         ]

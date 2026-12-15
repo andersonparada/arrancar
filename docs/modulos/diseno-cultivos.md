@@ -3076,7 +3076,7 @@ Decisiones del programador (revisar):
 Pendiente:
 
 - **Ayuda de `otros_ingresos`** (advertencia del 31 de diciembre) y **aviso `subproducto_importante` en valor neto**: pendientes con dueño en la fila **CU-7f** de la tabla de pasos. No hay pantalla propia de esa configuración en este paso.
-- **Pérdidas con parcelas:** la superficie sembrada de las parcelas afectadas sigue pidiendo `cultivos.ciclos.ver` (la pantalla lo dice); el monto sigue pidiendo `cultivos.costos.ver`.
+- **Pérdidas con parcelas:** resuelta con la respuesta «Registrar pérdida sin `cultivos.ciclos.ver`» (abajo); el monto sigue pidiendo `cultivos.costos.ver`.
 - Cuando CU-7f cambie los avisos (`subproducto_importante` sobre el valor neto), revisar que sus textos sigan cabiendo en el cuadro de avisos.
 - El artículo de la Ley de Actualización Tributaria no se muestra (el contador debe verificar el número).
 - Con quien no ve ciclos o cultivos no hay productos que ofrecer: si el servidor entrega pronto un catálogo de productos por ciclo (como `/cultivos/catalogos`), usarlo aquí.
@@ -3151,3 +3151,52 @@ Pendiente:
 - No se escala al dueño: no hay gasto ni nada irreversible, no se cambia una decisión suya, y los especialistas coinciden en lo de fondo. En el orden solo difieren en preferencia, y los dos aceptan la salida elegida.
 
 **Hecho en CU-7c con esta respuesta:** decisión 1 (`catalogos.rutas.ts`, `productosDeCiclos` en las listas para elegir, prueba `cultivos-catalogos-de-cosecha.api.prueba.ts` con un rol que solo cosecha y otro que solo registra pérdidas); decisión 4, parte de CU-7c (guía `GuiaDeSubproductoTrasCierre` en la pestaña Cosechas del ciclo cerrado y enlace «¿Busca un ciclo ya cerrado?» en Registrar cosecha; para que la guía siga la configuración, `cultivos.cosechas.subproducto_tras_cierre` pasa a `publica`). Decisiones 2 y 3 y el resto de la 4: anotadas en las filas CU-7f y CU-8.
+
+#### Respuesta del representante del usuario (2026-12-15): Registrar pérdida sin `cultivos.ciclos.ver` (revisión de CU-7c)
+
+**Hallazgo (medio).** La decisión 1 de la respuesta anterior (2026-12-15) dice que basta `cultivos.perdidas.crear` para registrar una pérdida. Pero la pantalla saca las parcelas afectadas de `apiCiclos.obtener`, que pide `cultivos.ciclos.ver`. Quien solo registra pérdidas ve «Su usuario no puede ver los ciclos…» y no puede guardar, porque hay que marcar al menos una parcela (`parcelas.min(1)`). La prueba `cultivos-catalogos-de-cosecha.api.prueba.ts` solo revisa el catálogo, no el flujo completo.
+
+**Resumen del dictamen**
+
+*Agrónomo.* El hallazgo tiene razón. Es un defecto de producto que afecta el uso real.
+- En la finca, la pérdida la anota el encargado o el caporal desde el celular. Tiene permisos de operación, pero no administra los ciclos ni ve costos.
+- No hay pérdida sin parcelas afectadas ni superficie: el granizo pegó en el lote 3 de papaya y no en el 4.
+- El nombre y el área sembrada de una parcela no son datos sensibles (no llevan montos).
+- Recomienda que salgan de la misma lista de Campo (`GET /cultivos/catalogos`), con el área sembrada por parcela.
+- La superficie se propone con el área sembrada y se puede bajar, no subir. Se muestra en la unidad de la empresa.
+- Sin `costos.ver` se mantiene el porcentaje.
+- Pide una prueba del flujo completo con un rol que solo registra pérdidas.
+- No propone ningún interruptor. No tiene preguntas nuevas: esto cumple la decisión 1, no la cambia.
+
+**Decisión**
+
+1. **Parcelas para quien solo registra pérdidas.** Con `cultivos.perdidas.crear`, `GET /cultivos/catalogos` entrega para cada ciclo abierto:
+   - la lista que ya entrega (id, nombre y estado);
+   - sus parcelas, cada una con id, nombre y `areaSembradaM2`.
+   - No entrega montos, saldos, costos ni porcentaje del presupuesto.
+   - Solo salen los ciclos de las localidades del usuario (la RLS ya los limita).
+   - Nunca salen ciclos cerrados (decisión 4 anterior, fijo).
+2. **Pantalla Registrar pérdida.**
+   - Toma las parcelas de esa lista y ya no usa `apiCiclos.obtener` ni pide `cultivos.ciclos.ver`. Se quita el mensaje «Su usuario no puede ver los ciclos…».
+   - La superficie afectada se propone con toda el área sembrada y se puede bajar. El servidor no acepta más que el área sembrada de la parcela.
+   - Se muestra en la unidad de superficie de la empresa (la configuración de Parcelas que ya existe).
+   - El monto sigue pidiendo `cultivos.costos.ver`. Sin ese permiso se da el porcentaje del costo del ciclo.
+3. **Prueba.** Se amplía la prueba de API con un rol que solo tiene `cultivos.perdidas.crear`:
+   - el catálogo trae las parcelas con su área y sin montos;
+   - el rol registra una pérdida con una parcela marcada y se guarda;
+   - el rol que solo tiene `cultivos.cosechas.crear` sigue sin ver montos.
+4. **Bloque Pendiente de «CU-7c hecho».** Se quita la línea «Pérdidas con parcelas…» y se anota como resuelta con esta respuesta.
+
+Se hace **en CU-7c, antes de unir**:
+- servidor: `catalogos.rutas.ts` y su consulta;
+- cliente: `usar-registro-de-perdida.ts`;
+- la prueba del punto 3.
+
+**Configurable.** Nada nuevo. Quién registra pérdidas es una regla de permisos, y cada empresa arma sus roles. La unidad en que se muestra la superficie ya es configurable en Parcelas. No se agrega un interruptor para esconder las parcelas: sin ellas no se puede registrar una pérdida.
+
+**Por qué**
+- Cumple tal como se tomó la decisión 1 del representante (2026-12-15), que con la pantalla actual no se cumplía.
+- Permisos por acción y trabajo diario real: quien anota el siniestro no recibe la administración del ciclo ni ve costos.
+- Se sigue al especialista, que da argumentos.
+- No se cambian registros ni cierres ya hechos.
+- No se escala al dueño: no hay gasto ni nada irreversible, no se cambia una decisión suya y el especialista no tiene objeciones.

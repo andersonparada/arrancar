@@ -61,8 +61,14 @@ export const perdidaNueva = (
   referenciaDelSoporte: '',
 });
 
+/** Lo que se necesita de una parcela del ciclo para marcarla como afectada. */
+export type ParcelaParaElegir = Pick<
+  ParcelaDeCiclo,
+  'parcelaId' | 'parcelaCodigo' | 'parcelaNombre' | 'areaSembradaM2'
+>;
+
 /** Las parcelas de un ciclo para marcar cuáles se afectaron; con una sola ya viene marcada. */
-export const parcelasParaElegir = (parcelas: ParcelaDeCiclo[]): ParcelaEnEdicion[] =>
+export const parcelasParaElegir = (parcelas: ParcelaParaElegir[]): ParcelaEnEdicion[] =>
   [...parcelas]
     .sort((a, b) => a.parcelaCodigo.localeCompare(b.parcelaCodigo, 'es'))
     .map((parcela) => ({

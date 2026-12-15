@@ -42,7 +42,6 @@ const modos = [
       v-model="edicion.parcelas"
       :unidad="edicion.areaUnidad"
       :hay-ciclo="!!edicion.cicloId"
-      :sin-permiso="registro.sinPermisoParaParcelas"
       :errores="errores"
     />
     <CampoSelector

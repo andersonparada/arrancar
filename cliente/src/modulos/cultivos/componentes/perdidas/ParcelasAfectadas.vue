@@ -12,7 +12,6 @@ import type { UnidadDeSuperficie } from '../../composables/superficie/edicion-de
 defineProps<{
   unidad: UnidadDeSuperficie;
   hayCiclo: boolean;
-  sinPermiso: boolean;
   errores: Record<string, string>;
 }>();
 const parcelas = defineModel<ParcelaEnEdicion[]>({ required: true });
@@ -24,9 +23,6 @@ const parcelas = defineModel<ParcelaEnEdicion[]>({ required: true });
       Parcelas afectadas<span class="text-red-600" aria-hidden="true"> *</span>
     </legend>
     <p v-if="!hayCiclo" class="text-sm text-tierra-500">Elija primero el ciclo para ver sus parcelas.</p>
-    <p v-else-if="sinPermiso" class="text-sm text-amber-800 dark:text-amber-300" role="status">
-      Su usuario no puede ver los ciclos, así que no se pueden ofrecer sus parcelas. Pida ese permiso.
-    </p>
     <ul v-else class="space-y-3">
       <li
         v-for="(parcela, indice) in parcelas"

@@ -1,5 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { crearArticuloDe, crearReferencias } from './cultivos.soporte.js';
+import type { ReferenciasDeArticulo } from './inventarios.soporte.js';
 import type { ClienteApi } from './soporte/cliente-api.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import {
@@ -9,6 +10,7 @@ import {
   cuerpoDeCiclo,
   type EscenarioDeSiembras,
 } from './soporte/escenario-de-ciclos.js';
+import { crearBodega, entrada } from './soporte/escenario-de-kardex.js';
 import { crearUsuarioConPermisos } from './soporte/escenarios.js';
 
 const RUTA = '/api/cultivos/catalogos';
@@ -16,6 +18,7 @@ const entorno = usarEntornoApi();
 let escenario: EscenarioDeSiembras;
 let enCursoId = '';
 let planificadoId = '';
+let referencias: ReferenciasDeArticulo;
 let maizId = '';
 let rastrojoId = '';
 let deOtroDestinoId = '';
@@ -47,7 +50,7 @@ async function crearCiclo(codigo: string): Promise<string> {
 beforeAll(async () => {
   escenario = await armarEscenarioDeSiembras(entorno, 'propietariocatalogocosecha');
   const propietario = escenario.cuenta.propietario;
-  const referencias = await crearReferencias(propietario);
+  referencias = await crearReferencias(propietario);
   maizId = await crearArticuloDe(escenario.cuenta, referencias, {
     tipoDeInventario: 'producto_terminado',
     manejaLotes: true,
@@ -121,5 +124,55 @@ describe('quien no cosecha', () => {
 
     expect(respuesta.estado).toBe(200);
     expect(respuesta.cuerpo.productosDeCiclos).toEqual([]);
+  });
+});
+
+/** Le da al ciclo en curso Q20.00 en proceso para que una pérdida tenga de dónde restar. */
+async function cargarInsumosAlCiclo(): Promise<void> {
+  const propietario = escenario.cuenta.propietario;
+  const bodegaId = await crearBodega(propietario);
+  const insumoId = await crearArticuloDe(escenario.cuenta, referencias, { tipoDeInventario: 'materia_prima' });
+  await entrada(propietario, {
+    bodegaId,
+    fecha: '2026-03-01',
+    renglones: [{ articuloId: insumoId, cantidad: '100', costoTotal: '200.00' }],
+  });
+  const rubro = await propietario.post('/api/cultivos/rubros', { nombre: 'Rubro pérdida', orden: 1, activo: true });
+  const aplicada = await propietario.post('/api/cultivos/aplicaciones', {
+    cicloId: enCursoId,
+    fecha: '2026-06-10',
+    bodegaId,
+    rubroId: rubro.cuerpo.id,
+    renglones: [{ articuloId: insumoId, cantidad: '10' }],
+  });
+  expect(aplicada.estado, JSON.stringify(aplicada.cuerpo)).toBe(201);
+}
+
+describe('quien solo registra pérdidas', () => {
+  it('recibe las parcelas de cada ciclo con su área, sin montos, y con ellas registra la pérdida', async () => {
+    await cargarInsumosAlCiclo();
+    const usuario = await usuarioCon('SoloPerdidas', ['cultivos.perdidas.crear']);
+
+    const respuesta = await usuario.get(RUTA);
+
+    const ciclo = (
+      respuesta.cuerpo.ciclosParaLabor as Array<{
+        id: string;
+        parcelas: Array<{ parcelaId: string; areaSembradaM2: string }>;
+      }>
+    ).find(({ id }) => id === enCursoId);
+    expect(ciclo?.parcelas).toHaveLength(1);
+    expect(ciclo?.parcelas[0]?.areaSembradaM2).toMatch(/^\d+\.\d{2}$/);
+    expect(JSON.stringify(respuesta.cuerpo)).not.toMatch(/saldo|costo|presupuesto|monto/i);
+    const parcela = ciclo!.parcelas[0]!;
+    const registrada = await usuario.post('/api/cultivos/perdidas', {
+      cicloId: enCursoId,
+      fecha: '2026-09-15',
+      causa: 'granizo',
+      parcelas: [{ parcelaId: parcela.parcelaId, superficieM2: parcela.areaSembradaM2 }],
+      porcentaje: '25',
+      soporte: 'ninguno',
+    });
+    expect(registrada.estado, JSON.stringify(registrada.cuerpo)).toBe(201);
   });
 });
