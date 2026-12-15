@@ -39,6 +39,7 @@ import { PermisosDelOperadorEnAutorizacion } from '../infraestructura/permisos-d
 import { ConsultasAplicacionesDrizzle } from '../infraestructura/persistencia/consultas-aplicaciones.drizzle.js';
 import { ConsultasBajasDrizzle } from '../infraestructura/persistencia/consultas-de-bajas.drizzle.js';
 import { ConsultasComprasDrizzle } from '../infraestructura/persistencia/consultas-de-compras.drizzle.js';
+import { ConsultasPesajesDrizzle } from '../infraestructura/persistencia/consultas-pesajes.drizzle.js';
 import { ConsultasVentasDrizzle } from '../infraestructura/persistencia/consultas-de-ventas.drizzle.js';
 import { DocumentosDeRespaldoDrizzle } from '../infraestructura/persistencia/documentos-de-respaldo.drizzle.js';
 import { LineasDeComprasDrizzle } from '../infraestructura/persistencia/lineas-de-compras.drizzle.js';
@@ -111,6 +112,7 @@ const dependenciasDeCompras = (): DependenciasDeCompras => {
     permisos: new PermisosDelOperadorEnAutorizacion(permisosDeUsuario),
     correlativos: dependenciasCompartidas().correlativos,
     hato,
+    pesajes: new ConsultasPesajesDrizzle(),
     altas: new DarDeAltaAnimal(hato),
   };
 };

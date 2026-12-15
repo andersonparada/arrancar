@@ -195,6 +195,8 @@ describe('compras por API', () => {
 
     const eliminado = await cuenta.propietario.delete(`/api/ganaderia/animales/${animalId}`);
     const pesado = await cuenta.propietario.post('/api/ganaderia/pesajes', pesaje);
+    const pesajeId = (await comoPropietario(`select id from ganaderia.pesajes where animal_id = $1`, [animalId]))[0]
+      ?.id as string;
     const anulada = await cuenta.propietario.post(`${COMPRAS}/${id}/anulacion`, {
       motivo: 'Compra capturada dos veces',
     });
@@ -204,6 +206,7 @@ describe('compras por API', () => {
     expect(pesado.estado).toBe(201);
     expect(anulada.cuerpo).toMatchObject({ estado: 'anulado' });
     expect(await estadoDelAnimal(animalId)).toBeUndefined();
+    expect(await auditadas('ganaderia.pesajes', 'eliminar', pesajeId)).toHaveLength(1);
   });
 
   it('rechaza una compra sin animales y a quien no tiene el permiso de ver', async () => {

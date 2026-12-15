@@ -23,7 +23,7 @@ export class AnularCompra {
    * Anula una compra registrada por error: elimina a sus animales (solo si no tienen historia más allá de sus pesajes ni
    * baja) y borra sus líneas del libro, así el documento del libro queda libre. Queda en la auditoría la compra con sus
    * animales y sus líneas (`anular`, recurso permanente) y, además, una entrada `eliminar` por animal bajo
-   * `ganaderia.animales`. Todo en la misma transacción.
+   * `ganaderia.animales` y otra por cada pesaje que se va con él bajo `ganaderia.pesajes`. Todo en la misma transacción.
    * @throws RecursoNoEncontrado si la compra no existe o no se ve.
    * @throws PeriodoCerradoEnGanaderia si la fecha de la compra cae dentro del cierre de Ganadería.
    * @throws CambioSinEfecto si ya estaba anulada; MotivoMuyCorto si el motivo no sirve.
@@ -80,6 +80,7 @@ export class AnularCompra {
     for (const animal of animales) {
       const id = animal.id.valor;
       const ficha = await hato.consultas.ficha(id);
+      await this.auditarPesajes(id);
       await hato.repositorio.eliminar(animal);
       await hato.auditoria.registrar({
         recurso: 'ganaderia.animales',
@@ -91,5 +92,17 @@ export class AnularCompra {
       fichas.push(ficha);
     }
     return fichas;
+  }
+
+  /** Los pesajes del animal se borran con él (en cascada): cada uno queda en la auditoría con cómo estaba. */
+  private async auditarPesajes(animalId: string): Promise<void> {
+    const { hato, pesajes } = this.dependencias;
+    for (const pesaje of await pesajes.delAnimal(animalId))
+      await hato.auditoria.registrar({
+        recurso: 'ganaderia.pesajes',
+        registroId: pesaje.id,
+        accion: 'eliminar',
+        anterior: pesaje,
+      });
   }
 }

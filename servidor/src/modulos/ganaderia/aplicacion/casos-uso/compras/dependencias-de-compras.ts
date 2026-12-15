@@ -4,6 +4,7 @@ import type { UnidadDeTrabajo } from '../../../../core/compartido/aplicacion/uni
 import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
 import type { Compra } from '../../../dominio/compra.js';
 import type { ConsultasCompras, DocumentosDeRespaldo } from '../../puertos/consultas-de-salidas.js';
+import type { ConsultasPesajes } from '../../puertos/consultas-pesajes.js';
 import type { LineasDeCompras } from '../../puertos/lineas-de-compras.js';
 import type { PermisosDelOperador } from '../../puertos/eventos-de-jornadas.js';
 import type { RegimenDeLaEmpresa } from '../../puertos/referencias-de-leche.js';
@@ -29,6 +30,8 @@ export interface DependenciasDeCompras {
   permisos: PermisosDelOperador;
   correlativos: Correlativos;
   hato: DependenciasDeAnimales;
+  /** Los pesajes de los animales de la compra, que se borran con ellos y se auditan uno por uno. */
+  pesajes: Pick<ConsultasPesajes, 'delAnimal'>;
   altas: Pick<DarDeAltaAnimal, 'registrar'>;
 }
 
