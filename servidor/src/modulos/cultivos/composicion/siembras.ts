@@ -4,6 +4,7 @@ import type { DependenciasDeCiclos } from '../aplicacion/casos-uso/ciclos/depend
 import type { DependenciasDePlantaciones } from '../aplicacion/casos-uso/plantaciones/dependencias-de-plantaciones.js';
 import { ValidadorDeAreaSembrada } from '../aplicacion/validador-de-area-sembrada.js';
 import { ConfiguracionDeSuperficiesEnConfiguracion } from '../infraestructura/configuracion-de-superficies-en-configuracion.js';
+import { ContratosDeRentaEnMediador } from '../infraestructura/renta-en-especie-en-mediador.js';
 import { ParcelasEnMediador } from '../infraestructura/parcelas-en-mediador.js';
 import { CandadosDeParcelasDrizzle } from '../infraestructura/persistencia/candados-de-parcelas.drizzle.js';
 import { ConsultasCiclosDrizzle } from '../infraestructura/persistencia/consultas-ciclos.drizzle.js';
@@ -37,6 +38,7 @@ export function dependenciasDeCiclos(piezas: Piezas): DependenciasDeCiclos {
     referencias: piezas.referencias,
     conversor: piezas.conversor,
     validador: piezas.validador,
+    contratos: new ContratosDeRentaEnMediador(),
   };
 }
 

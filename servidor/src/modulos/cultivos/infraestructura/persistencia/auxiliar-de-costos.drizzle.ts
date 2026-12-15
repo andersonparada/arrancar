@@ -2,15 +2,19 @@ import { asc, eq } from 'drizzle-orm';
 import { RecursoNoEncontrado } from '../../../core/compartido/aplicacion/errores.js';
 import { aCentavos, deCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
-import type { CostoDelCicloDto, CostosDelCicloDto } from '../../aplicacion/dto/labor.dto.js';
+import type { CostoDelCicloDto, CostosDelAuxiliarDto } from '../../aplicacion/dto/labor.dto.js';
 import type { AuxiliarDeCostos, FilaNuevaDelAuxiliar } from '../../aplicacion/puertos/labores.js';
 import { ciclos } from './ciclos.tablas.js';
 import { costosDelCiclo, ORIGENES_DE_CARGO, type OrigenDeCosto } from './costos-del-ciclo.tablas.js';
+import { GuardasDeDivision } from './guardas-de-division.drizzle.js';
 import { rubros } from './rubros.tablas.js';
 
 /** El auxiliar de costos: solo se agregan filas (la aplicación no tiene `update` ni `delete` sobre la tabla). */
 export class AuxiliarDeCostosDrizzle implements AuxiliarDeCostos {
+  private readonly guardas = new GuardasDeDivision();
+
   async agregar(fila: FilaNuevaDelAuxiliar): Promise<void> {
+    await this.guardas.comprobar(fila);
     await transaccionEnCurso()
       .insert(costosDelCiclo)
       .values({
@@ -27,7 +31,7 @@ export class AuxiliarDeCostosDrizzle implements AuxiliarDeCostos {
       });
   }
 
-  async deCiclo(cicloId: string): Promise<CostosDelCicloDto> {
+  async deCiclo(cicloId: string): Promise<CostosDelAuxiliarDto> {
     const [ciclo] = await transaccionEnCurso().select({ id: ciclos.id }).from(ciclos).where(eq(ciclos.id, cicloId));
     if (!ciclo) throw new RecursoNoEncontrado('El ciclo');
     const filas = await transaccionEnCurso()

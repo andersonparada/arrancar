@@ -6,6 +6,7 @@ import type {
   DestinoDeSalida,
   EstadoDeDocumento,
   EstadoDeTraslado,
+  UsoDeLaObra,
 } from '../../dominio/documento.js';
 
 /** Un renglón de un documento. Sin `costos.ver`, los costos van en `null` (INV-A7). */
@@ -48,6 +49,8 @@ export interface DocumentoDto {
   conceptoDeGastoNombre: string | null;
   /** El activo de una salida a obra o a mantenimiento (INV-AF), sin llave: su código lo da Activos fijos. */
   activoFijoId: string | null;
+  /** Solo en la salida a obra (U-6): qué clase de costo le llega al activo. */
+  usoDeLaObra?: UsoDeLaObra | null;
   localidadId: string | null;
   departamentoId: string | null;
   entregadoA: string | null;
@@ -121,6 +124,8 @@ export interface SolicitudDeSalida {
   departamentoId: string | null;
   /** Solo con `obra_de_activo_fijo` (un activo en construcción) o `mantenimiento_de_activo_fijo` (INV-AF). */
   activoFijoId: string | null;
+  /** Solo con `obra_de_activo_fijo` (U-6): material de obra o mercadería para uso propio. */
+  usoDeLaObra?: UsoDeLaObra | null;
   entregadoA: string | null;
   observaciones: string | null;
   renglones: RenglonSolicitado[];

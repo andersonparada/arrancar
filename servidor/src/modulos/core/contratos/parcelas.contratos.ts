@@ -3,6 +3,39 @@
  * `docs/modulos/diseno-parcelas.md` §9.1. Corren dentro de la transacción de quien pregunta, con la empresa de su
  * operador. Las superficies viajan como texto, en m² con dos decimales.
  */
+/** Un contrato de tenencia visto por Cultivos: lo que dice la renta y qué parcelas cubre. */
+export interface ContratoDeRenta {
+  contratoId: string;
+  numero: number;
+  localidadId: string;
+  lado: string;
+  clase: string;
+  estado: string;
+  formaDeRenta: string | null;
+  periodicidad: string | null;
+  producto: string | null;
+  unidadDeEspecie: string | null;
+  cantidadPorPeriodo: string | null;
+  fechaDeInicio: string;
+  /** El último día del contrato; nulo si es indefinido. */
+  fechaDeFin: string | null;
+  /** El día en que se terminó antes de tiempo; nulo si no se ha terminado. Desde ahí ya no se devenga renta. */
+  fechaDeTerminacion: string | null;
+  parcelaIds: string[];
+}
+
+/** Cómo quedará un contrato después de terminarlo o editarlo: lo que decide si la renta devengada sigue teniendo sustento. */
+export interface ContratoQueQuedara {
+  clase: string;
+  formaDeRenta: string | null;
+  periodicidad: string | null;
+  cantidadPorPeriodo: string | null;
+  fechaDeInicio: string;
+  /** El último día en que regirá: el menor entre su fin pactado y su terminación; nulo si es indefinido. */
+  ultimoDia: string | null;
+  parcelaIds: string[];
+}
+
 declare module './mediador.contratos.js' {
   interface OrdenesEntreModulos {
     /**
@@ -26,6 +59,22 @@ declare module './mediador.contratos.js' {
         cedidaATerceros: boolean;
       };
     };
+    /**
+     * Lo que Cultivos necesita de un contrato para devengar su renta en especie (`diseno-cultivos.md` §5.11). Lanza
+     * `RecursoNoEncontrado` si no existe o el operador no lo ve. Las cantidades van como texto.
+     */
+    'parcelas.obtener_contrato_de_renta': {
+      datos: { contratoId: string };
+      respuesta: ContratoDeRenta;
+    };
+    /**
+     * Los contratos recibidos, vigentes en la fecha y con renta en especie (cantidad o porcentaje) que cubren alguna de
+     * las parcelas: Cultivos avisa en los costos del ciclo si su renta no está devengada.
+     */
+    'parcelas.contratos_en_especie_de_parcelas': {
+      datos: { parcelaIds: string[]; fecha: string };
+      respuesta: ContratoDeRenta[];
+    };
   }
   interface AvisosEntreModulos {
     /**
@@ -45,6 +94,16 @@ declare module './mediador.contratos.js' {
      * sembrada y lanza su error si ya no cabe; Ganadería puede avisar. Sin escucha, se acepta.
      */
     'parcelas.superficie_por_cambiar': { parcelaId: string; desde: string; superficieUtilM2: string };
+    /**
+     * Un contrato vigente se va a anular, terminar o editar. `quedara` es cómo queda (nulo al anular). Cultivos lanza su
+     * error si el cambio dejaría sin sustento la renta en especie ya devengada; el error deshace el cambio. Sin
+     * escucha, se acepta.
+     */
+    'parcelas.contrato_por_cambiar': {
+      contratoId: string;
+      cambio: 'anular' | 'terminar' | 'editar';
+      quedara: ContratoQueQuedara | null;
+    };
   }
 }
 

@@ -20,12 +20,40 @@ const notaCruda = (cambios: Partial<InteresDelReporteDto>): InteresDelReporteDto
   moneda: 'GTQ',
   tipoDeCambio: '1',
   netoEnQuetzales: '90.00',
+  isrConstanciaEnQuetzales: null,
   isrRetenidoEnQuetzales: '10.00',
+  isrCalculadoEnQuetzales: '10.00',
+  diferenciaDelIsrEnQuetzales: null,
   interesBrutoEnQuetzales: '100.00',
   ...cambios,
 });
 
 const filtro = { desde: '2026-01-01', hasta: '2026-12-31' };
+
+describe('ISR de la constancia en quetzales (U-8)', () => {
+  const enDolares = { moneda: 'USD', tipoDeCambio: '7.5', neto: '90.00', netoEnQuetzales: '675.00' };
+
+  it('el bruto en quetzales es el neto convertido más el ISR de la constancia y se informa la diferencia', () => {
+    const resultado = nota({ ...enDolares, isrConstanciaEnQuetzales: '76.00' });
+
+    expect(resultado).toMatchObject({
+      isrRetenidoEnQuetzales: '76.00',
+      isrCalculadoEnQuetzales: '75.00',
+      diferenciaDelIsrEnQuetzales: '1.00',
+      interesBrutoEnQuetzales: '751.00',
+    });
+  });
+
+  it('sin constancia se calcula al tipo de la nota y no hay diferencia', () => {
+    const resultado = nota(enDolares);
+
+    expect(resultado).toMatchObject({
+      isrRetenidoEnQuetzales: '75.00',
+      diferenciaDelIsrEnQuetzales: null,
+      interesBrutoEnQuetzales: '750.00',
+    });
+  });
+});
 
 describe('reporte de intereses', () => {
   it('suma en centavos exactos: 0.10 + 0.20 es 0.30, y el neto es bruto - ISR', () => {

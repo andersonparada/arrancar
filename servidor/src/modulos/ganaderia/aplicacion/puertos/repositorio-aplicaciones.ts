@@ -13,6 +13,8 @@ export interface RepositorioAplicaciones {
   buscarPorClave(claveDeCaptura: string): Promise<AplicacionGuardada | null>;
   /** Guarda la aplicación; devuelve falso si no se guardó por chocar con la misma clave de captura. */
   agregar(aplicacion: AplicacionSanitaria): Promise<boolean>;
+  /** Guarda la salida de bodega que descargó la aplicación recién agregada. */
+  guardarDescarga(aplicacion: AplicacionSanitaria): Promise<void>;
   /** Guarda lo único que cambia de una aplicación ya registrada: su anulación. */
   guardarAnulacion(aplicacion: AplicacionSanitaria): Promise<void>;
   eliminar(aplicacion: AplicacionSanitaria): Promise<void>;

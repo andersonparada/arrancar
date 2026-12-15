@@ -24,7 +24,13 @@ export class ActivosFijosEnMediador implements ActivosFijosDeInventarios {
 
   async recibirCosto(
     operador: Operador,
-    datos: { activoId: string; documentoDeInventarioId: string; fecha: string; montoCentavos: number },
+    datos: {
+      activoId: string;
+      documentoDeInventarioId: string;
+      fecha: string;
+      montoCentavos: number;
+      claseDeCosto: 'construccion' | 'adquisicion';
+    },
   ): Promise<void> {
     await mediador.enviar(operador, 'activos-fijos.recibir_costo_de_inventario', datos);
   }

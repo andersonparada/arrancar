@@ -24,6 +24,7 @@ export const esquemaNota = z
     /** Solo con un concepto que pide datos de intereses (H8): el bruto y el ISR retenido; `monto` es el neto. */
     interesBruto: decimalOpcional(2),
     isrRetenido: decimalOpcional(2),
+    isrConstanciaEnQuetzales: decimalOpcional(2),
     /** Registrar la nota de débito ya marcada para Cuentas por pagar (exige ese módulo activo). */
     marcarParaCuentasPorPagar: z.boolean().optional(),
     /** Solo un cargo de tarjeta de crédito: en cuántas cuotas (2 a 60) se reparte la compra; el interés va en otro cargo. */

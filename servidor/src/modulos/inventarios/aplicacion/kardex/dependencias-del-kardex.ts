@@ -10,6 +10,7 @@ import type { ConsultasDelKardex } from '../puertos/consultas-del-kardex.js';
 import type {
   BodegasEnConteo,
   LibroDeComprasActivo,
+  PoliticasDeObra,
   CargaInicial,
   LectorDelMetodoInicial,
   MesesCerrados,
@@ -37,6 +38,8 @@ export interface DependenciasDelKardex {
   conteoEnCurso: BodegasEnConteo;
   metodoInicial: LectorDelMetodoInicial;
   libroDeCompras: LibroDeComprasActivo;
+  /** La configuración de la salida a obra (U-6). */
+  politicasDeObra: PoliticasDeObra;
   /** Activos fijos, por el mediador: destinos de obra y mantenimiento, costo a la obra y aviso del umbral (INV-AF, AFI-9). */
   activosFijos: ActivosFijosDeInventarios;
 }

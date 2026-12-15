@@ -37,6 +37,14 @@ export interface LibroDeComprasActivo {
   estaActivo(operador: Operador): Promise<boolean>;
 }
 
+/** Las políticas de la salida a obra de un activo fijo (U-6), de la configuración de la empresa; las dos encendidas por omisión. */
+export interface PoliticasDeObra {
+  /** `inventarios.salidas.exigir_uso_de_la_obra`: pedir si es material de obra o mercadería para uso propio. */
+  exigeUsoDeLaObra(operador: Operador): Promise<boolean>;
+  /** `inventarios.salidas.avisar_entradas_sin_documento`: el aviso de entradas sin documento en el mes. */
+  avisaEntradasSinDocumento(operador: Operador): Promise<boolean>;
+}
+
 /** El método con que arranca la empresa si nadie lo eligió: `inventarios.costeo.metodo_inicial`. */
 export interface LectorDelMetodoInicial {
   paraEmpresa(operador: Operador): Promise<MetodoDeCosteo>;

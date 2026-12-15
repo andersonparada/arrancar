@@ -1,5 +1,6 @@
 import { DatoInvalido, ReglaDeNegocioInfringida } from '../../core/compartido/dominio/errores.js';
 import { fechaLegible, montoEnMoneda, quetzales } from './avisos.js';
+import { textoDeLaComparacion, type ComparacionConElTope } from './tope-de-diferencia.js';
 
 /** Un dato del pago que no cumple su regla; `detalles.campo` dice cuál (`aplicaciones.<i>.monto`, `fecha`...). */
 abstract class DatoDelPagoInvalido extends DatoInvalido {
@@ -88,9 +89,9 @@ export class DiferenciaMayorQueElSaldo extends DatoDelPagoInvalido {
 export class DiferenciaDePagoSobreElTope extends DatoDelPagoInvalido {
   readonly codigo = 'diferencia_de_pago_sobre_el_tope';
 
-  constructor(tope: { centavos: number; moneda?: string }, indice: number) {
+  constructor(comparacion: ComparacionConElTope, indice: number) {
     super(
-      `Una diferencia al pagar llega hasta ${montoEnMoneda(tope.centavos, tope.moneda)}. Si el proveedor hizo un descuento, pídale la nota de crédito (Ley del IVA, arts. 17 y 29).`,
+      `Una diferencia al pagar no pasa del tope en quetzales de la empresa: ${textoDeLaComparacion(comparacion)}. Si el proveedor hizo un descuento, pídale la nota de crédito (Ley del IVA, arts. 17 y 29).`,
       `diferencias.${indice}.monto`,
     );
   }

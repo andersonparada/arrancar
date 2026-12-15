@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ArrowRightLeft, LockKeyhole, LockKeyholeOpen, LogOut, Pencil, Plus, Trash2 } from 'lucide-vue-next';
+import { ArrowRightLeft, LockKeyhole, LockKeyholeOpen, LogOut, Pencil, Plus, Trash2, Wheat } from 'lucide-vue-next';
 import { reactive } from 'vue';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import DatosDelRegistro from '@/modulos/core/componentes/DatosDelRegistro.vue';
@@ -65,6 +65,9 @@ const volver = { texto: `Volver a ${VENTANAS_GANADERIA.lotes.titulo}`, ruta: { n
         @click="f.reabrir"
       >
         Reabrir lote
+      </BotonBase>
+      <BotonBase v-permiso="'ganaderia.suministros.ver'" variante="secundario" :icono="Wheat" @click="f.alimento">
+        Alimento del lote
       </BotonBase>
       <BotonBase v-permiso="'ganaderia.lotes.eliminar'" variante="fantasma" :icono="Trash2" @click="f.eliminar">
         Eliminar

@@ -1,5 +1,6 @@
 import { eq } from 'drizzle-orm';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
+import { articulos } from '../../../inventarios/infraestructura/persistencia/articulos.tablas.js';
 import { localidades } from '../../../empresas/infraestructura/persistencia/localidades.tablas.js';
 import type { ReferenciasDeAsignaciones } from '../../aplicacion/puertos/asignaciones.js';
 import { rubros } from './rubros.tablas.js';
@@ -19,6 +20,14 @@ export class ReferenciasDeAsignacionesDrizzle implements ReferenciasDeAsignacion
       .select({ id: localidades.id })
       .from(localidades)
       .where(eq(localidades.id, localidadId));
+    return fila !== undefined;
+  }
+
+  async articuloExiste(articuloId: string): Promise<boolean> {
+    const [fila] = await transaccionEnCurso()
+      .select({ id: articulos.id })
+      .from(articulos)
+      .where(eq(articulos.id, articuloId));
     return fila !== undefined;
   }
 }

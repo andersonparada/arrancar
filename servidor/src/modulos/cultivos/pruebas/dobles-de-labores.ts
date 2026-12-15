@@ -3,7 +3,7 @@ import { aCentavos, deCentavos } from '../../core/compartido/dominio/centavos.js
 import { textoDeMedios } from '../dominio/datos-de-labor.js';
 import type { Ciclo, CicloId } from '../dominio/ciclo.js';
 import type { Labor, LaborId } from '../dominio/labor.js';
-import type { LaborDto, CostosDelCicloDto } from '../aplicacion/dto/labor.dto.js';
+import type { LaborDto, CostosDelAuxiliarDto } from '../aplicacion/dto/labor.dto.js';
 import type {
   AuxiliarDeCostos,
   ConfiguracionDeJornales,
@@ -121,7 +121,7 @@ export class AuxiliarEnMemoria implements AuxiliarDeCostos {
     this.filas.push(fila);
   }
 
-  async deCiclo(cicloId: string): Promise<CostosDelCicloDto> {
+  async deCiclo(cicloId: string): Promise<CostosDelAuxiliarDto> {
     const filas = this.filas.filter((fila) => fila.cicloId === cicloId);
     const total = filas.reduce((suma, fila) => suma + fila.montoCentavos, 0);
     return { cicloId, costoReal: deCentavos(total), filas: [] };

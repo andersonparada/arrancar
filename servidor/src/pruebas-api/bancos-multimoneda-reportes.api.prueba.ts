@@ -169,6 +169,62 @@ describe('intereses y retenciones', () => {
   });
 });
 
+describe('ISR de la constancia en dólares (U-8)', () => {
+  const nuevoConcepto = async (nombre: string) =>
+    (
+      await e.propietario.post('/api/bancos/conceptos', {
+        nombre,
+        aplicaA: 'credito',
+        actividadDeFlujo: 'operacion',
+        grupoDeFlujo: null,
+        esCargoBancario: false,
+        pideDatosDeIntereses: true,
+        admiteFactura: false,
+        activo: true,
+      })
+    ).cuerpo.id as string;
+
+  it('el bruto en quetzales usa el ISR de la constancia y el reporte muestra la diferencia con el cálculo', async () => {
+    const conceptoId = await nuevoConcepto('Intereses con constancia');
+    const nota = await e.nota(dolares.id, {
+      monto: '90.00',
+      conceptoId,
+      interesBruto: '100.00',
+      isrRetenido: '10.00',
+      isrConstanciaEnQuetzales: '76.00',
+    });
+    expect(nota.estado, JSON.stringify(nota.cuerpo)).toBe(201);
+
+    const respuesta = await e.propietario.get(`/api/bancos/intereses-y-retenciones?desde=${HOY}&hasta=${HOY}`);
+
+    const constancia = respuesta.cuerpo.intereses.find(
+      (fila: { isrConstanciaEnQuetzales: string | null }) => fila.isrConstanciaEnQuetzales === '76.00',
+    );
+    expect(constancia).toMatchObject({
+      isrRetenidoEnQuetzales: '76.00',
+      isrCalculadoEnQuetzales: '75.00',
+      diferenciaDelIsrEnQuetzales: '1.00',
+      interesBrutoEnQuetzales: '751.00',
+    });
+  });
+
+  it('en una cuenta en quetzales se rechaza', async () => {
+    const conceptoId = await nuevoConcepto('Intereses en quetzales con constancia');
+    const quetzales = await e.cuentaEn('GTQ');
+
+    const nota = await e.nota(quetzales.id, {
+      monto: '90.00',
+      conceptoId,
+      interesBruto: '100.00',
+      isrRetenido: '10.00',
+      isrConstanciaEnQuetzales: '10.00',
+    });
+
+    expect(nota.estado).toBe(400);
+    expect(nota.cuerpo.error.codigo).toBe('isr_de_constancia_no_aplica');
+  });
+});
+
 describe('Excel de cuentas bancarias', () => {
   it('exporta la moneda de cada cuenta', async () => {
     const respuesta = await e.propietario.get('/api/bancos/cuentas-bancarias/exportar');

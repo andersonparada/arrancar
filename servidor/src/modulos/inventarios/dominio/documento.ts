@@ -18,6 +18,7 @@ export const CLASES_DE_DOCUMENTO = [
   'devolucion_de_venta',
   'salida_a_produccion',
   'entrada_de_produccion',
+  'devolucion_de_obra',
 ] as const;
 
 export type ClaseDeDocumento = (typeof CLASES_DE_DOCUMENTO)[number];
@@ -45,7 +46,30 @@ export const DESTINOS_DE_SALIDA = [
   'consumo_interno',
 ] as const;
 
-export type DestinoDeSalida = (typeof DESTINOS_DE_SALIDA)[number];
+/**
+ * El destino de las salidas que ordena otro módulo (Ganadería, Cultivos…): no se ofrece en la salida manual, solo lo pone
+ * la orden `inventarios.registrar_salida_para_otro_modulo`. Su módulo y su referencia son el origen del documento.
+ */
+export const DESTINO_DE_OTRO_MODULO = 'otro_modulo';
+
+/** Todo lo que una salida por consumo puede guardar en `destino`: lo que se ofrece a mano y el de otro módulo. */
+export const DESTINOS_GUARDADOS = [...DESTINOS_DE_SALIDA, DESTINO_DE_OTRO_MODULO] as const;
+
+export type DestinoDeSalida = (typeof DESTINOS_GUARDADOS)[number];
+
+/**
+ * Qué es lo que sale a una obra de activo fijo (U-6 del dictamen de Multimoneda): material de la obra (el costo es de
+ * clase construcción) o mercadería de la empresa para uso propio (clase adquisición). Solo con `obra_de_activo_fijo`.
+ */
+export const USOS_DE_LA_OBRA = ['material_de_obra', 'mercaderia_para_uso_propio'] as const;
+
+export type UsoDeLaObra = (typeof USOS_DE_LA_OBRA)[number];
+
+/** La clase de costo que le toca en Activos fijos a cada uso de la obra. */
+export const CLASE_DE_COSTO_SEGUN_EL_USO: Record<UsoDeLaObra, 'construccion' | 'adquisicion'> = {
+  material_de_obra: 'construccion',
+  mercaderia_para_uso_propio: 'adquisicion',
+};
 
 export type EstadoDeDocumento = 'vigente' | 'anulado';
 
@@ -75,6 +99,7 @@ export const TIPO_DE_MOVIMIENTO_POR_CLASE = {
   devolucion_de_venta: 'entrada',
   salida_a_produccion: 'salida',
   entrada_de_produccion: 'entrada',
+  devolucion_de_obra: 'entrada',
 } as const satisfies Record<ClaseDeDocumento, 'entrada' | 'salida' | 'valor' | 'traslado' | 'mixto'>;
 
 /** Cómo se llama cada clase en los mensajes («Recepción 3»). */
@@ -94,6 +119,7 @@ export const NOMBRE_DE_CLASE: Record<ClaseDeDocumento, string> = {
   devolucion_de_venta: 'Devolución de venta',
   salida_a_produccion: 'Salida a producción',
   entrada_de_produccion: 'Entrada de producción',
+  devolucion_de_obra: 'Devolución de obra',
 };
 
 /**
@@ -109,6 +135,9 @@ export const CLASES_CON_ORIGEN = [
 
 export const tieneOrigen = (clase: ClaseDeDocumento): boolean =>
   (CLASES_CON_ORIGEN as readonly string[]).includes(clase);
+
+/** La salida por consumo lleva origen solo cuando su destino es otro módulo (INV-GA). */
+export const llevaOrigenLaSalida = (destino: DestinoDeSalida | null): boolean => destino === DESTINO_DE_OTRO_MODULO;
 
 /** Las clases que nacen de una factura o nota del Libro de compras (llevan `documento_de_compra_id`). */
 export const CLASES_DEL_LIBRO = ['recepcion_de_compra', 'devolucion_a_proveedor', 'rebaja_de_costo'] as const;

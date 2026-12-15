@@ -65,10 +65,18 @@ export function usarEstadoDeLaManga() {
   return { jornada, animalesDelLote, fase, iniciar, reiniciar };
 }
 
-/** Si la dirección trae una jornada (se recargó la página a medio camino), sigue donde iba. */
+/** La jornada abierta es de una actividad que esta pantalla no captura. */
+const avisarDeOtraActividad = (): void =>
+  usarAvisos().error('Esa manga es de otra actividad que no se captura en esta pantalla. Prepare una nueva.');
+
+/**
+ * Si la dirección trae una jornada (se recargó la página a medio camino), sigue donde iba. Con `acepta`, una jornada de
+ * otra actividad que esta pantalla no captura se avisa en vez de retomarse.
+ */
 export function usarRetomaDeManga(
   iniciar: (jornada: Jornada) => Promise<void>,
   recuperar: (id: string) => Promise<void>,
+  acepta: (actividad: Jornada['actividad']) => boolean = () => true,
 ) {
   const ruta = useRoute();
 
@@ -82,7 +90,9 @@ export function usarRetomaDeManga(
       return;
     }
     try {
-      await iniciar(await apiJornadas.obtener(id));
+      const abierta = await apiJornadas.obtener(id);
+      if (!acepta(abierta.actividad)) return avisarDeOtraActividad();
+      await iniciar(abierta);
       await recuperar(id);
     } catch {
       usarAvisos().error('No se encontró la manga que estaba abierta. Prepare una nueva.');

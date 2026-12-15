@@ -1470,15 +1470,15 @@ Componentes: `CamposDePuesto`, `CamposDeCuadrilla`, `VentanaDeAplicarPuesto` [§
 | **PL-0a** | Esqueleto del módulo (`dependeDe: ['terceros']`, `usaTablasDe`), `parametros_legales` (**con las claves de §5.1 ajustadas** [§22]), `salarios_minimos`, `circunscripciones`, **`escala_de_suspension_sin_igss` y `asuetos_laborales`** [§22] (`0001`, `0002 --custom` con la semilla 2026 de §5.1, §5.2 y §5.3b), lectura por fecha y versión, **calendario laboral de Planilla** (core + `asuetos_laborales`) [§22], panel de Soporte; privilegios de esas tablas; `core.es_superacceso_de_la_transaccion()`, política de `insert` solo para soporte y registro en la bitácora, con la prueba del `42501` (S3) | backend | — | — (§22.2 resolvió la cifra de maquila; el contador coteja la columna `fuente` con el DCA en la revisión del paso) |
 | **PL-0d** | Terceros: `unique (id, cuenta_id)` (S11) | backend | — | — |
 | **PL-0e** | Core: marca `auditada` en `definirConfiguracion` (S2), registro de recursos con datos sensibles para lectores de `core.auditoria` (S15) y `redact` de pino (S13) | backend | — | — |
-| PL-0ac | Soporte → Parámetros legales | frontend | PL-0a | — |
+| PL-0ac | Soporte → Parámetros legales **(hecho 2026-12-14, §22.19)** | frontend | PL-0a | — |
 | **PL-0b** | Bancos: claves de concepto de sistema de §4.1 y su semilla | backend | — | — |
 | **PL-0f** [§21] | Terceros: orden `terceros.registrar_personas_individuales` (lote; solo nombres y apellidos, DPI y NIT opcionales, Terceros valida y deduplica por DPI) para el alta rápida (§21.5) | backend | — | — |
 | PL-0c | Adenda a `diseno-cultivos.md` (§4.2 **y §21.8**: vínculo `jornaleros.trabajador_id`, cuadrilla en la labor) y a `diseno-ganaderia.md` (§21.8: trabajadores y cuadrillas en la jornada, orden `ganaderia.jornales_del_periodo`) | arquitecto | — | P-11 |
 | **PL-1** | `datos_patronales` (**con `estado_de_inscripcion`** [§22] y el aviso de empresa no inscrita, C4), **`fiestas_locales`** (CRUD, alcance, Excel, auditoría permanente) [§22], `conceptos` (semilla con bonificación, séptimo y asueto de sistema [§22]), `conceptos_base`, `dominio/naturalezas.ts` con la matriz corregida (C1, C5, C6, `cancela_provision`), semilla perezosa, CRUD, ajuste de afectaciones con permiso y auditoría permanente (`0004 --custom`), Excel sin afectaciones (S9) | backend | PL-0a, PL-0e | P-1, P-8 |
 | **PL-2** | Fórmula acotada: analizador, evaluador, ciclos, `ProbarFormula` (dominio puro y ruta) con los controles de S8 | backend | PL-1 | — |
-| PL-1c | Conceptos (lista, formulario con editor de fórmula y «Probar»), Datos patronales | frontend | PL-1, PL-2 | — |
+| PL-1c **(hecho 2026-12-14, §25)** | Conceptos (lista, formulario con editor de fórmula y «Probar»), Datos patronales **y Fiestas locales dentro de Datos patronales** [§22]. Decisiones: el tipo sale de la naturaleza elegida; el ajuste de afectaciones es una ventana aparte con resumen y motivo; «Probar» pide solo los datos que la fórmula usa; los datos patronales piden solo lo que corresponde al estado de la inscripción | frontend | PL-1, PL-2 | — |
 | **PL-PU** [§21] | `puestos` (**con `clase_de_trabajo` y `tipo_de_contrato`** [§22]), `conceptos_de_puesto` (§21.3): CRUD, conceptos de oficio por tipo de pago, reglas de conceptos admitidos (sin especie, ISR, descuentos **ni conceptos de sistema** [§22]; bonificación, séptimo y asueto solo de lectura), aviso `puesto_bajo_minimo` y `periodo_de_pago_mayor_al_legal`, montos con `montos.ver` en el proyector, auditoría permanente, Excel | backend | PL-1 | — |
-| PL-PUc [§21] | Puestos (lista, formulario con conceptos por omisión, ficha con quiénes lo ocupan) | frontend | PL-PU, PL-1c | — |
+| PL-PUc [§21] **(hecho 2026-12-14, §26)** | Puestos (lista, formulario con conceptos por omisión, ficha con quiénes lo ocupan). Decisiones: la tarjeta lleva a la ficha y desde ahí se edita, inactiva, reactiva o elimina; al guardar se abre la ficha, donde están los avisos; el tipo de pago propone la clase y los conceptos de oficio (solo en el puesto nuevo); sin `montos.ver` no se ven ni se mandan montos y el Excel se oculta; los ocupantes salen solo con `puestos.aplicar` | frontend | PL-PU, PL-1c | — |
 | **PL-3** | `trabajadores` (DPI opcional y `datos_incompletos` [§21.5], **sexo obligatorio, municipio de vecindad, declaración de mayoría de edad con su privilegio por columna, función `posibles_duplicados`, sin cuenta sin DPI** [§22], cuenta con fecha de cambio; `cuenta_id` y FK compuesta a Terceros), `relaciones_laborales` (**`fecha_de_fin_estimada`, avisos `relacion_sin_actividad` y `relacion_vencida`** [§22]), `condiciones` (**con `puesto_id`, `nombre_del_puesto`, `tipo_de_pago` y `ajustada`; copia del puesto** [§21.2]), `conceptos_de_condicion` (alcance copiado, `del_puesto`), `grupos_de_pago` (y accesos si P-7 = b); casos de uso de §6 con su auditoría (S1); **alta rápida** por la orden de PL-0f; **`AplicarPuestoACondiciones`** [§21.2]; alcance por localidad (y grupo); **proyector de DTO y prueba de contrato de `montos.ver`** (S6); función `tercero_con_trabajador_activo`; Excel con el puesto por nombre (S9) | backend | PL-1, PL-0d, **PL-PU, PL-0f** | P-15 (§21.10); revisión de `seguridad` del paso (alta sin DPI y aplicar en lote) |
 | PL-3c | Trabajadores (formulario donde el puesto llena la condición y marca lo ajustado, alta rápida, filtro de datos incompletos, ficha con relaciones y condiciones), Grupos de pago, «Aplicar a condiciones vigentes» en la ficha del puesto [§21] | frontend | PL-3, PL-1c, PL-PUc | — |
 | **PL-4** | `planillas` (con `motivo_sin_documento` [§22]), `intervinientes_de_planilla`, `novedades` (topes con `jornada_total_max_horas`, S14 y [§22]; `origen` `cuadrilla` y `asistente_id` se agregan en PL-CU), `recibos` (con `cotiza_igss` y `sin_documento` [§22]), `lineas_de_recibo`, `costos_de_recibo` (alcance copiado); crear, novedades (lote y celular), disparador de protección, hermanos (S10) y exclusiones (`0003 --custom`) | backend | PL-3 | — |
@@ -1708,7 +1708,8 @@ sección. No hay código ni migraciones de Planilla: todo entra en `0001_planill
 | `activo` | boolean | no | default `true` |
 
 `unique (id, empresa_id)` (destino de la FK de `condiciones`). **[§22]** La ayuda del puesto explica que con unidad
-`semana`, `quincena` o `mes` el salario ya incluye el séptimo y los asuetos (D22-4). Índice `(empresa_id, activo)`. Inactivo: no se ofrece para
+`mes` o `quincena` el salario ya incluye el séptimo y los asuetos; con `semana` incluye el séptimo, pero el asueto se paga aparte
+(`asueto_pagado`, D22-4 y D22-6; corregido en la revisión de PL-PUc). Índice `(empresa_id, activo)`. Inactivo: no se ofrece para
 condiciones nuevas (`puesto_inactivo`); las existentes siguen. Se elimina solo sin condiciones (`puesto_en_uso`; la FK de
 `condiciones` es `no action`).
 
@@ -2546,6 +2547,29 @@ exporta); pantalla junto a Fiestas locales. Error `asueto_de_empresa_ya_existe` 
 coalesce(localidad_id, '00000000-0000-0000-0000-000000000000'), mes, dia) where repeticion = 'anual' and activo` y el
 equivalente por `fecha`).
 
+**Servidor hecho (2026-12-14).** Migraciones `0021_asuetos_de_empresa` y `0022_auditoria_permanente_de_asuetos_de_empresa`
+(`--custom`); rutas `/api/planilla/asuetos-de-empresa` (CRUD, `exportar`, `plantilla`, `importar`) con los seis permisos.
+Decisiones:
+- **Únicos solo entre activos.** Tanto el anual `(empresa, localidad o 0, mes, día)` como el de fecha `(empresa, localidad o 0, fecha)` llevan
+  `where activo`; así un asueto inactivo no estorba al que lo reemplaza. Se llaman `asuetos_de_empresa_anual_unico` y
+  `asuetos_de_empresa_fecha_unica` y se registraron en `unicos-de-catalogos.ts` (la respuesta es `409` con código `conflicto`,
+  como el resto de los catálogos; no se creó un código `asueto_de_empresa_ya_existe` aparte).
+- **Dominio** `AsuetoDeEmpresa` con `localidadId` nulable; el error de datos es `asueto_de_empresa_invalido`. Con localidad
+  se exige que exista, se vea y esté activa; sin ella no se revisa nada.
+- **Alcance:** `politicaPorAlcanceOpcional`: quien tiene acceso limitado a localidades ve y registra los de «todas» y los de sus
+  localidades. En Excel la columna Localidad no es obligatoria (vacía = todas).
+- **Aviso de condición adquirida (abogado R9).** Al inactivar un asueto **anual** el `PUT` responde el asueto con
+  `avisos: string[]`; trae el aviso del art. 20 si el registro tiene más de un año (`creado_en`). Pendiente de PL-5: cuando
+  el motor registre en qué planillas se pagó, el aviso debe medirse por uso real y no por antigüedad del registro
+  (`ConsultasAsuetosDeEmpresa.tieneMasDeUnAnio` es el único punto que cambiaría).
+- **Cliente hecho (2026-12-14):** sección «Asuetos de la empresa» en Datos patronales, bajo Fiestas locales (visible con
+  `planilla.asuetos-de-empresa.ver`), con tarjetas, ventana de alta y edición, Excel (importar y exportar) y eliminación con
+  confirmación. El selector de localidad empieza en «Todas las localidades» (`null`); los `avisos` del `PUT` (condición
+  adquirida) se muestran como avisos informativos tras guardar, y la ventana advierte antes en el interruptor «Activo».
+- **Pendiente para PL-5:** el motor debe leer los asuetos de la empresa (activos, de la localidad del puesto o de todas; el anual
+  y el de fecha concreta reemplazan a la anual en ese año) y pagarlos como `asueto_pagado`; la eliminación debe impedirse si una
+  planilla ya los usó (hoy se elimina y queda en la auditoría permanente).
+
 #### PL-8: embargos [PE-1 a PE-3, nota del dueño]
 
 **Configuración** (reemplaza las dos filas de embargos de §10.4):
@@ -2822,7 +2846,7 @@ contrato S6).
 | Paso | Qué | Quién | Depende de | Espera |
 |---|---|---|---|---|
 | **PL-CR** [§23] | Correcciones antes de unir Planilla: §23.2 (escala con `comparacion` y versión 2, fuentes, embargos, renombre a `embargo_comun_max_pct`, claves de PL-FT, `asuetos_laborales.aplica_a`), §23.3 PL-CR (`naturaleza_de_la_labor` sin `tipo_de_contrato` en puestos, modalidad y hecho, envío a la DGT, constancia verbal, `posible_contrato_indefinido`, `es_madre`, `dias_sin_actividad`) y Bancos (grupos, lista sugerida, leyenda del flujo; Cuentas por pagar en otro commit) | backend | PL-4 (rama de Planilla) | — |
-| **PL-1b** [§23] | `asuetos_de_empresa`: CRUD, alcance opcional, Excel, auditoría permanente | backend + frontend | PL-1, PL-1c | — |
+| **PL-1b** [§23] **(servidor y cliente hechos 2026-12-14)** | `asuetos_de_empresa`: CRUD, alcance opcional, Excel, auditoría permanente | backend + frontend | PL-1, PL-1c | — |
 | **CORE-30J** [§23] | Traslado del 30 de junio en el calendario del core, con la revisión de sus usos | backend | — | — |
 | **PL-FT** [§23] | Liquidación de fin de relación o de temporada (§23.4): `computos_de_finiquito`, `periodo_de_prestacion` en novedades y líneas, único de finiquito por relación, disparador hermano de relaciones, `TerminarRelacionesEnLote`, motor de finiquito, constancia en PDF, configuración de §23.4.6, evento con `relacionesLiquidadas` | backend. **Servidor hecho (2026-12-14), ver §26 y §26.1; la constancia en PDF está; quedan partidos los adjuntos, la lista de relaciones y dos avisos (§26.1)** | PL-6, PL-7, PL-CR | Validación del contador (promedios, divisor, P-31, P-33) y del abogado (P-32) |
 | PL-FTa [§26.1] | Lo partido de PL-FT: constancia firmada adjunta con su permiso y aviso, `autorizacion_de_descuento_archivo_id` y lista opcional de relaciones del finiquito (`relacion_no_terminada`, `relacion_ya_finiquitada`) | backend, con revisión de `seguridad` y del arquitecto de datos | PL-FT | Confirmación del representante del usuario de partirlo |
@@ -3337,6 +3361,106 @@ y el valor del diseño es el predeterminado).
 - **Aún no**: agregar o quitar trabajadores a mano de una planilla, `jornadas_sin_repartir` (PL-CU), la revisión del mes
   declarado al IGSS (PL-10) y validar con el contador la ventana de días de la misma suspensión.
 
+### 22.19 PL-0ac programado (pantalla de Soporte → Parámetros legales, 2026-12-14)
+
+Solo cliente; no cambia el servidor ni agrega migraciones. Ruta `/plataforma/parametros-legales` (solo superacceso y sin empresa
+activa), con su entrada en el grupo Soporte del menú del core (como Plantillas de cheque de Bancos); la página y las rutas viven
+en `cliente/src/modulos/planilla/` (`soporte-del-modulo.ts`).
+
+- **Una página con cinco pestañas** (Cifras, Salarios mínimos, Circunscripciones, Suspensión sin IGSS, Asuetos), con flechas,
+  Inicio y Fin. Cada una muestra **lo que rige en una fecha** (hoy por omisión; la consulta es del servidor, `?fecha=`) o el
+  **historial completo**; los asuetos solo tienen historial (la ruta no filtra por fecha). En celular, tarjetas de una columna,
+  sin tabla ancha. Lo corregido lleva la marca «Corrección» (versión mayor que 1).
+- **Las cifras se leen por su nombre** («IGSS, cuota laboral», no `igss_laboral_pct`), con su unidad (%, quetzales, horas, días,
+  meses) y sin ceros de sobra; los selectores van por nombre. Departamentos con nombre desde un catálogo del cliente (22 códigos
+  del INE) porque `/geografia` pide empresa y Soporte no la tiene.
+- **Agregar** abre una ventana por tabla. Valida lo que falta o tiene mal formato (acepta la coma decimal) antes de molestar al
+  servidor, y mientras se escribe avisa **qué rige hoy** para esa misma cifra y si **ya existe con la misma vigencia** (entonces
+  la nueva la corrige). Al enviar pide una **confirmación con resumen** (qué, valor, desde cuándo, qué corrige, que aplica a todas
+  las cuentas y que no se borra). La versión nunca se escribe: la asigna el servidor.
+- **Escala de suspensión**: una vigencia nueva trae la escala completa, así que la ventana tiene una fila por escalón, un botón
+  «Partir de la escala que rige» y rechaza una antigüedad repetida (sería una corrección escondida). Se envía **un escalón por
+  solicitud** (el servidor no tiene lote).
+- **Lógica pura con pruebas**: `edicion-de-cifra.ts`, `tarjetas-de-cifras.ts`, `contexto-de-alta.ts`, `fecha-de-hoy.ts`
+  (`*.prueba.ts`, 17 casos).
+
+**Pendientes que deja**
+- **Lote atómico para la escala**: si falla el escalón 3 de 5 la escala queda incompleta y, como la lectura toma la vigencia más
+  reciente entera, puede regir incompleta. La pantalla lo dice y explica cómo completarla, pero lo correcto es un `POST` de la
+  escala completa en una transacción (servidor).
+- **Calendario de asuetos del año para Soporte**: `/planilla/parametros/asuetos/calendario` pide empresa activa; con una ruta
+  `/plataforma/…` la pestaña Asuetos mostraría también los que ya calcula el core y el efecto de lo cargado.
+- **Catálogo de departamentos para Soporte** en el servidor (hoy copiado en el cliente) y que `circunscripciones` devuelva el
+  nombre.
+- No se probó en el navegador (sin `npm run dev` por regla); `pruebas-qa` debe recorrer las cinco pestañas en celular, modo
+  oscuro y teclado.
+
+## 25. PL-1c programado (2026-12-14)
+
+Pantallas de Conceptos, Datos patronales y Fiestas locales (cliente, sin cambios en el servidor).
+
+- **Menú** (sección Administración, cada una con su permiso `.ver`): «Conceptos» y «Datos patronales». Las fiestas locales no tienen
+  entrada propia: son una sección de Datos patronales, visible solo con `planilla.fiestas-locales.ver` (así el usuario sin ese permiso
+  no dispara una consulta que el servidor rechaza). Excel de conceptos y de fiestas con `AccionesDeIntercambio`.
+- **Conceptos, lista**: tarjetas ordenadas como el recibo (ingresos, descuentos, aportes patronales, provisiones; luego «lugar en el
+  recibo» y nombre), con buscador (código, nombre y nombre del recibo, sin importar tildes), filtro por tipo y «Ver inactivos».
+  Marcas: «De ley» (concepto de sistema), «Afectaciones ajustadas» y «Depende del IGSS» (la fórmula usa `afiliado_igss`, S8.8). Los de
+  sistema no se eliminan (sin botón); eliminar pide confirmación y, si el servidor lo rechaza por uso, el aviso indica inactivarlo.
+- **Conceptos, formulario en página** (`FormularioDeConcepto`, `CamposDeConcepto`, `CamposDeCalculoDeConcepto`): la **naturaleza** se
+  elige en un selector agrupado por tipo y el **tipo se deduce** de ella (menos clics y sin combinaciones incoherentes; el servidor
+  valida igual). No se ofrecen las naturalezas que solo pone el motor. Solo se piden los datos que la forma de calcular necesita
+  (`camposQueAplican`); lo demás se manda vacío. La base «suma de conceptos» es una lista de casillas con los otros conceptos (por
+  nombre). Un concepto de sistema muestra un aviso y solo deja cambiar nombre, código, lugar en el recibo, impresión y activo.
+  El orden en el recibo se propone de diez en diez después del último.
+- **Editor de fórmula** (`EditorDeFormula`, `PanelDePruebaDeFormula`; lógica en `edicion-de-formula.ts`): texto con contador de 300
+  caracteres, botones de funciones (`min`, `max`, `redondear`, `si`) y tres selectores que agregan un dato del motor, una cifra de ley
+  (`param.*`) o el código de otro concepto. «Probar fórmula» (también con Enter) manda la fórmula sin datos: el servidor responde qué
+  datos usa y la pantalla los pide uno por uno (con su explicación); la siguiente prueba da el resultado en quetzales. Los errores del
+  analizador (con su posición), de división entre cero, de resultado inválido y del límite de 30 pruebas por minuto se muestran tal
+  cual bajo el editor. Nunca se prueba con un trabajador real. Si la fórmula usa `afiliado_igss`, se sugiere probar con 1 y con 0.
+  Enter dentro del editor no envía el formulario del concepto.
+- **Afectaciones**: la tarjeta «Qué afecta este concepto» (solo en edición) lista las seis bases con Sí/No, el motivo del ajuste y las
+  `advertencias` fijas que manda el servidor. «Ajustar» (permiso `planilla.conceptos.ajustar-afectaciones`, oculto en los de sistema)
+  abre una ventana con seis interruptores y el motivo (10 a 300, con contador); quitar la cuota del IGSS muestra el texto del
+  Reglamento (Acuerdo 1421, art. 4); antes de enviar se confirma con un resumen de lo que pasa a contar o deja de contar y que queda en
+  la bitácora. Al ajustar, solo se reemplaza el concepto de la tarjeta: lo escrito en el formulario no se pierde.
+- **Datos patronales**: formulario de una sola tarjeta. Según el estado de la inscripción pide el número patronal y la fecha de
+  inscripción (inscrita), la fecha de trámite (en trámite) o nada (no inscrita); sin INTECAP pide el motivo. Los avisos de la empresa
+  que manda el servidor (`avisos`) salen arriba, en un recuadro amarillo. Al pasar de inscrita o en trámite a **no inscrita** se pide
+  confirmar, porque desaparece el IGSS laboral de los recibos y hay que recalcular las planillas sin aprobar. Sin el permiso de editar,
+  el formulario queda desactivado y sin botón.
+- **Fiestas locales** (`SeccionDeFiestasLocales`): tarjetas por localidad y nombre; la ventana pide la localidad (selector por nombre
+  con las localidades de Empresas, solo si el usuario tiene `empresas.localidades.ver`; si no, conserva la de la fiesta), el nombre, si
+  se repite cada año (mes y día) o es de una sola fecha, y «solo medio día». El mes se ofrece en orden de calendario, no alfabético.
+- **Pruebas** (`*.prueba.ts`, 41 en Planilla del cliente): edición de conceptos, filtros y orden, edición y prueba de fórmulas,
+  datos patronales, fiestas locales y una prueba de contrato que compara el catálogo de naturalezas del cliente con la matriz de
+  `servidor/.../dominio/naturalezas.ts` (mismas claves, mismo tipo, mismas «solo de sistema»).
+- **Pendiente**:
+  - Un endpoint `GET /planilla/conceptos/naturalezas` que entregue el catálogo (clave, tipo, nombre, si es de sistema) quitaría la
+    copia del cliente; mientras tanto la prueba de contrato avisa si se separan.
+  - La lista de variables y cifras de ley del editor de fórmula también está copiada (`vocabulario-de-formula.ts`); si soporte agrega
+    una clave de parámetro, hay que sumarla ahí (el servidor la acepta igual).
+  - Datos patronales no muestra el aviso «no inscrita con trabajadores activos» más allá del que ya manda el servidor (PL-3 lo afina).
+  - Falta el aviso `localidad_sin_fiesta_local` (lo trae el servidor cuando exista) y el uso del concepto en condiciones (PL-3c).
+  - Probar en el navegador de punta a punta (`pruebas-qa`): editor de fórmula en el celular, el selector agrupado de naturalezas y la
+    ventana de ajuste.
+
+## 26. PL-PUc programado (2026-12-14)
+
+Pantallas de Puestos en `cliente/src/modulos/planilla/` (servicio `puestos.api.ts`; carpetas `puestos/` en `componentes` y `composables`). Se escribieron a mano, como las de Conceptos, porque el servidor ya existía y el formulario es propio; el generador de recursos no cubre «solo cliente».
+
+- **Rutas** (menú Planilla, sección administración): `/planilla/puestos` (lista), `/nuevo`, `/:puestoId` (ficha) y `/:puestoId/editar`.
+- **Lista**: tarjetas por nombre con insignia del tipo de pago, cada cuánto se paga, departamento y (con `montos.ver`) el salario; filtros de texto (nombre o departamento, sin tildes), tipo de pago e inactivos; estados vacíos distintos para «no hay puestos» y «ninguno coincide». Excel (importar y exportar) solo se ofrece con `planilla.montos.ver` además del permiso propio, porque el servidor lo exige y el archivo lleva salarios.
+- **Formulario** (tres tarjetas): datos del puesto (nombre, funciones con contador, departamento si el usuario ve Empresas, actividad —propuesta desde los datos patronales si puede verlos—, clase de trabajo, naturaleza de la labor, destino del costo), cómo se paga (tipo de pago, periodicidad, salario y unidad solo con `montos.ver` y sin destajo, jornada y horas semanales con la parcial) y conceptos por omisión. Clase de trabajo y naturaleza de la labor empiezan sin elegir y son obligatorias (§22.13: el formulario las pide siempre). En un puesto nuevo, al elegir el tipo de pago se pide `GET /propuesta` y se llenan la clase (si la hay) y los conceptos de oficio, conservando valores ya escritos; al editar no se reemplazan los conceptos. La unidad del salario se ajusta al tipo (solo ofrece las que el servidor admite). Los conceptos que suma el usuario salen del catálogo de ingresos activos que no calcula el motor ni son especie (ayuda; el servidor decide); los de sistema (bonificación, séptimo, asueto) se ven de solo lectura con la nota de que la lista exacta se confirma al guardar. Sin `montos.ver` se mandan montos en `null` y el servidor conserva los del puesto.
+- **Ficha**: avisos del servidor (`avisos`, en recuadro ámbar), datos, conceptos por omisión y los de sistema, y «Quiénes lo ocupan» (condiciones vigentes con su salario, y «Ajustada» o «Igual al puesto»; resumen «N personas ocupan este puesto; M con condiciones ajustadas»). Esa tarjeta solo se pide y se muestra con `planilla.puestos.aplicar` (es el permiso de la ruta `condiciones-vigentes`). Acciones: Editar, Inactivar (confirma diciendo que quienes lo ocupan siguen igual), Reactivar y Eliminar (confirma; si lo usa alguna condición el servidor lo rechaza y el mensaje dice que lo inactive).
+- **Selectores**: por nombre, salvo periodicidad, unidad del salario y jornada, que llevan su orden natural.
+- **Pruebas** (`*.prueba.ts`, 21 nuevas): edición de puestos (ida y vuelta, destajo sin salario, coma decimal, sin montos, propuesta, conceptos que se pueden sumar, unidades) y detalles, ocupantes y filtros.
+- **Pendiente**:
+  - «Aplicar a condiciones vigentes» (ventana con las condiciones, fecha, qué llevar y resumen) queda en PL-3c, junto con el enlace de cada ocupante a la ficha del trabajador (hoy es solo texto).
+  - Los departamentos se leen de `/empresas/departamentos` con un tipo propio del servicio de Planilla (los módulos del cliente no se importan entre sí); si Empresas agrega un campo que Planilla necesite, hay que sumarlo.
+  - Un puesto nuevo no ofrece cambiar los conceptos de sistema por unidad (con sueldo por semana el asueto aparece al guardar); un endpoint de propuesta que reciba la unidad lo afinaría.
+  - Probar en el navegador de punta a punta (`pruebas-qa`): el formulario en el celular, el cambio de tipo de pago con la propuesta, y un usuario sin `montos.ver`.
+
 ## 25. PL-7 programado, servidor (2026-12-14)
 
 Recibos en PDF y la planilla del período, con lo decidido al programar (todo lo de negocio es configurable y el valor del
@@ -3396,7 +3520,7 @@ diseño es el predeterminado). Sin migración: no hay tablas nuevas, solo lectur
   `periodo_de_prestacion` a lo largo de toda la cadena de antigüedad; base `max(vigente, Σ ÷ 12)` con sueldo y doceava con
   jornal, destajo y mixto; vacaciones proporcionales menos las gozadas. Los recibos que cruzan el borde de la ventana se
   prorratean por días calendario (P-36). Pruebas con los casos 1 y 2 del diseño (14 pruebas).
-- **Datos** (migraciones `0021_finiquitos` y `0022_proteccion_de_finiquitos`): tabla `computos_de_finiquito` (RLS por empresa,
+- **Datos** (migraciones `0023_finiquitos`, `0024_proteccion_de_finiquitos` y `0025_vacaciones_compensadas_en_la_cadena`): tabla `computos_de_finiquito` (RLS por empresa,
   localidad y grupo; sin `update`), `periodo_de_prestacion` en novedades y líneas, único recibo de finiquito vigente por relación,
   recibo de un solo día, disparador hermano `proteger_relacion_con_finiquito` (`relacion_con_finiquito`) y cuatro funciones
   `security definer` que ven el historial de la persona sin el alcance de localidad y grupo.

@@ -56,6 +56,7 @@ export function solicitudDeCheque(): Valores {
     chequera_id: escenario.chequeraId,
     fecha: '2026-11-24',
     monto: '100.00',
+    monto_en_quetzales: '100.00',
     beneficiario: 'Juan Pérez',
     concepto_id: escenario.conceptoId,
     aprobaciones_requeridas: 1,

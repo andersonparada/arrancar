@@ -1,3 +1,4 @@
+import type { AvisoDeRentaEnEspecie } from '../../dominio/aviso-de-renta-en-especie.js';
 import type { AvisoDeLabor } from '../../dominio/avisos-de-labor.js';
 
 /** Quién mira: sin `costos.ver` no ve dinero; sin `cambiar-tarifa` no fija la tarifa del jornal. */
@@ -122,9 +123,15 @@ export interface CostoDelCicloDto {
   esReversa: boolean;
 }
 
-export interface CostosDelCicloDto {
+/** Lo que da el auxiliar de un ciclo: su costo real y sus filas. */
+export interface CostosDelAuxiliarDto {
   cicloId: string;
   /** Suma de los cargos (sin cosecha, pérdida ni traslado, §3.5), con sus reversas. */
   costoReal: string;
   filas: CostoDelCicloDto[];
+}
+
+/** Los costos de un ciclo con los avisos de lo que todavía no incluye (R-11: la renta en especie sin devengar). */
+export interface CostosDelCicloDto extends CostosDelAuxiliarDto {
+  avisos: AvisoDeRentaEnEspecie[];
 }

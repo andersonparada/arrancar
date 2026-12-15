@@ -10,6 +10,7 @@ import TarjetaDeRegistro from '@/modulos/core/componentes/TarjetaDeRegistro.vue'
 import FiltrosDeLotes from '../componentes/lotes/FiltrosDeLotes.vue';
 import { hoyEnIso } from '../composables/animales/edicion-de-animal';
 import { usarUnidadDePeso } from '../composables/animales/usar-unidad-de-peso';
+import { detallesDeAvanceDelLote } from '../composables/pesos/avance-en-listas';
 import { detallesDeLaTarjeta } from '../composables/lotes/detalles-de-lote';
 import { esPlanDeLevante, metaVencida } from '../composables/lotes/plan-de-levante';
 import { usarListaDeLotes } from '../composables/lotes/usar-lista-de-lotes';
@@ -80,7 +81,7 @@ const insignia = (lote: (typeof registros.value)[number]) => {
       <li v-for="lote in registros" :key="lote.id">
         <TarjetaDeRegistro
           :titulo="lote.nombre"
-          :detalles="detallesDeLaTarjeta(lote, hoy, unidad)"
+          :detalles="[...detallesDeLaTarjeta(lote, hoy, unidad), ...detallesDeAvanceDelLote(lote, unidad)]"
           permiso="ganaderia.lotes.editar"
           :insignia="insignia(lote)"
           :destino="{ name: 'ganaderia.lotes.ficha', params: { loteId: lote.id } }"

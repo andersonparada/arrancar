@@ -2,6 +2,26 @@ import { EventoDominio } from '../../core/compartido/dominio/evento-dominio.js';
 import type { EventosDominio } from '../../core/eventos/bus-eventos.js';
 import '../../core/contratos/cultivos.contratos.js';
 
+export type DatosDeRentaEnEspecie = EventosDominio['cultivos.renta_en_especie_devengada'];
+
+/** Se devengó la renta en especie de un mes (lo escuchará Contabilidad en CU-CT). */
+export class RentaEnEspecieDevengada extends EventoDominio<DatosDeRentaEnEspecie> {
+  readonly nombre = 'cultivos.renta_en_especie_devengada';
+
+  constructor(datos: DatosDeRentaEnEspecie) {
+    super(datos);
+  }
+}
+
+/** Se anuló una renta devengada: compensa a `RentaEnEspecieDevengada`. */
+export class RentaEnEspecieAnulada extends EventoDominio<DatosDeRentaEnEspecie> {
+  readonly nombre = 'cultivos.renta_en_especie_anulada';
+
+  constructor(datos: DatosDeRentaEnEspecie) {
+    super(datos);
+  }
+}
+
 export type DatosDeJornalesDevengados = EventosDominio['cultivos.jornales_devengados'];
 
 /** Una labor devengó jornales (lo escuchará Contabilidad en CU-CT). */
@@ -93,6 +113,26 @@ export class RepartoAnulado extends EventoDominio<DatosDeRepartoRegistrado> {
   readonly nombre = 'cultivos.reparto_anulado';
 
   constructor(datos: DatosDeRepartoRegistrado) {
+    super(datos);
+  }
+}
+
+export type DatosDeDepreciacionCargada = EventosDominio['cultivos.depreciacion_cargada'];
+
+/** La depreciación de un mes de un activo se cargó a un ciclo o a la bolsa (lo escuchará Contabilidad en CU-CT). */
+export class DepreciacionCargada extends EventoDominio<DatosDeDepreciacionCargada> {
+  readonly nombre = 'cultivos.depreciacion_cargada';
+
+  constructor(datos: DatosDeDepreciacionCargada) {
+    super(datos);
+  }
+}
+
+/** Se anuló un cargo por depreciación: compensa a `DepreciacionCargada`. */
+export class CargoDeDepreciacionAnulado extends EventoDominio<DatosDeDepreciacionCargada> {
+  readonly nombre = 'cultivos.cargo_de_depreciacion_anulado';
+
+  constructor(datos: DatosDeDepreciacionCargada) {
     super(datos);
   }
 }

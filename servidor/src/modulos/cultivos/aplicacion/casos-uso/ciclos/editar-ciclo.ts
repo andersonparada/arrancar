@@ -1,5 +1,6 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { Ciclo } from '../../../dominio/ciclo.js';
+import { exigirParcelaDelContrato } from '../../../dominio/reglas-de-renta-en-especie.js';
 import { ParcelaConLabores } from '../../../dominio/errores-de-labores.js';
 import type { ParcelaDeCiclo } from '../../../dominio/parcelas-de-siembra.js';
 import type { CicloDto, SolicitudDeEdicionDeCiclo } from '../../dto/ciclo.dto.js';
@@ -23,6 +24,7 @@ export class EditarCiclo {
    * @throws CicloNoAbierto si está cerrado o anulado.
    * @throws CicloInvalido, ParcelaSinUsoDeCultivo o AreaSembradaMayorQueUtil si no cumple las reglas.
    * @throws ParcelaConLabores si quita una parcela que ya tiene labores.
+   * @throws CicloConRentaEnEspecie si le quita todas las parcelas de un contrato que le devengó renta en especie.
    * @throws CicloConAsociadosAbiertos si es principal y un asociado abierto ya no cabría en sus parcelas o área.
    */
   ejecutar(operador: Operador, entrada: { cicloId: string; solicitud: SolicitudDeEdicionDeCiclo }): Promise<CicloDto> {
@@ -37,7 +39,7 @@ export class EditarCiclo {
       });
       const antes = ciclo.instantanea().parcelas.map((parcela) => parcela.parcelaId);
       ciclo.cambiarDatos({ ...cambios, parcelas });
-      await this.comprobarParcelasQuitadas(entrada.cicloId, { antes, parcelas });
+      await this.comprobarParcelasQuitadas(operador, { cicloId: entrada.cicloId, antes, parcelas });
       await this.comprobar(operador, ciclo, parcelas);
       await repositorio.guardar(ciclo);
       if (anterior.estado === 'en_curso')
@@ -51,15 +53,27 @@ export class EditarCiclo {
     });
   }
 
-  /** Una parcela con labores no sale del ciclo: las labores apuntan a ella. */
+  /** Una parcela con labores no sale del ciclo (las labores apuntan a ella) ni la última del contrato con renta. */
   private async comprobarParcelasQuitadas(
-    cicloId: string,
-    { antes, parcelas }: { antes: string[]; parcelas: ParcelaDeCiclo[] },
+    operador: Operador,
+    { cicloId, antes, parcelas }: { cicloId: string; antes: string[]; parcelas: ParcelaDeCiclo[] },
   ): Promise<void> {
     const quedan = new Set(parcelas.map((parcela) => parcela.parcelaId));
     const quitadas = antes.filter((parcelaId) => !quedan.has(parcelaId));
     const conLabores = await this.dependencias.referencias.parcelasConLabores(cicloId, quitadas);
     if (conLabores.length > 0) throw new ParcelaConLabores();
+    await this.comprobarRentasDelCiclo(operador, { cicloId, parcelas });
+  }
+
+  /** La renta en especie devengada en el ciclo exige que siga ocupando una parcela de su contrato. */
+  private async comprobarRentasDelCiclo(
+    operador: Operador,
+    { cicloId, parcelas }: { cicloId: string; parcelas: ParcelaDeCiclo[] },
+  ): Promise<void> {
+    const { referencias, contratos } = this.dependencias;
+    const quedan = parcelas.map((parcela) => parcela.parcelaId);
+    for (const contratoId of await referencias.contratosConRentaEnCiclo(cicloId))
+      exigirParcelaDelContrato(await contratos.obtener(operador, contratoId), quedan);
   }
 
   private async comprobar(operador: Operador, ciclo: Ciclo, parcelas: ParcelaDeCiclo[]): Promise<void> {

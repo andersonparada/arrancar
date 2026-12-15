@@ -48,6 +48,8 @@ export interface SaldoInicial extends DatosDeSaldoInicial {
   notasPosteriores: NotasPosteriores;
   puedeCorregir: boolean;
   puedeEliminar: boolean;
+  /** Solo al crear o corregir: avisos que no bloquean (corte que no es fin de mes en moneda extranjera). */
+  avisos?: string[];
 }
 
 /** Lo que dejaron las notas posteriores que citan un saldo inicial sin estar enlazadas a él (todo en cero si no hay). */

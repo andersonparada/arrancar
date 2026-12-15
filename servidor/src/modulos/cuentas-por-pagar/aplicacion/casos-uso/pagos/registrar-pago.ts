@@ -21,7 +21,7 @@ import { RevisorDeLaCuentaDelPago } from './revisor-de-la-cuenta-del-pago.js';
 import { ResolutorDeMonedaDelPago } from './resolutor-de-moneda-del-pago.js';
 import { RevisorDelPago } from './revisor-del-pago.js';
 
-type PagoDeLaEvaluacion = Pick<PagoPorEvaluar, 'fecha' | 'beneficiario' | 'montoCentavos'>;
+type PagoDeLaEvaluacion = Pick<PagoPorEvaluar, 'fecha' | 'beneficiario' | 'montoCentavos' | 'montoEnQuetzalesCentavos'>;
 
 /**
  * Paga con cheque, con nota de débito o con tarjeta de crédito a un proveedor, hasta 100 cargos autorizados de una o varias contraseñas vigentes
@@ -98,8 +98,12 @@ export class RegistrarPago {
     await exigirDiferenciasDelPago(topeDeDiferencia, operador, { lineas: previas, diferencias, conversion });
     await this.exigirFechaYCuenta(operador, { pedido, fecha, hoy, previas, fechaDeInicio });
     const beneficiario = await this.beneficiario(pedido.proveedorId, previas);
-    const montoCentavos = plan.moneda.montoPagadoCentavos;
-    await this.exigirOtroAutorizador(operador, { pedido, previas, evaluado: { fecha, beneficiario, montoCentavos } });
+    const { montoPagadoCentavos: montoCentavos, montoEnQuetzalesCentavos } = plan.moneda;
+    await this.exigirOtroAutorizador(operador, {
+      pedido,
+      previas,
+      evaluado: { fecha, beneficiario, montoCentavos, montoEnQuetzalesCentavos },
+    });
     return { previas, fecha, hoy, fechaDeInicio, plan, beneficiario };
   }
 

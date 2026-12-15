@@ -12,6 +12,7 @@ import type { ConversionDelPago } from '../../dominio/moneda-del-pago.js';
 import type { AnulacionEnBancos } from '../../dominio/anulacion-de-pagos.js';
 import type { EfectoFiscal } from '../../dominio/bancarizacion-de-pagos.js';
 import type { PagoConLineas } from '../../dominio/pago-con-lineas.js';
+import type { ComparadoEn } from '../../dominio/tope-de-diferencia.js';
 import type { FormaDePago } from '../../dominio/pagos.js';
 import type { RetencionDelLibro } from '../../dominio/avisos-de-pagos.js';
 import type { LigadoAUnaNota } from './puertos-de-notas-para-ligar.js';
@@ -68,6 +69,8 @@ export interface PagoPorEvaluar {
   cuentaBancariaId?: string;
   beneficiario: string;
   montoCentavos: number;
+  /** Lo que vale el monto en quetzales: el umbral de aprobación de Bancos es en quetzales. */
+  montoEnQuetzalesCentavos?: number;
   fecha: string;
   excluirMovimientoId?: string;
 }
@@ -279,4 +282,6 @@ export interface DatosFiscalesDeLaEmpresa {
 export interface TopeDeDiferenciaDelPago {
   /** El tope de la empresa, en centavos; 0 lo apaga. */
   centavos(contexto: ContextoEmpresa): Promise<number>;
+  /** Contra qué se compara: el equivalente en quetzales (U-1, por omisión) o la diferencia en su moneda. */
+  comparadoEn(contexto: ContextoEmpresa): Promise<ComparadoEn>;
 }

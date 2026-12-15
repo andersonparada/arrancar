@@ -33,6 +33,11 @@ function origenDe(a: typeof asignaciones.$inferSelect) {
     movimientoBancarioId: a.movimientoBancarioId,
     conceptoDeGastoId: a.conceptoDeGastoId,
     conceptoBancarioId: a.conceptoBancarioId,
+    contratoId: a.contratoId,
+    mes: a.mes,
+    cantidad: a.cantidad,
+    articuloId: a.articuloId,
+    valorUnitario: a.valorUnitario,
   };
 }
 

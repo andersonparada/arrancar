@@ -14,6 +14,7 @@ const datos: DatosNota = {
   conceptoId: 'concepto-1',
   interesBruto: null,
   isrRetenido: null,
+  isrConstanciaEnQuetzales: null,
 };
 const nota: Movimiento = {
   id: 'registro-1',
@@ -59,6 +60,14 @@ describe('ventana de notas', () => {
   it('lo que se abre para editar se manda igual si no se cambia nada', () => {
     expect(datosDeNota(edicionDe(nota))).toEqual(datos);
     expect(edicionDe(nota).id).toBe(nota.id);
+  });
+
+  it('el ISR de la constancia en quetzales viaja con la nota y vacío se manda como nulo (U-8)', () => {
+    const conConstancia = { ...nota, isrConstanciaEnQuetzales: '76.00' };
+
+    expect(edicionDe(conConstancia).isrConstanciaEnQuetzales).toBe('76.00');
+    expect(datosDeNota(edicionDe(conConstancia)).isrConstanciaEnQuetzales).toBe('76.00');
+    expect(datosDeNota(edicionDe()).isrConstanciaEnQuetzales).toBeNull();
   });
 
   it('solo manda la confirmación del tipo anterior si se marcó', () => {

@@ -6,6 +6,7 @@ import type {
   LectorDelMetodoInicial,
   LibroDeComprasActivo,
   MesesCerrados,
+  PoliticasDeObra,
 } from '../aplicacion/puertos/entorno-del-kardex.js';
 import type {
   ActivoDeUnaSalida,
@@ -62,6 +63,20 @@ export class LibroDeComprasFijo implements LibroDeComprasActivo {
   }
 }
 
+/** Las políticas de la salida a obra (U-6): la prueba las cambia; por omisión las dos encendidas. */
+export class PoliticasDeObraFijas implements PoliticasDeObra {
+  exigirUso = true;
+  avisarSinDocumento = true;
+
+  async exigeUsoDeLaObra(): Promise<boolean> {
+    return this.exigirUso;
+  }
+
+  async avisaEntradasSinDocumento(): Promise<boolean> {
+    return this.avisarSinDocumento;
+  }
+}
+
 export class TransitoFijo implements LectorDeTransito {
   constructor(public activo = false) {}
 
@@ -110,6 +125,7 @@ interface CostoRecibido {
   documentoDeInventarioId: string;
   fecha: string;
   montoCentavos: number;
+  claseDeCosto?: 'construccion' | 'adquisicion';
 }
 
 /** Las bodegas que están en inventario físico con bloqueo: la prueba dice cuáles. */

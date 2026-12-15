@@ -107,6 +107,17 @@ export class KardexEnMemoria
     this.recalculos.push(recalculo);
   }
 
+  async articulosConEntradasSinDocumento(
+    articuloIds: readonly string[],
+    { desde, hasta }: { desde: string; hasta: string },
+  ): Promise<string[]> {
+    const ids = this.movimientos
+      .filter((m) => m.vigente && articuloIds.includes(m.articuloId) && m.fecha >= desde && m.fecha <= hasta)
+      .filter((m) => this.documentosGuardados.get(m.documentoId)?.clase === 'entrada_manual')
+      .map((m) => m.articuloId);
+    return [...new Set(ids)].sort();
+  }
+
   async articulosConMovimientosDesde(fecha: string): Promise<string[]> {
     const ids = this.movimientos.filter((m) => m.vigente && m.fecha >= fecha).map((m) => m.articuloId);
     return [...new Set(ids)].sort();

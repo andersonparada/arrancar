@@ -42,6 +42,7 @@ export const RESTRICCIONES_DE_PLANILLA: Readonly<Record<string, RestriccionDePri
   'planilla.escala_de_suspension_sin_igss': SOLO_AGREGAR,
   'planilla.asuetos_laborales': SOLO_AGREGAR,
   'planilla.fiestas_locales': null,
+  'planilla.asuetos_de_empresa': null,
   'planilla.datos_patronales': null,
   'planilla.conceptos': null,
   'planilla.conceptos_base': null,

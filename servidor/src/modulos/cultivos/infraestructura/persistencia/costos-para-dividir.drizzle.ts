@@ -1,0 +1,87 @@
+import { and, asc, eq, inArray, isNotNull, max, sql } from 'drizzle-orm';
+import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
+import type { CostosParaDividir } from '../../aplicacion/puertos/divisiones.js';
+import type { CostoDeRubro } from '../../dominio/traslado-de-costos.js';
+import { aplicaciones } from './aplicaciones.tablas.js';
+import { asignaciones } from './asignaciones.tablas.js';
+import { costosDelCiclo, ORIGENES_DE_CARGO } from './costos-del-ciclo.tablas.js';
+import { renglonesDeDivision } from './divisiones-de-ciclo.tablas.js';
+import { labores } from './labores.tablas.js';
+
+/** Lo que la división lee del auxiliar de costos y de lo registrado en un ciclo; la RLS limita empresa y localidad. */
+export class CostosParaDividirDrizzle implements CostosParaDividir {
+  async ultimaFecha(cicloId: string): Promise<string | null> {
+    const [fila] = await transaccionEnCurso()
+      .select({ fecha: max(costosDelCiclo.fecha) })
+      .from(costosDelCiclo)
+      .where(eq(costosDelCiclo.cicloId, cicloId));
+    return fila?.fecha ?? null;
+  }
+
+  async hayCosechas(cicloId: string): Promise<boolean> {
+    const [fila] = await transaccionEnCurso()
+      .select({
+        vigentes: sql<number>`coalesce(sum(case when ${costosDelCiclo.esReversa} then -1 else 1 end), 0)::int`,
+      })
+      .from(costosDelCiclo)
+      .where(and(eq(costosDelCiclo.cicloId, cicloId), eq(costosDelCiclo.origen, 'cosecha')));
+    return (fila?.vigentes ?? 0) > 0;
+  }
+
+  async acumuladoPorRubro(cicloId: string): Promise<CostoDeRubro[]> {
+    const filas = await transaccionEnCurso()
+      .select({ rubroId: costosDelCiclo.rubroId, centavos: sql<string>`sum(round(${costosDelCiclo.monto} * 100))` })
+      .from(costosDelCiclo)
+      .where(
+        and(
+          eq(costosDelCiclo.cicloId, cicloId),
+          inArray(costosDelCiclo.origen, [...ORIGENES_DE_CARGO]),
+          isNotNull(costosDelCiclo.rubroId),
+        ),
+      )
+      .groupBy(costosDelCiclo.rubroId)
+      .orderBy(asc(costosDelCiclo.rubroId));
+    return filas.map((fila) => ({ rubroId: fila.rubroId as string, centavos: Number(fila.centavos) }));
+  }
+
+  async tieneMovimientosPropios(cicloId: string, divisionId: string): Promise<boolean> {
+    return (await this.auxiliarAjeno(cicloId, divisionId)) || (await this.registrosDelCiclo(cicloId));
+  }
+
+  /** Si el auxiliar del ciclo tiene alguna fila que no sea del traslado de esta división. */
+  private async auxiliarAjeno(cicloId: string, divisionId: string): Promise<boolean> {
+    const bd = transaccionEnCurso();
+    const deLaDivision = bd
+      .select({ id: renglonesDeDivision.id })
+      .from(renglonesDeDivision)
+      .where(eq(renglonesDeDivision.divisionId, divisionId));
+    const [fila] = await bd
+      .select({ id: costosDelCiclo.id })
+      .from(costosDelCiclo)
+      .where(
+        and(
+          eq(costosDelCiclo.cicloId, cicloId),
+          sql`not (${costosDelCiclo.origen} = 'traslado_entre_ciclos' and ${costosDelCiclo.origenId} in (${deLaDivision}))`,
+        ),
+      )
+      .limit(1);
+    return fila !== undefined;
+  }
+
+  /** Si el ciclo tiene labores, aplicaciones o asignaciones (aunque estén anuladas). */
+  private async registrosDelCiclo(cicloId: string): Promise<boolean> {
+    const bd = transaccionEnCurso();
+    const [labor] = await bd.select({ id: labores.id }).from(labores).where(eq(labores.cicloId, cicloId)).limit(1);
+    const [aplicacion] = await bd
+      .select({ id: aplicaciones.id })
+      .from(aplicaciones)
+      .where(eq(aplicaciones.cicloId, cicloId))
+      .limit(1);
+    const [asignacion] = await bd
+      .select({ id: asignaciones.id })
+      .from(asignaciones)
+      .where(eq(asignaciones.cicloId, cicloId))
+      .limit(1);
+    return Boolean(labor ?? aplicacion ?? asignacion);
+  }
+}

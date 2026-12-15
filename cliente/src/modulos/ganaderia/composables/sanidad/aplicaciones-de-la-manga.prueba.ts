@@ -20,6 +20,7 @@ const producto: ProductoParaAplicar = {
   diasDeRetiroDeCarne: 28,
   dosisSugerida: '5',
   unidadDeDosis: 'ml',
+  articuloId: null,
 };
 const edicion = conProducto(aplicacionNueva('Juan', '2026-12-01'), producto);
 const animales = [
@@ -58,6 +59,13 @@ describe('manga de sanidad', () => {
     expect(texto).toContain('Ivermectina (5 ml por animal) a 3 animales del lote Levante 1');
     expect(texto).toContain('carne 28 días');
     expect(texto).toContain('todas o ninguna');
+  });
+
+  it('el resumen dice lo que se descuenta de Inventarios, si se descuenta', () => {
+    const descuento = 'Se descontarán 3 frasco de la bodega «Central» de Inventarios.';
+    const texto = resumenParaAplicarALote({ producto, edicion, nombreDelLote: 'L1', descuento }, 3);
+    expect(texto).toContain(descuento);
+    expect(resumenParaAplicarALote({ producto, edicion, nombreDelLote: 'L1' }, 3)).not.toContain('Inventarios');
   });
 
   it('el texto de terminar dice cuántos faltan', () => {

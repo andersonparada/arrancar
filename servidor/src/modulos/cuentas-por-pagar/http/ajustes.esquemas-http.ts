@@ -14,6 +14,7 @@ export const esquemaAjustarSaldo = z.object({
   causa: z.string(),
   motivo: z.string(),
   referencia: z.string().nullable().optional(),
+  confirmarTipoAnterior: z.boolean().optional(),
 });
 
 /** El motivo se valida en el caso de uso (de 1 a 300 caracteres, sin espacios sobrantes). */

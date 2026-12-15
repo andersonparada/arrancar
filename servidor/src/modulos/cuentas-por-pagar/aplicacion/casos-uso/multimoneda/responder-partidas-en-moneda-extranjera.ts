@@ -21,7 +21,8 @@ function porDocumento(hechos: readonly HechoDeLiquidacion[]): Map<string, HechoD
  * Responde `multimoneda.partidas_en_moneda_extranjera`: cada cargo en moneda extranjera (pasivo) y cada nota de crédito con
  * saldo a favor (activo) que tuvo saldo o movimiento en el rango, con su valor original, su saldo en moneda al inicio y al
  * final y sus liquidaciones (pagos, notas, ajustes y apertura). Informa lo guardado, sin calcular el diferencial.
- * Los documentos anulados dentro del rango no se informan (quedan fuera de las partidas al final).
+ * Un documento anulado dentro del rango con saldo pendiente se informa con una liquidación de clase `anulacion` (U-3): lo
+ * que nació y se anuló en el mismo mes no deja rastro.
  */
 export class ResponderPartidasEnMonedaExtranjera {
   constructor(private readonly dependencias: DependenciasDeLasPartidas) {}
@@ -33,7 +34,7 @@ export class ResponderPartidasEnMonedaExtranjera {
     const { consultas, cargaInicial } = this.dependencias;
     const { fechaDeInicio } = await cargaInicial.obtener(operador);
     const rango = { empresaId: operador.empresaId, ...datos, fechaDeInicio };
-    const documentos = await consultas.documentosAlFinal(rango);
+    const documentos = [...(await consultas.documentosAlFinal(rango)), ...(await consultas.anuladosEnElRango(rango))];
     if (documentos.length === 0) return { partidas: [] };
     const saldosAlInicio = await consultas.saldosAlInicio(rango);
     const hechos = porDocumento(await consultas.hechosDeLiquidacion(rango));

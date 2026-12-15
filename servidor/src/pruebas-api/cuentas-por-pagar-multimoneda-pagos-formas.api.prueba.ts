@@ -47,7 +47,7 @@ describe('la diferencia de centavos de un cargo en dólares', () => {
     expect((await ficha(cargo)).saldo).toBe('0.00');
   });
 
-  it('el tope de la diferencia, que es en quetzales, se compara en dólares', async () => {
+  it('el tope de la diferencia, que es en quetzales, se compara con el equivalente en quetzales de lo escrito en dólares', async () => {
     const { proveedor, cargo } = await d.proveedorConCargo();
 
     const respuesta = await pagar(
@@ -58,6 +58,7 @@ describe('la diferencia de centavos de un cargo en dólares', () => {
 
     expect(respuesta.estado).toBe(400);
     expect(respuesta.cuerpo.error.codigo).toBe('diferencia_de_pago_sobre_el_tope');
+    expect(respuesta.cuerpo.error.mensaje).toContain('USD 50.00 = Q375.00 al tipo 7.5; el máximo es Q1.00');
     expect(respuesta.cuerpo.error.mensaje).toContain('USD');
   });
 });
