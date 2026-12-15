@@ -1487,7 +1487,7 @@ Componentes: `CamposDePuesto`, `CamposDeCuadrilla`, `VentanaDeAplicarPuesto` [§
 | PL-6c **(hecho 2026-12-14, §30)** | Planillas (lista, ficha con recibos, avisos y costo), grilla de Novedades, «Asistencia de la cuadrilla» en el celular. Decisiones: aprobar es la confirmación, con resumen, cambios desde la última aprobada y solo los motivos que la planilla pide; las acciones salen según el estado y el permiso; la grilla se marca con un pincel y el teclado; la asistencia es de tarjetas con botones grandes y confirma con resumen | frontend | PL-6, PL-3c | — |
 | **PL-7** | Recibos en PDF y reporte de la planilla. **Servidor hecho (2026-12-14), ver §25; cliente hecho (2026-12-14): pantalla «Planilla del período», PL-7c pendiente de los botones en las fichas** | backend + frontend | PL-6 | — |
 | **PL-8** | `descuentos_programados`, prelación y límites en el motor con la base y la combinación configurables (C12), anticipos (con pago) | backend | PL-6, PL-9 para el anticipo | **revisión de un abogado laboralista** (P-14) |
-| **PL-9** [hecho 2026-12-14, servidor: §27 a §27.2; decisión del representante programada en §27.3; pendiente: clave de idempotencia en calcular y aprobar, destino del faltante (PL-CT), pantallas y ayuda (PL-9c), tarea aparte de Cuentas por pagar (O2) y revisión de `seguridad` de las funciones `security definer` 0024 y 0025] | `pagos`, `pagos_de_recibos` (con `constancia` [§22]), `retiros_de_efectivo`; transferencia, cheques, retiro con reparto, entrega del custodio (firma o huella) y liquidación, sin banco; montos del servidor y disparadores (S16); `evaluar_aprobacion`; avisos de cuenta reciente o repetida (S1) y de bancarización por recibo (C8); eventos de pago; aviso de Bancos | backend | PL-6, PL-0b | P-4, P-5; revisión de `seguridad` del paso |
+| **PL-9** [hecho 2026-12-14, servidor: §27 a §27.2; decisión del representante programada en §27.3; pendiente: clave de idempotencia en calcular y aprobar, destino del faltante (PL-CT), pantallas y ayuda (PL-9c), tarea aparte de Cuentas por pagar (O2), ayuda de usuario sobre entregas (O1), nombre legal del DPI y arqueo por muestreo (fase 2) y revisión de `seguridad` de las funciones `security definer` 0024 y 0025] | `pagos`, `pagos_de_recibos` (con `constancia` [§22]), `retiros_de_efectivo`; transferencia, cheques, retiro con reparto, entrega del custodio (firma o huella) y liquidación, sin banco; montos del servidor y disparadores (S16); `evaluar_aprobacion`; avisos de cuenta reciente o repetida (S1) y de bancarización por recibo (C8); eventos de pago; aviso de Bancos | backend | PL-6, PL-0b | P-4, P-5; revisión de `seguridad` del paso |
 | PL-9c | Pagos y retiros; «Recibos para firmar» en el celular | frontend | PL-9, PL-6c | — |
 | PL-8c | Descuentos en la ficha del trabajador | frontend | PL-8, PL-3c | — |
 | **PL-10** | `declaraciones_de_igss`: preparar (solo recibos con `cotiza_igss` [§22]), presentar, pagar; bloqueo del mes; aviso del día 15; pago y aviso del ISR retenido (C9) | backend | PL-6, PL-9 | — |
@@ -3593,7 +3593,7 @@ y el alcance de localidad y grupo del recibo; casos de uso de pagos y retiros; r
   `planilla.pagos.anular` (`faltante_sin_permiso`) y que quien liquida no sea el custodio (`custodio_no_liquida_faltante`).
   Liquidar devolviendo todo el sobrante no cambia: el custodio puede hacerlo. Es la opción (a) y (b) de la revisión, sin
   depender de que Bancos pida aprobación.
-- **Respuesta del representante del usuario**: pendiente. El paso se programó en un entorno sin acceso a ese agente. Quedan por
+- **Respuesta del representante del usuario**: ya llegó, en §27.3 (queda en pie lo que sigue como historia). El paso se programó en un entorno sin acceso a ese agente. Quedan por
   confirmar con él antes de unir: (1) «quien aprobó no paga» (`quien_aprobo_no_paga`) cuando Bancos tiene aprobaciones
   activas, aun si el dueño de una finca pequeña aprueba y paga; (2) que **abrir un retiro no tenga doble control** (hoy
   no lo tiene: el control va al repartir y al liquidar con faltante); (3) que el custodio no pueda liquidar con faltante, lo
@@ -3615,51 +3615,58 @@ y el alcance de localidad y grupo del recibo; casos de uso de pagos y retiros; r
 
 ### 27.3 PL-9: decisión del representante y su programación (2026-12-14)
 
-**Respuesta del representante del usuario (2026-12-14), PL-9: pagos y retiros de efectivo**
+**Respuesta del representante del usuario (2026-12-14), PL-9: pagos y retiros de efectivo (confirmación)**
 
-*Resumen del dictamen de seguridad (2026-12-14)*
+*Resumen del dictamen de seguridad*
 
 Dos hallazgos de gravedad media:
-- **H1.** Quien abre un retiro con nota de débito puede sacar el efectivo en ventanilla y luego liquidarlo con faltante. La regla actual solo excluye al custodio, así que una sola persona puede quedarse con el dinero.
-- **H2.** El cheque del retiro puede salir a nombre de un texto libre distinto del usuario custodio. Eso anula el control S14.
+- **H1.** Quien abre un retiro por nota de débito puede sacar el efectivo y después liquidarlo con faltante, porque la regla solo excluía al custodio.
+- **H2.** El cheque del retiro podía salir a nombre de un texto libre distinto del usuario custodio, lo que anula el control S14.
 
-Además, el dictamen propone:
+Lo que propone el dictamen:
 - dejar `quien_aprobo_no_paga` atado a Bancos (Q-A3), con un aviso cuando Bancos no tenga aprobaciones;
-- poner un tope al retiro en lugar de un flujo de aprobación nuevo (ASVS 5.0 §2.3.2);
-- volver configurable la separación de funciones del faltante y la anulación, con `bloquear` como predeterminado.
+- poner un tope al retiro en vez de crear un flujo de aprobación (ASVS 5.0 §2.3.2);
+- volver configurable la separación de funciones del faltante y de la anulación, con `bloquear` por omisión.
 
-Hecho clave: las aprobaciones de Bancos vienen apagadas y Bancos no deja que alguien apruebe lo suyo. Por eso, nada que dependa de `evaluar_aprobacion` le pega a una empresa de una sola persona.
+Observaciones:
+- **O1.** Las entregas solo las atestigua el custodio.
+- **O2.** Cuentas por pagar tiene el mismo hueco.
 
-*Decisión (decidida, sin escalar)*
+Hecho clave: las aprobaciones de Bancos vienen apagadas y Bancos no deja autoaprobar. Por eso nada que dependa de `evaluar_aprobacion` afecta a una empresa de una sola persona.
 
-1. **«Quien aprobó no paga» (`quien_aprobo_no_paga`)**
-   - Se queda como está: fijo y activo solo si `bancos.evaluar_aprobacion` responde que aplica. No lleva variable propia de Planilla.
-   - Se agrega un aviso que no bloquea cuando no aplica: «Usted aprobó esta planilla y también la paga». Sale al transferir, al emitir cheques y al repartir, y deja entrada en la auditoría.
-   - Por qué: Q-A3 = (a) decidió que la separación se enciende sola con la aprobación de Bancos, sin variable por módulo. El dueño de una finca pequeña que aprueba y paga no puede tener encendidas las aprobaciones de Bancos, porque necesitaría otra persona; así que no lo frena.
+*Decisión (decidida, sin escalar; confirma §27.3)*
+
+1. **`quien_aprobo_no_paga`**
+   - Queda fija y activa solo cuando `bancos.evaluar_aprobacion` responde que aplica. No tiene variable propia de Planilla.
+   - Cuando no aplica, sale el aviso `aprobo_y_paga` («Usted aprobó esta planilla y también la paga»). No bloquea y queda en la auditoría.
+   - Por qué: Q-A3 = (a).
+
 2. **Abrir un retiro**
-   - No se crea un flujo de aprobación nuevo. Sería la «solicitud de origen» que Q-A6 dejó para más adelante.
-   - **Tope del retiro.** Nueva variable `planilla.retiros.tope`, con niveles empresa e instalación y `auditada: true`:
-     - `por_pagar` (predeterminado): lo retirado no pasa de los netos de los recibos aprobados y pendientes de pago, menos lo que aún no se ha repartido en otros retiros abiertos. Se calcula con los recibos bloqueados. Cuando PL-8 pague anticipos por retiro, el tope los cuenta.
-     - `sin_tope`: para la empresa que saca el efectivo antes de aprobar.
-   - En la práctica, en la finca se aprueba la planilla y después se va al banco. El tope hace que la aprobación respalde el retiro.
-   - **Al abrir** también se llama a `evaluar_aprobacion`. Si responde que aplica, ese retiro queda con la separación de funciones en `bloquear`, sin importar la variable del punto 3 (como en Caja chica).
-3. **Custodio y faltante o anulación.** Nueva variable `planilla.retiros.separacion_de_funciones`, con valores `bloquear` o `avisar`, niveles empresa e instalación, `auditada: true` (cambiarla pide motivo y queda en la auditoría permanente de `planilla.configuracion`).
-   - **Con `bloquear` (predeterminado):**
-     - Liquidar con faltante exige `planilla.pagos.anular`. Quien liquida no puede ser el custodio, y si el retiro se abrió con nota de débito, tampoco quien lo abrió (`creado_por`; código nuevo `quien_abrio_no_liquida_faltante`, 422).
-     - Anular el retiro excluye a las mismas personas.
-     - Si el retiro se abrió con cheque, quien lo abrió sí puede liquidar con faltante y anular, porque no pudo cobrar el cheque. Así funciona el caso de dos personas («A abre, B cobra, A revisa») sin exigir una tercera.
-   - **Con `avisar`:** se permite. Sale el aviso «Usted es el custodio (o abrió) este retiro», el motivo es obligatorio y queda auditoría permanente. El aviso de PL-9c cubre liquidar y anular.
-   - **Liquidar devolviendo todo el sobrante** no cambia: el custodio lo puede hacer siempre. Así, la persona que trabaja sola y abrió un retiro por error lo cierra depositando, sin tener que anularlo.
-   - Por qué `bloquear` por omisión, aunque Caja chica y Cuentas por pagar (CP4-E-h/E-8) usen aviso: el dueño quiere bloqueos donde se pierde dinero. Un faltante da el dinero por perdido sin vuelta atrás, pasa pocas veces y un retiro de planilla mueve mucho más que un fondo de caja chica. Para la empresa de una sola persona el costo es cambiar la variable una vez, con motivo, y el cambio queda registrado.
-4. **A nombre de quién sale el cheque del retiro (H2): regla fija, no configurable**
-   - El beneficiario del cheque es siempre el nombre (nombres y apellidos) del usuario custodio. Se quita el texto libre `custodio` como beneficiario: si llega distinto, se rechaza.
-   - Por qué es fijo: es la integridad del documento y del control S14, y el diseño ya decía «a nombre del pagador» (§ formas de pago). El nombre legal según el DPI, si hace falta, va como dato de la ficha del usuario: lo cambia solo quien administra usuarios y queda auditado (fase 2).
-5. **Entregas del retiro (O1)**
-   - El control es la hoja firmada «Recibos para firmar» (PL-9c) y el reclamo del trabajador. Se explica en la ayuda.
-   - El arqueo o confirmación por muestreo hecho por otra persona queda para la fase 2.
-6. **Cuentas por pagar (O2)**
-   - Se abre una tarea aparte para cerrar allí el beneficiario en texto libre y la falta de separación en el faltante.
-   - Pasar CP de aviso a bloqueo cambiaría la decisión CP4-E-h/E-8 del dueño, así que esa parte se le consulta a él cuando se revise ese módulo. Lo de Planilla no espera por eso.
+   - No hay flujo de aprobación nuevo: sería la «solicitud de origen» que Q-A6 dejó para más adelante.
+   - Variable `planilla.retiros.tope` (empresa e instalación, `auditada: true`):
+     - `por_pagar` (predeterminado): lo retirado no pasa de los netos aprobados y pendientes, menos lo que falta repartir en otros retiros abiertos. Se calcula con los recibos bloqueados y cuenta los anticipos de PL-8.
+     - `sin_tope`: para la finca que paga el jornal del día antes de aprobar la planilla.
+   - Si `evaluar_aprobacion` aplica al retiro, ese retiro queda en `bloquear`.
+
+3. **`planilla.retiros.separacion_de_funciones`** (`bloquear` o `avisar`; empresa e instalación; `auditada: true`)
+   - **`bloquear` (predeterminado)**, para liquidar con faltante y para anular:
+     - se exige `planilla.pagos.anular`;
+     - no puede hacerlo el custodio;
+     - con nota de débito, tampoco quien abrió el retiro (`quien_abrio_no_liquida_faltante` o `quien_abrio_no_anula_retiro`, 422);
+     - con cheque, quien lo abrió sí puede, porque no pudo cobrarlo. Así funciona «A abre, B cobra, A revisa» sin necesitar una tercera persona.
+   - **`avisar`**: se permite con aviso, motivo obligatorio y auditoría permanente.
+   - Liquidar devolviendo todo el sobrante siempre lo puede hacer el custodio.
+   - La empresa de una sola persona cambia la variable a `avisar` una vez, con motivo.
+   - Por qué `bloquear` por omisión, aunque Caja chica y CP usan aviso: el dueño quiere bloqueos donde se pierde dinero. Un faltante es definitivo, pasa pocas veces y un retiro de planilla mueve montos grandes.
+
+4. **Beneficiario del cheque (H2), regla fija**
+   - El cheque sale siempre a nombre (nombres y apellidos) del usuario custodio; un texto distinto se rechaza (`custodio_invalido`).
+   - Es fija porque protege la integridad del documento y del control S14.
+   - El nombre legal según el DPI, como dato auditado de la ficha del usuario, va en la fase 2.
+
+5. **O1:** el control es la hoja «Recibos para firmar» (PL-9c) más el reclamo del trabajador, y se explica en la ayuda. El arqueo por muestreo hecho por otra persona va en la fase 2.
+
+6. **O2:** se abre una tarea aparte en Cuentas por pagar. Pasar allí del aviso al bloqueo cambiaría la decisión CP4-E-h/E-8 del dueño, así que esa parte se le consulta a él cuando se revise ese módulo. Planilla no espera por eso.
 
 **Programado (servidor):**
 - Variables `planilla.retiros.tope` y `planilla.retiros.separacion_de_funciones` (`configuracion-de-pagos.ts`); `planilla.configuracion` ya era de auditoría permanente.
