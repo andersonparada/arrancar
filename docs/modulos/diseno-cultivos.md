@@ -2684,8 +2684,8 @@ tabla de §16 no citaba número).
   (hoy inalcanzable porque anular exige el ciclo nuevo abierto y no hay `ReabrirCiclo`). `tieneMovimientosPropios` cuenta las filas de
   los ajustes como de la división.
 - **Evento** `cultivos.ajuste_de_division_a_variacion` (`AtenderRecalculoDeInsumos`, `cicloId` = origen, con `cicloNuevoId`,
-  `tipoDeInventario` y `montoCentavos` con signo). Partida propuesta para CU-CT: Debe `variacion_de_produccion_agricola`, Haber
-  `cultivos_en_proceso`; **falta la validación del contador (CU-6e-P6)**.
+  `tipoDeInventario` y `montoCentavos` con signo). Partida validada por el contador (CU-6e-P6): Debe `variacion_de_produccion_agricola`, Haber en proceso
+  del ciclo que cede (`cultivos_en_proceso` o `plantaciones_en_formacion`); el evento también lleva los datos del ciclo nuevo.
 - **Lectura**: `GET /cultivos/ciclos/:id/costos` suma a cada fila `traslado_entre_ciclos` el objeto `traslado` (`divisionId`, `tipo`
   `division` | `ajuste`, `otroCicloId`, `otroCicloNombre`, `causa`) y a toda fila `fechaDelHecho`; `GET /cultivos/divisiones[/:id]`
   suma `politicaDeCostoTardio` y `ajustes` (fecha, hecho, causa, tratamiento, monto y renglones). La leyenda la arma la pantalla.
