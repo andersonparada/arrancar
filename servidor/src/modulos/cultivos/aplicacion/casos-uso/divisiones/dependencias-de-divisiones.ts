@@ -2,7 +2,12 @@ import type { Auditoria } from '../../../../core/compartido/aplicacion/auditoria
 import type { Reloj } from '../../../../core/compartido/aplicacion/reloj.js';
 import type { UnidadDeTrabajo } from '../../../../core/compartido/aplicacion/unidad-de-trabajo.js';
 import type { ConversorDeSuperficies } from '../../conversor-de-superficies.js';
-import type { ConsultasDeDivisiones, CostosParaDividir, RepositorioDeDivisiones } from '../../puertos/divisiones.js';
+import type {
+  ConfiguracionDeDivisiones,
+  ConsultasDeDivisiones,
+  CostosParaDividir,
+  RepositorioDeDivisiones,
+} from '../../puertos/divisiones.js';
 import type { RepositorioDePresupuesto } from '../../puertos/presupuesto.js';
 import type { AuxiliarDeCostos, FechaDeInicioDeLaEmpresa } from '../../puertos/labores.js';
 import type { ConsultasCiclos, RepositorioCiclos } from '../../puertos/repositorio-ciclos.js';
@@ -25,4 +30,5 @@ export interface DependenciasDeDivisiones {
   costos: CostosParaDividir;
   presupuesto: RepositorioDePresupuesto;
   fechaDeInicio: FechaDeInicioDeLaEmpresa;
+  configuracion: ConfiguracionDeDivisiones;
 }

@@ -1,7 +1,11 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { Planilla } from '../../../dominio/planilla.js';
 import { PlanillaAnulada } from '../../../dominio/eventos-de-planilla.js';
-import { OrdinariaConComplementariaPendiente, PlanillaInvalida } from '../../../dominio/errores-de-planilla.js';
+import {
+  OrdinariaConComplementariaPendiente,
+  PlanillaConPagos,
+  PlanillaInvalida,
+} from '../../../dominio/errores-de-planilla.js';
 import { esFechaIso } from '../../../dominio/fecha-iso.js';
 import { motivoValido } from '../../../dominio/motivos-de-planilla.js';
 import { proyectarMontosDePlanilla, type PlanillaDto, type VistaDeMontos } from '../../dto/planilla.dto.js';
@@ -37,6 +41,7 @@ export class AnularPlanilla {
       if (!esFechaIso(fecha)) throw new PlanillaInvalida('La fecha de anulación debe ser AAAA-MM-DD.');
       planilla.anular({ usuarioId: operador.usuarioId, en: new Date() }, { fecha, motivo });
       await exigirAlcanceCompleto(this.dependencias.aprobacion, datos.planillaId);
+      if (await this.dependencias.aprobacion.tienePagosVigentes(datos.planillaId)) throw new PlanillaConPagos();
       await this.exigirPeriodo(operador, fecha);
       await planillas.guardar(planilla);
       await recibos.invalidar(datos.planillaId);

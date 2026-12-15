@@ -162,6 +162,62 @@
       "when": 1797278432767,
       "tag": "0022_auditoria_permanente_de_asuetos_de_empresa",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1797293459376,
+      "tag": "0023_pagos_y_retiros",
+      "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1797293464701,
+      "tag": "0024_proteccion_de_pagos",
+      "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1797293466376,
+      "tag": "0025_alcance_completo_de_pagos",
+      "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1797348418716,
+      "tag": "0026_destino_del_faltante",
+      "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1797361717933,
+      "tag": "0027_saldos_iniciales",
+      "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1797361728104,
+      "tag": "0028_funciones_de_saldos_iniciales",
+      "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1797361729095,
+      "tag": "0029_funciones_de_coherencia_de_la_carga",
+      "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1797361730084,
+      "tag": "0030_saldos_con_relacion_fuera_del_corte",
+      "breakpoints": true
     }
   ]
 }

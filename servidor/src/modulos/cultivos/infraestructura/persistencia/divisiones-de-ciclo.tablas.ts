@@ -33,6 +33,8 @@ const columnas = {
   areaTrasladadaM2: numeric({ precision: 14, scale: 2 }).notNull(),
   areaDelOrigenM2: numeric({ precision: 14, scale: 2 }).notNull(),
   monto: numeric({ precision: 14, scale: 2 }).notNull(),
+  /** Cómo se trata un costo que llega tarde: se fija al dividir y no cambia (CU-6e). */
+  politicaDeCostoTardio: text().$type<'repartir' | 'al_origen'>().notNull().default('repartir'),
   estado: text().$type<'vigente' | 'anulada'>().notNull().default('vigente'),
   fechaDeAnulacion: date(),
   anuladoEn: timestamp({ withTimezone: true }),
@@ -52,6 +54,7 @@ const reglas = (t: Columnas) => [
     sql`${t.areaTrasladadaM2} > 0 and ${t.areaTrasladadaM2} < ${t.areaDelOrigenM2}`,
   ),
   check('divisiones_de_ciclo_monto_valido', sql`${t.monto} >= 0`),
+  check('divisiones_de_ciclo_politica_valida', sql`${t.politicaDeCostoTardio} in ('repartir', 'al_origen')`),
   ...restriccionesDeAnulacion('divisiones_de_ciclo', t, 'anulada'),
   fechaDeAnulacionPosterior('divisiones_de_ciclo', t),
 ];

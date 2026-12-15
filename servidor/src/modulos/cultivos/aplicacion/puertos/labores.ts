@@ -64,6 +64,8 @@ export interface FilaNuevaDelAuxiliar {
   cicloId: string;
   localidadId: string;
   fecha: string;
+  /** La fecha del hecho que causa la fila; si falta, el auxiliar la deduce (la de la fila, o la de su original en una reversa). */
+  fechaDelHecho?: string;
   rubroId: string | null;
   origen: string;
   origenId: string;

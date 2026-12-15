@@ -34,6 +34,7 @@ export interface AccionesDeLaPlanilla {
   complementaria: boolean;
   ajustarLineas: boolean;
   capturarNovedades: boolean;
+  pagar: boolean;
 }
 
 export function accionesDeLaPlanilla(planilla: Pick<Planilla, 'estado' | 'tipo'>): AccionesDeLaPlanilla {
@@ -48,6 +49,7 @@ export function accionesDeLaPlanilla(planilla: Pick<Planilla, 'estado' | 'tipo'>
     complementaria: (estado === 'aprobada' || estado === 'pagada') && planilla.tipo === 'ordinaria',
     ajustarLineas: estado === 'calculada',
     capturarNovedades: estado === 'borrador',
+    pagar: estado === 'aprobada',
   };
 }
 

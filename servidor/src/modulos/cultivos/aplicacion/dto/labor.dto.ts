@@ -110,10 +110,30 @@ export interface CamposRecientesDto {
   bodegas: Array<{ id: string; nombre: string }>;
 }
 
+/**
+ * De dónde viene una fila `traslado_entre_ciclos` de la hoja de costo (§22.3, CU-6e): la división o el ajuste de ella, el
+ * otro ciclo y, en un ajuste, el hecho que lo causó. La pantalla arma la leyenda («Traslado al ciclo X», «Ajuste de la
+ * división con el ciclo X por <hecho> del <fecha>»).
+ */
+export interface TrasladoDelCicloDto {
+  divisionId: string;
+  tipo: 'division' | 'ajuste';
+  /**
+   * El renglón mueve un centavo en un rubro que el hecho no tocó, por el redondeo acumulado (CU-6e-P5). La hoja de costo lo
+   * muestra como «Ajuste de redondeo de la división con el ciclo X».
+   */
+  esDeRedondeo: boolean;
+  otroCicloId: string;
+  otroCicloNombre: string;
+  causa: { origen: string; fechaDelHecho: string } | null;
+}
+
 /** Una fila del auxiliar de costos de un ciclo. */
 export interface CostoDelCicloDto {
   id: string;
   fecha: string;
+  /** La fecha del hecho que causa la fila (en una reversa, la de su original). */
+  fechaDelHecho: string;
   origen: string;
   origenId: string;
   rubroId: string | null;
@@ -121,6 +141,8 @@ export interface CostoDelCicloDto {
   parcelaId: string | null;
   monto: string;
   esReversa: boolean;
+  /** Solo en las filas `traslado_entre_ciclos`. */
+  traslado: TrasladoDelCicloDto | null;
 }
 
 /** Lo que da el auxiliar de un ciclo: su costo real y sus filas. */

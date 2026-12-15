@@ -1,6 +1,8 @@
 import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import { usarCarga } from '@/modulos/core/composables/usar-carga';
 import { apiNovedades, type Novedad } from '../../servicios/novedades.api';
+import { apiPagos } from '../../servicios/pagos.api';
+import type { Pago } from '../../servicios/pagos.tipos';
 import { apiPlanillas, type FichaDeAprobacion, type Planilla, type Recibo } from '../../servicios/planillas.api';
 
 /** Todo lo que muestra la ficha de una planilla. */
@@ -9,6 +11,8 @@ export interface DatosDeLaFicha {
   recibos: Recibo[];
   cambios: FichaDeAprobacion | null;
   novedades: Novedad[];
+  /** Los pagos de la planilla; `null` si quien mira no puede verlos. */
+  pagos: Pago[] | null;
 }
 
 /** La ficha de cambios solo tiene sentido mientras la planilla espera o ya tuvo aprobación. */
@@ -16,21 +20,26 @@ const conFichaDeCambios = (planilla: Planilla): boolean =>
   planilla.estado === 'calculada' || planilla.estado === 'aprobada';
 
 /** Trae la planilla con sus recibos, sus cambios y sus novedades; estos dos últimos pueden faltar sin romper la ficha. */
-async function traerLaFicha(planillaId: string, puedeVerNovedades: boolean): Promise<DatosDeLaFicha> {
+async function traerLaFicha(
+  planillaId: string,
+  puede: { novedades: boolean; pagos: boolean },
+): Promise<DatosDeLaFicha> {
   const planilla = await apiPlanillas.obtener(planillaId);
-  const [recibos, cambios, novedades] = await Promise.all([
+  const [recibos, cambios, novedades, pagos] = await Promise.all([
     apiPlanillas.recibos(planillaId),
     conFichaDeCambios(planilla) ? apiPlanillas.cambios(planillaId).catch(() => null) : null,
-    puedeVerNovedades ? apiNovedades.deLaPlanilla(planillaId).catch(() => []) : [],
+    puede.novedades ? apiNovedades.deLaPlanilla(planillaId).catch(() => []) : [],
+    puede.pagos ? apiPagos.listar({ planillaId }).catch(() => null) : null,
   ]);
-  return { planilla, recibos, cambios, novedades };
+  return { planilla, recibos, cambios, novedades, pagos };
 }
 
 /** La ficha de una planilla, que se vuelve a traer entera después de cada acción. */
 export function usarCargaDeLaPlanilla(planillaId: string) {
-  const puedeVerNovedades = usarSesion().puede('planilla.novedades.ver');
+  const sesion = usarSesion();
+  const puede = { novedades: sesion.puede('planilla.novedades.ver'), pagos: sesion.puede('planilla.pagos.ver') };
   const carga = usarCarga<DatosDeLaFicha | null>(
-    () => traerLaFicha(planillaId, puedeVerNovedades),
+    () => traerLaFicha(planillaId, puede),
     null,
     'No se pudo cargar la planilla.',
   );

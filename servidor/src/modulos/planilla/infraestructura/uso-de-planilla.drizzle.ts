@@ -2,6 +2,7 @@ import { and, eq, gt, gte, inArray, lte } from 'drizzle-orm';
 import { transaccionEnCurso } from '../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type { UsoDePlanilla } from '../aplicacion/puertos/puertos-de-la-ficha.js';
 import { planillas } from './persistencia/planillas.tablas.js';
+import { saldosIniciales } from './persistencia/saldos-iniciales.tablas.js';
 import { recibos } from './persistencia/recibos.tablas.js';
 
 /**
@@ -14,6 +15,15 @@ export class UsoDePlanillaDrizzle implements UsoDePlanilla {
       .select({ id: recibos.id })
       .from(recibos)
       .where(eq(recibos.trabajadorId, trabajadorId))
+      .limit(1);
+    return filas.length > 0;
+  }
+
+  async trabajadorConSaldoInicial(trabajadorId: string): Promise<boolean> {
+    const filas = await transaccionEnCurso()
+      .select({ id: saldosIniciales.id })
+      .from(saldosIniciales)
+      .where(eq(saldosIniciales.trabajadorId, trabajadorId))
       .limit(1);
     return filas.length > 0;
   }
