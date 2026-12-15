@@ -92,6 +92,7 @@ describe('Excel de productos de los cultivos', () => {
     Cultivo: cultivo.nombre,
     Artículo: nombreDelArticulo,
     Papel: 'Principal',
+    'Precio de referencia': '10',
     'Cuenta en la producción': 'Sí',
     ...cambios,
   });

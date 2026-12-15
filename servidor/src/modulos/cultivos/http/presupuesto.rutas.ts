@@ -25,14 +25,14 @@ export type IntercambioDePresupuesto = (
 const etiquetas = ['Cultivos'];
 const RUTA = '/cultivos/ciclos/:cicloId/presupuesto';
 const TIPO_EXCEL = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
-const esquemaDeImportacion = z.object({ ensayo: z.enum(['true', 'false']).default('true') });
+export const esquemaDeImportacion = z.object({ ensayo: z.enum(['true', 'false']).default('true') });
 
 const conCiclo = { tags: etiquetas, params: esquemaParamsCiclo };
 
 /** El presupuesto es dinero: cada ruta exige el permiso del ciclo y además `costos.ver` (§10.1). */
 const permisos = (permiso: string) => [proteger({ permiso }), proteger({ permiso: 'cultivos.costos.ver' })];
 
-function enviarExcel(respuesta: FastifyReply, nombre: string, contenido: Buffer) {
+export function enviarExcel(respuesta: FastifyReply, nombre: string, contenido: Buffer) {
   return respuesta
     .header('Content-Type', TIPO_EXCEL)
     .header('Content-Disposition', `attachment; filename="${nombre}.xlsx"`)

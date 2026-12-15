@@ -8,7 +8,9 @@ import { avisoDeUnidadDistinta, revisarArticuloDeRenta } from '../../../dominio/
 import { exigirContratoDeRenta, exigirDentroDeLoPactado } from '../../../dominio/reglas-de-renta-en-especie.js';
 import {
   avisoDePorcentajeSobreLoEsperado,
+  cosechadoEnLasParcelasDelContrato,
   exigirCicloYUnaVezPorCiclo,
+  exigirPorcentajeDentroDeLaCosecha,
   revisarTopeDeRentaPorCosecha,
 } from '../../../dominio/reglas-de-renta-por-cosecha.js';
 import {
@@ -50,8 +52,9 @@ export class RevisorDeRentaEnEspecie {
     exigirContratoDeRenta(contrato, { mes, destino: { localidadId, parcelasDelCiclo } });
     await this.exigirSinDevengar({ contrato, renta });
     const rentas = await repositorio.rentasDelContrato(contrato.contratoId);
-    exigirCicloYUnaVezPorCiclo(contrato, { politica, rentas, cicloId: solicitud.cicloId });
-    const destino = ciclo ? await this.cicloDeRenta(ciclo) : null;
+    const destino = ciclo ? await this.cicloDeRenta({ ciclo, contrato, articuloId: solicitud.articuloId }) : null;
+    const conCosecha = destino?.cosechado !== undefined && destino.cosechado !== null;
+    exigirCicloYUnaVezPorCiclo(contrato, { politica, rentas, cicloId: solicitud.cicloId, conCosecha });
     return [
       ...this.avisosDeVida(destino, renta),
       ...this.avisosDeTopes({ contrato, rentas, destino, renta }),
@@ -71,8 +74,14 @@ export class RevisorDeRentaEnEspecie {
     exigirDentroDeLoPactado(contrato, { yaDevengada, cantidad: solicitud.cantidad });
   }
 
-  private async cicloDeRenta(ciclo: Ciclo): Promise<CicloDeRenta> {
-    const propiedades = ciclo.instantanea();
+  private async cicloDeRenta(entrada: {
+    ciclo: Ciclo;
+    contrato: ContratoDeRenta;
+    articuloId: string;
+  }): Promise<CicloDeRenta> {
+    const { contrato, articuloId } = entrada;
+    const propiedades = entrada.ciclo.instantanea();
+    const cosechado = await this.dependencias.cosechado.delArticulo({ cicloId: propiedades.id.valor, articuloId });
     const { fechaDeSiembra, fechaDeSiembraPlaneada, fechaDeCierre, fechaDeCosechaEsperada } = propiedades;
     return {
       cicloId: propiedades.id.valor,
@@ -82,6 +91,7 @@ export class RevisorDeRentaEnEspecie {
       cierre: fechaDeCierre,
       primerCosto: await this.dependencias.auxiliar.primerCostoVigente(propiedades.id.valor),
       produccionEsperada: propiedades.produccionEsperada,
+      cosechado: cosechadoEnLasParcelasDelContrato(cosechado, { contrato, parcelas: propiedades.parcelas }),
     };
   }
 
@@ -102,6 +112,7 @@ export class RevisorDeRentaEnEspecie {
     const { contrato, rentas, destino, renta } = entrada;
     if (destino === null) return [];
     const { cantidad } = renta.solicitud;
+    exigirPorcentajeDentroDeLaCosecha(contrato, { politica: renta.politica, rentas, ciclo: destino, cantidad });
     return [
       ...revisarTopeDeRentaPorCosecha(contrato, { politica: renta.politica, rentas, ciclo: destino, cantidad }),
       ...avisoDePorcentajeSobreLoEsperado(contrato, { rentas, ciclo: destino, cantidad }),

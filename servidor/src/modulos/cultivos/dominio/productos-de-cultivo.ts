@@ -7,6 +7,14 @@ import {
 
 export type PapelDeProducto = 'principal' | 'coproducto' | 'subproducto';
 
+/**
+ * Una calidad es un coproducto que cuenta en la producción (§22.4): se suma con el principal, comparte su unidad y su
+ * cantidad entra en la producción esperada del ciclo; no lleva producción esperada propia ni cuenta en equivalentes.
+ */
+export function esCalidad(producto: { papel: PapelDeProducto; cuentaEnProduccion: boolean }): boolean {
+  return producto.papel === 'coproducto' && producto.cuentaEnProduccion;
+}
+
 /** Lo que el usuario escribe de un producto de un cultivo (§5.3 y §22.3); los decimales viajan como texto. */
 export interface DatosDeProducto {
   articuloId: string;
@@ -54,6 +62,26 @@ function exigirProductoValido(producto: DatosDeProducto): void {
     throw new ProductoDeCultivoInvalido('Un coproducto o subproducto necesita su precio de referencia.');
   if (producto.papel === 'subproducto' && producto.cuentaEnProduccion)
     throw new ProductoDeCultivoInvalido('Un subproducto no cuenta en la producción: su valor se resta del costo.');
+}
+
+/**
+ * Un coproducto se cosecha en equivalentes del principal, así que el principal con el que puede salir necesita su precio de
+ * referencia (§3.6, punto 3). Un producto sin destino sale con cualquier principal.
+ */
+function exigirPrecioDelPrincipal(productos: readonly DatosDeProducto[]): void {
+  const coproductos = productos.filter((producto) => producto.papel === 'coproducto');
+  const conPareja = (principal: DatosDeProducto) =>
+    coproductos.some(
+      (coproducto) =>
+        coproducto.destinoId === null || principal.destinoId === null || coproducto.destinoId === principal.destinoId,
+    );
+  const sinPrecio = productos.some(
+    (producto) => producto.papel === 'principal' && producto.precioDeReferencia === null && conPareja(producto),
+  );
+  if (sinPrecio)
+    throw new ProductoDeCultivoInvalido(
+      'El producto principal necesita su precio de referencia porque el cultivo tiene coproductos.',
+    );
 }
 
 function exigirSinRepetidos(productos: readonly DatosDeProducto[]): void {
@@ -131,6 +159,7 @@ export function validarProductosDeCultivo(
   }));
   normalizados.forEach(exigirProductoValido);
   exigirSinRepetidos(normalizados);
+  exigirPrecioDelPrincipal(normalizados);
   exigirUnPrincipalPorDestino(normalizados);
   exigirArticulos(normalizados, articulos);
   exigirUnidadesSumables(normalizados, articulos);
