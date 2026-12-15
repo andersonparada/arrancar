@@ -19,6 +19,7 @@ const entorno = usarEntornoApi();
 let cuenta: CuentaDePrueba;
 let escenario: EscenarioDePlanilla;
 let aprobador: ClienteApi;
+let supervisor: ClienteApi;
 let custodioId: string;
 let semana = 0;
 
@@ -42,6 +43,11 @@ beforeAll(async () => {
     nombres: 'Aprobador',
     apellidos: 'De eventos',
     permisos: [...PERMISOS_DE_PAGOS, 'planilla.montos.ver', 'planilla.planillas.aprobar'],
+  });
+  supervisor = await crearUsuarioConPermisos(entorno, cuenta, {
+    nombres: 'Supervisor',
+    apellidos: 'De eventos',
+    permisos: [...PERMISOS_DE_PAGOS, 'planilla.montos.ver', 'planilla.pagos.pagar', 'planilla.pagos.anular'],
   });
   custodioId = (await operadorDeLaCuenta(cuenta)).usuarioId;
 });
@@ -112,7 +118,7 @@ describe('los eventos de pagos y retiros', () => {
       faltante: '0.00',
     });
     const otro = await abrirRetiro('nota_de_debito');
-    const anulado = await cuenta.propietario.post(`${RUTA_DE_RETIROS}/${otro.id}/anular`, {
+    const anulado = await supervisor.post(`${RUTA_DE_RETIROS}/${otro.id}/anular`, {
       motivo: 'El retiro se hizo por error',
     });
 

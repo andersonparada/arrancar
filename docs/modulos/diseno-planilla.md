@@ -1487,7 +1487,7 @@ Componentes: `CamposDePuesto`, `CamposDeCuadrilla`, `VentanaDeAplicarPuesto` [§
 | PL-6c | Planillas (lista, ficha con recibos, avisos y costo), grilla de Novedades, «Asistencia de la cuadrilla» en el celular | frontend | PL-6, PL-3c | — |
 | **PL-7** | Recibos en PDF y reporte de la planilla. **Servidor hecho (2026-12-14), ver §25; cliente hecho (2026-12-14): pantalla «Planilla del período», PL-7c pendiente de los botones en las fichas** | backend + frontend | PL-6 | — |
 | **PL-8** | `descuentos_programados`, prelación y límites en el motor con la base y la combinación configurables (C12), anticipos (con pago) | backend | PL-6, PL-9 para el anticipo | **revisión de un abogado laboralista** (P-14) |
-| **PL-9** [hecho 2026-12-14, servidor: §27 a §27.2; pendiente: clave de idempotencia en calcular y aprobar, destino del faltante y aviso del custodio (PL-CT y PL-9c), y confirmar con el representante las reglas de §27.2] | `pagos`, `pagos_de_recibos` (con `constancia` [§22]), `retiros_de_efectivo`; transferencia, cheques, retiro con reparto, entrega del custodio (firma o huella) y liquidación, sin banco; montos del servidor y disparadores (S16); `evaluar_aprobacion`; avisos de cuenta reciente o repetida (S1) y de bancarización por recibo (C8); eventos de pago; aviso de Bancos | backend | PL-6, PL-0b | P-4, P-5; revisión de `seguridad` del paso |
+| **PL-9** [hecho 2026-12-14, servidor: §27 a §27.2; pendiente: clave de idempotencia en calcular y aprobar, destino del faltante y aviso del custodio (PL-CT y PL-9c), y confirmar con el representante las reglas de §27.2, incluida quién anula un retiro, y la revisión de `seguridad`] | `pagos`, `pagos_de_recibos` (con `constancia` [§22]), `retiros_de_efectivo`; transferencia, cheques, retiro con reparto, entrega del custodio (firma o huella) y liquidación, sin banco; montos del servidor y disparadores (S16); `evaluar_aprobacion`; avisos de cuenta reciente o repetida (S1) y de bancarización por recibo (C8); eventos de pago; aviso de Bancos | backend | PL-6, PL-0b | P-4, P-5; revisión de `seguridad` del paso |
 | PL-9c | Pagos y retiros; «Recibos para firmar» en el celular | frontend | PL-9, PL-6c | — |
 | PL-8c | Descuentos en la ficha del trabajador | frontend | PL-8, PL-3c | — |
 | **PL-10** | `declaraciones_de_igss`: preparar (solo recibos con `cotiza_igss` [§22]), presentar, pagar; bloqueo del mes; aviso del día 15; pago y aviso del ISR retenido (C9) | backend | PL-6, PL-9 | — |
@@ -3601,3 +3601,14 @@ y el alcance de localidad y grupo del recibo; casos de uso de pagos y retiros; r
 - **Pendiente (no hecho)**: el destino del faltante (pérdida o cuenta por cobrar al custodio, como en Cuentas por pagar) y el
   aviso cuando el custodio liquida su propio retiro necesitan una columna nueva y su contrato con Contabilidad: quedan para
   PL-CT y PL-9c.
+- **Anular un retiro tampoco lo hace el custodio** (tercera revisión de Opus, CWE-654): `AnularRetiro` rechaza con
+  `custodio_no_anula_retiro` (422) si quien anula es el custodio; si no, anular devolvía el efectivo al libro de bancos sin
+  dejar faltante. Decisión simple tomada al programar: **no** se rechaza a quien abrió el retiro (`creado_por`) cuando no es
+  el custodio, para que un dueño que abre y nombra a otro custodio pueda anular. Pendiente de confirmar con el
+  representante. El aviso de «el custodio liquida su propio retiro» (PL-9c) debe cubrir también la anulación.
+- **Pendiente, sin respuesta (sin acceso al agente en este entorno)**: las tres preguntas de arriba al
+  `representante-del-usuario` (`quien_aprobo_no_paga` con aprobaciones activas, abrir un retiro sin `evaluar_aprobacion` ni
+  doble control, y custodio que no liquida con faltante ni anula). Las reglas siguen fijas en el código; si él pide
+  elegirlas, se vuelven configuración de empresa (p. ej. `planilla.pagos.custodio_liquida_faltante`) con su
+  predeterminado actual. También sigue pendiente la **revisión de `seguridad` del paso** (dinero, cuentas completas del
+  archivo para la banca, funciones `security definer` 0024 y 0025, privilegios por columna). Ambas son condición para unir.

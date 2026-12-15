@@ -181,13 +181,13 @@ describe('retiros de efectivo para pagar sueldos', () => {
     const retiro = await abrirRetiro();
     const reparto = await repartir(retiro.id, reciboId);
 
-    const conPagos = await cuenta.propietario.post(`${RUTA_DE_RETIROS}/${retiro.id}/anular`, {
+    const conPagos = await supervisor.post(`${RUTA_DE_RETIROS}/${retiro.id}/anular`, {
       motivo: 'El retiro se hizo por error',
     });
     const pagoAnulado = await cuenta.propietario.post(`${RUTA_DE_PAGOS}/${reparto.cuerpo.id}/anular`, {
       motivo: 'Se repartió a la persona equivocada',
     });
-    const retiroAnulado = await cuenta.propietario.post(`${RUTA_DE_RETIROS}/${retiro.id}/anular`, {
+    const retiroAnulado = await supervisor.post(`${RUTA_DE_RETIROS}/${retiro.id}/anular`, {
       motivo: 'El retiro se hizo por error',
     });
 
@@ -222,6 +222,20 @@ describe('retiros de efectivo para pagar sueldos', () => {
     expect(sinPermiso.cuerpo.error.codigo).toBe('faltante_sin_permiso');
     expect(otraPersona.estado, JSON.stringify(otraPersona.cuerpo)).toBe(200);
     expect(otraPersona.cuerpo).toMatchObject({ estado: 'liquidado', faltante: quetzales(sobrante) });
+  });
+
+  it('el custodio no anula el retiro que tuvo a su cargo y otra persona sí (S1, S16)', async () => {
+    const retiro = await abrirRetiro();
+    const ruta = `${RUTA_DE_RETIROS}/${retiro.id}/anular`;
+    const solicitud = { motivo: 'El efectivo no se necesitó' };
+
+    const elCustodio = await cuenta.propietario.post(ruta, solicitud);
+    const otraPersona = await supervisor.post(ruta, solicitud);
+
+    expect(elCustodio.estado).toBe(422);
+    expect(elCustodio.cuerpo.error.codigo).toBe('custodio_no_anula_retiro');
+    expect(otraPersona.estado, JSON.stringify(otraPersona.cuerpo)).toBe(200);
+    expect(otraPersona.cuerpo.estado).toBe('anulado');
   });
 
   it('el custodio sí liquida su retiro cuando devuelve todo el sobrante', async () => {

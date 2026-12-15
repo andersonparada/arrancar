@@ -8,6 +8,7 @@ import {
   exigirLiquidacionCuadrada,
   exigirMontoDeRetiro,
   exigirPagoAnulable,
+  exigirQuienPuedeAnularRetiro,
   exigirQuienPuedeDejarFaltante,
   exigirRetiroAbierto,
   exigirRetiroSinPagos,
@@ -107,5 +108,10 @@ describe('reglas del retiro de efectivo', () => {
     expect(() =>
       exigirQuienPuedeDejarFaltante({ faltanteCentavos: 0, puedeAnular: false, esElCustodio: true }),
     ).not.toThrow();
+  });
+
+  it('el custodio no anula su propio retiro', () => {
+    expect(() => exigirQuienPuedeAnularRetiro({ esElCustodio: false })).not.toThrow();
+    expect(() => exigirQuienPuedeAnularRetiro({ esElCustodio: true })).toThrow('custodio');
   });
 });

@@ -3,6 +3,7 @@ import type { ConstanciaDeEntrega, PagoDePlanilla, RetiroDePlanilla } from './da
 import { CONSTANCIAS } from './datos-de-pago.js';
 import {
   CustodioInvalido,
+  CustodioNoAnulaRetiro,
   CustodioNoLiquidaFaltante,
   EntregaNoPosible,
   FaltanteSinPermiso,
@@ -121,4 +122,14 @@ export function exigirQuienPuedeDejarFaltante(datos: {
   if (datos.faltanteCentavos === 0) return;
   if (!datos.puedeAnular) throw new FaltanteSinPermiso();
   if (datos.esElCustodio) throw new CustodioNoLiquidaFaltante();
+}
+
+/**
+ * El custodio no anula el retiro que tuvo a su cargo: anularlo devuelve el efectivo al libro de bancos sin dejar faltante,
+ * y una sola persona podría sacarlo y borrar el rastro (S1, S16, CWE-654). Quien lo abrió sí puede anularlo siempre que no
+ * sea el custodio (decisión simple, pendiente de confirmar con el representante del usuario).
+ * @throws CustodioNoAnulaRetiro
+ */
+export function exigirQuienPuedeAnularRetiro(datos: { esElCustodio: boolean }): void {
+  if (datos.esElCustodio) throw new CustodioNoAnulaRetiro();
 }

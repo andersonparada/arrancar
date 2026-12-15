@@ -238,3 +238,12 @@ export class CustodioNoLiquidaFaltante extends ReglaDeNegocioInfringida {
     super('El custodio no puede liquidar con faltante el retiro que tuvo a su cargo: que lo haga otra persona.');
   }
 }
+
+/** El custodio no anula el retiro que tuvo a su cargo: lo anula otra persona (S1, S16). */
+export class CustodioNoAnulaRetiro extends ReglaDeNegocioInfringida {
+  readonly codigo = 'custodio_no_anula_retiro';
+
+  constructor() {
+    super('El custodio no puede anular el retiro que tuvo a su cargo: que lo anule otra persona.');
+  }
+}
