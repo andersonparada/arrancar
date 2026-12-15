@@ -2163,6 +2163,10 @@ Conteo físico (§3.12, §5.22, §22.4), servidor:
   se registran a mano. (5) Contar por lote (fase 2, GAN-E1) usará `lote_id` y la fuente de lotes de `CabezasDelHato`.
   (6) Un conteo abierto no se edita (fecha, finca, responsable): se anula y se abre otro.
 
+### GAN-12c, corrección de la revisión (2026-12-14)
+
+En un conteo por potrero, la lista de faltantes y la confirmación del faltante como baja se limitan a los animales de los potreros contados (`faltantesDelConteo` filtra por `parcelaId`), igual que la foto del sistema. Un conteo de toda la finca (alguna línea sin potrero) sigue cubriendo la finca entera.
+
 ## GAN-AR hecho (2026-12-14, migración `ganaderia/0018_gan_ar_archivos`)
 
 Archivos de Ganadería, todos por `DocumentosProtegidos` (revisión por contenido, qpdf para PDF, fotos a WebP sin EXIF ni GPS

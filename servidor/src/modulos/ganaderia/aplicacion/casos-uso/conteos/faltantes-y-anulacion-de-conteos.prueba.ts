@@ -1,9 +1,17 @@
 import { beforeEach, describe, expect, it } from 'vitest';
+import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
 import { AccesoDenegado } from '../../../../core/compartido/aplicacion/errores.js';
 import { CambioSinEfecto } from '../../../dominio/errores-de-animales.js';
 import { PeriodoCerradoEnGanaderia } from '../../../dominio/errores-de-cierre.js';
 import { ConteoSinCerrar, FaltanteNoCorresponde } from '../../../dominio/errores-de-conteos.js';
-import { apertura, escenario, linea, operador, type Escenario } from '../../../pruebas/escenario-de-conteos.js';
+import {
+  apertura,
+  escenario,
+  linea,
+  operador,
+  POTRERO,
+  type Escenario,
+} from '../../../pruebas/escenario-de-conteos.js';
 
 let e: Escenario;
 
@@ -40,6 +48,28 @@ describe('faltantes del conteo por arete', () => {
     const id = await conteoCerradoCon([a1]);
 
     expect((await e.faltantes.ejecutar(operador, id)).map((f) => f.arete)).toEqual(['A-2']);
+  });
+
+  it('en un conteo por potrero, los animales de los potreros no contados no son faltantes ni se confirman', async () => {
+    const [a1, a2, a3] = [await e.darDeAlta('A-1'), await e.darDeAlta('A-2'), await e.darDeAlta('A-3')];
+    const otroPotrero = Identificador.nuevo().valor;
+    e.hato.animales = [
+      { ...delHato(a1, 'A-1'), parcelaId: POTRERO },
+      { ...delHato(a2, 'A-2'), parcelaId: POTRERO },
+      { ...delHato(a3, 'A-3'), parcelaId: otroPotrero },
+    ];
+    const { id } = await e.abrir.ejecutar(operador, apertura());
+    await e.lineas.ejecutar(operador, { conteoId: id, solicitud: { lineas: [linea({ parcelaId: POTRERO })] } });
+    await e.animales.ejecutar(operador, { conteoId: id, solicitud: { animalIds: [a1] } });
+    await e.cerrar.ejecutar(operador, id);
+
+    expect((await e.faltantes.ejecutar(operador, id)).map((f) => f.arete)).toEqual(['A-2']);
+    await expect(
+      e.faltante.ejecutar(operador, {
+        conteoId: id,
+        solicitud: { animalId: a3, tipo: 'robo', detalleDeCausa: 'x', observaciones: null },
+      }),
+    ).rejects.toThrow(FaltanteNoCorresponde);
   });
 
   it('sin animales vistos no hay faltantes: el conteo solo sabe cuántas cabezas', async () => {
