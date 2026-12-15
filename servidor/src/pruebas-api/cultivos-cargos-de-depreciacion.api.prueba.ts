@@ -1,8 +1,4 @@
-/**
- * Cargos por depreciación (CU-6b): la propuesta con la depreciación que cierra Activos fijos, la plantación a su
- * campaña y la maquinaria a la bolsa, el saldo de la bolsa, repetir, anular (con la bolsa ya repartida), la auditoría
- * permanente y los permisos. Los activos llegan por la orden de Activos fijos, como los entregará Cultivos en CU-8.
- */
+/** Cargos por depreciación (CU-6b): propuesta, destinos, repetir, anular, auditoría y permisos. */
 import { randomUUID } from 'node:crypto';
 import { beforeAll, describe, expect, it } from 'vitest';
 import { recibirActivo } from './soporte/recibir-activo.js';
@@ -38,10 +34,7 @@ const propuesta = (localidadId = e.localidadId) =>
 const cuerpo = (cargos: Array<Record<string, unknown>>) => ({ localidadId: e.localidadId, mes, cargos });
 const cargo = (activoFijoId: string, cambios: Record<string, unknown> = {}) => ({ activoFijoId, ...cambios });
 
-/**
- * Una plantación con su activo y su campaña. CU-8 hará esto al pasarla a producción; mientras, la prueba liga el
- * activo y vuelve campaña el ciclo de formación directo en la base.
- */
+/** Una plantación con su activo y su campaña, ligados directo en la base (CU-8 lo hará al pasarla a producción). */
 async function plantacionConActivo(): Promise<{ activoId: string; campanaId: string }> {
   const parcelaId = await crearParcelaSembrable(e, { codigo: 'CD-PERM', uso: 'cultivo_permanente' });
   const creada = await propietario().post(RUTA_DE_PLANTACIONES, {
@@ -215,6 +208,19 @@ describe('con el mes cerrado', () => {
     expect(otraVez.cuerpo.error.codigo).toBe('cargo_de_depreciacion_ya_anulado');
     expect(recargado.estado, JSON.stringify(recargado.cuerpo)).toBe(201);
     expect((await auditoriaDe(deCafetal.id)).map((a) => a.accion)).toEqual(['anular']);
+  });
+
+  it('una plantación con cargo parcial no se completa: la propuesta lo dice y el error nombra el activo', async () => {
+    const delCafetal = (r: Record<string, string>) => r.activoFijoId === cafetalId && r.estado !== 'anulado';
+    const vigente = (await propietario().get(`${RUTA}?mes=${mes}`)).cuerpo.find(delCafetal);
+    await propietario().post(`${RUTA}/${vigente.id}/anular`, { motivo: 'Para repartir' });
+    await propietario().post(RUTA, cuerpo([cargo(cafetalId, { monto: '10' })]));
+    const resto = await propietario().post(RUTA, cuerpo([cargo(cafetalId, { monto: '5' })]));
+
+    const { renglones } = (await propuesta()).cuerpo;
+    expect(renglones.find(delCafetal).motivoDeNoCarga).toBe('campana_ya_cargada');
+    expect(resto.cuerpo.error.codigo).toBe('cargo_de_depreciacion_repetido');
+    expect(resto.cuerpo.error.mensaje).toContain('Cafetal de la finca');
   });
 
   it('su auditoría es permanente y el rubro usado ya está en uso', async () => {

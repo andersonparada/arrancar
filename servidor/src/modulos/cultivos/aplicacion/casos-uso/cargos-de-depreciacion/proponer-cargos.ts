@@ -70,7 +70,7 @@ export class ProponerCargosDeDepreciacion {
     return {
       ...datosDelRenglon({ fila, activo, cargado }),
       ...destino,
-      motivoDeNoCarga: motivoDeNoCarga({ fila, cargado, sinCampana }),
+      motivoDeNoCarga: motivoDeNoCarga({ fila, cargado, sinCampana, enCampana: activo.plantacionId !== null }),
     };
   }
 
@@ -123,10 +123,13 @@ function motivoDeNoCarga(entrada: {
   fila: DepreciacionDelActivo;
   cargado: number;
   sinCampana: boolean;
+  enCampana: boolean;
 }): MotivoDeNoCarga {
-  const { fila, cargado, sinCampana } = entrada;
+  const { fila, cargado, sinCampana, enCampana } = entrada;
   if (!fila.cerrada) return 'mes_sin_cerrar';
   if (fila.montoCentavos <= 0) return 'sin_depreciacion';
   if (cargado >= fila.montoCentavos) return 'ya_cargada';
-  return sinCampana ? 'campana_no_abierta_en_el_mes' : null;
+  if (sinCampana) return 'campana_no_abierta_en_el_mes';
+  // La plantación solo tiene un destino (su campaña): con algo ya cargado ahí, el resto no se puede repartir.
+  return enCampana && cargado > 0 ? 'campana_ya_cargada' : null;
 }

@@ -28,6 +28,16 @@ const PERMISOS_DE_LABORES = [
   'cultivos.aplicaciones.crear',
 ];
 
+/** Asignar, repartir y cargar depreciación comparten localidades, ciclos abiertos y rubros. */
+const PERMISOS_DE_COSTOS = [
+  'cultivos.asignaciones.ver',
+  'cultivos.asignaciones.crear',
+  'cultivos.repartos.ver',
+  'cultivos.repartos.crear',
+  'cultivos.cargos-por-depreciacion.ver',
+  'cultivos.cargos-por-depreciacion.crear',
+];
+
 const tieneAlguno = (solicitud: FastifyRequest, permisos: string[]) =>
   permisos.some((permiso) => solicitud.contexto?.permisos?.has(permiso));
 
@@ -48,12 +58,7 @@ export function rutasDeCatalogos(obtener: ObtenerCatalogosDeCultivos): FastifyPl
           presupuesto:
             tieneAlguno(solicitud, ['cultivos.ciclos.editar']) && tieneAlguno(solicitud, ['cultivos.costos.ver']),
           labores: tieneAlguno(solicitud, PERMISOS_DE_LABORES),
-          asignaciones: tieneAlguno(solicitud, [
-            'cultivos.asignaciones.ver',
-            'cultivos.asignaciones.crear',
-            'cultivos.repartos.ver',
-            'cultivos.repartos.crear',
-          ]),
+          asignaciones: tieneAlguno(solicitud, PERMISOS_DE_COSTOS),
         };
         if (!Object.values(pedidas).some(Boolean)) throw new AccesoDenegado();
         return obtener.ejecutar(operadorDe(solicitud), pedidas);

@@ -1,4 +1,4 @@
-import { ClipboardList, FlaskConical, Inbox, ListChecks, Split, Tractor } from 'lucide-vue-next';
+import { ClipboardList, FlaskConical, Inbox, ListChecks, Split, Tractor, TrendingDown } from 'lucide-vue-next';
 import type { EntradaMenu } from '@/modulos/core/tipos';
 import type { RouteRecordRaw } from 'vue-router';
 import { VENTANAS_CULTIVOS } from './textos';
@@ -60,6 +60,16 @@ export const RUTAS_DE_CAMPO: RouteRecordRaw[] = [
     },
   },
   {
+    path: '/cultivos/depreciacion',
+    name: 'cultivos.depreciacion',
+    component: () => import('./paginas/ListaDeCargos.vue'),
+    meta: {
+      permiso: 'cultivos.cargos-por-depreciacion.ver',
+      ademasPermisos: ['cultivos.costos.ver'],
+      titulo: VENTANAS_CULTIVOS.cargosDeDepreciacion.titulo,
+    },
+  },
+  {
     path: '/cultivos/labores',
     name: 'cultivos.labores',
     component: () => import('./paginas/ListaDeLabores.vue'),
@@ -112,6 +122,14 @@ export const ENTRADAS_DE_CAMPO: EntradaMenu[] = [
     icono: Split,
     seccion: 'operacion',
     permiso: 'cultivos.repartos.ver',
+    ademasPermisos: ['cultivos.costos.ver'],
+  },
+  {
+    titulo: VENTANAS_CULTIVOS.cargosDeDepreciacion.titulo,
+    ruta: '/cultivos/depreciacion',
+    icono: TrendingDown,
+    seccion: 'operacion',
+    permiso: 'cultivos.cargos-por-depreciacion.ver',
     ademasPermisos: ['cultivos.costos.ver'],
   },
 ];
