@@ -1,4 +1,4 @@
-import type { LineaDelLibroSolicitada } from '../dto/compra.dto.js';
+import type { FiltroDeLineasDelLibro, LineaDelLibroParaLigarDto, LineaDelLibroSolicitada } from '../dto/compra.dto.js';
 
 /** Las líneas del Libro de compras que alimentan una compra de ganado. */
 export interface LineasDeCompras {
@@ -13,6 +13,8 @@ export interface LineasDeCompras {
   quitar(compraId: string, lineaId: string): Promise<boolean>;
   /** Quita todas las de la compra (al anularla). */
   quitarTodas(compraId: string): Promise<void>;
+  /** Las líneas vigentes del libro que ninguna compra tiene ligadas, las más recientes primero (hasta 100). */
+  disponibles(filtro: FiltroDeLineasDelLibro): Promise<LineaDelLibroParaLigarDto[]>;
 }
 
 /** La compra vigente ligada a un documento del libro de compras, vista desde Ganadería. */
