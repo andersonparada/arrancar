@@ -52,9 +52,9 @@ const existencias: ExcelDeReporte<ExistenciasDelHato> = {
       [
         ...datos.propias.map(filaDeExistencias('Propias')),
         ...datos.enSociedad.map(filaDeExistencias('En sociedad')),
-        ...datos.enFincaAjena.map(filaDeExistencias('Propias en finca ajena')),
         ...datos.ajenoEnLaFinca.map(filaDeExistencias('Ajeno en la finca (no es de la empresa)')),
         { grupo: 'TOTAL PROPIAS', cabezas: datos.totales.propias },
+        { grupo: 'De ellas, en finca ajena', cabezas: datos.totales.enFincaAjena },
         { grupo: datos.aviso },
       ],
       datos.soloFincasAsignadas,
@@ -133,22 +133,36 @@ const carga: ExcelDeReporte<CargaAnimalDto> = {
     ),
 };
 
+const detalleDeGanadoAjeno = (f: GanadoAjenoDto['filas'][number]) =>
+  f.animales.map((animal) => ({
+    ...{ localidadNombre: f.localidadNombre, propietario: f.propietario, arete: animal.arete ?? 'sin arete' },
+    ...{ entrada: animal.entrada, salida: animal.salida ?? 'sigue', cabezasDia: animal.cabezasDia },
+    criasAlPie: animal.criasAlPie,
+  }));
+
 const ajeno: ExcelDeReporte<GanadoAjenoDto> = {
   nombre: 'Ganado ajeno en la finca',
   archivo: 'ganado-ajeno-en-la-finca',
   columnas: [
     ...[texto('localidadNombre', 'Finca'), texto('propietario', 'Propietario'), texto('propiedad', 'Propiedad')],
-    ...[
-      texto('porcentajePropio', '% de la empresa'),
-      entero('cabezas', 'Cabezas'),
-      entero('cabezasDia', 'Cabezas-día'),
-    ],
+    ...[texto('porcentajePropio', '% de la empresa'), entero('cabezas', 'Cabezas')],
+    ...[entero('cabezasDia', 'Cabezas-día'), decimal('cabezasMes', 'Cabezas-mes')],
+    ...[entero('criasAlPie', 'Crías al pie (cabezas-día)'), texto('porCategoria', 'Por categoría')],
+    ...[texto('arete', 'Arete'), texto('entrada', 'Entrada'), texto('salida', 'Salida')],
   ],
   filas: (datos) =>
     conNotaDeAlcance(
       [
-        ...datos.filas.map((f) => ({ ...f, propiedad: legible(f.propiedad) })),
-        { propietario: 'TOTAL', cabezasDia: datos.totalDeCabezasDia },
+        ...datos.filas.flatMap((f) => [
+          {
+            ...f,
+            propiedad: legible(f.propiedad),
+            porCategoria: f.porCategoria.map((c) => `${legible(c.categoria)}: ${c.cabezasDia}`).join('; '),
+          },
+          ...detalleDeGanadoAjeno(f),
+        ]),
+        ...[{ propietario: 'TOTAL', cabezasDia: datos.totalDeCabezasDia, cabezasMes: datos.totalDeCabezasMes }],
+        { propietario: 'Los días cuentan el de entrada y no el de salida.' },
       ],
       datos.soloFincasAsignadas,
       'localidadNombre',

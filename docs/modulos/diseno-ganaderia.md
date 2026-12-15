@@ -350,7 +350,7 @@ en pastaje y ganado «a medias» (aparcería).
   ubicación, retiros), porque comparte potrero y carga animal.
 - **Ganado de la empresa en una finca ajena**: la finca ajena es una localidad de la empresa marcada en
   `establecimientos.tenencia = 'ajena'` con su titular (§5.1). Así la localidad del animal sigue siendo obligatoria y el
-  alcance funciona; el reporte de existencias la muestra como «en finca ajena».
+  alcance funciona; el reporte de existencias la cuenta en el total de lo propio, con el subtotal «de ellas, en finca ajena».
 - El **pastaje cobrado** a terceros es un servicio gravado que factura Ventas y cobros; Ganadería solo da las
   cabezas-día por propietario en el reporte «Ganado ajeno en la finca» (§13).
 - GP-13 decide si entra en GAN-2 (recomendado: la columna es barata al principio y cara después) o más tarde.
@@ -1178,14 +1178,14 @@ pruebas. Gráfica de pesos con SVG propio (sin dependencias nuevas en GA-1).
 | Reporte | Contenido | Filtros |
 |---|---|---|
 | **Movimiento del hato** | Por categoría: inicial + nacimientos + compras + otras altas ± reclasificaciones − ventas − muertes − robos/extravíos − consumo − donaciones = final, en cabezas (en valor con GA-2) | Desde, hasta, finca, especie |
-| **Existencias de ganado a una fecha** | Cabezas **propias** por categoría, finca y propósito; aparte: en sociedad (con su porcentaje), en finca ajena, ajeno en la finca (no es de la empresa) y reproductores ligados a Activos fijos (no se cuentan aquí, §10.4). Preparado para el 30-06 y el 31-12; encabezado: «El valor se calcula fuera del sistema con el método de valuación de la empresa» (en GA-2 con el valor y el método) | Fecha, finca |
+| **Existencias de ganado a una fecha** | Cabezas **propias** por categoría, finca y propósito: las de las fincas de la empresa más las que están en finca ajena, con el subtotal «de ellas, en finca ajena: N» (el inventario son los activos que la empresa controla, estén donde estén; NIIF para las pymes 34.3; regla fija); aparte: en sociedad (con su porcentaje), ajeno en la finca (no es de la empresa) y reproductores ligados a Activos fijos (no se cuentan aquí, §10.4). Preparado para el 30-06 y el 31-12; encabezado: «El valor se calcula fuera del sistema con el método de valuación de la empresa» (en GA-2 con el valor y el método) | Fecha, finca |
 | **Kárdex del animal** | Identificaciones, fierros, ubicaciones, categorías, pesos, reproducción, sanidad, alta y baja con sus documentos | Animal |
 | **Bajas con su soporte** | Muertes, robos y extravíos con causa y documentos; marca «suficiente», «débil» o «sin soporte» según §3.9; en régimen general, columna «posible IVA por faltante» | Desde, hasta, tipo, finca |
 | **Balance de leche** | Por finca y mes: producida, entregada **por comprador y período** (quincena o mes, para cuadrar contra lo facturado), terneros, consumo interno, descarte por retiro, merma y %; control por vaca contra tanque | Desde, hasta, finca, comprador, período |
 | **Conteo contra el sistema** | Por finca y categoría (y propiedad): contadas, en el sistema, diferencia; con conteo por arete, los animales que faltaron | Conteo o finca y fecha |
-| **Ganado ajeno en la finca** | Cabezas y cabezas-día por propietario (pastaje y en sociedad), para que Ventas y cobros facture el pastaje | Desde, hasta, finca, propietario |
+| **Ganado ajeno en la finca** | Cabezas, cabezas-día y cabezas-mes (÷ 30) por propietario (pastaje y en sociedad), con el desglose por categoría, la columna «crías al pie» aparte (por si se pactó no cobrar la cría hasta el destete) y el detalle por animal con su entrada y su salida; cuenta el día de entrada y no el de salida; Ventas y cobros aplica la tarifa del contrato | Desde, hasta, finca, propietario |
 | **Ganancia de peso** | GDP por animal y por lote; avance de los planes de levante contra la meta | Desde, hasta, lote, categoría |
-| **Indicadores reproductivos** | Natalidad, intervalo entre partos, días abiertos, servicios por concepción, abortos, edad al primer parto | Período, finca |
+| **Indicadores reproductivos** | Natalidad (parición con cría viva sobre los vientres promedio), intervalo entre partos, días abiertos, servicios por concepción (cada promedio con las hembras que lo dieron), abortos, edad al primer parto; nota «la natalidad se interpreta sobre 12 meses» si el período es menor | Período, finca |
 | **Mortalidad** | Por categoría y causa, % sobre el promedio de cabezas | Período, finca |
 | **Carga animal** | UA/ha por potrero y finca a una fecha | Fecha, finca |
 | **Guías de movilización** | Compras, ventas y traslados entre fincas con y sin guía (cruce de control, dictamen §7) | Desde, hasta |
@@ -1279,12 +1279,12 @@ Pesajes históricos y archivos de básculas: **no** en GA-1 (operación no impor
 | **GAN-12** (HECHO 2026-12-14) | Conteo físico: `conteos`, `lineas_de_conteo`, `animales_contados`, actividad `conteo` en la jornada, cerrar con la foto del sistema, faltante a baja **+ §22.4**. Migraciones `ganaderia/0019_gan12_conteos` y `0020_gan12_foto_del_hato`; decisiones y pendientes al final («GAN-12 hecho») | backend | GAN-9 | — |
 | GAN-12c | Pantalla Conteo y Manga de conteo | frontend | GAN-12, GAN-9c | — |
 | **GAN-11** (HECHO 2026-12-14) | Reportes de §13 (consultas y exportar; precios quitados por el servidor; límite de solicitudes); respuesta a `empresas.revisar_cierre_de_carga` **+ §22.4**. Migraciones `ganaderia/0021_gan11_reportes`, `0022_gan11_revision_de_cierre` y `0023_gan11_correcciones_de_reportes`; decisiones y pendientes al final («GAN-11 hecho») | backend | GAN-9, GAN-8, GAN-6, GAN-12 | — |
-| GAN-11v | Validar con `experto-ganadero` y luego `representante-del-usuario` (anotar «Respuesta del representante del usuario (fecha)»): hembra reproductiva y natalidad de los indicadores, categoría contra la edad del cierre (con la excepción novilla como vaca) y las decisiones (1) y (2) de «Decisiones sin consultar»; ajustar `indicadores-del-hato.ts` y `categoria-contra-la-edad.ts` si cambia algo | coordinador + especialistas | GAN-11 | — |
-| GAN-11c | Pantallas de reportes | frontend | GAN-11 | — |
+| **GAN-11v** (HECHO 2026-12-15) | Validación con `experto-ganadero` y `representante-del-usuario` de los indicadores, la categoría contra la edad, las existencias y las cabezas-día; ajustes en `existencias-del-hato.ts`, `indicadores-del-hato.ts`, `categoria-contra-la-edad.ts`, `ganado-ajeno.ts` y la migración `0023` (aún sin unir); tres claves de configuración nuevas; pruebas de aislamiento y de contenido; ver «GAN-11v hecho» | backend | GAN-11 | — |
+| GAN-11c | Pantallas de reportes. Pendiente de GAN-11v: mostrar el subtotal «de ellas, en finca ajena», el rótulo de la natalidad y la nota de 12 meses, las hembras al lado de cada promedio, las cabezas-mes, las crías al pie y el detalle por animal del ganado ajeno, y los cuatro avisos nuevos del cierre | frontend | GAN-11 | — |
 | GAN-QA | Punta a punta en el celular: inventario inicial por Excel → lote de levante → Manga de pesaje (50 animales) → palpación → parto con cría → aretear → vacunación con retiro → venta bloqueada por retiro y forzada → ordeño con descarte → muerte sin soporte → conteo con faltante → cierre al 30-06 y anulación rechazada → reportes; usuario con una sola finca | pruebas-qa | todo lo anterior | — |
 | **GAV-0d** | Diseño de GA-2 (valoración y contabilidad) con el contador | arquitecto | GAN-9 | G-2 a G-10, dictamen §8, GP-10, GP-11 |
 | GAV-1… | Valoración, prorrateo, eventos contables, valor razonable (§10) | backend y frontend | GAV-0d | — |
-| GAN-E… | Segunda fase: otras especies y lotes con cabezas sin identificar (§22.9) | todos | GAN-11, GAN-12 | GP-17 a GP-20 |
+| GAN-E… | Segunda fase: otras especies y lotes con cabezas sin identificar (§22.9). Pendiente de GAN-11v: la prolificidad de cada especie (lechones o crías por parto) junto a «crías vivas ÷ vientres», las categorías de cría al pie y de vientre de cada especie (`CRIAS_AL_PIE` y `esVientre` solo conocen bovinos y búfalos) y las reglas de categoría contra la edad de las demás | todos | GAN-11, GAN-12 | GP-17 a GP-20 |
 
 **GAN-1e (no aplica, 2026-12-08).** GAN-1 se unió ya con §22.4 (`dominio/especies.ts`, `enSql` en el core, `check` de las nueve especies, configuración por especie sin las claves viejas, que una prueba vigila), así que no hay ajuste que programar y ninguna empresa guardó valores de las claves viejas. GP-10 (régimen pecuario y leche procesada opcionales por empresa) no toca GAN-1: lo contempla el diseño de GA-2 (GAV-0d).
 
@@ -2283,7 +2283,8 @@ Reportes de §13, límites de §6.3, revisión del cierre de la carga (§8) y pr
   kárdex, 429 y Excel), `ganaderia-reportes-correcciones` y `ganaderia-revision-de-cierre`.
 - **Decisiones sin consultar al contador ni al representante.** (1) Un animal de una finca ajena propio de la empresa se
   cuenta en el movimiento como propio y en las existencias aparte («en finca ajena»). (2) La «hembra reproductiva» de los
-  indicadores es la vaca o la que tiene algún servicio, diagnóstico o parto; los promedios son por hembra. (3) (Corregida:
+  indicadores es la vaca o la que tiene algún servicio, diagnóstico o parto; los promedios son por hembra. (Ambas quedaron
+  validadas y cambiadas en GAN-11v, ver abajo.) (3) (Corregida:
   la carga animal ya lee por `CabezasDelHato`, ver abajo.) (4) El asistente de Excel de reportes (`http/excel-de-reportes.ts`) es una copia local del
   patrón de Activos fijos, porque los módulos no se importan. (5) (Corregida: la revisión del cierre ya valida la categoría
   contra la edad.)
@@ -2325,8 +2326,83 @@ Lo que dejó la revisión de Opus y de seguridad, ya corregido; cada punto tiene
   pantalla original pide `ganaderia.leche.ver`. Decisión anotada: el reporte no lleva precios y quien tiene `reportes.ver`
   ya ve las existencias y los movimientos de todo el hato; si el dueño prefiere pedir también `leche.ver`, es un cambio de una línea
   en `composicion/reportes.ts`.
-- **Pendiente de validar** con `experto-ganadero` y el `representante-del-usuario` (no se pudieron consultar en este paso): la
-  definición de «hembra reproductiva» y de natalidad de los indicadores (la vaca, o la que tenga algún servicio, diagnóstico o
-  parto hasta el fin del período; natalidad = partos con cría viva ÷ esas hembras) y la regla de coherencia de la categoría contra
-  la edad de la revisión del cierre. Ambas están escritas en el dominio (`indicadores-del-hato.ts`, `categoria-contra-la-edad.ts`) y
-  cambiarlas no toca la base. Respuesta del representante del usuario: pendiente.
+
+### GAN-11v hecho (2026-12-15)
+
+#### Respuesta del representante del usuario (2026-12-15) — GAN-11v y hallazgos de la revisión de GAN-11
+
+**Dictamen del experto-ganadero (resumen).** Veredicto: correcto con ajustes.
+- **Finca ajena:** en el movimiento del hato está bien. En las existencias el total del inventario propio queda corto.
+- **Natalidad:** el denominador sale corto porque con monta natural no se anotan los servicios, y entran las de pastaje, las de descarte y las vendidas en enero, así que la cifra engaña.
+- **Categoría contra la edad:** saca avisos de más por el destete variable, la edad estimada por la dentadura, los machos enteros de engorde a los que la finca llama «toros», los novillos sin la marca de castrado y las vacas jóvenes con partos.
+- **Cabezas-día:** la convención de contar la entrada y no la salida es correcta.
+- **Fuentes:** NIIF para las pymes 34.3 (control del activo biológico) y buena práctica de FAO, INTA y CATIE. No hay norma del MAGA ni del VISAR sobre indicadores ni sobre categorías por edad.
+
+Con este dictamen queda cumplida la validación que pedía GAN-11v.
+
+**1. Animal propio en finca ajena (decisión (1)).**
+- Decidida: el total de las cabezas propias en «Existencias de ganado a una fecha» es lo que está en las fincas de la empresa más lo que está en fincas ajenas, con el subtotal «de ellas, en finca ajena: N». Así cuadra con el saldo final del movimiento del hato.
+- En sociedad, ajeno en la finca y reproductores de Activos fijos siguen en sus grupos aparte.
+- Regla fija, no configurable: el inventario son los activos que la empresa controla, estén donde estén (NIIF pymes 34.3, §3.10).
+- Se corrige la fila de §13, que decía «aparte».
+
+**2. Vientres y natalidad (decisión (2)).** Decidida:
+- **Vientres:**
+  - Son vientres las vacas, y las novillas que tienen al menos `meses_hembra_de_reemplazo` + N meses o que tienen algún servicio, diagnóstico o parto hasta el fin del período.
+  - N es configurable: `ganaderia.indicadores.meses_extra_para_vientre`, niveles empresa → cuenta → instalación, 6 por omisión.
+  - Se quitan las hembras con propósito engorde, descarte o trabajo al cierre del período o el día de su baja.
+  - Se quitan siempre las de pastaje (`de_tercero`) en `historia_reproductiva`: su reproducción es del dueño del animal.
+- **Denominador:** el promedio de vientres (hembra-días ÷ días del período), el mismo criterio de la mortalidad de §13.
+- **Rótulo:** en bovinos y búfalos, «parición con cría viva» (partos con cría viva ÷ vientres promedio). En las especies de §22, crías vivas ÷ vientres y aparte la prolificidad (en GAN-E).
+- **Promedios** (intervalo entre partos, días abiertos, servicios por concepción, edad al primer parto): cada uno trae al lado cuántas hembras lo dieron.
+- **Período menor de 12 meses:** se pone la nota «la natalidad se interpreta sobre 12 meses». La cifra no se anualiza.
+- Lo demás queda fijo para que el indicador se pueda comparar.
+- Por qué: es la recomendación del especialista y da cifras que no engañan en una finca con monta natural.
+
+**3. Ganado en sociedad en los indicadores.**
+- Decidida: entra, porque la finca lo maneja.
+- Configurable: `ganaderia.indicadores.incluir_en_sociedad`, niveles empresa → cuenta → instalación, sí por omisión. Las dos prácticas existen y el dueño prefiere soportar ambas.
+
+**4. Categoría contra la edad en la revisión del cierre.** Decidida:
+- **Tolerancia** de edad en todos los umbrales: `ganaderia.cierre.tolerancia_de_edad_meses`, niveles empresa → cuenta → instalación, 3 por omisión. Con `nacimiento_estimado` se aplica el doble.
+- **Toro y torete** valen lo mismo en un macho entero, en las dos direcciones, como novilla y vaca.
+- **Partos:** `categoriaDeAlta` usa los partos reales de `animales_del_corte`; con un parto se espera «vaca».
+- **Castración:** no se avisa porque la castración no coincida. Sale el aviso aparte «novillo sin marcar castrado».
+- **Qué sí se avisa:** una cría registrada como adulta, un adulto registrado como cría y un cambio de sexo de la categoría, con el arete y la finca.
+- **La novilla como vaca** se queda como está.
+- Nunca bloquea el cierre ni pide motivo: un error de carga es de riesgo bajo, así que va aviso y no bloqueo.
+
+**5. Cabezas-día del pastaje («Ganado ajeno en la finca»).** Decidida:
+- **Conteo:** se cuenta el día de entrada y no el de salida (la baja con fecha − 1).
+- **Traslado dentro del período:** los días se reparten por finca, sin contar dos veces el día del cambio.
+- **El reporte trae:**
+  - cabezas-día y cabezas-mes (÷ 30);
+  - desglose por categoría;
+  - la columna «crías al pie», separada para que no se cobre la cría hasta el destete si así se pactó;
+  - el detalle por animal, con su entrada y su salida.
+- Ganadería no lleva configuración nueva: la tarifa la aplica Ventas y cobros según el contrato.
+
+**Hallazgos técnicos** (no son de producto, pero son condición para dar el paso por hecho):
+- **Hallazgo 2:** prueba de aislamiento con una segunda empresa de la misma cuenta y otra de otra cuenta, con animales, en las 7 funciones `security definer`: `hato_en_fecha`, `movimientos_del_hato`, `ganado_ajeno`, `cabezas_sin_peso_al_alta`, `hato_por_potrero_en_fecha`, `historia_reproductiva` y `animales_del_corte`. Debe revisar el movimiento, las existencias, la carga, el ganado ajeno, los indicadores y la cifra y los avisos del cierre.
+- **Hallazgo 3:** pruebas de contenido de:
+  - cabezas-día: traslado entre fincas y baja a medio período, filtro por propietario y `totalDeCabezasDia`;
+  - «Bajas con su soporte»: `posibleIvaPorFaltante` según el régimen. Si cambia esa regla, la valida contador-guatemala;
+  - un conteo con cortes y faltantes.
+
+**Cambios en el código:**
+- Se cambian `existencias-del-hato.ts`, `indicadores-del-hato.ts`, `categoria-contra-la-edad.ts` y el filtro de propiedad y propósito de `historia_reproductiva`.
+- Ese filtro se corrige editando `0023_gan11_correcciones_de_reportes`, porque la migración no se ha unido ni aplicado en producción. Si ya se aplicó, va en una migración nueva.
+- Las tres claves se declaran con `definirConfiguracion` en Ganadería.
+
+Con esto se cierra GAN-11v. El dueño puede revisar y cambiar cualquiera de estas respuestas.
+
+#### Lo que se programó
+
+- **Existencias.** `propias` incluye las de finca ajena; `totales.enFincaAjena` y la lista `enFincaAjena` son el subtotal «de ellas» y no se suman otra vez. El Excel lo muestra tras «TOTAL PROPIAS».
+- **Indicadores.** `armarIndicadoresDelHato` filtra los vientres (`esVientre`), promedia por hembra-días (`diasEnElHato` sale de `historia_reproductiva`, que cuenta el día de entrada y no el de la baja) y devuelve `vientres`, `vientresPromedio`, `rotuloDeNatalidad`, los promedios con su `hembrasCon…` y la `notaDeNatalidad`. Antes `hembras` era la cuenta de «hembras en edad reproductiva». La función SQL ya deja fuera engorde, descarte, trabajo y pastaje y devuelve el propósito y la propiedad al fin del período o de la baja; el caso de uso suma `meses_hembra_de_reemplazo` + `meses_extra_para_vientre` por especie.
+- **Categoría contra la edad.** `revisarCategoriaContraLaEdad` compara etapas (cría, destete, en desarrollo o adulto) en el rango de edad más o menos la tolerancia (el doble con nacimiento estimado). Cuatro avisos, cada uno con el arete y la finca de hasta cinco animales: `cria_registrada_como_adulta`, `adulto_registrado_como_cria`, `categoria_de_otro_sexo` y `novillo_sin_marcar_castrado` (reemplazan al antiguo `categoria_no_corresponde_a_la_edad`). `animales_del_corte` devuelve ahora arete, finca y `nacimiento_estimado`.
+- **Ganado ajeno.** `ganaderia.ganado_ajeno` se vuelve a definir en `0023` (con `DROP FUNCTION`, porque cambia lo que devuelve) por animal y tramo, con categoría, entrada y salida; `armarGanadoAjeno` (dominio) agrupa por finca y propietario y calcula cabezas-mes, crías al pie (ternera y ternero en bovinos y búfalos), desglose por categoría y detalle por animal. El total trae `totalDeCabezasMes` y `totalDeCriasAlPie`. La salida del tramo es el primer día que ya no está.
+- **Configuración.** `ganaderia.indicadores.meses_extra_para_vientre` (6), `ganaderia.indicadores.incluir_en_sociedad` (sí) y `ganaderia.cierre.tolerancia_de_edad_meses` (3), todas en empresa e instalación (la cadena empresa → cuenta → instalación la resuelve el lector).
+- **Pruebas.** Unitarias de indicadores, categoría, ganado ajeno y «Bajas con su soporte» (el régimen general y el que no lo es); de API `ganaderia-reportes-aislamiento` (otra empresa de la cuenta y otra cuenta) y `ganaderia-reportes-contenido` (cabezas-día con traslado, baja, filtro, crías al pie y total; conteo con cortes y faltantes).
+- **Decisión técnica.** `posibleIvaPorFaltante` no se prueba por API porque el régimen sale de Libro de compras (mediador): se prueba en el caso de uso con el régimen fijo. La regla no cambió.
+- **Pendiente.** Las pantallas (GAN-11c) y las demás especies (GAN-E), anotados en la tabla de pasos. Los días de las hembras se miden en todo el hato de la empresa, no por finca: con el filtro de finca, una hembra que pasó por otra finca cuenta todos sus días.

@@ -153,6 +153,7 @@ function responderLaRevisionDelCierre(d: DependenciasDeReportes): void {
     hato: d.hato,
     lecturas: new LecturasDeCierreDeCargaDrizzle(),
     configuracion: d.configuracion,
+    localidades: d.localidades,
   });
   mediador.responder('ganaderia', 'empresas.revisar_cierre_de_carga', (datos, operador) =>
     revision.ejecutar(operador, datos),

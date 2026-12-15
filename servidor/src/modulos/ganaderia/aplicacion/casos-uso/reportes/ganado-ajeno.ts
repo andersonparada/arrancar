@@ -1,7 +1,7 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { exigirPeriodo } from '../../../dominio/errores-de-reportes.js';
+import { armarGanadoAjeno, type FilaDeGanadoAjeno } from '../../../dominio/ganado-ajeno.js';
 import { diasEntre } from '../../../dominio/ganancia-diaria.js';
-import type { FilaDeGanadoAjeno } from '../../puertos/consultas-de-reportes.js';
 import { fincasDelReporte, type DependenciasDeReportes, type ReporteDeGanaderia } from './dependencias-de-reportes.js';
 
 export interface FiltroDeGanadoAjeno {
@@ -22,13 +22,24 @@ export interface GanadoAjenoDto {
   dias: number;
   filas: FilaDeGanadoAjenoDto[];
   totalDeCabezasDia: number;
+  totalDeCabezasMes: number;
+  totalDeCriasAlPie: number;
   soloFincasAsignadas: boolean;
 }
 
 const coincide = (fila: FilaDeGanadoAjeno, texto: string | undefined): boolean =>
   !texto || (fila.propietario ?? '').toLowerCase().includes(texto.toLowerCase());
 
-/** Reporte «Ganado ajeno en la finca» (§13): cabezas y cabezas-día por propietario, para que Ventas y cobros facture el pastaje. */
+function totalesDe(filas: readonly FilaDeGanadoAjeno[]) {
+  const totalDeCabezasDia = filas.reduce((suma, fila) => suma + fila.cabezasDia, 0);
+  return {
+    totalDeCabezasDia,
+    totalDeCabezasMes: Math.round((totalDeCabezasDia / 30) * 100) / 100,
+    totalDeCriasAlPie: filas.reduce((suma, fila) => suma + fila.criasAlPie, 0),
+  };
+}
+
+/** Reporte «Ganado ajeno en la finca» (§13): cabezas, cabezas-día y cabezas-mes por propietario, con el desglose por categoría, las crías al pie aparte y el detalle por animal, para que Ventas y cobros facture el pastaje. */
 export class GanadoAjenoReporte implements ReporteDeGanaderia<FiltroDeGanadoAjeno, GanadoAjenoDto> {
   constructor(private readonly dependencias: DependenciasDeReportes) {}
 
@@ -37,8 +48,9 @@ export class GanadoAjenoReporte implements ReporteDeGanaderia<FiltroDeGanadoAjen
     return unidadDeTrabajo.ejecutar(operador, async () => {
       exigirPeriodo(filtro.desde, filtro.hasta);
       const fincas = await fincasDelReporte(this.dependencias, filtro.localidadId);
-      const filas = (await consultas.ganadoAjeno(filtro.desde, filtro.hasta))
-        .filter((fila) => fincas.has(fila.localidadId) && coincide(fila, filtro.propietario))
+      const tramos = (await consultas.ganadoAjeno(filtro.desde, filtro.hasta)).filter((t) => fincas.has(t.localidadId));
+      const filas = armarGanadoAjeno(tramos)
+        .filter((fila) => coincide(fila, filtro.propietario))
         .map((fila) => ({ ...fila, localidadNombre: fincas.get(fila.localidadId)?.nombre ?? '' }))
         .sort(
           (a, b) =>
@@ -50,7 +62,7 @@ export class GanadoAjenoReporte implements ReporteDeGanaderia<FiltroDeGanadoAjen
         hasta: filtro.hasta,
         dias: diasEntre(filtro.desde, filtro.hasta) + 1,
         filas,
-        totalDeCabezasDia: filas.reduce((suma, fila) => suma + fila.cabezasDia, 0),
+        ...totalesDe(filas),
         soloFincasAsignadas: await consultas.alcanceLimitado(),
       };
     });

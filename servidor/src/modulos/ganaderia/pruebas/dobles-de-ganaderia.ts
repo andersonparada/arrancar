@@ -15,6 +15,21 @@ export class ConfiguracionDeGanaderiaFija implements ConfiguracionDeGanaderia {
     private readonly kgPorUa = 450,
   ) {}
 
+  /** Meses de tolerancia de edad de la revisión del cierre. */
+  tolerancia = 3;
+
+  async mesesExtraParaVientre(): Promise<number> {
+    return 6;
+  }
+
+  async incluirEnSociedadEnIndicadores(): Promise<boolean> {
+    return true;
+  }
+
+  async toleranciaDeEdadEnMeses(): Promise<number> {
+    return this.tolerancia;
+  }
+
   async kgPorUnidadAnimal(): Promise<number> {
     return this.kgPorUa;
   }

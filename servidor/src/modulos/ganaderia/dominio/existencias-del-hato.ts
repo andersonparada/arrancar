@@ -22,13 +22,17 @@ export interface FilaDeExistencias extends Omit<CorteDeExistencias, 'localidadId
 
 export interface ExistenciasDelHato {
   fecha: string;
-  /** Cabezas propias, en fincas de la empresa (propias o arrendadas). */
+  /**
+   * Cabezas propias: las de las fincas de la empresa (propias o arrendadas) y las que están en la finca de un tercero.
+   * El inventario son los activos que la empresa controla, estén donde estén (NIIF para las pymes 34.3, §3.10).
+   */
   propias: FilaDeExistencias[];
   enSociedad: FilaDeExistencias[];
-  /** Cabezas propias que están en la finca de un tercero (§3.10). */
+  /** De las propias, las que están en la finca de un tercero: ya cuentan en `propias`, no se suman otra vez. */
   enFincaAjena: FilaDeExistencias[];
   /** Ganado de un tercero que está en las fincas de la empresa: no es de la empresa y no entra en su inventario. */
   ajenoEnLaFinca: FilaDeExistencias[];
+  /** `propias` incluye lo que está en finca ajena; `enFincaAjena` es el subtotal «de ellas, en finca ajena». */
   totales: { propias: number; enSociedad: number; enFincaAjena: number; ajenoEnLaFinca: number };
   /** Lo dice el encabezado del reporte: Ganadería no valúa el hato mientras no exista la valoración (GA-2). */
   aviso: string;
@@ -74,10 +78,10 @@ function sinPotreros(cortes: readonly CorteDeExistencias[]): CorteDeExistencias[
 type Grupo = 'propias' | 'enSociedad' | 'enFincaAjena' | 'ajenoEnLaFinca';
 
 /** A qué grupo del reporte va un corte: nunca se mezcla lo de otros con el inventario de la empresa. */
-function grupoDe(corte: CorteDeExistencias, tenencia: TenenciaDeEstablecimiento | null | undefined): Grupo {
+function grupoDe(corte: CorteDeExistencias): Grupo {
   if (corte.propiedad === 'en_sociedad') return 'enSociedad';
   if (corte.propiedad === 'de_tercero') return 'ajenoEnLaFinca';
-  return tenencia === 'ajena' ? 'enFincaAjena' : 'propias';
+  return 'propias';
 }
 
 function repartir(entrada: EntradaDeExistencias): Record<Grupo, FilaDeExistencias[]> {
@@ -89,14 +93,16 @@ function repartir(entrada: EntradaDeExistencias): Record<Grupo, FilaDeExistencia
   };
   for (const corte of sinPotreros(entrada.cortes)) {
     const finca = entrada.fincas.get(corte.localidadId);
-    grupos[grupoDe(corte, finca?.tenencia)].push({ ...corte, localidadNombre: finca?.nombre ?? '' });
+    const fila = { ...corte, localidadNombre: finca?.nombre ?? '' };
+    grupos[grupoDe(corte)].push(fila);
+    if (grupoDe(corte) === 'propias' && finca?.tenencia === 'ajena') grupos.enFincaAjena.push(fila);
   }
   return grupos;
 }
 
 /**
- * Las cabezas a una fecha (§13): lo propio por finca, categoría y propósito, y aparte lo que está en sociedad (con su
- * porcentaje), lo propio en finca ajena y lo ajeno en la finca.
+ * Las cabezas a una fecha (§13): lo propio por finca, categoría y propósito (con lo que está en finca ajena y su
+ * subtotal), y aparte lo que está en sociedad (con su porcentaje) y lo ajeno en la finca.
  */
 export function armarExistencias(entrada: EntradaDeExistencias): ExistenciasDelHato {
   const grupos = repartir(entrada);

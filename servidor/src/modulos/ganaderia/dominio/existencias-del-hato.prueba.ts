@@ -13,7 +13,7 @@ const fincas = new Map([
 ]);
 
 describe('armarExistencias', () => {
-  it('separa lo propio, lo que está en sociedad, lo propio en finca ajena y el ganado de terceros', () => {
+  it('suma lo propio en finca ajena al total propio y separa lo que está en sociedad y el ganado de terceros', () => {
     const resultado = armarExistencias({
       fecha: '2026-06-30',
       fincas,
@@ -26,7 +26,9 @@ describe('armarExistencias', () => {
       ],
     });
 
-    expect(resultado.totales).toEqual({ propias: 4, enSociedad: 2, enFincaAjena: 3, ajenoEnLaFinca: 1 });
+    expect(resultado.totales).toEqual({ propias: 7, enSociedad: 2, enFincaAjena: 3, ajenoEnLaFinca: 1 });
+    expect(resultado.propias.map((fila) => fila.localidadNombre)).toContain('Finca del vecino');
+    expect(resultado.enFincaAjena).toHaveLength(1);
     expect(resultado.enSociedad[0]).toMatchObject({ porcentajePropio: '60.00', localidadNombre: 'Finca Uno' });
     expect(resultado.aviso).toContain('fuera del sistema');
   });

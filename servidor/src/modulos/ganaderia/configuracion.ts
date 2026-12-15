@@ -123,6 +123,38 @@ const categorias: DefinicionConfiguracion[] = [
   }),
 ];
 
+const indicadores: DefinicionConfiguracion[] = [
+  definirConfiguracion({
+    clave: 'ganaderia.indicadores.meses_extra_para_vientre',
+    descripcion:
+      'Meses que se suman a los de reemplazo para que una novilla sin servicio, diagnóstico ni parto cuente como vientre en los indicadores reproductivos.',
+    esquema: z.number().int().min(0).max(36),
+    predeterminado: 6,
+    niveles: ['empresa', 'instalacion'],
+    publica: false,
+  }),
+  definirConfiguracion({
+    clave: 'ganaderia.indicadores.incluir_en_sociedad',
+    descripcion: 'Si el ganado en sociedad entra en los indicadores reproductivos (la finca lo maneja).',
+    esquema: z.boolean(),
+    predeterminado: true,
+    niveles: ['empresa', 'instalacion'],
+    publica: false,
+  }),
+];
+
+const cierre: DefinicionConfiguracion[] = [
+  definirConfiguracion({
+    clave: 'ganaderia.cierre.tolerancia_de_edad_meses',
+    descripcion:
+      'Meses de tolerancia al revisar la categoría contra la edad al cerrar la carga inicial; con fecha de nacimiento estimada se aplica el doble.',
+    esquema: z.number().int().min(0).max(24),
+    predeterminado: 3,
+    niveles: ['empresa', 'instalacion'],
+    publica: false,
+  }),
+];
+
 const operacion: DefinicionConfiguracion[] = [
   definirConfiguracion({
     clave: 'ganaderia.ventas.dias_para_ligar_documento',
@@ -150,5 +182,7 @@ export const configuracionDeGanaderia: DefinicionConfiguracion[] = [
   ...especies,
   ...reproduccion,
   ...categorias,
+  ...indicadores,
+  ...cierre,
   ...operacion,
 ];

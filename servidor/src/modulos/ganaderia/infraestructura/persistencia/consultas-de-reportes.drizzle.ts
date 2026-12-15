@@ -3,9 +3,9 @@ import { transaccionEnCurso } from '../../../core/compartido/infraestructura/uni
 import { localidades } from '../../../empresas/infraestructura/persistencia/localidades.tablas.js';
 import type {
   ConsultasDeReportes,
-  FilaDeGanadoAjeno,
   FiltroDePesajesParaGanancia,
 } from '../../aplicacion/puertos/consultas-de-reportes.js';
+import type { TramoDeGanadoAjeno } from '../../dominio/ganado-ajeno.js';
 import type { TenenciaDeEstablecimiento } from '../../dominio/establecimiento.js';
 import type { PesajeParaGanancia } from '../../dominio/ganancia-de-peso.js';
 import type { HembraParaIndicadores } from '../../dominio/indicadores-del-hato.js';
@@ -25,16 +25,15 @@ const columnasDePesaje = {
   pesoKg: pesajes.pesoKg,
 };
 
-type FilaDeAjeno = {
+type FilaDeAjeno = Pick<
+  TramoDeGanadoAjeno,
+  'arete' | 'especie' | 'categoria' | 'propietario' | 'propiedad' | 'entrada' | 'salida' | 'dias'
+> & {
+  animal_id: string;
   localidad_id: string;
   propietario_id: string | null;
-  propietario: string | null;
-  propiedad: FilaDeGanadoAjeno['propiedad'];
   porcentaje_propio: string | null;
-  cabezas: number;
-  cabezas_dia: string;
 };
-
 /** Lee lo que los reportes de Ganadería necesitan: lo que tiene RLS la usa; lo histórico por finca va por funciones. */
 export class ConsultasDeReportesDrizzle implements ConsultasDeReportes {
   async alcanceLimitado(): Promise<boolean> {
@@ -51,18 +50,18 @@ export class ConsultasDeReportesDrizzle implements ConsultasDeReportes {
     return new Map(filas.map((fila) => [fila.localidadId, fila.tenencia]));
   }
 
-  async ganadoAjeno(desde: string, hasta: string): Promise<FilaDeGanadoAjeno[]> {
-    const { rows } = await transaccionEnCurso().execute<FilaDeAjeno>(sql`
-      select localidad_id, propietario_id, propietario, propiedad, porcentaje_propio, cabezas, cabezas_dia::text
-        from ganaderia.ganado_ajeno(${desde}::date, ${hasta}::date)`);
+  async ganadoAjeno(desde: string, hasta: string): Promise<TramoDeGanadoAjeno[]> {
+    const { rows } = await transaccionEnCurso().execute<FilaDeAjeno>(
+      sql`select animal_id, arete, especie, categoria, localidad_id, propietario_id, propietario, propiedad,
+                 porcentaje_propio, entrada::text, salida::text, dias
+            from ganaderia.ganado_ajeno(${desde}::date, ${hasta}::date)`,
+    );
     return rows.map((fila) => ({
-      localidadId: fila.localidad_id,
-      propietarioId: fila.propietario_id,
-      propietario: fila.propietario,
-      propiedad: fila.propiedad,
-      porcentajePropio: fila.porcentaje_propio,
-      cabezas: fila.cabezas,
-      cabezasDia: Number(fila.cabezas_dia),
+      ...{ animalId: fila.animal_id, arete: fila.arete, especie: fila.especie, categoria: fila.categoria },
+      ...{ localidadId: fila.localidad_id, propietarioId: fila.propietario_id, propietario: fila.propietario },
+      ...{ propiedad: fila.propiedad, porcentajePropio: fila.porcentaje_propio, dias: fila.dias },
+      entrada: fila.entrada,
+      salida: fila.salida,
     }));
   }
 

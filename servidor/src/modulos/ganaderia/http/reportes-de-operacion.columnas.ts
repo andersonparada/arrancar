@@ -106,16 +106,18 @@ const indicadores: ExcelDeReporte<IndicadoresReproductivosDto> = {
   nombre: 'Indicadores reproductivos',
   archivo: 'indicadores-reproductivos',
   columnas: [
-    ...[texto('especie', 'Especie'), entero('hembras', 'Hembras en edad reproductiva')],
+    ...[texto('especie', 'Especie'), entero('vientres', 'Vientres'), decimal('vientresPromedio', 'Vientres promedio')],
     ...[entero('partosConCriaViva', 'Partos con cría viva'), entero('abortos', 'Abortos')],
-    ...[
-      decimal('natalidadPorcentaje', 'Natalidad (%)'),
-      decimal('intervaloEntrePartosDias', 'Intervalo entre partos (días)'),
-    ],
-    ...[decimal('diasAbiertos', 'Días abiertos'), decimal('serviciosPorConcepcion', 'Servicios por concepción')],
+    ...[texto('rotuloDeNatalidad', 'Indicador'), decimal('natalidadPorcentaje', 'Natalidad (%)')],
+    ...[decimal('intervaloEntrePartosDias', 'Intervalo entre partos (días)')],
+    ...[entero('hembrasConIntervalo', 'Hembras con intervalo')],
+    ...[decimal('diasAbiertos', 'Días abiertos'), entero('hembrasConDiasAbiertos', 'Hembras con días abiertos')],
+    ...[decimal('serviciosPorConcepcion', 'Servicios por concepción')],
+    ...[entero('hembrasConServiciosPorConcepcion', 'Hembras con servicios por concepción')],
     ...[decimal('edadAlPrimerPartoMeses', 'Edad al primer parto (meses)')],
+    ...[entero('hembrasConEdadAlPrimerParto', 'Hembras con edad al primer parto')],
   ],
-  filas: (datos) => datos.porEspecie,
+  filas: (datos) => [...datos.porEspecie, ...(datos.notaDeNatalidad ? [{ especie: datos.notaDeNatalidad }] : [])],
 };
 
 const leche: ExcelDeReporte<BalanceDeLeche> = {

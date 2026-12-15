@@ -4,6 +4,9 @@ import type { LecturasDeCierreDeCarga } from '../../aplicacion/puertos/lecturas-
 import type { AnimalParaRevisarCategoria } from '../../dominio/categoria-contra-la-edad.js';
 
 type FilaDelCorte = {
+  arete: string | null;
+  localidad_id: string;
+  nacimiento_estimado: boolean;
   especie: AnimalParaRevisarCategoria['especie'];
   sexo: AnimalParaRevisarCategoria['sexo'];
   castrado: boolean;
@@ -26,6 +29,9 @@ export class LecturasDeCierreDeCargaDrizzle implements LecturasDeCierreDeCarga {
     const { rows } = await transaccionEnCurso().execute<FilaDelCorte>(
       sql`select * from ganaderia.animales_del_corte(${corte}::date)`,
     );
-    return rows.map(({ fecha_de_nacimiento: fechaDeNacimiento, ...fila }) => ({ ...fila, fechaDeNacimiento }));
+    return rows.map(({ fecha_de_nacimiento: fechaDeNacimiento, localidad_id: localidadId, ...fila }) => ({
+      ...{ ...fila, fechaDeNacimiento, localidadId },
+      nacimientoEstimado: fila.nacimiento_estimado,
+    }));
   }
 }

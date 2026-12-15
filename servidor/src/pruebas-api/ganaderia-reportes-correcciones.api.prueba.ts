@@ -62,7 +62,7 @@ describe('los indicadores reproductivos de un período pasado', () => {
     const respuesta = await encargadoDeA.get(`${RUTA}/indicadores-reproductivos?desde=2026-01-01&hasta=2026-06-30`);
 
     expect(respuesta.estado).toBe(200);
-    expect(respuesta.cuerpo.porEspecie[0]).toMatchObject({ especie: 'bovino', hembras: 1, partosConCriaViva: 1 });
+    expect(respuesta.cuerpo.porEspecie[0]).toMatchObject({ especie: 'bovino', vientres: 1, partosConCriaViva: 1 });
   });
 
   it('un período en que la vaca ya no estaba no la cuenta', async () => {
@@ -79,7 +79,7 @@ describe('los indicadores reproductivos de un período pasado', () => {
       `${RUTA}/indicadores-reproductivos?desde=2026-01-01&hasta=2026-06-30&localidadId=${fincaB}`,
     );
 
-    expect(deA.cuerpo.porEspecie[0]).toMatchObject({ hembras: 1 });
+    expect(deA.cuerpo.porEspecie[0]).toMatchObject({ vientres: 1 });
     expect(deB.cuerpo.porEspecie).toEqual([]);
   });
 });

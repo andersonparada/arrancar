@@ -8,10 +8,15 @@ import type {
 import { sumarDias } from '../../../../core/calendario/dominio/fecha-iso.js';
 import { umbralesDeLaEspecie } from '../animales/referencias-del-animal.js';
 import type { CabezasDelHato } from '../../puertos/cabezas-del-hato.js';
-import { categoriaNoCorrespondeALaEdad } from '../../../dominio/categoria-contra-la-edad.js';
+import {
+  revisarCategoriaContraLaEdad,
+  type AnimalParaRevisarCategoria,
+  type HallazgoDeCategoria,
+} from '../../../dominio/categoria-contra-la-edad.js';
 import type { UmbralesDeCategoria } from '../../../dominio/categoria-propuesta.js';
 import type { Especie } from '../../../dominio/especies.js';
 import type { ConfiguracionDeGanaderia } from '../../puertos/configuracion-de-ganaderia.js';
+import type { LocalidadesVisibles } from '../../puertos/referencias-de-establecimientos.js';
 import type { LecturasDeCierreDeCarga } from '../../puertos/lecturas-de-cierre-de-carga.js';
 
 export interface DependenciasDeLaRevisionDeCierre {
@@ -19,6 +24,12 @@ export interface DependenciasDeLaRevisionDeCierre {
   hato: CabezasDelHato;
   lecturas: LecturasDeCierreDeCarga;
   configuracion: ConfiguracionDeGanaderia;
+  localidades: LocalidadesVisibles;
+}
+
+interface AnimalConFinca {
+  animal: AnimalParaRevisarCategoria;
+  finca: string;
 }
 
 const fechaLegible = (fecha: string): string => fecha.split('-').reverse().join('/');
@@ -44,17 +55,32 @@ const cifraDeCabezas = (cabezas: number): CifraDelCuadre => ({
   registro: null,
 });
 
-function hallazgoDeCategoria(cuantas: number): HallazgoDeCierre[] {
-  if (cuantas === 0) return [];
-  const animales = cuantas === 1 ? '1 animal tiene' : `${cuantas} animales tienen`;
-  return [
-    {
-      codigo: 'categoria_no_corresponde_a_la_edad',
-      nivel: 'aviso',
-      mensaje: `${animales} una categoría que no corresponde a su edad: revise su categoría o su fecha de nacimiento.`,
-      registro: null,
-    },
-  ];
+const TEXTO_DE_HALLAZGO: Readonly<Record<HallazgoDeCategoria, string>> = {
+  cria_registrada_como_adulta: 'cría registrada como adulta (por su edad es más joven que su categoría)',
+  adulto_registrado_como_cria: 'adulto registrado como cría (por su edad es mayor que su categoría)',
+  categoria_de_otro_sexo: 'categoría que es del otro sexo',
+  novillo_sin_marcar_castrado: 'novillo sin la marca de castrado',
+};
+
+const MAXIMO_NOMBRADOS = 5;
+
+/** «arete (finca)» de hasta cinco animales y cuántos más hay. */
+function nombrados(animales: readonly AnimalConFinca[]): string {
+  const lista = animales
+    .slice(0, MAXIMO_NOMBRADOS)
+    .map(({ animal, finca }) => `${animal.arete ?? 'sin arete'} (${finca})`);
+  const mas = animales.length - lista.length;
+  return mas > 0 ? `${lista.join(', ')} y ${mas} más` : lista.join(', ');
+}
+
+/** Un aviso por clase de hallazgo, con el arete y la finca de los primeros animales; nunca pide motivo ni bloquea. */
+function hallazgosDeCategoria(encontrados: Map<HallazgoDeCategoria, AnimalConFinca[]>): HallazgoDeCierre[] {
+  return [...encontrados.entries()].map(([codigo, animales]) => ({
+    codigo,
+    nivel: 'aviso',
+    mensaje: `${animales.length} ${animales.length === 1 ? 'animal' : 'animales'}: ${TEXTO_DE_HALLAZGO[codigo]}. Revise ${nombrados(animales)}.`,
+    registro: null,
+  }));
 }
 
 /**
@@ -77,23 +103,36 @@ export class RevisarCierreDeCargaEnGanaderia {
         ruta: '/ganaderia/animales',
         hallazgos: [
           ...hallazgoSinPeso(await lecturas.sinPesoAlAlta(corte)),
-          ...hallazgoDeCategoria(await this.conCategoriaFueraDeEdad(operador, corte)),
+          ...hallazgosDeCategoria(await this.conCategoriaDudosa(operador, corte)),
         ],
         cifras: [cifraDeCabezas(cabezas)],
       };
     });
   }
 
-  /** Cuántos animales del hato al corte tienen una categoría que no corresponde a su edad, con los umbrales de su especie. */
-  private async conCategoriaFueraDeEdad(operador: Operador, corte: string): Promise<number> {
-    const { lecturas, configuracion } = this.dependencias;
+  /** Los animales del hato al corte con algo dudoso en la categoría, por clase de hallazgo, con los umbrales de su especie. */
+  private async conCategoriaDudosa(
+    operador: Operador,
+    corte: string,
+  ): Promise<Map<HallazgoDeCategoria, AnimalConFinca[]>> {
+    const { lecturas, configuracion, localidades } = this.dependencias;
+    const toleranciaEnMeses = await configuracion.toleranciaDeEdadEnMeses(operador);
+    const fincas = new Map((await localidades.listar()).map((finca) => [finca.id, finca.nombre]));
     const umbrales = new Map<Especie, UmbralesDeCategoria>();
-    let cuantos = 0;
+    const encontrados = new Map<HallazgoDeCategoria, AnimalConFinca[]>();
     for (const animal of await lecturas.animalesDelCorte(corte)) {
       if (!umbrales.has(animal.especie))
         umbrales.set(animal.especie, await umbralesDeLaEspecie(configuracion, operador, animal.especie));
-      if (categoriaNoCorrespondeALaEdad(animal, corte, umbrales.get(animal.especie)!)) cuantos++;
+      const hallazgo = revisarCategoriaContraLaEdad(animal, corte, {
+        umbrales: umbrales.get(animal.especie)!,
+        toleranciaEnMeses,
+      });
+      if (hallazgo)
+        encontrados.set(hallazgo, [
+          ...(encontrados.get(hallazgo) ?? []),
+          { animal, finca: fincas.get(animal.localidadId) ?? 'otra finca' },
+        ]);
     }
-    return cuantos;
+    return encontrados;
   }
 }

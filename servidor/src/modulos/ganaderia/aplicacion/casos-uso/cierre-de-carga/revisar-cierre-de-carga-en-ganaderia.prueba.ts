@@ -13,7 +13,13 @@ const corte = (cabezas: number): CorteDeCabezas => ({
 
 const animal = (cambios: Partial<AnimalParaRevisarCategoria>): AnimalParaRevisarCategoria => ({
   ...{ especie: 'bovino', sexo: 'hembra', castrado: false, proposito: 'cria', partos: 0 },
-  ...{ fechaDeNacimiento: '2025-01-01', categoria: 'novilla' },
+  ...{
+    fechaDeNacimiento: '2025-01-01',
+    categoria: 'novilla',
+    arete: 'A-1',
+    localidadId: 'f1',
+    nacimientoEstimado: false,
+  },
   ...cambios,
 });
 
@@ -25,6 +31,10 @@ const revisar = (cortes: CorteDeCabezas[], sinPeso: number, animales: AnimalPara
     hato,
     lecturas: { sinPesoAlAlta: async () => sinPeso, animalesDelCorte: async () => animales },
     configuracion: new ConfiguracionDeGanaderiaFija(),
+    localidades: {
+      exigir: async () => undefined,
+      listar: async () => [{ id: 'f1', codigo: 'F1', nombre: 'La Esperanza' }],
+    },
   });
   return { hato, resultado: caso.ejecutar(operadorDePrueba(), { fechaDeInicio: '2026-07-01' }) };
 };
@@ -51,22 +61,29 @@ describe('RevisarCierreDeCargaEnGanaderia', () => {
     expect((await revisar([corte(1)], 0).resultado)?.hallazgos).toEqual([]);
   });
 
-  it('avisa de los animales con una categoría que no corresponde a su edad', async () => {
+  it('avisa por separado de cada clase de categoría dudosa, con el arete y la finca, sin pedir motivo', async () => {
     const animales = [
       animal({}),
-      animal({ categoria: 'ternera' }),
-      animal({ categoria: 'vaca', fechaDeNacimiento: '2026-03-01' }),
+      animal({ categoria: 'ternera', arete: 'A-2' }),
+      animal({ categoria: 'vaca', fechaDeNacimiento: '2026-03-01', arete: 'A-3' }),
+      animal({ sexo: 'macho', categoria: 'novillo', arete: 'A-4' }),
     ];
 
-    const revision = await revisar([corte(3)], 0, animales).resultado;
+    const revision = await revisar([corte(4)], 0, animales).resultado;
 
-    expect(revision?.hallazgos).toEqual([
-      expect.objectContaining({
-        codigo: 'categoria_no_corresponde_a_la_edad',
-        nivel: 'aviso',
-        mensaje: expect.stringContaining('2 animales tienen'),
-      }),
+    expect(revision?.hallazgos.map((h) => [h.codigo, h.nivel])).toEqual([
+      ['adulto_registrado_como_cria', 'aviso'],
+      ['cria_registrada_como_adulta', 'aviso'],
+      ['novillo_sin_marcar_castrado', 'aviso'],
     ]);
+    expect(revision?.hallazgos[0]?.mensaje).toContain('A-2 (La Esperanza)');
+    expect(revision?.hallazgos[0]?.mensaje).toContain('1 animal:');
+  });
+
+  it('un destete tardío dentro de la tolerancia no avisa', async () => {
+    const tardio = animal({ categoria: 'ternera', fechaDeNacimiento: '2025-09-01' });
+
+    expect((await revisar([corte(1)], 0, [tardio]).resultado)?.hallazgos).toEqual([]);
   });
 
   it('con categorías acordes a la edad no avisa', async () => {

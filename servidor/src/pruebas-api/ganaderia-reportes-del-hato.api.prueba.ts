@@ -135,11 +135,11 @@ describe('movimiento del hato por API', () => {
 });
 
 describe('existencias, mortalidad y exportación por API', () => {
-  it('las existencias separan lo propio, lo que está en sociedad, lo propio en finca ajena y lo ajeno', async () => {
+  it('las existencias suman lo propio en finca ajena al total propio y separan lo de sociedad y lo ajeno', async () => {
     const respuesta = await consulta('existencias', { fecha: '2026-06-30' });
 
     expect(respuesta.estado).toBe(200);
-    expect(respuesta.cuerpo.totales).toEqual({ propias: 4, enSociedad: 1, enFincaAjena: 1, ajenoEnLaFinca: 1 });
+    expect(respuesta.cuerpo.totales).toEqual({ propias: 5, enSociedad: 1, enFincaAjena: 1, ajenoEnLaFinca: 1 });
     expect(respuesta.cuerpo.enFincaAjena[0]).toMatchObject({ categoria: 'vaca', proposito: 'cria' });
     expect(respuesta.cuerpo.enSociedad[0]).toMatchObject({ porcentajePropio: '60.00' });
     expect(respuesta.cuerpo.aviso).toContain('fuera del sistema');

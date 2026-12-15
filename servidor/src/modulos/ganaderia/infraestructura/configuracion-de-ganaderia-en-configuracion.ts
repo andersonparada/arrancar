@@ -30,4 +30,19 @@ export class ConfiguracionDeGanaderiaEnConfiguracion implements ConfiguracionDeG
   kgPorUnidadAnimal({ cuentaId, empresaId }: Operador): Promise<number> {
     return configuracion.lector.obtener<number>('ganaderia.carga.kg_por_unidad_animal', { cuentaId, empresaId });
   }
+
+  mesesExtraParaVientre({ cuentaId, empresaId }: Operador): Promise<number> {
+    return configuracion.lector.obtener<number>('ganaderia.indicadores.meses_extra_para_vientre', {
+      cuentaId,
+      empresaId,
+    });
+  }
+
+  incluirEnSociedadEnIndicadores({ cuentaId, empresaId }: Operador): Promise<boolean> {
+    return configuracion.lector.obtener<boolean>('ganaderia.indicadores.incluir_en_sociedad', { cuentaId, empresaId });
+  }
+
+  toleranciaDeEdadEnMeses({ cuentaId, empresaId }: Operador): Promise<number> {
+    return configuracion.lector.obtener<number>('ganaderia.cierre.tolerancia_de_edad_meses', { cuentaId, empresaId });
+  }
 }

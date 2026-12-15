@@ -10,4 +10,10 @@ export interface ConfiguracionDeGanaderia {
   parametro(operador: Operador, clave: keyof ParametrosDeEspecie): Promise<ValoresPorEspecie>;
   /** Kilos que pesa una unidad animal (UA) para la carga de los potreros. */
   kgPorUnidadAnimal(operador: Operador): Promise<number>;
+  /** Meses que se suman a `meses_hembra_de_reemplazo` para que una novilla cuente como vientre en los indicadores. */
+  mesesExtraParaVientre(operador: Operador): Promise<number>;
+  /** Si el ganado en sociedad entra en los indicadores reproductivos. */
+  incluirEnSociedadEnIndicadores(operador: Operador): Promise<boolean>;
+  /** Meses de tolerancia de la edad en la revisión del cierre (el doble si el nacimiento es estimado). */
+  toleranciaDeEdadEnMeses(operador: Operador): Promise<number>;
 }
