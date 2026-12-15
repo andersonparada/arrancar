@@ -1,0 +1,90 @@
+import { computed, onMounted, ref, type Ref } from 'vue';
+import { usarAvisos } from '@/modulos/core/almacenes/avisos';
+import { usarFormulario } from '@/modulos/core/composables/usar-formulario';
+import { apiAnimales } from '../../servicios/animales.api';
+import { apiBajas } from '../../servicios/bajas.api';
+import { tituloDeAnimal } from '../animales/filtros-del-hato';
+import { usarUnidadDePeso } from '../animales/usar-unidad-de-peso';
+import {
+  bajaNueva,
+  datosDeBaja,
+  erroresDeBaja,
+  pideCausa,
+  pideDetalle,
+  puedeEstarEnRetiro,
+  resumenDeBaja,
+  type EdicionDeBaja,
+} from './edicion-de-baja';
+import { usarForzadoDeRetiroDeCarne } from './usar-forzado-de-retiro-de-carne';
+import type { ResultadoDeRegistro } from './usar-resultado-de-registro';
+
+/** Si se llegó desde la ficha de un animal (`?animalId=`), ese animal ya viene elegido. */
+async function elegirAnimalDeLaRuta(edicion: EdicionDeBaja, animalId: string | null): Promise<void> {
+  if (!animalId) return;
+  try {
+    const animal = await apiAnimales.obtener(animalId);
+    if (animal.estado === 'en_hato')
+      Object.assign(edicion, { animalId: animal.id, animalTexto: tituloDeAnimal(animal) });
+  } catch {
+    // Sin el animal la persona lo busca y lo elige a mano.
+  }
+}
+
+type Forzado = ReturnType<typeof usarForzadoDeRetiroDeCarne>;
+
+interface ContextoDeBaja {
+  edicion: Ref<EdicionDeBaja>;
+  enKilos: (texto: string) => number | null;
+  forzado: Forzado;
+  errores: Ref<Record<string, string>>;
+  enviar: (accion: () => Promise<void>) => Promise<boolean>;
+}
+
+/** Pide confirmar la primera vez; con el forzado ya explicado en pantalla, no repite la pregunta. */
+const confirmarBaja = (c: ContextoDeBaja): Promise<boolean> | boolean =>
+  c.edicion.value.pideForzar ||
+  usarAvisos().confirmar({
+    titulo: 'Dar de baja',
+    mensaje: resumenDeBaja(c.edicion.value),
+    textoConfirmar: 'Dar de baja',
+    peligroso: true,
+  });
+
+/** Registra la baja; devuelve su id y los avisos, o `null` si no se registró o falta el motivo del forzado. */
+async function registrarBaja(c: ContextoDeBaja): Promise<ResultadoDeRegistro | null> {
+  const datos = datosDeBaja(c.edicion.value, c.enKilos);
+  if (!datos) {
+    c.errores.value = erroresDeBaja(c.edicion.value);
+    return null;
+  }
+  if (!(await confirmarBaja(c))) return null;
+  let resultado: ResultadoDeRegistro | null = null;
+  const bien = await c.enviar(async () => {
+    const respuesta = await c.forzado.intentar(() => apiBajas.registrar(datos));
+    if (respuesta) resultado = { id: respuesta.baja.id, avisos: respuesta.avisos };
+  });
+  if (bien && resultado) usarAvisos().exito('Baja registrada.');
+  return bien ? resultado : null;
+}
+
+/** Dar de baja un animal: lo escrito, lo que cada tipo de baja pide, el forzado del retiro y el guardado. */
+export function usarFormularioDeBaja(animalId: string | null) {
+  const { enviando, errores, enviar } = usarFormulario();
+  const unidad = usarUnidadDePeso();
+  const edicion = ref<EdicionDeBaja>(bajaNueva(animalId));
+  const forzado = usarForzadoDeRetiroDeCarne(edicion);
+  onMounted(() => elegirAnimalDeLaRuta(edicion.value, animalId));
+  const guardar = () => registrarBaja({ edicion, enKilos: unidad.enKilos, forzado, errores, enviar });
+
+  return {
+    edicion,
+    errores,
+    enviando,
+    forzado,
+    guardar,
+    unidad: unidad.unidad,
+    conCausa: computed(() => pideCausa(edicion.value.tipo)),
+    conDetalleObligatorio: computed(() => pideDetalle(edicion.value)),
+    puedeEstarEnRetiro: computed(() => puedeEstarEnRetiro(edicion.value.tipo)),
+  };
+}

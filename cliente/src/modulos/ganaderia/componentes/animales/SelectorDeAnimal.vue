@@ -4,12 +4,18 @@ import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
 import { usarBuscadorDeAnimales } from '../../composables/animales/usar-buscador-de-animales';
 import type { Sexo } from '../../servicios/animales.api';
 
-/** Elegir la madre o el padre entre los animales del hato: se escribe el arete o el nombre y se busca en el servidor. */
-const props = defineProps<{ etiqueta: string; sexo: Sexo; textoActual: string; error?: string }>();
+/** Elegir un animal del hato (la madre o el padre si se da `sexo`): se escribe el arete o el nombre y se busca en el servidor. */
+const props = defineProps<{
+  etiqueta: string;
+  sexo?: Sexo;
+  textoActual: string;
+  error?: string;
+  requerido?: boolean;
+}>();
 const elegido = defineModel<string | null>({ required: true });
 
 const { opciones, buscar, recordarElegido } = usarBuscadorDeAnimales(
-  props.sexo,
+  props.sexo ?? null,
   toRef(elegido),
   () => props.textoActual,
 );
@@ -23,6 +29,7 @@ watch(elegido, recordarElegido);
     :opciones="opciones"
     busqueda-en-servidor
     :error="error"
+    :requerido="requerido"
     texto-vacio="Escriba el arete para buscar"
     @buscar="buscar"
   />
