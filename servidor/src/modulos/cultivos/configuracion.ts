@@ -119,8 +119,22 @@ const SEGUIMIENTO: readonly DefinicionConfiguracion[] = [
   }),
 ];
 
+/** Qué pasa con los cargos por depreciación cuando Activos fijos reabre un mes (§22.4, CU-6f). */
+const DEPRECIACION: readonly DefinicionConfiguracion[] = [
+  definirConfiguracion({
+    clave: 'cultivos.depreciacion.al_reabrir_activos_fijos',
+    descripcion:
+      'Qué pasa cuando Activos fijos reabre un mes con depreciación ya cargada a ciclos o a la bolsa: «bloquear» no deja reabrir hasta anular esos cargos en Cultivos; «anular_cargos» los anula todos en el mismo momento (si quien reabre puede anularlos y ningún ciclo está cerrado ni la bolsa repartida).',
+    esquema: z.enum(['bloquear', 'anular_cargos']),
+    predeterminado: 'bloquear',
+    niveles: ['empresa', 'instalacion'],
+    auditada: true,
+  }),
+];
+
 export const configuracionDeCultivos: readonly DefinicionConfiguracion[] = [
   ...JORNALES,
   ...COSECHA_Y_REPARTO,
   ...SEGUIMIENTO,
+  ...DEPRECIACION,
 ];

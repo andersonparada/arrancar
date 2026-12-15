@@ -155,6 +155,13 @@
       "when": 1797292884509,
       "tag": "0021_cu6b_funciones",
       "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1797294236717,
+      "tag": "0022_cu6f_reapertura_de_activos_fijos",
+      "breakpoints": true
     }
   ]
 }

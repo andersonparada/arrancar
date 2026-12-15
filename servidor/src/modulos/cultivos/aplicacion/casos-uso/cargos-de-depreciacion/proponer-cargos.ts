@@ -42,7 +42,7 @@ export class ProponerCargosDeDepreciacion {
       const filas = await depreciacion.delMes(operador, { localidadId, mes });
       const fecha = await fechaContableDelCargo(this.dependencias, { operador, mes });
       const renglones = await this.renglones({ filas, mes });
-      const avisos = [...avisosDeFecha(fecha), ...avisosDeMesVacio(renglones)];
+      const avisos = [...avisosDeFecha(fecha), ...avisosDeMesVacio(renglones), ...avisosDeCargadoDeMas(renglones)];
       return { localidadId, mes, fecha: fecha.fecha, renglones, avisos };
     });
   }
@@ -119,6 +119,21 @@ function avisosDeMesVacio(renglones: RenglonDePropuestaDto[]): AvisoDeCargo[] {
   ];
 }
 
+/**
+ * Lo vigente de un activo en el mes supera su depreciación vigente: pasa si Activos fijos reabrió el mes con Cultivos
+ * apagado (CU-6f). Se avisa para que quien vuelva a encender el módulo anule esos cargos.
+ */
+function avisosDeCargadoDeMas(renglones: RenglonDePropuestaDto[]): AvisoDeCargo[] {
+  const codigos = renglones.filter((r) => r.motivoDeNoCarga === 'cargado_de_mas').map((r) => r.activoCodigo);
+  if (codigos.length === 0) return [];
+  return [
+    {
+      codigo: 'cargado_de_mas',
+      mensaje: `Hay más depreciación cargada que la vigente en Activos fijos (${codigos.join(', ')}): anule esos cargos y cárguelos de nuevo.`,
+    },
+  ];
+}
+
 function motivoDeNoCarga(entrada: {
   fila: DepreciacionDelActivo;
   cargado: number;
@@ -126,6 +141,7 @@ function motivoDeNoCarga(entrada: {
   enCampana: boolean;
 }): MotivoDeNoCarga {
   const { fila, cargado, sinCampana, enCampana } = entrada;
+  if (cargado > fila.montoCentavos) return 'cargado_de_mas';
   if (!fila.cerrada) return 'mes_sin_cerrar';
   if (fila.montoCentavos <= 0) return 'sin_depreciacion';
   if (cargado >= fila.montoCentavos) return 'ya_cargada';
