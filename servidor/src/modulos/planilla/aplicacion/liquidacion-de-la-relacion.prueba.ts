@@ -52,6 +52,7 @@ const RELACION: RelacionPorLiquidar = {
   condiciones: [{ vigenteDesde: '2025-03-01', tipoDePago: 'sueldo', unidadDelSalario: 'mes', salarioBase: 420_000 }],
   condicionesDeLaCadena: [],
   conceptoIsrEnLaCondicion: false,
+  prestacionFijaEnLaCondicion: false,
   tipoDePago: 'sueldo',
   unidadDelSalario: 'mes',
   salarioBase: 420_000,
@@ -104,6 +105,19 @@ describe('liquidar una relación', () => {
     const completo = montoDeAguinaldo([]);
     const otro = montoDeAguinaldo([novedadDe('aguinaldo', '1000.00', '2023-12-01')]);
     expect(otro).toBe(completo + 100_000);
+  });
+
+  it('con Aguinaldo o Bono 14 fijo en la condición y aguinaldo en el finiquito, avisa del posible doble pago', () => {
+    const codigos = (relacion: RelacionPorLiquidar) =>
+      liquidarLaRelacion(relacion, {
+        contexto: CONTEXTO,
+        propios: { historial: HISTORIAL, novedades: [] },
+      }).recibo.avisos.map(({ codigo }) => codigo);
+
+    expect(codigos({ ...RELACION, prestacionFijaEnLaCondicion: true })).toContain(
+      'prestacion_por_condicion_por_revisar',
+    );
+    expect(codigos(RELACION)).not.toContain('prestacion_por_condicion_por_revisar');
   });
 
   it('la persona con es_madre lleva el aviso de posible inamovilidad en su recibo', () => {

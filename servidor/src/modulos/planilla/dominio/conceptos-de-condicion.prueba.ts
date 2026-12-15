@@ -15,10 +15,10 @@ const concepto = (naturaleza: InformacionDeConcepto['naturaleza']): InformacionD
 
 describe('motivoDeNoAsignar', () => {
   it.each(['aguinaldo', 'bono_14'] as const)(
-    'no admite %s en una condición (se paga por período de prestación)',
+    'no asigna %s nuevo a una condición (se paga por período de prestación) pero deja guardar la que ya lo tenía',
     (n) => {
       expect(motivoDeNoAsignar(concepto(n), false)).toContain('período de prestación');
-      expect(motivoDeNoAsignar(concepto(n), true)).not.toBeNull();
+      expect(motivoDeNoAsignar(concepto(n), true)).toBeNull();
     },
   );
 

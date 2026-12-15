@@ -19,6 +19,22 @@ export async function condicionesDeLasRelaciones(relacionIds: string[]): Promise
   return porRelacion;
 }
 
+/** Cuáles de las condiciones tienen asignado un concepto de Aguinaldo o Bono 14 (pago fijo, sin período de prestación). */
+export async function condicionesConPrestacionFija(condicionIds: string[]): Promise<Set<string>> {
+  if (condicionIds.length === 0) return new Set();
+  const filas = await transaccionEnCurso()
+    .select({ condicionId: conceptosDeCondicion.condicionId })
+    .from(conceptosDeCondicion)
+    .innerJoin(conceptos, eq(conceptos.id, conceptosDeCondicion.conceptoId))
+    .where(
+      and(
+        inArray(conceptosDeCondicion.condicionId, condicionIds),
+        inArray(conceptos.naturaleza, ['aguinaldo', 'bono_14']),
+      ),
+    );
+  return new Set(filas.map(({ condicionId }) => condicionId));
+}
+
 /** Cuáles de las condiciones tienen asignado el concepto ISR. */
 export async function condicionesConConceptoIsr(condicionIds: string[]): Promise<Set<string>> {
   if (condicionIds.length === 0) return new Set();

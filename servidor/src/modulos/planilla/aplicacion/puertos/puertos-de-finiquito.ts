@@ -64,6 +64,8 @@ export interface RelacionPorLiquidar {
   condicionesDeLaCadena: CondicionDeSalario[];
   /** La última condición tiene asignado el concepto ISR (la retención de la persona se calcula fuera del finiquito). */
   conceptoIsrEnLaCondicion: boolean;
+  /** La última condición paga Aguinaldo o Bono 14 como concepto fijo: no lleva período de prestación y el finiquito no lo cuenta. */
+  prestacionFijaEnLaCondicion: boolean;
   afiliadoIgss: boolean;
   /** La persona es madre (embarazo o lactancia): su terminación puede tener inamovilidad (CT art. 151 c, P-44). */
   esMadre: boolean;

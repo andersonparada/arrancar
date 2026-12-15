@@ -10,7 +10,11 @@ import type { ComputoDeFiniquito } from '../dominio/calculo/finiquito/tipos.js';
 import type { ConceptoDeCalculo } from '../dominio/calculo/entrada.js';
 import { ConceptoDeSistemaFaltante, ConceptoSinCalcular } from '../dominio/calculo/errores-de-calculo.js';
 import type { LineaCalculada } from '../dominio/calculo/salida.js';
-import { avisosDeLaRelacion, avisosDelIsrDelFiniquito } from './avisos-de-la-liquidacion.js';
+import {
+  avisosDeLaPrestacionPorCondicion,
+  avisosDeLaRelacion,
+  avisosDelIsrDelFiniquito,
+} from './avisos-de-la-liquidacion.js';
 import { entradaDeFiniquito, type CifrasLeidasParaElFiniquito } from './armador-de-finiquito.js';
 import type { ReciboDeLaPersona } from './calculados.js';
 import type { PersonaParaCalcular } from './puertos/puertos-de-calculo.js';
@@ -147,6 +151,7 @@ export function liquidarLaRelacion(
       ...avisos,
       ...avisosDeLaRelacion(relacion, contexto.politica),
       ...avisosDelIsrDelFiniquito(relacion, computos),
+      ...avisosDeLaPrestacionPorCondicion(relacion, computos),
     ],
   });
   const periodo = { desde: relacion.fechaDeFin, hasta: relacion.fechaDeFin };

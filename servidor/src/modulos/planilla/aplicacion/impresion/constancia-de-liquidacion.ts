@@ -23,6 +23,8 @@ const NOTA_DEL_AVISO: Record<string, string> = {
   vacaciones_de_anios_anteriores_por_revisar: 'Las vacaciones de años anteriores se revisan fuera de este documento.',
   periodo_anterior_sin_historial:
     'El aguinaldo o el Bono 14 de un período anterior, sin historial en el sistema, se liquida fuera de este documento.',
+  prestacion_por_condicion_por_revisar:
+    'La condición de la persona paga Aguinaldo o Bono 14 como concepto fijo: revise que no se pague dos veces.',
   sin_historial_completo: 'La relación empezó antes de que existiera historial en el sistema: revise lo liquidado.',
 };
 

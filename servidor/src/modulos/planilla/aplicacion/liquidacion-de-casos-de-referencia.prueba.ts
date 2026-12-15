@@ -50,6 +50,7 @@ function relacionDe(cambios: Partial<RelacionPorLiquidar> = {}): RelacionPorLiqu
     condiciones: [{ vigenteDesde: '2025-03-01', tipoDePago: 'sueldo', unidadDelSalario: 'mes', salarioBase: 420_000 }],
     condicionesDeLaCadena: [],
     conceptoIsrEnLaCondicion: false,
+    prestacionFijaEnLaCondicion: false,
     tipoDePago: 'sueldo',
     unidadDelSalario: 'mes',
     salarioBase: 420_000,
@@ -167,7 +168,23 @@ describe('liquidación: avisos de lo que el finiquito no calcula', () => {
     expect(codigos(cambios)).toEqual(
       expect.arrayContaining(['terminacion_antes_del_plazo', 'indemnizacion_fuera_del_sistema']),
     );
-    expect(codigos({ ...cambios, fechaDeFinEstimada: '2026-07-10' })).not.toContain('terminacion_antes_del_plazo');
+    expect(codigos({ ...cambios, causaDeFin: 'fin_de_plazo_u_obra' })).not.toContain('terminacion_antes_del_plazo');
+  });
+
+  it('despedir sin causa a un cortador de cosecha (plazo fijo por hecho) o una obra avisa del art. 84', () => {
+    const cosecha = {
+      tipoDeContrato: 'plazo_fijo',
+      modalidadDelPlazo: 'hecho',
+      fechaDeFinEstimada: null,
+      causaDeFin: 'despido_injustificado',
+    } as const;
+    const obra = { ...cosecha, tipoDeContrato: 'obra_determinada', modalidadDelPlazo: null } as const;
+    for (const cambios of [cosecha, obra]) {
+      expect(codigos(cambios)).toEqual(
+        expect.arrayContaining(['terminacion_antes_del_plazo', 'indemnizacion_fuera_del_sistema']),
+      );
+    }
+    expect(codigos({ ...cosecha, causaDeFin: 'despido_justificado' })).not.toContain('terminacion_antes_del_plazo');
   });
 
   it('el fallecimiento avisa de la prestación post mortem', () => {

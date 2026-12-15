@@ -162,4 +162,25 @@ describe('PL-FT: el certificado de trabajo (CT art. 87) y la línea del embargo'
     const codigos = recibos[0].avisos.map((aviso: { codigo: string }) => aviso.codigo);
     expect(codigos).toContain('isr_de_finiquito_por_revisar');
   });
+
+  it('con un concepto de Aguinaldo o Bono 14 fijo en la condición, el recibo avisa del posible doble pago', async () => {
+    await comoPropietario(
+      `begin; set local session_replication_role = replica;
+       insert into planilla.conceptos_de_condicion (empresa_id, condicion_id, concepto_id, localidad_id, grupo_de_pago_id, valor)
+       select c.empresa_id, c.id, (select k.id from planilla.conceptos k
+                                    where k.empresa_id = c.empresa_id and k.naturaleza in ('aguinaldo', 'bono_14') limit 1),
+              c.localidad_id, c.grupo_de_pago_id, 100
+         from planilla.condiciones c
+        where c.relacion_id = '${escenario.relacionId}';
+       commit;`,
+      [],
+    );
+
+    const calculada = await cuenta.propietario.post(`${RUTA_DE_PLANILLAS}/${finiquitoId}/calcular`, {});
+    const recibos = (await cuenta.propietario.get(`${RUTA_DE_PLANILLAS}/${finiquitoId}/recibos`)).cuerpo;
+
+    expect(calculada.estado, JSON.stringify(calculada.cuerpo)).toBe(200);
+    const codigos = recibos[0].avisos.map((aviso: { codigo: string }) => aviso.codigo);
+    expect(codigos).toContain('prestacion_por_condicion_por_revisar');
+  });
 });

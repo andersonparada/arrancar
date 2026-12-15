@@ -2850,6 +2850,7 @@ contrato S6).
 | **CORE-30J** [§23] | Traslado del 30 de junio en el calendario del core, con la revisión de sus usos | backend | — | — |
 | **PL-FT** [§23] | Liquidación de fin de relación o de temporada (§23.4): `computos_de_finiquito`, `periodo_de_prestacion` en novedades y líneas, único de finiquito por relación, disparador hermano de relaciones, `TerminarRelacionesEnLote`, motor de finiquito, constancia en PDF, configuración de §23.4.6, evento con `relacionesLiquidadas` | backend. **Hecho (2026-12-14), ver §26, §26.1 y §26.2: servidor con la constancia en PDF, el certificado del art. 87, el aviso del ISR y el período anterior configurable; lo partido está en PL-FTa** | PL-6, PL-7, PL-CR | Validación del contador (promedios, divisor, P-31, P-33; divisor de `dias_por_mes = reales` en vacaciones, §26.z) y del abogado (P-32). **Bloquean la unión (§26.4):** respuesta del contador y del representante sobre pagar Aguinaldo o Bono 14 por condición, y cotejo del contador del divisor de vacaciones con `dias_por_mes = reales`. §23.7.7 nº 2, 8 y 14 no bloquean (§26.3) |
 | PL-FTa [§26.2] | Lo que se separó de PL-FT con la respuesta del representante (2026-12-14): `constancia_firmada_archivo_id` con el permiso `planilla.planillas.adjuntar-constancia` y el aviso `constancia_firmada_sin_adjuntar`; `autorizacion_de_descuento_archivo_id`; lista opcional de relaciones del finiquito (`relacion_no_terminada`, `relacion_ya_finiquitada`); aviso `embargo_activo_en_terminacion`, junto con PL-8 | backend, con revisión de `seguridad` y del arquitecto de datos | PL-FT | Contador: artículo del Decreto 10-2012 del aviso del ISR y cotejo X-1/X-2; cotejo de CT arts. 87 y 264 con el DCA |
+| PL-FTd [§26.5] | Causa de fin `despido_indirecto` (CT arts. 79 y 82): check de `relaciones_laborales`, selector del cliente y `indemnizacion_fuera_del_sistema` para el indefinido | backend y frontend, con el arquitecto de datos | PL-FT | — |
 | PL-FTc [§23] | Nueva planilla de finiquito, pestaña Cómputo, «Terminar temporada», constancia | frontend | PL-FT, **PL-FTa**, PL-6c | — |
 
 **Cambios en filas existentes**
@@ -3092,8 +3093,8 @@ error `confirmacion_de_inamovilidad_requerida`. El «dato registrado» de embara
 `antiguedad_por_revisar`* (hay una relación anterior en la empresa y la propuesta no hereda la antigüedad, o el hueco no se
 evaluó), `vacaciones_pendientes_mayores_a_5_anios`, `contrato_verbal_no_permitido`* (sin contrato escrito, puesto con
 `clase_de_trabajo` distinta de `domestico` y condición con actividad distinta de `agricola`, y la relación pasa de
-`contrato_verbal_dias_max`), `modificacion_sin_enviar_a_dgt`, `terminacion_antes_del_plazo`* (modalidad `fecha` terminada
-antes de `fecha_de_fin_estimada` por el patrono; art. 84), `prestacion_post_mortem_fuera_del_sistema`* (causa muerte;
+`contrato_verbal_dias_max`), `modificacion_sin_enviar_a_dgt`, `terminacion_antes_del_plazo`* (despido injustificado de un contrato
+a plazo fijo o de obra; art. 84, §26.5), `prestacion_post_mortem_fuera_del_sistema`* (causa muerte;
 Constitución art. 102 p y CT art. 85), `terminacion_con_posible_inamovilidad`* (por persona con `es_madre`),
 `finiquito_sin_pagar`* (relación terminada sin finiquito pagado pasados `dias_para_pagar`; también con
 `finiquito.habilitado = false`, con el texto de §23.4.6), `embargo_activo_en_terminacion` («informe al juzgado la terminación
@@ -3761,6 +3762,10 @@ como «Respuesta del representante del usuario (fecha)».
    mensualidades)? Al representante, ¿se mantiene la restricción? Si se permite, antes hay que diseñar cómo el finiquito
    reconoce ese pago por período. Mientras tanto la restricción **se conserva** (es lo seguro: nunca se paga dos veces) y hay
    pruebas en `conceptos-de-condicion.prueba.ts`.
+   **Ajuste (2026-12-15):** la restricción ya no alcanza a lo ya asignado (`yaEstaba`): una condición que pagaba Aguinaldo o
+   Bono 14 se puede volver a guardar, y cuando el finiquito paga una de esas prestaciones y la última condición la tiene fija
+   sale el aviso `prestacion_por_condicion_por_revisar` (también en la constancia) para descontarla con el ajuste de línea.
+   La respuesta del contador y del representante sigue pendiente: quien programó no puede invocarlos.
 2. **Divisor de las vacaciones con `planilla.calculo.dias_por_mes = reales`.** Con `30` el diario del sueldo fijo es
    `sueldo ÷ 30` (sin duda). Con `reales`, `divisorDelMes` (`finiquito/vacaciones.ts`) usa los días del mes de la fecha de
    fin, el mismo criterio que la planilla ordinaria usa para cada período; así el mismo sueldo da un diario distinto si la
@@ -3820,3 +3825,14 @@ Casi todo es cliente y depende de lo que ya devuelven las rutas de PL-4 y PL-6; 
 - **Más de 200 novedades** hay que guardarlas en partes (el servidor las acepta todo o nada hasta 200).
 - La lista no pagina (carga todas las planillas); con años de historial conviene filtrar por año desde el servidor (la ruta ya lo admite).
 - No se probó en el navegador (sin `npm run dev`): `pruebas-qa` debe recorrer la lista, la ficha en cada estado, aprobar con motivos, la grilla con teclado y la asistencia en celular, en modo claro y oscuro.
+
+### 26.5 Revisión de PL-FT: aviso del art. 84 y despido indirecto (2026-12-15)
+
+- **Art. 84 (cosecha y obra):** `terminacion_antes_del_plazo` e `indemnizacion_fuera_del_sistema` salen con
+  `despido_injustificado` en cualquier contrato que no sea `indefinido` (plazo fijo por `fecha` o por `hecho`, y obra
+  determinada): si la terminación no fuera anticipada la causa sería `fin_de_plazo_u_obra`. La fecha pactada solo va en el
+  detalle del aviso cuando la modalidad es `fecha`.
+- **Despido indirecto (CT arts. 79 y 82):** no existe una causa que lo exprese en `CAUSAS_DE_FIN`; una renuncia con justa causa
+  imputable al patrono queda como `renuncia` u `otra` y sale sin aviso de indemnización. **Pasa a otro paso** (cambio de
+  datos para `arquitecto-de-datos`: causa `despido_indirecto` en el check de `relaciones_laborales`, el cliente y el aviso),
+  anotado en la tabla de pasos como PL-FTd.

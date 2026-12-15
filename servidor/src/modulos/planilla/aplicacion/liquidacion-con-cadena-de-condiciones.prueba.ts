@@ -54,6 +54,7 @@ const RELACION = {
   condiciones: [condicion('2026-01-10', 450_000)],
   condicionesDeLaCadena: [condicion('2025-03-01', 400_000)],
   conceptoIsrEnLaCondicion: false,
+  prestacionFijaEnLaCondicion: false,
   tipoDePago: 'sueldo',
   unidadDelSalario: 'mes',
   salarioBase: 450_000,
