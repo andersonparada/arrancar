@@ -18,19 +18,26 @@ const sumar = (rentas: readonly RentaDelContrato[]): bigint =>
   rentas.reduce((suma, renta) => suma + cantidadEnDiezmilesimas(renta.cantidad), 0n);
 
 /**
- * La renta del porcentaje y la de «por cosecha» solo se devengan en un ciclo; el porcentaje, una vez por ciclo (en el
- * mes de la cosecha o en cada corte) salvo que la empresa estime por mes y ajuste contra la cosecha real.
+ * La renta del porcentaje y la de «por cosecha» solo se devengan en un ciclo. Con `a_la_cosecha` el porcentaje se
+ * devenga una vez mientras el ciclo no tenga cosechas; con cosecha registrada se devenga en cada mes o corte, y el tope
+ * duro (`exigirPorcentajeDentroDeLaCosecha`) cuida que el total no pase del % de lo cosechado.
  * @throws RentaRequiereCiclo si el destino es la bolsa común.
  * @throws PorcentajeYaDevengadoEnElCiclo si el ciclo ya tiene su renta en porcentaje.
  */
 export function exigirCicloYUnaVezPorCiclo(
   contrato: ContratoDeRenta,
-  entrada: { politica: PoliticaDeRenta; rentas: readonly RentaDelContrato[]; cicloId: string | null },
+  entrada: {
+    politica: PoliticaDeRenta;
+    rentas: readonly RentaDelContrato[];
+    cicloId: string | null;
+    conCosecha: boolean;
+  },
 ): void {
   if (!dependeDeLaCosecha(contrato)) return;
-  const { politica, rentas, cicloId } = entrada;
+  const { politica, rentas, cicloId, conCosecha } = entrada;
   if (cicloId === null) throw new RentaRequiereCiclo();
-  const unaVez = contrato.formaDeRenta === 'especie_porcentaje' && politica.porcentaje === 'a_la_cosecha';
+  const unaVez =
+    contrato.formaDeRenta === 'especie_porcentaje' && politica.porcentaje === 'a_la_cosecha' && !conCosecha;
   if (unaVez && rentas.some((renta) => renta.cicloId === cicloId)) throw new PorcentajeYaDevengadoEnElCiclo();
 }
 
@@ -111,15 +118,16 @@ function totalConLaNueva(entrada: {
 
 /**
  * Con cosecha vigente en el ciclo, la renta en porcentaje no pasa del % del contrato × lo cosechado en sus parcelas:
- * tope duro, aritmética del contrato (dictamen del contador, punto 3). Sin cosecha no hay de qué sacar el porcentaje y
+ * tope duro, aritmética del contrato (dictamen del contador, punto 3), solo con `a_la_cosecha`. Sin cosecha no hay de qué sacar el porcentaje y
  * rige solo el aviso contra la producción esperada.
  * @throws RentaExcedeLaCosecha si se pasa.
  */
 export function exigirPorcentajeDentroDeLaCosecha(
   contrato: ContratoDeRenta,
-  entrada: { rentas: readonly RentaDelContrato[]; ciclo: CicloDeRenta; cantidad: string },
+  entrada: { politica: PoliticaDeRenta; rentas: readonly RentaDelContrato[]; ciclo: CicloDeRenta; cantidad: string },
 ): void {
-  const { ciclo } = entrada;
+  const { ciclo, politica } = entrada;
+  if (politica.porcentaje !== 'a_la_cosecha') return;
   if (contrato.formaDeRenta !== 'especie_porcentaje' || contrato.porcentajeDeCosecha === null) return;
   if (ciclo.cosechado === null) return;
   const tope = porcentajeDe(contrato.porcentajeDeCosecha, cantidadEnDiezmilesimas(ciclo.cosechado));
@@ -134,7 +142,8 @@ export function exigirPorcentajeDentroDeLaCosecha(
 
 /**
  * Mientras el ciclo no tenga cosechas, la renta en porcentaje solo avisa si pasa del % del contrato × la producción
- * esperada del ciclo, si existe; con cosecha rige el tope duro (`exigirPorcentajeDentroDeLaCosecha`).
+ * esperada del ciclo, si existe; con cosecha rige el tope duro (`exigirPorcentajeDentroDeLaCosecha`, solo con
+ * `a_la_cosecha`: con `estimado_mensual_con_ajuste` el tope contra la cosecha real va en el cierre, CU-8).
  */
 export function avisoDePorcentajeSobreLoEsperado(
   contrato: ContratoDeRenta,

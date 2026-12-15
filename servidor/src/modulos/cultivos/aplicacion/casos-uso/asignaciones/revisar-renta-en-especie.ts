@@ -52,8 +52,9 @@ export class RevisorDeRentaEnEspecie {
     exigirContratoDeRenta(contrato, { mes, destino: { localidadId, parcelasDelCiclo } });
     await this.exigirSinDevengar({ contrato, renta });
     const rentas = await repositorio.rentasDelContrato(contrato.contratoId);
-    exigirCicloYUnaVezPorCiclo(contrato, { politica, rentas, cicloId: solicitud.cicloId });
     const destino = ciclo ? await this.cicloDeRenta({ ciclo, contrato, articuloId: solicitud.articuloId }) : null;
+    const conCosecha = destino?.cosechado !== undefined && destino.cosechado !== null;
+    exigirCicloYUnaVezPorCiclo(contrato, { politica, rentas, cicloId: solicitud.cicloId, conCosecha });
     return [
       ...this.avisosDeVida(destino, renta),
       ...this.avisosDeTopes({ contrato, rentas, destino, renta }),
@@ -111,7 +112,7 @@ export class RevisorDeRentaEnEspecie {
     const { contrato, rentas, destino, renta } = entrada;
     if (destino === null) return [];
     const { cantidad } = renta.solicitud;
-    exigirPorcentajeDentroDeLaCosecha(contrato, { rentas, ciclo: destino, cantidad });
+    exigirPorcentajeDentroDeLaCosecha(contrato, { politica: renta.politica, rentas, ciclo: destino, cantidad });
     return [
       ...revisarTopeDeRentaPorCosecha(contrato, { politica: renta.politica, rentas, ciclo: destino, cantidad }),
       ...avisoDePorcentajeSobreLoEsperado(contrato, { rentas, ciclo: destino, cantidad }),
