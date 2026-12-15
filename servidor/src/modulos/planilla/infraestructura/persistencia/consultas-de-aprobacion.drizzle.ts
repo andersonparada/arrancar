@@ -1,6 +1,7 @@
-import { count, eq, sql } from 'drizzle-orm';
+import { and, count, eq, sql } from 'drizzle-orm';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type { ConsultasDeAprobacion, ConteoDeHallazgos } from '../../aplicacion/puertos/puertos-de-recibos.js';
+import { pagosDeRecibos } from './pagos-de-recibos.tablas.js';
 import { intervinientesDePlanilla } from './intervinientes-de-planilla.tablas.js';
 import { recibos } from './recibos.tablas.js';
 
@@ -42,5 +43,14 @@ export class ConsultasDeAprobacionDrizzle implements ConsultasDeAprobacion {
       sql`select planilla.recibos_de_la_planilla(${planillaId}::uuid) as total`,
     );
     return (visibles?.total ?? 0) === Number(respuesta.rows[0]?.total ?? 0);
+  }
+
+  async tienePagosVigentes(planillaId: string): Promise<boolean> {
+    const [fila] = await transaccionEnCurso()
+      .select({ total: count() })
+      .from(pagosDeRecibos)
+      .innerJoin(recibos, eq(recibos.id, pagosDeRecibos.reciboId))
+      .where(and(eq(recibos.planillaId, planillaId), eq(pagosDeRecibos.vigente, true)));
+    return (fila?.total ?? 0) > 0;
   }
 }

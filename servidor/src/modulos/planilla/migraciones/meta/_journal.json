@@ -162,6 +162,34 @@
       "when": 1797278432767,
       "tag": "0022_auditoria_permanente_de_asuetos_de_empresa",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1797293459376,
+      "tag": "0023_pagos_y_retiros",
+      "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1797293464701,
+      "tag": "0024_proteccion_de_pagos",
+      "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1797293466376,
+      "tag": "0025_alcance_completo_de_pagos",
+      "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1797348418716,
+      "tag": "0026_destino_del_faltante",
+      "breakpoints": true
     }
   ]
 }
