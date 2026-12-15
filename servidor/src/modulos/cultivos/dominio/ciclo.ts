@@ -1,6 +1,7 @@
 import { Entidad } from '../../core/compartido/dominio/entidad.js';
 import { Identificador } from '../../core/compartido/dominio/identificador.js';
 import type { RangoDeFechas } from './area-disponible.js';
+import { CicloNoCerrado } from './errores-de-cierres.js';
 import { CicloInvalido, CicloNoAbierto } from './errores-de-ciclos.js';
 import { datosValidosDeCiclo, exigirFecha, exigirSiembraAntesDeCosecha, type DatosDeCiclo } from './datos-de-ciclo.js';
 import type { ParcelaDeCiclo } from './parcelas-de-siembra.js';
@@ -131,6 +132,26 @@ export class Ciclo extends Entidad<CicloId> {
       throw new CicloInvalido('El motivo de la anulación lleva de 1 a 300 caracteres.');
     exigirFecha(anulacion.fecha, 'Fecha de la anulación');
     this.propiedades = { ...this.propiedades, estado: 'anulado', anulacion: { ...anulacion, motivo } };
+  }
+
+  /**
+   * Cierra el ciclo en la fecha (la liquidación la hace el caso de uso).
+   * @throws CicloNoAbierto si ya está cerrado o anulado.
+   * @throws CicloInvalido si la fecha no es válida o es anterior a la siembra.
+   */
+  cerrar(fecha: string): void {
+    this.exigirAbierto();
+    exigirFecha(fecha, 'Fecha del cierre');
+    const { fechaDeSiembra } = this.propiedades;
+    if (fechaDeSiembra && fecha < fechaDeSiembra)
+      throw new CicloInvalido('La fecha del cierre no puede ser anterior a la siembra.');
+    this.propiedades = { ...this.propiedades, estado: 'cerrado', fechaDeCierre: fecha };
+  }
+
+  /** @throws CicloNoCerrado si el ciclo no está cerrado. */
+  reabrir(): void {
+    if (this.propiedades.estado !== 'cerrado') throw new CicloNoCerrado();
+    this.propiedades = { ...this.propiedades, estado: 'en_curso', fechaDeCierre: null };
   }
 
   private exigirAbierto(): void {

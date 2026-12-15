@@ -1,0 +1,64 @@
+import '../../core/contratos/cultivos-cierres.contratos.js';
+import { dependenciasCompartidas } from '../../core/compartido/infraestructura/dependencias-compartidas.js';
+import { CerrarCiclo } from '../aplicacion/casos-uso/cierres/cerrar-ciclo.js';
+import type { DependenciasDeCierres } from '../aplicacion/casos-uso/cierres/dependencias-de-cierres.js';
+import { ObtenerCierre } from '../aplicacion/casos-uso/cierres/obtener-cierre.js';
+import { ReabrirCiclo } from '../aplicacion/casos-uso/cierres/reabrir-ciclo.js';
+import { RevisorDeRentaDelCierre } from '../aplicacion/casos-uso/cierres/revisor-de-renta-del-cierre.js';
+import { CierresControlador } from '../http/cierres.controlador.js';
+import { rutasCierres } from '../http/cierres.rutas.js';
+import { AjusteDeCierreEnMediador } from '../infraestructura/ajuste-de-cierre-en-mediador.js';
+import { ConfiguracionDeCierreEnConfiguracion } from '../infraestructura/configuracion-de-cierre-en-configuracion.js';
+import { ConfiguracionDeRentaEnConfiguracion } from '../infraestructura/configuracion-de-renta-en-configuracion.js';
+import { FechasAbiertasEnContabilidadEInventarios } from '../infraestructura/fechas-abiertas.js';
+import { ContratosDeRentaEnMediador } from '../infraestructura/renta-en-especie-en-mediador.js';
+import { AuxiliarDeCostosDrizzle } from '../infraestructura/persistencia/auxiliar-de-costos.drizzle.js';
+import { ConsultasCiclosDrizzle } from '../infraestructura/persistencia/consultas-ciclos.drizzle.js';
+import { ConsultasDeCierresDrizzle } from '../infraestructura/persistencia/consultas-de-cierres.drizzle.js';
+import { ConsultasParaCerrarDrizzle } from '../infraestructura/persistencia/consultas-para-cerrar.drizzle.js';
+import { CosechadoParaRentaDrizzle } from '../infraestructura/persistencia/cosechado-para-renta.drizzle.js';
+import { RentasDelCicloDrizzle } from '../infraestructura/persistencia/rentas-del-ciclo.drizzle.js';
+import { RepositorioCiclosDrizzle } from '../infraestructura/persistencia/repositorio-ciclos.drizzle.js';
+import { RepositorioDeCierresDrizzle } from '../infraestructura/persistencia/repositorio-de-cierres.drizzle.js';
+
+/** El revisor de la renta en porcentaje contra la cosecha real: lo usan el cierre y la anulación de una cosecha. */
+export function revisorDeRenta(): RevisorDeRentaDelCierre {
+  return new RevisorDeRentaDelCierre({
+    rentas: new RentasDelCicloDrizzle(),
+    contratos: new ContratosDeRentaEnMediador(),
+    cosechado: new CosechadoParaRentaDrizzle(),
+    politica: new ConfiguracionDeRentaEnConfiguracion(),
+  });
+}
+
+function dependenciasDeCierres(): DependenciasDeCierres {
+  const { unidadDeTrabajo, auditoria, reloj, publicadorDeEventos } = dependenciasCompartidas();
+  return {
+    unidadDeTrabajo,
+    auditoria,
+    reloj,
+    publicadorDeEventos,
+    ciclos: new RepositorioCiclosDrizzle(),
+    consultasDeCiclos: new ConsultasCiclosDrizzle(),
+    auxiliar: new AuxiliarDeCostosDrizzle(),
+    repositorio: new RepositorioDeCierresDrizzle(),
+    consultas: new ConsultasDeCierresDrizzle(),
+    costos: new ConsultasParaCerrarDrizzle(),
+    inventario: new AjusteDeCierreEnMediador(),
+    fechas: new FechasAbiertasEnContabilidadEInventarios(),
+    configuracion: new ConfiguracionDeCierreEnConfiguracion(),
+    renta: revisorDeRenta(),
+  };
+}
+
+/** Raíz de composición del cierre y la reapertura: el único lugar donde se eligen las implementaciones concretas. */
+export function rutasDeCierres() {
+  const dependencias = dependenciasDeCierres();
+  return rutasCierres(
+    new CierresControlador({
+      cerrar: new CerrarCiclo(dependencias),
+      reabrir: new ReabrirCiclo(dependencias),
+      obtener: new ObtenerCierre(dependencias),
+    }),
+  );
+}

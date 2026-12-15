@@ -1,0 +1,110 @@
+import type { Operador } from '../../../core/compartido/aplicacion/operador.js';
+import type { RenglonDeCierre } from '../../dominio/liquidacion-del-cierre.js';
+import type { CierreDeCicloDto } from '../dto/cierre.dto.js';
+
+/** Lo que el auxiliar del ciclo suma a hoy, en centavos. */
+export interface TotalesDelCiclo {
+  /** La suma de los cargos (§3.5), sin restar pérdidas. */
+  costoRealCentavos: number;
+  /** Lo que las cosechas vigentes sacaron del ciclo. */
+  costoProvisionalCentavos: number;
+  perdidasCentavos: number;
+  /** Todo lo que queda en el ciclo: sin liquidar, es la diferencia del cierre. */
+  saldoCentavos: number;
+  /** Lo que el paso a producción de una plantación sacó del ciclo de formación. */
+  trasladoAActivoCentavos: number;
+}
+
+/** Un renglón de cosecha del ciclo con la fecha de su cosecha. */
+export interface RenglonDeCosechaParaCerrar extends RenglonDeCierre {
+  fecha: string;
+}
+
+/** Lo que el cierre pregunta del ciclo (sin el alcance de bodegas de quien cierra). */
+export interface ConsultasParaCerrar {
+  totales(cicloId: string): Promise<TotalesDelCiclo>;
+  /** Los renglones de las cosechas vigentes a costo, en orden de fecha. */
+  renglones(cicloId: string): Promise<RenglonDeCosechaParaCerrar[]>;
+  /** La fecha de la última pérdida vigente y si alguna fue total (el 100 % o todo el costo). */
+  perdidas(cicloId: string): Promise<{ ultimaFecha: string | null; hayPerdidaTotal: boolean }>;
+  /** La fecha de la última labor o aplicación vigente; nula si no hay. */
+  ultimoMovimiento(cicloId: string): Promise<string | null>;
+  /** Lo que la fila de liquidación del cierre movió en el auxiliar (con signo); cero si no hubo fila. */
+  montoLiquidado(cierreId: string): Promise<number>;
+  /** Cuántas campañas tiene la plantación: las no anuladas, o solo las abiertas (planificadas o en curso). */
+  campanasDeLaPlantacion(plantacionId: string, soloAbiertas: boolean): Promise<number>;
+  /** Los meses de formación que el catálogo da al cultivo; nulo si no los tiene. */
+  mesesDeFormacionDelCultivo(cultivoId: string): Promise<number | null>;
+  /** Si el cultivo tiene subproductos entre sus productos. */
+  cultivoConSubproductos(cultivoId: string): Promise<boolean>;
+}
+
+/** Un cierre tal como se guarda. */
+export interface CierreNuevo {
+  id: string;
+  empresaId: string;
+  cicloId: string;
+  localidadId: string;
+  fecha: string;
+  totales: { costoRealCentavos: number; costoProvisionalCentavos: number; perdidasCentavos: number };
+  diferenciaCentavos: number;
+  ajustadoCentavos: number;
+  deterioroCentavos: number;
+  absorbidoCentavos: number;
+  aResultadosCentavos: number;
+  documentoAdicionalId: string | null;
+  documentoDeRebajaId: string | null;
+}
+
+/** El cierre vigente de un ciclo, con lo que hace falta para reabrirlo. */
+export interface CierreVigente {
+  id: string;
+  fecha: string;
+  documentoAdicionalId: string | null;
+  documentoDeRebajaId: string | null;
+}
+
+export interface RepositorioDeCierres {
+  agregar(cierre: CierreNuevo): Promise<void>;
+  /** El cierre vigente del ciclo, si lo tiene. */
+  vigenteDe(cicloId: string): Promise<CierreVigente | null>;
+  marcarRevertido(entrada: { cierreId: string; fecha: string; motivo: string }): Promise<void>;
+}
+
+export interface ConsultasDeCierres {
+  /** El cierre vigente del ciclo o el último revertido; nulo si nunca se cerró. */
+  deCiclo(cicloId: string): Promise<CierreDeCicloDto | null>;
+  obtener(cierreId: string): Promise<CierreDeCicloDto>;
+}
+
+/** Los dos ajustes que se piden a Inventarios, uno por signo. */
+export interface AjustePedido {
+  cierreId: string;
+  fecha: string;
+  /** Los documentos `entrada_de_produccion` y los de origen (las cosechas) que los produjeron. */
+  documentosDeEntrada: string[];
+  cosechas: string[];
+  /** Lo que toca a cada movimiento de entrada, con el signo del ajuste; nunca vacío. */
+  partes: Array<{ movimientoDeEntradaId: string; montoCentavos: number }>;
+}
+
+export interface AjusteHecho {
+  documentoId: string;
+  absorbidoCentavos: number;
+  aResultadosCentavos: number;
+}
+
+/** Las órdenes que el cierre le pide a Inventarios, que atiende por el mediador. */
+export interface InventarioParaCerrar {
+  /** El monto es la suma de las partes: positivo crea un costo adicional y negativo, una rebaja de costo. */
+  ajustar(operador: Operador, pedido: AjustePedido): Promise<AjusteHecho>;
+  anular(
+    operador: Operador,
+    entrada: { cierreId: string; clase: 'costo_adicional' | 'rebaja_de_costo'; motivo: string },
+  ): Promise<void>;
+}
+
+export interface ConfiguracionDeCierre {
+  /** `cultivos.cierre.avisar_subproducto_pendiente`. */
+  avisarSubproductoPendiente(operador: { cuentaId: string; empresaId: string }): Promise<boolean>;
+}

@@ -118,6 +118,14 @@ const SEGUIMIENTO: readonly DefinicionConfiguracion[] = [
     predeterminado: 60,
     niveles: ['empresa', 'instalacion'],
   }),
+  definirConfiguracion({
+    clave: 'cultivos.cierre.avisar_subproducto_pendiente',
+    descripcion:
+      'Al cerrar un ciclo cuyo cultivo tiene subproductos (el rastrojo, la broza) sin que el ciclo haya registrado su cosecha, avisa «¿Ya salió el rastrojo? Si lo va a vender, regístrelo antes de cerrar». No bloquea el cierre.',
+    esquema: z.boolean(),
+    predeterminado: true,
+    niveles: ['empresa', 'instalacion'],
+  }),
 ];
 
 /**

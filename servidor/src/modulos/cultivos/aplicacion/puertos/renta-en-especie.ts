@@ -34,3 +34,8 @@ export interface CosechadoParaRenta {
   /** Lo cosechado y vigente del artículo en el ciclo (unidad base, cuatro decimales); nulo si el ciclo no tiene cosechas. */
   delArticulo(entrada: { cicloId: string; articuloId: string }): Promise<string | null>;
 }
+
+/** Lo devengado de renta en especie en un ciclo, por contrato y artículo (cantidad en la unidad base, cuatro decimales). */
+export interface RentasDelCiclo {
+  devengadasPorContrato(cicloId: string): Promise<Array<{ contratoId: string; articuloId: string; cantidad: string }>>;
+}

@@ -1,0 +1,58 @@
+import type { Auditoria } from '../../../../core/compartido/aplicacion/auditoria.js';
+import type { PublicadorEventos } from '../../../../core/compartido/aplicacion/publicador-eventos.js';
+import type { Reloj } from '../../../../core/compartido/aplicacion/reloj.js';
+import type { UnidadDeTrabajo } from '../../../../core/compartido/aplicacion/unidad-de-trabajo.js';
+import type { Ciclo } from '../../../dominio/ciclo.js';
+import type { CierreDeCicloDto, VistaDeCierres } from '../../dto/cierre.dto.js';
+import type { FechasAbiertas } from '../../puertos/asignaciones.js';
+import type {
+  ConfiguracionDeCierre,
+  ConsultasDeCierres,
+  ConsultasParaCerrar,
+  InventarioParaCerrar,
+  RepositorioDeCierres,
+} from '../../puertos/cierres.js';
+import type { AuxiliarDeCostos } from '../../puertos/labores.js';
+import type { RepositorioCiclos } from '../../puertos/repositorio-ciclos.js';
+import type { ConsultasCiclos } from '../../puertos/repositorio-ciclos.js';
+import type { RevisorDeRentaDelCierre } from './revisor-de-renta-del-cierre.js';
+
+/** Lo que usan los casos de uso del cierre y la reapertura de los ciclos. */
+export interface DependenciasDeCierres {
+  unidadDeTrabajo: UnidadDeTrabajo;
+  auditoria: Auditoria;
+  reloj: Reloj;
+  publicadorDeEventos: PublicadorEventos;
+  ciclos: RepositorioCiclos;
+  consultasDeCiclos: ConsultasCiclos;
+  auxiliar: AuxiliarDeCostos;
+  repositorio: RepositorioDeCierres;
+  consultas: ConsultasDeCierres;
+  costos: ConsultasParaCerrar;
+  inventario: InventarioParaCerrar;
+  fechas: FechasAbiertas;
+  configuracion: ConfiguracionDeCierre;
+  renta: RevisorDeRentaDelCierre;
+}
+
+/** Los datos que todo evento de Cultivos lleva de su ciclo. */
+export function baseDeEventoDe(ciclo: Ciclo, fecha: string) {
+  const { id, empresaId, localidadId, cultivoId, clase } = ciclo.instantanea();
+  return { empresaId: empresaId.valor, localidadId, cicloId: id.valor, cultivoId, claseDeCiclo: clase, fecha };
+}
+
+/** El cierre sin montos para quien no tiene `costos.ver` (cerrar y reabrir no los muestran). */
+export function cierreParaVer(cierre: CierreDeCicloDto, vista: VistaDeCierres): CierreDeCicloDto {
+  if (vista.verCostos) return cierre;
+  return {
+    ...cierre,
+    costoReal: null,
+    costoProvisional: null,
+    perdidas: null,
+    diferencia: null,
+    ajustado: null,
+    deterioro: null,
+    absorbido: null,
+    aResultados: null,
+  };
+}

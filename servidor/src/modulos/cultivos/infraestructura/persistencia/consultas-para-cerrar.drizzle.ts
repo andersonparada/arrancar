@@ -1,0 +1,142 @@
+import { and, count, eq, inArray, max, ne, sql } from 'drizzle-orm';
+import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
+import type {
+  ConsultasParaCerrar,
+  RenglonDeCosechaParaCerrar,
+  TotalesDelCiclo,
+} from '../../aplicacion/puertos/cierres.js';
+import { aplicaciones } from './aplicaciones.tablas.js';
+import { ciclos } from './ciclos.tablas.js';
+import { costosDelCiclo, ORIGENES_DE_CARGO } from './costos-del-ciclo.tablas.js';
+import { cultivos } from './cultivos.tablas.js';
+import { labores } from './labores.tablas.js';
+import { perdidas } from './perdidas.tablas.js';
+import { productosDeCultivo } from './productos-de-cultivo.tablas.js';
+
+const centavos = sql`round(${costosDelCiclo.monto} * 100)`;
+const deOrigen = (...origenes: string[]) =>
+  sql`${costosDelCiclo.origen} in (${sql.join(
+    origenes.map((o) => sql`${o}`),
+    sql`, `,
+  )})`;
+
+type FilaDeRenglon = {
+  cosecha_id: string;
+  documento_de_inventario_id: string;
+  fecha: string;
+  renglon_id: string;
+  movimiento_id: string;
+  papel: RenglonDeCosechaParaCerrar['papel'];
+  valor_centavos: string | null;
+  costos_de_venta_pct: string | null;
+  costo_centavos: string;
+};
+
+/** Lo que el cierre lee del ciclo; lo de las cosechas, con una función `security definer` (sin el alcance de bodegas). */
+export class ConsultasParaCerrarDrizzle implements ConsultasParaCerrar {
+  async totales(cicloId: string): Promise<TotalesDelCiclo> {
+    const cargos = sql.join(
+      ORIGENES_DE_CARGO.map((origen) => sql`${origen}`),
+      sql`, `,
+    );
+    const [fila] = await transaccionEnCurso()
+      .select({
+        costoReal: sql<string>`coalesce(sum(${centavos}) filter (where ${costosDelCiclo.origen} in (${cargos})), 0)`,
+        provisional: sql<string>`coalesce(-sum(${centavos}) filter (where ${deOrigen('cosecha')}), 0)`,
+        perdidas: sql<string>`coalesce(-sum(${centavos}) filter (where ${deOrigen('perdida')}), 0)`,
+        saldo: sql<string>`coalesce(sum(${centavos}), 0)`,
+        traslado: sql<string>`coalesce(-sum(${centavos}) filter (where ${deOrigen('traslado_a_activo')}), 0)`,
+      })
+      .from(costosDelCiclo)
+      .where(eq(costosDelCiclo.cicloId, cicloId));
+    return {
+      costoRealCentavos: Number(fila?.costoReal),
+      costoProvisionalCentavos: Number(fila?.provisional),
+      perdidasCentavos: Number(fila?.perdidas),
+      saldoCentavos: Number(fila?.saldo),
+      trasladoAActivoCentavos: Number(fila?.traslado),
+    };
+  }
+
+  async renglones(cicloId: string): Promise<RenglonDeCosechaParaCerrar[]> {
+    const resultado = await transaccionEnCurso().execute(
+      sql`select * from cultivos.renglones_para_cierre(${cicloId}::uuid)`,
+    );
+    return (resultado.rows as FilaDeRenglon[]).map((fila) => ({
+      renglonId: fila.renglon_id,
+      cosechaId: fila.cosecha_id,
+      documentoDeInventarioId: fila.documento_de_inventario_id,
+      movimientoId: fila.movimiento_id,
+      fecha: String(fila.fecha).slice(0, 10),
+      papel: fila.papel,
+      valorDeReferenciaCentavos: fila.valor_centavos === null ? null : Number(fila.valor_centavos),
+      costosDeVentaCentesimas:
+        fila.costos_de_venta_pct === null ? null : Math.round(Number(fila.costos_de_venta_pct) * 100),
+      costoProvisionalCentavos: Number(fila.costo_centavos),
+    }));
+  }
+
+  async perdidas(cicloId: string): Promise<{ ultimaFecha: string | null; hayPerdidaTotal: boolean }> {
+    const [fila] = await transaccionEnCurso()
+      .select({
+        ultima: max(perdidas.fecha),
+        total: sql<boolean>`coalesce(bool_or(${perdidas.porcentaje} >= 100), false)`,
+      })
+      .from(perdidas)
+      .where(and(eq(perdidas.cicloId, cicloId), eq(perdidas.estado, 'vigente')));
+    return { ultimaFecha: fila?.ultima ?? null, hayPerdidaTotal: fila?.total === true };
+  }
+
+  async ultimoMovimiento(cicloId: string): Promise<string | null> {
+    const bd = transaccionEnCurso();
+    const [deLabores] = await bd
+      .select({ fecha: max(labores.fecha) })
+      .from(labores)
+      .where(and(eq(labores.cicloId, cicloId), eq(labores.estado, 'vigente')));
+    const [deAplicaciones] = await bd
+      .select({ fecha: max(aplicaciones.fecha) })
+      .from(aplicaciones)
+      .where(and(eq(aplicaciones.cicloId, cicloId), eq(aplicaciones.estado, 'vigente')));
+    const fechas = [deLabores?.fecha, deAplicaciones?.fecha].filter((fecha): fecha is string => !!fecha);
+    return fechas.length === 0 ? null : fechas.reduce((mayor, fecha) => (fecha > mayor ? fecha : mayor));
+  }
+
+  async montoLiquidado(cierreId: string): Promise<number> {
+    const [fila] = await transaccionEnCurso()
+      .select({ monto: sql<string>`coalesce(sum(${centavos}), 0)` })
+      .from(costosDelCiclo)
+      .where(
+        and(
+          eq(costosDelCiclo.origen, 'liquidacion'),
+          eq(costosDelCiclo.origenId, cierreId),
+          eq(costosDelCiclo.esReversa, false),
+        ),
+      );
+    return Number(fila?.monto);
+  }
+
+  async campanasDeLaPlantacion(plantacionId: string, soloAbiertas: boolean): Promise<number> {
+    const estados = soloAbiertas ? inArray(ciclos.estado, ['planificado', 'en_curso']) : ne(ciclos.estado, 'anulado');
+    const [fila] = await transaccionEnCurso()
+      .select({ cuantas: count() })
+      .from(ciclos)
+      .where(and(eq(ciclos.plantacionId, plantacionId), eq(ciclos.clase, 'campana'), estados));
+    return fila?.cuantas ?? 0;
+  }
+
+  async mesesDeFormacionDelCultivo(cultivoId: string): Promise<number | null> {
+    const [fila] = await transaccionEnCurso()
+      .select({ meses: cultivos.mesesDeFormacion })
+      .from(cultivos)
+      .where(eq(cultivos.id, cultivoId));
+    return fila?.meses ?? null;
+  }
+
+  async cultivoConSubproductos(cultivoId: string): Promise<boolean> {
+    const [fila] = await transaccionEnCurso()
+      .select({ cuantos: count() })
+      .from(productosDeCultivo)
+      .where(and(eq(productosDeCultivo.cultivoId, cultivoId), eq(productosDeCultivo.papel, 'subproducto')));
+    return (fila?.cuantos ?? 0) > 0;
+  }
+}

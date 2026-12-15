@@ -170,6 +170,7 @@ const TABLAS_RESTRINGIDAS = [
   'renglones_de_cosecha',
   'perdidas',
   'perdidas_de_parcelas',
+  'cierres_de_ciclo',
   'ciclos',
   'plantaciones',
 ];

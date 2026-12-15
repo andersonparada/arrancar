@@ -267,6 +267,20 @@
       "when": 1797354963153,
       "tag": "0037_cu7_calidades_en_la_produccion",
       "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1797364341172,
+      "tag": "0038_cu8_cierres_de_ciclo",
+      "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1797364346779,
+      "tag": "0039_cu8_renglones_para_cierre",
+      "breakpoints": true
     }
   ]
 }

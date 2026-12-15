@@ -246,4 +246,41 @@ describe('anular el ajuste desde el origen', () => {
     ).rejects.toThrow(DocumentoDeOtroModulo);
     expect(documentoDe(documentoId).estado).toBe('vigente');
   });
+
+  describe('con las partes que manda el origen', () => {
+    const movimientosDe = (documentoId: string) =>
+      e.kardex.movimientos.filter((m) => m.documentoId === documentoId).map((m) => m.id);
+
+    it('reparte como el origen manda y no por el costo con que entró cada entrada', async () => {
+      const c1 = await cosechar('cosecha-1', '100', 20_000);
+      const c2 = await cosechar('cosecha-2', '100', 10_000);
+      const [m1] = movimientosDe(c1);
+      const [m2] = movimientosDe(c2);
+
+      const respuesta = await cerrar([c1, c2], 3_000, {
+        partes: [
+          { movimientoDeEntradaId: m1!, montoCentavos: 500 },
+          { movimientoDeEntradaId: m2!, montoCentavos: 2_500 },
+        ],
+      });
+
+      const montos = respuesta.repartos.map((r) => r.absorbidoCentavos + r.aResultadosCentavos);
+      expect(montos).toEqual([500, 2_500]);
+    });
+
+    it('rechaza partes que no suman el monto o que no son de las entradas', async () => {
+      const c1 = await cosechar('cosecha-1', '100', 20_000);
+      const [m1] = movimientosDe(c1);
+
+      await expect(
+        cerrar([c1], 3_000, { partes: [{ movimientoDeEntradaId: m1!, montoCentavos: 2_000 }] }),
+      ).rejects.toThrow(DocumentoInvalido);
+      await expect(
+        cerrar([c1], 3_000, { partes: [{ movimientoDeEntradaId: 'otro', montoCentavos: 3_000 }] }),
+      ).rejects.toThrow(DocumentoInvalido);
+      await expect(
+        cerrar([c1], 3_000, { partes: [{ movimientoDeEntradaId: m1!, montoCentavos: -3_000 }] }),
+      ).rejects.toThrow(DocumentoInvalido);
+    });
+  });
 });
