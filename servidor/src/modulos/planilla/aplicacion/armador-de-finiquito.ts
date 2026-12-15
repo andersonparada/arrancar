@@ -73,7 +73,7 @@ export function entradaDeFiniquito(
     antiguedadDesde: relacion.antiguedadDesde,
     prestaciones: politica.prestaciones,
     salarioMensualVigente: salarioMensualDe(relacion),
-    salariosPorFecha: relacion.condiciones.map((condicion) => ({
+    salariosPorFecha: [...relacion.condicionesDeLaCadena, ...relacion.condiciones].map((condicion) => ({
       desde: condicion.vigenteDesde,
       salarioMensual: salarioMensualDe(condicion),
     })),

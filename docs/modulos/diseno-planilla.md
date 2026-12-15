@@ -3691,3 +3691,8 @@ diseño es el predeterminado). Sin migración: no hay tablas nuevas, solo lectur
 - **Anotado para otros pasos**: PL-FTa (lo de la fila de la tabla de pasos); PL-FTc muestra la `advertencia` al crear el
   finiquito y pone el botón del certificado; el cotejo del contador y del DCA sigue pendiente; la contingencia de PL-12 debe
   listar `periodo_anterior_sin_historial`; PL-13 (saldos iniciales) cuenta también como «historial» del período anterior.
+
+### 26.x PL-FT: correcciones de la revisión (2026-12-14)
+
+- Aguinaldo y Bono 14 (naturalezas `aguinaldo` y `bono_14`) ya no se asignan a una condición (`motivoDeNoAsignar`): se pagan con novedades de monto que llevan su `periodo_de_prestacion`, así el finiquito siempre las cuenta como pagadas.
+- El salario de un período cerrado que cae en una relación anterior de la cadena de antigüedad se mide con las condiciones de esa relación (`RelacionPorLiquidar.condicionesDeLaCadena`, leídas por `condiciones-de-la-cadena.drizzle.ts`), no con el de hoy.

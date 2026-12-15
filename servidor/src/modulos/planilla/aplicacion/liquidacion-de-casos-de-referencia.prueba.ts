@@ -48,6 +48,7 @@ function relacionDe(cambios: Partial<RelacionPorLiquidar> = {}): RelacionPorLiqu
     posibleContratoIndefinido: false,
     relacionAnteriorSinFiniquito: false,
     condiciones: [{ vigenteDesde: '2025-03-01', tipoDePago: 'sueldo', unidadDelSalario: 'mes', salarioBase: 420_000 }],
+    condicionesDeLaCadena: [],
     conceptoIsrEnLaCondicion: false,
     tipoDePago: 'sueldo',
     unidadDelSalario: 'mes',

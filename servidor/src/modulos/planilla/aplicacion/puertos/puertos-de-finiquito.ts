@@ -57,6 +57,11 @@ export interface RelacionPorLiquidar {
   actividad: ActividadDeSalarioMinimo;
   /** Todas las condiciones de la relación, de la más antigua a la más reciente: cada período se mide con la que le rigió. */
   condiciones: CondicionDeSalario[];
+  /**
+   * Las condiciones de las relaciones anteriores de la misma cadena de antigüedad (§23.7.4), de la más antigua a la más
+   * reciente: miden los períodos cerrados que caen antes de esta relación (§26.2, decisión 3).
+   */
+  condicionesDeLaCadena: CondicionDeSalario[];
   /** La última condición tiene asignado el concepto ISR (la retención de la persona se calcula fuera del finiquito). */
   conceptoIsrEnLaCondicion: boolean;
   afiliadoIgss: boolean;

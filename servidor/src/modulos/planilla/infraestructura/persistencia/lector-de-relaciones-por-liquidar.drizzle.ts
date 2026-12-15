@@ -14,6 +14,7 @@ import {
   type FilaDeCondicion,
 } from './condiciones-de-relaciones.drizzle.js';
 import { derivadosDeRelaciones, type DerivadosDeRelacion } from './derivados-de-relaciones.drizzle.js';
+import { condicionesDeLaCadena } from './condiciones-de-la-cadena.drizzle.js';
 import { relacionesAnterioresSinFiniquito } from './relaciones-anteriores-sin-finiquito.drizzle.js';
 import { novedades } from './novedades.tablas.js';
 import { recibos } from './recibos.tablas.js';
@@ -27,7 +28,15 @@ interface DerivadosDeLaLiquidacion {
   posibleContratoIndefinido: boolean;
   relacionAnteriorSinFiniquito: boolean;
   conceptoIsrEnLaCondicion: boolean;
+  condicionesDeLaCadena: FilaDeCondicion[];
 }
+
+const condicionDeSalario = (fila: FilaDeCondicion) => ({
+  vigenteDesde: fila.vigenteDesde,
+  tipoDePago: fila.tipoDePago,
+  unidadDelSalario: fila.unidadDelSalario,
+  salarioBase: fila.salarioBase === null ? null : aCentavos(fila.salarioBase),
+});
 
 /** Lo que de la condición vigente al terminar decide cómo se liquida. */
 const datosDeLaCondicion = (condicion: FilaDeCondicion, todas: FilaDeCondicion[]) => ({
@@ -41,12 +50,7 @@ const datosDeLaCondicion = (condicion: FilaDeCondicion, todas: FilaDeCondicion[]
   unidadDelSalario: condicion.unidadDelSalario,
   salarioBase: condicion.salarioBase === null ? null : aCentavos(condicion.salarioBase),
   actividad: condicion.actividad,
-  condiciones: todas.map((fila) => ({
-    vigenteDesde: fila.vigenteDesde,
-    tipoDePago: fila.tipoDePago,
-    unidadDelSalario: fila.unidadDelSalario,
-    salarioBase: fila.salarioBase === null ? null : aCentavos(fila.salarioBase),
-  })),
+  condiciones: todas.map(condicionDeSalario),
 });
 
 /** La relación con lo de su última condición y de su persona, tal como la liquida el finiquito. */
@@ -69,6 +73,7 @@ function relacionPorLiquidar(
     modalidadDelPlazo: relacion.modalidadDelPlazo,
     fechaDeFinEstimada: relacion.fechaDeFinEstimada,
     ...derivados,
+    condicionesDeLaCadena: derivados.condicionesDeLaCadena.map(condicionDeSalario),
     afiliadoIgss: trabajador.afiliadoIgss,
     esMadre: trabajador.esMadre,
   };
@@ -89,7 +94,12 @@ const novedadDeFiniquito = (fila: typeof novedades.$inferSelect): NovedadDeFiniq
 /** Lo que de la relación sale de su puesto, de sus novedades y de las otras relaciones de la persona. */
 function derivadosDe(
   relacion: FilaDeRelacion,
-  fuentes: { naturalezas: Map<string, DerivadosDeRelacion>; sinFiniquito: Set<string>; conIsr: boolean },
+  fuentes: {
+    naturalezas: Map<string, DerivadosDeRelacion>;
+    sinFiniquito: Set<string>;
+    cadenas: Map<string, FilaDeCondicion[]>;
+    conIsr: boolean;
+  },
 ): DerivadosDeLaLiquidacion {
   const derivado = fuentes.naturalezas.get(relacion.id);
   return {
@@ -99,6 +109,7 @@ function derivadosDe(
         : esPosibleContratoIndefinido({ ...derivado, tipoDeContrato: relacion.tipoDeContrato }),
     relacionAnteriorSinFiniquito: fuentes.sinFiniquito.has(relacion.id),
     conceptoIsrEnLaCondicion: fuentes.conIsr,
+    condicionesDeLaCadena: fuentes.cadenas.get(relacion.id) ?? [],
   };
 }
 
@@ -131,6 +142,7 @@ async function fuentesDeLasRelaciones(planilla: PlanillaParaLeer, relaciones: Fi
     conIsr: await condicionesConConceptoIsr(ultimas),
     naturalezas: new Map(relaciones.map((relacion, i) => [relacion.id, derivadas[i]!])),
     sinFiniquito: await relacionesAnterioresSinFiniquito(relaciones),
+    cadenas: await condicionesDeLaCadena(relaciones),
   };
 }
 

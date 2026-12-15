@@ -18,6 +18,9 @@ export function motivoDeNoAsignar(concepto: InformacionDeConcepto, yaEstaba: boo
     return 'lo calcula el motor de la planilla: no se asigna';
   }
   if (concepto.formaDeCalculo === 'sistema') return 'lo calcula el motor de la planilla: no se asigna';
+  if (concepto.naturaleza === 'aguinaldo' || concepto.naturaleza === 'bono_14') {
+    return 'se paga con novedades de monto por período de prestación: no se asigna a una condición';
+  }
   if (!concepto.activo && !yaEstaba) return 'está inactivo';
   return null;
 }
