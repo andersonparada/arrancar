@@ -37,6 +37,7 @@ const salidaA = (destino: string, activoFijoId: string | null, cantidad = '2') =
     localidadId: null,
     departamentoId: null,
     activoFijoId,
+    usoDeLaObra: destino === 'obra_de_activo_fijo' ? 'material_de_obra' : null,
     entregadoA: 'Pedro',
     observaciones: null,
     renglones: [{ articuloId: e.articuloId, cantidad, loteId: null, unidadId: null, costoTotal: null }],

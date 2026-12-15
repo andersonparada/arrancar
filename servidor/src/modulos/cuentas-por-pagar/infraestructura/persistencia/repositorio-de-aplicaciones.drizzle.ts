@@ -6,6 +6,7 @@ import {
 import { aCentavos, deCentavos } from '../../../core/compartido/dominio/centavos.js';
 import type { DatosDeAplicacion, RepositorioDeAplicaciones } from '../../aplicacion/puertos/puertos-de-documentos.js';
 import type { AplicacionDeNota, DocumentoPorPagar, FormaDeAplicacion } from '../../dominio/documento-por-pagar.js';
+import { aQuetzales } from '../../dominio/conversion-de-moneda.js';
 import type { AplicacionACargo } from '../../dominio/reparto-de-nota-de-credito.js';
 import { aplicacionesDeNotas } from './aplicaciones-de-notas.tablas.js';
 import { documentos } from './documentos.tablas.js';
@@ -15,7 +16,7 @@ export class RepositorioDeAplicacionesDrizzle implements RepositorioDeAplicacion
   async agregar(
     nota: DocumentoPorPagar,
     aplicaciones: readonly AplicacionACargo[],
-    { forma, fecha, referencia }: DatosDeAplicacion,
+    { forma, fecha, referencia, tipoDeCambio }: DatosDeAplicacion,
   ): Promise<void> {
     const { empresaId } = contextoEnCurso();
     await transaccionEnCurso()
@@ -26,9 +27,10 @@ export class RepositorioDeAplicacionesDrizzle implements RepositorioDeAplicacion
           proveedorId: nota.proveedorId,
           notaId: nota.id,
           cargoId,
+          moneda: nota.moneda,
+          tipoDeCambio,
           monto: deCentavos(montoCentavos),
-          // Solo quetzales hasta MM-C2: el equivalente es el mismo monto.
-          montoEnQuetzales: deCentavos(montoCentavos),
+          montoEnQuetzales: deCentavos(aQuetzales(montoCentavos, { moneda: nota.moneda, tipoDeCambio })),
           forma,
           fecha,
           referencia,
@@ -73,6 +75,7 @@ export class RepositorioDeAplicacionesDrizzle implements RepositorioDeAplicacion
       notaId: a.notaId,
       cargoId: a.cargoId,
       montoCentavos: aCentavos(a.monto),
+      moneda: a.moneda,
       forma: a.forma as FormaDeAplicacion,
       fecha: a.fecha,
       referencia: a.referencia,

@@ -23,7 +23,7 @@ import { RepositorioDeDecisionesDrizzle } from '../infraestructura/persistencia/
 import { RepositorioDeDocumentosDrizzle } from '../infraestructura/persistencia/repositorio-de-documentos.drizzle.js';
 
 function dependencias(): DependenciasDeLaBandeja {
-  const { unidadDeTrabajo, reloj, auditoria, publicadorEventos } = dependenciasCompartidas();
+  const { unidadDeTrabajo, reloj, auditoria, publicadorDeEventos: publicadorEventos } = dependenciasCompartidas();
   const aplicaciones = new RepositorioDeAplicacionesDrizzle();
   return {
     unidadDeTrabajo,

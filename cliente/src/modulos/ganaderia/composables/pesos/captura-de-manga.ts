@@ -55,8 +55,8 @@ export function animalesQueCoinciden<T extends AnimalParaPesar>(animales: T[], t
     .slice(0, tope);
 }
 
-/** Los animales del lote que todavía no se pesaron en esta manga. */
-export function pendientesDeLaManga<T extends AnimalParaPesar>(animales: T[], pesadas: PesadaCapturada[]): T[] {
+/** Los animales del lote que todavía no tienen registro en esta manga. */
+export function pendientesDeLaManga<T extends AnimalParaPesar>(animales: T[], pesadas: { animalId: string }[]): T[] {
   const pesados = new Set(pesadas.map((pesada) => pesada.animalId));
   return animales.filter((animal) => !pesados.has(animal.id));
 }

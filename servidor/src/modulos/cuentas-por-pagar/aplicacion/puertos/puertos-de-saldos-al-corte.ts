@@ -14,6 +14,11 @@ export interface BaseDelCorte {
   fechaDeInicio: string | null;
   proveedorId?: string;
   autorizacion: FiltroDeAutorizacion;
+  /**
+   * Solo los documentos de esta moneda. Sin ella entran todas, y una suma que cruce monedas no tiene sentido: cada reporte
+   * que suma pide la suya (`docs/modulos/diseno-multimoneda.md` §7.4.7).
+   */
+  moneda?: string;
 }
 
 /** Cuántos documentos y de cuánto, para un aviso. */
@@ -69,6 +74,8 @@ export interface FilaDeDocumentoAlCorte {
   proveedorNit: string | null;
   tipo: TipoDeDocumento;
   origen: OrigenDeDocumento;
+  /** La moneda del documento: todos los montos de la fila están en ella. */
+  moneda: string;
   serie: string | null;
   numero: string;
   fechaEmision: string;
@@ -91,8 +98,9 @@ export interface FilaDeDocumentoAlCorte {
   retencionesPorPracticarCentavos: number | null;
 }
 
-/** Las sumas de todo lo filtrado, no solo de la página. */
-export interface TotalesDeDocumentosAlCorte {
+/** Las sumas de todo lo filtrado (no solo de la página) de una moneda. */
+export interface TotalesDeDocumentosEnMoneda {
+  moneda: string;
   cantidad: number;
   totalCentavos: number;
   retencionesCentavos: number;
@@ -103,7 +111,8 @@ export interface TotalesDeDocumentosAlCorte {
 
 export interface PaginaDeDocumentosAlCorte {
   filas: FilaDeDocumentoAlCorte[];
-  totales: TotalesDeDocumentosAlCorte;
+  /** Una por moneda con cargos en lo filtrado, ordenadas por código. */
+  totalesPorMoneda: TotalesDeDocumentosEnMoneda[];
 }
 
 /** La consulta del saldo a una fecha de corte (`ConsultaDeSaldosAlCorte`): una sola, para todos los reportes de saldos. */
@@ -111,6 +120,8 @@ export interface ConsultasDeSaldosAlCorte {
   proveedorExiste(proveedorId: string): Promise<boolean>;
   /** Las cifras de cada proveedor con documentos al corte (R1; el reparto por NIT y en bloques es del dominio). */
   saldosPorProveedor(base: BaseDelCorte): Promise<SaldoDeProveedor[]>;
+  /** Las monedas extranjeras (sin GTQ) con documentos al corte, ordenadas por código. */
+  monedasExtranjerasDelCorte(base: BaseDelCorte): Promise<string[]>;
   avisosDelCorte(base: BaseDelCorte): Promise<DatosParaAvisosDelCorte>;
   /** Los cargos al corte (R2); sin `pagina`, todos (para Excel). */
   documentos(

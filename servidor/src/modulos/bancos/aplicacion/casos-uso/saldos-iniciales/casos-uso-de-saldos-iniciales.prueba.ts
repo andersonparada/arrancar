@@ -22,6 +22,7 @@ const armar = () => {
     cargaInicial: { obtener: async () => estado },
     politicaDeSobregiro: { permiteSobregiro: async () => permiteSobregiro },
     politicaDeVencimiento: { mesesDeVencimiento: async () => meses },
+    politicaDeAvisoDeCorte: { avisaCorteQueNoEsFinDeMes: async () => true },
   });
   const dependencias = { unidadDeTrabajo: new UnidadDeTrabajoEnMemoria(), ficha };
   return {

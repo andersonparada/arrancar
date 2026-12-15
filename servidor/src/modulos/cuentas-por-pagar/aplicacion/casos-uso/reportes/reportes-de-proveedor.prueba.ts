@@ -6,6 +6,7 @@ import {
 } from '../../../../core/compartido/pruebas/dobles-compartidos.js';
 import type { MovimientoDelProveedor } from '../../../dominio/estado-de-cuenta.js';
 import { cifrasEnCero, type SaldoDeProveedor } from '../../../dominio/saldos-por-nit.js';
+import { TiposDeCambioEnMemoria } from '../../../pruebas/dobles-de-moneda.js';
 import { CargaInicialEnMemoria } from '../../../pruebas/dobles-de-saldos-iniciales.js';
 import type {
   ConsultasDeReportesDeProveedor,
@@ -45,6 +46,10 @@ class ConsultasDeLaPrueba implements ConsultasDeSaldosAlCorte, ConsultasDeReport
     const neto = this.netoAl.get(corte) ?? 0;
     return [{ ...cifrasEnCero(), proveedorId: PROVEEDOR, nombre: 'Alfa S.A.', nit: null, neto, comprometido: 1_000 }];
   }
+  async monedasExtranjerasDelCorte() {
+    return [];
+  }
+
   async avisosDelCorte() {
     return SIN_AVISOS;
   }
@@ -67,6 +72,7 @@ class ConsultasDeLaPrueba implements ConsultasDeSaldosAlCorte, ConsultasDeReport
         proveedorNit: null,
         serie: null,
         numero: '9',
+        moneda: 'GTQ',
         fechaEmision: '2020-01-10',
         baseCentavos: 50_000,
         aplicadoCentavos: 0,
@@ -86,6 +92,7 @@ class ConsultasDeLaPrueba implements ConsultasDeSaldosAlCorte, ConsultasDeReport
         numero: '3',
         proveedorId: PROVEEDOR,
         proveedorNombre: 'Alfa S.A.',
+        moneda: 'GTQ',
         fecha: '2026-02-01',
         pagoPrometido: '2026-03-10',
         vence: '2026-02-20',
@@ -105,6 +112,7 @@ function dependencias(consultas: ConsultasDeLaPrueba) {
     unidadDeTrabajo: new UnidadDeTrabajoEnMemoria(),
     reloj: new RelojFijo('2026-03-15'),
     cargaInicial: new CargaInicialEnMemoria(),
+    tipos: new TiposDeCambioEnMemoria(),
     consultas,
     consultasDeProveedor: consultas,
   };

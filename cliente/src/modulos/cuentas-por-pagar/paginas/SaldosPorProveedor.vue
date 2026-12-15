@@ -11,6 +11,7 @@ import ConciliacionDeSaldos from '../componentes/reportes/ConciliacionDeSaldos.v
 import EncabezadoDeImpresion from '../componentes/reportes/EncabezadoDeImpresion.vue';
 import FiltrosDeSaldos from '../componentes/reportes/FiltrosDeSaldos.vue';
 import LeyendasDelReporte from '../componentes/reportes/LeyendasDelReporte.vue';
+import SeccionDeSaldosEnMoneda from '../componentes/reportes/SeccionDeSaldosEnMoneda.vue';
 import PorcentajesPorTramo from '../componentes/reportes/PorcentajesPorTramo.vue';
 import TotalesDelReporte from '../componentes/reportes/TotalesDelReporte.vue';
 import { lineasDeImpresionDeSaldos } from '../composables/reportes/filtros-de-saldos';
@@ -86,7 +87,16 @@ const imprimir = (): void => window.print();
             :corte="r.reporte.value.corte"
             deudor
           />
-          <PorcentajesPorTramo :totales="r.reporte.value.totales" />
+          <PorcentajesPorTramo
+            v-if="r.reporte.value.acreedores.length || r.reporte.value.deudores.length"
+            :totales="r.reporte.value.totales"
+          />
+          <SeccionDeSaldosEnMoneda
+            v-for="seccion in r.reporte.value.extranjeras ?? []"
+            :key="seccion.moneda"
+            :seccion="seccion"
+            :corte="r.reporte.value.corte"
+          />
         </template>
         <ConciliacionDeSaldos v-if="conciliacion" :filas="conciliacion" :corte="r.reporte.value.corte" />
         <LeyendasDelReporte :avisos="r.reporte.value.avisos" :leyendas="r.reporte.value.leyendas" />

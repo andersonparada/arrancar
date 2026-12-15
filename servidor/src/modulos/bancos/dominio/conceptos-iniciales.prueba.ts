@@ -30,6 +30,7 @@ describe('conceptos iniciales', () => {
 
     expect(claves.sort()).toEqual([
       'adelanto_de_tarjeta_de_credito',
+      'anticipo_de_salario',
       'anticipo_no_liquidado',
       'anticipo_por_liquidar',
       'anulacion_de_apertura',
@@ -41,14 +42,21 @@ describe('conceptos iniciales', () => {
       'devolucion_a_cliente',
       'devolucion_de_anticipo',
       'devolucion_de_efectivo_para_pagos',
+      'devolucion_de_efectivo_para_planilla',
       'devolucion_de_fondo_de_caja_chica',
       'efectivo_para_pagos',
+      'efectivo_para_planilla',
       'faltante_de_efectivo',
+      'faltante_de_efectivo_de_planilla',
       'fondo_de_caja_chica',
       'gasto_de_anticipo',
       'gasto_de_anticipo_de_activo',
       'pago_a_proveedor',
       'pago_a_proveedor_de_activo',
+      'pago_de_cuotas_igss',
+      'pago_de_isr_retenido',
+      'pago_de_planilla',
+      'pago_de_retencion_a_tercero',
       'pago_de_tarjeta_de_credito',
       'reintegro_de_caja_chica',
       'reintegro_de_caja_chica_de_activo',
@@ -75,14 +83,19 @@ describe('conceptos iniciales', () => {
     expect(actividadDe('Fondo de caja chica')).toMatchObject({ actividadDeFlujo: 'ninguna' });
     expect(actividadDe('Venta de activo')).toMatchObject({ actividadDeFlujo: 'inversion', aplicaA: 'credito' });
     expect(actividadDe('Préstamo a empresa relacionada')).toMatchObject({ actividadDeFlujo: 'inversion' });
-    for (const nombre of [
-      'Anticipo a proveedores',
-      'Reintegro de caja chica',
-      'IGSS, IRTRA e INTECAP',
-      'Préstamo de empresa relacionada',
-    ]) {
+    for (const nombre of ['Anticipo a proveedores', 'Reintegro de caja chica', 'Préstamo de empresa relacionada']) {
       expect(actividadDe(nombre)).toBeDefined();
     }
+    const nombres = CONCEPTOS_INICIALES.map((c) => c.datos.nombre);
+    expect(nombres).not.toContain('Planilla');
+    expect(nombres).not.toContain('IGSS, IRTRA e INTECAP');
     expect(CONCEPTOS_INICIALES.some((c) => /empleado/i.test(c.datos.nombre))).toBe(false);
+  });
+
+  it('las retenciones de planilla y su faltante tienen el grupo del flujo que dictaminó el contador (§22.12)', () => {
+    const grupoDe = (clave: string) => CONCEPTOS_INICIALES.find((c) => c.claveDeSistema === clave)?.datos.grupoDeFlujo;
+    expect(grupoDe('pago_de_isr_retenido')).toBe('Retenciones de planilla pagadas');
+    expect(grupoDe('pago_de_retencion_a_tercero')).toBe('Retenciones de planilla pagadas');
+    expect(grupoDe('faltante_de_efectivo_de_planilla')).toBe(grupoDe('faltante_de_efectivo'));
   });
 });

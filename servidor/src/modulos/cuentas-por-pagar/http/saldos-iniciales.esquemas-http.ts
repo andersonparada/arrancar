@@ -27,6 +27,8 @@ export const esquemaSaldoInicial = z.object({
   saldoPendiente: dinero('el saldo pendiente'),
   referencia: z.string().nullable().default(null),
   tieneActivoFijo: z.boolean().default(false),
+  moneda: z.string().trim().length(3, 'Escriba el código de la moneda (tres letras).').optional(),
+  confirmarTipoAnterior: z.boolean().optional(),
 });
 
 /** El motivo se valida en el caso de uso (de 1 a 300 caracteres, sin espacios sobrantes). */

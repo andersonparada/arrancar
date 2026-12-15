@@ -11,6 +11,8 @@ export interface VariableDto {
   valores: ValoresPorNivel;
   efectivo: unknown;
   origen: OrigenValor;
+  /** Cambiarla exige un motivo (`motivo` en el cuerpo del PUT o en la query del DELETE). */
+  auditada: boolean;
 }
 
 /** Para quién se consulta o cambia la configuración. */

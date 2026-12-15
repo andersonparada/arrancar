@@ -1,8 +1,9 @@
 import { proporcion } from './costeo/escalas.js';
 import { deDiezmilesimas } from './decimales.js';
-import type { DestinoDeSalida } from './documento.js';
+import { llevaOrigenLaSalida, type DestinoDeSalida } from './documento.js';
 import {
   ErrorDeRegistroDeObra,
+  ErrorDeRegistroDeOtroModulo,
   ErrorDeRegistroEnMesAbierto,
   ErrorDeRegistroMayorQueLaSalida,
   ErrorDeRegistroSinSalida,
@@ -67,6 +68,7 @@ export function exigirCorreccionValida(
 ): SalidaCorregible {
   const salida = exigirSalidaDelMismoArticulo(datos.salida, datos.pedida);
   if (salida.destino === 'obra_de_activo_fijo') throw new ErrorDeRegistroDeObra();
+  if (llevaOrigenLaSalida(salida.destino)) throw new ErrorDeRegistroDeOtroModulo();
   if (!datos.salidaEnMesCerrado) throw new ErrorDeRegistroEnMesAbierto();
   const disponible = salida.cantidad - salida.yaCorregido;
   if (datos.pedida.cantidad > disponible) throw new ErrorDeRegistroMayorQueLaSalida(deDiezmilesimas(disponible));

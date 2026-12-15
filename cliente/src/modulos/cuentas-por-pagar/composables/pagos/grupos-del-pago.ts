@@ -12,6 +12,8 @@ export interface GrupoDelPago {
   pagando: number;
   /** Lo que se puede pagar de sus cargos (lo disponible, sin lo comprometido), con dos decimales. */
   porPagar: string;
+  /** La moneda de sus cargos (una contraseña es de una sola moneda). */
+  moneda: string;
 }
 
 const sumar = (cargos: readonly CargoParaPagar[], valor: (cargo: CargoParaPagar) => number): number =>
@@ -24,6 +26,7 @@ function grupoDe(edicion: EdicionDePago, contrasena: ParaPagar['contrasenas'][nu
   return {
     ...contrasena,
     cargos,
+    moneda: cargos[0]?.moneda ?? 'GTQ',
     pagando: sumar(cargos, (cargo) => centavosDe(edicion.montos[cargo.id] ?? '') ?? 0),
     porPagar: textoDeCentavos(sumar(cargos, (cargo) => centavosDe(cargo.disponible) ?? 0)),
   };
@@ -44,4 +47,14 @@ export function gruposIncluidos(edicion: EdicionDePago, datos: ParaPagar): Grupo
 /** Las otras contraseñas del proveedor que se pueden sumar al pago («Agregar otra contraseña»). */
 export function gruposPorAgregar(edicion: EdicionDePago, datos: ParaPagar): GrupoDelPago[] {
   return gruposConCargos(edicion, datos).filter(({ id }) => !edicion.contrasenasIncluidas.includes(id));
+}
+
+/**
+ * Por qué una contraseña no se puede sumar al pago: un pago cubre cargos de una sola moneda (la de los que ya entran), así
+ * que las de otra se muestran apagadas con la razón. `null` si se puede agregar.
+ */
+export function motivoDeNoAgregar(grupo: GrupoDelPago, incluidos: readonly GrupoDelPago[]): string | null {
+  const moneda = incluidos[0]?.moneda;
+  if (!moneda || moneda === grupo.moneda) return null;
+  return `Es en ${grupo.moneda} y este pago es en ${moneda}: un pago cubre una sola moneda. Haga otro pago para esta contraseña.`;
 }

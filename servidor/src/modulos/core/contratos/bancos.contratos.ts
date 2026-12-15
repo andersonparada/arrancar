@@ -10,6 +10,8 @@
 export interface OrigenDeMovimientoContrato {
   modulo: string;
   documentoId: string;
+  /** El movimiento es el retiro de efectivo del módulo: el flujo avisa que sus pagos salen en la fecha del retiro. */
+  esRetiroDeEfectivo?: boolean;
 }
 
 /** Conceptos de sistema que un módulo puede fijar por clave; Bancos los busca en el catálogo de la empresa. */
@@ -32,7 +34,15 @@ export type ClaveDeConceptoDeSistema =
   | 'devolucion_de_anticipo'
   | 'cobro_a_cliente'
   | 'cobro_a_cliente_de_activo'
-  | 'deposito_de_efectivo_cobrado';
+  | 'deposito_de_efectivo_cobrado'
+  | 'pago_de_planilla'
+  | 'efectivo_para_planilla'
+  | 'devolucion_de_efectivo_para_planilla'
+  | 'faltante_de_efectivo_de_planilla'
+  | 'pago_de_cuotas_igss'
+  | 'pago_de_isr_retenido'
+  | 'pago_de_retencion_a_tercero'
+  | 'anticipo_de_salario';
 
 /** Una parte del movimiento clasificada con un concepto de sistema; las partes suman el monto. */
 export interface LineaDeConcepto {
@@ -86,6 +96,8 @@ export interface MonedaDeLaOrden {
   monedaEsperada?: string;
   tipoDeCambio?: string;
   montoEnQuetzalesCentavos?: number;
+  /** El usuario confirmó usar el tipo anterior si Banguat no publicó el de la fecha. */
+  confirmarTipoAnterior?: boolean;
 }
 
 /** La moneda con que quedó el movimiento: la de la cuenta, el tipo usado y lo que vale en quetzales. */
@@ -255,6 +267,11 @@ declare module './mediador.contratos.js' {
         cuentaBancariaId?: string;
         beneficiario: string;
         montoCentavos: number;
+        /**
+         * Lo que vale el monto en quetzales, si quien pregunta ya lo conoce (el umbral de aprobación es en quetzales). Sin él,
+         * Bancos lo convierte con la moneda de `cuentaBancariaId` al tipo de la fecha; sin cuenta, el monto se toma en quetzales.
+         */
+        montoEnQuetzalesCentavos?: number;
         fecha: string;
         excluirMovimientoId?: string;
       };

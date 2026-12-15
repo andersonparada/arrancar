@@ -73,7 +73,8 @@ const opcionesDeCuenta = computed(() => [{ valor: '', texto: 'Todas las cuentas'
           Nota {{ nota.numero ?? 'sin número' }} · {{ nota.cuentaBancariaNombre }} · {{ formatearFecha(nota.fecha) }}
         </span>
         <span class="block text-tierra-600 dark:text-tierra-300">
-          Por aplicar <strong>{{ formatearMonto(nota.disponible) }}</strong> de {{ formatearMonto(nota.monto) }}
+          Por aplicar <strong>{{ formatearMonto(nota.disponible, nota.moneda) }}</strong> de
+          {{ formatearMonto(nota.monto, nota.moneda) }}
           <template v-if="nota.referencia"> · ref. {{ nota.referencia }}</template>
         </span>
         <span v-if="nota.beneficiario" class="block text-tierra-600 dark:text-tierra-300">

@@ -7,6 +7,8 @@ export type EstadoBuscadoDeContrasena = EstadoDeContrasena | 'todas';
 /** Un cargo que puede entrar (o ya entró) en una contraseña; el dinero viaja como texto con dos decimales. */
 export interface CargoDeContrasena {
   documentoId: string;
+  /** La moneda del cargo: sus montos están en ella. */
+  moneda: string;
   tipo: TipoDeDocumento;
   serie: string | null;
   numero: string;
@@ -34,6 +36,7 @@ export interface CargoDeContrasena {
 /** Una nota de crédito con saldo a favor que puede entrar en la contraseña. */
 export interface NotaDisponible {
   documentoId: string;
+  moneda: string;
   serie: string | null;
   numero: string;
   fechaEmision: string;
@@ -54,6 +57,8 @@ export interface ContrasenaResumen {
   fecha: string;
   fechaDePago: string;
   proveedorNombre: string;
+  /** La moneda de sus documentos: `saldo` y `disponible` están en ella. */
+  moneda: string;
   documentos: number;
   saldo: string;
   disponible: string;
@@ -97,6 +102,7 @@ export interface ContrasenaCreada {
 /** Una nota dentro de la contraseña, con lo que compensó en ella y lo que le queda libre. */
 export interface NotaDeContrasena {
   documentoId: string;
+  moneda: string;
   serie: string | null;
   numero: string;
   fechaEmision: string;
@@ -134,6 +140,8 @@ export interface FichaDeContrasena {
   proveedorId: string;
   proveedorNombre: string;
   proveedorNit: string | null;
+  /** La moneda de la contraseña: la de todos sus documentos y totales. */
+  moneda: string;
   observaciones: string | null;
   estado: EstadoDeContrasena;
   cargos: CargoDeContrasena[];
@@ -212,6 +220,8 @@ export interface ImpresionDeContrasena {
     fechaDePago: string;
     observaciones: string | null;
     estado: EstadoDeContrasena;
+    /** La moneda de los montos del papel. */
+    moneda: string;
   };
   proveedor: { nombre: string; nit: string | null };
   hojas: HojaDeImpresion[];

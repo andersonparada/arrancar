@@ -100,6 +100,33 @@ export const CONCEPTOS_DE_SISTEMA: readonly ConceptoInicial[] = [
     ...operacion('Cobros a clientes'),
     esCargoBancario: true,
   }),
+  // PL-0b: Planilla. El efectivo de planilla se comporta como el de pagos a proveedores (retiro, depósito y faltante).
+  concepto('pago_de_planilla', 'Pago de planilla', { aplicaA: 'debito', ...operacion('Pagos de planilla') }),
+  concepto('efectivo_para_planilla', 'Efectivo para planilla', { aplicaA: 'debito', ...sinFlujo }),
+  concepto('devolucion_de_efectivo_para_planilla', 'Devolución de efectivo para planilla', {
+    aplicaA: 'credito',
+    ...sinFlujo,
+  }),
+  concepto('faltante_de_efectivo_de_planilla', 'Faltante de efectivo de planilla', {
+    aplicaA: 'debito',
+    ...operacion('Faltante de efectivo'),
+  }),
+  concepto('pago_de_cuotas_igss', 'Pago de cuotas de IGSS, IRTRA e INTECAP', {
+    aplicaA: 'debito',
+    ...operacion('Cuotas de IGSS, IRTRA e INTECAP'),
+  }),
+  concepto('pago_de_isr_retenido', 'Pago de ISR retenido de planilla', {
+    aplicaA: 'debito',
+    ...operacion('Retenciones de planilla pagadas'),
+  }),
+  concepto('pago_de_retencion_a_tercero', 'Pago de retenciones a terceros', {
+    aplicaA: 'debito',
+    ...operacion('Retenciones de planilla pagadas'),
+  }),
+  concepto('anticipo_de_salario', 'Anticipos de salario', {
+    aplicaA: 'debito',
+    ...operacion('Anticipos de salario'),
+  }),
   // TC-1: tarjetas de crédito (las tarjetas no entran al flujo de efectivo; su pago sí, con la política que elija la empresa).
   concepto('pago_de_tarjeta_de_credito', 'Pago de tarjetas de crédito', {
     aplicaA: 'ambos',
@@ -130,7 +157,6 @@ export const CONCEPTOS_SUGERIDOS: readonly ConceptoInicial[] = [
     esCargoBancario: true,
     pideDatosDeIntereses: true,
   }),
-  concepto(null, 'Planilla', { aplicaA: 'debito', ...operacion('Pagos de planilla') }),
   concepto(null, 'Préstamo recibido', { aplicaA: 'credito', ...financiamiento('Préstamos recibidos') }),
   concepto(null, 'Pago de préstamo', { aplicaA: 'debito', ...financiamiento('Pagos de préstamos') }),
   concepto(null, 'Compra de activo', { aplicaA: 'debito', ...inversion('Compra de activos') }),
@@ -139,7 +165,6 @@ export const CONCEPTOS_SUGERIDOS: readonly ConceptoInicial[] = [
   concepto(null, 'Impuestos', { aplicaA: 'debito', ...operacion('Pago de impuestos') }),
   // Agregados con P5 y P8 (las empresas ya sembradas los reciben con la migración 0022).
   concepto(null, 'Anticipo a proveedores', { aplicaA: 'debito', ...operacion('Anticipos a proveedores') }),
-  concepto(null, 'IGSS, IRTRA e INTECAP', { aplicaA: 'debito', ...operacion('Cuotas de IGSS, IRTRA e INTECAP') }),
   concepto(null, 'Dividendos pagados', { aplicaA: 'debito', ...financiamiento('Dividendos pagados') }),
   concepto(null, 'Venta de activo', { aplicaA: 'credito', ...inversion('Venta de activos') }),
   concepto(null, 'Préstamo a empresa relacionada', {

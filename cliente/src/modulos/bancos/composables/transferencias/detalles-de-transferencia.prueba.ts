@@ -14,6 +14,10 @@ const base: Transferencia = {
   cuentaDestinoNombre: 'Cuenta destino',
   fecha: '2026-09-27',
   monto: '250.00',
+  monedaOrigen: 'GTQ',
+  monedaDestino: 'GTQ',
+  montoDestino: '250.00',
+  diferencialEnQuetzales: '0.00',
   conceptoId: null,
   referencia: 'Boleta 9',
   observaciones: null,
@@ -38,6 +42,18 @@ describe('título de la transferencia', () => {
 describe('detalles de la transferencia', () => {
   it('lleva fecha, monto y referencia', () => {
     expect(detallesDeTransferencia(base).map((d) => d.etiqueta)).toEqual(['Fecha', 'Monto', 'Referencia']);
+  });
+
+  it('entre monedas distintas muestra lo que sale, lo que entra y el diferencial cambiario', () => {
+    const detalles = detallesDeTransferencia({
+      ...base,
+      monedaOrigen: 'USD',
+      monedaDestino: 'GTQ',
+      montoDestino: '1912.50',
+      diferencialEnQuetzales: '2.50',
+    });
+    expect(detalles.map((d) => d.etiqueta)).toEqual(['Fecha', 'Sale', 'Entra', 'Diferencial cambiario', 'Referencia']);
+    expect(detalles.find((d) => d.etiqueta === 'Entra')?.valor).toContain('1,912.50');
   });
 
   it('muestra el número primero, con el año si la empresa reinicia por año', () => {

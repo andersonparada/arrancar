@@ -52,12 +52,34 @@ describe('salida por consumo', () => {
 
   it('a obra o uso propio pide el activo y no manda concepto de gasto', () => {
     const obra = { ...salidaNueva(), bodegaId: 'b1', destino: 'obra_de_activo_fijo' as const, conceptoDeGastoId: 'c1' };
+    obra.usoDeLaObra = 'material_de_obra';
 
     expect(erroresDeSalida(obra)).toEqual({ activoFijoId: 'Elija el activo al que va la salida.' });
     expect(datosDeSalida({ ...obra, activoFijoId: 'af1' })).toMatchObject({
       conceptoDeGastoId: null,
       activoFijoId: 'af1',
+      usoDeLaObra: 'material_de_obra',
     });
+  });
+
+  it('a obra pide decir si es material de obra o mercadería para uso propio, y solo lo manda con ese destino (U-6)', () => {
+    const obra = { ...salidaNueva(), bodegaId: 'b1', destino: 'obra_de_activo_fijo' as const, activoFijoId: 'af1' };
+
+    expect(erroresDeSalida({ ...obra, usoDeLaObra: null })).toEqual({
+      usoDeLaObra: 'Diga si lo que sale es material de obra o mercadería para uso propio.',
+    });
+    expect(datosDeSalida({ ...obra, usoDeLaObra: 'mercaderia_para_uso_propio' }).usoDeLaObra).toBe(
+      'mercaderia_para_uso_propio',
+    );
+    expect(datosDeSalida({ ...salidaNueva(), destino: 'gasto' }).usoDeLaObra).toBeNull();
+  });
+
+  it('la salida nueva empieza sin elegir el uso de la obra si la configuración lo exige, y sin exigirlo no lo pide', () => {
+    expect(salidaNueva().usoDeLaObra).toBeNull();
+    expect(salidaNueva('2026-01-01', true, false).usoDeLaObra).toBe('material_de_obra');
+    const obra = { ...salidaNueva(), bodegaId: 'b1', destino: 'obra_de_activo_fijo' as const, activoFijoId: 'af1' };
+    expect(erroresDeSalida(obra)).toHaveProperty('usoDeLaObra');
+    expect(erroresDeSalida(obra, false)).toEqual({});
   });
 
   it('a mantenimiento pide el activo y el concepto de gasto', () => {

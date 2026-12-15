@@ -47,6 +47,11 @@ describe('salidas que un error de registro puede corregir', () => {
     expect(opciones[0]!.texto).toContain('Salida n.º 2');
   });
 
+  it('no ofrece la salida que ordenó otro módulo: se anula desde su origen', () => {
+    const opciones = opcionesDeSalidasCorregibles([documento({ destino: 'otro_modulo' })], 'a1', null);
+    expect(opciones).toEqual([]);
+  });
+
   it('no ofrece anuladas, otras clases, otros artículos ni otro lote', () => {
     const opciones = opcionesDeSalidasCorregibles(
       [

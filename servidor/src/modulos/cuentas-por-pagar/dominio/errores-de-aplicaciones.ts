@@ -1,5 +1,5 @@
 import { DatoInvalido, ReglaDeNegocioInfringida } from '../../core/compartido/dominio/errores.js';
-import { fechaLegible, quetzales } from './avisos.js';
+import { fechaLegible, montoEnMoneda } from './avisos.js';
 
 /** Una nota anulada, o que no es de crédito, no tiene saldo a favor que aplicar. */
 export class NoEsNotaConSaldo extends ReglaDeNegocioInfringida {
@@ -59,16 +59,19 @@ export class MontoDeAplicacionInvalido extends DatoDeAplicacionInvalido {
 export class AplicacionMayorQueElSaldo extends DatoDeAplicacionInvalido {
   readonly codigo = 'aplicacion_mayor_que_el_saldo';
 
-  constructor(etiqueta: string, saldoCentavos: number, indice: number) {
-    super(`El documento ${etiqueta} solo debe ${quetzales(saldoCentavos)}.`, `aplicaciones.${indice}.monto`);
+  constructor(etiqueta: string, saldo: { centavos: number; moneda: string }, indice: number) {
+    super(
+      `El documento ${etiqueta} solo debe ${montoEnMoneda(saldo.centavos, saldo.moneda)}.`,
+      `aplicaciones.${indice}.monto`,
+    );
   }
 }
 
 export class AplicacionMayorQueElSaldoLibre extends DatoDeAplicacionInvalido {
   readonly codigo = 'aplicacion_mayor_que_el_saldo_libre';
 
-  constructor(etiqueta: string, saldoLibreCentavos: number) {
-    super(`La nota ${etiqueta} solo tiene ${quetzales(saldoLibreCentavos)} a favor.`, 'aplicaciones');
+  constructor(etiqueta: string, saldoLibreCentavos: number, moneda: string) {
+    super(`La nota ${etiqueta} solo tiene ${montoEnMoneda(saldoLibreCentavos, moneda)} a favor.`, 'aplicaciones');
   }
 }
 

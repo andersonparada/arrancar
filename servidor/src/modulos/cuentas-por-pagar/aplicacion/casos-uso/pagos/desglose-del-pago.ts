@@ -1,13 +1,17 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { NotaParaLigar } from '../../../dominio/nota-para-ligar.js';
 import { creoSuMovimiento, type PagoConLineas } from '../../../dominio/pago-con-lineas.js';
-import type { DependenciasDeCambiarPagos, LineaRevisada } from './dependencias-de-pagos.js';
-import { conceptosDelPago, MODULO_DE_ORIGEN, repartoPorActivo } from './orden-a-bancos.js';
+import type { DependenciasDeCambiarPagos } from './dependencias-de-pagos.js';
+import { conceptosDelPago, MODULO_DE_ORIGEN, repartoPorActivo, type LineaDelReparto } from './orden-a-bancos.js';
 
 type Dependencias = Pick<DependenciasDeCambiarPagos, 'bancos' | 'notas' | 'pagos'>;
 
-const deActivoFijo = (lineas: readonly LineaRevisada[]): number =>
-  lineas.reduce((suma, { fila, montoCentavos }) => (fila.documento.tieneActivoFijo ? suma + montoCentavos : suma), 0);
+/** Lo pagado a cargos de activo fijo, en la moneda del movimiento de Bancos. */
+const deActivoFijo = (lineas: readonly LineaDelReparto[]): number =>
+  lineas.reduce(
+    (suma, { fila, montoPagadoCentavos }) => (fila.documento.tieneActivoFijo ? suma + montoPagadoCentavos : suma),
+    0,
+  );
 
 /**
  * El reparto por concepto (Operación o Inversión) del cheque o la nota de un pago, que Bancos guarda y Cuentas por pagar
@@ -38,7 +42,7 @@ export class DesgloseDelPago {
   async alReaplicar(
     operador: Operador,
     pago: PagoConLineas,
-    cambio: { antes: readonly LineaRevisada[]; despues: readonly LineaRevisada[]; nota: NotaParaLigar | null },
+    cambio: { antes: readonly LineaDelReparto[]; despues: readonly LineaDelReparto[]; nota: NotaParaLigar | null },
   ): Promise<void> {
     if (deActivoFijo(cambio.antes) === deActivoFijo(cambio.despues)) return;
     if (cambio.nota) return this.fijarLaNota(operador, cambio.nota);

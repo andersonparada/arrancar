@@ -1,5 +1,6 @@
 import { clienteHttp, type ClienteHttp } from '@/modulos/core/servicios/cliente-http';
 import { intercambioDe } from '@/modulos/core/servicios/intercambio';
+import type { AnimalEnLista } from './animales-en-lista';
 import type { Especie } from '../composables/especies';
 
 export type Sexo = 'hembra' | 'macho';
@@ -45,6 +46,8 @@ export interface Animal {
   estado: EstadoDelAnimal;
   observaciones: string | null;
 }
+
+export type { AnimalEnLista } from './animales-en-lista';
 
 export type MotivoDeCategoria = 'alta' | 'destete' | 'castracion' | 'primer_parto' | 'edad' | 'descarte' | 'manual';
 export type MotivoDePropiedad = 'alta' | 'compra_de_la_parte' | 'venta_de_la_parte' | 'correccion' | 'otro';
@@ -200,7 +203,7 @@ export class ApiAnimales {
   }
 
   listar(filtros: FiltrosDeAnimales = {}) {
-    return this.http.obtener<Animal[]>(RUTA, { ...filtros });
+    return this.http.obtener<AnimalEnLista[]>(RUTA, { ...filtros });
   }
 
   /** Cuántas cabezas hay de cada categoría con esos filtros, contando todo el hato (no solo una página). */

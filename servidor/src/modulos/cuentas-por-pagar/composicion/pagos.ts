@@ -25,6 +25,7 @@ import { rutasDePagos } from '../http/pagos.rutas.js';
 import { CargaInicialEnMediador } from '../infraestructura/carga-inicial-en-mediador.js';
 import { MovimientosDePagosDrizzle } from '../infraestructura/persistencia/movimientos-de-pagos.drizzle.js';
 import { NotasParaLigarDrizzle } from '../infraestructura/persistencia/notas-para-ligar.drizzle.js';
+import { TiposDeCambioEnElNucleo } from '../infraestructura/monedas-en-mediador.js';
 import { PagosEnBancosEnMediador } from '../infraestructura/pagos-en-bancos-en-mediador.js';
 import { ConsultasDeChequesDeAperturaDrizzle } from '../infraestructura/persistencia/cheques-de-apertura-sin-ligar.drizzle.js';
 import { ConsultasDeDocumentosDrizzle } from '../infraestructura/persistencia/consultas-de-documentos.drizzle.js';
@@ -114,6 +115,7 @@ function piezasParaRegistrar(paraConsultar: ReturnType<typeof piezasParaConsulta
     contrasenas: new RepositorioDeContrasenasDrizzle(),
     ajustes: new RepositorioDeAjustesDrizzle(),
     fiscal: new DatosFiscalesDeLaEmpresaDrizzle(),
+    tiposDeCambio: new TiposDeCambioEnElNucleo(),
     bancos,
     correlativos,
     auditoria,

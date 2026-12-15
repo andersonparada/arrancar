@@ -12,6 +12,8 @@ import { LectorDeConfiguracion } from '../lector-de-configuracion.js';
 import { EstablecerValor } from './establecer-valor.js';
 import { ListarVariablesEditables } from './listar-variables-editables.js';
 import { RestablecerValor } from './restablecer-valor.js';
+import { RastroDeConfiguracion } from '../rastro-de-configuracion.js';
+import { AuditoriaEnMemoria, UnidadDeTrabajoEnMemoria } from '../../../compartido/pruebas/dobles-compartidos.js';
 
 const diasDeAviso = definirConfiguracion({
   clave: 'ganado.avisos.dias',
@@ -43,10 +45,15 @@ let restablecer: RestablecerValor;
 beforeEach(() => {
   repositorio = new RepositorioConfiguracionesEnMemoria();
   const catalogo = new CatalogoFijo({ core: [nombreDelServidor], ganado: [diasDeAviso] });
+  const rastro = new RastroDeConfiguracion({
+    repositorio,
+    auditoria: new AuditoriaEnMemoria(),
+    unidadDeTrabajo: new UnidadDeTrabajoEnMemoria(),
+  });
   const instalacion = new InstalacionFija({ 'ganado.avisos.dias': 15 });
   lector = new LectorDeConfiguracion({ repositorio, catalogo, instalacion });
-  establecer = new EstablecerValor({ repositorio, catalogo });
-  restablecer = new RestablecerValor({ repositorio, catalogo });
+  establecer = new EstablecerValor({ repositorio, catalogo, rastro });
+  restablecer = new RestablecerValor({ repositorio, catalogo, rastro });
 });
 
 const efectivo = () => lector.obtener<number>(diasDeAviso.clave, alcance.destino);

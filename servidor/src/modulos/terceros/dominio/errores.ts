@@ -4,6 +4,14 @@ export class FaltaElNombre extends DatoInvalido {
   readonly codigo = 'falta_el_nombre';
 }
 
+export class FaltaElApellido extends DatoInvalido {
+  readonly codigo = 'falta_el_apellido';
+}
+
+export class LoteDePersonasInvalido extends DatoInvalido {
+  readonly codigo = 'lote_de_personas_invalido';
+}
+
 export class CorreoDeContactoNoSirveParaAvisos extends DatoInvalido {
   readonly codigo = 'correo_de_contacto_no_sirve_para_avisos';
 

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { usarMonedaDeLaCuenta } from '../../composables/comunes/moneda-inyectada';
 import TarjetaBase from '@/modulos/core/componentes/TarjetaBase.vue';
 import { formatearFecha, formatearMonto } from '@/modulos/core/utilidades/formato';
 import type { CuotaConMarca } from '../../servicios/conciliaciones.api';
@@ -9,6 +10,9 @@ const emit = defineEmits<{ alternar: [cuotaId: string] }>();
 
 const descripcion = (c: CuotaConMarca): string =>
   `Cuota ${c.numero} de ${c.totalDeCuotas} · ${c.beneficiario ?? c.referencia ?? '—'}`;
+
+/** La moneda de la cuenta de la pantalla: todos los montos van en ella. */
+const moneda = usarMonedaDeLaCuenta();
 </script>
 
 <template>
@@ -38,7 +42,7 @@ const descripcion = (c: CuotaConMarca): string =>
         <span class="block min-w-0 flex-1 break-words">{{ descripcion(cuota) }}</span>
       </span>
       <span class="shrink-0 whitespace-nowrap font-semibold text-red-700 dark:text-red-400">
-        {{ formatearMonto(cuota.monto) }}
+        {{ formatearMonto(cuota.monto, moneda) }}
       </span>
     </label>
   </TarjetaBase>

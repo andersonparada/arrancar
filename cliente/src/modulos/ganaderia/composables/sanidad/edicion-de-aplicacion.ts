@@ -2,6 +2,12 @@ import { textoONulo } from '@/modulos/core/utilidades/edicion';
 import type { DatosDeAplicacion, UnidadDeDosisDeAplicacion, ViaDeAplicacion } from '../../servicios/aplicaciones.api';
 import type { ProductoParaAplicar } from '../../servicios/catalogos.api';
 import { hoyEnIso } from '../animales/edicion-de-animal';
+import {
+  descargaParaEnviar,
+  descargaVacia,
+  erroresDeDescarga,
+  type EdicionDeDescarga,
+} from '../descarga/edicion-de-descarga';
 
 export const OPCIONES_DE_VIA: Record<ViaDeAplicacion, string> = {
   subcutanea: 'Subcutánea',
@@ -27,6 +33,8 @@ export interface EdicionDeAplicacion {
   /** Vacío: se usan los días del producto. Con un número manda lo que dice la etiqueta del frasco. */
   diasDeRetiroDeLeche: string;
   diasDeRetiroDeCarne: string;
+  /** Lo que se descuenta de Inventarios por animal; solo cuenta si el producto está ligado a un artículo. */
+  descarga: EdicionDeDescarga;
 }
 
 export const aplicacionNueva = (aplicadoPor = '', hoy: string = hoyEnIso()): EdicionDeAplicacion => ({
@@ -40,7 +48,12 @@ export const aplicacionNueva = (aplicadoPor = '', hoy: string = hoyEnIso()): Edi
   aplicadoPor,
   diasDeRetiroDeLeche: '',
   diasDeRetiroDeCarne: '',
+  descarga: descargaVacia(),
 });
+
+/** Un producto ligado a un artículo conserva la bodega y pide la cantidad de nuevo; uno sin artículo no descuenta. */
+const descargaDelProducto = (edicion: EdicionDeAplicacion, producto: ProductoParaAplicar | undefined) =>
+  producto?.articuloId ? { ...descargaVacia(), bodegaId: edicion.descarga.bodegaId } : descargaVacia();
 
 /** Al elegir el producto se propone su dosis y su unidad (el operador las puede cambiar). */
 export function conProducto(
@@ -54,6 +67,7 @@ export function conProducto(
     unidadDeDosis: (producto?.unidadDeDosis as UnidadDeDosisDeAplicacion | null | undefined) ?? null,
     diasDeRetiroDeLeche: '',
     diasDeRetiroDeCarne: '',
+    descarga: descargaDelProducto(edicion, producto),
   };
 }
 
@@ -90,6 +104,7 @@ export function erroresDeAplicacion(edicion: EdicionDeAplicacion): Record<string
     ...(edicion.fecha ? {} : { fecha: 'Escriba la fecha de la aplicación.' }),
     ...errorDeDosis(edicion),
     ...erroresDeDias(edicion),
+    ...erroresDeDescarga(edicion.descarga),
   };
 }
 
@@ -118,6 +133,7 @@ export function datosDeAplicacion(
     diasDeRetiroDeLeche: dias(edicion.diasDeRetiroDeLeche),
     diasDeRetiroDeCarne: dias(edicion.diasDeRetiroDeCarne),
     claveDeCaptura,
+    descarga: descargaParaEnviar(edicion.descarga),
   };
 }
 

@@ -31,12 +31,18 @@ export type DatosNota = Omit<
   | 'puedeMarcar'
   | 'puedeDesmarcar'
   | 'conceptoId'
+  | 'moneda'
+  | 'tipoDeCambio'
+  | 'montoEnQuetzales'
+  | 'fechaDelTipoDeCambio'
 > & {
   tipo: 'credito' | 'debito';
   /** Obligatorio, salvo al registrar la nota ya marcada (la marca fija el concepto). */
   conceptoId?: string;
   /** Registrar la nota de débito ya marcada para Cuentas por pagar (exige ese módulo activo). */
   marcarParaCuentasPorPagar?: boolean;
+  /** En una cuenta en moneda extranjera: acepta el tipo de cambio de un día anterior si faltó su publicación. */
+  confirmarTipoAnterior?: boolean;
 };
 
 /** Quitar la marca: el motivo queda en la auditoría y el concepto es el que la nota lleva en adelante. */

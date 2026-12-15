@@ -142,6 +142,7 @@ describe('órdenes de anular y eliminar que manda el destino', () => {
   it('si la pide el propio destino, no se le devuelve el aviso: no hay ciclo', async () => {
     const id = await registrar();
     const avisosAntes = destino.avisosDeBaja.length;
+    const origenesAntes = destino.origenesDeBaja.length;
     destino.rechazarBajas = true;
 
     await mediador.enviar(operador, 'libro-de-compras.anular_documento', {
@@ -153,6 +154,7 @@ describe('órdenes de anular y eliminar que manda el destino', () => {
     destino.rechazarBajas = false;
 
     expect(destino.avisosDeBaja).toHaveLength(avisosAntes);
+    expect(destino.origenesDeBaja.slice(origenesAntes)).toEqual(['cuentas-por-pagar']);
     expect((await ficha(id)).estado).toBe('anulado');
   });
 

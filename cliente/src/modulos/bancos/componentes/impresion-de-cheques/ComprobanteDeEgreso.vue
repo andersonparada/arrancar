@@ -46,7 +46,7 @@ const renglonesContables = Array.from({ length: props.comprobante.aplicacionCont
       </div>
       <div class="col-span-2">
         <dt class="inline font-semibold">Monto:</dt>
-        <dd class="ml-1 inline font-bold">{{ formatearMonto(comprobante.cheque.monto) }}</dd>
+        <dd class="ml-1 inline font-bold">{{ formatearMonto(comprobante.cheque.monto, comprobante.cheque.moneda) }}</dd>
         <dd class="ml-1 inline">({{ comprobante.cheque.montoEnLetras }})</dd>
       </div>
       <div class="col-span-2">

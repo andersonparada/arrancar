@@ -30,6 +30,8 @@ export interface ControlDeCuadre {
   saldoAlInicio: string;
   saldosInicialesDelRango: string;
   flujoNeto: string;
+  /** Variación del tipo de cambio sobre el efectivo en moneda extranjera; cero sin cuentas extranjeras. */
+  efectoDelTipoDeCambio: string;
   saldoCalculado: string;
   saldoAlFinal: string;
   diferencia: string;
@@ -37,11 +39,15 @@ export interface ControlDeCuadre {
 }
 
 export interface ReporteDeFlujoDeEfectivo {
+  /** Siempre `GTQ`: las cuentas en otras monedas entran por su equivalente en quetzales. */
+  moneda: 'GTQ';
   desde: string;
   hasta: string;
   cuentaBancariaId: string | null;
   actividades: ActividadDeFlujo[];
   lineasAparte: LineaAparte[];
+  /** «Efecto de las variaciones en el tipo de cambio» sobre el efectivo, en quetzales. */
+  efectoDelTipoDeCambio: string;
   control: ControlDeCuadre;
   /** Aviso del reporte (pagos en efectivo en la fecha del retiro); nulo si no aplica. */
   leyenda: string | null;

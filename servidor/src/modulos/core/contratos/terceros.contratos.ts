@@ -80,6 +80,23 @@ declare module './mediador.contratos.js' {
       respuesta: { clienteId: string; terceroId: string; creado: boolean; nombre: string } | null;
     };
   }
+  interface OrdenesEntreModulos {
+    /**
+     * Registra en lote (de 1 a 200) personas individuales sin papel de cliente ni de proveedor, para el alta rápida de
+     * Planilla. Por persona: nombres y un apellido (obligatorios), DPI y NIT opcionales. Con DPI no duplica: si ya hay
+     * un tercero con ese DPI en la cuenta lo reutiliza (`creado` es `false`; los nombres y el NIT pedidos se ignoran),
+     * y un tercero inactivo se rechaza con `tercero_inactivo`. Un NIT de otro tercero se rechaza con
+     * `nit_ya_registrado`. La respuesta trae una entrada por persona, en el mismo orden. Corre en la transacción de
+     * quien manda: cualquier rechazo deshace todo el lote. El permiso es el de quien manda (`planilla.trabajadores.crear`);
+     * la orden solo la atiende el servidor, nunca el cliente.
+     */
+    'terceros.registrar_personas_individuales': {
+      datos: {
+        personas: Array<{ nombres: string; apellidos: string; dpi: string | null; nit: string | null }>;
+      };
+      respuesta: { personas: Array<{ terceroId: string; creado: boolean; nombre: string }> };
+    };
+  }
   interface AvisosEntreModulos {
     /**
      * Se guardó el papel de proveedor de un tercero (al registrarlo con ese papel o al asignárselo o

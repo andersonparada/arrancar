@@ -31,6 +31,8 @@ export interface Solicitud {
   noNegociable: boolean;
   paraAbonoEnCuenta: boolean;
   aprobacionesRequeridas: number;
+  /** Lo que vale `monto` en quetzales al tipo de la fecha: el umbral de aprobación se compara en quetzales. */
+  montoEnQuetzales: string;
   acumuladoAlSolicitar: string;
   solicitadaPorNombre: string;
   solicitadaEn: string;

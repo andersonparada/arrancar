@@ -1,10 +1,17 @@
 import { deCentavos } from '../../core/compartido/dominio/centavos.js';
+import { MONEDA_DE_LIBROS } from './conversion-de-moneda.js';
 import type { DocumentoPorPagar } from './documento-por-pagar.js';
+
+/** Centavos en la moneda dada (`GTQ` si falta) para un mensaje: `120000` → `Q1,200.00`; en USD, `USD 1,200.00`. */
+export function montoEnMoneda(centavos: number, moneda: string = MONEDA_DE_LIBROS): string {
+  const [enteros = '0', decimales = '00'] = deCentavos(centavos).split('.');
+  const cifra = `${enteros.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}.${decimales}`;
+  return moneda === MONEDA_DE_LIBROS ? `Q${cifra}` : `${moneda} ${cifra}`;
+}
 
 /** Centavos como quetzales para un mensaje: `120000` → `Q1,200.00`. */
 export function quetzales(centavos: number): string {
-  const [enteros = '0', decimales = '00'] = deCentavos(centavos).split('.');
-  return `Q${enteros.replace(/\B(?=(\d{3})+(?!\d))/g, ',')}.${decimales}`;
+  return montoEnMoneda(centavos);
 }
 
 /** `AAAA-MM-DD` como `dd/mm/aaaa`, para los mensajes. */
@@ -17,8 +24,8 @@ export function fechaLegible(fecha: string): string {
  * Lo que se le dice a quien registra una nota de crédito que deja saldo libre: la retención ya se practicó, así que el
  * proveedor le debe esa parte a la empresa y se compensa en la próxima factura o se le pide en reintegro (U13).
  */
-export function avisoDeSaldoALaFavor(saldoLibreCentavos: number): string {
-  return `Esta nota deja ${quetzales(saldoLibreCentavos)} a favor de la empresa porque la retención ya se practicó. Compénselo en la próxima factura o pida el reintegro al proveedor.`;
+export function avisoDeSaldoALaFavor(saldoLibreCentavos: number, moneda?: string): string {
+  return `Esta nota deja ${montoEnMoneda(saldoLibreCentavos, moneda)} a favor de la empresa porque la retención ya se practicó. Compénselo en la próxima factura o pida el reintegro al proveedor.`;
 }
 
 /** Una nota sobre una factura del sistema anterior que deja saldo libre: parte puede ser retención. */

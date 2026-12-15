@@ -39,6 +39,12 @@ export interface DocumentoPorPagarDto extends AccionesDelDocumento {
   /** La nota corrige una factura del sistema anterior: su saldo inicial (con `documentoAfectadoId`) o ninguno. */
   facturaDelSistemaAnterior: boolean;
   tieneActivoFijo: boolean;
+  /** La moneda de todos los montos del documento (la deuda); `GTQ` salvo con Multimoneda. */
+  moneda: string;
+  /** Quetzales por unidad de `moneda` (el del libro o el del corte); `"1"` en quetzales. */
+  tipoDeCambio: string;
+  /** El total fiscal en quetzales (igual a `total` si la moneda es GTQ). */
+  totalEnQuetzales: string;
   total: string;
   retenciones: string;
   neto: string;
@@ -154,7 +160,7 @@ export interface FichaDelDocumentoPorPagarDto extends DocumentoPorPagarDto {
   reintegros: ReintegroDelDocumentoDto[];
   /** Solo una nota de crédito: la fecha más antigua que puede llevar un ajuste (recepción o fecha de inicio); nula si nada la limita. */
   fechaMinimaDeAjuste: string | null;
-  /** Solo una nota de crédito: lo más que puede ajustarse como «Diferencia menor» (cero la apaga). */
+  /** Solo una nota de crédito: lo más que puede ajustarse como «Diferencia menor» (cero la apaga), en la moneda del documento. */
   topeDiferenciaMenor: string;
   /** Cómo se anuló (de Libro de compras); `null` si el documento no está anulado. */
   anulacion: AnulacionDelDocumentoDto | null;
@@ -181,6 +187,8 @@ export interface SaldoDeudorDto {
   documentoId: string | null;
   serie: string | null;
   numero: string;
+  /** La moneda de la nota: `saldoLibre` está en ella. */
+  moneda: string;
   fechaEmision: string;
   saldoLibre: string;
 }
@@ -191,6 +199,7 @@ export interface SaldoDeudorDto {
  * reintegro del proveedor.
  */
 export interface SaldoDelProveedorDto {
+  /** Las cifras de esta ficha son las de los documentos en quetzales; las de cada moneda extranjera van en `porMoneda`. */
   proveedorId: string;
   proveedorNombre: string;
   /** La deuda: suma de lo que falta por pagar de sus cargos vigentes, también lo comprometido (la cifra de R1). */
@@ -209,9 +218,24 @@ export interface SaldoDelProveedorDto {
   cargosConSaldo: number;
   /** Posfechados de apertura sin ligar que podrían ser de este proveedor (AP-0); `cantidad` 0 si no hay. */
   chequesDeAperturaSinLigar: { cantidad: number; total: string };
-  /** Suma de los saldos libres de sus notas de crédito vigentes. */
+  /** Suma de los saldos libres de sus notas de crédito vigentes en quetzales. */
   saldosDeudores: string;
+  /** Las notas con saldo libre, cada una en su moneda. */
   notasConSaldoLibre: SaldoDeudorDto[];
+  /** Lo mismo que arriba, por cada moneda extranjera en que el proveedor tiene documentos: nunca se suma una moneda con otra. */
+  porMoneda: SaldoDelProveedorEnMonedaDto[];
+}
+
+/** La deuda de un proveedor en una moneda extranjera, en esa moneda (sin posfechados: Bancos solo los admite en quetzales). */
+export interface SaldoDelProveedorEnMonedaDto {
+  moneda: string;
+  porPagar: string;
+  vencido: string;
+  comprometido: string;
+  disponible: string;
+  vencidoComprometido: string;
+  cargosConSaldo: number;
+  saldosDeudores: string;
 }
 
 /** Un cheque posfechado de un proveedor. */

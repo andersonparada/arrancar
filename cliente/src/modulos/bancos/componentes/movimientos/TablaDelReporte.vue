@@ -15,6 +15,7 @@ import {
   LEYENDA_DEL_SALDO_CORRIDO,
 } from '../../composables/movimientos/fila-del-reporte';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
+import EquivalenteEnQuetzales from '../comunes/EquivalenteEnQuetzales.vue';
 import type { FilaDelReporte, ReporteDeMovimientos } from '../../servicios/movimientos.api';
 
 /**
@@ -26,12 +27,15 @@ import type { FilaDelReporte, ReporteDeMovimientos } from '../../servicios/movim
 const props = defineProps<{
   reporte: ReporteDeMovimientos;
   conCuenta: boolean;
+  /** La moneda de la cuenta elegida (para el saldo anterior y el final); sin ella, quetzales. */
+  moneda?: string;
   /** Si el usuario puede y el servidor permite reclasificar esa fila; sin ninguna, no hay columna de acciones. */
   puedeReclasificar: (fila: FilaDelReporte) => boolean;
 }>();
 const emit = defineEmits<{ reclasificar: [fila: FilaDelReporte] }>();
 const sesion = usarSesion();
 const conAcciones = computed(() => props.reporte.filas.some(props.puedeReclasificar));
+const hayMonedaExtranjera = computed(() => props.reporte.filas.some((fila) => fila.moneda !== 'GTQ'));
 
 /** La columna de acciones queda fija al borde derecho: no se pierde al desplazar una tabla ancha (1280 px). */
 const PEGADA_A_LA_DERECHA =
@@ -68,7 +72,7 @@ const CLASE_DE_MARCA = {
       <tbody class="divide-y divide-tierra-100 dark:divide-tierra-700">
         <tr v-if="conCuenta" class="bg-tierra-50/60 font-medium dark:bg-tierra-900/40">
           <td class="px-4 py-2.5" colspan="8">Saldo anterior</td>
-          <td class="px-4 py-2.5 text-right">{{ formatearMonto(reporte.saldoAnterior) }}</td>
+          <td class="px-4 py-2.5 text-right">{{ formatearMonto(reporte.saldoAnterior, moneda) }}</td>
           <td v-if="conAcciones" class="print:hidden"></td>
         </tr>
         <tr
@@ -96,7 +100,7 @@ const CLASE_DE_MARCA = {
           <td class="px-4 py-2.5">
             <p>{{ formatearTexto(fila.conceptoNombre) }}</p>
             <p v-for="linea in fila.desglose" :key="linea.conceptoId" class="text-xs text-tierra-500 no-underline">
-              {{ linea.concepto }}: {{ formatearMonto(linea.monto) }}
+              {{ linea.concepto }}: {{ formatearMonto(linea.monto, fila.moneda) }}
             </p>
             <p v-if="textoDeOrigen(fila)" class="text-xs text-tierra-500 no-underline">
               <RouterLink
@@ -110,9 +114,25 @@ const CLASE_DE_MARCA = {
             </p>
           </td>
           <td class="px-4 py-2.5">{{ formatearTexto(fila.beneficiario) }}</td>
-          <td class="px-4 py-2.5 text-right whitespace-nowrap">{{ formatearMonto(debitoDeFila(fila)) }}</td>
-          <td class="px-4 py-2.5 text-right whitespace-nowrap">{{ formatearMonto(creditoDeFila(fila)) }}</td>
-          <td v-if="conCuenta" class="px-4 py-2.5 text-right whitespace-nowrap">{{ formatearMonto(fila.saldo) }}</td>
+          <td class="px-4 py-2.5 text-right whitespace-nowrap">
+            {{ formatearMonto(debitoDeFila(fila), fila.moneda) }}
+            <EquivalenteEnQuetzales
+              :moneda="fila.moneda"
+              :en-quetzales="fila.montoEnQuetzales"
+              :aplica="debitoDeFila(fila) !== null"
+            />
+          </td>
+          <td class="px-4 py-2.5 text-right whitespace-nowrap">
+            {{ formatearMonto(creditoDeFila(fila), fila.moneda) }}
+            <EquivalenteEnQuetzales
+              :moneda="fila.moneda"
+              :en-quetzales="fila.montoEnQuetzales"
+              :aplica="creditoDeFila(fila) !== null"
+            />
+          </td>
+          <td v-if="conCuenta" class="px-4 py-2.5 text-right whitespace-nowrap">
+            {{ formatearMonto(fila.saldo, fila.moneda) }}
+          </td>
           <td v-if="conAcciones" :class="[PEGADA_A_LA_DERECHA, 'py-2.5 text-right whitespace-nowrap no-underline']">
             <BotonBase
               v-if="puedeReclasificar(fila)"
@@ -132,12 +152,16 @@ const CLASE_DE_MARCA = {
         </tr>
         <tr v-if="conCuenta" class="bg-tierra-50/60 font-medium dark:bg-tierra-900/40">
           <td class="px-4 py-2.5" colspan="8">Saldo final</td>
-          <td class="px-4 py-2.5 text-right">{{ formatearMonto(reporte.saldoFinal) }}</td>
+          <td class="px-4 py-2.5 text-right">{{ formatearMonto(reporte.saldoFinal, moneda) }}</td>
           <td v-if="conAcciones" class="print:hidden"></td>
         </tr>
       </tbody>
     </table>
   </div>
+  <p v-if="hayMonedaExtranjera" class="mt-2 text-xs text-tierra-600 dark:text-tierra-300">
+    Cada monto va en la moneda de su cuenta; debajo de los de monedas extranjeras está su equivalente en quetzales al
+    tipo de cambio con que se registró.
+  </p>
   <p v-if="conCuenta && hayPartidasDeLaCarga(reporte.filas)" class="mt-2 text-xs text-tierra-600 dark:text-tierra-300">
     {{ LEYENDA_DEL_SALDO_CORRIDO }}
   </p>

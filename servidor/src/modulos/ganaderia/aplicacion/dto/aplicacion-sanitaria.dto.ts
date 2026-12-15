@@ -1,5 +1,6 @@
 import type { EstadoDeAplicacion, ViaDeAplicacion } from '../../dominio/aplicacion-sanitaria.js';
 import type { UnidadDeDosis } from '../../dominio/producto-sanitario.js';
+import type { DescargaSolicitada } from './descarga.dto.js';
 
 /** Una aplicación tal como la ven la lista y la ficha. */
 export interface AplicacionDto {
@@ -40,6 +41,8 @@ export interface SolicitudDeAplicacion {
   diasDeRetiroDeCarne: number | null;
   jornadaId: string | null;
   claveDeCaptura: string | null;
+  /** Si viene, descarga el producto (su artículo ligado) de esa bodega en la misma transacción (GAN-10). */
+  descarga?: DescargaSolicitada | null;
 }
 
 /** La serie de una jornada: hasta 1,000 aplicaciones que se guardan todas o ninguna. */

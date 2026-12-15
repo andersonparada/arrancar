@@ -29,8 +29,10 @@ const exigeSuperacceso: Regla = ({ meta }, sesion) =>
 const exigeEmpresa: Regla = ({ meta }, sesion) =>
   (meta.requiereEmpresa ?? true) && !sesion.empresa ? { name: 'elegir-empresa' } : undefined;
 
-const exigePermiso: Regla = ({ meta }, sesion) =>
-  meta.permiso && !sesion.puede(meta.permiso) ? { name: 'sin-permiso' } : undefined;
+const exigePermiso: Regla = ({ meta }, sesion) => {
+  const todos = [...(meta.permiso ? [meta.permiso] : []), ...(meta.ademasPermisos ?? [])];
+  return todos.some((permiso) => !sesion.puede(permiso)) ? { name: 'sin-permiso' } : undefined;
+};
 
 const exigeModulo: Regla = ({ meta }, sesion) =>
   meta.requiereModulo && !sesion.moduloActivo(meta.requiereModulo) ? { name: 'sin-permiso' } : undefined;

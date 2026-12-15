@@ -10,7 +10,13 @@ export interface PagoResumen {
   forma: FormaDePago;
   fecha: string;
   posfechado: boolean;
+  /** En la moneda de los cargos (`monedaDeLosCargos`). */
   monto: string;
+  monedaDeLosCargos: string;
+  /** La moneda de la cuenta de la que salió el dinero. */
+  moneda: string;
+  /** Lo liquidado en quetzales. */
+  montoEnQuetzales: string;
   estado: EstadoDeUnPago;
   fechaDeAnulacion: string | null;
   movimiento: { cuentaBancariaId: string; cuentaBancariaNombre: string; numero: number | null } | null;
@@ -56,7 +62,13 @@ export interface LineaDeLaFicha {
   retenciones: string;
   contrasena: ContrasenaDelPago;
   retencionDescontada: string;
+  /** En la moneda del cargo (`moneda`). */
   monto: string;
+  moneda: string;
+  /** Lo que salió de la cuenta por este cargo, en la moneda del pago. */
+  montoPagado: string;
+  /** Lo que se liquidó en quetzales. */
+  montoEnQuetzales: string;
   cubre: string;
   notasAplicadas: string;
   /** La deuda del documento hoy (también lo comprometido). */
@@ -89,7 +101,16 @@ export interface FichaDePago {
   forma: FormaDePago;
   fecha: string;
   posfechado: boolean;
+  /** En la moneda de los cargos (`monedaDeLosCargos`). */
   monto: string;
+  monedaDeLosCargos: string;
+  /** La moneda de la cuenta de la que salió el dinero. */
+  moneda: string;
+  /** Lo que salió de la cuenta, en su moneda. */
+  montoPagado: string;
+  tipoDeCambio: string;
+  tipoDeReferencia: string | null;
+  montoEnQuetzales: string;
   observaciones: string | null;
   motivo: string | null;
   conCargaCerrada: boolean | null;
@@ -187,6 +208,8 @@ export interface ComprobanteDePago {
   medio: { cuentaBancariaNombre: string; tipo: string; numero: number } | null;
   retiro: { numero: string; custodio: string } | null;
   contrasenas: ContrasenaDelComprobante[];
+  /** La moneda de los cargos: en ella van los montos de la hoja (las constancias son en quetzales). */
+  moneda: string;
   totalPagado: string;
   totalRetenciones: string;
   totalCubierto: string;

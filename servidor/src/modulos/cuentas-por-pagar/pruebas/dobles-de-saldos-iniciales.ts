@@ -6,6 +6,7 @@ import type {
   RepositorioDeSaldosIniciales,
   SaldoInicialAGuardar,
 } from '../aplicacion/puertos/puertos-de-saldos-iniciales.js';
+import { equivalentesEnQuetzales } from '../dominio/saldo-inicial.js';
 import type { DocumentoPorPagar } from '../dominio/documento-por-pagar.js';
 import type { DocumentosEnMemoria } from './dobles-de-documentos.js';
 
@@ -61,6 +62,6 @@ export class SaldosInicialesEnMemoria implements RepositorioDeSaldosIniciales {
 
   private camposDe(saldo: SaldoInicialAGuardar) {
     const { saldoPendienteCentavos, ...resto } = saldo;
-    return { ...resto, saldoAlInicioCentavos: saldoPendienteCentavos };
+    return { ...resto, ...equivalentesEnQuetzales(saldo, saldo), saldoAlInicioCentavos: saldoPendienteCentavos };
   }
 }

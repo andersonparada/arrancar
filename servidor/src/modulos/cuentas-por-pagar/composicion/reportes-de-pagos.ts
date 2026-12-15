@@ -36,6 +36,7 @@ import { rutasDeReportesDePagos } from '../http/reportes-de-pagos.rutas.js';
 import { CargaInicialEnMediador } from '../infraestructura/carga-inicial-en-mediador.js';
 import { ConsultaDeReportesDeControl } from '../infraestructura/persistencia/consulta-de-reportes-de-control.drizzle.js';
 import { ConsultaDeReportesDePagos } from '../infraestructura/persistencia/consulta-de-reportes-de-pagos.drizzle.js';
+import { TiposDeCambioEnElNucleo } from '../infraestructura/monedas-en-mediador.js';
 import { ConsultaDeSaldosAlCorte } from '../infraestructura/persistencia/saldos-al-corte.drizzle.js';
 
 const noSeImporta = () => {
@@ -102,6 +103,7 @@ export function rutasDeReportesDePagosComponidas(): FastifyPluginAsync {
     reloj,
     cargaInicial: new CargaInicialEnMediador(),
     consultas: new ConsultaDeSaldosAlCorte(),
+    tipos: new TiposDeCambioEnElNucleo(),
   };
   const dePagos: DependenciasDeReportesDePagos = { ...base, consultasDePagos: new ConsultaDeReportesDePagos() };
   const deControl: DependenciasDeReportesDeControl = { ...base, consultasDeControl: new ConsultaDeReportesDeControl() };

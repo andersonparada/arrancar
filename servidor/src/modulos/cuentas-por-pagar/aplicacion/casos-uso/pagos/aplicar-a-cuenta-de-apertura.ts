@@ -2,16 +2,30 @@ import type { Operador } from '../../../../core/compartido/aplicacion/operador.j
 import { ejecutarYPublicar } from '../ejecutar-y-publicar.js';
 import { exigirSaldosConMovimientos, fechaDeLaApertura } from '../../../dominio/apertura-de-pagos.js';
 import { exigirSoloSaldosInicialesEnLaApertura } from '../../../dominio/anulacion-de-pagos.js';
+import { enLaApertura, type MonedaDelPago } from '../../../dominio/moneda-del-pago.js';
+import { monedaDeLosCargos } from '../../../dominio/reglas-de-moneda-del-pago.js';
 import { motivoValido } from '../../../dominio/ciclo-de-vida.js';
 import { ChequeDeAperturaReferidoInvalido } from '../../../dominio/errores-de-cheque-de-apertura.js';
 import { dtoDeFicha } from '../../dto/ficha-del-documento.dto.js';
 import type { PagoDto } from '../../dto/registro-de-pago.dto.js';
 import { RECURSO_DE_PAGOS } from './anulador-del-pago.js';
 import { pedidoEnCentavos } from './comunes-del-registro.js';
-import type { DependenciasDeRegistrarPago } from './dependencias-de-pagos.js';
+import type { DependenciasDeRegistrarPago, LineaRevisada } from './dependencias-de-pagos.js';
 import { GuardadorDelPago, type PagoYSusEventos } from './guardador-del-pago.js';
 import type { PeticionDeApertura } from './peticion-de-pago.js';
 import { RevisorDelPago, type PagoBloqueado } from './revisor-del-pago.js';
+
+/** Se liquida al tipo del propio documento (no hay diferencial): la moneda del pago es la de los cargos, que es una sola. */
+function monedaDeLaApertura(lineas: readonly LineaRevisada[]): MonedaDelPago {
+  monedaDeLosCargos(lineas.map(({ fila }) => fila.documento.moneda));
+  return enLaApertura(
+    lineas.map(({ fila, montoCentavos }) => ({
+      montoCentavos,
+      moneda: fila.documento.moneda,
+      tipoDeCambio: fila.documento.tipoDeCambio,
+    })),
+  );
+}
 
 /**
  * Da por pagados saldos iniciales sin dinero, con la cuenta de apertura (§5.3, `pagos.aplicar-a-apertura`): la excepción para lo
@@ -31,7 +45,7 @@ export class AplicarACuentaDeApertura {
   }
 
   /**
-   * @throws MotivoInvalido, SoloSaldosIniciales, CorrijaElSaldoInicial, FechaDeAperturaInvalida y los de cargos y montos del
+   * @throws MotivoInvalido, MonedasMezcladasEnElPago, SoloSaldosIniciales, CorrijaElSaldoInicial, FechaDeAperturaInvalida y los de cargos y montos del
    * pago (cargos fuera de la contraseña o sin autorizar, monto mayor que el saldo).
    */
   async ejecutar(operador: Operador, pedido: PeticionDeApertura): Promise<PagoDto> {
@@ -59,9 +73,10 @@ export class AplicarACuentaDeApertura {
     if (!cerrada) exigirSaldosConMovimientos(bloqueado.lineas.map(({ fila }) => fila));
     const beneficiario = bloqueado.lineas[0]!.fila.libro.proveedorNombre;
     const por = { pedido, pagoId: crypto.randomUUID(), fecha, hoy, beneficiario, movimiento: null, bloqueado };
+    const moneda = monedaDeLaApertura(bloqueado.lineas);
     const guardado = await this.guardador.guardar(operador, {
       ...por,
-      ...{ diferencias: [], fechaDeInicio, conCargaCerrada: cerrada },
+      ...{ diferencias: [], fechaDeInicio, conCargaCerrada: cerrada, moneda },
     });
     await this.auditar(guardado.dto.id, { bloqueado, motivo: pedido.motivo });
     return guardado;

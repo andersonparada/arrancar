@@ -1,4 +1,4 @@
-import { fechaLegible, quetzales } from './avisos.js';
+import { fechaLegible, montoEnMoneda } from './avisos.js';
 import { etiquetaDe, type DocumentoPorPagar } from './documento-por-pagar.js';
 
 /** Una retención de un documento del libro, tal como la guardó Libro de compras (solo las de monto mayor que cero). */
@@ -72,7 +72,7 @@ function avisoDeRetencionesPorPracticar(documento: DocumentoPorPagar): string[] 
   const porPracticar = documento.retencionesPorPracticarCentavos ?? 0;
   if (documento.origen !== 'saldo_inicial' || porPracticar <= 0) return [];
   return [
-    `El documento ${etiquetaDe(documento)} tiene ${quetzales(porPracticar)} de retenciones por practicar del sistema anterior: emita la constancia en Retenciones Web y entérela. Arrancar no las descuenta del pago.`,
+    `El documento ${etiquetaDe(documento)} tiene ${montoEnMoneda(porPracticar, documento.moneda)} de retenciones por practicar del sistema anterior: emita la constancia en Retenciones Web y entérela. Arrancar no las descuenta del pago.`,
   ];
 }
 
@@ -112,7 +112,7 @@ export function avisoDeRetencionNoDescontada(
   documento: DocumentoPorPagar,
   { retencionCentavos, restanteDeLaNotaCentavos }: { retencionCentavos: number; restanteDeLaNotaCentavos: number },
 ): string {
-  return `El banco debitó la nota sin descontar la retención de ${quetzales(retencionCentavos)} de la factura ${etiquetaDe(documento)}: quedan ${quetzales(restanteDeLaNotaCentavos)} de la nota por aplicar. Revise la retención en Libro de compras (si no la practicó, corríjala allí; si la practicó, el proveedor le debe ese monto).`;
+  return `El banco debitó la nota sin descontar la retención de ${montoEnMoneda(retencionCentavos, documento.moneda)} de la factura ${etiquetaDe(documento)}: quedan ${montoEnMoneda(restanteDeLaNotaCentavos, documento.moneda)} de la nota por aplicar. Revise la retención en Libro de compras (si no la practicó, corríjala allí; si la practicó, el proveedor le debe ese monto).`;
 }
 
 /** La nota es de un año anterior al de su aplicación (nota de diciembre y FEL de enero). */

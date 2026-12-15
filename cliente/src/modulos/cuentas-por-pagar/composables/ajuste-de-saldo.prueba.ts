@@ -60,9 +60,9 @@ describe('opcionesDeCausaDeAjuste', () => {
 describe('ayudaDeLaCausa', () => {
   const ayudas = { no_recuperable: 'A', diferencia_menor: 'B', compensado_con_otra_cuenta: 'C' };
   it('en diferencia menor dice el tope', () => {
-    expect(ayudaDeLaCausa('diferencia_menor', '25.00', ayudas)).toMatch(/^B Hasta .*25/);
-    expect(ayudaDeLaCausa('no_recuperable', '25.00', ayudas)).toBe('A');
-    expect(ayudaDeLaCausa('', '25.00', ayudas)).toBe('');
+    expect(ayudaDeLaCausa('diferencia_menor', { valor: '25.00' }, ayudas)).toMatch(/^B Hasta .*25/);
+    expect(ayudaDeLaCausa('no_recuperable', { valor: '25.00' }, ayudas)).toBe('A');
+    expect(ayudaDeLaCausa('', { valor: '25.00' }, ayudas)).toBe('');
   });
 });
 
@@ -129,5 +129,25 @@ describe('datosDeAjuste', () => {
       motivo: 'cerró',
       referencia: null,
     });
+  });
+});
+
+describe('ajuste en moneda extranjera', () => {
+  const enDolares = { ...ficha, moneda: 'USD', topeDiferenciaMenor: '3.27' } as FichaDelDocumento;
+
+  it('manda la confirmación del tipo anterior solo si se marcó', () => {
+    expect(datosDeAjuste(llena())).not.toHaveProperty('confirmarTipoAnterior');
+    expect(datosDeAjuste(llena({ confirmarTipoAnterior: true }))).toMatchObject({ confirmarTipoAnterior: true });
+  });
+
+  it('no compara el monto con el tope en dólares: el servidor compara el equivalente en quetzales y dice las dos cifras', () => {
+    const edicion = llena({ causa: 'diferencia_menor', monto: '3.30' });
+    expect(erroresDeAjuste(edicion, enDolares, HOY).monto).toBeUndefined();
+  });
+
+  it('la ayuda dice que el tope es en quetzales', () => {
+    const ayudas = { no_recuperable: 'A', diferencia_menor: 'B', compensado_con_otra_cuenta: 'C' };
+    expect(ayudaDeLaCausa('diferencia_menor', { valor: '3.27', moneda: 'USD' }, ayudas)).toMatch(/en quetzales/);
+    expect(ayudaDeLaCausa('diferencia_menor', { valor: '25.00', moneda: 'GTQ' }, ayudas)).not.toMatch(/en quetzales/);
   });
 });

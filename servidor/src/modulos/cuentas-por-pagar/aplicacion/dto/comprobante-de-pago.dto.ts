@@ -69,10 +69,12 @@ export interface ComprobanteDePagoDto {
   medio: { cuentaBancariaNombre: string; tipo: string; numero: number } | null;
   retiro: { numero: string; custodio: string } | null;
   contrasenas: ContrasenaDelComprobanteDto[];
+  /** La moneda de los cargos: en ella van los montos de las hojas y los totales (las constancias de retención son en quetzales). */
+  moneda: string;
   totalPagado: string;
   totalRetenciones: string;
   totalCubierto: string;
-  /** `MIL CIENTO VEINTE QUETZALES CON 00/100`. */
+  /** `MIL CIENTO VEINTE QUETZALES CON 00/100`; en otra moneda, con su código (`... USD CON 00/100`). */
   totalEnLetras: string;
   leyendas: string[];
   firmas: { entrega: FirmaDelComprobanteDto; recibe: FirmaDelComprobanteDto };

@@ -48,6 +48,17 @@ function filasDeTotales({ totales, alCorte }: EstadoDeCuentaDto): FilaExportadaD
   ];
 }
 
+/** La moneda del estado de cuenta y, si es extranjera, el saldo final en quetzales al tipo del día final. */
+function notasDeLaMoneda({ moneda, equivalente, hasta }: EstadoDeCuentaDto): FilaExportadaDeEstadoDeCuenta[] {
+  const dela = nota(`Moneda: ${moneda}.`);
+  if (!equivalente) return [dela];
+  const { conversion, saldoFinalEnQuetzales } = equivalente;
+  const equivalenteEnTexto = conversion.tipoDeCambio
+    ? `Equivalente en quetzales al ${fechaLegible(hasta)}, tipo ${conversion.tipoDeCambio}: Q ${saldoFinalEnQuetzales}.`
+    : `Sin tipo de cambio de ${moneda} para el ${fechaLegible(hasta)}: no hay equivalente en quetzales.`;
+  return [dela, nota(equivalenteEnTexto)];
+}
+
 /** R3 en filas planas: saldo anterior, líneas, totales y, al final, el proveedor, el rango y las notas. */
 export function aFilasExportadasDeEstadoDeCuenta(reporte: EstadoDeCuentaDto): FilaExportadaDeEstadoDeCuenta[] {
   const { proveedor, desde, hasta, presentacion } = reporte;
@@ -56,6 +67,7 @@ export function aFilasExportadasDeEstadoDeCuenta(reporte: EstadoDeCuentaDto): Fi
     { ...saldoAnterior, saldo: reporte.totales.saldoAnterior },
     ...reporte.lineas.map(filaDeLinea),
     ...filasDeTotales(reporte),
+    ...notasDeLaMoneda(reporte),
     nota(`Proveedor: ${proveedor.nombre}${proveedor.nit ? ` (NIT ${proveedor.nit})` : ''}.`),
     nota(
       `Del ${fechaLegible(desde)} al ${fechaLegible(hasta)}. Presentación: ${NOMBRE_DE_LA_PRESENTACION[presentacion]}.`,

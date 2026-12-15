@@ -56,6 +56,8 @@ export interface DatosDeEmisionDeCheque {
   conceptoId: string;
   referencia: string | null;
   observaciones: string | null;
+  /** En una cuenta en moneda extranjera: acepta el tipo de cambio de un día anterior si faltó su publicación. */
+  confirmarTipoAnterior?: boolean;
 }
 
 /** Un cheque emitido o anulado en la lista de la empresa, con los datos de su movimiento si llegó a emitirse. */
@@ -67,6 +69,8 @@ export interface ChequeListado {
   serie: string | null;
   cuentaBancariaId: string;
   cuentaBancariaNombre: string;
+  /** La moneda de su cuenta; el servidor no la manda en la lista: la pone `usarListaDeChequesDeLaEmpresa`. */
+  moneda?: string;
   estado: 'emitido' | 'anulado';
   noNegociable: boolean;
   paraAbonoEnCuenta: boolean;

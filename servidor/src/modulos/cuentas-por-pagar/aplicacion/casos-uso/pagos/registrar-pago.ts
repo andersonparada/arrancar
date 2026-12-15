@@ -5,22 +5,23 @@ import { exigirFechaDeConsumo } from '../../../dominio/pago-con-tarjeta.js';
 import { exigirFechaDelPago } from '../../../dominio/registro-de-pago.js';
 import type { PagoDto } from '../../dto/registro-de-pago.dto.js';
 import {
+  conversionDeLosCargos,
   exigirDiferenciasDelPago,
   fechaMinimaDeLasLineas,
   pedidoEnCentavos,
-  sumaDe,
   type PedidoEnCentavos,
 } from './comunes-del-registro.js';
 import type { PagoPorEvaluar } from '../../puertos/puertos-de-pagos.js';
 import type { DependenciasDeRegistrarPago, LineaRevisada } from './dependencias-de-pagos.js';
 import { GuardadorDelPago, type PagoYSusEventos } from './guardador-del-pago.js';
-import { conceptosDelPago, ordenarABancos } from './orden-a-bancos.js';
+import { conceptosDelPago, lineasDelReparto, ordenarABancos } from './orden-a-bancos.js';
 import type { PeticionDePago } from './peticion-de-pago.js';
 import { RevisorDeAutorizador } from './revisor-de-autorizador.js';
 import { RevisorDeLaCuentaDelPago } from './revisor-de-la-cuenta-del-pago.js';
+import { ResolutorDeMonedaDelPago } from './resolutor-de-moneda-del-pago.js';
 import { RevisorDelPago } from './revisor-del-pago.js';
 
-type PagoDeLaEvaluacion = Pick<PagoPorEvaluar, 'fecha' | 'beneficiario' | 'montoCentavos'>;
+type PagoDeLaEvaluacion = Pick<PagoPorEvaluar, 'fecha' | 'beneficiario' | 'montoCentavos' | 'montoEnQuetzalesCentavos'>;
 
 /**
  * Paga con cheque, con nota de débito o con tarjeta de crédito a un proveedor, hasta 100 cargos autorizados de una o varias contraseñas vigentes
@@ -34,19 +35,22 @@ export class RegistrarPago {
   private readonly guardador: GuardadorDelPago;
   private readonly autorizador: RevisorDeAutorizador;
   private readonly cuenta: RevisorDeLaCuentaDelPago;
+  private readonly resolutor: ResolutorDeMonedaDelPago;
 
   constructor(private readonly dependencias: DependenciasDeRegistrarPago) {
     this.revisor = new RevisorDelPago(dependencias);
     this.guardador = new GuardadorDelPago(dependencias);
     this.autorizador = new RevisorDeAutorizador(dependencias.bancos);
     this.cuenta = new RevisorDeLaCuentaDelPago(dependencias.bancos);
+    this.resolutor = new ResolutorDeMonedaDelPago(dependencias);
   }
 
   /**
    * @throws PagoSinDocumentos, DemasiadosDocumentosEnPago, MontoDePagoInvalido, CargoRepetido, CargoNoDisponible,
    * DocumentoFueraDeLaContrasena, DocumentoSinAutorizar, AutorizadorNoPaga, PagoMayorQueElSaldo, FechaInvalidaDelPago,
    * ProveedorSinNombreDelNit, DiferenciaFueraDelPago, DiferenciaMayorQueElSaldo, DiferenciaDePagoSobreElTope, UseLaFormaTarjeta,
-   * CuentaDelPagoNoEsTarjeta, FechaDeConsumoFutura y los de Bancos.
+   * CuentaDelPagoNoEsTarjeta, FechaDeConsumoFutura, MonedasMezcladasEnElPago, PagoEntreMonedasExtranjeras,
+   * TipoDeCambioDelPagoNoEditable y los de Bancos.
    */
   async ejecutar(operador: Operador, pedido: PeticionDePago): Promise<PagoDto> {
     const pedidas = pedidoEnCentavos(pedido);
@@ -62,25 +66,45 @@ export class RegistrarPago {
     pedido: PeticionDePago,
     pedidas: PedidoEnCentavos,
   ): Promise<PagoYSusEventos> {
-    const { cargaInicial, reloj, bancos, topeDeDiferencia } = this.dependencias;
+    const { bancos, topeDeDiferencia } = this.dependencias;
     const { lineas, diferencias } = pedidas;
-    const { fechaDeInicio } = await cargaInicial.obtener(operador);
-    const previas = await this.revisor.revisar(pedido.proveedorId, lineas);
-    await exigirDiferenciasDelPago(topeDeDiferencia, operador, { lineas: previas, diferencias });
-    const hoy = await reloj.hoy(operador);
-    const fecha = pedido.fecha ?? hoy;
-    await this.exigirFechaYCuenta(operador, { pedido, fecha, hoy, previas, fechaDeInicio });
-    const beneficiario = await this.beneficiario(pedido.proveedorId, previas);
-    const montoCentavos = sumaDe(previas);
-    await this.exigirOtroAutorizador(operador, { pedido, previas, evaluado: { fecha, beneficiario, montoCentavos } });
+    const preparado = await this.preparar(operador, pedido, pedidas);
+    const { previas, fecha, plan, beneficiario } = preparado;
     const pagoId = crypto.randomUUID();
-    const datos = { pagoId, fecha, montoCentavos, beneficiario, conceptos: conceptosDelPago(previas) };
+    const datos = {
+      ...{ pagoId, fecha, beneficiario, montoCentavos: plan.moneda.montoPagadoCentavos, moneda: plan.orden },
+      conceptos: conceptosDelPago(lineasDelReparto(previas, plan.moneda)),
+    };
     const movimiento = await ordenarABancos(bancos, operador, { pedido, datos });
     const bloqueado = await this.revisor.bloquearYRevisar(pedido.proveedorId, lineas, previas);
-    await exigirDiferenciasDelPago(topeDeDiferencia, operador, { lineas: bloqueado.lineas, diferencias });
+    const conversion = conversionDeLosCargos(plan.moneda);
+    await exigirDiferenciasDelPago(topeDeDiferencia, operador, { lineas: bloqueado.lineas, diferencias, conversion });
+    const { hoy, fechaDeInicio } = preparado;
+    const moneda = this.resolutor.conMovimiento(plan, movimiento);
     return this.guardador.guardar(operador, {
-      ...{ pedido, pagoId, fecha, hoy, beneficiario, movimiento, bloqueado, diferencias, fechaDeInicio },
+      ...{ pedido, pagoId, fecha, hoy, beneficiario, movimiento, bloqueado, diferencias, fechaDeInicio, moneda },
     });
+  }
+
+  /** Todo lo que se revisa sin bloquear y sin gastar un número de cheque: cargos, moneda, diferencias, fecha, cuenta y autorizador. */
+  private async preparar(operador: Operador, pedido: PeticionDePago, { lineas, diferencias }: PedidoEnCentavos) {
+    const { cargaInicial, reloj, topeDeDiferencia } = this.dependencias;
+    const { fechaDeInicio } = await cargaInicial.obtener(operador);
+    const previas = await this.revisor.revisar(pedido.proveedorId, lineas);
+    const hoy = await reloj.hoy(operador);
+    const fecha = pedido.fecha ?? hoy;
+    const plan = await this.resolutor.resolver(operador, { pedido, previas, fecha });
+    const conversion = conversionDeLosCargos(plan.moneda);
+    await exigirDiferenciasDelPago(topeDeDiferencia, operador, { lineas: previas, diferencias, conversion });
+    await this.exigirFechaYCuenta(operador, { pedido, fecha, hoy, previas, fechaDeInicio });
+    const beneficiario = await this.beneficiario(pedido.proveedorId, previas);
+    const { montoPagadoCentavos: montoCentavos, montoEnQuetzalesCentavos } = plan.moneda;
+    await this.exigirOtroAutorizador(operador, {
+      pedido,
+      previas,
+      evaluado: { fecha, beneficiario, montoCentavos, montoEnQuetzalesCentavos },
+    });
+    return { previas, fecha, hoy, fechaDeInicio, plan, beneficiario };
   }
 
   /** La fecha no precede a los documentos; con tarjeta es la del consumo (no futura) y la cuenta debe ser del tipo de la forma. */

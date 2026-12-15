@@ -26,7 +26,8 @@ const COLUMNAS_DE_ANULACION = [
  * historial de cierres solo se agrega (un cierre se mueve con una fila nueva, nunca se edita ni se borra). GAN-9: las
  * compras y las bajas no se borran y solo cambian las columnas de su anulación; las ventas, además, las del documento
  * ligado (se liga, se desliga y las escuchas lo marcan anulado); las líneas de compras y los documentos de respaldo se
- * quitan con auditoría, así que no llevan restricción.
+ * quitan con auditoría, así que no llevan restricción. GAN-10: los suministros de alimento no se borran y solo cambian
+ * las columnas de su anulación; la aplicación sanitaria suma poder fijar `documento_de_inventario_id`.
  */
 export const RESTRICCIONES_DE_GANADERIA: Readonly<Record<string, RestriccionDePrivilegios | null>> = {
   'ganaderia.establecimientos': null,
@@ -58,6 +59,18 @@ export const RESTRICCIONES_DE_GANADERIA: Readonly<Record<string, RestriccionDePr
   'ganaderia.lactancias': null,
   'ganaderia.aplicaciones': {
     sin: [],
+    actualizarSolo: [
+      'documento_de_inventario_id',
+      'estado',
+      'anulado_en',
+      'anulado_por',
+      'motivo_de_anulacion',
+      'actualizado_en',
+      'actualizado_por',
+    ],
+  },
+  'ganaderia.suministros': {
+    sin: ['delete'],
     actualizarSolo: ['estado', 'anulado_en', 'anulado_por', 'motivo_de_anulacion', 'actualizado_en', 'actualizado_por'],
   },
   'ganaderia.ordenos': null,

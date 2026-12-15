@@ -15,12 +15,16 @@ export interface EdicionDeNota {
   /** Solo con un concepto que pide datos de intereses (H8): el monto es entonces el neto (bruto - ISR). */
   interesBruto: string | number;
   isrRetenido: string | number;
+  /** Solo en una cuenta en moneda extranjera (U-8): el ISR en quetzales de la constancia del banco; vacío si no se escribe. */
+  isrConstanciaEnQuetzales: string | number;
   conceptoId: string | null;
   referencia: string;
   beneficiario: string;
   observaciones: string;
   /** Solo en una nota de débito nueva y con Cuentas por pagar activo: se registra ya marcada (el concepto lo fija la marca). */
   marcarParaCuentasPorPagar: boolean;
+  /** En una cuenta en moneda extranjera: confirma el tipo de cambio de un día anterior. */
+  confirmarTipoAnterior: boolean;
 }
 
 const NOTA_NUEVA: Omit<EdicionDeNota, 'abierta' | 'id'> = {
@@ -30,11 +34,13 @@ const NOTA_NUEVA: Omit<EdicionDeNota, 'abierta' | 'id'> = {
   monto: '',
   interesBruto: '',
   isrRetenido: '',
+  isrConstanciaEnQuetzales: '',
   conceptoId: null,
   referencia: '',
   beneficiario: '',
   observaciones: '',
   marcarParaCuentasPorPagar: false,
+  confirmarTipoAnterior: false,
 };
 
 /** La ventana abierta con los datos de la nota, o vacía (con `tipo`) si es nueva. */
@@ -49,11 +55,13 @@ export function edicionDe(nota?: Movimiento, tipo: 'credito' | 'debito' = 'credi
     monto: textoDeEdicion(nota.monto),
     interesBruto: textoDeEdicion(nota.interesBruto),
     isrRetenido: textoDeEdicion(nota.isrRetenido),
+    isrConstanciaEnQuetzales: textoDeEdicion(nota.isrConstanciaEnQuetzales),
     conceptoId: nota.conceptoId,
     referencia: textoDeEdicion(nota.referencia),
     beneficiario: textoDeEdicion(nota.beneficiario),
     observaciones: textoDeEdicion(nota.observaciones),
     marcarParaCuentasPorPagar: false,
+    confirmarTipoAnterior: false,
   };
 }
 
@@ -65,9 +73,11 @@ export const datosDeNota = (edicion: EdicionDeNota): DatosNota => ({
   monto: textoDeEdicion(edicion.monto),
   interesBruto: textoONulo(edicion.interesBruto),
   isrRetenido: textoONulo(edicion.isrRetenido),
+  isrConstanciaEnQuetzales: textoONulo(edicion.isrConstanciaEnQuetzales),
   referencia: textoONulo(edicion.referencia),
   beneficiario: textoONulo(edicion.beneficiario),
   observaciones: textoONulo(edicion.observaciones),
+  ...(edicion.confirmarTipoAnterior ? { confirmarTipoAnterior: true } : {}),
   ...(edicion.marcarParaCuentasPorPagar && edicion.tipo === 'debito'
     ? { marcarParaCuentasPorPagar: true }
     : { conceptoId: edicion.conceptoId ?? '' }),

@@ -40,6 +40,10 @@ export class TercerosEnMemoria implements RepositorioTerceros, ConsultasTerceros
     return [...this.terceros.values()].find((t) => t.instantanea().nit?.valor === nit) ?? null;
   }
 
+  async buscarPorDpi(dpi: string): Promise<Tercero | null> {
+    return [...this.terceros.values()].find((t) => t.instantanea().dpi?.valor === dpi) ?? null;
+  }
+
   async nombreDelOtroConNit(nit: string, excepto: string): Promise<string | null> {
     const otro = [...this.terceros.values()].find((t) => t.id.valor !== excepto && t.instantanea().nit?.valor === nit);
     return otro?.nombreParaMostrar ?? null;

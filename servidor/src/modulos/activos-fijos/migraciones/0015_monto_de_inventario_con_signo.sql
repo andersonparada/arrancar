@@ -1,0 +1,2 @@
+ALTER TABLE "activos_fijos"."costos" DROP CONSTRAINT "costos_monto_con_signo";--> statement-breakpoint
+ALTER TABLE "activos_fijos"."costos" ADD CONSTRAINT "costos_monto_con_signo" CHECK ("activos_fijos"."costos"."monto" <> 0 and (("activos_fijos"."costos"."monto" < 0) = ("activos_fijos"."costos"."clase_de_costo" in ('nota_de_credito', 'division_cedida')) or "activos_fijos"."costos"."origen" = 'inventario'));

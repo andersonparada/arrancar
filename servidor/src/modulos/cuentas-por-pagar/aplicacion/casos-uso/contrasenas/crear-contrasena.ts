@@ -6,6 +6,7 @@ import {
   exigirDocumentosPedidos,
   exigirFechaDeContrasena,
   exigirFechaDePago,
+  exigirUnaSolaMoneda,
   observacionesDeContrasena,
 } from '../../../dominio/reglas-de-contrasena.js';
 import type { ContrasenaDto } from '../../dto/contrasena.dto.js';
@@ -55,6 +56,7 @@ export class CrearContrasena {
         fecha,
         fechaDePago: pedido.fechaDePago,
         observaciones,
+        moneda: filas[0]!.documento.moneda,
         documentoIds: pedido.documentos,
       });
       await repositorio.guardarReparto(id, pedido.proveedorId, reparto.aplicaciones);
@@ -72,6 +74,10 @@ export class CrearContrasena {
     const filas = await leerDocumentos(this.dependencias, ids);
     await exigirDisponibles(this.dependencias, { proveedorId, filas });
     exigirAlMenosUnCargo(filas.map(({ documento }) => documento));
+    exigirUnaSolaMoneda(
+      filas.map(({ documento }) => documento),
+      filas[0]!.documento.moneda,
+    );
     return filas;
   }
 

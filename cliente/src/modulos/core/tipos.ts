@@ -11,6 +11,8 @@ export interface EntradaMenu {
   icono: Component;
   seccion: SeccionMenu;
   permiso?: string;
+  /** Otros permisos que también hacen falta (todos): la entrada se oculta si falta alguno. */
+  ademasPermisos?: string[];
   /** La entrada solo se muestra si este módulo está activo en la empresa (p. ej. `libro-de-compras`). */
   requiereModulo?: string;
   /** Clave de configuración booleana (p. ej. `cuentas-por-cobrar.funciones.caja`): la entrada solo se muestra si está encendida. */
@@ -67,6 +69,8 @@ declare module 'vue-router' {
     /** Requiere haber elegido una empresa. Por defecto es `true`. */
     requiereEmpresa?: boolean;
     permiso?: string;
+    /** Otros permisos que también se exigen (todos); si falta alguno, la ruta lleva a «sin permiso». */
+    ademasPermisos?: string[];
     /** Clave de un módulo que debe estar activo; si no, la ruta lleva a «sin permiso». */
     requiereModulo?: string;
     /** Clave de configuración booleana que debe estar encendida (función de la empresa); si no, lleva a «sin permiso». */

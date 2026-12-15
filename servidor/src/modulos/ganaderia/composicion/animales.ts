@@ -32,6 +32,7 @@ import { PertenenciasALotesDrizzle } from '../infraestructura/persistencia/perte
 import { RepositorioLotesDrizzle } from '../infraestructura/persistencia/repositorio-lotes.drizzle.js';
 import { RepositorioPartosDrizzle } from '../infraestructura/persistencia/repositorio-de-reproduccion.drizzle.js';
 import { RepositorioPesajesDrizzle } from '../infraestructura/persistencia/repositorio-pesajes.drizzle.js';
+import { PesosRecientesDrizzle } from '../infraestructura/persistencia/pesos-recientes.drizzle.js';
 import { PotrerosVisiblesDrizzle } from '../infraestructura/persistencia/potreros-visibles.drizzle.js';
 import {
   LocalidadesVisiblesDrizzle,
@@ -59,6 +60,7 @@ export const dependenciasDeAnimales = () => ({
   pertenencias: new PertenenciasALotesDrizzle(),
   pesajes: new RepositorioPesajesDrizzle(),
   partos: new RepositorioPartosDrizzle(),
+  pesos: new PesosRecientesDrizzle(),
 });
 
 type Dependencias = ReturnType<typeof dependenciasDeAnimales>;

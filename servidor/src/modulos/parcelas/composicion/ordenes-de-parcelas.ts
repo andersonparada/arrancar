@@ -1,6 +1,11 @@
 import '../../core/contratos/parcelas.contratos.js';
 import { mediador } from '../../core/mediador/contexto.js';
+import {
+  ContratosEnEspecieDeParcelas,
+  ObtenerContratoDeRenta,
+} from '../aplicacion/casos-uso/contratos/contratos-de-renta-para-cultivos.js';
 import { ObtenerParcelaEnFecha } from '../aplicacion/casos-uso/parcelas/obtener-parcela-en-fecha.js';
+import type { ConsultasContratos } from '../aplicacion/puertos/contratos.js';
 import type { ConsultasParcelas } from '../aplicacion/puertos/consultas-parcelas.js';
 import type { ConsultasMediciones } from '../aplicacion/puertos/mediciones.js';
 import type { ConsultasUsos } from '../aplicacion/puertos/usos.js';
@@ -12,7 +17,12 @@ export function atenderOrdenesDeParcelas(dependencias: {
   consultas: ConsultasParcelas;
   consultasDeMediciones: ConsultasMediciones;
   consultasDeUsos: ConsultasUsos;
+  consultasDeContratos: ConsultasContratos;
 }): void {
   const obtenerEnFecha = new ObtenerParcelaEnFecha(dependencias);
   mediador.atender(MODULO, 'parcelas.obtener_parcela_en_fecha', (datos) => obtenerEnFecha.ejecutar(datos));
+  const contratoDeRenta = new ObtenerContratoDeRenta(dependencias);
+  const enEspecie = new ContratosEnEspecieDeParcelas(dependencias);
+  mediador.atender(MODULO, 'parcelas.obtener_contrato_de_renta', (datos) => contratoDeRenta.ejecutar(datos));
+  mediador.atender(MODULO, 'parcelas.contratos_en_especie_de_parcelas', (datos) => enEspecie.ejecutar(datos));
 }

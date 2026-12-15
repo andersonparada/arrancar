@@ -8,10 +8,13 @@ import { usarProveedoresDelFiltro } from '../usar-lista-de-documentos';
 import {
   alternarMarca,
   datosDeContrasena,
+  delaMoneda,
   documentosMarcados,
   edicionDeContrasenaVacia,
   erroresDeContrasena,
   fechaDePagoSugerida,
+  monedaParaMarcarTodo,
+  monedaQueRige,
   notasQueTocanBancarizacion,
   resumenDeContrasena,
   SIN_DOCUMENTOS_DISPONIBLES,
@@ -53,15 +56,19 @@ function usarMarcas(edicion: EdicionDeContrasena, disponibles: Ref<DocumentosDis
   const marcados = computed(() => documentosMarcados(edicion, disponibles.value));
   const reparto = computed(() => repartirEnVivo(marcados.value.cargos, marcados.value.notas));
   const ids = (documentos: { documentoId: string }[]) => documentos.map(({ documentoId }) => documentoId);
+  const rige = computed(() => monedaQueRige(marcados.value));
+  const paraMarcar = (documentos: { documentoId: string; moneda: string }[]) =>
+    ids(delaMoneda(documentos, monedaParaMarcarTodo(rige.value, disponibles.value)));
   return {
     marcados,
+    monedaQueRige: rige,
     totales: computed(() => totalesDeLaContrasena(marcados.value, reparto.value)),
     notasConAviso: computed(() => notasQueTocanBancarizacion(marcados.value, reparto.value)),
     umbral: computed(() => disponibles.value.umbralDeBancarizacion),
     alternarCargo: (id: string) => (edicion.cargos = alternarMarca(edicion.cargos, id)),
     alternarNota: (id: string) => (edicion.notas = alternarMarca(edicion.notas, id)),
-    marcarCargos: (marcar: boolean) => (edicion.cargos = marcar ? ids(disponibles.value.cargos) : []),
-    marcarNotas: (marcar: boolean) => (edicion.notas = marcar ? ids(disponibles.value.notas) : []),
+    marcarCargos: (marcar: boolean) => (edicion.cargos = marcar ? paraMarcar(disponibles.value.cargos) : []),
+    marcarNotas: (marcar: boolean) => (edicion.notas = marcar ? paraMarcar(disponibles.value.notas) : []),
   };
 }
 

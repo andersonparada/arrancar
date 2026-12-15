@@ -93,6 +93,12 @@ export function marcaDeLaFila(pago: Pick<PagoResumen, 'estado' | 'posfechado'>):
   return pago.posfechado ? 'Posfechado' : undefined;
 }
 
+/** En la lista solo se dice lo liquidado en quetzales; el tipo y lo que salió de la cuenta están en la ficha. */
+const detallesDeMonedaDeLaFila = (pago: PagoResumen): DetalleDeRegistro[] =>
+  pago.monedaDeLosCargos === 'GTQ' && pago.moneda === 'GTQ'
+    ? []
+    : [{ etiqueta: 'Liquidado en quetzales', valor: formatearMonto(pago.montoEnQuetzales) }];
+
 /** Los datos de una tarjeta de la lista. */
 export function detallesDeLaFila(pago: PagoResumen): DetalleDeRegistro[] {
   const contrasenas = pago.contrasenas.map(({ numero }) => numero).join(', ');
@@ -100,7 +106,8 @@ export function detallesDeLaFila(pago: PagoResumen): DetalleDeRegistro[] {
     { etiqueta: 'Proveedor', valor: pago.proveedor.nombre },
     { etiqueta: 'Forma', valor: formaDeLaFila(pago) },
     { etiqueta: 'Fecha', valor: formatearFecha(pago.fecha) },
-    { etiqueta: 'Monto', valor: formatearMonto(pago.monto) },
+    { etiqueta: 'Monto', valor: formatearMonto(pago.monto, pago.monedaDeLosCargos) },
+    ...detallesDeMonedaDeLaFila(pago),
     ...(contrasenas
       ? [{ etiqueta: pago.contrasenas.length > 1 ? 'Contraseñas' : 'Contraseña', valor: contrasenas }]
       : []),

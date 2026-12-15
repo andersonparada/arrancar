@@ -50,6 +50,7 @@ describe('EliminarSaldoInicial', () => {
       forma: 'automatica',
       fecha: '2026-01-10',
       referencia: null,
+      tipoDeCambio: '1',
     });
     e.aplicaciones.lista[0]!.notaId = crypto.randomUUID();
 

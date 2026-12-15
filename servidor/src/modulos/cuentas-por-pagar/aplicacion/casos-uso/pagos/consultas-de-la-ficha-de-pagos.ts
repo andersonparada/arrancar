@@ -6,6 +6,7 @@ import { dtoDelComprobante } from '../../dto/dto-de-comprobante-de-pago.js';
 import type { ComprobanteDePagoDto } from '../../dto/comprobante-de-pago.dto.js';
 import type { FichaDePagoDto, PaginaDePagosDto } from '../../dto/ficha-de-pago.dto.js';
 import type { DatosDeLaEmpresa } from '../../puertos/puertos-de-impresion-de-contrasenas.js';
+import type { LetrasDeLasMonedas } from '../../puertos/puertos-de-moneda.js';
 import type { FiltroDeListaDePagos, ListaDePagos } from '../../puertos/puertos-de-lista-de-pagos.js';
 import type { ArmadorDeLaFichaDelPago } from './ficha-del-pago.js';
 
@@ -47,13 +48,22 @@ export class ObtenerPago {
  * cambia nada: se puede imprimir las veces que haga falta, también de un pago anulado (sale marcado).
  */
 export class ObtenerComprobanteDePago {
-  constructor(private readonly dependencias: DependenciasDeLaFichaDelPago & { empresa: DatosDeLaEmpresa }) {}
+  constructor(
+    private readonly dependencias: DependenciasDeLaFichaDelPago & {
+      empresa: DatosDeLaEmpresa;
+      /** Las letras de la moneda de los cargos para la cantidad en letras; sin ellas se usa el código. */
+      letras?: LetrasDeLasMonedas;
+    },
+  ) {}
 
   /** @throws RecursoNoEncontrado si no existe o es de otra empresa. */
   ejecutar(operador: Operador, id: string): Promise<ComprobanteDePagoDto> {
-    const { unidadDeTrabajo, armador, empresa } = this.dependencias;
-    return unidadDeTrabajo.ejecutar(operador, async () =>
-      dtoDelComprobante(await armador.armarDe(operador, id), await empresa.obtener(operador)),
-    );
+    const { unidadDeTrabajo, armador, empresa, letras } = this.dependencias;
+    return unidadDeTrabajo.ejecutar(operador, async () => {
+      const ficha = await armador.armarDe(operador, id);
+      const deLaMoneda =
+        ficha.monedaDeLosCargos === 'GTQ' ? null : ((await letras?.de(ficha.monedaDeLosCargos)) ?? null);
+      return dtoDelComprobante(ficha, await empresa.obtener(operador), deLaMoneda);
+    });
   }
 }

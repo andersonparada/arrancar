@@ -45,6 +45,7 @@ export async function exigirCorreccionSinAprobacion(
     tipo: 'nota_de_debito',
     pideElConcepto: nueva.pideElConcepto,
     cuentaDestinoId: null,
+    cuentaBancariaId: anterior.cuentaBancariaId,
     fecha: nueva.fecha,
     monto: nueva.monto,
     beneficiario: nueva.beneficiario,

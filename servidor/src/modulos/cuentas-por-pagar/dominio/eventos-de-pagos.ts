@@ -7,7 +7,14 @@ export interface AplicacionDelEvento {
   documentoId: string;
   documentoDeCompraId: string | null;
   origen: OrigenDeDocumento;
+  /** En la moneda del cargo. */
   montoCentavos: number;
+  /** La moneda del cargo (`GTQ` salvo con Multimoneda). */
+  moneda: string;
+  /** Lo que sale de la cuenta por este cargo, en la moneda del pago. */
+  montoPagadoCentavos: number;
+  /** Lo que se liquidó en quetzales. */
+  montoEnQuetzalesCentavos: number;
   retencionDescontadaCentavos: number;
   tieneActivoFijo: boolean;
 }
@@ -29,7 +36,13 @@ export interface DatosDePagoRegistrado {
   /** La del cheque (Contabilidad fecha la partida aquí, también si está posfechado). */
   fecha: string;
   posfechado: boolean;
+  /** En la moneda de los cargos. */
   montoCentavos: number;
+  /** La moneda de la cuenta de la que sale el dinero y la de los cargos; el tipo y el equivalente en quetzales del pago. */
+  moneda: string;
+  monedaDeLosCargos: string;
+  tipoDeCambio: string;
+  montoEnQuetzalesCentavos: number;
   movimientoId: string | null;
   cuentaBancariaId: string | null;
   retiroId: string | null;
@@ -80,7 +93,12 @@ export interface DatosDePagoAnulado {
   fechaOriginal: string;
   /** `null` en la nota ligada, la cuenta de apertura y el efectivo (nada se anula en Bancos). */
   anulacionEnBancos: 'sin_inverso' | 'con_inverso' | null;
+  /** En la moneda de los cargos; la moneda, el tipo y el equivalente en quetzales que se revierten. */
   montoCentavos: number;
+  moneda: string;
+  monedaDeLosCargos: string;
+  tipoDeCambio: string;
+  montoEnQuetzalesCentavos: number;
   efecto: EfectoDePago;
   movimientoId: string | null;
   retiroId: string | null;

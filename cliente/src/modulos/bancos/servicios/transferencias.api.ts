@@ -9,7 +9,15 @@ export interface Transferencia {
   cuentaDestinoId: string;
   cuentaDestinoNombre: string | null;
   fecha: string;
+  /** Lo que sale de la cuenta de origen, en su moneda. */
   monto: string;
+  /** La moneda de cada cuenta; si son distintas, la transferencia es una conversión de divisas. */
+  monedaOrigen: string;
+  monedaDestino: string;
+  /** Lo que entró a la cuenta de destino, en su moneda (igual a `monto` si las monedas son iguales). */
+  montoDestino: string;
+  /** Equivalente de la pata destino menos el de la origen, en quetzales: positivo es ganancia. */
+  diferencialEnQuetzales: string;
   /** El concepto de la pata de la cuenta monetaria al pagar una tarjeta o recibir un adelanto; `null` en las demás. */
   conceptoId: string | null;
   referencia: string | null;
@@ -36,6 +44,10 @@ export type DatosTransferencia = Omit<
   | 'id'
   | 'cuentaOrigenNombre'
   | 'cuentaDestinoNombre'
+  | 'monedaOrigen'
+  | 'monedaDestino'
+  | 'montoDestino'
+  | 'diferencialEnQuetzales'
   | 'anuladaEn'
   | 'motivoDeAnulacion'
   | 'movimientoOrigenId'
@@ -46,7 +58,14 @@ export type DatosTransferencia = Omit<
   | 'conciliacionDestinoId'
   | 'puedeAnular'
   | 'puedeEliminar'
->;
+> & {
+  /** Obligatorio si las dos cuentas son de monedas distintas: lo que entró a la cuenta de destino. */
+  montoDestino?: string | null;
+  /** Acepta el tipo de cambio de un día anterior si faltó su publicación. */
+  confirmarTipoAnterior?: boolean;
+  /** Acepta que lo escrito se aleje más de lo normal de la referencia del día. */
+  confirmarDiferencia?: boolean;
+};
 
 /** Qué transferencias listar: de una cuenta (como origen o destino) y entre dos fechas (incluidas); incluye anuladas. */
 export interface FiltroDeTransferencias {

@@ -11,7 +11,9 @@ import { motivoValido } from '../../../dominio/ciclo-de-vida.js';
 import { PagoReaplicado } from '../../../dominio/eventos-de-pagos.js';
 import type { NotaParaLigar } from '../../../dominio/nota-para-ligar.js';
 import type { PagoConLineas } from '../../../dominio/pago-con-lineas.js';
+import { repartirAlReaplicar } from '../../../dominio/moneda-del-pago.js';
 import { retencionDelPago } from '../../../dominio/pago-con-tarjeta.js';
+import { exigirMonedaDeLaReaplicacion } from '../../../dominio/reglas-de-moneda-del-pago.js';
 import { exigirLineasValidas, type LineaPedida } from '../../../dominio/registro-de-pago.js';
 import type { PagoDto } from '../../dto/registro-de-pago.dto.js';
 import { bloquear } from '../acciones/dependencias-de-acciones.js';
@@ -21,6 +23,7 @@ import { aplicacionDelEvento } from './armado-del-pago.js';
 import type { LineaConRetencion } from './avisos-del-pago.js';
 import type { DependenciasDeCambiarPagos, LineaRevisada } from './dependencias-de-pagos.js';
 import { DesgloseDelPago } from './desglose-del-pago.js';
+import { lineaNueva } from './lineas-del-pago.js';
 import { DesgloseDelPagoEnEfectivo } from './desglose-del-pago-en-efectivo.js';
 import { LectorDelPago, type PagoLeido } from './lector-del-pago.js';
 import { RevisorDelPago } from './revisor-del-pago.js';
@@ -31,6 +34,12 @@ export interface PeticionParaReaplicar {
   /** De 1 a 100 cargos autorizados de contraseñas vigentes del proveedor del pago; el dinero como texto con dos decimales. */
   aplicaciones: Array<{ cargoId: string; monto: string }>;
 }
+
+/** Lo que sale de la cuenta y lo liquidado en quetzales: el movimiento y el equivalente no cambian al reaplicar. */
+const totalesDelPago = ({ lineas }: PagoConLineas) => ({
+  montoPagadoCentavos: lineas.reduce((suma, { montoPagadoCentavos }) => suma + montoPagadoCentavos, 0),
+  montoEnQuetzalesCentavos: lineas.reduce((suma, { montoEnQuetzalesCentavos }) => suma + montoEnQuetzalesCentavos, 0),
+});
 
 interface Reaplicacion {
   pagoId: string;
@@ -64,7 +73,7 @@ export class ReaplicarPago {
   /**
    * @throws MotivoInvalido, RecursoNoEncontrado, PagoYaAnulado, PagoSinDocumentos, DemasiadosDocumentosEnPago,
    * MontoDePagoInvalido, CargoRepetido, CargoNoDisponible, DocumentoFueraDeLaContrasena, DocumentoSinAutorizar,
-   * PagoMayorQueElSaldo, ReaplicacionConOtroMonto, SoloSaldosIniciales.
+   * PagoMayorQueElSaldo, ReaplicacionConOtroMonto, SoloSaldosIniciales, MonedaDistintaEnLaReaplicacion.
    */
   async ejecutar(operador: Operador, pedido: PeticionParaReaplicar): Promise<PagoDto> {
     const motivo = motivoValido(pedido.motivo);
@@ -85,6 +94,10 @@ export class ReaplicarPago {
     const antes = await this.lector.leer(operador, pago);
     const previas = await this.revisor.revisar(pago.proveedorId, pedido.lineas, await this.devueltos(pago));
     exigirElMismoMonto(pago, previas);
+    exigirMonedaDeLaReaplicacion(
+      pago.conversion.monedaDeLosCargos,
+      previas.map(({ fila }) => fila.documento.moneda),
+    );
     exigirSoloSaldosInicialesEnLaApertura(
       pago,
       previas.map(({ fila }) => fila.documento.origen),
@@ -152,19 +165,16 @@ export class ReaplicarPago {
     for (const { cargoId, retencionDescontadaCentavos } of pago.lineas) {
       if (retencionDescontadaCentavos > 0) ya.delete(cargoId);
     }
-    const nuevas = lineas.map((linea) => ({
+    const convertidas = repartirAlReaplicar(
+      lineas.map(({ montoCentavos }) => montoCentavos),
+      totalesDelPago(pago),
+    );
+    const nuevas = lineas.map((linea, i) => ({
       ...linea,
+      ...convertidas[i]!,
       retencionDescontadaCentavos: retencionDelPago(pago.forma, linea.fila.documento, ya.has(linea.fila.documento.id)),
     }));
-    await pagos.reemplazarLineas(
-      pago,
-      nuevas.map(({ fila, contrasena, montoCentavos, retencionDescontadaCentavos }) => ({
-        cargoId: fila.documento.id,
-        contrasenaId: contrasena.id,
-        montoCentavos,
-        retencionDescontadaCentavos,
-      })),
-    );
+    await pagos.reemplazarLineas(pago, nuevas.map(lineaNueva));
     return nuevas;
   }
 

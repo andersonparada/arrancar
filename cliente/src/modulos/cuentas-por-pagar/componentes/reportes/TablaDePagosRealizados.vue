@@ -64,9 +64,9 @@ defineProps<{ filas: LineaDePagoRealizado[] }>();
             </RouterLink>
             <span class="block text-xs">Contraseña {{ fila.contrasena }}</span>
           </td>
-          <td class="px-3 py-2 text-right tabular-nums">{{ formatearMonto(fila.monto) }}</td>
-          <td class="px-3 py-2 text-right tabular-nums">{{ formatearMonto(fila.retencionDescontada) }}</td>
-          <td class="px-3 py-2 text-right font-semibold tabular-nums">{{ formatearMonto(fila.cubre) }}</td>
+          <td class="px-3 py-2 text-right tabular-nums">{{ formatearMonto(fila.monto, fila.moneda) }}</td>
+          <td class="px-3 py-2 text-right tabular-nums">{{ formatearMonto(fila.retencionDescontada, fila.moneda) }}</td>
+          <td class="px-3 py-2 text-right font-semibold tabular-nums">{{ formatearMonto(fila.cubre, fila.moneda) }}</td>
           <td class="min-w-36 px-3 py-2 text-xs">{{ textoDeQuienRegistro(fila) || '—' }}</td>
           <td class="px-3 py-2 text-xs">{{ formatearTexto(fila.autorizoElDocumento) }}</td>
           <td class="min-w-32 px-3 py-2 text-xs">

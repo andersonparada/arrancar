@@ -65,6 +65,7 @@ const UNIONES = sql`
 
 const COLUMNAS = sql`p.id::text as id, p.numero, p.anio_de_numero, p.proveedor_id::text as proveedor_id,
   t.nombre_mostrar as proveedor_nombre, t.nit as proveedor_nit, p.forma, p.fecha::text as fecha, p.monto::text as monto,
+  p.moneda_de_los_cargos as moneda_de_los_cargos, p.moneda as moneda, p.monto_en_quetzales::text as monto_en_quetzales,
   p.estado, p.fecha_de_anulacion::text as fecha_de_anulacion, m.cuenta_bancaria_id::text as cuenta_id,
   cb.nombre as cuenta_nombre, coalesce(ch.numero, m.numero) as numero_del_documento, r.id::text as retiro_id,
   r.numero as retiro_numero, r.anio_de_numero as retiro_anio, r.custodio,
@@ -104,6 +105,9 @@ function aFila(fila: Fila, contrasenas: FilaDeListaDePagos['contrasenas']): Fila
     fecha: texto(fila.fecha),
     fechaDeEfecto: texto(fila.fecha_de_efecto),
     montoCentavos: aCentavos(texto(fila.monto)),
+    monedaDeLosCargos: texto(fila.moneda_de_los_cargos),
+    moneda: texto(fila.moneda),
+    montoEnQuetzalesCentavos: aCentavos(texto(fila.monto_en_quetzales)),
     estado: fila.estado === 'anulado' ? 'anulado' : 'vigente',
     fechaDeAnulacion: textoONulo(fila.fecha_de_anulacion),
     movimiento: aMovimiento(fila),

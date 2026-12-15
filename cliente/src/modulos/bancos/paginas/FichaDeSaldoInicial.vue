@@ -70,7 +70,7 @@ const descripcion = computed(() => (corte.value ? `Saldo inicial al ${corteLegib
       v-model="cabecera.edicion.value"
       :errores="cabecera.errores.value"
       :enviando="cabecera.enviando.value"
-      :corte="corteLegible"
+      :corte="corte"
       :nuevo="saldo.forma === 'sin_saldo'"
       @cerrar="cabecera.cerrar"
       @guardar="cabecera.guardar"

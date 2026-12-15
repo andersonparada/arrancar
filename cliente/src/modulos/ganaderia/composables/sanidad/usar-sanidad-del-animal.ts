@@ -1,11 +1,13 @@
-import { ref } from 'vue';
+import { ref, type Ref } from 'vue';
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import { usarCarga } from '@/modulos/core/composables/usar-carga';
 import { usarFormulario } from '@/modulos/core/composables/usar-formulario';
 import { formatearFecha } from '@/modulos/core/utilidades/formato';
 import { apiAplicaciones, type Aplicacion, type SanidadDelAnimal } from '../../servicios/aplicaciones.api';
+import type { ProductoParaAplicar } from '../../servicios/catalogos.api';
 import { usarCatalogos } from '../catalogos/usar-catalogos';
+import { usarReferenciasDeDescarga } from '../descarga/usar-referencias-de-descarga';
 import { claveNueva } from '../pesos/captura-de-manga';
 import {
   aplicacionNueva,
@@ -87,27 +89,40 @@ function usarAnulacionDeAplicacion(recargar: () => Promise<void>, enviar: Enviar
   return { anulando, motivo, anular, pedirAnulacion };
 }
 
-/** La pestaña Sanidad de la ficha del animal: sus aplicaciones, su retiro vigente, y aplicar o corregir. */
-export function usarSanidadDelAnimal(animalId: string) {
+/** Las bodegas y existencias del producto que se está aplicando, para descontar de Inventarios. */
+function usarReferenciasDelProducto(edicion: Ref<EdicionDeAplicacion>, productos: Ref<ProductoParaAplicar[]>) {
+  return usarReferenciasDeDescarga({
+    bodegaId: () => edicion.value.descarga.bodegaId,
+    articuloId: () => productos.value.find((p) => p.id === edicion.value.productoId)?.articuloId ?? null,
+    loteId: () => edicion.value.descarga.loteId,
+  });
+}
+
+/** La sanidad del animal, si el usuario puede verla. */
+function usarSanidadCargada(animalId: string) {
   const sesion = usarSesion();
-  const catalogos = usarCatalogos(['ganaderia.sanidad.crear']);
-  const {
-    datos: sanidad,
-    cargando,
-    cargar,
-  } = usarCarga<SanidadDelAnimal | null>(
+  const { datos, cargando, cargar } = usarCarga<SanidadDelAnimal | null>(
     () => (sesion.puede('ganaderia.sanidad.ver') ? apiAplicaciones.sanidadDelAnimal(animalId) : Promise.resolve(null)),
     null,
     'No se pudo cargar la sanidad del animal.',
   );
+  return { sanidad: datos, cargando, cargar };
+}
+
+/** La pestaña Sanidad de la ficha del animal: sus aplicaciones, su retiro vigente, y aplicar o corregir. */
+export function usarSanidadDelAnimal(animalId: string) {
+  const catalogos = usarCatalogos(['ganaderia.sanidad.crear']);
+  const { sanidad, cargando, cargar } = usarSanidadCargada(animalId);
   const ventana = usarVentanaDeAplicacion(animalId, cargar);
   const formularioDeRetiro = usarFormulario();
+  const referencias = usarReferenciasDelProducto(ventana.edicion, catalogos.productosParaAplicar);
 
   return {
     sanidad,
     cargando,
     productos: catalogos.productosParaAplicar,
     ventana,
+    referencias,
     erroresDeAnulacion: formularioDeRetiro.errores,
     enviandoAnulacion: formularioDeRetiro.enviando,
     ...usarEliminacionDeAplicacion(cargar, formularioDeRetiro.enviar),

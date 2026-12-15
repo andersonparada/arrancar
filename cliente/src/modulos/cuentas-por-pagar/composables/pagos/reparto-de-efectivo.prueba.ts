@@ -32,6 +32,7 @@ const porPagar = (id: string, nombre: string): ProveedorPorPagar => ({
   porPagar: '1000.00',
   disponible: '1000.00',
   contrasenas: 1,
+  monedas: ['GTQ'],
 });
 
 /** Un proveedor del reparto con sus cargos ya cargados (la contraseña c1 incluida, todo el saldo propuesto). */

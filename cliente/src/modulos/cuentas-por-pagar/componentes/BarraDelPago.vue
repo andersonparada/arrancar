@@ -4,7 +4,17 @@ import { formatearMonto } from '@/modulos/core/utilidades/formato';
 import { textoDeCentavos } from '../composables/dinero';
 
 /** El total del pago, siempre a la vista (pegado abajo en el celular), con cancelar y registrar. */
-defineProps<{ total: number; retencion: number; cantidad: number; textoDelBoton: string; enviando: boolean }>();
+defineProps<{
+  total: number;
+  retencion: number;
+  cantidad: number;
+  textoDelBoton: string;
+  enviando: boolean;
+  /** La moneda de los documentos; quetzales si no se indica. */
+  moneda?: string;
+  /** Lo que equivale el total en la otra moneda, si el pago cruza monedas. */
+  equivalente?: string | null;
+}>();
 defineEmits<{ cancelar: [] }>();
 </script>
 
@@ -16,10 +26,13 @@ defineEmits<{ cancelar: [] }>();
       <span class="block text-xs text-tierra-500">
         Total a pagar · {{ cantidad }} {{ cantidad === 1 ? 'documento' : 'documentos' }}
       </span>
-      <strong class="text-xl">{{ formatearMonto(textoDeCentavos(total)) }}</strong>
+      <strong class="text-xl">{{ formatearMonto(textoDeCentavos(total), moneda) }}</strong>
       <span v-if="retencion > 0" class="ml-2 text-xs text-tierra-600 dark:text-tierra-300">
-        con la retención de {{ formatearMonto(textoDeCentavos(retencion)) }} cubre
-        {{ formatearMonto(textoDeCentavos(total + retencion)) }}
+        con la retención de {{ formatearMonto(textoDeCentavos(retencion), moneda) }} cubre
+        {{ formatearMonto(textoDeCentavos(total + retencion), moneda) }}
+      </span>
+      <span v-if="equivalente" class="block text-xs text-tierra-600 dark:text-tierra-300">
+        Equivale a {{ equivalente }} al tipo acordado
       </span>
     </p>
     <div class="flex gap-2 sm:justify-end">

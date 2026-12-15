@@ -19,6 +19,11 @@ export type DocumentoNuevo = Pick<
   | 'fechaEmision'
   | 'totalCentavos'
   | 'retencionesCentavos'
+  | 'moneda'
+  | 'tipoDeCambio'
+  | 'fechaDelTipoDeCambio'
+  | 'totalEnQuetzalesCentavos'
+  | 'retencionesEnQuetzalesCentavos'
   | 'tieneActivoFijo'
   | 'vencimiento'
 > & { facturaDelSistemaAnterior?: boolean };
@@ -79,6 +84,8 @@ export interface DatosDeAplicacion {
   /** `AAAA-MM-DD`. */
   fecha: string;
   referencia: string | null;
+  /** Quetzales por unidad de la moneda de la nota, el de `fecha` (`"1"` en quetzales). */
+  tipoDeCambio: string;
 }
 
 export interface RepositorioDeAplicaciones {

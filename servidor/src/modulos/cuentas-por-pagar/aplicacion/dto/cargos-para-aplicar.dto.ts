@@ -29,6 +29,8 @@ export interface CargoParaAplicarDto {
 
 /** Lo que la ventana de aplicar necesita: el saldo libre de la nota, desde cuándo puede aplicarse y los cargos. */
 export interface CargosParaAplicarDto {
+  /** La moneda de la nota y de todos los cargos que se ofrecen: todos los montos están en ella. */
+  moneda: string;
   saldoLibre: string;
   /** El umbral de bancarización vigente (`libro-de-compras.bancarizacion.umbral`), para mostrarlo en el aviso. */
   umbralDeBancarizacion: string;

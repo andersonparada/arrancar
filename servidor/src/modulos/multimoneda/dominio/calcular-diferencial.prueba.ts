@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { calcularDiferencial } from './calcular-diferencial.js';
 import { entrada, partida } from './partidas-de-prueba.soporte.js';
+import { sugerirTratoFiscal } from './sugerencia-fiscal.js';
 
 /**
  * Factura de USD 1,000.00 del 10/11 a 7.70 (Q7,700.00): tipos de cierre 7.75 (nov), 7.78 (dic); paga USD 400 el
@@ -215,5 +216,43 @@ describe('cuenta bancaria en dólares (fondo)', () => {
     expect(
       unica('acumulativo', [baja], { desde: '2026-11-01', inicio: null, cierre: '7.60' }).noRealizadoCentavos,
     ).toBe(-5000);
+  });
+});
+
+describe('documento anulado con saldo pendiente (U-3)', () => {
+  const anulacion = {
+    fecha: '2026-12-10',
+    montoCentavos: 100000,
+    enQuetzalesCentavos: 770000,
+    clase: 'anulacion',
+  } as const;
+  const anulada = () => partida({ saldoAlInicioCentavos: 100000, saldoAlFinalCentavos: 0, liquidaciones: [anulacion] });
+
+  it('con el método acumulativo deshace el diferencial acumulado en una línea de reversión por anulación', () => {
+    const lineas = calcularDiferencial(entrada('acumulativo', [anulada()], diciembre));
+
+    expect(lineas.map(({ naturaleza }) => naturaleza)).toEqual(['cuenta_por_pagar', 'reversion_por_anulacion']);
+    expect(lineas[0]).toMatchObject({ realizadoCentavos: 0, noRealizadoCentavos: 0, saldoAlFinalCentavos: 0 });
+    expect(lineas[1]).toMatchObject({ realizadoCentavos: 5000, resultadoCentavos: 5000 });
+  });
+
+  it('con el método de reversión el valor original ya liquida sin diferencia y el cierre anterior se reversa', () => {
+    const [linea, ...otras] = calcularDiferencial(entrada('reversion', [anulada()], diciembre));
+
+    expect(otras).toEqual([]);
+    expect(linea).toMatchObject({ realizadoCentavos: 0, noRealizadoCentavos: 0, resultadoCentavos: 5000 });
+  });
+
+  it('la reversión por anulación no lleva sugerencia fiscal', () => {
+    const regimen = { regimenIva: 'general', regimenIsr: 'utilidades' };
+
+    const sugerencia = sugerirTratoFiscal({
+      naturaleza: 'reversion_por_anulacion',
+      realizado: true,
+      montoCentavos: 5000,
+      regimen,
+    });
+
+    expect(sugerencia).toBeNull();
   });
 });

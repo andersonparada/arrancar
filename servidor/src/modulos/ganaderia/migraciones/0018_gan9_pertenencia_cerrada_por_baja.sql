@@ -1,1 +1,0 @@
-ALTER TABLE "ganaderia"."animales_en_lotes" ADD COLUMN "cerrada_por_baja_id" uuid;

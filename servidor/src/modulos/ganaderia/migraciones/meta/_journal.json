@@ -110,29 +110,8 @@
     {
       "idx": 15,
       "version": "7",
-      "when": 1796866824913,
-      "tag": "0015_gan9_compras_ventas_bajas",
-      "breakpoints": true
-    },
-    {
-      "idx": 16,
-      "version": "7",
-      "when": 1796866833879,
-      "tag": "0016_gan9_funciones_y_permanentes",
-      "breakpoints": true
-    },
-    {
-      "idx": 17,
-      "version": "7",
-      "when": 1796867557286,
-      "tag": "0017_gan9_origen_compra",
-      "breakpoints": true
-    },
-    {
-      "idx": 18,
-      "version": "7",
-      "when": 1797275094048,
-      "tag": "0018_gan9_pertenencia_cerrada_por_baja",
+      "when": 1797279311361,
+      "tag": "0015_gan10_suministros",
       "breakpoints": true
     }
   ]

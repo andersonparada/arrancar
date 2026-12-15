@@ -55,7 +55,7 @@ interface Dependencias extends DependenciasDeLiquidaciones {
 /**
  * Anula un documento vigente con su causa y su motivo (`docs/modulos/diseno-cuentas-por-cobrar-y-ventas.md` §7.2): avisa
  * a la cartera (`documento_por_anular`) antes de cambiar nada, lo deja `anulado` con su fecha y usuario, lo audita con
- * la ficha anterior y, tras confirmar, publica `documento_anulado`. Con el control de períodos encendido, un mes declarado
+ * la ficha anterior y, en la misma transacción, publica `documento_anulado`. Con el control de períodos encendido, un mes declarado
  * no se toca; apagado, avisa que hay que rectificar. Si la causa es un error de captura y ya pasó el plazo de la SAT para
  * anular el DTE, avisa que solo cabe una nota de crédito. El número y la autorización FEL los ocupan lo vigente y lo anulado en la SAT; lo anulado por
  * error de captura o por no ser de la empresa es un registro interno equivocado, no ocupa el número y el DTE correcto se
@@ -77,20 +77,20 @@ export class AnularDocumentoDeVenta {
     const causa = causaDeAnulacionValida(peticion.causa);
     const motivo = motivoDeAnulacionValido(peticion.motivo);
     const { unidadDeTrabajo } = this.dependencias;
-    const resultado = await unidadDeTrabajo.ejecutar(operador, () =>
-      this.anular(operador, {
+    return unidadDeTrabajo.ejecutar(operador, async () => {
+      const resultado = await this.anular(operador, {
         documentoId: peticion.documentoId,
         causa,
         motivo,
         fecha: peticion.fechaDeAnulacion ?? null,
         liquidacion: peticion.liquidacion ?? null,
-      }),
-    );
-    await this.publicar(operador, resultado);
-    return resultado.salida;
+      });
+      await this.publicar(operador, resultado);
+      return resultado.salida;
+    });
   }
 
-  /** Tras confirmar: el evento lleva la fecha de la anulación y la contrapartida de la liquidación. */
+  /** Dentro de la transacción: el evento lleva la fecha de la anulación y la contrapartida de la liquidación. */
   private async publicar(
     operador: Operador,
     resultado: { salida: AnulacionDeDocumentoDeVentaDto; contrapartida: LiquidacionDeDocumento[] },

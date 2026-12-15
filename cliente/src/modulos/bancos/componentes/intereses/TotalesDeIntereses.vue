@@ -1,10 +1,16 @@
 <script setup lang="ts">
+import { computed } from 'vue';
 import { TriangleAlert } from 'lucide-vue-next';
 import { formatearMonto } from '@/modulos/core/utilidades/formato';
 import type { ReporteDeIntereses } from '../../servicios/intereses.api';
+import EquivalenteEnQuetzales from '../comunes/EquivalenteEnQuetzales.vue';
 
 /** Los totales del período: bruto, ISR retenido y neto acreditado, por cuenta y en total, y el aviso de lo que falta. */
-defineProps<{ reporte: ReporteDeIntereses }>();
+const props = defineProps<{ reporte: ReporteDeIntereses }>();
+
+const hayMonedaExtranjera = computed(() => props.reporte.porMoneda.some(({ moneda }) => moneda !== 'GTQ'));
+/** Con cuentas extranjeras los totales son los equivalentes en quetzales y se dice en el rótulo. */
+const rotuloDeTotal = (rotulo: string): string => (hayMonedaExtranjera.value ? `${rotulo} (en quetzales)` : rotulo);
 </script>
 
 <template>
@@ -23,18 +29,26 @@ defineProps<{ reporte: ReporteDeIntereses }>();
     </div>
     <dl class="grid grid-cols-1 gap-3 sm:grid-cols-3">
       <div class="rounded-2xl bg-white p-4 ring-1 ring-tierra-200/70 dark:bg-tierra-800/60 dark:ring-tierra-700">
-        <dt class="text-xs tracking-wide text-tierra-500 uppercase">Interés bruto</dt>
+        <dt class="text-xs tracking-wide text-tierra-500 uppercase">{{ rotuloDeTotal('Interés bruto') }}</dt>
         <dd class="text-lg font-semibold">{{ formatearMonto(reporte.interesBruto) }}</dd>
       </div>
       <div class="rounded-2xl bg-white p-4 ring-1 ring-tierra-200/70 dark:bg-tierra-800/60 dark:ring-tierra-700">
-        <dt class="text-xs tracking-wide text-tierra-500 uppercase">ISR retenido</dt>
+        <dt class="text-xs tracking-wide text-tierra-500 uppercase">{{ rotuloDeTotal('ISR retenido') }}</dt>
         <dd class="text-lg font-semibold">{{ formatearMonto(reporte.isrRetenido) }}</dd>
       </div>
       <div class="rounded-2xl bg-white p-4 ring-1 ring-tierra-200/70 dark:bg-tierra-800/60 dark:ring-tierra-700">
-        <dt class="text-xs tracking-wide text-tierra-500 uppercase">Neto acreditado</dt>
+        <dt class="text-xs tracking-wide text-tierra-500 uppercase">{{ rotuloDeTotal('Neto acreditado') }}</dt>
         <dd class="text-lg font-semibold">{{ formatearMonto(reporte.neto) }}</dd>
       </div>
     </dl>
+    <p v-if="hayMonedaExtranjera" class="text-sm text-tierra-600 dark:text-tierra-300">
+      Los totales de arriba son en quetzales: la suma de lo que equivalió cada nota al tipo con que se registró. En su
+      propia moneda:
+      <span v-for="(total, indice) in reporte.porMoneda" :key="total.moneda" class="whitespace-nowrap">
+        {{ indice ? ' · ' : '' }}{{ total.moneda }}: bruto {{ formatearMonto(total.interesBruto, total.moneda) }}, ISR
+        {{ formatearMonto(total.isrRetenido, total.moneda) }}, neto {{ formatearMonto(total.neto, total.moneda) }}
+      </span>
+    </p>
     <div
       v-if="reporte.porCuenta.length > 1"
       class="overflow-x-auto rounded-2xl bg-white ring-1 ring-tierra-200/70 print:overflow-visible dark:bg-tierra-800/60 dark:ring-tierra-700"
@@ -58,9 +72,18 @@ defineProps<{ reporte: ReporteDeIntereses }>();
           <tr v-for="cuenta in reporte.porCuenta" :key="cuenta.cuentaBancariaId">
             <td class="px-4 py-2.5">{{ cuenta.cuentaBancariaNombre }}</td>
             <td class="px-4 py-2.5 text-right">{{ cuenta.cantidad }}</td>
-            <td class="px-4 py-2.5 text-right whitespace-nowrap">{{ formatearMonto(cuenta.interesBruto) }}</td>
-            <td class="px-4 py-2.5 text-right whitespace-nowrap">{{ formatearMonto(cuenta.isrRetenido) }}</td>
-            <td class="px-4 py-2.5 text-right whitespace-nowrap">{{ formatearMonto(cuenta.neto) }}</td>
+            <td class="px-4 py-2.5 text-right whitespace-nowrap">
+              {{ formatearMonto(cuenta.interesBruto, cuenta.moneda) }}
+              <EquivalenteEnQuetzales :moneda="cuenta.moneda" :en-quetzales="cuenta.interesBrutoEnQuetzales" />
+            </td>
+            <td class="px-4 py-2.5 text-right whitespace-nowrap">
+              {{ formatearMonto(cuenta.isrRetenido, cuenta.moneda) }}
+              <EquivalenteEnQuetzales :moneda="cuenta.moneda" :en-quetzales="cuenta.isrRetenidoEnQuetzales" />
+            </td>
+            <td class="px-4 py-2.5 text-right whitespace-nowrap">
+              {{ formatearMonto(cuenta.neto, cuenta.moneda) }}
+              <EquivalenteEnQuetzales :moneda="cuenta.moneda" :en-quetzales="cuenta.netoEnQuetzales" />
+            </td>
           </tr>
         </tbody>
       </table>

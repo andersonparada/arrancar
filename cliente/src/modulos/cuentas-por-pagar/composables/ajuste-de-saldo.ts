@@ -16,6 +16,8 @@ export interface EdicionDeAjuste {
   causa: CausaDeAjuste | '';
   referencia: string;
   motivo: string;
+  /** Acepta el tipo de cambio anterior si falta la publicación del día (solo en moneda extranjera). */
+  confirmarTipoAnterior: boolean;
 }
 
 export const edicionDeAjusteVacia = (): EdicionDeAjuste => ({
@@ -25,6 +27,7 @@ export const edicionDeAjusteVacia = (): EdicionDeAjuste => ({
   causa: '',
   referencia: '',
   motivo: '',
+  confirmarTipoAnterior: false,
 });
 
 /** Al abrir: se propone todo el saldo libre y la fecha de hoy. */
@@ -56,17 +59,32 @@ export const esDeAnioAnterior = (fecha: string, hoy: string): boolean =>
 export const topeDeDiferenciaMenor = (ficha: Pick<FichaDelDocumento, 'topeDiferenciaMenor'>): number =>
   centavosDe(ficha.topeDiferenciaMenor) ?? 0;
 
-/** La ayuda de la causa escogida; en «Diferencia menor» dice el tope de la empresa. */
-export function ayudaDeLaCausa(causa: CausaDeAjuste | '', tope: string, ayudas: Record<CausaDeAjuste, string>): string {
-  if (!causa) return '';
-  return causa === 'diferencia_menor' ? `${ayudas[causa]} Hasta ${formatearMonto(tope)}.` : ayudas[causa];
+/** El tope de «Diferencia menor» y la moneda en que está (la de la nota). */
+export interface TopeDeAjuste {
+  valor: string;
+  moneda?: string;
 }
 
-function errorDelMonto(monto: string, saldoLibre: string): string | null {
+/** La ayuda de la causa escogida; en «Diferencia menor» dice el tope de la empresa (en otra moneda, que se compara en quetzales). */
+export function ayudaDeLaCausa(
+  causa: CausaDeAjuste | '',
+  tope: TopeDeAjuste,
+  ayudas: Record<CausaDeAjuste, string>,
+): string {
+  if (!causa) return '';
+  if (causa !== 'diferencia_menor') return ayudas[causa];
+  const enOtraMoneda = tope.moneda && tope.moneda !== 'GTQ';
+  const nota = enOtraMoneda
+    ? ' El tope de la empresa es en quetzales: se compara el equivalente al tipo de la fecha.'
+    : '';
+  return `${ayudas[causa]} Hasta ${formatearMonto(tope.valor, tope.moneda)}.${nota}`;
+}
+
+function errorDelMonto(monto: string, saldoLibre: string, moneda: string): string | null {
   const centavos = centavosDe(monto);
   if (centavos === null || centavos <= 0) return 'Escriba un monto mayor que cero, con hasta dos decimales.';
   return centavos > (centavosDe(saldoLibre) ?? 0)
-    ? `Solo hay ${formatearMonto(saldoLibre)} a favor en la nota; baje el monto.`
+    ? `Solo hay ${formatearMonto(saldoLibre, moneda)} a favor en la nota; baje el monto.`
     : null;
 }
 
@@ -79,16 +97,17 @@ function errorDeLaFecha(fecha: string, ficha: FichaDelDocumento, hoy: string): s
     : null;
 }
 
-function errorDeLaDiferenciaMenor(monto: string, tope: string): string | null {
+function errorDeLaDiferenciaMenor(monto: string, tope: string, moneda: string): string | null {
   if (causaDeDiferenciaMenorApagada(tope))
     return 'La causa «Diferencia menor» está desactivada para esta empresa. Use «No se recuperará» si el saldo no se va a cobrar.';
+  if (moneda !== 'GTQ') return null;
   return (centavosDe(monto) ?? 0) > (centavosDe(tope) ?? 0)
-    ? `Como «Diferencia menor» solo se puede ajustar hasta ${formatearMonto(tope)}. Use «No se recuperará» si no se va a cobrar.`
+    ? `Como «Diferencia menor» solo se puede ajustar hasta ${formatearMonto(tope, moneda)}. Use «No se recuperará» si no se va a cobrar.`
     : null;
 }
 
-function errorDeLaCausa({ causa, monto, referencia }: EdicionDeAjuste, tope: string): string | null {
-  if (causa === 'diferencia_menor') return errorDeLaDiferenciaMenor(monto, tope);
+function errorDeLaCausa({ causa, monto, referencia }: EdicionDeAjuste, tope: TopeDeAjuste): string | null {
+  if (causa === 'diferencia_menor') return errorDeLaDiferenciaMenor(monto, tope.valor, tope.moneda ?? 'GTQ');
   if (causa === 'compensado_con_otra_cuenta' && !referencia.trim())
     return 'Escriba con qué se compensó (factura de venta, recibo o acuerdo).';
   return null;
@@ -101,13 +120,15 @@ export function erroresDeAjuste(
   hoy: string,
 ): Record<string, string> {
   const posibles: Record<string, string | null> = {
-    monto: errorDelMonto(edicion.monto, ficha.saldo),
+    monto: errorDelMonto(edicion.monto, ficha.saldo, ficha.moneda),
     fecha: errorDeLaFecha(edicion.fecha, ficha, hoy),
     causa: edicion.causa ? null : 'Escoja por qué se da de baja el saldo.',
     motivo: errorDelMotivo(edicion.motivo),
     referencia: contadorDeCaracteres(edicion.referencia, MAXIMO_DE_LA_REFERENCIA_DEL_AJUSTE).error,
   };
-  const errorDeCausa = edicion.causa ? errorDeLaCausa(edicion, ficha.topeDiferenciaMenor) : null;
+  const errorDeCausa = edicion.causa
+    ? errorDeLaCausa(edicion, { valor: ficha.topeDiferenciaMenor, moneda: ficha.moneda })
+    : null;
   if (errorDeCausa) posibles[edicion.causa === 'diferencia_menor' ? 'monto' : 'referencia'] ??= errorDeCausa;
   return Object.fromEntries(Object.entries(posibles).filter((par): par is [string, string] => par[1] !== null));
 }
@@ -119,13 +140,16 @@ export const datosDeAjuste = (edicion: EdicionDeAjuste): DatosDeAjuste => ({
   causa: edicion.causa as CausaDeAjuste,
   motivo: edicion.motivo.trim(),
   referencia: edicion.referencia.trim() || null,
+  ...(edicion.confirmarTipoAnterior ? { confirmarTipoAnterior: true } : {}),
 });
 
 /** Lo que va a pasar al confirmar. */
 export function resumenDeAjuste(edicion: EdicionDeAjuste, ficha: FichaDelDocumento): string {
-  const monto = formatearMonto(edicion.monto);
+  const monto = formatearMonto(edicion.monto, ficha.moneda);
   const queda = (centavosDe(ficha.saldo) ?? 0) - (centavosDe(edicion.monto) ?? 0);
   const resto =
-    queda > 0 ? `Quedarán ${formatearMonto((queda / 100).toFixed(2))} a favor.` : 'La nota quedará sin saldo a favor.';
+    queda > 0
+      ? `Quedarán ${formatearMonto((queda / 100).toFixed(2), ficha.moneda)} a favor.`
+      : 'La nota quedará sin saldo a favor.';
   return `Se darán de baja ${monto} del saldo a favor de la nota. ${resto}`;
 }

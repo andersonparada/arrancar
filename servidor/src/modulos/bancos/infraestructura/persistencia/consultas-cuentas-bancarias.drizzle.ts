@@ -1,4 +1,4 @@
-import { asc, eq, getTableColumns, sql } from 'drizzle-orm';
+import { and, asc, eq, or, getTableColumns, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { exigirQueExista } from '../../../core/compartido/infraestructura/exigir-que-exista.js';
 import { RecursoNoEncontrado } from '../../../core/compartido/aplicacion/errores.js';
@@ -10,6 +10,7 @@ import { mapeadorDeCuentaBancaria } from './cuenta-bancaria.mapeador.js';
 import { cuentasBancarias } from './cuentas-bancarias.tablas.js';
 import { bancos } from './bancos.tablas.js';
 import { movimientos } from './movimientos.tablas.js';
+import { solicitudes } from './solicitudes.tablas.js';
 import { saldoVigente } from './saldo-vigente.js';
 
 const banco = alias(bancos, 'banco');
@@ -50,7 +51,7 @@ export class ConsultasCuentasBancariasDrizzle implements ConsultasCuentasBancari
 
   async usoDe(cuentaBancariaId: string): Promise<UsoDeLaCuenta> {
     const bd = transaccionEnCurso();
-    const [conMovimientos, conChequeras, conSecundarias] = await Promise.all([
+    const [conMovimientos, conChequeras, conSecundarias, conSolicitudes] = await Promise.all([
       bd
         .select({ id: movimientos.id })
         .from(movimientos)
@@ -62,12 +63,26 @@ export class ConsultasCuentasBancariasDrizzle implements ConsultasCuentasBancari
         .from(cuentasBancarias)
         .where(eq(cuentasBancarias.tarjetaPrincipalId, cuentaBancariaId))
         .limit(1),
+      this.solicitudesPendientes(cuentaBancariaId),
     ]);
     return {
       movimientos: conMovimientos.length > 0,
       chequeras: conChequeras.length > 0,
       secundarias: conSecundarias.length > 0,
+      solicitudesPendientes: conSolicitudes.length > 0,
     };
+  }
+
+  private solicitudesPendientes(cuentaBancariaId: string) {
+    const deLaCuenta = or(
+      eq(solicitudes.cuentaBancariaId, cuentaBancariaId),
+      eq(solicitudes.cuentaDestinoId, cuentaBancariaId),
+    );
+    return transaccionEnCurso()
+      .select({ id: solicitudes.id })
+      .from(solicitudes)
+      .where(and(eq(solicitudes.estado, 'solicitada'), deLaCuenta))
+      .limit(1);
   }
 
   private consulta() {

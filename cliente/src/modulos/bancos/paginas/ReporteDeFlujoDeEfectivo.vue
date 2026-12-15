@@ -8,6 +8,7 @@ import { usarIntercambio } from '@/modulos/core/composables/intercambio/usar-int
 import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import { formatearFecha, formatearTexto } from '@/modulos/core/utilidades/formato';
 import ControlDeCuadre from '../componentes/flujo-de-efectivo/ControlDeCuadre.vue';
+import EfectoDelTipoDeCambio from '../componentes/flujo-de-efectivo/EfectoDelTipoDeCambio.vue';
 import FiltrosDelFlujo from '../componentes/flujo-de-efectivo/FiltrosDelFlujo.vue';
 import LineasAparteDelFlujo from '../componentes/flujo-de-efectivo/LineasAparteDelFlujo.vue';
 import SeccionDeActividad from '../componentes/flujo-de-efectivo/SeccionDeActividad.vue';
@@ -59,6 +60,7 @@ const exportar = (): Promise<void> => intercambio.exportar(filtroDeLaConsulta(fi
     <template v-else>
       <SeccionDeActividad v-for="actividad in reporte.actividades" :key="actividad.actividad" :actividad="actividad" />
       <LineasAparteDelFlujo v-if="reporte.lineasAparte.length" :lineas="reporte.lineasAparte" />
+      <EfectoDelTipoDeCambio :monto="reporte.efectoDelTipoDeCambio" />
       <ControlDeCuadre :control="reporte.control" />
       <p v-if="reporte.leyenda" class="text-sm text-tierra-600">{{ reporte.leyenda }}</p>
       <p v-if="conTarjetas" class="text-sm text-tierra-600">{{ TEXTOS_DE_TARJETA.flujoSinTarjetas }}</p>

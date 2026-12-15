@@ -82,12 +82,13 @@ export class CrearMovimiento {
     solicitud: SolicitudDeMovimiento,
     pideElConcepto: boolean,
   ): Promise<void> {
-    const { tipo, saldoInicial, origen, desdeSolicitud, fecha, monto, beneficiario } = solicitud;
+    const { tipo, saldoInicial, origen, desdeSolicitud, fecha, monto, beneficiario, cuentaBancariaId } = solicitud;
     if (tipo !== 'debito' || saldoInicial || origen || desdeSolicitud) return;
     await this.dependencias.aprobaciones.exigirQueNoPida(operador, {
       tipo: 'nota_de_debito',
       pideElConcepto,
       cuentaDestinoId: null,
+      cuentaBancariaId,
       fecha,
       monto,
       beneficiario,

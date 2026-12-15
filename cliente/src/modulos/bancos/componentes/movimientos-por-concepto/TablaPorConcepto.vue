@@ -13,6 +13,9 @@ defineEmits<{ alternar: [conceptoId: string] }>();
   <div
     class="overflow-x-auto rounded-2xl bg-white ring-1 ring-tierra-200/70 print:overflow-visible print:shadow-none print:ring-0 dark:bg-tierra-800/60 dark:ring-tierra-700"
   >
+    <p class="px-4 pt-3 text-xs text-tierra-500">
+      Todo va en quetzales: lo de las cuentas en otra moneda entra por su equivalente al tipo con que se registró.
+    </p>
     <table class="w-full min-w-[40rem] text-left text-sm">
       <caption class="sr-only">
         Entradas, salidas y cantidad de movimientos por concepto

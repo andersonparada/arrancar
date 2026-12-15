@@ -18,6 +18,8 @@ import {
 import { REGLAS_PARA_ANULAR } from '../../dominio/reglas-de-baja.js';
 import { AnularPorAviso } from './bajas/anular-por-aviso.js';
 import { RecibirDocumento } from './recibir-documento.js';
+import { enQuetzales } from '../../pruebas/moneda-en-quetzales.js';
+import { TiposDeCambioEnMemoria } from '../../pruebas/dobles-de-moneda.js';
 
 const PROVEEDOR = crypto.randomUUID();
 const operador = operadorDePrueba();
@@ -38,6 +40,7 @@ beforeEach(() => {
     condiciones: new CondicionesEnMemoria(),
     documentosDeCompra: new DocumentosDeCompraEnMemoria(),
     plazo: new PlazoFijo(1),
+    tiposDeCambio: new TiposDeCambioEnMemoria(),
   });
 });
 
@@ -56,6 +59,7 @@ function saldoInicial(cambios: Partial<DocumentoPorPagar> = {}): DocumentoPorPag
     fechaEmision: '2025-12-20',
     totalCentavos: 112000,
     retencionesCentavos: 0,
+    ...enQuetzales(112000, 0),
     saldoAlInicioCentavos: 100000,
     retencionesPorPracticarCentavos: 0,
     referencia: null,
@@ -102,7 +106,7 @@ describe('nota de crédito sobre un saldo inicial', () => {
       vencimiento: null,
     });
     expect(documentos.saldoDe(saldo)).toBe(70000);
-    expect(aplicaciones.datos).toEqual([{ forma: 'automatica', fecha: expect.any(String), referencia: null }]);
+    expect(aplicaciones.datos).toMatchObject([{ forma: 'automatica', referencia: null, tipoDeCambio: '1' }]);
     expect(avisos).toEqual([]);
   });
 

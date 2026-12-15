@@ -14,6 +14,8 @@ export interface FilaExportadaDeCheques {
   cuenta: string | null;
   numeroDeCheque: string | null;
   proveedor: string | null;
+  /** La moneda de los cargos que paga el cheque; `monto` es siempre en quetzales (lo que sale de la cuenta). */
+  monedaDeLosCargos: string | null;
   pago: string | null;
   monto: string | null;
   cobrado: boolean | null;
@@ -27,6 +29,7 @@ const VACIA: FilaExportadaDeCheques = {
   cuenta: null,
   numeroDeCheque: null,
   proveedor: null,
+  monedaDeLosCargos: null,
   pago: null,
   monto: null,
   cobrado: null,
@@ -43,6 +46,7 @@ const filaDeCheque = (cheque: FilaDeChequePosfechadoDto): FilaExportadaDeCheques
   cuenta: cheque.cuenta,
   numeroDeCheque: cheque.numeroDeCheque,
   proveedor: cheque.proveedorNombre,
+  monedaDeLosCargos: cheque.monedaDeLosCargos,
   pago: cheque.numeroDelPago,
   monto: cheque.monto,
   cobrado: cheque.cobrado,
@@ -86,6 +90,7 @@ export const columnasDeChequesPosfechados: Columna[] = [
   texto('cuenta', 'Cuenta'),
   texto('numeroDeCheque', 'Número de cheque'),
   { clave: 'proveedor', titulo: 'Proveedor', requerido: true, tipo: 'texto' },
+  { clave: 'monedaDeLosCargos', titulo: 'Moneda de los cargos', requerido: false, tipo: 'texto' },
   texto('pago', 'Pago'),
   dinero('monto', 'Monto'),
   siNo('cobrado', 'Cobrado'),

@@ -24,6 +24,8 @@ const cheque = (chequeId: string, monto: string, numero = 1): ChequeCaduco => ({
   diasDeAntiguedad: 262,
   beneficiario: 'Proveedor',
   monto,
+  moneda: 'GTQ',
+  montoEnQuetzales: monto,
   mesConciliado: false,
   origen: 'suelto',
   parteDeApertura: null,
@@ -44,8 +46,29 @@ describe('selección de cheques caducos', () => {
   });
 
   it('suma en centavos enteros: 0.10 + 0.20 es exactamente 0.30', () => {
-    expect(totalDeLaSeleccion(cheques, ['a', 'b'])).toEqual({ cantidad: 2, monto: '0.30' });
-    expect(totalDeLaSeleccion(cheques, [])).toEqual({ cantidad: 0, monto: '0.00' });
+    expect(totalDeLaSeleccion(cheques, ['a', 'b'])).toEqual({
+      cantidad: 2,
+      monto: '0.30',
+      porMoneda: [{ moneda: 'GTQ', monto: '0.30' }],
+    });
+    expect(totalDeLaSeleccion(cheques, [])).toEqual({ cantidad: 0, monto: '0.00', porMoneda: [] });
+  });
+
+  it('con monedas distintas suma el equivalente en quetzales y cada moneda por separado', () => {
+    const mezcla = [
+      cheque('q', '100.00'),
+      { ...cheque('d', '50.00'), moneda: 'USD', montoEnQuetzales: '382.25' },
+      { ...cheque('e', '10.00'), moneda: 'EUR', montoEnQuetzales: '85.00' },
+    ];
+    expect(totalDeLaSeleccion(mezcla, ['q', 'd', 'e'])).toEqual({
+      cantidad: 3,
+      monto: '567.25',
+      porMoneda: [
+        { moneda: 'GTQ', monto: '100.00' },
+        { moneda: 'EUR', monto: '10.00' },
+        { moneda: 'USD', monto: '50.00' },
+      ],
+    });
   });
 
   it('marca y desmarca uno sin repetirlo, y todo lo filtrado de una vez', () => {

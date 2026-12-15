@@ -1,0 +1,55 @@
+import type { HojaSimple } from '../../../core/intercambio/aplicacion/puertos/libro-de-excel.js';
+import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
+import type { ReporteDePlanilla, SumasDelReporte } from '../dto/impresion.dto.js';
+
+/** Excel recibe el dinero como número con dos decimales; los centavos son enteros, así que no hay error de suma. */
+const quetzales = (monto: string | undefined): number => aCentavos(monto ?? '0') / 100;
+
+const ENCABEZADOS_FIJOS = ['Recibo', 'Código', 'Trabajador', 'Días pagados'];
+const ENCABEZADOS_DE_TOTALES = ['Devengado', 'Descuentos', 'Neto', 'Aportes patronales', 'Provisiones'];
+
+const totalesDe = (sumas: SumasDelReporte): number[] =>
+  [sumas.devengado, sumas.descuentos, sumas.neto, sumas.aportes, sumas.provisiones].map(quetzales);
+
+function hojaDeLaPlanilla(reporte: ReporteDePlanilla): HojaSimple {
+  const { columnas, filas, totales } = reporte;
+  const conceptos = (sumas: SumasDelReporte) => columnas.map((c) => quetzales(sumas.montos[c.conceptoId]));
+  return {
+    nombre: 'Planilla',
+    encabezados: [...ENCABEZADOS_FIJOS, ...columnas.map((c) => c.nombre), ...ENCABEZADOS_DE_TOTALES],
+    filas: [
+      ...filas.map((fila) => [
+        fila.numero,
+        fila.codigoDelTrabajador,
+        fila.nombreDelTrabajador,
+        fila.diasPagados,
+        ...conceptos(fila),
+        ...totalesDe(fila),
+      ]),
+      ['', '', 'Totales', '', ...conceptos(totales), ...totalesDe(totales)],
+    ],
+  };
+}
+
+function hojaDeLosDatos({ empresa, planilla }: ReporteDePlanilla): HojaSimple {
+  return {
+    nombre: 'Datos',
+    encabezados: ['Dato', 'Valor'],
+    filas: [
+      ['Empresa', empresa.nombre],
+      ['NIT', empresa.nit ?? ''],
+      ['Planilla', `${planilla.numero}-${planilla.anio}`],
+      ['Grupo de pago', planilla.grupo],
+      ['Desde', planilla.desde],
+      ['Hasta', planilla.hasta],
+      ['Fecha de pago', planilla.fechaDePago],
+      ['Estado', planilla.estado],
+    ],
+  };
+}
+
+/** Las hojas del Excel del reporte. */
+export const hojasDelReporte = (reporte: ReporteDePlanilla): HojaSimple[] => [
+  hojaDeLaPlanilla(reporte),
+  hojaDeLosDatos(reporte),
+];

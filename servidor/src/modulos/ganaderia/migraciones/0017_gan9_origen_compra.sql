@@ -1,2 +1,0 @@
-ALTER TABLE "ganaderia"."animales" DROP CONSTRAINT "animales_origen_valido";--> statement-breakpoint
-ALTER TABLE "ganaderia"."animales" ADD CONSTRAINT "animales_origen_valido" CHECK ("ganaderia"."animales"."origen" in ('inventario_inicial', 'nacimiento', 'compra', 'otra', 'recibido_de_tercero'));

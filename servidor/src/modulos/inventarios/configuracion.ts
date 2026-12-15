@@ -66,6 +66,24 @@ export const configuracionDeInventarios: DefinicionConfiguracion[] = [
     publica: false,
   }),
   definirConfiguracion({
+    clave: 'inventarios.salidas.exigir_uso_de_la_obra',
+    descripcion:
+      'En una salida a obra de un activo fijo, obliga a decir si es material de obra o mercadería para uso propio (U-6). Apagada, se toma como material de obra.',
+    esquema: z.boolean(),
+    predeterminado: true,
+    niveles: ['empresa', 'instalacion'],
+    publica: true,
+  }),
+  definirConfiguracion({
+    clave: 'inventarios.salidas.avisar_entradas_sin_documento',
+    descripcion:
+      'En una salida a obra, avisa (sin bloquear) si algún artículo tiene entradas sin documento de compra en el mes, porque su costo en la obra no tiene factura (U-6).',
+    esquema: z.boolean(),
+    predeterminado: true,
+    niveles: ['empresa', 'instalacion'],
+    publica: false,
+  }),
+  definirConfiguracion({
     clave: 'inventarios.codigos.prefijo',
     descripcion: 'Prefijo del código que se propone al registrar un artículo (el correlativo sigue después).',
     esquema: z.string().trim().max(10),

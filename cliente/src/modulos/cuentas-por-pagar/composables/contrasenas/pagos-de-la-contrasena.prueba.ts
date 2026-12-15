@@ -16,6 +16,7 @@ const cargo = (id: string, cambios: Partial<CargoDeContrasena> = {}): CargoDeCon
   tipo: 'factura',
   serie: 'A',
   numero: id,
+  moneda: 'GTQ',
   origen: 'libro_de_compras',
   fechaEmision: '2026-10-01',
   vencimiento: null,
@@ -103,6 +104,7 @@ describe('cargos con pagos', () => {
 describe('sección Pagos de la ficha', () => {
   it('lista cada pago con su forma, fecha, lo que entregó y sus marcas', () => {
     const filas = filasDePagosDeLaContrasena({
+      moneda: 'GTQ',
       pagos: [
         {
           pagoId: 'p1',
@@ -135,7 +137,7 @@ describe('sección Pagos de la ficha', () => {
   });
 
   it('sin pagos queda vacío', () => {
-    expect(filasDePagosDeLaContrasena({ pagos: [] })).toEqual([]);
+    expect(filasDePagosDeLaContrasena({ moneda: 'GTQ', pagos: [] })).toEqual([]);
   });
 });
 

@@ -1,11 +1,12 @@
 import { deCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { porcentajeDelTramo, tramoDeAntiguedad, type TramoDeAntiguedad } from '../../dominio/saldo-al-corte.js';
 import { cifrasEnCero, sumarCifras, type CifrasDeSaldo, type SaldoDeNit } from '../../dominio/saldos-por-nit.js';
-import type { FilaDeDocumentoAlCorte, TotalesDeDocumentosAlCorte } from '../puertos/puertos-de-saldos-al-corte.js';
+import type { FilaDeDocumentoAlCorte, TotalesDeDocumentosEnMoneda } from '../puertos/puertos-de-saldos-al-corte.js';
 import type {
   CifrasDeSaldoDto,
   FilaDeDocumentoAlCorteDto,
   FilaDeSaldoDto,
+  SinEquivalente,
   TotalesDeDocumentosAlCorteDto,
   TotalesDeSaldosDto,
   TramosDto,
@@ -45,6 +46,8 @@ export function filaDeSaldoDto(grupo: SaldoDeNit, esDeudor: boolean): FilaDeSald
     nit: grupo.nit,
     nombre: grupo.nombre,
     proveedorId: grupo.proveedorId,
+    tipoDeCambio: null,
+    equivalenteEnQuetzales: null,
     ...cifrasDto(grupo, esDeudor),
   };
   if (grupo.fichas.length <= 1) return fila;
@@ -86,6 +89,7 @@ function datosDelDocumentoDto(fila: FilaDeDocumentoAlCorte, corte: string) {
     proveedorNit: fila.proveedorNit,
     tipo: fila.tipo,
     origen: fila.origen,
+    moneda: fila.moneda,
     serie: fila.serie,
     numero: fila.numero,
     fechaEmision: fila.fechaEmision,
@@ -117,11 +121,14 @@ function montosDelDocumentoDto(fila: FilaDeDocumentoAlCorte) {
 }
 
 /** Una fila de R2 para la API, con su tramo por «Vence» al corte. */
-export function filaDeDocumentoDto(fila: FilaDeDocumentoAlCorte, corte: string): FilaDeDocumentoAlCorteDto {
+export function filaDeDocumentoDto(
+  fila: FilaDeDocumentoAlCorte,
+  corte: string,
+): SinEquivalente<FilaDeDocumentoAlCorteDto> {
   return { ...datosDelDocumentoDto(fila, corte), ...montosDelDocumentoDto(fila) };
 }
 
-export function totalesDeDocumentosDto(totales: TotalesDeDocumentosAlCorte): TotalesDeDocumentosAlCorteDto {
+export function totalesDeDocumentosDto(totales: TotalesDeDocumentosEnMoneda): TotalesDeDocumentosAlCorteDto {
   return {
     total: deCentavos(totales.totalCentavos),
     retenciones: deCentavos(totales.retencionesCentavos),

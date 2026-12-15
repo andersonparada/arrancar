@@ -13,6 +13,8 @@ defineProps<{
   disponibles: DocumentosDisponibles;
   cargando: boolean;
   impresa: boolean;
+  /** La moneda de la contraseña: solo entran documentos en ella. */
+  moneda?: string;
   error?: string;
   enviando: boolean;
 }>();
@@ -45,6 +47,7 @@ const cuantos = computed(() => edicion.value.cargos.length + edicion.value.notas
         hay-proveedor
         :cargos-marcados="edicion.cargos"
         :notas-marcadas="edicion.notas"
+        :moneda="moneda"
         :error="error"
         @alternar-cargo="emit('alternarCargo', $event)"
         @alternar-nota="emit('alternarNota', $event)"

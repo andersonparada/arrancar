@@ -52,6 +52,7 @@ function porVencimiento(a: FilaDeDocumento, b: FilaDeDocumento): number {
 /** Qué documento es el cargo: su identificación y sus fechas. */
 const identificacionDelCargo = (documento: DocumentoPorPagar) => ({
   documentoId: documento.id,
+  moneda: documento.moneda,
   tipo: documento.tipo,
   serie: documento.serie,
   numero: documento.numero,
@@ -80,7 +81,7 @@ export function dtoDeCargoDeContrasena(
     comprometido: deCentavos(comprometidoCentavos),
     comprometidoHasta: posfechadosDe(fila.pagosVigentes, hoy).comprometidoHasta,
     retencionesPorPracticar: textoONulo(documento.retencionesPorPracticarCentavos),
-    sobreUmbralDeBancarizacion: superaElUmbralDeBancarizacion(documento.totalCentavos, umbralCentavos),
+    sobreUmbralDeBancarizacion: superaElUmbralDeBancarizacion(documento.totalEnQuetzalesCentavos, umbralCentavos),
   };
 }
 
@@ -88,6 +89,7 @@ function dtoDeNota(fila: FilaDeDocumento, aplicadoCentavos: number): NotaDeContr
   const { documento } = fila;
   return {
     documentoId: documento.id,
+    moneda: documento.moneda,
     serie: documento.serie,
     numero: documento.numero,
     fechaEmision: documento.fechaEmision,
@@ -131,6 +133,7 @@ const datosDe = (c: ContrasenaGuardada) => ({
   proveedorNit: c.proveedorNit,
   observaciones: c.observaciones,
   estado: c.estado,
+  moneda: c.moneda,
   impresa: c.impresaEn !== null,
   impresaEn: c.impresaEn,
   anulacion: c.anulacion,
@@ -174,6 +177,7 @@ export function dtoResumenDeContrasena(
     fecha: contrasena.fecha,
     fechaDePago: contrasena.fechaDePago,
     proveedorNombre: contrasena.proveedorNombre,
+    moneda: contrasena.moneda,
     documentos: documentos.length,
     saldo: deCentavos(saldoCentavos),
     disponible: deCentavos(disponibleCentavos),
@@ -187,6 +191,7 @@ function dtoDeNotaDisponible(fila: FilaDeDocumento): NotaDisponibleDto {
   const { documento } = fila;
   return {
     documentoId: documento.id,
+    moneda: documento.moneda,
     serie: documento.serie,
     numero: documento.numero,
     fechaEmision: documento.fechaEmision,

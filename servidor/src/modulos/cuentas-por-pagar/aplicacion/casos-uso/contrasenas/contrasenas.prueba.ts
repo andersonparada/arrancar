@@ -19,6 +19,7 @@ import { AplicacionesEnMemoria, DocumentosEnMemoria } from '../../../pruebas/dob
 import { CrearContrasena } from './crear-contrasena.js';
 import { ListarContrasenas } from './listar-contrasenas.js';
 import { ObtenerContrasena } from './obtener-contrasena.js';
+import { TiposDeCambioEnMemoria } from '../../../pruebas/dobles-de-moneda.js';
 
 const operador = operadorDePrueba();
 let documentos: DocumentosEnMemoria;
@@ -50,6 +51,7 @@ beforeEach(() => {
     correlativos: new CorrelativosEnMemoria(),
     cargaInicial: new CargaInicialFija(),
     fechasDeEntrada: fechas,
+    tiposDeCambio: new TiposDeCambioEnMemoria(),
   });
   obtener = new ObtenerContrasena(comunes);
   listar = new ListarContrasenas(comunes);

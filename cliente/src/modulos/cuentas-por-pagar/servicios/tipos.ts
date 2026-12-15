@@ -1,8 +1,11 @@
 import type { AjusteDelDocumento, AplicacionDelDocumento } from './tipos-de-notas';
 import type { EstadoDePago, EstadoDeUnPago, FormaDePago } from './tipos-de-pagos';
 import type { ReintegroDelDocumento } from './tipos-de-reintegros';
+import type { SaldoDelProveedorEnMoneda } from './tipos-de-saldos-por-moneda';
 
 export type * from './tipos-de-notas';
+export type * from './tipos-de-saldos-por-moneda';
+export type * from './tipos-de-proveedores-para-filtro';
 
 export type TipoDeDocumento =
   | 'factura'
@@ -86,6 +89,10 @@ export interface DocumentoPorPagar extends AccionesDelDocumento {
   /** La nota corrige una factura del sistema anterior: su saldo inicial (con `documentoAfectadoId`) o ninguno. */
   facturaDelSistemaAnterior: boolean;
   tieneActivoFijo: boolean;
+  /** La moneda de los montos, quetzales por unidad de ella y el total fiscal en quetzales (`GTQ` y `"1"` en quetzales). */
+  moneda: string;
+  tipoDeCambio: string;
+  totalEnQuetzales: string;
   total: string;
   retenciones: string;
   neto: string;
@@ -190,6 +197,7 @@ export interface FacturaAnteriorDeLaNota {
 
 export interface SaldoDeudor {
   id: string;
+  moneda: string;
   documentoId: string;
   serie: string | null;
   numero: string;
@@ -230,6 +238,8 @@ export interface SaldoDelProveedor {
   chequesDeAperturaSinLigar: ChequesDeAperturaSinLigar;
   saldosDeudores: string;
   notasConSaldoLibre: SaldoDeudor[];
+  /** Lo mismo por cada moneda extranjera en que el proveedor tiene documentos; nunca se suma una moneda con otra. */
+  porMoneda: SaldoDelProveedorEnMoneda[];
 }
 
 /** Los filtros que acepta la lista; lo que falta no filtra. */
@@ -264,11 +274,4 @@ export interface DocumentoAnulado extends DocumentoPorPagar {
 export interface DatosDeAnulacion {
   causa: CausaDeAnulacion;
   motivo: string;
-}
-
-/** Un proveedor para el filtro de la lista. */
-export interface ProveedorParaFiltro {
-  id: string;
-  nombre: string;
-  activo: boolean;
 }

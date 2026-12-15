@@ -68,6 +68,7 @@ const columnasDeTotales = {
   grupoDeFlujo: conceptos.grupoDeFlujo,
   entradas,
   salidas,
+  deRetiroDeEfectivo: sql<boolean>`coalesce(bool_or(coalesce(${original.esRetiroDeEfectivo}, ${movimientos.esRetiroDeEfectivo})), false)`,
   cantidad: cuentaDe(esOriginal),
   cantidadDeInversos: cuentaDe(esInverso),
 };

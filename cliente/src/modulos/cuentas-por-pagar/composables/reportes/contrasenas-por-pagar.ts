@@ -2,7 +2,7 @@ import type { Consulta } from '@/modulos/core/servicios/cliente-http';
 import { formatearFecha, formatearMonto } from '@/modulos/core/utilidades/formato';
 import type { ReporteDeContrasenasPorPagar } from '../../servicios/tipos-de-reportes-de-proveedor';
 import { esFechaCompleta, sumarDias } from './fechas-de-reportes';
-import type { TotalDelReporte } from './resumen-de-reportes';
+import { totalEnMoneda, type TotalDelReporte } from './resumen-de-reportes';
 
 export interface FiltrosDeContrasenasPorPagar {
   /** Hasta qué pago prometido se busca; por omisión, ayer. */
@@ -33,12 +33,18 @@ export function textoDeAtraso(dias: number): string {
 }
 
 /** Las cifras de arriba de R5. */
-export function totalesDeContrasenas({ totales }: ReporteDeContrasenasPorPagar): TotalDelReporte[] {
+export function totalesDeContrasenas({ totales, extranjeras }: ReporteDeContrasenasPorPagar): TotalDelReporte[] {
+  const enMonedas = (extranjeras ?? []).flatMap((m) => [
+    totalEnMoneda('Saldo por pagar', m.moneda, { monto: m.saldo, equivalente: m.saldoEnQuetzales }),
+    { etiqueta: `Autorizado en ${m.moneda}`, valor: formatearMonto(m.autorizado, m.moneda) },
+    { etiqueta: `Sin autorizar en ${m.moneda}`, valor: formatearMonto(m.sinAutorizar, m.moneda) },
+  ]);
   return [
     { etiqueta: 'Saldo por pagar', valor: formatearMonto(totales.saldo), destacado: true },
     { etiqueta: totales.cantidad === 1 ? 'Contraseña' : 'Contraseñas', valor: String(totales.cantidad) },
     { etiqueta: 'Autorizado', valor: formatearMonto(totales.autorizado) },
     { etiqueta: 'Sin autorizar', valor: formatearMonto(totales.sinAutorizar) },
+    ...enMonedas,
   ];
 }
 

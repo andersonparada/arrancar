@@ -6,6 +6,7 @@ import {
   type DecisionDeAprobacion,
   type TipoDeAprobacion,
 } from '../dominio/aprobaciones/evaluador-de-aprobacion.js';
+import type { ConversionDeMoneda } from './conversion-de-moneda.js';
 import { RequiereAprobacion } from './errores-de-aprobaciones.js';
 import type { ConsultasDeAcumulado } from './puertos/consultas-de-acumulado.js';
 import type { PoliticaDeAprobaciones } from './puertos/politica-de-aprobaciones.js';
@@ -16,7 +17,12 @@ export interface PagoARevisar {
   /** Solo cuenta en una nota de débito: si su concepto pide aprobación. */
   pideElConcepto: boolean;
   fecha: string;
+  /** En la moneda de la cuenta. */
   monto: string;
+  /** La cuenta de la que sale: con ella el monto se lleva a quetzales al tipo de la fecha (el umbral es en quetzales). */
+  cuentaBancariaId?: string;
+  /** Si el que llama ya conoce el equivalente (una orden de otro módulo), se usa tal cual. */
+  montoEnQuetzales?: string;
   /** Del cheque y de la nota; en la transferencia, nulo. Una nota puede venir sin él. */
   beneficiario: string | null;
   /** Solo la transferencia: su «beneficiario» es la cuenta destino. */
@@ -28,6 +34,8 @@ export interface PagoARevisar {
 interface Dependencias {
   politica: PoliticaDeAprobaciones;
   acumulado: ConsultasDeAcumulado;
+  /** Sin ella el monto se toma como quetzales. */
+  conversion?: Pick<ConversionDeMoneda, 'delMovimiento'>;
 }
 
 /**
@@ -40,8 +48,8 @@ export class PuertaDeAprobacion {
   /** Cuántos aprobadores pide el pago; `aprobadores` 0 si no pasa por aprobación. */
   async evaluar(operador: Operador, pago: PagoARevisar): Promise<DecisionDeAprobacion> {
     const evaluador = new EvaluadorDeAprobacion(await this.dependencias.politica.reglas(operador));
-    const montoCentavos = aCentavos(pago.monto);
-    if (!evaluador.podriaPedirla(pago)) return sinAprobacion(montoCentavos);
+    if (!evaluador.podriaPedirla(pago)) return sinAprobacion(aCentavos(pago.monto));
+    const montoCentavos = aCentavos(await this.equivalenteEnQuetzales(pago));
     const previoCentavos = await this.previo(evaluador, pago);
     return evaluador.decidir({ montoCentavos, previoCentavos });
   }
@@ -51,6 +59,16 @@ export class PuertaDeAprobacion {
     const { aprobadores, nivel, acumuladoCentavos } = await this.evaluar(operador, pago);
     if (aprobadores === 0 || nivel === null) return;
     throw new RequiereAprobacion({ aprobadores, nivel, acumulado: deCentavos(acumuladoCentavos) });
+  }
+
+  /** El umbral es uno solo, en quetzales: lo que está en otra moneda se compara por su equivalente al tipo de su fecha. */
+  private async equivalenteEnQuetzales(pago: PagoARevisar): Promise<string> {
+    if (pago.montoEnQuetzales !== undefined) return pago.montoEnQuetzales;
+    const { conversion } = this.dependencias;
+    if (!conversion || !pago.cuentaBancariaId) return pago.monto;
+    const { cuentaBancariaId, fecha, monto } = pago;
+    const resuelta = await conversion.delMovimiento({ cuentaBancariaId, fecha, monto, confirmarTipoAnterior: true });
+    return resuelta.montoEnQuetzales;
   }
 
   private async previo(evaluador: EvaluadorDeAprobacion, pago: PagoARevisar): Promise<number> {

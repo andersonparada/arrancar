@@ -1,4 +1,5 @@
 import { formatearMonto } from '@/modulos/core/utilidades/formato';
+import { MONEDA_BASE } from '@/modulos/core/utilidades/opciones-de-moneda';
 import { aCentavos, deCentavos } from '../comunes/centavos';
 import { normalizarMonto } from './comparacion-de-saldo';
 
@@ -26,9 +27,9 @@ export function saldoSegunElEmisor(monto: string | null, esTarjeta: boolean): st
  * Lo que dice la pantalla de una tarjeta cuando el emisor y el cálculo no coinciden. `diferencia` es calculado menos
  * transcrito, ambos con signo de libros: si es positiva, el emisor dice que se debe más.
  */
-export function textoDeDiferenciaDeTarjeta(diferencia: string): string {
+export function textoDeDiferenciaDeTarjeta(diferencia: string, moneda = MONEDA_BASE): string {
   const centavos = aCentavos(diferencia);
-  const monto = formatearMonto(deCentavos(Math.abs(centavos)));
+  const monto = formatearMonto(deCentavos(Math.abs(centavos)), moneda);
   const lado = centavos > 0 ? 'más' : 'menos';
   return `Difiere en ${monto}: el emisor dice que se debe ${monto} ${lado} que el saldo calculado. Revise las marcas de documentos y cuotas, o registre el interés, la comisión o el cargo que falte como nota de débito.`;
 }

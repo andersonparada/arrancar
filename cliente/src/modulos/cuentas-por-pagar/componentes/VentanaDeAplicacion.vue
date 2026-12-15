@@ -3,6 +3,7 @@ import { computed } from 'vue';
 import { Info, ShieldAlert } from 'lucide-vue-next';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
+import TipoDeCambioDeLaOperacion from '@/modulos/core/componentes/TipoDeCambioDeLaOperacion.vue';
 import VentanaModal from '@/modulos/core/componentes/VentanaModal.vue';
 import { formatearFecha, formatearMonto } from '@/modulos/core/utilidades/formato';
 import {
@@ -53,7 +54,7 @@ function repartirDeNuevo(): void {
       </p>
       <div class="flex flex-wrap items-center justify-between gap-2 text-sm">
         <span>
-          Saldo a favor de la nota: <strong>{{ formatearMonto(edicion.saldoLibre) }}</strong>
+          Saldo a favor de la nota: <strong>{{ formatearMonto(edicion.saldoLibre, edicion.moneda) }}</strong>
         </span>
         <BotonBase v-if="edicion.cargos.length" variante="secundario" @click="repartirDeNuevo">
           Repartir de nuevo
@@ -68,6 +69,7 @@ function repartirDeNuevo(): void {
           <FilaDeCargoParaAplicar
             v-model="edicion.montos[cargo.id]"
             :cargo="cargo"
+            :moneda="edicion.moneda"
             :maximo="montoMaximoDelCargo(edicion, cargo)"
             :error="errores[`monto-${cargo.id}`]"
           />
@@ -93,6 +95,13 @@ function repartirDeNuevo(): void {
         <ShieldAlert class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
         <span>{{ avisoDeBancarizacion(formatearMonto(edicion.umbral)) }}</span>
       </p>
+
+      <TipoDeCambioDeLaOperacion
+        v-if="edicion.moneda !== 'GTQ'"
+        v-model:confirmar-tipo-anterior="edicion.confirmarTipoAnterior"
+        :moneda="edicion.moneda"
+        :fecha="edicion.fecha"
+      />
 
       <div class="grid gap-4 sm:grid-cols-2">
         <CampoTexto

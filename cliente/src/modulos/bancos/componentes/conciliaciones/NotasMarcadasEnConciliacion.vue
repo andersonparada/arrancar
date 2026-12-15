@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { usarMonedaDeLaCuenta } from '../../composables/comunes/moneda-inyectada';
 import { toRef } from 'vue';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import TarjetaBase from '@/modulos/core/componentes/TarjetaBase.vue';
@@ -14,6 +15,9 @@ import VentanaDeDesmarcar from '../notas/VentanaDeDesmarcar.vue';
  */
 const props = defineProps<{ conciliacion: Conciliacion }>();
 const { notas, disponible, desmarcado } = usarNotasMarcadas(toRef(() => props.conciliacion));
+
+/** La moneda de la cuenta de la pantalla: todos los montos van en ella. */
+const moneda = usarMonedaDeLaCuenta();
 </script>
 
 <template>
@@ -24,7 +28,7 @@ const { notas, disponible, desmarcado } = usarNotasMarcadas(toRef(() => props.co
       <li v-for="nota in notas" :key="nota.id" class="flex flex-wrap items-center gap-x-3 gap-y-1 py-2">
         <span class="w-24 shrink-0 text-tierra-500">{{ formatearFecha(nota.fecha) }}</span>
         <span class="min-w-0 flex-1 break-words">{{ nota.referencia ?? nota.beneficiario ?? 'Nota de débito' }}</span>
-        <span class="font-medium">{{ formatearMonto(nota.monto) }}</span>
+        <span class="font-medium">{{ formatearMonto(nota.monto, moneda) }}</span>
         <BotonBase variante="fantasma" pequeno @click="desmarcado.abrir(nota)">Desmarcar</BotonBase>
       </li>
     </ul>

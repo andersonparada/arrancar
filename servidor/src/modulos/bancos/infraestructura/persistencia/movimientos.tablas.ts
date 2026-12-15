@@ -62,6 +62,7 @@ const restriccionesDeIntereses = (t: {
   monto: AnyPgColumn;
   interesBruto: AnyPgColumn;
   isrRetenido: AnyPgColumn;
+  isrConstanciaEnQuetzales: AnyPgColumn;
 }) => [
   index('movimientos_intereses_idx')
     .on(t.empresaId, t.fecha)
@@ -71,6 +72,10 @@ const restriccionesDeIntereses = (t: {
     sql`(${t.interesBruto} is null and ${t.isrRetenido} is null)
         or (${t.interesBruto} is not null and ${t.isrRetenido} is not null and ${t.tipo} = 'credito'
           and ${t.isrRetenido} >= 0 and ${t.interesBruto} = ${t.monto} + ${t.isrRetenido})`,
+  ),
+  check(
+    'movimientos_isr_de_la_constancia_valido',
+    sql`${t.isrConstanciaEnQuetzales} is null or (${t.interesBruto} is not null and ${t.isrConstanciaEnQuetzales} >= 0)`,
   ),
 ];
 
@@ -120,6 +125,8 @@ export const movimientos = esquemaBancos.table(
      */
     moduloDeOrigen: text(),
     documentoDeOrigenId: uuid(),
+    /** Es el retiro de efectivo del módulo de origen: el flujo avisa que sus pagos salen en la fecha del retiro. */
+    esRetiroDeEfectivo: boolean().default(false).notNull(),
     /**
      * Intereses acreditados (H8): el interés bruto y el ISR que el banco retuvo; el `monto` es el neto (bruto - ISR).
      * Los dos juntos o ninguno, solo en notas de crédito. El inverso (un débito) no los copia: sale del reporte
@@ -127,6 +134,8 @@ export const movimientos = esquemaBancos.table(
      */
     interesBruto: numeric({ precision: 14, scale: 2 }),
     isrRetenido: numeric({ precision: 14, scale: 2 }),
+    /** U-8: el ISR en quetzales de la constancia del banco (solo cuentas en moneda extranjera). */
+    isrConstanciaEnQuetzales: numeric({ precision: 14, scale: 2 }),
     /** «PARA ABONO EN CUENTA» (C. Com. art. 521): condición del pago que eligió quien emitió el cheque; viaja con el movimiento. */
     paraAbonoEnCuenta: boolean().default(false).notNull(),
     /** Anulación a la antigua: solo la usan los cheques en un mes abierto (sin inverso, fuera del saldo). */

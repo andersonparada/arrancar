@@ -45,7 +45,9 @@ const columnas = computed(() => (interna.value ? 7 : 4));
         <tr class="bg-tierra-50 font-medium dark:bg-tierra-800">
           <td class="px-3 py-2 whitespace-nowrap">{{ formatearFecha(estado.desde) }}</td>
           <th scope="row" class="px-3 py-2 text-left font-medium" :colspan="columnas - 1">Saldo anterior</th>
-          <td class="px-3 py-2 text-right tabular-nums">{{ formatearMonto(estado.totales.saldoAnterior) }}</td>
+          <td class="px-3 py-2 text-right tabular-nums">
+            {{ formatearMonto(estado.totales.saldoAnterior, estado.moneda) }}
+          </td>
         </tr>
         <tr
           v-for="(linea, i) in estado.lineas"
@@ -63,25 +65,27 @@ const columnas = computed(() => (interna.value ? 7 : 4));
               {{ textoDeLinea(linea) }}
             </RouterLink>
             <template v-else>{{ textoDeLinea(linea) }}</template>
-            <span v-if="notaDeAnteriores(linea)" class="block text-xs text-tierra-500 no-underline">
-              {{ notaDeAnteriores(linea) }}
+            <span v-if="notaDeAnteriores(linea, estado.moneda)" class="block text-xs text-tierra-500 no-underline">
+              {{ notaDeAnteriores(linea, estado.moneda) }}
             </span>
           </th>
           <template v-if="interna">
-            <td class="px-3 py-2 text-right tabular-nums">{{ montoOVacio(linea.total) }}</td>
-            <td class="px-3 py-2 text-right tabular-nums">{{ montoOVacio(linea.retenciones) }}</td>
+            <td class="px-3 py-2 text-right tabular-nums">{{ montoOVacio(linea.total, estado.moneda) }}</td>
+            <td class="px-3 py-2 text-right tabular-nums">{{ montoOVacio(linea.retenciones, estado.moneda) }}</td>
           </template>
-          <td class="px-3 py-2 text-right tabular-nums">{{ montoOVacio(linea.cargo) }}</td>
-          <td class="px-3 py-2 text-right tabular-nums">{{ montoOVacio(linea.abono) }}</td>
-          <td class="px-3 py-2 text-right font-medium tabular-nums">{{ montoOVacio(linea.saldo) }}</td>
+          <td class="px-3 py-2 text-right tabular-nums">{{ montoOVacio(linea.cargo, estado.moneda) }}</td>
+          <td class="px-3 py-2 text-right tabular-nums">{{ montoOVacio(linea.abono, estado.moneda) }}</td>
+          <td class="px-3 py-2 text-right font-medium tabular-nums">{{ montoOVacio(linea.saldo, estado.moneda) }}</td>
         </tr>
       </tbody>
       <tfoot class="border-t-2 border-tierra-200 font-semibold dark:border-tierra-600">
         <tr>
           <th scope="row" class="px-3 py-2 text-left" :colspan="columnas - 3">Totales del período</th>
-          <td class="px-3 py-2 text-right tabular-nums">{{ formatearMonto(estado.totales.cargos) }}</td>
-          <td class="px-3 py-2 text-right tabular-nums">{{ formatearMonto(estado.totales.abonos) }}</td>
-          <td class="px-3 py-2 text-right tabular-nums">{{ formatearMonto(estado.totales.saldoFinal) }}</td>
+          <td class="px-3 py-2 text-right tabular-nums">{{ formatearMonto(estado.totales.cargos, estado.moneda) }}</td>
+          <td class="px-3 py-2 text-right tabular-nums">{{ formatearMonto(estado.totales.abonos, estado.moneda) }}</td>
+          <td class="px-3 py-2 text-right tabular-nums">
+            {{ formatearMonto(estado.totales.saldoFinal, estado.moneda) }}
+          </td>
         </tr>
       </tfoot>
     </table>

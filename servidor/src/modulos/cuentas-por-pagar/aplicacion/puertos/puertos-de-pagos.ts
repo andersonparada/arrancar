@@ -4,11 +4,15 @@ import type {
   AvisoDeBancos,
   LineaDeConcepto,
   MediosDePago,
+  MonedaDeLaOrden,
+  MonedaDelMovimiento,
   OrigenDeMovimientoContrato,
 } from '../../../core/contratos/bancos.contratos.js';
+import type { ConversionDelPago } from '../../dominio/moneda-del-pago.js';
 import type { AnulacionEnBancos } from '../../dominio/anulacion-de-pagos.js';
 import type { EfectoFiscal } from '../../dominio/bancarizacion-de-pagos.js';
 import type { PagoConLineas } from '../../dominio/pago-con-lineas.js';
+import type { ComparadoEn } from '../../dominio/tope-de-diferencia.js';
 import type { FormaDePago } from '../../dominio/pagos.js';
 import type { RetencionDelLibro } from '../../dominio/avisos-de-pagos.js';
 import type { LigadoAUnaNota } from './puertos-de-notas-para-ligar.js';
@@ -27,6 +31,8 @@ export interface ChequeAEmitir {
   conceptos: LineaDeConcepto[];
   referencia?: string;
   observaciones?: string;
+  /** El monto va en la moneda de la cuenta; aquí, la que se espera de ella y lo acordado si se cruza. */
+  moneda?: MonedaDeLaOrden;
 }
 
 /** Lo que Bancos necesita para registrar la nota de débito de un pago. */
@@ -39,6 +45,8 @@ export interface NotaDeDebitoARegistrar {
   conceptos: LineaDeConcepto[];
   referencia?: string;
   observaciones?: string;
+  /** El monto va en la moneda de la cuenta; aquí, la que se espera de ella y lo acordado si se cruza. */
+  moneda?: MonedaDeLaOrden;
 }
 
 /** Lo que Bancos necesita para registrar la nota de crédito de un depósito (el sobrante de un retiro). */
@@ -51,6 +59,8 @@ export interface MovimientoCreado {
   /** El número del cheque o el de la nota. */
   numero: number;
   avisos: AvisoDeBancos[];
+  /** La moneda con que quedó el movimiento; ausente en lo que ya existía (cheque de apertura, nota ligada en quetzales). */
+  moneda?: MonedaDelMovimiento;
 }
 
 /** Lo que Bancos necesita para decir si el pago pide aprobación. */
@@ -59,6 +69,8 @@ export interface PagoPorEvaluar {
   cuentaBancariaId?: string;
   beneficiario: string;
   montoCentavos: number;
+  /** Lo que vale el monto en quetzales: el umbral de aprobación de Bancos es en quetzales. */
+  montoEnQuetzalesCentavos?: number;
   fecha: string;
   excluirMovimientoId?: string;
 }
@@ -129,38 +141,7 @@ export interface DesgloseDelMovimiento {
   conceptos: LineaDeConcepto[];
 }
 
-/** Lo que se lee de Bancos (infraestructura, sin orden) de un movimiento de un pago. */
-export interface MovimientosDePagos {
-  /** Deja bloqueado el movimiento de Bancos (solo lectura para bloquear): se bloquea antes que el retiro. */
-  bloquear(movimientoId: string): Promise<void>;
-  /** Si el movimiento ya está conciliado (el banco lo pagó); `false` si no existe. */
-  estaConciliado(movimientoId: string): Promise<boolean>;
-  /** La fecha de un movimiento, p. ej. la del inverso con que Bancos anuló el cheque; `null` si no existe. */
-  fechaDe(movimientoId: string): Promise<string | null>;
-  /** Cuenta, número del cheque o de la nota y beneficiario de cada movimiento, para mostrar el pago. */
-  datosDe(movimientoId: string): Promise<DatosDelMovimiento | null>;
-  /** Lo que la ficha del pago muestra de su cheque o nota: cuenta, tipo, número, fecha y si está conciliado o anulado. */
-  fichaDe(movimientoId: string): Promise<FichaDelMovimiento | null>;
-}
-
-export interface FichaDelMovimiento {
-  cuentaBancariaId: string;
-  cuentaBancariaNombre: string;
-  tipo: 'cheque' | 'nota_de_debito' | 'nota_de_credito';
-  /** El número del cheque o el de la nota. */
-  numero: number;
-  fecha: string;
-  conciliado: boolean;
-  /** Anulado o revertido en Bancos. */
-  anulado: boolean;
-}
-
-export interface DatosDelMovimiento {
-  cuentaBancariaId: string;
-  /** El número del cheque o el de la nota. */
-  numero: number;
-  beneficiario: string | null;
-}
+export type { DatosDelMovimiento, FichaDelMovimiento, MovimientosDePagos } from './puertos-de-movimientos-de-pagos.js';
 
 /** Cómo se anula un pago guardado. */
 export interface AnulacionDePago {
@@ -174,7 +155,13 @@ export interface AnulacionDePago {
 export interface LineaDePagoNueva {
   cargoId: string;
   contrasenaId: string;
+  /** En la moneda del cargo. */
   montoCentavos: number;
+  /** La moneda del cargo. */
+  moneda: string;
+  /** Lo que sale de la cuenta por este cargo, en la moneda del pago. */
+  montoPagadoCentavos: number;
+  montoEnQuetzalesCentavos: number;
   retencionDescontadaCentavos: number;
 }
 
@@ -187,6 +174,8 @@ export interface PagoNuevo {
   forma: FormaDePago;
   /** `AAAA-MM-DD`. */
   fecha: string;
+  /** Las monedas del pago, el tipo y el equivalente en quetzales; `monto` es la suma de las líneas, en la moneda de los cargos. */
+  conversion: ConversionDelPago;
   /** Nulo en la cuenta de apertura y en efectivo (el movimiento es del retiro). */
   movimientoId: string | null;
   /** El recibo del proveedor (nota ligada) o el comprobante del sistema anterior (apertura); en cheque y nota de débito va a Bancos. */
@@ -229,6 +218,7 @@ export interface PagoDelMes {
   numero: number;
   anioDeNumero: number;
   forma: 'cheque' | 'nota_de_debito' | 'nota_ligada' | 'efectivo' | 'cheque_de_apertura' | 'tarjeta';
+  /** En quetzales: el equivalente de lo liquidado, para compararlo con el umbral de bancarización. */
   montoCentavos: number;
   /** Los cargos que cubre (solo se llena en efectivo, para saber qué respalda). */
   cargoIds: string[];
@@ -257,6 +247,8 @@ export interface ProveedorPorPagar {
   porPagarCentavos: number;
   disponibleCentavos: number;
   contrasenas: number;
+  /** Las monedas de sus cargos por pagar, por código. `porPagarCentavos` y `disponibleCentavos` son solo los de quetzales. */
+  monedas: string[];
 }
 
 export interface ProveedoresPorPagar {
@@ -290,4 +282,6 @@ export interface DatosFiscalesDeLaEmpresa {
 export interface TopeDeDiferenciaDelPago {
   /** El tope de la empresa, en centavos; 0 lo apaga. */
   centavos(contexto: ContextoEmpresa): Promise<number>;
+  /** Contra qué se compara: el equivalente en quetzales (U-1, por omisión) o la diferencia en su moneda. */
+  comparadoEn(contexto: ContextoEmpresa): Promise<ComparadoEn>;
 }

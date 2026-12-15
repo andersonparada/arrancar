@@ -17,7 +17,10 @@ export interface ReglasDeAprobacion {
 export interface DecisionDeAprobacion {
   aprobadores: CantidadDeAprobadores;
   nivel: number | null;
+  /** La suma, siempre en quetzales (el umbral es uno solo, en quetzales). */
   acumuladoCentavos: number;
+  /** Lo que vale el pago en quetzales. */
+  montoEnQuetzalesCentavos: number;
 }
 
 /** El pago que se mira. `pideElConcepto` solo cuenta en las notas de débito. */
@@ -45,10 +48,14 @@ export class EvaluadorDeAprobacion {
     return periodoDeAcumulado(fecha, this.reglas.acumularPor);
   }
 
-  /** El nivel sale del acumulado (el monto nuevo más lo previo del período), no solo del monto. */
+  /** El nivel sale del acumulado (el monto nuevo más lo previo del período), no solo del monto; todo en quetzales. */
   decidir({ montoCentavos, previoCentavos }: { montoCentavos: number; previoCentavos: number }): DecisionDeAprobacion {
     const acumuladoCentavos = montoCentavos + previoCentavos;
-    return { ...this.reglas.niveles.para(acumuladoCentavos), acumuladoCentavos };
+    return {
+      ...this.reglas.niveles.para(acumuladoCentavos),
+      acumuladoCentavos,
+      montoEnQuetzalesCentavos: montoCentavos,
+    };
   }
 }
 
@@ -57,4 +64,5 @@ export const sinAprobacion = (montoCentavos: number): DecisionDeAprobacion => ({
   aprobadores: 0,
   nivel: null,
   acumuladoCentavos: montoCentavos,
+  montoEnQuetzalesCentavos: montoCentavos,
 });

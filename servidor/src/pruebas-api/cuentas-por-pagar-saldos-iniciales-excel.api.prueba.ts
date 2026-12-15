@@ -130,12 +130,13 @@ describe('plantilla y permisos', () => {
       'Retenciones por practicar',
       'Saldo pendiente',
       'Activo fijo',
+      'Moneda (vacío = GTQ)',
     ]);
     expect(instrucciones.some((texto) => texto.startsWith('Cargue solo los documentos registrados'))).toBe(true);
     expect(instrucciones.some((texto) => texto.includes('Un anticipo a proveedor no es una nota de crédito'))).toBe(
       true,
     );
-    expect(instrucciones).toContain('Solo quetzales.');
+    expect(instrucciones.some((texto) => texto.startsWith('Moneda: el código de tres letras'))).toBe(true);
   });
 
   it('plantilla e importar piden importar; exportar pide exportar; ver no da ninguna', async () => {
