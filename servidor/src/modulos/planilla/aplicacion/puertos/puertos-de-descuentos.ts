@@ -20,6 +20,8 @@ export interface CierreDeDescuentos {
   terminarCubiertosPor(planillaId: string): Promise<string[]>;
   /** Devuelve a vigente los que esa planilla había cubierto, al anularla; devuelve sus ids. */
   reabrirCubiertosPor(planillaId: string): Promise<string[]>;
+  /** Cuántos descuentos cambiaron después de calcular la planilla, entre los que tomó o los que le tocaban. */
+  cambiadosTrasCalcular(planillaId: string): Promise<number>;
 }
 
 /** El concepto elegido para un descuento. */

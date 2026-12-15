@@ -66,6 +66,15 @@ export class AnticipoInvalido extends DatoInvalido {
   readonly codigo = 'anticipo_invalido';
 }
 
+/** Cambiaron descuentos (de alimentos, anticipos…) después de calcular: lo calculado ya no vale para aprobar. */
+export class DescuentosCambiadosDespuesDeCalcular extends ReglaDeNegocioInfringida {
+  readonly codigo = 'descuentos_cambiados_despues_de_calcular';
+
+  constructor() {
+    super('Cambiaron los descuentos de la planilla después de calcularla. Vuelva a calcularla antes de aprobarla.');
+  }
+}
+
 /** El anticipo ya tiene un movimiento de Bancos que no se puede anular desde aquí. */
 export class AnticipoSinPagoRegistrado extends ReglaDeNegocioInfringida {
   readonly codigo = 'anticipo_sin_pago_registrado';
@@ -81,6 +90,15 @@ export class MovimientoDeAnticipo extends ReglaDeNegocioInfringida {
 
   constructor() {
     super('Ese movimiento respalda el pago de un anticipo de salario: anule el anticipo desde Planilla.');
+  }
+}
+
+/** Anular un anticipo ya pagado revierte su pago en Bancos: pide el permiso de pagar anticipos. */
+export class AnticiposSinPermiso extends DatoInvalido {
+  readonly codigo = 'anticipos_sin_permiso';
+
+  constructor() {
+    super('Para anular un anticipo ya pagado necesita el permiso de pagar anticipos.');
   }
 }
 

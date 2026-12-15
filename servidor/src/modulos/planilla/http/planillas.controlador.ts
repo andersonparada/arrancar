@@ -6,6 +6,7 @@ import type { DescartarPlanilla } from '../aplicacion/casos-uso/planillas/descar
 import type { ListarPlanillas, ObtenerPlanilla } from '../aplicacion/casos-uso/planillas/listar-y-obtener-planillas.js';
 import type { SugerirPlanilla } from '../aplicacion/casos-uso/planillas/sugerir-planilla.js';
 import type { VistaDeMontos } from '../aplicacion/dto/planilla.dto.js';
+import { PERMISO_VER_EMBARGOS } from './descuentos.controlador.js';
 import { PERMISO_VER_MONTOS } from './puestos.controlador.js';
 import type {
   ConsultaDePlanillas,
@@ -25,6 +26,7 @@ export interface CasosDeUsoDePlanillas {
 /** Quién mira: si ve los montos de la planilla. */
 export const vistaDeMontosDe = (solicitud: FastifyRequest): VistaDeMontos => ({
   verMontos: contextoDe(solicitud).permisos.has(PERMISO_VER_MONTOS),
+  verEmbargos: contextoDe(solicitud).permisos.has(PERMISO_VER_EMBARGOS),
 });
 
 /** Traduce las peticiones HTTP a casos de uso; no contiene reglas de negocio. */

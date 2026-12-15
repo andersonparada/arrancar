@@ -5,9 +5,18 @@ import { aCentavos } from '../../../../core/compartido/dominio/centavos.js';
 import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
 import { esEmbargo, NATURALEZA_DE_CLASE, type DatosDeDescuento } from '../../../dominio/datos-de-descuento.js';
 import type { DescuentoProgramado } from '../../../dominio/descuento-programado.js';
-import { ConceptoNoSirveParaElDescuento, EmbargosSinPermiso } from '../../../dominio/errores-de-descuento.js';
+import {
+  AnticiposSinPermiso,
+  ConceptoNoSirveParaElDescuento,
+  EmbargosSinPermiso,
+} from '../../../dominio/errores-de-descuento.js';
 import { MontosSinPermiso } from '../../../dominio/errores-de-puesto.js';
-import type { SolicitudDeDescuento, VistaDeDescuentos } from '../../dto/descuento.dto.js';
+import {
+  esVisible,
+  type DescuentoDto,
+  type SolicitudDeDescuento,
+  type VistaDeDescuentos,
+} from '../../dto/descuento.dto.js';
 import type { ConsultasDeDescuentos, RepositorioDeDescuentos } from '../../puertos/puertos-de-descuentos.js';
 
 /** Lo que usan los casos de uso de los descuentos programados. */
@@ -34,6 +43,17 @@ export async function descuentoExistente(
 export function exigirPermisosDeEscritura(vista: VistaDeDescuentos, esDeEmbargo: boolean): void {
   if (!vista.verMontos) throw new MontosSinPermiso('Para registrar o cambiar descuentos necesita ver montos.');
   if (esDeEmbargo && !vista.verEmbargos) throw new EmbargosSinPermiso();
+}
+
+/**
+ * Terminar o anular un descuento mueve dinero de la persona: pide ver montos; un embargo solo existe para quien ve embargos
+ * (si no, no se le revela) y anular un anticipo ya pagado pide el permiso de pagar anticipos.
+ * @throws MontosSinPermiso, RecursoNoEncontrado o AnticiposSinPermiso.
+ */
+export function exigirPermisosDeCierre(vista: VistaDeDescuentos, descuento: DescuentoDto, anula: boolean): void {
+  exigirPermisosDeEscritura(vista, false);
+  if (!esVisible(descuento, vista)) throw new RecursoNoEncontrado('El descuento');
+  if (anula && descuento.formaDePago !== null && !vista.pagarAnticipos) throw new AnticiposSinPermiso();
 }
 
 /**

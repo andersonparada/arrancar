@@ -1,7 +1,18 @@
+import { DescuentosCambiadosDespuesDeCalcular } from '../../../dominio/errores-de-descuento.js';
 import { RECURSO_DE_DESCUENTOS } from '../descuentos/dependencias-de-descuentos.js';
 import type { DependenciasDeCalculo } from './dependencias-de-calculo.js';
 
 type Dependencias = Pick<DependenciasDeCalculo, 'descuentos' | 'consultasDeDescuentos' | 'auditoria'>;
+
+/**
+ * Lo que se calculó debe coincidir con los descuentos de hoy: si alguno se creó, editó, terminó o anuló después de calcular,
+ * se retendría lo que ya no vale o se dejaría de retener una orden.
+ * @throws DescuentosCambiadosDespuesDeCalcular
+ */
+export async function exigirDescuentosAlDia(dependencias: Dependencias, planillaId: string): Promise<void> {
+  if ((await dependencias.descuentos.cambiadosTrasCalcular(planillaId)) > 0)
+    throw new DescuentosCambiadosDespuesDeCalcular();
+}
 
 /**
  * Al aprobar una planilla, los descuentos con monto total que quedaron cubiertos pasan a `terminado`; al anularla,

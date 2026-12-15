@@ -3,7 +3,7 @@ import type { DiasDelTramo } from './dias.js';
 import { novedadesFueraDeLaRelacion } from './dias.js';
 import { numeroDeTexto } from './dinero.js';
 import { esMenor, fraccion, sumar, type Fraccion } from './fraccion.js';
-import { avisosDeEmbargos } from './embargos.js';
+import { avisosDeEmbargos } from './avisos-de-embargos.js';
 import { estaBajoElMinimo } from './minimo.js';
 import { hayPermisoSinTarifa } from './permisos-con-goce.js';
 import type { AvisoDeRecibo, LineaCalculada } from './salida.js';

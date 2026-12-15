@@ -6,10 +6,14 @@ import {
   type FormaDePagoDeAnticipo,
 } from '../../dominio/datos-de-descuento.js';
 
-/** Quién mira: si ve los montos y si ve los embargos (`planilla.montos.ver` y `planilla.embargos.ver`, P-14). */
+/**
+ * Quién mira: si ve los montos, si ve los embargos y si paga anticipos (`planilla.montos.ver`, `planilla.embargos.ver`
+ * y `planilla.anticipos.pagar`, P-14).
+ */
 export interface VistaDeDescuentos {
   verMontos: boolean;
   verEmbargos: boolean;
+  pagarAnticipos: boolean;
 }
 
 /**
@@ -91,6 +95,8 @@ export interface SolicitudDeAnticipo {
   /** Cómo se descuenta: la cuota de cada planilla (por omisión, todo en la primera) o un porcentaje. */
   cuota?: string | null;
   porcentaje?: string | null;
+  /** Consta por escrito que el trabajador pidió descontarlo en menos de cinco períodos (CT art. 99). */
+  autorizacionEscrita?: boolean;
   conceptoId?: string | null;
   claveDeIdempotencia?: string;
 }

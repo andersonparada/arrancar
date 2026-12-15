@@ -36,6 +36,9 @@ export const esquemaDescuento = z.object({
   alimentosAtrasadosDesde: fechaOpcional(),
 });
 
+/** Lo que trae una fila del Excel: el concepto es el de sistema de la clase y el beneficiario se escribe en la pantalla. */
+export const esquemaDescuentoEnExcel = esquemaDescuento.omit({ conceptoId: true, beneficiarioTerceroId: true });
+
 /** Un anticipo y su pago: Bancos pone el resto. */
 export const esquemaAnticipo = z.object({
   trabajadorId: idObligatorio(),
@@ -49,6 +52,7 @@ export const esquemaAnticipo = z.object({
   pagador: textoOpcional(150),
   cuota: decimalOpcional(2),
   porcentaje: decimalOpcional(4),
+  autorizacionEscrita: z.boolean().default(false),
   conceptoId: idOpcional(),
   claveDeIdempotencia: z.uuid().optional(),
 });

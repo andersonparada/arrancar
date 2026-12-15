@@ -45,21 +45,38 @@ function minimoDeLaJornada(minimo: number, dias: readonly DiasDelTramo[], contex
   return por(completo, menor(fraccion(1), entre(horas, fraccion(HORAS_SEMANALES_DE_REFERENCIA))));
 }
 
+/** Compara el salario ordinario por día laborado con el mínimo de la jornada; `null` si no se puede (sin mínimo o sin días). */
+function contraElMinimo(
+  contexto: ContextoDeCalculo,
+  dias: readonly DiasDelTramo[],
+  lineas: readonly LineaCalculada[],
+): 'menor' | 'igual' | 'mayor' | null {
+  const { minimoDiario } = contexto.entrada;
+  const trabajados = sumaDe(dias.map((tramo) => (tramo.esJornalero ? tramo.laborados : tramo.pagados)));
+  if (minimoDiario === null || trabajados.num === 0n) return null;
+  const salario = lineas.filter(esSalarioPorJornada).filter((l) => l.naturaleza !== 'especie_alimentos_campo');
+  const dinero = salario.reduce((suma, linea) => suma + linea.monto, 0);
+  const total = dinero + especieQueCuenta(lineas, dias, dinero);
+  const promedio = entre(fraccion(total), trabajados);
+  const minimo = minimoDeLaJornada(minimoDiario, dias, contexto);
+  if (esMenor(promedio, minimo)) return 'menor';
+  return esMenor(minimo, promedio) ? 'mayor' : 'igual';
+}
+
 /**
  * ¿El salario ordinario por jornada queda bajo el mínimo diario de la actividad y la circunscripción? (§3.11, D8). Se
  * compara el promedio por día laborado (al destajista, su devengado ordinario entre los días laborados) con el mínimo,
  * proporcional a la jornada parcial. Avisa, no bloquea. Sin mínimo o sin días no se revisa: no se adivina.
  */
-export function estaBajoElMinimo(
+export const estaBajoElMinimo = (
   contexto: ContextoDeCalculo,
   dias: readonly DiasDelTramo[],
   lineas: readonly LineaCalculada[],
-): boolean {
-  const { minimoDiario } = contexto.entrada;
-  const trabajados = sumaDe(dias.map((tramo) => (tramo.esJornalero ? tramo.laborados : tramo.pagados)));
-  if (minimoDiario === null || trabajados.num === 0n) return false;
-  const salario = lineas.filter(esSalarioPorJornada).filter((l) => l.naturaleza !== 'especie_alimentos_campo');
-  const dinero = salario.reduce((suma, linea) => suma + linea.monto, 0);
-  const total = dinero + especieQueCuenta(lineas, dias, dinero);
-  return esMenor(entre(fraccion(total), trabajados), minimoDeLaJornada(minimoDiario, dias, contexto));
-}
+): boolean => contraElMinimo(contexto, dias, lineas) === 'menor';
+
+/** ¿El salario ordinario no supera el mínimo («gana el mínimo o menos», CT art. 96 a)? Sin mínimo conocido, no. */
+export const noSuperaElMinimo = (
+  contexto: ContextoDeCalculo,
+  dias: readonly DiasDelTramo[],
+  lineas: readonly LineaCalculada[],
+): boolean => ['menor', 'igual'].includes(contraElMinimo(contexto, dias, lineas) ?? 'mayor');

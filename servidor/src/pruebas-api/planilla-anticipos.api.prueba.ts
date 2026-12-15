@@ -29,7 +29,7 @@ describe('anticipos de salario', () => {
       monto: '300.00',
       forma: 'efectivo_sin_banco',
       pagador: 'Caja de la finca',
-      cuota: '100.00',
+      cuota: '60.00',
     });
 
     expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(201);
@@ -37,7 +37,7 @@ describe('anticipos de salario', () => {
     expect(descuento).toMatchObject({
       clase: 'anticipo',
       montoTotal: '300.00',
-      cuota: '100.00',
+      cuota: '60.00',
       formaDePago: 'efectivo_sin_banco',
       pagador: 'Caja de la finca',
       movimientoId: null,
@@ -83,6 +83,7 @@ describe('anticipos de salario', () => {
       monto: '50.00',
       forma: 'efectivo_sin_banco',
       pagador: 'Caja de la finca',
+      autorizacionEscrita: true,
       claveDeIdempotencia: '7f1c6a52-3b0e-4a43-9d7c-2f6f5f0d8a11',
     };
 
@@ -92,5 +93,41 @@ describe('anticipos de salario', () => {
     expect(primera.estado).toBe(201);
     expect(segunda.cuerpo.descuento.id).toBe(primera.cuerpo.descuento.id);
     await anular(primera.cuerpo.descuento.id);
+  });
+
+  it('por omisión se descuenta en cinco cuotas (CT art. 99)', async () => {
+    const respuesta = await cuenta.propietario.post('/api/planilla/anticipos', {
+      trabajadorId: escenario.trabajadorId,
+      monto: '500.00',
+      forma: 'efectivo_sin_banco',
+      pagador: 'Caja de la finca',
+    });
+
+    expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(201);
+    expect(respuesta.cuerpo.descuento).toMatchObject({ cuota: '100.00', montoTotal: '500.00' });
+    expect(respuesta.cuerpo.descuento.autorizacionEscrita).toBe(false);
+    await anular(respuesta.cuerpo.descuento.id);
+  });
+
+  it('un plazo menor de cinco períodos exige la autorización escrita del trabajador', async () => {
+    const base = {
+      trabajadorId: escenario.trabajadorId,
+      monto: '500.00',
+      forma: 'efectivo_sin_banco',
+      pagador: 'Caja de la finca',
+    };
+
+    const cuotaGrande = await cuenta.propietario.post('/api/planilla/anticipos', { ...base, cuota: '250.00' });
+    const porcentajeAlto = await cuenta.propietario.post('/api/planilla/anticipos', { ...base, porcentaje: '50' });
+    const autorizado = await cuenta.propietario.post('/api/planilla/anticipos', {
+      ...base,
+      autorizacionEscrita: true,
+    });
+
+    expect(cuotaGrande.cuerpo.error.codigo).toBe('anticipo_invalido');
+    expect(porcentajeAlto.cuerpo.error.codigo).toBe('anticipo_invalido');
+    expect(autorizado.estado, JSON.stringify(autorizado.cuerpo)).toBe(201);
+    expect(autorizado.cuerpo.descuento).toMatchObject({ cuota: '500.00', autorizacionEscrita: true });
+    await anular(autorizado.cuerpo.descuento.id);
   });
 });

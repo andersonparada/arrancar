@@ -11,6 +11,7 @@ import type { OrdenesABancos } from '../../puertos/puertos-de-pagos.js';
 import { exigirPeriodoAbierto } from '../pagos/dependencias-de-pagos.js';
 import {
   descuentoExistente,
+  exigirPermisosDeCierre,
   RECURSO_DE_DESCUENTOS,
   type DependenciasDeDescuentos,
 } from './dependencias-de-descuentos.js';
@@ -30,7 +31,7 @@ export class AnularDescuento {
    * Anula un descuento que ninguna planilla aprobada aplicó, con su motivo. Si es un anticipo pagado por Bancos, ordena
    * anular su movimiento (con la fecha del inverso si lo hubo) y publica `planilla.anticipo_anulado`. Queda en la
    * auditoría como `anular`, con el descuento como estaba.
-   * @throws DescuentoInvalido si falta el motivo; DescuentoConAplicaciones, DescuentoYaAnulado, PeriodoContableCerrado,
+   * @throws DescuentoInvalido si falta el motivo; MontosSinPermiso, AnticiposSinPermiso, DescuentoConAplicaciones, DescuentoYaAnulado, PeriodoContableCerrado,
    *   RecursoNoEncontrado y lo que rechace Bancos.
    */
   ejecutar(
@@ -42,8 +43,9 @@ export class AnularDescuento {
     const { unidadDeTrabajo, descuentos, consultas, auditoria } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
       const descuento = await descuentoExistente(descuentos, datos.descuentoId);
-      if (await consultas.tieneAplicaciones(datos.descuentoId)) throw new DescuentoConAplicaciones();
       const antes = await consultas.obtener(datos.descuentoId);
+      exigirPermisosDeCierre(datos.vista, antes, true);
+      if (await consultas.tieneAplicaciones(datos.descuentoId)) throw new DescuentoConAplicaciones();
       descuento.anular(motivo);
       await this.anularElPago(operador, { antes, motivo });
       await descuentos.guardar(descuento);

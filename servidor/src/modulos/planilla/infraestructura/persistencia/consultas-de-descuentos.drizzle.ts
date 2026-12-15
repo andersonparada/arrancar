@@ -123,9 +123,9 @@ export class ConsultasDeDescuentosDrizzle implements ConsultasDeDescuentos {
   }
 
   async delMovimiento(movimientoId: string): Promise<{ id: string; estado: string }[]> {
-    return transaccionEnCurso()
-      .select({ id: descuentosProgramados.id, estado: descuentosProgramados.estado })
-      .from(descuentosProgramados)
-      .where(eq(descuentosProgramados.movimientoId, movimientoId));
+    const { rows } = await transaccionEnCurso().execute<{ id: string; estado: string }>(
+      sql`select * from planilla.descuentos_del_movimiento(${movimientoId}::uuid)`,
+    );
+    return rows;
   }
 }

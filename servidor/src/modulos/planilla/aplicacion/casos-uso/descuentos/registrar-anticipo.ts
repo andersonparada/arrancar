@@ -92,7 +92,7 @@ export class RegistrarAnticipo {
     const conceptoId = await conceptoDelDescuento(consultas, { clase: 'anticipo', conceptoId: solicitud.conceptoId });
     return DescuentoProgramado.crear(Identificador.desde(operador.empresaId), {
       datos: {
-        ...datosDeAnticipo(solicitud.trabajadorId, conceptoId),
+        ...datosDeAnticipo(solicitud.trabajadorId, conceptoId, solicitud.autorizacionEscrita === true),
         ...laCuota(solicitud, monto),
         montoTotalCentavos: monto,
         fechaDeInicio: fecha,
@@ -122,7 +122,7 @@ export class RegistrarAnticipo {
 }
 
 /** Un anticipo no lleva nada de embargo ni de lo que alcanza la orden. */
-function datosDeAnticipo(trabajadorId: string, conceptoId: string) {
+function datosDeAnticipo(trabajadorId: string, conceptoId: string, autorizacionEscrita: boolean) {
   return {
     trabajadorId,
     conceptoId,
@@ -131,7 +131,7 @@ function datosDeAnticipo(trabajadorId: string, conceptoId: string) {
     expediente: null,
     fechaDeNotificacion: null,
     beneficiarioTerceroId: null,
-    autorizacionEscrita: false,
+    autorizacionEscrita,
     alcanzaAguinaldoYBono14: false,
     incluyeBonificacion: false,
     alimentosAtrasadosDesde: null,
@@ -146,11 +146,28 @@ function montoDelAnticipo(texto: string): number {
   return aCentavos(texto);
 }
 
-/** Cómo se descuenta: un porcentaje, una cuota por planilla o, por omisión, todo en la primera planilla. */
+/** El plazo mínimo de la ley: un anticipo se amortiza en cinco períodos de pago o más (CT art. 99). */
+const PERIODOS_MINIMOS = 5;
+const PORCENTAJE_MAXIMO_SIN_AUTORIZACION = 100 / PERIODOS_MINIMOS;
+
+const plazoCorto = (): AnticipoInvalido =>
+  new AnticipoInvalido(
+    'El anticipo se descuenta en cinco períodos de pago o más. Para un plazo menor, el trabajador debe haberlo pedido y debe constar su autorización escrita.',
+  );
+
+/**
+ * Cómo se descuenta (CT art. 99): por omisión, en cinco cuotas. Un plazo menor (una cuota o un porcentaje más altos, o todo
+ * en la primera planilla) solo con la constancia de que el trabajador lo pidió.
+ * @throws AnticipoInvalido si el plazo es menor de cinco períodos sin esa constancia.
+ */
 function laCuota(solicitud: SolicitudDeAnticipo, monto: number) {
+  const autorizado = solicitud.autorizacionEscrita === true;
   if (solicitud.porcentaje) {
+    if (!autorizado && Number(solicitud.porcentaje) > PORCENTAJE_MAXIMO_SIN_AUTORIZACION) throw plazoCorto();
     return { forma: 'porcentaje' as const, cuotaCentavos: null, porcentaje: solicitud.porcentaje };
   }
-  const cuota = solicitud.cuota ? aCentavos(solicitud.cuota) : monto;
+  const minima = Math.ceil(monto / PERIODOS_MINIMOS);
+  const cuota = solicitud.cuota ? aCentavos(solicitud.cuota) : autorizado ? monto : minima;
+  if (!autorizado && cuota > minima) throw plazoCorto();
   return { forma: 'cuota' as const, cuotaCentavos: cuota, porcentaje: null };
 }

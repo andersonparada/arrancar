@@ -38,7 +38,7 @@ beforeAll(async () => {
     usuario: 'propietariodescuentos',
     modulos: ['terceros', 'planilla'],
   });
-  escenario = await prepararPlanilla(cuenta);
+  escenario = await prepararPlanilla(cuenta, { jornalDelPuesto: '300' });
   aprobador = await crearUsuarioConPermisos(entorno, cuenta, {
     nombres: 'Aprobador',
     apellidos: 'De descuentos',

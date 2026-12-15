@@ -1,39 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import type { DescuentoDeCalculo, EntradaDeCalculo } from './entrada.js';
-import { codigosDeAviso, entradaDeEjemplo, montoDe, reciboDe } from './entrada-de-ejemplo.soporte.js';
+import { codigosDeAviso, montoDe, reciboDe, entradaDeEjemplo } from './entrada-de-ejemplo.soporte.js';
+import { alimentos, conEmbargos, configuracionDe, descuento, lineaDe } from './embargos.soporte.js';
 import { haceSeisMeses } from './embargos.js';
-
-/* Sueldo de Q4,000.00 menos IGSS 4.83 % (Q193.20): la base embargable es de 380,680 centavos. */
-
-const descuento = (cambios: Partial<DescuentoDeCalculo> & { id: string }): DescuentoDeCalculo => ({
-  conceptoId: 'embargo_judicial',
-  clase: 'embargo_comun',
-  forma: 'cuota',
-  cuota: 100_000,
-  porcentaje: null,
-  saldo: null,
-  descontadoEnElMes: 0,
-  fechaDeInicio: '2026-01-01',
-  fechaDeNotificacion: '2026-01-10',
-  alcanzaAguinaldoYBono14: false,
-  incluyeBonificacion: false,
-  alimentosAtrasadosDesde: null,
-  ...cambios,
-});
-
-const alimentos = (cambios: Partial<DescuentoDeCalculo> & { id: string }) =>
-  descuento({ conceptoId: 'embargo_alimentos', clase: 'embargo_alimentos', ...cambios });
-
-const conEmbargos = (descuentos: DescuentoDeCalculo[], cambios: Partial<EntradaDeCalculo> = {}) =>
-  reciboDe(entradaDeEjemplo({ descuentos, ...cambios }));
-
-const lineaDe = (recibo: ReturnType<typeof reciboDe>, descuentoId: string) =>
-  recibo.lineas.find((linea) => linea.descuentoProgramadoId === descuentoId)!;
-
-const configuracionDe = (embargos: Partial<EntradaDeCalculo['configuracion']['embargos']>) => {
-  const base = entradaDeEjemplo().configuracion;
-  return { ...base, embargos: { ...base.embargos, ...embargos } };
-};
 
 describe('embargos: límites de la ley (CT arts. 96 y 97)', () => {
   it('retiene lo ordenado si cabe en el límite de su clase', () => {

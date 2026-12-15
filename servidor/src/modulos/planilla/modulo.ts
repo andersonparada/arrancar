@@ -145,6 +145,14 @@ export const moduloPlanilla: DefinicionModulo = {
       descripcion: 'Anular descuentos programados que ninguna planilla aprobada aplicó',
     },
     {
+      clave: 'planilla.descuentos.importar',
+      descripcion: 'Importar descuentos programados desde Excel (también pide ver montos y ver embargos)',
+    },
+    {
+      clave: 'planilla.descuentos.exportar',
+      descripcion: 'Exportar descuentos programados a Excel (también pide ver montos y ver embargos)',
+    },
+    {
       clave: 'planilla.embargos.ver',
       descripcion: 'Ver y registrar los embargos judiciales (juzgado, expediente, beneficiario y alimentos)',
     },

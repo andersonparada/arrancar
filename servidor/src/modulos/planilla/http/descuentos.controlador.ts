@@ -21,11 +21,16 @@ import type {
 import { PERMISO_VER_MONTOS } from './puestos.controlador.js';
 
 export const PERMISO_VER_EMBARGOS = 'planilla.embargos.ver';
+export const PERMISO_PAGAR_ANTICIPOS = 'planilla.anticipos.pagar';
 
-/** Quién mira: si ve montos y si ve embargos. */
+/** Quién mira: si ve montos, si ve embargos y si paga anticipos. */
 export const vistaDeDescuentosDe = (solicitud: FastifyRequest): VistaDeDescuentos => {
   const { permisos } = contextoDe(solicitud);
-  return { verMontos: permisos.has(PERMISO_VER_MONTOS), verEmbargos: permisos.has(PERMISO_VER_EMBARGOS) };
+  return {
+    verMontos: permisos.has(PERMISO_VER_MONTOS),
+    verEmbargos: permisos.has(PERMISO_VER_EMBARGOS),
+    pagarAnticipos: permisos.has(PERMISO_PAGAR_ANTICIPOS),
+  };
 };
 
 export interface CasosDeUsoDeDescuentos {

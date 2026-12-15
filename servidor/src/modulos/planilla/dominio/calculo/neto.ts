@@ -1,7 +1,11 @@
 import { devengadoDe } from './bases.js';
 import type { ContextoDeCalculo } from './contexto.js';
 import { lineasDeOtrosDescuentos } from './descuentos-programados.js';
-import { baseSalarialDe, calcularEmbargos } from './embargos.js';
+import { baseSalarialDe, pisoDelPeriodo, type MargenDelRecibo } from './base-de-embargo.js';
+import { porcentajeDe } from './dinero.js';
+import { calcularEmbargos } from './embargos.js';
+import type { DiasDelTramo } from './dias.js';
+import { noSuperaElMinimo } from './minimo.js';
 import type { LineaCalculada } from './salida.js';
 
 /**
@@ -40,6 +44,39 @@ function aplicar(pedidas: readonly LineaCalculada[], disponible: number, aplicad
   return disponible;
 }
 
+/** Los préstamos de terceros y los voluntarios solo se descuentan donde el salario es embargable (CT arts. 96 y 99). */
+const esDeCapacidadLimitada = (linea: LineaCalculada): boolean =>
+  linea.naturaleza === 'prestamo_de_tercero' || linea.naturaleza === 'otro_descuento_voluntario';
+
+/**
+ * Cuánto pueden descontar entre todos los préstamos de terceros y los voluntarios (§3.10, pasos 5 y 6): el porcentaje
+ * embargable de la base salarial menos lo que ya retuvieron los embargos, nada si el salario no supera el mínimo (lectura
+ * literal) y sin bajar del piso con `total_con_piso`. Los pasos 4 a 6 no bajan el neto del inembargable.
+ */
+function capacidadDeVoluntarios(contexto: ContextoDeCalculo, margen: MargenDelRecibo, embargado: number): number {
+  const { configuracion, parametros } = contexto.entrada;
+  if (configuracion.embargos.base === 'literal' && margen.noSuperaElMinimo) return 0;
+  const embargable = porcentajeDe(baseSalarialDe(margen), parametros.embargoComunMaxPct);
+  const piso = configuracion.embargos.base === 'total_con_piso' ? pisoDelPeriodo(contexto) : 0;
+  return Math.max(0, Math.min(embargable - embargado, margen.disponible - embargado - piso));
+}
+
+/** Aplica los descuentos de los pasos 4 a 6: los de capacidad limitada comparten su tope; los demás, solo el neto. */
+function aplicarDeLosPasos4a6(
+  pedidas: readonly LineaCalculada[],
+  restante: { disponible: number; capacidad: number },
+  aplicadas: Aplicadas,
+): void {
+  for (const linea of pedidas) {
+    const limitada = esDeCapacidadLimitada(linea);
+    const tope = limitada ? Math.min(restante.disponible, restante.capacidad) : restante.disponible;
+    const monto = Math.min(linea.monto, tope);
+    restante.disponible -= monto;
+    if (limitada) restante.capacidad -= monto;
+    aplicadas.set(linea, { ...linea, monto, pendienteNoDescontado: linea.pendienteNoDescontado + linea.monto - monto });
+  }
+}
+
 /** Los descuentos con monto ya fijado a mano no se vuelven a calcular desde su descuento programado. */
 function sinLosYaFijados(contexto: ContextoDeCalculo, lineas: readonly LineaCalculada[]): ContextoDeCalculo {
   const fijados = new Set(lineas.map((linea) => linea.descuentoProgramadoId).filter((id) => id !== null));
@@ -47,30 +84,48 @@ function sinLosYaFijados(contexto: ContextoDeCalculo, lineas: readonly LineaCalc
   return { ...contexto, entrada: { ...entrada, descuentos: entrada.descuentos.filter(({ id }) => !fijados.has(id)) } };
 }
 
+/** Aplica el IGSS y el ISR contra el devengado y deja el margen que queda para los embargos. */
+function margenTrasElEstado(
+  datos: { lineas: readonly LineaCalculada[]; contexto: ContextoDeCalculo; dias: readonly DiasDelTramo[] },
+  delEstado: readonly LineaCalculada[],
+  aplicadas: Aplicadas,
+): MargenDelRecibo {
+  const { lineas, contexto, dias } = datos;
+  const devengado = devengadoDe(lineas);
+  const disponible = aplicar(delEstado, devengado, aplicadas);
+  return {
+    lineas,
+    disponible,
+    retenido: devengado - disponible,
+    noSuperaElMinimo: noSuperaElMinimo(contexto, dias, lineas),
+  };
+}
+
 /**
  * Aplica los descuentos al neto, que nunca queda negativo (§3.9, paso 10; §3.10): primero la cuota del IGSS y el ISR;
  * después los embargos programados con sus límites (`embargos.ts`); luego, en el orden de la prelación, los descuentos de
- * la condición y los programados que no son embargos. Lo que no cupo queda pendiente en la línea, sin forzarse.
+ * la condición y los programados que no son embargos. Los préstamos de terceros y los voluntarios solo toman lo que deja
+ * la parte embargable del salario. Lo que no cupo queda pendiente en la línea, sin forzarse.
  */
-export function aplicarDescuentos(lineas: readonly LineaCalculada[], contexto: ContextoDeCalculo): LineaCalculada[] {
+export function aplicarDescuentos(
+  lineas: readonly LineaCalculada[],
+  contexto: ContextoDeCalculo,
+  dias: readonly DiasDelTramo[],
+): LineaCalculada[] {
   const delRecibo = sinLosYaFijados(contexto, lineas);
   const pedidas = ordenar(
     lineas.filter((linea) => linea.tipo === 'descuento'),
     delRecibo,
   );
   const aplicadas: Aplicadas = new Map();
-  const devengado = devengadoDe(lineas);
   const delEstado = pedidas.filter((linea) => pasoDe(linea) <= ULTIMO_PASO_DEL_ESTADO);
-  const trasElEstado = aplicar(delEstado, devengado, aplicadas);
-  const margen = { lineas, disponible: trasElEstado, retenido: devengado - trasElEstado };
+  const margen = margenTrasElEstado({ lineas, contexto, dias }, delEstado, aplicadas);
   const embargos = calcularEmbargos(delRecibo, margen);
+  const embargado = embargos.reduce((suma, linea) => suma + linea.monto, 0);
   const otros = lineasDeOtrosDescuentos(delRecibo, baseSalarialDe(margen));
   const demas = ordenar([...pedidas.filter((linea) => !delEstado.includes(linea)), ...otros], delRecibo);
-  aplicar(
-    demas,
-    embargos.reduce((resto, linea) => resto - linea.monto, trasElEstado),
-    aplicadas,
-  );
+  const capacidad = capacidadDeVoluntarios(delRecibo, margen, embargado);
+  aplicarDeLosPasos4a6(demas, { disponible: margen.disponible - embargado, capacidad }, aplicadas);
   return [
     ...lineas.map((linea) => aplicadas.get(linea) ?? linea),
     ...embargos,

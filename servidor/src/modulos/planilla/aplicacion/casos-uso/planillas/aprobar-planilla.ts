@@ -12,7 +12,7 @@ import {
 } from './dependencias-de-calculo.js';
 import { exigirOriginalVigente, planillaParaModificar, RECURSO_DE_PLANILLAS } from './dependencias-de-planillas.js';
 import { intervencionesDeCambios } from './intervenciones-de-cambios.js';
-import { cerrarDescuentosCubiertos } from './cierre-de-descuentos.js';
+import { cerrarDescuentosCubiertos, exigirDescuentosAlDia } from './cierre-de-descuentos.js';
 import { datosDelEvento } from './datos-del-evento.js';
 
 export class AprobarPlanilla {
@@ -53,11 +53,12 @@ export class AprobarPlanilla {
     });
   }
 
-  /** Calculada, con su original vigente (si es complementaria) y con el alcance completo de quien aprueba. */
+  /** Calculada, con su original vigente (si es complementaria), con el alcance completo de quien aprueba y con los descuentos al día. */
   private async exigirAprobable(planilla: Planilla): Promise<void> {
     planilla.exigirCalculada();
     await exigirOriginalVigente(this.dependencias.planillas, planilla.instantanea());
     await exigirAlcanceCompleto(this.dependencias.aprobacion, planilla.id.valor);
+    await exigirDescuentosAlDia(this.dependencias, planilla.id.valor);
   }
 
   /**

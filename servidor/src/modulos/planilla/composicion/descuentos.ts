@@ -5,6 +5,7 @@ import { ModulosActivosDeLaCuentaEnRegistro } from '../../core/mediador/infraest
 import { AnularDescuento } from '../aplicacion/casos-uso/descuentos/anular-descuento.js';
 import { CrearDescuento } from '../aplicacion/casos-uso/descuentos/crear-descuento.js';
 import type { DependenciasDeDescuentos } from '../aplicacion/casos-uso/descuentos/dependencias-de-descuentos.js';
+import { ListarDescuentosParaExcel } from '../aplicacion/casos-uso/descuentos/listar-descuentos-para-excel.js';
 import { EditarDescuento } from '../aplicacion/casos-uso/descuentos/editar-descuento.js';
 import { ListarDescuentos, ObtenerDescuento } from '../aplicacion/casos-uso/descuentos/listar-y-obtener-descuentos.js';
 import {
@@ -12,9 +13,11 @@ import {
   type DependenciasDeAnticipos,
 } from '../aplicacion/casos-uso/descuentos/registrar-anticipo.js';
 import { TerminarDescuento } from '../aplicacion/casos-uso/descuentos/terminar-descuento.js';
+import { intercambioDeDescuentos } from './descuentos-excel.js';
 import { DescuentosControlador } from '../http/descuentos.controlador.js';
 import { rutasDeDescuentos } from '../http/descuentos.rutas.js';
 import { OrdenesABancosEnMediador } from '../infraestructura/ordenes-a-bancos-en-mediador.js';
+import { ConsultasDeTrabajadoresParaExcel } from '../infraestructura/persistencia/consultas-de-trabajadores-para-excel.drizzle.js';
 import { ConsultasDeDescuentosDrizzle } from '../infraestructura/persistencia/consultas-de-descuentos.drizzle.js';
 import { RegistroDeOperacionesDrizzle } from '../infraestructura/persistencia/registro-de-operaciones.drizzle.js';
 import { RepositorioDeDescuentosDrizzle } from '../infraestructura/persistencia/repositorio-de-descuentos.drizzle.js';
@@ -35,17 +38,23 @@ export function rutasDeDescuentosComponidas(): FastifyPluginAsyncZod {
     periodos: new PeriodosContablesEnMediador(),
     eventos: compartidas.publicadorDeEventos,
   };
-  return rutasDeDescuentos(controladorDeDescuentos(comunes, conBancos));
+  const crear = new CrearDescuento(comunes);
+  const listar = new ListarDescuentosParaExcel({ ...comunes, personas: new ConsultasDeTrabajadoresParaExcel() });
+  return rutasDeDescuentos(
+    controladorDeDescuentos(comunes, conBancos, crear),
+    intercambioDeDescuentos({ listar, crear }),
+  );
 }
 
 function controladorDeDescuentos(
   comunes: DependenciasDeDescuentos,
   conBancos: Omit<DependenciasDeAnticipos, 'operaciones'>,
+  crear: CrearDescuento,
 ) {
   return new DescuentosControlador({
     listar: new ListarDescuentos(comunes),
     obtener: new ObtenerDescuento(comunes),
-    crear: new CrearDescuento(comunes),
+    crear,
     editar: new EditarDescuento(comunes),
     terminar: new TerminarDescuento(comunes),
     anular: new AnularDescuento(conBancos),
