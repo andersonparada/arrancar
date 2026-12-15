@@ -1,4 +1,5 @@
 import { crearRevisorDelCierre } from './cierre.js';
+import { controladorDeDocumentos } from './salidas.js';
 import { dependenciasCompartidas } from '../../core/compartido/infraestructura/dependencias-compartidas.js';
 import '../../core/contratos/ganaderia.contratos.js';
 import { AnularTraslado } from '../aplicacion/casos-uso/traslados/anular-traslado.js';
@@ -43,5 +44,5 @@ export function rutasDeTraslados() {
     trasladar: new Trasladar(dependencias),
     anular: new AnularTraslado(dependencias),
   };
-  return rutasTraslados(new TrasladosControlador(casos));
+  return rutasTraslados(new TrasladosControlador(casos), controladorDeDocumentos());
 }

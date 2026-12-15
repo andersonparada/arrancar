@@ -39,8 +39,15 @@ export class AnimalesEnMemoria implements RepositorioAnimales {
   /** Las crías de cada parto, para que el doble de partos las encuentre. */
   readonly criasPorParto = new Map<string, string[]>();
 
+  readonly comprasPorAnimal = new Map<string, string>();
+
+  async compraDe(id: AnimalId): Promise<string | null> {
+    return this.comprasPorAnimal.get(id.valor) ?? null;
+  }
+
   async agregar(animal: Animal, enlaces: EnlacesDelAnimal = {}): Promise<void> {
     this.animales.set(animal.id.valor, animal);
+    if (enlaces.compraId) this.comprasPorAnimal.set(animal.id.valor, enlaces.compraId);
     if (enlaces.partoId)
       this.criasPorParto.set(enlaces.partoId, [...(this.criasPorParto.get(enlaces.partoId) ?? []), animal.id.valor]);
   }

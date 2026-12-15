@@ -35,6 +35,14 @@ export class RepositorioAnimalesDrizzle implements RepositorioAnimales {
     await transaccionEnCurso().delete(animales).where(eq(animales.id, animal.id.valor));
   }
 
+  async compraDe(id: AnimalId): Promise<string | null> {
+    const [fila] = await transaccionEnCurso()
+      .select({ compraId: animales.compraId })
+      .from(animales)
+      .where(eq(animales.id, id.valor));
+    return fila?.compraId ?? null;
+  }
+
   async tieneDescendientes(id: AnimalId): Promise<boolean> {
     const [fila] = await transaccionEnCurso()
       .select({ uno: sql<number>`1` })
