@@ -92,6 +92,7 @@ const faltanteTotal = {
   devuelto: '0.00',
   faltante: '3000.00',
   motivoDeFaltante: 'Se perdió el sobre con el efectivo',
+  destinoDelFaltante: 'perdida',
 };
 const liquidar = (cliente: ClienteApi, id: string) => cliente.post(`${RUTA_DE_RETIROS}/${id}/liquidar`, faltanteTotal);
 const anular = (cliente: ClienteApi, id: string) =>

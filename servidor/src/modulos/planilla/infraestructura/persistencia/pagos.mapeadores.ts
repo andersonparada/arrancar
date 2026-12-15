@@ -54,6 +54,7 @@ export function retiroDePlanilla(fila: FilaDeRetiro): RetiroDePlanilla {
     sobranteCentavos: aCentavos(fila.sobrante),
     faltanteCentavos: aCentavos(fila.faltante),
     motivoDeFaltante: fila.motivoDeFaltante,
+    destinoDelFaltante: fila.destinoDelFaltante,
     movimientoDeDepositoId: fila.movimientoDeDepositoId,
     fechaDeAnulacion: fila.fechaDeAnulacion,
     motivoDeAnulacion: fila.motivoDeAnulacion,

@@ -2,6 +2,7 @@ import type { Operador } from '../../../core/compartido/aplicacion/operador.js';
 import type { FormaDeAnulacion, LineaDeConcepto, MediosDePago } from '../../../core/contratos/bancos.contratos.js';
 import type {
   ConstanciaDeEntrega,
+  DestinoDelFaltante,
   FormaDePago,
   FormaDeRetiro,
   PagoDePlanilla,
@@ -43,6 +44,7 @@ export interface LiquidacionPorGuardar {
   sobranteCentavos: number;
   faltanteCentavos: number;
   motivoDeFaltante: string | null;
+  destinoDelFaltante: DestinoDelFaltante | null;
   movimientoDeDepositoId: string | null;
 }
 

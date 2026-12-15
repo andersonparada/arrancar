@@ -81,6 +81,7 @@ export const RESTRICCIONES_DE_PLANILLA: Readonly<Record<string, RestriccionDePri
       'sobrante',
       'faltante',
       'motivo_de_faltante',
+      'destino_del_faltante',
       'movimiento_de_deposito_id',
       'fecha_de_anulacion',
       'motivo_de_anulacion',

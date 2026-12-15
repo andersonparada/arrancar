@@ -124,6 +124,15 @@ export class MotivoDeFaltanteObligatorio extends DatoInvalido {
   }
 }
 
+/** Un faltante dice a dónde va: al custodio o como pérdida. */
+export class DestinoDelFaltanteObligatorio extends DatoInvalido {
+  readonly codigo = 'destino_del_faltante_obligatorio';
+
+  constructor() {
+    super('Diga a dónde va el faltante: al custodio o como pérdida.', { campo: 'destinoDelFaltante' });
+  }
+}
+
 /** Solo el custodio del retiro marca la entrega del efectivo (S14). */
 export class SoloElCustodioEntrega extends ReglaDeNegocioInfringida {
   readonly codigo = 'solo_el_custodio_entrega';

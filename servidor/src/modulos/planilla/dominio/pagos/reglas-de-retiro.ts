@@ -1,8 +1,9 @@
 import { motivoValido } from '../motivos-de-planilla.js';
-import type { ConstanciaDeEntrega, PagoDePlanilla, RetiroDePlanilla } from './datos-de-pago.js';
+import type { ConstanciaDeEntrega, DestinoDelFaltante, PagoDePlanilla, RetiroDePlanilla } from './datos-de-pago.js';
 import { CONSTANCIAS } from './datos-de-pago.js';
 import {
   CustodioInvalido,
+  DestinoDelFaltanteObligatorio,
   EntregaNoPosible,
   LiquidacionNoCuadra,
   MontoDeRetiroInvalido,
@@ -86,6 +87,19 @@ export function exigirLiquidacionCuadrada(sobranteCentavos: number, pedida: Liqu
   const motivo = motivoValido(pedida.motivoDeFaltante);
   if (motivo === null) throw new MotivoDeFaltanteObligatorio();
   return motivo;
+}
+
+/**
+ * Un faltante dice a dónde va; sin faltante no hay destino. Devuelve el destino que se guarda.
+ * @throws DestinoDelFaltanteObligatorio
+ */
+export function exigirDestinoDelFaltante(
+  faltanteCentavos: number,
+  destino: DestinoDelFaltante | null | undefined,
+): DestinoDelFaltante | null {
+  if (faltanteCentavos === 0) return null;
+  if (!destino) throw new DestinoDelFaltanteObligatorio();
+  return destino;
 }
 
 /** @throws SoloElCustodioEntrega */

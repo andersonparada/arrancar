@@ -1,8 +1,9 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { aCentavos } from '../../../../core/compartido/dominio/centavos.js';
-import type { RetiroDePlanilla } from '../../../dominio/pagos/datos-de-pago.js';
+import type { DestinoDelFaltante, RetiroDePlanilla } from '../../../dominio/pagos/datos-de-pago.js';
 import { RetiroLiquidado } from '../../../dominio/pagos/eventos-de-pago.js';
 import {
+  exigirDestinoDelFaltante,
   exigirEntregasCompletas,
   exigirLiquidacionCuadrada,
   exigirRetiroAbierto,
@@ -37,8 +38,17 @@ export interface SolicitudDeLiquidacion {
   /** Lo que falta, con dos decimales; con su motivo (de 10 a 300 caracteres). */
   faltante: string;
   motivoDeFaltante?: string | null;
+  /** A dónde va el faltante: `cuenta_por_cobrar_al_custodio` o `perdida`; obligatorio si hay faltante. */
+  destinoDelFaltante?: DestinoDelFaltante | null;
   /** `AAAA-MM-DD`: hoy si falta; nunca futura. */
   fecha?: string | null;
+}
+
+interface LiquidacionRevisada {
+  devueltoCentavos: number;
+  faltanteCentavos: number;
+  motivoDeFaltante: string | null;
+  destinoDelFaltante: DestinoDelFaltante | null;
 }
 
 /**
@@ -58,7 +68,7 @@ export class LiquidarRetiro {
 
   /**
    * @throws MontosSinPermiso, RecursoNoEncontrado, RetiroNoAbierto, RetiroConEntregasPendientes, LiquidacionNoCuadra,
-   *   MotivoDeFaltanteObligatorio, FaltanteSinPermiso,
+   *   MotivoDeFaltanteObligatorio, DestinoDelFaltanteObligatorio, FaltanteSinPermiso,
    *   CustodioNoLiquidaFaltante, QuienAbrioNoLiquidaFaltante, FechaDePagoInvalida, PeriodoContableCerrado y lo que rechace Bancos.
    */
   ejecutar(
@@ -89,7 +99,7 @@ export class LiquidarRetiro {
       retiro: RetiroDePlanilla;
       antes: RetiroDto;
       solicitud: SolicitudDeLiquidacion;
-      liquidacion: { devueltoCentavos: number; faltanteCentavos: number; motivoDeFaltante: string | null };
+      liquidacion: LiquidacionRevisada;
       conflicto: ConflictoDeFunciones | null;
     },
   ) {
@@ -127,7 +137,8 @@ export class LiquidarRetiro {
       faltanteCentavos,
       motivoDeFaltante: solicitud.motivoDeFaltante ?? null,
     });
-    return { devueltoCentavos, faltanteCentavos, motivoDeFaltante };
+    const destinoDelFaltante = exigirDestinoDelFaltante(faltanteCentavos, solicitud.destinoDelFaltante);
+    return { devueltoCentavos, faltanteCentavos, motivoDeFaltante, destinoDelFaltante };
   }
 
   /** La nota de crédito con lo devuelto, a nombre del custodio y en la cuenta del retiro si no se elige otra. */
@@ -157,7 +168,7 @@ export class LiquidarRetiro {
       retiro: RetiroDePlanilla;
       antes: RetiroDto;
       fecha: string;
-      liquidacion: { devueltoCentavos: number; faltanteCentavos: number; motivoDeFaltante: string | null };
+      liquidacion: LiquidacionRevisada;
       deposito: MovimientoCreado | null;
     },
   ): Promise<void> {
@@ -167,6 +178,7 @@ export class LiquidarRetiro {
       sobranteCentavos: liquidacion.devueltoCentavos,
       faltanteCentavos: liquidacion.faltanteCentavos,
       motivoDeFaltante: liquidacion.motivoDeFaltante,
+      destinoDelFaltante: liquidacion.destinoDelFaltante,
       movimientoDeDepositoId: deposito?.movimientoId ?? null,
     });
     const liquidado = (await retiros.buscar(retiro.id))!;

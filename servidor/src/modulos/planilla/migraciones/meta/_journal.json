@@ -183,6 +183,13 @@
       "when": 1797293466376,
       "tag": "0025_alcance_completo_de_pagos",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1797348418716,
+      "tag": "0026_destino_del_faltante",
+      "breakpoints": true
     }
   ]
 }

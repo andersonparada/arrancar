@@ -71,6 +71,8 @@ export interface DatosDelRetiroEnElEvento {
   montoCentavos: number;
   sobranteCentavos: number;
   faltanteCentavos: number;
+  /** A dónde va el faltante; nulo sin faltante (y en la apertura y la anulación). */
+  destinoDelFaltante: 'cuenta_por_cobrar_al_custodio' | 'perdida' | null;
 }
 
 declare module '../eventos/bus-eventos.js' {

@@ -52,6 +52,9 @@ export interface PagoDePlanilla {
 }
 
 /** Un retiro de efectivo ya guardado. */
+/** A dónde va lo que falta de un retiro: se le cobra al custodio o se asume como pérdida (dictamen contable, CT-0d). */
+export type DestinoDelFaltante = 'cuenta_por_cobrar_al_custodio' | 'perdida';
+
 export interface RetiroDePlanilla {
   id: string;
   numero: number;
@@ -69,6 +72,8 @@ export interface RetiroDePlanilla {
   sobranteCentavos: number;
   faltanteCentavos: number;
   motivoDeFaltante: string | null;
+  /** A dónde va el faltante; nulo sin faltante. */
+  destinoDelFaltante: DestinoDelFaltante | null;
   movimientoDeDepositoId: string | null;
   fechaDeAnulacion: string | null;
   motivoDeAnulacion: string | null;

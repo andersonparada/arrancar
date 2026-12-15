@@ -15,7 +15,7 @@ import { autoria, idPrimario, marcasDeTiempo, politicaPorEmpresa } from '../../.
 import { empresas } from '../../../core/cuentas/infraestructura/persistencia/empresas.tablas.js';
 import { usuarios } from '../../../core/identidad/infraestructura/persistencia/usuarios.tablas.js';
 import { movimientos } from '../../../bancos/infraestructura/persistencia/movimientos.tablas.js';
-import type { EstadoDelRetiro, FormaDeRetiro } from '../../dominio/pagos/datos-de-pago.js';
+import type { DestinoDelFaltante, EstadoDelRetiro, FormaDeRetiro } from '../../dominio/pagos/datos-de-pago.js';
 import { esquemaPlanilla } from './esquema-planilla.tablas.js';
 import { reglasDeRetiro } from './retiros-de-efectivo.restricciones.js';
 
@@ -48,6 +48,8 @@ export const retirosDeEfectivo = esquemaPlanilla.table(
     sobrante: dinero(),
     faltante: dinero(),
     motivoDeFaltante: text(),
+    /** A dónde va el faltante (`cuenta_por_cobrar_al_custodio` o `perdida`); solo con faltante. */
+    destinoDelFaltante: text().$type<DestinoDelFaltante>(),
     movimientoDeDepositoId: uuid(),
     fechaDeAnulacion: date({ mode: 'string' }),
     motivoDeAnulacion: text(),

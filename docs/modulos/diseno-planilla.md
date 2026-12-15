@@ -1487,7 +1487,7 @@ Componentes: `CamposDePuesto`, `CamposDeCuadrilla`, `VentanaDeAplicarPuesto` [§
 | PL-6c **(hecho 2026-12-14, §30)** | Planillas (lista, ficha con recibos, avisos y costo), grilla de Novedades, «Asistencia de la cuadrilla» en el celular. Decisiones: aprobar es la confirmación, con resumen, cambios desde la última aprobada y solo los motivos que la planilla pide; las acciones salen según el estado y el permiso; la grilla se marca con un pincel y el teclado; la asistencia es de tarjetas con botones grandes y confirma con resumen | frontend | PL-6, PL-3c | — |
 | **PL-7** | Recibos en PDF y reporte de la planilla. **Servidor hecho (2026-12-14), ver §25; cliente hecho (2026-12-14): pantalla «Planilla del período», PL-7c pendiente de los botones en las fichas** | backend + frontend | PL-6 | — |
 | **PL-8** | `descuentos_programados`, prelación y límites en el motor con la base y la combinación configurables (C12), anticipos (con pago) | backend | PL-6, PL-9 para el anticipo | **revisión de un abogado laboralista** (P-14) |
-| **PL-9** [hecho 2026-12-14, servidor: §27 a §27.2; decisión del representante programada en §27.3; pendiente: clave de idempotencia en calcular y aprobar, destino del faltante (PL-CT), pantallas y ayuda (PL-9c), tarea aparte de Cuentas por pagar (O2), ayuda de usuario sobre entregas (O1), nombre legal del DPI y arqueo por muestreo (fase 2) y revisión de `seguridad` de las funciones `security definer` 0024 y 0025] | `pagos`, `pagos_de_recibos` (con `constancia` [§22]), `retiros_de_efectivo`; transferencia, cheques, retiro con reparto, entrega del custodio (firma o huella) y liquidación, sin banco; montos del servidor y disparadores (S16); `evaluar_aprobacion`; avisos de cuenta reciente o repetida (S1) y de bancarización por recibo (C8); eventos de pago; aviso de Bancos | backend | PL-6, PL-0b | P-4, P-5; revisión de `seguridad` del paso |
+| **PL-9** [hecho 2026-12-14, servidor: §27 a §27.2; decisión del representante programada en §27.3; pendiente: clave de idempotencia en calcular y aprobar, pantallas y ayuda (PL-9c), tarea aparte de Cuentas por pagar (O2), ayuda de usuario sobre entregas (O1), nombre legal del DPI y arqueo por muestreo (fase 2) y el visto bueno del agente `seguridad` de las funciones `security definer` 0024 y 0025 (§27.4); el destino del faltante ya está en la 0026, §27.4] | `pagos`, `pagos_de_recibos` (con `constancia` [§22]), `retiros_de_efectivo`; transferencia, cheques, retiro con reparto, entrega del custodio (firma o huella) y liquidación, sin banco; montos del servidor y disparadores (S16); `evaluar_aprobacion`; avisos de cuenta reciente o repetida (S1) y de bancarización por recibo (C8); eventos de pago; aviso de Bancos | backend | PL-6, PL-0b | P-4, P-5; revisión de `seguridad` del paso |
 | PL-9c | Pagos y retiros; «Recibos para firmar» en el celular | frontend | PL-9, PL-6c | — |
 | PL-8c | Descuentos en la ficha del trabajador | frontend | PL-8, PL-3c | — |
 | **PL-10** | `declaraciones_de_igss`: preparar (solo recibos con `cotiza_igss` [§22]), presentar, pagar; bloqueo del mes; aviso del día 15; pago y aviso del ISR retenido (C9) | backend | PL-6, PL-9 | — |
@@ -3598,9 +3598,8 @@ y el alcance de localidad y grupo del recibo; casos de uso de pagos y retiros; r
   activas, aun si el dueño de una finca pequeña aprueba y paga; (2) que **abrir un retiro no tenga doble control** (hoy
   no lo tiene: el control va al repartir y al liquidar con faltante); (3) que el custodio no pueda liquidar con faltante, lo
   que en una finca de una sola persona obliga a nombrar a otro custodio.
-- **Pendiente (no hecho)**: el destino del faltante (pérdida o cuenta por cobrar al custodio, como en Cuentas por pagar) y el
-  aviso cuando el custodio liquida su propio retiro necesitan una columna nueva y su contrato con Contabilidad: quedan para
-  PL-CT y PL-9c.
+- **Hecho en §27.4**: el destino del faltante (pérdida o cuenta por cobrar al custodio, como en Cuentas por pagar). **Pendiente**:
+  el aviso cuando el custodio liquida su propio retiro, para PL-9c, y la regla contable del destino, para PL-CT.
 - **Anular un retiro tampoco lo hace el custodio** (tercera revisión de Opus, CWE-654): `AnularRetiro` rechaza con
   `custodio_no_anula_retiro` (422) si quien anula es el custodio; si no, anular devolvía el efectivo al libro de bancos sin
   dejar faltante. Decisión simple tomada al programar: **no** se rechaza a quien abrió el retiro (`creado_por`) cuando no es
@@ -3675,7 +3674,25 @@ Hecho clave: las aprobaciones de Bancos vienen apagadas y Bancos no deja autoapr
 - Con `avisar`, la respuesta lleva el aviso `retiro_sin_separacion_de_funciones` y la auditoría `autorizar` de `planilla.retiros` con el motivo (el del faltante o el de la anulación).
 - El tope se calcula con los recibos que el usuario ve (RLS por localidad y grupo) y bloqueados (`for update`); quien ve menos tiene un tope más estricto, nunca más flojo. El aviso `aprobo_y_paga` sale en transferir, cheques y repartir, con auditoría `autorizar` de `planilla.pagos`.
 - `custodio` escrito distinto del nombre del usuario custodio se rechaza con `custodio_invalido` (vale en cheque y en nota de débito, porque el depósito del sobrante sale a ese nombre).
-- **Pendiente:** la ayuda de usuario (entregas, O1), el nombre legal del DPI en la ficha del usuario y el arqueo por muestreo (fase 2), y la pantalla de PL-9c con los avisos y los dos ajustes; la tarea aparte de Cuentas por pagar (O2); el aviso del custodio en PL-9c ya lo trae la respuesta del servidor. Revisión de `seguridad` de las funciones `security definer` 0024 y 0025: queda fuera de esta corrección.
+- **Pendiente:** la ayuda de usuario (entregas, O1), el nombre legal del DPI en la ficha del usuario y el arqueo por muestreo (fase 2), y la pantalla de PL-9c con los avisos y los dos ajustes; la tarea aparte de Cuentas por pagar (O2); el aviso del custodio en PL-9c ya lo trae la respuesta del servidor. Revisión de `seguridad` de las funciones `security definer` 0024 y 0025: ver §27.4.
+
+### 27.4 PL-9: hallazgos de la tercera revisión de Opus (2026-12-15)
+
+- **Destino del faltante decidido en el evento** (dictamen contable 2026-11-18, gravedad media): `retiros_de_efectivo` suma
+  `destino_del_faltante` (`cuenta_por_cobrar_al_custodio` o `perdida`) con la migración 0026, igual que Cuentas por pagar
+  (CT-0d): check `(faltante > 0) = (destino_del_faltante is not null)` y check de valores. Liquidar con faltante lo exige
+  (`destino_del_faltante_obligatorio`, 400, campo `destinoDelFaltante`); sin faltante se ignora y queda nulo. Sale en el DTO
+  del retiro y en el evento `planilla.retiro_liquidado` (`destinoDelFaltante`; nulo en la apertura y la anulación). Los
+  retiros ya liquidados con faltante quedan como `perdida`, que es como se trataban (flujo `faltante_de_efectivo_de_planilla`).
+  **Pendiente (PL-CT):** la regla contable que lee el destino (cuenta por cobrar al custodio o pérdida); **PL-9c:** el
+  selector del destino al liquidar.
+- **Funciones `security definer` 0024 y 0025**: la revisión de Opus no halló nada grave (la empresa sale de `app.empresa_id`,
+  `search_path` fijo, `revoke` a `public`, `grant` solo a `arrancar_app`, devuelven números o los ids pedidos) y las pruebas
+  de `planilla-funciones-de-pagos` y `planilla-funciones-de-alcance` cubren el aislamiento por empresa y que ninguna esté abierta
+  a `public`. El resto: aceptan ids fuera de la localidad o grupo de quien llama, pero la aplicación solo se las pasa de registros que
+  ya leyó con la RLS (la planilla de los recibos que paga, el retiro que cargó con bloqueo, los pagos de la lista, los trabajadores
+  de los recibos que ve), y la API no ofrece ninguna ruta que reciba esos ids sueltos. **Esta revisión no reemplaza al agente
+  `seguridad`**: quien dirige el flujo debe conseguir su visto bueno (o anotar aquí que lo reemplaza) antes de unir.
 
 ## 29. PL-3c programado (2026-12-14)
 

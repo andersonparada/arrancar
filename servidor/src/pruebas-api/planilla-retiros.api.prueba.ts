@@ -155,11 +155,16 @@ describe('retiros de efectivo para pagar sueldos', () => {
       devuelto: quetzales(sobrante - 5000),
       faltante: '50.00',
       motivoDeFaltante: 'Billetes rotos que el banco no aceptó',
+      destinoDelFaltante: 'perdida',
     });
 
     expect(sinMotivo.cuerpo.error.codigo).toBe('motivo_de_faltante_obligatorio');
     expect(conMotivo.estado).toBe(200);
-    expect(conMotivo.cuerpo).toMatchObject({ estado: 'liquidado', faltante: '50.00' });
+    expect(conMotivo.cuerpo).toMatchObject({
+      estado: 'liquidado',
+      faltante: '50.00',
+      destinoDelFaltante: 'perdida',
+    });
   });
 
   it('no reparte más de lo retirado', async () => {
@@ -211,6 +216,7 @@ describe('retiros de efectivo para pagar sueldos', () => {
       devuelto: '0.00',
       faltante: quetzales(sobrante),
       motivoDeFaltante: 'Se perdió el sobre con el efectivo',
+      destinoDelFaltante: 'perdida',
     };
     const ruta = `${RUTA_DE_RETIROS}/${retiro.id}/liquidar`;
 

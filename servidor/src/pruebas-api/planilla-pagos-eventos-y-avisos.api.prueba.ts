@@ -133,6 +133,32 @@ describe('los eventos de pagos y retiros', () => {
     ]);
     expect(await eventosDe('retiroId', otro.id)).toEqual(['planilla.retiro_abierto', 'planilla.retiro_anulado']);
   });
+
+  it('el evento de liquidación lleva el destino del faltante decidido', async () => {
+    const { reciboId } = await nuevaPlanilla();
+    const retiro = await abrirRetiro('cheque');
+    const reparto = await cuenta.propietario.post(`${RUTA_DE_RETIROS}/${retiro.id}/repartir`, {
+      reciboIds: [reciboId],
+    });
+    await cuenta.propietario.post(`${RUTA_DE_PAGOS}/${reparto.cuerpo.id}/entregas`, {
+      entregas: [{ reciboId, constancia: 'firma' }],
+    });
+    const neto = Number((await cuenta.propietario.get(`${RUTA_DE_PAGOS}/${reparto.cuerpo.id}`)).cuerpo.monto);
+
+    const liquidado = await supervisor.post(`${RUTA_DE_RETIROS}/${retiro.id}/liquidar`, {
+      devuelto: '0.00',
+      faltante: (3000 - neto).toFixed(2),
+      motivoDeFaltante: 'Se perdió el sobre con el efectivo',
+      destinoDelFaltante: 'cuenta_por_cobrar_al_custodio',
+    });
+
+    expect(liquidado.estado, JSON.stringify(liquidado.cuerpo)).toBe(200);
+    const [evento] = await comoPropietario<{ datos: { destinoDelFaltante: string | null } }>(
+      `select datos from core.registro_de_eventos where nombre = 'planilla.retiro_liquidado' and datos->>'retiroId' = $1`,
+      [retiro.id],
+    );
+    expect(evento?.datos.destinoDelFaltante).toBe('cuenta_por_cobrar_al_custodio');
+  });
 });
 
 describe('lo que Bancos no puede cambiar de un pago o un retiro vigente', () => {

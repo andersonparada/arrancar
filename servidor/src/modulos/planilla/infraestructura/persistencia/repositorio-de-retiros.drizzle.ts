@@ -42,6 +42,7 @@ export class RepositorioDeRetirosDrizzle implements RepositorioDeRetiros {
         sobrante: deCentavos(liquidacion.sobranteCentavos),
         faltante: deCentavos(liquidacion.faltanteCentavos),
         motivoDeFaltante: liquidacion.motivoDeFaltante,
+        destinoDelFaltante: liquidacion.destinoDelFaltante,
         movimientoDeDepositoId: liquidacion.movimientoDeDepositoId,
       })
       .where(eq(retirosDeEfectivo.id, id));

@@ -1,6 +1,7 @@
 import { deCentavos } from '../../../core/compartido/dominio/centavos.js';
 import type {
   ConstanciaDeEntrega,
+  DestinoDelFaltante,
   EstadoDelPago,
   EstadoDelRetiro,
   FormaDePago,
@@ -60,6 +61,7 @@ export interface RetiroDto {
   sobrante: string | null;
   faltante: string | null;
   motivoDeFaltante: string | null;
+  destinoDelFaltante: DestinoDelFaltante | null;
   movimientoDeDepositoId: string | null;
   fechaDeAnulacion: string | null;
   motivoDeAnulacion: string | null;

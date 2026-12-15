@@ -78,6 +78,11 @@ export const esquemaLiquidacion = z.object({
   referencia: textoOpcional(100),
   faltante: decimalObligatorio(2),
   motivoDeFaltante: textoOpcional(300),
+  /** Obligatorio con faltante (lo exige el dominio y responde por campo). */
+  destinoDelFaltante: z
+    .enum(['cuenta_por_cobrar_al_custodio', 'perdida'], { error: 'Escoja a dónde va el faltante.' })
+    .nullable()
+    .optional(),
   fecha: fechaOpcional(),
 });
 

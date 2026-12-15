@@ -3,6 +3,7 @@ import type { PagoDePlanilla, RetiroDePlanilla } from './datos-de-pago.js';
 import {
   exigirConstancia,
   exigirCustodio,
+  exigirDestinoDelFaltante,
   exigirEntregable,
   exigirEntregasCompletas,
   exigirLiquidacionCuadrada,
@@ -76,6 +77,15 @@ describe('reglas del retiro de efectivo', () => {
         motivoDeFaltante: 'Billetes rotos sin cambio',
       }),
     ).toBe('Billetes rotos sin cambio');
+  });
+
+  it('un faltante dice a dónde va y sin faltante no hay destino', () => {
+    expect(exigirDestinoDelFaltante(1000, 'perdida')).toBe('perdida');
+    expect(exigirDestinoDelFaltante(1000, 'cuenta_por_cobrar_al_custodio')).toBe('cuenta_por_cobrar_al_custodio');
+    expect(() => exigirDestinoDelFaltante(1000, null)).toThrow(/a dónde va el faltante/);
+    expect(() => exigirDestinoDelFaltante(1000, undefined)).toThrow();
+    expect(exigirDestinoDelFaltante(0, 'perdida')).toBeNull();
+    expect(exigirDestinoDelFaltante(0, null)).toBeNull();
   });
 
   it('solo el custodio entrega y con constancia de firma o huella', () => {

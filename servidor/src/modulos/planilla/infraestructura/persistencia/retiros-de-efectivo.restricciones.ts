@@ -10,6 +10,7 @@ type Columnas = Record<
   | 'sobrante'
   | 'faltante'
   | 'motivoDeFaltante'
+  | 'destinoDelFaltante'
   | 'movimientoDeDepositoId'
   | 'fechaDeAnulacion'
   | 'motivoDeAnulacion',
@@ -31,6 +32,11 @@ export function reglasDeRetiro(t: Columnas) {
     check('retiros_abierto_sin_liquidar', sql`${t.estado} = 'liquidado' or (${t.sobrante} = 0 and ${t.faltante} = 0)`),
     check('retiros_deposito_con_sobrante', sql`(${t.sobrante} > 0) = (${t.movimientoDeDepositoId} is not null)`),
     check('retiros_motivo_con_faltante', sql`(${t.faltante} > 0) = (${t.motivoDeFaltante} is not null)`),
+    check('retiros_destino_de_faltante', sql`(${t.faltante} > 0) = (${t.destinoDelFaltante} is not null)`),
+    check(
+      'retiros_destino_de_faltante_valido',
+      sql`${t.destinoDelFaltante} is null or ${t.destinoDelFaltante} in ('cuenta_por_cobrar_al_custodio', 'perdida')`,
+    ),
     check(
       'retiros_anulacion_completa',
       sql`(${t.estado} = 'anulado') = (${t.fechaDeAnulacion} is not null) and (${t.fechaDeAnulacion} is not null) = (${t.motivoDeAnulacion} is not null)`,

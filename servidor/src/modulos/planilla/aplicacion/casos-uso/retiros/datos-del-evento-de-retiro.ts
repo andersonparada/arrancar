@@ -13,5 +13,6 @@ export function datosDelEventoDeRetiro(operador: Operador, retiro: RetiroDePlani
     montoCentavos: retiro.montoCentavos,
     sobranteCentavos: retiro.sobranteCentavos,
     faltanteCentavos: retiro.faltanteCentavos,
+    destinoDelFaltante: retiro.destinoDelFaltante,
   };
 }
