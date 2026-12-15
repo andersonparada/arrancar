@@ -12,6 +12,7 @@ import {
 import { usarAccionesDeLaRelacion } from './usar-acciones-de-la-relacion';
 import { usarCambioConVentana } from './usar-cambio-con-ventana';
 import { usarCargaDeLaFicha } from './usar-carga-de-la-ficha';
+import { usarContratoDeLaFicha } from './usar-contrato-de-la-ficha';
 import { usarCondicionesDeLaFicha } from './usar-condiciones-de-la-ficha';
 import { usarReferenciasDeTrabajadores } from './usar-referencias-de-trabajadores';
 import { usarReingreso } from './usar-reingreso';
@@ -57,6 +58,7 @@ export function usarFichaDeTrabajador(trabajadorId: string) {
     relacionVigente: computed(() => (ficha.value ? relacionVigente(ficha.value) : null)),
     ...usarAccionesDeLaRelacion(ficha, recargar),
     ...usarVentanasDeDatos(trabajadorId, carga),
+    contrato: usarContratoDeLaFicha(trabajadorId, recargar),
     condiciones: usarCondicionesDeLaFicha(ficha, referencias, recargar),
     reingreso: usarReingreso(ficha, referencias, recargar),
   };

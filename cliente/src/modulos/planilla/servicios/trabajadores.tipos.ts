@@ -75,6 +75,12 @@ export interface DatosDeRelacion {
   observaciones: string | null;
 }
 
+/** Lo que se anota después de celebrar el contrato: el envío a la DGT (escrito) o la constancia (verbal). */
+export interface PapelesDelContrato {
+  fechaDeEnvioADgt: string | null;
+  constanciaVerbalEntregadaEn: string | null;
+}
+
 export interface Relacion extends Omit<DatosDeRelacion, 'antiguedadDesde'> {
   id: string;
   trabajadorId: string;

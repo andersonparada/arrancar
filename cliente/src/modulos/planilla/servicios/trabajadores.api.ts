@@ -9,7 +9,13 @@ import type {
   DatosParaCompletar,
   TrabajadorDeAltaRapida,
 } from './trabajadores-escritura.tipos';
-import type { CausaDeFin, DatosDeRelacion, FichaDeTrabajador, Trabajador } from './trabajadores.tipos';
+import type {
+  CausaDeFin,
+  DatosDeRelacion,
+  FichaDeTrabajador,
+  PapelesDelContrato,
+  Trabajador,
+} from './trabajadores.tipos';
 
 export type * from './trabajadores-escritura.tipos';
 export type * from './trabajadores.tipos';
@@ -75,6 +81,23 @@ export class ApiTrabajadores {
 
   corregirCondicion(condicionId: string, datos: DatosDeCondicion) {
     return this.http.reemplazar<FichaDeTrabajador>(`/planilla/condiciones/${condicionId}`, datos);
+  }
+
+  /** Corrige desde cuándo corre la antigüedad; el motivo (de 10 letras en adelante) queda en la auditoría. */
+  corregirAntiguedad(id: string, relacionId: string, datos: { antiguedadDesde: string; motivo: string }) {
+    return this.http.reemplazar<FichaDeTrabajador>(`${RUTA}/${id}/relaciones/${relacionId}/antiguedad`, datos);
+  }
+
+  /** Anota el envío del contrato escrito a la DGT o la constancia del contrato verbal (art. 27); lo no enviado queda vacío. */
+  registrarPapeles(id: string, relacionId: string, datos: PapelesDelContrato) {
+    return this.http.reemplazar<FichaDeTrabajador>(`${RUTA}/${id}/relaciones/${relacionId}/papeles`, datos);
+  }
+
+  /** Anota cuándo se envió a la DGT la modificación que trae una condición; sirve también si ya tiene recibos. */
+  registrarEnvioDeCondicion(condicionId: string, fechaDeEnvioADgt: string | null) {
+    return this.http.reemplazar<FichaDeTrabajador>(`/planilla/condiciones/${condicionId}/envio-a-dgt`, {
+      fechaDeEnvioADgt,
+    });
   }
 
   eliminarCondicion(condicionId: string) {

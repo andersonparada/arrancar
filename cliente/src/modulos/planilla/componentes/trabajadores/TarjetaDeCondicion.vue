@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Pencil, Trash2 } from 'lucide-vue-next';
+import { FileCheck, Pencil, Trash2 } from 'lucide-vue-next';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import InsigniaBase from '@/modulos/core/componentes/InsigniaBase.vue';
 import { textoDelConcepto } from '../../composables/puestos/detalles-de-puesto';
@@ -18,8 +18,10 @@ defineProps<{
   /** Forma de cálculo de cada concepto (por su id), para mostrar «%» o precios por unidad. */
   formas: Record<string, string>;
   editable: boolean;
+  /** Puede anotar el envío de esta modificación a la DGT (solo en contratos escritos). */
+  puedeAnotarEnvio?: boolean;
 }>();
-defineEmits<{ corregir: []; eliminar: [] }>();
+defineEmits<{ corregir: []; eliminar: []; anotarEnvio: [] }>();
 </script>
 
 <template>
@@ -30,9 +32,14 @@ defineEmits<{ corregir: []; eliminar: [] }>();
         <InsigniaBase v-if="condicion.ajustada" tono="trigo">Ajustada</InsigniaBase>
         <InsigniaBase v-else tono="campo">Igual al puesto</InsigniaBase>
       </div>
-      <div v-if="editable" class="flex gap-1">
-        <BotonBase variante="fantasma" pequeno :icono="Pencil" @click="$emit('corregir')">Corregir</BotonBase>
-        <BotonBase variante="fantasma" pequeno :icono="Trash2" @click="$emit('eliminar')">Eliminar</BotonBase>
+      <div v-if="editable || puedeAnotarEnvio" class="flex gap-1">
+        <BotonBase v-if="puedeAnotarEnvio" variante="fantasma" pequeno :icono="FileCheck" @click="$emit('anotarEnvio')">
+          Envío a la DGT
+        </BotonBase>
+        <template v-if="editable">
+          <BotonBase variante="fantasma" pequeno :icono="Pencil" @click="$emit('corregir')">Corregir</BotonBase>
+          <BotonBase variante="fantasma" pequeno :icono="Trash2" @click="$emit('eliminar')">Eliminar</BotonBase>
+        </template>
       </div>
     </header>
     <dl class="mt-2 grid grid-cols-1 gap-x-6 gap-y-2 text-sm sm:grid-cols-2 lg:grid-cols-3">

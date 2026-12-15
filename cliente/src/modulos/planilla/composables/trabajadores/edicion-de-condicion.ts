@@ -1,6 +1,7 @@
 import { textoDeEdicion, textoONulo } from '@/modulos/core/utilidades/edicion';
 import type { ConceptoEnEdicion } from '../puestos/edicion-de-puesto';
 import { unidadSegunElTipo } from '../puestos/opciones-de-puesto';
+import { decimalONulo, mismoNumero } from './numeros-de-condicion';
 import { grupoSugerido } from './referencias-de-trabajadores';
 import type { ActividadDeSalarioMinimo } from '../../servicios/datos-patronales.api';
 import type {
@@ -12,6 +13,8 @@ import type {
   UnidadDelSalario,
 } from '../../servicios/puestos.api';
 import type { AjustesDeCondicion, Condicion, DatosDeCondicion } from '../../servicios/trabajadores.api';
+
+export { mismoNumero };
 
 /** Lo que muestra cada campo de la condición mientras se edita: lo copiado del puesto y lo que se ajusta. */
 export interface EdicionDeCondicion {
@@ -118,24 +121,18 @@ export function edicionDeLaCondicion(condicion: Condicion): EdicionDeCondicion {
   };
 }
 
-/** El número escrito con punto decimal (el teclado del celular puede dar coma); vacío es `null`. */
-const decimalONulo = (texto: string | null | undefined): string | null => textoONulo(texto)?.replace(',', '.') ?? null;
-
-/** ¿Es el mismo número? Vacío y vacío son iguales; «4000» y «4000.00» también. */
-export function mismoNumero(a: string | null | undefined, b: string | null | undefined): boolean {
-  const x = decimalONulo(a);
-  const y = decimalONulo(b);
-  if (x === null || y === null) return x === y;
-  return Number(x) === Number(y);
-}
-
 /** ¿Los conceptos de la condición son los mismos del puesto, con los mismos valores y cantidades? */
 function mismosConceptos(propios: ConceptoEnEdicion[], delPuesto: ConceptoEnEdicion[]): boolean {
   if (propios.length !== delPuesto.length) return false;
   const base = new Map(delPuesto.map((concepto) => [concepto.conceptoId, concepto]));
   return propios.every((concepto) => {
     const otro = base.get(concepto.conceptoId);
-    return otro && mismoNumero(concepto.valor, otro.valor) && mismoNumero(concepto.cantidad, otro.cantidad);
+    return (
+      otro &&
+      mismoNumero(concepto.valor, otro.valor) &&
+      mismoNumero(concepto.cantidad, otro.cantidad) &&
+      textoONulo(concepto.consentimientoEn) === textoONulo(otro.consentimientoEn)
+    );
   });
 }
 
@@ -225,7 +222,7 @@ const conceptosAEnviar = (conceptos: ConceptoEnEdicion[]): NonNullable<DatosDeCo
     conceptoId: concepto.conceptoId,
     valor: decimalONulo(concepto.valor),
     cantidad: decimalONulo(concepto.cantidad),
-    consentimientoEn: concepto.consentimientoEn ?? null,
+    consentimientoEn: textoONulo(concepto.consentimientoEn),
   }));
 
 /**

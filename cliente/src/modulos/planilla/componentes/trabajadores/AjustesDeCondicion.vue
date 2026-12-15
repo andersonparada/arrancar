@@ -109,6 +109,8 @@ const conSalario = computed(() => condicion.value.tipoDePago !== 'destajo');
         :catalogo="catalogo"
         :de-sistema="deSistema"
         ver-montos
+        de-condicion
+        :actividad="condicion.actividad"
         :proponiendo="false"
         :errores="errores"
       />

@@ -10,6 +10,11 @@ import {
   conceptosParaSumar,
   type ConceptoEnEdicion,
 } from '../../composables/puestos/edicion-de-puesto';
+import {
+  conceptoDeCondicionNuevo,
+  conceptosParaSumarEnCondicion,
+  esEspecie,
+} from '../../composables/trabajadores/conceptos-de-condicion';
 import { errorDelConcepto, erroresGeneralesDeConceptos } from '../../composables/puestos/errores-de-conceptos';
 import type { Concepto } from '../../servicios/conceptos.api';
 import type { ConceptoDeSistemaDelPuesto } from '../../servicios/puestos.api';
@@ -24,12 +29,24 @@ const props = defineProps<{
   verMontos: boolean;
   proponiendo: boolean;
   errores?: Record<string, string>;
+  /** En la condición de una persona también se suman la especie (con su consentimiento) y el ISR retenido. */
+  deCondicion?: boolean;
+  /** La actividad de la condición: los alimentos del campo solo se ofrecen en la agrícola. */
+  actividad?: string | null;
 }>();
 const conceptos = defineModel<ConceptoEnEdicion[]>({ required: true });
 
 const erroresGenerales = computed(() => erroresGeneralesDeConceptos(props.errores ?? {}, props.verMontos));
 const elegido = ref<string | null>(null);
-const porSumar = computed(() => conceptosParaSumar(props.catalogo, conceptos.value));
+const porSumar = computed(() =>
+  props.deCondicion
+    ? conceptosParaSumarEnCondicion(props.catalogo, conceptos.value, props.actividad ?? null)
+    : conceptosParaSumar(props.catalogo, conceptos.value),
+);
+const deEspecie = (conceptoId: string): boolean => {
+  const concepto = props.catalogo.find((candidato) => candidato.id === conceptoId);
+  return props.deCondicion === true && concepto !== undefined && esEspecie(concepto);
+};
 const opciones = computed(() => [
   { valor: null, texto: porSumar.value.length ? 'Elija un concepto' : 'No hay más conceptos para sumar' },
   ...porSumar.value.map((concepto) => ({ valor: concepto.id, texto: `${concepto.nombre} (${concepto.codigo})` })),
@@ -41,7 +58,8 @@ const etiquetaDelValorDe = (conceptoId: string): string => {
 
 function sumar(): void {
   const concepto = porSumar.value.find((candidato) => candidato.id === elegido.value);
-  if (concepto) conceptos.value = [...conceptos.value, conceptoEnEdicionDe(concepto)];
+  if (concepto)
+    conceptos.value = [...conceptos.value, conceptoDeCondicionNuevo(conceptoEnEdicionDe(concepto), concepto)];
   elegido.value = null;
 }
 
@@ -96,6 +114,16 @@ const quitar = (conceptoId: string): void => {
             ayuda="Días, horas o unidades que se pagan de forma habitual."
           />
         </div>
+        <CampoTexto
+          v-if="deEspecie(concepto.conceptoId)"
+          v-model="concepto.consentimientoEn"
+          class="mt-3"
+          tipo="date"
+          etiqueta="Fecha en que la persona aceptó recibirlo en especie"
+          requerido
+          :error="errores?.[`conceptos.${indice}.consentimientoEn`]"
+          ayuda="Es obligatoria: sin el consentimiento escrito de la persona, el pago en especie no vale."
+        />
       </li>
     </ul>
 

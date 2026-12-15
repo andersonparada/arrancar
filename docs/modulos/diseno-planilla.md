@@ -3522,8 +3522,14 @@ diseño es el predeterminado). Sin migración: no hay tablas nuevas, solo lectur
   - Los avisos de la condición salen como avisos emergentes.
   - Al elegir un puesto temporal, el formulario propone plazo fijo con la modalidad de `planilla.contratos.modalidad_temporal_predeterminada` (ahora `publica: true`, `hecho` por omisión), igual que el alta rápida en el servidor.
 - **Pendiente**:
-  - Antigüedad: la propone el servidor y no hay campo para cambiarla en pantalla.
-  - Catálogo de conceptos en condiciones limitado a ingresos sin especie (descuentos, ISR y especie).
+  - Descuentos propios (anticipos, préstamos, embargos) como conceptos de la condición: van en la ficha de descuentos de PL-8c; el editor de la condición ya ofrece ingresos, especie y el ISR retenido.
   - Ver los usuarios de un grupo (`GET /:id/usuarios`) no tiene pantalla; la ventana de accesos es por usuario.
   - Descuentos y recibos en la ficha: PL-8c y PL-6c.
   - Pruebas de navegador de punta a punta (alta rápida en celular, ficha, aplicar puesto, usuario sin `montos.ver`).
+
+### 27.1 Correcciones de la revisión de PL-3c (2026-12-14)
+
+- **Conceptos de la condición**: el editor de la condición tiene su propio filtro (`conceptosParaSumarEnCondicion`): ingresos activos que no calcula el motor, **incluida la especie** (los alimentos del campo solo en actividad agrícola; la vivienda y otras ventajas, siempre) y el **ISR retenido**. Cada concepto en especie pide la fecha de consentimiento de la persona (C1) y cambiarla cuenta como ajuste respecto del puesto. El puesto sigue sin ofrecer especie ni ISR.
+- **Contrato en la ficha** (servidor de PL-CR): «Corregir antigüedad» (fecha y motivo de 10 letras en adelante; queda en la auditoría), «Envío a la DGT» (contrato escrito) o «Constancia verbal» (art. 27) en la relación, y «Envío a la DGT» en las condiciones posteriores a la primera de un contrato escrito. Piden `planilla.trabajadores.editar`; el servidor valida y su mensaje se muestra. La relación y la condición muestran la fecha o «Sin enviar» / «Sin entregar».
+- **Pendiente**: la fecha de celebración del contrato escrito se escribe al crear la relación; no hay pantalla para cambiarla después (el servidor tampoco lo ofrece).
+

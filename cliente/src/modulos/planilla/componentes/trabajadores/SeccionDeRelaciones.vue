@@ -13,7 +13,8 @@ import TarjetaDeRelacion from './TarjetaDeRelacion.vue';
  */
 const props = defineProps<{ ficha: ReturnType<typeof usarFichaDeTrabajador> }>();
 const sesion = usarSesion();
-const { condiciones, referencias } = props.ficha;
+const { condiciones, referencias, contrato } = props.ficha;
+const puedeAnotar = sesion.puede('planilla.trabajadores.editar');
 const puedeCambiarCondiciones = computed(
   () =>
     sesion.puede('planilla.trabajadores.editar') &&
@@ -46,8 +47,12 @@ const formas = computed(() => Object.fromEntries(referencias.catalogo.value.map(
       :ver-montos="condiciones.verMontos"
       :formas="formas"
       :puede-editar="puedeCambiarCondiciones"
+      :puede-anotar="puedeAnotar"
       @corregir="condiciones.abrirCorreccion"
       @eliminar="condiciones.eliminar"
+      @corregir-antiguedad="contrato.abrirAntiguedad(relacion)"
+      @anotar-papel="contrato.abrirPapelDeRelacion(relacion)"
+      @anotar-envio="contrato.abrirPapelDeCondicion"
     />
   </section>
 </template>

@@ -2,6 +2,8 @@
 import { computed } from 'vue';
 import type { usarFichaDeTrabajador } from '../../composables/trabajadores/usar-ficha-de-trabajador';
 import VentanaDeAfiliacion from './VentanaDeAfiliacion.vue';
+import VentanaDeAntiguedad from './VentanaDeAntiguedad.vue';
+import VentanaDePapelDelContrato from './VentanaDePapelDelContrato.vue';
 import VentanaDeCompletarDatos from './VentanaDeCompletarDatos.vue';
 import VentanaDeCondicion from './VentanaDeCondicion.vue';
 import VentanaDeReingreso from './VentanaDeReingreso.vue';
@@ -9,7 +11,9 @@ import VentanaDeTerminacion from './VentanaDeTerminacion.vue';
 
 /** Las ventanas que cambian la ficha: terminar, afiliación, completar datos, condición y reingreso. */
 const props = defineProps<{ ficha: ReturnType<typeof usarFichaDeTrabajador> }>();
-const { terminar, afiliacion, completar, condiciones, reingreso, referencias } = props.ficha;
+const { terminar, afiliacion, completar, condiciones, reingreso, referencias, contrato } = props.ficha;
+const inicioDe = (relacionId: string): string =>
+  props.ficha.ficha.value?.relaciones.find(({ id }) => id === relacionId)?.fechaDeInicio ?? '';
 const listas = computed(() => ({
   puestos: referencias.puestos.value,
   grupos: referencias.grupos.value,
@@ -43,6 +47,21 @@ const listas = computed(() => ({
       :afiliado="ficha.ficha.value.trabajador.afiliadoIgss"
       @cerrar="completar.cerrar"
       @guardar="completar.guardar"
+    />
+    <VentanaDeAntiguedad
+      v-model="contrato.antiguedad.edicion.value"
+      :errores="contrato.antiguedad.errores.value"
+      :enviando="contrato.antiguedad.enviando.value"
+      :inicio="inicioDe(contrato.antiguedad.edicion.value.relacionId)"
+      @cerrar="contrato.antiguedad.cerrar"
+      @guardar="contrato.antiguedad.guardar"
+    />
+    <VentanaDePapelDelContrato
+      v-model="contrato.papel.edicion.value"
+      :errores="contrato.papel.errores.value"
+      :enviando="contrato.papel.enviando.value"
+      @cerrar="contrato.papel.cerrar"
+      @guardar="contrato.papel.guardar"
     />
     <VentanaDeCondicion
       v-model="condiciones.condicion.value"

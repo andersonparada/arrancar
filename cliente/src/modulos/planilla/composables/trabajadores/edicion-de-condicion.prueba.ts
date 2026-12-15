@@ -86,4 +86,29 @@ describe('edición de la condición', () => {
     const vacio = { ...condicionVacia(), localidadId: 'L1' };
     expect(condicionAlElegirPuesto(vacio, puesto, grupos).grupoDePagoId).toBe('G9');
   });
+
+  it('la especie con su fecha de consentimiento viaja con la condición; sin fecha sale vacía', () => {
+    const comida = { conceptoId: 'C1', codigo: 'COM', nombre: 'Comida', valor: '300', cantidad: '' };
+    const con = { ...delPuesto(), conceptos: [{ ...comida, consentimientoEn: '2026-12-01' }] };
+    expect(datosDeCondicion(con, puesto, true).conceptos).toEqual([
+      { conceptoId: 'C1', valor: '300', cantidad: null, consentimientoEn: '2026-12-01' },
+    ]);
+    const sin = { ...delPuesto(), conceptos: [{ ...comida, consentimientoEn: '' }] };
+    expect(datosDeCondicion(sin, puesto, true).conceptos?.[0]?.consentimientoEn).toBeNull();
+  });
+
+  it('cambiar solo la fecha del consentimiento también cuenta como ajuste de conceptos', () => {
+    const base = { conceptoId: 'C1', codigo: 'COM', nombre: 'Comida', valor: '300', cantidad: '' };
+    const delPuestoConComida = {
+      ...puesto,
+      conceptos: [{ ...base, valor: '300.00', cantidad: null }],
+    } as unknown as Puesto;
+    const edicion = {
+      ...copiarDelPuesto(condicionVacia(), delPuestoConComida),
+      grupoDePagoId: 'G1',
+      localidadId: 'L1',
+    };
+    edicion.conceptos = [{ ...edicion.conceptos[0]!, consentimientoEn: '2026-12-01' }];
+    expect(diferenciasConElPuesto(edicion, delPuestoConComida, true)).toEqual(['Conceptos']);
+  });
 });

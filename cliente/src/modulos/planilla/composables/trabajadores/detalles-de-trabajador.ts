@@ -116,6 +116,16 @@ export function periodoDeLaRelacion(relacion: Relacion): string {
   return relacion.fechaDeFin ? `Del ${desde} al ${formatearFecha(relacion.fechaDeFin)}` : `Desde ${desde}, vigente`;
 }
 
+/** Qué se sabe de los papeles del contrato: el envío a la DGT (escrito) o la constancia (verbal), o que falta. */
+function detallesDePapeles(relacion: Relacion): DetalleDeRegistro[] {
+  if (relacion.contratoEscrito) {
+    const fecha = relacion.fechaDeEnvioADgt;
+    return [{ etiqueta: 'Enviado a la DGT', valor: fecha ? formatearFecha(fecha) : 'Sin enviar' }];
+  }
+  const fecha = relacion.constanciaVerbalEntregadaEn;
+  return [{ etiqueta: 'Constancia verbal', valor: fecha ? formatearFecha(fecha) : 'Sin entregar' }];
+}
+
 /** Los datos de una relación laboral para su tarjeta. */
 export function detallesDeLaRelacion(relacion: Relacion): DetalleDeRegistro[] {
   const detalles: DetalleDeRegistro[] = [
@@ -123,6 +133,7 @@ export function detallesDeLaRelacion(relacion: Relacion): DetalleDeRegistro[] {
     { etiqueta: 'Antigüedad desde', valor: formatearFecha(relacion.antiguedadDesde) },
     { etiqueta: 'Contrato escrito', valor: formatearSiNo(relacion.contratoEscrito) },
   ];
+  detalles.push(...detallesDePapeles(relacion));
   if (relacion.fechaDeFinEstimada) {
     detalles.push({ etiqueta: 'Fin estimado', valor: formatearFecha(relacion.fechaDeFinEstimada) });
   }
@@ -149,6 +160,9 @@ export function detallesDeLaCondicion(
     { etiqueta: 'Grupo de pago', valor: nombreDe(nombres.grupos, condicion.grupoDePagoId) },
   ];
   if (verMontos) detalles.splice(2, 0, { etiqueta: 'Salario', valor: textoDelSalario(condicion) });
+  if (condicion.fechaDeEnvioADgt) {
+    detalles.push({ etiqueta: 'Enviada a la DGT', valor: formatearFecha(condicion.fechaDeEnvioADgt) });
+  }
   return detalles;
 }
 
