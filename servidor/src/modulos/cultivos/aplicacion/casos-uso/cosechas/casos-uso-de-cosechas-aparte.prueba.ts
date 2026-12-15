@@ -50,8 +50,8 @@ describe('cosecha de un coproducto aparte del principal (el frijol de la milpa)'
   it('se registra sola con el costo unitario del principal por su precio relativo y no cuenta en la producción', async () => {
     const cosecha = await registrar({ renglones: [producto(FRIJOL, { cantidad: '2' })] });
 
-    expect(cosecha.costoTotal).toBe('90.00');
-    expect(auxiliar.filas).toEqual([expect.objectContaining({ origen: 'cosecha', montoCentavos: -9_000 })]);
+    expect(cosecha.costoTotal).toBe('56.25');
+    expect(auxiliar.filas).toEqual([expect.objectContaining({ origen: 'cosecha', montoCentavos: -5_625 })]);
   });
 
   it('cuesta lo mismo sola que con el principal, así el resultado no depende de la fecha', async () => {
@@ -60,24 +60,24 @@ describe('cosecha de un coproducto aparte del principal (el frijol de la milpa)'
       renglones: [producto(MAIZ, { cantidad: '10' }), producto(FRIJOL, { cantidad: '2' })],
     });
 
-    expect(junta.renglones.map((renglon) => renglon.costo)).toEqual(['150.00', '90.00']);
-    expect(sola.renglones[0]!.costo).toBe('90.00');
+    expect(junta.renglones.map((renglon) => renglon.costo)).toEqual(['93.75', '56.25']);
+    expect(sola.renglones[0]!.costo).toBe('56.25');
   });
 
   it('nunca pasa de su valor neto realizable (NIIF Pymes 13.19)', async () => {
-    armar(milpa({ costosDeVentaEstimados: '95' }));
+    armar(milpa({ costosDeVentaEstimados: '97' }));
 
     const cosecha = await registrar({ renglones: [producto(FRIJOL, { cantidad: '2' })] });
 
-    expect(cosecha.costoTotal).toBe('60.00');
+    expect(cosecha.costoTotal).toBe('36.00');
   });
 
   it('nunca pasa del saldo del ciclo a la fecha', async () => {
-    costos.costos = { ...costos.costos, saldoCentavos: 2_000 };
+    costos.costos = { ...costos.costos, saldoCentavos: 1_000 };
 
     const cosecha = await registrar({ renglones: [producto(FRIJOL, { cantidad: '2' })] });
 
-    expect(cosecha.costoTotal).toBe('20.00');
+    expect(cosecha.costoTotal).toBe('10.00');
   });
 
   it('con valor_neto entra a su valor neto de venta con tope en el saldo', async () => {

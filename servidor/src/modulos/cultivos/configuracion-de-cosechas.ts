@@ -42,4 +42,13 @@ export const COSECHAS_APARTE: readonly DefinicionConfiguracion[] = [
     predeterminado: 10,
     niveles: ['cuenta', 'empresa'],
   }),
+  definirConfiguracion({
+    clave: 'cultivos.cosechas.sin_produccion_esperada',
+    descripcion:
+      'Cosecha de un producto o coproducto cuando el ciclo no tiene su producción esperada (la del principal o la de algún coproducto): «avisar» registra la cosecha con el costo acumulado a la fecha y el aviso de anotarla; «bloquear» no la acepta hasta que se anote. El cierre del ciclo corrige la diferencia.',
+    esquema: z.enum(['avisar', 'bloquear']),
+    predeterminado: 'avisar',
+    niveles: ['cuenta', 'empresa'],
+    auditada: true,
+  }),
 ];

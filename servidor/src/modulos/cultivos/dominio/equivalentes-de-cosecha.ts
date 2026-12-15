@@ -18,6 +18,18 @@ export function clasesDeRenglones(productos: readonly ProductoParaRepartir[]): C
 }
 
 /**
+ * Una cantidad de un coproducto en unidades del principal: cada unidad cuenta su precio de referencia entre el del principal
+ * (mitad hacia arriba). Las cantidades van en diezmilésimas y los precios en millonésimas, que se cancelan.
+ */
+export function aEquivalentesDelPrincipal(
+  cantidad: bigint,
+  precioMicro: bigint,
+  precioDelPrincipalMicro: bigint,
+): bigint {
+  return (cantidad * precioMicro * 2n + precioDelPrincipalMicro) / (precioDelPrincipalMicro * 2n);
+}
+
+/**
  * Lo que vale la cosecha en unidades del principal (§3.6, punto 3, y la respuesta del 2026-12-14): cada unidad del
  * principal cuenta uno, y cada unidad de un coproducto cuenta su precio de referencia entre el del principal. Con eso un
  * coproducto sale del ciclo con el mismo costo si llega con el principal o después, y el subproducto no cuenta.
@@ -35,8 +47,6 @@ export function equivalentesDelPrincipal(
       throw new PrecioDeReferenciaFaltante(
         'Para cosechar un coproducto hace falta el precio de referencia de él y del producto principal del cultivo.',
       );
-    return (
-      suma + (producto.cantidad * producto.precioMicro * 2n + precioDelPrincipalMicro) / (precioDelPrincipalMicro * 2n)
-    );
+    return suma + aEquivalentesDelPrincipal(producto.cantidad, producto.precioMicro, precioDelPrincipalMicro);
   }, 0n);
 }

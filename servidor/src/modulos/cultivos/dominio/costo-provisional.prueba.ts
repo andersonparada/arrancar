@@ -31,6 +31,12 @@ describe('costoProvisional', () => {
     expect(costoProvisional({ ...base, produccionEsperada: null })).toBe(80_000);
   });
 
+  it('sin nada cosechado ni cantidad (cero equivalentes) cuesta cero y no divide entre cero', () => {
+    const entrada = { ...base, produccionEsperada: null, cosechadoAntes: 0n, cantidad: 0n };
+
+    expect(costoProvisional(entrada)).toBe(0);
+  });
+
   it('el modo acumulado ignora el presupuesto', () => {
     expect(costoProvisional({ ...base, modo: 'acumulado', cosechadoAntes: 300_000n })).toBe(32_000);
   });

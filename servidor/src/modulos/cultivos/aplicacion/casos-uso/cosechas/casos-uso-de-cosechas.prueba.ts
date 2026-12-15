@@ -103,9 +103,9 @@ describe('RegistrarCosecha', () => {
       renglones: [producto(MAIZ, { cantidad: '10' }), producto(FRIJOL, { cantidad: '2' })],
     });
 
-    expect(cosecha.costoTotal).toBe('240.00');
-    expect(cosecha.renglones.map((renglon) => renglon.costo)).toEqual(['150.00', '90.00']);
-    expect(auxiliar.filas[0]!.montoCentavos).toBe(-24_000);
+    expect(cosecha.costoTotal).toBe('150.00');
+    expect(cosecha.renglones.map((renglon) => renglon.costo)).toEqual(['93.75', '56.25']);
+    expect(auxiliar.filas[0]!.montoCentavos).toBe(-15_000);
   });
 
   it('las calidades con precio distinto cuentan en la producción y se reparten por valor relativo', async () => {
@@ -118,8 +118,8 @@ describe('RegistrarCosecha', () => {
       renglones: [producto(MAIZ, { cantidad: '10' }), producto(OTRO, { cantidad: '10' })],
     });
 
-    expect(cosecha.costoTotal).toBe('225.00');
-    expect(cosecha.renglones.map((renglon) => renglon.costo)).toEqual(['150.00', '75.00']);
+    expect(cosecha.costoTotal).toBe('204.55');
+    expect(cosecha.renglones.map((renglon) => renglon.costo)).toEqual(['136.36', '68.19']);
   });
 
   it('el subproducto entra a su valor neto y rebaja el costo, con aviso si es importante', async () => {

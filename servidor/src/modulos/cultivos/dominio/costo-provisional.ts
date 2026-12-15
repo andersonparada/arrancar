@@ -18,6 +18,7 @@ export interface EntradaDeCostoProvisional {
 
 /** Redondeo al entero más cercano (mitad hacia arriba) de una división de enteros no negativos. */
 function dividirRedondeando(numerador: bigint, divisor: bigint): bigint {
+  if (divisor === 0n) return 0n;
   return (numerador * 2n + divisor) / (divisor * 2n);
 }
 

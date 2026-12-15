@@ -11,6 +11,7 @@ import { datosDeEventoDeCosecha, filaDeCosecha, tiposDeInventarioDe } from './da
 import { cicloParaCosechar, exigirCicloAbiertoPara, type DependenciasDeCosechas } from './dependencias-de-cosechas.js';
 import { PreparadorDeCosecha, type CosechaPreparada } from './preparar-cosecha.js';
 import { cosechaParaVer } from './recortar-cosecha.js';
+import { avisosDeCosteo } from './avisos-de-costeo.js';
 
 /** Clave del correlativo de las cosechas por empresa y año. */
 const CLAVE_DE_CORRELATIVO = 'cultivos.cosechas';
@@ -110,17 +111,6 @@ export class RegistrarCosecha {
         codigo: 'carencia',
         mensaje: `Se cosechó antes de que pasara la carencia de un insumo aplicado (hasta el ${preparada.carenciaHasta}).`,
       });
-    if (costeada.subproductoImportante)
-      avisos.push({
-        codigo: 'subproducto_importante',
-        mensaje:
-          'Los subproductos pasan del umbral del valor cosechado del ciclo: si ya no son de poca importancia, cambie su papel a coproducto en el cultivo.',
-      });
-    if (costeada.subproductoSinSaldo)
-      avisos.push({
-        codigo: 'subproducto_sin_saldo',
-        mensaje: 'El saldo del ciclo no alcanzó: el subproducto entró a un valor menor que su valor neto de venta.',
-      });
-    return avisos;
+    return [...avisos, ...avisosDeCosteo(costeada)];
   }
 }

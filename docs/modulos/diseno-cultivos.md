@@ -1288,10 +1288,10 @@ igual cada uno tiene su prueba con un usuario de una sola localidad.
 | **CU-6f** | **Hecho (servidor, 2026-12-14; decisiones al final).** Reapertura de un mes de Activos fijos con cargos vigentes de Cultivos (§22.4, CU-6b): veto de Cultivos sobre `activos-fijos.depreciacion_reabierta` (o anulación de los cargos con `cultivos.depreciacion.al_reabrir_activos_fijos`); Activos fijos no cambia salvo el motivo en el evento | backend | CU-6b | — |
 | CU-6bc | **Hecho (cliente, 2026-12-14; decisiones al final).** Cargos por depreciación (pantalla) | frontend | CU-6b, CU-6c | — |
 | CU-6c | **Hecho (2026-12-10; decisiones al final).** Repartos | frontend | CU-6 | — |
-| **CU-7** | **Hecho (servidor, 2026-12-14; decisiones al final).** Cosechas con costo provisional (presupuesto pendiente definido) y productos conjuntos con precio copiado, calidades por valor relativo, destino del ciclo, método de medición, volumen, merma normal y humedad (§22.3, §22.4), cosechas de formación si CU-P13 = a, pérdidas sin archivo con los avisos (`0006`); la renta en porcentaje pasa a tope duro (% del contrato × cosecha del ciclo en las parcelas del contrato; el ajuste de la renta estimada por mes va en el cierre, CU-8) y el aviso R-11 en porcentaje se afina con la cosecha registrada (CU-5dc) | backend | CU-4, CU-0a, CU-5d, CU-6e | CU-P6, CU-P7, CU-P8, CU-P13, CU-P19, CU-P22, CU-P29 |
-| CU-7e | (Pendientes de CU-7 antes de unir: dictamen del `contador-guatemala` del punto 12 y respuesta del representante que acepte mover el punto 4 aquí.) Producción esperada por coproducto en el ciclo (opcional, en la unidad local; tabla propia, formulario y Excel) y su cuenta en equivalentes del principal en el costo provisional de la cosecha (respuesta del 2026-12-14, CU-7, punto 4); pendientes de la misma respuesta: `otros_ingresos` en `subproducto_tras_cierre` (a la espera del contador) y la confirmación del `contador-guatemala` (punto 12) | backend | CU-7 | — |
-| CU-7c | Registrar cosecha (método de medición, calculadora de volumen, un renglón por calidad) y pérdida, listas, pestañas | frontend | CU-7, CU-4c | — |
-| **CU-8** | Cierre y reapertura (`0007`), con el ajuste de la renta en porcentaje estimada por mes contra la cosecha real (`estimado_mensual_con_ajuste`) y la revisión de anular una cosecha de la que ya se devengó renta; con `costo_real` sin restar pérdidas (y con `traslado_entre_ciclos`), ajuste de la diferencia entre las entradas de principal y coproductos por su valor de referencia copiado (no por su costo provisional; las de subproducto no se tocan, respuesta del 2026-12-14, CU-7 punto 8), cierre del ciclo `productivo` sin Activos fijos, fecha de la última cosecha, deterioro; plantación en producción con aviso de `meses_de_formacion`, anular el inicio y retiro | backend | CU-7, CU-0a, CU-0b | CU-P3, CU-P23 |
+| **CU-7** | **Hecho (servidor, 2026-12-14; decisiones al final).** Cosechas con costo provisional (presupuesto pendiente definido) y productos conjuntos con precio copiado, calidades por valor relativo, destino del ciclo, método de medición, volumen, merma normal y humedad (§22.3, §22.4), cosechas de formación si CU-P13 = a, pérdidas sin archivo con los avisos (`0030` a `0034`); la renta en porcentaje pasa a tope duro (% del contrato × cosecha del ciclo en las parcelas del contrato; el ajuste de la renta estimada por mes va en el cierre, CU-8) y el aviso R-11 en porcentaje se afina con la cosecha registrada (CU-5dc) **No se une a main sin CU-7e** (respuesta del 2026-12-15): los dos entran juntos, y también esperan la confirmación del `contador-guatemala` del punto 12. CU-6e ya está en la rama (se trajo la rama aprobada) | backend | CU-4, CU-0a, CU-5d, CU-6e | CU-P6, CU-P7, CU-P8, CU-P13, CU-P19, CU-P22, CU-P29 |
+| **CU-7e** | **Hecho (servidor, 2026-12-15; «CU-7e hecho» al final).** Producción esperada por coproducto en el ciclo (tabla `cultivos.producciones_esperadas`, formulario `GET/PUT /cultivos/ciclos/:id/producciones-esperadas` y Excel por ciclo; `0035` y `0036`) contada en equivalentes del principal en el costo provisional de la cosecha; avisos `sin_produccion_esperada` y `coproducto_sin_produccion_esperada`; configuración `cultivos.cosechas.sin_produccion_esperada` (`avisar` o `bloquear`). **Pendientes:** la confirmación del `contador-guatemala` del punto 12 (equivalentes con topes, cierre por valor de referencia, subproducto tras el cierre y `sin_valor`), que es condición para unir CU-7 y CU-7e; `otros_ingresos` en `subproducto_tras_cierre` y el tratamiento contable y del ISR del rastrojo vendido en pie (esperan al contador); la pantalla de la producción esperada (CU-7c) | backend | CU-7 | — |
+| CU-7c | Registrar cosecha (método de medición, calculadora de volumen, un renglón por calidad) y pérdida, listas, pestañas; la producción esperada por coproducto del ciclo (formulario y Excel); muestra los avisos `subproducto_sin_saldo`, `subproducto_importante`, `coproducto_sin_produccion_esperada` y el de falta de producción esperada (`sin_produccion_esperada`), y el mensaje del subproducto con el ciclo cerrado con un enlace para registrarlo como entrada en Inventarios | frontend | CU-7, CU-4c | — |
+| **CU-8** | Cierre y reapertura (`0007`), con el ajuste de la renta en porcentaje estimada por mes contra la cosecha real (`estimado_mensual_con_ajuste`) y la revisión de anular una cosecha de la que ya se devengó renta; con `costo_real` sin restar pérdidas (y con `traslado_entre_ciclos`), ajuste de la diferencia entre las entradas de principal y coproductos por su valor de referencia copiado (no por su costo provisional; las de subproducto no se tocan, respuesta del 2026-12-14, CU-7 punto 8). **Criterio de aceptación (respuesta del 2026-12-15, CU-7):** el ajuste del cierre se reparte entre las entradas de principal y de coproductos por su valor de referencia copiado, y las entradas de subproducto no se tocan (el cierre por valor de referencia), cierre del ciclo `productivo` sin Activos fijos, fecha de la última cosecha, deterioro; plantación en producción con aviso de `meses_de_formacion`, anular el inicio y retiro | backend | CU-7, CU-0a, CU-0b | CU-P3, CU-P23 |
 | CU-8c | Cierre en la ficha del ciclo; iniciar producción y retirar en la plantación | frontend | CU-8, CU-7c | — |
 | **CU-9** | Carga inicial: saldo inicial en el Excel de ciclos, plantaciones con activo existente, `revisar_cierre_de_carga`, `saldos_de_auxiliares`, `llaves_de_enlace`, `fecha_de_inicio_por_cambiar` | backend | CU-8 | — |
 | **CU-AR** | Acta de la pérdida con `AdjuntadorDeDocumento`, llave compuesta a `core.archivos`, `sha256`, sin borrar el anterior si CU-P25 = a | backend + frontend | CU-7 | CU-P25 |
@@ -2811,7 +2811,7 @@ Por qué: acepta la recomendación del especialista. Sigue el antecedente del pr
 
 ### CU-7 hecho (2026-12-14, servidor)
 
-Migraciones reales `0030_cu7_cosechas_y_perdidas`, `0031_cu7_auditoria_permanente`, `0032_cu7_carencia_del_ciclo` y `0033_cu7_funciones_de_cosechas` (las `0006` del plan eran un número viejo; detrás de las de CU-6e, `0024` a `0029`). Nuevo: `cosechas` y `renglones_de_cosecha`, `perdidas` y `perdidas_de_parcelas`; permisos `cultivos.cosechas.ver/crear/anular` y `cultivos.perdidas.ver/crear/anular`; rutas `/cultivos/cosechas` y `/cultivos/perdidas`; cuatro eventos (`cosecha_registrada/anulada`, `perdida_registrada/anulada`).
+Migraciones reales (renumeradas al traer CU-6e: la rama de CU-6e llegó hasta la `0029`) `0030_cu7_cosechas_y_perdidas`, `0031_cu7_auditoria_permanente`, `0032_cu7_carencia_del_ciclo` y `0033_cu7_funciones_de_cosechas` (las `0006` del plan eran un número viejo; detrás de las de CU-6e, `0024` a `0029`). Nuevo: `cosechas` y `renglones_de_cosecha`, `perdidas` y `perdidas_de_parcelas`; permisos `cultivos.cosechas.ver/crear/anular` y `cultivos.perdidas.ver/crear/anular`; rutas `/cultivos/cosechas` y `/cultivos/perdidas`; cuatro eventos (`cosecha_registrada/anulada`, `perdida_registrada/anulada`).
 
 Decisiones del programador:
 
@@ -2825,7 +2825,7 @@ Decisiones del programador:
 
 Pendiente:
 
-- CU-6e (reparto del costo tardío de una división) ya está en esta rama: se trajo la rama aprobada (hallazgo de la dependencia de la revisión de Opus), con sus migraciones `0024` a `0028`.
+- CU-6e (reparto del costo tardío de una división) ya está en esta rama: se trajo la rama aprobada (hallazgo de la dependencia de la revisión de Opus), con sus migraciones `0024` a `0029`; las de CU-7 se regeneraron detrás (`0030` a `0034`, y `0035` y `0036` de CU-7e).
 - CU-7c (pantallas), CU-AR (acta de la pérdida: `archivo_id` y `archivo_sha256` llegan en su migración), CU-8 (`ajustar_costo_de_origen` y cierre).
 - `GET /cultivos/campo` sin hacer.
 
@@ -2835,7 +2835,7 @@ Segunda corrección de la revisión de Opus (2026-12-15), renta en porcentaje co
 - Como las cosechas no llevan parcela, «en las parcelas del contrato» es la parte del área sembrada del ciclo que ocupan esas parcelas (`cosechadoEnLasParcelasDelContrato`). La cantidad de la renta se compara en la unidad base del artículo, igual que el resto de las reglas de renta.
 - **R-11 en porcentaje**: ahora decide con `cultivos.ciclo_con_cosechas` (cualquier cosecha vigente, aunque entre a costo cero, sea de formación o con `sin_valor` y no deje fila en el auxiliar), no con las filas `cosecha` del auxiliar.
 - **El ajuste de la diferencia** queda así: en `a_la_cosecha` no hay diferencia que ajustar porque la renta solo puede salir contra la cosecha ya registrada (tope duro) y las cosechas posteriores solo suben el tope. El ajuste de la renta estimada por mes (`estimado_mensual_con_ajuste`) contra la cosecha real es del **cierre** y pasa a **CU-8** (así lo dice §5.11: «obliga a ajustar contra la cosecha real al cerrar»); también queda en CU-8 revisar qué pasa si se anula una cosecha de la que ya se devengó renta.
-- **Pendiente de respuesta, antes de unir**: (1) la confirmación de `contador-guatemala` del punto 12 (equivalentes con topes, cierre por valor de referencia, subproducto tras el cierre y `sin_valor`) **sigue abierta**: no se pudo pedir desde este paso; (2) mover el punto 4 (producción esperada por coproducto) y esa confirmación a la fila CU-7e no tiene todavía una respuesta del representante del usuario que acepte mover el alcance (la respuesta de CU-5d pide consultarlo). Mientras tanto el costo provisional cuenta los equivalentes del coproducto en la cosecha pero no en la producción esperada pendiente, y absorbe de más hasta el tope del saldo. El coordinador consigue el dictamen y la respuesta del representante, o una respuesta que acepte unir sin ellos, y la anota aquí.
+- **Pendiente de respuesta, antes de unir**: (1) la confirmación de `contador-guatemala` del punto 12 (equivalentes con topes, cierre por valor de referencia, subproducto tras el cierre y `sin_valor`) **sigue abierta**: no se pudo pedir desde este paso; (2) mover el punto 4 (producción esperada por coproducto) a la fila CU-7e: **resuelto** con la respuesta del 2026-12-15 (más abajo), que lo acepta y manda unir CU-7 y CU-7e juntos. Antes de eso el costo provisional cuenta los equivalentes del coproducto en la cosecha pero no en la producción esperada pendiente, y absorbe de más hasta el tope del saldo. El coordinador consigue el dictamen y la respuesta del representante, o una respuesta que acepte unir sin ellos, y la anota aquí.
 
 Tercera corrección de la revisión de Opus (2026-12-15), renta en porcentaje con varias cosechas:
 
@@ -2915,3 +2915,70 @@ Por qué:
 - Corrección de la dependencia: `DividirCiclo` lee las cosechas vigentes con `cultivos.ciclo_con_cosechas` (`security definer`, sin el alcance de bodegas) y no las filas `cosecha` del auxiliar, así una cosecha de costo cero también impide dividir; prueba de API con una cosecha de costo cero.
 - **Decisiones del programador** (revisar): (1) en `subproducto_tras_cierre` solo existe el valor `rechazar`; `otros_ingresos` se agregará al esquema cuando el contador defina su contrapartida y su ISR; (2) `coproducto_aparte` y `subproducto_aparte` se aplican solo cuando la cosecha no trae el principal (un coproducto con el principal siempre va por equivalentes, y el subproducto con otros productos rebaja su costo, como antes); (3) el aviso `subproducto_importante` usa el valor de referencia sin restar costos de venta, para todos los renglones con precio; (4) el costo del coproducto con `valor_neto` es su valor neto con tope en el saldo; (5) sin la producción esperada del coproducto (punto 4), el costo del coproducto se suma al del principal y el tope del saldo frena el exceso.
 - **Pendiente**: (a) punto 4: guardar y pedir la producción esperada por coproducto en el ciclo (tabla propia, formulario y Excel) y contarla en equivalentes en `costoDeLosEquivalentes`; hoy el pendiente solo cuenta la del principal; (b) punto 8, requisito de CU-8: el ajuste del cierre se reparte entre las entradas de principal y coproductos por su valor de referencia copiado y las de subproducto no se tocan; (c) punto 12: la confirmación de `contador-guatemala` (equivalentes con topes, cierre por valor de referencia, subproducto tras el cierre y `sin_valor`) no se pudo pedir desde este paso: queda en su cola y su respuesta debe anotarse aquí antes de unir; (d) `otros_ingresos` (decisión 9), a la espera del contador; (e) la pantalla (CU-7c) debe mostrar los avisos nuevos y el mensaje del subproducto con el ciclo cerrado.
+
+**Respuesta del representante del usuario (2026-12-15), CU-7: pendientes de la cosecha de un coproducto o un subproducto sin el principal**
+
+Complementa la respuesta del 2026-12-14 sobre CU-7 (decisiones 1 a 12) y no la cambia.
+
+Resumen del dictamen del agrónomo (revisión del 2026-12-15):
+- **Veredicto: correcto con ajustes.** La regla «Al menos un producto debe contar en la producción del ciclo» ya se quitó del código. Ahora el costeo depende del papel de cada producto:
+  - El coproducto que sale solo se costea por equivalentes del principal, con tope en su valor neto realizable y en el saldo del ciclo.
+  - El subproducto que sale solo entra a valor neto, con tope en el saldo.
+  - Si el ciclo está cerrado, se rechaza.
+  - El rastrojo que se pastorea en el sitio no es cosecha.
+- **Fundamento.** NIIF para las Pymes 13.10, 13.19 y 34.7 a 34.10; NIC 2, párr. 14; LISR (método consistente). Para la práctica del campo, ICTA y CIMMYT: en asocio el frijol se arranca antes de la tapisca (a los 75–90 días, contra 120–180 del maíz) y en relevo sale después. Los dos órdenes son normales.
+- **Lo que el agrónomo encontró pendiente:**
+  - (A) No existe todavía la producción esperada por coproducto. Sin ella el frijol absorbe de más y el maíz entra barato hasta el cierre. En la milpa de grano de la finca de referencia ese es el caso normal.
+  - (B) Falta probar el coproducto que sale primero cuando el principal tampoco tiene producción esperada.
+  - (C) El rastrojo vendido «en pie» por manzana no tiene cómo registrarse.
+  - (D) El cierre por valor de referencia todavía no figura como criterio de CU-8.
+  - (E) Falta la confirmación del contador (punto 12).
+  - (F) La pantalla CU-7c debe mostrar los avisos nuevos.
+  - (G) El aviso `subproducto_importante` se calcula sobre el valor bruto.
+
+Decisiones:
+1. **Producción esperada por coproducto (punto 4).** Se programa en la fila CU-7e: tabla propia, formulario y Excel, contada en equivalentes del principal en `costoDeLosEquivalentes`. **CU-7 no se une a main sin CU-7e**: los dos entran juntos.
+   - Incluye el aviso `coproducto_sin_produccion_esperada`. Sale al cosechar cuando el cultivo tiene coproductos y el ciclo no tiene su producción esperada.
+   - Se acepta el cambio de alcance que pedía la respuesta de CU-5d.
+2. **Sin producción esperada**, sea del coproducto o del principal, el sistema avisa y no bloquea.
+   - El costo cae al acumulado a la fecha (como ya hace `costoProvisional`), con tope en el valor neto realizable del producto y en el saldo del ciclo. El cierre (CU-8) corrige la diferencia.
+   - Se agrega una prueba del coproducto que sale primero sin ninguna producción esperada: nunca se divide entre cero, nunca da un costo negativo, y el aviso dice «Anote la producción esperada del ciclo para repartir mejor el costo».
+   - Configurable: `cultivos.cosechas.sin_produccion_esperada`, con `avisar` (predeterminado) o `bloquear`. Niveles cuenta y empresa, `auditada: true`, rige solo hacia adelante.
+3. **Confirmación del `contador-guatemala` (punto 12).** Cubre los equivalentes con sus topes, el cierre por valor de referencia, el subproducto después del cierre y `sin_valor`. Sigue siendo **condición para unir** CU-7 y CU-7e. Hasta que responda:
+   - `subproducto_tras_cierre` solo admite `rechazar`.
+   - `sin_valor` se mantiene, siempre con el aviso del umbral activo.
+4. **Rastrojo vendido en pie** (C). No frena CU-7: ya se puede registrar con lo que hay. Mientras el contador no diga otra cosa:
+   - Se registra como cosecha de subproducto en la unidad «manzana de rastrojo», con su precio, y se vende enseguida en Ventas. Así rebaja el ciclo y la venta queda registrada.
+   - El contador confirma si es subproducto u otro ingreso, qué partida lleva y su efecto en el ISR.
+5. **Cierre (D).** En la fila CU-8 se anota como criterio de aceptación: el ajuste se reparte entre las entradas de principal y coproductos por su valor de referencia copiado, y las de subproducto no se tocan.
+6. **Pantalla (F).** CU-7c muestra:
+   - los avisos `subproducto_sin_saldo`, `subproducto_importante`, `coproducto_sin_produccion_esperada` y el de falta de producción esperada;
+   - el mensaje del subproducto con el ciclo cerrado, con un enlace para registrarlo como entrada en Inventarios.
+7. **Valor bruto en `subproducto_importante` (G).** Se acepta la decisión 3 del programador porque es un aviso y no una regla. El contador la confirma junto con el punto 12.
+
+Por qué:
+- Sigue al especialista, que trae argumentos.
+- No une un error de valuación conocido que llega al inventario. Es el mismo criterio de la respuesta de CU-6dc y del bloqueo de CU-7 por CU-6e.
+- Avisa en vez de bloquear cuando el riesgo es bajo, porque el cierre corrige la diferencia, y deja el bloqueo como opción por empresa.
+- Es conservador con los impuestos: lo fiscal (otros ingresos, ISR, rastrojo en pie) espera al contador.
+- No cambia cierres ya hechos.
+
+### CU-7e hecho (2026-12-15, servidor)
+
+Migraciones `0035_cu7e_producciones_esperadas` (tabla `cultivos.producciones_esperadas`: ciclo, coproducto y cantidad en la unidad base de su artículo; única por ciclo y artículo; RLS por empresa y por localidad como el presupuesto) y `0036_cu7e_cosechado_de_coproductos` (función `cultivos.cosechado_de_coproductos_del_ciclo`, `security definer`, sin el alcance de bodegas, solo cosechas vigentes). La tabla se clasifica en `RESTRICCIONES_DE_CULTIVOS` sin restricción (se reemplaza la lista completa, como los productos del cultivo).
+
+- **Formulario y Excel**: `GET` y `PUT /cultivos/ciclos/:cicloId/producciones-esperadas` (`cultivos.ciclos.ver` y `.editar`) y, por ciclo como el presupuesto, `…/exportar`, `…/plantilla` e `…/importar` (`cultivos.ciclos.exportar` e `.importar`). Solo admite coproductos del cultivo para el destino del ciclo, sin repetir y con cantidad mayor que cero (hasta cuatro decimales); el ciclo debe estar abierto. Cambiar o quitar lo que ya había deja la entrada `corregir` en la auditoría de `cultivos.ciclos`, con el antes y el después.
+- **Costo**: `produccionEnEquivalentes` (dominio) cuenta la esperada y la cosechada del ciclo en equivalentes del principal (principal más cada coproducto por su precio relativo vigente). `costoDeLosEquivalentes` usa esa producción. Sin la esperada del principal o la de algún coproducto no hay esperada total y el costo cae al acumulado a la fecha (`costoProvisional`), con el tope en el valor neto realizable y en el saldo del ciclo. Lo cosechado de los coproductos también cuenta en equivalentes del acumulado.
+- **División entre cero**: `costoProvisional` devuelve cero si el divisor (lo cosechado más lo de esta cosecha, en equivalentes) es cero.
+- **Avisos** (solo con el costo provisional `estimado` y una cosecha que se costea por equivalentes): `sin_produccion_esperada` (el ciclo no tiene la del principal) y `coproducto_sin_produccion_esperada` (el cultivo tiene coproductos y el ciclo no anotó la de alguno). Los dos dicen «Anote la producción esperada del ciclo para repartir mejor el costo».
+- **Configuración**: `cultivos.cosechas.sin_produccion_esperada` (`avisar` predeterminado, o `bloquear`: error `produccion_esperada_faltante`, 422), niveles cuenta y empresa, `auditada`, rige solo hacia adelante.
+- **Pruebas**: el coproducto que sale primero sin ninguna producción esperada (nunca divide entre cero ni da un costo negativo, tope en su valor neto y en el saldo, aviso con el texto pedido), la esperada completa, el bloqueo, el costo acumulado sin avisos, el formulario, la auditoría, los permisos y el Excel.
+
+Decisiones del programador (revisar):
+
+1. Los números de las pruebas de la milpa que antes suponían solo la producción esperada del principal cambian: con la esperada del frijol anotada (20 de 20 en el escenario de prueba) el pendiente cuenta también sus equivalentes (160 y no 100), así que el frijol de 2 qq cuesta Q56.25 y no Q90.00; sin ella el costo cae al acumulado.
+2. Los avisos de falta de producción esperada solo salen con el costo provisional `estimado` (con `acumulado` la esperada no se usa) y cuando la cosecha lleva principal o coproducto (una cosecha solo de subproductos o de coproductos a `valor_neto` no usa la esperada).
+3. El bloqueo (`bloquear`) rige en los mismos casos que los avisos.
+4. La cantidad esperada de un coproducto va en la unidad base de su artículo, como la del principal en el ciclo («la unidad local» de la respuesta).
+
+Pendiente (anotado en la tabla de pasos): la confirmación del contador (punto 12, condición para unir), `otros_ingresos` y el rastrojo vendido en pie (decisión 4, con el contador), el criterio de CU-8 (ya anotado en su fila) y la pantalla de CU-7c.

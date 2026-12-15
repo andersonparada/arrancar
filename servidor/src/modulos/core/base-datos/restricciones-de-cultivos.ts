@@ -65,6 +65,7 @@ export const RESTRICCIONES_DE_CULTIVOS: Readonly<Record<string, RestriccionDePri
   'cultivos.parcelas_de_plantaciones': null,
   'cultivos.parcelas_de_ciclos': null,
   'cultivos.renglones_de_presupuesto': null,
+  'cultivos.producciones_esperadas': null,
   // El auxiliar y el detalle de las labores solo se agregan: anular agrega la fila contraria (§5.16, §5.18).
   'cultivos.costos_del_ciclo': { sin: ['update', 'delete'] },
   'cultivos.trabajadores_de_labor': { sin: ['update', 'delete'] },

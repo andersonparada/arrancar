@@ -6,6 +6,7 @@ import type {
   ConfiguracionDeCosechas,
   ConsultasDeCosechas,
   ConsultasParaCostear,
+  CoproductoDelCiclo,
   CostosParaCosechar,
   EntradaHecha,
   EntradaPedida,
@@ -115,6 +116,13 @@ export class CostosParaCostearFijos implements ConsultasParaCostear {
   /** Lo cosechado y vigente del ciclo, escrito por la prueba. */
   valor: ValorCosechado = { totalCentavos: 0, subproductosCentavos: 0 };
 
+  /** Lo esperado y lo cosechado de cada coproducto del ciclo, escrito por la prueba. */
+  coproductos: CoproductoDelCiclo[] = [];
+
+  async coproductosDelCiclo(): Promise<CoproductoDelCiclo[]> {
+    return this.coproductos;
+  }
+
   async aLaFecha(): Promise<CostosParaCosechar> {
     return this.costos;
   }
@@ -131,6 +139,7 @@ export class ConfiguracionDeCosechasFija implements ConfiguracionDeCosechas {
     coproductoAparte: 'equivalente_por_valor',
     subproductoAparte: 'valor_neto_con_tope',
     umbralSubproductoImportante: 10,
+    sinProduccionEsperada: 'avisar',
   };
 
   async obtener(): Promise<ParametrosDeCosecha> {

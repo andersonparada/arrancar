@@ -28,8 +28,10 @@ export const DESTINO_SILO = '00000000-0000-4000-8000-0000000000d1';
 export const TODO = { verCostos: true };
 export const SIN_COSTOS = { verCostos: false };
 
-export function cicloNuevo(cambios: { clase?: 'anual' | 'formacion'; destinoId?: string | null } = {}): Ciclo {
-  const { clase = 'anual', destinoId = null } = cambios;
+export function cicloNuevo(
+  cambios: { clase?: 'anual' | 'formacion'; destinoId?: string | null; produccionEsperada?: string | null } = {},
+): Ciclo {
+  const { clase = 'anual', destinoId = null, produccionEsperada = '100' } = cambios;
   return Ciclo.crear(Identificador.desde(operador.empresaId), {
     codigo: 'MZ-2026',
     nombre: 'Maíz de primera',
@@ -43,7 +45,7 @@ export function cicloNuevo(cambios: { clase?: 'anual' | 'formacion'; destinoId?:
     divididoDeCicloId: null,
     fechaDeSiembraPlaneada: '2026-05-01',
     fechaDeCosechaEsperada: null,
-    produccionEsperada: '100',
+    produccionEsperada,
     observaciones: null,
     parcelas: [
       {
@@ -84,6 +86,10 @@ export function armar(productos = [productoDePrueba({ articuloId: MAIZ })], cicl
     presupuestoPosteriorCentavos: 0,
     cosechadoQueCuenta: '0.0000',
   };
+  /** Cada coproducto del cultivo espera 20 en el ciclo (el principal espera 100): lo normal en una milpa con todo anotado. */
+  costos.coproductos = productos
+    .filter((producto) => producto.papel === 'coproducto')
+    .map(({ articuloId }) => ({ articuloId, esperado: '20.0000', cosechado: '0.0000' }));
   configuracion = new ConfiguracionDeCosechasFija();
   referencias = new ReferenciasDeCosechasEnMemoria(productos);
   dependencias = {

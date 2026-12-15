@@ -1,8 +1,14 @@
 import { and, eq, inArray, sql } from 'drizzle-orm';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
-import type { ConsultasParaCostear, CostosParaCosechar, ValorCosechado } from '../../aplicacion/puertos/cosechas.js';
+import type {
+  CoproductoDelCiclo,
+  ConsultasParaCostear,
+  CostosParaCosechar,
+  ValorCosechado,
+} from '../../aplicacion/puertos/cosechas.js';
 import { costosDelCiclo, ORIGENES_DE_CARGO } from './costos-del-ciclo.tablas.js';
 import { renglonesDePresupuesto } from './presupuesto.tablas.js';
+import { produccionesEsperadas } from './producciones-esperadas.tablas.js';
 
 const enCentavos = sql<string>`coalesce(sum(round(${costosDelCiclo.monto} * 100)), 0)`;
 
@@ -20,6 +26,23 @@ export class ConsultasParaCostearDrizzle implements ConsultasParaCostear {
       presupuestoPosteriorCentavos: Number(presupuesto?.posterior),
       cosechadoQueCuenta: await this.cosechadoQueCuenta(cicloId),
     };
+  }
+
+  async coproductosDelCiclo(cicloId: string): Promise<CoproductoDelCiclo[]> {
+    const esperadas = await transaccionEnCurso()
+      .select({ articuloId: produccionesEsperadas.articuloId, cantidad: produccionesEsperadas.cantidad })
+      .from(produccionesEsperadas)
+      .where(eq(produccionesEsperadas.cicloId, cicloId));
+    const resultado = await transaccionEnCurso().execute(
+      sql`select articulo_id::text, cantidad::text from cultivos.cosechado_de_coproductos_del_ciclo(${cicloId}::uuid)`,
+    );
+    const cosechados = resultado.rows as Array<{ articulo_id: string; cantidad: string }>;
+    const articulos = new Set([...esperadas.map((e) => e.articuloId), ...cosechados.map((c) => c.articulo_id)]);
+    return [...articulos].map((articuloId) => ({
+      articuloId,
+      esperado: esperadas.find((e) => e.articuloId === articuloId)?.cantidad ?? null,
+      cosechado: cosechados.find((c) => c.articulo_id === articuloId)?.cantidad ?? '0.0000',
+    }));
   }
 
   async valorCosechado(cicloId: string): Promise<ValorCosechado> {

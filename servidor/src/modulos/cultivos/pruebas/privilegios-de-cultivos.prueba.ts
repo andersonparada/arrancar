@@ -146,6 +146,7 @@ const TABLAS_LIBRES = [
   'tipos_de_labor',
   'jornaleros',
   'renglones_de_presupuesto',
+  'producciones_esperadas',
   'parcelas_de_ciclos',
   'parcelas_de_plantaciones',
 ];

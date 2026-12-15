@@ -246,6 +246,20 @@
       "when": 1797351488908,
       "tag": "0034_cu7_cosechado_para_la_renta",
       "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1797351632469,
+      "tag": "0035_cu7e_producciones_esperadas",
+      "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1797351639373,
+      "tag": "0036_cu7e_cosechado_de_coproductos",
+      "breakpoints": true
     }
   ]
 }

@@ -66,7 +66,17 @@ export interface ValorCosechado {
   subproductosCentavos: number;
 }
 
+/** Lo que el ciclo espera y lleva cosechado de un coproducto, en la unidad base de su artículo, con cuatro decimales. */
+export interface CoproductoDelCiclo {
+  articuloId: string;
+  /** Nulo si el ciclo no anotó su producción esperada. */
+  esperado: string | null;
+  cosechado: string;
+}
+
 export interface ConsultasParaCostear {
+  /** Lo esperado y lo cosechado (vigente) de cada coproducto del ciclo; solo vienen los que tienen alguna de las dos. */
+  coproductosDelCiclo(cicloId: string): Promise<CoproductoDelCiclo[]>;
   aLaFecha(cicloId: string, fecha: string): Promise<CostosParaCosechar>;
   /** Lo cosechado del ciclo, sin el alcance de bodegas de quien registra. */
   valorCosechado(cicloId: string): Promise<ValorCosechado>;
@@ -82,6 +92,8 @@ export interface ParametrosDeCosecha {
   subproductoAparte: 'valor_neto_con_tope' | 'sin_valor' | 'rechazar';
   /** Porcentaje del valor cosechado del ciclo desde el cual el subproducto deja de ser de poca importancia. */
   umbralSubproductoImportante: number;
+  /** Qué hace una cosecha costeada por equivalentes si el ciclo no tiene su producción esperada: avisar o bloquear. */
+  sinProduccionEsperada: 'avisar' | 'bloquear';
 }
 
 export interface ConfiguracionDeCosechas {

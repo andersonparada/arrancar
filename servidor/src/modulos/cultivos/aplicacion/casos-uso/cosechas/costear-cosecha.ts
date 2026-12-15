@@ -2,13 +2,10 @@ import type { Operador } from '../../../../core/compartido/aplicacion/operador.j
 import type { Ciclo } from '../../../dominio/ciclo.js';
 import type { ValuacionDeCosecha } from '../../../dominio/datos-de-cosecha.js';
 import { costoProvisional } from '../../../dominio/costo-provisional.js';
-import { aDiezmilesimas } from '../../../dominio/dosis.js';
 import { clasesDeRenglones, equivalentesDelPrincipal } from '../../../dominio/equivalentes-de-cosecha.js';
-import {
-  CoproductoSinPrincipalRechazado,
-  PrecioDeReferenciaFaltante,
-  SubproductoSoloRechazado,
-} from '../../../dominio/errores-de-cosechas.js';
+import { PrecioDeReferenciaFaltante } from '../../../dominio/errores-de-cosechas.js';
+import { ProduccionEsperadaFaltante } from '../../../dominio/errores-de-producciones-esperadas.js';
+import type { ProduccionEnEquivalentes } from '../../../dominio/produccion-en-equivalentes.js';
 import { escalar } from '../../../dominio/medicion-de-cosecha.js';
 import { presupuestoPendiente } from '../../../dominio/presupuesto-pendiente.js';
 import {
@@ -16,6 +13,13 @@ import {
   valorNetoEnCentavos,
   type ProductoParaRepartir,
 } from '../../../dominio/reparto-conjunto.js';
+import {
+  costeaPorEquivalentes,
+  exigirLoQueLlegaAparte,
+  sinValorSiCorresponde,
+  valorNetoDe,
+} from './lo-que-llega-aparte.js';
+import { produccionDelCiclo } from './produccion-del-ciclo.js';
 import type {
   ConfiguracionDeCosechas,
   ConsultasParaCostear,
@@ -32,6 +36,10 @@ export interface CosechaCosteada {
   subproductoImportante: boolean;
   /** Un subproducto entró por menos de su valor neto porque el saldo del ciclo no alcanzó. */
   subproductoSinSaldo: boolean;
+  /** El ciclo no tiene la producción esperada del principal y el costo cayó al acumulado a la fecha. */
+  sinProduccionEsperada: boolean;
+  /** El cultivo tiene coproductos y el ciclo no anotó la producción esperada de alguno. */
+  coproductoSinProduccionEsperada: boolean;
 }
 
 interface Entrada {
@@ -46,6 +54,8 @@ interface Contexto {
   productos: ProductoParaRepartir[];
   parametros: ParametrosDeCosecha;
   costos: CostosParaCosechar;
+  /** La producción del ciclo en equivalentes; nula si el costo de esta cosecha no sale por equivalentes. */
+  produccion: ProduccionEnEquivalentes | null;
 }
 
 /** Las cantidades, precios y costos de venta de los renglones, en enteros escalados, para el dominio. */
@@ -79,16 +89,33 @@ export class CosteadorDeCosecha {
       this.puertos.configuracion.obtener(operador),
       this.puertos.costos.aLaFecha(ciclo.id.valor, fecha),
     ]);
-    const contexto = { entrada, productos, parametros, costos };
-    exigirLoQueLlegaAparte(contexto);
-    const aRepartir = sinValorSiCorresponde(contexto);
-    const reparto = repartirCostoConjunto(aRepartir, this.totalAAbsorber({ ...contexto, productos: aRepartir }));
+    exigirLoQueLlegaAparte({ productos, parametros });
+    const produccion = await this.produccion({ entrada, productos, parametros, costos });
+    const faltas = faltasDeProduccionEsperada(parametros, produccion);
+    const aRepartir = sinValorSiCorresponde({ productos, parametros });
+    const contexto = { entrada, productos: aRepartir, parametros, costos, produccion };
+    const reparto = repartirCostoConjunto(aRepartir, this.totalAAbsorber(contexto));
     return {
       valuacion: 'costo',
       costosCentavos: reparto.costosCentavos,
-      subproductoImportante: await this.subproductoImportante(contexto),
+      subproductoImportante: await this.subproductoImportante({ ...contexto, productos }),
       subproductoSinSaldo: reparto.subproductoRecortado,
+      ...faltas,
     };
+  }
+
+  /** La producción del ciclo en equivalentes, si esta cosecha se costea por ellos. */
+  private async produccion(contexto: Omit<Contexto, 'produccion'>): Promise<ProduccionEnEquivalentes | null> {
+    const { entrada, productos, parametros, costos } = contexto;
+    if (!costeaPorEquivalentes({ productos, parametros })) return null;
+    const { ciclo, preparada } = entrada;
+    return produccionDelCiclo({
+      ciclo,
+      principal: preparada.principal,
+      coproductos: preparada.coproductos,
+      cosechadoDelPrincipal: costos.cosechadoQueCuenta,
+      delCiclo: await this.puertos.costos.coproductosDelCiclo(ciclo.id.valor),
+    });
   }
 
   private deFormacion(productos: readonly ProductoParaRepartir[]): CosechaCosteada {
@@ -104,6 +131,8 @@ export class CosteadorDeCosecha {
       costosCentavos,
       subproductoImportante: false,
       subproductoSinSaldo: false,
+      sinProduccionEsperada: false,
+      coproductoSinProduccionEsperada: false,
     };
   }
 
@@ -118,9 +147,8 @@ export class CosteadorDeCosecha {
     return this.costoDeLosEquivalentes(contexto);
   }
 
-  private costoDeLosEquivalentes({ entrada, productos, parametros, costos }: Contexto): number {
+  private costoDeLosEquivalentes({ entrada, productos, parametros, costos, produccion }: Contexto): number {
     const precioDelPrincipal = entrada.preparada.principal?.precioDeReferencia ?? null;
-    const produccion = entrada.ciclo.instantanea().produccionEsperada;
     return costoProvisional({
       modo: parametros.costoProvisional,
       saldoCentavos: costos.saldoCentavos,
@@ -130,8 +158,8 @@ export class CosteadorDeCosecha {
         costoRealCentavos: costos.costoRealCentavos,
         posteriorCentavos: costos.presupuestoPosteriorCentavos,
       }),
-      produccionEsperada: produccion === null ? null : aDiezmilesimas(produccion),
-      cosechadoAntes: aDiezmilesimas(costos.cosechadoQueCuenta),
+      produccionEsperada: produccion?.esperada ?? null,
+      cosechadoAntes: produccion?.cosechada ?? 0n,
       cantidad: equivalentesDelPrincipal(
         productos,
         precioDelPrincipal === null ? null : escalar(precioDelPrincipal, 6),
@@ -147,26 +175,23 @@ export class CosteadorDeCosecha {
   }
 }
 
-/** Valor neto de venta de todos los renglones, en centavos. */
-function valorNetoDe(productos: readonly ProductoParaRepartir[]): number {
-  return productos.reduce(
-    (suma, producto) => suma + Number(valorNetoEnCentavos({ ...producto, precioMicro: producto.precioMicro ?? 0n })),
-    0,
-  );
-}
-
-/** Un coproducto sin el principal o un subproducto solo se rechazan si la empresa así lo configuró. */
-function exigirLoQueLlegaAparte({ productos, parametros }: Contexto): void {
-  const clases = clasesDeRenglones(productos);
-  if (clases.principales > 0) return;
-  if (clases.coproductos > 0 && parametros.coproductoAparte === 'rechazar') throw new CoproductoSinPrincipalRechazado();
-  if (clases.coproductos === 0 && parametros.subproductoAparte === 'rechazar') throw new SubproductoSoloRechazado();
-}
-
-/** Con `sin_valor`, el subproducto solo entra a costo cero: su precio se toma como cero al repartir. */
-function sinValorSiCorresponde({ productos, parametros }: Contexto): ProductoParaRepartir[] {
-  const clases = clasesDeRenglones(productos);
-  const soloSubproductos = clases.principales === 0 && clases.coproductos === 0;
-  if (!soloSubproductos || parametros.subproductoAparte !== 'sin_valor') return productos;
-  return productos.map((producto) => ({ ...producto, precioMicro: 0n }));
+/**
+ * Qué producción esperada falta cuando el costo se calcula con ella (modo `estimado`); con `bloquear` la cosecha no se acepta.
+ * @throws ProduccionEsperadaFaltante si falta y la empresa pidió bloquear.
+ */
+function faltasDeProduccionEsperada(
+  parametros: ParametrosDeCosecha,
+  produccion: ProduccionEnEquivalentes | null,
+): Pick<CosechaCosteada, 'sinProduccionEsperada' | 'coproductoSinProduccionEsperada'> {
+  const usa = produccion !== null && parametros.costoProvisional === 'estimado';
+  const faltas = {
+    sinProduccionEsperada: usa && produccion.faltaLaDelPrincipal,
+    coproductoSinProduccionEsperada: usa && produccion.faltaLaDeUnCoproducto,
+  };
+  if (
+    (faltas.sinProduccionEsperada || faltas.coproductoSinProduccionEsperada) &&
+    parametros.sinProduccionEsperada === 'bloquear'
+  )
+    throw new ProduccionEsperadaFaltante();
+  return faltas;
 }

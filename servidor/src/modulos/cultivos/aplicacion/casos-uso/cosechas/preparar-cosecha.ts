@@ -17,6 +17,8 @@ export interface CosechaPreparada {
   productos: ProductoParaCosechar[];
   /** El producto principal del cultivo para el destino del ciclo (su precio mide a los coproductos). */
   principal: ProductoParaCosechar | null;
+  /** Los coproductos del cultivo que salen en el destino del ciclo, se coseche o no uno en esta cosecha. */
+  coproductos: ProductoParaCosechar[];
   medidas: MedidaDeProducto[];
   carenciaHasta: string | null;
   avisoDeCarencia: boolean;
@@ -41,6 +43,14 @@ function principalDelDestino(ciclo: Ciclo, delCultivo: readonly ProductoParaCose
   );
 }
 
+/** Los coproductos del cultivo que salen en el destino del ciclo: sin destino o del destino del ciclo. */
+function coproductosDelDestino(ciclo: Ciclo, delCultivo: readonly ProductoParaCosechar[]): ProductoParaCosechar[] {
+  const { destinoId } = ciclo.instantanea();
+  return delCultivo.filter(
+    (producto) => producto.papel === 'coproducto' && (producto.destinoId === null || producto.destinoId === destinoId),
+  );
+}
+
 /** Comprueba lo que una cosecha pide de otros registros antes de meter nada a la bodega (§6.4 y §6.5). */
 export class PreparadorDeCosecha {
   constructor(
@@ -61,11 +71,12 @@ export class PreparadorDeCosecha {
     const delCultivo = await this.puertos.referencias.productosDelCultivo(ciclo.instantanea().cultivoId);
     const productos = this.productosDe({ ciclo, solicitud, delCultivo });
     const principal = principalDelDestino(ciclo, delCultivo);
+    const coproductos = coproductosDelDestino(ciclo, delCultivo);
     const medidas = await this.medir(solicitud.renglones);
     const carenciaHasta = await this.puertos.referencias.carenciaDelCiclo(ciclo.id.valor);
     const antes = carenciaHasta !== null && solicitud.fecha < carenciaHasta;
     if (antes && bloquearPorCarencia) throw new CosechaAntesDeLaCarencia(carenciaHasta);
-    return { productos, principal, medidas, carenciaHasta, avisoDeCarencia: antes };
+    return { productos, principal, coproductos, medidas, carenciaHasta, avisoDeCarencia: antes };
   }
 
   /** El producto de cada renglón: del cultivo del ciclo, y sin destino o del destino del ciclo (§22.3). */
