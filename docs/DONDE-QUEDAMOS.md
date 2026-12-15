@@ -61,7 +61,7 @@ Actualizado: **2026-11-23** (noche). El usuario pidió seguir mañana. Si otra s
   CT-P18), Bancos aprobaciones y tarjeta (§16) y Parcelas (PA-1 a PA-19).
 
 **2026-12-14 (tarde) — tanda `wf_b99a8ebb-1f4` terminó (123 agentes).** Resultado en `herramientas/tanda-2026-12-14.json`.
-- **Aprobados y en integración** (`.claude/worktrees/integracion`, base `6764dad5`; suite s36 corriendo): GAN-6c, MM-B2b, CU-5d,
+- **Aprobados y en main** (`ba834d49`, suite s36 en verde; los 23 archivos que fallaron por carga pasaron solos): GAN-6c, MM-B2b, CU-5d,
   CU-6c, CU-6d, CU-6b, CU-6bc, GAN-8c, GAN-5d, INV-GA, GAN-10, GAN-10c, PL-0ac, PL-1c, PL-PUc, PL-7, PL-1b. Migraciones
   renumeradas a mano (SQL idéntico, regenerado): INV-GA → `inventarios/0028`; CU-5d → `cultivos/0018-0019`; CU-6b →
   `cultivos/0020-0021`. La segunda fila «CU-6e» (reapertura de Activos fijos) pasó a **CU-6f**.
