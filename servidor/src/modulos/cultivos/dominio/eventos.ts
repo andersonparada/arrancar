@@ -77,6 +77,17 @@ export class InsumosRecalculados extends EventoDominio<DatosDeInsumosRecalculado
   }
 }
 
+export type DatosDeAjusteDeDivisionAVariacion = EventosDominio['cultivos.ajuste_de_division_a_variacion'];
+
+/** Parte de un recálculo fue a variación de producción por un ciclo nuevo de una división ya cerrado (CU-CT lo escuchará). */
+export class AjusteDeDivisionAVariacion extends EventoDominio<DatosDeAjusteDeDivisionAVariacion> {
+  readonly nombre = 'cultivos.ajuste_de_division_a_variacion';
+
+  constructor(datos: DatosDeAjusteDeDivisionAVariacion) {
+    super(datos);
+  }
+}
+
 export type DatosDeCostoAsignado = EventosDominio['cultivos.costo_asignado'];
 
 /** Un costo del libro o de Bancos se asignó a un ciclo o a la bolsa (lo escuchará Contabilidad en CU-CT). */

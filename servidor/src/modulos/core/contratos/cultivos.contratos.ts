@@ -59,6 +59,20 @@ export interface DatosDeInsumosRecalculados extends BaseDeEventoDeCultivos {
 }
 
 /**
+ * Parte de un recálculo de insumos que correspondía a un ciclo que salió de una división y ya está cerrado: el costo
+ * sube en el ciclo de origen y la parte del ciclo nuevo se lleva a variación de producción agrícola (`diseno-cultivos.md`
+ * §22.3). Contabilidad: Debe `variacion_de_produccion_agricola`, Haber `cultivos_en_proceso` (pendiente de validar por el
+ * contador). `cicloId` es el origen de la división; `montoCentavos` lleva signo.
+ */
+export interface DatosDeAjusteDeDivisionAVariacion extends BaseDeEventoDeCultivos {
+  ajusteId: string;
+  divisionId: string;
+  cicloNuevoId: string;
+  tipoDeInventario: string;
+  montoCentavos: number;
+}
+
+/**
  * Un costo de una compra o de un movimiento de Bancos se asignó a un ciclo o a la bolsa común de la localidad. Contabilidad
  * lo reclasifica del gasto a «en proceso» (o a la bolsa); lleva el concepto de gasto o el bancario según el origen.
  */
@@ -164,5 +178,7 @@ declare module '../eventos/bus-eventos.js' {
     'cultivos.aplicacion_anulada': DatosDeInsumosDeAplicacion;
     /** El recálculo de Inventarios cambió el costo de un insumo ya aplicado. */
     'cultivos.insumos_recalculados': DatosDeInsumosRecalculados;
+    /** La parte de un recálculo que le tocaba a un ciclo nuevo de una división ya cerrado fue a variación. */
+    'cultivos.ajuste_de_division_a_variacion': DatosDeAjusteDeDivisionAVariacion;
   }
 }

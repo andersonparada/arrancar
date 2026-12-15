@@ -1,7 +1,7 @@
 import { sql } from 'drizzle-orm';
 import { deCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
-import type { InsumoAfectado, RecalculosDeInsumos } from '../../aplicacion/puertos/aplicaciones.js';
+import type { AjusteAVariacion, InsumoAfectado, RecalculosDeInsumos } from '../../aplicacion/puertos/aplicaciones.js';
 
 type FilaAfectada = {
   movimiento_id: string;
@@ -11,6 +11,16 @@ type FilaAfectada = {
   localidad_id: string;
   cultivo_id: string;
   clase_de_ciclo: string;
+};
+
+type FilaDeAjuste = {
+  ajuste_id: string;
+  division_id: string;
+  ciclo_de_origen_id: string;
+  ciclo_nuevo_id: string;
+  localidad_id: string;
+  fecha: string;
+  centavos: string;
 };
 
 const aInsumoAfectado = (fila: FilaAfectada): InsumoAfectado => ({
@@ -57,5 +67,22 @@ export class RecalculosDeInsumosDrizzle implements RecalculosDeInsumos {
     );
     const tratamiento = resultado.rows[0]?.resultado;
     return tratamiento === 'al_ciclo' || tratamiento === 'a_variacion' ? tratamiento : null;
+  }
+
+  async ajustesAVariacion(movimientoId: string, eventoId: string): Promise<AjusteAVariacion[]> {
+    const resultado = await transaccionEnCurso().execute<FilaDeAjuste>(
+      sql`select ajuste_id, division_id, ciclo_de_origen_id, ciclo_nuevo_id, localidad_id, fecha::text as fecha,
+                 (monto * 100)::bigint::text as centavos
+            from cultivos.ajustes_a_variacion_del_recalculo(${movimientoId}::uuid, ${eventoId}::uuid)`,
+    );
+    return resultado.rows.map((fila) => ({
+      ajusteId: fila.ajuste_id,
+      divisionId: fila.division_id,
+      cicloDeOrigenId: fila.ciclo_de_origen_id,
+      cicloNuevoId: fila.ciclo_nuevo_id,
+      localidadId: fila.localidad_id,
+      fecha: fila.fecha,
+      montoCentavos: Number(fila.centavos),
+    }));
   }
 }

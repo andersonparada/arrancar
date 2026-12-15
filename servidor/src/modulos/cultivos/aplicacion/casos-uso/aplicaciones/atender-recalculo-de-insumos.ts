@@ -3,7 +3,7 @@ import type { PublicadorEventos } from '../../../../core/compartido/aplicacion/p
 import type { Reloj } from '../../../../core/compartido/aplicacion/reloj.js';
 import type { EventoRegistrado } from '../../../../core/contratos/core.contratos.js';
 import { tiposDeInventarioDe } from './datos-de-aplicacion-para-otros.js';
-import { InsumosRecalculados } from '../../../dominio/eventos.js';
+import { AjusteDeDivisionAVariacion, InsumosRecalculados } from '../../../dominio/eventos.js';
 import type { InsumoAfectado, RecalculosDeInsumos, ReferenciasDeAplicaciones } from '../../puertos/aplicaciones.js';
 
 const NOMBRE_DEL_EVENTO = 'inventarios.costo_recalculado';
@@ -68,7 +68,28 @@ export class AtenderRecalculoDeInsumos {
         ...{ ...afectado, fecha, tipoDeInventario, diferenciaCentavos, tratamiento },
         empresaId: operador.empresaId,
       }),
+      ...(await this.ajustesDeDivision({ operador, eventoId, afectado, tipoDeInventario })),
     ]);
+  }
+
+  /** La parte del recálculo que le tocaba a ciclos nuevos de divisiones ya cerrados: va a variación (§22.3). */
+  private async ajustesDeDivision(entrada: {
+    operador: Operador;
+    eventoId: string;
+    afectado: InsumoAfectado;
+    tipoDeInventario: string;
+  }): Promise<AjusteDeDivisionAVariacion[]> {
+    const { operador, eventoId, afectado, tipoDeInventario } = entrada;
+    const ajustes = await this.dependencias.recalculos.ajustesAVariacion(afectado.movimientoId, eventoId);
+    const { localidadId, cultivoId, claseDeCiclo } = afectado;
+    return ajustes.map(
+      (ajuste) =>
+        new AjusteDeDivisionAVariacion({
+          ...{ empresaId: operador.empresaId, localidadId, cultivoId, claseDeCiclo, tipoDeInventario },
+          ...{ ajusteId: ajuste.ajusteId, divisionId: ajuste.divisionId, cicloNuevoId: ajuste.cicloNuevoId },
+          ...{ cicloId: ajuste.cicloDeOrigenId, fecha: ajuste.fecha, montoCentavos: ajuste.montoCentavos },
+        }),
+    );
   }
 
   private async tipoDeInventarioDe(articuloId: string): Promise<string> {
