@@ -1500,7 +1500,7 @@ Componentes: `CamposDePuesto`, `CamposDeCuadrilla`, `VentanaDeAplicarPuesto` [§
 | **PL-GA** [§21.8] | Integración con Ganadería: traer días de los trabajadores y cuadrillas de las jornadas (`ganaderia.jornales_del_periodo`), costo a `mano_de_obra_por_asignar` con llave de localidad hasta GA-2 | backend | PL-6, GAN-4 con la adenda | — |
 | **PL-12** | Reportes de §13 (fase 1, con los de §21 **y «Sueldos no deducibles por falta de planilla del IGSS»** [§22]) y su exportación | backend | PL-10 | — |
 | PL-12c | Pantallas de reportes | frontend | PL-12 | — |
-| **PL-13** | Saldos iniciales (Excel) y respuesta a la carga inicial. **Servidor y cliente hechos (2026-12-14), ver §27 y §28; corregido tras la revisión de Opus (alcance de la fecha y de la revisión, llaves compuestas).** Pendiente: confirmar con `seguridad` y el contador que la revisión del cierre no lleve cifras de dinero, y que PL-CT pase las provisiones a Contabilidad | backend + frontend | PL-3 | — |
+| **PL-13** | Saldos iniciales (Excel) y respuesta a la carga inicial. **Servidor y cliente hechos (2026-12-14), ver §27 y §28; corregido tras la revisión de Opus (alcance de la fecha y de la revisión, llaves compuestas).** Segunda corrección hecha (personas al corte, eliminar ficha con saldo; §27). Pendiente: respuesta de `seguridad` (RLS, funciones `0025`, exportación con montos) y del contador sobre que la revisión del cierre no lleve cifras de dinero (§27), y que PL-CT pase las provisiones a Contabilidad | backend + frontend | PL-3 | — |
 | PL-QA | Punta a punta: conceptos con un bono propio ajustado → **puestos «Secretaria» (sueldo mensual) y «Cortador» (jornal y destajo semanal)** → trabajador afiliado, uno sin IGSS, un jornalero **dado de alta solo con su nombre** y una **cuadrilla de corte** → **cambiar el puesto y aplicarlo a una condición** → planilla semanal con asistencia del celular → calcular → aprobar con otra persona → pagar por transferencia y por retiro → declaración del mes → partida → costo en un ciclo | pruebas-qa | todo lo anterior | — |
 | PL-20 a PL-25 (fase 2) | Aguinaldo y bono 14 · vacaciones · finiquito · ISR por proyección (con el texto del Decreto 13-2026) · archivos del IGSS y del MINTRAB · Ganadería en GA-2 | varios | fase 1 | diseño de cada uno |
 
@@ -3550,15 +3550,14 @@ Saldos iniciales de planilla (§5.22, §8, §23.5 y §23.7.5) y la respuesta de 
   `composicion/saldos-iniciales.ts`. No se usó el generador de recursos porque el saldo no tiene nombre ni catálogo: se parte de
   una persona y su relación, como los saldos iniciales de Activos fijos.
 - **Para el cliente (PL-13c)**: pantalla Administración → «Saldos iniciales» (`/planilla/saldos-iniciales`; lista por persona con la
-  fecha de corte, formulario para cargar con selector de persona activa y los montos agrupados en «Para aguinaldo y Bono 14»,
+  fecha de corte, formulario para cargar con selector de persona con relación vigente al corte (activa o no) y los montos agrupados en «Para aguinaldo y Bono 14»,
   «Vacaciones», «Provisiones al corte» e «ISR del año», ventana de corrección, `AccionesDeIntercambio` y el aviso de carga
   cerrada). El menú y la ruta piden `planilla.saldos-iniciales.ver` y `planilla.montos.ver`. La ruta `/planilla/saldos-iniciales` es la
   que devuelve la revisión del cierre.
 - **Pendiente**: (1) el finiquito (PL-FT) debe leer estos saldos para la parte anterior al corte (§23.4.3) y emitir
   `sin_historial_completo` cuando falten; (2) las provisiones al corte pasan a Contabilidad como `saldos_de_auxiliares` contra el
-  puente de apertura en PL-CT (hoy solo se guardan y se suman en la revisión); (3) la eliminación de un trabajador borra en
-  cascada su saldo inicial sin entrada propia en la auditoría (queda la del trabajador); (4) resuelto en la corrección de la revisión de Opus (abajo); (5) no hay migración de
-  permisos porque los seis permisos son nuevos; (6) revisión de `seguridad` del paso (RLS y exportación con montos).
+  puente de apertura en PL-CT (hoy solo se guardan y se suman en la revisión); (3) resuelto en la segunda corrección de la revisión de Opus (abajo); (4) resuelto en la corrección de la revisión de Opus (abajo); (5) no hay migración de
+  permisos porque los seis permisos son nuevos; (6) revisión de `seguridad` del paso (RLS y exportación con montos): **abierta, ver abajo**.
 
 **Corrección de la revisión de Opus (2026-12-14)**, migraciones `0024_llaves_de_la_copia_de_saldos` y `0025_funciones_de_saldos_iniciales`:
 
@@ -3578,6 +3577,24 @@ Saldos iniciales de planilla (§5.22, §8, §23.5 y §23.7.5) y la respuesta de 
   mover la relación la copia la sigue. Límite conocido: el grupo es opcional y una llave con columna nula no se revisa, así que
   un saldo con grupo nulo bajo una relación con grupo solo lo evita el repositorio (`ubicarTodasDe`, que sigue copiándolo).
 
+**Segunda corrección de la revisión de Opus (2026-12-14)**:
+
+- **Personas del saldo**: quien trabajaba al corte y terminó su relación después sigue siendo elegible. El Excel y el selector toman
+  a las personas con relación vigente al corte, **activas o no** (`ConsultasDeSaldosIniciales.trabajadoresAlCorte`; sin fecha de
+  inicio de la empresa no hay corte y la lista va vacía). El cliente la pide a `GET /planilla/saldos-iniciales/personas` (permiso
+  `.crear` y ver montos) en vez de `/planilla/trabajadores?activo=true`; con ello el selector tampoco exige ya
+  `planilla.trabajadores.ver`. Queda disponible el finiquito de quien necesita saldos (§23.4.3, PL-FT).
+- **Eliminar la ficha con saldo inicial**: `EliminarTrabajador` rechaza (`trabajador_con_saldo_inicial`, 422) si la persona tiene
+  saldo inicial, sea cual sea el estado de la carga. Para quitarlo se elimina primero el saldo, que exige la carga abierta y deja
+  su auditoría con los montos como estaban; así nada de una carga cerrada se pierde en cascada. El borrado en cascada de la base
+  queda solo como red de seguridad.
+- **Preguntas abiertas que siguen sin respuesta de especialista** (el programador no puede consultarlas; se llevan a `seguridad` y a
+  `contador-guatemala`, y a `representante-del-usuario` si hace falta, y su respuesta se anota aquí): (a) que la revisión del cierre
+  no lleve provisiones ni ISR (decisión provisional por S6, ver arriba); (b) revisión de seguridad del paso: RLS de
+  `saldos_iniciales`, las tres funciones `security definer` de `0025` (usan solo `app.empresa_id`, sin parámetro de empresa, sin
+  `execute` para `public`, no devuelven montos ni nombres) y la exportación con montos (pide `planilla.montos.ver` en todas las rutas).
+  **Pendiente en la tabla de pasos.**
+
 ## 28. PL-13 programado, cliente (2026-12-14)
 
 Pantalla Administración → «Saldos iniciales» (`/planilla/saldos-iniciales`); ruta y menú piden `planilla.saldos-iniciales.ver` y
@@ -3586,10 +3603,9 @@ Pantalla Administración → «Saldos iniciales» (`/planilla/saldos-iniciales`)
 - **Lista**: una tarjeta por persona (corte, inicio de la relación, días de vacaciones, suma de provisiones e ISR del año), buscador
   por nombre o código, estado vacío que explica cuándo no hace falta cargar nada, y `AccionesDeIntercambio` (exportar siempre con
   permiso; importar solo con la carga abierta).
-- **Ventana de carga y corrección**: selector de persona (activas, por nombre, sin las que ya tienen saldo) y los montos en cuatro
+- **Ventana de carga y corrección**: selector de persona (con relación vigente al corte, por nombre, sin las que ya tienen saldo) y los montos en cuatro
   grupos («Para aguinaldo y Bono 14», «Vacaciones», «Provisiones al corte», «ISR del año»); un monto vacío vale cero. «Guardar y
   cargar otra» sigue con la siguiente persona; corregir confirma con lo que va a pasar y eliminar también.
 - **Estado de la carga**: el cliente lee `GET /empresas/:id/carga-inicial` (solo con `empresas.ver`) para avisar si falta la fecha de
   inicio o la carga está cerrada y ocultar las acciones. Si no puede verla, ofrece las acciones y el servidor decide con sus errores.
-- **Pendiente**: la lista de personas usa `GET /planilla/trabajadores?activo=true` y exige `planilla.trabajadores.ver`; sin él el
-  selector queda vacío (usar Excel). Falta la prueba de punta a punta en el navegador.
+- **Pendiente**: falta la prueba de punta a punta en el navegador. (La lista de personas ya no exige `planilla.trabajadores.ver`: viene de `GET /planilla/saldos-iniciales/personas`, ver §27.)

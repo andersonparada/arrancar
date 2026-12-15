@@ -65,6 +65,11 @@ export function rutasSaldosIniciales(
 
     exigirMontosEnTodas(app);
     app.get(RUTA, { schema: { tags: etiquetas }, preHandler: ver, handler: controlador.listar });
+    app.get(`${RUTA}/personas`, {
+      schema: { tags: etiquetas },
+      preHandler: proteger({ permiso: 'planilla.saldos-iniciales.crear' }),
+      handler: controlador.personas,
+    });
     app.get(`${RUTA}/:saldoId`, { schema: conId, preHandler: ver, handler: controlador.obtener });
     rutasDeEscritura(app, controlador);
     rutasDeIntercambio(app, { ...EN_EXCEL, intercambio });

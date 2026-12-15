@@ -44,6 +44,8 @@ export interface ConsultasDeUbicacion {
  */
 export interface UsoDePlanilla {
   trabajadorConRecibos(trabajadorId: string): Promise<boolean>;
+  /** ¿Tiene la persona saldo inicial cargado? Quitarlo exige la carga abierta y deja su auditoría (§27). */
+  trabajadorConSaldoInicial(trabajadorId: string): Promise<boolean>;
   condicionConRecibos(condicionId: string): Promise<boolean>;
   /** ¿Hay una planilla aprobada del grupo cuyo período incluya la fecha? (la aplicación retroactiva va con una complementaria). */
   periodoAprobadoDelGrupo(grupoDePagoId: string, fecha: string): Promise<boolean>;

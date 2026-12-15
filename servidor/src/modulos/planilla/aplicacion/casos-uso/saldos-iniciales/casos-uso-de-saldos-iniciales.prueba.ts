@@ -16,7 +16,11 @@ import {
 } from '../../../dominio/errores-de-saldo-inicial.js';
 import { CargaInicialDePrueba, SaldosInicialesEnMemoria } from '../../../pruebas/dobles-de-saldos-iniciales.js';
 import type { SolicitudDeSaldoInicial } from '../../dto/saldo-inicial.dto.js';
-import { ListarSaldosIniciales, ObtenerSaldoInicial } from './consultas-de-saldos-iniciales.js';
+import {
+  ListarPersonasParaSaldo,
+  ListarSaldosIniciales,
+  ObtenerSaldoInicial,
+} from './consultas-de-saldos-iniciales.js';
 import { CorregirSaldoInicial } from './corregir-saldo-inicial.js';
 import { CrearSaldoInicial } from './crear-saldo-inicial.js';
 import { EliminarSaldoInicial } from './eliminar-saldo-inicial.js';
@@ -70,6 +74,7 @@ function casosDeUso() {
   };
   return {
     listar: new ListarSaldosIniciales(dependencias),
+    personas: new ListarPersonasParaSaldo(dependencias),
     obtener: new ObtenerSaldoInicial(dependencias),
     crear: new CrearSaldoInicial(dependencias),
     corregir: new CorregirSaldoInicial(dependencias),
@@ -83,6 +88,20 @@ let casos: ReturnType<typeof casosDeUso>;
 
 beforeEach(() => {
   casos = casosDeUso();
+});
+
+describe('personas que se pueden elegir', () => {
+  it('ofrece a quien tenía relación al corte y no a quien no', async () => {
+    const personas = await casos.personas.ejecutar(operador);
+
+    expect(personas.map(({ id }) => id)).toEqual([ANA, LUIS]);
+  });
+
+  it('sin fecha de inicio de la empresa no hay corte ni personas', async () => {
+    carga.estado = { fechaDeInicio: null, cerrada: false };
+
+    expect(await casos.personas.ejecutar(operador)).toEqual([]);
+  });
 });
 
 describe('cargar el saldo inicial', () => {

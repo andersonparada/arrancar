@@ -1,10 +1,12 @@
 import '../../core/contratos/empresas.contratos.js';
 import { dependenciasCompartidas } from '../../core/compartido/infraestructura/dependencias-compartidas.js';
+import { contextoEnCurso } from '../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import { opcionesDe } from '../../core/intercambio/aplicacion/columnas.js';
 import { crearIntercambio } from '../../core/intercambio/contexto.js';
 import { validadorDeZod } from '../../core/intercambio/http/rutas-de-intercambio.js';
 import { mediador } from '../../core/mediador/contexto.js';
 import {
+  ListarPersonasParaSaldo,
   ListarSaldosIniciales,
   ObtenerSaldoInicial,
 } from '../aplicacion/casos-uso/saldos-iniciales/consultas-de-saldos-iniciales.js';
@@ -37,12 +39,16 @@ function dependenciasDeSaldosIniciales(): DependenciasDeSaldosIniciales {
 /** Exportar e importar en Excel: cada fila importada pasa por las mismas reglas que el formulario. */
 function intercambioDeSaldos(
   dependencias: DependenciasDeSaldosIniciales,
-  casos: { listar: ListarSaldosIniciales; crear: CrearSaldoInicial },
+  casos: { listar: ListarSaldosIniciales; crear: CrearSaldoInicial; personas: ListarPersonasParaSaldo },
 ) {
   return crearIntercambio<SaldoInicialDto, SolicitudDeSaldoInicial>({
     nombre: 'Saldos iniciales de planilla',
     columnas: columnasDeSaldosIniciales(
-      opcionesDe({ listar: () => dependencias.consultas.trabajadores() }, 'nombre', 'codigo'),
+      opcionesDe(
+        { listar: () => casos.personas.ejecutar({ ...contextoEnCurso(), esSuperacceso: false }) },
+        'nombre',
+        'codigo',
+      ),
     ),
     validar: validadorDeZod(esquemaSaldoInicial),
     listar: (operador) => casos.listar.ejecutar(operador),
@@ -72,6 +78,7 @@ export function rutasDeSaldosIniciales() {
   registrarEnElMediador(dependencias);
   const casos = {
     listar: new ListarSaldosIniciales(dependencias),
+    personas: new ListarPersonasParaSaldo(dependencias),
     obtener: new ObtenerSaldoInicial(dependencias),
     crear: new CrearSaldoInicial(dependencias),
     corregir: new CorregirSaldoInicial(dependencias),

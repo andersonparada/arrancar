@@ -34,8 +34,11 @@ export interface ConsultasDeSaldosIniciales {
   listar(): Promise<SaldoInicialDto[]>;
   /** @throws RecursoNoEncontrado si no existe o el usuario no lo ve. */
   obtener(saldoId: string): Promise<SaldoInicialDto>;
-  /** Las personas activas que el usuario ve, por nombre y código (opciones del Excel). */
-  trabajadores(): Promise<TrabajadorParaSaldo[]>;
+  /**
+   * Las personas que el usuario ve con una relación vigente al corte, activas o no (quien terminó después del corte también
+   * necesita su saldo), por nombre y código. Son las opciones del Excel y del selector.
+   */
+  trabajadoresAlCorte(fechaDeCorte: string): Promise<TrabajadorParaSaldo[]>;
   /**
    * La última relación de la persona iniciada al corte o antes (la vigente al corte o la más reciente), o `null`.
    * @throws RecursoNoEncontrado si la persona no existe o el usuario no la ve.

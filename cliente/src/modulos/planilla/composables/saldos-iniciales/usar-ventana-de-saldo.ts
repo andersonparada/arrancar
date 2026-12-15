@@ -28,10 +28,10 @@ const enviarSaldo = (edicion: EdicionDeSaldo) =>
     ? apiSaldosIniciales.corregir(edicion.id, montosEscritos(edicion))
     : apiSaldosIniciales.cargar(datosParaCargar(edicion));
 
-/** Las personas activas que se pueden elegir; se piden al abrir la ventana para cargar uno nuevo. */
+/** Las personas con relación vigente al corte que se pueden elegir; se piden al abrir la ventana para cargar uno nuevo. */
 function usarPersonas() {
   const { datos, cargar } = usarCarga(
-    () => apiTrabajadoresParaSaldos.activos(),
+    () => apiTrabajadoresParaSaldos.alCorte(),
     SIN_PERSONAS,
     'No se pudo cargar la lista de personas.',
   );

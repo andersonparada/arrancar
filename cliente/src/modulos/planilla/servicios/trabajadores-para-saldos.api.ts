@@ -7,12 +7,12 @@ export interface TrabajadorParaSaldo {
   codigo: string;
 }
 
-/** Las personas que se pueden elegir al cargar un saldo inicial. */
+/** Las personas que se pueden elegir al cargar un saldo inicial: las de relación vigente al corte, activas o no. */
 export class ApiTrabajadoresParaSaldos {
   constructor(private readonly http: ClienteHttp) {}
 
-  activos() {
-    return this.http.obtener<TrabajadorParaSaldo[]>('/planilla/trabajadores?activo=true');
+  alCorte() {
+    return this.http.obtener<TrabajadorParaSaldo[]>('/planilla/saldos-iniciales/personas');
   }
 }
 

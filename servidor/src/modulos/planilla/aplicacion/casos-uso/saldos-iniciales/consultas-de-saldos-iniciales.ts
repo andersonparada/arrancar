@@ -1,5 +1,6 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
-import type { SaldoInicialDto } from '../../dto/saldo-inicial.dto.js';
+import { fechaDeCorteDe } from '../../../dominio/saldo-inicial.js';
+import type { SaldoInicialDto, TrabajadorParaSaldo } from '../../dto/saldo-inicial.dto.js';
 import type { DependenciasDeSaldosIniciales } from './dependencias-de-saldos-iniciales.js';
 
 type Lectura = Pick<DependenciasDeSaldosIniciales, 'unidadDeTrabajo' | 'consultas'>;
@@ -21,5 +22,26 @@ export class ObtenerSaldoInicial {
   ejecutar(operador: Operador, saldoId: string): Promise<SaldoInicialDto> {
     const { unidadDeTrabajo, consultas } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, () => consultas.obtener(saldoId));
+  }
+}
+
+export class ListarPersonasParaSaldo {
+  constructor(
+    private readonly dependencias: Pick<
+      DependenciasDeSaldosIniciales,
+      'unidadDeTrabajo' | 'consultas' | 'cargaInicial'
+    >,
+  ) {}
+
+  /**
+   * Las personas con relación vigente al corte, activas o no, que el operador ve. Sin fecha de inicio de la empresa no hay
+   * corte y no hay a quién ofrecer.
+   */
+  ejecutar(operador: Operador): Promise<TrabajadorParaSaldo[]> {
+    const { unidadDeTrabajo, consultas, cargaInicial } = this.dependencias;
+    return unidadDeTrabajo.ejecutar(operador, async () => {
+      const { fechaDeInicio } = await cargaInicial.obtener(operador);
+      return fechaDeInicio ? consultas.trabajadoresAlCorte(fechaDeCorteDe(fechaDeInicio)) : [];
+    });
   }
 }

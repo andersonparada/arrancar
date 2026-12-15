@@ -41,12 +41,13 @@ export class ConsultasDeSaldosInicialesDrizzle implements ConsultasDeSaldosInici
     return mapeadorDeSaldoInicial.aDto(fila);
   }
 
-  trabajadores(): Promise<TrabajadorParaSaldo[]> {
+  trabajadoresAlCorte(corte: string): Promise<TrabajadorParaSaldo[]> {
     return transaccionEnCurso()
-      .select({ id: trabajadores.id, nombre: terceros.nombreMostrar, codigo: trabajadores.codigo })
-      .from(trabajadores)
+      .selectDistinct({ id: trabajadores.id, nombre: terceros.nombreMostrar, codigo: trabajadores.codigo })
+      .from(relacionesLaborales)
+      .innerJoin(trabajadores, eq(trabajadores.id, relacionesLaborales.trabajadorId))
       .innerJoin(terceros, eq(terceros.id, trabajadores.terceroId))
-      .where(eq(trabajadores.activo, true))
+      .where(vigenteAlCorte(corte))
       .orderBy(asc(terceros.nombreMostrar));
   }
 

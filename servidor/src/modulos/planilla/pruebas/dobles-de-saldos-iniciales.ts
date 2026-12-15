@@ -70,8 +70,8 @@ export class SaldosInicialesEnMemoria implements RepositorioDeSaldosIniciales, C
     return this.aDto(saldo);
   }
 
-  async trabajadores(): Promise<TrabajadorParaSaldo[]> {
-    return this.personas.map(({ id, nombre, codigo }) => ({ id, nombre, codigo }));
+  async trabajadoresAlCorte(): Promise<TrabajadorParaSaldo[]> {
+    return this.personas.filter(({ relacion }) => relacion).map(({ id, nombre, codigo }) => ({ id, nombre, codigo }));
   }
 
   async relacionAnteriorAlCorte(trabajadorId: string): Promise<RelacionAnteriorAlCorte | null> {
