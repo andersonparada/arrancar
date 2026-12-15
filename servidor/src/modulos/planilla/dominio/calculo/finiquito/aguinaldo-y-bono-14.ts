@@ -48,10 +48,11 @@ function factorDelPeriodo(dias: number, datos: { completo: boolean; divisorAnual
 }
 
 /** Lo ya pagado del mismo período por cualquier relación de la cadena (no abona a otro período). */
-const yaPagadoDelPeriodo = (entrada: EntradaDeFiniquito, datos: { prestacion: Prestacion; inicio: string }): number =>
-  entrada.pagos
-    .filter(({ prestacion, periodo }) => prestacion === datos.prestacion && periodo === datos.inicio)
-    .reduce((suma, { monto }) => suma + monto, 0);
+const pagadoDelPeriodo = (entrada: EntradaDeFiniquito, datos: { prestacion: Prestacion; inicio: string }) =>
+  entrada.pagos.filter(({ prestacion, periodo }) => prestacion === datos.prestacion && periodo === datos.inicio);
+
+const sumaDeMontos = (pagos: readonly { monto: number }[]): number =>
+  pagos.reduce((suma, { monto }) => suma + monto, 0);
 
 const SIN_DIAS_DE_VACACIONES = { diasDeDerecho: null, diasGozados: null, diasPendientesIniciales: null } as const;
 
@@ -68,6 +69,8 @@ interface PeriodoCalculado {
   porcentaje: string;
   calculado: number;
   yaPagado: number;
+  /** La parte de lo ya pagado que salió de un concepto fijo de la condición (§26.6). */
+  pagadoPorCondicion: number;
 }
 
 function computoAnual(
@@ -90,7 +93,7 @@ function computoAnual(
     divisorAnual,
     ...SIN_DIAS_DE_VACACIONES,
     ...{ calculado, yaPagado, monto: Math.max(calculado - yaPagado, 0), provisionado: periodo.provisionado },
-    parametros: { porcentaje: periodo.porcentaje, divisorAnual },
+    parametros: { porcentaje: periodo.porcentaje, divisorAnual, pagadoPorCondicion: periodo.pagadoPorCondicion },
   };
 }
 
@@ -127,9 +130,11 @@ export function computoDelPeriodo(
   const { ventana, dias, suma, base } = baseDelPeriodo(entrada, { completo, computo });
   const porcentaje = prestacion === 'aguinaldo' ? entrada.cifras.aguinaldoPct : entrada.cifras.bono14Pct;
   const calculado = aEntero(por(base.elegido, porcentajeDeTexto(porcentaje)));
-  const yaPagado = yaPagadoDelPeriodo(entrada, datos);
+  const pagos = pagadoDelPeriodo(entrada, datos);
+  const yaPagado = sumaDeMontos(pagos);
   if (calculado === 0 && yaPagado === 0) return null;
-  const periodo = { ...datos, computo, ventana, dias, suma, base, porcentaje, calculado, yaPagado };
+  const pagadoPorCondicion = sumaDeMontos(pagos.filter(({ porCondicion }) => porCondicion === true));
+  const periodo = { ...datos, computo, ventana, dias, suma, base, porcentaje, calculado, yaPagado, pagadoPorCondicion };
   return computoAnual(periodo, entrada.configuracion.divisorAnual);
 }
 

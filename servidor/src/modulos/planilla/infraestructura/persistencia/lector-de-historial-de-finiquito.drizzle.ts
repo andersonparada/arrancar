@@ -1,6 +1,7 @@
 import { sql } from 'drizzle-orm';
 import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
+import { inicioDelPeriodoDeLaPrestacion } from '../../dominio/calculo/finiquito/fechas.js';
 import type { PlanillaParaLeer } from '../../aplicacion/puertos/puertos-de-calculo.js';
 import type {
   HistorialDeLaPersona,
@@ -58,6 +59,24 @@ const pendienteDe = (fila: Fila): PendientesDeLaPersona => ({
   ordinariaSinAprobar: fila['ordinaria_sin_aprobar'] === true,
 });
 
+/**
+ * Lo pagado por una línea de aguinaldo o Bono 14. Las líneas de recibos aprobados antes de que se guardara el período
+ * (las de un concepto fijo de la condición) no se migran, porque están congeladas: al leerlas se les asigna el período
+ * con la misma regla del cálculo, el que ya había empezado en la fecha de fin del recibo (§26.6).
+ */
+function pagoDeLaLinea(fila: Fila, naturaleza: 'aguinaldo' | 'bono_14') {
+  const delRecibo = fila['periodo_de_prestacion'];
+  return {
+    prestacion: naturaleza,
+    periodo:
+      delRecibo === null
+        ? inicioDelPeriodoDeLaPrestacion(naturaleza, String(fila['periodo_hasta']))
+        : String(delRecibo),
+    monto: aCentavos(String(fila['monto'])),
+    porCondicion: fila['origen'] === 'condicion',
+  };
+}
+
 /** Lee lo que las otras planillas aprobadas dicen de cada persona, sin limitar por alcance de localidad y grupo (§23.4.3). */
 export class LectorDeHistorialDeFiniquitoDrizzle implements LectorDeHistorialDeFiniquito {
   async historial(planillaId: string, trabajadorIds: string[]): Promise<Map<string, HistorialDeLaPersona>> {
@@ -107,13 +126,8 @@ export class LectorDeHistorialDeFiniquitoDrizzle implements LectorDeHistorialDeF
     for (const fila of filas) {
       const naturaleza = String(fila['naturaleza']);
       const hasta = String(fila['periodo_hasta']);
-      if ((naturaleza === 'aguinaldo' || naturaleza === 'bono_14') && fila['periodo_de_prestacion'] !== null) {
-        destino.pagos.push({
-          prestacion: naturaleza,
-          periodo: String(fila['periodo_de_prestacion']),
-          monto: aCentavos(String(fila['monto'])),
-          hasta,
-        });
+      if (naturaleza === 'aguinaldo' || naturaleza === 'bono_14') {
+        destino.pagos.push({ ...pagoDeLaLinea(fila, naturaleza), hasta });
       }
       if (naturaleza === 'vacaciones_gozadas' || naturaleza === 'vacaciones_compensadas') {
         destino.goces.push({ hasta, dias: String(fila['cantidad'] ?? '0') });

@@ -1,4 +1,5 @@
 import { diasDelPeriodo, sumarDias, type Periodo } from '../../periodos-de-planilla.js';
+import { CERO, fraccion, sumar, type Fraccion } from '../fraccion.js';
 
 const partes = (fecha: string): [number, number, number] => {
   const [anio = 0, mes = 1, dia = 1] = fecha.split('-').map(Number);
@@ -7,6 +8,9 @@ const partes = (fecha: string): [number, number, number] => {
 
 const aTexto = (anio: number, mes: number, dia: number): string =>
   `${String(anio).padStart(4, '0')}-${String(mes).padStart(2, '0')}-${String(dia).padStart(2, '0')}`;
+
+/** Los días de un mes comercial. */
+const DIAS_DEL_MES_COMERCIAL = 30;
 
 const ultimoDia = (anio: number, mes: number): number => new Date(Date.UTC(anio, mes, 0)).getUTCDate();
 
@@ -36,6 +40,25 @@ export function ultimoAniversario(inicio: string, fecha: string): string {
 /** Cuántos días calendario tiene el rango, con ambos extremos incluidos; cero si termina antes de empezar. */
 export function diasDelRango(rango: Periodo): number {
   return rango.hasta < rango.desde ? 0 : diasDelPeriodo(rango);
+}
+
+/**
+ * Cuántos meses tiene el rango: cada mes calendario completo cuenta uno y el incompleto, sus días ÷ 30 (mes comercial, con
+ * tope de uno). Así el 1 de mayo al 31 de julio son 3 exactos y una quincena es medio mes en un mes de 31 días.
+ */
+export function mesesDelRango(rango: Periodo): Fraccion {
+  let meses = CERO;
+  for (let mes = rango.desde.slice(0, 7) + '-01'; mes <= rango.hasta; mes = sumarMeses(mes, 1)) {
+    const mesCompleto = { desde: mes, hasta: sumarDias(sumarMeses(mes, 1), -1) };
+    const del = interseccion(rango, mesCompleto);
+    if (del === null) continue;
+    const completo = del.desde === mesCompleto.desde && del.hasta === mesCompleto.hasta;
+    meses = sumar(
+      meses,
+      completo ? fraccion(1) : fraccion(Math.min(diasDelRango(del), DIAS_DEL_MES_COMERCIAL), DIAS_DEL_MES_COMERCIAL),
+    );
+  }
+  return meses;
 }
 
 /** La parte común de dos rangos, o `null` si no se tocan. */

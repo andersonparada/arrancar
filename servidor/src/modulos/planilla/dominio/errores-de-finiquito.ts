@@ -39,13 +39,16 @@ export class NovedadesDespuesDelFin extends ReglaDeNegocioInfringida {
   }
 }
 
-/** El contrato indefinido no termina por fin de plazo u obra: se elige otra causa o se quita del lote. */
+/**
+ * El contrato indefinido no termina por fin de plazo u obra, ni el de plazo por fecha antes de la fecha pactada (sería una
+ * terminación sin justa causa, CT arts. 25 b y 84): se elige otra causa o se quita del lote.
+ */
 export class CausaNoCorrespondeAlContrato extends ReglaDeNegocioInfringida {
   readonly codigo = 'causa_no_corresponde_al_contrato';
 
   constructor(trabajadores: string[]) {
     super(
-      'Un contrato indefinido no termina por fin de plazo u obra: quite a esas personas del lote o elija otra causa.',
+      'Esas personas no pueden terminar por fin de plazo u obra (contrato indefinido o fecha de fin anterior a la pactada): elija otra causa o quítelas del lote.',
       { trabajadores },
     );
   }

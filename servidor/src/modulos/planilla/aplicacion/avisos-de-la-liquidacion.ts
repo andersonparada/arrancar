@@ -1,8 +1,13 @@
 import { PRESTACIONES_DE_FINIQUITO, type ComputoDeFiniquito } from '../dominio/calculo/finiquito/tipos.js';
+import { terminoPasadoElPlazoPactado } from '../dominio/plazo-del-contrato.js';
 import type { AvisoDeRecibo } from '../dominio/calculo/salida.js';
 import type { PoliticaDeFiniquito, RelacionPorLiquidar } from './puertos/puertos-de-finiquito.js';
 
 const aviso = (codigo: string): AvisoDeRecibo => ({ codigo, detalle: null });
+
+/** Se tiene por indefinido (CT art. 26): por la naturaleza de la labor, por las novedades tras el plazo o por terminar pasada la fecha pactada. */
+const esPosibleIndefinido = (relacion: RelacionPorLiquidar): boolean =>
+  relacion.posibleContratoIndefinido || terminoPasadoElPlazoPactado(relacion, relacion.fechaDeFin);
 
 /**
  * ¿Queda una indemnización por pagar fuera del sistema (fase 2)? Un despido injustificado de un contrato indefinido o que
@@ -10,9 +15,10 @@ const aviso = (codigo: string): AvisoDeRecibo => ({ codigo, detalle: null });
  * del patrono antes del plazo o de la conclusión de la obra (art. 84).
  */
 function debeIndemnizacion(relacion: RelacionPorLiquidar): boolean {
-  const comoIndefinido = relacion.tipoDeContrato === 'indefinido' || relacion.posibleContratoIndefinido;
+  const posibleIndefinido = esPosibleIndefinido(relacion);
+  const comoIndefinido = relacion.tipoDeContrato === 'indefinido' || posibleIndefinido;
   const injustificado = relacion.causaDeFin === 'despido_injustificado';
-  const vencePlazoComoIndefinido = relacion.causaDeFin === 'fin_de_plazo_u_obra' && relacion.posibleContratoIndefinido;
+  const vencePlazoComoIndefinido = relacion.causaDeFin === 'fin_de_plazo_u_obra' && posibleIndefinido;
   return (injustificado && comoIndefinido) || vencePlazoComoIndefinido || terminoAntesDelPlazo(relacion);
 }
 
@@ -39,6 +45,7 @@ export function avisosDeLaRelacion(relacion: RelacionPorLiquidar, politica: Poli
   if (debeIndemnizacion(relacion)) avisos.push(aviso('indemnizacion_fuera_del_sistema'));
   if (terminoAntesDelPlazo(relacion))
     avisos.push({ codigo: 'terminacion_antes_del_plazo', detalle: detalleDelPlazo(relacion) });
+  if (terminoPasadoElPlazoPactado(relacion, relacion.fechaDeFin)) avisos.push(aviso('posible_contrato_indefinido'));
   if (relacion.causaDeFin === 'fallecimiento') avisos.push(aviso('prestacion_post_mortem_fuera_del_sistema'));
   if (relacion.esMadre) avisos.push(aviso('terminacion_con_posible_inamovilidad'));
   if (relacion.relacionAnteriorSinFiniquito) avisos.push(aviso('relacion_anterior_sin_finiquito'));
@@ -62,13 +69,16 @@ export function avisosDelIsrDelFiniquito(
 }
 
 /**
- * Si la condición paga Aguinaldo o Bono 14 como concepto fijo, la planilla ordinaria los pagó sin período de prestación y
- * el finiquito no los cuenta como pagados: puede pagarlos otra vez. Aviso para que se descuenten con el ajuste de línea.
+ * Una condición de la relación paga Aguinaldo o Bono 14 como concepto fijo, o hay líneas así en la cadena de antigüedad que
+ * se atribuyen a un período calculado (§26.6): lo mensualizado se trata como salario y la prestación se vuelve a deber.
+ * Las líneas de ese período ya cuentan como pagadas y no se pagan dos veces; el aviso es para que la empresa lo revise.
  */
 export function avisosDeLaPrestacionPorCondicion(
   relacion: RelacionPorLiquidar,
   computos: readonly ComputoDeFiniquito[],
 ): AvisoDeRecibo[] {
-  const conPrestacion = computos.some(({ prestacion, monto }) => prestacion !== 'vacaciones' && monto > 0);
-  return relacion.prestacionFijaEnLaCondicion && conPrestacion ? [aviso('prestacion_por_condicion_por_revisar')] : [];
+  const delPeriodo = computos.filter(({ prestacion }) => prestacion !== 'vacaciones');
+  const atribuido = delPeriodo.some(({ parametros }) => Number(parametros['pagadoPorCondicion'] ?? 0) > 0);
+  const fijaConPago = relacion.prestacionFijaEnLaCondicion && delPeriodo.some(({ monto }) => monto > 0);
+  return atribuido || fijaConPago ? [aviso('prestacion_por_condicion_por_revisar')] : [];
 }

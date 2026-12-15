@@ -17,7 +17,7 @@ const ES_ISR = (concepto: InformacionDeConcepto) => concepto.claveDeSistema === 
 
 /**
  * Por qué un concepto no se asigna en una condición, o `null` si se admite. `yaEstaba`: ya era de la condición; así la
- * condición que ya pagaba Aguinaldo o Bono 14 se puede volver a guardar (el finiquito avisa de ese pago, §26.4).
+ * condición que ya pagaba Aguinaldo o Bono 14 se puede volver a guardar (el finiquito y la ordinaria avisan de ese pago, §26.6).
  */
 export function motivoDeNoAsignar(concepto: InformacionDeConcepto, yaEstaba: boolean): string | null {
   if (concepto.tipo === 'aporte_patronal' || concepto.tipo === 'provision') {

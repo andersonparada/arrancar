@@ -52,6 +52,12 @@ function loAPagar(computo: ComputoDeFiniquitoDto, linea: LineaDeReciboDto | unde
   return `${pagar} (ajustado de ${quetzales(computo.monto)}; motivo: ${linea.motivoDeAjuste})`;
 }
 
+/** Lo ya pagado que salió de un concepto fijo de la condición: la constancia lo dice aparte. */
+const pagadoPorCondicion = (computo: ComputoDeFiniquitoDto): string =>
+  aCentavos(computo.yaPagadoPorCondicion) > 0
+    ? ` (de ello ${quetzales(computo.yaPagadoPorCondicion)} pagado por condición)`
+    : '';
+
 /** Una línea de texto por prestación: período, días, salario o promedio usado, divisor, lo ya pagado y lo que se paga. */
 function notaDelComputo(computo: ComputoDeFiniquitoDto, lineas: readonly LineaDeReciboDto[]): string {
   const nombre = NOMBRE_DE_LA_PRESTACION[computo.prestacion];
@@ -62,7 +68,7 @@ function notaDelComputo(computo: ComputoDeFiniquitoDto, lineas: readonly LineaDe
     computo.prestacion === 'vacaciones'
       ? `, derecho ${computo.diasDeDerecho ?? '0.00'} días, gozados ${computo.diasGozados ?? '0.00'}, pendientes de años anteriores ${computo.diasPendientesIniciales ?? '0.00'}`
       : '';
-  const cierre = `calculado ${quetzales(computo.calculado)}, ya pagado ${quetzales(computo.yaPagado)}, a pagar ${loAPagar(computo, lineaDelComputo(computo, lineas))}`;
+  const cierre = `calculado ${quetzales(computo.calculado)}, ya pagado ${quetzales(computo.yaPagado)}${pagadoPorCondicion(computo)}, a pagar ${loAPagar(computo, lineaDelComputo(computo, lineas))}`;
   return `${base}${vacaciones}, ${salario}, divisor ${computo.divisorAnual}; ${cierre}.`;
 }
 

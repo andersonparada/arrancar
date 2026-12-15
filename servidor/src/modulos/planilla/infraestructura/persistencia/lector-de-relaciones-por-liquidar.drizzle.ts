@@ -139,7 +139,9 @@ async function fuentesDeLasRelaciones(planilla: PlanillaParaLeer, relaciones: Fi
     liquidadas: await yaLiquidadas(planilla, ids),
     condiciones: condicionesPorRelacion,
     conIsr: await condicionesConConceptoIsr(ultimas),
-    conPrestacionFija: await condicionesConPrestacionFija(ultimas),
+    conPrestacionFija: await condicionesConPrestacionFija(
+      [...condicionesPorRelacion.values()].flat().map(({ id }) => id),
+    ),
     salarios: new Map(delTrabajador.map((relacion) => [relacion.id, relacion.condiciones])),
     naturalezas: new Map(relaciones.map((relacion, i) => [relacion.id, derivadas[i]!])),
     sinFiniquito: relacionesAnterioresSinFiniquito(relaciones, delTrabajador),
@@ -176,7 +178,7 @@ export class LectorDeRelacionesPorLiquidarDrizzle implements LectorDeRelacionesP
       const derivados = derivadosDe(relacion, {
         ...fuentes,
         conIsr: fuentes.conIsr.has(condicion!.id),
-        conPrestacionFija: fuentes.conPrestacionFija.has(condicion!.id),
+        conPrestacionFija: lista.some(({ id }) => fuentes.conPrestacionFija.has(id)),
       });
       return [relacionPorLiquidar({ relacion, condiciones: lista, derivados }, trabajador)];
     });

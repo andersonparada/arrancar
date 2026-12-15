@@ -73,6 +73,7 @@ export function computoDto(fila: typeof computosDeFiniquito.$inferSelect): Compu
     diasPendientesIniciales: fila.diasPendientesIniciales,
     calculado: fila.calculado,
     yaPagado: fila.yaPagado,
+    yaPagadoPorCondicion: deCentavos(Number(fila.parametros['pagadoPorCondicion'] ?? 0)),
     monto: fila.monto,
     provisionado: fila.provisionado,
   };

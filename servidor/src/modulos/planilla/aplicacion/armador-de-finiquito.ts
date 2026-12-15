@@ -39,7 +39,6 @@ function configuracionDe(
     baseDeAguinaldoYBono14: politica.baseDeAguinaldoYBono14,
     periodoAnterior: politica.periodoAnterior,
     divisorAnual: politica.divisorAnual,
-    diasPorMes: politica.diasPorMes,
     vacacionesConMinimoDeDias: politica.vacacionesConMinimoDeDias,
     mesesDelPromedioDeVacaciones,
   };

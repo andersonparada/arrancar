@@ -118,6 +118,7 @@ describe('constancia de liquidación', () => {
     divisorAnual: 365,
     calculado: '1330.00',
     yaPagado: '10.00',
+    yaPagadoPorCondicion: '0.00',
     monto: '1320.00',
   } as unknown as ComputoDeFiniquitoDto;
 
@@ -134,6 +135,16 @@ describe('constancia de liquidación', () => {
     expect(constancia.notas[0]).toContain('divisor 365');
     expect(constancia.notas[0]).toContain('ya pagado Q 10.00, a pagar Q 1,320.00');
     expect(constancia.notas.join(' ')).toContain('hasta el 2026-06-14 se pagan en la planilla ordinaria 7/2026');
+  });
+
+  it('lo ya pagado por un concepto fijo de la condición se muestra como pagado por condición', () => {
+    const constancia = armarConstancia(reciboDePrueba(), {
+      computos: [{ ...computo, yaPagado: '100.00', yaPagadoPorCondicion: '60.00' }],
+      fechaDeFin: '2026-06-14',
+      ordinaria: null,
+    });
+
+    expect(constancia.notas[0]).toContain('ya pagado Q 100.00 (de ello Q 60.00 pagado por condición), a pagar');
   });
 
   it('una línea ajustada se paga por su monto ajustado, con lo calculado y el motivo', () => {

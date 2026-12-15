@@ -20,6 +20,8 @@ export interface ComputoDeFiniquitoDto {
   diasPendientesIniciales: string | null;
   calculado: string;
   yaPagado: string;
+  /** La parte de lo ya pagado que salió de un concepto fijo de la condición (aguinaldo y Bono 14). */
+  yaPagadoPorCondicion: string;
   monto: string;
   provisionado: string;
 }
@@ -30,6 +32,7 @@ const DINERO_DEL_COMPUTO = [
   'salarioAlternativo',
   'calculado',
   'yaPagado',
+  'yaPagadoPorCondicion',
   'monto',
   'provisionado',
 ] as const;

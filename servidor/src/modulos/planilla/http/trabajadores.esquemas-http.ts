@@ -131,6 +131,8 @@ export const esquemaTerminacionEnLote = z.object({
   trabajadorIds: z.array(z.uuid()).min(1).max(500),
   fechaDeFin: fechaObligatoria(),
   causaDeFin: z.enum(CAUSAS_DE_FIN).optional(),
+  /** Otra causa para algunas personas, por su identificador (p. ej. `mutuo_acuerdo` para quien no calza con el plazo). */
+  causasPorTrabajador: z.record(z.uuid(), z.enum(CAUSAS_DE_FIN)).optional(),
   confirmoSinInamovilidad: z.boolean().optional(),
 });
 

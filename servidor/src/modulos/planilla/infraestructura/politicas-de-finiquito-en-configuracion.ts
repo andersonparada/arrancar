@@ -8,7 +8,6 @@ export class PoliticasDeFiniquitoEnConfiguracion implements PoliticasDeFiniquito
   async leer({ cuentaId, empresaId }: ContextoEmpresa): Promise<PoliticaDeFiniquito> {
     const destino = { cuentaId, empresaId };
     const leer = <T>(clave: string) => configuracion.lector.obtener<T>(`planilla.${clave}`, destino);
-    const diasPorMes = await leer<30 | 'reales'>('calculo.dias_por_mes');
     return {
       habilitado: await leer<boolean>('finiquito.habilitado'),
       prestaciones: await leer<PrestacionDeFiniquito[]>('finiquito.prestaciones'),
@@ -18,7 +17,6 @@ export class PoliticasDeFiniquitoEnConfiguracion implements PoliticasDeFiniquito
       periodoAnterior: await leer<PoliticaDeFiniquito['periodoAnterior']>('finiquito.periodo_anterior'),
       divisorAnual: await leer<360 | 365>('finiquito.divisor_anual'),
       vacacionesConMinimoDeDias: await leer<boolean>('finiquito.vacaciones_con_minimo_de_dias'),
-      diasPorMes: diasPorMes === 'reales' ? null : diasPorMes,
       empresaAgricola: await leer<PoliticaDeFiniquito['empresaAgricola']>('vacaciones.empresa_agricola_art_134'),
     };
   }

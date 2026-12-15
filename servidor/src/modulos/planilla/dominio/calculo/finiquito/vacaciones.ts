@@ -2,17 +2,23 @@ import { sumarDias } from '../../periodos-de-planilla.js';
 import { aEntero, aTexto, CERO, entre, fraccion, mayor, por, restar, sumar, type Fraccion } from '../fraccion.js';
 import { numeroDeTexto } from '../dinero.js';
 import { aniosAnteriores, repartirGoces } from './anios-de-servicio.js';
-import { diasDelMesDe, diasDelRango, sumarMeses, ultimoAniversario } from './fechas.js';
+import { diasDelRango, mesesDelRango, sumarMeses, ultimoAniversario } from './fechas.js';
 import { sumaEnLaVentana } from './promedios.js';
 import type { ComputoDeFiniquito, EntradaDeFiniquito } from './tipos.js';
 
-/** El promedio diario de una base en la ventana: Σ prorrateada ÷ días calendario de la ventana. */
+/** En la liquidación el mes siempre vale 30 días, sin importar `dias_por_mes` (práctica del MINTRAB; §26.6). */
+const DIAS_DEL_MES_EN_LA_LIQUIDACION = 30;
+
+/**
+ * El promedio diario de una base en la ventana: (Σ prorrateada ÷ meses de la ventana, con los incompletos prorrateados)
+ * ÷ 30. Con sueldo constante da exactamente sueldo ÷ 30.
+ */
 function promedioDiario(
   entrada: EntradaDeFiniquito,
   datos: { ventana: { desde: string; hasta: string }; base: 'baseVacaciones' | 'extraordinario' },
 ): Fraccion {
   const suma = sumaEnLaVentana(entrada.historial, datos);
-  return entre(suma, fraccion(diasDelRango(datos.ventana)));
+  return entre(entre(suma, mesesDelRango(datos.ventana)), fraccion(DIAS_DEL_MES_EN_LA_LIQUIDACION));
 }
 
 /**
@@ -30,13 +36,9 @@ interface SalarioDiario {
   metodo: 'salario_vigente' | 'promedio';
 }
 
-/** El divisor del sueldo mensual: `planilla.calculo.dias_por_mes` (30) o, con días reales, los del mes de la fecha de fin. */
-const divisorDelMes = ({ configuracion, fechaDeFin }: EntradaDeFiniquito): number =>
-  configuracion.diasPorMes ?? diasDelMesDe(fechaDeFin);
-
 /**
  * El salario diario de las vacaciones: el promedio de lo ordinario y extraordinario de la ventana; con sueldo fijo, el
- * mayor entre ese promedio y `salario mensual ÷ días por mes + promedio diario de lo extraordinario` (§23.7.3 fila 2).
+ * mayor entre ese promedio y `salario mensual ÷ 30 + promedio diario de lo extraordinario` (§23.7.3 fila 2).
  */
 function salarioDiario(entrada: EntradaDeFiniquito, ventana: { desde: string; hasta: string }): SalarioDiario {
   const promedio = promedioDiario(entrada, { ventana, base: 'baseVacaciones' });
@@ -45,7 +47,7 @@ function salarioDiario(entrada: EntradaDeFiniquito, ventana: { desde: string; ha
     return { elegido: promedio, alternativo: null, metodo: 'promedio' };
   }
   const extra = promedioDiario(entrada, { ventana, base: 'extraordinario' });
-  const vigente = sumar(entre(fraccion(salario), fraccion(divisorDelMes(entrada))), extra);
+  const vigente = sumar(entre(fraccion(salario), fraccion(DIAS_DEL_MES_EN_LA_LIQUIDACION)), extra);
   const elegido = mayor(vigente, promedio);
   const gana = elegido === vigente ? 'salario_vigente' : 'promedio';
   return { elegido, alternativo: gana === 'salario_vigente' ? promedio : vigente, metodo: gana };

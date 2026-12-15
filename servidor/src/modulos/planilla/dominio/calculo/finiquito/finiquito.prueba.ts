@@ -7,7 +7,6 @@ const CONFIGURACION = {
   baseDeAguinaldoYBono14: 'max_vigente_o_promedio',
   periodoAnterior: 'ventana_o_historial',
   divisorAnual: 365,
-  diasPorMes: 30,
   vacacionesConMinimoDeDias: false,
   mesesDelPromedioDeVacaciones: 12,
 } as const;
@@ -93,7 +92,7 @@ describe('finiquito: caso 1, jornalero de temporada', () => {
     const entrada = entradaDelJornalero();
     expect(montoDe(entrada, 'aguinaldo', '2025-12-01')).toBe(133_000);
     expect(montoDe(entrada, 'bono_14', '2025-07-01')).toBe(133_000);
-    expect(montoDe(entrada, 'vacaciones')).toBe(65_589);
+    expect(montoDe(entrada, 'vacaciones')).toBe(66_310);
   });
 
   it('no incluye períodos anteriores a la antigüedad ni avisa de historial faltante', () => {
@@ -106,7 +105,7 @@ describe('finiquito: caso 1, jornalero de temporada', () => {
     const entrada = entradaDelJornalero({
       configuracion: { ...CONFIGURACION, mesesDelPromedioDeVacaciones: 3, divisorAnual: 360 },
     });
-    expect(montoDe(entrada, 'vacaciones')).toBe(66_500);
+    expect(montoDe(entrada, 'vacaciones')).toBe(67_231);
   });
 
   it('con la regla de los 150 días (instalación) no hay vacaciones y avisa', () => {

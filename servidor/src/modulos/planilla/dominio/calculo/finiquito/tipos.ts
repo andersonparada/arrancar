@@ -25,6 +25,8 @@ export interface PagoDePrestacion {
   /** Primer día del período (1 de diciembre o 1 de julio). */
   periodo: string;
   monto: number;
+  /** Se pagó con un concepto fijo de la condición (no con una novedad de monto); la constancia lo muestra aparte (§26.6). */
+  porCondicion?: boolean;
 }
 
 /** Vacaciones gozadas pagadas en un recibo (fecha de fin del recibo y días). */
@@ -48,8 +50,6 @@ export interface ConfiguracionDeFiniquito {
   baseDeAguinaldoYBono14: 'max_vigente_o_promedio' | 'promedio_para_todos';
   periodoAnterior: OpcionDePeriodoAnterior;
   divisorAnual: 360 | 365;
-  /** 30 (mes comercial) o `null` para los días reales: divisor del sueldo mensual en el diario de las vacaciones (§23.4.3). */
-  diasPorMes: number | null;
   /** Solo de instalación: sin 150 días trabajados no hay vacaciones (CT art. 131). */
   vacacionesConMinimoDeDias: boolean;
   /** Meses antes de la fecha de fin con los que se promedia el salario de las vacaciones (3 o 12, CT art. 134). */

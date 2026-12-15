@@ -10,7 +10,6 @@ const CONTEXTO: ContextoDeLiquidacion = {
     baseDeAguinaldoYBono14: 'max_vigente_o_promedio',
     periodoAnterior: 'ventana_o_historial',
     divisorAnual: 365,
-    diasPorMes: 30,
     vacacionesConMinimoDeDias: false,
     empresaAgricola: 'no',
   },
@@ -118,6 +117,48 @@ describe('liquidar una relación', () => {
       'prestacion_por_condicion_por_revisar',
     );
     expect(codigos(RELACION)).not.toContain('prestacion_por_condicion_por_revisar');
+  });
+
+  describe('lo que una condición anterior de la cadena ya pagó del aguinaldo (§26.6)', () => {
+    /** La última condición ya no paga el aguinaldo; una anterior lo pagó fijo, con el período del recibo que lo pagó. */
+    const conPagoPorCondicion = (hasta: string, relacion: RelacionPorLiquidar = RELACION) => {
+      const pago = {
+        prestacion: 'aguinaldo' as const,
+        periodo: '2025-12-01',
+        monto: 10_000,
+        porCondicion: true,
+        hasta,
+      };
+      return liquidarLaRelacion(relacion, {
+        contexto: CONTEXTO,
+        propios: { historial: { ...HISTORIAL, pagos: [pago] }, novedades: [] },
+      });
+    };
+    const delPeriodo = (liquidada: ReturnType<typeof liquidarLaRelacion>) =>
+      liquidada.computos?.find(({ periodoDePrestacion }) => periodoDePrestacion === '2025-12-01')!;
+
+    it('una condición anterior de la misma relación: no se paga dos veces y sale el aviso', () => {
+      const liquidada = conPagoPorCondicion('2025-06-30');
+      expect(delPeriodo(liquidada).yaPagado).toBe(10_000);
+      expect(delPeriodo(liquidada).monto).toBe(delPeriodo(liquidada).calculado - 10_000);
+      expect(liquidada.recibo.avisos.map(({ codigo }) => codigo)).toContain('prestacion_por_condicion_por_revisar');
+    });
+
+    it('una relación anterior de la cadena de antigüedad: lo mismo', () => {
+      const cadena = { ...RELACION, fechaDeInicio: '2025-06-01', antiguedadDesde: '2024-01-01' };
+      const liquidada = conPagoPorCondicion('2024-12-31', cadena);
+      expect(delPeriodo(liquidada).yaPagado).toBe(10_000);
+      expect(liquidada.recibo.avisos.map(({ codigo }) => codigo)).toContain('prestacion_por_condicion_por_revisar');
+    });
+
+    it('si el pago fue por novedad no sale el aviso de la condición', () => {
+      const pago = { prestacion: 'aguinaldo' as const, periodo: '2025-12-01', monto: 10_000, hasta: '2025-06-30' };
+      const liquidada = liquidarLaRelacion(RELACION, {
+        contexto: CONTEXTO,
+        propios: { historial: { ...HISTORIAL, pagos: [pago] }, novedades: [] },
+      });
+      expect(liquidada.recibo.avisos.map(({ codigo }) => codigo)).not.toContain('prestacion_por_condicion_por_revisar');
+    });
   });
 
   it('la persona con es_madre lleva el aviso de posible inamovilidad en su recibo', () => {

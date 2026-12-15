@@ -253,6 +253,13 @@
       "when": 1797362437462,
       "tag": "0035_funcion_de_la_cadena_de_finiquito",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1797362962938,
+      "tag": "0036_origen_de_las_prestaciones_para_finiquito",
+      "breakpoints": true
     }
   ]
 }

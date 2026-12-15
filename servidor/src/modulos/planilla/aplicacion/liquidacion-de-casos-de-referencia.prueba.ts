@@ -21,7 +21,6 @@ const POLITICA: PoliticaDeFiniquito = {
   baseDeAguinaldoYBono14: 'max_vigente_o_promedio',
   periodoAnterior: 'ventana_o_historial',
   divisorAnual: 365,
-  diasPorMes: 30,
   vacacionesConMinimoDeDias: false,
   empresaAgricola: 'segun_condicion',
 };

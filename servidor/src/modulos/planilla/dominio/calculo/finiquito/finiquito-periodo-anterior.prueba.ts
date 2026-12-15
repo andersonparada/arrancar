@@ -7,7 +7,6 @@ const CONFIGURACION = {
   baseDeAguinaldoYBono14: 'max_vigente_o_promedio',
   periodoAnterior: 'ventana_o_historial',
   divisorAnual: 365,
-  diasPorMes: 30,
   vacacionesConMinimoDeDias: false,
   mesesDelPromedioDeVacaciones: 12,
 } as const;
