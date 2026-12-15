@@ -110,7 +110,7 @@ y, cuando hay un documento fiscal, lo **liga** en lugar de capturarlo otra vez (
     `definitiva`; sin Contabilidad, la fecha se toma por abierta). Libro de compras tiene su propio cierre
     (`libro-de-compras.periodos.declarar` / `.reabrir`). Ganadería no tiene ninguno todavía (§3.11).
 13. **Descarga de archivos**: `core/compartido/http/enviar-documento.ts` arma `Content-Disposition: inline;
-    filename="${archivo.nombre}"` sin codificar (corregir en GAN-AR, §16).
+    filename="${archivo.nombre}"` sin codificar (corregido en GAN-AR, §16).
 10. **Auditoría**: `AccionAuditada` incluye `eliminar`, `anular`, `corregir`, `autorizar`, `cerrar`, `reabrir`, `quitar`,
     `adjuntar`; no hace falta ninguna acción nueva.
 11. **Base de desarrollo (solo leída)**: no hay esquema `ganaderia` ni datos que convertir.
@@ -1271,7 +1271,7 @@ Pesajes históricos y archivos de básculas: **no** en GA-1 (operación no impor
 | **INV-GA** (HECHO 2026-12-14) | Inventarios: destino `otro_modulo`, orden `registrar_salida_para_otro_modulo` idempotente, anular desde el origen. Decisiones abajo, en «INV-GA hecho» | backend | VCJ-3 en `main`, GAN-0d | — |
 | **GAN-10** (HECHO 2026-12-14) | Descarga de medicinas y alimento: aplicación con producto ligado a un artículo y suministro de alimento al lote (`suministros`: lote, fecha, artículo, cantidad, bodega, documento de inventario) **+ §22.4** | backend | INV-GA, GAN-7 | — |
 | **GAN-10c** (HECHO 2026-12-14) | Bodega y cantidad en la aplicación; Suministro de alimento | frontend | GAN-10, GAN-7c | — |
-| **GAN-AR** | Archivos: imagen y registro del fierro y documentos de respaldo, **todos** por `DocumentosProtegidos` con `recurso_dueno` (`ganaderia.fierros`, `ganaderia.documentos`; `buscarImagen` exige dueño nulo, así que la imagen del fierro va como documento y se sirve solo por la ruta del módulo). La descarga autoriza por la fila dueña dentro de la unidad de trabajo, con la RLS de §5 (documento → baja → animal → finca), y exige el `.ver` del dueño. PDF por qpdf (JavaScript, incrustados, acciones); fotos por `OptimizadorSharp` (WebP sin EXIF ni GPS); `limitarSubidas`, tope de tamaño y de páginas, auditoría `quitar`. Corrige `enviar-documento.ts`: `filename*` con RFC 5987, y mantiene `X-Content-Type-Options: nosniff` y una CSP `sandbox` en la descarga | backend | GAN-1, GAN-9 | revisión de `seguridad` |
+| **GAN-AR** (HECHO 2026-12-14, servidor; decisiones abajo, en «GAN-AR hecho») | Archivos: imagen y registro del fierro y documentos de respaldo, **todos** por `DocumentosProtegidos` con `recurso_dueno` (`ganaderia.fierros`, `ganaderia.documentos`; `buscarImagen` exige dueño nulo, así que la imagen del fierro va como documento y se sirve solo por la ruta del módulo). La descarga autoriza por la fila dueña dentro de la unidad de trabajo, con la RLS de §5 (documento → baja → animal → finca), y exige el `.ver` del dueño. PDF por qpdf (JavaScript, incrustados, acciones); fotos por `OptimizadorSharp` (WebP sin EXIF ni GPS); `limitarSubidas`, tope de tamaño y de páginas, auditoría `quitar`. Corrige `enviar-documento.ts`: `filename*` con RFC 5987, y mantiene `X-Content-Type-Options: nosniff` y una CSP `sandbox` en la descarga | backend | GAN-1, GAN-9 | revisión de `seguridad` |
 | GAN-ARc | Subir y ver los archivos | frontend | GAN-AR | — |
 | **GAN-12** | Conteo físico: `conteos`, `lineas_de_conteo`, `animales_contados`, actividad `conteo` en la jornada, cerrar con la foto del sistema, faltante a baja **+ §22.4** | backend | GAN-9 | — |
 | GAN-12c | Pantalla Conteo y Manga de conteo | frontend | GAN-12, GAN-9c | — |
@@ -2098,3 +2098,38 @@ Descarga de medicinas y alimento desde Inventarios:
 ### GAN-10c, corrección de la revisión (2026-12-14)
 
 El descuento de Inventarios al aplicar ya maneja artículos con lotes: si el artículo tiene lotes en la bodega elegida, aparece «Lote de inventario» (obligatorio, con lo que hay en cada uno), se manda `loteId` y «hay N» cuenta solo el lote elegido. El aviso de confirmación nombra el lote.
+
+## GAN-AR hecho (2026-12-14, migración `ganaderia/0018_gan_ar_archivos`)
+
+Archivos de Ganadería, todos por `DocumentosProtegidos` (revisión por contenido, qpdf para PDF, fotos a WebP sin EXIF ni GPS
+con `OptimizadorSharp`, `limitarSubidas`, tope de tamaño y de páginas del core):
+
+- **Fierros.** `ganaderia.fierros` suma `imagen_archivo_id` y `documento_archivo_id` (FK a `core.archivos`, únicos parciales).
+  Los dos archivos son de `recurso_dueno = 'ganaderia.fierros'` y no salen por `/api/archivos`. Rutas
+  `POST|GET|DELETE /ganaderia/fierros/:fierroId/imagen` y `.../documento`: subir y quitar con `ganaderia.fierros.editar`, abrir con
+  `.ver`. Subir de nuevo reemplaza y borra el anterior (auditoría `adjuntar` con `habiaArchivo`); quitar borra el archivo y deja
+  `quitar` en `ganaderia.fierros` con el fierro como estaba (`quitado: 'imagen' | 'documento'`); eliminar el fierro borra sus dos
+  archivos en la misma transacción. El DTO del fierro devuelve `imagenArchivoId` y `documentoArchivoId`; el formulario y el Excel
+  no los llevan (el esquema sigue siendo `strict`).
+- **Documentos de respaldo.** `documentos_de_respaldo.archivo_id` ya existía; ahora es único parcial y es de
+  `ganaderia.documentos`. Rutas bajo cada dueño (`bajas`, `compras`, `ventas`, `traslados`):
+  `POST|GET /ganaderia/<dueño>/:id/documentos/:documentoId/archivo`. Se sube con el permiso de escritura del dueño y se abre con
+  el `.ver` del dueño; el documento debe ser de ese dueño (si no, 404). La lectura corre dentro de la unidad de trabajo, así
+  que la RLS (documento, baja, animal, finca) decide: con el permiso pero sin acceso a la finca del animal, es 404.
+  Quitar el documento borra su archivo (auditoría `quitar` permanente, como antes). No hay ruta para quitar solo el archivo: se
+  reemplaza o se quita el documento.
+- **`enviar-documento.ts` (core).** `Content-Disposition` usa `filename="…"` tal cual si el nombre es seguro
+  (`[A-Za-z0-9._-]`) y, si no, suma `filename*=UTF-8''…` (RFC 5987) con un respaldo ASCII; los nombres los arma el servidor, así
+  que hoy siempre son seguros. Lo que no es PDF se sirve además con `Content-Security-Policy` más `sandbox` (se suma a la de
+  helmet); `X-Content-Type-Options: nosniff` lo pone el servidor en todas las respuestas (hay pruebas). Prueba unitaria propia.
+- **Pruebas.** Unitarias de los casos de uso de fierros y de documentos (dobles en memoria nuevos:
+  `pruebas/dobles-de-documentos-de-respaldo.ts`) y de API: `ganaderia-archivos-de-fierros` y `ganaderia-archivos-de-documentos`
+  (cabeceras, reemplazo, borrado, auditoría, texto rechazado, permisos, alcance por finca y otra cuenta).
+- **Decisiones.** (1) La imagen del fierro va como documento (se vuelve WebP) y se sirve solo por la ruta del módulo, como
+  pedía el diseño. (2) Los PDF no llevan `sandbox`: el visor del navegador no abre un PDF en un documento aislado, y qpdf ya les
+  quita JavaScript, archivos incrustados y acciones; las fotos sí lo llevan. (3) Un fierro inactivo también recibe archivos.
+  (4) Un documento de una baja anulada también recibe archivo (igual que ya podía agregarse documento).
+- **Pendiente.** (1) GAN-ARc (cliente): subir y ver la imagen y el documento del fierro, y el archivo de cada documento de
+  respaldo (mostrar `archivoId` en las listas, abrir por la ruta del dueño). (2) Revisión de `seguridad` del paso (marcada en
+  la tabla). (3) La foto del animal (v2) y los documentos de otros recursos no se tocaron. (4) Prueba con una foto que traiga
+  EXIF/GPS real (R-15) en la API de Ganadería: hoy la garantiza el optimizador del core, que tiene sus propias pruebas.

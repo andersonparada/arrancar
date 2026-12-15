@@ -1,3 +1,4 @@
+import type { DocumentosProtegidos } from '../../../../core/compartido/aplicacion/documentos-protegidos.js';
 import type { Auditoria } from '../../../../core/compartido/aplicacion/auditoria.js';
 import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
 import type { Reloj } from '../../../../core/compartido/aplicacion/reloj.js';
@@ -14,11 +15,24 @@ export interface DependenciasDeFierros {
   consultas: ConsultasFierros;
   auditoria: Auditoria;
   reloj: Reloj;
+  /** Para guardar y borrar la imagen y el documento del fierro (siempre del recurso `ganaderia.fierros`). */
+  documentos: DocumentosProtegidos;
 }
 
-/** @throws RecursoNoEncontrado si no existe o no es de la empresa. */
-export async function fierroExistente(repositorio: RepositorioFierros, id: string): Promise<Fierro> {
-  const fierro = await repositorio.buscar(Identificador.desde(id));
+/** Dueño de los archivos del fierro y recurso de su auditoría. */
+export const RECURSO_DE_FIERROS = 'ganaderia.fierros';
+
+/**
+ * Con `bloqueando`, la fila queda bloqueada hasta el final de la transacción.
+ * @throws RecursoNoEncontrado si no existe o no es de la empresa.
+ */
+export async function fierroExistente(
+  repositorio: RepositorioFierros,
+  id: string,
+  bloqueando = false,
+): Promise<Fierro> {
+  const identificador = Identificador.desde<'Fierro'>(id);
+  const fierro = await (bloqueando ? repositorio.buscarBloqueando(identificador) : repositorio.buscar(identificador));
   if (!fierro) throw new RecursoNoEncontrado('El fierro');
   return fierro;
 }

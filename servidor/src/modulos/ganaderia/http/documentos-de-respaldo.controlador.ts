@@ -1,10 +1,16 @@
 import type { FastifyReply, FastifyRequest } from 'fastify';
+import { leerDocumentoDeSolicitud } from '../../core/archivos/http/leer-documento.js';
+import { enviarDocumento } from '../../core/compartido/http/enviar-documento.js';
 import { operadorDe } from '../../core/compartido/http/operador-de-la-solicitud.js';
 import type {
   AgregarDocumentoDeRespaldo,
   ListarDocumentosDeRespaldo,
   QuitarDocumentoDeRespaldo,
 } from '../aplicacion/casos-uso/documentos/documentos-de-respaldo.js';
+import type {
+  AbrirArchivoDeDocumento,
+  SubirArchivoDeDocumento,
+} from '../aplicacion/casos-uso/documentos/archivo-del-documento.js';
 import type { DuenoDeDocumento } from '../dominio/documento-de-respaldo.js';
 import type { DocumentoDeRespaldoSolicitado } from './bajas.esquemas-http.js';
 
@@ -12,6 +18,8 @@ export interface CasosDeUsoDeDocumentos {
   listar: ListarDocumentosDeRespaldo;
   agregar: AgregarDocumentoDeRespaldo;
   quitar: QuitarDocumentoDeRespaldo;
+  subirArchivo: SubirArchivoDeDocumento;
+  abrirArchivo: AbrirArchivoDeDocumento;
 }
 
 type Dueno = DuenoDeDocumento['tipo'];
@@ -41,5 +49,25 @@ export class DocumentosDeRespaldoControlador {
     const { documentoId } = solicitud.params as { documentoId: string };
     await this.casosDeUso.quitar.ejecutar(operadorDe(solicitud), { dueno: duenoDe(tipo, solicitud), documentoId });
     return respuesta.status(204).send();
+  };
+
+  subirArchivo = (tipo: Dueno) => async (solicitud: FastifyRequest) => {
+    const { contenido, nombre } = await leerDocumentoDeSolicitud(solicitud);
+    const { documentoId } = solicitud.params as { documentoId: string };
+    return this.casosDeUso.subirArchivo.ejecutar(operadorDe(solicitud), {
+      dueno: duenoDe(tipo, solicitud),
+      documentoId,
+      contenido,
+      nombre,
+    });
+  };
+
+  abrirArchivo = (tipo: Dueno) => async (solicitud: FastifyRequest, respuesta: FastifyReply) => {
+    const { documentoId } = solicitud.params as { documentoId: string };
+    const archivo = await this.casosDeUso.abrirArchivo.ejecutar(operadorDe(solicitud), {
+      dueno: duenoDe(tipo, solicitud),
+      documentoId,
+    });
+    return enviarDocumento(respuesta, archivo);
   };
 }
