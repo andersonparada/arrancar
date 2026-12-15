@@ -3079,7 +3079,7 @@ error `confirmacion_de_inamovilidad_requerida`. El «dato registrado» de embara
 | `planilla.finiquito.base_de_aguinaldo_y_bono14` | empresa, instalación | `max_vigente_o_promedio` | O `promedio_para_todos`. **Se quita** `salario_vigente_para_sueldo_fijo`. **Auditada** |
 | `planilla.finiquito.periodo_anterior` | empresa, instalación | `ventana_o_historial` | **[§26.2]** Qué se presume del período anterior de aguinaldo y Bono 14 sin prueba de pago: `ventana_o_historial`, `siempre` o `solo_ventana`; siempre con aviso. **Auditada** |
 | `planilla.finiquito.divisor_anual` | empresa, instalación | `365` | `365` o `360`; los dos con días calendario. **Auditada** |
-| `planilla.finiquito.vacaciones_con_minimo_de_dias` | **solo instalación** | `false` | Con `true`: aviso `vacaciones_bajo_minimo_de_dias` y la persona en la contingencia. **Auditada**. [pendiente del dueño: quitarla del todo] |
+| `planilla.finiquito.vacaciones_con_minimo_de_dias` | **solo instalación** | `false` | Con `true`: aviso `vacaciones_bajo_minimo_de_dias` y la persona en la contingencia. **Auditada**. [pendiente del dueño: quitarla del todo; no bloquea PL-FT, §26.3] |
 | `planilla.finiquito.prestaciones` | empresa, instalación | sin cambio | Lo excluido sale en la constancia como «**se liquida fuera de este documento**» (abogado C14), y la contingencia lista a quienes tienen alguna prestación excluida |
 | `planilla.finiquito.dias_para_pagar` | empresa, instalación | `0` | Entero 0–30. Días después de la fecha de fin antes de `finiquito_sin_pagar`. No auditada |
 | `planilla.vacaciones.empresa_agricola_art_134` | empresa, instalación | instalación `segun_condicion`; la pantalla de configuración propone `si` cuando `datos_patronales.actividad_predeterminada = 'agricola'` | `si` / `no` / `segun_condicion`. **Auditada** |
@@ -3158,7 +3158,7 @@ inactivarlo (abogado R9).
 | # | Para | Qué | Mientras tanto |
 |---|---|---|---|
 | 1 | **Dueño** | P-29: ¿quitar `excluyentes` del todo, como pide el abogado, en vez de dejarla solo para Soporte? | Conservada, cerrada en la instalación (`['adicional']`) |
-| 2 | **Dueño** | P-31: ¿debe desaparecer por completo la opción de los 150 días? | Solo de instalación, en `false`, con aviso |
+| 2 | **Dueño** | P-31: ¿debe desaparecer por completo la opción de los 150 días? | Solo de instalación, en `false`, con aviso. **No bloquea PL-FT (§26.3)**: si el dueño la quita, es borrar la clave y su aviso |
 | 3 | Abogado | P-40: días de hueco que no cortan la antigüedad y, en una empresa de actividad permanente, cuándo deja de subsistir la causa de un contrato de temporada | El hueco no se evalúa y se avisa siempre |
 | 4 | Abogado | ¿Corta la antigüedad una renuncia o despido justificado con finiquito pagado seguida de recontratación temporal? (crítica de §23.7.4) | No corta (lectura literal de la condición 2) |
 | 5 | Abogado y contador | ¿Cuántos períodos atrás de aguinaldo y Bono 14 se consideran «no prescritos» en el finiquito? | El inmediato anterior siempre; los más antiguos solo con historial o saldo inicial |
@@ -3170,7 +3170,7 @@ inactivarlo (abogado R9).
 | 11 | Abogado | X-4: el diario de vacaciones es promedio por día calendario × 15 días hábiles (práctica); R4 dice que no cambia el resultado | Práctica del MINTRAB |
 | 12 | Abogado | C7: ¿los 15 días del art. 28 son hábiles o calendario? | Calendario (lo prudente) |
 | 13 | `seguridad` | Revisión de los adjuntos nuevos (constancia firmada, autorización de descuento) y de la columna actualizable de `recibos` en planilla cerrada | En la revisión del paso PL-FT |
-| 14 | Dueño | Reimpresión «igual» de la constancia: (a) desde los datos congelados (recomendado; cambiar la plantilla cambia el aspecto, no las cifras) o (b) guardar el PDF emitido al aprobar en `core.archivos` (exacto, pero un lote de 500 son 500 PDF dentro de la aprobación) | a |
+| 14 | Dueño | Reimpresión «igual» de la constancia: (a) desde los datos congelados (recomendado; cambiar la plantilla cambia el aspecto, no las cifras) o (b) guardar el PDF emitido al aprobar en `core.archivos` (exacto, pero un lote de 500 son 500 PDF dentro de la aprobación) | a. **No bloquea PL-FT (§26.3)**: programado (a); pasar a (b) es un paso aparte |
 ### 22.12 PL-0a programado (2026-12-08)
 
 Lo que quedó en código y lo que se decidió al programar (el contador cotejará la columna `fuente` de la semilla en la
@@ -3707,6 +3707,19 @@ diseño es el predeterminado). Sin migración: no hay tablas nuevas, solo lectur
 - **Certificado del art. 87**: el «último período» es el de la planilla ordinaria aprobada o pagada más reciente (desempate por número de planilla) y suma sus complementarias (`complementa_a`); ya no toma finiquitos, aguinaldos ni complementarias sueltas.
 - **Pruebas de seguridad**: `planilla-finiquito-seguridad.api.prueba.ts` cubre `finiquito_deshabilitado` (crear y calcular), `planilla_fuera_de_alcance` (ve la planilla pero no la localidad) y el aislamiento entre empresas y cuentas de las cuatro funciones `security definer` de la 0024.
 - **Pendiente**: la consulta del certificado (`ConsultasDelCertificadoDrizzle`) se prueba por su función pura de suma; el PDF no permite leer el período desde una prueba de API.
+
+### 26.3 Preguntas del dueño que no bloquean PL-FT (2026-12-14)
+
+La revisión de PL-FT pidió una respuesta o dejar escrito que no bloquean el paso. No hay respuesta del dueño ni del
+representante todavía, así que **se dejan abiertas y se anota que no bloquean**:
+
+- **§23.7.7 nº 2 (P-31, opción de los 150 días):** `planilla.finiquito.vacaciones_con_minimo_de_dias` existe solo en la
+  instalación, en `false`, auditada y con el aviso `vacaciones_bajo_minimo_de_dias`. Nadie la activa por accidente (solo
+  Soporte), así que el riesgo legal es nulo. Si el dueño decide quitarla, se borran la clave, su aviso y la rama de
+  `vacaciones.ts`, sin migración de datos.
+- **§23.7.7 nº 14 (reimpresión de la constancia):** se programó (a), desde los datos congelados del recibo. Es reversible:
+  pasar a (b) (guardar el PDF al aprobar en `core.archivos`) es un paso aparte que no cambia las cifras ya congeladas.
+- Siguen en la tabla de pendientes del dueño, ya sin bloquear la unión de PL-FT.
 
 ## 27. PL-3c programado (2026-12-14)
 
