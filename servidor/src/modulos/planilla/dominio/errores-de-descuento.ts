@@ -66,6 +66,15 @@ export class AnticipoInvalido extends DatoInvalido {
   readonly codigo = 'anticipo_invalido';
 }
 
+/** Un anticipo con su pago registrado no se corrige: el monto entregado ya salió; solo se termina o se anula. */
+export class AnticipoPagadoNoSeCorrige extends ReglaDeNegocioInfringida {
+  readonly codigo = 'anticipo_pagado_no_se_corrige';
+
+  constructor() {
+    super('Un anticipo con su pago registrado no se corrige: termínelo o anúlelo y registre otro.');
+  }
+}
+
 /** Cambiaron descuentos (de alimentos, anticipos…) después de calcular: lo calculado ya no vale para aprobar. */
 export class DescuentosCambiadosDespuesDeCalcular extends ReglaDeNegocioInfringida {
   readonly codigo = 'descuentos_cambiados_despues_de_calcular';

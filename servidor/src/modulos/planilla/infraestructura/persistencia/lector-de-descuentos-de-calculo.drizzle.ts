@@ -9,27 +9,27 @@ import { descuentosProgramados } from './descuentos-programados.tablas.js';
 
 type Fila = typeof descuentosProgramados.$inferSelect;
 
-/** Lo descontado por las otras planillas de cada descuento: lo aprobado (el saldo) y lo del mes (el tope mensual). */
+/** Lo descontado por las otras planillas de cada descuento: lo tomado, aprobado o aún calculado (el saldo) y lo del mes (el tope mensual). */
 async function descontadoDe(
   planilla: PlanillaParaLeer,
   trabajadorIds: string[],
-): Promise<Map<string, { aprobado: number; delMes: number }>> {
+): Promise<Map<string, { tomado: number; delMes: number }>> {
   const ids = sql.join(
     trabajadorIds.map((id) => sql`${id}::uuid`),
     sql`, `,
   );
   const consulta = sql`select * from planilla.descontado_de_los_descuentos(${planilla.planillaId}::uuid, array[${ids}]::uuid[], ${primerDiaDelMes(planilla.hasta)}::date, ${ultimoDiaDelMes(planilla.hasta)}::date)`;
-  const { rows } = await transaccionEnCurso().execute<{ descuento_id: string; aprobado: string; en_el_mes: string }>(
+  const { rows } = await transaccionEnCurso().execute<{ descuento_id: string; tomado: string; en_el_mes: string }>(
     consulta,
   );
   return new Map(
-    rows.map((fila) => [fila.descuento_id, { aprobado: aCentavos(fila.aprobado), delMes: aCentavos(fila.en_el_mes) }]),
+    rows.map((fila) => [fila.descuento_id, { tomado: aCentavos(fila.tomado), delMes: aCentavos(fila.en_el_mes) }]),
   );
 }
 
 function aDescuentoDeCalculo(
   fila: Fila,
-  descontado: { aprobado: number; delMes: number } | undefined,
+  descontado: { tomado: number; delMes: number } | undefined,
 ): DescuentoDeCalculo {
   return {
     id: fila.id,
@@ -38,7 +38,7 @@ function aDescuentoDeCalculo(
     forma: fila.forma,
     cuota: fila.cuota === null ? null : aCentavos(fila.cuota),
     porcentaje: fila.porcentaje,
-    saldo: fila.montoTotal === null ? null : aCentavos(fila.montoTotal) - (descontado?.aprobado ?? 0),
+    saldo: fila.montoTotal === null ? null : aCentavos(fila.montoTotal) - (descontado?.tomado ?? 0),
     descontadoEnElMes: descontado?.delMes ?? 0,
     fechaDeInicio: fila.fechaDeInicio,
     fechaDeNotificacion: fila.fechaDeNotificacion,

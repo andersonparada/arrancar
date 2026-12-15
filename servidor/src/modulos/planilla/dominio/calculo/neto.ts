@@ -44,9 +44,15 @@ function aplicar(pedidas: readonly LineaCalculada[], disponible: number, aplicad
   return disponible;
 }
 
-/** Los préstamos de terceros y los voluntarios solo se descuentan donde el salario es embargable (CT arts. 96 y 99). */
-const esDeCapacidadLimitada = (linea: LineaCalculada): boolean =>
-  linea.naturaleza === 'prestamo_de_tercero' || linea.naturaleza === 'otro_descuento_voluntario';
+/**
+ * Los préstamos de terceros, los voluntarios y las deudas con el patrono (préstamos, tienda o comisariato, daños) solo se
+ * descuentan donde el salario es embargable (CT arts. 96 y 99); el anticipo de salario no.
+ */
+function esDeCapacidadLimitada(linea: LineaCalculada, contexto: ContextoDeCalculo): boolean {
+  if (linea.naturaleza === 'prestamo_de_tercero' || linea.naturaleza === 'otro_descuento_voluntario') return true;
+  const descuento = contexto.entrada.descuentos.find(({ id }) => id === linea.descuentoProgramadoId);
+  return descuento?.clase === 'deuda_con_el_patrono';
+}
 
 /**
  * Cuánto pueden descontar entre todos los préstamos de terceros y los voluntarios (§3.10, pasos 5 y 6): el porcentaje
@@ -65,10 +71,11 @@ function capacidadDeVoluntarios(contexto: ContextoDeCalculo, margen: MargenDelRe
 function aplicarDeLosPasos4a6(
   pedidas: readonly LineaCalculada[],
   restante: { disponible: number; capacidad: number },
-  aplicadas: Aplicadas,
+  destino: { aplicadas: Aplicadas; contexto: ContextoDeCalculo },
 ): void {
+  const { aplicadas, contexto } = destino;
   for (const linea of pedidas) {
-    const limitada = esDeCapacidadLimitada(linea);
+    const limitada = esDeCapacidadLimitada(linea, contexto);
     const tope = limitada ? Math.min(restante.disponible, restante.capacidad) : restante.disponible;
     const monto = Math.min(linea.monto, tope);
     restante.disponible -= monto;
@@ -104,7 +111,7 @@ function margenTrasElEstado(
 /**
  * Aplica los descuentos al neto, que nunca queda negativo (§3.9, paso 10; §3.10): primero la cuota del IGSS y el ISR;
  * después los embargos programados con sus límites (`embargos.ts`); luego, en el orden de la prelación, los descuentos de
- * la condición y los programados que no son embargos. Los préstamos de terceros y los voluntarios solo toman lo que deja
+ * la condición y los programados que no son embargos. Los préstamos de terceros, los voluntarios y las deudas con el patrono solo toman lo que deja
  * la parte embargable del salario. Lo que no cupo queda pendiente en la línea, sin forzarse.
  */
 export function aplicarDescuentos(
@@ -125,7 +132,7 @@ export function aplicarDescuentos(
   const otros = lineasDeOtrosDescuentos(delRecibo, baseSalarialDe(margen));
   const demas = ordenar([...pedidas.filter((linea) => !delEstado.includes(linea)), ...otros], delRecibo);
   const capacidad = capacidadDeVoluntarios(delRecibo, margen, embargado);
-  aplicarDeLosPasos4a6(demas, { disponible: margen.disponible - embargado, capacidad }, aplicadas);
+  aplicarDeLosPasos4a6(demas, { disponible: margen.disponible - embargado, capacidad }, { aplicadas, contexto });
   return [
     ...lineas.map((linea) => aplicadas.get(linea) ?? linea),
     ...embargos,

@@ -3,9 +3,10 @@ import type { Columna, OpcionDeReferencia } from '../../core/intercambio/aplicac
 const CLASES = {
   embargo_alimentos: 'Embargo por alimentos',
   embargo_comun: 'Embargo común',
-  anticipo: 'Anticipo',
+  anticipo: 'Anticipo de salario',
   prestamo_de_tercero: 'Préstamo de tercero',
   cuota_sindical: 'Cuota sindical',
+  deuda_con_el_patrono: 'Deuda con el patrono',
   otro_voluntario: 'Otro descuento voluntario',
 };
 const FORMAS = { cuota: 'Cuota por planilla', porcentaje: 'Porcentaje de la base', monto_mensual: 'Tope por mes' };

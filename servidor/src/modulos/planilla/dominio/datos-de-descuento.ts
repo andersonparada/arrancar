@@ -4,6 +4,7 @@ export const CLASES_DE_DESCUENTO = [
   'embargo_alimentos',
   'embargo_comun',
   'anticipo',
+  'deuda_con_el_patrono',
   'prestamo_de_tercero',
   'cuota_sindical',
   'otro_voluntario',
@@ -22,6 +23,7 @@ export const NATURALEZA_DE_CLASE: Readonly<Record<ClaseDeDescuento, Naturaleza>>
   embargo_alimentos: 'embargo_alimentos',
   embargo_comun: 'embargo_judicial',
   anticipo: 'anticipo',
+  deuda_con_el_patrono: 'anticipo',
   prestamo_de_tercero: 'prestamo_de_tercero',
   cuota_sindical: 'cuota_sindical',
   otro_voluntario: 'otro_descuento_voluntario',
@@ -34,7 +36,7 @@ export const esEmbargo = (clase: ClaseDeDescuento): boolean =>
 export const esVoluntario = (clase: ClaseDeDescuento): boolean =>
   clase === 'prestamo_de_tercero' || clase === 'cuota_sindical' || clase === 'otro_voluntario';
 
-/** El pago de un anticipo: cómo salió el dinero. Sin él (por ejemplo, un préstamo ya entregado) el anticipo no lo registra. */
+/** El pago de un anticipo: cómo salió el dinero. Sin él (un anticipo entregado antes de usar Arrancar) el anticipo no lo registra. */
 export interface PagoDeAnticipo {
   forma: FormaDePagoDeAnticipo;
   fecha: string;

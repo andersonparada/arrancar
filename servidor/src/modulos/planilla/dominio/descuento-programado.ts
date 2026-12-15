@@ -1,7 +1,7 @@
 import { Entidad } from '../../core/compartido/dominio/entidad.js';
 import { Identificador } from '../../core/compartido/dominio/identificador.js';
 import type { DatosDeDescuento, EstadoDeDescuento, PagoDeAnticipo } from './datos-de-descuento.js';
-import { DescuentoNoVigente, DescuentoYaAnulado } from './errores-de-descuento.js';
+import { AnticipoPagadoNoSeCorrige, DescuentoNoVigente, DescuentoYaAnulado } from './errores-de-descuento.js';
 import { validarDescuento } from './reglas-de-descuento.js';
 
 export type DescuentoProgramadoId = Identificador<'DescuentoProgramado'>;
@@ -55,10 +55,11 @@ export class DescuentoProgramado extends Entidad<DescuentoProgramadoId> {
   /**
    * Cambia lo escrito (el trabajador y la clase no cambian). El caso de uso revisa antes que ninguna planilla lo haya
    * aplicado.
-   * @throws DescuentoNoVigente, DescuentoInvalido o DescuentoSinAutorizacion.
+   * @throws DescuentoNoVigente, AnticipoPagadoNoSeCorrige, DescuentoInvalido, AnticipoInvalido o DescuentoSinAutorizacion.
    */
   corregir(datos: DatosDeDescuento): void {
     this.exigirVigente();
+    if (this.propiedades.pago !== null) throw new AnticipoPagadoNoSeCorrige();
     const { trabajadorId, clase } = this.propiedades;
     this.propiedades = { ...this.propiedades, ...validarDescuento({ ...datos, trabajadorId, clase }) };
   }

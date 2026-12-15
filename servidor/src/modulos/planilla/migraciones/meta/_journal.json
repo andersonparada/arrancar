@@ -211,6 +211,20 @@
       "when": 1797357288726,
       "tag": "0029_ubicacion_y_movimiento_de_descuentos",
       "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1797360130379,
+      "tag": "0030_clase_deuda_con_el_patrono",
+      "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1797360134524,
+      "tag": "0031_saldo_con_planillas_calculadas",
+      "breakpoints": true
     }
   ]
 }

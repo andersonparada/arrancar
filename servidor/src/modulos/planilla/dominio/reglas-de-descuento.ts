@@ -1,4 +1,4 @@
-import { DescuentoInvalido, DescuentoSinAutorizacion } from './errores-de-descuento.js';
+import { AnticipoInvalido, DescuentoInvalido, DescuentoSinAutorizacion } from './errores-de-descuento.js';
 import { esEmbargo, esVoluntario, type DatosDeDescuento } from './datos-de-descuento.js';
 import { esFechaIso } from './fecha-iso.js';
 
@@ -61,6 +61,26 @@ function validarAlimentosAtrasados(datos: DatosDeDescuento): void {
     throw new DescuentoInvalido('La fecha desde la que se deben alimentos atrasados no es válida.');
 }
 
+const PERIODOS_MINIMOS_DEL_ANTICIPO = 5;
+
+const plazoCorto = (): AnticipoInvalido =>
+  new AnticipoInvalido(
+    'El anticipo se descuenta en cinco períodos de pago o más. Para un plazo menor, el trabajador debe haberlo pedido y debe constar su autorización escrita.',
+  );
+
+/**
+ * Un anticipo se descuenta en cinco períodos de pago como mínimo (CT art. 99), venga de donde venga (formulario, Excel o
+ * edición). Un plazo menor solo con la constancia de que el trabajador lo pidió. Un porcentaje de la base no se puede
+ * relacionar con el monto adelantado, así que también exige esa constancia.
+ * @throws AnticipoInvalido
+ */
+function validarPlazoDelAnticipo(datos: DatosDeDescuento): void {
+  if (datos.clase !== 'anticipo' || datos.autorizacionEscrita) return;
+  if (datos.forma === 'porcentaje') throw plazoCorto();
+  const minima = Math.ceil((datos.montoTotalCentavos ?? 0) / PERIODOS_MINIMOS_DEL_ANTICIPO);
+  if ((datos.cuotaCentavos ?? 0) > minima) throw plazoCorto();
+}
+
 /**
  * Revisa lo escrito de un descuento programado: la forma de la cuota, el monto total, lo propio de los embargos y la
  * autorización de los voluntarios.
@@ -75,6 +95,7 @@ export function validarDescuento(datos: DatosDeDescuento): DatosDeDescuento {
   if (datos.clase === 'anticipo' && datos.montoTotalCentavos === null) {
     throw new DescuentoInvalido('Un anticipo lleva el monto que se entregó como monto total.');
   }
+  validarPlazoDelAnticipo(datos);
   validarEmbargo(datos);
   validarAlimentosAtrasados(datos);
   if (esVoluntario(datos.clase) && !datos.autorizacionEscrita) throw new DescuentoSinAutorizacion();

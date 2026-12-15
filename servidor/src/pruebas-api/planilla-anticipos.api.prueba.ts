@@ -130,4 +130,72 @@ describe('anticipos de salario', () => {
     expect(autorizado.cuerpo.descuento).toMatchObject({ cuota: '500.00', autorizacionEscrita: true });
     await anular(autorizado.cuerpo.descuento.id);
   });
+
+  it('un porcentaje de la base no sirve de plazo sin autorización, ni siquiera el 20 %', async () => {
+    const respuesta = await cuenta.propietario.post('/api/planilla/anticipos', {
+      trabajadorId: escenario.trabajadorId,
+      monto: '100.00',
+      forma: 'efectivo_sin_banco',
+      pagador: 'Caja de la finca',
+      porcentaje: '20',
+    });
+
+    expect(respuesta.cuerpo.error.codigo).toBe('anticipo_invalido');
+  });
+
+  it('crear o editar un anticipo desde el descuento también respeta los cinco períodos', async () => {
+    const anticipo = {
+      trabajadorId: escenario.trabajadorId,
+      clase: 'anticipo',
+      forma: 'cuota',
+      cuota: '500.00',
+      montoTotal: '500.00',
+      fechaDeInicio: '2026-03-02',
+    };
+    const corto = await cuenta.propietario.post(RUTA, anticipo);
+    const creado = await cuenta.propietario.post(RUTA, { ...anticipo, cuota: '100.00' });
+    const editado = await cuenta.propietario.put(`${RUTA}/${creado.cuerpo.id}`, anticipo);
+
+    expect(corto.cuerpo.error.codigo).toBe('anticipo_invalido');
+    expect(creado.estado, JSON.stringify(creado.cuerpo)).toBe(201);
+    expect(editado.cuerpo.error.codigo).toBe('anticipo_invalido');
+    await anular(creado.cuerpo.id);
+  });
+
+  it('un anticipo ya pagado no se corrige: solo se termina o se anula', async () => {
+    const pagado = await cuenta.propietario.post('/api/planilla/anticipos', {
+      trabajadorId: escenario.trabajadorId,
+      monto: '500.00',
+      forma: 'efectivo_sin_banco',
+      pagador: 'Caja de la finca',
+    });
+    const { descuento } = pagado.cuerpo;
+
+    const edicion = await cuenta.propietario.put(`${RUTA}/${descuento.id}`, {
+      trabajadorId: escenario.trabajadorId,
+      clase: 'anticipo',
+      forma: 'cuota',
+      cuota: '50.00',
+      montoTotal: '250.00',
+      fechaDeInicio: descuento.fechaDeInicio,
+    });
+
+    expect(edicion.cuerpo.error.codigo).toBe('anticipo_pagado_no_se_corrige');
+    await anular(descuento.id);
+  });
+
+  it('un préstamo del patrono o una deuda de la tienda va como deuda con el patrono, no como anticipo', async () => {
+    const respuesta = await cuenta.propietario.post(RUTA, {
+      trabajadorId: escenario.trabajadorId,
+      clase: 'deuda_con_el_patrono',
+      forma: 'cuota',
+      cuota: '100.00',
+      montoTotal: '300.00',
+      fechaDeInicio: '2026-03-02',
+    });
+
+    expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(201);
+    expect(respuesta.cuerpo).toMatchObject({ clase: 'deuda_con_el_patrono', formaDePago: null });
+    await anular(respuesta.cuerpo.id);
+  });
 });

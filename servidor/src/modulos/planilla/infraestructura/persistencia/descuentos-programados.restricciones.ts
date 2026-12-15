@@ -26,7 +26,15 @@ type Columnas = Record<
 >;
 
 const CLASES = sql.raw(
-  ['embargo_alimentos', 'embargo_comun', 'anticipo', 'prestamo_de_tercero', 'cuota_sindical', 'otro_voluntario']
+  [
+    'embargo_alimentos',
+    'embargo_comun',
+    'anticipo',
+    'deuda_con_el_patrono',
+    'prestamo_de_tercero',
+    'cuota_sindical',
+    'otro_voluntario',
+  ]
     .map((clase) => `'${clase}'`)
     .join(', '),
 );

@@ -1,0 +1,2 @@
+ALTER TABLE "planilla"."descuentos_programados" DROP CONSTRAINT "descuentos_clase_valida";--> statement-breakpoint
+ALTER TABLE "planilla"."descuentos_programados" ADD CONSTRAINT "descuentos_clase_valida" CHECK ("planilla"."descuentos_programados"."clase" in ('embargo_alimentos', 'embargo_comun', 'anticipo', 'deuda_con_el_patrono', 'prestamo_de_tercero', 'cuota_sindical', 'otro_voluntario'));

@@ -3,6 +3,8 @@ import { Identificador } from '../../core/compartido/dominio/identificador.js';
 import type { DatosDeDescuento } from './datos-de-descuento.js';
 import { DescuentoProgramado } from './descuento-programado.js';
 import {
+  AnticipoInvalido,
+  AnticipoPagadoNoSeCorrige,
   DescuentoInvalido,
   DescuentoNoVigente,
   DescuentoSinAutorizacion,
@@ -78,6 +80,25 @@ describe('descuento programado: lo escrito', () => {
     expect(() => crear(prestamo({ clase: 'anticipo', autorizacionEscrita: false }))).not.toThrow();
   });
 
+  it('un anticipo se descuenta en cinco períodos como mínimo, salvo la autorización escrita (CT art. 99)', () => {
+    const anticipo = (cambios: Partial<DatosDeDescuento>) =>
+      prestamo({
+        clase: 'anticipo',
+        montoTotalCentavos: 50_000,
+        cuotaCentavos: 10_000,
+        autorizacionEscrita: false,
+        ...cambios,
+      });
+
+    expect(() => crear(anticipo({}))).not.toThrow();
+    expect(() => crear(anticipo({ cuotaCentavos: 10_001 }))).toThrow(AnticipoInvalido);
+    expect(() => crear(anticipo({ cuotaCentavos: 50_000 }))).toThrow(AnticipoInvalido);
+    expect(() => crear(anticipo({ forma: 'porcentaje', cuotaCentavos: null, porcentaje: '20' }))).toThrow(
+      AnticipoInvalido,
+    );
+    expect(() => crear(anticipo({ cuotaCentavos: 50_000, autorizacionEscrita: true }))).not.toThrow();
+  });
+
   it('un embargo lleva juzgado, expediente y fecha de notificación', () => {
     expect(() => crear(embargo())).not.toThrow();
     expect(() => crear(embargo({ juzgado: null }))).toThrow(DescuentoInvalido);
@@ -107,6 +128,21 @@ describe('descuento programado: su ciclo de vida', () => {
     expect(descuento.instantanea()).toMatchObject({ estado: 'terminado', motivo: 'Se pagó por otro medio' });
     expect(() => descuento.terminar('Otra vez sin razón')).toThrow(DescuentoNoVigente);
     expect(() => descuento.corregir(prestamo())).toThrow(DescuentoNoVigente);
+  });
+
+  it('un anticipo con su pago registrado no se corrige', () => {
+    const pago = { forma: 'efectivo_sin_banco' as const, fecha: '2026-03-02', movimientoId: null, pagador: 'Caja' };
+    const anticipo = DescuentoProgramado.crear(EMPRESA, {
+      datos: prestamo({ clase: 'anticipo', autorizacionEscrita: false }),
+      ubicacion: UBICACION,
+      pago,
+    });
+
+    expect(() => anticipo.corregir(prestamo({ clase: 'anticipo', cuotaCentavos: 5_000 }))).toThrow(
+      AnticipoPagadoNoSeCorrige,
+    );
+    anticipo.terminar('Se pagó por otro medio');
+    expect(anticipo.instantanea().estado).toBe('terminado');
   });
 
   it('se anula una vez, aun si ya terminó', () => {

@@ -1486,10 +1486,11 @@ Componentes: `CamposDePuesto`, `CamposDeCuadrilla`, `VentanaDeAplicarPuesto` [§
 | **PL-6** | Calcular, ajustar línea, aprobar (intervinientes, misma persona con su columna, ficha de cambios desde la última aprobada, mínimo con motivo, **motivo sin documento** [§22], período abierto), anular, complementaria; eventos `planilla_aprobada`/`anulada` | backend | PL-5 | P-6 |
 | PL-6c **(hecho 2026-12-14, §30)** | Planillas (lista, ficha con recibos, avisos y costo), grilla de Novedades, «Asistencia de la cuadrilla» en el celular. Decisiones: aprobar es la confirmación, con resumen, cambios desde la última aprobada y solo los motivos que la planilla pide; las acciones salen según el estado y el permiso; la grilla se marca con un pincel y el teclado; la asistencia es de tarjetas con botones grandes y confirma con resumen | frontend | PL-6, PL-3c | — |
 | **PL-7** | Recibos en PDF y reporte de la planilla. **Servidor hecho (2026-12-14), ver §25; cliente hecho (2026-12-14): pantalla «Planilla del período», PL-7c pendiente de los botones en las fichas** | backend + frontend | PL-6 | — |
-| **PL-8** [hecho 2026-12-14, servidor: §31 y §31.1 (correcciones tras la revisión de Opus); pendiente: pagar la retención a un tercero (`PagarRetencionATercero`, necesita su modelo de datos), reglas del finiquito (PL-FT), piso exacto con el contador, cotejo de los arts. 96 y 97 con el DCA, consulta al representante de las decisiones de §31.1 y las pantallas PL-8c] | `descuentos_programados`, prelación y límites en el motor con la base y la combinación configurables (C12), anticipos (con pago) | backend | PL-6, PL-9 para el anticipo | cotejo del abogado laboralista (ya no espera para la base: PE-1 a PE-3 respondidas) |
+| **PL-8** [hecho 2026-12-14, servidor: §31 y §31.1 (correcciones tras la revisión de Opus); pendiente: pagar la retención a un tercero (paso PL-8b, necesita su modelo de datos de `arquitecto-de-datos`), reglas del finiquito (PL-FT), piso exacto con el contador, cotejo de los arts. 96 y 97 con el DCA, consultas abiertas de §31.2 (representante, `seguridad` y abogado) y las pantallas PL-8c] | `descuentos_programados`, prelación y límites en el motor con la base y la combinación configurables (C12), anticipos (con pago) | backend | PL-6, PL-9 para el anticipo | cotejo del abogado laboralista (ya no espera para la base: PE-1 a PE-3 respondidas) |
 | **PL-9** [hecho 2026-12-14, servidor: §27 a §27.2; decisión del representante programada en §27.3; pendiente: clave de idempotencia en calcular y aprobar, pantallas y ayuda (PL-9c), tarea aparte de Cuentas por pagar (O2), ayuda de usuario sobre entregas (O1), nombre legal del DPI y arqueo por muestreo (fase 2); el visto bueno de `seguridad` de las funciones `security definer` 0024 y 0025 lo reemplaza la revisión de Opus (§27.4); el destino del faltante ya está en la 0026, §27.4] | `pagos`, `pagos_de_recibos` (con `constancia` [§22]), `retiros_de_efectivo`; transferencia, cheques, retiro con reparto, entrega del custodio (firma o huella) y liquidación, sin banco; montos del servidor y disparadores (S16); `evaluar_aprobacion`; avisos de cuenta reciente o repetida (S1) y de bancarización por recibo (C8); eventos de pago; aviso de Bancos | backend | PL-6, PL-0b | P-4, P-5; revisión de `seguridad` del paso |
 | PL-9c | Pagos y retiros; «Recibos para firmar» en el celular | frontend | PL-9, PL-6c | — |
 | PL-8c | Descuentos en la ficha del trabajador | frontend | PL-8, PL-3c | — |
+| **PL-8b** | `PagarRetencionATercero` y pago del ISR retenido: tabla de pagos de retención (beneficiario, monto, movimiento de Bancos, estado y anulación), consulta de lo retenido en planillas aprobadas y aún sin pagar, orden a Bancos con el concepto `pago_de_retencion_a_tercero` (§31.1) | backend | PL-8, PL-9, modelo de `arquitecto-de-datos` | **modelo de datos de `arquitecto-de-datos` (sin él lo retenido por embargos y préstamos de terceros no tiene cómo pagarse al juzgado o al beneficiario)**; parte del ISR, con PL-10 |
 | **PL-10** | `declaraciones_de_igss`: preparar (solo recibos con `cotiza_igss` [§22]), presentar, pagar; bloqueo del mes; aviso del día 15; pago y aviso del ISR retenido (C9) | backend | PL-6, PL-9 | — |
 | PL-10c | Declaración del IGSS | frontend | PL-10 | — |
 | **PL-CU** [§21.6, §22] | `cuadrillas` (con los datos del contratista y el aviso `posible_intermediario`), `jornadas_de_cuadrilla`, **`asistentes_de_jornada`**; `novedades` suma el origen `cuadrilla` y `asistente_id`: catálogo, jornadas (celular), **`RepartirJornada`** (asistentes con nombre, alta rápida en la misma transacción, novedades individuales, interviniente `reparto_de_cuadrilla`), bloqueo de aprobar con jornadas sin repartir, disparador hermano; cuadrilla de contratista solo con cantidades; reporte de cuadrillas y contingencia. Sin liquidación ni pago al encargado (P-18) | backend | PL-6, PL-3 | Revisión de `seguridad` del paso (reparto y alta en lote) |
@@ -3787,7 +3788,7 @@ rechaza también el movimiento de un anticipo.
   calculan antes que los descuentos de concepto de la condición. Los descuentos que no son embargo toman su porcentaje de la
   base salarial. Una planilla complementaria no vuelve a descontar. Un embargo ajustado a mano conserva su
   `descuentoProgramadoId` y no se recalcula desde el descuento.
-- **Saldo y cierre.** El saldo es el monto total menos lo de planillas aprobadas o pagadas (función
+- **Saldo y cierre.** El saldo es el monto total menos lo de planillas aprobadas o pagadas (desde §31.2, también las calculadas) (función
   `planilla.descontado_de_los_descuentos`, `security definer`, por empresa). Al aprobar, los descuentos con monto total
   cubierto pasan a `terminado` y guardan la planilla que los cubrió; al anular la planilla, vuelven a vigente. Ambos dejan su
   rastro (`cerrar` y `reabrir`) en la misma transacción.
@@ -3833,9 +3834,9 @@ rechaza también el movimiento de un anticipo.
   bajar del piso con `total_con_piso`; lo que no cabe queda en `pendienteNoDescontado`. **Anticipos y cuota sindical** solo
   se recortan para que el neto no quede negativo: el CT art. 99 exceptúa los anticipos de la proporción embargable y la cuota
   sindical es una autorización del trabajador (art. 61). Decisión tomada al programar.
-- **Anticipo en cinco períodos** (CT art. 99): por omisión la cuota es el monto entre cinco. Una cuota mayor, un porcentaje
-  mayor de 20 % o todo en la primera planilla exigen `autorizacionEscrita` (la constancia de que el trabajador lo pidió; queda
-  guardada en el descuento). **Pendiente:** la excepción «el anticipo no pasa del salario devengado del período» no se
+- **Anticipo en cinco períodos** (CT art. 99): por omisión la cuota es el monto entre cinco. Una cuota mayor, cualquier
+  porcentaje de la base o todo en la primera planilla exigen `autorizacionEscrita` (la constancia de que el trabajador lo
+  pidió; queda guardada en el descuento). La regla vive en el dominio (§31.2). **Pendiente:** la excepción «el anticipo no pasa del salario devengado del período» no se
   evalúa al registrar (no se conoce el devengado): hoy se cubre con la autorización.
 
 **Alcance y consistencia de los descuentos (migración 0029)**
@@ -3864,7 +3865,30 @@ rechaza también el movimiento de un anticipo.
 código, sin concepto ni beneficiario: el concepto es el de sistema de la clase), mismas reglas que el formulario. Porque lleva
 montos y embargos, bajar la plantilla, exportar e importar piden además `planilla.montos.ver` y `planilla.embargos.ver`.
 
-**Pendiente: `PagarRetencionATercero`** (y pagar el ISR retenido). Necesita un modelo propio que el diseño no tiene: una tabla
+### 31.2 PL-8: segunda ronda de correcciones (2026-12-15)
+
+- **Un descuento no se descuenta dos veces.** El saldo del motor resta lo que tomaron las otras planillas **calculadas,
+  aprobadas o pagadas** (columna `tomado` de `planilla.descontado_de_los_descuentos`, migración 0031); la primera planilla
+  calculada «reserva» el saldo y la segunda ya no lo toma. La lista de descuentos sigue mostrando solo lo aprobado
+  (`aprobado`). `terminar_descuentos_cubiertos`, `reabrir_descuentos_cubiertos` y `ubicar_descuentos_de` ahora ponen
+  `actualizado_en = now()`: anular la planilla que cubrió un descuento obliga a recalcular las otras (cierra también la falsa
+  promesa de §31.1: cambiar la ubicación sí cuenta).
+- **Anticipo.** La regla de los cinco períodos (`validarPlazoDelAnticipo`, dominio) rige para todo descuento de clase
+  `anticipo`: formulario, Excel, edición y `RegistrarAnticipo`: cuota máxima `ceil(monto / 5)`; cualquier porcentaje de la
+  base y cualquier plazo menor exigen la autorización escrita (`anticipo_invalido`). Un anticipo con su pago registrado no
+  se corrige (`anticipo_pagado_no_se_corrige`): solo se termina o se anula.
+- **Deuda con el patrono** (clase nueva `deuda_con_el_patrono`, migración 0030; usa la naturaleza `anticipo`, sin cambio de
+  conceptos): préstamos del patrono, tienda o comisariato y daños. Va en el paso 4 de la prelación pero, como los préstamos
+  de terceros, solo toma la parte embargable (CT art. 99, último párrafo; arts. 96). `anticipo` queda solo para anticipos de
+  salario y pagos en exceso.
+- **Consultas que siguen abiertas** (no hay respuesta anotada; decisión provisional ya programada): 1) sin
+  `planilla.embargos.ver` el recibo muestra el embargo de alimentos como «Embargo judicial» (representante, P-14 d); 2) el
+  anticipo pasa por `evaluarAprobacion` sin el aviso de «aprobó y paga» (`seguridad`); 3) anticipos y cuota sindical no se
+  limitan por la parte embargable (`abogado-laboral-guatemala`; el art. 99 exceptúa los anticipos de salario) y la excepción
+  «el anticipo no pasa del devengado del período» no se evalúa. Siguen pendientes hasta que se anote «Respuesta del
+  representante del usuario (fecha)».
+
+**Pendiente: `PagarRetencionATercero`** (y pagar el ISR retenido), paso **PL-8b** de la tabla de §16. Necesita un modelo propio que el diseño no tiene: una tabla
 de pagos de retención (beneficiario, monto, movimiento de Bancos, estado y anulación), la consulta de lo retenido en
 planillas aprobadas y todavía no pagado por beneficiario, y la orden a Bancos con el concepto `pago_de_retencion_a_tercero`.
 Falta que `arquitecto-de-datos` lo planifique; mientras tanto, lo retenido no tiene cómo pagarse al beneficiario desde Arrancar.
