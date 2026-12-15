@@ -60,6 +60,20 @@ Actualizado: **2026-11-23** (noche). El usuario pidió seguir mañana. Si otra s
 - **Recomendaciones aceptadas en todos los puntos:** Cuentas por cobrar y Ventas (VC-P1 a VC-P24), Contabilidad (CT-P1 a
   CT-P18), Bancos aprobaciones y tarjeta (§16) y Parcelas (PA-1 a PA-19).
 
+**2026-12-14 (tarde) — tanda `wf_b99a8ebb-1f4` terminó (123 agentes).** Resultado en `herramientas/tanda-2026-12-14.json`.
+- **Aprobados y en integración** (`.claude/worktrees/integracion`, base `6764dad5`; suite s36 corriendo): GAN-6c, MM-B2b, CU-5d,
+  CU-6c, CU-6d, CU-6b, CU-6bc, GAN-8c, GAN-5d, INV-GA, GAN-10, GAN-10c, PL-0ac, PL-1c, PL-PUc, PL-7, PL-1b. Migraciones
+  renumeradas a mano (SQL idéntico, regenerado): INV-GA → `inventarios/0028`; CU-5d → `cultivos/0018-0019`; CU-6b →
+  `cultivos/0020-0021`. La segunda fila «CU-6e» (reapertura de Activos fijos) pasó a **CU-6f**.
+- **Flujo `wf_6544fac8-9ec`** (guion `workflows/scripts/arrancar-tanda-2026-12-14b-wf_6544fac8-9ec.js`; hallazgos en
+  `herramientas/abiertos-2026-12-14b.json`; todos traen la base `6764dad5`): corrige CU-5dc (servidor y cliente, con decisión
+  contable de los bajos de CU-5d), CU-6dc (presupuesto del origen al dividir), CU-7 (tras CU-6e; cosecha de coproducto sola, con
+  el agrónomo), GAN-9, PL-3c, PL-9 y PL-FT (partición PL-FTa y aguinaldo/Bono 14, con el abogado laboral); programa CU-6e (con
+  diseño de datos del arquitecto), CU-6f, CU-7c, GAN-9c, GAN-12, GAN-12c, GAN-AR, GAN-6d, GAN-7d, PL-6c, PL-9c, PL-8, PL-8c,
+  PL-10, PL-10c, PL-FTc y PL-13. Si se corta, reanudar con `resumeFromRunId`.
+- Siguen después: GAN-11 (tras GAN-12), PL-12 (tras PL-10), PL-CT (tras PL-9 y PL-10, con el contador), PL-11 (pregunta P-11),
+  CU-8..CU-10 y CU-CT.
+
 **2026-12-14 — se retoma tras la pausa (la sesión anterior se cerró y sus flujos se detuvieron).**
 - **YA EN MAIN (`e47aae21`):** MM al día 2, CU-5, CU-5c, CU-6, GAN-8 y GAN-9a. Suite s35 en verde (servidor 16310,
   cliente 4545, generador 46).
