@@ -807,7 +807,7 @@ suficiencia del soporte está en §3.9.
 de `parto_id` y el origen `nacimiento`), `0007_gan7_sanidad`, `0008_gan8_leche`, `0009_gan9_compras_y_ventas` (compras,
 líneas, ventas, bajas, documentos de respaldo, recursos permanentes; agrega las llaves de `compra_id` y `baja_id`, el
 origen `compra` y el estado `dado_de_baja`; las funciones `security definer` de §5.15 y §5.16), `0014_gan9a_cierres` en el código real
-(§5.21; se adelantó a GAN-9a), `0011_gan12_conteos` (§5.22). `propiedades_de_animales`, `animales.propiedad`, el origen `recibido_de_tercero` y
+(§5.21; se adelantó a GAN-9a), `0019_gan12_conteos` en el código real (§5.22). `propiedades_de_animales`, `animales.propiedad`, el origen `recibido_de_tercero` y
 `establecimientos.tenencia` van en `0001`/`0002` si GP-13 los quiere desde GAN-2; si no, en una migración propia antes de
 GAN-9 (con `propio` por omisión para los animales que ya existan). Cada llave se agrega en el paso que crea su tabla: así ningún paso deja una
 columna con llave hacia una tabla que no existe. **No hay datos que
@@ -857,7 +857,7 @@ alcance. Índice `(empresa_id, localidad_id, fecha desc)`.
 
 **`ganaderia.lineas_de_conteo`**: `conteo_id` (FK compuesta, on delete cascade), `parcela_id` nulo (FK compuesta con la
 localidad del conteo), `especie`, `lote_id` nulo (§22.4), `categoria`, `propiedad`, `cabezas_contadas` integer `>= 0`, `cabezas_en_sistema` integer nulo
-(foto al cerrar; solo servidor), único `(conteo_id, parcela_id, categoria, propiedad)` con `nulls not distinct`. RLS:
+(foto al cerrar; solo servidor), `localidad_id` (la finca del conteo, para que la llave del potrero la fuerce), único `(conteo_id, especie, parcela_id, lote_id, categoria, propiedad)` con `nulls not distinct`. RLS:
 empresa + padre `conteos`.
 
 **`ganaderia.animales_contados`** (opcional, conteo por arete en la Manga): `conteo_id`, `animal_id` (FK compuestas),
@@ -1269,13 +1269,14 @@ Pesajes históricos y archivos de básculas: **no** en GA-1 (operación no impor
 | GAN-8c (HECHO 2026-12-09) | Ordeño del día, pestaña Leche | frontend | GAN-8, GAN-7c | — |
 | **GAN-9a** (HECHO 2026-12-09) | Cierre de Ganadería: `ganaderia.cierres`, `cierre.ts`, permisos `periodos.*`, revisión del cierre en todos los casos de uso ya programados que cambian existencias (alta, reclasificación, traslado entre fincas, parto, ordeño); recurso permanente `ganaderia.periodos` | backend | GAN-8 | GP-14 |
 | **GAN-9** (HECHO 2026-12-09, servidor) | `compras`, `lineas_de_compras`, `ventas`, `bajas`, `documentos_de_respaldo` (sin archivos); altas por compra, ventas, bajas (con `sacrificio_sanitario`, `eutanasia` y `devolucion_al_propietario`), anulaciones con su auditoría bajo `ganaderia.animales`; retiro de carne con forzado; escuchas del libro de compras y de ventas por las funciones `security definer` (prueba con un operador de una sola finca); liga a `libro-de-ventas` (y a `cuentas-por-cobrar` si VYC está en `main`); avisos FESP (solo régimen general), IVA por faltante, donación, soporte y reproductor ligado; `soporte-de-baja.ts`; precios quitados por el servidor; recursos permanentes **+ §22.4** | backend | GAN-4, GAN-7, GAN-9a | GP-7, GP-8, GP-9, GP-15, GP-16 |
-| GAN-9c | Compras, Ventas y Bajas de ganado; ligar documentos; Pendientes (ventas sin documento, bajas sin soporte) | frontend | GAN-9, GAN-4c | — |
+| **GAN-9c** (HECHO 2026-12-14) | Compras, Ventas y Bajas de ganado; ligar documentos; Pendientes (ventas sin documento, bajas sin soporte). Ver «GAN-9c hecho» | frontend | GAN-9, GAN-4c | — |
+| **GAN-9d** | **Pendiente de GAN-9c (§12):** pantalla de Administración «Cierre de Ganadería»: fecha vigente, historial, cerrar y reabrir con motivo (`/ganaderia/cierre`, `periodos.*`) | frontend | GAN-9a, GAN-9c | — |
 | **INV-GA** (HECHO 2026-12-14) | Inventarios: destino `otro_modulo`, orden `registrar_salida_para_otro_modulo` idempotente, anular desde el origen. Decisiones abajo, en «INV-GA hecho» | backend | VCJ-3 en `main`, GAN-0d | — |
 | **GAN-10** (HECHO 2026-12-14) | Descarga de medicinas y alimento: aplicación con producto ligado a un artículo y suministro de alimento al lote (`suministros`: lote, fecha, artículo, cantidad, bodega, documento de inventario) **+ §22.4** | backend | INV-GA, GAN-7 | — |
 | **GAN-10c** (HECHO 2026-12-14) | Bodega y cantidad en la aplicación; Suministro de alimento | frontend | GAN-10, GAN-7c | — |
 | **GAN-AR** (HECHO 2026-12-14, servidor; decisiones abajo, en «GAN-AR hecho») | Archivos: imagen y registro del fierro y documentos de respaldo, **todos** por `DocumentosProtegidos` con `recurso_dueno` (`ganaderia.fierros`, `ganaderia.documentos`; `buscarImagen` exige dueño nulo, así que la imagen del fierro va como documento y se sirve solo por la ruta del módulo). La descarga autoriza por la fila dueña dentro de la unidad de trabajo, con la RLS de §5 (documento → baja → animal → finca), y exige el `.ver` del dueño. PDF por qpdf (JavaScript, incrustados, acciones); fotos por `OptimizadorSharp` (WebP sin EXIF ni GPS); `limitarSubidas`, tope de tamaño y de páginas, auditoría `quitar`. Corrige `enviar-documento.ts`: `filename*` con RFC 5987, y mantiene `X-Content-Type-Options: nosniff` y una CSP `sandbox` en la descarga | backend | GAN-1, GAN-9 | revisión de `seguridad` |
 | GAN-ARc | Subir y ver los archivos | frontend | GAN-AR | — |
-| **GAN-12** | Conteo físico: `conteos`, `lineas_de_conteo`, `animales_contados`, actividad `conteo` en la jornada, cerrar con la foto del sistema, faltante a baja **+ §22.4** | backend | GAN-9 | — |
+| **GAN-12** (HECHO 2026-12-14) | Conteo físico: `conteos`, `lineas_de_conteo`, `animales_contados`, actividad `conteo` en la jornada, cerrar con la foto del sistema, faltante a baja **+ §22.4**. Migraciones `ganaderia/0019_gan12_conteos` y `0020_gan12_foto_del_hato`; decisiones y pendientes al final («GAN-12 hecho») | backend | GAN-9 | — |
 | GAN-12c | Pantalla Conteo y Manga de conteo | frontend | GAN-12, GAN-9c | — |
 | **GAN-11** | Reportes de §13 (consultas y exportar; precios quitados por el servidor; límite de solicitudes); respuesta a `empresas.revisar_cierre_de_carga` **+ §22.4** | backend | GAN-9, GAN-8, GAN-6, GAN-12 | — |
 | GAN-11c | Pantallas de reportes | frontend | GAN-11 | — |
@@ -2102,6 +2103,112 @@ Descarga de medicinas y alimento desde Inventarios:
 ### GAN-10c, corrección de la revisión (2026-12-14)
 
 El descuento de Inventarios al aplicar ya maneja artículos con lotes: si el artículo tiene lotes en la bodega elegida, aparece «Lote de inventario» (obligatorio, con lo que hay en cada uno), se manda `loteId` y «hay N» cuenta solo el lote elegido. El aviso de confirmación nombra el lote.
+
+## GAN-9c hecho (2026-12-14, cliente)
+
+- **Pantallas (Operación, sin Excel).** `Compras`, `Ventas` y `Bajas` (`/ganaderia/compras`, `/ventas`, `/bajas`): lista con
+  filtros (finca, estado, fechas; abren con las vigentes), formulario en página y ficha. Las ventas aceptan `?sinDocumento=1` y
+  las bajas `?sinSoporte=1`. La ficha del animal en hato tiene «Vender» y «Dar de baja» (llevan `?animalId=`).
+- **Compra.** Datos, vendedor (tercero o nombre), peso y precio (con IVA obligatorio si hay precio), y las filas de animales
+  (se agregan de a varias por sexo, hasta 1,000; aretes repetidos se avisan en pantalla). Antes de guardar, un resumen. Los avisos
+  fiscales que devuelve el servidor se muestran en una ventana que hay que cerrar. La factura del Libro de compras se liga desde
+  la ficha (`FacturasDeLaCompra`).
+- **Venta.** Se marcan animales (de una sola finca), comprador, guía, peso y precio informativos. Si el servidor responde
+  `animal_en_retiro` y el usuario tiene `ganaderia.retiros.forzar`, se explica y se pide el motivo (10 a 300 letras); sin el
+  permiso solo se explica. La ficha destaca el documento: ligar (Libro de ventas o Ventas y cobros), ir a él o desligar.
+- **Baja.** Tipo, causa (muerte), detalle (según el tipo), peso en la unidad de la empresa y el mismo forzado del retiro. En la
+  ficha, la ayuda dice qué papel conviene agregar según el soporte que calcula el servidor.
+- **Papeles de respaldo.** Se agregan y se quitan (con confirmación) desde la ficha de las tres; sin archivos (GAN-ARc).
+- **Pendientes del hato.** Dos tarjetas nuevas: ventas sin documento (rojo si pasó el plazo, «Ligar documento» en la fila) y
+  bajas sin soporte («Agregar papel» en la fila).
+- **Servidor (cambios mínimos).** `GET /ganaderia/compras/lineas-del-libro` (permiso `compras.editar`): las líneas vigentes
+  del Libro de compras que aún no están ligadas, para poder ligarlas (la API del libro no daba el id de la línea). Y los
+  catálogos (`/ganaderia/catalogos`) llegan también a quien solo tiene permisos de compras, ventas o bajas.
+- **Decisiones.** (1) Todo texto de confirmación dice qué pasará (alta de animales, salida del hato, qué vuelve al anular).
+  (2) Nada de reglas de negocio en el cliente: el estado del documento, el soporte y el plazo vienen del servidor. (3) El peso
+  se escribe en la unidad de la empresa y viaja en kilos.
+- **Revisión de Opus (2026-12-14).** (a) El filtro de líneas del libro ahora es `terceroId` (el tercero de la compra,
+  `compras.proveedor_id`): el servidor lo traduce al papel de proveedor (`terceros.proveedores.tercero_id`) porque
+  `documentos.proveedor_id` guarda el papel, no el tercero; antes el interruptor «Solo facturas del vendedor» nunca
+  encontraba nada. (b) `GET /ganaderia/compras/lineas-del-libro` exige `ganaderia.compras.editar`, `ganaderia.compras.ver`
+  y `libro-de-compras.documentos.ver` (con el módulo activo): muestra proveedor y total de cualquier factura. Decisión
+  tomada aquí por ser una cuestión de seguridad de la propia ruta; `seguridad` puede objetarla. (c) Pendientes agrega la
+  tarjeta «Cierre de Ganadería» (`ganaderia.periodos.ver`): sugiere cerrar hasta el último 30-06 o 31-12 ya pasado si es
+  posterior al cierre vigente (`cierre-sugerido.ts`), con el botón «Cerrar al …» (`periodos.cerrar`, con confirmación que
+  explica el efecto). Es solo una sugerencia; el servidor decide si procede.
+- **Corrección de la revisión (2026-12-14, segunda).** La ventana de ligar facturas ahora tiene «Emitidas desde / hasta»
+  (el servidor ya aceptaba `desde`/`hasta`); abre con la fecha de la compra más y menos 30 días (`filtros-de-lineas-del-libro.ts`),
+  se puede vaciar o cambiar, y al cambiar un filtro se vuelve a buscar y se sueltan las líneas marcadas que ya no aparecen.
+  Falta la búsqueda por texto del proveedor: el servidor corta en las 100 más recientes; queda como pendiente de un paso
+  futuro (**GAN-9d**, junto con el filtro de texto en el servidor).
+- **Pendiente.** (1) ~~Revisión de `seguridad` del endpoint de líneas del libro~~ (hecha la corrección arriba). (2) Una línea ligada por una compra de una finca que el operador no ve aparece como libre; el índice único lo
+  rechaza al ligar. (3) Excel no aplica (Operación). (4) Ligar facturas en el mismo formulario de compra (hoy desde la ficha).
+  (5) Compras de cientos de animales: el formulario es de filas, sin carga desde hoja. (6) GP-16 «Permuta» no se hizo.
+  (7) Archivos de los papeles (GAN-ARc). (8) Pruebas de componentes y de navegador (solo hay pruebas de la lógica pura). (9) La pantalla de Administración «Cierre de Ganadería» (historial, reabrir con motivo, §12) no existe todavía: hoy solo se cierra desde Pendientes; pasa a **GAN-9d**.
+
+## GAN-12 hecho (2026-12-14, migración `ganaderia/0019_gan12_conteos`)
+
+Conteo físico (§3.12, §5.22, §22.4), servidor:
+
+- **Tablas.** `conteos` (finca, fecha, responsable, `jornada_id`, `estado` abierto/cerrado/anulado, `cerrado_en` y la anulación
+  completa; RLS por empresa y por la finca), `lineas_de_conteo` (`conteo_id` con cascade, `localidad_id`, `parcela_id`,
+  `especie`, `lote_id` nulo con llave compuesta, `categoria`, `propiedad`, `cabezas_contadas`, `cabezas_en_sistema`; único
+  `(conteo_id, especie, parcela_id, lote_id, categoria, propiedad)` con `nulls not distinct`; el par especie-categoría es un
+  `check` generado del catálogo; RLS por empresa y por el conteo padre) y `animales_contados` (único `(conteo_id, animal_id)`;
+  mismo RLS). Privilegios: `conteos` sin `delete` y solo actualiza `cerrado_en` y las columnas de la anulación; las líneas y los
+  animales vistos se reemplazan mientras el conteo está abierto (lo vigila el dominio), sin restricción.
+- **Rutas** (`/ganaderia/conteos`): `GET` (filtros finca, estado, fechas), `GET /:id` (con líneas, foto y diferencia),
+  `POST` abrir, `PUT /:id/lineas` y `PUT /:id/animales` (reemplazan todo lo contado), `POST /:id/cierre`, `GET /:id/faltantes`,
+  `POST /:id/faltantes` (confirma un faltante como baja) y `POST /:id/anulacion`. Permisos `ganaderia.conteos.ver`, `.crear`
+  (abrir, contar, cerrar y confirmar faltante) y `.anular`; el faltante pide además `ganaderia.bajas.crear`.
+- **Errores nuevos:** `conteo_invalido` (400), `conteo_cerrado`, `conteo_sin_cerrar`, `faltante_no_corresponde` y
+  `jornada_con_conteos` (422).
+- **Puerto `CabezasDelHato`** (`deLaFinca`, `animalesDeLaFinca`; implementación `cabezas-del-hato.drizzle.ts`): la foto del
+  sistema sale de `animales` y sus historiales a la fecha del conteo. GAN-11 lo reutiliza y en GAN-E1 se le suma la fuente de
+  lotes sin tocar a quien lo usa.
+- **Decisiones.**
+  1. *Un animal estaba en el hato un día* si ya tenía alta y su baja vigente, si la tiene, es **posterior** a ese día
+     (una baja del mismo día ya no cuenta; el conteo es al final del día).
+  2. *Finca o potrero, no mezclados:* una línea sin potrero cuenta la finca entera, y con potreros cada línea se compara con
+     el suyo, así que un conteo es todo por finca o todo por potrero (`conteo_invalido` si se mezclan). **Corrección de la revisión:** al cerrar, los cortes del
+     hato que nadie contó entran como líneas con 0 contadas y su foto (en un conteo por finca, todos los de la finca; por
+     potrero, los de los potreros contados), así el conteo cerrado cuadra todo el hato de su alcance y la diferencia total es
+     la del auditor, con la foto fijada al cierre y no recalculada al consultar el reporte de GAN-11.
+  3. *Faltantes por arete:* solo hay lista de faltantes si se vio al menos un animal (`PUT /animales`); son los animales del
+     hato ese día que no se vieron. Confirmar un faltante exige el conteo cerrado y llama a `RegistrarBaja` (extravío o robo)
+     con la **fecha del conteo** y, si no se da, el detalle «Faltante en el conteo del <fecha>»; con la baja hecha el animal sale
+     de la lista. Los sobrantes no se dan de alta solos: se registran como alta.
+  4. *Cierre de Ganadería:* cerrar y anular un conteo **cerrado** exigen que su fecha esté fuera del cierre (§3.11); abrir,
+     contar y anular uno abierto, no.
+  5. *Jornada:* el conteo puede ligarse a una jornada de actividad `conteo` o `mixta` de su finca. Un conteo no se elimina, así
+     que una jornada con conteos no se elimina (`jornada_con_conteos`); se anulan los conteos y la jornada se queda.
+  6. *Un animal visto en un conteo ya tiene historia:* no se elimina (`animal_con_historia`), igual que con una aplicación o un
+     control lechero.
+  7. *Fase 1:* `lote_id` de las líneas es siempre nulo y la solicitud no lo acepta; las especies de las líneas deben estar
+     habilitadas (`especie_no_habilitada`). Anular un conteo deja auditoría `anular` (`ganaderia.conteos`) con el conteo y sus
+     líneas; el recurso no se agregó a los permanentes (no figura en §11.2).
+  8. *Concurrencia y la Manga (revisión de GAN-12):* todo caso de uso que cambia un conteo (contar, animales, cerrar, anular,
+     faltante) lo lee con `buscarParaActualizar` (`for update`): cerrar y contar, o cerrar y anular, se turnan y el segundo ve el
+     estado nuevo. Para la Manga, `PUT /:id/animales/:animalId` anota un animal visto y `DELETE` lo quita; ambos son
+     idempotentes (repetir no cambia nada, el único `(conteo_id, animal_id)` con `on conflict do nothing`) y validan un solo
+     animal por toque. `PUT /:id/animales` sigue para cargar la lista entera. Solo con el conteo abierto, permiso `.crear`.
+     No se agregó `clave_de_captura` a `animales_contados`: la propia clave natural del animal ya hace idempotente el toque.
+  9. *La foto no depende de quién cierra (revisión de GAN-12, migración `0020`):* se calcula con la función `security
+     definer` `ganaderia.animales_del_hato(finca, fecha)` (empresa de `app.empresa_id`, sin permiso para `public`), no con la
+     RLS de `animales`, que limita por la finca donde está el animal **hoy**: un encargado de la finca A no veía los animales
+     trasladados de A a B después de la fecha del conteo y mostraba un sobrante falso. La función no revisa que se vea la
+     finca: quien la usa (`CabezasDelHato`) lo hace después de leer el conteo o la finca con su RLS (GAN-11 debe exigir la
+     finca visible antes de llamarla). Elegida la opción de la función y no la de rechazar el cierre pasado, por ser más simple
+     y dar la misma cifra a todos. Decisiones tomadas por quien programó, sin consulta al contador ni al representante; queda
+     para su revisión.
+- **Pendiente.** (1) GAN-12c: pantalla Conteo y Manga de conteo (por arete). GAN-12c usa las rutas animal por animal. (2) El reporte «Conteo contra el sistema» (§13) y
+  su exportación llegan con GAN-11. (3) Excel de conteos: no se hizo. (4) Los sobrantes (alta `otra` o `recibido_de_tercero`)
+  se registran a mano. (5) Contar por lote (fase 2, GAN-E1) usará `lote_id` y la fuente de lotes de `CabezasDelHato`.
+  (6) Un conteo abierto no se edita (fecha, finca, responsable): se anula y se abre otro.
+
+### GAN-12c, corrección de la revisión (2026-12-14)
+
+En un conteo por potrero, la lista de faltantes y la confirmación del faltante como baja se limitan a los animales de los potreros contados (`faltantesDelConteo` filtra por `parcelaId`), igual que la foto del sistema. Un conteo de toda la finca (alguna línea sin potrero) sigue cubriendo la finca entera.
 
 ## GAN-AR hecho (2026-12-14, migración `ganaderia/0018_gan_ar_archivos`)
 

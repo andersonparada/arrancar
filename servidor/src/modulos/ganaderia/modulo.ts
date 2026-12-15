@@ -20,6 +20,8 @@ import { escucharALosLibros } from './composicion/escuchas-de-los-libros.js';
 import { rutasDeBajas, rutasDeCompras, rutasDeVentas } from './composicion/salidas.js';
 import { permisosDeSalidas } from './permisos-de-salidas.js';
 import { rutasDeSuministros } from './composicion/suministros.js';
+import { rutasDeConteos } from './composicion/conteos.js';
+import { permisosDeConteos } from './permisos-de-conteos.js';
 // generador: importaciones
 
 /** Hato, sanidad, reproducción y leche de ganado bovino y búfalos. Ver `docs/modulos/ganaderia.md` y `docs/modulos/diseno-ganaderia.md`. */
@@ -153,6 +155,7 @@ export const moduloGanaderia: DefinicionModulo = {
       clave: 'ganaderia.suministros.anular',
       descripcion: 'Anular suministros de alimento (devuelve el artículo a la bodega)',
     },
+    ...permisosDeConteos,
     // generador: permisos
   ],
   configuracion: configuracionDeGanaderia,
@@ -178,6 +181,7 @@ export const moduloGanaderia: DefinicionModulo = {
     rutasDeVentas(),
     escucharALosLibros(),
     rutasDeSuministros(),
+    rutasDeConteos(),
     // generador: rutas
   ]),
 };

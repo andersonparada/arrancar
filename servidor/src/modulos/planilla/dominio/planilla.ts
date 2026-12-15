@@ -153,6 +153,15 @@ export class Planilla extends Entidad<PlanillaId> {
     };
   }
 
+  /** Con todos sus recibos pagados pasa a `pagada`; al anular un pago vuelve a `aprobada`. @throws PlanillaNoAprobada */
+  marcarPagada(pagada: boolean): void {
+    const { estado } = this.propiedades;
+    const nuevo = pagada ? 'pagada' : 'aprobada';
+    if (estado === nuevo) return;
+    if (estado !== 'aprobada' && estado !== 'pagada') throw new PlanillaNoAprobada(estado);
+    this.propiedades = { ...this.propiedades, estado: nuevo };
+  }
+
   /**
    * Anula una planilla aprobada, con la fecha contable de la anulación y su motivo.
    * @throws PlanillaConPagos si ya está pagada; PlanillaNoAprobada si está en otro estado.

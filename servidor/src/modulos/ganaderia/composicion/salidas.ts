@@ -6,7 +6,11 @@ import type { DependenciasDeBajas } from '../aplicacion/casos-uso/bajas/dependen
 import { RegistrarBaja } from '../aplicacion/casos-uso/bajas/registrar-baja.js';
 import { SalidasDelHato } from '../aplicacion/casos-uso/bajas/salidas-del-hato.js';
 import { AnularCompra } from '../aplicacion/casos-uso/compras/anular-compra.js';
-import { ListarCompras, ObtenerCompra } from '../aplicacion/casos-uso/compras/consultar-compras.js';
+import {
+  ListarCompras,
+  ListarLineasDelLibroParaLigar,
+  ObtenerCompra,
+} from '../aplicacion/casos-uso/compras/consultar-compras.js';
 import type { DependenciasDeCompras } from '../aplicacion/casos-uso/compras/dependencias-de-compras.js';
 import { LigarLineasDeCompra, QuitarLineaDeCompra } from '../aplicacion/casos-uso/compras/lineas-de-la-compra.js';
 import { RegistrarCompra } from '../aplicacion/casos-uso/compras/registrar-compra.js';
@@ -59,7 +63,7 @@ import { RegimenDeLaEmpresaEnMediador } from '../infraestructura/referencias-de-
 import { dependenciasDeAnimales } from './animales.js';
 import { crearRevisorDelCierre } from './cierre.js';
 
-const dependenciasDeBajas = (): DependenciasDeBajas => {
+export const dependenciasDeBajas = (): DependenciasDeBajas => {
   const compartidas = dependenciasCompartidas();
   return {
     unidadDeTrabajo: compartidas.unidadDeTrabajo,
@@ -157,6 +161,7 @@ export function rutasDeCompras() {
   const dependencias = dependenciasDeCompras();
   const casos = {
     listar: new ListarCompras(dependencias),
+    lineasDelLibro: new ListarLineasDelLibroParaLigar(dependencias),
     obtener: new ObtenerCompra(dependencias),
     registrar: new RegistrarCompra(dependencias),
     ligarLineas: new LigarLineasDeCompra(dependencias),

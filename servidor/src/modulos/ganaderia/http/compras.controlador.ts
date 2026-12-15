@@ -1,13 +1,18 @@
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { operadorDe } from '../../core/compartido/http/operador-de-la-solicitud.js';
 import type { AnularCompra } from '../aplicacion/casos-uso/compras/anular-compra.js';
-import type { ListarCompras, ObtenerCompra } from '../aplicacion/casos-uso/compras/consultar-compras.js';
+import type {
+  ListarCompras,
+  ListarLineasDelLibroParaLigar,
+  ObtenerCompra,
+} from '../aplicacion/casos-uso/compras/consultar-compras.js';
 import type { LigarLineasDeCompra, QuitarLineaDeCompra } from '../aplicacion/casos-uso/compras/lineas-de-la-compra.js';
 import type { RegistrarCompra } from '../aplicacion/casos-uso/compras/registrar-compra.js';
 import type {
   AnulacionSolicitada,
   CompraSolicitada,
   FiltroDeComprasSolicitado,
+  FiltroDeLineasDelLibroSolicitado,
   LineasDeCompraSolicitadas,
   ParamsCompra,
   ParamsLineaDeCompra,
@@ -15,6 +20,7 @@ import type {
 
 export interface CasosDeUsoDeCompras {
   listar: ListarCompras;
+  lineasDelLibro: ListarLineasDelLibroParaLigar;
   obtener: ObtenerCompra;
   registrar: RegistrarCompra;
   ligarLineas: LigarLineasDeCompra;
@@ -28,6 +34,9 @@ export class ComprasControlador {
 
   listar = (solicitud: FastifyRequest<{ Querystring: FiltroDeComprasSolicitado }>) =>
     this.casosDeUso.listar.ejecutar(operadorDe(solicitud), solicitud.query);
+
+  lineasDelLibro = (solicitud: FastifyRequest<{ Querystring: FiltroDeLineasDelLibroSolicitado }>) =>
+    this.casosDeUso.lineasDelLibro.ejecutar(operadorDe(solicitud), solicitud.query);
 
   obtener = (solicitud: FastifyRequest<{ Params: ParamsCompra }>) =>
     this.casosDeUso.obtener.ejecutar(operadorDe(solicitud), solicitud.params.compraId);

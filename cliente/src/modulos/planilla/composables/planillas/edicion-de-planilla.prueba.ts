@@ -13,6 +13,12 @@ import {
 } from './edicion-de-planilla';
 
 describe('accionesDeLaPlanilla', () => {
+  it('solo una aprobada se paga', () => {
+    expect(accionesDeLaPlanilla({ estado: 'aprobada', tipo: 'ordinaria' }).pagar).toBe(true);
+    expect(accionesDeLaPlanilla({ estado: 'calculada', tipo: 'ordinaria' }).pagar).toBe(false);
+    expect(accionesDeLaPlanilla({ estado: 'pagada', tipo: 'ordinaria' }).pagar).toBe(false);
+  });
+
   it('un borrador se calcula, se descarta y recibe novedades; no se aprueba', () => {
     const acciones = accionesDeLaPlanilla({ estado: 'borrador', tipo: 'ordinaria' });
     expect(acciones).toMatchObject({ calcular: true, descartar: true, capturarNovedades: true, aprobar: false });

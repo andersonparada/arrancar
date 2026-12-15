@@ -10,8 +10,8 @@ const MAXIMO_DE_SUGERENCIAS = 20;
 export const textoDeAnimalParaElegir = (animal: Animal): string =>
   animal.nombre && animal.arete ? `${animal.arete} · ${animal.nombre}` : tituloDeAnimal(animal);
 
-/** Busca en el servidor los animales del sexo dado; una respuesta lenta no pisa a una búsqueda más nueva. */
-function usarSugerencias(sexo: Sexo) {
+/** Busca en el servidor los animales del sexo dado (o de cualquiera, sin sexo); una respuesta lenta no pisa a una búsqueda más nueva. */
+function usarSugerencias(sexo: Sexo | null) {
   const encontrados = ref<Animal[]>([]);
   let ultimaBusqueda = 0;
 
@@ -23,7 +23,8 @@ function usarSugerencias(sexo: Sexo) {
     } catch {
       animales = [];
     }
-    if (busqueda === ultimaBusqueda) encontrados.value = animales.filter((animal) => animal.sexo === sexo);
+    if (busqueda === ultimaBusqueda)
+      encontrados.value = animales.filter((animal) => sexo === null || animal.sexo === sexo);
   }
 
   return { encontrados, buscar };
@@ -33,7 +34,7 @@ function usarSugerencias(sexo: Sexo) {
  * Para elegir la madre (hembra) o el padre (macho) escribiendo su arete, sin traer todo el hato. Recuerda el que ya se
  * eligió para que no desaparezca de las opciones al seguir escribiendo.
  */
-export function usarBuscadorDeAnimales(sexo: Sexo, elegido: Ref<string | null>, textoActual: () => string) {
+export function usarBuscadorDeAnimales(sexo: Sexo | null, elegido: Ref<string | null>, textoActual: () => string) {
   const { encontrados, buscar } = usarSugerencias(sexo);
   const recordado = ref<OpcionDeRegistro | null>(null);
 

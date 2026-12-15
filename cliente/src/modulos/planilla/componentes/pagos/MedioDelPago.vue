@@ -1,0 +1,105 @@
+<script setup lang="ts">
+import { computed } from 'vue';
+import { RouterLink } from 'vue-router';
+import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
+import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
+import type { OpcionBuscable } from '@/modulos/core/utilidades/busqueda-de-opciones';
+import type { EdicionDePago } from '../../composables/pagos/edicion-de-pago';
+import { formatearFecha, formatearMonto } from '@/modulos/core/utilidades/formato';
+import type { Retiro } from '../../servicios/pagos.tipos';
+
+/** De dónde sale el dinero según la forma: cuenta, chequera, retiro abierto, o quién paga el efectivo. */
+const props = defineProps<{
+  cuentas: OpcionBuscable<string>[];
+  chequeras: OpcionBuscable<string>[];
+  retiros: Retiro[];
+  errores: Record<string, string>;
+  puedeVerMedios: boolean;
+}>();
+const edicion = defineModel<EdicionDePago>({ required: true });
+
+const opcionesDeRetiros = computed<OpcionBuscable<string>[]>(() =>
+  [...props.retiros]
+    .sort((a, b) => a.custodio.localeCompare(b.custodio, 'es', { sensitivity: 'base' }) || a.numero - b.numero)
+    .map((r) => ({
+      valor: r.id,
+      texto: `${r.numero}-${r.anio} · ${r.custodio} · ${formatearFecha(r.fecha)}${r.disponible === null ? '' : ` · por repartir ${formatearMonto(r.disponible)}`}`,
+    })),
+);
+const vacio = computed(() => {
+  const forma = edicion.value.forma;
+  if (forma === 'transferencia') return props.cuentas.length === 0;
+  if (forma === 'cheques') return props.chequeras.length === 0;
+  return forma === 'retiro' && props.retiros.length === 0;
+});
+</script>
+
+<template>
+  <div class="space-y-3">
+    <CampoSelector
+      v-if="edicion.forma === 'transferencia'"
+      v-model="edicion.cuentaBancariaId"
+      etiqueta="Cuenta de la que sale el dinero"
+      requerido
+      :opciones="cuentas"
+      texto-vacio="Elija la cuenta"
+      :error="errores.cuentaBancariaId"
+    />
+    <CampoSelector
+      v-else-if="edicion.forma === 'cheques'"
+      v-model="edicion.chequeraId"
+      etiqueta="Chequera"
+      requerido
+      :opciones="chequeras"
+      texto-vacio="Elija la chequera"
+      :error="errores.chequeraId"
+    />
+    <CampoSelector
+      v-else-if="edicion.forma === 'retiro'"
+      v-model="edicion.retiroId"
+      etiqueta="Retiro de efectivo"
+      requerido
+      :opciones="opcionesDeRetiros"
+      texto-vacio="Elija el retiro"
+      :error="errores.retiroId"
+    />
+    <CampoTexto
+      v-else
+      v-model="edicion.pagador"
+      etiqueta="Quién paga el efectivo"
+      requerido
+      :longitud-maxima="150"
+      ayuda="Su nombre queda en el pago. Sin Bancos activo no hay otro control: conviene que la persona firme o ponga huella."
+      :error="errores.pagador"
+    />
+    <CampoTexto
+      v-if="edicion.forma === 'transferencia'"
+      v-model="edicion.referencia"
+      etiqueta="Referencia del lote"
+      :longitud-maxima="100"
+      ayuda="Opcional. Sirve para encontrar la transferencia al conciliar con el banco."
+      :error="errores.referencia"
+    />
+    <p v-if="vacio" class="text-sm text-tierra-700 dark:text-tierra-200" role="status">
+      <template v-if="edicion.forma === 'retiro'">
+        No hay retiros abiertos.
+        <RouterLink :to="{ name: 'planilla.pagos' }" class="font-medium underline underline-offset-2"
+          >Abra un retiro</RouterLink
+        >
+        primero y luego reparta.
+      </template>
+      <template v-else-if="!puedeVerMedios">
+        Su usuario no puede ver las cuentas de Bancos: pida a quien administra Bancos el permiso, o que haga este pago.
+      </template>
+      <template v-else>
+        No hay {{ edicion.forma === 'cheques' ? 'chequeras con cheques disponibles' : 'cuentas bancarias activas' }}.
+        Créelas en
+        <RouterLink
+          :to="edicion.forma === 'cheques' ? '/bancos/chequeras' : '/bancos/cuentas-bancarias'"
+          class="font-medium underline underline-offset-2"
+          >Bancos</RouterLink
+        >.
+      </template>
+    </p>
+  </div>
+</template>
