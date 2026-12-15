@@ -161,6 +161,7 @@ describe('la depreciación del mes', () => {
       evento('activos-fijos.depreciacion_reabierta', {
         empresaId: 'empresa-1',
         periodo: '2026-02-01',
+        motivo: 'Corrección de una cuota',
         totalContableCentavos: 3_750,
         totalFiscalCentavos: 0,
       }),

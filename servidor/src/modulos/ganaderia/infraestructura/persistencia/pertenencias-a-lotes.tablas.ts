@@ -23,6 +23,8 @@ export const animalesEnLotes = esquemaGanaderia.table(
     hasta: date(),
     /** El traslado que sacó al animal del lote al cambiarlo de finca; nulo si salió por otra vía (así se anula con exactitud). */
     cerradaPorTrasladoId: uuid(),
+    /** La baja que sacó al animal del lote; nulo si salió por otra vía (así al anular la baja solo se reabre lo suyo). */
+    cerradaPorBajaId: uuid(),
     ...marcasDeTiempo,
     ...autoria,
   },

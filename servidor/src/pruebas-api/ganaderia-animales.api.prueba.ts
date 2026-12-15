@@ -203,10 +203,8 @@ describe('animales por API', () => {
   it('el DIIO de un animal que ya salió del hato se puede reusar con aviso', async () => {
     const primero = (await cuenta.propietario.post(RUTA, animal(localidadDelPropietario, { diio: '555000111' }))).cuerpo
       .animal.id;
-    await comoPropietario(
-      "update ganaderia.animales set estado = 'dado_de_baja', baja_id = gen_random_uuid() where id = $1",
-      [primero],
-    );
+    const baja = { animalId: primero, fecha: '2026-09-02', tipo: 'robo', detalleDeCausa: 'Se lo llevaron de noche' };
+    expect((await cuenta.propietario.post('/api/ganaderia/bajas', baja)).estado).toBe(201);
 
     const nuevo = await cuenta.propietario.post(RUTA, animal(localidadDelPropietario, { diio: '555000111' }));
 

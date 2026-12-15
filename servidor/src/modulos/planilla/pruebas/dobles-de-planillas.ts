@@ -1,3 +1,4 @@
+import type { RegistroDeOperaciones } from '../aplicacion/puertos/registro-de-operaciones.js';
 import { RecursoNoEncontrado } from '../../core/compartido/aplicacion/errores.js';
 import type { FiltroDeNovedades, NovedadDto } from '../aplicacion/dto/novedad.dto.js';
 import type { FiltroDePlanillas, PlanillaDto } from '../aplicacion/dto/planilla.dto.js';
@@ -152,5 +153,18 @@ export class IntervinientesEnMemoria implements RegistroDeIntervinientes {
 
   async anotar(intervenciones: Intervencion[]): Promise<void> {
     this.anotadas.push(...intervenciones);
+  }
+}
+
+/** El registro de claves de idempotencia en memoria. */
+export class OperacionesEnMemoria implements RegistroDeOperaciones {
+  readonly guardadas = new Map<string, unknown>();
+
+  async buscar(clave: string, operacion: string): Promise<unknown> {
+    return this.guardadas.get(`${operacion}|${clave}`) ?? null;
+  }
+
+  async guardar(_empresaId: string, entrada: { clave: string; operacion: string; resultado: unknown }): Promise<void> {
+    this.guardadas.set(`${entrada.operacion}|${entrada.clave}`, entrada.resultado);
   }
 }

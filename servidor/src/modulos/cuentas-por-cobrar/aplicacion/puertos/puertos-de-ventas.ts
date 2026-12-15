@@ -1,3 +1,4 @@
+import type { Operador } from '../../../core/compartido/aplicacion/operador.js';
 import type { LineaCalculada, ProductoParaVender } from '../../dominio/calculo-de-lineas.js';
 import type { ClaseDeCaja } from '../../dominio/caja.js';
 import type { MotivoAdmitido } from '../../dominio/motivo-y-fecha-de-venta.js';
@@ -151,4 +152,9 @@ export interface NumeracionElegida {
 export interface NumeracionesParaVender {
   /** La de la caja o, si no hay, la general de la forma; activa, con `for share`. Nula si no hay ninguna. */
   elegir(destino: { formaId: string; cajaId: string }): Promise<NumeracionElegida | null>;
+}
+
+/** Los avisos de la venta a los demás módulos (Ganadería marca el documento de su venta de ganado como anulado). */
+export interface AvisosDeVenta {
+  avisarPorAnular(operador: Operador, ventaId: string): Promise<void>;
 }

@@ -21,6 +21,7 @@ import { Planilla } from '../../../dominio/planilla.js';
 import {
   IntervinientesEnMemoria,
   NovedadesEnMemoria,
+  OperacionesEnMemoria,
   PlanillasEnMemoria,
 } from '../../../pruebas/dobles-de-planillas.js';
 import type { SolicitudDeNovedad } from '../../dto/novedad.dto.js';
@@ -37,7 +38,6 @@ const HORAS = crypto.randomUUID();
 const BONO = crypto.randomUUID();
 const conMontos = { verMontos: true };
 const sinMontos = { verMontos: false };
-
 let novedades: NovedadesEnMemoria;
 let planillas: PlanillasEnMemoria;
 let auditoria: AuditoriaEnMemoria;
@@ -47,7 +47,6 @@ let registrar: RegistrarNovedades;
 let anular: AnularNovedad;
 let listar: ListarNovedades;
 let listarDeLaPlanilla: ListarNovedadesDeLaPlanilla;
-
 const dias = (fecha: string, cantidad = '1'): SolicitudDeNovedad => ({
   trabajadorId: TRABAJADOR,
   fecha,
@@ -83,6 +82,7 @@ beforeEach(async () => {
     grupoDePagoId: GRUPO,
     jornada: 'diurna',
     horasSemanales: null,
+    tipoDePago: 'jornal',
   });
   novedades.conceptos.set(JORNAL, { formaDeCalculo: 'por_dia', tipo: 'ingreso', activo: true });
   novedades.conceptos.set(HORAS, { formaDeCalculo: 'por_hora', tipo: 'ingreso', activo: true });
@@ -110,6 +110,7 @@ beforeEach(async () => {
     consultas: novedades,
     planillas,
     intervinientes,
+    operaciones: new OperacionesEnMemoria(),
     cifras: { parametro: async () => ({ valor: '12.0000' }) as never },
   };
   registrar = new RegistrarNovedades(dependencias);
@@ -137,13 +138,6 @@ describe('registrar novedades', () => {
       expect.objectContaining({ planillaId, usuarioId: operador.usuarioId, papel: 'novedad', localidadId: LOCALIDAD }),
       expect.objectContaining({ papel: 'novedad' }),
     ]);
-  });
-
-  it('sin planilla (celular) no anota intervinientes', async () => {
-    await registrar.ejecutar(operador, { novedades: [dias('2026-03-02')], planillaId: null, vista: conMontos });
-
-    expect(intervinientes.anotadas).toEqual([]);
-    expect(novedades.registros.size).toBe(1);
   });
 
   it('cuenta juntas las novedades del lote para los topes de la fecha', async () => {

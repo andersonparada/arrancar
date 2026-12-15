@@ -1,0 +1,29 @@
+import type { Novedad } from '../../servicios/novedades.api';
+import { MOTIVOS_DE_AUSENCIA } from './novedades-de-captura';
+
+const NOMBRES_DE_CLASE = {
+  ausencia: 'Falta',
+  dias: 'Días trabajados',
+  horas: 'Horas extra',
+  unidades: 'Unidades',
+  monto: 'Monto único',
+} as const;
+
+/** Lo que dice una novedad en una lista: «Horas extra · 2», «Falta · Permiso sin goce de sueldo»… */
+export function textoDeNovedad(novedad: Novedad, formatearNumero: (valor: string | null) => string): string {
+  const clase = NOMBRES_DE_CLASE[novedad.clase];
+  if (novedad.clase === 'ausencia')
+    return `${clase} · ${MOTIVOS_DE_AUSENCIA[novedad.motivoDeAusencia ?? 'injustificada']}`;
+  const cifra = novedad.clase === 'monto' ? novedad.monto : novedad.cantidad;
+  return cifra === null ? clase : `${clase} · ${formatearNumero(cifra)}`;
+}
+
+/** Las novedades vigentes, por fecha y luego por nombre de la persona. */
+export function novedadesVigentes(novedades: Novedad[], nombreDe: (trabajadorId: string) => string): Novedad[] {
+  return novedades
+    .filter((n) => n.estado === 'vigente')
+    .sort(
+      (a, b) =>
+        a.fecha.localeCompare(b.fecha) || nombreDe(a.trabajadorId).localeCompare(nombreDe(b.trabajadorId), 'es'),
+    );
+}

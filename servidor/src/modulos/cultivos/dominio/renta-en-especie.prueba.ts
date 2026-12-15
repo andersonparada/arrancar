@@ -61,8 +61,10 @@ const contrato = (cambios: Partial<ContratoDeRenta> = {}): ContratoDeRenta => ({
   producto: 'maíz',
   unidadDeEspecie: 'quintal',
   cantidadPorPeriodo: '10',
+  porcentajeDeCosecha: null,
   fechaDeInicio: '2026-01-01',
   fechaDeFin: '2026-12-31',
+  prorrogaAutomatica: false,
   fechaDeTerminacion: null,
   parcelaIds: ['p1'],
   ...cambios,
@@ -117,6 +119,20 @@ describe('un contrato terminado antes de tiempo', () => {
 
   it('devenga hasta el mes de su terminación y no después', () => {
     expect(() => exigirContratoDeRenta(terminado, { mes: '2026-06-01', destino })).not.toThrow();
+    expect(() => exigirContratoDeRenta(terminado, { mes: '2026-08-01', destino })).toThrow(ContratoSinRentaEnEspecie);
+  });
+});
+
+describe('un contrato con prórroga automática', () => {
+  it('sigue rigiendo después de su fecha de fin, como en Parcelas', () => {
+    const prorrogado = contrato({ fechaDeFin: '2026-04-30', prorrogaAutomatica: true });
+
+    expect(() => exigirContratoDeRenta(prorrogado, { mes: '2027-03-01', destino })).not.toThrow();
+  });
+
+  it('la terminación anticipada manda sobre la prórroga', () => {
+    const terminado = contrato({ prorrogaAutomatica: true, estado: 'terminado', fechaDeTerminacion: '2026-06-30' });
+
     expect(() => exigirContratoDeRenta(terminado, { mes: '2026-08-01', destino })).toThrow(ContratoSinRentaEnEspecie);
   });
 });

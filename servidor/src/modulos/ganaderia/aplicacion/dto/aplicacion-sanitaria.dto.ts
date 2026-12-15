@@ -88,6 +88,16 @@ export interface RetiroDeLecheVigenteDto {
   retiroDeLecheHasta: string;
 }
 
+/** La aplicación vigente que más dura el retiro de carne de un animal en una fecha. */
+export interface RetiroDeCarneVigenteDto {
+  aplicacionId: string;
+  productoId: string;
+  productoNombre: string;
+  /** La fecha de la aplicación y hasta cuándo dura el retiro (el último día todavía cuenta). */
+  aplicadaEl: string;
+  retiroDeCarneHasta: string;
+}
+
 /** Un animal que sigue en retiro, con lo que más dura de cada clase entre sus aplicaciones vigentes. */
 export interface AnimalEnRetiroDto {
   animalId: string;

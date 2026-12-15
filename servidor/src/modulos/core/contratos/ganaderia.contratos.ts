@@ -48,6 +48,48 @@ export interface LitrosDeLecheEnEvento {
   merma: string;
 }
 
+/** El documento que respalda una venta de ganado, en el módulo donde está. */
+export interface DocumentoDeVentaEnEvento {
+  modulo: string;
+  documentoId: string;
+}
+
+/** Lo que dicen los eventos de una compra de ganado (el precio es el pactado, no el costo; en centavos). */
+export interface DatosDeCompraEnEvento extends BaseDeEventoDeGanaderia {
+  compraId: string;
+  cabezas: number;
+  pesoTotalKg?: string;
+  precioTotalCentavos?: number;
+  moneda?: string;
+  precioIncluyeIva?: boolean;
+  lineasDelLibro: Array<{ lineaDeDocumentoId: string; documentoDeCompraId: string }>;
+}
+
+/** Lo que dicen los eventos de una venta de ganado (en centavos). */
+export interface DatosDeVentaEnEvento extends BaseDeEventoDeGanaderia {
+  ventaId: string;
+  cabezas: number;
+  pesoTotalKg?: string;
+  precioTotalCentavos?: number;
+  moneda?: string;
+  documento?: DocumentoDeVentaEnEvento;
+}
+
+/** Lo que dicen los eventos de una baja: quién salió, cómo, con qué soporte y de quién era. */
+export interface DatosDeBajaEnEvento extends BaseDeEventoDeGanaderia {
+  bajaId: string;
+  animalId?: string;
+  loteId?: string;
+  especie: string;
+  cabezas: number;
+  tipo: string;
+  causa?: string;
+  ventaId?: string;
+  pesoKg?: string;
+  soporte: 'suficiente' | 'debil' | 'sin_soporte' | 'no_aplica';
+  propiedad: string;
+}
+
 declare module './mediador.contratos.js' {
   interface OrdenesEntreModulos {
     /**
@@ -102,6 +144,22 @@ declare module '../eventos/bus-eventos.js' {
       anterior: LitrosDeLecheEnEvento & { fecha: string; especie: string };
       nuevo: (LitrosDeLecheEnEvento & { especie: string }) | null;
     };
+    /** Se registró una compra de ganado con sus animales (GAN-9). */
+    'ganaderia.compra_de_ganado_registrada': DatosDeCompraEnEvento;
+    /** Se anuló una compra: sus animales salieron del hato y sus líneas del libro quedaron libres. */
+    'ganaderia.compra_de_ganado_anulada': DatosDeCompraEnEvento;
+    /** Se ligaron o se quitaron líneas del libro de compras; `lineasDelLibro` dice cómo quedó. */
+    'ganaderia.compra_de_ganado_ligada': DatosDeCompraEnEvento;
+    /** Se registró una venta de ganado con sus bajas. */
+    'ganaderia.venta_de_ganado_registrada': DatosDeVentaEnEvento;
+    /** Se anuló una venta: sus animales volvieron al hato. */
+    'ganaderia.venta_de_ganado_anulada': DatosDeVentaEnEvento;
+    /** Se ligó o se desligó el documento de la venta (`documento` ausente al desligar). */
+    'ganaderia.venta_de_ganado_ligada': DatosDeVentaEnEvento;
+    /** Un animal salió del hato. */
+    'ganaderia.baja_registrada': DatosDeBajaEnEvento;
+    /** Se anuló una baja: el animal volvió al hato. */
+    'ganaderia.baja_anulada': DatosDeBajaEnEvento;
     /** La propiedad de un animal cambió (propio, de tercero, en sociedad) en `fecha`. */
     'ganaderia.propiedad_cambiada': BaseDeEventoDeGanaderia & {
       animalId: string;
