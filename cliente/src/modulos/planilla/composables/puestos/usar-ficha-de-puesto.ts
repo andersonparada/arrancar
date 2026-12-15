@@ -3,6 +3,7 @@ import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import { usarCarga } from '@/modulos/core/composables/usar-carga';
 import { apiPuestos, type OcupanteDelPuesto, type Puesto } from '../../servicios/puestos.api';
 import { ordenarOcupantes } from './detalles-de-puesto';
+import { usarAplicarPuesto } from './usar-aplicar-puesto';
 import { eliminarPuesto, inactivarPuesto, reactivarPuesto } from './usar-cambios-de-estado-de-puesto';
 
 const SIN_OCUPANTES: OcupanteDelPuesto[] = [];
@@ -33,10 +34,20 @@ export function usarFichaDePuesto(puestoId: string) {
     if (puesto.value && (await accion(puesto.value))) await cargar();
   }
 
+  const sesion = usarSesion();
+  const aplicar = usarAplicarPuesto(puesto, ocupantes, cargar);
+  /** Aplicar el puesto cambia salarios: pide `puestos.aplicar` y `montos.ver`, y el puesto debe estar activo. */
+  const puedeAplicar = computed(
+    () =>
+      sesion.puede('planilla.puestos.aplicar') && sesion.puede('planilla.montos.ver') && puesto.value?.activo === true,
+  );
+
   return {
     puesto,
     ocupantes,
     puedeVerOcupantes,
+    aplicar,
+    puedeAplicar,
     cargando,
     fallo,
     avisos: computed(() => puesto.value?.avisos ?? []),

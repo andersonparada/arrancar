@@ -2,9 +2,15 @@
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import VentanaModal from '@/modulos/core/componentes/VentanaModal.vue';
 import type { EdicionDeGrupoDePago } from '../../composables/grupos-de-pago/edicion-de-grupo-de-pago';
+import type { LocalidadParaElegir } from '../../servicios/referencias-de-planilla.api';
 import CamposDeGrupoDePago from './CamposDeGrupoDePago.vue';
 
-defineProps<{ errores: Record<string, string>; enviando: boolean }>();
+defineProps<{
+  errores: Record<string, string>;
+  enviando: boolean;
+  localidades: LocalidadParaElegir[];
+  puedeElegirLocalidad: boolean;
+}>();
 const emit = defineEmits<{ cerrar: []; guardar: [] }>();
 const edicion = defineModel<EdicionDeGrupoDePago>({ required: true });
 </script>
@@ -16,7 +22,12 @@ const edicion = defineModel<EdicionDeGrupoDePago>({ required: true });
     @cerrar="emit('cerrar')"
   >
     <form id="form-grupo-de-pago" @submit.prevent="emit('guardar')">
-      <CamposDeGrupoDePago v-model="edicion" :errores="errores" />
+      <CamposDeGrupoDePago
+        v-model="edicion"
+        :errores="errores"
+        :localidades="localidades"
+        :puede-elegir-localidad="puedeElegirLocalidad"
+      />
     </form>
     <template #pie>
       <BotonBase variante="secundario" @click="emit('cerrar')">Cancelar</BotonBase>

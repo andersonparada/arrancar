@@ -36,6 +36,13 @@ export const VENTANAS_PLANILLA = {
     nuevo: 'Nuevo puesto',
     editar: 'Editar puesto',
   },
+  trabajadores: {
+    titulo: 'Trabajadores',
+    descripcion: 'Las personas que trabajan en la empresa, su contrato y cómo se les paga.',
+    nuevo: 'Nuevo trabajador',
+    editar: 'Editar trabajador',
+    altaRapida: 'Alta rápida',
+  },
   reporteDePlanilla: {
     titulo: 'Planilla del período',
     descripcion:
