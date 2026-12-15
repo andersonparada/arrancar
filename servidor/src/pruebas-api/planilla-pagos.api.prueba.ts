@@ -1,13 +1,15 @@
+import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { ClienteApi } from './soporte/cliente-api.js';
 import { comoPropietario } from './soporte/consultas-de-propietario.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import { crearUsuarioConPermisos, darDeAltaCuenta, type CuentaDePrueba } from './soporte/escenarios.js';
-import { auditoriaDe, cuentaConChequera, desgloseDe } from './soporte/ordenes-de-bancos.js';
+import { auditoriaDe, cuentaConChequera, desgloseDe, operadorDeLaCuenta } from './soporte/ordenes-de-bancos.js';
 import { RUTA_DE_PLANILLAS, prepararPlanilla, type EscenarioDePlanilla } from './planilla-planillas.soporte.js';
 import {
   PERMISOS_DE_PAGOS,
   RUTA_DE_PAGOS,
+  RUTA_DE_RETIROS,
   darCuentaBancaria,
   estadoDe,
   planillaAprobada,
@@ -149,5 +151,62 @@ describe('pagar una planilla por transferencia', () => {
     expect(sinCuentas.estado).toBe(403);
     expect(completo.estado).toBe(200);
     expect(completo.cuerpo).toMatchObject({ registros: 1, renglones: [{ numeroDeCuenta: '3012345678' }] });
+  });
+
+  it('el archivo de la banca avisa si la cuenta cambió después del pago', async () => {
+    const { reciboId } = await nuevaPlanilla();
+    const pago = (await transferir([reciboId])).cuerpo;
+    await comoPropietario(
+      `update planilla.trabajadores set numero_de_cuenta = '9998887776', cuenta_cambiada_en = now() where id = $1`,
+      [escenario.trabajadorId],
+    );
+
+    const archivo = await cuenta.propietario.get(`${RUTA_DE_PAGOS}/${pago.id}/archivo-de-banca`);
+    await darCuentaBancaria(cuenta, escenario.trabajadorId);
+
+    expect(archivo.estado).toBe(200);
+    expect(archivo.cuerpo.renglones[0].numeroDeCuenta).toBe('9998887776');
+    expect(archivo.cuerpo.avisos).toEqual([expect.objectContaining({ codigo: 'cuenta_cambiada_despues_del_pago' })]);
+  });
+});
+
+describe('reintentos con clave de idempotencia', () => {
+  it('abrir un retiro dos veces con la misma clave abre uno solo', async () => {
+    const { chequeraId } = await cuentaConChequera(cuenta.propietario, `Retiro ${semana}-${Math.random()}`, '50000.00');
+    const custodioUsuarioId = (await operadorDeLaCuenta(cuenta)).usuarioId;
+    const pedido = {
+      forma: 'cheque',
+      chequeraId,
+      monto: '300.00',
+      custodioUsuarioId,
+      claveDeIdempotencia: randomUUID(),
+    };
+
+    const primero = await cuenta.propietario.post(RUTA_DE_RETIROS, pedido);
+    const segundo = await cuenta.propietario.post(RUTA_DE_RETIROS, pedido);
+
+    expect(primero.estado).toBe(201);
+    expect(segundo.cuerpo.id).toBe(primero.cuerpo.id);
+    const [fila] = await comoPropietario<{ total: string }>(
+      `select count(*) as total from planilla.retiros_de_efectivo where empresa_id = $1`,
+      [cuenta.empresaId],
+    );
+    expect(Number(fila?.total)).toBe(1);
+  });
+
+  it('transferir dos veces con la misma clave paga una sola vez', async () => {
+    const { reciboId } = await nuevaPlanilla();
+    const { cuentaBancariaId } = await cuentaConChequera(
+      cuenta.propietario,
+      `Idem ${semana}-${Math.random()}`,
+      '50000.00',
+    );
+    const pedido = { reciboIds: [reciboId], cuentaBancariaId, claveDeIdempotencia: randomUUID() };
+
+    const primero = await pagador.post(`${RUTA_DE_PAGOS}/transferencia`, pedido);
+    const segundo = await pagador.post(`${RUTA_DE_PAGOS}/transferencia`, pedido);
+
+    expect(primero.estado).toBe(201);
+    expect(segundo.cuerpo.id).toBe(primero.cuerpo.id);
   });
 });

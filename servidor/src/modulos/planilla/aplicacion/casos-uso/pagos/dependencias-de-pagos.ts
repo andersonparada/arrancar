@@ -12,6 +12,8 @@ import type { PagoDePlanilla, RetiroDePlanilla } from '../../../dominio/pagos/da
 import { RequiereBancos } from '../../../dominio/pagos/errores-de-pago.js';
 import { exigirFechaDePago } from '../../../dominio/pagos/reglas-de-pago.js';
 import type { VistaDeMontos } from '../../dto/planilla.dto.js';
+import { ejecutarUnaVez } from '../../operacion-idempotente.js';
+import type { RegistroDeOperaciones } from '../../puertos/registro-de-operaciones.js';
 import type {
   ConsultasDePagos,
   CustodiosDeRetiros,
@@ -37,6 +39,7 @@ export interface DependenciasDePagos {
   custodios: CustodiosDeRetiros;
   periodos: PeriodosContables;
   eventos: PublicadorEventos;
+  operaciones: RegistroDeOperaciones;
 }
 
 export const RECURSO_DE_PAGOS = 'planilla.pagos';
@@ -84,4 +87,26 @@ export async function retiroParaModificar(retiros: RepositorioDeRetiros, id: str
   const retiro = await retiros.bloquear(id);
   if (!retiro) throw new RecursoNoEncontrado('El retiro');
   return retiro;
+}
+
+/** El pedido de una operación que mueve dinero: con la misma clave, un reintento devuelve lo ya hecho (§11). */
+export interface ClaveDeOperacion {
+  operador: Operador;
+  clave: string | undefined;
+  operacion: string;
+}
+
+/**
+ * Corre `accion` en una transacción y, si el pedido trae clave de idempotencia, una sola vez: un doble envío o un
+ * reintento de red devuelve la respuesta guardada sin ordenar otra vez a Bancos.
+ */
+export function ejecutarUnaVezEnPagos<Resultado>(
+  dependencias: Pick<DependenciasDePagos, 'unidadDeTrabajo' | 'operaciones'>,
+  { operador, clave, operacion }: ClaveDeOperacion,
+  accion: () => Promise<Resultado>,
+): Promise<Resultado> {
+  const identidad = { empresaId: operador.empresaId, usuarioId: operador.usuarioId, clave, operacion };
+  return dependencias.unidadDeTrabajo.ejecutar(operador, () =>
+    ejecutarUnaVez(dependencias.operaciones, identidad, accion),
+  );
 }

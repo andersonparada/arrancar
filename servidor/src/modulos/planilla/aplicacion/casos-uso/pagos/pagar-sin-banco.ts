@@ -7,7 +7,12 @@ import { exigirConstancia } from '../../../dominio/pagos/reglas-de-retiro.js';
 import type { PagoDto } from '../../dto/pago.dto.js';
 import type { VistaDeMontos } from '../../dto/planilla.dto.js';
 import { armarElPago, reservarElPago } from './armado-del-pago.js';
-import { exigirMontosParaPagar, fechaDeOperacion, type DependenciasDePagos } from './dependencias-de-pagos.js';
+import {
+  ejecutarUnaVezEnPagos,
+  exigirMontosParaPagar,
+  fechaDeOperacion,
+  type DependenciasDePagos,
+} from './dependencias-de-pagos.js';
 import { fichaDelPagoPorId } from './ficha-del-pago.js';
 import { RegistradorDePagos } from './registrador-de-pagos.js';
 
@@ -18,6 +23,8 @@ export interface ReciboEntregado {
 }
 
 export interface SolicitudSinBanco {
+  /** Con ella, reintentar el mismo pedido devuelve lo ya hecho en vez de repetirlo (§11). */
+  claveDeIdempotencia?: string | undefined;
   recibos: ReciboEntregado[];
   /** Quién paga el efectivo, en texto (P-5). */
   pagador: string;
@@ -46,13 +53,17 @@ export class PagarSinBanco {
     const { solicitud, vista } = datos;
     const pagador = exigirPagador(solicitud.pagador);
     const constancias = new Map(solicitud.recibos.map((r) => [r.reciboId, exigirConstancia(r.constancia)]));
-    return this.dependencias.unidadDeTrabajo.ejecutar(operador, async () => {
-      if (await this.dependencias.bancos.estaActivo(operador)) throw new PagoSinBancoConBancosActivo();
-      const fecha = await fechaDeOperacion(this.dependencias, operador, solicitud.fecha);
-      const recibos = await this.registrador.recibosPagables(solicitud.recibos.map(({ reciboId }) => reciboId));
-      const pago = await this.pagar(operador, { pagador, recibos, fecha, constancias });
-      return fichaDelPagoPorId(this.dependencias, pago.id, { vista, avisos: await this.avisos(recibos, fecha) });
-    });
+    return ejecutarUnaVezEnPagos(
+      this.dependencias,
+      { operador, clave: solicitud.claveDeIdempotencia, operacion: 'pagar_sin_banco' },
+      async () => {
+        if (await this.dependencias.bancos.estaActivo(operador)) throw new PagoSinBancoConBancosActivo();
+        const fecha = await fechaDeOperacion(this.dependencias, operador, solicitud.fecha);
+        const recibos = await this.registrador.recibosPagables(solicitud.recibos.map(({ reciboId }) => reciboId));
+        const pago = await this.pagar(operador, { pagador, recibos, fecha, constancias });
+        return fichaDelPagoPorId(this.dependencias, pago.id, { vista, avisos: await this.avisos(recibos, fecha) });
+      },
+    );
   }
 
   private async pagar(

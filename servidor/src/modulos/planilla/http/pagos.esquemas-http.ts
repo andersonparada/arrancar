@@ -12,6 +12,8 @@ import { CONSTANCIAS } from '../dominio/pagos/datos-de-pago.js';
 const reciboIds = z.array(idObligatorio()).min(1).max(500);
 const constancia = z.enum(CONSTANCIAS, 'Indique si la persona firmó o puso su huella.');
 const motivo = textoObligatorio(300);
+/** Para que un reintento de red o un doble envío no repita el pago: el cliente manda un UUID por intento (§11). */
+const claveDeIdempotencia = z.uuid().optional();
 
 /** Los montos de un pago nunca viajan en la solicitud: el servidor los calcula de los recibos (S16). */
 export const esquemaTransferencia = z.object({
@@ -19,6 +21,7 @@ export const esquemaTransferencia = z.object({
   cuentaBancariaId: idObligatorio(),
   fecha: fechaOpcional(),
   referencia: textoOpcional(100),
+  claveDeIdempotencia,
 });
 
 export const esquemaCheques = z.object({
@@ -27,6 +30,7 @@ export const esquemaCheques = z.object({
     .min(1)
     .max(100),
   fecha: fechaOpcional(),
+  claveDeIdempotencia,
 });
 
 export const esquemaPagoSinBanco = z.object({
@@ -36,6 +40,7 @@ export const esquemaPagoSinBanco = z.object({
     .max(500),
   pagador: textoObligatorio(150),
   fecha: fechaOpcional(),
+  claveDeIdempotencia,
 });
 
 export const esquemaAnulacionDePago = z.object({ motivo, fecha: fechaOpcional() });
@@ -45,6 +50,7 @@ const base = {
   fecha: fechaOpcional(),
   custodio: textoOpcional(150),
   custodioUsuarioId: idOpcional(),
+  claveDeIdempotencia,
 };
 
 export const esquemaRetiro = z.discriminatedUnion('forma', [
@@ -57,7 +63,7 @@ export const esquemaRetiro = z.discriminatedUnion('forma', [
   }),
 ]);
 
-export const esquemaReparto = z.object({ reciboIds, fecha: fechaOpcional() });
+export const esquemaReparto = z.object({ reciboIds, fecha: fechaOpcional(), claveDeIdempotencia });
 
 export const esquemaEntregas = z.object({
   entregas: z

@@ -8,6 +8,7 @@ import type { PagoDto } from '../../dto/pago.dto.js';
 import type { VistaDeMontos } from '../../dto/planilla.dto.js';
 import { armarElPago, reservarElPago } from '../pagos/armado-del-pago.js';
 import {
+  ejecutarUnaVezEnPagos,
   exigirMontosParaPagar,
   fechaDeOperacion,
   retiroParaModificar,
@@ -19,6 +20,8 @@ import { RegistradorDePagos } from '../pagos/registrador-de-pagos.js';
 import { DesgloseDelRetiro } from './desglose-del-retiro.js';
 
 export interface SolicitudDeReparto {
+  /** Con ella, reintentar el mismo pedido devuelve lo ya hecho en vez de repetirlo (§11). */
+  claveDeIdempotencia?: string | undefined;
   reciboIds: string[];
   /** `AAAA-MM-DD`: hoy si falta; nunca futura. */
   fecha?: string | null;
@@ -49,18 +52,22 @@ export class RepartirRetiro {
   ): Promise<PagoDto> {
     exigirMontosParaPagar(datos.vista);
     const { retiroId, solicitud, vista } = datos;
-    return this.dependencias.unidadDeTrabajo.ejecutar(operador, async () => {
-      const retiro = await retiroParaModificar(this.dependencias.retiros, retiroId);
-      exigirRetiroAbierto(retiro);
-      const fecha = await fechaDeOperacion(this.dependencias, operador, solicitud.fecha);
-      const recibos = await this.registrador.recibosPagables(solicitud.reciboIds);
-      await this.exigirCustodioConAlcance(retiro, recibos);
-      await this.exigirSaldo(retiro, recibos);
-      await this.exigirDobleControl(operador, { retiro, recibos, fecha });
-      const pago = await this.repartir(operador, { retiro, recibos, fecha });
-      const avisos = await this.avisos(recibos, fecha);
-      return fichaDelPagoPorId(this.dependencias, pago.id, { vista, avisos });
-    });
+    return ejecutarUnaVezEnPagos(
+      this.dependencias,
+      { operador, clave: solicitud.claveDeIdempotencia, operacion: `repartir_retiro:${retiroId}` },
+      async () => {
+        const retiro = await retiroParaModificar(this.dependencias.retiros, retiroId);
+        exigirRetiroAbierto(retiro);
+        const fecha = await fechaDeOperacion(this.dependencias, operador, solicitud.fecha);
+        const recibos = await this.registrador.recibosPagables(solicitud.reciboIds);
+        await this.exigirCustodioConAlcance(retiro, recibos);
+        await this.exigirSaldo(retiro, recibos);
+        await this.exigirDobleControl(operador, { retiro, recibos, fecha });
+        const pago = await this.repartir(operador, { retiro, recibos, fecha });
+        const avisos = await this.avisos(recibos, fecha);
+        return fichaDelPagoPorId(this.dependencias, pago.id, { vista, avisos });
+      },
+    );
   }
 
   /** Si el custodio no ve algún recibo, nadie más puede marcarlo (S14) y el retiro no se liquidaría nunca. */

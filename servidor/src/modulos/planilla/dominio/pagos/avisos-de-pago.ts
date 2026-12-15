@@ -38,6 +38,22 @@ export function avisosDeCuenta(
 }
 
 /**
+ * Los avisos del archivo para la banca (S1): se calculan con la cuenta de **hoy**, no con la del día del pago. Avisa si la
+ * cuenta se cambió desde el día del pago (el dinero iría a una cuenta que nadie vio al pagar) o si está repetida.
+ */
+export function avisosDeArchivoDeBanca(cuentas: readonly CuentaDelRecibo[], fechaDelPago: string): AvisoDePago[] {
+  const desde = Date.parse(`${fechaDelPago}T00:00:00Z`);
+  const avisos: AvisoDePago[] = [];
+  for (const cuenta of cuentas) {
+    if (cuenta.cuentaCambiadaEn !== null && cuenta.cuentaCambiadaEn.getTime() >= desde) {
+      avisos.push({ codigo: 'cuenta_cambiada_despues_del_pago', detalle: cuenta.nombre });
+    }
+    if (cuenta.cuentaRepetida) avisos.push({ codigo: 'cuenta_repetida', detalle: cuenta.nombre });
+  }
+  return avisos;
+}
+
+/**
  * Bancarización (C8, Decreto 4-2012): un solo recibo pagado en efectivo a una persona que llega al umbral. Sin umbral
  * cargado por soporte (§18) no hay aviso, porque no se adivina la cifra.
  */

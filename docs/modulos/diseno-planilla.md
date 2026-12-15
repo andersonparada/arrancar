@@ -1487,7 +1487,7 @@ Componentes: `CamposDePuesto`, `CamposDeCuadrilla`, `VentanaDeAplicarPuesto` [§
 | PL-6c | Planillas (lista, ficha con recibos, avisos y costo), grilla de Novedades, «Asistencia de la cuadrilla» en el celular | frontend | PL-6, PL-3c | — |
 | **PL-7** | Recibos en PDF y reporte de la planilla. **Servidor hecho (2026-12-14), ver §25; cliente hecho (2026-12-14): pantalla «Planilla del período», PL-7c pendiente de los botones en las fichas** | backend + frontend | PL-6 | — |
 | **PL-8** | `descuentos_programados`, prelación y límites en el motor con la base y la combinación configurables (C12), anticipos (con pago) | backend | PL-6, PL-9 para el anticipo | **revisión de un abogado laboralista** (P-14) |
-| **PL-9** [hecho 2026-12-14, servidor: §27] | `pagos`, `pagos_de_recibos` (con `constancia` [§22]), `retiros_de_efectivo`; transferencia, cheques, retiro con reparto, entrega del custodio (firma o huella) y liquidación, sin banco; montos del servidor y disparadores (S16); `evaluar_aprobacion`; avisos de cuenta reciente o repetida (S1) y de bancarización por recibo (C8); eventos de pago; aviso de Bancos | backend | PL-6, PL-0b | P-4, P-5; revisión de `seguridad` del paso |
+| **PL-9** [hecho 2026-12-14, servidor: §27 y §27.1; pendiente: clave de idempotencia en calcular y aprobar] | `pagos`, `pagos_de_recibos` (con `constancia` [§22]), `retiros_de_efectivo`; transferencia, cheques, retiro con reparto, entrega del custodio (firma o huella) y liquidación, sin banco; montos del servidor y disparadores (S16); `evaluar_aprobacion`; avisos de cuenta reciente o repetida (S1) y de bancarización por recibo (C8); eventos de pago; aviso de Bancos | backend | PL-6, PL-0b | P-4, P-5; revisión de `seguridad` del paso |
 | PL-9c | Pagos y retiros; «Recibos para firmar» en el celular | frontend | PL-9, PL-6c | — |
 | PL-8c | Descuentos en la ficha del trabajador | frontend | PL-8, PL-3c | — |
 | **PL-10** | `declaraciones_de_igss`: preparar (solo recibos con `cotiza_igss` [§22]), presentar, pagar; bloqueo del mes; aviso del día 15; pago y aviso del ISR retenido (C9) | backend | PL-6, PL-9 | — |
@@ -3570,3 +3570,16 @@ y el alcance de localidad y grupo del recibo; casos de uso de pagos y retiros; r
 - **Revisión de `seguridad`** del paso, **PL-9c** (pantallas de pagos y retiros, «Recibos para firmar» en el celular) y los
   eventos para Contabilidad (PL-CT), que todavía no escucha a nadie.
 - Pruebas de concurrencia (dos pagos del mismo recibo a la vez): las llaves y las políticas están, falta un caso de API que las ejerza.
+
+### 27.1 PL-9: correcciones tras la revisión de Opus (2026-12-14)
+
+- **Archivo para la banca con la cuenta de hoy**: se arma con la cuenta que el trabajador tiene al pedirlo, así que ahora
+  devuelve `avisos` calculados en ese momento (`avisosDeArchivoDeBanca`): `cuenta_cambiada_despues_del_pago` (la cuenta se
+  cambió desde el día del pago, de modo que el dinero iría a una cuenta que nadie vio al pagar) y `cuenta_repetida`. No bloquea:
+  quien carga el archivo decide. La auditoría del archivo cuenta los avisos. No se guarda la cuenta al pagar: se prefirió
+  avisar con lo que ya hay antes que agregar columnas.
+- **Idempotencia (§11)**: la transferencia, los cheques, el pago sin banco, abrir un retiro y repartirlo aceptan
+  `claveDeIdempotencia` (uuid, opcional) y la guardan en `planilla.operaciones_idempotentes` (operaciones `pagar_transferencia`,
+  `pagar_cheques`, `pagar_sin_banco`, `abrir_retiro` y `repartir_retiro:<retiro>`): con la misma clave un reintento devuelve lo ya
+  hecho y no ordena nada más a Bancos. Es opcional para no romper a quien ya llama; **PL-9c debe mandarla siempre**.
+- **Pendiente**: la clave de idempotencia de calcular y aprobar la planilla (§11) no es de PL-9; queda para un paso propio.

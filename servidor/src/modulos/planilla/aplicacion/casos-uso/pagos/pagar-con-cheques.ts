@@ -5,6 +5,7 @@ import type { VistaDeMontos } from '../../dto/planilla.dto.js';
 import { armarElPago, reservarElPago } from './armado-del-pago.js';
 import {
   exigirBancos,
+  ejecutarUnaVezEnPagos,
   exigirMontosParaPagar,
   fechaDeOperacion,
   type DependenciasDePagos,
@@ -22,6 +23,8 @@ export interface ChequeSolicitado {
 }
 
 export interface SolicitudDeCheques {
+  /** Con ella, reintentar el mismo pedido devuelve lo ya hecho en vez de repetirlo (§11). */
+  claveDeIdempotencia?: string | undefined;
   cheques: ChequeSolicitado[];
   /** `AAAA-MM-DD`: hoy si falta; nunca futura. */
   fecha?: string | null;
@@ -46,17 +49,21 @@ export class PagarConCheques {
   ejecutar(operador: Operador, datos: { solicitud: SolicitudDeCheques; vista: VistaDeMontos }): Promise<PagoDto[]> {
     exigirMontosParaPagar(datos.vista);
     const { solicitud, vista } = datos;
-    return this.dependencias.unidadDeTrabajo.ejecutar(operador, async () => {
-      await exigirBancos(this.dependencias.bancos, operador);
-      const fecha = await fechaDeOperacion(this.dependencias, operador, solicitud.fecha);
-      const recibos = await this.registrador.recibosPagables(solicitud.cheques.map(({ reciboId }) => reciboId));
-      const resultado: PagoDto[] = [];
-      for (const [indice, cheque] of solicitud.cheques.entries()) {
-        const avisos = await this.pagarUno(operador, { cheque, recibo: recibos[indice]!, fecha });
-        resultado.push(await fichaDelPagoPorId(this.dependencias, avisos.pagoId, { vista, avisos: avisos.avisos }));
-      }
-      return resultado;
-    });
+    return ejecutarUnaVezEnPagos(
+      this.dependencias,
+      { operador, clave: solicitud.claveDeIdempotencia, operacion: 'pagar_cheques' },
+      async () => {
+        await exigirBancos(this.dependencias.bancos, operador);
+        const fecha = await fechaDeOperacion(this.dependencias, operador, solicitud.fecha);
+        const recibos = await this.registrador.recibosPagables(solicitud.cheques.map(({ reciboId }) => reciboId));
+        const resultado: PagoDto[] = [];
+        for (const [indice, cheque] of solicitud.cheques.entries()) {
+          const avisos = await this.pagarUno(operador, { cheque, recibo: recibos[indice]!, fecha });
+          resultado.push(await fichaDelPagoPorId(this.dependencias, avisos.pagoId, { vista, avisos: avisos.avisos }));
+        }
+        return resultado;
+      },
+    );
   }
 
   private async pagarUno(

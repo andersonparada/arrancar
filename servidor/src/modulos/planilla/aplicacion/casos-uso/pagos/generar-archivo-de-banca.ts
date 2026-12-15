@@ -1,6 +1,7 @@
 import { AccesoDenegado } from '../../../../core/compartido/aplicacion/errores.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { deCentavos } from '../../../../core/compartido/dominio/centavos.js';
+import { avisosDeArchivoDeBanca, type AvisoDePago } from '../../../dominio/pagos/avisos-de-pago.js';
 import type { PagoDePlanilla } from '../../../dominio/pagos/datos-de-pago.js';
 import { EntregaNoPosible } from '../../../dominio/pagos/errores-de-pago.js';
 import type { CuentaBancariaDelTrabajador } from '../../puertos/puertos-de-pagos.js';
@@ -29,6 +30,8 @@ export interface ArchivoDeBancaDto {
   registros: number;
   total: string;
   renglones: RenglonDeBanca[];
+  /** Avisos S1 con la cuenta de hoy: cuenta cambiada desde el pago o repetida. No bloquean: quien carga el archivo decide. */
+  avisos: AvisoDePago[];
 }
 
 /**
@@ -46,7 +49,7 @@ export class GenerarArchivoDeBanca {
   ): Promise<ArchivoDeBancaDto> {
     exigirMontosParaPagar(datos.vista);
     if (!datos.verCuentas) throw new AccesoDenegado();
-    const { unidadDeTrabajo, pagos, auditoria } = this.dependencias;
+    const { unidadDeTrabajo, pagos } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
       const pago = await pagoParaModificar(pagos, datos.pagoId);
       if (pago.forma !== 'transferencia' || pago.estado !== 'vigente') {
@@ -54,27 +57,41 @@ export class GenerarArchivoDeBanca {
       }
       await exigirAlcanceCompletoDelPago(this.dependencias.consultas, pago);
       const archivo = await this.armar(pago);
-      await auditoria.registrar({
-        recurso: RECURSO_DE_PAGOS,
-        registroId: pago.id,
-        accion: 'pagar',
-        anterior: { archivoDeBanca: true, registros: archivo.registros, total: archivo.total },
-        motivo: 'Archivo para la banca en línea',
-      });
+      await this.auditar(pago, archivo);
       return archivo;
+    });
+  }
+
+  private auditar(pago: PagoDePlanilla, archivo: ArchivoDeBancaDto): Promise<void> {
+    return this.dependencias.auditoria.registrar({
+      recurso: RECURSO_DE_PAGOS,
+      registroId: pago.id,
+      accion: 'pagar',
+      anterior: {
+        archivoDeBanca: true,
+        registros: archivo.registros,
+        total: archivo.total,
+        avisos: archivo.avisos.length,
+      },
+      motivo: 'Archivo para la banca en línea',
     });
   }
 
   private async armar(pago: PagoDePlanilla): Promise<ArchivoDeBancaDto> {
     const vigentes = pago.recibos.filter(({ vigente }) => vigente);
     const cuentas = await this.dependencias.consultas.cuentasDe(vigentes.map(({ trabajadorId }) => trabajadorId));
-    const renglones = vigentes.map((recibo) => renglonDe(recibo, cuentas.get(recibo.trabajadorId)));
+    const deHoy = vigentes.map((recibo) => cuentas.get(recibo.trabajadorId));
+    const renglones = vigentes.map((recibo, i) => renglonDe(recibo, deHoy[i]));
     return {
       pagoId: pago.id,
       numeroDelPago: `${pago.numero}/${pago.anio}`,
       registros: renglones.length,
       total: deCentavos(pago.montoCentavos),
       renglones,
+      avisos: avisosDeArchivoDeBanca(
+        deHoy.filter((cuenta): cuenta is CuentaBancariaDelTrabajador => cuenta !== undefined),
+        pago.fecha,
+      ),
     };
   }
 }

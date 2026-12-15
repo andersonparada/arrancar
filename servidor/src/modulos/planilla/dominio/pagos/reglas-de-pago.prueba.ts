@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { ReciboPorPagar } from './datos-de-pago.js';
-import { avisosDeBancarizacion, avisosDeCuenta } from './avisos-de-pago.js';
+import { avisosDeArchivoDeBanca, avisosDeBancarizacion, avisosDeCuenta } from './avisos-de-pago.js';
 import {
   exigirFechaDePago,
   exigirIdsDeRecibos,
@@ -71,6 +71,22 @@ describe('avisos de pago', () => {
 
     expect(avisos).toEqual([
       { codigo: 'cuenta_reciente', detalle: 'Ana' },
+      { codigo: 'cuenta_repetida', detalle: 'Luis' },
+    ]);
+  });
+
+  it('el archivo de la banca avisa de la cuenta cambiada desde el día del pago y de la repetida', () => {
+    const avisos = avisosDeArchivoDeBanca(
+      [
+        { nombre: 'Ana', cuentaCambiadaEn: new Date('2026-06-02T10:00:00Z'), cuentaRepetida: false },
+        { nombre: 'Luis', cuentaCambiadaEn: antigua, cuentaRepetida: true },
+        { nombre: 'Rosa', cuentaCambiadaEn: antigua, cuentaRepetida: false },
+      ],
+      hoy,
+    );
+
+    expect(avisos).toEqual([
+      { codigo: 'cuenta_cambiada_despues_del_pago', detalle: 'Ana' },
       { codigo: 'cuenta_repetida', detalle: 'Luis' },
     ]);
   });

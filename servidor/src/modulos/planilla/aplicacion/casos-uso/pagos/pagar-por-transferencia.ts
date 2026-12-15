@@ -9,6 +9,7 @@ import type { CuentaBancariaDelTrabajador } from '../../puertos/puertos-de-pagos
 import { armarElPago, reservarElPago } from './armado-del-pago.js';
 import {
   exigirBancos,
+  ejecutarUnaVezEnPagos,
   exigirMontosParaPagar,
   fechaDeOperacion,
   type DependenciasDePagos,
@@ -18,6 +19,8 @@ import { fichaDelPagoPorId } from './ficha-del-pago.js';
 import { RegistradorDePagos } from './registrador-de-pagos.js';
 
 export interface SolicitudDeTransferencia {
+  /** Con ella, reintentar el mismo pedido devuelve lo ya hecho en vez de repetirlo (§11). */
+  claveDeIdempotencia?: string | undefined;
   reciboIds: string[];
   cuentaBancariaId: string;
   /** `AAAA-MM-DD`: hoy si falta; nunca futura. */
@@ -53,18 +56,22 @@ export class PagarPorTransferencia {
   ejecutar(operador: Operador, datos: { solicitud: SolicitudDeTransferencia; vista: VistaDeMontos }): Promise<PagoDto> {
     exigirMontosParaPagar(datos.vista);
     const { solicitud, vista } = datos;
-    return this.dependencias.unidadDeTrabajo.ejecutar(operador, async () => {
-      await exigirBancos(this.dependencias.bancos, operador);
-      const fecha = await fechaDeOperacion(this.dependencias, operador, solicitud.fecha);
-      const recibos = await this.registrador.recibosPagables(solicitud.reciboIds);
-      const cuentas = await this.cuentasCompletas(recibos);
-      const avisosDeLaCuenta = await this.avisosDeLaCuenta(operador, { cuentas, fecha });
-      const pagado = await this.pagar(operador, { solicitud, recibos, fecha });
-      return fichaDelPagoPorId(this.dependencias, pagado.pagoId, {
-        vista,
-        avisos: [...avisosDeLaCuenta, ...pagado.avisos],
-      });
-    });
+    return ejecutarUnaVezEnPagos(
+      this.dependencias,
+      { operador, clave: solicitud.claveDeIdempotencia, operacion: 'pagar_transferencia' },
+      async () => {
+        await exigirBancos(this.dependencias.bancos, operador);
+        const fecha = await fechaDeOperacion(this.dependencias, operador, solicitud.fecha);
+        const recibos = await this.registrador.recibosPagables(solicitud.reciboIds);
+        const cuentas = await this.cuentasCompletas(recibos);
+        const avisosDeLaCuenta = await this.avisosDeLaCuenta(operador, { cuentas, fecha });
+        const pagado = await this.pagar(operador, { solicitud, recibos, fecha });
+        return fichaDelPagoPorId(this.dependencias, pagado.pagoId, {
+          vista,
+          avisos: [...avisosDeLaCuenta, ...pagado.avisos],
+        });
+      },
+    );
   }
 
   /** Cada persona debe tener su cuenta: sin ella no hay a dónde transferir. @throws ReciboSinCuentaBancaria */

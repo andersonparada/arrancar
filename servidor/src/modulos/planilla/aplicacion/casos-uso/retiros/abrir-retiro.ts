@@ -10,6 +10,7 @@ import type { MovimientoCreado } from '../../puertos/puertos-de-pagos.js';
 import {
   CLAVE_DE_RETIROS,
   exigirBancos,
+  ejecutarUnaVezEnPagos,
   exigirMontosParaPagar,
   fechaDeOperacion,
   RECURSO_DE_RETIROS,
@@ -18,6 +19,8 @@ import {
 import { fichaDelRetiroPorId } from '../pagos/ficha-del-pago.js';
 
 interface BaseDelRetiro {
+  /** Con ella, reintentar el mismo pedido devuelve lo ya hecho en vez de repetirlo (§11). */
+  claveDeIdempotencia?: string | undefined;
   /** El efectivo que se saca del banco, en quetzales con dos decimales. */
   monto: string;
   /** `AAAA-MM-DD`: hoy si falta; nunca futura. */
@@ -60,13 +63,17 @@ export class AbrirRetiro {
     exigirMontosParaPagar(datos.vista);
     const { solicitud, vista } = datos;
     const montoCentavos = exigirMontoDeRetiro(aCentavos(solicitud.monto));
-    return this.dependencias.unidadDeTrabajo.ejecutar(operador, async () => {
-      await exigirBancos(this.dependencias.bancos, operador);
-      const fecha = await fechaDeOperacion(this.dependencias, operador, solicitud.fecha);
-      const custodio = await this.custodio(solicitud);
-      const retiroId = await this.guardar(operador, { solicitud, fecha, montoCentavos, custodio });
-      return fichaDelRetiroPorId(this.dependencias, retiroId, { vista });
-    });
+    return ejecutarUnaVezEnPagos(
+      this.dependencias,
+      { operador, clave: solicitud.claveDeIdempotencia, operacion: 'abrir_retiro' },
+      async () => {
+        await exigirBancos(this.dependencias.bancos, operador);
+        const fecha = await fechaDeOperacion(this.dependencias, operador, solicitud.fecha);
+        const custodio = await this.custodio(solicitud);
+        const retiroId = await this.guardar(operador, { solicitud, fecha, montoCentavos, custodio });
+        return fichaDelRetiroPorId(this.dependencias, retiroId, { vista });
+      },
+    );
   }
 
   private async custodio(solicitud: SolicitudDeRetiro): Promise<{ nombre: string; usuarioId: string | null }> {

@@ -28,6 +28,7 @@ import { RetirosControlador } from '../http/retiros.controlador.js';
 import { CustodiosDeRetirosDrizzle } from '../infraestructura/custodios-de-retiros.drizzle.js';
 import { OrdenesABancosEnMediador } from '../infraestructura/ordenes-a-bancos-en-mediador.js';
 import { ConsultasDePagosDrizzle } from '../infraestructura/persistencia/consultas-de-pagos.drizzle.js';
+import { RegistroDeOperacionesDrizzle } from '../infraestructura/persistencia/registro-de-operaciones.drizzle.js';
 import { RepositorioDePagosDrizzle } from '../infraestructura/persistencia/repositorio-de-pagos.drizzle.js';
 import { RepositorioDePlanillasDrizzle } from '../infraestructura/persistencia/repositorio-de-planillas.drizzle.js';
 import { RepositorioDeRetirosDrizzle } from '../infraestructura/persistencia/repositorio-de-retiros.drizzle.js';
@@ -63,6 +64,7 @@ function dependenciasDePagos(): DependenciasDePagos {
     custodios: new CustodiosDeRetirosDrizzle(),
     periodos: new PeriodosContablesEnMediador(),
     eventos: compartidas.publicadorDeEventos,
+    operaciones: new RegistroDeOperacionesDrizzle(),
   };
 }
 
