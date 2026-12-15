@@ -1,3 +1,4 @@
+import type { Sexo } from '../../dominio/datos-del-animal.js';
 import type { Especie } from '../../dominio/especies.js';
 import type { ResultadoDeDiagnostico } from '../../dominio/estado-reproductivo.js';
 import type { TipoDeParto } from '../../dominio/reglas-del-parto.js';
@@ -23,6 +24,22 @@ export interface HembraPendienteDto {
   fechaIndicada: string;
   /** Días que pasaron desde `fechaIndicada` (negativo: faltan; solo en los próximos partos). */
   diasDeAtraso: number;
+  /** Solo en las crías por destetar: para reconocerlas cuando no tienen arete. */
+  nombre?: string | null;
+  /** Solo en las crías por destetar: el arete de su madre. */
+  madreArete?: string | null;
+}
+
+/** Lo necesario para saber si a una cría ya le toca el destete. */
+export interface CriaEnElHato {
+  id: string;
+  arete: string | null;
+  nombre: string | null;
+  madreArete: string | null;
+  especie: Especie;
+  sexo: Sexo;
+  categoria: string;
+  fechaDeNacimiento: string;
 }
 
 /** Las listas de pendientes de la reproducción del hato. */
@@ -34,4 +51,9 @@ export interface PendientesDeReproduccionDto {
   porSecar: HembraPendienteDto[];
   /** Preñadas o secas con fecha probable de parto, de la más cercana a la más lejana. */
   proximosPartos: HembraPendienteDto[];
+  /**
+   * Crías (ternero o ternera, en el hato, con fecha de nacimiento) a las que ya toca el destete según los días de su
+   * especie; `fechaIndicada` es el día en que cumplieron esos días. De la más antigua a la más reciente.
+   */
+  porDestetar: HembraPendienteDto[];
 }

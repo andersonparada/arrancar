@@ -7,7 +7,7 @@ export interface DocumentoDeRespaldoDto {
   numero: string;
   fecha: string;
   emitidoPor: string;
-  /** El archivo llega con GAN-AR; hasta entonces es nulo. */
+  /** El archivo (PDF o foto) del papel; nulo mientras no se suba. Se abre por la ruta de su dueño. */
   archivoId: string | null;
 }
 

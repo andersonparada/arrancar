@@ -1,5 +1,6 @@
-import { Briefcase, Building2, FileSpreadsheet, ListChecks, Users, UsersRound } from 'lucide-vue-next';
+import { Briefcase, Building2, FileSpreadsheet, ListChecks, UserRound, Users, UsersRound } from 'lucide-vue-next';
 import type { DefinicionModuloCliente } from '@/modulos/core/tipos';
+import { ENTRADAS_DE_OPERACION, RUTAS_DE_OPERACION } from './operacion-del-modulo';
 import { RUTAS_DE_SOPORTE } from './soporte-del-modulo';
 import { NOMBRE_PLANILLA, VENTANAS_PLANILLA } from './textos';
 // generador: importaciones
@@ -67,11 +68,44 @@ export const moduloPlanilla: DefinicionModuloCliente = {
       meta: { permiso: 'planilla.puestos.editar', titulo: VENTANAS_PLANILLA.puestos.editar },
     },
     {
+      path: '/planilla/trabajadores',
+      name: 'planilla.trabajadores',
+      component: () => import('./paginas/ListaDeTrabajadores.vue'),
+      meta: { permiso: 'planilla.trabajadores.ver', titulo: VENTANAS_PLANILLA.trabajadores.titulo },
+    },
+    {
+      path: '/planilla/trabajadores/nuevo',
+      name: 'planilla.trabajadores.nuevo',
+      component: () => import('./paginas/FormularioDeTrabajador.vue'),
+      meta: { permiso: 'planilla.trabajadores.crear', titulo: VENTANAS_PLANILLA.trabajadores.nuevo },
+    },
+    {
+      path: '/planilla/trabajadores/alta-rapida',
+      name: 'planilla.trabajadores.alta-rapida',
+      component: () => import('./paginas/AltaRapidaDeTrabajadores.vue'),
+      meta: { permiso: 'planilla.trabajadores.crear', titulo: VENTANAS_PLANILLA.trabajadores.altaRapida },
+    },
+    {
+      path: '/planilla/trabajadores/:trabajadorId',
+      name: 'planilla.trabajadores.ficha',
+      component: () => import('./paginas/FichaDeTrabajador.vue'),
+      props: true,
+      meta: { permiso: 'planilla.trabajadores.ver', titulo: VENTANAS_PLANILLA.trabajadores.titulo },
+    },
+    {
+      path: '/planilla/trabajadores/:trabajadorId/editar',
+      name: 'planilla.trabajadores.editar',
+      component: () => import('./paginas/FormularioDeTrabajador.vue'),
+      props: true,
+      meta: { permiso: 'planilla.trabajadores.editar', titulo: VENTANAS_PLANILLA.trabajadores.editar },
+    },
+    {
       path: '/planilla/reportes/planilla-del-periodo',
       name: 'planilla.reporte-planilla-del-periodo',
       component: () => import('./paginas/ReporteDePlanillaDelPeriodo.vue'),
       meta: { permiso: 'planilla.planillas.ver', titulo: VENTANAS_PLANILLA.reporteDePlanilla.titulo },
     },
+    ...RUTAS_DE_OPERACION,
     // generador: rutas
   ],
   menu: [
@@ -109,12 +143,20 @@ export const moduloPlanilla: DefinicionModuloCliente = {
           permiso: 'planilla.puestos.ver',
         },
         {
+          titulo: VENTANAS_PLANILLA.trabajadores.titulo,
+          ruta: '/planilla/trabajadores',
+          icono: UserRound,
+          seccion: 'administracion',
+          permiso: 'planilla.trabajadores.ver',
+        },
+        {
           titulo: VENTANAS_PLANILLA.reporteDePlanilla.titulo,
           ruta: '/planilla/reportes/planilla-del-periodo',
           icono: FileSpreadsheet,
           seccion: 'reportes',
           permiso: 'planilla.planillas.ver',
         },
+        ...ENTRADAS_DE_OPERACION,
         // generador: menu
       ],
     },

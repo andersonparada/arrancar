@@ -68,6 +68,7 @@ describe('RegistrarCargosDeDepreciacion', () => {
     expect(a.auxiliar.filas).toEqual([]);
     expect(a.publicador.nombres()).toEqual(['cultivos.depreciacion_cargada']);
     expect(a.cargos.bloqueados).toEqual([TRACTOR]);
+    expect(a.cargos.mesesBloqueados).toHaveLength(1);
   });
 
   it('carga la plantación a su campaña abierta, con una fila del auxiliar y el rubro Otros', async () => {

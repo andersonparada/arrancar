@@ -6,7 +6,12 @@ import type {
   ListarNovedadesDeLaPlanilla,
 } from '../aplicacion/casos-uso/novedades/listar-novedades.js';
 import type { RegistrarNovedades } from '../aplicacion/casos-uso/novedades/registrar-novedades.js';
-import type { ConsultaDeNovedades, LoteDeNovedadesSolicitado, ParamsNovedad } from './novedades.esquemas-http.js';
+import type {
+  ConsultaDeNovedades,
+  LoteDeCampoSolicitado,
+  LoteDeNovedadesSolicitado,
+  ParamsNovedad,
+} from './novedades.esquemas-http.js';
 import { vistaDeMontosDe } from './planillas.controlador.js';
 import type { ParamsPlanilla } from './planillas.esquemas-http.js';
 
@@ -47,13 +52,11 @@ export class NovedadesControlador {
   };
 
   /** El lote del celular: sin planilla, solo contra la condición vigente de cada persona. */
-  registrarDeCampo = async (
-    solicitud: FastifyRequest<{ Body: LoteDeNovedadesSolicitado }>,
-    respuesta: FastifyReply,
-  ) => {
+  registrarDeCampo = async (solicitud: FastifyRequest<{ Body: LoteDeCampoSolicitado }>, respuesta: FastifyReply) => {
     const creadas = await this.casosDeUso.registrar.ejecutar(operadorDe(solicitud), {
       novedades: solicitud.body.novedades,
       planillaId: null,
+      claveDeIdempotencia: solicitud.body.claveDeIdempotencia,
       vista: vistaDeMontosDe(solicitud),
     });
     return respuesta.status(201).send(creadas);

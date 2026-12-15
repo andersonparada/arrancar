@@ -1,3 +1,4 @@
+import type { DocumentosProtegidos } from '../../../../core/compartido/aplicacion/documentos-protegidos.js';
 import type { Auditoria } from '../../../../core/compartido/aplicacion/auditoria.js';
 import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
@@ -14,7 +15,12 @@ export interface DependenciasDeDocumentos {
   documentos: DocumentosDeRespaldo;
   auditoria: Auditoria;
   reloj: Reloj;
+  /** Los archivos de los documentos: siempre del recurso `ganaderia.documentos`. */
+  archivos: DocumentosProtegidos;
 }
+
+/** Dueño de los archivos y recurso de la auditoría de los documentos de respaldo. */
+export const RECURSO_DE_DOCUMENTOS = 'ganaderia.documentos';
 
 export class ListarDocumentosDeRespaldo {
   constructor(private readonly dependencias: DependenciasDeDocumentos) {}
@@ -33,7 +39,7 @@ export class AgregarDocumentoDeRespaldo {
   constructor(private readonly dependencias: DependenciasDeDocumentos) {}
 
   /**
-   * Agrega un documento de respaldo (acta, denuncia, guía…) al dueño. El archivo llega con GAN-AR.
+   * Agrega un documento de respaldo (acta, denuncia, guía…) al dueño. El archivo se sube después, por su ruta.
    * @throws RecursoNoEncontrado si el dueño no existe o no se ve.
    * @throws DocumentoDeRespaldoInvalido si el número o el emisor no sirven; FechaFutura si la fecha es posterior a hoy.
    */
@@ -57,19 +63,21 @@ export class QuitarDocumentoDeRespaldo {
 
   /**
    * Quita un documento de respaldo del dueño; queda en la auditoría como `quitar` (recurso permanente: quitar un acta o
-   * una denuncia destruye el soporte de la deducción), con el documento como estaba.
+   * una denuncia destruye el soporte de la deducción), con el documento como estaba; su archivo, si lo tiene, se borra.
    * @throws RecursoNoEncontrado si el documento no existe, no se ve o no es de ese dueño.
    */
   ejecutar(operador: Operador, datos: { dueno: DuenoDeDocumento; documentoId: string }): Promise<void> {
-    const { unidadDeTrabajo, documentos, auditoria } = this.dependencias;
+    const { unidadDeTrabajo, documentos, auditoria, archivos } = this.dependencias;
     const { dueno, documentoId } = datos;
     return unidadDeTrabajo.ejecutar(operador, async () => {
       const encontrado = await documentos.buscar(documentoId);
       if (!encontrado || encontrado.dueno.tipo !== dueno.tipo || encontrado.dueno.id !== dueno.id)
         throw new RecursoNoEncontrado('El documento');
       await documentos.quitar(documentoId);
+      const { archivoId } = encontrado.documento;
+      if (archivoId) await archivos.eliminar(archivoId, RECURSO_DE_DOCUMENTOS);
       await auditoria.registrar({
-        recurso: 'ganaderia.documentos',
+        recurso: RECURSO_DE_DOCUMENTOS,
         registroId: documentoId,
         accion: 'quitar',
         anterior: { ...encontrado.documento, dueno },

@@ -26,6 +26,9 @@ export const esquemaLoteDeNovedades = z.object({
   novedades: z.array(esquemaNovedad).min(1).max(TOPE_DE_NOVEDADES_POR_LOTE),
 });
 
+/** El lote del celular: con una clave de idempotencia, un reintento tras un corte de red no repite lo ya guardado. */
+export const esquemaLoteDeCampo = esquemaLoteDeNovedades.extend({ claveDeIdempotencia: z.uuid().optional() });
+
 export const esquemaParamsNovedad = z.object({ novedadId: z.uuid() });
 
 export const esquemaConsultaDeNovedades = z.object({
@@ -36,5 +39,6 @@ export const esquemaConsultaDeNovedades = z.object({
 });
 
 export type LoteDeNovedadesSolicitado = z.infer<typeof esquemaLoteDeNovedades>;
+export type LoteDeCampoSolicitado = z.infer<typeof esquemaLoteDeCampo>;
 export type ParamsNovedad = z.infer<typeof esquemaParamsNovedad>;
 export type ConsultaDeNovedades = z.infer<typeof esquemaConsultaDeNovedades>;

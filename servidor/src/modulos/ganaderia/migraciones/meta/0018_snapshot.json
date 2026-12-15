@@ -1,5 +1,5 @@
 {
-  "id": "55cef42c-b736-473e-b90b-32537cadc30f",
+  "id": "f80c6ffa-c204-4037-9402-cac2556b5c72",
   "prevId": "e0b734df-1c39-4134-a739-43656e8e728d",
   "version": "7",
   "dialect": "postgresql",
@@ -2171,665 +2171,6 @@
       "checkConstraints": {},
       "isRLSEnabled": false
     },
-    "ganaderia.animales_contados": {
-      "name": "animales_contados",
-      "schema": "ganaderia",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "empresa_id": {
-          "name": "empresa_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "conteo_id": {
-          "name": "conteo_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "animal_id": {
-          "name": "animal_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "creado_en": {
-          "name": "creado_en",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "actualizado_en": {
-          "name": "actualizado_en",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "creado_por": {
-          "name": "creado_por",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false,
-          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
-        },
-        "actualizado_por": {
-          "name": "actualizado_por",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false,
-          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
-        }
-      },
-      "indexes": {
-        "animales_contados_animal_idx": {
-          "name": "animales_contados_animal_idx",
-          "columns": [
-            {
-              "expression": "animal_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "animales_contados_empresa_id_empresas_id_fk": {
-          "name": "animales_contados_empresa_id_empresas_id_fk",
-          "tableFrom": "animales_contados",
-          "tableTo": "empresas",
-          "schemaTo": "core",
-          "columnsFrom": [
-            "empresa_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "animales_contados_conteo_fk": {
-          "name": "animales_contados_conteo_fk",
-          "tableFrom": "animales_contados",
-          "tableTo": "conteos",
-          "schemaTo": "ganaderia",
-          "columnsFrom": [
-            "conteo_id",
-            "empresa_id"
-          ],
-          "columnsTo": [
-            "id",
-            "empresa_id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "animales_contados_animal_fk": {
-          "name": "animales_contados_animal_fk",
-          "tableFrom": "animales_contados",
-          "tableTo": "animales",
-          "schemaTo": "ganaderia",
-          "columnsFrom": [
-            "animal_id",
-            "empresa_id"
-          ],
-          "columnsTo": [
-            "id",
-            "empresa_id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "animales_contados_unico": {
-          "name": "animales_contados_unico",
-          "nullsNotDistinct": false,
-          "columns": [
-            "conteo_id",
-            "animal_id"
-          ]
-        }
-      },
-      "policies": {
-        "aislamiento_por_empresa": {
-          "name": "aislamiento_por_empresa",
-          "as": "PERMISSIVE",
-          "for": "ALL",
-          "to": [
-            "arrancar_app"
-          ],
-          "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
-          "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
-        },
-        "padre_conteo_id": {
-          "name": "padre_conteo_id",
-          "as": "RESTRICTIVE",
-          "for": "ALL",
-          "to": [
-            "arrancar_app"
-          ],
-          "using": "exists (select 1 from ganaderia.conteos p where p.id = animales_contados.conteo_id and p.empresa_id = (select nullif(current_setting('app.empresa_id', true), '')::uuid))",
-          "withCheck": "exists (select 1 from ganaderia.conteos p where p.id = animales_contados.conteo_id and p.empresa_id = (select nullif(current_setting('app.empresa_id', true), '')::uuid))"
-        }
-      },
-      "checkConstraints": {},
-      "isRLSEnabled": false
-    },
-    "ganaderia.conteos": {
-      "name": "conteos",
-      "schema": "ganaderia",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "empresa_id": {
-          "name": "empresa_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "localidad_id": {
-          "name": "localidad_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "fecha": {
-          "name": "fecha",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "responsable": {
-          "name": "responsable",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "jornada_id": {
-          "name": "jornada_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "estado": {
-          "name": "estado",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'abierto'"
-        },
-        "cerrado_en": {
-          "name": "cerrado_en",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "observaciones": {
-          "name": "observaciones",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "anulado_en": {
-          "name": "anulado_en",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "anulado_por": {
-          "name": "anulado_por",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "motivo_de_anulacion": {
-          "name": "motivo_de_anulacion",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "creado_en": {
-          "name": "creado_en",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "actualizado_en": {
-          "name": "actualizado_en",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "creado_por": {
-          "name": "creado_por",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false,
-          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
-        },
-        "actualizado_por": {
-          "name": "actualizado_por",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false,
-          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
-        }
-      },
-      "indexes": {
-        "conteos_lista_idx": {
-          "name": "conteos_lista_idx",
-          "columns": [
-            {
-              "expression": "empresa_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "localidad_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "fecha",
-              "isExpression": false,
-              "asc": false,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "conteos_empresa_id_empresas_id_fk": {
-          "name": "conteos_empresa_id_empresas_id_fk",
-          "tableFrom": "conteos",
-          "tableTo": "empresas",
-          "schemaTo": "core",
-          "columnsFrom": [
-            "empresa_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "conteos_localidad_fk": {
-          "name": "conteos_localidad_fk",
-          "tableFrom": "conteos",
-          "tableTo": "localidades",
-          "schemaTo": "empresas",
-          "columnsFrom": [
-            "localidad_id",
-            "empresa_id"
-          ],
-          "columnsTo": [
-            "id",
-            "empresa_id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "conteos_jornada_fk": {
-          "name": "conteos_jornada_fk",
-          "tableFrom": "conteos",
-          "tableTo": "jornadas",
-          "schemaTo": "ganaderia",
-          "columnsFrom": [
-            "jornada_id",
-            "empresa_id"
-          ],
-          "columnsTo": [
-            "id",
-            "empresa_id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "conteos_id_empresa_unico": {
-          "name": "conteos_id_empresa_unico",
-          "nullsNotDistinct": false,
-          "columns": [
-            "id",
-            "empresa_id"
-          ]
-        },
-        "conteos_id_empresa_localidad_unico": {
-          "name": "conteos_id_empresa_localidad_unico",
-          "nullsNotDistinct": false,
-          "columns": [
-            "id",
-            "empresa_id",
-            "localidad_id"
-          ]
-        }
-      },
-      "policies": {
-        "aislamiento_por_empresa": {
-          "name": "aislamiento_por_empresa",
-          "as": "PERMISSIVE",
-          "for": "ALL",
-          "to": [
-            "arrancar_app"
-          ],
-          "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
-          "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
-        },
-        "alcance_empresas_localidades": {
-          "name": "alcance_empresas_localidades",
-          "as": "RESTRICTIVE",
-          "for": "ALL",
-          "to": [
-            "arrancar_app"
-          ],
-          "using": "'empresas.localidades' = any (string_to_array((select current_setting('app.alcance_total', true)), ','))\n    or localidad_id in (\n      select a.localidad_id from empresas.accesos_a_localidades a\n      where a.empresa_id = (select nullif(current_setting('app.empresa_id', true), '')::uuid)\n        and a.usuario_id = (select nullif(current_setting('app.usuario_id', true), '')::uuid)\n    )",
-          "withCheck": "'empresas.localidades' = any (string_to_array((select current_setting('app.alcance_total', true)), ','))\n    or localidad_id in (\n      select a.localidad_id from empresas.accesos_a_localidades a\n      where a.empresa_id = (select nullif(current_setting('app.empresa_id', true), '')::uuid)\n        and a.usuario_id = (select nullif(current_setting('app.usuario_id', true), '')::uuid)\n    )"
-        }
-      },
-      "checkConstraints": {
-        "conteos_estado_valido": {
-          "name": "conteos_estado_valido",
-          "value": "\"ganaderia\".\"conteos\".\"estado\" in ('abierto', 'cerrado', 'anulado')"
-        },
-        "conteos_responsable_largo": {
-          "name": "conteos_responsable_largo",
-          "value": "char_length(\"ganaderia\".\"conteos\".\"responsable\") between 1 and 120 and \"ganaderia\".\"conteos\".\"responsable\" = btrim(\"ganaderia\".\"conteos\".\"responsable\")"
-        },
-        "conteos_observaciones_largo": {
-          "name": "conteos_observaciones_largo",
-          "value": "(\"ganaderia\".\"conteos\".\"observaciones\" is null or (char_length(\"ganaderia\".\"conteos\".\"observaciones\") between 1 and 500 and \"ganaderia\".\"conteos\".\"observaciones\" = btrim(\"ganaderia\".\"conteos\".\"observaciones\")))"
-        },
-        "conteos_cierre_con_estado": {
-          "name": "conteos_cierre_con_estado",
-          "value": "(\"ganaderia\".\"conteos\".\"estado\" <> 'cerrado' or \"ganaderia\".\"conteos\".\"cerrado_en\" is not null) and (\"ganaderia\".\"conteos\".\"estado\" <> 'abierto' or \"ganaderia\".\"conteos\".\"cerrado_en\" is null)"
-        },
-        "conteos_anulacion_completa": {
-          "name": "conteos_anulacion_completa",
-          "value": "(\"ganaderia\".\"conteos\".\"estado\" = 'anulado') = (\"ganaderia\".\"conteos\".\"anulado_en\" is not null) and (\"ganaderia\".\"conteos\".\"anulado_en\" is not null) = (\"ganaderia\".\"conteos\".\"anulado_por\" is not null) and (\"ganaderia\".\"conteos\".\"anulado_por\" is not null) = (\"ganaderia\".\"conteos\".\"motivo_de_anulacion\" is not null)"
-        },
-        "conteos_motivo_de_anulacion_rango": {
-          "name": "conteos_motivo_de_anulacion_rango",
-          "value": "\"ganaderia\".\"conteos\".\"motivo_de_anulacion\" is null or char_length(\"ganaderia\".\"conteos\".\"motivo_de_anulacion\") between 1 and 300"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "ganaderia.lineas_de_conteo": {
-      "name": "lineas_de_conteo",
-      "schema": "ganaderia",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "empresa_id": {
-          "name": "empresa_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "conteo_id": {
-          "name": "conteo_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "localidad_id": {
-          "name": "localidad_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "parcela_id": {
-          "name": "parcela_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "especie": {
-          "name": "especie",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "lote_id": {
-          "name": "lote_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "categoria": {
-          "name": "categoria",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "propiedad": {
-          "name": "propiedad",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "cabezas_contadas": {
-          "name": "cabezas_contadas",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "cabezas_en_sistema": {
-          "name": "cabezas_en_sistema",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "creado_en": {
-          "name": "creado_en",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "actualizado_en": {
-          "name": "actualizado_en",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "creado_por": {
-          "name": "creado_por",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false,
-          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
-        },
-        "actualizado_por": {
-          "name": "actualizado_por",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false,
-          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
-        }
-      },
-      "indexes": {
-        "lineas_de_conteo_conteo_idx": {
-          "name": "lineas_de_conteo_conteo_idx",
-          "columns": [
-            {
-              "expression": "conteo_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "lineas_de_conteo_empresa_id_empresas_id_fk": {
-          "name": "lineas_de_conteo_empresa_id_empresas_id_fk",
-          "tableFrom": "lineas_de_conteo",
-          "tableTo": "empresas",
-          "schemaTo": "core",
-          "columnsFrom": [
-            "empresa_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "lineas_de_conteo_conteo_fk": {
-          "name": "lineas_de_conteo_conteo_fk",
-          "tableFrom": "lineas_de_conteo",
-          "tableTo": "conteos",
-          "schemaTo": "ganaderia",
-          "columnsFrom": [
-            "conteo_id",
-            "empresa_id",
-            "localidad_id"
-          ],
-          "columnsTo": [
-            "id",
-            "empresa_id",
-            "localidad_id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "lineas_de_conteo_parcela_fk": {
-          "name": "lineas_de_conteo_parcela_fk",
-          "tableFrom": "lineas_de_conteo",
-          "tableTo": "parcelas",
-          "schemaTo": "parcelas",
-          "columnsFrom": [
-            "parcela_id",
-            "empresa_id",
-            "localidad_id"
-          ],
-          "columnsTo": [
-            "id",
-            "empresa_id",
-            "localidad_id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "lineas_de_conteo_lote_fk": {
-          "name": "lineas_de_conteo_lote_fk",
-          "tableFrom": "lineas_de_conteo",
-          "tableTo": "lotes",
-          "schemaTo": "ganaderia",
-          "columnsFrom": [
-            "lote_id",
-            "empresa_id"
-          ],
-          "columnsTo": [
-            "id",
-            "empresa_id"
-          ],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "lineas_de_conteo_corte_unico": {
-          "name": "lineas_de_conteo_corte_unico",
-          "nullsNotDistinct": true,
-          "columns": [
-            "conteo_id",
-            "especie",
-            "parcela_id",
-            "lote_id",
-            "categoria",
-            "propiedad"
-          ]
-        }
-      },
-      "policies": {
-        "aislamiento_por_empresa": {
-          "name": "aislamiento_por_empresa",
-          "as": "PERMISSIVE",
-          "for": "ALL",
-          "to": [
-            "arrancar_app"
-          ],
-          "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
-          "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
-        },
-        "padre_conteo_id": {
-          "name": "padre_conteo_id",
-          "as": "RESTRICTIVE",
-          "for": "ALL",
-          "to": [
-            "arrancar_app"
-          ],
-          "using": "exists (select 1 from ganaderia.conteos p where p.id = lineas_de_conteo.conteo_id and p.empresa_id = (select nullif(current_setting('app.empresa_id', true), '')::uuid))",
-          "withCheck": "exists (select 1 from ganaderia.conteos p where p.id = lineas_de_conteo.conteo_id and p.empresa_id = (select nullif(current_setting('app.empresa_id', true), '')::uuid))"
-        }
-      },
-      "checkConstraints": {
-        "lineas_de_conteo_especie_valida": {
-          "name": "lineas_de_conteo_especie_valida",
-          "value": "\"ganaderia\".\"lineas_de_conteo\".\"especie\" in ('bovino', 'bubalino', 'porcino', 'ovino', 'caprino', 'ave', 'equino', 'asnal', 'mular')"
-        },
-        "lineas_de_conteo_categoria_de_la_especie": {
-          "name": "lineas_de_conteo_categoria_de_la_especie",
-          "value": "(\"ganaderia\".\"lineas_de_conteo\".\"especie\", \"ganaderia\".\"lineas_de_conteo\".\"categoria\") in (('bovino', 'ternera'), ('bovino', 'destete_hembra'), ('bovino', 'novilla'), ('bovino', 'vaca'), ('bovino', 'ternero'), ('bovino', 'destete_macho'), ('bovino', 'torete'), ('bovino', 'novillo'), ('bovino', 'toro'), ('bubalino', 'ternera'), ('bubalino', 'destete_hembra'), ('bubalino', 'novilla'), ('bubalino', 'vaca'), ('bubalino', 'ternero'), ('bubalino', 'destete_macho'), ('bubalino', 'torete'), ('bubalino', 'novillo'), ('bubalino', 'toro'))"
-        },
-        "lineas_de_conteo_propiedad_valida": {
-          "name": "lineas_de_conteo_propiedad_valida",
-          "value": "\"ganaderia\".\"lineas_de_conteo\".\"propiedad\" in ('propio', 'de_tercero', 'en_sociedad')"
-        },
-        "lineas_de_conteo_cabezas_contadas": {
-          "name": "lineas_de_conteo_cabezas_contadas",
-          "value": "\"ganaderia\".\"lineas_de_conteo\".\"cabezas_contadas\" >= 0"
-        },
-        "lineas_de_conteo_cabezas_en_sistema": {
-          "name": "lineas_de_conteo_cabezas_en_sistema",
-          "value": "\"ganaderia\".\"lineas_de_conteo\".\"cabezas_en_sistema\" is null or \"ganaderia\".\"lineas_de_conteo\".\"cabezas_en_sistema\" >= 0"
-        }
-      },
-      "isRLSEnabled": false
-    },
     "ganaderia.controles_lecheros": {
       "name": "controles_lecheros",
       "schema": "ganaderia",
@@ -3235,6 +2576,22 @@
           ],
           "isUnique": false,
           "where": "\"ganaderia\".\"documentos_de_respaldo\".\"traslado_id\" is not null",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "documentos_de_respaldo_archivo_unico": {
+          "name": "documentos_de_respaldo_archivo_unico",
+          "columns": [
+            {
+              "expression": "archivo_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"ganaderia\".\"documentos_de_respaldo\".\"archivo_id\" is not null",
           "concurrently": false,
           "method": "btree",
           "with": {}
@@ -3715,6 +3072,18 @@
           "primaryKey": false,
           "notNull": false
         },
+        "imagen_archivo_id": {
+          "name": "imagen_archivo_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "documento_archivo_id": {
+          "name": "documento_archivo_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
         "activo": {
           "name": "activo",
           "type": "boolean",
@@ -3772,6 +3141,38 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
+        },
+        "fierros_imagen_archivo_unico": {
+          "name": "fierros_imagen_archivo_unico",
+          "columns": [
+            {
+              "expression": "imagen_archivo_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"ganaderia\".\"fierros\".\"imagen_archivo_id\" is not null",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "fierros_documento_archivo_unico": {
+          "name": "fierros_documento_archivo_unico",
+          "columns": [
+            {
+              "expression": "documento_archivo_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"ganaderia\".\"fierros\".\"documento_archivo_id\" is not null",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         }
       },
       "foreignKeys": {
@@ -3787,6 +3188,34 @@
             "id"
           ],
           "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "fierros_imagen_archivo_id_archivos_id_fk": {
+          "name": "fierros_imagen_archivo_id_archivos_id_fk",
+          "tableFrom": "fierros",
+          "tableTo": "archivos",
+          "schemaTo": "core",
+          "columnsFrom": [
+            "imagen_archivo_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "fierros_documento_archivo_id_archivos_id_fk": {
+          "name": "fierros_documento_archivo_id_archivos_id_fk",
+          "tableFrom": "fierros",
+          "tableTo": "archivos",
+          "schemaTo": "core",
+          "columnsFrom": [
+            "documento_archivo_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "no action",
           "onUpdate": "no action"
         }
       },

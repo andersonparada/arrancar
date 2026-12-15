@@ -22,6 +22,8 @@ export interface ConceptoEnEdicion {
   nombre: string;
   valor: string;
   cantidad: string;
+  /** Solo en las condiciones: la fecha en que la persona aceptó la especie (AAAA-MM-DD). */
+  consentimientoEn?: string | null;
 }
 
 /** Lo que muestra cada campo del formulario mientras se edita un puesto. */

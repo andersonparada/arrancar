@@ -51,8 +51,8 @@ export class DocumentosDeRespaldoDrizzle implements DocumentosDeRespaldo {
       .orderBy(asc(tabla.fecha), asc(tabla.creadoEn));
   }
 
-  async buscar(documentoId: string) {
-    const [fila] = await transaccionEnCurso()
+  async buscar(documentoId: string, bloqueando = false) {
+    const consulta = transaccionEnCurso()
       .select({
         ...columnas,
         bajaId: tabla.bajaId,
@@ -62,6 +62,7 @@ export class DocumentosDeRespaldoDrizzle implements DocumentosDeRespaldo {
       })
       .from(tabla)
       .where(eq(tabla.id, documentoId));
+    const [fila] = await (bloqueando ? consulta.for('update') : consulta);
     if (!fila) return null;
     const { bajaId, compraId, ventaId, trasladoId, ...documento } = fila;
     return { documento, dueno: dueno({ bajaId, compraId, ventaId, trasladoId }) };
@@ -76,6 +77,10 @@ export class DocumentosDeRespaldoDrizzle implements DocumentosDeRespaldo {
       .values({ ...datos, empresaId: deLaTransaccion.empresa(), [`${tipo}Id`]: id })
       .returning(columnas);
     return fila as DocumentoDeRespaldoDto;
+  }
+
+  async ponerArchivo(documentoId: string, archivoId: string): Promise<void> {
+    await transaccionEnCurso().update(tabla).set({ archivoId }).where(eq(tabla.id, documentoId));
   }
 
   async quitar(documentoId: string): Promise<void> {

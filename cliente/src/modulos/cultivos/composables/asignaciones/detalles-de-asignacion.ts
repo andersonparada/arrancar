@@ -1,6 +1,8 @@
 import type { DetalleDeRegistro } from '@/modulos/core/tipos';
 import { formatearFecha, formatearMonto } from '@/modulos/core/utilidades/formato';
 import type { Asignacion, LineaPorAsignar, MovimientoPorAsignar } from '../../servicios/asignaciones.api';
+import { resumenDeRentaAnulada } from '../renta/edicion-de-renta';
+import { nombreDelMes } from '../renta/meses-de-renta';
 import { centavosDe, quedariaPorAsignar, type EdicionDeAsignacion } from './edicion-de-asignacion';
 
 /** El número que ve el operador: «2026-3» para la asignación 3 del año. */
@@ -42,6 +44,22 @@ export function resumenDeMovimiento(movimiento: MovimientoPorAsignar): DetalleDe
   return detalles;
 }
 
+const ORIGENES: Record<Asignacion['origen'], string> = {
+  linea_de_compra: 'Libro de compras',
+  movimiento_bancario: 'Bancos',
+  renta_en_especie: 'Renta en especie',
+};
+
+/** Solo la renta en especie: el mes, lo entregado y el valor de mercado con el que se valuó. */
+function detallesDeRenta(asignacion: Asignacion): DetalleDeRegistro[] {
+  if (asignacion.origen !== 'renta_en_especie') return [];
+  return [
+    { etiqueta: 'Mes devengado', valor: asignacion.mes ? nombreDelMes(asignacion.mes) : '—' },
+    { etiqueta: 'Cantidad', valor: asignacion.cantidad ?? '—' },
+    { etiqueta: 'Valor de mercado (Q)', valor: asignacion.valorUnitario ?? '—' },
+  ];
+}
+
 /** Lo que muestra la tarjeta de una asignación. */
 export function resumenDeAsignacion(asignacion: Asignacion): DetalleDeRegistro[] {
   const detalles: DetalleDeRegistro[] = [
@@ -49,8 +67,9 @@ export function resumenDeAsignacion(asignacion: Asignacion): DetalleDeRegistro[]
     { etiqueta: 'Cargado a', valor: asignacion.cicloCodigo ?? 'Bolsa común' },
     { etiqueta: 'Rubro', valor: asignacion.rubroNombre },
     { etiqueta: 'Monto', valor: formatearMonto(asignacion.monto) },
-    { etiqueta: 'Viene de', valor: asignacion.origen === 'linea_de_compra' ? 'Libro de compras' : 'Bancos' },
+    { etiqueta: 'Viene de', valor: ORIGENES[asignacion.origen] },
   ];
+  detalles.push(...detallesDeRenta(asignacion));
   if (asignacion.observaciones)
     detalles.push({ etiqueta: 'Observaciones', valor: asignacion.observaciones, largo: true });
   if (asignacion.estado === 'anulada')
@@ -91,6 +110,7 @@ export function resumenAntesDeAsignar(edicion: EdicionDeAsignacion, nombres: Nom
 
 /** Lo que se le dice al operador antes de anular una asignación. */
 export function resumenDeAnulacionDeAsignacion(asignacion: Asignacion): string {
+  if (asignacion.origen === 'renta_en_especie') return resumenDeRentaAnulada(asignacion);
   const donde = asignacion.cicloCodigo ? `el ciclo ${asignacion.cicloCodigo}` : 'la bolsa común';
   return (
     `La asignación ${numeroDeAsignacion(asignacion)} de ${formatearMonto(asignacion.monto)} sale de ${donde} ` +

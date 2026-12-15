@@ -142,6 +142,9 @@ export interface HembraPendiente {
   fechaIndicada: string;
   /** Días desde `fechaIndicada` (negativo en los próximos partos: faltan). */
   diasDeAtraso: number;
+  /** Solo en las crías por destetar. */
+  nombre?: string | null;
+  madreArete?: string | null;
 }
 
 export interface PendientesDeReproduccion {
@@ -149,6 +152,8 @@ export interface PendientesDeReproduccion {
   porPalpar: HembraPendiente[];
   porSecar: HembraPendiente[];
   proximosPartos: HembraPendiente[];
+  /** Crías a las que ya toca el destete según los días de su especie (`fechaIndicada`: el día en que los cumplieron). */
+  porDestetar: HembraPendiente[];
 }
 
 const SERVICIOS = '/ganaderia/servicios';

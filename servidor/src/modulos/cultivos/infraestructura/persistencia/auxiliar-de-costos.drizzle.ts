@@ -1,4 +1,4 @@
-import { asc, eq } from 'drizzle-orm';
+import { asc, eq, sql } from 'drizzle-orm';
 import { RecursoNoEncontrado } from '../../../core/compartido/aplicacion/errores.js';
 import { aCentavos, deCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
@@ -45,6 +45,18 @@ export class AuxiliarDeCostosDrizzle implements AuxiliarDeCostos {
       costoReal: deCentavos(costoRealDe(filas.map((f) => f.fila))),
       filas: filas.map(({ fila, rubroNombre }) => aDto(fila, rubroNombre)),
     };
+  }
+
+  /** El primer cargo que no sea renta en especie y no tenga su reversa (una fila contraria del mismo origen). */
+  async primerCostoVigente(cicloId: string): Promise<string | null> {
+    const { rows } = await transaccionEnCurso().execute<{ fecha: string | null }>(sql`
+      select min(c.fecha)::text as fecha
+        from cultivos.costos_del_ciclo c
+       where c.ciclo_id = ${cicloId}::uuid and not c.es_reversa and c.origen <> 'renta_en_especie'
+         and not exists (
+           select 1 from cultivos.costos_del_ciclo r
+            where r.ciclo_id = c.ciclo_id and r.origen = c.origen and r.origen_id = c.origen_id and r.es_reversa)`);
+    return rows[0]?.fecha ?? null;
   }
 }
 

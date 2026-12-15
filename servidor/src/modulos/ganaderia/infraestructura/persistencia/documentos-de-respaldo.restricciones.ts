@@ -1,5 +1,5 @@
 import { sql } from 'drizzle-orm';
-import { check, foreignKey, type AnyPgColumn } from 'drizzle-orm/pg-core';
+import { check, foreignKey, index, uniqueIndex, type AnyPgColumn } from 'drizzle-orm/pg-core';
 import { enSql } from '../../../core/base-datos/restricciones.js';
 import { CLASES_DE_DOCUMENTO } from '../../dominio/tipos-de-salida.js';
 import { bajas } from './bajas.tablas.js';
@@ -9,7 +9,7 @@ import { ventas } from './ventas.tablas.js';
 
 /** Las columnas de `documentos_de_respaldo` que usan sus restricciones (la tabla se pasa a sí misma). */
 type Columnas = Record<
-  'empresaId' | 'clase' | 'numero' | 'emitidoPor' | 'bajaId' | 'compraId' | 'ventaId' | 'trasladoId',
+  'empresaId' | 'archivoId' | 'clase' | 'numero' | 'emitidoPor' | 'bajaId' | 'compraId' | 'ventaId' | 'trasladoId',
   AnyPgColumn
 >;
 
@@ -46,4 +46,23 @@ export const reglasDeDocumento = (t: Columnas) => [
   ),
   check('documentos_de_respaldo_numero_largo', sql`char_length(${t.numero}) between 1 and 60`),
   check('documentos_de_respaldo_emisor_largo', sql`char_length(${t.emitidoPor}) between 1 and 120`),
+];
+
+/** Un índice parcial por cada dueño posible, y un archivo es de un solo documento. */
+export const indicesDeDocumento = (t: Columnas) => [
+  index('documentos_de_respaldo_baja_idx')
+    .on(t.bajaId)
+    .where(sql`${t.bajaId} is not null`),
+  index('documentos_de_respaldo_compra_idx')
+    .on(t.compraId)
+    .where(sql`${t.compraId} is not null`),
+  index('documentos_de_respaldo_venta_idx')
+    .on(t.ventaId)
+    .where(sql`${t.ventaId} is not null`),
+  index('documentos_de_respaldo_traslado_idx')
+    .on(t.trasladoId)
+    .where(sql`${t.trasladoId} is not null`),
+  uniqueIndex('documentos_de_respaldo_archivo_unico')
+    .on(t.archivoId)
+    .where(sql`${t.archivoId} is not null`),
 ];

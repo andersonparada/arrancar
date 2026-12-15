@@ -3,6 +3,8 @@ import type { SolicitudDeSuperficie } from './ciclo.dto.js';
 /** Quién mira: dividir y ver divisiones es dinero, y exige `cultivos.costos.ver` (S-2). */
 export interface VistaDeDivisiones {
   verCostos: boolean;
+  /** Si tiene `cultivos.ciclos.editar`: sin él no se copia el presupuesto al dividir. */
+  puedeEditarCiclos: boolean;
 }
 
 /**
@@ -20,6 +22,8 @@ export interface SolicitudDeDivision {
   /** La del origen, corregida; nula la deja como estaba. */
   produccionEsperadaDelOrigen: string | null;
   observaciones: string | null;
+  /** Copiar al ciclo nuevo la parte proporcional del presupuesto de los meses que faltan. */
+  copiarPresupuesto: boolean;
 }
 
 export interface FiltrosDeDivisiones {
