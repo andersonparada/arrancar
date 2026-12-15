@@ -31,13 +31,10 @@ CREATE TABLE "planilla"."saldos_iniciales" (
 ALTER TABLE "planilla"."saldos_iniciales" ENABLE ROW LEVEL SECURITY;--> statement-breakpoint
 ALTER TABLE "planilla"."saldos_iniciales" ADD CONSTRAINT "saldos_iniciales_empresa_id_empresas_id_fk" FOREIGN KEY ("empresa_id") REFERENCES "core"."empresas"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "planilla"."saldos_iniciales" ADD CONSTRAINT "saldos_iniciales_trabajador_fk" FOREIGN KEY ("trabajador_id","empresa_id") REFERENCES "planilla"."trabajadores"("id","empresa_id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
-ALTER TABLE "planilla"."saldos_iniciales" ADD CONSTRAINT "saldos_iniciales_relacion_fk" FOREIGN KEY ("relacion_id","empresa_id","trabajador_id","localidad_id") REFERENCES "planilla"."relaciones_laborales"("id","empresa_id","trabajador_id","localidad_id") ON DELETE cascade ON UPDATE cascade;--> statement-breakpoint
-ALTER TABLE "planilla"."saldos_iniciales" ADD CONSTRAINT "saldos_iniciales_relacion_grupo_fk" FOREIGN KEY ("relacion_id","empresa_id","grupo_de_pago_id") REFERENCES "planilla"."relaciones_laborales"("id","empresa_id","grupo_de_pago_id") ON DELETE cascade ON UPDATE cascade;--> statement-breakpoint
+ALTER TABLE "planilla"."saldos_iniciales" ADD CONSTRAINT "saldos_iniciales_relacion_fk" FOREIGN KEY ("relacion_id","empresa_id") REFERENCES "planilla"."relaciones_laborales"("id","empresa_id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "planilla"."saldos_iniciales" ADD CONSTRAINT "saldos_iniciales_localidad_fk" FOREIGN KEY ("localidad_id","empresa_id") REFERENCES "empresas"."localidades"("id","empresa_id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "planilla"."saldos_iniciales" ADD CONSTRAINT "saldos_iniciales_grupo_fk" FOREIGN KEY ("grupo_de_pago_id","empresa_id") REFERENCES "planilla"."grupos_de_pago"("id","empresa_id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
 CREATE INDEX "saldos_iniciales_trabajador_idx" ON "planilla"."saldos_iniciales" USING btree ("trabajador_id");--> statement-breakpoint
-ALTER TABLE "planilla"."relaciones_laborales" ADD CONSTRAINT "relaciones_laborales_id_ubicacion_unico" UNIQUE("id","empresa_id","trabajador_id","localidad_id");--> statement-breakpoint
-ALTER TABLE "planilla"."relaciones_laborales" ADD CONSTRAINT "relaciones_laborales_id_grupo_unico" UNIQUE("id","empresa_id","grupo_de_pago_id");--> statement-breakpoint
 CREATE POLICY "aislamiento_por_empresa" ON "planilla"."saldos_iniciales" AS PERMISSIVE FOR ALL TO "arrancar_app" USING (empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid) WITH CHECK (empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid);--> statement-breakpoint
 CREATE POLICY "alcance_empresas_localidades" ON "planilla"."saldos_iniciales" AS RESTRICTIVE FOR ALL TO "arrancar_app" USING ('empresas.localidades' = any (string_to_array((select current_setting('app.alcance_total', true)), ','))
     or localidad_id in (
@@ -60,4 +57,13 @@ CREATE POLICY "alcance_planilla_grupos_de_pago" ON "planilla"."saldos_iniciales"
       select a.grupo_de_pago_id from planilla.accesos_a_grupos_de_pago a
       where a.empresa_id = (select nullif(current_setting('app.empresa_id', true), '')::uuid)
         and a.usuario_id = (select nullif(current_setting('app.usuario_id', true), '')::uuid)
-    ));
+    ));--> statement-breakpoint
+ALTER TABLE "planilla"."saldos_iniciales" DROP CONSTRAINT "saldos_iniciales_relacion_fk";
+--> statement-breakpoint
+ALTER TABLE "planilla"."relaciones_laborales" ADD CONSTRAINT "relaciones_laborales_id_ubicacion_unico" UNIQUE("id","empresa_id","trabajador_id","localidad_id");
+--> statement-breakpoint
+ALTER TABLE "planilla"."relaciones_laborales" ADD CONSTRAINT "relaciones_laborales_id_grupo_unico" UNIQUE("id","empresa_id","grupo_de_pago_id");
+--> statement-breakpoint
+ALTER TABLE "planilla"."saldos_iniciales" ADD CONSTRAINT "saldos_iniciales_relacion_grupo_fk" FOREIGN KEY ("relacion_id","empresa_id","grupo_de_pago_id") REFERENCES "planilla"."relaciones_laborales"("id","empresa_id","grupo_de_pago_id") ON DELETE cascade ON UPDATE cascade;
+--> statement-breakpoint
+ALTER TABLE "planilla"."saldos_iniciales" ADD CONSTRAINT "saldos_iniciales_relacion_fk" FOREIGN KEY ("relacion_id","empresa_id","trabajador_id","localidad_id") REFERENCES "planilla"."relaciones_laborales"("id","empresa_id","trabajador_id","localidad_id") ON DELETE cascade ON UPDATE cascade;

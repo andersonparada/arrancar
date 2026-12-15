@@ -3816,7 +3816,7 @@ Solo cliente; no cambia el servidor ni hay migraciones. Operación no lleva Exce
 
 ## 29. PL-13 programado, servidor (2026-12-14)
 
-*Al integrar (2026-12-15) las migraciones de PL-13 se renumeraron detrás de las de PL-9: `0027_saldos_iniciales` (las antiguas 0023 y 0024 en una sola, generada con el estado final de las tablas), `0028`, `0029` y `0030` (SQL idéntico).*
+*Al integrar (2026-12-15) las migraciones de PL-13 se renumeraron detrás de las de PL-9: `0027_saldos_iniciales` (el SQL de las antiguas 0023 y 0024, una tras otra en un solo archivo), `0028`, `0029` y `0030` (SQL idéntico).*
 
 Saldos iniciales de planilla (§5.22, §8, §23.5 y §23.7.5) y la respuesta de Planilla a la carga inicial de Empresas. Migración
 `0027_saldos_iniciales`. Todo lo de negocio sigue siendo el valor del diseño; este paso no agrega configuración.
