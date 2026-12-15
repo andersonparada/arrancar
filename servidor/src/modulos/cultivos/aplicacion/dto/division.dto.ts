@@ -39,6 +39,23 @@ export interface RenglonDeDivisionDto {
   monto: string;
 }
 
+/** Un costo tardío que movió costo de la división (CU-6e): cuándo, por qué hecho y cuánto, rubro por rubro. */
+export interface AjusteDeDivisionDto {
+  id: string;
+  fecha: string;
+  fechaDelHecho: string;
+  /** El origen del hecho: `asignacion`, `jornales`, `insumos`, `recalculo_de_insumos`… */
+  causa: string;
+  /**
+   * `a_variacion`: el ciclo nuevo ya estaba cerrado y la parte fue a variación de producción agrícola.
+   * `desde_variacion`: el origen estaba cerrado y el ciclo nuevo recibió su parte desde la variación.
+   */
+  tratamiento: 'al_ciclo' | 'a_variacion' | 'desde_variacion';
+  /** Con signo: positivo es más costo para el ciclo nuevo. */
+  monto: string;
+  renglones: RenglonDeDivisionDto[];
+}
+
 /** Una división tal como se ve en pantalla. El dinero va como texto. */
 export interface DivisionDto {
   id: string;
@@ -51,8 +68,12 @@ export interface DivisionDto {
   areaTrasladadaM2: string;
   areaDelOrigenM2: string;
   monto: string;
+  /** Cómo se trata el costo que llega tarde a esta división; se fijó al dividir. */
+  politicaDeCostoTardio: 'repartir' | 'al_origen';
   estado: 'vigente' | 'anulada';
   fechaDeAnulacion: string | null;
   motivoDeAnulacion: string | null;
   renglones: RenglonDeDivisionDto[];
+  /** De la más antigua a la más reciente. */
+  ajustes: AjusteDeDivisionDto[];
 }

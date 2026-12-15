@@ -1,4 +1,5 @@
-import type { DivisionDeCiclo, DivisionId } from '../../dominio/division-de-ciclo.js';
+import type { Operador } from '../../../core/compartido/aplicacion/operador.js';
+import type { DivisionDeCiclo, DivisionId, PoliticaDeCostoTardio } from '../../dominio/division-de-ciclo.js';
 import type { RebajaDePresupuesto } from '../../dominio/rebaja-de-presupuesto.js';
 import type { CostoDeRubro } from '../../dominio/traslado-de-costos.js';
 import type { DivisionDto, FiltrosDeDivisiones } from '../dto/division.dto.js';
@@ -7,6 +8,8 @@ import type { DivisionDto, FiltrosDeDivisiones } from '../dto/division.dto.js';
 export interface RepositorioDeDivisiones {
   /** La división con sus renglones y su fila bloqueada hasta el fin de la transacción. */
   buscarBloqueando(id: DivisionId): Promise<DivisionDeCiclo | null>;
+  /** Si el origen tiene otra división vigente más reciente que esta (se deshacen en orden inverso). */
+  hayPosterior(division: DivisionDeCiclo): Promise<boolean>;
   /** Guarda la división y sus renglones. */
   agregar(division: DivisionDeCiclo): Promise<void>;
   /** Guarda lo que la división le rebajó al presupuesto del origen. */
@@ -37,4 +40,9 @@ export interface CostosParaDividir {
    * aplicaciones o asignaciones.
    */
   tieneMovimientosPropios(cicloId: string, divisionId: string): Promise<boolean>;
+}
+
+/** La política con que se tratan los costos tardíos de las divisiones nuevas (`cultivos.divisiones.costo_anterior_a_la_division`). */
+export interface ConfiguracionDeDivisiones {
+  politicaDeCostoTardio(operador: Operador): Promise<PoliticaDeCostoTardio>;
 }

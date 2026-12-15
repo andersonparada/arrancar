@@ -5,6 +5,7 @@ import type { CostoDeRubro } from '../../dominio/traslado-de-costos.js';
 import { aplicaciones } from './aplicaciones.tablas.js';
 import { asignaciones } from './asignaciones.tablas.js';
 import { costosDelCiclo, ORIGENES_DE_CARGO } from './costos-del-ciclo.tablas.js';
+import { ajustesDeDivision, renglonesDeAjusteDeDivision } from './ajustes-de-division.tablas.js';
 import { renglonesDeDivision } from './divisiones-de-ciclo.tablas.js';
 import { labores } from './labores.tablas.js';
 
@@ -55,13 +56,18 @@ export class CostosParaDividirDrizzle implements CostosParaDividir {
       .select({ id: renglonesDeDivision.id })
       .from(renglonesDeDivision)
       .where(eq(renglonesDeDivision.divisionId, divisionId));
+    const deLosAjustes = bd
+      .select({ id: renglonesDeAjusteDeDivision.id })
+      .from(renglonesDeAjusteDeDivision)
+      .innerJoin(ajustesDeDivision, eq(renglonesDeAjusteDeDivision.ajusteId, ajustesDeDivision.id))
+      .where(eq(ajustesDeDivision.divisionId, divisionId));
     const [fila] = await bd
       .select({ id: costosDelCiclo.id })
       .from(costosDelCiclo)
       .where(
         and(
           eq(costosDelCiclo.cicloId, cicloId),
-          sql`not (${costosDelCiclo.origen} = 'traslado_entre_ciclos' and ${costosDelCiclo.origenId} in (${deLaDivision}))`,
+          sql`not (${costosDelCiclo.origen} = 'traslado_entre_ciclos' and (${costosDelCiclo.origenId} in (${deLaDivision}) or ${costosDelCiclo.origenId} in (${deLosAjustes})))`,
         ),
       )
       .limit(1);

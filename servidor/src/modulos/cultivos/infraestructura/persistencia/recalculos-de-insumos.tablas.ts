@@ -59,6 +59,8 @@ export const recalculosDeInsumos = esquemaCultivos.table('recalculos_de_insumos'
   }),
   ...reglas(t),
   unique('recalculos_de_insumos_evento_unico').on(t.movimientoId, t.eventoId),
+  // Destino de la llave de los ajustes de una división (CU-6e).
+  unique('recalculos_de_insumos_id_empresa_localidad_unico').on(t.id, t.empresaId, t.localidadId),
   index('recalculos_de_insumos_aplicacion_idx').on(t.aplicacionId),
   politicaPorEmpresa(),
   politicaPorAlcance(ALCANCE_DE_LOCALIDADES, 'localidad_id'),

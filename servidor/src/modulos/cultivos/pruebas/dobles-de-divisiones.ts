@@ -24,9 +24,11 @@ function aDto(division: DivisionDeCiclo): DivisionDto {
     areaTrasladadaM2: centesimasATexto(p.areaTrasladadaCentesimas),
     areaDelOrigenM2: centesimasATexto(p.areaDelOrigenCentesimas),
     monto: deCentavos(p.montoCentavos),
+    politicaDeCostoTardio: p.politicaDeCostoTardio,
     estado: p.estado,
     fechaDeAnulacion: p.anulacion?.fecha ?? null,
     motivoDeAnulacion: p.anulacion?.motivo ?? null,
+    ajustes: [],
     renglones: p.renglones.map((r) => ({
       rubroId: r.rubroId,
       rubroNombre: 'Rubro',
@@ -38,6 +40,7 @@ function aDto(division: DivisionDeCiclo): DivisionDto {
 /** Divisiones en memoria: el repositorio y las consultas de una sola vez. */
 export class DivisionesEnMemoria implements RepositorioDeDivisiones, ConsultasDeDivisiones {
   readonly guardadas: DivisionDeCiclo[] = [];
+  posterior = false;
   readonly rebajas = new Map<string, RebajaDePresupuesto[]>();
 
   async buscarBloqueando(id: DivisionId): Promise<DivisionDeCiclo | null> {
@@ -46,6 +49,10 @@ export class DivisionesEnMemoria implements RepositorioDeDivisiones, ConsultasDe
 
   async agregar(division: DivisionDeCiclo): Promise<void> {
     this.guardadas.push(division);
+  }
+
+  async hayPosterior(): Promise<boolean> {
+    return this.posterior;
   }
 
   async agregarRebajas(division: DivisionDeCiclo, rebajas: readonly RebajaDePresupuesto[]): Promise<void> {
