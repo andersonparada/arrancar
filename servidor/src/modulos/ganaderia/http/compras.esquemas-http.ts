@@ -71,9 +71,16 @@ export const esquemaFiltroDeCompras = z.object({
   hasta: fechaObligatoria().optional(),
 });
 
+export const esquemaFiltroDeLineasDelLibro = z.object({
+  proveedorId: z.uuid().optional(),
+  desde: fechaObligatoria().optional(),
+  hasta: fechaObligatoria().optional(),
+});
+
 export type CompraSolicitada = z.infer<typeof esquemaCompra>;
 export type LineasDeCompraSolicitadas = z.infer<typeof esquemaLineasDeCompra>;
 export type AnulacionSolicitada = z.infer<typeof esquemaAnulacion>;
 export type ParamsCompra = z.infer<typeof esquemaParamsCompra>;
 export type ParamsLineaDeCompra = z.infer<typeof esquemaParamsLineaDeCompra>;
 export type FiltroDeComprasSolicitado = z.infer<typeof esquemaFiltroDeCompras>;
+export type FiltroDeLineasDelLibroSolicitado = z.infer<typeof esquemaFiltroDeLineasDelLibro>;

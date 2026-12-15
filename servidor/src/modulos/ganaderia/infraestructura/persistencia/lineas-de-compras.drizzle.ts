@@ -1,9 +1,13 @@
-import { and, eq, inArray, sql } from 'drizzle-orm';
+import { and, desc, eq, gte, inArray, lte, notExists, sql } from 'drizzle-orm';
 import { deLaTransaccion } from '../../../core/base-datos/columnas.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import { documentos } from '../../../libro-de-compras/infraestructura/persistencia/documentos.tablas.js';
 import { lineasDeDocumento } from '../../../libro-de-compras/infraestructura/persistencia/lineas-de-documento.tablas.js';
-import type { LineaDelLibroSolicitada } from '../../aplicacion/dto/compra.dto.js';
+import type {
+  FiltroDeLineasDelLibro,
+  LineaDelLibroParaLigarDto,
+  LineaDelLibroSolicitada,
+} from '../../aplicacion/dto/compra.dto.js';
 import type {
   CompraLigadaAlDocumento,
   ComprasLigadasAlLibro,
@@ -65,6 +69,44 @@ export class LineasDeComprasDrizzle implements LineasDeCompras {
   async quitarTodas(compraId: string): Promise<void> {
     await transaccionEnCurso().delete(lineasDeCompras).where(eq(lineasDeCompras.compraId, compraId));
   }
+
+  async disponibles(filtro: FiltroDeLineasDelLibro): Promise<LineaDelLibroParaLigarDto[]> {
+    return transaccionEnCurso()
+      .select(COLUMNAS_PARA_LIGAR)
+      .from(lineasDeDocumento)
+      .innerJoin(documentos, eq(documentos.id, lineasDeDocumento.documentoId))
+      .where(condicionDeDisponibles(filtro))
+      .orderBy(desc(documentos.fechaEmision), lineasDeDocumento.numero)
+      .limit(100);
+  }
+}
+
+const COLUMNAS_PARA_LIGAR = {
+  lineaDeDocumentoId: lineasDeDocumento.id,
+  documentoDeCompraId: documentos.id,
+  numeroDeLinea: lineasDeDocumento.numero,
+  descripcion: lineasDeDocumento.descripcion,
+  total: lineasDeDocumento.total,
+  proveedorId: documentos.proveedorId,
+  proveedor: documentos.nombreEmisor,
+  serie: documentos.serie,
+  numeroDelDocumento: documentos.numero,
+  fechaDeEmision: documentos.fechaEmision,
+};
+
+/** Documento vigente, línea sin compra y los filtros que el operador puso. */
+function condicionDeDisponibles({ proveedorId, desde, hasta }: FiltroDeLineasDelLibro) {
+  const sinCompra = transaccionEnCurso()
+    .select({ uno: sql`1` })
+    .from(lineasDeCompras)
+    .where(eq(lineasDeCompras.lineaDeDocumentoId, lineasDeDocumento.id));
+  return and(
+    eq(documentos.estado, 'vigente'),
+    notExists(sinCompra),
+    proveedorId ? eq(documentos.proveedorId, proveedorId) : undefined,
+    desde ? gte(documentos.fechaEmision, desde) : undefined,
+    hasta ? lte(documentos.fechaEmision, hasta) : undefined,
+  );
 }
 
 /** Pregunta por la función `security definer`: quien anula el documento del libro puede no tener la finca de la compra. */

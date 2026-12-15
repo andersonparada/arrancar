@@ -268,4 +268,30 @@ describe('compra de ganado ligada al Libro de compras', () => {
 
     expect(rechazo.cuerpo.error.codigo).toBe('documento_de_compra_anulado');
   });
+
+  it('ofrece para ligar solo las líneas vigentes y libres del proveedor, y pide el permiso de editar compras', async () => {
+    const libre = await documentoDeCompra();
+    const ligada = await documentoDeCompra();
+    const anulada = await documentoDeCompra();
+    await compraDeGanado([{ lineaDeDocumentoId: ligada.lineaId, documentoDeCompraId: ligada.documentoId }]);
+    await cuenta.propietario.post(`${RUTA_DOCUMENTOS}/${anulada.documentoId}/anular`, {
+      causa: 'error_de_captura',
+      motivo: 'Prueba',
+    });
+
+    const ofrecidas = await cuenta.propietario.get(`${COMPRAS}/lineas-del-libro?proveedorId=${proveedorId}`);
+    const otroProveedor = await cuenta.propietario.get(
+      `${COMPRAS}/lineas-del-libro?proveedorId=${crypto.randomUUID()}`,
+    );
+    const sinPermiso = await contable.get(`${COMPRAS}/lineas-del-libro`);
+
+    const ids = (ofrecidas.cuerpo as { lineaDeDocumentoId: string }[]).map((linea) => linea.lineaDeDocumentoId);
+    expect(ofrecidas.estado).toBe(200);
+    expect(ids).toContain(libre.lineaId);
+    expect(ids).not.toContain(ligada.lineaId);
+    expect(ids).not.toContain(anulada.lineaId);
+    expect(ofrecidas.cuerpo[0]).toMatchObject({ proveedor: 'Veterinaria El Quiroa', total: expect.any(String) });
+    expect(otroProveedor.cuerpo).toEqual([]);
+    expect(sinPermiso.estado).toBe(403);
+  });
 });

@@ -5,6 +5,7 @@ import {
   esquemaAnulacion,
   esquemaCompra,
   esquemaFiltroDeCompras,
+  esquemaFiltroDeLineasDelLibro,
   esquemaLineasDeCompra,
   esquemaParamsCompra,
   esquemaParamsLineaDeCompra,
@@ -25,6 +26,12 @@ function rutasDeLecturaYAlta(app: App, controlador: ComprasControlador): void {
     schema: { tags: etiquetas, querystring: esquemaFiltroDeCompras },
     preHandler: ver,
     handler: controlador.listar,
+  });
+  // Va antes de `/:compraId`: es una ruta fija y no un id.
+  app.get(`${RUTA}/lineas-del-libro`, {
+    schema: { tags: etiquetas, querystring: esquemaFiltroDeLineasDelLibro },
+    preHandler: proteger({ permiso: 'ganaderia.compras.editar' }),
+    handler: controlador.lineasDelLibro,
   });
   app.get(`${RUTA}/:compraId`, { schema: conId, preHandler: ver, handler: controlador.obtener });
   app.post(RUTA, {
