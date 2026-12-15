@@ -66,7 +66,8 @@ export const VENTANAS_GANADERIA = {
   },
   pendientes: {
     titulo: 'Pendientes',
-    descripcion: 'Lo que toca hacer en el hato: palpar, secar, destetar, aretear y los próximos partos.',
+    descripcion:
+      'Lo que toca hacer en el hato: palpar, secar, destetar, aretear, los próximos partos y los animales en retiro.',
   },
   mangaDeSanidad: {
     titulo: 'Manga de sanidad',

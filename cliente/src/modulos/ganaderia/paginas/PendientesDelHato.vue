@@ -91,6 +91,14 @@ const ventana = VENTANAS_GANADERIA.pendientes;
       </SeccionDePendientes>
     </template>
 
+    <SeccionDePendientes
+      v-if="sesion.puede('ganaderia.sanidad.ver')"
+      titulo="En retiro"
+      ayuda="Animales cuya leche no se entrega y cuya carne no se vende ni se consume todavía; primero los que antes salen."
+      :filas="p.enRetiro.value"
+      vacio="Ningún animal está en retiro."
+    />
+
     <VentanasDeReproduccion :ventanas="p.ventanas" />
     <VentanaDeArete
       v-model="arete.edicion"

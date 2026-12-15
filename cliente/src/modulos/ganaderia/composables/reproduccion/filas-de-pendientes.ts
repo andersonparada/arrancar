@@ -1,4 +1,5 @@
 import { formatearFecha } from '@/modulos/core/utilidades/formato';
+import type { AnimalEnRetiro } from '../../servicios/aplicaciones.api';
 import type { Animal } from '../../servicios/animales.api';
 import type { HembraPendiente } from '../../servicios/reproduccion.api';
 import { textoDeDias } from './textos-de-reproduccion';
@@ -97,4 +98,23 @@ export function filasPorDestetar(crias: HembraPendiente[]): FilaDePendiente[] {
     rotulo: rotuloDeCria(cria),
     detalle: `Tocaba destetar el ${formatearFecha(cria.fechaIndicada)} (${textoDeDias(cria.diasDeAtraso)})`,
   }));
+}
+
+const fechaDeSalida = (animal: AnimalEnRetiro): string =>
+  [animal.retiroDeCarneHasta, animal.retiroDeLecheHasta].filter(Boolean).sort()[0] ?? '9999-12-31';
+
+/** Los animales en retiro, primero los que antes salen; el detalle dice qué no se vende o no se entrega y hasta cuándo. */
+export function filasEnRetiro(animales: AnimalEnRetiro[]): FilaDePendiente[] {
+  return [...animales]
+    .sort((a, b) => fechaDeSalida(a).localeCompare(fechaDeSalida(b)))
+    .map((animal) => ({
+      animalId: animal.animalId,
+      rotulo: animal.arete ?? 'Sin arete',
+      detalle: [
+        animal.retiroDeCarneHasta ? `Carne: no vender hasta el ${formatearFecha(animal.retiroDeCarneHasta)}` : null,
+        animal.retiroDeLecheHasta ? `Leche: no entregar hasta el ${formatearFecha(animal.retiroDeLecheHasta)}` : null,
+      ]
+        .filter(Boolean)
+        .join(' · '),
+    }));
 }
