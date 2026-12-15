@@ -211,6 +211,41 @@
       "when": 1797347405621,
       "tag": "0029_cu6e_desde_variacion_en_cadena",
       "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1797351479907,
+      "tag": "0030_cu7_cosechas_y_perdidas",
+      "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1797351484637,
+      "tag": "0031_cu7_auditoria_permanente",
+      "breakpoints": true
+    },
+    {
+      "idx": 32,
+      "version": "7",
+      "when": 1797351486036,
+      "tag": "0032_cu7_carencia_del_ciclo",
+      "breakpoints": true
+    },
+    {
+      "idx": 33,
+      "version": "7",
+      "when": 1797351487419,
+      "tag": "0033_cu7_funciones_de_cosechas",
+      "breakpoints": true
+    },
+    {
+      "idx": 34,
+      "version": "7",
+      "when": 1797351488908,
+      "tag": "0034_cu7_cosechado_para_la_renta",
+      "breakpoints": true
     }
   ]
 }

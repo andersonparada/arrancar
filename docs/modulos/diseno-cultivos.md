@@ -2811,7 +2811,7 @@ Por qué: acepta la recomendación del especialista. Sigue el antecedente del pr
 
 ### CU-7 hecho (2026-12-14, servidor)
 
-Migraciones reales `0029_cu7_cosechas_y_perdidas`, `0030_cu7_auditoria_permanente`, `0031_cu7_carencia_del_ciclo` y `0032_cu7_funciones_de_cosechas` (las `0006` del plan eran un número viejo; detrás de las de CU-6e, `0024` a `0028`). Nuevo: `cosechas` y `renglones_de_cosecha`, `perdidas` y `perdidas_de_parcelas`; permisos `cultivos.cosechas.ver/crear/anular` y `cultivos.perdidas.ver/crear/anular`; rutas `/cultivos/cosechas` y `/cultivos/perdidas`; cuatro eventos (`cosecha_registrada/anulada`, `perdida_registrada/anulada`).
+Migraciones reales `0030_cu7_cosechas_y_perdidas`, `0031_cu7_auditoria_permanente`, `0032_cu7_carencia_del_ciclo` y `0033_cu7_funciones_de_cosechas` (las `0006` del plan eran un número viejo; detrás de las de CU-6e, `0024` a `0029`). Nuevo: `cosechas` y `renglones_de_cosecha`, `perdidas` y `perdidas_de_parcelas`; permisos `cultivos.cosechas.ver/crear/anular` y `cultivos.perdidas.ver/crear/anular`; rutas `/cultivos/cosechas` y `/cultivos/perdidas`; cuatro eventos (`cosecha_registrada/anulada`, `perdida_registrada/anulada`).
 
 Decisiones del programador:
 
@@ -2829,7 +2829,7 @@ Pendiente:
 - CU-7c (pantallas), CU-AR (acta de la pérdida: `archivo_id` y `archivo_sha256` llegan en su migración), CU-8 (`ajustar_costo_de_origen` y cierre).
 - `GET /cultivos/campo` sin hacer.
 
-Segunda corrección de la revisión de Opus (2026-12-15), renta en porcentaje con cosechas (migración `0033_cu7_cosechado_para_la_renta`, función `cultivos.cosechado_del_articulo`, sin el alcance de bodegas):
+Segunda corrección de la revisión de Opus (2026-12-15), renta en porcentaje con cosechas (migración `0034_cu7_cosechado_para_la_renta`, función `cultivos.cosechado_del_articulo`, sin el alcance de bodegas):
 
 - **Tope duro**: con cosecha vigente en el ciclo, la renta en porcentaje no pasa del % del contrato × lo cosechado del artículo de la renta (principal, coproductos y subproductos, en la unidad base) en las parcelas del contrato, contando lo ya devengado; si pasa, `renta_excede_la_cosecha` (422). Sin cosecha sigue el aviso contra la producción esperada (`renta_sobre_lo_esperado`), que con cosecha ya no sale.
 - Como las cosechas no llevan parcela, «en las parcelas del contrato» es la parte del área sembrada del ciclo que ocupan esas parcelas (`cosechadoEnLasParcelasDelContrato`). La cantidad de la renta se compara en la unidad base del artículo, igual que el resto de las reglas de renta.
