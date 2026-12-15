@@ -61,7 +61,7 @@ Actualizado: **2026-11-23** (noche). El usuario pidió seguir mañana. Si otra s
   CT-P18), Bancos aprobaciones y tarjeta (§16) y Parcelas (PA-1 a PA-19).
 
 **2026-12-15 — flujo `wf_907cba8d-845` terminó.** Resultado en `herramientas/tanda-2026-12-15.json`.
-- **Aprobados y en integración** (`aab8c7c1`; suite s38 corriendo): CU-6e, GAN-9c, GAN-12, PL-9, PL-9c y PL-13. GAN-12 traía la
+- **Aprobados y en main** (`292e0a7a`; suite s38 en verde: 23 archivos del servidor fallaron por carga y pasaron solos, 170 pruebas): CU-6e, GAN-9c, GAN-12, PL-9, PL-9c y PL-13. GAN-12 traía la
   base como commit simple (sin merge): en lo de Cultivos se tomó lo de integración. PL-13 renumerada a `planilla/0027-0030`
   (la `0027` lleva el SQL de sus antiguas 0023 y 0024 seguidas: drizzle las generaba juntas en un orden inválido).
 - **Flujo `wf_6a845f71-baa`** (guion `workflows/scripts/arrancar-tanda-2026-12-15.js`; hallazgos en
