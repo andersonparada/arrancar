@@ -5,7 +5,7 @@ import { PeriodoCerradoEnGanaderia } from '../../../dominio/errores-de-cierre.js
 import { ConteoCerrado, ConteoInvalido } from '../../../dominio/errores-de-conteos.js';
 import { FechaFutura } from '../../../dominio/fecha-no-futura.js';
 import { EspecieNoHabilitada } from '../../../dominio/habilitacion-de-especies.js';
-import { Jornada } from '../../../dominio/jornada.js';
+import { Jornada, JornadaCerrada } from '../../../dominio/jornada.js';
 import {
   POTRERO,
   POTRERO_AJENO,
@@ -56,6 +56,20 @@ describe('abrir un conteo', () => {
     await expect(e.abrir.ejecutar(operador, apertura({ jornadaId: Identificador.nuevo().valor }))).rejects.toThrow(
       RecursoNoEncontrado,
     );
+  });
+
+  it('rechaza una jornada de conteo ya cerrada', async () => {
+    const cerrada = Jornada.abrir(Identificador.desde(operador.empresaId), {
+      fecha: '2026-12-10',
+      localidadId: 'finca',
+      loteId: null,
+      actividad: 'conteo',
+      responsable: 'Pedro',
+      observaciones: null,
+    });
+    cerrada.cerrar();
+    e.jornadas.poner(cerrada);
+    await expect(e.abrir.ejecutar(operador, apertura({ jornadaId: cerrada.id.valor }))).rejects.toThrow(JornadaCerrada);
   });
 });
 

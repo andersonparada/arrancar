@@ -206,6 +206,25 @@ describe('anular, jornadas y animales vistos', () => {
     expect((await cuenta.propietario.get(`/api/ganaderia/jornadas/${buena}`)).estado).toBe(200);
   });
 
+  it('no abre un conteo en una jornada cerrada', async () => {
+    const jornada = await cuenta.propietario.post('/api/ganaderia/jornadas', {
+      fecha: '2026-12-10',
+      localidadId: finca,
+      loteId: null,
+      actividad: 'conteo',
+      responsable: 'Pedro',
+    });
+    const id = jornada.cuerpo.id as string;
+    await cuenta.propietario.post(`/api/ganaderia/jornadas/${id}/cierre`, {});
+    const respuesta = await cuenta.propietario.post(RUTA, {
+      localidadId: finca,
+      fecha: '2026-12-10',
+      responsable: 'Pedro',
+      jornadaId: id,
+    });
+    expect(respuesta.cuerpo.error.codigo).toBe('jornada_cerrada');
+  });
+
   it('un animal visto en un conteo ya tiene historia: no se elimina', async () => {
     const animalId = await nuevoAnimal();
     const id = await abrir({ fecha: '2026-12-08' });
