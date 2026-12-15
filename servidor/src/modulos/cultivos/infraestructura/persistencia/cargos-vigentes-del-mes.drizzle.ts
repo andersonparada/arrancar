@@ -2,6 +2,7 @@ import { sql } from 'drizzle-orm';
 import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type { CargosVigentesDelMes } from '../../aplicacion/puertos/reapertura-de-activos-fijos.js';
+import { bloquearCargosDelMes } from './candado-de-cargos-del-mes.js';
 import type { CargoVigenteDelMes } from '../../dominio/reglas-de-reapertura.js';
 
 type Fila = {
@@ -20,6 +21,10 @@ type Fila = {
 
 /** Lee los cargos con `cultivos.cargos_vigentes_del_mes` (`security definer`, acotada a la empresa de la transacción). */
 export class CargosVigentesDelMesDrizzle implements CargosVigentesDelMes {
+  async bloquearMes(mes: string): Promise<void> {
+    await bloquearCargosDelMes({ mes, modo: 'exclusivo' });
+  }
+
   async delMes(mes: string): Promise<CargoVigenteDelMes[]> {
     const { rows } = await transaccionEnCurso().execute<Fila>(
       sql`select cargo_id, activo_codigo, activo_descripcion, localidad_id, localidad_nombre, ciclo_id, ciclo_codigo,

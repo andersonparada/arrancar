@@ -43,6 +43,7 @@ function aDto(cargo: CargoDeDepreciacion): CargoDto {
 export class CargosEnMemoria implements RepositorioDeCargos, ConsultasDeCargos {
   readonly guardados: CargoDeDepreciacion[] = [];
   readonly bloqueados: string[] = [];
+  readonly mesesBloqueados: string[] = [];
 
   async buscarBloqueando(id: CargoId): Promise<CargoDeDepreciacion | null> {
     return this.guardados.find((cargo) => cargo.id.valor === id.valor) ?? null;
@@ -53,6 +54,10 @@ export class CargosEnMemoria implements RepositorioDeCargos, ConsultasDeCargos {
   }
 
   async guardarAnulacion(): Promise<void> {}
+
+  async bloquearMes(mes: string): Promise<void> {
+    this.mesesBloqueados.push(mes);
+  }
 
   async bloquearActivo(activoFijoId: string): Promise<void> {
     this.bloqueados.push(activoFijoId);

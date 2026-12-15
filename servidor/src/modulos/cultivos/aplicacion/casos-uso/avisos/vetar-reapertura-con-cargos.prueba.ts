@@ -42,10 +42,14 @@ interface Escenario {
 }
 
 function armar({ cargos, modo = 'bloquear', permisos = [], invisibles = [] }: Escenario) {
+  const bloqueados: string[] = [];
   const anulados: Array<{ cargoId: string; motivo: string }> = [];
   const caso = new VetarReaperturaConCargos({
     unidadDeTrabajo: new UnidadDeTrabajoEnMemoria(),
-    cargos: { delMes: async () => cargos },
+    cargos: {
+      bloquearMes: async (mes) => void bloqueados.push(mes),
+      delMes: async () => cargos,
+    },
     modo: { paraEmpresa: async () => modo },
     permisos: { tiene: async (_operador, permiso) => permisos.includes(permiso) },
     anulador: {
@@ -53,7 +57,7 @@ function armar({ cargos, modo = 'bloquear', permisos = [], invisibles = [] }: Es
       visibles: async (ids) => new Set(ids.filter((id) => !invisibles.includes(id))),
     },
   });
-  return { caso, anulados };
+  return { caso, anulados, bloqueados };
 }
 
 const ANULAR = 'cultivos.cargos-por-depreciacion.anular';
@@ -64,6 +68,14 @@ describe('reabrir un mes de Activos fijos con cargos de Cultivos', () => {
 
     await expect(caso.ejecutar(operador, [reapertura])).resolves.toBeUndefined();
     expect(anulados).toEqual([]);
+  });
+
+  it('toma el candado exclusivo del mes antes de leer los cargos', async () => {
+    const { caso, bloqueados } = armar({ cargos: [] });
+
+    await caso.ejecutar(operador, [reapertura]);
+
+    expect(bloqueados).toEqual(['2026-10-01']);
   });
 
   it('ignora los demás eventos', async () => {

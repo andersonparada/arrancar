@@ -6,6 +6,8 @@ import type { CargoVigenteDelMes, ModoAlReabrir } from '../../dominio/reglas-de-
  * no ver la localidad ni el ciclo (S-1). Devuelve solo lo que pide el mensaje.
  */
 export interface CargosVigentesDelMes {
+  /** Candado exclusivo de los cargos del mes: una carga que ya leyó el mes cerrado termina antes de que se lean. */
+  bloquearMes(mes: string): Promise<void>;
   delMes(mes: string): Promise<CargoVigenteDelMes[]>;
 }
 

@@ -53,6 +53,7 @@ export class VetarReaperturaConCargos {
 
   private async revisar(operador: Operador, reapertura: Reapertura): Promise<void> {
     const mes = `${reapertura.periodo.slice(0, 7)}-01`;
+    await this.dependencias.cargos.bloquearMes(mes);
     const cargos = await this.dependencias.cargos.delMes(mes);
     if (cargos.length === 0) return;
     const impedimentos = impedimentosParaAnular(cargos);

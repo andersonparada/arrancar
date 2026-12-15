@@ -2,7 +2,8 @@ import { and, eq, isNull, sql, sum } from 'drizzle-orm';
 import { deLaTransaccion } from '../../../core/base-datos/columnas.js';
 import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
-import type { RepositorioDeCargos } from '../../aplicacion/puertos/cargos-de-depreciacion.js';
+import { bloquearCargosDelMes } from './candado-de-cargos-del-mes.js';
+import type { ModoDeCandadoDelMes, RepositorioDeCargos } from '../../aplicacion/puertos/cargos-de-depreciacion.js';
 import type { CargoDeDepreciacion, CargoId } from '../../dominio/cargo-de-depreciacion.js';
 import { mapeadorDeCargo } from './cargo.mapeador.js';
 import { cargosPorDepreciacion as cargos } from './cargos-por-depreciacion.tablas.js';
@@ -31,6 +32,10 @@ export class RepositorioDeCargosDrizzle implements RepositorioDeCargos {
         anuladoPor: sql`${deLaTransaccion.usuario()}`,
       })
       .where(eq(cargos.id, id.valor));
+  }
+
+  async bloquearMes(mes: string, modo: ModoDeCandadoDelMes): Promise<void> {
+    await bloquearCargosDelMes({ mes, modo });
   }
 
   async bloquearActivo(activoFijoId: string): Promise<void> {
