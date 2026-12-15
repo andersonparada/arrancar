@@ -7,6 +7,7 @@ import { ObtenerVenta } from '../aplicacion/casos-uso/ventas/obtener-venta.js';
 import { RegistrarVenta } from '../aplicacion/casos-uso/ventas/registrar-venta.js';
 import { VentasControlador } from '../http/ventas.controlador.js';
 import { rutasVentas } from '../http/ventas.rutas.js';
+import { AvisosDeVentaEnMediador } from '../infraestructura/avisos-de-venta-en-mediador.js';
 import { ControlesEnConfiguracion } from '../infraestructura/controles-en-configuracion.js';
 import { AutorizacionesDeCajaDrizzle } from '../infraestructura/persistencia/autorizaciones-de-caja.drizzle.js';
 import { ConsultasDeVentasDrizzle } from '../infraestructura/persistencia/consultas-de-ventas.drizzle.js';
@@ -41,6 +42,7 @@ function dependenciasDeVentas(): DependenciasDeVentas {
     autorizaciones: new AutorizacionesDeCajaDrizzle(),
     autorizantes: new ConsultasDeAutorizantesDrizzle(),
     accesos: new ConsultasDeAccesosACajasDrizzle(),
+    avisos: new AvisosDeVentaEnMediador(),
   };
 }
 
