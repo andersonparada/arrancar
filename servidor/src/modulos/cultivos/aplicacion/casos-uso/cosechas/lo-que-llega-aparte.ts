@@ -24,11 +24,19 @@ export function exigirLoQueLlegaAparte({ productos, parametros }: Contexto): voi
   if (clases.coproductos === 0 && parametros.subproductoAparte === 'rechazar') throw new SubproductoSoloRechazado();
 }
 
-/** Con `sin_valor`, el subproducto solo entra a costo cero: su precio se toma como cero al repartir. */
-export function sinValorSiCorresponde({ productos, parametros }: Contexto): ProductoParaRepartir[] {
+/**
+ * Con `sin_valor`, el subproducto solo entra a costo cero (su precio se toma como cero al repartir) si es de poca importancia
+ * (decisión 9 del 2026-12-14). Si pasa del umbral entra a su valor neto con tope en el saldo, como `valor_neto_con_tope`:
+ * a costo cero dejaría el principal sobrevaluado.
+ */
+export function sinValorSiCorresponde({
+  productos,
+  parametros,
+  importante,
+}: Contexto & { importante: boolean }): ProductoParaRepartir[] {
   const clases = clasesDeRenglones(productos);
   const soloSubproductos = clases.principales === 0 && clases.coproductos === 0;
-  if (!soloSubproductos || parametros.subproductoAparte !== 'sin_valor') return productos;
+  if (!soloSubproductos || parametros.subproductoAparte !== 'sin_valor' || importante) return productos;
   return productos.map((producto) => ({ ...producto, precioMicro: 0n }));
 }
 

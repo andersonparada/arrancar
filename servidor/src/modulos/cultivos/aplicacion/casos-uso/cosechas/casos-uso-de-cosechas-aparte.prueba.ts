@@ -130,14 +130,36 @@ describe('cosecha de un subproducto aparte (el rastrojo)', () => {
     expect(cosecha.avisos.map((aviso) => aviso.codigo)).toContain('subproducto_sin_saldo');
   });
 
-  it('con sin_valor entra a costo cero pero entra a la bodega', async () => {
+  it('con sin_valor y de poca importancia entra a costo cero pero entra a la bodega', async () => {
     configuracion.parametros = { ...configuracion.parametros, subproductoAparte: 'sin_valor' };
+    costos.valor = { totalCentavos: 1_000_000, subproductosCentavos: 0 };
 
     const cosecha = await registrar({ renglones: [producto(OTRO, { cantidad: '50' })] });
 
     expect(cosecha.costoTotal).toBe('0.00');
     expect(cosecha.renglones[0]!.cantidad).toBe('50.0000');
     expect(auxiliar.filas).toEqual([]);
+  });
+
+  it('con sin_valor pero importante entra a su valor neto con tope y avisa, no a costo cero', async () => {
+    configuracion.parametros = { ...configuracion.parametros, subproductoAparte: 'sin_valor' };
+    costos.valor = { totalCentavos: 10_000, subproductosCentavos: 0 };
+
+    const cosecha = await registrar({ renglones: [producto(OTRO, { cantidad: '50' })] });
+
+    expect(cosecha.costoTotal).toBe('450.00');
+    expect(auxiliar.filas).toEqual([expect.objectContaining({ origen: 'cosecha', montoCentavos: -45_000 })]);
+    expect(cosecha.avisos.map((aviso) => aviso.codigo)).toContain('subproducto_importante');
+  });
+
+  it('con sin_valor e importante, el tope del saldo sigue cuidando el costo', async () => {
+    configuracion.parametros = { ...configuracion.parametros, subproductoAparte: 'sin_valor' };
+    costos.valor = { totalCentavos: 10_000, subproductosCentavos: 0 };
+    costos.costos = { ...costos.costos, saldoCentavos: 10_000 };
+
+    const cosecha = await registrar({ renglones: [producto(OTRO, { cantidad: '50' })] });
+
+    expect(cosecha.costoTotal).toBe('100.00');
   });
 
   it('con rechazar no se acepta solo', async () => {

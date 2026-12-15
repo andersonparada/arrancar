@@ -29,7 +29,7 @@ export function validarProduccionesEsperadas(
   for (const produccion of producciones) {
     if (!coproductosDelCiclo.has(produccion.articuloId))
       throw new ProduccionEsperadaInvalida(
-        'Solo se anota la producción esperada de los coproductos del cultivo: la del principal va en el ciclo.',
+        'Solo se anota la producción esperada de los coproductos que no cuentan en la producción: la del principal y la de sus calidades va en el ciclo.',
       );
     if (vistos.has(produccion.articuloId))
       throw new ProduccionEsperadaInvalida('Un coproducto no puede repetirse en la producción esperada del ciclo.');

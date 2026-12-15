@@ -24,3 +24,22 @@ export class ProduccionesEsperadasEnMemoria
     }));
   }
 }
+
+/** Producciones esperadas en memoria, separadas por ciclo (las divisiones reparten entre dos ciclos). */
+export class ProduccionesEsperadasPorCiclo
+  implements RepositorioDeProduccionesEsperadas, ConsultasDeProduccionesEsperadas
+{
+  readonly porCiclo = new Map<string, DatosDeProduccionEsperada[]>();
+
+  async reemplazar(ciclo: { id: string }, producciones: readonly DatosDeProduccionEsperada[]): Promise<void> {
+    this.porCiclo.set(ciclo.id, [...producciones]);
+  }
+
+  async listar(cicloId: string): Promise<ProduccionEsperadaDto[]> {
+    return (this.porCiclo.get(cicloId) ?? []).map((produccion, indice) => ({
+      ...produccion,
+      id: String(indice),
+      articuloNombre: `Artículo ${produccion.articuloId}`,
+    }));
+  }
+}

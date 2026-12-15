@@ -36,7 +36,9 @@ export class GuardarProduccionesEsperadas {
       const delCultivo = await referencias.productosDelCultivo(cultivoId);
       const coproductos = delCultivo.filter(
         (producto) =>
-          producto.papel === 'coproducto' && (producto.destinoId === null || producto.destinoId === destinoId),
+          producto.papel === 'coproducto' &&
+          !producto.cuentaEnProduccion &&
+          (producto.destinoId === null || producto.destinoId === destinoId),
       );
       const validas = validarProduccionesEsperadas(
         solicitud.producciones,

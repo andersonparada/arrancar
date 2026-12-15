@@ -118,8 +118,9 @@ describe('RegistrarCosecha', () => {
       renglones: [producto(MAIZ, { cantidad: '10' }), producto(OTRO, { cantidad: '10' })],
     });
 
-    expect(cosecha.costoTotal).toBe('204.55');
-    expect(cosecha.renglones.map((renglon) => renglon.costo)).toEqual(['136.36', '68.19']);
+    // Las calidades suman kilos con el principal: 1 500.00 entre 100 kg por 20 kg, a 2/3 y 1/3 por valor relativo.
+    expect(cosecha.costoTotal).toBe('300.00');
+    expect(cosecha.renglones.map((renglon) => renglon.costo)).toEqual(['200.00', '100.00']);
   });
 
   it('el subproducto entra a su valor neto y rebaja el costo, con aviso si es importante', async () => {

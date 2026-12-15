@@ -260,6 +260,13 @@
       "when": 1797351639373,
       "tag": "0036_cu7e_cosechado_de_coproductos",
       "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1797354963153,
+      "tag": "0037_cu7_calidades_en_la_produccion",
+      "breakpoints": true
     }
   ]
 }

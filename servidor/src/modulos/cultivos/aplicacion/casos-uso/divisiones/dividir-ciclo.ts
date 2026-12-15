@@ -14,6 +14,7 @@ import { cicloExistente, pedidoDeAreaDe } from '../ciclos/dependencias-de-ciclos
 import type { DependenciasDeDivisiones } from './dependencias-de-divisiones.js';
 import { trasladarEnElAuxiliar } from './filas-de-traslado.js';
 import { exigirDivisible, planearDivision, type PlanDeDivision } from './planear-division.js';
+import { repartirProduccionesEsperadasDeLaDivision } from './repartir-producciones-esperadas.js';
 
 /** El renglón como estaba, para la auditoría de la división. */
 function resumenDeRenglon(renglon: RenglonDePresupuesto) {
@@ -56,7 +57,8 @@ export class DividirCiclo {
    * Divide un ciclo anual en curso en dos: el ciclo nuevo (con su destino) recibe las parcelas y el área elegidas y, rubro
    * por rubro, la parte del costo acumulado en proporción a los m² que pasan; el último rubro absorbe el redondeo. Es
    * una sola transacción, con el origen y las parcelas bloqueados, y deja en la auditoría el origen como estaba (con
-   * su presupuesto). El presupuesto del origen se rebaja siempre en la misma proporción (todos los meses) para que lo
+   * su presupuesto y sus producciones esperadas). La producción esperada de cada coproducto se reparte entre los dos
+   * ciclos en la proporción del área que pasa. El presupuesto del origen se rebaja siempre en la misma proporción (todos los meses) para que lo
    * que pasa no cuente dos veces; con `copiarPresupuesto` el ciclo nuevo recibe exactamente lo rebajado.
    * @throws SinPermisoDeCostos si el operador no ve costos.
    * @throws SinPermisoParaCopiarPresupuesto si pide copiar el presupuesto sin poder editar ciclos.
@@ -81,6 +83,7 @@ export class DividirCiclo {
       const plan = await planearDivision(this.dependencias, operador, { origen, ...solicitud });
       await this.rebajarOrigen({ origen, plan, solicitud });
       const nuevo = await this.crearNuevo(operador, { origen, plan, solicitud });
+      await repartirProduccionesEsperadasDeLaDivision(this.dependencias, operador, { origen, nuevo, plan });
       const division = await this.registrar(operador, { origen, nuevo, plan, fecha: solicitud.fecha });
       await this.repartirElPresupuesto(operador, { division, nuevo, plan, copiar: solicitud.copiarPresupuesto });
       const registroId = division.id.valor;
@@ -89,11 +92,12 @@ export class DividirCiclo {
     });
   }
 
-  /** El origen como estaba para la auditoría: el ciclo y su presupuesto. */
+  /** El origen como estaba para la auditoría: el ciclo, su presupuesto y sus producciones esperadas por coproducto. */
   private async origenComoEstaba(cicloId: string): Promise<object> {
     const ciclo = await this.dependencias.consultasDeCiclos.obtener(cicloId);
     const renglones = await this.dependencias.presupuesto.deCiclo(cicloId);
-    return { ...ciclo, presupuesto: renglones.map(resumenDeRenglon) };
+    const produccionesEsperadas = await this.dependencias.produccionesEsperadas.consultas.listar(cicloId);
+    return { ...ciclo, presupuesto: renglones.map(resumenDeRenglon), produccionesEsperadas };
   }
 
   /**

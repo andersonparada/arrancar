@@ -7,6 +7,7 @@ import { PrecioDeReferenciaFaltante } from '../../../dominio/errores-de-cosechas
 import { ProduccionEsperadaFaltante } from '../../../dominio/errores-de-producciones-esperadas.js';
 import type { ProduccionEnEquivalentes } from '../../../dominio/produccion-en-equivalentes.js';
 import { escalar } from '../../../dominio/medicion-de-cosecha.js';
+import { esCalidad } from '../../../dominio/productos-de-cultivo.js';
 import { presupuestoPendiente } from '../../../dominio/presupuesto-pendiente.js';
 import {
   repartirCostoConjunto,
@@ -58,10 +59,13 @@ interface Contexto {
   produccion: ProduccionEnEquivalentes | null;
 }
 
-/** Las cantidades, precios y costos de venta de los renglones, en enteros escalados, para el dominio. */
+/**
+ * Las cantidades, precios y costos de venta de los renglones, en enteros escalados, para el dominio. Una calidad (coproducto
+ * que cuenta en la producción) se trata como el principal: se suma con él y el costo se reparte por valor relativo (§22.4).
+ */
 function productosParaRepartir(preparada: CosechaPreparada): ProductoParaRepartir[] {
   return preparada.productos.map((producto, indice) => ({
-    papel: producto.papel,
+    papel: esCalidad(producto) ? 'principal' : producto.papel,
     cantidad: preparada.medidas[indice]?.neta ?? 0n,
     precioMicro: producto.precioDeReferencia === null ? null : escalar(producto.precioDeReferencia, 6),
     costosDeVentaCentesimas: Number(escalar(producto.costosDeVentaEstimados ?? '0', 2)),
@@ -92,13 +96,14 @@ export class CosteadorDeCosecha {
     exigirLoQueLlegaAparte({ productos, parametros });
     const produccion = await this.produccion({ entrada, productos, parametros, costos });
     const faltas = faltasDeProduccionEsperada(parametros, produccion);
-    const aRepartir = sinValorSiCorresponde({ productos, parametros });
+    const importante = await this.subproductoImportante({ entrada, productos, parametros });
+    const aRepartir = sinValorSiCorresponde({ productos, parametros, importante });
     const contexto = { entrada, productos: aRepartir, parametros, costos, produccion };
     const reparto = repartirCostoConjunto(aRepartir, this.totalAAbsorber(contexto));
     return {
       valuacion: 'costo',
       costosCentavos: reparto.costosCentavos,
-      subproductoImportante: await this.subproductoImportante({ ...contexto, productos }),
+      subproductoImportante: importante,
       subproductoSinSaldo: reparto.subproductoRecortado,
       ...faltas,
     };
@@ -168,7 +173,11 @@ export class CosteadorDeCosecha {
   }
 
   /** El aviso se mide contra el valor acumulado del ciclo, no contra la cosecha suelta (respuesta del 2026-12-14). */
-  private async subproductoImportante({ entrada, productos, parametros }: Contexto): Promise<boolean> {
+  private async subproductoImportante({
+    entrada,
+    productos,
+    parametros,
+  }: Pick<Contexto, 'entrada' | 'productos' | 'parametros'>): Promise<boolean> {
     if (!productos.some((producto) => producto.papel === 'subproducto')) return false;
     const acumulado = await this.puertos.costos.valorCosechado(entrada.ciclo.id.valor);
     return subproductoEsImportante({ productos, acumulado, umbralPorCiento: parametros.umbralSubproductoImportante });

@@ -43,11 +43,17 @@ function principalDelDestino(ciclo: Ciclo, delCultivo: readonly ProductoParaCose
   );
 }
 
-/** Los coproductos del cultivo que salen en el destino del ciclo: sin destino o del destino del ciclo. */
+/**
+ * Los coproductos del cultivo que salen en el destino del ciclo (sin destino o del destino del ciclo) y llevan producción
+ * esperada propia: las calidades no, porque su esperada va en la del ciclo con el principal (§22.4).
+ */
 function coproductosDelDestino(ciclo: Ciclo, delCultivo: readonly ProductoParaCosechar[]): ProductoParaCosechar[] {
   const { destinoId } = ciclo.instantanea();
   return delCultivo.filter(
-    (producto) => producto.papel === 'coproducto' && (producto.destinoId === null || producto.destinoId === destinoId),
+    (producto) =>
+      producto.papel === 'coproducto' &&
+      !producto.cuentaEnProduccion &&
+      (producto.destinoId === null || producto.destinoId === destinoId),
   );
 }
 

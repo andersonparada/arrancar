@@ -86,9 +86,12 @@ export function armar(productos = [productoDePrueba({ articuloId: MAIZ })], cicl
     presupuestoPosteriorCentavos: 0,
     cosechadoQueCuenta: '0.0000',
   };
-  /** Cada coproducto del cultivo espera 20 en el ciclo (el principal espera 100): lo normal en una milpa con todo anotado. */
+  /**
+   * Cada coproducto del cultivo espera 20 en el ciclo (el principal espera 100): lo normal en una milpa con todo anotado.
+   * Las calidades (coproductos que cuentan en la producción) no llevan la suya: van en la del ciclo.
+   */
   costos.coproductos = productos
-    .filter((producto) => producto.papel === 'coproducto')
+    .filter((producto) => producto.papel === 'coproducto' && !producto.cuentaEnProduccion)
     .map(({ articuloId }) => ({ articuloId, esperado: '20.0000', cosechado: '0.0000' }));
   configuracion = new ConfiguracionDeCosechasFija();
   referencias = new ReferenciasDeCosechasEnMemoria(productos);

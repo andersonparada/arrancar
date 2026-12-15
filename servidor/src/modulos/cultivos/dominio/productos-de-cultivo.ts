@@ -7,6 +7,14 @@ import {
 
 export type PapelDeProducto = 'principal' | 'coproducto' | 'subproducto';
 
+/**
+ * Una calidad es un coproducto que cuenta en la producción (§22.4): se suma con el principal, comparte su unidad y su
+ * cantidad entra en la producción esperada del ciclo; no lleva producción esperada propia ni cuenta en equivalentes.
+ */
+export function esCalidad(producto: { papel: PapelDeProducto; cuentaEnProduccion: boolean }): boolean {
+  return producto.papel === 'coproducto' && producto.cuentaEnProduccion;
+}
+
 /** Lo que el usuario escribe de un producto de un cultivo (§5.3 y §22.3); los decimales viajan como texto. */
 export interface DatosDeProducto {
   articuloId: string;
