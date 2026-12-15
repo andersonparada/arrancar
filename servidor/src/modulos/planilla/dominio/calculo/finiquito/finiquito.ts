@@ -1,4 +1,5 @@
 import type { AvisoDeRecibo } from '../salida.js';
+import { avisosDeLosPeriodosAnteriores } from './avisos-de-periodos-anteriores.js';
 import { avisosDeAniosAnteriores } from './avisos-de-vacaciones.js';
 import { faltaHistorial } from './promedios.js';
 import { computosDeUnaPrestacionAnual } from './aguinaldo-y-bono-14.js';
@@ -11,6 +12,7 @@ function avisosDelFiniquito(entrada: EntradaDeFiniquito, computos: readonly Comp
   const avisos: AvisoDeRecibo[] = [];
   if (entrada.prestaciones.length > 0 && faltaHistorial(entrada)) avisos.push(aviso('sin_historial_completo'));
   if (entrada.prestaciones.includes('vacaciones')) avisos.push(...avisosDeAniosAnteriores(entrada));
+  avisos.push(...avisosDeLosPeriodosAnteriores(entrada, computos));
   const vacaciones = computos.find(({ prestacion }) => prestacion === 'vacaciones');
   if (vacaciones !== undefined && vacacionesBajoElMinimo(vacaciones))
     avisos.push(aviso('vacaciones_bajo_minimo_de_dias'));

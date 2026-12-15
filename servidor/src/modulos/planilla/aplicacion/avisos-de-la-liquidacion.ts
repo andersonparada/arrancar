@@ -1,4 +1,4 @@
-import { PRESTACIONES_DE_FINIQUITO } from '../dominio/calculo/finiquito/tipos.js';
+import { PRESTACIONES_DE_FINIQUITO, type ComputoDeFiniquito } from '../dominio/calculo/finiquito/tipos.js';
 import type { AvisoDeRecibo } from '../dominio/calculo/salida.js';
 import type { PoliticaDeFiniquito, RelacionPorLiquidar } from './puertos/puertos-de-finiquito.js';
 
@@ -42,4 +42,17 @@ export function avisosDeLaRelacion(relacion: RelacionPorLiquidar, politica: Poli
     avisos.push(aviso('prestaciones_fuera_de_este_documento'));
   }
   return avisos;
+}
+
+/**
+ * Las vacaciones compensadas están gravadas con el ISR (Decreto 10-2012, artículo por cotejar con el contador): si la
+ * persona tiene el concepto ISR y se le pagan, el finiquito no calcula esa retención y el patrono, agente de retención,
+ * responde solidariamente. Aviso sin cifras para que el contador la revise.
+ */
+export function avisosDelIsrDelFiniquito(
+  relacion: RelacionPorLiquidar,
+  computos: readonly ComputoDeFiniquito[],
+): AvisoDeRecibo[] {
+  const conVacaciones = computos.some(({ prestacion, monto }) => prestacion === 'vacaciones' && monto > 0);
+  return relacion.conceptoIsrEnLaCondicion && conVacaciones ? [aviso('isr_de_finiquito_por_revisar')] : [];
 }

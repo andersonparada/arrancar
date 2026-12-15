@@ -5,6 +5,7 @@ import type { EntradaDeFiniquito, ReciboHistorico } from './tipos.js';
 
 const CONFIGURACION = {
   baseDeAguinaldoYBono14: 'max_vigente_o_promedio',
+  periodoAnterior: 'ventana_o_historial',
   divisorAnual: 365,
   diasPorMes: 30,
   vacacionesConMinimoDeDias: false,
@@ -16,6 +17,7 @@ const CIFRAS = {
   bono14Pct: '100.0000',
   vacacionesDiasPorAnio: '15.0000',
   vacacionesDiasMinimos: '150.0000',
+  periodosAnterioresMaximos: '2.0000',
 };
 
 const SIN_PROVISION = { aguinaldo: 0, bono_14: 0, vacaciones: 0 };
@@ -31,6 +33,7 @@ function entradaDelJornalero(cambios: Partial<EntradaDeFiniquito> = {}): Entrada
     antiguedadDesde: '2026-02-02',
     prestaciones: ['aguinaldo', 'bono_14', 'vacaciones'],
     salarioMensualVigente: null,
+    salariosPorFecha: [],
     historial,
     pagos: [],
     goces: [],
@@ -67,6 +70,7 @@ function entradaDeLaSecretaria(cambios: Partial<EntradaDeFiniquito> = {}): Entra
     antiguedadDesde: '2025-03-01',
     prestaciones: ['aguinaldo', 'bono_14', 'vacaciones'],
     salarioMensualVigente: 420_000,
+    salariosPorFecha: [],
     historial: [...completos, enero],
     pagos: [
       { prestacion: 'aguinaldo', periodo: '2024-12-01', monto: 158_219 },

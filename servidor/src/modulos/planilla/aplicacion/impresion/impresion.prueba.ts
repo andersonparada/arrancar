@@ -153,6 +153,23 @@ describe('constancia de liquidación', () => {
     expect(ordinariaQueCubre(ordinarias, '2026-07-01')).toBeNull();
   });
 
+  it('lleva siempre la línea fija del embargo judicial y la nota del período anterior sin historial', () => {
+    const constancia = armarConstancia(
+      reciboDePrueba({ avisos: [{ codigo: 'periodo_anterior_sin_historial', detalle: 'aguinaldo 2024-12-01' }] }),
+      {
+        computos: [],
+        fechaDeFin: '2026-06-14',
+        ordinaria: null,
+      },
+    );
+    const notas = constancia.notas.join(' ');
+
+    expect(notas).toContain(
+      'Si la persona tiene embargo judicial, retenga lo que ordena el juzgado e infórmele la terminación.',
+    );
+    expect(notas).toContain('se liquida fuera de este documento');
+  });
+
   it('no pide renunciar a nada: la leyenda no dice «nada se me adeuda»', () => {
     expect(LEYENDA_DE_LA_CONSTANCIA).not.toMatch(/nada se me adeuda|renuncio/i);
     expect(LEYENDA_DE_LA_CONSTANCIA).toContain('no significa renunciar');

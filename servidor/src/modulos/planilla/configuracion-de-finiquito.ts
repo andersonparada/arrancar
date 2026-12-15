@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { definirConfiguracion, type DefinicionConfiguracion } from '../core/modulos-sistema/definicion-modulo.js';
-import { PRESTACIONES_DE_FINIQUITO } from './dominio/calculo/finiquito/tipos.js';
+import { OPCIONES_DE_PERIODO_ANTERIOR, PRESTACIONES_DE_FINIQUITO } from './dominio/calculo/finiquito/tipos.js';
 
 const NIVELES = ['empresa', 'instalacion'] as const;
 
@@ -35,6 +35,16 @@ export const configuracionDeFiniquito: DefinicionConfiguracion[] = [
       'Base del aguinaldo y del Bono 14 de quien tiene sueldo fijo: el mayor entre el salario vigente y el promedio del período (predeterminado), o el promedio para todos. Jornal, destajo y mixto siempre usan el promedio.',
     esquema: z.enum(['max_vigente_o_promedio', 'promedio_para_todos']),
     predeterminado: 'max_vigente_o_promedio',
+    niveles: NIVELES,
+    publica: false,
+    auditada: true,
+  }),
+  definirConfiguracion({
+    clave: 'planilla.finiquito.periodo_anterior',
+    descripcion:
+      'Qué se presume del aguinaldo y el Bono 14 del período anterior cuando falta prueba de si se pagó. Con «ventana_o_historial» (predeterminado) se calcula si la fecha de fin cae en su ventana de pago (aguinaldo: 1 de diciembre a 31 de enero; Bono 14: 1 a 15 de julio) o si el sistema tiene el historial; con «siempre» se calcula siempre; con «solo_ventana», solo dentro de la ventana. Lo que no se calcula se avisa y se corrige con el ajuste de línea.',
+    esquema: z.enum(OPCIONES_DE_PERIODO_ANTERIOR),
+    predeterminado: 'ventana_o_historial',
     niveles: NIVELES,
     publica: false,
     auditada: true,

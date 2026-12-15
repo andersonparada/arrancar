@@ -43,3 +43,12 @@ export class ConstanciaSoloDeFiniquito extends ReglaDeNegocioInfringida {
     super('La constancia de liquidación solo existe en las planillas de finiquito: imprima los recibos de pago.');
   }
 }
+
+/** El certificado de trabajo (CT art. 87) se da al terminar la relación: una relación vigente aún no lo tiene. */
+export class CertificadoDeRelacionVigente extends ReglaDeNegocioInfringida {
+  readonly codigo = 'certificado_de_relacion_vigente';
+
+  constructor() {
+    super('La relación laboral sigue vigente: el certificado de trabajo se da cuando termina.');
+  }
+}

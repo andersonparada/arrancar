@@ -1,6 +1,7 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
 import type { DatosDePlanilla } from '../../../dominio/datos-de-planilla.js';
+import { LINEA_DE_EMBARGO_EN_LA_TERMINACION } from '../../../dominio/embargo-en-la-terminacion.js';
 import { FiniquitoDeshabilitado } from '../../../dominio/errores-de-finiquito.js';
 import { GrupoDePagoInactivo } from '../../../dominio/errores-de-planilla.js';
 import { primerDiaDelMes } from '../../../dominio/periodos-de-planilla.js';
@@ -13,6 +14,9 @@ import {
 } from '../../dto/planilla.dto.js';
 import type { PoliticasDeFiniquito } from '../../puertos/puertos-de-finiquito.js';
 import { grupoExistente, type DependenciasDePlanillas } from '../planillas/dependencias-de-planillas.js';
+
+/** La planilla creada y lo que la empresa debe tener presente al liquidar (el embargo judicial). */
+export type PlanillaDeFiniquitoCreada = PlanillaDto & { advertencia: string };
 
 export interface DependenciasDeCrearFiniquito extends DependenciasDePlanillas {
   politicasDeFiniquito: PoliticasDeFiniquito;
@@ -43,7 +47,11 @@ export class CrearPlanillaDeFiniquito {
    * @throws RecursoNoEncontrado si el grupo no existe o el usuario no lo ve.
    * @throws GrupoDePagoInactivo o PlanillaInvalida si las fechas o el grupo no sirven.
    */
-  ejecutar(operador: Operador, solicitud: SolicitudDePlanilla, vista: VistaDeMontos): Promise<PlanillaDto> {
+  ejecutar(
+    operador: Operador,
+    solicitud: SolicitudDePlanilla,
+    vista: VistaDeMontos,
+  ): Promise<PlanillaDeFiniquitoCreada> {
     const { unidadDeTrabajo, planillas, consultas, grupos, politicasDeFiniquito, correlativos } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
       if (!(await politicasDeFiniquito.leer(operador)).habilitado) throw new FiniquitoDeshabilitado();
@@ -56,7 +64,8 @@ export class CrearPlanillaDeFiniquito {
         numeracion: { numero, anio: anio || Number(datos.hasta.slice(0, 4)) },
       });
       await planillas.agregar(planilla);
-      return proyectarMontosDePlanilla(await consultas.obtener(planilla.id.valor), vista);
+      const creada = proyectarMontosDePlanilla(await consultas.obtener(planilla.id.valor), vista);
+      return { ...creada, advertencia: LINEA_DE_EMBARGO_EN_LA_TERMINACION };
     });
   }
 }

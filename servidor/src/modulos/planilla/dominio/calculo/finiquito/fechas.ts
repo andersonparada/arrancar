@@ -50,3 +50,12 @@ export function inicioDelPeriodoDeLaPrestacion(prestacion: 'aguinaldo' | 'bono_1
 export function finDelPeriodoDeLaPrestacion(inicio: string): string {
   return sumarDias(sumarMeses(inicio, 12), -1);
 }
+
+/**
+ * La ventana en que se paga el período inmediato anterior de la prestación: el aguinaldo, del 1 de diciembre al 31 de
+ * enero; el Bono 14, del 1 al 15 de julio. `enCurso` es el inicio del período en curso.
+ */
+export function ventanaDePagoDelAnterior(prestacion: 'aguinaldo' | 'bono_14', enCurso: string): Periodo {
+  const hasta = prestacion === 'aguinaldo' ? sumarDias(sumarMeses(enCurso, 2), -1) : sumarDias(enCurso, 14);
+  return { desde: enCurso, hasta };
+}

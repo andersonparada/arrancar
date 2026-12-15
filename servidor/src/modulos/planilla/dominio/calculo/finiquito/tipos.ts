@@ -33,8 +33,20 @@ export interface GoceDeVacaciones {
   dias: string;
 }
 
+/** Qué se presume del período anterior de aguinaldo y Bono 14 cuando falta prueba de si se pagó (`planilla.finiquito.periodo_anterior`). */
+export const OPCIONES_DE_PERIODO_ANTERIOR = ['ventana_o_historial', 'siempre', 'solo_ventana'] as const;
+
+export type OpcionDePeriodoAnterior = (typeof OPCIONES_DE_PERIODO_ANTERIOR)[number];
+
+/** El salario mensual de una condición desde su fecha (`null` con jornal, destajo, mixto o por día u hora). */
+export interface SalarioDesde {
+  desde: string;
+  salarioMensual: number | null;
+}
+
 export interface ConfiguracionDeFiniquito {
   baseDeAguinaldoYBono14: 'max_vigente_o_promedio' | 'promedio_para_todos';
+  periodoAnterior: OpcionDePeriodoAnterior;
   divisorAnual: 360 | 365;
   /** 30 (mes comercial) o `null` para los días reales; el diario de un sueldo mensual divide entre 30 en ambos casos. */
   diasPorMes: number | null;
@@ -50,6 +62,8 @@ export interface CifrasDeFiniquito {
   bono14Pct: string;
   vacacionesDiasPorAnio: string;
   vacacionesDiasMinimos: string;
+  /** Cuántos períodos anteriores al en curso se reclaman a lo sumo (CT art. 264: prescripción de 2 años). */
+  periodosAnterioresMaximos: string;
 }
 
 export interface EntradaDeFiniquito {
@@ -59,6 +73,11 @@ export interface EntradaDeFiniquito {
   prestaciones: readonly PrestacionDeFiniquito[];
   /** Salario mensual de la última condición con sueldo por mes o quincena (centavos); `null` con jornal, destajo o mixto. */
   salarioMensualVigente: number | null;
+  /**
+   * Los salarios de las condiciones de la relación, de la más antigua a la más reciente: un período ya cerrado se mide con
+   * el salario que regía a su último día, no con el de hoy (Decreto 42-92 art. 2). Vacío: rige siempre el vigente.
+   */
+  salariosPorFecha: readonly SalarioDesde[];
   historial: readonly ReciboHistorico[];
   pagos: readonly PagoDePrestacion[];
   goces: readonly GoceDeVacaciones[];

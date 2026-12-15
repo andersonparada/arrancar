@@ -8,6 +8,7 @@ import type { EntradaDeFiniquito, ReciboHistorico } from './tipos.js';
 
 const CONFIGURACION = {
   baseDeAguinaldoYBono14: 'max_vigente_o_promedio',
+  periodoAnterior: 'ventana_o_historial',
   divisorAnual: 365,
   diasPorMes: 30,
   vacacionesConMinimoDeDias: false,
@@ -19,6 +20,7 @@ const CIFRAS = {
   bono14Pct: '100.0000',
   vacacionesDiasPorAnio: '15.0000',
   vacacionesDiasMinimos: '150.0000',
+  periodosAnterioresMaximos: '2.0000',
 };
 
 /** Un recibo mensual de Q3,000 por cada mes entre dos meses (`AAAA-MM`), ambos incluidos. */
@@ -40,6 +42,7 @@ function entradaDeAntiguedad(antiguedadDesde: string, cambios: Partial<EntradaDe
     antiguedadDesde,
     prestaciones: ['vacaciones'],
     salarioMensualVigente: 300_000,
+    salariosPorFecha: [],
     historial: recibosMensuales(antiguedadDesde.slice(0, 7), '2026-02'),
     pagos: [],
     goces: [],

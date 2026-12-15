@@ -183,6 +183,13 @@
       "when": 1797294271459,
       "tag": "0025_vacaciones_compensadas_en_la_cadena",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1797295008788,
+      "tag": "0026_periodo_anterior_del_finiquito",
+      "breakpoints": true
     }
   ]
 }

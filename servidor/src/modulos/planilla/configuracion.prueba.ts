@@ -25,6 +25,7 @@ describe('configuración de Planilla', () => {
         'planilla.finiquito.habilitado',
         'planilla.finiquito.prestaciones',
         'planilla.finiquito.base_de_aguinaldo_y_bono14',
+        'planilla.finiquito.periodo_anterior',
         'planilla.finiquito.divisor_anual',
         'planilla.finiquito.dias_para_pagar',
         'planilla.finiquito.vacaciones_con_minimo_de_dias',

@@ -1486,7 +1486,7 @@ Componentes: `CamposDePuesto`, `CamposDeCuadrilla`, `VentanaDeAplicarPuesto` [§
 | **PL-6** | Calcular, ajustar línea, aprobar (intervinientes, misma persona con su columna, ficha de cambios desde la última aprobada, mínimo con motivo, **motivo sin documento** [§22], período abierto), anular, complementaria; eventos `planilla_aprobada`/`anulada` | backend | PL-5 | P-6 |
 | PL-6c | Planillas (lista, ficha con recibos, avisos y costo), grilla de Novedades, «Asistencia de la cuadrilla» en el celular | frontend | PL-6, PL-3c | — |
 | **PL-7** | Recibos en PDF y reporte de la planilla. **Servidor hecho (2026-12-14), ver §25; cliente hecho (2026-12-14): pantalla «Planilla del período», PL-7c pendiente de los botones en las fichas** | backend + frontend | PL-6 | — |
-| **PL-8** | `descuentos_programados`, prelación y límites en el motor con la base y la combinación configurables (C12), anticipos (con pago) | backend | PL-6, PL-9 para el anticipo | **revisión de un abogado laboralista** (P-14) |
+| **PL-8** | `descuentos_programados`, prelación y límites en el motor con la base y la combinación configurables (C12), anticipos (con pago) | backend | PL-6, **PL-FTa** (no se abre el descuento sobre prestaciones sin el escrito guardado), PL-9 para el anticipo | **revisión de un abogado laboralista** (P-14) |
 | **PL-9** | `pagos`, `pagos_de_recibos` (con `constancia` [§22]), `retiros_de_efectivo`; transferencia, cheques, retiro con reparto, entrega del custodio (firma o huella) y liquidación, sin banco; montos del servidor y disparadores (S16); `evaluar_aprobacion`; avisos de cuenta reciente o repetida (S1) y de bancarización por recibo (C8); eventos de pago; aviso de Bancos | backend | PL-6, PL-0b | P-4, P-5; revisión de `seguridad` del paso |
 | PL-9c | Pagos y retiros; «Recibos para firmar» en el celular | frontend | PL-9, PL-6c | — |
 | PL-8c | Descuentos en la ficha del trabajador | frontend | PL-8, PL-3c | — |
@@ -2848,9 +2848,9 @@ contrato S6).
 | **PL-CR** [§23] | Correcciones antes de unir Planilla: §23.2 (escala con `comparacion` y versión 2, fuentes, embargos, renombre a `embargo_comun_max_pct`, claves de PL-FT, `asuetos_laborales.aplica_a`), §23.3 PL-CR (`naturaleza_de_la_labor` sin `tipo_de_contrato` en puestos, modalidad y hecho, envío a la DGT, constancia verbal, `posible_contrato_indefinido`, `es_madre`, `dias_sin_actividad`) y Bancos (grupos, lista sugerida, leyenda del flujo; Cuentas por pagar en otro commit) | backend | PL-4 (rama de Planilla) | — |
 | **PL-1b** [§23] **(servidor y cliente hechos 2026-12-14)** | `asuetos_de_empresa`: CRUD, alcance opcional, Excel, auditoría permanente | backend + frontend | PL-1, PL-1c | — |
 | **CORE-30J** [§23] | Traslado del 30 de junio en el calendario del core, con la revisión de sus usos | backend | — | — |
-| **PL-FT** [§23] | Liquidación de fin de relación o de temporada (§23.4): `computos_de_finiquito`, `periodo_de_prestacion` en novedades y líneas, único de finiquito por relación, disparador hermano de relaciones, `TerminarRelacionesEnLote`, motor de finiquito, constancia en PDF, configuración de §23.4.6, evento con `relacionesLiquidadas` | backend. **Servidor hecho (2026-12-14), ver §26 y §26.1; la constancia en PDF está; quedan partidos los adjuntos, la lista de relaciones y dos avisos (§26.1)** | PL-6, PL-7, PL-CR | Validación del contador (promedios, divisor, P-31, P-33) y del abogado (P-32) |
-| PL-FTa [§26.1] | Lo partido de PL-FT: constancia firmada adjunta con su permiso y aviso, `autorizacion_de_descuento_archivo_id` y lista opcional de relaciones del finiquito (`relacion_no_terminada`, `relacion_ya_finiquitada`) | backend, con revisión de `seguridad` y del arquitecto de datos | PL-FT | Confirmación del representante del usuario de partirlo |
-| PL-FTc [§23] | Nueva planilla de finiquito, pestaña Cómputo, «Terminar temporada», constancia | frontend | PL-FT, PL-6c | — |
+| **PL-FT** [§23] | Liquidación de fin de relación o de temporada (§23.4): `computos_de_finiquito`, `periodo_de_prestacion` en novedades y líneas, único de finiquito por relación, disparador hermano de relaciones, `TerminarRelacionesEnLote`, motor de finiquito, constancia en PDF, configuración de §23.4.6, evento con `relacionesLiquidadas` | backend. **Hecho (2026-12-14), ver §26, §26.1 y §26.2: servidor con la constancia en PDF, el certificado del art. 87, el aviso del ISR y el período anterior configurable; lo partido está en PL-FTa** | PL-6, PL-7, PL-CR | Validación del contador (promedios, divisor, P-31, P-33) y del abogado (P-32) |
+| PL-FTa [§26.2] | Lo que se separó de PL-FT con la respuesta del representante (2026-12-14): `constancia_firmada_archivo_id` con el permiso `planilla.planillas.adjuntar-constancia` y el aviso `constancia_firmada_sin_adjuntar`; `autorizacion_de_descuento_archivo_id`; lista opcional de relaciones del finiquito (`relacion_no_terminada`, `relacion_ya_finiquitada`); aviso `embargo_activo_en_terminacion`, junto con PL-8 | backend, con revisión de `seguridad` y del arquitecto de datos | PL-FT | Contador: artículo del Decreto 10-2012 del aviso del ISR y cotejo X-1/X-2; cotejo de CT arts. 87 y 264 con el DCA |
+| PL-FTc [§23] | Nueva planilla de finiquito, pestaña Cómputo, «Terminar temporada», constancia | frontend | PL-FT, **PL-FTa**, PL-6c | — |
 
 **Cambios en filas existentes**
 
@@ -3077,6 +3077,7 @@ error `confirmacion_de_inamovilidad_requerida`. El «dato registrado» de embara
 | Clave | Nivel | Predeterminado | Qué hace |
 |---|---|---|---|
 | `planilla.finiquito.base_de_aguinaldo_y_bono14` | empresa, instalación | `max_vigente_o_promedio` | O `promedio_para_todos`. **Se quita** `salario_vigente_para_sueldo_fijo`. **Auditada** |
+| `planilla.finiquito.periodo_anterior` | empresa, instalación | `ventana_o_historial` | **[§26.2]** Qué se presume del período anterior de aguinaldo y Bono 14 sin prueba de pago: `ventana_o_historial`, `siempre` o `solo_ventana`; siempre con aviso. **Auditada** |
 | `planilla.finiquito.divisor_anual` | empresa, instalación | `365` | `365` o `360`; los dos con días calendario. **Auditada** |
 | `planilla.finiquito.vacaciones_con_minimo_de_dias` | **solo instalación** | `false` | Con `true`: aviso `vacaciones_bajo_minimo_de_dias` y la persona en la contingencia. **Auditada**. [pendiente del dueño: quitarla del todo] |
 | `planilla.finiquito.prestaciones` | empresa, instalación | sin cambio | Lo excluido sale en la constancia como «**se liquida fuera de este documento**» (abogado C14), y la contingencia lista a quienes tienen alguna prestación excluida |
@@ -3587,17 +3588,106 @@ diseño es el predeterminado). Sin migración: no hay tablas nuevas, solo lectur
   `montos.ver`, como los recibos, con el mismo límite de solicitudes). Sale de los datos congelados del recibo y de los
   cómputos; no guarda nada, no lleva cláusulas de renuncia ni «nada se me adeuda». Solo para planillas de finiquito
   (`constancia_solo_de_finiquito`).
-- **Pendiente, partido de PL-FT en el paso nombrado PL-FTa** (decisión de quien programó el 2026-12-14, **por confirmar con el
-  representante del usuario y el arquitecto de datos antes de unir**; aún no hay «Respuesta del representante del usuario», y
-  la revisión de `seguridad` de §25 fila 13 se hace con PL-FTa, que es donde entran los archivos subidos). Los puntos 1 y 2
-  piden decidir tablas, archivos y privilegios; el 3 depende de PL-8:
+- **Pendiente, partido de PL-FT en el paso PL-FTa** (**confirmado por el representante del usuario el 2026-12-14**, §26.2; la
+  revisión de `seguridad` de §25 fila 13 se hace con PL-FTa, que es donde entran los archivos subidos):
   1. Constancia firmada adjunta (`recibos.constancia_firmada_archivo_id`, permiso `planilla.planillas.adjuntar-constancia`,
      aviso `constancia_firmada_sin_adjuntar`) y `relaciones.autorizacion_de_descuento_archivo_id`: tocan archivos subidos
      (qpdf, `core.archivos`) y el disparador `proteger_planilla_cerrada`; piden la revisión de `seguridad` (§25 fila 13).
   2. Lista opcional de relaciones al crear la planilla de finiquito, con los errores `relacion_no_terminada` y
      `relacion_ya_finiquitada`: hay que guardar la lista (tabla o columna nueva, con RLS y clasificación de privilegios) para
      que el cálculo la respete; sin ella los dos errores no tendrían dónde lanzarse.
-  3. `isr_de_finiquito_por_revisar` y `embargo_activo_en_terminacion`: dependen de que el finiquito lea los conceptos de la
-     condición (ISR) y de PL-8 (embargos).
+  3. `embargo_activo_en_terminacion`: depende de PL-8 (embargos). `isr_de_finiquito_por_revisar` volvió a PL-FT y está hecho (§26.2).
   4. Saldos iniciales de vacaciones y de aguinaldo/Bono 14 (PL-13); liberación de provisiones con `relacionesLiquidadas`
      (PL-CT); pantallas (PL-FTc); reportes (PL-12); pago (PL-9); validaciones X-1, X-2, X-6 (contador) y R5 (abogado).
+
+### 26.2 Respuesta del representante: partición PL-FT / PL-FTa, período anterior y base de períodos cerrados (2026-12-14)
+
+**Respuesta del representante del usuario (2026-12-14), PL-FT: partición PL-FT / PL-FTa, y aguinaldo y Bono 14 del finiquito**
+
+*Resumen del dictamen del abogado laboral (2026-12-14):*
+- **Veredicto: correcto con ajustes.** PL-FTa se puede separar mientras no haya pantalla (PL-FTc). Hoy nadie liquida con PL-FT, así que el riesgo legal es nulo.
+- **Pueden esperar a PL-FTa** (riesgo bajo o ninguno):
+  - **La constancia firmada adjunta.** Ningún artículo obliga a guardarla en digital; la prueba del pago es el original firmado (CT art. 30, Constitución art. 106).
+  - **La autorización de descuento.** Hoy nunca se descuenta contra aguinaldo ni Bono 14 (CT arts. 96, 99 y 100; P-32).
+  - **La lista de relaciones.**
+  - **El aviso de embargo.** No hay tabla de embargos hasta PL-8.
+- **No pueden esperar:**
+  - **El aviso `isr_de_finiquito_por_revisar`.** Las vacaciones compensadas están gravadas y, si el patrono es agente de retención, responde solidariamente (Decreto 10-2012; el artículo lo coteja el contador).
+  - **El certificado de trabajo del CT art. 87.** Es obligación en toda terminación, aunque la empresa no use el finiquito, y P-43 lo puso en PL-FT.
+  - **Corrección al diseño:** el certificado lleva el salario ordinario **y extraordinario** del último período de pago, y «únicamente» lo que lista el artículo.
+- **Defectos que el abogado confirmó (certeza alta):**
+  1. **Período inmediato anterior.** Calcularlo siempre presume, sin prueba, que no se pagó fuera del sistema, y eso hace pagar dos veces.
+  2. **Base con el salario de hoy.** El Bono 14 se mide con el promedio del año que termina en junio (Decreto 42-92 art. 2). El aguinaldo se mide con el período del 1 de diciembre al 30 de noviembre. Un aumento posterior no toca un período cerrado.
+  3. **Más del 100 %.** Con divisor 360, un año completo da 365/360 (Q4,200 → Q4,258.33). Con 365 pasa lo mismo en los años bisiestos.
+- **Prescripción:** dos años (CT art. 264). Mirar dos períodos atrás cubre lo exigible.
+
+*Decisión:*
+
+1. **Qué va en cada paso:**
+   - **PL-FTa:** `constancia_firmada_archivo_id` con el permiso `adjuntar-constancia` y su aviso; `autorizacion_de_descuento_archivo_id`; la lista opcional de relaciones (`relacion_no_terminada`, `relacion_ya_finiquitada`); y el aviso `embargo_activo_en_terminacion`, junto con PL-8.
+   - **Vuelven a PL-FT:**
+     - el aviso `isr_de_finiquito_por_revisar`, que se activa si la condición tiene concepto ISR y hay vacaciones compensadas;
+     - el certificado de trabajo del art. 87, en PDF con salario ordinario y extraordinario del último período de pago y nada fuera de lo que lista el artículo. Eficiencia, conducta y causa van solo si el trabajador las pide.
+   - **Mientras PL-FTa no esté:** la constancia y la creación del finiquito muestran una línea fija: «Si la persona tiene embargo judicial, retenga lo que ordena el juzgado e infórmele la terminación».
+   - **En la tabla de pasos:** PL-FTc depende de PL-FTa, y PL-8 depende de PL-FTa. No se abre el descuento sobre prestaciones sin el escrito guardado.
+   - Esto ajusta P-43, que fue respuesta de este representante. No cambia ninguna decisión del dueño.
+2. **Período anterior de aguinaldo y Bono 14.** P-37 sigue igual: lo no pagado se debe. Lo que se configura es qué se presume cuando falta prueba.
+   - **Nueva clave `planilla.finiquito.periodo_anterior`** (empresa e instalación, auditada):
+     - `ventana_o_historial` (**predeterminado**): el período se calcula si la fecha de fin cae en su ventana legal de pago, o si hay historial. Ventana del aguinaldo: 1 de diciembre a 31 de enero. Ventana del Bono 14: 1 a 15 de julio. Historial: recibos de la cadena desde el inicio de la parte liquidada, o saldo inicial de PL-13.
+     - `siempre`: lo calcula siempre.
+     - `solo_ventana`: lo calcula solo dentro de la ventana.
+   - **Con historial y sin pago registrado:** se calcula y sale el aviso `prestacion_anterior_sin_pago_registrado`.
+   - **Sin ventana ni historial:** no se calcula. Sale el aviso `periodo_anterior_sin_historial`, un aviso por período, que entra en la contingencia. La constancia dice «se liquida fuera de este documento» y se corrige con el ajuste de línea o con PL-13.
+   - **Ninguna opción deja de avisar.**
+   - `computoDelPeriodo` usa la misma prueba de historial que `faltaHistorial` usa para las vacaciones.
+   - **Hasta dónde se mira hacia atrás:** es un parámetro de ley por vigencia que actualiza Soporte, con 2 períodos por omisión (CT art. 264). Pagar más atrás no es ilegal, pero no se presume.
+3. **Base de los períodos ya cerrados a la fecha de fin:** `max(salario mensual de la condición vigente al último día del período × factor, Σ base ordinaria del período ÷ 12)`.
+   - El período en curso usa el salario a la fecha de fin, como hoy.
+   - Se mantiene `planilla.finiquito.base_de_aguinaldo_y_bono14` (`max_vigente_o_promedio` por omisión, o `promedio_para_todos`).
+   - No se ofrece «salario de hoy para períodos cerrados».
+   - **Para el arquitecto de datos:** el armador recibe las condiciones con su vigencia, no un único `salarioMensualVigente`.
+4. **Tope del 100 %:** si la relación cubre el período completo, el factor es 1; si no, es `min(días ÷ divisor, 1)`.
+   - Queda fijo porque las dos leyes dicen «100 %» (Decretos 42-92 y 76-78) y no hay nada que elegir.
+   - P-34 se respeta igual: el divisor 360 nunca paga menos.
+5. **Pruebas nuevas:**
+   - baja el 15 de octubre con sueldo fijo y sin historial del período anterior: no lo paga y avisa;
+   - baja el 10 de diciembre sin historial: lo paga, porque está en ventana;
+   - baja el 10 de julio con el Bono 14 anterior sin pagar;
+   - aumento en enero con baja en febrero: el Bono 14 del período anterior da 0 de residuo;
+   - período completo con divisor 360 y con año bisiesto: exactamente el 100 %;
+   - las tres opciones de `periodo_anterior`.
+
+*Por qué:*
+- Es la recomendación del especialista, con argumentos.
+- Es lo conservador con el dinero: no paga dos veces lo que no se recupera.
+- No cambia la deuda de ley (P-37) ni reportes ya cerrados.
+- Las dos prácticas existen (empresas que pagan todo en Arrancar y las que pagan prestaciones fuera), así que queda configurable con aviso siempre.
+- El certificado del art. 87 y el aviso del ISR son obligaciones legales baratas que P-43 ya ubicaba en PL-FT.
+
+*Pendientes:*
+- **Contador:** artículo del Decreto 10-2012 para el aviso del ISR, y cotejo X-1/X-2 (numeración del Decreto 76-78).
+- **Arquitecto de datos:** condiciones por fecha para el armador, y la clave nueva.
+- **Cotejo con el DCA:** CT arts. 87 y 264.
+
+**Lo programado en PL-FT con esta respuesta (servidor):**
+- **Períodos** (`dominio/calculo/finiquito/periodos-de-prestacion.ts`): el en curso siempre; el inmediato anterior según
+  `planilla.finiquito.periodo_anterior` (ventana de pago o prueba de historial con `faltaHistorial`); los anteriores a ese solo con
+  recibos de la cadena; ninguno más allá del parámetro de ley `finiquito_periodos_anteriores_max` (2 por omisión, migración
+  `0026_periodo_anterior_del_finiquito`, fuente CT art. 264). Cada período sin calcular da `periodo_anterior_sin_historial`
+  (con `aguinaldo` o `bono_14` y el inicio del período en el detalle); cada período anterior calculado sin pago registrado da
+  `prestacion_anterior_sin_pago_registrado`. La constancia dice «se liquida fuera de este documento».
+- **Base por fecha** (`salario-por-fecha.ts`): `RelacionPorLiquidar.condiciones` trae todas las condiciones de la relación con
+  su `vigenteDesde`; el período ya cerrado usa el salario de la condición que regía a su último día, el en curso el de la fecha
+  de fin. Las vacaciones siguen con el de la fecha de fin.
+- **Tope del 100 %**: factor 1 con el período completo; `min(días ÷ divisor, 1)` si no.
+- **Aviso `isr_de_finiquito_por_revisar`**: la última condición tiene el concepto ISR y se pagan vacaciones compensadas.
+  Todavía sin el artículo del Decreto 10-2012 (lo coteja el contador).
+- **Certificado de trabajo (CT art. 87)**: `GET /planilla/relaciones/:relacionId/certificado-de-trabajo.pdf`
+  (`planilla.trabajadores.ver` y `planilla.montos.ver`, mismo límite de solicitudes que los recibos) con `?eficiencia=`,
+  `?conducta=` (hasta 300 letras) y `?causa=true`; solo relaciones terminadas (`certificado_de_relacion_vigente`); lleva entrada,
+  salida, clase de trabajo (puesto) y salario ordinario y extraordinario del último período de pago de una planilla aprobada o
+  pagada; no se guarda nada. Pantalla y botón: PL-FTc.
+- **Línea fija del embargo**: la constancia y la respuesta de `POST /planilla/planillas/finiquito` (campo `advertencia`).
+- **Anotado para otros pasos**: PL-FTa (lo de la fila de la tabla de pasos); PL-FTc muestra la `advertencia` al crear el
+  finiquito y pone el botón del certificado; el cotejo del contador y del DCA sigue pendiente; la contingencia de PL-12 debe
+  listar `periodo_anterior_sin_historial`; PL-13 (saldos iniciales) cuenta también como «historial» del período anterior.

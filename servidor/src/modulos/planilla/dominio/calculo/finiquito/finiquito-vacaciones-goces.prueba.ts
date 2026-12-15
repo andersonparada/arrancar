@@ -16,12 +16,14 @@ const entrada = (goces: EntradaDeFiniquito['goces']): EntradaDeFiniquito => ({
   antiguedadDesde: '2024-03-01',
   prestaciones: ['vacaciones'],
   salarioMensualVigente: 300_000,
+  salariosPorFecha: [],
   historial: mensuales(),
   pagos: [],
   goces,
   provisionado: { aguinaldo: 0, bono_14: 0, vacaciones: 0 },
   configuracion: {
     baseDeAguinaldoYBono14: 'max_vigente_o_promedio',
+    periodoAnterior: 'ventana_o_historial',
     divisorAnual: 365,
     diasPorMes: 30,
     vacacionesConMinimoDeDias: false,
@@ -32,6 +34,7 @@ const entrada = (goces: EntradaDeFiniquito['goces']): EntradaDeFiniquito => ({
     bono14Pct: '100.0000',
     vacacionesDiasPorAnio: '15.0000',
     vacacionesDiasMinimos: '150.0000',
+    periodosAnterioresMaximos: '2.0000',
   },
 });
 

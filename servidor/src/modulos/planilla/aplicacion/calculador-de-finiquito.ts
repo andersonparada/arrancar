@@ -153,6 +153,7 @@ export class CalculadorDeFiniquito {
       bono14Pct: await leer('bono_14_pct'),
       vacacionesDiasPorAnio: await leer('vacaciones_dias_por_anio'),
       vacacionesDiasMinimos: await leer('vacaciones_dias_minimos_trabajados'),
+      periodosAnterioresMaximos: await leer('finiquito_periodos_anteriores_max'),
       mesesDelPromedioAgricola: Number(await leer('vacaciones_meses_promedio_agricola')),
       mesesDelPromedioGeneral: Number(await leer('vacaciones_meses_promedio_general')),
     };

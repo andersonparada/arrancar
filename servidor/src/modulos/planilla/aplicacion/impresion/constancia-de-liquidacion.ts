@@ -1,3 +1,4 @@
+import { LINEA_DE_EMBARGO_EN_LA_TERMINACION } from '../../dominio/embargo-en-la-terminacion.js';
 import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { montoParaElPdf } from '../../../core/impresion/pdf/monto-del-pdf.js';
 import type { ComputoDeFiniquitoDto } from '../dto/computo-de-finiquito.dto.js';
@@ -19,6 +20,8 @@ const NOTA_DEL_AVISO: Record<string, string> = {
   indemnizacion_fuera_del_sistema: 'La indemnización, si corresponde, se liquida fuera de este documento.',
   prestacion_post_mortem_fuera_del_sistema: 'La prestación por fallecimiento se liquida fuera de este documento.',
   vacaciones_de_anios_anteriores_por_revisar: 'Las vacaciones de años anteriores se revisan fuera de este documento.',
+  periodo_anterior_sin_historial:
+    'El aguinaldo o el Bono 14 de un período anterior, sin historial en el sistema, se liquida fuera de este documento.',
   sin_historial_completo: 'La relación empezó antes de que existiera historial en el sistema: revise lo liquidado.',
 };
 
@@ -57,5 +60,14 @@ export function armarConstancia(
   const delAviso = recibo.avisos.flatMap(({ codigo }) => NOTA_DEL_AVISO[codigo] ?? []);
   const numero = datos.ordinaria === null ? '' : ` ${datos.ordinaria.numero}/${datos.ordinaria.anio}`;
   const salarios = `Los salarios, séptimos y asuetos hasta el ${datos.fechaDeFin} se pagan en la planilla ordinaria${numero} de su período.`;
-  return { ...boleta, notas: [...datos.computos.map(notaDelComputo), salarios, ...delAviso, ...boleta.notas] };
+  return {
+    ...boleta,
+    notas: [
+      ...datos.computos.map(notaDelComputo),
+      salarios,
+      ...delAviso,
+      LINEA_DE_EMBARGO_EN_LA_TERMINACION,
+      ...boleta.notas,
+    ],
+  };
 }

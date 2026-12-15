@@ -1,4 +1,4 @@
-import { and, between, desc, eq, inArray, isNull, lte, ne, or, sql } from 'drizzle-orm';
+import { and, between, eq, inArray, isNull, lte, ne, or, sql } from 'drizzle-orm';
 import { esPosibleContratoIndefinido } from '../../dominio/avisos-de-contrato.js';
 import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
@@ -8,7 +8,11 @@ import type {
   NovedadDeFiniquito,
   RelacionPorLiquidar,
 } from '../../aplicacion/puertos/puertos-de-finiquito.js';
-import { condiciones } from './condiciones.tablas.js';
+import {
+  condicionesConConceptoIsr,
+  condicionesDeLasRelaciones,
+  type FilaDeCondicion,
+} from './condiciones-de-relaciones.drizzle.js';
 import { derivadosDeRelaciones, type DerivadosDeRelacion } from './derivados-de-relaciones.drizzle.js';
 import { relacionesAnterioresSinFiniquito } from './relaciones-anteriores-sin-finiquito.drizzle.js';
 import { novedades } from './novedades.tablas.js';
@@ -22,11 +26,11 @@ type FilaDeRelacion = typeof relacionesLaborales.$inferSelect;
 interface DerivadosDeLaLiquidacion {
   posibleContratoIndefinido: boolean;
   relacionAnteriorSinFiniquito: boolean;
+  conceptoIsrEnLaCondicion: boolean;
 }
-type FilaDeCondicion = typeof condiciones.$inferSelect;
 
 /** Lo que de la condición vigente al terminar decide cómo se liquida. */
-const datosDeLaCondicion = (condicion: FilaDeCondicion) => ({
+const datosDeLaCondicion = (condicion: FilaDeCondicion, todas: FilaDeCondicion[]) => ({
   condicionId: condicion.id,
   grupoDePagoId: condicion.grupoDePagoId,
   localidadId: condicion.localidadId,
@@ -37,16 +41,23 @@ const datosDeLaCondicion = (condicion: FilaDeCondicion) => ({
   unidadDelSalario: condicion.unidadDelSalario,
   salarioBase: condicion.salarioBase === null ? null : aCentavos(condicion.salarioBase),
   actividad: condicion.actividad,
+  condiciones: todas.map((fila) => ({
+    vigenteDesde: fila.vigenteDesde,
+    tipoDePago: fila.tipoDePago,
+    unidadDelSalario: fila.unidadDelSalario,
+    salarioBase: fila.salarioBase === null ? null : aCentavos(fila.salarioBase),
+  })),
 });
 
 /** La relación con lo de su última condición y de su persona, tal como la liquida el finiquito. */
 function relacionPorLiquidar(
-  datos: { relacion: FilaDeRelacion; condicion: FilaDeCondicion; derivados: DerivadosDeLaLiquidacion },
+  datos: { relacion: FilaDeRelacion; condiciones: FilaDeCondicion[]; derivados: DerivadosDeLaLiquidacion },
   trabajador: typeof trabajadores.$inferSelect,
 ): RelacionPorLiquidar {
-  const { relacion, condicion, derivados } = datos;
+  const { relacion, condiciones, derivados } = datos;
+  const condicion = condiciones[condiciones.length - 1]!;
   return {
-    ...datosDeLaCondicion(condicion),
+    ...datosDeLaCondicion(condicion, condiciones),
     trabajadorId: relacion.trabajadorId,
     relacionId: relacion.id,
     datosIncompletos: trabajador.datosIncompletos,
@@ -78,7 +89,7 @@ const novedadDeFiniquito = (fila: typeof novedades.$inferSelect): NovedadDeFiniq
 /** Lo que de la relación sale de su puesto, de sus novedades y de las otras relaciones de la persona. */
 function derivadosDe(
   relacion: FilaDeRelacion,
-  fuentes: { naturalezas: Map<string, DerivadosDeRelacion>; sinFiniquito: Set<string> },
+  fuentes: { naturalezas: Map<string, DerivadosDeRelacion>; sinFiniquito: Set<string>; conIsr: boolean },
 ): DerivadosDeLaLiquidacion {
   const derivado = fuentes.naturalezas.get(relacion.id);
   return {
@@ -87,6 +98,7 @@ function derivadosDe(
         ? false
         : esPosibleContratoIndefinido({ ...derivado, tipoDeContrato: relacion.tipoDeContrato }),
     relacionAnteriorSinFiniquito: fuentes.sinFiniquito.has(relacion.id),
+    conceptoIsrEnLaCondicion: fuentes.conIsr,
   };
 }
 
@@ -107,6 +119,21 @@ async function yaLiquidadas(planilla: PlanillaParaLeer, relacionIds: string[]): 
   return new Set(filas.map(({ relacionId }) => relacionId));
 }
 
+/** Lo que de las relaciones del rango sale de otras tablas: sus condiciones, el ISR, su naturaleza y las que ya se liquidaron. */
+async function fuentesDeLasRelaciones(planilla: PlanillaParaLeer, relaciones: FilaDeRelacion[]) {
+  const ids = relaciones.map(({ id }) => id);
+  const condicionesPorRelacion = await condicionesDeLasRelaciones(ids);
+  const ultimas = [...condicionesPorRelacion.values()].map((lista) => lista[lista.length - 1]!.id);
+  const derivadas = await derivadosDeRelaciones(relaciones);
+  return {
+    liquidadas: await yaLiquidadas(planilla, ids),
+    condiciones: condicionesPorRelacion,
+    conIsr: await condicionesConConceptoIsr(ultimas),
+    naturalezas: new Map(relaciones.map((relacion, i) => [relacion.id, derivadas[i]!])),
+    sinFiniquito: await relacionesAnterioresSinFiniquito(relaciones),
+  };
+}
+
 /** Lee las relaciones terminadas en el rango de una planilla de finiquito, bajo la seguridad por empresa, localidad y grupo (RLS). */
 export class LectorDeRelacionesPorLiquidarDrizzle implements LectorDeRelacionesPorLiquidar {
   async leer(planilla: PlanillaParaLeer): Promise<RelacionPorLiquidar[]> {
@@ -117,18 +144,18 @@ export class LectorDeRelacionesPorLiquidarDrizzle implements LectorDeRelacionesP
       .innerJoin(trabajadores, eq(trabajadores.id, relacionesLaborales.trabajadorId))
       .where(between(relacionesLaborales.fechaDeFin, planilla.desde, planilla.hasta))
       .orderBy(relacionesLaborales.fechaDeFin, relacionesLaborales.id);
-    const ids = filas.map(({ relacion }) => relacion.id);
-    const liquidadas = await yaLiquidadas(planilla, ids);
-    const ultimas = await this.ultimasCondiciones(ids);
-    const derivadas = await derivadosDeRelaciones(filas.map(({ relacion }) => relacion));
-    const naturalezas = new Map(filas.map(({ relacion }, i) => [relacion.id, derivadas[i]!]));
-    const sinFiniquito = await relacionesAnterioresSinFiniquito(filas.map(({ relacion }) => relacion));
+    const fuentes = await fuentesDeLasRelaciones(
+      planilla,
+      filas.map(({ relacion }) => relacion),
+    );
     return filas.flatMap(({ relacion, trabajador }) => {
-      const condicion = ultimas.get(relacion.id);
-      const entra = condicion?.grupoDePagoId === planilla.grupoDePagoId && !liquidadas.has(relacion.id);
-      const derivados = derivadosDe(relacion, { naturalezas, sinFiniquito });
+      const lista = fuentes.condiciones.get(relacion.id) ?? [];
+      const condicion = lista[lista.length - 1];
+      const entra = condicion?.grupoDePagoId === planilla.grupoDePagoId && !fuentes.liquidadas.has(relacion.id);
+      const conIsr = condicion !== undefined && fuentes.conIsr.has(condicion.id);
+      const derivados = derivadosDe(relacion, { ...fuentes, conIsr });
       return entra && condicion !== undefined && relacion.causaDeFin !== null
-        ? [relacionPorLiquidar({ relacion, condicion, derivados }, trabajador)]
+        ? [relacionPorLiquidar({ relacion, condiciones: lista, derivados }, trabajador)]
         : [];
     });
   }
@@ -163,18 +190,5 @@ export class LectorDeRelacionesPorLiquidarDrizzle implements LectorDeRelacionesP
       resultado.set(fila.trabajadorId, [...(resultado.get(fila.trabajadorId) ?? []), novedadDeFiniquito(fila)]);
     }
     return resultado;
-  }
-
-  /** La condición más reciente de cada relación (la que rige al terminar). */
-  private async ultimasCondiciones(relacionIds: string[]): Promise<Map<string, FilaDeCondicion>> {
-    const ultimas = new Map<string, FilaDeCondicion>();
-    if (relacionIds.length === 0) return ultimas;
-    const filas = await transaccionEnCurso()
-      .select()
-      .from(condiciones)
-      .where(inArray(condiciones.relacionId, relacionIds))
-      .orderBy(desc(condiciones.vigenteDesde));
-    for (const fila of filas) if (!ultimas.has(fila.relacionId)) ultimas.set(fila.relacionId, fila);
-    return ultimas;
   }
 }

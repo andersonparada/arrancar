@@ -10,7 +10,7 @@ import type { ComputoDeFiniquito } from '../dominio/calculo/finiquito/tipos.js';
 import type { ConceptoDeCalculo } from '../dominio/calculo/entrada.js';
 import { ConceptoDeSistemaFaltante, ConceptoSinCalcular } from '../dominio/calculo/errores-de-calculo.js';
 import type { LineaCalculada } from '../dominio/calculo/salida.js';
-import { avisosDeLaRelacion } from './avisos-de-la-liquidacion.js';
+import { avisosDeLaRelacion, avisosDelIsrDelFiniquito } from './avisos-de-la-liquidacion.js';
 import { entradaDeFiniquito, type CifrasLeidasParaElFiniquito } from './armador-de-finiquito.js';
 import type { ReciboDeLaPersona } from './calculados.js';
 import type { PersonaParaCalcular } from './puertos/puertos-de-calculo.js';
@@ -111,6 +111,21 @@ const lineasDeLosComputos = (computos: ComputoDeFiniquito[], catalogo: ContextoD
     .filter(({ monto }) => monto > 0)
     .map((computo) => lineaDeComputo(computo, conceptoDeSistema(catalogo, claveDeConcepto(computo))));
 
+/** La entrada del cálculo: el historial con lo que las novedades de monto ya pagaron a cuenta de cada período. */
+function entradaDeLaRelacion(
+  relacion: RelacionPorLiquidar,
+  datos: { contexto: ContextoDeLiquidacion; propios: DatosDeLaRelacion },
+) {
+  const { contexto, propios } = datos;
+  const delCatalogo = { catalogo: contexto.catalogo, fechaDeFin: relacion.fechaDeFin };
+  const aCuenta = pagosPorNovedades(propios.novedades, delCatalogo);
+  return entradaDeFiniquito(relacion, {
+    historial: { ...propios.historial, pagos: [...propios.historial.pagos, ...aCuenta] },
+    politica: contexto.politica,
+    cifras: contexto.cifras,
+  });
+}
+
 /**
  * El recibo de finiquito de una relación (§23.4.3): una línea por cada cómputo con monto, las novedades de monto que la
  * empresa agregó, las cuotas de lo que cotiza y los avisos. Sin bonificación ni provisiones: la relación terminó.
@@ -122,19 +137,17 @@ export function liquidarLaRelacion(
 ): ReciboDeLaPersona {
   const { contexto, propios } = datos;
   const delCatalogo = { catalogo: contexto.catalogo, fechaDeFin: relacion.fechaDeFin };
-  const aCuenta = pagosPorNovedades(propios.novedades, delCatalogo);
-  const entrada = entradaDeFiniquito(relacion, {
-    historial: { ...propios.historial, pagos: [...propios.historial.pagos, ...aCuenta] },
-    politica: contexto.politica,
-    cifras: contexto.cifras,
-  });
-  const { computos, avisos } = calcularFiniquito(entrada);
+  const { computos, avisos } = calcularFiniquito(entradaDeLaRelacion(relacion, datos));
   const delFiniquito = lineasDeLosComputos(computos, contexto.catalogo);
   const novedades = lineasDeNovedades(propios.novedades, delCatalogo);
   const recibo = reciboDeFiniquito({
     cuotas: { ...contexto.cuotas, afiliadoIgss: relacion.afiliadoIgss, conceptos: contexto.catalogo },
     lineas: [...delFiniquito, ...novedades],
-    avisos: [...avisos, ...avisosDeLaRelacion(relacion, contexto.politica)],
+    avisos: [
+      ...avisos,
+      ...avisosDeLaRelacion(relacion, contexto.politica),
+      ...avisosDelIsrDelFiniquito(relacion, computos),
+    ],
   });
   const periodo = { desde: relacion.fechaDeFin, hasta: relacion.fechaDeFin };
   return { persona: personaDe(relacion, propios.novedades), recibo, computos, periodo };

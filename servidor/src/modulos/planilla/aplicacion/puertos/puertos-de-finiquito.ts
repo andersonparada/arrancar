@@ -18,6 +18,15 @@ import type { CausaDeFin, ModalidadDelPlazo } from '../../dominio/datos-de-relac
 import type { ActividadDeSalarioMinimo } from '../../dominio/salario-minimo.js';
 import type { PlanillaParaLeer } from './puertos-de-calculo.js';
 
+/** Lo de una condición de la relación que fija su salario, con la fecha desde la que rige. */
+export interface CondicionDeSalario {
+  vigenteDesde: string;
+  tipoDePago: TipoDePago;
+  unidadDelSalario: UnidadDelSalario | null;
+  /** Centavos; nulo en el destajo. */
+  salarioBase: number | null;
+}
+
 /** Una relación que terminó dentro del rango de la planilla de finiquito, con lo de su última condición. */
 export interface RelacionPorLiquidar {
   trabajadorId: string;
@@ -46,6 +55,10 @@ export interface RelacionPorLiquidar {
   /** Centavos; nulo en el destajo. */
   salarioBase: number | null;
   actividad: ActividadDeSalarioMinimo;
+  /** Todas las condiciones de la relación, de la más antigua a la más reciente: cada período se mide con la que le rigió. */
+  condiciones: CondicionDeSalario[];
+  /** La última condición tiene asignado el concepto ISR (la retención de la persona se calcula fuera del finiquito). */
+  conceptoIsrEnLaCondicion: boolean;
   afiliadoIgss: boolean;
   /** La persona es madre (embarazo o lactancia): su terminación puede tener inamovilidad (CT art. 151 c, P-44). */
   esMadre: boolean;

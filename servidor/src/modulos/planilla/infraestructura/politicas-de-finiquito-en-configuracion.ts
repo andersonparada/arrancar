@@ -15,6 +15,7 @@ export class PoliticasDeFiniquitoEnConfiguracion implements PoliticasDeFiniquito
       baseDeAguinaldoYBono14: await leer<PoliticaDeFiniquito['baseDeAguinaldoYBono14']>(
         'finiquito.base_de_aguinaldo_y_bono14',
       ),
+      periodoAnterior: await leer<PoliticaDeFiniquito['periodoAnterior']>('finiquito.periodo_anterior'),
       divisorAnual: await leer<360 | 365>('finiquito.divisor_anual'),
       vacacionesConMinimoDeDias: await leer<boolean>('finiquito.vacaciones_con_minimo_de_dias'),
       diasPorMes: diasPorMes === 'reales' ? null : diasPorMes,

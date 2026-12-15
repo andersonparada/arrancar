@@ -3,7 +3,12 @@ import type {
   ConfiguracionDeFiniquito,
   EntradaDeFiniquito,
 } from '../dominio/calculo/finiquito/tipos.js';
-import type { HistorialDeLaPersona, PoliticaDeFiniquito, RelacionPorLiquidar } from './puertos/puertos-de-finiquito.js';
+import type {
+  CondicionDeSalario,
+  HistorialDeLaPersona,
+  PoliticaDeFiniquito,
+  RelacionPorLiquidar,
+} from './puertos/puertos-de-finiquito.js';
 
 /** Las cifras de la ley que lee el finiquito, con los dos promedios de las vacaciones (CT art. 134). */
 export interface CifrasLeidasParaElFiniquito extends CifrasDeFiniquito {
@@ -12,8 +17,8 @@ export interface CifrasLeidasParaElFiniquito extends CifrasDeFiniquito {
 }
 
 /** El salario mensual solo si se paga por mes o por quincena; con jornal, destajo, mixto o por día u hora, no hay fijo. */
-function salarioMensualVigente(relacion: RelacionPorLiquidar): number | null {
-  const { tipoDePago, unidadDelSalario: unidad, salarioBase } = relacion;
+function salarioMensualDe(condicion: Pick<CondicionDeSalario, 'tipoDePago' | 'unidadDelSalario' | 'salarioBase'>) {
+  const { tipoDePago, unidadDelSalario: unidad, salarioBase } = condicion;
   if (tipoDePago !== 'sueldo' || salarioBase === null) return null;
   if (unidad === 'mes') return salarioBase;
   return unidad === 'quincena' ? salarioBase * 2 : null;
@@ -32,6 +37,7 @@ function configuracionDe(
 ): ConfiguracionDeFiniquito {
   return {
     baseDeAguinaldoYBono14: politica.baseDeAguinaldoYBono14,
+    periodoAnterior: politica.periodoAnterior,
     divisorAnual: politica.divisorAnual,
     diasPorMes: politica.diasPorMes,
     vacacionesConMinimoDeDias: politica.vacacionesConMinimoDeDias,
@@ -39,31 +45,40 @@ function configuracionDe(
   };
 }
 
+/** El historial recortado a la cadena de antigüedad: lo anterior a ella no cuenta (§23.7.4). */
+function historialDeLaCadena(historial: HistorialDeLaPersona, antiguedadDesde: string) {
+  const dentro = ({ hasta }: { hasta: string }) => hasta >= antiguedadDesde;
+  return {
+    historial: historial.recibos.filter(dentro),
+    pagos: historial.pagos.filter(dentro),
+    goces: historial.goces.filter(dentro),
+    provisionado: historial.provisionado,
+  };
+}
+
 /**
  * La entrada del finiquito de una relación: su historial recortado a la **cadena de antigüedad** (los recibos, pagos y
- * goces de una relación anterior que cortó la antigüedad no cuentan, §23.7.4), el salario vigente, las reglas de la
- * empresa y las cifras de la ley.
+ * goces de una relación anterior que cortó la antigüedad no cuentan, §23.7.4), el salario de cada condición con su fecha,
+ * las reglas de la empresa y las cifras de la ley.
  */
 export function entradaDeFiniquito(
   relacion: RelacionPorLiquidar,
   datos: { historial: HistorialDeLaPersona; politica: PoliticaDeFiniquito; cifras: CifrasLeidasParaElFiniquito },
 ): EntradaDeFiniquito {
-  const { historial, politica, cifras } = datos;
-  const { antiguedadDesde } = relacion;
+  const { politica, cifras } = datos;
   const { mesesDelPromedioAgricola, mesesDelPromedioGeneral, ...paraElDominio } = cifras;
+  const meses = esAgricola(relacion, politica) ? mesesDelPromedioAgricola : mesesDelPromedioGeneral;
   return {
     fechaDeFin: relacion.fechaDeFin,
-    antiguedadDesde,
+    antiguedadDesde: relacion.antiguedadDesde,
     prestaciones: politica.prestaciones,
-    salarioMensualVigente: salarioMensualVigente(relacion),
-    historial: historial.recibos.filter(({ hasta }) => hasta >= antiguedadDesde),
-    pagos: historial.pagos.filter(({ hasta }) => hasta >= antiguedadDesde),
-    goces: historial.goces.filter(({ hasta }) => hasta >= antiguedadDesde),
-    provisionado: historial.provisionado,
-    configuracion: configuracionDe(
-      politica,
-      esAgricola(relacion, politica) ? mesesDelPromedioAgricola : mesesDelPromedioGeneral,
-    ),
+    salarioMensualVigente: salarioMensualDe(relacion),
+    salariosPorFecha: relacion.condiciones.map((condicion) => ({
+      desde: condicion.vigenteDesde,
+      salarioMensual: salarioMensualDe(condicion),
+    })),
+    ...historialDeLaCadena(datos.historial, relacion.antiguedadDesde),
+    configuracion: configuracionDe(politica, meses),
     cifras: paraElDominio,
   };
 }

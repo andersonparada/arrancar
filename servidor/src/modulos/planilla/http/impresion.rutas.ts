@@ -1,7 +1,11 @@
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { proteger } from '../../core/compartido/http/guardias.js';
 import type { ImpresionControlador } from './impresion.controlador.js';
-import { esquemaConsultaDeRecibosEnPdf } from './impresion.esquemas-http.js';
+import {
+  esquemaConsultaDeCertificado,
+  esquemaConsultaDeRecibosEnPdf,
+  esquemaParamsRelacion,
+} from './impresion.esquemas-http.js';
 import { limitarImpresos } from './limite-de-impresos.js';
 import { esquemaParamsPlanilla } from './planillas.esquemas-http.js';
 
@@ -21,6 +25,15 @@ function rutasDePdf(app: Aplicacion, controlador: ImpresionControlador) {
     schema,
     preHandler,
     handler: controlador.constanciasEnPdf,
+  });
+}
+
+/** El certificado de trabajo de una relación terminada (CT art. 87): `planilla.trabajadores.ver` y ver montos. */
+function rutaDelCertificado(app: Aplicacion, controlador: ImpresionControlador) {
+  app.get('/planilla/relaciones/:relacionId/certificado-de-trabajo.pdf', {
+    schema: { tags: etiquetas, params: esquemaParamsRelacion, querystring: esquemaConsultaDeCertificado },
+    preHandler: [proteger({ permiso: 'planilla.trabajadores.ver' }), limitarImpresos(app, PDF)],
+    handler: controlador.certificadoEnPdf,
   });
 }
 
@@ -50,5 +63,6 @@ export const rutasDeImpresion =
   (controlador: ImpresionControlador): FastifyPluginAsyncZod =>
   async (app) => {
     rutasDePdf(app, controlador);
+    rutaDelCertificado(app, controlador);
     rutasDelReporte(app, controlador);
   };

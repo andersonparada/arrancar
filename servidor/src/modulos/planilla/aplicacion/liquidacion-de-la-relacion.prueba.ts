@@ -8,6 +8,7 @@ const CONTEXTO: ContextoDeLiquidacion = {
     habilitado: true,
     prestaciones: ['aguinaldo'],
     baseDeAguinaldoYBono14: 'max_vigente_o_promedio',
+    periodoAnterior: 'ventana_o_historial',
     divisorAnual: 365,
     diasPorMes: 30,
     vacacionesConMinimoDeDias: false,
@@ -18,6 +19,7 @@ const CONTEXTO: ContextoDeLiquidacion = {
     bono14Pct: '100.0000',
     vacacionesDiasPorAnio: '15.0000',
     vacacionesDiasMinimos: '150.0000',
+    periodosAnterioresMaximos: '2.0000',
     mesesDelPromedioAgricola: 3,
     mesesDelPromedioGeneral: 12,
   },
@@ -47,6 +49,8 @@ const RELACION: RelacionPorLiquidar = {
   fechaDeFinEstimada: null,
   posibleContratoIndefinido: false,
   relacionAnteriorSinFiniquito: false,
+  condiciones: [{ vigenteDesde: '2025-03-01', tipoDePago: 'sueldo', unidadDelSalario: 'mes', salarioBase: 420_000 }],
+  conceptoIsrEnLaCondicion: false,
   tipoDePago: 'sueldo',
   unidadDelSalario: 'mes',
   salarioBase: 420_000,
@@ -110,5 +114,29 @@ describe('liquidar una relación', () => {
 
     expect(codigos({ ...RELACION, esMadre: true })).toContain('terminacion_con_posible_inamovilidad');
     expect(codigos(RELACION)).not.toContain('terminacion_con_posible_inamovilidad');
+  });
+
+  it('con el concepto ISR en la condición y vacaciones compensadas, avisa que el ISR del finiquito se revise', () => {
+    const conVacaciones = {
+      ...CONTEXTO,
+      politica: { ...CONTEXTO.politica, prestaciones: ['aguinaldo' as const, 'vacaciones' as const] },
+    };
+    const avisos = (relacion: RelacionPorLiquidar) =>
+      liquidarLaRelacion(relacion, {
+        contexto: conVacaciones,
+        propios: { historial: HISTORIAL, novedades: [] },
+      }).recibo.avisos.map(({ codigo }) => codigo);
+
+    expect(avisos({ ...RELACION, conceptoIsrEnLaCondicion: true })).toContain('isr_de_finiquito_por_revisar');
+    expect(avisos(RELACION)).not.toContain('isr_de_finiquito_por_revisar');
+  });
+
+  it('sin vacaciones compensadas no avisa del ISR aunque la condición lo tenga', () => {
+    const codigos = liquidarLaRelacion(
+      { ...RELACION, conceptoIsrEnLaCondicion: true },
+      { contexto: CONTEXTO, propios: { historial: HISTORIAL, novedades: [] } },
+    ).recibo.avisos.map(({ codigo }) => codigo);
+
+    expect(codigos).not.toContain('isr_de_finiquito_por_revisar');
   });
 });
