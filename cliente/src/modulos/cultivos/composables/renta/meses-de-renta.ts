@@ -41,9 +41,25 @@ export const esEnEspecie = (contrato: Pick<ContratoParaRenta, 'formaDeRenta' | '
   contrato.clase !== 'aparceria' &&
   (contrato.formaDeRenta === 'especie_cantidad' || contrato.formaDeRenta === 'especie_porcentaje');
 
+/**
+ * La renta en porcentaje de la cosecha y la de «por cosecha» dependen de la cosecha y no del paso del tiempo: se devengan
+ * en un ciclo, no mes por mes.
+ */
+export const dependeDeLaCosecha = (contrato: Pick<ContratoParaRenta, 'formaDeRenta' | 'periodicidad'>): boolean =>
+  contrato.formaDeRenta === 'especie_porcentaje' || contrato.periodicidad === 'por_cosecha';
+
+/**
+ * El último día en que rige el contrato, con la regla de Parcelas: la terminación anticipada manda; con prórroga
+ * automática no hay fin (sigue rigiendo mientras esté vigente); si no, su fin pactado.
+ */
+function ultimoDiaDelContrato(contrato: ContratoParaRenta): string | null {
+  if (contrato.fechaDeTerminacion) return contrato.fechaDeTerminacion;
+  return contrato.prorrogaAutomatica ? null : contrato.fechaDeFin;
+}
+
 /** El último mes que puede devengar el contrato: el en curso, o el de su fin o terminación si fue antes. */
 function ultimoMes(contrato: ContratoParaRenta, hoy: string): string {
-  const fin = [contrato.fechaDeFin, contrato.fechaDeTerminacion].filter((f): f is string => !!f).sort()[0];
+  const fin = ultimoDiaDelContrato(contrato);
   const mesDeFin = fin ? primerDiaDelMes(fin) : null;
   const mesActual = primerDiaDelMes(hoy);
   return mesDeFin && mesDeFin < mesActual ? mesDeFin : mesActual;
@@ -71,7 +87,7 @@ const mesesDesdeElInicio = (contrato: ContratoParaRenta, mes: string): number =>
  * decimales); el último mes del período absorbe el redondeo. `null` si la periodicidad no es por meses o no hay cantidad.
  */
 export function cantidadDelMes(contrato: ContratoParaRenta, mes: string): string | null {
-  const meses = mesesDelPeriodo(contrato);
+  const meses = dependeDeLaCosecha(contrato) ? 0 : mesesDelPeriodo(contrato);
   const total = /^(\d+)(?:\.(\d{1,4}))?$/.exec((contrato.cantidadPorPeriodo ?? '').trim());
   if (!meses || !total) return null;
   const enteros = BigInt(total[1] + (total[2] ?? '').padEnd(4, '0'));
@@ -92,7 +108,7 @@ export function mesesPendientes(
   devengadas: readonly RentaDevengada[],
   hoy: string,
 ): string[] {
-  if (!mesesDelPeriodo(contrato)) return [];
+  if (dependeDeLaCosecha(contrato) || !mesesDelPeriodo(contrato)) return [];
   const hechos = new Set(
     devengadas.filter((r) => r.contratoId === contrato.id && r.estado === 'vigente' && r.mes).map((r) => r.mes),
   );

@@ -1,13 +1,4 @@
-import {
-  ClipboardList,
-  FlaskConical,
-  Inbox,
-  ListChecks,
-  Split,
-  Tractor,
-  TrendingDown,
-  Wheat,
-} from 'lucide-vue-next';
+import { ClipboardList, FlaskConical, Inbox, ListChecks, Split, Tractor, TrendingDown, Wheat } from 'lucide-vue-next';
 import type { EntradaMenu } from '@/modulos/core/tipos';
 import type { RouteRecordRaw } from 'vue-router';
 import { VENTANAS_CULTIVOS } from './textos';

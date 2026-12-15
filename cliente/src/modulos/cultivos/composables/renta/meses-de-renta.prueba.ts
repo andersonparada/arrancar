@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { ContratoParaRenta } from '../../servicios/contratos-en-especie.api';
 import {
   cantidadDelMes,
+  dependeDeLaCosecha,
   esEnEspecie,
   mesesDelContrato,
   mesesPendientes,
@@ -21,6 +22,7 @@ const contrato = (cambios: Partial<ContratoParaRenta> = {}): ContratoParaRenta =
   estado: 'vigente',
   fechaDeInicio: '2026-01-15',
   fechaDeFin: null,
+  prorrogaAutomatica: false,
   fechaDeTerminacion: null,
   formaDeRenta: 'especie_cantidad',
   periodicidad: 'mensual',
@@ -129,5 +131,33 @@ describe('cantidad del mes', () => {
 
   it('es nula si la periodicidad no es por meses', () => {
     expect(cantidadDelMes(contrato({ periodicidad: 'por_cosecha' }), '2026-05-01')).toBeNull();
+  });
+});
+
+describe('un contrato con prórroga automática', () => {
+  it('sigue ofreciendo meses después de su fecha de fin', () => {
+    const prorrogado = contrato({ fechaDeInicio: '2025-01-01', fechaDeFin: '2025-12-31', prorrogaAutomatica: true });
+
+    expect(mesesDelContrato(prorrogado, '2026-03-10')[0]).toBe('2026-03-01');
+    expect(mesesDelContrato({ ...prorrogado, prorrogaAutomatica: false }, '2026-03-10')[0]).toBe('2025-12-01');
+  });
+
+  it('la terminación anticipada manda sobre la prórroga', () => {
+    const terminado = contrato({ prorrogaAutomatica: true, fechaDeTerminacion: '2026-02-10' });
+
+    expect(mesesDelContrato(terminado, '2026-06-01')[0]).toBe('2026-02-01');
+  });
+});
+
+describe('lo que depende de la cosecha no se propone por meses', () => {
+  it('ni «por cosecha» ni el porcentaje tienen meses pendientes ni cantidad del mes', () => {
+    const porCosecha = contrato({ periodicidad: 'por_cosecha' });
+    const porcentaje = contrato({ formaDeRenta: 'especie_porcentaje', periodicidad: 'mensual' });
+
+    expect(mesesPendientes(porCosecha, [], '2026-06-01')).toEqual([]);
+    expect(mesesPendientes(porcentaje, [], '2026-06-01')).toEqual([]);
+    expect(cantidadDelMes(porcentaje, '2026-03-01')).toBeNull();
+    expect(dependeDeLaCosecha(porCosecha)).toBe(true);
+    expect(dependeDeLaCosecha(contrato())).toBe(false);
   });
 });

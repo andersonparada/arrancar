@@ -1,4 +1,4 @@
-import { and, eq } from 'drizzle-orm';
+import { and, eq, sql } from 'drizzle-orm';
 import type { Operador } from '../../core/compartido/aplicacion/operador.js';
 import type { Reloj } from '../../core/compartido/aplicacion/reloj.js';
 import { transaccionEnCurso } from '../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
@@ -9,6 +9,7 @@ import type { ConsultasCiclos } from '../aplicacion/puertos/repositorio-ciclos.j
 import type { AvisosDeRentaDelCiclo, ContratosDeRenta } from '../aplicacion/puertos/renta-en-especie.js';
 import { avisosDeRentaEnEspecie, type AvisoDeRentaEnEspecie } from '../dominio/aviso-de-renta-en-especie.js';
 import { asignaciones } from './persistencia/asignaciones.tablas.js';
+import { costosDelCiclo } from './persistencia/costos-del-ciclo.tablas.js';
 
 /** Le pregunta a Parcelas por el mediador por los contratos; corre en la transacción de quien pregunta. */
 export class ContratosDeRentaEnMediador implements ContratosDeRenta {
@@ -41,7 +42,22 @@ export class AvisosDeRentaDelCicloEnMediador implements AvisosDeRentaDelCiclo {
       fecha,
     });
     const conRenta = await this.contratosConRenta(cicloId);
-    return avisosDeRentaEnEspecie(enEspecie, conRenta);
+    return avisosDeRentaEnEspecie(await this.queCorresponden(enEspecie, cicloId), conRenta);
+  }
+
+  /** La renta en porcentaje solo se debe cuando hay cosecha registrada: antes no hay de qué sacar el porcentaje. */
+  private async queCorresponden(contratos: ContratoDeRenta[], cicloId: string): Promise<ContratoDeRenta[]> {
+    const esPorcentaje = (contrato: ContratoDeRenta) => contrato.formaDeRenta === 'especie_porcentaje';
+    if (!contratos.some(esPorcentaje) || (await this.hayCosecha(cicloId))) return contratos;
+    return contratos.filter((contrato) => !esPorcentaje(contrato));
+  }
+
+  private async hayCosecha(cicloId: string): Promise<boolean> {
+    const [fila] = await transaccionEnCurso()
+      .select({ saldo: sql<number>`coalesce(sum(case when ${costosDelCiclo.esReversa} then -1 else 1 end), 0)::int` })
+      .from(costosDelCiclo)
+      .where(and(eq(costosDelCiclo.cicloId, cicloId), eq(costosDelCiclo.origen, 'cosecha')));
+    return (fila?.saldo ?? 0) > 0;
   }
 
   private async contratosConRenta(cicloId: string): Promise<Set<string>> {

@@ -1,7 +1,7 @@
 import { formatearMonto } from '@/modulos/core/utilidades/formato';
 import type { Asignacion, DatosDeRentaEnEspecie } from '../../servicios/asignaciones.api';
 import type { ContratoParaRenta } from '../../servicios/contratos-en-especie.api';
-import { cantidadDelMes, nombreDelMes } from './meses-de-renta';
+import { cantidadDelMes, dependeDeLaCosecha, nombreDelMes } from './meses-de-renta';
 
 /** Lo escrito en la ventana de devengar la renta de un mes. */
 export interface EdicionDeRenta {
@@ -15,6 +15,9 @@ export interface EdicionDeRenta {
   articuloId: string | null;
   valorUnitario: string;
   observaciones: string;
+  /** El artículo de la renta vigente anterior del contrato; si el elegido es otro hay que confirmarlo. */
+  articuloAnterior: string | null;
+  confirmarArticuloDistinto: boolean;
 }
 
 /** Lo que se recuerda de la última renta del contrato para ofrecerlo de entrada. */
@@ -35,6 +38,8 @@ export const RENTA_CERRADA: EdicionDeRenta = {
   mes: null,
   cantidad: '',
   observaciones: '',
+  articuloAnterior: null,
+  confirmarArticuloDistinto: false,
 };
 
 /** Los nombres de lo elegido, para decirlo con palabras en el resumen. */
@@ -81,15 +86,37 @@ export function previoDeRenta(contratoId: string, rentas: readonly Asignacion[])
 /** La ventana de devengar un mes: con `especie_cantidad` ya trae la parte del mes de la cantidad pactada; con porcentaje se escribe la real. */
 export function rentaNueva(contrato: ContratoParaRenta, mes: string, previo: PrevioDeRenta): EdicionDeRenta {
   const cantidad = contrato.formaDeRenta === 'especie_cantidad' ? (cantidadDelMes(contrato, mes) ?? '') : '';
-  return { abierta: true, contrato, ...previo, mes, cantidad, observaciones: '' };
+  const destino = dependeDeLaCosecha(contrato) ? 'ciclo' : previo.destino;
+  const articuloAnterior = previo.articuloId;
+  return {
+    ...{ abierta: true, contrato, ...previo, destino, mes, cantidad, observaciones: '' },
+    ...{ articuloAnterior, confirmarArticuloDistinto: false },
+  };
+}
+
+/** El artículo elegido no es el de las rentas anteriores del contrato: hay que confirmarlo. */
+export const articuloEsDistinto = (edicion: EdicionDeRenta): boolean =>
+  edicion.articuloAnterior !== null && edicion.articuloId !== null && edicion.articuloId !== edicion.articuloAnterior;
+
+/** ¿Va a un ciclo? Siempre, si la renta depende de la cosecha: sin cosecha no hay renta, y la bolsa no se admite. */
+const vaAUnCiclo = (edicion: EdicionDeRenta): boolean =>
+  edicion.destino === 'ciclo' || (edicion.contrato !== null && dependeDeLaCosecha(edicion.contrato));
+
+/** Lo que falta elegir del destino; `null` si ya está. */
+function faltaDelDestino(edicion: EdicionDeRenta): string | null {
+  if (!edicion.contrato || !edicion.mes) return 'Elija el mes que se devenga.';
+  if (vaAUnCiclo(edicion) && !edicion.cicloId) return 'Elija el ciclo al que se carga la renta.';
+  return edicion.rubroId ? null : 'Elija el rubro (por ejemplo, Arrendamiento).';
 }
 
 /** Lo que falta elegir antes de las cifras; `null` si ya está. */
 function faltaDeLoElegido(edicion: EdicionDeRenta): string | null {
-  if (!edicion.contrato || !edicion.mes) return 'Elija el mes que se devenga.';
-  if (edicion.destino === 'ciclo' && !edicion.cicloId) return 'Elija el ciclo al que se carga la renta.';
-  if (!edicion.rubroId) return 'Elija el rubro (por ejemplo, Arrendamiento).';
-  return edicion.articuloId ? null : 'Elija el artículo con el que se paga la renta (el maíz, por ejemplo).';
+  const faltaDestino = faltaDelDestino(edicion);
+  if (faltaDestino) return faltaDestino;
+  if (!edicion.articuloId) return 'Elija el artículo con el que se paga la renta (el maíz, por ejemplo).';
+  return articuloEsDistinto(edicion) && !edicion.confirmarArticuloDistinto
+    ? 'Confirme que el artículo es distinto al de las rentas anteriores de este contrato.'
+    : null;
 }
 
 /** Lo que falta o sobra en la cantidad y el valor; `null` si están bien. */
@@ -106,21 +133,29 @@ function faltaEnLasCifras(edicion: EdicionDeRenta): string | null {
 export const faltaParaDevengar = (edicion: EdicionDeRenta): string | null =>
   faltaDeLoElegido(edicion) ?? faltaEnLasCifras(edicion);
 
+/** Lo que se manda de lo escrito: las cifras y el artículo, con su confirmación solo si de verdad cambió. */
+function cifrasYArticulo(edicion: EdicionDeRenta) {
+  return {
+    cantidad: edicion.cantidad.trim(),
+    articuloId: edicion.articuloId as string,
+    valorUnitario: edicion.valorUnitario.trim(),
+    confirmarArticuloDistinto: articuloEsDistinto(edicion) && edicion.confirmarArticuloDistinto,
+    observaciones: edicion.observaciones.trim() || null,
+  };
+}
+
 /** Lo que se manda al servidor; la bolsa común es la de la localidad del contrato. */
 export function datosDeRenta(edicion: EdicionDeRenta): DatosDeRentaEnEspecie {
   const { contrato, rubroId, articuloId, mes } = edicion;
   if (!contrato || !rubroId || !articuloId || !mes) throw new Error('Falta elegir el contrato, mes, rubro y artículo.');
-  const esCiclo = edicion.destino === 'ciclo';
+  const esCiclo = vaAUnCiclo(edicion);
   return {
     contratoId: contrato.id,
     cicloId: esCiclo ? edicion.cicloId : null,
     localidadId: esCiclo ? null : contrato.localidadId,
     rubroId,
     mes,
-    cantidad: edicion.cantidad.trim(),
-    articuloId,
-    valorUnitario: edicion.valorUnitario.trim(),
-    observaciones: edicion.observaciones.trim() || null,
+    ...cifrasYArticulo(edicion),
   };
 }
 
@@ -128,7 +163,7 @@ export function datosDeRenta(edicion: EdicionDeRenta): DatosDeRentaEnEspecie {
 export function resumenAntesDeDevengar(edicion: EdicionDeRenta, nombres: NombresDeLaRenta): string {
   const monto = montoEstimado(edicion.cantidad, edicion.valorUnitario);
   if (!edicion.contrato || !edicion.mes || monto === null) return '';
-  const destino = edicion.destino === 'ciclo' ? `al ciclo ${nombres.ciclo}` : 'a la bolsa común de la localidad';
+  const destino = vaAUnCiclo(edicion) ? `al ciclo ${nombres.ciclo}` : 'a la bolsa común de la localidad';
   const unidad = edicion.contrato.unidadDeEspecie ? ` ${edicion.contrato.unidadDeEspecie}` : '';
   return [
     `Se cargarán unos ${formatearMonto(monto)} (${edicion.cantidad}${unidad} de ${nombres.articulo} a valor de mercado)`,

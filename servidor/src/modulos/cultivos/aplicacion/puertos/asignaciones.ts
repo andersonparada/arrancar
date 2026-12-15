@@ -1,3 +1,5 @@
+import type { UnidadDeArticulo } from '../../dominio/reglas-de-articulo-de-renta.js';
+import type { RentaDelContrato } from '../../dominio/vida-de-renta.js';
 import type { Operador } from '../../../core/compartido/aplicacion/operador.js';
 import type { Asignacion, AsignacionId, OrigenDeCompra } from '../../dominio/asignacion.js';
 import type {
@@ -29,6 +31,8 @@ export interface RepositorioDeAsignaciones {
   }): Promise<boolean>;
   /** La cantidad ya devengada (vigente) de ese contrato en ese mes (primer día), sumando todos los destinos. */
   cantidadDevengadaEnPeriodo(renta: { contratoId: string; desde: string; hasta: string }): Promise<string>;
+  /** Las rentas vigentes del contrato en todos sus destinos, con las fechas y parcelas del ciclo donde cayeron. */
+  rentasDelContrato(contratoId: string): Promise<RentaDelContrato[]>;
 }
 
 /** Lecturas para pantallas, con el dinero completo (todas exigen `costos.ver`). */
@@ -98,4 +102,6 @@ export interface ReferenciasDeAsignaciones {
   localidadVisible(localidadId: string): Promise<boolean>;
   /** El artículo existe en la empresa. */
   articuloExiste(articuloId: string): Promise<boolean>;
+  /** La unidad de medida del artículo (nombre y símbolo); nulo si no existe. */
+  unidadDelArticulo(articuloId: string): Promise<UnidadDeArticulo | null>;
 }

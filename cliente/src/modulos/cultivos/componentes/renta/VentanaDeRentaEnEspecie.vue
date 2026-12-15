@@ -5,7 +5,9 @@ import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import VentanaModal from '@/modulos/core/componentes/VentanaModal.vue';
 import type { OpcionDeRegistro } from '@/modulos/core/utilidades/edicion';
-import { numeroDeContrato, type EdicionDeRenta } from '../../composables/renta/edicion-de-renta';
+import CampoInterruptor from '@/modulos/core/componentes/CampoInterruptor.vue';
+import { articuloEsDistinto, numeroDeContrato, type EdicionDeRenta } from '../../composables/renta/edicion-de-renta';
+import { dependeDeLaCosecha } from '../../composables/renta/meses-de-renta';
 import { OPCIONES_DE_DESTINO_DE_RENTA } from '../../composables/renta/opciones-de-renta';
 
 /** Devengar la renta en especie de un mes: cantidad × valor de mercado, a un ciclo o a la bolsa, con el resumen de lo que va a pasar. */
@@ -26,11 +28,15 @@ const encabezado = computed(() => {
   const contrato = edicion.value.contrato;
   return contrato ? `Contrato ${numeroDeContrato(contrato)} · ${contrato.contraparte}` : '';
 });
-const ayudaDeCantidad = computed(() =>
-  edicion.value.contrato?.formaDeRenta === 'especie_porcentaje'
-    ? 'La renta es un porcentaje de la cosecha: escriba lo que de verdad se debe este mes.'
-    : 'Es lo pactado para el período; corríjala si este mes se debe otra cantidad.',
-);
+const delaCosecha = computed(() => !!edicion.value.contrato && dependeDeLaCosecha(edicion.value.contrato));
+const enCiclo = computed(() => delaCosecha.value || edicion.value.destino === 'ciclo');
+const ayudaDeCantidad = computed(() => {
+  const contrato = edicion.value.contrato;
+  if (contrato?.formaDeRenta === 'especie_porcentaje')
+    return `Es el ${contrato.porcentajeDeCosecha ?? '—'} % de la cosecha del ciclo en las parcelas del contrato: escriba lo que de verdad se debe; puede ser menos, nunca más.`;
+  if (delaCosecha.value) return 'Se devenga una vez por cosecha, sin pasar de lo pactado por temporada.';
+  return 'Es lo pactado para el período; corríjala si este mes se debe otra cantidad.';
+});
 </script>
 
 <template>
@@ -38,20 +44,25 @@ const ayudaDeCantidad = computed(() =>
     <form id="form-renta" class="space-y-4" @submit.prevent="emit('devengar')">
       <p class="text-sm text-tierra-600 dark:text-tierra-300">{{ encabezado }}</p>
       <CampoSelector v-model="edicion.mes" etiqueta="Mes" :opciones="meses" requerido :error="errores.mes" />
-      <CampoSelector v-model="edicion.destino" etiqueta="Cargar" :opciones="OPCIONES_DE_DESTINO_DE_RENTA" requerido />
       <CampoSelector
-        v-if="edicion.destino === 'ciclo'"
+        v-if="!delaCosecha"
+        v-model="edicion.destino"
+        etiqueta="Cargar"
+        :opciones="OPCIONES_DE_DESTINO_DE_RENTA"
+        requerido
+      />
+      <p v-else class="text-sm text-tierra-600 dark:text-tierra-300" role="note">
+        Esta renta depende de la cosecha: se devenga en el ciclo que la produjo, no en la bolsa común.
+      </p>
+      <CampoSelector
+        v-if="enCiclo"
         v-model="edicion.cicloId"
         etiqueta="Ciclo"
         :opciones="ciclos"
         requerido
         :error="errores.cicloId"
       />
-      <p
-        v-if="edicion.destino === 'ciclo' && ciclos.length <= 1"
-        class="text-sm text-amber-800 dark:text-amber-300"
-        role="note"
-      >
+      <p v-if="enCiclo && ciclos.length <= 1" class="text-sm text-amber-800 dark:text-amber-300" role="note">
         No hay ciclos abiertos sobre las parcelas de este contrato. Cree el ciclo primero, o cargue la renta a la bolsa
         común.
       </p>
@@ -63,9 +74,15 @@ const ayudaDeCantidad = computed(() =>
         requerido
         :error="errores.articuloId"
       />
+      <CampoInterruptor
+        v-if="articuloEsDistinto(edicion)"
+        v-model="edicion.confirmarArticuloDistinto"
+        etiqueta="Confirmo que el artículo cambió"
+        descripcion="Es distinto al de las rentas anteriores de este contrato."
+      />
       <CampoTexto
         v-model="edicion.cantidad"
-        :etiqueta="`Cantidad (${unidad})`"
+        :etiqueta="`Cantidad en ${unidad}`"
         modo-de-entrada="decimal"
         requerido
         :ayuda="ayudaDeCantidad"
@@ -73,7 +90,7 @@ const ayudaDeCantidad = computed(() =>
       />
       <CampoTexto
         v-model="edicion.valorUnitario"
-        etiqueta="Valor de mercado de una unidad (Q)"
+        :etiqueta="`Valor de mercado por ${unidad} (Q)`"
         modo-de-entrada="decimal"
         requerido
         ayuda="El precio al que se vendería hoy. El costo es cantidad por este valor."

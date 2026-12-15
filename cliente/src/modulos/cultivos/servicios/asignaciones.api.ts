@@ -97,6 +97,8 @@ export interface DatosDeRentaEnEspecie {
   cantidad: string;
   articuloId: string;
   valorUnitario: string;
+  /** Confirma que el artículo es distinto al de las rentas vigentes del contrato. */
+  confirmarArticuloDistinto: boolean;
   observaciones: string | null;
 }
 

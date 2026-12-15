@@ -1,5 +1,4 @@
 import { RecursoNoEncontrado } from '../../core/compartido/aplicacion/errores.js';
-import type { Operador } from '../../core/compartido/aplicacion/operador.js';
 import { deCentavos } from '../../core/compartido/dominio/centavos.js';
 import { cantidadEnDiezmilesimas } from '../dominio/renta-en-especie.js';
 import type {
@@ -13,12 +12,15 @@ import type {
   ConsultasDeAsignaciones,
   ConsultasPorAsignar,
   ContadorDeAsignaciones,
-  FechasAbiertas,
   OrigenesDeCosto,
   OrigenLeido,
   ReferenciasDeAsignaciones,
   RepositorioDeAsignaciones,
 } from '../aplicacion/puertos/asignaciones.js';
+import { rentasEnMemoria } from './dobles-de-renta.soporte.js';
+import type { Ciclo } from '../dominio/ciclo.js';
+import type { UnidadDeArticulo } from '../dominio/reglas-de-articulo-de-renta.js';
+import type { RentaDelContrato } from '../dominio/vida-de-renta.js';
 import type { RentaEnEspecie } from '../dominio/renta-en-especie.js';
 import type { Asignacion, AsignacionId, OrigenDeCompra } from '../dominio/asignacion.js';
 
@@ -93,6 +95,13 @@ export class AsignacionesEnMemoria implements RepositorioDeAsignaciones, Consult
       )
       .reduce((suma, p) => suma + cantidadEnDiezmilesimas(p.renta?.cantidad ?? '0'), 0n);
     return `${total / 10000n}.${String(total % 10000n).padStart(4, '0')}`;
+  }
+
+  /** Los ciclos que las rentas pueden nombrar (de ellos salen sus fechas y parcelas). */
+  readonly ciclosConocidos: Ciclo[] = [];
+
+  async rentasDelContrato(contratoId: string): Promise<RentaDelContrato[]> {
+    return rentasEnMemoria({ asignaciones: this.guardadas, ciclos: this.ciclosConocidos, contratoId });
   }
 
   async listar(_filtros: FiltrosDeAsignaciones): Promise<AsignacionDto[]> {
@@ -186,16 +195,15 @@ export class ReferenciasDeAsignacionesEnMemoria implements ReferenciasDeAsignaci
   async articuloExiste(articuloId: string): Promise<boolean> {
     return this.articulos.includes(articuloId);
   }
-}
 
-/** El primer día abierto que se le diga; `null` = todo abierto. */
-export class FechasAbiertasFijas implements FechasAbiertas {
-  constructor(public primerDia: string | null = null) {}
+  unidad: UnidadDeArticulo = { nombre: 'quintal', simbolo: 'qq' };
 
-  async primerDiaAbierto(_operador: Operador, _fecha: string): Promise<string | null> {
-    return this.primerDia;
+  async unidadDelArticulo(articuloId: string): Promise<UnidadDeArticulo | null> {
+    return this.articulos.includes(articuloId) ? this.unidad : null;
   }
 }
+
+export { FechasAbiertasFijas } from './dobles-de-fechas.soporte.js';
 
 export class ContadorFijo implements ContadorDeAsignaciones {
   constructor(public cuenta = 0) {}

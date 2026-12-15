@@ -24,6 +24,7 @@ const contrato: ContratoParaRenta = {
   estado: 'vigente',
   fechaDeInicio: '2026-01-01',
   fechaDeFin: null,
+  prorrogaAutomatica: false,
   fechaDeTerminacion: null,
   formaDeRenta: 'especie_cantidad',
   periodicidad: 'mensual',
@@ -74,6 +75,49 @@ describe('renta nueva', () => {
   it('deja la cantidad vacía si la renta es un porcentaje de la cosecha', () => {
     const porcentaje = { ...contrato, formaDeRenta: 'especie_porcentaje' as const };
     expect(rentaNueva(porcentaje, '2026-03-01', SIN_PREVIO).cantidad).toBe('');
+  });
+});
+
+describe('lo que depende de la cosecha', () => {
+  const porCosecha = { ...contrato, periodicidad: 'por_cosecha', cantidadPorPeriodo: '40' };
+  const porcentaje = { ...contrato, formaDeRenta: 'especie_porcentaje' as const, porcentajeDeCosecha: '20' };
+
+  it('va siempre a un ciclo: no ofrece la bolsa y pide el ciclo', () => {
+    const edicion = completa({ ...rentaNueva(porcentaje, '2026-03-01', { ...SIN_PREVIO, destino: 'bolsa' }) });
+
+    expect(edicion.destino).toBe('ciclo');
+    expect(faltaParaDevengar({ ...edicion, rubroId: 'r', articuloId: 'a', cantidad: '3', valorUnitario: '1' })).toMatch(
+      /ciclo/,
+    );
+    expect(datosDeRenta({ ...completa({ destino: 'bolsa' }), contrato: porCosecha })).toMatchObject({
+      cicloId: 'ciclo1',
+      localidadId: null,
+    });
+  });
+
+  it('«por cosecha» no trae la cantidad del mes: se escribe la de la cosecha', () => {
+    expect(rentaNueva(porCosecha, '2026-03-01', SIN_PREVIO).cantidad).toBe('');
+  });
+});
+
+describe('el artículo distinto', () => {
+  it('hay que confirmarlo y lo confirmado viaja al servidor', () => {
+    const cambiado = completa({
+      articuloAnterior: 'maiz',
+      articuloId: 'frijol',
+    });
+
+    expect(faltaParaDevengar(cambiado)).toMatch(/Confirme que el artículo/);
+    const confirmado = { ...cambiado, confirmarArticuloDistinto: true };
+    expect(faltaParaDevengar(confirmado)).toBeNull();
+    expect(datosDeRenta(confirmado).confirmarArticuloDistinto).toBe(true);
+  });
+
+  it('el mismo artículo no pide nada ni manda la confirmación', () => {
+    const igual = completa({ articuloAnterior: 'maiz', articuloId: 'maiz' });
+
+    expect(faltaParaDevengar(igual)).toBeNull();
+    expect(datosDeRenta(igual).confirmarArticuloDistinto).toBe(false);
   });
 });
 

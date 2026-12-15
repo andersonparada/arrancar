@@ -12,6 +12,8 @@ export interface ContratoParaRenta {
   estado: 'vigente' | 'terminado' | 'anulado';
   fechaDeInicio: string;
   fechaDeFin: string | null;
+  /** Con prórroga, la fecha de fin no cierra el contrato: sigue rigiendo mientras esté vigente. */
+  prorrogaAutomatica: boolean;
   fechaDeTerminacion: string | null;
   formaDeRenta: 'dinero' | 'especie_cantidad' | 'especie_porcentaje' | null;
   periodicidad: string | null;

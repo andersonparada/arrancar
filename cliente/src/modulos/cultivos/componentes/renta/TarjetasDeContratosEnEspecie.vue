@@ -5,7 +5,7 @@ import EstadoVacio from '@/modulos/core/componentes/EstadoVacio.vue';
 import TarjetaDeRegistro from '@/modulos/core/componentes/TarjetaDeRegistro.vue';
 import type { DetalleDeRegistro } from '@/modulos/core/tipos';
 import { tituloDeContrato } from '../../composables/renta/detalles-de-renta';
-import { nombreDelMes } from '../../composables/renta/meses-de-renta';
+import { dependeDeLaCosecha, nombreDelMes } from '../../composables/renta/meses-de-renta';
 import type { ContratoParaRenta } from '../../servicios/contratos-en-especie.api';
 
 /** Los contratos que se pagan en especie, con sus meses por devengar (los más antiguos primero) como botones. */
@@ -16,6 +16,12 @@ defineProps<{
 }>();
 const emit = defineEmits<{ devengar: [contrato: ContratoParaRenta, mes: string | null]; reintentar: [] }>();
 const MESES_VISIBLES = 4;
+
+/** Lo que depende de la cosecha se devenga por ciclo, no por mes: no hay meses «por devengar». */
+const insigniaDe = (contrato: ContratoParaRenta, pendientes: number): string => {
+  if (dependeDeLaCosecha(contrato)) return 'Por cosecha';
+  return pendientes ? `${pendientes} por devengar` : 'Al día';
+};
 </script>
 
 <template>
@@ -40,7 +46,7 @@ const MESES_VISIBLES = 4;
         :titulo="tituloDeContrato(contrato)"
         :detalles="detalles"
         permiso="cultivos.asignaciones.crear"
-        :insignia="pendientes.length ? `${pendientes.length} por devengar` : 'Al día'"
+        :insignia="insigniaDe(contrato, pendientes.length)"
         sin-editar
       >
         <template #acciones-extra>
@@ -55,7 +61,16 @@ const MESES_VISIBLES = 4;
             >
               {{ nombreDelMes(mes) }}
             </BotonBase>
-            <BotonBase variante="fantasma" pequeno @click="emit('devengar', contrato, null)">
+            <BotonBase
+              v-if="dependeDeLaCosecha(contrato)"
+              variante="secundario"
+              pequeno
+              :icono="CalendarPlus"
+              @click="emit('devengar', contrato, null)"
+            >
+              Devengar de un ciclo
+            </BotonBase>
+            <BotonBase v-else variante="fantasma" pequeno @click="emit('devengar', contrato, null)">
               {{
                 pendientes.length > MESES_VISIBLES ? `Otro mes (${pendientes.length - MESES_VISIBLES} más)` : 'Otro mes'
               }}
