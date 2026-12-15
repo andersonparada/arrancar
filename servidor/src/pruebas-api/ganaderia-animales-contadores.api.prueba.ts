@@ -84,3 +84,17 @@ describe('cabezas por categoría por API', () => {
     expect((await sinPermiso.get(`${RUTA}/cabezas-por-categoria`)).estado).toBe(403);
   });
 });
+
+describe('búsqueda por texto por API', () => {
+  it('con una página corta, el animal cuyo arete es exactamente lo escrito va primero', async () => {
+    for (const arete of ['105', '115', '125', '5']) {
+      const alta = await cuenta.propietario.post(RUTA, animal(fincaDelPropietario, 'vaca', { arete }));
+      expect(alta.estado, JSON.stringify(alta.cuerpo)).toBe(201);
+    }
+
+    const respuesta = await cuenta.propietario.get(`${RUTA}?texto=5&limite=1`);
+
+    expect(respuesta.estado).toBe(200);
+    expect(respuesta.cuerpo.map(({ arete }: { arete: string }) => arete)).toEqual(['5']);
+  });
+});

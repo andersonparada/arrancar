@@ -1,5 +1,6 @@
 import { ref, type Ref } from 'vue';
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
+import type { AvisoDeSalida } from '../../servicios/compras.api';
 import { apiConteos, type FaltanteDelConteo, type FichaDeConteo } from '../../servicios/conteos.api';
 import { faltanteNuevo, datosDelFaltante, type EdicionDeFaltante } from './edicion-de-faltante';
 import { usarLlamada } from './usar-llamada';
@@ -30,13 +31,20 @@ function usarLista(ficha: Ref<FichaDeConteo | null>) {
   return { faltantes, cargar };
 }
 
+/** Lo fiscal que avisó el servidor (p. ej. el IVA por faltante) se queda en pantalla hasta que se cierre. */
+function usarAvisosFiscales() {
+  const avisos = ref<AvisoDeSalida[]>([]);
+  return { avisos, cerrarAvisos: (): void => void (avisos.value = []) };
+}
+
 /**
  * Los animales que faltaron en un conteo por arete ya cerrado, y darlos de baja (extravío o robo) con la fecha del
- * conteo. La lista se trae sola al cerrar; quien no puede dar de baja la ve igual.
+ * conteo, mostrando los avisos fiscales de §3.9. La lista se trae sola al cerrar; quien no puede dar de baja la ve igual.
  */
 export function usarFaltantesDelConteo(ficha: Ref<FichaDeConteo | null>, despues: () => Promise<void>) {
   const { enviando, errores, llamar } = usarLlamada();
   const lista = usarLista(ficha);
+  const { avisos, cerrarAvisos } = usarAvisosFiscales();
   const ventana = ref<VentanaDeFaltante>({ ...faltanteNuevo(), abierta: false, animal: null });
 
   function abrir(animal: FaltanteDelConteo): void {
@@ -49,11 +57,13 @@ export function usarFaltantesDelConteo(ficha: Ref<FichaDeConteo | null>, despues
     const datos = animal ? datosDelFaltante(animal.animalId, ventana.value) : null;
     if (!datos || !animal || !ficha.value) return;
     const id = ficha.value.id;
-    if (!(await llamar(() => apiConteos.registrarFaltante(id, datos)))) return;
+    const registrada = await llamar(() => apiConteos.registrarFaltante(id, datos));
+    if (!registrada) return;
+    avisos.value = registrada.avisos;
     usarAvisos().exito(`${rotuloDeFaltante(animal)} se dio de baja como faltante del conteo.`);
     ventana.value.abierta = false;
     await despues();
   }
 
-  return { ...lista, ventana, enviando, errores, abrir, guardar };
+  return { ...lista, ventana, avisos, enviando, errores, abrir, guardar, cerrarAvisos };
 }

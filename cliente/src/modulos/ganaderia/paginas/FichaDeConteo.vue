@@ -8,6 +8,7 @@ import FaltantesDelConteo from '../componentes/conteos/FaltantesDelConteo.vue';
 import FilasDeLoContado from '../componentes/conteos/FilasDeLoContado.vue';
 import ResultadoDelConteo from '../componentes/conteos/ResultadoDelConteo.vue';
 import VentanaDeFaltante from '../componentes/conteos/VentanaDeFaltante.vue';
+import VentanaDeAvisos from '../componentes/salidas/VentanaDeAvisos.vue';
 import VentanaDeAnulacion from '../componentes/salidas/VentanaDeAnulacion.vue';
 import { opcionesDePotreros } from '../composables/animales/opciones-de-animal';
 import { usarCatalogos } from '../composables/catalogos/usar-catalogos';
@@ -80,6 +81,12 @@ const volver = { texto: `Volver a ${VENTANAS_GANADERIA.conteos.titulo}`, ruta: {
       :enviando="faltantes.enviando"
       @cerrar="faltantes.ventana.abierta = false"
       @guardar="faltantes.guardar"
+    />
+    <VentanaDeAvisos
+      :abierta="faltantes.avisos.length > 0"
+      titulo="Faltante dado de baja"
+      :avisos="faltantes.avisos"
+      @continuar="faltantes.cerrarAvisos"
     />
     <VentanaDeAnulacion
       v-model="anulacion.edicion"
