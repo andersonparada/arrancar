@@ -194,6 +194,53 @@ describe('el mes del ISR retenido por pago (criterio por omisión)', () => {
   });
 });
 
+describe('un recibo con neto 0 y con ISR (compensado con un anticipo) con el criterio de pago', () => {
+  const delMes = (mes: string) => pagador.get(`${RUTA_DEL_ISR}/del-mes?mes=${mes}`);
+  const codigos = (cuerpo: { avisos: { codigo: string }[] }) => cuerpo.avisos.map(({ codigo }) => codigo);
+  /** Cambia la planilla y marca sus recibos sin pago, saltando la protección de planillas aprobadas (solo en la prueba). */
+  const ubicar = (fechaDePago: string, aprobadaEn: string) =>
+    comoPropietario(
+      `set session_replication_role = replica;
+       update planilla.planillas set fecha_de_pago = '${fechaDePago}', aprobada_en = '${aprobadaEn}' where id = '${planillaId}';
+       update planilla.recibos set estado_de_pago = 'sin_pago' where planilla_id = '${planillaId}'`,
+      [],
+    );
+
+  it('aprobado antes de su fecha de pago cuenta en el mes de la fecha de pago, sin avisar que falta pagarlo', async () => {
+    await fijarVariableDePlanilla(entorno, cuenta.empresaId, { clave: 'planilla.isr.mes_de_retencion', valor: null });
+    await ubicar('2026-04-05', '2026-03-31T18:00:00-06:00');
+
+    const abril = await delMes('2026-04-01');
+    const marzo = await delMes(MES);
+
+    expect(abril.cuerpo.retenido).toBe('400.00');
+    expect(marzo.cuerpo.retenido).toBe('0.00');
+    expect(codigos(abril.cuerpo)).not.toContain('isr_con_recibos_sin_pagar');
+    expect(codigos(marzo.cuerpo)).not.toContain('isr_con_recibos_sin_pagar');
+  });
+
+  it('aprobado después de su fecha de pago cuenta en el mes de la aprobación (hora de Guatemala)', async () => {
+    await ubicar('2026-04-05', '2026-05-03T15:00:00Z');
+    const enMayo = await delMes('2026-05-01');
+    const enAbril = await delMes('2026-04-01');
+    await ubicar('2026-04-05', '2026-05-01T02:00:00Z');
+    const deNocheEnAbril = await delMes('2026-04-01');
+
+    expect(enMayo.cuerpo.retenido).toBe('400.00');
+    expect(enAbril.cuerpo.retenido).toBe('0.00');
+    expect(deNocheEnAbril.cuerpo.retenido).toBe('400.00');
+  });
+
+  it('con devengo no cambia nada: cuenta en marzo', async () => {
+    await fijarVariableDePlanilla(entorno, cuenta.empresaId, {
+      clave: 'planilla.isr.mes_de_retencion',
+      valor: 'devengo',
+    });
+
+    expect((await delMes(MES)).cuerpo.retenido).toBe('400.00');
+  });
+});
+
 describe('pagar el ISR de un mes que todavía no termina', () => {
   it('se bloquea por omisión con mes_no_cerrado (la opción avisar se prueba en los casos de uso)', async () => {
     const mesEnCurso = `${new Date().toISOString().slice(0, 7)}-01`;

@@ -246,6 +246,13 @@
       "when": 1797362420028,
       "tag": "0034_isr_retenido_por_fecha_de_pago",
       "breakpoints": true
+    },
+    {
+      "idx": 35,
+      "version": "7",
+      "when": 1797367299433,
+      "tag": "0035_isr_de_recibos_sin_pago",
+      "breakpoints": true
     }
   ]
 }
