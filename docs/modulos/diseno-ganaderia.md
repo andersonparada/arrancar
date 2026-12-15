@@ -2190,13 +2190,23 @@ En un conteo por potrero, la lista de faltantes y la confirmación del faltante 
   fondo (cierre de Ganadería, fecha futura) las dice el servidor. (4) Sin lógica de negocio en el cliente: la diferencia, la foto y los
   faltantes vienen del servidor. (5) Lógica pura con pruebas: `edicion-de-conteo`, `edicion-de-lineas`, `edicion-de-faltante`,
   `manga-de-conteo`, `textos-de-conteos`.
-- **Pendiente.** (1) Los animales vistos de una sesión anterior no se pueden listar (el servidor solo devuelve cuántos): si se recarga la
-  Manga a la mitad, al terminar no se pueden armar las cuentas solas y se manda a la ficha a escribirlas; una ruta de lectura de
-  `animales_contados` (o guardar los vistos en el dispositivo) lo resolvería. (2) El conteo no se liga a una jornada de actividad
+- **Pendiente.** (1) Resuelto en la corrección de la segunda revisión (abajo). (2) El conteo no se liga a una jornada de actividad
   `conteo` desde la pantalla (`jornadaId` va nulo). (3) Los sobrantes (animal que no está en el sistema) se dan de alta a mano desde
   Hato; no hay botón desde el conteo. (4) Reporte «Conteo contra el sistema» y su impresión: GAN-11. (5) Pruebas de componentes y de
   navegador (solo hay pruebas de la lógica pura). (6) Contar por lote queda para GAN-E1. (7) El enlace al conteo desde Pendientes («conteo
   abierto») no se agregó.
+
+### GAN-12c, corrección de la segunda revisión (2026-12-15)
+
+- **Vistos que sobreviven a una recarga.** Nueva ruta `GET /ganaderia/conteos/:id/animales` (permiso `.crear`, el mismo de la Manga) que
+  devuelve los animales ya anotados con categoría, propiedad y potrero **de la fecha del conteo** (`animales_del_hato`) y los
+  cortes del hato de la finca ese día **sin cantidades** (el conteo abierto sigue sin enseñar lo del sistema). La Manga los trae al
+  abrir, así recargar, perder señal o volver de la ficha no obliga a escribir las cabezas a mano. Un animal visto que no estaba en el
+  hato de la finca ese día (conteo con fecha pasada) no sale en la lista; si falta alguno, la Manga manda a la ficha como antes.
+- **«Separar por potrero» ya no esconde potreros.** Cada potrero con hato en el sistema donde no se vio ningún animal entra al conteo
+  con una línea en 0, así el cierre lo muestra como faltante. La pantalla lo avisa con los nombres y dice que el ganado sin potrero
+  queda fuera de esa comparación. Pendiente: contar el ganado sin potrero en un conteo por potrero (hoy una línea sin potrero vuelve
+  el conteo de toda la finca).
 
 ## GAN-9c hecho (2026-12-14, cliente)
 

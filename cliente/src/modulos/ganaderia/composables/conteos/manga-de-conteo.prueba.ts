@@ -3,6 +3,7 @@ import {
   animalExacto,
   avisoDeAnotado,
   lineasDeLosVistos,
+  potrerosSinVer,
   sePuedenArmarLasCuentas,
   type AnimalVisto,
 } from './manga-de-conteo';
@@ -39,6 +40,26 @@ describe('manga de conteo', () => {
       ['p1', 2],
       ['p2', 1],
     ]);
+  });
+
+  it('por potrero deja en 0 el potrero con hato donde no se vio ningún animal', () => {
+    const corte = (parcelaId: string | null) => ({
+      parcelaId,
+      especie: 'bovino' as const,
+      categoria: 'vaca',
+      propiedad: 'propio' as const,
+    });
+    const lineas = lineasDeLosVistos([animal('1', 'vaca', 'p1')], true, [corte('p1'), corte('p2'), corte(null)]);
+    expect(lineas.map((l) => [l.parcelaId, l.cabezasContadas])).toEqual([
+      ['p1', 1],
+      ['p2', 0],
+    ]);
+    expect(potrerosSinVer(lineas)).toEqual(['p2']);
+  });
+
+  it('en toda la finca no agrega potreros en 0', () => {
+    const corte = { parcelaId: 'p2', especie: 'bovino' as const, categoria: 'vaca', propiedad: 'propio' as const };
+    expect(lineasDeLosVistos([animal('1', 'vaca', 'p1')], false, [corte])).toHaveLength(1);
   });
 
   it('solo arma las cuentas si todo lo anotado es de esta sesión', () => {

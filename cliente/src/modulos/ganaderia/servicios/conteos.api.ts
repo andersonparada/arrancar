@@ -54,6 +54,20 @@ export interface FaltanteDelConteo {
   parcelaId: string | null;
 }
 
+/** Un corte del hato de la finca ese día (sin cantidades: mientras se cuenta no se enseña lo del sistema). */
+export interface CorteDelSistema {
+  parcelaId: string | null;
+  especie: Especie;
+  categoria: string;
+  propiedad: Propiedad;
+}
+
+/** Lo ya visto en la Manga (con categoría y potrero del día del conteo) y dónde hay hato en la finca. */
+export interface AnimalesVistosDelConteo {
+  vistos: FaltanteDelConteo[];
+  cortesDelSistema: CorteDelSistema[];
+}
+
 export interface DatosDeConteo {
   localidadId: string;
   fecha: string;
@@ -109,6 +123,11 @@ export class ApiConteos {
   /** Anota un animal visto en la Manga; repetirlo no cambia nada. */
   anotarAnimal(id: string, animalId: string) {
     return this.http.reemplazar<FichaDeConteo>(`${RUTA}/${id}/animales/${animalId}`, {});
+  }
+
+  /** Los animales ya anotados, para retomar la Manga tras una recarga o una caída de señal. */
+  animalesVistos(id: string) {
+    return this.http.obtener<AnimalesVistosDelConteo>(`${RUTA}/${id}/animales`);
   }
 
   quitarAnimal(id: string, animalId: string) {

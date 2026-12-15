@@ -3,7 +3,7 @@ import { useRouter } from 'vue-router';
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { usarCarga } from '@/modulos/core/composables/usar-carga';
 import { apiAnimales, type Animal } from '../../servicios/animales.api';
-import { apiConteos, type FichaDeConteo } from '../../servicios/conteos.api';
+import { apiConteos, type CorteDelSistema, type FichaDeConteo } from '../../servicios/conteos.api';
 import { usarCatalogos } from '../catalogos/usar-catalogos';
 import { animalExacto, lineasDeLosVistos, sePuedenArmarLasCuentas, type AnimalVisto } from './manga-de-conteo';
 import { usarAnimalesVistos } from './usar-animales-vistos';
@@ -55,14 +55,14 @@ function usarBusqueda(localidadId: () => string | undefined) {
 }
 
 /** Terminar la Manga: armar las cuentas por categoría con lo visto y guardarlas. */
-function usarTerminado(ficha: Ref<FichaDeConteo | null>) {
+function usarTerminado(ficha: Ref<FichaDeConteo | null>, cortes: Ref<CorteDelSistema[]>) {
   const { enviando, llamar } = usarLlamada();
   const porPotrero = ref(false);
 
   async function guardarCuentas(vistos: readonly AnimalVisto[]): Promise<boolean> {
     const actual = ficha.value;
     if (!actual) return false;
-    const lineas = lineasDeLosVistos(vistos, porPotrero.value);
+    const lineas = lineasDeLosVistos(vistos, porPotrero.value, cortes.value);
     const guardada = await llamar(() => apiConteos.registrarLineas(actual.id, lineas));
     if (!guardada) return false;
     ficha.value = guardada;
@@ -87,10 +87,10 @@ function usarFase(conteoId: string) {
 }
 
 /** Los animales vistos, la búsqueda y lo que se escribe: el paso de contar. */
-function usarConteoPorArete(ficha: Ref<FichaDeConteo | null>) {
+function usarConteoPorArete(conteoId: string, ficha: Ref<FichaDeConteo | null>) {
   const texto = ref('');
   const busqueda = usarBusqueda(() => ficha.value?.localidadId);
-  const vistos = usarAnimalesVistos(ficha, (nueva) => (ficha.value = nueva));
+  const vistos = usarAnimalesVistos(conteoId, ficha, (nueva) => (ficha.value = nueva));
 
   async function elegir(animal: Animal): Promise<void> {
     if (!(await vistos.anotar(animal))) return;
@@ -109,13 +109,17 @@ function usarConteoPorArete(ficha: Ref<FichaDeConteo | null>) {
 }
 
 /** Lo que se arma con los animales vistos al terminar: las cuentas por categoría y si se pueden guardar solas. */
-function usarCuentas(ficha: Ref<FichaDeConteo | null>, vistos: Ref<AnimalVisto[]>, porPotrero: Ref<boolean>) {
+function usarCuentas(
+  ficha: Ref<FichaDeConteo | null>,
+  vistos: ReturnType<typeof usarAnimalesVistos>,
+  porPotrero: Ref<boolean>,
+) {
   const potreros = usarCatalogos(['ganaderia.conteos.crear']).potreros;
   return {
-    lineas: computed(() => lineasDeLosVistos(vistos.value, porPotrero.value)),
+    lineas: computed(() => lineasDeLosVistos(vistos.vistos.value, porPotrero.value, vistos.cortesDelSistema.value)),
     nombresDePotreros: computed(() => Object.fromEntries(potreros.value.map((p) => [p.id, p.nombre]))),
     sePuedeCerrarDesdeAqui: computed(() =>
-      sePuedenArmarLasCuentas(vistos.value.length, ficha.value?.animalesContados ?? 0),
+      sePuedenArmarLasCuentas(vistos.vistos.value.length, ficha.value?.animalesContados ?? 0),
     ),
   };
 }
@@ -130,10 +134,10 @@ export function usarMangaDeConteo(conteoId: string) {
     null,
     'No se pudo cargar el conteo.',
   );
-  const conteo = usarConteoPorArete(ficha);
-  const terminado = usarTerminado(ficha);
+  const conteo = usarConteoPorArete(conteoId, ficha);
+  const terminado = usarTerminado(ficha, conteo.vistos.cortesDelSistema);
   const fase = usarFase(conteoId);
-  const cuentas = usarCuentas(ficha, conteo.vistos.vistos, terminado.porPotrero);
+  const cuentas = usarCuentas(ficha, conteo.vistos, terminado.porPotrero);
 
   async function guardarCuentas(): Promise<void> {
     if (await terminado.guardarCuentas(conteo.vistos.vistos.value)) await fase.irALaFicha();

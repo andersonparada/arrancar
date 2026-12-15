@@ -1,5 +1,5 @@
 import type { Propiedad } from '../../servicios/animales.api';
-import type { DatosDeLineaDeConteo } from '../../servicios/conteos.api';
+import type { CorteDelSistema, DatosDeLineaDeConteo } from '../../servicios/conteos.api';
 import { nombreDeCategoria } from '../animales/textos-de-animales';
 import type { Especie } from '../especies';
 
@@ -15,23 +15,25 @@ export interface AnimalVisto {
   parcelaId: string | null;
 }
 
-/** Convierte los animales vistos en lo contado por corte: toda la finca o por potrero, por nombre de categoría. */
-export function lineasDeLosVistos(vistos: readonly AnimalVisto[], porPotrero: boolean): DatosDeLineaDeConteo[] {
+/**
+ * Convierte los animales vistos en lo contado por corte: toda la finca o por potrero, por nombre de categoría. Por
+ * potrero, los potreros donde el sistema tiene hato y no se vio ningún animal entran en 0: sin esa línea el conteo los
+ * dejaría fuera y un potrero entero que desapareció no se notaría.
+ */
+export function lineasDeLosVistos(
+  vistos: readonly AnimalVisto[],
+  porPotrero: boolean,
+  cortesDelSistema: readonly CorteDelSistema[] = [],
+): DatosDeLineaDeConteo[] {
   const cortes = new Map<string, DatosDeLineaDeConteo>();
   for (const animal of vistos) {
     const parcelaId = porPotrero ? animal.parcelaId : null;
     const llave = [parcelaId, animal.especie, animal.categoria, animal.propiedad].join('|');
     const corte = cortes.get(llave);
     if (corte) corte.cabezasContadas += 1;
-    else
-      cortes.set(llave, {
-        parcelaId,
-        especie: animal.especie,
-        categoria: animal.categoria,
-        propiedad: animal.propiedad,
-        cabezasContadas: 1,
-      });
+    else cortes.set(llave, { ...cortePorNombre(animal, parcelaId), cabezasContadas: 1 });
   }
+  if (porPotrero) agregarPotrerosSinVer(cortes, cortesDelSistema);
   return [...cortes.values()].sort(
     (a, b) =>
       a.especie.localeCompare(b.especie) ||
@@ -39,12 +41,38 @@ export function lineasDeLosVistos(vistos: readonly AnimalVisto[], porPotrero: bo
   );
 }
 
+const cortePorNombre = (corte: CorteDelSistema | AnimalVisto, parcelaId: string | null) => ({
+  parcelaId,
+  especie: corte.especie,
+  categoria: corte.categoria,
+  propiedad: corte.propiedad,
+});
+
+/** Una línea en 0 por cada potrero con hato en el sistema donde no se vio ningún animal. */
+function agregarPotrerosSinVer(
+  lineas: Map<string, DatosDeLineaDeConteo>,
+  cortesDelSistema: readonly CorteDelSistema[],
+) {
+  const vistos = new Set([...lineas.values()].map((linea) => linea.parcelaId));
+  for (const corte of cortesDelSistema) {
+    if (corte.parcelaId === null || vistos.has(corte.parcelaId)) continue;
+    const llave = [corte.parcelaId, corte.especie, corte.categoria, corte.propiedad].join('|');
+    lineas.set(llave, { ...cortePorNombre(corte, corte.parcelaId), cabezasContadas: 0 });
+  }
+}
+
+/** Los potreros que quedarían en 0 por no haberse visto ningún animal (para avisarlo en pantalla). */
+export const potrerosSinVer = (lineas: readonly DatosDeLineaDeConteo[]): string[] => [
+  ...new Set(lineas.filter((l) => l.parcelaId && l.cabezasContadas === 0).map((l) => l.parcelaId as string)),
+];
+
 /**
- * Si lo visto en esta sesión alcanza para armar las cuentas: solo cuando el servidor no tiene animales anotados de
- * antes (si los hubiera, esta sesión no sabe cuáles son ni de qué categoría).
+ * Si lo que la pantalla conoce de los animales vistos alcanza para armar las cuentas: cuando son todos los que el
+ * servidor tiene anotados (el servidor devuelve los vistos con su categoría; faltaría alguno solo si no estaba en el
+ * hato de la finca el día del conteo).
  */
-export const sePuedenArmarLasCuentas = (vistosEnLaSesion: number, anotadosEnElServidor: number): boolean =>
-  vistosEnLaSesion > 0 && vistosEnLaSesion === anotadosEnElServidor;
+export const sePuedenArmarLasCuentas = (vistosConocidos: number, anotadosEnElServidor: number): boolean =>
+  vistosConocidos > 0 && vistosConocidos === anotadosEnElServidor;
 
 /** Lo que dice la Manga tras anotar un animal: si ya estaba anotado, que no se cuenta dos veces. */
 export const avisoDeAnotado = (rotulo: string, yaEstaba: boolean, total: number): string =>
