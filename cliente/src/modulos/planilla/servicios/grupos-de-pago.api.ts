@@ -8,6 +8,8 @@ export interface GrupoDePago {
   nombre: string;
   periodicidad: 'mensual' | 'quincenal' | 'catorcenal' | 'semanal';
   fechaAncla: string;
+  /** Si la tiene, el grupo solo admite condiciones de esa localidad. */
+  localidadId: string | null;
   activo: boolean;
 }
 
@@ -37,6 +39,11 @@ export class ApiGruposDePago {
 
   actualizar(id: string, datos: DatosGrupoDePago) {
     return this.http.reemplazar<GrupoDePago>(`${RUTA}/${id}`, datos);
+  }
+
+  /** Falla con 409 si el grupo ya tiene trabajadores o planillas. */
+  eliminar(id: string) {
+    return this.http.eliminar(`${RUTA}/${id}`);
   }
 }
 

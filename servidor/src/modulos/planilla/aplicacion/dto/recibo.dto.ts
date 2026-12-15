@@ -81,6 +81,10 @@ export interface FichaDeAprobacion {
   cambios: CambioDeLaFicha[];
   recibosBajoElMinimo: number;
   recibosSinDocumentoExcedido: number;
+  /** Según la política de la empresa: si aprobar con recibos bajo el mínimo exige un motivo escrito. */
+  exigeMotivoBajoMinimo: boolean;
+  /** Según la política de la empresa: si aprobar con personas sin DPI pasado el plazo exige un motivo escrito. */
+  exigeMotivoSinDocumento: boolean;
 }
 
 /** Lo que se escribe para aprobar: los motivos, solo si los recibos los piden. */

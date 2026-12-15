@@ -76,6 +76,7 @@ export class RegistrarCargosDeDepreciacion {
     const { solicitud, fecha } = entrada;
     const { depreciacion, activos } = this.dependencias;
     const activoIds = [...new Set(solicitud.cargos.map((cargo) => cargo.activoFijoId))];
+    await this.dependencias.repositorio.bloquearMes(solicitud.mes, 'compartido');
     const filas = await depreciacion.delMes(operador, { activoIds, mes: solicitud.mes });
     return {
       localidadId: solicitud.localidadId,

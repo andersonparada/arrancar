@@ -17,7 +17,7 @@ const dividirEl = (fecha: string) =>
   new DividirCiclo(a.dependencias).ejecutar(operador, {
     cicloId: a.origen.id.valor,
     solicitud: solicitudDeDivision({ fecha }),
-    vista: { verCostos: true },
+    vista: { verCostos: true, puedeEditarCiclos: true },
   });
 
 describe('la fecha de la división', () => {

@@ -11,6 +11,7 @@ import {
   type SolicitudDeNovedad,
 } from '../../dto/novedad.dto.js';
 import type { VistaDeMontos } from '../../dto/planilla.dto.js';
+import { ejecutarUnaVez } from '../../operacion-idempotente.js';
 import { PreparadorDeNovedades, type AcumuladoDelLote } from '../../preparador-de-novedades.js';
 import { planillaExistente } from '../planillas/dependencias-de-planillas.js';
 import { RECURSO_DE_NOVEDADES, type DependenciasDeNovedades } from './dependencias-de-novedades.js';
@@ -29,6 +30,8 @@ export interface PeticionDeNovedades {
   novedades: SolicitudDeNovedad[];
   planillaId: string | null;
   vista: VistaDeMontos;
+  /** Con la misma clave, un reintento devuelve lo ya registrado en vez de repetirlo. */
+  claveDeIdempotencia?: string;
 }
 
 export class RegistrarNovedades {
@@ -42,28 +45,36 @@ export class RegistrarNovedades {
    * Registra un lote de novedades todo o nada: cada una se revisa contra sus topes (S14) y contra la condición vigente
    * de la persona ese día, que fija su localidad y su grupo. Con planilla, debe ser un borrador y cada novedad caer en su
    * período y su grupo; quien la registra queda como interviniente (S1). Las de clase `monto` exigen ver montos y quedan
-   * en la auditoría.
+   * en la auditoría. Con una clave de idempotencia, repetir el envío devuelve lo ya registrado sin duplicar nada.
    * @throws RecursoNoEncontrado si la planilla, el trabajador o el concepto no existen o el usuario no los ve.
    * @throws PlanillaNoEditable si la planilla no es un borrador.
    * @throws NovedadNoAdmitidaEnFiniquito si la planilla es un finiquito y la novedad no es de monto.
    * @throws MontosSinPermiso, NovedadInvalida, ConceptoNoSirveParaLaNovedad, NovedadFueraDelPeriodo, NovedadDeOtroGrupo o
    *   TrabajadorSinCondicionEnLaFecha si una novedad no cumple.
    */
-  async ejecutar(operador: Operador, { novedades, planillaId, vista }: PeticionDeNovedades): Promise<NovedadDto[]> {
+  async ejecutar(operador: Operador, peticion: PeticionDeNovedades): Promise<NovedadDto[]> {
+    const { novedades, claveDeIdempotencia: clave } = peticion;
     if (novedades.length < 1 || novedades.length > TOPE_DE_NOVEDADES_POR_LOTE) throw new LoteDeNovedadesInvalido();
-    return this.dependencias.unidadDeTrabajo.ejecutar(operador, async () => {
-      const planilla = await this.planillaBorrador(planillaId);
-      if (planilla?.tipo === 'finiquito' && novedades.some(({ clase }) => clase !== 'monto')) {
-        throw new NovedadNoAdmitidaEnFiniquito();
-      }
-      const creadas = await this.prepararTodas(novedades, { empresaId: operador.empresaId, planilla, vista });
-      await this.dependencias.novedades.agregarVarias(creadas);
-      await this.anotarYAuditar(operador, { creadas, planillaId });
-      const { consultas } = this.dependencias;
-      return Promise.all(
-        creadas.map(async (n) => proyectarMontosDeNovedad(await consultas.obtener(n.id.valor), vista)),
-      );
-    });
+    const { empresaId, usuarioId } = operador;
+    const identidad = { empresaId, usuarioId, clave, operacion: 'novedades_de_campo' };
+    return this.dependencias.unidadDeTrabajo.ejecutar(operador, () =>
+      ejecutarUnaVez(this.dependencias.operaciones, identidad, () => this.registrar(operador, peticion)),
+    );
+  }
+
+  private async registrar(
+    operador: Operador,
+    { novedades, planillaId, vista }: PeticionDeNovedades,
+  ): Promise<NovedadDto[]> {
+    const planilla = await this.planillaBorrador(planillaId);
+    if (planilla?.tipo === 'finiquito' && novedades.some(({ clase }) => clase !== 'monto')) {
+      throw new NovedadNoAdmitidaEnFiniquito();
+    }
+    const creadas = await this.prepararTodas(novedades, { empresaId: operador.empresaId, planilla, vista });
+    await this.dependencias.novedades.agregarVarias(creadas);
+    await this.anotarYAuditar(operador, { creadas, planillaId });
+    const { consultas } = this.dependencias;
+    return Promise.all(creadas.map(async (n) => proyectarMontosDeNovedad(await consultas.obtener(n.id.valor), vista)));
   }
 
   private async planillaBorrador(planillaId: string | null): Promise<Readonly<PropiedadesDePlanilla> | null> {

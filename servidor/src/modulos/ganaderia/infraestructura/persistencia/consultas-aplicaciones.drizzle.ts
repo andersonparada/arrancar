@@ -7,6 +7,7 @@ import type {
   AplicacionDto,
   FiltroDeAplicaciones,
   FiltroDeEnRetiro,
+  RetiroDeCarneVigenteDto,
   RetiroDeLecheVigenteDto,
 } from '../../aplicacion/dto/aplicacion-sanitaria.dto.js';
 import type { ConsultasAplicaciones } from '../../aplicacion/puertos/consultas-aplicaciones.js';
@@ -120,6 +121,23 @@ export class ConsultasAplicacionesDrizzle implements ConsultasAplicaciones {
     if (!fila || fila.retiroDeLecheHasta === null) return null;
     const { id: aplicacionId, productoId, productoNombre, fecha: aplicadaEl, retiroDeLecheHasta } = fila;
     return { aplicacionId, productoId, productoNombre, aplicadaEl, retiroDeLecheHasta };
+  }
+
+  async retiroDeCarne(animalId: string, fecha: string): Promise<RetiroDeCarneVigenteDto | null> {
+    const [fila] = await this.consulta()
+      .where(
+        and(
+          eq(aplicaciones.animalId, animalId),
+          eq(aplicaciones.estado, 'vigente'),
+          lte(aplicaciones.fecha, fecha),
+          gte(aplicaciones.retiroDeCarneHasta, fecha),
+        ),
+      )
+      .orderBy(desc(aplicaciones.retiroDeCarneHasta), desc(aplicaciones.id))
+      .limit(1);
+    if (!fila || fila.retiroDeCarneHasta === null) return null;
+    const { id: aplicacionId, productoId, productoNombre, fecha: aplicadaEl, retiroDeCarneHasta } = fila;
+    return { aplicacionId, productoId, productoNombre, aplicadaEl, retiroDeCarneHasta };
   }
 
   private condicionDeRetiro(clase: FiltroDeEnRetiro['clase'], leche: unknown, carne: unknown) {

@@ -17,7 +17,7 @@ export interface VistaDeAsignaciones {
 
 /** Una recomendación o dato que no impide asignar. */
 export interface AvisoDeAsignacion {
-  codigo: 'fecha_movida_a_periodo_abierto' | 'costo_sin_factura';
+  codigo: string;
   mensaje: string;
   /** La fecha del origen cuando se movió al primer período abierto. */
   fechaOriginal?: string;
@@ -50,6 +50,8 @@ export interface SolicitudDeRentaEnEspecie {
   articuloId: string;
   /** Valor de mercado de una unidad, en quetzales con hasta 6 decimales. */
   valorUnitario: string;
+  /** Confirma que el artículo es distinto al de las rentas vigentes del contrato. */
+  confirmarArticuloDistinto?: boolean;
   observaciones: string | null;
 }
 

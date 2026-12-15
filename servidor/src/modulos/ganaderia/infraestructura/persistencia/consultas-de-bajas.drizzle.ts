@@ -1,0 +1,88 @@
+import { and, desc, eq, gte, inArray, lte } from 'drizzle-orm';
+import { RecursoNoEncontrado } from '../../../core/compartido/aplicacion/errores.js';
+import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
+import type { BajaLeida, FiltroDeBajas } from '../../aplicacion/dto/baja.dto.js';
+import type { ConsultasBajas } from '../../aplicacion/puertos/consultas-de-salidas.js';
+import type { ClaseDeDocumento } from '../../dominio/tipos-de-salida.js';
+import { animales } from './animales.tablas.js';
+import { bajas } from './bajas.tablas.js';
+import { documentosDeRespaldo } from './documentos-de-respaldo.tablas.js';
+import { ventas } from './ventas.tablas.js';
+
+const columnas = {
+  id: bajas.id,
+  animalId: bajas.animalId,
+  animalArete: animales.arete,
+  loteId: bajas.loteId,
+  cabezas: bajas.cabezas,
+  categoria: bajas.categoria,
+  fecha: bajas.fecha,
+  tipo: bajas.tipo,
+  ventaId: bajas.ventaId,
+  ventaNumero: ventas.numero,
+  causa: bajas.causa,
+  detalleDeCausa: bajas.detalleDeCausa,
+  pesoKg: bajas.pesoKg,
+  retiroForzado: bajas.retiroForzado,
+  estado: bajas.estado,
+  anuladoEn: bajas.anuladoEn,
+  motivoDeAnulacion: bajas.motivoDeAnulacion,
+  observaciones: bajas.observaciones,
+};
+
+type Fila = Omit<BajaLeida, 'anuladoEn' | 'clasesDeDocumento'> & { anuladoEn: Date | null };
+
+/** Lee las bajas que la RLS deja ver, con las clases de documento que cada una tiene (el dominio calcula el soporte). */
+export class ConsultasBajasDrizzle implements ConsultasBajas {
+  async listar({ localidadId, tipo, estado, desde, hasta }: FiltroDeBajas): Promise<BajaLeida[]> {
+    const filas = await this.consulta()
+      .where(
+        and(
+          localidadId ? eq(animales.localidadId, localidadId) : undefined,
+          tipo ? eq(bajas.tipo, tipo) : undefined,
+          estado ? eq(bajas.estado, estado) : undefined,
+          desde ? gte(bajas.fecha, desde) : undefined,
+          hasta ? lte(bajas.fecha, hasta) : undefined,
+        ),
+      )
+      .orderBy(desc(bajas.fecha), desc(bajas.creadoEn))
+      .limit(500);
+    return this.conClases(filas);
+  }
+
+  async obtener(bajaId: string): Promise<BajaLeida> {
+    const [baja] = await this.conClases(await this.consulta().where(eq(bajas.id, bajaId)));
+    if (!baja) throw new RecursoNoEncontrado('La baja');
+    return baja;
+  }
+
+  async deLaVenta(ventaId: string): Promise<BajaLeida[]> {
+    return this.conClases(await this.consulta().where(eq(bajas.ventaId, ventaId)).orderBy(bajas.fecha));
+  }
+
+  private consulta() {
+    return transaccionEnCurso()
+      .select(columnas)
+      .from(bajas)
+      .leftJoin(animales, eq(animales.id, bajas.animalId))
+      .leftJoin(ventas, eq(ventas.id, bajas.ventaId));
+  }
+
+  private async conClases(filas: Fila[]): Promise<BajaLeida[]> {
+    if (filas.length === 0) return [];
+    const documentos = await transaccionEnCurso()
+      .select({ bajaId: documentosDeRespaldo.bajaId, clase: documentosDeRespaldo.clase })
+      .from(documentosDeRespaldo)
+      .where(
+        inArray(
+          documentosDeRespaldo.bajaId,
+          filas.map((f) => f.id),
+        ),
+      );
+    return filas.map(({ anuladoEn, ...baja }) => ({
+      ...baja,
+      anuladoEn: anuladoEn?.toISOString() ?? null,
+      clasesDeDocumento: documentos.filter((d) => d.bajaId === baja.id).map((d) => d.clase as ClaseDeDocumento),
+    }));
+  }
+}

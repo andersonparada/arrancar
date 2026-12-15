@@ -70,6 +70,35 @@ describe('la aparcería no se devenga como costo', () => {
   });
 });
 
+describe('la prórroga automática del contrato', () => {
+  const costosDe = async (cicloId: string) => (await propietario().get(`${RUTA_DE_CICLOS}/${cicloId}/costos`)).cuerpo;
+
+  it('con prórroga, el aviso de R-11 sigue saliendo después de su fecha de fin; sin ella, no', async () => {
+    const conProrroga = await cicloConContratoDe(e, contraparteId, {
+      fechaDeFin: '2026-06-30',
+      prorrogaAutomatica: true,
+    });
+    const sinProrroga = await cicloConContratoDe(e, contraparteId, { fechaDeFin: '2026-06-30' });
+
+    expect((await costosDe(conProrroga.cicloId)).avisos).toEqual([
+      expect.objectContaining({ codigo: 'renta_en_especie_sin_devengar' }),
+    ]);
+    expect((await costosDe(sinProrroga.cicloId)).avisos).toEqual([]);
+  });
+
+  it('editar un contrato con prórroga y renta devengada después de su fin no la deja sin sustento', async () => {
+    const { contratoId, cicloId, parcelaIds } = await cicloConContratoDe(e, contraparteId, {
+      fechaDeFin: '2026-05-31',
+      prorrogaAutomatica: true,
+    });
+    await devengar(contratoId, cicloId, { mes: '2026-08-01' });
+
+    const editado = await editar(contratoId, parcelaIds, { fechaDeFin: '2026-05-31', prorrogaAutomatica: true });
+
+    expect(editado.estado, JSON.stringify(editado.cuerpo)).toBe(200);
+  });
+});
+
 describe('anular un contrato con renta devengada', () => {
   it('lo rechaza, queda vigente y se anula cuando la renta se anula', async () => {
     const { contratoId, rentaId } = await contratoConRenta();

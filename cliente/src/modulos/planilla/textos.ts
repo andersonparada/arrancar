@@ -36,6 +36,13 @@ export const VENTANAS_PLANILLA = {
     nuevo: 'Nuevo puesto',
     editar: 'Editar puesto',
   },
+  trabajadores: {
+    titulo: 'Trabajadores',
+    descripcion: 'Las personas que trabajan en la empresa, su contrato y cómo se les paga.',
+    nuevo: 'Nuevo trabajador',
+    editar: 'Editar trabajador',
+    altaRapida: 'Alta rápida',
+  },
   reporteDePlanilla: {
     titulo: 'Planilla del período',
     descripcion:
@@ -46,6 +53,19 @@ export const VENTANAS_PLANILLA = {
     descripcion: 'Los días que la empresa concede además de los de ley: la planilla los paga como asueto.',
     nuevo: 'Nuevo asueto de la empresa',
     editar: 'Editar asueto de la empresa',
+  },
+  planillas: {
+    titulo: 'Planillas',
+    descripcion: 'El pago de cada grupo en cada período: se capturan las novedades, se calcula, se aprueba y se paga.',
+    nueva: 'Nueva planilla',
+  },
+  capturaDeNovedades: {
+    titulo: 'Novedades de la planilla',
+    descripcion: 'Marque los días trabajados y las faltas de cada persona y anote horas extra o unidades.',
+  },
+  asistenciaDeCuadrilla: {
+    titulo: 'Asistencia de la cuadrilla',
+    descripcion: 'Anote quién trabajó hoy, medio día o faltó, con un toque por persona.',
   },
   // generador: ventanas
 } as const;

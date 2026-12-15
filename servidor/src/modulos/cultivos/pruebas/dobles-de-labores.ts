@@ -121,6 +121,13 @@ export class AuxiliarEnMemoria implements AuxiliarDeCostos {
     this.filas.push(fila);
   }
 
+  /** La fecha que cada prueba fije para el primer costo vigente; nula por omisión. */
+  primerCosto: string | null = null;
+
+  async primerCostoVigente(): Promise<string | null> {
+    return this.primerCosto;
+  }
+
   async deCiclo(cicloId: string): Promise<CostosDelAuxiliarDto> {
     const filas = this.filas.filter((fila) => fila.cicloId === cicloId);
     const total = filas.reduce((suma, fila) => suma + fila.montoCentavos, 0);

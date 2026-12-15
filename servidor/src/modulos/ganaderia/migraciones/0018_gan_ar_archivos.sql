@@ -1,0 +1,7 @@
+ALTER TABLE "ganaderia"."fierros" ADD COLUMN "imagen_archivo_id" uuid;--> statement-breakpoint
+ALTER TABLE "ganaderia"."fierros" ADD COLUMN "documento_archivo_id" uuid;--> statement-breakpoint
+ALTER TABLE "ganaderia"."fierros" ADD CONSTRAINT "fierros_imagen_archivo_id_archivos_id_fk" FOREIGN KEY ("imagen_archivo_id") REFERENCES "core"."archivos"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+ALTER TABLE "ganaderia"."fierros" ADD CONSTRAINT "fierros_documento_archivo_id_archivos_id_fk" FOREIGN KEY ("documento_archivo_id") REFERENCES "core"."archivos"("id") ON DELETE no action ON UPDATE no action;--> statement-breakpoint
+CREATE UNIQUE INDEX "documentos_de_respaldo_archivo_unico" ON "ganaderia"."documentos_de_respaldo" USING btree ("archivo_id") WHERE "ganaderia"."documentos_de_respaldo"."archivo_id" is not null;--> statement-breakpoint
+CREATE UNIQUE INDEX "fierros_imagen_archivo_unico" ON "ganaderia"."fierros" USING btree ("imagen_archivo_id") WHERE "ganaderia"."fierros"."imagen_archivo_id" is not null;--> statement-breakpoint
+CREATE UNIQUE INDEX "fierros_documento_archivo_unico" ON "ganaderia"."fierros" USING btree ("documento_archivo_id") WHERE "ganaderia"."fierros"."documento_archivo_id" is not null;

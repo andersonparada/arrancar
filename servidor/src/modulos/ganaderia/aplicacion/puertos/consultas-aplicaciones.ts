@@ -3,6 +3,7 @@ import type {
   AplicacionDto,
   FiltroDeAplicaciones,
   FiltroDeEnRetiro,
+  RetiroDeCarneVigenteDto,
   RetiroDeLecheVigenteDto,
 } from '../dto/aplicacion-sanitaria.dto.js';
 
@@ -20,4 +21,6 @@ export interface ConsultasAplicaciones {
   enRetiro(hoy: string, filtro: FiltroDeEnRetiro): Promise<AnimalEnRetiroDto[]>;
   /** El retiro de leche que más dura entre las aplicaciones vigentes del animal hechas hasta `fecha` y que aún cubren `fecha`. */
   retiroDeLeche(animalId: string, fecha: string): Promise<RetiroDeLecheVigenteDto | null>;
+  /** El retiro de carne que más dura entre las aplicaciones vigentes del animal hechas hasta `fecha` y que aún cubren `fecha`. */
+  retiroDeCarne(animalId: string, fecha: string): Promise<RetiroDeCarneVigenteDto | null>;
 }

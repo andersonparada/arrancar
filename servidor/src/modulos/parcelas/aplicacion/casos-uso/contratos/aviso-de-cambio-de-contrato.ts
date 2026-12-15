@@ -1,5 +1,6 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { Contrato } from '../../../dominio/contrato.js';
+import { ultimoDiaDelContrato } from '../../../dominio/vigencia-de-contrato.js';
 import type { SolicitudDeTerminacion } from '../../dto/contrato.dto.js';
 import type { DependenciasDeContratos } from './dependencias-de-contratos.js';
 
@@ -8,12 +9,6 @@ interface CambioAvisado {
   cambio: 'terminar' | 'editar';
   /** Las parcelas con que quedará el contrato. */
   parcelaIds: string[];
-}
-
-/** El menor entre el fin pactado y la terminación anticipada; nulo si el contrato es indefinido. */
-function ultimoDiaDe(fechaDeFin: string | null, fechaDeTerminacion: string | null): string | null {
-  const fechas = [fechaDeFin, fechaDeTerminacion].filter((fecha): fecha is string => fecha !== null);
-  return fechas.length === 0 ? null : fechas.sort()[0]!;
 }
 
 /**
@@ -80,7 +75,7 @@ function avisarCambioDeContrato(
       periodicidad: c.periodicidad,
       cantidadPorPeriodo: c.cantidadPorPeriodo,
       fechaDeInicio: c.fechaDeInicio,
-      ultimoDia: ultimoDiaDe(c.fechaDeFin, c.fechaDeTerminacion),
+      ultimoDia: ultimoDiaDelContrato(c),
       parcelaIds,
     },
   });

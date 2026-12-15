@@ -42,6 +42,7 @@ import { LectorDeFiestasDrizzle } from '../infraestructura/persistencia/lector-d
 import { LectorDePersonasDeCalculoDrizzle } from '../infraestructura/persistencia/lector-de-personas-de-calculo.drizzle.js';
 import { RegistroDeIntervinientesDrizzle } from '../infraestructura/persistencia/registro-de-intervinientes.drizzle.js';
 import { RepositorioDeDatosPatronalesDrizzle } from '../infraestructura/persistencia/repositorio-de-datos-patronales.drizzle.js';
+import { RegistroDeOperacionesDrizzle } from '../infraestructura/persistencia/registro-de-operaciones.drizzle.js';
 import { RepositorioDeNovedadesDrizzle } from '../infraestructura/persistencia/repositorio-de-novedades.drizzle.js';
 import { RepositorioDePlanillasDrizzle } from '../infraestructura/persistencia/repositorio-de-planillas.drizzle.js';
 import { RepositorioDeRecibosDrizzle } from '../infraestructura/persistencia/repositorio-de-recibos.drizzle.js';
@@ -152,6 +153,7 @@ function controladorDeNovedades(planillas: RepositorioDePlanillasDrizzle) {
     planillas,
     novedades: new RepositorioDeNovedadesDrizzle(),
     consultas: new ConsultasDeNovedadesDrizzle(),
+    operaciones: new RegistroDeOperacionesDrizzle(),
     intervinientes: new RegistroDeIntervinientesDrizzle(),
     cifras: lectorDeCifras,
   };

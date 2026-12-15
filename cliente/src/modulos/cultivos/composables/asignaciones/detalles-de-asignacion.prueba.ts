@@ -22,6 +22,11 @@ const asignacion = (cambios: Partial<Asignacion> = {}): Asignacion => ({
   rubroId: 'r',
   rubroNombre: 'Semilla',
   origen: 'linea_de_compra',
+  contratoId: null,
+  mes: null,
+  cantidad: null,
+  articuloId: null,
+  valorUnitario: null,
   monto: '125.50',
   observaciones: null,
   estado: 'vigente',
@@ -101,5 +106,20 @@ describe('búsqueda en la bandeja', () => {
     expect(coincide('', ['Cualquier cosa'])).toBe(true);
     expect(coincide('FERTILIZANTES', ['Fertilizántes del Norte'])).toBe(true);
     expect(coincide('flete', ['Semilla', null])).toBe(false);
+  });
+
+  it('en una renta en especie dice el mes, la cantidad y el valor, y que se puede devengar de nuevo', () => {
+    const renta = asignacion({
+      origen: 'renta_en_especie',
+      contratoId: 'c1',
+      mes: '2026-03-01',
+      cantidad: '10.0000',
+      valorUnitario: '250.000000',
+    });
+    const detalles = resumenDeAsignacion(renta);
+    expect(detalles).toContainEqual({ etiqueta: 'Viene de', valor: 'Renta en especie' });
+    expect(detalles).toContainEqual({ etiqueta: 'Mes devengado', valor: 'Marzo de 2026' });
+    expect(detalles).toContainEqual({ etiqueta: 'Cantidad', valor: '10.0000' });
+    expect(resumenDeAnulacionDeAsignacion(renta)).toContain('se puede devengar de nuevo');
   });
 });

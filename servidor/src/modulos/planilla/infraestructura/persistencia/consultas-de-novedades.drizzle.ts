@@ -45,6 +45,7 @@ export class ConsultasDeNovedadesDrizzle implements ConsultasDeNovedades {
         grupoDePagoId: condiciones.grupoDePagoId,
         jornada: condiciones.jornada,
         horasSemanales: condiciones.horasSemanales,
+        tipoDePago: condiciones.tipoDePago,
       })
       .from(condiciones)
       .innerJoin(relacionesLaborales, eq(relacionesLaborales.id, condiciones.relacionId))

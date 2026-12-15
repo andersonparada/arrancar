@@ -1,0 +1,74 @@
+<script setup lang="ts">
+import { computed } from 'vue';
+import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
+import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
+import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
+import VentanaModal from '@/modulos/core/componentes/VentanaModal.vue';
+import type { EdicionDePlanillaNueva } from '../../composables/planillas/edicion-de-planilla';
+import type { GrupoDePago } from '../../servicios/grupos-de-pago.api';
+
+/**
+ * Crear una planilla ordinaria: se elige el grupo y el servidor propone el período que sigue (con sus fechas de pago y
+ * de seguridad social). Las fechas se pueden corregir, pero el servidor exige un período completo del grupo.
+ */
+const props = defineProps<{
+  grupos: GrupoDePago[];
+  errores: Record<string, string>;
+  enviando: boolean;
+  sugiriendo: boolean;
+}>();
+const emit = defineEmits<{ cerrar: []; guardar: [] }>();
+const edicion = defineModel<EdicionDePlanillaNueva>({ required: true });
+
+const opcionesDeGrupo = computed(() =>
+  props.grupos
+    .filter((g) => g.activo)
+    .sort((a, b) => a.nombre.localeCompare(b.nombre, 'es'))
+    .map((g) => ({ valor: g.id as string | null, texto: g.nombre })),
+);
+</script>
+
+<template>
+  <VentanaModal :abierta="edicion.abierta" titulo="Nueva planilla" @cerrar="emit('cerrar')">
+    <form id="form-planilla-nueva" class="space-y-4" @submit.prevent="emit('guardar')">
+      <p
+        v-if="!opcionesDeGrupo.length"
+        class="rounded-xl bg-trigo-300/30 p-3 text-sm dark:bg-trigo-500/10"
+        role="status"
+      >
+        No hay grupos de pago que pueda usar. Cree uno en «Grupos de pago» y asígnele personas antes de hacer una
+        planilla.
+      </p>
+      <CampoSelector
+        v-model="edicion.grupoDePagoId"
+        etiqueta="Grupo de pago"
+        requerido
+        :opciones="opcionesDeGrupo"
+        :error="errores.grupoDePagoId"
+      />
+      <p v-if="sugiriendo" class="text-sm text-tierra-500" role="status">Buscando el período que sigue…</p>
+      <div class="grid gap-4 sm:grid-cols-2">
+        <CampoTexto v-model="edicion.desde" etiqueta="Del" tipo="date" requerido :error="errores.desde" />
+        <CampoTexto v-model="edicion.hasta" etiqueta="Al" tipo="date" requerido :error="errores.hasta" />
+        <CampoTexto
+          v-model="edicion.fechaDePago"
+          etiqueta="Fecha de pago"
+          tipo="date"
+          ayuda="Si la deja vacía, se paga al terminar el período."
+          :error="errores.fechaDePago"
+        />
+        <CampoTexto
+          v-model="edicion.mesDeSeguridadSocial"
+          etiqueta="Mes del IGSS"
+          tipo="date"
+          ayuda="Primer día del mes en que se declara."
+          :error="errores.mesDeSeguridadSocial"
+        />
+      </div>
+    </form>
+    <template #pie>
+      <BotonBase variante="secundario" @click="emit('cerrar')">Cancelar</BotonBase>
+      <BotonBase tipo="submit" form="form-planilla-nueva" :cargando="enviando">Crear planilla</BotonBase>
+    </template>
+  </VentanaModal>
+</template>

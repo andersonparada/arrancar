@@ -83,6 +83,34 @@ describe('pendientes de la reproducción por API', () => {
     expect(cuerpo.porSecar[0].fechaIndicada < cuerpo.proximosPartos[0].fechaIndicada).toBe(true);
   });
 
+  it('lista por destetar las crías a las que ya toca, con los días de su especie', async () => {
+    const nueva = (nacio: string, sexo: 'hembra' | 'macho', categoria: string) =>
+      cuenta.propietario.post(ANIMALES, {
+        arete: `DE${++contador}`,
+        especie: 'bovino',
+        sexo,
+        proposito: 'engorde',
+        categoria,
+        fechaDeNacimiento: nacio,
+        fechaDeAlta: nacio,
+        localidadId,
+        fierroAjeno: 'Fierro X',
+      });
+    const hace2Dias = new Date(Date.now() - 2 * 86_400_000).toISOString().slice(0, 10);
+    const grande = await nueva('2025-01-01', 'macho', 'ternero');
+    const chica = await nueva(hace2Dias, 'hembra', 'ternera');
+    const destetado = await nueva('2025-01-01', 'macho', 'destete_macho');
+
+    for (const c of [grande, chica, destetado]) expect(c.cuerpo.error ?? c.estado).toBe(201);
+    const { cuerpo } = await cuenta.propietario.get(PENDIENTES);
+
+    expect(ids(cuerpo.porDestetar)).toContain(grande.cuerpo.animal.id);
+    expect(ids(cuerpo.porDestetar)).not.toContain(chica.cuerpo.animal.id);
+    expect(ids(cuerpo.porDestetar)).not.toContain(destetado.cuerpo.animal.id);
+    const fila = cuerpo.porDestetar.find((p: { animalId: string }) => p.animalId === grande.cuerpo.animal.id);
+    expect(fila).toMatchObject({ fechaIndicada: '2025-08-29', nombre: null, madreArete: null });
+  });
+
   it('la otra cuenta no ve esas hembras y sin permiso de ver no entra', async () => {
     const vaca = await nuevaVaca();
     await servir(vaca, '2026-01-10');
@@ -94,7 +122,7 @@ describe('pendientes de la reproducción por API', () => {
     });
 
     expect(ajena.estado).toBe(200);
-    expect(ajena.cuerpo).toMatchObject({ porPalpar: [], porSecar: [], proximosPartos: [] });
+    expect(ajena.cuerpo).toMatchObject({ porPalpar: [], porSecar: [], proximosPartos: [], porDestetar: [] });
     expect((await sinPermiso.get(PENDIENTES)).estado).toBe(403);
   });
 });

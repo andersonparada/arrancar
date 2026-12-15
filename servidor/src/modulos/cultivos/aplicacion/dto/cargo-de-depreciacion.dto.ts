@@ -5,7 +5,7 @@ export interface VistaDeCargos {
 
 /** Una recomendación o dato que no impide cargar. */
 export interface AvisoDeCargo {
-  codigo: 'fecha_movida_a_periodo_abierto' | 'sin_depreciacion_cerrada';
+  codigo: 'fecha_movida_a_periodo_abierto' | 'sin_depreciacion_cerrada' | 'cargado_de_mas';
   mensaje: string;
   /** La fecha antes de moverla al primer período abierto. */
   fechaOriginal?: string;
@@ -64,7 +64,13 @@ export interface CargoDto {
 
 /** Por qué un activo del mes no se puede cargar todavía; `null` si se puede. */
 export type MotivoDeNoCarga =
-  'mes_sin_cerrar' | 'sin_depreciacion' | 'ya_cargada' | 'campana_no_abierta_en_el_mes' | 'campana_ya_cargada' | null;
+  | 'cargado_de_mas'
+  | 'mes_sin_cerrar'
+  | 'sin_depreciacion'
+  | 'ya_cargada'
+  | 'campana_no_abierta_en_el_mes'
+  | 'campana_ya_cargada'
+  | null;
 
 /** Un activo de la localidad con su depreciación del mes y adónde se cargaría. */
 export interface RenglonDePropuestaDto {
