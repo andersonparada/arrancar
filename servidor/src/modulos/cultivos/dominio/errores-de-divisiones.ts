@@ -80,3 +80,34 @@ export class CicloEnDivisionVigente extends ReglaDeNegocioInfringida {
     super('El ciclo forma parte de una división vigente: anule la división en vez del ciclo.');
   }
 }
+
+/** Un costo anterior a la división llegaría a un ciclo que salió de ella y ya está cerrado. */
+export class CicloDeLaDivisionCerrado extends ReglaDeNegocioInfringida {
+  readonly codigo = 'ciclo_de_la_division_cerrado';
+
+  constructor(nombre: string) {
+    super(
+      `El ciclo ${nombre}, que salió de este, ya está cerrado. Reábralo o registre la corrección con fecha posterior a la división.`,
+    );
+  }
+}
+
+/** Otra división del mismo origen es más reciente: las divisiones se deshacen en orden inverso. */
+export class DivisionConDivisionesPosteriores extends ReglaDeNegocioInfringida {
+  readonly codigo = 'division_con_divisiones_posteriores';
+
+  constructor() {
+    super('El ciclo de origen tiene una división posterior. Anule primero la más reciente.');
+  }
+}
+
+/** Parte de los ajustes de la división fue a variación de producción: devolverla duplicaría ese costo. */
+export class DivisionConAjustesAVariacion extends ReglaDeNegocioInfringida {
+  readonly codigo = 'division_con_ajustes_a_variacion';
+
+  constructor() {
+    super(
+      'Parte del costo tardío de esta división ya se llevó a variación de producción agrícola: la división no se puede anular.',
+    );
+  }
+}

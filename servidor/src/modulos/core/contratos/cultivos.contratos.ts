@@ -59,6 +59,48 @@ export interface DatosDeInsumosRecalculados extends BaseDeEventoDeCultivos {
 }
 
 /**
+ * Lo que dicen los dos eventos de un ajuste de división que cambió la variación de producción agrícola por un recálculo
+ * de insumos (`diseno-cultivos.md` §22.3, CU-6e-P3 y P6).
+ *
+ * - `cicloId`, `cultivoId` y `claseDeCiclo` son los del ciclo que **cede**: el origen de esa división, no la raíz de la
+ *   cadena (en X -> Y -> Z, el que cede en la segunda división es Y).
+ * - `cicloNuevoId`, `cultivoNuevoId`, `claseDeCicloNuevo` y `destinoNuevoId` (si el ciclo nuevo tiene destino) son los del
+ *   ciclo que **recibe**; la variación se analiza con el cultivo del ciclo nuevo.
+ * - `tipoDeInventario` solo informa: Contabilidad no lo usa para abonar inventario, porque eso ya lo hizo
+ *   `cultivos.insumos_recalculados`.
+ * - `fecha` es la del recálculo; si el período contable está cerrado se aplica la misma regla que a `insumos_recalculados`.
+ */
+export interface DatosDeAjusteDeDivisionPorVariacion extends BaseDeEventoDeCultivos {
+  ajusteId: string;
+  divisionId: string;
+  cicloNuevoId: string;
+  cultivoNuevoId: string;
+  claseDeCicloNuevo: string;
+  destinoNuevoId: string | null;
+  tipoDeInventario: string;
+  /** Con signo (ver cada evento). */
+  montoCentavos: number;
+}
+
+/**
+ * La parte de un recálculo que le tocaba al ciclo nuevo de una división, ya cerrado, fue a variación de producción
+ * agrícola (el ciclo de origen la absorbe en `insumos_recalculados`; el nuevo no puede). Partida (validada por
+ * `contador-guatemala`, CU-6e-P6): si `montoCentavos > 0`, Debe `variacion_de_produccion_agricola` y Haber la cuenta en
+ * proceso del ciclo que cede (`cultivos_en_proceso` o `plantaciones_en_formacion`, según `claseDeCiclo`, como en §9.3);
+ * si es menor que cero, la partida al revés.
+ */
+export type DatosDeAjusteDeDivisionAVariacion = DatosDeAjusteDeDivisionPorVariacion;
+
+/**
+ * La parte de un recálculo que le tocaba al ciclo nuevo de una división, con el ciclo de origen ya cerrado y el nuevo abierto
+ * (CU-6e-P3): el origen dejó todo en variación (`insumos_recalculados` con `a_variacion`) y el ciclo nuevo recibe lo suyo.
+ * Partida: si `montoCentavos > 0`, Debe la cuenta en proceso del ciclo que recibe (`cultivos_en_proceso` o
+ * `plantaciones_en_formacion`, según `claseDeCicloNuevo`) y Haber `variacion_de_produccion_agricola`; si es menor que
+ * cero, la partida al revés.
+ */
+export type DatosDeAjusteDeDivisionDesdeVariacion = DatosDeAjusteDeDivisionPorVariacion;
+
+/**
  * Un costo de una compra o de un movimiento de Bancos se asignó a un ciclo o a la bolsa común de la localidad. Contabilidad
  * lo reclasifica del gasto a «en proceso» (o a la bolsa); lleva el concepto de gasto o el bancario según el origen.
  */
@@ -164,5 +206,9 @@ declare module '../eventos/bus-eventos.js' {
     'cultivos.aplicacion_anulada': DatosDeInsumosDeAplicacion;
     /** El recálculo de Inventarios cambió el costo de un insumo ya aplicado. */
     'cultivos.insumos_recalculados': DatosDeInsumosRecalculados;
+    /** La parte de un recálculo que le tocaba al ciclo nuevo de una división cerrado fue a variación de producción (Debe variación, Haber en proceso del que cede). */
+    'cultivos.ajuste_de_division_a_variacion': DatosDeAjusteDeDivisionAVariacion;
+    /** El ciclo nuevo abierto recibió su parte de un recálculo del origen cerrado (Debe en proceso del que recibe, Haber variación). */
+    'cultivos.ajuste_de_division_desde_variacion': DatosDeAjusteDeDivisionDesdeVariacion;
   }
 }

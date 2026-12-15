@@ -123,6 +123,7 @@ export function armarDivisiones() {
       },
     } satisfies RepositorioDePresupuesto,
     fechaDeInicio: { obtener: async () => inicioDeLaEmpresa.valor },
+    configuracion: { politicaDeCostoTardio: async () => 'repartir' },
   };
   return {
     origen,

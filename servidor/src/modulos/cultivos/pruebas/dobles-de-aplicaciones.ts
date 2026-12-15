@@ -6,6 +6,7 @@ import type { Ciclo } from '../dominio/ciclo.js';
 import { CiclosEnMemoria } from './dobles-de-labores.js';
 import type { AplicacionDto } from '../aplicacion/dto/aplicacion.dto.js';
 import type {
+  AjusteAVariacion,
   ConsultasDeAplicaciones,
   InsumoAfectado,
   InsumoParaAplicar,
@@ -144,6 +145,7 @@ export class InventarioEnMemoria implements InventarioParaAplicar {
 export class RecalculosEnMemoria implements RecalculosDeInsumos {
   readonly registrados: Array<{ aplicacionId: string; movimientoId: string; diferenciaCentavos: number }> = [];
   tratamiento: 'al_ciclo' | 'a_variacion' = 'al_ciclo';
+  ajustes: AjusteAVariacion[] = [];
 
   constructor(private readonly afectados: InsumoAfectado[] = []) {}
 
@@ -163,6 +165,10 @@ export class RecalculosEnMemoria implements RecalculosDeInsumos {
     if (repetido) return null;
     this.registrados.push(entrada);
     return this.tratamiento;
+  }
+
+  async ajustesAVariacion(): Promise<AjusteAVariacion[]> {
+    return this.ajustes;
   }
 }
 
