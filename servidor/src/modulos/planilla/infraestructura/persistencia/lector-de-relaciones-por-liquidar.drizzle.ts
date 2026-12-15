@@ -31,9 +31,11 @@ interface DerivadosDeLaLiquidacion {
   relacionAnteriorSinFiniquito: boolean;
   conceptoIsrEnLaCondicion: boolean;
   condicionesDeLaCadena: CondicionDeSalario[];
+  /** Los salarios de la relación propia, sin alcance de localidad ni de grupo. */
+  salarios: CondicionDeSalario[];
 }
 
-const condicionDeSalario = (fila: FilaDeCondicion) => ({
+const condicionDeSalario = (fila: FilaDeCondicion): CondicionDeSalario => ({
   vigenteDesde: fila.vigenteDesde,
   tipoDePago: fila.tipoDePago,
   unidadDelSalario: fila.unidadDelSalario,
@@ -41,7 +43,7 @@ const condicionDeSalario = (fila: FilaDeCondicion) => ({
 });
 
 /** Lo que de la condición vigente al terminar decide cómo se liquida. */
-const datosDeLaCondicion = (condicion: FilaDeCondicion, todas: FilaDeCondicion[]) => ({
+const datosDeLaCondicion = (condicion: FilaDeCondicion, todas: CondicionDeSalario[]) => ({
   condicionId: condicion.id,
   grupoDePagoId: condicion.grupoDePagoId,
   localidadId: condicion.localidadId,
@@ -52,7 +54,20 @@ const datosDeLaCondicion = (condicion: FilaDeCondicion, todas: FilaDeCondicion[]
   unidadDelSalario: condicion.unidadDelSalario,
   salarioBase: condicion.salarioBase === null ? null : aCentavos(condicion.salarioBase),
   actividad: condicion.actividad,
-  condiciones: todas.map(condicionDeSalario),
+  condiciones: todas,
+});
+
+/** Lo de la relación misma que decide su liquidación. */
+const datosDeLaRelacion = (relacion: FilaDeRelacion) => ({
+  trabajadorId: relacion.trabajadorId,
+  relacionId: relacion.id,
+  fechaDeInicio: relacion.fechaDeInicio,
+  antiguedadDesde: relacion.antiguedadDesde,
+  fechaDeFin: relacion.fechaDeFin ?? '',
+  causaDeFin: relacion.causaDeFin ?? 'otra',
+  tipoDeContrato: relacion.tipoDeContrato,
+  modalidadDelPlazo: relacion.modalidadDelPlazo,
+  fechaDeFinEstimada: relacion.fechaDeFinEstimada,
 });
 
 /** La relación con lo de su última condición y de su persona, tal como la liquida el finiquito. */
@@ -61,21 +76,13 @@ function relacionPorLiquidar(
   trabajador: typeof trabajadores.$inferSelect,
 ): RelacionPorLiquidar {
   const { relacion, condiciones, derivados } = datos;
+  const { salarios, ...resto } = derivados;
   const condicion = condiciones[condiciones.length - 1]!;
   return {
-    ...datosDeLaCondicion(condicion, condiciones),
-    trabajadorId: relacion.trabajadorId,
-    relacionId: relacion.id,
+    ...datosDeLaCondicion(condicion, salarios.length > 0 ? salarios : condiciones.map(condicionDeSalario)),
+    ...datosDeLaRelacion(relacion),
     datosIncompletos: trabajador.datosIncompletos,
-    fechaDeInicio: relacion.fechaDeInicio,
-    antiguedadDesde: relacion.antiguedadDesde,
-    fechaDeFin: relacion.fechaDeFin ?? '',
-    causaDeFin: relacion.causaDeFin ?? 'otra',
-    tipoDeContrato: relacion.tipoDeContrato,
-    modalidadDelPlazo: relacion.modalidadDelPlazo,
-    fechaDeFinEstimada: relacion.fechaDeFinEstimada,
-    ...derivados,
-    condicionesDeLaCadena: derivados.condicionesDeLaCadena,
+    ...resto,
     afiliadoIgss: trabajador.afiliadoIgss,
     esMadre: trabajador.esMadre,
   };
@@ -100,6 +107,7 @@ function derivadosDe(
     naturalezas: Map<string, DerivadosDeRelacion>;
     sinFiniquito: Set<string>;
     cadenas: Map<string, CondicionDeSalario[]>;
+    salarios: Map<string, CondicionDeSalario[]>;
     conIsr: boolean;
   },
 ): DerivadosDeLaLiquidacion {
@@ -112,6 +120,7 @@ function derivadosDe(
     relacionAnteriorSinFiniquito: fuentes.sinFiniquito.has(relacion.id),
     conceptoIsrEnLaCondicion: fuentes.conIsr,
     condicionesDeLaCadena: fuentes.cadenas.get(relacion.id) ?? [],
+    salarios: fuentes.salarios.get(relacion.id) ?? [],
   };
 }
 
@@ -143,17 +152,26 @@ async function fuentesDeLasRelaciones(planilla: PlanillaParaLeer, relaciones: Fi
     liquidadas: await yaLiquidadas(planilla, ids),
     condiciones: condicionesPorRelacion,
     conIsr: await condicionesConConceptoIsr(ultimas),
+    salarios: new Map(delTrabajador.map((relacion) => [relacion.id, relacion.condiciones])),
     naturalezas: new Map(relaciones.map((relacion, i) => [relacion.id, derivadas[i]!])),
     sinFiniquito: relacionesAnterioresSinFiniquito(relaciones, delTrabajador),
     cadenas: condicionesDeLaCadena(relaciones, delTrabajador),
   };
 }
 
+/** ¿La relación se liquida en esta planilla? Su última condición es del grupo, tiene causa de fin y no se liquidó ya. */
+const entraAlFiniquito = (
+  datos: { relacion: FilaDeRelacion; condicion: FilaDeCondicion | undefined; planilla: PlanillaParaLeer },
+  liquidadas: Set<string>,
+): boolean =>
+  datos.condicion?.grupoDePagoId === datos.planilla.grupoDePagoId &&
+  datos.relacion.causaDeFin !== null &&
+  !liquidadas.has(datos.relacion.id);
+
 /** Lee las relaciones terminadas en el rango de una planilla de finiquito, bajo la seguridad por empresa, localidad y grupo (RLS). */
 export class LectorDeRelacionesPorLiquidarDrizzle implements LectorDeRelacionesPorLiquidar {
   async leer(planilla: PlanillaParaLeer): Promise<RelacionPorLiquidar[]> {
-    const transaccion = transaccionEnCurso();
-    const filas = await transaccion
+    const filas = await transaccionEnCurso()
       .select({ relacion: relacionesLaborales, trabajador: trabajadores })
       .from(relacionesLaborales)
       .innerJoin(trabajadores, eq(trabajadores.id, relacionesLaborales.trabajadorId))
@@ -166,12 +184,9 @@ export class LectorDeRelacionesPorLiquidarDrizzle implements LectorDeRelacionesP
     return filas.flatMap(({ relacion, trabajador }) => {
       const lista = fuentes.condiciones.get(relacion.id) ?? [];
       const condicion = lista[lista.length - 1];
-      const entra = condicion?.grupoDePagoId === planilla.grupoDePagoId && !fuentes.liquidadas.has(relacion.id);
-      const conIsr = condicion !== undefined && fuentes.conIsr.has(condicion.id);
-      const derivados = derivadosDe(relacion, { ...fuentes, conIsr });
-      return entra && condicion !== undefined && relacion.causaDeFin !== null
-        ? [relacionPorLiquidar({ relacion, condiciones: lista, derivados }, trabajador)]
-        : [];
+      if (!entraAlFiniquito({ relacion, condicion, planilla }, fuentes.liquidadas)) return [];
+      const derivados = derivadosDe(relacion, { ...fuentes, conIsr: fuentes.conIsr.has(condicion!.id) });
+      return [relacionPorLiquidar({ relacion, condiciones: lista, derivados }, trabajador)];
     });
   }
 

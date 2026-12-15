@@ -48,7 +48,7 @@ export interface ConfiguracionDeFiniquito {
   baseDeAguinaldoYBono14: 'max_vigente_o_promedio' | 'promedio_para_todos';
   periodoAnterior: OpcionDePeriodoAnterior;
   divisorAnual: 360 | 365;
-  /** 30 (mes comercial) o `null` para los días reales; el diario de un sueldo mensual divide entre 30 en ambos casos. */
+  /** 30 (mes comercial) o `null` para los días reales: divisor del sueldo mensual en el diario de las vacaciones (§23.4.3). */
   diasPorMes: number | null;
   /** Solo de instalación: sin 150 días trabajados no hay vacaciones (CT art. 131). */
   vacacionesConMinimoDeDias: boolean;

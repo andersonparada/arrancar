@@ -2848,7 +2848,7 @@ contrato S6).
 | **PL-CR** [§23] | Correcciones antes de unir Planilla: §23.2 (escala con `comparacion` y versión 2, fuentes, embargos, renombre a `embargo_comun_max_pct`, claves de PL-FT, `asuetos_laborales.aplica_a`), §23.3 PL-CR (`naturaleza_de_la_labor` sin `tipo_de_contrato` en puestos, modalidad y hecho, envío a la DGT, constancia verbal, `posible_contrato_indefinido`, `es_madre`, `dias_sin_actividad`) y Bancos (grupos, lista sugerida, leyenda del flujo; Cuentas por pagar en otro commit) | backend | PL-4 (rama de Planilla) | — |
 | **PL-1b** [§23] **(servidor y cliente hechos 2026-12-14)** | `asuetos_de_empresa`: CRUD, alcance opcional, Excel, auditoría permanente | backend + frontend | PL-1, PL-1c | — |
 | **CORE-30J** [§23] | Traslado del 30 de junio en el calendario del core, con la revisión de sus usos | backend | — | — |
-| **PL-FT** [§23] | Liquidación de fin de relación o de temporada (§23.4): `computos_de_finiquito`, `periodo_de_prestacion` en novedades y líneas, único de finiquito por relación, disparador hermano de relaciones, `TerminarRelacionesEnLote`, motor de finiquito, constancia en PDF, configuración de §23.4.6, evento con `relacionesLiquidadas` | backend. **Hecho (2026-12-14), ver §26, §26.1 y §26.2: servidor con la constancia en PDF, el certificado del art. 87, el aviso del ISR y el período anterior configurable; lo partido está en PL-FTa** | PL-6, PL-7, PL-CR | Validación del contador (promedios, divisor, P-31, P-33) y del abogado (P-32) |
+| **PL-FT** [§23] | Liquidación de fin de relación o de temporada (§23.4): `computos_de_finiquito`, `periodo_de_prestacion` en novedades y líneas, único de finiquito por relación, disparador hermano de relaciones, `TerminarRelacionesEnLote`, motor de finiquito, constancia en PDF, configuración de §23.4.6, evento con `relacionesLiquidadas` | backend. **Hecho (2026-12-14), ver §26, §26.1 y §26.2: servidor con la constancia en PDF, el certificado del art. 87, el aviso del ISR y el período anterior configurable; lo partido está en PL-FTa** | PL-6, PL-7, PL-CR | Validación del contador (promedios, divisor, P-31, P-33; divisor de `dias_por_mes = reales` en vacaciones, §26.z) y del abogado (P-32). **Pendientes de la tercera ronda (§26.z):** consulta al contador y al representante sobre pagar Aguinaldo o Bono 14 por condición, y respuesta del representante a §23.7.7 nº 2, 8 y 14 |
 | PL-FTa [§26.2] | Lo que se separó de PL-FT con la respuesta del representante (2026-12-14): `constancia_firmada_archivo_id` con el permiso `planilla.planillas.adjuntar-constancia` y el aviso `constancia_firmada_sin_adjuntar`; `autorizacion_de_descuento_archivo_id`; lista opcional de relaciones del finiquito (`relacion_no_terminada`, `relacion_ya_finiquitada`); aviso `embargo_activo_en_terminacion`, junto con PL-8 | backend, con revisión de `seguridad` y del arquitecto de datos | PL-FT | Contador: artículo del Decreto 10-2012 del aviso del ISR y cotejo X-1/X-2; cotejo de CT arts. 87 y 264 con el DCA |
 | PL-FTc [§23] | Nueva planilla de finiquito, pestaña Cómputo, «Terminar temporada», constancia | frontend | PL-FT, **PL-FTa**, PL-6c | — |
 
@@ -3707,6 +3707,27 @@ diseño es el predeterminado). Sin migración: no hay tablas nuevas, solo lectur
 - **Certificado del art. 87**: el «último período» es el de la planilla ordinaria aprobada o pagada más reciente (desempate por número de planilla) y suma sus complementarias (`complementa_a`); ya no toma finiquitos, aguinaldos ni complementarias sueltas.
 - **Pruebas de seguridad**: `planilla-finiquito-seguridad.api.prueba.ts` cubre `finiquito_deshabilitado` (crear y calcular), `planilla_fuera_de_alcance` (ve la planilla pero no la localidad) y el aislamiento entre empresas y cuentas de las cuatro funciones `security definer` de la 0024.
 - **Pendiente**: la consulta del certificado (`ConsultasDelCertificadoDrizzle`) se prueba por su función pura de suma; el PDF no permite leer el período desde una prueba de API.
+
+### 26.z PL-FT: tercera ronda de correcciones de la revisión (2026-12-15)
+
+- **Salarios de la relación que se liquida** (`lector-de-relaciones-por-liquidar.drizzle.ts`): las condiciones de salario de la
+  relación propia salen, igual que las de la cadena, de `planilla.cadena_para_finiquito` (sin alcance de localidad ni de grupo).
+  Antes salían con RLS y, si la persona cambió de localidad dentro de la misma relación y quien calcula solo ve la nueva,
+  `salarioMensualEn` caía en el salario de hoy para medir un período cerrado. Prueba:
+  `planilla-finiquito-cadena-de-condiciones.api.prueba.ts` (un usuario que solo ve la localidad nueva obtiene los mismos
+  cómputos que quien ve todo, con el Bono 14 cerrado medido con el sueldo de entonces).
+- **`planilla.calculo.dias_por_mes` en las vacaciones** (§23.4.3, tabla C-2): el diario del sueldo fijo divide entre esa clave:
+  30, o con `reales` los días del mes de la fecha de fin (el mismo criterio de `convencionDe`). Antes el dominio dividía
+  siempre entre 30. Decisión del programador, **pendiente del cotejo del contador** (si con `reales` corresponde otro divisor).
+- **Aguinaldo y Bono 14 en la condición (§26.x, primer punto)**: se **conserva** la restricción como decisión provisional del
+  programador, sin volverla configurable: una configuración que la quite haría que el finiquito no cuente como pagado lo
+  que se paga por condición (no lleva `periodo_de_prestacion`) y pagaría dos veces. **Pendiente**: consulta al
+  `contador-guatemala` y luego al `representante-del-usuario`; si permiten pagarlos por condición, hay que diseñar antes cómo
+  el finiquito reconoce ese pago por período. No se pudo consultar a los agentes desde este paso.
+- **Preguntas de §26.3** (P-31, reimpresión de la constancia y registro de embarazo o lactancia): este paso no puede invocar
+  al `representante-del-usuario`; quedan **en su cola** (`docs/modulos/diseno-planilla.md` §23.7.7 nº 2, 8 y 14) y su respuesta o
+  escalamiento al dueño debe anotarse aquí como «Respuesta del representante del usuario (fecha)» antes de unir. Lo
+  programado es reversible en los tres casos (§26.3; el nº 8 solo tiene la casilla `es_madre` y su aviso).
 
 ### 26.3 Preguntas del dueño que no bloquean PL-FT (2026-12-14)
 

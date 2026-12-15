@@ -10,6 +10,12 @@ const aTexto = (anio: number, mes: number, dia: number): string =>
 
 const ultimoDia = (anio: number, mes: number): number => new Date(Date.UTC(anio, mes, 0)).getUTCDate();
 
+/** Cuántos días tiene el mes de la fecha. */
+export function diasDelMesDe(fecha: string): number {
+  const [anio, mes] = partes(fecha);
+  return ultimoDia(anio, mes);
+}
+
 /** La fecha `meses` meses después (o antes, si es negativo); si el día no existe en el mes de llegada, cae su último día. */
 export function sumarMeses(fecha: string, meses: number): string {
   const [anio, mes, dia] = partes(fecha);
