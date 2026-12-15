@@ -76,4 +76,15 @@ describe('configuración de Planilla', () => {
       expect(definicion(clave).auditada, clave).toBe(true);
     }
   });
+
+  it('el mes del ISR retenido es el de la fecha de pago por omisión y su cambio es auditado', () => {
+    const mes = definicion('planilla.isr.mes_de_retencion');
+    expect(mes.predeterminado).toBe('pago');
+    expect(mes.auditada).toBe(true);
+    expect(['pago', 'devengo', 'otro'].map((valor) => mes.esquema.safeParse(valor).success)).toEqual([
+      true,
+      true,
+      false,
+    ]);
+  });
 });

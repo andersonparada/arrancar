@@ -128,7 +128,7 @@ export function entornoDeDeclaraciones(opciones: OpcionesDelEntorno = {}) {
     politicas: {
       diaDeAvisoDelIgss: async () => 15,
       diaDeAvisoDelIsr: async () => 5,
-      mesDeRetencionDelIsr: async () => opciones.mesDeRetencionDelIsr ?? 'devengo',
+      mesDeRetencionDelIsr: async () => opciones.mesDeRetencionDelIsr ?? 'pago',
     },
   };
   return { dependencias: dependencias as unknown as DependenciasDeDeclaraciones, anotaciones, resumen };

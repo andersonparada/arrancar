@@ -120,6 +120,15 @@ describe('las funciones de la declaración y del ISR', () => {
     expect(otroMes[0]!.total).toBe('0');
   });
 
+  it('el rastro de la configuración auditada de Planilla es permanente', async () => {
+    const permanente = await comoPropietario<{ recurso: string }>(
+      "select recurso from core.recursos_de_auditoria_permanente where recurso = 'planilla.configuracion'",
+      [],
+    );
+
+    expect(permanente).toHaveLength(1);
+  });
+
   it('una sesión sin empresa no suma nada', async () => {
     const respuesta = await comoAplicacion<{ total: string }>(
       { cuentaId: propia.cuentaId, empresaId: '' },

@@ -1292,7 +1292,7 @@ localidad o grupo del período: `planilla_fuera_de_alcance`).
 | **[S2]** Cambios de configuración de Planilla marcados `auditada` | `corregir` | Valor anterior, nuevo y motivo (lo registra el core) |
 
 Los parámetros legales no van aquí: no tienen empresa y se registran en `core.bitacora_superacceso` (S3). Recursos
-permanentes nuevos: `planilla.novedades`, `planilla.retiros`, `planilla.configuracion`.
+permanentes nuevos: `planilla.novedades`, `planilla.retiros`, `planilla.configuracion` (este último, en la migración 0030).
 
 **[S15]** La auditoría guarda `anterior` y `despues` con la cuenta bancaria y el DPI **ya enmascarados**. Hoy no existe un
 visor general de `core.auditoria` para usuarios de cuenta, así que la regla de «sin montos para quien no tiene
@@ -1333,7 +1333,7 @@ Avisos: `inscripcion_en_tramite`, `septimo_entre_periodos`, `relacion_sin_activi
 | `planilla.contingencia.cuotas_omitidas` | empresa | `revelar` | C16: `revelar` (solo el reporte) o `provisionar` (provisión mensual contra gasto no deducible). **Auditada** |
 | `planilla.recibos.texto_al_pie` | empresa | vacío | Texto del recibo (p. ej. «Recibí conforme») |
 | `planilla.igss.dia_de_aviso` | empresa | `15` | Desde qué día avisa la declaración pendiente |
-| `planilla.isr.mes_de_retencion` | empresa | `devengo` | PL-10: mes al que pertenece el ISR retenido de una planilla, el de su fecha de devengo o el de su fecha de pago. **Auditada**. El valor correcto lo confirma el contador (§18.1) |
+| `planilla.isr.mes_de_retencion` | empresa | `pago` | PL-10: mes al que pertenece el ISR retenido de una planilla, el de su fecha de pago (por omisión: la retención se hace al pagar o acreditar, LAT) o el de su fecha de devengo. **Auditada** (su rastro es permanente, migración 0030). Ver «Respuesta del contador» en §31 |
 | `planilla.isr.dia_de_aviso` | empresa | `5` | C9: desde qué día del mes avisa el ISR retenido del mes anterior sin pago (plazo: 10 días hábiles) |
 | `planilla.pagos.dias_de_cuenta_reciente` | empresa | `30` | S1: avisa al pagar a una cuenta cambiada hace menos de esos días |
 | `planilla.septimo.dias_de_la_semana` [§22] | empresa | `6` | D22-5, P-19: `5` o `6` días de la semana «según costumbre» (divisor del séptimo). **Auditada** |
@@ -1492,7 +1492,7 @@ Componentes: `CamposDePuesto`, `CamposDeCuadrilla`, `VentanaDeAplicarPuesto` [§
 | **PL-9** [hecho 2026-12-14, servidor: §27 a §27.2; decisión del representante programada en §27.3; pendiente: clave de idempotencia en calcular y aprobar, pantallas y ayuda (PL-9c), tarea aparte de Cuentas por pagar (O2), ayuda de usuario sobre entregas (O1), nombre legal del DPI y arqueo por muestreo (fase 2); el visto bueno de `seguridad` de las funciones `security definer` 0024 y 0025 lo reemplaza la revisión de Opus (§27.4); el destino del faltante ya está en la 0026, §27.4] | `pagos`, `pagos_de_recibos` (con `constancia` [§22]), `retiros_de_efectivo`; transferencia, cheques, retiro con reparto, entrega del custodio (firma o huella) y liquidación, sin banco; montos del servidor y disparadores (S16); `evaluar_aprobacion`; avisos de cuenta reciente o repetida (S1) y de bancarización por recibo (C8); eventos de pago; aviso de Bancos | backend | PL-6, PL-0b | P-4, P-5; revisión de `seguridad` del paso |
 | PL-9c | Pagos y retiros; «Recibos para firmar» en el celular | frontend | PL-9, PL-6c | — |
 | PL-8c | Descuentos en la ficha del trabajador | frontend | PL-8, PL-3c | — |
-| **PL-10** **(hecho 2026-12-14, servidor: §31)** | `declaraciones_de_igss`: preparar (solo recibos con `cotiza_igss` [§22]), presentar, pagar; bloqueo del mes; aviso del día 15; pago y aviso del ISR retenido (C9). Decisiones: las cifras las suma el servidor de toda la empresa con dos funciones `security definer`; presentar revisa que las planillas no hayan cambiado; el ISR tiene su propia tabla de pagos (`pagos_de_isr_retenido`, un pago vigente por mes) y comparte los permisos `planilla.declaraciones.*`; migraciones 0027, 0028 y 0029 (mes de retención del ISR). Pendiente: PL-10c, eventos para Contabilidad (PL-CT), plazo legal y artículo del ISR y valor correcto del mes de retención (§18.1), pago complementario del ISR | backend | PL-6, PL-9 | — |
+| **PL-10** **(hecho 2026-12-14, servidor: §31)** | `declaraciones_de_igss`: preparar (solo recibos con `cotiza_igss` [§22]), presentar, pagar; bloqueo del mes; aviso del día 15; pago y aviso del ISR retenido (C9). Decisiones: las cifras las suma el servidor de toda la empresa con dos funciones `security definer`; presentar revisa que las planillas no hayan cambiado; el ISR tiene su propia tabla de pagos (`pagos_de_isr_retenido`, un pago vigente por mes) y comparte los permisos `planilla.declaraciones.*`; migraciones 0027, 0028, 0029 (mes de retención del ISR) y 0030 (`planilla.configuracion` permanente). Pendiente: PL-10c, eventos para Contabilidad (PL-CT), plazo legal y artículo del ISR y número exacto del artículo y del plazo del ISR (§18.1), pago complementario del ISR | backend | PL-6, PL-9 | — |
 | PL-10c | Declaración del IGSS | frontend | PL-10 | — |
 | **PL-CU** [§21.6, §22] | `cuadrillas` (con los datos del contratista y el aviso `posible_intermediario`), `jornadas_de_cuadrilla`, **`asistentes_de_jornada`**; `novedades` suma el origen `cuadrilla` y `asistente_id`: catálogo, jornadas (celular), **`RepartirJornada`** (asistentes con nombre, alta rápida en la misma transacción, novedades individuales, interviniente `reparto_de_cuadrilla`), bloqueo de aprobar con jornadas sin repartir, disparador hermano; cuadrilla de contratista solo con cantidades; reporte de cuadrillas y contingencia. Sin liquidación ni pago al encargado (P-18) | backend | PL-6, PL-3 | Revisión de `seguridad` del paso (reparto y alta en lote) |
 | PL-CUc [§21.6, §22] | Cuadrillas (catálogo con los datos del contratista; «Jornada de la cuadrilla» y «Repartir» en el celular; jornadas sin repartir en la ficha de la planilla) | frontend | PL-CU, PL-6c | — |
@@ -3670,7 +3670,7 @@ Hecho clave: las aprobaciones de Bancos vienen apagadas y Bancos no deja autoapr
 6. **O2:** se abre una tarea aparte en Cuentas por pagar. Pasar allí del aviso al bloqueo cambiaría la decisión CP4-E-h/E-8 del dueño, así que esa parte se le consulta a él cuando se revise ese módulo. Planilla no espera por eso.
 
 **Programado (servidor):**
-- Variables `planilla.retiros.tope` y `planilla.retiros.separacion_de_funciones` (`configuracion-de-pagos.ts`); `planilla.configuracion` ya era de auditoría permanente.
+- Variables `planilla.retiros.tope` y `planilla.retiros.separacion_de_funciones` (`configuracion-de-pagos.ts`); `planilla.configuracion` se hizo de auditoría permanente en la migración 0030 (antes no lo era, aunque este texto lo decía).
 - `RetiroDePlanilla.creadoPor` (de `creado_por`, sin migración; no sale en el DTO). Reglas en `dominio/pagos/reglas-de-separacion.ts`; errores `quien_abrio_no_liquida_faltante` y `quien_abrio_no_anula_retiro` (422), `retiro_pasa_del_tope` (422).
 - **Decisión simple tomada al programar:** que Bancos aplique su aprobación al retiro no se guarda en una columna: se vuelve a preguntar a `evaluar_aprobacion` al liquidar o anular (con el movimiento del retiro excluido, como al repartir) y, si aplica, manda `bloquear`. Al abrir se hace la misma pregunta solo para avisar (`retiro_con_separacion_estricta`).
 - Con `avisar`, la respuesta lleva el aviso `retiro_sin_separacion_de_funciones` y la auditoría `autorizar` de `planilla.retiros` con el motivo (el del faltante o el de la anulación).
@@ -3788,9 +3788,9 @@ aprobar y anular planillas.
   columna en `restricciones-de-planilla.ts`; no hay `delete`).
 - **ISR retenido: tabla propia.** El diseño pedía «un pago por mes con el total del reporte» sin tabla; se agregó
   `pagos_de_isr_retenido` (mes, monto, fecha, movimiento de Bancos, estado) con un único pago vigente por mes y su anulación con
-  motivo. El mes del ISR es el de la **fecha de devengo** de la planilla por omisión, y la empresa puede cambiarlo al de su fecha de pago con
+  motivo. El mes del ISR es el de la **fecha de pago** de la planilla por omisión (la retención se hace al pagar o acreditar), y la empresa puede cambiarlo al de su fecha de devengo con
   `planilla.isr.mes_de_retencion` (auditada; migración 0029, que reemplaza la función de 0028 por `isr_retenido_del_mes(mes, por)`);
-  es distinto del `mes_de_seguridad_social` del IGSS. Qué criterio corresponde por ley lo confirma el contador (§18.1). Usa los mismos permisos `planilla.declaraciones.*` (ver, pagar, anular): no se crearon
+  es distinto del `mes_de_seguridad_social` del IGSS. Ver la decisión de la revisión al final de esta sección. Usa los mismos permisos `planilla.declaraciones.*` (ver, pagar, anular): no se crearon
   permisos nuevos. Concepto de Bancos `pago_de_isr_retenido`, a nombre de la SAT.
 - **Montos.** Preparar, presentar, pagar y anular exigen `planilla.montos.ver` además del permiso de la acción
   (`montos_sin_permiso`, 400); quien solo ve las declaraciones las ve con las cifras en `null`. Las auditorías son `crear`,
@@ -3813,8 +3813,14 @@ aprobar y anular planillas.
   `fecha_de_fin` de la relación, que el finiquito y la ordinaria ya fijan, abogado R8).
 - **Eventos para Contabilidad (PL-CT):** los cuatro eventos nuevos todavía no los escucha nadie; la regla de «declaración pagada» y
   «ISR retenido pagado» cancela `cuotas_de_seguridad_social_por_pagar` e `isr_de_asalariados_por_pagar`.
-- **Validar con el contador (§18.1):** el artículo y el plazo del ISR retenido (C9, diez días hábiles) y cuál es el valor correcto de
-  `planilla.isr.mes_de_retencion` (hoy `devengo` por omisión); el aviso usa el día configurado y no calcula días hábiles.
+- **Validar con el contador (§18.1):** el número exacto del artículo y el plazo del ISR retenido (C9, diez días hábiles); el aviso
+  usa el día configurado y no calcula días hábiles.
+- **Revisión de la decisión del mes del ISR (2026-12-15).** No hubo forma de consultar a `contador-guatemala` ni al representante
+  desde este paso, así que se decidió con el texto de la ley y queda **por confirmar por el contador**: la LAT y el Código
+  Tributario hacen la retención al pagar o acreditar el sueldo y el entero vence dentro de los diez días hábiles del mes siguiente
+  a aquel en que se efectuó la retención, es decir, por fecha de pago. El predeterminado pasó de `devengo` a `pago`; la
+  empresa que su contador indique otro criterio lo cambia (auditado, con motivo). El artículo y el plazo de C9 siguen sin
+  número de artículo confirmado.
 - **Rectificación** de una declaración presentada (fase 2): hoy se anula y lo que falte va en el mes siguiente.
 - **Revisión de `seguridad`** de las funciones 0028 (toman la empresa de la sesión y devuelven solo totales, igual que las de 0013,
   0024 y 0025).

@@ -211,6 +211,13 @@
       "when": 1797355742892,
       "tag": "0029_mes_de_retencion_del_isr",
       "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1797357062242,
+      "tag": "0030_auditoria_permanente_de_la_configuracion",
+      "breakpoints": true
     }
   ]
 }
