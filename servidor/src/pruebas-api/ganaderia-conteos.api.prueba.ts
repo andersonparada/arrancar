@@ -79,6 +79,21 @@ describe('el conteo físico por API', () => {
     expect(cerrado.cuerpo.lineas[0]).toMatchObject({ cabezasEnSistema: 1, diferencia: 0, clase: 'cuadra' });
   });
 
+  it('el conteo cerrado muestra también los cortes del sistema que nadie contó', async () => {
+    const fincaDeToros = await crearLocalidadDePrueba(cuenta.propietario, 'CNT-3');
+    await nuevoAnimalDeConteo(cuenta, fincaDeToros);
+    await nuevoAnimalDeConteo(cuenta, fincaDeToros, { sexo: 'macho', categoria: 'toro', proposito: 'cria' });
+    await nuevoAnimalDeConteo(cuenta, fincaDeToros, { sexo: 'macho', categoria: 'toro', proposito: 'cria' });
+    const id = await abrirConteo(cuenta, fincaDeToros, { fecha: '2026-12-11' });
+    await contar(id, [vacas(1)]);
+
+    const cerrado = await cuenta.propietario.post(`${RUTA}/${id}/cierre`);
+
+    expect(cerrado.cuerpo).toMatchObject({ totalContadas: 1, totalEnSistema: 3 });
+    const toros = cerrado.cuerpo.lineas.find((l: { categoria: string }) => l.categoria === 'toro');
+    expect(toros).toMatchObject({ cabezasContadas: 0, cabezasEnSistema: 2, diferencia: -2, clase: 'faltante' });
+  });
+
   it('cuenta por potrero y rechaza uno de otra finca o mezclar finca y potrero', async () => {
     const potrero = await nuevoPotrero(finca);
     const ajeno = await nuevoPotrero(otraFinca);

@@ -107,4 +107,23 @@ describe('la API de conteos respeta la finca del encargado', () => {
     expect((await encargado.get(`${RUTA}/${conteoAjeno}`)).estado).toBe(404);
     expect((await encargado.put(`${RUTA}/${conteoAjeno}/animales/${animalPropio}`)).estado).toBe(404);
   });
+
+  it('la foto del sistema es la misma cierre quien cierre, aunque los animales ya estén en otra finca', async () => {
+    const finca = await crearLocalidadDePrueba(encargado, 'AC-3');
+    await nuevoAnimalDeConteo(cuenta, finca);
+    const trasladados = [await nuevoAnimalDeConteo(cuenta, finca), await nuevoAnimalDeConteo(cuenta, finca)];
+    const traslado = { fecha: '2026-12-12', animalIds: trasladados, localidadDeDestinoId: fincaAjena };
+    expect((await cuenta.propietario.post('/api/ganaderia/traslados', traslado)).estado).toBe(201);
+    const conteoDelEncargado = await abrirConteo(cuenta, finca, { fecha: '2026-12-10' });
+    const conteoDelPropietario = await abrirConteo(cuenta, finca, { fecha: '2026-12-10' });
+    await contarEnConteo(cuenta.propietario, conteoDelEncargado, [vacas(3)]);
+    await contarEnConteo(cuenta.propietario, conteoDelPropietario, [vacas(3)]);
+
+    const delEncargado = await encargado.post(`${RUTA}/${conteoDelEncargado}/cierre`);
+    const delPropietario = await cuenta.propietario.post(`${RUTA}/${conteoDelPropietario}/cierre`);
+
+    expect([delEncargado.estado, delPropietario.estado]).toEqual([200, 200]);
+    expect(delEncargado.cuerpo.lineas[0]).toMatchObject({ cabezasEnSistema: 3, clase: 'cuadra' });
+    expect(delEncargado.cuerpo.lineas).toEqual(delPropietario.cuerpo.lineas);
+  });
 });

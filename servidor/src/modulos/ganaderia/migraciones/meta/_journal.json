@@ -134,6 +134,13 @@
       "when": 1797301667942,
       "tag": "0018_gan12_conteos",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1797307408702,
+      "tag": "0019_gan12_foto_del_hato",
+      "breakpoints": true
     }
   ]
 }

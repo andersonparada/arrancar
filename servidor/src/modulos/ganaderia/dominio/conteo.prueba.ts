@@ -135,4 +135,35 @@ describe('las diferencias contra el sistema', () => {
 
     expect(fotos.map((f) => f.cabezasEnSistema)).toEqual([4, 0]);
   });
+
+  it('en un conteo por finca, los cortes del hato que nadie contó entran con cero contadas', () => {
+    const hato = [
+      fila({ cabezas: 3, categoria: 'toro' }),
+      fila({ parcelaId: 'p1', cabezas: 2, categoria: 'toro' }),
+      fila({ cabezas: 6 }),
+    ];
+
+    const fotos = conLaFotoDelSistema([linea({ cabezasContadas: 6 })], hato);
+
+    expect(fotos).toHaveLength(2);
+    expect(fotos[1]).toMatchObject({ categoria: 'toro', parcelaId: null, cabezasContadas: 0, cabezasEnSistema: 5 });
+    const total = fotos.reduce((suma, f) => suma + (f.cabezasEnSistema ?? 0), 0);
+    expect(total).toBe(11);
+  });
+
+  it('en un conteo por potrero, solo agrega los cortes de los potreros contados', () => {
+    const hato = [
+      fila({ parcelaId: 'p1', cabezas: 4, categoria: 'toro' }),
+      fila({ parcelaId: 'p2', cabezas: 5, categoria: 'toro' }),
+      fila({ parcelaId: null, cabezas: 7, categoria: 'toro' }),
+      fila({ parcelaId: 'p1', cabezas: 2 }),
+    ];
+
+    const fotos = conLaFotoDelSistema([linea({ parcelaId: 'p1', cabezasContadas: 1 })], hato);
+
+    expect(fotos.map((f) => [f.parcelaId, f.categoria, f.cabezasContadas, f.cabezasEnSistema])).toEqual([
+      ['p1', 'vaca', 1, 2],
+      ['p1', 'toro', 0, 4],
+    ]);
+  });
 });

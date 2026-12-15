@@ -1273,7 +1273,7 @@ Pesajes históricos y archivos de básculas: **no** en GA-1 (operación no impor
 | **GAN-10c** (HECHO 2026-12-14) | Bodega y cantidad en la aplicación; Suministro de alimento | frontend | GAN-10, GAN-7c | — |
 | **GAN-AR** | Archivos: imagen y registro del fierro y documentos de respaldo, **todos** por `DocumentosProtegidos` con `recurso_dueno` (`ganaderia.fierros`, `ganaderia.documentos`; `buscarImagen` exige dueño nulo, así que la imagen del fierro va como documento y se sirve solo por la ruta del módulo). La descarga autoriza por la fila dueña dentro de la unidad de trabajo, con la RLS de §5 (documento → baja → animal → finca), y exige el `.ver` del dueño. PDF por qpdf (JavaScript, incrustados, acciones); fotos por `OptimizadorSharp` (WebP sin EXIF ni GPS); `limitarSubidas`, tope de tamaño y de páginas, auditoría `quitar`. Corrige `enviar-documento.ts`: `filename*` con RFC 5987, y mantiene `X-Content-Type-Options: nosniff` y una CSP `sandbox` en la descarga | backend | GAN-1, GAN-9 | revisión de `seguridad` |
 | GAN-ARc | Subir y ver los archivos | frontend | GAN-AR | — |
-| **GAN-12** (HECHO 2026-12-14) | Conteo físico: `conteos`, `lineas_de_conteo`, `animales_contados`, actividad `conteo` en la jornada, cerrar con la foto del sistema, faltante a baja **+ §22.4**. Migración `ganaderia/0018_gan12_conteos`; decisiones y pendientes al final («GAN-12 hecho») | backend | GAN-9 | — |
+| **GAN-12** (HECHO 2026-12-14) | Conteo físico: `conteos`, `lineas_de_conteo`, `animales_contados`, actividad `conteo` en la jornada, cerrar con la foto del sistema, faltante a baja **+ §22.4**. Migraciones `ganaderia/0018_gan12_conteos` y `0019_gan12_foto_del_hato`; decisiones y pendientes al final («GAN-12 hecho») | backend | GAN-9 | — |
 | GAN-12c | Pantalla Conteo y Manga de conteo | frontend | GAN-12, GAN-9c | — |
 | **GAN-11** | Reportes de §13 (consultas y exportar; precios quitados por el servidor; límite de solicitudes); respuesta a `empresas.revisar_cierre_de_carga` **+ §22.4** | backend | GAN-9, GAN-8, GAN-6, GAN-12 | — |
 | GAN-11c | Pantallas de reportes | frontend | GAN-11 | — |
@@ -2123,8 +2123,10 @@ Conteo físico (§3.12, §5.22, §22.4), servidor:
   1. *Un animal estaba en el hato un día* si ya tenía alta y su baja vigente, si la tiene, es **posterior** a ese día
      (una baja del mismo día ya no cuenta; el conteo es al final del día).
   2. *Finca o potrero, no mezclados:* una línea sin potrero cuenta la finca entera, y con potreros cada línea se compara con
-     el suyo, así que un conteo es todo por finca o todo por potrero (`conteo_invalido` si se mezclan). Un corte que el
-     usuario no contó no genera línea: el reporte (GAN-11) muestra los cortes del sistema sin contar.
+     el suyo, así que un conteo es todo por finca o todo por potrero (`conteo_invalido` si se mezclan). **Corrección de la revisión:** al cerrar, los cortes del
+     hato que nadie contó entran como líneas con 0 contadas y su foto (en un conteo por finca, todos los de la finca; por
+     potrero, los de los potreros contados), así el conteo cerrado cuadra todo el hato de su alcance y la diferencia total es
+     la del auditor, con la foto fijada al cierre y no recalculada al consultar el reporte de GAN-11.
   3. *Faltantes por arete:* solo hay lista de faltantes si se vio al menos un animal (`PUT /animales`); son los animales del
      hato ese día que no se vieron. Confirmar un faltante exige el conteo cerrado y llama a `RegistrarBaja` (extravío o robo)
      con la **fecha del conteo** y, si no se da, el detalle «Faltante en el conteo del <fecha>»; con la baja hecha el animal sale
@@ -2144,6 +2146,14 @@ Conteo físico (§3.12, §5.22, §22.4), servidor:
      idempotentes (repetir no cambia nada, el único `(conteo_id, animal_id)` con `on conflict do nothing`) y validan un solo
      animal por toque. `PUT /:id/animales` sigue para cargar la lista entera. Solo con el conteo abierto, permiso `.crear`.
      No se agregó `clave_de_captura` a `animales_contados`: la propia clave natural del animal ya hace idempotente el toque.
+  9. *La foto no depende de quién cierra (revisión de GAN-12, migración `0019`):* se calcula con la función `security
+     definer` `ganaderia.animales_del_hato(finca, fecha)` (empresa de `app.empresa_id`, sin permiso para `public`), no con la
+     RLS de `animales`, que limita por la finca donde está el animal **hoy**: un encargado de la finca A no veía los animales
+     trasladados de A a B después de la fecha del conteo y mostraba un sobrante falso. La función no revisa que se vea la
+     finca: quien la usa (`CabezasDelHato`) lo hace después de leer el conteo o la finca con su RLS (GAN-11 debe exigir la
+     finca visible antes de llamarla). Elegida la opción de la función y no la de rechazar el cierre pasado, por ser más simple
+     y dar la misma cifra a todos. Decisiones tomadas por quien programó, sin consulta al contador ni al representante; queda
+     para su revisión.
 - **Pendiente.** (1) GAN-12c: pantalla Conteo y Manga de conteo (por arete). GAN-12c usa las rutas animal por animal. (2) El reporte «Conteo contra el sistema» (§13) y
   su exportación llegan con GAN-11. (3) Excel de conteos: no se hizo. (4) Los sobrantes (alta `otra` o `recibido_de_tercero`)
   se registran a mano. (5) Contar por lote (fase 2, GAN-E1) usará `lote_id` y la fuente de lotes de `CabezasDelHato`.
