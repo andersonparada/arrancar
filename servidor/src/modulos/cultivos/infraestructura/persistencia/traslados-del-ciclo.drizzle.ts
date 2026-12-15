@@ -1,11 +1,13 @@
-import { and, eq, inArray, or } from 'drizzle-orm';
+import { and, eq, inArray, or, sql } from 'drizzle-orm';
 import { alias } from 'drizzle-orm/pg-core';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type { TrasladoDelCicloDto } from '../../aplicacion/dto/labor.dto.js';
+import { aplicaciones } from './aplicaciones.tablas.js';
 import { ajustesDeDivision, renglonesDeAjusteDeDivision } from './ajustes-de-division.tablas.js';
 import { ciclos } from './ciclos.tablas.js';
 import { costosDelCiclo } from './costos-del-ciclo.tablas.js';
 import { divisionesDeCiclo, renglonesDeDivision } from './divisiones-de-ciclo.tablas.js';
+import { recalculosDeInsumos } from './recalculos-de-insumos.tablas.js';
 
 const otros = alias(ciclos, 'otros');
 
@@ -34,6 +36,23 @@ async function deDivisiones(cicloId: string, renglonIds: string[], traslados: Tr
     traslados.set(renglonId, { ...fila, tipo: 'division', esDeRedondeo: false, causa: null });
 }
 
+interface FilaDeAjuste {
+  divisionId: string;
+  otroCicloId: string;
+  otroCicloNombre: string;
+  origen: string | null;
+  fechaDelHecho: string;
+  rubroDelRenglon: string;
+  rubroDelHecho: string | null;
+}
+
+/** Un renglón es «de redondeo» cuando mueve un centavo en un rubro que el hecho no tocó (CU-6e-P5). */
+function delAjuste(fila: FilaDeAjuste): TrasladoDelCicloDto {
+  const { origen, fechaDelHecho, rubroDelRenglon, rubroDelHecho, ...datos } = fila;
+  const esDeRedondeo = rubroDelHecho !== null && rubroDelRenglon !== rubroDelHecho;
+  return { ...datos, tipo: 'ajuste', esDeRedondeo, causa: { origen: origen ?? 'recalculo_de_insumos', fechaDelHecho } };
+}
+
 async function deAjustes(cicloId: string, renglonIds: string[], traslados: Traslados): Promise<void> {
   const filas = await transaccionEnCurso()
     .select({
@@ -43,18 +62,18 @@ async function deAjustes(cicloId: string, renglonIds: string[], traslados: Trasl
       otroCicloNombre: otros.nombre,
       origen: costosDelCiclo.origen,
       fechaDelHecho: ajustesDeDivision.fechaDelHecho,
-      montoDelAjuste: ajustesDeDivision.monto,
+      rubroDelRenglon: renglonesDeAjusteDeDivision.rubroId,
+      rubroDelHecho: sql<string | null>`coalesce(${costosDelCiclo.rubroId}, ${aplicaciones.rubroId})`,
     })
     .from(renglonesDeAjusteDeDivision)
     .innerJoin(ajustesDeDivision, eq(renglonesDeAjusteDeDivision.ajusteId, ajustesDeDivision.id))
     .innerJoin(divisionesDeCiclo, eq(ajustesDeDivision.divisionId, divisionesDeCiclo.id))
     .innerJoin(otros, elOtro(cicloId))
     .leftJoin(costosDelCiclo, eq(ajustesDeDivision.filaCausanteId, costosDelCiclo.id))
+    .leftJoin(recalculosDeInsumos, eq(ajustesDeDivision.recalculoId, recalculosDeInsumos.id))
+    .leftJoin(aplicaciones, eq(recalculosDeInsumos.aplicacionId, aplicaciones.id))
     .where(inArray(renglonesDeAjusteDeDivision.id, renglonIds));
-  for (const { renglonId, origen, fechaDelHecho, montoDelAjuste, ...fila } of filas) {
-    const causa = { origen: origen ?? 'recalculo_de_insumos', fechaDelHecho };
-    traslados.set(renglonId, { ...fila, tipo: 'ajuste', esDeRedondeo: Number(montoDelAjuste) === 0, causa });
-  }
+  for (const { renglonId, ...fila } of filas) traslados.set(renglonId, delAjuste(fila));
 }
 
 /**

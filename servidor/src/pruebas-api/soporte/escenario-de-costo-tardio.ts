@@ -100,6 +100,7 @@ export function ayudantesDeDivision(e: EscenarioDeAsignaciones) {
     const costos = await propietario().get(`${RUTA_DE_CICLOS}/${cicloId}/costos`);
     expect(costos.estado, JSON.stringify(costos.cuerpo)).toBe(200);
     return costos.cuerpo.filas as Array<{
+      id: string;
       origen: string;
       rubroId: string;
       monto: string;
@@ -109,6 +110,7 @@ export function ayudantesDeDivision(e: EscenarioDeAsignaciones) {
       traslado: {
         divisionId: string;
         tipo: string;
+        esDeRedondeo: boolean;
         otroCicloId: string;
         otroCicloNombre: string;
         causa: { origen: string; fechaDelHecho: string } | null;

@@ -46,7 +46,7 @@ describe('ajustes de una división', () => {
     expect(await consultar(sql, ['cultivos.ajustes_a_variacion_del_recalculo(uuid, uuid)'])).toBe(true);
     expect(await consultar(sql, ['cultivos.repartir_en_divisiones(uuid, date, date, uuid, uuid, uuid)'])).toBe(false);
     expect(
-      await consultar(sql, ['cultivos.repartir_recalculo_con_origen_cerrado(uuid, date, date, uuid, uuid, bigint)']),
+      await consultar(sql, ['cultivos.repartir_desde_variacion(uuid, date, date, uuid, uuid[], bigint[], uuid)']),
     ).toBe(false);
     expect(await consultar(sql, ['cultivos.diferencias_de_la_division(cultivos.divisiones_de_ciclo)'])).toBe(false);
   });

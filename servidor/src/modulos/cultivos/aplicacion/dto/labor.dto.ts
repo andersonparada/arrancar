@@ -119,7 +119,7 @@ export interface TrasladoDelCicloDto {
   divisionId: string;
   tipo: 'division' | 'ajuste';
   /**
-   * El ajuste suma cero: solo movió un centavo entre rubros por el redondeo acumulado (CU-6e-P5). La hoja de costo lo
+   * El renglón mueve un centavo en un rubro que el hecho no tocó, por el redondeo acumulado (CU-6e-P5). La hoja de costo lo
    * muestra como «Ajuste de redondeo de la división con el ciclo X».
    */
   esDeRedondeo: boolean;
