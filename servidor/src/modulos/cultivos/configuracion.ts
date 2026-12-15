@@ -164,9 +164,23 @@ const RENTA_EN_ESPECIE: readonly DefinicionConfiguracion[] = [
   }),
 ];
 
+/** Dividir un ciclo (§22.3). */
+const DIVISIONES: readonly DefinicionConfiguracion[] = [
+  definirConfiguracion({
+    clave: 'cultivos.divisiones.copiar_presupuesto_al_nuevo',
+    descripcion:
+      'Estado inicial del interruptor «Copiar al ciclo nuevo su parte del presupuesto» al dividir un ciclo. El presupuesto del origen se rebaja siempre; con sí el nuevo recibe lo rebajado, con no nace sin presupuesto (por ejemplo, el silo con labores propias).',
+    esquema: z.boolean(),
+    predeterminado: true,
+    niveles: ['cuenta', 'empresa'],
+    publica: true,
+  }),
+];
+
 export const configuracionDeCultivos: readonly DefinicionConfiguracion[] = [
   ...JORNALES,
   ...COSECHA_Y_REPARTO,
   ...SEGUIMIENTO,
   ...RENTA_EN_ESPECIE,
+  ...DIVISIONES,
 ];
