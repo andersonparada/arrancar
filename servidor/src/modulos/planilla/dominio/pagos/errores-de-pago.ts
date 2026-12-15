@@ -220,3 +220,21 @@ export class MontoDeRetiroInvalido extends DatoInvalido {
     super('El monto del retiro debe ser mayor que cero.');
   }
 }
+
+/** Dejar un faltante al liquidar un retiro exige el permiso de anular pagos (S1, S16). */
+export class FaltanteSinPermiso extends ReglaDeNegocioInfringida {
+  readonly codigo = 'faltante_sin_permiso';
+
+  constructor() {
+    super('Liquidar un retiro con faltante exige el permiso de anular pagos de planilla.');
+  }
+}
+
+/** El custodio no liquida con faltante su propio retiro: el efectivo que falta lo revisa otra persona (S1, S16). */
+export class CustodioNoLiquidaFaltante extends ReglaDeNegocioInfringida {
+  readonly codigo = 'custodio_no_liquida_faltante';
+
+  constructor() {
+    super('El custodio no puede liquidar con faltante el retiro que tuvo a su cargo: que lo haga otra persona.');
+  }
+}

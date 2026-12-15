@@ -3,7 +3,9 @@ import type { ConstanciaDeEntrega, PagoDePlanilla, RetiroDePlanilla } from './da
 import { CONSTANCIAS } from './datos-de-pago.js';
 import {
   CustodioInvalido,
+  CustodioNoLiquidaFaltante,
   EntregaNoPosible,
+  FaltanteSinPermiso,
   LiquidacionNoCuadra,
   MontoDeRetiroInvalido,
   MotivoDeFaltanteObligatorio,
@@ -104,4 +106,19 @@ export function exigirEntregable(pago: PagoDePlanilla, reciboId: string): void {
 export function exigirPagoAnulable(pago: Pick<PagoDePlanilla, 'estado'>, retiro: RetiroDePlanilla | null): void {
   if (pago.estado === 'anulado') throw new PagoYaAnulado();
   if (retiro !== null && retiro.estado === 'liquidado') throw new PagoDeRetiroLiquidado();
+}
+
+/**
+ * Quien deja un faltante tiene el permiso de anular pagos y no es el custodio del retiro: una sola persona no puede
+ * sacar efectivo y darlo por perdido (S1, S16). Sin faltante no se exige nada.
+ * @throws FaltanteSinPermiso, CustodioNoLiquidaFaltante
+ */
+export function exigirQuienPuedeDejarFaltante(datos: {
+  faltanteCentavos: number;
+  puedeAnular: boolean;
+  esElCustodio: boolean;
+}): void {
+  if (datos.faltanteCentavos === 0) return;
+  if (!datos.puedeAnular) throw new FaltanteSinPermiso();
+  if (datos.esElCustodio) throw new CustodioNoLiquidaFaltante();
 }

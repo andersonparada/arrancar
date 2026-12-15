@@ -146,7 +146,14 @@ export interface OrdenesABancos {
   /** Si pagar eso pasaría por la aprobación de Bancos y de cuántas personas. */
   evaluarAprobacion(
     operador: Operador,
-    pago: { tipo: 'cheque' | 'nota_de_debito'; beneficiario: string; montoCentavos: number; fecha: string },
+    pago: {
+      tipo: 'cheque' | 'nota_de_debito';
+      beneficiario: string;
+      montoCentavos: number;
+      fecha: string;
+      /** El movimiento ya registrado de ese mismo pago, que no se suma a sí mismo en el acumulado. */
+      excluirMovimientoId?: string;
+    },
   ): Promise<DecisionDeAprobacion>;
   registrarNota(
     operador: Operador,

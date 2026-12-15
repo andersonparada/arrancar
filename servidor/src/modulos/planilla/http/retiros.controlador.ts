@@ -1,4 +1,5 @@
 import type { FastifyReply, FastifyRequest } from 'fastify';
+import { contextoDe } from '../../core/compartido/http/contexto-de-la-solicitud.js';
 import { operadorDe } from '../../core/compartido/http/operador-de-la-solicitud.js';
 import type { ListarRetiros, ObtenerRetiro } from '../aplicacion/casos-uso/pagos/consultas-de-pagos.js';
 import type { AbrirRetiro } from '../aplicacion/casos-uso/retiros/abrir-retiro.js';
@@ -65,6 +66,7 @@ export class RetirosControlador {
       retiroId: solicitud.params.retiroId,
       solicitud: solicitud.body,
       vista: vistaDeMontosDe(solicitud),
+      puedeAnular: contextoDe(solicitud).permisos.has('planilla.pagos.anular'),
     });
 
   anular = (solicitud: FastifyRequest<{ Params: ParamsRetiro; Body: AnulacionDeRetiroSolicitada }>) =>

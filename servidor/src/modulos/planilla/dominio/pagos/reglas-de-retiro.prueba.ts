@@ -8,6 +8,7 @@ import {
   exigirLiquidacionCuadrada,
   exigirMontoDeRetiro,
   exigirPagoAnulable,
+  exigirQuienPuedeDejarFaltante,
   exigirRetiroAbierto,
   exigirRetiroSinPagos,
   exigirSaldoParaRepartir,
@@ -96,5 +97,15 @@ describe('reglas del retiro de efectivo', () => {
     expect(() => exigirPagoAnulable(pago(), retiro())).not.toThrow();
     expect(() => exigirPagoAnulable(pago({ estado: 'anulado' }), null)).toThrow();
     expect(() => exigirPagoAnulable(pago(), retiro({ estado: 'liquidado' }))).toThrow();
+  });
+
+  it('un faltante exige permiso de anular y que no lo deje el custodio', () => {
+    const base = { faltanteCentavos: 1000, puedeAnular: true, esElCustodio: false };
+    expect(() => exigirQuienPuedeDejarFaltante(base)).not.toThrow();
+    expect(() => exigirQuienPuedeDejarFaltante({ ...base, puedeAnular: false })).toThrow('permiso de anular');
+    expect(() => exigirQuienPuedeDejarFaltante({ ...base, esElCustodio: true })).toThrow('custodio');
+    expect(() =>
+      exigirQuienPuedeDejarFaltante({ faltanteCentavos: 0, puedeAnular: false, esElCustodio: true }),
+    ).not.toThrow();
   });
 });

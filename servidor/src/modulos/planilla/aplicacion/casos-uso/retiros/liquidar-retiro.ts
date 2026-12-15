@@ -5,6 +5,7 @@ import { RetiroLiquidado } from '../../../dominio/pagos/eventos-de-pago.js';
 import {
   exigirEntregasCompletas,
   exigirLiquidacionCuadrada,
+  exigirQuienPuedeDejarFaltante,
   exigirRetiroAbierto,
   sobranteDelRetiro,
 } from '../../../dominio/pagos/reglas-de-retiro.js';
@@ -40,7 +41,8 @@ export interface SolicitudDeLiquidacion {
  * Liquida un retiro abierto: lo que no se repartió (el monto menos los pagos vigentes) se devuelve (un depósito en
  * Bancos, sin flujo) o queda como faltante con su motivo (flujo de Operación). Lo devuelto más el faltante debe ser todo
  * el sobrante, y todo lo repartido ya debe estar entregado. Vuelve a fijar el reparto por concepto, audita `pagar` y
- * publica `planilla.retiro_liquidado` en la misma transacción.
+ * publica `planilla.retiro_liquidado` en la misma transacción. Dejar un faltante exige `planilla.pagos.anular` y que quien
+ * liquida no sea el custodio (S1, S16).
  */
 export class LiquidarRetiro {
   private readonly desglose: DesgloseDelRetiro;
@@ -51,11 +53,12 @@ export class LiquidarRetiro {
 
   /**
    * @throws MontosSinPermiso, RecursoNoEncontrado, RetiroNoAbierto, RetiroConEntregasPendientes, LiquidacionNoCuadra,
-   *   MotivoDeFaltanteObligatorio, FechaDePagoInvalida, PeriodoContableCerrado y lo que rechace Bancos.
+   *   MotivoDeFaltanteObligatorio, FaltanteSinPermiso,
+   *   CustodioNoLiquidaFaltante, FechaDePagoInvalida, PeriodoContableCerrado y lo que rechace Bancos.
    */
   ejecutar(
     operador: Operador,
-    datos: { retiroId: string; solicitud: SolicitudDeLiquidacion; vista: VistaDeMontos },
+    datos: { retiroId: string; solicitud: SolicitudDeLiquidacion; vista: VistaDeMontos; puedeAnular?: boolean },
   ): Promise<RetiroDto> {
     exigirMontosParaPagar(datos.vista);
     const { retiroId, solicitud, vista } = datos;
@@ -64,6 +67,7 @@ export class LiquidarRetiro {
       exigirRetiroAbierto(retiro);
       const antes = await fichaDelRetiro(this.dependencias, retiro, { vista });
       const liquidacion = await this.revisar(retiro, solicitud);
+      this.exigirQuienPuedeLiquidar(operador, { retiro, liquidacion, puedeAnular: datos.puedeAnular ?? false });
       const fecha = await fechaDeOperacion(this.dependencias, operador, solicitud.fecha);
       const deposito = await this.depositar(operador, {
         retiro,
@@ -73,6 +77,17 @@ export class LiquidarRetiro {
       });
       await this.guardar(operador, { retiro, antes, fecha, liquidacion, deposito });
       return fichaDelRetiroPorId(this.dependencias, retiroId, { vista });
+    });
+  }
+
+  private exigirQuienPuedeLiquidar(
+    operador: Operador,
+    datos: { retiro: RetiroDePlanilla; liquidacion: { faltanteCentavos: number }; puedeAnular: boolean },
+  ): void {
+    exigirQuienPuedeDejarFaltante({
+      faltanteCentavos: datos.liquidacion.faltanteCentavos,
+      puedeAnular: datos.puedeAnular,
+      esElCustodio: datos.retiro.custodioUsuarioId === operador.usuarioId,
     });
   }
 

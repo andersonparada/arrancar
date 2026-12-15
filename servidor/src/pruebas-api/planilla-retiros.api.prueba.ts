@@ -18,6 +18,7 @@ let cuenta: CuentaDePrueba;
 let escenario: EscenarioDePlanilla;
 let aprobador: ClienteApi;
 let otroPagador: ClienteApi;
+let supervisor: ClienteApi;
 let custodioId: string;
 let semana = 0;
 
@@ -45,6 +46,11 @@ beforeAll(async () => {
     nombres: 'Otro',
     apellidos: 'Pagador',
     permisos: [...PERMISOS_DE_PAGOS, 'planilla.montos.ver', 'planilla.pagos.ver', 'planilla.pagos.pagar'],
+  });
+  supervisor = await crearUsuarioConPermisos(entorno, cuenta, {
+    nombres: 'Supervisor',
+    apellidos: 'De retiros',
+    permisos: [...PERMISOS_DE_PAGOS, 'planilla.montos.ver', 'planilla.pagos.pagar', 'planilla.pagos.anular'],
   });
   custodioId = (await operadorDeLaCuenta(cuenta)).usuarioId;
 });
@@ -139,11 +145,11 @@ describe('retiros de efectivo para pagar sueldos', () => {
     await entregar(reparto.cuerpo.id, reciboId);
     const sobrante = 300000 - netoCentavos;
 
-    const sinMotivo = await cuenta.propietario.post(`${RUTA_DE_RETIROS}/${retiro.id}/liquidar`, {
+    const sinMotivo = await supervisor.post(`${RUTA_DE_RETIROS}/${retiro.id}/liquidar`, {
       devuelto: quetzales(sobrante - 5000),
       faltante: '50.00',
     });
-    const conMotivo = await cuenta.propietario.post(`${RUTA_DE_RETIROS}/${retiro.id}/liquidar`, {
+    const conMotivo = await supervisor.post(`${RUTA_DE_RETIROS}/${retiro.id}/liquidar`, {
       devuelto: quetzales(sobrante - 5000),
       faltante: '50.00',
       motivoDeFaltante: 'Billetes rotos que el banco no aceptó',
@@ -191,5 +197,41 @@ describe('retiros de efectivo para pagar sueldos', () => {
     expect(retiroAnulado.estado).toBe(200);
     expect(retiroAnulado.cuerpo.estado).toBe('anulado');
     expect((await auditoriaDe(retiro.id)).map((fila) => fila.accion)).toContain('anular');
+  });
+
+  it('no deja que una sola persona saque el efectivo y lo dé por perdido (S1, S16)', async () => {
+    const { reciboId, netoCentavos } = await nuevaPlanilla();
+    const retiro = await abrirRetiro();
+    const reparto = await repartir(retiro.id, reciboId);
+    await entregar(reparto.cuerpo.id, reciboId);
+    const sobrante = 300000 - netoCentavos;
+    const conFaltante = {
+      devuelto: '0.00',
+      faltante: quetzales(sobrante),
+      motivoDeFaltante: 'Se perdió el sobre con el efectivo',
+    };
+    const ruta = `${RUTA_DE_RETIROS}/${retiro.id}/liquidar`;
+
+    const elCustodio = await cuenta.propietario.post(ruta, conFaltante);
+    const sinPermiso = await otroPagador.post(ruta, conFaltante);
+    const otraPersona = await supervisor.post(ruta, conFaltante);
+
+    expect(elCustodio.estado).toBe(422);
+    expect(elCustodio.cuerpo.error.codigo).toBe('custodio_no_liquida_faltante');
+    expect(sinPermiso.estado).toBe(422);
+    expect(sinPermiso.cuerpo.error.codigo).toBe('faltante_sin_permiso');
+    expect(otraPersona.estado, JSON.stringify(otraPersona.cuerpo)).toBe(200);
+    expect(otraPersona.cuerpo).toMatchObject({ estado: 'liquidado', faltante: quetzales(sobrante) });
+  });
+
+  it('el custodio sí liquida su retiro cuando devuelve todo el sobrante', async () => {
+    const retiro = await abrirRetiro();
+
+    const liquidado = await cuenta.propietario.post(`${RUTA_DE_RETIROS}/${retiro.id}/liquidar`, {
+      devuelto: '3000.00',
+      faltante: '0.00',
+    });
+
+    expect(liquidado.estado, JSON.stringify(liquidado.cuerpo)).toBe(200);
   });
 });

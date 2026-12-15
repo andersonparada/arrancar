@@ -41,7 +41,7 @@ export class OrdenesABancosEnMediador implements OrdenesABancos {
 
   async evaluarAprobacion(
     operador: Operador,
-    pago: { tipo: 'cheque' | 'nota_de_debito'; beneficiario: string; montoCentavos: number; fecha: string },
+    pago: Parameters<OrdenesABancos['evaluarAprobacion']>[1],
   ): Promise<DecisionDeAprobacion> {
     return mediador.enviar(operador, 'bancos.evaluar_aprobacion', pago);
   }

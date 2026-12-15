@@ -97,6 +97,7 @@ export class RepartirRetiro {
       beneficiario: retiro.custodio,
       montoCentavos: retiro.montoCentavos,
       fecha,
+      excluirMovimientoId: retiro.movimientoId,
     });
     await exigirQuienAproboNoPaga(this.dependencias, { operador, recibos, decision });
   }
