@@ -29,9 +29,9 @@ function usarBusquedaDeLineas(compra: () => Compra | null, edicion: Ref<EdicionD
 
   async function buscar(): Promise<void> {
     cargando.value = true;
-    const proveedorId = edicion.value.soloDelVendedor ? (compra()?.proveedorId ?? undefined) : undefined;
+    const terceroId = edicion.value.soloDelVendedor ? (compra()?.proveedorId ?? undefined) : undefined;
     try {
-      disponibles.value = await apiCompras.lineasDelLibro({ proveedorId });
+      disponibles.value = await apiCompras.lineasDelLibro({ terceroId });
     } catch (error) {
       avisos.error(error instanceof Error ? error.message : 'No se pudieron cargar las facturas del Libro de compras.');
     } finally {

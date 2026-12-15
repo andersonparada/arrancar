@@ -103,7 +103,7 @@ export interface FiltrosDeCompras {
 }
 
 export interface FiltrosDeLineasDelLibro {
-  proveedorId?: string;
+  terceroId?: string;
   desde?: string;
   hasta?: string;
 }

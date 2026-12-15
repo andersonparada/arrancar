@@ -27,10 +27,14 @@ function rutasDeLecturaYAlta(app: App, controlador: ComprasControlador): void {
     preHandler: ver,
     handler: controlador.listar,
   });
-  // Va antes de `/:compraId`: es una ruta fija y no un id.
+  // Va antes de `/:compraId`. Muestra proveedor y total de cualquier factura: pide también `.ver` de compras y del Libro.
   app.get(`${RUTA}/lineas-del-libro`, {
     schema: { tags: etiquetas, querystring: esquemaFiltroDeLineasDelLibro },
-    preHandler: proteger({ permiso: 'ganaderia.compras.editar' }),
+    preHandler: [
+      proteger({ permiso: 'ganaderia.compras.editar' }),
+      proteger({ permiso: 'ganaderia.compras.ver' }),
+      proteger({ permiso: 'libro-de-compras.documentos.ver' }),
+    ],
     handler: controlador.lineasDelLibro,
   });
   app.get(`${RUTA}/:compraId`, { schema: conId, preHandler: ver, handler: controlador.obtener });

@@ -1,6 +1,7 @@
 import { and, desc, eq, gte, inArray, lte, notExists, sql } from 'drizzle-orm';
 import { deLaTransaccion } from '../../../core/base-datos/columnas.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
+import { proveedores } from '../../../terceros/infraestructura/persistencia/proveedores.tablas.js';
 import { documentos } from '../../../libro-de-compras/infraestructura/persistencia/documentos.tablas.js';
 import { lineasDeDocumento } from '../../../libro-de-compras/infraestructura/persistencia/lineas-de-documento.tablas.js';
 import type {
@@ -94,8 +95,16 @@ const COLUMNAS_PARA_LIGAR = {
   fechaDeEmision: documentos.fechaEmision,
 };
 
+/** El documento es de un proveedor que es ese tercero (`documentos.proveedor_id` es el papel de proveedor, no el tercero). */
+function delTercero(terceroId: string) {
+  return inArray(
+    documentos.proveedorId,
+    transaccionEnCurso().select({ id: proveedores.id }).from(proveedores).where(eq(proveedores.terceroId, terceroId)),
+  );
+}
+
 /** Documento vigente, línea sin compra y los filtros que el operador puso. */
-function condicionDeDisponibles({ proveedorId, desde, hasta }: FiltroDeLineasDelLibro) {
+function condicionDeDisponibles({ terceroId, desde, hasta }: FiltroDeLineasDelLibro) {
   const sinCompra = transaccionEnCurso()
     .select({ uno: sql`1` })
     .from(lineasDeCompras)
@@ -103,7 +112,7 @@ function condicionDeDisponibles({ proveedorId, desde, hasta }: FiltroDeLineasDel
   return and(
     eq(documentos.estado, 'vigente'),
     notExists(sinCompra),
-    proveedorId ? eq(documentos.proveedorId, proveedorId) : undefined,
+    terceroId ? delTercero(terceroId) : undefined,
     desde ? gte(documentos.fechaEmision, desde) : undefined,
     hasta ? lte(documentos.fechaEmision, hasta) : undefined,
   );

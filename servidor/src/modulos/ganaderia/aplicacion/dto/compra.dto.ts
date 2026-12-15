@@ -118,7 +118,7 @@ export interface LineaDelLibroParaLigarDto {
 }
 
 export interface FiltroDeLineasDelLibro {
-  proveedorId?: string;
+  terceroId?: string;
   desde?: string;
   hasta?: string;
 }
