@@ -1,3 +1,4 @@
+import type { Operador } from '../../core/compartido/aplicacion/operador.js';
 import { randomUUID } from 'node:crypto';
 import {
   AuditoriaEnMemoria,
@@ -49,6 +50,12 @@ export class EscenarioDeVentasEnMemoria {
   readonly permisos = new PermisosEnMemoria();
   readonly accesos = new AccesosACajasEnMemoria();
   readonly autorizantes = new AutorizantesEnMemoria();
+  readonly avisados: string[] = [];
+  readonly ahora = () => new Date('2026-11-20T15:30:00Z');
+  readonly avisos = {
+    avisarPorAnular: async (_operador: Operador, ventaId: string) => void this.avisados.push(ventaId),
+  };
+  readonly vecinos = { autorizantes: this.autorizantes, accesos: this.accesos, avisos: this.avisos };
   readonly controles = new ControlesEnMemoria();
   readonly reinicio = new ReinicioAnualEnMemoria();
   readonly correlativos = new CorrelativosEnMemoria();
@@ -65,7 +72,7 @@ export class EscenarioDeVentasEnMemoria {
       auditoria: this.auditoria,
       publicadorDeEventos: this.publicador,
       reloj: this.reloj,
-      ahora: () => new Date('2026-11-20T15:30:00Z'),
+      ahora: this.ahora,
       correlativos: this.correlativos,
       reinicioAnual: this.reinicio,
       permisosDeUsuario: this.permisos,
@@ -77,8 +84,7 @@ export class EscenarioDeVentasEnMemoria {
       paraVender: this.paraVender,
       numeraciones: this.numeraciones,
       autorizaciones: this.autorizaciones,
-      autorizantes: this.autorizantes,
-      accesos: this.accesos,
+      ...this.vecinos,
     };
     this.registrar = new RegistrarVenta(dependencias);
     this.anular = new AnularVenta(dependencias);

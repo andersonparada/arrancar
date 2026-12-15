@@ -20,6 +20,8 @@ import {
   SEXOS,
 } from '../../dominio/datos-del-animal.js';
 import { ESPECIES } from '../../dominio/especies.js';
+import { bajas } from './bajas.tablas.js';
+import { compras } from './compras.tablas.js';
 import { lotes } from './lotes.tablas.js';
 import { partos } from './partos.tablas.js';
 import { razas } from './razas.tablas.js';
@@ -77,6 +79,29 @@ const llavesDeFiliacion = (t: Columnas) => [
   }),
 ];
 
+/** La cría nace de un parto, el comprado de una compra y el que sale del hato lleva su baja (ninguno se borra: se anulan). */
+function llavesDeOrigenYBaja(t: Columnas): ForeignKeyBuilder[] {
+  return [
+    // La cría nacida de un parto (origen `nacimiento`).
+    foreignKey({
+      name: 'animales_parto_fk',
+      columns: [t.partoId, t.empresaId],
+      foreignColumns: [partos.id, partos.empresaId],
+    }),
+    // La compra que dio de alta al animal y la baja que lo sacó del hato (una compra o una baja anuladas no se borran).
+    foreignKey({
+      name: 'animales_compra_fk',
+      columns: [t.compraId, t.empresaId],
+      foreignColumns: [compras.id, compras.empresaId],
+    }),
+    foreignKey({
+      name: 'animales_baja_fk',
+      columns: [t.bajaId, t.empresaId],
+      foreignColumns: [bajas.id, bajas.empresaId],
+    }),
+  ];
+}
+
 /** Todas las llaves compuestas llevan `empresa_id`: un animal nunca cruza de empresa. */
 export function llavesDeAnimal(t: Columnas): ForeignKeyBuilder[] {
   return [
@@ -98,12 +123,7 @@ export function llavesDeAnimal(t: Columnas): ForeignKeyBuilder[] {
       columns: [t.loteId, t.empresaId, t.localidadId],
       foreignColumns: [lotes.id, lotes.empresaId, lotes.localidadId],
     }),
-    // La cría nacida de un parto (origen `nacimiento`): el parto no se borra, se anula.
-    foreignKey({
-      name: 'animales_parto_fk',
-      columns: [t.partoId, t.empresaId],
-      foreignColumns: [partos.id, partos.empresaId],
-    }),
+    ...llavesDeOrigenYBaja(t),
   ];
 }
 

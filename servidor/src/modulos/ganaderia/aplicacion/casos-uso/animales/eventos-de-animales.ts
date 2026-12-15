@@ -10,7 +10,12 @@ type Publicador = Pick<DependenciasDeAnimales, 'publicadorDeEventos'>;
 export function publicarAltaDeAnimal(
   { publicadorDeEventos }: Publicador,
   operador: Operador,
-  { animal, pesoKg = null, partoId }: { animal: Animal; pesoKg?: string | null; partoId?: string },
+  {
+    animal,
+    pesoKg = null,
+    partoId,
+    compraId,
+  }: { animal: Animal; pesoKg?: string | null; partoId?: string; compraId?: string },
 ): Promise<void> {
   const { id, especie, categoria, proposito, localidadId, fechaDeAlta, origen } = animal.instantanea();
   const evento = new AnimalesDadosDeAlta({
@@ -19,6 +24,7 @@ export function publicarAltaDeAnimal(
     fecha: fechaDeAlta,
     origen,
     ...(partoId === undefined ? {} : { partoId }),
+    ...(compraId === undefined ? {} : { compraId }),
     animales: [
       { animalId: id.valor, especie, cabezas: 1, categoria, proposito, ...(pesoKg === null ? {} : { pesoKg }) },
     ],
@@ -35,11 +41,11 @@ export function publicarAltaAnulada(
   return publicarAltaAnuladaDeParto(publicador, operador, { ficha });
 }
 
-/** Igual que `publicarAltaAnulada`; si la cría era de un parto que se anula, el evento lleva su `partoId`. */
+/** Igual que `publicarAltaAnulada`; si el animal era de un parto o de una compra que se anula, el evento lleva su `partoId` o su `compraId`. */
 export function publicarAltaAnuladaDeParto(
   { publicadorDeEventos }: Publicador,
   operador: Operador,
-  { ficha, partoId }: { ficha: FichaDeAnimalDto; partoId?: string },
+  { ficha, partoId, compraId }: { ficha: FichaDeAnimalDto; partoId?: string; compraId?: string },
 ): Promise<void> {
   const { id, especie, categoria, proposito, localidadId, fechaDeAlta, origen } = ficha;
   const evento = new AltaAnulada({
@@ -48,6 +54,7 @@ export function publicarAltaAnuladaDeParto(
     fecha: fechaDeAlta,
     origen,
     ...(partoId === undefined ? {} : { partoId }),
+    ...(compraId === undefined ? {} : { compraId }),
     animales: [{ animalId: id, especie, cabezas: 1, categoria, proposito }],
   });
   return publicadorDeEventos.publicar([evento]);
