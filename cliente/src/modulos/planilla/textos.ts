@@ -67,5 +67,14 @@ export const VENTANAS_PLANILLA = {
     titulo: 'Asistencia de la cuadrilla',
     descripcion: 'Anote quién trabajó hoy, medio día o faltó, con un toque por persona.',
   },
+  pagos: {
+    titulo: 'Pagos y retiros',
+    descripcion: 'Lo que ya se pagó de las planillas y el efectivo que se retiró del banco para pagar jornales.',
+    nuevoRetiro: 'Retirar efectivo',
+  },
+  recibosParaFirmar: {
+    titulo: 'Recibos para firmar',
+    descripcion: 'Entregue el efectivo y marque si cada persona firmó o puso su huella.',
+  },
   // generador: ventanas
 } as const;
