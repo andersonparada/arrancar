@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
+import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import CampoInterruptor from '@/modulos/core/componentes/CampoInterruptor.vue';
 import VentanaModal from '@/modulos/core/componentes/VentanaModal.vue';
 import { formatearFecha, formatearMonto } from '@/modulos/core/utilidades/formato';
@@ -29,9 +30,14 @@ const edicion = defineModel<EdicionDeLineas>({ required: true });
         v-model="edicion.soloDelVendedor"
         etiqueta="Solo facturas del vendedor de esta compra"
       />
+      <div class="grid grid-cols-2 gap-3">
+        <CampoTexto v-model="edicion.desde" etiqueta="Emitidas desde" tipo="date" />
+        <CampoTexto v-model="edicion.hasta" etiqueta="Emitidas hasta" tipo="date" />
+      </div>
       <p v-if="cargando" class="text-sm text-tierra-500" role="status">Buscando…</p>
       <p v-else-if="!disponibles.length" class="text-sm text-tierra-600 dark:text-tierra-300" role="status">
-        No hay líneas libres. Registre primero la factura en el Libro de compras; después ligue aquí.
+        No hay líneas libres en ese rango de fechas. Amplíelo, o registre primero la factura en el Libro de compras;
+        después ligue aquí.
       </p>
       <ul
         v-else

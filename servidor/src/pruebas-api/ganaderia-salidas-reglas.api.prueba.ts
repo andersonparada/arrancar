@@ -104,9 +104,10 @@ describe('retiro de carne en ventas y bajas', () => {
 
     expect(venta.cuerpo.error.codigo).toBe('animal_en_retiro');
     expect(baja.cuerpo.error.codigo).toBe('animal_en_retiro');
-    const [{ arete }] = await comoPropietario<{ arete: string }>('select arete from ganaderia.animales where id = $1', [
+    const [fila] = await comoPropietario<{ arete: string }>('select arete from ganaderia.animales where id = $1', [
       animalId,
     ]);
+    const arete = fila!.arete;
     expect(venta.cuerpo.error.mensaje).toContain(`arete ${arete}`);
     expect(baja.cuerpo.error.detalles).toMatchObject({ animalId, arete });
     expect((await comoPropietario('select 1 from ganaderia.bajas where animal_id = $1', [animalId])).length).toBe(0);

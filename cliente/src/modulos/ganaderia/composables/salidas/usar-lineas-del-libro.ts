@@ -2,12 +2,16 @@ import { computed, ref, watch, type Ref } from 'vue';
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { usarFormulario } from '@/modulos/core/composables/usar-formulario';
 import { apiCompras, type Compra, type LineaDelLibro } from '../../servicios/compras.api';
+import { filtrosDeLineas, rangoInicialDeLineas } from './filtros-de-lineas-del-libro';
 
 /** La ventana de ligar facturas del Libro de compras a una compra de ganado. */
 export interface EdicionDeLineas {
   abierta: boolean;
   /** Solo las del vendedor de la compra, o las de todos los proveedores. */
   soloDelVendedor: boolean;
+  /** Fechas de emisión (`AAAA-MM-DD`); vacías no limitan. */
+  desde: string;
+  hasta: string;
   elegidas: string[];
 }
 
@@ -29,9 +33,12 @@ function usarBusquedaDeLineas(compra: () => Compra | null, edicion: Ref<EdicionD
 
   async function buscar(): Promise<void> {
     cargando.value = true;
-    const terceroId = edicion.value.soloDelVendedor ? (compra()?.proveedorId ?? undefined) : undefined;
+    const { soloDelVendedor, desde, hasta } = edicion.value;
+    const terceroId = soloDelVendedor ? compra()?.proveedorId : undefined;
     try {
-      disponibles.value = await apiCompras.lineasDelLibro({ terceroId });
+      disponibles.value = await apiCompras.lineasDelLibro(filtrosDeLineas(terceroId, { desde, hasta }));
+      const libres = disponibles.value.map((linea) => linea.lineaDeDocumentoId);
+      edicion.value.elegidas = edicion.value.elegidas.filter((id) => libres.includes(id));
     } catch (error) {
       avisos.error(error instanceof Error ? error.message : 'No se pudieron cargar las facturas del Libro de compras.');
     } finally {
@@ -40,7 +47,7 @@ function usarBusquedaDeLineas(compra: () => Compra | null, edicion: Ref<EdicionD
   }
 
   watch(
-    () => edicion.value.soloDelVendedor,
+    () => `${edicion.value.soloDelVendedor}|${edicion.value.desde}|${edicion.value.hasta}`,
     () => (edicion.value.abierta ? buscar() : undefined),
   );
   return { disponibles, cargando, buscar };
@@ -70,13 +77,14 @@ function usarLigadoDeLineas(
 
 /** Ligar líneas del Libro de compras: busca las que están libres y liga las que se marquen. */
 export function usarLineasDelLibro(compra: () => Compra | null, recargar: () => Promise<void>) {
-  const edicion = ref<EdicionDeLineas>({ abierta: false, soloDelVendedor: true, elegidas: [] });
+  const edicion = ref<EdicionDeLineas>({ abierta: false, soloDelVendedor: true, desde: '', hasta: '', elegidas: [] });
   const busqueda = usarBusquedaDeLineas(compra, edicion);
   const ligado = usarLigadoDeLineas(compra, { edicion, disponibles: busqueda.disponibles }, recargar);
   const puedeFiltrarPorVendedor = computed(() => Boolean(compra()?.proveedorId));
 
   async function abrir(): Promise<void> {
-    edicion.value = { abierta: true, soloDelVendedor: puedeFiltrarPorVendedor.value, elegidas: [] };
+    const rango = rangoInicialDeLineas(compra()?.fecha);
+    edicion.value = { abierta: true, soloDelVendedor: puedeFiltrarPorVendedor.value, ...rango, elegidas: [] };
     ligado.errores.value = {};
     await busqueda.buscar();
   }

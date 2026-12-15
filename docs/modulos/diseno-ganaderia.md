@@ -2136,6 +2136,11 @@ El descuento de Inventarios al aplicar ya maneja artículos con lotes: si el art
   tarjeta «Cierre de Ganadería» (`ganaderia.periodos.ver`): sugiere cerrar hasta el último 30-06 o 31-12 ya pasado si es
   posterior al cierre vigente (`cierre-sugerido.ts`), con el botón «Cerrar al …» (`periodos.cerrar`, con confirmación que
   explica el efecto). Es solo una sugerencia; el servidor decide si procede.
+- **Corrección de la revisión (2026-12-14, segunda).** La ventana de ligar facturas ahora tiene «Emitidas desde / hasta»
+  (el servidor ya aceptaba `desde`/`hasta`); abre con la fecha de la compra más y menos 30 días (`filtros-de-lineas-del-libro.ts`),
+  se puede vaciar o cambiar, y al cambiar un filtro se vuelve a buscar y se sueltan las líneas marcadas que ya no aparecen.
+  Falta la búsqueda por texto del proveedor: el servidor corta en las 100 más recientes; queda como pendiente de un paso
+  futuro (**GAN-9d**, junto con el filtro de texto en el servidor).
 - **Pendiente.** (1) ~~Revisión de `seguridad` del endpoint de líneas del libro~~ (hecha la corrección arriba). (2) Una línea ligada por una compra de una finca que el operador no ve aparece como libre; el índice único lo
   rechaza al ligar. (3) Excel no aplica (Operación). (4) Ligar facturas en el mismo formulario de compra (hoy desde la ficha).
   (5) Compras de cientos de animales: el formulario es de filas, sin carga desde hoja. (6) GP-16 «Permuta» no se hizo.
