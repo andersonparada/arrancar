@@ -1,4 +1,4 @@
-import { Briefcase, Building2, FileSpreadsheet, ListChecks, Users, UsersRound } from 'lucide-vue-next';
+import { Briefcase, Building2, FileSpreadsheet, ListChecks, PackageOpen, Users, UsersRound } from 'lucide-vue-next';
 import type { DefinicionModuloCliente } from '@/modulos/core/tipos';
 import { RUTAS_DE_SOPORTE } from './soporte-del-modulo';
 import { NOMBRE_PLANILLA, VENTANAS_PLANILLA } from './textos';
@@ -72,6 +72,16 @@ export const moduloPlanilla: DefinicionModuloCliente = {
       component: () => import('./paginas/ReporteDePlanillaDelPeriodo.vue'),
       meta: { permiso: 'planilla.planillas.ver', titulo: VENTANAS_PLANILLA.reporteDePlanilla.titulo },
     },
+    {
+      path: '/planilla/saldos-iniciales',
+      name: 'planilla.saldos-iniciales',
+      component: () => import('./paginas/SaldosIniciales.vue'),
+      meta: {
+        permiso: 'planilla.saldos-iniciales.ver',
+        ademasPermisos: ['planilla.montos.ver'],
+        titulo: VENTANAS_PLANILLA.saldosIniciales.titulo,
+      },
+    },
     // generador: rutas
   ],
   menu: [
@@ -114,6 +124,14 @@ export const moduloPlanilla: DefinicionModuloCliente = {
           icono: FileSpreadsheet,
           seccion: 'reportes',
           permiso: 'planilla.planillas.ver',
+        },
+        {
+          titulo: VENTANAS_PLANILLA.saldosIniciales.titulo,
+          ruta: '/planilla/saldos-iniciales',
+          icono: PackageOpen,
+          seccion: 'administracion',
+          permiso: 'planilla.saldos-iniciales.ver',
+          ademasPermisos: ['planilla.montos.ver'],
         },
         // generador: menu
       ],

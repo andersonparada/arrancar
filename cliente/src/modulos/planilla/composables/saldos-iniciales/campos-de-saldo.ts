@@ -1,0 +1,59 @@
+import type { DatosDeSaldoInicial } from '../../servicios/saldos-iniciales.api';
+
+export type CampoDeSaldo = keyof DatosDeSaldoInicial;
+
+export interface DefinicionDeCampo {
+  clave: CampoDeSaldo;
+  etiqueta: string;
+  ayuda?: string;
+  /** Es una cantidad de días, no dinero. */
+  esDias?: boolean;
+}
+
+export interface GrupoDeCampos {
+  titulo: string;
+  descripcion: string;
+  campos: DefinicionDeCampo[];
+}
+
+/** Los montos de un saldo inicial, agrupados como los piensa quien los captura. */
+export const GRUPOS_DE_CAMPOS: GrupoDeCampos[] = [
+  {
+    titulo: 'Para aguinaldo y Bono 14',
+    descripcion: 'Lo que la persona ya había ganado antes del corte y lo que se le debe de los períodos anteriores.',
+    campos: [
+      { clave: 'ordinarioDesdeDic', etiqueta: 'Ordinario desde el 1 de diciembre', ayuda: 'Para el aguinaldo.' },
+      { clave: 'ordinarioDesdeJul', etiqueta: 'Ordinario desde el 1 de julio', ayuda: 'Para el Bono 14.' },
+      { clave: 'promedioUltimos6Meses', etiqueta: 'Promedio de los últimos 6 meses' },
+      { clave: 'aguinaldoPagadoDelPeriodo', etiqueta: 'Aguinaldo ya pagado del período' },
+      { clave: 'bono14PagadoDelPeriodo', etiqueta: 'Bono 14 ya pagado del período' },
+      { clave: 'aguinaldoPendientePeriodoAnterior', etiqueta: 'Aguinaldo pendiente del período anterior' },
+      { clave: 'bono14PendientePeriodoAnterior', etiqueta: 'Bono 14 pendiente del período anterior' },
+    ],
+  },
+  {
+    titulo: 'Vacaciones',
+    descripcion: 'Los días de años anteriores que la persona aún no gozó y su promedio diario.',
+    campos: [
+      { clave: 'diasDeVacacionesPendientes', etiqueta: 'Días de vacaciones pendientes', esDias: true },
+      { clave: 'promedioDiarioDeVacaciones', etiqueta: 'Promedio diario de vacaciones' },
+    ],
+  },
+  {
+    titulo: 'Provisiones al corte',
+    descripcion: 'Lo que la empresa ya tenía reservado para cada prestación.',
+    campos: [
+      { clave: 'provisionAguinaldo', etiqueta: 'Provisión de aguinaldo' },
+      { clave: 'provisionBono14', etiqueta: 'Provisión de Bono 14' },
+      { clave: 'provisionVacaciones', etiqueta: 'Provisión de vacaciones' },
+      { clave: 'provisionIndemnizacion', etiqueta: 'Provisión de indemnización' },
+    ],
+  },
+  {
+    titulo: 'ISR del año',
+    descripcion: 'Lo que ya se le retuvo a la persona en el año del corte.',
+    campos: [{ clave: 'isrRetenidoEnElAnio', etiqueta: 'ISR retenido en el año' }],
+  },
+];
+
+export const TODOS_LOS_CAMPOS: DefinicionDeCampo[] = GRUPOS_DE_CAMPOS.flatMap((grupo) => grupo.campos);

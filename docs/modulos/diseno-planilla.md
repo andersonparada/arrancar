@@ -1500,7 +1500,7 @@ Componentes: `CamposDePuesto`, `CamposDeCuadrilla`, `VentanaDeAplicarPuesto` [§
 | **PL-GA** [§21.8] | Integración con Ganadería: traer días de los trabajadores y cuadrillas de las jornadas (`ganaderia.jornales_del_periodo`), costo a `mano_de_obra_por_asignar` con llave de localidad hasta GA-2 | backend | PL-6, GAN-4 con la adenda | — |
 | **PL-12** | Reportes de §13 (fase 1, con los de §21 **y «Sueldos no deducibles por falta de planilla del IGSS»** [§22]) y su exportación | backend | PL-10 | — |
 | PL-12c | Pantallas de reportes | frontend | PL-12 | — |
-| **PL-13** | Saldos iniciales (Excel) y respuesta a la carga inicial. **Servidor hecho (2026-12-14), ver §27; falta el cliente** | backend + frontend | PL-3 | — |
+| **PL-13** | Saldos iniciales (Excel) y respuesta a la carga inicial. **Servidor y cliente hechos (2026-12-14), ver §27 y §28** | backend + frontend | PL-3 | — |
 | PL-QA | Punta a punta: conceptos con un bono propio ajustado → **puestos «Secretaria» (sueldo mensual) y «Cortador» (jornal y destajo semanal)** → trabajador afiliado, uno sin IGSS, un jornalero **dado de alta solo con su nombre** y una **cuadrilla de corte** → **cambiar el puesto y aplicarlo a una condición** → planilla semanal con asistencia del celular → calcular → aprobar con otra persona → pagar por transferencia y por retiro → declaración del mes → partida → costo en un ciclo | pruebas-qa | todo lo anterior | — |
 | PL-20 a PL-25 (fase 2) | Aguinaldo y bono 14 · vacaciones · finiquito · ISR por proyección (con el texto del Decreto 13-2026) · archivos del IGSS y del MINTRAB · Ganadería en GA-2 | varios | fase 1 | diseño de cada uno |
 
@@ -3560,3 +3560,19 @@ Saldos iniciales de planilla (§5.22, §8, §23.5 y §23.7.5) y la respuesta de 
   cascada su saldo inicial sin entrada propia en la auditoría (queda la del trabajador); (4) si el usuario que cambia la fecha de
   inicio de la empresa no ve todas las localidades, los saldos de las que no ve conservan el corte anterior; (5) no hay migración de
   permisos porque los seis permisos son nuevos; (6) revisión de `seguridad` del paso (RLS y exportación con montos).
+
+## 28. PL-13 programado, cliente (2026-12-14)
+
+Pantalla Administración → «Saldos iniciales» (`/planilla/saldos-iniciales`); ruta y menú piden `planilla.saldos-iniciales.ver` y
+`planilla.montos.ver`.
+
+- **Lista**: una tarjeta por persona (corte, inicio de la relación, días de vacaciones, suma de provisiones e ISR del año), buscador
+  por nombre o código, estado vacío que explica cuándo no hace falta cargar nada, y `AccionesDeIntercambio` (exportar siempre con
+  permiso; importar solo con la carga abierta).
+- **Ventana de carga y corrección**: selector de persona (activas, por nombre, sin las que ya tienen saldo) y los montos en cuatro
+  grupos («Para aguinaldo y Bono 14», «Vacaciones», «Provisiones al corte», «ISR del año»); un monto vacío vale cero. «Guardar y
+  cargar otra» sigue con la siguiente persona; corregir confirma con lo que va a pasar y eliminar también.
+- **Estado de la carga**: el cliente lee `GET /empresas/:id/carga-inicial` (solo con `empresas.ver`) para avisar si falta la fecha de
+  inicio o la carga está cerrada y ocultar las acciones. Si no puede verla, ofrece las acciones y el servidor decide con sus errores.
+- **Pendiente**: la lista de personas usa `GET /planilla/trabajadores?activo=true` y exige `planilla.trabajadores.ver`; sin él el
+  selector queda vacío (usar Excel). Falta la prueba de punta a punta en el navegador.

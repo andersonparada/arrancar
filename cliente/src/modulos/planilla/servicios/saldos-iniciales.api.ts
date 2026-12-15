@@ -1,0 +1,64 @@
+import { clienteHttp, type ClienteHttp } from '@/modulos/core/servicios/cliente-http';
+import { intercambioDe } from '@/modulos/core/servicios/intercambio';
+
+/** Los montos y días que se cargan de una persona; viajan como texto con dos decimales. */
+export interface DatosDeSaldoInicial {
+  ordinarioDesdeDic: string;
+  ordinarioDesdeJul: string;
+  promedioUltimos6Meses: string;
+  diasDeVacacionesPendientes: string;
+  provisionAguinaldo: string;
+  provisionBono14: string;
+  provisionVacaciones: string;
+  provisionIndemnizacion: string;
+  isrRetenidoEnElAnio: string;
+  aguinaldoPagadoDelPeriodo: string;
+  bono14PagadoDelPeriodo: string;
+  promedioDiarioDeVacaciones: string;
+  aguinaldoPendientePeriodoAnterior: string;
+  bono14PendientePeriodoAnterior: string;
+}
+
+/** Un saldo inicial tal como lo manda el servidor. */
+export interface SaldoInicial extends DatosDeSaldoInicial {
+  id: string;
+  trabajadorId: string;
+  trabajadorNombre: string;
+  trabajadorCodigo: string;
+  relacionId: string;
+  fechaDeInicioDeLaRelacion: string;
+  fechaDeCorte: string;
+}
+
+/** Lo que se manda al cargar: de quién es y sus montos (los que faltan valen cero). */
+export type SaldoInicialNuevo = Partial<DatosDeSaldoInicial> & { trabajadorId: string };
+
+const RUTA = '/planilla/saldos-iniciales';
+
+/** Saldos iniciales de planilla: lo que cada persona traía al día de corte de la carga inicial. */
+export class ApiSaldosIniciales {
+  constructor(private readonly http: ClienteHttp) {}
+
+  /** Exportar e importar en Excel. */
+  get intercambio() {
+    return intercambioDe(this.http, RUTA);
+  }
+
+  listar() {
+    return this.http.obtener<SaldoInicial[]>(RUTA);
+  }
+
+  cargar(datos: SaldoInicialNuevo) {
+    return this.http.crear<SaldoInicial>(RUTA, datos);
+  }
+
+  corregir(id: string, datos: Partial<DatosDeSaldoInicial>) {
+    return this.http.reemplazar<SaldoInicial>(`${RUTA}/${id}`, datos);
+  }
+
+  eliminar(id: string) {
+    return this.http.eliminar(`${RUTA}/${id}`);
+  }
+}
+
+export const apiSaldosIniciales = new ApiSaldosIniciales(clienteHttp);
