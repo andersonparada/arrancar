@@ -5,12 +5,18 @@ import { aCentavos } from './centavos.js';
 export interface DatosDeIntereses {
   interesBruto?: string | null;
   isrRetenido?: string | null;
+  /**
+   * Solo en una cuenta en moneda extranjera (U-8): el ISR en quetzales tal como lo dice la constancia del banco. Con él, el
+   * bruto en quetzales es el neto convertido más este ISR, y el reporte muestra la diferencia con el cálculo al tipo de la nota.
+   */
+  isrConstanciaEnQuetzales?: string | null;
 }
 
 /** Lo que guarda un movimiento: los dos datos, o `null` en los dos. */
 export interface PropiedadesDeIntereses {
   interesBruto: string | null;
   isrRetenido: string | null;
+  isrConstanciaEnQuetzales: string | null;
 }
 
 export class DatosDeInteresesObligatorios extends DatoInvalido {
@@ -39,6 +45,14 @@ export class InteresesNoCuadran extends DatoInvalido {
   }
 }
 
+export class IsrDeConstanciaNoAplica extends DatoInvalido {
+  readonly codigo = 'isr_de_constancia_no_aplica';
+
+  constructor() {
+    super('El ISR de la constancia en quetzales solo va en las notas de intereses de una cuenta en moneda extranjera.');
+  }
+}
+
 const hay = (dato: string | null | undefined): dato is string => dato !== null && dato !== undefined;
 
 /** Bruto = monto (el neto) + ISR, con ISR no negativo y solo en una nota de crédito. */
@@ -63,4 +77,19 @@ export function exigirInteresesCoherentes(
   }
   if (!hay(interesBruto) || !hay(isrRetenido)) throw new DatosDeInteresesObligatorios();
   if (!cuadran(nota, interesBruto, isrRetenido)) throw new InteresesNoCuadran();
+  exigirConstanciaNoNegativa(nota.isrConstanciaEnQuetzales);
+}
+
+/** El ISR de la constancia no puede ser negativo. @throws InteresesNoCuadran */
+function exigirConstanciaNoNegativa(constancia: string | null | undefined): void {
+  if (hay(constancia) && aCentavos(constancia) < 0) throw new InteresesNoCuadran();
+}
+
+/**
+ * El ISR de la constancia en quetzales solo tiene sentido si la cuenta es en moneda extranjera y la nota lleva intereses.
+ * @throws IsrDeConstanciaNoAplica
+ */
+export function exigirConstanciaEnMonedaExtranjera(datos: DatosDeIntereses, moneda: string): void {
+  if (!hay(datos.isrConstanciaEnQuetzales)) return;
+  if (moneda === 'GTQ' || !hay(datos.interesBruto)) throw new IsrDeConstanciaNoAplica();
 }

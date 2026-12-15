@@ -89,6 +89,14 @@ export const UNICOS_DE_CATALOGOS: Readonly<Record<string, UnicoRepetido>> = {
     campo: 'localidadId',
   },
   fiestas_locales_fecha_unica: { mensaje: 'Esa localidad ya tiene una fiesta en esa fecha.', campo: 'fecha' },
+  asuetos_de_empresa_anual_unico: {
+    mensaje: 'Ya hay un asueto de la empresa activo ese día en esa localidad (o en todas): cámbielo o inactívelo.',
+    campo: 'dia',
+  },
+  asuetos_de_empresa_fecha_unica: {
+    mensaje: 'Ya hay un asueto de la empresa activo en esa fecha en esa localidad (o en todas).',
+    campo: 'fecha',
+  },
   grupos_de_pago_codigo_unico: { mensaje: 'Ya existe un grupo de pago con ese código.', campo: 'codigo' },
   grupos_de_pago_nombre_unico: { mensaje: 'Ya existe un grupo de pago con ese nombre.', campo: 'nombre' },
   trabajadores_tercero_unico: {

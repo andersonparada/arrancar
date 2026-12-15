@@ -14,6 +14,7 @@ import {
   CAUSAS_DE_ENTRADA,
   CLASES_DE_DOCUMENTO,
   DESTINOS_DE_SALIDA,
+  USOS_DE_LA_OBRA,
   ESTADOS_DE_TRASLADO,
 } from '../dominio/documento.js';
 import { TIPOS_DE_INVENTARIO } from '../dominio/tipos-de-inventario.js';
@@ -46,6 +47,8 @@ export const esquemaSalida = z.object({
   localidadId: idOpcional(),
   departamentoId: idOpcional(),
   activoFijoId: idOpcional(),
+  /** Solo con `obra_de_activo_fijo` (U-6). */
+  usoDeLaObra: z.enum(USOS_DE_LA_OBRA).nullish(),
   entregadoA: textoOpcional(150),
   observaciones: textoOpcional(500),
   renglones,

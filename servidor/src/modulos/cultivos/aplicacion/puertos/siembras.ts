@@ -87,6 +87,8 @@ export interface ReferenciasDeSiembras {
   cicloTieneMovimientos(cicloId: string): Promise<boolean>;
   /** Si el ciclo es el origen o el nuevo de una división vigente. */
   estaEnDivisionVigente(cicloId: string): Promise<boolean>;
+  /** Los contratos que tienen renta en especie vigente devengada en el ciclo, sin repetir. */
+  contratosConRentaEnCiclo(cicloId: string): Promise<string[]>;
   /** Cuáles de esas parcelas tienen labores en el ciclo. */
   parcelasConLabores(cicloId: string, parcelaIds: readonly string[]): Promise<string[]>;
 }

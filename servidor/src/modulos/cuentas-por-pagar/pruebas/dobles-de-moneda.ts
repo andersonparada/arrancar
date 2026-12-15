@@ -22,6 +22,26 @@ interface TipoGuardado {
 export class TiposDeCambioEnMemoria implements TiposDeCambioPorPagar {
   readonly tipos = new Map<string, TipoGuardado>();
   readonly pedidos: Array<{ moneda: string; fecha: string }> = [];
+  /** La configuración de la empresa: pedir confirmar el tipo anterior (U-2). */
+  pedirConfirmacion = true;
+
+  async pideConfirmarElTipoAnterior(): Promise<boolean> {
+    return this.pedirConfirmacion;
+  }
+
+  /** La configuración de la empresa: pagar una deuda extranjera con tarjeta en quetzales (U-4). */
+  tarjetaEnQuetzales = true;
+
+  async permiteTarjetaEnQuetzalesConDeudaExtranjera(): Promise<boolean> {
+    return this.tarjetaEnQuetzales;
+  }
+
+  /** La configuración de Multimoneda: avisar el corte que no es fin de mes (U-9). */
+  avisarCorte = true;
+
+  async avisaCorteQueNoEsFinDeMes(): Promise<boolean> {
+    return this.avisarCorte;
+  }
 
   vigente(moneda: string, fecha: string): Promise<TipoVigente> {
     this.pedidos.push({ moneda, fecha });

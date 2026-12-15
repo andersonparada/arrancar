@@ -14,7 +14,8 @@ export type ClaseDeDocumento =
   | 'salida_por_venta'
   | 'devolucion_de_venta'
   | 'salida_a_produccion'
-  | 'entrada_de_produccion';
+  | 'entrada_de_produccion'
+  | 'devolucion_de_obra';
 
 /**
  * Las clases que no se anulan desde Inventarios: el documento de un ajuste se anula anulando el ajuste, y los de una
@@ -39,7 +40,13 @@ export type EstadoDeTraslado = 'en_transito' | 'recibido';
 
 export type CausaDeEntrada = 'produccion_propia' | 'donacion_recibida' | 'aporte' | 'otra';
 export type CausaDeSalidaEspecial = 'retiro_del_dueno' | 'donacion' | 'muestra';
-export type DestinoDeSalida = 'gasto' | 'obra_de_activo_fijo' | 'mantenimiento_de_activo_fijo' | 'consumo_interno';
+export type DestinoDeSalida =
+  | 'gasto'
+  | 'obra_de_activo_fijo'
+  | 'mantenimiento_de_activo_fijo'
+  | 'consumo_interno'
+  | 'otro_modulo';
+export type UsoDeLaObra = 'material_de_obra' | 'mercaderia_para_uso_propio';
 export type EstadoDeDocumento = 'vigente' | 'anulado';
 
 /** Un renglón de un documento. Sin el permiso de costos, los costos llegan en `null`. */
@@ -77,6 +84,8 @@ export interface Documento {
   conceptoDeGastoNombre: string | null;
   /** El activo de una salida a obra o a mantenimiento (INV-AF). */
   activoFijoId: string | null;
+  /** Solo en la salida a obra (U-6): qué clase de costo le llegó al activo. */
+  usoDeLaObra?: UsoDeLaObra | null;
   localidadId: string | null;
   departamentoId: string | null;
   entregadoA: string | null;
@@ -137,6 +146,8 @@ export interface DatosDeSalida {
   conceptoDeGastoId: string | null;
   /** Solo con destino obra o mantenimiento de un activo fijo. */
   activoFijoId: string | null;
+  /** Solo con destino obra (U-6): material de obra o mercadería para uso propio. */
+  usoDeLaObra?: UsoDeLaObra | null;
   localidadId: string | null;
   departamentoId: string | null;
   entregadoA: string | null;
@@ -190,6 +201,7 @@ const RUTA_DE_ANULACION: Record<Exclude<ClaseDeDocumento, ClaseSinAnulacionPropi
   entrada_de_traslado: 'traslados',
   salida_especial: 'salidas-especiales',
   costo_adicional: 'costos-adicionales',
+  devolucion_de_obra: 'devoluciones-de-obra',
 };
 
 /** La recepción de un traslado se anula por su salida (documento relacionado): el servidor solo acepta esa. */
@@ -238,12 +250,8 @@ export class ApiDocumentos {
     },
     motivo: string,
   ) {
-    return this.http.crear<Documento>(
-      `${RUTA}/${RUTA_DE_ANULACION[documento.clase]}/${idParaAnular(documento)}/anular`,
-      {
-        motivo,
-      },
-    );
+    const ruta = `${RUTA}/${RUTA_DE_ANULACION[documento.clase]}/${idParaAnular(documento)}/anular`;
+    return this.http.crear<Documento>(ruta, { motivo });
   }
 }
 

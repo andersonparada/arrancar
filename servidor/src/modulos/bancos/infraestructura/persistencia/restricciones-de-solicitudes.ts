@@ -5,6 +5,7 @@ type Columnas = Record<
   | 'tipo'
   | 'estado'
   | 'monto'
+  | 'montoEnQuetzales'
   | 'acumuladoAlSolicitar'
   | 'aprobacionesRequeridas'
   | 'cuentaBancariaId'
@@ -46,7 +47,8 @@ const restriccionesPorTipo = (t: Columnas) => [
 /** Los montos, los aprobadores requeridos y que el estado sea conocido. */
 const restriccionesDeMontos = (t: Columnas) => [
   check('solicitudes_monto_positivo', sql`${t.monto} > 0`),
-  check('solicitudes_acumulado_incluye_el_monto', sql`${t.acumuladoAlSolicitar} >= ${t.monto}`),
+  check('solicitudes_monto_en_quetzales_positivo', sql`${t.montoEnQuetzales} > 0`),
+  check('solicitudes_acumulado_incluye_el_monto', sql`${t.acumuladoAlSolicitar} >= ${t.montoEnQuetzales}`),
   check('solicitudes_aprobaciones_requeridas_validas', sql`${t.aprobacionesRequeridas} between 1 and 2`),
   check('solicitudes_estado_valido', sql`${t.estado} in ('solicitada', 'aprobada', 'rechazada', 'cancelada')`),
 ];

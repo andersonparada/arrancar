@@ -27,6 +27,10 @@ export class EvaluarAprobacion {
         pideElConcepto: true,
         fecha: datos.fecha,
         monto: deCentavos(datos.montoCentavos),
+        ...(datos.cuentaBancariaId ? { cuentaBancariaId: datos.cuentaBancariaId } : {}),
+        ...(datos.montoEnQuetzalesCentavos === undefined
+          ? {}
+          : { montoEnQuetzales: deCentavos(datos.montoEnQuetzalesCentavos) }),
         beneficiario: datos.beneficiario,
         cuentaDestinoId: null,
         ...(datos.excluirMovimientoId ? { excluirMovimientoId: datos.excluirMovimientoId } : {}),

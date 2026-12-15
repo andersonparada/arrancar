@@ -1,7 +1,7 @@
 import { aCentavos } from '../../../../core/compartido/dominio/centavos.js';
 import { ejecutarYPublicar } from '../ejecutar-y-publicar.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
-import { aMoneda, aQuetzales } from '../../../dominio/conversion-de-moneda.js';
+import { aQuetzales } from '../../../dominio/conversion-de-moneda.js';
 import { EFECTO_DE_LA_CAUSA } from '../../../dominio/ajustes.js';
 import { motivoValido } from '../../../dominio/ciclo-de-vida.js';
 import { AjusteRegistrado } from '../../../dominio/eventos-de-ajustes.js';
@@ -17,7 +17,8 @@ import type { FichaDelDocumentoPorPagarDto } from '../../dto/documento-por-pagar
 import { dtoDeFicha } from '../../dto/ficha-del-documento.dto.js';
 import { bloquear } from '../acciones/dependencias-de-acciones.js';
 import { filaExistente, saldoDeLaFila } from '../aplicaciones/dependencias-de-aplicaciones.js';
-import { tipoDeLaFecha } from '../tipo-de-la-fecha.js';
+import { topeDeLaEmpresa } from '../tope-de-la-empresa.js';
+import { tipoConfirmadoDeLaFecha } from '../tipo-de-la-fecha.js';
 import { fichaDeLaNota, RECURSO_DE_AJUSTES, type DependenciasDeAjustes } from './dependencias-de-ajustes.js';
 
 export interface PeticionDeAjuste {
@@ -29,6 +30,8 @@ export interface PeticionDeAjuste {
   causa: string;
   motivo: string;
   referencia?: string | null;
+  /** Acepta que, por falta de publicación, se use el tipo de cambio anterior (hasta 7 días). */
+  confirmarTipoAnterior?: boolean;
 }
 
 /**
@@ -42,7 +45,7 @@ export class AjustarSaldo {
   /**
    * @throws RecursoNoEncontrado si la nota no existe.
    * @throws MotivoInvalido, NoEsNotaConSaldo, NotaPendienteNoSeAjusta, NotaEnContrasena, CausaDeAjusteInvalida, MontoDeAjusteInvalido,
-   * AjusteMayorQueElSaldoLibre, DiferenciaMenorSobreElTope, ReferenciaObligatoria, FechaDeAjusteInvalida
+   * AjusteMayorQueElSaldoLibre, DiferenciaMenorSobreElTope, ReferenciaObligatoria, FechaDeAjusteInvalida, TipoAnteriorSinConfirmar
    */
   async ejecutar(operador: Operador, pedido: PeticionDeAjuste): Promise<FichaDelDocumentoPorPagarDto> {
     const motivo = motivoValido(pedido.motivo);
@@ -63,12 +66,13 @@ export class AjustarSaldo {
     pedido: PeticionDeAjuste,
     fechaDeInicio: string | null,
   ): Promise<AjusteRegistrado> {
-    const { documentos } = this.dependencias;
-    const guardado = await bloquear(documentos, pedido.notaId);
-    exigirNotaQueSeAjusta(guardado.documento);
-    exigirNotaFueraDeContrasena(guardado.documento, guardado.contrasenaVigente);
+    const guardado = await this.notaAjustable(pedido.notaId);
     const fecha = await this.fechaValida(operador, pedido, fechaDeInicio);
-    const tipoDeCambio = await tipoDeLaFecha(this.dependencias.tiposDeCambio, guardado.documento.moneda, fecha);
+    const tipoDeCambio = await tipoConfirmadoDeLaFecha(
+      this.dependencias.tiposDeCambio,
+      { moneda: guardado.documento.moneda, fecha, contexto: operador },
+      pedido.confirmarTipoAnterior,
+    );
     const valido = await this.datosValidos(operador, guardado.documento, { pedido, tipoDeCambio });
     const ajusteId = await this.guardar({ guardado, valido }, { pedido, fecha, tipoDeCambio });
     return eventoDeAjuste({
@@ -79,6 +83,13 @@ export class AjustarSaldo {
       fecha,
       tipoDeCambio,
     });
+  }
+
+  private async notaAjustable(notaId: string): Promise<DocumentoConAplicaciones> {
+    const guardado = await bloquear(this.dependencias.documentos, notaId);
+    exigirNotaQueSeAjusta(guardado.documento);
+    exigirNotaFueraDeContrasena(guardado.documento, guardado.contrasenaVigente);
+    return guardado;
   }
 
   /** Guarda el ajuste con el tipo de su fecha y lo audita con la ficha de la nota como estaba. */
@@ -102,7 +113,7 @@ export class AjustarSaldo {
     });
   }
 
-  /** El tope de «diferencia menor» es en quetzales: en una nota extranjera se compara en su moneda, al tipo del ajuste. */
+  /** El tope de «diferencia menor» es en quetzales: en una nota extranjera se compara su equivalente al tipo del ajuste (U-1). */
   private async datosValidos(
     operador: Operador,
     documento: DocumentoPorPagar,
@@ -111,8 +122,7 @@ export class AjustarSaldo {
     const { consultas, topeDeDiferencia } = this.dependencias;
     const saldoLibreCentavos = saldoDeLaFila(await filaExistente(consultas, pedido.notaId));
     const datos = { montoCentavos: aCentavos(pedido.monto), causa: pedido.causa, referencia: pedido.referencia };
-    const topeEnQuetzales = await topeDeDiferencia.centavos(operador);
-    const tope = aMoneda(topeEnQuetzales, { moneda: documento.moneda, tipoDeCambio });
+    const tope = await topeDeLaEmpresa(topeDeDiferencia, operador, tipoDeCambio);
     return validarAjuste({ documento, saldoLibreCentavos }, datos, tope);
   }
 

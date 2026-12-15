@@ -2,7 +2,7 @@ import { computed, onMounted, reactive, ref, watch, type Ref } from 'vue';
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { alDejarDeEscribir } from '@/modulos/core/composables/al-dejar-de-escribir';
 import { usarIntercambio } from '@/modulos/core/composables/intercambio/usar-intercambio';
-import { apiAnimales, type Animal, type CabezasPorCategoria } from '../../servicios/animales.api';
+import { apiAnimales, type AnimalEnLista, type CabezasPorCategoria } from '../../servicios/animales.api';
 import { usarCatalogos } from '../catalogos/usar-catalogos';
 import { usarEspeciesHabilitadas } from '../usar-especies-habilitadas';
 import {
@@ -21,7 +21,7 @@ const mensajeDe = (error: unknown): string => (error instanceof Error ? error.me
 /** Pide los animales con los filtros, sin que una respuesta lenta pise a una más nueva. */
 function usarPaginas(filtros: FiltrosDelHato) {
   const avisos = usarAvisos();
-  const animales = ref<Animal[]>([]);
+  const animales = ref<AnimalEnLista[]>([]);
   const cargando = ref(false);
   const hayMas = ref(false);
   let ultimoPedido = 0;
@@ -65,7 +65,7 @@ function usarContadores(filtros: FiltrosDelHato) {
 }
 
 /** Lo que se calcula de los animales que se ven: cómo se resume y qué filtros hay. */
-function usarResumen(animales: Ref<Animal[]>, hayMas: Ref<boolean>, filtros: FiltrosDelHato) {
+function usarResumen(animales: Ref<AnimalEnLista[]>, hayMas: Ref<boolean>, filtros: FiltrosDelHato) {
   const habilitadas = usarEspeciesHabilitadas();
   return {
     especies: habilitadas,

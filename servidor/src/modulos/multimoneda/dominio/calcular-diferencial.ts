@@ -4,7 +4,19 @@ import { PartidaNoMonetaria, TipoDeCierreFaltante } from './errores.js';
 import { diaAnterior } from './metodos/hechos-de-partida.js';
 import { MetodoAcumulativo } from './metodos/metodo-acumulativo.js';
 import { MetodoConReversion } from './metodos/metodo-con-reversion.js';
-import type { MetodoDeDiferencial, NombreDelMetodo, TiposDeLaMoneda } from './metodos/metodo-de-diferencial.js';
+import type {
+  MetodoDeDiferencial,
+  NombreDelMetodo,
+  ResultadoDeCalculo,
+  TiposDeLaMoneda,
+} from './metodos/metodo-de-diferencial.js';
+import { sinLaAnulacion } from './reversion-por-anulacion.js';
+
+/**
+ * Lo que es la línea: la de la partida o, aparte, la reversión que deja anular un documento con saldo (U-3: el
+ * diferencial acumulado de los meses anteriores se deshace al valor original; esa línea no lleva sugerencia fiscal).
+ */
+export type NaturalezaDeLaLinea = PartidaEnMonedaExtranjera['naturaleza'] | 'reversion_por_anulacion';
 
 /** Una partida con su diferencial del mes, en quetzales (positivo es ganancia). */
 export interface LineaDeDiferencial {
@@ -14,7 +26,7 @@ export interface LineaDeDiferencial {
   descripcion: string;
   ruta: string | null;
   moneda: string;
-  naturaleza: PartidaEnMonedaExtranjera['naturaleza'];
+  naturaleza: NaturalezaDeLaLinea;
   sentido: PartidaEnMonedaExtranjera['sentido'];
   saldoAlInicioCentavos: number;
   saldoAlFinalCentavos: number;
@@ -64,9 +76,15 @@ function tiposDe(partida: PartidaEnMonedaExtranjera, entrada: EntradaDelDiferenc
   return tipos;
 }
 
-function lineaDe(partida: PartidaEnMonedaExtranjera, entrada: EntradaDelDiferencial): LineaDeDiferencial {
-  const tipos = tiposDe(partida, entrada);
-  const resultado = METODOS[entrada.metodo].calcular({ partida, tipos, desde: entrada.desde });
+function resultadoDe(partida: PartidaEnMonedaExtranjera, entrada: EntradaDelDiferencial): ResultadoDeCalculo {
+  return METODOS[entrada.metodo].calcular({ partida, tipos: tiposDe(partida, entrada), desde: entrada.desde });
+}
+
+function armarLinea(
+  partida: PartidaEnMonedaExtranjera,
+  entrada: EntradaDelDiferencial,
+  resultado: ResultadoDeCalculo,
+): LineaDeDiferencial {
   return {
     modulo: partida.modulo,
     recurso: partida.recurso,
@@ -79,9 +97,39 @@ function lineaDe(partida: PartidaEnMonedaExtranjera, entrada: EntradaDelDiferenc
     saldoAlInicioCentavos: partida.saldoAlInicioCentavos,
     saldoAlFinalCentavos: partida.saldoAlFinalCentavos,
     ...resultado,
-    tipoDeCierre: partida.forma === 'realizado' ? null : tipos.cierre.valor,
+    tipoDeCierre: partida.forma === 'realizado' ? null : tiposDe(partida, entrada).cierre.valor,
     resultadoCentavos: resultado.realizadoCentavos + resultado.noRealizadoCentavos + resultado.reversionCentavos,
   };
+}
+
+/** La línea aparte de la reversión por anulación: solo el realizado de esa liquidación, sin saldos ni base. */
+function lineaDeLaReversion(principal: LineaDeDiferencial, realizadoCentavos: number): LineaDeDiferencial {
+  return {
+    ...principal,
+    naturaleza: 'reversion_por_anulacion',
+    saldoAlInicioCentavos: 0,
+    saldoAlFinalCentavos: 0,
+    baseEnQuetzalesCentavos: 0,
+    realizadoCentavos,
+    noRealizadoCentavos: 0,
+    reversionCentavos: 0,
+    resultadoCentavos: realizadoCentavos,
+  };
+}
+
+/**
+ * Las líneas de una partida: una, o dos si el documento se anuló con saldo en el mes. Lo realizado por la liquidación de
+ * clase `anulacion` (que deshace el diferencial acumulado de los meses anteriores) sale en su propia línea de naturaleza
+ * «reversión por anulación»; la suma de las dos es el resultado de la partida.
+ */
+function lineasDe(partida: PartidaEnMonedaExtranjera, entrada: EntradaDelDiferencial): LineaDeDiferencial[] {
+  const sinAnulacion = sinLaAnulacion(partida);
+  const total = resultadoDe(partida, entrada);
+  if (!sinAnulacion) return [armarLinea(partida, entrada, total)];
+  const realizadoSinLaAnulacion = resultadoDe(sinAnulacion, entrada).realizadoCentavos;
+  const principal = armarLinea(partida, entrada, { ...total, realizadoCentavos: realizadoSinLaAnulacion });
+  const reversion = total.realizadoCentavos - realizadoSinLaAnulacion;
+  return reversion === 0 ? [principal] : [principal, lineaDeLaReversion(principal, reversion)];
 }
 
 /**
@@ -95,5 +143,5 @@ export function calcularDiferencial(entrada: EntradaDelDiferencial): LineaDeDife
   for (const partida of entrada.partidas) {
     if (partida.monetaria !== true) throw new PartidaNoMonetaria(partida.descripcion);
   }
-  return entrada.partidas.filter((partida) => !estaVacia(partida)).map((partida) => lineaDe(partida, entrada));
+  return entrada.partidas.filter((partida) => !estaVacia(partida)).flatMap((partida) => lineasDe(partida, entrada));
 }

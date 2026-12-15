@@ -3,11 +3,13 @@ import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type { BolsaDeLaLocalidad } from '../../aplicacion/puertos/repartos.js';
 import { asignaciones } from './asignaciones.tablas.js';
+import { cargosPorDepreciacion } from './cargos-por-depreciacion.tablas.js';
 import { repartos } from './repartos.tablas.js';
 
 /**
- * La bolsa común de una localidad: lo asignado sin ciclo menos lo repartido. Las dos tablas tienen la seguridad por
- * empresa y localidad (RLS): quien llega aquí ya vio la localidad, así que ve todas sus filas.
+ * La bolsa común de una localidad: lo asignado sin ciclo y lo cargado por depreciación de la maquinaria (sin ciclo),
+ * menos lo repartido. Las tablas tienen la seguridad por empresa y localidad (RLS): quien llega aquí ya vio la
+ * localidad, así que ve todas sus filas.
  */
 export class BolsaDeLaLocalidadDrizzle implements BolsaDeLaLocalidad {
   async bloquear(localidadId: string): Promise<void> {
@@ -17,11 +19,12 @@ export class BolsaDeLaLocalidadDrizzle implements BolsaDeLaLocalidad {
   }
 
   async saldoCentavos(localidadId: string, hasta: string | null): Promise<number> {
-    const [asignado, repartido] = await Promise.all([
+    const [asignado, depreciado, repartido] = await Promise.all([
       this.sumar('asignaciones', localidadId, hasta),
+      this.sumar('cargos', localidadId, hasta),
       this.sumar('repartos', localidadId, null),
     ]);
-    return asignado - repartido;
+    return asignado + depreciado - repartido;
   }
 
   async hayRepartosDesde(localidadId: string, mes: string): Promise<boolean> {
@@ -33,20 +36,21 @@ export class BolsaDeLaLocalidadDrizzle implements BolsaDeLaLocalidad {
     return filas.length > 0;
   }
 
-  private async sumar(tabla: 'asignaciones' | 'repartos', localidadId: string, hasta: string | null): Promise<number> {
-    const bd = transaccionEnCurso();
-    const [fila] =
-      tabla === 'repartos'
-        ? await bd
-            .select({ total: sum(repartos.monto) })
-            .from(repartos)
-            .where(and(eq(repartos.localidadId, localidadId), eq(repartos.estado, 'vigente')))
-        : await bd
-            .select({ total: sum(asignaciones.monto) })
-            .from(asignaciones)
-            .where(and(...condicionesDeAsignadas(localidadId, hasta)));
-    return aCentavos(fila?.total ?? '0');
+  private async sumar(tabla: TablaDeLaBolsa, localidadId: string, hasta: string | null): Promise<number> {
+    return aCentavos((await TOTALES[tabla](localidadId, hasta)) ?? '0');
   }
+}
+
+type TablaDeLaBolsa = 'asignaciones' | 'cargos' | 'repartos';
+
+function condicionesDeCargados(localidadId: string, hasta: string | null): SQL[] {
+  const condiciones = [
+    eq(cargosPorDepreciacion.localidadId, localidadId),
+    isNull(cargosPorDepreciacion.cicloId),
+    eq(cargosPorDepreciacion.estado, 'vigente'),
+  ];
+  if (hasta !== null) condiciones.push(lte(cargosPorDepreciacion.fecha, hasta));
+  return condiciones;
 }
 
 function condicionesDeAsignadas(localidadId: string, hasta: string | null): SQL[] {
@@ -58,3 +62,28 @@ function condicionesDeAsignadas(localidadId: string, hasta: string | null): SQL[
   if (hasta !== null) condiciones.push(lte(asignaciones.fecha, hasta));
   return condiciones;
 }
+
+/** Lo que suma cada tabla de la bolsa; los repartos se restan enteros, sin tope de fecha. */
+const TOTALES: Record<TablaDeLaBolsa, (localidadId: string, hasta: string | null) => Promise<string | null>> = {
+  asignaciones: async (localidadId, hasta) => {
+    const [fila] = await transaccionEnCurso()
+      .select({ total: sum(asignaciones.monto) })
+      .from(asignaciones)
+      .where(and(...condicionesDeAsignadas(localidadId, hasta)));
+    return fila?.total ?? null;
+  },
+  cargos: async (localidadId, hasta) => {
+    const [fila] = await transaccionEnCurso()
+      .select({ total: sum(cargosPorDepreciacion.monto) })
+      .from(cargosPorDepreciacion)
+      .where(and(...condicionesDeCargados(localidadId, hasta)));
+    return fila?.total ?? null;
+  },
+  repartos: async (localidadId) => {
+    const [fila] = await transaccionEnCurso()
+      .select({ total: sum(repartos.monto) })
+      .from(repartos)
+      .where(and(eq(repartos.localidadId, localidadId), eq(repartos.estado, 'vigente')));
+    return fila?.total ?? null;
+  },
+};

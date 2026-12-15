@@ -29,7 +29,7 @@ defineProps<{ filas: FilaDelDiferencial[]; conReversion: boolean }>();
         </tr>
       </thead>
       <tbody class="divide-y divide-tierra-200 dark:divide-tierra-700">
-        <tr v-for="fila in filas" :key="`${fila.recurso}-${fila.registroId}`" class="align-top">
+        <tr v-for="fila in filas" :key="`${fila.recurso}-${fila.registroId}-${fila.naturaleza}`" class="align-top">
           <td class="max-w-xs px-3 py-2">
             <RouterLink
               v-if="fila.ruta"

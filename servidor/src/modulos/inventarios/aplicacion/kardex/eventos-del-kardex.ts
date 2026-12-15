@@ -62,6 +62,8 @@ export function eventoDeSalida(datos: DatosParaEventos): SalidaRegistrada {
     localidadId: documento.localidadId,
     departamentoId: documento.departamentoId,
     activoFijoId: documento.activoFijoId,
+    moduloDeDestino: documento.destino === 'otro_modulo' ? documento.moduloDeOrigen : null,
+    referenciaDeDestino: documento.destino === 'otro_modulo' ? documento.documentoDeOrigenId : null,
   });
 }
 

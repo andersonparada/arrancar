@@ -10,8 +10,10 @@ import {
   textoDeRetiroDeAplicacion,
   type EdicionDeAplicacion,
 } from '../../composables/sanidad/edicion-de-aplicacion';
+import type { ReferenciasDeDescarga } from '../../composables/descarga/usar-referencias-de-descarga';
 import type { ProductoParaAplicar } from '../../servicios/catalogos.api';
 import { opcionesDeLista } from '@/modulos/core/utilidades/edicion';
+import DescuentoDeInventario from './DescuentoDeInventario.vue';
 
 /**
  * Los campos de una aplicación sanitaria, para la ventana de un animal y para la Manga. Al elegir el producto propone
@@ -19,6 +21,7 @@ import { opcionesDeLista } from '@/modulos/core/utilidades/edicion';
  */
 const props = defineProps<{
   productos: ProductoParaAplicar[];
+  referencias: ReferenciasDeDescarga;
   errores: Record<string, string>;
   /** La fecha viene de la jornada y no se cambia (Manga). */
   sinFecha?: boolean;
@@ -30,6 +33,7 @@ const opcionesDeProductos = computed(() => [
   ...props.productos.map((producto) => ({ valor: producto.id, texto: producto.nombre })),
 ]);
 const producto = computed(() => props.productos.find((candidato) => candidato.id === edicion.value.productoId));
+const conDescuento = computed(() => !!producto.value?.articuloId && props.referencias.puedeDescontar);
 const retiro = computed(() => textoDeRetiroDeAplicacion(edicion.value, producto.value));
 
 function elegirProducto(id: string | null | undefined): void {
@@ -69,6 +73,12 @@ function elegirProducto(id: string | null | undefined): void {
         :error="errores.unidadDeDosis"
       />
     </div>
+    <DescuentoDeInventario
+      v-if="conDescuento"
+      v-model="edicion.descarga"
+      :referencias="referencias"
+      :errores="errores"
+    />
     <CampoTexto
       v-if="!sinFecha"
       v-model="edicion.fecha"

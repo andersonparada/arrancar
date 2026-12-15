@@ -12,6 +12,7 @@ import {
 } from '../../core/compartido/http/esquemas-comunes.js';
 import { VIAS_DE_APLICACION } from '../dominio/aplicacion-sanitaria.js';
 import { UNIDADES_DE_DOSIS } from '../dominio/producto-sanitario.js';
+import { esquemaDescarga } from './descarga.esquemas-http.js';
 import { MAXIMO_DE_ANIMALES_POR_SOLICITUD } from './lotes.esquemas-http.js';
 
 const claveDeCaptura = z
@@ -31,6 +32,7 @@ const datosDeAplicacion = {
   diasDeRetiroDeLeche: enteroOpcional(),
   diasDeRetiroDeCarne: enteroOpcional(),
   claveDeCaptura,
+  descarga: esquemaDescarga,
 };
 
 /** Forma de lo que llega al registrar una aplicación; las reglas de negocio las revisa el dominio. */

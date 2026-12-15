@@ -36,9 +36,18 @@ function usarBusquedaEnElServidor(texto: Ref<string>, localidadId: () => string 
  */
 export function usarSugerenciasDeManga(
   texto: Ref<string>,
-  contexto: { localidadId: () => string | undefined; animalesDelLote: () => AnimalParaPesar[] | null },
+  contexto: {
+    localidadId: () => string | undefined;
+    animalesDelLote: () => AnimalParaPesar[] | null;
+    /** Si es falso no se busca nada en el servidor (la actividad elige de una lista). */
+    activa?: () => boolean;
+  },
 ) {
-  const servidor = usarBusquedaEnElServidor(texto, contexto.localidadId, () => contexto.animalesDelLote() === null);
+  const servidor = usarBusquedaEnElServidor(
+    texto,
+    contexto.localidadId,
+    () => (contexto.activa?.() ?? true) && contexto.animalesDelLote() === null,
+  );
   const coincidencias = computed<AnimalParaPesar[]>(() => {
     const delLote = contexto.animalesDelLote();
     if (delLote) return animalesQueCoinciden(delLote, texto.value, delLote.length);

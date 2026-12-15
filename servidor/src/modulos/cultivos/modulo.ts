@@ -17,6 +17,7 @@ import { rutasDeAplicaciones } from './composicion/aplicaciones.js';
 import { rutasDeAsignaciones } from './composicion/asignaciones.js';
 import { rutasDeRepartos } from './composicion/repartos.js';
 import { rutasDeDivisiones } from './composicion/divisiones.js';
+import { rutasDeCargosDeDepreciacion } from './composicion/cargos-de-depreciacion.js';
 import { configuracionDeCultivos } from './configuracion.js';
 // generador: importaciones
 
@@ -104,6 +105,15 @@ export const moduloCultivos: DefinicionModulo = {
       descripcion: 'Repartir la bolsa común de una localidad entre los ciclos y registrar el reparto de cierre',
     },
     { clave: 'cultivos.repartos.anular', descripcion: 'Anular repartos de la bolsa común' },
+    {
+      clave: 'cultivos.cargos-por-depreciacion.ver',
+      descripcion: 'Ver la depreciación de activos que se carga a los ciclos y a la bolsa, y su propuesta',
+    },
+    {
+      clave: 'cultivos.cargos-por-depreciacion.crear',
+      descripcion: 'Cargar a las campañas, a los ciclos o a la bolsa la depreciación del mes de los activos',
+    },
+    { clave: 'cultivos.cargos-por-depreciacion.anular', descripcion: 'Anular cargos por depreciación' },
     { clave: 'cultivos.costos.ver', descripcion: 'Ver el dinero de los ciclos: presupuesto y costos' },
     // generador: permisos
   ],
@@ -126,6 +136,7 @@ export const moduloCultivos: DefinicionModulo = {
     rutasDeAsignaciones(),
     rutasDeRepartos(),
     rutasDeDivisiones(),
+    rutasDeCargosDeDepreciacion(),
     // generador: rutas
   ]),
 };

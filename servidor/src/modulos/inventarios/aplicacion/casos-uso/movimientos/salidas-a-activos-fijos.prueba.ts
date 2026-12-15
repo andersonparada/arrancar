@@ -24,6 +24,7 @@ const aObra = (cambios = {}) =>
     destino: 'obra_de_activo_fijo',
     conceptoDeGastoId: null,
     activoFijoId: ACTIVO,
+    usoDeLaObra: 'material_de_obra',
     ...cambios,
   });
 
@@ -33,8 +34,31 @@ describe('salida a obra o uso propio', () => {
 
     expect(documento).toMatchObject({ destino: 'obra_de_activo_fijo', activoFijoId: ACTIVO, costoTotal: '20.00' });
     expect(e.activosFijos.costosRecibidos).toEqual([
-      { activoId: ACTIVO, documentoDeInventarioId: documento.id, fecha: '2026-09-02', montoCentavos: 2000 },
+      {
+        activoId: ACTIVO,
+        documentoDeInventarioId: documento.id,
+        fecha: '2026-09-02',
+        montoCentavos: 2000,
+        claseDeCosto: 'construccion',
+      },
     ]);
+  });
+
+  it('la mercadería para uso propio llega a Activos fijos como costo de clase adquisición (U-6)', async () => {
+    await aObra({ usoDeLaObra: 'mercaderia_para_uso_propio' });
+
+    expect(e.activosFijos.costosRecibidos[0]).toMatchObject({ claseDeCosto: 'adquisicion' });
+  });
+
+  it('exige decir qué es lo que sale a la obra (U-6)', async () => {
+    await expect(aObra({ usoDeLaObra: null })).rejects.toThrow(/material de obra o mercadería para uso propio/);
+    expect(e.activosFijos.costosRecibidos).toEqual([]);
+  });
+
+  it('avisa, sin impedir la salida, si el artículo tiene entradas sin documento en el mes (U-6)', async () => {
+    const documento = await aObra();
+
+    expect(documento.avisos).toEqual([expect.stringContaining('entradas sin documento')]);
   });
 
   it('no ofrece el destino con Activos fijos inactivo', async () => {

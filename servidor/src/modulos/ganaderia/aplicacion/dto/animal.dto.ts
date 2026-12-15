@@ -48,6 +48,14 @@ export interface AnimalDto {
   observaciones: string | null;
 }
 
+/** Un animal de la lista del hato: sus datos y su último peso con la ganancia diaria reciente (nulos sin pesajes). */
+export interface AnimalEnListaDto extends AnimalDto {
+  ultimoPesoKg: string | null;
+  fechaDelUltimoPeso: string | null;
+  /** Kg por día entre el último pesaje y el más cercano a 7 días o más; nula si no hay con qué compararlo. */
+  gananciaDiariaKg: number | null;
+}
+
 /** La ficha del animal: sus datos y todos sus historiales. */
 export interface FichaDeAnimalDto extends AnimalDto {
   categorias: CategoriaDelAnimalDto[];

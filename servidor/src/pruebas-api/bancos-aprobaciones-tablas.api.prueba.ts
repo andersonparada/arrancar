@@ -103,6 +103,9 @@ describe('bancos.solicitudes: datos según el tipo', () => {
 describe('bancos.solicitudes: montos, número y estado', () => {
   it('el monto es positivo, el acumulado lo incluye y los aprobadores son uno o dos', async () => {
     expect(await restriccionAlInsertar({ ...solicitudDeCheque(), monto: '0' })).toBe('solicitudes_monto_positivo');
+    expect(await restriccionAlInsertar({ ...solicitudDeCheque(), monto_en_quetzales: '0' })).toBe(
+      'solicitudes_monto_en_quetzales_positivo',
+    );
     expect(await restriccionAlInsertar({ ...solicitudDeCheque(), acumulado_al_solicitar: '99.99' })).toBe(
       'solicitudes_acumulado_incluye_el_monto',
     );

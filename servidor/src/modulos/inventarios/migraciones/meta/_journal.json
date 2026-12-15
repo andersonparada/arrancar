@@ -183,6 +183,27 @@
       "when": 1796773748030,
       "tag": "0025_cu0a_costo_de_origen",
       "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1796864917237,
+      "tag": "0026_uso_de_la_obra",
+      "breakpoints": true
+    },
+    {
+      "idx": 27,
+      "version": "7",
+      "when": 1796876656005,
+      "tag": "0027_devolucion_de_obra",
+      "breakpoints": true
+    },
+    {
+      "idx": 28,
+      "version": "7",
+      "when": 1797292302231,
+      "tag": "0028_inv_ga_salida_para_otro_modulo",
+      "breakpoints": true
     }
   ]
 }

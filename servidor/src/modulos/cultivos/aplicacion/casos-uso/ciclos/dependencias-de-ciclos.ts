@@ -8,6 +8,7 @@ import type { ParcelaDeCiclo } from '../../../dominio/parcelas-de-siembra.js';
 import type { ConversorDeSuperficies } from '../../conversor-de-superficies.js';
 import type { SolicitudDeParcelaDeCiclo } from '../../dto/ciclo.dto.js';
 import type { ConsultasCiclos, RepositorioCiclos } from '../../puertos/repositorio-ciclos.js';
+import type { ContratosDeRenta } from '../../puertos/renta-en-especie.js';
 import type { ReferenciasDeSiembras } from '../../puertos/siembras.js';
 import type { ValidadorDeAreaSembrada } from '../../validador-de-area-sembrada.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
@@ -22,6 +23,7 @@ export interface DependenciasDeCiclos {
   referencias: ReferenciasDeSiembras;
   conversor: ConversorDeSuperficies;
   validador: ValidadorDeAreaSembrada;
+  contratos: ContratosDeRenta;
 }
 
 /**

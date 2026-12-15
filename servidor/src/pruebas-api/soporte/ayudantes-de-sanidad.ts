@@ -65,10 +65,3 @@ export const auditadas = (recurso: string, accion: string, registroId: string) =
     accion,
     registroId,
   ]);
-
-/** Hace que la aplicación parezca haber descargado inventario (lo hará GAN-10). */
-export const simularDescarga = (id: string) =>
-  comoPropietario(
-    `update ganaderia.aplicaciones set documento_de_inventario_id = gen_random_uuid() where id = $1 returning id`,
-    [id],
-  );

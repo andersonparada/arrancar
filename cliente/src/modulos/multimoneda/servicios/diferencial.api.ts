@@ -1,7 +1,8 @@
 import { clienteHttp, type ClienteHttp } from '@/modulos/core/servicios/cliente-http';
 import { intercambioDe } from '@/modulos/core/servicios/intercambio';
 
-export type NaturalezaDeLaPartida = 'cuenta_bancaria' | 'cuenta_por_pagar' | 'saldo_a_favor' | 'conversion';
+export type NaturalezaDeLaPartida =
+  'cuenta_bancaria' | 'cuenta_por_pagar' | 'saldo_a_favor' | 'conversion' | 'reversion_por_anulacion';
 export type MetodoDelDiferencial = 'acumulativo' | 'reversion';
 
 /** Cómo se trata un monto en el ISR según el régimen; solo una sugerencia para el contador. */

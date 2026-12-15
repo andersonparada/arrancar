@@ -31,7 +31,9 @@ describe('los avisos de retención con tarjeta', () => {
     const respuesta = await tarjeta(proveedor.proveedorId, [{ cargoId: cargo, monto: (await ficha(cargo)).saldo }]);
 
     const avisos: string[] = respuesta.cuerpo.avisos;
-    expect(avisos.filter((aviso) => aviso.includes('la retención de IVA la practica el emisor'))).toHaveLength(1);
+    expect(
+      avisos.filter((aviso) => aviso.includes('la retención del IVA de esta factura la practica la operadora')),
+    ).toHaveLength(1);
     expect(avisos.join(' ')).not.toContain('no descuenta retenciones');
   });
 
@@ -48,7 +50,7 @@ describe('los avisos de retención con tarjeta', () => {
 
     expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(201);
     const avisos: string[] = respuesta.cuerpo.avisos;
-    expect(avisos.filter((aviso) => aviso.includes('retención de IVA la practica'))).toHaveLength(1);
+    expect(avisos.filter((aviso) => aviso.includes('retención del IVA de esta factura la practica'))).toHaveLength(1);
   });
 
   it('una empresa que no es agente de IVA no recibe el aviso de IVA', async () => {
@@ -89,8 +91,8 @@ describe('los avisos de retención con tarjeta', () => {
 
     expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(201);
     const avisos: string[] = respuesta.cuerpo.avisos;
-    const iva = avisos.findIndex((aviso) => aviso.includes('retención de IVA la practica'));
-    const isr = avisos.findIndex((aviso) => aviso.includes('La forma tarjeta no descuenta retenciones'));
+    const iva = avisos.findIndex((aviso) => aviso.includes('retención del IVA de esta factura la practica'));
+    const isr = avisos.findIndex((aviso) => aviso.includes('La tarjeta no descuenta retenciones'));
     expect(iva).toBeGreaterThanOrEqual(0);
     expect(isr).toBeGreaterThan(iva);
   });
@@ -112,8 +114,8 @@ describe('los avisos de retención con tarjeta', () => {
     });
 
     const avisos: string = respuesta.cuerpo.avisos.join(' ');
-    expect(avisos).toContain('La forma tarjeta no descuenta retenciones');
-    expect(avisos).not.toContain('retención de IVA la practica');
+    expect(avisos).toContain('La tarjeta no descuenta retenciones');
+    expect(avisos).not.toContain('retención del IVA de esta factura la practica');
   });
 });
 

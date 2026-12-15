@@ -1,6 +1,6 @@
 /**
  * Los textos de la forma de pago «Tarjeta de crédito», juntos para cotejarlos (diseño Bancos-tarjeta-CP, §4.6, P-2 b).
- * El que cita una ley lleva `pendienteDeCotejo` hasta que el contador coteje el reglamento del Decreto 20-2006.
+ * Los textos del aviso los dictó el contador (U-5, 2026-12-09) y ya no esperan cotejo.
  */
 export const TEXTOS_DE_PAGO_CON_TARJETA = {
   /** Bajo el selector de la tarjeta. */
@@ -13,9 +13,9 @@ export const TEXTOS_DE_PAGO_CON_TARJETA = {
    */
   retencion: {
     texto: (cargo: string): string =>
-      `Si alguna retención es de IVA, la practica el emisor de la tarjeta: corríjala en Libro de compras antes de registrar este pago, o la retención quedaría doble. El cargo en la tarjeta será ${cargo} y no el total de la factura; el estado de cuenta puede traer otro monto. Consulte a su contador.`,
-    pendienteDeCotejo: true,
-    cita: 'Decreto 20-2006, art. 2 y su reglamento (retención del emisor de la tarjeta)',
+      `Si alguna retención es de IVA, la practica la operadora de la tarjeta al proveedor, no su empresa: no retenga ni emita constancia, y corríjala en Libro de compras antes de registrar este pago, o la retención quedaría doble. El cargo en la tarjeta será ${cargo} y no el total de la factura; el estado de cuenta puede traer otro monto. Consulte a su contador.`,
+    pendienteDeCotejo: false,
+    cita: 'Decreto 20-2006, art. 2 y su reglamento (retención de la operadora de la tarjeta)',
   },
   sinTarjetas: 'No hay tarjetas de crédito activas.',
 } as const;

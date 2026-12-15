@@ -28,17 +28,29 @@ const CIFRAS_VACIAS: Cifras = { bruto: 0, isr: 0, neto: 0 };
 const SUMA_VACIA: Suma = { cantidad: 0, enMoneda: CIFRAS_VACIAS, enQuetzales: CIFRAS_VACIAS };
 
 /**
- * Llena los equivalentes en quetzales de una nota (V-11): el neto es el que guardó la nota; el ISR, su monto al tipo de la
- * nota, y el bruto, la suma de los dos. Las cuentas en quetzales no convierten nada.
+ * Llena los equivalentes en quetzales de una nota (V-11): el neto es el que guardó la nota; el ISR, el de la constancia del
+ * banco si se escribió (U-8) o, si no, su monto al tipo de la nota, y el bruto, la suma de los dos. Las cuentas en quetzales no convierten nada.
  */
 export function conEquivalentes(nota: InteresCrudo): InteresDelReporteDto {
+  const sinConstancia = { diferenciaDelIsrEnQuetzales: null, isrConstanciaEnQuetzales: null };
   if (nota.moneda === MONEDA_BASE) {
-    return { ...nota, isrRetenidoEnQuetzales: nota.isrRetenido, interesBrutoEnQuetzales: nota.interesBruto };
+    return {
+      ...nota,
+      ...sinConstancia,
+      isrRetenidoEnQuetzales: nota.isrRetenido,
+      isrCalculadoEnQuetzales: nota.isrRetenido,
+      interesBrutoEnQuetzales: nota.interesBruto,
+    };
   }
-  const isr = TipoDeCambio.crear(nota.tipoDeCambio).aQuetzales(aCentavos(nota.isrRetenido));
+  const calculado = TipoDeCambio.crear(nota.tipoDeCambio).aQuetzales(aCentavos(nota.isrRetenido));
+  const constancia = nota.isrConstanciaEnQuetzales === null ? null : aCentavos(nota.isrConstanciaEnQuetzales);
+  const isr = constancia ?? calculado;
   return {
     ...nota,
+    isrConstanciaEnQuetzales: nota.isrConstanciaEnQuetzales,
     isrRetenidoEnQuetzales: deCentavos(isr),
+    isrCalculadoEnQuetzales: deCentavos(calculado),
+    diferenciaDelIsrEnQuetzales: constancia === null ? null : deCentavos(constancia - calculado),
     interesBrutoEnQuetzales: deCentavos(isr + aCentavos(nota.netoEnQuetzales)),
   };
 }

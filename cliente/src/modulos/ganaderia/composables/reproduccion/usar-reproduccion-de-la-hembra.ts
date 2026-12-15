@@ -1,0 +1,90 @@
+import { usarAvisos } from '@/modulos/core/almacenes/avisos';
+import { usarSesion } from '@/modulos/core/almacenes/sesion';
+import { usarCarga } from '@/modulos/core/composables/usar-carga';
+import { usarFormulario } from '@/modulos/core/composables/usar-formulario';
+import { formatearFecha } from '@/modulos/core/utilidades/formato';
+import {
+  apiReproduccion,
+  type Diagnostico,
+  type Parto,
+  type ReproduccionDeLaHembra,
+  type Servicio,
+} from '../../servicios/reproduccion.api';
+import { anulacionCerrada, anulacionDe, datosDeAnulacion } from './edicion-de-anulacion';
+import { NOMBRES_DE_TIPO_DE_SERVICIO } from './textos-de-reproduccion';
+import { usarVentanaDeEvento } from './usar-ventana-de-evento';
+import { usarVentanasDeReproduccion } from './usar-ventanas-de-reproduccion';
+
+type Recargar = () => Promise<void>;
+
+const confirmarEliminacion = (mensaje: string): Promise<boolean> =>
+  usarAvisos().confirmar({
+    titulo: 'Eliminar registro',
+    mensaje: `${mensaje} Es para uno anotado por error: desaparece de la historia de la hembra.`,
+    textoConfirmar: 'Eliminar',
+    peligroso: true,
+  });
+
+/** Eliminar un servicio o un diagnóstico anotado por error, después de decir cuál es. */
+function usarEliminacionDeEventos(recargar: Recargar) {
+  const { enviar } = usarFormulario();
+
+  async function eliminar(mensaje: string, accion: () => Promise<unknown>, exito: string): Promise<void> {
+    if (!(await confirmarEliminacion(mensaje)) || !(await enviar(accion))) return;
+    usarAvisos().exito(exito);
+    await recargar();
+  }
+
+  return {
+    eliminarServicio: (servicio: Servicio) =>
+      eliminar(
+        `¿Eliminar el servicio del ${formatearFecha(servicio.fecha)} (${NOMBRES_DE_TIPO_DE_SERVICIO[servicio.tipo]})?`,
+        () => apiReproduccion.eliminarServicio(servicio.id),
+        'Servicio eliminado.',
+      ),
+    eliminarDiagnostico: (diagnostico: Diagnostico) =>
+      eliminar(
+        `¿Eliminar el diagnóstico del ${formatearFecha(diagnostico.fecha)}?`,
+        () => apiReproduccion.eliminarDiagnostico(diagnostico.id),
+        'Diagnóstico eliminado.',
+      ),
+  };
+}
+
+/** Anular un parto pide el motivo y avisa que sus crías se eliminan (el servidor lo impide si ya tienen historia). */
+function usarAnulacionDeParto(recargar: Recargar) {
+  const avisos = usarAvisos();
+  return usarVentanaDeEvento({
+    cerrada: anulacionCerrada,
+    preparar: (edicion) => datosDeAnulacion(edicion),
+    enviar: (datos) => apiReproduccion.anularParto(datos.partoId, datos.motivo),
+    alGuardar: async () => {
+      avisos.exito('Parto anulado: sus crías se eliminaron y la lactancia volvió a como estaba.');
+      await recargar();
+    },
+  });
+}
+
+/**
+ * La pestaña Reproducción de la ficha de una hembra: su estado, sus indicadores y su historia, con registrar servicios,
+ * palpaciones, partos y secado, y eliminar o anular lo anotado por error.
+ */
+export function usarReproduccionDeLaHembra(animalId: string) {
+  const sesion = usarSesion();
+  const { datos, cargando, cargar } = usarCarga<ReproduccionDeLaHembra | null>(
+    () => (sesion.puede('ganaderia.reproduccion.ver') ? apiReproduccion.deLaHembra(animalId) : Promise.resolve(null)),
+    null,
+    'No se pudo cargar la reproducción de la hembra.',
+  );
+
+  const anulacion = usarAnulacionDeParto(cargar);
+
+  return {
+    reproduccion: datos,
+    cargando,
+    ventanas: usarVentanasDeReproduccion(cargar),
+    anulacion,
+    anularParto: (parto: Parto) => anulacion.abrir(anulacionDe(parto)),
+    ...usarEliminacionDeEventos(cargar),
+  };
+}

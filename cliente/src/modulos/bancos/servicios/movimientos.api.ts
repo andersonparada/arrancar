@@ -32,6 +32,8 @@ export interface Movimiento {
   /** Intereses (H8): el bruto y el ISR retenido de una nota con un concepto que los pide; el `monto` es el neto. */
   interesBruto: string | null;
   isrRetenido: string | null;
+  /** En una cuenta en moneda extranjera (U-8): el ISR en quetzales de la constancia del banco. */
+  isrConstanciaEnQuetzales?: string | null;
   cuentaBancariaNombre: string | null;
   anuladoEn: string | null;
   motivoDeAnulacion: string | null;

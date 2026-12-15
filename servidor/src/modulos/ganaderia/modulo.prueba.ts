@@ -25,6 +25,11 @@ describe('el módulo Ganadería', () => {
     expect(claves).toContain('ganaderia.retiros.forzar');
   });
 
+  it('los suministros declaran ver, crear y anular: siempre descargan inventario, así que no se eliminan', () => {
+    for (const accion of ['ver', 'crear', 'anular']) expect(claves).toContain(`ganaderia.suministros.${accion}`);
+    expect(claves).not.toContain('ganaderia.suministros.eliminar');
+  });
+
   it('la leche declara ver, crear, editar y eliminar, sin gestionar', () => {
     for (const accion of ['ver', 'crear', 'editar', 'eliminar']) expect(claves).toContain(`ganaderia.leche.${accion}`);
   });
@@ -62,6 +67,7 @@ describe('el módulo Ganadería', () => {
       'ganaderia.propiedades_de_animales',
       'ganaderia.razas',
       'ganaderia.servicios',
+      'ganaderia.suministros',
       'ganaderia.traslados',
       'ganaderia.ubicaciones',
     ]);

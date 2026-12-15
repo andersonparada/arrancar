@@ -1,0 +1,76 @@
+import type { ContratoDeRenta } from '../../core/contratos/parcelas.contratos.js';
+import {
+  CicloConRentaEnEspecie,
+  ContratoSinRentaEnEspecie,
+  RentaExcedeLoPactado,
+  RentaFueraDelContrato,
+} from './errores-de-renta-en-especie.js';
+import { periodicidadConTope } from './periodo-de-renta.js';
+import { cantidadEnDiezmilesimas } from './renta-en-especie.js';
+
+/** Dónde se quiere devengar: la localidad y, si hay ciclo, las parcelas que ocupa. */
+export interface DestinoDeRenta {
+  localidadId: string;
+  /** Las parcelas del ciclo; nulo si va a la bolsa común. */
+  parcelasDelCiclo: readonly string[] | null;
+}
+
+const FORMAS_EN_ESPECIE = ['especie_cantidad', 'especie_porcentaje'];
+
+function exigirContratoEnEspecie(contrato: ContratoDeRenta, mes: string): void {
+  if (contrato.lado !== 'recibido') throw new ContratoSinRentaEnEspecie('la empresa debe ser quien recibe la tierra');
+  if (contrato.clase === 'aparceria')
+    throw new ContratoSinRentaEnEspecie('en la aparcería la parte del dueño no se devenga como costo');
+  if (contrato.estado === 'anulado') throw new ContratoSinRentaEnEspecie('el contrato está anulado');
+  if (contrato.formaDeRenta === null || !FORMAS_EN_ESPECIE.includes(contrato.formaDeRenta))
+    throw new ContratoSinRentaEnEspecie('su renta no se paga en especie');
+  const mesDelContrato = mes.slice(0, 7);
+  if (contrato.fechaDeInicio.slice(0, 7) > mesDelContrato || finEfectivo(contrato).slice(0, 7) < mesDelContrato)
+    throw new ContratoSinRentaEnEspecie('no estaba vigente en ese mes');
+}
+
+/** El último día en que rigió: el menor entre su fin pactado y su terminación anticipada. */
+function finEfectivo(contrato: ContratoDeRenta): string {
+  const fechas = [contrato.fechaDeFin, contrato.fechaDeTerminacion].filter((f): f is string => f !== null);
+  return fechas.length === 0 ? '9999-12-31' : fechas.sort()[0]!;
+}
+
+/**
+ * El contrato sirve para devengar la renta de un mes en el destino: lo recibe la empresa, se paga en especie, estaba
+ * vigente ese mes, y el ciclo (si lo hay) ocupa una parcela suya. La localidad la obliga además la llave de la tabla.
+ * @throws ContratoSinRentaEnEspecie o RentaFueraDelContrato si no sirve.
+ */
+export function exigirContratoDeRenta(
+  contrato: ContratoDeRenta,
+  entrada: { mes: string; destino: DestinoDeRenta },
+): void {
+  exigirContratoEnEspecie(contrato, entrada.mes);
+  const { localidadId, parcelasDelCiclo } = entrada.destino;
+  if (contrato.localidadId !== localidadId) throw new RentaFueraDelContrato('es de otra localidad');
+  if (parcelasDelCiclo !== null && !parcelasDelCiclo.some((parcela) => contrato.parcelaIds.includes(parcela)))
+    throw new RentaFueraDelContrato('el ciclo no ocupa ninguna de las parcelas del contrato');
+}
+
+/**
+ * Un ciclo con renta de un contrato debe conservar alguna de las parcelas de ese contrato.
+ * @throws CicloConRentaEnEspecie si ninguna de las parcelas que quedan es del contrato.
+ */
+export function exigirParcelaDelContrato(contrato: ContratoDeRenta, parcelasQueQuedan: readonly string[]): void {
+  if (!parcelasQueQuedan.some((parcela) => contrato.parcelaIds.includes(parcela))) throw new CicloConRentaEnEspecie();
+}
+
+/**
+ * Con renta en cantidad, lo devengado en el período de su periodicidad (mensual, anual, por cosecha…) entre todos los destinos (ciclos y bolsa) más lo nuevo no pasa de lo que
+ * el contrato pacta por período. El porcentaje y `por_cosecha` no tienen tope: dependen de la cosecha (decisión provisional hasta que el contador defina el tope por ciclo). `yaDevengada` es la suma del período (`periodoDeRenta`).
+ * @throws RentaExcedeLoPactado si se pasa.
+ */
+export function exigirDentroDeLoPactado(
+  contrato: ContratoDeRenta,
+  entrada: { yaDevengada: string; cantidad: string },
+): void {
+  if (contrato.formaDeRenta !== 'especie_cantidad' || contrato.cantidadPorPeriodo === null) return;
+  if (!periodicidadConTope(contrato.periodicidad)) return;
+  const total = cantidadEnDiezmilesimas(entrada.yaDevengada) + cantidadEnDiezmilesimas(entrada.cantidad);
+  if (total > cantidadEnDiezmilesimas(contrato.cantidadPorPeriodo))
+    throw new RentaExcedeLoPactado({ pactada: contrato.cantidadPorPeriodo, devengada: entrada.yaDevengada });
+}
