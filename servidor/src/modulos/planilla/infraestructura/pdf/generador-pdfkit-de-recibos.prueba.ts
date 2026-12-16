@@ -139,7 +139,9 @@ describe('reimpresión de la constancia', () => {
 
   it('el original lleva «Original» y la reimpresión dice que es copia de la emisión de la primera vez', async () => {
     const original = await textosEscritos(finiquito({}));
-    const copia = await textosEscritos(finiquito({ 'recibo-1': { version: 1, reimpresionDe: '2026-12-10' } }));
+    const copia = await textosEscritos(
+      finiquito({ 'recibo-1': { version: 1, reimpresionDe: '2026-12-10', ordinaria: null } }),
+    );
 
     expect(original).toContain('Original');
     expect(copia).toContain('Reimpresión, copia de la constancia emitida el 10-12-2026');
@@ -148,9 +150,9 @@ describe('reimpresión de la constancia', () => {
   });
 
   it('una versión del texto que no existe no se dibuja', async () => {
-    await expect(textosEscritos(finiquito({ 'recibo-1': { version: 99, reimpresionDe: null } }))).rejects.toThrow(
-      /versión 99/,
-    );
+    await expect(
+      textosEscritos(finiquito({ 'recibo-1': { version: 99, reimpresionDe: null, ordinaria: null } })),
+    ).rejects.toThrow(/versión 99/);
   });
 });
 

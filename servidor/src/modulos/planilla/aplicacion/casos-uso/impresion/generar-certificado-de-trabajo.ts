@@ -34,26 +34,27 @@ export class GenerarCertificadoDeTrabajo {
   /**
    * El certificado de trabajo de una relación terminada (CT art. 87), en un PDF: fechas, clase de trabajo y salario
    * ordinario y extraordinario del último período de pago; eficiencia, conducta y causa solo si se piden. Se dibuja al
-   * pedirlo, no se guarda. Cada impresión deja una entrada de auditoría (`planilla.certificados-de-trabajo`) con quién la
-   * hizo, cuándo y qué apartados opcionales llevaba; los textos de eficiencia y conducta no se guardan. Es obligación en toda terminación, aunque la empresa no use el finiquito de Arrancar.
+   * pedirlo, no se guarda. Cada PDF generado deja una entrada de auditoría (`planilla.certificados-de-trabajo`): prueba que se
+   * generó, no que se entregó (eso lo prueba el recibido firmado del trabajador); si el PDF falla no queda entrada. Dice quién lo hizo, cuándo y qué apartados opcionales llevaba; los textos de eficiencia y conducta no se guardan. Es obligación en toda terminación, aunque la empresa no use el finiquito de Arrancar.
    * @throws MontosSinPermiso, RecursoNoEncontrado, CertificadoDeRelacionVigente
    */
   async ejecutar(operador: Operador, solicitud: SolicitudDeCertificado): Promise<ArchivoGenerado> {
     exigirMontosParaImprimir(solicitud.vista);
-    const datos = await this.dependencias.unidadDeTrabajo.ejecutar(operador, async () => {
+    return this.dependencias.unidadDeTrabajo.ejecutar(operador, async () => {
       const relacion = await this.dependencias.certificados.datos(solicitud.relacionId);
       if (relacion === null) throw new RecursoNoEncontrado('La relación laboral');
       if (relacion.fechaDeFin === null) throw new CertificadoDeRelacionVigente();
-      await this.dejarRastro(solicitud);
-      return {
+      const datos = {
         empresa: await this.dependencias.empresa.datos(operador),
         trabajador: relacion.trabajador,
         certificado: armarCertificado(relacion, solicitud.pedido),
       };
+      // Primero el PDF y después el rastro, en la misma transacción: si el PDF falla, no queda una entrada de algo que no se generó.
+      const contenido = await this.dependencias.generador.generar(datos);
+      await this.dejarRastro(solicitud);
+      const codigo = datos.trabajador.codigo.replace(/[^A-Za-z0-9_-]/g, '_').slice(0, 40);
+      return { nombre: `certificado-de-trabajo-${codigo}.pdf`, contenido };
     });
-    const contenido = await this.dependencias.generador.generar(datos);
-    const codigo = datos.trabajador.codigo.replace(/[^A-Za-z0-9_-]/g, '_').slice(0, 40);
-    return { nombre: `certificado-de-trabajo-${codigo}.pdf`, contenido };
   }
 
   /** Solo qué apartados opcionales llevó; los textos son de la persona y no se guardan. */

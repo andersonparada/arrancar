@@ -11,6 +11,7 @@ import {
   prepararPlanilla,
   type EscenarioDePlanilla,
 } from './planilla-planillas.soporte.js';
+import { emisionesDeLaConstancia, rastroDeLaConstancia } from './planilla-constancias.soporte.js';
 import { altaDeTrabajador, nuevaPersona } from './planilla-trabajadores.soporte.js';
 
 const entorno = usarEntornoApi();
@@ -221,19 +222,10 @@ describe('el finiquito de punta a punta', () => {
   });
 
   it('cada impresión de la constancia aprobada queda en la auditoría y desde la segunda es reimpresión', async () => {
-    const emisiones = () =>
-      comoPropietario<{ impresiones: number; version_del_texto: number }>(
-        `select e.impresiones, e.version_del_texto from planilla.emisiones_de_constancia e
-           join planilla.recibos r on r.id = e.recibo_id where r.planilla_id = $1`,
-        [finiquitoId],
-      );
-    const rastro = () =>
-      comoPropietario<{ id: string }>(
-        `select a.id from core.auditoria a join planilla.recibos r on r.id::text = a.registro_id
-          where r.planilla_id = $1 and a.recurso = 'planilla.constancias' and a.accion = 'imprimir'`,
-        [finiquitoId],
-      );
-    const antes = (await emisiones())[0]!.impresiones;
+    const emisiones = () => emisionesDeLaConstancia(finiquitoId);
+    const rastro = () => rastroDeLaConstancia(finiquitoId);
+    const previa = (await emisiones())[0]!;
+    const antes = previa.impresiones;
     const impresas = (await rastro()).length;
 
     const otra = await aprobador.get(`${RUTA_DE_PLANILLAS}/${finiquitoId}/constancias.pdf`);
@@ -241,6 +233,13 @@ describe('el finiquito de punta a punta', () => {
     expect(otra.estado).toBe(200);
     expect((await emisiones())[0]).toMatchObject({ impresiones: antes + 1, version_del_texto: 1 });
     expect(antes).toBeGreaterThanOrEqual(1);
+    const actual = (await emisiones())[0]!;
+    expect(actual.actualizado_en.getTime()).toBeGreaterThan(previa.actualizado_en.getTime());
+    expect(actual.actualizado_por).not.toBeNull();
+    expect(actual).toMatchObject({
+      ordinaria_citada_numero: previa.ordinaria_citada_numero,
+      ordinaria_citada_anio: previa.ordinaria_citada_anio,
+    });
     expect(await rastro()).toHaveLength(impresas + 1);
   });
 

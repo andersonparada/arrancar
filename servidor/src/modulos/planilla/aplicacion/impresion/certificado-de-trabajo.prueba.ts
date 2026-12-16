@@ -77,7 +77,7 @@ describe('el certificado de trabajo (CT art. 87)', () => {
   });
 });
 
-function casoDeUso(datos: DatosParaElCertificado | null) {
+function casoDeUso(datos: DatosParaElCertificado | null, falla: { error?: Error } = {}) {
   const dibujados: DatosDelPdfDeCertificado[] = [];
   const auditoria = new AuditoriaEnMemoria();
   const caso = new GenerarCertificadoDeTrabajo({
@@ -87,6 +87,7 @@ function casoDeUso(datos: DatosParaElCertificado | null) {
     empresa: { datos: async () => ({ nombre: 'Finca La Esperanza', nit: '1234567-8' }) },
     generador: {
       generar: async (pdf) => {
+        if (falla.error !== undefined) throw falla.error;
         dibujados.push(pdf);
         return Buffer.from('%PDF-');
       },
@@ -124,6 +125,20 @@ describe('GenerarCertificadoDeTrabajo', () => {
 });
 
 describe('auditoría del certificado', () => {
+  it('si el PDF falla no queda entrada: la auditoría prueba que se generó, no que se intentó', async () => {
+    const falla = { error: new Error('cola llena') as Error | undefined };
+    const { caso, auditoria } = casoDeUso(DATOS, falla);
+
+    await expect(caso.ejecutar(OPERADOR, { relacionId: 'r1', vista: CON_MONTOS, pedido: {} })).rejects.toThrow(
+      'cola llena',
+    );
+    expect(auditoria.entradas).toHaveLength(0);
+
+    falla.error = undefined;
+    await caso.ejecutar(OPERADOR, { relacionId: 'r1', vista: CON_MONTOS, pedido: {} });
+    expect(auditoria.entradas).toHaveLength(1);
+  });
+
   it('cada impresión deja una entrada con los apartados opcionales y sin sus textos', async () => {
     const { caso, auditoria } = casoDeUso(DATOS);
 

@@ -97,11 +97,11 @@ beforeEach(async () => {
     computos: { computosDeFiniquito: async () => computosDelFiniquito },
     auditoria,
     emisiones: {
-      registrarImpresion: async (reciboId, versionActual) => {
+      registrarImpresion: async (reciboId, versionActual, ordinaria) => {
         const previa = impresiones.get(reciboId);
         const emision = previa
           ? { ...previa, impresiones: previa.impresiones + 1 }
-          : { versionDelTexto: versionActual, primeraEmision: '2026-12-10', impresiones: 1 };
+          : { versionDelTexto: versionActual, primeraEmision: '2026-12-10', impresiones: 1, ordinaria };
         impresiones.set(reciboId, emision);
         return emision;
       },
@@ -148,9 +148,9 @@ describe('constancia de liquidación en PDF', () => {
     await pedir();
 
     const [original, segunda, tercera] = generador.pedidos.map((pedido) => pedido.constancia?.emisiones['recibo-1']);
-    expect(original).toEqual({ version: 1, reimpresionDe: null });
-    expect(segunda).toEqual({ version: 1, reimpresionDe: '2026-12-10' });
-    expect(tercera).toEqual({ version: 1, reimpresionDe: '2026-12-10' });
+    expect(original).toEqual({ version: 1, reimpresionDe: null, ordinaria: null });
+    expect(segunda).toEqual({ version: 1, reimpresionDe: '2026-12-10', ordinaria: null });
+    expect(tercera).toEqual({ version: 1, reimpresionDe: '2026-12-10', ordinaria: null });
     expect(auditoria.entradas).toHaveLength(3);
     expect(auditoria.entradas[0]).toMatchObject({
       recurso: 'planilla.constancias',
@@ -164,14 +164,13 @@ describe('constancia de liquidación en PDF', () => {
   it('con la versión congelada la reimpresión usa el texto con que se emitió', async () => {
     tipo = 'finiquito';
     estado = 'pagada';
-    impresiones.set('recibo-1', { versionDelTexto: 1, primeraEmision: '2026-01-05', impresiones: 4 });
+    const ordinaria = { numero: 2, anio: 2026 };
+    impresiones.set('recibo-1', { versionDelTexto: 1, primeraEmision: '2026-01-05', impresiones: 4, ordinaria });
 
     await new GenerarConstanciasDeLiquidacion(dependencias).ejecutar(operador, { planillaId, vista: conMontos });
 
-    expect(generador.pedidos[0]?.constancia?.emisiones['recibo-1']).toEqual({
-      version: 1,
-      reimpresionDe: '2026-01-05',
-    });
+    const emitida = generador.pedidos[0]?.constancia?.emisiones['recibo-1'];
+    expect(emitida).toEqual({ version: 1, reimpresionDe: '2026-01-05', ordinaria });
     expect(auditoria.entradas).toHaveLength(1);
   });
 
