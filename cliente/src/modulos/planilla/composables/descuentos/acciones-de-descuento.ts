@@ -1,0 +1,37 @@
+import type { Descuento } from '../../servicios/descuentos.tipos';
+
+/** Los permisos de quien mira, ya resueltos (`sesion.puede`); el servidor valida igual. */
+export interface PermisosDeDescuentos {
+  editar: boolean;
+  anular: boolean;
+  crear: boolean;
+  pagarAnticipos: boolean;
+}
+
+/** Qué botones lleva la tarjeta de un descuento. */
+export interface AccionesDeDescuento {
+  corregir: boolean;
+  terminar: boolean;
+  anular: boolean;
+  pagar: boolean;
+  /** Registrar «otro igual» de uno que ya terminó o se anuló. */
+  otroIgual: boolean;
+}
+
+/**
+ * Las acciones según el estado que manda el servidor y los permisos: un descuento vigente se corrige o se termina; uno
+ * vigente o por pagar se anula; un anticipo por pagar se paga; uno terminado o anulado ya no se toca, solo se puede
+ * registrar otro igual.
+ */
+export function accionesDeDescuento(descuento: Descuento, permisos: PermisosDeDescuentos): AccionesDeDescuento {
+  const vigente = descuento.estado === 'vigente';
+  const porPagar = descuento.estado === 'por_pagar';
+  const cerrado = descuento.estado === 'terminado' || descuento.estado === 'anulado';
+  return {
+    corregir: vigente && permisos.editar,
+    terminar: vigente && permisos.editar,
+    anular: (vigente || porPagar) && permisos.anular,
+    pagar: porPagar && permisos.pagarAnticipos,
+    otroIgual: cerrado && permisos.crear,
+  };
+}

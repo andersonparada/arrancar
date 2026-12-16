@@ -97,7 +97,9 @@ export interface DatosDePagoDeAnticipo {
 }
 
 /** Lo que se pide para registrar un anticipo y pagarlo; el monto de Bancos sale del servidor, no de la forma de pago. */
-export interface SolicitudDeAnticipo extends DatosDePagoDeAnticipo {
+export interface SolicitudDeAnticipo extends Omit<DatosDePagoDeAnticipo, 'forma'> {
+  /** Sin forma, el anticipo queda «por pagar» y lo entrega otra persona con `PagarAnticipo`. */
+  forma?: FormaDePagoDeAnticipo | undefined;
   trabajadorId: string;
   /** El anticipo entregado, en quetzales. */
   monto: string;

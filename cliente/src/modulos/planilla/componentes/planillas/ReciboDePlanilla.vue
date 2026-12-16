@@ -22,7 +22,9 @@ const emit = defineEmits<{ ajustar: [linea: LineaDeRecibo] }>();
 const abierto = ref(false);
 const idDelDetalle = useId();
 const grupos = computed(() => lineasPorTipo(props.recibo));
-const porRevisar = computed(() => props.recibo.avisos.filter((a) => gravedadDeAviso(a.codigo) === 'revisar').length);
+const porRevisar = computed(
+  () => props.recibo.avisos.filter((a) => gravedadDeAviso(a.codigo) !== 'informativo').length,
+);
 </script>
 
 <template>
