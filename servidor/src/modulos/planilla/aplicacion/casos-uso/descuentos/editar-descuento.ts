@@ -14,7 +14,7 @@ import { exigirCondonacionPermitida, anteriorConSaldoCondonado } from './condona
 import {
   conceptoDelDescuento,
   datosDeDescuento,
-  descuentoExistente,
+  descuentoBloqueado,
   esEmbargo,
   exigirPermisosDeEscritura,
   RECURSO_DE_DESCUENTOS,
@@ -51,7 +51,7 @@ export class EditarDescuento {
     exigirPermisosDeEscritura(vista, esEmbargo(solicitud.clase));
     const { unidadDeTrabajo, descuentos, consultas, auditoria } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
-      const descuento = await descuentoExistente(descuentos, descuentoId);
+      const descuento = await descuentoBloqueado(descuentos, descuentoId);
       await this.exigirEditable(descuento, solicitud);
       const antes = await consultas.obtener(descuentoId);
       const condonado = descuento.corregir(
@@ -64,7 +64,7 @@ export class EditarDescuento {
         registroId: descuentoId,
         accion: 'corregir',
         anterior: anteriorConSaldoCondonado(antes, condonado),
-        ...(condonado > 0 ? { motivo: datos.motivo ?? '' } : {}),
+        ...(condonado > 0 ? { motivo: motivoValido(datos.motivo ?? '') ?? '' } : {}),
       });
       return { ...proyectarDescuento(await consultas.obtener(descuentoId), vista), advertencias };
     });

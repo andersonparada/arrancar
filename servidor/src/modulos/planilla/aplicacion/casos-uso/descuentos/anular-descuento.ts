@@ -12,7 +12,7 @@ import { proyectarDescuento, type DescuentoDto, type VistaDeDescuentos } from '.
 import type { PoliticasDeAnticipos } from '../../puertos/puertos-de-descuentos.js';
 import type { OrdenesABancos } from '../../puertos/puertos-de-pagos.js';
 import { exigirPeriodoAbierto } from '../pagos/dependencias-de-pagos.js';
-import { anteriorConSaldoCondonado, anularCondona, exigirCondonacionPermitida } from './condonacion.js';
+import { anteriorConSaldoCondonado, anularCondona, exigirCondonacionPermitida, saldoCondonado } from './condonacion.js';
 import { AnticipoSinReversaEnBancos } from './errores-de-anticipos.js';
 import {
   descuentoBloqueado,
@@ -42,7 +42,7 @@ export class AnularDescuento {
    * auditoría como `anular`, con el descuento como estaba.
    * @throws DescuentoInvalido si falta el motivo; MontosSinPermiso, AnticiposSinPermiso, CondonarSinPermiso,
    *   QuienRegistroOPagoNoCondona, AnticipoSinReversaEnBancos, DescuentoConAplicaciones, DescuentoYaAnulado,
-   *   PeriodoContableCerrado y RecursoNoEncontrado.
+   *   DescuentoYaTerminado (un descuento terminado no se anula), PeriodoContableCerrado y RecursoNoEncontrado.
    */
   ejecutar(operador: Operador, datos: { descuentoId: string; motivo: string; vista: VistaDeDescuentos }) {
     const motivo = motivoValido(datos.motivo);
@@ -56,8 +56,8 @@ export class AnularDescuento {
     const descuento = await descuentoBloqueado(descuentos, descuentoId);
     const antes = await consultas.obtener(descuentoId);
     exigirPermisosDeCierre(vista, antes, true);
-    if (await consultas.tieneAplicaciones(descuentoId)) throw new DescuentoConAplicaciones();
     descuento.anular(motivo);
+    if (await consultas.tieneAplicaciones(descuentoId)) throw new DescuentoConAplicaciones();
     const advertencias = anularCondona(antes)
       ? await exigirCondonacionPermitida({
           descuento: antes,
@@ -116,6 +116,8 @@ export class AnularDescuento {
         movimientoId: antes.movimientoId,
         montoCentavos: aCentavos(antes.montoTotal ?? '0'),
         fechaDeAnulacion: fechaContable,
+        tipo: antes.movimientoId === null ? 'condonacion' : 'reversion',
+        saldoCondonadoCentavos: antes.movimientoId === null ? saldoCondonado(antes) : 0,
       }),
     ]);
   }

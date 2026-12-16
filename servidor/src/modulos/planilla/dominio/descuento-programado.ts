@@ -11,6 +11,7 @@ import {
   AnticipoPagadoNoSeCorrige,
   DescuentoNoVigente,
   DescuentoYaAnulado,
+  DescuentoYaTerminado,
   MontoTotalNoSeQuita,
 } from './errores-de-descuento.js';
 import { validarDescuento } from './reglas-de-descuento.js';
@@ -46,8 +47,17 @@ export interface PropiedadesDeDescuento extends DatosDeDescuento, UbicacionDeDes
  * descuenta en cada planilla viven en `calculo/embargos.ts` y `calculo/descuentos-programados.ts`.
  */
 export class DescuentoProgramado extends Entidad<DescuentoProgramadoId> {
+  /** El estado con que se leyó: `guardar` no reescribe un estado que este objeto no cambió (otro pudo cambiarlo antes). */
+  private readonly estadoAlCargar: EstadoDeDescuento;
+
   private constructor(private propiedades: PropiedadesDeDescuento) {
     super(propiedades.id);
+    this.estadoAlCargar = propiedades.estado;
+  }
+
+  /** ¿Esta acción cambió el estado (terminar, anular, pagar)? Si no, guardar deja el estado y su motivo como están. */
+  cambioElEstado(): boolean {
+    return this.propiedades.estado !== this.estadoAlCargar;
   }
 
   /** @throws DescuentoInvalido o DescuentoSinAutorizacion si lo escrito no cumple. */
@@ -106,9 +116,14 @@ export class DescuentoProgramado extends Entidad<DescuentoProgramadoId> {
     this.propiedades = { ...this.propiedades, estado: 'terminado', motivo };
   }
 
-  /** Lo anula como si no hubiera existido; el caso de uso revisa antes que ninguna planilla lo aplicó. @throws DescuentoYaAnulado */
+  /**
+   * Lo anula como si no hubiera existido; el caso de uso revisa antes que ninguna planilla lo aplicó. Un descuento
+   * terminado es un estado de cierre y no se anula: se anula la planilla que lo cerró o se registra un movimiento contrario.
+   * @throws DescuentoYaAnulado o DescuentoYaTerminado
+   */
   anular(motivo: string): void {
     if (this.propiedades.estado === 'anulado') throw new DescuentoYaAnulado();
+    if (this.propiedades.estado === 'terminado') throw new DescuentoYaTerminado();
     this.propiedades = { ...this.propiedades, estado: 'anulado', motivo };
   }
 

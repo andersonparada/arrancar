@@ -1,33 +1,12 @@
 import { baseDelEmbargo, pisoDelPeriodo, type MargenDelRecibo } from './base-de-embargo.js';
 import type { ContextoDeCalculo } from './contexto.js';
-import { porcentajeDe } from './dinero.js';
+import { avisosDeLoFijado } from './avisos-de-lo-fijado.js';
 import { embargosQueCorren, lineaDelDescuento, pedidoDe } from './descuentos-programados.js';
+import { retenidoPorLoFijado, type EmbargoFijado } from './embargos-fijados.js';
 import type { DescuentoDeCalculo } from './entrada.js';
-import type { LineaCalculada } from './salida.js';
-
-/** La fecha seis meses antes (el día se acota al fin del mes). */
-export function haceSeisMeses(fecha: string): string {
-  const [anio = 0, mes = 1, dia = 1] = fecha.split('-').map(Number);
-  const fin = new Date(Date.UTC(anio, mes - 7 + 1, 0)).getUTCDate();
-  return new Date(Date.UTC(anio, mes - 7, Math.min(dia, fin))).toISOString().slice(0, 10);
-}
-
-/** La fecha de la orden judicial: con ella se ordenan los embargos y se mide la antigüedad de los alimentos. */
-const fechaDeLaOrden = (descuento: DescuentoDeCalculo): string =>
-  descuento.fechaDeNotificacion ?? descuento.fechaDeInicio;
-
-/**
- * Los alimentos privilegiados son los presentes y los que se deban desde seis meses antes del embargo (CT art. 97): la
- * referencia es la notificación de la orden, no el período de la planilla. Los más viejos se tratan como un embargo común.
- */
-const esAlimentosVigentes = (descuento: DescuentoDeCalculo): boolean =>
-  descuento.clase === 'embargo_alimentos' &&
-  (descuento.alimentosAtrasadosDesde === null ||
-    descuento.alimentosAtrasadosDesde >= haceSeisMeses(fechaDeLaOrden(descuento)));
-
-/** Los embargos van en el orden de su notificación judicial (§3.10). */
-const porNotificacion = (a: DescuentoDeCalculo, b: DescuentoDeCalculo): number =>
-  fechaDeLaOrden(a).localeCompare(fechaDeLaOrden(b));
+import { capacidadDelComun, topeDeAlimentos } from './limites-de-embargo.js';
+import { esAlimentosVigentes, porNotificacion } from './orden-de-embargos.js';
+import type { AvisoDeRecibo, LineaCalculada } from './salida.js';
 
 /** Lo que se va reteniendo: lo que queda del devengado, las líneas de los embargos y lo retenido por clase. */
 export interface Retenido {
@@ -56,32 +35,13 @@ function retenerAlimentos(
   retenido: Retenido,
   datos: { alimentos: readonly DescuentoDeCalculo[]; margen: MargenDelRecibo },
 ): void {
-  const { embargoAlimentosMaxPct } = contexto.entrada.parametros;
   for (const descuento of datos.alimentos) {
     const base = baseDelEmbargo(descuento, datos.margen);
     const pedido = pedidoDe(descuento, base);
     if (pedido === 0) continue;
-    const limite = Math.max(0, porcentajeDe(base, embargoAlimentosMaxPct) - retenido.alimentos);
+    const limite = Math.max(0, topeDeAlimentos(contexto, base) - retenido.alimentos);
     retenido.alimentos += retener(contexto, retenido, { descuento, pedido, limite });
   }
-}
-
-/**
- * Lo que puede retener en total un embargo común sobre su propia base (§23.3): su límite o, con alimentos, el adicional
- * con el tope total menos lo que ya llevan los alimentos; con la combinación `excluyentes`, nada. Con la lectura literal,
- * quien gana el mínimo o menos es inembargable salvo por alimentos (CT art. 96 a).
- */
-function capacidadDelComun(
-  contexto: ContextoDeCalculo,
-  datos: { base: number; hayAlimentos: boolean; alimentos: number; margen: MargenDelRecibo },
-): number {
-  const { parametros, configuracion } = contexto.entrada;
-  const { base, hayAlimentos, alimentos, margen } = datos;
-  if (configuracion.embargos.base === 'literal' && margen.noSuperaElMinimo) return 0;
-  if (!hayAlimentos) return porcentajeDe(base, parametros.embargoComunMaxPct);
-  if (configuracion.embargos.combinacion === 'excluyentes') return 0;
-  const adicional = porcentajeDe(base, parametros.embargoAdicionalConAlimentosPct);
-  return Math.max(0, Math.min(adicional, porcentajeDe(base, parametros.embargoTotalMaxConAlimentosPct) - alimentos));
 }
 
 /** Los comunes retienen sobre su propia base, en orden y sin pasar entre todos de la capacidad de cada uno. */
@@ -102,19 +62,43 @@ function retenerComunes(
   }
 }
 
+/** Lo que dejó el cálculo de los embargos: las líneas calculadas, lo fijado a mano que cuenta en los topes y los avisos. */
+export interface ResultadoDeEmbargos {
+  lineas: LineaCalculada[];
+  /** Lo que retienen en total las líneas fijadas a mano (cuentan en los topes y en la capacidad de los pasos 4 a 6). */
+  fijado: number;
+  avisos: AvisoDeRecibo[];
+}
+
 /**
- * Retiene los embargos programados del recibo (CT arts. 96 y 97, §23.3): primero los de alimentos, que entre todos no
- * pasan del 50 % de la base; luego los comunes en el orden de su notificación, cada uno con su propia base (el límite
- * común, o con alimentos el adicional y el tope total; con la combinación `excluyentes`, ninguno). Con la base `literal`,
- * quien gana el mínimo o menos no sufre embargo común; con `total_con_piso` los comunes no bajan al trabajador del mínimo
- * del período. Lo que no cabe queda pendiente en la línea.
+ * Retiene los embargos programados del recibo (CT arts. 96 y 97, §23.3): primero cuenta lo fijado a mano (que se respeta
+ * sin recortarlo); luego los de alimentos, que entre todos no pasan del 50 % de la base; luego los comunes en el orden de
+ * su notificación, cada uno con su propia base (el límite común, o con alimentos el adicional y el tope total; con la
+ * combinación `excluyentes`, ninguno). Con la base `literal`, quien gana el mínimo o menos no sufre embargo común; con
+ * `total_con_piso` los comunes no bajan al trabajador del mínimo del período. Lo que no cabe queda pendiente en la línea.
  */
-export function calcularEmbargos(contexto: ContextoDeCalculo, margen: MargenDelRecibo): LineaCalculada[] {
+export function calcularEmbargos(
+  contexto: ContextoDeCalculo,
+  datos: { margen: MargenDelRecibo; fijados?: readonly EmbargoFijado[] },
+): ResultadoDeEmbargos {
+  const { margen, fijados = [] } = datos;
   const todos = embargosQueCorren(contexto).sort(porNotificacion);
   const alimentos = todos.filter(esAlimentosVigentes);
   const comunes = todos.filter((descuento) => !esAlimentosVigentes(descuento));
-  const retenido: Retenido = { disponible: margen.disponible, lineas: [], alimentos: 0, comunes: 0 };
+  const retenido = retenidoInicial(margen, fijados);
+  const hayAlimentos = alimentos.length > 0 || fijados.some(({ descuento }) => esAlimentosVigentes(descuento));
   retenerAlimentos(contexto, retenido, { alimentos, margen });
-  retenerComunes(contexto, retenido, { comunes, margen, hayAlimentos: alimentos.length > 0 });
-  return retenido.lineas;
+  retenerComunes(contexto, retenido, { comunes, margen, hayAlimentos });
+  const resumen = { margen, fijados, calculados: todos, lineas: retenido.lineas };
+  return {
+    lineas: retenido.lineas,
+    fijado: fijados.reduce((total, { monto }) => total + monto, 0),
+    avisos: avisosDeLoFijado(contexto, { ...resumen, alimentos: { retenido: retenido.alimentos, hay: hayAlimentos } }),
+  };
+}
+
+/** Parte de lo ya retenido por las líneas fijadas a mano: cuentan en los topes y en lo que queda del devengado. */
+function retenidoInicial(margen: MargenDelRecibo, fijados: readonly EmbargoFijado[]): Retenido {
+  const previo = retenidoPorLoFijado(fijados);
+  return { disponible: Math.max(0, margen.disponible - previo.alimentos - previo.comunes), lineas: [], ...previo };
 }

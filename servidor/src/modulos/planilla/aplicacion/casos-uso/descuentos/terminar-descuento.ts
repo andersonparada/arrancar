@@ -5,7 +5,7 @@ import { proyectarDescuento, type DescuentoDto, type VistaDeDescuentos } from '.
 import type { PoliticasDeAnticipos } from '../../puertos/puertos-de-descuentos.js';
 import { anteriorConSaldoCondonado, exigirCondonacionPermitida } from './condonacion.js';
 import {
-  descuentoExistente,
+  descuentoBloqueado,
   exigirPermisosDeCierre,
   RECURSO_DE_DESCUENTOS,
   type DependenciasDeDescuentos,
@@ -33,7 +33,7 @@ export class TerminarDescuento {
     if (motivo === null) throw new DescuentoInvalido('Escriba el motivo (de 10 a 300 caracteres).');
     return this.dependencias.unidadDeTrabajo.ejecutar(operador, async () => {
       const { descuentos, consultas, auditoria } = this.dependencias;
-      const descuento = await descuentoExistente(descuentos, datos.descuentoId);
+      const descuento = await descuentoBloqueado(descuentos, datos.descuentoId);
       const antes = await consultas.obtener(datos.descuentoId);
       exigirPermisosDeCierre(datos.vista, antes, false);
       descuento.terminar(motivo);

@@ -10,6 +10,7 @@ import {
   DescuentoNoVigente,
   DescuentoSinAutorizacion,
   DescuentoYaAnulado,
+  DescuentoYaTerminado,
   MontoTotalNoSeQuita,
 } from './errores-de-descuento.js';
 
@@ -153,13 +154,31 @@ describe('descuento programado: su ciclo de vida', () => {
     expect(anticipo.instantanea().estado).toBe('terminado');
   });
 
-  it('se anula una vez, aun si ya terminó', () => {
+  it('se anula una vez', () => {
     const descuento = crear(prestamo());
-    descuento.terminar('Se pagó por otro medio');
     descuento.anular('Se capturó por error');
 
     expect(descuento.instantanea().estado).toBe('anulado');
     expect(() => descuento.anular('Otra vez sin razón')).toThrow(DescuentoYaAnulado);
+  });
+
+  it('un descuento terminado es un estado de cierre: no se anula y queda como estaba', () => {
+    const descuento = crear(prestamo());
+    descuento.terminar('Se pagó por otro medio');
+
+    expect(() => descuento.anular('Se capturó por error')).toThrow(DescuentoYaTerminado);
+    expect(descuento.instantanea()).toMatchObject({ estado: 'terminado', motivo: 'Se pagó por otro medio' });
+  });
+
+  it('solo avisa que cambió el estado si el caso de uso lo cambió', () => {
+    const descuento = crear(prestamo());
+    expect(descuento.cambioElEstado()).toBe(false);
+
+    descuento.corregir(prestamo({ cuotaCentavos: 30_000 }));
+    expect(descuento.cambioElEstado()).toBe(false);
+
+    descuento.terminar('Se pagó por otro medio');
+    expect(descuento.cambioElEstado()).toBe(true);
   });
 
   it('al corregir no cambian la persona ni la clase', () => {

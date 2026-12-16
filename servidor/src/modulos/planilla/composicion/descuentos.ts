@@ -1,3 +1,4 @@
+export { permisosDeDescuentos } from '../permisos-de-descuentos.js';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { dependenciasCompartidas } from '../../core/compartido/infraestructura/dependencias-compartidas.js';
 import { PeriodosContablesEnMediador } from '../../core/compartido/infraestructura/periodos-contables-en-mediador.js';

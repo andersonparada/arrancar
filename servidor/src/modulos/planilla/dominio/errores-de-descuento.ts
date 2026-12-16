@@ -52,6 +52,17 @@ export class DescuentoYaAnulado extends ReglaDeNegocioInfringida {
   }
 }
 
+/** Un descuento terminado es un estado de cierre: no se anula (se anula la planilla que lo cerró o se registra un movimiento contrario). */
+export class DescuentoYaTerminado extends ReglaDeNegocioInfringida {
+  readonly codigo = 'descuento_ya_terminado';
+
+  constructor() {
+    super(
+      'El descuento ya está terminado y no se anula: para corregirlo anule la planilla que lo cerró o registre un abono o un descuento nuevo.',
+    );
+  }
+}
+
 /** La persona no tiene relación laboral vigente en la fecha de inicio del descuento. */
 export class TrabajadorSinCondicionParaElDescuento extends ReglaDeNegocioInfringida {
   readonly codigo = 'trabajador_sin_condicion_para_el_descuento';

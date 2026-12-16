@@ -121,6 +121,11 @@ describe('anticipo pagado por Bancos', () => {
       'planilla.anticipo_anulado',
     ]);
     expect((await rastroDe('planilla.descuentos', descuento.id)).map((fila) => fila.accion)).toContain('anular');
+    const [evento] = await comoPropietario<{ datos: Record<string, unknown> }>(
+      `select datos from core.registro_de_eventos where nombre = 'planilla.anticipo_anulado' and datos->>'descuentoId' = $1`,
+      [descuento.id],
+    );
+    expect(evento?.datos).toMatchObject({ tipo: 'reversion', saldoCondonadoCentavos: 0 });
   });
 
   it('quien no puede pagar anticipos no anula uno ya pagado', async () => {

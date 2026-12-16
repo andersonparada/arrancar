@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { codigosDeAviso, montoDe, reciboDe, entradaDeEjemplo } from './entrada-de-ejemplo.soporte.js';
 import { alimentos, conEmbargos, configuracionDe, descuento, lineaDe } from './embargos.soporte.js';
-import { haceSeisMeses } from './embargos.js';
+import { haceSeisMeses } from './orden-de-embargos.js';
 
 describe('embargos: límites de la ley (CT arts. 96 y 97)', () => {
   it('retiene lo ordenado si cabe en el límite de su clase', () => {

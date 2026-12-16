@@ -1,5 +1,6 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
-import { decidirAprobacion } from '../../../dominio/aprobacion-de-planilla.js';
+import { decidirAprobacion, type HallazgosDeLosRecibos } from '../../../dominio/aprobacion-de-planilla.js';
+import type { ConteoDeHallazgos } from '../../puertos/puertos-de-recibos.js';
 import type { Planilla, PropiedadesDePlanilla } from '../../../dominio/planilla.js';
 import { PlanillaAprobada } from '../../../dominio/eventos-de-planilla.js';
 import { proyectarMontosDePlanilla, type PlanillaDto, type VistaDeMontos } from '../../dto/planilla.dto.js';
@@ -16,6 +17,13 @@ import { intervencionesDeCambios } from './intervenciones-de-cambios.js';
 import { cerrarDescuentosCubiertos, exigirDescuentosAlDia } from './cierre-de-descuentos.js';
 import { datosDelEvento } from './datos-del-evento.js';
 
+/** Lo que los recibos piden revisar, como lo decide la aprobación. */
+const hallazgosParaDecidir = (conteo: ConteoDeHallazgos): HallazgosDeLosRecibos => ({
+  hayRecibosBajoElMinimo: conteo.recibosBajoElMinimo > 0,
+  haySinDocumentoExcedido: conteo.recibosSinDocumentoExcedido > 0,
+  hayEmbargosFijadosSobreElTope: conteo.recibosConEmbargoFijadoSobreElTope > 0,
+});
+
 export class AprobarPlanilla {
   constructor(private readonly dependencias: DependenciasDeCalculo) {}
 
@@ -25,7 +33,7 @@ export class AprobarPlanilla {
    * días permitidos sin DPI, pide un motivo escrito si la empresa lo exige; y la fecha de devengo debe caer en un período
    * contable abierto. Queda en la auditoría como `autorizar` con los totales y los motivos, y publica
    * `planilla.planilla_aprobada` dentro de la misma transacción.
-   * @throws MontosSinPermiso, PlanillaNoCalculada, OriginalDeLaComplementariaNoVigente, PlanillaFueraDeAlcance, MesDeIgssPresentado, PeriodoContableCerrado,
+   * @throws EmbargoFijadoSobreElTope, MontosSinPermiso, PlanillaNoCalculada, OriginalDeLaComplementariaNoVigente, PlanillaFueraDeAlcance, MesDeIgssPresentado, PeriodoContableCerrado,
    *   IntervinienteNoPuedeAprobar, MotivoBajoMinimoRequerido o MotivoSinDocumentoRequerido.
    */
   ejecutar(
@@ -88,7 +96,7 @@ export class AprobarPlanilla {
     const politica = await politicas.paraAprobar(operador);
     if (politica.exigirPeriodoAbierto)
       await exigirPeriodoAbierto(periodos, { operador, fecha: planilla.fechaDeDevengo });
-    const { recibosBajoElMinimo, recibosSinDocumentoExcedido } = await aprobacion.hallazgos(planilla.id.valor);
+    const hallazgos = hallazgosParaDecidir(await aprobacion.hallazgos(planilla.id.valor));
     return decidirAprobacion(
       {
         aprobadorId: operador.usuarioId,
@@ -97,7 +105,7 @@ export class AprobarPlanilla {
         motivoBajoMinimo: solicitud.motivoBajoMinimo ?? null,
         motivoSinDocumento: solicitud.motivoSinDocumento ?? null,
       },
-      { hayRecibosBajoElMinimo: recibosBajoElMinimo > 0, haySinDocumentoExcedido: recibosSinDocumentoExcedido > 0 },
+      hallazgos,
       politica,
     );
   }

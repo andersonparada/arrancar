@@ -1,14 +1,13 @@
 import type { DefinicionModulo } from '../core/modulos-sistema/definicion-modulo.js';
 import { rutasDelModulo } from '../core/modulos-sistema/rutas-del-modulo.js';
 import { configuracionDePlanilla } from './configuracion.js';
-import { permisosDeDescuentos } from './permisos-de-descuentos.js';
 import { rutasDeCifrasDeLaLey } from './composicion/cifras.js';
 import { PERMISOS_DE_DECLARACIONES } from './permisos-de-declaraciones.js';
 import { rutasDeDeclaracionesComponidas } from './composicion/declaraciones.js';
 import { rutasDeConceptos } from './composicion/conceptos.js';
 import { rutasDeDatosPatronalesDeLaEmpresa } from './composicion/datos-patronales.js';
 import { rutasDeAsuetosDeEmpresa } from './composicion/asuetos-de-empresa.js';
-import { rutasDeDescuentosComponidas } from './composicion/descuentos.js';
+import { permisosDeDescuentos, rutasDeDescuentosComponidas } from './composicion/descuentos.js';
 import { rutasDeFiestasLocales } from './composicion/fiestas-locales.js';
 import { rutasDeLaImpresionDePlanillas } from './composicion/impresion.js';
 import { rutasDeLasPlanillas } from './composicion/planillas.js';
@@ -188,7 +187,6 @@ export const moduloPlanilla: DefinicionModulo = {
     { recurso: 'planilla.descuentos', permisoParaVer: 'planilla.embargos.ver' },
     { recurso: 'planilla.declaraciones', permisoParaVer: 'planilla.montos.ver' },
     { recurso: 'planilla.isr-retenido', permisoParaVer: 'planilla.montos.ver' },
-    // Todo el saldo inicial es dinero acumulado.
     { recurso: 'planilla.saldos-iniciales', permisoParaVer: 'planilla.montos.ver' },
   ],
   configuracion: configuracionDePlanilla,

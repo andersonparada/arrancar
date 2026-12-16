@@ -1,4 +1,7 @@
 import type { ContextoDeCalculo } from './contexto.js';
+import type { DiasDelTramo } from './dias.js';
+import { calcularEmbargos } from './embargos.js';
+import { embargosFijadosDe, margenDeLasLineas, sinLosYaFijados } from './embargos-fijados.js';
 import { devengadoDe } from './bases.js';
 import { pisoDelPeriodo } from './base-de-embargo.js';
 import { sumaDeLineas } from './lineas.js';
@@ -13,7 +16,7 @@ const esLineaDeEmbargo = (linea: LineaCalculada): boolean =>
 /** Los avisos de lo retenido a menos de lo ordenado: sin margen (nada) o con exceso del límite (algo). */
 const avisosDeLoPendiente = (embargos: readonly LineaCalculada[]): AvisoDeRecibo[] =>
   embargos
-    .filter((linea) => linea.pendienteNoDescontado > 0)
+    .filter((linea) => linea.origen !== 'ajuste_manual' && linea.pendienteNoDescontado > 0)
     .map((linea) =>
       aviso(linea.monto === 0 ? 'embargo_sin_margen' : 'embargo_excede_limite', linea.descuentoProgramadoId),
     );
@@ -27,15 +30,36 @@ function avisoDeMinimoDesconocido(contexto: ContextoDeCalculo, embargos: readonl
     : [];
 }
 
+/** Los avisos de lo fijado a mano: se vuelve a calcular el embargo con las líneas fijadas contadas en los topes. */
+function avisosDeLoFijado(contexto: ContextoDeCalculo, datos: DatosDeAvisos): AvisoDeRecibo[] {
+  const fijas = datos.lineas.filter((linea) => linea.origen === 'ajuste_manual');
+  const fijados = embargosFijadosDe(contexto, fijas);
+  if (fijados.length === 0) return [];
+  const margen = margenDeLasLineas(contexto, datos);
+  return calcularEmbargos(sinLosYaFijados(contexto, fijas), { margen, fijados }).avisos;
+}
+
+/** Las líneas ya calculadas del recibo y los días de sus tramos. */
+export interface DatosDeAvisos {
+  dias: readonly DiasDelTramo[];
+  lineas: readonly LineaCalculada[];
+}
+
 /**
  * Los avisos de los embargos del recibo, sin cifras, según lo que quedó en sus líneas: `embargo_sin_margen` (no se retuvo
  * nada: informe al juzgado), `embargo_excede_limite` (se retuvo menos de lo ordenado), `neto_bajo_minimo_por_embargo`,
- * `embargo_sin_minimo_conocido` y `configuracion_de_embargos_no_permitida`.
+ * `embargo_sin_minimo_conocido`, `configuracion_de_embargos_no_permitida` y los de lo fijado a mano (`embargo_fijado_excede_limite`,
+ * que impide aprobar, y `embargo_fijado_desplaza_prelacion`).
  */
-export function avisosDeEmbargos(contexto: ContextoDeCalculo, lineas: readonly LineaCalculada[]): AvisoDeRecibo[] {
+export function avisosDeEmbargos(contexto: ContextoDeCalculo, datos: DatosDeAvisos): AvisoDeRecibo[] {
+  const { lineas } = datos;
   const embargos = lineas.filter(esLineaDeEmbargo);
   if (embargos.length === 0) return [];
-  const avisos = [...avisosDeLoPendiente(embargos), ...avisoDeMinimoDesconocido(contexto, embargos)];
+  const avisos = [
+    ...avisosDeLoPendiente(embargos),
+    ...avisoDeMinimoDesconocido(contexto, embargos),
+    ...avisosDeLoFijado(contexto, datos),
+  ];
   if (contexto.entrada.configuracion.embargos.fueraDeLoPermitido)
     avisos.push(aviso('configuracion_de_embargos_no_permitida'));
   const piso = pisoDelPeriodo(contexto);

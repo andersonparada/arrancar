@@ -130,8 +130,17 @@ declare module '../eventos/bus-eventos.js' {
     'planilla.retiro_anulado': DatosDelRetiroEnElEvento & { fechaDeAnulacion: string };
     /** Se pagó un anticipo de salario (PL-8). */
     'planilla.anticipo_pagado': DatosDelAnticipoEnElEvento;
-    /** Se anuló un anticipo: `fechaDeAnulacion` es la fecha contable de la reversa. */
-    'planilla.anticipo_anulado': DatosDelAnticipoEnElEvento & { fechaDeAnulacion: string };
+    /**
+     * Se anuló un anticipo: `fechaDeAnulacion` es la fecha contable de la reversa. `tipo` distingue la reversión del pago
+     * por Bancos (el dinero volvió) de la condonación (entregado sin Bancos, sin devolución): en ese caso
+     * `saldoCondonadoCentavos` es lo que se dejó de cobrar. El tratamiento contable, ante el IGSS y en el ISR de lo
+     * condonado lo define el contador antes de que Contabilidad lo consuma.
+     */
+    'planilla.anticipo_anulado': DatosDelAnticipoEnElEvento & {
+      fechaDeAnulacion: string;
+      tipo: 'reversion' | 'condonacion';
+      saldoCondonadoCentavos: number;
+    };
     /** Se aprobó una planilla: Contabilidad registra el devengo y Cultivos recibe el costo. */
     'planilla.planilla_aprobada': DatosDeLaPlanillaEnElEvento;
     /** Se anuló una planilla aprobada: `fechaDeAnulacion` es la fecha contable de la reversa. */

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { decidirAprobacion, type PoliticaDeAprobacion, type SolicitudDeAprobacion } from './aprobacion-de-planilla.js';
 import {
+  EmbargoFijadoSobreElTope,
   IntervinienteNoPuedeAprobar,
   MotivoBajoMinimoRequerido,
   MotivoSinDocumentoRequerido,
@@ -11,7 +12,7 @@ const POLITICA: PoliticaDeAprobacion = {
   exigirMotivoBajoMinimo: true,
   exigirMotivoSinDocumento: true,
 };
-const LIMPIOS = { hayRecibosBajoElMinimo: false, haySinDocumentoExcedido: false };
+const LIMPIOS = { hayRecibosBajoElMinimo: false, haySinDocumentoExcedido: false, hayEmbargosFijadosSobreElTope: false };
 const MOTIVO = 'Acuerdo de la finca por la temporada';
 
 const solicitud = (cambios: Partial<SolicitudDeAprobacion> = {}): SolicitudDeAprobacion => ({
@@ -81,5 +82,13 @@ describe('decidirAprobacion', () => {
     const decision = decidirAprobacion(solicitud({ motivoBajoMinimo: MOTIVO }), LIMPIOS, POLITICA);
 
     expect(decision.motivoBajoMinimo).toBeNull();
+  });
+
+  it('no aprueba con un embargo fijado a mano por encima del tope, aunque la empresa no pida motivos', () => {
+    const hallazgos = { ...LIMPIOS, hayEmbargosFijadosSobreElTope: true };
+    const permisiva = { ...POLITICA, mismaPersona: true, exigirMotivoBajoMinimo: false };
+
+    expect(() => decidirAprobacion(solicitud(), hallazgos, POLITICA)).toThrow(EmbargoFijadoSobreElTope);
+    expect(() => decidirAprobacion(solicitud(), hallazgos, permisiva)).toThrow(EmbargoFijadoSobreElTope);
   });
 });

@@ -29,10 +29,11 @@ export class RepositorioDeDescuentosDrizzle implements RepositorioDeDescuentos, 
   }
 
   async guardar(descuento: DescuentoProgramado): Promise<void> {
-    const { id, empresaId, ...cambios } = mapeadorDeDescuento.aFila(descuento);
+    const { id, empresaId, estado, motivo, ...cambios } = mapeadorDeDescuento.aFila(descuento);
+    const delEstado = descuento.cambioElEstado() ? { estado, motivo } : {};
     await transaccionEnCurso()
       .update(descuentosProgramados)
-      .set(cambios)
+      .set({ ...cambios, ...delEstado })
       .where(eq(descuentosProgramados.id, descuento.id.valor));
     void id;
     void empresaId;
