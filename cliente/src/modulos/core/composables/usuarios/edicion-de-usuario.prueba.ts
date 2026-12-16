@@ -1,6 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import type { Usuario } from '../../servicios/usuarios.api';
-import { cambiosDelUsuario, datosDelNuevoUsuario, edicionDe, usuarioLimpio } from './edicion-de-usuario';
+import {
+  avisoDeUsuarioSinAcceso,
+  cambiosDelUsuario,
+  datosDelNuevoUsuario,
+  edicionDe,
+  usuarioLimpio,
+} from './edicion-de-usuario';
 
 const ana: Usuario = {
   id: 'u1',
@@ -51,5 +57,18 @@ describe('edición de usuario', () => {
 
   it('el usuario para iniciar sesión solo lleva letras minúsculas sin tilde', () => {
     expect(usuarioLimpio('José Ñuñez 2')).toBe('josenunez');
+  });
+});
+
+describe('avisoDeUsuarioSinAcceso', () => {
+  it('avisa al crear un usuario sin rol ni permisos si puede asignarlos', () => {
+    expect(avisoDeUsuarioSinAcceso(edicionDe('e1'), true)).toContain('asígnele un rol');
+  });
+
+  it('no avisa si ya tiene un rol o un permiso, si no puede asignar o si el usuario ya existía', () => {
+    expect(avisoDeUsuarioSinAcceso({ ...edicionDe('e1'), rolIds: ['r1'] }, true)).toBeNull();
+    expect(avisoDeUsuarioSinAcceso({ ...edicionDe('e1'), permisos: ['a.ver'] }, true)).toBeNull();
+    expect(avisoDeUsuarioSinAcceso(edicionDe('e1'), false)).toBeNull();
+    expect(avisoDeUsuarioSinAcceso({ ...edicionDe('e1'), usuarioId: 'u1' }, true)).toBeNull();
   });
 });

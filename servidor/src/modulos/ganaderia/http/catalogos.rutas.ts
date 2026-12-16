@@ -11,7 +11,7 @@ const PERMISOS_DE_PRODUCTOS = ['ganaderia.productos-sanitarios.crear', 'ganaderi
 const PERMISOS_DE_APLICACIONES = ['ganaderia.sanidad.crear'];
 
 /** Quien registra o corrige ordeños necesita las fincas y los terceros (compradores). */
-const PERMISOS_DE_LECHE = ['ganaderia.leche.crear', 'ganaderia.leche.editar'];
+const PERMISOS_DE_LECHE = ['ganaderia.leche.crear', 'ganaderia.leche.editar', 'ganaderia.reportes.ver'];
 
 /** Quien da de alta o corrige animales, o registra una compra (animales nuevos) o una venta (comprador), necesita terceros, razas y fierros. */
 const PERMISOS_DE_ALTA_DE_ANIMALES = [
@@ -37,7 +37,12 @@ const PERMISOS_DE_UBICACIONES = [
   // Los conteos se abren por finca y se cuentan por potrero.
   'ganaderia.conteos.ver',
   'ganaderia.conteos.crear',
+  // Los reportes se filtran por finca.
+  'ganaderia.reportes.ver',
 ];
+
+/** Quien ve compras o ventas, o los reportes, necesita los terceros (proveedor, cliente, comprador) solo para filtrar. */
+const PERMISOS_DE_TERCEROS_PARA_FILTRAR = ['ganaderia.reportes.ver', 'ganaderia.compras.ver', 'ganaderia.ventas.ver'];
 
 const tieneAlguno = (solicitud: FastifyRequest, permisos: string[]) =>
   permisos.some((permiso) => solicitud.contexto?.permisos?.has(permiso));
@@ -59,6 +64,7 @@ export function rutasDeCatalogos(obtener: ObtenerCatalogosDeGanaderia): FastifyP
           altaDeAnimales: tieneAlguno(solicitud, PERMISOS_DE_ALTA_DE_ANIMALES),
           aplicaciones: tieneAlguno(solicitud, PERMISOS_DE_APLICACIONES),
           leche: tieneAlguno(solicitud, PERMISOS_DE_LECHE),
+          tercerosParaFiltrar: tieneAlguno(solicitud, PERMISOS_DE_TERCEROS_PARA_FILTRAR),
         };
         if (!Object.values(pedidas).some(Boolean)) throw new AccesoDenegado();
         return obtener.ejecutar(operadorDe(solicitud), pedidas);

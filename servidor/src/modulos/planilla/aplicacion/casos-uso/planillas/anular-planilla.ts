@@ -16,6 +16,7 @@ import {
   exigirPeriodoAbierto,
   type DependenciasDeCalculo,
 } from './dependencias-de-calculo.js';
+import { reabrirDescuentosCubiertos } from './cierre-de-descuentos.js';
 import { ArmadorDelEventoDeLaPlanilla } from './datos-del-evento.js';
 import { planillaParaModificar, RECURSO_DE_PLANILLAS } from './dependencias-de-planillas.js';
 
@@ -51,6 +52,7 @@ export class AnularPlanilla {
       await this.exigirPeriodo(operador, fecha);
       await planillas.guardar(planilla);
       await recibos.invalidar(datos.planillaId);
+      await reabrirDescuentosCubiertos(this.dependencias, datos.planillaId);
       await this.dejarRastro(operador, { planilla, antes, fecha, motivo });
       return proyectarMontosDePlanilla(await consultas.obtener(datos.planillaId), datos.vista);
     });

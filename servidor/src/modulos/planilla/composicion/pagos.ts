@@ -35,6 +35,7 @@ import { RegistroDeOperacionesDrizzle } from '../infraestructura/persistencia/re
 import { RepositorioDePagosDrizzle } from '../infraestructura/persistencia/repositorio-de-pagos.drizzle.js';
 import { RepositorioDePlanillasDrizzle } from '../infraestructura/persistencia/repositorio-de-planillas.drizzle.js';
 import { RepositorioDeRetirosDrizzle } from '../infraestructura/persistencia/repositorio-de-retiros.drizzle.js';
+import { ConsultasDeDescuentosDrizzle } from '../infraestructura/persistencia/consultas-de-descuentos.drizzle.js';
 import { PoliticasDePagosEnConfiguracion } from '../infraestructura/politicas-de-pagos-en-configuracion.js';
 import { lectorDeCifras } from './cifras.js';
 
@@ -44,7 +45,7 @@ import { lectorDeCifras } from './cifras.js';
  */
 export function rutasDePagosComponidas(): FastifyPluginAsyncZod {
   const dependencias = dependenciasDePagos();
-  const atender = new AtenderMovimientoPorCambiar(dependencias);
+  const atender = new AtenderMovimientoPorCambiar({ ...dependencias, descuentos: new ConsultasDeDescuentosDrizzle() });
   mediador.escuchar('planilla', 'bancos.movimiento_por_cambiar', (aviso, operador) =>
     atender.ejecutar(operador, aviso),
   );

@@ -57,6 +57,8 @@ export const RESTRICCIONES_DE_PLANILLA: Readonly<Record<string, RestriccionDePri
   'planilla.conceptos_de_condicion': null,
   'planilla.planillas': null,
   'planilla.novedades': null,
+  /** Un descuento no se borra: se termina o se anula (con su motivo); el disparador protege los ya aplicados. */
+  'planilla.descuentos_programados': { sin: ['delete'] },
   'planilla.recibos': null,
   'planilla.saldos_iniciales': null,
   /** Lo hecho con las provisiones solo se agrega: anular una planilla agrega la reversa (PL-CT). */

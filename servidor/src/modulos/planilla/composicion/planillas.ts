@@ -1,4 +1,6 @@
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
+import { ConsultasDeDescuentosDrizzle } from '../infraestructura/persistencia/consultas-de-descuentos.drizzle.js';
+import { RepositorioDeDescuentosDrizzle } from '../infraestructura/persistencia/repositorio-de-descuentos.drizzle.js';
 import { dependenciasCompartidas } from '../../core/compartido/infraestructura/dependencias-compartidas.js';
 import { PeriodosContablesEnMediador } from '../../core/compartido/infraestructura/periodos-contables-en-mediador.js';
 import { ArmadorDeEntradas } from '../aplicacion/armador-de-entradas.js';
@@ -35,6 +37,7 @@ import { ConsultasDeNovedadesDrizzle } from '../infraestructura/persistencia/con
 import { ConsultasDePlanillasDrizzle } from '../infraestructura/persistencia/consultas-de-planillas.drizzle.js';
 import { ConsultasDeRecibosDrizzle } from '../infraestructura/persistencia/consultas-de-recibos.drizzle.js';
 import { LectorDeAcumuladosDrizzle } from '../infraestructura/persistencia/lector-de-acumulados.drizzle.js';
+import { LectorDeDescuentosDeCalculoDrizzle } from '../infraestructura/persistencia/lector-de-descuentos-de-calculo.drizzle.js';
 import { LectorDeConceptosDeCalculoDrizzle } from '../infraestructura/persistencia/lector-de-conceptos-de-calculo.drizzle.js';
 import { LectorDeHistorialDeFiniquitoDrizzle } from '../infraestructura/persistencia/lector-de-historial-de-finiquito.drizzle.js';
 import { LectorDeRelacionesPorLiquidarDrizzle } from '../infraestructura/persistencia/lector-de-relaciones-por-liquidar.drizzle.js';
@@ -87,6 +90,7 @@ function calculadorDeLaPlanilla(
     calendario: calendarioLaboralDePlanilla,
     fiestas: new LectorDeFiestasDrizzle(),
     acumulados: new LectorDeAcumuladosDrizzle(),
+    descuentos: new LectorDeDescuentosDeCalculoDrizzle(),
     datosPatronales: new RepositorioDeDatosPatronalesDrizzle(),
   });
   const conceptos = new LectorDeConceptosDeCalculoDrizzle();
@@ -115,6 +119,15 @@ function dependenciasDeCalculo(planillas: RepositorioDePlanillasDrizzle): Depend
     eventos: compartidas.publicadorDeEventos,
     provisiones: new RepositorioDeProvisionesDrizzle(),
     politicasContables: new PoliticasContablesEnConfiguracion(new VigenciasDeProvisionesDrizzle()),
+    ...cierreDeDescuentos(),
+  };
+}
+
+/** Terminar y reabrir los descuentos que la planilla cubre, con el rastro de cada uno. */
+function cierreDeDescuentos() {
+  return {
+    descuentos: new RepositorioDeDescuentosDrizzle(),
+    consultasDeDescuentos: new ConsultasDeDescuentosDrizzle(),
   };
 }
 

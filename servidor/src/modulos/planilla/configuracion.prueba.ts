@@ -7,6 +7,12 @@ const definicion = (clave: string) => {
   return encontrada;
 };
 
+const SOLO_INSTALACION = new Set([
+  'planilla.antiguedad.dias_de_hueco_minimo',
+  'planilla.embargos.bases_permitidas',
+  'planilla.embargos.combinaciones_permitidas',
+]);
+
 describe('configuración de Planilla', () => {
   it('declara los ajustes del motor de cálculo, solo con niveles empresa e instalación', () => {
     const claves = configuracionDePlanilla.map(({ clave }) => clave);
@@ -37,12 +43,13 @@ describe('configuración de Planilla', () => {
         'planilla.contabilidad.liberacion_en_produccion',
         'planilla.contabilidad.sobrante_de_provision',
         'planilla.contabilidad.separar_no_deducibles',
+        'planilla.embargos.base',
+        'planilla.embargos.combinacion',
       ]),
     );
     for (const { clave, niveles } of configuracionDePlanilla) {
-      // El tope de la instalación para el hueco de la antigüedad no se baja en la empresa (§23.7.6).
-      const soloInstalacion = ['planilla.antiguedad.dias_de_hueco_minimo'];
-      const esperados = soloInstalacion.includes(clave) ? ['instalacion'] : ['empresa', 'instalacion'];
+      // Los topes de la instalación (hueco de la antigüedad, bases y combinaciones de embargo permitidas) no se bajan en la empresa (§23.7).
+      const esperados = SOLO_INSTALACION.has(clave) ? ['instalacion'] : ['empresa', 'instalacion'];
       expect(niveles, clave).toEqual(esperados);
     }
   });
@@ -134,5 +141,18 @@ describe('configuración de Planilla', () => {
     ]);
     expect(registrar.alCambiar).toEqual(expect.any(Function));
     expect(registrar.descripcion).toContain('mes siguiente');
+  });
+
+  it('los embargos y los anticipos parten de lo acordado en §31.3', () => {
+    const por = (clave: string) => configuracionDePlanilla.find((c) => c.clave === clave);
+
+    // L-3 (P-29): `excluyentes` se conserva en el código, pero la instalación solo permite `adicional`.
+    expect(por('planilla.embargos.combinacion')?.predeterminado).toBe('adicional');
+    expect(por('planilla.embargos.combinaciones_permitidas')?.predeterminado).toEqual(['adicional']);
+    expect(por('planilla.embargos.rotulo_en_boleta')).toMatchObject({ predeterminado: 'generico', auditada: true });
+    expect(por('planilla.anticipos.separacion_de_funciones')).toMatchObject({
+      predeterminado: 'avisar',
+      auditada: true,
+    });
   });
 });

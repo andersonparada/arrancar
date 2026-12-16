@@ -14,6 +14,8 @@ export interface Afectaciones {
   afectaVacaciones: boolean;
   /** Cuenta para el salario mínimo (la especie, solo hasta el 30 % y con actividad agrícola, lo decide el motor). */
   cuentaParaMinimo: boolean;
+  /** Entra en la base sobre la que se calculan los embargos (CT arts. 96 y 97; PE-3). */
+  afectaBaseEmbargable: boolean;
 }
 
 /** Las provisiones que un ingreso puede pagar. */
@@ -41,6 +43,7 @@ const SIN_AFECTACIONES: Afectaciones = {
   afectaAguinaldoBono14: false,
   afectaVacaciones: false,
   cuentaParaMinimo: false,
+  afectaBaseEmbargable: false,
 };
 
 const afecta = (cambios: Partial<Afectaciones>): Afectaciones => ({ ...SIN_AFECTACIONES, ...cambios });
@@ -53,6 +56,9 @@ const SALARIO = {
   afectaAguinaldoBono14: true,
   afectaVacaciones: true,
 };
+
+/** Lo que suma un ingreso salarial a la base de los embargos (salario, comisiones, vacaciones y bonificación voluntaria). */
+const EMBARGABLE = { afectaBaseEmbargable: true } as const;
 
 const ingreso = (nombre: string, afectaciones: Afectaciones): DefinicionDeNaturaleza => ({
   tipo: 'ingreso',
@@ -84,20 +90,20 @@ const provision = (nombre: string): DefinicionDeNaturaleza => ({
  */
 export const NATURALEZAS = {
   salario_ordinario: ingreso('Salario ordinario (sueldo, jornal, destajo, séptimo día y asuetos)', {
-    ...afecta(SALARIO),
+    ...afecta({ ...SALARIO, ...EMBARGABLE }),
     cuentaParaMinimo: true,
   }),
   salario_extraordinario: ingreso(
     'Salario extraordinario (horas extra)',
-    afecta({ ...SALARIO, afectaAguinaldoBono14: false }),
+    afecta({ ...SALARIO, ...EMBARGABLE, afectaAguinaldoBono14: false }),
   ),
-  comision: ingreso('Comisión', afecta(SALARIO)),
+  comision: ingreso('Comisión', afecta({ ...SALARIO, ...EMBARGABLE })),
   especie_alimentos_campo: {
     ...ingreso('Alimentos al trabajador del campo (en especie)', { ...afecta(SALARIO), cuentaParaMinimo: true }),
     enEspecie: true,
   },
   ventaja_economica: { ...ingreso('Ventaja económica (vivienda, ración u otra)', afecta(SALARIO)), enEspecie: true },
-  bonificacion_voluntaria: ingreso('Bonificación voluntaria', afecta(SALARIO)),
+  bonificacion_voluntaria: ingreso('Bonificación voluntaria', afecta({ ...SALARIO, ...EMBARGABLE })),
   bonificacion_incentivo: {
     ...ingreso('Bonificación incentivo de ley', afecta({ afectaIsr: true })),
     soloDeSistema: true,
@@ -107,11 +113,11 @@ export const NATURALEZAS = {
     afecta({ afectaIsr: true }),
   ),
   vacaciones_gozadas: {
-    ...ingreso('Vacaciones gozadas', afecta({ ...SALARIO, afectaVacaciones: false })),
+    ...ingreso('Vacaciones gozadas', afecta({ ...SALARIO, ...EMBARGABLE, afectaVacaciones: false })),
     cancelaProvision: 'provision_vacaciones',
   },
   vacaciones_compensadas: {
-    ...ingreso('Vacaciones compensadas (al terminar la relación)', afecta({ afectaIsr: true })),
+    ...ingreso('Vacaciones compensadas (al terminar la relación)', afecta({ afectaIsr: true, ...EMBARGABLE })),
     cancelaProvision: 'provision_vacaciones',
   },
   aguinaldo: {
@@ -154,3 +160,12 @@ export function definicionDeNaturaleza(naturaleza: string): DefinicionDeNaturale
 
 export const AFECTACIONES_DE_SEGURIDAD_SOCIAL_QUITADA =
   'Según el Reglamento del IGSS (Acuerdo 1421, art. 4), es salario todo pago al trabajador sea cual fuere su nombre. Excluirlo puede generar cuotas atrasadas con recargos.';
+
+const NATURALEZAS_DE_EMBARGO: readonly string[] = ['embargo_alimentos', 'embargo_judicial'];
+
+/** Si la naturaleza es de un embargo (de alimentos o común). */
+export const esNaturalezaDeEmbargo = (naturaleza: string): boolean => NATURALEZAS_DE_EMBARGO.includes(naturaleza);
+
+/** La naturaleza que se informa afuera sin permiso de ver embargos: el de alimentos sale como judicial (CT art. 102). */
+export const naturalezaSinDetalleDeEmbargo = (naturaleza: Naturaleza): Naturaleza =>
+  esNaturalezaDeEmbargo(naturaleza) ? 'embargo_judicial' : naturaleza;

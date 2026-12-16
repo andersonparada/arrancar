@@ -1,6 +1,6 @@
 {
-  "id": "a366f1e0-cf69-4378-9a79-f387f65cb251",
-  "prevId": "17a41c55-8f28-4589-ba31-a5c8410ba54e",
+  "id": "5a3abab8-4e91-4c79-88eb-5dcee97fad90",
+  "prevId": "8b04ae89-a910-46ea-a4c0-b627dd1897a7",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -1589,6 +1589,13 @@
           "primaryKey": false,
           "notNull": true
         },
+        "afecta_base_embargable": {
+          "name": "afecta_base_embargable",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
         "afectaciones_ajustadas": {
           "name": "afectaciones_ajustadas",
           "type": "boolean",
@@ -3035,6 +3042,526 @@
       },
       "isRLSEnabled": false
     },
+    "planilla.descuentos_programados": {
+      "name": "descuentos_programados",
+      "schema": "planilla",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "empresa_id": {
+          "name": "empresa_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "cuenta_id": {
+          "name": "cuenta_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "nullif(current_setting('app.cuenta_id', true), '')::uuid"
+        },
+        "trabajador_id": {
+          "name": "trabajador_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "localidad_id": {
+          "name": "localidad_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "grupo_de_pago_id": {
+          "name": "grupo_de_pago_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "concepto_id": {
+          "name": "concepto_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "clase": {
+          "name": "clase",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "forma": {
+          "name": "forma",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "cuota": {
+          "name": "cuota",
+          "type": "numeric(14, 2)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "porcentaje": {
+          "name": "porcentaje",
+          "type": "numeric(7, 4)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "monto_total": {
+          "name": "monto_total",
+          "type": "numeric(14, 2)",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "fecha_de_inicio": {
+          "name": "fecha_de_inicio",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "juzgado": {
+          "name": "juzgado",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "expediente": {
+          "name": "expediente",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "fecha_de_notificacion": {
+          "name": "fecha_de_notificacion",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "beneficiario_tercero_id": {
+          "name": "beneficiario_tercero_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "autorizacion_escrita": {
+          "name": "autorizacion_escrita",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "alcanza_aguinaldo_y_bono14": {
+          "name": "alcanza_aguinaldo_y_bono14",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "incluye_bonificacion": {
+          "name": "incluye_bonificacion",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
+        "alimentos_atrasados_desde": {
+          "name": "alimentos_atrasados_desde",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "estado": {
+          "name": "estado",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'vigente'"
+        },
+        "motivo": {
+          "name": "motivo",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "cubierto_en_planilla_id": {
+          "name": "cubierto_en_planilla_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "forma_de_pago": {
+          "name": "forma_de_pago",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "movimiento_id": {
+          "name": "movimiento_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "pagador": {
+          "name": "pagador",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "pagado_por": {
+          "name": "pagado_por",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "fecha_de_pago": {
+          "name": "fecha_de_pago",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "creado_en": {
+          "name": "creado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "actualizado_en": {
+          "name": "actualizado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "creado_por": {
+          "name": "creado_por",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
+        },
+        "actualizado_por": {
+          "name": "actualizado_por",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
+        }
+      },
+      "indexes": {
+        "descuentos_trabajador_idx": {
+          "name": "descuentos_trabajador_idx",
+          "columns": [
+            {
+              "expression": "trabajador_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "clase",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "fecha_de_notificacion",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "with": {},
+          "method": "btree",
+          "concurrently": false
+        },
+        "descuentos_estado_idx": {
+          "name": "descuentos_estado_idx",
+          "columns": [
+            {
+              "expression": "empresa_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "estado",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "with": {},
+          "method": "btree",
+          "concurrently": false
+        },
+        "descuentos_movimiento_unico": {
+          "name": "descuentos_movimiento_unico",
+          "columns": [
+            {
+              "expression": "movimiento_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "with": {},
+          "method": "btree",
+          "where": "\"planilla\".\"descuentos_programados\".\"movimiento_id\" is not null",
+          "concurrently": false
+        }
+      },
+      "foreignKeys": {
+        "descuentos_programados_empresa_id_empresas_id_fk": {
+          "name": "descuentos_programados_empresa_id_empresas_id_fk",
+          "tableFrom": "descuentos_programados",
+          "columnsFrom": [
+            "empresa_id"
+          ],
+          "tableTo": "empresas",
+          "schemaTo": "core",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        },
+        "descuentos_programados_cuenta_id_cuentas_id_fk": {
+          "name": "descuentos_programados_cuenta_id_cuentas_id_fk",
+          "tableFrom": "descuentos_programados",
+          "columnsFrom": [
+            "cuenta_id"
+          ],
+          "tableTo": "cuentas",
+          "schemaTo": "core",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        },
+        "descuentos_trabajador_fk": {
+          "name": "descuentos_trabajador_fk",
+          "tableFrom": "descuentos_programados",
+          "columnsFrom": [
+            "trabajador_id",
+            "empresa_id"
+          ],
+          "tableTo": "trabajadores",
+          "schemaTo": "planilla",
+          "columnsTo": [
+            "id",
+            "empresa_id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "descuentos_localidad_fk": {
+          "name": "descuentos_localidad_fk",
+          "tableFrom": "descuentos_programados",
+          "columnsFrom": [
+            "localidad_id",
+            "empresa_id"
+          ],
+          "tableTo": "localidades",
+          "schemaTo": "empresas",
+          "columnsTo": [
+            "id",
+            "empresa_id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "descuentos_grupo_fk": {
+          "name": "descuentos_grupo_fk",
+          "tableFrom": "descuentos_programados",
+          "columnsFrom": [
+            "grupo_de_pago_id",
+            "empresa_id"
+          ],
+          "tableTo": "grupos_de_pago",
+          "schemaTo": "planilla",
+          "columnsTo": [
+            "id",
+            "empresa_id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "descuentos_concepto_fk": {
+          "name": "descuentos_concepto_fk",
+          "tableFrom": "descuentos_programados",
+          "columnsFrom": [
+            "concepto_id",
+            "empresa_id"
+          ],
+          "tableTo": "conceptos",
+          "schemaTo": "planilla",
+          "columnsTo": [
+            "id",
+            "empresa_id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "descuentos_beneficiario_fk": {
+          "name": "descuentos_beneficiario_fk",
+          "tableFrom": "descuentos_programados",
+          "columnsFrom": [
+            "beneficiario_tercero_id",
+            "cuenta_id"
+          ],
+          "tableTo": "terceros",
+          "schemaTo": "terceros",
+          "columnsTo": [
+            "id",
+            "cuenta_id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "descuentos_movimiento_fk": {
+          "name": "descuentos_movimiento_fk",
+          "tableFrom": "descuentos_programados",
+          "columnsFrom": [
+            "movimiento_id",
+            "empresa_id"
+          ],
+          "tableTo": "movimientos",
+          "schemaTo": "bancos",
+          "columnsTo": [
+            "id",
+            "empresa_id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "descuentos_cubierto_en_fk": {
+          "name": "descuentos_cubierto_en_fk",
+          "tableFrom": "descuentos_programados",
+          "columnsFrom": [
+            "cubierto_en_planilla_id",
+            "empresa_id"
+          ],
+          "tableTo": "planillas",
+          "schemaTo": "planilla",
+          "columnsTo": [
+            "id",
+            "empresa_id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "descuentos_id_empresa_unico": {
+          "name": "descuentos_id_empresa_unico",
+          "columns": [
+            "id",
+            "empresa_id"
+          ],
+          "nullsNotDistinct": false
+        }
+      },
+      "policies": {
+        "aislamiento_por_empresa": {
+          "name": "aislamiento_por_empresa",
+          "as": "PERMISSIVE",
+          "for": "ALL",
+          "to": [
+            "arrancar_app"
+          ],
+          "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
+          "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
+        },
+        "alcance_empresas_localidades": {
+          "name": "alcance_empresas_localidades",
+          "as": "RESTRICTIVE",
+          "for": "ALL",
+          "to": [
+            "arrancar_app"
+          ],
+          "using": "'empresas.localidades' = any (string_to_array((select current_setting('app.alcance_total', true)), ','))\n    or localidad_id in (\n      select a.localidad_id from empresas.accesos_a_localidades a\n      where a.empresa_id = (select nullif(current_setting('app.empresa_id', true), '')::uuid)\n        and a.usuario_id = (select nullif(current_setting('app.usuario_id', true), '')::uuid)\n    )",
+          "withCheck": "'empresas.localidades' = any (string_to_array((select current_setting('app.alcance_total', true)), ','))\n    or localidad_id in (\n      select a.localidad_id from empresas.accesos_a_localidades a\n      where a.empresa_id = (select nullif(current_setting('app.empresa_id', true), '')::uuid)\n        and a.usuario_id = (select nullif(current_setting('app.usuario_id', true), '')::uuid)\n    )"
+        },
+        "alcance_planilla_grupos_de_pago": {
+          "name": "alcance_planilla_grupos_de_pago",
+          "as": "RESTRICTIVE",
+          "for": "ALL",
+          "to": [
+            "arrancar_app"
+          ],
+          "using": "'planilla.grupos-de-pago' = any (string_to_array((select current_setting('app.alcance_total', true)), ','))\n    or grupo_de_pago_id in (\n      select a.grupo_de_pago_id from planilla.accesos_a_grupos_de_pago a\n      where a.empresa_id = (select nullif(current_setting('app.empresa_id', true), '')::uuid)\n        and a.usuario_id = (select nullif(current_setting('app.usuario_id', true), '')::uuid)\n    )",
+          "withCheck": "'planilla.grupos-de-pago' = any (string_to_array((select current_setting('app.alcance_total', true)), ','))\n    or grupo_de_pago_id in (\n      select a.grupo_de_pago_id from planilla.accesos_a_grupos_de_pago a\n      where a.empresa_id = (select nullif(current_setting('app.empresa_id', true), '')::uuid)\n        and a.usuario_id = (select nullif(current_setting('app.usuario_id', true), '')::uuid)\n    )"
+        }
+      },
+      "checkConstraints": {
+        "descuentos_clase_valida": {
+          "name": "descuentos_clase_valida",
+          "value": "\"planilla\".\"descuentos_programados\".\"clase\" in ('embargo_alimentos', 'embargo_comun', 'anticipo', 'deuda_con_el_patrono', 'prestamo_de_tercero', 'cuota_sindical', 'otro_voluntario')"
+        },
+        "descuentos_forma_valida": {
+          "name": "descuentos_forma_valida",
+          "value": "\"planilla\".\"descuentos_programados\".\"forma\" in ('cuota', 'porcentaje', 'monto_mensual')"
+        },
+        "descuentos_forma_con_su_cuota": {
+          "name": "descuentos_forma_con_su_cuota",
+          "value": "(\"planilla\".\"descuentos_programados\".\"forma\" = 'porcentaje' and \"planilla\".\"descuentos_programados\".\"porcentaje\" > 0 and \"planilla\".\"descuentos_programados\".\"porcentaje\" <= 100 and \"planilla\".\"descuentos_programados\".\"cuota\" is null)\n        or (\"planilla\".\"descuentos_programados\".\"forma\" in ('cuota', 'monto_mensual') and \"planilla\".\"descuentos_programados\".\"cuota\" > 0 and \"planilla\".\"descuentos_programados\".\"porcentaje\" is null)"
+        },
+        "descuentos_monto_total_positivo": {
+          "name": "descuentos_monto_total_positivo",
+          "value": "\"planilla\".\"descuentos_programados\".\"monto_total\" is null or \"planilla\".\"descuentos_programados\".\"monto_total\" > 0"
+        },
+        "descuentos_condonable_con_total": {
+          "name": "descuentos_condonable_con_total",
+          "value": "\"planilla\".\"descuentos_programados\".\"clase\" not in ('anticipo', 'deuda_con_el_patrono') or \"planilla\".\"descuentos_programados\".\"monto_total\" is not null"
+        },
+        "descuentos_embargo_con_su_orden": {
+          "name": "descuentos_embargo_con_su_orden",
+          "value": "(\"planilla\".\"descuentos_programados\".\"clase\" in ('embargo_alimentos', 'embargo_comun')\n          and char_length(trim(\"planilla\".\"descuentos_programados\".\"juzgado\")) between 1 and 120\n          and char_length(trim(\"planilla\".\"descuentos_programados\".\"expediente\")) between 1 and 60\n          and \"planilla\".\"descuentos_programados\".\"fecha_de_notificacion\" is not null)\n        or (\"planilla\".\"descuentos_programados\".\"clase\" not in ('embargo_alimentos', 'embargo_comun')\n          and \"planilla\".\"descuentos_programados\".\"juzgado\" is null and \"planilla\".\"descuentos_programados\".\"expediente\" is null and \"planilla\".\"descuentos_programados\".\"fecha_de_notificacion\" is null\n          and not \"planilla\".\"descuentos_programados\".\"alcanza_aguinaldo_y_bono14\" and not \"planilla\".\"descuentos_programados\".\"incluye_bonificacion\")"
+        },
+        "descuentos_alimentos_atrasados_solo_de_alimentos": {
+          "name": "descuentos_alimentos_atrasados_solo_de_alimentos",
+          "value": "\"planilla\".\"descuentos_programados\".\"alimentos_atrasados_desde\" is null or \"planilla\".\"descuentos_programados\".\"clase\" = 'embargo_alimentos'"
+        },
+        "descuentos_voluntario_con_autorizacion": {
+          "name": "descuentos_voluntario_con_autorizacion",
+          "value": "\"planilla\".\"descuentos_programados\".\"clase\" not in ('prestamo_de_tercero', 'cuota_sindical', 'otro_voluntario') or \"planilla\".\"descuentos_programados\".\"autorizacion_escrita\""
+        },
+        "descuentos_estado_valido": {
+          "name": "descuentos_estado_valido",
+          "value": "\"planilla\".\"descuentos_programados\".\"estado\" in ('vigente', 'por_pagar', 'terminado', 'anulado')"
+        },
+        "descuentos_anulado_con_motivo": {
+          "name": "descuentos_anulado_con_motivo",
+          "value": "\"planilla\".\"descuentos_programados\".\"estado\" in ('vigente', 'por_pagar') or \"planilla\".\"descuentos_programados\".\"cubierto_en_planilla_id\" is not null or char_length(trim(\"planilla\".\"descuentos_programados\".\"motivo\")) between 5 and 300"
+        },
+        "descuentos_por_pagar_sin_pago": {
+          "name": "descuentos_por_pagar_sin_pago",
+          "value": "\"planilla\".\"descuentos_programados\".\"estado\" <> 'por_pagar' or (\"planilla\".\"descuentos_programados\".\"clase\" = 'anticipo' and \"planilla\".\"descuentos_programados\".\"forma_de_pago\" is null)"
+        },
+        "descuentos_cubierto_solo_terminado": {
+          "name": "descuentos_cubierto_solo_terminado",
+          "value": "\"planilla\".\"descuentos_programados\".\"cubierto_en_planilla_id\" is null or \"planilla\".\"descuentos_programados\".\"estado\" = 'terminado'"
+        },
+        "descuentos_pago_de_anticipo": {
+          "name": "descuentos_pago_de_anticipo",
+          "value": "(\"planilla\".\"descuentos_programados\".\"forma_de_pago\" is null and \"planilla\".\"descuentos_programados\".\"movimiento_id\" is null and \"planilla\".\"descuentos_programados\".\"pagador\" is null and \"planilla\".\"descuentos_programados\".\"fecha_de_pago\" is null\n          and \"planilla\".\"descuentos_programados\".\"pagado_por\" is null)\n        or (\"planilla\".\"descuentos_programados\".\"clase\" = 'anticipo' and \"planilla\".\"descuentos_programados\".\"fecha_de_pago\" is not null\n          and ((\"planilla\".\"descuentos_programados\".\"forma_de_pago\" in ('transferencia', 'cheque') and \"planilla\".\"descuentos_programados\".\"movimiento_id\" is not null and \"planilla\".\"descuentos_programados\".\"pagador\" is null)\n            or (\"planilla\".\"descuentos_programados\".\"forma_de_pago\" = 'efectivo_sin_banco' and \"planilla\".\"descuentos_programados\".\"movimiento_id\" is null and char_length(trim(\"planilla\".\"descuentos_programados\".\"pagador\")) between 3 and 150)))"
+        }
+      },
+      "isRLSEnabled": false
+    },
     "planilla.escala_de_suspension_sin_igss": {
       "name": "escala_de_suspension_sin_igss",
       "schema": "planilla",
@@ -3900,6 +4427,13 @@
           "primaryKey": false,
           "notNull": true
         },
+        "afecta_base_embargable": {
+          "name": "afecta_base_embargable",
+          "type": "boolean",
+          "primaryKey": false,
+          "notNull": true,
+          "default": false
+        },
         "cantidad": {
           "name": "cantidad",
           "type": "numeric(10, 2)",
@@ -4163,6 +4697,22 @@
             "empresa_id"
           ],
           "tableTo": "novedades",
+          "schemaTo": "planilla",
+          "columnsTo": [
+            "id",
+            "empresa_id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "no action"
+        },
+        "lineas_de_recibo_descuento_fk": {
+          "name": "lineas_de_recibo_descuento_fk",
+          "tableFrom": "lineas_de_recibo",
+          "columnsFrom": [
+            "descuento_programado_id",
+            "empresa_id"
+          ],
+          "tableTo": "descuentos_programados",
           "schemaTo": "planilla",
           "columnsTo": [
             "id",

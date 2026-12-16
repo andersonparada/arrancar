@@ -306,43 +306,57 @@
     {
       "idx": 43,
       "version": "7",
-      "when": 1797399010142,
-      "tag": "0043_especie_fuera_del_neto",
+      "when": 1797413837910,
+      "tag": "0043_descuentos_programados",
       "breakpoints": true
     },
     {
       "idx": 44,
       "version": "7",
-      "when": 1797399446272,
-      "tag": "0044_movimientos_de_provision",
+      "when": 1797413848025,
+      "tag": "0044_proteccion_de_descuentos",
       "breakpoints": true
     },
     {
       "idx": 45,
       "version": "7",
-      "when": 1797399448327,
-      "tag": "0045_funcion_de_saldos_de_provision",
+      "when": 1797413849131,
+      "tag": "0045_ubicacion_y_movimiento_de_descuentos",
       "breakpoints": true
     },
     {
       "idx": 46,
       "version": "7",
-      "when": 1797404611205,
-      "tag": "0046_vigencias_de_provisiones_y_tercero_del_custodio",
+      "when": 1797413850245,
+      "tag": "0046_saldo_con_planillas_calculadas",
       "breakpoints": true
     },
     {
       "idx": 47,
       "version": "7",
-      "when": 1797404613053,
-      "tag": "0047_funcion_de_saldos_de_provision_por_cadena_y_periodo",
+      "when": 1797428554510,
+      "tag": "0047_provisiones_y_especie_fuera_del_neto",
       "breakpoints": true
     },
     {
       "idx": 48,
       "version": "7",
-      "when": 1797412142815,
-      "tag": "0048_funcion_de_saldos_con_saldo_inicial_del_periodo",
+      "when": 1797428564430,
+      "tag": "0048_funcion_de_saldos_de_provision",
+      "breakpoints": true
+    },
+    {
+      "idx": 49,
+      "version": "7",
+      "when": 1797428566197,
+      "tag": "0049_funcion_de_saldos_de_provision_por_cadena_y_periodo",
+      "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1797428567932,
+      "tag": "0050_funcion_de_saldos_con_saldo_inicial_del_periodo",
       "breakpoints": true
     }
   ]

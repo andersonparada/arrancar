@@ -2,6 +2,7 @@ import type { SeptimoYaPagado } from '../../dominio/calculo/ya-pagado.js';
 import type {
   ConceptoDeCalculo,
   ConfiguracionDeCalculo,
+  DescuentoDeCalculo,
   NovedadDeCalculo,
   TramoDeCalculo,
   TrabajadorDeCalculo,
@@ -78,6 +79,11 @@ export interface LectorDeAcumulados {
     planilla: PlanillaParaLeer,
     filtro: { trabajadorIds: string[]; diasDeLaMismaSuspension: number },
   ): Promise<Map<string, AcumuladosDeLaPersona>>;
+}
+
+/** Los descuentos programados vigentes de cada persona, con lo que las otras planillas ya descontaron (§3.10). */
+export interface LectorDeDescuentosDeCalculo {
+  de(planilla: PlanillaParaLeer, trabajadorIds: string[]): Promise<Map<string, DescuentoDeCalculo[]>>;
 }
 
 /** Una fiesta local activa que paga la planilla como asueto, con su localidad. */

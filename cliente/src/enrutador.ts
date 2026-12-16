@@ -46,16 +46,22 @@ export const enrutador = createRouter({
   ],
 });
 
+const clavesDeModulos = new Set(modulosCliente.map((m) => m.clave));
+
 enrutador.beforeEach(async (destino) => {
   const sesion = usarSesion();
   if (!sesion.cargada) await sesion.cargar();
   if (destino.name === 'iniciar-sesion' && !sesion.autenticado) quitarBloqueo(almacenDeBloqueo());
-  const acceso = resolverAcceso(destino, sesion);
+  const acceso = resolverAcceso(destino, sesion, clavesDeModulos);
   if (acceso !== true) return acceso;
   const desvio = desvioPorBloqueo(almacenDeBloqueo(), sesion.usuario?.id, {
     destino: destino.name,
     mostradorAccesible:
-      resolverAcceso({ ...enrutador.resolve({ name: RUTA_DEL_MOSTRADOR }), name: RUTA_DEL_MOSTRADOR }, sesion) === true,
+      resolverAcceso(
+        { ...enrutador.resolve({ name: RUTA_DEL_MOSTRADOR }), name: RUTA_DEL_MOSTRADOR },
+        sesion,
+        clavesDeModulos,
+      ) === true,
   });
   return desvio ? { name: desvio } : acceso;
 });

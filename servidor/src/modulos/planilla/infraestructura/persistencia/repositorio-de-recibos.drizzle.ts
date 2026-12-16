@@ -79,7 +79,7 @@ export class RepositorioDeRecibosDrizzle implements RepositorioDeRecibos {
       const filas = ajuste.lineas.slice(i, i + LINEAS_POR_CONSULTA).map((linea) => filaDeLinea(linea, recibo));
       await transaccion.insert(lineasDeRecibo).values(filas);
     }
-    const avisos = avisosDespuesDelAjuste(recibo.avisos, ajuste.bajoElMinimo);
+    const avisos = avisosDespuesDelAjuste(recibo.avisos, ajuste);
     await transaccion
       .update(recibos)
       .set({ ...totalesDelRecibo(ajuste), avisos })

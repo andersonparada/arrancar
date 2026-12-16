@@ -26,3 +26,12 @@ export class ConceptoSinCalcular extends ReglaDeNegocioInfringida {
     super(`El concepto ${codigoDelConcepto} se usa en un cálculo pero no está en la condición ni en el catálogo.`);
   }
 }
+
+/** Un descuento programado nombra un concepto que ya no está en el catálogo de la empresa. */
+export class ConceptoDelDescuentoFaltante extends ReglaDeNegocioInfringida {
+  readonly codigo = 'concepto_del_descuento_faltante';
+
+  constructor() {
+    super('Un descuento programado usa un concepto que ya no existe: revise los descuentos de la persona.');
+  }
+}

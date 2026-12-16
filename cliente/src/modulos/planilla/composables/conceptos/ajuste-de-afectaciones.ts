@@ -24,6 +24,11 @@ export const AFECTACIONES: { clave: keyof Afectaciones; etiqueta: string; descri
     etiqueta: 'Cuenta para el salario mínimo',
     descripcion: 'Cuenta al comprobar que se paga al menos el mínimo.',
   },
+  {
+    clave: 'afectaBaseEmbargable',
+    etiqueta: 'Cuenta para los embargos',
+    descripcion: 'Entra en la base sobre la que se calcula un embargo.',
+  },
 ];
 
 /** La ventana de ajuste abierta con lo que el concepto afecta hoy y el motivo vacío. */
@@ -45,6 +50,7 @@ export function afectacionesDe(concepto: Afectaciones): Afectaciones {
     afectaAguinaldoBono14: concepto.afectaAguinaldoBono14,
     afectaVacaciones: concepto.afectaVacaciones,
     cuentaParaMinimo: concepto.cuentaParaMinimo,
+    afectaBaseEmbargable: concepto.afectaBaseEmbargable,
   };
 }
 
@@ -57,6 +63,7 @@ export const ajusteCerrado = (): EdicionDeAjuste => ({
     afectaAguinaldoBono14: false,
     afectaVacaciones: false,
     cuentaParaMinimo: false,
+    afectaBaseEmbargable: false,
   },
   motivo: '',
 });

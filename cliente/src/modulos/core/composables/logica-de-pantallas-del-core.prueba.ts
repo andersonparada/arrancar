@@ -2,7 +2,13 @@ import { describe, expect, it } from 'vitest';
 import type { VariableConfiguracion } from '../servicios/configuracion.api';
 import type { EstadoModulo } from '../servicios/plataforma.api';
 import type { Rol } from '../servicios/roles.api';
-import { borradoresDe, nivelesEditables, valorParaGuardar } from './configuracion/valores-de-configuracion';
+import {
+  borradoresDe,
+  llaveDelMotivo,
+  motivoParaEnviar,
+  nivelesEditables,
+  valorParaGuardar,
+} from './configuracion/valores-de-configuracion';
 import { altaVacia, datosDelAlta, modulosContratables, requisitosDe } from './plataforma/alta-de-cuenta';
 import { datosDelRol, edicionDe, resumenDePermisos } from './roles/edicion-de-rol';
 
@@ -42,6 +48,7 @@ describe('configuración', () => {
     valores: { cuenta: 3 },
     efectivo: 3,
     origen: 'cuenta',
+    auditada: false,
   };
 
   it('solo cuenta y empresa se editan desde la pantalla', () => {
@@ -57,6 +64,29 @@ describe('configuración', () => {
 
   it('una variable numérica se guarda como número aunque el campo dé texto', () => {
     expect(valorParaGuardar(decimales, '4')).toBe(4);
+  });
+});
+
+describe('motivo de las variables auditadas', () => {
+  const base: VariableConfiguracion = {
+    clave: 'cultivos.jornal.tarifa',
+    descripcion: 'Tarifa',
+    niveles: ['cuenta'],
+    predeterminado: 0,
+    valores: {},
+    efectivo: 0,
+    origen: 'predeterminado',
+    auditada: true,
+  };
+
+  it('envía el motivo recortado solo si la variable es auditada', () => {
+    const borradores = { [llaveDelMotivo(base)]: '  Nueva tarifa  ' };
+    expect(motivoParaEnviar(base, borradores)).toBe('Nueva tarifa');
+    expect(motivoParaEnviar({ ...base, auditada: false }, borradores)).toBeUndefined();
+  });
+
+  it('sin motivo escrito no manda nada y el servidor lo exige', () => {
+    expect(motivoParaEnviar(base, {})).toBeUndefined();
   });
 });
 

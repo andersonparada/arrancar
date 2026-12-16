@@ -58,6 +58,9 @@ export interface ResultadoDeBaja {
 
 export interface FiltroDeBajas {
   localidadId?: string;
+  animalId?: string;
+  /** Máximo de filas; sin él, 500 (los reportes piden más). */
+  limite?: number;
   tipo?: TipoDeBaja;
   estado?: EstadoDeRegistro;
   desde?: string;

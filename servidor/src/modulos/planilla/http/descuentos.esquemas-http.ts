@@ -1,0 +1,89 @@
+import { z } from 'zod';
+import {
+  decimalOpcional,
+  fechaObligatoria,
+  fechaOpcional,
+  idObligatorio,
+  idOpcional,
+  opcionObligatoria,
+  textoObligatorio,
+  textoOpcional,
+} from '../../core/compartido/http/esquemas-comunes.js';
+import {
+  CLASES_DE_DESCUENTO,
+  ESTADOS_DE_DESCUENTO,
+  FORMAS_DE_DESCUENTO,
+  FORMAS_DE_PAGO_DE_ANTICIPO,
+} from '../dominio/datos-de-descuento.js';
+
+/** Forma de un descuento programado; las reglas (cuota, embargo, autorización) las revisa el dominio. */
+export const esquemaDescuento = z.object({
+  trabajadorId: idObligatorio(),
+  conceptoId: idOpcional(),
+  clase: opcionObligatoria(CLASES_DE_DESCUENTO),
+  forma: opcionObligatoria(FORMAS_DE_DESCUENTO),
+  cuota: decimalOpcional(2),
+  porcentaje: decimalOpcional(4),
+  montoTotal: decimalOpcional(2),
+  fechaDeInicio: fechaObligatoria(),
+  juzgado: textoOpcional(120),
+  expediente: textoOpcional(60),
+  fechaDeNotificacion: fechaOpcional(),
+  beneficiarioTerceroId: idOpcional(),
+  autorizacionEscrita: z.boolean().default(false),
+  alcanzaAguinaldoYBono14: z.boolean().default(false),
+  incluyeBonificacion: z.boolean().default(false),
+  alimentosAtrasadosDesde: fechaOpcional(),
+});
+
+/** Editar lleva además el motivo, obligatorio cuando baja el monto total (es condonar); lo revisa el dominio. */
+export const esquemaEdicionDeDescuento = esquemaDescuento.extend({ motivo: textoOpcional(300) });
+
+/** Lo que trae una fila del Excel: el concepto es el de sistema de la clase y el beneficiario se escribe en la pantalla. */
+export const esquemaDescuentoEnExcel = esquemaDescuento.omit({ conceptoId: true, beneficiarioTerceroId: true });
+
+/** Cómo sale el dinero de un anticipo: Bancos pone el resto. */
+const camposDelPago = {
+  fecha: fechaOpcional(),
+  forma: opcionObligatoria(FORMAS_DE_PAGO_DE_ANTICIPO),
+  cuentaBancariaId: idOpcional(),
+  chequeraId: idOpcional(),
+  chequeId: idOpcional(),
+  referencia: textoOpcional(60),
+  pagador: textoOpcional(150),
+};
+
+/** Pagar un anticipo que quedó «por pagar». */
+export const esquemaPagoDeAnticipo = z.object({ ...camposDelPago, claveDeIdempotencia: z.uuid().optional() });
+
+/** Un anticipo y su pago: Bancos pone el resto. */
+export const esquemaAnticipo = z.object({
+  ...camposDelPago,
+  trabajadorId: idObligatorio(),
+  monto: z.string().trim().min(1, 'Campo obligatorio.').max(15),
+  cuota: decimalOpcional(2),
+  porcentaje: decimalOpcional(4),
+  autorizacionEscrita: z.boolean().default(false),
+  conceptoId: idOpcional(),
+  claveDeIdempotencia: z.uuid().optional(),
+  motivo: textoOpcional(300),
+});
+
+/** Terminar o anular lleva su motivo; el dominio revisa el largo. */
+export const esquemaMotivoDeDescuento = z.object({ motivo: textoObligatorio(300) });
+
+export const esquemaParamsDescuento = z.object({ descuentoId: z.uuid() });
+
+export const esquemaConsultaDeDescuentos = z.object({
+  trabajadorId: z.uuid().optional(),
+  clase: z.enum(CLASES_DE_DESCUENTO).optional(),
+  estado: z.enum(ESTADOS_DE_DESCUENTO).optional(),
+});
+
+export type DescuentoSolicitado = z.infer<typeof esquemaDescuento>;
+export type EdicionDeDescuentoSolicitada = z.infer<typeof esquemaEdicionDeDescuento>;
+export type PagoDeAnticipoSolicitado = z.infer<typeof esquemaPagoDeAnticipo>;
+export type AnticipoSolicitado = z.infer<typeof esquemaAnticipo>;
+export type MotivoDeDescuentoSolicitado = z.infer<typeof esquemaMotivoDeDescuento>;
+export type ParamsDescuento = z.infer<typeof esquemaParamsDescuento>;
+export type ConsultaDeDescuentos = z.infer<typeof esquemaConsultaDeDescuentos>;

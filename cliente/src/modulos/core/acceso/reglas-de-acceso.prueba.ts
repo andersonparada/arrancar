@@ -38,8 +38,31 @@ describe('reglas de acceso', () => {
 
   it('una pantalla de un módulo apagado muestra "sin permiso"', () => {
     const sinLibro = sesion({ moduloActivo: (clave) => clave !== 'libro-de-compras' });
-    expect(resolverAcceso(ir({ requiereModulo: 'libro-de-compras' }), sinLibro)).toEqual({ name: 'sin-permiso' });
+    expect(resolverAcceso(ir({ requiereModulo: 'libro-de-compras' }), sinLibro)).toEqual({
+      name: 'sin-permiso',
+      query: { motivo: 'modulo' },
+    });
     expect(resolverAcceso(ir({ requiereModulo: 'libro-de-compras' }), sesion())).toBe(true);
+  });
+
+  it('una ruta con permiso de un módulo apagado dice «módulo apagado», aunque falte el permiso', () => {
+    const modulos = new Set(['ganaderia', 'cultivos']);
+    const apagada = sesion({ moduloActivo: (clave) => clave !== 'ganaderia', puede: () => false });
+    const meta = { permiso: 'ganaderia.animales.ver' };
+    expect(resolverAcceso(ir(meta), apagada, modulos)).toEqual({ name: 'sin-permiso', query: { motivo: 'modulo' } });
+  });
+
+  it('una ruta de un módulo activo sin el permiso lleva a «sin permiso» sin motivo', () => {
+    const modulos = new Set(['ganaderia']);
+    const sinPermiso = sesion({ puede: () => false });
+    expect(resolverAcceso(ir({ permiso: 'ganaderia.animales.ver' }), sinPermiso, modulos)).toEqual({
+      name: 'sin-permiso',
+    });
+  });
+
+  it('un prefijo que no es módulo sigue la regla de permiso', () => {
+    const sinNada = sesion({ moduloActivo: () => false, puede: () => true });
+    expect(resolverAcceso(ir({ permiso: 'roles.ver' }), sinNada, new Set(['ganaderia']))).toBe(true);
   });
 
   it('una pantalla de una función apagada muestra "sin permiso"', () => {
@@ -67,5 +90,25 @@ describe('permisos adicionales de una ruta', () => {
   it('exige todos los permisos', () => {
     expect(resolverAcceso(ruta, con('a.ver'))).toEqual({ name: 'sin-permiso' });
     expect(resolverAcceso(ruta, con('a.ver', 'b.ver'))).toBe(true);
+  });
+});
+
+describe('uno de varios permisos en una ruta', () => {
+  const ruta = {
+    meta: { algunPermiso: ['a.crear', 'b.crear'] },
+    name: 'x',
+    fullPath: '/x',
+  };
+  const con = (...dados: string[]) => ({
+    autenticado: true,
+    esSuperacceso: false,
+    empresa: {},
+    puede: (permiso: string) => dados.includes(permiso),
+    moduloActivo: () => true,
+  });
+  it('entra con cualquiera y no entra sin ninguno', () => {
+    expect(resolverAcceso(ruta, con('b.crear'))).toBe(true);
+    expect(resolverAcceso(ruta, con('a.crear'))).toBe(true);
+    expect(resolverAcceso(ruta, con('c.crear'))).toEqual({ name: 'sin-permiso' });
   });
 });

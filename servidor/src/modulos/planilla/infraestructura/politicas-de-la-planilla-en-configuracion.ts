@@ -1,5 +1,6 @@
 import type { ContextoEmpresa } from '../../core/compartido/aplicacion/contexto-empresa.js';
 import { configuracion } from '../../core/configuracion/contexto.js';
+import { reglasDeEmbargoDe } from './embargos-en-configuracion.js';
 import type {
   PoliticaDeAprobacionLeida,
   PoliticaDeCalculo,
@@ -21,6 +22,7 @@ export class PoliticasDeLaPlanillaEnConfiguracion implements PoliticasDeLaPlanil
         indemnizacionEnContratosAPlazo: await leer<boolean>('provisiones.indemnizacion_en_contratos_a_plazo'),
         cuotasOmitidas: await leer<'revelar' | 'provisionar'>('contingencia.cuotas_omitidas'),
         diasSinDpiPorAnio: await leer<number>('sin_dpi.dias_por_anio'),
+        embargos: await reglasDeEmbargoDe(destino),
       },
       diasDeLaMismaSuspension: await leer<number>('suspension.dias_de_la_misma_suspension'),
     };

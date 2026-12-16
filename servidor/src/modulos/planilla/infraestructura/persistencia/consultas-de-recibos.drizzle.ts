@@ -32,6 +32,7 @@ function lineaDto({ linea, codigo }: FilaDeLinea): LineaDeReciboDto {
     monto: linea.monto,
     origen: linea.origen,
     novedadId: linea.novedadId,
+    descuentoProgramadoId: linea.descuentoProgramadoId,
     motivoDeAjuste: linea.motivoDeAjuste,
     pendienteNoDescontado: linea.pendienteNoDescontado,
     semanaDesde: linea.semanaDesde,

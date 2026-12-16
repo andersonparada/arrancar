@@ -3,13 +3,21 @@ import type { EntradaMenu } from '@/modulos/core/tipos';
 import type { RouteRecordRaw } from 'vue-router';
 import { VENTANAS_CULTIVOS } from './textos';
 
+/** Campo se abre con cualquiera de los permisos de registrar; cada botón se ve según el suyo (respuesta del 2026-12-15). */
+export const PERMISOS_DE_REGISTRAR_EN_CAMPO = [
+  'cultivos.labores.crear',
+  'cultivos.aplicaciones.crear',
+  'cultivos.cosechas.crear',
+  'cultivos.perdidas.crear',
+];
+
 /** Las rutas de la operación del campo: Campo, Registrar labor, Aplicar insumos y las listas de Labores y Aplicaciones. */
 export const RUTAS_DE_CAMPO: RouteRecordRaw[] = [
   {
     path: '/cultivos/campo',
     name: 'cultivos.campo',
     component: () => import('./paginas/InicioDeCampo.vue'),
-    meta: { permiso: 'cultivos.labores.crear', titulo: VENTANAS_CULTIVOS.campo.titulo },
+    meta: { algunPermiso: PERMISOS_DE_REGISTRAR_EN_CAMPO, titulo: VENTANAS_CULTIVOS.campo.titulo },
   },
   {
     path: '/cultivos/campo/labor',
@@ -99,7 +107,7 @@ export const ENTRADAS_DE_CAMPO: EntradaMenu[] = [
     ruta: '/cultivos/campo',
     icono: Tractor,
     seccion: 'operacion',
-    permiso: 'cultivos.labores.crear',
+    algunPermiso: PERMISOS_DE_REGISTRAR_EN_CAMPO,
   },
   {
     titulo: VENTANAS_CULTIVOS.labores.titulo,
