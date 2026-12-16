@@ -8,7 +8,7 @@ import {
   RecursoNoEncontrado,
 } from '../aplicacion/errores.js';
 import { ReglaDeNegocioInfringida } from '../dominio/errores.js';
-import { interpretarErrorDePostgres } from './errores-de-postgres.js';
+import { codigoDePostgres, interpretarErrorDePostgres } from './errores-de-postgres.js';
 
 function errorDePostgres(
   codigo: string,
@@ -135,5 +135,19 @@ describe('errores de PostgreSQL que en realidad son esperados', () => {
   it('cualquier otro error no se interpreta', () => {
     expect(interpretarErrorDePostgres(errorDePostgres('42P01'))).toBeNull();
     expect(interpretarErrorDePostgres(new Error('otro fallo'))).toBeNull();
+  });
+});
+
+describe('codigoDePostgres', () => {
+  it('lee el código de la causa que envuelve Drizzle, sin tocar el mensaje', () => {
+    const error = envueltoPorDrizzle(errorDePostgres('57014', undefined, 'select secreto where nit = $1'));
+
+    expect(codigoDePostgres(error)).toBe('57014');
+  });
+
+  it('da null si el error no viene de la base de datos', () => {
+    expect(codigoDePostgres(new Error('otro'))).toBeNull();
+    expect(codigoDePostgres('texto')).toBeNull();
+    expect(codigoDePostgres(undefined)).toBeNull();
   });
 });

@@ -1,4 +1,5 @@
 import { dependenciasCompartidas } from '../core/compartido/infraestructura/dependencias-compartidas.js';
+import { pasosDeLibroDeCompras } from './infraestructura/puesta-en-marcha/pasos-de-libro-de-compras.js';
 import type { DefinicionModulo } from '../core/modulos-sistema/definicion-modulo.js';
 import { rutasDelModulo } from '../core/modulos-sistema/rutas-del-modulo.js';
 import { rutasDeDatosFiscalesComponidas } from './composicion/datos-fiscales.js';
@@ -152,5 +153,6 @@ export const moduloLibroDeCompras: DefinicionModulo = {
     // generador: permisos
   ],
   configuracion: configuracionDelLibroDeCompras,
+  puestaEnMarcha: pasosDeLibroDeCompras,
   rutas: componerRutas(),
 };

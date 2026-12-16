@@ -23,6 +23,7 @@ import { RepositorioTiposDeLocalidadDrizzle } from './infraestructura/persistenc
 import { rutasDeLocalidades } from './composicion/localidades.js';
 import { rutasDeAccesosALocalidades } from './composicion/accesos-a-localidades.js';
 import { ALCANCE_DE_LOCALIDADES } from './infraestructura/persistencia/accesos-a-localidades.tablas.js';
+import { pasosDeEmpresas } from './infraestructura/puesta-en-marcha/pasos-de-empresas.js';
 import { intercambioDeEmpresas } from './composicion/intercambio-de-empresas.js';
 import { rutasDeDepartamentos } from './composicion/departamentos.js';
 import { rutasDeInmuebles } from './composicion/inmuebles.js';
@@ -148,5 +149,6 @@ export const moduloEmpresas: DefinicionModulo = {
       alcance: ALCANCE_DE_LOCALIDADES,
     },
   ],
+  puestaEnMarcha: pasosDeEmpresas,
   rutas: componerRutas(dependenciasCompartidas()),
 };
