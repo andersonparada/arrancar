@@ -2667,7 +2667,7 @@ Avisos del recibo de finiquito (sin cifras): `indemnizacion_fuera_del_sistema` (
 `indefinido`: se paga fuera hasta la fase 2), `sin_historial_completo` (la relación empezó antes del primer recibo en el
 sistema y no hay saldos iniciales: revise y ajuste la línea), `relacion_anterior_sin_finiquito` (otra relación del mismo
 trabajador terminada sin finiquito), `isr_de_finiquito_por_revisar` (hay vacaciones compensadas y el trabajador tiene
-concepto ISR), `vacaciones_bajo_minimo_de_dias` (si aplica la regla de los 150 días, P-31). **[§23.7]** Avisos nuevos y
+concepto ISR). **[§23.7]** Avisos nuevos y
 `indemnizacion_fuera_del_sistema` ampliado: §23.7.6.
 
 #### 23.4.3 Cálculo (dominio puro: `dominio/calculo/finiquito/`)
@@ -2694,7 +2694,9 @@ cruza el borde de la ventana entra **prorrateado por días calendario**):
 - Vacaciones, salario diario = promedio de lo ordinario **y extraordinario** (Σ `recibos.base_vacaciones`) de los últimos
   `vacaciones_meses_promedio_agricola` meses (3) si la última condición tiene actividad `agricola` (la empresa agrícola o
   ganadera del art. 134), o `vacaciones_meses_promedio_general` (12) en los demás casos; la ventana no empieza antes del
-  inicio de la relación; (Σ ÷ meses de la ventana, el incompleto a días ÷ 30) ÷ 30 (§26.6). Con `salario_vigente_para_sueldo_fijo` y sueldo `mes`/`quincena`:
+  inicio de la relación; (Σ ÷ meses de la ventana) ÷ 30, con los meses contados hacia atrás desde la fecha de fin por meses
+  aniversario: exactamente 3 o 12 si la antigüedad no recorta la ventana y, si la recorta, cada mes aniversario completo cuenta 1
+  y el mes de ingreso sus días ÷ 30 (§26.6, §26.7). Con `salario_vigente_para_sueldo_fijo` y sueldo `mes`/`quincena`:
   salario mensual ÷ 30 (siempre, no `planilla.calculo.dias_por_mes`) + el promedio diario de lo extraordinario de la ventana.
 - Divisor anual: `planilla.finiquito.divisor_anual` (365 por omisión; 360 hace coincidir el pago con la provisión de 15/360).
 - **Ya pagado**: Σ líneas de naturaleza `aguinaldo` o `bono_14` de la relación con el mismo `periodo_de_prestacion`
@@ -2767,7 +2769,7 @@ permanente sin cambios porque `planilla.planillas` ya es permanente). Sin datos 
 
 #### 23.4.6 Configuración (`definirConfiguracion`, empresa e instalación)
 
-**[§23.7]** Las filas de `base_de_aguinaldo_y_bono14`, `divisor_anual` y `vacaciones_con_minimo_de_dias` cambian, y hay claves
+**[§23.7]** Las filas de `base_de_aguinaldo_y_bono14`, y `divisor_anual` cambian, y hay claves
 nuevas: ver §23.7.6.
 
 | Clave | Predeterminado | Qué hace |
@@ -2776,7 +2778,6 @@ nuevas: ver §23.7.6.
 | `planilla.finiquito.prestaciones` | `['aguinaldo','bono_14','vacaciones']` | Las prestaciones que calcula (subconjunto; puede quedar vacía y pagar solo conceptos propios). Lo excluido sale en la constancia como «no incluido». **Auditada** |
 | `planilla.finiquito.base_de_aguinaldo_y_bono14` | `salario_vigente_para_sueldo_fijo` | O `promedio_para_todos`. **Auditada** |
 | `planilla.finiquito.divisor_anual` | `365` | `365` o `360`. **Auditada** |
-| `planilla.finiquito.vacaciones_con_minimo_de_dias` | `false` | Con `true`, sin `vacaciones_dias_minimos_trabajados` (150) días trabajados en el año de servicio no hay vacaciones (CT art. 131); con `false`, siempre proporcionales. Espera P-31. **Auditada** |
 
 Conceptos propios en el finiquito: los de ingreso o descuento con forma `monto_fijo`, por novedad de monto (no hace falta
 una lista configurable aparte: el catálogo de conceptos ya es de la empresa).
@@ -2818,10 +2819,10 @@ Provisiones acumuladas: aguinaldo y Bono 14 19 × 70.00 = Q1,330.00 cada una; va
 |---|---|---|
 | Aguinaldo (período desde el 1-dic-2025; en la relación, 2-feb a 14-jun-2026: 133 días) | 15,960 ÷ 12 = **Q1,330.00** | Promedio en meses de 30: 15,960 × 30 ÷ 365 = Q1,311.78 |
 | Bono 14 (período desde el 1-jul-2025; en la relación: 133 días) | **Q1,330.00** | Q1,311.78 |
-| Vacaciones (ventana 2026-03-15 a 2026-06-14, Σ Q11,040 ÷ 3.0333 meses ÷ 30 = diario Q121.32, §26.6) | 121.32 × 15 × 133 ÷ 365 = **Q663.10** | Divisor 360: Q672.31. Con la regla de 150 días (P-31): **Q0.00** |
-| Total | **Q3,323.10** (sin IGSS; aguinaldo y Bono 14 exentos de ISR) | — |
+| Vacaciones (ventana 2026-03-15 a 2026-06-14 = exactamente 3 meses, Σ Q11,040 ÷ 3 ÷ 30 = diario Q122.67, §26.7) | 122.67 × 15 × 133 ÷ 365 = **Q670.47** | Divisor 360: Q679.78 |
+| Total | **Q3,330.47** (sin IGSS; aguinaldo y Bono 14 exentos de ISR) | — |
 
-En Contabilidad: las provisiones de aguinaldo y Bono 14 quedan en cero; la de vacaciones con Q1.90 (665.00 − 663.10); la de
+En Contabilidad: las provisiones de aguinaldo y Bono 14 quedan en cero; la de vacaciones queda corta Q5.47 (670.47 − 665.00), que va al gasto; la de
 indemnización (8.33 % fiscal de 19 × 840 = Q1,329.43) queda sin usar porque un plazo fijo no da indemnización (P-33).
 
 **Caso 2, secretaria con sueldo fijo** (Q4,200 mensuales, `no_agricola`, indefinido desde 2025-03-01, renuncia con fin
@@ -2853,10 +2854,12 @@ contrato S6).
 | **PL-CR** [§23] | Correcciones antes de unir Planilla: §23.2 (escala con `comparacion` y versión 2, fuentes, embargos, renombre a `embargo_comun_max_pct`, claves de PL-FT, `asuetos_laborales.aplica_a`), §23.3 PL-CR (`naturaleza_de_la_labor` sin `tipo_de_contrato` en puestos, modalidad y hecho, envío a la DGT, constancia verbal, `posible_contrato_indefinido`, `es_madre`, `dias_sin_actividad`) y Bancos (grupos, lista sugerida, leyenda del flujo; Cuentas por pagar en otro commit) | backend | PL-4 (rama de Planilla) | — |
 | **PL-1b** [§23] **(servidor y cliente hechos 2026-12-14)** | `asuetos_de_empresa`: CRUD, alcance opcional, Excel, auditoría permanente | backend + frontend | PL-1, PL-1c | — |
 | **CORE-30J** [§23] | Traslado del 30 de junio en el calendario del core, con la revisión de sus usos | backend | — | — |
-| **PL-FT** [§23] | Liquidación de fin de relación o de temporada (§23.4): `computos_de_finiquito`, `periodo_de_prestacion` en novedades y líneas, único de finiquito por relación, disparador hermano de relaciones, `TerminarRelacionesEnLote`, motor de finiquito, constancia en PDF, configuración de §23.4.6, evento con `relacionesLiquidadas` | backend. **Hecho (2026-12-14), ver §26, §26.1 y §26.2: servidor con la constancia en PDF, el certificado del art. 87, el aviso del ISR y el período anterior configurable; lo partido está en PL-FTa** | PL-6, PL-7, PL-CR | Validación del contador (promedios, divisor, P-31, P-33; divisor de `dias_por_mes = reales` en vacaciones, §26.z) y del abogado (P-32). **Los dos bloqueos de §26.4 están resueltos (2026-12-15, §26.6).** §23.7.7 nº 2, 8 y 14 no bloquean (§26.3). **Pendiente de otros pasos (§26.6):** cotejo del contador con el texto oficial del DCA de las numeraciones citadas (ISR en el Decreto 10-2012, art. 70 o 72; Decreto 76-78, art. 4; CT arts. 25, 26, 84, 87 y 134); revisión del `arquitecto-de-datos` de la migración `0036` (no cambia columnas ni índices) |
-| PL-FTa [§26.2] | Lo que se separó de PL-FT con la respuesta del representante (2026-12-14): `constancia_firmada_archivo_id` con el permiso `planilla.planillas.adjuntar-constancia` y el aviso `constancia_firmada_sin_adjuntar`; `autorizacion_de_descuento_archivo_id`; lista opcional de relaciones del finiquito (`relacion_no_terminada`, `relacion_ya_finiquitada`); aviso `embargo_activo_en_terminacion`, junto con PL-8 | backend, con revisión de `seguridad` y del arquitecto de datos | PL-FT | Contador: artículo del Decreto 10-2012 del aviso del ISR y cotejo X-1/X-2; cotejo de CT arts. 87 y 264 con el DCA |
+| **PL-FT** [§23] | Liquidación de fin de relación o de temporada (§23.4): `computos_de_finiquito`, `periodo_de_prestacion` en novedades y líneas, único de finiquito por relación, disparador hermano de relaciones, `TerminarRelacionesEnLote`, motor de finiquito, constancia en PDF, configuración de §23.4.6, evento con `relacionesLiquidadas` | backend (y, por la respuesta del 2026-12-15, la casilla de inamovilidad y el período de la prestación del cliente). **Hecho (2026-12-14), ver §26, §26.1 y §26.2: servidor con la constancia en PDF, el certificado del art. 87, el aviso del ISR y el período anterior configurable; lo partido está en PL-FTa. Corregido el 2026-12-15 tras la revisión de Opus, ver §26.7: el finiquito lee `planilla.saldos_iniciales` (Corrección (§29): `computos_de_finiquito.provisionado` debe incluir el saldo inicial), los meses de la ventana del art. 134 se cuentan por meses aniversario, la opción de los 150 días se borró, y la casilla de inamovilidad y el período de la prestación salen del cliente** | PL-6, PL-7, PL-CR | Validación del contador (promedios, divisor, P-31, P-33; divisor de `dias_por_mes = reales` en vacaciones, §26.z) y del abogado (P-32). **Los dos bloqueos de §26.4 están resueltos (2026-12-15, §26.6).** §23.7.7 nº 2, 8 y 14 quedaron resueltos (§26.7). **Pendiente de otros pasos (§26.6):** cotejo del contador con el texto oficial del DCA de las numeraciones citadas (ISR en el Decreto 10-2012, art. 70 o 72; Decreto 76-78, art. 4; CT arts. 25, 26, 84, 87 y 134); revisión del `arquitecto-de-datos` de la migración `0041` (no cambia columnas ni índices) y de la `0042`, y que ninguna fórmula de empresa dependa de la opción de los 150 días que se borró |
+| PL-FTa [§26.2] | Lo que se separó de PL-FT con la respuesta del representante (2026-12-14): `constancia_firmada_archivo_id` con el permiso `planilla.planillas.adjuntar-constancia` y el aviso `constancia_firmada_sin_adjuntar`; `autorizacion_de_descuento_archivo_id`; lista opcional de relaciones del finiquito (`relacion_no_terminada`, `relacion_ya_finiquitada`); aviso `embargo_activo_en_terminacion`, junto con PL-8; **más, de §26.7 punto 7 (reimpresión de la constancia, opción a):** las cifras de la reimpresión salen solo de lo congelado (`recibos`, `lineas_de_recibo`, `computos_de_finiquito`), cada impresión queda en la auditoría y, desde la segunda, la constancia dice «Reimpresión, copia de la constancia emitida el dd-mm-aaaa» con el mismo número y la fecha de aprobación, y se congela la versión del texto (declaraciones, causa y leyendas: la plantilla lleva una versión y el cómputo guarda con la que se emitió; `arquitecto-de-datos` decide la columna); la constancia se conserva permanentemente | backend, con revisión de `seguridad` y del arquitecto de datos | PL-FT | Contador: artículo del Decreto 10-2012 del aviso del ISR y cotejo X-1/X-2; cotejo de CT arts. 87 y 264 con el DCA |
 | PL-FTd [§26.5] | Causa de fin `despido_indirecto` (CT arts. 79 y 82): check de `relaciones_laborales`, selector del cliente y `indemnizacion_fuera_del_sistema` para el indefinido | backend y frontend, con el arquitecto de datos | PL-FT | — |
-| PL-FTc [§23] | Nueva planilla de finiquito, pestaña Cómputo, «Terminar temporada», constancia. **Pendiente de §26.6:** textos de los avisos `prestacion_mensualizada_riesgo_salarial`, `prestacion_por_condicion_por_revisar` y `posible_contrato_indefinido`; en «Terminar temporada», la lista de quienes no calzan con `fin_de_plazo_u_obra` con una causa por persona (`causasPorTrabajador`) o quitarlas del lote; el campo `yaPagadoPorCondicion` de la constancia; la ayuda que recomienda pactar los contratos de temporada «por hecho» («hasta concluir la cosecha de …») | frontend | PL-FT, **PL-FTa**, PL-6c | — |
+| PL-FTc [§23] | Nueva planilla de finiquito, pestaña Cómputo, «Terminar temporada», constancia. **Pendiente de §26.6:** textos de los avisos `prestacion_mensualizada_riesgo_salarial`, `prestacion_por_condicion_por_revisar` y `posible_contrato_indefinido`; en «Terminar temporada», la lista de quienes no calzan con `fin_de_plazo_u_obra` con una causa por persona (`causasPorTrabajador`) o quitarlas del lote; el campo `yaPagadoPorCondicion` de la constancia y, de §26.7, los campos del saldo inicial (`saldoInicialAl`, `yaPagadoPorSaldoInicial`, `pendienteDelSaldoInicial`, `diasDelSaldoInicial`); la casilla de inamovilidad de «Terminar temporada» (una por lote; la de la terminación individual ya está en PL-FT); la ayuda que recomienda pactar los contratos de temporada «por hecho» («hasta concluir la cosecha de …») | frontend | PL-FT, **PL-FTa**, PL-6c | — |
+| PL-EL | Embarazo y lactancia (servidor y cliente; revisión de `seguridad`). Permiso propio `planilla.embarazo_y_lactancia.ver` (y su `.editar`). Datos: fecha del aviso a la empresa, fecha en que presentó la certificación médica (sin archivo ni diagnóstico), fecha probable y fecha real del parto, y fecha de fin de la lactancia (el sistema propone 10 meses según el art. 153 y la persona la puede cambiar). Auditoría permanente. Aviso o rechazo al terminar la relación según §26.7 nº 6 (el valor predeterminado `rechazar` lo puede cambiar el dueño a `avisar`; una casilla aparte para renuncia y mutuo acuerdo se decide al diseñarla). Reemplaza a la casilla de inamovilidad solo en lo que toca a embarazo y lactancia | backend y frontend, con revisión de `seguridad` | PL-FT | Pendiente (respuesta del dueño, 2026-12-15, §23.7.7 nº 8) |
+| PL-NX | Excel de novedades de monto de aguinaldo y Bono 14 con la columna «Período de la prestación» y su prueba de importación (§26.7 punto 2 b). Hoy **no existe** un Excel de novedades (ni ruta ni permiso de importar): se crea con el generador de recursos y el motor de `core/intercambio`, con el período propuesto por la regla de §26.7 cuando falte | backend y frontend | PL-FT | Pendiente |
 
 **Cambios en filas existentes**
 
@@ -2883,7 +2886,7 @@ CORE-30J → PL-5/PL-5b → PL-1b → PL-6 → PL-7 → **PL-FT** → PL-FTc →
 |---|---|---|---|---|
 | P-29 | Dueño (y abogado) | ¿Se conserva `excluyentes` en `planilla.embargos.combinacion`? El abogado dice que no tiene base y retener menos de lo ordenado hace responder al patrono | a) Conservarla como opción; b) quitarla y dejar solo `adicional` | **b**, o a) solo con el tope de instalación sin ella por omisión (`combinaciones_permitidas = ['adicional']`) |
 | P-30 | Abogado | ¿Las vacaciones compensadas al terminar son base embargable (salario) o prestación que solo alcanza la orden que lo diga? | a) Base; b) como aguinaldo y Bono 14 | Que lo decida el abogado; mientras, **a** (`afecta_base_embargable = true`, editable) |
-| P-31 | Contador y abogado | ¿Rige el mínimo de 150 días trabajados (CT art. 131) para pagar vacaciones proporcionales al terminar? En el caso 1 decide entre Q663.10 y Q0 | a) Siempre proporcionales; b) solo con 150 días | **a** por omisión (`vacaciones_con_minimo_de_dias = false`), configurable |
+| P-31 | Contador y abogado | ¿Rige el mínimo de 150 días trabajados (CT art. 131) para pagar vacaciones proporcionales al terminar? En el caso 1 decide entre Q663.10 y Q0 | a) Siempre proporcionales; b) solo con 150 días | **a**; la opción de los 150 días se **borró** (respuesta del dueño, 2026-12-15, §26.7) |
 | P-32 | Abogado | ¿Se puede descontar del finiquito el saldo completo de un anticipo, o rige un límite como en el salario? | — | Hasta el neto, salvo dictamen |
 | P-33 | Contador | Al liquidar un plazo fijo, ¿Contabilidad libera la provisión de indemnización que quedó sin usar (y lo que sobre de las demás) contra el gasto, o queda para el ajuste del cierre? ¿Debe provisionarse indemnización a los contratos a plazo? | a) Liberar en la partida del finiquito; b) ajuste del cierre; c) además, no provisionar indemnización con `plazo_fijo` | **a** con el evento `relacionesLiquidadas`; **c** como configuración de PL-5 si el contador lo confirma |
 | P-34 | Contador | Convención de días: divisor 365 (práctica del MINTRAB, algo más favorable) o 360 (coincide con las provisiones); y, para el sueldo fijo, salario vigente o promedio | — | **365** y **salario vigente** por omisión, las dos configurables |
@@ -2926,10 +2929,8 @@ de embargos se conserva como configuración, con la regla del abogado como prede
   de lo ordenado); nadie llega a esa opción por accidente. El abogado pedía quitarla del todo: **[pendiente del dueño]**.
 - **P-30 = a.** Las vacaciones compensadas son base embargable (`afecta_base_embargable = true`, editable por concepto y
   empresa). El abogado (R2) y el arquitecto coinciden: es salario del descanso (art. 134).
-- **P-31 = siempre proporcionales, sin mínimo** (caso 1: Q663.10). `vacaciones_con_minimo_de_dias` sale del nivel de empresa:
-  queda solo en instalación, en `false`; si Soporte la activa, aviso y las personas afectadas entran en la contingencia
-  (CT art. 133, párrafo 2; contador C-4, abogado C5; regla (3) de §23: regla de ley sin cifra). Si la opción debe desaparecer
-  por completo: **[pendiente del dueño]**.
+- **P-31 = siempre proporcionales, sin mínimo** (caso 1: Q670.47 tras §26.7). La opción `vacaciones_con_minimo_de_dias` se
+  **borró del todo** (respuesta del dueño del 2026-12-15, §26.7); CT art. 133, párrafo 2; contador C-4, abogado C5.
 - **P-32 = según el art. 99.**
   - El **anticipo de salario** se descuenta completo, hasta el neto, sin tocar aguinaldo, Bono 14 ni indemnización salvo
     autorización escrita del trabajador en ese momento, guardada y auditada.
@@ -3070,7 +3071,7 @@ de Excel de arriba), que es donde la leen todos.
 **`planilla.parametros_legales`** (PL-CR, en el mismo cambio del check de §23.2): claves nuevas `contrato_verbal_dias_max`
 (60, CT art. 27) y `contrato_verbal_obra_monto_max` (monto del art. 27 para obra, **por cotejar** con el DCA antes de
 sembrarlo; sin fila hasta entonces y el aviso de C8 solo mira los días). `vacaciones_dias_minimos_trabajados` (150) se siembra
-igual: solo la lee la opción de instalación de P-31.
+igual y **se conserva en el catálogo** (es el texto del art. 131) aunque el finiquito ya no la lee (§26.7).
 
 **Sin tablas nuevas.** La confirmación de inamovilidad (P-44) no se guarda en columna: el caso de uso exige
 `confirmoSinInamovilidad: true` (Zod literal) y lo deja en el detalle de la auditoría `cerrar` de cada relación; sin ella,
@@ -3085,7 +3086,6 @@ error `confirmacion_de_inamovilidad_requerida`. El «dato registrado» de embara
 | `planilla.finiquito.base_de_aguinaldo_y_bono14` | empresa, instalación | `max_vigente_o_promedio` | O `promedio_para_todos`. **Se quita** `salario_vigente_para_sueldo_fijo`. **Auditada** |
 | `planilla.finiquito.periodo_anterior` | empresa, instalación | `ventana_o_historial` | **[§26.2]** Qué se presume del período anterior de aguinaldo y Bono 14 sin prueba de pago: `ventana_o_historial`, `siempre` o `solo_ventana`; siempre con aviso. **Auditada** |
 | `planilla.finiquito.divisor_anual` | empresa, instalación | `365` | `365` o `360`; los dos con días calendario. **Auditada** |
-| `planilla.finiquito.vacaciones_con_minimo_de_dias` | **solo instalación** | `false` | Con `true`: aviso `vacaciones_bajo_minimo_de_dias` y la persona en la contingencia. **Auditada**. [pendiente del dueño: quitarla del todo; no bloquea PL-FT, §26.3] |
 | `planilla.finiquito.prestaciones` | empresa, instalación | sin cambio | Lo excluido sale en la constancia como «**se liquida fuera de este documento**» (abogado C14), y la contingencia lista a quienes tienen alguna prestación excluida |
 | `planilla.finiquito.dias_para_pagar` | empresa, instalación | `0` | Entero 0–30. Días después de la fecha de fin antes de `finiquito_sin_pagar`. No auditada |
 | `planilla.vacaciones.empresa_agricola_art_134` | empresa, instalación | instalación `segun_condicion`; la pantalla de configuración propone `si` cuando `datos_patronales.actividad_predeterminada = 'agricola'` | `si` / `no` / `segun_condicion`. **Auditada** |
@@ -3128,7 +3128,7 @@ inamovilidad en el detalle de cada `cerrar`; los cambios de las configuraciones 
 
 **Casos de referencia (§23.4.8), ajustes** (los recalcula el contador antes de programar):
 - Caso 1: se quita la variante «meses de 30» (Q1,311.78). Con divisor 360 las vacaciones eran Q665.00 (con §26.6 son Q672.31) (ya usaban días
-  calendario). Con la configuración de instalación de P-31 en `true`, Q0.00 y aviso.
+  calendario). La variante de P-31 se borró (§26.7).
 - Caso 2: supuesto escrito: **el aguinaldo 2025 se pagó el 50 % en diciembre** y el Bono 2025 completo en julio. Se agrega la
   línea de aguinaldo del período 2024-12-01 (relación desde 2025-03-01 a 2025-11-30: 275 días; 4,200 × 275 ÷ 365 = Q3,164.38;
   ya pagado Q1,582.19; **Q1,582.19**). Total con 365: Q3,966.03 + Q1,582.19 = **Q5,548.22**. Variante 360 con días calendario:
@@ -3164,19 +3164,21 @@ inactivarlo (abogado R9).
 | # | Para | Qué | Mientras tanto |
 |---|---|---|---|
 | 1 | **Dueño** | P-29: ¿quitar `excluyentes` del todo, como pide el abogado, en vez de dejarla solo para Soporte? | Conservada, cerrada en la instalación (`['adicional']`) |
-| 2 | **Dueño** | P-31: ¿debe desaparecer por completo la opción de los 150 días? | Solo de instalación, en `false`, con aviso. **No bloquea PL-FT (§26.3)**: si el dueño la quita, es borrar la clave y su aviso |
+| 2 | **Dueño** | P-31: ¿debe desaparecer por completo la opción de los 150 días? | **Cerrada: BORRADA del todo.** Respuesta del dueño (2026-12-15), §26.7 |
 | 3 | Abogado | P-40: días de hueco que no cortan la antigüedad y, en una empresa de actividad permanente, cuándo deja de subsistir la causa de un contrato de temporada | El hueco no se evalúa y se avisa siempre |
 | 4 | Abogado | ¿Corta la antigüedad una renuncia o despido justificado con finiquito pagado seguida de recontratación temporal? (crítica de §23.7.4) | No corta (lectura literal de la condición 2) |
 | 5 | Abogado y contador | ¿Cuántos períodos atrás de aguinaldo y Bono 14 se consideran «no prescritos» en el finiquito? | El inmediato anterior siempre; los más antiguos solo con historial o saldo inicial |
 | 6 | Abogado | Límite de los descuentos voluntarios en el finiquito (art. 96): ¿el mismo porcentaje que el embargo común (`embargo_comun_max_pct`) o uno propio? | El de `embargo_comun_max_pct` |
 | 7 | Abogado | Contrato verbal: monto del art. 27 para obra (`contrato_verbal_obra_monto_max`) | El aviso solo mira los días |
-| 8 | Dueño y `seguridad` | ¿Se registra el embarazo o la lactancia (dato sensible de salud) para el aviso de inamovilidad? | Solo la casilla y el aviso por `es_madre`. **No bloquea PL-FT (§26.3)** |
+| 8 | Dueño y `seguridad` | ¿Se registra el embarazo o la lactancia (dato sensible de salud) para el aviso de inamovilidad? | **Sí, en el paso nuevo PL-EL** (respuesta del dueño, 2026-12-15, §26.7). Mientras tanto, la casilla de confirmación al terminar y el aviso por `es_madre` |
 | 9 | Contador | X-1, X-2, X-6 y R5: artículos de los Decretos 76-78, 10-2012 y 42-92, y de la inembargabilidad, contra el DCA | Antes de programar PL-FT |
 | 10 | Contador | X-3: la recaudación del IGSS la regula el **Acuerdo 1421** (art. 4, exclusiones). §22 cita el Acuerdo 1118 en el riesgo «No se puede reportar al IGSS» y en las fuentes: cotejar si allí sigue vigente (inscripción) o se cambia | Se cita el 1421 en lo de bases |
 | 11 | Abogado | X-4: el diario de vacaciones es promedio por día calendario × 15 días hábiles (práctica); R4 dice que no cambia el resultado | Práctica del MINTRAB |
 | 12 | Abogado | C7: ¿los 15 días del art. 28 son hábiles o calendario? | Calendario (lo prudente) |
 | 13 | `seguridad` | Revisión de los adjuntos nuevos (constancia firmada, autorización de descuento) y de la columna actualizable de `recibos` en planilla cerrada | En la revisión del paso PL-FT |
-| 14 | Dueño | Reimpresión «igual» de la constancia: (a) desde los datos congelados (recomendado; cambiar la plantilla cambia el aspecto, no las cifras) o (b) guardar el PDF emitido al aprobar en `core.archivos` (exacto, pero un lote de 500 son 500 PDF dentro de la aprobación) | a. **No bloquea PL-FT (§26.3)**: programado (a); pasar a (b) es un paso aparte |
+| 14 | Dueño | Reimpresión «igual» de la constancia: (a) desde los datos congelados o (b) guardar el PDF emitido al aprobar en `core.archivos` | **a, con condiciones** (respuesta del representante, 2026-12-15, §26.7 punto 7): cifras solo de lo congelado, cada impresión en la auditoría con la leyenda «Reimpresión, copia de la constancia emitida el dd-mm-aaaa» y versión congelada del texto. Se programa en PL-FTa |
+**Respuesta del dueño (2026-12-15)** (texto completo en §26.7): **nº 2** (P-31) se **borra del todo**: salen la clave `planilla.finiquito.vacaciones_con_minimo_de_dias`, el aviso `vacaciones_bajo_minimo_de_dias` y la rama de `vacaciones.ts`, y las entradas de auditoría que ya existen se conservan; P-31 queda cerrada. **nº 8**: **sí** se registrarán el embarazo y la lactancia, en el paso nuevo **PL-EL** (servidor y cliente, revisado por `seguridad`, con permiso propio), solo la fecha del aviso a la empresa, la fecha probable o real del parto y la fecha de fin de la lactancia, nunca el diagnóstico; mientras PL-EL no exista sigue la casilla de confirmación al terminar. **nº 14**: pasó al especialista y al representante (§26.7 punto 7).
+
 ### 22.12 PL-0a programado (2026-12-08)
 
 Lo que quedó en código y lo que se decidió al programar (el contador cotejará la columna `fuente` de la semilla en la
@@ -3527,7 +3529,7 @@ diseño es el predeterminado). Sin migración: no hay tablas nuevas, solo lectur
   `periodo_de_prestacion` a lo largo de toda la cadena de antigüedad; base `max(vigente, Σ ÷ 12)` con sueldo y doceava con
   jornal, destajo y mixto; vacaciones proporcionales menos las gozadas. Los recibos que cruzan el borde de la ventana se
   prorratean por días calendario (P-36). Pruebas con los casos 1 y 2 del diseño (14 pruebas).
-- **Datos** (migraciones `0031_finiquitos`, `0032_proteccion_de_finiquitos` y `0033_vacaciones_compensadas_en_la_cadena`): tabla `computos_de_finiquito` (RLS por empresa,
+- **Datos** (migraciones `0036_finiquitos`, `0037_proteccion_de_finiquitos` y `0038_vacaciones_compensadas_en_la_cadena`): tabla `computos_de_finiquito` (RLS por empresa,
   localidad y grupo; sin `update`), `periodo_de_prestacion` en novedades y líneas, único recibo de finiquito vigente por relación,
   recibo de un solo día, disparador hermano `proteger_relacion_con_finiquito` (`relacion_con_finiquito`) y cuatro funciones
   `security definer` que ven el historial de la persona sin el alcance de localidad y grupo.
@@ -3541,8 +3543,7 @@ diseño es el predeterminado). Sin migración: no hay tablas nuevas, solo lectur
 - **Evento**: `PlanillaAprobada` y `PlanillaAnulada` traen `tipo: 'finiquito'` y `relacionesLiquidadas` (trabajador, relación,
   causa y tipo de contrato).
 - **Configuración**: `planilla.finiquito.{habilitado,prestaciones,base_de_aguinaldo_y_bono14,divisor_anual}` y
-  `planilla.vacaciones.empresa_agricola_art_134` (empresa e instalación); `finiquito.vacaciones_con_minimo_de_dias` solo de
-  instalación. Todas auditadas (con `planilla.configuracion` como recurso de auditoría permanente).
+  `planilla.vacaciones.empresa_agricola_art_134` (empresa e instalación); (la opción `vacaciones_con_minimo_de_dias` se borró en §26.7). Todas auditadas (con `planilla.configuracion` como recurso de auditoría permanente).
 - **Decisiones**: (1) la restricción de `lineas_de_recibo.periodo_de_prestacion` es más débil que la del diseño
   («naturaleza aguinaldo o Bono 14» equivale a «lleva período») para no romper líneas ordinarias con conceptos asignados por
   condición; el dominio sí exige el período en novedades y finiquito. (2) `salario_usado` guarda el monto del período antes del
@@ -3565,7 +3566,7 @@ diseño es el predeterminado). Sin migración: no hay tablas nuevas, solo lectur
   salir): pagables = `max(Σ 15 días de los años completos (hasta 5) + derecho proporcional del año en curso − Σ goces desde el
   inicio de ese tramo, 0)`. `dias_pendientes_iniciales` guarda lo que queda de los años anteriores y `dias_gozados`, los goces
   que ya cayeron en el año en curso. Las vacaciones que un finiquito anterior de la cadena ya compensó abonan igual que un
-  goce (`parametros.diasPagados` del cómputo, leído por `prestaciones_para_finiquito`, migración `0032`). Más
+  goce (`parametros.diasPagados` del cómputo, leído por `prestaciones_para_finiquito`, migración `0037`). Más
   antiguos que 5 años: aviso `vacaciones_pendientes_mayores_a_5_anios`. **Sin recibos desde el inicio de la antigüedad no se
   calcula ningún año anterior** (se evita pagar de más lo ya gozado fuera del sistema) y sale
   `vacaciones_de_anios_anteriores_por_revisar`; hasta que exista PL-13 (saldos iniciales) se corrige con el ajuste de línea.
@@ -3679,11 +3680,11 @@ diseño es el predeterminado). Sin migración: no hay tablas nuevas, solo lectur
 - **Períodos** (`dominio/calculo/finiquito/periodos-de-prestacion.ts`): el en curso siempre; el inmediato anterior según
   `planilla.finiquito.periodo_anterior` (ventana de pago o prueba de historial con `faltaHistorial`); los anteriores a ese solo con
   recibos de la cadena; ninguno más allá del parámetro de ley `finiquito_periodos_anteriores_max` (2 por omisión, migración
-  `0034_periodo_anterior_del_finiquito`, fuente CT art. 264). Cada período sin calcular da `periodo_anterior_sin_historial`
+  `0039_periodo_anterior_del_finiquito`, fuente CT art. 264). Cada período sin calcular da `periodo_anterior_sin_historial`
   (con `aguinaldo` o `bono_14` y el inicio del período en el detalle); cada período anterior calculado sin pago registrado da
   `prestacion_anterior_sin_pago_registrado`. La constancia dice «se liquida fuera de este documento».
   El historial de relaciones y condiciones de la persona (salario por fecha de la cadena, aviso `relacion_anterior_sin_finiquito`) se
-  lee con la función `security definer` `planilla.cadena_para_finiquito` (migración `0035`), sin alcance de localidad o grupo. La
+  lee con la función `security definer` `planilla.cadena_para_finiquito` (migración `0040`), sin alcance de localidad o grupo. La
   constancia toma lo que se paga de la línea del recibo: si se ajustó, muestra el monto ajustado, el calculado y el motivo.
 - **Base por fecha** (`salario-por-fecha.ts`): `RelacionPorLiquidar.condiciones` trae todas las condiciones de la relación con
   su `vigenteDesde`; el período ya cerrado usa el salario de la condición que regía a su último día, el en curso el de la fecha
@@ -3733,7 +3734,7 @@ diseño es el predeterminado). Sin migración: no hay tablas nuevas, solo lectur
 - **Preguntas de §26.3** (P-31, reimpresión de la constancia y registro de embarazo o lactancia): este paso no puede invocar
   al `representante-del-usuario`; quedan **en su cola** (`docs/modulos/diseno-planilla.md` §23.7.7 nº 2, 8 y 14) y su respuesta o
   escalamiento al dueño debe anotarse aquí como «Respuesta del representante del usuario (fecha)» antes de unir. Lo
-  programado es reversible en los tres casos (§26.3; el nº 8 solo tiene la casilla `es_madre` y su aviso).
+  programado es reversible en los tres casos (§26.3; el nº 8 solo tiene la casilla `es_madre` y su aviso). **Resuelto el 2026-12-15 en §26.7.**
 
 ### 26.3 Preguntas del dueño que no bloquean PL-FT (2026-12-14, corregida el 2026-12-15)
 
@@ -3752,6 +3753,8 @@ ninguno cambia cifras ya congeladas):
   pasar a (b) (guardar el PDF al aprobar en `core.archivos`) es un paso aparte que no cambia las cifras ya congeladas.
 - Siguen en la tabla de pendientes del dueño, ya sin bloquear la unión de PL-FT. **Corrige §26.z**, que pedía su respuesta
   «antes de unir»: lo que sí bloquea la unión son los dos puntos de §26.4.
+
+**Respuesta del dueño (2026-12-15), que cierra lo de arriba** (texto completo en §26.7): **nº 2 (P-31)**: borrar del todo la opción de los 150 días; **nº 8**: sí se registrarán el embarazo y la lactancia, en el paso nuevo PL-EL, con solo la fecha del aviso, la fecha probable o real del parto y la fecha de fin de la lactancia, y avisa antes de terminar la relación (CT arts. 151 c y 153); mientras tanto sigue la casilla de confirmación; **nº 14**: lo pasó al especialista y al representante, que recomendaron la opción (a) con condiciones (§26.7 punto 7). Ya no hay preguntas abiertas de §26.3.
 
 ### 26.4 Lo que bloqueaba la unión de PL-FT (2026-12-15; resuelto en §26.6)
 
@@ -3854,12 +3857,141 @@ Dictámenes consultados: `abogado-laboral-guatemala` y `contador-guatemala`, los
 
 #### Lo programado
 
-- **Divisor** (`finiquito/vacaciones.ts`, `fechas.ts`): `DIAS_DEL_MES_EN_LA_LIQUIDACION = 30`; el promedio es `(Σ ÷ mesesDelRango(ventana)) ÷ 30`, con el mes calendario completo contado como 1 y el incompleto como días ÷ 30 (tope 1), para que un sueldo constante dé exactamente sueldo ÷ 30 también con una quincena en un mes de 31 días. El caso 1 de §23.4.8 pasa de Q655.89 a Q663.10 en vacaciones; el caso 2 no cambia. `diasPorMes` salió de `ConfiguracionDeFiniquito`, de `PoliticaDeFiniquito` y de su lector. Prueba: `finiquito-vacaciones-dias-por-mes.prueba.ts`.
+- **Divisor** (`finiquito/vacaciones.ts`, `fechas.ts`): `DIAS_DEL_MES_EN_LA_LIQUIDACION = 30`; el promedio es `(Σ ÷ mesesDelRango(ventana)) ÷ 30`, con los meses contados por meses aniversario hacia atrás desde la fecha de fin (corregido en §26.7: antes contaba el mes calendario completo como 1 y daba 3.033 meses con un fin a mitad de mes), para que un sueldo constante dé exactamente sueldo ÷ 30. El caso 1 de §23.4.8 pasa de Q655.89 a Q670.47 en vacaciones (§26.7); el caso 2 no cambia. `diasPorMes` salió de `ConfiguracionDeFiniquito`, de `PoliticaDeFiniquito` y de su lector. Prueba: `finiquito-vacaciones-dias-por-mes.prueba.ts`.
 - **Período de la prestación** (`dominio/calculo/periodo-de-prestacion.ts`, usado al final de `lineasConDependientes`, así también en el ajuste de línea): la línea sin período toma el que ya había empezado en la fecha de fin del período de la planilla (`inicioDelPeriodoDeLaPrestacion`). Un pago hecho en diciembre o en la primera quincena de julio por condición cae en el período que **empieza** ahí, no en el recién cerrado; quien lo quiera en el cerrado usa una novedad de monto con su período. No hay columna ni índice nuevo.
-- **Lectura del finiquito**: `prestaciones_para_finiquito` devuelve también `origen` (migración `0036`, la función se reemplaza entera con sus permisos); el lector (`lector-de-historial-de-finiquito.drizzle.ts`) asigna el período a la línea sin él y marca `porCondicion` si su origen es `condicion`. El cómputo guarda `parametros.pagadoPorCondicion` y la constancia lo muestra («de ello Q X pagado por condición»; campo `yaPagadoPorCondicion` del DTO).
+- **Lectura del finiquito**: `prestaciones_para_finiquito` devuelve también `origen` (migración `0041`, la función se reemplaza entera con sus permisos); el lector (`lector-de-historial-de-finiquito.drizzle.ts`) asigna el período a la línea sin él y marca `porCondicion` si su origen es `condicion`. El cómputo guarda `parametros.pagadoPorCondicion` y la constancia lo muestra («de ello Q X pagado por condición»; campo `yaPagadoPorCondicion` del DTO).
 - **Avisos**: `prestacion_mensualizada_riesgo_salarial` (ordinaria, `dominio/calculo/avisos.ts`); `prestacion_por_condicion_por_revisar` sale si algún cómputo atribuye lo pagado por condición a su período (cualquier relación de la cadena) o si alguna condición de la relación tiene el concepto y se paga algo; `posible_contrato_indefinido` en la terminación (`avisosDeLaTerminacion` y avisos del lote) y en el recibo de finiquito cuando la fecha de fin pasó la pactada; además cuenta para `indemnizacion_fuera_del_sistema`.
 - **Terminación** (`dominio/plazo-del-contrato.ts`, `causaNoCorrespondeAlContrato`): rechazo individual y en lote con la lista de personas; el lote acepta `causasPorTrabajador` (identificador de la persona → causa).
 - **Pruebas**: `finiquito-vacaciones-dias-por-mes.prueba.ts`, `periodo-de-prestacion.prueba.ts`, `liquidacion-de-la-relacion.prueba.ts` (condición anterior y relación anterior), `planilla-terminacion-del-plazo.api.prueba.ts` y `planilla-finiquito-prestacion-por-condicion.api.prueba.ts`.
+
+### 26.7 PL-FT: respuesta del dueño y del representante a los hallazgos abiertos de la revisión de Opus, programada (2026-12-15)
+
+#### Respuesta del dueño (2026-12-15), para anotar en §23.7.7 y en §26.3
+
+- **§23.7.7 nº 2 (P-31, opción de los 150 días): BORRAR del todo.**
+  - Se quitan la clave `planilla.finiquito.vacaciones_con_minimo_de_dias`, el aviso `vacaciones_bajo_minimo_de_dias`, la rama de `finiquito/vacaciones.ts` y sus pruebas (`finiquito.prueba.ts`, `configuracion.prueba.ts`).
+  - En el diseño se quitan la variante «Con la regla de 150 días: Q0.00» del caso 1 (§23.4.8), su fila en §23.4.6 y en §23.7.6, el aviso de §23.4.2 y la mención de §23.7.5. P-31 queda cerrada.
+  - Las entradas de auditoría que ya existen de esa clave se conservan, porque son permanentes.
+- **§23.7.7 nº 8 (embarazo y lactancia): SÍ se registrarán, en el paso nuevo PL-EL.** Es un paso de servidor y cliente, revisado por `seguridad`, con un permiso propio para ver los datos. Guarda solo lo mínimo y nunca el diagnóstico:
+  - la fecha del aviso a la empresa;
+  - la fecha probable o real del parto;
+  - la fecha de fin de la lactancia.
+
+  Avisa antes de terminar la relación por la inamovilidad (CT arts. 151 c y 153). Mientras PL-EL no exista, sigue la casilla de confirmación al terminar.
+- **§23.7.7 nº 14:** el dueño la pasó al especialista y al representante. Ver más abajo.
+
+#### Respuesta del representante del usuario (2026-12-15) a los hallazgos abiertos de PL-FT (§26.7)
+
+Dictámenes consultados: `abogado-laboral-guatemala` y `contador-guatemala`, ambos del 2026-12-15. Los dos dan el veredicto «correcto con ajustes». La numeración de los artículos sigue pendiente del cotejo con el DCA (§23.7.7 nº 9). Nada de lo que sigue se escala al dueño.
+
+**1. Prueba en rojo y ESLint (hallazgo 1).** Se corrige en PL-FT, antes de unir.
+- `planilla-saldos-iniciales-personas.api.prueba.ts` manda `confirmoSinInamovilidad: true`. La regla no se quita.
+- El error de `liquidacion-de-la-relacion.prueba.ts:138` se corrige con una comprobación explícita en lugar de `?.…!`.
+
+**2. El cliente no manda la casilla ni el período (hallazgo 2).** Se resuelve **en este paso**, no en PL-FTc. PL-FTc espera a PL-FTa, y hoy no queda ningún camino en la app para pagar el aguinaldo de diciembre. Si no se paga, la empresa cae en mora (Decreto 76-78, art. 2; CT arts. 12, 271 y 272).
+
+- a) **Casilla de inamovilidad.** Va en «Terminar relación», en la terminación individual y en la de lote (una casilla por lote). Es una sola casilla para cualquier causa, como pidió el dueño mientras tanto, con el texto del abogado: «Confirmo que la persona no está embarazada ni en período de lactancia (CT arts. 151 c y 153), no es directivo ni fundador de un sindicato protegido (CT arts. 209 y 223), no está protegida por un emplazamiento en conflicto colectivo (CT art. 380) y no está suspendida por enfermedad, accidente o maternidad (CT arts. 66 a 68).» Si `es_madre` está marcada, se mantiene su aviso. **No es configurable**: es un control. Una casilla distinta para renuncia y mutuo acuerdo («la renuncia o el acuerdo constan por escrito y son voluntarios») se decide al diseñar PL-EL.
+- b) **Período de la prestación en las novedades.** La captura de novedades de monto de aguinaldo o Bono 14 lleva el campo «Período de la prestación», y la plantilla de Excel de novedades lleva la misma columna. La pantalla lo propone según la fecha de la novedad y la persona lo puede cambiar:
+
+  | Prestación | Mes de la novedad (año A) | Período propuesto |
+  |---|---|---|
+  | Aguinaldo | Diciembre | el que empezó el 1-dic de A−1 (cerró el 30-nov de A) |
+  | Aguinaldo | Enero | el que empezó el 1-dic de A−2 (segundo 50 % del período cerrado) |
+  | Aguinaldo | Febrero a noviembre | el que empezó el 1-dic de A−1 (anticipo del período en curso) |
+  | Bono 14 | Julio | el que empezó el 1-jul de A−1 (cerró el 30-jun de A) |
+  | Bono 14 | Agosto a diciembre | el que empezó el 1-jul de A (en curso) |
+  | Bono 14 | Enero a junio | el que empezó el 1-jul de A−1 (en curso) |
+
+  - En anticipos y pagos tardíos sale un aviso.
+  - Si se elige un período más viejo que el inmediato anterior, sale el aviso `periodo_de_prestacion_antiguo` (la prescripción sigue abierta en §23.7.7 nº 5).
+  - La regla de la propuesta no es configurable, porque las fechas las fija la ley (Decreto 76-78, art. 2; Decreto 42-92, art. 3). El valor de cada novedad sí se puede cambiar.
+- c) **Las líneas por condición (§26.6, «Lo programado») no cambian.** El abogado señaló la inconsistencia, pero esas líneas son anticipos mensualizados que solo quedan por transición (la condición nueva ya no puede pagar estas prestaciones, §26.6 nº 1). Para ellas sirve la regla «el período que empieza», como dice el contador. Cambiarla alteraría cómo se leen recibos ya cerrados. La regla de §26.6 **no se usa** para proponer el período de una novedad; si se usara, el aguinaldo de diciembre caería en el período nuevo y el finiquito lo volvería a pagar.
+- Pruebas que se piden:
+  - una terminación desde el cliente con la casilla;
+  - la propuesta del período en diciembre, enero y julio (prueba de la lógica pura del cliente);
+  - la importación de novedades con la columna del período.
+
+**3. El finiquito lee `planilla.saldos_iniciales` (hallazgo 3).** Se corrige en PL-FT, antes de unir. **No es configurable**: ya estaba acordado en §23.4.3, §23.4.4 y §29, pendiente (1).
+
+| Dato del saldo inicial | Uso en el finiquito |
+|---|---|
+| `dias_de_vacaciones_pendientes` | Se suman a los días pendientes y a los días de derecho |
+| `aguinaldo_pagado_del_periodo`, `bono14_pagado_del_periodo` | Cuentan como ya pagado del período en curso; si no se leen, se paga dos veces |
+| `aguinaldo_pendiente_periodo_anterior`, `bono14_pendiente_periodo_anterior` | Se liquidan como período anterior, en vez de dar solo el aviso |
+| `ordinario_desde_dic`, `ordinario_desde_jul`, `promedio_diario_de_vacaciones` | Base de la parte anterior al corte |
+| `provision_aguinaldo`, `provision_bono14`, `provision_vacaciones` | Se suman a `computos_de_finiquito.provisionado` |
+
+- La constancia muestra aparte lo que viene del saldo inicial: «según saldo inicial declarado al dd-mm-aaaa».
+- Si la antigüedad es anterior al corte y no hay saldo inicial, sale un aviso **destacado** (`sin_historial_completo`) en el cálculo y en la constancia.
+- Se recupera en la fila PL-FT el texto que se perdió en a01e8a95: «Corrección (§29): `computos_de_finiquito.provisionado` debe incluir el saldo inicial».
+- Pruebas: una relación anterior al corte con saldo inicial (vacaciones pendientes, aguinaldo ya pagado y provisión) y otra sin saldo.
+- Resumen de los dictámenes:
+  - Abogado: ignorar un saldo que la empresa misma declaró es pagar de menos y dejar la prueba en el sistema (CT arts. 133 y 136). Certeza alta.
+  - Contador: sin el saldo de apertura, PL-CT carga al gasto lo que ya estaba provisionado y deja la provisión sin cancelar (NIIF para las Pymes 28.8).
+
+**4. Meses de la ventana del art. 134 (`mesesDelRango`, hallazgo 5).** Se corrige en PL-FT. **No es configurable**: es cálculo legal.
+
+- Los meses se cuentan hacia atrás desde la fecha de fin, por meses aniversario. Con fin el 15-03, la ventana va del 16-12 al 15-03.
+- Si la antigüedad no recorta la ventana, son exactamente 3 o 12 meses.
+- Si la recorta, cada mes aniversario completo cuenta 1, y el mes en que entró vale los días ÷ 30 (como máximo 1). Ejemplo: entró el 10-01 y sale el 15-03, así que son 2.2 meses.
+- La Σ se sigue prorrateando por días calendario en las orillas (§23.4.3).
+- Se corrige el texto de §26.6 «Lo programado» («mes calendario completo contado como 1»).
+- Se rehace el caso 1 de §23.4.8:
+  - diario: 11,040 ÷ 3 ÷ 30 = Q122.67;
+  - vacaciones con 365: Q670.47 (con 360: Q679.78);
+  - total del finiquito: Q3,330.47;
+  - faltante de provisión: Q5.47, que va al gasto.
+- **No se agrega el piso del jornal para el jornalero** que sugirió el abogado. Pagaría vacaciones de jornada completa a quien trabaja pocos días, y el error de redondeo ya desaparece con esta corrección. En el sueldo fijo el piso ya existe (P-34, `max_vigente_o_promedio` por omisión). Quien quiera pagar más usa el ajuste de línea con motivo.
+- Pruebas:
+  - fin el 15-03 con un jornalero de pago semanal y con otro quincenal (exactamente 3 meses);
+  - la ventana recortada del ejemplo (2.2 meses);
+  - una ventana de 12 meses con fin a mitad de mes;
+  - las bajas a fin de mes siguen igual.
+- Resumen de los dictámenes:
+  - Abogado: los meses se cuentan de fecha a fecha (LOJ art. 45). Contar 3.033 meses paga ≈ 1.1 % de menos, y eso se puede reclamar.
+  - Contador: lo mismo. Además, el caso 1 tenía el mismo error.
+
+**5. §23.7.7 nº 2: lo que falta además de lo que decidió el dueño.**
+- La cifra `vacaciones_dias_minimos_trabajados`, sembrada en la migración 0017 (ya aplicada), **se conserva** en el catálogo: es el texto del art. 131 y quitarla exigiría una migración sin ningún beneficio.
+- El cálculo del finiquito deja de leerla.
+- `arquitecto-de-datos` revisa que ninguna fórmula de empresa dependa del uso que se borra.
+- Si el JSON de la instalación todavía tiene la clave borrada, el lector de configuración la ignora sin fallar al arrancar, y una prueba lo comprueba.
+- Resumen de los dictámenes:
+  - Abogado y contador están de acuerdo con borrar la opción: el art. 131 rige el goce, y al terminar la relación el art. 133 manda pagar lo proporcional.
+
+**6. §23.7.7 nº 8: recomendación para cuando se diseñe PL-EL** (no se programa ahora; la decisión final se toma con `seguridad` al diseñarla):
+- Si hay una protección vigente y la causa es un **despido**, se rechaza salvo que se anote la autorización judicial (juzgado, expediente y fecha) o el juicio en curso (CT art. 151 c).
+  - Es el valor predeterminado. Será configurable por empresa (`planilla.terminacion.inamovilidad_sin_autorizacion` = `rechazar` o `avisar`).
+  - El dueño dijo «avisa». Aquí se propone rechazar porque el despido de una persona protegida es nulo y obliga a reinstalarla y pagarle los salarios caídos: se pierde dinero. **El dueño puede pedir que el valor predeterminado sea `avisar`.**
+- Renuncia y mutuo acuerdo: pasan con un aviso, más la casilla «consta por escrito y es voluntario».
+- Fin de plazo: pasa con un aviso destacado, porque hay criterios de tribunales que protegen a la embarazada (certeza baja).
+- Mientras tanto se queda la casilla del punto 2 a).
+
+**7. §23.7.7 nº 14 (reimpresión de la constancia): opción (a), desde los datos congelados.** **No es configurable.**
+
+- **Condiciones:**
+  1. Las cifras salen **solo** de lo congelado (`recibos`, `lineas_de_recibo`, `computos_de_finiquito`), nunca de la configuración ni de los parámetros vigentes.
+  2. Cada impresión queda en la auditoría. A partir de la segunda, la constancia dice «Reimpresión, copia de la constancia emitida el dd-mm-aaaa», con el mismo número y la fecha de aprobación.
+  3. Se congela también la **versión del texto** de la constancia: las declaraciones, la causa y las leyendas. La plantilla lleva una versión, el cómputo guarda la versión con que se emitió y la reimpresión usa esa misma.
+- La leyenda de copia y la versión del texto se programan en **PL-FTa** (la constancia firmada adjunta). `arquitecto-de-datos` decide la columna. El adjunto de la constancia firmada es el documento que prueba el pago, así que hace el papel de la opción (b) sin su costo.
+- La constancia se conserva permanentemente, como la auditoría (CT arts. 102 y 258 y siguientes; Código Tributario, arts. 47 y 112).
+- Se pasa a la opción (b) solo si algún día llega la firma electrónica.
+- Resumen de los dictámenes:
+  - Abogado: recomienda (a) con la leyenda y el texto congelado. Si el texto cambia, en un juicio se pierde credibilidad.
+  - Contador: recomienda (a). Es la práctica de los sistemas de nómina, y guardar 500 PDF dentro de la aprobación es caro sin aportar valor probatorio.
+
+**Estado:** antes de unir PL-FT faltan los puntos 1 a 5. El punto 6 queda en la fila PL-EL y las condiciones del punto 7 en la fila PL-FTa. No se escala nada al dueño. Él puede revisar en especial el valor predeterminado `rechazar` del punto 6 y la decisión de no poner el piso del jornal en el punto 4.
+
+#### Lo programado (2026-12-15)
+
+- **Prueba y ESLint (punto 1):** `planilla-saldos-iniciales-personas.api.prueba.ts` manda `confirmoSinInamovilidad: true`; `liquidacion-de-la-relacion.prueba.ts` comprueba el cómputo con un `if` y un error claro.
+- **Casilla de inamovilidad (punto 2 a):** `VentanaDeTerminacion.vue` lleva el interruptor «Confirmo que no hay inamovilidad» con el texto del abogado (`TEXTO_DE_LA_CASILLA_DE_INAMOVILIDAD`, no configurable) y el aviso de «Madre trabajadora» si la ficha la tiene marcada; el botón no se activa sin marcarla, y `datosDeTerminacion` manda `confirmoSinInamovilidad`. Prueba: `edicion-de-cambios-de-ficha.prueba.ts`. **La casilla del lote** (una por lote) va con la pantalla «Terminar temporada» de **PL-FTc**: hoy el cliente no tiene esa pantalla, solo la ruta del servidor (que ya la exige).
+- **Período de la prestación (punto 2 b):** la lógica pura está en `composables/novedades/periodo-de-prestacion.ts` (`periodoPropuesto` con la tabla de arriba, `avisosDelPeriodo` con `anticipo_de_prestacion`, `pago_tardio_de_prestacion` y `periodo_de_prestacion_antiguo`) con pruebas de diciembre, enero y julio. **Hallazgo al programar:** el cliente no tenía ninguna captura de novedades de **monto** (la grilla solo captura días, horas, unidades y faltas), así que se agregó la ventana «Pago de aguinaldo o Bono 14» (`VentanaDePagoDePrestacion.vue`, `usarPagoDePrestacion`, `edicion-de-pago-de-prestacion.ts`) en la pestaña Novedades de la ficha de la planilla en borrador, con el período propuesto y editable y los avisos; pide `planilla.novedades.crear` y `planilla.montos.ver`. El servidor ya aceptaba `periodoDePrestacion`. **No existe un Excel de novedades** (ni ruta ni permiso `planilla.novedades.importar`): la columna «Período de la prestación» y su prueba de importación quedan como pendiente de una fila nueva (**PL-NX**, abajo), porque crear ese Excel es un recurso nuevo que el plan no aprobó.
+- **Saldo inicial (punto 3):** la función `security definer` `planilla.saldos_para_finiquito` (migración `0042`) lee los saldos de la persona sin el alcance de localidad y grupo; el lector del finiquito suma las provisiones del saldo al `provisionado` antes de restar lo pagado y pone el saldo en `HistorialDeLaPersona.saldoInicial` (el armador lo descarta si el corte es anterior a la `antiguedad_desde`). El dominio (`finiquito/saldo-inicial.ts`) lo usa **solo cuando no hay recibos desde la antigüedad**: el pagado del período que corría al corte entra a `pagos`; lo ordinario desde el 1-dic o el 1-jul se suma a la base de ese período; lo pendiente del período anterior al del corte se liquida como cómputo (`calculado = pendiente + lo pagado después`); los días pendientes se suman a `dias_pendientes_iniciales` junto con el derecho de los años que se completaron tras el corte, menos los goces posteriores; y el promedio diario declarado completa la parte de la ventana del art. 134 anterior al corte (promedio × 30 × los meses de esa parte). Con saldo desaparecen `sin_historial_completo` y `vacaciones_de_anios_anteriores_por_revisar`; sin saldo se mantienen. Los cómputos guardan `saldoInicialAl`, `pagadoPorSaldoInicial`, `pendienteDelSaldoInicial` y `diasDelSaldoInicial` en `parametros` (el DTO los expone) y la constancia dice «Según saldo inicial declarado al dd-mm-aaaa: …»; `sin_historial_completo` sale destacado («ATENCIÓN», al principio). Pruebas: `finiquito-saldo-inicial.prueba.ts`, `constancia-con-saldo-inicial.prueba.ts` y `planilla-finiquito-saldo-inicial.api.prueba.ts`. Decisión del programador: «se suman a los días de derecho» se hizo sumando a los pendientes (lo que paga); la columna `dias_de_derecho` sigue siendo solo el derecho del año en curso.
+- **Meses de la ventana (punto 4):** `mesesDelRango` cuenta hacia atrás por meses aniversario (el mes que termina un último día de mes empieza el día 1) y `vacaciones.ts` usa exactamente los meses configurados cuando la antigüedad no recorta la ventana. Caso 1: Q122.67, Q670.47 con 365 y Q679.78 con 360. Pruebas: `finiquito-meses-de-la-ventana.prueba.ts` (semanal y quincenal con fin el 15-03, 2.2 meses, 12 meses con fin a mitad de mes, baja a fin de mes) y las de `finiquito.prueba.ts`.
+- **Opción de los 150 días (punto 5):** borradas la clave, el aviso, la rama de `vacaciones.ts`, `vacacionesConMinimoDeDias` y `vacacionesDiasMinimos` de los tipos, el armador y el calculador, y sus pruebas. `vacaciones_dias_minimos_trabajados` sigue en el catálogo de cifras. `ArchivoDeInstalacion` ignora las claves retiradas (`CLAVES_RETIRADAS`) en vez de fallar al arrancar; prueba `archivo-de-instalacion.prueba.ts`. Falta la revisión del `arquitecto-de-datos` de que ninguna fórmula de empresa use el valor (ya no hay forma de leer la opción: las fórmulas leen cifras por `param.*`).
+- **Migraciones:** al traer la base 10462657 (PL-10 usó 0031 a 0035) las de PL-FT se regeneraron como `0036_finiquitos`, `0037_proteccion_de_finiquitos`, `0038_vacaciones_compensadas_en_la_cadena`, `0039_periodo_anterior_del_finiquito`, `0040_funcion_de_la_cadena_de_finiquito` y `0041_origen_de_las_prestaciones_para_finiquito` (SQL idéntico), y se sumó la `0042_saldos_para_finiquito`.
+
 
 ## 27. PL-9 programado (servidor, 2026-12-14)
 
