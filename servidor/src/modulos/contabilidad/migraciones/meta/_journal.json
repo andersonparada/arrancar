@@ -120,6 +120,20 @@
       "when": 1797434679956,
       "tag": "0016_pl_ct_rol_de_prestamos_y_deudas",
       "breakpoints": true
+    },
+    {
+      "idx": 17,
+      "version": "7",
+      "when": 1797439147204,
+      "tag": "0017_pl_ct_reserva_de_lectura_en_lineas",
+      "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1797439151122,
+      "tag": "0018_pl_ct_funcion_de_lectura_reservada",
+      "breakpoints": true
     }
   ]
 }

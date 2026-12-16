@@ -87,6 +87,21 @@ export const ROLES_DE_CUENTA = [
 
 export type RolDeCuenta = (typeof ROLES_DE_CUENTA)[number];
 
+/**
+ * Los permisos que abren una lectura reservada de las líneas contables (P-14): una línea que un módulo marca con uno de
+ * ellos muestra su tercero solo a quien lo tiene; los demás ven una referencia fija y los totales. La unidad de trabajo
+ * se los pasa a PostgreSQL (`app.lecturas_reservadas`) y cada módulo que declare una nueva lectura reservada lo suma aquí.
+ */
+export const PERMISOS_DE_LECTURA_RESERVADA: readonly string[] = ['planilla.embargos.ver'];
+
+/** Lo que un módulo marca en una línea de su evento para que Contabilidad la proteja. */
+export interface ReservaDeLecturaEnLinea {
+  /** El permiso que levanta la reserva (uno de `PERMISOS_DE_LECTURA_RESERVADA`). */
+  permiso: string;
+  /** Una referencia opaca y fija por documento (por ejemplo `EMB-3F2A9C10`), que no revela nada de su origen. */
+  referencia: string;
+}
+
 /** Para qué se piden los saldos de los auxiliares. */
 export type PropositoDeSaldos = 'apertura' | 'cuadratura';
 

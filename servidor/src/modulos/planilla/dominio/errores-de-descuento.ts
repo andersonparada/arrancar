@@ -110,6 +110,20 @@ export class AnticipoPagadoNoSeCorrige extends ReglaDeNegocioInfringida {
   }
 }
 
+/**
+ * Un anticipo ya informado a Contabilidad no sube de monto: la cuenta por cobrar del trabajador quedaría con saldo
+ * acreedor y el dinero nuevo no tendría su vale. Se registra como otro anticipo (CT art. 99; diseño de Planilla §34).
+ */
+export class AnticipoInformadoNoSube extends ReglaDeNegocioInfringida {
+  readonly codigo = 'anticipo_informado_no_sube';
+
+  constructor() {
+    super(
+      'No se sube el monto de un anticipo que ya se informó a Contabilidad: registre el dinero nuevo como otro anticipo, con su vale y su pago.',
+    );
+  }
+}
+
 /** Cambiaron descuentos (de alimentos, anticipos…) después de calcular: lo calculado ya no vale para aprobar. */
 export class DescuentosCambiadosDespuesDeCalcular extends ReglaDeNegocioInfringida {
   readonly codigo = 'descuentos_cambiados_despues_de_calcular';

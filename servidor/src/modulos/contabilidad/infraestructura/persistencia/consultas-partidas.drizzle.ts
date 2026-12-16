@@ -5,6 +5,7 @@ import type { FiltroDePartidas, PaginaDePartidasDto, PartidaDto } from '../../ap
 import type { ConsultasPartidas } from '../../aplicacion/puertos/puertos-de-partidas.js';
 import { cuentas } from './cuentas.tablas.js';
 import { lineasDePartida } from './lineas-de-partida.tablas.js';
+import { reservaLevantada, terceroVisible } from './lectura-reservada.js';
 import { aDtoDePartida, aResumenDePartida } from './partida-dto.mapeador.js';
 import { partidas } from './partidas.tablas.js';
 
@@ -35,7 +36,7 @@ function condicionesDeLaPartida(filtro: FiltroDePartidas): (SQL | undefined)[] {
 function condicionesDeLasLineas(filtro: FiltroDePartidas): (SQL | undefined)[] {
   return [
     filtro.cuentaId ? conLinea(eq(lineasDePartida.cuentaId, filtro.cuentaId)) : undefined,
-    filtro.terceroId ? conLinea(eq(lineasDePartida.terceroId, filtro.terceroId)) : undefined,
+    filtro.terceroId ? conLinea(eq(terceroVisible, filtro.terceroId)) : undefined,
   ];
 }
 
@@ -73,7 +74,12 @@ export class ConsultasPartidasDrizzle implements ConsultasPartidas {
     const [fila] = await tx.select().from(partidas).where(eq(partidas.id, partidaId));
     if (!fila) throw new RecursoNoEncontrado('La partida');
     const lineas = await tx
-      .select({ linea: lineasDePartida, cuentaCodigo: cuentas.codigo, cuentaNombre: cuentas.nombre })
+      .select({
+        linea: lineasDePartida,
+        cuentaCodigo: cuentas.codigo,
+        cuentaNombre: cuentas.nombre,
+        reservaLevantada,
+      })
       .from(lineasDePartida)
       .innerJoin(cuentas, eq(cuentas.id, lineasDePartida.cuentaId))
       .where(eq(lineasDePartida.partidaId, partidaId))

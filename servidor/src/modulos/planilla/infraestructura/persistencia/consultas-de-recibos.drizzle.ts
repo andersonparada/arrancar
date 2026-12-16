@@ -31,7 +31,7 @@ const COLUMNAS_DE_LA_LINEA_PARA_EL_EVENTO = {
   localidadId: costosDeRecibo.localidadDeDestinoId,
   beneficiarioTerceroId: descuentosProgramados.beneficiarioTerceroId,
   descuentoId: descuentosProgramados.id,
-  ordenDelEmbargo: descuentosProgramados.expediente,
+  claseDeDescuento: descuentosProgramados.clase,
 };
 
 type FilaDeLinea = { linea: typeof lineasDeRecibo.$inferSelect; codigo: string };

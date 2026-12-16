@@ -1,4 +1,4 @@
-import type { RolDeCuenta } from '../../../core/contratos/contabilidad.contratos.js';
+import type { ReservaDeLecturaEnLinea, RolDeCuenta } from '../../../core/contratos/contabilidad.contratos.js';
 
 /** De qué documento sale una partida: su recurso (`<modulo>.<plural>`) y su id. Con él se cancela o se reversa. */
 export interface OrigenDePartida {
@@ -23,6 +23,8 @@ export interface LineaPlanificada {
   /** Dónde ocurrió (centro de costo): la depreciación lleva la ubicación del activo. */
   localidadId?: string | null;
   departamentoId?: string | null;
+  /** Una lectura reservada: sin el permiso, el tercero de la línea se oculta y se muestra la referencia (P-14). */
+  reserva?: ReservaDeLecturaEnLinea | null;
   /** Si el enlace del rol no existe (ni el general), la línea usa este rol: así `iva_no_acreditable` va al costo. */
   alternativa?: { rol: RolDeCuenta; llave?: string | null };
 }

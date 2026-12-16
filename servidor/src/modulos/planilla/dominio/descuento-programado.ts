@@ -8,6 +8,7 @@ import {
 } from './datos-de-descuento.js';
 import {
   AnticipoNoEstaPorPagar,
+  AnticipoInformadoNoSube,
   AnticipoPagadoNoSeCorrige,
   DescuentoNoVigente,
   DescuentoYaAnulado,
@@ -21,6 +22,12 @@ function centavosQueDejaDeCobrar(antes: DatosDeDescuento, despues: DatosDeDescue
   if (!esCondonable(antes.clase) || antes.montoTotalCentavos === null) return 0;
   if (despues.montoTotalCentavos === null) throw new MontoTotalNoSeQuita();
   return Math.max(0, antes.montoTotalCentavos - despues.montoTotalCentavos);
+}
+
+/** Un anticipo no sube de monto: ya está informado a Contabilidad y el dinero nuevo se registra como otro anticipo. */
+function exigirQueElAnticipoNoSuba(antes: DatosDeDescuento, despues: DatosDeDescuento): void {
+  if (antes.clase !== 'anticipo') return;
+  if ((despues.montoTotalCentavos ?? 0) > (antes.montoTotalCentavos ?? 0)) throw new AnticipoInformadoNoSube();
 }
 
 export type DescuentoProgramadoId = Identificador<'DescuentoProgramado'>;
@@ -91,7 +98,7 @@ export class DescuentoProgramado extends Entidad<DescuentoProgramadoId> {
    * aplicado. En un anticipo o una deuda con el patrono no se quita el monto total, y bajarlo es condonar la diferencia:
    * la devuelve (en centavos) para que el caso de uso exija el control de condonar (§31.5 2).
    * @returns los centavos que la corrección deja de cobrar (0 si no baja el monto total).
-   * @throws DescuentoNoVigente, AnticipoPagadoNoSeCorrige, MontoTotalNoSeQuita, DescuentoInvalido, AnticipoInvalido o
+   * @throws DescuentoNoVigente, AnticipoPagadoNoSeCorrige, AnticipoInformadoNoSube, MontoTotalNoSeQuita, DescuentoInvalido, AnticipoInvalido o
    *   DescuentoSinAutorizacion.
    */
   corregir(datos: DatosDeDescuento): number {
@@ -99,6 +106,7 @@ export class DescuentoProgramado extends Entidad<DescuentoProgramadoId> {
     if (this.propiedades.pago !== null) throw new AnticipoPagadoNoSeCorrige();
     const { trabajadorId, clase } = this.propiedades;
     const reducido = centavosQueDejaDeCobrar(this.propiedades, datos);
+    exigirQueElAnticipoNoSuba(this.propiedades, datos);
     const nuevos = validarDescuento({ ...datos, trabajadorId, clase });
     this.propiedades = { ...this.propiedades, ...nuevos };
     return reducido;

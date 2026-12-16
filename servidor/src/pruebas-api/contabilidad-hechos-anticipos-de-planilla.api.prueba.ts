@@ -217,7 +217,7 @@ describe('un anticipo que ya estaba entregado (formulario o Excel)', () => {
 });
 
 describe('las retenciones a terceros llevan a su beneficiario', () => {
-  it('dos embargos de procesos distintos del mismo juzgado quedan en líneas separadas con su orden y su tercero', async () => {
+  it('dos embargos de procesos distintos del mismo juzgado quedan en líneas separadas con su referencia y su tercero, sin expediente', async () => {
     const juzgado = await crearTerceroDePrueba(cuenta.propietario, 'Juzgado de Familia de prueba');
     const sindicato = await crearTerceroDePrueba(cuenta.propietario, 'Sindicato de prueba');
     const orden = (expediente: string) =>
@@ -231,19 +231,23 @@ describe('las retenciones a terceros llevan a su beneficiario', () => {
 
     const { planillaId } = await planillaAprobada(cuenta, { escenario, semana: semana++, aprobador });
 
-    const lineas = await comoPropietario<{ tercero_id: string | null; descripcion: string | null; haber: string }>(
-      `select l.tercero_id, l.descripcion, l.haber::text
+    const lineas = await comoPropietario<{
+      tercero_id: string | null;
+      descripcion: string | null;
+      referencia: string | null;
+    }>(
+      `select l.tercero_id, l.descripcion, l.referencia_reservada as referencia
          from contabilidad.lineas_de_partida l
          join contabilidad.partidas p on p.id = l.partida_id and p.empresa_id = l.empresa_id
         where p.origen_modulo = 'planilla.planillas' and p.origen_documento_id = $1 and l.cuenta_id = $2
-        order by l.descripcion nulls last`,
+        order by l.referencia_reservada nulls last`,
       [planillaId, cuentas.retenciones],
     );
     expect(lineas.map(({ tercero_id: tercero }) => tercero).sort()).toEqual([juzgado, juzgado, sindicato].sort());
-    expect(lineas.map(({ descripcion }) => descripcion).filter(Boolean)).toEqual([
-      'Embargo, orden C-1-2026',
-      'Embargo, orden C-2-2026',
-    ]);
+    const embargos = lineas.filter(({ referencia }) => referencia !== null);
+    expect(embargos.map(({ descripcion }) => descripcion)).toEqual(['Retención judicial', 'Retención judicial']);
+    expect(new Set(embargos.map(({ referencia }) => referencia)).size).toBe(2);
+    expect(JSON.stringify(lineas)).not.toContain('C-1-2026');
   });
 
   it('aprobar con una retención sin beneficiario avisa sin bloquear ni mostrar cifras, y la cuadratura la señala', async () => {

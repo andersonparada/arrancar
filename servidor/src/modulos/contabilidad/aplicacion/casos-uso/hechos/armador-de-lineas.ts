@@ -85,5 +85,12 @@ function lineaSinNumerar(
     cuentaBancariaId: linea.cuentaBancariaId ?? null,
     activoId: null,
     documentoId: linea.documentoId ?? null,
+    ...reservaDe(linea),
   };
 }
+
+/** Las columnas de la lectura reservada de la línea (P-14); sin reserva, las dos van nulas. */
+const reservaDe = ({ reserva }: LineaPlanificada) => ({
+  permisoDeLectura: reserva?.permiso ?? null,
+  referenciaReservada: reserva?.referencia ?? null,
+});

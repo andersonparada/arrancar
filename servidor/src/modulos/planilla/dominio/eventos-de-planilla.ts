@@ -1,9 +1,12 @@
 import '../../core/contratos/planilla.contratos.js';
 import type { LineaDeEventoDePlanilla } from '../../core/contratos/planilla.contratos.js';
+import type { ReservaDeLecturaEnLinea } from '../../core/contratos/contabilidad.contratos.js';
 import { EventoDominio } from '../../core/compartido/dominio/evento-dominio.js';
 import type { EventosDominio } from '../../core/eventos/bus-eventos.js';
 import type { DestinoDelCosto } from './datos-de-puesto.js';
+import type { ClaseDeDescuento } from './datos-de-descuento.js';
 import type { CargoDeLinea } from './provisiones/cargo-a-provisiones.js';
+import { PERMISO_PARA_VER_EMBARGOS, referenciaDeEmbargo } from './referencia-de-embargo.js';
 import { NATURALEZAS, naturalezaSinDetalleDeEmbargo, type Naturaleza } from './naturalezas.js';
 
 type DatosDeAprobada = EventosDominio['planilla.planilla_aprobada'];
@@ -45,8 +48,8 @@ export interface LineaParaElEvento {
   beneficiarioTerceroId: string | null;
   /** El descuento programado de donde sale la línea; nulo en las líneas que no vienen de uno. */
   descuentoId: string | null;
-  /** El número de orden (expediente) del embargo; nulo si no es un embargo o no lo dice. */
-  ordenDelEmbargo: string | null;
+  /** La clase del descuento programado de donde sale la línea; nula en las líneas que no vienen de uno. */
+  claseDeDescuento: ClaseDeDescuento | null;
 }
 
 /** Cómo se arman las líneas: el detalle de las provisiones y lo que cada línea cargó contra la provisión (C2). */
@@ -74,6 +77,14 @@ const RETENCIONES_A_TERCEROS: ReadonlySet<Naturaleza> = new Set([
 /** Lo retenido para entregar a un tercero (acreedor, juzgado, sindicato): su auxiliar es por beneficiario (A4). */
 export const esRetencionATercero = ({ tipo, naturaleza }: Pick<LineaParaElEvento, 'tipo' | 'naturaleza'>): boolean =>
   tipo === 'descuento' && RETENCIONES_A_TERCEROS.has(naturaleza);
+
+/** La deuda con el patrono se cobra contra el rol que la cargó, no contra el del anticipo de salario (NIIF para las PYMES 11). */
+const esDeudaConElPatrono = ({ naturaleza, claseDeDescuento }: LineaParaElEvento): boolean =>
+  naturaleza === 'anticipo' && claseDeDescuento === 'deuda_con_el_patrono';
+
+/** La naturaleza que se informa afuera: el embargo de alimentos sale como judicial y la deuda con el patrono, aparte del anticipo. */
+const naturalezaDeLaLinea = (fila: LineaParaElEvento): string =>
+  esDeudaConElPatrono(fila) ? 'deuda_con_el_patrono' : naturalezaSinDetalleDeEmbargo(fila.naturaleza);
 
 const esEmbargo = ({ naturaleza }: LineaParaElEvento): boolean =>
   naturaleza === 'embargo_alimentos' || naturaleza === 'embargo_judicial';
@@ -115,15 +126,22 @@ const llaveDeAgregacion = (fila: LineaParaElEvento, conPersonaLaLinea: boolean):
     fila.localidadId,
     fila.cotizaIgss,
     conPersonaLaLinea ? fila.relacionId : '',
+    esDeudaConElPatrono(fila) ? 'deuda' : '',
     ...llaveDeRetencion(fila),
   ].join('|');
 
 const llaveDeRetencion = (fila: LineaParaElEvento): string[] =>
   esRetencionATercero(fila) ? [fila.beneficiarioTerceroId ?? '', esEmbargo(fila) ? (fila.descuentoId ?? '') : ''] : [];
 
-/** «Embargo, orden X»: lo que el contador necesita para probar lo entregado por cada orden. */
+/** Lo que Contabilidad lee de un embargo: ni el expediente ni la naturaleza de alimentos salen de Planilla (P-14). */
 const descripcionDeLaRetencion = (fila: LineaParaElEvento): string | null =>
-  esRetencionATercero(fila) && esEmbargo(fila) ? `Embargo, orden ${fila.ordenDelEmbargo ?? 'sin número'}` : null;
+  esRetencionATercero(fila) && esEmbargo(fila) ? 'Retención judicial' : null;
+
+/** La reserva de la línea: el beneficiario de un embargo solo lo ve quien tiene `planilla.embargos.ver`. */
+const reservaDeLaRetencion = (fila: LineaParaElEvento): ReservaDeLecturaEnLinea | null =>
+  esRetencionATercero(fila) && esEmbargo(fila)
+    ? { permiso: PERMISO_PARA_VER_EMBARGOS, referencia: referenciaDeEmbargo(fila.descuentoId ?? '') }
+    : null;
 
 function sumarLinea(
   actual: LineaDeEventoDePlanilla | undefined,
@@ -136,7 +154,7 @@ function sumarLinea(
   return {
     conceptoId: fila.conceptoId,
     tipo: fila.tipo,
-    naturaleza: naturalezaSinDetalleDeEmbargo(fila.naturaleza),
+    naturaleza: naturalezaDeLaLinea(fila),
     destino: fila.destino,
     localidadId: fila.localidadId,
     moduloDeRubro: null,
@@ -146,6 +164,7 @@ function sumarLinea(
     ...sumarCargos(actual, cargo),
     beneficiarioTerceroId: esRetencionATercero(fila) ? fila.beneficiarioTerceroId : null,
     descripcion: descripcionDeLaRetencion(fila),
+    reserva: reservaDeLaRetencion(fila),
   };
 }
 

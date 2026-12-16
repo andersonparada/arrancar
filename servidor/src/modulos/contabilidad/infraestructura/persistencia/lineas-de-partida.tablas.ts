@@ -24,6 +24,8 @@ const columnasDeLineas = {
   cuentaBancariaId: uuid(),
   activoId: uuid(),
   documentoId: uuid(),
+  permisoDeLectura: text(),
+  referenciaReservada: text(),
   localidadId: uuid(),
   departamentoId: uuid(),
   ...marcasDeTiempo,
@@ -83,6 +85,10 @@ export const lineasDePartida = esquemaContabilidad.table('lineas_de_partida', co
   ...indices(t),
   check('lineas_de_partida_montos_validos', sql`${t.debe} >= 0 and ${t.haber} >= 0`),
   check('lineas_de_partida_debe_o_haber', sql`(${t.debe} = 0) <> (${t.haber} = 0)`),
+  check(
+    'lineas_de_partida_reserva_completa',
+    sql`(${t.permisoDeLectura} is null) = (${t.referenciaReservada} is null)`,
+  ),
   check(
     'lineas_de_partida_descripcion_larga',
     sql`${t.descripcion} is null or char_length(btrim(${t.descripcion})) between 1 and 300`,

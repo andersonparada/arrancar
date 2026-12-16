@@ -154,7 +154,7 @@ export function lineaDePago(
     monto: datos.centavos,
     beneficiarioTerceroId: null,
     descuentoId: null,
-    ordenDelEmbargo: null,
+    claseDeDescuento: null,
   };
 }
 

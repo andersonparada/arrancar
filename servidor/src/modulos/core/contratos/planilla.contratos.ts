@@ -5,6 +5,8 @@
  * solo si la configuración de `planilla.contabilidad` lo pide. Los escucha Contabilidad (PL-CT).
  */
 
+import type { ReservaDeLecturaEnLinea } from './contabilidad.contratos.js';
+
 /** Una línea agregada de la planilla por concepto, destino y localidad del costo. */
 export interface LineaDeEventoDePlanilla {
   conceptoId: string;
@@ -27,8 +29,13 @@ export interface LineaDeEventoDePlanilla {
   excesoCentavos: number;
   /** Quien recibe lo retenido (embargo, préstamo, sindicato); nulo si no se conoce (A4). */
   beneficiarioTerceroId: string | null;
-  /** Solo en las retenciones de un embargo: «Embargo, orden <número>», para probar cuánto se entregó por cada orden (CT arts. 96 y 97). */
+  /** Solo en las retenciones de un embargo: «Retención judicial». El número de expediente nunca sale de Planilla (P-14). */
   descripcion: string | null;
+  /**
+   * Solo en las retenciones de un embargo: Contabilidad oculta el beneficiario a quien no tenga el permiso y muestra la
+   * referencia, que es fija por orden (CT arts. 96 y 97; Ley PINA).
+   */
+  reserva: ReservaDeLecturaEnLinea | null;
 }
 
 /** Lo que se le debe a una persona (o a todas, sin detalle): el neto de los recibos, que Contabilidad acredita en sueldos por pagar. */

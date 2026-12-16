@@ -152,7 +152,7 @@ describe('salidas de un recibo con embargo de alimentos, sin planilla.embargos.v
       monto: 5_000,
       beneficiarioTerceroId: null,
       descuentoId: null,
-      ordenDelEmbargo: null,
+      claseDeDescuento: null,
       ...cambios,
     });
 

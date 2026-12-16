@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { referenciaDeEmbargo } from './referencia-de-embargo.js';
 import { lineasDelEvento, type LineaParaElEvento, type OpcionesDeLasLineas } from './eventos-de-planilla.js';
 
 const linea = (cambios: Partial<LineaParaElEvento>): LineaParaElEvento => ({
@@ -14,7 +15,7 @@ const linea = (cambios: Partial<LineaParaElEvento>): LineaParaElEvento => ({
   monto: 10_000,
   beneficiarioTerceroId: null,
   descuentoId: null,
-  ordenDelEmbargo: null,
+  claseDeDescuento: null,
   ...cambios,
 });
 
@@ -117,21 +118,25 @@ describe('lineasDelEvento', () => {
       expect(delA?.montoCentavos).toBe(10_500);
     });
 
-    it('en los embargos separa también por orden y la descripción lleva el número', () => {
+    it('en los embargos separa también por orden, sin expediente: una referencia fija y opaca por orden', () => {
       const embargo = (cambios: Partial<LineaParaElEvento>) =>
         retencion({ naturaleza: 'embargo_judicial', beneficiarioTerceroId: 'juzgado', ...cambios });
       const lineas = lineasDelEvento(
-        [
-          embargo({ descuentoId: 'd1', ordenDelEmbargo: 'C-1-2026' }),
-          embargo({ descuentoId: 'd2', ordenDelEmbargo: 'C-2-2026', trabajadorId: 't2' }),
-        ],
+        [embargo({ descuentoId: 'd1' }), embargo({ descuentoId: 'd2', trabajadorId: 't2' })],
         PORTRABAJADOR,
       );
 
-      expect(lineas.map(({ descripcion }) => descripcion).sort()).toEqual([
-        'Embargo, orden C-1-2026',
-        'Embargo, orden C-2-2026',
-      ]);
+      expect(lineas.map(({ descripcion }) => descripcion)).toEqual(['Retención judicial', 'Retención judicial']);
+      const [primera, segunda] = lineas.map(({ reserva }) => reserva);
+      expect(primera).toEqual({ permiso: 'planilla.embargos.ver', referencia: referenciaDeEmbargo('d1') });
+      expect(primera?.referencia).toMatch(/^EMB-[0-9A-F]{8}$/);
+      expect(segunda?.referencia).not.toBe(primera?.referencia);
+    });
+
+    it('lo que no es un embargo no lleva reserva', () => {
+      const [cuota] = lineasDelEvento([retencion({ beneficiarioTerceroId: 'sindicato' })], PORTRABAJADOR);
+
+      expect(cuota).toMatchObject({ descripcion: null, reserva: null });
     });
 
     it('sin beneficiario la línea sale sin tercero y el IGSS y el ISR nunca llevan uno', () => {
@@ -144,6 +149,21 @@ describe('lineasDelEvento', () => {
       );
 
       expect(lineas.map(({ beneficiarioTerceroId }) => beneficiarioTerceroId)).toEqual([null, null]);
+    });
+  });
+
+  describe('deuda con el patrono', () => {
+    const descuento = (cambios: Partial<LineaParaElEvento>) =>
+      linea({ tipo: 'descuento', naturaleza: 'anticipo', conceptoId: 'anticipo', ...cambios });
+
+    it('se informa aparte del anticipo de salario, aunque el concepto sea el mismo, y va por persona', () => {
+      const lineas = lineasDelEvento(
+        [descuento({ claseDeDescuento: 'anticipo' }), descuento({ claseDeDescuento: 'deuda_con_el_patrono' })],
+        PORTRABAJADOR,
+      );
+
+      expect(lineas.map(({ naturaleza }) => naturaleza).sort()).toEqual(['anticipo', 'deuda_con_el_patrono']);
+      expect(lineas.every(({ terceroId }) => terceroId === 'ter1')).toBe(true);
     });
   });
 });

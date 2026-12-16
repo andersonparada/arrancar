@@ -10,6 +10,8 @@ export interface LineaLeida {
   linea: FilaDeLinea;
   cuentaCodigo: string;
   cuentaNombre: string;
+  /** Si quien lee puede ver el tercero de la línea (lectura reservada, P-14). */
+  reservaLevantada: boolean;
 }
 
 const aTexto = (fecha: Date | null): string | null => fecha?.toISOString() ?? null;
@@ -33,7 +35,7 @@ export function aResumenDePartida(fila: FilaDePartida): PartidaResumenDto {
   };
 }
 
-function aLineaDto({ linea, cuentaCodigo, cuentaNombre }: LineaLeida): LineaDePartidaDto {
+function aLineaDto({ linea, cuentaCodigo, cuentaNombre, reservaLevantada }: LineaLeida): LineaDePartidaDto {
   return {
     numero: linea.numero,
     cuentaId: linea.cuentaId,
@@ -42,7 +44,8 @@ function aLineaDto({ linea, cuentaCodigo, cuentaNombre }: LineaLeida): LineaDePa
     debe: linea.debe,
     haber: linea.haber,
     descripcion: linea.descripcion,
-    terceroId: linea.terceroId,
+    terceroId: reservaLevantada ? linea.terceroId : null,
+    referenciaReservada: linea.referenciaReservada,
     localidadId: linea.localidadId,
     departamentoId: linea.departamentoId,
   };

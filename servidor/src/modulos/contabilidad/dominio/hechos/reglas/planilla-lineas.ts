@@ -88,6 +88,13 @@ function lineasDeEspecie(linea: LineaDeEventoDePlanilla, politicas: Politicas): 
   return [gastoDe(linea, { monto, lado: 'debe', politicas }), haber('especie_entregada_al_personal', monto)];
 }
 
+/** La deuda con el patrono se cobra al rol que la cargó (el faltante del custodio); sin ese enlace, a las cuentas por cobrar. */
+const lineaDeLaDeuda = ({ montoCentavos, terceroId }: LineaDeEventoDePlanilla): LineaPlanificada =>
+  haber('prestamos_y_deudas_de_empleados', montoCentavos, {
+    terceroId,
+    alternativa: { rol: 'cuentas_por_cobrar_a_empleados' },
+  });
+
 function lineasDeDescuento(linea: LineaDeEventoDePlanilla): LineaPlanificada[] {
   const monto = linea.montoCentavos;
   const cuota = CUOTA_DE[linea.naturaleza];
@@ -95,10 +102,11 @@ function lineasDeDescuento(linea: LineaDeEventoDePlanilla): LineaPlanificada[] {
   if (linea.naturaleza === 'isr') return [haber('isr_de_asalariados_por_pagar', monto)];
   if (linea.naturaleza === 'anticipo')
     return [haber('cuentas_por_cobrar_a_empleados', monto, { terceroId: linea.terceroId })];
+  if (linea.naturaleza === 'deuda_con_el_patrono') return [lineaDeLaDeuda(linea)];
   if (linea.naturaleza === 'ajuste_de_neto')
     return [haber('ajustes_de_neto_de_planilla', monto, { llave: linea.conceptoId })];
-  const { beneficiarioTerceroId: terceroId, descripcion } = linea;
-  return [haber('retenciones_a_terceros_por_pagar', monto, { terceroId, descripcion })];
+  const { beneficiarioTerceroId: terceroId, descripcion, reserva } = linea;
+  return [haber('retenciones_a_terceros_por_pagar', monto, { terceroId, descripcion, reserva })];
 }
 
 function lineasDeProvision(linea: LineaDeEventoDePlanilla, politicas: Politicas): LineaPlanificada[] {
