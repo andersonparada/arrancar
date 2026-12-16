@@ -2860,7 +2860,7 @@ contrato S6).
 | PL-FTa [§26.2] | Lo que se separó de PL-FT con la respuesta del representante (2026-12-14): `constancia_firmada_archivo_id` con el permiso `planilla.planillas.adjuntar-constancia` y el aviso `constancia_firmada_sin_adjuntar`; `autorizacion_de_descuento_archivo_id`; lista opcional de relaciones del finiquito (`relacion_no_terminada`, `relacion_ya_finiquitada`); aviso `embargo_activo_en_terminacion`, junto con PL-8; **más, de §26.7 punto 7 (reimpresión de la constancia, opción a):** las cifras de la reimpresión salen solo de lo congelado (`recibos`, `lineas_de_recibo`, `computos_de_finiquito`), cada impresión queda en la auditoría y, desde la segunda, la constancia dice «Reimpresión, copia de la constancia emitida el dd-mm-aaaa» con el mismo número y la fecha de aprobación, y se congela la versión del texto (declaraciones, causa y leyendas: la plantilla lleva una versión y el cómputo guarda con la que se emitió; `arquitecto-de-datos` decide la columna); la constancia se conserva permanentemente | backend, con revisión de `seguridad` y del arquitecto de datos | PL-FT | Contador: artículo del Decreto 10-2012 del aviso del ISR y cotejo X-1/X-2; cotejo de CT arts. 87 y 264 con el DCA |
 | PL-FTd [§26.5] | Causa de fin `despido_indirecto` (CT arts. 79 y 82): check de `relaciones_laborales`, selector del cliente y `indemnizacion_fuera_del_sistema` para el indefinido | backend y frontend, con el arquitecto de datos | PL-FT | — |
 | PL-FTc [§23] | Nueva planilla de finiquito, pestaña Cómputo, «Terminar temporada», constancia. **Pendiente de §26.6:** textos de los avisos `prestacion_mensualizada_riesgo_salarial`, `prestacion_por_condicion_por_revisar` y `posible_contrato_indefinido`; en «Terminar temporada», la lista de quienes no calzan con `fin_de_plazo_u_obra` con una causa por persona (`causasPorTrabajador`) o quitarlas del lote; el campo `yaPagadoPorCondicion` de la constancia y, de §26.7, los campos del saldo inicial (`saldoInicialAl`, `yaPagadoPorSaldoInicial`, `pendienteDelSaldoInicial`, `diasDelSaldoInicial`, `cerradoAlCorte` con su leyenda de período saldado); la casilla de inamovilidad de «Terminar temporada» (una por lote; la de la terminación individual ya está en PL-FT); la ayuda que recomienda pactar los contratos de temporada «por hecho» («hasta concluir la cosecha de …») | frontend | PL-FT, **PL-FTa**, PL-6c | — |
-| PL-EL | Embarazo y lactancia (servidor y cliente; revisión de `seguridad`). Permiso propio `planilla.embarazo_y_lactancia.ver` (y su `.editar`). Datos: fecha del aviso a la empresa, fecha en que presentó la certificación médica (sin archivo ni diagnóstico), fecha probable y fecha real del parto, y fecha de fin de la lactancia (el sistema propone 10 meses según el art. 153 y la persona la puede cambiar). Auditoría permanente. Aviso o rechazo al terminar la relación según §26.7 nº 6 (el valor predeterminado `rechazar` lo puede cambiar el dueño a `avisar`; una casilla aparte para renuncia y mutuo acuerdo se decide al diseñarla). Reemplaza a la casilla de inamovilidad solo en lo que toca a embarazo y lactancia | backend y frontend, con revisión de `seguridad` | PL-FT | Pendiente (respuesta del dueño, 2026-12-15, §23.7.7 nº 8) |
+| PL-EL | Embarazo y lactancia (servidor y cliente; revisión de `seguridad`). Permiso propio `planilla.embarazo_y_lactancia.ver` (y su `.editar`). Datos: fecha del aviso a la empresa, fecha en que presentó la certificación médica (sin archivo ni diagnóstico), fecha probable y fecha real del parto, y fecha de fin de la lactancia (el sistema propone 10 meses según el art. 153 y la persona la puede cambiar). Auditoría permanente. Aviso o rechazo al terminar la relación según §26.7 nº 6 (el valor predeterminado `rechazar` lo puede cambiar el dueño a `avisar`; una casilla aparte para renuncia y mutuo acuerdo se decide al diseñarla). Reemplaza a la casilla de inamovilidad solo en lo que toca a embarazo y lactancia | backend y frontend, con revisión de `seguridad` | PL-FT | Pendiente (respuesta del dueño, 2026-12-15, §23.7.7 nº 8). **Diseño de datos en §34 (2026-12-16)**, con sus preguntas en §34.10 |
 | PL-NX | Excel de novedades de monto de aguinaldo y Bono 14 con la columna «Período de la prestación» y su prueba de importación (§26.7 punto 2 b). Hoy **no existe** un Excel de novedades (ni ruta ni permiso de importar): se crea con el generador de recursos y el motor de `core/intercambio`, con el período propuesto por la regla de §26.7 cuando falte | backend y frontend | PL-FT | Pendiente |
 | **PL-FT** [§23] | Liquidación de fin de relación o de temporada (§23.4): `computos_de_finiquito`, `periodo_de_prestacion` en novedades y líneas, único de finiquito por relación, disparador hermano de relaciones, `TerminarRelacionesEnLote`, motor de finiquito, constancia en PDF, configuración de §23.4.6, evento con `relacionesLiquidadas`. **Corrección (§29):** `computos_de_finiquito.provisionado` debe incluir el saldo inicial (usa la función única de saldo de provisión de PL-CT) **[§31.4 3: si el trabajador termina con saldo de anticipo, proponer primero descontarlo de la liquidación (CT art. 99, dentro de los límites del art. 97) y solo después ofrecer condonar; pendiente]** | backend | PL-6, PL-7, PL-CR | Validación del contador (promedios, divisor, P-31, P-33) y del abogado (P-32) |
 | PL-FTc [§23] | Nueva planilla de finiquito, pestaña Cómputo, «Terminar temporada», constancia | frontend | PL-FT, PL-6c | — |
@@ -5189,3 +5189,325 @@ Solo cliente; no cambia el servidor ni hay migraciones. Es una pantalla de opera
 - La hoja de la planilla electrónica del IGSS (fase 2) y la constancia anual del ISR.
 - Cuando el servidor diga qué acciones caben (hoy el cliente las muestra por estado y permiso), cambiarlas por lo que responda.
 - Prueba en el navegador de punta a punta (`pruebas-qa`) de preparar, presentar, pagar y anular, y del pago del ISR.
+
+## 34. PL-EL: diseño de datos (2026-12-16)
+
+Diseño de `arquitecto-de-datos` para la fila PL-EL (§23.5) con lo que decidieron el dueño (§26.7, «Respuesta del dueño») y
+el representante (§26.7 punto 6). **Antes de programar** lo revisa `seguridad` (lo pide la fila) y las preguntas de §34.10
+van al especialista y al representante. Nada de lo que sigue cambia una decisión del dueño; donde este diseño propone algo
+que la fila no dice, está marcado como **propuesta** y tiene su pregunta.
+
+### 34.1 Qué resuelve y qué no
+
+- Guarda **solo fechas**: el aviso a la empresa, la presentación de la certificación médica, el parto probable y el real, el
+  fin de la lactancia y, si la protección termina antes, el día en que terminó. **Nunca** el diagnóstico, el motivo, un archivo
+  ni texto libre (no hay columna `observaciones`: ahí terminaría escrito un diagnóstico).
+- Con esas fechas la terminación de la relación (individual y en lote) sabe si la persona estaba protegida en la fecha de fin
+  (CT arts. 151 c y 153) y aplica la regla de §26.7 nº 6 según la configuración nueva
+  `planilla.terminacion.inamovilidad_sin_autorizacion`.
+- Lo que se decidió al terminar a una persona protegida (autorización judicial, juicio en curso, despido sin autorización
+  con el aviso, renuncia o acuerdo confirmado, fin de plazo) queda en una tabla propia para la contingencia de PL-12.
+- **No cambia** `trabajadores.es_madre`: sigue sirviendo para el asueto del 10 de mayo (§22.13 PE-7) y para el aviso
+  `terminacion_con_posible_inamovilidad` de quien no tiene nada registrado (§34.6).
+- **No migra datos**: hoy no hay ningún embarazo registrado. Las empresas registran a mano a las personas protegidas cuando
+  se publique el paso.
+
+### 34.2 Decisiones de modelo (con sus opciones)
+
+**D1. ¿De qué cuelga el registro: de la relación laboral o de la persona?**
+
+| Opción | A favor | En contra |
+|---|---|---|
+| **a) De la relación (recomendada)** | La inamovilidad protege una relación concreta frente a su patrono: el aviso se da al patrono dentro de esa relación y lo que se revisa es su terminación. Reusa la forma ya probada de `saldos_iniciales` (llaves compuestas a la relación que copian localidad y grupo y se corrigen solas). Al reingresar, la relación nueva empieza limpia y la empresa registra el aviso nuevo | Una jornalera de temporada que vuelve en lactancia necesita que se registre otra vez (la pantalla de reingreso puede proponer copiar el registro vigente) |
+| b) De la persona | Un solo registro sigue a la persona entre temporadas | El registro «vive» fuera de cualquier relación; el aviso dado en una temporada anterior se leería como dado al patrono en la siguiente, lo que no siempre es cierto; hay que inventar la copia de localidad y grupo sin llave que la sostenga |
+
+**D2. Un registro por «episodio».** Cada fila es un embarazo con su lactancia (o solo una lactancia, si la persona entra ya
+lactando). Puede haber dos filas vigentes a la vez (un embarazo nuevo durante la lactancia anterior), así que **no** hay
+exclusión de traslape; solo un único por `(empresa, relación, fecha del aviso)` para que un doble clic no duplique.
+
+**D3. Cómo termina la protección.** `protegida_hasta` es una columna **generada**: `least(concluida_el, fecha_de_fin_de_lactancia)`
+(en PostgreSQL `least` ignora los nulos). Nula = la protección sigue abierta (embarazo sin parto registrado). `concluida_el`
+(**propuesta**, pregunta 2) cubre el embarazo que termina sin parto sin decir por qué: sin ella una fila así quedaría protegida
+para siempre o habría que borrarla, y borrarla perdería la prueba de que la persona estuvo protegida.
+
+**D4. Dónde queda lo decidido al terminar.**
+
+| Opción | A favor | En contra |
+|---|---|---|
+| **a) Tabla `terminaciones_con_inamovilidad` (recomendada)** | El juzgado, el expediente y la fecha se leen después (constancia, contingencia de PL-12, seguimiento del juicio en curso). Es la misma tabla que servirá cuando se registre la protección sindical (CT arts. 209 y 223) o el emplazamiento (art. 380): la columna `proteccion` ya lo prevé | Una tabla más |
+| b) Solo en la auditoría (como hoy `confirmoSinInamovilidad`) | Sin tabla | La auditoría no es un almacén de datos: el reporte tendría que leer y filtrar entradas, y se depura salvo que el recurso sea permanente |
+| c) Columnas en `relaciones_laborales` | Sin tabla | Quien ve la relación (`planilla.trabajadores.ver`) vería que hubo un juicio por inamovilidad de maternidad: se filtra el dato sensible |
+
+**D5. Cifras de la ley.** Los 54 días de descanso posnatal (CT art. 152) y los 10 meses de lactancia (CT art. 153) van al catálogo
+`planilla.parametros_legales` como el resto de las cifras (versionadas, con su fuente, que solo carga Soporte), no escritas en el
+código: `descanso_postnatal_dias` y `lactancia_meses`. **No son configuración** de la empresa: son la ley. La propuesta de la fecha
+de fin de la lactancia es `fecha_real_del_parto + descanso_postnatal_dias + lactancia_meses` (meses de fecha a fecha, como
+`mesesDelRango`), editable. **Por cotejar** con el abogado contra el DCA (art. 153: los 10 meses corren desde que la madre
+**regresa** a sus labores; si regresa después del descanso, por ejemplo por vacaciones, la persona corre la fecha a mano).
+
+### 34.3 Tabla `planilla.embarazos_y_lactancias`
+
+Archivos: `infraestructura/persistencia/embarazos-y-lactancias.tablas.ts`, `.llaves.ts` y `.restricciones.ts` (misma forma que
+`saldos-iniciales.*`).
+
+| Columna | Tipo | Nulo | Notas |
+|---|---|---|---|
+| `id` | uuid | no | `idPrimario()` |
+| `empresa_id` | uuid | no | FK `core.empresas(id)` **on delete cascade** |
+| `trabajador_id` | uuid | no | FK compuesta `(trabajador_id, empresa_id)` → `planilla.trabajadores(id, empresa_id)`, **on delete no action** |
+| `relacion_id` | uuid | no | Ver llaves de la copia de ubicación |
+| `localidad_id` | uuid | no | Copia de la relación (alcance); FK `(localidad_id, empresa_id)` → `empresas.localidades(id, empresa_id)` |
+| `grupo_de_pago_id` | uuid | sí | Copia de la relación (alcance); FK `(grupo_de_pago_id, empresa_id)` → `planilla.grupos_de_pago(id, empresa_id)` |
+| `fecha_del_aviso` | date | no | Desde aquí corre la protección (CT art. 151 c) |
+| `fecha_de_la_certificacion` | date | sí | Cuándo presentó la certificación médica (sin archivo) |
+| `fecha_probable_del_parto` | date | sí | Puede no saberse al avisar |
+| `fecha_real_del_parto` | date | sí | |
+| `fecha_de_fin_de_lactancia` | date | sí | La propone el sistema (D5); exige `fecha_real_del_parto` |
+| `concluida_el` | date | sí | **Propuesta** (D3): la protección terminó antes, sin decir por qué |
+| `protegida_hasta` | date | sí | `generated always as (least(concluida_el, fecha_de_fin_de_lactancia)) stored`; nula = abierta |
+| `creado_en`, `actualizado_en` | timestamptz | no | `...marcasDeTiempo` |
+| `creado_por`, `actualizado_por` | uuid | sí | `...autoria` |
+
+**Llaves de la copia de ubicación** (idénticas a `saldos_iniciales_relacion_fk` y `_relacion_grupo_fk`):
+- `embarazos_y_lactancias_relacion_fk`: `(relacion_id, empresa_id, trabajador_id, localidad_id)` →
+  `relaciones_laborales(id, empresa_id, trabajador_id, localidad_id)` (`relaciones_laborales_id_ubicacion_unico`),
+  **on update cascade, on delete no action**.
+- `embarazos_y_lactancias_relacion_grupo_fk`: `(relacion_id, empresa_id, grupo_de_pago_id)` →
+  `relaciones_laborales(id, empresa_id, grupo_de_pago_id)`, **on update cascade, on delete no action**.
+
+**Por qué `no action` y no `cascade` al borrar la persona o la relación:** el borrado de un dato de salud tiene que dejar su
+rastro. Con `no action` la base no deja que `EliminarTrabajador` (o `relaciones.eliminarTodasDe`) se lleve los registros sin que
+el caso de uso los borre antes, uno por uno y con su auditoría (§34.7). Es `no action` y no `restrict` a propósito: al borrar
+una empresa, la cascada desde `core.empresas` borra en la misma sentencia la persona, la relación y los registros, y `no action`
+revisa al final de la sentencia, así que no bloquea.
+
+**Restricciones** (el dominio y Zod las repiten con mensajes claros):
+- `unique('embarazos_y_lactancias_id_empresa_unico').on(id, empresa_id)`: blanco de la llave de `terminaciones_con_inamovilidad`.
+- `unique('embarazos_y_lactancias_aviso_unico').on(empresa_id, relacion_id, fecha_del_aviso)`.
+- `check embarazos_y_lactancias_certificacion_valida`: `fecha_de_la_certificacion is null or fecha_de_la_certificacion >= fecha_del_aviso`.
+- `check embarazos_y_lactancias_lactancia_valida`: `fecha_de_fin_de_lactancia is null or (fecha_real_del_parto is not null and fecha_de_fin_de_lactancia > fecha_real_del_parto)`.
+- `check embarazos_y_lactancias_conclusion_valida`: `concluida_el is null or concluida_el >= fecha_del_aviso`.
+- **Sin check** entre el aviso y el parto: quien entra a trabajar ya lactando avisa después del parto.
+
+**Reglas solo del dominio** (cruzan tablas o dependen de hoy): el aviso cae dentro de la relación (`fecha_de_inicio <= aviso` y,
+si terminó, `aviso <= fecha_de_fin`); el parto real no es futuro; no se registra en una relación terminada salvo para corregir
+(un registro nuevo en una relación terminada no protege nada: error `relacion_terminada`); `concluida_el` y el fin de lactancia
+no se corren a una fecha anterior a la de fin de una relación ya terminada con este registro (la decisión de la terminación se
+tomó con ellos; error `proteccion_usada_en_una_terminacion`, se anula la terminación antes).
+
+**Índices**
+- `embarazos_y_lactancias_trabajador_idx` en `(trabajador_id, fecha_del_aviso)`: lo que pide la terminación («¿protegida al
+  día X?») para una persona o para las 500 de un lote (`trabajador_id = any($1)`), y la pestaña de la ficha.
+- `embarazos_y_lactancias_relacion_idx` en `(relacion_id)`: sostiene las dos llaves compuestas hacia la relación.
+- `embarazos_y_lactancias_localidad_idx` en `(localidad_id)`: llave hacia otro módulo (`empresas`), con índice como pide
+  `docs/PLAN.md` §3.2.
+- `embarazos_y_lactancias_vigentes_idx` en `(empresa_id, protegida_hasta)`: el aviso de lactancia por terminar y la contingencia.
+
+**RLS:** `politicaPorEmpresa()`, `politicaPorAlcance(ALCANCE_DE_LOCALIDADES, 'localidad_id')` y
+`politicaPorAlcanceOpcional(ALCANCE_DE_GRUPOS, 'grupo_de_pago_id')`, igual que `saldos_iniciales`. La base **no** conoce los
+permisos: el permiso propio (§34.5) lo exige la aplicación. Esto es a propósito: la terminación tiene que poder **preguntar** si
+la persona está protegida aunque quien termina no tenga el permiso de ver los datos, y la respuesta que recibe es solo un sí o
+un no (§34.6). Si `seguridad` pide que además la base cierre la lectura, la alternativa es una función `security definer`
+`planilla.proteccion_por_maternidad(trabajadores uuid[], fecha date) returns table (trabajador_id uuid)` y quitar el `select` de
+la tabla a la aplicación salvo por las rutas del permiso; no la recomiendo porque la base no sabe qué permiso tiene el usuario y
+la ruta del permiso necesitaría otra función que lea todo (pregunta 6).
+
+**Privilegios** (`RESTRICCIONES_DE_PLANILLA`, `core/base-datos/restricciones-de-planilla.ts`):
+`'planilla.embarazos_y_lactancias': { sin: [], actualizarSolo: ['localidad_id', 'grupo_de_pago_id', 'fecha_del_aviso',
+'fecha_de_la_certificacion', 'fecha_probable_del_parto', 'fecha_real_del_parto', 'fecha_de_fin_de_lactancia', 'concluida_el',
+'actualizado_en', 'actualizado_por'] }`. La persona, la relación y la empresa no se reescriben; si se registró en la persona
+equivocada se borra (con auditoría) y se registra de nuevo. `protegida_hasta` es generada (nadie la escribe). Se puede borrar
+(un registro hecho por error no debe quedar protegiendo a quien no corresponde); el rastro queda en la auditoría permanente.
+
+**Convivencia con el resto de Planilla:**
+- `RepositorioDeRelacionesDrizzle.ubicarTodasDe` suma el `update` de esta tabla (y de la de §34.4) junto al de
+  `saldos_iniciales`: la llave compuesta corrige sola la localidad, pero el paso de «sin grupo» a un grupo lo copia el
+  repositorio (§5.22, la misma razón que en los saldos).
+- `EliminarTrabajador` borra antes los registros de la persona, cada uno con su auditoría `eliminar` (§34.7). No se bloquea
+  como con el saldo inicial: quien elimina una ficha sin recibos no tiene por qué ver datos de salud para poder hacerlo.
+
+### 34.4 Tabla `planilla.terminaciones_con_inamovilidad`
+
+Una fila por relación terminada mientras la persona estaba protegida. Archivos con la misma forma.
+
+| Columna | Tipo | Nulo | Notas |
+|---|---|---|---|
+| `id` | uuid | no | |
+| `empresa_id` | uuid | no | FK `core.empresas(id)` on delete cascade |
+| `trabajador_id` | uuid | no | Llave compuesta a `planilla.trabajadores`, on delete no action |
+| `relacion_id` | uuid | no | Llaves de la copia de ubicación como en §34.3 (on update cascade, on delete no action) |
+| `localidad_id` | uuid | no | Copia (alcance) con su FK a `empresas.localidades` |
+| `grupo_de_pago_id` | uuid | sí | Copia (alcance) con su FK a `planilla.grupos_de_pago` |
+| `proteccion` | text | no | Check `in ('maternidad')`. Se ampliará con `sindical` y `emplazamiento` el día que se registren |
+| `embarazo_y_lactancia_id` | uuid | sí | FK compuesta `(embarazo_y_lactancia_id, empresa_id)` → `embarazos_y_lactancias(id, empresa_id)`, on delete no action. Obligatoria con `proteccion = 'maternidad'` |
+| `forma` | text | no | `autorizacion_judicial`, `juicio_en_curso`, `sin_autorizacion` (despido con la configuración en `avisar`), `renuncia_o_acuerdo_confirmado`, `fin_de_plazo` |
+| `juzgado` | text | sí | 3 a 200 letras |
+| `expediente` | text | sí | 1 a 60 letras |
+| `fecha_de_la_resolucion` | date | sí | La de la autorización judicial |
+| marcas de tiempo y autoría | | | |
+
+**Restricciones:**
+- `unique('terminaciones_con_inamovilidad_relacion_unico').on(empresa_id, relacion_id, proteccion)`.
+- `check terminaciones_con_inamovilidad_forma_valida`: `forma in (…los cinco…)` y `proteccion in ('maternidad')`.
+- `check terminaciones_con_inamovilidad_registro_valido`: `proteccion <> 'maternidad' or embarazo_y_lactancia_id is not null`.
+- `check terminaciones_con_inamovilidad_autorizacion_valida`:
+  `(forma = 'autorizacion_judicial') = (fecha_de_la_resolucion is not null)` and
+  `(forma in ('autorizacion_judicial', 'juicio_en_curso')) = (juzgado is not null and expediente is not null)` and
+  `(juzgado is null or char_length(juzgado) between 3 and 200)` and `(expediente is null or char_length(expediente) between 1 and 60)`.
+
+**Índices:** `(trabajador_id)`, `(relacion_id)` (llaves compuestas), `(embarazo_y_lactancia_id)` (llave), `(localidad_id)`
+(llave a `empresas`) y `(empresa_id, forma)` para la contingencia (`sin_autorizacion` y `juicio_en_curso`).
+
+**RLS:** las mismas tres políticas que §34.3.
+
+**Privilegios:** `'planilla.terminaciones_con_inamovilidad': { sin: [], actualizarSolo: ['localidad_id', 'grupo_de_pago_id',
+'actualizado_en', 'actualizado_por'] }`. Lo decidido no se reescribe: si la terminación se anula (`AnularTerminacion`), la fila
+se borra con su auditoría; si el juicio en curso termina con autorización, **propuesta**: se anula la terminación y se vuelve a
+terminar con la autorización (pregunta 5), para no abrir la actualización de lo decidido.
+
+### 34.5 Permisos, recurso de auditoría y registros
+
+- **Clave:** la fila dice `planilla.embarazo_y_lactancia.ver`; todas las claves del proyecto usan guiones y el plural del recurso
+  (`planilla.saldos-iniciales`), así que se propone **`planilla.embarazos-y-lactancias`** (pregunta 1).
+- **Permisos por acción** (§3.5; la fila dice «`.ver` y su `.editar`», se propone completar):
+  `planilla.embarazos-y-lactancias.ver` («Ver los avisos de embarazo y lactancia de las trabajadoras: dato de salud»),
+  `.crear`, `.editar` (corregir y concluir) y `.eliminar` (registro hecho por error). Crear, editar y eliminar exigen también
+  `.ver` (como los embargos, P-14). **Sin** `.importar` ni `.exportar` (§34.8).
+- **Nadie lo recibe por migración** (no hay «quien tenía X recibe Y»): solo los roles de acceso total lo tienen sin asignarlo.
+  Un dato de salud se da a mano.
+- La terminación **no** pide este permiso: sigue con `planilla.trabajadores.editar`. Quien termina sin `.ver` recibe el error o
+  el aviso con un texto genérico («la persona tiene una inamovilidad registrada, CT art. 151 c») sin decir si es embarazo o
+  lactancia ni las fechas, y puede escribir el juzgado y el expediente de la autorización que él mismo tiene en la mano.
+- **Recurso de auditoría** `planilla.embarazos-y-lactancias`, en `recursosSensibles` con `permisoParaVer:
+  'planilla.embarazos-y-lactancias.ver'`, y en `core.recursos_de_auditoria_permanente` (lo pide la fila). Las entradas de
+  `terminaciones_con_inamovilidad` usan el mismo recurso, **no** `planilla.trabajadores`: el rastro `cerrar` del trabajador
+  (que ve quien tiene `planilla.montos.ver`) solo suma `confirmoSinInamovilidad` como hoy, sin fechas ni juzgado.
+- **Registros de pino** (`registro-seguro.ts`): se suman a `CAMPOS_PERSONALES` `fechaDelAviso`, `fechaDeLaCertificacion`,
+  `fechaProbableDelParto`, `fechaRealDelParto`, `fechaDeFinDeLactancia`, `concluidaEl`, `juzgado` y `expediente` (y sus formas en
+  snake_case).
+- El DTO del trabajador (`FichaDeTrabajador`) **no** lleva nada de esto; la pestaña lo pide a su propia ruta.
+
+### 34.6 Configuración y la regla al terminar
+
+`configuracion-de-terminacion.ts` (nuevo, sumado a `configuracionDePlanilla`):
+
+| Clave | Niveles | Predeterminado | Esquema | Pública | Auditada |
+|---|---|---|---|---|---|
+| `planilla.terminacion.inamovilidad_sin_autorizacion` | empresa, instalación | `rechazar` | `z.enum(['rechazar', 'avisar'])` | sí (la pantalla de terminación decide si los datos de la autorización son obligatorios) | **sí** (cambia un control legal; `planilla.configuracion` ya está en la auditoría permanente desde la 0029) |
+
+Descripción: «Qué hace la terminación cuando despide a una persona con inamovilidad registrada (embarazo o lactancia, CT art.
+151 c) sin autorización judicial ni juicio en curso: rechazarla (predeterminado, el despido sería nulo y obliga a reinstalar y a
+pagar los salarios caídos) o dejarla pasar con un aviso.»
+
+La regla (dominio puro, `dominio/inamovilidad-al-terminar.ts`), con la persona **protegida en la fecha de fin** si tiene un
+registro con `fecha_del_aviso <= fecha_de_fin` y (`protegida_hasta` nula o `>= fecha_de_fin`):
+
+| Causa | Protegida | Resultado |
+|---|---|---|
+| `despido_justificado`, `despido_injustificado`, `otra` (**propuesta**: `otra` como despido, pregunta 3) | sí, con autorización o juicio en curso | Pasa; fila `autorizacion_judicial` o `juicio_en_curso` y aviso `terminacion_con_inamovilidad_autorizada` |
+| ídem | sí, sin autorización, configuración `rechazar` | Error `inamovilidad_sin_autorizacion` (`ReglaDeNegocioInfringida`) |
+| ídem | sí, sin autorización, configuración `avisar` | Pasa; fila `sin_autorizacion` y aviso destacado `terminacion_con_inamovilidad_sin_autorizacion`* |
+| `renuncia`, `mutuo_acuerdo` (y `despido_indirecto` cuando exista, PL-FTd: lo inicia la trabajadora) | sí | Exige la casilla «La renuncia o el acuerdo constan por escrito y son voluntarios» (`confirmoRenunciaEscritaYVoluntaria`; sin ella, error `confirmacion_de_renuncia_requerida`); fila `renuncia_o_acuerdo_confirmado` y aviso `terminacion_con_inamovilidad` |
+| `fin_de_plazo_u_obra` | sí | Pasa; fila `fin_de_plazo` y aviso destacado `fin_de_plazo_con_inamovilidad`* (criterios de tribunales que protegen a la embarazada; certeza baja) |
+| `fallecimiento` | sí | Pasa sin fila ni aviso |
+| cualquiera | no, pero `es_madre` | Como hoy: aviso `terminacion_con_posible_inamovilidad` |
+
+- **Casilla de renuncia:** **propuesta** de que se pida **solo** cuando la persona está protegida (pregunta 4); no se guarda en
+  columna: va en el detalle de la auditoría como `confirmoSinInamovilidad`, y la fila `renuncia_o_acuerdo_confirmado` la prueba.
+- **Lote:** todo o nada, como hoy. Si alguna persona protegida cae en un despido sin autorización con `rechazar`, se rechaza el
+  lote con la lista de ids (como `CausaNoCorrespondeAlContrato([ids])`); el lote **no** recibe autorizaciones por persona: a esas
+  personas se les termina una por una. La casilla de renuncia del lote es una sola.
+- **Casilla general (§26.7 punto 2 a):** sigue para lo que no se registra (sindicato, emplazamiento, suspensión). En lo de
+  embarazo y lactancia cambia de «no está embarazada ni en período de lactancia» a «la empresa no ha recibido un aviso de
+  embarazo o lactancia de la persona que no esté registrado en Arrancar»: el texto final lo da el abogado (pregunta 7). No es
+  configurable.
+- **Fuera de la terminación:** la ficha muestra a quien tenga `.ver` los avisos `certificacion_medica_pendiente` (aviso sin
+  certificación pasados dos meses: CT art. 151 c, **por cotejar**), `parto_sin_registrar` (pasaron 60 días de la fecha probable
+  sin parto real ni conclusión) y `lactancia_mas_corta_que_la_ley` (fin de lactancia antes de lo que propone D5). Ninguno bloquea.
+- **Finiquito:** `lector-de-relaciones-por-liquidar` y `avisos-de-la-liquidacion.ts` suman el aviso cuando existe una fila de
+  `terminaciones_con_inamovilidad` de la relación (además del de `es_madre`).
+
+### 34.7 Auditoría
+
+Todo cambio deja rastro en `planilla.embarazos-y-lactancias` (recurso permanente), dentro de la unidad de trabajo del cambio:
+
+| Caso de uso | Acción | `anterior` |
+|---|---|---|
+| Registrar | `crear` | El registro como quedó |
+| Corregir fechas o concluir | `corregir` | El registro como estaba |
+| Eliminar (también al eliminar la ficha de la persona) | `eliminar` | El registro como estaba |
+| Terminar con la persona protegida | `confirmar` | La fila de `terminaciones_con_inamovilidad` como quedó y la causa |
+| Anular la terminación | `anular` | La fila de `terminaciones_con_inamovilidad` como estaba |
+| Cambiar la configuración | `configurar` en `planilla.configuracion` | Lo pone el core |
+
+No se agrega ninguna acción a `AccionAuditada`.
+
+### 34.8 Excel
+
+Sin importar ni exportar, **propuesta** (pregunta 8): no es un recurso del menú de administración sino una pestaña de la ficha
+(como las relaciones y las condiciones, que tampoco tienen Excel), y una hoja con avisos de embarazo es justo lo que no debe
+circular por correo. El Excel de trabajadores **no** suma columnas de esto. La contingencia de PL-12 lista las filas
+`sin_autorizacion` y `juicio_en_curso` como «terminación con inamovilidad»; el detalle (juzgado, expediente, fechas) solo con `.ver`.
+
+### 34.9 Migraciones (Planilla; hoy la última es la 0046)
+
+1. **`0047_embarazos_y_lactancias`** (`npm run bd:generar -w servidor -- planilla embarazos_y_lactancias`): las dos tablas con sus
+   llaves, checks, índices y políticas, y el cambio del check `parametros_legales_clave_valida` que sale de sumar
+   `descanso_postnatal_dias` y `lactancia_meses` a `CLAVES_DE_PARAMETROS` (`dominio/parametros-legales.ts`). Revisar a mano que la
+   columna generada salga como `GENERATED ALWAYS AS (least("concluida_el", "fecha_de_fin_de_lactancia")) STORED`.
+2. **`0048_inamovilidad_por_maternidad`** (`--custom`, corre como el dueño de la base):
+   - `INSERT INTO core.recursos_de_auditoria_permanente (recurso, motivo) VALUES ('planilla.embarazos-y-lactancias', 'El aviso
+     de embarazo o lactancia y lo decidido al terminar prueban la inamovilidad (CT arts. 151 c y 153); su rastro se conserva
+     mientras exista la empresa') ON CONFLICT DO NOTHING`.
+   - La siembra de las dos cifras con la forma de la 0017 (versión 1, vigentes desde `2026-01-01`, con su fuente y la entrada en
+     `core.bitacora_superacceso`): `descanso_postnatal_dias` = 54 («Código de Trabajo, art. 152: 54 días después del parto») y
+     `lactancia_meses` = 10 («Código de Trabajo, art. 153: diez meses desde el regreso a las labores»). **Solo después del cotejo
+     del abogado** (pregunta 9); mientras tanto la 0048 va sin la siembra y la pantalla no propone el fin de la lactancia (la
+     persona lo escribe), como se hizo con `contrato_verbal_obra_monto_max`.
+3. Sin funciones ni disparadores: las reglas que cruzan tablas son del dominio (§34.3) y las llaves `no action` ya obligan a
+   auditar los borrados.
+4. Al unir, si otra rama tomó la 0047 o la 0048, se regeneran con el número siguiente (SQL idéntico), como se hizo con PL-FT.
+
+Pruebas de datos que se piden: los checks (certificación antes del aviso, fin de lactancia sin parto, conclusión antes del aviso,
+autorización sin juzgado); que `protegida_hasta` sale de `least`; que `EliminarTrabajador` sin borrar los registros falla por la
+llave (y con el caso de uso, borra y audita); que borrar una empresa con registros no falla; RLS por localidad y por grupo (un
+usuario sin la localidad no ve el registro ni la terminación); que mover a la persona de localidad y de «sin grupo» a un grupo
+mueve las copias; los privilegios (no se reescribe `trabajador_id`, `relacion_id` ni `forma`); y `lectores-de-auditoria` y
+`recursosSensibles` (sin `.ver`, el `anterior` sale en `null`).
+
+### 34.10 Preguntas (al especialista y al representante; ninguna bloquea el paso 1 salvo la 1)
+
+1. **Clave del permiso y del recurso:** ¿`planilla.embarazos-y-lactancias` (con guiones y plural, como el resto) en vez de
+   `planilla.embarazo_y_lactancia` de la fila? Recomendado: sí. Y ¿los cuatro permisos por acción en vez de solo `.ver` y
+   `.editar`? Recomendado: sí (§3.5).
+2. **`concluida_el`** (seguridad y abogado): ¿se agrega esta fecha sin motivo para el embarazo que termina sin parto?
+   Recomendado: sí; sin ella la protección queda abierta para siempre o hay que borrar la prueba.
+3. **Causa `otra`** (abogado): ¿se trata como despido (rechazar sin autorización)? Recomendado: sí, es la lectura segura.
+4. **Casilla de renuncia y mutuo acuerdo** (representante, lo dejó abierto §26.7 nº 6): ¿solo cuando la persona está protegida,
+   o en toda renuncia? Recomendado: solo con protección; en las demás no hay un riesgo que la justifique.
+5. **Juicio en curso que termina** (abogado y representante): ¿basta anular y volver a terminar, o se quiere «completar la
+   autorización» sobre la misma fila? Recomendado: anular y volver a terminar (lo decidido no se reescribe).
+6. **Lectura en la base** (`seguridad`): ¿basta el permiso en la aplicación con RLS por empresa y alcance, o se cierra el
+   `select` detrás de funciones `security definer`? Recomendado: lo primero (§34.3).
+7. **Texto de la casilla general** (abogado): el texto nuevo de la parte de embarazo y lactancia (§34.6).
+8. **Excel** (representante): ¿sin importar ni exportar, aunque la regla general de administración diga lo contrario?
+   Recomendado: sin Excel.
+9. **Cifras** (abogado): 54 días (art. 152) y 10 meses desde el regreso (art. 153), y los dos meses para la certificación
+   (art. 151 c), contra el DCA.
+10. **Reingreso** (representante): ¿la pantalla de reingreso propone copiar a la relación nueva un registro que sigue protegiendo?
+    Recomendado: sí, como propuesta que la persona confirma (no automático). Y al registrar el parto real, ¿se propone marcar
+    `es_madre`? Recomendado: sí, también como propuesta.
+
+### 34.11 Orden de implementación (un commit cada paso)
+
+1. **PL-EL-1 datos** (backend): las dos tablas (`*.tablas.ts`, `.llaves.ts`, `.restricciones.ts`), las cifras en
+   `CLAVES_DE_PARAMETROS`, `RESTRICCIONES_DE_PLANILLA`, migraciones 0047 y 0048, y las pruebas de datos de §34.9.
+2. **PL-EL-2 registro** (backend): dominio (entidad, reglas, propuesta del fin de lactancia), repositorio, casos de uso
+   (registrar, corregir y concluir, eliminar, listar de la persona), permisos, `recursosSensibles`, rutas bajo
+   `/planilla/trabajadores/:id/embarazos-y-lactancias`, `registro-seguro.ts`, y el borrado auditado dentro de `EliminarTrabajador`
+   y `ubicarTodasDe`.
+3. **PL-EL-3 terminación** (backend): la configuración, la regla de §34.6 en la terminación individual y en la de lote, la
+   escritura de `terminaciones_con_inamovilidad`, su borrado en `AnularTerminacion` y los avisos del finiquito.
+4. **PL-EL-4 cliente** (frontend): la pestaña «Embarazo y lactancia» de la ficha (solo con `.ver`), su ventana con la fecha
+   propuesta, y en «Terminar relación» los datos de la autorización y la casilla de renuncia; el texto nuevo de la casilla general.
+5. **Revisión de `seguridad`** del paso completo y prueba de punta a punta (`pruebas-qa`).
