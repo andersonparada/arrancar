@@ -185,11 +185,11 @@ describe('cosecha de un subproducto aparte (el rastrojo)', () => {
 describe('ciclo cerrado', () => {
   beforeEach(() => armar([...milpa(), rastrojo()]));
 
-  it('un subproducto se rechaza con el aviso de reabrir o de usar Inventarios', async () => {
+  it('un subproducto se rechaza con el aviso de vender directo en Ventas', async () => {
     usarDependencias({ ...dependencias, ciclos: new CiclosCerradosEnMemoria(ciclo) });
 
     await expect(registrar({ renglones: [producto(OTRO, { cantidad: '5' })] })).rejects.toThrow(
-      'El ciclo está cerrado: reábralo para registrar esta cosecha o regístrela como entrada en Inventarios',
+      'El ciclo ya está cerrado y la empresa no recibe subproductos después del cierre. Véndalo directo en Ventas como otro ingreso.',
     );
     await expect(registrar({ renglones: [producto(OTRO, { cantidad: '5' })] })).rejects.toThrow(
       SubproductoDeCicloCerrado,

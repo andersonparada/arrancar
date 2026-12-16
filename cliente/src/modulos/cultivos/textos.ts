@@ -71,6 +71,22 @@ export const VENTANAS_CULTIVOS = {
     titulo: 'Aplicaciones',
     descripcion: 'Los insumos aplicados, con su carencia. Para corregir una, anúlela y regístrela de nuevo.',
   },
+  registrarCosecha: {
+    titulo: 'Registrar cosecha',
+    descripcion: 'Lo que se cosechó, cómo se midió y a qué bodega entra.',
+  },
+  cosechas: {
+    titulo: 'Cosechas',
+    descripcion: 'Lo cosechado, con su costo provisional. Para corregir una, anúlela y regístrela de nuevo.',
+  },
+  registrarPerdida: {
+    titulo: 'Registrar pérdida',
+    descripcion: 'Lo que se perdió del cultivo en pie: la causa, las parcelas y cuánto.',
+  },
+  perdidas: {
+    titulo: 'Pérdidas',
+    descripcion: 'Lo perdido del cultivo en pie. Para corregir una, anúlela y regístrela de nuevo.',
+  },
   asignarCostos: {
     titulo: 'Asignar costos',
     descripcion:

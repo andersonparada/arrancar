@@ -40,6 +40,8 @@ const saldo = (trabajadorId: string, cambios: Partial<SolicitudDeSaldoInicial> =
   promedioDiarioDeVacaciones: '85.00',
   aguinaldoPendientePeriodoAnterior: '300.00',
   bono14PendientePeriodoAnterior: '0.00',
+  aguinaldoPendienteEnCeroConfirmado: true,
+  bono14PendienteEnCeroConfirmado: true,
   ...cambios,
 });
 

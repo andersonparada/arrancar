@@ -8,6 +8,10 @@ const MENSAJES_DE_PROTECCION: Readonly<Record<string, string>> = {
   interviniente_no_puede_aprobar:
     'Quien aprueba la planilla no puede ser quien intervino en ella (novedades, cálculo, altas o cambios de salario o de cuenta).',
   condicion_con_recibos: 'La condición ya tiene recibos: cree otra desde una fecha nueva.',
+  relacion_con_finiquito:
+    'La relación laboral ya tiene un finiquito vigente: anule la planilla del finiquito antes de cambiar sus fechas, su causa o su antigüedad.',
+  descuento_con_aplicaciones:
+    'El descuento ya se aplicó en planillas aprobadas: no se puede editar ni anular, solo terminar.',
   novedad_tomada: 'La novedad ya la usa una planilla aprobada o pagada y no se puede cambiar.',
   monto_de_pago_no_cuadra: 'El monto del pago no coincide con el neto de sus recibos.',
   recibo_no_pagable: 'El recibo no se puede pagar: su planilla no está aprobada o el recibo ya no vale.',
@@ -42,6 +46,11 @@ export const MENSAJES_DE_LLAVE_DE_PLANILLA: Readonly<Record<string, string>> = {
   novedades_concepto_fk: 'Alguna novedad de la planilla usa este concepto: inactívelo en lugar de eliminarlo.',
   novedades_grupo_fk: 'El grupo de pago ya tiene novedades: inactívelo en lugar de eliminarlo.',
   novedades_localidad_fk: 'La localidad ya tiene novedades de planilla y no se puede eliminar.',
+  descuentos_trabajador_fk: 'El trabajador tiene descuentos programados: anúlelos o termínelos antes.',
+  descuentos_concepto_fk: 'Algún descuento programado usa este concepto: inactívelo en lugar de eliminarlo.',
+  descuentos_grupo_fk: 'El grupo de pago ya tiene descuentos: inactívelo en lugar de eliminarlo.',
+  descuentos_localidad_fk: 'La localidad ya tiene descuentos de planilla y no se puede eliminar.',
+  lineas_de_recibo_descuento_fk: 'Algún recibo ya descontó este descuento programado.',
   lineas_de_recibo_concepto_fk: 'Algún recibo ya pagó este concepto: inactívelo en lugar de eliminarlo.',
   costos_de_recibo_destino_fk: 'La localidad ya recibe costos de planilla y no se puede eliminar.',
   costos_de_recibo_departamento_fk: 'El departamento ya recibe costos de planilla: inactívelo en lugar de eliminarlo.',

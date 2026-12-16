@@ -51,7 +51,9 @@ export class SubproductoDeCicloCerrado extends ReglaDeNegocioInfringida {
   readonly codigo = 'subproducto_de_ciclo_cerrado';
 
   constructor() {
-    super('El ciclo está cerrado: reábralo para registrar esta cosecha o regístrela como entrada en Inventarios.');
+    super(
+      'El ciclo ya está cerrado y la empresa no recibe subproductos después del cierre. Véndalo directo en Ventas como otro ingreso.',
+    );
   }
 }
 

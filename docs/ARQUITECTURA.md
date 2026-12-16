@@ -409,6 +409,25 @@ Reglas: archivos `.vue` ≤ 200 líneas; la lógica vive en composables probados
 Vitest; los componentes no importan servicios; Pinia solo para estado global
 (sesión, apariencia, avisos).
 
+### Ayuda dentro de la app
+
+Diseño: `docs/modulos/diseno-ayuda.md`. El contrato es opcional en cada módulo y no se importan entre sí.
+
+- **Servidor.** `DefinicionModulo.puestaEnMarcha?: readonly DefinicionPasoDePuestaEnMarcha[]`, junto a
+  `valoresDeSesion`. Cada paso trae `clave` (`<modulo>.<paso>`, única y con la clave del módulo), `permisos` (lista:
+  se exigen **todos**, el `.ver` del dato y el de la acción; cada uno declarado y del propio módulo, de `core`, de un
+  módulo esencial o de su `dependeDe`) y `hecho(contexto): Promise<boolean>`, una consulta `exists` barata de solo
+  lectura que nunca devuelve conteos. El registro lo valida al arrancar. `GET /api/puesta-en-marcha` (contexto
+  `core/puesta-en-marcha`) toma los pasos de los módulos activos, filtra por los permisos ya resueltos de la
+  solicitud y responde `{ pasos: [{ clave, hecho: boolean | null }] }`; un paso que falla da `null` sin texto del
+  error (savepoint por paso, unidad de trabajo de solo lectura, 30 por minuto, `Cache-Control: private, no-store`).
+- **Cliente.** `DefinicionModuloCliente.primerosPasos?: PasoDeGuia[]` (con `clavesDelServidor`, `grupo`, `orden`,
+  `tipo` `automatico | si-aplica | informativo`, `ruta` interna y `permisos`), y cada pantalla pasa `ayuda`
+  (`AyudaDePantalla`) a `EncabezadoPagina`. Los textos viven en `<m>/ayuda.ts`; el glosario, en
+  `core/ayuda/glosario.ts`. Las rutas de ayuda son siempre internas (empiezan con `/`, no con `//`) y se pintan con
+  `RouterLink`; el contacto de soporte se muestra con interpolación, nunca con `v-html`.
+- Lo omitido y lo oculto de la guía vive en `localStorage` del usuario; el servidor nunca lo lee.
+
 ## 6. Pruebas
 
 | Nivel | Qué prueba | Con qué |
@@ -894,7 +913,9 @@ Decisiones:
   **Montos y cantidades llevan como mínimo 2 decimales** (regla del usuario, 2026-10-04):
   `decimales_montos` y `decimales_cantidades` aceptan de 2 a 4 y `FormatoRegional` nunca muestra menos de 2.
 - **Textos:** cada módulo del cliente tiene `textos.ts` con los nombres de sus
-  ventanas, menús y títulos; páginas, menú y rutas los toman de ahí.
+  ventanas, menús y títulos; páginas, menú y rutas los toman de ahí. Los textos de
+  ayuda (para qué sirve, pasos, preguntas, vacíos y pasos de la guía) van aparte, en
+  `<m>/ayuda.ts` (o `ayuda/<area>.ts` si crece), para no pasar de 200 líneas.
 - **Reportes de Clientes** (clientes por clase, proveedores por categoría): quedan
   para después, se planifican junto con los demás módulos.
 

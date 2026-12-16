@@ -122,6 +122,18 @@ export const esquemaReingreso = z.object({ relacion: esquemaRelacion, condicion:
 export const esquemaTerminacion = z.object({
   fechaDeFin: fechaObligatoria(),
   causaDeFin: opcionObligatoria(CAUSAS_DE_FIN),
+  /** Debe venir en `true`; sin ella el caso de uso responde `confirmacion_de_inamovilidad_requerida`. */
+  confirmoSinInamovilidad: z.boolean().optional(),
+});
+
+/** Terminar de una vez a varias personas (hasta 500): quién, cuándo, por qué y la confirmación de que ninguna tiene inamovilidad. */
+export const esquemaTerminacionEnLote = z.object({
+  trabajadorIds: z.array(z.uuid()).min(1).max(500),
+  fechaDeFin: fechaObligatoria(),
+  causaDeFin: z.enum(CAUSAS_DE_FIN).optional(),
+  /** Otra causa para algunas personas, por su identificador (p. ej. `mutuo_acuerdo` para quien no calza con el plazo). */
+  causasPorTrabajador: z.record(z.uuid(), z.enum(CAUSAS_DE_FIN)).optional(),
+  confirmoSinInamovilidad: z.boolean().optional(),
 });
 
 export const esquemaAfiliacion = z.object({
@@ -202,6 +214,7 @@ export type TrabajadorNuevo = z.infer<typeof esquemaTrabajadorNuevo>;
 export type EdicionSolicitada = z.infer<typeof esquemaEdicionDeTrabajador>;
 export type ReingresoSolicitado = z.infer<typeof esquemaReingreso>;
 export type TerminacionSolicitada = z.infer<typeof esquemaTerminacion>;
+export type TerminacionEnLoteSolicitada = z.infer<typeof esquemaTerminacionEnLote>;
 export type AfiliacionSolicitada = z.infer<typeof esquemaAfiliacion>;
 export type CompletarSolicitado = z.infer<typeof esquemaCompletar>;
 export type AltaRapidaSolicitada = z.infer<typeof esquemaAltaRapida>;

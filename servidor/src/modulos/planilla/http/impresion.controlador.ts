@@ -1,17 +1,21 @@
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { operadorDe } from '../../core/compartido/http/operador-de-la-solicitud.js';
+import type { GenerarConstanciasDeLiquidacion } from '../aplicacion/casos-uso/impresion/generar-constancias-de-liquidacion.js';
+import type { GenerarCertificadoDeTrabajo } from '../aplicacion/casos-uso/impresion/generar-certificado-de-trabajo.js';
 import type { GenerarRecibosEnPdf } from '../aplicacion/casos-uso/impresion/generar-recibos-en-pdf.js';
 import type {
   ConsultarReporteDePlanilla,
   ExportarReporteDePlanilla,
 } from '../aplicacion/casos-uso/impresion/reporte-de-la-planilla.js';
 import type { ArchivoGenerado } from '../aplicacion/dto/impresion.dto.js';
-import type { ConsultaDeRecibosEnPdf } from './impresion.esquemas-http.js';
+import type { ConsultaDeCertificado, ConsultaDeRecibosEnPdf, ParamsRelacion } from './impresion.esquemas-http.js';
 import type { ParamsPlanilla } from './planillas.esquemas-http.js';
 import { vistaDeMontosDe } from './planillas.controlador.js';
 
 export interface CasosDeUsoDeImpresion {
   recibosEnPdf: GenerarRecibosEnPdf;
+  constancias: GenerarConstanciasDeLiquidacion;
+  certificado: GenerarCertificadoDeTrabajo;
   reporte: ConsultarReporteDePlanilla;
   exportar: ExportarReporteDePlanilla;
 }
@@ -38,6 +42,30 @@ export class ImpresionControlador {
       planillaId: solicitud.params.planillaId,
       vista: vistaDeMontosDe(solicitud),
       trabajadorId: solicitud.query.trabajadorId,
+    });
+    return enviar(respuesta, archivo, { mime: 'application/pdf', modo: 'inline' });
+  };
+
+  constanciasEnPdf = async (
+    solicitud: FastifyRequest<{ Params: ParamsPlanilla; Querystring: ConsultaDeRecibosEnPdf }>,
+    respuesta: FastifyReply,
+  ) => {
+    const archivo = await this.casosDeUso.constancias.ejecutar(operadorDe(solicitud), {
+      planillaId: solicitud.params.planillaId,
+      vista: vistaDeMontosDe(solicitud),
+      trabajadorId: solicitud.query.trabajadorId,
+    });
+    return enviar(respuesta, archivo, { mime: 'application/pdf', modo: 'inline' });
+  };
+
+  certificadoEnPdf = async (
+    solicitud: FastifyRequest<{ Params: ParamsRelacion; Querystring: ConsultaDeCertificado }>,
+    respuesta: FastifyReply,
+  ) => {
+    const archivo = await this.casosDeUso.certificado.ejecutar(operadorDe(solicitud), {
+      relacionId: solicitud.params.relacionId,
+      vista: vistaDeMontosDe(solicitud),
+      pedido: solicitud.query,
     });
     return enviar(respuesta, archivo, { mime: 'application/pdf', modo: 'inline' });
   };

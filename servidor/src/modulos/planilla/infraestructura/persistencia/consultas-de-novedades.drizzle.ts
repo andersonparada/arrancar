@@ -64,7 +64,12 @@ export class ConsultasDeNovedadesDrizzle implements ConsultasDeNovedades {
 
   async concepto(conceptoId: string): Promise<ConceptoDeNovedad | null> {
     const [fila] = await transaccionEnCurso()
-      .select({ formaDeCalculo: conceptos.formaDeCalculo, tipo: conceptos.tipo, activo: conceptos.activo })
+      .select({
+        formaDeCalculo: conceptos.formaDeCalculo,
+        tipo: conceptos.tipo,
+        activo: conceptos.activo,
+        naturaleza: conceptos.naturaleza,
+      })
       .from(conceptos)
       .where(eq(conceptos.id, conceptoId));
     return fila ?? null;

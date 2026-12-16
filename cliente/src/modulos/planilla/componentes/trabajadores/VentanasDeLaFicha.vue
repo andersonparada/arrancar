@@ -30,6 +30,7 @@ const listas = computed(() => ({
       :errores="terminar.errores.value"
       :enviando="terminar.enviando.value"
       :nombre="ficha.ficha.value.trabajador.nombre"
+      :es-madre="ficha.ficha.value.trabajador.esMadre"
       @cerrar="terminar.cerrar"
       @guardar="terminar.guardar"
     />

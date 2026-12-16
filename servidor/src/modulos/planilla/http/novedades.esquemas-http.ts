@@ -2,6 +2,7 @@ import { z } from 'zod';
 import {
   decimalOpcional,
   fechaObligatoria,
+  fechaOpcional,
   idObligatorio,
   idOpcional,
   textoOpcional,
@@ -19,6 +20,7 @@ const esquemaNovedad = z.object({
   cantidad: decimalOpcional(2),
   monto: decimalOpcional(2),
   observaciones: textoOpcional(300),
+  periodoDePrestacion: fechaOpcional(),
 });
 
 /** Un lote de novedades, para la grilla de la planilla y para el celular del campo. Todo o nada. */

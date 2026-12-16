@@ -21,3 +21,11 @@ const EXPLICACIONES: Record<EstadoDeLaCarga, string | null> = {
 };
 
 export const explicacionDeLaCarga = (estado: EstadoDeLaCarga): string | null => EXPLICACIONES[estado];
+
+/** El día de corte de los saldos: el día anterior a la fecha de inicio de la empresa (`aaaa-mm-dd`); `null` si no hay fecha. */
+export function corteDeLaCarga(carga: CargaDeLaEmpresa | null): string | null {
+  if (!carga?.fechaDeInicio) return null;
+  const dia = new Date(`${carga.fechaDeInicio}T00:00:00Z`);
+  dia.setUTCDate(dia.getUTCDate() - 1);
+  return dia.toISOString().slice(0, 10);
+}

@@ -1,0 +1,35 @@
+import { opcionesDe } from '../../core/intercambio/aplicacion/columnas.js';
+import { crearIntercambio } from '../../core/intercambio/contexto.js';
+import { validadorDeZod } from '../../core/intercambio/http/rutas-de-intercambio.js';
+import type { CrearDescuento } from '../aplicacion/casos-uso/descuentos/crear-descuento.js';
+import {
+  type DescuentoParaExcel,
+  type ListarDescuentosParaExcel,
+} from '../aplicacion/casos-uso/descuentos/listar-descuentos-para-excel.js';
+import type { SolicitudDeDescuento } from '../aplicacion/dto/descuento.dto.js';
+import {
+  columnasDeDescuentos,
+  columnasDeDescuentosSoloAlExportar,
+  NOTAS_DE_DESCUENTOS,
+} from '../http/descuentos.columnas.js';
+import { esquemaDescuentoEnExcel } from '../http/descuentos.esquemas-http.js';
+import { ConsultasDeTrabajadoresParaExcel } from '../infraestructura/persistencia/consultas-de-trabajadores-para-excel.drizzle.js';
+
+/** Las rutas del Excel piden ver montos y ver embargos, así que aquí se escriben ambos. */
+const CON_TODO = { verMontos: true, verEmbargos: true, pagarAnticipos: false, condonarAnticipos: false };
+
+/**
+ * Exportar e importar descuentos en Excel: cada fila importada pasa por las mismas reglas que el formulario (el concepto es
+ * el de sistema de la clase). Los anticipos se pagan desde su pantalla, no desde aquí.
+ */
+export function intercambioDeDescuentos(casos: { listar: ListarDescuentosParaExcel; crear: CrearDescuento }) {
+  return crearIntercambio<DescuentoParaExcel, SolicitudDeDescuento>({
+    nombre: 'Descuentos',
+    columnas: columnasDeDescuentos(opcionesDe(new ConsultasDeTrabajadoresParaExcel(), 'nombre', 'codigo')),
+    columnasSoloAlExportar: columnasDeDescuentosSoloAlExportar,
+    notasDeInstrucciones: NOTAS_DE_DESCUENTOS,
+    validar: validadorDeZod(esquemaDescuentoEnExcel),
+    listar: (operador) => casos.listar.ejecutar(operador),
+    crear: (operador, solicitud) => casos.crear.ejecutar(operador, { solicitud, vista: CON_TODO }),
+  });
+}

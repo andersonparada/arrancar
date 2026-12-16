@@ -7,6 +7,7 @@ import type { ConsultasParaImprimir, GeneradorDePdfDeRecibos } from '../../puert
 import type { IdentidadDeLaEmpresa, PoliticasDeImpresion } from '../../puertos/puertos-de-impresion.js';
 import type { RepositorioGruposDePago } from '../../puertos/repositorio-grupos-de-pago.js';
 import type { ConsultasDePlanillas } from '../../puertos/puertos-de-planillas.js';
+import type { ConsultasDeRecibos } from '../../puertos/puertos-de-recibos.js';
 import { grupoExistente } from '../planillas/dependencias-de-planillas.js';
 
 /** Lo que usan los casos de uso que imprimen recibos y arman el reporte de una planilla. */
@@ -19,6 +20,8 @@ export interface DependenciasDeImpresion {
   empresa: IdentidadDeLaEmpresa;
   generador: GeneradorDePdfDeRecibos;
   excel: Pick<LibroDeExcel, 'escribirVarias'>;
+  /** El detalle de las prestaciones de un finiquito (constancia de liquidación). */
+  computos: Pick<ConsultasDeRecibos, 'computosDeFiniquito'>;
 }
 
 /** Los recibos y el reporte llevan dinero de las personas: exigen ver montos (§10.1). @throws MontosSinPermiso */
@@ -44,6 +47,7 @@ export async function planillaParaImprimir(
     hasta: planilla.hasta,
     fechaDePago: planilla.fechaDePago,
     estado: planilla.estado,
+    tipo: planilla.tipo,
     grupo: grupo.instantanea().nombre,
   };
 }

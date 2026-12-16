@@ -60,6 +60,60 @@ Actualizado: **2026-11-23** (noche). El usuario pidió seguir mañana. Si otra s
 - **Recomendaciones aceptadas en todos los puntos:** Cuentas por cobrar y Ventas (VC-P1 a VC-P24), Contabilidad (CT-P1 a
   CT-P18), Bancos aprobaciones y tarjeta (§16) y Parcelas (PA-1 a PA-19).
 
+**2026-12-16 — flujo `wf_8cc3558b-f40` terminó (135 agentes).** Resultado en `herramientas/tanda-2026-12-16.json`.
+- **Aprobados y en main** (suite s41 en verde; una prueba de PL-9 dependía del orden de dos entradas de auditoría con el mismo `creado_en` y se corrigió): CU-7c, GAN-11, GAN-11c, PL-FT (con las respuestas del dueño: P-31
+  borrada, PL-EL anotado como paso nuevo) y PL-8.
+- **PL-8 renumerada a mano** detrás de PL-FT (`planilla/0036-0042`): `0043_descuentos_programados` generada (antigua 0036 +
+  0040, mismo estado final, comparado) y `0044-0046` a mano con SQL idéntico. Conflictos de código resueltos a mano
+  conservando ambos lados (`motor.ts`: periodo de prestación de PL-FT + descuentos con `dias` de PL-8; mapeador con
+  `descuentoProgramadoId` dentro de `pasaTalCual`; soporte `prepararPlanilla` acepta `jornalDelPuesto` y los cambios del
+  alta). Dos ajustes de tipos tras unir: `recalcularCuotasDeFiniquito` devuelve `avisosDeEmbargos: []` (el finiquito limita
+  sus descuentos por su cuenta y no aplica los embargos de PL-8: **pendiente de decidir con el abogado si los embargos
+  alcanzan al finiquito**) y la prueba `rotulo-de-embargos` recibe `computos`.
+- **Base de desarrollo:** tenía sobrantes de una corrida vieja de la rama de PL-8 (tabla `planilla.descuentos_programados`,
+  5 funciones y las columnas `afecta_base_embargable` de `conceptos` y `lineas_de_recibo`), **todo vacío (0 filas)**; se
+  quitaron y `bd:migrar` aplicó 0036-0046.
+- **Por corregir** (hallazgos en `herramientas/abiertos-2026-12-16.json`, sin lanzar por pedido del dueño): CU-8 (tope del
+  principal en su valor neto al cosechar; fecha de la reversa al anular el inicio de producción), PL-8c, PL-FTc
+  (constancia original), PL-12 (retiros abiertos en «Sueldos pagados y por pagar»), PL-CT (uno alto: doble gasto con corte
+  al 31-12). Esperan: CU-8c, CU-9, CU-10, CU-10c, CU-CT, PL-12c.
+
+**2026-12-16 — flujo de la ayuda `wf_110f9bab-dfa` terminó (53 agentes).** Resultado en `herramientas/tanda-ayuda-1.json`.
+- **El dueño pidió (2026-12-15, noche): terminar lo que corre y NO lanzar flujos nuevos hasta que él revise.** Solo se
+  integra lo aprobado.
+- **Aprobados y en main** (suite s40 en verde; una prueba de AY-2 que guardaba «CF» por la API se ajustó a mano tras AY-7): AY-0, AY-1 (con el paso fiscal de AY-6 en el servidor), AY-2 y
+  AY-7 (con AY-7b). Sin migraciones.
+- **Por corregir** (hallazgos en `herramientas/abiertos-ayuda-1.json`): AY-3 (`AvisoDeRequisito`/`EstadoVacio` con
+  'soporte' no muestran el contacto de soporte) y AY-9 (falta el dictamen de `arquitecto-de-datos` sobre
+  `core.estado_de_alta_de_la_cuenta`). Esperan: AY-4, AY-5, AY-6 (cliente) y AY-8; después AY-7c y AY-10 en adelante.
+  Ramas: AY-3 `worktree-wf_110f9bab-dfa-9`, AY-9 `worktree-wf_110f9bab-dfa-31`.
+
+**2026-12-15 (noche) — ayuda dentro de la app y Configuración por módulo.**
+- El dueño revisó la app en el navegador y dijo que le da dudas cómo usarla. Diseño `docs/modulos/diseno-ayuda.md`
+  (flujo `wf_969e3e97-2cb`, revisado por representante, contador y seguridad) **aprobado por el dueño (2026-12-15)**;
+  en integración `c9b4aebd`. Le dieron dudas **todas** las pantallas; el contacto de soporte lo define después.
+- **Flujo `wf_110f9bab-dfa`** (guion `workflows/scripts/arrancar-ayuda-1.js`, 4 agentes a la vez): AY-0, AY-1, AY-2, AY-3,
+  AY-4, AY-5, AY-6, AY-7 (con AY-7b: Configuración no envía el `motivo` de las auditadas), AY-8 y AY-9. Quedan AY-7c
+  (selectores de opciones fijas, después de la agrupación) y AY-10 en adelante (un paso por módulo, todos).
+- **Configuración por módulo** (flujo `wf_3db624fb-0ad`, pedido del dueño): aprobada por Opus y en main.
+  Menores para AY-7c: `contabilidad.marco_por_omision` (clave de dos partes) sale con subtítulo «Marco por omision»;
+  sobran 'servidor' y 'usuarios' en `GRUPOS_DE_CONFIGURACION` y 'correo' en `PREFIJOS_GENERALES`; el `<select>` de
+  celular no deshabilita módulos sin coincidencias; faltan pruebas de `nombresDeModulos` y de `?modulo=`.
+- Al levantar `npm run dev`, `docker compose up -d` recreó el contenedor de PostgreSQL y cortó la suite s39: hay que
+  repetirla. La máquina anda corta de memoria (el OOM mató un node de pruebas).
+
+**2026-12-15 (tarde) — flujo `wf_6a845f71-baa` terminó (92 agentes).** Resultado en `herramientas/tanda-2026-12-15b.json`.
+- **Aprobados y en main** (suite s39 en verde tras repetir solos los 167 archivos cortados por el reinicio de PostgreSQL y 6 por memoria compartida): CU-7 (con CU-7e; `cultivos/0030-0037`), GAN-12c, PL-10 y
+  PL-10c (`planilla/0031-0035`). Numeración ya en orden, sin renumerar.
+- **Respuestas del dueño (2026-12-15)** a la pregunta escalada de PL-FT: (1) sí se registrarán embarazo y lactancia, en un
+  paso aparte nuevo **PL-EL** (revisado por seguridad, permiso propio, solo tres fechas, sin diagnóstico); mientras tanto, casilla
+  de confirmación al terminar. (2) Se **borra** la opción P-31 (no pagar vacaciones con menos de 150 días).
+- **Flujo `wf_8cc3558b-f40`** (guion `workflows/scripts/arrancar-tanda-2026-12-15b.js`; hallazgos en
+  `herramientas/abiertos-2026-12-15b.json`): corrige CU-7c, CU-8 (renta en errores sin `costos.ver`, contratos por parcela,
+  reabrir con parcela ocupada), GAN-11 (indicadores fuera del período), PL-8 (topes de embargos ajustados a mano) y PL-FT (las
+  respuestas del dueño, finiquito con saldos iniciales, pantallas rotas, meses de la ventana); sigue CU-8c, CU-9, CU-10, CU-10c,
+  CU-CT, GAN-11c, PL-8c, PL-FTc, PL-12, PL-12c y PL-CT. PL-EL queda por diseñar.
+
 **2026-12-15 — flujo `wf_907cba8d-845` terminó.** Resultado en `herramientas/tanda-2026-12-15.json`.
 - **Aprobados y en main** (`292e0a7a`; suite s38 en verde: 23 archivos del servidor fallaron por carga y pasaron solos, 170 pruebas): CU-6e, GAN-9c, GAN-12, PL-9, PL-9c y PL-13. GAN-12 traía la
   base como commit simple (sin merge): en lo de Cultivos se tomó lo de integración. PL-13 renumerada a `planilla/0027-0030`

@@ -1,6 +1,11 @@
 import { comoPropietario } from './soporte/consultas-de-propietario.js';
 import type { CuentaDePrueba } from './soporte/escenarios.js';
-import { altaDeTrabajador, prepararEscenario, type EscenarioDeTrabajadores } from './planilla-trabajadores.soporte.js';
+import {
+  altaDeTrabajador,
+  datosDePuesto,
+  prepararEscenario,
+  type EscenarioDeTrabajadores,
+} from './planilla-trabajadores.soporte.js';
 
 export const RUTA_DE_PLANILLAS = '/api/planilla/planillas';
 export const RUTA_DE_NOVEDADES = '/api/planilla/novedades';
@@ -47,10 +52,26 @@ async function conceptosDeLaEmpresa(cuenta: CuentaDePrueba): Promise<EscenarioDe
   return { jornal: idDe('JORNAL'), horasExtra: idDe('HORAS_EXTRA'), destajo: idDe('DESTAJO'), bono: bono.cuerpo.id };
 }
 
+/** Un puesto de jornal con otro jornal diario: sirve para quien gana más que el mínimo. */
+async function puestoConJornal(cuenta: CuentaDePrueba, jornal: string): Promise<string> {
+  const puesto = await cuenta.propietario.post('/api/planilla/puestos', datosDePuesto(900, { salarioBase: jornal }));
+  if (puesto.estado !== 201) throw new Error(`Puesto: ${puesto.estado} ${JSON.stringify(puesto.cuerpo)}`);
+  return puesto.cuerpo.id;
+}
+
 /** Una localidad, un grupo semanal, un puesto de jornal diurno y un trabajador que empieza el lunes 2 de marzo de 2026. */
-export async function prepararPlanilla(cuenta: CuentaDePrueba): Promise<EscenarioDePlanilla> {
+export async function prepararPlanilla(
+  cuenta: CuentaDePrueba,
+  cambiosDelAlta: Parameters<typeof altaDeTrabajador>[1] & { jornalDelPuesto?: string } = {},
+): Promise<EscenarioDePlanilla> {
   const escenario = await prepararEscenario(cuenta);
-  const alta = await cuenta.propietario.post('/api/planilla/trabajadores', altaDeTrabajador(escenario));
+  const { jornalDelPuesto, ...cambios } = cambiosDelAlta;
+  const puestoId = jornalDelPuesto ? await puestoConJornal(cuenta, jornalDelPuesto) : undefined;
+  const condicion = puestoId ? { ...cambios.condicion, puestoId } : cambios.condicion;
+  const alta = await cuenta.propietario.post(
+    '/api/planilla/trabajadores',
+    altaDeTrabajador(escenario, { ...cambios, condicion }),
+  );
   if (alta.estado !== 201) throw new Error(`Trabajador: ${alta.estado} ${JSON.stringify(alta.cuerpo)}`);
   return {
     ...escenario,

@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { basesDe } from './calculo/bases.js';
 import type { RecalculoDelRecibo } from './calculo/recalculo.js';
-import type { BasesDelRecibo, LineaCalculada } from './calculo/salida.js';
+import type { AvisoDeRecibo, BasesDelRecibo, LineaCalculada } from './calculo/salida.js';
 import { totalesDe, type TotalesDelRecibo } from './calculo/totales.js';
 import { AjusteDeLineaInvalido, LineaNoEncontrada } from './errores-de-planilla.js';
 import { LARGO_DEL_MOTIVO, motivoValido } from './motivos-de-planilla.js';
@@ -28,6 +28,8 @@ export interface ReciboAjustado {
   ajustada: LineaGuardada;
   /** Con las líneas que dependen de las demás ya recalculadas: `null` si no se revisó el mínimo. */
   bajoElMinimo: boolean | null;
+  /** Los avisos de los embargos con las líneas que quedaron: `null` si no se recalculó. */
+  avisosDeEmbargos: AvisoDeRecibo[] | null;
 }
 
 /** Recalcula lo que depende de las líneas del recibo después de un ajuste (cuotas, aportes, provisiones, ISR). */
@@ -81,11 +83,8 @@ export function ajustarLinea(
   recalcular?: RecalculoDeDependientes,
 ): ReciboAjustado {
   const motivo = exigirAjusteValido(ajuste);
-  const actual = lineas.find((linea) => linea.id === ajuste.lineaId);
-  if (actual === undefined) throw new LineaNoEncontrada();
-  if (actual.monto === ajuste.monto) throw new AjusteDeLineaInvalido('El monto es el mismo que ya tiene la línea.');
-  const ajustada: LineaGuardada = { ...actual, monto: ajuste.monto, origen: 'ajuste_manual', motivoDeAjuste: motivo };
-  const cambiadas = lineas.map((linea) => (linea.id === actual.id ? ajustada : linea));
+  const ajustada = lineaAjustada(lineas, { ajuste, motivo });
+  const cambiadas = lineas.map((linea) => (linea.id === ajustada.id ? ajustada : linea));
   const recalculo = recalcular?.(cambiadas);
   const nuevas = recalculo === undefined ? cambiadas : conIdentificadores(recalculo.lineas, lineas);
   const quedo = nuevas.find((linea) => linea.id === ajustada.id) ?? ajustada;
@@ -96,5 +95,18 @@ export function ajustarLinea(
     bases: basesDe(nuevas),
     ajustada: quedo,
     bajoElMinimo: recalculo?.bajoElMinimo ?? null,
+    avisosDeEmbargos: recalculo?.avisosDeEmbargos ?? null,
   };
+}
+
+/** La línea con su monto fijado a mano: lo que no cupo en el neto deja de ser pendiente (el monto es el que se escribió). */
+function lineaAjustada(
+  lineas: readonly LineaGuardada[],
+  datos: { ajuste: AjusteDeLinea; motivo: string },
+): LineaGuardada {
+  const { ajuste, motivo } = datos;
+  const actual = lineas.find((linea) => linea.id === ajuste.lineaId);
+  if (actual === undefined) throw new LineaNoEncontrada();
+  if (actual.monto === ajuste.monto) throw new AjusteDeLineaInvalido('El monto es el mismo que ya tiene la línea.');
+  return { ...actual, monto: ajuste.monto, pendienteNoDescontado: 0, origen: 'ajuste_manual', motivoDeAjuste: motivo };
 }

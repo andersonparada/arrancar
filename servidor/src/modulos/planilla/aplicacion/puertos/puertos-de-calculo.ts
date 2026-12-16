@@ -2,6 +2,7 @@ import type { SeptimoYaPagado } from '../../dominio/calculo/ya-pagado.js';
 import type {
   ConceptoDeCalculo,
   ConfiguracionDeCalculo,
+  DescuentoDeCalculo,
   NovedadDeCalculo,
   TramoDeCalculo,
   TrabajadorDeCalculo,
@@ -11,11 +12,14 @@ import type { FiestaParaAsuetos } from '../../dominio/asuetos-por-fiesta-local.j
 import type { ClaseDeTrabajo, DestinoDelCosto } from '../../dominio/datos-de-puesto.js';
 import type { ContextoEmpresa } from '../../../core/compartido/aplicacion/contexto-empresa.js';
 
-/** Qué planilla se lee: su grupo, su período y si es una complementaria (solo toma lo que falta). */
+/**
+ * Qué planilla se lee: su grupo, su período y si es una complementaria (solo toma lo que falta) o un finiquito (su rango
+ * son las fechas de fin de las relaciones que liquida).
+ */
 export interface PlanillaParaLeer {
   planillaId: string;
   grupoDePagoId: string;
-  tipo: 'ordinaria' | 'complementaria';
+  tipo: 'ordinaria' | 'complementaria' | 'finiquito';
   desde: string;
   hasta: string;
 }
@@ -75,6 +79,11 @@ export interface LectorDeAcumulados {
     planilla: PlanillaParaLeer,
     filtro: { trabajadorIds: string[]; diasDeLaMismaSuspension: number },
   ): Promise<Map<string, AcumuladosDeLaPersona>>;
+}
+
+/** Los descuentos programados vigentes de cada persona, con lo que las otras planillas ya descontaron (§3.10). */
+export interface LectorDeDescuentosDeCalculo {
+  de(planilla: PlanillaParaLeer, trabajadorIds: string[]): Promise<Map<string, DescuentoDeCalculo[]>>;
 }
 
 /** Una fiesta local activa que paga la planilla como asueto, con su localidad. */

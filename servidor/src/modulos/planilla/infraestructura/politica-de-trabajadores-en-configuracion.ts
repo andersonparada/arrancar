@@ -15,6 +15,10 @@ export class PoliticaDeTrabajadoresEnConfiguracion implements PoliticaDeTrabajad
     });
   }
 
+  diasParaPagarElFiniquito({ cuentaId, empresaId }: ContextoEmpresa): Promise<number> {
+    return configuracion.lector.obtener<number>('planilla.finiquito.dias_para_pagar', { cuentaId, empresaId });
+  }
+
   async diasDeHuecoQueNoCortan({ cuentaId, empresaId }: ContextoEmpresa): Promise<number | null> {
     const lector = configuracion.lector;
     const destino = { cuentaId, empresaId };

@@ -1,8 +1,12 @@
 import type { EstadoDePlanilla, TipoDePlanilla } from '../../dominio/datos-de-planilla.js';
 
-/** Quién mira: si ve montos (`planilla.montos.ver`); sin ellos los totales salen en blanco (S6). */
+/**
+ * Quién mira: si ve montos (`planilla.montos.ver`); sin ellos los totales salen en blanco (S6). Si no ve embargos
+ * (`planilla.embargos.ver`, P-14), el recibo no dice de qué clase son los descuentos judiciales; las rutas siempre lo llenan.
+ */
 export interface VistaDeMontos {
   verMontos: boolean;
+  verEmbargos?: boolean;
 }
 
 /** Una planilla como la ve la pantalla. Los totales van como texto con dos decimales, o `null` sin permiso de ver montos. */

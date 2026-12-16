@@ -2,6 +2,9 @@ import type { FastifyPluginAsync } from 'fastify';
 import type { ZodType } from 'zod';
 import type { AlcanceDeRegistros } from '../base-datos/alcance.js';
 import type { ContextoEmpresa } from '../compartido/aplicacion/contexto-empresa.js';
+import type { DefinicionPasoDePuestaEnMarcha } from './definicion-paso-de-puesta-en-marcha.js';
+
+export type { DefinicionPasoDePuestaEnMarcha };
 
 export interface DefinicionPermiso {
   /** Clave con forma `<modulo>.<recurso>.<accion>` o `<modulo>.<accion>`. */
@@ -115,6 +118,12 @@ export interface DefinicionModulo {
    * módulo está activo en la cuenta.
    */
   valoresDeSesion?(contexto: ContextoEmpresa): Promise<Record<string, unknown>>;
+  /**
+   * Pasos de la guía «Primeros pasos» de Inicio que este módulo aporta; el servidor solo dice si cada uno está hecho
+   * (`GET /api/puesta-en-marcha`). Solo se calculan si el módulo está activo en la cuenta y el usuario tiene todos los
+   * permisos del paso. El registro valida al arrancar las claves, los permisos y que haya un `.ver`.
+   */
+  puestaEnMarcha?: readonly DefinicionPasoDePuestaEnMarcha[];
 }
 
 /** Ayuda a declarar una variable conservando el tipo de su valor. */

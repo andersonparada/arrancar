@@ -29,6 +29,10 @@ export class UnidadDeTrabajoEnMemoria implements UnidadDeTrabajo {
     }
   }
 
+  consultar<Resultado>(contexto: ContextoEmpresa, trabajo: () => Promise<Resultado>): Promise<Resultado> {
+    return this.ejecutar(contexto, trabajo);
+  }
+
   aislar<Resultado>(trabajo: () => Promise<Resultado>): Promise<Resultado> {
     return trabajo();
   }

@@ -15,6 +15,7 @@ export const POLITICA_POR_OMISION: PoliticaDeImpresion = {
   permitirSinAprobar: true,
   copias: 1,
   mostrarAportesPatronales: false,
+  rotuloDeEmbargos: 'generico',
   leyendaDeConformidad: 'Recibí conforme.',
 };
 
@@ -32,9 +33,11 @@ export function lineaDePrueba(cambios: Partial<LineaImprimible> = {}): LineaImpr
     monto: '550.00',
     origen: 'novedad',
     novedadId: null,
+    descuentoProgramadoId: null,
     motivoDeAjuste: null,
     pendienteNoDescontado: '0.00',
     semanaDesde: null,
+    periodoDePrestacion: null,
     nombreDelConcepto: 'Jornal',
     imprimir: true,
     ordenEnRecibo: 10,
@@ -44,6 +47,7 @@ export function lineaDePrueba(cambios: Partial<LineaImprimible> = {}): LineaImpr
 
 const DATOS_DEL_RECIBO: ReciboImprimible = {
   id: 'recibo-1',
+  periodoDesde: '2026-03-02',
   numero: 1,
   anio: 2026,
   trabajadorId: 'trabajador-1',

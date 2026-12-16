@@ -39,6 +39,7 @@ export const conceptos = esquemaPlanilla.table(
     afectaAguinaldoBono14: boolean().notNull(),
     afectaVacaciones: boolean().notNull(),
     cuentaParaMinimo: boolean().notNull(),
+    afectaBaseEmbargable: boolean().notNull().default(false),
     afectacionesAjustadas: boolean().notNull().default(false),
     motivoDeAjuste: text(),
     ordenEnRecibo: smallint().notNull(),

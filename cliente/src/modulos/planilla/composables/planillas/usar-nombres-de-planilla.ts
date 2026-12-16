@@ -32,6 +32,8 @@ export function usarNombresDePlanilla() {
   const dePersona = computed(() => new Map(personas.datos.value.map((p) => [p.id, p.nombre])));
 
   return {
+    /** Las listas completas, para las ventanas que piden elegir una persona o un concepto. */
+    listas: { conceptos: conceptos.datos, personas: personas.datos },
     nombreDelConcepto: (id: string, codigo: string): string => deConcepto.value.get(id) ?? codigo,
     nombreDelGrupo: (id: string): string => grupos.datos.value.find((g) => g.id === id)?.nombre ?? 'Grupo de pago',
     nombreDeLaPersona: (id: string): string => dePersona.value.get(id) ?? 'Persona',

@@ -13,7 +13,10 @@ export interface SesionParaAcceso {
 type Destino = Pick<RouteLocationNormalized, 'meta' | 'name' | 'fullPath'>;
 
 /** Devuelve a dónde desviar, `true` para entrar ya, o nada para que decida la siguiente regla. */
-type Regla = (destino: Destino, sesion: SesionParaAcceso) => RouteLocationRaw | true | undefined;
+/** Claves de los módulos del registro del cliente. */
+type Modulos = ReadonlySet<string>;
+
+type Regla = (destino: Destino, sesion: SesionParaAcceso, modulos: Modulos) => RouteLocationRaw | true | undefined;
 
 const paginaPublica: Regla = ({ meta, name }, sesion) => {
   if (!meta.publica) return undefined;
@@ -31,11 +34,24 @@ const exigeEmpresa: Regla = ({ meta }, sesion) =>
 
 const exigePermiso: Regla = ({ meta }, sesion) => {
   const todos = [...(meta.permiso ? [meta.permiso] : []), ...(meta.ademasPermisos ?? [])];
-  return todos.some((permiso) => !sesion.puede(permiso)) ? { name: 'sin-permiso' } : undefined;
+  const faltaAlguno = todos.some((permiso) => !sesion.puede(permiso));
+  const sinNinguno = meta.algunPermiso !== undefined && !meta.algunPermiso.some((permiso) => sesion.puede(permiso));
+  return faltaAlguno || sinNinguno ? { name: 'sin-permiso' } : undefined;
 };
 
-const exigeModulo: Regla = ({ meta }, sesion) =>
-  meta.requiereModulo && !sesion.moduloActivo(meta.requiereModulo) ? { name: 'sin-permiso' } : undefined;
+/** El módulo sale de `requiereModulo` o del prefijo del permiso; solo cuentan las claves del registro. */
+function moduloDeLaRuta(meta: Destino['meta'], modulos: Modulos): string | undefined {
+  const clave = meta.requiereModulo ?? meta.permiso?.split('.')[0];
+  return clave && modulos.has(clave) ? clave : undefined;
+}
+
+const exigeModulo: Regla = ({ meta }, sesion, modulos) => {
+  const clave = moduloDeLaRuta(meta, modulos);
+  const apagado = clave
+    ? !sesion.moduloActivo(clave)
+    : meta.requiereModulo && !sesion.moduloActivo(meta.requiereModulo);
+  return apagado ? { name: 'sin-permiso', query: { motivo: 'modulo' } } : undefined;
+};
 
 const exigeFuncion: Regla = ({ meta }, sesion) =>
   meta.requiereFuncion && sesion.funcionEncendida?.(meta.requiereFuncion) !== true
@@ -48,8 +64,8 @@ const REGLAS: Regla[] = [
   exigeSesion,
   exigeSuperacceso,
   exigeEmpresa,
-  exigePermiso,
   exigeModulo,
+  exigePermiso,
   exigeFuncion,
 ];
 
@@ -57,9 +73,13 @@ const REGLAS: Regla[] = [
  * Decide a dónde ir antes de entrar a una ruta: inicio de sesión, elegir
  * empresa o "sin permiso". Es solo navegación; la API valida lo mismo.
  */
-export function resolverAcceso(destino: Destino, sesion: SesionParaAcceso): RouteLocationRaw | true {
+export function resolverAcceso(
+  destino: Destino,
+  sesion: SesionParaAcceso,
+  modulos: Modulos = new Set(),
+): RouteLocationRaw | true {
   for (const regla of REGLAS) {
-    const decision = regla(destino, sesion);
+    const decision = regla(destino, sesion, modulos);
     if (decision !== undefined) return decision;
   }
   return true;

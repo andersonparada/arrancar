@@ -18,6 +18,8 @@ export interface ConsultasCompras {
   lineas(compraId: string): Promise<LineaDeCompraDto[]>;
   /** Los animales dados de alta por la compra que el operador ve. */
   animalesDeLaCompra(compraId: string): Promise<string[]>;
+  /** La compra que dio de alta al animal; nula si no entró por una compra o el operador no ve el animal. */
+  compraDelAnimal(animalId: string): Promise<string | null>;
 }
 
 /** Lecturas de las ventas para pantallas. */

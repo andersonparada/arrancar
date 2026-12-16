@@ -52,6 +52,7 @@ export const esquemaAjusteDeAfectaciones = z.object({
     afectaAguinaldoBono14: z.boolean(),
     afectaVacaciones: z.boolean(),
     cuentaParaMinimo: z.boolean(),
+    afectaBaseEmbargable: z.boolean(),
   }),
   motivo: textoObligatorio(300),
 });

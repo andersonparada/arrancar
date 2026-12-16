@@ -14,6 +14,38 @@ export const GRUPOS_CORE = {
   soporte: 'Soporte',
 } as const;
 
+/** Cómo se llaman en la pantalla de Configuración las variables que no son de un módulo (core, correo). */
+export const NOMBRE_CONFIGURACION_GENERAL = 'General';
+
+/** Subtítulos de los grupos de variables (`<modulo>.<grupo>.<nombre>`); el que falta se muestra con la clave formateada. */
+export const GRUPOS_DE_CONFIGURACION: Record<string, string> = {
+  apariencia: 'Apariencia',
+  interfaz: 'Nombre de la aplicación',
+  regional: 'Formato regional',
+  servidor: 'Servidor de correo',
+  usuarios: 'Usuarios',
+  cuentas: 'Cuentas',
+  renta_en_especie: 'Renta en especie',
+  tipos_de_cambio: 'Tipos de cambio',
+  saldos_iniciales: 'Saldos iniciales',
+  carga_inicial: 'Carga inicial',
+  recibos_pdf: 'Recibos en PDF',
+  sin_dpi: 'Sin DPI',
+  vales_de_gasto: 'Vales de gasto',
+  vales_provisionales: 'Vales provisionales',
+  gastos_sin_documento: 'Gastos sin documento',
+};
+
+export const TEXTOS_CONFIGURACION = {
+  buscar: 'Buscar una variable',
+  ayudaBuscar: 'Por descripción o por clave, por ejemplo «cheques» o «bancos.cheques».',
+  modulos: 'Módulos',
+  todos: 'Todos los módulos',
+  sinResultados: 'Ninguna variable coincide con la búsqueda',
+  sinResultadosAyuda: 'Revise la escritura o busque en todos los módulos.',
+  verTodos: 'Ver todos los módulos',
+} as const;
+
 export const VENTANAS_CORE = {
   inicio: { titulo: 'Inicio' },
   iniciarSesion: { titulo: 'Iniciar sesión' },

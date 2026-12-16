@@ -62,6 +62,14 @@ describe('empresas de la cuenta', () => {
     expect(respuesta.estado).toBe(400);
   });
 
+  it('rechaza «CF» como NIT de la empresa, al crear y al editar', async () => {
+    const creada = await cuenta.propietario.post('/api/empresas', { nombre: 'Con CF', nit: 'CF' });
+    const editada = await cuenta.propietario.put(`/api/empresas/${cuenta.empresaId}`, { nombre: 'Rancho', nit: 'cf' });
+
+    expect(creada.estado).toBe(400);
+    expect(editada.estado).toBe(400);
+  });
+
   it('obtiene y actualiza una empresa, con teléfono y correo normalizados', async () => {
     const actualizada = await cuenta.propietario.put(`/api/empresas/${cuenta.empresaId}`, {
       nombre: 'Rancho El Quiroa',

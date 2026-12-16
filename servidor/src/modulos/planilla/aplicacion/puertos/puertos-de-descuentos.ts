@@ -1,0 +1,59 @@
+import type {
+  DescuentoProgramado,
+  DescuentoProgramadoId,
+  UbicacionDeDescuento,
+} from '../../dominio/descuento-programado.js';
+import type { ClaseDeDescuento } from '../../dominio/datos-de-descuento.js';
+import type { Naturaleza, TipoDeConcepto } from '../../dominio/naturalezas.js';
+import type { Operador } from '../../../core/compartido/aplicacion/operador.js';
+import type { DescuentoDto, FiltroDeDescuentos } from '../dto/descuento.dto.js';
+
+/** Guarda y recupera los descuentos para modificarlos. La seguridad por empresa, localidad y grupo (RLS) limita lo que se ve. */
+export interface RepositorioDeDescuentos {
+  buscar(id: DescuentoProgramadoId): Promise<DescuentoProgramado | null>;
+  /** Lo busca con la fila bloqueada hasta el final de la transacción: dos pagos o anulaciones a la vez no se cruzan. */
+  bloquear(id: DescuentoProgramadoId): Promise<DescuentoProgramado | null>;
+  agregar(descuento: DescuentoProgramado): Promise<void>;
+  guardar(descuento: DescuentoProgramado): Promise<void>;
+}
+
+/** Lo que la configuración decide de los anticipos. */
+export interface PoliticasDeAnticipos {
+  /** `planilla.anticipos.separacion_de_funciones`: quien registra el anticipo, ¿puede pagarlo (`avisar`) o no (`bloquear`)? */
+  separacionDeFunciones(operador: Operador): Promise<'bloquear' | 'avisar'>;
+}
+
+/** Lo que Planilla hace con los descuentos al aprobar y al anular una planilla (§5.18). */
+export interface CierreDeDescuentos {
+  /** Termina los descuentos con monto total que la planilla aprobada acaba de cubrir; devuelve sus ids. */
+  terminarCubiertosPor(planillaId: string): Promise<string[]>;
+  /** Devuelve a vigente los que esa planilla había cubierto, al anularla; devuelve sus ids. */
+  reabrirCubiertosPor(planillaId: string): Promise<string[]>;
+  /** Cuántos descuentos cambiaron después de calcular la planilla, entre los que tomó o los que le tocaban. */
+  cambiadosTrasCalcular(planillaId: string): Promise<number>;
+}
+
+/** El concepto elegido para un descuento. */
+export interface ConceptoDelDescuento {
+  tipo: TipoDeConcepto;
+  naturaleza: Naturaleza;
+  activo: boolean;
+}
+
+export interface ConsultasDeDescuentos {
+  listar(filtro: FiltroDeDescuentos): Promise<DescuentoDto[]>;
+  /** @throws RecursoNoEncontrado si no existe o el usuario no lo ve. */
+  obtener(descuentoId: string): Promise<DescuentoDto>;
+  /** La localidad y el grupo de la condición de la persona en la fecha; `null` si no tiene relación vigente o no la ve. */
+  ubicacionDelTrabajador(trabajadorId: string, fecha: string): Promise<UbicacionDeDescuento | null>;
+  /** El nombre de la persona, para el beneficiario de un cheque o una nota; `null` si no existe o no la ve. */
+  nombreDelTrabajador(trabajadorId: string): Promise<string | null>;
+  concepto(conceptoId: string): Promise<ConceptoDelDescuento | null>;
+  /** El concepto activo de esa naturaleza (el de sistema primero); `null` si la empresa no tiene ninguno. */
+  conceptoDeLaClase(clase: ClaseDeDescuento): Promise<string | null>;
+  terceroExiste(terceroId: string): Promise<boolean>;
+  /** ¿Alguna planilla aprobada o pagada ya descontó este descuento? */
+  tieneAplicaciones(descuentoId: string): Promise<boolean>;
+  /** Los anticipos que respaldan ese movimiento de Bancos. */
+  delMovimiento(movimientoId: string): Promise<{ id: string; estado: string }[]>;
+}

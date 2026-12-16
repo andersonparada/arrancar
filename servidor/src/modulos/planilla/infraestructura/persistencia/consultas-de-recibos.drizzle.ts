@@ -1,4 +1,4 @@
-import { asc, eq, sql } from 'drizzle-orm';
+import { and, asc, eq, sql } from 'drizzle-orm';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import { terceros } from '../../../terceros/infraestructura/persistencia/terceros.tablas.js';
 import type { LineaDeReciboDto, ReciboDto } from '../../aplicacion/dto/recibo.dto.js';
@@ -6,10 +6,15 @@ import type { ConsultasDeRecibos } from '../../aplicacion/puertos/puertos-de-rec
 import type { TotalesDePlanilla } from '../../dominio/planilla.js';
 import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import type { LineaParaElEvento } from '../../dominio/eventos-de-planilla.js';
+import type { RelacionLiquidadaEnElEvento } from '../../../core/contratos/planilla.contratos.js';
+import type { ComputoDeFiniquitoDto } from '../../aplicacion/dto/computo-de-finiquito.dto.js';
+import { computoDto } from './computos-de-finiquito.mapeador.js';
+import { computosDeFiniquito } from './computos-de-finiquito.tablas.js';
 import { conceptos } from './conceptos.tablas.js';
 import { costosDeRecibo } from './costos-de-recibo.tablas.js';
 import { lineasDeRecibo } from './lineas-de-recibo.tablas.js';
 import { recibos } from './recibos.tablas.js';
+import { relacionesLaborales } from './relaciones-laborales.tablas.js';
 import { trabajadores } from './trabajadores.tablas.js';
 
 type FilaDeLinea = { linea: typeof lineasDeRecibo.$inferSelect; codigo: string };
@@ -27,9 +32,11 @@ function lineaDto({ linea, codigo }: FilaDeLinea): LineaDeReciboDto {
     monto: linea.monto,
     origen: linea.origen,
     novedadId: linea.novedadId,
+    descuentoProgramadoId: linea.descuentoProgramadoId,
     motivoDeAjuste: linea.motivoDeAjuste,
     pendienteNoDescontado: linea.pendienteNoDescontado,
     semanaDesde: linea.semanaDesde,
+    periodoDePrestacion: linea.periodoDePrestacion,
   };
 }
 
@@ -76,6 +83,30 @@ export class ConsultasDeRecibosDrizzle implements ConsultasDeRecibos {
     return filas.map((fila) => ({ ...fila, monto: aCentavos(fila.monto) }));
   }
 
+  async relacionesLiquidadas(planillaId: string): Promise<RelacionLiquidadaEnElEvento[]> {
+    const filas = await transaccionEnCurso()
+      .select({
+        trabajadorId: recibos.trabajadorId,
+        relacionId: recibos.relacionId,
+        causaDeFin: relacionesLaborales.causaDeFin,
+        tipoDeContrato: relacionesLaborales.tipoDeContrato,
+      })
+      .from(recibos)
+      .innerJoin(relacionesLaborales, eq(relacionesLaborales.id, recibos.relacionId))
+      .where(and(eq(recibos.planillaId, planillaId), eq(recibos.tipoDePlanilla, 'finiquito')));
+    return filas.map((fila) => ({ ...fila, causaDeFin: fila.causaDeFin ?? 'otra' }));
+  }
+
+  async computosDeFiniquito(planillaId: string): Promise<ComputoDeFiniquitoDto[]> {
+    const filas = await transaccionEnCurso()
+      .select({ computo: computosDeFiniquito })
+      .from(computosDeFiniquito)
+      .innerJoin(recibos, eq(recibos.id, computosDeFiniquito.reciboId))
+      .where(eq(recibos.planillaId, planillaId))
+      .orderBy(asc(recibos.numero), asc(computosDeFiniquito.prestacion), asc(computosDeFiniquito.periodoDePrestacion));
+    return filas.map(({ computo }) => computoDto(computo));
+  }
+
   async totales(planillaId: string): Promise<TotalesDePlanilla> {
     const [fila] = await transaccionEnCurso()
       .select({
@@ -98,10 +129,9 @@ export class ConsultasDeRecibosDrizzle implements ConsultasDeRecibos {
   }
 }
 
-/** Lo que el recibo informa: la fila sin la empresa, el período (ya lo dice la planilla), la vigencia ni las marcas. */
+/** Lo que el recibo informa: la fila sin la empresa, el fin del período (ya lo dice la planilla), la vigencia ni las marcas. */
 function datosDelRecibo(recibo: typeof recibos.$inferSelect): Omit<ReciboDto, 'nombreDelTrabajador' | 'lineas'> {
-  const { empresaId, planillaId, departamentoId, periodoDesde, periodoHasta, tipoDePlanilla, vigente, ...datos } =
-    recibo;
+  const { empresaId, planillaId, departamentoId, periodoHasta, tipoDePlanilla, vigente, ...datos } = recibo;
   const { creadoEn, actualizadoEn, creadoPor, actualizadoPor, ...informados } = datos;
   return informados;
 }

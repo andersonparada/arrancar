@@ -19,6 +19,13 @@ export function novedadesPagables(contexto: ContextoDeCalculo): NovedadDeCalculo
 /** Una línea por novedad pagada: días, horas, unidades o monto, con la tarifa del tramo de su fecha. */
 export function lineasDeNovedades(contexto: ContextoDeCalculo): LineaCalculada[] {
   return valuarNovedades(novedadesPagables(contexto), contexto).map(({ novedad, concepto, monto, cantidad, valor }) =>
-    lineaDe(concepto, { monto, origen: 'novedad', cantidad, valor, novedadId: novedad.id }),
+    lineaDe(concepto, {
+      monto,
+      origen: 'novedad',
+      cantidad,
+      valor,
+      novedadId: novedad.id,
+      periodoDePrestacion: novedad.periodoDePrestacion,
+    }),
   );
 }

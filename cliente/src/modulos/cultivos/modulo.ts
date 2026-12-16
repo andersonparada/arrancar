@@ -1,6 +1,7 @@
 import { CalendarRange, FlaskConical, Hammer, HardHat, ListTree, Split, Sprout, Trees } from 'lucide-vue-next';
 import type { DefinicionModuloCliente } from '@/modulos/core/tipos';
 import { ENTRADAS_DE_CAMPO, RUTAS_DE_CAMPO } from './modulo-de-campo';
+import { ENTRADAS_DE_COSECHA, RUTAS_DE_COSECHA } from './modulo-de-cosecha';
 import { NOMBRE_CULTIVOS, VENTANAS_CULTIVOS } from './textos';
 // generador: importaciones
 
@@ -104,6 +105,7 @@ export const moduloCultivos: DefinicionModuloCliente = {
       meta: { permiso: 'cultivos.ciclos.editar', titulo: VENTANAS_CULTIVOS.ciclos.editar },
     },
     ...RUTAS_DE_CAMPO,
+    ...RUTAS_DE_COSECHA,
     // generador: rutas
   ],
   menu: [
@@ -113,6 +115,7 @@ export const moduloCultivos: DefinicionModuloCliente = {
       icono: Sprout,
       entradas: [
         ...ENTRADAS_DE_CAMPO,
+        ...ENTRADAS_DE_COSECHA,
         {
           titulo: VENTANAS_CULTIVOS.cultivos.titulo,
           ruta: '/cultivos/cultivos',

@@ -1,0 +1,68 @@
+import type { ComputoDeFiniquito, PrestacionDeFiniquito } from '../../dominio/calculo/finiquito/tipos.js';
+
+/** El detalle de una prestación del finiquito como lo ve la pantalla: el dinero en texto con dos decimales. */
+export interface ComputoDeFiniquitoDto {
+  reciboId: string;
+  prestacion: PrestacionDeFiniquito;
+  periodoDePrestacion: string | null;
+  computoDesde: string;
+  computoHasta: string;
+  diasComputados: string;
+  ventanaDesde: string;
+  ventanaHasta: string;
+  metodo: ComputoDeFiniquito['metodo'];
+  baseDeLaVentana: string;
+  salarioUsado: string;
+  salarioAlternativo: string | null;
+  divisorAnual: number;
+  diasDeDerecho: string | null;
+  diasGozados: string | null;
+  diasPendientesIniciales: string | null;
+  calculado: string;
+  yaPagado: string;
+  /** La parte de lo ya pagado que salió de un concepto fijo de la condición (aguinaldo y Bono 14). */
+  yaPagadoPorCondicion: string;
+  /** La fecha del corte del saldo inicial declarado que entró en este cómputo; `null` si no lo usó (§26.7). */
+  saldoInicialAl: string | null;
+  /** La parte de lo ya pagado que viene del saldo inicial. */
+  yaPagadoPorSaldoInicial: string;
+  /** Lo que el saldo inicial declaraba pendiente de un período anterior al corte y se liquida aquí. */
+  pendienteDelSaldoInicial: string;
+  /** El período ya estaba cerrado al corte del saldo inicial: solo vale lo que la empresa declaró pendiente (§26.7). */
+  cerradoAlCorte: boolean;
+  /** Los días de vacaciones pendientes que declaraba el saldo inicial. */
+  diasDelSaldoInicial: string | null;
+  monto: string;
+  provisionado: string;
+}
+
+const DINERO_DEL_COMPUTO = [
+  'baseDeLaVentana',
+  'salarioUsado',
+  'salarioAlternativo',
+  'calculado',
+  'yaPagado',
+  'yaPagadoPorCondicion',
+  'yaPagadoPorSaldoInicial',
+  'pendienteDelSaldoInicial',
+  'monto',
+  'provisionado',
+] as const;
+
+type DineroDelComputo = (typeof DINERO_DEL_COMPUTO)[number];
+
+/** El cómputo como lo ve quien no tiene `planilla.montos.ver`: el dinero sale en `null`; los días y las fechas, no. */
+export type ComputoDeFiniquitoVisible = Omit<ComputoDeFiniquitoDto, DineroDelComputo> & {
+  [campo in DineroDelComputo]: string | null;
+};
+
+/** El único lugar donde se decide qué cifras de un cómputo ve cada quien. */
+export function proyectarMontosDeComputo(
+  computo: ComputoDeFiniquitoDto,
+  vista: { verMontos: boolean },
+): ComputoDeFiniquitoVisible {
+  if (vista.verMontos) return computo;
+  const sinDinero: Partial<Record<DineroDelComputo, null>> = {};
+  for (const campo of DINERO_DEL_COMPUTO) sinDinero[campo] = null;
+  return { ...computo, ...sinDinero } as ComputoDeFiniquitoVisible;
+}

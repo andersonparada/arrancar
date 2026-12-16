@@ -1,6 +1,5 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { aCentavos, deCentavos } from '../../../../core/compartido/dominio/centavos.js';
-import { recalcularDependientes } from '../../../dominio/calculo/recalculo.js';
 import type { PropiedadesDePlanilla } from '../../../dominio/planilla.js';
 import { ajustarLinea } from '../../../dominio/ajuste-de-linea.js';
 import { proyectarMontosDeRecibo, type ReciboDto, type SolicitudDeAjuste } from '../../dto/recibo.dto.js';
@@ -58,8 +57,8 @@ export class AjustarLinea {
     const { lineas, trabajadorId } = await recibos.buscarConLineas(linea.planillaId, linea.reciboId);
     const antes = lineas.find(({ id }) => id === linea.lineaId);
     const nuevo = { lineaId: linea.lineaId, monto: aCentavos(solicitud.monto), motivo: solicitud.motivo };
-    const entrada = await calculador.entradaDe(operador, { propiedades, trabajadorId });
-    const ajuste = ajustarLinea(lineas, nuevo, (cambiadas) => recalcularDependientes(entrada, cambiadas));
+    const recalculo = await calculador.recalculoDe(operador, { propiedades, trabajadorId });
+    const ajuste = ajustarLinea(lineas, nuevo, recalculo);
     await recibos.guardarAjuste(linea.reciboId, ajuste);
     const { planillaId, reciboId, lineaId } = linea;
     await intervinientes.anotar([

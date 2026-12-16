@@ -1,6 +1,10 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
 import { SaldoInicialRepetido, SinRelacionAnteriorAlCorte } from '../../../dominio/errores-de-saldo-inicial.js';
+import {
+  exigirPendientesConfirmados,
+  separarConfirmaciones,
+} from '../../../dominio/confirmacion-de-pendientes-en-cero.js';
 import { fechaDeCorteDe, SaldoInicial } from '../../../dominio/saldo-inicial.js';
 import type { SaldoInicialDto, SolicitudDeSaldoInicial } from '../../dto/saldo-inicial.dto.js';
 import { exigirCargaAbierta, type DependenciasDeSaldosIniciales } from './dependencias-de-saldos-iniciales.js';
@@ -15,11 +19,14 @@ export class CrearSaldoInicial {
    * @throws SinRelacionAnteriorAlCorte si la persona no tenía relación laboral al corte.
    * @throws SaldoInicialRepetido si la relación ya tiene su saldo.
    * @throws SaldoInicialInvalido si algún monto es negativo.
+   * @throws PendienteEnCeroSinConfirmar si un pendiente del período anterior es Q0 y no se confirmó.
    */
   ejecutar(operador: Operador, solicitud: SolicitudDeSaldoInicial): Promise<SaldoInicialDto> {
     const { unidadDeTrabajo, repositorio, consultas, cargaInicial } = this.dependencias;
-    const { trabajadorId, ...datos } = solicitud;
+    const { trabajadorId, ...resto } = solicitud;
+    const { datos, confirmaciones } = separarConfirmaciones(resto);
     return unidadDeTrabajo.ejecutar(operador, async () => {
+      exigirPendientesConfirmados(datos, confirmaciones);
       const fechaDeCorte = fechaDeCorteDe(await exigirCargaAbierta(cargaInicial, operador));
       const relacion = await consultas.relacionAnteriorAlCorte(trabajadorId, fechaDeCorte);
       if (!relacion) throw new SinRelacionAnteriorAlCorte(fechaDeCorte);

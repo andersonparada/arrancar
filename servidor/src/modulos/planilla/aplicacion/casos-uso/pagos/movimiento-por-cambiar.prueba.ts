@@ -6,11 +6,16 @@ import { AtenderMovimientoPorCambiar } from './atender-movimiento-por-cambiar.js
 const operador = { usuarioId: 'u', cuentaId: 'c', empresaId: 'e', esSuperacceso: false } as Operador;
 const aviso = { movimientoId: 'm1', cambio: 'anular' } as never;
 
-function atender(datos: { pagos?: Array<{ estado: string }>; retiros?: Array<{ estado: string }> }) {
+function atender(datos: {
+  pagos?: Array<{ estado: string }>;
+  retiros?: Array<{ estado: string }>;
+  anticipos?: Array<{ estado: string }>;
+}) {
   return new AtenderMovimientoPorCambiar({
     unidadDeTrabajo: { ejecutar: (_operador: Operador, trabajo: () => Promise<unknown>) => trabajo() } as never,
     pagos: { delMovimiento: async () => datos.pagos ?? [] } as never,
     retiros: { delMovimiento: async () => datos.retiros ?? [] } as never,
+    descuentos: { delMovimiento: async () => datos.anticipos ?? [] } as never,
   }).ejecutar(operador, aviso);
 }
 
@@ -22,6 +27,11 @@ describe('atender el aviso de un movimiento de Bancos por cambiar', () => {
   it('rechaza si respalda un pago vigente o un retiro no anulado', async () => {
     await expect(atender({ pagos: [{ estado: 'vigente' }] })).rejects.toThrow(/Planilla/);
     await expect(atender({ retiros: [{ estado: 'liquidado' }] })).rejects.toThrow(/Planilla/);
+  });
+
+  it('rechaza si respalda el pago de un anticipo que no está anulado', async () => {
+    await expect(atender({ anticipos: [{ estado: 'terminado' }] })).rejects.toThrow(/anticipo/);
+    await expect(atender({ anticipos: [{ estado: 'anulado' }] })).resolves.toBeUndefined();
   });
 
   it('deja pasar lo que ya está anulado', async () => {

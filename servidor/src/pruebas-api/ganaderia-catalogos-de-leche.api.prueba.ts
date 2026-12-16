@@ -70,4 +70,48 @@ describe('fincas y compradores para el ordeño del día', () => {
     expect(deBajas.estado).toBe(200);
     expect(deBajas.cuerpo.terceros).toEqual([]);
   });
+
+  it('quien solo tiene reportes.ver recibe fincas y terceros (id y nombre) para filtrar, solo de sus fincas', async () => {
+    await crearLocalidadDePrueba(cuenta.propietario, 'LEC-A');
+    const sinFincas = await crearUsuarioConPermisos(entorno, cuenta, {
+      nombres: 'Daniel',
+      apellidos: 'Dueño',
+      permisos: ['ganaderia.reportes.ver'],
+    });
+    const conFinca = await crearUsuarioConPermisos(entorno, cuenta, {
+      nombres: 'Carla',
+      apellidos: 'Contadora',
+      permisos: [
+        ...['ganaderia.reportes.ver', 'empresas.localidades.ver', 'empresas.localidades.crear'],
+        'empresas.tipos-de-localidad.ver',
+      ],
+    });
+    const suya = await crearLocalidadDePrueba(conFinca, 'LEC-S');
+
+    const vacio = await sinFincas.get(RUTA);
+    const propio = await conFinca.get(RUTA);
+
+    expect(vacio.estado).toBe(200);
+    expect(vacio.cuerpo.fincas).toEqual([]);
+    expect(vacio.cuerpo.terceros).toHaveLength(1);
+    expect(Object.keys(vacio.cuerpo.terceros[0]).sort()).toEqual(['id', 'nombre']);
+    expect(propio.cuerpo.fincas).toEqual([{ id: suya, nombre: expect.any(String) }]);
+    expect(propio.cuerpo.articulos).toEqual([]);
+    expect(propio.cuerpo.razas).toEqual([]);
+    expect(propio.cuerpo.fierros).toEqual([]);
+  });
+
+  it('quien solo ve ventas recibe los terceros para filtrar por cliente', async () => {
+    const vendedor = await crearUsuarioConPermisos(entorno, cuenta, {
+      nombres: 'Vera',
+      apellidos: 'Vendedora',
+      permisos: ['ganaderia.ventas.ver'],
+    });
+
+    const respuesta = await vendedor.get(RUTA);
+
+    expect(respuesta.estado).toBe(200);
+    expect(respuesta.cuerpo.terceros).toHaveLength(1);
+    expect(Object.keys(respuesta.cuerpo.terceros[0]).sort()).toEqual(['id', 'nombre']);
+  });
 });

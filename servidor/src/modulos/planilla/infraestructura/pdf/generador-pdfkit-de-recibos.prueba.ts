@@ -17,6 +17,7 @@ const datos = (cambios: Partial<DatosDelPdfDeRecibos> = {}): DatosDelPdfDeRecibo
     hasta: '2026-03-08',
     fechaDePago: '2026-03-08',
     estado: 'aprobada',
+    tipo: 'ordinaria',
     grupo: 'Semanal',
   },
   recibos: [reciboDePrueba(), reciboDePrueba({ id: 'recibo-2', numero: 2 })],
