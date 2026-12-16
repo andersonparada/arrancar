@@ -2,6 +2,7 @@
 import { nextTick, onBeforeUnmount, ref, watch } from 'vue';
 import { X } from 'lucide-vue-next';
 import { destinoDeTab } from '../utilidades/foco';
+import { pilaDeVentanas } from '../utilidades/pila-de-ventanas';
 
 const props = defineProps<{
   abierta: boolean;
@@ -16,6 +17,7 @@ const contenido = ref<HTMLElement | null>(null);
 const ventana = ref<HTMLElement | null>(null);
 const encabezado = ref<HTMLElement | null>(null);
 let anterior: HTMLElement | null = null;
+const identidad = Symbol('ventana');
 
 const SELECTOR_ENFOCABLE =
   'a[href], summary, input:not([type=hidden]):not([disabled]), select, textarea, button:not([disabled])';
@@ -30,6 +32,7 @@ function atraparTab(evento: KeyboardEvent): void {
 }
 
 function alPresionarTecla(evento: KeyboardEvent): void {
+  if (!pilaDeVentanas.esLaDeEncima(identidad)) return;
   if (evento.key === 'Escape') emit('cerrar');
   else if (evento.key === 'Tab') atraparTab(evento);
 }
@@ -45,10 +48,12 @@ watch(
     document.body.style.overflow = abierta ? 'hidden' : '';
     if (abierta) {
       anterior = document.activeElement as HTMLElement | null;
+      pilaDeVentanas.abrir(identidad);
       document.addEventListener('keydown', alPresionarTecla);
       await nextTick();
       enfocarAlAbrir();
     } else {
+      pilaDeVentanas.cerrar(identidad);
       document.removeEventListener('keydown', alPresionarTecla);
       anterior?.focus?.();
       anterior = null;
@@ -59,6 +64,7 @@ watch(
 
 onBeforeUnmount(() => {
   document.body.style.overflow = '';
+  pilaDeVentanas.cerrar(identidad);
   document.removeEventListener('keydown', alPresionarTecla);
 });
 </script>
