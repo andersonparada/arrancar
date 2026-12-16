@@ -1,0 +1,60 @@
+<script setup lang="ts">
+import { RouterLink } from 'vue-router';
+import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
+import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
+import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
+import VentanaModal from '@/modulos/core/componentes/VentanaModal.vue';
+import type { OpcionBuscable } from '@/modulos/core/utilidades/busqueda-de-opciones';
+import type { EdicionDePagoABanco } from '../../composables/declaraciones/edicion-de-declaracion';
+
+/** Pagar la boleta del IGSS o el ISR a la SAT: de qué cuenta sale, cuándo y la boleta. El monto lo pone el servidor. */
+defineProps<{
+  titulo: string;
+  explicacion: string;
+  cuentas: OpcionBuscable<string>[];
+  errores: Record<string, string>;
+  enviando: boolean;
+  hoy: string;
+}>();
+const emit = defineEmits<{ cerrar: []; guardar: [] }>();
+const edicion = defineModel<EdicionDePagoABanco>({ required: true });
+</script>
+
+<template>
+  <VentanaModal :abierta="edicion.abierta" :titulo="titulo" @cerrar="emit('cerrar')">
+    <form id="form-pago-a-banco" class="space-y-4" @submit.prevent="emit('guardar')">
+      <p class="text-sm text-tierra-700 dark:text-tierra-200">{{ explicacion }}</p>
+      <CampoSelector
+        v-model="edicion.cuentaBancariaId"
+        etiqueta="Cuenta de la que sale el dinero"
+        requerido
+        :opciones="cuentas"
+        texto-vacio="Elija la cuenta"
+        :error="errores.cuentaBancariaId"
+      />
+      <p v-if="!cuentas.length" class="text-sm text-tierra-700 dark:text-tierra-200" role="status">
+        No hay cuentas bancarias disponibles para usted. Se crean en
+        <RouterLink to="/bancos/cuentas-bancarias" class="font-medium underline">Bancos</RouterLink>.
+      </p>
+      <CampoTexto
+        v-model="edicion.fecha"
+        etiqueta="Fecha del pago"
+        tipo="date"
+        :maximo="hoy"
+        :error="errores.fecha"
+        ayuda="Debe caer en un período contable abierto."
+      />
+      <CampoTexto
+        v-model="edicion.referencia"
+        etiqueta="Número de boleta o comprobante"
+        :longitud-maxima="100"
+        :error="errores.referencia"
+        ayuda="Opcional, pero conviene anotarla para conciliar."
+      />
+    </form>
+    <template #pie>
+      <BotonBase variante="secundario" @click="emit('cerrar')">Cancelar</BotonBase>
+      <BotonBase tipo="submit" form="form-pago-a-banco" :cargando="enviando">Pagar</BotonBase>
+    </template>
+  </VentanaModal>
+</template>

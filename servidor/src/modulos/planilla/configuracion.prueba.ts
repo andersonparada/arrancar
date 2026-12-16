@@ -77,6 +77,17 @@ describe('configuración de Planilla', () => {
     }
   });
 
+  it('el mes del ISR retenido es el de la fecha de pago por omisión y su cambio es auditado', () => {
+    const mes = definicion('planilla.isr.mes_de_retencion');
+    expect(mes.predeterminado).toBe('pago');
+    expect(mes.auditada).toBe(true);
+    expect(['pago', 'devengo', 'otro'].map((valor) => mes.esquema.safeParse(valor).success)).toEqual([
+      true,
+      true,
+      false,
+    ]);
+  });
+
   it('la carga inicial no muestra dinero ni parte la contabilidad por persona sin que nadie lo pida, y los cambios dejan motivo', () => {
     const montos = definicion('planilla.carga_inicial.montos_en_revision');
     const detalle = definicion('planilla.contabilidad.detalle_de_provisiones');

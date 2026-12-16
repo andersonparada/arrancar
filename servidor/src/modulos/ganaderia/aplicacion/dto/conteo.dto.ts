@@ -53,6 +53,21 @@ export interface FaltanteDelConteoDto {
   parcelaId: string | null;
 }
 
+/** Un corte del hato de la finca ese día (sin cabezas: el conteo abierto no enseña cuántas hay). */
+export interface CorteDelSistemaDto {
+  parcelaId: string | null;
+  especie: Especie;
+  categoria: string;
+  propiedad: Propiedad;
+}
+
+/** Los animales que ya se vieron en la Manga, con su categoría y potrero de la fecha del conteo, y dónde hay hato. */
+export interface AnimalesVistosDelConteoDto {
+  vistos: FaltanteDelConteoDto[];
+  /** Los cortes del hato de la finca ese día: sirven para no dejar fuera un potrero que no se vio. */
+  cortesDelSistema: CorteDelSistemaDto[];
+}
+
 /** Lo que se recibe para abrir un conteo, ya validado en su forma. */
 export interface SolicitudDeConteo {
   localidadId: string;
