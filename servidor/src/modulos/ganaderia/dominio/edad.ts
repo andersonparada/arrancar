@@ -15,3 +15,16 @@ export function mesesCumplidos(nacimiento: string, hoy: string): number {
   const cumpleElMes = diaH >= Math.min(diaN, ultimoDiaDeHoy);
   return cumpleElMes ? meses : meses - 1;
 }
+
+/** La fecha `meses` meses antes (negativo) o después; si el día no existe en ese mes, el último de ese mes. */
+export function sumarMeses(fecha: string, meses: number): string {
+  const [anio, mes, dia] = fecha.split('-').map(Number) as [number, number, number];
+  const destino = new Date(Date.UTC(anio, mes - 1 + meses, 1));
+  const ultimoDia = new Date(Date.UTC(destino.getUTCFullYear(), destino.getUTCMonth() + 1, 0)).getUTCDate();
+  destino.setUTCDate(Math.min(dia, ultimoDia));
+  return destino.toISOString().slice(0, 10);
+}
+
+/** La fecha `dias` días después (o antes, si es negativo). */
+export const sumarDias = (fecha: string, dias: number): string =>
+  new Date(aMilisegundos(fecha) + dias * MILISEGUNDOS_POR_DIA).toISOString().slice(0, 10);
