@@ -12,19 +12,21 @@ import {
 } from '../../servicios/trabajadores.api';
 import {
   alternarPersona,
-  avisosDeLaTemporada,
+  conCausaDelLote,
   conCausaPropia,
+  conConstanciaEscrita,
+  conOtraCausa,
   datosDeTemporada,
   desmarcarTodas,
   marcarTodas,
-  personasParaTerminar,
-  personasQueNoCalzan,
+  personasConOtraCausa,
   problemasDeTemporada,
   quitarDelLote,
   resumenDeTemporada,
   temporadaNueva,
   type EdicionDeTemporada,
 } from './edicion-de-temporada';
+import { avisosDeLaTemporada, personasParaTerminar, personasQueNoCalzan } from './lista-y-resultado-de-temporada';
 
 const SIN_PERSONAS: Trabajador[] = [];
 const SIN_GRUPOS: GrupoDePago[] = [];
@@ -63,6 +65,10 @@ function usarMarcas(edicion: Edicion, visibles: ComputedRef<Trabajador[]>) {
     desmarcarVisibles: () => (edicion.value = desmarcarTodas(edicion.value, idsVisibles())),
     quitar: (id: string) => (edicion.value = quitarDelLote(edicion.value, id)),
     ponerCausa: (id: string, causa: CausaDeFin | null) => (edicion.value = conCausaPropia(edicion.value, id, causa)),
+    otraCausa: (id: string) => (edicion.value = conOtraCausa(edicion.value, id)),
+    constaPorEscrito: (id: string, consta: boolean) =>
+      (edicion.value = conConstanciaEscrita(edicion.value, id, consta)),
+    cambiarCausaDelLote: (causa: CausaDeFin) => (edicion.value = conCausaDelLote(edicion.value, causa)),
   };
 }
 
@@ -107,8 +113,8 @@ function usarEnvio(edicion: Edicion, alTerminar: () => void) {
 
 /**
  * «Terminar temporada»: se marcan las personas (con filtro por grupo y buscador), se escribe el último día y la causa
- * y se termina todo el lote de una vez. Si el servidor dice que a algunas no les corresponde fin de plazo u obra, la
- * pantalla las lista para darles otra causa o quitarlas, sin perder lo demás.
+ * y se termina todo el lote de una vez. Las causas propias (renuncia, mutuo acuerdo y las demás) se eligen por persona;
+ * si el servidor dice que a algunas no les corresponde fin de plazo u obra, van aparte para darles otra causa o quitarlas.
  */
 export function usarTerminarTemporada() {
   const personas = usarCarga(() => apiTrabajadores.listar(), SIN_PERSONAS, 'No se pudieron cargar los trabajadores.');
@@ -128,6 +134,7 @@ export function usarTerminarTemporada() {
     filtro,
     visibles,
     nombreDe,
+    aparte: computed(() => personasConOtraCausa(edicion.value).map((id) => ({ id, nombre: nombreDe(id) }))),
     avisosDelResultado: computed(() =>
       envio.resultado.value ? avisosDeLaTemporada(envio.resultado.value, nombreDe) : [],
     ),

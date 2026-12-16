@@ -5,6 +5,14 @@ import type { ComputoDeFiniquitoDto } from '../dto/computo-de-finiquito.dto.js';
 import type { LineaDeReciboDto } from '../dto/recibo.dto.js';
 import type { OrdinariaDeLaConstancia, ReciboImprimible } from '../dto/impresion.dto.js';
 import { armarBoleta, type Boleta } from './boleta-de-pago.js';
+import { ddmmaaaa } from './marcas-del-impreso.js';
+
+/**
+ * La versión vigente del texto de la constancia (declaraciones, causa y leyendas). Cuando una palabra cambie, se copia la
+ * versión actual en `VERSIONES_DEL_TEXTO`, se cambia la copia y se sube este número: las constancias ya emitidas se
+ * reimprimen con la versión con que se emitieron (`planilla.emisiones_de_constancia`).
+ */
+export const VERSION_ACTUAL_DEL_TEXTO = 1;
 
 /**
  * Lo que va sobre la firma de la constancia. No lleva cláusulas de renuncia ni «nada se me adeuda»: lo que el trabajador
@@ -64,9 +72,6 @@ const pagadoPorCondicion = (computo: ComputoDeFiniquitoDto): string =>
     ? ` (de ello ${quetzales(computo.yaPagadoPorCondicion)} pagado por condición)`
     : '';
 
-/** `2026-12-31` como `31-12-2026`. */
-const ddmmaaaa = (fecha: string): string => fecha.split('-').reverse().join('-');
-
 /** Lo que dice un período cerrado al corte: lo pendiente declarado, lo pagado después y lo que se paga (§26.7). */
 function delPeriodoCerrado(computo: ComputoDeFiniquitoDto, lineas: readonly LineaDeReciboDto[]): string {
   const al = ddmmaaaa(computo.saldoInicialAl ?? '');
@@ -120,14 +125,17 @@ export const ordinariaQueCubre = (
 ): OrdinariaDeLaConstancia | null =>
   ordinarias.find(({ desde, hasta }) => fechaDeFin >= desde && fechaDeFin <= hasta) ?? null;
 
+interface DatosDeLaConstancia {
+  computos: readonly ComputoDeFiniquitoDto[];
+  fechaDeFin: string;
+  ordinaria: OrdinariaDeLaConstancia | null;
+}
+
 /**
  * Lo que dice la constancia de liquidación de un recibo de finiquito: sus ingresos y descuentos, el detalle de cada
  * prestación (período, días, salario o promedio, divisor, ya pagado) y lo que el documento no incluye. Función pura.
  */
-export function armarConstancia(
-  recibo: ReciboImprimible,
-  datos: { computos: readonly ComputoDeFiniquitoDto[]; fechaDeFin: string; ordinaria: OrdinariaDeLaConstancia | null },
-): Boleta {
+function armarConstanciaV1(recibo: ReciboImprimible, datos: DatosDeLaConstancia): Boleta {
   const boleta = armarBoleta(recibo, { mostrarAportesPatronales: false });
   const nota = (destacados: boolean) =>
     recibo.avisos.flatMap(({ codigo }) =>
@@ -146,4 +154,23 @@ export function armarConstancia(
       ...boleta.notas,
     ],
   };
+}
+
+/** Cada versión congelada del texto: su leyenda y cómo arma las notas. Una versión emitida nunca se edita. */
+const VERSIONES_DEL_TEXTO: Readonly<
+  Record<number, { leyenda: string; armar: (recibo: ReciboImprimible, datos: DatosDeLaConstancia) => Boleta }>
+> = { 1: { leyenda: LEYENDA_DE_LA_CONSTANCIA, armar: armarConstanciaV1 } };
+
+function versionDelTexto(version: number) {
+  const texto = VERSIONES_DEL_TEXTO[version];
+  if (texto === undefined) throw new Error(`No existe la versión ${version} del texto de la constancia.`);
+  return texto;
+}
+
+/** La leyenda sobre la firma de esa versión del texto. */
+export const leyendaDeLaVersion = (version: number): string => versionDelTexto(version).leyenda;
+
+/** La constancia armada con el texto de la versión con que se emitió; sin versión, la vigente (en proyecto y en la primera impresión). */
+export function armarConstancia(recibo: ReciboImprimible, datos: DatosDeLaConstancia & { version?: number }): Boleta {
+  return versionDelTexto(datos.version ?? VERSION_ACTUAL_DEL_TEXTO).armar(recibo, datos);
 }

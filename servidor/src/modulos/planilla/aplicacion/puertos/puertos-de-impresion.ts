@@ -37,3 +37,19 @@ export interface ConsultasDelCertificado {
 export interface GeneradorDePdfDeCertificado {
   generar(datos: DatosDelPdfDeCertificado): Promise<Buffer>;
 }
+
+/** La primera emisión de una constancia de liquidación y cuántas veces se ha impreso. */
+export interface EmisionDeConstancia {
+  /** La versión del texto con que se emitió la primera vez: las reimpresiones usan esa. */
+  versionDelTexto: number;
+  /** `aaaa-mm-dd` en la hora de Guatemala. */
+  primeraEmision: string;
+  /** Cuántas impresiones van, con la actual: 1 es el original y desde 2 son reimpresiones. */
+  impresiones: number;
+}
+
+/** Cuenta cada impresión de la constancia de un recibo aprobado y congela la versión de su texto. */
+export interface EmisionesDeConstancia {
+  /** Suma una impresión; si es la primera, guarda `versionActual`. Dentro de la transacción de quien imprime. */
+  registrarImpresion(reciboId: string, versionActual: number): Promise<EmisionDeConstancia>;
+}

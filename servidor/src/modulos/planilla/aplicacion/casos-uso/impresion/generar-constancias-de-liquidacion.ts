@@ -1,6 +1,15 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { ConstanciaSoloDeFiniquito } from '../../../dominio/errores-de-impresion.js';
-import type { ArchivoGenerado, DatosDelPdfDeRecibos, OrdinariaDeLaConstancia } from '../../dto/impresion.dto.js';
+import type {
+  ArchivoGenerado,
+  DatosDelPdfDeRecibos,
+  EmisionParaImprimir,
+  OrdinariaDeLaConstancia,
+  PlanillaParaImprimir,
+  ReciboImprimible,
+} from '../../dto/impresion.dto.js';
+import { VERSION_ACTUAL_DEL_TEXTO } from '../../impresion/constancia-de-liquidacion.js';
+import { esProyectoDeImpreso } from '../../impresion/marcas-del-impreso.js';
 import {
   exigirMontosParaImprimir,
   planillaParaImprimir,
@@ -14,6 +23,9 @@ export class GenerarConstanciasDeLiquidacion {
   /**
    * La constancia de liquidación de cada recibo de una planilla de finiquito que el usuario ve, en un PDF: el detalle de
    * cada prestación y lo que el documento no incluye, con lugar para la firma o la huella. Se dibuja al pedirla, no se guarda.
+   * Mientras la planilla no esté aprobada sale con la marca de proyecto y no deja rastro. Aprobada o pagada, cada impresión
+   * queda en la auditoría (`planilla.constancias`): la primera es el original, que congela la versión del texto, y las
+   * siguientes dicen «Reimpresión, copia de la constancia emitida el dd-mm-aaaa» y usan esa misma versión.
    * @throws MontosSinPermiso, ConstanciaSoloDeFiniquito, PlanillaNoImprimible, PlanillaSinRecibos, RecursoNoEncontrado
    */
   async ejecutar(operador: Operador, solicitud: SolicitudDeRecibosEnPdf): Promise<ArchivoGenerado> {
@@ -51,7 +63,33 @@ export class GenerarConstanciasDeLiquidacion {
       planilla,
       recibos,
       politica,
-      constancia: { computos: detalle, ordinarias },
+      constancia: { computos: detalle, ordinarias, emisiones: await this.emitir(planilla, recibos) },
     };
+  }
+
+  /** Cuenta la impresión de cada recibo de una planilla aprobada y la deja en la auditoría; en proyecto no registra nada. */
+  private async emitir(
+    planilla: PlanillaParaImprimir,
+    recibos: ReciboImprimible[],
+  ): Promise<Record<string, EmisionParaImprimir>> {
+    const emisiones: Record<string, EmisionParaImprimir> = {};
+    if (esProyectoDeImpreso(planilla.estado)) return emisiones;
+    for (const recibo of recibos) {
+      const emision = await this.dependencias.emisiones.registrarImpresion(recibo.id, VERSION_ACTUAL_DEL_TEXTO);
+      const { versionDelTexto: version, primeraEmision, impresiones } = emision;
+      emisiones[recibo.id] = { version, reimpresionDe: impresiones > 1 ? primeraEmision : null };
+      await this.dependencias.auditoria.registrar({
+        recurso: 'planilla.constancias',
+        registroId: recibo.id,
+        accion: 'imprimir',
+        anterior: {
+          planilla: `${planilla.numero}-${planilla.anio}`,
+          recibo: recibo.numero,
+          impresion: impresiones,
+          version,
+        },
+      });
+    }
+    return emisiones;
   }
 }

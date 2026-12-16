@@ -69,6 +69,14 @@ export class ApiTrabajadores {
     return this.http.crear<ResultadoDeTerminacionEnLote>(`${RUTA}/terminar-en-lote`, datos);
   }
 
+  /**
+   * El certificado de trabajo (CT art. 87) de una relación terminada, en PDF. Lo que el trabajador pida que conste
+   * (eficiencia, conducta y causa) va en la consulta; el servidor deja constancia de cada impresión.
+   */
+  certificadoDeTrabajo(relacionId: string, pedido: { eficiencia?: string; conducta?: string; causa?: boolean }) {
+    return this.http.descargar(`/planilla/relaciones/${relacionId}/certificado-de-trabajo.pdf`, pedido);
+  }
+
   anularTerminacion(id: string) {
     return this.http.crear<FichaDeTrabajador>(`${RUTA}/${id}/anular-terminacion`, {});
   }

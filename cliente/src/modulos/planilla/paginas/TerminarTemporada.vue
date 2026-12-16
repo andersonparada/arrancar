@@ -6,24 +6,21 @@ import CampoInterruptor from '@/modulos/core/componentes/CampoInterruptor.vue';
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
-import PersonasQueNoCalzan from '../componentes/temporada/PersonasQueNoCalzan.vue';
+import PersonasConOtraCausa from '../componentes/temporada/PersonasConOtraCausa.vue';
 import ResultadoDeLaTemporada from '../componentes/temporada/ResultadoDeLaTemporada.vue';
 import SeleccionDeLaTemporada from '../componentes/temporada/SeleccionDeLaTemporada.vue';
 import { idsElegidos } from '../composables/trabajadores/edicion-de-temporada';
 import { TEXTO_DE_LA_CASILLA_DE_INAMOVILIDAD } from '../composables/trabajadores/edicion-de-cambios-de-ficha';
-import { OPCIONES_DE_CAUSA_DE_FIN, opcionesPorTexto } from '../composables/trabajadores/opciones-de-trabajador';
+import { OPCIONES_DE_CAUSA_DEL_LOTE } from '../composables/trabajadores/causas-de-fin';
 import { usarTerminarTemporada } from '../composables/trabajadores/usar-terminar-temporada';
 import { VENTANAS_PLANILLA } from '../textos';
 
 const ventana = VENTANAS_PLANILLA.trabajadores;
 const router = useRouter();
 const t = usarTerminarTemporada();
-const causas = opcionesPorTexto(OPCIONES_DE_CAUSA_DE_FIN);
 const marcadas = computed(() => idsElegidos(t.edicion.value).length);
 const volver = { texto: `Volver a ${ventana.titulo}`, ruta: { name: 'planilla.trabajadores' } };
-const quienesNoCalzan = computed(() =>
-  t.edicion.value.sinCalzar.filter((id) => t.edicion.value.elegidas[id]).map((id) => ({ id, nombre: t.nombreDe(id) })),
-);
+const idsAparte = computed(() => t.aparte.value.map(({ id }) => id));
 </script>
 
 <template>
@@ -51,8 +48,18 @@ const quienesNoCalzan = computed(() =>
           requerido
           :error="t.errores.value.fechaDeFin"
         />
-        <CampoSelector v-model="t.edicion.value.causaDeFin" etiqueta="Causa" requerido :opciones="causas" />
+        <CampoSelector
+          :model-value="t.edicion.value.causaDeFin"
+          etiqueta="Causa de todo el lote"
+          requerido
+          :opciones="OPCIONES_DE_CAUSA_DEL_LOTE"
+          @update:model-value="(causa) => causa && t.cambiarCausaDelLote(causa)"
+        />
       </div>
+      <p class="text-sm text-tierra-600 dark:text-tierra-300">
+        Al lote solo le caben las causas que decide la finca. La renuncia, el mutuo acuerdo y las demás causas se eligen
+        por persona con «Otra causa», y la renuncia y el mutuo acuerdo piden confirmar el escrito firmado.
+      </p>
       <p class="text-sm text-tierra-600 dark:text-tierra-300">
         Para contratos de temporada conviene pactarlos «por hecho» («hasta concluir la cosecha de …»): así el contrato
         termina con la cosecha y no vence por una fecha que se pueda pasar.
@@ -62,16 +69,22 @@ const quienesNoCalzan = computed(() =>
         :personas="t.visibles.value"
         :grupos="t.grupos.value"
         :elegidas="t.edicion.value.elegidas"
+        :aparte="idsAparte"
         :error="t.errores.value.personas"
         @alternar="t.alternar"
+        @otra-causa="t.otraCausa"
         @marcar-todas="t.marcarVisibles"
         @desmarcar-todas="t.desmarcarVisibles"
       />
-      <PersonasQueNoCalzan
-        v-if="quienesNoCalzan.length"
-        :personas="quienesNoCalzan"
+      <PersonasConOtraCausa
+        v-if="t.aparte.value.length"
+        :personas="t.aparte.value"
         :causas="t.edicion.value.causasPorTrabajador"
+        :constancias="t.edicion.value.constanciasPorEscrito"
+        :causa-del-lote="t.edicion.value.causaDeFin"
+        :error-de-constancias="t.errores.value.constancias"
         @causa="t.ponerCausa"
+        @constancia="t.constaPorEscrito"
         @quitar="t.quitar"
       />
       <CampoInterruptor

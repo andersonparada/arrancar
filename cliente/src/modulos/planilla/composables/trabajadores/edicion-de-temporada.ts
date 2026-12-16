@@ -1,28 +1,25 @@
 import { formatearFecha } from '@/modulos/core/utilidades/formato';
-import type {
-  CausaDeFin,
-  DatosDeTerminacionEnLote,
-  ResultadoDeTerminacionEnLote,
-  Trabajador,
-} from '../../servicios/trabajadores.api';
-import { filtrarTrabajadores } from './filtros-de-trabajadores';
+import type { CausaDeFin, DatosDeTerminacionEnLote } from '../../servicios/trabajadores.api';
+import { CAUSA_DE_TEMPORADA, exigeConstanciaEscrita } from './causas-de-fin';
 import { OPCIONES_DE_CAUSA_DE_FIN } from './opciones-de-trabajador';
 
 /** Lo que se escribe en «Terminar temporada»: a quiénes, desde cuándo, por qué y la casilla de inamovilidad (una por lote). */
 export interface EdicionDeTemporada {
   fechaDeFin: string;
+  /** Solo una causa de lote (`CAUSAS_DE_LOTE`): fin de plazo u obra o despido injustificado. */
   causaDeFin: CausaDeFin;
   confirmoSinInamovilidad: boolean;
   /** Las personas marcadas, por su identificador. */
   elegidas: Record<string, true>;
-  /** Otra causa para quien no calza con la del lote; la persona sin causa propia usa la del lote. */
+  /** Otra causa para quien no va con la del lote; la persona sin causa propia usa la del lote. */
   causasPorTrabajador: Record<string, CausaDeFin>;
-  /** Quienes el servidor dijo que no pueden terminar con la causa del lote: hay que cambiarles la causa o quitarlas. */
+  /** Las personas que se pasaron a «Otra causa»: hasta elegirles una no se puede enviar. */
+  conOtraCausa: Record<string, true>;
+  /** Las personas con renuncia o mutuo acuerdo cuyo escrito firmado se confirmó (una casilla por persona). */
+  constanciasPorEscrito: Record<string, true>;
+  /** Quienes el servidor dijo que no pueden terminar por fin de plazo u obra: otra causa o fuera del lote. */
   sinCalzar: string[];
 }
-
-/** Por omisión la causa de quien termina su temporada. */
-export const CAUSA_DE_TEMPORADA: CausaDeFin = 'fin_de_plazo_u_obra';
 
 export const temporadaNueva = (): EdicionDeTemporada => ({
   fechaDeFin: '',
@@ -30,6 +27,8 @@ export const temporadaNueva = (): EdicionDeTemporada => ({
   confirmoSinInamovilidad: false,
   elegidas: {},
   causasPorTrabajador: {},
+  conOtraCausa: {},
+  constanciasPorEscrito: {},
   sinCalzar: [],
 });
 
@@ -44,16 +43,17 @@ export function alternarPersona(edicion: EdicionDeTemporada, trabajadorId: strin
   return { ...edicion, elegidas };
 }
 
-/** Saca a una persona del lote. */
+const sin = <V>(registro: Record<string, V>, id: string): Record<string, V> =>
+  Object.fromEntries(Object.entries(registro).filter(([clave]) => clave !== id));
+
+/** Saca a una persona del lote y olvida todo lo suyo: su causa, su casilla del escrito y su aviso. */
 export function quitarDelLote(edicion: EdicionDeTemporada, trabajadorId: string): EdicionDeTemporada {
-  const elegidas = { ...edicion.elegidas };
-  const causasPorTrabajador = { ...edicion.causasPorTrabajador };
-  delete elegidas[trabajadorId];
-  delete causasPorTrabajador[trabajadorId];
   return {
     ...edicion,
-    elegidas,
-    causasPorTrabajador,
+    elegidas: sin(edicion.elegidas, trabajadorId),
+    causasPorTrabajador: sin(edicion.causasPorTrabajador, trabajadorId),
+    conOtraCausa: sin(edicion.conOtraCausa, trabajadorId),
+    constanciasPorEscrito: sin(edicion.constanciasPorEscrito, trabajadorId),
     sinCalzar: edicion.sinCalzar.filter((id) => id !== trabajadorId),
   };
 }
@@ -69,21 +69,74 @@ export function marcarTodas(edicion: EdicionDeTemporada, ids: string[]): Edicion
 export const desmarcarTodas = (edicion: EdicionDeTemporada, ids: string[]): EdicionDeTemporada =>
   ids.reduce(quitarDelLote, edicion);
 
-/** Pone otra causa a una persona; con `null` vuelve a la del lote. */
+/** Cambia la causa del lote. Si ya no es fin de plazo u obra, el aviso del servidor deja de valer: nadie queda trabado. */
+export function conCausaDelLote(edicion: EdicionDeTemporada, causa: CausaDeFin): EdicionDeTemporada {
+  const iguales = Object.keys(edicion.causasPorTrabajador).filter((id) => edicion.causasPorTrabajador[id] === causa);
+  const cambio = iguales.reduce((resto, id) => conCausaPropia(resto, id, causa), { ...edicion, causaDeFin: causa });
+  return { ...cambio, sinCalzar: causa === CAUSA_DE_TEMPORADA ? cambio.sinCalzar : [] };
+}
+
+/** Pasa a una persona a «Otra causa»: debe elegirle una (o quitarla) antes de enviar. */
+export const conOtraCausa = (edicion: EdicionDeTemporada, trabajadorId: string): EdicionDeTemporada => ({
+  ...edicion,
+  conOtraCausa: { ...edicion.conOtraCausa, [trabajadorId]: true },
+});
+
+/**
+ * Pone otra causa a una persona. Con `null` queda sin causa (pendiente); con la misma del lote vuelve al lote. Una causa
+ * que no es renuncia ni mutuo acuerdo olvida la casilla del escrito firmado.
+ */
 export function conCausaPropia(
   edicion: EdicionDeTemporada,
   trabajadorId: string,
   causa: CausaDeFin | null,
 ): EdicionDeTemporada {
-  const causasPorTrabajador = { ...edicion.causasPorTrabajador };
-  if (causa === null || causa === edicion.causaDeFin) delete causasPorTrabajador[trabajadorId];
-  else causasPorTrabajador[trabajadorId] = causa;
-  return { ...edicion, causasPorTrabajador };
+  const sinCausa = {
+    ...edicion,
+    causasPorTrabajador: sin(edicion.causasPorTrabajador, trabajadorId),
+    constanciasPorEscrito: sin(edicion.constanciasPorEscrito, trabajadorId),
+  };
+  if (causa === null) return sinCausa;
+  if (causa === edicion.causaDeFin) {
+    return { ...sinCausa, conOtraCausa: sin(edicion.conOtraCausa, trabajadorId) };
+  }
+  return {
+    ...edicion,
+    causasPorTrabajador: { ...edicion.causasPorTrabajador, [trabajadorId]: causa },
+    conOtraCausa: { ...edicion.conOtraCausa, [trabajadorId]: true },
+    constanciasPorEscrito: exigeConstanciaEscrita(causa)
+      ? edicion.constanciasPorEscrito
+      : sinCausa.constanciasPorEscrito,
+  };
 }
 
-/** Quienes siguen sin una causa que les sirva: el servidor los marcó y no se les cambió la causa ni se quitaron. */
+/** Marca o desmarca que a esta persona le consta por escrito y firmado su renuncia o mutuo acuerdo. */
+export function conConstanciaEscrita(edicion: EdicionDeTemporada, trabajadorId: string, consta: boolean) {
+  const constanciasPorEscrito = consta
+    ? { ...edicion.constanciasPorEscrito, [trabajadorId]: true as const }
+    : sin(edicion.constanciasPorEscrito, trabajadorId);
+  return { ...edicion, constanciasPorEscrito };
+}
+
+/**
+ * Las personas marcadas que van aparte, con otra causa: las que se pasaron a «Otra causa» y las que el servidor dijo que
+ * no pueden terminar por fin de plazo u obra (solo mientras esa sea la causa del lote).
+ */
+export function personasConOtraCausa(edicion: EdicionDeTemporada): string[] {
+  const delServidor = edicion.causaDeFin === CAUSA_DE_TEMPORADA ? edicion.sinCalzar : [];
+  const ids = new Set([...Object.keys(edicion.conOtraCausa), ...delServidor]);
+  return [...ids].filter((id) => edicion.elegidas[id]);
+}
+
+/** Quienes siguen sin una causa que les sirva: están aparte y no se les eligió causa ni se quitaron del lote. */
 export const pendientesDeCausa = (edicion: EdicionDeTemporada): string[] =>
-  edicion.sinCalzar.filter((id) => edicion.elegidas[id] && edicion.causasPorTrabajador[id] === undefined);
+  personasConOtraCausa(edicion).filter((id) => edicion.causasPorTrabajador[id] === undefined);
+
+/** Quienes tienen renuncia o mutuo acuerdo y falta confirmar que consta por escrito y firmado. */
+export const sinConstanciaEscrita = (edicion: EdicionDeTemporada): string[] =>
+  idsElegidos(edicion).filter(
+    (id) => exigeConstanciaEscrita(edicion.causasPorTrabajador[id]) && edicion.constanciasPorEscrito[id] !== true,
+  );
 
 /** Lo que falta antes de enviar, por campo. */
 export function problemasDeTemporada(edicion: EdicionDeTemporada): Record<string, string> {
@@ -94,7 +147,11 @@ export function problemasDeTemporada(edicion: EdicionDeTemporada): Record<string
     problemas.confirmoSinInamovilidad = 'Confirme que nadie del grupo tiene inamovilidad.';
   }
   if (pendientesDeCausa(edicion).length) {
-    problemas.personas = 'A algunas personas no les corresponde esa causa: cámbieles la causa o quítelas del lote.';
+    problemas.personas = 'Falta la causa de algunas personas: cámbieles la causa o quítelas del lote.';
+  }
+  if (sinConstanciaEscrita(edicion).length) {
+    problemas.constancias =
+      'Marque «Consta por escrito y firmado por el trabajador» en cada renuncia o mutuo acuerdo, o elija otra causa.';
   }
   return problemas;
 }
@@ -107,12 +164,16 @@ export function datosDeTemporada(edicion: EdicionDeTemporada): DatosDeTerminacio
     const causa = edicion.causasPorTrabajador[id];
     if (causa) propias[id] = causa;
   }
+  const constancias = Object.keys(propias).filter(
+    (id) => exigeConstanciaEscrita(propias[id]) && edicion.constanciasPorEscrito[id],
+  );
   return {
     trabajadorIds: ids,
     fechaDeFin: edicion.fechaDeFin,
     causaDeFin: edicion.causaDeFin,
     confirmoSinInamovilidad: edicion.confirmoSinInamovilidad,
     ...(Object.keys(propias).length ? { causasPorTrabajador: propias } : {}),
+    ...(constancias.length ? { constanciasPorEscrito: constancias } : {}),
   };
 }
 
@@ -124,41 +185,3 @@ export function resumenDeTemporada(edicion: EdicionDeTemporada): string {
   const causas = propias ? ` (${propias === 1 ? '1 con otra causa' : `${propias} con otra causa`})` : '';
   return `Se terminará la relación de ${personas} con último día de trabajo el ${formatearFecha(edicion.fechaDeFin)}, por «${OPCIONES_DE_CAUSA_DE_FIN[edicion.causaDeFin]}»${causas}. A cada una se le cierra su condición vigente y deja de entrar en las planillas siguientes. Es todo o nada: si una falla, ninguna se termina. Si se equivoca, puede anular la terminación desde la ficha de cada persona.`;
 }
-
-/** Las personas que el servidor dijo que no calzan con la causa del lote (`detalles.trabajadores`); vacío si no vienen. */
-export function personasQueNoCalzan(detalles: unknown): string[] {
-  if (typeof detalles !== 'object' || detalles === null || !('trabajadores' in detalles)) return [];
-  const { trabajadores } = detalles;
-  return Array.isArray(trabajadores) ? trabajadores.filter((id): id is string => typeof id === 'string') : [];
-}
-
-/** Las personas con un aviso de la terminación, agrupadas por código para mostrar cada texto una sola vez. */
-export function avisosDeLaTemporada(
-  resultado: ResultadoDeTerminacionEnLote,
-  nombreDe: (trabajadorId: string) => string,
-): { codigo: string; nombres: string[] }[] {
-  const porCodigo = new Map<string, string[]>();
-  for (const { codigo, trabajadorId } of resultado.avisos) {
-    porCodigo.set(codigo, [...(porCodigo.get(codigo) ?? []), nombreDe(trabajadorId)]);
-  }
-  return [...porCodigo].map(([codigo, nombres]) => ({
-    codigo,
-    nombres: nombres.sort((a, b) => a.localeCompare(b, 'es')),
-  }));
-}
-
-/** Las personas que se pueden terminar: las activas, por nombre, con el filtro de grupo y de texto. */
-export function personasParaTerminar(
-  trabajadores: Trabajador[],
-  filtro: { grupoDePagoId: string | null; texto: string },
-): Trabajador[] {
-  return filtrarTrabajadores(trabajadores, { texto: filtro.texto, estado: 'activos', soloIncompletos: false }).filter(
-    (t) => filtro.grupoDePagoId === null || t.grupoDePagoId === filtro.grupoDePagoId,
-  );
-}
-
-/** Las causas que se pueden poner a una persona que no calza con el fin de plazo. */
-export const OPCIONES_DE_OTRA_CAUSA: Record<Exclude<CausaDeFin, 'fin_de_plazo_u_obra'>, string> = (() => {
-  const { fin_de_plazo_u_obra: _fin, ...otras } = OPCIONES_DE_CAUSA_DE_FIN;
-  return otras;
-})();

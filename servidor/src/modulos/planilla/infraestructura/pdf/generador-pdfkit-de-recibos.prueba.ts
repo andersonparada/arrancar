@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
+import { PincelDelPdf } from '../../../core/impresion/pdf/pincel-del-pdf.js';
 import type { DatosDelPdfDeRecibos } from '../../aplicacion/dto/impresion.dto.js';
 import { POLITICA_POR_OMISION, lineaDePrueba, reciboDePrueba } from '../../pruebas/dobles-de-impresion.js';
 import { ColaDeRecibosLlena } from '../../dominio/errores-de-impresion.js';
@@ -68,6 +69,88 @@ describe('PDF de los recibos con pdfkit', () => {
 
     expect(paginasDe(pdf)).toBe(1);
     expect(performance.now() - inicio).toBeLessThan(5000);
+  });
+});
+
+/** Los textos que el PDF escribió, uno por llamada al pincel (el contenido del PDF va comprimido). */
+async function textosEscritos(pedido: DatosDelPdfDeRecibos): Promise<string[]> {
+  const escritos: string[] = [];
+  const original = PincelDelPdf.prototype.texto;
+  const espia = vi.spyOn(PincelDelPdf.prototype, 'texto').mockImplementation(function (
+    this: PincelDelPdf,
+    texto,
+    ...resto
+  ) {
+    escritos.push(texto);
+    return original.call(this, texto, ...resto);
+  });
+  try {
+    await generador.generar(pedido);
+  } finally {
+    espia.mockRestore();
+  }
+  return escritos;
+}
+
+const MARCA = 'PROYECTO – no válido como constancia de pago, no firmar';
+
+describe('marca de proyecto', () => {
+  it.each(['borrador', 'calculada'] as const)(
+    'un recibo de una planilla %s lleva la marca fija en cada hoja',
+    async (estado) => {
+      const base = datos();
+      const escritos = await textosEscritos({ ...base, planilla: { ...base.planilla, estado } });
+
+      expect(escritos.filter((texto) => texto === MARCA).length).toBe(4);
+      expect(escritos).toContain('PROYECTO');
+    },
+  );
+
+  it.each(['aprobada', 'pagada'] as const)('una planilla %s no lleva la marca', async (estado) => {
+    const base = datos();
+    const escritos = await textosEscritos({ ...base, planilla: { ...base.planilla, estado } });
+
+    expect(escritos.some((texto) => texto.includes('PROYECTO'))).toBe(false);
+  });
+
+  it('la constancia de un finiquito en proyecto también la lleva', async () => {
+    const base = datos();
+    const escritos = await textosEscritos({
+      ...base,
+      planilla: { ...base.planilla, estado: 'calculada', tipo: 'finiquito' },
+      constancia: { computos: [], ordinarias: [], emisiones: {} },
+    });
+
+    expect(escritos).toContain(MARCA);
+    expect(escritos).toContain('CONSTANCIA DE LIQUIDACIÓN');
+  });
+});
+
+describe('reimpresión de la constancia', () => {
+  const finiquito = (emisiones: NonNullable<DatosDelPdfDeRecibos['constancia']>['emisiones']) => {
+    const base = datos();
+    return {
+      ...base,
+      recibos: [reciboDePrueba()],
+      planilla: { ...base.planilla, tipo: 'finiquito' as const },
+      constancia: { computos: [], ordinarias: [], emisiones },
+    };
+  };
+
+  it('el original lleva «Original» y la reimpresión dice que es copia de la emisión de la primera vez', async () => {
+    const original = await textosEscritos(finiquito({}));
+    const copia = await textosEscritos(finiquito({ 'recibo-1': { version: 1, reimpresionDe: '2026-12-10' } }));
+
+    expect(original).toContain('Original');
+    expect(copia).toContain('Reimpresión, copia de la constancia emitida el 10-12-2026');
+    expect(copia).not.toContain('Original');
+    expect(copia.some((texto) => texto.includes('No. 1'))).toBe(true);
+  });
+
+  it('una versión del texto que no existe no se dibuja', async () => {
+    await expect(textosEscritos(finiquito({ 'recibo-1': { version: 99, reimpresionDe: null } }))).rejects.toThrow(
+      /versión 99/,
+    );
   });
 });
 

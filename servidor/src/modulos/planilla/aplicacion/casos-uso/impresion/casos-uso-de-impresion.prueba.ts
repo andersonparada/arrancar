@@ -1,7 +1,11 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
 import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
-import { UnidadDeTrabajoEnMemoria, operadorDePrueba } from '../../../../core/compartido/pruebas/dobles-compartidos.js';
+import {
+  AuditoriaEnMemoria,
+  UnidadDeTrabajoEnMemoria,
+  operadorDePrueba,
+} from '../../../../core/compartido/pruebas/dobles-compartidos.js';
 import { GrupoDePago } from '../../../dominio/grupo-de-pago.js';
 import {
   ConstanciaSoloDeFiniquito,
@@ -19,6 +23,7 @@ import {
   reciboDePrueba,
 } from '../../../pruebas/dobles-de-impresion.js';
 import type { ComputoDeFiniquitoDto } from '../../dto/computo-de-finiquito.dto.js';
+import type { EmisionDeConstancia } from '../../puertos/puertos-de-impresion.js';
 import type { PlanillaDto } from '../../dto/planilla.dto.js';
 import type { DependenciasDeImpresion } from './dependencias-de-impresion.js';
 import { GenerarConstanciasDeLiquidacion } from './generar-constancias-de-liquidacion.js';
@@ -38,6 +43,9 @@ let politicas: PoliticaDeImpresionFija;
 let hojasEscritas: unknown[];
 let planillaId: string;
 let dependencias: DependenciasDeImpresion;
+let auditoria: AuditoriaEnMemoria;
+/** Cuántas veces se ha impreso cada recibo; la primera emisión es la de la primera vez. */
+let impresiones: Map<string, EmisionDeConstancia>;
 
 const planilla = (): PlanillaDto =>
   ({
@@ -59,6 +67,8 @@ beforeEach(async () => {
   generador = new GeneradorDePdfEnMemoria();
   politicas = new PoliticaDeImpresionFija();
   hojasEscritas = [];
+  auditoria = new AuditoriaEnMemoria();
+  impresiones = new Map();
   const grupos = new GruposDePagoEnMemoria();
   const grupo = GrupoDePago.crear(Identificador.desde(operador.empresaId), {
     codigo: 'G-1',
@@ -85,6 +95,17 @@ beforeEach(async () => {
     empresa: { datos: async () => ({ nombre: 'Finca La Esperanza', nit: '1234567-8' }) },
     generador,
     computos: { computosDeFiniquito: async () => computosDelFiniquito },
+    auditoria,
+    emisiones: {
+      registrarImpresion: async (reciboId, versionActual) => {
+        const previa = impresiones.get(reciboId);
+        const emision = previa
+          ? { ...previa, impresiones: previa.impresiones + 1 }
+          : { versionDelTexto: versionActual, primeraEmision: '2026-12-10', impresiones: 1 };
+        impresiones.set(reciboId, emision);
+        return emision;
+      },
+    },
     excel: {
       escribirVarias: async (hojas) => {
         hojasEscritas = hojas;
@@ -116,6 +137,60 @@ describe('constancia de liquidación en PDF', () => {
     });
     await expect(caso.ejecutar(operador, { planillaId, vista: sinMontos })).rejects.toThrow(MontosSinPermiso);
   });
+
+  it('la primera impresión aprobada es el original y deja su rastro; las siguientes son reimpresión de esa fecha', async () => {
+    tipo = 'finiquito';
+    const caso = new GenerarConstanciasDeLiquidacion(dependencias);
+    const pedir = () => caso.ejecutar(operador, { planillaId, vista: conMontos });
+
+    await pedir();
+    await pedir();
+    await pedir();
+
+    const [original, segunda, tercera] = generador.pedidos.map((pedido) => pedido.constancia?.emisiones['recibo-1']);
+    expect(original).toEqual({ version: 1, reimpresionDe: null });
+    expect(segunda).toEqual({ version: 1, reimpresionDe: '2026-12-10' });
+    expect(tercera).toEqual({ version: 1, reimpresionDe: '2026-12-10' });
+    expect(auditoria.entradas).toHaveLength(3);
+    expect(auditoria.entradas[0]).toMatchObject({
+      recurso: 'planilla.constancias',
+      registroId: 'recibo-1',
+      accion: 'imprimir',
+      anterior: { impresion: 1, version: 1 },
+    });
+    expect(auditoria.entradas[2]?.anterior).toMatchObject({ impresion: 3 });
+  });
+
+  it('con la versión congelada la reimpresión usa el texto con que se emitió', async () => {
+    tipo = 'finiquito';
+    estado = 'pagada';
+    impresiones.set('recibo-1', { versionDelTexto: 1, primeraEmision: '2026-01-05', impresiones: 4 });
+
+    await new GenerarConstanciasDeLiquidacion(dependencias).ejecutar(operador, { planillaId, vista: conMontos });
+
+    expect(generador.pedidos[0]?.constancia?.emisiones['recibo-1']).toEqual({
+      version: 1,
+      reimpresionDe: '2026-01-05',
+    });
+    expect(auditoria.entradas).toHaveLength(1);
+  });
+
+  it.each(['borrador', 'calculada'] as const)(
+    'en %s sale como proyecto: no cuenta como emisión ni deja rastro, ni siquiera impresa varias veces',
+    async (estadoDeProyecto) => {
+      tipo = 'finiquito';
+      estado = estadoDeProyecto;
+      const caso = new GenerarConstanciasDeLiquidacion(dependencias);
+
+      await caso.ejecutar(operador, { planillaId, vista: conMontos });
+      await caso.ejecutar(operador, { planillaId, vista: conMontos });
+
+      expect(generador.pedidos[1]?.planilla.estado).toBe(estadoDeProyecto);
+      expect(generador.pedidos[1]?.constancia?.emisiones).toEqual({});
+      expect(auditoria.entradas).toHaveLength(0);
+      expect(impresiones.size).toBe(0);
+    },
+  );
 });
 
 describe('recibos en PDF', () => {

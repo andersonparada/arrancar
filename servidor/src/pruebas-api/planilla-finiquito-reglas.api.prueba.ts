@@ -220,6 +220,30 @@ describe('el finiquito de punta a punta', () => {
     expect(ordinaria.cuerpo.error.codigo).toBe('constancia_solo_de_finiquito');
   });
 
+  it('cada impresión de la constancia aprobada queda en la auditoría y desde la segunda es reimpresión', async () => {
+    const emisiones = () =>
+      comoPropietario<{ impresiones: number; version_del_texto: number }>(
+        `select e.impresiones, e.version_del_texto from planilla.emisiones_de_constancia e
+           join planilla.recibos r on r.id = e.recibo_id where r.planilla_id = $1`,
+        [finiquitoId],
+      );
+    const rastro = () =>
+      comoPropietario<{ id: string }>(
+        `select a.id from core.auditoria a join planilla.recibos r on r.id::text = a.registro_id
+          where r.planilla_id = $1 and a.recurso = 'planilla.constancias' and a.accion = 'imprimir'`,
+        [finiquitoId],
+      );
+    const antes = (await emisiones())[0]!.impresiones;
+    const impresas = (await rastro()).length;
+
+    const otra = await aprobador.get(`${RUTA_DE_PLANILLAS}/${finiquitoId}/constancias.pdf`);
+
+    expect(otra.estado).toBe(200);
+    expect((await emisiones())[0]).toMatchObject({ impresiones: antes + 1, version_del_texto: 1 });
+    expect(antes).toBeGreaterThanOrEqual(1);
+    expect(await rastro()).toHaveLength(impresas + 1);
+  });
+
   it('con el finiquito vigente la terminación no se deshace, y el caso de uso lo dice', async () => {
     const rechazada = await cuenta.propietario.post(
       `${RUTA_DE_TRABAJADORES}/${escenario.trabajadorId}/anular-terminacion`,
@@ -233,7 +257,10 @@ describe('el finiquito de punta a punta', () => {
 
 describe('deshacer una terminación', () => {
   it('pasa por el caso de uso y deja el rastro de cerrar y de reabrir', async () => {
-    const terminada = await terminar({ causaDeFin: 'renuncia', confirmoSinInamovilidad: true }, indefinidoId);
+    const terminada = await terminar(
+      { causaDeFin: 'renuncia', constaPorEscrito: true, confirmoSinInamovilidad: true },
+      indefinidoId,
+    );
     expect(terminada.estado, JSON.stringify(terminada.cuerpo)).toBe(200);
     const reabierta = await cuenta.propietario.post(`${RUTA_DE_TRABAJADORES}/${indefinidoId}/anular-terminacion`);
     expect(reabierta.estado, JSON.stringify(reabierta.cuerpo)).toBe(200);

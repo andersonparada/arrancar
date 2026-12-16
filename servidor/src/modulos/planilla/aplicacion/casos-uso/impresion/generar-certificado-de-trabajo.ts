@@ -1,3 +1,4 @@
+import type { Auditoria } from '../../../../core/compartido/aplicacion/auditoria.js';
 import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { UnidadDeTrabajo } from '../../../../core/compartido/aplicacion/unidad-de-trabajo.js';
@@ -18,6 +19,7 @@ export interface DependenciasDelCertificado {
   certificados: ConsultasDelCertificado;
   empresa: IdentidadDeLaEmpresa;
   generador: GeneradorDePdfDeCertificado;
+  auditoria: Auditoria;
 }
 
 export interface SolicitudDeCertificado {
@@ -32,7 +34,8 @@ export class GenerarCertificadoDeTrabajo {
   /**
    * El certificado de trabajo de una relación terminada (CT art. 87), en un PDF: fechas, clase de trabajo y salario
    * ordinario y extraordinario del último período de pago; eficiencia, conducta y causa solo si se piden. Se dibuja al
-   * pedirlo, no se guarda. Es obligación en toda terminación, aunque la empresa no use el finiquito de Arrancar.
+   * pedirlo, no se guarda. Cada impresión deja una entrada de auditoría (`planilla.certificados-de-trabajo`) con quién la
+   * hizo, cuándo y qué apartados opcionales llevaba; los textos de eficiencia y conducta no se guardan. Es obligación en toda terminación, aunque la empresa no use el finiquito de Arrancar.
    * @throws MontosSinPermiso, RecursoNoEncontrado, CertificadoDeRelacionVigente
    */
   async ejecutar(operador: Operador, solicitud: SolicitudDeCertificado): Promise<ArchivoGenerado> {
@@ -41,6 +44,7 @@ export class GenerarCertificadoDeTrabajo {
       const relacion = await this.dependencias.certificados.datos(solicitud.relacionId);
       if (relacion === null) throw new RecursoNoEncontrado('La relación laboral');
       if (relacion.fechaDeFin === null) throw new CertificadoDeRelacionVigente();
+      await this.dejarRastro(solicitud);
       return {
         empresa: await this.dependencias.empresa.datos(operador),
         trabajador: relacion.trabajador,
@@ -50,5 +54,19 @@ export class GenerarCertificadoDeTrabajo {
     const contenido = await this.dependencias.generador.generar(datos);
     const codigo = datos.trabajador.codigo.replace(/[^A-Za-z0-9_-]/g, '_').slice(0, 40);
     return { nombre: `certificado-de-trabajo-${codigo}.pdf`, contenido };
+  }
+
+  /** Solo qué apartados opcionales llevó; los textos son de la persona y no se guardan. */
+  private dejarRastro({ relacionId, pedido }: SolicitudDeCertificado): Promise<void> {
+    return this.dependencias.auditoria.registrar({
+      recurso: 'planilla.certificados-de-trabajo',
+      registroId: relacionId,
+      accion: 'imprimir',
+      anterior: {
+        eficiencia: (pedido.eficiencia ?? '') !== '',
+        conducta: (pedido.conducta ?? '') !== '',
+        causa: pedido.causa === true,
+      },
+    });
   }
 }

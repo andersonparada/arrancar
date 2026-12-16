@@ -14,14 +14,18 @@ export interface DatosDeTerminacion {
   fechaDeFin: string;
   causaDeFin: CausaDeFin;
   confirmoSinInamovilidad: boolean;
+  /** Con renuncia o mutuo acuerdo, obligatoria: consta por escrito y firmado por el trabajador (CT arts. 30 y 83). */
+  constaPorEscrito?: boolean;
 }
 
-/** Terminar de una vez a varias personas (hasta 500): lo común y, si hace falta, otra causa para algunas. */
+/** Terminar de una vez a varias personas (hasta 500): lo común y, si hace falta, otra causa para algunas. La causa del lote es fin de plazo u obra o despido injustificado. */
 export interface DatosDeTerminacionEnLote {
   trabajadorIds: string[];
   fechaDeFin: string;
   causaDeFin: CausaDeFin;
   causasPorTrabajador?: Record<string, CausaDeFin>;
+  /** Las personas con renuncia o mutuo acuerdo cuyo escrito firmado se confirmó. */
+  constanciasPorEscrito?: string[];
   confirmoSinInamovilidad: boolean;
 }
 
