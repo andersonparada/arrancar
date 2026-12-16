@@ -22,7 +22,8 @@ export class RegistrarProteccion {
    * Registra el aviso de embarazo o lactancia de la relación vigente de la persona. Si trae el parto real y no el fin de la
    * lactancia, lo propone. Queda en la auditoría permanente con el registro como quedó.
    * @throws ProteccionSinRelacion si la persona no tiene relación vigente.
-   * @throws ProteccionVigenteYaRegistrada si ya tiene una protección vigente.
+   * @throws ProteccionVigenteYaRegistrada si la relación vigente ya tiene una protección vigente. Los registros de una
+   *   relación anterior no bloquean (reingreso) ni se cierran: quedan como historia.
    * @throws ProteccionDeMaternidadInvalida si las fechas no valen.
    */
   ejecutar(
@@ -51,7 +52,10 @@ export class RegistrarProteccion {
     if (!relacion) throw new ProteccionSinRelacion();
     const hoy = await reloj.hoy(operador);
     const existentes = await protecciones.deLaPersona(trabajadorId);
-    if (existentes.some((existente) => existente.estaProtegidaEn(hoy))) throw new ProteccionVigenteYaRegistrada();
+    const vigenteYa = existentes.some(
+      (existente) => existente.esDeLaRelacion(relacion.id.valor) && existente.estaProtegidaEn(hoy),
+    );
+    if (vigenteYa) throw new ProteccionVigenteYaRegistrada();
     const { localidadId, grupoDePagoId, fechaDeInicio, fechaDeFin, empresaId } = relacion.instantanea();
     const ubicacion = { empresaId, trabajadorId, relacionId: relacion.id.valor, localidadId, grupoDePagoId };
     return ProteccionDeMaternidad.crear(

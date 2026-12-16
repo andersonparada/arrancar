@@ -119,12 +119,3 @@ export class ConstanciaDeRenunciaRequerida extends DatoInvalido {
     super('Confirme que la renuncia o el acuerdo constan por escrito y son voluntarios.');
   }
 }
-
-/** La ficha tiene un registro que se conserva: se termina su relación, no se elimina (el mensaje no dice cuál registro). */
-export class TrabajadorConRegistroProtegido extends ReglaDeNegocioInfringida {
-  readonly codigo = 'trabajador_con_registro_protegido';
-
-  constructor() {
-    super('La ficha tiene registros que la ley obliga a conservar: termine su relación en lugar de eliminarla.');
-  }
-}

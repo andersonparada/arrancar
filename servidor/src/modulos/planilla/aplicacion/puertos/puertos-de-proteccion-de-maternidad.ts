@@ -27,7 +27,7 @@ export interface ProteccionEnFecha {
 export interface ConsultaDeProteccionDeMaternidad {
   /** Las protecciones que rigen en la fecha para esas personas; dice si ya tienen la autorización judicial anotada. */
   protegidasEn(trabajadorIds: string[], fecha: string): Promise<ProteccionEnFecha[]>;
-  /** De esas personas, las que tienen algún registro (aunque esté anulado o vencido): su ficha no se elimina. */
+  /** Los identificadores de los registros de esas personas (aunque estén anulados o vencidos): su ficha no se elimina. Nunca fechas. */
   conRegistro(trabajadorIds: string[]): Promise<string[]>;
 }
 

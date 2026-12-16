@@ -256,12 +256,12 @@ describe('terminar la relación de una persona con protección registrada', () =
     expect(conCasilla.estado, JSON.stringify(conCasilla.cuerpo)).toBe(200);
   });
 
-  it('no se elimina la ficha de quien tiene un registro, sin decir cuál', async () => {
+  it('no se elimina la ficha de quien tiene un registro, con el mismo código de cualquier otra causa', async () => {
     const id = await nuevoTrabajador();
     await registrar(id);
 
     const respuesta = await cuenta.propietario.delete(`${RUTA}/${id}`);
 
-    expect([respuesta.estado, respuesta.cuerpo.error.codigo]).toEqual([422, 'trabajador_con_registro_protegido']);
+    expect([respuesta.estado, respuesta.cuerpo.error.codigo]).toEqual([422, 'trabajador_con_registros_que_conservar']);
   });
 });

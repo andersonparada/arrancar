@@ -103,6 +103,11 @@ export class ProteccionDeMaternidad extends Entidad<ProteccionDeMaternidadId> {
     return fechas.length === 0 ? null : fechas.reduce((menor, fecha) => (fecha < menor ? fecha : menor));
   }
 
+  /** ¿Es de esa relación? Una persona puede tener un registro por relación (reingreso). */
+  esDeLaRelacion(relacionId: string): boolean {
+    return this.propiedades.relacionId === relacionId;
+  }
+
   estaProtegidaEn(fecha: string): boolean {
     const fin = this.finDeLaProteccion();
     return (

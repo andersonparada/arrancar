@@ -48,7 +48,7 @@ function rutasDeLaFicha(app: Aplicacion, controlador: TrabajadoresControlador) {
   });
   app.delete(`${RUTA}/:trabajadorId`, {
     schema: conId,
-    preHandler: permiso('eliminar'),
+    preHandler: [permiso('eliminar'), limitarTerminaciones(app)],
     handler: controlador.eliminar,
   });
 }

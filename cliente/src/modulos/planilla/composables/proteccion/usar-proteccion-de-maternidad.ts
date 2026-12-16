@@ -1,4 +1,4 @@
-import { computed, onUnmounted, watch } from 'vue';
+import { computed, onUnmounted, ref, watch } from 'vue';
 import { usarCarga } from '@/modulos/core/composables/usar-carga';
 import {
   apiProteccionDeMaternidad as api,
@@ -84,23 +84,42 @@ function proponerElFinDeLaLactancia(
   );
 }
 
-/**
- * La sección «Embarazo y lactancia» de la ficha. Es un dato de salud: se pide solo si hay permiso de verla, vive solo en
- * memoria mientras la ficha está abierta y se descarta al salir (no se guarda en ningún almacenamiento).
- */
-export function usarProteccionDeMaternidad(trabajadorId: string, puedeVer: boolean) {
+/** Carga la sección solo cuando se despliega, la descarta al plegarla o al salir y no recuerda nada entre fichas. */
+function usarSeccionPlegable(trabajadorId: string, puedeVer: boolean) {
+  const desplegada = ref(false);
   const carga = usarCarga(
-    async () => (puedeVer ? api.obtener(trabajadorId) : SECCION_VACIA),
+    async () => (puedeVer && desplegada.value ? api.obtener(trabajadorId) : SECCION_VACIA),
     SECCION_VACIA,
     'No se pudo cargar la sección de embarazo y lactancia.',
   );
-  onUnmounted(() => (carga.datos.value = SECCION_VACIA));
+  onUnmounted(() => {
+    carga.datos.value = SECCION_VACIA;
+    desplegada.value = false;
+  });
+  /** Despliega la sección y pide los datos; al plegarla se descartan de la memoria. */
+  async function alternar(): Promise<void> {
+    desplegada.value = !desplegada.value;
+    if (desplegada.value) await carga.cargar();
+    else carga.datos.value = SECCION_VACIA;
+  }
+  return { carga, desplegada, alternar };
+}
+
+/**
+ * La sección «Embarazo y lactancia» de la ficha. Es un dato de salud: va plegada siempre y la API se llama solo cuando la
+ * persona la despliega a propósito (no al montar la ficha, no se precarga y no se recuerda que estaba abierta). Vive solo en
+ * memoria mientras la ficha está abierta y se descarta al salir (no se guarda en ningún almacenamiento).
+ */
+export function usarProteccionDeMaternidad(trabajadorId: string, puedeVer: boolean) {
+  const { carga, desplegada, alternar } = usarSeccionPlegable(trabajadorId, puedeVer);
   const ventanas = usarVentanasDeProteccion(trabajadorId, carga.cargar);
   const lactancia = computed(() => carga.datos.value.lactancia);
   proponerElFinDeLaLactancia(ventanas.registro, lactancia);
   return {
     ...ventanas,
     ...abridoresDeProteccion(ventanas, () => carga.datos.value.protecciones),
+    desplegada,
+    alternar,
     protecciones: computed(() => carga.datos.value.protecciones),
     lactancia,
     cargando: carga.cargando,
