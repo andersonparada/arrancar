@@ -2867,6 +2867,7 @@ contrato S6).
 | PL-FTd [§26.5] | Causa de fin `despido_indirecto` (CT arts. 79 y 82): check de `relaciones_laborales`, selector del cliente y `indemnizacion_fuera_del_sistema` para el indefinido | backend y frontend, con el arquitecto de datos | PL-FT | — |
 | **PL-FTc** [§23] **(hecho 2026-12-15, cliente: §34; corregido el 2026-12-16 tras la revisión de Opus: condiciones (a) a (c), certificado de trabajo y causas del lote, migraciones `0047` y `0048`; tercera revisión: una impresión cuenta solo si el PDF se generó, texto v1 inmutable, ordinaria citada congelada y autoría en la reimpresión, §35)** | Nueva planilla de finiquito, pestaña Cómputo, «Terminar temporada» (causa del lote solo fin de plazo u obra o despido injustificado; renuncia y mutuo acuerdo por persona con la casilla del escrito firmado), constancia con marca de proyecto y reimpresión, certificado de trabajo (art. 87). **Pendiente de §26.6:** textos de los avisos `prestacion_mensualizada_riesgo_salarial`, `prestacion_por_condicion_por_revisar` y `posible_contrato_indefinido`; en «Terminar temporada», la lista de quienes no calzan con `fin_de_plazo_u_obra` con una causa por persona (`causasPorTrabajador`) o quitarlas del lote; el campo `yaPagadoPorCondicion` de la constancia y, de §26.7, los campos del saldo inicial (`saldoInicialAl`, `yaPagadoPorSaldoInicial`, `pendienteDelSaldoInicial`, `diasDelSaldoInicial`, `cerradoAlCorte` con su leyenda de período saldado); la casilla de inamovilidad de «Terminar temporada» (una por lote; la de la terminación individual ya está en PL-FT); la ayuda que recomienda pactar los contratos de temporada «por hecho» («hasta concluir la cosecha de …») | frontend (con el servidor de las condiciones (a) a (c) y del certificado) | PL-FT, PL-6c y las condiciones (a) a (c) de §26.2 (marca de proyecto, reimpresión con auditoría y versión del texto, que pasaron de PL-FTa a este paso; el resto de PL-FTa sigue aparte) | Lo que queda pendiente está al final de §35. **PL-FTa debe sumar (b) y (c) al recibo de la planilla ordinaria (§34, decisión 2 del 2026-12-15)** |
 | PL-EL | Embarazo y lactancia (servidor y cliente; revisión de `seguridad`). Permiso propio `planilla.embarazo_y_lactancia.ver` (y su `.editar`). Datos: fecha del aviso a la empresa, fecha en que presentó la certificación médica (sin archivo ni diagnóstico), fecha probable y fecha real del parto, y fecha de fin de la lactancia (el sistema propone 10 meses según el art. 153 y la persona la puede cambiar). Auditoría permanente. Aviso o rechazo al terminar la relación según §26.7 nº 6 (el valor predeterminado `rechazar` lo puede cambiar el dueño a `avisar`; una casilla aparte para renuncia y mutuo acuerdo se decide al diseñarla). Reemplaza a la casilla de inamovilidad solo en lo que toca a embarazo y lactancia | backend y frontend, con revisión de `seguridad` | PL-FT | Pendiente (respuesta del dueño, 2026-12-15, §23.7.7 nº 8) |
+| PL-8f | Embargos, anticipos y descuentos programados en el finiquito, con el dato `en_la_liquidacion` de cada orden, el saldo del anticipo y cuatro claves auditadas (ver «Respuesta del representante del usuario (2026-12-16): PL-8f» al final de este documento). Incluye pedir `en_la_liquidacion` en el formulario de embargos | backend y frontend; `arquitecto-de-datos` diseña columnas, disparador y migración | PL-8, PL-FT (en main); aguinaldo y Bono 14 con autorización, de PL-FTa | Pendiente (decidido por el representante, 2026-12-16) |
 | PL-NX | Excel de novedades de monto de aguinaldo y Bono 14 con la columna «Período de la prestación» y su prueba de importación (§26.7 punto 2 b). Hoy **no existe** un Excel de novedades (ni ruta ni permiso de importar): se crea con el generador de recursos y el motor de `core/intercambio`, con el período propuesto por la regla de §26.7 cuando falte | backend y frontend | PL-FT | Pendiente |
 | **PL-FT** [§23] | Liquidación de fin de relación o de temporada (§23.4): `computos_de_finiquito`, `periodo_de_prestacion` en novedades y líneas, único de finiquito por relación, disparador hermano de relaciones, `TerminarRelacionesEnLote`, motor de finiquito, constancia en PDF, configuración de §23.4.6, evento con `relacionesLiquidadas`. **Corrección (§29):** `computos_de_finiquito.provisionado` debe incluir el saldo inicial (usa la función única de saldo de provisión de PL-CT) **[§31.4 3: si el trabajador termina con saldo de anticipo, proponer primero descontarlo de la liquidación (CT art. 99, dentro de los límites del art. 97) y solo después ofrecer condonar; pendiente]** | backend | PL-6, PL-7, PL-CR | Validación del contador (promedios, divisor, P-31, P-33) y del abogado (P-32) |
 | PL-FTc [§23] | Nueva planilla de finiquito, pestaña Cómputo, «Terminar temporada», constancia | frontend | PL-FT, PL-6c | — |
@@ -6229,3 +6230,102 @@ Con estos dictámenes quedan cumplidas las confirmaciones de especialista que pe
 - **Pruebas**: unitarias de `retiros-abiertos`, del ISR, del libro y de la auditoría de exportaciones; de API, `planilla-reportes` (exportar con `trabajadores.ver`, límite de 60), `planilla-reportes-isr` (línea negativa), `planilla-reportes-retiros` y `planilla-reportes-contingencia-corte`.
 
 Por qué: el reporte solo informa. No genera partidas ni cambia lo declarado, ni reportes o registros ya cerrados. El especialista confirmó el fondo, y se acepta su recomendación. Arrancar sirve a cualquier régimen fiscal, así que la nota no puede suponer el Régimen sobre las Utilidades. El dueño puede cambiar esta respuesta.
+
+#### Respuesta del representante del usuario (2026-12-16): PL-8f, embargos, anticipos y descuentos programados en el finiquito
+
+_Decidida con el criterio del dueño; él puede revisarla y cambiarla. Antecedentes que mandan: §22.13 PE-1 a PE-3 (manda la orden; no retener menos de lo ordenado), §23.7.2 P-32 (según el art. 99), §31.1.1 punto 9 (primero se ofrece descontar el saldo en la liquidación y después condonar), §31.3 y §31.4 (condonar está controlado y lleva el aviso `condonacion_puede_ser_salario`)._
+
+**Resumen del dictamen (abogado-laboral-guatemala, 2026-12-16).**
+- Lo que hay en main es incorrecto.
+  - `recalcularCuotasDeFiniquito` devuelve `avisosDeEmbargos` vacío y no lee `descuentos_programados`. Si el patrono paga en el finiquito la parte que alcanza una orden de alimentos («salario y prestaciones»), responde ante el juzgado por lo que debió retener (CT art. 97). Hallazgo alto.
+  - El saldo de un anticipo no se descuenta y el patrono pierde, sin enterarse, el derecho del art. 99.
+  - `limitarDescuentosDelFiniquito` deja que un préstamo de un tercero tome el 100 % de las vacaciones compensadas, cuando solo puede tomar la proporción del art. 96. Hallazgo medio.
+- Está bien y se conserva:
+  - la parte salarial del último tramo se paga y se embarga en la ordinaria (§23.4.1 a);
+  - IGSS e ISR van primero y el neto queda ≥ 0;
+  - la cuota sindical queda fuera;
+  - aguinaldo y Bono 14 nunca responden por un anticipo sin autorización.
+
+**Decisión 1. Los embargos corren en el finiquito (ley, no configurable).**
+- Se usa la misma prelación del motor ordinario: IGSS e ISR → alimentos → comunes → anticipo y deuda con el patrono → préstamos de terceros y otros voluntarios.
+- La base es la de PE-3, con las líneas que alcanza la orden.
+- Límites: los parámetros `embargo_alimentos_max_pct`, `embargo_comun_max_pct` y `planilla.embargos.combinacion`, como en la ordinaria.
+- Con base `literal`, quien gana el salario mínimo o menos no sufre embargo común. Se mide con el salario diario de la última condición.
+- Con `total_con_piso`, el piso es el mínimo diario × los días de vacaciones compensadas.
+- `monto_mensual` solo toma lo que falta para el tope del mes, sumando lo que ya retuvo la ordinaria.
+- Un embargo fijado a mano por encima del tope bloquea la aprobación del finiquito (§31.1.1 punto 1).
+- No habrá opción para apagar los embargos en el finiquito: el patrono pagaría dos veces.
+
+**Decisión 2. Qué responde por cada clase de descuento.**
+
+| Rubro | Alimentos | Embargo común | Anticipo o deuda con el patrono | Préstamo de tercero u otro voluntario |
+|---|---|---|---|---|
+| Vacaciones compensadas y novedades salariales con `afecta_base_embargable` | Sí, según la orden | Sí, según la orden | Sí, hasta lo disponible | Hasta el límite del art. 96 |
+| Aguinaldo y Bono 14 proporcionales | Solo con `alcanza_aguinaldo_y_bono14` | Ídem | Solo con la autorización guardada (PL-FTa) y `anticipo_contra_aguinaldo_y_bono14 = con_autorizacion` | Nunca |
+| Indemnización | Solo con `alcanza_indemnizacion` (art. 82 en relación con el 97) | Nunca | **Nunca, ni con autorización** (art. 82; CT art. 12; Constitución art. 106) | Nunca |
+
+La última fila precisa P-32: P-32 permitía tocar la indemnización con autorización. La ley lo impide, así que la regla queda más estricta, nunca más amplia.
+
+Las novedades de descuento que el usuario agrega a mano se clasifican por la naturaleza de su concepto y siguen la regla de su clase.
+
+**Decisión 3. Cómo se mide cada orden en el finiquito.**
+- Dato nuevo `en_la_liquidacion` en `planilla.descuentos_programados`, con cuatro valores: `no_alcanza`, `porcentaje_de_la_orden`, `hasta_el_limite` o `monto_ordenado`.
+  - Obligatorio en las dos clases de embargo y nulo en las demás.
+  - **En el formulario se pide sin valor propuesto**, para que el operador lea la orden. Es lo único que evita retener de menos o de más (pregunta 3 del abogado).
+  - La migración rellena lo existente: `porcentaje` → `porcentaje_de_la_orden` y los demás → `no_alcanza`. No hay clientes, así que el relleno no afecta datos reales.
+- `monto_en_la_liquidacion`: obligatorio solo con `monto_ordenado` y mayor que 0.
+- `alcanza_indemnizacion boolean default false`: solo con alimentos. Reemplaza la suma automática de la indemnización a la base de alimentos, también en la ordinaria. Ningún reporte cerrado cambia, porque hoy no hay líneas de indemnización.
+- Las tres columnas entran en el disparador que impide cambiarlas con líneas aprobadas, en el Excel y en el DTO.
+
+**Decisión 4. Saldo del anticipo o del préstamo al terminar.**
+- `anticipo` y `deuda_con_el_patrono`:
+  - se descuenta el **saldo completo** después de los embargos, hasta lo disponible (P-32, art. 99);
+  - lo que no alcance queda vigente, con el aviso `saldo_de_deuda_sin_cubrir`;
+  - **nunca se condona solo**. Condonar sigue pidiendo `planilla.anticipos.condonar`, motivo y el aviso `condonacion_puede_ser_salario` (§31.3 y §31.4);
+  - el saldo también se puede cobrar en la próxima temporada si la persona se recontrata, o por la vía civil.
+- `prestamo_de_tercero` y `otro_voluntario`: solo hasta el límite del art. 96. Para el resto, aviso `saldo_de_deuda_sin_cubrir`, para que el patrono informe al tercero.
+- `cuota_sindical`: no se descuenta en el finiquito.
+- Embargo con saldo: aviso `embargo_activo_en_terminacion` («informe al juzgado la terminación»), aunque se retenga 0. Si la persona se recontrata, la ficha avisa que hay un embargo de una relación anterior para que se confirme con el juzgado.
+
+**Decisión 5. Configuración (`definirConfiguracion`, niveles empresa e instalación, todas `auditada: true`).**
+
+| Clave | Predeterminado | Alternativa |
+|---|---|---|
+| `planilla.finiquito.saldo_de_anticipos` | `descontar` (P-32, §31.1.1 punto 9) | `conservar`: queda vigente para la próxima temporada, con aviso. Sirve a fincas con temporeros recontratados (el anticipo de la época muerta se recupera en la zafra). En cada recibo se puede ajustar la línea |
+| `planilla.finiquito.anticipo_contra_aguinaldo_y_bono14` | `con_autorizacion` (se comporta como `nunca` mientras no esté PL-FTa) | `nunca` |
+| `planilla.finiquito.limite_de_voluntarios_pct` | nulo, que significa usar `embargo_comun_max_pct` | Porcentaje menor. Tope de instalación: nunca más que `embargo_comun_max_pct` |
+| `planilla.embargos.al_terminar_la_relacion` | `conservar`: terminarlo solo no libera al patrono si el juzgado no levantó la orden | `terminar`: se termina al aprobar el finiquito, con el motivo «fin de la relación» y su auditoría |
+
+Queda fijo porque es ley:
+- que los embargos corran según la orden;
+- los topes y la prelación;
+- que la indemnización no se compense;
+- el límite del art. 96 para los préstamos de terceros;
+- IGSS e ISR primero y neto ≥ 0;
+- el bloqueo del embargo fijado por encima del tope.
+
+Los porcentajes siguen siendo parámetros de Soporte.
+
+**Paso nuevo de la tabla de pasos.**
+
+| Paso | Qué | Tipo | Depende de | Validación |
+|---|---|---|---|---|
+| PL-8f | Embargos y descuentos programados en el finiquito (esta respuesta) | backend, con el ajuste del formulario de embargos para pedir `en_la_liquidacion` (en PL-8c o en una PL-8fc) | PL-8 y PL-FT (en main). La parte de aguinaldo y Bono 14 con autorización, de PL-FTa; sin ella rige `nunca`. Pagar la retención al juzgado es de PL-8b y no lo bloquea | `arquitecto-de-datos` (columnas, disparador y migración); abogado (cotejo de los arts. 82, 96, 97, 99 y 100 con el DCA, ya pendiente, no bloquea) |
+
+Contenido de PL-8f:
+1. **Motor.** `limitarDescuentosDelFiniquito` se reemplaza por `calcularEmbargos` y los pasos 4 a 6 en modo finiquito. `avisosDeEmbargos` deja de ir vacío y lleva `embargo_sin_margen`, `embargo_excede_limite`, `embargo_fijado_excede_limite`, `embargo_activo_en_terminacion` y `saldo_de_deuda_sin_cubrir`.
+2. **Aprobación.**
+   - Aplicaciones y saldos como en la ordinaria; con `monto_total` cubierto, el descuento termina.
+   - `descuentos_cambiados_despues_de_calcular` también rige en el finiquito.
+   - Con `al_terminar_la_relacion = terminar`, los embargos de la relación se terminan con su auditoría.
+3. **Constancia en una versión nueva del texto** (la v1 queda congelada).
+   - Cada descuento va como línea; el número de expediente del embargo solo se ve con `planilla.embargos.ver`.
+   - El saldo pendiente del anticipo va como dato informativo, sin la frase «nada se adeuda».
+   - Se quita la línea fija que manda retener a mano cuando el sistema ya retuvo.
+4. **Pruebas obligatorias:** las 12 de la §5 del dictamen.
+
+**Siguen pendientes (no bloquean PL-8f):**
+- el cotejo con el DCA;
+- R5: si los Decretos 76-78 y 42-92 tienen una regla propia de inembargabilidad del aguinaldo y el Bono 14;
+- el artículo del Código Civil sobre la compensación en perjuicio de terceros;
+- el dictamen del contador sobre el IGSS y el ISR de lo condonado.
