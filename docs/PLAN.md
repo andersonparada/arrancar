@@ -347,6 +347,10 @@ la restauración haya terminado y los archivos y la base coincidan.
 Notas recogidas en las conversaciones. Cada módulo se planifica en detalle antes
 de programarlo.
 
+- **Ayuda dentro de la app** (**por aprobar** por el dueño, 2026-12-15): guía «Primeros pasos» en Inicio, botón
+  «¿Cómo se usa?» en cada pantalla, estados vacíos y ayuda de campos; empieza por «Configurar la empresa». Diseño
+  y pasos AY-0 a AY-10+ en `docs/modulos/diseno-ayuda.md`.
+
 - **Moneda extranjera**: habilita monedas distintas de la base y los tipos de
   cambio. Sin él todo funciona en GTQ.
 - **Bancos**: catálogo de bancos (Banrural, BI, G&T…); un banco puede tener varias
