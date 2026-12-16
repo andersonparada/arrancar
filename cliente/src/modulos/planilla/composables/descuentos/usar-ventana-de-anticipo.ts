@@ -11,6 +11,7 @@ import {
   datosDelPago,
   erroresDeAnticipo,
   erroresDelPago,
+  formaInicialDePago,
   pagoNuevo,
   type EdicionDeAnticipo,
   type EdicionDePagoDeAnticipo,
@@ -25,6 +26,13 @@ interface Contexto {
 }
 
 type Medios = ReturnType<typeof usarMediosDePago>;
+
+const formaInicial = (medios: Medios) =>
+  formaInicialDePago({
+    bancosActivo: medios.bancosActivo,
+    cuentas: medios.opcionesDeCuentas.value.length,
+    chequeras: medios.opcionesDeChequeras.value.length,
+  });
 
 const mediosDe = (medios: Medios) => ({
   cuentas: medios.opcionesDeCuentas.value,
@@ -51,13 +59,26 @@ function usarEnvio(recargar: () => Promise<void>) {
     const llamada = async () => (resultado = await envio.enviarCon(clave.para(envio.contenido)));
     if (!(await enviar(llamada)) || !resultado) return false;
     clave.olvidar();
-    avisos.exito(textoDeAnticipoRegistrado(resultado.descuento.estado));
+    avisos.exito(textoDeAnticipoRegistrado(resultado.descuento));
     mostrarAdvertencias(avisos, resultado.avisos, resultado.advertencias);
     await recargar();
     return true;
   }
   return { enviando, errores, pagar };
 }
+
+const resumenDelRegistro = (actual: EdicionDeAnticipo, persona: string, medios: Medios): string =>
+  resumenDelPagoDeAnticipo({
+    ...{ persona, monto: actual.monto, pago: actual, cuota: actual.cuota },
+    autorizacionEscrita: actual.autorizacionEscrita,
+    medios: mediosDe(medios),
+  });
+
+const resumenDelPago = (actual: EdicionDePagoDeAnticipo, medios: Medios): string =>
+  resumenDelPagoDeAnticipo({
+    ...{ persona: actual.trabajadorNombre, monto: actual.monto, pago: actual, cuota: actual.cuota },
+    medios: mediosDe(medios),
+  });
 
 /** Registrar un anticipo nuevo y pagarlo en el mismo paso (con Bancos o en efectivo). */
 export function usarVentanaDeAnticipo(contexto: Contexto, medios: Medios) {
@@ -69,17 +90,14 @@ export function usarVentanaDeAnticipo(contexto: Contexto, medios: Medios) {
     errores.value = erroresDeAnticipo(actual);
     if (Object.keys(errores.value).length) return;
     const persona = contexto.nombreDe(actual.trabajadorId ?? '') || 'la persona';
-    const resumen = resumenDelPagoDeAnticipo({
-      ...{ persona, monto: actual.monto, pago: actual, cuota: actual.cuota },
-      medios: mediosDe(medios),
-    });
+    const resumen = resumenDelRegistro(actual, persona, medios);
     const enviarCon = (clave: string) => apiDescuentos.registrarAnticipo(datosDelAnticipo(actual, clave));
     if (await pagar({ contenido: actual, resumen, enviarCon })) edicion.value.abierta = false;
   }
 
   const abrir = (): void => {
     errores.value = {};
-    edicion.value = anticipoNuevo(contexto.trabajadorId);
+    edicion.value = anticipoNuevo(contexto.trabajadorId, formaInicial(medios));
   };
   return { edicion, enviando, errores, guardar, abrir, cerrar: () => (edicion.value.abierta = false) };
 }
@@ -96,8 +114,7 @@ export function usarVentanaDePagoDeAnticipo(contexto: Contexto, medios: Medios) 
     const actual = edicion.value;
     errores.value = erroresDelPago(actual);
     if (Object.keys(errores.value).length || !actual.id) return;
-    const persona = actual.trabajadorNombre;
-    const resumen = resumenDelPagoDeAnticipo({ persona, monto: actual.monto, pago: actual, medios: mediosDe(medios) });
+    const resumen = resumenDelPago(actual, medios);
     const enviarCon = (clave: string) => apiDescuentos.pagarAnticipo(actual.id!, datosDelPago(actual, clave));
     if (await pagar({ contenido: actual, resumen, enviarCon })) edicion.value.abierta = false;
   }
@@ -105,7 +122,10 @@ export function usarVentanaDePagoDeAnticipo(contexto: Contexto, medios: Medios) 
   const abrir = (descuento: Descuento): void => {
     errores.value = {};
     const trabajadorNombre = contexto.nombreDe(descuento.trabajadorId) || 'la persona';
-    edicion.value = pagoNuevo({ id: descuento.id, trabajadorNombre, monto: descuento.montoTotal ?? '' });
+    edicion.value = pagoNuevo(
+      { id: descuento.id, trabajadorNombre, monto: descuento.montoTotal ?? '', cuota: descuento.cuota ?? '' },
+      formaInicial(medios),
+    );
   };
   return { edicion, enviando, errores, guardar, abrir, cerrar: () => (edicion.value.abierta = false) };
 }

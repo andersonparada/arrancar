@@ -98,8 +98,25 @@ describe('cierre', () => {
 
 describe('anticipo', () => {
   it('uno por pagar lo dice y pide que otra persona lo pague', () => {
-    expect(textoDeAnticipoRegistrado('por_pagar')).toContain('por pagar');
-    expect(textoDeAnticipoRegistrado('vigente')).toContain('pagado');
+    const sinPlan = { cuota: null, montoTotal: null };
+    expect(textoDeAnticipoRegistrado({ estado: 'por_pagar', ...sinPlan })).toContain('por pagar');
+    expect(textoDeAnticipoRegistrado({ estado: 'vigente', ...sinPlan })).toContain('pagado');
+  });
+
+  it('después de registrar muestra el plan que fijó el servidor', () => {
+    const texto = textoDeAnticipoRegistrado({ estado: 'vigente', cuota: '100.00', montoTotal: '500.00' });
+    expect(texto).toContain('5 planillas');
+  });
+
+  it('el resumen sin cuota dice el plan: al menos cinco planillas o la primera con autorización', () => {
+    const base = {
+      persona: 'Ana',
+      monto: '500',
+      pago: { ...pagoVacio('efectivo_sin_banco'), pagador: 'Luis' },
+      medios: { cuentas: [], chequeras: [] },
+    };
+    expect(resumenDelPagoDeAnticipo({ ...base, autorizacionEscrita: false })).toContain('al menos cinco planillas');
+    expect(resumenDelPagoDeAnticipo({ ...base, autorizacionEscrita: true })).toContain('primera planilla');
   });
 
   it('el resumen del pago dice cuánto, a quién, de dónde y en cuántas planillas', () => {

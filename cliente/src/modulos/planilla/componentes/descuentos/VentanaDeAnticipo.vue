@@ -56,7 +56,7 @@ const planillas = computed(() => planillasDelAnticipo(edicion.value.monto, edici
           :ayuda="
             planillas
               ? `Se descuenta en ${planillas} ${planillas === 1 ? 'planilla' : 'planillas'}.`
-              : 'Si la deja vacía, se descuenta todo en la primera planilla.'
+              : 'Vacía: el monto se reparte en al menos cinco planillas (CT art. 99). Solo se descuenta en menos planillas, o todo en la primera, si el trabajador lo pidió por escrito (marque la autorización).'
           "
           :error="errores.cuota"
         />

@@ -5,6 +5,7 @@ import {
   datosDelPago,
   erroresDeAnticipo,
   erroresDelPago,
+  formaInicialDePago,
   pagoVacio,
   planillasDelAnticipo,
 } from './edicion-de-anticipo';
@@ -77,5 +78,18 @@ describe('planillasDelAnticipo', () => {
   it('sin monto o sin cuota no se sabe', () => {
     expect(planillasDelAnticipo('', '100')).toBeNull();
     expect(planillasDelAnticipo('500', '')).toBeNull();
+  });
+});
+
+describe('formaInicialDePago', () => {
+  it('abre en efectivo sin banco sin Bancos o sin cuentas ni chequeras que ver', () => {
+    expect(formaInicialDePago({ bancosActivo: false, cuentas: 2, chequeras: 1 })).toBe('efectivo_sin_banco');
+    expect(formaInicialDePago({ bancosActivo: true, cuentas: 0, chequeras: 0 })).toBe('efectivo_sin_banco');
+    expect(anticipoNuevo(null, 'efectivo_sin_banco').forma).toBe('efectivo_sin_banco');
+  });
+
+  it('con Bancos y medios para elegir abre en transferencia', () => {
+    expect(formaInicialDePago({ bancosActivo: true, cuentas: 1, chequeras: 0 })).toBe('transferencia');
+    expect(formaInicialDePago({ bancosActivo: true, cuentas: 0, chequeras: 1 })).toBe('transferencia');
   });
 });

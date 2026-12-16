@@ -17,7 +17,10 @@ export interface EdicionDeAnticipo extends EdicionDelPago {
   abierta: boolean;
   trabajadorId: string | null;
   monto: string;
-  /** Cuánto se descuenta en cada planilla; vacío, todo en la primera. */
+  /**
+   * Cuánto se descuenta en cada planilla. Vacía: el monto se reparte en al menos cinco planillas (CT art. 99); solo se
+   * descuenta en menos, o todo en la primera, si el trabajador lo pidió por escrito (`autorizacionEscrita`).
+   */
   cuota: string;
   autorizacionEscrita: boolean;
   /** Por qué lo registra y lo paga la misma persona (opcional). */
@@ -31,10 +34,23 @@ export interface EdicionDePagoDeAnticipo extends EdicionDelPago {
   id: string | null;
   trabajadorNombre: string;
   monto: string;
+  /** La cuota que ya fijó el servidor al registrarlo; vacía si no se conoce. */
+  cuota: string;
 }
 
-export const pagoVacio = (): EdicionDelPago => ({
-  forma: 'transferencia',
+/** Con qué medios tiene la empresa para elegir de dónde sale el dinero. */
+export interface MediosDisponibles {
+  bancosActivo: boolean;
+  cuentas: number;
+  chequeras: number;
+}
+
+/** Abre en efectivo sin banco si Bancos no está activo o no hay cuentas ni chequeras que el usuario vea; si no, en transferencia. */
+export const formaInicialDePago = (medios: MediosDisponibles): FormaDePagoDeAnticipo =>
+  medios.bancosActivo && (medios.cuentas > 0 || medios.chequeras > 0) ? 'transferencia' : 'efectivo_sin_banco';
+
+export const pagoVacio = (forma: FormaDePagoDeAnticipo = 'transferencia'): EdicionDelPago => ({
+  forma,
   fecha: '',
   cuentaBancariaId: null,
   chequeraId: null,
@@ -42,8 +58,11 @@ export const pagoVacio = (): EdicionDelPago => ({
   pagador: '',
 });
 
-export const anticipoNuevo = (trabajadorId: string | null = null): EdicionDeAnticipo => ({
-  ...pagoVacio(),
+export const anticipoNuevo = (
+  trabajadorId: string | null = null,
+  forma: FormaDePagoDeAnticipo = 'transferencia',
+): EdicionDeAnticipo => ({
+  ...pagoVacio(forma),
   abierta: true,
   trabajadorId,
   monto: '',
@@ -52,9 +71,13 @@ export const anticipoNuevo = (trabajadorId: string | null = null): EdicionDeAnti
   motivo: '',
 });
 
-export const pagoNuevo = (datos: { id: string; trabajadorNombre: string; monto: string }): EdicionDePagoDeAnticipo => ({
-  ...pagoVacio(),
+export const pagoNuevo = (
+  datos: { id: string; trabajadorNombre: string; monto: string; cuota?: string },
+  forma: FormaDePagoDeAnticipo = 'transferencia',
+): EdicionDePagoDeAnticipo => ({
+  ...pagoVacio(forma),
   abierta: true,
+  cuota: '',
   ...datos,
 });
 

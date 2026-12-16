@@ -52,6 +52,7 @@ describe('camposDeLaClase', () => {
     expect(camposDeLaClase('embargo_comun')).toMatchObject({ esEmbargo: true, esAlimentos: false });
     expect(camposDeLaClase('cuota_sindical').autorizacion).toBe('obligatoria');
     expect(camposDeLaClase('anticipo').autorizacion).toBe('opcional');
+    expect(camposDeLaClase('deuda_con_el_patrono').autorizacion).toBe('obligatoria');
     expect(camposDeLaClase('embargo_comun').autorizacion).toBe('no');
   });
 

@@ -7,6 +7,7 @@ import type {
   FormaDeDescuento,
   FormaDePagoDeAnticipo,
 } from '../../servicios/descuentos.tipos';
+import { planillasDelAnticipo } from './edicion-de-anticipo';
 
 type Tono = 'campo' | 'trigo' | 'tierra' | 'rojo';
 
@@ -126,7 +127,17 @@ export function resumenDelCierre(descuento: Descuento, accion: 'terminar' | 'anu
 }
 
 /** El resultado de registrar un anticipo, en una frase para el aviso de éxito. */
-export const textoDeAnticipoRegistrado = (estado: EstadoDeDescuento): string =>
-  estado === 'por_pagar'
-    ? 'Anticipo registrado: quedó por pagar. Otra persona con permiso debe pagarlo para que salga el dinero.'
-    : 'Anticipo registrado y pagado.';
+export function textoDeAnticipoRegistrado(descuento: {
+  estado: EstadoDeDescuento;
+  cuota: string | null;
+  montoTotal: string | null;
+}): string {
+  const base =
+    descuento.estado === 'por_pagar'
+      ? 'Anticipo registrado: quedó por pagar. Otra persona con permiso debe pagarlo para que salga el dinero.'
+      : 'Anticipo registrado y pagado.';
+  const planillas =
+    descuento.cuota && descuento.montoTotal ? planillasDelAnticipo(descuento.montoTotal, descuento.cuota) : null;
+  if (planillas === null) return base;
+  return `${base} Se descuenta en ${planillas} ${planillas === 1 ? 'planilla' : 'planillas'}, a ${formatearMonto(descuento.cuota!)} cada una.`;
+}

@@ -38,7 +38,13 @@ export interface CamposDeLaClase {
   tieneBeneficiario: boolean;
 }
 
-const VOLUNTARIOS: ClaseDeDescuento[] = ['prestamo_de_tercero', 'cuota_sindical', 'otro_voluntario'];
+/** `deuda_con_el_patrono` exige la constancia escrita mientras PL-8d (subtipo y constancia) no esté en main. */
+const VOLUNTARIOS: ClaseDeDescuento[] = [
+  'prestamo_de_tercero',
+  'cuota_sindical',
+  'otro_voluntario',
+  'deuda_con_el_patrono',
+];
 
 export function camposDeLaClase(clase: ClaseDeDescuento | null): CamposDeLaClase {
   const esAlimentos = clase === 'embargo_alimentos';
