@@ -5,7 +5,11 @@ import type { AnularPlanilla } from '../aplicacion/casos-uso/planillas/anular-pl
 import type { AprobarPlanilla } from '../aplicacion/casos-uso/planillas/aprobar-planilla.js';
 import type { CalcularPlanilla } from '../aplicacion/casos-uso/planillas/calcular-planilla.js';
 import type { CrearComplementaria } from '../aplicacion/casos-uso/planillas/crear-complementaria.js';
-import type { CambiosDesdeLaUltimaAprobada, ListarRecibos } from '../aplicacion/casos-uso/planillas/recibos-y-ficha.js';
+import type {
+  CambiosDesdeLaUltimaAprobada,
+  ListarComputosDeFiniquito,
+  ListarRecibos,
+} from '../aplicacion/casos-uso/planillas/recibos-y-ficha.js';
 import type { VolverABorrador } from '../aplicacion/casos-uso/planillas/volver-a-borrador.js';
 import type {
   AjusteDeLineaSolicitado,
@@ -25,6 +29,7 @@ export interface CasosDeUsoDeCalculo {
   complementaria: CrearComplementaria;
   ajustarLinea: AjustarLinea;
   recibos: ListarRecibos;
+  computos: ListarComputosDeFiniquito;
   cambios: CambiosDesdeLaUltimaAprobada;
 }
 
@@ -81,6 +86,12 @@ export class CalculoControlador {
 
   recibos = (solicitud: ConParams) =>
     this.casosDeUso.recibos.ejecutar(operadorDe(solicitud), {
+      planillaId: solicitud.params.planillaId,
+      vista: vistaDeMontosDe(solicitud),
+    });
+
+  computos = (solicitud: ConParams) =>
+    this.casosDeUso.computos.ejecutar(operadorDe(solicitud), {
       planillaId: solicitud.params.planillaId,
       vista: vistaDeMontosDe(solicitud),
     });

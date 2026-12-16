@@ -3,6 +3,12 @@ import type { RegistroModulos } from '../../modulos-sistema/registro-modulos.js'
 import type { ValoresDeInstalacion } from '../aplicacion/puertos/catalogo-de-variables.js';
 
 /**
+ * Claves que se borraron del sistema: si el archivo de una instalación todavía las trae, se ignoran en vez de impedir
+ * el arranque. Se agrega aquí la clave de cada configuración que se borre del todo.
+ */
+export const CLAVES_RETIRADAS: ReadonlySet<string> = new Set(['planilla.finiquito.vacaciones_con_minimo_de_dias']);
+
+/**
  * El archivo JSON de configuración de este servidor (`{ "clave": valor }`). Se
  * carga una vez al arrancar; sin archivo, el nivel de instalación queda vacío.
  */
@@ -22,8 +28,9 @@ export class ArchivoDeInstalacion implements ValoresDeInstalacion {
     if (typeof contenido !== 'object' || contenido === null || Array.isArray(contenido)) {
       throw new Error(`${ruta} debe contener un objeto JSON { "clave": valor }.`);
     }
-    for (const entrada of Object.entries(contenido)) validarEntrada(ruta, registro, entrada);
-    this.valores = Object.freeze({ ...(contenido as Record<string, unknown>) });
+    const vigentes = Object.entries(contenido).filter(([clave]) => !CLAVES_RETIRADAS.has(clave));
+    for (const entrada of vigentes) validarEntrada(ruta, registro, entrada);
+    this.valores = Object.freeze(Object.fromEntries(vigentes));
   }
 
   valor(clave: string): unknown {

@@ -8,6 +8,8 @@ const MENSAJES_DE_PROTECCION: Readonly<Record<string, string>> = {
   interviniente_no_puede_aprobar:
     'Quien aprueba la planilla no puede ser quien intervino en ella (novedades, cálculo, altas o cambios de salario o de cuenta).',
   condicion_con_recibos: 'La condición ya tiene recibos: cree otra desde una fecha nueva.',
+  relacion_con_finiquito:
+    'La relación laboral ya tiene un finiquito vigente: anule la planilla del finiquito antes de cambiar sus fechas, su causa o su antigüedad.',
   novedad_tomada: 'La novedad ya la usa una planilla aprobada o pagada y no se puede cambiar.',
   monto_de_pago_no_cuadra: 'El monto del pago no coincide con el neto de sus recibos.',
   recibo_no_pagable: 'El recibo no se puede pagar: su planilla no está aprobada o el recibo ya no vale.',

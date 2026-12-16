@@ -11,11 +11,14 @@ import type { FiestaParaAsuetos } from '../../dominio/asuetos-por-fiesta-local.j
 import type { ClaseDeTrabajo, DestinoDelCosto } from '../../dominio/datos-de-puesto.js';
 import type { ContextoEmpresa } from '../../../core/compartido/aplicacion/contexto-empresa.js';
 
-/** Qué planilla se lee: su grupo, su período y si es una complementaria (solo toma lo que falta). */
+/**
+ * Qué planilla se lee: su grupo, su período y si es una complementaria (solo toma lo que falta) o un finiquito (su rango
+ * son las fechas de fin de las relaciones que liquida).
+ */
 export interface PlanillaParaLeer {
   planillaId: string;
   grupoDePagoId: string;
-  tipo: 'ordinaria' | 'complementaria';
+  tipo: 'ordinaria' | 'complementaria' | 'finiquito';
   desde: string;
   hasta: string;
 }

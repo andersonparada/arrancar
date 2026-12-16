@@ -1,0 +1,132 @@
+import type { ContextoEmpresa } from '../../../core/compartido/aplicacion/contexto-empresa.js';
+import type {
+  ConfiguracionDeFiniquito,
+  GoceDeVacaciones,
+  PagoDePrestacion,
+  PrestacionDeFiniquito,
+  ReciboHistorico,
+  SaldoInicialDeFiniquito,
+} from '../../dominio/calculo/finiquito/tipos.js';
+import type { LineaDeProvision } from '../../dominio/calculo/finiquito/provisionado.js';
+import type { NovedadDeCalculo } from '../../dominio/calculo/entrada.js';
+import type {
+  ClaseDeTrabajo,
+  DestinoDelCosto,
+  TipoDeContrato,
+  TipoDePago,
+  UnidadDelSalario,
+} from '../../dominio/datos-de-puesto.js';
+import type { CausaDeFin, ModalidadDelPlazo } from '../../dominio/datos-de-relacion.js';
+import type { ActividadDeSalarioMinimo } from '../../dominio/salario-minimo.js';
+import type { PlanillaParaLeer } from './puertos-de-calculo.js';
+
+/** Lo de una condición de la relación que fija su salario, con la fecha desde la que rige. */
+export interface CondicionDeSalario {
+  vigenteDesde: string;
+  tipoDePago: TipoDePago;
+  unidadDelSalario: UnidadDelSalario | null;
+  /** Centavos; nulo en el destajo. */
+  salarioBase: number | null;
+}
+
+/** Una relación que terminó dentro del rango de la planilla de finiquito, con lo de su última condición. */
+export interface RelacionPorLiquidar {
+  trabajadorId: string;
+  relacionId: string;
+  /** La última condición: la que el recibo guarda como foto. */
+  condicionId: string;
+  grupoDePagoId: string;
+  localidadId: string;
+  departamentoId: string | null;
+  claseDeTrabajo: ClaseDeTrabajo;
+  destinoDelCosto: DestinoDelCosto;
+  datosIncompletos: boolean;
+  fechaDeInicio: string;
+  antiguedadDesde: string;
+  fechaDeFin: string;
+  causaDeFin: CausaDeFin;
+  tipoDeContrato: TipoDeContrato;
+  modalidadDelPlazo: ModalidadDelPlazo | null;
+  fechaDeFinEstimada: string | null;
+  /** Un contrato a plazo en una labor permanente o seguido de novedades pasado su plazo se tiene por indefinido (CT art. 26). */
+  posibleContratoIndefinido: boolean;
+  /** Otra relación de la misma persona terminó y nunca tuvo finiquito. */
+  relacionAnteriorSinFiniquito: boolean;
+  tipoDePago: TipoDePago;
+  unidadDelSalario: UnidadDelSalario | null;
+  /** Centavos; nulo en el destajo. */
+  salarioBase: number | null;
+  actividad: ActividadDeSalarioMinimo;
+  /** Todas las condiciones de la relación, de la más antigua a la más reciente: cada período se mide con la que le rigió. */
+  condiciones: CondicionDeSalario[];
+  /**
+   * Las condiciones de las relaciones anteriores de la misma cadena de antigüedad (§23.7.4), de la más antigua a la más
+   * reciente: miden los períodos cerrados que caen antes de esta relación (§26.2, decisión 3).
+   */
+  condicionesDeLaCadena: CondicionDeSalario[];
+  /** La última condición tiene asignado el concepto ISR (la retención de la persona se calcula fuera del finiquito). */
+  conceptoIsrEnLaCondicion: boolean;
+  /** La última condición paga Aguinaldo o Bono 14 como concepto fijo: no lleva período de prestación y el finiquito no lo cuenta. */
+  prestacionFijaEnLaCondicion: boolean;
+  afiliadoIgss: boolean;
+  /** La persona es madre (embarazo o lactancia): su terminación puede tener inamovilidad (CT art. 151 c, P-44). */
+  esMadre: boolean;
+}
+
+/** Quiénes terminaron dentro del rango y qué novedades de monto esperan al finiquito. */
+export interface LectorDeRelacionesPorLiquidar {
+  /** Las relaciones terminadas con fecha de fin en el rango, de ese grupo, sin finiquito vigente en otra planilla. */
+  leer(planilla: PlanillaParaLeer): Promise<RelacionPorLiquidar[]>;
+  /** Cuántas hay en total, sin limitar por alcance de localidad y grupo (§10.1). */
+  contarTodas(planilla: PlanillaParaLeer): Promise<number>;
+  /** Las novedades de monto vigentes que ninguna otra planilla tomó, hasta la fecha de fin de cada persona. */
+  novedadesDeMonto(planilla: PlanillaParaLeer, trabajadorIds: string[]): Promise<Map<string, NovedadDeFiniquito[]>>;
+}
+
+/** Una novedad de monto con quien la registró (S1). */
+export interface NovedadDeFiniquito extends NovedadDeCalculo {
+  registradaPor: string | null;
+}
+
+/** Lo que las otras planillas ya dicen de la persona: recibos, pagos de prestaciones, goces y lo provisionado. */
+export interface HistorialDeLaPersona {
+  recibos: ReciboHistorico[];
+  /** Con la fecha del recibo (`hasta`) para recortar por la cadena de antigüedad. */
+  pagos: (PagoDePrestacion & { hasta: string })[];
+  goces: GoceDeVacaciones[];
+  /** Las provisiones y lo que las cancela, de toda la persona; el armador las recorta a la cadena de antigüedad. */
+  provisiones: LineaDeProvision[];
+  /** Lo provisionado al corte del saldo inicial, por prestación (entra solo si el saldo entra a la cadena). */
+  provisionesDelSaldo?: Record<PrestacionDeFiniquito, number>;
+  /** Lo que la empresa declaró de la relación anterior al sistema (`planilla.saldos_iniciales`), sin limitar por alcance. */
+  saldoInicial?: SaldoInicialDeFiniquito;
+}
+
+/** Lo que impide liquidar a una persona hoy (§23.4.2). */
+export interface PendientesDeLaPersona {
+  /** Novedades vigentes (no de monto) hasta su fecha de fin que ninguna planilla aprobada tomó. */
+  novedades: number;
+  /** Recibos suyos en una planilla en borrador o calculada. */
+  recibosSinAprobar: number;
+  /** La ordinaria del grupo que contiene su fecha de fin no está aprobada (o no existe). */
+  ordinariaSinAprobar: boolean;
+}
+
+export interface LectorDeHistorialDeFiniquito {
+  historial(planillaId: string, trabajadorIds: string[]): Promise<Map<string, HistorialDeLaPersona>>;
+  pendientes(
+    planilla: PlanillaParaLeer,
+    personas: readonly { trabajadorId: string; fechaDeFin: string }[],
+  ): Promise<Map<string, PendientesDeLaPersona>>;
+}
+
+/** Las reglas de la empresa para liquidar (`planilla.finiquito.*` y `planilla.vacaciones.*`). */
+export interface PoliticaDeFiniquito extends Omit<ConfiguracionDeFiniquito, 'mesesDelPromedioDeVacaciones'> {
+  habilitado: boolean;
+  prestaciones: readonly PrestacionDeFiniquito[];
+  empresaAgricola: 'si' | 'no' | 'segun_condicion';
+}
+
+export interface PoliticasDeFiniquito {
+  leer(contexto: ContextoEmpresa): Promise<PoliticaDeFiniquito>;
+}

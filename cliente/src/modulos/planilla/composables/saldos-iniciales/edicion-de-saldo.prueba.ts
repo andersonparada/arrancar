@@ -13,7 +13,8 @@ describe('edición del saldo inicial', () => {
   it('solo se mandan los montos escritos, con punto decimal', () => {
     const edicion = edicionNueva('t1');
     edicion.montos.provisionBono14 = ' 250,5 ';
-    expect(datosParaCargar(edicion)).toEqual({ trabajadorId: 't1', provisionBono14: '250.5' });
+    expect(montosEscritos(edicion)).toEqual({ provisionBono14: '250.5' });
+    expect(datosParaCargar(edicion)).toMatchObject({ trabajadorId: 't1', provisionBono14: '250.5' });
   });
 
   it('todo vacío no manda montos', () => {
@@ -27,6 +28,7 @@ describe('edición del saldo inicial', () => {
 
   it('marca el monto que no es un número con dos decimales', () => {
     const edicion = edicionNueva('t1');
+    edicion.confirmaciones = { aguinaldo: true, bono14: true };
     edicion.montos.isrRetenidoEnElAnio = 'abc';
     edicion.montos.provisionAguinaldo = '10.123';
     edicion.montos.provisionBono14 = '10.12';

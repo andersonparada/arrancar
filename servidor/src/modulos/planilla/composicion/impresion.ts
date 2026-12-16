@@ -2,6 +2,8 @@ import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { dependenciasCompartidas } from '../../core/compartido/infraestructura/dependencias-compartidas.js';
 import { crearLibroDeExcel } from '../../core/intercambio/contexto.js';
 import type { DependenciasDeImpresion } from '../aplicacion/casos-uso/impresion/dependencias-de-impresion.js';
+import { GenerarCertificadoDeTrabajo } from '../aplicacion/casos-uso/impresion/generar-certificado-de-trabajo.js';
+import { GenerarConstanciasDeLiquidacion } from '../aplicacion/casos-uso/impresion/generar-constancias-de-liquidacion.js';
 import { GenerarRecibosEnPdf } from '../aplicacion/casos-uso/impresion/generar-recibos-en-pdf.js';
 import {
   ConsultarReporteDePlanilla,
@@ -14,6 +16,8 @@ import { ConsultasDePlanillasDrizzle } from '../infraestructura/persistencia/con
 import { ConsultasDeRecibosDrizzle } from '../infraestructura/persistencia/consultas-de-recibos.drizzle.js';
 import { ConsultasParaImprimirDrizzle } from '../infraestructura/persistencia/consultas-para-imprimir.drizzle.js';
 import { RepositorioGruposDePagoDrizzle } from '../infraestructura/persistencia/repositorio-grupos-de-pago.drizzle.js';
+import { GeneradorPdfkitDeCertificado } from '../infraestructura/pdf/generador-pdfkit-de-certificado.js';
+import { ConsultasDelCertificadoDrizzle } from '../infraestructura/persistencia/consultas-del-certificado.drizzle.js';
 import { GeneradorPdfkitDeRecibos } from '../infraestructura/pdf/generador-pdfkit-de-recibos.js';
 import { PoliticasDeImpresionEnConfiguracion } from '../infraestructura/politicas-de-impresion-en-configuracion.js';
 
@@ -27,6 +31,7 @@ function dependenciasDeImpresion(): DependenciasDeImpresion {
     empresa: new IdentidadDeLaEmpresaEnMediador(),
     generador: new GeneradorPdfkitDeRecibos(),
     excel: crearLibroDeExcel(),
+    computos: new ConsultasDeRecibosDrizzle(),
   };
 }
 
@@ -36,6 +41,13 @@ export function rutasDeLaImpresionDePlanillas(): FastifyPluginAsyncZod {
   return rutasDeImpresion(
     new ImpresionControlador({
       recibosEnPdf: new GenerarRecibosEnPdf(dependencias),
+      constancias: new GenerarConstanciasDeLiquidacion(dependencias),
+      certificado: new GenerarCertificadoDeTrabajo({
+        unidadDeTrabajo: dependencias.unidadDeTrabajo,
+        certificados: new ConsultasDelCertificadoDrizzle(),
+        empresa: dependencias.empresa,
+        generador: new GeneradorPdfkitDeCertificado(),
+      }),
       reporte: new ConsultarReporteDePlanilla(dependencias),
       exportar: new ExportarReporteDePlanilla(dependencias),
     }),

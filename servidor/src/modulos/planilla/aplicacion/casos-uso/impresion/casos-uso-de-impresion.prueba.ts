@@ -3,7 +3,11 @@ import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/erro
 import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
 import { UnidadDeTrabajoEnMemoria, operadorDePrueba } from '../../../../core/compartido/pruebas/dobles-compartidos.js';
 import { GrupoDePago } from '../../../dominio/grupo-de-pago.js';
-import { DemasiadosRecibosParaElPdf, PlanillaNoImprimible } from '../../../dominio/errores-de-impresion.js';
+import {
+  ConstanciaSoloDeFiniquito,
+  DemasiadosRecibosParaElPdf,
+  PlanillaNoImprimible,
+} from '../../../dominio/errores-de-impresion.js';
 import { PlanillaSinRecibos } from '../../../dominio/errores-de-planilla.js';
 import { MontosSinPermiso } from '../../../dominio/errores-de-puesto.js';
 import { GruposDePagoEnMemoria } from '../../../pruebas/dobles-de-grupos-de-pago.js';
@@ -14,8 +18,10 @@ import {
   RecibosParaImprimirEnMemoria,
   reciboDePrueba,
 } from '../../../pruebas/dobles-de-impresion.js';
+import type { ComputoDeFiniquitoDto } from '../../dto/computo-de-finiquito.dto.js';
 import type { PlanillaDto } from '../../dto/planilla.dto.js';
 import type { DependenciasDeImpresion } from './dependencias-de-impresion.js';
+import { GenerarConstanciasDeLiquidacion } from './generar-constancias-de-liquidacion.js';
 import { GenerarRecibosEnPdf } from './generar-recibos-en-pdf.js';
 import { ConsultarReporteDePlanilla, ExportarReporteDePlanilla } from './reporte-de-la-planilla.js';
 
@@ -24,6 +30,8 @@ const conMontos = { verMontos: true };
 const sinMontos = { verMontos: false };
 
 let estado: PlanillaDto['estado'];
+let tipo: PlanillaDto['tipo'];
+const computosDelFiniquito: ComputoDeFiniquitoDto[] = [];
 let recibos: RecibosParaImprimirEnMemoria;
 let generador: GeneradorDePdfEnMemoria;
 let politicas: PoliticaDeImpresionFija;
@@ -41,10 +49,12 @@ const planilla = (): PlanillaDto =>
     hasta: '2026-03-08',
     fechaDePago: '2026-03-08',
     estado,
+    tipo,
   }) as PlanillaDto;
 
 beforeEach(async () => {
   estado = 'aprobada';
+  tipo = 'ordinaria';
   recibos = new RecibosParaImprimirEnMemoria([reciboDePrueba()]);
   generador = new GeneradorDePdfEnMemoria();
   politicas = new PoliticaDeImpresionFija();
@@ -62,12 +72,19 @@ beforeEach(async () => {
   planillaId = Identificador.nuevo().valor;
   dependencias = {
     unidadDeTrabajo: new UnidadDeTrabajoEnMemoria(),
-    consultas: { obtener: async () => ({ ...planilla(), grupoDePagoId: grupo.id.valor }) } as never,
+    consultas: {
+      obtener: async () => ({ ...planilla(), grupoDePagoId: grupo.id.valor }),
+      listar: async () => [
+        { ...planilla(), tipo: 'ordinaria', estado: 'aprobada', numero: 3, desde: '2026-06-01', hasta: '2026-06-30' },
+        { ...planilla(), tipo: 'ordinaria', estado: 'borrador', numero: 4, desde: '2026-07-01', hasta: '2026-07-31' },
+      ],
+    } as never,
     grupos,
     impresion: recibos,
     politicas,
     empresa: { datos: async () => ({ nombre: 'Finca La Esperanza', nit: '1234567-8' }) },
     generador,
+    computos: { computosDeFiniquito: async () => computosDelFiniquito },
     excel: {
       escribirVarias: async (hojas) => {
         hojasEscritas = hojas;
@@ -75,6 +92,30 @@ beforeEach(async () => {
       },
     },
   };
+});
+
+describe('constancia de liquidación en PDF', () => {
+  it('solo existe para las planillas de finiquito', async () => {
+    await expect(
+      new GenerarConstanciasDeLiquidacion(dependencias).ejecutar(operador, { planillaId, vista: conMontos }),
+    ).rejects.toThrow(ConstanciaSoloDeFiniquito);
+  });
+
+  it('entrega el PDF de un finiquito con el detalle de sus prestaciones y exige ver montos', async () => {
+    tipo = 'finiquito';
+    const caso = new GenerarConstanciasDeLiquidacion(dependencias);
+    const archivo = await caso.ejecutar(operador, { planillaId, vista: conMontos });
+
+    expect(archivo.nombre).toBe('constancias-2026-7.pdf');
+    expect(generador.pedidos[0]).toMatchObject({
+      planilla: { tipo: 'finiquito' },
+      constancia: {
+        computos: [],
+        ordinarias: [{ numero: 3, anio: 2026, desde: '2026-06-01', hasta: '2026-06-30' }],
+      },
+    });
+    await expect(caso.ejecutar(operador, { planillaId, vista: sinMontos })).rejects.toThrow(MontosSinPermiso);
+  });
 });
 
 describe('recibos en PDF', () => {

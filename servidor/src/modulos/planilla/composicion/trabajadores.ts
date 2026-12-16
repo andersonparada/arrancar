@@ -20,6 +20,7 @@ import {
   ListarTrabajadores,
   ObtenerTrabajador,
 } from '../aplicacion/casos-uso/trabajadores/listar-y-obtener-trabajadores.js';
+import { TerminarRelacionesEnLote } from '../aplicacion/casos-uso/trabajadores/terminar-relaciones-en-lote.js';
 import { TerminarRelacion } from '../aplicacion/casos-uso/trabajadores/terminar-relacion.js';
 import { intercambioDeTrabajadores } from './trabajadores-excel.js';
 import { AvisosDeCondicion } from '../aplicacion/avisos-de-condicion.js';
@@ -99,6 +100,7 @@ const casosDeLaFicha = (dependencias: Dependencias) => ({
 
 const casosDeLaRelacion = (dependencias: Dependencias) => ({
   terminar: new TerminarRelacion(dependencias),
+  terminarEnLote: new TerminarRelacionesEnLote(dependencias),
   anularTerminacion: new AnularTerminacion(dependencias),
   reingresar: new IniciarRelacion(dependencias),
   crearCondicion: new CrearCondicion(dependencias),

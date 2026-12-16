@@ -23,6 +23,8 @@ export interface LineaCalculada {
   novedadId: string | null;
   /** Inicio de la semana de trabajo de una línea de séptimo o de asueto. */
   semanaDesde: string | null;
+  /** Primer día del período de aguinaldo o Bono 14 que paga la línea. */
+  periodoDePrestacion?: string | null;
   /** Lo que no cupo en el neto y queda pendiente (descuentos). */
   pendienteNoDescontado: number;
 }

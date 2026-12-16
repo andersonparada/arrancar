@@ -87,7 +87,7 @@ export async function relacionExistente(
  * permiso, y con sus avisos.
  */
 export async function fichaDe(
-  dependencias: Pick<DependenciasDeTrabajadores, 'consultas' | 'reloj' | 'cifras'>,
+  dependencias: Pick<DependenciasDeTrabajadores, 'consultas' | 'reloj' | 'cifras' | 'politica'>,
   operador: Operador,
   { trabajadorId, vista }: { trabajadorId: string; vista: VistaDelTrabajador },
 ): Promise<FichaDeTrabajador> {
@@ -102,10 +102,16 @@ export async function fichaDe(
     condiciones: condiciones.map((condicion) => proyectarMontosDeCondicion(condicion, vista)),
     avisos: [
       ...avisosDeTrabajador(trabajador, relaciones, hoy),
-      ...(await avisosDeContratoDeLaFicha({ relaciones, condiciones, hoy }, dependencias.cifras)),
+      ...(await avisosDeContratoDeLaFicha(
+        { relaciones, condiciones, hoy, diasParaPagarElFiniquito: await diasParaPagar(dependencias, operador) },
+        dependencias.cifras,
+      )),
     ],
   };
 }
+
+const diasParaPagar = (dependencias: Pick<DependenciasDeTrabajadores, 'politica'>, operador: Operador) =>
+  dependencias.politica.diasParaPagarElFiniquito(operador);
 
 /** La ficha como se guarda en la auditoría: con montos (se muestran solo a quien los puede ver) y la cuenta enmascarada. */
 export async function fichaParaAuditar(

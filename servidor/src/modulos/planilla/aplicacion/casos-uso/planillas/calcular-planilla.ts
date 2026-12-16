@@ -83,7 +83,7 @@ export class CalcularPlanilla {
     const { recibos, correlativos } = this.dependencias;
     const previos = await recibos.numerosDeLaPlanilla(planilla.planillaId);
     const resultado: ReciboParaGuardar[] = [];
-    for (const { persona, recibo } of calculados.recibos) {
+    for (const { persona, recibo, computos, periodo } of calculados.recibos) {
       const numeracion: NumeracionDePlanilla =
         previos.get(persona.trabajadorId) ?? (await correlativos.siguiente('planilla.recibos', planilla.hasta));
       const costo = costoDelRecibo(recibo, {
@@ -91,7 +91,7 @@ export class CalcularPlanilla {
         localidadId: persona.localidadId,
         departamentoId: persona.departamentoId,
       });
-      resultado.push({ persona, numeracion, recibo, costo });
+      resultado.push({ persona, numeracion, recibo, costo, computos, periodo });
     }
     return resultado;
   }
