@@ -57,7 +57,7 @@ export const sueldosNoDeducibles: DefinicionDeReporte = {
   sumar: ['devengado'],
   notas: [
     NOTA_DE_ALCANCE,
-    'Es el ajuste que el contador lleva a la conciliación del ISR (LAT art. 23 f). Cuenta los recibos donde la empresa no cotizó al IGSS.',
+    'Si la empresa tributa en el Régimen sobre las Utilidades, este monto se suma como gasto no deducible en la conciliación del ISR (LAT art. 23 f). En el Régimen Opcional Simplificado no aplica, pero muestra una contingencia ante el IGSS. No incluye los meses en que la planilla del IGSS se calculó pero no se presentó o no se pagó; revíselos con su contador contra las planillas presentadas.',
   ],
   leer: (fuentes, _operador, filtro) => fuentes.consultas.sueldosNoDeducibles(filtro),
 };

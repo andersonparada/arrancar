@@ -121,6 +121,15 @@ describe('reportes de planilla (§13)', () => {
     expect(sin.cuerpo.filas.map((f: { aviso: string }) => f.aviso)).toContain('empresa_no_inscrita');
   });
 
+  it('la nota de sueldos no deducibles no da por hecho el régimen del ISR', async () => {
+    const respuesta = await lector.get(`${RUTA}/sueldos-no-deducibles${PERIODO}`);
+    const notas = respuesta.cuerpo.notas.join(' ');
+
+    expect(notas).toContain('Si la empresa tributa en el Régimen sobre las Utilidades');
+    expect(notas).toContain('Régimen Opcional Simplificado no aplica');
+    expect(notas).toContain('se calculó pero no se presentó o no se pagó');
+  });
+
   it('el resumen del IGSS, los sueldos sin planilla del IGSS y los demás reportes responden con sus columnas', async () => {
     const reportes = [
       'resumen-del-igss',
