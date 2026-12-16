@@ -2723,12 +2723,12 @@ avisos y las marcas salen del servidor; el cliente solo ordena y da formato.
   `vistas-de-cabezas`, `vistas-de-conteo-y-carga`, `vistas-de-peso-y-reproduccion`, `vistas-de-operacion`,
   `vistas-de-leche-y-kardex`, `formato-y-opciones` y `reportes` (menú, rutas y el aviso del aborto).
 - **Pendiente.**
-  1. **Fincas y terceros para quien solo tiene `reportes.ver`.** `GET /ganaderia/catalogos` pide algún permiso de crear o ver otros
+  1. (Hecho 2026-12-15: ver «Hallazgos de la revisión de GAN-11c».) **Fincas y terceros para quien solo tiene `reportes.ver`.** `GET /ganaderia/catalogos` pide algún permiso de crear o ver otros
      recursos; con solo `reportes.ver` el servidor lo niega y los filtros de finca, proveedor o cliente y comprador no se ofrecen (el
      reporte sale de todas las fincas que el operador ve). Para ofrecerlos, el servidor debe aceptar `ganaderia.reportes.ver` en
      `PERMISOS_DE_UBICACIONES` y `PERMISOS_DE_LECHE`; el cliente ya pide el catálogo con los permisos de hoy (es un cambio de una línea
      en el servidor, no de pantallas).
-  2. **Balance de leche sin el nombre de la finca.** El servidor manda la finca solo por su id (también en su Excel); la pantalla la
+  2. (Hecho 2026-12-15.) **Balance de leche sin el nombre de la finca.** El servidor manda la finca solo por su id (también en su Excel); la pantalla la
      traduce con el catálogo y, sin catálogo, dice «Otra finca». Falta que el servidor mande `localidadNombre`.
   3. **Lista de aretes de las vacas vacías en alerta** (ya anotado; hoy solo se muestra el número por especie).
   4. **Reproductores ligados a Activos fijos** en las existencias (ya anotado en GAN-11: no hay vínculo en `animales`).
@@ -2736,3 +2736,38 @@ avisos y las marcas salen del servidor; el cliente solo ordena y da formato.
      desde la ficha lo acercaría.
   6. Pruebas de componentes y de navegador (solo hay pruebas de la lógica pura, como en los demás pasos de cliente).
   7. El kárdex del animal no muestra las fotos ni los archivos de los documentos de respaldo, solo cuántos hay.
+
+### Hallazgos de la revisión de GAN-11c
+
+#### Respuesta del representante del usuario (2026-12-15) — Hallazgos de la revisión de GAN-11c
+
+**Dictamen del experto-ganadero (resumen).**
+- **Hallazgo 1 (incorrecto como está):** «Vientres al cierre» rotula `vientres`, que son las hembras distintas que pasaron por el período, también las vendidas, las muertas y las trasladadas. Sale entre 15 % y 25 % más alta que la existencia real, y esa es la cifra que piden el banco y el dueño. Queda correcto solo con cambiar el rótulo, en la pantalla y en el Excel. El cálculo no cambia.
+- **Hallazgo 2 (correcto con ajustes):** los roles de consulta (dueño, contador, administrador) necesitan filtrar por finca, proveedor y comprador. El riesgo es bajo si `reportes.ver` solo da el id y el nombre, respetando el alcance por finca. Que una finca propia salga como «Otra finca» en el balance de leche es un error de práctica. Hay que arreglarlo antes de unir.
+- **Fuente:** buena práctica de registro reproductivo (la natalidad se calcula sobre los vientres promedio o expuestos). No hay norma del MAGA ni del VISAR.
+
+Con este dictamen queda cumplida la validación de especie que pedía el paso.
+
+**1. Rótulo de los vientres en Indicadores reproductivos.** Decidida.
+- `vientresPromedio` va primero, con el rótulo «Vientres promedio del período (base de la natalidad)».
+- `vientres` pasa a ser «Hembras de vientre que pasaron por el período».
+- Los rótulos son iguales en la pantalla, en lo impreso y en el Excel (`reportes-de-indicadores.columnas.ts`; hoy dice solo «Vientres»).
+- El cálculo no cambia (decisión 2 de GAN-11v). La prueba va en `vistas-de-peso-y-reproduccion.prueba.ts` y en las columnas del Excel.
+- Es fijo y no se puede configurar: es una definición técnica, no una preferencia. Cambiar un encabezado no toca datos ni reportes ya entregados.
+
+**2. Fincas y terceros para quien solo tiene `ganaderia.reportes.ver` (Pendientes 1 y 2 de «GAN-11c hecho»).** Decidida: se hace en este paso, antes de unir GAN-11 y GAN-11c.
+- `GET /ganaderia/catalogos` acepta `ganaderia.reportes.ver` en `PERMISOS_DE_UBICACIONES` y `PERMISOS_DE_LECHE`, y en la condición de terceros de `obtener-catalogos.ts`. La condición de terceros también acepta `compras.ver` y `ventas.ver`.
+- Con solo esos permisos de lectura, el catálogo da únicamente el id y el nombre de las fincas y de los terceros: sin NIT, teléfonos, precios ni saldos.
+- Respeta el alcance por finca (`soloFincasAsignadas`): quien tiene algunas fincas asignadas ve solo esas en el filtro.
+- El balance de leche manda `localidadNombre` desde el servidor, en la pantalla y en el Excel. Así no depende del catálogo y una finca propia nunca sale como «Otra finca».
+- Pruebas de API para un usuario con solo `reportes.ver`, con fincas asignadas y sin ellas, y para un usuario con `compras.ver` o `ventas.ver` en el filtro de tercero.
+- El especialista de seguridad confirma el permiso exacto y los campos en la revisión antes de unir.
+- Va por permisos, no por configuración: cada empresa lo maneja con sus roles.
+
+**3. Existencia de vientres al cierre en Indicadores.** Decidida: no se agrega.
+- El reporte lleva la nota «La existencia al cierre por categoría está en Existencias de ganado a una fecha».
+- Si un cliente la pide, se calcula de verdad con los animales al fin del período. Nunca se rotula así otra cifra.
+
+Quedan para después, sin cambios: los Pendientes 3 a 7 de «GAN-11c hecho».
+
+**Lo programado.** Cliente: `vista-de-indicadores.ts` (rótulos y nota), `vista-de-leche.ts` (usa `localidadNombre`; se quitó el contexto `nombreDeFinca` de las vistas). Servidor: `catalogos.rutas.ts` (`ganaderia.reportes.ver` en ubicaciones y leche; nueva condición `tercerosParaFiltrar` con `reportes.ver`, `compras.ver` y `ventas.ver`, que da solo id y nombre), `balance-de-leche.ts` (`localidadNombre` en el resumen y en el control contra tanque, leído de `localidades` en la misma transacción), columnas del Excel de indicadores y de leche (se agregó la columna «Finca»). Pruebas: las de vistas del cliente, `ganaderia-catalogos-de-leche`, `ganaderia-leche` e `ganaderia-reportes-indicadores-del-periodo`.

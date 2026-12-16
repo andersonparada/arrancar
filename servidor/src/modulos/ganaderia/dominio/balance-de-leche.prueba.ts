@@ -34,9 +34,22 @@ const balance = (datos: {
   ordenos?: OrdenoParaBalance[];
   entregas?: EntregaParaBalance[];
   controles?: ControlParaBalance[];
-}) => armarBalanceDeLeche({ ordenos: [], entregas: [], controles: [], periodo: 'quincena', ...datos });
+}) =>
+  armarBalanceDeLeche({ ordenos: [], entregas: [], controles: [], fincas: new Map(), periodo: 'quincena', ...datos });
 
 describe('el balance de leche', () => {
+  it('pone el nombre de la finca en el resumen y en el control contra el tanque', () => {
+    const fincas = new Map([['loc-1', 'La Esperanza']]);
+    const { resumen, controlContraTanque } = balance({
+      fincas,
+      ordenos: [ordeno({ localidadId: 'loc-1' })],
+      controles: [{ fecha: '2026-11-03', localidadId: 'loc-1', especie: 'bovino', litros: '10' }],
+    });
+
+    expect(resumen[0]?.localidadNombre).toBe('La Esperanza');
+    expect(controlContraTanque[0]?.localidadNombre).toBe('La Esperanza');
+  });
+
   it('suma por mes, finca y especie y da el porcentaje de merma', () => {
     const { resumen } = balance({
       ordenos: [ordeno(), ordeno({ fecha: '2026-11-20' }), ordeno({ especie: 'caprino' })],
@@ -84,6 +97,7 @@ describe('el balance de leche', () => {
     const { entregasPorComprador } = armarBalanceDeLeche({
       ordenos: [],
       controles: [],
+      fincas: new Map(),
       periodo: 'mes',
       entregas: [entrega(), entrega({ fecha: '2026-11-20' })],
     });
@@ -104,6 +118,7 @@ describe('el balance de leche', () => {
       {
         fecha: '2026-11-03',
         localidadId: 'finca',
+        localidadNombre: 'Otra finca',
         especie: 'bovino',
         litrosControlados: '55.50',
         litrosDelTanque: '200.00',

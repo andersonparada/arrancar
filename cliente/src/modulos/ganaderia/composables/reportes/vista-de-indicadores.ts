@@ -30,8 +30,8 @@ const indicador = (nombre: string, valor: number | null, hembras?: [number, numb
 function filasDeLaEspecie(e: IndicadoresDeUnaEspecie, topes: Topes): FilaDeVista[] {
   const alerta = e.vacasVaciasEnAlerta;
   return [
-    indicador('Vientres al cierre', e.vientres),
-    indicador('Vientres promedio del período', e.vientresPromedio),
+    indicador('Vientres promedio del período (base de la natalidad)', e.vientresPromedio),
+    indicador('Hembras de vientre que pasaron por el período', e.vientres),
     indicador('Partos con cría viva', e.partosConCriaViva),
     indicador('Abortos', e.abortos),
     indicador(`${e.rotuloDeNatalidad} (natalidad, %)`, e.natalidadPorcentaje),
@@ -70,6 +70,7 @@ function avisosDeIndicadores(datos: IndicadoresReproductivos): string[] {
   return [
     ...avisosDeAlcance(datos.soloFincasAsignadas),
     ...(datos.notaDeNatalidad ? [datos.notaDeNatalidad] : []),
+    'La existencia al cierre por categoría está en «Existencias de ganado a una fecha».',
     'Los promedios son de los eventos del período (partos, concepciones y diagnósticos de esas fechas).',
     `No entran al promedio los intervalos de más de ${enteroTexto(topes.diasMaximosDeIntervalo)} días ni los días abiertos de más de ${enteroTexto(topes.diasMaximosAbiertos)}; se cuentan aparte.`,
     ...avisoDeTrasladadas(datos.hembrasTrasladadas),

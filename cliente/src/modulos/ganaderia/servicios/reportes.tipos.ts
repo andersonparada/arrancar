@@ -144,6 +144,7 @@ export interface RetirosVigentes extends ConAlcance {
 export interface FilaDelBalance {
   mes: string;
   localidadId: string;
+  localidadNombre: string;
   especie: Especie;
   producida: string;
   entregada: string;
@@ -160,6 +161,7 @@ export interface BalanceDeLeche {
   controlContraTanque: Array<{
     fecha: string;
     localidadId: string;
+    localidadNombre: string;
     especie: Especie;
     litrosControlados: string;
     litrosDelTanque: string;

@@ -39,7 +39,9 @@ export const indicadores: ExcelDeReporte<IndicadoresReproductivosDto> = {
   nombre: 'Indicadores reproductivos',
   archivo: 'indicadores-reproductivos',
   columnas: [
-    ...[texto('especie', 'Especie'), entero('vientres', 'Vientres'), decimal('vientresPromedio', 'Vientres promedio')],
+    ...[texto('especie', 'Especie')],
+    ...[decimal('vientresPromedio', 'Vientres promedio del período (base de la natalidad)')],
+    ...[entero('vientres', 'Hembras de vientre que pasaron por el período')],
     ...[entero('partosConCriaViva', 'Partos con cría viva'), entero('abortos', 'Abortos')],
     ...[texto('rotuloDeNatalidad', 'Indicador'), decimal('natalidadPorcentaje', 'Natalidad (%)')],
     ...[decimal('intervaloEntrePartosDias', 'Intervalo entre partos (días)')],

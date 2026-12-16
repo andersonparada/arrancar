@@ -21,15 +21,14 @@ const COLUMNAS_DEL_CONTROL = [
 
 const numero = (texto: string): number => Number(texto);
 
-type NombreDeFinca = (id: string) => string;
 type Balance = BalanceDeLeche;
 
-const seccionDelResumen = (resumen: Balance['resumen'], finca: NombreDeFinca): SeccionDeVista => ({
+const seccionDelResumen = (resumen: Balance['resumen']): SeccionDeVista => ({
   titulo: 'Resumen por mes',
   columnas: COLUMNAS_DEL_RESUMEN,
   filas: resumen.map((r) =>
     fila({
-      ...{ mes: r.mes, finca: finca(r.localidadId), especie: nombreDeEspecie(r.especie) },
+      ...{ mes: r.mes, finca: r.localidadNombre, especie: nombreDeEspecie(r.especie) },
       ...{ producida: numero(r.producida), entregada: numero(r.entregada), terneros: numero(r.aTerneros) },
       ...{ consumo: numero(r.consumoInterno), descartada: numero(r.descartada), merma: numero(r.merma) },
       mermaPorcentaje: r.mermaPorcentaje,
@@ -44,12 +43,12 @@ const seccionDeEntregas = (entregas: Balance['entregasPorComprador']): SeccionDe
   filas: entregas.map((e) => fila({ periodo: e.periodo, comprador: e.comprador, litros: numero(e.litros) })),
 });
 
-const seccionDelControl = (control: Balance['controlContraTanque'], finca: NombreDeFinca): SeccionDeVista => ({
+const seccionDelControl = (control: Balance['controlContraTanque']): SeccionDeVista => ({
   titulo: 'Control por vaca contra el tanque',
   columnas: COLUMNAS_DEL_CONTROL,
   filas: control.map((c) =>
     fila({
-      ...{ fecha: c.fecha, finca: finca(c.localidadId), especie: nombreDeEspecie(c.especie) },
+      ...{ fecha: c.fecha, finca: c.localidadNombre, especie: nombreDeEspecie(c.especie) },
       ...{ controlados: numero(c.litrosControlados), tanque: numero(c.litrosDelTanque) },
       diferencia: numero(c.diferencia),
     }),
@@ -58,16 +57,16 @@ const seccionDelControl = (control: Balance['controlContraTanque'], finca: Nombr
 
 /**
  * «Balance de leche» (§13): producida, entregada por comprador y período, terneros, consumo, descarte y merma, y el
- * control por vaca contra el tanque. El servidor da la finca por su id: `nombreDeFinca` la traduce.
+ * control por vaca contra el tanque. El servidor da el nombre de la finca.
  */
-export function vistaDelBalanceDeLeche(datos: BalanceDeLeche, nombreDeFinca: NombreDeFinca): VistaDeReporte {
+export function vistaDelBalanceDeLeche(datos: BalanceDeLeche): VistaDeReporte {
   return {
     avisos: [],
     cifras: [],
     secciones: conFilas([
-      seccionDelResumen(datos.resumen, nombreDeFinca),
+      seccionDelResumen(datos.resumen),
       seccionDeEntregas(datos.entregasPorComprador),
-      seccionDelControl(datos.controlContraTanque, nombreDeFinca),
+      seccionDelControl(datos.controlContraTanque),
     ]),
   };
 }

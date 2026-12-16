@@ -10,6 +10,7 @@ describe('balance de leche', () => {
       {
         mes: '2026-11',
         localidadId: 'f1',
+        localidadNombre: 'La Esperanza',
         especie: 'bovino',
         producida: '1200.00',
         entregada: '1000.00',
@@ -27,6 +28,7 @@ describe('balance de leche', () => {
       {
         fecha: '2026-11-03',
         localidadId: 'f1',
+        localidadNombre: 'La Esperanza',
         especie: 'bovino',
         litrosControlados: '48.50',
         litrosDelTanque: '50.00',
@@ -35,8 +37,8 @@ describe('balance de leche', () => {
     ],
   };
 
-  it('traduce la finca por su id y reparte en tres secciones', () => {
-    const vista = vistaDelBalanceDeLeche(balance, (id) => (id === 'f1' ? 'La Esperanza' : 'Otra finca'));
+  it('muestra el nombre de la finca que manda el servidor y reparte en tres secciones', () => {
+    const vista = vistaDelBalanceDeLeche(balance);
     expect(vista.secciones.map((s) => s.titulo)).toEqual([
       'Resumen por mes',
       'Entregas por comprador',
@@ -51,7 +53,7 @@ describe('balance de leche', () => {
   });
 
   it('sin ordeños dice que no hay y no muestra las demás tablas vacías', () => {
-    const vista = vistaDelBalanceDeLeche({ resumen: [], entregasPorComprador: [], controlContraTanque: [] }, () => '');
+    const vista = vistaDelBalanceDeLeche({ resumen: [], entregasPorComprador: [], controlContraTanque: [] });
     expect(vista.secciones).toHaveLength(1);
     expect(vista.secciones[0]!.vacio).toMatch(/No hay ordeños/);
   });

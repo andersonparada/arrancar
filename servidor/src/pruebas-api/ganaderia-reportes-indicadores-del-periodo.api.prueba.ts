@@ -106,6 +106,15 @@ describe('el Excel de indicadores dice lo que quitó del promedio y con qué top
     expect(notas).toContain('Solo las fincas asignadas');
   });
 
+  it('rotula los vientres como el promedio del período y las hembras que pasaron por él, no como existencia al cierre', async () => {
+    const respuesta = await encargadoDeA.get(`${RUTA}/indicadores-reproductivos/exportar?${PERIODO}`);
+    const { encabezados } = await filasDelExcel(respuesta.cuerpo);
+
+    expect(encabezados).toContain('Vientres promedio del período (base de la natalidad)');
+    expect(encabezados).toContain('Hembras de vientre que pasaron por el período');
+    expect(encabezados.some((e) => /cierre/i.test(e))).toBe(false);
+  });
+
   it('usa el tope configurado de la empresa y cuenta lo que lo pasa', async () => {
     await entorno.soporte.put('/api/sesion/empresa-activa', { empresaId: cuenta.empresaId });
     expect((await fijarTope('dias_maximos_de_intervalo', 400)).estado).toBe(204);

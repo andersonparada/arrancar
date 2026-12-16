@@ -83,7 +83,7 @@ export function usarReporteDeGanaderia(ruta: Ref<string>) {
   const base = usarFiltrosDelReporte(ruta);
   const { definicion, filtros } = base;
   const referencias = usarReferenciasDeReportes(definicion);
-  const peticion = usarPeticionDeReporte(definicion, { nombreDeFinca: referencias.nombreDeFinca });
+  const peticion = usarPeticionDeReporte(definicion);
   const generar = usarCicloDelReporte(ruta, { base, referencias, peticion });
   return {
     ...{ definicion, filtros, referencias, estado: peticion.estado, errores: base.erroresVisibles },

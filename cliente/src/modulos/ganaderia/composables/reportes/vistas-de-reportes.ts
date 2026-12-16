@@ -12,12 +12,7 @@ import type { VistaDeReporte } from './vista-de-reporte';
 import { vistaDeBajas, vistaDeRetiros } from './vista-de-bajas';
 import { vistaDeComprasYVentas, vistaDeGuias } from './vista-de-salidas';
 
-/** Lo que algunos reportes necesitan de fuera: el servidor da la finca del balance de leche solo por su id. */
-export interface ContextoDeVista {
-  nombreDeFinca: (id: string) => string;
-}
-
-type Constructor<K extends ClaveDeReporte> = (datos: ReportesPorClave[K], contexto: ContextoDeVista) => VistaDeReporte;
+type Constructor<K extends ClaveDeReporte> = (datos: ReportesPorClave[K]) => VistaDeReporte;
 
 const VISTAS: { [K in ClaveDeReporte]: Constructor<K> } = {
   movimientoDelHato: vistaDeMovimiento,
@@ -32,12 +27,12 @@ const VISTAS: { [K in ClaveDeReporte]: Constructor<K> } = {
   comprasYVentas: vistaDeComprasYVentas,
   bajas: vistaDeBajas,
   retiros: vistaDeRetiros,
-  balanceDeLeche: (datos, contexto) => vistaDelBalanceDeLeche(datos, contexto.nombreDeFinca),
+  balanceDeLeche: vistaDelBalanceDeLeche,
 };
 
 type Respuesta = ReportesPorClave[ClaveDeReporte];
 
 /** El reporte que trajo el servidor, traducido a lo que se pinta (secciones de tabla, cifras y avisos). */
-export function vistaDe(clave: ClaveDeReporte, datos: Respuesta, contexto: ContextoDeVista): VistaDeReporte {
-  return (VISTAS[clave] as (datos: Respuesta, contexto: ContextoDeVista) => VistaDeReporte)(datos, contexto);
+export function vistaDe(clave: ClaveDeReporte, datos: Respuesta): VistaDeReporte {
+  return (VISTAS[clave] as (datos: Respuesta) => VistaDeReporte)(datos);
 }

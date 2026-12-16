@@ -175,6 +175,20 @@ const indicadores = (cambios: Partial<IndicadoresReproductivos> = {}): Indicador
 });
 
 describe('indicadores reproductivos', () => {
+  it('rotula los vientres por lo que son: el promedio primero y las hembras que pasaron por el período', () => {
+    const filas = vistaDeIndicadores(indicadores()).secciones[0]!.filas;
+    expect(filas[0]!.celdas).toMatchObject({
+      indicador: 'Vientres promedio del período (base de la natalidad)',
+      valor: 38.5,
+    });
+    expect(filas[1]!.celdas).toMatchObject({ indicador: 'Hembras de vientre que pasaron por el período', valor: 40 });
+    expect(filas.map((f) => f.celdas.indicador).join(' ')).not.toMatch(/al cierre/);
+  });
+
+  it('manda a Existencias para la existencia al cierre', () => {
+    expect(vistaDeIndicadores(indicadores()).avisos.join(' ')).toMatch(/Existencias de ganado a una fecha/);
+  });
+
   it('pone las hembras y los atípicos al lado de cada promedio', () => {
     const filas = vistaDeIndicadores(indicadores()).secciones[0]!.filas;
     const intervalo = filas.find((f) => f.celdas.indicador === 'Intervalo entre partos (días)')!;

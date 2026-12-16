@@ -128,7 +128,8 @@ const leche: ExcelDeReporte<BalanceDeLeche> = {
   nombre: 'Balance de leche',
   archivo: 'balance-de-leche',
   columnas: [
-    ...[texto('mes', 'Mes'), texto('especie', 'Especie'), decimal('producida', 'Producida (L)')],
+    ...[texto('mes', 'Mes'), texto('localidadNombre', 'Finca'), texto('especie', 'Especie')],
+    ...[decimal('producida', 'Producida (L)')],
     ...[decimal('entregada', 'Entregada (L)'), decimal('aTerneros', 'A terneros (L)')],
     ...[decimal('consumoInterno', 'Consumo interno (L)'), decimal('descartada', 'Descartada (L)')],
     ...[decimal('merma', 'Merma (L)'), decimal('mermaPorcentaje', 'Merma (%)')],
