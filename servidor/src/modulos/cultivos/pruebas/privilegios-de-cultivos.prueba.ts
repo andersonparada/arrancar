@@ -59,6 +59,8 @@ describe('tablas que no se borran y solo cambian en lo permitido', () => {
   it.each([
     'labores',
     'aplicaciones',
+    'cosechas',
+    'perdidas',
     'asignaciones',
     'repartos',
     'divisiones_de_ciclo',
@@ -144,6 +146,7 @@ const TABLAS_LIBRES = [
   'tipos_de_labor',
   'jornaleros',
   'renglones_de_presupuesto',
+  'producciones_esperadas',
   'parcelas_de_ciclos',
   'parcelas_de_plantaciones',
 ];
@@ -163,6 +166,10 @@ const TABLAS_RESTRINGIDAS = [
   'cargos_por_depreciacion',
   'renglones_de_aplicacion',
   'recalculos_de_insumos',
+  'cosechas',
+  'renglones_de_cosecha',
+  'perdidas',
+  'perdidas_de_parcelas',
   'ciclos',
   'plantaciones',
 ];

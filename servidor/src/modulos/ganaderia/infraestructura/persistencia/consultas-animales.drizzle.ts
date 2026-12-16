@@ -71,6 +71,14 @@ function busquedaDeTexto(texto: string | undefined): SQL | undefined {
   return or(ilike(animales.arete, patron), ilike(animales.diio, patron), ilike(animales.nombre, patron));
 }
 
+/** Con texto, el animal cuyo arete o DIIO es exactamente lo escrito va primero: no queda fuera de una página corta. */
+function ordenDe(texto: string | undefined): SQL[] {
+  const base = [sql`${animales.arete} asc nulls last`, asc(animales.nombre), asc(animales.id)];
+  if (!texto) return base;
+  const exacto = sql`coalesce(lower(${animales.arete}) = lower(${texto}) or lower(${animales.diio}) = lower(${texto}), false) desc`;
+  return [exacto, ...base];
+}
+
 function condicionesDe(filtro: FiltroDeAnimales): (SQL | undefined)[] {
   const { texto, localidadId, parcelaId, loteId, especie, categoria, propiedad, estado } = filtro;
   return [
@@ -89,7 +97,7 @@ export class ConsultasAnimalesDrizzle implements ConsultasAnimales {
   async listar(filtro: FiltroDeAnimales): Promise<AnimalDto[]> {
     const consulta = this.consulta()
       .where(and(...condicionesDe(filtro)))
-      .orderBy(sql`${animales.arete} asc nulls last`, asc(animales.nombre), asc(animales.id))
+      .orderBy(...ordenDe(filtro.texto))
       .$dynamic();
     if (filtro.limite === undefined) return consulta;
     return consulta.limit(filtro.limite).offset(filtro.desplazamiento ?? 0);

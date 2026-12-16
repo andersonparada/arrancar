@@ -6,6 +6,7 @@ import { proyectarMontosDePlanilla, type PlanillaDto, type VistaDeMontos } from 
 import type { SolicitudDeAprobacionDto } from '../../dto/recibo.dto.js';
 import {
   exigirAlcanceCompleto,
+  exigirMesDeIgssAbierto,
   exigirMontos,
   exigirPeriodoAbierto,
   type DependenciasDeCalculo,
@@ -24,7 +25,7 @@ export class AprobarPlanilla {
    * días permitidos sin DPI, pide un motivo escrito si la empresa lo exige; y la fecha de devengo debe caer en un período
    * contable abierto. Queda en la auditoría como `autorizar` con los totales y los motivos, y publica
    * `planilla.planilla_aprobada` dentro de la misma transacción.
-   * @throws MontosSinPermiso, PlanillaNoCalculada, OriginalDeLaComplementariaNoVigente, PlanillaFueraDeAlcance, PeriodoContableCerrado,
+   * @throws MontosSinPermiso, PlanillaNoCalculada, OriginalDeLaComplementariaNoVigente, PlanillaFueraDeAlcance, MesDeIgssPresentado, PeriodoContableCerrado,
    *   IntervinienteNoPuedeAprobar, MotivoBajoMinimoRequerido o MotivoSinDocumentoRequerido.
    */
   ejecutar(
@@ -57,6 +58,7 @@ export class AprobarPlanilla {
   private async exigirAprobable(planilla: Planilla): Promise<void> {
     planilla.exigirCalculada();
     await exigirOriginalVigente(this.dependencias.planillas, planilla.instantanea());
+    await exigirMesDeIgssAbierto(this.dependencias.aprobacion, planilla.instantanea().mesDeSeguridadSocial);
     await exigirAlcanceCompleto(this.dependencias.aprobacion, planilla.id.valor);
     await exigirDescuentosAlDia(this.dependencias, planilla.id.valor);
   }

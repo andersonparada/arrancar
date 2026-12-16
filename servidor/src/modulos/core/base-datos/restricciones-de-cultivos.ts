@@ -65,6 +65,7 @@ export const RESTRICCIONES_DE_CULTIVOS: Readonly<Record<string, RestriccionDePri
   'cultivos.parcelas_de_plantaciones': null,
   'cultivos.parcelas_de_ciclos': null,
   'cultivos.renglones_de_presupuesto': null,
+  'cultivos.producciones_esperadas': null,
   // El auxiliar y el detalle de las labores solo se agregan: anular agrega la fila contraria (§5.16, §5.18).
   'cultivos.costos_del_ciclo': { sin: ['update', 'delete'] },
   'cultivos.trabajadores_de_labor': { sin: ['update', 'delete'] },
@@ -83,6 +84,11 @@ export const RESTRICCIONES_DE_CULTIVOS: Readonly<Record<string, RestriccionDePri
   // Las divisiones se anulan, y sus renglones solo se agregan.
   'cultivos.divisiones_de_ciclo': { sin: ['delete'], actualizarSolo: COLUMNAS_DE_ANULACION },
   'cultivos.renglones_de_division': { sin: ['update', 'delete'] },
+  // Las cosechas y las pérdidas se anulan, y sus renglones y parcelas solo se agregan.
+  'cultivos.cosechas': { sin: ['delete'], actualizarSolo: COLUMNAS_DE_ANULACION },
+  'cultivos.renglones_de_cosecha': { sin: ['update', 'delete'] },
+  'cultivos.perdidas': { sin: ['delete'], actualizarSolo: COLUMNAS_DE_ANULACION },
+  'cultivos.perdidas_de_parcelas': { sin: ['update', 'delete'] },
   // Los ajustes de una división (el costo que llega tarde) solo los escribe la función `security definer` del reparto.
   'cultivos.ajustes_de_division': { sin: ['insert', 'update', 'delete'] },
   'cultivos.renglones_de_ajuste_de_division': { sin: ['insert', 'update', 'delete'] },

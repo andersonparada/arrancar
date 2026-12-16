@@ -1,4 +1,4 @@
-import { and, eq, sql } from 'drizzle-orm';
+import { and, eq } from 'drizzle-orm';
 import type { Operador } from '../../core/compartido/aplicacion/operador.js';
 import type { Reloj } from '../../core/compartido/aplicacion/reloj.js';
 import { transaccionEnCurso } from '../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
@@ -6,10 +6,13 @@ import '../../core/contratos/parcelas.contratos.js';
 import type { ContratoDeRenta } from '../../core/contratos/parcelas.contratos.js';
 import { mediador } from '../../core/mediador/contexto.js';
 import type { ConsultasCiclos } from '../aplicacion/puertos/repositorio-ciclos.js';
-import type { AvisosDeRentaDelCiclo, ContratosDeRenta } from '../aplicacion/puertos/renta-en-especie.js';
+import type {
+  AvisosDeRentaDelCiclo,
+  ContratosDeRenta,
+  CosechadoParaRenta,
+} from '../aplicacion/puertos/renta-en-especie.js';
 import { avisosDeRentaEnEspecie, type AvisoDeRentaEnEspecie } from '../dominio/aviso-de-renta-en-especie.js';
 import { asignaciones } from './persistencia/asignaciones.tablas.js';
-import { costosDelCiclo } from './persistencia/costos-del-ciclo.tablas.js';
 
 /** Le pregunta a Parcelas por el mediador por los contratos; corre en la transacción de quien pregunta. */
 export class ContratosDeRentaEnMediador implements ContratosDeRenta {
@@ -30,7 +33,14 @@ export class ContratosDeRentaEnMediador implements ContratosDeRenta {
  * parcelas, vigente hoy, que todavía no tiene renta devengada vigente en el ciclo.
  */
 export class AvisosDeRentaDelCicloEnMediador implements AvisosDeRentaDelCiclo {
-  constructor(private readonly dependencias: { ciclos: ConsultasCiclos; contratos: ContratosDeRenta; reloj: Reloj }) {}
+  constructor(
+    private readonly dependencias: {
+      ciclos: ConsultasCiclos;
+      contratos: ContratosDeRenta;
+      cosechado: CosechadoParaRenta;
+      reloj: Reloj;
+    },
+  ) {}
 
   async deCiclo(operador: Operador, cicloId: string): Promise<AvisoDeRentaEnEspecie[]> {
     const { ciclos, contratos, reloj } = this.dependencias;
@@ -45,19 +55,11 @@ export class AvisosDeRentaDelCicloEnMediador implements AvisosDeRentaDelCiclo {
     return avisosDeRentaEnEspecie(await this.queCorresponden(enEspecie, cicloId), conRenta);
   }
 
-  /** La renta en porcentaje solo se debe cuando hay cosecha registrada: antes no hay de qué sacar el porcentaje. */
+  /** La renta en porcentaje solo se debe cuando hay cosecha vigente registrada (aunque su costo sea cero): antes no hay de qué sacar el porcentaje. */
   private async queCorresponden(contratos: ContratoDeRenta[], cicloId: string): Promise<ContratoDeRenta[]> {
     const esPorcentaje = (contrato: ContratoDeRenta) => contrato.formaDeRenta === 'especie_porcentaje';
-    if (!contratos.some(esPorcentaje) || (await this.hayCosecha(cicloId))) return contratos;
+    if (!contratos.some(esPorcentaje) || (await this.dependencias.cosechado.hayCosechas(cicloId))) return contratos;
     return contratos.filter((contrato) => !esPorcentaje(contrato));
-  }
-
-  private async hayCosecha(cicloId: string): Promise<boolean> {
-    const [fila] = await transaccionEnCurso()
-      .select({ saldo: sql<number>`coalesce(sum(case when ${costosDelCiclo.esReversa} then -1 else 1 end), 0)::int` })
-      .from(costosDelCiclo)
-      .where(and(eq(costosDelCiclo.cicloId, cicloId), eq(costosDelCiclo.origen, 'cosecha')));
-    return (fila?.saldo ?? 0) > 0;
   }
 
   private async contratosConRenta(cicloId: string): Promise<Set<string>> {

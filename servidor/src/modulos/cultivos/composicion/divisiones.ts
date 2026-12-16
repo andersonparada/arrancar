@@ -13,6 +13,8 @@ import { ConsultasDeDivisionesDrizzle } from '../infraestructura/persistencia/co
 import { CostosParaDividirDrizzle } from '../infraestructura/persistencia/costos-para-dividir.drizzle.js';
 import { RepositorioCiclosDrizzle } from '../infraestructura/persistencia/repositorio-ciclos.drizzle.js';
 import { RepositorioDePresupuestoDrizzle } from '../infraestructura/persistencia/repositorio-de-presupuesto.drizzle.js';
+import { ConsultasDeProduccionesEsperadasDrizzle } from '../infraestructura/persistencia/consultas-de-producciones-esperadas.drizzle.js';
+import { RepositorioDeProduccionesEsperadasDrizzle } from '../infraestructura/persistencia/repositorio-de-producciones-esperadas.drizzle.js';
 import { RepositorioDeDivisionesDrizzle } from '../infraestructura/persistencia/repositorio-de-divisiones.drizzle.js';
 import { piezasDeSiembras } from './siembras.js';
 
@@ -33,6 +35,10 @@ function dependenciasDeDivisiones(): DependenciasDeDivisiones {
     consultas: new ConsultasDeDivisionesDrizzle(),
     costos: new CostosParaDividirDrizzle(),
     presupuesto: new RepositorioDePresupuestoDrizzle(),
+    produccionesEsperadas: {
+      repositorio: new RepositorioDeProduccionesEsperadasDrizzle(),
+      consultas: new ConsultasDeProduccionesEsperadasDrizzle(),
+    },
     fechaDeInicio: new FechaDeInicioEnMediador(),
     configuracion: new ConfiguracionDeDivisionesEnConfiguracion(),
   };

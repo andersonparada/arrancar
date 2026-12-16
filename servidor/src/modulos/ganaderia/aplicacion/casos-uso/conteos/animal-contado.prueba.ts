@@ -41,3 +41,39 @@ describe('anotar y quitar un animal visto', () => {
     await expect(e.quitarAnimal.ejecutar(operador, { conteoId, animalId: a1 })).rejects.toThrow(ConteoCerrado);
   });
 });
+
+describe('leer los animales vistos', () => {
+  const potrero = 'potrero-1';
+  const delHato = (animalId: string, arete: string) => ({
+    animalId,
+    arete,
+    diio: null,
+    nombre: null,
+    especie: 'bovino' as const,
+    categoria: 'vaca',
+    propiedad: 'propio' as const,
+    parcelaId: potrero,
+  });
+
+  it('devuelve solo los vistos, con su categoría y potrero, y los cortes del hato sin cantidades', async () => {
+    const a1 = await e.darDeAlta('A-1');
+    const a2 = await e.darDeAlta('A-2');
+    e.hato.animales = [delHato(a1, 'A-1'), delHato(a2, 'A-2')];
+    e.hato.filas = [
+      { especie: 'bovino', categoria: 'vaca', propiedad: 'propio', parcelaId: potrero, loteId: null, cabezas: 2 },
+      { especie: 'bovino', categoria: 'vaca', propiedad: 'propio', parcelaId: null, loteId: null, cabezas: 5 },
+    ];
+    await e.anotarAnimal.ejecutar(operador, { conteoId, animalId: a1 });
+
+    const lectura = await e.animalesVistos.ejecutar(operador, conteoId);
+
+    expect(lectura.vistos).toEqual([delHato(a1, 'A-1')]);
+    expect(lectura.cortesDelSistema).toHaveLength(2);
+    expect(lectura.cortesDelSistema[0]).not.toHaveProperty('cabezas');
+  });
+
+  it('sin vistos devuelve la lista vacía y rechaza un conteo que no se ve', async () => {
+    expect((await e.animalesVistos.ejecutar(operador, conteoId)).vistos).toEqual([]);
+    await expect(e.animalesVistos.ejecutar(operador, crypto.randomUUID())).rejects.toThrow(RecursoNoEncontrado);
+  });
+});

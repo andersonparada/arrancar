@@ -8,6 +8,10 @@ import type {
   CostosParaDividir,
   RepositorioDeDivisiones,
 } from '../../puertos/divisiones.js';
+import type {
+  ConsultasDeProduccionesEsperadas,
+  RepositorioDeProduccionesEsperadas,
+} from '../../puertos/producciones-esperadas.js';
 import type { RepositorioDePresupuesto } from '../../puertos/presupuesto.js';
 import type { AuxiliarDeCostos, FechaDeInicioDeLaEmpresa } from '../../puertos/labores.js';
 import type { ConsultasCiclos, RepositorioCiclos } from '../../puertos/repositorio-ciclos.js';
@@ -29,6 +33,11 @@ export interface DependenciasDeDivisiones {
   consultas: ConsultasDeDivisiones;
   costos: CostosParaDividir;
   presupuesto: RepositorioDePresupuesto;
+  /** La producción esperada por coproducto se reparte entre el origen y el ciclo nuevo. */
+  produccionesEsperadas: {
+    repositorio: RepositorioDeProduccionesEsperadas;
+    consultas: ConsultasDeProduccionesEsperadas;
+  };
   fechaDeInicio: FechaDeInicioDeLaEmpresa;
   configuracion: ConfiguracionDeDivisiones;
 }

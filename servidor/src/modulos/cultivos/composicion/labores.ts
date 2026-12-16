@@ -10,6 +10,7 @@ import { RegistrarLabor } from '../aplicacion/casos-uso/labores/registrar-labor.
 import { LaboresControlador } from '../http/labores.controlador.js';
 import { rutasLabores } from '../http/labores.rutas.js';
 import { ConfiguracionDeJornalesEnConfiguracion } from '../infraestructura/configuracion-de-jornales-en-configuracion.js';
+import { CosechadoParaRentaDrizzle } from '../infraestructura/persistencia/cosechado-para-renta.drizzle.js';
 import {
   AvisosDeRentaDelCicloEnMediador,
   ContratosDeRentaEnMediador,
@@ -44,6 +45,7 @@ function avisosDeRenta({ reloj }: DependenciasDeLabores) {
   return new AvisosDeRentaDelCicloEnMediador({
     ciclos: new ConsultasCiclosDrizzle(),
     contratos: new ContratosDeRentaEnMediador(),
+    cosechado: new CosechadoParaRentaDrizzle(),
     reloj,
   });
 }

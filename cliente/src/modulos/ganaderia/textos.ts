@@ -105,5 +105,15 @@ export const VENTANAS_GANADERIA = {
     nueva: 'Dar de baja un animal',
     ficha: 'Baja de animal',
   },
+  conteos: {
+    titulo: 'Conteo',
+    descripcion:
+      'Cuente las cabezas de una finca en una fecha y compárelas con lo que el sistema tenía ese día; lo que falta se da de baja desde aquí.',
+    ficha: 'Conteo del hato',
+  },
+  mangaDeConteo: {
+    titulo: 'Manga de conteo',
+    descripcion: 'Escriba el arete de cada animal y pulse Intro: así también sabremos cuáles faltaron.',
+  },
   // generador: ventanas
 } as const;

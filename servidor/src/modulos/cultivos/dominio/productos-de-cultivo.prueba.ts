@@ -23,7 +23,7 @@ const producto = (articuloId: string, cambios: Partial<DatosDeProducto> = {}): D
   articuloId,
   destinoId: null,
   papel: 'principal',
-  precioDeReferencia: null,
+  precioDeReferencia: '10',
   costosDeVentaEstimados: null,
   cuentaEnProduccion: false,
   mermaNormalPct: null,
@@ -57,6 +57,25 @@ describe('productos de un cultivo', () => {
 
     expect(() => validarProductosDeCultivo(lista, catalogo)).toThrow(ProductoDeCultivoInvalido);
     expect(validarProductosDeCultivo(enDestinos, catalogo)).toHaveLength(2);
+  });
+
+  it('con coproductos, el principal con el que salen necesita su precio de referencia', () => {
+    const sinPrecio = [producto('a', { precioDeReferencia: null }), coproducto('b')];
+    const deOtroDestino = [
+      producto('a', { destinoId: 'silo', precioDeReferencia: null }),
+      producto('c', { destinoId: 'grano' }),
+      coproducto('b', { destinoId: 'grano' }),
+    ];
+
+    expect(() => validarProductosDeCultivo(sinPrecio, articulos(articulo('a'), articulo('b')))).toThrow(
+      ProductoDeCultivoInvalido,
+    );
+    expect(() =>
+      validarProductosDeCultivo(deOtroDestino, articulos(articulo('a'), articulo('b'), articulo('c'))),
+    ).not.toThrow();
+    expect(() =>
+      validarProductosDeCultivo([producto('a', { precioDeReferencia: null })], articulos(articulo('a'))),
+    ).not.toThrow();
   });
 
   it('un coproducto o subproducto necesita precio de referencia', () => {

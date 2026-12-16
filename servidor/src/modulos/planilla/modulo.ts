@@ -3,6 +3,8 @@ import { rutasDelModulo } from '../core/modulos-sistema/rutas-del-modulo.js';
 import { configuracionDePlanilla } from './configuracion.js';
 import { permisosDeDescuentos } from './permisos-de-descuentos.js';
 import { rutasDeCifrasDeLaLey } from './composicion/cifras.js';
+import { PERMISOS_DE_DECLARACIONES } from './permisos-de-declaraciones.js';
+import { rutasDeDeclaracionesComponidas } from './composicion/declaraciones.js';
 import { rutasDeConceptos } from './composicion/conceptos.js';
 import { rutasDeDatosPatronalesDeLaEmpresa } from './composicion/datos-patronales.js';
 import { rutasDeAsuetosDeEmpresa } from './composicion/asuetos-de-empresa.js';
@@ -125,6 +127,7 @@ export const moduloPlanilla: DefinicionModulo = {
         'Pagar planillas (transferencia, cheque o efectivo), abrir y liquidar retiros, marcar entregas y pedir el archivo de la banca',
     },
     { clave: 'planilla.pagos.anular', descripcion: 'Anular pagos de planilla y retiros de efectivo' },
+    ...PERMISOS_DE_DECLARACIONES,
     { clave: 'planilla.grupos-de-pago.importar', descripcion: 'Importar grupos de pago desde Excel' },
     { clave: 'planilla.grupos-de-pago.exportar', descripcion: 'Exportar grupos de pago a Excel' },
     {
@@ -183,6 +186,8 @@ export const moduloPlanilla: DefinicionModulo = {
     { recurso: 'planilla.retiros', permisoParaVer: 'planilla.montos.ver' },
     // Un embargo revela litigios de la persona: su rastro solo lo ve quien ve embargos (P-14).
     { recurso: 'planilla.descuentos', permisoParaVer: 'planilla.embargos.ver' },
+    { recurso: 'planilla.declaraciones', permisoParaVer: 'planilla.montos.ver' },
+    { recurso: 'planilla.isr-retenido', permisoParaVer: 'planilla.montos.ver' },
     // Todo el saldo inicial es dinero acumulado.
     { recurso: 'planilla.saldos-iniciales', permisoParaVer: 'planilla.montos.ver' },
   ],
@@ -200,6 +205,7 @@ export const moduloPlanilla: DefinicionModulo = {
     rutasDeSaldosIniciales(),
     rutasDeLasPlanillas(),
     rutasDePagosComponidas(),
+    rutasDeDeclaracionesComponidas(),
     rutasDeLaImpresionDePlanillas(),
     rutasDeDescuentosComponidas(),
     // generador: rutas

@@ -10,7 +10,12 @@ import { esFechaIso } from '../../../dominio/fecha-iso.js';
 import { motivoValido } from '../../../dominio/motivos-de-planilla.js';
 import { proyectarMontosDePlanilla, type PlanillaDto, type VistaDeMontos } from '../../dto/planilla.dto.js';
 import type { SolicitudDeAnulacion } from '../../dto/recibo.dto.js';
-import { exigirAlcanceCompleto, exigirPeriodoAbierto, type DependenciasDeCalculo } from './dependencias-de-calculo.js';
+import {
+  exigirAlcanceCompleto,
+  exigirMesDeIgssAbierto,
+  exigirPeriodoAbierto,
+  type DependenciasDeCalculo,
+} from './dependencias-de-calculo.js';
 import { reabrirDescuentosCubiertos } from './cierre-de-descuentos.js';
 import { datosDelEvento } from './datos-del-evento.js';
 import { planillaParaModificar, RECURSO_DE_PLANILLAS } from './dependencias-de-planillas.js';
@@ -25,7 +30,7 @@ export class AnularPlanilla {
    * estaba. Con Contabilidad activa, la fecha debe caer en un período abierto.
    * @throws PlanillaInvalida si falta el motivo o la fecha no es válida.
    * @throws OrdinariaConComplementariaPendiente si tiene una complementaria en borrador o calculada.
-   * @throws PlanillaNoAprobada, PlanillaConPagos, PlanillaFueraDeAlcance o PeriodoContableCerrado.
+   * @throws PlanillaNoAprobada, MesDeIgssPresentado, PlanillaConPagos, PlanillaFueraDeAlcance o PeriodoContableCerrado.
    */
   ejecutar(
     operador: Operador,
@@ -40,6 +45,7 @@ export class AnularPlanilla {
       const antes = await consultas.obtener(datos.planillaId);
       const fecha = datos.solicitud.fecha ?? (await reloj.hoy(operador));
       if (!esFechaIso(fecha)) throw new PlanillaInvalida('La fecha de anulación debe ser AAAA-MM-DD.');
+      await exigirMesDeIgssAbierto(this.dependencias.aprobacion, planilla.instantanea().mesDeSeguridadSocial);
       planilla.anular({ usuarioId: operador.usuarioId, en: new Date() }, { fecha, motivo });
       await exigirAlcanceCompleto(this.dependencias.aprobacion, datos.planillaId);
       if (await this.dependencias.aprobacion.tienePagosVigentes(datos.planillaId)) throw new PlanillaConPagos();

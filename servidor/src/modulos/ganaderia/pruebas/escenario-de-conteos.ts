@@ -10,7 +10,11 @@ import type { SolicitudDeConteo, SolicitudDeLineaDeConteo } from '../aplicacion/
 import { DarDeAltaAnimal } from '../aplicacion/casos-uso/animales/dar-de-alta-animal.js';
 import { RevisorDelCierre } from '../aplicacion/casos-uso/cierre/revisor-del-cierre.js';
 import { AbrirConteo } from '../aplicacion/casos-uso/conteos/abrir-conteo.js';
-import { AnotarAnimalContado, QuitarAnimalContado } from '../aplicacion/casos-uso/conteos/animal-contado.js';
+import {
+  AnotarAnimalContado,
+  ListarAnimalesVistosDelConteo,
+  QuitarAnimalContado,
+} from '../aplicacion/casos-uso/conteos/animal-contado.js';
 import { AnularConteo } from '../aplicacion/casos-uso/conteos/anular-conteo.js';
 import { CerrarConteo } from '../aplicacion/casos-uso/conteos/cerrar-conteo.js';
 import { ListarConteos, ListarFaltantesDelConteo } from '../aplicacion/casos-uso/conteos/consultar-conteos.js';
@@ -96,6 +100,7 @@ export async function escenario(habilitadas: ('bovino' | 'bubalino')[] = ['bovin
     animales: new RegistrarAnimalesContados(dependencias),
     anotarAnimal: new AnotarAnimalContado(dependencias),
     quitarAnimal: new QuitarAnimalContado(dependencias),
+    animalesVistos: new ListarAnimalesVistosDelConteo(dependencias),
     cerrar: new CerrarConteo(dependencias),
     anular: new AnularConteo(dependencias),
     listar: new ListarConteos(dependencias),
