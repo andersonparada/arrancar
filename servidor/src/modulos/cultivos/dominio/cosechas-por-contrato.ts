@@ -9,11 +9,12 @@ export interface CosechaDelDia {
   cantidad: string;
 }
 
-/** Una cosecha que no cae en ningún contrato y se carga al último que venció antes de ella. */
+/** La cosecha de una parcela que no cae en ningún contrato de ella y se carga al último que venció antes. */
 export interface CosechaFueraDeContrato {
   fecha: string;
   contratoId: string;
   numero: number;
+  parcelaId: string;
 }
 
 const rigeEn = (contrato: ContratoDeRenta, fecha: string): boolean =>
@@ -34,23 +35,49 @@ function contratosDelDia(contratos: readonly ContratoDeRenta[], fecha: string) {
   return { cuentan: anterior ? [anterior] : [], fuera: anterior };
 }
 
+/** Una parcela del ciclo con el área sembrada que reparte la cosecha anotada al ciclo entero. */
+export interface ParcelaDeLaCosecha {
+  parcelaId: string;
+  areaSembradaCentesimas: number;
+}
+
+/** La parte de una cosecha del ciclo que le toca a una parcela, por su área sembrada (hacia abajo, diezmilésimas). */
+const parteDeLaParcela = (cantidad: string, entrada: { parcela: ParcelaDeLaCosecha; areaTotal: number }): bigint =>
+  (cantidadEnDiezmilesimas(cantidad) * BigInt(entrada.parcela.areaSembradaCentesimas)) / BigInt(entrada.areaTotal);
+
 /**
- * Lo cosechado que cuenta para el porcentaje de un contrato (`diseno-cultivos.md` §5.11, respuesta del 2026-12-15): las
- * cosechas con fecha dentro de su vigencia. Una cosecha que no cae en ningún contrato del ciclo se carga al último contrato
- * vencido antes de ella, y se informa. Nulo si el ciclo no tiene cosechas del artículo.
+ * Lo cosechado que cuenta para el porcentaje de un contrato (`diseno-cultivos.md` §5.11, respuestas del 2026-12-15). Se
+ * evalúa parcela por parcela: la cosecha del día, repartida entre las parcelas del ciclo por su área sembrada, cuenta
+ * para los contratos de esa parcela que rigen ese día; si ninguno rige, se carga al último contrato vencido de esa misma
+ * parcela y se informa. Una parcela sin contrato (tierra propia) no cuenta para nadie y no avisa. Nulo si el ciclo no
+ * tiene cosechas del artículo.
  */
 export function cosechadoDelContrato(
   contrato: ContratoDeRenta,
-  entrada: { contratos: readonly ContratoDeRenta[]; cosechas: readonly CosechaDelDia[] },
+  entrada: {
+    contratos: readonly ContratoDeRenta[];
+    cosechas: readonly CosechaDelDia[];
+    parcelas: readonly ParcelaDeLaCosecha[];
+  },
 ): { total: string | null; fuera: CosechaFueraDeContrato[] } {
   if (entrada.cosechas.length === 0) return { total: null, fuera: [] };
+  const areaTotal = entrada.parcelas.reduce((suma, parcela) => suma + parcela.areaSembradaCentesimas, 0);
+  const propias = entrada.parcelas.filter((parcela) => contrato.parcelaIds.includes(parcela.parcelaId));
   const fuera: CosechaFueraDeContrato[] = [];
   let total = 0n;
-  for (const cosecha of entrada.cosechas) {
-    const dia = contratosDelDia(entrada.contratos, cosecha.fecha);
-    if (!dia.cuentan.some((cuenta) => cuenta.contratoId === contrato.contratoId)) continue;
-    total += cantidadEnDiezmilesimas(cosecha.cantidad);
-    if (dia.fuera) fuera.push({ fecha: cosecha.fecha, contratoId: contrato.contratoId, numero: contrato.numero });
-  }
+  for (const cosecha of entrada.cosechas)
+    for (const parcela of propias) {
+      const delaParcela = entrada.contratos.filter((c) => c.parcelaIds.includes(parcela.parcelaId));
+      const dia = contratosDelDia(delaParcela, cosecha.fecha);
+      if (!dia.cuentan.some((cuenta) => cuenta.contratoId === contrato.contratoId)) continue;
+      total += parteDeLaParcela(cosecha.cantidad, { parcela, areaTotal });
+      if (dia.fuera)
+        fuera.push({
+          fecha: cosecha.fecha,
+          contratoId: contrato.contratoId,
+          numero: contrato.numero,
+          parcelaId: parcela.parcelaId,
+        });
+    }
   return { total: aTexto(total), fuera };
 }

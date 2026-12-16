@@ -1,3 +1,4 @@
+import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { ContratoDeRenta } from '../../../../core/contratos/parcelas.contratos.js';
 import type { CuentaParaAjustar } from '../../../dominio/ajuste-de-renta-al-cerrar.js';
@@ -5,8 +6,8 @@ import type { Ciclo } from '../../../dominio/ciclo.js';
 import type { PoliticaDeRenta } from '../../../dominio/politica-de-renta.js';
 import { cuentaDeRentaEnPorcentaje, type CuentaConDiferencia } from '../../../dominio/reglas-de-renta-al-cerrar.js';
 import { cosechadoDelContrato } from '../../../dominio/cosechas-por-contrato.js';
-import { cosechadoEnLasParcelasDelContrato } from '../../../dominio/reglas-de-renta-por-cosecha.js';
 import type { AvisoDeCierre } from '../../dto/cierre.dto.js';
+import type { ParcelasVisibles } from '../../puertos/siembras.js';
 import { fechaLegible, resumenDe, valoresDe } from './resumen-de-renta-del-contrato.js';
 import type {
   ConfiguracionDeRenta,
@@ -21,6 +22,8 @@ export interface DependenciasDelRevisorDeRenta {
   contratos: ContratosDeRenta;
   cosechado: CosechadoParaRenta;
   politica: ConfiguracionDeRenta;
+  /** Para nombrar la parcela en los avisos; sin ella se usa su identificador. */
+  parcelas?: ParcelasVisibles;
 }
 
 /** Cómo va la renta en porcentaje de un ciclo contra lo que se cosechó de verdad. */
@@ -55,7 +58,7 @@ export class RevisorDeRentaDelCierre {
     };
     const contratos = await this.contratosDelCiclo(operador, entrada);
     for (const contrato of contratos) {
-      const cuenta = await this.cuentaDe(entrada.ciclo, { contrato, contratos });
+      const cuenta = await this.cuentaDe(operador, { ciclo: entrada.ciclo, fecha: entrada.fecha, contrato, contratos });
       if (cuenta === null) continue;
       resultado.cuentas.push(cuenta.paraAjustar);
       resultado.avisos.push(...cuenta.avisos);
@@ -93,15 +96,18 @@ export class RevisorDeRentaDelCierre {
   }
 
   /** La cuenta del contrato en el ciclo y lo que hace falta para ajustarla; nula si no se sabe qué artículo se cosecha. */
-  private async cuentaDe(ciclo: Ciclo, entrada: { contrato: ContratoDeRenta; contratos: readonly ContratoDeRenta[] }) {
+  private async cuentaDe(
+    operador: Operador,
+    entrada: { ciclo: Ciclo; fecha: string; contrato: ContratoDeRenta; contratos: readonly ContratoDeRenta[] },
+  ) {
     const { rentas } = this.dependencias;
-    const { contrato, contratos } = entrada;
+    const { ciclo, contrato } = entrada;
     const devengos = await rentas.devengosDelContrato({ cicloId: ciclo.id.valor, contratoId: contrato.contratoId });
     const principal = await rentas.principalDelCultivo(ciclo.instantanea().cultivoId);
     const { cantidad, montoCentavos, ultimo } = resumenDe(devengos);
     const articuloId = ultimo?.articuloId ?? principal?.articuloId;
     if (!articuloId) return null;
-    const { cosechado, avisos } = await this.cosechadoDelContrato(ciclo, { contrato, contratos, articuloId });
+    const { cosechado, avisos } = await this.cosechadoDelContrato(operador, { ...entrada, articuloId });
     const cuenta = cuentaDeRentaEnPorcentaje(contrato, { devengado: cantidad, cosechado });
     if (cuenta === null) return null;
     const rubroId = ultimo?.rubroId ?? (await rentas.rubroDeArrendamiento());
@@ -114,21 +120,42 @@ export class RevisorDeRentaDelCierre {
   }
 
   /**
-   * Lo cosechado del artículo dentro de la vigencia del contrato, en la parte del área de sus parcelas; nulo si el ciclo
-   * no tiene cosechas. Lo que cayó fuera de todo contrato se avisa.
+   * Lo cosechado del artículo que cuenta para el contrato, parcela por parcela y dentro de su vigencia; nulo si el ciclo
+   * no tiene cosechas. Lo que cayó fuera de todo contrato de una parcela se avisa.
    */
   private async cosechadoDelContrato(
-    ciclo: Ciclo,
-    entrada: { contrato: ContratoDeRenta; contratos: readonly ContratoDeRenta[]; articuloId: string },
+    operador: Operador,
+    entrada: {
+      ciclo: Ciclo;
+      fecha: string;
+      contrato: ContratoDeRenta;
+      contratos: readonly ContratoDeRenta[];
+      articuloId: string;
+    },
   ): Promise<{ cosechado: string | null; avisos: AvisoDeCierre[] }> {
-    const { contrato, contratos, articuloId } = entrada;
+    const { ciclo, contrato, contratos, articuloId } = entrada;
     const cosechas = await this.dependencias.cosechado.porFecha({ cicloId: ciclo.id.valor, articuloId });
-    const { total, fuera } = cosechadoDelContrato(contrato, { contratos, cosechas });
-    const cosechado = cosechadoEnLasParcelasDelContrato(total, { contrato, parcelas: ciclo.instantanea().parcelas });
-    const avisos = fuera.map((cosecha): AvisoDeCierre => ({
-      codigo: 'cosecha_fuera_de_contrato',
-      mensaje: `La cosecha del ${fechaLegible(cosecha.fecha)} cae fuera del contrato ${cosecha.numero}; revise si se prorrogó.`,
-    }));
-    return { cosechado, avisos };
+    const parcelas = ciclo.instantanea().parcelas;
+    const { total, fuera } = cosechadoDelContrato(contrato, { contratos, cosechas, parcelas });
+    const avisos: AvisoDeCierre[] = [];
+    for (const cosecha of fuera) {
+      const parcela = await this.nombreDeParcela(operador, { parcelaId: cosecha.parcelaId, fecha: entrada.fecha });
+      avisos.push({
+        codigo: 'cosecha_fuera_de_contrato',
+        mensaje: `La cosecha del ${fechaLegible(cosecha.fecha)} cae fuera del contrato ${cosecha.numero} (parcela ${parcela}); revise si se prorrogó.`,
+      });
+    }
+    return { cosechado: total, avisos };
+  }
+
+  private async nombreDeParcela(operador: Operador, entrada: { parcelaId: string; fecha: string }): Promise<string> {
+    const { parcelas } = this.dependencias;
+    if (!parcelas) return entrada.parcelaId;
+    try {
+      return (await parcelas.enFecha(operador, entrada.parcelaId, entrada.fecha)).nombre;
+    } catch (error) {
+      if (error instanceof RecursoNoEncontrado) return entrada.parcelaId;
+      throw error;
+    }
   }
 }

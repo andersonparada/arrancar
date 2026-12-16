@@ -68,9 +68,7 @@ export class PreparadorDeRentaDelCierre {
     if (revision.topeDuro) return conTopeDuro(revision);
     const pendientes = sinResolver(revision, solicitud);
     if (revision.politica.ajusteAlCerrar === 'exigir_manual' && pendientes.length > 0)
-      throw new RentaPorAjustarAlCerrar(
-        pendientes.map((c) => ({ ...c.cuenta, numero: c.numeroDeContrato })),
-      );
+      throw new RentaPorAjustarAlCerrar(pendientes.map((c) => ({ ...c.cuenta, numero: c.numeroDeContrato })));
     const ajustes = this.ajustar(revision, { solicitud, verCostos });
     return { ajustes, avisos: [...ajustes.map(avisoDeAjuste), ...revision.avisos] };
   }

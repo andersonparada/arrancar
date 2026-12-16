@@ -12,6 +12,7 @@ import { AjusteDeCierreEnMediador } from '../infraestructura/ajuste-de-cierre-en
 import { ConfiguracionDeCierreEnConfiguracion } from '../infraestructura/configuracion-de-cierre-en-configuracion.js';
 import { ConfiguracionDeRentaEnConfiguracion } from '../infraestructura/configuracion-de-renta-en-configuracion.js';
 import { FechasAbiertasEnContabilidadEInventarios } from '../infraestructura/fechas-abiertas.js';
+import { ParcelasEnMediador } from '../infraestructura/parcelas-en-mediador.js';
 import { ContratosDeRentaEnMediador } from '../infraestructura/renta-en-especie-en-mediador.js';
 import { AuxiliarDeCostosDrizzle } from '../infraestructura/persistencia/auxiliar-de-costos.drizzle.js';
 import { ConsultasCiclosDrizzle } from '../infraestructura/persistencia/consultas-ciclos.drizzle.js';
@@ -30,6 +31,7 @@ export function revisorDeRenta(): RevisorDeRentaDelCierre {
     contratos: new ContratosDeRentaEnMediador(),
     cosechado: new CosechadoParaRentaDrizzle(),
     politica: new ConfiguracionDeRentaEnConfiguracion(),
+    parcelas: new ParcelasEnMediador(),
   });
 }
 

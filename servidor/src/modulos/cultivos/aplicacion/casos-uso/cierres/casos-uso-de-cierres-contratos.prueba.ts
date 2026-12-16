@@ -8,6 +8,7 @@ import {
   contratoEnPorcentaje,
   operadorDeCierres as operador,
 } from '../../../pruebas/armar-cierres.soporte.js';
+import { PARCELA_1, PARCELA_2 } from '../../../pruebas/armar-divisiones.soporte.js';
 import type { SolicitudDeCierre } from '../../dto/cierre.dto.js';
 import { CerrarCiclo } from './cerrar-ciclo.js';
 import { ReabrirCiclo } from './reabrir-ciclo.js';
@@ -69,10 +70,29 @@ describe('los contratos de renta en porcentaje al cerrar', () => {
     const { cierre, avisos } = await cerrar();
 
     expect(cierre.ajustesDeRenta[0]).toMatchObject({ contratoId: 'c1', cantidad: '5.0000' });
-    expect(avisos).toContainEqual({
-      codigo: 'cosecha_fuera_de_contrato',
-      mensaje: 'La cosecha del 15/09/2026 cae fuera del contrato 1; revise si se prorrogó.',
-    });
+    expect(avisos.map((aviso) => aviso.codigo)).toContain('cosecha_fuera_de_contrato');
+    expect(avisos.find((aviso) => aviso.codigo === 'cosecha_fuera_de_contrato')?.mensaje).toMatch(
+      /^La cosecha del 15\/09\/2026 cae fuera del contrato 1 \(parcela .+\); revise si se prorrogó\.$/,
+    );
+  });
+
+  it('con dos parcelas, la de contrato vencido recibe su parte y su aviso aunque la otra siga vigente', async () => {
+    const vigente = { ...viejo(), contratoId: 'c1', parcelaIds: [PARCELA_1], fechaDeFin: '2027-12-31' };
+    const vencido = { ...viejo(), contratoId: 'c2', numero: 2, parcelaIds: [PARCELA_2], fechaDeFin: '2026-10-31' };
+    a.contratos.contratos = [vigente, vencido];
+    a.cosechado.dias = [{ fecha: '2026-11-15', cantidad: '50.0000' }];
+    a.dependencias.reloj = { hoy: async () => '2026-12-01' };
+    a.costos.renglonesFijos[0]!.fecha = '2026-11-15';
+
+    const { cierre, avisos } = await cerrar();
+
+    expect(cierre.ajustesDeRenta).toEqual([
+      expect.objectContaining({ contratoId: 'c1', cantidad: '2.5000' }),
+      expect.objectContaining({ contratoId: 'c2', cantidad: '2.5000' }),
+    ]);
+    const fuera = avisos.filter((aviso) => aviso.codigo === 'cosecha_fuera_de_contrato');
+    expect(fuera).toHaveLength(1);
+    expect(fuera[0]!.mensaje).toContain('cae fuera del contrato 2');
   });
 
   describe('bajar la renta a cero', () => {
