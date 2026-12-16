@@ -95,10 +95,10 @@ export const AYUDA_EMPRESAS = {
     ],
   },
   inmuebles: {
-    para: 'Los inmuebles de la empresa tal como constan en su documento de propiedad: finca, folio y libro, titular y datos de superficie.',
+    para: 'Los inmuebles de la empresa, sean terrenos, locales, bodegas u oficinas: inscritos en el Registro de la Propiedad (finca, folio y libro) o con derechos posesorios, sin inscribir.',
     pasos: [
       'Pulse «Nuevo inmueble».',
-      'Escriba el nombre y los datos del registro tal como aparecen en su documento de propiedad.',
+      'Escriba el nombre y elija la situación registral: inscrito en el Registro de la Propiedad (finca, folio y libro) o con derechos posesorios, sin inscribir. Llene los datos que pide cada caso.',
       'Guarde. En la ficha del inmueble puede registrar sus valores.',
     ],
   },
@@ -111,10 +111,10 @@ export const AYUDA_EMPRESAS = {
     ],
   },
   formularioDeInmueble: {
-    para: 'Complete los datos del inmueble tal como aparecen en su documento de propiedad.',
+    para: 'Registre el inmueble según su situación registral: inscrito en el Registro de la Propiedad (finca, folio y libro) o con derechos posesorios, sin inscribir.',
     pasos: [
       'Escriba el nombre.',
-      'Complete lo que conozca del registro, la titularidad y la superficie.',
+      'Elija la situación registral. Si es inscrito, llene Registro, número de finca, folio, libro y departamento del libro. Si es con derechos posesorios, llene el documento de derechos posesorios (por ejemplo, el número y la fecha de la escritura y el notario). Después elija la titularidad (propia, copropiedad o de un tercero). La superficie es opcional.',
       'Pulse Guardar.',
     ],
   },

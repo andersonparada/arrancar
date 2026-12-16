@@ -854,6 +854,13 @@ Hecho: la regla de módulo va antes de `exigePermiso` (`resolverAcceso` recibe l
     las demás frases de AY-5.
   - **Configuración:** no lleva. Es texto de ayuda, no una regla de negocio ni una cifra de ley.
   - **Resumen:** nada se escala al dueño: no hay dinero, nada irreversible, ninguna decisión suya cambia y no hay riesgo legal.
+- *Respuesta del representante del usuario (2026-12-16), AY-5, textos de Inmuebles (`cliente/src/modulos/empresas/ayuda.ts`):* se acepta el hallazgo de la revisión. Por el principio 7 se corrige el texto, no el formulario.
+  - **Paso 2 del formulario (`formularioDeInmueble.pasos[1]`):** primero se elige la situación registral, inscrito o con derechos posesorios. Si es inscrito: Registro, número de finca, folio, libro y departamento del libro. Si es posesorio: el documento de derechos posesorios (ejemplo: número y fecha de la escritura y el notario). Después se elige la titularidad. La superficie es opcional. Se quita «Complete lo que conozca».
+  - **`inmuebles.para`, `inmuebles.pasos[1]` y `formularioDeInmueble.para`:** nombran los dos casos, inscrito en el Registro de la Propiedad (finca, folio y libro) o con derechos posesorios, sin inscribir. Ya no usan «documento de propiedad» como término único (para el caso posesorio es legalmente inexacto, dictamen del contador).
+  - **Registro:** «Registro de la Propiedad» en general, porque hay más de uno. **Titularidad:** con las etiquetas de `CamposDeInmueble.vue`. **Ejemplos:** sin suponer rubro (principio 3). **Sin consejos legales.**
+  - **Configurable:** nada. Se mantiene «inscrito» como predeterminado del formulario.
+  - **Dictámenes:** representante: corregir con los dos casos y sin consejos legales. Contador-guatemala: correcto con ajustes (distinguir posesión de dominio; la ayuda no cita artículos).
+  - **Pendiente fuera de AY-5:** la posesión no equivale a la propiedad para garantías o avalúos, si otro módulo (préstamos, activos fijos) usa estos datos.
 - El texto de la ficha de empresa no muestra «Nombre o razón social» entre sus datos (la ficha solo lista NIT, moneda,
   dirección, teléfono, correo y estado): se decide en AY-6, junto con los datos fiscales de la ficha.
 
