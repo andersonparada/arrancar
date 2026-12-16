@@ -253,6 +253,34 @@
       "when": 1797367299433,
       "tag": "0035_isr_de_recibos_sin_pago",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1797387996112,
+      "tag": "0036_descuentos_programados",
+      "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1797387997286,
+      "tag": "0037_proteccion_de_descuentos",
+      "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1797387998469,
+      "tag": "0038_ubicacion_y_movimiento_de_descuentos",
+      "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1797387999843,
+      "tag": "0039_saldo_con_planillas_calculadas",
+      "breakpoints": true
     }
   ]
 }
