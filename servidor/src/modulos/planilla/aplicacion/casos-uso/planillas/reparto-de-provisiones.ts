@@ -1,0 +1,119 @@
+import type { LiberacionEnElEvento } from '../../../../core/contratos/planilla.contratos.js';
+import type { LineaParaElEvento } from '../../../dominio/eventos-de-planilla.js';
+import {
+  llaveDeSaldo,
+  type CargoDeLinea,
+  type PagoContraProvision,
+} from '../../../dominio/provisiones/cargo-a-provisiones.js';
+import type { MovimientoDeProvision, TipoDeProvision } from '../../../dominio/provisiones/movimiento-de-provision.js';
+import { cierreDelPeriodoCerrado } from '../../../dominio/provisiones/periodos-de-prestacion.js';
+import { tipoQueCancela, tipoQueDevenga } from '../../../dominio/provisiones/tipo-de-provision.js';
+import type { PoliticaContable, SaldoDeProvision } from '../../puertos/puertos-de-provisiones.js';
+
+/** Un movimiento por guardar y si Contabilidad lo registra. */
+export type MovimientoDeLaPlanilla = MovimientoDeProvision & { contable: boolean };
+
+/** Las líneas que pagan una provisión, en un orden fijo (relación, tipo, concepto) para que el reparto sea repetible. */
+export function pagosContraProvision(filas: readonly LineaParaElEvento[]): PagoContraProvision[] {
+  const pagos: PagoContraProvision[] = [];
+  filas.forEach((fila, indice) => {
+    const tipo = tipoQueCancela(fila.naturaleza);
+    if (tipo !== null && fila.monto > 0)
+      pagos.push({ indice, relacionId: fila.relacionId, tipo, montoCentavos: fila.monto });
+  });
+  return pagos.sort(
+    (a, b) => a.relacionId.localeCompare(b.relacionId) || a.tipo.localeCompare(b.tipo) || a.indice - b.indice,
+  );
+}
+
+/** El cierre de los períodos de aguinaldo y Bono 14 ya cerrados a la fecha de devengo: lo posterior no lo toca el pago. */
+export const cortesDelPeriodoCerrado = (fecha: string) => ({
+  aguinaldo: cierreDelPeriodoCerrado('aguinaldo', fecha),
+  bono14: cierreDelPeriodoCerrado('bono_14', fecha),
+});
+
+export const saldosPorLlave = (saldos: readonly SaldoDeProvision[]): Map<string, number> =>
+  new Map(saldos.map((saldo) => [llaveDeSaldo(saldo.relacionId, saldo.tipo), saldo.saldoCentavos]));
+
+export const filasPorLlave = (saldos: readonly SaldoDeProvision[]): Map<string, SaldoDeProvision> =>
+  new Map(saldos.map((saldo) => [llaveDeSaldo(saldo.relacionId, saldo.tipo), saldo]));
+
+function sumar(movimientos: Map<string, MovimientoDeLaPlanilla>, movimiento: MovimientoDeLaPlanilla): void {
+  const llave = `${movimiento.clase}|${llaveDeSaldo(movimiento.relacionId, movimiento.tipo)}`;
+  const actual = movimientos.get(llave);
+  movimientos.set(llave, { ...movimiento, montoCentavos: (actual?.montoCentavos ?? 0) + movimiento.montoCentavos });
+}
+
+/** El devengo de las provisiones del mes (C2: se registra aparte de lo que se cargó); Planilla lo guarda siempre. */
+export function devengos(filas: readonly LineaParaElEvento[], contable: boolean): MovimientoDeLaPlanilla[] {
+  const suma = new Map<string, MovimientoDeLaPlanilla>();
+  for (const fila of filas) {
+    const tipo = fila.tipo === 'provision' ? tipoQueDevenga(fila.naturaleza) : null;
+    if (tipo !== null && fila.monto > 0) {
+      sumar(suma, { relacionId: fila.relacionId, tipo, clase: 'devengo', montoCentavos: fila.monto, contable });
+    }
+  }
+  return [...suma.values()];
+}
+
+export function cargadoPorLlave(pagos: readonly PagoContraProvision[], cargos: ReadonlyMap<number, CargoDeLinea>) {
+  const cargado = new Map<string, number>();
+  for (const { indice, relacionId, tipo } of pagos) {
+    const llave = llaveDeSaldo(relacionId, tipo);
+    cargado.set(llave, (cargado.get(llave) ?? 0) + (cargos.get(indice)?.contraProvisionCentavos ?? 0));
+  }
+  return cargado;
+}
+
+export function movimientosDeCargo(
+  pagos: readonly PagoContraProvision[],
+  datos: { cargos: ReadonlyMap<number, CargoDeLinea>; contable: boolean },
+): MovimientoDeLaPlanilla[] {
+  const suma = new Map<string, MovimientoDeLaPlanilla>();
+  for (const { indice, relacionId, tipo } of pagos) {
+    const montoCentavos = datos.cargos.get(indice)?.contraProvisionCentavos ?? 0;
+    if (montoCentavos > 0) sumar(suma, { relacionId, tipo, clase: 'cargo', montoCentavos, contable: datos.contable });
+  }
+  return [...suma.values()];
+}
+
+export function movimientosDeLiberacion(
+  liberaciones: readonly { relacionId: string; liberacion: LiberacionEnElEvento }[],
+  contable: boolean,
+): MovimientoDeLaPlanilla[] {
+  return liberaciones.map(({ relacionId, liberacion }) => ({
+    relacionId,
+    tipo: liberacion.tipo,
+    clase: 'liberacion' as const,
+    montoCentavos: liberacion.montoCentavos,
+    contable,
+  }));
+}
+
+/** Con el registro apagado nada se carga contra la provisión: todo lo pagado va al gasto. */
+export function cargosParaContabilidad(
+  cargos: ReadonlyMap<number, CargoDeLinea>,
+  filas: readonly LineaParaElEvento[],
+  politica: Pick<PoliticaContable, 'registrarProvisiones'>,
+): ReadonlyMap<number, CargoDeLinea> {
+  if (politica.registrarProvisiones) return cargos;
+  return new Map(
+    [...cargos.keys()].map((indice) => [
+      indice,
+      { contraProvisionCentavos: 0, excesoCentavos: filas[indice]?.monto ?? 0 },
+    ]),
+  );
+}
+
+export function aLiberacion(datos: {
+  sobrante: { tipo: TipoDeProvision; montoCentavos: number };
+  conceptoId: string;
+  fila: LineaParaElEvento;
+  politica: PoliticaContable;
+}): LiberacionEnElEvento {
+  const { sobrante, conceptoId, fila, politica } = datos;
+  const { destino, localidadId } = fila;
+  const terceroId = politica.detalleDeProvisiones === 'por_trabajador' ? fila.terceroId : null;
+  const { tipo, montoCentavos } = sobrante;
+  return { conceptoId, tipo, destino, localidadId, moduloDeRubro: null, terceroId, montoCentavos };
+}

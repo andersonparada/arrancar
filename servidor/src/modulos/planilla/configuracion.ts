@@ -55,6 +55,16 @@ export const configuracionDePlanilla: DefinicionConfiguracion[] = [
     auditada: true,
   }),
   definirConfiguracion({
+    clave: 'planilla.provisiones.indemnizacion_en_toda_terminacion',
+    descripcion:
+      'Para la empresa que indemniza siempre por voluntad, reglamento o pacto colectivo: con «sí», la provisión de indemnización nunca se libera al liquidar a una persona. Con «no» (por omisión) se libera solo cuando la causa no da derecho a ella: renuncia, fin de un plazo u obra que no forma cadena, o cuando la misma planilla la paga. Las demás causas (despido, mutuo acuerdo, muerte, causa desconocida) la dejan retenida para el ajuste del cierre.',
+    esquema: z.boolean(),
+    predeterminado: false,
+    niveles: NIVELES,
+    publica: false,
+    auditada: true,
+  }),
+  definirConfiguracion({
     clave: 'planilla.contingencia.cuotas_omitidas',
     descripcion:
       'Qué hace la planilla con las cuotas del IGSS, IRTRA e INTECAP que no se cotizaron: solo revelarlas en el reporte, o provisionarlas cada mes contra un gasto no deducible.',

@@ -5,30 +5,82 @@ import type { MovimientoDeProvision, TipoDeProvision } from '../../dominio/provi
 export interface PoliticaContable {
   detalleDeProvisiones: 'por_trabajador' | 'por_rol';
   detalleDeSueldosPorPagar: 'por_trabajador' | 'agregado';
+  /** El valor vigente en la fecha de devengo que se preguntó (o el configurado hoy, sin fecha). */
   registrarProvisiones: boolean;
   especieConIva: 'segun_regimen' | 'si' | 'no';
   ventajaEconomica: 'no_asentar' | 'asentar_contra_rol';
   separarNoDeducibles: boolean;
   liberacionEnProduccion: 'recuperacion' | 'por_asignar';
   sobranteDeProvision: 'ajuste_del_cierre' | 'liberar_al_pagar';
+  /** La empresa indemniza siempre por voluntad, reglamento o pacto: su provisión nunca se libera al terminar. */
+  indemnizacionEnTodaTerminacion: boolean;
 }
 
 export interface PoliticasContables {
-  leer(contexto: ContextoEmpresa): Promise<PoliticaContable>;
+  /** Con `fecha`, `registrarProvisiones` es el vigente ese día (cambia desde el mes siguiente al cambio); sin ella, el de hoy. */
+  leer(contexto: ContextoEmpresa, fecha?: string): Promise<PoliticaContable>;
 }
 
-/** El saldo acreedor de una provisión de una relación a una fecha, con el tercero de la persona. */
+/** Un cambio de `registrar_provisiones` y desde cuándo rige. */
+export interface VigenciaDeProvisiones {
+  rigeDesde: string;
+  registrar: boolean;
+  anterior: boolean;
+}
+
+/** Los cambios de `registrar_provisiones`; el cambio rige desde el día 1 del mes siguiente. */
+export interface VigenciasDeProvisiones {
+  /** Registra el cambio con la fecha de hoy (Guatemala): rige desde el primer día del mes siguiente. */
+  agregarCambio(cambio: { registrar: boolean; anterior: boolean }): Promise<void>;
+  /** De la más antigua a la más reciente. */
+  listar(): Promise<VigenciaDeProvisiones[]>;
+}
+
+/** Lo que pide el saldo de provisión: por relación (o todas), a una fecha. */
+export interface ConsultaDeSaldos {
+  /** Sin ellas, todas las relaciones de la empresa. */
+  relacionIds?: readonly string[];
+  al: string;
+  /** Cierre del período de cómputo del aguinaldo y del Bono 14: el devengo posterior no cuenta. */
+  cortes?: { aguinaldo: string; bono14: string };
+  /** El saldo de toda la cadena de antigüedad de la relación pedida. */
+  cadena?: boolean;
+  /** Solo lo que Contabilidad registró. */
+  soloContables?: boolean;
+}
+
+/** El saldo acreedor de una provisión de una relación a una fecha, con lo que la relación dice de sí misma. */
 export interface SaldoDeProvision {
   relacionId: string;
   trabajadorId: string;
   terceroId: string;
   tipo: TipoDeProvision;
   saldoCentavos: number;
+  antiguedadDesde: string;
+  fechaDeFin: string | null;
+  causaDeFin: string | null;
+  tipoDeContrato: 'indefinido' | 'plazo_fijo' | 'obra_determinada';
+  miembrosDeLaCadena: number;
+  /** Ya tuvo cargos de este tipo (algo pagado contra la provisión). */
+  conCargos: boolean;
+  conFiniquito: boolean;
+  /** Lo devengado en el período cerrado del aguinaldo o del Bono 14 (en los demás tipos, cero). */
+  devengadoDelPeriodoCentavos: number;
+  /** Lo cargado de ese período después de su cierre. */
+  pagadoDelPeriodoCentavos: number;
 }
 
 /** Un movimiento guardado de una planilla, para devolver al anularla y para repartir sus cargos. */
 export interface MovimientoGuardado extends MovimientoDeProvision {
   reversa: boolean;
+  contable: boolean;
+  fecha: string;
+}
+
+/** Los movimientos de una planilla que se agregan al registro. */
+export interface MovimientoPorAgregar extends MovimientoDeProvision {
+  /** Contabilidad lo registró; en falso solo cuenta para el cómputo del finiquito. */
+  contable: boolean;
 }
 
 /**
@@ -36,30 +88,30 @@ export interface MovimientoGuardado extends MovimientoDeProvision {
  * anulación agrega la reversa de lo guardado, sin recalcular.
  */
 export interface RepositorioDeProvisiones {
-  /**
-   * Bloquea las relaciones (una transacción por vez calcula su cargo) y devuelve el saldo acreedor por `relacionId|tipo` a
-   * la fecha: saldo inicial más devengos, menos cargos y liberaciones. Las relaciones sin saldo no vienen.
-   */
-  saldosBloqueando(relacionIds: readonly string[], al: string): Promise<Map<string, number>>;
+  /** El saldo acreedor por relación y tipo: saldo inicial más devengos, menos cargos y liberaciones. Sin saldos en cero. */
+  saldos(consulta: ConsultaDeSaldos): Promise<SaldoDeProvision[]>;
+  /** Bloquea las relaciones (una transacción por vez calcula su cargo) y devuelve sus saldos. */
+  saldosBloqueando(consulta: ConsultaDeSaldos & { relacionIds: readonly string[] }): Promise<SaldoDeProvision[]>;
   /** Todos los saldos de la empresa a una fecha (para Contabilidad: apertura y cuadratura). */
-  saldosDeLaEmpresa(al: string): Promise<SaldoDeProvision[]>;
-  agregar(datos: { planillaId: string; fecha: string }, movimientos: readonly MovimientoDeProvision[]): Promise<void>;
+  saldosDeLaEmpresa(al: string, opciones?: { soloContables?: boolean }): Promise<SaldoDeProvision[]>;
+  agregar(datos: { planillaId: string; fecha: string }, movimientos: readonly MovimientoPorAgregar[]): Promise<void>;
   /** Lo que la planilla guardó al aprobarse (sin las reversas). */
   deLaPlanilla(planillaId: string): Promise<MovimientoGuardado[]>;
-  /** Agrega la reversa de todo lo guardado por la planilla, con la fecha de la anulación. */
-  reversar(planillaId: string, fecha: string): Promise<void>;
+  /** Agrega la reversa de todo lo guardado por la planilla, con la fecha de devengo del original. */
+  reversar(planillaId: string): Promise<void>;
   /** El id del concepto de sistema que provisiona cada tipo. */
   conceptosDeProvision(): Promise<Map<TipoDeProvision, string>>;
-}
-
-/** Lo que Planilla ofrece a Contabilidad para enlazar: sus conceptos, las cuotas y las localidades. */
-export interface ConsultasParaContabilidad {
-  conceptosParaEnlazar(naturalezas?: readonly string[]): Promise<{ id: string; nombre: string; activo: boolean }[]>;
-  localidadesParaEnlazar(): Promise<{ id: string; nombre: string; activo: boolean }[]>;
 }
 
 /** Lo que Planilla ofrece a Contabilidad para enlazar: sus conceptos y las localidades. */
 export interface ConsultasParaContabilidad {
   conceptosParaEnlazar(naturalezas?: readonly string[]): Promise<{ id: string; nombre: string; activo: boolean }[]>;
   localidadesParaEnlazar(): Promise<{ id: string; nombre: string; activo: boolean }[]>;
+  /** El nombre para mostrar de los terceros (sus trabajadores), por id. */
+  nombresDeTerceros(ids: readonly string[]): Promise<Map<string, string>>;
+}
+
+/** El régimen de IVA de la empresa en una fecha: `null` si no se puede leer (Compras apagado o sin datos fiscales). */
+export interface RegimenDeIvaDeLaEmpresa {
+  regimenIva(operador: ContextoEmpresa, fecha: string): Promise<string | null>;
 }

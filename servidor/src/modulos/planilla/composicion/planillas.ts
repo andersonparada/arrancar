@@ -48,6 +48,7 @@ import { RepositorioDePlanillasDrizzle } from '../infraestructura/persistencia/r
 import { RepositorioDeProvisionesDrizzle } from '../infraestructura/persistencia/repositorio-de-provisiones.drizzle.js';
 import { RepositorioDeRecibosDrizzle } from '../infraestructura/persistencia/repositorio-de-recibos.drizzle.js';
 import { RepositorioGruposDePagoDrizzle } from '../infraestructura/persistencia/repositorio-grupos-de-pago.drizzle.js';
+import { VigenciasDeProvisionesDrizzle } from '../infraestructura/persistencia/repositorio-de-vigencias-de-provisiones.drizzle.js';
 import { PoliticasContablesEnConfiguracion } from '../infraestructura/politicas-contables-en-configuracion.js';
 import { PoliticasDeFiniquitoEnConfiguracion } from '../infraestructura/politicas-de-finiquito-en-configuracion.js';
 import { PoliticasDeLaPlanillaEnConfiguracion } from '../infraestructura/politicas-de-la-planilla-en-configuracion.js';
@@ -113,7 +114,7 @@ function dependenciasDeCalculo(planillas: RepositorioDePlanillasDrizzle): Depend
     periodos: new PeriodosContablesEnMediador(),
     eventos: compartidas.publicadorDeEventos,
     provisiones: new RepositorioDeProvisionesDrizzle(),
-    politicasContables: new PoliticasContablesEnConfiguracion(),
+    politicasContables: new PoliticasContablesEnConfiguracion(new VigenciasDeProvisionesDrizzle()),
   };
 }
 

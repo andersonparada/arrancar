@@ -103,7 +103,10 @@ function lineasDeDescuento(linea: LineaDeEventoDePlanilla): LineaPlanificada[] {
 function lineasDeProvision(linea: LineaDeEventoDePlanilla, politicas: Politicas): LineaPlanificada[] {
   const monto = linea.montoCentavos;
   if (linea.naturaleza === 'provision_cuotas_omitidas') {
-    return [debe('gasto_no_deducible_de_planilla', monto), haber('provision_cuotas_omitidas', monto)];
+    const noDeducible = debe('gasto_no_deducible_de_planilla', monto, {
+      alternativa: { rol: 'perdidas_no_deducibles' },
+    });
+    return [noDeducible, haber('provision_cuotas_omitidas', monto)];
   }
   if (!politicas.registraProvisiones) return [];
   const rol = linea.naturaleza as RolDeCuenta;
@@ -140,7 +143,8 @@ export function lineasDeLiberacion(liberacion: LiberacionEnElEvento, politicas: 
   if (liberacion.moduloDeRubro !== null && politicas.liberacionEnProduccion === 'por_asignar') {
     return [provision, haber('mano_de_obra_por_asignar', monto, { llave: liberacion.localidadId })];
   }
-  return [provision, haber('recuperacion_de_provisiones_laborales', monto)];
+  const alternativa = { rol: ROL_DEL_GASTO.produccion, llave: liberacion.conceptoId };
+  return [provision, haber('recuperacion_de_provisiones_laborales', monto, { alternativa })];
 }
 
 /** Lo que se debe a cada persona: el neto de los recibos, acreedor en sueldos por pagar. */

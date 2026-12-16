@@ -6,7 +6,9 @@ import {
   exigirDestinoDelFaltante,
   exigirEntregasCompletas,
   exigirLiquidacionCuadrada,
+  exigirCobroPermitido,
   exigirTerceroDelCustodio,
+  exigirTerceroExistente,
   exigirRetiroAbierto,
   sobranteDelRetiro,
 } from '../../../dominio/pagos/reglas-de-retiro.js';
@@ -61,7 +63,9 @@ interface LiquidacionRevisada {
  * el sobrante, y todo lo repartido ya debe estar entregado. Vuelve a fijar el reparto por concepto, audita `pagar` y
  * publica `planilla.retiro_liquidado` en la misma transacción. Dejar un faltante exige `planilla.pagos.anular` y, con
  * `planilla.retiros.separacion_de_funciones` en `bloquear` (o si Bancos aplica su aprobación), que quien liquida no sea el
- * custodio ni quien abrió el retiro con nota de débito (S1, S16); con `avisar` se permite con aviso y rastro.
+ * custodio ni quien abrió el retiro con nota de débito (S1, S16); con `avisar` se permite con aviso y rastro. Cobrarle el
+ * faltante al custodio exige su tercero (que el servidor revisa en la cuenta), queda guardado en el retiro y en la
+ * auditoría, y la empresa puede apagarlo con `planilla.pagos.permitir_cobro_al_custodio`.
  */
 export class LiquidarRetiro {
   private readonly desglose: DesgloseDelRetiro;
@@ -72,7 +76,7 @@ export class LiquidarRetiro {
 
   /**
    * @throws MontosSinPermiso, RecursoNoEncontrado, RetiroNoAbierto, RetiroConEntregasPendientes, LiquidacionNoCuadra,
-   *   MotivoDeFaltanteObligatorio, DestinoDelFaltanteObligatorio, FaltanteSinPermiso,
+   *   MotivoDeFaltanteObligatorio, DestinoDelFaltanteObligatorio, CobroAlCustodioNoPermitido, TerceroDelCustodioNoExiste, FaltanteSinPermiso,
    *   CustodioNoLiquidaFaltante, QuienAbrioNoLiquidaFaltante, FechaDePagoInvalida, PeriodoContableCerrado y lo que rechace Bancos.
    */
   ejecutar(
@@ -85,7 +89,7 @@ export class LiquidarRetiro {
       const retiro = await retiroParaModificar(this.dependencias.retiros, retiroId);
       exigirRetiroAbierto(retiro);
       const antes = await fichaDelRetiro(this.dependencias, retiro, { vista });
-      const liquidacion = await this.revisar(retiro, solicitud);
+      const liquidacion = await this.revisar(operador, retiro, solicitud);
       const conflicto = await this.exigirQuienPuedeLiquidar(operador, {
         retiro,
         faltanteCentavos: liquidacion.faltanteCentavos,
@@ -130,7 +134,7 @@ export class LiquidarRetiro {
   }
 
   /** Todo lo repartido está entregado y lo devuelto más el faltante es lo que sobró. */
-  private async revisar(retiro: RetiroDePlanilla, solicitud: SolicitudDeLiquidacion) {
+  private async revisar(operador: Operador, retiro: RetiroDePlanilla, solicitud: SolicitudDeLiquidacion) {
     const { consultas } = this.dependencias;
     exigirEntregasCompletas(await consultas.entregasPendientesDelRetiro(retiro.id));
     const sobrante = sobranteDelRetiro(retiro, await consultas.repartidoDelRetiro(retiro.id));
@@ -142,8 +146,29 @@ export class LiquidarRetiro {
       motivoDeFaltante: solicitud.motivoDeFaltante ?? null,
     });
     const destinoDelFaltante = exigirDestinoDelFaltante(faltanteCentavos, solicitud.destinoDelFaltante);
-    const custodioTerceroId = exigirTerceroDelCustodio(destinoDelFaltante, solicitud.custodioTerceroId);
+    const custodioTerceroId = await this.revisarElCobroAlCustodio(operador, {
+      destino: destinoDelFaltante,
+      terceroId: solicitud.custodioTerceroId,
+    });
     return { devueltoCentavos, faltanteCentavos, motivoDeFaltante, destinoDelFaltante, custodioTerceroId };
+  }
+
+  /**
+   * Cobrar el faltante al custodio: la empresa debe permitirlo y el tercero debe existir en la cuenta (una consulta con la
+   * seguridad por cuenta, porque la llave foránea simple no basta). El cobro es una cuenta por cobrar a ese tercero: nunca
+   * se descuenta solo del salario (CT arts. 97 y 99).
+   */
+  private async revisarElCobroAlCustodio(
+    operador: Operador,
+    datos: { destino: DestinoDelFaltante | null; terceroId: string | null | undefined },
+  ): Promise<string | null> {
+    const { destino, terceroId } = datos;
+    if (destino === 'cuenta_por_cobrar_al_custodio') {
+      exigirCobroPermitido(await this.dependencias.politicas.permitirCobroAlCustodio(operador));
+    }
+    const custodioTerceroId = exigirTerceroDelCustodio(destino, terceroId);
+    if (custodioTerceroId !== null) exigirTerceroExistente(await this.dependencias.terceros.existe(custodioTerceroId));
+    return custodioTerceroId;
   }
 
   /** La nota de crédito con lo devuelto, a nombre del custodio y en la cuenta del retiro si no se elige otra. */
@@ -187,7 +212,7 @@ export class LiquidarRetiro {
       recurso: RECURSO_DE_RETIROS,
       registroId: retiro.id,
       accion: 'pagar',
-      anterior: antes,
+      anterior: { ...antes, custodioTerceroId: liquidacion.custodioTerceroId },
       motivo,
     });
     await this.publicar(operador, { liquidado, fecha, custodioTerceroId: liquidacion.custodioTerceroId });
@@ -209,6 +234,7 @@ function datosDeLaLiquidacion(liquidacion: LiquidacionRevisada, deposito: Movimi
     faltanteCentavos: liquidacion.faltanteCentavos,
     motivoDeFaltante: liquidacion.motivoDeFaltante,
     destinoDelFaltante: liquidacion.destinoDelFaltante,
+    custodioTerceroId: liquidacion.custodioTerceroId,
     movimientoDeDepositoId: deposito?.movimientoId ?? null,
   };
 }

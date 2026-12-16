@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { definirConfiguracion, type DefinicionConfiguracion } from '../core/modulos-sistema/definicion-modulo.js';
+import { registrarElCambioDeProvisiones } from './infraestructura/cambio-de-registro-de-provisiones.js';
 
 const NIVELES = ['empresa', 'instalacion'] as const;
 
@@ -22,12 +23,13 @@ export const configuracionDeContabilidad: DefinicionConfiguracion[] = [
   definirConfiguracion({
     clave: 'planilla.contabilidad.registrar_provisiones',
     descripcion:
-      'Si Contabilidad registra las provisiones de aguinaldo, Bono 14, vacaciones e indemnización (NIIF para las PYMES, sección 28). Con «no», lo pagado va directo al gasto: se aparta de la NIIF y sirve a la empresa sin contabilidad completa. Rige desde el mes siguiente; los saldos que queden los revierte el contador. Planilla sigue calculando las provisiones para el finiquito.',
+      'Si Contabilidad registra las provisiones de aguinaldo, Bono 14, vacaciones e indemnización (NIIF para las PYMES, sección 28). Con «no», lo pagado va directo al gasto: se aparta de la NIIF y sirve a la empresa sin contabilidad completa. Rige desde el primer día del mes siguiente al cambio (cada planilla aplica el valor vigente en su fecha de devengo); fuera del inicio del ejercicio (1 de enero) se avisa, porque el ISR es anual. Los saldos de provisión que queden los revierte el contador y la cuadratura lo avisa. Planilla sigue calculando las provisiones para el finiquito.',
     esquema: z.boolean(),
     predeterminado: true,
     niveles: NIVELES,
     publica: false,
     auditada: true,
+    alCambiar: registrarElCambioDeProvisiones,
   }),
   definirConfiguracion({
     clave: 'planilla.contabilidad.ventaja_economica',

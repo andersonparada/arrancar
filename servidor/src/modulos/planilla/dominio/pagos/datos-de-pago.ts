@@ -76,6 +76,8 @@ export interface RetiroDePlanilla {
   motivoDeFaltante: string | null;
   /** A dónde va el faltante; nulo sin faltante. */
   destinoDelFaltante: DestinoDelFaltante | null;
+  /** El tercero del custodio a quien se le cobra el faltante; nulo con otro destino. */
+  custodioTerceroId: string | null;
   movimientoDeDepositoId: string | null;
   fechaDeAnulacion: string | null;
   motivoDeAnulacion: string | null;

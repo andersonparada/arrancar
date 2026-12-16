@@ -122,4 +122,17 @@ describe('configuración de Planilla', () => {
     expect(detalle.esquema.safeParse('por_rol').success).toBe(true);
     expect(tope.esquema.safeParse(0).success).toBe(false);
   });
+
+  it('la indemnización en toda terminación es de empresa, auditada y apagada; registrar provisiones guarda su vigencia', () => {
+    const indemniza = definicion('planilla.provisiones.indemnizacion_en_toda_terminacion');
+    const registrar = definicion('planilla.contabilidad.registrar_provisiones');
+
+    expect([indemniza.predeterminado, indemniza.auditada, indemniza.niveles]).toEqual([
+      false,
+      true,
+      expect.arrayContaining(['empresa']),
+    ]);
+    expect(registrar.alCambiar).toEqual(expect.any(Function));
+    expect(registrar.descripcion).toContain('mes siguiente');
+  });
 });

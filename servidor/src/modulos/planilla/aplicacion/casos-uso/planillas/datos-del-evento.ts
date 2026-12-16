@@ -82,7 +82,7 @@ export class ArmadorDelEventoDeLaPlanilla {
 
   async aprobada(operador: Operador, planilla: Readonly<PropiedadesDePlanilla>) {
     const { consultasDeRecibos, provisiones, politicasContables } = this.dependencias;
-    const politica = await politicasContables.leer(operador);
+    const politica = await politicasContables.leer(operador, planilla.fechaDeDevengo);
     const planillaId = planilla.id.valor;
     const filas = await consultasDeRecibos.lineasParaElEvento(planillaId);
     const relacionesLiquidadas =
@@ -105,11 +105,11 @@ export class ArmadorDelEventoDeLaPlanilla {
 
   async anulada(operador: Operador, planilla: Readonly<PropiedadesDePlanilla>, fecha: string) {
     const { consultasDeRecibos, provisiones, politicasContables } = this.dependencias;
-    const politica = await politicasContables.leer(operador);
+    const politica = await politicasContables.leer(operador, planilla.fechaDeDevengo);
     const planillaId = planilla.id.valor;
     const filas = await consultasDeRecibos.lineasParaElEvento(planillaId);
     const cargos = await this.provisionador.paraAnular({ planillaId, filas });
-    await provisiones.reversar(planillaId, fecha);
+    await provisiones.reversar(planillaId);
     const relacionesLiquidadas =
       planilla.tipo === 'finiquito' ? await consultasDeRecibos.relacionesLiquidadas(planillaId) : [];
     const datos = await this.evento(planilla, { filas, politica, relacionesLiquidadas, cargos, liberaciones: [] });

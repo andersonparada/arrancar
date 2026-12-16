@@ -23,18 +23,18 @@ export const llaveDeSaldo = (relacionId: string, tipo: TipoDeProvision): string 
 /**
  * Reparte cada pago entre la provisión y el gasto (C2): carga la provisión hasta el saldo que la relación tenía antes de
  * la planilla y el exceso va al gasto o costo. Con varias líneas del mismo tipo (aguinaldo de dos períodos) consume el
- * saldo en el orden dado. Un saldo en cero o deudor no carga nada. Con `registrarProvisiones` en falso, todo es gasto.
+ * saldo en el orden dado. Un saldo en cero o deudor no carga nada. El saldo que llega ya es el que corresponde al pago:
+ * el de la cadena de antigüedad y, en aguinaldo y Bono 14, solo el del período de cómputo cerrado.
  */
 export function repartirCargos(
   pagos: readonly PagoContraProvision[],
-  datos: { saldos: SaldosDeProvision; registrarProvisiones: boolean },
+  saldos: SaldosDeProvision,
 ): Map<number, CargoDeLinea> {
-  const disponible = new Map(datos.saldos);
+  const disponible = new Map(saldos);
   const reparto = new Map<number, CargoDeLinea>();
   for (const { indice, relacionId, tipo, montoCentavos } of pagos) {
     const llave = llaveDeSaldo(relacionId, tipo);
-    const saldo = datos.registrarProvisiones ? Math.max(disponible.get(llave) ?? 0, 0) : 0;
-    const contra = Math.min(montoCentavos, saldo);
+    const contra = Math.min(montoCentavos, Math.max(disponible.get(llave) ?? 0, 0));
     disponible.set(llave, (disponible.get(llave) ?? 0) - contra);
     reparto.set(indice, { contraProvisionCentavos: contra, excesoCentavos: montoCentavos - contra });
   }

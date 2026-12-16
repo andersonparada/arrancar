@@ -1,5 +1,4 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
-import { deCentavos } from '../../../../core/compartido/dominio/centavos.js';
 import type {
   LineaDeSaldoDeAuxiliar,
   LlaveDeEnlace,
@@ -12,9 +11,18 @@ import type {
   ConsultasParaContabilidad,
   PoliticaContable,
   PoliticasContables,
+  RegimenDeIvaDeLaEmpresa,
   RepositorioDeProvisiones,
   SaldoDeProvision,
+  VigenciasDeProvisiones,
 } from '../../puertos/puertos-de-provisiones.js';
+import {
+  avisoDeCambioFueraDelEjercicio,
+  avisoDeSaldosPorRevertir,
+  avisoDeVacacionesSinCargos,
+  avisosDeIndemnizacionRetenida,
+} from './avisos-de-la-cuadratura.js';
+import { avisoDeEspecieConIva } from './aviso-de-especie-con-iva.js';
 
 const NOMBRE_DE_LA_PROVISION: Record<TipoDeProvision, string> = {
   aguinaldo: 'aguinaldo',
@@ -25,9 +33,6 @@ const NOMBRE_DE_LA_PROVISION: Record<TipoDeProvision, string> = {
 
 const AVISO_SIN_AUXILIAR =
   'Los sueldos por pagar, las cuotas del IGSS y el ISR por enterar al corte no tienen auxiliar en Planilla: van en la partida de apertura que arma el contador.';
-
-const AVISO_DE_ESPECIE_CON_IVA =
-  'La especie entregada al personal puede causar IVA (Ley del IVA, art. 3, num. 6): el contador debe emitir la factura o la autofactura.';
 
 const CUOTAS: LlaveDeEnlace[] = [
   { llave: 'laboral', nombre: 'Cuota laboral del IGSS', activo: true },
@@ -42,7 +47,10 @@ const LLAVE_NO_DEDUCIBLE: LlaveDeEnlace = {
   activo: true,
 };
 
-/** Las provisiones por trabajador o por tipo, con signo contable (el acreedor es negativo). */
+/**
+ * Las provisiones por trabajador o por tipo, con signo contable (el acreedor es negativo). La etiqueta no lleva el monto:
+ * el desglose de Planilla es de quien ve `planilla.montos.ver` (§29 b).
+ */
 function lineasDeProvision(saldos: readonly SaldoDeProvision[], politica: PoliticaContable): LineaDeSaldoDeAuxiliar[] {
   const lineas = new Map<string, LineaDeSaldoDeAuxiliar>();
   for (const saldo of saldos) {
@@ -60,36 +68,67 @@ function lineasDeProvision(saldos: readonly SaldoDeProvision[], politica: Politi
   return [...lineas.values()].filter(({ montoCentavos }) => montoCentavos !== 0);
 }
 
+interface Dependencias {
+  provisiones: RepositorioDeProvisiones;
+  politicas: PoliticasContables;
+  consultas: ConsultasParaContabilidad;
+  vigencias: VigenciasDeProvisiones;
+  regimen: RegimenDeIvaDeLaEmpresa;
+}
+
 /**
  * Responde a Contabilidad lo que Planilla sabe de su lado (`contabilidad.saldos_de_auxiliares` y
  * `contabilidad.llaves_de_enlace`): el saldo de las cuatro provisiones por trabajador (o por tipo con
- * `detalle_de_provisiones = por_rol`), que sale del registro de movimientos de provisión. En la apertura solo se pasa lo
- * acreedor, aunque la política de indemnización sea `ninguna` (§29). Corre en la transacción de quien pregunta.
+ * `detalle_de_provisiones = por_rol`), que sale del registro de movimientos de provisión y solo cuenta lo que Contabilidad
+ * registró. En la apertura solo se pasa lo acreedor, aunque la política de indemnización sea `ninguna` (§29). El operador
+ * del mediador no trae sus permisos, así que las etiquetas no llevan montos y la respuesta se marca `montosReservados`:
+ * la revisión de la carga no desglosa a Planilla. Corre en la transacción de quien pregunta.
  */
 export class ResponderAContabilidadDePlanilla {
-  constructor(
-    private readonly dependencias: {
-      provisiones: RepositorioDeProvisiones;
-      politicas: PoliticasContables;
-      consultas: ConsultasParaContabilidad;
-    },
-  ) {}
+  constructor(private readonly dependencias: Dependencias) {}
 
   async saldos(
     operador: Operador,
     datos: { fecha: string; proposito: PropositoDeSaldos },
   ): Promise<SaldosDeAuxiliares> {
     const { provisiones, politicas } = this.dependencias;
-    const politica = await politicas.leer(operador);
-    const saldos = await provisiones.saldosDeLaEmpresa(datos.fecha);
+    const politica = await politicas.leer(operador, datos.fecha);
+    const saldos = await provisiones.saldosDeLaEmpresa(datos.fecha, { soloContables: true });
     const considerados =
       datos.proposito === 'apertura' ? saldos.filter(({ saldoCentavos }) => saldoCentavos > 0) : saldos;
-    const lineas = lineasDeProvision(considerados, politica).map((linea) => ({
-      ...linea,
-      etiqueta: `${linea.etiqueta} (Q ${deCentavos(Math.abs(linea.montoCentavos))})`,
-    }));
-    const pendientes = [AVISO_SIN_AUXILIAR, ...(politica.especieConIva === 'si' ? [AVISO_DE_ESPECIE_CON_IVA] : [])];
-    return { nombreDelModulo: 'Planilla', lineas, pendientes };
+    return {
+      nombreDelModulo: 'Planilla',
+      lineas: lineasDeProvision(considerados, politica),
+      pendientes: await this.pendientes(operador, { ...datos, politica, saldos }),
+      montosReservados: true,
+    };
+  }
+
+  /** El aviso fijo y el del IVA de la especie siempre; los de la cuadratura solo cuando se pide la cuadratura. */
+  private async pendientes(
+    operador: Operador,
+    datos: { fecha: string; proposito: PropositoDeSaldos; politica: PoliticaContable; saldos: SaldoDeProvision[] },
+  ): Promise<string[]> {
+    const { fecha, proposito, politica } = datos;
+    const iva = await avisoDeEspecieConIva(this.dependencias.regimen, { operador, politica, fecha });
+    const fijos = [AVISO_SIN_AUXILIAR, ...iva];
+    return proposito === 'apertura' ? fijos : [...fijos, ...(await this.avisosDeCuadratura(datos))];
+  }
+
+  private async avisosDeCuadratura(datos: {
+    fecha: string;
+    politica: PoliticaContable;
+    saldos: SaldoDeProvision[];
+  }): Promise<string[]> {
+    const { fecha, politica, saldos } = datos;
+    const { consultas, vigencias } = this.dependencias;
+    const terceros = saldos.filter(({ tipo }) => tipo === 'indemnizacion').map(({ terceroId }) => terceroId);
+    return [
+      ...avisoDeVacacionesSinCargos(saldos, fecha),
+      ...avisosDeIndemnizacionRetenida(saldos, { fecha, nombres: await consultas.nombresDeTerceros(terceros) }),
+      ...avisoDeSaldosPorRevertir(saldos, politica.registrarProvisiones),
+      ...avisoDeCambioFueraDelEjercicio(await vigencias.listar(), fecha),
+    ];
   }
 
   /** Los conceptos son la llave del gasto y de los ajustes del neto; las cuotas y las localidades, de sus roles. */

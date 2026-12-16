@@ -27,10 +27,15 @@ export const movimientosDeProvision = esquemaPlanilla.table(
     clase: text().$type<ClaseDeMovimiento>().notNull(),
     /** Siempre positivo: el efecto sobre el saldo lo da la clase y `reversa`. */
     monto: numeric({ precision: 14, scale: 2 }).notNull(),
-    /** La fecha de devengo de la planilla, o la de la anulación en la reversa. */
+    /** La fecha de devengo de la planilla; la reversa conserva la del original, así una planilla anulada deja de contar siempre. */
     fecha: date({ mode: 'string' }).notNull(),
     /** Deshace el movimiento original de la misma planilla al anularla. */
     reversa: boolean().notNull().default(false),
+    /**
+     * Si Contabilidad registró este movimiento (`registrar_provisiones`). Con el registro apagado Planilla guarda el
+     * movimiento solo para su cómputo del finiquito y la cuadratura contable no lo cuenta.
+     */
+    contable: boolean().notNull().default(true),
     ...marcasDeTiempo,
     ...autoria,
   },

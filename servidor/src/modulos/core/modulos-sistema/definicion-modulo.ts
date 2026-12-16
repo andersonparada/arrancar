@@ -57,6 +57,18 @@ export interface DefinicionConfiguracion<T = unknown> {
    * un motivo y el core lo registra en la auditoría, con el valor de antes y el de después, en la misma transacción.
    */
   auditada?: boolean;
+  /**
+   * Lo que el módulo hace cuando alguien cambia o restablece la variable, dentro de la misma transacción del cambio y
+   * con la empresa activa (solo las `auditada`, que son las que abren esa transacción). Falla = el cambio no se guarda.
+   */
+  alCambiar?: (cambio: CambioDeVariable) => Promise<void>;
+}
+
+/** El cambio de una variable de configuración: el valor guardado en el nivel antes y después (`null` = sin valor). */
+export interface CambioDeVariable {
+  nivel: NivelConfiguracion;
+  valorAnterior: unknown;
+  valorNuevo: unknown;
 }
 
 /**

@@ -19,19 +19,25 @@ const quetzales = (centavos: number) => `Q ${deCentavos(centavos)}`;
 /** Lo que Contabilidad dice de la carga inicial: cuánto saca cada módulo de la puente y cuánto la contrarresta el contador. */
 function cifrasDelCuadre(cuadre: CuadreDeLaPuente): CifraDelCuadre[] {
   return [
-    ...cuadre.modulos.map((modulo) =>
-      monto(`saldo_de_${modulo.modulo}`, `Saldo de ${modulo.nombreDelModulo}`, modulo.saldoNetoCentavos),
-    ),
+    ...cuadre.modulos
+      .filter((modulo) => !modulo.montosReservados)
+      .map((modulo) =>
+        monto(`saldo_de_${modulo.modulo}`, `Saldo de ${modulo.nombreDelModulo}`, modulo.saldoNetoCentavos),
+      ),
     monto('saldos_de_los_modulos', 'Saldos de los módulos', cuadre.deLosModulosCentavos),
     monto('puente_del_contador', 'Lo que la partida del contador lleva a la puente', cuadre.delContadorCentavos),
     monto('diferencia_en_la_puente', 'Diferencia que queda en la puente', cuadre.diferenciaCentavos),
   ];
 }
 
+/** El desglose por módulo; el de un módulo que reserva sus montos (Planilla) no se muestra aquí, sale solo en su pantalla. */
 function desglose(cuadre: CuadreDeLaPuente): string {
-  const modulos = cuadre.modulos.map(
-    ({ nombreDelModulo, saldoNetoCentavos }) => `${nombreDelModulo} ${quetzales(saldoNetoCentavos)}`,
-  );
+  const reservados = cuadre.modulos.filter(({ montosReservados }) => montosReservados);
+  const modulos = cuadre.modulos
+    .filter(({ montosReservados }) => !montosReservados)
+    .map(({ nombreDelModulo, saldoNetoCentavos }) => `${nombreDelModulo} ${quetzales(saldoNetoCentavos)}`);
+  if (reservados.length > 0)
+    modulos.push(`${reservados.map(({ nombreDelModulo }) => nombreDelModulo).join(', ')} (monto reservado)`);
   return modulos.length === 0 ? 'ningún módulo con saldos' : modulos.join(', ');
 }
 

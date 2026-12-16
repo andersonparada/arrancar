@@ -23,6 +23,8 @@ export interface AperturaDeModulo {
   /** Sus líneas más la de la puente que las cuadra. */
   lineas: LineaDeApertura[];
   pendientes: string[];
+  /** El módulo reserva sus montos: la revisión no lo desglosa (el total y las partidas no cambian). */
+  montosReservados: boolean;
 }
 
 const LARGO_DE_LA_DESCRIPCION = 300;
@@ -71,12 +73,15 @@ export function aperturaDeModulo(modulo: string, saldos: SaldosDeAuxiliares): Ap
     saldoNetoCentavos: neto,
     lineas: neto === 0 ? lineas : [...lineas, lineaDeLaPuente(neto)],
     pendientes: saldos.pendientes,
+    montosReservados: saldos.montosReservados ?? false,
   };
 }
 
 /** Lo que hay en la puente al juntar las aperturas de los módulos con la partida del contador. */
 export interface CuadreDeLaPuente {
-  modulos: ReadonlyArray<Pick<AperturaDeModulo, 'modulo' | 'nombreDelModulo' | 'saldoNetoCentavos'>>;
+  modulos: ReadonlyArray<
+    Pick<AperturaDeModulo, 'modulo' | 'nombreDelModulo' | 'saldoNetoCentavos' | 'montosReservados'>
+  >;
   /** Σ de los saldos netos de los módulos: la puente los lleva al lado contrario. */
   deLosModulosCentavos: number;
   /** Debe − Haber de las líneas de la puente en la partida del contador. */
@@ -96,10 +101,11 @@ export function cuadreDeLaPuente(
 ): CuadreDeLaPuente {
   const deLosModulos = aperturas.reduce((suma, { saldoNetoCentavos }) => suma + saldoNetoCentavos, 0);
   return {
-    modulos: aperturas.map(({ modulo, nombreDelModulo, saldoNetoCentavos }) => ({
+    modulos: aperturas.map(({ modulo, nombreDelModulo, saldoNetoCentavos, montosReservados }) => ({
       modulo,
       nombreDelModulo,
       saldoNetoCentavos,
+      montosReservados,
     })),
     deLosModulosCentavos: deLosModulos,
     delContadorCentavos: contador.saldoEnLaPuenteCentavos,

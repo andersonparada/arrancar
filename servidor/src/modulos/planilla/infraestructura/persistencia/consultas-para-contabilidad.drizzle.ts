@@ -1,5 +1,6 @@
 import { asc, inArray } from 'drizzle-orm';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
+import { terceros } from '../../../terceros/infraestructura/persistencia/terceros.tablas.js';
 import { localidades } from '../../../empresas/infraestructura/persistencia/localidades.tablas.js';
 import type { ConsultasParaContabilidad } from '../../aplicacion/puertos/puertos-de-provisiones.js';
 import { conceptos } from './conceptos.tablas.js';
@@ -21,5 +22,14 @@ export class ConsultasParaContabilidadDrizzle implements ConsultasParaContabilid
       .select({ id: localidades.id, nombre: localidades.nombre, activo: localidades.activo })
       .from(localidades)
       .orderBy(asc(localidades.nombre));
+  }
+
+  async nombresDeTerceros(ids: readonly string[]) {
+    if (ids.length === 0) return new Map<string, string>();
+    const filas = await transaccionEnCurso()
+      .select({ id: terceros.id, nombre: terceros.nombreMostrar })
+      .from(terceros)
+      .where(inArray(terceros.id, [...ids]));
+    return new Map(filas.map(({ id, nombre }) => [id, nombre]));
   }
 }

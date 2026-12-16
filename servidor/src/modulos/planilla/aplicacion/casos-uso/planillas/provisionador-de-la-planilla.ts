@@ -9,15 +9,40 @@ import {
   type CargoDeLinea,
   type PagoContraProvision,
 } from '../../../dominio/provisiones/cargo-a-provisiones.js';
-import { liberarAlTerminar } from '../../../dominio/provisiones/liberacion.js';
-import type { MovimientoDeProvision, TipoDeProvision } from '../../../dominio/provisiones/movimiento-de-provision.js';
-import { tipoQueCancela, tipoQueDevenga } from '../../../dominio/provisiones/tipo-de-provision.js';
-import type { PoliticaContable, RepositorioDeProvisiones } from '../../puertos/puertos-de-provisiones.js';
+import { indemnizacionSeLibera } from '../../../dominio/provisiones/indemnizacion-en-la-terminacion.js';
+import {
+  liberarAlTerminar,
+  sobranteDeAnuales,
+  type AnualPagado,
+  type RelacionALiberar,
+} from '../../../dominio/provisiones/liberacion.js';
+import type { TipoDeProvision } from '../../../dominio/provisiones/movimiento-de-provision.js';
+import { esAnual, type TipoAnual } from '../../../dominio/provisiones/periodos-de-prestacion.js';
+import type {
+  PoliticaContable,
+  RepositorioDeProvisiones,
+  SaldoDeProvision,
+} from '../../puertos/puertos-de-provisiones.js';
+import {
+  aLiberacion,
+  cargadoPorLlave,
+  cargosParaContabilidad,
+  cortesDelPeriodoCerrado,
+  devengos,
+  filasPorLlave,
+  movimientosDeCargo,
+  movimientosDeLiberacion,
+  pagosContraProvision,
+  saldosPorLlave,
+  type MovimientoDeLaPlanilla,
+} from './reparto-de-provisiones.js';
 
 /** Lo que la planilla hace con las provisiones: lo cargado por línea, lo que se guarda y lo que se libera. */
 export interface PlanDeProvisiones {
+  /** Lo que Contabilidad carga contra la provisión; con el registro apagado, nada. */
   cargos: Map<number, CargoDeLinea>;
-  movimientos: MovimientoDeProvision[];
+  movimientos: MovimientoDeLaPlanilla[];
+  /** Lo que Contabilidad libera; con el registro apagado, nada (Planilla guarda el movimiento solo para su cómputo). */
   liberaciones: LiberacionEnElEvento[];
 }
 
@@ -28,62 +53,42 @@ interface DatosDeLaPlanilla {
   relacionesLiquidadas: readonly RelacionLiquidadaEnElEvento[];
 }
 
-/** Las líneas que pagan una provisión, en un orden fijo (relación, tipo, concepto) para que el reparto sea repetible. */
-function pagosContraProvision(filas: readonly LineaParaElEvento[]): PagoContraProvision[] {
-  const pagos: PagoContraProvision[] = [];
-  filas.forEach((fila, indice) => {
-    const tipo = tipoQueCancela(fila.naturaleza);
-    if (tipo !== null && fila.monto > 0)
-      pagos.push({ indice, relacionId: fila.relacionId, tipo, montoCentavos: fila.monto });
-  });
-  return pagos.sort(
-    (a, b) => a.relacionId.localeCompare(b.relacionId) || a.tipo.localeCompare(b.tipo) || a.indice - b.indice,
-  );
+/** Los saldos con los que se decide: el del período cerrado (para el cargo) y el completo (para liberar). */
+interface SaldosDeLaPlanilla {
+  delPeriodo: SaldoDeProvision[];
+  completos: SaldoDeProvision[];
 }
 
-function sumar(movimientos: Map<string, MovimientoDeProvision>, movimiento: MovimientoDeProvision): void {
-  const llave = `${movimiento.clase}|${llaveDeSaldo(movimiento.relacionId, movimiento.tipo)}`;
-  const actual = movimientos.get(llave);
-  movimientos.set(llave, { ...movimiento, montoCentavos: (actual?.montoCentavos ?? 0) + movimiento.montoCentavos });
-}
+type LiberacionDeRelacion = { relacionId: string; liberacion: LiberacionEnElEvento };
 
-/** El devengo de las provisiones del mes (C2: se registra aparte de lo que se cargó), solo si la empresa las registra. */
-function devengos(filas: readonly LineaParaElEvento[], politica: PoliticaContable): MovimientoDeProvision[] {
-  if (!politica.registrarProvisiones) return [];
-  const suma = new Map<string, MovimientoDeProvision>();
-  for (const fila of filas) {
-    const tipo = fila.tipo === 'provision' ? tipoQueDevenga(fila.naturaleza) : null;
-    if (tipo !== null && fila.monto > 0) {
-      sumar(suma, { relacionId: fila.relacionId, tipo, clase: 'devengo', montoCentavos: fila.monto });
-    }
-  }
-  return [...suma.values()];
-}
+const TIPOS_QUE_SIEMPRE_SE_LIBERAN: readonly TipoDeProvision[] = ['aguinaldo', 'bono_14', 'vacaciones'];
 
 /** El cargo a la provisión (C2) y la liberación de lo que sobra (P-33), calculados por Planilla al aprobar (PL-CT). */
 export class ProvisionadorDeLaPlanilla {
   constructor(private readonly provisiones: RepositorioDeProvisiones) {}
 
-  /** Calcula con el saldo de antes de la planilla (A8, sin su propio devengo) y bloquea las relaciones. */
+  /**
+   * Calcula con el saldo de antes de la planilla (A8, sin su propio devengo), de toda la cadena de antigüedad, y bloquea
+   * las relaciones. El cargo de aguinaldo y Bono 14 solo toca el período de cómputo cerrado.
+   */
   async paraAprobar(datos: DatosDeLaPlanilla): Promise<PlanDeProvisiones> {
     const { filas, politica, fechaDeDevengo, relacionesLiquidadas } = datos;
+    const contable = politica.registrarProvisiones;
     const pagos = pagosContraProvision(filas);
-    const relacionIds = [
-      ...new Set([
-        ...pagos.map(({ relacionId }) => relacionId),
-        ...relacionesLiquidadas.map(({ relacionId }) => relacionId),
-      ]),
-    ];
-    const saldos = await this.provisiones.saldosBloqueando(relacionIds, fechaDeDevengo);
-    const cargos = repartirCargos(pagos, { saldos, registrarProvisiones: politica.registrarProvisiones });
+    const saldos = await this.saldos({ pagos, relacionesLiquidadas, fechaDeDevengo, contable });
+    const cargos = repartirCargos(pagos, saldosPorLlave(saldos.delPeriodo));
     const cargado = cargadoPorLlave(pagos, cargos);
-    const liberaciones = await this.liberaciones(datos, { saldos, cargado });
+    const liberaciones = await this.liberaciones(datos, { pagos, saldos, cargado });
     const movimientos = [
-      ...devengos(filas, politica),
-      ...movimientosDeCargo(pagos, cargos),
-      ...movimientosDeLiberacion(liberaciones),
+      ...devengos(filas, contable),
+      ...movimientosDeCargo(pagos, { cargos, contable }),
+      ...movimientosDeLiberacion(liberaciones, contable),
     ];
-    return { cargos, movimientos, liberaciones: liberaciones.map(({ liberacion }) => liberacion) };
+    return {
+      cargos: new Map(cargosParaContabilidad(cargos, filas, politica)),
+      movimientos,
+      liberaciones: contable ? liberaciones.map(({ liberacion }) => liberacion) : [],
+    };
   }
 
   /** Invierte lo guardado sin recalcular: los cargos de cada línea salen de lo que la planilla cargó al aprobarse. */
@@ -93,89 +98,117 @@ export class ProvisionadorDeLaPlanilla {
   }): Promise<Map<number, CargoDeLinea>> {
     const guardados = await this.provisiones.deLaPlanilla(datos.planillaId);
     const saldos = new Map<string, number>();
-    for (const { relacionId, tipo, clase, montoCentavos } of guardados) {
-      if (clase === 'cargo') saldos.set(llaveDeSaldo(relacionId, tipo), montoCentavos);
+    for (const { relacionId, tipo, clase, montoCentavos, contable } of guardados) {
+      if (clase === 'cargo' && contable) saldos.set(llaveDeSaldo(relacionId, tipo), montoCentavos);
     }
-    return repartirCargos(pagosContraProvision(datos.filas), { saldos, registrarProvisiones: true });
+    return repartirCargos(pagosContraProvision(datos.filas), saldos);
   }
 
-  /** Lo que se libera: el saldo que queda en un finiquito (las cuatro) o en el aguinaldo y Bono 14 pagados con «liberar al pagar». */
+  private async saldos(datos: {
+    pagos: readonly PagoContraProvision[];
+    relacionesLiquidadas: readonly RelacionLiquidadaEnElEvento[];
+    fechaDeDevengo: string;
+    contable: boolean;
+  }): Promise<SaldosDeLaPlanilla> {
+    const { pagos, relacionesLiquidadas, fechaDeDevengo, contable } = datos;
+    const relacionIds = [
+      ...new Set([
+        ...pagos.map(({ relacionId }) => relacionId),
+        ...relacionesLiquidadas.map(({ relacionId }) => relacionId),
+      ]),
+    ];
+    const consulta = { relacionIds, al: fechaDeDevengo, cadena: true, soloContables: contable };
+    const delPeriodo = await this.provisiones.saldosBloqueando({
+      ...consulta,
+      cortes: cortesDelPeriodoCerrado(fechaDeDevengo),
+    });
+    return { delPeriodo, completos: await this.provisiones.saldos(consulta) };
+  }
+
+  /** Lo que se libera: al terminar una relación y, con «liberar al pagar», el sobrante del aguinaldo o Bono 14 completo. */
   private async liberaciones(
-    { relacionesLiquidadas, filas, politica }: DatosDeLaPlanilla,
-    { saldos, cargado }: { saldos: ReadonlyMap<string, number>; cargado: ReadonlyMap<string, number> },
-  ): Promise<{ relacionId: string; liberacion: LiberacionEnElEvento }[]> {
-    const alTerminar = liberarAlTerminar(
-      relacionesLiquidadas.map(({ relacionId }) => relacionId),
-      { saldos, cargados: cargado },
-    );
+    datos: DatosDeLaPlanilla,
+    contexto: {
+      pagos: readonly PagoContraProvision[];
+      saldos: SaldosDeLaPlanilla;
+      cargado: ReadonlyMap<string, number>;
+    },
+  ): Promise<LiberacionDeRelacion[]> {
+    const { relacionesLiquidadas, filas, politica } = datos;
+    const { saldos, cargado, pagos } = contexto;
+    const alTerminar = liberarAlTerminar(relacionesALiberar(datos, { saldos: saldos.completos, cargado }), {
+      saldos: saldosPorLlave(saldos.completos),
+      cargados: cargado,
+    });
     const alPagar =
       politica.sobranteDeProvision === 'liberar_al_pagar' && relacionesLiquidadas.length === 0
-        ? sobranteDeAnuales(filas, { saldos, cargado })
+        ? sobranteDeAnuales(anualesPagados(pagos, { delPeriodo: saldos.delPeriodo, cargado }))
         : [];
+    return this.comoLiberaciones([...alTerminar, ...alPagar], { filas, politica });
+  }
+
+  /** Cada sobrante con su concepto de provisión y la línea de la persona (su destino y su localidad). */
+  private async comoLiberaciones(
+    sobrantes: readonly { relacionId: string; tipo: TipoDeProvision; montoCentavos: number }[],
+    datos: { filas: readonly LineaParaElEvento[]; politica: PoliticaContable },
+  ): Promise<LiberacionDeRelacion[]> {
     const conceptos = await this.provisiones.conceptosDeProvision();
-    return [...alTerminar, ...alPagar].flatMap((sobrante) => {
+    return sobrantes.flatMap((sobrante) => {
       const conceptoId = conceptos.get(sobrante.tipo);
-      const fila = filas.find((candidata) => candidata.relacionId === sobrante.relacionId);
+      const fila = datos.filas.find((candidata) => candidata.relacionId === sobrante.relacionId);
       if (conceptoId === undefined || fila === undefined) return [];
+      const { politica } = datos;
       return [{ relacionId: sobrante.relacionId, liberacion: aLiberacion({ sobrante, conceptoId, fila, politica }) }];
     });
   }
 }
 
-function aLiberacion(datos: {
-  sobrante: { tipo: TipoDeProvision; montoCentavos: number };
-  conceptoId: string;
-  fila: LineaParaElEvento;
-  politica: PoliticaContable;
-}): LiberacionEnElEvento {
-  const { sobrante, conceptoId, fila, politica } = datos;
-  const { destino, localidadId } = fila;
-  const terceroId = politica.detalleDeProvisiones === 'por_trabajador' ? fila.terceroId : null;
-  const { tipo, montoCentavos } = sobrante;
-  return { conceptoId, tipo, destino, localidadId, moduloDeRubro: null, terceroId, montoCentavos };
+/** De cada relación liquidada, las provisiones que se liberan: la indemnización solo si su causa no da derecho a ella. */
+function relacionesALiberar(
+  datos: DatosDeLaPlanilla,
+  contexto: { saldos: readonly SaldoDeProvision[]; cargado: ReadonlyMap<string, number> },
+): RelacionALiberar[] {
+  const filas = filasPorLlave(contexto.saldos);
+  return datos.relacionesLiquidadas.map((relacion) => {
+    const llave = llaveDeSaldo(relacion.relacionId, 'indemnizacion');
+    const libera = indemnizacionSeLibera({
+      causaDeFin: relacion.causaDeFin,
+      tipoDeContrato: relacion.tipoDeContrato,
+      formaCadena: (filas.get(llave)?.miembrosDeLaCadena ?? 1) > 1,
+      laPlanillaLaPaga: (contexto.cargado.get(llave) ?? 0) > 0,
+      indemnizaEnTodaTerminacion: datos.politica.indemnizacionEnTodaTerminacion,
+    });
+    const tipos = libera ? [...TIPOS_QUE_SIEMPRE_SE_LIBERAN, 'indemnizacion' as const] : TIPOS_QUE_SIEMPRE_SE_LIBERAN;
+    return { relacionId: relacion.relacionId, tipos };
+  });
 }
 
-const TIPOS_ANUALES: readonly TipoDeProvision[] = ['aguinaldo', 'bono_14'];
-
-/** Al pagar aguinaldo o Bono 14 completo, lo que sobra de su provisión se libera (`sobrante_de_provision = liberar_al_pagar`). */
-function sobranteDeAnuales(
-  filas: readonly LineaParaElEvento[],
-  { saldos, cargado }: { saldos: ReadonlyMap<string, number>; cargado: ReadonlyMap<string, number> },
-) {
-  const relaciones = new Set(
-    filas.flatMap(({ relacionId, naturaleza }) => {
-      const tipo = tipoQueCancela(naturaleza);
-      return tipo !== null && TIPOS_ANUALES.includes(tipo) ? [relacionId] : [];
-    }),
-  );
-  return liberarAlTerminar([...relaciones], { saldos, cargados: cargado, tipos: TIPOS_ANUALES });
-}
-
-function cargadoPorLlave(pagos: readonly PagoContraProvision[], cargos: ReadonlyMap<number, CargoDeLinea>) {
-  const cargado = new Map<string, number>();
-  for (const { indice, relacionId, tipo } of pagos) {
+/** Cada aguinaldo o Bono 14 que la planilla paga, con lo que Planilla sabe de su período cerrado. */
+function anualesPagados(
+  pagos: readonly PagoContraProvision[],
+  datos: { delPeriodo: readonly SaldoDeProvision[]; cargado: ReadonlyMap<string, number> },
+): AnualPagado[] {
+  const filas = filasPorLlave(datos.delPeriodo);
+  const vistos = new Set<string>();
+  return pagos.flatMap(({ relacionId, tipo }) => {
     const llave = llaveDeSaldo(relacionId, tipo);
-    cargado.set(llave, (cargado.get(llave) ?? 0) + (cargos.get(indice)?.contraProvisionCentavos ?? 0));
-  }
-  return cargado;
+    if (!esAnual(tipo) || vistos.has(llave)) return [];
+    vistos.add(llave);
+    const fila = filas.get(llave);
+    return [anualPagado({ relacionId, tipo }, fila, datos.cargado.get(llave) ?? 0)];
+  });
 }
 
-function movimientosDeCargo(pagos: readonly PagoContraProvision[], cargos: ReadonlyMap<number, CargoDeLinea>) {
-  const suma = new Map<string, MovimientoDeProvision>();
-  for (const { indice, relacionId, tipo } of pagos) {
-    const montoCentavos = cargos.get(indice)?.contraProvisionCentavos ?? 0;
-    if (montoCentavos > 0) sumar(suma, { relacionId, tipo, clase: 'cargo', montoCentavos });
-  }
-  return [...suma.values()];
-}
-
-function movimientosDeLiberacion(
-  liberaciones: readonly { relacionId: string; liberacion: LiberacionEnElEvento }[],
-): MovimientoDeProvision[] {
-  return liberaciones.map(({ relacionId, liberacion }) => ({
-    relacionId,
-    tipo: liberacion.tipo,
-    clase: 'liberacion' as const,
-    montoCentavos: liberacion.montoCentavos,
-  }));
+function anualPagado(
+  pago: { relacionId: string; tipo: TipoAnual },
+  fila: SaldoDeProvision | undefined,
+  cargadoAhoraCentavos: number,
+): AnualPagado {
+  return {
+    ...pago,
+    saldoDelPeriodoCentavos: fila?.saldoCentavos ?? 0,
+    cargadoAhoraCentavos,
+    devengadoDelPeriodoCentavos: fila?.devengadoDelPeriodoCentavos ?? 0,
+    pagadoAntesCentavos: fila?.pagadoDelPeriodoCentavos ?? 0,
+  };
 }

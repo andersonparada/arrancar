@@ -17,6 +17,7 @@ import type { RegistroDeOperaciones } from '../../puertos/registro-de-operacione
 import type {
   ConsultasDePagos,
   CustodiosDeRetiros,
+  TercerosDeLaCuenta,
   OrdenesABancos,
   PoliticasDePagos,
   RepositorioDePagos,
@@ -38,6 +39,7 @@ export interface DependenciasDePagos {
   bancos: OrdenesABancos;
   politicas: PoliticasDePagos;
   custodios: CustodiosDeRetiros;
+  terceros: TercerosDeLaCuenta;
   periodos: PeriodosContables;
   eventos: PublicadorEventos;
   /** Con el detalle por trabajador, los eventos de pago llevan el tercero de cada recibo (PL-CT). */

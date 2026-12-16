@@ -61,6 +61,8 @@ export const RESTRICCIONES_DE_PLANILLA: Readonly<Record<string, RestriccionDePri
   'planilla.saldos_iniciales': null,
   /** Lo hecho con las provisiones solo se agrega: anular una planilla agrega la reversa (PL-CT). */
   'planilla.movimientos_de_provision': SOLO_AGREGAR,
+  /** Los cambios de `registrar_provisiones` y desde cuándo rige cada uno solo se agregan (PL-CT). */
+  'planilla.vigencias_de_provisiones': SOLO_AGREGAR,
   /** Quien intervino queda anotado: solo se agrega y se quita en borrador o calculada (el disparador lo exige). */
   'planilla.intervinientes_de_planilla': { sin: ['update'] },
   /** Se reescriben al recalcular (`delete` + `insert` en borrador); el disparador protege las de una planilla aprobada. */
@@ -87,6 +89,7 @@ export const RESTRICCIONES_DE_PLANILLA: Readonly<Record<string, RestriccionDePri
       'faltante',
       'motivo_de_faltante',
       'destino_del_faltante',
+      'custodio_tercero_id',
       'movimiento_de_deposito_id',
       'fecha_de_anulacion',
       'motivo_de_anulacion',

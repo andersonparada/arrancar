@@ -105,6 +105,12 @@ export interface SaldosDeAuxiliares {
   lineas: LineaDeSaldoDeAuxiliar[];
   /** Lo que el módulo no pudo calcular o dejó sin resolver, dicho para el usuario. */
   pendientes: string[];
+  /**
+   * El módulo reserva sus montos a quien tiene un permiso propio que el operador de la pregunta no trae (p. ej. Planilla,
+   * `planilla.montos.ver`): las revisiones que muestran el desglose por módulo no lo incluyen. Las líneas y los totales
+   * contables no cambian: quien arma la apertura los ve igual.
+   */
+  montosReservados?: boolean;
 }
 
 /** Una llave que un módulo ofrece para enlazar un rol con una cuenta contable. */

@@ -23,6 +23,15 @@ export const configuracionDePagos: DefinicionConfiguracion[] = [
     auditada: true,
   }),
   definirConfiguracion({
+    clave: 'planilla.pagos.permitir_cobro_al_custodio',
+    descripcion:
+      'Si el faltante de un retiro se puede cobrar al custodio como cuenta por cobrar a su tercero (por omisión sí). Con «no», el faltante solo se registra como pérdida no deducible. El cobro nunca se descuenta solo del salario: si el custodio es trabajador, el descuento va por las deducciones, con los topes del Código de Trabajo (arts. 97 y 99).',
+    esquema: z.boolean(),
+    predeterminado: true,
+    niveles: ['empresa', 'instalacion'],
+    publica: true,
+  }),
+  definirConfiguracion({
     clave: 'planilla.retiros.separacion_de_funciones',
     descripcion:
       'Qué pasa si el custodio, o quien abrió el retiro con nota de débito, liquida con faltante o anula ese retiro: bloquear (no se permite) o avisar (se permite con aviso, motivo y rastro). Si Bancos aplica su aprobación al retiro, siempre se bloquea.',

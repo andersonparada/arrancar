@@ -1,10 +1,12 @@
-import { sql } from 'drizzle-orm';
+import { and, eq, inArray, sql } from 'drizzle-orm';
 import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import { MOVIMIENTO_DE_PROVISION } from '../../dominio/calculo/finiquito/provisionado.js';
 import { inicioDelPeriodoDeLaPrestacion } from '../../dominio/calculo/finiquito/fechas.js';
 import type { PlanillaParaLeer } from '../../aplicacion/puertos/puertos-de-calculo.js';
 import { leerSaldosParaFiniquito } from './lector-de-saldos-para-finiquito.js';
+import { recibos } from './recibos.tablas.js';
+import { RepositorioDeProvisionesDrizzle } from './repositorio-de-provisiones.drizzle.js';
 import type {
   HistorialDeLaPersona,
   LectorDeHistorialDeFiniquito,
@@ -74,7 +76,32 @@ export class LectorDeHistorialDeFiniquitoDrizzle implements LectorDeHistorialDeF
       porPersona.set(id, [...(porPersona.get(id) ?? []), fila]);
     }
     await this.anotarPorPersona(resultado, porPersona);
+    await this.anotarProvisionado(planillaId, resultado);
     return resultado;
+  }
+
+  /**
+   * Lo provisionado de la cadena de cada persona sale de la función única del saldo de provisión (la misma del cargo
+   * contable), de la relación que esta planilla liquida: así el cómputo y la partida dan la misma cifra.
+   */
+  private async anotarProvisionado(planillaId: string, resultado: Map<string, HistorialDeLaPersona>): Promise<void> {
+    const filas = await transaccionEnCurso()
+      .select({ trabajadorId: recibos.trabajadorId, relacionId: recibos.relacionId })
+      .from(recibos)
+      .where(and(eq(recibos.planillaId, planillaId), inArray(recibos.trabajadorId, [...resultado.keys()])));
+    const saldos = await new RepositorioDeProvisionesDrizzle().saldos({
+      relacionIds: filas.map(({ relacionId }) => relacionId),
+      al: '9999-12-31',
+      cadena: true,
+    });
+    for (const { trabajadorId, relacionId } of filas) {
+      const provisionado = { aguinaldo: 0, bono_14: 0, vacaciones: 0 };
+      for (const saldo of saldos.filter((candidato) => candidato.relacionId === relacionId)) {
+        if (saldo.tipo !== 'indemnizacion') provisionado[saldo.tipo] = Math.max(saldo.saldoCentavos, 0);
+      }
+      const destino = resultado.get(trabajadorId);
+      if (destino !== undefined) destino.provisionado = provisionado;
+    }
   }
 
   /** Las líneas de cada persona con lo que declaró su saldo inicial: sus provisiones y el saldo mismo (§26.7). */
