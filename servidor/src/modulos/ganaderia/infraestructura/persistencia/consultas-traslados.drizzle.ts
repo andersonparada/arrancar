@@ -54,8 +54,8 @@ const aDto = ({ anuladoEn, ...resto }: Fila): TrasladoDto => ({
 
 export class ConsultasTrasladosDrizzle implements ConsultasTraslados {
   async listar(filtro: FiltroDeTraslados): Promise<TrasladoDto[]> {
-    const { localidadId, estado, desde, hasta } = filtro;
-    const filas = await this.consulta()
+    const { localidadId, estado, desde, hasta, limite } = filtro;
+    const consulta = this.consulta()
       .where(
         and(
           localidadId
@@ -66,8 +66,9 @@ export class ConsultasTrasladosDrizzle implements ConsultasTraslados {
           hasta ? lte(traslados.fecha, hasta) : undefined,
         ),
       )
-      .orderBy(desc(traslados.fecha), desc(traslados.anioDeNumero), desc(traslados.numero));
-    return filas.map(aDto);
+      .orderBy(desc(traslados.fecha), desc(traslados.anioDeNumero), desc(traslados.numero))
+      .$dynamic();
+    return (await (limite === undefined ? consulta : consulta.limit(limite))).map(aDto);
   }
 
   async ficha(trasladoId: string): Promise<FichaDeTrasladoDto> {

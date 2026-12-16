@@ -82,6 +82,9 @@ export class RepositorioDeRelacionesDrizzle implements RepositorioDeRelaciones {
       .update(relacionesLaborales)
       .set({ localidadId: ubicacion.localidadId, grupoDePagoId: ubicacion.grupoDePagoId })
       .where(eq(relacionesLaborales.trabajadorId, trabajadorId));
+    await transaccionEnCurso().execute(
+      sql`select planilla.ubicar_descuentos_de(${trabajadorId}::uuid, ${ubicacion.localidadId}::uuid, ${ubicacion.grupoDePagoId}::uuid)`,
+    );
     await transaccionEnCurso()
       .update(saldosIniciales)
       .set({ localidadId: ubicacion.localidadId, grupoDePagoId: ubicacion.grupoDePagoId })

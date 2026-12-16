@@ -22,6 +22,8 @@ export interface PoliticaDeImpresion {
   permitirSinAprobar: boolean;
   copias: 1 | 2;
   mostrarAportesPatronales: boolean;
+  /** `planilla.embargos.rotulo_en_boleta`: cómo se rotula un embargo en la boleta. */
+  rotuloDeEmbargos: 'generico' | 'concepto';
   leyendaDeConformidad: string;
 }
 

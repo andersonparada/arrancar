@@ -47,6 +47,11 @@ const TEXTOS: Record<string, TextoDeAviso> = {
     texto: 'Su semana queda entre dos planillas: el séptimo se paga al completarse.',
     gravedad: 'informativo',
   },
+  deuda_sin_monto_total: {
+    texto:
+      'Tiene un anticipo o una deuda con el patrono sin monto total: no se le descontó nada. Complete el monto adeudado en el descuento.',
+    gravedad: 'revisar',
+  },
   jornalero_sin_dias: { texto: 'No devengó días: no tiene recibo.', gravedad: 'informativo' },
   ...TEXTOS_DE_FINIQUITO,
 };

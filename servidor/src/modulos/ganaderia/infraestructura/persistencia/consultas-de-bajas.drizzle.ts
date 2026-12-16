@@ -35,24 +35,34 @@ const tiposQuePidenSoporte = (): SQL | undefined => inArray(bajas.tipo, ['muerte
 
 type Fila = Omit<BajaLeida, 'anuladoEn' | 'clasesDeDocumento'> & { anuladoEn: Date | null };
 
+/** De quién es la baja: la finca, el animal y el tipo. */
+const condicionesDeOrigen = ({ localidadId, animalId, tipo }: FiltroDeBajas): (SQL | undefined)[] => [
+  localidadId ? eq(animales.localidadId, localidadId) : undefined,
+  animalId ? eq(bajas.animalId, animalId) : undefined,
+  tipo ? eq(bajas.tipo, tipo) : undefined,
+];
+
+/** Cuándo y en qué estado; pedir las que no tienen soporte es pedir las vigentes de los tipos que lo necesitan. */
+function condicionesDeEstadoYFecha({ desde, hasta, sinSoporte, estado }: FiltroDeBajas): (SQL | undefined)[] {
+  const pedido = sinSoporte ? 'vigente' : estado;
+  return [
+    sinSoporte ? tiposQuePidenSoporte() : undefined,
+    pedido ? eq(bajas.estado, pedido) : undefined,
+    desde ? gte(bajas.fecha, desde) : undefined,
+    hasta ? lte(bajas.fecha, hasta) : undefined,
+  ];
+}
+
+const condicionesDe = (filtro: FiltroDeBajas): SQL | undefined =>
+  and(...condicionesDeOrigen(filtro), ...condicionesDeEstadoYFecha(filtro));
+
 /** Lee las bajas que la RLS deja ver, con las clases de documento que cada una tiene (el dominio calcula el soporte). */
 export class ConsultasBajasDrizzle implements ConsultasBajas {
   async listar(filtro: FiltroDeBajas): Promise<BajaLeida[]> {
-    const { localidadId, tipo, desde, hasta } = filtro;
-    const estado = filtro.sinSoporte ? 'vigente' : filtro.estado;
     const filas = await this.consulta()
-      .where(
-        and(
-          localidadId ? eq(animales.localidadId, localidadId) : undefined,
-          tipo ? eq(bajas.tipo, tipo) : undefined,
-          filtro.sinSoporte ? tiposQuePidenSoporte() : undefined,
-          estado ? eq(bajas.estado, estado) : undefined,
-          desde ? gte(bajas.fecha, desde) : undefined,
-          hasta ? lte(bajas.fecha, hasta) : undefined,
-        ),
-      )
+      .where(condicionesDe(filtro))
       .orderBy(desc(bajas.fecha), desc(bajas.creadoEn))
-      .limit(500);
+      .limit(filtro.limite ?? 500);
     return this.conClases(filas);
   }
 

@@ -14,6 +14,7 @@ const tabaco: ProductoDeCultivo = {
   id: 'p-1',
   articuloId: 'a-1',
   articuloNombre: 'Tabaco curado',
+  unidadBaseNombre: 'quintal',
   destinoId: 'd-1',
   destinoNombre: 'Venta',
   papel: 'principal',

@@ -97,10 +97,13 @@ export interface ResultadoDeCompra {
 }
 
 export interface FiltroDeCompras {
+  /** Máximo de filas; sin él, 500 (los reportes piden más). */
+  limite?: number;
   localidadId?: string;
   estado?: EstadoDeRegistro;
   desde?: string;
   hasta?: string;
+  proveedorId?: string;
 }
 
 /** Una línea vigente del Libro de compras que todavía no alimenta ninguna compra de ganado, para elegirla al ligar. */

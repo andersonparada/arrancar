@@ -32,6 +32,7 @@ const concepto: Concepto = {
   afectaAguinaldoBono14: true,
   afectaVacaciones: true,
   cuentaParaMinimo: false,
+  afectaBaseEmbargable: true,
 };
 
 describe('edición de conceptos', () => {

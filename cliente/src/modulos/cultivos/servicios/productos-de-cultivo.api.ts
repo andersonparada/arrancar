@@ -19,6 +19,8 @@ export interface DatosDeProducto {
 export interface ProductoDeCultivo extends DatosDeProducto {
   id: string;
   articuloNombre: string;
+  /** La unidad base del artículo (la de Inventarios). */
+  unidadBaseNombre: string;
   destinoNombre: string | null;
 }
 

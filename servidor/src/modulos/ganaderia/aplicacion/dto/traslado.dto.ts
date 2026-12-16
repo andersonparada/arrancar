@@ -74,4 +74,6 @@ export interface FiltroDeTraslados {
   estado?: EstadoDeTraslado;
   desde?: string;
   hasta?: string;
+  /** Cuántos lee, como máximo (los reportes piden uno de más para rechazar la lista cortada). */
+  limite?: number;
 }

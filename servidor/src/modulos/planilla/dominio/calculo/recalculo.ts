@@ -1,9 +1,10 @@
+import { avisosDeEmbargos } from './avisos-de-embargos.js';
 import { crearContexto, type ContextoDeCalculo } from './contexto.js';
 import { diasDeLosTramos } from './dias.js';
 import type { EntradaDeCalculo } from './entrada.js';
 import { estaBajoElMinimo } from './minimo.js';
 import { lineasConDependientes } from './motor.js';
-import type { LineaCalculada } from './salida.js';
+import type { AvisoDeRecibo, LineaCalculada } from './salida.js';
 
 /** Los conceptos de sistema que se calculan de las bases: cuotas, aportes y provisiones. */
 const CLAVES_DE_CARGAS = new Set([
@@ -23,11 +24,14 @@ export interface RecalculoDelRecibo {
   lineas: LineaCalculada[];
   /** ¿El salario del recibo queda bajo el mínimo con las líneas nuevas? (aviso `salario_bajo_el_minimo`). */
   bajoElMinimo: boolean;
+  /** Los avisos de los embargos con las líneas nuevas (incluye lo fijado a mano). */
+  avisosDeEmbargos: AvisoDeRecibo[];
 }
 
 /** ¿La línea sale de otras líneas? Las cuotas, los aportes y las provisiones, y los porcentajes y fórmulas de la condición. */
 function dependeDeOtras(linea: LineaCalculada, contexto: ContextoDeCalculo): boolean {
   if (linea.origen === 'ajuste_manual') return false;
+  if (linea.origen === 'descuento_programado') return true;
   if (linea.claveDeSistema !== null && CLAVES_DE_CARGAS.has(linea.claveDeSistema)) return true;
   const forma = contexto.conceptoPorId.get(linea.conceptoId)?.formaDeCalculo;
   return linea.origen === 'condicion' && (forma === 'porcentaje' || forma === 'formula');
@@ -54,5 +58,9 @@ export function recalcularDependientes<T extends LineaCalculada>(
   const fijas = lineas.filter((linea) => !dependeDeOtras(linea, contexto)).map(conSuMontoCompleto);
   const omitir = new Set(fijas.filter(({ origen }) => origen === 'ajuste_manual').map(({ conceptoId }) => conceptoId));
   const resultado = lineasConDependientes(contexto, { dias, fijas, omitir });
-  return { lineas: resultado, bajoElMinimo: estaBajoElMinimo(contexto, dias, resultado) };
+  return {
+    lineas: resultado,
+    bajoElMinimo: estaBajoElMinimo(contexto, dias, resultado),
+    avisosDeEmbargos: avisosDeEmbargos(contexto, { dias, lineas: resultado }),
+  };
 }
