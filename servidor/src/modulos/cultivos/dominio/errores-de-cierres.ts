@@ -91,11 +91,26 @@ export class ReaperturaConFechaCerrada extends ReglaDeNegocioInfringida {
   }
 }
 
+/** Lo que de un contrato puede viajar en un error: cantidades, nunca montos ni valores (lista de lo permitido). */
+export interface DatosDeRentaEnError {
+  contratoId: string;
+  porcentaje: string;
+  tope: string;
+  devengado: string;
+}
+
+/** Copia solo los campos permitidos: un objeto de dominio con montos no se esparce dentro de un error. */
+export function datosPermitidosDeRenta(origen: DatosDeRentaEnError): DatosDeRentaEnError {
+  const { contratoId, porcentaje, tope, devengado } = origen;
+  return { contratoId, porcentaje, tope, devengado };
+}
+
 /** La renta en porcentaje devengada pasa del % del contrato sobre la cosecha real. */
 export class RentaPasaDeLaCosechaAlCerrar extends ReglaDeNegocioInfringida {
   readonly codigo = 'renta_excede_la_cosecha_al_cerrar';
 
-  constructor(detalles: { contratoId: string; porcentaje: string; tope: string; devengado: string }) {
+  constructor(datos: DatosDeRentaEnError) {
+    const detalles = datosPermitidosDeRenta(datos);
     super(
       `La renta en especie devengada (${detalles.devengado}) pasa del ${detalles.porcentaje} % de la cosecha real (${detalles.tope}): corríjala antes de cerrar.`,
       detalles,
@@ -107,14 +122,10 @@ export class RentaPasaDeLaCosechaAlCerrar extends ReglaDeNegocioInfringida {
 export class CosechaConRentaDevengada extends ReglaDeNegocioInfringida {
   readonly codigo = 'cosecha_con_renta_devengada';
 
-  constructor(detalles: {
-    contratoId: string;
-    porcentaje: string;
-    tope: string;
-    devengado: string;
-    devengos: Array<{ asignacionId: string; mes: string; cantidad: string }>;
-  }) {
-    const lista = detalles.devengos.map((devengo) => `${devengo.mes.slice(0, 7)}: ${devengo.cantidad}`).join('; ');
+  constructor(datos: DatosDeRentaEnError & { devengos: Array<{ asignacionId: string; mes: string; cantidad: string }> }) {
+    const devengos = datos.devengos.map(({ asignacionId, mes, cantidad }) => ({ asignacionId, mes, cantidad }));
+    const detalles = { ...datosPermitidosDeRenta(datos), devengos };
+    const lista = devengos.map((devengo) => `${devengo.mes.slice(0, 7)}: ${devengo.cantidad}`).join('; ');
     super(
       `Ya se devengó renta sobre esta cosecha: registre primero la cosecha corregida o anule o baje estos devengos (${lista}). Lo devengado (${detalles.devengado}) pasaría del ${detalles.porcentaje} % de lo que quedaría cosechado (${detalles.tope}).`,
       detalles,

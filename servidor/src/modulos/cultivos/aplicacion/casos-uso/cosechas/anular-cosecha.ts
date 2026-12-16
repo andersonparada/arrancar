@@ -9,7 +9,6 @@ import type { CosechaDto, VistaDeCosechas } from '../../dto/cosecha.dto.js';
 import { datosDeEventoDeCosecha, filaDeCosecha, tiposDeInventarioDe } from './datos-de-cosecha-para-otros.js';
 import { cicloAbiertoParaCosechar, type DependenciasDeCosechas } from './dependencias-de-cosechas.js';
 import { cosechaParaVer } from './recortar-cosecha.js';
-import { paraElError } from '../cierres/revisor-de-renta-del-cierre.js';
 
 export class AnularCosecha {
   constructor(private readonly dependencias: DependenciasDeCosechas) {}
@@ -54,7 +53,7 @@ export class AnularCosecha {
   private async exigirRentaDentroDelTope(operador: Operador, entrada: { ciclo: Ciclo; fecha: string }): Promise<void> {
     const revision = await this.dependencias.renta.revisar(operador, entrada);
     const exceso = revision.topeDuro ? revision.excesos[0] : undefined;
-    if (exceso) throw new CosechaConRentaDevengada(paraElError(exceso));
+    if (exceso) throw new CosechaConRentaDevengada(exceso);
   }
 
   private auditar(anterior: CosechaDto, motivo: string): Promise<void> {

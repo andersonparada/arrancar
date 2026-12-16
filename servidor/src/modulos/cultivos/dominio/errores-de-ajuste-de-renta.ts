@@ -1,3 +1,4 @@
+import { datosPermitidosDeRenta, type DatosDeRentaEnError } from './errores-de-cierres.js';
 import { DatoInvalido, ReglaDeNegocioInfringida } from '../../core/compartido/dominio/errores.js';
 
 /** Lo que el cierre pide bajar de la renta propuesta no cabe: no es de un contrato con diferencia, o pasa de lo propuesto. */
@@ -33,9 +34,8 @@ export class RentaSinRubroParaAjustar extends ReglaDeNegocioInfringida {
 export class RentaPorAjustarAlCerrar extends ReglaDeNegocioInfringida {
   readonly codigo = 'renta_por_ajustar_al_cerrar';
 
-  constructor(
-    contratos: Array<{ contratoId: string; numero: number; porcentaje: string; tope: string; devengado: string }>,
-  ) {
+  constructor(origen: Array<DatosDeRentaEnError & { numero: number }>) {
+    const contratos = origen.map((c) => ({ ...datosPermitidosDeRenta(c), numero: c.numero }));
     super(
       `La renta en porcentaje no coincide con la cosecha real en los contratos ${contratos.map((c) => c.numero).join(', ')}: devengue o anule la renta que corresponda antes de cerrar.`,
       { contratos },

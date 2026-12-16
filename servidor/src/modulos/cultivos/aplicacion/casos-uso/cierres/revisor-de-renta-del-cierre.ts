@@ -23,14 +23,6 @@ export interface DependenciasDelRevisorDeRenta {
   politica: ConfiguracionDeRenta;
 }
 
-/** Los datos de una cuenta que pueden viajar en un error (sin los enteros grandes, que no se serializan). */
-export function paraElError<T extends { diferenciaEnDiezmilesimas?: bigint }>(
-  cuenta: T,
-): Omit<T, 'diferenciaEnDiezmilesimas'> {
-  const { diferenciaEnDiezmilesimas: _omitida, ...resto } = cuenta;
-  return resto;
-}
-
 /** Cómo va la renta en porcentaje de un ciclo contra lo que se cosechó de verdad. */
 export interface CuentasDeRentaDelCiclo {
   /** Todos los contratos en porcentaje del ciclo (con devengos o sin ellos), con lo que hace falta para ajustarlos. */
