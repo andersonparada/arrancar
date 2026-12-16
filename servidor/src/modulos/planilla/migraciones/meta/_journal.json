@@ -295,6 +295,13 @@
       "when": 1797388161558,
       "tag": "0041_origen_de_las_prestaciones_para_finiquito",
       "breakpoints": true
+    },
+    {
+      "idx": 42,
+      "version": "7",
+      "when": 1797388650639,
+      "tag": "0042_saldos_para_finiquito",
+      "breakpoints": true
     }
   ]
 }
