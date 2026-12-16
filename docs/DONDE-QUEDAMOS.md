@@ -60,6 +60,16 @@ Actualizado: **2026-11-23** (noche). El usuario pidió seguir mañana. Si otra s
 - **Recomendaciones aceptadas en todos los puntos:** Cuentas por cobrar y Ventas (VC-P1 a VC-P24), Contabilidad (CT-P1 a
   CT-P18), Bancos aprobaciones y tarjeta (§16) y Parcelas (PA-1 a PA-19).
 
+**2026-12-16 — flujo de la ayuda `wf_110f9bab-dfa` terminó (53 agentes).** Resultado en `herramientas/tanda-ayuda-1.json`.
+- **El dueño pidió (2026-12-15, noche): terminar lo que corre y NO lanzar flujos nuevos hasta que él revise.** Solo se
+  integra lo aprobado.
+- **Aprobados y en integración** (suite s40 corriendo): AY-0, AY-1 (con el paso fiscal de AY-6 en el servidor), AY-2 y
+  AY-7 (con AY-7b). Sin migraciones.
+- **Por corregir** (hallazgos en `herramientas/abiertos-ayuda-1.json`): AY-3 (`AvisoDeRequisito`/`EstadoVacio` con
+  'soporte' no muestran el contacto de soporte) y AY-9 (falta el dictamen de `arquitecto-de-datos` sobre
+  `core.estado_de_alta_de_la_cuenta`). Esperan: AY-4, AY-5, AY-6 (cliente) y AY-8; después AY-7c y AY-10 en adelante.
+  Ramas: AY-3 `worktree-wf_110f9bab-dfa-9`, AY-9 `worktree-wf_110f9bab-dfa-31`.
+
 **2026-12-15 (noche) — ayuda dentro de la app y Configuración por módulo.**
 - El dueño revisó la app en el navegador y dijo que le da dudas cómo usarla. Diseño `docs/modulos/diseno-ayuda.md`
   (flujo `wf_969e3e97-2cb`, revisado por representante, contador y seguridad) **aprobado por el dueño (2026-12-15)**;
