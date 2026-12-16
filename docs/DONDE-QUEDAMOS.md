@@ -61,7 +61,7 @@ Actualizado: **2026-11-23** (noche). El usuario pidió seguir mañana. Si otra s
   CT-P18), Bancos aprobaciones y tarjeta (§16) y Parcelas (PA-1 a PA-19).
 
 **2026-12-16 — flujo `wf_8cc3558b-f40` terminó (135 agentes).** Resultado en `herramientas/tanda-2026-12-16.json`.
-- **Aprobados y en integración** (suite s41 corriendo): CU-7c, GAN-11, GAN-11c, PL-FT (con las respuestas del dueño: P-31
+- **Aprobados y en main** (suite s41 en verde; una prueba de PL-9 dependía del orden de dos entradas de auditoría con el mismo `creado_en` y se corrigió): CU-7c, GAN-11, GAN-11c, PL-FT (con las respuestas del dueño: P-31
   borrada, PL-EL anotado como paso nuevo) y PL-8.
 - **PL-8 renumerada a mano** detrás de PL-FT (`planilla/0036-0042`): `0043_descuentos_programados` generada (antigua 0036 +
   0040, mismo estado final, comparado) y `0044-0046` a mano con SQL idéntico. Conflictos de código resueltos a mano
