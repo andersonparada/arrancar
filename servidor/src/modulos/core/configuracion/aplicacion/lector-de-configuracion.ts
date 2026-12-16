@@ -20,10 +20,20 @@ export class LectorDeConfiguracion {
   constructor(private readonly dependencias: Dependencias) {}
 
   async obtener<Valor>(clave: string, destino: DestinoConfiguracion): Promise<Valor> {
-    const definicion = this.dependencias.catalogo.definiciones().find((d) => d.clave === clave);
-    if (!definicion) throw new Error(`La configuración "${clave}" no está declarada.`);
+    return (await this.obtenerVarias<Valor>([clave], destino)).get(clave) as Valor;
+  }
+
+  /** Varias claves con una sola lectura de lo guardado. */
+  async obtenerVarias<Valor>(claves: readonly string[], destino: DestinoConfiguracion): Promise<Map<string, Valor>> {
+    const definiciones = this.dependencias.catalogo.definiciones();
     const guardados = await this.dependencias.repositorio.listar(destino);
-    return resolverValor(definicion, this.valoresPorNivel(clave, guardados)).valor as Valor;
+    return new Map(
+      claves.map((clave) => {
+        const definicion = definiciones.find((d) => d.clave === clave);
+        if (!definicion) throw new Error(`La configuración "${clave}" no está declarada.`);
+        return [clave, resolverValor(definicion, this.valoresPorNivel(clave, guardados)).valor as Valor];
+      }),
+    );
   }
 
   async listar({ destino, modulosActivos }: Alcance): Promise<VariableDto[]> {

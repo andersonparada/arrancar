@@ -4,7 +4,7 @@ import { UnidadDeTrabajoEnMemoria } from '../../../compartido/pruebas/dobles-com
 import type { CuentaId } from '../../../compartido/dominio/identificador.js';
 import { Cuenta } from '../../dominio/cuenta.js';
 import type { EstadoDeInstalacionDto } from '../dto/estado-de-alta.dto.js';
-import type { FilaDeAlta, LecturasDeAlta } from '../puertos/lecturas-de-alta.js';
+import { FalloDeEstadoDeModulo, type FilaDeAlta, type LecturasDeAlta } from '../puertos/lecturas-de-alta.js';
 import type { RepositorioCuentas } from '../puertos/repositorio-cuentas.js';
 import { CLAVE_DEL_CONTACTO, ConsultarEstadoDeAlta, type SolicitudDeEstadoDeAlta } from './consultar-estado-de-alta.js';
 
@@ -24,13 +24,20 @@ interface Escenario {
   enInstalacion?: string[];
   fallaLaLectura?: boolean;
   fallanLosEstados?: boolean;
+  moduloQueFalla?: string;
 }
 
 function armar(e: Escenario = {}) {
   const consultas: unknown[] = [];
   const pedidas: string[][] = [];
+  const orden: string[] = [];
+  const fallos: { modulo: string; error: unknown }[] = [];
   const lecturas: LecturasDeAlta = {
+    async fijarTiempos() {
+      orden.push('tiempos');
+    },
     async filasDeAlta(_cuenta, claves) {
+      orden.push('filas');
       pedidas.push([...claves]);
       if (e.fallaLaLectura) throw new Error('falló');
       return e.filas ?? [];
@@ -76,17 +83,18 @@ function armar(e: Escenario = {}) {
     alta: {
       requeridas: (activos) => (activos.has('cultivos') ? [{ clave: TARIFA, descripcion: 'Tarifa diaria' }] : []),
       estadosDeLaInstalacion: async () => {
-        if (e.fallanLosEstados) throw new Error('falló');
+        if (e.fallanLosEstados) throw new FalloDeEstadoDeModulo(e.moduloQueFalla ?? 'planilla', new Error('falló'));
         return estados;
       },
     },
     lecturas,
+    fallos: { fallo: (datos) => fallos.push(datos) },
     instalacion: {
       guiaActiva: async () => e.guiaActiva ?? true,
       definidasEnLaInstalacion: async () => new Set(e.enInstalacion ?? []),
     },
   });
-  return { caso, consultas, pedidas };
+  return { caso, consultas, pedidas, orden, fallos };
 }
 
 describe('consultar el estado de alta de una cuenta', () => {
@@ -170,5 +178,21 @@ describe('consultar el estado de alta de una cuenta', () => {
     const estado = await armar({ fallanLosEstados: true }).caso.ejecutar(solicitud);
 
     expect(estado.instalacion).toEqual([]);
+  });
+
+  it('registra el módulo que falló', async () => {
+    const { caso, fallos } = armar({ fallanLosEstados: true, moduloQueFalla: 'planilla' });
+
+    await caso.ejecutar(solicitud);
+
+    expect(fallos.map((f) => f.modulo)).toEqual(['planilla']);
+  });
+
+  it('fija los tiempos de espera antes de la primera lectura', async () => {
+    const { caso, orden } = armar();
+
+    await caso.ejecutar(solicitud);
+
+    expect(orden).toEqual(['tiempos', 'filas']);
   });
 });

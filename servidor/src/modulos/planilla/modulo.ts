@@ -37,10 +37,7 @@ export const moduloPlanilla: DefinicionModulo = {
       descripcion: 'Cargar las cifras de la ley (tasas, salarios mínimos, escala de suspensión y asuetos) (Soporte)',
       soloSuperacceso: true,
     },
-    {
-      clave: 'planilla.datos-patronales.ver',
-      descripcion: 'Ver los datos patronales (IGSS, INTECAP, libro de salarios)',
-    },
+    { clave: 'planilla.datos-patronales.ver', descripcion: 'Ver los datos patronales (IGSS, INTECAP, salarios)' },
     { clave: 'planilla.datos-patronales.editar', descripcion: 'Cambiar los datos patronales' },
     { clave: 'planilla.conceptos.ver', descripcion: 'Ver los conceptos de la planilla' },
     { clave: 'planilla.conceptos.crear', descripcion: 'Crear conceptos de la planilla' },

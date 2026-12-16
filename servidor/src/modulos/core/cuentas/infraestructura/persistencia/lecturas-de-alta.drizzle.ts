@@ -25,10 +25,12 @@ const arregloDeTexto = (valores: readonly string[]) =>
  * función da `false` (no hay `app.usuario_id`) y lanza 42501. Nada de SQL dinámico: los dos parámetros viajan ligados.
  */
 export class LecturasDeAltaDrizzle implements LecturasDeAlta {
+  async fijarTiempos(): Promise<void> {
+    await transaccionEnCurso().execute(sql`select ${fijarTiemposDeConsulta}`);
+  }
+
   async filasDeAlta(cuentaId: string, claves: readonly string[]): Promise<FilaDeAlta[]> {
-    const tx = transaccionEnCurso();
-    await tx.execute(sql`select ${fijarTiemposDeConsulta}`);
-    const { rows } = await tx.execute<FilaCruda>(
+    const { rows } = await transaccionEnCurso().execute<FilaCruda>(
       sql`select * from core.estado_de_alta_de_la_cuenta(${cuentaId}::uuid, ${arregloDeTexto(claves)})`,
     );
     return rows.map((fila) => ({ empresaId: fila.empresa_id, clave: fila.clave, definida: fila.definida }));

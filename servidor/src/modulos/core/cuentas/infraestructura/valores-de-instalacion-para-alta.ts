@@ -15,10 +15,7 @@ export class ValoresDeInstalacionEnConfiguracion implements ValoresDeInstalacion
   }
 
   async definidasEnLaInstalacion(claves: readonly string[]): Promise<Set<string>> {
-    const definidas = new Set<string>();
-    for (const clave of claves) {
-      if (tieneValor(await this.lector.obtener<unknown>(clave, DESTINO_INSTALACION))) definidas.add(clave);
-    }
-    return definidas;
+    const valores = await this.lector.obtenerVarias<unknown>(claves, DESTINO_INSTALACION);
+    return new Set(claves.filter((clave) => tieneValor(valores.get(clave))));
   }
 }

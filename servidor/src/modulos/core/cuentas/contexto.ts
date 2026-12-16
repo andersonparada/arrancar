@@ -21,6 +21,8 @@ import { CatalogoDeModulosEnRegistro } from './infraestructura/catalogo-de-modul
 import { CatalogoDeAltaEnRegistro } from './infraestructura/catalogo-de-alta-en-registro.js';
 import { ValoresDeInstalacionEnConfiguracion } from './infraestructura/valores-de-instalacion-para-alta.js';
 import { LecturasDeAltaDrizzle } from './infraestructura/persistencia/lecturas-de-alta.drizzle.js';
+import type { RegistroDeFallosDeAlta } from './aplicacion/puertos/lecturas-de-alta.js';
+import { RegistroDeFallosDeAltaEnPino } from './infraestructura/registro-de-fallos-de-alta-en-pino.js';
 import { ConsultasCuentasDrizzle } from './infraestructura/persistencia/consultas-cuentas.drizzle.js';
 import { EmpresaInicialDrizzle } from './infraestructura/persistencia/empresa-inicial.drizzle.js';
 import { RepositorioCuentasDrizzle } from './infraestructura/persistencia/repositorio-cuentas.drizzle.js';
@@ -50,7 +52,7 @@ export const darDeAltaCuenta = new DarDeAltaCuenta({
 });
 
 /** La guía de soporte «Alta de un cliente»: lee entre cuentas, así que todo pasa por la unidad de trabajo de soporte. */
-function componerEstadoDeAlta() {
+function componerEstadoDeAlta(fallos: RegistroDeFallosDeAlta) {
   // Sobre la transacción de soporte en curso (S-13, punto 2): nada de `bd` suelto, que ocuparía otra conexión.
   const repositorio = new RepositorioCuentasDrizzle(() => ejecutorActual(bd));
   return rutasDeEstadoDeAlta(
@@ -62,6 +64,7 @@ function componerEstadoDeAlta() {
         alta: new CatalogoDeAltaEnRegistro(),
         lecturas: new LecturasDeAltaDrizzle(),
         instalacion: new ValoresDeInstalacionEnConfiguracion(configuracion.lector),
+        fallos,
       }),
     ),
   );
@@ -85,8 +88,8 @@ export function componerCuentas(): FastifyPluginAsync {
     }),
   });
   const rutas = rutasCuentas(controlador);
-  const rutasDeAlta = componerEstadoDeAlta();
   return async (app) => {
+    const rutasDeAlta = componerEstadoDeAlta(new RegistroDeFallosDeAltaEnPino(app.log));
     await app.register(rutas);
     await app.register(rutasDeAlta);
   };

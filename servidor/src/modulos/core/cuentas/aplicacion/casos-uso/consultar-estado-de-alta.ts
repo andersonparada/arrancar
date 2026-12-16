@@ -5,12 +5,14 @@ import { Identificador } from '../../../compartido/dominio/identificador.js';
 import { cuentaExistente } from '../cuenta-existente.js';
 import type { EmpresaEnAltaDto, EstadoDeAltaDto, EstadoDeInstalacionDto } from '../dto/estado-de-alta.dto.js';
 import type { CatalogoDeModulos } from '../puertos/catalogo-de-modulos.js';
-import type {
-  CatalogoDeAlta,
-  ClaveRequerida,
-  FilaDeAlta,
-  LecturasDeAlta,
-  ValoresDeInstalacionParaAlta,
+import {
+  FalloDeEstadoDeModulo,
+  type CatalogoDeAlta,
+  type ClaveRequerida,
+  type FilaDeAlta,
+  type LecturasDeAlta,
+  type RegistroDeFallosDeAlta,
+  type ValoresDeInstalacionParaAlta,
 } from '../puertos/lecturas-de-alta.js';
 import type { RepositorioCuentas } from '../puertos/repositorio-cuentas.js';
 
@@ -24,6 +26,7 @@ interface Dependencias {
   alta: CatalogoDeAlta;
   lecturas: LecturasDeAlta;
   instalacion: ValoresDeInstalacionParaAlta;
+  fallos: RegistroDeFallosDeAlta;
 }
 
 export interface SolicitudDeEstadoDeAlta {
@@ -44,6 +47,7 @@ export class ConsultarEstadoDeAlta {
     const { unidadDeTrabajo, lecturas, instalacion } = this.dependencias;
     if (!(await instalacion.guiaActiva())) throw new RecursoNoEncontrado('La guía de alta');
     return unidadDeTrabajo.ejecutar(operador, async () => {
+      await lecturas.fijarTiempos();
       const estado = await this.armar(cuentaId);
       await lecturas.registrarConsulta({ usuarioId: operador.usuarioId, cuentaId, direccionIp });
       return estado;
@@ -73,7 +77,12 @@ export class ConsultarEstadoDeAlta {
     const { unidadDeTrabajo, alta } = this.dependencias;
     try {
       return await unidadDeTrabajo.aislar(() => alta.estadosDeLaInstalacion(activos));
-    } catch {
+    } catch (error) {
+      this.dependencias.fallos.fallo(
+        error instanceof FalloDeEstadoDeModulo
+          ? { modulo: error.modulo, error: error.causa }
+          : { modulo: 'desconocido', error },
+      );
       return [];
     }
   }

@@ -35,13 +35,15 @@ export function usarGuiaDeAlta() {
 
   async function abrir(nueva: CuentaPlataforma): Promise<void> {
     Object.assign(cuenta, { value: nueva });
+    const sigueAbierta = () => cuenta.value?.id === nueva.id;
     [abierta.value, estado.value, fallo.value, cargando.value] = [true, null, '', true];
     try {
-      estado.value = await apiPlataforma.estadoDeAlta(nueva.id);
+      const recibido = await apiPlataforma.estadoDeAlta(nueva.id);
+      if (sigueAbierta()) estado.value = recibido;
     } catch (error) {
-      fallo.value = mensajeDeFalloDeLaGuia(error instanceof ErrorApi ? error.estado : undefined);
+      if (sigueAbierta()) fallo.value = mensajeDeFalloDeLaGuia(error instanceof ErrorApi ? error.estado : undefined);
     } finally {
-      cargando.value = false;
+      if (sigueAbierta()) cargando.value = false;
     }
   }
 
