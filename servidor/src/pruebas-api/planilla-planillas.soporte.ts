@@ -48,9 +48,12 @@ async function conceptosDeLaEmpresa(cuenta: CuentaDePrueba): Promise<EscenarioDe
 }
 
 /** Una localidad, un grupo semanal, un puesto de jornal diurno y un trabajador que empieza el lunes 2 de marzo de 2026. */
-export async function prepararPlanilla(cuenta: CuentaDePrueba): Promise<EscenarioDePlanilla> {
+export async function prepararPlanilla(
+  cuenta: CuentaDePrueba,
+  cambiosDelAlta?: Parameters<typeof altaDeTrabajador>[1],
+): Promise<EscenarioDePlanilla> {
   const escenario = await prepararEscenario(cuenta);
-  const alta = await cuenta.propietario.post('/api/planilla/trabajadores', altaDeTrabajador(escenario));
+  const alta = await cuenta.propietario.post('/api/planilla/trabajadores', altaDeTrabajador(escenario, cambiosDelAlta));
   if (alta.estado !== 201) throw new Error(`Trabajador: ${alta.estado} ${JSON.stringify(alta.cuerpo)}`);
   return {
     ...escenario,

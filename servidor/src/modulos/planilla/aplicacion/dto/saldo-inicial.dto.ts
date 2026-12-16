@@ -1,4 +1,8 @@
+import type { ConfirmacionesDePendienteEnCero } from '../../dominio/confirmacion-de-pendientes-en-cero.js';
 import type { DatosDeSaldoInicial } from '../../dominio/saldo-inicial.js';
+
+/** Los montos de un saldo con las confirmaciones de lo pendiente en cero (no se guardan). */
+export type DatosConConfirmaciones = DatosDeSaldoInicial & ConfirmacionesDePendienteEnCero;
 
 /** Un saldo inicial tal como lo ve el usuario: todo es dinero, así que solo lo ve quien tiene `planilla.montos.ver`. */
 export interface SaldoInicialDto extends DatosDeSaldoInicial {
@@ -13,7 +17,7 @@ export interface SaldoInicialDto extends DatosDeSaldoInicial {
 }
 
 /** Lo que se recibe para cargar el saldo de una persona: sus datos y de quién es (la relación la deduce el sistema). */
-export interface SolicitudDeSaldoInicial extends DatosDeSaldoInicial {
+export interface SolicitudDeSaldoInicial extends DatosDeSaldoInicial, ConfirmacionesDePendienteEnCero {
   trabajadorId: string;
 }
 

@@ -37,6 +37,8 @@ export const novedades = esquemaPlanilla.table(
     conceptoId: uuid(),
     cantidad: numeric({ precision: 10, scale: 2 }),
     monto: numeric({ precision: 14, scale: 2 }),
+    /** Del aguinaldo o Bono 14 que paga una novedad de monto (primer día del período): lo pagado a mano cuenta en el finiquito. */
+    periodoDePrestacion: date({ mode: 'string' }),
     origen: text().$type<OrigenDeNovedad>().notNull().default('manual'),
     moduloDeOrigen: text(),
     documentoDeOrigenId: uuid(),

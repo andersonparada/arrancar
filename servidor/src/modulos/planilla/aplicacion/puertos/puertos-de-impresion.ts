@@ -1,5 +1,6 @@
 import type { ContextoEmpresa } from '../../../core/compartido/aplicacion/contexto-empresa.js';
 import type { Operador } from '../../../core/compartido/aplicacion/operador.js';
+import type { DatosDelPdfDeCertificado, DatosParaElCertificado } from '../dto/certificado.dto.js';
 import type {
   DatosDelPdfDeRecibos,
   EmpresaParaImprimir,
@@ -25,4 +26,14 @@ export interface IdentidadDeLaEmpresa {
 /** Lee de la configuración cómo imprime la empresa sus recibos. */
 export interface PoliticasDeImpresion {
   paraImprimir(contexto: ContextoEmpresa): Promise<PoliticaDeImpresion>;
+}
+
+/** Lee de una relación lo que lleva su certificado de trabajo; `null` si no existe o el usuario no la ve. */
+export interface ConsultasDelCertificado {
+  datos(relacionId: string): Promise<DatosParaElCertificado | null>;
+}
+
+/** Dibuja el certificado de trabajo en un PDF; no guarda nada. */
+export interface GeneradorDePdfDeCertificado {
+  generar(datos: DatosDelPdfDeCertificado): Promise<Buffer>;
 }

@@ -31,6 +31,7 @@ const paraElMotor = (fila: Fila): NovedadDeCalculo => ({
   conceptoId: fila.conceptoId,
   cantidad: fila.cantidad,
   monto: fila.monto,
+  periodoDePrestacion: fila.periodoDePrestacion,
 });
 
 /** Las novedades vigentes del grupo en el período que ninguna otra planilla tomó (o que esta ya tomó, al recalcular). */

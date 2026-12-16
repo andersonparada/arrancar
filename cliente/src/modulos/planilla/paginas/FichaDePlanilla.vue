@@ -91,7 +91,9 @@ const sugerencia = computed(() => {
         :nombre-de-la-persona="ficha.nombreDeLaPersona"
         :puede-capturar="acciones.capturarNovedades"
         :puede-anular="ficha.puedeAnularNovedades.value"
+        :puede-pagar-prestaciones="ficha.puedeAnularNovedades.value && ficha.pagoDePrestacion.puede.value"
         @anular="ficha.anulacionDeNovedad.anular"
+        @pagar-prestacion="ficha.pagoDePrestacion.abrir"
       />
       <AvisosDeLaPlanilla
         v-else-if="pestana === 'avisos'"

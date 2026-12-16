@@ -2,8 +2,13 @@ import PDFDocument from 'pdfkit';
 import { Semaforo } from '../../../core/compartido/infraestructura/semaforo.js';
 import { PincelDelPdf } from '../../../core/impresion/pdf/pincel-del-pdf.js';
 import { textoParaElPdf } from '../../../core/impresion/pdf/texto-para-el-pdf.js';
-import type { DatosDelPdfDeRecibos } from '../../aplicacion/dto/impresion.dto.js';
+import type { DatosDelPdfDeRecibos, ReciboImprimible } from '../../aplicacion/dto/impresion.dto.js';
 import { armarBoleta } from '../../aplicacion/impresion/boleta-de-pago.js';
+import {
+  armarConstancia,
+  LEYENDA_DE_LA_CONSTANCIA,
+  ordinariaQueCubre,
+} from '../../aplicacion/impresion/constancia-de-liquidacion.js';
 import type { GeneradorDePdfDeRecibos } from '../../aplicacion/puertos/puertos-de-impresion.js';
 import { ColaDeRecibosLlena } from '../../dominio/errores-de-impresion.js';
 import { HojaDeBoleta, TAMANO_DE_BOLETA } from './hoja-de-boleta.js';
@@ -13,19 +18,34 @@ export const MAXIMO_EN_FILA = 8;
 
 const ROTULOS = ['Original', 'Copia de la empresa'] as const;
 
-function documentoNuevo({ empresa, planilla }: DatosDelPdfDeRecibos): PDFKit.PDFDocument {
+function documentoNuevo(datos: DatosDelPdfDeRecibos): PDFKit.PDFDocument {
+  const { empresa, planilla } = datos;
   return new PDFDocument({
     size: TAMANO_DE_BOLETA,
     margins: { top: 0, left: 0, bottom: 0, right: 0 },
     autoFirstPage: false,
     info: {
-      Title: `Recibos de la planilla ${planilla.numero}-${planilla.anio}`,
+      Title: `${datos.constancia ? 'Constancias de liquidación' : 'Recibos'} de la planilla ${planilla.numero}-${planilla.anio}`,
       Author: textoParaElPdf(empresa.nombre, 100),
-      Subject: 'Recibos de pago (no son un documento tributario)',
+      Subject: 'Documento de la planilla (no es un documento tributario)',
       Creator: 'Arrancar',
       Producer: 'Arrancar',
     },
   });
+}
+
+/** La hoja de un recibo: su boleta, o la constancia de liquidación con el detalle de sus prestaciones. */
+function hojaDe(recibo: ReciboImprimible, datos: DatosDelPdfDeRecibos) {
+  const { politica, constancia } = datos;
+  if (constancia === undefined) {
+    const boleta = armarBoleta(recibo, { mostrarAportesPatronales: politica.mostrarAportesPatronales });
+    return { boleta, leyenda: politica.leyendaDeConformidad, titulo: undefined };
+  }
+  const propios = constancia.computos.filter(({ reciboId }) => reciboId === recibo.id);
+  const fechaDeFin = recibo.periodoDesde;
+  const ordinaria = ordinariaQueCubre(constancia.ordinarias, fechaDeFin);
+  const boleta = armarConstancia(recibo, { computos: propios, fechaDeFin, ordinaria });
+  return { boleta, leyenda: LEYENDA_DE_LA_CONSTANCIA, titulo: 'CONSTANCIA DE LIQUIDACIÓN' };
 }
 
 function dibujar(doc: PDFKit.PDFDocument, datos: DatosDelPdfDeRecibos): void {
@@ -33,16 +53,9 @@ function dibujar(doc: PDFKit.PDFDocument, datos: DatosDelPdfDeRecibos): void {
   const { empresa, planilla, politica } = datos;
   const vistaPrevia = planilla.estado === 'borrador' || planilla.estado === 'calculada';
   for (const recibo of datos.recibos) {
-    const boleta = armarBoleta(recibo, { mostrarAportesPatronales: politica.mostrarAportesPatronales });
+    const { boleta, leyenda, titulo } = hojaDe(recibo, datos);
     for (const rotulo of ROTULOS.slice(0, politica.copias)) {
-      new HojaDeBoleta(pincel, {
-        empresa,
-        planilla,
-        boleta,
-        rotulo,
-        leyenda: politica.leyendaDeConformidad,
-        vistaPrevia,
-      }).dibujar();
+      new HojaDeBoleta(pincel, { empresa, planilla, boleta, rotulo, leyenda, vistaPrevia, titulo }).dibujar();
     }
   }
 }

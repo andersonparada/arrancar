@@ -10,14 +10,23 @@ export interface ContextoDeConceptos {
   actividad: string;
 }
 
+const ES_PRESTACION_DE_LEY = (concepto: InformacionDeConcepto) =>
+  concepto.naturaleza === 'aguinaldo' || concepto.naturaleza === 'bono_14';
+
 const ES_ISR = (concepto: InformacionDeConcepto) => concepto.claveDeSistema === 'isr';
 
-/** Por qué un concepto no se asigna en una condición, o `null` si se admite. `yaEstaba`: ya era de la condición. */
+/**
+ * Por qué un concepto no se asigna en una condición, o `null` si se admite. `yaEstaba`: ya era de la condición; así la
+ * condición que ya pagaba Aguinaldo o Bono 14 se puede volver a guardar (el finiquito y la ordinaria avisan de ese pago, §26.6).
+ */
 export function motivoDeNoAsignar(concepto: InformacionDeConcepto, yaEstaba: boolean): string | null {
   if (concepto.tipo === 'aporte_patronal' || concepto.tipo === 'provision') {
     return 'lo calcula el motor de la planilla: no se asigna';
   }
   if (concepto.formaDeCalculo === 'sistema') return 'lo calcula el motor de la planilla: no se asigna';
+  if (!yaEstaba && ES_PRESTACION_DE_LEY(concepto)) {
+    return 'se paga con novedades de monto por período de prestación: no se asigna a una condición';
+  }
   if (!concepto.activo && !yaEstaba) return 'está inactivo';
   return null;
 }

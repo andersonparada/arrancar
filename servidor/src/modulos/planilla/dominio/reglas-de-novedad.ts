@@ -23,6 +23,7 @@ export interface ConceptoDeNovedad {
   formaDeCalculo: FormaDeCalculo;
   tipo: string;
   activo: boolean;
+  naturaleza?: string;
 }
 
 const CENTESIMAS_DE_DIA = 100;
@@ -111,7 +112,7 @@ export function validarNovedad(datos: DatosDeNovedad, limites: LimitesDeNovedad)
   if ((datos.observaciones?.length ?? 0) > MAXIMO_DE_OBSERVACIONES) {
     throw new NovedadInvalida(`Las observaciones llevan hasta ${MAXIMO_DE_OBSERVACIONES} letras.`);
   }
-  return { ...datos, ...cantidadYMonto(datos, limites) };
+  return { ...datos, periodoDePrestacion: datos.periodoDePrestacion ?? null, ...cantidadYMonto(datos, limites) };
 }
 
 /**
@@ -127,4 +128,32 @@ export function exigirConceptoDeLaClase(clase: ClaseDeNovedad, concepto: Concept
     );
   }
   if (!concepto.activo) throw new ConceptoNoSirveParaLaNovedad('El concepto está inactivo: reactívelo o elija otro.');
+}
+
+const MES_DEL_PERIODO = { aguinaldo: 12, bono_14: 7 } as const;
+
+/**
+ * Un monto con un concepto de aguinaldo o Bono 14 dice de qué período es (1 de diciembre o 1 de julio, según el concepto);
+ * cualquier otra novedad no lo lleva.
+ * @throws NovedadInvalida
+ */
+export function exigirPeriodoDeLaPrestacion(datos: DatosDeNovedad, concepto: ConceptoDeNovedad | null): void {
+  const periodo = datos.periodoDePrestacion ?? null;
+  const naturaleza = concepto?.naturaleza;
+  if (naturaleza !== 'aguinaldo' && naturaleza !== 'bono_14') return sinPeriodo(periodo);
+  const mes = MES_DEL_PERIODO[naturaleza];
+  if (periodo === null || !esPrimeroDelMes(periodo, mes)) {
+    const dia = mes === 12 ? '1 de diciembre' : '1 de julio';
+    throw new NovedadInvalida(`Escriba el período que paga: el ${dia} de su año (AAAA-MM-01).`);
+  }
+}
+
+/** Una novedad que no es de aguinaldo ni de Bono 14 no lleva período. */
+function sinPeriodo(periodo: string | null): void {
+  if (periodo !== null) throw new NovedadInvalida('Solo un pago de aguinaldo o de Bono 14 lleva el período que paga.');
+}
+
+/** ¿Es una fecha válida que cae en el día 1 del mes dado? */
+function esPrimeroDelMes(fecha: string, mes: number): boolean {
+  return esFechaIso(fecha) && fecha.slice(8, 10) === '01' && Number(fecha.slice(5, 7)) === mes;
 }
