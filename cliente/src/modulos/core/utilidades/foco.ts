@@ -27,3 +27,11 @@ export function soloEnfocables<T extends ElementoEnfocable>(candidatos: T[]): T[
     (elemento) => !elemento.matches(':disabled, [tabindex="-1"]') && elemento.getClientRects().length > 0,
   );
 }
+
+/**
+ * Si la ventana debe atrapar Tab. Solo cuando el foco está dentro de ella o en ningún sitio (`body`): si está en un
+ * panel teletransportado fuera de la ventana (buscador de un selector), el navegador sigue su camino normal.
+ */
+export function debeAtraparTab(focoDentro: boolean, focoEnCuerpo: boolean): boolean {
+  return focoDentro || focoEnCuerpo;
+}

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { destinoDeTab, soloEnfocables } from './foco';
+import { debeAtraparTab, destinoDeTab, soloEnfocables } from './foco';
 
 describe('destinoDeTab', () => {
   it('no hace nada si no hay elementos enfocables', () => expect(destinoDeTab(0, -1, false)).toBeNull());
@@ -27,5 +27,15 @@ describe('soloEnfocables', () => {
   it('quita los deshabilitados y los ocultos y conserva el orden', () => {
     const lista = [elemento('a'), elemento('b', true), elemento('c', false, false), elemento('d')];
     expect(soloEnfocables(lista).map((e) => e.nombre)).toEqual(['a', 'd']);
+  });
+});
+
+describe('debeAtraparTab', () => {
+  it('atrapa con el foco dentro de la ventana o en el cuerpo', () => {
+    expect(debeAtraparTab(true, false)).toBe(true);
+    expect(debeAtraparTab(false, true)).toBe(true);
+  });
+  it('no atrapa con el foco en un panel teletransportado fuera de la ventana', () => {
+    expect(debeAtraparTab(false, false)).toBe(false);
   });
 });

@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { nextTick, onBeforeUnmount, ref, watch } from 'vue';
 import { X } from 'lucide-vue-next';
-import { destinoDeTab, SELECTOR_ENFOCABLE, soloEnfocables } from '../utilidades/foco';
+import { debeAtraparTab, destinoDeTab, SELECTOR_ENFOCABLE, soloEnfocables } from '../utilidades/foco';
 import { pilaDeVentanas } from '../utilidades/pila-de-ventanas';
 
 const props = defineProps<{
@@ -19,7 +19,13 @@ const encabezado = ref<HTMLElement | null>(null);
 let anterior: HTMLElement | null = null;
 const identidad = Symbol('ventana');
 
+function focoPermiteAtrapar(): boolean {
+  const activo = document.activeElement;
+  return debeAtraparTab(ventana.value?.contains(activo) ?? false, activo === document.body || activo === null);
+}
+
 function atraparTab(evento: KeyboardEvent): void {
+  if (!focoPermiteAtrapar()) return;
   const enfocables = soloEnfocables(Array.from(ventana.value?.querySelectorAll<HTMLElement>(SELECTOR_ENFOCABLE) ?? []));
   const indice = enfocables.indexOf(document.activeElement as HTMLElement);
   const destino = destinoDeTab(enfocables.length, indice, evento.shiftKey);
