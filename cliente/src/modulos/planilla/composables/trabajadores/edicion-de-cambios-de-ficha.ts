@@ -15,6 +15,8 @@ export interface EdicionDeTerminacion {
   causaDeFin: CausaDeFin | null;
   /** La casilla de inamovilidad: sin ella el servidor no termina la relación (CT arts. 151 c y 153, 209 y 223, 380, 66 a 68). */
   confirmoSinInamovilidad: boolean;
+  /** La renuncia o el acuerdo constan por escrito y son voluntarios: solo se pide en renuncia y mutuo acuerdo. */
+  confirmoRenunciaEscritaYVoluntaria: boolean;
 }
 
 export const terminacionCerrada = (): EdicionDeTerminacion => ({
@@ -22,17 +24,27 @@ export const terminacionCerrada = (): EdicionDeTerminacion => ({
   fechaDeFin: '',
   causaDeFin: null,
   confirmoSinInamovilidad: false,
+  confirmoRenunciaEscritaYVoluntaria: false,
 });
+
+/** Si la causa es renuncia o mutuo acuerdo y la empresa exige la constancia, la ventana pide la casilla de renuncia. */
+export const pideConstanciaDeRenuncia = (causa: CausaDeFin | null, exigir: boolean): boolean =>
+  exigir && (causa === 'renuncia' || causa === 'mutuo_acuerdo');
 
 /** La ventana «Terminar relación» recién abierta: sin fecha, sin causa y con la casilla sin marcar. */
 export const terminacionAbierta = (): EdicionDeTerminacion => ({ ...terminacionCerrada(), abierta: true });
 
-/** Lo que se manda al servidor al terminar: la fecha, la causa y la casilla de inamovilidad. */
+/** Lo que se manda al servidor al terminar: la fecha, la causa y las casillas. */
 export const datosDeTerminacion = (edicion: EdicionDeTerminacion): DatosDeTerminacion => ({
   fechaDeFin: edicion.fechaDeFin,
   causaDeFin: edicion.causaDeFin as CausaDeFin,
   confirmoSinInamovilidad: edicion.confirmoSinInamovilidad,
+  confirmoRenunciaEscritaYVoluntaria:
+    pideConstanciaDeRenuncia(edicion.causaDeFin, true) && edicion.confirmoRenunciaEscritaYVoluntaria,
 });
+
+/** El texto de la casilla de renuncia: se pide en toda renuncia y todo mutuo acuerdo, no solo a algunas personas. */
+export const TEXTO_DE_LA_CASILLA_DE_RENUNCIA = 'La renuncia o el acuerdo constan por escrito y son voluntarios';
 
 /** El texto de la casilla de inamovilidad, el que dio el abogado: no es configurable porque es un control. */
 export const TEXTO_DE_LA_CASILLA_DE_INAMOVILIDAD =

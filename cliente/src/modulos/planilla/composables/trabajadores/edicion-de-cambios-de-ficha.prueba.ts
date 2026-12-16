@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   datosDeTerminacion,
+  pideConstanciaDeRenuncia,
   TEXTO_DE_LA_CASILLA_DE_INAMOVILIDAD,
   terminacionAbierta,
   terminacionCerrada,
@@ -13,6 +14,7 @@ describe('terminar la relación desde la ficha', () => {
       fechaDeFin: '',
       causaDeFin: null,
       confirmoSinInamovilidad: false,
+      confirmoRenunciaEscritaYVoluntaria: false,
     });
     expect(terminacionCerrada().abierta).toBe(false);
   });
@@ -28,7 +30,18 @@ describe('terminar la relación desde la ficha', () => {
       fechaDeFin: '2026-12-15',
       causaDeFin: 'renuncia',
       confirmoSinInamovilidad: true,
+      confirmoRenunciaEscritaYVoluntaria: false,
     });
+  });
+
+  it('la casilla de renuncia solo se pide en renuncia y mutuo acuerdo, y solo viaja marcada en ellos', () => {
+    expect(pideConstanciaDeRenuncia('renuncia', true)).toBe(true);
+    expect(pideConstanciaDeRenuncia('mutuo_acuerdo', true)).toBe(true);
+    expect(pideConstanciaDeRenuncia('despido_justificado', true)).toBe(false);
+    expect(pideConstanciaDeRenuncia('renuncia', false)).toBe(false);
+    const marcada = { ...terminacionAbierta(), confirmoRenunciaEscritaYVoluntaria: true, fechaDeFin: '2026-12-15' };
+    expect(datosDeTerminacion({ ...marcada, causaDeFin: 'renuncia' }).confirmoRenunciaEscritaYVoluntaria).toBe(true);
+    expect(datosDeTerminacion({ ...marcada, causaDeFin: 'otra' }).confirmoRenunciaEscritaYVoluntaria).toBe(false);
   });
 
   it('sin marcar la casilla manda falso: el servidor rechaza la terminación', () => {

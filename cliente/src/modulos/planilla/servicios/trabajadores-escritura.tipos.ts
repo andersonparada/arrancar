@@ -14,6 +14,7 @@ export interface DatosDeTerminacion {
   fechaDeFin: string;
   causaDeFin: CausaDeFin;
   confirmoSinInamovilidad: boolean;
+  confirmoRenunciaEscritaYVoluntaria: boolean;
 }
 
 /** Un concepto de la condición como se manda al servidor. */

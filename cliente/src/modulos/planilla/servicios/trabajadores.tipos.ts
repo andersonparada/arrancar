@@ -141,4 +141,6 @@ export interface FichaDeTrabajador {
   condiciones: Condicion[];
   avisos: string[];
   avisosDeCondicion?: AvisoDeCondicion[];
+  /** Solo al terminar la relación: los avisos que dejó la terminación (códigos). */
+  avisosDeLaTerminacion?: string[];
 }

@@ -4,9 +4,12 @@ import CampoInterruptor from '@/modulos/core/componentes/CampoInterruptor.vue';
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import VentanaModal from '@/modulos/core/componentes/VentanaModal.vue';
+import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import {
   AVISO_DE_MADRE_AL_TERMINAR,
+  pideConstanciaDeRenuncia,
   TEXTO_DE_LA_CASILLA_DE_INAMOVILIDAD,
+  TEXTO_DE_LA_CASILLA_DE_RENUNCIA,
   type EdicionDeTerminacion,
 } from '../../composables/trabajadores/edicion-de-cambios-de-ficha';
 import { OPCIONES_DE_CAUSA_DE_FIN, opcionesPorTexto } from '../../composables/trabajadores/opciones-de-trabajador';
@@ -16,6 +19,10 @@ defineProps<{ errores: Record<string, string>; enviando: boolean; nombre: string
 const emit = defineEmits<{ cerrar: []; guardar: [] }>();
 const edicion = defineModel<EdicionDeTerminacion>({ required: true });
 const causas = opcionesPorTexto(OPCIONES_DE_CAUSA_DE_FIN);
+const exigirConstancia = usarSesion().config('planilla.terminacion.exigir_constancia_de_renuncia', true);
+const pideRenuncia = (): boolean => pideConstanciaDeRenuncia(edicion.value.causaDeFin, exigirConstancia);
+const sinConfirmar = (): boolean =>
+  !edicion.value.confirmoSinInamovilidad || (pideRenuncia() && !edicion.value.confirmoRenunciaEscritaYVoluntaria);
 </script>
 
 <template>
@@ -39,6 +46,20 @@ const causas = opcionesPorTexto(OPCIONES_DE_CAUSA_DE_FIN);
         :opciones="causas"
         :error="errores.causaDeFin"
       />
+      <template v-if="pideRenuncia()">
+        <CampoInterruptor
+          v-model="edicion.confirmoRenunciaEscritaYVoluntaria"
+          etiqueta="Constancia de la renuncia o del acuerdo"
+          :descripcion="TEXTO_DE_LA_CASILLA_DE_RENUNCIA"
+        />
+        <p
+          v-if="errores.confirmoRenunciaEscritaYVoluntaria"
+          class="text-sm text-red-700 dark:text-red-400"
+          role="alert"
+        >
+          {{ errores.confirmoRenunciaEscritaYVoluntaria }}
+        </p>
+      </template>
       <p v-if="esMadre" class="rounded-xl bg-trigo-300/30 p-3 text-sm dark:bg-trigo-500/10" role="status">
         {{ AVISO_DE_MADRE_AL_TERMINAR }}
       </p>
@@ -58,7 +79,7 @@ const causas = opcionesPorTexto(OPCIONES_DE_CAUSA_DE_FIN);
         variante="peligro"
         form="form-terminacion"
         :cargando="enviando"
-        :deshabilitado="!edicion.confirmoSinInamovilidad"
+        :deshabilitado="sinConfirmar()"
         >Terminar relación</BotonBase
       >
     </template>
