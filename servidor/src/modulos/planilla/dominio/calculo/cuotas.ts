@@ -61,9 +61,20 @@ export function calcularCuotasOmitidas(contexto: ContextoDeCuotas, base: number)
     return null;
   }
   const { parametros, empresa } = contexto.entrada;
-  const porcentajes = [parametros.igssLaboralPct, parametros.igssPatronalPct, parametros.irtraPct];
-  if (empresa.aplicaIntecap) porcentajes.push(parametros.intecapPct);
-  const monto = porcentajes.reduce((suma, porcentaje) => suma + porcentajeDe(base, porcentaje), 0);
+  const monto = montoDeCuotasOmitidas(parametros, { base, aplicaIntecap: empresa.aplicaIntecap });
   if (monto <= 0) return null;
   return lineaDe(contexto.conceptoDeSistema('provision_cuotas_omitidas'), { monto, origen: 'sistema', base });
+}
+
+/**
+ * Lo que habría sido la cuota laboral, la patronal, IRTRA y, si la empresa lo paga, INTECAP sobre una base, en centavos:
+ * cada cuota se redondea sola. Lo usan la provisión de cada recibo (C16) y la contingencia laboral para decir lo mismo.
+ */
+export function montoDeCuotasOmitidas(
+  parametros: Pick<ParametrosDeCalculo, 'igssLaboralPct' | 'igssPatronalPct' | 'irtraPct' | 'intecapPct'>,
+  { base, aplicaIntecap }: { base: number; aplicaIntecap: boolean },
+): number {
+  const porcentajes = [parametros.igssLaboralPct, parametros.igssPatronalPct, parametros.irtraPct];
+  if (aplicaIntecap) porcentajes.push(parametros.intecapPct);
+  return porcentajes.reduce((suma, porcentaje) => suma + porcentajeDe(base, porcentaje), 0);
 }

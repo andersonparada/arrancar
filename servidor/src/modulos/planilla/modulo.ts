@@ -3,6 +3,7 @@ import { rutasDelModulo } from '../core/modulos-sistema/rutas-del-modulo.js';
 import { configuracionDePlanilla } from './configuracion.js';
 import { rutasDeCifrasDeLaLey } from './composicion/cifras.js';
 import { PERMISOS_DE_DECLARACIONES } from './permisos-de-declaraciones.js';
+import { PERMISOS_DE_REPORTES } from './permisos-de-reportes.js';
 import { rutasDeDeclaracionesComponidas } from './composicion/declaraciones.js';
 import { rutasDeConceptos } from './composicion/conceptos.js';
 import { rutasDeDatosPatronalesDeLaEmpresa } from './composicion/datos-patronales.js';
@@ -10,6 +11,7 @@ import { rutasDeAsuetosDeEmpresa } from './composicion/asuetos-de-empresa.js';
 import { permisosDeDescuentos, rutasDeDescuentosComponidas } from './composicion/descuentos.js';
 import { rutasDeFiestasLocales } from './composicion/fiestas-locales.js';
 import { rutasDeLaImpresionDePlanillas } from './composicion/impresion.js';
+import { rutasDeLosReportesDePlanilla } from './composicion/reportes.js';
 import { rutasDeLasPlanillas } from './composicion/planillas.js';
 import { rutasDePagosComponidas } from './composicion/pagos.js';
 import { rutasDePuestos } from './composicion/puestos.js';
@@ -129,14 +131,7 @@ export const moduloPlanilla: DefinicionModulo = {
     ...PERMISOS_DE_DECLARACIONES,
     { clave: 'planilla.grupos-de-pago.importar', descripcion: 'Importar grupos de pago desde Excel' },
     { clave: 'planilla.grupos-de-pago.exportar', descripcion: 'Exportar grupos de pago a Excel' },
-    {
-      clave: 'planilla.reportes.ver',
-      descripcion: 'Ver los reportes de la planilla (también pide ver montos)',
-    },
-    {
-      clave: 'planilla.reportes.exportar',
-      descripcion: 'Exportar los reportes de la planilla a Excel (también pide ver montos)',
-    },
+    ...PERMISOS_DE_REPORTES,
     ...permisosDeDescuentos,
     {
       clave: 'planilla.saldos-iniciales.ver',
@@ -205,6 +200,7 @@ export const moduloPlanilla: DefinicionModulo = {
     rutasDePagosComponidas(),
     rutasDeDeclaracionesComponidas(),
     rutasDeLaImpresionDePlanillas(),
+    rutasDeLosReportesDePlanilla(),
     rutasDeDescuentosComponidas(),
     // generador: rutas
   ]),
