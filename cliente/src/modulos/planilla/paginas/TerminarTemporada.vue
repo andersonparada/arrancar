@@ -82,6 +82,7 @@ const idsAparte = computed(() => t.aparte.value.map(({ id }) => id));
         :causas="t.edicion.value.causasPorTrabajador"
         :constancias="t.edicion.value.constanciasPorEscrito"
         :causa-del-lote="t.edicion.value.causaDeFin"
+        :rechazadas="t.rechazadas.value"
         :error-de-constancias="t.errores.value.constancias"
         @causa="t.ponerCausa"
         @constancia="t.constaPorEscrito"

@@ -119,18 +119,28 @@ export function conConstanciaEscrita(edicion: EdicionDeTemporada, trabajadorId: 
 }
 
 /**
- * Las personas marcadas que van aparte, con otra causa: las que se pasaron a «Otra causa» y las que el servidor dijo que
- * no pueden terminar por fin de plazo u obra (solo mientras esa sea la causa del lote).
+ * Las personas marcadas que van aparte, con otra causa: las que se pasaron a «Otra causa» y las que el servidor rechazó
+ * por fin de plazo u obra, sea cual sea la causa del lote (una persona con fin de plazo propio en un lote de despido
+ * también se rechaza).
  */
 export function personasConOtraCausa(edicion: EdicionDeTemporada): string[] {
-  const delServidor = edicion.causaDeFin === CAUSA_DE_TEMPORADA ? edicion.sinCalzar : [];
-  const ids = new Set([...Object.keys(edicion.conOtraCausa), ...delServidor]);
+  const ids = new Set([...Object.keys(edicion.conOtraCausa), ...edicion.sinCalzar]);
   return [...ids].filter((id) => edicion.elegidas[id]);
 }
 
-/** Quienes siguen sin una causa que les sirva: están aparte y no se les eligió causa ni se quitaron del lote. */
-export const pendientesDeCausa = (edicion: EdicionDeTemporada): string[] =>
-  personasConOtraCausa(edicion).filter((id) => edicion.causasPorTrabajador[id] === undefined);
+/** Las marcadas que el servidor rechazó y siguen con fin de plazo u obra (la del lote o la propia): hay que cambiarles la causa. */
+export const rechazadasPorElServidor = (edicion: EdicionDeTemporada): string[] =>
+  edicion.sinCalzar.filter(
+    (id) => edicion.elegidas[id] && (edicion.causasPorTrabajador[id] ?? edicion.causaDeFin) === CAUSA_DE_TEMPORADA,
+  );
+
+/** Quienes siguen sin una causa que les sirva: sin causa elegida, o rechazadas por el servidor y aún con fin de plazo. */
+export const pendientesDeCausa = (edicion: EdicionDeTemporada): string[] => {
+  const rechazadas = rechazadasPorElServidor(edicion);
+  return personasConOtraCausa(edicion).filter(
+    (id) => edicion.causasPorTrabajador[id] === undefined || rechazadas.includes(id),
+  );
+};
 
 /** Quienes tienen renuncia o mutuo acuerdo y falta confirmar que consta por escrito y firmado. */
 export const sinConstanciaEscrita = (edicion: EdicionDeTemporada): string[] =>

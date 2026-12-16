@@ -21,6 +21,7 @@ import {
   marcarTodas,
   personasConOtraCausa,
   problemasDeTemporada,
+  rechazadasPorElServidor,
   quitarDelLote,
   resumenDeTemporada,
   temporadaNueva,
@@ -75,8 +76,10 @@ function usarMarcas(edicion: Edicion, visibles: ComputedRef<Trabajador[]>) {
 /** Qué hacer con el error del lote: si son personas sin causa que les sirva, se marcan; si no, se avisa. */
 function alFallar(error: unknown, edicion: Edicion, errores: Ref<Record<string, string>>): void {
   if (error instanceof ErrorApi && error.codigo === CODIGO_DE_CAUSA) {
-    edicion.value = { ...edicion.value, sinCalzar: personasQueNoCalzan(error.detalles) };
+    const sinCalzar = personasQueNoCalzan(error.detalles);
+    edicion.value = { ...edicion.value, sinCalzar };
     errores.value = problemasDeTemporada(edicion.value);
+    if (!sinCalzar.length) usarAvisos().error(error.message);
     return;
   }
   usarAvisos().error(error instanceof Error ? error.message : 'No se pudieron terminar las relaciones.');
@@ -138,6 +141,7 @@ export function usarTerminarTemporada() {
     avisosDelResultado: computed(() =>
       envio.resultado.value ? avisosDeLaTemporada(envio.resultado.value, nombreDe) : [],
     ),
+    rechazadas: computed(() => rechazadasPorElServidor(edicion.value)),
     puedeLiquidar: usarPuedeLiquidar(),
   };
 }

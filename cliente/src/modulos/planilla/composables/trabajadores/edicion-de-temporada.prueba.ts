@@ -11,6 +11,7 @@ import {
   idsElegidos,
   marcarTodas,
   pendientesDeCausa,
+  rechazadasPorElServidor,
   personasConOtraCausa,
   problemasDeTemporada,
   quitarDelLote,
@@ -87,6 +88,17 @@ describe('causa por persona', () => {
   it('con fin de plazo u obra en el lote, volver a elegirlo para quien no calza sigue sin valer', () => {
     const marcado = { ...lleno(), sinCalzar: ['a'] };
     expect(pendientesDeCausa(conCausaPropia(marcado, 'a', 'fin_de_plazo_u_obra'))).toEqual(['a']);
+  });
+
+  it('con despido en el lote, quien tenía fin de plazo propio y el servidor rechazó queda marcado y pendiente', () => {
+    const propia = conCausaPropia(conCausaDelLote(lleno(), 'despido_injustificado'), 'a', 'fin_de_plazo_u_obra');
+    const rechazada = { ...propia, sinCalzar: ['a'] };
+    expect(personasConOtraCausa(rechazada)).toContain('a');
+    expect(rechazadasPorElServidor(rechazada)).toEqual(['a']);
+    expect(pendientesDeCausa(rechazada)).toEqual(['a']);
+    expect(problemasDeTemporada(rechazada).personas).toContain('cámbieles la causa');
+    const corregida = conCausaPropia(rechazada, 'a', 'mutuo_acuerdo');
+    expect(pendientesDeCausa(corregida)).toEqual([]);
   });
 
   it('volver a fin de plazo u obra no revive el aviso viejo: solo vale lo que el servidor diga después', () => {

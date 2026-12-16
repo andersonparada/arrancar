@@ -22,6 +22,8 @@ const props = defineProps<{
   causas: Record<string, CausaDeFin>;
   constancias: Record<string, true>;
   causaDelLote: CausaDeFin;
+  /** Quienes el servidor rechazó por fin de plazo u obra: se les dice por qué. */
+  rechazadas?: string[];
   errorDeConstancias?: string;
 }>();
 const emit = defineEmits<{
@@ -61,6 +63,11 @@ const opciones = computed(() => opcionesDeOtraCausa(props.causaDelLote));
           </div>
           <BotonBase variante="secundario" pequeno @click="emit('quitar', persona.id)">Quitar del lote</BotonBase>
         </div>
+        <p v-if="rechazadas?.includes(persona.id)" class="text-sm text-red-700 dark:text-red-400" role="alert">
+          El servidor no aceptó «fin de plazo u obra» para {{ persona.nombre }}: su contrato es indefinido o la fecha de
+          fin es anterior a la pactada. Revise el contrato o elija la causa que corresponda (por ejemplo, despido
+          injustificado).
+        </p>
         <CampoInterruptor
           v-if="exigeConstanciaEscrita(causas[persona.id])"
           :model-value="constancias[persona.id] === true"
