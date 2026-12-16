@@ -14,6 +14,7 @@ const PERMISOS_DEL_CATALOGO = [
   ...['ganaderia.potreros.ver', 'ganaderia.jornadas.crear', 'ganaderia.compras.ver', 'ganaderia.ventas.ver'],
   ...['ganaderia.bajas.ver', 'ganaderia.bajas.crear', 'ganaderia.conteos.ver', 'ganaderia.conteos.crear'],
   ...['ganaderia.leche.crear', 'ganaderia.leche.editar', 'ganaderia.compras.crear', 'ganaderia.ventas.crear'],
+  'ganaderia.reportes.ver',
 ];
 
 type Definicion = ComputedRef<DefinicionDeReporte | undefined>;
@@ -69,10 +70,8 @@ export function usarReferenciasDeReportes(definicion: Definicion) {
       ...{ lotes: listas.lotes.value, conteos: listas.conteos.value },
     }),
   );
-  const nombreDeFinca = (id: string): string =>
-    catalogos.fincas.value.find((finca) => finca.valor === id)?.texto ?? 'Otra finca';
   return {
-    ...{ opciones, conteos: listas.conteos, recargar: listas.recargar, nombreDeFinca },
+    ...{ opciones, conteos: listas.conteos, recargar: listas.recargar },
     impedimento: computed(() =>
       impedimentoDelReporte(definicion.value, {
         ...{ puedeVerConteos: disponibilidad.value.conteos, cargando: listas.cargandoConteos.value },

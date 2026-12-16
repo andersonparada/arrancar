@@ -1,4 +1,5 @@
 import type { KardexDelAnimal, SeccionDelKardex } from '../../servicios/reportes.api';
+import { pesoParaMostrar, type UnidadDePeso } from '../animales/conversion-de-peso';
 import { NOMBRES_DE_ORIGEN, NOMBRES_DE_PROPOSITO } from '../animales/textos-de-animales';
 import { NOMBRES_DE_CAUSA, NOMBRES_DE_SOPORTE, NOMBRES_DE_TIPO_DE_BAJA } from '../salidas/textos-de-salidas';
 import {
@@ -56,8 +57,8 @@ function deLosCambios({ ficha }: KardexDelAnimal): Linea[] {
   ];
 }
 
-const delTrabajo = ({ pesajes, sanidad }: KardexDelAnimal): Linea[] => [
-  ...pesajes.map((p) => linea(p.fecha, 'Pesaje', `${Number(p.pesoKg)} kg`)),
+const delTrabajo = ({ pesajes, sanidad }: KardexDelAnimal, peso: UnidadDePeso): Linea[] => [
+  ...pesajes.map((p) => linea(p.fecha, 'Pesaje', `${pesoParaMostrar(Number(p.pesoKg), peso)} ${peso}`)),
   ...sanidad.map((s) =>
     linea(s.fecha, 'Sanidad', unir(s.productoNombre, s.motivo, s.estado === 'anulada' && 'anulada')),
   ),
@@ -94,9 +95,9 @@ const deLasBajas = ({ bajas }: KardexDelAnimal): Linea[] =>
   );
 
 /** Todas las líneas de la vida del animal, de la más antigua a la más reciente; el mismo día conserva su orden. */
-export function lineasDelKardex(datos: KardexDelAnimal): Linea[] {
+export function lineasDelKardex(datos: KardexDelAnimal, peso: UnidadDePeso): Linea[] {
   return [
-    ...[...deLaEntrada(datos), ...deLosCambios(datos), ...delTrabajo(datos)],
+    ...[...deLaEntrada(datos), ...deLosCambios(datos), ...delTrabajo(datos, peso)],
     ...[...deLaReproduccion(datos), ...deLasBajas(datos)],
   ].sort((a, b) => a.fecha.localeCompare(b.fecha));
 }
@@ -104,7 +105,7 @@ export function lineasDelKardex(datos: KardexDelAnimal): Linea[] {
 const filaDeLinea = (l: Linea): FilaDeVista => fila({ fecha: l.fecha, clase: l.clase, detalle: l.detalle });
 
 /** «Kárdex del animal» (§13): de su alta a su baja, con lo que el operador tiene permiso de ver. */
-export function vistaDelKardex(datos: KardexDelAnimal): VistaDeReporte {
+export function vistaDelKardex(datos: KardexDelAnimal, peso: UnidadDePeso): VistaDeReporte {
   const sin = datos.seccionesSinPermiso.map((s) => SECCIONES[s]);
   return {
     avisos: sin.length ? [`No se muestran ${sin.join(', ')}: le falta el permiso para verlos.`] : [],
@@ -113,7 +114,7 @@ export function vistaDelKardex(datos: KardexDelAnimal): VistaDeReporte {
       {
         titulo: null,
         columnas: [col('fecha', 'Fecha', 'fecha'), col('clase', 'Clase'), col('detalle', 'Detalle')],
-        filas: lineasDelKardex(datos).map(filaDeLinea),
+        filas: lineasDelKardex(datos, peso).map(filaDeLinea),
         vacio: 'El animal no tiene historia registrada.',
       },
     ],

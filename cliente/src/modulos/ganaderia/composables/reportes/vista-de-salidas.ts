@@ -1,6 +1,7 @@
 import type { ComprasYVentas, FilaDeGuia, GuiasDeMovilizacion } from '../../servicios/reportes.api';
 import type { Compra } from '../../servicios/compras.api';
 import type { Venta } from '../../servicios/ventas.api';
+import { pesoDelReporte, type UnidadesDeReporte } from './unidades-de-reporte';
 import { numeroDeSalida } from '../salidas/textos-de-salidas';
 import {
   avisosDeAlcance,
@@ -54,18 +55,18 @@ type Precios = { precioTotal?: string | null; moneda?: string | null };
 /** Sin `compras.ver` o `ventas.ver` el servidor no manda los precios: sus columnas no se muestran. */
 const conPrecios = (registros: Precios[]): boolean => registros.some((r) => r.precioTotal !== undefined);
 
-const columnasDeSalida = (tercero: string, precios: boolean): ColumnaDeVista[] => [
+const columnasDeSalida = (tercero: string, precios: boolean, peso: string): ColumnaDeVista[] => [
   ...[col('numero', 'Número'), col('fecha', 'Fecha', 'fecha'), col('tercero', tercero)],
-  ...[col('cabezas', 'Cabezas', 'entero'), col('peso', 'Peso total (kg)', 'decimal')],
+  ...[col('cabezas', 'Cabezas', 'entero'), col('peso', `Peso total (${peso})`, 'decimal')],
   ...(precios ? [col('precio', 'Precio total', 'decimal'), col('moneda', 'Moneda')] : []),
   ...[col('documento', 'Documento fiscal'), col('guia', 'Guía')],
 ];
 
-const celdasComunes = (r: Compra | Venta): FilaDeVista['celdas'] => ({
+const celdasComunes = (r: Compra | Venta, u: UnidadesDeReporte): FilaDeVista['celdas'] => ({
   numero: numeroDeSalida(r.numero, r.anioDeNumero),
   fecha: r.fecha,
   cabezas: r.cabezas,
-  peso: r.pesoTotalKg === null ? null : Number(r.pesoTotalKg),
+  peso: pesoDelReporte(r.pesoTotalKg, u),
   precio: r.precioTotal ? Number(r.precioTotal) : null,
   moneda: r.moneda ?? null,
   guia: r.guiaDeMovilizacion,
@@ -83,7 +84,7 @@ const filaDeSalida = (celdas: FilaDeVista['celdas'], documento: string): FilaDeV
   fila({ ...celdas, documento }, documento.startsWith('Sí') ? undefined : 'alerta');
 
 /** «Compras y ventas de ganado» (§13): con y sin documento fiscal ligado; el servidor quita los precios sin permiso. */
-export function vistaDeComprasYVentas(datos: ComprasYVentas): VistaDeReporte {
+export function vistaDeComprasYVentas(datos: ComprasYVentas, unidades: UnidadesDeReporte): VistaDeReporte {
   return {
     avisos: avisosDeAlcance(datos.soloFincasAsignadas),
     cifras: [
@@ -93,15 +94,17 @@ export function vistaDeComprasYVentas(datos: ComprasYVentas): VistaDeReporte {
     secciones: conFilas([
       {
         titulo: 'Compras',
-        columnas: columnasDeSalida('Proveedor', conPrecios(datos.compras)),
+        columnas: columnasDeSalida('Proveedor', conPrecios(datos.compras), unidades.peso),
         filas: datos.compras.map((c) =>
-          filaDeSalida({ ...celdasComunes(c), tercero: c.proveedor }, documentoDeCompra(c)),
+          filaDeSalida({ ...celdasComunes(c, unidades), tercero: c.proveedor }, documentoDeCompra(c)),
         ),
       },
       {
         titulo: 'Ventas',
-        columnas: columnasDeSalida('Cliente', conPrecios(datos.ventas)),
-        filas: datos.ventas.map((v) => filaDeSalida({ ...celdasComunes(v), tercero: v.cliente }, documentoDeVenta(v))),
+        columnas: columnasDeSalida('Cliente', conPrecios(datos.ventas), unidades.peso),
+        filas: datos.ventas.map((v) =>
+          filaDeSalida({ ...celdasComunes(v, unidades), tercero: v.cliente }, documentoDeVenta(v)),
+        ),
       },
     ]),
   };

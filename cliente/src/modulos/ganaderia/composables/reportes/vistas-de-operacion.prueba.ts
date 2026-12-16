@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { BajasConSoporte, ComprasYVentas } from '../../servicios/reportes.api';
 import type { Compra } from '../../servicios/compras.api';
 import type { Venta } from '../../servicios/ventas.api';
+import { UNIDADES_GUARDADAS } from './unidades-de-reporte';
 import { vistaDeBajas, vistaDeRetiros } from './vista-de-bajas';
 import { vistaDeComprasYVentas, vistaDeGuias } from './vista-de-salidas';
 
@@ -53,7 +54,7 @@ const comprasYVentas = (cambios: Partial<ComprasYVentas> = {}): ComprasYVentas =
 
 describe('compras y ventas de ganado', () => {
   it('marca lo que no tiene documento fiscal y muestra las cifras del servidor', () => {
-    const vista = vistaDeComprasYVentas(comprasYVentas());
+    const vista = vistaDeComprasYVentas(comprasYVentas(), UNIDADES_GUARDADAS);
     const [compras, ventas] = vista.secciones;
     expect(compras!.filas.map((f) => f.celdas.documento)).toEqual(['Sin documento', 'Sí (2 en el libro)']);
     expect(compras!.filas.map((f) => f.tono)).toEqual(['alerta', undefined]);
@@ -63,7 +64,7 @@ describe('compras y ventas de ganado', () => {
   });
 
   it('muestra los precios con permiso', () => {
-    const [compras] = vistaDeComprasYVentas(comprasYVentas()).secciones;
+    const [compras] = vistaDeComprasYVentas(comprasYVentas(), UNIDADES_GUARDADAS).secciones;
     expect(compras!.columnas.map((c) => c.clave)).toContain('precio');
     expect(compras!.filas[0]!.celdas).toMatchObject({ precio: 50000, moneda: 'GTQ' });
   });
@@ -73,14 +74,24 @@ describe('compras y ventas de ganado', () => {
       compras: [compra({ precioTotal: undefined, moneda: undefined })],
       ventas: [venta({ precioTotal: undefined, moneda: undefined })],
     });
-    for (const seccion of vistaDeComprasYVentas(sinPrecios).secciones) {
+    for (const seccion of vistaDeComprasYVentas(sinPrecios, UNIDADES_GUARDADAS).secciones) {
       expect(seccion.columnas.map((c) => c.clave)).not.toContain('precio');
       expect(seccion.columnas.map((c) => c.clave)).not.toContain('moneda');
     }
   });
 
+  it('muestra el peso total en la unidad de la empresa y la dice en el encabezado', () => {
+    const [compras, ventas] = vistaDeComprasYVentas(comprasYVentas(), { ...UNIDADES_GUARDADAS, peso: 'lb' }).secciones;
+    expect(compras!.filas[0]!.celdas.peso).toBe(7716.17);
+    expect(ventas!.filas[0]!.celdas.peso).toBe(4409.24);
+    expect(compras!.columnas.map((c) => c.titulo)).toContain('Peso total (lb)');
+    const [enKilos] = vistaDeComprasYVentas(comprasYVentas(), UNIDADES_GUARDADAS).secciones;
+    expect(enKilos!.filas[0]!.celdas.peso).toBe(3500);
+    expect(enKilos!.columnas.map((c) => c.titulo)).toContain('Peso total (kg)');
+  });
+
   it('con alcance limitado lo dice', () => {
-    expect(vistaDeComprasYVentas(comprasYVentas({ soloFincasAsignadas: true })).avisos[0]).toMatch(
+    expect(vistaDeComprasYVentas(comprasYVentas({ soloFincasAsignadas: true }), UNIDADES_GUARDADAS).avisos[0]).toMatch(
       /Solo las fincas asignadas/,
     );
   });

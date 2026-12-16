@@ -1,56 +1,72 @@
 import type { BalanceDeLeche } from '../../servicios/reportes.api';
-import { col, conFilas, fila, nombreDeEspecie, type SeccionDeVista, type VistaDeReporte } from './vista-de-reporte';
+import { lecheDelReporte, simboloDeLeche, type UnidadesDeReporte } from './unidades-de-reporte';
+import {
+  col,
+  conFilas,
+  fila,
+  nombreDeEspecie,
+  type ColumnaDeVista,
+  type SeccionDeVista,
+  type VistaDeReporte,
+} from './vista-de-reporte';
 
-const COLUMNAS_DEL_RESUMEN = [
+const COLUMNAS_DEL_RESUMEN = (u: string): ColumnaDeVista[] => [
   ...[col('mes', 'Mes'), col('finca', 'Finca'), col('especie', 'Especie')],
-  ...[col('producida', 'Producida (L)', 'decimal'), col('entregada', 'Entregada (L)', 'decimal')],
-  ...[col('terneros', 'A terneros (L)', 'decimal'), col('consumo', 'Consumo interno (L)', 'decimal')],
-  ...[col('descartada', 'Descartada (L)', 'decimal'), col('merma', 'Merma (L)', 'decimal')],
+  ...[col('producida', `Producida (${u})`, 'decimal'), col('entregada', `Entregada (${u})`, 'decimal')],
+  ...[col('terneros', `A terneros (${u})`, 'decimal'), col('consumo', `Consumo interno (${u})`, 'decimal')],
+  ...[col('descartada', `Descartada (${u})`, 'decimal'), col('merma', `Merma (${u})`, 'decimal')],
   col('mermaPorcentaje', 'Merma (%)', 'porcentaje'),
 ];
 
-const COLUMNAS_DE_ENTREGAS = [
-  ...[col('periodo', 'Período'), col('comprador', 'Comprador'), col('litros', 'Litros entregados', 'decimal')],
+const COLUMNAS_DE_ENTREGAS = (u: string): ColumnaDeVista[] => [
+  ...[col('periodo', 'Período'), col('comprador', 'Comprador'), col('litros', `Entregados (${u})`, 'decimal')],
 ];
 
-const COLUMNAS_DEL_CONTROL = [
+const COLUMNAS_DEL_CONTROL = (u: string): ColumnaDeVista[] => [
   ...[col('fecha', 'Fecha', 'fecha'), col('finca', 'Finca'), col('especie', 'Especie')],
-  ...[col('controlados', 'Controlados vaca por vaca (L)', 'decimal'), col('tanque', 'En el tanque (L)', 'decimal')],
-  col('diferencia', 'Diferencia (L)', 'decimal'),
+  ...[
+    col('controlados', `Controlados vaca por vaca (${u})`, 'decimal'),
+    col('tanque', `En el tanque (${u})`, 'decimal'),
+  ],
+  col('diferencia', `Diferencia (${u})`, 'decimal'),
 ];
-
-const numero = (texto: string): number => Number(texto);
 
 type Balance = BalanceDeLeche;
 
-const seccionDelResumen = (resumen: Balance['resumen']): SeccionDeVista => ({
+const enUnidad = (litros: string, u: UnidadesDeReporte): number => lecheDelReporte(litros, u);
+
+const seccionDelResumen = (resumen: Balance['resumen'], u: UnidadesDeReporte): SeccionDeVista => ({
   titulo: 'Resumen por mes',
-  columnas: COLUMNAS_DEL_RESUMEN,
+  columnas: COLUMNAS_DEL_RESUMEN(simboloDeLeche(u)),
   filas: resumen.map((r) =>
     fila({
       ...{ mes: r.mes, finca: r.localidadNombre, especie: nombreDeEspecie(r.especie) },
-      ...{ producida: numero(r.producida), entregada: numero(r.entregada), terneros: numero(r.aTerneros) },
-      ...{ consumo: numero(r.consumoInterno), descartada: numero(r.descartada), merma: numero(r.merma) },
+      ...{
+        producida: enUnidad(r.producida, u),
+        entregada: enUnidad(r.entregada, u),
+        terneros: enUnidad(r.aTerneros, u),
+      },
+      ...{ consumo: enUnidad(r.consumoInterno, u), descartada: enUnidad(r.descartada, u), merma: enUnidad(r.merma, u) },
       mermaPorcentaje: r.mermaPorcentaje,
     }),
   ),
   vacio: 'No hay ordeños en este período.',
 });
 
-const seccionDeEntregas = (entregas: Balance['entregasPorComprador']): SeccionDeVista => ({
+const seccionDeEntregas = (entregas: Balance['entregasPorComprador'], u: UnidadesDeReporte): SeccionDeVista => ({
   titulo: 'Entregas por comprador',
-  columnas: COLUMNAS_DE_ENTREGAS,
-  filas: entregas.map((e) => fila({ periodo: e.periodo, comprador: e.comprador, litros: numero(e.litros) })),
+  columnas: COLUMNAS_DE_ENTREGAS(simboloDeLeche(u)),
+  filas: entregas.map((e) => fila({ periodo: e.periodo, comprador: e.comprador, litros: enUnidad(e.litros, u) })),
 });
 
-const seccionDelControl = (control: Balance['controlContraTanque']): SeccionDeVista => ({
+const seccionDelControl = (control: Balance['controlContraTanque'], u: UnidadesDeReporte): SeccionDeVista => ({
   titulo: 'Control por vaca contra el tanque',
-  columnas: COLUMNAS_DEL_CONTROL,
+  columnas: COLUMNAS_DEL_CONTROL(simboloDeLeche(u)),
   filas: control.map((c) =>
     fila({
       ...{ fecha: c.fecha, finca: c.localidadNombre, especie: nombreDeEspecie(c.especie) },
-      ...{ controlados: numero(c.litrosControlados), tanque: numero(c.litrosDelTanque) },
-      diferencia: numero(c.diferencia),
+      ...{ controlados: enUnidad(c.litrosControlados, u), tanque: enUnidad(c.litrosDelTanque, u) },
+      diferencia: enUnidad(c.diferencia, u),
     }),
   ),
 });
@@ -59,14 +75,14 @@ const seccionDelControl = (control: Balance['controlContraTanque']): SeccionDeVi
  * «Balance de leche» (§13): producida, entregada por comprador y período, terneros, consumo, descarte y merma, y el
  * control por vaca contra el tanque. El servidor da el nombre de la finca.
  */
-export function vistaDelBalanceDeLeche(datos: BalanceDeLeche): VistaDeReporte {
+export function vistaDelBalanceDeLeche(datos: BalanceDeLeche, unidades: UnidadesDeReporte): VistaDeReporte {
   return {
     avisos: [],
     cifras: [],
     secciones: conFilas([
-      seccionDelResumen(datos.resumen),
-      seccionDeEntregas(datos.entregasPorComprador),
-      seccionDelControl(datos.controlContraTanque),
+      seccionDelResumen(datos.resumen, unidades),
+      seccionDeEntregas(datos.entregasPorComprador, unidades),
+      seccionDelControl(datos.controlContraTanque, unidades),
     ]),
   };
 }

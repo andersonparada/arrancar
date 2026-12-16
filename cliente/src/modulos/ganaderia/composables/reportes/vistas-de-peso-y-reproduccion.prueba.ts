@@ -6,6 +6,7 @@ import type {
   IndicadoresReproductivos,
 } from '../../servicios/reportes.api';
 import type { LoteEnLista } from '../../servicios/lotes.api';
+import { UNIDADES_GUARDADAS, type UnidadesDeReporte } from './unidades-de-reporte';
 import { vistaDeGanadoAjeno } from './vista-de-ganado-ajeno';
 import { textoDeProyeccion, vistaDeGananciaDePeso } from './vista-de-ganancia-de-peso';
 import { avisoDeTrasladadas, vistaDeIndicadores } from './vista-de-indicadores';
@@ -116,17 +117,36 @@ const ganancia = (): GananciaDePeso => ({
 
 describe('ganancia de peso', () => {
   it('dice «Sin lote» cuando el lote viene nulo y deja la ganancia sin dato', () => {
-    const animal = vistaDeGananciaDePeso(ganancia()).secciones[1]!.filas[0]!;
+    const animal = vistaDeGananciaDePeso(ganancia(), UNIDADES_GUARDADAS).secciones[1]!.filas[0]!;
     expect(animal.celdas).toMatchObject({ lote: 'Sin lote', gdp: null, categoria: 'Novillo' });
   });
 
   it('muestra el avance del lote contra su plan y cuándo llegaría a la meta', () => {
-    const lotes = vistaDeGananciaDePeso(ganancia()).secciones[0]!;
+    const lotes = vistaDeGananciaDePeso(ganancia(), UNIDADES_GUARDADAS).secciones[0]!;
     expect(lotes.filas[0]!.celdas).toMatchObject({
       lote: 'Levante 1 (L-1)',
       metaDePeso: 77.5,
       llegaria: 'en 130 días',
     });
+  });
+
+  it('muestra el peso y la ganancia diaria en libras, con la unidad en cada encabezado', () => {
+    const libras: UnidadesDeReporte = { ...UNIDADES_GUARDADAS, peso: 'lb' };
+    const [lotes, animales] = vistaDeGananciaDePeso(ganancia(), libras).secciones;
+    expect(lotes!.filas[0]!.celdas).toMatchObject({ peso: 683.43, gdp: 1.54 });
+    expect(lotes!.columnas.map((c) => c.titulo)).toEqual(
+      expect.arrayContaining(['Peso promedio (lb)', 'Ganancia diaria (lb/día)']),
+    );
+    expect(animales!.filas[0]!.celdas).toMatchObject({ inicial: 440.92, final: 440.92 });
+    expect(animales!.columnas.map((c) => c.titulo)).toEqual(
+      expect.arrayContaining(['Peso inicial (lb)', 'Peso final (lb)', 'Ganancia diaria (lb/día)']),
+    );
+  });
+
+  it('en kilos deja las cifras guardadas y lo dice en los encabezados', () => {
+    const [lotes] = vistaDeGananciaDePeso(ganancia(), UNIDADES_GUARDADAS).secciones;
+    expect(lotes!.filas[0]!.celdas).toMatchObject({ peso: 310, gdp: 0.7 });
+    expect(lotes!.columnas.map((c) => c.titulo)).toContain('Ganancia diaria (kg/día)');
   });
 
   it('dice «Ya la alcanzó» con cero días y nada sin proyección', () => {
@@ -135,7 +155,7 @@ describe('ganancia de peso', () => {
   });
 
   it('avisa del alcance y de los animales sin ganancia diaria', () => {
-    const avisos = vistaDeGananciaDePeso(ganancia()).avisos.join(' ');
+    const avisos = vistaDeGananciaDePeso(ganancia(), UNIDADES_GUARDADAS).avisos.join(' ');
     expect(avisos).toMatch(/Solo las fincas asignadas/);
     expect(avisos).toMatch(/un solo pesaje/);
   });

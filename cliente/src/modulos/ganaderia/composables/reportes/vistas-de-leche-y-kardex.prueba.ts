@@ -1,6 +1,7 @@
 import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { BalanceDeLeche, KardexDelAnimal } from '../../servicios/reportes.api';
+import { UNIDADES_GUARDADAS, type UnidadesDeReporte } from './unidades-de-reporte';
 import { lineasDelKardex, vistaDelKardex } from './vista-de-kardex';
 import { vistaDelBalanceDeLeche } from './vista-de-leche';
 
@@ -38,7 +39,7 @@ describe('balance de leche', () => {
   };
 
   it('muestra el nombre de la finca que manda el servidor y reparte en tres secciones', () => {
-    const vista = vistaDelBalanceDeLeche(balance);
+    const vista = vistaDelBalanceDeLeche(balance, UNIDADES_GUARDADAS);
     expect(vista.secciones.map((s) => s.titulo)).toEqual([
       'Resumen por mes',
       'Entregas por comprador',
@@ -52,8 +53,27 @@ describe('balance de leche', () => {
     expect(vista.secciones[2]!.filas[0]!.celdas.diferencia).toBe(1.5);
   });
 
+  it('en botellas convierte con el factor y lo dice en los encabezados', () => {
+    const botellas: UnidadesDeReporte = { ...UNIDADES_GUARDADAS, leche: { tipo: 'botella', litrosPorUnidad: 0.75 } };
+    const [resumen, entregas, control] = vistaDelBalanceDeLeche(balance, botellas).secciones;
+    expect(resumen!.filas[0]!.celdas).toMatchObject({ producida: 1600, entregada: 1333.33 });
+    expect(resumen!.columnas.map((c) => c.titulo)).toContain('Producida (botellas)');
+    expect(entregas!.filas[0]!.celdas.litros).toBe(1333.33);
+    expect(control!.filas[0]!.celdas.controlados).toBe(64.67);
+    expect(control!.columnas.map((c) => c.titulo)).toContain('Diferencia (botellas)');
+  });
+
+  it('en litros deja las cifras guardadas con (L) en los encabezados', () => {
+    const [resumen] = vistaDelBalanceDeLeche(balance, UNIDADES_GUARDADAS).secciones;
+    expect(resumen!.filas[0]!.celdas.producida).toBe(1200);
+    expect(resumen!.columnas.map((c) => c.titulo)).toContain('Producida (L)');
+  });
+
   it('sin ordeños dice que no hay y no muestra las demás tablas vacías', () => {
-    const vista = vistaDelBalanceDeLeche({ resumen: [], entregasPorComprador: [], controlContraTanque: [] });
+    const vista = vistaDelBalanceDeLeche(
+      { resumen: [], entregasPorComprador: [], controlContraTanque: [] },
+      UNIDADES_GUARDADAS,
+    );
     expect(vista.secciones).toHaveLength(1);
     expect(vista.secciones[0]!.vacio).toMatch(/No hay ordeños/);
   });
@@ -104,21 +124,28 @@ describe('kárdex del animal', () => {
     }) as unknown as KardexDelAnimal;
 
   it('junta toda la historia en orden de fecha', () => {
-    const clases = lineasDelKardex(kardex()).map((l) => l.clase);
+    const clases = lineasDelKardex(kardex(), 'kg').map((l) => l.clase);
     expect(clases).toEqual(['Alta', 'Categoría', 'Ubicación', 'Sanidad', 'Pesaje', 'Servicio', 'Diagnóstico', 'Parto']);
-    expect(lineasDelKardex(kardex())[0]!.detalle).toBe('Inventario inicial');
+    expect(lineasDelKardex(kardex(), 'kg')[0]!.detalle).toBe('Inventario inicial');
+  });
+
+  it('muestra el pesaje en libras o en kilos según la empresa', () => {
+    const detalle = (unidad: 'kg' | 'lb') =>
+      lineasDelKardex(kardex(), unidad).find((l) => l.clase === 'Pesaje')!.detalle;
+    expect(detalle('lb')).toBe('947.99 lb');
+    expect(detalle('kg')).toBe('430 kg');
   });
 
   it('un parto anulado se ve como anulado', () => {
     const datos = kardex();
     datos.reproduccion.partos[0]!.estado = 'anulado';
-    const parto = lineasDelKardex(datos).find((l) => l.clase === 'Parto')!;
+    const parto = lineasDelKardex(datos, 'kg').find((l) => l.clase === 'Parto')!;
     expect(parto.detalle).toContain('anulado');
   });
 
   it('dice qué secciones no se muestran por falta de permiso', () => {
-    const vista = vistaDelKardex(kardex({ seccionesSinPermiso: ['pesajes', 'compra'] }));
+    const vista = vistaDelKardex(kardex({ seccionesSinPermiso: ['pesajes', 'compra'] }), 'kg');
     expect(vista.avisos[0]).toBe('No se muestran los pesajes, la compra: le falta el permiso para verlos.');
-    expect(vistaDelKardex(kardex()).avisos).toEqual([]);
+    expect(vistaDelKardex(kardex(), 'kg').avisos).toEqual([]);
   });
 });

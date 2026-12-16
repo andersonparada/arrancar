@@ -5,6 +5,8 @@ import { guardarArchivo } from '@/modulos/core/utilidades/archivos';
 import { apiReportes } from '../../servicios/reportes.api';
 import type { DefinicionDeReporte } from './definiciones-de-reportes';
 import type { VistaDeReporte } from './vista-de-reporte';
+import { usarUnidadesDeReporte } from './usar-unidades-de-reporte';
+import type { UnidadesDeReporte } from './unidades-de-reporte';
 import { vistaDe } from './vistas-de-reportes';
 
 const mensajeDe = (error: unknown, siNoHay: string): string => (error instanceof Error ? error.message : siNoHay);
@@ -21,15 +23,17 @@ export interface EstadoDePeticion {
 interface Pedido {
   definicion: DefinicionDeReporte;
   consulta: Consulta;
+  unidades: UnidadesDeReporte;
 }
 
 /** Trae el reporte y lo deja en el estado; la respuesta de una petición que ya no es la última se descarta. */
-async function traer(estado: EstadoDePeticion, { definicion, consulta }: Pedido): Promise<void> {
+async function traer(estado: EstadoDePeticion, { definicion, consulta, unidades }: Pedido): Promise<void> {
   const miTurno = ++estado.turno;
   Object.assign(estado, { cargando: true, error: null });
   try {
     const datos = await apiReportes.ver(definicion.ruta, consulta);
-    if (miTurno === estado.turno) Object.assign(estado, { vista: vistaDe(definicion.clave, datos), consulta });
+    if (miTurno === estado.turno)
+      Object.assign(estado, { vista: vistaDe(definicion.clave, datos, unidades), consulta });
   } catch (error) {
     if (miTurno !== estado.turno) return;
     Object.assign(estado, { vista: null, error: mensajeDe(error, 'No se pudo armar el reporte. Intente de nuevo.') });
@@ -44,10 +48,11 @@ async function traer(estado: EstadoDePeticion, { definicion, consulta }: Pedido)
  */
 export function usarPeticionDeReporte(definicion: ComputedRef<DefinicionDeReporte | undefined>) {
   const avisos = usarAvisos();
+  const unidades = usarUnidadesDeReporte();
   const estado = reactive<EstadoDePeticion>({ vista: null, error: null, cargando: false, consulta: {}, turno: 0 });
 
   const pedir = async (consulta: Consulta): Promise<void> => {
-    if (definicion.value) await traer(estado, { definicion: definicion.value, consulta });
+    if (definicion.value) await traer(estado, { definicion: definicion.value, consulta, unidades: unidades.value });
   };
 
   async function exportar(): Promise<void> {

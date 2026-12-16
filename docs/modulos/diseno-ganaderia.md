@@ -1282,7 +1282,7 @@ Pesajes históricos y archivos de básculas: **no** en GA-1 (operación no impor
 | **GAN-12e** (pendiente) | `ganaderia.ubicacion.potrero_obligatorio` (sí/no, por empresa, `no` por omisión) en el alta y en los traslados; con GAN-E1 dice «potrero o instalación obligatorio». Los corrales y galpones no son parcelas de uso «corral» (GP-19 = a) | backend + frontend | GAN-12c | — |
 | **GAN-11** (HECHO 2026-12-14; Excel de operación con notas de alcance y atípicos, 2026-12-15) | Reportes de §13 (consultas y exportar; precios quitados por el servidor; límite de solicitudes); respuesta a `empresas.revisar_cierre_de_carga` **+ §22.4**. Migraciones `ganaderia/0021_gan11_reportes`, `0022_gan11_revision_de_cierre`, `0023_gan11_correcciones_de_reportes` y `0024_gan11_indicadores_del_periodo`; decisiones y pendientes al final («GAN-11 hecho») | backend | GAN-9, GAN-8, GAN-6, GAN-12 | — |
 | **GAN-11v** (HECHO 2026-12-15) | Validación con `experto-ganadero` y `representante-del-usuario` de los indicadores, la categoría contra la edad, las existencias y las cabezas-día; ajustes en `existencias-del-hato.ts`, `indicadores-del-hato.ts`, `categoria-contra-la-edad.ts`, `ganado-ajeno.ts` y la migración `0023` (aún sin unir); tres claves de configuración nuevas; pruebas de aislamiento y de contenido; ver «GAN-11v hecho» | backend | GAN-11 | — |
-| **GAN-11c** (HECHO 2026-12-15) | Pantallas de reportes (§13): los trece reportes en la sección Reportes y el kárdex desde la ficha del animal, con todo lo pendiente de GAN-11v y de las revisiones. Ver «GAN-11c hecho» | frontend | GAN-11 | — |
+| **GAN-11c** (HECHO 2026-12-15; segunda revisión corregida 2026-12-16) | Pantallas de reportes (§13): los trece reportes en la sección Reportes y el kárdex desde la ficha del animal, con todo lo pendiente de GAN-11v y de las revisiones. Ver «GAN-11c hecho». Pendiente: `litros_por_botella` configurable por empresa | frontend | GAN-11 | — |
 | GAN-QA | Punta a punta en el celular: inventario inicial por Excel → lote de levante → Manga de pesaje (50 animales) → palpación → parto con cría → aretear → vacunación con retiro → venta bloqueada por retiro y forzada → ordeño con descarte → muerte sin soporte → conteo con faltante → cierre al 30-06 y anulación rechazada → reportes; usuario con una sola finca | pruebas-qa | todo lo anterior | — |
 | **GAV-0d** | Diseño de GA-2 (valoración y contabilidad) con el contador | arquitecto | GAN-9 | G-2 a G-10, dictamen §8, GP-10, GP-11 |
 | GAV-1… | Valoración, prorrateo, eventos contables, valor razonable (§10) | backend y frontend | GAV-0d | — |
@@ -2726,8 +2726,8 @@ avisos y las marcas salen del servidor; el cliente solo ordena y da formato.
   1. (Hecho 2026-12-15: ver «Hallazgos de la revisión de GAN-11c».) **Fincas y terceros para quien solo tiene `reportes.ver`.** `GET /ganaderia/catalogos` pide algún permiso de crear o ver otros
      recursos; con solo `reportes.ver` el servidor lo niega y los filtros de finca, proveedor o cliente y comprador no se ofrecen (el
      reporte sale de todas las fincas que el operador ve). Para ofrecerlos, el servidor debe aceptar `ganaderia.reportes.ver` en
-     `PERMISOS_DE_UBICACIONES` y `PERMISOS_DE_LECHE`; el cliente ya pide el catálogo con los permisos de hoy (es un cambio de una línea
-     en el servidor, no de pantallas).
+     `PERMISOS_DE_UBICACIONES` y `PERMISOS_DE_LECHE`; el cliente no lo pedía con solo `reportes.ver`: hacía falta el cambio en el servidor (hecho) **y** agregar
+     `ganaderia.reportes.ver` a `PERMISOS_DEL_CATALOGO` en el cliente (hecho en la segunda revisión de GAN-11c).
   2. (Hecho 2026-12-15.) **Balance de leche sin el nombre de la finca.** El servidor manda la finca solo por su id (también en su Excel); la pantalla la
      traduce con el catálogo y, sin catálogo, dice «Otra finca». Falta que el servidor mande `localidadNombre`.
   3. **Lista de aretes de las vacas vacías en alerta** (ya anotado; hoy solo se muestra el número por especie).
@@ -2771,3 +2771,38 @@ Con este dictamen queda cumplida la validación de especie que pedía el paso.
 Quedan para después, sin cambios: los Pendientes 3 a 7 de «GAN-11c hecho».
 
 **Lo programado.** Cliente: `vista-de-indicadores.ts` (rótulos y nota), `vista-de-leche.ts` (usa `localidadNombre`; se quitó el contexto `nombreDeFinca` de las vistas). Servidor: `catalogos.rutas.ts` (`ganaderia.reportes.ver` en ubicaciones y leche; nueva condición `tercerosParaFiltrar` con `reportes.ver`, `compras.ver` y `ventas.ver`, que da solo id y nombre), `balance-de-leche.ts` (`localidadNombre` en el resumen y en el control contra tanque, leído de `localidades` en la misma transacción), columnas del Excel de indicadores y de leche (se agregó la columna «Finca»). Pruebas: las de vistas del cliente, `ganaderia-catalogos-de-leche`, `ganaderia-leche` e `ganaderia-reportes-indicadores-del-periodo`.
+
+### Segunda revisión de GAN-11c
+
+#### Respuesta del representante del usuario (2026-12-15) — Segunda revisión de GAN-11c
+
+**Dictamen del experto-ganadero (resumen).**
+- **Hallazgo 1:** es un error de código y de permisos. En la práctica, quienes consultan sin registrar nada son el dueño que está lejos, el contador y el asesor, y casi siempre consultan por finca. Sin los filtros de Finca, Proveedor o cliente y Comprador, el reporte no les sirve. Apoya arreglarlo antes de unir.
+- **Hallazgo 2:** ya lo decidió el diseño (§11.4). El ganado en pie se negocia por libra, y si la Manga muestra lb y el reporte kg, el dueño y el caporal comparan cifras que no cuadran. En lecherías pequeñas se entrega y se paga por botella. La ganancia diaria va en lb/día o kg/día según la empresa, con la unidad en el encabezado. Lo guardado sigue en kg y litros. El Excel dice la unidad de forma explícita. Sugiere que el factor de botella sea por empresa más adelante, sin que eso bloquee este paso.
+- **Fuente:** §11.4 del diseño y la práctica de campo (libra, quintal y botella como unidades de trato). No hay norma del MAGA que obligue a usar una unidad en los registros internos.
+- **Veredicto:** correcto con ajustes. No queda nada abierto de práctica.
+
+**1. Filtros de finca y terceros para quien solo tiene `ganaderia.reportes.ver`.** Decidida: se hace en este paso, antes de unir GAN-11 y GAN-11c, como ya decía la decisión 2 de la respuesta anterior (2026-12-15).
+- El cliente agrega `ganaderia.reportes.ver` a `PERMISOS_DEL_CATALOGO` (`usar-referencias-de-reportes.ts` / `usarCatalogos`), así que pide `GET /ganaderia/catalogos` también con solo ese permiso.
+- Se quita `nombreDeFinca`, que quedó sin uso en ese composable.
+- Se corrige el Pendiente 1 de «GAN-11c hecho»: decía por error que «el cliente ya pide el catálogo con los permisos de hoy». Hacía falta el cambio en el servidor (ya hecho) **y** este en el cliente.
+- Prueba: un usuario con solo `reportes.ver` ve los filtros de Finca, Proveedor o cliente y Comprador. Con fincas asignadas, solo ve esas fincas.
+- Va por permisos, no por configuración: cada empresa lo maneja con sus roles.
+
+**2. Unidades de peso y de leche en los reportes.** Decidida, porque ya lo decidió el diseño (§11.4: `ganaderia.unidades.peso_para_mostrar`, `lb` por omisión, y `ganaderia.unidades.leche_para_mostrar`, `litro` por omisión, ambos por empresa e instalación; GAN-2c y GAN-5d: «todo en la unidad de peso de la empresa»).
+- En pantalla y en lo impreso, los reportes muestran el peso en la unidad de la empresa (`pesoParaMostrar` y `unidadDePesoValida`, o `usarUnidadDePeso`):
+  - Ganancia de peso: peso promedio, peso inicial y final, y ganancia diaria en lb/día o kg/día.
+  - Kárdex del animal.
+  - Compras y ventas: peso total.
+- Cada encabezado lleva su unidad («Peso promedio (lb)», «Ganancia diaria (kg/día)»). La ganancia diaria va con 2 decimales en las dos unidades.
+- Balance de leche: litros o botellas según `leche_para_mostrar`, con el factor `litros_por_botella`, y la unidad en el encabezado.
+- Lo guardado no cambia (kg y litros) y el servidor no cambia: solo cambia cómo se muestra.
+- El Excel sigue en la unidad guardada (kg y L), con la unidad escrita en cada encabezado («Peso (kg)»). Así no se mezclan archivos de empresas con configuraciones distintas y no cambian los archivos ya exportados.
+- Pruebas en `vistas-de-peso-y-reproduccion`, `vistas-de-operacion` y `vistas-de-leche-y-kardex`, con lb, con kg, con litro y con botella.
+
+**Queda para después, sin bloquear este paso:** que `ganaderia.unidades.litros_por_botella` se pueda configurar también por empresa (hoy es solo de instalación, 0.75), porque cada acopio puede usar una botella distinta. Se anota como pendiente de Ganadería.
+
+Nada se escala al dueño.
+
+**Lo programado.** `unidades-de-reporte.ts` (tipo `UnidadesDeReporte` y conversiones puras) y `usar-unidades-de-reporte.ts` (lee la configuración de la empresa); `vistaDe` y las vistas de ganancia de peso, kárdex, compras y ventas y balance de leche reciben las unidades; `usar-referencias-de-reportes.prueba.ts` prueba que solo con `reportes.ver` se piden las listas y se ofrecen los filtros. **Pendiente (Ganadería):** `litros_por_botella` por empresa.
+
