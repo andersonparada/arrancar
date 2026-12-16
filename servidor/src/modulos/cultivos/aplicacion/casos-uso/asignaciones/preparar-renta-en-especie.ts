@@ -8,7 +8,7 @@ import { ultimoDiaDelMes } from '../../../dominio/meses.js';
 import type { PoliticaDeRenta } from '../../../dominio/politica-de-renta.js';
 import { fechaContableDelReparto } from '../../../dominio/reglas-de-reparto.js';
 import type { AvisoDeAsignacion, SolicitudDeRentaEnEspecie } from '../../dto/asignacion.dto.js';
-import type { ConfiguracionDeRenta, ContratosDeRenta } from '../../puertos/renta-en-especie.js';
+import type { ConfiguracionDeRenta, ContratosDeRenta, CosechadoParaRenta } from '../../puertos/renta-en-especie.js';
 import { RevisorDeRentaEnEspecie } from './revisar-renta-en-especie.js';
 import type { AsignacionPreparada } from './preparar-asignacion.js';
 import { DestinoDeAsignacion } from './destino-de-asignacion.js';
@@ -16,6 +16,7 @@ import type { DependenciasDeAsignaciones } from './dependencias-de-asignaciones.
 
 export type DependenciasDeRentaEnEspecie = DependenciasDeAsignaciones & {
   contratos: ContratosDeRenta;
+  cosechado: CosechadoParaRenta;
   configuracion: ConfiguracionDeRenta;
 };
 

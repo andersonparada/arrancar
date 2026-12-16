@@ -34,6 +34,9 @@ const PERMISOS_DE_UBICACIONES = [
   'ganaderia.ventas.ver',
   'ganaderia.bajas.ver',
   'ganaderia.bajas.crear',
+  // Los conteos se abren por finca y se cuentan por potrero.
+  'ganaderia.conteos.ver',
+  'ganaderia.conteos.crear',
 ];
 
 const tieneAlguno = (solicitud: FastifyRequest, permisos: string[]) =>

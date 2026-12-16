@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { definirConfiguracion, type DefinicionConfiguracion } from '../core/modulos-sistema/definicion-modulo.js';
+import { COSECHAS_APARTE } from './configuracion-de-cosechas.js';
 
 const montoOpcional = z.number().positive().multipleOf(0.01).nullable();
 const porcentaje = z.number().min(0).max(100).multipleOf(0.01);
@@ -203,6 +204,7 @@ export const configuracionDeCultivos: readonly DefinicionConfiguracion[] = [
   ...JORNALES,
   ...DIVISIONES,
   ...COSECHA_Y_REPARTO,
+  ...COSECHAS_APARTE,
   ...SEGUIMIENTO,
   ...RENTA_EN_ESPECIE,
   ...DEPRECIACION,

@@ -15,6 +15,7 @@ import { Ciclo } from '../dominio/ciclo.js';
 import type { RenglonDePresupuesto } from '../dominio/renglon-de-presupuesto.js';
 import { AuxiliarEnMemoria, CiclosEnMemoria } from './dobles-de-labores.js';
 import { CostosFijos, DivisionesEnMemoria } from './dobles-de-divisiones.js';
+import { ProduccionesEsperadasPorCiclo } from './dobles-de-producciones-esperadas.js';
 
 export const operadorDeDivisiones = operadorDePrueba();
 export const RUBRO_A = '00000000-0000-4000-8000-0000000000b1';
@@ -83,6 +84,7 @@ export function armarDivisiones() {
     { rubroId: RUBRO_B, centavos: 50_000 },
   ]);
   const presupuestoDelOrigen: RenglonDePresupuesto[] = [];
+  const produccionesEsperadas = new ProduccionesEsperadasPorCiclo();
   const validadas: unknown[] = [];
   const inicioDeLaEmpresa: { valor: string | null } = { valor: '2026-01-01' };
   const dependencias: DependenciasDeDivisiones = {
@@ -122,6 +124,7 @@ export function armarDivisiones() {
         if (posicion >= 0) presupuestoDelOrigen.splice(posicion, 1);
       },
     } satisfies RepositorioDePresupuesto,
+    produccionesEsperadas: { repositorio: produccionesEsperadas, consultas: produccionesEsperadas },
     fechaDeInicio: { obtener: async () => inicioDeLaEmpresa.valor },
     configuracion: { politicaDeCostoTardio: async () => 'repartir' },
   };
@@ -134,6 +137,7 @@ export function armarDivisiones() {
     costos,
     /** Todos los renglones de presupuesto de todos los ciclos (el origen y el nuevo). */
     presupuestoDelOrigen,
+    produccionesEsperadas,
     validadas,
     inicioDeLaEmpresa,
     dependencias,

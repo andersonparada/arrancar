@@ -19,14 +19,12 @@ export class CostosParaDividirDrizzle implements CostosParaDividir {
     return fila?.fecha ?? null;
   }
 
+  /** Cosechas vigentes del ciclo, aunque su costo sea cero y no dejen fila en el auxiliar; se leen sin el alcance de bodegas. */
   async hayCosechas(cicloId: string): Promise<boolean> {
-    const [fila] = await transaccionEnCurso()
-      .select({
-        vigentes: sql<number>`coalesce(sum(case when ${costosDelCiclo.esReversa} then -1 else 1 end), 0)::int`,
-      })
-      .from(costosDelCiclo)
-      .where(and(eq(costosDelCiclo.cicloId, cicloId), eq(costosDelCiclo.origen, 'cosecha')));
-    return (fila?.vigentes ?? 0) > 0;
+    const resultado = await transaccionEnCurso().execute(
+      sql`select cultivos.ciclo_con_cosechas(${cicloId}::uuid) as hay`,
+    );
+    return (resultado.rows[0] as { hay: boolean } | undefined)?.hay === true;
   }
 
   async acumuladoPorRubro(cicloId: string): Promise<CostoDeRubro[]> {

@@ -1,6 +1,7 @@
 import type { PeriodosContables } from '../../../../core/compartido/aplicacion/estado-contable-de-la-fecha.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { PublicadorEventos } from '../../../../core/compartido/aplicacion/publicador-eventos.js';
+import { MesDeIgssPresentado } from '../../../dominio/declaraciones/errores-de-declaracion.js';
 import { PeriodoContableCerrado, PlanillaFueraDeAlcance } from '../../../dominio/errores-de-planilla.js';
 import { MontosSinPermiso } from '../../../dominio/errores-de-puesto.js';
 import type { CalculadorDeLaPlanilla } from '../../calculador-de-planilla.js';
@@ -51,4 +52,13 @@ export async function exigirPeriodoAbierto(
 ): Promise<void> {
   const estado = await periodos.estadoDe(datos.operador, datos.fecha);
   if (!estado.abierta) throw new PeriodoContableCerrado(datos.fecha);
+}
+
+/**
+ * Con la declaración del IGSS del mes presentada o pagada no se aprueban ni se anulan planillas de ese mes de seguridad
+ * social: lo que falte va en el mes siguiente (§3.13).
+ * @throws MesDeIgssPresentado
+ */
+export async function exigirMesDeIgssAbierto(aprobacion: ConsultasDeAprobacion, mes: string): Promise<void> {
+  if (await aprobacion.mesDeIgssPresentado(mes)) throw new MesDeIgssPresentado();
 }

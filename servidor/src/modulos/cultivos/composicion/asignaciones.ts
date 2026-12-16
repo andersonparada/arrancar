@@ -15,6 +15,7 @@ import { RechazarConAsignaciones } from '../aplicacion/casos-uso/asignaciones/re
 import { AsignacionesControlador } from '../http/asignaciones.controlador.js';
 import { rutasAsignaciones } from '../http/asignaciones.rutas.js';
 import { ConfiguracionDeRentaEnConfiguracion } from '../infraestructura/configuracion-de-renta-en-configuracion.js';
+import { CosechadoParaRentaDrizzle } from '../infraestructura/persistencia/cosechado-para-renta.drizzle.js';
 import { ContratosDeRentaEnMediador } from '../infraestructura/renta-en-especie-en-mediador.js';
 import { FechaDeInicioEnMediador } from '../infraestructura/fecha-de-inicio-en-mediador.js';
 import { FechasAbiertasEnContabilidadEInventarios } from '../infraestructura/fechas-abiertas.js';
@@ -94,6 +95,7 @@ export function rutasDeAsignaciones() {
       registrarRenta: new RegistrarRentaEnEspecie({
         ...dependencias,
         contratos: new ContratosDeRentaEnMediador(),
+        cosechado: new CosechadoParaRentaDrizzle(),
         configuracion: new ConfiguracionDeRentaEnConfiguracion(),
       }),
       porAsignar: new ListarPorAsignar(dependencias),
