@@ -30,6 +30,10 @@ export class RepositorioDeCierresDrizzle implements RepositorioDeCierres {
         documentoAdicionalId: cierre.documentoAdicionalId,
         documentoDeRebajaId: cierre.documentoDeRebajaId,
         preciosDeReferencia: cierre.preciosDeReferencia,
+        coproductoAparte: cierre.metodo.coproductoAparte,
+        subproductoAparte: cierre.metodo.subproductoAparte,
+        sinProduccionEsperada: cierre.metodo.sinProduccionEsperada,
+        origenDelMetodo: cierre.metodo.origen,
       });
     await this.agregarAjustes(cierre);
   }

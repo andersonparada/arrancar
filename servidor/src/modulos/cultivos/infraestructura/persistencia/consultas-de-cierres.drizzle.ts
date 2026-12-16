@@ -1,12 +1,19 @@
 import { desc, eq } from 'drizzle-orm';
 import { RecursoNoEncontrado } from '../../../core/compartido/aplicacion/errores.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
-import type { AjusteDeRentaDto, CierreDeCicloDto } from '../../aplicacion/dto/cierre.dto.js';
+import type { AjusteDeRentaDto, CierreDeCicloDto, MetodoDelCierre } from '../../aplicacion/dto/cierre.dto.js';
 import type { ConsultasDeCierres } from '../../aplicacion/puertos/cierres.js';
 import { ajustesDeRentaAlCerrar } from './ajustes-de-renta-al-cerrar.tablas.js';
 import { cierresDeCiclo } from './cierres-de-ciclo.tablas.js';
 
 type Fila = typeof cierresDeCiclo.$inferSelect;
+
+const metodoDe = (fila: Fila): MetodoDelCierre => ({
+  coproductoAparte: fila.coproductoAparte,
+  subproductoAparte: fila.subproductoAparte,
+  sinProduccionEsperada: fila.sinProduccionEsperada,
+  origen: fila.origenDelMetodo,
+});
 
 function aDto(fila: Fila, ajustes: AjusteDeRentaDto[]): CierreDeCicloDto {
   return {
@@ -27,6 +34,7 @@ function aDto(fila: Fila, ajustes: AjusteDeRentaDto[]): CierreDeCicloDto {
     ),
     ajustesDeRenta: ajustes,
     preciosDeReferencia: fila.preciosDeReferencia,
+    metodo: metodoDe(fila),
     fechaDeReversion: fila.fechaDeAnulacion,
     motivoDeReversion: fila.motivoDeAnulacion,
   };

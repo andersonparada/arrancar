@@ -8,6 +8,7 @@ import type { ReabrirCiclo } from '../aplicacion/casos-uso/cierres/reabrir-ciclo
 import type { SolicitudDeCierre, VistaDeCierres } from '../aplicacion/dto/cierre.dto.js';
 import type { CierreSolicitado, ReaperturaSolicitada } from './cierres.esquemas-http.js';
 import type { ParamsCiclo } from './ciclos.esquemas-http.js';
+import { registrandoCierreSinCuadrar } from './registro-de-cierre-sin-cuadrar.js';
 import { PERMISO_VER_COSTOS } from './vista-de-costos.js';
 
 export interface CasosDeUsoDeCierres {
@@ -41,12 +42,17 @@ export class CierresControlador {
       vista: vistaDe(solicitud),
     });
 
-  cerrar = (solicitud: FastifyRequest<{ Params: ParamsCiclo; Body: CierreSolicitado }>) =>
-    this.casosDeUso.cerrar.ejecutar(operadorDe(solicitud), {
-      cicloId: solicitud.params.cicloId,
-      solicitud: solicitudDeCierre(solicitud.body),
-      vista: vistaDe(solicitud),
-    });
+  cerrar = (solicitud: FastifyRequest<{ Params: ParamsCiclo; Body: CierreSolicitado }>) => {
+    const operador = operadorDe(solicitud);
+    const { cicloId } = solicitud.params;
+    return registrandoCierreSinCuadrar(solicitud.log, { empresaId: operador.empresaId, cicloId }, () =>
+      this.casosDeUso.cerrar.ejecutar(operador, {
+        cicloId,
+        solicitud: solicitudDeCierre(solicitud.body),
+        vista: vistaDe(solicitud),
+      }),
+    );
+  };
 
   proponer = (solicitud: FastifyRequest<{ Params: ParamsCiclo; Body: CierreSolicitado }>) =>
     this.casosDeUso.proponer.ejecutar(operadorDe(solicitud), {

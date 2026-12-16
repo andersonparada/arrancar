@@ -7,6 +7,7 @@ import type { ResultadoDeCierreDto, SolicitudDeCierre, VistaDeCierres } from '..
 import { cicloExistente } from '../ciclos/dependencias-de-ciclos.js';
 import { ajustarEnInventarios, type AjusteEnInventarios } from './ajustar-en-inventarios.js';
 import { baseDeEventoDe, cierreParaVer, type DependenciasDeCierres } from './dependencias-de-cierres.js';
+import { metodoDelCierre } from './metodo-del-cierre.js';
 import { guardarElCierre } from './guardar-el-cierre.js';
 import { perderLaPlantacion } from './plantacion-del-cierre.js';
 import { PreparadorDelCierre, type CierrePreparado } from './preparar-cierre.js';
@@ -50,7 +51,8 @@ export class CerrarCiclo {
     const ajuste = await ajustarEnInventarios(inventario, operador, { cierreId, fecha, ajustes: liquidacion.ajustes });
     exigirCuadre(preparado, ajuste, cicloId);
     const idsDeAjustes = preparado.ajustesDeRenta.map(() => Identificador.nuevo<'AjusteDeRenta'>().valor);
-    await guardarElCierre(this.dependencias, { ciclo, cierreId, idsDeAjustes, preparado, ajuste });
+    const metodo = await metodoDelCierre(this.dependencias.configuracion, operador);
+    await guardarElCierre(this.dependencias, { ciclo, cierreId, idsDeAjustes, preparado, ajuste, metodo });
     await perderLaPlantacion(this.dependencias, { ciclo, fecha });
     const cierre = await consultas.obtener(cierreId);
     const accion = { recurso: 'cultivos.ciclos', registroId: cicloId, accion: 'cerrar' } as const;

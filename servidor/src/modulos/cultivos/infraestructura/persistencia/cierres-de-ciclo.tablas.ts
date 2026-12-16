@@ -19,6 +19,7 @@ import { fechaDeAnulacionPosterior, restriccionesDeAnulacion } from '../../../co
 import { empresas } from '../../../core/cuentas/infraestructura/persistencia/empresas.tablas.js';
 import { ALCANCE_DE_LOCALIDADES } from '../../../empresas/infraestructura/persistencia/accesos-a-localidades.tablas.js';
 import { documentos } from '../../../inventarios/infraestructura/persistencia/documentos.tablas.js';
+import type { MetodoDelCierre } from '../../aplicacion/dto/cierre.dto.js';
 import { ciclos } from './ciclos.tablas.js';
 import { esquemaCultivos } from './esquema.tablas.js';
 
@@ -46,6 +47,12 @@ const columnas = {
     .$type<Array<{ articuloId: string; origen: 'anotado' | 'catalogo'; precio: string }>>()
     .notNull()
     .default(sql`'[]'::jsonb`),
+  /** El método con que se midió el costo conjunto (rastro de auditoría, NIIF para las Pymes 10.7 y 13.10); nunca se cambia. */
+  coproductoAparte: text().$type<MetodoDelCierre['coproductoAparte']>().notNull().default('equivalente_por_valor'),
+  subproductoAparte: text().$type<MetodoDelCierre['subproductoAparte']>().notNull().default('valor_neto_con_tope'),
+  sinProduccionEsperada: text().$type<MetodoDelCierre['sinProduccionEsperada']>().notNull().default('avisar'),
+  /** De dónde salieron esos tres valores: la copia del ciclo o la configuración vigente al cerrar. */
+  origenDelMetodo: text().$type<MetodoDelCierre['origen']>().notNull().default('vigente_al_cerrar'),
   /** El costo adicional y la rebaja de costo que pidió el cierre a Inventarios (cada uno, si hubo). */
   documentoAdicionalId: uuid(),
   documentoDeRebajaId: uuid(),
@@ -89,6 +96,13 @@ const reglas = (t: Columnas) => [
     sql`${t.costoReal} >= 0 and ${t.costoProvisional} >= 0 and ${t.perdidas} >= 0`,
   ),
   check('cierres_de_ciclo_deterioro_valido', sql`${t.deterioro} >= 0`),
+  check(
+    'cierres_de_ciclo_metodo_valido',
+    sql`${t.coproductoAparte} in ('equivalente_por_valor', 'valor_neto', 'rechazar')
+      and ${t.subproductoAparte} in ('valor_neto_con_tope', 'sin_valor', 'rechazar')
+      and ${t.sinProduccionEsperada} in ('avisar', 'bloquear')
+      and ${t.origenDelMetodo} in ('copia_del_ciclo', 'vigente_al_cerrar')`,
+  ),
   ...restriccionesDeAnulacion('cierres_de_ciclo', t, 'revertido'),
   fechaDeAnulacionPosterior('cierres_de_ciclo', t),
 ];

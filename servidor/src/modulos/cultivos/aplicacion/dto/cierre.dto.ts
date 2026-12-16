@@ -30,6 +30,17 @@ export interface AjusteDeRentaDto {
   motivo: string | null;
 }
 
+/**
+ * El método con que se midió el costo conjunto de un ciclo, que el cierre deja como rastro: los tres valores de
+ * `cultivos.cosechas.*` y de dónde salieron (la copia del ciclo, o la configuración vigente al cerrar).
+ */
+export interface MetodoDelCierre {
+  coproductoAparte: 'equivalente_por_valor' | 'valor_neto' | 'rechazar';
+  subproductoAparte: 'valor_neto_con_tope' | 'sin_valor' | 'rechazar';
+  sinProduccionEsperada: 'avisar' | 'bloquear';
+  origen: 'copia_del_ciclo' | 'vigente_al_cerrar';
+}
+
 /** Lo que liquidó el cierre de un ciclo; los montos son nulos para quien no tiene `costos.ver`. */
 export interface CierreDeCicloDto {
   id: string;
@@ -48,6 +59,8 @@ export interface CierreDeCicloDto {
   ajustesDeRenta: AjusteDeRentaDto[];
   /** El precio es nulo para quien no tiene `costos.ver`. */
   preciosDeReferencia: Array<{ articuloId: string; origen: 'anotado' | 'catalogo'; precio: string | null }>;
+  /** El método con que se midió el costo conjunto; no lleva montos. */
+  metodo: MetodoDelCierre;
   fechaDeReversion: string | null;
   motivoDeReversion: string | null;
 }

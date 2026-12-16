@@ -316,6 +316,13 @@
       "when": 1797389247765,
       "tag": "0044_cu8_reapertura_y_baja_de_renta",
       "breakpoints": true
+    },
+    {
+      "idx": 45,
+      "version": "7",
+      "when": 1797434517219,
+      "tag": "0045_cu8_metodo_del_cierre",
+      "breakpoints": true
     }
   ]
 }

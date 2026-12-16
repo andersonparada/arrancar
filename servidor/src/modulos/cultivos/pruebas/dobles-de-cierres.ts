@@ -129,6 +129,7 @@ export class CierresEnMemoria implements RepositorioDeCierres, ConsultasDeCierre
         motivo: a.motivo,
       })),
       preciosDeReferencia: c.preciosDeReferencia.map((precio) => ({ ...precio })),
+      metodo: { ...c.metodo },
       fechaDeReversion: null,
       motivoDeReversion: c.motivo,
     };

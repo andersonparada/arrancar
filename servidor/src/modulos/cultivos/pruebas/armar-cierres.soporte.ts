@@ -9,6 +9,7 @@ import type { DependenciasDeCierres } from '../aplicacion/casos-uso/cierres/depe
 import type { RenglonDeCosechaParaCerrar } from '../aplicacion/puertos/cierres.js';
 import type { ConsultasCiclos } from '../aplicacion/puertos/repositorio-ciclos.js';
 import type { ConsultasPlantaciones } from '../aplicacion/puertos/repositorio-plantaciones.js';
+import type { MetodoDelCierre } from '../aplicacion/dto/cierre.dto.js';
 import type { ConfiguracionDeCierre } from '../aplicacion/puertos/cierres.js';
 import { contrato } from '../dominio/reglas-de-renta.soporte.js';
 import { PARCELA_1, PARCELA_2, cicloPorDividir, operadorDeDivisiones } from './armar-divisiones.soporte.js';
@@ -68,6 +69,12 @@ export function armarCierres() {
   const configuracion = {
     ...{ avisar: true, fecha: 'ultimo_movimiento' as 'ultimo_movimiento' | 'hoy' },
     reabrir: 'por_fechas_reales' as 'por_fechas_reales' | 'rechazar',
+    metodo: {
+      coproductoAparte: 'equivalente_por_valor',
+      subproductoAparte: 'valor_neto_con_tope',
+      sinProduccionEsperada: 'avisar',
+    } as Omit<MetodoDelCierre, 'origen'>,
+    metodoVigente: async () => ({ ...configuracion.metodo }),
     avisarSubproductoPendiente: async () => configuracion.avisar,
     fechaSugerida: async () => configuracion.fecha,
     reabrirConParcelaOcupada: async () => configuracion.reabrir,

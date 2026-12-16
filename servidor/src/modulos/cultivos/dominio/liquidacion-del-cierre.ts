@@ -74,17 +74,18 @@ const deLosIndices = <T>(valores: readonly T[], indices: readonly number[]): T[]
 function repartirEnDosNiveles(total: number, conjunto: readonly RenglonDeCierre[]) {
   const topes = conjunto.map(topeDe);
   const cantidades = conjunto.map((renglon) => renglon.cantidadEnDiezmilesimas);
+  const llaves = conjunto.map((renglon) => renglon.renglonId);
   const grupos = indicesPorArticulo(conjunto);
   const primero =
     grupos.length === 1 ? { partes: [total], sobrante: 0 } : repartirEntreArticulos(total, conjunto, grupos);
   const partes = conjunto.map(() => 0);
   let sobrante = primero.sobrante;
   grupos.forEach((indices, orden) => {
-    const dentro = asignarConTope(
-      primero.partes[orden] ?? 0,
-      deLosIndices(cantidades, indices),
-      deLosIndices(topes, indices),
-    );
+    const dentro = asignarConTope(primero.partes[orden] ?? 0, {
+      pesos: deLosIndices(cantidades, indices),
+      topes: deLosIndices(topes, indices),
+      llaves: deLosIndices(llaves, indices),
+    });
     indices.forEach((indice, lugar) => (partes[indice] = dentro.partes[lugar] ?? 0));
     sobrante += dentro.sobrante;
   });
@@ -95,11 +96,11 @@ function repartirEntreArticulos(total: number, conjunto: readonly RenglonDeCierr
   const valores = conjunto.map((renglon) => renglon.valorDeReferenciaCentavos ?? 0);
   const topes = conjunto.map(topeDe);
   const pesos = grupos.map((indices) => suma(deLosIndices(valores, indices)));
-  return asignarConTope(
-    total,
+  return asignarConTope(total, {
     pesos,
-    grupos.map((indices) => suma(deLosIndices(topes, indices))),
-  );
+    topes: grupos.map((indices) => suma(deLosIndices(topes, indices))),
+    llaves: grupos.map((indices) => conjunto[indices[0] ?? 0]?.articuloId ?? ''),
+  });
 }
 
 /**

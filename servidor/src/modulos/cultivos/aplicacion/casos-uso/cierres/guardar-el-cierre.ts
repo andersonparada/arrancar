@@ -1,5 +1,6 @@
 import type { Ciclo } from '../../../dominio/ciclo.js';
 import type { AjusteEnInventarios } from './ajustar-en-inventarios.js';
+import type { MetodoDelCierre } from '../../dto/cierre.dto.js';
 import type { AjusteDeRentaNuevo, PrecioDeReferenciaDelCierre } from '../../puertos/cierres.js';
 import type { DependenciasDeCierres } from './dependencias-de-cierres.js';
 import { precioComoTexto } from './precios-del-cierre.js';
@@ -11,6 +12,7 @@ type Entrada = {
   idsDeAjustes: string[];
   preparado: CierrePreparado;
   ajuste: AjusteEnInventarios;
+  metodo: MetodoDelCierre;
 };
 
 const filaDelCierre = (ciclo: Ciclo, fecha: string) => {
@@ -61,7 +63,7 @@ function ajustesParaGuardar(entrada: Entrada): AjusteDeRentaNuevo[] {
 }
 
 function cierreNuevo(entrada: Entrada) {
-  const { ciclo, cierreId, preparado, ajuste } = entrada;
+  const { ciclo, cierreId, preparado, ajuste, metodo } = entrada;
   const { totales, liquidacion, fecha } = preparado;
   const { id, localidadId, empresaId } = ciclo.instantanea();
   const costoProvisionalCentavos =
@@ -81,6 +83,7 @@ function cierreNuevo(entrada: Entrada) {
     documentoAdicionalId: ajuste.documentoAdicionalId,
     documentoDeRebajaId: ajuste.documentoDeRebajaId,
     preciosDeReferencia: preciosGuardados(preparado),
+    metodo,
     ajustesDeRenta: ajustesParaGuardar(entrada),
   };
 }

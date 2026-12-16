@@ -1,6 +1,6 @@
 import type { Operador } from '../../../core/compartido/aplicacion/operador.js';
 import type { RenglonDeCierre } from '../../dominio/liquidacion-del-cierre.js';
-import type { CierreDeCicloDto } from '../dto/cierre.dto.js';
+import type { CierreDeCicloDto, MetodoDelCierre } from '../dto/cierre.dto.js';
 
 /** Lo que el auxiliar del ciclo suma a hoy, en centavos. */
 export interface TotalesDelCiclo {
@@ -89,6 +89,7 @@ export interface CierreNuevo {
   documentoAdicionalId: string | null;
   documentoDeRebajaId: string | null;
   preciosDeReferencia: PrecioDeReferenciaDelCierre[];
+  metodo: MetodoDelCierre;
   ajustesDeRenta: AjusteDeRentaNuevo[];
 }
 
@@ -144,6 +145,8 @@ export interface InventarioParaCerrar {
 }
 
 export interface ConfiguracionDeCierre {
+  /** Los tres valores de `cultivos.cosechas.*` vigentes, para fijarlos en el cierre (hasta que el ciclo los copie, CU-7f). */
+  metodoVigente(operador: { cuentaId: string; empresaId: string }): Promise<Omit<MetodoDelCierre, 'origen'>>;
   /** `cultivos.cierre.avisar_subproducto_pendiente`. */
   avisarSubproductoPendiente(operador: { cuentaId: string; empresaId: string }): Promise<boolean>;
   /** `cultivos.cierre.fecha_sugerida`: la fecha que la pantalla propone para cerrar. */
