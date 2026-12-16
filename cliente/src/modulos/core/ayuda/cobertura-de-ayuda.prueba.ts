@@ -1,0 +1,98 @@
+import { describe, expect, it } from 'vitest';
+import { AYUDA_CORE, CAMPOS_CORE, VACIOS_CORE } from '../ayuda';
+import { AYUDA_EMPRESAS, CAMPOS_EMPRESAS, VACIOS_EMPRESAS } from '../../empresas/ayuda';
+import { moduloEmpresas } from '../../empresas/modulo';
+import { moduloCore } from '../modulo';
+import type { AyudaDePantalla } from '../tipos';
+import { esRutaInterna } from './ayuda-de-pantalla';
+
+const paginasDeCore = import.meta.glob<string>('../paginas/*.vue', { query: '?raw', import: 'default', eager: true });
+const paginasDeEmpresas = import.meta.glob<string>('../../empresas/paginas/*.vue', {
+  query: '?raw',
+  import: 'default',
+  eager: true,
+});
+
+/** Pantallas de soporte y de configuración: su ayuda llega con los pasos de su grupo (AY-9 y AY-7c). */
+const SIN_AYUDA_POR_AHORA = [
+  'ConfiguracionCuenta.vue',
+  'CorreosEnviados.vue',
+  'PlataformaApariencia.vue',
+  'PlataformaBitacora.vue',
+  'PlataformaCorreo.vue',
+  'PlataformaCuentas.vue',
+  'PlataformaMonedas.vue',
+  'PlataformaTiposDeCambio.vue',
+];
+
+/** Las etiquetas `<EncabezadoPagina …>` de una página, completas (sin cortar en un `>` dentro de comillas). */
+function etiquetasDeEncabezado(fuente: string): string[] {
+  const etiquetas: string[] = [];
+  let desde = fuente.indexOf('<EncabezadoPagina');
+  while (desde !== -1) {
+    let comilla = '';
+    let fin = desde;
+    for (; fin < fuente.length; fin++) {
+      const letra = fuente[fin];
+      if (comilla) comilla = letra === comilla ? '' : comilla;
+      else if (letra === '"' || letra === "'") comilla = letra;
+      else if (letra === '>') break;
+    }
+    etiquetas.push(fuente.slice(desde, fin + 1));
+    desde = fuente.indexOf('<EncabezadoPagina', fin);
+  }
+  return etiquetas;
+}
+
+const porArchivo = (paginas: Record<string, string>) =>
+  Object.entries(paginas).map(([ruta, fuente]) => ({ archivo: ruta.split('/').pop() ?? ruta, fuente }));
+
+describe('cobertura de la ayuda en las pantallas', () => {
+  for (const { archivo, fuente } of [...porArchivo(paginasDeCore), ...porArchivo(paginasDeEmpresas)]) {
+    if (SIN_AYUDA_POR_AHORA.includes(archivo)) continue;
+    it(`${archivo}: cada encabezado recibe «ayuda»`, () => {
+      for (const etiqueta of etiquetasDeEncabezado(fuente)) expect(etiqueta).toMatch(/:ayuda="/);
+    });
+  }
+
+  it('encuentra las páginas (la prueba no queda vacía)', () => {
+    expect(Object.keys(paginasDeCore).length).toBeGreaterThan(10);
+    expect(Object.keys(paginasDeEmpresas).length).toBeGreaterThan(8);
+  });
+});
+
+const TODAS: [string, AyudaDePantalla][] = [...Object.entries(AYUDA_CORE), ...Object.entries(AYUDA_EMPRESAS)];
+const rutasDeLaApp = [...moduloCore.rutas, ...moduloEmpresas.rutas].map((ruta) => ruta.path);
+
+describe('textos de ayuda', () => {
+  it.each(TODAS)('%s: dice para qué sirve y no pasa de seis pasos', (_nombre, ayuda) => {
+    expect(ayuda.para.length).toBeGreaterThan(20);
+    expect((ayuda.pasos ?? []).length).toBeLessThanOrEqual(6);
+  });
+
+  it.each(TODAS)('%s: sus requisitos llevan solo rutas internas que existen', (_nombre, ayuda) => {
+    for (const requisito of ayuda.antes ?? []) {
+      if (!requisito.ruta) continue;
+      expect(esRutaInterna(requisito.ruta)).toBe(true);
+      expect(rutasDeLaApp).toContain(requisito.ruta);
+      expect(requisito.permiso).toBeTruthy();
+    }
+  });
+
+  it('los vacíos ofrecen una acción o dicen que no la hay', () => {
+    for (const vacio of [...Object.values(VACIOS_CORE), ...Object.values(VACIOS_EMPRESAS)]) {
+      expect(vacio.titulo).toMatch(/^Todavía no /);
+      expect(vacio.descripcion.length).toBeGreaterThan(10);
+    }
+  });
+
+  it('el NIT de la empresa no habla de «CF» (eso es solo de compradores consumidores finales)', () => {
+    expect(CAMPOS_EMPRESAS.nit).not.toMatch(/\bCF\b/);
+    expect(CAMPOS_EMPRESAS.fechaDeInicio.texto).not.toMatch(/\bCF\b/);
+  });
+
+  it('las ayudas de campo no están vacías', () => {
+    expect(CAMPOS_CORE.contrasenaInicial).toContain('Mi contraseña');
+    expect(CAMPOS_EMPRESAS.nombreORazonSocial.donde).toContain('Agencia Virtual SAT');
+  });
+});

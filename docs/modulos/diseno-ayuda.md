@@ -557,7 +557,7 @@ de lo tocado, y borra sus bases de prueba.
 | **AY-2**   | servidor              | Pasos de core (`core.roles`, `core.usuarios`) y de empresas (`nit`, `razon-social`, `fecha-de-inicio`, `localidades` sin `security definer`).                                                                                                                                                                                                       | AY-1                | Antes: `arquitecto-de-datos` confirma localidades sin función (S-2). Después: revisión de Opus.                                                                                                | **Hecho (2026-12-15)**    |
 | **AY-3**   | cliente               | Piezas base: tipos, prop `ayuda` en `EncabezadoPagina`, `VentanaDeAyuda`, `AyudaAmpliada`, `AvisoDeRequisito` (rutas internas), `ayuda` en `CampoSelector`, acción estándar en `EstadoVacio`, `glosario.ts` (sin términos fiscales), regla `vue/no-v-html`. Pruebas de componentes.                                                                    | AY-0 (en paralelo con AY-1) | Revisión de Opus; `pruebas-qa` revisa la accesibilidad (teclado, lector de pantalla, celular).                                                                                         | Programado; falta la revisión de accesibilidad de `pruebas-qa` (junto con AY-5)   |
 | **AY-4**   | cliente               | Guía «Primeros pasos»: `ApiPuestaEnMarcha`, `juntar-pasos.ts` y `estado-de-la-guia.ts` con pruebas (ocultar por grupo, omitir con «Volver a mostrar», aviso de grupo nuevo), `usar-primeros-pasos.ts`, `GuiaDePrimerosPasos`/`PasoDeLaGuia`, montaje en `PanelInicio`, `BotonDeGuia` y el paso «Sus módulos y ajustes». Corregir de paso que `PanelInicio` llame a `construirMenu` sin `funcionEncendida`. | AY-1, AY-2, AY-3    | `representante-del-usuario` (orden en pantalla, incluida la sugerencia del contador sobre Localidades); `pruebas-qa` de punta a punta con propietario, empleado sin permisos y soporte.        | Aprobado (2026-12-15)    |
-| **AY-5**   | cliente               | Textos de «Configurar la empresa» (§4): `core/ayuda.ts` y `empresas/ayuda.ts` en Elegir empresa, Empresas lista y ficha, Localidades, Departamentos, Inmuebles, Usuarios, Roles, Permisos de usuario y Mi contraseña; estados vacíos que faltan; etiqueta «Nombre o razón social»; prueba de cobertura de `ayuda` y de rutas internas.             | AY-3                | `representante-del-usuario` (tono); `pruebas-qa` en el navegador comprueba cada frase que describe la app.                                                                                     | Aprobado (2026-12-15)    |
+| **AY-5**   | cliente               | Textos de «Configurar la empresa» (§4): `core/ayuda.ts` y `empresas/ayuda.ts` en Elegir empresa, Empresas lista y ficha, Localidades, Departamentos, Inmuebles, Usuarios, Roles, Permisos de usuario y Mi contraseña; estados vacíos que faltan; etiqueta «Nombre o razón social»; prueba de cobertura de `ayuda` y de rutas internas.             | AY-3                | `representante-del-usuario` (tono); `pruebas-qa` en el navegador comprueba cada frase que describe la app.                                                                                     | **Hecho (2026-12-16)**   |
 | **AY-6**   | servidor + cliente    | Ayuda fiscal: NIT de la empresa (sin «CF»), tipo de persona, régimen de IVA, régimen de ISR y agente de retención en `SeccionFiscalDeEmpresa.vue` y en la ficha; términos fiscales del glosario; los textos de `libro-de-compras/textos.ts` de §4. Servidor: paso `libro-de-compras.datos-fiscales`, solo con Libro de compras activo; sin él, paso informativo sin casilla (§6, régimen sin Libro de compras); `contador-guatemala` valida su texto y se comprueba en el código qué supone cada módulo sin datos fiscales.                                                  | AY-1, AY-3          | **Antes:** `contador-guatemala` valida al 100 % cada texto (todos los regímenes, sin suponer agente retenedor), incluida la frase «ya no se puede mover libremente». Después: representante y Opus. | Servidor hecho (2026-12-15); falta el cliente    |
 | **AY-7**   | cliente (y algo de servidor) | Correcciones que la ayuda no debe tapar (lista debajo).                                                                                                                                                                                                                                                                                       | – (independiente)   | Revisión de Opus; `pruebas-qa`; `seguridad` revisa `SinPermiso` (S-7).                                                                                                                         | Hecho (2026-12-15) |
 | **AY-7b**  | cliente               | La pantalla Configuración envía el `motivo` de las 19 variables `auditada` (es un defecto de un control). *(Representante P10.)*                                                                                                                                                                                                                     | – (con AY-7)        | Revisión de Opus; `pruebas-qa`.                                                                                                                                                                | Hecho (2026-12-15)       |
@@ -796,6 +796,53 @@ rol deshabilitada muestra el motivo (`motivoParaNoEliminarRol`, con `aria-descri
 2. **`auditada` obligatoria y la prueba `agrupacion-de-configuracion.prueba.ts` de integracion.** No es de producto. Al unir, se agrega `auditada: false` al ayudante `variable()` de esa prueba, o se rebasa la rama sobre integracion. `npm run verificar` tiene que quedar en verde antes de unir.
 
 Hecho: la regla de módulo va antes de `exigePermiso` (`resolverAcceso` recibe las claves de `modulosCliente`), con pruebas (a), (b), (c); la rama se rebasó sobre integracion y se agregó `auditada: false` a la prueba de agrupación.
+
+**AY-5, hecho (2026-12-16).** Textos de «Configurar la empresa» en `core/ayuda.ts` y `empresas/ayuda.ts` (`AYUDA_*`,
+`VACIOS_*` y `CAMPOS_*`), pasados al encabezado de cada pantalla con la prop `ayuda`.
+
+- **Pantallas con «¿Cómo se usa?»:** Elegir empresa (su título pasó a `EncabezadoPagina`), Usuarios, Roles, Permisos de un
+  usuario, y en Empresas: lista, ficha, Localidades (lista, ficha y formulario), Tipos de localidad, Departamentos e
+  Inmuebles (lista, ficha y formulario). Quedan sin ayuda, por ahora y a propósito, Configuración, Correos enviados y
+  las pantallas de Plataforma (soporte): su texto llega con AY-7c y AY-9. Están en una lista con ese motivo en la
+  prueba de cobertura.
+- **Estados vacíos:** pieza común `propsDeVacio(vacio, puedeCrear, sinAlcance)` (`core/ayuda/vacio-de-lista.ts`, con
+  prueba): con permiso de crear lleva «Crear el primero/la primera»; sin él, «Pídalo a quien administra la cuenta».
+  Nuevos vacíos en Roles (con `cargando` en `usarRoles`, para no parpadear) y Empresas; los de Usuarios, Localidades,
+  Tipos de localidad, Departamentos e Inmuebles pasaron a la misma pieza. Localidades agrega el aviso de alcance
+  («Puede que existan registros que no le han asignado…») cuando el usuario no tiene `empresas.localidades.ver-todas`.
+  «No tiene empresas asignadas» pasó a «Todavía no tiene acceso a ninguna empresa» y manda a quien administra la cuenta.
+- **Campos:** etiqueta «Nombre o razón social» (antes «Razón social») con «Más información» y «Dónde lo encuentro»;
+  «Fecha de inicio» y «Carga inicial» con ayuda ampliada propia; NIT con «Su NIT, tal como aparece en el RTU»
+  (sin «CF»); «Empresa activa» con la frase de desactivar; usuario: contraseña inicial (entréguesela en persona o por un
+  mensaje privado y que la cambie en «Mi contraseña») y empresas a las que entra; rol: «¿Qué es el acceso total?».
+- **Pruebas:** `cobertura-de-ayuda.prueba.ts` (cada `EncabezadoPagina` de las páginas de `core` y `empresas` recibe
+  `ayuda`; cada requisito lleva ruta interna que existe en las rutas de la app y su permiso; máximo seis pasos; sin «CF»
+  en el NIT) y `vacio-de-lista.prueba.ts`. Cliente completo: 769 archivos, 5,515 pruebas.
+
+*Decisiones al programar (comprobadas contra el código, principio 7):*
+
+- **Lista de empresas, paso 1:** el texto decía «Pulse Editar en su empresa»; en la lista toda la tarjeta lleva a la
+  ficha y «Editar» está allí. Dice: «Abra su empresa (pulse su tarjeta), pulse Editar y complete el NIT». Los campos
+  «Datos fiscales» y «Fecha de inicio y carga inicial» solo aparecen al editar una empresa que ya existe, y así se dice.
+- **Fecha de inicio, última frase:** la del representante («después de cargar saldos o cerrar meses ya no se puede
+  mover libremente») no concuerda con lo que hace la app (la fecha se corrige mientras la carga inicial está abierta y
+  queda fija al cerrarla; reabrir la carga la libera). Se escribió lo que la app hace. El contador confirma o cambia la
+  frase en AY-6.
+- **Localidades, «Antes de empezar»:** el tipo de localidad es obligatorio al crear una localidad, así que lleva un
+  requisito con enlace a Tipos de localidad (solo si el usuario puede verlos). No estaba en §4.
+- **Textos que §4 no traía** (Tipos de localidad, Departamentos, Inmuebles, fichas y formularios) se escribieron
+  solo con lo que muestran los campos de hoy; sin afirmar nada fiscal.
+- **Ya estaban hechos en AY-7** y se dejaron: el aviso al crear una empresa y el aviso de usuario sin roles.
+
+**Pendiente de AY-5:**
+
+- `pruebas-qa` en el navegador: comprobar cada frase que describe la app (pasos, nombres de botones, «Mi contraseña»,
+  empresa creada sin ser miembro) y la ayuda en el celular.
+- Revisión de tono del representante.
+- «Mi contraseña» no tiene botón «¿Cómo se usa?»: es una ventana, no una pantalla; su ayuda va en el campo de la contraseña inicial
+  de Usuarios. Si el representante quiere una frase dentro de la ventana, se suma aparte.
+- El texto de la ficha de empresa no muestra «Nombre o razón social» entre sus datos (la ficha solo lista NIT, moneda,
+  dirección, teléfono, correo y estado): se decide en AY-6, junto con los datos fiscales de la ficha.
 
 **Orden de trabajo** *(Respuesta del representante del usuario, 2026-12-15)*: AY-0 → (AY-1 ∥ AY-3 ∥ AY-7 ∥ AY-7b) →
 AY-2 → AY-5 → AY-4 → AY-6 → AY-7c → AY-8 → AY-9 → AY-10 en adelante. Con AY-3 + AY-5 + AY-7 el dueño ya ve ayuda en
