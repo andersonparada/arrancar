@@ -18,6 +18,7 @@ import { rutasDePuestos } from './composicion/puestos.js';
 import { rutasDeAccesosAGrupos, rutasDeGruposDePago } from './composicion/grupos-de-pago.js';
 import { rutasDeSaldosIniciales } from './composicion/saldos-iniciales.js';
 import { rutasDeTrabajadores } from './composicion/trabajadores.js';
+import { estadoDeLasCifrasDeLey } from './infraestructura/estado-de-la-instalacion/cifras-de-ley-cargadas.js';
 import { ALCANCE_DE_GRUPOS } from './infraestructura/persistencia/alcance-de-grupos.js';
 // generador: importaciones
 
@@ -38,10 +39,7 @@ export const moduloPlanilla: DefinicionModulo = {
       descripcion: 'Cargar las cifras de la ley (tasas, salarios mínimos, escala de suspensión y asuetos) (Soporte)',
       soloSuperacceso: true,
     },
-    {
-      clave: 'planilla.datos-patronales.ver',
-      descripcion: 'Ver los datos patronales (IGSS, INTECAP, libro de salarios)',
-    },
+    { clave: 'planilla.datos-patronales.ver', descripcion: 'Ver los datos patronales (IGSS, INTECAP, salarios)' },
     { clave: 'planilla.datos-patronales.editar', descripcion: 'Cambiar los datos patronales' },
     { clave: 'planilla.conceptos.ver', descripcion: 'Ver los conceptos de la planilla' },
     { clave: 'planilla.conceptos.crear', descripcion: 'Crear conceptos de la planilla' },
@@ -185,6 +183,7 @@ export const moduloPlanilla: DefinicionModulo = {
     { recurso: 'planilla.saldos-iniciales', permisoParaVer: 'planilla.montos.ver' },
   ],
   configuracion: configuracionDePlanilla,
+  estadoDeLaInstalacion: estadoDeLasCifrasDeLey,
   rutas: rutasDelModulo([
     rutasDeCifrasDeLaLey(),
     rutasDeDatosPatronalesDeLaEmpresa(),

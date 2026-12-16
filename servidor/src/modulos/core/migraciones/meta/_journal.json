@@ -288,6 +288,13 @@
       "when": 1796774619921,
       "tag": "0040_superacceso_de_la_transaccion",
       "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1797398824557,
+      "tag": "0041_estado_de_alta",
+      "breakpoints": true
     }
   ]
 }

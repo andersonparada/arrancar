@@ -563,7 +563,7 @@ de lo tocado, y borra sus bases de prueba.
 | **AY-7b**  | cliente               | La pantalla Configuración envía el `motivo` de las 19 variables `auditada` (es un defecto de un control). *(Representante P10.)*                                                                                                                                                                                                                     | – (con AY-7)        | Revisión de Opus; `pruebas-qa`.                                                                                                                                                                | Hecho (2026-12-15)       |
 | **AY-7c**  | cliente               | Pantalla Configuración: selector con las opciones del esquema Zod para las 39 variables de opciones fijas, buscador y agrupar por módulo. *(Representante P10.)*                                                                                                                                                                                       | AY-7                | Revisión de Opus; `pruebas-qa`.                                                                                                                                                                | Aprobado (2026-12-15)    |
 | **AY-8**   | cliente               | Generador: las plantillas `cliente-textos`, `lista`, `pagina` y `ficha` crean `ayuda.ts` con `para`, `pasos` y `vacio` a completar, y pasan `ayuda` al encabezado.                                                                                                                                                                                  | AY-3, AY-5          | Revisión de Opus                                                                                                                                                                               | Aprobado (2026-12-15)    |
-| **AY-9**   | servidor + cliente    | Guía de soporte «Alta de un cliente» en Plataforma → Cuentas: por cuenta, lo que soporte debe dejar listo (módulos; configuración obligatoria vacía, como las tarifas de jornal de Cultivos; parámetros legales de Planilla; monedas; contacto de soporte de la cuenta). Con las condiciones de S-13.                                                  | AY-1                | Antes: `arquitecto-de-datos` y `seguridad` (lectura entre cuentas solo para superacceso).                                                                                                      | Aprobado (2026-12-15)    |
+| **AY-9**   | servidor + cliente    | Guía de soporte «Alta de un cliente» en Plataforma → Cuentas: por cuenta, lo que soporte debe dejar listo (módulos; configuración obligatoria vacía, como las tarifas de jornal de Cultivos; parámetros legales de Planilla; monedas; contacto de soporte de la cuenta). Con las condiciones de S-13.                                                  | AY-1                | Antes: `arquitecto-de-datos` y `seguridad` (lectura entre cuentas solo para superacceso).                                                                                                      | **Servidor y cliente hechos y corregidos (2026-12-16); 0041 confirmada por `arquitecto-de-datos`: se une cuando la suite completa pase en integración** |
 | **AY-10 en adelante** | ambos      | Un paso por grupo o módulo: pasos de guía, ayuda de pantallas, vacíos con `AvisoDeRequisito` y ayuda de campos. Orden sugerido: (10) Saldos iniciales y cierre de carga («Cerrar la carga» siempre al final; con Contabilidad, después de AY-14); (11) Clientes y proveedores; (12) Bancos; (13) Libro de compras y de ventas; (14) Contabilidad (inicio → nomenclatura → ayuda de cada rol de enlace → apertura → hechos con error); (15) Inventarios; (16) Ventas y cobros; (17) Planilla; (18) Cuentas por pagar, Caja chica y Cuentas por liquidar; (19) Activos fijos y Multimoneda; (20) Parcelas, Ganadería y Cultivos. El dueño respondió «todas» (2026-12-15): se siguen todos los grupos en el orden sugerido, sin saltarse ninguno. | AY-4, AY-5, AY-8 | El especialista de cada tema valida los textos: contador (fiscal y contable), `abogado-laboral-guatemala` (Planilla), `experto-ganadero`, `agronomo-guatemala`. Luego el representante. | Aprobado (2026-12-15)    |
 
 **Respuesta del representante del usuario (2026-12-15): revisión del arquitecto de datos antes de AY-1 y AY-2.**
@@ -764,6 +764,203 @@ las ventanas.
 
 Hecho: `FraseDeQuien.vue` (lee el contacto de la sesión; lo usan las tres piezas); `contactoDeSoporte` devuelve «Soporte: …» o el texto por omisión; `RequisitoDeAyuda.destino` (opcional) da «Ir a <destino>» con `aria-label`; `ContenidoDeAyuda` emite `navegar` y `VentanaDeAyuda` se cierra; ids con `useId` y keys por posición; `soloEnfocables` en `utilidades/foco.ts` y foco devuelto al desmontar `VentanaModal`; `esRutaInterna` más estricta.
 Pendiente en otros pasos: AY-1 (rechazo de `\p{Cc}`/`\p{Cf}`, variable solo a nivel instalación y cuenta, prueba del acceso total; anotado como pendiente en la fila de AY-1); AY-5, que cada requisito de las pantallas lleve su `destino`; la revisión de `pruebas-qa` de AY-5 (incluye Tab desde el buscador de un selector, que el panel va al `body` con Teleport, y las frases de «carga inicial» y «fecha de inicio»); la prueba del regreso del foco al desmontar la ventana no es posible sin navegador y queda para `pruebas-qa`.
+
+**Respuesta del representante del usuario (2026-12-15), AY-9: guía de soporte «Alta de un cliente»**
+
+*Resumen del dictamen de `seguridad`:* el diseño de S-13 es correcto en lo esencial: `proteger({ soloSuperacceso: true })`, funciones `security definer` que exigen `core.transaccion_de_superacceso()`, solo booleanos y registro en la bitácora. Pero casi todo lo que revisa la guía está en tablas sin RLS: `core.cuenta_modulos`, `core.configuraciones` y el contacto. La única lectura entre cuentas que la base protege es la lista de empresas (`core.empresas`). Por eso el control de «solo booleanos» se pone en la base para la configuración por empresa y en el esquema de respuesta para el resto. Hallazgos:
+
+- (1) Una sola función que nunca entregue valores.
+- (2) Las consultas de Plataforma de hoy usan `bd` fuera de una transacción, donde la comprobación de superacceso da `false`.
+- (3) Endurecer el `search_path`, porque el dueño de las funciones es superusuario.
+- (4) Las funciones `todas_las_empresas`, `resumen_de_cuentas` y `nombres_de_empresas` no exigen superacceso (existe hoy, fuera de AY-9).
+- (5) La bitácora se llena a demanda, por cuenta.
+- (6) No existe la marca de «configuración obligatoria».
+- (7) Errores, caché y validación.
+- (8) Hay dos funciones de superacceso duplicadas.
+- (9) y (10) Informativos.
+
+**Decisión: se confirma el diseño de S-13 y se corrigen los puntos 1 a 7 antes de programar AY-9.**
+
+1. **Una sola función** `core.estado_de_alta_de_la_cuenta(cuenta uuid, claves text[])`, en plpgsql:
+   - Si no hay superacceso en la transacción, hace `RAISE … ERRCODE '42501'`; nunca devuelve vacío.
+   - Devuelve solo `(empresa_id uuid, clave text, definida boolean)`, una fila por cada empresa **activa** de la cuenta.
+   - `definida` es verdadero si la clave tiene valor en la empresa o en la cuenta. El nivel de instalación lo suma la aplicación.
+   - La confirma `arquitecto-de-datos` antes de programar.
+2. **Se lee dentro de `UnidadDeTrabajo.ejecutar(operadorDeSoporteDe(solicitud), …)`**, nunca con `bd` suelto.
+3. **Endurecimiento:**
+   - `SET search_path = pg_catalog, core, pg_temp`.
+   - Objetos con esquema, `STABLE` y solo parámetros `uuid`/`text[]`, sin SQL dinámico ni `sql.raw`.
+   - `REVOKE EXECUTE … FROM PUBLIC` y `GRANT … TO arrancar_app` en la misma migración.
+4. **Una ruta por cuenta**, `GET /plataforma/cuentas/:cuentaId/estado-de-alta`:
+   - Se pide a demanda (al abrir o desplegar la cuenta), nunca desde el listado.
+   - Deja una entrada en `core.bitacora_superacceso` (`accion: 'plataforma.cuentas.estado_de_alta'`, `empresa_id` nulo, `detalle: { cuentaId }`, `direccionIp`) en la misma transacción que la lectura.
+   - La respuesta usa un esquema Zod estricto, solo con booleanos, y lleva `Cache-Control: private, no-store`.
+   - Los errores no traen texto de PostgreSQL. `cuentaId` inválido da 400; una cuenta inexistente da 404 genérico. `statement_timeout` como S-4.
+5. **Marca `requeridaParaOperar` en `definirConfiguracion`:**
+   - Cada módulo la declara en su código.
+   - El servidor arma la lista de claves desde el registro, **solo con los módulos activos de esa cuenta**. El cliente nunca manda claves.
+6. **La guía no escribe nada entre cuentas:** solo enlaza a «Entrar a la empresa» (que ya deja rastro en la bitácora) o a la pantalla de Plataforma que corresponda.
+
+**Qué lleva la marca y qué muestra la guía:**
+
+- **Configuración requerida:** solo las claves con predeterminado `null` que un cálculo necesita para operar (por ejemplo, `cultivos.jornales.tarifa_diaria`). No se supone rubro ni régimen: un módulo apagado no aporta claves.
+- **Contacto de soporte de la cuenta: no lleva la marca.** Por la decisión anterior, si la cuenta no tiene contacto propio vale el de la instalación y, si tampoco hay, el texto «Comuníquese con quien le vendió el servicio». Se muestra como dato informativo («usa el contacto general» o «tiene contacto propio»), no como pendiente.
+- **Módulos de la cuenta:** se muestran como booleanos.
+- **Planilla y monedas:** se muestran como estado de la instalación («cifras de ley vigentes cargadas», «monedas activas»), sin leer entre cuentas. Planilla aparece solo si la cuenta tiene el módulo activo.
+- **La guía avisa y no bloquea:** el riesgo es bajo, y el cálculo que necesita la clave ya se protege en su propio módulo.
+
+**Valor predeterminado y qué se configura:**
+
+- Los controles de seguridad **no se configuran** en ningún nivel: `soloSuperacceso`, la comprobación dentro de la función, solo booleanos y la bitácora. Hacerlos configurables daría una forma de quitar el control.
+- `core.ayuda.guia_de_alta`: interruptor a nivel **instalación**, `true` por omisión. No va por empresa ni por cuenta porque la guía la usa soporte, no el cliente.
+- Qué clave es requerida lo declara cada módulo en el código. El valor de cada empresa se pone entrando a la empresa, como hoy.
+
+**Pruebas mínimas:**
+
+- Usuario normal, con o sin acceso total: 403.
+- La función da `42501` sin superacceso en la transacción y también con `bd` sin transacción.
+- Solo devuelve empresas de la cuenta pedida, aunque la otra cuenta tenga las mismas claves definidas.
+- La respuesta trae solo booleanos, y con un módulo apagado sus claves no aparecen.
+- Cada llamada deja una fila en la bitácora con el `cuentaId`; si la lectura falla, no queda fila.
+- La respuesta lleva `no-store`; un `cuentaId` inválido da 400 y uno inexistente da 404, sin texto de PostgreSQL.
+
+**Fuera de AY-9, sin frenarlo:**
+
+- (4) Que `core.todas_las_empresas()`, `core.resumen_de_cuentas()` y `core.nombres_de_empresas()` exijan el superacceso, pasando antes sus llamadas a una transacción con `app.usuario_id`. Paso aparte con `arquitecto-de-datos` y `seguridad`; AY-9 no las reutiliza.
+- (8) Unificar `core.transaccion_de_superacceso()` y `core.es_superacceso_de_la_transaccion()` con una migración aparte. AY-9 usa la de 0039.
+- Que un rol sin `SUPERUSER` sea el dueño de las funciones `security definer`: es infraestructura y lo planifica el coordinador con `seguridad`. Solo llega al dueño si cuesta dinero o cambia el despliegue en producción.
+- (9) Se acepta como límite conocido: la frontera real es la aplicación.
+
+*Por qué:* es lo que recomienda el especialista con argumentos y es lo conservador con un control; el superacceso no da atajos. Respeta la decisión anterior sobre el contacto de soporte (instalación y cuenta, con texto de respaldo). No supone rubro ni régimen, y avisa en vez de bloquear cuando el riesgo es bajo.
+
+**Hecho en el servidor (2026-12-15): AY-9.** Migración `core/0041_estado_de_alta.sql`. Lo que quedó:
+
+- Función `core.estado_de_alta_de_la_cuenta` (plpgsql, `security definer`, `STABLE`, `search_path` fijo; 42501 sin superacceso; un valor `null` o `""` cuenta como no definido).
+- `GET /api/plataforma/cuentas/:cuentaId/estado-de-alta` (`core/cuentas`, `ConsultarEstadoDeAlta`): lee en `UnidadDeTrabajo.ejecutar(operadorDeSoporteDe)`, con `statement_timeout` de 2 s, y deja la entrada `plataforma.cuentas.estado_de_alta` en la misma transacción. Responde `{ modulos, empresas: [{ empresaId, requeridas: [{ clave, descripcion, definida }] }], contacto: { propio, general }, instalacion: [{ clave, descripcion, lista }] }` con esquema estricto y `no-store`. La guía apagada (`core.ayuda.guia_de_alta` en `false`) responde 404.
+- Marca `requeridaParaOperar` en `DefinicionConfiguracion` (el registro exige `predeterminado: null`) y hook opcional `estadoDeLaInstalacion` en `DefinicionModulo`. Marcada: `cultivos.jornales.tarifa_diaria`. Estados de la instalación: `core.monedas_activas` (hay monedas extranjeras activas) y `planilla.cifras_vigentes`.
+- Pruebas: `consultar-estado-de-alta.prueba.ts` y `plataforma-estado-de-alta.api.prueba.ts`.
+
+**Decisiones al programar AY-9 (anotadas para el revisor):**
+
+- **El contacto viaja en la misma función:** `core.ayuda.contacto_de_soporte` se pide como una clave más, no se marca como requerida y la respuesta solo dice si la cuenta tiene uno propio y si la instalación tiene el general.
+- **Instalación de las claves requeridas:** la aplicación mira el nivel instalación con el `LectorDeConfiguracion` (si la variable lo permite) y lo suma a `definida`.
+- **La respuesta no lleva nombres de empresa:** la función solo devuelve ids (decisión de seguridad); el cliente los cruza con la lista de empresas que ya tiene Plataforma.
+- **Un estado de instalación que falla** se omite (punto de guardado), sin tumbar la guía.
+- **Monedas:** «activas» se lee como «alguna distinta del quetzal», porque GTQ siempre está activa. *(Corregido en AY-9, 2026-12-16: las monedas son un dato informativo, ver la respuesta del representante más abajo.)*
+
+**Hecho en el cliente (2026-12-16): AY-9.** Botón «Guía de alta» en cada tarjeta de Plataforma → Cuentas; abre `VentanaDeGuiaDeAlta`, que pide la ruta solo al abrir. Muestra un resumen («Faltan N datos… la cuenta puede trabajar mientras tanto» o «Todo está listo»), módulos contratados (con «Cambiar módulos»), por empresa los pendientes primero (nombres cruzados con `empresasDisponibles` de la sesión; con «Entrar y configurar», que cambia de empresa y lleva a Configuración), estado de la instalación y el contacto como dato informativo. 404/403/otros dan mensajes que dicen qué hacer. Lógica pura en `composables/plataforma/guia-de-alta.ts` con pruebas.
+
+**Respuesta del representante del usuario (2026-12-16), revisión de AY-9**
+
+*Resumen del dictamen de `seguridad`:* aprueba la función `core.estado_de_alta_de_la_cuenta` de la migración 0041. Cumple los puntos 1, 3, 4 y 7:
+- Sin superacceso da 42501.
+- Es `security definer` y `STABLE`, con `search_path = pg_catalog, core, pg_temp`, sin SQL dinámico, solo con parámetros `uuid`/`text[]` ligados, y con `REVOKE`/`GRANT` en la misma migración.
+- Devuelve solo booleanos e ids de empresas activas de la cuenta pedida. Un `null` o `""` cuenta como no definido.
+- La bitácora queda en la misma transacción.
+- Lleva `no-store` y esquema estricto. Un id inválido da 400 y una cuenta inexistente 404, sin texto de PostgreSQL. Tiene `statement_timeout`.
+
+Encuentra que no se cumple el punto 2: `cuentaExistente` (core.cuentas) y `modulosContratados` (core.cuenta_modulos) se leen con `bd` suelto mientras la transacción de soporte está abierta. La gravedad es baja, pero bloquea la unión: la respuesta y la bitácora pueden ser de momentos distintos, cada solicitud ocupa dos conexiones (CWE-400) y es un patrón peligroso si se copia. Observaciones que no bloquean:
+- `core.transaccion_de_superacceso()` no revisa que el usuario esté activo.
+- (9) La base confía en `app.usuario_id`.
+- Los ganchos `estadoDeLaInstalacion` corren dentro de la transacción de superacceso.
+
+*Revisión del código:* «monedas activas» cuenta como pendiente. Por eso, en una cuenta que trabaja solo en quetzales, la guía nunca dice «Todo está listo».
+
+**Decisiones:**
+
+1. **Monedas en la guía de alta.** Las monedas son un **dato informativo** y nunca suman a «Faltan N datos». Trabajar solo en quetzales es un estado completo. La guía muestra «Solo quetzales» o «Quetzales y N monedas extranjeras activas», sin ícono de pendiente.
+   - Cada estado que devuelve `estadoDeLaInstalacion` declara si es `pendiente` o `informativo`, y la guía (`totalPendientes`) solo cuenta los pendientes.
+   - `planilla.cifras_vigentes` es pendiente y solo aparece con Planilla activa. `core.monedas_activas` es informativo.
+   - La marca la declara cada módulo en su código, igual que `requeridaParaOperar`. No lleva variable de configuración porque no bloquea ni avisa nada que se pueda elegir.
+   - Un módulo que mañana necesite moneda extranjera para operar podrá declarar su estado como pendiente solo para las cuentas que lo tengan activo.
+   - *Por qué:* la decisión del 2026-12-15 ya ponía planilla y monedas como estado de la instalación, con «avisa y no bloquea». Arrancar es para empresas de cualquier rubro y régimen, que en su mayoría operan solo en quetzales, y la guía debe poder decir «Todo está listo».
+
+2. **Lecturas de la guía dentro de la transacción de soporte.** Se corrige según el punto 2 de la decisión del 2026-12-15:
+   - Esta ruta usa su propio `RepositorioCuentasDrizzle` sobre la transacción en curso (`transaccionEnCurso()` o `ejecutorActual(bd)`), no el `() => bd` del panel.
+   - Se agrega una prueba que falle si esas lecturas corren fuera de la transacción.
+   - Se mantiene el comportamiento de hoy: una cuenta inexistente da 404 sin dejar entrada en la bitácora.
+   - No se configura nada porque es un control de seguridad.
+
+3. **Confirmaciones de especialistas.**
+   - La revisión de `seguridad` queda **cumplida**, con resultado favorable.
+   - La confirmación de `arquitecto-de-datos` sobre la función de 0041 sigue **pendiente**: firma, empresas activas, empresa o cuenta para `definida`, `STABLE`, `search_path`, sin SQL dinámico, y los tipos, índices y plan sobre `core.configuraciones`.
+   - AY-9 **no se une a `main`** hasta que esa confirmación esté y la corrección 2 pase sus pruebas. Si pide cambios, se corrigen antes de unir y no se rehace el paso.
+   - El coordinador anota aquí la respuesta del arquitecto y quita la línea correspondiente de «Pendiente de AY-9». AY-10 y los pasos siguientes no se frenan.
+
+4. **Observaciones de `seguridad`:**
+   - Revisar que el superacceso esté activo (`AND u.activo`) se suma a la unificación (8), en una migración aparte fuera de AY-9.
+   - En el TSDoc de `DefinicionModulo.estadoDeLaInstalacion` se anota que el gancho solo lee datos de la instalación, nunca de cuentas ni de empresas, porque corre dentro de la transacción de superacceso.
+   - (9) sigue aceptado como límite conocido.
+
+*Por qué:* sigue lo que recomiendan los especialistas y la decisión del dueño de que la función la confirme `arquitecto-de-datos`. Es lo conservador con un control de superacceso. Nada está unido ni en producción, así que no hay gasto ni nada irreversible que escalar.
+
+*Hecho (2026-12-16):* decisiones 1, 2 y 4 aplicadas en servidor y cliente, cada una con su prueba (`plataforma-estado-de-alta.api.prueba.ts`, `guia-de-alta.prueba.ts`). La respuesta de `instalacion` lleva ahora `tipo` (`pendiente` | `informativo`).
+
+
+**Respuesta del representante del usuario (2026-12-16), segunda revisión de AY-9**
+
+1. **Confirmación de `arquitecto-de-datos` sobre `core.estado_de_alta_de_la_cuenta` (migración 0041).**
+   - La revisión del código encontró bien la función. Las columnas van calificadas frente a los OUT de `RETURNS TABLE`, y los índices únicos parciales por `(empresa_id, clave)` y `(cuenta_id, clave)` cubren el `EXISTS`. Aun así, no sustituye la confirmación del especialista que pidió el dueño.
+   - AY-9 sigue sin unirse a `main` hasta que `arquitecto-de-datos` dé su dictamen sobre lo listado en el punto 3 de la decisión anterior: firma, empresas activas, si `definida` sale de la empresa o de la cuenta, `STABLE`, `search_path`, que no haya SQL dinámico, y tipos, índices y plan sobre `core.configuraciones`. El coordinador anota ese dictamen aquí, y con él la condición queda cumplida.
+   - Si el arquitecto pide cambios, se corrigen antes de unir y no se rehace el paso. AY-10 y los siguientes no se frenan.
+   - No hay nada configurable: es un control del proceso, no del producto.
+   - *Por qué:* lo decidieron el 2026-12-15 (punto 1) y el 2026-12-16 (punto 3). Quitar el requisito cambiaría una decisión anterior, y es lo conservador con una función `security definer` de superacceso.
+
+2. **Empresas sin claves requeridas en la guía de alta.**
+   - La consulta del estado de alta devuelve **todas las empresas activas** de la cuenta, aunque sus módulos no tengan claves `requeridaParaOperar`, como pide el punto 1 del 2026-12-15. La función ya da una fila por empresa con la clave del contacto.
+   - Una empresa sin claves requeridas aparece como completa, con «No hay nada requerido en sus módulos», y no suma a «Faltan N datos». Si no quedan otros pendientes, la cuenta muestra «Todo está listo».
+   - «La cuenta no tiene empresas activas» solo sale cuando de verdad no hay ninguna. En ese caso cuenta como un pendiente y enlaza a la pantalla de Plataforma que corresponda, sin crear nada entre cuentas (punto 6).
+   - La prueba de la API «con un módulo apagado sus claves no aparecen» espera la empresa con `requeridas: []`, no `empresas: []`.
+   - No es configurable: es mostrar a soporte el estado real. La guía ya tiene su interruptor de instalación, `core.ayuda.guia_de_alta`.
+   - *Por qué:* sin esta corrección, la guía le decía algo falso a soporte en el caso más común, que es toda cuenta sin Cultivos, y nada general debe suponer un rubro. Es lo mismo que la decisión de las monedas del 2026-12-16: un estado completo debe poder decir «Todo está listo».
+
+*Hecho (2026-12-16):* punto 2 aplicado en servidor y cliente con sus pruebas (`consultar-estado-de-alta.prueba.ts`, `plataforma-estado-de-alta.api.prueba.ts`, `guia-de-alta.prueba.ts`). Pendiente: no existe hoy una pantalla de Plataforma para crear empresas de una cuenta, así que el pendiente «sin empresas activas» se muestra sin enlace; el enlace queda para cuando esa pantalla exista. El punto 1 sigue esperando el dictamen de `arquitecto-de-datos`.
+
+
+**Respuesta del representante del usuario (2026-12-16), dictamen de `arquitecto-de-datos` sobre la función de 0041 (AY-9)**
+
+*Resumen del dictamen:* `arquitecto-de-datos` confirma `core.estado_de_alta_de_la_cuenta` (migración core 0041) **sin cambios**. Revisó la migración, quien la llama (`lecturas-de-alta.drizzle.ts`), las tablas `core.configuraciones` y `core.empresas`, la 0039 y la base de desarrollo, solo con lecturas y `EXPLAIN`.
+- **Firma:** `(cuenta uuid, claves text[]) RETURNS TABLE (empresa_id uuid, clave text, definida boolean)`. Los tipos coinciden con los de origen y con `FilaCruda`, y las columnas van calificadas frente a las salidas de la función. No debe ser `STRICT`, porque con un nulo daría cero filas y se saltaría la comprobación que da 42501.
+- **Empresas:** solo las activas de la cuenta pedida (`e.cuenta_id = cuenta AND e.activa`, con el índice `empresas_cuenta_idx`). Da una fila por empresa y clave. Como siempre se pide la clave del contacto, toda empresa activa aparece.
+- **`definida`:** es verdadera si hay una fila con nivel `empresa` de esa empresa o con nivel `cuenta` de esa cuenta. Cada lado del OR filtra por `nivel`, lo que evita que una empresa hermana la marque como definida. El nivel de instalación lo suma la aplicación. Un `null` o un `""` cuentan como no definidos.
+- `STABLE` es correcto. El `search_path` es `pg_catalog, core, pg_temp` y todo va con su esquema. No hay SQL dinámico y los parámetros van ligados.
+- **Plan:** una SubPlan con BitmapOr sobre los índices únicos parciales `configuraciones_por_empresa (empresa_id, clave)` y `configuraciones_por_cuenta (cuenta_id, clave)`. El plan genérico de plpgsql usa los mismos índices. No hace falta ningún índice nuevo.
+- `REVOKE EXECUTE … FROM PUBLIC` y `GRANT … TO arrancar_app` están en la misma migración. Sin superacceso da 42501 antes de leer nada.
+- **RLS:** `core.empresas` tiene RLS sin `FORCE`, y la función y la tabla tienen el mismo dueño. `core.configuraciones` no tiene RLS, así que el candado es la propia función.
+
+**Decisiones:**
+
+1. **Se confirma la función y se cumple la condición de los puntos 3 (2026-12-16) y 1 (segunda revisión).** Junto con la corrección 2 ya aplicada y probada, AY-9 puede unirse a `main` cuando la suite completa pase en integración. No se cambia nada en la función.
+2. **Observaciones bajas:**
+   - a) **Condición del paso aparte que quite `SUPERUSER` al dueño de las funciones `security definer`:** el dueño de esta función debe seguir siendo el mismo que el de `core.empresas`, y no se pone `FORCE ROW LEVEL SECURITY`. Además, ese paso debe pasar la prueba «solo devuelve empresas de la cuenta pedida» con una cuenta distinta a la de la transacción. Si no, la guía diría «sin empresas activas» sin dar error.
+   - b) **Regla para los módulos:** el módulo que achique los `niveles` de una clave `requeridaParaOperar` borra en su propia migración las filas que queden huérfanas, con la auditoría de la regla de configuración. La firma no se cambia.
+   - c) En una cuenta sin empresas activas, el contacto de la cuenta sale como no definido. Se acepta así por ahora, porque la guía ya muestra el pendiente «sin empresas activas». Si hace falta exactitud, se corrige más adelante en la aplicación, no en la función.
+   - d) Agregar `pg_temp` al final del `search_path` de `core.transaccion_de_superacceso()` (0039) se suma a la unificación (8), junto con `AND u.activo`, en una migración aparte fuera de AY-9.
+3. **«Pendiente de AY-9»:** se quita la primera línea. La confirmación del arquitecto queda dada aquí, y la revisión de `seguridad` ya se dio por cumplida el 2026-12-16 (punto 3). Quedan `requeridaParaOperar` en otros módulos y, fuera de AY-9, (4), (8) (con `AND u.activo` y `pg_temp` en 0039) y el dueño sin `SUPERUSER` (con la condición a).
+4. **Configuración:** no hay nada configurable en la función. El superacceso, devolver solo booleanos y filtrar las empresas activas son controles de seguridad y de exactitud. Lo configurable ya existe: `core.ayuda.guia_de_alta` (instalación, `true` por omisión), qué es requerido (lo declara cada módulo con `requeridaParaOperar`) y el valor de cada clave según sus `niveles`. Nada supone un rubro ni un régimen.
+
+*Por qué:* el dueño pidió que el especialista confirmara la función antes de unir (2026-12-15, punto 1, y 2026-12-16, punto 3). El especialista la confirma con argumentos y con el plan real, y lo recomendado por el especialista es lo que el dueño acepta. Las observaciones se mandan a los pasos donde corresponden, sin rehacer AY-9. No hay gasto ni nada irreversible, así que no se escala.
+
+**Respuesta del representante del usuario (2026-12-16), observaciones bajas de la tercera revisión de AY-9**
+
+*Resumen del dictamen de `seguridad`:* nada impide unir AY-9. Volvió a leer la 0041 y confirma que la función comprueba el superacceso antes de leer (da 42501, nunca una lista vacía en silencio), que solo devuelve booleanos, que el `search_path` es fijo con `pg_temp` al final, que no hay SQL dinámico y que `REVOKE`/`GRANT` están en la misma migración, como piden PostgreSQL y OWASP para `SECURITY DEFINER`. Está de acuerdo con que no sea `STRICT` y con la condición 2a, y pide que esa prueba también compruebe que sin superacceso sigue saliendo 42501. Nada es configurable: son controles fijos.
+
+1. **Cifras de ley en la guía (`planilla.cifras_vigentes`).** Se corrige en AY-9: contar solo las claves de `CLAVES_DE_PARAMETROS` y tomar la vigencia con la fecha de Guatemala (`America/Guatemala`), no con la de la base (UTC). No es configurable: Arrancar es para Guatemala y la vigencia legal se cuenta con su fecha. *Por qué:* la guía no debe decir «cargadas» ni «Todo está listo» cuando falta una cifra vigente, el mismo criterio de las decisiones de monedas y empresas del 2026-12-16.
+2. **Fallos de un gancho `estadoDeLaInstalacion`.** Se registran en pino con solo la clave del módulo y el SQLSTATE (como en S-5). En AY-10, la guía mostrará «No se pudo revisar <módulo>» como pendiente, para no decir «Todo está listo» sin haberlo revisado. No es configurable.
+3. **Texto libre en `descripcion` del gancho.** Se mantiene el límite del TSDoc. Cuando un segundo módulo declare el gancho, se agrega una prueba con la lista de módulos que lo declaran, que se revisa con `seguridad`, o se limita `descripcion` a textos fijos del módulo.
+4. **Se aceptan sin cambio:** el 404 sin entrada en la bitácora con la guía apagada (coherente con el 404 genérico) y el nombre «Empresa de la cuenta» para una empresa creada después de abrir la sesión, hasta que exista la pantalla de Plataforma para empresas de una cuenta.
+5. **Correcciones de código en AY-9 (poco trabajo, no bloquean la decisión):** `usar-guia-de-alta.ts` descarta una respuesta que no sea de la cuenta pedida; `definidasEnLaInstalacion` lee la configuración de la instalación una sola vez; el `statement_timeout` de 2 s se fija antes de la primera lectura del caso de uso.
+6. **Condición 2a, con lo que pide `seguridad`:** la prueba del paso que quite `SUPERUSER` comprueba también que sin superacceso sigue saliendo 42501.
+7. **`definida` en 0041 sin revisar nivel ni esquema:** queda cubierto por la regla 2b del dictamen del arquitecto.
+
+*Por qué:* se sigue lo que recomiendan `seguridad` y la revisión. Se dan avisos claros a soporte sin bloquear, se corrige ahora solo lo que es poco trabajo y evita un dato falso en la guía, y nada general supone un rubro ni un régimen. No hay gasto ni nada irreversible.
+
+*Hecho (2026-12-16):* puntos 1, 2 y 5 aplicados con pruebas. Cifras: `cifras-de-ley-cargadas.ts` filtra por `CLAVES_DE_PARAMETROS` y por la fecha de Guatemala (`plataforma-alta-cifras-de-ley.api.prueba.ts`). Fallos: el catálogo lanza `FalloDeEstadoDeModulo` con la clave del módulo y `RegistroDeFallosDeAltaEnPino` escribe solo `modulo` y `codigo`. Cliente: `usar-guia-de-alta.prueba.ts`. `LectorDeConfiguracion.obtenerVarias` lee una vez; `LecturasDeAlta.fijarTiempos` corre antes de la primera lectura. Pendiente de otros pasos: «No se pudo revisar <módulo>» en la guía (AY-10, punto 2); la prueba de superacceso del paso que quite `SUPERUSER` (2a y 6); la regla 2b para los módulos que achiquen `niveles`.
+
+**Pendiente de AY-9:**
+
+- Marcar `requeridaParaOperar` en las claves de otros módulos cuando sus diseños lo pidan (hoy solo la tarifa de jornal de Cultivos).
+- Fuera de AY-9: (4), (8) (con `AND u.activo` y `pg_temp` en 0039) y el dueño sin `SUPERUSER` (con la condición a).
 
 **AY-7 (servidor) y AY-7b, hechos (2026-12-15).** Servidor: `nitDeEmpresaOpcional` (`core/compartido/http/esquemas-comunes.ts`)
 rechaza «CF» y se usa en el esquema de empresas y en el alta de cuenta (la empresa inicial); `nitOpcional` queda igual
