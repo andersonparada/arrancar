@@ -1,3 +1,4 @@
+import { sql } from 'drizzle-orm';
 import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { configuracion } from '../../../../configuracion.js';
@@ -10,6 +11,7 @@ import { empresas } from '../../cuentas/infraestructura/persistencia/empresas.ta
 import { usuarios } from '../../identidad/infraestructura/persistencia/usuarios.tablas.js';
 import type { ContextoEmpresa } from '../aplicacion/contexto-empresa.js';
 import {
+  ConsultaDentroDeUnaUnidadDeTrabajo,
   ConsultaFueraDeUnidadDeTrabajo,
   ContextoDistintoEnLaTransaccion,
   UnidadDeTrabajoPostgres,
@@ -120,6 +122,48 @@ describe('unidad de trabajo sobre PostgreSQL', () => {
 
     await expect(paraAsignar).rejects.toThrow(ContextoDistintoEnLaTransaccion);
     await expect(sinAsignar).rejects.toThrow(ContextoDistintoEnLaTransaccion);
+  });
+});
+
+describe('consulta de solo lectura', () => {
+  it('lee solo lo de la empresa del contexto', async () => {
+    expect(await unidadDeTrabajo.consultar(enEmpresaA, recursosVisibles)).toEqual(['de-a']);
+  });
+
+  it('un insert da 25006 y no guarda nada', async () => {
+    const escritura = unidadDeTrabajo.consultar(enEmpresaA, async () => void (await registrarAcceso(enEmpresaA, 'x')));
+
+    await expect(escritura).rejects.toMatchObject({ cause: { code: '25006' } });
+    expect(await unidadDeTrabajo.ejecutar(enEmpresaA, recursosVisibles)).toEqual(['de-a']);
+  });
+
+  it('una consulta lenta se cancela a los 2 segundos (57014)', async () => {
+    const lenta = unidadDeTrabajo.consultar(
+      enEmpresaA,
+      async () => void (await transaccionEnCurso().execute(sql`select pg_sleep(3)`)),
+    );
+
+    await expect(lenta).rejects.toMatchObject({ cause: { code: '57014' } });
+  });
+
+  it('se rechaza dentro de una unidad de trabajo en curso', async () => {
+    const anidada = unidadDeTrabajo.ejecutar(enEmpresaA, () => unidadDeTrabajo.consultar(enEmpresaA, recursosVisibles));
+
+    await expect(anidada).rejects.toThrow(ConsultaDentroDeUnaUnidadDeTrabajo);
+  });
+
+  it('un punto de guardado aísla el fallo de un paso y la transacción sigue sana', async () => {
+    const resultado = await unidadDeTrabajo.consultar(enEmpresaA, async () => {
+      const fallo = await unidadDeTrabajo
+        .aislar(() => transaccionEnCurso().execute(sql`select 1/0`))
+        .then(
+          () => false,
+          () => true,
+        );
+      return { fallo, visibles: await recursosVisibles() };
+    });
+
+    expect(resultado).toEqual({ fallo: true, visibles: ['de-a'] });
   });
 });
 

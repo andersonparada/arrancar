@@ -164,6 +164,14 @@ function buscarErrorDePostgres(error: unknown): DatabaseError | null {
   return null;
 }
 
+/**
+ * Solo el código SQLSTATE del error de PostgreSQL (por ejemplo `57014`), o `null` si el error no viene de la base.
+ * Es lo único que se puede escribir en el registro: el mensaje de `DrizzleQueryError` trae la consulta y sus parámetros.
+ */
+export function codigoDePostgres(error: unknown): string | null {
+  return buscarErrorDePostgres(error)?.code ?? null;
+}
+
 /** Si el error es de PostgreSQL por un valor repetido en esa restricción única (o llave primaria). */
 export function violoLaUnicidadDe(error: unknown, restriccion: string): boolean {
   const errorDePostgres = buscarErrorDePostgres(error);

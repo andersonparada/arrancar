@@ -9,6 +9,13 @@ export interface UnidadDeTrabajo {
   ejecutar<Resultado>(contexto: ContextoEmpresa, trabajo: () => Promise<Resultado>): Promise<Resultado>;
 
   /**
+   * Como `ejecutar`, pero la transacción es de **solo lectura desde el `BEGIN`** (un `insert` da `25006`) y con tiempos
+   * máximos cortos (`statement_timeout` y `lock_timeout`), para consultas de las que no se debe esperar nada
+   * pesado. Es un error de programación llamarla con una unidad de trabajo ya en curso.
+   */
+  consultar<Resultado>(contexto: ContextoEmpresa, trabajo: () => Promise<Resultado>): Promise<Resultado>;
+
+  /**
    * Corre el trabajo en un punto de guardado dentro de la transacción en curso: si falla, deshace solo lo suyo
    * (la transacción sigue sana para seguir trabajando) y vuelve a lanzar el error. Sin transacción en curso, solo corre el trabajo.
    */
