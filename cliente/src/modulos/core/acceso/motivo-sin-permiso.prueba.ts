@@ -5,6 +5,7 @@ describe('motivoDeSinPermiso', () => {
   it('solo acepta «modulo»; todo lo demás es «permiso»', () => {
     expect(motivoDeSinPermiso('modulo')).toBe('modulo');
     expect(motivoDeSinPermiso('<b>x</b>')).toBe('permiso');
+    expect(motivoDeSinPermiso('<script>')).toBe('permiso');
     expect(motivoDeSinPermiso(['modulo'])).toBe('permiso');
     expect(motivoDeSinPermiso(undefined)).toBe('permiso');
   });

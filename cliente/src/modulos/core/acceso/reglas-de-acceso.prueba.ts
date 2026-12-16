@@ -45,6 +45,26 @@ describe('reglas de acceso', () => {
     expect(resolverAcceso(ir({ requiereModulo: 'libro-de-compras' }), sesion())).toBe(true);
   });
 
+  it('una ruta con permiso de un módulo apagado dice «módulo apagado», aunque falte el permiso', () => {
+    const modulos = new Set(['ganaderia', 'cultivos']);
+    const apagada = sesion({ moduloActivo: (clave) => clave !== 'ganaderia', puede: () => false });
+    const meta = { permiso: 'ganaderia.animales.ver' };
+    expect(resolverAcceso(ir(meta), apagada, modulos)).toEqual({ name: 'sin-permiso', query: { motivo: 'modulo' } });
+  });
+
+  it('una ruta de un módulo activo sin el permiso lleva a «sin permiso» sin motivo', () => {
+    const modulos = new Set(['ganaderia']);
+    const sinPermiso = sesion({ puede: () => false });
+    expect(resolverAcceso(ir({ permiso: 'ganaderia.animales.ver' }), sinPermiso, modulos)).toEqual({
+      name: 'sin-permiso',
+    });
+  });
+
+  it('un prefijo que no es módulo sigue la regla de permiso', () => {
+    const sinNada = sesion({ moduloActivo: () => false, puede: () => true });
+    expect(resolverAcceso(ir({ permiso: 'roles.ver' }), sinNada, new Set(['ganaderia']))).toBe(true);
+  });
+
   it('una pantalla de una función apagada muestra "sin permiso"', () => {
     const meta = { requiereFuncion: 'cuentas-por-cobrar.funciones.caja' };
     const encendida = sesion({ funcionEncendida: (clave) => clave === 'cuentas-por-cobrar.funciones.caja' });
