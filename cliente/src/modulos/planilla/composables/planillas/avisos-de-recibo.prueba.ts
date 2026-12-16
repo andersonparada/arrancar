@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Recibo } from '../../servicios/planillas.api';
-import { agruparAvisos, recibosPorRevisar, textoDeAvisoDeRecibo } from './avisos-de-recibo';
+import { agruparAvisos, gravedadDeAviso, recibosPorRevisar, textoDeAvisoDeRecibo } from './avisos-de-recibo';
 
 const recibo = (id: string, nombre: string, codigos: string[]): Recibo =>
   ({
@@ -47,5 +47,23 @@ describe('textos', () => {
     for (const codigo of ['salario_bajo_el_minimo', 'dias_sin_dpi_excedidos']) {
       expect(textoDeAvisoDeRecibo(codigo)).toContain('solo si la empresa lo exige');
     }
+  });
+});
+
+describe('avisos de la liquidación', () => {
+  it('los tres avisos de §26.6 tienen su texto y piden revisar', () => {
+    const codigos = [
+      'prestacion_mensualizada_riesgo_salarial',
+      'prestacion_por_condicion_por_revisar',
+      'posible_contrato_indefinido',
+    ];
+    for (const codigo of codigos) {
+      expect(textoDeAvisoDeRecibo(codigo)).not.toBe(codigo.replaceAll('_', ' '));
+      expect(gravedadDeAviso(codigo)).toBe('revisar');
+    }
+  });
+
+  it('el aviso de que hay prestaciones fuera del documento solo informa', () => {
+    expect(gravedadDeAviso('prestaciones_fuera_de_este_documento')).toBe('informativo');
   });
 });

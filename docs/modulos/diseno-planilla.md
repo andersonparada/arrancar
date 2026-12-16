@@ -2857,7 +2857,7 @@ contrato S6).
 | **PL-FT** [§23] | Liquidación de fin de relación o de temporada (§23.4): `computos_de_finiquito`, `periodo_de_prestacion` en novedades y líneas, único de finiquito por relación, disparador hermano de relaciones, `TerminarRelacionesEnLote`, motor de finiquito, constancia en PDF, configuración de §23.4.6, evento con `relacionesLiquidadas` | backend (y, por la respuesta del 2026-12-15, la casilla de inamovilidad y el período de la prestación del cliente). **Hecho (2026-12-14), ver §26, §26.1 y §26.2: servidor con la constancia en PDF, el certificado del art. 87, el aviso del ISR y el período anterior configurable; lo partido está en PL-FTa. Corregido el 2026-12-15 tras la revisión de Opus, ver §26.7: el finiquito lee `planilla.saldos_iniciales` (Corrección (§29): `computos_de_finiquito.provisionado` debe incluir el saldo inicial), los meses de la ventana del art. 134 se cuentan por meses aniversario, la opción de los 150 días se borró, y la casilla de inamovilidad y el período de la prestación salen del cliente** | PL-6, PL-7, PL-CR | Validación del contador (promedios, divisor, P-31, P-33; divisor de `dias_por_mes = reales` en vacaciones, §26.z) y del abogado (P-32). **Los dos bloqueos de §26.4 están resueltos (2026-12-15, §26.6).** §23.7.7 nº 2, 8 y 14 quedaron resueltos (§26.7). **Corregido el 2026-12-15 con el saldo inicial (§26.7, respuesta del representante): período anterior al corte cerrado, `provisionado` por cadena y por concepto, y confirmación de los pendientes en Q0 en PL-13.** **Pendiente de otros pasos (§26.6):** cotejo del contador con el texto oficial del DCA de las numeraciones citadas (ISR en el Decreto 10-2012, art. 70 o 72; Decreto 76-78, art. 4; CT arts. 25, 26, 84, 87 y 134); revisión del `arquitecto-de-datos` de la migración `0041` (no cambia columnas ni índices) y de la `0042`, y que ninguna fórmula de empresa dependa de la opción de los 150 días que se borró |
 | PL-FTa [§26.2] | Lo que se separó de PL-FT con la respuesta del representante (2026-12-14): `constancia_firmada_archivo_id` con el permiso `planilla.planillas.adjuntar-constancia` y el aviso `constancia_firmada_sin_adjuntar`; `autorizacion_de_descuento_archivo_id`; lista opcional de relaciones del finiquito (`relacion_no_terminada`, `relacion_ya_finiquitada`); aviso `embargo_activo_en_terminacion`, junto con PL-8; **más, de §26.7 punto 7 (reimpresión de la constancia, opción a):** las cifras de la reimpresión salen solo de lo congelado (`recibos`, `lineas_de_recibo`, `computos_de_finiquito`), cada impresión queda en la auditoría y, desde la segunda, la constancia dice «Reimpresión, copia de la constancia emitida el dd-mm-aaaa» con el mismo número y la fecha de aprobación, y se congela la versión del texto (declaraciones, causa y leyendas: la plantilla lleva una versión y el cómputo guarda con la que se emitió; `arquitecto-de-datos` decide la columna); la constancia se conserva permanentemente | backend, con revisión de `seguridad` y del arquitecto de datos | PL-FT | Contador: artículo del Decreto 10-2012 del aviso del ISR y cotejo X-1/X-2; cotejo de CT arts. 87 y 264 con el DCA |
 | PL-FTd [§26.5] | Causa de fin `despido_indirecto` (CT arts. 79 y 82): check de `relaciones_laborales`, selector del cliente y `indemnizacion_fuera_del_sistema` para el indefinido | backend y frontend, con el arquitecto de datos | PL-FT | — |
-| PL-FTc [§23] | Nueva planilla de finiquito, pestaña Cómputo, «Terminar temporada», constancia. **Pendiente de §26.6:** textos de los avisos `prestacion_mensualizada_riesgo_salarial`, `prestacion_por_condicion_por_revisar` y `posible_contrato_indefinido`; en «Terminar temporada», la lista de quienes no calzan con `fin_de_plazo_u_obra` con una causa por persona (`causasPorTrabajador`) o quitarlas del lote; el campo `yaPagadoPorCondicion` de la constancia y, de §26.7, los campos del saldo inicial (`saldoInicialAl`, `yaPagadoPorSaldoInicial`, `pendienteDelSaldoInicial`, `diasDelSaldoInicial`, `cerradoAlCorte` con su leyenda de período saldado); la casilla de inamovilidad de «Terminar temporada» (una por lote; la de la terminación individual ya está en PL-FT); la ayuda que recomienda pactar los contratos de temporada «por hecho» («hasta concluir la cosecha de …») | frontend | PL-FT, **PL-FTa**, PL-6c | — |
+| **PL-FTc** [§23] **(hecho 2026-12-15, cliente: §34)** | Nueva planilla de finiquito, pestaña Cómputo, «Terminar temporada», constancia. **Pendiente de §26.6:** textos de los avisos `prestacion_mensualizada_riesgo_salarial`, `prestacion_por_condicion_por_revisar` y `posible_contrato_indefinido`; en «Terminar temporada», la lista de quienes no calzan con `fin_de_plazo_u_obra` con una causa por persona (`causasPorTrabajador`) o quitarlas del lote; el campo `yaPagadoPorCondicion` de la constancia y, de §26.7, los campos del saldo inicial (`saldoInicialAl`, `yaPagadoPorSaldoInicial`, `pendienteDelSaldoInicial`, `diasDelSaldoInicial`, `cerradoAlCorte` con su leyenda de período saldado); la casilla de inamovilidad de «Terminar temporada» (una por lote; la de la terminación individual ya está en PL-FT); la ayuda que recomienda pactar los contratos de temporada «por hecho» («hasta concluir la cosecha de …») | frontend | PL-FT, **PL-FTa**, PL-6c | Lo que queda pendiente está al final de §34 |
 | PL-EL | Embarazo y lactancia (servidor y cliente; revisión de `seguridad`). Permiso propio `planilla.embarazo_y_lactancia.ver` (y su `.editar`). Datos: fecha del aviso a la empresa, fecha en que presentó la certificación médica (sin archivo ni diagnóstico), fecha probable y fecha real del parto, y fecha de fin de la lactancia (el sistema propone 10 meses según el art. 153 y la persona la puede cambiar). Auditoría permanente. Aviso o rechazo al terminar la relación según §26.7 nº 6 (el valor predeterminado `rechazar` lo puede cambiar el dueño a `avisar`; una casilla aparte para renuncia y mutuo acuerdo se decide al diseñarla). Reemplaza a la casilla de inamovilidad solo en lo que toca a embarazo y lactancia | backend y frontend, con revisión de `seguridad` | PL-FT | Pendiente (respuesta del dueño, 2026-12-15, §23.7.7 nº 8) |
 | PL-NX | Excel de novedades de monto de aguinaldo y Bono 14 con la columna «Período de la prestación» y su prueba de importación (§26.7 punto 2 b). Hoy **no existe** un Excel de novedades (ni ruta ni permiso de importar): se crea con el generador de recursos y el motor de `core/intercambio`, con el período propuesto por la regla de §26.7 cuando falte | backend y frontend | PL-FT | Pendiente |
 
@@ -4743,3 +4743,47 @@ Solo cliente; no cambia el servidor ni hay migraciones. Es una pantalla de opera
 - La hoja de la planilla electrónica del IGSS (fase 2) y la constancia anual del ISR.
 - Cuando el servidor diga qué acciones caben (hoy el cliente las muestra por estado y permiso), cambiarlas por lo que responda.
 - Prueba en el navegador de punta a punta (`pruebas-qa`) de preparar, presentar, pagar y anular, y del pago del ISR.
+
+## 34. PL-FTc programado (cliente, 2026-12-15)
+
+Pantallas del finiquito sobre el servidor de PL-FT. Todo lo que depende de la configuración lo decide el servidor; el cliente
+solo oculta lo que no procede.
+
+- **Planillas → «Nueva planilla de finiquito»** (`VentanaDeFiniquitoNuevo`, `usarFiniquitoNuevo`). El botón sale solo con el
+  permiso `planilla.planillas.crear` y si `planilla.finiquito.habilitado` (pública) no es falso; el servidor vuelve a validarlo
+  (`finiquito_deshabilitado`). Se elige el grupo (con uno solo activo ya viene puesto) y el rango de «último día de trabajo»
+  (por omisión el último mes hasta hoy); la fecha de pago vacía la pone el servidor. Antes de crear, una confirmación resume lo
+  que va a pasar; al crear se muestra la `advertencia` del servidor (embargo judicial) y se abre la ficha. El cliente no revisa
+  el máximo de 31 días del rango: lo dice el servidor.
+- **Ficha de una planilla de finiquito**: pestaña **Cómputo** (solo si el tipo es `finiquito`; `ComputosDelFiniquito`), por
+  persona y por prestación: días, período computado, ventana, método, salario usado y el que perdió el `max`, divisor, días de
+  derecho y gozados, lo ya pagado con su parte por condición y por saldo inicial, el pendiente del saldo inicial, la leyenda del
+  **período saldado** (`cerradoAlCorte`) y lo calculado. Sin `montos.ver` quedan los días y las fechas. Botón **Constancia** por
+  recibo y «Constancias de todos» (PDF, `GET …/constancias.pdf`), solo con `montos.ver` y con la planilla calculada o más
+  adelante; si el servidor la rechaza, su mensaje sale tal cual. La ficha se partió: `PanelesDeLaPlanilla` lleva el contenido de
+  las pestañas y la sugerencia del siguiente paso salió a `sugerencia-de-la-planilla.ts` (la página volvió a quedar bajo 120
+  líneas).
+- **Trabajadores → «Terminar temporada»** (`TerminarTemporada`, ruta `planilla.trabajadores.terminar-temporada`, permiso
+  `planilla.trabajadores.editar`): último día, causa del lote (por omisión fin del plazo o de la obra), filtro por grupo y
+  buscador, casillas por persona con «Marcar todas» y «Quitar marcas» sobre lo que se ve, una **casilla de inamovilidad por
+  lote** (con el texto del abogado) y una confirmación con el resumen. Si el servidor responde
+  `causa_no_corresponde_al_contrato` (`detalles.trabajadores`), la pantalla lista a esas personas **sin terminar a nadie** y deja
+  elegir otra causa por persona (`causasPorTrabajador`) o quitarlas del lote. Al terminar muestra cuántas relaciones se
+  cerraron, quiénes ya estaban terminadas y los avisos por persona, y lleva a Planillas si se puede liquidar. La ayuda
+  recomienda pactar los contratos de temporada «por hecho» («hasta concluir la cosecha de …»).
+- **Textos de los avisos** (`avisos-de-finiquito.ts`): `prestacion_mensualizada_riesgo_salarial`,
+  `prestacion_por_condicion_por_revisar`, `posible_contrato_indefinido`, `indemnizacion_fuera_del_sistema`,
+  `terminacion_con_posible_inamovilidad` y los demás de la liquidación, con la gravedad de cada uno. Los avisos que piden una
+  decisión salen como «por revisar» y cuentan en la pestaña Avisos.
+- **Pruebas** (cliente): `edicion-de-finiquito`, `edicion-de-temporada`, `sugerencia-de-la-planilla`, pestañas y textos de
+  avisos.
+
+**Pendiente (no hecho en este paso):**
+
+- El adjunto de la constancia firmada y el certificado de trabajo del art. 87 (botón con lo que el trabajador pide que conste):
+  la constancia firmada depende de PL-FTa; el certificado ya tiene ruta en el servidor y falta su botón en la relación terminada.
+- Elegir de una lista las relaciones del finiquito (hoy el rango por fecha de fin) cuando PL-FTa traiga `relacion_no_terminada`.
+- Mostrar en la lista de «Terminar temporada» el tipo de contrato y la fecha pactada de cada persona para anticipar a quién no le
+  corresponde fin de plazo (el listado de trabajadores no trae esos datos; hoy se sabe por la respuesta del servidor).
+- Ayuda de la misma recomendación («por hecho») en el formulario del contrato.
+- Prueba en el navegador de punta a punta (`pruebas-qa`) de terminar temporada, crear el finiquito, calcular, aprobar e imprimir.

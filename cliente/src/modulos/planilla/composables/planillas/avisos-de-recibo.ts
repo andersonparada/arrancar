@@ -1,11 +1,5 @@
 import type { Recibo } from '../../servicios/planillas.api';
-
-type Gravedad = 'revisar' | 'informativo';
-
-interface TextoDeAviso {
-  texto: string;
-  gravedad: Gravedad;
-}
+import { TEXTOS_DE_FINIQUITO, type Gravedad, type TextoDeAviso } from './avisos-de-finiquito';
 
 /** Lo que dice cada aviso del cálculo y qué hacer; un código que no se conoce se muestra tal cual. */
 const TEXTOS: Record<string, TextoDeAviso> = {
@@ -54,6 +48,7 @@ const TEXTOS: Record<string, TextoDeAviso> = {
     gravedad: 'informativo',
   },
   jornalero_sin_dias: { texto: 'No devengó días: no tiene recibo.', gravedad: 'informativo' },
+  ...TEXTOS_DE_FINIQUITO,
 };
 
 export function textoDeAvisoDeRecibo(codigo: string): string {

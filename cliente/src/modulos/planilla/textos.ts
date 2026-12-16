@@ -42,6 +42,9 @@ export const VENTANAS_PLANILLA = {
     nuevo: 'Nuevo trabajador',
     editar: 'Editar trabajador',
     altaRapida: 'Alta rápida',
+    terminarTemporada: 'Terminar temporada',
+    terminarTemporadaDescripcion:
+      'Termine de una vez la relación de un grupo de personas, por ejemplo al acabar la cosecha. Después liquídelas en una planilla de finiquito.',
   },
   reporteDePlanilla: {
     titulo: 'Planilla del período',
@@ -63,6 +66,7 @@ export const VENTANAS_PLANILLA = {
     titulo: 'Planillas',
     descripcion: 'El pago de cada grupo en cada período: se capturan las novedades, se calcula, se aprueba y se paga.',
     nueva: 'Nueva planilla',
+    nuevoFiniquito: 'Nueva planilla de finiquito',
   },
   capturaDeNovedades: {
     titulo: 'Novedades de la planilla',

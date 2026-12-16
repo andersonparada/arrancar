@@ -16,6 +16,22 @@ export interface DatosDeTerminacion {
   confirmoSinInamovilidad: boolean;
 }
 
+/** Terminar de una vez a varias personas (hasta 500): lo común y, si hace falta, otra causa para algunas. */
+export interface DatosDeTerminacionEnLote {
+  trabajadorIds: string[];
+  fechaDeFin: string;
+  causaDeFin: CausaDeFin;
+  causasPorTrabajador?: Record<string, CausaDeFin>;
+  confirmoSinInamovilidad: boolean;
+}
+
+/** Quiénes se terminaron, a quiénes no hubo que tocar y los avisos por persona (p. ej. posible inamovilidad). */
+export interface ResultadoDeTerminacionEnLote {
+  terminadas: string[];
+  yaTerminadas: string[];
+  avisos: { trabajadorId: string; codigo: string }[];
+}
+
 /** Un concepto de la condición como se manda al servidor. */
 export interface ConceptoAEnviar {
   conceptoId: string;

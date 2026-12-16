@@ -1,16 +1,12 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { ref } from 'vue';
 import DatosDelRegistro from '@/modulos/core/componentes/DatosDelRegistro.vue';
 import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
 import FichaNoEncontrada from '@/modulos/core/componentes/FichaNoEncontrada.vue';
 import InsigniaBase from '@/modulos/core/componentes/InsigniaBase.vue';
 import AccionesDeLaPlanilla from '../componentes/planillas/AccionesDeLaPlanilla.vue';
-import AvisosDeLaPlanilla from '../componentes/planillas/AvisosDeLaPlanilla.vue';
-import CostoDeLaPlanilla from '../componentes/planillas/CostoDeLaPlanilla.vue';
-import NovedadesDeLaPlanilla from '../componentes/planillas/NovedadesDeLaPlanilla.vue';
-import PagosDeLaPlanilla from '../componentes/pagos/PagosDeLaPlanilla.vue';
+import PanelesDeLaPlanilla from '../componentes/planillas/PanelesDeLaPlanilla.vue';
 import PestanasDeLaPlanilla from '../componentes/planillas/PestanasDeLaPlanilla.vue';
-import RecibosDeLaPlanilla from '../componentes/planillas/RecibosDeLaPlanilla.vue';
 import TotalesDeLaPlanilla from '../componentes/planillas/TotalesDeLaPlanilla.vue';
 import VentanasDeLaPlanilla from '../componentes/planillas/VentanasDeLaPlanilla.vue';
 import { detallesDeLaFicha } from '../composables/planillas/detalles-de-planilla';
@@ -27,14 +23,6 @@ const ficha = usarFichaDePlanilla(props.planillaId);
 const pestana = ref('recibos');
 const { planilla, acciones } = ficha;
 const volver = { texto: `Volver a ${VENTANAS_PLANILLA.planillas.titulo}`, ruta: { name: 'planilla.planillas' } };
-const sugerencia = computed(() => {
-  if (planilla.value?.estado === 'borrador') return 'Capture las novedades del período y luego calcule la planilla.';
-  if (planilla.value?.estado !== 'calculada') return null;
-  const n = ficha.porRevisar.value;
-  return n
-    ? `Hay ${n} ${n === 1 ? 'recibo' : 'recibos'} con avisos por revisar antes de aprobar.`
-    : 'Revise los recibos y apruebe la planilla.';
-});
 </script>
 
 <template>
@@ -64,8 +52,8 @@ const sugerencia = computed(() => {
       />
     </EncabezadoPagina>
 
-    <p v-if="sugerencia" class="rounded-xl bg-trigo-300/30 p-3 text-sm dark:bg-trigo-500/10" role="status">
-      {{ sugerencia }}
+    <p v-if="ficha.sugerencia.value" class="rounded-xl bg-trigo-300/30 p-3 text-sm dark:bg-trigo-500/10" role="status">
+      {{ ficha.sugerencia.value }}
     </p>
     <DatosDelRegistro :detalles="detallesDeLaFicha(planilla, ficha.nombreDelGrupo(planilla.grupoDePagoId))" />
     <TotalesDeLaPlanilla
@@ -75,45 +63,7 @@ const sugerencia = computed(() => {
     />
 
     <PestanasDeLaPlanilla v-model="pestana" :pestanas="ficha.pestanas.value" />
-    <div role="tabpanel">
-      <RecibosDeLaPlanilla
-        v-if="pestana === 'recibos'"
-        :recibos="ficha.recibos.value"
-        :estado="planilla.estado"
-        :puede-ajustar="ficha.puedeAjustar.value"
-        :nombre-del-concepto="ficha.nombreDelConcepto"
-        @ajustar="(recibo, linea) => ficha.ajuste.abrir(ficha.abrirAjuste(recibo, linea))"
-      />
-      <NovedadesDeLaPlanilla
-        v-else-if="pestana === 'novedades'"
-        :planilla-id="planilla.id"
-        :novedades="ficha.novedades.value"
-        :nombre-de-la-persona="ficha.nombreDeLaPersona"
-        :puede-capturar="acciones.capturarNovedades"
-        :puede-anular="ficha.puedeAnularNovedades.value"
-        :puede-pagar-prestaciones="ficha.puedeAnularNovedades.value && ficha.pagoDePrestacion.puede.value"
-        @anular="ficha.anulacionDeNovedad.anular"
-        @pagar-prestacion="ficha.pagoDePrestacion.abrir"
-      />
-      <AvisosDeLaPlanilla
-        v-else-if="pestana === 'avisos'"
-        :avisos="ficha.avisos.value"
-        :calculada="planilla.estado !== 'borrador'"
-      />
-      <PagosDeLaPlanilla
-        v-else-if="pestana === 'pagos'"
-        :planilla-id="planilla.id"
-        :pagos="ficha.pagos.value ?? []"
-        :por-pagar="ficha.porPagar.value"
-        :puede-pagar="ficha.puedePagar.value"
-      />
-      <CostoDeLaPlanilla
-        v-else
-        :costo="ficha.costo.value"
-        :ve-montos="ficha.veMontos"
-        :calculada="planilla.estado !== 'borrador'"
-      />
-    </div>
+    <PanelesDeLaPlanilla :ficha="ficha" :pestana="pestana" />
     <VentanasDeLaPlanilla :ficha="ficha" />
   </div>
 </template>

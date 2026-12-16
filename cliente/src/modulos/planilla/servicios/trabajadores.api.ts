@@ -6,8 +6,10 @@ import type {
   DatosDeAltaRapida,
   DatosDeCondicion,
   DatosDeTerminacion,
+  DatosDeTerminacionEnLote,
   DatosDeTrabajador,
   DatosParaCompletar,
+  ResultadoDeTerminacionEnLote,
   TrabajadorDeAltaRapida,
 } from './trabajadores-escritura.tipos';
 import type { DatosDeRelacion, FichaDeTrabajador, PapelesDelContrato, Trabajador } from './trabajadores.tipos';
@@ -60,6 +62,11 @@ export class ApiTrabajadores {
 
   terminar(id: string, datos: DatosDeTerminacion) {
     return this.http.crear<FichaDeTrabajador>(`${RUTA}/${id}/terminar`, datos);
+  }
+
+  /** Termina de una vez la relación de varias personas (todo o nada). */
+  terminarEnLote(datos: DatosDeTerminacionEnLote) {
+    return this.http.crear<ResultadoDeTerminacionEnLote>(`${RUTA}/terminar-en-lote`, datos);
   }
 
   anularTerminacion(id: string) {
