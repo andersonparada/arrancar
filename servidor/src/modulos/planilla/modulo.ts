@@ -15,6 +15,7 @@ import { rutasDePuestos } from './composicion/puestos.js';
 import { rutasDeAccesosAGrupos, rutasDeGruposDePago } from './composicion/grupos-de-pago.js';
 import { rutasDeSaldosIniciales } from './composicion/saldos-iniciales.js';
 import { rutasDeTrabajadores } from './composicion/trabajadores.js';
+import { estadoDeLasCifrasDeLey } from './infraestructura/estado-de-la-instalacion/cifras-de-ley-cargadas.js';
 import { ALCANCE_DE_GRUPOS } from './infraestructura/persistencia/alcance-de-grupos.js';
 // generador: importaciones
 
@@ -187,6 +188,7 @@ export const moduloPlanilla: DefinicionModulo = {
     { recurso: 'planilla.saldos-iniciales', permisoParaVer: 'planilla.montos.ver' },
   ],
   configuracion: configuracionDePlanilla,
+  estadoDeLaInstalacion: estadoDeLasCifrasDeLey,
   rutas: rutasDelModulo([
     rutasDeCifrasDeLaLey(),
     rutasDeDatosPatronalesDeLaEmpresa(),
