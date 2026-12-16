@@ -1,6 +1,7 @@
 import { sql } from 'drizzle-orm';
 import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
+import { MOVIMIENTO_DE_PROVISION } from '../../dominio/calculo/finiquito/provisionado.js';
 import { inicioDelPeriodoDeLaPrestacion } from '../../dominio/calculo/finiquito/fechas.js';
 import type { PlanillaParaLeer } from '../../aplicacion/puertos/puertos-de-calculo.js';
 import { leerSaldosParaFiniquito } from './lector-de-saldos-para-finiquito.js';
@@ -22,33 +23,8 @@ const historialVacio = (): HistorialDeLaPersona => ({
   recibos: [],
   pagos: [],
   goces: [],
-  provisionado: { aguinaldo: 0, bono_14: 0, vacaciones: 0 },
+  provisiones: [],
 });
-
-type Provision = { aguinaldo: number; bono_14: number; vacaciones: number };
-
-/** La naturaleza de una línea de provisión y la prestación a la que corresponde. */
-const PROVISION_DE: Record<string, keyof Provision> = {
-  provision_aguinaldo: 'aguinaldo',
-  provision_bono_14: 'bono_14',
-  provision_vacaciones: 'vacaciones',
-};
-
-/**
- * Suma lo provisionado y resta lo pagado de cada prestación; nunca queda negativo. Parte de lo que la empresa tenía
- * provisionado al corte del saldo inicial, que los recibos del sistema no traen (§26.7).
- */
-function provisionadoNeto(filas: Fila[], alCorte?: Provision): Provision {
-  const saldo: Provision = { aguinaldo: 0, bono_14: 0, vacaciones: 0, ...alCorte };
-  for (const fila of filas) {
-    const naturaleza = String(fila['naturaleza']);
-    const monto = aCentavos(String(fila['monto']));
-    const provision = PROVISION_DE[naturaleza];
-    if (provision !== undefined) saldo[provision] += monto;
-    else if (naturaleza === 'aguinaldo' || naturaleza === 'bono_14') saldo[naturaleza] -= monto;
-  }
-  return { aguinaldo: Math.max(saldo.aguinaldo, 0), bono_14: Math.max(saldo.bono_14, 0), vacaciones: saldo.vacaciones };
-}
 
 const reciboHistorico = (fila: Fila) => ({
   desde: String(fila['periodo_desde']),
@@ -106,8 +82,10 @@ export class LectorDeHistorialDeFiniquitoDrizzle implements LectorDeHistorialDeF
     const saldos = await leerSaldosParaFiniquito([...resultado.keys()]);
     for (const [trabajadorId, destino] of resultado) {
       const saldo = saldos.get(trabajadorId);
-      this.anotarLineas(destino, { filas: porPersona.get(trabajadorId) ?? [], alCorte: saldo?.provisiones });
-      if (saldo !== undefined) destino.saldoInicial = saldo.saldo;
+      this.anotarLineas(destino, porPersona.get(trabajadorId) ?? []);
+      if (saldo === undefined) continue;
+      destino.saldoInicial = saldo.saldo;
+      destino.provisionesDelSaldo = saldo.provisiones;
     }
   }
 
@@ -133,8 +111,7 @@ export class LectorDeHistorialDeFiniquitoDrizzle implements LectorDeHistorialDeF
   }
 
   /** Lo pagado de aguinaldo y Bono 14, las vacaciones gozadas o ya compensadas por un finiquito anterior y lo provisionado que sigue sin pagar. */
-  private anotarLineas(destino: HistorialDeLaPersona, datos: { filas: Fila[]; alCorte?: Provision | undefined }): void {
-    const { filas, alCorte } = datos;
+  private anotarLineas(destino: HistorialDeLaPersona, filas: Fila[]): void {
     for (const fila of filas) {
       const naturaleza = String(fila['naturaleza']);
       const hasta = String(fila['periodo_hasta']);
@@ -144,7 +121,9 @@ export class LectorDeHistorialDeFiniquitoDrizzle implements LectorDeHistorialDeF
       if (naturaleza === 'vacaciones_gozadas' || naturaleza === 'vacaciones_compensadas') {
         destino.goces.push({ hasta, dias: String(fila['cantidad'] ?? '0') });
       }
+      const movimiento = MOVIMIENTO_DE_PROVISION[naturaleza];
+      if (movimiento !== undefined)
+        destino.provisiones.push({ ...movimiento, monto: aCentavos(String(fila['monto'])), hasta });
     }
-    destino.provisionado = provisionadoNeto(filas, alCorte);
   }
 }

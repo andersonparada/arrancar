@@ -83,6 +83,8 @@ describe('finiquito con el saldo inicial de la relación', () => {
       aguinaldoPagadoDelPeriodo: '500.00',
       provisionAguinaldo: '300.00',
       provisionVacaciones: '200.00',
+      aguinaldoPendienteEnCeroConfirmado: true,
+      bono14PendienteEnCeroConfirmado: true,
     });
     expect(saldo.estado, JSON.stringify(saldo.cuerpo)).toBe(201);
 
@@ -116,20 +118,25 @@ describe('finiquito con el saldo inicial de la relación', () => {
 
     const computos = await comoPropietario<{
       prestacion: string;
+      periodo: string | null;
+      monto: string;
       ya_pagado: string;
       pendientes: string | null;
       provisionado: string;
       saldo_al: string | null;
     }>(
-      `select c.prestacion, c.ya_pagado::text, c.dias_pendientes_iniciales::text as pendientes, c.provisionado::text,
+      `select c.prestacion, c.periodo_de_prestacion::text as periodo, c.monto::text, c.ya_pagado::text, c.dias_pendientes_iniciales::text as pendientes, c.provisionado::text,
               c.parametros->>'saldoInicialAl' as saldo_al
          from planilla.computos_de_finiquito c join planilla.recibos r on r.id = c.recibo_id
         where r.planilla_id = $1 order by c.prestacion`,
       [finiquitoId],
     );
-    const de = (prestacion: string) => computos.find((c) => c.prestacion === prestacion);
+    const de = (prestacion: string) =>
+      computos.find((c) => c.prestacion === prestacion && (c.periodo === null || c.periodo === '2025-12-01'));
     expect(de('aguinaldo')).toMatchObject({ ya_pagado: '500.00', saldo_al: '2026-03-01' });
     expect(Number(de('aguinaldo')?.provisionado)).toBeGreaterThanOrEqual(300);
+    const cerrado = computos.find((c) => c.prestacion === 'aguinaldo' && c.periodo === '2024-12-01');
+    expect(cerrado).toMatchObject({ monto: '0.00', saldo_al: '2026-03-01' });
     expect(de('vacaciones')).toMatchObject({ pendientes: '8.00', saldo_al: '2026-03-01' });
     expect(Number(de('vacaciones')?.provisionado)).toBeGreaterThanOrEqual(200);
   });

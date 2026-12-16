@@ -29,6 +29,8 @@ export interface PagoDePrestacion {
   porCondicion?: boolean;
   /** Lo declaró la empresa en el saldo inicial de la relación; la constancia lo muestra aparte (§26.7). */
   porSaldoInicial?: boolean;
+  /** El último día del recibo que lo pagó; sin él, el pago es de la liquidación misma (después de cualquier corte). */
+  hasta?: string;
 }
 
 /**

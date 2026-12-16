@@ -70,7 +70,7 @@ const historialDe = (cambios: Partial<HistorialDeLaPersona> = {}): HistorialDeLa
   recibos: [],
   pagos: [],
   goces: [],
-  provisionado: { aguinaldo: 0, bono_14: 0, vacaciones: 0 },
+  provisiones: [],
   ...cambios,
 });
 

@@ -69,7 +69,7 @@ const HISTORIAL: HistorialDeLaPersona = {
   })),
   pagos: [],
   goces: [],
-  provisionado: { aguinaldo: 0, bono_14: 0, vacaciones: 0 },
+  provisiones: [],
 };
 
 const novedadDe = (clave: string, monto: string, periodo: string | null): NovedadDeFiniquito => ({

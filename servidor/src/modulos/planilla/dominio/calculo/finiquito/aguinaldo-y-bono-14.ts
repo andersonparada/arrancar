@@ -4,7 +4,7 @@ import { porcentajeDeTexto } from '../dinero.js';
 import { diasDelRango, finDelPeriodoDeLaPrestacion, interseccion } from './fechas.js';
 import { periodosDeLaPrestacion } from './periodos-de-prestacion.js';
 import { sumaEnLaVentana } from './promedios.js';
-import { aporteDelSaldo, pagosConElSaldo, type AporteDelSaldo } from './saldo-inicial.js';
+import { aporteDelSaldo, pagosConElSaldo, pagosDespuesDelCorte, type AporteDelSaldo } from './saldo-inicial.js';
 import { salarioMensualEn } from './salario-por-fecha.js';
 import type { ComputoDeFiniquito, ConfiguracionDeFiniquito, EntradaDeFiniquito, MetodoDeComputo } from './tipos.js';
 
@@ -90,6 +90,7 @@ function parametrosDelPeriodo(periodo: PeriodoCalculado, divisorAnual: number): 
           baseDelSaldoInicial: saldo.base,
           pendienteDelSaldoInicial: saldo.pendiente,
           pagadoPorSaldoInicial: periodo.pagadoPorSaldoInicial,
+          cerradoAlCorte: saldo.cerrado,
         };
   return { porcentaje: periodo.porcentaje, divisorAnual, pagadoPorCondicion: periodo.pagadoPorCondicion, ...delSaldo };
 }
@@ -141,14 +142,14 @@ function baseDelPeriodo(
 }
 
 /**
- * Lo calculado de un período. Con saldo inicial que declara lo pendiente de un período anterior al corte, lo calculado es
- * eso más lo que los recibos ya pagaron después (no hay recibos que sumar); si no, base × porcentaje.
+ * Lo calculado de un período. Si el saldo inicial lo da por cerrado al corte, lo calculado es lo que la empresa declaró
+ * pendiente (no se le suma nada ni se vuelve a calcular); si no, base × porcentaje.
  */
 function calculadoDelPeriodo(
   base: ReturnType<typeof escogerLaBase>,
-  datos: { porcentaje: string; pendiente: number; yaPagado: number },
+  datos: { porcentaje: string; saldo: AporteDelSaldo | null },
 ) {
-  if (datos.pendiente > 0) return datos.pendiente + datos.yaPagado;
+  if (datos.saldo?.cerrado === true) return datos.saldo.pendiente;
   return aEntero(por(base.elegido, porcentajeDeTexto(datos.porcentaje)));
 }
 
@@ -160,9 +161,19 @@ const pagosPorOrigen = (pagos: ReturnType<typeof pagadoDelPeriodo>) => ({
   pagadoPorSaldoInicial: sumaDeMontos(pagos.filter((pago) => pago.porSaldoInicial === true)),
 });
 
-/** Con lo pendiente declarado por el saldo inicial, ese monto es la base mostrada; si no, la base calculada. */
-const baseConPendiente = (base: ReturnType<typeof escogerLaBase>, pendiente: number) =>
-  pendiente > 0 ? { ...base, elegido: fraccion(pendiente) } : base;
+/** Con el período cerrado por el saldo inicial, lo pendiente declarado es la base mostrada; si no, la base calculada. */
+const baseConPendiente = (base: ReturnType<typeof escogerLaBase>, saldo: AporteDelSaldo | null) =>
+  saldo?.cerrado === true ? { ...base, elegido: fraccion(saldo.pendiente), alternativo: null } : base;
+
+/** Los pagos que restan al período: en uno cerrado al corte, solo lo pagado después del corte (§26.7). */
+function pagosQueRestan(
+  entrada: EntradaDeFiniquito,
+  datos: { prestacion: Prestacion; inicio: string },
+  saldo: AporteDelSaldo | null,
+) {
+  const pagos = pagadoDelPeriodo(entrada, datos);
+  return saldo?.cerrado === true ? pagosDespuesDelCorte(pagos, saldo.fechaDeCorte) : pagos;
+}
 
 /** El porcentaje de la prestación sobre la base: el del aguinaldo o el del Bono 14. */
 const porcentajeDe = (prestacion: Prestacion, entrada: EntradaDeFiniquito) =>
@@ -176,12 +187,11 @@ function calcularElPeriodo(
   const saldo = aporteDelSaldo(entrada, datos);
   const { ventana, dias, suma, base } = baseDelPeriodo(entrada, { ...datos, delSaldo: saldo?.base ?? 0 });
   const porcentaje = porcentajeDe(datos.prestacion, entrada);
-  const pagos = pagadoDelPeriodo(entrada, datos);
+  const pagos = pagosQueRestan(entrada, datos, saldo);
   const yaPagado = sumaDeMontos(pagos);
-  const pendiente = saldo?.pendiente ?? 0;
-  const calculado = calculadoDelPeriodo(base, { porcentaje, pendiente, yaPagado });
-  if (calculado === 0 && yaPagado === 0) return null;
-  const elegido = baseConPendiente(base, pendiente);
+  const calculado = calculadoDelPeriodo(base, { porcentaje, saldo });
+  if (calculado === 0 && yaPagado === 0 && saldo?.cerrado !== true) return null;
+  const elegido = baseConPendiente(base, saldo);
   const { prestacion, inicio, provisionado, computo } = datos;
   const periodo = { prestacion, inicio, provisionado, computo, ventana, dias, suma, base: elegido, porcentaje };
   return { ...periodo, calculado, yaPagado, saldo, ...pagosPorOrigen(pagos) };

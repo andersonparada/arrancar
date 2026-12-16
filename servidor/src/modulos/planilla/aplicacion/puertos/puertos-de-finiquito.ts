@@ -7,6 +7,7 @@ import type {
   ReciboHistorico,
   SaldoInicialDeFiniquito,
 } from '../../dominio/calculo/finiquito/tipos.js';
+import type { LineaDeProvision } from '../../dominio/calculo/finiquito/provisionado.js';
 import type { NovedadDeCalculo } from '../../dominio/calculo/entrada.js';
 import type {
   ClaseDeTrabajo,
@@ -93,8 +94,10 @@ export interface HistorialDeLaPersona {
   /** Con la fecha del recibo (`hasta`) para recortar por la cadena de antigüedad. */
   pagos: (PagoDePrestacion & { hasta: string })[];
   goces: GoceDeVacaciones[];
-  /** Σ de las provisiones menos Σ de lo pagado, por prestación, centavos (nunca negativo). */
-  provisionado: Record<PrestacionDeFiniquito, number>;
+  /** Las provisiones y lo que las cancela, de toda la persona; el armador las recorta a la cadena de antigüedad. */
+  provisiones: LineaDeProvision[];
+  /** Lo provisionado al corte del saldo inicial, por prestación (entra solo si el saldo entra a la cadena). */
+  provisionesDelSaldo?: Record<PrestacionDeFiniquito, number>;
   /** Lo que la empresa declaró de la relación anterior al sistema (`planilla.saldos_iniciales`), sin limitar por alcance. */
   saldoInicial?: SaldoInicialDeFiniquito;
 }

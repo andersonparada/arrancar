@@ -2,17 +2,16 @@ import type { Columna, OpcionDeReferencia } from '../../core/intercambio/aplicac
 
 const decimal = (clave: string, titulo: string): Columna => ({ clave, titulo, requerido: false, tipo: 'decimal' });
 
-/** Las columnas del Excel de saldos iniciales: la persona por su nombre o código y los montos (vacío vale cero). */
-export const columnasDeSaldosIniciales = (trabajadores: () => Promise<OpcionDeReferencia[]>): Columna[] => [
-  {
-    clave: 'trabajadorId',
-    titulo: 'Trabajador',
-    requerido: true,
-    tipo: 'referencia',
-    campoDeNombre: 'trabajadorNombre',
-    tambienPorCodigo: true,
-    opciones: trabajadores,
-  },
+const siNo = (clave: string, titulo: string): Columna => ({ clave, titulo, requerido: false, tipo: 'siNo' });
+
+/** Con el pendiente del período anterior en Q0, estas columnas dicen Sí: se pagó en su totalidad (§26.7). */
+const COLUMNAS_DE_CONFIRMACION: Columna[] = [
+  siNo('aguinaldoPendienteEnCeroConfirmado', 'Confirmo aguinaldo pendiente en Q0 (pagado en su totalidad)'),
+  siNo('bono14PendienteEnCeroConfirmado', 'Confirmo Bono 14 pendiente en Q0 (pagado en su totalidad)'),
+];
+
+/** Los montos y los días del saldo; lo que se deja vacío vale cero. */
+const COLUMNAS_DE_MONTOS: Columna[] = [
   decimal('ordinarioDesdeDic', 'Ordinario desde el 1 de diciembre'),
   decimal('ordinarioDesdeJul', 'Ordinario desde el 1 de julio'),
   decimal('promedioUltimos6Meses', 'Promedio de los últimos 6 meses'),
@@ -27,4 +26,19 @@ export const columnasDeSaldosIniciales = (trabajadores: () => Promise<OpcionDeRe
   decimal('promedioDiarioDeVacaciones', 'Promedio diario de vacaciones'),
   decimal('aguinaldoPendientePeriodoAnterior', 'Aguinaldo pendiente del período anterior'),
   decimal('bono14PendientePeriodoAnterior', 'Bono 14 pendiente del período anterior'),
+];
+
+/** Las columnas del Excel de saldos iniciales: la persona por su nombre o código y los montos (vacío vale cero). */
+export const columnasDeSaldosIniciales = (trabajadores: () => Promise<OpcionDeReferencia[]>): Columna[] => [
+  {
+    clave: 'trabajadorId',
+    titulo: 'Trabajador',
+    requerido: true,
+    tipo: 'referencia',
+    campoDeNombre: 'trabajadorNombre',
+    tambienPorCodigo: true,
+    opciones: trabajadores,
+  },
+  ...COLUMNAS_DE_MONTOS,
+  ...COLUMNAS_DE_CONFIRMACION,
 ];

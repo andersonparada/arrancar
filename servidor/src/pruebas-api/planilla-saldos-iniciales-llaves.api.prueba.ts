@@ -46,6 +46,8 @@ beforeAll(async () => {
   const saldo = await cuenta.propietario.post('/api/planilla/saldos-iniciales', {
     trabajadorId: trabajador.id,
     provisionAguinaldo: '100.00',
+    aguinaldoPendienteEnCeroConfirmado: true,
+    bono14PendienteEnCeroConfirmado: true,
   });
   expect(saldo.estado, JSON.stringify(saldo.cuerpo)).toBe(201);
   saldoId = saldo.cuerpo.id;

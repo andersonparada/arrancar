@@ -1,3 +1,4 @@
+import { deCentavos } from '../../../../core/compartido/dominio/centavos.js';
 import type { AvisoDeRecibo } from '../salida.js';
 import { inicioDelPeriodoDeLaPrestacion } from './fechas.js';
 import { periodosDeLaPrestacion } from './periodos-de-prestacion.js';
@@ -23,11 +24,25 @@ export function avisosDeLosPeriodosAnteriores(
     }));
     const sinPago = computos
       .filter((c) => c.prestacion === prestacion && c.periodoDePrestacion !== null && c.periodoDePrestacion < enCurso)
-      .filter((c) => c.yaPagado === 0 && c.calculado > 0)
+      .filter((c) => c.yaPagado === 0 && c.calculado > 0 && c.parametros['cerradoAlCorte'] !== true)
       .map((c) => ({
         codigo: 'prestacion_anterior_sin_pago_registrado',
         detalle: `${prestacion} ${c.periodoDePrestacion}`,
       }));
     return [...omitidos, ...sinPago];
   });
+}
+
+/**
+ * `pago_mayor_que_el_pendiente_del_saldo`: lo pagado después del corte supera lo que el saldo inicial declaraba pendiente
+ * de un período cerrado. El monto queda en 0 y el exceso **no se descuenta solo** de otros rubros (CT arts. 99 y 100): si
+ * la empresa lo quiere recuperar, usa una deducción manual con motivo. El detalle lleva la diferencia.
+ */
+export function avisosDePagoMayorQueElPendiente(computos: readonly ComputoDeFiniquito[]): AvisoDeRecibo[] {
+  return computos
+    .filter((c) => c.parametros['cerradoAlCorte'] === true && c.yaPagado > c.calculado)
+    .map((c) => ({
+      codigo: 'pago_mayor_que_el_pendiente_del_saldo',
+      detalle: `${c.prestacion} ${c.periodoDePrestacion} ${deCentavos(c.yaPagado - c.calculado)}`,
+    }));
 }

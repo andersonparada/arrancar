@@ -3,6 +3,7 @@ import type {
   ConfiguracionDeFiniquito,
   EntradaDeFiniquito,
 } from '../dominio/calculo/finiquito/tipos.js';
+import { provisionadoDeLaCadena } from '../dominio/calculo/finiquito/provisionado.js';
 import type {
   CondicionDeSalario,
   HistorialDeLaPersona,
@@ -43,16 +44,24 @@ function configuracionDe(
   };
 }
 
-/** El historial recortado a la cadena de antigüedad: lo anterior a ella no cuenta (§23.7.4). */
+/**
+ * El historial recortado a la cadena de antigüedad: lo anterior a ella no cuenta (§23.7.4). Con el saldo inicial
+ * descartado (su corte es anterior a la antigüedad), también se descartan sus provisiones.
+ */
 function historialDeLaCadena(historial: HistorialDeLaPersona, antiguedadDesde: string) {
   const dentro = ({ hasta }: { hasta: string }) => hasta >= antiguedadDesde;
   const saldo = historial.saldoInicial;
+  const saldoEntra = saldo !== undefined && saldo.fechaDeCorte >= antiguedadDesde;
   return {
-    ...(saldo !== undefined && saldo.fechaDeCorte >= antiguedadDesde ? { saldoInicial: saldo } : {}),
+    ...(saldoEntra ? { saldoInicial: saldo } : {}),
     historial: historial.recibos.filter(dentro),
     pagos: historial.pagos.filter(dentro),
     goces: historial.goces.filter(dentro),
-    provisionado: historial.provisionado,
+    provisionado: provisionadoDeLaCadena({
+      lineas: historial.provisiones,
+      desde: antiguedadDesde,
+      alCorte: saldoEntra ? historial.provisionesDelSaldo : undefined,
+    }),
   };
 }
 

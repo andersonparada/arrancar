@@ -70,7 +70,7 @@ const recibos = MESES.map((mes) => ({
   baseVacaciones: 400_000,
 }));
 
-const historial = { recibos, pagos: [], goces: [], provisionado: { aguinaldo: 0, bono_14: 0, vacaciones: 0 } };
+const historial = { recibos, pagos: [], goces: [], provisiones: [] };
 
 describe('finiquito con la cadena de condiciones', () => {
   it('un período cerrado en la relación anterior se mide con su salario, no con el de hoy', () => {

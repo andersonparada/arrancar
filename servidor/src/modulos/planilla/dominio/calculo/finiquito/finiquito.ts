@@ -1,5 +1,5 @@
 import type { AvisoDeRecibo } from '../salida.js';
-import { avisosDeLosPeriodosAnteriores } from './avisos-de-periodos-anteriores.js';
+import { avisosDeLosPeriodosAnteriores, avisosDePagoMayorQueElPendiente } from './avisos-de-periodos-anteriores.js';
 import { avisosDeAniosAnteriores } from './avisos-de-vacaciones.js';
 import { faltaHistorial } from './promedios.js';
 import { saldoQueCubre } from './saldo-inicial.js';
@@ -14,7 +14,7 @@ function avisosDelFiniquito(entrada: EntradaDeFiniquito, computos: readonly Comp
   const sinHistorial = faltaHistorial(entrada) && saldoQueCubre(entrada) === null;
   if (entrada.prestaciones.length > 0 && sinHistorial) avisos.push(aviso('sin_historial_completo'));
   if (entrada.prestaciones.includes('vacaciones')) avisos.push(...avisosDeAniosAnteriores(entrada));
-  avisos.push(...avisosDeLosPeriodosAnteriores(entrada, computos));
+  avisos.push(...avisosDeLosPeriodosAnteriores(entrada, computos), ...avisosDePagoMayorQueElPendiente(computos));
   return avisos;
 }
 

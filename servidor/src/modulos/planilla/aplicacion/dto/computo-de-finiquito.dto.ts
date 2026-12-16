@@ -28,6 +28,8 @@ export interface ComputoDeFiniquitoDto {
   yaPagadoPorSaldoInicial: string;
   /** Lo que el saldo inicial declaraba pendiente de un período anterior al corte y se liquida aquí. */
   pendienteDelSaldoInicial: string;
+  /** El período ya estaba cerrado al corte del saldo inicial: solo vale lo que la empresa declaró pendiente (§26.7). */
+  cerradoAlCorte: boolean;
   /** Los días de vacaciones pendientes que declaraba el saldo inicial. */
   diasDelSaldoInicial: string | null;
   monto: string;

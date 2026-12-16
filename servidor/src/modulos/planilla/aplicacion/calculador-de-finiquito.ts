@@ -163,5 +163,5 @@ const SIN_HISTORIAL = {
   recibos: [],
   pagos: [],
   goces: [],
-  provisionado: { aguinaldo: 0, bono_14: 0, vacaciones: 0 },
+  provisiones: [],
 };

@@ -56,4 +56,37 @@ describe('constancia con saldo inicial declarado (§26.7)', () => {
     expect(constancia.notas[0]).toContain('no hay saldo inicial declarado');
     expect(constancia.notas[1]).toContain('Aguinaldo');
   });
+
+  it('un período cerrado al corte dice lo pendiente, lo pagado después y lo que se paga', () => {
+    const cerrado = {
+      ...computo,
+      cerradoAlCorte: true,
+      calculado: '1500.00',
+      yaPagado: '1000.00',
+      yaPagadoPorSaldoInicial: '0.00',
+      pendienteDelSaldoInicial: '1500.00',
+      monto: '500.00',
+    };
+    const constancia = armarConstancia(reciboDePrueba(), { ...DATOS, computos: [cerrado] });
+
+    expect(constancia.notas[0]).toContain(
+      'Pendiente según saldo inicial declarado al 28-02-2026: Q 1,500.00; pagado después: Q 1,000.00; a pagar: Q 500.00.',
+    );
+  });
+
+  it('un período cerrado en cero sale como leyenda, no como línea de pago', () => {
+    const saldado = {
+      ...computo,
+      cerradoAlCorte: true,
+      calculado: '0.00',
+      yaPagado: '0.00',
+      yaPagadoPorSaldoInicial: '0.00',
+      monto: '0.00',
+    };
+    const constancia = armarConstancia(reciboDePrueba(), { ...DATOS, computos: [saldado] });
+
+    expect(constancia.notas[0]).toBe(
+      'Aguinaldo (período desde 2025-12-01): saldado según saldo inicial declarado al 28-02-2026.',
+    );
+  });
 });

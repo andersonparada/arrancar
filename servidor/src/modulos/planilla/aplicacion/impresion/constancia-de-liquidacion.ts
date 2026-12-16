@@ -25,6 +25,8 @@ const NOTA_DEL_AVISO: Record<string, string> = {
     'El aguinaldo o el Bono 14 de un período anterior, sin historial en el sistema, se liquida fuera de este documento.',
   prestacion_por_condicion_por_revisar:
     'La condición de la persona paga Aguinaldo o Bono 14 como concepto fijo: revise que no se pague dos veces.',
+  pago_mayor_que_el_pendiente_del_saldo:
+    'Lo pagado después del corte del saldo inicial supera lo que estaba pendiente: el excedente no se descuenta de esta liquidación.',
   sin_historial_completo:
     'ATENCIÓN: la relación empezó antes de que existiera historial en el sistema y no hay saldo inicial declarado: lo liquidado puede estar incompleto y debe revisarse antes de firmar.',
 };
@@ -65,6 +67,21 @@ const pagadoPorCondicion = (computo: ComputoDeFiniquitoDto): string =>
 /** `2026-12-31` como `31-12-2026`. */
 const ddmmaaaa = (fecha: string): string => fecha.split('-').reverse().join('-');
 
+/** Lo que dice un período cerrado al corte: lo pendiente declarado, lo pagado después y lo que se paga (§26.7). */
+function delPeriodoCerrado(computo: ComputoDeFiniquitoDto, lineas: readonly LineaDeReciboDto[]): string {
+  const al = ddmmaaaa(computo.saldoInicialAl ?? '');
+  return ` Pendiente según saldo inicial declarado al ${al}: ${quetzales(computo.calculado)}; pagado después: ${quetzales(computo.yaPagado)}; a pagar: ${loAPagar(computo, lineaDelComputo(computo, lineas))}.`;
+}
+
+/** Un período cerrado al corte sin pendiente ni pagos: no es una línea de pago sino una leyenda (§26.7). */
+const estaSaldado = (computo: ComputoDeFiniquitoDto): boolean =>
+  computo.cerradoAlCorte && aCentavos(computo.calculado) === 0 && aCentavos(computo.yaPagado) === 0;
+
+function leyendaDelSaldado(computo: ComputoDeFiniquitoDto): string {
+  const nombre = NOMBRE_DE_LA_PRESTACION[computo.prestacion];
+  return `${nombre} (período desde ${computo.periodoDePrestacion}): saldado según saldo inicial declarado al ${ddmmaaaa(computo.saldoInicialAl ?? '')}.`;
+}
+
 /** Lo que viene del saldo inicial que la empresa declaró: la constancia lo dice aparte (§26.7). */
 function delSaldoInicial(computo: ComputoDeFiniquitoDto): string {
   if (computo.saldoInicialAl === null) return '';
@@ -77,16 +94,21 @@ function delSaldoInicial(computo: ComputoDeFiniquitoDto): string {
   return ` Según saldo inicial declarado al ${ddmmaaaa(computo.saldoInicialAl)}${detalle}.`;
 }
 
+/** Los días de las vacaciones: derecho, gozados y pendientes de años anteriores; vacío en las demás prestaciones. */
+const detalleDeVacaciones = (computo: ComputoDeFiniquitoDto): string =>
+  computo.prestacion === 'vacaciones'
+    ? `, derecho ${computo.diasDeDerecho ?? '0.00'} días, gozados ${computo.diasGozados ?? '0.00'}, pendientes de años anteriores ${computo.diasPendientesIniciales ?? '0.00'}`
+    : '';
+
 /** Una línea de texto por prestación: período, días, salario o promedio usado, divisor, lo ya pagado y lo que se paga. */
 function notaDelComputo(computo: ComputoDeFiniquitoDto, lineas: readonly LineaDeReciboDto[]): string {
+  if (estaSaldado(computo)) return leyendaDelSaldado(computo);
   const nombre = NOMBRE_DE_LA_PRESTACION[computo.prestacion];
   const periodo = computo.periodoDePrestacion === null ? '' : ` (período desde ${computo.periodoDePrestacion})`;
+  if (computo.cerradoAlCorte) return `${nombre}${periodo}.${delPeriodoCerrado(computo, lineas)}`;
   const base = `${nombre}${periodo}: ${computo.diasComputados} días del ${computo.computoDesde} al ${computo.computoHasta}`;
   const salario = `${computo.metodo === 'salario_vigente' ? 'salario' : 'promedio'} ${quetzales(computo.salarioUsado)}`;
-  const vacaciones =
-    computo.prestacion === 'vacaciones'
-      ? `, derecho ${computo.diasDeDerecho ?? '0.00'} días, gozados ${computo.diasGozados ?? '0.00'}, pendientes de años anteriores ${computo.diasPendientesIniciales ?? '0.00'}`
-      : '';
+  const vacaciones = detalleDeVacaciones(computo);
   const cierre = `calculado ${quetzales(computo.calculado)}, ya pagado ${quetzales(computo.yaPagado)}${pagadoPorCondicion(computo)}, a pagar ${loAPagar(computo, lineaDelComputo(computo, lineas))}`;
   return `${base}${vacaciones}, ${salario}, divisor ${computo.divisorAnual}; ${cierre}.${delSaldoInicial(computo)}`;
 }
