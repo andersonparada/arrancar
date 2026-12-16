@@ -40,18 +40,7 @@ export class ArmadorDeLineas {
   ): Promise<LineaSinNumerar> {
     const proveedor = this.proveedorDe(linea, proveedores);
     const cuentaId = await this.cuentaDe(linea, llaveDe(linea, proveedor));
-    return {
-      cuentaId,
-      debe: linea.debe,
-      haber: linea.haber,
-      descripcion: linea.descripcion ?? null,
-      terceroId: proveedor?.terceroId ?? null,
-      localidadId: linea.localidadId ?? null,
-      departamentoId: linea.departamentoId ?? null,
-      cuentaBancariaId: linea.cuentaBancariaId ?? null,
-      activoId: null,
-      documentoId: linea.documentoId ?? null,
-    };
+    return lineaSinNumerar(linea, { cuentaId, terceroId: proveedor?.terceroId ?? linea.terceroId ?? null });
   }
 
   private proveedorDe(
@@ -80,4 +69,21 @@ export class ArmadorDeLineas {
     if (!this.cuentas.has(clave)) this.cuentas.set(clave, await this.enlaces.cuentaDe(rol, llave));
     return this.cuentas.get(clave) ?? null;
   }
+}
+
+function lineaSinNumerar(
+  linea: LineaPlanificada,
+  datos: { cuentaId: string; terceroId: string | null },
+): LineaSinNumerar {
+  return {
+    ...datos,
+    debe: linea.debe,
+    haber: linea.haber,
+    descripcion: linea.descripcion ?? null,
+    localidadId: linea.localidadId ?? null,
+    departamentoId: linea.departamentoId ?? null,
+    cuentaBancariaId: linea.cuentaBancariaId ?? null,
+    activoId: null,
+    documentoId: linea.documentoId ?? null,
+  };
 }

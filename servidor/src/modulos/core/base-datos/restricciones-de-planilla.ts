@@ -59,6 +59,8 @@ export const RESTRICCIONES_DE_PLANILLA: Readonly<Record<string, RestriccionDePri
   'planilla.novedades': null,
   'planilla.recibos': null,
   'planilla.saldos_iniciales': null,
+  /** Lo hecho con las provisiones solo se agrega: anular una planilla agrega la reversa (PL-CT). */
+  'planilla.movimientos_de_provision': SOLO_AGREGAR,
   /** Quien intervino queda anotado: solo se agrega y se quita en borrador o calculada (el disparador lo exige). */
   'planilla.intervinientes_de_planilla': { sin: ['update'] },
   /** Se reescriben al recalcular (`delete` + `insert` en borrador); el disparador protege las de una planilla aprobada. */

@@ -102,10 +102,9 @@ const ROLES_DE_PLANILLA = {
     llave: 'Localidad',
     opcional: true,
   }),
-  sueldos_por_pagar: rol('Sueldos por pagar', [PLANILLA], { auxiliar: true }),
+  sueldos_por_pagar: rol('Sueldos por pagar', [PLANILLA]),
   cuotas_de_seguridad_social_por_pagar: rol('Cuotas de seguridad social por pagar', [PLANILLA], {
     llave: 'Cuota',
-    auxiliar: true,
   }),
   isr_de_asalariados_por_pagar: rol('ISR retenido a asalariados por pagar', [PLANILLA]),
   retenciones_a_terceros_por_pagar: rol('Retenciones a terceros por pagar (embargos, préstamos, sindicato)', [

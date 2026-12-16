@@ -68,6 +68,9 @@ export class ConsultasDeRecibosDrizzle implements ConsultasDeRecibos {
     const filas = await transaccionEnCurso()
       .select({
         trabajadorId: recibos.trabajadorId,
+        terceroId: trabajadores.terceroId,
+        relacionId: recibos.relacionId,
+        cotizaIgss: recibos.cotizaIgss,
         conceptoId: lineasDeRecibo.conceptoId,
         tipo: lineasDeRecibo.tipo,
         naturaleza: lineasDeRecibo.naturaleza,
@@ -77,9 +80,20 @@ export class ConsultasDeRecibosDrizzle implements ConsultasDeRecibos {
       })
       .from(lineasDeRecibo)
       .innerJoin(recibos, eq(recibos.id, lineasDeRecibo.reciboId))
+      .innerJoin(trabajadores, eq(trabajadores.id, recibos.trabajadorId))
       .innerJoin(costosDeRecibo, eq(costosDeRecibo.reciboId, recibos.id))
-      .where(eq(recibos.planillaId, planillaId));
+      .where(eq(recibos.planillaId, planillaId))
+      .orderBy(asc(recibos.numero), asc(lineasDeRecibo.id));
     return filas.map((fila) => ({ ...fila, monto: aCentavos(fila.monto) }));
+  }
+
+  async netosParaElEvento(planillaId: string): Promise<{ terceroId: string; netoCentavos: number }[]> {
+    const filas = await transaccionEnCurso()
+      .select({ terceroId: trabajadores.terceroId, neto: recibos.neto })
+      .from(recibos)
+      .innerJoin(trabajadores, eq(trabajadores.id, recibos.trabajadorId))
+      .where(eq(recibos.planillaId, planillaId));
+    return filas.map(({ terceroId, neto }) => ({ terceroId, netoCentavos: aCentavos(neto) }));
   }
 
   async relacionesLiquidadas(planillaId: string): Promise<RelacionLiquidadaEnElEvento[]> {

@@ -26,6 +26,20 @@ import { ReglaDeAnticipoAnulado, ReglaDeAnticipoEntregado } from './reglas/cuent
 import { ReglaDeGastoAsignado, ReglaDeGastoQuitado } from './reglas/cuentas-por-liquidar-gastos.js';
 import { ReglaDeAnticipoLiquidado, ReglaDeAnticipoReabierto } from './reglas/cuentas-por-liquidar-liquidacion.js';
 import { ReglaDeCierreCambiarioAnulado, ReglaDeCierreCambiarioRegistrado } from './reglas/multimoneda-cierre.js';
+import { ReglaDePlanillaAnulada, ReglaDePlanillaAprobada } from './reglas/planilla-aprobada.js';
+import {
+  ReglaDeDeclaracionPagada,
+  ReglaDeIsrRetenidoPagado,
+  ReglaDePagoDeDeclaracionAnulado,
+  ReglaDePagoDeIsrAnulado,
+} from './reglas/planilla-declaraciones.js';
+import {
+  ReglaDePagoDePlanillaAnulado,
+  ReglaDePagoDePlanillaRegistrado,
+  ReglaDeRetiroDePlanillaAbierto,
+  ReglaDeRetiroDePlanillaAnulado,
+  ReglaDeRetiroDePlanillaLiquidado,
+} from './reglas/planilla-pagos.js';
 import { CatalogoDeReglas } from './catalogo-de-reglas.js';
 import { ReglaDeAjusteAnulado, ReglaDeAjusteRegistrado } from './reglas/cuentas-por-pagar-ajustes.js';
 import { ReglaDePagoAnulado, ReglaDePagoReaplicado, ReglaDePagoRegistrado } from './reglas/cuentas-por-pagar-pagos.js';
@@ -62,7 +76,7 @@ const reglasDeBancos = (): ReglaDeHecho[] => [
   new ReglaDeTransferenciaAnulada(),
 ];
 
-/** Todas las reglas que Contabilidad sabe aplicar hoy (Libro de compras, Cuentas por pagar, Bancos, Caja chica, Cuentas por liquidar, Activos fijos y Multimoneda). */
+/** Todas las reglas que Contabilidad sabe aplicar hoy (Libro de compras, Cuentas por pagar, Bancos, Caja chica, Cuentas por liquidar, Activos fijos, Multimoneda y Planilla). */
 export function catalogoDeReglasDeContabilizacion(): CatalogoDeReglas {
   return new CatalogoDeReglas([
     new ReglaDeDocumentoRegistrado(),
@@ -76,17 +90,40 @@ export function catalogoDeReglasDeContabilizacion(): CatalogoDeReglas {
     new ReglaDeAjusteAnulado(),
     new ReglaDeReintegroRegistrado(),
     new ReglaDeReintegroAnulado(),
-    new ReglaDeRetiroRegistrado(),
-    new ReglaDeRetiroAnulado(),
-    new ReglaDeRetiroLiquidado(),
-    new ReglaDeRetiroReabierto(),
+    ...reglasDeRetiros(),
     ...reglasDeCajaChica(),
     ...reglasDeCuentasPorLiquidar(),
     ...reglasDeActivosFijos(),
     new ReglaDeCierreCambiarioRegistrado(),
     new ReglaDeCierreCambiarioAnulado(),
     ...reglasDeBancos(),
+    ...reglasDePlanilla(),
   ]);
+}
+
+function reglasDeRetiros(): ReglaDeHecho[] {
+  return [
+    new ReglaDeRetiroRegistrado(),
+    new ReglaDeRetiroAnulado(),
+    new ReglaDeRetiroLiquidado(),
+    new ReglaDeRetiroReabierto(),
+  ];
+}
+
+function reglasDePlanilla(): ReglaDeHecho[] {
+  return [
+    new ReglaDePlanillaAprobada(),
+    new ReglaDePlanillaAnulada(),
+    new ReglaDePagoDePlanillaRegistrado(),
+    new ReglaDePagoDePlanillaAnulado(),
+    new ReglaDeRetiroDePlanillaAbierto(),
+    new ReglaDeRetiroDePlanillaLiquidado(),
+    new ReglaDeRetiroDePlanillaAnulado(),
+    new ReglaDeDeclaracionPagada(),
+    new ReglaDePagoDeDeclaracionAnulado(),
+    new ReglaDeIsrRetenidoPagado(),
+    new ReglaDePagoDeIsrAnulado(),
+  ];
 }
 
 function reglasDeCajaChica(): ReglaDeHecho[] {

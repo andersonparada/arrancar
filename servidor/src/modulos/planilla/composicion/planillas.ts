@@ -45,8 +45,10 @@ import { RepositorioDeDatosPatronalesDrizzle } from '../infraestructura/persiste
 import { RegistroDeOperacionesDrizzle } from '../infraestructura/persistencia/registro-de-operaciones.drizzle.js';
 import { RepositorioDeNovedadesDrizzle } from '../infraestructura/persistencia/repositorio-de-novedades.drizzle.js';
 import { RepositorioDePlanillasDrizzle } from '../infraestructura/persistencia/repositorio-de-planillas.drizzle.js';
+import { RepositorioDeProvisionesDrizzle } from '../infraestructura/persistencia/repositorio-de-provisiones.drizzle.js';
 import { RepositorioDeRecibosDrizzle } from '../infraestructura/persistencia/repositorio-de-recibos.drizzle.js';
 import { RepositorioGruposDePagoDrizzle } from '../infraestructura/persistencia/repositorio-grupos-de-pago.drizzle.js';
+import { PoliticasContablesEnConfiguracion } from '../infraestructura/politicas-contables-en-configuracion.js';
 import { PoliticasDeFiniquitoEnConfiguracion } from '../infraestructura/politicas-de-finiquito-en-configuracion.js';
 import { PoliticasDeLaPlanillaEnConfiguracion } from '../infraestructura/politicas-de-la-planilla-en-configuracion.js';
 import { calendarioLaboralDePlanilla, lectorDeCifras } from './cifras.js';
@@ -94,14 +96,10 @@ function calculadorDeLaPlanilla(
 
 function dependenciasDeCalculo(planillas: RepositorioDePlanillasDrizzle): DependenciasDeCalculo {
   const compartidas = dependenciasCompartidas();
-  const { unidadDeTrabajo, auditoria, reloj, correlativos } = compartidas;
   const grupos = new RepositorioGruposDePagoDrizzle();
   const politicas = new PoliticasDeLaPlanillaEnConfiguracion();
   return {
-    unidadDeTrabajo,
-    auditoria,
-    reloj,
-    correlativos,
+    ...compartidas,
     planillas,
     grupos,
     consultas: new ConsultasDePlanillasDrizzle(),
@@ -114,6 +112,8 @@ function dependenciasDeCalculo(planillas: RepositorioDePlanillasDrizzle): Depend
     intervinientes: new RegistroDeIntervinientesDrizzle(),
     periodos: new PeriodosContablesEnMediador(),
     eventos: compartidas.publicadorDeEventos,
+    provisiones: new RepositorioDeProvisionesDrizzle(),
+    politicasContables: new PoliticasContablesEnConfiguracion(),
   };
 }
 

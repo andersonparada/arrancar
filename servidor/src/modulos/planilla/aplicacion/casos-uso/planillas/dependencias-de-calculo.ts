@@ -8,6 +8,7 @@ import type { CalculadorDeLaPlanilla } from '../../calculador-de-planilla.js';
 import type { VistaDeMontos } from '../../dto/planilla.dto.js';
 import type { PoliticasDeLaPlanilla } from '../../puertos/puertos-de-calculo.js';
 import type { RegistroDeIntervinientes } from '../../puertos/puertos-de-planillas.js';
+import type { PoliticasContables, RepositorioDeProvisiones } from '../../puertos/puertos-de-provisiones.js';
 import type {
   ConsultasDeAprobacion,
   ConsultasDeCambios,
@@ -27,6 +28,9 @@ export interface DependenciasDeCalculo extends DependenciasDePlanillas {
   intervinientes: RegistroDeIntervinientes;
   periodos: PeriodosContables;
   eventos: PublicadorEventos;
+  /** Lo hecho con las provisiones y la política contable: el cargo de C2 se calcula al aprobar (PL-CT). */
+  provisiones: RepositorioDeProvisiones;
+  politicasContables: PoliticasContables;
 }
 
 /** Calcular, aprobar y ajustar tocan dinero de las personas: exigen ver montos (§10.1). @throws MontosSinPermiso */

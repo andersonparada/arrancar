@@ -13,7 +13,7 @@ import {
 } from './dependencias-de-calculo.js';
 import { exigirOriginalVigente, planillaParaModificar, RECURSO_DE_PLANILLAS } from './dependencias-de-planillas.js';
 import { intervencionesDeCambios } from './intervenciones-de-cambios.js';
-import { datosDelEvento } from './datos-del-evento.js';
+import { ArmadorDelEventoDeLaPlanilla } from './datos-del-evento.js';
 
 export class AprobarPlanilla {
   constructor(private readonly dependencias: DependenciasDeCalculo) {}
@@ -32,7 +32,7 @@ export class AprobarPlanilla {
     datos: { planillaId: string; solicitud: SolicitudDeAprobacionDto; vista: VistaDeMontos },
   ): Promise<PlanillaDto> {
     exigirMontos(datos.vista);
-    const { unidadDeTrabajo, planillas, consultas, auditoria, eventos, consultasDeRecibos } = this.dependencias;
+    const { unidadDeTrabajo, planillas, consultas, auditoria, eventos } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
       const planilla = await planillaParaModificar(planillas, datos.planillaId);
       await this.exigirAprobable(planilla);
@@ -47,9 +47,14 @@ export class AprobarPlanilla {
         accion: 'autorizar',
         anterior: aprobada,
       });
-      await eventos.publicar([new PlanillaAprobada(await datosDelEvento(consultasDeRecibos, planilla.instantanea()))]);
+      await eventos.publicar([await this.eventoDeAprobacion(operador, planilla)]);
       return proyectarMontosDePlanilla(aprobada, datos.vista);
     });
+  }
+
+  private async eventoDeAprobacion(operador: Operador, planilla: Planilla): Promise<PlanillaAprobada> {
+    const armador = new ArmadorDelEventoDeLaPlanilla(this.dependencias);
+    return new PlanillaAprobada(await armador.aprobada(operador, planilla.instantanea()));
   }
 
   /** Calculada, con su original vigente (si es complementaria) y con el alcance completo de quien aprueba. */

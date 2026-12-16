@@ -1,8 +1,8 @@
 /**
  * Eventos de `planilla` (ver `mediador.contratos.ts`; diseño en `docs/modulos/diseno-planilla.md` §9.2). Se publican dentro
  * de la transacción de quien aprueba o anula. El dinero va en centavos enteros y los datos son agregados por concepto y
- * destino: nunca el detalle por trabajador, salvo en las líneas de provisión y de lo que cancela una provisión (C2), que
- * llevan `trabajadorId` porque el auxiliar de provisiones es por trabajador. Nadie los escucha todavía (Contabilidad, PL-CT).
+ * destino: el tercero de la persona solo viaja donde el auxiliar lo necesita (neto, provisiones y lo que las cancela, C2) y
+ * solo si la configuración de `planilla.contabilidad` lo pide. Los escucha Contabilidad (PL-CT).
  */
 
 /** Una línea agregada de la planilla por concepto, destino y localidad del costo. */
@@ -14,8 +14,48 @@ export interface LineaDeEventoDePlanilla {
   localidadId: string;
   moduloDeRubro: 'cultivos' | 'ganaderia' | null;
   montoCentavos: number;
-  /** Solo en las líneas de provisión y de lo que cancela una provisión. */
+  /** Solo en las líneas de provisión y de lo que cancela una provisión, y solo con el detalle por trabajador. */
   trabajadorId: string | null;
+  /** La relación laboral: la llave de la provisión (A6); con las mismas condiciones que `trabajadorId`. */
+  relacionId: string | null;
+  /** El tercero del trabajador, para el auxiliar por persona: provisiones, lo que las cancela y los anticipos. */
+  terceroId: string | null;
+  /** Si la persona cotizaba al IGSS: sin planilla del IGSS el sueldo no se deduce (LAT art. 23 f; A10). */
+  cotizaIgss: boolean;
+  /** Solo en lo que cancela una provisión (C2): lo que carga la provisión y lo que va al gasto; suman `montoCentavos`. */
+  contraProvisionCentavos: number;
+  excesoCentavos: number;
+  /** Quien recibe lo retenido (embargo, préstamo, sindicato); nulo si no se conoce (A4). */
+  beneficiarioTerceroId: string | null;
+}
+
+/** Lo que se le debe a una persona (o a todas, sin detalle): el neto de los recibos, que Contabilidad acredita en sueldos por pagar. */
+export interface NetoDeEventoDePlanilla {
+  terceroId: string | null;
+  netoCentavos: number;
+}
+
+/** Lo que el finiquito libera de una provisión de una relación terminada (P-33), con el destino de su costo. */
+export interface LiberacionEnElEvento {
+  conceptoId: string;
+  tipo: 'aguinaldo' | 'bono_14' | 'vacaciones' | 'indemnizacion';
+  destino: 'administracion' | 'ventas' | 'produccion';
+  localidadId: string;
+  moduloDeRubro: 'cultivos' | 'ganaderia' | null;
+  terceroId: string | null;
+  montoCentavos: number;
+}
+
+/** Las decisiones de la empresa que cambian la partida: Planilla las lee y se las da armadas a Contabilidad. */
+export interface PoliticasContablesEnElEvento {
+  /** Falso: lo pagado va directo al gasto y no se devengan provisiones (se aparta de la NIIF para las PYMES 28). */
+  registraProvisiones: boolean;
+  /** Verdadero: la ventaja económica se asienta contra `especie_entregada_al_personal`. */
+  asientaVentajaEconomica: boolean;
+  /** Verdadero: el gasto de quien no cotiza al IGSS lleva la llave `no_deducible`. */
+  separaNoDeducibles: boolean;
+  /** A dónde va lo liberado cuyo costo era de producción. */
+  liberacionEnProduccion: 'recuperacion' | 'por_asignar';
 }
 
 /** Los totales de la planilla en centavos. */
@@ -47,12 +87,19 @@ interface DatosDeLaPlanillaEnElEvento {
   totales: TotalesDeEventoDePlanilla;
   /** Solo con `tipo` `finiquito`: las relaciones liquidadas (vacío en las demás). */
   relacionesLiquidadas: RelacionLiquidadaEnElEvento[];
+  /** El neto por tercero, o una sola entrada sin tercero con el detalle agregado. */
+  netos: NetoDeEventoDePlanilla[];
+  /** Lo liberado de las provisiones al terminar relaciones (finiquito) o al pagar (`sobrante_de_provision`). */
+  liberaciones: LiberacionEnElEvento[];
+  politicas: PoliticasContablesEnElEvento;
 }
 
 /** Un recibo dentro de un pago. */
 export interface ReciboDelEventoDePago {
   reciboId: string;
   trabajadorId: string;
+  /** El tercero del trabajador; nulo con el detalle agregado de sueldos por pagar. */
+  terceroId: string | null;
   montoCentavos: number;
 }
 
@@ -65,6 +112,8 @@ export interface DatosDelPagoEnElEvento {
   forma: 'transferencia' | 'cheque' | 'efectivo' | 'efectivo_sin_banco';
   fecha: string;
   movimientoId: string | null;
+  /** La cuenta del movimiento de Bancos; nula con efectivo (sale del retiro) y sin banco (A1). */
+  cuentaBancariaId: string | null;
   retiroId: string | null;
   montoCentavos: number;
   recibos: ReciboDelEventoDePago[];
@@ -78,11 +127,18 @@ export interface DatosDelRetiroEnElEvento {
   anio: number;
   fecha: string;
   movimientoId: string;
+  /** La cuenta de donde salió el efectivo (A1). */
+  cuentaBancariaId: string;
   montoCentavos: number;
   sobranteCentavos: number;
   faltanteCentavos: number;
   /** A dónde va el faltante; nulo sin faltante (y en la apertura y la anulación). */
   destinoDelFaltante: 'cuenta_por_cobrar_al_custodio' | 'perdida' | null;
+  /** El depósito del sobrante y su cuenta, que puede ser otra que la del retiro (A2); nulos sin sobrante. */
+  movimientoDeDepositoId: string | null;
+  cuentaDeDepositoId: string | null;
+  /** El tercero del custodio, obligatorio si el faltante se le cobra (A3). */
+  custodioTerceroId: string | null;
 }
 
 /** El pago de las cuotas del IGSS de un mes (una sola boleta con IRTRA e INTECAP), con lo que cancela por cuota. */
@@ -93,6 +149,8 @@ export interface DatosDeLaDeclaracionEnElEvento {
   mes: string;
   fecha: string;
   movimientoId: string;
+  /** La cuenta de donde salió el pago (A1). */
+  cuentaBancariaId: string | null;
   montoCentavos: number;
   laboralCentavos: number;
   patronalCentavos: number;
@@ -107,6 +165,8 @@ export interface DatosDelPagoDeIsrEnElEvento {
   mes: string;
   fecha: string;
   movimientoId: string;
+  /** La cuenta de donde salió el pago (A1). */
+  cuentaBancariaId: string | null;
   montoCentavos: number;
 }
 

@@ -6,6 +6,7 @@ import {
   exigirDestinoDelFaltante,
   exigirEntregasCompletas,
   exigirLiquidacionCuadrada,
+  exigirTerceroDelCustodio,
   exigirRetiroAbierto,
   sobranteDelRetiro,
 } from '../../../dominio/pagos/reglas-de-retiro.js';
@@ -40,6 +41,8 @@ export interface SolicitudDeLiquidacion {
   motivoDeFaltante?: string | null;
   /** A dónde va el faltante: `cuenta_por_cobrar_al_custodio` o `perdida`; obligatorio si hay faltante. */
   destinoDelFaltante?: DestinoDelFaltante | null;
+  /** El tercero del custodio; obligatorio si el faltante se le cobra. */
+  custodioTerceroId?: string | null;
   /** `AAAA-MM-DD`: hoy si falta; nunca futura. */
   fecha?: string | null;
 }
@@ -49,6 +52,7 @@ interface LiquidacionRevisada {
   faltanteCentavos: number;
   motivoDeFaltante: string | null;
   destinoDelFaltante: DestinoDelFaltante | null;
+  custodioTerceroId: string | null;
 }
 
 /**
@@ -138,7 +142,8 @@ export class LiquidarRetiro {
       motivoDeFaltante: solicitud.motivoDeFaltante ?? null,
     });
     const destinoDelFaltante = exigirDestinoDelFaltante(faltanteCentavos, solicitud.destinoDelFaltante);
-    return { devueltoCentavos, faltanteCentavos, motivoDeFaltante, destinoDelFaltante };
+    const custodioTerceroId = exigirTerceroDelCustodio(destinoDelFaltante, solicitud.custodioTerceroId);
+    return { devueltoCentavos, faltanteCentavos, motivoDeFaltante, destinoDelFaltante, custodioTerceroId };
   }
 
   /** La nota de crédito con lo devuelto, a nombre del custodio y en la cuenta del retiro si no se elige otra. */
@@ -173,18 +178,37 @@ export class LiquidarRetiro {
     },
   ): Promise<void> {
     const { retiro, antes, fecha, liquidacion, deposito } = datos;
-    const { retiros, auditoria, eventos } = this.dependencias;
-    await retiros.liquidar(retiro.id, {
-      sobranteCentavos: liquidacion.devueltoCentavos,
-      faltanteCentavos: liquidacion.faltanteCentavos,
-      motivoDeFaltante: liquidacion.motivoDeFaltante,
-      destinoDelFaltante: liquidacion.destinoDelFaltante,
-      movimientoDeDepositoId: deposito?.movimientoId ?? null,
-    });
+    const { retiros, auditoria } = this.dependencias;
+    await retiros.liquidar(retiro.id, datosDeLaLiquidacion(liquidacion, deposito));
     const liquidado = (await retiros.buscar(retiro.id))!;
     await this.desglose.fijar(operador, liquidado);
-    const registro = { recurso: RECURSO_DE_RETIROS, registroId: retiro.id };
-    await auditoria.registrar({ ...registro, accion: 'pagar', anterior: antes, motivo: liquidacion.motivoDeFaltante });
-    await eventos.publicar([new RetiroLiquidado(datosDelEventoDeRetiro(operador, liquidado, fecha))]);
+    const motivo = liquidacion.motivoDeFaltante;
+    await auditoria.registrar({
+      recurso: RECURSO_DE_RETIROS,
+      registroId: retiro.id,
+      accion: 'pagar',
+      anterior: antes,
+      motivo,
+    });
+    await this.publicar(operador, { liquidado, fecha, custodioTerceroId: liquidacion.custodioTerceroId });
   }
+
+  private async publicar(
+    operador: Operador,
+    datos: { liquidado: RetiroDePlanilla; fecha: string; custodioTerceroId: string | null },
+  ): Promise<void> {
+    const { liquidado: retiro, fecha, custodioTerceroId } = datos;
+    const delEvento = await datosDelEventoDeRetiro(this.dependencias, { operador, retiro, fecha, custodioTerceroId });
+    await this.dependencias.eventos.publicar([new RetiroLiquidado(delEvento)]);
+  }
+}
+
+function datosDeLaLiquidacion(liquidacion: LiquidacionRevisada, deposito: MovimientoCreado | null) {
+  return {
+    sobranteCentavos: liquidacion.devueltoCentavos,
+    faltanteCentavos: liquidacion.faltanteCentavos,
+    motivoDeFaltante: liquidacion.motivoDeFaltante,
+    destinoDelFaltante: liquidacion.destinoDelFaltante,
+    movimientoDeDepositoId: deposito?.movimientoId ?? null,
+  };
 }

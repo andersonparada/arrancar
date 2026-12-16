@@ -3,6 +3,7 @@ import type { LineaDeEventoDePlanilla } from '../../core/contratos/planilla.cont
 import { EventoDominio } from '../../core/compartido/dominio/evento-dominio.js';
 import type { EventosDominio } from '../../core/eventos/bus-eventos.js';
 import type { DestinoDelCosto } from './datos-de-puesto.js';
+import type { CargoDeLinea } from './provisiones/cargo-a-provisiones.js';
 import { NATURALEZAS, type Naturaleza } from './naturalezas.js';
 
 type DatosDeAprobada = EventosDominio['planilla.planilla_aprobada'];
@@ -29,6 +30,10 @@ export class PlanillaAnulada extends EventoDominio<DatosDeAnulada> {
 /** Una línea de un recibo con el destino de su costo, tal como la lee la base para armar el evento. */
 export interface LineaParaElEvento {
   trabajadorId: string;
+  /** El tercero del trabajador (Terceros). */
+  terceroId: string;
+  relacionId: string;
+  cotizaIgss: boolean;
   conceptoId: string;
   tipo: LineaDeEventoDePlanilla['tipo'];
   naturaleza: Naturaleza;
@@ -38,30 +43,79 @@ export interface LineaParaElEvento {
   monto: number;
 }
 
-/** Las provisiones y lo que las cancela llevan al trabajador: el auxiliar de provisiones es por persona (C2). */
-const llevaTrabajador = ({ tipo, naturaleza }: LineaParaElEvento): boolean =>
+/** Cómo se arman las líneas: el detalle de las provisiones y lo que cada línea cargó contra la provisión (C2). */
+export interface OpcionesDeLasLineas {
+  detalleDeProvisiones: 'por_trabajador' | 'por_rol';
+  /** Por posición de la línea en `filas`: solo las que cancelan una provisión. */
+  cargos: ReadonlyMap<number, CargoDeLinea>;
+}
+
+/** El auxiliar de provisiones es por persona (C2): sus líneas, y las de lo que las cancela, llevan a la persona si se pide. */
+const esDeProvision = ({ tipo, naturaleza }: LineaParaElEvento): boolean =>
   tipo === 'provision' || 'cancelaProvision' in NATURALEZAS[naturaleza];
 
+/** Los anticipos descontados se cobran a la persona: su auxiliar es por trabajador (A4). */
+const esAnticipo = ({ naturaleza }: LineaParaElEvento): boolean => naturaleza === 'anticipo';
+
+const conPersona = (fila: LineaParaElEvento, { detalleDeProvisiones }: OpcionesDeLasLineas): boolean =>
+  esAnticipo(fila) || (esDeProvision(fila) && detalleDeProvisiones === 'por_trabajador');
+
 /**
- * Las líneas del evento: agregadas por concepto, destino y localidad del costo; las de provisión y las que cancelan una
- * provisión van por trabajador. Las líneas en cero no se informan.
+ * Las líneas del evento: agregadas por concepto, destino, localidad del costo y si la persona cotiza al IGSS; las de
+ * provisión, las que la cancelan y los anticipos van por persona si la configuración lo pide. Las líneas en cero no se
+ * informan.
  */
-export function lineasDelEvento(filas: readonly LineaParaElEvento[]): LineaDeEventoDePlanilla[] {
+export function lineasDelEvento(
+  filas: readonly LineaParaElEvento[],
+  opciones: OpcionesDeLasLineas,
+): LineaDeEventoDePlanilla[] {
   const agregadas = new Map<string, LineaDeEventoDePlanilla>();
-  for (const fila of filas.filter(({ monto }) => monto > 0)) {
-    const trabajadorId = llevaTrabajador(fila) ? fila.trabajadorId : null;
-    const llave = [fila.conceptoId, fila.destino, fila.localidadId, trabajadorId ?? ''].join('|');
-    const actual = agregadas.get(llave);
-    agregadas.set(llave, {
-      conceptoId: fila.conceptoId,
-      tipo: fila.tipo,
-      naturaleza: fila.naturaleza,
-      destino: fila.destino,
-      localidadId: fila.localidadId,
-      moduloDeRubro: null,
-      montoCentavos: (actual?.montoCentavos ?? 0) + fila.monto,
-      trabajadorId,
-    });
-  }
+  filas.forEach((fila, posicion) => {
+    if (fila.monto <= 0) return;
+    const conPersonaLaLinea = conPersona(fila, opciones);
+    const llave = llaveDeAgregacion(fila, conPersonaLaLinea);
+    agregadas.set(
+      llave,
+      sumarLinea(agregadas.get(llave), { fila, conPersona: conPersonaLaLinea, cargo: opciones.cargos.get(posicion) }),
+    );
+  });
   return [...agregadas.values()];
+}
+
+/** La llave de agregación: concepto, destino, localidad, si cotiza al IGSS y, si va por persona, la relación (A6, A10). */
+const llaveDeAgregacion = (fila: LineaParaElEvento, conPersonaLaLinea: boolean): string =>
+  [fila.conceptoId, fila.destino, fila.localidadId, fila.cotizaIgss, conPersonaLaLinea ? fila.relacionId : ''].join(
+    '|',
+  );
+
+function sumarLinea(
+  actual: LineaDeEventoDePlanilla | undefined,
+  nueva: { fila: LineaParaElEvento; conPersona: boolean; cargo: CargoDeLinea | undefined },
+): LineaDeEventoDePlanilla {
+  const { fila, conPersona: porPersona, cargo } = nueva;
+  const persona = porPersona
+    ? { trabajadorId: fila.trabajadorId, relacionId: fila.relacionId, terceroId: fila.terceroId }
+    : { trabajadorId: null, relacionId: null, terceroId: null };
+  return {
+    conceptoId: fila.conceptoId,
+    tipo: fila.tipo,
+    naturaleza: fila.naturaleza,
+    destino: fila.destino,
+    localidadId: fila.localidadId,
+    moduloDeRubro: null,
+    montoCentavos: (actual?.montoCentavos ?? 0) + fila.monto,
+    ...persona,
+    cotizaIgss: fila.cotizaIgss,
+    ...sumarCargos(actual, cargo),
+    beneficiarioTerceroId: null,
+  };
+}
+
+function sumarCargos(actual: LineaDeEventoDePlanilla | undefined, cargo: CargoDeLinea | undefined) {
+  const anterior = actual ?? { contraProvisionCentavos: 0, excesoCentavos: 0 };
+  const nuevo = cargo ?? { contraProvisionCentavos: 0, excesoCentavos: 0 };
+  return {
+    contraProvisionCentavos: anterior.contraProvisionCentavos + nuevo.contraProvisionCentavos,
+    excesoCentavos: anterior.excesoCentavos + nuevo.excesoCentavos,
+  };
 }

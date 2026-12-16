@@ -5,6 +5,7 @@ import { configuracionDeFiniquito } from './configuracion-de-finiquito.js';
 import { configuracionDeDeclaraciones } from './configuracion-de-declaraciones.js';
 import { configuracionDePagos } from './configuracion-de-pagos.js';
 import { configuracionDeImpresion } from './configuracion-de-impresion.js';
+import { configuracionDeContabilidad } from './configuracion-de-contabilidad.js';
 import { configuracionDeLaCarga } from './configuracion-de-la-carga.js';
 
 const NIVELES = ['empresa', 'instalacion'] as const;
@@ -137,4 +138,5 @@ export const configuracionDePlanilla: DefinicionConfiguracion[] = [
   ...configuracionDeDeclaraciones,
   ...configuracionDeImpresion,
   ...configuracionDeLaCarga,
+  ...configuracionDeContabilidad,
 ];

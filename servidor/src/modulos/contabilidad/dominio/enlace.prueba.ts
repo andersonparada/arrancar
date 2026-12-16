@@ -106,8 +106,6 @@ describe('catálogo de roles', () => {
         'cultivos_en_proceso',
         'plantaciones_en_formacion',
         'costos_agricolas_por_distribuir',
-        'sueldos_por_pagar',
-        'cuotas_de_seguridad_social_por_pagar',
         'provision_aguinaldo',
         'provision_bono_14',
         'provision_vacaciones',

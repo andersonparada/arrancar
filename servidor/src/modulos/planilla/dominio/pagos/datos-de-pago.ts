@@ -27,6 +27,8 @@ export interface ReciboPorPagar {
 export interface ReciboDelPago {
   reciboId: string;
   trabajadorId: string;
+  /** El tercero del trabajador (Terceros). */
+  terceroId: string;
   montoCentavos: number;
   vigente: boolean;
   entregadoEn: string | null;

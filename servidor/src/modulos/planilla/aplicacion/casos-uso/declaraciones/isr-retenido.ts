@@ -34,13 +34,18 @@ export interface SolicitudDePagoDeIsr {
 }
 
 /** Lo que el evento informa de un pago de ISR retenido. */
-export function datosDelEventoDeIsr(operador: Operador, pago: PagoDeIsrRetenido): DatosDelPagoDeIsrEnElEvento {
+export async function datosDelEventoDeIsr(
+  { bancos }: Pick<DependenciasDeDeclaraciones, 'bancos'>,
+  datos: { operador: Operador; pago: PagoDeIsrRetenido },
+): Promise<DatosDelPagoDeIsrEnElEvento> {
+  const { operador, pago } = datos;
   return {
     empresaId: operador.empresaId,
     pagoId: pago.id,
     mes: pago.mes,
     fecha: pago.fecha,
     movimientoId: pago.movimientoId,
+    cuentaBancariaId: await bancos.cuentaDelMovimiento(pago.movimientoId),
     montoCentavos: pago.montoCentavos,
   };
 }
@@ -131,7 +136,9 @@ export class PagarIsrRetenido {
     await pagosDeIsr.agregar({ id, mes: solicitud.mes, montoCentavos, fecha, movimientoId: nota.movimientoId });
     const guardado = (await pagosDeIsr.buscar(id))!;
     await auditoria.registrar({ recurso: RECURSO_DE_ISR, registroId: id, accion: 'pagar', anterior: guardado });
-    await eventos.publicar([new IsrRetenidoPagado(datosDelEventoDeIsr(operador, guardado))]);
+    await eventos.publicar([
+      new IsrRetenidoPagado(await datosDelEventoDeIsr(this.dependencias, { operador, pago: guardado })),
+    ]);
     return proyectarPagoDeIsr(guardado, {
       vista,
       avisos: [...datos.antes, ...avisosDeBancos(nota.avisos, nota.aprobadores)],

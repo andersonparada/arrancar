@@ -29,6 +29,14 @@ describe('configuración de Planilla', () => {
         'planilla.finiquito.divisor_anual',
         'planilla.finiquito.dias_para_pagar',
         'planilla.vacaciones.empresa_agricola_art_134',
+        'planilla.provisiones.indemnizacion_en_contratos_a_plazo',
+        'planilla.contabilidad.detalle_de_sueldos_por_pagar',
+        'planilla.contabilidad.registrar_provisiones',
+        'planilla.contabilidad.ventaja_economica',
+        'planilla.contabilidad.especie_con_iva',
+        'planilla.contabilidad.liberacion_en_produccion',
+        'planilla.contabilidad.sobrante_de_provision',
+        'planilla.contabilidad.separar_no_deducibles',
       ]),
     );
     for (const { clave, niveles } of configuracionDePlanilla) {
@@ -52,6 +60,10 @@ describe('configuración de Planilla', () => {
       'planilla.septimo.dias_de_la_semana',
       'planilla.bonificacion.jornada_parcial',
       'planilla.sin_dpi.dias_por_anio',
+      'planilla.provisiones.indemnizacion_en_contratos_a_plazo',
+      'planilla.contabilidad.detalle_de_sueldos_por_pagar',
+      'planilla.contabilidad.registrar_provisiones',
+      'planilla.contabilidad.sobrante_de_provision',
     ]) {
       expect(definicion(clave).auditada, clave).toBe(true);
     }

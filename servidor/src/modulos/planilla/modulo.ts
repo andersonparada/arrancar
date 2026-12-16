@@ -4,6 +4,7 @@ import { configuracionDePlanilla } from './configuracion.js';
 import { rutasDeCifrasDeLaLey } from './composicion/cifras.js';
 import { PERMISOS_DE_DECLARACIONES } from './permisos-de-declaraciones.js';
 import { rutasDeDeclaracionesComponidas } from './composicion/declaraciones.js';
+import { respuestasAContabilidadComponidas } from './composicion/contabilidad.js';
 import { rutasDeConceptos } from './composicion/conceptos.js';
 import { rutasDeDatosPatronalesDeLaEmpresa } from './composicion/datos-patronales.js';
 import { rutasDeAsuetosDeEmpresa } from './composicion/asuetos-de-empresa.js';
@@ -198,6 +199,7 @@ export const moduloPlanilla: DefinicionModulo = {
     rutasDeAccesosAGrupos(),
     ...rutasDeTrabajadores(),
     rutasDeSaldosIniciales(),
+    respuestasAContabilidadComponidas(),
     rutasDeLasPlanillas(),
     rutasDePagosComponidas(),
     rutasDeDeclaracionesComponidas(),

@@ -16,7 +16,7 @@ import {
   exigirPeriodoAbierto,
   type DependenciasDeCalculo,
 } from './dependencias-de-calculo.js';
-import { datosDelEvento } from './datos-del-evento.js';
+import { ArmadorDelEventoDeLaPlanilla } from './datos-del-evento.js';
 import { planillaParaModificar, RECURSO_DE_PLANILLAS } from './dependencias-de-planillas.js';
 
 export class AnularPlanilla {
@@ -61,12 +61,16 @@ export class AnularPlanilla {
     operador: Operador,
     datos: { planilla: Planilla; antes: PlanillaDto; fecha: string; motivo: string },
   ): Promise<void> {
-    const { auditoria, eventos, consultasDeRecibos } = this.dependencias;
+    const { auditoria, eventos } = this.dependencias;
     const { planilla, antes, fecha, motivo } = datos;
     const registroId = planilla.id.valor;
     await auditoria.registrar({ recurso: RECURSO_DE_PLANILLAS, registroId, accion: 'anular', anterior: antes, motivo });
-    const evento = await datosDelEvento(consultasDeRecibos, planilla.instantanea());
-    await eventos.publicar([new PlanillaAnulada({ ...evento, fechaDeAnulacion: fecha })]);
+    const evento = await new ArmadorDelEventoDeLaPlanilla(this.dependencias).anulada(
+      operador,
+      planilla.instantanea(),
+      fecha,
+    );
+    await eventos.publicar([new PlanillaAnulada(evento)]);
   }
 
   private async exigirPeriodo(operador: Operador, fecha: string): Promise<void> {

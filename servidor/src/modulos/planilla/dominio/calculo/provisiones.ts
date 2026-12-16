@@ -34,7 +34,7 @@ const proporcion = (base: number, parte: ReturnType<typeof fraccion>): number =>
  * base) e indemnización según la empresa. Son de todos, estén o no afiliados (D3).
  */
 export function calcularProvisiones(contexto: ContextoDeCalculo, bases: BasesDelRecibo): LineaCalculada[] {
-  const { configuracion, parametros } = contexto.entrada;
+  const { parametros } = contexto.entrada;
   const aguinaldo = proporcion(bases.ordinaria, DOCEAVA);
   const indemnizacion = provisionaIndemnizacion(contexto)
     ? porcentajeDe(bases.indemnizacion, parametros.provisionIndemnizacionFiscalPct)
