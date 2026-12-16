@@ -1,0 +1,109 @@
+/** Los reportes de la sección Reportes de Planilla (`docs/modulos/diseno-planilla.md` §13 y §34), tal como el servidor los ofrece. */
+
+export type GrupoDeReportes = 'personal' | 'dinero';
+
+export interface DefinicionDeReportePantalla {
+  clave: string;
+  titulo: string;
+  /** Una frase que dice para qué sirve, en la lista de reportes. */
+  descripcion: string;
+  grupo: GrupoDeReportes;
+  /** Todo el reporte es dinero o lleva salarios: sin ver montos el servidor no lo entrega. */
+  conMontos: boolean;
+  /** Un permiso más que exige exportarlo (entrega DPI, NIT y afiliación). */
+  permisoParaExportar?: string;
+}
+
+export const TITULOS_DE_GRUPO: Record<GrupoDeReportes, string> = {
+  personal: 'Personas y obligaciones',
+  dinero: 'Dinero',
+};
+
+export const CATALOGO_DE_REPORTES_DE_PLANILLA: readonly DefinicionDeReportePantalla[] = [
+  {
+    clave: 'libro-de-salarios',
+    titulo: 'Libro de salarios (equivalente)',
+    descripcion: 'Las columnas del libro del MINTRAB por trabajador y período.',
+    grupo: 'personal',
+    conMontos: true,
+    permisoParaExportar: 'planilla.trabajadores.ver',
+  },
+  {
+    clave: 'resumen-del-igss',
+    titulo: 'Resumen del IGSS del mes',
+    descripcion: 'La base y las cuotas de cada trabajador afiliado.',
+    grupo: 'personal',
+    conMontos: true,
+    permisoParaExportar: 'planilla.trabajadores.ver',
+  },
+  {
+    clave: 'datos-incompletos',
+    titulo: 'Trabajadores con datos incompletos',
+    descripcion: 'Quiénes no tienen DPI, NIT, sexo o fecha de nacimiento, y desde cuándo.',
+    grupo: 'personal',
+    conMontos: false,
+  },
+  {
+    clave: 'contingencia-laboral',
+    titulo: 'Contingencia laboral',
+    descripcion: 'Lo que la empresa debe revisar o corregir para estar en regla, a la fecha final.',
+    grupo: 'personal',
+    conMontos: false,
+  },
+  {
+    clave: 'finiquitos-del-periodo',
+    titulo: 'Finiquitos del período',
+    descripcion: 'Lo liquidado por trabajador, causa y prestación.',
+    grupo: 'personal',
+    conMontos: true,
+  },
+  {
+    clave: 'costo-de-la-mano-de-obra',
+    titulo: 'Costo de la mano de obra',
+    descripcion: 'Cuánto cuesta el trabajo por área, localidad y destino.',
+    grupo: 'dinero',
+    conMontos: true,
+  },
+  {
+    clave: 'saldos-de-provisiones',
+    titulo: 'Saldos de provisiones y de descuentos',
+    descripcion: 'Aguinaldo, Bono 14, vacaciones e indemnización acumulados por trabajador.',
+    grupo: 'dinero',
+    conMontos: true,
+  },
+  {
+    clave: 'sueldos-pagados-y-por-pagar',
+    titulo: 'Sueldos pagados y por pagar',
+    descripcion: 'Lo pagado por planilla y forma de pago, lo que falta y los retiros de efectivo abiertos.',
+    grupo: 'dinero',
+    conMontos: true,
+  },
+  {
+    clave: 'isr-retenido-por-mes',
+    titulo: 'ISR retenido por mes',
+    descripcion: 'Lo retenido, lo pagado a la SAT y la diferencia, para la declaración.',
+    grupo: 'dinero',
+    conMontos: true,
+  },
+  {
+    clave: 'sueldos-no-deducibles',
+    titulo: 'Sueldos no deducibles por falta de planilla del IGSS',
+    descripcion: 'Por mes, los sueldos de quienes no cotizan: ajuste de la conciliación del ISR.',
+    grupo: 'dinero',
+    conMontos: true,
+  },
+];
+
+/** El reporte de esa clave; `undefined` si la dirección trae una que no existe. */
+export const reporteDeLaClave = (clave: string): DefinicionDeReportePantalla | undefined =>
+  CATALOGO_DE_REPORTES_DE_PLANILLA.find((reporte) => reporte.clave === clave);
+
+type Puede = (permiso: string) => boolean;
+
+/** Los reportes que esta persona puede abrir: los de dinero piden ver montos. */
+export const reportesVisibles = (puede: Puede): DefinicionDeReportePantalla[] =>
+  CATALOGO_DE_REPORTES_DE_PLANILLA.filter((reporte) => !reporte.conMontos || puede('planilla.montos.ver'));
+
+/** Exportar pide su permiso y, en el libro de salarios y el resumen del IGSS, también ver trabajadores. */
+export const puedeExportarElReporte = (reporte: DefinicionDeReportePantalla, puede: Puede): boolean =>
+  puede('planilla.reportes.exportar') && (!reporte.permisoParaExportar || puede(reporte.permisoParaExportar));

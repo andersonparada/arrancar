@@ -94,6 +94,7 @@ async function altaSinDpi(): Promise<void> {
 async function liquidarLaPrimeraRelacion(): Promise<void> {
   await cuenta.propietario.post(`/api/planilla/trabajadores/${escenario.trabajadorId}/terminar`, {
     confirmoSinInamovilidad: true,
+    constaPorEscrito: true,
     fechaDeFin: FIN,
     causaDeFin: 'renuncia',
   });

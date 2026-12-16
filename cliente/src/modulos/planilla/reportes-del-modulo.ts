@@ -1,0 +1,34 @@
+import { ChartNoAxesColumn } from 'lucide-vue-next';
+import type { RouteRecordRaw } from 'vue-router';
+import type { EntradaMenu } from '@/modulos/core/tipos';
+import { VENTANAS_PLANILLA } from './textos';
+
+/**
+ * Los reportes de Planilla: una lista y una sola página que arma cualquiera de los diez según la dirección
+ * (`/planilla/reportes/:clave`). «Planilla del período» tiene su propia ruta, más específica, y gana a esta.
+ */
+export const RUTAS_DE_REPORTES: RouteRecordRaw[] = [
+  {
+    path: '/planilla/reportes',
+    name: 'planilla.reportes',
+    component: () => import('./paginas/ListaDeReportesDePlanilla.vue'),
+    meta: { permiso: 'planilla.reportes.ver', titulo: VENTANAS_PLANILLA.reportes.titulo },
+  },
+  {
+    path: '/planilla/reportes/:clave',
+    name: 'planilla.reportes.ver',
+    component: () => import('./paginas/VerReporteDePlanilla.vue'),
+    props: true,
+    meta: { permiso: 'planilla.reportes.ver', titulo: VENTANAS_PLANILLA.reportes.titulo },
+  },
+];
+
+export const ENTRADAS_DE_REPORTES: EntradaMenu[] = [
+  {
+    titulo: VENTANAS_PLANILLA.reportes.titulo,
+    ruta: '/planilla/reportes',
+    icono: ChartNoAxesColumn,
+    seccion: 'reportes',
+    permiso: 'planilla.reportes.ver',
+  },
+];

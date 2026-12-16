@@ -38,6 +38,7 @@ async function terminarA(propia: CuentaDePrueba, escenario: EscenarioDeTrabajado
   ]);
   const respuesta = await propia.propietario.post(`/api/planilla/trabajadores/${fila!.id}/terminar`, {
     confirmoSinInamovilidad: true,
+    constaPorEscrito: true,
     fechaDeFin: '2026-03-31',
     causaDeFin: 'renuncia',
   });
