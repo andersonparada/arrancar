@@ -52,6 +52,18 @@ const montosDe = (computo: ComputoDeFiniquito) => ({
   provisionado: deCentavos(computo.provisionado),
 });
 
+/** Un valor de la foto de parámetros como texto; `null` si no está. */
+const textoOpcional = (valor: unknown): string | null => (typeof valor === 'string' ? valor : null);
+
+/** Lo ya pagado por un concepto fijo de la condición y lo que vino del saldo inicial, leído de la foto de parámetros. */
+const origenesDeLoPagado = (parametros: Record<string, unknown>) => ({
+  yaPagadoPorCondicion: deCentavos(Number(parametros['pagadoPorCondicion'] ?? 0)),
+  saldoInicialAl: textoOpcional(parametros['saldoInicialAl']),
+  yaPagadoPorSaldoInicial: deCentavos(Number(parametros['pagadoPorSaldoInicial'] ?? 0)),
+  pendienteDelSaldoInicial: deCentavos(Number(parametros['pendienteDelSaldoInicial'] ?? 0)),
+  diasDelSaldoInicial: textoOpcional(parametros['diasDelSaldoInicial']),
+});
+
 /** Un cómputo leído de la base; el dinero ya viene con dos decimales. */
 export function computoDto(fila: typeof computosDeFiniquito.$inferSelect): ComputoDeFiniquitoDto {
   return {
@@ -73,7 +85,7 @@ export function computoDto(fila: typeof computosDeFiniquito.$inferSelect): Compu
     diasPendientesIniciales: fila.diasPendientesIniciales,
     calculado: fila.calculado,
     yaPagado: fila.yaPagado,
-    yaPagadoPorCondicion: deCentavos(Number(fila.parametros['pagadoPorCondicion'] ?? 0)),
+    ...origenesDeLoPagado(fila.parametros),
     monto: fila.monto,
     provisionado: fila.provisionado,
   };

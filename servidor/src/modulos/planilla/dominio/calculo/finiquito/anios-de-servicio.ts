@@ -3,7 +3,8 @@ import { CERO, fraccion, mayor, menor, por, restar, sumar, type Fraccion } from 
 import { numeroDeTexto } from '../dinero.js';
 import { sumarMeses } from './fechas.js';
 import { faltaHistorial } from './promedios.js';
-import type { EntradaDeFiniquito } from './tipos.js';
+import { saldoQueCubre } from './saldo-inicial.js';
+import type { EntradaDeFiniquito, SaldoInicialDeFiniquito } from './tipos.js';
 
 /** Cuántos años completos atrás se reclaman las vacaciones: la prescripción es de 5 años (CT art. 136). */
 const ANIOS_QUE_SE_RECLAMAN = 5;
@@ -39,13 +40,37 @@ export function aniosAnteriores(entrada: EntradaDeFiniquito, ultimoAniversario: 
 
 /** ¿Hay años completos anteriores que el sistema no puede calcular por falta de historial? */
 export const hayAniosSinHistorial = (entrada: EntradaDeFiniquito, anteriores: AniosAnteriores): boolean =>
-  faltaHistorial(entrada) && (anteriores.anios.length > 0 || anteriores.haySinReclamar);
+  faltaHistorial(entrada) &&
+  saldoQueCubre(entrada) === null &&
+  (anteriores.anios.length > 0 || anteriores.haySinReclamar);
 
 /** Los días de vacaciones gozados (o ya compensados) con recibo desde la fecha dada. */
 export function diasGozadosDesde(entrada: EntradaDeFiniquito, desde: string): Fraccion {
   return entrada.goces
     .filter(({ hasta }) => hasta >= desde && hasta <= entrada.fechaDeFin)
     .reduce((suma, { dias }) => sumar(suma, numeroDeTexto(dias)), CERO);
+}
+
+/**
+ * El reparto con saldo inicial: los días pendientes al corte más el derecho de los años que se completaron después de él,
+ * menos los goces posteriores al corte (los anteriores ya están descontados en el saldo).
+ */
+function repartoConSaldo(
+  entrada: EntradaDeFiniquito,
+  datos: { saldo: SaldoInicialDeFiniquito; anteriores: AniosAnteriores },
+): RepartoDeVacaciones {
+  const porAnio = numeroDeTexto(entrada.cifras.vacacionesDiasPorAnio);
+  const completadosDespues = datos.anteriores.anios.filter(({ hasta }) => hasta > datos.saldo.fechaDeCorte).length;
+  const derecho = sumar(
+    numeroDeTexto(datos.saldo.diasDeVacacionesPendientes),
+    por(porAnio, fraccion(completadosDespues)),
+  );
+  const gozados = diasGozadosDesde(entrada, sumarDias(datos.saldo.fechaDeCorte, 1));
+  const tope = por(porAnio, fraccion(ANIOS_QUE_SE_RECLAMAN));
+  return {
+    pendientes: menor(mayor(restar(derecho, gozados), CERO), tope),
+    gozadosDelAnioEnCurso: mayor(restar(gozados, derecho), CERO),
+  };
 }
 
 /** Cómo quedan los días de vacaciones tras cargar los goces contra el saldo más antiguo (primero en entrar, primero en salir). */
@@ -68,6 +93,8 @@ export function repartirGoces(
   datos: { anteriores: AniosAnteriores; inicioDelAnioEnCurso: string },
 ): RepartoDeVacaciones {
   const porAnio = numeroDeTexto(entrada.cifras.vacacionesDiasPorAnio);
+  const saldo = saldoQueCubre(entrada);
+  if (saldo !== null) return repartoConSaldo(entrada, { saldo, anteriores: datos.anteriores });
   if (faltaHistorial(entrada)) {
     const hayAnioAnterior = datos.anteriores.totalDeAnios > 0;
     const derechoDelAnterior = hayAnioAnterior ? porAnio : CERO;

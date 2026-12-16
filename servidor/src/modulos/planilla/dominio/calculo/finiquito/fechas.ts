@@ -42,21 +42,27 @@ export function diasDelRango(rango: Periodo): number {
   return rango.hasta < rango.desde ? 0 : diasDelPeriodo(rango);
 }
 
+/** El primer día del mes aniversario que termina en `fin`: un mes antes más un día; si `fin` cierra su mes, el día 1. */
+function inicioDelMesQueTerminaEn(fin: string): string {
+  const [anio, mes, dia] = partes(fin);
+  return dia === ultimoDia(anio, mes) ? aTexto(anio, mes, 1) : sumarDias(sumarMeses(fin, -1), 1);
+}
+
 /**
- * Cuántos meses tiene el rango: cada mes calendario completo cuenta uno y el incompleto, sus días ÷ 30 (mes comercial, con
- * tope de uno). Así el 1 de mayo al 31 de julio son 3 exactos y una quincena es medio mes en un mes de 31 días.
+ * Cuántos meses tiene el rango, contados hacia atrás desde su fecha de fin por meses aniversario (CT art. 134; de fecha a
+ * fecha, LOJ art. 45): con fin el 15 de marzo, el mes es del 16 de febrero al 15 de marzo. Cada mes completo cuenta uno y
+ * el que queda incompleto en el borde de la antigüedad, sus días ÷ 30 con tope de uno (§26.7).
  */
 export function mesesDelRango(rango: Periodo): Fraccion {
   let meses = CERO;
-  for (let mes = rango.desde.slice(0, 7) + '-01'; mes <= rango.hasta; mes = sumarMeses(mes, 1)) {
-    const mesCompleto = { desde: mes, hasta: sumarDias(sumarMeses(mes, 1), -1) };
-    const del = interseccion(rango, mesCompleto);
-    if (del === null) continue;
-    const completo = del.desde === mesCompleto.desde && del.hasta === mesCompleto.hasta;
-    meses = sumar(
-      meses,
-      completo ? fraccion(1) : fraccion(Math.min(diasDelRango(del), DIAS_DEL_MES_COMERCIAL), DIAS_DEL_MES_COMERCIAL),
-    );
+  for (let fin = rango.hasta; fin >= rango.desde;) {
+    const inicio = inicioDelMesQueTerminaEn(fin);
+    if (inicio < rango.desde) {
+      const dias = Math.min(diasDelRango({ desde: rango.desde, hasta: fin }), DIAS_DEL_MES_COMERCIAL);
+      return sumar(meses, fraccion(dias, DIAS_DEL_MES_COMERCIAL));
+    }
+    meses = sumar(meses, fraccion(1));
+    fin = sumarDias(inicio, -1);
   }
   return meses;
 }

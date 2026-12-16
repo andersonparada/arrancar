@@ -35,7 +35,11 @@ async function darDeAlta(fechaDeInicio: string, fechaDeFin?: string) {
   expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(201);
   const { id, codigo } = respuesta.cuerpo.trabajador;
   if (fechaDeFin) {
-    const fin = await cuenta.propietario.post(`${TRABAJADORES}/${id}/terminar`, { fechaDeFin, causaDeFin: 'renuncia' });
+    const fin = await cuenta.propietario.post(`${TRABAJADORES}/${id}/terminar`, {
+      fechaDeFin,
+      causaDeFin: 'renuncia',
+      confirmoSinInamovilidad: true,
+    });
     expect(fin.estado, JSON.stringify(fin.cuerpo)).toBe(200);
   }
   return { id: id as string, codigo: codigo as string };

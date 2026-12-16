@@ -25,8 +25,12 @@ const NOTA_DEL_AVISO: Record<string, string> = {
     'El aguinaldo o el Bono 14 de un período anterior, sin historial en el sistema, se liquida fuera de este documento.',
   prestacion_por_condicion_por_revisar:
     'La condición de la persona paga Aguinaldo o Bono 14 como concepto fijo: revise que no se pague dos veces.',
-  sin_historial_completo: 'La relación empezó antes de que existiera historial en el sistema: revise lo liquidado.',
+  sin_historial_completo:
+    'ATENCIÓN: la relación empezó antes de que existiera historial en el sistema y no hay saldo inicial declarado: lo liquidado puede estar incompleto y debe revisarse antes de firmar.',
 };
+
+/** Avisos que la constancia pone al principio, antes del detalle de las prestaciones (§26.7). */
+const AVISOS_DESTACADOS: ReadonlySet<string> = new Set(['sin_historial_completo']);
 
 const quetzales = (monto: string | null): string => `Q ${montoParaElPdf(aCentavos(monto ?? '0'))}`;
 
@@ -58,6 +62,21 @@ const pagadoPorCondicion = (computo: ComputoDeFiniquitoDto): string =>
     ? ` (de ello ${quetzales(computo.yaPagadoPorCondicion)} pagado por condición)`
     : '';
 
+/** `2026-12-31` como `31-12-2026`. */
+const ddmmaaaa = (fecha: string): string => fecha.split('-').reverse().join('-');
+
+/** Lo que viene del saldo inicial que la empresa declaró: la constancia lo dice aparte (§26.7). */
+function delSaldoInicial(computo: ComputoDeFiniquitoDto): string {
+  if (computo.saldoInicialAl === null) return '';
+  const partes = [
+    aCentavos(computo.yaPagadoPorSaldoInicial) > 0 ? `ya pagado ${quetzales(computo.yaPagadoPorSaldoInicial)}` : null,
+    aCentavos(computo.pendienteDelSaldoInicial) > 0 ? `pendiente ${quetzales(computo.pendienteDelSaldoInicial)}` : null,
+    computo.diasDelSaldoInicial === null ? null : `${computo.diasDelSaldoInicial} días de vacaciones pendientes`,
+  ].filter((parte) => parte !== null);
+  const detalle = partes.length === 0 ? '' : `: ${partes.join(', ')}`;
+  return ` Según saldo inicial declarado al ${ddmmaaaa(computo.saldoInicialAl)}${detalle}.`;
+}
+
 /** Una línea de texto por prestación: período, días, salario o promedio usado, divisor, lo ya pagado y lo que se paga. */
 function notaDelComputo(computo: ComputoDeFiniquitoDto, lineas: readonly LineaDeReciboDto[]): string {
   const nombre = NOMBRE_DE_LA_PRESTACION[computo.prestacion];
@@ -69,7 +88,7 @@ function notaDelComputo(computo: ComputoDeFiniquitoDto, lineas: readonly LineaDe
       ? `, derecho ${computo.diasDeDerecho ?? '0.00'} días, gozados ${computo.diasGozados ?? '0.00'}, pendientes de años anteriores ${computo.diasPendientesIniciales ?? '0.00'}`
       : '';
   const cierre = `calculado ${quetzales(computo.calculado)}, ya pagado ${quetzales(computo.yaPagado)}${pagadoPorCondicion(computo)}, a pagar ${loAPagar(computo, lineaDelComputo(computo, lineas))}`;
-  return `${base}${vacaciones}, ${salario}, divisor ${computo.divisorAnual}; ${cierre}.`;
+  return `${base}${vacaciones}, ${salario}, divisor ${computo.divisorAnual}; ${cierre}.${delSaldoInicial(computo)}`;
 }
 
 /** La ordinaria aprobada que cubre la fecha de fin de la persona: la que pagó sus salarios hasta ese día; `null` si no hay. */
@@ -88,15 +107,19 @@ export function armarConstancia(
   datos: { computos: readonly ComputoDeFiniquitoDto[]; fechaDeFin: string; ordinaria: OrdinariaDeLaConstancia | null },
 ): Boleta {
   const boleta = armarBoleta(recibo, { mostrarAportesPatronales: false });
-  const delAviso = recibo.avisos.flatMap(({ codigo }) => NOTA_DEL_AVISO[codigo] ?? []);
+  const nota = (destacados: boolean) =>
+    recibo.avisos.flatMap(({ codigo }) =>
+      AVISOS_DESTACADOS.has(codigo) === destacados ? (NOTA_DEL_AVISO[codigo] ?? []) : [],
+    );
   const numero = datos.ordinaria === null ? '' : ` ${datos.ordinaria.numero}/${datos.ordinaria.anio}`;
   const salarios = `Los salarios, séptimos y asuetos hasta el ${datos.fechaDeFin} se pagan en la planilla ordinaria${numero} de su período.`;
   return {
     ...boleta,
     notas: [
+      ...nota(true),
       ...datos.computos.map((computo) => notaDelComputo(computo, recibo.lineas)),
       salarios,
-      ...delAviso,
+      ...nota(false),
       LINEA_DE_EMBARGO_EN_LA_TERMINACION,
       ...boleta.notas,
     ],

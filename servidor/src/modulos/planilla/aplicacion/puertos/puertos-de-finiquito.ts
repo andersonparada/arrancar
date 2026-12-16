@@ -5,6 +5,7 @@ import type {
   PagoDePrestacion,
   PrestacionDeFiniquito,
   ReciboHistorico,
+  SaldoInicialDeFiniquito,
 } from '../../dominio/calculo/finiquito/tipos.js';
 import type { NovedadDeCalculo } from '../../dominio/calculo/entrada.js';
 import type {
@@ -94,6 +95,8 @@ export interface HistorialDeLaPersona {
   goces: GoceDeVacaciones[];
   /** Σ de las provisiones menos Σ de lo pagado, por prestación, centavos (nunca negativo). */
   provisionado: Record<PrestacionDeFiniquito, number>;
+  /** Lo que la empresa declaró de la relación anterior al sistema (`planilla.saldos_iniciales`), sin limitar por alcance. */
+  saldoInicial?: SaldoInicialDeFiniquito;
 }
 
 /** Lo que impide liquidar a una persona hoy (§23.4.2). */

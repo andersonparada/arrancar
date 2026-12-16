@@ -78,6 +78,7 @@ describe('ninguna función security definer de Planilla está abierta a public',
     'planilla.tercero_con_trabajador_activo(uuid)',
     'planilla.grupo_con_condiciones_de_otra_localidad(uuid, uuid)',
     'planilla.cadena_para_finiquito(uuid[])',
+    'planilla.saldos_para_finiquito(uuid[])',
     'planilla.recibos_por_pagar_de_la_planilla(uuid)',
     'planilla.trabajadores_con_cuenta_repetida(uuid[])',
     'planilla.recibos_de_los_pagos(uuid[])',
@@ -180,6 +181,19 @@ describe('planilla.grupo_con_condiciones_de_otra_localidad', () => {
     expect(await otraLocalidad(propia, escenario.grupoDePagoId, escenario.localidadId)).toBe(false);
     expect(await otraLocalidad(propia, escenario.grupoDePagoId, otra)).toBe(true);
     expect(await otraLocalidad(ajena, escenario.grupoDePagoId, otra)).toBe(false);
+  });
+});
+
+describe('planilla.saldos_para_finiquito', () => {
+  const saldos = (cuenta: CuentaDePrueba) =>
+    comoAplicacion<{ saldos: string }>(sesion(cuenta), {
+      sql: 'select count(*)::text as saldos from planilla.saldos_para_finiquito(array[$1::uuid])',
+      parametros: [trabajadorId],
+    });
+
+  it('no trae nada de otra empresa ni de una persona sin saldo inicial', async () => {
+    expect(await saldos(propia)).toEqual([{ saldos: '0' }]);
+    expect(await saldos(ajena)).toEqual([{ saldos: '0' }]);
   });
 });
 

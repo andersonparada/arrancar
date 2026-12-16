@@ -4,21 +4,47 @@ import { numeroDeTexto } from '../dinero.js';
 import { aniosAnteriores, repartirGoces } from './anios-de-servicio.js';
 import { diasDelRango, mesesDelRango, sumarMeses, ultimoAniversario } from './fechas.js';
 import { sumaEnLaVentana } from './promedios.js';
+import { saldoQueCubre, sumaDelSaldoEnLaVentana } from './saldo-inicial.js';
 import type { ComputoDeFiniquito, EntradaDeFiniquito } from './tipos.js';
 
 /** En la liquidación el mes siempre vale 30 días, sin importar `dias_por_mes` (práctica del MINTRAB; §26.6). */
 const DIAS_DEL_MES_EN_LA_LIQUIDACION = 30;
 
+/** El primer día de la ventana del art. 134 sin recortarla por la antigüedad: los meses (3 o 12) anteriores a la fecha de fin. */
+const inicioNominalDeLaVentana = (entrada: EntradaDeFiniquito): string =>
+  sumarDias(sumarMeses(entrada.fechaDeFin, -entrada.configuracion.mesesDelPromedioDeVacaciones), 1);
+
 /**
- * El promedio diario de una base en la ventana: (Σ prorrateada ÷ meses de la ventana, con los incompletos prorrateados)
- * ÷ 30. Con sueldo constante da exactamente sueldo ÷ 30.
+ * Los meses de la ventana: exactamente 3 o 12 si la antigüedad no la recorta; si la recorta, los meses aniversario
+ * completos y el mes de ingreso a días ÷ 30 (§26.7). La suma sigue prorrateada por días calendario en las orillas.
+ */
+function mesesDeLaVentana(entrada: EntradaDeFiniquito, ventana: { desde: string; hasta: string }): Fraccion {
+  return ventana.desde === inicioNominalDeLaVentana(entrada)
+    ? fraccion(entrada.configuracion.mesesDelPromedioDeVacaciones)
+    : mesesDelRango(ventana);
+}
+
+/** Σ de una base en la ventana; con vacaciones, más la parte anterior al corte de los saldos iniciales (promedio declarado). */
+function sumaDeLaVentana(
+  entrada: EntradaDeFiniquito,
+  datos: { ventana: { desde: string; hasta: string }; base: 'baseVacaciones' | 'extraordinario' },
+): Fraccion {
+  const recibos = sumaEnLaVentana(entrada.historial, datos);
+  if (datos.base !== 'baseVacaciones') return recibos;
+  const meses = mesesDeLaVentana(entrada, datos.ventana);
+  return sumar(recibos, sumaDelSaldoEnLaVentana(entrada, { ventana: datos.ventana, meses }));
+}
+
+/**
+ * El promedio diario de una base en la ventana: (Σ prorrateada ÷ meses de la ventana) ÷ 30. Con sueldo constante da
+ * exactamente sueldo ÷ 30.
  */
 function promedioDiario(
   entrada: EntradaDeFiniquito,
   datos: { ventana: { desde: string; hasta: string }; base: 'baseVacaciones' | 'extraordinario' },
 ): Fraccion {
-  const suma = sumaEnLaVentana(entrada.historial, datos);
-  return entre(entre(suma, mesesDelRango(datos.ventana)), fraccion(DIAS_DEL_MES_EN_LA_LIQUIDACION));
+  const suma = sumaDeLaVentana(entrada, datos);
+  return entre(entre(suma, mesesDeLaVentana(entrada, datos.ventana)), fraccion(DIAS_DEL_MES_EN_LA_LIQUIDACION));
 }
 
 /**
@@ -26,7 +52,7 @@ function promedioDiario(
  * (§23.7.3 fila 7).
  */
 export function ventanaDeVacaciones(entrada: EntradaDeFiniquito): { desde: string; hasta: string } {
-  const bruta = sumarDias(sumarMeses(entrada.fechaDeFin, -entrada.configuracion.mesesDelPromedioDeVacaciones), 1);
+  const bruta = inicioNominalDeLaVentana(entrada);
   return { desde: bruta > entrada.antiguedadDesde ? bruta : entrada.antiguedadDesde, hasta: entrada.fechaDeFin };
 }
 
@@ -65,7 +91,6 @@ interface VacacionesCalculadas {
   diario: ReturnType<typeof salarioDiario>;
   calculado: number;
   provisionado: number;
-  bajoElMinimo: boolean;
 }
 
 function computoArmado(entrada: EntradaDeFiniquito, v: VacacionesCalculadas): ComputoDeFiniquito {
@@ -78,7 +103,7 @@ function computoArmado(entrada: EntradaDeFiniquito, v: VacacionesCalculadas): Co
     ventanaDesde: v.ventana.desde,
     ventanaHasta: v.ventana.hasta,
     metodo: v.diario.metodo,
-    baseDeLaVentana: aEntero(sumaEnLaVentana(entrada.historial, { ventana: v.ventana, base: 'baseVacaciones' })),
+    baseDeLaVentana: aEntero(sumaDeLaVentana(entrada, { ventana: v.ventana, base: 'baseVacaciones' })),
     salarioUsado: aEntero(v.diario.elegido),
     salarioAlternativo: v.diario.alternativo === null ? null : aEntero(v.diario.alternativo),
     divisorAnual: entrada.configuracion.divisorAnual,
@@ -94,24 +119,29 @@ function computoArmado(entrada: EntradaDeFiniquito, v: VacacionesCalculadas): Co
 }
 
 /** Lo que queda en la foto del cómputo; los días pagados sirven para abonar un finiquito posterior de la cadena (§23.7.3 fila 8). */
-const parametrosDe = (entrada: EntradaDeFiniquito, v: VacacionesCalculadas) => ({
-  diasPorAnio: entrada.cifras.vacacionesDiasPorAnio,
-  mesesDelPromedio: entrada.configuracion.mesesDelPromedioDeVacaciones,
-  bajoElMinimo: v.bajoElMinimo,
-  diasPagados: aTexto(diasPagables(v, v.bajoElMinimo)),
-});
+const parametrosDe = (entrada: EntradaDeFiniquito, v: VacacionesCalculadas): ComputoDeFiniquito['parametros'] => {
+  const saldo = saldoQueCubre(entrada);
+  const delSaldo: ComputoDeFiniquito['parametros'] =
+    saldo === null ? {} : { saldoInicialAl: saldo.fechaDeCorte, diasDelSaldoInicial: saldo.diasDeVacacionesPendientes };
+  return {
+    diasPorAnio: entrada.cifras.vacacionesDiasPorAnio,
+    mesesDelPromedio: entrada.configuracion.mesesDelPromedioDeVacaciones,
+    diasPagados: aTexto(diasPagables(v)),
+    ...delSaldo,
+  };
+};
 
-/** Los días que se pagan: los del año en curso menos los gozados que no cupieron antes (cero bajo el mínimo) más los de años anteriores. */
-function diasPagables(dias: { derecho: Fraccion; gozados: Fraccion; pendientes: Fraccion }, bajoElMinimo: boolean) {
-  const delAnio = bajoElMinimo ? CERO : mayor(restar(dias.derecho, dias.gozados), CERO);
+/** Los días que se pagan: los del año en curso menos los gozados que no cupieron antes, más los de años anteriores. */
+function diasPagables(dias: { derecho: Fraccion; gozados: Fraccion; pendientes: Fraccion }) {
+  const delAnio = mayor(restar(dias.derecho, dias.gozados), CERO);
   return sumar(delAnio, dias.pendientes);
 }
 
 /**
  * El cómputo de las vacaciones proporcionales (CT art. 133, párrafo 2): `15 días × días del año de servicio ÷ divisor`,
  * menos los ya gozados, más lo que quedó sin gozar de los años completos anteriores (CT arts. 130, 133 y 136), por el
- * salario diario; sin redondear nada hasta el monto final. Con la regla de los 150 días
- * (solo de instalación) y menos días trabajados, no hay vacaciones.
+ * salario diario; sin redondear nada hasta el monto final. Al terminar la relación se paga lo proporcional sin importar
+ * los días trabajados (art. 133; el art. 131 rige el goce).
  */
 export function computoDeVacaciones(entrada: EntradaDeFiniquito, provisionado: number): ComputoDeFiniquito {
   const desde = ultimoAniversario(entrada.antiguedadDesde, entrada.fechaDeFin);
@@ -125,17 +155,10 @@ export function computoDeVacaciones(entrada: EntradaDeFiniquito, provisionado: n
     anteriores,
     inicioDelAnioEnCurso: desde,
   });
-  const bajoElMinimo =
-    entrada.configuracion.vacacionesConMinimoDeDias && dias < Number(entrada.cifras.vacacionesDiasMinimos);
-  const pagables = diasPagables({ derecho, gozados, pendientes }, bajoElMinimo);
+  const pagables = diasPagables({ derecho, gozados, pendientes });
   const ventana = ventanaDeVacaciones(entrada);
   const diario = salarioDiario(entrada, ventana);
   const calculado = aEntero(por(diario.elegido, pagables));
-  const datos = { desde, dias, derecho, gozados, pendientes, ventana, diario, calculado, provisionado, bajoElMinimo };
+  const datos = { desde, dias, derecho, gozados, pendientes, ventana, diario, calculado, provisionado };
   return computoArmado(entrada, datos);
-}
-
-/** ¿Las vacaciones quedaron en cero por la regla de los 150 días? Para el aviso del recibo. */
-export function vacacionesBajoElMinimo(computo: ComputoDeFiniquito): boolean {
-  return computo.parametros['bajoElMinimo'] === true;
 }

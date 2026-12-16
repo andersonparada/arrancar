@@ -10,14 +10,12 @@ const CONTEXTO: ContextoDeLiquidacion = {
     baseDeAguinaldoYBono14: 'max_vigente_o_promedio',
     periodoAnterior: 'ventana_o_historial',
     divisorAnual: 365,
-    vacacionesConMinimoDeDias: false,
     empresaAgricola: 'no',
   },
   cifras: {
     aguinaldoPct: '100.0000',
     bono14Pct: '100.0000',
     vacacionesDiasPorAnio: '15.0000',
-    vacacionesDiasMinimos: '150.0000',
     periodosAnterioresMaximos: '2.0000',
     mesesDelPromedioAgricola: 3,
     mesesDelPromedioGeneral: 12,
@@ -134,8 +132,11 @@ describe('liquidar una relación', () => {
         propios: { historial: { ...HISTORIAL, pagos: [pago] }, novedades: [] },
       });
     };
-    const delPeriodo = (liquidada: ReturnType<typeof liquidarLaRelacion>) =>
-      liquidada.computos?.find(({ periodoDePrestacion }) => periodoDePrestacion === '2025-12-01')!;
+    const delPeriodo = (liquidada: ReturnType<typeof liquidarLaRelacion>) => {
+      const computo = liquidada.computos?.find(({ periodoDePrestacion }) => periodoDePrestacion === '2025-12-01');
+      if (computo === undefined) throw new Error('El finiquito debía traer el cómputo del período de 2025-12-01');
+      return computo;
+    };
 
     it('una condición anterior de la misma relación: no se paga dos veces y sale el aviso', () => {
       const liquidada = conPagoPorCondicion('2025-06-30');

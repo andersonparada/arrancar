@@ -16,7 +16,6 @@ export class PoliticasDeFiniquitoEnConfiguracion implements PoliticasDeFiniquito
       ),
       periodoAnterior: await leer<PoliticaDeFiniquito['periodoAnterior']>('finiquito.periodo_anterior'),
       divisorAnual: await leer<360 | 365>('finiquito.divisor_anual'),
-      vacacionesConMinimoDeDias: await leer<boolean>('finiquito.vacaciones_con_minimo_de_dias'),
       empresaAgricola: await leer<PoliticaDeFiniquito['empresaAgricola']>('vacaciones.empresa_agricola_art_134'),
     };
   }

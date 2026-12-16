@@ -60,16 +60,6 @@ export const configuracionDeFiniquito: DefinicionConfiguracion[] = [
     auditada: true,
   }),
   definirConfiguracion({
-    clave: 'planilla.finiquito.vacaciones_con_minimo_de_dias',
-    descripcion:
-      'Solo de la instalación: con verdadero, quien no trabajó los días mínimos del año de servicio (CT art. 131) no recibe vacaciones proporcionales. Por omisión siempre son proporcionales (CT art. 133).',
-    esquema: z.boolean(),
-    predeterminado: false,
-    niveles: ['instalacion'],
-    publica: false,
-    auditada: true,
-  }),
-  definirConfiguracion({
     clave: 'planilla.finiquito.dias_para_pagar',
     descripcion:
       'Días después de la fecha de fin que la empresa se da para pagar el finiquito; pasados, la ficha avisa que está sin pagar.',

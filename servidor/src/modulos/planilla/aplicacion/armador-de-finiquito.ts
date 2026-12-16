@@ -39,7 +39,6 @@ function configuracionDe(
     baseDeAguinaldoYBono14: politica.baseDeAguinaldoYBono14,
     periodoAnterior: politica.periodoAnterior,
     divisorAnual: politica.divisorAnual,
-    vacacionesConMinimoDeDias: politica.vacacionesConMinimoDeDias,
     mesesDelPromedioDeVacaciones,
   };
 }
@@ -47,7 +46,9 @@ function configuracionDe(
 /** El historial recortado a la cadena de antigüedad: lo anterior a ella no cuenta (§23.7.4). */
 function historialDeLaCadena(historial: HistorialDeLaPersona, antiguedadDesde: string) {
   const dentro = ({ hasta }: { hasta: string }) => hasta >= antiguedadDesde;
+  const saldo = historial.saldoInicial;
   return {
+    ...(saldo !== undefined && saldo.fechaDeCorte >= antiguedadDesde ? { saldoInicial: saldo } : {}),
     historial: historial.recibos.filter(dentro),
     pagos: historial.pagos.filter(dentro),
     goces: historial.goces.filter(dentro),

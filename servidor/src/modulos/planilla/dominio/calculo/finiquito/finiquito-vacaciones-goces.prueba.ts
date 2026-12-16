@@ -25,14 +25,12 @@ const entrada = (goces: EntradaDeFiniquito['goces']): EntradaDeFiniquito => ({
     baseDeAguinaldoYBono14: 'max_vigente_o_promedio',
     periodoAnterior: 'ventana_o_historial',
     divisorAnual: 365,
-    vacacionesConMinimoDeDias: false,
     mesesDelPromedioDeVacaciones: 12,
   },
   cifras: {
     aguinaldoPct: '100.0000',
     bono14Pct: '100.0000',
     vacacionesDiasPorAnio: '15.0000',
-    vacacionesDiasMinimos: '150.0000',
     periodosAnterioresMaximos: '2.0000',
   },
 });

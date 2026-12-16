@@ -119,6 +119,10 @@ describe('constancia de liquidación', () => {
     calculado: '1330.00',
     yaPagado: '10.00',
     yaPagadoPorCondicion: '0.00',
+    saldoInicialAl: null,
+    yaPagadoPorSaldoInicial: '0.00',
+    pendienteDelSaldoInicial: '0.00',
+    diasDelSaldoInicial: null,
     monto: '1320.00',
   } as unknown as ComputoDeFiniquitoDto;
 

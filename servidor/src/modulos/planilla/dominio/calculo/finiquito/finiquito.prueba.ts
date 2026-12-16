@@ -7,7 +7,6 @@ const CONFIGURACION = {
   baseDeAguinaldoYBono14: 'max_vigente_o_promedio',
   periodoAnterior: 'ventana_o_historial',
   divisorAnual: 365,
-  vacacionesConMinimoDeDias: false,
   mesesDelPromedioDeVacaciones: 12,
 } as const;
 
@@ -15,7 +14,6 @@ const CIFRAS = {
   aguinaldoPct: '100.0000',
   bono14Pct: '100.0000',
   vacacionesDiasPorAnio: '15.0000',
-  vacacionesDiasMinimos: '150.0000',
   periodosAnterioresMaximos: '2.0000',
 };
 
@@ -92,7 +90,7 @@ describe('finiquito: caso 1, jornalero de temporada', () => {
     const entrada = entradaDelJornalero();
     expect(montoDe(entrada, 'aguinaldo', '2025-12-01')).toBe(133_000);
     expect(montoDe(entrada, 'bono_14', '2025-07-01')).toBe(133_000);
-    expect(montoDe(entrada, 'vacaciones')).toBe(66_310);
+    expect(montoDe(entrada, 'vacaciones')).toBe(67_047);
   });
 
   it('no incluye períodos anteriores a la antigüedad ni avisa de historial faltante', () => {
@@ -105,16 +103,14 @@ describe('finiquito: caso 1, jornalero de temporada', () => {
     const entrada = entradaDelJornalero({
       configuracion: { ...CONFIGURACION, mesesDelPromedioDeVacaciones: 3, divisorAnual: 360 },
     });
-    expect(montoDe(entrada, 'vacaciones')).toBe(67_231);
+    expect(montoDe(entrada, 'vacaciones')).toBe(67_978);
   });
 
-  it('con la regla de los 150 días (instalación) no hay vacaciones y avisa', () => {
-    const entrada = entradaDelJornalero({
-      configuracion: { ...CONFIGURACION, mesesDelPromedioDeVacaciones: 3, vacacionesConMinimoDeDias: true },
-    });
+  it('al terminar la relación se pagan las vacaciones proporcionales aunque falten 150 días trabajados (CT art. 133)', () => {
+    const entrada = entradaDelJornalero({ configuracion: { ...CONFIGURACION, mesesDelPromedioDeVacaciones: 3 } });
     const { computos, avisos } = calcularFiniquito(entrada);
-    expect(computos.find(({ prestacion }) => prestacion === 'vacaciones')?.monto).toBe(0);
-    expect(avisos.map(({ codigo }) => codigo)).toContain('vacaciones_bajo_minimo_de_dias');
+    expect(computos.find(({ prestacion }) => prestacion === 'vacaciones')?.monto).toBeGreaterThan(0);
+    expect(avisos.map(({ codigo }) => codigo)).not.toContain('vacaciones_bajo_minimo_de_dias');
   });
 
   it('solo calcula las prestaciones que la empresa incluye', () => {

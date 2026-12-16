@@ -6,6 +6,7 @@ import {
   ventanaDePagoDelAnterior,
 } from './fechas.js';
 import { historialCubreDesde } from './promedios.js';
+import { saldoCubreElPeriodo } from './saldo-inicial.js';
 import type { EntradaDeFiniquito } from './tipos.js';
 
 type Prestacion = 'aguinaldo' | 'bono_14';
@@ -18,8 +19,12 @@ export interface PeriodosDeLaPrestacion {
   omitidos: string[];
 }
 
-/** El período anterior se calcula si la opción lo manda, o si hay prueba: la fecha cae en su ventana o hay historial. */
+/**
+ * El período anterior se calcula si la opción lo manda, o si hay prueba: la fecha cae en su ventana, hay historial o el
+ * saldo inicial de la relación lo declara (§26.7).
+ */
 function calculaElAnterior(entrada: EntradaDeFiniquito, prestacion: Prestacion, enCurso: string): boolean {
+  if (saldoCubreElPeriodo(entrada, { prestacion, inicio: sumarMeses(enCurso, -MESES_DEL_PERIODO) })) return true;
   const ventana = ventanaDePagoDelAnterior(prestacion, enCurso);
   const enVentana = entrada.fechaDeFin >= ventana.desde && entrada.fechaDeFin <= ventana.hasta;
   switch (entrada.configuracion.periodoAnterior) {
@@ -51,7 +56,8 @@ export function periodosDeLaPrestacion(prestacion: Prestacion, entrada: EntradaD
     const calcula: boolean =
       atras === 1
         ? calculaElAnterior(entrada, prestacion, enCurso)
-        : anteriorCalculado && historialCubreDesde(entrada, inicio);
+        : anteriorCalculado &&
+          (historialCubreDesde(entrada, inicio) || saldoCubreElPeriodo(entrada, { prestacion, inicio }));
     anteriorCalculado = calcula;
     if (calcula) {
       resultado.inicios.unshift(inicio);

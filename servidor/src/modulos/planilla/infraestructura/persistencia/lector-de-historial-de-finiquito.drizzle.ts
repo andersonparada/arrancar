@@ -3,6 +3,7 @@ import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import { inicioDelPeriodoDeLaPrestacion } from '../../dominio/calculo/finiquito/fechas.js';
 import type { PlanillaParaLeer } from '../../aplicacion/puertos/puertos-de-calculo.js';
+import { leerSaldosParaFiniquito } from './lector-de-saldos-para-finiquito.js';
 import type {
   HistorialDeLaPersona,
   LectorDeHistorialDeFiniquito,
@@ -33,9 +34,12 @@ const PROVISION_DE: Record<string, keyof Provision> = {
   provision_vacaciones: 'vacaciones',
 };
 
-/** Suma lo provisionado y resta lo pagado de cada prestación; nunca queda negativo. */
-function provisionadoNeto(filas: Fila[]): Provision {
-  const saldo: Provision = { aguinaldo: 0, bono_14: 0, vacaciones: 0 };
+/**
+ * Suma lo provisionado y resta lo pagado de cada prestación; nunca queda negativo. Parte de lo que la empresa tenía
+ * provisionado al corte del saldo inicial, que los recibos del sistema no traen (§26.7).
+ */
+function provisionadoNeto(filas: Fila[], alCorte?: Provision): Provision {
+  const saldo: Provision = { aguinaldo: 0, bono_14: 0, vacaciones: 0, ...alCorte };
   for (const fila of filas) {
     const naturaleza = String(fila['naturaleza']);
     const monto = aCentavos(String(fila['monto']));
@@ -93,11 +97,18 @@ export class LectorDeHistorialDeFiniquitoDrizzle implements LectorDeHistorialDeF
       const id = String(fila['trabajador_id']);
       porPersona.set(id, [...(porPersona.get(id) ?? []), fila]);
     }
-    for (const [trabajadorId, propias] of porPersona) {
-      const destino = resultado.get(trabajadorId);
-      if (destino !== undefined) this.anotarLineas(destino, propias);
-    }
+    await this.anotarPorPersona(resultado, porPersona);
     return resultado;
+  }
+
+  /** Las líneas de cada persona con lo que declaró su saldo inicial: sus provisiones y el saldo mismo (§26.7). */
+  private async anotarPorPersona(resultado: Map<string, HistorialDeLaPersona>, porPersona: Map<string, Fila[]>) {
+    const saldos = await leerSaldosParaFiniquito([...resultado.keys()]);
+    for (const [trabajadorId, destino] of resultado) {
+      const saldo = saldos.get(trabajadorId);
+      this.anotarLineas(destino, { filas: porPersona.get(trabajadorId) ?? [], alCorte: saldo?.provisiones });
+      if (saldo !== undefined) destino.saldoInicial = saldo.saldo;
+    }
   }
 
   async pendientes(
@@ -122,7 +133,8 @@ export class LectorDeHistorialDeFiniquitoDrizzle implements LectorDeHistorialDeF
   }
 
   /** Lo pagado de aguinaldo y Bono 14, las vacaciones gozadas o ya compensadas por un finiquito anterior y lo provisionado que sigue sin pagar. */
-  private anotarLineas(destino: HistorialDeLaPersona, filas: Fila[]): void {
+  private anotarLineas(destino: HistorialDeLaPersona, datos: { filas: Fila[]; alCorte?: Provision | undefined }): void {
+    const { filas, alCorte } = datos;
     for (const fila of filas) {
       const naturaleza = String(fila['naturaleza']);
       const hasta = String(fila['periodo_hasta']);
@@ -133,6 +145,6 @@ export class LectorDeHistorialDeFiniquitoDrizzle implements LectorDeHistorialDeF
         destino.goces.push({ hasta, dias: String(fila['cantidad'] ?? '0') });
       }
     }
-    destino.provisionado = provisionadoNeto(filas);
+    destino.provisionado = provisionadoNeto(filas, alCorte);
   }
 }

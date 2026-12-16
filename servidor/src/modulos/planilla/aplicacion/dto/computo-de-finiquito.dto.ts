@@ -22,6 +22,14 @@ export interface ComputoDeFiniquitoDto {
   yaPagado: string;
   /** La parte de lo ya pagado que salió de un concepto fijo de la condición (aguinaldo y Bono 14). */
   yaPagadoPorCondicion: string;
+  /** La fecha del corte del saldo inicial declarado que entró en este cómputo; `null` si no lo usó (§26.7). */
+  saldoInicialAl: string | null;
+  /** La parte de lo ya pagado que viene del saldo inicial. */
+  yaPagadoPorSaldoInicial: string;
+  /** Lo que el saldo inicial declaraba pendiente de un período anterior al corte y se liquida aquí. */
+  pendienteDelSaldoInicial: string;
+  /** Los días de vacaciones pendientes que declaraba el saldo inicial. */
+  diasDelSaldoInicial: string | null;
   monto: string;
   provisionado: string;
 }
@@ -33,6 +41,8 @@ const DINERO_DEL_COMPUTO = [
   'calculado',
   'yaPagado',
   'yaPagadoPorCondicion',
+  'yaPagadoPorSaldoInicial',
+  'pendienteDelSaldoInicial',
   'monto',
   'provisionado',
 ] as const;

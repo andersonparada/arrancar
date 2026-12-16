@@ -27,6 +27,30 @@ export interface PagoDePrestacion {
   monto: number;
   /** Se pagó con un concepto fijo de la condición (no con una novedad de monto); la constancia lo muestra aparte (§26.6). */
   porCondicion?: boolean;
+  /** Lo declaró la empresa en el saldo inicial de la relación; la constancia lo muestra aparte (§26.7). */
+  porSaldoInicial?: boolean;
+}
+
+/**
+ * Lo que la empresa declaró de una relación anterior al sistema (`planilla.saldos_iniciales`, PL-13): lo que el finiquito
+ * no puede sacar de recibos que no existen (`docs/modulos/diseno-planilla.md` §23.4.3, §26.7). Dinero en centavos.
+ */
+export interface SaldoInicialDeFiniquito {
+  /** El día anterior al inicio de la empresa en el sistema: lo anterior sale de aquí, lo posterior de los recibos. */
+  fechaDeCorte: string;
+  /** Días de vacaciones de años anteriores sin gozar al corte, en texto decimal. */
+  diasDeVacacionesPendientes: string;
+  /** Lo ya pagado del período de aguinaldo o de Bono 14 que corría al corte. */
+  aguinaldoPagadoDelPeriodo: number;
+  bono14PagadoDelPeriodo: number;
+  /** Lo que se debía al corte del período inmediato anterior al que corría. */
+  aguinaldoPendientePeriodoAnterior: number;
+  bono14PendientePeriodoAnterior: number;
+  /** Lo ordinario devengado desde el 1 de diciembre y desde el 1 de julio hasta el corte (base de la parte anterior). */
+  ordinarioDesdeDic: number;
+  ordinarioDesdeJul: number;
+  /** El promedio diario de vacaciones al corte, para la parte de la ventana del art. 134 anterior a él. */
+  promedioDiarioDeVacaciones: number;
 }
 
 /** Vacaciones gozadas pagadas en un recibo (fecha de fin del recibo y días). */
@@ -50,8 +74,6 @@ export interface ConfiguracionDeFiniquito {
   baseDeAguinaldoYBono14: 'max_vigente_o_promedio' | 'promedio_para_todos';
   periodoAnterior: OpcionDePeriodoAnterior;
   divisorAnual: 360 | 365;
-  /** Solo de instalación: sin 150 días trabajados no hay vacaciones (CT art. 131). */
-  vacacionesConMinimoDeDias: boolean;
   /** Meses antes de la fecha de fin con los que se promedia el salario de las vacaciones (3 o 12, CT art. 134). */
   mesesDelPromedioDeVacaciones: number;
 }
@@ -61,7 +83,6 @@ export interface CifrasDeFiniquito {
   aguinaldoPct: string;
   bono14Pct: string;
   vacacionesDiasPorAnio: string;
-  vacacionesDiasMinimos: string;
   /** Cuántos períodos anteriores al en curso se reclaman a lo sumo (CT art. 264: prescripción de 2 años). */
   periodosAnterioresMaximos: string;
 }
@@ -81,6 +102,8 @@ export interface EntradaDeFiniquito {
   historial: readonly ReciboHistorico[];
   pagos: readonly PagoDePrestacion[];
   goces: readonly GoceDeVacaciones[];
+  /** El saldo inicial de la relación, si la empresa lo cargó; solo cuenta cuando no hay recibos desde la antigüedad. */
+  saldoInicial?: SaldoInicialDeFiniquito;
   /** Lo provisionado y aún sin pagar por prestación, centavos (informativo). */
   provisionado: Readonly<Record<PrestacionDeFiniquito, number>>;
   configuracion: ConfiguracionDeFiniquito;
