@@ -105,7 +105,10 @@ describe('contrato de planilla.montos.ver', () => {
       const respuesta = await sinMontos.get(concretar(url));
       const conSalarios = ['/puestos/', '/trabajadores/', '/saldos-iniciales/'].some((parte) => url.includes(parte));
       // Los saldos iniciales y el reporte de la planilla son todo dinero: sin ver montos responde 400 `montos_sin_permiso`, nunca una cifra.
-      const esperado = url.includes('/planilla-del-periodo/') ? 400 : conSalarios ? 403 : 200;
+      // Los reportes de §13 que son dinero responden 400; datos incompletos y contingencia salen sin cifras.
+      const sinCifras = ['/datos-incompletos/', '/contingencia-laboral/'].some((parte) => `${url}/`.includes(parte));
+      const esReporteDeDinero = url.includes('/reportes/') && !sinCifras;
+      const esperado = url.includes('/planilla-del-periodo/') || esReporteDeDinero ? 400 : conSalarios ? 403 : 200;
       expect(respuesta.estado, url).toBe(esperado);
     }
   });

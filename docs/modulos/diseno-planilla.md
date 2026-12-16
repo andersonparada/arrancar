@@ -1503,7 +1503,7 @@ Componentes: `CamposDePuesto`, `CamposDeCuadrilla`, `VentanaDeAplicarPuesto` [§
 | **PL-11** | Integración con Cultivos: traer jornales **por trabajador vinculado y por cuadrilla** [§21.8], reparto del costo por labor, órdenes de asignar y anular costo **agregadas por planilla y labor** (S7), aviso `labor_por_anular` (funciones con las reglas de S12) | backend | PL-6, CU-3 con la adenda | P-11 |
 | **PL-CT** | Contabilidad: roles de §9.3, reglas de los eventos de §9.2 **con el cargo a la provisión de lo pagado por prestaciones (C2)**, `llaves_de_enlace` y `saldos_de_auxiliares`. **Además, según la respuesta del representante (§29): (a)** `saldos_de_auxiliares` con `proposito = 'apertura'` trae las cuatro provisiones como saldo acreedor (caso a: los de `planilla.saldos_iniciales` al corte; caso b: el saldo del auxiliar el día anterior al inicio contable; se pasa lo cargado aunque la política de indemnización sea `ninguna`); **(b)** una sola función «saldo de provisión por relación y tipo a una fecha» = saldo inicial + provisiones de los recibos aprobados − lo cargado por `cancela_provision` − lo liberado (P-33), que usan C2, la apertura, la cuadratura mensual y `computos_de_finiquito.provisionado`; **(c)** prueba obligatoria: una relación con saldo inicial de aguinaldo y el pago de diciembre después del inicio carga primero la provisión de apertura y manda solo el exceso al gasto; **(d)** no responde `isr_retenido_en_el_anio`, y avisa en `pendientes` que sueldos por pagar, cuotas del IGSS e ISR por enterar al corte no tienen auxiliar en Planilla y van en la partida de apertura del contador; **(e)** el detalle de las líneas sigue `planilla.contabilidad.detalle_de_provisiones` (`por_trabajador` por omisión; ya declarada en PL-13); **(f)** el total de provisiones de Planilla en el desglose por módulo de la revisión de Contabilidad se muestra solo a quien tenga `planilla.montos.ver`, y sin ese permiso no se puede consultar antes y después de cada carga; si no se cumple, el desglose no se muestra (revisión de `seguridad`, §29 (b)); antes de programar, verificar el numeral del art. 21 del Decreto 10-2012 de la reserva de indemnización del 8.33 %. Debe estar en `main` antes del primer diciembre con Planilla en uso | backend | PL-6, PL-9, PL-10 | validación del contador (§18) |
 | **PL-GA** [§21.8] | Integración con Ganadería: traer días de los trabajadores y cuadrillas de las jornadas (`ganaderia.jornales_del_periodo`), costo a `mano_de_obra_por_asignar` con llave de localidad hasta GA-2 | backend | PL-6, GAN-4 con la adenda | — |
-| **PL-12** | Reportes de §13 (fase 1, con los de §21 **y «Sueldos no deducibles por falta de planilla del IGSS»** [§22]) y su exportación | backend | PL-10 | — |
+| **PL-12** | Reportes de §13 (fase 1, con los de §21 **y «Sueldos no deducibles por falta de planilla del IGSS»** [§22]) y su exportación. **Servidor hecho (2026-12-15), ver §34; falta el reporte de cuadrillas (PL-CU) y lo anotado como pendiente allí** | backend | PL-10 | — |
 | PL-12c | Pantallas de reportes | frontend | PL-12 | — |
 | **PL-13** | Saldos iniciales (Excel) y respuesta a la carga inicial. **Servidor y cliente hechos (2026-12-14), ver §29 y §30; corregido tras la revisión de Opus (alcance de la fecha y de la revisión, llaves compuestas, personas al corte, eliminar ficha con saldo) y con la decisión del representante (§29): avisos de coherencia sin dinero, `montos_en_revision`, tope de vacaciones, `detalle_de_provisiones` declarado y totales por tipo de provisión en la pantalla y su Excel.** **Revisión de seguridad (2026-12-14, §29): `totales` no lleva mínimo de saldos, exige `planilla.montos.ver` y suma solo lo que el operador ve; el cambio de la fecha de inicio también rechaza saldos de relaciones ya terminadas al corte (migración `0030`).** Pendiente: que `seguridad` confirme el RLS de `saldos_iniciales`, las funciones `0028`, `0029` y `0030` y la exportación con montos; que Empresas filtre las cifras de tipo monto al leer los cierres guardados (hoy las lee quien tiene `empresas.carga-inicial.ver-cierres`); y la respuesta de `abogado-laboral-guatemala` (tope de vacaciones, art. 136). **Corregido en PL-FT (2026-12-15, §26.7): el formulario y el Excel piden confirmar «Pendiente del período anterior: Q0.00, pagado en su totalidad» (aguinaldo y Bono 14) y avisan si el corte cae en la época de pago.** Lo de PL-CT y PL-FT está en sus filas | backend + frontend | PL-3 | — |
 | PL-QA | Punta a punta: conceptos con un bono propio ajustado → **puestos «Secretaria» (sueldo mensual) y «Cortador» (jornal y destajo semanal)** → trabajador afiliado, uno sin IGSS, un jornalero **dado de alta solo con su nombre** y una **cuadrilla de corte** → **cambiar el puesto y aplicarlo a una condición** → planilla semanal con asistencia del celular → calcular → aprobar con otra persona → pagar por transferencia y por retiro → declaración del mes → partida → costo en un ciclo | pruebas-qa | todo lo anterior | — |
@@ -4743,3 +4743,59 @@ Solo cliente; no cambia el servidor ni hay migraciones. Es una pantalla de opera
 - La hoja de la planilla electrónica del IGSS (fase 2) y la constancia anual del ISR.
 - Cuando el servidor diga qué acciones caben (hoy el cliente las muestra por estado y permiso), cambiarlas por lo que responda.
 - Prueba en el navegador de punta a punta (`pruebas-qa`) de preparar, presentar, pagar y anular, y del pago del ISR.
+
+## 34. PL-12 programado, servidor (2026-12-15)
+
+Los reportes de §13 bajo `/planilla/reportes/<clave>` y `…/exportar`. Sin migración: leen lo que ya guardan PL-6 a PL-10.
+
+**Hecho:**
+
+- **Diez reportes**, uno por clave: `libro-de-salarios`, `resumen-del-igss`, `datos-incompletos`, `sueldos-no-deducibles`,
+  `contingencia-laboral`, `costo-de-la-mano-de-obra`, `saldos-de-provisiones`, `sueldos-pagados-y-por-pagar`,
+  `isr-retenido-por-mes` y `finiquitos-del-periodo` (§23.4.7). «Planilla del período» y los recibos siguen en PL-7.
+- **Forma común** (`aplicacion/dto/reporte.dto.ts`): cada reporte devuelve `columnas` (clave, título, tipo `texto|entero|dinero|fecha`),
+  `filas`, `totales` (suma en centavos enteros de las columnas de dinero que se suman), `notas`, empresa y período. El Excel
+  (`aplicacion/reportes/hojas-de-reporte.ts`) es de dos hojas, «Reporte» con la fila de totales y «Datos». Cada reporte es una
+  `DefinicionDeReporte` del `CATALOGO_DE_REPORTES` y sus filas salen de `ConsultasDeReportesDrizzle` (SQL de Planilla, dentro de la
+  transacción; la base limita por empresa, localidad y grupo de pago).
+- **Período**: `?desde=&hasta=` (opcionales; por omisión, del 1 de enero del año de hoy a hoy; máximo 366 días, si no
+  `rango_de_reporte_invalido`). Cada reporte filtra por el fin del período del recibo (`periodo_hasta`); el resumen del IGSS y los
+  sueldos no deducibles, por el `mes_de_seguridad_social` de la planilla; los pagos y los finiquitos, por el `hasta` de la planilla.
+  Solo cuentan recibos vigentes de planillas aprobadas o pagadas.
+- **Permisos**: ver exige `planilla.reportes.ver`; exportar, `planilla.reportes.exportar` y un límite de 10 por minuto por usuario y
+  reporte (S17). Los reportes con `conMontos` (todos menos `datos-incompletos` y `contingencia-laboral`) responden 400
+  `montos_sin_permiso` sin `planilla.montos.ver`; esos dos salen sin las columnas de dinero (la contingencia sin sus cuotas). La
+  prueba de contrato de montos recorre las rutas nuevas.
+- **Contingencia laboral** suma por fila: `empresa_no_inscrita`, `trabajador_sin_igss` (con las cuotas que se habrían pagado con las
+  tasas vigentes al fin de cada recibo: laboral, patronal, IRTRA e INTECAP si la empresa lo aplica), `salario_bajo_el_minimo` (con el
+  motivo de la planilla), `sin_contrato_escrito`, `dias_pagados_sin_dpi`, `bonificacion_de_productividad_documentada`,
+  `indemnizacion_fuera_del_sistema` / `terminacion_antes_del_plazo` / `prestacion_post_mortem_fuera_del_sistema` (por la causa de fin de
+  la relación) y `relacion_terminada_sin_finiquito`.
+
+**Decisiones:**
+
+- **Lo que ve el usuario, no la empresa entera.** A diferencia de la declaración del IGSS (PL-10, toda la empresa), los reportes
+  respetan el alcance de localidad y grupo del usuario, y cada reporte lo dice en sus `notas`. El pago a la SAT del ISR es de toda la
+  empresa: con alcance parcial, lo retenido puede salir menor que lo pagado (también anotado).
+- **ISR por mes**: usa `planilla.isr.mes_de_retencion` (fecha de pago por omisión) sobre las líneas `isr` y junta el pago vigente de
+  `pagos_de_isr_retenido`. No repite el criterio de recibos `sin_pago` de la migración 0035 (PL-10); esa diferencia queda anotada.
+- **Saldos de provisiones**: saldo inicial + provisiones de las líneas − lo pagado por las líneas de aguinaldo, Bono 14, vacaciones
+  gozadas o compensadas e indemnización, hasta la fecha final. «Descuentos» es lo no descontado por falta de neto
+  (`pendiente_no_descontado`); el saldo por préstamo llega con los descuentos programados.
+- **Sueldos pagados y por pagar**: una fila por planilla y forma de pago (con quien pagó en «efectivo sin banco») y una «Por pagar» con
+  el neto de los recibos pendientes.
+
+**Pendiente (anotado, no hecho):**
+
+- **Cuadrillas** (§13, §21.6): no existen las tablas de PL-CU. Se agrega con PL-CU, junto con `posible_intermediario` y las jornadas sin
+  repartir en la contingencia.
+- **Contingencia**: faltan los avisos que dependen de datos que Planilla aún no guarda o calcula en el dominio (extranjeros sin permiso
+  de trabajo, menores con jornada completa, `posible_contrato_indefinido`, `antiguedad_por_revisar`, `finiquito_sin_pagar`,
+  `saldo_de_deuda_sin_cubrir`, prestaciones excluidas, personas con servicios facturados que Libro de compras debe contestar por el
+  mediador) y la provisión de cuotas omitidas (C16) cuando la empresa la eligió.
+- **Costo de la mano de obra** por ciclo y por labor, y el saldo de `mano_de_obra_por_asignar`: llegan con Cultivos y Ganadería.
+- **Retiros abiertos** en «Sueldos pagados y por pagar»: es dinero de toda la empresa y mezclarlo con lo pagado de una planilla confunde
+  el total; se hará como reporte aparte si el dueño lo pide.
+- **PDF** de los reportes (hoy Excel y la pantalla); **PL-12c** (pantallas) y la ayuda de los reportes.
+- **Revisión de `seguridad`** de las consultas SQL (parametrizadas; los únicos textos crudos son constantes del código).
+

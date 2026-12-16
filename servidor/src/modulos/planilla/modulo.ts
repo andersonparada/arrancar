@@ -9,6 +9,7 @@ import { rutasDeDatosPatronalesDeLaEmpresa } from './composicion/datos-patronale
 import { rutasDeAsuetosDeEmpresa } from './composicion/asuetos-de-empresa.js';
 import { rutasDeFiestasLocales } from './composicion/fiestas-locales.js';
 import { rutasDeLaImpresionDePlanillas } from './composicion/impresion.js';
+import { rutasDeLosReportesDePlanilla } from './composicion/reportes.js';
 import { rutasDeLasPlanillas } from './composicion/planillas.js';
 import { rutasDePagosComponidas } from './composicion/pagos.js';
 import { rutasDePuestos } from './composicion/puestos.js';
@@ -202,6 +203,7 @@ export const moduloPlanilla: DefinicionModulo = {
     rutasDePagosComponidas(),
     rutasDeDeclaracionesComponidas(),
     rutasDeLaImpresionDePlanillas(),
+    rutasDeLosReportesDePlanilla(),
     // generador: rutas
   ]),
 };
