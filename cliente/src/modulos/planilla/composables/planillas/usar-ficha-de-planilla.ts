@@ -12,6 +12,7 @@ import { usarAccionesDePlanilla } from './usar-acciones-de-planilla';
 import { usarAnulacionDeNovedad } from './usar-anulacion-de-novedad';
 import { usarCargaDeLaPlanilla } from './usar-carga-de-la-planilla';
 import { usarNombresDePlanilla } from './usar-nombres-de-planilla';
+import { usarPagoDePrestacion } from '../novedades/usar-pago-de-prestacion';
 import { usarAjusteDeLinea, usarAnulacion, usarAprobacion } from './usar-ventanas-de-planilla';
 
 type Carga = ReturnType<typeof usarCargaDeLaPlanilla>;
@@ -73,7 +74,7 @@ function usarPestanas(datos: Datos, veNovedades: boolean) {
   );
 }
 
-/** Las ventanas que cambian la planilla (aprobar, anular, ajustar una línea) y la de anular una novedad. */
+/** Las ventanas que cambian la planilla (aprobar, anular, ajustar una línea), la de anular una novedad y la del pago de aguinaldo o Bono 14. */
 function usarVentanasDeLaFicha(datos: Datos, recargar: () => Promise<void>) {
   const nombres = usarNombresDePlanilla();
   return {
@@ -84,6 +85,7 @@ function usarVentanasDeLaFicha(datos: Datos, recargar: () => Promise<void>) {
     abrirAjuste: (recibo: Recibo, linea: LineaDeRecibo) =>
       ajusteDe(recibo, linea, nombres.nombreDelConcepto(linea.conceptoId, linea.codigo)),
     anulacionDeNovedad: usarAnulacionDeNovedad(nombres.nombreDeLaPersona, recargar),
+    pagoDePrestacion: usarPagoDePrestacion(datos.planilla, nombres.listas, recargar),
   };
 }
 
