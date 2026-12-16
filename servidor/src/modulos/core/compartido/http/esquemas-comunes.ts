@@ -31,6 +31,12 @@ export const nitOpcional = z
   .transform((v) => (v?.trim() ? normalizarNit(v) : null))
   .refine((v) => v === null || esNitValido(v), 'El NIT no es válido (revise el dígito verificador).');
 
+/** NIT de una empresa: como `nitOpcional`, pero «CF» (consumidor final) nunca es válido (el contador, 2.7). */
+export const nitDeEmpresaOpcional = nitOpcional.refine(
+  (v) => v !== 'CF',
+  'El NIT de la empresa no puede ser «CF»; déjelo vacío si aún no lo tiene.',
+);
+
 /** DPI (CUI) guatemalteco opcional, normalizado y con verificador y ubicación validados. */
 export const dpiOpcional = z
   .string()

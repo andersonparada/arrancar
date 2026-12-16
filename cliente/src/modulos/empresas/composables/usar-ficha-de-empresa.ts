@@ -1,8 +1,22 @@
-import { computed, watch } from 'vue';
+import { computed, watch, type Ref } from 'vue';
 import { usarCarga } from '@/modulos/core/composables/usar-carga';
+import type { Empresa } from '../servicios/empresas.api';
 import { apiDatosDeEmpresa, type CargaInicial } from '../servicios/datos-de-empresa.api';
 import { detallesDeCargaInicial, detallesDeEmpresa } from './detalles-de-empresa';
+import { estadoDeFichaDeEmpresa } from './estado-de-ficha-de-empresa';
 import { usarEmpresas } from './usar-empresas';
+
+const estadoDeLaFicha = (
+  pantalla: Pick<ReturnType<typeof usarEmpresas>, 'cargando' | 'fallo'>,
+  empresa: Ref<Empresa | null>,
+) =>
+  computed(() =>
+    estadoDeFichaDeEmpresa({
+      cargando: pantalla.cargando.value,
+      fallo: pantalla.fallo.value,
+      hayEmpresa: empresa.value !== null,
+    }),
+  );
 
 /** La ficha de una empresa: sus datos, la fecha de inicio y la ventana de edición, que es la misma de la lista. */
 export function usarFichaDeEmpresa(empresaId: string) {
@@ -24,5 +38,6 @@ export function usarFichaDeEmpresa(empresaId: string) {
     ...(empresa.value ? detallesDeEmpresa(empresa.value) : []),
     ...(cargaDeLaFicha.value ? detallesDeCargaInicial(cargaDeLaFicha.value) : []),
   ]);
-  return { ...pantalla, empresa, detalles };
+  const estado = estadoDeLaFicha(pantalla, empresa);
+  return { ...pantalla, empresa, detalles, estado };
 }
