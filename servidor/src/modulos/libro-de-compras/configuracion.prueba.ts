@@ -51,6 +51,16 @@ describe('configuración del libro de compras (§8)', () => {
     const registro = new RegistroModulos([
       moduloLibroDeCompras,
       { clave: 'terceros', nombre: 'T', descripcion: '', permisos: [] },
+      {
+        clave: 'empresas',
+        nombre: 'E',
+        descripcion: '',
+        esencial: true,
+        permisos: [
+          { clave: 'empresas.ver', descripcion: '' },
+          { clave: 'empresas.editar', descripcion: '' },
+        ],
+      },
     ]);
     expect(registro.configuracionesDe(['libro-de-compras'])).toHaveLength(22);
     expect(registro.definicionConfiguracion('libro-de-compras.iva.tasa')?.predeterminado).toBe(12);

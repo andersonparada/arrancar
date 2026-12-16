@@ -1,5 +1,6 @@
 import { FaltanDependenciasDelModulo, ModuloDesconocido, ModuloEnUso, ModuloEsencial } from './errores.js';
 import { verificarDeclaracion } from './declaracion-de-modulos.js';
+import { verificarPuestaEnMarcha } from './declaracion-de-puesta-en-marcha.js';
 import type { DefinicionConfiguracion, DefinicionModulo, DefinicionPermiso } from './definicion-modulo.js';
 
 /**
@@ -174,6 +175,9 @@ export class RegistroModulos {
 
   private verificarDeclaraciones(): void {
     const instalados = new Set(this.modulos.keys());
-    for (const modulo of this.modulos.values()) verificarDeclaracion(modulo, instalados);
+    for (const modulo of this.modulos.values()) {
+      verificarDeclaracion(modulo, instalados);
+      verificarPuestaEnMarcha(modulo, this.modulos);
+    }
   }
 }
