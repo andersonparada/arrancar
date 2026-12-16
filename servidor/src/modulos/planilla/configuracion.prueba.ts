@@ -7,6 +7,9 @@ const definicion = (clave: string) => {
   return encontrada;
 };
 
+/** Política contable de cada empresa: Soporte no la cambia ni hacia atrás (§34, 2026-12-16, punto 3). */
+const SOLO_EMPRESA = new Set(['planilla.contabilidad.registrar_provisiones']);
+
 const SOLO_INSTALACION = new Set([
   'planilla.antiguedad.dias_de_hueco_minimo',
   'planilla.embargos.bases_permitidas',
@@ -49,7 +52,11 @@ describe('configuración de Planilla', () => {
     );
     for (const { clave, niveles } of configuracionDePlanilla) {
       // Los topes de la instalación (hueco de la antigüedad, bases y combinaciones de embargo permitidas) no se bajan en la empresa (§23.7).
-      const esperados = SOLO_INSTALACION.has(clave) ? ['instalacion'] : ['empresa', 'instalacion'];
+      const esperados = SOLO_INSTALACION.has(clave)
+        ? ['instalacion']
+        : SOLO_EMPRESA.has(clave)
+          ? ['empresa']
+          : ['empresa', 'instalacion'];
       expect(niveles, clave).toEqual(esperados);
     }
   });
@@ -71,6 +78,10 @@ describe('configuración de Planilla', () => {
       'planilla.contabilidad.detalle_de_sueldos_por_pagar',
       'planilla.contabilidad.registrar_provisiones',
       'planilla.contabilidad.sobrante_de_provision',
+      'planilla.contabilidad.ventaja_economica',
+      'planilla.contabilidad.liberacion_en_produccion',
+      'planilla.contabilidad.separar_no_deducibles',
+      'planilla.contabilidad.especie_con_iva',
     ]) {
       expect(definicion(clave).auditada, clave).toBe(true);
     }

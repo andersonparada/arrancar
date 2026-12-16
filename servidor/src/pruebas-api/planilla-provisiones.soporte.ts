@@ -60,14 +60,17 @@ export async function nuevaPersona(cuenta: CuentaDePrueba): Promise<Persona> {
 export async function saldoInicial(
   cuenta: CuentaDePrueba,
   persona: Persona,
-  datos: { corte: string } & Partial<Record<TipoDeProvision, number>>,
+  datos: { corte: string; pendiente?: { aguinaldo?: number; bono_14?: number } } & Partial<
+    Record<TipoDeProvision, number>
+  >,
 ): Promise<void> {
   const centavos = (tipo: TipoDeProvision) => ((datos[tipo] ?? 0) / 100).toFixed(2);
   const { escenario } = persona;
   await comoPropietario(
     `insert into planilla.saldos_iniciales (empresa_id, trabajador_id, relacion_id, localidad_id, grupo_de_pago_id,
-        fecha_de_corte, provision_aguinaldo, provision_bono14, provision_vacaciones, provision_indemnizacion)
-     values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)`,
+        fecha_de_corte, provision_aguinaldo, provision_bono14, provision_vacaciones, provision_indemnizacion,
+        aguinaldo_pendiente_periodo_anterior, bono14_pendiente_periodo_anterior)
+     values ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)`,
     [
       cuenta.empresaId,
       persona.trabajadorId,
@@ -79,6 +82,8 @@ export async function saldoInicial(
       centavos('bono_14'),
       centavos('vacaciones'),
       centavos('indemnizacion'),
+      ((datos.pendiente?.aguinaldo ?? 0) / 100).toFixed(2),
+      ((datos.pendiente?.bono_14 ?? 0) / 100).toFixed(2),
     ],
   );
 }
@@ -149,4 +154,26 @@ export function lineaDePago(
     localidadId: persona.escenario.localidadId,
     monto: datos.centavos,
   };
+}
+
+/** Una línea de provisión del mes (la que devenga aguinaldo, Bono 14, vacaciones o indemnización) de la persona. */
+export function lineaDeProvision(
+  persona: Persona,
+  datos: { naturaleza: 'provision_aguinaldo' | 'provision_bono_14'; centavos: number },
+): LineaParaElEvento {
+  return { ...lineaDePago(persona, { naturaleza: datos.naturaleza, centavos: datos.centavos }), tipo: 'provision' };
+}
+
+/** Un devengo de Q250 por cada fecha, como los dejaría una planilla aprobada por mes. */
+export async function devengarAlMes(
+  cuenta: CuentaDePrueba,
+  persona: Persona,
+  datos: { tipo: 'aguinaldo' | 'bono_14'; fechas: readonly string[]; centavos?: number },
+): Promise<void> {
+  const planillaId = await persona.siguiente();
+  const { relacionId } = persona;
+  for (const fecha of datos.fechas) {
+    const centavos = datos.centavos ?? 25_000;
+    await movimiento(cuenta, { planillaId, relacionId, tipo: datos.tipo, clase: 'devengo', centavos, fecha });
+  }
 }

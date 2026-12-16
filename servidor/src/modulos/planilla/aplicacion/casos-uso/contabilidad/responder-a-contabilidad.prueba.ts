@@ -54,7 +54,7 @@ describe('lo que Planilla responde a Contabilidad', () => {
   });
 
   it('en la apertura solo pasa lo acreedor y no trae los avisos de la cuadratura', async () => {
-    const { responderA } = responder([saldo({}), saldo({ tipo: 'bono_14', saldoCentavos: -5_000 })], false);
+    const { responderA } = responder([saldo({}), saldo({ tipo: 'bono_14', saldoCentavos: -5_000 })]);
 
     const respuesta = await responderA.saldos(operador, { fecha: '2027-01-01', proposito: 'apertura' });
 
@@ -62,11 +62,21 @@ describe('lo que Planilla responde a Contabilidad', () => {
     expect(respuesta.pendientes).toHaveLength(1);
   });
 
-  it('en la cuadratura con el registro apagado avisa que el contador debe revertir los saldos', async () => {
+  it('con el registro apagado no informa líneas y pide a Contabilidad revisar el mayor de los roles de provisión', async () => {
     const { responderA } = responder([saldo({})], false);
 
     const respuesta = await responderA.saldos(operador, { fecha: '2027-02-28', proposito: 'cuadratura' });
 
-    expect(respuesta.pendientes.join(' ')).toContain('el contador debe revertirlos');
+    expect(respuesta.lineas).toEqual([]);
+    expect(respuesta.saldosPorRevertir?.roles).toContain('provision_aguinaldo');
+    expect(respuesta.saldosPorRevertir?.mensaje).toContain('el contador debe revertirlos');
+  });
+
+  it('con el registro apagado y sin saldos registrados no pide revisar nada', async () => {
+    const { responderA } = responder([saldo({ saldoCentavos: 0 })], false);
+
+    const respuesta = await responderA.saldos(operador, { fecha: '2027-02-28', proposito: 'cuadratura' });
+
+    expect(respuesta.saldosPorRevertir).toBeUndefined();
   });
 });

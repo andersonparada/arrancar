@@ -16,19 +16,29 @@ const monto = (clave: string, etiqueta: string, centavos: number): CifraDelCuadr
 
 const quetzales = (centavos: number) => `Q ${deCentavos(centavos)}`;
 
-/** Lo que Contabilidad dice de la carga inicial: cuánto saca cada módulo de la puente y cuánto la contrarresta el contador. */
+/**
+ * Lo que Contabilidad dice de la carga inicial: cuánto saca cada módulo de la puente y cuánto la contrarresta el contador.
+ * Si algún módulo reserva sus montos (Planilla, §29 b) no se da el total de los módulos ni lo que lleva el contador: restando
+ * los módulos visibles se obtendría lo reservado. Queda la diferencia de la puente, que es el total contable.
+ */
 function cifrasDelCuadre(cuadre: CuadreDeLaPuente): CifraDelCuadre[] {
+  const modulos = cuadre.modulos
+    .filter((modulo) => !modulo.montosReservados)
+    .map((modulo) =>
+      monto(`saldo_de_${modulo.modulo}`, `Saldo de ${modulo.nombreDelModulo}`, modulo.saldoNetoCentavos),
+    );
+  const diferencia = monto('diferencia_en_la_puente', 'Diferencia que queda en la puente', cuadre.diferenciaCentavos);
+  if (hayMontosReservados(cuadre)) return [...modulos, diferencia];
   return [
-    ...cuadre.modulos
-      .filter((modulo) => !modulo.montosReservados)
-      .map((modulo) =>
-        monto(`saldo_de_${modulo.modulo}`, `Saldo de ${modulo.nombreDelModulo}`, modulo.saldoNetoCentavos),
-      ),
+    ...modulos,
     monto('saldos_de_los_modulos', 'Saldos de los módulos', cuadre.deLosModulosCentavos),
     monto('puente_del_contador', 'Lo que la partida del contador lleva a la puente', cuadre.delContadorCentavos),
-    monto('diferencia_en_la_puente', 'Diferencia que queda en la puente', cuadre.diferenciaCentavos),
+    diferencia,
   ];
 }
+
+const hayMontosReservados = (cuadre: CuadreDeLaPuente): boolean =>
+  cuadre.modulos.some(({ montosReservados }) => montosReservados);
 
 /** El desglose por módulo; el de un módulo que reserva sus montos (Planilla) no se muestra aquí, sale solo en su pantalla. */
 function desglose(cuadre: CuadreDeLaPuente): string {
@@ -41,6 +51,14 @@ function desglose(cuadre: CuadreDeLaPuente): string {
   return modulos.length === 0 ? 'ningún módulo con saldos' : modulos.join(', ');
 }
 
+function mensajeDeLaPuente(cuadre: CuadreDeLaPuente): string {
+  const diferencia = `La puente de apertura quedaría con ${quetzales(cuadre.diferenciaCentavos)}`;
+  if (hayMontosReservados(cuadre)) {
+    return `${diferencia}: los saldos de los módulos (${desglose(cuadre)}) y lo que la partida de apertura del contador lleva a la puente no coinciden.`;
+  }
+  return `${diferencia}: los saldos de los módulos suman ${quetzales(cuadre.deLosModulosCentavos)} (${desglose(cuadre)}) y la partida de apertura del contador lleva ${quetzales(cuadre.delContadorCentavos)} a la puente.`;
+}
+
 /** Con la puente distinta de cero el cierre pide motivo: un balance de apertura así no cuadra con sus auxiliares. */
 function hallazgoDeLaPuente(cuadre: CuadreDeLaPuente): HallazgoDeCierre[] {
   if (cuadre.diferenciaCentavos === 0) return [];
@@ -48,7 +66,7 @@ function hallazgoDeLaPuente(cuadre: CuadreDeLaPuente): HallazgoDeCierre[] {
     {
       codigo: 'puente_de_apertura_no_cuadra',
       nivel: 'pide_motivo',
-      mensaje: `La puente de apertura quedaría con ${quetzales(cuadre.diferenciaCentavos)}: los saldos de los módulos suman ${quetzales(cuadre.deLosModulosCentavos)} (${desglose(cuadre)}) y la partida de apertura del contador lleva ${quetzales(cuadre.delContadorCentavos)} a la puente.`,
+      mensaje: mensajeDeLaPuente(cuadre),
       registro: null,
     },
   ];

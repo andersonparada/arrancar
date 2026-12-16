@@ -89,6 +89,7 @@ export class ArmadorDelEventoDeLaPlanilla {
       planilla.tipo === 'finiquito' ? await consultasDeRecibos.relacionesLiquidadas(planillaId) : [];
     const plan = await this.provisionador.paraAprobar({
       fechaDeDevengo: planilla.fechaDeDevengo,
+      periodo: { desde: planilla.desde, hasta: planilla.hasta },
       filas,
       politica,
       relacionesLiquidadas,

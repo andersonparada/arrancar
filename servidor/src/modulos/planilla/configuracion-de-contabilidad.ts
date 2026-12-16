@@ -1,12 +1,17 @@
 import { z } from 'zod';
 import { definirConfiguracion, type DefinicionConfiguracion } from '../core/modulos-sistema/definicion-modulo.js';
-import { registrarElCambioDeProvisiones } from './infraestructura/cambio-de-registro-de-provisiones.js';
+import {
+  registrarElCambioDeProvisiones,
+  registrarElCambioDeSeparacion,
+} from './infraestructura/cambio-de-registro-de-provisiones.js';
 
 const NIVELES = ['empresa', 'instalacion'] as const;
+/** Lo que es política contable de cada entidad no lo fija el servidor: Soporte no la cambia ni hacia atrás. */
+const SOLO_EMPRESA = ['empresa'] as const;
 
 /**
  * Cómo Planilla le pasa sus hechos a Contabilidad (`docs/modulos/diseno-planilla.md` §9.3, PL-CT; decisión del
- * representante del 2026-12-15). Todo lo que cambia una partida o se aparta de la NIIF es auditado. El detalle de las
+ * representante del 2026-12-15). Todo lo que cambia una partida o se aparta de la NIIF es auditado, con su motivo. El detalle de las
  * provisiones por trabajador (`detalle_de_provisiones`) vive en `configuracion-de-la-carga.ts`.
  */
 export const configuracionDeContabilidad: DefinicionConfiguracion[] = [
@@ -23,10 +28,10 @@ export const configuracionDeContabilidad: DefinicionConfiguracion[] = [
   definirConfiguracion({
     clave: 'planilla.contabilidad.registrar_provisiones',
     descripcion:
-      'Si Contabilidad registra las provisiones de aguinaldo, Bono 14, vacaciones e indemnización (NIIF para las PYMES, sección 28). Con «no», lo pagado va directo al gasto: se aparta de la NIIF y sirve a la empresa sin contabilidad completa. Rige desde el primer día del mes siguiente al cambio (cada planilla aplica el valor vigente en su fecha de devengo); fuera del inicio del ejercicio (1 de enero) se avisa, porque el ISR es anual. Los saldos de provisión que queden los revierte el contador y la cuadratura lo avisa. Planilla sigue calculando las provisiones para el finiquito.',
+      'Si Contabilidad registra las provisiones de aguinaldo, Bono 14, vacaciones e indemnización (NIIF para las PYMES, sección 28). Con «no», lo pagado va directo al gasto: se aparta de la NIIF y sirve a la empresa sin contabilidad completa. Es una política contable de cada empresa (NIIF para las PYMES, 10.7 y 10.8): solo se cambia en la empresa, con motivo. Rige desde el primer día del mes siguiente al cambio (cada planilla aplica el valor vigente en su fecha de devengo); fuera del inicio del ejercicio (1 de enero) se avisa, porque el ISR es anual. Los saldos de provisión que queden los revierte el contador y la cuadratura lo avisa. Planilla sigue calculando las provisiones para el finiquito.',
     esquema: z.boolean(),
     predeterminado: true,
-    niveles: NIVELES,
+    niveles: SOLO_EMPRESA,
     publica: false,
     auditada: true,
     alCambiar: registrarElCambioDeProvisiones,
@@ -39,6 +44,7 @@ export const configuracionDeContabilidad: DefinicionConfiguracion[] = [
     predeterminado: 'no_asentar',
     niveles: NIVELES,
     publica: false,
+    auditada: true,
   }),
   definirConfiguracion({
     clave: 'planilla.contabilidad.especie_con_iva',
@@ -48,6 +54,7 @@ export const configuracionDeContabilidad: DefinicionConfiguracion[] = [
     predeterminado: 'segun_regimen',
     niveles: NIVELES,
     publica: false,
+    auditada: true,
   }),
   definirConfiguracion({
     clave: 'planilla.contabilidad.liberacion_en_produccion',
@@ -57,6 +64,7 @@ export const configuracionDeContabilidad: DefinicionConfiguracion[] = [
     predeterminado: 'recuperacion',
     niveles: NIVELES,
     publica: false,
+    auditada: true,
   }),
   definirConfiguracion({
     clave: 'planilla.contabilidad.sobrante_de_provision',
@@ -71,10 +79,12 @@ export const configuracionDeContabilidad: DefinicionConfiguracion[] = [
   definirConfiguracion({
     clave: 'planilla.contabilidad.separar_no_deducibles',
     descripcion:
-      'Si el gasto de los sueldos sin planilla del IGSS se separa con la llave «no deducible» (LAT, art. 23 f). Por omisión no: la conciliación se hace con el reporte de PL-12.',
+      'Si el gasto de los sueldos sin planilla del IGSS se separa con la llave «no deducible» (LAT, art. 23 f). Por omisión no: la conciliación se hace con el reporte de PL-12. Cambiarlo fuera del 1 de enero se avisa sin bloquear: separar a mitad del año deja el año con dos criterios y el ISR es anual.',
     esquema: z.boolean(),
     predeterminado: false,
     niveles: NIVELES,
     publica: false,
+    auditada: true,
+    alCambiar: registrarElCambioDeSeparacion,
   }),
 ];

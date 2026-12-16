@@ -1,6 +1,6 @@
 /**
  * El cargo a la provisión (C2) y la liberación (P-33) contra la función real `planilla.saldos_de_provision` (migración
- * 0047), con las cifras de referencia del contador (salario de Q3,000: provisión de aguinaldo de Q250 al mes).
+ * 0049), con las cifras de referencia del contador (salario de Q3,000: provisión de aguinaldo de Q250 al mes).
  */
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { Operador } from '../modulos/core/compartido/aplicacion/operador.js';

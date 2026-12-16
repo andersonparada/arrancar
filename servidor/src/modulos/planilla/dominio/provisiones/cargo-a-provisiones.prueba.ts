@@ -96,7 +96,8 @@ describe('sobranteDeAnuales (liberar al pagar)', () => {
     tipo: 'aguinaldo',
     saldoDelPeriodoCentavos: 300_000,
     cargadoAhoraCentavos: 150_000,
-    devengadoDelPeriodoCentavos: 300_000,
+    pagadoAhoraCentavos: 150_000,
+    calculadoDelPeriodoCentavos: 300_000,
     pagadoAntesCentavos: 0,
     ...cambios,
   });
@@ -111,13 +112,25 @@ describe('sobranteDeAnuales (liberar al pagar)', () => {
 
   it('con el pago completo libera lo que sobra del período cerrado', () => {
     const liberaciones = sobranteDeAnuales([
-      anual({ saldoDelPeriodoCentavos: 325_000, cargadoAhoraCentavos: 300_000 }),
+      anual({ saldoDelPeriodoCentavos: 325_000, cargadoAhoraCentavos: 300_000, pagadoAhoraCentavos: 300_000 }),
     ]);
 
     expect(liberaciones).toEqual([{ relacionId: 'r1', tipo: 'aguinaldo', montoCentavos: 25_000 }]);
   });
 
   it('sin un devengo calculado por Planilla no se sabe si el pago es completo y no libera', () => {
-    expect(sobranteDeAnuales([anual({ devengadoDelPeriodoCentavos: 0, cargadoAhoraCentavos: 300_000 })])).toEqual([]);
+    expect(
+      sobranteDeAnuales([
+        anual({ calculadoDelPeriodoCentavos: 0, cargadoAhoraCentavos: 300_000, pagadoAhoraCentavos: 300_000 }),
+      ]),
+    ).toEqual([]);
+  });
+
+  it('lo que va al gasto por falta de provisión también cuenta como pagado del período', () => {
+    const liberaciones = sobranteDeAnuales([
+      anual({ saldoDelPeriodoCentavos: 325_000, cargadoAhoraCentavos: 150_000, pagadoAhoraCentavos: 300_000 }),
+    ]);
+
+    expect(liberaciones).toEqual([{ relacionId: 'r1', tipo: 'aguinaldo', montoCentavos: 175_000 }]);
   });
 });

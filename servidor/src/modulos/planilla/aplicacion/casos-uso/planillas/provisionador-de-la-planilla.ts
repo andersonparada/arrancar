@@ -9,6 +9,7 @@ import {
   type CargoDeLinea,
   type PagoContraProvision,
 } from '../../../dominio/provisiones/cargo-a-provisiones.js';
+import type { PeriodoDeLaPlanilla } from '../../../dominio/provisiones/devengo-por-periodos.js';
 import { liberarAlTerminar, sobranteDeAnuales } from '../../../dominio/provisiones/liberacion.js';
 import type { TipoDeProvision } from '../../../dominio/provisiones/movimiento-de-provision.js';
 import type {
@@ -21,7 +22,7 @@ import {
   cargadoPorLlave,
   cargosParaContabilidad,
   cortesDelPeriodoCerrado,
-  devengos,
+  devengos as devengosDeLasFilas,
   movimientosDeCargo,
   movimientosDeLiberacion,
   pagosContraProvision,
@@ -29,6 +30,12 @@ import {
   saldosParaElCargo,
   type MovimientoDeLaPlanilla,
 } from './reparto-de-provisiones.js';
+import {
+  devengosDelPeriodoCerrado,
+  periodoCerradoConElDevengoPropio,
+  repartirDevengosEnPeriodos,
+  type PeriodoCerrado,
+} from './periodo-cerrado-de-provisiones.js';
 import { anualesPagados, relacionesALiberar } from './sobrantes-de-provision.js';
 
 /** Lo que la planilla hace con las provisiones: lo cargado por línea, lo que se guarda y lo que se libera. */
@@ -42,6 +49,8 @@ export interface PlanDeProvisiones {
 
 interface DatosDeLaPlanilla {
   fechaDeDevengo: string;
+  /** El período de la planilla; sin él se toma el día de la fecha de devengo. */
+  periodo?: PeriodoDeLaPlanilla;
   filas: readonly LineaParaElEvento[];
   politica: PoliticaContable;
   relacionesLiquidadas: readonly RelacionLiquidadaEnElEvento[];
@@ -54,6 +63,19 @@ interface SaldosDeLaPlanilla {
 }
 
 type LiberacionDeRelacion = { relacionId: string; liberacion: LiberacionEnElEvento };
+
+/** Los devengos de la planilla repartidos entre el período cerrado y el nuevo, y el período cerrado con su parte. */
+function devengosYPeriodoCerrado(datos: DatosDeLaPlanilla, delPeriodo: readonly SaldoDeProvision[]) {
+  const { filas, politica, fechaDeDevengo } = datos;
+  const periodo = datos.periodo ?? { desde: fechaDeDevengo, hasta: fechaDeDevengo };
+  const devengos = devengosDeLasFilas(filas, politica.registrarProvisiones);
+  const devengado = repartirDevengosEnPeriodos(devengos, { fechaDeDevengo, periodo });
+  const periodoCerrado = periodoCerradoConElDevengoPropio(
+    delPeriodo,
+    devengosDelPeriodoCerrado(devengado, fechaDeDevengo),
+  );
+  return { devengado, periodoCerrado };
+}
 
 /** El cargo a la provisión (C2) y la liberación de lo que sobra (P-33), calculados por Planilla al aprobar (PL-CT). */
 export class ProvisionadorDeLaPlanilla {
@@ -70,11 +92,11 @@ export class ProvisionadorDeLaPlanilla {
     const contable = politica.registrarProvisiones;
     const pagos = pagosContraProvision(filas);
     const saldos = await this.saldos({ pagos, relacionesLiquidadas, fechaDeDevengo, contable });
-    const devengado = devengos(filas, contable);
+    const { devengado, periodoCerrado } = devengosYPeriodoCerrado(datos, saldos.delPeriodo);
     const delFiniquito = saldosDelFiniquito(saldos.completos, { devengado, relacionesLiquidadas });
-    const cargos = repartirCargos(pagos, saldosParaElCargo(saldos.delPeriodo, { delFiniquito, relacionesLiquidadas }));
+    const cargos = repartirCargos(pagos, saldosParaElCargo(periodoCerrado, { delFiniquito, relacionesLiquidadas }));
     const cargado = cargadoPorLlave(pagos, cargos);
-    const liberaciones = await this.liberaciones(datos, { pagos, saldos, delFiniquito, cargado });
+    const liberaciones = await this.liberaciones(datos, { pagos, saldos, periodoCerrado, delFiniquito, cargado });
     const movimientos = [
       ...devengado,
       ...movimientosDeCargo(pagos, { cargos, contable }),
@@ -127,20 +149,18 @@ export class ProvisionadorDeLaPlanilla {
     contexto: {
       pagos: readonly PagoContraProvision[];
       saldos: SaldosDeLaPlanilla;
+      periodoCerrado: ReadonlyMap<string, PeriodoCerrado>;
       delFiniquito: ReadonlyMap<string, number>;
       cargado: ReadonlyMap<string, number>;
     },
   ): Promise<LiberacionDeRelacion[]> {
-    const { relacionesLiquidadas, filas, politica } = datos;
-    const { saldos, cargado, pagos, delFiniquito } = contexto;
+    const { filas, politica } = datos;
+    const { saldos, cargado, delFiniquito } = contexto;
     const alTerminar = liberarAlTerminar(relacionesALiberar(datos, { saldos: saldos.completos, cargado }), {
       saldos: delFiniquito,
       cargados: cargado,
     });
-    const alPagar =
-      politica.sobranteDeProvision === 'liberar_al_pagar' && relacionesLiquidadas.length === 0
-        ? sobranteDeAnuales(anualesPagados(pagos, { delPeriodo: saldos.delPeriodo, cargado }))
-        : [];
+    const alPagar = politica.sobranteDeProvision === 'liberar_al_pagar' ? sobranteAlPagar(datos, contexto) : [];
     return this.comoLiberaciones([...alTerminar, ...alPagar], { filas, politica });
   }
 
@@ -158,4 +178,18 @@ export class ProvisionadorDeLaPlanilla {
       return [{ relacionId: sobrante.relacionId, liberacion: aLiberacion({ sobrante, conceptoId, fila, politica }) }];
     });
   }
+}
+
+/** El sobrante de aguinaldo y Bono 14 de cada relación que se paga y no termina (la que termina libera todo en su finiquito). */
+function sobranteAlPagar(
+  datos: DatosDeLaPlanilla,
+  contexto: {
+    pagos: readonly PagoContraProvision[];
+    periodoCerrado: ReadonlyMap<string, PeriodoCerrado>;
+    cargado: ReadonlyMap<string, number>;
+  },
+) {
+  const liquidadas = new Set(datos.relacionesLiquidadas.map(({ relacionId }) => relacionId));
+  const pagados = anualesPagados(contexto.pagos, { delPeriodo: contexto.periodoCerrado, cargado: contexto.cargado });
+  return sobranteDeAnuales(pagados.filter(({ relacionId }) => !liquidadas.has(relacionId)));
 }

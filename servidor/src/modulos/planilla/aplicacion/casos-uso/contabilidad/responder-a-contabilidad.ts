@@ -17,8 +17,9 @@ import type {
   VigenciasDeProvisiones,
 } from '../../puertos/puertos-de-provisiones.js';
 import {
+  AVISO_DE_SALDOS_POR_REVERTIR,
   avisoDeCambioFueraDelEjercicio,
-  avisoDeSaldosPorRevertir,
+  haySaldosPorRevertir,
   avisoDeVacacionesSinCargos,
   avisosDeIndemnizacionRetenida,
 } from './avisos-de-la-cuadratura.js';
@@ -30,6 +31,13 @@ const NOMBRE_DE_LA_PROVISION: Record<TipoDeProvision, string> = {
   vacaciones: 'vacaciones',
   indemnizacion: 'indemnización',
 };
+
+const ROLES_DE_PROVISION: RolDeCuenta[] = [
+  'provision_aguinaldo',
+  'provision_bono_14',
+  'provision_vacaciones',
+  'provision_indemnizacion',
+];
 
 const AVISO_SIN_AUXILIAR =
   'Los sueldos por pagar, las cuotas del IGSS y el ISR por enterar al corte no tienen auxiliar en Planilla: van en la partida de apertura que arma el contador.';
@@ -80,7 +88,8 @@ interface Dependencias {
  * Responde a Contabilidad lo que Planilla sabe de su lado (`contabilidad.saldos_de_auxiliares` y
  * `contabilidad.llaves_de_enlace`): el saldo de las cuatro provisiones por trabajador (o por tipo con
  * `detalle_de_provisiones = por_rol`), que sale del registro de movimientos de provisión y solo cuenta lo que Contabilidad
- * registró. En la apertura solo se pasa lo acreedor, aunque la política de indemnización sea `ninguna` (§29). El operador
+ * registró; con el registro apagado a esa fecha no informa líneas y avisa a Contabilidad que revise el mayor
+ * (`saldosPorRevertir`). En la apertura solo se pasa lo acreedor, aunque la política de indemnización sea `ninguna` (§29). El operador
  * del mediador no trae sus permisos, así que las etiquetas no llevan montos y la respuesta se marca `montosReservados`:
  * la revisión de la carga no desglosa a Planilla. Corre en la transacción de quien pregunta.
  */
@@ -96,11 +105,15 @@ export class ResponderAContabilidadDePlanilla {
     const saldos = await provisiones.saldosDeLaEmpresa(datos.fecha, { soloContables: true });
     const considerados =
       datos.proposito === 'apertura' ? saldos.filter(({ saldoCentavos }) => saldoCentavos > 0) : saldos;
+    const porRevertir = haySaldosPorRevertir(saldos, politica.registrarProvisiones);
     return {
       nombreDelModulo: 'Planilla',
-      lineas: lineasDeProvision(considerados, politica),
+      lineas: politica.registrarProvisiones ? lineasDeProvision(considerados, politica) : [],
       pendientes: await this.pendientes(operador, { ...datos, politica, saldos }),
       montosReservados: true,
+      ...(porRevertir
+        ? { saldosPorRevertir: { roles: ROLES_DE_PROVISION, mensaje: AVISO_DE_SALDOS_POR_REVERTIR } }
+        : {}),
     };
   }
 
@@ -120,13 +133,12 @@ export class ResponderAContabilidadDePlanilla {
     politica: PoliticaContable;
     saldos: SaldoDeProvision[];
   }): Promise<string[]> {
-    const { fecha, politica, saldos } = datos;
+    const { fecha, saldos } = datos;
     const { consultas, vigencias } = this.dependencias;
     const terceros = saldos.filter(({ tipo }) => tipo === 'indemnizacion').map(({ terceroId }) => terceroId);
     return [
       ...avisoDeVacacionesSinCargos(saldos, fecha),
       ...avisosDeIndemnizacionRetenida(saldos, { fecha, nombres: await consultas.nombresDeTerceros(terceros) }),
-      ...avisoDeSaldosPorRevertir(saldos, politica.registrarProvisiones),
       ...avisoDeCambioFueraDelEjercicio(await vigencias.listar(), fecha),
     ];
   }

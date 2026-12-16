@@ -16,9 +16,10 @@ export function registrabaProvisiones(
   fecha: string,
   configurado: boolean,
 ): boolean {
-  const primera = vigencias[0];
+  const delRegistro = vigencias.filter(({ variable }) => variable === 'registrar_provisiones');
+  const primera = delRegistro[0];
   if (primera === undefined) return configurado;
-  const rige = vigencias.filter(({ rigeDesde }) => rigeDesde <= fecha).at(-1);
+  const rige = delRegistro.filter(({ rigeDesde }) => rigeDesde <= fecha).at(-1);
   return rige === undefined ? primera.anterior : rige.registrar;
 }
 

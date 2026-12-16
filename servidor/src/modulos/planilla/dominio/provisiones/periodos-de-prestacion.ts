@@ -12,11 +12,12 @@ export const esAnual = (tipo: TipoDeProvision): tipo is TipoAnual =>
 const CIERRE_DEL_PERIODO: Readonly<Record<TipoAnual, string>> = { aguinaldo: '11-30', bono_14: '06-30' };
 
 /**
- * El último día del período de cómputo **ya cerrado** a una fecha: el del año de la fecha si ya pasó, y si no el del año
- * anterior. Lo devengado después de ese día es del período nuevo y el pago de este no lo toca.
+ * El último día del período de cómputo **ya cerrado** a una fecha: el del año de la fecha si ya llegó (el mismo día del
+ * cierre ya forma parte del período que cierra: Decreto 76-78, art. 1 y Decreto 42-92), y si no el del año anterior. Lo
+ * devengado después de ese día es del período nuevo y el pago de este no lo toca.
  */
 export function cierreDelPeriodoCerrado(tipo: TipoAnual, fecha: string): string {
   const anio = Number(fecha.slice(0, 4));
   const delAnio = `${anio}-${CIERRE_DEL_PERIODO[tipo]}`;
-  return fecha > delAnio ? delAnio : `${anio - 1}-${CIERRE_DEL_PERIODO[tipo]}`;
+  return fecha >= delAnio ? delAnio : `${anio - 1}-${CIERRE_DEL_PERIODO[tipo]}`;
 }

@@ -111,6 +111,12 @@ export interface SaldosDeAuxiliares {
    * contables no cambian: quien arma la apertura los ve igual.
    */
   montosReservados?: boolean;
+  /**
+   * El módulo dejó de registrar esos roles en la contabilidad (Planilla con `registrar_provisiones = no`) y sus líneas ya no
+   * los incluyen: si el mayor de sus cuentas todavía tiene saldo, la revisión del cierre avisa con este mensaje que el
+   * contador debe revertirlo.
+   */
+  saldosPorRevertir?: { roles: RolDeCuenta[]; mensaje: string };
 }
 
 /** Una llave que un módulo ofrece para enlazar un rol con una cuenta contable. */

@@ -1503,7 +1503,7 @@ Componentes: `CamposDePuesto`, `CamposDeCuadrilla`, `VentanaDeAplicarPuesto` [§
 | PL-CUc [§21.6, §22] | Cuadrillas (catálogo con los datos del contratista; «Jornada de la cuadrilla» y «Repartir» en el celular; jornadas sin repartir en la ficha de la planilla) | frontend | PL-CU, PL-6c | — |
 | **PL-JC** [§21.8] | Vincular jornaleros de Cultivos con trabajadores de Planilla (asistente: crea por alta rápida los que falten y manda `cultivos.vincular_jornalero`) | backend + frontend | PL-3, CU-1 con la adenda | — |
 | **PL-11** | Integración con Cultivos: traer jornales **por trabajador vinculado y por cuadrilla** [§21.8], reparto del costo por labor, órdenes de asignar y anular costo **agregadas por planilla y labor** (S7), aviso `labor_por_anular` (funciones con las reglas de S12) | backend | PL-6, CU-3 con la adenda | P-11 |
-| **PL-CT** **(hecho 2026-12-15, servidor: §34)** | Contabilidad: roles de §9.3, reglas de los eventos de §9.2 **con el cargo a la provisión de lo pagado por prestaciones (C2)**, `llaves_de_enlace` y `saldos_de_auxiliares`. **Además, según la respuesta del representante (§29): (a)** `saldos_de_auxiliares` con `proposito = 'apertura'` trae las cuatro provisiones como saldo acreedor (caso a: los de `planilla.saldos_iniciales` al corte; caso b: el saldo del auxiliar el día anterior al inicio contable; se pasa lo cargado aunque la política de indemnización sea `ninguna`); **(b)** una sola función «saldo de provisión por relación y tipo a una fecha» = saldo inicial + provisiones de los recibos aprobados − lo cargado por `cancela_provision` − lo liberado (P-33), que usan C2, la apertura, la cuadratura mensual y `computos_de_finiquito.provisionado`; **(c)** prueba obligatoria: una relación con saldo inicial de aguinaldo y el pago de diciembre después del inicio carga primero la provisión de apertura y manda solo el exceso al gasto; **(d)** no responde `isr_retenido_en_el_anio`, y avisa en `pendientes` que sueldos por pagar, cuotas del IGSS e ISR por enterar al corte no tienen auxiliar en Planilla y van en la partida de apertura del contador; **(e)** el detalle de las líneas sigue `planilla.contabilidad.detalle_de_provisiones` (`por_trabajador` por omisión; ya declarada en PL-13); **(f)** el total de provisiones de Planilla en el desglose por módulo de la revisión de Contabilidad se muestra solo a quien tenga `planilla.montos.ver`, y sin ese permiso no se puede consultar antes y después de cada carga; si no se cumple, el desglose no se muestra (revisión de `seguridad`, §29 (b)); antes de programar, verificar el numeral del art. 21 del Decreto 10-2012 de la reserva de indemnización del 8.33 %. Debe estar en `main` antes del primer diciembre con Planilla en uso | backend | PL-6, PL-9, PL-10 | validación del contador (§18) |
+| **PL-CT** **(hecho 2026-12-15, servidor: §34; hallazgos abiertos corregidos 2026-12-16)** | Contabilidad: roles de §9.3, reglas de los eventos de §9.2 **con el cargo a la provisión de lo pagado por prestaciones (C2)**, `llaves_de_enlace` y `saldos_de_auxiliares`. **Además, según la respuesta del representante (§29): (a)** `saldos_de_auxiliares` con `proposito = 'apertura'` trae las cuatro provisiones como saldo acreedor (caso a: los de `planilla.saldos_iniciales` al corte; caso b: el saldo del auxiliar el día anterior al inicio contable; se pasa lo cargado aunque la política de indemnización sea `ninguna`); **(b)** una sola función «saldo de provisión por relación y tipo a una fecha» = saldo inicial + provisiones de los recibos aprobados − lo cargado por `cancela_provision` − lo liberado (P-33), que usan C2, la apertura, la cuadratura mensual y `computos_de_finiquito.provisionado`; **(c)** prueba obligatoria: una relación con saldo inicial de aguinaldo y el pago de diciembre después del inicio carga primero la provisión de apertura y manda solo el exceso al gasto; **(d)** no responde `isr_retenido_en_el_anio`, y avisa en `pendientes` que sueldos por pagar, cuotas del IGSS e ISR por enterar al corte no tienen auxiliar en Planilla y van en la partida de apertura del contador; **(e)** el detalle de las líneas sigue `planilla.contabilidad.detalle_de_provisiones` (`por_trabajador` por omisión; ya declarada en PL-13); **(f)** el total de provisiones de Planilla en el desglose por módulo de la revisión de Contabilidad se muestra solo a quien tenga `planilla.montos.ver`, y sin ese permiso no se puede consultar antes y después de cada carga; si no se cumple, el desglose no se muestra (revisión de `seguridad`, §29 (b)); antes de programar, verificar el numeral del art. 21 del Decreto 10-2012 de la reserva de indemnización del 8.33 %. Debe estar en `main` antes del primer diciembre con Planilla en uso **Pendiente (§34, 2026-12-16):** el monto legal del período para «liberar al pagar»; el punto 9 (cadena con antigüedad heredada aunque la anterior tenga finiquito, retención de la indemnización con aviso y los 30 días de P-40), en el paso dueño de la antigüedad; los bajos del punto 10 y el cotejo de los artículos. | backend | PL-6, PL-9, PL-10 | validación del contador (§18) |
 | **PL-GA** [§21.8] | Integración con Ganadería: traer días de los trabajadores y cuadrillas de las jornadas (`ganaderia.jornales_del_periodo`), costo a `mano_de_obra_por_asignar` con llave de localidad hasta GA-2 | backend | PL-6, GAN-4 con la adenda | — |
 | **PL-12** | Reportes de §13 (fase 1, con los de §21 **y «Sueldos no deducibles por falta de planilla del IGSS»** [§22]) y su exportación | backend | PL-10 | — |
 | PL-12c | Pantallas de reportes | frontend | PL-12 | — |
@@ -5291,7 +5291,7 @@ Por último, precisó las reglas C1 a C9: ajuste del neto, cuotas omitidas, libe
 - **Orden:** se unieron PL-FT y la base; luego B1 y B4 de PL-5b, el contrato de eventos con el registro de movimientos de provisión y, al final, las reglas de Contabilidad.
 - **B1 (la especie no entra al neto).** `naturalezas.ts` marca `especie_alimentos_campo` y `ventaja_economica` con `enEspecie`. El recibo guarda `especie` y su restricción es `neto = devengado − especie − descuentos`. Cuenta en las bases y en el mínimo, no en el neto que se paga (migración Planilla `0043`).
 - **B4.** `planilla.provisiones.indemnizacion_en_contratos_a_plazo` (empresa, auditada, `false`): el plazo fijo y la obra determinada no provisionan indemnización salvo que la empresa lo pida.
-- **Registro de movimientos de provisión** (`planilla.movimientos_de_provision`, solo se agrega, RLS por empresa; migración `0044`) y la función única `planilla.saldos_de_provision` (`security definer`; `0045`, reescrita en `0047`) = saldo inicial + devengo − cargo − liberación. La usan el cargo C2, la apertura/cuadratura de Contabilidad y `computos_de_finiquito.provisionado`. El bloqueo por relación es un `pg_advisory_xact_lock`.
+- **Registro de movimientos de provisión** (`planilla.movimientos_de_provision`, solo se agrega, RLS por empresa; migración `0047_provisiones_y_especie_fuera_del_neto`, antes `0044`) y la función única `planilla.saldos_de_provision` (`security definer`; `0048`, reescrita en `0049`, `0050` y `0051`) = saldo inicial + devengo − cargo − liberación. La usan el cargo C2, la apertura/cuadratura de Contabilidad y `computos_de_finiquito.provisionado`. El bloqueo por relación es un `pg_advisory_xact_lock`.
 - **Quién calcula el cargo:** `ProvisionadorDeLaPlanilla` (al aprobar, en la misma transacción) toma el saldo de **antes** de la planilla, reparte lo pagado entre `contraProvisionCentavos` y `excesoCentavos` (`repartirCargos`), libera lo que sobra (`liberarAlTerminar`, P-33, y `sobranteDeAnuales` con `liberar_al_pagar`) y guarda los movimientos. Anular invierte lo guardado, sin recalcular.
 - **Contrato de eventos** (`core/contratos/planilla.contratos.ts`): `cuentaBancariaId` en pagos, retiros, declaraciones e ISR; el retiro lleva `movimientoDeDepositoId`, `cuentaDeDepositoId` y `custodioTerceroId`; las líneas llevan `relacionId`, `terceroId`, `cotizaIgss`, `contraProvisionCentavos`, `excesoCentavos` y `beneficiarioTerceroId`; la aprobación lleva `netos`, `liberaciones` y `politicas`.
 - **Contabilidad:** 19 roles nuevos (migración Contabilidad `0015`) y 11 reglas en `dominio/hechos/reglas/planilla-*.ts`. Con `separar_no_deducibles` el gasto de quien no cotiza lleva la llave `no_deducible`.
@@ -5299,7 +5299,7 @@ Por último, precisó las reglas C1 a C9: ajuste del neto, cuotas omitidas, libe
 
 ### Lo corregido tras la revisión de Opus (2026-12-16)
 
-Migraciones: `0046_vigencias_de_provisiones_y_tercero_del_custodio` (tabla `vigencias_de_provisiones`; `movimientos_de_provision.contable`; `retiros_de_efectivo.custodio_tercero_id` con llave a `terceros.terceros` y check) y `0047_funcion_de_saldos_de_provision_por_cadena_y_periodo` (la función nueva, con cadena, cortes y solo contables).
+Migraciones (renumeradas al unir con PL-FT y PL-8, 2026-12-16: la `0047_provisiones_y_especie_fuera_del_neto` reúne lo que eran `0043`, `0044` y `0046`): `0047` (tabla `vigencias_de_provisiones`; `movimientos_de_provision.contable`; `retiros_de_efectivo.custodio_tercero_id` con llave a `terceros.terceros` y check) y `0049_funcion_de_saldos_de_provision_por_cadena_y_periodo` (antes `0047`; la función nueva, con cadena, cortes y solo contables).
 
 1. **Montos reservados (obs. 1).** La etiqueta de cada línea ya no lleva el monto. La respuesta trae `montosReservados: true` (contrato `SaldosDeAuxiliares`); la revisión de la carga no da la cifra `saldo_de_planilla` ni la parte de Planilla en el mensaje `puente_de_apertura_no_cuadra` (dice «Planilla (monto reservado)»); el total contable se conserva.
 2. **Período cerrado y pago completo (obs. 3 y 11).** `periodos-de-prestacion.ts`: el aguinaldo cierra el 30-11 y el Bono 14 el 30-6. El cargo usa el saldo del período cerrado; con `liberar_al_pagar` solo se libera si el pago de ese período está completo (pagado antes + cargado ahora ≥ devengado; con devengo cero no se libera nunca). No existe `forma_de_pago_del_aguinaldo`.
@@ -5381,7 +5381,7 @@ Base: las 14 observaciones de la revisión y los dictámenes de `contador-guatem
    
    *Por qué:* es la recomendación del contador, y es mejor avisar a tiempo que dejar un hecho sin contabilizar.
 
-10. **Pruebas obligatorias (observaciones 2 y 14).** Son condición para unir. Corren contra la función real `planilla.saldos_de_provision` (0045), `saldosBloqueando` y `saldosDeLaEmpresa`, no contra mapas armados en memoria. Llevan las cifras de referencia del contador (salario de Q3,000):
+10. **Pruebas obligatorias (observaciones 2 y 14).** Son condición para unir. Corren contra la función real `planilla.saldos_de_provision` (0048), `saldosBloqueando` y `saldosDeLaEmpresa`, no contra mapas armados en memoria. Llevan las cifras de referencia del contador (salario de Q3,000):
    - la (c) con saldo inicial completo (Q3,000 contra la provisión y Q0 al gasto) y con saldo inicial corto (Q2,750 contra la provisión y Q250 al gasto);
    - el pago de la mitad en diciembre y la otra en enero con `liberar_al_pagar`, sin liberar en diciembre;
    - el devengo del período nuevo que el cargo no consume;
@@ -5438,10 +5438,105 @@ Por qué: el abogado y el contador coinciden con argumentos de ley (Decreto 76-7
 
 **Programado (2026-12-16).**
 - `ProvisionadorDeLaPlanilla.paraAprobar`: para las relaciones de `relacionesLiquidadas`, el saldo contra el que se carga y se libera es el de toda la cadena más el devengo de la misma planilla (`saldosDelFiniquito`); las demás relaciones siguen con el del período cerrado. El orden «cerrado y luego abierto» no se materializa: el total es el mismo y no hay desglose por período en el cargo. Las funciones sueltas se movieron a `sobrantes-de-provision.ts`.
-- Migración `0048_funcion_de_saldos_con_saldo_inicial_del_periodo` (reemplaza la función de la 0047, mismo contrato): el saldo inicial cuyo corte cae dentro del período cuenta como devengado de ese período, y el saldo inicial posterior al cierre del período cerrado no entra en su saldo (es del período abierto).
+- Migración `0050_funcion_de_saldos_con_saldo_inicial_del_periodo` (antes `0048`; reemplaza la función de la 0049, mismo contrato): el saldo inicial cuyo corte cae dentro del período cuenta como devengado de ese período, y el saldo inicial posterior al cierre del período cerrado no entra en su saldo (es del período abierto).
 - Pruebas: `contabilidad-provisiones-de-planilla-finiquito.api.prueba.ts` (a, b, c, d, e, el sobrante del finiquito, f, g y h).
 - **Pendiente:** la comprobación «cargo igual a `computos_de_finiquito.provisionado`» y la de «provisiones + exceso − liberación igual a lo que la ley debe» quedan para la prueba de punta a punta de PL-QA con el finiquito real (hoy se verifica el saldo en cero y el cargo/exceso/liberación). Un saldo inicial anterior al período cerrado se trata como pendiente del período previo (PL-FT lo confirma en Q0).
 
 *Pendiente:*
 - Cotejar con el texto oficial los numerales marcados «verificar»: art. 21 de la LAT, art. 3 de la Ley del IVA, arts. 86, 97, 99, 133 y 260 del CT.
 
+### Revisión de PL-CT: hallazgos abiertos de la revisión de Opus (2026-12-16)
+
+#### Respuesta del representante del usuario (2026-12-16): hallazgos abiertos de la revisión de PL-CT
+
+**Base.** Esta respuesta parte de cinco hallazgos medios o altos de la revisión y de sus puntos bajos, más los dictámenes de `contador-guatemala` y `abogado-laboral-guatemala`, que coinciden en el fondo. Los dos dictámenes sirven como las confirmaciones que pedía el diseño.
+
+- **Contador: correcto con ajustes.** El día del cierre pertenece al período cerrado, junto con el devengo propio de ese período (Decreto 42-92, arts. 2 y 3; Decreto 76-78, arts. 1 y 2; NIIF para las PYMES 28.4 y 28.8). `provisionado` debe incluir el devengo de la propia planilla. `registrar_provisiones` es una política contable de cada entidad (NIIF para las PYMES 10.7, 10.8, 10.11 y 10.12; Código de Comercio, art. 368). Al 31-12, el pendiente de enero es una deuda cierta del período cerrado. «Pago completo» se mide contra el monto legal. La liberación lleva la llave de su devengo (sección 10.16). Siguen sin cotejar: LAT art. 21 y art. 23 f, Ley del IVA art. 3 num. 6 y la numeración del Decreto 76-78.
+- **Abogado: correcto con ajustes.** El 30-06 y el 30-11 son el último día del período, por ley expresa. La segunda mitad del aguinaldo es una prestación vencida y no un gasto extra. El finiquito que ve el trabajador y la contabilidad deben dar la misma cifra (CT art. 30). Las renovaciones liquidadas en una labor permanente suelen tratarse como una sola relación (CT arts. 12 y 26; criterio reiterado, certeza media). Propone 30 días como plazo prudencial, que no viene de la ley.
+
+**Decisiones.** Ninguna se escala. Los números 1 a 8 son condición para unir PL-CT.
+
+1. **Día del cierre (hallazgos 1 y 5). Fijo, porque es ley.**
+   - `cierreDelPeriodoCerrado` usa `>=`: una fecha de devengo igual al 30-06 o al 30-11 pertenece al período que cierra ese día.
+   - El saldo para C2 suma **el devengo de la misma planilla que corresponde al período cerrado**. A8 sigue excluyendo solo el devengo del período **nuevo**.
+   - Una planilla que cruza el cierre (por ejemplo, una semana del 27-06 al 03-07) reparte su devengo de provisión entre los dos períodos **por días calendario**, con el mismo criterio que P-36 = a.
+   - Pruebas: Bono 14 pagado en la planilla del 16 al 30-06 (cargo al período 2025-2026 y exceso Q0); aguinaldo en una planilla hasta el 30-11; una planilla que cruza el 30-06.
+   - *Por qué:* lo dicen la ley y los dos especialistas. Sin esto hay doble gasto y el pasivo queda sobrevaluado.
+
+2. **`computos_de_finiquito.provisionado` (hallazgo 2). Fijo, opción (a).**
+   - `provisionado` = saldo de la cadena antes de la planilla + devengo de la propia planilla de finiquito, calculado con la función única.
+   - Al recalcular, se recalcula también.
+   - Las comprobaciones «cargo = `provisionado`» y «provisiones + exceso − liberación = lo que la ley debe» entran **en este paso** y no en PL-QA. Así lo exigía la respuesta del 2026-12-16, punto 4.
+   - *Por qué:* es la definición contable, y el documento que firma el trabajador tiene que cuadrar con los libros.
+
+3. **`planilla.contabilidad.registrar_provisiones` (hallazgo 3).**
+   - Se configura **solo a nivel empresa**, es auditada, vale `true` por omisión y rige desde el día 1 del mes siguiente. Se quita el nivel instalación.
+   - La vigencia guarda el **valor efectivo** antes y después del cambio, también al restablecer.
+   - *Por qué:* §34 punto 7 ya la había decidido «(empresa, auditada)», así que el nivel instalación fue un desvío. Además, Soporte no debe poder cambiar la política contable de una empresa ni aplicar un cambio hacia atrás.
+
+4. **Saldo inicial con corte en el cierre o después (hallazgo alto, migración 0048). Fijo.**
+   - `provision_aguinaldo` y `provision_bono14` del saldo inicial = **solo lo devengado del período en curso** hasta el corte.
+   - `*_pendiente_periodo_anterior` va **aparte y se suma**: con corte en el cierre o después, aporta al período cerrado como saldo y como devengado. Lo demás va al período abierto. Un corte antes del cierre aporta todo al período en curso.
+   - La suma de los dos cuadra con el saldo de la cuenta en el puente de apertura.
+   - `arquitecto-de-datos` corrige la función y la ayuda del formulario y la plantilla de PL-13. Texto propuesto: «Provisión de aguinaldo: lo devengado desde el 1-12 hasta el corte, **sin** lo pendiente del período anterior». Como no hay clientes, no se migran datos y no se resta nada en la función.
+   - Pruebas: corte el 31-12, pendiente de Q1,500, provisión de Q250 y pago de Q1,500 en enero. Resultado esperado: cargo Q1,500, exceso Q0, período cerrado en Q0 y período abierto en Q250 sin tocar. Además, el caso espejo del Bono 14 con corte el 30-06.
+   - *Por qué:* lo decidido el 2026-12-15 («lo que se debía en la fecha del corte») y la recomendación de los dos especialistas.
+
+5. **Ayuda del pendiente de enero en el saldo inicial (pregunta del abogado).**
+   - **No se propone una cifra.** El sistema no conoce el aguinaldo del período cerrado, y lo más común es pagarlo al 100 % en diciembre.
+   - Se mantienen la confirmación de «Q0, pagado en su totalidad» y el aviso sin bloqueo del 2026-12-15 (corte entre el 1-dic y el 31-ene).
+   - Se agrega a la ayuda: «si en diciembre pagó solo la mitad, la otra mitad va aquí».
+   - Solo se configuran los montos.
+
+6. **`liberar_al_pagar` (bajo que se sube a medio).**
+   - «Pago completo» = lo pagado del período (antes y ahora, más lo que declare el saldo inicial) ≥ **el monto legal calculado** para ese período y esa cadena, no lo provisionado.
+   - Con la mitad pagada en diciembre no se libera.
+   - La opción se evalúa **por relación**, no se apaga en toda la planilla.
+   - Predeterminado: `ajuste_del_cierre` (C7), sin cambio.
+   - *Por qué:* así lo dice la decisión 2 del 2026-12-15 («lo que calculó Planilla»).
+
+7. **`cotizaIgss` en la liberación.** `LiberacionEnElEvento` lleva el `cotizaIgss` de su devengo y la liberación usa la misma llave. *Por qué:* NIIF para las PYMES 10.16 y lo conservador con el ISR.
+
+8. **Correcciones de control en este paso:**
+   - `saldosBloqueando` bloquea **todas** las relaciones de la cadena.
+   - `ventaja_economica`, `liberacion_en_produccion`, `separar_no_deducibles` y `especie_con_iva` pasan a ser **auditadas** (con motivo). `separar_no_deducibles` avisa, sin bloquear, si el cambio no cae el 1-1.
+   - `avisoDeSaldosPorRevertir` lee el saldo del **rol en Contabilidad**, como dice la decisión 6.
+   - §29 b: sin `planilla.montos.ver`, los avisos de la cuadratura no muestran cifras en Q, solo cuántos son. Los nombres siguen visibles, sin montos. El desglose `saldos_de_los_modulos` no se muestra si algún módulo reserva sus montos: queda solo el total contable. `seguridad` confirma cómo hacerlo.
+
+9. **Renovaciones liquidadas y cadena de la indemnización (CT art. 26).**
+   - Forma cadena toda relación cuya `antiguedad_desde` viene heredada según §23.7.4 (P-39), **aunque la relación anterior tenga finiquito**. Al terminar, su provisión de indemnización **se retiene**, con aviso.
+   - El saldo de provisión de la relación finiquitada sigue cerrado (§26.7 punto 4) y lo ya liberado no se reabre, porque no se tocan registros ya hechos. Si la nueva relación hereda antigüedad de una cuya indemnización se liberó, la cuadratura avisa: «indemnización de [trabajador] con antigüedad desde X, provisionada solo desde Y: ajustar al cierre».
+   - La excepción de temporada ya la resuelven las cuatro condiciones de §23.7.4 (labor temporal), así que no se agrega una casilla.
+   - Se adoptan los 30 días del abogado como predeterminado de P-40 (`planilla.antiguedad.dias_de_hueco_que_no_cortan`, empresa, auditada; 0 o nulo la apaga). Se programan en el paso dueño de la antigüedad y no condicionan la unión de PL-CT.
+   - *Por qué:* es lo conservador. No se libera un pasivo con un derecho vivo (NIIF para las PYMES 28.31), y se respeta P-39.
+
+10. **Bajos con paso dueño (no bloquean):**
+    - Guardar en cada movimiento el detalle (`por_trabajador`, `agregado` o `por_rol`) con que se registró, para que el pago o el cargo lo repitan.
+    - El mensaje de falta de permiso `terceros.ver` y la búsqueda paginada de terceros en `usar-liquidacion.ts`.
+    - Corregir la prueba intermitente de retiros para que no dependa del orden de dos entradas de auditoría.
+    - Unir PL-FT antes o junto con esta rama (orden de las migraciones).
+    - Que `arquitecto-de-datos` confirme el modelo de la cadena y de la vigencia al corregir el punto 4.
+    - El cotejo de LAT arts. 21 y 23 f, Ley del IVA art. 3 y CT arts. 86, 97, 99, 133 y 260 antes de que aparezcan en pantalla. Cotejar también la numeración del Decreto 76-78.
+
+*Por qué, en general:* se aceptó la recomendación de los especialistas porque es lo correcto en lo legal y lo contable y lo conservador con el dinero y los impuestos. Se hacen cumplir decisiones ya tomadas: el 2026-12-15 (puntos 2, 6 y 7) y el 2026-12-16 (punto 4). No se cambia ninguna planilla aprobada ni ningún registro ya hecho. Las reglas fijas son las que fija la ley (fechas de los períodos y definición del saldo). Lo demás es configurable por empresa, con el valor de arriba como predeterminado.
+
+*Para que el dueño revise si quiere:* el plazo de 30 días de P-40, que es la opinión prudencial del abogado y no viene de la ley.
+
+**Programado (2026-12-16).**
+- **Unión con la base** (`6e735dbc`: PL-FT y PL-8 ya están en `main`). Las migraciones de Planilla de esta rama se renumeraron detrás de la `0046`: `0047_provisiones_y_especie_fuera_del_neto` (generada; reúne lo que eran la `0043` de la especie, la `0044` de los movimientos y la `0046` de las vigencias y el tercero del custodio), `0048_funcion_de_saldos_de_provision` (antes `0045`), `0049_funcion_de_saldos_de_provision_por_cadena_y_periodo` (antes `0047`), `0050_funcion_de_saldos_con_saldo_inicial_del_periodo` (antes `0048`), y las nuevas `0051_funcion_de_saldos_con_pendiente_del_saldo_inicial` (punto 4) y `0052_variable_de_las_vigencias_contables` (punto 8). Los conflictos de código se resolvieron conservando lo de ambos lados: la especie sale del neto también en los topes de embargo (`devengadoEnDineroDe`), el evento agrega `cotizaIgss` y `relacionId` a la línea y el detalle de embargos se sigue ocultando.
+- **Punto 1.** `cierreDelPeriodoCerrado` usa `>=` (`periodos-de-prestacion.ts`). `repartirDevengosEnPeriodos` y `periodoCerradoConElDevengoPropio` (`periodo-cerrado-de-provisiones.ts`) parten el devengo de la planilla por días calendario (`parteDelPeriodoCerrado`, `devengo-por-periodos.ts`): la parte del período cerrado se guarda con la fecha del cierre (`MovimientoPorAgregar.fecha`) y suma al saldo y al devengado del período contra el que se carga. `ArmadorDelEventoDeLaPlanilla` pasa `desde` y `hasta` de la planilla.
+- **Punto 2.** `provisionadoDelFiniquito` (`provisionado-del-finiquito.ts`) es la única definición: la usan el cargo (`saldosDelFiniquito`) y `anotarProvisionado`. El recibo de un finiquito no devenga provisiones (lo devengado hasta el fin está en la ordinaria que debe estar aprobada), así que el devengo propio es cero en el flujo real; si un día lo tuviera, entra por la misma función. Las dos comprobaciones entran como prueba de API.
+- **Punto 3.** `registrar_provisiones` queda solo a nivel empresa (`configuracion-de-contabilidad.ts`). La vigencia guarda el valor efectivo de antes y de después, incluso al restablecer (`cambio-de-registro-de-provisiones.ts`).
+- **Punto 4.** Migración `0051`: la función lee `*_pendiente_periodo_anterior` y lo fecha en el último cierre (30-11 o 30-06) que ya había pasado en la fecha del corte, así que con un corte del 31-12 el pago de enero lo encuentra como saldo y como devengado del período cerrado, y `provision_*` queda en el período abierto. Con un corte antes del primer cierre posible se comporta igual que antes. Ayuda del formulario y notas de la plantilla de PL-13 con el texto aprobado.
+- **Punto 5.** La ayuda del pendiente de aguinaldo agrega «si en diciembre pagó solo la mitad, la otra mitad va aquí».
+- **Punto 6.** `liberar_al_pagar` se evalúa por relación (solo se excluyen las liquidadas) y el pago completo cuenta todo lo pagado del período, también lo que va al gasto por falta de provisión (`pagadoAhoraCentavos`).
+- **Punto 7.** `LiberacionEnElEvento.cotizaIgss`; la regla de Contabilidad ya no fuerza `true`.
+- **Punto 8.** `saldosBloqueando` con `cadena` bloquea todas las relaciones de la cadena (también las ya liquidadas). Las cuatro variables pasan a `auditada`. `separar_no_deducibles` guarda su cambio en `vigencias_de_provisiones` (columna `variable`, rige desde hoy) y la cuadratura avisa si no cae el 1-1. Con el registro apagado, Planilla deja de informar sus líneas de provisión y avisa a Contabilidad (`saldosPorRevertir`): la revisión del cierre avisa solo mientras el **mayor** de esos roles conserve saldo (`hallazgos-de-saldos-por-revertir.ts`). Los avisos de la cuadratura de Planilla ya no traen cifras en Q, y la revisión de la apertura no da `saldos_de_los_modulos` ni `puente_del_contador` si algún módulo reserva sus montos (queda `diferencia_en_la_puente`).
+- Pruebas: `contabilidad-provisiones-de-planilla-periodos.api.prueba.ts` (puntos 1, 4 y 6), `contabilidad-provisiones-de-planilla-liberacion.api.prueba.ts` (puntos 2, 6, 7 y bloqueo de la cadena), `planilla-vigencia-de-provisiones.api.prueba.ts` (puntos 3 y 8) y las de dominio y de casos de uso de cada pieza.
+- **Pendiente.**
+  - **Monto legal del período (punto 6).** Hoy «pago completo» se mide contra lo que Planilla calculó del período (su devengo más lo que declaró el saldo inicial). El monto legal exacto (promedio o salario vigente, como el finiquito) para una relación que sigue en curso no se calcula todavía: debe crearse un puerto que lo dé y cambiar `calculadoDelPeriodoCentavos`. Hasta entonces, con lo provisionado por encima de lo legal no se libera al pagar (queda para el ajuste del cierre, que es lo conservador).
+  - **Punto 9 completo**: que forme cadena la relación con antigüedad heredada aunque la anterior tenga finiquito (la función `saldos_de_provision` excluye a las finiquitadas de la cadena de saldos y de `miembros_de_la_cadena`; hace falta una columna aparte), la retención de la indemnización con su aviso, el aviso «indemnización de [trabajador] con antigüedad desde X, provisionada solo desde Y» y los 30 días de P-40 como predeterminado. Van en el paso dueño de la antigüedad y no condicionan la unión de PL-CT.
+  - **Punto 10**: el detalle con que se registró cada movimiento, el mensaje de `terceros.ver` y la búsqueda paginada de terceros en `usar-liquidacion.ts`, y la prueba intermitente de retiros.
+  - **Provisionado con provisiones sin registrar**: `computos_de_finiquito.provisionado` suma todos los movimientos y el cargo solo los contables; coinciden mientras la empresa registre las provisiones. Si hubo meses sin registrar, la diferencia va al gasto por diseño.
+  - Confirmación de `arquitecto-de-datos` del modelo de la cadena y de la vigencia, y de `seguridad` sobre cómo se ocultan los montos reservados.
+  - Cotejo de LAT arts. 21 y 23 f, Ley del IVA art. 3, CT arts. 86, 97, 99, 133 y 260 y la numeración del Decreto 76-78.

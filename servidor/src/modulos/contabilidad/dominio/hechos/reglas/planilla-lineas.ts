@@ -137,8 +137,7 @@ export function lineasDeLiberacion(liberacion: LiberacionEnElEvento, politicas: 
   const monto = liberacion.montoCentavos;
   const provision = debe(rolDeProvision(liberacion.tipo), monto, { terceroId: liberacion.terceroId });
   if (liberacion.destino !== 'produccion') {
-    const gasto = { ...liberacion, cotizaIgss: true };
-    return [provision, gastoDe(gasto, { monto, lado: 'haber', politicas })];
+    return [provision, gastoDe(liberacion, { monto, lado: 'haber', politicas })];
   }
   if (liberacion.moduloDeRubro !== null && politicas.liberacionEnProduccion === 'por_asignar') {
     return [provision, haber('mano_de_obra_por_asignar', monto, { llave: liberacion.localidadId })];

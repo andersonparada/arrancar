@@ -6,12 +6,17 @@ import {
   type PagoContraProvision,
 } from '../../../dominio/provisiones/cargo-a-provisiones.js';
 import type { MovimientoDeProvision, TipoDeProvision } from '../../../dominio/provisiones/movimiento-de-provision.js';
+import { provisionadoDelFiniquito } from '../../../dominio/provisiones/provisionado-del-finiquito.js';
 import { cierreDelPeriodoCerrado } from '../../../dominio/provisiones/periodos-de-prestacion.js';
 import { tipoQueCancela, tipoQueDevenga } from '../../../dominio/provisiones/tipo-de-provision.js';
 import type { PoliticaContable, SaldoDeProvision } from '../../puertos/puertos-de-provisiones.js';
 
 /** Un movimiento por guardar y si Contabilidad lo registra. */
-export type MovimientoDeLaPlanilla = MovimientoDeProvision & { contable: boolean };
+export type MovimientoDeLaPlanilla = MovimientoDeProvision & {
+  contable: boolean;
+  /** Solo si no es la de devengo de la planilla (la parte del período cerrado de una planilla que cruza el cierre). */
+  fecha?: string;
+};
 
 /** Las líneas que pagan una provisión, en un orden fijo (relación, tipo, concepto) para que el reparto sea repetible. */
 export function pagosContraProvision(filas: readonly LineaParaElEvento[]): PagoContraProvision[] {
@@ -35,9 +40,27 @@ export const cortesDelPeriodoCerrado = (fecha: string) => ({
 export const saldosPorLlave = (saldos: readonly SaldoDeProvision[]): Map<string, number> =>
   new Map(saldos.map((saldo) => [llaveDeSaldo(saldo.relacionId, saldo.tipo), saldo.saldoCentavos]));
 
+const conCentavos =
+  <T extends { relacionId: string; tipo: TipoDeProvision }>(campo: keyof T) =>
+  (fila: T) => ({ relacionId: fila.relacionId, tipo: fila.tipo, centavos: Number(fila[campo]) });
+
+/** Suma montos por relación y tipo, solo de las relaciones que terminan. */
+function sumarPorLlave(
+  filas: readonly { relacionId: string; tipo: TipoDeProvision; centavos: number }[],
+  liquidadas: ReadonlySet<string>,
+): Map<string, number> {
+  const suma = new Map<string, number>();
+  for (const { relacionId, tipo, centavos } of filas) {
+    const llave = llaveDeSaldo(relacionId, tipo);
+    if (liquidadas.has(relacionId)) suma.set(llave, (suma.get(llave) ?? 0) + centavos);
+  }
+  return suma;
+}
+
 /**
  * El saldo de cada provisión de las relaciones que terminan: el de toda la cadena y el devengo de la misma planilla de
- * finiquito. Con él se carga lo pagado y se libera lo que sobra, de modo que el auxiliar del trabajador queda en cero.
+ * finiquito (`provisionadoDelFiniquito`). Con él se carga lo pagado y se libera lo que sobra, de modo que el auxiliar del
+ * trabajador queda en cero.
  */
 export function saldosDelFiniquito(
   completos: readonly SaldoDeProvision[],
@@ -47,24 +70,30 @@ export function saldosDelFiniquito(
   },
 ): Map<string, number> {
   const liquidadas = new Set(datos.relacionesLiquidadas.map(({ relacionId }) => relacionId));
-  const saldos = new Map<string, number>();
-  for (const { relacionId, tipo, saldoCentavos } of completos) {
-    if (liquidadas.has(relacionId)) saldos.set(llaveDeSaldo(relacionId, tipo), saldoCentavos);
-  }
-  for (const { relacionId, tipo, montoCentavos } of datos.devengado) {
-    const llave = llaveDeSaldo(relacionId, tipo);
-    if (liquidadas.has(relacionId)) saldos.set(llave, (saldos.get(llave) ?? 0) + montoCentavos);
-  }
-  return saldos;
+  const delaCadena = sumarPorLlave(completos.map(conCentavos('saldoCentavos')), liquidadas);
+  const propios = sumarPorLlave(datos.devengado.map(conCentavos('montoCentavos')), liquidadas);
+  const llaves = new Set([...delaCadena.keys(), ...propios.keys()]);
+  return new Map(
+    [...llaves].map((llave) => [
+      llave,
+      provisionadoDelFiniquito({
+        saldoDeLaCadenaCentavos: delaCadena.get(llave) ?? 0,
+        devengoPropioCentavos: propios.get(llave) ?? 0,
+      }),
+    ]),
+  );
 }
 
 /** Contra qué saldo se carga cada pago: el del período cerrado y, en las relaciones que terminan, el del finiquito. */
 export function saldosParaElCargo(
-  delPeriodo: readonly SaldoDeProvision[],
+  delPeriodo: ReadonlyMap<string, { relacionId: string; saldoCentavos: number }>,
   datos: { delFiniquito: ReadonlyMap<string, number>; relacionesLiquidadas: readonly { relacionId: string }[] },
 ): Map<string, number> {
   const liquidadas = new Set(datos.relacionesLiquidadas.map(({ relacionId }) => relacionId));
-  const saldos = saldosPorLlave(delPeriodo.filter(({ relacionId }) => !liquidadas.has(relacionId)));
+  const saldos = new Map<string, number>();
+  for (const [llave, { relacionId, saldoCentavos }] of delPeriodo) {
+    if (!liquidadas.has(relacionId)) saldos.set(llave, saldoCentavos);
+  }
   return new Map([...saldos, ...datos.delFiniquito]);
 }
 
@@ -148,5 +177,6 @@ export function aLiberacion(datos: {
   const { destino, localidadId } = fila;
   const terceroId = politica.detalleDeProvisiones === 'por_trabajador' ? fila.terceroId : null;
   const { tipo, montoCentavos } = sobrante;
-  return { conceptoId, tipo, destino, localidadId, moduloDeRubro: null, terceroId, montoCentavos };
+  const { cotizaIgss } = fila;
+  return { conceptoId, tipo, destino, localidadId, moduloDeRubro: null, terceroId, cotizaIgss, montoCentavos };
 }

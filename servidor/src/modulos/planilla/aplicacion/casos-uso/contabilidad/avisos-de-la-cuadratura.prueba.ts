@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest';
 import type { SaldoDeProvision } from '../../puertos/puertos-de-provisiones.js';
 import {
   avisoDeCambioFueraDelEjercicio,
-  avisoDeSaldosPorRevertir,
+  AVISO_DE_SALDOS_POR_REVERTIR,
+  haySaldosPorRevertir,
   avisoDeVacacionesSinCargos,
   avisosDeIndemnizacionRetenida,
 } from './avisos-de-la-cuadratura.js';
@@ -26,7 +27,7 @@ const saldo = (cambios: Partial<SaldoDeProvision>): SaldoDeProvision => ({
 });
 
 describe('avisoDeVacacionesSinCargos', () => {
-  it('cuenta a quienes pasaron un año sin cargos y suma su provisión', () => {
+  it('cuenta a quienes pasaron un año sin cargos, sin decir cuánto suma su provisión', () => {
     const avisos = avisoDeVacacionesSinCargos(
       [saldo({}), saldo({ relacionId: 'r2', saldoCentavos: 50_000 })],
       '2026-12-31',
@@ -34,7 +35,7 @@ describe('avisoDeVacacionesSinCargos', () => {
 
     expect(avisos).toHaveLength(1);
     expect(avisos[0]).toContain('2 trabajadores tienen');
-    expect(avisos[0]).toContain('1500.00');
+    expect(avisos[0]).not.toMatch(/Q\s*\d/);
     expect(avisos[0]).toContain('CT art. 130');
   });
 
@@ -74,21 +75,22 @@ describe('avisosDeIndemnizacionRetenida', () => {
   });
 });
 
-describe('avisoDeSaldosPorRevertir', () => {
-  it('con el registro apagado y saldos vivos avisa que el contador los revierta', () => {
-    expect(avisoDeSaldosPorRevertir([saldo({})], false)[0]).toContain('el contador debe revertirlos');
+describe('haySaldosPorRevertir', () => {
+  it('con el registro apagado y saldos vivos hay saldos que el contador debe revertir', () => {
+    expect(haySaldosPorRevertir([saldo({})], false)).toBe(true);
+    expect(AVISO_DE_SALDOS_POR_REVERTIR).toContain('el contador debe revertirlos');
   });
 
-  it('con el registro encendido o sin saldos no avisa', () => {
-    expect(avisoDeSaldosPorRevertir([saldo({})], true)).toEqual([]);
-    expect(avisoDeSaldosPorRevertir([saldo({ saldoCentavos: 0 })], false)).toEqual([]);
+  it('con el registro encendido o sin saldos no hay nada por revertir', () => {
+    expect(haySaldosPorRevertir([saldo({})], true)).toBe(false);
+    expect(haySaldosPorRevertir([saldo({ saldoCentavos: 0 })], false)).toBe(false);
   });
 });
 
 describe('avisoDeCambioFueraDelEjercicio', () => {
   it('avisa del cambio que no cae el 1 de enero', () => {
     const avisos = avisoDeCambioFueraDelEjercicio(
-      [{ rigeDesde: '2026-07-01', registrar: false, anterior: true }],
+      [{ variable: 'registrar_provisiones', rigeDesde: '2026-07-01', registrar: false, anterior: true }],
       '2026-12-31',
     );
 
@@ -97,11 +99,20 @@ describe('avisoDeCambioFueraDelEjercicio', () => {
 
   it('no avisa del cambio de enero, ni de otro año, ni de uno que aún no rige', () => {
     const vigencias = [
-      { rigeDesde: '2026-01-01', registrar: false, anterior: true },
-      { rigeDesde: '2025-07-01', registrar: true, anterior: false },
-      { rigeDesde: '2026-12-01', registrar: true, anterior: false },
+      { variable: 'registrar_provisiones' as const, rigeDesde: '2026-01-01', registrar: false, anterior: true },
+      { variable: 'registrar_provisiones' as const, rigeDesde: '2025-07-01', registrar: true, anterior: false },
+      { variable: 'registrar_provisiones' as const, rigeDesde: '2026-12-01', registrar: true, anterior: false },
     ];
 
     expect(avisoDeCambioFueraDelEjercicio(vigencias, '2026-06-30')).toEqual([]);
+  });
+
+  it('avisa también el cambio de separar no deducibles que no cae el 1 de enero', () => {
+    const avisos = avisoDeCambioFueraDelEjercicio(
+      [{ variable: 'separar_no_deducibles', rigeDesde: '2026-05-10', registrar: true, anterior: false }],
+      '2026-12-31',
+    );
+
+    expect(avisos).toEqual([expect.stringContaining('se separa como no deducible')]);
   });
 });

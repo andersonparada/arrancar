@@ -7,6 +7,7 @@ import { RepositorioDeProvisionesDrizzle } from '../infraestructura/persistencia
 import { RegimenDeIvaEnMediador } from '../infraestructura/regimen-de-iva-en-mediador.js';
 import { VigenciasDeProvisionesDrizzle } from '../infraestructura/persistencia/repositorio-de-vigencias-de-provisiones.drizzle.js';
 import { PoliticasContablesEnConfiguracion } from '../infraestructura/politicas-contables-en-configuracion.js';
+import { rutasDeSaldosIniciales } from './saldos-iniciales.js';
 
 /**
  * Raíz de composición de las respuestas a Contabilidad: los saldos de las provisiones por trabajador
@@ -26,4 +27,14 @@ export function respuestasAContabilidadComponidas(): FastifyPluginAsync {
   );
   mediador.responder('planilla', 'contabilidad.llaves_de_enlace', (datos) => responder.llaves(datos));
   return async () => {};
+}
+
+/** Los saldos iniciales (sus rutas) y lo que Planilla responde a Contabilidad: las dos raíces de la carga inicial juntas. */
+export function rutasDeSaldosYContabilidad(): FastifyPluginAsync {
+  const saldos = rutasDeSaldosIniciales();
+  const respuestas = respuestasAContabilidadComponidas();
+  return async (app) => {
+    await app.register(saldos);
+    await app.register(respuestas);
+  };
 }

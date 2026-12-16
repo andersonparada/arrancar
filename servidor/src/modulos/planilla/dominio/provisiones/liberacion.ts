@@ -39,27 +39,29 @@ export function liberarAlTerminar(
 export interface AnualPagado {
   relacionId: string;
   tipo: TipoAnual;
-  /** El saldo del período cerrado antes de esta planilla. */
+  /** El saldo del período cerrado antes de esta planilla, con el devengo de ella que le corresponde. */
   saldoDelPeriodoCentavos: number;
-  /** Lo que esta planilla le carga. */
+  /** Lo que esta planilla le carga contra la provisión. */
   cargadoAhoraCentavos: number;
-  /** Lo devengado de ese período que Planilla calculó. */
-  devengadoDelPeriodoCentavos: number;
+  /** Todo lo que esta planilla paga de ese período, también lo que va al gasto por no haber provisión. */
+  pagadoAhoraCentavos: number;
+  /** Lo que Planilla calculó para ese período y esa cadena: su devengo y lo que declaró el saldo inicial. */
+  calculadoDelPeriodoCentavos: number;
   /** Lo cargado de ese período en pagos anteriores. */
   pagadoAntesCentavos: number;
 }
 
 /**
  * El sobrante de aguinaldo o Bono 14 con `sobrante_de_provision = liberar_al_pagar`: solo del período cerrado y solo si
- * lo pagado de ese período (antes y ahora) ya iguala lo que Planilla calculó. Con un pago parcial, como la mitad en
- * diciembre y la otra en enero (Decreto 76-78, art. 2), no se libera nada: el pasivo es lo que falta pagar. Sin un devengo
- * calculado por Planilla (solo saldo inicial) no se sabe si el pago es completo y tampoco se libera.
+ * lo pagado de ese período (antes y ahora) ya iguala lo que Planilla calculó para él (§34, 2026-12-16, punto 6). Con un
+ * pago parcial, como la mitad en diciembre y la otra en enero (Decreto 76-78, art. 2), no se libera nada: el pasivo es lo
+ * que falta pagar. Sin un cálculo de Planilla (solo saldo inicial) no se sabe si el pago es completo y tampoco se libera.
  */
 export function sobranteDeAnuales(pagados: readonly AnualPagado[]): LiberacionDeRelacion[] {
   return pagados.flatMap((pago) => {
     const completo =
-      pago.devengadoDelPeriodoCentavos > 0 &&
-      pago.pagadoAntesCentavos + pago.cargadoAhoraCentavos >= pago.devengadoDelPeriodoCentavos;
+      pago.calculadoDelPeriodoCentavos > 0 &&
+      pago.pagadoAntesCentavos + pago.pagadoAhoraCentavos >= pago.calculadoDelPeriodoCentavos;
     const sobrante = pago.saldoDelPeriodoCentavos - pago.cargadoAhoraCentavos;
     if (!completo || sobrante <= 0 || !TIPOS_ANUALES.includes(pago.tipo)) return [];
     return [{ relacionId: pago.relacionId, tipo: pago.tipo, montoCentavos: sobrante }];

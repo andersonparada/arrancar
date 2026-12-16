@@ -2,6 +2,7 @@ import { and, eq, inArray, sql } from 'drizzle-orm';
 import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import { MOVIMIENTO_DE_PROVISION } from '../../dominio/calculo/finiquito/provisionado.js';
+import { provisionadoDelFiniquito } from '../../dominio/provisiones/provisionado-del-finiquito.js';
 import { inicioDelPeriodoDeLaPrestacion } from '../../dominio/calculo/finiquito/fechas.js';
 import type { PlanillaParaLeer } from '../../aplicacion/puertos/puertos-de-calculo.js';
 import { leerSaldosParaFiniquito } from './lector-de-saldos-para-finiquito.js';
@@ -82,7 +83,9 @@ export class LectorDeHistorialDeFiniquitoDrizzle implements LectorDeHistorialDeF
 
   /**
    * Lo provisionado de la cadena de cada persona sale de la función única del saldo de provisión (la misma del cargo
-   * contable), de la relación que esta planilla liquida: así el cómputo y la partida dan la misma cifra.
+   * contable), de la relación que esta planilla liquida: así el cómputo y la partida dan la misma cifra. El recibo de un
+   * finiquito no devenga provisiones (la relación terminó; lo devengado hasta el fin ya está en la ordinaria aprobada), así
+   * que el devengo de la propia planilla es cero; si un día lo tuviera, entraría aquí y en el cargo por la misma función.
    */
   private async anotarProvisionado(planillaId: string, resultado: Map<string, HistorialDeLaPersona>): Promise<void> {
     const filas = await transaccionEnCurso()
@@ -97,7 +100,11 @@ export class LectorDeHistorialDeFiniquitoDrizzle implements LectorDeHistorialDeF
     for (const { trabajadorId, relacionId } of filas) {
       const provisionado = { aguinaldo: 0, bono_14: 0, vacaciones: 0 };
       for (const saldo of saldos.filter((candidato) => candidato.relacionId === relacionId)) {
-        if (saldo.tipo !== 'indemnizacion') provisionado[saldo.tipo] = Math.max(saldo.saldoCentavos, 0);
+        if (saldo.tipo === 'indemnizacion') continue;
+        provisionado[saldo.tipo] = provisionadoDelFiniquito({
+          saldoDeLaCadenaCentavos: saldo.saldoCentavos,
+          devengoPropioCentavos: 0,
+        });
       }
       const destino = resultado.get(trabajadorId);
       if (destino !== undefined) destino.provisionado = provisionado;

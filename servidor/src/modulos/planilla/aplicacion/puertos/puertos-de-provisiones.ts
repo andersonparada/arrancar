@@ -21,17 +21,24 @@ export interface PoliticasContables {
   leer(contexto: ContextoEmpresa, fecha?: string): Promise<PoliticaContable>;
 }
 
-/** Un cambio de `registrar_provisiones` y desde cuándo rige. */
+/** Las variables contables cuyos cambios se guardan con la fecha desde la que rigen. */
+export type VariableConVigencia = 'registrar_provisiones' | 'separar_no_deducibles';
+
+/** Un cambio de una variable contable (su valor efectivo de antes y de después) y desde cuándo rige. */
 export interface VigenciaDeProvisiones {
+  variable: VariableConVigencia;
   rigeDesde: string;
   registrar: boolean;
   anterior: boolean;
 }
 
-/** Los cambios de `registrar_provisiones`; el cambio rige desde el día 1 del mes siguiente. */
+/** Los cambios de las variables contables; `registrar_provisiones` rige desde el día 1 del mes siguiente. */
 export interface VigenciasDeProvisiones {
-  /** Registra el cambio con la fecha de hoy (Guatemala): rige desde el primer día del mes siguiente. */
-  agregarCambio(cambio: { registrar: boolean; anterior: boolean }): Promise<void>;
+  /**
+   * Registra el cambio con la fecha de hoy (Guatemala): `registrar_provisiones` rige desde el primer día del mes
+   * siguiente y `separar_no_deducibles`, desde hoy.
+   */
+  agregarCambio(cambio: { variable: VariableConVigencia; registrar: boolean; anterior: boolean }): Promise<void>;
   /** De la más antigua a la más reciente. */
   listar(): Promise<VigenciaDeProvisiones[]>;
 }
@@ -41,7 +48,7 @@ export interface ConsultaDeSaldos {
   /** Sin ellas, todas las relaciones de la empresa. */
   relacionIds?: readonly string[];
   al: string;
-  /** Cierre del período de cómputo del aguinaldo y del Bono 14: el devengo posterior no cuenta. */
+  /** Cierre del período de cómputo del aguinaldo y del Bono 14: el devengo posterior (después de ese día) no cuenta. */
   cortes?: { aguinaldo: string; bono14: string };
   /** El saldo de toda la cadena de antigüedad de la relación pedida. */
   cadena?: boolean;
@@ -81,6 +88,8 @@ export interface MovimientoGuardado extends MovimientoDeProvision {
 export interface MovimientoPorAgregar extends MovimientoDeProvision {
   /** Contabilidad lo registró; en falso solo cuenta para el cómputo del finiquito. */
   contable: boolean;
+  /** Su fecha, si no es la de devengo de la planilla (la parte del período cerrado de una planilla que cruza el cierre). */
+  fecha?: string;
 }
 
 /**

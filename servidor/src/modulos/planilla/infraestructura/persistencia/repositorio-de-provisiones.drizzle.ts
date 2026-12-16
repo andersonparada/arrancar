@@ -11,8 +11,10 @@ import type {
 } from '../../aplicacion/puertos/puertos-de-provisiones.js';
 import { TIPOS_DE_PROVISION, type TipoDeProvision } from '../../dominio/provisiones/movimiento-de-provision.js';
 import { claveDeConceptoDeProvision } from '../../dominio/provisiones/tipo-de-provision.js';
+import { relacionesDeLasPersonas } from './cadena-de-relaciones.drizzle.js';
 import { conceptos } from './conceptos.tablas.js';
 import { movimientosDeProvision } from './movimientos-de-provision.tablas.js';
+import { relacionesLaborales } from './relaciones-laborales.tablas.js';
 
 type FilaDeSaldo = {
   relacion_id: string;
@@ -75,10 +77,27 @@ export class RepositorioDeProvisionesDrizzle implements RepositorioDeProvisiones
 
   async saldosBloqueando(consulta: ConsultaDeSaldos & { relacionIds: readonly string[] }): Promise<SaldoDeProvision[]> {
     const transaccion = transaccionEnCurso();
-    for (const id of [...new Set(consulta.relacionIds)].sort()) {
+    const bloqueadas = consulta.cadena ? await this.conLaCadena(consulta.relacionIds) : consulta.relacionIds;
+    for (const id of [...new Set(bloqueadas)].sort()) {
       await transaccion.execute(sql`select pg_advisory_xact_lock(hashtextextended(${`provision:${id}`}, 0))`);
     }
     return this.saldos(consulta);
+  }
+
+  /** Las relaciones pedidas y todas las de su cadena de antigüedad (también las ya liquidadas): dos aprobaciones de la misma cadena no leen el mismo saldo. */
+  private async conLaCadena(relacionIds: readonly string[]): Promise<string[]> {
+    const propias = await transaccionEnCurso()
+      .select({ trabajadorId: relacionesLaborales.trabajadorId, antiguedadDesde: relacionesLaborales.antiguedadDesde })
+      .from(relacionesLaborales)
+      .where(inArray(relacionesLaborales.id, [...relacionIds]));
+    const todas = await relacionesDeLasPersonas([...new Set(propias.map(({ trabajadorId }) => trabajadorId))]);
+    const delaCadena = todas.filter((relacion) =>
+      propias.some(
+        ({ trabajadorId, antiguedadDesde }) =>
+          trabajadorId === relacion.trabajadorId && antiguedadDesde === relacion.antiguedadDesde,
+      ),
+    );
+    return [...relacionIds, ...delaCadena.map(({ id }) => id)];
   }
 
   saldosDeLaEmpresa(al: string, opciones: { soloContables?: boolean } = {}) {
@@ -97,7 +116,7 @@ export class RepositorioDeProvisionesDrizzle implements RepositorioDeProvisiones
           tipo: movimiento.tipo,
           clase: movimiento.clase,
           monto: deCentavos(movimiento.montoCentavos),
-          fecha: datos.fecha,
+          fecha: movimiento.fecha ?? datos.fecha,
           contable: movimiento.contable,
         })),
       );

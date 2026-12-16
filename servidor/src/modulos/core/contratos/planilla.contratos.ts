@@ -43,6 +43,8 @@ export interface LiberacionEnElEvento {
   localidadId: string;
   moduloDeRubro: 'cultivos' | 'ganaderia' | null;
   terceroId: string | null;
+  /** Si la persona cotiza al IGSS: la liberación abona la misma llave de gasto que cargó su devengo (NIIF para las PYMES 10.16). */
+  cotizaIgss: boolean;
   montoCentavos: number;
 }
 

@@ -1,4 +1,5 @@
 import { beforeAll, describe, expect, it } from 'vitest';
+import { configuracionDePlanilla } from '../modulos/planilla/configuracion.js';
 import { PoliticasContablesEnConfiguracion } from '../modulos/planilla/infraestructura/politicas-contables-en-configuracion.js';
 import { VigenciasDeProvisionesDrizzle } from '../modulos/planilla/infraestructura/persistencia/repositorio-de-vigencias-de-provisiones.drizzle.js';
 import { comoPropietario } from './soporte/consultas-de-propietario.js';
@@ -21,8 +22,8 @@ beforeAll(async () => {
 });
 
 const vigencias = () =>
-  comoPropietario<{ rige_desde: string; registrar: boolean; anterior: boolean }>(
-    `select to_char(rige_desde, 'YYYY-MM-DD') as rige_desde, registrar, anterior
+  comoPropietario<{ variable: string; rige_desde: string; registrar: boolean; anterior: boolean }>(
+    `select variable, to_char(rige_desde, 'YYYY-MM-DD') as rige_desde, registrar, anterior
        from planilla.vigencias_de_provisiones where empresa_id = $1 order by rige_desde, creado_en`,
     [cuenta.empresaId],
   );
@@ -50,6 +51,29 @@ describe('registrar_provisiones rige desde el día 1 del mes siguiente', () => {
 
     expect(await vigencias()).toHaveLength(antes + 1);
     expect((await vigencias()).at(-1)).toMatchObject({ registrar: true, anterior: false });
+  });
+});
+
+describe('el valor efectivo de antes y de después, también con el predeterminado', () => {
+  const SEPARAR = 'planilla.contabilidad.separar_no_deducibles';
+
+  it('la política contable solo se cambia en la empresa: la instalación no la ofrece', async () => {
+    const definicion = configuracionDePlanilla.find(({ clave }) => clave === CLAVE);
+
+    expect(definicion?.niveles).toEqual(['empresa']);
+  });
+
+  it('separar no deducibles guarda la fecha del cambio (hoy) con sus valores efectivos', async () => {
+    const antes = (await vigencias()).filter(({ variable }) => variable === 'separar_no_deducibles').length;
+
+    await fijarVariableDePlanilla(entorno, cuenta.empresaId, { clave: SEPARAR, valor: true });
+    await fijarVariableDePlanilla(entorno, cuenta.empresaId, { clave: SEPARAR, valor: null });
+
+    const cambios = (await vigencias()).filter(({ variable }) => variable === 'separar_no_deducibles');
+    expect(cambios.slice(antes)).toEqual([
+      expect.objectContaining({ registrar: true, anterior: false }),
+      expect.objectContaining({ registrar: false, anterior: true }),
+    ]);
   });
 });
 
