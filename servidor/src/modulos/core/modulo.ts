@@ -10,6 +10,7 @@ import { componerBitacora } from './bitacora/contexto.js';
 import { variablesDeCorreo } from './correo/configuracion.js';
 import { componerCorreo } from './correo/contexto.js';
 import { variablesDeAyuda } from './puesta-en-marcha/configuracion.js';
+import { pasosDeCore } from './puesta-en-marcha/infraestructura/pasos-de-core.js';
 import { componerPuestaEnMarcha } from './puesta-en-marcha/contexto.js';
 import { componerMonedas } from './monedas/contexto.js';
 import { componerConfiguracion } from './configuracion/contexto.js';
@@ -142,5 +143,6 @@ export const moduloCore: DefinicionModulo = {
     ...variablesDeCorreo,
     ...variablesDeAyuda,
   ],
+  puestaEnMarcha: pasosDeCore,
   rutas,
 };
