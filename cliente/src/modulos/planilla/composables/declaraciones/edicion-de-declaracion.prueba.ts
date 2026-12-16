@@ -1,0 +1,50 @@
+import { describe, expect, it } from 'vitest';
+import {
+  datosDePagoABanco,
+  datosDePresentacion,
+  pagoABancoCerrado,
+  presentacionCerrada,
+  problemasDePagoABanco,
+  problemasDePresentacion,
+} from './edicion-de-declaracion';
+
+const HOY = '2026-12-15';
+
+describe('presentar la declaración', () => {
+  it('pide el número de la planilla del IGSS', () => {
+    expect(problemasDePresentacion(presentacionCerrada(), HOY).numeroDePlanillaIgss).toContain('IGSS');
+    expect(problemasDePresentacion({ ...presentacionCerrada(), numeroDePlanillaIgss: ' 12 ' }, HOY)).toHaveProperty(
+      'numeroDePlanillaIgss',
+    );
+  });
+
+  it('no deja una fecha futura', () => {
+    const edicion = { ...presentacionCerrada(), numeroDePlanillaIgss: 'PL-123', fecha: '2026-12-16' };
+    expect(problemasDePresentacion(edicion, HOY)).toHaveProperty('fecha');
+    expect(problemasDePresentacion({ ...edicion, fecha: HOY }, HOY)).toEqual({});
+  });
+
+  it('manda solo lo escrito y sin espacios sobrantes', () => {
+    const edicion = { ...presentacionCerrada(), numeroDePlanillaIgss: ' PL-123 ', observaciones: '  ' };
+    expect(datosDePresentacion(edicion)).toEqual({ numeroDePlanillaIgss: 'PL-123' });
+    expect(datosDePresentacion({ ...edicion, fecha: HOY, observaciones: 'Ok' })).toEqual({
+      numeroDePlanillaIgss: 'PL-123',
+      fecha: HOY,
+      observaciones: 'Ok',
+    });
+  });
+});
+
+describe('pagar a Bancos', () => {
+  it('pide la cuenta y no deja una fecha futura', () => {
+    expect(problemasDePagoABanco(pagoABancoCerrado(), HOY)).toHaveProperty('cuentaBancariaId');
+    const edicion = { ...pagoABancoCerrado(), cuentaBancariaId: 'c1', fecha: '2027-01-01' };
+    expect(problemasDePagoABanco(edicion, HOY)).toHaveProperty('fecha');
+    expect(problemasDePagoABanco({ ...edicion, fecha: '' }, HOY)).toEqual({});
+  });
+
+  it('manda siempre la clave de idempotencia y nunca montos', () => {
+    const datos = datosDePagoABanco({ ...pagoABancoCerrado(), cuentaBancariaId: 'c1', referencia: ' B-1 ' }, 'clave');
+    expect(datos).toEqual({ cuentaBancariaId: 'c1', referencia: 'B-1', claveDeIdempotencia: 'clave' });
+  });
+});
