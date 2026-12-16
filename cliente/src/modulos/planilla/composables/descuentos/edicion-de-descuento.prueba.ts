@@ -1,0 +1,167 @@
+import { describe, expect, it } from 'vitest';
+import type { Descuento } from '../../servicios/descuentos.tipos';
+import {
+  camposDeLaClase,
+  datosDelDescuento,
+  datosParaCorregir,
+  edicionComoOtroIgual,
+  edicionDe,
+  edicionNueva,
+  erroresDeDescuento,
+  type EdicionDeDescuento,
+} from './edicion-de-descuento';
+
+const nueva = (cambios: Partial<EdicionDeDescuento> = {}): EdicionDeDescuento => ({
+  ...edicionNueva({ trabajadorId: 'ana', fecha: '2026-12-15' }),
+  ...cambios,
+});
+
+const registrado = (cambios: Partial<Descuento> = {}): Descuento => ({
+  id: 'd1',
+  trabajadorId: 'ana',
+  conceptoId: 'c1',
+  clase: 'anticipo',
+  forma: 'cuota',
+  cuota: '100.00',
+  porcentaje: null,
+  montoTotal: '500.00',
+  descontado: '100.00',
+  saldo: '400.00',
+  fechaDeInicio: '2026-11-01',
+  juzgado: null,
+  expediente: null,
+  fechaDeNotificacion: null,
+  beneficiarioTerceroId: null,
+  autorizacionEscrita: false,
+  alcanzaAguinaldoYBono14: false,
+  incluyeBonificacion: false,
+  alimentosAtrasadosDesde: null,
+  estado: 'vigente',
+  motivo: null,
+  formaDePago: null,
+  fechaDePago: null,
+  pagador: null,
+  registradoPor: null,
+  pagadoPor: null,
+  ...cambios,
+});
+
+describe('camposDeLaClase', () => {
+  it('los embargos piden la orden del juzgado y los voluntarios, la autorización', () => {
+    expect(camposDeLaClase('embargo_alimentos')).toMatchObject({ esEmbargo: true, esAlimentos: true });
+    expect(camposDeLaClase('embargo_comun')).toMatchObject({ esEmbargo: true, esAlimentos: false });
+    expect(camposDeLaClase('cuota_sindical').autorizacion).toBe('obligatoria');
+    expect(camposDeLaClase('anticipo').autorizacion).toBe('opcional');
+    expect(camposDeLaClase('embargo_comun').autorizacion).toBe('no');
+  });
+
+  it('anticipos y deudas con el patrono siempre llevan monto total', () => {
+    expect(camposDeLaClase('anticipo').montoTotalObligatorio).toBe(true);
+    expect(camposDeLaClase('deuda_con_el_patrono').montoTotalObligatorio).toBe(true);
+    expect(camposDeLaClase('embargo_comun').montoTotalObligatorio).toBe(false);
+  });
+});
+
+describe('erroresDeDescuento', () => {
+  it('pide persona y clase al registrar', () => {
+    const errores = erroresDeDescuento({ ...nueva(), trabajadorId: null });
+    expect(errores.trabajadorId).toBeDefined();
+    expect(errores.clase).toBeDefined();
+  });
+
+  it('un anticipo sin monto total dice por qué hace falta', () => {
+    const errores = erroresDeDescuento(nueva({ clase: 'anticipo', cuota: '100' }));
+    expect(errores.montoTotal).toContain('monto total');
+  });
+
+  it('una deuda con el patrono sin monto total tampoco pasa', () => {
+    expect(erroresDeDescuento(nueva({ clase: 'deuda_con_el_patrono', cuota: '50' })).montoTotal).toBeDefined();
+  });
+
+  it('un embargo pide juzgado, expediente y fecha de notificación', () => {
+    const errores = erroresDeDescuento(nueva({ clase: 'embargo_comun', cuota: '100' }));
+    expect(Object.keys(errores).sort()).toEqual(['expediente', 'fechaDeNotificacion', 'juzgado']);
+  });
+
+  it('un voluntario sin autorización escrita no pasa', () => {
+    const errores = erroresDeDescuento(nueva({ clase: 'cuota_sindical', cuota: '20' }));
+    expect(errores.autorizacionEscrita).toBeDefined();
+    expect(erroresDeDescuento(nueva({ clase: 'cuota_sindical', cuota: '20', autorizacionEscrita: true }))).toEqual({});
+  });
+
+  it('el porcentaje va de más de cero a cien y la cuota, con hasta dos decimales', () => {
+    const porcentaje = nueva({ clase: 'cuota_sindical', forma: 'porcentaje', autorizacionEscrita: true });
+    expect(erroresDeDescuento({ ...porcentaje, porcentaje: '0' }).porcentaje).toBeDefined();
+    expect(erroresDeDescuento({ ...porcentaje, porcentaje: '101' }).porcentaje).toBeDefined();
+    expect(erroresDeDescuento({ ...porcentaje, porcentaje: '12,5' })).toEqual({});
+    const cuota = nueva({ clase: 'cuota_sindical', autorizacionEscrita: true });
+    expect(erroresDeDescuento({ ...cuota, cuota: '12.345' }).cuota).toBeDefined();
+    expect(erroresDeDescuento({ ...cuota, cuota: '12,50' })).toEqual({});
+  });
+});
+
+describe('datosDelDescuento', () => {
+  it('manda solo lo que usa la clase', () => {
+    const datos = datosDelDescuento(
+      nueva({
+        clase: 'anticipo',
+        cuota: '100,00',
+        porcentaje: '10',
+        juzgado: 'Juzgado 1',
+        incluyeBonificacion: true,
+        montoTotal: '500',
+      }),
+    );
+    expect(datos).toMatchObject({ cuota: '100.00', porcentaje: null, juzgado: null, incluyeBonificacion: false });
+    expect(datos.montoTotal).toBe('500');
+  });
+
+  it('un embargo de alimentos lleva la orden y los alimentos atrasados', () => {
+    const datos = datosDelDescuento(
+      nueva({
+        clase: 'embargo_alimentos',
+        cuota: '300',
+        juzgado: ' Juzgado de Familia ',
+        expediente: '12-2026',
+        fechaDeNotificacion: '2026-10-01',
+        alimentosAtrasadosDesde: '2026-01-01',
+      }),
+    );
+    expect(datos).toMatchObject({
+      juzgado: 'Juzgado de Familia',
+      expediente: '12-2026',
+      alimentosAtrasadosDesde: '2026-01-01',
+    });
+  });
+
+  it('con porcentaje no manda cuota', () => {
+    const datos = datosDelDescuento(
+      nueva({ clase: 'cuota_sindical', forma: 'porcentaje', porcentaje: '2', cuota: '5' }),
+    );
+    expect(datos).toMatchObject({ cuota: null, porcentaje: '2' });
+  });
+});
+
+describe('edición de uno que ya existe', () => {
+  it('corregir trae lo registrado y deja el motivo vacío', () => {
+    const edicion = edicionDe(registrado(), 'Ana');
+    expect(edicion).toMatchObject({
+      id: 'd1',
+      trabajadorNombre: 'Ana',
+      cuota: '100.00',
+      montoTotal: '500.00',
+      motivo: '',
+    });
+  });
+
+  it('el motivo solo viaja si se escribió', () => {
+    const edicion = edicionDe(registrado(), 'Ana');
+    expect(datosParaCorregir(edicion).motivo).toBeNull();
+    expect(datosParaCorregir({ ...edicion, motivo: ' Se pagó parte ' }).motivo).toBe('Se pagó parte');
+  });
+
+  it('«otro igual» copia los datos con fecha de hoy y sin id', () => {
+    const edicion = edicionComoOtroIgual(registrado({ estado: 'terminado' }), { nombre: 'Ana', fecha: '2026-12-15' });
+    expect(edicion).toMatchObject({ id: null, fechaDeInicio: '2026-12-15', clase: 'anticipo', cuota: '100.00' });
+  });
+});

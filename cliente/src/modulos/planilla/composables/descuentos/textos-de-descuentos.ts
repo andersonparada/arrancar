@@ -1,0 +1,132 @@
+import type { DetalleDeRegistro } from '@/modulos/core/tipos';
+import { formatearFecha, formatearMonto } from '@/modulos/core/utilidades/formato';
+import type {
+  ClaseDeDescuento,
+  Descuento,
+  EstadoDeDescuento,
+  FormaDeDescuento,
+  FormaDePagoDeAnticipo,
+} from '../../servicios/descuentos.tipos';
+
+type Tono = 'campo' | 'trigo' | 'tierra' | 'rojo';
+
+export const NOMBRES_DE_CLASE: Record<ClaseDeDescuento, string> = {
+  anticipo: 'Anticipo de salario',
+  deuda_con_el_patrono: 'Deuda con el patrono',
+  embargo_alimentos: 'Embargo por alimentos',
+  embargo_comun: 'Embargo común',
+  prestamo_de_tercero: 'Préstamo de un tercero',
+  cuota_sindical: 'Cuota sindical',
+  otro_voluntario: 'Otro descuento voluntario',
+};
+
+export const NOMBRES_DE_FORMA: Record<FormaDeDescuento, string> = {
+  cuota: 'Cuota fija en cada planilla',
+  porcentaje: 'Porcentaje de la base embargable',
+  monto_mensual: 'Tope por mes calendario',
+};
+
+export const NOMBRES_DE_ESTADO: Record<EstadoDeDescuento, string> = {
+  vigente: 'Vigente',
+  por_pagar: 'Por pagar',
+  terminado: 'Terminado',
+  anulado: 'Anulado',
+};
+
+export const TONOS_DE_ESTADO: Record<EstadoDeDescuento, Tono> = {
+  vigente: 'campo',
+  por_pagar: 'trigo',
+  terminado: 'tierra',
+  anulado: 'rojo',
+};
+
+export const NOMBRES_DE_FORMA_DE_PAGO_DE_ANTICIPO: Record<FormaDePagoDeAnticipo, string> = {
+  transferencia: 'Transferencia',
+  cheque: 'Cheque',
+  efectivo_sin_banco: 'Efectivo sin banco',
+};
+
+/** Lo que explica cada clase al elegirla, para que el operador sepa qué está registrando y qué documento necesita. */
+export const AYUDA_DE_CLASE: Record<ClaseDeDescuento, string> = {
+  anticipo:
+    'Un anticipo que la persona ya recibió antes de usar Arrancar. Para entregar uno nuevo y pagarlo desde Bancos use «Registrar anticipo». Se descuenta en cinco períodos o más, salvo que la persona haya pedido menos por escrito.',
+  deuda_con_el_patrono:
+    'Cada préstamo, vale de la tienda o daño es un descuento propio, con su monto y su documento (vale, pagaré o aceptación). No se puede obligar a nadie a comprar en la tienda de la finca. Un daño solo se descuenta con la aceptación escrita de la persona o con sentencia (Código de Trabajo, art. 61).',
+  embargo_alimentos:
+    'Orden de un juzgado por pensión de alimentos. Se descuenta antes que los demás embargos y la planilla respeta el límite de la ley según la configuración de embargos de la empresa. Escriba el juzgado, el expediente y la fecha en que se notificó.',
+  embargo_comun:
+    'Orden de un juzgado por una deuda. La planilla retiene dentro del límite de la ley según la configuración de embargos de la empresa. Escriba el juzgado, el expediente y la fecha en que se notificó.',
+  prestamo_de_tercero:
+    'Un préstamo con una financiera o cooperativa que la persona pidió descontar de su pago. Necesita la autorización escrita de la persona.',
+  cuota_sindical: 'La cuota del sindicato que la persona autorizó por escrito.',
+  otro_voluntario: 'Cualquier otro descuento que la persona autorizó por escrito.',
+};
+
+export const AYUDA_DE_FORMA: Record<FormaDeDescuento, string> = {
+  cuota: 'Se descuenta este monto en cada planilla, hasta cubrir el monto total.',
+  porcentaje: 'Se descuenta este porcentaje de lo embargable de cada planilla.',
+  monto_mensual: 'Se descuenta hasta este monto por mes calendario, repartido entre las planillas del mes.',
+};
+
+/** Qué dice la tarjeta de un descuento; el dinero sale solo para quien ve montos (llega en `null` si no). */
+export function detallesDeDescuento(descuento: Descuento, nombreDePersona: string | null): DetalleDeRegistro[] {
+  const detalles: DetalleDeRegistro[] = [];
+  if (nombreDePersona) detalles.push({ etiqueta: 'Persona', valor: nombreDePersona });
+  detalles.push({ etiqueta: 'Desde', valor: formatearFecha(descuento.fechaDeInicio) });
+  const cobro = textoDelCobro(descuento);
+  if (cobro) detalles.push({ etiqueta: 'Cobro', valor: cobro });
+  if (descuento.montoTotal !== null) detalles.push(...detallesDeSaldo(descuento));
+  if (descuento.juzgado) detalles.push({ etiqueta: 'Juzgado', valor: descuento.juzgado });
+  if (descuento.expediente) detalles.push({ etiqueta: 'Expediente', valor: descuento.expediente });
+  if (descuento.motivo) detalles.push({ etiqueta: 'Motivo', valor: descuento.motivo, largo: true });
+  return detalles;
+}
+
+/** «Q 250.00 por planilla» o «10 % de lo embargable»; vacío si no se ven montos. */
+export function textoDelCobro(descuento: Pick<Descuento, 'forma' | 'cuota' | 'porcentaje'>): string {
+  if (descuento.forma === 'porcentaje') {
+    return descuento.porcentaje === null ? '' : `${Number(descuento.porcentaje)} % de lo embargable`;
+  }
+  if (descuento.cuota === null) return '';
+  const monto = formatearMonto(descuento.cuota);
+  return descuento.forma === 'cuota' ? `${monto} por planilla` : `Hasta ${monto} por mes`;
+}
+
+function detallesDeSaldo(descuento: Descuento): DetalleDeRegistro[] {
+  const detalles: DetalleDeRegistro[] = [{ etiqueta: 'Monto total', valor: formatearMonto(descuento.montoTotal) }];
+  if (descuento.descontado !== null)
+    detalles.push({ etiqueta: 'Descontado', valor: formatearMonto(descuento.descontado) });
+  if (descuento.saldo !== null) detalles.push({ etiqueta: 'Saldo', valor: formatearMonto(descuento.saldo) });
+  return detalles;
+}
+
+/** Hay saldo por cobrar: es lo que se condona si se termina o se anula (solo anticipos y deudas con el patrono). */
+export function saldoPorCobrar(descuento: Pick<Descuento, 'clase' | 'saldo'>): number {
+  if (descuento.clase !== 'anticipo' && descuento.clase !== 'deuda_con_el_patrono') return 0;
+  return Math.max(0, Number(descuento.saldo ?? 0));
+}
+
+/** Lo que se le explica a quien va a terminar o anular: qué pasa con lo ya descontado y con el saldo. */
+export function resumenDelCierre(descuento: Descuento, accion: 'terminar' | 'anular'): string[] {
+  const lineas = [
+    accion === 'terminar'
+      ? 'Deja de descontarse desde la próxima planilla. Lo ya descontado se queda como está.'
+      : 'Se anula como si no se hubiera registrado. Solo se puede si ninguna planilla aprobada lo descontó; si ya descontó, termínelo.',
+  ];
+  const saldo = saldoPorCobrar(descuento);
+  if (saldo > 0) {
+    lineas.push(
+      `Queda un saldo de ${formatearMonto(saldo)} sin cobrar: al cerrarlo se condona, es decir, se deja de cobrar a la persona. Hace falta el permiso de condonar y el sistema avisa de que el saldo condonado puede ser salario afecto a IGSS e ISR.`,
+    );
+  }
+  if (accion === 'anular' && descuento.formaDePago !== null && descuento.formaDePago !== 'efectivo_sin_banco') {
+    lineas.push('El anticipo salió de Bancos: Bancos anulará también su movimiento.');
+  }
+  return lineas;
+}
+
+/** El resultado de registrar un anticipo, en una frase para el aviso de éxito. */
+export const textoDeAnticipoRegistrado = (estado: EstadoDeDescuento): string =>
+  estado === 'por_pagar'
+    ? 'Anticipo registrado: quedó por pagar. Otra persona con permiso debe pagarlo para que salga el dinero.'
+    : 'Anticipo registrado y pagado.';

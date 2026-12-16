@@ -85,6 +85,7 @@ describe('aprobación', () => {
     cambios: [],
     recibosBajoElMinimo: bajo,
     recibosSinDocumentoExcedido: sinDocumento,
+    recibosConEmbargoFijadoSobreElTope: 0,
     exigeMotivoBajoMinimo: exige,
     exigeMotivoSinDocumento: exige,
   });

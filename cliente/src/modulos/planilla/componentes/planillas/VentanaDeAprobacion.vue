@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { computed } from 'vue';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import VentanaModal from '@/modulos/core/componentes/VentanaModal.vue';
@@ -9,22 +10,27 @@ import {
   type MotivosPedidos,
 } from '../../composables/planillas/edicion-de-planilla';
 import type { FichaDeAprobacion, Planilla } from '../../servicios/planillas.api';
+import type { AvisoAgrupado } from '../../composables/planillas/avisos-de-recibo';
 import CambiosDeLaFicha from './CambiosDeLaFicha.vue';
+import AvisosDeEmbargosAlAprobar from './AvisosDeEmbargosAlAprobar.vue';
 
 /**
  * Aprobar es la confirmación: resume la planilla (período, recibos, neto y costo), muestra qué cambió desde la última
  * aprobada y pide solo los motivos que esta planilla necesita. Una vez aprobada ya no se edita, solo se anula.
  */
-defineProps<{
+const props = defineProps<{
   planilla: Planilla;
   recibos: number;
   cambios: FichaDeAprobacion | null;
+  /** Los avisos de embargos del cálculo, para verlos antes de aprobar. */
+  avisosDeEmbargos: AvisoAgrupado[];
   pedidos: MotivosPedidos;
   errores: Record<string, string>;
   enviando: boolean;
 }>();
 const emit = defineEmits<{ cerrar: []; guardar: [] }>();
 const edicion = defineModel<EdicionDeAprobacion>({ required: true });
+const hayEmbargoSobreElTope = computed(() => (props.cambios?.recibosConEmbargoFijadoSobreElTope ?? 0) > 0);
 </script>
 
 <template>
@@ -58,6 +64,7 @@ const edicion = defineModel<EdicionDeAprobacion>({ required: true });
         complementaria. Quien calculó o ajustó la planilla puede no tener permitido aprobarla; en ese caso el sistema lo
         dice y debe aprobarla otra persona.
       </p>
+      <AvisosDeEmbargosAlAprobar :avisos="avisosDeEmbargos" :bloquea="hayEmbargoSobreElTope" />
       <CambiosDeLaFicha v-if="cambios" :ficha="cambios" />
       <CampoTexto
         v-if="pedidos.bajoMinimo"
@@ -82,7 +89,9 @@ const edicion = defineModel<EdicionDeAprobacion>({ required: true });
     </form>
     <template #pie>
       <BotonBase variante="secundario" @click="emit('cerrar')">Todavía no</BotonBase>
-      <BotonBase tipo="submit" form="form-aprobacion" :cargando="enviando">Aprobar planilla</BotonBase>
+      <BotonBase tipo="submit" form="form-aprobacion" :cargando="enviando" :deshabilitado="hayEmbargoSobreElTope"
+        >Aprobar planilla</BotonBase
+      >
     </template>
   </VentanaModal>
 </template>

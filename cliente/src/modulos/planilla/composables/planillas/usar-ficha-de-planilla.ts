@@ -2,6 +2,7 @@ import { computed, type ComputedRef } from 'vue';
 import { useRouter } from 'vue-router';
 import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import type { LineaDeRecibo, Recibo } from '../../servicios/planillas.api';
+import { esAvisoDeEmbargo } from './avisos-de-embargos';
 import { agruparAvisos, recibosPorRevisar } from './avisos-de-recibo';
 import { costoDeLaPlanilla } from './costo-de-planilla';
 import { ajusteDe } from './edicion-de-ajuste';
@@ -29,6 +30,7 @@ function usarDatosDeLaFicha(carga: Carga) {
     acciones: computed(() => (planilla.value ? accionesDeLaPlanilla(planilla.value) : null)),
     costo: computed(() => (planilla.value ? costoDeLaPlanilla(planilla.value) : null)),
     avisos: computed(() => agruparAvisos(recibos.value)),
+    avisosDeEmbargos: computed(() => agruparAvisos(recibos.value).filter((a) => esAvisoDeEmbargo(a.codigo))),
     porRevisar: computed(() => recibosPorRevisar(recibos.value)),
     porPagar: computed(() => conteoDePagos(recibos.value).porPagar),
   };

@@ -1,0 +1,81 @@
+import { describe, expect, it } from 'vitest';
+import {
+  anticipoNuevo,
+  datosDelAnticipo,
+  datosDelPago,
+  erroresDeAnticipo,
+  erroresDelPago,
+  pagoVacio,
+  planillasDelAnticipo,
+} from './edicion-de-anticipo';
+
+const CLAVE = '11111111-1111-4111-8111-111111111111';
+
+describe('erroresDelPago', () => {
+  it('la transferencia pide la cuenta, el cheque la chequera y el efectivo quién lo entrega', () => {
+    expect(erroresDelPago({ ...pagoVacio(), forma: 'transferencia' }).cuentaBancariaId).toBeDefined();
+    expect(erroresDelPago({ ...pagoVacio(), forma: 'cheque' }).chequeraId).toBeDefined();
+    expect(erroresDelPago({ ...pagoVacio(), forma: 'efectivo_sin_banco', pagador: '  ' }).pagador).toBeDefined();
+    expect(erroresDelPago({ ...pagoVacio(), forma: 'efectivo_sin_banco', pagador: 'Don Luis' })).toEqual({});
+  });
+});
+
+describe('erroresDeAnticipo', () => {
+  it('pide persona y un monto válido', () => {
+    const errores = erroresDeAnticipo({ ...anticipoNuevo(), forma: 'efectivo_sin_banco', pagador: 'Luis', monto: '0' });
+    expect(errores.trabajadorId).toBeDefined();
+    expect(errores.monto).toBeDefined();
+  });
+
+  it('un anticipo completo no tiene errores', () => {
+    const anticipo = { ...anticipoNuevo('ana'), monto: '500', cuota: '100,00', cuentaBancariaId: 'c1' };
+    expect(erroresDeAnticipo(anticipo)).toEqual({});
+  });
+});
+
+describe('datosDelAnticipo', () => {
+  it('manda solo el medio de la forma elegida y la clave de intento', () => {
+    const datos = datosDelAnticipo(
+      {
+        ...anticipoNuevo('ana'),
+        monto: '500,50',
+        forma: 'cheque',
+        chequeraId: 'q1',
+        cuentaBancariaId: 'c1',
+        pagador: 'x',
+      },
+      CLAVE,
+    );
+    expect(datos).toMatchObject({
+      trabajadorId: 'ana',
+      monto: '500.50',
+      forma: 'cheque',
+      chequeraId: 'q1',
+      cuentaBancariaId: null,
+      pagador: null,
+      claveDeIdempotencia: CLAVE,
+      fecha: null,
+    });
+  });
+
+  it('en efectivo sin banco no hay referencia y sí quien entrega', () => {
+    const datos = datosDelPago(
+      { ...pagoVacio(), forma: 'efectivo_sin_banco', pagador: ' Luis ', referencia: 'abc' },
+      CLAVE,
+    );
+    expect(datos).toMatchObject({ pagador: 'Luis', referencia: null });
+  });
+});
+
+describe('planillasDelAnticipo', () => {
+  it('cuenta las planillas que lleva descontarlo', () => {
+    expect(planillasDelAnticipo('500', '100')).toBe(5);
+    expect(planillasDelAnticipo('500', '300')).toBe(2);
+    expect(planillasDelAnticipo('500,00', '99,99')).toBe(6);
+  });
+
+  it('sin monto o sin cuota no se sabe', () => {
+    expect(planillasDelAnticipo('', '100')).toBeNull();
+    expect(planillasDelAnticipo('500', '')).toBeNull();
+  });
+});

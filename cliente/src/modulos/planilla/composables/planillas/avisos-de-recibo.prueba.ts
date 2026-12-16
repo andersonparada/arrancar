@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Recibo } from '../../servicios/planillas.api';
-import { agruparAvisos, recibosPorRevisar, textoDeAvisoDeRecibo } from './avisos-de-recibo';
+import { esAvisoDeEmbargo } from './avisos-de-embargos';
+import { agruparAvisos, gravedadDeAviso, recibosPorRevisar, textoDeAvisoDeRecibo } from './avisos-de-recibo';
 
 const recibo = (id: string, nombre: string, codigos: string[]): Recibo =>
   ({
@@ -47,5 +48,31 @@ describe('textos', () => {
     for (const codigo of ['salario_bajo_el_minimo', 'dias_sin_dpi_excedidos']) {
       expect(textoDeAvisoDeRecibo(codigo)).toContain('solo si la empresa lo exige');
     }
+  });
+});
+
+describe('avisos de embargos', () => {
+  it('el mínimo desconocido y el embargo fijado sobre el tope salen destacados y antes de lo demás', () => {
+    const recibos = [
+      recibo('1', 'Ana', ['salario_bajo_el_minimo', 'embargo_sin_minimo_conocido']),
+      recibo('2', 'Beto', ['embargo_fijado_excede_limite', 'sin_igss']),
+    ];
+    expect(agruparAvisos(recibos).map((g) => g.codigo)).toEqual([
+      'embargo_sin_minimo_conocido',
+      'embargo_fijado_excede_limite',
+      'salario_bajo_el_minimo',
+      'sin_igss',
+    ]);
+    expect(gravedadDeAviso('embargo_sin_minimo_conocido')).toBe('destacado');
+  });
+
+  it('un aviso destacado cuenta como por revisar y dice qué hacer', () => {
+    expect(recibosPorRevisar([recibo('1', 'Ana', ['embargo_sin_minimo_conocido'])])).toBe(1);
+    expect(textoDeAvisoDeRecibo('embargo_sin_minimo_conocido')).toContain('Complete la localidad');
+  });
+
+  it('reconoce los códigos de embargos y no los demás', () => {
+    expect(esAvisoDeEmbargo('embargo_sin_margen')).toBe(true);
+    expect(esAvisoDeEmbargo('sin_igss')).toBe(false);
   });
 });

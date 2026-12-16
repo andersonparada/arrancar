@@ -8,6 +8,7 @@ import DatosDelRegistro from '@/modulos/core/componentes/DatosDelRegistro.vue';
 import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
 import FichaNoEncontrada from '@/modulos/core/componentes/FichaNoEncontrada.vue';
 import InsigniaBase from '@/modulos/core/componentes/InsigniaBase.vue';
+import SeccionDeDescuentos from '../componentes/descuentos/SeccionDeDescuentos.vue';
 import AvisosDelTrabajador from '../componentes/trabajadores/AvisosDelTrabajador.vue';
 import SeccionDeAfiliacion from '../componentes/trabajadores/SeccionDeAfiliacion.vue';
 import SeccionDeRelaciones from '../componentes/trabajadores/SeccionDeRelaciones.vue';
@@ -76,6 +77,11 @@ async function eliminar(): Promise<void> {
       @completar="ficha.abrirCompletar"
     />
     <SeccionDeRelaciones :ficha="ficha" />
+    <SeccionDeDescuentos
+      v-if="sesion.puede('planilla.descuentos.ver')"
+      :trabajador-id="trabajadorId"
+      :nombre="trabajador.nombre"
+    />
     <VentanasDeLaFicha :ficha="ficha" />
   </div>
 </template>

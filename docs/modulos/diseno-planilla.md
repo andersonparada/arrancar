@@ -1494,7 +1494,7 @@ Componentes: `CamposDePuesto`, `CamposDeCuadrilla`, `VentanaDeAplicarPuesto` [§
 | **PL-8** [hecho 2026-12-14, servidor: §31 y §31.1 (correcciones tras la revisión de Opus); pendiente: pagar la retención a un tercero (paso PL-8b, necesita su modelo de datos de `arquitecto-de-datos`), reglas del finiquito (PL-FT), piso exacto con el contador, cotejo de los arts. 96 y 97 con el DCA, las pantallas PL-8c; **tercera ronda (2026-12-15, §31.3): consultas de §31.2 respondidas, rótulo único del embargo en todas las salidas, separación de funciones del anticipo (estado «por pagar», `PagarAnticipo`, migración `0036`) y condonación con `planilla.anticipos.condonar`**; **cuarta ronda (2026-12-15, §31.4): pago de anticipo con bloqueo e idempotencia, anular cuando el dinero ya salió es condonar (mismas reglas) o pasa por Bancos, y el aviso `condonacion_puede_ser_salario`; pendientes nuevos: consulta al contador y variable `tratamiento_de_condonacion`, abono por devolución (§31.4 2 d) y proponer el descuento del saldo en la liquidación**; **quinta ronda (2026-12-15, §31.5): anular un anticipo vigente se decide por el estado y bajar el monto total editando es condonar; pendientes nuevos en PL-8c: variable `aumento_de_deuda`, aviso `inicio_de_cobro_lejano` y el reporte «Anticipos y deudas condonados (total o parcial)»**; siguen pendientes: PL-8c con la forma `vale_del_periodo` y la variable `planilla.anticipos.vales_del_periodo`, los reportes «Anticipos registrados y pagados por la misma persona» y «Anticipos terminados con saldo (condonados)», la variable `planilla.anticipos.periodos_minimos`, la constancia del sindicato (número y fecha del oficio) y la de daños (§31.3, puntos 2 d) y 3), la regla del rótulo en el libro de salarios cuando exista, la consulta al contador sobre la condonación, el cotejo de los arts. 61, 96, 97 y 99 con el DCA y P-29 (dueño)] | `descuentos_programados`, prelación y límites en el motor con la base y la combinación configurables (C12), anticipos (con pago) | backend | PL-6, PL-9 para el anticipo | cotejo del abogado laboralista (ya no espera para la base: PE-1 a PE-3 respondidas) |
 | **PL-9** [hecho 2026-12-14, servidor: §27 a §27.2; decisión del representante programada en §27.3; pendiente: clave de idempotencia en calcular y aprobar, pantallas y ayuda (PL-9c), tarea aparte de Cuentas por pagar (O2), ayuda de usuario sobre entregas (O1), nombre legal del DPI y arqueo por muestreo (fase 2); el visto bueno de `seguridad` de las funciones `security definer` 0024 y 0025 lo reemplaza la revisión de Opus (§27.4); el destino del faltante ya está en la 0026, §27.4] | `pagos`, `pagos_de_recibos` (con `constancia` [§22]), `retiros_de_efectivo`; transferencia, cheques, retiro con reparto, entrega del custodio (firma o huella) y liquidación, sin banco; montos del servidor y disparadores (S16); `evaluar_aprobacion`; avisos de cuenta reciente o repetida (S1) y de bancarización por recibo (C8); eventos de pago; aviso de Bancos | backend | PL-6, PL-0b | P-4, P-5; revisión de `seguridad` del paso |
 | PL-9c [hecho 2026-12-14, ver §31] | Pagos y retiros; «Recibos para firmar» en el celular | frontend | PL-9, PL-6c | — |
-| PL-8c | Descuentos en la ficha del trabajador. **Pendiente de §31.6:** el campo «Monto total» obligatorio para `anticipo` y `deuda_con_el_patrono` y la ayuda de la clase (cada préstamo, vale o daño es un descuento propio, con su monto y su documento). **Pendiente de §31.1.1:** subtipo (`prestamo`, `tienda_o_comisariato`, `danos`) y constancia obligatorios de `deuda_con_el_patrono` (en `danos`, solo aceptación escrita o sentencia, CT art. 61), con la ayuda de la clase; aviso `embargo_sin_minimo_conocido` destacado en la pantalla de cálculo y al aprobar; mostrar `recibosConEmbargoFijadoSobreElTope` y los avisos `embargo_fijado_excede_limite` y `embargo_fijado_desplaza_prelacion`; abono o descuento nuevo como movimiento contrario de un descuento terminado | frontend | PL-8, PL-3c | — |
+| PL-8c [hecho 2026-12-15, ver §34] | Descuentos en la ficha del trabajador. **Pendiente de §31.6:** el campo «Monto total» obligatorio para `anticipo` y `deuda_con_el_patrono` y la ayuda de la clase (cada préstamo, vale o daño es un descuento propio, con su monto y su documento). **Pendiente de §31.1.1:** subtipo (`prestamo`, `tienda_o_comisariato`, `danos`) y constancia obligatorios de `deuda_con_el_patrono` (en `danos`, solo aceptación escrita o sentencia, CT art. 61), con la ayuda de la clase; aviso `embargo_sin_minimo_conocido` destacado en la pantalla de cálculo y al aprobar; mostrar `recibosConEmbargoFijadoSobreElTope` y los avisos `embargo_fijado_excede_limite` y `embargo_fijado_desplaza_prelacion`; abono o descuento nuevo como movimiento contrario de un descuento terminado | frontend | PL-8, PL-3c | — | **Hecho en §34:** lista y ficha, registrar, corregir, terminar, anular, anticipo con su pago, pago del anticipo por pagar, monto total obligatorio, ayuda de la clase, avisos de embargos y bloqueo al aprobar. **Queda pendiente (§34):** subtipo y constancia de `deuda_con_el_patrono`, abono por devolución, `vale_del_periodo`, reportes de condonados.
 | **PL-8b** | `PagarRetencionATercero` y pago del ISR retenido: tabla de pagos de retención (beneficiario, monto, movimiento de Bancos, estado y anulación), consulta de lo retenido en planillas aprobadas y aún sin pagar, orden a Bancos con el concepto `pago_de_retencion_a_tercero` (§31.1) | backend | PL-8, PL-9, modelo de `arquitecto-de-datos` | **modelo de datos de `arquitecto-de-datos` (sin él lo retenido por embargos y préstamos de terceros no tiene cómo pagarse al juzgado o al beneficiario)**; parte del ISR, con PL-10 |
 | **PL-10** **(hecho 2026-12-14, servidor: §32)** | `declaraciones_de_igss`: preparar (solo recibos con `cotiza_igss` [§22]), presentar, pagar; bloqueo del mes; aviso del día 15; pago y aviso del ISR retenido (C9). Decisiones: las cifras las suma el servidor de toda la empresa con dos funciones `security definer`; presentar revisa que las planillas no hayan cambiado; el ISR tiene su propia tabla de pagos (`pagos_de_isr_retenido`, un pago vigente por mes) y comparte los permisos `planilla.declaraciones.*`; migraciones 0031 (tablas), 0032 (funciones), 0033 (mes de retención del ISR), 0034 (el ISR por la fecha real del pago) y 0035 (el ISR de los recibos con neto 0); la auditoría permanente de `planilla.configuracion` la trae la 0029 de PL-13. **Corregido tras la revisión de Opus (2026-12-15), ver §32:** el IGSS solo se prepara, presenta y paga con el mes cerrado (`mes_no_cerrado`; el mes en curso es una vista previa), el ISR por pago cuenta por la fecha del pago vigente del recibo y pagar un mes no cerrado se configura con `planilla.isr.pago_antes_del_cierre`. Pendiente: la constancia anual con el mismo criterio de los recibos `sin_pago` (§32), el caso d de pruebas (finiquito con neto 0 por anticipo, con PL-8) y el reparto del anticipo en mínimo 5 períodos sin autorización escrita (art. 99, PL-8, revisión del abogado), el aviso `isr_retenido_con_diferencia` al aprobar en vez de solo al consultar (PL-6), PL-10c (con la vista previa del mes en curso), el aviso de pago en otro mes que `mes_de_seguridad_social` al aprobar y al pagar (§32, nota 4; PL-6 y PL-9), la constancia anual del ISR por fecha real de pago, eventos para Contabilidad (PL-CT), plazo legal y artículo del ISR y número exacto del artículo y del plazo del ISR (§18.1), pago complementario del ISR | backend | PL-6, PL-9 | — |
 | PL-10c [hecho 2026-12-15, ver §33] | Declaración del IGSS y pago del ISR retenido | frontend | PL-10 | — |
@@ -4637,3 +4637,62 @@ Solo cliente; no cambia el servidor ni hay migraciones. Es una pantalla de opera
 - La hoja de la planilla electrónica del IGSS (fase 2) y la constancia anual del ISR.
 - Cuando el servidor diga qué acciones caben (hoy el cliente las muestra por estado y permiso), cambiarlas por lo que responda.
 - Prueba en el navegador de punta a punta (`pruebas-qa`) de preparar, presentar, pagar y anular, y del pago del ISR.
+
+## 34. PL-8c programado (2026-12-15)
+
+Solo cliente; no cambia el servidor ni hay migraciones. Es administración: la lista lleva Excel (importar y exportar, solo con
+`planilla.montos.ver` y `planilla.embargos.ver`, igual que el servidor).
+
+- **Dónde está.** Una sola pieza, `PanelDeDescuentos`, sirve a dos pantallas: «Descuentos» (`/planilla/descuentos`, menú de
+  Administración, `planilla.descuentos.ver`; busca por persona, clase, juzgado o expediente) y la sección «Descuentos» de la ficha de
+  la persona (la persona ya viene elegida). Las rutas viven en `descuentos-del-modulo.ts`.
+- **Filtros.** Clase y estado exacto los filtra el servidor; «Vigentes y por pagar» (por omisión) y el texto, la pantalla. Un
+  anticipo por pagar se anuncia arriba a quien puede pagar («Hay N anticipos por pagar»).
+- **Acciones por estado y permiso** (`acciones-de-descuento.ts`, con pruebas): vigente se corrige, se termina y se anula; por pagar se
+  paga o se anula; terminado o anulado solo ofrece «Registrar otro igual» (copia los datos con fecha de hoy: el movimiento
+  contrario de §31.1.1 punto 3, sin tocar lo cerrado). Escribir exige además `planilla.montos.ver` (como el servidor); los embargos,
+  `planilla.embargos.ver`.
+- **Formulario.** Los campos salen según la clase (`camposDeLaClase`): embargos con juzgado, expediente y fecha de notificación
+  obligatorios, quién recibe, alimentos atrasados y lo que alcanza la orden; voluntarios con la autorización escrita obligatoria;
+  anticipo con la autorización solo para un plazo menor. **Monto total obligatorio** para `anticipo` y `deuda_con_el_patrono`, con el
+  motivo de por qué (§31.6). La **ayuda de la clase** aparece al elegirla; la de `deuda_con_el_patrono` dice que cada préstamo, vale de
+  tienda o daño es un descuento propio con su monto y su documento, que no se puede obligar a comprar en la tienda y que un daño solo
+  vale con la aceptación escrita o una sentencia (art. 61). Al corregir un anticipo o una deuda aparece el «Motivo del cambio»
+  (obligatorio si baja el monto total; lo decide el servidor).
+- **Anticipo con su pago.** «Registrar y pagar anticipo» pide persona, monto, cuota (dice en cuántas planillas queda), la forma
+  (transferencia, cheque o efectivo sin banco; sin Bancos activo o sin permiso solo efectivo) y de dónde sale; antes de enviar
+  confirma con un resumen del dinero. El envío lleva siempre la clave de idempotencia (la misma si el contenido no cambió). Si el
+  servidor deja el anticipo «por pagar» (separación de funciones o aprobación de Bancos), la pantalla lo dice y otra persona lo paga
+  con «Pagar». Los avisos del servidor (`registra_y_paga`, `requiere_aprobacion_en_bancos`, `condona_quien_registro`,
+  `condonacion_puede_ser_salario`) se muestran como avisos informativos.
+- **Terminar y anular** piden un motivo de 10 a 300 letras y explican qué va a pasar: lo ya descontado se queda; un saldo de anticipo o
+  deuda se condona (hace falta el permiso y el aviso de IGSS e ISR); anular un anticipo pagado por Bancos anula su movimiento. El
+  servidor decide si procede y su mensaje se muestra tal cual.
+- **Avisos de embargos en la planilla.** `embargo_sin_minimo_conocido` y `embargo_fijado_excede_limite` salen **destacados** (borde rojo,
+  primero y con qué hacer) en la pestaña de avisos; los demás avisos de embargos (`embargo_sin_margen`, `embargo_excede_limite`,
+  `neto_bajo_minimo_por_embargo`, `configuracion_de_embargos_no_permitida`, `embargo_fijado_desplaza_prelacion`) salen como «revisar». Al
+  aprobar, la ventana los lista y, con `recibosConEmbargoFijadoSobreElTope` mayor que cero, avisa que no se puede aprobar y deshabilita
+  el botón (el servidor lo rechaza igual).
+- **Todo lo que depende de la configuración lo decide el servidor.** Ninguna variable de `planilla.embargos.*` ni de
+  `planilla.anticipos.*` es pública: la pantalla no las lee ni adivina la base, la combinación, la separación de funciones ni el plazo del
+  anticipo. Muestra lo que el servidor responde (cuota, estado, avisos y errores). Los textos de ayuda de embargos no citan porcentajes
+  porque dependen de la configuración de la empresa; la configuración de embargos se cambia en la pantalla de Configuración del
+  módulo.
+- **Pruebas** (`composables/descuentos/*.prueba.ts` y `avisos-de-recibo.prueba.ts`): campos y errores por clase, datos que se envían, anticipo y
+  su pago, filtros, acciones por estado y permiso, textos y resúmenes, avisos de embargos.
+
+**Pendiente (no hecho en este paso):**
+
+- **Subtipo y constancia de `deuda_con_el_patrono` (§31.1.1 punto 2).** El servidor aún no tiene esos campos; la pantalla ya trae la ayuda
+  de la clase, pero el subtipo (`prestamo`, `tienda_o_comisariato`, `danos`) y la constancia obligatoria (con el archivo opcional) se
+  agregan cuando el servidor los acepte (paso de backend nuevo).
+- **Abono por devolución (§31.4 2 d) y movimiento contrario con abono.** Hoy solo existe «Registrar otro igual»; el abono necesita su caso de uso
+  en el servidor.
+- **`vale_del_periodo` y `planilla.anticipos.vales_del_periodo`** (§31.6, L-2): el servidor aún no tiene la forma ni la variable.
+- **Reportes** «Anticipos y deudas condonados (total o parcial)», «Anticipos registrados y pagados por la misma persona» y «Anticipos
+  terminados con saldo (condonados)», y las variables `aumento_de_deuda` e `inicio_de_cobro_lejano`: dependen del servidor.
+- **Elegir el concepto** del descuento (`otro_voluntario` toma el activo de su naturaleza; si el servidor responde que ninguno sirve, hoy solo
+  se ve el mensaje).
+- **Mostrar el beneficiario por su nombre** al corregir (el servidor devuelve solo el id): hoy se avisa que ya tiene uno.
+- Cuando el servidor diga qué acciones caben, cambiar las que hoy salen por estado y permiso por lo que responda.
+- Prueba en el navegador de punta a punta (`pruebas-qa`) de registrar, pagar, terminar y anular, y de los avisos al aprobar.

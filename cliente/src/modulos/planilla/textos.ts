@@ -90,5 +90,10 @@ export const VENTANAS_PLANILLA = {
     titulo: 'ISR retenido',
     descripcion: 'El ISR que se retuvo a los trabajadores en el mes y su pago a la SAT.',
   },
+  descuentos: {
+    titulo: 'Descuentos',
+    descripcion:
+      'Embargos, anticipos, deudas con el patrono y descuentos que la persona autorizó: cada uno se descuenta solo en cada planilla.',
+  },
   // generador: ventanas
 } as const;

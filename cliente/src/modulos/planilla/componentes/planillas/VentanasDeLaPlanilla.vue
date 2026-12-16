@@ -7,7 +7,7 @@ import VentanaDeAprobacion from './VentanaDeAprobacion.vue';
 
 /** Las ventanas que cambian la planilla: aprobar, anular y ajustar una línea. */
 const props = defineProps<{ ficha: ReturnType<typeof usarFichaDePlanilla> }>();
-const { planilla, recibos, cambios, aprobacion, anulacion, ajuste } = props.ficha;
+const { planilla, recibos, cambios, aprobacion, anulacion, ajuste, avisosDeEmbargos } = props.ficha;
 </script>
 
 <template>
@@ -17,6 +17,7 @@ const { planilla, recibos, cambios, aprobacion, anulacion, ajuste } = props.fich
       :planilla="planilla"
       :recibos="recibos.length"
       :cambios="cambios"
+      :avisos-de-embargos="avisosDeEmbargos"
       :pedidos="aprobacion.pedidos.value"
       :errores="aprobacion.errores.value"
       :enviando="aprobacion.enviando.value"

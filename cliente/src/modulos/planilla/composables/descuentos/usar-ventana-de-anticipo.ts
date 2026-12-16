@@ -1,0 +1,111 @@
+import { ref } from 'vue';
+import { usarAvisos } from '@/modulos/core/almacenes/avisos';
+import { usarFormulario } from '@/modulos/core/composables/usar-formulario';
+import { apiDescuentos, type Descuento, type ResultadoDeAnticipo } from '../../servicios/descuentos.api';
+import { usarClaveDeIntento } from '../pagos/clave-de-intento';
+import type { usarMediosDePago } from '../pagos/usar-medios-de-pago';
+import { mostrarAdvertencias } from './avisos-de-descuentos';
+import {
+  anticipoNuevo,
+  datosDelAnticipo,
+  datosDelPago,
+  erroresDeAnticipo,
+  erroresDelPago,
+  pagoNuevo,
+  type EdicionDeAnticipo,
+  type EdicionDePagoDeAnticipo,
+} from './edicion-de-anticipo';
+import { resumenDelPagoDeAnticipo } from './resumen-de-anticipo';
+import { textoDeAnticipoRegistrado } from './textos-de-descuentos';
+
+interface Contexto {
+  trabajadorId: string | null;
+  nombreDe: (trabajadorId: string) => string;
+  recargar: () => Promise<void>;
+}
+
+type Medios = ReturnType<typeof usarMediosDePago>;
+
+const mediosDe = (medios: Medios) => ({
+  cuentas: medios.opcionesDeCuentas.value,
+  chequeras: medios.opcionesDeChequeras.value,
+});
+
+/** Lo que se envía: el contenido (para la clave del intento), el resumen que se confirma y la llamada. */
+interface Envio {
+  contenido: unknown;
+  resumen: string;
+  enviarCon: (clave: string) => Promise<ResultadoDeAnticipo>;
+}
+
+/** Confirmar con el resumen del dinero, enviar con su clave de intento (un reintento no paga dos veces) y avisar. */
+function usarEnvio(recargar: () => Promise<void>) {
+  const avisos = usarAvisos();
+  const { enviando, errores, enviar } = usarFormulario();
+  const clave = usarClaveDeIntento();
+
+  async function pagar(envio: Envio): Promise<boolean> {
+    const titulo = 'Confirmar el pago del anticipo';
+    if (!(await avisos.confirmar({ titulo, mensaje: envio.resumen, textoConfirmar: 'Pagar anticipo' }))) return false;
+    let resultado: ResultadoDeAnticipo | undefined;
+    const llamada = async () => (resultado = await envio.enviarCon(clave.para(envio.contenido)));
+    if (!(await enviar(llamada)) || !resultado) return false;
+    clave.olvidar();
+    avisos.exito(textoDeAnticipoRegistrado(resultado.descuento.estado));
+    mostrarAdvertencias(avisos, resultado.avisos, resultado.advertencias);
+    await recargar();
+    return true;
+  }
+  return { enviando, errores, pagar };
+}
+
+/** Registrar un anticipo nuevo y pagarlo en el mismo paso (con Bancos o en efectivo). */
+export function usarVentanaDeAnticipo(contexto: Contexto, medios: Medios) {
+  const edicion = ref<EdicionDeAnticipo>({ ...anticipoNuevo(), abierta: false });
+  const { enviando, errores, pagar } = usarEnvio(contexto.recargar);
+
+  async function guardar(): Promise<void> {
+    const actual = edicion.value;
+    errores.value = erroresDeAnticipo(actual);
+    if (Object.keys(errores.value).length) return;
+    const persona = contexto.nombreDe(actual.trabajadorId ?? '') || 'la persona';
+    const resumen = resumenDelPagoDeAnticipo({
+      ...{ persona, monto: actual.monto, pago: actual, cuota: actual.cuota },
+      medios: mediosDe(medios),
+    });
+    const enviarCon = (clave: string) => apiDescuentos.registrarAnticipo(datosDelAnticipo(actual, clave));
+    if (await pagar({ contenido: actual, resumen, enviarCon })) edicion.value.abierta = false;
+  }
+
+  const abrir = (): void => {
+    errores.value = {};
+    edicion.value = anticipoNuevo(contexto.trabajadorId);
+  };
+  return { edicion, enviando, errores, guardar, abrir, cerrar: () => (edicion.value.abierta = false) };
+}
+
+/** Pagar un anticipo que quedó «por pagar»: lo registró otra persona y ahora sale el dinero. */
+export function usarVentanaDePagoDeAnticipo(contexto: Contexto, medios: Medios) {
+  const edicion = ref<EdicionDePagoDeAnticipo>({
+    ...pagoNuevo({ id: '', trabajadorNombre: '', monto: '' }),
+    abierta: false,
+  });
+  const { enviando, errores, pagar } = usarEnvio(contexto.recargar);
+
+  async function guardar(): Promise<void> {
+    const actual = edicion.value;
+    errores.value = erroresDelPago(actual);
+    if (Object.keys(errores.value).length || !actual.id) return;
+    const persona = actual.trabajadorNombre;
+    const resumen = resumenDelPagoDeAnticipo({ persona, monto: actual.monto, pago: actual, medios: mediosDe(medios) });
+    const enviarCon = (clave: string) => apiDescuentos.pagarAnticipo(actual.id!, datosDelPago(actual, clave));
+    if (await pagar({ contenido: actual, resumen, enviarCon })) edicion.value.abierta = false;
+  }
+
+  const abrir = (descuento: Descuento): void => {
+    errores.value = {};
+    const trabajadorNombre = contexto.nombreDe(descuento.trabajadorId) || 'la persona';
+    edicion.value = pagoNuevo({ id: descuento.id, trabajadorNombre, monto: descuento.montoTotal ?? '' });
+  };
+  return { edicion, enviando, errores, guardar, abrir, cerrar: () => (edicion.value.abierta = false) };
+}

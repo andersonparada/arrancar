@@ -132,6 +132,8 @@ export interface FichaDeAprobacion {
   cambios: CambioDeLaFicha[];
   recibosBajoElMinimo: number;
   recibosSinDocumentoExcedido: number;
+  /** Recibos con un embargo fijado a mano sobre el tope de la ley: no se puede aprobar hasta corregirlos. */
+  recibosConEmbargoFijadoSobreElTope: number;
   /** Lo que la política de la empresa exige escribir al aprobar. */
   exigeMotivoBajoMinimo: boolean;
   exigeMotivoSinDocumento: boolean;

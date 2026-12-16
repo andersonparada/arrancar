@@ -1,0 +1,46 @@
+<script setup lang="ts">
+import { computed } from 'vue';
+import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
+import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
+import VentanaModal from '@/modulos/core/componentes/VentanaModal.vue';
+import { TEXTOS_DE_CIERRE, type EdicionDeCierre } from '../../composables/descuentos/cierre-de-descuento';
+import { NOMBRES_DE_CLASE, resumenDelCierre } from '../../composables/descuentos/textos-de-descuentos';
+
+/** Terminar o anular un descuento: dice qué va a pasar (también con el saldo) y pide el motivo. */
+defineProps<{ errores: Record<string, string>; enviando: boolean }>();
+const emit = defineEmits<{ cerrar: []; guardar: [] }>();
+const edicion = defineModel<EdicionDeCierre>({ required: true });
+
+const textos = computed(() => TEXTOS_DE_CIERRE[edicion.value.accion]);
+const resumen = computed(() =>
+  edicion.value.descuento ? resumenDelCierre(edicion.value.descuento, edicion.value.accion) : [],
+);
+</script>
+
+<template>
+  <VentanaModal :abierta="edicion.abierta" :titulo="textos.titulo" @cerrar="emit('cerrar')">
+    <form id="form-cierre-descuento" class="space-y-4" @submit.prevent="emit('guardar')">
+      <p v-if="edicion.descuento" class="text-sm font-semibold">
+        {{ NOMBRES_DE_CLASE[edicion.descuento.clase] }}<span v-if="edicion.persona"> de {{ edicion.persona }}</span>
+      </p>
+      <ul class="list-disc space-y-1 pl-5 text-sm text-tierra-700 dark:text-tierra-200">
+        <li v-for="linea in resumen" :key="linea">{{ linea }}</li>
+      </ul>
+      <CampoTexto
+        v-model="edicion.motivo"
+        etiqueta="Motivo"
+        multilinea
+        requerido
+        :longitud-maxima="300"
+        :ayuda="`${textos.ayuda} Mínimo 10 letras; queda en la auditoría.`"
+        :error="errores.motivo"
+      />
+    </form>
+    <template #pie>
+      <BotonBase variante="secundario" @click="emit('cerrar')">Cancelar</BotonBase>
+      <BotonBase tipo="submit" form="form-cierre-descuento" variante="peligro" :cargando="enviando">{{
+        textos.boton
+      }}</BotonBase>
+    </template>
+  </VentanaModal>
+</template>
