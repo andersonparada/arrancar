@@ -482,8 +482,9 @@ menú lateral antes de registrar.»
     persona.»
   - «¿Por qué no puedo eliminar un rol? Porque alguien lo tiene asignado: quíteselo primero.» (Comprobado:
     `RolAsignadoAUsuarios`, «El rol está asignado a usuarios; reasígnelos antes de eliminarlo».)
-- Acceso total (ayuda ampliada): «Puede todo, incluso lo de los módulos que se activen después. Debe existir al
-  menos un rol así.» (Comprobado: `SeNecesitaUnRolConAccesoTotal`.)
+- Acceso total (ayuda ampliada): «Un rol con todos los permisos que se pueden asignar en la cuenta, incluso los de
+  módulos que se activen después. No incluye lo que solo hace soporte (activar módulos, ajustes del servicio). Debe
+  existir al menos un rol así.» (Comprobado: `SeNecesitaUnRolConAccesoTotal`.)
 
 ### Usuarios
 
@@ -552,9 +553,9 @@ de lo tocado, y borra sus bases de prueba.
 | Paso       | Lado                  | Qué                                                                                                                                                                                                                                                                                                                                                  | Depende de          | Quién decide o revisa antes / después                                                                                                                                                         | Estado                   |
 | ---------- | --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------ |
 | **AY-0**   | docs                  | Anotar en `docs/PLAN.md` la sección «Ayuda dentro de la app» (decisiones y bitácora), el contrato en `docs/ARQUITECTURA.md` §5 y la nota «Textos» (`<m>/ayuda.ts`).                                                                                                                                                                                  | Aprobación del dueño | Coordinador (Opus)                                                                                                                                                                            | **Hecho (2026-12-15)**   |
-| **AY-1**   | servidor              | Contrato `puestaEnMarcha` (con `permisos` en lista), validaciones del registro (S-1, S-3), contexto `core/puesta-en-marcha` (caso de uso, `GET /api/puesta-en-marcha` con `proteger()`, esquema Zod, solo lectura, tiempos máximos, savepoint por paso, límite de 30/min, `Cache-Control`) y las variables `core.ayuda.*`. Pruebas de §3.4.            | AY-0                | Antes: `arquitecto-de-datos` (solo lectura, savepoint, tiempos) y `seguridad` confirma lo aplicado. Después: revisión de Opus.                                                                  | **Hecho (2026-12-15)**    |
+| **AY-1**   | servidor              | Contrato `puestaEnMarcha` (con `permisos` en lista), validaciones del registro (S-1, S-3), contexto `core/puesta-en-marcha` (caso de uso, `GET /api/puesta-en-marcha` con `proteger()`, esquema Zod, solo lectura, tiempos máximos, savepoint por paso, límite de 30/min, `Cache-Control`) y las variables `core.ayuda.*`. Pruebas de §3.4. **Pendiente (2026-12-16):** el esquema de `core.ayuda.contacto_de_soporte` rechaza `\p{Cc}` y `\p{Cf}`; la variable nunca pasa a nivel empresa; prueba de que un rol con acceso total no puede cambiarla.            | AY-0                | Antes: `arquitecto-de-datos` (solo lectura, savepoint, tiempos) y `seguridad` confirma lo aplicado. Después: revisión de Opus.                                                                  | **Hecho (2026-12-15)**    |
 | **AY-2**   | servidor              | Pasos de core (`core.roles`, `core.usuarios`) y de empresas (`nit`, `razon-social`, `fecha-de-inicio`, `localidades` sin `security definer`).                                                                                                                                                                                                       | AY-1                | Antes: `arquitecto-de-datos` confirma localidades sin función (S-2). Después: revisión de Opus.                                                                                                | **Hecho (2026-12-15)**    |
-| **AY-3**   | cliente               | Piezas base: tipos, prop `ayuda` en `EncabezadoPagina`, `VentanaDeAyuda`, `AyudaAmpliada`, `AvisoDeRequisito` (rutas internas), `ayuda` en `CampoSelector`, acción estándar en `EstadoVacio`, `glosario.ts` (sin términos fiscales), regla `vue/no-v-html`. Pruebas de componentes.                                                                    | AY-0 (en paralelo con AY-1) | Revisión de Opus; `pruebas-qa` revisa la accesibilidad (teclado, lector de pantalla, celular).                                                                                         | Aprobado (2026-12-15)    |
+| **AY-3**   | cliente               | Piezas base: tipos, prop `ayuda` en `EncabezadoPagina`, `VentanaDeAyuda`, `AyudaAmpliada`, `AvisoDeRequisito` (rutas internas), `ayuda` en `CampoSelector`, acción estándar en `EstadoVacio`, `glosario.ts` (sin términos fiscales), regla `vue/no-v-html`. Pruebas de componentes.                                                                    | AY-0 (en paralelo con AY-1) | Revisión de Opus; `pruebas-qa` revisa la accesibilidad (teclado, lector de pantalla, celular).                                                                                         | Programado; falta la revisión de accesibilidad de `pruebas-qa` (junto con AY-5)   |
 | **AY-4**   | cliente               | Guía «Primeros pasos»: `ApiPuestaEnMarcha`, `juntar-pasos.ts` y `estado-de-la-guia.ts` con pruebas (ocultar por grupo, omitir con «Volver a mostrar», aviso de grupo nuevo), `usar-primeros-pasos.ts`, `GuiaDePrimerosPasos`/`PasoDeLaGuia`, montaje en `PanelInicio`, `BotonDeGuia` y el paso «Sus módulos y ajustes». Corregir de paso que `PanelInicio` llame a `construirMenu` sin `funcionEncendida`. | AY-1, AY-2, AY-3    | `representante-del-usuario` (orden en pantalla, incluida la sugerencia del contador sobre Localidades); `pruebas-qa` de punta a punta con propietario, empleado sin permisos y soporte.        | Aprobado (2026-12-15)    |
 | **AY-5**   | cliente               | Textos de «Configurar la empresa» (§4): `core/ayuda.ts` y `empresas/ayuda.ts` en Elegir empresa, Empresas lista y ficha, Localidades, Departamentos, Inmuebles, Usuarios, Roles, Permisos de usuario y Mi contraseña; estados vacíos que faltan; etiqueta «Nombre o razón social»; prueba de cobertura de `ayuda` y de rutas internas.             | AY-3                | `representante-del-usuario` (tono); `pruebas-qa` en el navegador comprueba cada frase que describe la app.                                                                                     | Aprobado (2026-12-15)    |
 | **AY-6**   | servidor + cliente    | Ayuda fiscal: NIT de la empresa (sin «CF»), tipo de persona, régimen de IVA, régimen de ISR y agente de retención en `SeccionFiscalDeEmpresa.vue` y en la ficha; términos fiscales del glosario; los textos de `libro-de-compras/textos.ts` de §4. Servidor: paso `libro-de-compras.datos-fiscales`, solo con Libro de compras activo; sin él, paso informativo sin casilla (§6, régimen sin Libro de compras); `contador-guatemala` valida su texto y se comprueba en el código qué supone cada módulo sin datos fiscales.                                                  | AY-1, AY-3          | **Antes:** `contador-guatemala` valida al 100 % cada texto (todos los regímenes, sin suponer agente retenedor), incluida la frase «ya no se puede mover libremente». Después: representante y Opus. | Servidor hecho (2026-12-15); falta el cliente    |
@@ -674,6 +675,95 @@ textos, con el lado del servidor en el mismo apartado; no se tocó código ni mi
 el contacto de soporte (§7) y dónde vive el régimen sin Libro de compras (se planifica aparte, PLAN §3.11); la confirmación de `arquitecto-de-datos`
 antes de AY-1 y AY-2 (§6); y que `PLAN.md` §4 (estado de módulos) no lista aún el avance de la ayuda, que no es un
 módulo.
+
+**AY-3, programado (2026-12-15); falta la revisión de accesibilidad de `pruebas-qa`, que se hace junto con AY-5.** Piezas base del cliente, sin textos de módulos todavía.
+
+- `core/tipos.ts`: `RutaInterna`, `RequisitoDeAyuda`, `AyudaDePantalla`, `PasoDeGuia` y `primerosPasos?` en
+  `DefinicionModuloCliente`.
+- `core/ayuda/`: `glosario.ts` (11 términos, sin fiscales) y `ayuda-de-pantalla.ts` (lógica pura: `esRutaInterna`,
+  `resolverRequisitos`, `contactoDeSoporte`), con pruebas.
+- Componentes: `VentanaDeAyuda` (sobre `VentanaModal`, lee la sesión para filtrar enlaces), `ContenidoDeAyuda`
+  (solo presenta, para poder probarlo), `AyudaAmpliada`, `AvisoDeRequisito`; `EncabezadoPagina` con la prop `ayuda`
+  (botón «¿Cómo se usa?» con texto); `CampoSelector` con `ayuda` y `aria-describedby`; `EstadoVacio` con la acción
+  estándar (`accion` + evento `accion`, o `pedirA` si el usuario no tiene permiso).
+- ESLint: `vue/no-v-html` como error en todo el cliente.
+- Pruebas de componentes: no hay navegador simulado, así que se pintan con `vue/server-renderer`
+  (`componentes/ayuda.soporte.ts`); `document` y `window` se simulan en la prueba.
+
+Decisiones: un requisito sin permiso o con módulo apagado pierde el enlace y dice a quién pedirlo (ver la respuesta del
+representante más abajo); una ruta que no sea interna nunca se pinta, aunque tenga permisos. «Soporte: <contacto>» sale
+de `core.ayuda.contacto_de_soporte` con interpolación (todavía no existe la variable: AY-1; sin ella, se muestra
+«Comuníquese con quien le vendió el servicio»).
+
+Pendiente: la revisión de accesibilidad de `pruebas-qa` en el navegador (teclado, lector de pantalla, celular; el foco
+al abrir, el atrapado de Tab y su regreso al cerrar solo tienen prueba de lógica y de marcado, no de navegador). `AyudaAmpliada` y `AvisoDeRequisito` quedan sin usar hasta AY-5 y AY-10; el encabezado aún no recibe `ayuda`
+en ninguna página (AY-5).
+
+*Respuesta del representante del usuario (2026-12-15), paso AY-3. Reemplaza «por omisión, quien administra la cuenta»:*
+
+- **Requisitos en «Antes de empezar».**
+  - Un requisito sin ruta solo informa. Se muestra como texto, sin enlace y sin «Pídalo a…», para todos los usuarios.
+  - Una ruta que no es interna nunca se pinta (S-9) y tampoco genera «Pídalo a…»: es un error del archivo de ayuda.
+  - Si el requisito falla porque su módulo está apagado, se pide **a soporte**, con el contacto de `core.ayuda.contacto_de_soporte`, aunque también falte el permiso.
+  - Si el módulo está activo y solo falta el permiso, se pide **a quien administra la cuenta**.
+  - El `quien` del requisito, cuando viene escrito, manda sobre ambos casos.
+  - Pruebas: requisito informativo, módulo apagado sin `quien`, y ruta externa sin «Pídalo a…» (se corrige la prueba actual «ignora una ruta externa»).
+  - Motivo: principio 1 y §2.2, aprobados por el dueño. La ayuda no manda a pedir lo que no hace falta pedir, y los módulos los activa soporte.
+  - No se agrega configuración nueva. Que los módulos los active soporte es cómo funciona Arrancar. Lo que varía ya se configura: el contacto de soporte (instalación y cuenta) y el `quien` de cada requisito.
+- **Foco en la ventana «¿Cómo se usa?».**
+  - Al abrir, el foco entra a la ventana o a su título, no a «Entendido», para que un Enter de más no la cierre sin leerla.
+  - Tab no sale del diálogo mientras está abierto.
+  - Al cerrar, el foco vuelve al botón «¿Cómo se usa?».
+  - Lleva prueba. El modo de programarlo (VentanaDeAyuda o ampliar VentanaModal) lo elige el programador.
+- **Resumen de dictámenes.**
+  - El representante-del-usuario, en su dictamen previo, propuso lo mismo en los dos hallazgos.
+  - No hacía falta consultar a otro especialista: no hay tema fiscal, laboral ni de rubro.
+
+*Corrección (2026-12-15):* `VentanaModal` gana la prop `enfocarTitulo` (la usa `VentanaDeAyuda`), atrapa Tab con
+`utilidades/foco.ts` (`destinoDeTab`, con pruebas) y devuelve el foco al elemento que lo tenía al abrir. Vale para todas
+las ventanas.
+
+*Respuesta del representante del usuario (2026-12-16), revisión de AY-3:*
+
+- **Contacto de soporte en las tres piezas** (hallazgo medio; se corrige antes de unir).
+  - `AvisoDeRequisito`, `EstadoVacio` y `ContenidoDeAyuda` dicen lo mismo y lo sacan de `contactoDeSoporte(sesion.config('core.ayuda.contacto_de_soporte', ''))`. Lo toman de la sesión, no de una prop de cada página.
+  - Con contacto: «Esto lo activa soporte. Soporte: {{ contacto }}». Sin contacto: «Esto lo activa soporte. Comuníquese con quien le vendió el servicio». Nunca «Soporte: » vacío.
+  - Siempre con interpolación. Nunca `v-html` y nunca enlace (`href`, `tel:`, `wa.me`) armado con ese valor.
+  - Pruebas en `ayuda.prueba.ts` de las tres piezas: con contacto, sin contacto, y con `<img src=x onerror=alert(1)>`, que debe salir como texto.
+  - Motivo: principio 1, §3.2 y la respuesta del 2026-12-15 sobre AY-3.
+  - No hay configuración nueva: la variable sigue a nivel instalación y cuenta, vacía por omisión, y solo la cambia soporte.
+  - Para AY-1:
+    - El esquema rechaza `\p{Cc}` y `\p{Cf}` (caracteres de control y bidireccionales, CWE-1007).
+    - La variable nunca se abre a nivel empresa ni a roles de cuenta.
+    - Una prueba demuestra que un rol con acceso total no puede cambiarla.
+  - Que el contacto se pueda pulsar (WhatsApp o teléfono) sería un paso futuro, con un campo validado aparte.
+- **Glosario, «Acceso total».**
+  - Texto nuevo: «Un rol con todos los permisos que se pueden asignar en la cuenta, incluso los de módulos que se activen después. No incluye lo que solo hace soporte (activar módulos, ajustes del servicio). Debe existir al menos un rol así.» La ayuda ampliada de §4 se cambia igual.
+  - Motivo: `soloSuperacceso` no se asigna a ningún rol, y una ayuda que promete de más genera llamadas a soporte.
+  - Las frases de «carga inicial» y «fecha de inicio» las confirma `pruebas-qa` en AY-5.
+- **Estado de AY-3.**
+  - Se une con lo anterior corregido, como «Programado; falta la revisión de accesibilidad de `pruebas-qa`».
+  - Esa revisión se hace junto con AY-5: teclado, lector de pantalla, celular, modo claro y oscuro, y Tab desde el buscador de un selector dentro de una ventana. Con su visto bueno, AY-3 pasa a «Hecho».
+  - Se anota en la bitácora de `docs/PLAN.md`.
+- **Ventana de ayuda.**
+  - Se cierra al seguir un enlace interno, aunque lleve a la misma página.
+  - Cada requisito dice su destino («Ir a …» o `aria-label`), no «Ir allí».
+- **Correcciones de código bajas.**
+  - Se corrigen ahora, porque la respuesta del 2026-12-15 dice que Tab no sale del diálogo y que el foco vuelve al botón:
+    - La trampa de Tab de `VentanaModal` solo cuenta elementos visibles y sin `disabled`, incluidos los de `tabindex="0"`.
+    - El foco vuelve también cuando la ventana se desmonta con `v-if`.
+  - `esRutaInterna` rechaza espacios y caracteres de control en toda la ruta (S-9, CWE-601), con pruebas de `"/\t/x"`, `"/\n/x"` y `"/\\x"`.
+  - Ids con `useId` y keys sin repetir: recomendado, a criterio del programador.
+- **Resumen de dictámenes.**
+  - Representante del usuario: las mismas correcciones de contacto, glosario, estado y enlaces; nada que escalar.
+  - Seguridad:
+    - De acuerdo con el contacto tomado de la sesión, con interpolación y sin enlace.
+    - Pide para AY-1 el rechazo de `\p{Cc}`/`\p{Cf}`, que la variable no pase a nivel empresa y la prueba de que el acceso total no la cambia.
+    - Pide el texto preciso de «Acceso total» y reforzar `esRutaInterna`.
+    - No ve otros riesgos ni preguntas para el dueño.
+
+Hecho: `FraseDeQuien.vue` (lee el contacto de la sesión; lo usan las tres piezas); `contactoDeSoporte` devuelve «Soporte: …» o el texto por omisión; `RequisitoDeAyuda.destino` (opcional) da «Ir a <destino>» con `aria-label`; `ContenidoDeAyuda` emite `navegar` y `VentanaDeAyuda` se cierra; ids con `useId` y keys por posición; `soloEnfocables` en `utilidades/foco.ts` y foco devuelto al desmontar `VentanaModal`; `esRutaInterna` más estricta.
+Pendiente en otros pasos: AY-1 (rechazo de `\p{Cc}`/`\p{Cf}`, variable solo a nivel instalación y cuenta, prueba del acceso total; anotado como pendiente en la fila de AY-1); AY-5, que cada requisito de las pantallas lleve su `destino`; la revisión de `pruebas-qa` de AY-5 (incluye Tab desde el buscador de un selector, que el panel va al `body` con Teleport, y las frases de «carga inicial» y «fecha de inicio»); la prueba del regreso del foco al desmontar la ventana no es posible sin navegador y queda para `pruebas-qa`.
 
 **AY-7 (servidor) y AY-7b, hechos (2026-12-15).** Servidor: `nitDeEmpresaOpcional` (`core/compartido/http/esquemas-comunes.ts`)
 rechaza «CF» y se usa en el esquema de empresas y en el alta de cuenta (la empresa inicial); `nitOpcional` queda igual
