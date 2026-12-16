@@ -9,6 +9,7 @@ import { avisosDelCiclo, detallesDeCiclo, parcelasDelCiclo } from '../composable
 import { OPCIONES_DE_ESTADO_DE_CICLO } from '../composables/ciclos/edicion-de-ciclo';
 import { usarFichaDeCiclo } from '../composables/ciclos/usar-ficha-de-ciclo';
 import { usarAjustesDeSuperficie } from '../composables/superficie/usar-ajustes-de-superficie';
+import PanelesDeCosecha from '../componentes/ciclos/PanelesDeCosecha.vue';
 import PanelDeDivisiones from '../componentes/divisiones/PanelDeDivisiones.vue';
 import VentanasDeDivision from '../componentes/divisiones/VentanasDeDivision.vue';
 import ResumenDelCiclo from '../componentes/ciclos/ResumenDelCiclo.vue';
@@ -83,7 +84,12 @@ const editar = () => router.push({ name: 'cultivos.ciclos.editar', params: { cic
       <PanelDeAplicaciones v-else-if="pestana === 'insumos' && ficha.aplicaciones" :aplicaciones="ficha.aplicaciones" />
       <CostosDelCiclo v-else-if="pestana === 'costos' && ficha.costos" :auxiliar="ficha.costos" />
       <PanelDeDivisiones v-else-if="pestana === 'divisiones'" :divisiones="ficha.divisiones" :ciclo-id="cicloId" />
-      <PanelDePresupuesto v-else-if="ficha.presupuesto" :presupuesto="ficha.presupuesto" :ciclo="ciclo" />
+      <PanelDePresupuesto
+        v-else-if="pestana === 'presupuesto' && ficha.presupuesto"
+        :presupuesto="ficha.presupuesto"
+        :ciclo="ciclo"
+      />
+      <PanelesDeCosecha v-else :ficha="ficha" :ciclo="ciclo" :pestana="pestana" />
     </div>
 
     <VentanaDeSiembra

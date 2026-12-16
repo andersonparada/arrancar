@@ -136,7 +136,7 @@ const ayudaDeClase = computed(() => AYUDA_DE_CLASE_DE_CICLO[edicion.value.clase 
           etiqueta="Producción esperada"
           tipo="number"
           paso="any"
-          ayuda="En la unidad base del producto principal."
+          ayuda="Total que espera cosechar del producto principal en todo el ciclo, en su unidad base (la de Inventarios), en el estado en que se vende."
           :error="errores.produccionEsperada"
         />
       </div>

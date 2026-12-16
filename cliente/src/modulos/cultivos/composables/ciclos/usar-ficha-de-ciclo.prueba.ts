@@ -15,6 +15,8 @@ vi.mock('@/modulos/core/composables/usar-carga', () => ({
 }));
 vi.mock('../../servicios/ciclos.api', () => ({ apiCiclos: {} }));
 vi.mock('../aplicaciones/usar-aplicaciones', () => ({ usarAplicaciones: () => ({}) }));
+vi.mock('../cosechas/usar-cosechas', () => ({ usarCosechas: () => ({}) }));
+vi.mock('../perdidas/usar-perdidas', () => ({ usarPerdidas: () => ({}) }));
 vi.mock('../labores/usar-labores', () => ({ usarLabores: () => ({}) }));
 vi.mock('./usar-acciones-de-ciclo', () => ({ usarAccionesDeCiclo: () => ({}) }));
 vi.mock('../labores/usar-costos-del-ciclo', () => ({ usarCostosDelCiclo: () => ({ cargar: recargas.costos }) }));

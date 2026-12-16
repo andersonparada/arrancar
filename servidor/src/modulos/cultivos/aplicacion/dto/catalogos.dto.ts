@@ -27,7 +27,34 @@ export interface CicloParaLaborDto {
   nombre: string;
   localidadId: string;
   estado: 'planificado' | 'en_curso';
-  parcelas: Array<{ parcelaId: string; parcelaCodigo: string; parcelaNombre: string }>;
+  parcelas: Array<{ parcelaId: string; parcelaCodigo: string; parcelaNombre: string; areaSembradaM2: string }>;
+}
+
+/** Un producto que un ciclo puede cosechar, sin precios ni costos: lo que ve quien pesa. */
+export interface ProductoParaCosecharDto {
+  articuloId: string;
+  articuloNombre: string;
+  papel: 'principal' | 'coproducto' | 'subproducto';
+  mermaNormalPct: string | null;
+}
+
+/** Los productos que da el cultivo de un ciclo en curso, en el destino del ciclo o sin destino, sin repetir artículo. */
+export interface ProductosDeCicloDto {
+  cicloId: string;
+  productos: ProductoParaCosecharDto[];
+}
+
+/** Una bodega que quien cosecha puede elegir: solo su id y nombre, sin existencias ni costos. */
+export interface BodegaParaCosecharDto {
+  id: string;
+  nombre: string;
+}
+
+/** La bodega de la última cosecha del usuario en un ciclo con un producto, para proponerla. */
+export interface UltimaBodegaDeCosechaDto {
+  cicloId: string;
+  articuloId: string;
+  bodegaId: string;
 }
 
 /**
@@ -44,4 +71,10 @@ export interface CatalogosDeCultivosDto {
   tiposDeLabor: TipoDeLaborDto[];
   /** Los ciclos abiertos de las localidades del usuario, solo para quien ve o registra labores. */
   ciclosParaLabor: CicloParaLaborDto[];
+  /** Los productos de cada ciclo en curso, solo para quien registra cosechas o pérdidas. */
+  productosDeCiclos: ProductosDeCicloDto[];
+  /** Las bodegas de su alcance, solo para quien tiene `cultivos.cosechas.crear` (no necesita permisos de bodega). */
+  bodegasParaCosechar: BodegaParaCosecharDto[];
+  /** Dónde guardó su última cosecha de cada ciclo y producto, para proponer la bodega. */
+  ultimasBodegasDeCosecha: UltimaBodegaDeCosechaDto[];
 }

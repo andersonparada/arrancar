@@ -2,6 +2,7 @@ import { asc, eq, sql } from 'drizzle-orm';
 import { exigirQueExista } from '../../../core/compartido/infraestructura/exigir-que-exista.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import { articulos } from '../../../inventarios/infraestructura/persistencia/articulos.tablas.js';
+import { unidades } from '../../../inventarios/infraestructura/persistencia/unidades.tablas.js';
 import type { ProductoConCultivoDto, ProductoDeCultivoDto } from '../../aplicacion/dto/producto-de-cultivo.dto.js';
 import type { ConsultasDeProductosDeCultivo } from '../../aplicacion/puertos/productos-de-cultivo.js';
 import { cultivos } from './cultivos.tablas.js';
@@ -12,6 +13,7 @@ const columnas = {
   id: productos.id,
   articuloId: productos.articuloId,
   articuloNombre: articulos.nombre,
+  unidadBaseNombre: unidades.nombre,
   destinoId: productos.destinoId,
   destinoNombre: destinos.nombre,
   papel: productos.papel,
@@ -31,6 +33,7 @@ export class ConsultasDeProductosDeCultivoDrizzle implements ConsultasDeProducto
       .select(columnas)
       .from(productos)
       .innerJoin(articulos, eq(productos.articuloId, articulos.id))
+      .innerJoin(unidades, eq(articulos.unidadBaseId, unidades.id))
       .leftJoin(destinos, eq(productos.destinoId, destinos.id))
       .where(eq(productos.cultivoId, cultivoId))
       .orderBy(ordenDePapel, asc(articulos.nombre));
@@ -42,6 +45,7 @@ export class ConsultasDeProductosDeCultivoDrizzle implements ConsultasDeProducto
       .from(productos)
       .innerJoin(cultivos, eq(productos.cultivoId, cultivos.id))
       .innerJoin(articulos, eq(productos.articuloId, articulos.id))
+      .innerJoin(unidades, eq(articulos.unidadBaseId, unidades.id))
       .leftJoin(destinos, eq(productos.destinoId, destinos.id))
       .orderBy(asc(cultivos.nombre), ordenDePapel, asc(articulos.nombre));
   }

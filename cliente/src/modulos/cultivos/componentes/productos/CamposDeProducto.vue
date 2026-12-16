@@ -51,6 +51,7 @@ const renglon = defineModel<RenglonDeProducto>({ required: true });
       <CampoTexto
         v-model="renglon.precioDeReferencia"
         etiqueta="Precio de referencia"
+        ayuda="Precio en finca (lo que paga el comprador en la finca), no de mayorista."
         tipo="number"
         paso="any"
         :error="errores.precioDeReferencia"

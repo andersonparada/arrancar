@@ -34,7 +34,9 @@ const exigeEmpresa: Regla = ({ meta }, sesion) =>
 
 const exigePermiso: Regla = ({ meta }, sesion) => {
   const todos = [...(meta.permiso ? [meta.permiso] : []), ...(meta.ademasPermisos ?? [])];
-  return todos.some((permiso) => !sesion.puede(permiso)) ? { name: 'sin-permiso' } : undefined;
+  const faltaAlguno = todos.some((permiso) => !sesion.puede(permiso));
+  const sinNinguno = meta.algunPermiso !== undefined && !meta.algunPermiso.some((permiso) => sesion.puede(permiso));
+  return faltaAlguno || sinNinguno ? { name: 'sin-permiso' } : undefined;
 };
 
 /** El módulo sale de `requiereModulo` o del prefijo del permiso; solo cuentan las claves del registro. */

@@ -86,8 +86,8 @@ describe('ciclos y parcelas para registrar una labor', () => {
     localidadId: 'l',
     estado: 'en_curso' as const,
     parcelas: [
-      { parcelaId: 'p2', parcelaCodigo: 'B', parcelaNombre: 'Baja' },
-      { parcelaId: 'p1', parcelaCodigo: 'A', parcelaNombre: 'Alta' },
+      { parcelaId: 'p2', parcelaCodigo: 'B', parcelaNombre: 'Baja', areaSembradaM2: '4000.00' },
+      { parcelaId: 'p1', parcelaCodigo: 'A', parcelaNombre: 'Alta', areaSembradaM2: '6000.00' },
     ],
   });
 
