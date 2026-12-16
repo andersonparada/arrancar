@@ -34,6 +34,7 @@ const balance = (datos: {
   ordenos?: OrdenoParaBalance[];
   entregas?: EntregaParaBalance[];
   controles?: ControlParaBalance[];
+  fincas?: Map<string, string>;
 }) =>
   armarBalanceDeLeche({ ordenos: [], entregas: [], controles: [], fincas: new Map(), periodo: 'quincena', ...datos });
 
