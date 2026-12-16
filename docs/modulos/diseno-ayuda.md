@@ -546,7 +546,7 @@ de lo tocado, y borra sus bases de prueba.
 | **AY-0**   | docs                  | Anotar en `docs/PLAN.md` la sección «Ayuda dentro de la app» (decisiones y bitácora), el contrato en `docs/ARQUITECTURA.md` §5 y la nota «Textos» (`<m>/ayuda.ts`).                                                                                                                                                                                  | Aprobación del dueño | Coordinador (Opus)                                                                                                                                                                            | **Hecho (2026-12-15)**   |
 | **AY-1**   | servidor              | Contrato `puestaEnMarcha` (con `permisos` en lista), validaciones del registro (S-1, S-3), contexto `core/puesta-en-marcha` (caso de uso, `GET /api/puesta-en-marcha` con `proteger()`, esquema Zod, solo lectura, tiempos máximos, savepoint por paso, límite de 30/min, `Cache-Control`) y las variables `core.ayuda.*`. Pruebas de §3.4.            | AY-0                | Antes: `arquitecto-de-datos` (solo lectura, savepoint, tiempos) y `seguridad` confirma lo aplicado. Después: revisión de Opus.                                                                  | Aprobado (2026-12-15)    |
 | **AY-2**   | servidor              | Pasos de core (`core.roles`, `core.usuarios`) y de empresas (`nit`, `razon-social`, `fecha-de-inicio`, `localidades` sin `security definer`).                                                                                                                                                                                                       | AY-1                | Antes: `arquitecto-de-datos` confirma localidades sin función (S-2). Después: revisión de Opus.                                                                                                | Aprobado (2026-12-15)    |
-| **AY-3**   | cliente               | Piezas base: tipos, prop `ayuda` en `EncabezadoPagina`, `VentanaDeAyuda`, `AyudaAmpliada`, `AvisoDeRequisito` (rutas internas), `ayuda` en `CampoSelector`, acción estándar en `EstadoVacio`, `glosario.ts` (sin términos fiscales), regla `vue/no-v-html`. Pruebas de componentes.                                                                    | AY-0 (en paralelo con AY-1) | Revisión de Opus; `pruebas-qa` revisa la accesibilidad (teclado, lector de pantalla, celular).                                                                                         | Aprobado (2026-12-15)    |
+| **AY-3**   | cliente               | Piezas base: tipos, prop `ayuda` en `EncabezadoPagina`, `VentanaDeAyuda`, `AyudaAmpliada`, `AvisoDeRequisito` (rutas internas), `ayuda` en `CampoSelector`, acción estándar en `EstadoVacio`, `glosario.ts` (sin términos fiscales), regla `vue/no-v-html`. Pruebas de componentes.                                                                    | AY-0 (en paralelo con AY-1) | Revisión de Opus; `pruebas-qa` revisa la accesibilidad (teclado, lector de pantalla, celular).                                                                                         | **Hecho (2026-12-15)**   |
 | **AY-4**   | cliente               | Guía «Primeros pasos»: `ApiPuestaEnMarcha`, `juntar-pasos.ts` y `estado-de-la-guia.ts` con pruebas (ocultar por grupo, omitir con «Volver a mostrar», aviso de grupo nuevo), `usar-primeros-pasos.ts`, `GuiaDePrimerosPasos`/`PasoDeLaGuia`, montaje en `PanelInicio`, `BotonDeGuia` y el paso «Sus módulos y ajustes». Corregir de paso que `PanelInicio` llame a `construirMenu` sin `funcionEncendida`. | AY-1, AY-2, AY-3    | `representante-del-usuario` (orden en pantalla, incluida la sugerencia del contador sobre Localidades); `pruebas-qa` de punta a punta con propietario, empleado sin permisos y soporte.        | Aprobado (2026-12-15)    |
 | **AY-5**   | cliente               | Textos de «Configurar la empresa» (§4): `core/ayuda.ts` y `empresas/ayuda.ts` en Elegir empresa, Empresas lista y ficha, Localidades, Departamentos, Inmuebles, Usuarios, Roles, Permisos de usuario y Mi contraseña; estados vacíos que faltan; etiqueta «Nombre o razón social»; prueba de cobertura de `ayuda` y de rutas internas.             | AY-3                | `representante-del-usuario` (tono); `pruebas-qa` en el navegador comprueba cada frase que describe la app.                                                                                     | Aprobado (2026-12-15)    |
 | **AY-6**   | servidor + cliente    | Ayuda fiscal: NIT de la empresa (sin «CF»), tipo de persona, régimen de IVA, régimen de ISR y agente de retención en `SeccionFiscalDeEmpresa.vue` y en la ficha; términos fiscales del glosario; los textos de `libro-de-compras/textos.ts` de §4. Servidor: paso `libro-de-compras.datos-fiscales`, solo con Libro de compras activo; sin él, paso informativo sin casilla (§6, régimen sin Libro de compras); `contador-guatemala` valida su texto y se comprueba en el código qué supone cada módulo sin datos fiscales.                                                  | AY-1, AY-3          | **Antes:** `contador-guatemala` valida al 100 % cada texto (todos los regímenes, sin suponer agente retenedor), incluida la frase «ya no se puede mover libremente». Después: representante y Opus. | Aprobado (2026-12-15)    |
@@ -578,6 +578,30 @@ textos, con el lado del servidor en el mismo apartado; no se tocó código ni mi
 el contacto de soporte (§7) y dónde vive el régimen sin Libro de compras (se planifica aparte, PLAN §3.11); la confirmación de `arquitecto-de-datos`
 antes de AY-1 y AY-2 (§6); y que `PLAN.md` §4 (estado de módulos) no lista aún el avance de la ayuda, que no es un
 módulo.
+
+**AY-3, hecho (2026-12-15).** Piezas base del cliente, sin textos de módulos todavía.
+
+- `core/tipos.ts`: `RutaInterna`, `RequisitoDeAyuda`, `AyudaDePantalla`, `PasoDeGuia` y `primerosPasos?` en
+  `DefinicionModuloCliente`.
+- `core/ayuda/`: `glosario.ts` (11 términos, sin fiscales) y `ayuda-de-pantalla.ts` (lógica pura: `esRutaInterna`,
+  `resolverRequisitos`, `contactoDeSoporte`), con pruebas.
+- Componentes: `VentanaDeAyuda` (sobre `VentanaModal`, lee la sesión para filtrar enlaces), `ContenidoDeAyuda`
+  (solo presenta, para poder probarlo), `AyudaAmpliada`, `AvisoDeRequisito`; `EncabezadoPagina` con la prop `ayuda`
+  (botón «¿Cómo se usa?» con texto); `CampoSelector` con `ayuda` y `aria-describedby`; `EstadoVacio` con la acción
+  estándar (`accion` + evento `accion`, o `pedirA` si el usuario no tiene permiso).
+- ESLint: `vue/no-v-html` como error en todo el cliente.
+- Pruebas de componentes: no hay navegador simulado, así que se pintan con `vue/server-renderer`
+  (`componentes/ayuda.soporte.ts`); `document` y `window` se simulan en la prueba.
+
+Decisiones: un requisito sin permiso o con módulo apagado pierde el enlace y dice a quién pedirlo (por omisión, quien
+administra la cuenta); una ruta que no sea interna nunca se pinta, aunque tenga permisos. «Soporte: <contacto>» sale
+de `core.ayuda.contacto_de_soporte` con interpolación (todavía no existe la variable: AY-1; sin ella, se muestra
+«Comuníquese con quien le vendió el servicio»).
+
+Pendiente: la revisión de accesibilidad de `pruebas-qa` en el navegador (teclado, lector de pantalla, celular) y el
+atrapado de foco dentro de la ventana de ayuda, que `VentanaModal` no hace hoy (cierra con Escape y enfoca el primer
+control). `AyudaAmpliada` y `AvisoDeRequisito` quedan sin usar hasta AY-5 y AY-10; el encabezado aún no recibe `ayuda`
+en ninguna página (AY-5).
 
 **Orden de trabajo** *(Respuesta del representante del usuario, 2026-12-15)*: AY-0 → (AY-1 ∥ AY-3 ∥ AY-7 ∥ AY-7b) →
 AY-2 → AY-5 → AY-4 → AY-6 → AY-7c → AY-8 → AY-9 → AY-10 en adelante. Con AY-3 + AY-5 + AY-7 el dueño ya ve ayuda en
