@@ -1,5 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import type { ClienteApi } from './soporte/cliente-api.js';
+import { comoPropietario } from './soporte/consultas-de-propietario.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import {
   CONTRASENA_DE_PRUEBA,
@@ -84,11 +85,8 @@ describe('pasos de Configurar la empresa: estado inicial', () => {
 
 describe('pasos de empresas', () => {
   it('el NIT cuenta cuando existe y no es CF', async () => {
-    const guardada = await sola.propietario.put(`/api/empresas/${sola.empresaId}`, {
-      nombre: 'Consumidor',
-      nit: 'CF',
-    });
-    expect(guardada.cuerpo).toMatchObject({ nit: 'CF' });
+    // La API ya rechaza «CF» como NIT de la empresa (AY-7); una empresa anterior a esa regla puede tenerlo guardado.
+    await comoPropietario('update core.empresas set nit = $1 where id = $2', ['CF', sola.empresaId]);
     expect((await avanceDe(sola.propietario))['empresas.nit']).toBe(false);
 
     await cuenta.propietario.put(`/api/empresas/${cuenta.empresaId}`, { nombre: 'Pasos', nit: OTRO_NIT });
