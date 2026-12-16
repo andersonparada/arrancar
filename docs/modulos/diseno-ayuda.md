@@ -1,6 +1,6 @@
 # Ayuda dentro de la app: diseño (empieza por «Configurar la empresa»)
 
-**Estado: por aprobar por el dueño.** Versión final del 2026-12-15, con las revisiones de
+**Estado: aprobado por el dueño (2026-12-15); AY-0 hecho.** Versión final del 2026-12-15, con las revisiones de
 `representante-del-usuario`, `contador-guatemala` y `seguridad` ya aplicadas. Es un diseño: no se tocó código.
 
 Lo pidió el dueño al abrir la app en el navegador («me da muchas dudas de cómo utilizarla»). Decidió (2026-12-15)
@@ -543,7 +543,7 @@ de lo tocado, y borra sus bases de prueba.
 
 | Paso       | Lado                  | Qué                                                                                                                                                                                                                                                                                                                                                  | Depende de          | Quién decide o revisa antes / después                                                                                                                                                         | Estado                   |
 | ---------- | --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------ |
-| **AY-0**   | docs                  | Anotar en `docs/PLAN.md` la sección «Ayuda dentro de la app» (decisiones y bitácora), el contrato en `docs/ARQUITECTURA.md` §5 y la nota «Textos» (`<m>/ayuda.ts`).                                                                                                                                                                                  | Aprobación del dueño | Coordinador (Opus)                                                                                                                                                                            | Aprobado (2026-12-15)    |
+| **AY-0**   | docs                  | Anotar en `docs/PLAN.md` la sección «Ayuda dentro de la app» (decisiones y bitácora), el contrato en `docs/ARQUITECTURA.md` §5 y la nota «Textos» (`<m>/ayuda.ts`).                                                                                                                                                                                  | Aprobación del dueño | Coordinador (Opus)                                                                                                                                                                            | **Hecho (2026-12-15)**   |
 | **AY-1**   | servidor              | Contrato `puestaEnMarcha` (con `permisos` en lista), validaciones del registro (S-1, S-3), contexto `core/puesta-en-marcha` (caso de uso, `GET /api/puesta-en-marcha` con `proteger()`, esquema Zod, solo lectura, tiempos máximos, savepoint por paso, límite de 30/min, `Cache-Control`) y las variables `core.ayuda.*`. Pruebas de §3.4.            | AY-0                | Antes: `arquitecto-de-datos` (solo lectura, savepoint, tiempos) y `seguridad` confirma lo aplicado. Después: revisión de Opus.                                                                  | Aprobado (2026-12-15)    |
 | **AY-2**   | servidor              | Pasos de core (`core.roles`, `core.usuarios`) y de empresas (`nit`, `razon-social`, `fecha-de-inicio`, `localidades` sin `security definer`).                                                                                                                                                                                                       | AY-1                | Antes: `arquitecto-de-datos` confirma localidades sin función (S-2). Después: revisión de Opus.                                                                                                | Aprobado (2026-12-15)    |
 | **AY-3**   | cliente               | Piezas base: tipos, prop `ayuda` en `EncabezadoPagina`, `VentanaDeAyuda`, `AyudaAmpliada`, `AvisoDeRequisito` (rutas internas), `ayuda` en `CampoSelector`, acción estándar en `EstadoVacio`, `glosario.ts` (sin términos fiscales), regla `vue/no-v-html`. Pruebas de componentes.                                                                    | AY-0 (en paralelo con AY-1) | Revisión de Opus; `pruebas-qa` revisa la accesibilidad (teclado, lector de pantalla, celular).                                                                                         | Aprobado (2026-12-15)    |
@@ -570,6 +570,14 @@ de lo tocado, y borra sus bases de prueba.
 - **El NIT de la empresa acepta hoy «CF».** `nitOpcional` (`core/compartido/http/esquemas-comunes.ts`) usa
   `esNitValido`, que acepta «CF» (consumidor final). El contador dictó que «CF» nunca es válido como NIT de la empresa
   (2.7): se rechaza en el esquema de empresas (no en el común, que usan clientes y ventas), con prueba.
+
+**AY-0, hecho (2026-12-15).** Solo documentación. Se anotó la sección 3.11 «Ayuda dentro de la app» y la bitácora en
+`docs/PLAN.md`, el contrato (`puestaEnMarcha`, `primerosPasos`, `AyudaDePantalla`) en `docs/ARQUITECTURA.md` §5 y la
+nota «Textos» (`<m>/ayuda.ts`). Decisiones: el contrato se describe en §5 (cliente) porque ahí está la nota de
+textos, con el lado del servidor en el mismo apartado; no se tocó código ni migraciones. Pendiente, sin frenar nada:
+el contacto de soporte y qué pantallas le dieron más dudas al dueño (§7); la confirmación de `arquitecto-de-datos`
+antes de AY-1 y AY-2 (§6); y que `PLAN.md` §4 (estado de módulos) no lista aún el avance de la ayuda, que no es un
+módulo.
 
 **Orden de trabajo** *(Respuesta del representante del usuario, 2026-12-15)*: AY-0 → (AY-1 ∥ AY-3 ∥ AY-7 ∥ AY-7b) →
 AY-2 → AY-5 → AY-4 → AY-6 → AY-7c → AY-8 → AY-9 → AY-10 en adelante. Con AY-3 + AY-5 + AY-7 el dueño ya ve ayuda en

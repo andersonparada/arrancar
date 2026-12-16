@@ -241,6 +241,26 @@ AES-256-GCM; la llave vive solo en el entorno, fuera de la base y de los respald
 5. Con la llave puesta, al arrancar se comprueba que abra la contraseña guardada; si no la abre (llave equivocada o rotada
    sin `CLAVE_SECRETOS_ANTERIOR`), el registro lo dice como **error** sin mostrar el secreto, y los envíos fallan.
 
+### 3.11 Ayuda dentro de la app
+
+Diseño aprobado por el dueño el 2026-12-15: `docs/modulos/diseno-ayuda.md` (pasos AY-0 a AY-10 en adelante).
+Decisiones que rigen todo el código de ayuda:
+
+- Cuatro piezas: guía «Primeros pasos» en Inicio, botón «¿Cómo se usa?» en cada pantalla, estados vacíos con el
+  siguiente paso y ayuda ampliada en campos difíciles. Empieza por «Configurar la empresa».
+- **El servidor solo dice «hecho / no hecho / desconocido» por clave de paso** (`GET /api/puesta-en-marcha`, solo
+  lectura, con los permisos del usuario); **los textos viven en el cliente** (`<m>/ayuda.ts`), sin ayuda editable.
+- Cada módulo aporta su ayuda sin importar a otros: `puestaEnMarcha` en el `modulo.ts` del servidor y
+  `primerosPasos` en el del cliente, como `valoresDeSesion` y `secciones`.
+- La ayuda solo ofrece lo que el usuario puede abrir (`sesion.puede()` y `sesion.moduloActivo()`); lo que hace
+  soporte se dice así, con el contacto `core.ayuda.contacto_de_soporte`. La guía depende de los permisos, no del
+  tipo de rol.
+- Ocultar y omitir pasos son preferencias del usuario en `localStorage`; el servidor nunca confía en «omitido».
+- Todo texto fiscal lo valida `contador-guatemala` (todo régimen, sin suponer agente retenedor), los de cada rubro
+  su especialista, y cada frase que describe la app se comprueba contra el código y en el navegador.
+- Condiciones de seguridad S-1 a S-13 (`diseno-ayuda.md` §3.4): obligatorias en AY-1 a AY-4, AY-7 y AY-9.
+- La ayuda no tapa defectos: lo que confunde por un error se corrige aparte (AY-7, AY-7b).
+
 ## 4. Estado de los módulos
 
 | Módulo                                      | Estado                   | Notas                                                   |
@@ -7501,3 +7521,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - **2026-12-14, Ganadería INV-GA (servidor).** Inventarios atiende `inventarios.registrar_salida_para_otro_modulo` (salida por consumo con destino `otro_modulo`, al costo del método, idempotente por origen, publica `salida_registrada` con `moduloDeDestino` y `referenciaDeDestino` dentro de la transacción) y `anular_documento_de_origen` admite la clase `salida_por_consumo`. Migración `inventarios/0028_inv_ga_salida_para_otro_modulo` (solo tres `check` de `documentos`, sin columnas nuevas: el módulo y la referencia de destino son `modulo_de_origen` y `documento_de_origen_id`). El concepto de gasto es opcional en ese destino; la ruta de Inventarios no anula ni acepta a mano esas salidas, y un `error_de_registro` tampoco las corrige. Detalle en `diseno-ganaderia.md` «INV-GA hecho». GAN-10 puede empezar.
 - **2026-12-14, Ganadería INV-GA (servidor).** Inventarios atiende `inventarios.registrar_salida_para_otro_modulo` (salida por consumo con destino `otro_modulo`, al costo del método, idempotente por origen, publica `salida_registrada` con `moduloDeDestino` y `referenciaDeDestino` dentro de la transacción) y `anular_documento_de_origen` admite la clase `salida_por_consumo`. Migración `inventarios/0026_inv_ga_salida_para_otro_modulo` (solo tres `check` de `documentos`, sin columnas nuevas: el módulo y la referencia de destino son `modulo_de_origen` y `documento_de_origen_id`). El concepto de gasto es opcional en ese destino; la ruta de Inventarios no anula ni acepta a mano esas salidas, y un `error_de_registro` tampoco las corrige. Detalle en `diseno-ganaderia.md` «INV-GA hecho». GAN-10 puede empezar.
 - **2026-12-14, Ganadería GAN-10 (servidor).** Descarga de medicinas y alimento por la orden de INV-GA: la aplicación sanitaria admite `descarga` (bodega, cantidad y concepto de gasto opcional; el producto debe estar ligado a un artículo) y anularla anula su salida de bodega; nuevo recurso `ganaderia.suministros` (alimento al lote, con `kilos`, siempre descarga, se anula y no se borra; permisos `ganaderia.suministros.ver/crear/anular`; migración `ganaderia/0015_gan10_suministros`). Detalle y pendientes en `diseno-ganaderia.md` «GAN-10 hecho». Falta GAN-10c (cliente).
+- **2026-12-15, Ayuda AY-0 (documentación).** El dueño aprueba el diseño de la ayuda dentro de la app. Se anotan las
+  decisiones en §3.11, el contrato (`puestaEnMarcha`, `primerosPasos`, `<m>/ayuda.ts`) en `docs/ARQUITECTURA.md` §5 y
+  la nota «Textos». Orden: AY-0, luego AY-1, AY-3, AY-7 y AY-7b en paralelo, AY-2, AY-5, AY-4, AY-6, AY-7c, AY-8,
+  AY-9 y AY-10 en adelante. Pendiente del dueño (no frena): el contacto de soporte y qué pantallas le dieron dudas.
