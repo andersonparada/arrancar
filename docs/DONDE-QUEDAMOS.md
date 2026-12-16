@@ -67,7 +67,7 @@ Actualizado: **2026-11-23** (noche). El usuario pidió seguir mañana. Si otra s
 - **Flujo `wf_110f9bab-dfa`** (guion `workflows/scripts/arrancar-ayuda-1.js`, 4 agentes a la vez): AY-0, AY-1, AY-2, AY-3,
   AY-4, AY-5, AY-6, AY-7 (con AY-7b: Configuración no envía el `motivo` de las auditadas), AY-8 y AY-9. Quedan AY-7c
   (selectores de opciones fijas, después de la agrupación) y AY-10 en adelante (un paso por módulo, todos).
-- **Configuración por módulo** (flujo `wf_3db624fb-0ad`, pedido del dueño): aprobada por Opus y en integración (`197cbc35`).
+- **Configuración por módulo** (flujo `wf_3db624fb-0ad`, pedido del dueño): aprobada por Opus y en main.
   Menores para AY-7c: `contabilidad.marco_por_omision` (clave de dos partes) sale con subtítulo «Marco por omision»;
   sobran 'servidor' y 'usuarios' en `GRUPOS_DE_CONFIGURACION` y 'correo' en `PREFIJOS_GENERALES`; el `<select>` de
   celular no deshabilita módulos sin coincidencias; faltan pruebas de `nombresDeModulos` y de `?modulo=`.
@@ -75,7 +75,7 @@ Actualizado: **2026-11-23** (noche). El usuario pidió seguir mañana. Si otra s
   repetirla. La máquina anda corta de memoria (el OOM mató un node de pruebas).
 
 **2026-12-15 (tarde) — flujo `wf_6a845f71-baa` terminó (92 agentes).** Resultado en `herramientas/tanda-2026-12-15b.json`.
-- **Aprobados y en integración** (`10462657`; suite s39 corriendo): CU-7 (con CU-7e; `cultivos/0030-0037`), GAN-12c, PL-10 y
+- **Aprobados y en main** (suite s39 en verde tras repetir solos los 167 archivos cortados por el reinicio de PostgreSQL y 6 por memoria compartida): CU-7 (con CU-7e; `cultivos/0030-0037`), GAN-12c, PL-10 y
   PL-10c (`planilla/0031-0035`). Numeración ya en orden, sin renumerar.
 - **Respuestas del dueño (2026-12-15)** a la pregunta escalada de PL-FT: (1) sí se registrarán embarazo y lactancia, en un
   paso aparte nuevo **PL-EL** (revisado por seguridad, permiso propio, solo tres fechas, sin diagnóstico); mientras tanto, casilla
