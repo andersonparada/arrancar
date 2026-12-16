@@ -57,7 +57,11 @@ enrutador.beforeEach(async (destino) => {
   const desvio = desvioPorBloqueo(almacenDeBloqueo(), sesion.usuario?.id, {
     destino: destino.name,
     mostradorAccesible:
-      resolverAcceso({ ...enrutador.resolve({ name: RUTA_DEL_MOSTRADOR }), name: RUTA_DEL_MOSTRADOR }, sesion, clavesDeModulos) === true,
+      resolverAcceso(
+        { ...enrutador.resolve({ name: RUTA_DEL_MOSTRADOR }), name: RUTA_DEL_MOSTRADOR },
+        sesion,
+        clavesDeModulos,
+      ) === true,
   });
   return desvio ? { name: desvio } : acceso;
 });

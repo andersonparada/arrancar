@@ -596,6 +596,21 @@ rol deshabilitada muestra el motivo (`motivoParaNoEliminarRol`, con `aria-descri
 (`avisoDeEmpresaCreada`; sin «Usted ya entra» para superacceso) y aviso de usuario creado sin rol ni permisos
 (solo si puede asignarlos). Pruebas unitarias de cada lógica pura.
 
+**Respuesta del representante del usuario (2026-12-15), AY-7, revisión de la rama:**
+
+1. **SinPermiso cuando el módulo está apagado.** Si la ruta es de un módulo apagado, `SinPermiso` muestra el texto de módulo no activo (`?motivo=modulo`): «Este módulo no está activo en su cuenta. Para activarlo comuníquese con soporte: <contacto>». Lo muestra aunque al usuario también le falte el permiso. El texto de pedir el permiso queda solo para los módulos activos.
+   - **Orden de las reglas:** `exigeSesion` → `exigeSuperacceso` → `exigeEmpresa` → regla de módulo → `exigePermiso` / `exigeFuncion`.
+   - **Cómo se deduce el módulo:** sale de `meta.requiereModulo` o, si no hay, del prefijo de `meta.permiso`. Solo cuentan las claves del registro de módulos del cliente; un prefijo desconocido o de core sigue la regla de permiso.
+   - **La regla de módulo nunca deja pasar:** siempre desvía a `sin-permiso`, igual que hoy.
+   - **Razón:** asignar el permiso no abre un módulo apagado, porque el servidor solo da los permisos de los módulos activos. Mandar al usuario a pedirlo repite la confusión que AY-7 corrige (§1.6). Con este orden el cliente sigue el mismo de las guardias del servidor.
+   - **Dictamen de `seguridad`:** sin objeción. No revela nada nuevo, porque el cliente ya conoce los módulos activos por la sesión, y el servidor sigue validando. `motivo` es una lista cerrada: la página elige entre textos fijos y nunca muestra el valor de la URL ni usa `v-html` (S-7, CWE-79).
+   - **Pruebas obligatorias:** (a) una ruta con permiso de un módulo apagado (`ganaderia.*.ver`) lleva a `sin-permiso?motivo=modulo`; (b) una ruta de un módulo activo sin el permiso lleva a `sin-permiso` sin `motivo`; (c) `?motivo=<script>` muestra el texto genérico.
+   - **Configurable:** nada; es la causa real del bloqueo, no una elección de negocio. El contacto sigue en `core.ayuda.contacto_de_soporte` (§7).
+
+2. **`auditada` obligatoria y la prueba `agrupacion-de-configuracion.prueba.ts` de integracion.** No es de producto. Al unir, se agrega `auditada: false` al ayudante `variable()` de esa prueba, o se rebasa la rama sobre integracion. `npm run verificar` tiene que quedar en verde antes de unir.
+
+Hecho: la regla de módulo va antes de `exigePermiso` (`resolverAcceso` recibe las claves de `modulosCliente`), con pruebas (a), (b), (c); la rama se rebasó sobre integracion y se agregó `auditada: false` a la prueba de agrupación.
+
 **Orden de trabajo** *(Respuesta del representante del usuario, 2026-12-15)*: AY-0 → (AY-1 ∥ AY-3 ∥ AY-7 ∥ AY-7b) →
 AY-2 → AY-5 → AY-4 → AY-6 → AY-7c → AY-8 → AY-9 → AY-10 en adelante. Con AY-3 + AY-5 + AY-7 el dueño ya ve ayuda en
 cada pantalla de configuración, antes de que exista la guía.

@@ -45,7 +45,9 @@ function moduloDeLaRuta(meta: Destino['meta'], modulos: Modulos): string | undef
 
 const exigeModulo: Regla = ({ meta }, sesion, modulos) => {
   const clave = moduloDeLaRuta(meta, modulos);
-  const apagado = clave ? !sesion.moduloActivo(clave) : meta.requiereModulo && !sesion.moduloActivo(meta.requiereModulo);
+  const apagado = clave
+    ? !sesion.moduloActivo(clave)
+    : meta.requiereModulo && !sesion.moduloActivo(meta.requiereModulo);
   return apagado ? { name: 'sin-permiso', query: { motivo: 'modulo' } } : undefined;
 };
 
