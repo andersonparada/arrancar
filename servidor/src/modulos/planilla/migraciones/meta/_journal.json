@@ -302,6 +302,13 @@
       "when": 1797388650639,
       "tag": "0042_saldos_para_finiquito",
       "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1797399010142,
+      "tag": "0043_especie_fuera_del_neto",
+      "breakpoints": true
     }
   ]
 }

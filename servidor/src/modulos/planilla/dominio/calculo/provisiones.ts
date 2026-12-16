@@ -19,6 +19,13 @@ function provision(
   return lineaDe(contexto.conceptoDeSistema(clave), { monto, origen: 'sistema', base });
 }
 
+/** La indemnización se provisiona con la política fiscal y, en contratos a plazo, solo si la empresa lo pide (B4, P-33 c). */
+function provisionaIndemnizacion({ entrada }: ContextoDeCalculo): boolean {
+  const { configuracion, trabajador } = entrada;
+  if (configuracion.indemnizacion !== 'fiscal') return false;
+  return trabajador.tipoDeContrato === 'indefinido' || configuracion.indemnizacionEnContratosAPlazo;
+}
+
 const proporcion = (base: number, parte: ReturnType<typeof fraccion>): number =>
   aEntero(fraccion(BigInt(base) * parte.num, parte.den));
 
@@ -29,10 +36,9 @@ const proporcion = (base: number, parte: ReturnType<typeof fraccion>): number =>
 export function calcularProvisiones(contexto: ContextoDeCalculo, bases: BasesDelRecibo): LineaCalculada[] {
   const { configuracion, parametros } = contexto.entrada;
   const aguinaldo = proporcion(bases.ordinaria, DOCEAVA);
-  const indemnizacion =
-    configuracion.indemnizacion === 'fiscal'
-      ? porcentajeDe(bases.indemnizacion, parametros.provisionIndemnizacionFiscalPct)
-      : 0;
+  const indemnizacion = provisionaIndemnizacion(contexto)
+    ? porcentajeDe(bases.indemnizacion, parametros.provisionIndemnizacionFiscalPct)
+    : 0;
   return [
     provision(contexto, 'provision_aguinaldo', { monto: aguinaldo, base: bases.ordinaria }),
     provision(contexto, 'provision_bono_14', { monto: aguinaldo, base: bases.ordinaria }),

@@ -144,6 +144,7 @@ const datosDeLaPersona = ({
   inicioDeLaRelacion: relacion.fechaDeInicio,
   antiguedadDesde: relacion.antiguedadDesde,
   esMadre: trabajador.esMadre,
+  tipoDeContrato: relacion.tipoDeContrato,
 });
 
 /** Lee las personas de una planilla de la base, bajo la seguridad por empresa, localidad y grupo (RLS). */

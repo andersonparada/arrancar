@@ -28,6 +28,8 @@ export interface DefinicionDeNaturaleza {
   cancelaProvision?: NaturalezaDeProvision;
   /** Se resta de la base del ISR (la cuota laboral del IGSS). */
   restaDeLaBaseDelIsr?: true;
+  /** Se paga en especie: cuenta en las bases y en el mínimo, pero no sale en el neto que se paga en dinero (B1). */
+  enEspecie?: true;
   /** Solo lo pone el motor: ninguna empresa crea conceptos propios con esta naturaleza. */
   soloDeSistema?: true;
 }
@@ -90,11 +92,11 @@ export const NATURALEZAS = {
     afecta({ ...SALARIO, afectaAguinaldoBono14: false }),
   ),
   comision: ingreso('Comisión', afecta(SALARIO)),
-  especie_alimentos_campo: ingreso('Alimentos al trabajador del campo (en especie)', {
-    ...afecta(SALARIO),
-    cuentaParaMinimo: true,
-  }),
-  ventaja_economica: ingreso('Ventaja económica (vivienda, ración u otra)', afecta(SALARIO)),
+  especie_alimentos_campo: {
+    ...ingreso('Alimentos al trabajador del campo (en especie)', { ...afecta(SALARIO), cuentaParaMinimo: true }),
+    enEspecie: true,
+  },
+  ventaja_economica: { ...ingreso('Ventaja económica (vivienda, ración u otra)', afecta(SALARIO)), enEspecie: true },
   bonificacion_voluntaria: ingreso('Bonificación voluntaria', afecta(SALARIO)),
   bonificacion_incentivo: {
     ...ingreso('Bonificación incentivo de ley', afecta({ afectaIsr: true })),

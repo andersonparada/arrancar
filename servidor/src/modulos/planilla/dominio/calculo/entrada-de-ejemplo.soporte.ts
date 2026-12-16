@@ -123,6 +123,7 @@ export function entradaDeEjemplo(cambios: Partial<EntradaDeCalculo> = {}): Entra
       inicioDeLaRelacion: '2025-01-01',
       antiguedadDesde: '2025-01-01',
       esMadre: false,
+      tipoDeContrato: 'indefinido',
     },
     empresa: { estadoDeInscripcion: 'inscrita', aplicaIntecap: true },
     parametros: {
@@ -139,6 +140,7 @@ export function entradaDeEjemplo(cambios: Partial<EntradaDeCalculo> = {}): Entra
       septimoDiasDeLaSemana: 6,
       bonificacionJornadaParcial: 'completa',
       indemnizacion: 'fiscal',
+      indemnizacionEnContratosAPlazo: false,
       cuotasOmitidas: 'revelar',
       diasSinDpiPorAnio: 30,
     },

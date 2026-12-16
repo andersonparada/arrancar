@@ -1,5 +1,5 @@
 import type { ContextoDeCalculo } from './contexto.js';
-import { devengadoDe } from './bases.js';
+import { devengadoEnDineroDe } from './bases.js';
 import type { LineaCalculada } from './salida.js';
 
 /** Prelación de los descuentos (§3.10): primero la cuota del IGSS, luego el ISR, luego lo demás en el orden del recibo. */
@@ -16,7 +16,7 @@ const compararRango = (a: [number, number], b: [number, number]): number => a[0]
  * línea y no se fuerza. La prelación completa de embargos y préstamos (PL-8) se suma a este orden.
  */
 export function aplicarDescuentos(lineas: readonly LineaCalculada[], contexto: ContextoDeCalculo): LineaCalculada[] {
-  let disponible = devengadoDe(lineas);
+  let disponible = devengadoEnDineroDe(lineas);
   const aplicadas = new Map<LineaCalculada, LineaCalculada>();
   const descuentos = lineas
     .filter((linea) => linea.tipo === 'descuento')

@@ -106,6 +106,12 @@ describe('catálogo de roles', () => {
         'cultivos_en_proceso',
         'plantaciones_en_formacion',
         'costos_agricolas_por_distribuir',
+        'sueldos_por_pagar',
+        'cuotas_de_seguridad_social_por_pagar',
+        'provision_aguinaldo',
+        'provision_bono_14',
+        'provision_vacaciones',
+        'provision_indemnizacion',
       ].sort(),
     );
   });
@@ -155,6 +161,12 @@ describe('catálogo de roles', () => {
       'plantaciones_en_formacion',
       'costos_agricolas_por_distribuir',
       'costos_agricolas_no_absorbidos',
+      'planilla_administracion',
+      'planilla_ventas',
+      'mano_de_obra_de_produccion',
+      'mano_de_obra_por_asignar',
+      'cuotas_de_seguridad_social_por_pagar',
+      'ajustes_de_neto_de_planilla',
     ]);
   });
 

@@ -1,0 +1,3 @@
+ALTER TABLE "planilla"."recibos" DROP CONSTRAINT "recibos_neto_valido";--> statement-breakpoint
+ALTER TABLE "planilla"."recibos" ADD COLUMN "especie" numeric(14, 2) DEFAULT '0' NOT NULL;--> statement-breakpoint
+ALTER TABLE "planilla"."recibos" ADD CONSTRAINT "recibos_neto_valido" CHECK ("planilla"."recibos"."neto" = "planilla"."recibos"."devengado" - "planilla"."recibos"."especie" - "planilla"."recibos"."descuentos" and "planilla"."recibos"."neto" >= 0 and "planilla"."recibos"."especie" >= 0);

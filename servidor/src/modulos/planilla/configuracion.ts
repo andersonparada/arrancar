@@ -44,6 +44,16 @@ export const configuracionDePlanilla: DefinicionConfiguracion[] = [
     auditada: true,
   }),
   definirConfiguracion({
+    clave: 'planilla.provisiones.indemnizacion_en_contratos_a_plazo',
+    descripcion:
+      'Si se provisiona indemnización a los contratos a plazo fijo y por obra determinada. Por omisión no: solo se indemniza el contrato indefinido despedido sin causa justa.',
+    esquema: z.boolean(),
+    predeterminado: false,
+    niveles: NIVELES,
+    publica: false,
+    auditada: true,
+  }),
+  definirConfiguracion({
     clave: 'planilla.contingencia.cuotas_omitidas',
     descripcion:
       'Qué hace la planilla con las cuotas del IGSS, IRTRA e INTECAP que no se cotizaron: solo revelarlas en el reporte, o provisionarlas cada mes contra un gasto no deducible.',

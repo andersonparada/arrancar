@@ -62,6 +62,26 @@ export const ROLES_DE_CUENTA = [
   'cargas_laborales_por_pagar',
   'ingresos_por_produccion_en_formacion',
   'renta_en_especie_por_pagar',
+  // Planilla (`docs/modulos/diseno-planilla.md` §9.3)
+  'planilla_administracion',
+  'planilla_ventas',
+  'mano_de_obra_de_produccion',
+  'mano_de_obra_por_asignar',
+  'sueldos_por_pagar',
+  'cuotas_de_seguridad_social_por_pagar',
+  'isr_de_asalariados_por_pagar',
+  'retenciones_a_terceros_por_pagar',
+  'provision_aguinaldo',
+  'provision_bono_14',
+  'provision_vacaciones',
+  'provision_indemnizacion',
+  'provision_cuotas_omitidas',
+  'gasto_no_deducible_de_planilla',
+  'efectivo_para_planilla',
+  'caja_general_de_planilla',
+  'especie_entregada_al_personal',
+  'ajustes_de_neto_de_planilla',
+  'recuperacion_de_provisiones_laborales',
 ] as const;
 
 export type RolDeCuenta = (typeof ROLES_DE_CUENTA)[number];
