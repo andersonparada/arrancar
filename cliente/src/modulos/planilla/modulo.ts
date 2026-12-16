@@ -12,6 +12,7 @@ import type { DefinicionModuloCliente } from '@/modulos/core/tipos';
 import { ENTRADAS_DE_DESCUENTOS, RUTAS_DE_DESCUENTOS } from './descuentos-del-modulo';
 import { ENTRADAS_DE_DECLARACIONES, RUTAS_DE_DECLARACIONES } from './declaraciones-del-modulo';
 import { ENTRADAS_DE_OPERACION, RUTAS_DE_OPERACION } from './operacion-del-modulo';
+import { ENTRADAS_DE_REPORTES, RUTAS_DE_REPORTES } from './reportes-del-modulo';
 import { RUTAS_DE_SOPORTE } from './soporte-del-modulo';
 import { NOMBRE_PLANILLA, VENTANAS_PLANILLA } from './textos';
 // generador: importaciones
@@ -133,6 +134,7 @@ export const moduloPlanilla: DefinicionModuloCliente = {
       },
     },
     ...RUTAS_DE_DESCUENTOS,
+    ...RUTAS_DE_REPORTES,
     ...RUTAS_DE_OPERACION,
     ...RUTAS_DE_DECLARACIONES,
     // generador: rutas
@@ -194,6 +196,7 @@ export const moduloPlanilla: DefinicionModuloCliente = {
           ademasPermisos: ['planilla.montos.ver'],
         },
         ...ENTRADAS_DE_DESCUENTOS,
+        ...ENTRADAS_DE_REPORTES,
         ...ENTRADAS_DE_OPERACION,
         ...ENTRADAS_DE_DECLARACIONES,
         // generador: menu

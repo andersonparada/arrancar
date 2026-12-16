@@ -6,7 +6,7 @@ import { PLANILLA_CERRADA, RECIBOS_Y_PLANILLAS, leerFilas, veLaEmpresaEntera } f
 
 /**
  * Las líneas de ISR de los recibos que el usuario ve y la fecha en que cuenta cada una, con la **misma regla** que
- * `planilla.isr_retenido_del_mes` (la función `fecha_de_retencion_del_isr`, migración 0047): con el criterio `pago`, la fecha
+ * `planilla.isr_retenido_del_mes` (la función `fecha_de_retencion_del_isr`, migración 0049): con el criterio `pago`, la fecha
  * del pago vigente del recibo (sin pago vigente todavía no cuenta) o, si es `sin_pago`, la mayor entre la fecha de pago de la
  * planilla y la de su aprobación; con `devengo`, la del devengo.
  */

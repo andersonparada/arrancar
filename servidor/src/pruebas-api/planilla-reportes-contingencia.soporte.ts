@@ -68,6 +68,7 @@ export async function terminarPersona(
   const { persona, fechaDeFin, causaDeFin } = datos;
   const respuesta = await cuenta.propietario.post(`/api/planilla/trabajadores/${persona.trabajadorId}/terminar`, {
     confirmoSinInamovilidad: true,
+    constaPorEscrito: true,
     fechaDeFin,
     causaDeFin,
   });

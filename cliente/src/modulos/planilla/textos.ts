@@ -46,6 +46,10 @@ export const VENTANAS_PLANILLA = {
     terminarTemporadaDescripcion:
       'Termine de una vez la relación de un grupo de personas, por ejemplo al acabar la cosecha. Después liquídelas en una planilla de finiquito.',
   },
+  reportes: {
+    titulo: 'Reportes de planilla',
+    descripcion: 'Elija un reporte, el período que quiere ver y, si lo necesita, imprímalo o llévelo a Excel.',
+  },
   reporteDePlanilla: {
     titulo: 'Planilla del período',
     descripcion:
