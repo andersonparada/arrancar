@@ -330,6 +330,20 @@
       "when": 1797413850245,
       "tag": "0046_saldo_con_planillas_calculadas",
       "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1797431739908,
+      "tag": "0047_protecciones_de_maternidad",
+      "breakpoints": true
+    },
+    {
+      "idx": 48,
+      "version": "7",
+      "when": 1797431770762,
+      "tag": "0048_inamovilidad_por_maternidad",
+      "breakpoints": true
     }
   ]
 }

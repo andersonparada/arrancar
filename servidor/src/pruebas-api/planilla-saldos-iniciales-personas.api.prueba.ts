@@ -39,6 +39,7 @@ async function darDeAlta(fechaDeInicio: string, fechaDeFin?: string) {
       fechaDeFin,
       causaDeFin: 'renuncia',
       confirmoSinInamovilidad: true,
+      confirmoRenunciaEscritaYVoluntaria: true,
     });
     expect(fin.estado, JSON.stringify(fin.cuerpo)).toBe(200);
   }

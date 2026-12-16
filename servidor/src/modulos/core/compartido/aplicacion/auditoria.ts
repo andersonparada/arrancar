@@ -50,7 +50,8 @@ export type AccionAuditada =
   | 'pagar'
   | 'entregar'
   | 'dividir'
-  | 'crear';
+  | 'crear'
+  | 'ver';
 
 /** Una baja (o su reversa): qué registro, qué se hizo, por qué y cómo estaba antes. */
 export interface EntradaDeAuditoria {

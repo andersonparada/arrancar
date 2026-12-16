@@ -87,12 +87,14 @@ describe('terminar una relación: las reglas valen en la terminación individual
 
   it('un contrato indefinido no termina por fin de plazo u obra, ni solo ni en lote', async () => {
     const individual = await terminar(
-      { causaDeFin: 'fin_de_plazo_u_obra', confirmoSinInamovilidad: true },
+      { causaDeFin: 'fin_de_plazo_u_obra', confirmoSinInamovilidad: true, confirmoRenunciaEscritaYVoluntaria: true },
       indefinidoId,
     );
     expect(individual.estado).toBe(422);
     expect(individual.cuerpo.error.codigo).toBe('causa_no_corresponde_al_contrato');
-    const lote = await enLote({ confirmoSinInamovilidad: true }, [indefinidoId]);
+    const lote = await enLote({ confirmoSinInamovilidad: true, confirmoRenunciaEscritaYVoluntaria: true }, [
+      indefinidoId,
+    ]);
     expect(lote.estado).toBe(422);
     expect(lote.cuerpo.error.codigo).toBe('causa_no_corresponde_al_contrato');
   });
@@ -102,7 +104,7 @@ describe('terminar una relación: las reglas valen en la terminación individual
       novedades: [novedadDeDias(escenario, '2026-03-20')],
     });
     expect(posterior.estado, JSON.stringify(posterior.cuerpo)).toBe(201);
-    const lote = await enLote({ confirmoSinInamovilidad: true });
+    const lote = await enLote({ confirmoSinInamovilidad: true, confirmoRenunciaEscritaYVoluntaria: true });
     expect(lote.estado).toBe(422);
     expect(lote.cuerpo.error.codigo).toBe('novedades_despues_del_fin');
     const [novedad] = posterior.cuerpo as Array<{ id: string }>;
@@ -157,7 +159,11 @@ describe('el finiquito de punta a punta', () => {
   }
 
   it('termina, no admite novedades de días, descuenta lo pagado del mismo período y publica las relaciones', async () => {
-    const terminada = await terminar({ causaDeFin: 'fin_de_plazo_u_obra', confirmoSinInamovilidad: true });
+    const terminada = await terminar({
+      causaDeFin: 'fin_de_plazo_u_obra',
+      confirmoSinInamovilidad: true,
+      confirmoRenunciaEscritaYVoluntaria: true,
+    });
     expect(terminada.estado, JSON.stringify(terminada.cuerpo)).toBe(200);
     expect(terminada.cuerpo.avisos).toContain('finiquito_sin_pagar');
     await aprobarLaOrdinariaConAguinaldoPagado();
@@ -233,7 +239,10 @@ describe('el finiquito de punta a punta', () => {
 
 describe('deshacer una terminación', () => {
   it('pasa por el caso de uso y deja el rastro de cerrar y de reabrir', async () => {
-    const terminada = await terminar({ causaDeFin: 'renuncia', confirmoSinInamovilidad: true }, indefinidoId);
+    const terminada = await terminar(
+      { causaDeFin: 'renuncia', confirmoSinInamovilidad: true, confirmoRenunciaEscritaYVoluntaria: true },
+      indefinidoId,
+    );
     expect(terminada.estado, JSON.stringify(terminada.cuerpo)).toBe(200);
     const reabierta = await cuenta.propietario.post(`${RUTA_DE_TRABAJADORES}/${indefinidoId}/anular-terminacion`);
     expect(reabierta.estado, JSON.stringify(reabierta.cuerpo)).toBe(200);

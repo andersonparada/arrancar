@@ -124,6 +124,8 @@ export const esquemaTerminacion = z.object({
   causaDeFin: opcionObligatoria(CAUSAS_DE_FIN),
   /** Debe venir en `true`; sin ella el caso de uso responde `confirmacion_de_inamovilidad_requerida`. */
   confirmoSinInamovilidad: z.boolean().optional(),
+  /** La renuncia o el acuerdo constan por escrito y son voluntarios: se pide en toda renuncia y todo mutuo acuerdo. */
+  confirmoRenunciaEscritaYVoluntaria: z.boolean().optional(),
 });
 
 /** Terminar de una vez a varias personas (hasta 500): quién, cuándo, por qué y la confirmación de que ninguna tiene inamovilidad. */
@@ -134,6 +136,7 @@ export const esquemaTerminacionEnLote = z.object({
   /** Otra causa para algunas personas, por su identificador (p. ej. `mutuo_acuerdo` para quien no calza con el plazo). */
   causasPorTrabajador: z.record(z.uuid(), z.enum(CAUSAS_DE_FIN)).optional(),
   confirmoSinInamovilidad: z.boolean().optional(),
+  confirmoRenunciaEscritaYVoluntaria: z.boolean().optional(),
 });
 
 export const esquemaAfiliacion = z.object({

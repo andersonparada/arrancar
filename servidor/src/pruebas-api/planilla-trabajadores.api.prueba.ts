@@ -170,7 +170,7 @@ describe('montos y cuenta bancaria', () => {
   });
 });
 
-const FIN = { confirmoSinInamovilidad: true, fechaDeFin: '2026-04-30' };
+const FIN = { confirmoSinInamovilidad: true, confirmoRenunciaEscritaYVoluntaria: true, fechaDeFin: '2026-04-30' };
 const terminar = (id: string, cuerpo: object) =>
   cuenta.propietario.post(`${RUTA}/${id}/terminar`, { ...FIN, ...cuerpo });
 

@@ -7,6 +7,12 @@ import {
 import { RelacionEnOtroEstado } from '../../../dominio/errores-de-trabajador.js';
 import { finDePlazoAntesDeLaFechaPactada, terminoPasadoElPlazoPactado } from '../../../dominio/plazo-del-contrato.js';
 import type { RelacionLaboral } from '../../../dominio/relacion-laboral.js';
+import {
+  AVISO_DE_PROTECCION_REGISTRADA,
+  InamovilidadDeLaTerminacion,
+  type ProteccionAlTerminar,
+} from './inamovilidad-de-la-terminacion.js';
+import { RECURSO_DE_PROTECCION } from '../proteccion-de-maternidad/dependencias-de-proteccion.js';
 import type { FichaDeTrabajador, VistaDelTrabajador } from '../../dto/trabajador.dto.js';
 import {
   fichaDe,
@@ -30,6 +36,24 @@ interface Terminacion {
   vista: VistaDelTrabajador;
   /** Debe ser `true`: la persona no está embarazada, en lactancia ni con inamovilidad (CT art. 151 c, P-44). */
   confirmoSinInamovilidad?: boolean;
+  /** La renuncia o el acuerdo constan por escrito y son voluntarios: se pide en toda renuncia y todo mutuo acuerdo. */
+  confirmoRenunciaEscritaYVoluntaria?: boolean;
+}
+
+/** Lo que `terminar` necesita además de la persona y la terminación, dentro de la transacción de quien llama. */
+export interface OpcionesDeTerminacion {
+  confirmoSinInamovilidad?: boolean;
+  confirmoRenunciaEscritaYVoluntaria?: boolean;
+  /** Lo que la regla de protección decidió para esta persona, si tenía una protección registrada. */
+  proteccion?: ProteccionAlTerminar;
+}
+
+/** Las casillas que se confirmaron, para el detalle de la auditoría de la persona (no dicen nada de la protección). */
+function confirmacionesDe(opciones: OpcionesDeTerminacion): Record<string, boolean> {
+  return {
+    ...(opciones.confirmoSinInamovilidad ? { confirmoSinInamovilidad: true } : {}),
+    ...(opciones.confirmoRenunciaEscritaYVoluntaria ? { confirmoRenunciaEscritaYVoluntaria: true } : {}),
+  };
 }
 
 /** Un contrato indefinido no termina por fin de plazo u obra, ni uno por fecha antes de la fecha pactada. */
@@ -41,12 +65,18 @@ export function causaNoCorrespondeAlContrato(relacion: RelacionLaboral, terminac
 }
 
 export class TerminarRelacion {
-  constructor(private readonly dependencias: DependenciasDeTrabajadores) {}
+  private readonly inamovilidad: InamovilidadDeLaTerminacion;
+
+  constructor(private readonly dependencias: DependenciasDeTrabajadores) {
+    this.inamovilidad = new InamovilidadDeLaTerminacion(dependencias);
+  }
 
   /**
    * Termina la relación vigente: cierra su condición vigente en la fecha de fin y deja a la persona fuera de las
    * planillas siguientes. Queda en la auditoría permanente con la relación como estaba.
    * @throws ConfirmacionDeInamovilidadRequerida si no se confirmó que la persona no tiene inamovilidad.
+   * @throws ConstanciaDeRenunciaRequerida si es renuncia o mutuo acuerdo y no se confirmó que constan por escrito.
+   * @throws TerminacionConProteccionRegistrada si la persona tiene una protección registrada sin autorización (genérico, sin causa).
    * @throws CausaNoCorrespondeAlContrato si el contrato es indefinido y la causa es fin de plazo u obra, o si es a plazo
    *   por fecha y la fecha de fin es anterior a la pactada (§26.6).
    * @throws RelacionEnOtroEstado si no hay relación vigente o la condición vigente empieza después de la fecha de fin.
@@ -56,21 +86,33 @@ export class TerminarRelacion {
     const { trabajadorId, terminacion, vista } = datos;
     if (datos.confirmoSinInamovilidad !== true) throw new ConfirmacionDeInamovilidadRequerida();
     return this.dependencias.unidadDeTrabajo.ejecutar(operador, async () => {
-      const avisosDeLaTerminacion = await this.terminar(trabajadorId, terminacion, true);
+      await trabajadorExistente(this.dependencias.trabajadores, trabajadorId);
+      const protegidas = await this.inamovilidad.revisar(operador, {
+        personas: [{ trabajadorId, causa: terminacion.causaDeFin }],
+        fechaDeFin: terminacion.fechaDeFin,
+        confirmoRenunciaEscritaYVoluntaria: datos.confirmoRenunciaEscritaYVoluntaria,
+      });
+      const avisosDeLaTerminacion = await this.terminar(trabajadorId, terminacion, {
+        confirmoSinInamovilidad: true,
+        confirmoRenunciaEscritaYVoluntaria: datos.confirmoRenunciaEscritaYVoluntaria,
+        proteccion: protegidas.get(trabajadorId),
+      });
       return { ...(await fichaDe(this.dependencias, operador, { trabajadorId, vista })), avisosDeLaTerminacion };
     });
   }
 
   /**
    * Lo mismo que `ejecutar`, dentro de la transacción de quien llama (la terminación de un lote usa una sola) y sin armar
-   * la ficha. Con `confirmoSinInamovilidad` el rastro de la auditoría lo lleva en su detalle (P-44). Devuelve los avisos
-   * de la terminación (`terminacion_con_posible_inamovilidad` si la persona es madre).
+   * la ficha. Con `confirmoSinInamovilidad` el rastro de la auditoría lo lleva en su detalle (P-44). Si la persona tenía una
+   * protección registrada, deja su entrada `cerrar` en `planilla.embarazo-y-lactancia` (nunca en la del trabajador, H5).
+   * Devuelve los avisos de la terminación (`terminacion_con_posible_inamovilidad` si la persona es madre y, si la regla
+   * lo decidió, el aviso genérico `terminacion_con_proteccion_registrada`).
    * @throws CausaNoCorrespondeAlContrato, RelacionEnOtroEstado, TrabajadorInvalido
    */
   async terminar(
     trabajadorId: string,
     terminacion: TerminacionDeRelacion,
-    confirmoSinInamovilidad = false,
+    opciones: OpcionesDeTerminacion = {},
   ): Promise<string[]> {
     const { trabajadores, relaciones, consultas } = this.dependencias;
     const trabajador = await trabajadorExistente(trabajadores, trabajadorId);
@@ -83,11 +125,35 @@ export class TerminarRelacion {
     await relaciones.guardar(relacion);
     trabajador.marcarActivo(false);
     await trabajadores.guardar(trabajador);
-    await this.auditar(trabajadorId, confirmoSinInamovilidad ? { ...anterior, confirmoSinInamovilidad } : anterior);
-    const avisos = trabajador.instantanea().esMadre ? [AVISO_DE_POSIBLE_INAMOVILIDAD] : [];
+    await this.auditar(trabajadorId, { ...anterior, ...confirmacionesDe(opciones) });
+    await this.auditarProteccion(trabajadorId, terminacion, opciones.proteccion);
+    const avisos = this.avisosDe(trabajador.instantanea().esMadre, opciones.proteccion);
     return terminoPasadoElPlazoPactado(relacion.instantanea(), terminacion.fechaDeFin)
       ? [...avisos, AVISO_DE_POSIBLE_CONTRATO_INDEFINIDO]
       : avisos;
+  }
+
+  private avisosDe(esMadre: boolean, proteccion: ProteccionAlTerminar | undefined): string[] {
+    return [
+      ...(esMadre ? [AVISO_DE_POSIBLE_INAMOVILIDAD] : []),
+      ...(proteccion?.conAviso ? [AVISO_DE_PROTECCION_REGISTRADA] : []),
+    ];
+  }
+
+  /** Una entrada `cerrar` por protección en el recurso sensible: quién terminó, cuándo y con qué causa. El registro es el de la protección. */
+  private async auditarProteccion(
+    trabajadorId: string,
+    { causaDeFin, fechaDeFin }: TerminacionDeRelacion,
+    proteccion: ProteccionAlTerminar | undefined,
+  ): Promise<void> {
+    for (const registroId of proteccion?.proteccionIds ?? []) {
+      await this.dependencias.auditoria.registrar({
+        recurso: RECURSO_DE_PROTECCION,
+        registroId,
+        accion: 'cerrar',
+        anterior: { trabajadorId, causaDeFin, fechaDeFin, autorizada: proteccion?.autorizada === true },
+      });
+    }
   }
 
   private auditar(trabajadorId: string, anterior: unknown): Promise<void> {

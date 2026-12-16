@@ -86,6 +86,7 @@ describe('PL-FT: el certificado de trabajo (CT art. 87) y la línea del embargo'
   it('al terminar la relación se entrega un PDF que no se guarda en caché, con lo que el trabajador pide', async () => {
     await cuenta.propietario.post(`${RUTA_DE_TRABAJADORES}/${escenario.trabajadorId}/terminar`, {
       confirmoSinInamovilidad: true,
+      confirmoRenunciaEscritaYVoluntaria: true,
       fechaDeFin: FIN,
       causaDeFin: 'fin_de_plazo_u_obra',
     });

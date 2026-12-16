@@ -85,6 +85,9 @@ export class RepositorioDeRelacionesDrizzle implements RepositorioDeRelaciones {
     await transaccionEnCurso().execute(
       sql`select planilla.ubicar_descuentos_de(${trabajadorId}::uuid, ${ubicacion.localidadId}::uuid, ${ubicacion.grupoDePagoId}::uuid)`,
     );
+    await transaccionEnCurso().execute(
+      sql`select planilla.ubicar_protecciones_de(${trabajadorId}::uuid, ${ubicacion.localidadId}::uuid, ${ubicacion.grupoDePagoId}::uuid)`,
+    );
     await transaccionEnCurso()
       .update(saldosIniciales)
       .set({ localidadId: ubicacion.localidadId, grupoDePagoId: ubicacion.grupoDePagoId })

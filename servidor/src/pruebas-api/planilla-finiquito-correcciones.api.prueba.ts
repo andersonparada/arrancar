@@ -87,6 +87,7 @@ describe('finiquito: avisos de la terminación de una madre (P-44)', () => {
       fechaDeFin: '2026-03-07',
       causaDeFin: 'renuncia',
       confirmoSinInamovilidad: true,
+      confirmoRenunciaEscritaYVoluntaria: true,
     });
 
     expect(lote.estado, JSON.stringify(lote.cuerpo)).toBe(200);
@@ -97,6 +98,7 @@ describe('finiquito: avisos de la terminación de una madre (P-44)', () => {
     await marcarComoMadre(escenario.trabajadorId);
     const terminada = await cuenta.propietario.post(`${RUTA_DE_TRABAJADORES}/${escenario.trabajadorId}/terminar`, {
       confirmoSinInamovilidad: true,
+      confirmoRenunciaEscritaYVoluntaria: true,
       fechaDeFin: FIN,
       causaDeFin: 'fin_de_plazo_u_obra',
     });
