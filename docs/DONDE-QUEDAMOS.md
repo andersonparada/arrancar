@@ -60,6 +60,18 @@ Actualizado: **2026-11-23** (noche). El usuario pidió seguir mañana. Si otra s
 - **Recomendaciones aceptadas en todos los puntos:** Cuentas por cobrar y Ventas (VC-P1 a VC-P24), Contabilidad (CT-P1 a
   CT-P18), Bancos aprobaciones y tarjeta (§16) y Parcelas (PA-1 a PA-19).
 
+**2026-12-15 (noche) — ayuda dentro de la app y Configuración por módulo.**
+- El dueño revisó la app en el navegador y dijo que le da dudas cómo usarla. Diseño `docs/modulos/diseno-ayuda.md`
+  (flujo `wf_969e3e97-2cb`, revisado por representante, contador y seguridad) **aprobado por el dueño (2026-12-15)**;
+  en integración `c9b4aebd`. Le dieron dudas **todas** las pantallas; el contacto de soporte lo define después.
+- **Flujo `wf_110f9bab-dfa`** (guion `workflows/scripts/arrancar-ayuda-1.js`, 4 agentes a la vez): AY-0, AY-1, AY-2, AY-3,
+  AY-4, AY-5, AY-6, AY-7 (con AY-7b: Configuración no envía el `motivo` de las auditadas), AY-8 y AY-9. Quedan AY-7c
+  (selectores de opciones fijas, después de la agrupación) y AY-10 en adelante (un paso por módulo, todos).
+- **Flujo `wf_3db624fb-0ad`**: pedido del dueño de agrupar la pantalla Configuración por módulo (selector, buscador,
+  `?modulo=`).
+- Al levantar `npm run dev`, `docker compose up -d` recreó el contenedor de PostgreSQL y cortó la suite s39: hay que
+  repetirla. La máquina anda corta de memoria (el OOM mató un node de pruebas).
+
 **2026-12-15 (tarde) — flujo `wf_6a845f71-baa` terminó (92 agentes).** Resultado en `herramientas/tanda-2026-12-15b.json`.
 - **Aprobados y en integración** (`10462657`; suite s39 corriendo): CU-7 (con CU-7e; `cultivos/0030-0037`), GAN-12c, PL-10 y
   PL-10c (`planilla/0031-0035`). Numeración ya en orden, sin renumerar.
