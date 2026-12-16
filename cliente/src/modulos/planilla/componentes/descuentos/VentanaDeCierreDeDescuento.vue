@@ -3,7 +3,11 @@ import { computed } from 'vue';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import VentanaModal from '@/modulos/core/componentes/VentanaModal.vue';
-import { TEXTOS_DE_CIERRE, type EdicionDeCierre } from '../../composables/descuentos/cierre-de-descuento';
+import {
+  TEXTOS_DE_CIERRE,
+  ayudaDelCierre,
+  type EdicionDeCierre,
+} from '../../composables/descuentos/cierre-de-descuento';
 import { NOMBRES_DE_CLASE, resumenDelCierre } from '../../composables/descuentos/textos-de-descuentos';
 
 /** Terminar o anular un descuento: dice qué va a pasar (también con el saldo) y pide el motivo. */
@@ -12,6 +16,7 @@ const emit = defineEmits<{ cerrar: []; guardar: [] }>();
 const edicion = defineModel<EdicionDeCierre>({ required: true });
 
 const textos = computed(() => TEXTOS_DE_CIERRE[edicion.value.accion]);
+const ayuda = computed(() => ayudaDelCierre(edicion.value.accion, edicion.value.descuento?.clase ?? null));
 const resumen = computed(() =>
   edicion.value.descuento ? resumenDelCierre(edicion.value.descuento, edicion.value.accion) : [],
 );
@@ -32,7 +37,7 @@ const resumen = computed(() =>
         multilinea
         requerido
         :longitud-maxima="300"
-        :ayuda="`${textos.ayuda} Mínimo 10 letras; queda en la auditoría.`"
+        :ayuda="`${ayuda} Mínimo 10 letras; queda en la auditoría.`"
         :error="errores.motivo"
       />
     </form>

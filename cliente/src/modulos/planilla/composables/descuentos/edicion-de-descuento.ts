@@ -48,14 +48,15 @@ const VOLUNTARIOS: ClaseDeDescuento[] = [
 
 export function camposDeLaClase(clase: ClaseDeDescuento | null): CamposDeLaClase {
   const esAlimentos = clase === 'embargo_alimentos';
+  const esEmbargo = esAlimentos || clase === 'embargo_comun';
   const voluntario = clase !== null && VOLUNTARIOS.includes(clase);
   const autorizacion = voluntario ? 'obligatoria' : clase === 'anticipo' ? 'opcional' : 'no';
   return {
-    esEmbargo: esAlimentos || clase === 'embargo_comun',
+    esEmbargo,
     esAlimentos,
     montoTotalObligatorio: clase === 'anticipo' || clase === 'deuda_con_el_patrono',
     autorizacion,
-    tieneBeneficiario: esAlimentos || clase === 'prestamo_de_tercero',
+    tieneBeneficiario: esEmbargo || clase === 'prestamo_de_tercero',
   };
 }
 

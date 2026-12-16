@@ -45,7 +45,7 @@ const puedeBuscarPersonas = usarSesion().puede('terceros.ver');
       :ayuda="
         edicion.id && edicion.beneficiarioTerceroId
           ? 'Ya tiene beneficiario; busque otro solo para cambiarlo.'
-          : 'Opcional.'
+          : 'Opcional al registrar, pero hace falta para pagar la retención. Puede ser el juzgado (depósito judicial) o el acreedor; anote lo que indique la orden.'
       "
       :error="errores.beneficiarioTerceroId"
     />

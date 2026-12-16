@@ -166,3 +166,23 @@ describe('edición de uno que ya existe', () => {
     expect(edicion).toMatchObject({ id: null, fechaDeInicio: '2026-12-15', clase: 'anticipo', cuota: '100.00' });
   });
 });
+
+describe('beneficiario del embargo común', () => {
+  it('lo lleva el embargo común, igual que los de alimentos y el préstamo de tercero', () => {
+    expect(camposDeLaClase('embargo_comun').tieneBeneficiario).toBe(true);
+    expect(camposDeLaClase('embargo_alimentos').tieneBeneficiario).toBe(true);
+    expect(camposDeLaClase('anticipo').tieneBeneficiario).toBe(false);
+  });
+
+  it('se envía y al corregir no se borra', () => {
+    const edicion = nueva({
+      clase: 'embargo_comun',
+      cuota: '100',
+      juzgado: 'Juzgado 1',
+      beneficiarioTerceroId: 'juzgado-1',
+    });
+    expect(datosDelDescuento(edicion).beneficiarioTerceroId).toBe('juzgado-1');
+    const corregido = edicionDe(registrado({ clase: 'embargo_comun', beneficiarioTerceroId: 'acreedor' }), 'Ana');
+    expect(datosParaCorregir(corregido).beneficiarioTerceroId).toBe('acreedor');
+  });
+});

@@ -1,4 +1,4 @@
-import type { Descuento } from '../../servicios/descuentos.tipos';
+import type { ClaseDeDescuento, Descuento } from '../../servicios/descuentos.tipos';
 
 export type AccionDeCierre = 'terminar' | 'anular';
 
@@ -45,7 +45,7 @@ export const TEXTOS_DE_CIERRE: Record<AccionDeCierre, { titulo: string; boton: s
       titulo: 'Terminar el descuento',
       boton: 'Terminar descuento',
       exito: 'Descuento terminado.',
-      ayuda: 'Por ejemplo: el trabajador pagó el saldo por otro medio, o el juzgado levantó el embargo.',
+      ayuda: 'Por ejemplo, el juzgado levantó la orden o el acreedor informó que la deuda está pagada.',
     },
     anular: {
       titulo: 'Anular el descuento',
@@ -54,3 +54,16 @@ export const TEXTOS_DE_CIERRE: Record<AccionDeCierre, { titulo: string; boton: s
       ayuda: 'Por ejemplo: se registró por error o con datos equivocados.',
     },
   };
+
+const AYUDA_DE_TERMINAR_CUENTA_POR_COBRAR =
+  'Terminar con saldo es perdonar ese saldo: se registra como ingreso del trabajador (IGSS e ISR según la configuración). Si el trabajador devolvió el dinero, no lo termine: regístrelo como abono (disponible próximamente).';
+
+const ES_CUENTA_POR_COBRAR: ClaseDeDescuento[] = ['anticipo', 'deuda_con_el_patrono'];
+
+/** La ayuda del motivo: terminar un anticipo o una deuda con el patrono es perdonar el saldo, no una devolución. */
+export function ayudaDelCierre(accion: AccionDeCierre, clase: ClaseDeDescuento | null): string {
+  if (accion === 'terminar' && clase !== null && ES_CUENTA_POR_COBRAR.includes(clase)) {
+    return AYUDA_DE_TERMINAR_CUENTA_POR_COBRAR;
+  }
+  return TEXTOS_DE_CIERRE[accion].ayuda;
+}

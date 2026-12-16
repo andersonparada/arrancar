@@ -6,6 +6,7 @@ import {
   erroresDeAnticipo,
   erroresDelPago,
   formaInicialDePago,
+  formasDePagoDisponibles,
   pagoVacio,
   planillasDelAnticipo,
 } from './edicion-de-anticipo';
@@ -82,14 +83,20 @@ describe('planillasDelAnticipo', () => {
 });
 
 describe('formaInicialDePago', () => {
-  it('abre en efectivo sin banco sin Bancos o sin cuentas ni chequeras que ver', () => {
+  it('sin Bancos abre en efectivo sin banco', () => {
     expect(formaInicialDePago({ bancosActivo: false, cuentas: 2, chequeras: 1 })).toBe('efectivo_sin_banco');
-    expect(formaInicialDePago({ bancosActivo: true, cuentas: 0, chequeras: 0 })).toBe('efectivo_sin_banco');
     expect(anticipoNuevo(null, 'efectivo_sin_banco').forma).toBe('efectivo_sin_banco');
   });
 
-  it('con Bancos y medios para elegir abre en transferencia', () => {
-    expect(formaInicialDePago({ bancosActivo: true, cuentas: 1, chequeras: 0 })).toBe('transferencia');
+  it('con Bancos abre en transferencia aunque no vea cuentas ni chequeras', () => {
+    expect(formaInicialDePago({ bancosActivo: true, cuentas: 0, chequeras: 0 })).toBe('transferencia');
     expect(formaInicialDePago({ bancosActivo: true, cuentas: 0, chequeras: 1 })).toBe('transferencia');
+  });
+});
+
+describe('formasDePagoDisponibles', () => {
+  it('con Bancos solo transferencia o cheque; sin Bancos solo efectivo', () => {
+    expect(formasDePagoDisponibles(true)).toEqual(['transferencia', 'cheque']);
+    expect(formasDePagoDisponibles(false)).toEqual(['efectivo_sin_banco']);
   });
 });

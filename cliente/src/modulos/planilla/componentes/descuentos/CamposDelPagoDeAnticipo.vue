@@ -3,14 +3,13 @@ import { computed } from 'vue';
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import type { OpcionBuscable } from '@/modulos/core/utilidades/busqueda-de-opciones';
-import type { EdicionDelPago } from '../../composables/descuentos/edicion-de-anticipo';
+import { formasDePagoDisponibles, type EdicionDelPago } from '../../composables/descuentos/edicion-de-anticipo';
 import { NOMBRES_DE_FORMA_DE_PAGO_DE_ANTICIPO } from '../../composables/descuentos/textos-de-descuentos';
 import { fechaDeHoy } from '../../composables/cifras/fecha-de-hoy';
-import type { FormaDePagoDeAnticipo } from '../../servicios/descuentos.tipos';
 
 /**
  * De dónde sale el dinero del anticipo. Con transferencia o cheque Bancos lleva el movimiento; en efectivo sin banco solo
- * se anota quién lo entrega. Sin Bancos activo (o sin permiso para ver cuentas) solo queda el efectivo.
+ * se anota quién lo entrega. Con Bancos activo solo hay transferencia o cheque; sin Bancos, solo el efectivo (igual que al pagar la planilla).
  */
 const props = defineProps<{
   errores: Record<string, string>;
@@ -21,9 +20,10 @@ const props = defineProps<{
 const pago = defineModel<T>({ required: true });
 
 const formas = computed(() =>
-  (Object.keys(NOMBRES_DE_FORMA_DE_PAGO_DE_ANTICIPO) as FormaDePagoDeAnticipo[])
-    .filter((forma) => props.bancosActivo || forma === 'efectivo_sin_banco')
-    .map((valor) => ({ valor, texto: NOMBRES_DE_FORMA_DE_PAGO_DE_ANTICIPO[valor] })),
+  formasDePagoDisponibles(props.bancosActivo).map((valor) => ({
+    valor,
+    texto: NOMBRES_DE_FORMA_DE_PAGO_DE_ANTICIPO[valor],
+  })),
 );
 const hoy = fechaDeHoy();
 const sinOpciones = computed(
@@ -84,10 +84,10 @@ const sinOpciones = computed(
     />
     <p v-if="sinOpciones" class="text-sm text-amber-800 dark:text-amber-200" role="status">
       No hay {{ pago.forma === 'cheque' ? 'chequeras con cheques disponibles' : 'cuentas en quetzales' }} para elegir.
-      Pida a quien lleva Bancos que las registre, o pague en efectivo.
+      Pida acceso a una cuenta o a una chequera, o registre el anticipo para que otra persona lo pague.
     </p>
     <p v-if="!bancosActivo" class="text-sm text-tierra-600 dark:text-tierra-300">
-      Bancos no está activo o usted no puede ver sus cuentas: por ahora el anticipo solo se puede entregar en efectivo.
+      Bancos no está activo: el anticipo se entrega en efectivo.
     </p>
   </fieldset>
 </template>

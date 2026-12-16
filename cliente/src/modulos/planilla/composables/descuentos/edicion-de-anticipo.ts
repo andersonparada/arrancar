@@ -45,9 +45,13 @@ export interface MediosDisponibles {
   chequeras: number;
 }
 
-/** Abre en efectivo sin banco si Bancos no está activo o no hay cuentas ni chequeras que el usuario vea; si no, en transferencia. */
+/** Las formas que se ofrecen: con Bancos activo, transferencia o cheque; sin Bancos, solo el efectivo sin banco (P-5). */
+export const formasDePagoDisponibles = (bancosActivo: boolean): FormaDePagoDeAnticipo[] =>
+  bancosActivo ? ['transferencia', 'cheque'] : ['efectivo_sin_banco'];
+
+/** Con Bancos activo abre en transferencia (aunque no vea medios: la ventana avisa); sin Bancos, en efectivo sin banco. */
 export const formaInicialDePago = (medios: MediosDisponibles): FormaDePagoDeAnticipo =>
-  medios.bancosActivo && (medios.cuentas > 0 || medios.chequeras > 0) ? 'transferencia' : 'efectivo_sin_banco';
+  medios.bancosActivo ? 'transferencia' : 'efectivo_sin_banco';
 
 export const pagoVacio = (forma: FormaDePagoDeAnticipo = 'transferencia'): EdicionDelPago => ({
   forma,
