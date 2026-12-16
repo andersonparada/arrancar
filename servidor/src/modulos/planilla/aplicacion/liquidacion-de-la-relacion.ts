@@ -1,0 +1,159 @@
+import { calcularFiniquito } from '../dominio/calculo/finiquito/finiquito.js';
+import {
+  claveDeConcepto,
+  lineaDeComputo,
+  lineaDeNovedadDeMonto,
+  reciboDeFiniquito,
+} from '../dominio/calculo/finiquito/recibo-de-finiquito.js';
+import type { DatosDeCuotasDeFiniquito } from '../dominio/calculo/finiquito/cuotas-de-finiquito.js';
+import type { ComputoDeFiniquito } from '../dominio/calculo/finiquito/tipos.js';
+import type { ConceptoDeCalculo } from '../dominio/calculo/entrada.js';
+import { ConceptoDeSistemaFaltante, ConceptoSinCalcular } from '../dominio/calculo/errores-de-calculo.js';
+import type { LineaCalculada } from '../dominio/calculo/salida.js';
+import {
+  avisosDeLaPrestacionPorCondicion,
+  avisosDeLaRelacion,
+  avisosDelIsrDelFiniquito,
+} from './avisos-de-la-liquidacion.js';
+import { entradaDeFiniquito, type CifrasLeidasParaElFiniquito } from './armador-de-finiquito.js';
+import type { ReciboDeLaPersona } from './calculados.js';
+import type { PersonaParaCalcular } from './puertos/puertos-de-calculo.js';
+import type {
+  HistorialDeLaPersona,
+  NovedadDeFiniquito,
+  PoliticaDeFiniquito,
+  RelacionPorLiquidar,
+} from './puertos/puertos-de-finiquito.js';
+
+/** Lo que se necesita para liquidar a cualquiera de las relaciones de la planilla. */
+export interface ContextoDeLiquidacion {
+  politica: PoliticaDeFiniquito;
+  cifras: CifrasLeidasParaElFiniquito;
+  catalogo: readonly ConceptoDeCalculo[];
+  /** La empresa y los porcentajes del IGSS con que se calculan las cuotas de lo que cotiza. */
+  cuotas: Pick<DatosDeCuotasDeFiniquito, 'empresa' | 'parametros'>;
+}
+
+/** Lo propio de una relación: su historial y las novedades de monto que esperan. */
+export interface DatosDeLaRelacion {
+  historial: HistorialDeLaPersona;
+  novedades: readonly NovedadDeFiniquito[];
+}
+
+function conceptoDeSistema(catalogo: readonly ConceptoDeCalculo[], clave: string): ConceptoDeCalculo {
+  const concepto = catalogo.find(({ claveDeSistema }) => claveDeSistema === clave);
+  if (concepto === undefined) throw new ConceptoDeSistemaFaltante(clave);
+  return concepto;
+}
+
+/** Las líneas de las novedades de monto hasta la fecha de fin. */
+function lineasDeNovedades(
+  novedades: readonly NovedadDeFiniquito[],
+  datos: { catalogo: readonly ConceptoDeCalculo[]; fechaDeFin: string },
+): LineaCalculada[] {
+  return novedades
+    .filter(({ fecha }) => fecha <= datos.fechaDeFin)
+    .map((novedad) => {
+      const concepto = datos.catalogo.find(({ id }) => id === novedad.conceptoId);
+      if (concepto === undefined) throw new ConceptoSinCalcular(novedad.conceptoId ?? 'sin concepto');
+      return lineaDeNovedadDeMonto(novedad, concepto);
+    });
+}
+
+/**
+ * Una novedad de monto de aguinaldo o Bono 14 de un período es un pago a cuenta de ese período: el cómputo paga solo lo
+ * que falte, así no se paga dos veces (§23.4.3).
+ */
+function pagosPorNovedades(
+  novedades: readonly NovedadDeFiniquito[],
+  datos: { catalogo: readonly ConceptoDeCalculo[]; fechaDeFin: string },
+): HistorialDeLaPersona['pagos'] {
+  return lineasDeNovedades(novedades, datos).flatMap((linea) => {
+    const { naturaleza, periodoDePrestacion: periodo } = linea;
+    if ((naturaleza !== 'aguinaldo' && naturaleza !== 'bono_14') || !periodo) return [];
+    return [{ prestacion: naturaleza, periodo, monto: linea.monto, hasta: datos.fechaDeFin }];
+  });
+}
+
+/** Lo de la persona que el recibo guarda: afiliación y fechas de la relación. */
+const trabajadorDe = (relacion: RelacionPorLiquidar): PersonaParaCalcular['trabajador'] => ({
+  afiliadoIgss: relacion.afiliadoIgss,
+  numeroDeAfiliacion: null,
+  sinDocumento: false,
+  inicioDeLaRelacion: relacion.fechaDeInicio,
+  antiguedadDesde: relacion.antiguedadDesde,
+  esMadre: relacion.esMadre,
+});
+
+/** La persona del recibo: lo que `CalcularPlanilla` guarda del cálculo (relación, condición, destino y novedades tomadas). */
+function personaDe(relacion: RelacionPorLiquidar, novedades: readonly NovedadDeFiniquito[]): PersonaParaCalcular {
+  return {
+    trabajadorId: relacion.trabajadorId,
+    relacionId: relacion.relacionId,
+    condicionId: relacion.condicionId,
+    grupoDePagoId: relacion.grupoDePagoId,
+    localidadId: relacion.localidadId,
+    departamentoId: relacion.departamentoId,
+    departamentoCodigo: null,
+    claseDeTrabajo: relacion.claseDeTrabajo,
+    destinoDelCosto: relacion.destinoDelCosto,
+    datosIncompletos: relacion.datosIncompletos,
+    tramos: [],
+    novedades: novedades.filter(({ fecha }) => fecha <= relacion.fechaDeFin),
+    novedadesPrevias: [],
+    novedadesYaTomadas: [],
+    trabajador: trabajadorDe(relacion),
+    novedadesDeMonto: novedades
+      .filter(({ fecha }) => fecha <= relacion.fechaDeFin)
+      .map(({ id, registradaPor }) => ({ id, registradaPor })),
+  };
+}
+
+/** Una línea por cada cómputo con monto. */
+const lineasDeLosComputos = (computos: ComputoDeFiniquito[], catalogo: ContextoDeLiquidacion['catalogo']) =>
+  computos
+    .filter(({ monto }) => monto > 0)
+    .map((computo) => lineaDeComputo(computo, conceptoDeSistema(catalogo, claveDeConcepto(computo))));
+
+/** La entrada del cálculo: el historial con lo que las novedades de monto ya pagaron a cuenta de cada período. */
+function entradaDeLaRelacion(
+  relacion: RelacionPorLiquidar,
+  datos: { contexto: ContextoDeLiquidacion; propios: DatosDeLaRelacion },
+) {
+  const { contexto, propios } = datos;
+  const delCatalogo = { catalogo: contexto.catalogo, fechaDeFin: relacion.fechaDeFin };
+  const aCuenta = pagosPorNovedades(propios.novedades, delCatalogo);
+  return entradaDeFiniquito(relacion, {
+    historial: { ...propios.historial, pagos: [...propios.historial.pagos, ...aCuenta] },
+    politica: contexto.politica,
+    cifras: contexto.cifras,
+  });
+}
+
+/**
+ * El recibo de finiquito de una relación (§23.4.3): una línea por cada cómputo con monto, las novedades de monto que la
+ * empresa agregó, las cuotas de lo que cotiza y los avisos. Sin bonificación ni provisiones: la relación terminó.
+ * @throws ConceptoDeSistemaFaltante si falta el concepto de aguinaldo, Bono 14 o vacaciones compensadas.
+ */
+export function liquidarLaRelacion(
+  relacion: RelacionPorLiquidar,
+  datos: { contexto: ContextoDeLiquidacion; propios: DatosDeLaRelacion },
+): ReciboDeLaPersona {
+  const { contexto, propios } = datos;
+  const delCatalogo = { catalogo: contexto.catalogo, fechaDeFin: relacion.fechaDeFin };
+  const { computos, avisos } = calcularFiniquito(entradaDeLaRelacion(relacion, datos));
+  const delFiniquito = lineasDeLosComputos(computos, contexto.catalogo);
+  const novedades = lineasDeNovedades(propios.novedades, delCatalogo);
+  const recibo = reciboDeFiniquito({
+    cuotas: { ...contexto.cuotas, afiliadoIgss: relacion.afiliadoIgss, conceptos: contexto.catalogo },
+    lineas: [...delFiniquito, ...novedades],
+    avisos: [
+      ...avisos,
+      ...avisosDeLaRelacion(relacion, contexto.politica),
+      ...avisosDelIsrDelFiniquito(relacion, computos),
+      ...avisosDeLaPrestacionPorCondicion(relacion, computos),
+    ],
+  });
+  const periodo = { desde: relacion.fechaDeFin, hasta: relacion.fechaDeFin };
+  return { persona: personaDe(relacion, propios.novedades), recibo, computos, periodo };
+}

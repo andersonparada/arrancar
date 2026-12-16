@@ -1,13 +1,18 @@
 <script setup lang="ts">
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
+import CampoInterruptor from '@/modulos/core/componentes/CampoInterruptor.vue';
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import VentanaModal from '@/modulos/core/componentes/VentanaModal.vue';
-import type { EdicionDeTerminacion } from '../../composables/trabajadores/edicion-de-cambios-de-ficha';
+import {
+  AVISO_DE_MADRE_AL_TERMINAR,
+  TEXTO_DE_LA_CASILLA_DE_INAMOVILIDAD,
+  type EdicionDeTerminacion,
+} from '../../composables/trabajadores/edicion-de-cambios-de-ficha';
 import { OPCIONES_DE_CAUSA_DE_FIN, opcionesPorTexto } from '../../composables/trabajadores/opciones-de-trabajador';
 
 /** Terminar la relación: la fecha y la causa. Cierra la condición vigente y deja a la persona fuera de las planillas siguientes. */
-defineProps<{ errores: Record<string, string>; enviando: boolean; nombre: string }>();
+defineProps<{ errores: Record<string, string>; enviando: boolean; nombre: string; esMadre: boolean }>();
 const emit = defineEmits<{ cerrar: []; guardar: [] }>();
 const edicion = defineModel<EdicionDeTerminacion>({ required: true });
 const causas = opcionesPorTexto(OPCIONES_DE_CAUSA_DE_FIN);
@@ -34,10 +39,26 @@ const causas = opcionesPorTexto(OPCIONES_DE_CAUSA_DE_FIN);
         :opciones="causas"
         :error="errores.causaDeFin"
       />
+      <p v-if="esMadre" class="rounded-xl bg-trigo-300/30 p-3 text-sm dark:bg-trigo-500/10" role="status">
+        {{ AVISO_DE_MADRE_AL_TERMINAR }}
+      </p>
+      <CampoInterruptor
+        v-model="edicion.confirmoSinInamovilidad"
+        etiqueta="Confirmo que no hay inamovilidad"
+        :descripcion="TEXTO_DE_LA_CASILLA_DE_INAMOVILIDAD"
+      />
+      <p v-if="errores.confirmoSinInamovilidad" class="text-sm text-red-700 dark:text-red-400" role="alert">
+        {{ errores.confirmoSinInamovilidad }}
+      </p>
     </form>
     <template #pie>
       <BotonBase variante="secundario" @click="emit('cerrar')">Cancelar</BotonBase>
-      <BotonBase tipo="submit" variante="peligro" form="form-terminacion" :cargando="enviando"
+      <BotonBase
+        tipo="submit"
+        variante="peligro"
+        form="form-terminacion"
+        :cargando="enviando"
+        :deshabilitado="!edicion.confirmoSinInamovilidad"
         >Terminar relación</BotonBase
       >
     </template>

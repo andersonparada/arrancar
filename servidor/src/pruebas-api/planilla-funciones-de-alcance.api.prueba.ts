@@ -77,6 +77,8 @@ describe('ninguna función security definer de Planilla está abierta a public',
     'planilla.posibles_duplicados(jsonb)',
     'planilla.tercero_con_trabajador_activo(uuid)',
     'planilla.grupo_con_condiciones_de_otra_localidad(uuid, uuid)',
+    'planilla.cadena_para_finiquito(uuid[])',
+    'planilla.saldos_para_finiquito(uuid[])',
     'planilla.recibos_por_pagar_de_la_planilla(uuid)',
     'planilla.trabajadores_con_cuenta_repetida(uuid[])',
     'planilla.recibos_de_los_pagos(uuid[])',
@@ -163,6 +165,7 @@ describe('planilla.tercero_con_trabajador_activo', () => {
     expect(await conTrabajadorActivo(ajena, escenario.terceroId)).toBe(false);
 
     await propia.propietario.post(`${RUTA}/${trabajadorId}/terminar`, {
+      confirmoSinInamovilidad: true,
       fechaDeFin: '2026-04-30',
       causaDeFin: 'renuncia',
     });
@@ -178,5 +181,50 @@ describe('planilla.grupo_con_condiciones_de_otra_localidad', () => {
     expect(await otraLocalidad(propia, escenario.grupoDePagoId, escenario.localidadId)).toBe(false);
     expect(await otraLocalidad(propia, escenario.grupoDePagoId, otra)).toBe(true);
     expect(await otraLocalidad(ajena, escenario.grupoDePagoId, otra)).toBe(false);
+  });
+});
+
+describe('planilla.saldos_para_finiquito', () => {
+  const saldos = (cuenta: CuentaDePrueba) =>
+    comoAplicacion<{ saldos: string }>(sesion(cuenta), {
+      sql: 'select count(*)::text as saldos from planilla.saldos_para_finiquito(array[$1::uuid])',
+      parametros: [trabajadorId],
+    });
+
+  it('no trae nada de otra empresa ni de una persona sin saldo inicial', async () => {
+    expect(await saldos(propia)).toEqual([{ saldos: '0' }]);
+    expect(await saldos(ajena)).toEqual([{ saldos: '0' }]);
+  });
+});
+
+describe('planilla.cadena_para_finiquito', () => {
+  const cadena = (cuenta: CuentaDePrueba, sql: string) =>
+    comoAplicacion<{ relaciones: string; condiciones: string }>(sesion(cuenta), {
+      sql,
+      parametros: [trabajadorId],
+    });
+
+  it('trae las relaciones y las condiciones de la persona aunque quien consulta no vea su localidad ni su grupo', async () => {
+    const [sinAlcance] = await cadena(
+      propia,
+      'select count(*)::text as relaciones, 0::text as condiciones from planilla.relaciones_laborales where trabajador_id = $1::uuid',
+    );
+    const [completa] = await cadena(
+      propia,
+      `select count(distinct relacion_id)::text as relaciones, count(vigente_desde)::text as condiciones
+         from planilla.cadena_para_finiquito(array[$1::uuid])`,
+    );
+
+    expect(sinAlcance!.relaciones).toBe('0');
+    expect(completa).toEqual({ relaciones: '1', condiciones: '1' });
+  });
+
+  it('no trae nada de otra empresa', async () => {
+    const [filas] = await cadena(
+      ajena,
+      `select count(*)::text as relaciones, 0::text as condiciones from planilla.cadena_para_finiquito(array[$1::uuid])`,
+    );
+
+    expect(filas!.relaciones).toBe('0');
   });
 });

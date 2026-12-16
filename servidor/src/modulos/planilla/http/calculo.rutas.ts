@@ -27,6 +27,7 @@ function rutasDelCalculo(app: Aplicacion, controlador: CalculoControlador) {
     handler: controlador.volverABorrador,
   });
   app.get(`${RUTA}/recibos`, { schema: conId, preHandler: ver, handler: controlador.recibos });
+  app.get(`${RUTA}/computos-de-finiquito`, { schema: conId, preHandler: ver, handler: controlador.computos });
   app.get(`${RUTA}/cambios-desde-la-ultima`, { schema: conId, preHandler: ver, handler: controlador.cambios });
   app.patch(`${RUTA}/recibos/:reciboId/lineas/:lineaId`, {
     schema: { tags: etiquetas, params: esquemaParamsLinea, body: esquemaAjusteDeLinea },

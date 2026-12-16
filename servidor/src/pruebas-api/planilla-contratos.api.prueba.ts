@@ -149,6 +149,7 @@ describe('corregir la antigüedad (§23.7.5)', () => {
     const creada = await altaConRelacion({ fechaDeInicio: '2026-03-02' });
     const { id } = creada.cuerpo.trabajador;
     await cuenta.propietario.post(`${RUTA}/${id}/terminar`, {
+      confirmoSinInamovilidad: true,
       fechaDeFin: '2026-06-30',
       causaDeFin: 'fin_de_plazo_u_obra',
     });
@@ -171,6 +172,7 @@ describe('corregir la antigüedad (§23.7.5)', () => {
     const creada = await altaConRelacion({ fechaDeInicio: '2026-03-02' });
     const { id } = creada.cuerpo.trabajador;
     await cuenta.propietario.post(`${RUTA}/${id}/terminar`, {
+      confirmoSinInamovilidad: true,
       fechaDeFin: '2026-06-30',
       causaDeFin: 'fin_de_plazo_u_obra',
     });

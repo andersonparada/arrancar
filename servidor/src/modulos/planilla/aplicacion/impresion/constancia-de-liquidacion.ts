@@ -1,0 +1,149 @@
+import { LINEA_DE_EMBARGO_EN_LA_TERMINACION } from '../../dominio/embargo-en-la-terminacion.js';
+import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
+import { montoParaElPdf } from '../../../core/impresion/pdf/monto-del-pdf.js';
+import type { ComputoDeFiniquitoDto } from '../dto/computo-de-finiquito.dto.js';
+import type { LineaDeReciboDto } from '../dto/recibo.dto.js';
+import type { OrdinariaDeLaConstancia, ReciboImprimible } from '../dto/impresion.dto.js';
+import { armarBoleta, type Boleta } from './boleta-de-pago.js';
+
+/**
+ * Lo que va sobre la firma de la constancia. No lleva cláusulas de renuncia ni «nada se me adeuda»: lo que el trabajador
+ * no puede renunciar no se pide firmado (CT art. 12; Constitución art. 106).
+ */
+export const LEYENDA_DE_LA_CONSTANCIA =
+  'Esta constancia detalla lo liquidado a la fecha de fin de la relación. Firmarla acredita que se entregó este detalle y no significa renunciar a ningún derecho que la ley reconoce al trabajador.';
+
+const NOMBRE_DE_LA_PRESTACION = { aguinaldo: 'Aguinaldo', bono_14: 'Bono 14', vacaciones: 'Vacaciones' } as const;
+
+/** Los avisos del recibo que el trabajador debe ver escritos en su constancia. */
+const NOTA_DEL_AVISO: Record<string, string> = {
+  prestaciones_fuera_de_este_documento: 'Hay prestaciones que se liquidan fuera de este documento.',
+  indemnizacion_fuera_del_sistema: 'La indemnización, si corresponde, se liquida fuera de este documento.',
+  prestacion_post_mortem_fuera_del_sistema: 'La prestación por fallecimiento se liquida fuera de este documento.',
+  vacaciones_de_anios_anteriores_por_revisar: 'Las vacaciones de años anteriores se revisan fuera de este documento.',
+  periodo_anterior_sin_historial:
+    'El aguinaldo o el Bono 14 de un período anterior, sin historial en el sistema, se liquida fuera de este documento.',
+  prestacion_por_condicion_por_revisar:
+    'La condición de la persona paga Aguinaldo o Bono 14 como concepto fijo: revise que no se pague dos veces.',
+  pago_mayor_que_el_pendiente_del_saldo:
+    'Lo pagado después del corte del saldo inicial supera lo que estaba pendiente: el excedente no se descuenta de esta liquidación.',
+  sin_historial_completo:
+    'ATENCIÓN: la relación empezó antes de que existiera historial en el sistema y no hay saldo inicial declarado: lo liquidado puede estar incompleto y debe revisarse antes de firmar.',
+};
+
+/** Avisos que la constancia pone al principio, antes del detalle de las prestaciones (§26.7). */
+const AVISOS_DESTACADOS: ReadonlySet<string> = new Set(['sin_historial_completo']);
+
+const quetzales = (monto: string | null): string => `Q ${montoParaElPdf(aCentavos(monto ?? '0'))}`;
+
+const NATURALEZA_DE_LA_PRESTACION = {
+  aguinaldo: 'aguinaldo',
+  bono_14: 'bono_14',
+  vacaciones: 'vacaciones_compensadas',
+} as const;
+
+/** La línea del recibo que paga esa prestación: lo que se paga es lo de la línea, que pudo ajustarse (§26.1). */
+const lineaDelComputo = (computo: ComputoDeFiniquitoDto, lineas: readonly LineaDeReciboDto[]) =>
+  lineas.find(
+    (linea) =>
+      linea.naturaleza === NATURALEZA_DE_LA_PRESTACION[computo.prestacion] &&
+      linea.periodoDePrestacion === computo.periodoDePrestacion,
+  );
+
+/** Lo que se paga de la prestación; si la línea se ajustó, el monto ajustado con el calculado y el motivo. */
+function loAPagar(computo: ComputoDeFiniquitoDto, linea: LineaDeReciboDto | undefined): string {
+  if (linea === undefined || linea.monto === null) return quetzales(computo.monto);
+  const pagar = quetzales(linea.monto);
+  if (linea.motivoDeAjuste === null || linea.monto === computo.monto) return pagar;
+  return `${pagar} (ajustado de ${quetzales(computo.monto)}; motivo: ${linea.motivoDeAjuste})`;
+}
+
+/** Lo ya pagado que salió de un concepto fijo de la condición: la constancia lo dice aparte. */
+const pagadoPorCondicion = (computo: ComputoDeFiniquitoDto): string =>
+  aCentavos(computo.yaPagadoPorCondicion) > 0
+    ? ` (de ello ${quetzales(computo.yaPagadoPorCondicion)} pagado por condición)`
+    : '';
+
+/** `2026-12-31` como `31-12-2026`. */
+const ddmmaaaa = (fecha: string): string => fecha.split('-').reverse().join('-');
+
+/** Lo que dice un período cerrado al corte: lo pendiente declarado, lo pagado después y lo que se paga (§26.7). */
+function delPeriodoCerrado(computo: ComputoDeFiniquitoDto, lineas: readonly LineaDeReciboDto[]): string {
+  const al = ddmmaaaa(computo.saldoInicialAl ?? '');
+  return ` Pendiente según saldo inicial declarado al ${al}: ${quetzales(computo.calculado)}; pagado después: ${quetzales(computo.yaPagado)}; a pagar: ${loAPagar(computo, lineaDelComputo(computo, lineas))}.`;
+}
+
+/** Un período cerrado al corte sin pendiente ni pagos: no es una línea de pago sino una leyenda (§26.7). */
+const estaSaldado = (computo: ComputoDeFiniquitoDto): boolean =>
+  computo.cerradoAlCorte && aCentavos(computo.calculado) === 0 && aCentavos(computo.yaPagado) === 0;
+
+function leyendaDelSaldado(computo: ComputoDeFiniquitoDto): string {
+  const nombre = NOMBRE_DE_LA_PRESTACION[computo.prestacion];
+  return `${nombre} (período desde ${computo.periodoDePrestacion}): saldado según saldo inicial declarado al ${ddmmaaaa(computo.saldoInicialAl ?? '')}.`;
+}
+
+/** Lo que viene del saldo inicial que la empresa declaró: la constancia lo dice aparte (§26.7). */
+function delSaldoInicial(computo: ComputoDeFiniquitoDto): string {
+  if (computo.saldoInicialAl === null) return '';
+  const partes = [
+    aCentavos(computo.yaPagadoPorSaldoInicial) > 0 ? `ya pagado ${quetzales(computo.yaPagadoPorSaldoInicial)}` : null,
+    aCentavos(computo.pendienteDelSaldoInicial) > 0 ? `pendiente ${quetzales(computo.pendienteDelSaldoInicial)}` : null,
+    computo.diasDelSaldoInicial === null ? null : `${computo.diasDelSaldoInicial} días de vacaciones pendientes`,
+  ].filter((parte) => parte !== null);
+  const detalle = partes.length === 0 ? '' : `: ${partes.join(', ')}`;
+  return ` Según saldo inicial declarado al ${ddmmaaaa(computo.saldoInicialAl)}${detalle}.`;
+}
+
+/** Los días de las vacaciones: derecho, gozados y pendientes de años anteriores; vacío en las demás prestaciones. */
+const detalleDeVacaciones = (computo: ComputoDeFiniquitoDto): string =>
+  computo.prestacion === 'vacaciones'
+    ? `, derecho ${computo.diasDeDerecho ?? '0.00'} días, gozados ${computo.diasGozados ?? '0.00'}, pendientes de años anteriores ${computo.diasPendientesIniciales ?? '0.00'}`
+    : '';
+
+/** Una línea de texto por prestación: período, días, salario o promedio usado, divisor, lo ya pagado y lo que se paga. */
+function notaDelComputo(computo: ComputoDeFiniquitoDto, lineas: readonly LineaDeReciboDto[]): string {
+  if (estaSaldado(computo)) return leyendaDelSaldado(computo);
+  const nombre = NOMBRE_DE_LA_PRESTACION[computo.prestacion];
+  const periodo = computo.periodoDePrestacion === null ? '' : ` (período desde ${computo.periodoDePrestacion})`;
+  if (computo.cerradoAlCorte) return `${nombre}${periodo}.${delPeriodoCerrado(computo, lineas)}`;
+  const base = `${nombre}${periodo}: ${computo.diasComputados} días del ${computo.computoDesde} al ${computo.computoHasta}`;
+  const salario = `${computo.metodo === 'salario_vigente' ? 'salario' : 'promedio'} ${quetzales(computo.salarioUsado)}`;
+  const vacaciones = detalleDeVacaciones(computo);
+  const cierre = `calculado ${quetzales(computo.calculado)}, ya pagado ${quetzales(computo.yaPagado)}${pagadoPorCondicion(computo)}, a pagar ${loAPagar(computo, lineaDelComputo(computo, lineas))}`;
+  return `${base}${vacaciones}, ${salario}, divisor ${computo.divisorAnual}; ${cierre}.${delSaldoInicial(computo)}`;
+}
+
+/** La ordinaria aprobada que cubre la fecha de fin de la persona: la que pagó sus salarios hasta ese día; `null` si no hay. */
+export const ordinariaQueCubre = (
+  ordinarias: readonly OrdinariaDeLaConstancia[],
+  fechaDeFin: string,
+): OrdinariaDeLaConstancia | null =>
+  ordinarias.find(({ desde, hasta }) => fechaDeFin >= desde && fechaDeFin <= hasta) ?? null;
+
+/**
+ * Lo que dice la constancia de liquidación de un recibo de finiquito: sus ingresos y descuentos, el detalle de cada
+ * prestación (período, días, salario o promedio, divisor, ya pagado) y lo que el documento no incluye. Función pura.
+ */
+export function armarConstancia(
+  recibo: ReciboImprimible,
+  datos: { computos: readonly ComputoDeFiniquitoDto[]; fechaDeFin: string; ordinaria: OrdinariaDeLaConstancia | null },
+): Boleta {
+  const boleta = armarBoleta(recibo, { mostrarAportesPatronales: false });
+  const nota = (destacados: boolean) =>
+    recibo.avisos.flatMap(({ codigo }) =>
+      AVISOS_DESTACADOS.has(codigo) === destacados ? (NOTA_DEL_AVISO[codigo] ?? []) : [],
+    );
+  const numero = datos.ordinaria === null ? '' : ` ${datos.ordinaria.numero}/${datos.ordinaria.anio}`;
+  const salarios = `Los salarios, séptimos y asuetos hasta el ${datos.fechaDeFin} se pagan en la planilla ordinaria${numero} de su período.`;
+  return {
+    ...boleta,
+    notas: [
+      ...nota(true),
+      ...datos.computos.map((computo) => notaDelComputo(computo, recibo.lineas)),
+      salarios,
+      ...nota(false),
+      LINEA_DE_EMBARGO_EN_LA_TERMINACION,
+      ...boleta.notas,
+    ],
+  };
+}
