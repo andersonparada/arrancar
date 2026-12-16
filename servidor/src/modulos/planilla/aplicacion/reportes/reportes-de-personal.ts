@@ -1,35 +1,5 @@
 import { columna, NOTA_DE_ALCANCE, type DefinicionDeReporte } from './definicion-de-reporte.js';
 
-/** Equivalente al libro de salarios del MINTRAB (AM 124-2019): una fila por trabajador y período pagado. */
-export const libroDeSalarios: DefinicionDeReporte = {
-  clave: 'libro-de-salarios',
-  titulo: 'Libro de salarios (equivalente)',
-  conMontos: true,
-  columnas: [
-    columna('planilla', 'Planilla'),
-    columna('codigo', 'Código'),
-    columna('trabajador', 'Trabajador'),
-    columna('dpi', 'DPI'),
-    columna('puesto', 'Puesto'),
-    columna('periodoDesde', 'Del', 'fecha'),
-    columna('periodoHasta', 'Al', 'fecha'),
-    columna('diasPagados', 'Días pagados'),
-    columna('ordinario', 'Salario ordinario', 'dinero'),
-    columna('extraordinario', 'Salario extraordinario', 'dinero'),
-    columna('bonificacionIncentivo', 'Bonificación incentivo', 'dinero'),
-    columna('otrosIngresos', 'Otros ingresos', 'dinero'),
-    columna('devengado', 'Devengado', 'dinero'),
-    columna('descuentos', 'Descuentos', 'dinero'),
-    columna('neto', 'Neto', 'dinero'),
-  ],
-  sumar: ['ordinario', 'extraordinario', 'bonificacionIncentivo', 'otrosIngresos', 'devengado', 'descuentos', 'neto'],
-  notas: [
-    NOTA_DE_ALCANCE,
-    'Equivalente de trabajo: el formato oficial del libro lo autoriza el MINTRAB y llega en la fase 2.',
-  ],
-  leer: (fuentes, _operador, filtro) => fuentes.consultas.libroDeSalarios(filtro),
-};
-
 /** Base y cuotas del IGSS por trabajador afiliado y mes de seguridad social. */
 export const resumenDelIgss: DefinicionDeReporte = {
   clave: 'resumen-del-igss',
@@ -89,24 +59,4 @@ export const sueldosNoDeducibles: DefinicionDeReporte = {
     'Es el ajuste que el contador lleva a la conciliación del ISR (LAT art. 23 f). Cuenta los recibos donde la empresa no cotizó al IGSS.',
   ],
   leer: (fuentes, _operador, filtro) => fuentes.consultas.sueldosNoDeducibles(filtro),
-};
-
-/** Lo que la empresa debe revisar o corregir para quedar en regla con las leyes laborales. */
-export const contingenciaLaboral: DefinicionDeReporte = {
-  clave: 'contingencia-laboral',
-  titulo: 'Contingencia laboral',
-  conMontos: false,
-  columnas: [
-    columna('aviso', 'Aviso'),
-    columna('trabajador', 'Trabajador'),
-    columna('desde', 'Desde', 'fecha'),
-    columna('detalle', 'Detalle'),
-    columna('monto', 'Monto', 'dinero'),
-  ],
-  sumar: [],
-  notas: [
-    NOTA_DE_ALCANCE,
-    'Sin el permiso de ver montos, el reporte sale sin cifras. Las cuotas del IGSS son las que se habrían pagado con las tasas vigentes.',
-  ],
-  leer: (fuentes, _operador, filtro) => fuentes.consultas.contingenciaLaboral(filtro),
 };

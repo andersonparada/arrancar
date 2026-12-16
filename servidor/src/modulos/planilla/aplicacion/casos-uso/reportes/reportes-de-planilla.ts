@@ -63,7 +63,7 @@ async function armar(
   return dependencias.unidadDeTrabajo.ejecutar(operador, async () =>
     armarReporte({
       definicion,
-      filas: await definicion.leer(dependencias, operador, filtro),
+      lectura: await definicion.leer(dependencias, operador, filtro),
       empresa: await dependencias.empresa.datos(operador),
       filtro,
       verMontos: solicitud.vista.verMontos,

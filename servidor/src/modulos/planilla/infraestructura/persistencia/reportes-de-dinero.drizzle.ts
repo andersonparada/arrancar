@@ -1,6 +1,5 @@
 import { sql } from 'drizzle-orm';
 import type { FilaDeReporte, FiltroDeReporte } from '../../aplicacion/dto/reporte.dto.js';
-import type { CriterioDelMesDelIsr } from '../../aplicacion/puertos/puertos-de-reportes.js';
 import {
   NUMERO_DE_PLANILLA,
   PLANILLA_CERRADA,
@@ -79,22 +78,6 @@ export function sueldosPagadosYPorPagar({ desde, hasta }: FiltroDeReporte): Prom
     where r.vigente and ${PLANILLA_CERRADA} and r.estado_de_pago = 'pendiente' and pl.hasta between ${desde}::date and ${hasta}::date
     group by pl.id, g.nombre having sum(r.neto) > 0
     order by 3, 1, 4`);
-}
-
-/** El ISR de las líneas `isr` por mes de retención, y lo que ya se pagó a la SAT de ese mes. */
-export function isrRetenidoPorMes(filtro: FiltroDeReporte, criterio: CriterioDelMesDelIsr): Promise<FilaDeReporte[]> {
-  const fecha = sql.raw(criterio === 'pago' ? 'pl.fecha_de_pago' : 'pl.fecha_de_devengo');
-  return leerFilas(sql`
-    select q.mes::text as mes, count(distinct q.recibo)::int as recibos, sum(q.monto) as retenido,
-      (select sum(pi.monto) from planilla.pagos_de_isr_retenido pi where pi.mes = q.mes and pi.estado = 'vigente') as pagado,
-      (select max(pi.fecha)::text from planilla.pagos_de_isr_retenido pi where pi.mes = q.mes and pi.estado = 'vigente') as fecha_de_pago
-    from (
-      select date_trunc('month', ${fecha})::date as mes, r.id as recibo, l.monto
-      from ${RECIBOS_Y_PLANILLAS} join planilla.lineas_de_recibo l on l.recibo_id = r.id and l.naturaleza = 'isr'
-      where l.monto > 0 and ${recibosVigentesEn(criterio === 'pago' ? 'pl.fecha_de_pago' : 'pl.fecha_de_devengo', filtro)}
-    ) q
-    group by q.mes
-    order by q.mes`);
 }
 
 /** Cada prestación de cada finiquito de las planillas cuyo fin cae en el período. */

@@ -9,26 +9,6 @@ import {
   sumaDeLineas,
 } from './reportes.sql.js';
 
-/** Una fila por recibo con lo ordinario, lo extraordinario y la bonificación por separado. */
-export function libroDeSalarios(filtro: FiltroDeReporte): Promise<FilaDeReporte[]> {
-  return leerFilas(sql`
-    select ${NUMERO_DE_PLANILLA} as planilla, t.codigo, te.nombre_mostrar as trabajador, te.dpi,
-      c.nombre_del_puesto as puesto, r.periodo_desde::text as periodo_desde, r.periodo_hasta::text as periodo_hasta,
-      r.dias_pagados::text as dias_pagados, x.ordinario, x.extraordinario, x.incentivo as bonificacion_incentivo,
-      r.devengado - x.ordinario - x.extraordinario - x.incentivo as otros_ingresos,
-      r.devengado, r.descuentos, r.neto
-    from ${RECIBOS_Y_PLANILLAS} ${TRABAJADOR_Y_TERCERO}
-    join planilla.condiciones c on c.id = r.condicion_id
-    left join lateral (
-      select ${sumaDeLineas('salario_ordinario')} as ordinario,
-        ${sumaDeLineas('salario_extraordinario')} as extraordinario,
-        ${sumaDeLineas('bonificacion_incentivo')} as incentivo
-      from planilla.lineas_de_recibo l where l.recibo_id = r.id and l.tipo = 'ingreso'
-    ) x on true
-    where ${recibosVigentesEn('r.periodo_hasta', filtro)}
-    order by pl.hasta, te.nombre_mostrar, r.periodo_desde`);
-}
-
 /** La base y las cuatro cuotas por trabajador y mes de seguridad social (solo recibos con planilla del IGSS). */
 export function resumenDelIgss(filtro: FiltroDeReporte): Promise<FilaDeReporte[]> {
   return leerFilas(sql`

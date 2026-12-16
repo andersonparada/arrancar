@@ -2,17 +2,13 @@ import type { DefinicionDeReporte } from './definicion-de-reporte.js';
 import {
   costoDeLaManoDeObra,
   finiquitosDelPeriodo,
-  isrRetenidoPorMes,
   saldosDeProvisiones,
   sueldosPagadosYPorPagar,
 } from './reportes-de-dinero.js';
-import {
-  contingenciaLaboral,
-  datosIncompletos,
-  libroDeSalarios,
-  resumenDelIgss,
-  sueldosNoDeducibles,
-} from './reportes-de-personal.js';
+import { contingenciaLaboral } from './reportes-de-contingencia.js';
+import { libroDeSalarios } from './libro-de-salarios.js';
+import { isrRetenidoPorMes } from './reporte-de-isr.js';
+import { datosIncompletos, resumenDelIgss, sueldosNoDeducibles } from './reportes-de-personal.js';
 
 /** Los reportes de §13 que se pueden pedir por su clave (`/planilla/reportes/<clave>`). */
 export const CATALOGO_DE_REPORTES: readonly DefinicionDeReporte[] = [

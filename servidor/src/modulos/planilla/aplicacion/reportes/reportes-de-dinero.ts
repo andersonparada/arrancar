@@ -66,28 +66,6 @@ export const sueldosPagadosYPorPagar: DefinicionDeReporte = {
   leer: (fuentes, _operador, filtro) => fuentes.consultas.sueldosPagadosYPorPagar(filtro),
 };
 
-/** El ISR retenido de cada mes para la declaración, y su pago a la SAT. */
-export const isrRetenidoPorMes: DefinicionDeReporte = {
-  clave: 'isr-retenido-por-mes',
-  titulo: 'ISR retenido por mes',
-  conMontos: true,
-  columnas: [
-    columna('mes', 'Mes', 'fecha'),
-    columna('recibos', 'Recibos con retención', 'entero'),
-    columna('retenido', 'ISR retenido', 'dinero'),
-    columna('pagado', 'Pagado a la SAT', 'dinero'),
-    columna('fechaDePago', 'Fecha del pago', 'fecha'),
-  ],
-  sumar: ['retenido', 'pagado'],
-  notas: [
-    NOTA_DE_ALCANCE,
-    'El mes se cuenta como lo decide la empresa en planilla.isr.mes_de_retencion (por omisión, la fecha de pago de la planilla).',
-    'El pago a la SAT es de toda la empresa; si usted ve solo una parte, lo retenido puede salir menor que lo pagado.',
-  ],
-  leer: async (fuentes, operador, filtro) =>
-    fuentes.consultas.isrRetenidoPorMes(filtro, await fuentes.politicaDelIsr.criterio(operador)),
-};
-
 /** Las prestaciones de los finiquitos: por grupo, trabajador, causa y prestación (§23.4.7). */
 export const finiquitosDelPeriodo: DefinicionDeReporte = {
   clave: 'finiquitos-del-periodo',

@@ -6,10 +6,12 @@ import {
   ExportarReporte,
   type DependenciasDeReportes,
 } from '../aplicacion/casos-uso/reportes/reportes-de-planilla.js';
+import { lectorDeCifras } from './cifras.js';
 import { ReportesControlador } from '../http/reportes.controlador.js';
 import { rutasDeReportes } from '../http/reportes.rutas.js';
 import { IdentidadDeLaEmpresaEnMediador } from '../infraestructura/identidad-de-la-empresa-en-mediador.js';
 import { ConsultasDeReportesDrizzle } from '../infraestructura/persistencia/consultas-de-reportes.drizzle.js';
+import { PoliticaDeContingenciaEnConfiguracion } from '../infraestructura/politica-de-contingencia-en-configuracion.js';
 import { PoliticaDelMesDelIsrEnConfiguracion } from '../infraestructura/politica-del-mes-del-isr-en-configuracion.js';
 
 function dependenciasDeReportes(): DependenciasDeReportes {
@@ -19,6 +21,8 @@ function dependenciasDeReportes(): DependenciasDeReportes {
     reloj: compartidas.reloj,
     consultas: new ConsultasDeReportesDrizzle(),
     politicaDelIsr: new PoliticaDelMesDelIsrEnConfiguracion(),
+    politicaDeContingencia: new PoliticaDeContingenciaEnConfiguracion(),
+    cifras: lectorDeCifras,
     empresa: new IdentidadDeLaEmpresaEnMediador(),
     excel: crearLibroDeExcel(),
   };

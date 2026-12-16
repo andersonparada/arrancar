@@ -14,18 +14,42 @@ import {
 const operador = operadorDePrueba();
 const pedidos: unknown[] = [];
 
-const consultas = new Proxy({} as ConsultasDeReportes, {
-  get: () => async (filtro: unknown, criterio?: unknown) => {
+const filaDelLibro = {
+  neto: '1.10',
+  devengado: '1.10',
+  descuentos: '0.00',
+  tipoDePago: 'sueldo',
+  jornada: 'diurna',
+  diasLaborados: '5.00',
+  horasExtraordinarias: '0',
+};
+
+const consultas = {
+  libroDeSalarios: async () => [filaDelLibro],
+  contingenciaDePlanilla: async () => [{ aviso: 'trabajador_sin_igss', trabajadorId: 'x', monto: null }],
+  recibosSinCotizar: async () => [],
+  personasParaContingencia: async () => [],
+  isrRetenidoPorMes: async (filtro: unknown, criterio: unknown) => {
     pedidos.push({ filtro, criterio });
-    return [{ neto: '1.10', devengado: '1.10', aviso: 'a', monto: '2.00' }];
+    return { meses: [], parcial: false, sinPagar: { recibos: 0, monto: '0.00' } };
   },
-});
+} as unknown as ConsultasDeReportes;
 
 const dependencias: DependenciasDeReportes = {
   unidadDeTrabajo: new UnidadDeTrabajoEnMemoria(),
   reloj: { hoy: async () => '2026-12-15' },
   consultas,
   politicaDelIsr: { criterio: async () => 'devengo' },
+  politicaDeContingencia: {
+    leer: async () => ({
+      diasParaPagarElFiniquito: 0,
+      diasSinActividad: 30,
+      finiquitoHabilitado: true,
+      cuotasOmitidas: 'revelar',
+      naturalezas: {},
+    }),
+  },
+  cifras: { parametro: async () => ({ valor: '60' }) as never },
   empresa: { datos: async () => ({ nombre: 'Finca', nit: null }) },
   excel: { escribirVarias: async (hojas) => Buffer.from(JSON.stringify(hojas)) },
 };
@@ -41,7 +65,7 @@ describe('reportes de planilla', () => {
     const reporte = await new ConsultarReporte(dependencias).ejecutar(operador, solicitud());
 
     expect(reporte).toMatchObject({ desde: '2026-01-01', hasta: '2026-12-15' });
-    expect(reporte.totales).toMatchObject({ neto: '1.10' });
+    expect(reporte.totales).toMatchObject({ liquido: '1.10', total: '1.10' });
   });
 
   it('un reporte de dinero sin ver montos se rechaza, y uno que no es todo dinero sale sin cifras', async () => {

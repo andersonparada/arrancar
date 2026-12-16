@@ -78,10 +78,14 @@ describe('reportes de planilla (§13)', () => {
     expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(200);
     expect(respuesta.cabeceras['cache-control']).toBe('private, no-store');
     expect(respuesta.cuerpo.filas).toHaveLength(1);
-    expect(claves(respuesta.cuerpo.columnas)).toEqual(expect.arrayContaining(['trabajador', 'ordinario', 'neto']));
-    expect(respuesta.cuerpo.totales.neto).toBe(respuesta.cuerpo.filas[0].neto);
-    expect(respuesta.cuerpo.filas[0].neto).toMatch(/^\d+\.\d{2}$/);
+    expect(claves(respuesta.cuerpo.columnas)).toEqual(expect.arrayContaining(['trabajador', 'ordinario', 'liquido']));
+    expect(respuesta.cuerpo.totales.liquido).toBe(respuesta.cuerpo.filas[0].liquido);
+    expect(respuesta.cuerpo.filas[0].liquido).toMatch(/^\d+\.\d{2}$/);
     expect(respuesta.cuerpo.empresa.nombre).toBeTruthy();
+    expect(claves(respuesta.cuerpo.columnas)).toEqual(
+      expect.arrayContaining(['bonificacionIncentivo', 'aguinaldo', 'bono14', 'igssLaboral', 'sexo', 'nacionalidad']),
+    );
+    expect(respuesta.cuerpo.notas.join(' ')).toContain('no sustituye el libro autorizado por el MINTRAB');
   });
 
   it('el reporte de dinero exige ver montos y el permiso de reportes', async () => {
@@ -127,8 +131,8 @@ describe('reportes de planilla (§13)', () => {
     expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(200);
     expect(respuesta.cuerpo.filas).toHaveLength(1);
     const libro = await lector.get(`${RUTA}/libro-de-salarios${PERIODO}`);
-    expect(respuesta.cuerpo.filas[0]).toMatchObject({ forma: 'Por pagar', monto: libro.cuerpo.totales.neto });
-    expect(respuesta.cuerpo.totales.monto).toBe(libro.cuerpo.totales.neto);
+    expect(respuesta.cuerpo.filas[0]).toMatchObject({ forma: 'Por pagar', monto: libro.cuerpo.totales.liquido });
+    expect(respuesta.cuerpo.totales.monto).toBe(libro.cuerpo.totales.liquido);
   });
 
   it('el saldo de provisiones lista al trabajador con lo provisionado', async () => {

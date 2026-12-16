@@ -1,18 +1,15 @@
 import type { ConsultasDeReportes } from '../../aplicacion/puertos/puertos-de-reportes.js';
-import { contingenciaLaboral } from './reportes-de-contingencia.drizzle.js';
+import { contingenciaDePlanilla, recibosSinCotizar } from './reportes-de-contingencia.drizzle.js';
+import { personasParaContingencia } from './personas-de-contingencia.drizzle.js';
+import { libroDeSalarios } from './libro-de-salarios.drizzle.js';
+import { isrRetenidoPorMes } from './reporte-de-isr.drizzle.js';
 import {
   costoDeLaManoDeObra,
   finiquitosDelPeriodo,
-  isrRetenidoPorMes,
   saldosDeProvisiones,
   sueldosPagadosYPorPagar,
 } from './reportes-de-dinero.drizzle.js';
-import {
-  datosIncompletos,
-  libroDeSalarios,
-  resumenDelIgss,
-  sueldosNoDeducibles,
-} from './reportes-de-personal.drizzle.js';
+import { datosIncompletos, resumenDelIgss, sueldosNoDeducibles } from './reportes-de-personal.drizzle.js';
 
 /**
  * Lee los reportes de §13 con SQL propio de Planilla dentro de la transacción del caso de uso: la base limita las
@@ -23,7 +20,9 @@ export class ConsultasDeReportesDrizzle implements ConsultasDeReportes {
   resumenDelIgss = resumenDelIgss;
   datosIncompletos = datosIncompletos;
   sueldosNoDeducibles = sueldosNoDeducibles;
-  contingenciaLaboral = contingenciaLaboral;
+  contingenciaDePlanilla = contingenciaDePlanilla;
+  recibosSinCotizar = recibosSinCotizar;
+  personasParaContingencia = personasParaContingencia;
   costoDeLaManoDeObra = costoDeLaManoDeObra;
   saldosDeProvisiones = saldosDeProvisiones;
   sueldosPagadosYPorPagar = sueldosPagadosYPorPagar;

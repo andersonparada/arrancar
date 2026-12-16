@@ -3,7 +3,8 @@ import type { FilaDeReporte } from '../dto/reporte.dto.js';
 import { armarReporte } from './armar-reporte.js';
 import { CATALOGO_DE_REPORTES } from './catalogo-de-reportes.js';
 import { hojasDeReporte } from './hojas-de-reporte.js';
-import { contingenciaLaboral, libroDeSalarios } from './reportes-de-personal.js';
+import { libroDeSalarios } from './libro-de-salarios.js';
+import { contingenciaLaboral } from './reportes-de-contingencia.js';
 
 const EMPRESA = { nombre: 'Finca de prueba', nit: '1234567-8' };
 const FILTRO = { desde: '2026-01-01', hasta: '2026-12-31' };
@@ -38,27 +39,27 @@ describe('armar el reporte', () => {
   it('quita las columnas de dinero cuando no se ven montos y no deja claves de más', () => {
     const reporte = armarReporte({
       definicion: contingenciaLaboral,
-      filas,
+      lectura: filas,
       empresa: EMPRESA,
       filtro: FILTRO,
       verMontos: false,
     });
 
     expect(reporte.columnas.map((c) => c.clave)).not.toContain('monto');
-    expect(Object.keys(reporte.filas[0]!)).toEqual(['aviso', 'trabajador', 'desde', 'detalle']);
+    expect(Object.keys(reporte.filas[0]!)).toEqual(['aviso', 'naturaleza', 'trabajador', 'desde', 'detalle']);
   });
 
   it('suma en centavos enteros sin errores de coma flotante', () => {
-    const fila = (neto: string) => ({ neto, devengado: neto });
+    const fila = (liquido: string) => ({ liquido, total: liquido });
     const reporte = armarReporte({
       definicion: libroDeSalarios,
-      filas: [fila('0.10'), fila('0.20'), fila('1000000.05')],
+      lectura: [fila('0.10'), fila('0.20'), fila('1000000.05')],
       empresa: EMPRESA,
       filtro: FILTRO,
       verMontos: true,
     });
 
-    expect(reporte.totales).toMatchObject({ neto: '1000000.35', devengado: '1000000.35' });
+    expect(reporte.totales).toMatchObject({ liquido: '1000000.35', total: '1000000.35' });
     expect(reporte.desde).toBe('2026-01-01');
   });
 });
@@ -67,7 +68,7 @@ describe('Excel del reporte', () => {
   it('lleva el dinero como número, la fila de totales y los datos de la empresa', () => {
     const reporte = armarReporte({
       definicion: libroDeSalarios,
-      filas: [{ planilla: '1-2026', trabajador: '=HYPERLINK("x")', neto: '120.50', devengado: '120.50' }],
+      lectura: [{ planilla: '1-2026', trabajador: '=HYPERLINK("x")', liquido: '120.50', total: '120.50' }],
       empresa: EMPRESA,
       filtro: FILTRO,
       verMontos: true,
@@ -77,8 +78,8 @@ describe('Excel del reporte', () => {
     const columnas = cuerpo!.encabezados;
 
     expect(cuerpo!.filas).toHaveLength(2);
-    expect(cuerpo!.filas[0]![columnas.indexOf('Neto')]).toBe(120.5);
-    expect(cuerpo!.filas[0]![columnas.indexOf('Trabajador')]).toBe('=HYPERLINK("x")');
+    expect(cuerpo!.filas[0]![columnas.indexOf('Líquido a recibir')]).toBe(120.5);
+    expect(cuerpo!.filas[0]![columnas.indexOf('Nombre')]).toBe('=HYPERLINK("x")');
     expect(cuerpo!.filas[1]![0]).toBe('Totales');
     expect(datos!.filas.flat()).toContain('Finca de prueba');
   });

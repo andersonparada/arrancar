@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { definirConfiguracion, type DefinicionConfiguracion } from '../core/modulos-sistema/definicion-modulo.js';
 import { configuracionDeAprobacion } from './configuracion-de-aprobacion.js';
+import { configuracionDeContingencia } from './configuracion-de-contingencia.js';
 import { configuracionDeFiniquito } from './configuracion-de-finiquito.js';
 import { configuracionDeDeclaraciones } from './configuracion-de-declaraciones.js';
 import { configuracionDePagos } from './configuracion-de-pagos.js';
@@ -123,6 +124,7 @@ export const configuracionDePlanilla: DefinicionConfiguracion[] = [
   }),
   ...configuracionDeAprobacion,
   ...configuracionDeFiniquito,
+  ...configuracionDeContingencia,
   ...configuracionDePagos,
   ...configuracionDeDeclaraciones,
   ...configuracionDeImpresion,

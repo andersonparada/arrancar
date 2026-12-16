@@ -302,6 +302,13 @@
       "when": 1797388650639,
       "tag": "0042_saldos_para_finiquito",
       "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1797401408095,
+      "tag": "0043_fecha_de_retencion_del_isr",
+      "breakpoints": true
     }
   ]
 }
