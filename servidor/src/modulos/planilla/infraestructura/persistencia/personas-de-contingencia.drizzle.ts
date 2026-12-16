@@ -27,10 +27,14 @@ type FilaDeEstado = {
   finiquito: EstadoDelFiniquito;
 };
 
-/** Un finiquito vigente de una planilla aprobada o pagada de la relación `rl` que cumple la condición sobre su recibo `f`. */
-const finiquitoAprobado = (condicion: SQL) => sql`exists (
+/**
+ * Un finiquito vigente de una planilla de la relación `rl`, aprobada hasta el corte, que cumple la condición sobre su recibo
+ * `f`. La aprobación cuenta con la fecha de Guatemala, como en el resto de los reportes.
+ */
+const finiquitoAprobado = (corte: string, condicion: SQL) => sql`exists (
   select 1 from planilla.recibos f join planilla.planillas fp on fp.id = f.planilla_id
   where f.relacion_id = rl.id and f.vigente and f.tipo_de_planilla = 'finiquito' and fp.estado in ('aprobada', 'pagada')
+    and (fp.aprobada_en at time zone 'America/Guatemala')::date <= ${corte}::date
     and ${condicion})`;
 
 /** Sin pago que hacer, o con un pago vigente fechado hasta el corte. */
@@ -38,42 +42,61 @@ const pagadoAlCorte = (corte: string) => sql`(f.estado_de_pago = 'sin_pago' or e
   select 1 from planilla.pagos_de_recibos pr join planilla.pagos g on g.id = pr.pago_id and g.estado = 'vigente'
   where pr.recibo_id = f.id and pr.vigente and g.fecha <= ${corte}::date))`;
 
-/** La condición más reciente, la última novedad y el estado del finiquito de cada relación al corte. */
+/** La condición vigente al corte, la última novedad hasta el corte y el estado del finiquito de cada relación a esa fecha. */
 async function estadosDeRelaciones(corte: string): Promise<Map<string, FilaDeEstado>> {
   const respuesta = await transaccionEnCurso().execute<FilaDeEstado>(sql`
     select rl.id,
-      (select c.tipo_de_pago from planilla.condiciones c where c.relacion_id = rl.id order by c.vigente_desde desc limit 1) as tipo_de_pago,
-      (select max(n.fecha)::text from planilla.novedades n where n.trabajador_id = rl.trabajador_id and n.estado = 'vigente') as ultima_novedad,
-      case when ${finiquitoAprobado(pagadoAlCorte(corte))} then 'liquidado'
-        when ${finiquitoAprobado(sql`true`)} then 'aprobado_sin_pagar' else 'sin_finiquito' end as finiquito
+      (select c.tipo_de_pago from planilla.condiciones c
+        where c.relacion_id = rl.id and c.vigente_desde <= ${corte}::date order by c.vigente_desde desc limit 1) as tipo_de_pago,
+      (select max(n.fecha)::text from planilla.novedades n
+        where n.trabajador_id = rl.trabajador_id and n.estado = 'vigente' and n.fecha <= ${corte}::date) as ultima_novedad,
+      case when ${finiquitoAprobado(corte, pagadoAlCorte(corte))} then 'liquidado'
+        when ${finiquitoAprobado(corte, sql`true`)} then 'aprobado_sin_pagar' else 'sin_finiquito' end as finiquito
     from planilla.relaciones_laborales rl`);
   return new Map(respuesta.rows.map((fila) => [fila.id, fila]));
 }
 
+/**
+ * Cada relación como estaba al corte: la que empieza después no existe todavía y la que termina después del corte seguía
+ * vigente (sin fecha ni causa de fin).
+ */
+const alCorte = <T extends { fechaDeInicio: string; fechaDeFin: string | null }>(filas: T[], corte: string): T[] =>
+  filas
+    .filter((fila) => fila.fechaDeInicio <= corte)
+    .map((fila) =>
+      fila.fechaDeFin !== null && fila.fechaDeFin > corte ? { ...fila, fechaDeFin: null, causaDeFin: null } : fila,
+    );
+
+/** La relación con lo que no sale de su fila: cómo se le paga, su última novedad y el estado de su finiquito al corte. */
+const conSuEstado = <T extends { id: string }>(fila: T, estados: Map<string, FilaDeEstado>) => ({
+  ...fila,
+  tipoDePago: estados.get(fila.id)?.tipo_de_pago ?? null,
+  ultimaNovedad: estados.get(fila.id)?.ultima_novedad ?? null,
+  finiquito: estados.get(fila.id)?.finiquito ?? 'sin_finiquito',
+});
+
 async function relacionesPorPersona(corte: string): Promise<Map<string, RelacionDeContingencia[]>> {
-  const filas = await transaccionEnCurso().select().from(relacionesLaborales);
-  const derivados = await derivadosDeRelaciones(filas);
+  const todas = await transaccionEnCurso().select().from(relacionesLaborales);
+  const derivados = await derivadosDeRelaciones(todas);
   const estados = await estadosDeRelaciones(corte);
+  const existentes = alCorte(
+    todas.map((fila, indice) => ({ ...fila, ...derivados[indice]! })),
+    corte,
+  );
   const porPersona = new Map<string, RelacionDeContingencia[]>();
-  filas.forEach((fila, indice) => {
-    const estado = estados.get(fila.id);
-    const relacion: RelacionDeContingencia = {
-      ...fila,
-      ...derivados[indice]!,
-      tipoDePago: estado?.tipo_de_pago ?? null,
-      ultimaNovedad: estado?.ultima_novedad ?? null,
-      finiquito: estado?.finiquito ?? 'sin_finiquito',
-    };
+  for (const fila of existentes) {
+    const relacion: RelacionDeContingencia = conSuEstado(fila, estados);
     porPersona.set(fila.trabajadorId, [...(porPersona.get(fila.trabajadorId) ?? []), relacion]);
-  });
+  }
   for (const lista of porPersona.values()) lista.sort((a, b) => b.fechaDeInicio.localeCompare(a.fechaDeInicio));
   return porPersona;
 }
 
-async function condicionesPorRelacion(): Promise<Map<string, CondicionParaAvisosDeContrato[]>> {
+/** Las condiciones que ya regían al corte. */
+async function condicionesPorRelacion(corte: string): Promise<Map<string, CondicionParaAvisosDeContrato[]>> {
   const filas = await transaccionEnCurso().select().from(condiciones);
   const porRelacion = new Map<string, CondicionParaAvisosDeContrato[]>();
-  for (const fila of filas) {
+  for (const fila of filas.filter(({ vigenteDesde }) => vigenteDesde <= corte)) {
     porRelacion.set(fila.relacionId, [...(porRelacion.get(fila.relacionId) ?? []), fila]);
   }
   return porRelacion;
@@ -91,7 +114,7 @@ export async function personasParaContingencia(corte: string): Promise<PersonaDe
     where exists (select 1 from planilla.relaciones_laborales rl where rl.trabajador_id = t.id)
     order by te.nombre_mostrar`);
   const relaciones = await relacionesPorPersona(corte);
-  const todasLasCondiciones = await condicionesPorRelacion();
+  const todasLasCondiciones = await condicionesPorRelacion(corte);
   return respuesta.rows.map((fila) => {
     const propias = relaciones.get(fila.id) ?? [];
     return {

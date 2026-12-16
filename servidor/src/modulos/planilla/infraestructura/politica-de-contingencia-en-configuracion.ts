@@ -12,6 +12,8 @@ export class PoliticaDeContingenciaEnConfiguracion implements LectorDePoliticaDe
     return {
       diasParaPagarElFiniquito: await leer<number>('planilla.finiquito.dias_para_pagar'),
       diasSinActividad: await leer<number>('planilla.relaciones.dias_sin_actividad'),
+      diasSinDpiPorAnio: await leer<number>('planilla.sin_dpi.dias_por_anio'),
+      diasParaAvisoDeRetiro: await leer<number>('planilla.retiros.dias_para_aviso'),
       finiquitoHabilitado: await leer<boolean>('planilla.finiquito.habilitado'),
       cuotasOmitidas: await leer<'revelar' | 'provisionar'>('planilla.contingencia.cuotas_omitidas'),
       naturalezas: await leer<AjustesDeNaturaleza>('planilla.contingencia.naturaleza_de_avisos'),

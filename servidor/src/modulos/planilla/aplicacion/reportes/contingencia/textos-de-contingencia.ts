@@ -13,7 +13,10 @@ export const TEXTOS_DE_CONTINGENCIA: Record<AvisoDeContingencia, string> = {
   terminacion_antes_del_plazo: 'El patrono terminó un contrato a plazo u obra antes de tiempo (CT art. 84).',
   prestacion_post_mortem_fuera_del_sistema:
     'Terminó por fallecimiento: la prestación post mortem no la calcula el sistema.',
-  dias_pagados_sin_dpi: 'Días pagados a una persona sin DPI en el período.',
+  salario_retirado_sin_entregar:
+    'El efectivo retirado del banco para pagar sueldos sigue en custodia pasado el plazo: no es salario pagado hasta que la persona lo recibe con su firma o huella (CT arts. 88, 92 y 102).',
+  dias_pagados_sin_dpi: 'Días pagados a una persona sin DPI en el año.',
+  altas_sin_documento: 'Personas activas sin DPI: vea el reporte «Datos incompletos».',
   bonificacion_de_productividad_documentada:
     'Pagada como bonificación de productividad documentada: la empresa debe conservar el respaldo.',
   posible_contrato_indefinido: 'El contrato a plazo u obra se tiene por indefinido (CT art. 26).',

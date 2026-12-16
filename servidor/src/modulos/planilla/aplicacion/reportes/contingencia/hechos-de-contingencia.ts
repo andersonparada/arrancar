@@ -49,6 +49,10 @@ export interface ReciboSinCotizar {
 export interface PoliticaDeContingencia {
   diasParaPagarElFiniquito: number;
   diasSinActividad: number;
+  /** Días pagados sin DPI por persona y año calendario (`planilla.sin_dpi.dias_por_anio`). */
+  diasSinDpiPorAnio: number;
+  /** Días que un retiro de efectivo puede seguir abierto antes de avisar (`planilla.retiros.dias_para_aviso`). */
+  diasParaAvisoDeRetiro: number;
   finiquitoHabilitado: boolean;
   cuotasOmitidas: 'revelar' | 'provisionar';
   naturalezas: AjustesDeNaturaleza;

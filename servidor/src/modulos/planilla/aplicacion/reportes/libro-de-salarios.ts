@@ -41,7 +41,8 @@ const COLUMNAS = [
   columna('planilla', 'Planilla'),
   columna('periodoDesde', 'Del', 'fecha'),
   columna('periodoHasta', 'Al', 'fecha'),
-  columna('diasPagados', 'Días trabajados'),
+  columna('diasLaborados', 'Días trabajados'),
+  columna('diasPagados', 'Días pagados'),
   columna('horasOrdinarias', 'Horas ordinarias'),
   columna('horasExtraordinarias', 'Horas extraordinarias'),
   columna('ordinario', 'Salario ordinario', 'dinero'),
@@ -136,11 +137,12 @@ export const libroDeSalarios: DefinicionDeReporte = {
   titulo: 'Libro de salarios (equivalente)',
   conMontos: true,
   columnas: COLUMNAS,
+  permisoParaExportar: 'planilla.trabajadores.ver',
   sumar: [...DINERO_DE_INGRESOS, ...DINERO_DE_DESCUENTOS, 'liquido'],
   notas: [
     NOTA_DE_ALCANCE,
     'Equivalente para control interno; no sustituye el libro autorizado por el MINTRAB cuando la empresa ocupa 10 o más trabajadores permanentes (CT art. 102).',
-    'La bonificación incentivo va siempre aparte del salario. Los descuentos judiciales reúnen los embargos. Las horas se calculan con la jornada de la condición y no se llenan en el destajo.',
+    'La bonificación incentivo va siempre aparte del salario. Los descuentos judiciales reúnen los embargos. «Días trabajados» son los días laborados y «Días pagados» los que el recibo pagó (con séptimos, asuetos y vacaciones). Las horas se calculan con los días trabajados y la jornada de la condición y no se llenan en el destajo.',
   ],
   leer: async (fuentes, _operador, filtro) => completarElLibro(await fuentes.consultas.libroDeSalarios(filtro)),
 };

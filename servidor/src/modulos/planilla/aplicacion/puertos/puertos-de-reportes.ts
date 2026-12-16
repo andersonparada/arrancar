@@ -11,10 +11,20 @@ export type CriterioDelMesDelIsr = 'pago' | 'devengo';
 
 /** El ISR retenido por mes que el usuario ve, si es solo una parte de lo de la empresa y lo aprobado que aún no se paga. */
 export interface LecturaDelIsr {
-  /** Mes, recibos, retenido visible, `deLaEmpresa`, pagado a la SAT y fecha del pago. */
+  /** Mes, recibos, retenido y devoluciones visibles, `deLaEmpresa`, pagado a la SAT y fecha del pago. */
   meses: FilaDeReporte[];
+  /** Verdadero cuando el usuario no ve la empresa entera (lo decide su alcance, no las cifras). */
   parcial: boolean;
+  /** Quien ve la empresa entera obtuvo una suma distinta de `isr_retenido_del_mes`: se avisa y no se oculta nada. */
+  descuadre: boolean;
   sinPagar: { recibos: number; monto: string };
+}
+
+/** Lo de la política de la empresa que cambia lo que lee la contingencia de los datos de la planilla. */
+export interface OpcionesDeContingencia {
+  provisionar: boolean;
+  /** Días pagados sin DPI por persona y año calendario (`planilla.sin_dpi.dias_por_anio`). */
+  diasSinDpiPorAnio: number;
 }
 
 /**
@@ -27,13 +37,17 @@ export interface ConsultasDeReportes {
   datosIncompletos(filtro: FiltroDeReporte): Promise<FilaDeReporte[]>;
   sueldosNoDeducibles(filtro: FiltroDeReporte): Promise<FilaDeReporte[]>;
   /** Los avisos de la contingencia que salen de los datos de la planilla; las cuotas de quien no cotizó las suma el caso de uso. */
-  contingenciaDePlanilla(filtro: FiltroDeReporte, opciones: { provisionar: boolean }): Promise<FilaDeReporte[]>;
+  contingenciaDePlanilla(filtro: FiltroDeReporte, opciones: OpcionesDeContingencia): Promise<FilaDeReporte[]>;
   recibosSinCotizar(filtro: FiltroDeReporte): Promise<ReciboSinCotizar[]>;
   /** Las personas con sus relaciones y el estado del finiquito de cada una al corte. */
   personasParaContingencia(corte: string): Promise<PersonaDeContingencia[]>;
   costoDeLaManoDeObra(filtro: FiltroDeReporte): Promise<FilaDeReporte[]>;
   saldosDeProvisiones(filtro: FiltroDeReporte): Promise<FilaDeReporte[]>;
   sueldosPagadosYPorPagar(filtro: FiltroDeReporte): Promise<FilaDeReporte[]>;
+  /** Los retiros de efectivo abiertos al corte: monto, repartido y entregado (de los recibos que el usuario ve) y días abierto. */
+  retirosAbiertos(filtro: FiltroDeReporte): Promise<FilaDeReporte[]>;
+  /** ¿El usuario tiene alcance total sobre las localidades y los grupos de pago? De eso depende «parcial». */
+  veLaEmpresaEntera(): Promise<boolean>;
   isrRetenidoPorMes(filtro: FiltroDeReporte, criterio: CriterioDelMesDelIsr): Promise<LecturaDelIsr>;
   finiquitosDelPeriodo(filtro: FiltroDeReporte): Promise<FilaDeReporte[]>;
 }

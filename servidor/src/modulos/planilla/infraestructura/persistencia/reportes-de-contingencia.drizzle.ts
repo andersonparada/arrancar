@@ -1,9 +1,11 @@
 import { sql, type SQL } from 'drizzle-orm';
 import type { AvisoDeContingencia } from '../../dominio/contingencia-laboral.js';
 import type { FilaDeReporte, FiltroDeReporte } from '../../aplicacion/dto/reporte.dto.js';
+import type { OpcionesDeContingencia } from '../../aplicacion/puertos/puertos-de-reportes.js';
 import type { ReciboSinCotizar } from '../../aplicacion/reportes/contingencia/hechos-de-contingencia.js';
 import { TEXTOS_DE_CONTINGENCIA } from '../../aplicacion/reportes/contingencia/textos-de-contingencia.js';
 import {
+  PLANILLA_CERRADA,
   RECIBOS_Y_PLANILLAS,
   TRABAJADOR_Y_TERCERO,
   leerFilas,
@@ -68,12 +70,27 @@ function bajoElMinimo({ desde, hasta }: FiltroDeReporte): SQL {
       and pl.hasta between ${desde}::date and ${hasta}::date`;
 }
 
-function sinDocumento(filtro: FiltroDeReporte): SQL {
+/**
+ * Los días pagados sin DPI en el **año calendario** del corte, con la misma cuenta del control P-15 (`dias_sin_documento_del_anio`)
+ * y del límite `planilla.sin_dpi.dias_por_anio`.
+ */
+function sinDocumento({ hasta }: FiltroDeReporte, diasPorAnio: number): SQL {
   return sql`select 'dias_pagados_sin_dpi', t.id, te.nombre_mostrar, min(r.periodo_desde)::text,
-      sum(r.dias_pagados)::text || ' días pagados sin DPI en el período.', null::numeric
+      sum(r.dias_pagados)::text || ' días pagados sin DPI en el año (el control interno es de ' || ${diasPorAnio}::text || ' días por año).',
+      null::numeric
     from ${RECIBOS_Y_PLANILLAS} ${TRABAJADOR_Y_TERCERO}
-    where r.sin_documento and ${recibosVigentesEn('r.periodo_hasta', filtro)}
+    where r.sin_documento and r.vigente and ${PLANILLA_CERRADA}
+      and r.periodo_hasta between date_trunc('year', ${hasta}::date)::date and ${hasta}::date
     group by t.id, te.nombre_mostrar`;
+}
+
+/** Cuántas personas activas están dadas de alta sin DPI: el detalle está en el reporte «Datos incompletos». */
+function altasSinDocumento(): SQL {
+  return sql`select 'altas_sin_documento', ${NULO_DE_PERSONA}, null::text, null::text,
+      ${texto('altas_sin_documento')} || ' ' || count(*)::text || ' persona(s).', null::numeric
+    from planilla.trabajadores t join terceros.terceros te on te.id = t.tercero_id
+    where t.activo and t.datos_incompletos and te.dpi is null
+    having count(*) > 0`;
 }
 
 function productividad(filtro: FiltroDeReporte): SQL {
@@ -111,17 +128,18 @@ function provisionDeCuotas(filtro: FiltroDeReporte): SQL {
 
 /**
  * Los avisos de la contingencia que salen de los datos de la planilla (empresa sin inscribir, sin IGSS, bajo el mínimo,
- * sin DPI, productividad y lo que los recibos avisaron). Las cuotas de quien no cotizó las pone el caso de uso.
+ * sin DPI en el año, altas sin DPI, productividad y lo que los recibos avisaron). Las cuotas de quien no cotizó las pone el caso de uso.
  */
 export function contingenciaDePlanilla(
   filtro: FiltroDeReporte,
-  opciones: { provisionar: boolean },
+  opciones: OpcionesDeContingencia,
 ): Promise<FilaDeReporte[]> {
   const partes = [
     empresaNoInscrita(),
     sinIgss(),
     bajoElMinimo(filtro),
-    sinDocumento(filtro),
+    sinDocumento(filtro, opciones.diasSinDpiPorAnio),
+    altasSinDocumento(),
     productividad(filtro),
     avisosDeRecibos(filtro),
     ...(opciones.provisionar ? [provisionDeCuotas(filtro)] : []),

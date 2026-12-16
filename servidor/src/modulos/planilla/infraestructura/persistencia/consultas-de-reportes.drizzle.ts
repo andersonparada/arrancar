@@ -2,6 +2,8 @@ import type { ConsultasDeReportes } from '../../aplicacion/puertos/puertos-de-re
 import { contingenciaDePlanilla, recibosSinCotizar } from './reportes-de-contingencia.drizzle.js';
 import { personasParaContingencia } from './personas-de-contingencia.drizzle.js';
 import { libroDeSalarios } from './libro-de-salarios.drizzle.js';
+import { retirosAbiertos } from './retiros-abiertos.drizzle.js';
+import { veLaEmpresaEntera } from './reportes.sql.js';
 import { isrRetenidoPorMes } from './reporte-de-isr.drizzle.js';
 import {
   costoDeLaManoDeObra,
@@ -26,6 +28,8 @@ export class ConsultasDeReportesDrizzle implements ConsultasDeReportes {
   costoDeLaManoDeObra = costoDeLaManoDeObra;
   saldosDeProvisiones = saldosDeProvisiones;
   sueldosPagadosYPorPagar = sueldosPagadosYPorPagar;
+  retirosAbiertos = retirosAbiertos;
+  veLaEmpresaEntera = veLaEmpresaEntera;
   isrRetenidoPorMes = isrRetenidoPorMes;
   finiquitosDelPeriodo = finiquitosDelPeriodo;
 }

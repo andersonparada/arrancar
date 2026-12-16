@@ -32,4 +32,14 @@ export const configuracionDePagos: DefinicionConfiguracion[] = [
     publica: false,
     auditada: true,
   }),
+  definirConfiguracion({
+    clave: 'planilla.retiros.dias_para_aviso',
+    descripcion:
+      'Días que un retiro de efectivo puede seguir abierto antes de resaltarse en «Sueldos pagados y por pagar» y de avisarse en la contingencia laboral como salario retirado sin entregar. De 1 a 15; 15 es el tope legal de la quincena (CT art. 92).',
+    esquema: z.number().int().min(1).max(15),
+    predeterminado: 3,
+    niveles: ['empresa', 'instalacion'],
+    publica: false,
+    auditada: true,
+  }),
 ];

@@ -1505,7 +1505,7 @@ Componentes: `CamposDePuesto`, `CamposDeCuadrilla`, `VentanaDeAplicarPuesto` [§
 | **PL-11** | Integración con Cultivos: traer jornales **por trabajador vinculado y por cuadrilla** [§21.8], reparto del costo por labor, órdenes de asignar y anular costo **agregadas por planilla y labor** (S7), aviso `labor_por_anular` (funciones con las reglas de S12) | backend | PL-6, CU-3 con la adenda | P-11 |
 | **PL-CT** | Contabilidad: roles de §9.3, reglas de los eventos de §9.2 **con el cargo a la provisión de lo pagado por prestaciones (C2)**, `llaves_de_enlace` y `saldos_de_auxiliares`. **Además, según la respuesta del representante (§29): (a)** `saldos_de_auxiliares` con `proposito = 'apertura'` trae las cuatro provisiones como saldo acreedor (caso a: los de `planilla.saldos_iniciales` al corte; caso b: el saldo del auxiliar el día anterior al inicio contable; se pasa lo cargado aunque la política de indemnización sea `ninguna`); **(b)** una sola función «saldo de provisión por relación y tipo a una fecha» = saldo inicial + provisiones de los recibos aprobados − lo cargado por `cancela_provision` − lo liberado (P-33), que usan C2, la apertura, la cuadratura mensual y `computos_de_finiquito.provisionado`; **(c)** prueba obligatoria: una relación con saldo inicial de aguinaldo y el pago de diciembre después del inicio carga primero la provisión de apertura y manda solo el exceso al gasto; **(d)** no responde `isr_retenido_en_el_anio`, y avisa en `pendientes` que sueldos por pagar, cuotas del IGSS e ISR por enterar al corte no tienen auxiliar en Planilla y van en la partida de apertura del contador; **(e)** el detalle de las líneas sigue `planilla.contabilidad.detalle_de_provisiones` (`por_trabajador` por omisión; ya declarada en PL-13); **(f)** el total de provisiones de Planilla en el desglose por módulo de la revisión de Contabilidad se muestra solo a quien tenga `planilla.montos.ver`, y sin ese permiso no se puede consultar antes y después de cada carga; si no se cumple, el desglose no se muestra (revisión de `seguridad`, §29 (b)); antes de programar, verificar el numeral del art. 21 del Decreto 10-2012 de la reserva de indemnización del 8.33 %. Debe estar en `main` antes del primer diciembre con Planilla en uso | backend | PL-6, PL-9, PL-10 | validación del contador (§18) |
 | **PL-GA** [§21.8] | Integración con Ganadería: traer días de los trabajadores y cuadrillas de las jornadas (`ganaderia.jornales_del_periodo`), costo a `mano_de_obra_por_asignar` con llave de localidad hasta GA-2 | backend | PL-6, GAN-4 con la adenda | — |
-| **PL-12** | Reportes de §13 (fase 1, con los de §21 **y «Sueldos no deducibles por falta de planilla del IGSS»** [§22]) y su exportación. **Servidor hecho (2026-12-15) y corregido tras la revisión de Opus (2026-12-16), ver §34 y §34.1. Pendiente de otros pasos: el reporte de cuadrillas con `posible_intermediario` y las jornadas sin repartir (PL-CU); los avisos de extranjeros sin permiso de trabajo y de menores (Planilla no guarda el permiso ni registra menores, P-13); que la relación sin finiquito deje de salir al adjuntar la constancia firmada (PL-FTa: la columna `constancia_firmada_archivo_id` no existe todavía); la constancia anual de ISR (fase 2) debe usar `planilla.fecha_de_retencion_del_isr`; `relacion_sin_actividad` en la ficha; cotejar las columnas del libro con la plantilla vigente del portal del MINTRAB (quien tenga acceso de patrono)** | backend | PL-10 | — |
+| **PL-12** | Reportes de §13 (fase 1, con los de §21 **y «Sueldos no deducibles por falta de planilla del IGSS»** [§22]) y su exportación. **Servidor hecho (2026-12-15) y corregido tras la revisión de Opus (2026-12-16), ver §34, §34.1 y §34.2 (retiros abiertos, ISR neto, foto al corte, permisos de exportación; migración `0047`). Pendiente de otros pasos: el reporte de cuadrillas con `posible_intermediario` y las jornadas sin repartir (PL-CU); el aviso de extranjeros sin permiso de trabajo (Planilla no guarda el permiso; no hay avisos de menores porque la empresa no admite menores de 18 años, P-13); que la relación sin finiquito deje de salir al adjuntar la constancia firmada o al marcarla «liquidada fuera del sistema» (PL-FTa: la columna `constancia_firmada_archivo_id` y la marca no existen todavía); que el contador confirme el ajuste de «Sueldos no deducibles» (LAT art. 23 f) antes de PL-12c y el cotejo de los arts. 258 a 264 y 272 del CT con el texto oficial; la constancia anual de ISR (fase 2) debe usar `planilla.fecha_de_retencion_del_isr`; `relacion_sin_actividad` en la ficha; cotejar las columnas del libro con la plantilla vigente del portal del MINTRAB (quien tenga acceso de patrono)** | backend | PL-10 | — |
 | PL-12c | Pantallas de reportes | frontend | PL-12 | — |
 | **PL-13** | Saldos iniciales (Excel) y respuesta a la carga inicial. **Servidor y cliente hechos (2026-12-14), ver §29 y §30; corregido tras la revisión de Opus (alcance de la fecha y de la revisión, llaves compuestas, personas al corte, eliminar ficha con saldo) y con la decisión del representante (§29): avisos de coherencia sin dinero, `montos_en_revision`, tope de vacaciones, `detalle_de_provisiones` declarado y totales por tipo de provisión en la pantalla y su Excel.** **Revisión de seguridad (2026-12-14, §29): `totales` no lleva mínimo de saldos, exige `planilla.montos.ver` y suma solo lo que el operador ve; el cambio de la fecha de inicio también rechaza saldos de relaciones ya terminadas al corte (migración `0030`).** Pendiente: que `seguridad` confirme el RLS de `saldos_iniciales`, las funciones `0028`, `0029` y `0030` y la exportación con montos; que Empresas filtre las cifras de tipo monto al leer los cierres guardados (hoy las lee quien tiene `empresas.carga-inicial.ver-cierres`); y la respuesta de `abogado-laboral-guatemala` (tope de vacaciones, art. 136). **Corregido en PL-FT (2026-12-15, §26.7): el formulario y el Excel piden confirmar «Pendiente del período anterior: Q0.00, pagado en su totalidad» (aguinaldo y Bono 14) y avisan si el corte cae en la época de pago.** Lo de PL-CT y PL-FT está en sus filas | backend + frontend | PL-3 | — |
 | PL-QA | Punta a punta: conceptos con un bono propio ajustado → **puestos «Secretaria» (sueldo mensual) y «Cortador» (jornal y destajo semanal)** → trabajador afiliado, uno sin IGSS, un jornalero **dado de alta solo con su nombre** y una **cuadrilla de corte** → **cambiar el puesto y aplicarlo a una condición** → planilla semanal con asistencia del celular → calcular → aprobar con otra persona → pagar por transferencia y por retiro → declaración del mes → partida → costo en un ciclo | pruebas-qa | todo lo anterior | — |
@@ -2857,7 +2857,7 @@ contrato S6).
 | **PL-1b** [§23] **(servidor y cliente hechos 2026-12-14)** | `asuetos_de_empresa`: CRUD, alcance opcional, Excel, auditoría permanente | backend + frontend | PL-1, PL-1c | — |
 | **CORE-30J** [§23] | Traslado del 30 de junio en el calendario del core, con la revisión de sus usos | backend | — | — |
 | **PL-FT** [§23] | Liquidación de fin de relación o de temporada (§23.4): `computos_de_finiquito`, `periodo_de_prestacion` en novedades y líneas, único de finiquito por relación, disparador hermano de relaciones, `TerminarRelacionesEnLote`, motor de finiquito, constancia en PDF, configuración de §23.4.6, evento con `relacionesLiquidadas` | backend (y, por la respuesta del 2026-12-15, la casilla de inamovilidad y el período de la prestación del cliente). **Hecho (2026-12-14), ver §26, §26.1 y §26.2: servidor con la constancia en PDF, el certificado del art. 87, el aviso del ISR y el período anterior configurable; lo partido está en PL-FTa. Corregido el 2026-12-15 tras la revisión de Opus, ver §26.7: el finiquito lee `planilla.saldos_iniciales` (Corrección (§29): `computos_de_finiquito.provisionado` debe incluir el saldo inicial), los meses de la ventana del art. 134 se cuentan por meses aniversario, la opción de los 150 días se borró, y la casilla de inamovilidad y el período de la prestación salen del cliente** | PL-6, PL-7, PL-CR | Validación del contador (promedios, divisor, P-31, P-33; divisor de `dias_por_mes = reales` en vacaciones, §26.z) y del abogado (P-32). **Los dos bloqueos de §26.4 están resueltos (2026-12-15, §26.6).** §23.7.7 nº 2, 8 y 14 quedaron resueltos (§26.7). **Corregido el 2026-12-15 con el saldo inicial (§26.7, respuesta del representante): período anterior al corte cerrado, `provisionado` por cadena y por concepto, y confirmación de los pendientes en Q0 en PL-13.** **Pendiente de otros pasos (§26.6):** cotejo del contador con el texto oficial del DCA de las numeraciones citadas (ISR en el Decreto 10-2012, art. 70 o 72; Decreto 76-78, art. 4; CT arts. 25, 26, 84, 87 y 134); revisión del `arquitecto-de-datos` de la migración `0041` (no cambia columnas ni índices) y de la `0042`, y que ninguna fórmula de empresa dependa de la opción de los 150 días que se borró |
-| PL-FTa [§26.2] | Lo que se separó de PL-FT con la respuesta del representante (2026-12-14): `constancia_firmada_archivo_id` con el permiso `planilla.planillas.adjuntar-constancia` y el aviso `constancia_firmada_sin_adjuntar`; `autorizacion_de_descuento_archivo_id`; lista opcional de relaciones del finiquito (`relacion_no_terminada`, `relacion_ya_finiquitada`); aviso `embargo_activo_en_terminacion`, junto con PL-8; **más, de §26.7 punto 7 (reimpresión de la constancia, opción a):** las cifras de la reimpresión salen solo de lo congelado (`recibos`, `lineas_de_recibo`, `computos_de_finiquito`), cada impresión queda en la auditoría y, desde la segunda, la constancia dice «Reimpresión, copia de la constancia emitida el dd-mm-aaaa» con el mismo número y la fecha de aprobación, y se congela la versión del texto (declaraciones, causa y leyendas: la plantilla lleva una versión y el cómputo guarda con la que se emitió; `arquitecto-de-datos` decide la columna); la constancia se conserva permanentemente | backend, con revisión de `seguridad` y del arquitecto de datos | PL-FT | Contador: artículo del Decreto 10-2012 del aviso del ISR y cotejo X-1/X-2; cotejo de CT arts. 87 y 264 con el DCA |
+| PL-FTa [§26.2] | **Más (§34.2, 2026-12-16): marca «liquidada fuera del sistema» en la relación, con fecha de liquidación y motivo, auditada y sin configuración; si la relación terminó antes del corte de la carga inicial (saldos iniciales) el adjunto es opcional, y si terminó después la constancia firmada es obligatoria; la nota «posible prescripción» a los 24 meses se mantiene (no borra el aviso de la contingencia).** Lo que se separó de PL-FT con la respuesta del representante (2026-12-14): `constancia_firmada_archivo_id` con el permiso `planilla.planillas.adjuntar-constancia` y el aviso `constancia_firmada_sin_adjuntar`; `autorizacion_de_descuento_archivo_id`; lista opcional de relaciones del finiquito (`relacion_no_terminada`, `relacion_ya_finiquitada`); aviso `embargo_activo_en_terminacion`, junto con PL-8; **más, de §26.7 punto 7 (reimpresión de la constancia, opción a):** las cifras de la reimpresión salen solo de lo congelado (`recibos`, `lineas_de_recibo`, `computos_de_finiquito`), cada impresión queda en la auditoría y, desde la segunda, la constancia dice «Reimpresión, copia de la constancia emitida el dd-mm-aaaa» con el mismo número y la fecha de aprobación, y se congela la versión del texto (declaraciones, causa y leyendas: la plantilla lleva una versión y el cómputo guarda con la que se emitió; `arquitecto-de-datos` decide la columna); la constancia se conserva permanentemente | backend, con revisión de `seguridad` y del arquitecto de datos | PL-FT | Contador: artículo del Decreto 10-2012 del aviso del ISR y cotejo X-1/X-2; cotejo de CT arts. 87 y 264 con el DCA |
 | PL-FTd [§26.5] | Causa de fin `despido_indirecto` (CT arts. 79 y 82): check de `relaciones_laborales`, selector del cliente y `indemnizacion_fuera_del_sistema` para el indefinido | backend y frontend, con el arquitecto de datos | PL-FT | — |
 | PL-FTc [§23] | Nueva planilla de finiquito, pestaña Cómputo, «Terminar temporada», constancia. **Pendiente de §26.6:** textos de los avisos `prestacion_mensualizada_riesgo_salarial`, `prestacion_por_condicion_por_revisar` y `posible_contrato_indefinido`; en «Terminar temporada», la lista de quienes no calzan con `fin_de_plazo_u_obra` con una causa por persona (`causasPorTrabajador`) o quitarlas del lote; el campo `yaPagadoPorCondicion` de la constancia y, de §26.7, los campos del saldo inicial (`saldoInicialAl`, `yaPagadoPorSaldoInicial`, `pendienteDelSaldoInicial`, `diasDelSaldoInicial`, `cerradoAlCorte` con su leyenda de período saldado); la casilla de inamovilidad de «Terminar temporada» (una por lote; la de la terminación individual ya está en PL-FT); la ayuda que recomienda pactar los contratos de temporada «por hecho» («hasta concluir la cosecha de …») | frontend | PL-FT, **PL-FTa**, PL-6c | — |
 | PL-EL | Embarazo y lactancia (servidor y cliente; revisión de `seguridad`). Permiso propio `planilla.embarazo_y_lactancia.ver` (y su `.editar`). Datos: fecha del aviso a la empresa, fecha en que presentó la certificación médica (sin archivo ni diagnóstico), fecha probable y fecha real del parto, y fecha de fin de la lactancia (el sistema propone 10 meses según el art. 153 y la persona la puede cambiar). Auditoría permanente. Aviso o rechazo al terminar la relación según §26.7 nº 6 (el valor predeterminado `rechazar` lo puede cambiar el dueño a `avisar`; una casilla aparte para renuncia y mutuo acuerdo se decide al diseñarla). Reemplaza a la casilla de inamovilidad solo en lo que toca a embarazo y lactancia | backend y frontend, con revisión de `seguridad` | PL-FT | Pendiente (respuesta del dueño, 2026-12-15, §23.7.7 nº 8) |
@@ -5192,7 +5192,7 @@ Solo cliente; no cambia el servidor ni hay migraciones. Es una pantalla de opera
 
 ## 34. PL-12 programado, servidor (2026-12-15)
 
-Los reportes de §13 bajo `/planilla/reportes/<clave>` y `…/exportar`. Sin migración: leen lo que ya guardan PL-6 a PL-10.
+Los reportes de §13 bajo `/planilla/reportes/<clave>` y `…/exportar`. Leen lo que ya guardan PL-6 a PL-10. **Trae la migración `0047_fecha_de_retencion_del_isr`** (la función `planilla.fecha_de_retencion_del_isr` y el `isr_retenido_del_mes` que la usa; se renumeró de 0043 a 0047 al traer la base, §34.2).
 
 **Hecho:**
 
@@ -5219,7 +5219,7 @@ Los reportes de §13 bajo `/planilla/reportes/<clave>` y `…/exportar`. Sin mig
 - **Lo que ve el usuario, no la empresa entera.** A diferencia de la declaración del IGSS (PL-10, toda la empresa), los reportes
   respetan el alcance de localidad y grupo del usuario, y cada reporte lo dice en sus `notas`. El pago a la SAT del ISR es de toda la
   empresa: con alcance parcial, lo retenido puede salir menor que lo pagado (también anotado).
-- **ISR por mes**: corregido en §34.1: usa el mismo criterio de la declaración (migraciones 0034, 0035 y 0043), no la fecha prevista de la planilla.
+- **ISR por mes**: corregido en §34.1: usa el mismo criterio de la declaración (migraciones 0034, 0035 y 0047), no la fecha prevista de la planilla.
 - **Saldos de provisiones**: saldo inicial + provisiones de las líneas − lo pagado por las líneas de aguinaldo, Bono 14, vacaciones
   gozadas o compensadas e indemnización, hasta la fecha final. «Descuentos» es lo no descontado por falta de neto
   (`pendiente_no_descontado`); el saldo por préstamo llega con los descuentos programados.
@@ -5230,8 +5230,9 @@ Los reportes de §13 bajo `/planilla/reportes/<clave>` y `…/exportar`. Sin mig
 
 - **Cuadrillas** (§13, §21.6): no existen las tablas de PL-CU. Se agrega con PL-CU, junto con `posible_intermediario` y las jornadas sin
   repartir en la contingencia.
-- **Contingencia**: solo queda pendiente lo de cuadrillas (`posible_intermediario` y jornadas sin repartir, con PL-CU) y, mientras Planilla
-  no guarde el permiso de trabajo ni registre menores (P-13), los avisos de extranjeros sin permiso y de menores con jornada completa.
+- **Contingencia**: solo queda pendiente lo de cuadrillas (`posible_intermediario` y jornadas sin repartir, con PL-CU) y el aviso de
+  extranjeros sin permiso de trabajo, mientras Planilla no guarde ese permiso. No hay avisos de menores: la empresa no admite menores de 18
+  años (P-13).
   Las personas con servicios facturados que Libro de compras debe contestar por el mediador siguen pendientes.
 - **Costo de la mano de obra** por ciclo y por labor, y el saldo de `mano_de_obra_por_asignar`: llegan con Cultivos y Ganadería.
 
@@ -5250,8 +5251,8 @@ Los reportes de §13 bajo `/planilla/reportes/<clave>` y `…/exportar`. Sin mig
 - **Por qué:** lo dicen el §3.14, el §13 y el reporte del §26 (fila «Costo de la mano de obra»), y el especialista lo recomienda. Es corregir la consulta según el diseño; no cambia reportes cerrados ni registros hechos.
 - **Estado:** decidida, no se escala al dueño.
 - **Hecho (2026-12-16):** la consulta agrupa por `co.departamento_id`; la prueba `planilla-reportes.api.prueba.ts` parte un costo en Administración y Bodega y revisa las dos filas y que el total sume lo repartido. **Pendiente:** el recibo sin área sale en la fila «Sin departamento»; no hay columna aparte con la geografía, y la comparación con `mano_de_obra_por_asignar` llega con Cultivos y Ganadería (ese saldo aún no existe).
-- **Retiros abiertos** en «Sueldos pagados y por pagar»: es dinero de toda la empresa y mezclarlo con lo pagado de una planilla confunde
-  el total; se hará como reporte aparte si el dueño lo pide.
+- ~~**Retiros abiertos** en «Sueldos pagados y por pagar»~~: **hecho en §34.2** (sección propia que no se suma; deja sin efecto la nota
+  «reporte aparte si el dueño lo pide»).
 - **PDF** de los reportes (hoy Excel y la pantalla); **PL-12c** (pantallas) y la ayuda de los reportes.
 - **Revisión de `seguridad`** de las consultas SQL (parametrizadas; los únicos textos crudos son constantes del código).
 
@@ -5362,7 +5363,7 @@ Hay que corregir §34 para que diga que solo quedan pendientes lo de cuadrillas 
 
 **Lo programado (2026-12-16):**
 
-- **ISR por mes** (`reporte-de-isr`): la migración `0043_fecha_de_retencion_del_isr` crea `planilla.fecha_de_retencion_del_isr(por, estado_de_pago, fecha_de_devengo, fecha_de_pago, aprobada_en, fecha_del_pago)` (pura, la regla de 0034 y 0035) y rehace `isr_retenido_del_mes` para que la use; el reporte la llama sobre los recibos que el usuario ve, y por cada mes del período compara lo visible con `isr_retenido_del_mes` (toda la empresa): si algún mes difiere, el resultado es parcial. Columnas: mes, recibos, ISR retenido, ISR pagado a la SAT, diferencia y fecha del pago. La constancia anual de ISR (fase 2) debe usar la misma función. Un reporte puede ahora decidir qué columnas oculta y qué notas suma (`LecturaDeReporte`).
+- **ISR por mes** (`reporte-de-isr`): la migración `0047_fecha_de_retencion_del_isr` (antes 0043) crea `planilla.fecha_de_retencion_del_isr(por, estado_de_pago, fecha_de_devengo, fecha_de_pago, aprobada_en, fecha_del_pago)` (pura, la regla de 0034 y 0035) y rehace `isr_retenido_del_mes` para que la use; el reporte la llama sobre los recibos que el usuario ve, y por cada mes del período compara lo visible con `isr_retenido_del_mes` (toda la empresa): si algún mes difiere, el resultado es parcial. Columnas: mes, recibos, ISR retenido, ISR pagado a la SAT, diferencia y fecha del pago. La constancia anual de ISR (fase 2) debe usar la misma función. Un reporte puede ahora decidir qué columnas oculta y qué notas suma (`LecturaDeReporte`).
 - **Contingencia** (`aplicacion/reportes/contingencia/`): lee a cada persona con sus relaciones y condiciones (`personasParaContingencia`) y aplica las funciones del dominio: `avisosDeContrato` (`posible_contrato_indefinido`, `contrato_verbal_no_permitido`, `antiguedad_por_revisar`), `avisosDeTrabajador` (`relacion_vencida`), `relacionSinActividad` (nueva, `dominio/relacion-sin-actividad.ts`), `avisosDeLaTerminacion` (la parte de terminaciones de `avisosDeLaRelacion`, extraída sin cambiar su orden: `debeIndemnizacion`, `terminacion_antes_del_plazo`, post mortem, inamovilidad) y `avisoDelFiniquitoPendiente` (`dominio/finiquito-pendiente.ts`). Lo que sale de los datos de la planilla sigue en SQL: empresa sin inscribir, sin IGSS, bajo el mínimo, días sin DPI, productividad, la provisión de C16 (las líneas `provision_cuotas_omitidas`, solo con `planilla.contingencia.cuotas_omitidas = provisionar`) y los avisos que el cálculo guardó en los recibos (`periodo_anterior_sin_historial`, `saldo_de_deuda_sin_cubrir` y `prestaciones_fuera_de_este_documento`, que sale como `prestaciones_excluidas`). Las cuotas omitidas se calculan con `montoDeCuotasOmitidas` (extraída de `calcularCuotasOmitidas`), la misma cuenta de la provisión de cada recibo.
 - **Terminaciones**: salen las del período (`fecha_de_fin` entre `desde` y `hasta`); la fila lleva todos sus códigos y es `obligacion` si alguno lo es.
 - **Finiquito pendiente**: una relación terminada cuya `fecha_de_fin + dias_para_pagar <= hasta` sin finiquito liquidado sale como `relacion_terminada_sin_finiquito`; con el finiquito aprobado y sin pagar, como `finiquito_sin_pagar`. La ficha conserva su regla (avisa pasados los días, `hoy > fin + días`); el reporte usa la de esta decisión (`fin + días <= corte`).
@@ -5370,3 +5371,104 @@ Hay que corregir §34 para que diga que solo quedan pendientes lo de cuadrillas 
 - **Configuración nueva**: `planilla.contingencia.naturaleza_de_avisos` (empresa e instalación, auditada; predeterminado `NATURALEZA_SUGERIDA` de `dominio/contingencia-laboral.ts`).
 - **No hay `despido_indirecto`**: `CAUSAS_DE_FIN` no lo tiene; si se agrega, `debeIndemnizacion` es el único lugar que cambia.
 - **Pruebas**: unitarias del dominio y de los reportes; de API, `planilla-reportes-isr`, `planilla-reportes-alcance`, `planilla-reportes-contingencia` y `planilla-reportes-cuotas`.
+
+### 34.2 Corrección de PL-12 tras la segunda revisión de Opus (2026-12-16)
+
+**Respuesta del representante del usuario (2026-12-16), PL-12: retiros abiertos y observaciones de la revisión**
+
+Resumen de los dictámenes:
+- **Abogado laboral: correcto con ajustes.** Lo que salió del banco y no llegó al trabajador con firma o huella no es salario pagado (CT arts. 4, 92 y 102). Si el patrono no puede probar el pago, cae en falta (CT arts. 269 a 272).
+  - Recomienda poner los retiros abiertos como sección propia del reporte, con aviso a los 15 días (el art. 92).
+  - La foto al corte, los días sin DPI y la columna «Días trabajados» están mal.
+  - La nota de los menores es falsa.
+- **Contador: correcto con ajustes.**
+  - El retiro abierto es efectivo de la empresa en custodia, no pago de salario. Va en una sección que no se suma (NIIF para las PYMES, sección 11), con aviso a los 3 días.
+  - El ISR va neto, con las devoluciones (LAT art. 79), y «parcial» se decide por el alcance del usuario.
+  - La contingencia es a la fecha de corte (sección 21).
+  - Confirma el criterio `sin_pago` (ya resuelto con la 0043).
+- **Seguridad:** no ve inyección SQL ni fuga entre empresas, y da por cerrada la revisión del SQL. Recomienda:
+  - pedir `trabajadores.ver` para exportar el libro de salarios y el resumen del IGSS;
+  - poner límite al GET de los reportes;
+  - quitar `execute` a PUBLIC en `fecha_de_retencion_del_isr`;
+  - aplicar la misma regla del motivo bajo el mínimo en el DTO y en el reporte.
+
+Con estos dictámenes quedan cumplidas las confirmaciones de especialista que pedían §34 y la revisión.
+
+1. **Retiros abiertos (hallazgo medio). Decidido: sección propia dentro de «Sueldos pagados y por pagar», que no se suma a los totales de las planillas.** Se deja sin efecto la nota de §34 «reporte aparte si el dueño lo pide».
+   - **Una fila por retiro `abierto` a la fecha `hasta`:**
+     - número, fecha y custodio;
+     - monto, repartido a recibos, entregado (firma o huella), repartido sin entregar y sin repartir;
+     - días que lleva abierto.
+   - **Cuadre:** monto = entregado + repartido sin entregar + sin repartir (+ sobrante depositado + faltante, si ya se liquidó).
+   - **En las filas de efectivo de un retiro**, «pagado» es solo lo entregado con constancia. Lo repartido y sin entregar sale en «Por pagar: pendiente de entrega (en custodia)». Esta regla es fija porque la manda la ley (CT arts. 88, 92 y 102).
+   - **Nota fija:** «El efectivo en custodia no es salario pagado; concílielo con un arqueo».
+   - **Alcance:**
+     - quien ve la empresa entera ve el retiro completo;
+     - con alcance parcial, solo ve lo repartido a los recibos que puede ver, con la nota «Parcial» (el mismo criterio de §34.1, punto 1);
+     - la sección exige además `planilla.pagos.ver`.
+   - **Configuración nueva:** `planilla.retiros.dias_para_aviso`, por empresa y por instalación, auditada.
+     - Por omisión, **3 días** (la práctica de control del contador). Acepta de 1 a 15; 15 es el tope legal de la quincena del CT art. 92.
+     - Pasado ese plazo, el retiro sale resaltado y la contingencia da el aviso `salario_retirado_sin_entregar`, con naturaleza `obligacion`.
+   - Que la sección salga no se configura, porque es control.
+   - Por qué: lo pide §13, los dos especialistas coinciden y no hace falta tabla nueva.
+2. **ISR por mes. Decidido.**
+   - Tres columnas:
+     - «ISR retenido» (líneas mayores que 0);
+     - «Devoluciones o ajustes» (líneas menores que 0, LAT art. 79);
+     - «Neto a enterar», que debe ser igual a `isr_retenido_del_mes`.
+   - **«Parcial» lo decide el alcance del usuario, no comparar cifras.** Si alguien con la empresa entera obtiene una suma distinta de la función, sale un aviso de descuadre y no se oculta nada.
+   - Prueba obligatoria: el reporte igual a la función en cada mes, con un mes que tenga una línea negativa.
+   - No hay configuración nueva. Se quita de los pendientes el criterio `sin_pago`: ya está resuelto con la 0043.
+3. **Foto al corte de la contingencia. Decidido: se corrige en PL-12, sin configuración.**
+   - La relación es vigente si `fecha_de_inicio <= hasta` y (`fecha_de_fin` es nula o `fecha_de_fin > hasta`).
+   - Se toma la última novedad con fecha `<= hasta`.
+   - El finiquito cuenta como liquidado con `aprobada_en <= hasta` y un pago vigente fechado `<= hasta` (§34.1, punto 4).
+4. **Relaciones terminadas antes de usar Arrancar o liquidadas fuera del sistema. Decidido: se agrega a la fila PL-FTa.**
+   - Marca «liquidada fuera del sistema», con fecha de liquidación y motivo, auditada.
+   - Si la relación terminó antes del corte de la carga inicial (saldos iniciales), el adjunto es **opcional**.
+   - Si terminó después, la constancia firmada es **obligatoria**.
+   - La nota «posible prescripción» a los 24 meses (§34.1, punto 4) se mantiene: no borra el aviso.
+   - Sin configuración.
+5. **Libro de salarios. Decidido.**
+   - «Días trabajados» = `dias_laborados`.
+   - `dias_pagados` va en una columna aparte, «Días pagados».
+   - Sin configuración: es formato legal (CT art. 102, AM 124-2019).
+   - El cotejo con la plantilla del MINTRAB sigue pendiente.
+6. **Días pagados sin DPI. Decidido: se cuentan en el año calendario de la fecha de corte**, con la misma cuenta del control P-15 y de `planilla.sin_dpi.dias_por_anio`, que ya existe (30 por omisión).
+   - Se suma el aviso «altas sin documento», con el número de personas, que remite al reporte «Datos incompletos».
+   - Sigo al abogado porque la variable es anual. El título cambia a «en el año».
+7. **DPI, NIT y afiliación en el libro de salarios y en el resumen del IGSS. Decidido.**
+   - En pantalla basta con `planilla.reportes.ver` + `planilla.montos.ver`.
+   - Para **exportar** esos dos reportes se exige además `planilla.trabajadores.ver`.
+   - Es control de acceso, así que no se configura. Aplica el principio de que ver una lista no da derecho a llevársela entera.
+   - Cada exportación queda en el rastro.
+8. **`motivo_bajo_minimo`. Decidido: sigue visible.** La ayuda del campo dice «No escriba cifras». La regla es una sola para el DTO y el reporte. No se configura.
+9. **Seguridad. Decidido en PL-12.**
+   - El `GET /planilla/reportes/<clave>` usa `limitarImpresos` con 60 por minuto por usuario. Es un valor de instalación.
+   - A `planilla.fecha_de_retencion_del_isr` se le quita `execute` para PUBLIC y se le da a `arrancar_app`:
+     - en la 0043 si todavía no está en `main`;
+     - si ya está, en una migración nueva.
+10. **Textos. Decidido.**
+    - La nota de la contingencia dice: «La empresa no admite menores de 18 años (P-13); por eso no hay avisos de menores».
+    - Se corrige «Sin migración» en el encabezado de §34 (PL-12 trae la 0043) y la lista de pendientes.
+    - «Datos incompletos» lleva NOTA_DE_ALCANCE.
+11. **Sigue pendiente, sin frenar la unión:** que el contador confirme el ajuste de «Sueldos no deducibles» (LAT art. 23 f) antes de PL-12c. Los literales de los arts. 258 a 264 y 272 del CT se cotejan en el texto oficial.
+
+- **Por qué:** sigo la recomendación de los especialistas cuando coinciden. Cuando difieren, elegí:
+  - el umbral del contador como valor predeterminado, con el tope legal del abogado como máximo;
+  - el año calendario del abogado, por coherencia con P-15.
+
+  Nada de esto cambia reportes cerrados ni registros hechos: solo corrige cómo se presentan, según §13 y §34.1.
+- **Estado:** decidida, no se escala al dueño. Al revisar, el dueño puede fijarse sobre todo en el umbral de 3 días y en exigir `trabajadores.ver` para exportar.
+
+**Lo programado (2026-12-16):**
+
+- **Migración**: al traer la base (`6e735dbc`) la 0043 de PL-12 chocó con `0043_descuentos_programados`; se borró y se volvió a generar como **`0047_fecha_de_retencion_del_isr`** detrás de la 0046. El `REVOKE … FROM PUBLIC` y el `GRANT … TO arrancar_app` de `fecha_de_retencion_del_isr` van en la misma 0047 (no estaba en `main`, así que no hizo falta otra migración).
+- **Retiros abiertos**: `sueldosPagadosYPorPagar` cuenta como pagado solo el efectivo de un retiro con `entregado_en` (firma o huella) y suma la fila «Por pagar: pendiente de entrega (en custodia)»; la sección «Retiros abiertos» (`SeccionDeReporte`, hoja propia del Excel, fuera de `totales`) sale con `planilla.pagos.ver`, y el aviso `salario_retirado_sin_entregar` de la contingencia también. La consulta es `retiros-abiertos.drizzle.ts` (lee `retiros_de_efectivo` abiertos con fecha hasta el corte; lo repartido y entregado suma solo los recibos que el usuario ve). «Parcial» sale de `veLaEmpresaEntera()` (`app.alcance_total` con localidades y grupos de pago). Limitación: no hay fecha de liquidación del retiro, así que «abierto a la fecha» es el estado actual con fecha del retiro hasta el corte; el cuadre «+ sobrante + faltante» solo aplica a retiros liquidados, que no salen en la sección. Configuración: `planilla.retiros.dias_para_aviso` (3; 1 a 15; empresa e instalación; auditada) en `configuracion-de-pagos.ts`.
+- **ISR**: columnas mes, recibos, retenido, devoluciones o ajustes, neto, pagado, diferencia (neto menos pagado) y fecha de pago; la diferencia y lo pagado se ocultan si el usuario no tiene alcance total; el descuadre de quien ve todo sale como nota.
+- **Contingencia**: la relación se lee como estaba al corte (`alCorte`), la última novedad y la condición, hasta el corte, y el finiquito con `aprobada_en` en hora de Guatemala; los días sin DPI son del año calendario del corte con el límite `planilla.sin_dpi.dias_por_anio`; nuevo aviso `altas_sin_documento` (`posible`) y `salario_retirado_sin_entregar` (`obligacion`); la nota de menores se corrigió.
+- **Libro de salarios**: «Días trabajados» (`diasLaborados`) y «Días pagados» (`diasPagados`).
+- **Seguridad**: `DefinicionDeReporte.permisoParaExportar` (`planilla.trabajadores.ver` en el libro y el IGSS); la exportación de esos dos queda en la auditoría con la acción nueva `exportar` (recurso `planilla.reportes`, `anterior` con el reporte, el período y el número de filas, nunca los datos); límite de 60 por minuto por usuario en las consultas.
+- **`motivo_bajo_minimo`**: se muestra tal cual en el DTO de la planilla y en el reporte (misma regla); la ayuda del campo pide no escribir cifras.
+- **Pendiente para otros pasos**: PL-FTa (marca «liquidada fuera del sistema», punto 4); PL-12c (pantallas: mostrar la sección de retiros y las columnas nuevas); PDF de los reportes; cotejo del libro con la plantilla del MINTRAB; confirmación del contador de «Sueldos no deducibles» (LAT art. 23 f).
+- **Pruebas**: unitarias de `retiros-abiertos`, del ISR, del libro y de la auditoría de exportaciones; de API, `planilla-reportes` (exportar con `trabajadores.ver`, límite de 60), `planilla-reportes-isr` (línea negativa), `planilla-reportes-retiros` y `planilla-reportes-contingencia-corte`.

@@ -1,5 +1,11 @@
 import type { Operador } from '../../../core/compartido/aplicacion/operador.js';
-import type { ColumnaDeReporte, FilaDeReporte, FiltroDeReporte, TipoDeColumna } from '../dto/reporte.dto.js';
+import type {
+  ColumnaDeReporte,
+  FilaDeReporte,
+  FiltroDeReporte,
+  SeccionDeReporte,
+  TipoDeColumna,
+} from '../dto/reporte.dto.js';
 import type { LectorDeCifras } from '../lector-de-cifras.js';
 import type {
   ConsultasDeReportes,
@@ -15,6 +21,11 @@ export interface FuentesDeReporte {
   cifras: Pick<LectorDeCifras, 'parametro'>;
 }
 
+/** El período con lo que el usuario puede ver además de montos: los pagos y los retiros de efectivo. */
+export interface FiltroDeLectura extends FiltroDeReporte {
+  verPagos: boolean;
+}
+
 /** Lo que un reporte lee cuando además de filas decide qué columnas no se muestran o qué notas lleva esta vez. */
 export interface LecturaDeReporte {
   filas: FilaDeReporte[];
@@ -22,6 +33,8 @@ export interface LecturaDeReporte {
   sinColumnas?: string[];
   /** Notas que se suman a las del reporte. */
   notas?: string[];
+  /** Secciones aparte, que no se suman a los totales del reporte. */
+  secciones?: SeccionDeReporte[];
 }
 
 /** Las filas que lee un reporte, con lo que decide aparte. */
@@ -38,10 +51,15 @@ export interface DefinicionDeReporte {
   /** Las columnas de dinero que se suman en la fila de totales. */
   sumar: string[];
   notas: string[];
+  /**
+   * Un permiso más que exige exportar este reporte (ver una lista no da derecho a llevársela entera): el del libro de salarios
+   * y el del IGSS, que entregan DPI, NIT y afiliación. Cada exportación queda en la auditoría.
+   */
+  permisoParaExportar?: string;
   leer(
     fuentes: FuentesDeReporte,
     operador: Operador,
-    filtro: FiltroDeReporte,
+    filtro: FiltroDeLectura,
   ): Promise<FilaDeReporte[] | LecturaDeReporte>;
 }
 

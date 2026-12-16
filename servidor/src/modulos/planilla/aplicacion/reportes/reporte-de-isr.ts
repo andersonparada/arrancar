@@ -9,15 +9,22 @@ const SOLO_DE_LA_EMPRESA = ['pagado', 'diferencia', 'fechaDePago'];
 const NOTA_PARCIAL =
   'Parcial: no use este total para declarar. Usted ve solo una parte de la empresa, así que el ISR pagado a la SAT y la diferencia no se muestran; la declaración y el pago son de toda la empresa.';
 
+const NOTA_DE_DESCUADRE =
+  'Descuadre: el neto a enterar de algún mes no es igual al ISR retenido de la declaración. Revise los recibos con ISR y avise a soporte antes de declarar.';
+
+/** Retenido, devoluciones o ajustes (LAT art. 79) y neto a enterar, que es lo que cuenta `isr_retenido_del_mes`. */
 function filaDelMes(mes: FilaDeReporte): FilaDeReporte {
   const retenido = aCentavos(String(mes['retenido']));
+  const devoluciones = aCentavos(String(mes['devoluciones']));
   const pagado = mes['pagado'] === null ? 0 : aCentavos(String(mes['pagado']));
   return {
     mes: mes['mes'] ?? null,
     recibos: mes['recibos'] ?? null,
     retenido: deCentavos(retenido),
+    devoluciones: deCentavos(devoluciones),
+    neto: deCentavos(retenido + devoluciones),
     pagado: mes['pagado'] ?? null,
-    diferencia: deCentavos(retenido - pagado),
+    diferencia: deCentavos(retenido + devoluciones - pagado),
     fechaDePago: mes['fechaDePago'] ?? null,
   };
 }
@@ -34,7 +41,11 @@ export function lecturaDelIsr(lectura: LecturaDelIsr): LecturaDeReporte {
   return {
     filas: lectura.meses.map(filaDelMes),
     ...(lectura.parcial ? { sinColumnas: SOLO_DE_LA_EMPRESA } : {}),
-    notas: [...(lectura.parcial ? [NOTA_PARCIAL] : []), ...notaDeLoSinPagar(lectura.sinPagar)],
+    notas: [
+      ...(lectura.parcial ? [NOTA_PARCIAL] : []),
+      ...(lectura.descuadre ? [NOTA_DE_DESCUADRE] : []),
+      ...notaDeLoSinPagar(lectura.sinPagar),
+    ],
   };
 }
 
@@ -52,11 +63,13 @@ export const isrRetenidoPorMes: DefinicionDeReporte = {
     columna('mes', 'Mes', 'fecha'),
     columna('recibos', 'Recibos con retención', 'entero'),
     columna('retenido', 'ISR retenido', 'dinero'),
+    columna('devoluciones', 'Devoluciones o ajustes', 'dinero'),
+    columna('neto', 'Neto a enterar', 'dinero'),
     columna('pagado', 'ISR pagado a la SAT', 'dinero'),
-    columna('diferencia', 'Diferencia', 'dinero'),
+    columna('diferencia', 'Diferencia (neto menos pagado)', 'dinero'),
     columna('fechaDePago', 'Fecha del pago', 'fecha'),
   ],
-  sumar: ['retenido', 'pagado', 'diferencia'],
+  sumar: ['retenido', 'devoluciones', 'neto', 'pagado', 'diferencia'],
   notas: [
     NOTA_DE_ALCANCE,
     'El mes se cuenta como lo decide la empresa en planilla.isr.mes_de_retencion, igual que la declaración y el pago a la SAT.',

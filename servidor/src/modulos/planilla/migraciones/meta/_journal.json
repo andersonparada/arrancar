@@ -330,6 +330,13 @@
       "when": 1797413850245,
       "tag": "0046_saldo_con_planillas_calculadas",
       "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1797427800000,
+      "tag": "0047_fecha_de_retencion_del_isr",
+      "breakpoints": true
     }
   ]
 }

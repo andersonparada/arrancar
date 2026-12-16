@@ -17,6 +17,7 @@ const filaDeRecibo = (cambios: Record<string, string | number | null> = {}) => (
   jornada: 'diurna',
   horasSemanales: null,
   diasLaborados: '5.00',
+  diasPagados: '6.00',
   horasExtraordinarias: '3.50',
   ordinario: '1000.00',
   extraordinario: '50.00',
@@ -54,6 +55,13 @@ describe('libro de salarios (equivalente)', () => {
     });
   });
 
+  it('«Días trabajados» son los laborados y «Días pagados» van en una columna aparte', () => {
+    const claves = libroDeSalarios.columnas.map(({ clave, titulo }) => [clave, titulo]);
+
+    expect(claves).toContainEqual(['diasLaborados', 'Días trabajados']);
+    expect(claves).toContainEqual(['diasPagados', 'Días pagados']);
+  });
+
   it('las horas ordinarias salen de los días trabajados y la jornada; en el destajo quedan vacías', () => {
     const { filas } = completarElLibro([filaDeRecibo(), filaDeRecibo({ tipoDePago: 'destajo' })]);
 
@@ -83,31 +91,36 @@ describe('libro de salarios (equivalente)', () => {
 });
 
 describe('ISR retenido por mes', () => {
-  const meses = [{ mes: '2026-03-01', recibos: 2, retenido: '100.00', pagado: '60.00', fechaDePago: '2026-04-10' }];
+  const sinPagar = { recibos: 0, monto: '0.00' };
+  const meses = [
+    {
+      mes: '2026-03-01',
+      recibos: 2,
+      retenido: '100.00',
+      devoluciones: '-30.00',
+      pagado: '60.00',
+      fechaDePago: '2026-04-10',
+    },
+  ];
+  const armar = (lectura: ReturnType<typeof lecturaDelIsr>) =>
+    armarReporte({ definicion: isrRetenidoPorMes, lectura, empresa: EMPRESA, filtro: FILTRO, verMontos: true });
 
-  it('con toda la empresa muestra lo pagado a la SAT y la diferencia', () => {
-    const lectura = lecturaDelIsr({ meses, parcial: false, sinPagar: { recibos: 0, monto: '0.00' } });
-    const reporte = armarReporte({
-      definicion: isrRetenidoPorMes,
-      lectura,
-      empresa: EMPRESA,
-      filtro: FILTRO,
-      verMontos: true,
+  it('con toda la empresa separa lo retenido, las devoluciones y el neto, y muestra lo pagado y la diferencia', () => {
+    const reporte = armar(lecturaDelIsr({ meses, parcial: false, descuadre: false, sinPagar }));
+
+    expect(reporte.filas[0]).toMatchObject({
+      retenido: '100.00',
+      devoluciones: '-30.00',
+      neto: '70.00',
+      pagado: '60.00',
+      diferencia: '10.00',
     });
-
-    expect(reporte.filas[0]).toMatchObject({ retenido: '100.00', pagado: '60.00', diferencia: '40.00' });
+    expect(reporte.totales).toMatchObject({ neto: '70.00', devoluciones: '-30.00' });
     expect(reporte.notas.join(' ')).not.toContain('Parcial');
   });
 
   it('con una parte de la empresa lleva la nota de parcial y no muestra lo pagado ni la diferencia', () => {
-    const lectura = lecturaDelIsr({ meses, parcial: true, sinPagar: { recibos: 0, monto: '0.00' } });
-    const reporte = armarReporte({
-      definicion: isrRetenidoPorMes,
-      lectura,
-      empresa: EMPRESA,
-      filtro: FILTRO,
-      verMontos: true,
-    });
+    const reporte = armar(lecturaDelIsr({ meses, parcial: true, descuadre: false, sinPagar }));
 
     expect(reporte.columnas.map((c) => c.clave)).not.toEqual(expect.arrayContaining(['pagado']));
     expect(reporte.columnas.map((c) => c.clave)).not.toContain('diferencia');
@@ -115,8 +128,20 @@ describe('ISR retenido por mes', () => {
     expect(reporte.filas[0]).not.toHaveProperty('pagado');
   });
 
+  it('un descuadre de quien ve la empresa entera se avisa y no oculta nada', () => {
+    const reporte = armar(lecturaDelIsr({ meses, parcial: false, descuadre: true, sinPagar }));
+
+    expect(reporte.notas.join(' ')).toContain('Descuadre');
+    expect(reporte.filas[0]).toHaveProperty('pagado', '60.00');
+  });
+
   it('los recibos aprobados sin pagar van en una nota que no suma', () => {
-    const lectura = lecturaDelIsr({ meses: [], parcial: false, sinPagar: { recibos: 3, monto: '75.00' } });
+    const lectura = lecturaDelIsr({
+      meses: [],
+      parcial: false,
+      descuadre: false,
+      sinPagar: { recibos: 3, monto: '75.00' },
+    });
 
     expect(lectura.notas?.[0]).toBe(
       'Hay 3 recibos aprobados con ISR (Q75.00) que todavía no se pagan: se verán en el mes en que se paguen.',

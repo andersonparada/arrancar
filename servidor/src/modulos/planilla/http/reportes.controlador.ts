@@ -1,4 +1,5 @@
 import type { FastifyReply, FastifyRequest } from 'fastify';
+import { contextoDe } from '../../core/compartido/http/contexto-de-la-solicitud.js';
 import { operadorDe } from '../../core/compartido/http/operador-de-la-solicitud.js';
 import type { ConsultarReporte, ExportarReporte } from '../aplicacion/casos-uso/reportes/reportes-de-planilla.js';
 import type { ConsultaDeReporte } from './reportes.esquemas-http.js';
@@ -22,6 +23,7 @@ export class ReportesControlador {
     desde: solicitud.query.desde,
     hasta: solicitud.query.hasta,
     vista: vistaDeMontosDe(solicitud),
+    verPagos: contextoDe(solicitud).permisos.has('planilla.pagos.ver'),
   });
 
   consultar = (clave: string) => async (solicitud: Solicitud, respuesta: FastifyReply) => {

@@ -62,20 +62,31 @@ export function saldosDeProvisiones({ hasta }: FiltroDeReporte): Promise<FilaDeR
 const FORMAS = `case pg.forma when 'transferencia' then 'Transferencia' when 'cheque' then 'Cheque'
   when 'efectivo' then 'Efectivo de un retiro' else 'Efectivo sin banco' end`;
 
+/** El efectivo de un retiro solo está pagado cuando la persona lo recibió con su firma o huella (CT arts. 88, 92 y 102). */
+const PAGADO = sql.raw(`(pg.forma <> 'efectivo' or pr.entregado_en is not null)`);
+
 /** Lo pagado por planilla y forma de pago, y lo que falta pagar de cada planilla. */
 export function sueldosPagadosYPorPagar({ desde, hasta }: FiltroDeReporte): Promise<FilaDeReporte[]> {
+  const enElPeriodo = sql`r.vigente and ${PLANILLA_CERRADA} and pl.hasta between ${desde}::date and ${hasta}::date`;
   return leerFilas(sql`
     select ${NUMERO_DE_PLANILLA} as planilla, g.nombre as grupo, pl.hasta::text as hasta,
       ${sql.raw(FORMAS)} as forma, coalesce(pg.pagador, '') as pagador, sum(pr.monto) as monto
     from ${RECIBOS_Y_PLANILLAS} join planilla.grupos_de_pago g on g.id = pl.grupo_de_pago_id
     join planilla.pagos_de_recibos pr on pr.recibo_id = r.id and pr.vigente
     join planilla.pagos pg on pg.id = pr.pago_id and pg.estado = 'vigente'
-    where r.vigente and ${PLANILLA_CERRADA} and pl.hasta between ${desde}::date and ${hasta}::date
+    where ${enElPeriodo} and ${PAGADO}
     group by pl.id, g.nombre, pg.forma, pg.pagador
+    union all
+    select ${NUMERO_DE_PLANILLA}, g.nombre, pl.hasta::text, 'Por pagar: pendiente de entrega (en custodia)', '', sum(pr.monto)
+    from ${RECIBOS_Y_PLANILLAS} join planilla.grupos_de_pago g on g.id = pl.grupo_de_pago_id
+    join planilla.pagos_de_recibos pr on pr.recibo_id = r.id and pr.vigente
+    join planilla.pagos pg on pg.id = pr.pago_id and pg.estado = 'vigente' and pg.forma = 'efectivo'
+    where ${enElPeriodo} and pr.entregado_en is null
+    group by pl.id, g.nombre
     union all
     select ${NUMERO_DE_PLANILLA}, g.nombre, pl.hasta::text, 'Por pagar', '', sum(r.neto)
     from ${RECIBOS_Y_PLANILLAS} join planilla.grupos_de_pago g on g.id = pl.grupo_de_pago_id
-    where r.vigente and ${PLANILLA_CERRADA} and r.estado_de_pago = 'pendiente' and pl.hasta between ${desde}::date and ${hasta}::date
+    where ${enElPeriodo} and r.estado_de_pago = 'pendiente'
     group by pl.id, g.nombre having sum(r.neto) > 0
     order by 3, 1, 4`);
 }

@@ -17,6 +17,7 @@ export const resumenDelIgss: DefinicionDeReporte = {
     columna('intecap', 'INTECAP', 'dinero'),
   ],
   sumar: ['base', 'laboral', 'patronal', 'irtra', 'intecap'],
+  permisoParaExportar: 'planilla.trabajadores.ver',
   notas: [
     NOTA_DE_ALCANCE,
     'Es un resumen para revisar. La declaración del mes, con las cifras de toda la empresa, está en Declaraciones.',
@@ -38,7 +39,7 @@ export const datosIncompletos: DefinicionDeReporte = {
     columna('diasPagados', 'Días pagados'),
   ],
   sumar: [],
-  notas: ['Los trabajadores activos con datos incompletos; las planillas son las del período pedido.'],
+  notas: [NOTA_DE_ALCANCE, 'Los trabajadores activos con datos incompletos; las planillas son las del período pedido.'],
   leer: (fuentes, _operador, filtro) => fuentes.consultas.datosIncompletos(filtro),
 };
 

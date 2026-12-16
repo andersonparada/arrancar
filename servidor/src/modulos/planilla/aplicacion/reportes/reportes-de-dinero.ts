@@ -1,4 +1,5 @@
 import { columna, NOTA_DE_ALCANCE, type DefinicionDeReporte } from './definicion-de-reporte.js';
+import { NOTA_DEL_EFECTIVO_EN_CUSTODIA, seccionDeRetirosAbiertos } from './retiros-abiertos.js';
 
 /** Por destino, localidad y departamento, con lo que quedó por asignar (§3.14). */
 export const costoDeLaManoDeObra: DefinicionDeReporte = {
@@ -62,8 +63,21 @@ export const sueldosPagadosYPorPagar: DefinicionDeReporte = {
   notas: [
     NOTA_DE_ALCANCE,
     'Cada planilla sale con una fila por forma de pago usada y otra «Por pagar» con lo que falta. El pago en efectivo sin banco sale con quien pagó.',
+    `En el efectivo de un retiro, «pagado» es solo lo entregado con firma o huella; lo repartido y sin entregar sale en «Por pagar: pendiente de entrega (en custodia)». ${NOTA_DEL_EFECTIVO_EN_CUSTODIA}`,
   ],
-  leer: (fuentes, _operador, filtro) => fuentes.consultas.sueldosPagadosYPorPagar(filtro),
+  leer: async (fuentes, operador, filtro) => {
+    const filas = await fuentes.consultas.sueldosPagadosYPorPagar(filtro);
+    if (!filtro.verPagos)
+      return { filas, notas: ['Los retiros de efectivo abiertos se ven con el permiso de ver pagos.'] };
+    const { consultas } = fuentes;
+    const politica = await fuentes.politicaDeContingencia.leer(operador);
+    const abiertos = await consultas.retirosAbiertos(filtro);
+    const entera = await consultas.veLaEmpresaEntera();
+    return {
+      filas,
+      secciones: [seccionDeRetirosAbiertos(abiertos, { entera, diasParaAviso: politica.diasParaAvisoDeRetiro })],
+    };
+  },
 };
 
 /** Las prestaciones de los finiquitos: por grupo, trabajador, causa y prestación (§23.4.7). */

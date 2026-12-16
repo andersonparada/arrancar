@@ -1,5 +1,7 @@
 import { sql, type SQL } from 'drizzle-orm';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
+import { ALCANCE_DE_LOCALIDADES } from '../../../empresas/infraestructura/persistencia/localidades.tablas.js';
+import { ALCANCE_DE_GRUPOS } from './alcance-de-grupos.js';
 import type { FilaDeReporte, FiltroDeReporte } from '../../aplicacion/dto/reporte.dto.js';
 
 /** Solo cuentan las planillas ya aprobadas o pagadas. */
@@ -32,4 +34,15 @@ export async function leerFilas(consulta: SQL): Promise<FilaDeReporte[]> {
   return respuesta.rows.map((fila) =>
     Object.fromEntries(Object.entries(fila).map(([clave, valor]) => [aCamelCase(clave), valor])),
   );
+}
+
+/**
+ * ¿El usuario ve la empresa entera? Solo si tiene alcance total sobre las localidades y sobre los grupos de pago
+ * (`app.alcance_total`); es lo que decide si un total es «parcial», nunca la comparación de cifras.
+ */
+export async function veLaEmpresaEntera(): Promise<boolean> {
+  const [fila] = await leerFilas(sql`
+    select string_to_array(coalesce(current_setting('app.alcance_total', true), ''), ',')
+      @> array[${ALCANCE_DE_LOCALIDADES.recurso}, ${ALCANCE_DE_GRUPOS.recurso}]::text[] as entera`);
+  return String(fila?.['entera']) === 'true';
 }

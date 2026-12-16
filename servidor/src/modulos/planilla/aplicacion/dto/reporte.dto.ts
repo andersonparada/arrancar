@@ -20,6 +20,18 @@ export interface FiltroDeReporte {
   hasta: string;
 }
 
+/**
+ * Una parte del reporte con sus propias columnas, que **no se suma** a los totales del reporte (por ejemplo, los retiros
+ * de efectivo abiertos de «Sueldos pagados y por pagar»).
+ */
+export interface SeccionDeReporte {
+  clave: string;
+  titulo: string;
+  columnas: ColumnaDeReporte[];
+  filas: FilaDeReporte[];
+  notas: string[];
+}
+
 /** Un reporte de la sección Reportes (`docs/modulos/diseno-planilla.md` §13), listo para mostrar o exportar. */
 export interface ReporteTabular {
   clave: string;
@@ -31,6 +43,8 @@ export interface ReporteTabular {
   filas: FilaDeReporte[];
   /** La suma de las columnas de dinero que se suman; `null` si el reporte no suma nada. */
   totales: FilaDeReporte | null;
+  /** Secciones aparte, que no entran en `totales`. */
+  secciones: SeccionDeReporte[];
   /** Aclaraciones para quien lee el reporte (qué cuenta, qué no, y desde dónde se ve). */
   notas: string[];
 }

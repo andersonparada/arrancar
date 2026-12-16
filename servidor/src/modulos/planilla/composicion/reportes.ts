@@ -19,6 +19,7 @@ function dependenciasDeReportes(): DependenciasDeReportes {
   return {
     unidadDeTrabajo: compartidas.unidadDeTrabajo,
     reloj: compartidas.reloj,
+    auditoria: compartidas.auditoria,
     consultas: new ConsultasDeReportesDrizzle(),
     politicaDelIsr: new PoliticaDelMesDelIsrEnConfiguracion(),
     politicaDeContingencia: new PoliticaDeContingenciaEnConfiguracion(),

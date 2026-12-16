@@ -1,11 +1,12 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
-import type { FilaDeReporte, FiltroDeReporte } from '../../dto/reporte.dto.js';
+import type { FilaDeReporte } from '../../dto/reporte.dto.js';
 import { diasMaximosDelContratoVerbal } from '../../casos-uso/trabajadores/avisos-de-la-ficha.js';
-import type { FuentesDeReporte } from '../definicion-de-reporte.js';
+import type { FiltroDeLectura, FuentesDeReporte } from '../definicion-de-reporte.js';
+import { hallazgosDeRetiros } from '../retiros-abiertos.js';
 import { cuotasDeLaEmpresaNoInscrita, cuotasDeQuienNoTieneIgss } from './cuotas-omitidas.js';
 import { filaConNaturaleza, filaDeHallazgo } from './filas-de-contingencia.js';
 import { hallazgosDeLasPersonas } from './avisos-de-personas.js';
-import type { PoliticaDeContingencia } from './hechos-de-contingencia.js';
+import type { Hallazgo, PoliticaDeContingencia } from './hechos-de-contingencia.js';
 
 /** Las filas de SQL con la cuota que les toca (quien no tiene IGSS, o la empresa sin inscribir) y su naturaleza. */
 function filasDeLaPlanilla(
@@ -24,6 +25,25 @@ function filasDeLaPlanilla(
   });
 }
 
+/** Lo que dicen las reglas del dominio de cada persona y, con permiso de ver pagos, los retiros de efectivo sin entregar. */
+async function hallazgosDelCorte(
+  fuentes: FuentesDeReporte,
+  filtro: FiltroDeLectura,
+  politica: PoliticaDeContingencia,
+): Promise<Hallazgo[]> {
+  const personas = await fuentes.consultas.personasParaContingencia(filtro.hasta);
+  const diasMaxContratoVerbal = await diasMaximosDelContratoVerbal(fuentes.cifras, filtro.hasta);
+  const deLasPersonas = hallazgosDeLasPersonas(personas, {
+    desde: filtro.desde,
+    corte: filtro.hasta,
+    diasMaxContratoVerbal,
+    politica,
+  });
+  if (!filtro.verPagos) return deLasPersonas;
+  const retiros = await fuentes.consultas.retirosAbiertos(filtro);
+  return [...deLasPersonas, ...hallazgosDeRetiros(retiros, politica.diasParaAvisoDeRetiro)];
+}
+
 /**
  * Las filas de la contingencia laboral al corte `hasta`: lo que sale de los datos de la planilla (con las cuotas que se
  * habrían pagado, calculadas como la provisión de C16) y lo que dicen las reglas del dominio de cada persona. Es un saldo
@@ -32,21 +52,16 @@ function filasDeLaPlanilla(
 export async function leerContingencia(
   fuentes: FuentesDeReporte,
   operador: Operador,
-  filtro: FiltroDeReporte,
+  filtro: FiltroDeLectura,
 ): Promise<FilaDeReporte[]> {
   const politica = await fuentes.politicaDeContingencia.leer(operador);
   const { consultas } = fuentes;
-  const provisionar = politica.cuotasOmitidas === 'provisionar';
   const recibos = await consultas.recibosSinCotizar(filtro);
-  const delSql = await consultas.contingenciaDePlanilla(filtro, { provisionar });
-  const personas = await consultas.personasParaContingencia(filtro.hasta);
-  const diasMaxContratoVerbal = await diasMaximosDelContratoVerbal(fuentes.cifras, filtro.hasta);
-  const hallazgos = hallazgosDeLasPersonas(personas, {
-    desde: filtro.desde,
-    corte: filtro.hasta,
-    diasMaxContratoVerbal,
-    politica,
+  const delSql = await consultas.contingenciaDePlanilla(filtro, {
+    provisionar: politica.cuotasOmitidas === 'provisionar',
+    diasSinDpiPorAnio: politica.diasSinDpiPorAnio,
   });
+  const hallazgos = await hallazgosDelCorte(fuentes, filtro, politica);
   const cuotas = cuotasDeQuienNoTieneIgss(recibos);
   return [
     ...filasDeLaPlanilla(delSql, { cuotas, empresa: cuotasDeLaEmpresaNoInscrita(recibos), politica }),

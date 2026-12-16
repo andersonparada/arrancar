@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import type { EntradaDeAuditoria } from '../../../../core/compartido/aplicacion/auditoria.js';
 import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
 import { UnidadDeTrabajoEnMemoria, operadorDePrueba } from '../../../../core/compartido/pruebas/dobles-compartidos.js';
 import { RangoDeReporteInvalido } from '../../../dominio/errores-de-reporte.js';
@@ -13,6 +14,7 @@ import {
 
 const operador = operadorDePrueba();
 const pedidos: unknown[] = [];
+const auditadas: EntradaDeAuditoria[] = [];
 
 const filaDelLibro = {
   neto: '1.10',
@@ -29,21 +31,25 @@ const consultas = {
   contingenciaDePlanilla: async () => [{ aviso: 'trabajador_sin_igss', trabajadorId: 'x', monto: null }],
   recibosSinCotizar: async () => [],
   personasParaContingencia: async () => [],
+  retirosAbiertos: async () => [],
   isrRetenidoPorMes: async (filtro: unknown, criterio: unknown) => {
     pedidos.push({ filtro, criterio });
-    return { meses: [], parcial: false, sinPagar: { recibos: 0, monto: '0.00' } };
+    return { meses: [], parcial: false, descuadre: false, sinPagar: { recibos: 0, monto: '0.00' } };
   },
 } as unknown as ConsultasDeReportes;
 
 const dependencias: DependenciasDeReportes = {
   unidadDeTrabajo: new UnidadDeTrabajoEnMemoria(),
   reloj: { hoy: async () => '2026-12-15' },
+  auditoria: { registrar: async (entrada) => void auditadas.push(entrada) },
   consultas,
   politicaDelIsr: { criterio: async () => 'devengo' },
   politicaDeContingencia: {
     leer: async () => ({
       diasParaPagarElFiniquito: 0,
       diasSinActividad: 30,
+      diasSinDpiPorAnio: 30,
+      diasParaAvisoDeRetiro: 3,
       finiquitoHabilitado: true,
       cuotasOmitidas: 'revelar',
       naturalezas: {},
@@ -57,6 +63,7 @@ const dependencias: DependenciasDeReportes = {
 const solicitud = (cambios: Partial<SolicitudDeReporte> = {}): SolicitudDeReporte => ({
   clave: 'libro-de-salarios',
   vista: { verMontos: true },
+  verPagos: true,
   ...cambios,
 });
 
@@ -107,5 +114,21 @@ describe('reportes de planilla', () => {
     );
 
     expect(archivo.nombre).toBe('libro-de-salarios-2026-01-01-a-2026-03-31.xlsx');
+  });
+
+  it('cada exportación del libro de salarios y del IGSS queda en la auditoría, y las demás no', async () => {
+    auditadas.length = 0;
+    const exportar = new ExportarReporte(dependencias);
+
+    await exportar.ejecutar(operador, solicitud());
+    await exportar.ejecutar(operador, solicitud({ clave: 'isr-retenido-por-mes' }));
+    await new ConsultarReporte(dependencias).ejecutar(operador, solicitud());
+
+    expect(auditadas).toHaveLength(1);
+    expect(auditadas[0]).toMatchObject({
+      recurso: 'planilla.reportes',
+      accion: 'exportar',
+      anterior: { reporte: 'libro-de-salarios', filas: 1 },
+    });
   });
 });

@@ -56,6 +56,8 @@ const contexto = (cambios: Partial<ContextoDeHallazgos['politica']> = {}): Conte
   politica: {
     diasParaPagarElFiniquito: 0,
     diasSinActividad: 30,
+    diasSinDpiPorAnio: 30,
+    diasParaAvisoDeRetiro: 3,
     finiquitoHabilitado: true,
     cuotasOmitidas: 'revelar',
     naturalezas: {},

@@ -68,14 +68,31 @@ const delMes = async (mes: string) =>
   (await lector.get(`${RUTA_DEL_ISR}/del-mes?mes=${mes}`)).cuerpo.retenido as string;
 const retenidoDe = (cuerpo: { filas: Array<{ mes: string; retenido: string }> }, mes: string) =>
   cuerpo.filas.find((fila) => fila.mes === mes)?.retenido ?? '0.00';
+const netoDe = (cuerpo: { filas: Array<{ mes: string; neto: string }> }, mes: string) =>
+  cuerpo.filas.find((fila) => fila.mes === mes)?.neto ?? '0.00';
 const notas = (cuerpo: { notas: string[] }) => cuerpo.notas.join(' ');
 const MESES = Array.from({ length: 12 }, (_, i) => `2026-${String(i + 1).padStart(2, '0')}-01`);
 
-/** El reporte de todo 2026 dice lo mismo que la declaración en cada mes. */
+/** El neto a enterar del reporte de todo 2026 es igual a `isr_retenido_del_mes` (la declaración) en cada mes. */
 async function cuadraConLaDeclaracion(): Promise<void> {
   const cuerpo = await reporte();
-  for (const mes of MESES) expect(retenidoDe(cuerpo, mes), mes).toBe(await delMes(mes));
+  for (const mes of MESES) expect(netoDe(cuerpo, mes), mes).toBe(await delMes(mes));
 }
+
+describe('permisos de la función de la fecha de retención', () => {
+  it('PUBLIC no puede ejecutarla y arrancar_app sí, como las demás funciones de la declaración', async () => {
+    const [fila] = await comoPropietario<{ publico: boolean; aplicacion: boolean }>(
+      `select exists (
+          select 1 from aclexplode(coalesce(p.proacl, acldefault('f', p.proowner))) a where a.grantee = 0
+        ) as publico,
+        has_function_privilege('arrancar_app', p.oid, 'execute') as aplicacion
+       from pg_proc p where p.oid = 'planilla.fecha_de_retencion_del_isr(text, text, date, date, timestamptz, date)'::regprocedure`,
+      [],
+    );
+
+    expect(fila).toEqual({ publico: false, aplicacion: true });
+  });
+});
 
 describe('ISR retenido por mes con el criterio de pago (por omisión)', () => {
   it('un recibo aprobado sin pagar no cuenta y sale en una nota que no suma', async () => {
@@ -167,5 +184,46 @@ describe('ISR retenido por mes con el criterio de devengo', () => {
     );
     expect(notas(cuerpo)).toContain('termina el período de la planilla');
     await cuadraConLaDeclaracion();
+  });
+});
+
+describe('devoluciones o ajustes de ISR (LAT art. 79)', () => {
+  const TABLA = 'planilla.lineas_de_recibo';
+  const RESTRICCION = 'lineas_de_recibo_monto_no_negativo';
+
+  /** Hoy ninguna línea de recibo es negativa (la tabla lo impide); la restricción se quita solo mientras dura la prueba. */
+  async function conLineaNegativa(prueba: () => Promise<void>): Promise<void> {
+    await comoPropietario(`alter table ${TABLA} drop constraint ${RESTRICCION}`, []);
+    try {
+      await comoPropietario(
+        `set session_replication_role = replica;
+         create temp table linea_de_ajuste as
+           select * from ${TABLA} where recibo_id in (select id from planilla.recibos where planilla_id = '${planillaId}') and naturaleza = 'isr' limit 1;
+         update linea_de_ajuste set id = gen_random_uuid(), monto = -100;
+         insert into ${TABLA} select * from linea_de_ajuste`,
+        [],
+      );
+      await prueba();
+    } finally {
+      await comoPropietario(
+        `set session_replication_role = replica;
+         delete from ${TABLA} where monto < 0;
+         alter table ${TABLA} add constraint ${RESTRICCION} check (monto >= 0)`,
+        [],
+      );
+    }
+  }
+
+  it('una línea negativa va en su columna y el neto sigue igual a la función de la declaración en cada mes', async () => {
+    await conLineaNegativa(async () => {
+      const cuerpo = await reporte();
+
+      expect(cuerpo.filas).toHaveLength(1);
+      expect(cuerpo.filas[0]).toMatchObject({ mes: MES, retenido: '400.00', devoluciones: '-100.00', neto: '300.00' });
+      expect(cuerpo.totales).toMatchObject({ retenido: '400.00', devoluciones: '-100.00', neto: '300.00' });
+      expect(notas(cuerpo)).not.toContain('Parcial');
+      expect(notas(cuerpo)).not.toContain('Descuadre');
+      await cuadraConLaDeclaracion();
+    });
   });
 });

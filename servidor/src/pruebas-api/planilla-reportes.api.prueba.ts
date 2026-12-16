@@ -24,6 +24,8 @@ let cuenta: CuentaDePrueba;
 let sinMontos: ClienteApi;
 let lector: ClienteApi;
 let sinPermiso: ClienteApi;
+let exportador: ClienteApi;
+let exportadorConFicha: ClienteApi;
 let aprobador: ClienteApi;
 
 async function planillaAprobada(escenario: EscenarioDePlanilla): Promise<string> {
@@ -63,6 +65,9 @@ beforeAll(async () => {
   sinMontos = await usuario('Sin montos', [...PERMISOS_BASE, 'planilla.reportes.ver', 'planilla.reportes.exportar']);
   lector = await usuario('Lector', [...PERMISOS_BASE, 'planilla.montos.ver', 'planilla.reportes.ver']);
   sinPermiso = await usuario('Sin permiso', ['planilla.montos.ver']);
+  const paraExportar = [...PERMISOS_BASE, 'planilla.montos.ver', 'planilla.reportes.ver', 'planilla.reportes.exportar'];
+  exportador = await usuario('Exportador', paraExportar);
+  exportadorConFicha = await usuario('Exportador con ficha', [...paraExportar, 'planilla.trabajadores.ver']);
 });
 
 afterAll(async () => {
@@ -85,6 +90,12 @@ describe('reportes de planilla (§13)', () => {
     expect(claves(respuesta.cuerpo.columnas)).toEqual(
       expect.arrayContaining(['bonificacionIncentivo', 'aguinaldo', 'bono14', 'igssLaboral', 'sexo', 'nacionalidad']),
     );
+    expect(respuesta.cuerpo.columnas).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({ clave: 'diasLaborados', titulo: 'Días trabajados' }),
+        expect.objectContaining({ clave: 'diasPagados', titulo: 'Días pagados' }),
+      ]),
+    );
     expect(respuesta.cuerpo.notas.join(' ')).toContain('no sustituye el libro autorizado por el MINTRAB');
   });
 
@@ -103,6 +114,7 @@ describe('reportes de planilla (§13)', () => {
     const con = await lector.get(`${RUTA}/contingencia-laboral${PERIODO}`);
 
     expect(incompletos.estado).toBe(200);
+    expect(incompletos.cuerpo.notas.join(' ')).toContain('Muestra solo lo de las localidades');
     expect(sin.estado).toBe(200);
     expect(claves(sin.cuerpo.columnas)).not.toContain('monto');
     expect(claves(con.cuerpo.columnas)).toContain('monto');
@@ -195,5 +207,40 @@ describe('reportes de planilla (§13)', () => {
       /^attachment; filename="libro-de-salarios-2026-01-01-a-2026-12-31\.xlsx"$/,
     );
     expect((excel.cuerpo as Buffer).subarray(0, 2).toString()).toBe('PK');
+  });
+
+  it('el libro de salarios y el resumen del IGSS exigen además ver trabajadores para exportarse (consultarlos no), y cada exportación queda en el rastro', async () => {
+    for (const reporte of ['libro-de-salarios', 'resumen-del-igss']) {
+      const sinFicha = await exportador.get(`${RUTA}/${reporte}/exportar${PERIODO}`);
+      expect(sinFicha.estado, reporte).toBe(403);
+      expect((await exportador.get(`${RUTA}/${reporte}${PERIODO}`)).estado, reporte).toBe(200);
+    }
+    const aprobado = await exportadorConFicha.get(`${RUTA}/libro-de-salarios/exportar${PERIODO}`);
+    const otro = await exportador.get(`${RUTA}/isr-retenido-por-mes/exportar${PERIODO}`);
+    const rastro = await comoPropietario<{ reporte: string }>(
+      `select anterior->>'reporte' as reporte from core.auditoria
+        where recurso = 'planilla.reportes' and accion = 'exportar' and empresa_id = $1`,
+      [cuenta.empresaId],
+    );
+
+    expect(aprobado.estado).toBe(200);
+    expect(otro.estado).toBe(200);
+    // Quedan las dos exportaciones del libro (la del propietario, antes, y la de este usuario); la del ISR no es de datos personales.
+    expect(rastro.map((fila) => fila.reporte)).toEqual(['libro-de-salarios', 'libro-de-salarios']);
+  });
+
+  it('consultar un reporte tiene su propio límite de 60 por minuto por usuario', async () => {
+    const cliente = await crearUsuarioConPermisos(entorno, cuenta, {
+      nombres: 'Insistente',
+      apellidos: 'De reportes',
+      permisos: [...PERMISOS_BASE, 'planilla.reportes.ver'],
+    });
+    let ultima = await cliente.get(`${RUTA}/datos-incompletos${PERIODO}`);
+    for (let i = 1; i < 60; i += 1) ultima = await cliente.get(`${RUTA}/datos-incompletos${PERIODO}`);
+    const pasada = await cliente.get(`${RUTA}/datos-incompletos${PERIODO}`);
+
+    expect(ultima.estado).toBe(200);
+    expect(pasada.estado).toBe(429);
+    expect(pasada.cuerpo.error.codigo).toBe('demasiados_impresos_de_planilla');
   });
 });

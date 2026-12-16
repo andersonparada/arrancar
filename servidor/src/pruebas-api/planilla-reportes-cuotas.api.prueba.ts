@@ -151,6 +151,11 @@ describe('finiquito aprobado sin pagar y avisos de los recibos', () => {
     finiquitoId = creada.cuerpo.id as string;
     expect((await cuenta.propietario.post(`${RUTA_DE_PLANILLAS}/${finiquitoId}/calcular`, {})).estado).toBe(200);
     expect((await aprobador.post(`${RUTA_DE_PLANILLAS}/${finiquitoId}/aprobar`, MOTIVO)).estado).toBe(200);
+    await comoPropietario(
+      `set session_replication_role = replica;
+       update planilla.planillas set aprobada_en = '2026-12-01T18:00:00Z' where id = '${finiquitoId}'`,
+      [],
+    );
     const filas = await contingencia();
 
     expect(filaDe(filas, nombreFiniquitado, 'finiquito_sin_pagar')).toBeDefined();

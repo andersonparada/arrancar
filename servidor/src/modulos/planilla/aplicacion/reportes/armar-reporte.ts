@@ -45,7 +45,7 @@ export interface EntradaDelReporte {
 
 /** Arma el reporte que se entrega: columnas que el usuario puede ver, filas completas y la suma de cada columna. */
 export function armarReporte({ definicion, lectura, empresa, filtro, verMontos }: EntradaDelReporte): ReporteTabular {
-  const { filas, sinColumnas, notas = [] } = comoLectura(lectura);
+  const { filas, sinColumnas, notas = [], secciones = [] } = comoLectura(lectura);
   const columnas = columnasVisibles(definicion, { verMontos, ...(sinColumnas ? { sinColumnas } : {}) });
   const visibles = filas.map((fila) => filaConColumnas(fila, columnas));
   const claves = definicion.sumar.filter((clave) => columnas.some((c) => c.clave === clave));
@@ -57,6 +57,7 @@ export function armarReporte({ definicion, lectura, empresa, filtro, verMontos }
     columnas,
     filas: visibles,
     totales: totalesDe(visibles, claves),
+    secciones,
     notas: [...definicion.notas, ...notas],
   };
 }
