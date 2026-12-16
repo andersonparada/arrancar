@@ -27,6 +27,7 @@ function conceptoDeCalculo(fila: Fila, base: readonly string[]): ConceptoDeCalcu
       afectaAguinaldoBono14: fila.afectaAguinaldoBono14,
       afectaVacaciones: fila.afectaVacaciones,
       cuentaParaMinimo: fila.cuentaParaMinimo,
+      afectaBaseEmbargable: fila.afectaBaseEmbargable,
     },
     ordenEnRecibo: fila.ordenEnRecibo,
   };

@@ -7,21 +7,22 @@ const IND = 'afectaIndemnizacion';
 const AGU = 'afectaAguinaldoBono14';
 const VAC = 'afectaVacaciones';
 const MIN = 'cuentaParaMinimo';
+const EMB = 'afectaBaseEmbargable';
 
 type Clave = keyof Afectaciones;
 
 /** Una fila de la matriz de §3.2 con su fuente: lo que afecta cada naturaleza (lo demás, no). */
 const FILAS: Array<[string, string, Clave[]]> = [
-  ['salario_ordinario', 'ingreso', [SS, ISR, IND, AGU, VAC, MIN]],
-  ['salario_extraordinario', 'ingreso', [SS, ISR, IND, VAC]], // CT art. 121: sin aguinaldo
-  ['comision', 'ingreso', [SS, ISR, IND, AGU, VAC]], // C13: no paga el mínimo
+  ['salario_ordinario', 'ingreso', [SS, ISR, IND, AGU, VAC, MIN, EMB]],
+  ['salario_extraordinario', 'ingreso', [SS, ISR, IND, VAC, EMB]], // CT art. 121: sin aguinaldo
+  ['comision', 'ingreso', [SS, ISR, IND, AGU, VAC, EMB]], // C13: no paga el mínimo
   ['especie_alimentos_campo', 'ingreso', [SS, ISR, IND, AGU, VAC, MIN]], // C1: Constitución art. 102 d
   ['ventaja_economica', 'ingreso', [SS, ISR, IND, AGU, VAC]], // C1: CT art. 90, no paga el mínimo
-  ['bonificacion_voluntaria', 'ingreso', [SS, ISR, IND, AGU, VAC]], // Acuerdo 1421 art. 4: sea cual fuere su nombre
+  ['bonificacion_voluntaria', 'ingreso', [SS, ISR, IND, AGU, VAC, EMB]], // Acuerdo 1421 art. 4: sea cual fuere su nombre
   ['bonificacion_incentivo', 'ingreso', [ISR]], // D22-3: Decreto 78-89 art. 2
   ['bonificacion_productividad_documentada', 'ingreso', [ISR]], // C5
-  ['vacaciones_gozadas', 'ingreso', [SS, ISR, IND, AGU]], // C6
-  ['vacaciones_compensadas', 'ingreso', [ISR]],
+  ['vacaciones_gozadas', 'ingreso', [SS, ISR, IND, AGU, EMB]], // C6
+  ['vacaciones_compensadas', 'ingreso', [ISR, EMB]],
   ['aguinaldo', 'ingreso', [IND]],
   ['bono_14', 'ingreso', [IND]],
   ['indemnizacion', 'ingreso', []],

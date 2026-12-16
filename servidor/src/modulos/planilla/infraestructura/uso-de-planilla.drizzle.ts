@@ -1,6 +1,7 @@
-import { and, eq, gt, gte, inArray, lte } from 'drizzle-orm';
+import { and, eq, gt, gte, inArray, lte, ne } from 'drizzle-orm';
 import { transaccionEnCurso } from '../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type { UsoDePlanilla } from '../aplicacion/puertos/puertos-de-la-ficha.js';
+import { novedades } from './persistencia/novedades.tablas.js';
 import { planillas } from './persistencia/planillas.tablas.js';
 import { saldosIniciales } from './persistencia/saldos-iniciales.tablas.js';
 import { recibos } from './persistencia/recibos.tablas.js';
@@ -63,11 +64,44 @@ export class UsoDePlanillaDrizzle implements UsoDePlanilla {
           eq(recibos.relacionId, relacionId),
           eq(recibos.vigente, true),
           eq(planillas.tipo, 'finiquito'),
+          inArray(planillas.estado, ['aprobada', 'pagada']),
           inArray(recibos.estadoDePago, ['pagado', 'sin_pago']),
         ),
       )
       .limit(1);
     return filas.length > 0;
+  }
+
+  async finiquitoVigenteDe(relacionId: string): Promise<boolean> {
+    const filas = await transaccionEnCurso()
+      .select({ id: recibos.id })
+      .from(recibos)
+      .innerJoin(planillas, eq(planillas.id, recibos.planillaId))
+      .where(
+        and(
+          eq(recibos.relacionId, relacionId),
+          eq(recibos.vigente, true),
+          eq(planillas.tipo, 'finiquito'),
+          ne(planillas.estado, 'anulada'),
+        ),
+      )
+      .limit(1);
+    return filas.length > 0;
+  }
+
+  async trabajadoresConNovedadesDespuesDe(trabajadorIds: string[], fecha: string): Promise<string[]> {
+    if (trabajadorIds.length === 0) return [];
+    const filas = await transaccionEnCurso()
+      .selectDistinct({ trabajadorId: novedades.trabajadorId })
+      .from(novedades)
+      .where(
+        and(
+          inArray(novedades.trabajadorId, trabajadorIds),
+          eq(novedades.estado, 'vigente'),
+          gt(novedades.fecha, fecha),
+        ),
+      );
+    return filas.map(({ trabajadorId }) => trabajadorId);
   }
 
   async planillaPosterior(trabajadorId: string, fecha: string): Promise<boolean> {

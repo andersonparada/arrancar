@@ -7,6 +7,7 @@ import { ENTRADAS_DE_CONTEOS, RUTAS_DE_CONTEOS } from './conteos';
 import { ENTRADAS_DE_SALIDAS, RUTAS_DE_SALIDAS } from './salidas';
 import { ENTRADAS_DE_SUMINISTROS, RUTAS_DE_SUMINISTROS } from './suministros';
 import { ENTRADAS_DE_LOTES_Y_TRASLADOS, RUTAS_DE_LOTES_Y_TRASLADOS } from './lotes-y-traslados';
+import { ENTRADAS_DE_REPORTES, RUTAS_DE_REPORTES } from './reportes';
 import { NOMBRE_GANADERIA, VENTANAS_GANADERIA } from './textos';
 // generador: importaciones
 
@@ -79,6 +80,7 @@ export const moduloGanaderia: DefinicionModuloCliente = {
     ...RUTAS_DE_SUMINISTROS,
     ...RUTAS_DE_SALIDAS,
     ...RUTAS_DE_CONTEOS,
+    ...RUTAS_DE_REPORTES,
     // generador: rutas
   ],
   menu: [
@@ -136,6 +138,7 @@ export const moduloGanaderia: DefinicionModuloCliente = {
         ...ENTRADAS_DE_SUMINISTROS,
         ...ENTRADAS_DE_SALIDAS,
         ...ENTRADAS_DE_CONTEOS,
+        ...ENTRADAS_DE_REPORTES,
         // generador: menu
       ],
     },

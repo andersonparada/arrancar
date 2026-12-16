@@ -20,6 +20,8 @@ export interface DatosDeLaHoja {
   leyenda: string;
   /** La planilla aún no se aprueba: el recibo no vale como constancia. */
   vistaPrevia: boolean;
+  /** Lo que dice el encabezado; por omisión, «RECIBO DE PAGO». */
+  titulo?: string;
 }
 
 /**
@@ -52,7 +54,11 @@ export class HojaDeBoleta {
     pincel.texto(empresa.nombre, { x: MARGEN, y: MARGEN, ancho: 330 }, { tamano: 12, negrita: true, maximo: 100 });
     pincel.texto(`NIT: ${empresa.nit ?? 'sin NIT'}`, { x: MARGEN, y: MARGEN + 16, ancho: 330 }, { tamano: 8 });
     const derecha = { x: MARGEN + 330, ancho: ANCHO - 330 };
-    pincel.texto('RECIBO DE PAGO', { ...derecha, y: MARGEN }, { tamano: 12, negrita: true, alinear: 'right' });
+    pincel.texto(
+      datos.titulo ?? 'RECIBO DE PAGO',
+      { ...derecha, y: MARGEN },
+      { tamano: 12, negrita: true, alinear: 'right' },
+    );
     const numero = `No. ${boleta.numero} · Planilla ${planilla.numero}-${planilla.anio}`;
     pincel.texto(numero, { ...derecha, y: MARGEN + 16 }, { tamano: 8, alinear: 'right' });
     pincel.texto(rotulo, { ...derecha, y: MARGEN + 28 }, { tamano: 8, negrita: true, alinear: 'right' });

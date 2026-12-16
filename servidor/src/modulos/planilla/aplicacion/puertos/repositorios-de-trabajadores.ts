@@ -20,7 +20,7 @@ export interface RepositorioDeRelaciones {
   ultimaDe(trabajadorId: string): Promise<RelacionLaboral | null>;
   agregar(relacion: RelacionLaboral): Promise<void>;
   guardar(relacion: RelacionLaboral): Promise<void>;
-  /** Copia la localidad y el grupo a todas las relaciones de la persona (el alcance sigue a la condición vigente). */
+  /** Copia la localidad y el grupo a todas las relaciones y los descuentos de la persona (el alcance sigue a la condición vigente). */
   ubicarTodasDe(trabajadorId: string, ubicacion: UbicacionDeRelacion): Promise<void>;
   eliminarTodasDe(trabajadorId: string): Promise<void>;
 }

@@ -4,14 +4,7 @@ import { usarCarga } from '@/modulos/core/composables/usar-carga';
 import { usarFormulario } from '@/modulos/core/composables/usar-formulario';
 import { apiSaldosIniciales, type SaldoInicial } from '../../servicios/saldos-iniciales.api';
 import { apiTrabajadoresParaSaldos, type TrabajadorParaSaldo } from '../../servicios/trabajadores-para-saldos.api';
-import {
-  datosParaCargar,
-  edicionDe,
-  edicionNueva,
-  erroresDeSaldo,
-  montosEscritos,
-  type EdicionDeSaldo,
-} from './edicion-de-saldo';
+import { datosParaGuardar, edicionDe, edicionNueva, erroresDeSaldo, type EdicionDeSaldo } from './edicion-de-saldo';
 import { opcionesDePersonas } from './opciones-de-personas';
 import { MENSAJE_DE_CORREGIR } from './textos-de-saldos';
 
@@ -19,14 +12,16 @@ interface Contexto {
   recargar: () => Promise<void>;
   /** Las personas que ya tienen saldo cargado. */
   conSaldo: () => ReadonlySet<string>;
+  /** El día de corte de la carga (`aaaa-mm-dd`); `null` si no se sabe. */
+  corte: () => string | null;
 }
 
 const SIN_PERSONAS: TrabajadorParaSaldo[] = [];
 
 const enviarSaldo = (edicion: EdicionDeSaldo) =>
   edicion.id
-    ? apiSaldosIniciales.corregir(edicion.id, montosEscritos(edicion))
-    : apiSaldosIniciales.cargar(datosParaCargar(edicion));
+    ? apiSaldosIniciales.corregir(edicion.id, datosParaGuardar(edicion))
+    : apiSaldosIniciales.cargar({ trabajadorId: edicion.trabajadorId ?? '', ...datosParaGuardar(edicion) });
 
 /** Las personas con relación vigente al corte que se pueden elegir; se piden al abrir la ventana para cargar uno nuevo. */
 function usarPersonas() {
@@ -66,14 +61,14 @@ function usarGuardado(edicion: Ref<EdicionDeSaldo>, recargar: () => Promise<void
  * La ventana para cargar o corregir el saldo de una persona. «Guardar y cargar otra» deja la ventana vacía para seguir
  * con la siguiente persona; al corregir se confirma con lo que va a pasar.
  */
-export function usarVentanaDeSaldo({ recargar, conSaldo }: Contexto) {
+export function usarVentanaDeSaldo({ recargar, conSaldo, corte }: Contexto) {
   const edicion = ref<EdicionDeSaldo>({ ...edicionNueva(), abierta: false });
   const { personas, cargarPersonas } = usarPersonas();
   const { enviando, errores, guardar } = usarGuardado(edicion, recargar);
 
   function abrir(saldo?: SaldoInicial): void {
     errores.value = {};
-    edicion.value = saldo ? edicionDe(saldo) : edicionNueva();
+    edicion.value = saldo ? edicionDe(saldo) : edicionNueva(null, corte());
     if (!saldo) void cargarPersonas();
   }
 

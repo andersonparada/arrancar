@@ -40,6 +40,10 @@ export const NOMBRES_DE_TIPO_DE_PARTO: Record<TipoDeParto, string> = {
   nacido_muerto: 'Nació muerta la cría',
 };
 
+/** Lo que se dice al elegir «aborto»: ayuda a no confundirlo con una cría nacida muerta. No bloquea nada. */
+export const AVISO_DE_ABORTO =
+  'Aborto: la cría muere antes de ~260 días de preñez (unos 8.5 meses en bovinos). Si la preñez llegó a término, anote nacido muerto.';
+
 /** Las opciones de un grupo de botones: el valor y su texto. */
 export interface OpcionDeBoton<T extends string> {
   valor: T;

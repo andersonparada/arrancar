@@ -57,6 +57,8 @@ export const RESTRICCIONES_DE_PLANILLA: Readonly<Record<string, RestriccionDePri
   'planilla.conceptos_de_condicion': null,
   'planilla.planillas': null,
   'planilla.novedades': null,
+  /** Un descuento no se borra: se termina o se anula (con su motivo); el disparador protege los ya aplicados. */
+  'planilla.descuentos_programados': { sin: ['delete'] },
   'planilla.recibos': null,
   'planilla.saldos_iniciales': null,
   /** Quien intervino queda anotado: solo se agrega y se quita en borrador o calculada (el disparador lo exige). */
@@ -64,6 +66,8 @@ export const RESTRICCIONES_DE_PLANILLA: Readonly<Record<string, RestriccionDePri
   /** Se reescriben al recalcular (`delete` + `insert` en borrador); el disparador protege las de una planilla aprobada. */
   'planilla.lineas_de_recibo': { sin: ['update'] },
   'planilla.costos_de_recibo': { sin: ['update'] },
+  /** Se reescribe al recalcular (`delete` + `insert` en borrador); el disparador protege los de una planilla aprobada. */
+  'planilla.computos_de_finiquito': { sin: ['update'] },
   /** Un pago no se borra: se anula (solo cambian su estado y la fecha y el motivo de la anulación; §5.24, S10). */
   'planilla.pagos': {
     sin: ['delete'],

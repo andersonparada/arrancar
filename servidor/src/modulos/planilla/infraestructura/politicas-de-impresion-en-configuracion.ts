@@ -13,6 +13,10 @@ export class PoliticasDeImpresionEnConfiguracion implements PoliticasDeImpresion
       permitirSinAprobar: await leer<boolean>('permitir_sin_aprobar'),
       copias: await leer<1 | 2>('copias'),
       mostrarAportesPatronales: await leer<boolean>('mostrar_aportes_patronales'),
+      rotuloDeEmbargos: await configuracion.lector.obtener<'generico' | 'concepto'>(
+        'planilla.embargos.rotulo_en_boleta',
+        destino,
+      ),
       leyendaDeConformidad: await leer<string>('leyenda_de_conformidad'),
     };
   }

@@ -10,6 +10,7 @@ import type {
   ReciboImprimible,
 } from '../../dto/impresion.dto.js';
 import type { VistaDeMontos } from '../../dto/planilla.dto.js';
+import { puedeVerEmbargos, recibosParaQuienMira } from '../../dto/rotulo-de-embargos.js';
 import {
   exigirMontosParaImprimir,
   planillaParaImprimir,
@@ -24,14 +25,14 @@ export interface SolicitudDeRecibosEnPdf {
 }
 
 /** Una planilla anulada no se imprime; sin aprobar, solo si la empresa lo permite. */
-function exigirImprimible(planilla: PlanillaParaImprimir, politica: PoliticaDeImpresion): void {
+export function exigirImprimible(planilla: PlanillaParaImprimir, politica: PoliticaDeImpresion): void {
   const { estado } = planilla;
   const sinAprobar = estado === 'borrador' || estado === 'calculada';
   if (estado === 'anulada' || (sinAprobar && !politica.permitirSinAprobar)) throw new PlanillaNoImprimible(estado);
 }
 
 /** Los recibos pedidos, sin pasarse del tope; uno solo cuando se pide por persona. */
-function recibosPedidos(
+export function recibosPedidos(
   recibos: ReciboImprimible[],
   datos: { trabajadorId?: string; maximo: number },
 ): ReciboImprimible[] {
@@ -76,6 +77,12 @@ export class GenerarRecibosEnPdf {
       trabajadorId: solicitud.trabajadorId,
       maximo: politica.maximoPorSolicitud,
     });
-    return { empresa: await empresa.datos(operador), planilla, recibos, politica };
+    const conDetalle = politica.rotuloDeEmbargos === 'concepto' && puedeVerEmbargos(solicitud.vista);
+    return {
+      empresa: await empresa.datos(operador),
+      planilla,
+      recibos: recibosParaQuienMira(recibos, conDetalle),
+      politica,
+    };
   }
 }

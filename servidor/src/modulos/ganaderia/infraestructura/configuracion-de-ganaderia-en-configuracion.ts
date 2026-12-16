@@ -1,3 +1,4 @@
+import type { TopesDeIndicadores } from '../dominio/indicadores-por-finca.js';
 import type { Operador } from '../../core/compartido/aplicacion/operador.js';
 import { configuracion } from '../../core/configuracion/contexto.js';
 import type { ConfiguracionDeGanaderia } from '../aplicacion/puertos/configuracion-de-ganaderia.js';
@@ -29,5 +30,30 @@ export class ConfiguracionDeGanaderiaEnConfiguracion implements ConfiguracionDeG
 
   kgPorUnidadAnimal({ cuentaId, empresaId }: Operador): Promise<number> {
     return configuracion.lector.obtener<number>('ganaderia.carga.kg_por_unidad_animal', { cuentaId, empresaId });
+  }
+
+  mesesExtraParaVientre({ cuentaId, empresaId }: Operador): Promise<number> {
+    return configuracion.lector.obtener<number>('ganaderia.indicadores.meses_extra_para_vientre', {
+      cuentaId,
+      empresaId,
+    });
+  }
+
+  incluirEnSociedadEnIndicadores({ cuentaId, empresaId }: Operador): Promise<boolean> {
+    return configuracion.lector.obtener<boolean>('ganaderia.indicadores.incluir_en_sociedad', { cuentaId, empresaId });
+  }
+
+  async topesDeIndicadores({ cuentaId, empresaId }: Operador): Promise<TopesDeIndicadores> {
+    const leer = (clave: string) => configuracion.lector.obtener<number>(clave, { cuentaId, empresaId });
+    const [diasMaximosDeIntervalo, diasMaximosAbiertos, diasDeAlerta] = await Promise.all([
+      leer('ganaderia.indicadores.dias_maximos_de_intervalo'),
+      leer('ganaderia.indicadores.dias_maximos_abiertos'),
+      leer('ganaderia.indicadores.dias_abiertos_alerta'),
+    ]);
+    return { diasMaximosDeIntervalo, diasMaximosAbiertos, diasDeAlerta };
+  }
+
+  toleranciaDeEdadEnMeses({ cuentaId, empresaId }: Operador): Promise<number> {
+    return configuracion.lector.obtener<number>('ganaderia.cierre.tolerancia_de_edad_meses', { cuentaId, empresaId });
   }
 }

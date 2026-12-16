@@ -1,17 +1,18 @@
 <script setup lang="ts">
-import { Pencil } from 'lucide-vue-next';
+import { CloudOff, Pencil } from 'lucide-vue-next';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import DatosDelRegistro from '@/modulos/core/componentes/DatosDelRegistro.vue';
 import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
+import EstadoVacio from '@/modulos/core/componentes/EstadoVacio.vue';
+import FichaNoEncontrada from '@/modulos/core/componentes/FichaNoEncontrada.vue';
 import InsigniaBase from '@/modulos/core/componentes/InsigniaBase.vue';
 import SeccionesEnLaFicha from '@/modulos/core/componentes/SeccionesEnLaFicha.vue';
 import VentanaDeEmpresa from '../componentes/VentanaDeEmpresa.vue';
 import { usarFichaDeEmpresa } from '../composables/usar-ficha-de-empresa';
 
 const props = defineProps<{ empresaId: string }>();
-const { empresa, detalles, edicion, enviando, errores, abrir, guardar, cargaInicial } = usarFichaDeEmpresa(
-  props.empresaId,
-);
+const { empresa, estado, detalles, edicion, enviando, errores, abrir, guardar, cargaInicial, recargarLista } =
+  usarFichaDeEmpresa(props.empresaId);
 const volver = { texto: 'Empresas', ruta: '/empresas' };
 </script>
 
@@ -36,5 +37,16 @@ const volver = { texto: 'Empresas', ruta: '/empresas' };
       @guardar="guardar"
     />
   </div>
-  <p v-else class="text-sm text-tierra-500" role="status">Cargando la empresa…</p>
+  <p v-else-if="estado === 'cargando'" class="text-sm text-tierra-500" role="status">Cargando la empresa…</p>
+  <div v-else-if="estado === 'fallo'" class="space-y-4">
+    <EncabezadoPagina titulo="Empresa" :volver="volver" />
+    <EstadoVacio
+      :icono="CloudOff"
+      titulo="No se pudo cargar la empresa"
+      descripcion="Revise su conexión e intente de nuevo."
+    >
+      <BotonBase variante="secundario" @click="recargarLista()">Reintentar</BotonBase>
+    </EstadoVacio>
+  </div>
+  <FichaNoEncontrada v-else titulo="Empresa" :volver="volver" />
 </template>

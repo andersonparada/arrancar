@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { ErrorApi } from '@/modulos/core/servicios/cliente-http';
 import type { Empresa } from '../servicios/empresas.api';
 import {
+  avisoDeEmpresaCreada,
   cambiaElNitExistente,
   datosDeLaEmpresa,
   edicionDe,
@@ -71,5 +72,19 @@ describe('cambio de NIT de la empresa', () => {
     expect(resultado.message).toBe('Falta el motivo');
     const prohibido = new ErrorApi(403, { codigo: 'prohibido', mensaje: 'No' });
     expect(senalarElMotivo(prohibido)).toBe(prohibido);
+  });
+});
+
+describe('avisoDeEmpresaCreada', () => {
+  it('quien la crea como miembro entra a ella', () => {
+    const aviso = avisoDeEmpresaCreada(false);
+    expect(aviso).toContain('una empresa por NIT');
+    expect(aviso).toContain('Usted ya entra a ella; las demás personas no entran hasta que les dé acceso en Usuarios.');
+  });
+
+  it('soporte con superacceso no queda como miembro: se omite «Usted ya entra»', () => {
+    const aviso = avisoDeEmpresaCreada(true);
+    expect(aviso).not.toContain('Usted ya entra');
+    expect(aviso).toContain('Las demás personas no entran hasta que les dé acceso en Usuarios.');
   });
 });

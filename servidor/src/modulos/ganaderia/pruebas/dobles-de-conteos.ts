@@ -7,6 +7,8 @@ import type {
   FiltroDeConteos,
 } from '../aplicacion/dto/conteo.dto.js';
 import type { CabezasDelHato } from '../aplicacion/puertos/cabezas-del-hato.js';
+import type { CabezasDePotrero, CorteDeCabezas, MovimientoDeCabezas } from '../dominio/cabezas-del-hato.js';
+import type { CorteDeExistencias } from '../dominio/existencias-del-hato.js';
 import type { ConsultasConteos } from '../aplicacion/puertos/consultas-conteos.js';
 import type { ParcelasDeGanaderia, PotreroEnFecha } from '../aplicacion/puertos/parcelas-de-ganaderia.js';
 import type { RepositorioConteos } from '../aplicacion/puertos/repositorio-conteos.js';
@@ -125,6 +127,30 @@ export class CabezasDelHatoFijas implements CabezasDelHato {
 
   async animalesDeLaFinca(): Promise<FaltanteDelConteoDto[]> {
     return this.animales;
+  }
+
+  async existenciasEn(): Promise<CorteDeExistencias[]> {
+    return [];
+  }
+
+  /** Lo que devuelve `cortesEn` y las fechas que se le pidieron. */
+  cortes: CorteDeCabezas[] = [];
+  fechasPedidas: string[] = [];
+
+  async cortesEn(fecha: string): Promise<CorteDeCabezas[]> {
+    this.fechasPedidas.push(fecha);
+    return this.cortes;
+  }
+
+  async movimientosEntre(): Promise<MovimientoDeCabezas[]> {
+    return [];
+  }
+
+  /** Lo que devuelve `cabezasPorPotreroEn`. */
+  porPotrero: CabezasDePotrero[] = [];
+
+  async cabezasPorPotreroEn(): Promise<CabezasDePotrero[]> {
+    return this.porPotrero;
   }
 }
 

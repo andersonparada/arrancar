@@ -7,6 +7,7 @@ import { rutasDeDeclaracionesComponidas } from './composicion/declaraciones.js';
 import { rutasDeConceptos } from './composicion/conceptos.js';
 import { rutasDeDatosPatronalesDeLaEmpresa } from './composicion/datos-patronales.js';
 import { rutasDeAsuetosDeEmpresa } from './composicion/asuetos-de-empresa.js';
+import { permisosDeDescuentos, rutasDeDescuentosComponidas } from './composicion/descuentos.js';
 import { rutasDeFiestasLocales } from './composicion/fiestas-locales.js';
 import { rutasDeLaImpresionDePlanillas } from './composicion/impresion.js';
 import { rutasDeLasPlanillas } from './composicion/planillas.js';
@@ -137,6 +138,7 @@ export const moduloPlanilla: DefinicionModulo = {
       clave: 'planilla.reportes.exportar',
       descripcion: 'Exportar los reportes de la planilla a Excel (también pide ver montos)',
     },
+    ...permisosDeDescuentos,
     {
       clave: 'planilla.saldos-iniciales.ver',
       descripcion: 'Ver los saldos iniciales de planilla (también pide ver montos)',
@@ -182,9 +184,10 @@ export const moduloPlanilla: DefinicionModulo = {
     { recurso: 'planilla.novedades', permisoParaVer: 'planilla.montos.ver' },
     { recurso: 'planilla.pagos', permisoParaVer: 'planilla.montos.ver' },
     { recurso: 'planilla.retiros', permisoParaVer: 'planilla.montos.ver' },
+    // Un embargo revela litigios de la persona: su rastro solo lo ve quien ve embargos (P-14).
+    { recurso: 'planilla.descuentos', permisoParaVer: 'planilla.embargos.ver' },
     { recurso: 'planilla.declaraciones', permisoParaVer: 'planilla.montos.ver' },
     { recurso: 'planilla.isr-retenido', permisoParaVer: 'planilla.montos.ver' },
-    // Todo el saldo inicial es dinero acumulado.
     { recurso: 'planilla.saldos-iniciales', permisoParaVer: 'planilla.montos.ver' },
   ],
   configuracion: configuracionDePlanilla,
@@ -204,6 +207,7 @@ export const moduloPlanilla: DefinicionModulo = {
     rutasDePagosComponidas(),
     rutasDeDeclaracionesComponidas(),
     rutasDeLaImpresionDePlanillas(),
+    rutasDeDescuentosComponidas(),
     // generador: rutas
   ]),
 };

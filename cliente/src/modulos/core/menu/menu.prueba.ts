@@ -72,6 +72,25 @@ describe('menú por módulo', () => {
     expect(clientes?.secciones.flatMap((s) => s.entradas.map((e) => e.titulo))).not.toContain('Categorías');
   });
 
+  it('una entrada con varios permisos posibles se ve con cualquiera de ellos', () => {
+    const entrada = { titulo: 'Campo', ruta: '/campo', icono, seccion: 'operacion' as const };
+    const campo: DefinicionModuloCliente[] = [
+      {
+        clave: 'terceros',
+        rutas: [],
+        menu: [{ clave: 'g', titulo: 'G', icono, entradas: [{ ...entrada, algunPermiso: ['a.crear', 'b.crear'] }] }],
+      },
+    ];
+    const con = (...dados: string[]): FiltroMenu => ({
+      moduloActivo: () => true,
+      puede: (permiso) => dados.includes(permiso),
+      esSuperacceso: false,
+    });
+
+    expect(construirMenu(campo, con('b.crear'))).toHaveLength(1);
+    expect(construirMenu(campo, con('c.crear'))).toHaveLength(0);
+  });
+
   it('oculta la entrada de un módulo apagado y la muestra si está activo', () => {
     const titulos = (filtro: FiltroMenu) =>
       construirMenu(modulos, filtro).flatMap((g) => g.secciones.flatMap((s) => s.entradas.map((e) => e.titulo)));

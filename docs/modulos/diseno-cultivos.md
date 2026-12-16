@@ -1290,10 +1290,10 @@ igual cada uno tiene su prueba con un usuario de una sola localidad.
 | CU-6c | **Hecho (2026-12-10; decisiones al final).** Repartos | frontend | CU-6 | — |
 | **CU-7** | **Hecho (servidor, 2026-12-14; decisiones al final).** Cosechas con costo provisional (presupuesto pendiente definido) y productos conjuntos con precio copiado, calidades por valor relativo, destino del ciclo, método de medición, volumen, merma normal y humedad (§22.3, §22.4), cosechas de formación si CU-P13 = a, pérdidas sin archivo con los avisos (`0030` a `0034`, y `0037` de las calidades); la renta en porcentaje pasa a tope duro (% del contrato × cosecha del ciclo en las parcelas del contrato; el ajuste de la renta estimada por mes va en el cierre, CU-8) y el aviso R-11 en porcentaje se afina con la cosecha registrada (CU-5dc) **No se une a main sin CU-7e** (respuesta del 2026-12-15): los dos entran juntos. La confirmación del `contador-guatemala` del punto 12 ya está (respuesta del 2026-12-15, «confirmación del contador»): se pueden unir, con los ajustes en CU-7f, CU-7c y CU-8. CU-6e ya está en la rama (se trajo la rama aprobada) | backend | CU-4, CU-0a, CU-5d, CU-6e | CU-P6, CU-P7, CU-P8, CU-P13, CU-P19, CU-P22, CU-P29 |
 | **CU-7e** | **Hecho (servidor, 2026-12-15; «CU-7e hecho» al final).** Producción esperada por coproducto en el ciclo (tabla `cultivos.producciones_esperadas`, formulario `GET/PUT /cultivos/ciclos/:id/producciones-esperadas` y Excel por ciclo; `0035` y `0036`) contada en equivalentes del principal en el costo provisional de la cosecha; avisos `sin_produccion_esperada` y `coproducto_sin_produccion_esperada`; configuración `cultivos.cosechas.sin_produccion_esperada` (`avisar` o `bloquear`). **Pendientes:** la anulación de una división no devuelve al origen la producción esperada de coproductos que cedió (CU-8); la confirmación del `contador-guatemala` del punto 12 **ya está** (CU-7 y CU-7e se pueden unir; sus ajustes van en CU-7f, CU-7c y CU-8); `costo_cero` y `otros_ingresos` en `subproducto_tras_cierre` (CU-7f o CU-7c); la pantalla de la producción esperada (CU-7c) | backend | CU-7 | — |
-| CU-7c | Registrar cosecha (método de medición, calculadora de volumen, un renglón por calidad) y pérdida, listas, pestañas; la producción esperada por coproducto del ciclo (formulario y Excel); muestra los avisos `subproducto_sin_saldo`, `subproducto_importante` (calculado sobre el valor neto: precio de referencia menos costos de venta; umbral configurable, 10 % predeterminado), `coproducto_sin_produccion_esperada` y el de falta de producción esperada (`sin_produccion_esperada`), y el mensaje del subproducto con el ciclo cerrado con un enlace para registrarlo como entrada en Inventarios; la ayuda del precio de referencia del catálogo de productos del cultivo dice «precio en finca (lo que paga el comprador en la finca), no de mayorista»; la ayuda de `otros_ingresos` advierte que en el régimen sobre las utilidades puede adelantar renta si hay un 31 de diciembre entre la cosecha y la venta y que lo confirme el contador de la empresa; no se muestra el artículo de la Ley de Actualización Tributaria sobre la consistencia del método hasta que el contador verifique su número | frontend | CU-7, CU-4c | — |
-| **CU-7f** | Configuración fija por ciclo (ajuste C, respuesta del 2026-12-15): en la primera cosecha el ciclo copia `coproducto_aparte`, `subproducto_aparte` y `sin_produccion_esperada` (columnas en el ciclo y su migración) y los usa en todos sus cortes; un cambio de configuración rige para los ciclos sin cosechas. Se suman `costo_cero` (solo subproducto de poca importancia; si pasa del umbral se rechaza con el mensaje de la decisión 6 del 2026-12-14) y `otros_ingresos` (valor neto sin tope de saldo, contra la cuenta «Otros ingresos: subproductos de ciclos cerrados» configurada por empresa; sin ella no se puede elegir) en `cultivos.cosechas.subproducto_tras_cierre` (`rechazar` sigue predeterminado), en este paso o en CU-7c. Si toca `reparto-conjunto.ts`, adelanta ahí el tope del principal en su valor neto realizable (ajuste A). **Va antes de CU-7c o junto con él, y siempre antes de CU-8** | backend | CU-7, CU-7e | — |
-| **CU-8** | Cierre y reapertura (`0007`), con el ajuste de la renta en porcentaje estimada por mes contra la cosecha real (`estimado_mensual_con_ajuste`) y la revisión de anular una cosecha de la que ya se devengó renta; con `costo_real` sin restar pérdidas (y con `traslado_entre_ciclos`), ajuste de la diferencia entre las entradas de principal y coproductos por su valor de referencia copiado (no por su costo provisional; las de subproducto no se tocan, respuesta del 2026-12-14, CU-7 punto 8). **Criterio de aceptación (respuestas del 2026-12-15, CU-7 y confirmación del contador; corrige la decisión 8 del 2026-12-14):** costo conjunto final = costo real − pérdidas − valor neto de los subproductos; se reparte entre todas las entradas de principal y coproductos por su valor de referencia copiado (cantidad × precio); a Inventarios va, por entrada, la diferencia entre el costo final y el provisional; los subproductos no se tocan. **Requisito:** el tope del principal en su valor neto realizable (ajuste A): el saldo que no se pueda asignar sin pasar de los valores netos se informa como «Deterioro posible» y no se carga a las entradas. **Aviso al cerrar** si el cultivo tiene subproductos y el ciclo no tiene cosechas de ellos: «¿Ya salió el rastrojo? Si lo va a vender, regístrelo antes de cerrar» (no bloquea; se apaga por empresa con `cultivos.cierre.avisar_subproducto_pendiente`, encendido por omisión), cierre del ciclo `productivo` sin Activos fijos, fecha de la última cosecha, deterioro; plantación en producción con aviso de `meses_de_formacion`, anular el inicio y retiro | backend | CU-7, CU-7f, CU-0a, CU-0b | CU-P3, CU-P23 |
-| CU-8c | Cierre en la ficha del ciclo; iniciar producción y retirar en la plantación | frontend | CU-8, CU-7c | — |
+| **CU-7c** | **Hecho con pendientes (cliente, 2026-12-15; «CU-7c hecho» al final; pendientes allí y en la fila CU-7f).** Registrar cosecha (método de medición, calculadora de volumen, un renglón por calidad) y pérdida, listas, pestañas; la producción esperada por coproducto del ciclo (formulario y Excel); muestra los avisos `subproducto_sin_saldo`, `subproducto_importante` (el texto que mande el servidor; su cálculo sobre el valor neto es de CU-7f), `coproducto_sin_produccion_esperada` y el de falta de producción esperada (`sin_produccion_esperada`), y la guía del subproducto con el ciclo cerrado (con `rechazar`: venta directa en Ventas con IVA según el régimen e ISR, o reabrir el ciclo cuando exista CU-8; nunca la entrada manual de Inventarios ni «donación recibida»; en la pestaña Cosechas del ciclo cerrado y bajo el selector de ciclo de Registrar cosecha); quien solo cosecha o registra pérdidas recibe sus ciclos y productos de `GET /cultivos/catalogos` sin ver ciclos, cultivos ni costos; la ayuda del precio de referencia del catálogo de productos del cultivo dice «precio en finca (lo que paga el comprador en la finca), no de mayorista»; la ayuda de `otros_ingresos` con la advertencia del 31 de diciembre es de CU-7f (el valor aún no existe); Campo y su entrada del menú se abren con cualquiera de los permisos de registrar (segunda revisión, 2026-12-15); no se muestra el artículo de la Ley de Actualización Tributaria sobre la consistencia del método hasta que el contador verifique su número | frontend | CU-7, CU-4c | — |
+| **CU-7f** | Configuración fija por ciclo (ajuste C, respuesta del 2026-12-15): en la primera cosecha el ciclo copia `coproducto_aparte`, `subproducto_aparte` y `sin_produccion_esperada` (columnas en el ciclo y su migración) y los usa en todos sus cortes; un cambio de configuración rige para los ciclos sin cosechas. Se suman `costo_cero` (solo subproducto de poca importancia; si pasa del umbral se rechaza con el mensaje de la decisión 6 del 2026-12-14) y `otros_ingresos` (valor neto sin tope de saldo, contra la cuenta «Otros ingresos: subproductos de ciclos cerrados» configurada por empresa; sin ella no se puede elegir) en `cultivos.cosechas.subproducto_tras_cierre` (`rechazar` sigue predeterminado), en este paso o en CU-7c. Si toca `reparto-conjunto.ts`, adelanta ahí el tope del principal en su valor neto realizable (ajuste A). **Orden (respuesta del 2026-12-15, hallazgos de CU-7c, decisión 3): se une CU-7c antes que CU-7f, con tres condiciones: (a) CU-7f se une antes de CU-8; (b) CU-7f se une antes de que una empresa real registre cosechas; (c) la migración de CU-7f llena las columnas de configuración copiada en los ciclos que ya tienen cosechas, con la configuración vigente al migrar.** **Pendientes que trae de CU-7c (decisiones 2 y 4 de esa respuesta):** (1) el aviso `subproducto_importante` se calcula con el valor neto del subproducto (precio de referencia menos `costos_de_venta_estimados`, nulo = 0) dividido entre el valor cosechado del ciclo también neto de los costos de venta de cada renglón (NIIF para las Pymes 13.10); umbral `cultivos.cosechas.umbral_subproducto_importante` sin cambio (10 %, cuenta y empresa); sin campo nuevo; (2) la ayuda de `otros_ingresos` lleva la advertencia del 31 de diciembre (adelanto de renta), sin citar el artículo (decisión 10); (3) el mensaje del servidor de `subproducto_de_ciclo_cerrado` ya se corrigió en CU-7c (segunda revisión, 2026-12-15: «…no recibe subproductos después del cierre. Véndalo directo en Ventas como otro ingreso.», sin «a costo cero»); con CU-8 se le suma «o reabra el ciclo»; (4) con `costo_cero` u `otros_ingresos`, Registrar cosecha ofrece también ciclos cerrados en un grupo «Cerrados (solo subproductos)», solo los cerrados hace hasta N días (clave nueva `cultivos.cosechas.dias_subproducto_tras_cierre`, cuenta y empresa, 90 por omisión), y al elegir uno solo ofrece los productos con papel de subproducto; con `rechazar` no se ofrecen y queda la guía; en Pérdidas nunca se ofrecen ciclos cerrados (fijo); (5) la guía de la pestaña del ciclo cerrado deja de mostrarse con esos valores (ya lo hace `guiaTrasCierreActiva`) | backend | CU-7, CU-7e | — |
+| **CU-8** | Cierre y reapertura (`0007`), con el ajuste de la renta en porcentaje estimada por mes contra la cosecha real (`estimado_mensual_con_ajuste`) y la revisión de anular una cosecha de la que ya se devengó renta; con `costo_real` sin restar pérdidas (y con `traslado_entre_ciclos`), ajuste de la diferencia entre las entradas de principal y coproductos por su valor de referencia copiado (no por su costo provisional; las de subproducto no se tocan, respuesta del 2026-12-14, CU-7 punto 8). **Criterio de aceptación (respuestas del 2026-12-15, CU-7 y confirmación del contador; corrige la decisión 8 del 2026-12-14):** costo conjunto final = costo real − pérdidas − valor neto de los subproductos; se reparte entre todas las entradas de principal y coproductos por su valor de referencia copiado (cantidad × precio); a Inventarios va, por entrada, la diferencia entre el costo final y el provisional; los subproductos no se tocan. **Requisito:** el tope del principal en su valor neto realizable (ajuste A): el saldo que no se pueda asignar sin pasar de los valores netos se informa como «Deterioro posible» y no se carga a las entradas. **Aviso al cerrar** si el cultivo tiene subproductos y el ciclo no tiene cosechas de ellos: «¿Ya salió el rastrojo? Si lo va a vender, regístrelo antes de cerrar» (no bloquea; se apaga por empresa con `cultivos.cierre.avisar_subproducto_pendiente`, encendido por omisión), cierre del ciclo `productivo` sin Activos fijos, fecha de la última cosecha, deterioro; plantación en producción con aviso de `meses_de_formacion`, anular el inicio y retiro. **Tabaco (respuesta del 2026-12-15, hallazgos de CU-7c):** el ciclo no debe cerrarse antes de registrar las calidades del principal (se clasifica en la galera al terminar el curado): aviso al cerrar, parecido al del subproducto pendiente, apagable por empresa. **Reabrir** se suma como tercer camino de la guía del subproducto tras el cierre (si el período está abierto y la persona tiene el permiso) | backend | CU-7, CU-7f, CU-0a, CU-0b | CU-P3, CU-P23 |
+| CU-8c | Cierre en la ficha del ciclo; iniciar producción y retirar en la plantación; **pendiente de CU-7c (segunda revisión, 2026-12-15):** el camino «reabrir el ciclo» de la guía del subproducto (`GuiaDeSubproductoTrasCierre`) pasa a llevar a la acción de reabrir, con su permiso | frontend | CU-8, CU-7c | — |
 | **CU-9** | Carga inicial: saldo inicial en el Excel de ciclos, plantaciones con activo existente, `revisar_cierre_de_carga`, `saldos_de_auxiliares`, `llaves_de_enlace`, `fecha_de_inicio_por_cambiar` | backend | CU-8 | — |
 | **CU-AR** | Acta de la pérdida con `AdjuntadorDeDocumento`, llave compuesta a `core.archivos`, `sha256`, sin borrar el anterior si CU-P25 = a | backend + frontend | CU-7 | CU-P25 |
 | **CU-10** | Reportes de §13 (rentabilidad lee `cuentas_por_cobrar.lineas_de_venta` por el lote), con las líneas sin asignar y el deterioro, más «Jornales sin IGSS», «Balance de producción» y «Salidas de cosecha sin documento» (§22.1, §22.7); prueba de cada reporte con un usuario de una sola localidad | backend | CU-9 | CU-P26, CU-P30 |
@@ -3053,3 +3053,322 @@ Por qué:
 - Avisa en vez de bloquear donde el riesgo es bajo (rastrojo pendiente, falta de producción esperada).
 - Donde hay dos prácticas, deja una opción por empresa (`costo_cero` y `otros_ingresos`); lo que la norma no deja elegir queda fijo.
 - No se escala al dueño: no hay gasto ni nada irreversible, no se cambia una decisión suya (las decisiones 7 y 8 que se corrigen eran del representante) y los especialistas coinciden.
+
+### CU-7c hecho (2026-12-15, cliente)
+
+Pantallas nuevas; el único cambio del servidor es la lista de `GET /cultivos/catalogos` para quien cosecha (ver la respuesta al final), sin migraciones:
+
+- **Registrar cosecha** (`/cultivos/campo/cosecha`, permiso `cultivos.cosechas.crear`; botón «Cosecha» en Campo): ciclo (solo los en curso, por nombre), fecha, bodega (si hay una sola, se propone), y un renglón por producto con calidad, método de medición (báscula, volumen, conteo, estimado), cantidad o, por volumen, volumen en m³ y densidad en t/m³ (se ve el peso en toneladas mientras se escribe), merma normal propuesta desde el producto, humedad y boleta («Más datos»). «Otra calidad de este producto» agrega un renglón con el mismo producto y método. Al guardar se ven los avisos del servidor (`carencia`, `subproducto_sin_saldo`, `subproducto_importante`, `coproducto_sin_produccion_esperada`, `sin_produccion_esperada`) tal como los manda, y «Otra igual». El error `subproducto_de_ciclo_cerrado` abre la guía del subproducto con el ciclo cerrado (corregida el 2026-12-15, ver la respuesta al final).
+- **Registrar pérdida** (`/cultivos/campo/perdida`, `cultivos.perdidas.crear`): ciclo, fecha, causa (por nombre, «Otra» al final y pide el detalle), parcelas afectadas (toda la parcela sembrada por omisión, o solo una parte en la unidad de la empresa), porcentaje del costo del ciclo o, con `costos.ver`, un monto, y el soporte con su referencia. Muestra el aviso `perdida_sin_acta` al guardar.
+- **Listas** de Cosechas y Pérdidas (Operación; filtros de ciclo, localidad y fechas, tarjetas, anulación con resumen de lo que pasa y motivo) y, en la ficha del ciclo, las pestañas **Cosechas**, **Pérdidas** y **Producción esperada** (con botones para registrar con el ciclo ya elegido).
+- **Producción esperada** por coproducto del ciclo: una fila por coproducto (los que no cuentan en la producción, del destino del ciclo o sin destino), guardar la lista completa (vacío = quitar), «Deshacer cambios» y Excel (`cultivos.ciclos.exportar` e `.importar`). Solo se edita con el ciclo abierto.
+- La ayuda del precio de referencia del producto del cultivo dice «Precio en finca (lo que paga el comprador en la finca), no de mayorista».
+
+Decisiones del programador (revisar):
+
+1. Los avisos son los textos del servidor; el cliente no calcula ninguna regla. Por eso el aviso `subproducto_importante` sobre el valor neto (decisión 6 del 2026-12-15) llega con CU-7f/servidor: la pantalla ya lo muestra, sea cual sea su texto.
+2. Los productos para elegir salen de `GET /cultivos/catalogos` (`productosDeCiclos`: los del destino del ciclo o sin destino, sin precios ni costos). **Corregida el 2026-12-15** (decisión 1 de la respuesta del representante): ya no hacen falta `cultivos.ciclos.ver` ni `cultivos.cultivos.ver`; basta `cultivos.cosechas.crear` o `cultivos.perdidas.crear`.
+3. La cantidad se escribe en la unidad base del artículo (como manda el servidor); la ayuda lo dice. El peso por volumen solo se muestra en toneladas.
+4. Solo se ofrecen ciclos «en curso» para cosechar y pérdidas; la pestaña del ciclo muestra «Registrar cosecha» solo en curso.
+5. La pérdida en monto solo se ofrece con `cultivos.costos.ver` (el servidor también lo exige).
+6. Producción esperada y Excel están en la ficha del ciclo (administración); las cosechas y pérdidas son operación y no traen Excel.
+
+Pendiente:
+
+- **Ayuda de `otros_ingresos`** (advertencia del 31 de diciembre) y **aviso `subproducto_importante` en valor neto**: pendientes con dueño en la fila **CU-7f** de la tabla de pasos. No hay pantalla propia de esa configuración en este paso.
+- **Pérdidas con parcelas:** resuelta con la respuesta «Registrar pérdida sin `cultivos.ciclos.ver`» (abajo); el monto sigue pidiendo `cultivos.costos.ver`.
+- Cuando CU-7f cambie los avisos (`subproducto_importante` sobre el valor neto), revisar que sus textos sigan cabiendo en el cuadro de avisos.
+- El artículo de la Ley de Actualización Tributaria no se muestra (el contador debe verificar el número).
+- Pruebas de punta a punta en el navegador (`pruebas-qa`) de las pantallas nuevas.
+
+#### Respuesta del representante del usuario (2026-12-15): hallazgos de la revisión de CU-7c
+
+**Resumen de los dictámenes**
+
+*Agrónomo.* Los cuatro hallazgos tienen razón.
+- En la finca, la cosecha la anota el pesador, el bodeguero o el caporal de corte, que no debe ver labores ni costos.
+- El rastrojo y la papaya de rechazo pueden tener costos de venta del 20 al 50 % del precio (es su opinión). Por eso el aviso en valor bruto exagera.
+- Recomienda unir CU-7c junto con CU-7f.
+- Pide ofrecer los ciclos cerrados de los últimos 90 días (configurable), solo para subproductos, con la guía al elegir el ciclo. En Pérdidas, nunca ciclos cerrados.
+- Para CU-8: el tabaco se clasifica en la galera semanas después del corte.
+
+*Contador.*
+- Hallazgo 1: es un error de permisos (segregación de funciones). Se corrige entregando solo el id, el nombre y el estado del ciclo, sin saldos ni costos. El monto de la pérdida sigue pidiendo `cultivos.costos.ver`.
+- Hallazgo 2: la NIIF para las Pymes 13.10 mide el subproducto al valor neto realizable, así que el aviso debe ir en valor neto en el numerador **y** en el denominador (`valor_cosechado_del_ciclo` neto; `costos_de_venta_estimados` nulo cuenta como 0). El riesgo de dejarlo en bruto es bajo (el aviso sale de más) y no frena la unión, pero el pendiente debe tener dueño en CU-7f. Lo mismo con la ayuda de `otros_ingresos`.
+- Hallazgo 3: unir CU-7c antes de CU-7f no crea errores contables si CU-7f va antes de CU-8 y antes de que una empresa real registre cosechas.
+- Hallazgo 4: el enlace «Registrar como entrada en Inventarios» es incorrecto tal como está. A precio de mercado equivale a `otros_ingresos` sin su configuración ni su advertencia. Contra el costo del ciclo cambia un cierre ya hecho. Con `rechazar`, lo único coherente es entrar a costo cero o vender directo en Ventas. Propone la guía en la ficha del ciclo cerrado ahora (B) y los ciclos cerrados en Registrar cosecha con CU-7f (A).
+
+**Decisiones**
+
+1. **Quien solo cosecha o registra pérdidas.** `cultivos.cosechas.crear` o `cultivos.perdidas.crear` bastan para que `GET /cultivos/catalogos` entregue:
+   - los ciclos abiertos (id, nombre y estado), sin saldos ni costos;
+   - los productos del cultivo de cada ciclo (los del destino del ciclo o sin destino).
+
+   Ya no hacen falta `cultivos.ciclos.ver` ni `cultivos.cultivos.ver`; esto corrige la decisión 2 del programador. Se hace **en CU-7c**, antes de unir:
+   - en `servidor/src/modulos/cultivos/http/catalogos.rutas.ts`;
+   - con una prueba de API con un rol que solo tiene `cultivos.cosechas.crear` y otro que solo tiene `cultivos.perdidas.crear`.
+
+   El monto de la pérdida sigue pidiendo `cultivos.costos.ver`. No es configurable: es una regla de permisos y cada empresa arma sus roles.
+
+2. **Aviso `subproducto_importante` en valor neto y ayuda de `otros_ingresos`.** Los dos se anotan en la fila **CU-7f**:
+   - El aviso se calcula con el valor neto del subproducto dividido entre el valor cosechado del ciclo, también neto de los costos de venta de cada renglón. Un `costos_de_venta_estimados` nulo cuenta como 0.
+   - No se agrega un campo nuevo: `costos_de_venta_estimados` ya existe por producto del cultivo, y su ayuda dice «costo estimado de venta por unidad».
+   - El umbral `cultivos.cosechas.umbral_subproducto_importante` sigue en 10 % por omisión, de nivel cuenta y empresa. Es una convención de la práctica, no de la ley.
+   - La ayuda de `otros_ingresos` lleva la advertencia del 31 de diciembre, sin citar el artículo (decisión 10).
+
+   En la tabla de §16, CU-7c pasa a **«Hecho con pendientes»**.
+
+3. **Orden CU-7c / CU-7f.** Se aprueba unir CU-7c antes que CU-7f. Esto corrige la decisión 4 del 2026-12-15 («antes de CU-7c o junto con él»), que era del representante. Condiciones, que se anotan en la fila CU-7f:
+   - (a) CU-7f se une antes de CU-8;
+   - (b) CU-7f se une antes de que una empresa real registre cosechas;
+   - (c) la migración de CU-7f llena las columnas de configuración copiada en los ciclos que ya tienen cosechas, con la configuración vigente al migrar.
+
+4. **Subproducto con el ciclo cerrado.**
+   - **En CU-7c (ahora, solo cliente):**
+     - La pestaña **Cosechas** de un ciclo cerrado muestra la guía «¿Salió el rastrojo después del cierre?». Según `cultivos.cosechas.subproducto_tras_cierre`, la guía ofrece:
+       - con `rechazar`: (1) vender directo en Ventas como otro ingreso, sin pasar por la bodega, gravado con IVA e ISR; (2) entrada en Inventarios **a costo cero**, solo con `inventarios.entradas.crear`, y el texto lo dice de forma expresa;
+       - reabrir el ciclo: se agrega como tercer camino cuando exista (CU-8), si el período está abierto y la persona tiene el permiso.
+     - En Registrar cosecha, bajo el selector de ciclo, va el enlace «¿Busca un ciclo ya cerrado?», que abre la misma guía. Así el pesador la encuentra donde la busca.
+     - El mensaje fijo del error `subproducto_de_ciclo_cerrado` se corrige igual: «a costo cero» y la venta directa.
+   - **En CU-7f (servidor y cliente, anotado en su fila):**
+     - El mensaje del servidor de `subproducto_de_ciclo_cerrado` (decisión 6 del 2026-12-14) dice «entrada a costo cero» y ofrece la venta directa.
+     - Cuando la empresa tenga `costo_cero` u `otros_ingresos`, Registrar cosecha también ofrece ciclos cerrados:
+       - en un grupo «Cerrados (solo subproductos)»;
+       - solo los que cerraron hace hasta N días, con la clave nueva `cultivos.cosechas.dias_subproducto_tras_cierre`, de nivel cuenta y empresa, **90 por omisión**;
+       - al elegir uno, solo se ofrecen los productos con papel de subproducto.
+     - Con `rechazar` no se ofrecen; queda la guía.
+   - **Pérdidas:** nunca se ofrecen ciclos cerrados. Es fijo: el costo ya se repartió.
+   - **Nota para la fila CU-8:** en el tabaco, el ciclo no debe cerrarse antes de registrar las calidades del principal (se clasifica en la galera al terminar el curado). Se suma un aviso al cerrar, parecido al de subproducto pendiente (decisión 8 del 2026-12-15), apagable por empresa.
+
+**Por qué**
+- Se sigue a los especialistas cuando dan argumentos (criterio del dueño).
+- Permisos por acción y trabajo diario real: quien pesa no debe recibir la administración del ciclo ni ver costos.
+- Lo conservador con los impuestos: ninguna entrada a precio de mercado después del cierre por omisión, porque adelantaría renta.
+- No se cambian cierres ya hechos.
+- No se frena un paso por falta de clientes, siempre que CU-7f llegue antes de que existan.
+- Lo que es práctica de cada empresa (umbral, ventana de días, valor tras cierre) queda configurable; lo que la norma no deja elegir (Pérdidas sin ciclos cerrados) queda fijo.
+- No se escala al dueño: no hay gasto ni nada irreversible, no se cambia una decisión suya, y los especialistas coinciden en lo de fondo. En el orden solo difieren en preferencia, y los dos aceptan la salida elegida.
+
+**Hecho en CU-7c con esta respuesta:** decisión 1 (`catalogos.rutas.ts`, `productosDeCiclos` en las listas para elegir, prueba `cultivos-catalogos-de-cosecha.api.prueba.ts` con un rol que solo cosecha y otro que solo registra pérdidas); decisión 4, parte de CU-7c (guía `GuiaDeSubproductoTrasCierre` en la pestaña Cosechas del ciclo cerrado y enlace «¿Busca un ciclo ya cerrado?» en Registrar cosecha; para que la guía siga la configuración, `cultivos.cosechas.subproducto_tras_cierre` pasa a `publica`). Decisiones 2 y 3 y el resto de la 4: anotadas en las filas CU-7f y CU-8.
+
+#### Respuesta del representante del usuario (2026-12-15): Registrar pérdida sin `cultivos.ciclos.ver` (revisión de CU-7c)
+
+**Hallazgo (medio).** La decisión 1 de la respuesta anterior (2026-12-15) dice que basta `cultivos.perdidas.crear` para registrar una pérdida. Pero la pantalla saca las parcelas afectadas de `apiCiclos.obtener`, que pide `cultivos.ciclos.ver`. Quien solo registra pérdidas ve «Su usuario no puede ver los ciclos…» y no puede guardar, porque hay que marcar al menos una parcela (`parcelas.min(1)`). La prueba `cultivos-catalogos-de-cosecha.api.prueba.ts` solo revisa el catálogo, no el flujo completo.
+
+**Resumen del dictamen**
+
+*Agrónomo.* El hallazgo tiene razón. Es un defecto de producto que afecta el uso real.
+- En la finca, la pérdida la anota el encargado o el caporal desde el celular. Tiene permisos de operación, pero no administra los ciclos ni ve costos.
+- No hay pérdida sin parcelas afectadas ni superficie: el granizo pegó en el lote 3 de papaya y no en el 4.
+- El nombre y el área sembrada de una parcela no son datos sensibles (no llevan montos).
+- Recomienda que salgan de la misma lista de Campo (`GET /cultivos/catalogos`), con el área sembrada por parcela.
+- La superficie se propone con el área sembrada y se puede bajar, no subir. Se muestra en la unidad de la empresa.
+- Sin `costos.ver` se mantiene el porcentaje.
+- Pide una prueba del flujo completo con un rol que solo registra pérdidas.
+- No propone ningún interruptor. No tiene preguntas nuevas: esto cumple la decisión 1, no la cambia.
+
+**Decisión**
+
+1. **Parcelas para quien solo registra pérdidas.** Con `cultivos.perdidas.crear`, `GET /cultivos/catalogos` entrega para cada ciclo abierto:
+   - la lista que ya entrega (id, nombre y estado);
+   - sus parcelas, cada una con id, nombre y `areaSembradaM2`.
+   - No entrega montos, saldos, costos ni porcentaje del presupuesto.
+   - Solo salen los ciclos de las localidades del usuario (la RLS ya los limita).
+   - Nunca salen ciclos cerrados (decisión 4 anterior, fijo).
+2. **Pantalla Registrar pérdida.**
+   - Toma las parcelas de esa lista y ya no usa `apiCiclos.obtener` ni pide `cultivos.ciclos.ver`. Se quita el mensaje «Su usuario no puede ver los ciclos…».
+   - La superficie afectada se propone con toda el área sembrada y se puede bajar. El servidor no acepta más que el área sembrada de la parcela.
+   - Se muestra en la unidad de superficie de la empresa (la configuración de Parcelas que ya existe).
+   - El monto sigue pidiendo `cultivos.costos.ver`. Sin ese permiso se da el porcentaje del costo del ciclo.
+3. **Prueba.** Se amplía la prueba de API con un rol que solo tiene `cultivos.perdidas.crear`:
+   - el catálogo trae las parcelas con su área y sin montos;
+   - el rol registra una pérdida con una parcela marcada y se guarda;
+   - el rol que solo tiene `cultivos.cosechas.crear` sigue sin ver montos.
+4. **Bloque Pendiente de «CU-7c hecho».** Se quita la línea «Pérdidas con parcelas…» y se anota como resuelta con esta respuesta.
+
+Se hace **en CU-7c, antes de unir**:
+- servidor: `catalogos.rutas.ts` y su consulta;
+- cliente: `usar-registro-de-perdida.ts`;
+- la prueba del punto 3.
+
+**Configurable.** Nada nuevo. Quién registra pérdidas es una regla de permisos, y cada empresa arma sus roles. La unidad en que se muestra la superficie ya es configurable en Parcelas. No se agrega un interruptor para esconder las parcelas: sin ellas no se puede registrar una pérdida.
+
+**Por qué**
+- Cumple tal como se tomó la decisión 1 del representante (2026-12-15), que con la pantalla actual no se cumplía.
+- Permisos por acción y trabajo diario real: quien anota el siniestro no recibe la administración del ciclo ni ve costos.
+- Se sigue al especialista, que da argumentos.
+- No se cambian registros ni cierres ya hechos.
+- No se escala al dueño: no hay gasto ni nada irreversible, no se cambia una decisión suya y el especialista no tiene objeciones.
+
+#### Respuesta del representante del usuario (2026-12-15): segunda revisión de CU-7c
+
+**Resumen de los dictámenes**
+
+*Agrónomo.*
+- Confirma que el área sembrada de una parcela no es dato sensible.
+- Casi todo el rastrojo que sale después del cierre se vende en pie o se lo come el ganado de la propia finca. A la bodega va poco.
+- El riesgo real es que el pesador registre el rastrojo como «donación recibida» para que Inventarios lo acepte.
+- Pide quitar ya de la guía el camino del costo cero en Inventarios. Como solución de fondo propone que Inventarios acepte costo cero en `produccion_propia`, apagado por omisión.
+- Campo debe abrirse con cualquiera de los permisos de registrar.
+- El área debe mostrarse en la misma unidad en que se escribe, enviando los m² exactos cuando se deja toda la parcela.
+- Cuatro ajustes menores:
+  - ocultar «Registrar pérdida» en un ciclo planificado;
+  - proponer la merma del producto nuevo al cambiar de producto;
+  - preferir la fila del destino del ciclo;
+  - con `bloquear`, que la ayuda pida un estimado.
+
+*Contador.*
+- Corrige su propio dictamen anterior. Ofrecer a mano la entrada a costo cero cuando la empresa eligió `rechazar` tiene dos problemas: se salta la configuración auditada y se salta el umbral de poca importancia que exige la NIIF para las Pymes 13.10.
+- `donacion_recibida` es incorrecto: abona un ingreso por donación y deja mal clasificado el origen ante la SAT.
+- `produccion_propia` a precio de mercado, o con un costo sacado del ciclo, también es incorrecto.
+- Recomienda la opción C: la entrada a costo cero solo nace en Cultivos, cuando la empresa tiene `costo_cero` (CU-7f). Inventarios mantiene el costo 0 a mano solo para la donación.
+- La venta directa es hecho generador del IVA (Decreto 27-92, art. 3; 12 % en el régimen general o 5 % en el de pequeño contribuyente) y está gravada con ISR.
+- Propone un texto nuevo para el mensaje del servidor y la descripción actualizada de la configuración.
+- El artículo de la Ley de Actualización Tributaria sigue sin verificar.
+
+**Decisiones**
+
+1. **Prueba de `ciclosParaLabor`.** Exige id, código, nombre y `areaSembradaM2` de cada parcela, y sigue revisando que no salgan saldos, costos ni el porcentaje del presupuesto. En CU-7c.
+2. **Guía del subproducto con el ciclo cerrado (corrige el punto (2) de la decisión 4 de la primera respuesta de hoy).** Se elige la opción C del contador.
+   - Con `rechazar`, la guía ofrece solo dos caminos:
+     - (1) vender directo en Ventas como otro ingreso, gravado con IVA, según el régimen de la empresa, y con ISR;
+     - (2) reabrir el ciclo, cuando exista (CU-8).
+   - Se quita el enlace a la entrada manual de Inventarios.
+   - La guía dice de forma expresa: «No la registre como donación recibida en Inventarios».
+   - Se agrega una línea informativa para todos: «Si este rastrojo sale seguido, su contador o administrador puede activar en la configuración de Cultivos que entre a la bodega a costo cero». Lleva enlace a la configuración solo para quien tiene el permiso de configuración.
+   - Con `costo_cero` u `otros_ingresos`, el camino sigue siendo Registrar cosecha con el ciclo cerrado (CU-7f), donde Cultivos valida el umbral, el papel de subproducto y los días.
+   - Inventarios no cambia: el costo 0 a mano sigue solo para `donacion_recibida`.
+   - La propuesta del agrónomo (`produccion_propia` a costo cero para cualquier rubro: aserrín, suero, cáscara) queda anotada como idea futura en diseno-inventarios.md. Si algún día se programa, pasa antes por el contador y va apagada por omisión.
+3. **Mensaje del servidor `subproducto_de_ciclo_cerrado`.** Se corrige ya en CU-7c: «El ciclo ya está cerrado y la empresa no recibe subproductos después del cierre. Véndalo directo en Ventas como otro ingreso.». Con CU-8 se suma «o reabra el ciclo». No dice «a costo cero», porque ese error solo sale con `rechazar`. La línea correspondiente de la fila CU-7f se ajusta igual.
+4. **Descripción de `cultivos.cosechas.subproducto_tras_cierre`.** Describe los tres valores: `rechazar`; `costo_cero`, solo para un subproducto de poca importancia; y `otros_ingresos`, que entra al valor neto realizable contra la cuenta configurada y sin esa cuenta no se puede elegir. La advertencia del 31 de diciembre llega con CU-7f.
+5. **Entrada a Campo.** La página y su entrada del menú se abren con cualquiera de estos permisos: `cultivos.labores.crear`, `cultivos.aplicaciones.crear`, `cultivos.cosechas.crear` o `cultivos.perdidas.crear`.
+   - Cada botón se ve según su permiso.
+   - Después de guardar: «Otra igual» y «Volver a Campo».
+   - «Ver las cosechas» y «Ver las pérdidas» solo salen con su `.ver`.
+   - No es configurable: es una regla de permisos.
+6. **Unidad de superficie en Registrar pérdida.** Cumple la decisión 2 de la respuesta «Registrar pérdida sin `cultivos.ciclos.ver`».
+   - El área sembrada se muestra en la unidad de la empresa (`usarAjustesDeSuperficie().mostrar`), por ejemplo «2.50 mz sembradas», junto al campo «Parte perdida (mz)».
+   - Si se deja toda la parcela, se envía el valor exacto en m², no el reconvertido a dos decimales.
+   - La unidad ya es configurable en Parcelas.
+7. **Ajustes menores, en CU-7c:**
+   - se oculta «Registrar pérdida» en un ciclo `planificado`, igual que «Registrar cosecha»;
+   - se oculta «Importar» de la producción esperada en un ciclo cerrado;
+   - al cambiar de producto se propone siempre la merma del producto nuevo, y quien anota puede corregirla;
+   - `productosParaCosechar` toma primero la fila del destino del ciclo y, si no hay, la que no tiene destino;
+   - con `sin_produccion_esperada = bloquear`, la ayuda dice «Escriba un estimado (quintales o cajas por manzana); su empresa lo exige para cosechar». Con los otros valores queda el texto actual;
+   - se agregan pruebas de `opciones-de-perdida.ts` y del armado de parcelas desde el catálogo;
+   - se quita del bloque «Pendiente» de «CU-7c hecho» la línea de los productos de quien no ve ciclos, que ya se resolvió con `productosDeCiclos`.
+8. **Siguen pendientes, sin frenar la unión:**
+   - las pruebas de punta a punta en el navegador (`pruebas-qa`);
+   - el artículo de la Ley de Actualización Tributaria, oculto mientras el contador no lo verifique en el texto oficial, antes de CU-CT;
+   - revisar que los textos de los avisos de CU-7f quepan en el cuadro de avisos;
+   - el ESLint de la rama de ganadería, que resuelve el coordinador al integrarla.
+
+**Configurable.** Nada nuevo. Siguen como estaban:
+
+| Clave | Predeterminado | Niveles |
+|---|---|---|
+| `subproducto_tras_cierre` | `rechazar` | Cuenta y empresa, auditada |
+| `umbral_subproducto_importante` | 10 % | Cuenta y empresa |
+| `dias_subproducto_tras_cierre` | 90 | Cuenta y empresa |
+| `sin_produccion_esperada` | Sin cambio | Sin cambio |
+| Unidad de superficie | La de Parcelas | La de Parcelas |
+
+Queda fijo:
+- el costo 0 a mano en Inventarios, solo para la donación;
+- los ciclos cerrados nunca en Pérdidas;
+- la guía nunca lleva a `donacion_recibida`.
+
+**Por qué**
+- Se sigue al especialista con argumentos. En lo contable manda el contador, que corrigió su dictamen. El agrónomo coincide en lo que se hace ahora y solo difiere en la solución de fondo, que queda como idea futura.
+- Es lo conservador con los impuestos: nada por omisión adelanta renta ni clasifica mal el origen. Se respeta la configuración auditada que eligió la empresa.
+- No se cambian cierres ni registros ya hechos.
+- Trabajo diario real: el pesador y el caporal encuentran sus botones y ven la superficie en manzanas o cuerdas.
+- Permisos por acción: no se ven costos sin `costos.ver`.
+- No se escala al dueño: no hay gasto ni nada irreversible. La decisión que se corrige (decisión 4, punto 2) era del representante, y los especialistas coinciden en lo que se hace en CU-7c.
+
+**Hecho en CU-7c con esta respuesta (2026-12-15):** todas las decisiones 1 a 7. Detalle: `algunPermiso` (nuevo, en `RouteMeta` y `EntradaMenu`, entra con cualquiera de la lista) en la ruta y el menú de Campo; si quien registra no tiene `.ver`, «Cancelar» y el volver del encabezado llevan a Campo; `cultivos.cosechas.sin_produccion_esperada` pasa a `publica` para que la ayuda lo lea; la ayuda de la guía y la de la producción esperada son del cliente, el mensaje y la descripción de la configuración, del servidor.
+
+#### Respuesta del representante del usuario (2026-12-15): segunda revisión de CU-7c (bodegas para quien cosecha y ayuda de la producción esperada)
+
+**Resumen de los dictámenes**
+
+*Agrónomo.* Los dos hallazgos tienen razón.
+- **Bodegas.** El pesador, el caporal o el encargado del empaque registra la cosecha. Sabe a qué galera, bodega o silo va, pero no maneja la bodega ni debe ver existencias ni costos.
+  - Recomienda que el catálogo de Cultivos le dé id y nombre de las bodegas de su alcance.
+  - Si ve una sola, que venga elegida. Si ve varias, que se proponga la de la última cosecha de ese ciclo y producto.
+  - Si no tiene ninguna, que el mensaje diga qué hacer.
+- **Producción esperada.** El campo guarda el total del ciclo en la unidad base. El encargado piensa en qq o cajas por manzana, así que con la ayuda actual el error es probable.
+  - Recomienda pedir el total del ciclo en la unidad del artículo y mostrar en vivo su equivalente por manzana.
+  - Descarta pedir el dato por manzana y multiplicarlo, porque el área cambia.
+
+*Contador.*
+- **Bodegas.** No es de su materia, salvo esto: la cosecha debe entrar a una bodega concreta (trazabilidad de existencias, NIIF pymes sec. 13). No hay que quitar la bodega obligatoria ni crear una «genérica».
+- **Producción esperada.** La decisión 7 anterior es contablemente incorrecta. El costo provisional reparte por equivalentes con el total del ciclo en la unidad base. Un rendimiento por manzana en un ciclo de 10 mz deja el coproducto 10 veces más bajo y carga de más al principal. Eso rompe la «base racional y coherente» de NIIF pymes 13.10, con la sección 34 por el modelo del costo.
+  - Recomienda «total del ciclo en {unidad base del artículo}», en el estado en que se vende, y lo mismo para la ayuda del principal.
+  - La equivalencia por área, de solo lectura, es buena práctica.
+  - No hay ley tributaria en juego y no se escala.
+
+**Decisiones**
+
+1. **Bodegas para quien solo tiene `cultivos.cosechas.crear`.**
+   - `GET /cultivos/catalogos` entrega a quien tiene `cultivos.cosechas.crear` las bodegas activas de su alcance (`bodegasParaCosechar`: id y nombre, sin existencias ni costos). Las limita la RLS de Inventarios (CU-P22, S-6), como en `GET /cultivos/campo/recientes`.
+   - El formulario deja de pedir `GET /inventarios/bodegas`.
+   - La bodega sigue siendo obligatoria.
+   - Si quien registra ve una sola bodega, viene elegida. Si ve varias, se propone la de su última cosecha de ese ciclo y producto. Si no hay ninguna anterior, no se propone nada.
+   - Sin bodegas en su alcance, el mensaje dice: «No tiene bodegas asignadas para recibir la cosecha; pida al administrador que le asigne una».
+   - Prueba de API de punta a punta con un rol que solo tiene `cultivos.cosechas.crear` y acceso a una bodega: arma el catálogo, ve solo esa bodega y registra la cosecha. Otra prueba confirma que no ve bodegas fuera de su alcance.
+2. **Ayuda de la producción esperada.** Se corrige el punto 5 de la decisión 7 de la respuesta anterior («Escriba un estimado (quintales o cajas por manzana)…»).
+   - Texto nuevo, para cualquier valor de `sin_produccion_esperada`: «Escriba el total que espera cosechar de este producto en todo el ciclo, en {unidad base del artículo} (la unidad con que está en Inventarios), en el estado en que se vende». Con `bloquear` se añade «Su empresa lo exige para cosechar».
+   - La unidad sale del artículo; no se escribe un ejemplo fijo.
+   - La misma redacción se aplica a la ayuda de la producción esperada del principal en el ciclo, si dice algo por área.
+   - Debajo del campo va una equivalencia de solo lectura, calculada en el cliente: «≈ X {unidad} por {unidad de superficie} en N {unidad de superficie} sembradas». Usa el área sembrada del ciclo y `usarAjustesDeSuperficie()`. Si no hay área, no se muestra. Lo que se guarda no cambia.
+   - Se corrige antes de unir CU-7c.
+
+**Configurable.** Nada nuevo.
+
+| Clave | Predeterminado | Niveles |
+|---|---|---|
+| `cultivos.cosechas.sin_produccion_esperada` | `avisar` (sin cambio) | Sin cambio |
+| Bodegas que ve cada persona | Alcance de Inventarios | Asignación por registro de Inventarios |
+| Unidad de superficie de la equivalencia | La de Parcelas | La de Parcelas |
+
+Queda fijo:
+- la bodega obligatoria en la cosecha (control de existencias);
+- la producción esperada se guarda como total del ciclo en la unidad base, porque es la base del reparto del costo conjunto.
+
+Idea futura, sin frenar: una bodega de destino por cultivo o por ciclo.
+
+**Por qué**
+- Cumple la decisión 1 del 2026-12-15 («basta `cultivos.cosechas.crear`») y CU-P23 («el encargado de campo no debe necesitar permisos de bodega»). Es el mismo arreglo que se dio a las parcelas en Pérdidas.
+- Permisos por acción: el pesador ve dónde guarda, no cuánto hay ni a qué costo.
+- Se sigue a los especialistas, que coinciden y traen argumentos. Lo correcto en lo contable va primero: un texto mal redactado no debe dañar el reparto del costo.
+- Trabajo diario real: la bodega viene propuesta y la equivalencia por manzana deja ver el error al momento.
+- No se escala al dueño. La decisión que se corrige era del representante. Es un texto y un catálogo, no mueve dinero, no es irreversible y no cambia registros ni cierres ya hechos.
+
+**Hecho en CU-7c con esta respuesta (2026-12-15):** decisiones 1 y 2. Servidor: `GET /cultivos/catalogos` suma `bodegasParaCosechar` (id y nombre) y `ultimasBodegasDeCosecha` (última cosecha vigente del usuario por ciclo y producto) para quien tiene `cultivos.cosechas.crear`; los productos del cultivo y la producción esperada traen `unidadBaseNombre` (para la unidad de cada campo). Cliente: Registrar cosecha ya no pide `GET /inventarios/bodegas`; propone la única bodega o la de su última cosecha y muestra el aviso sin bodegas; la ayuda de la producción esperada (y la del principal en el ciclo) pide el total del ciclo en la unidad del artículo y la pestaña muestra la equivalencia «≈ X por mz en N mz sembradas». Pruebas: `cultivos-bodegas-para-cosechar.api.prueba.ts`, `opciones-de-cosecha.prueba.ts`, `equivalencia-por-superficie.prueba.ts`, `edicion-de-produccion-esperada.prueba.ts`. Sin pendientes nuevos.
+
+#### Respuesta del representante del usuario (2026-12-15): hallazgos de la revisión de CU-7c
+
+Dictamen del agrónomo: los dos hallazgos son errores de código y no abren ninguna pregunta de práctica de finca. Confirma que los arreglos propuestos encajan con el trabajo real y sugiere mostrar la merma en el resumen del renglón. Se tiene por cumplida la confirmación del especialista.
+
+1. **La merma corregida se pierde al agregar o quitar renglones. Decidida.**
+   - Hoy la merma propuesta se sigue por la posición del renglón. Pasa a seguirse por su `clave`: un mapa de clave al artículo anterior.
+   - Se vuelve a proponer la merma del producto solo cuando cambia el producto de ese mismo renglón. Así lo dice ya la decisión 7 de los ajustes menores de CU-7c.
+   - «Otra calidad de este producto» copia la merma que quien anota ya corrigió. Es el mismo producto, con la misma fermentación y la misma humedad: silo del mismo bunker, tabaco del mismo curado.
+   - Quitar o reordenar renglones no toca la merma de los demás.
+   - Prueba obligatoria: corregir la merma, agregar «Otra calidad» y quitar un renglón de arriba. La merma corregida debe quedar igual en todos los renglones.
+   - Además, como sugiere el agrónomo, el resumen de cada renglón muestra la merma cuando no es cero (por ejemplo, «Entran 90 qq (merma 10 %)»). Así el pesador ve en el celular lo que de verdad entra a la bodega, sin abrir «Más datos».
+   - No se agrega configuración nueva: la merma ya se configura por producto (`merma_normal_pct`).
+   - Por qué: la merma rebaja lo que entra al inventario. Una cantidad equivocada que entra sin aviso rompe un control, y el dueño prefiere lo que no altera registros sin que el usuario lo note.
+
+2. **Quien solo puede ver cosechas o pérdidas recibe 403 en `GET /cultivos/catalogos`. Decidida.**
+   - `cultivos.cosechas.ver` y `cultivos.perdidas.ver` entregan las localidades necesarias para el filtro de las listas.
+   - Los productos y las bodegas, que solo sirven para registrar, siguen exigiendo los permisos `.crear`. Así se hizo ya en labores y aplicaciones con PERMISOS_DE_LABORES.
+   - Prueba obligatoria: un rol con solo `.ver` abre la lista de Cosechas y la de Pérdidas sin error y con el filtro de localidad lleno.
+   - Queda fijo y no configurable: es una regla de permisos por acción (PLAN §3.5), igual que la decisión 5 sobre la entrada a Campo.
+   - Por qué: quien revisa sin registrar es el bodeguero que cuadra entradas o el contador externo. Necesita filtrar por localidad sin recibir más datos de los que le tocan.
+
+Nada se escala al dueño.
+
+**Hecho en CU-7c con esta respuesta (2026-12-15):** decisión 1 (`proponerMermas` en `opciones-de-cosecha.ts`, seguimiento por `clave`; el resumen del renglón dice «Entran X (merma N %)») y decisión 2 (`revisarCosechas` en `catalogos.rutas.ts`: solo localidades). Sin pendientes para otros pasos.

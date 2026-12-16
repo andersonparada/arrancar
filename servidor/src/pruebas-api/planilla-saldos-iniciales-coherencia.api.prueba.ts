@@ -71,6 +71,8 @@ beforeAll(async () => {
       ordinarioDesdeDic: '1000.00',
       provisionAguinaldo: aguinaldo,
       isrRetenidoEnElAnio: '777.00',
+      aguinaldoPendienteEnCeroConfirmado: true,
+      bono14PendienteEnCeroConfirmado: true,
     });
     expect(creado.estado, JSON.stringify(creado.cuerpo)).toBe(201);
   }

@@ -1,8 +1,11 @@
+import type { RelacionLiquidadaEnElEvento } from '../../../core/contratos/planilla.contratos.js';
+import type { ComputoDeFiniquito } from '../../dominio/calculo/finiquito/tipos.js';
 import type { ReciboCalculado } from '../../dominio/calculo/salida.js';
 import type { ReciboAjustado, LineaGuardada } from '../../dominio/ajuste-de-linea.js';
 import type { LineaParaElEvento } from '../../dominio/eventos-de-planilla.js';
 import type { NumeracionDePlanilla, TotalesDePlanilla } from '../../dominio/planilla.js';
 import type { CostoDeRecibo } from '../../dominio/reparto-de-costo.js';
+import type { ComputoDeFiniquitoDto } from '../dto/computo-de-finiquito.dto.js';
 import type { VistaDeMontos } from '../dto/planilla.dto.js';
 import type { CambioDeLaFicha, ReciboDto } from '../dto/recibo.dto.js';
 import type { PersonaParaCalcular, PlanillaParaLeer } from './puertos-de-calculo.js';
@@ -16,6 +19,10 @@ export interface ReciboParaGuardar {
   numeracion: NumeracionDePlanilla;
   recibo: ReciboCalculado;
   costo: CostoDeRecibo;
+  /** El detalle de cada prestación, solo en un finiquito. */
+  computos?: ComputoDeFiniquito[];
+  /** El período del recibo si no es el de la planilla: un finiquito es de un solo día, la fecha de fin de la relación. */
+  periodo?: { desde: string; hasta: string };
 }
 
 /** Un recibo guardado con sus líneas, para ajustarlo. */
@@ -47,11 +54,17 @@ export interface ConsultasDeRecibos {
   totales(planillaId: string): Promise<TotalesDePlanilla>;
   /** Todas las líneas de la planilla con el destino de su costo, para armar los eventos (aprobar y anular). */
   lineasParaElEvento(planillaId: string): Promise<LineaParaElEvento[]>;
+  /** Las relaciones liquidadas por los recibos de un finiquito (vacío en las demás planillas). */
+  relacionesLiquidadas(planillaId: string): Promise<RelacionLiquidadaEnElEvento[]>;
+  /** El detalle de cada prestación de los recibos de un finiquito que el usuario ve. */
+  computosDeFiniquito(planillaId: string): Promise<ComputoDeFiniquitoDto[]>;
 }
 
 export interface ConteoDeHallazgos {
   recibosBajoElMinimo: number;
   recibosSinDocumentoExcedido: number;
+  /** Recibos con una línea de embargo fijada a mano por encima del tope de la ley (impiden aprobar). */
+  recibosConEmbargoFijadoSobreElTope: number;
 }
 
 /** Lo que la ficha y la aprobación preguntan de los recibos de una planilla. */

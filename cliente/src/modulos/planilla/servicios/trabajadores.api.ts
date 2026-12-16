@@ -5,17 +5,12 @@ import type {
   DatosDeAlta,
   DatosDeAltaRapida,
   DatosDeCondicion,
+  DatosDeTerminacion,
   DatosDeTrabajador,
   DatosParaCompletar,
   TrabajadorDeAltaRapida,
 } from './trabajadores-escritura.tipos';
-import type {
-  CausaDeFin,
-  DatosDeRelacion,
-  FichaDeTrabajador,
-  PapelesDelContrato,
-  Trabajador,
-} from './trabajadores.tipos';
+import type { DatosDeRelacion, FichaDeTrabajador, PapelesDelContrato, Trabajador } from './trabajadores.tipos';
 
 export type * from './trabajadores-escritura.tipos';
 export type * from './trabajadores.tipos';
@@ -63,7 +58,7 @@ export class ApiTrabajadores {
     return this.http.reemplazar<FichaDeTrabajador>(`${RUTA}/${id}/afiliacion`, datos);
   }
 
-  terminar(id: string, datos: { fechaDeFin: string; causaDeFin: CausaDeFin }) {
+  terminar(id: string, datos: DatosDeTerminacion) {
     return this.http.crear<FichaDeTrabajador>(`${RUTA}/${id}/terminar`, datos);
   }
 

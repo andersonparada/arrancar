@@ -1,0 +1,83 @@
+import { boolean, date, numeric, text, unique, uuid } from 'drizzle-orm/pg-core';
+import { politicaPorAlcance } from '../../../core/base-datos/alcance.js';
+import {
+  autoria,
+  deLaTransaccion,
+  idPrimario,
+  marcasDeTiempo,
+  politicaPorEmpresa,
+} from '../../../core/base-datos/columnas.js';
+import { cuentas } from '../../../core/cuentas/infraestructura/persistencia/cuentas.tablas.js';
+import { empresas } from '../../../core/cuentas/infraestructura/persistencia/empresas.tablas.js';
+import { ALCANCE_DE_LOCALIDADES } from '../../../empresas/infraestructura/persistencia/localidades.tablas.js';
+import type {
+  ClaseDeDescuento,
+  EstadoDeDescuento,
+  FormaDeDescuento,
+  FormaDePagoDeAnticipo,
+} from '../../dominio/datos-de-descuento.js';
+import { ALCANCE_DE_GRUPOS } from './alcance-de-grupos.js';
+import { indicesDeDescuento, reglasDeDescuento } from './descuentos-programados.restricciones.js';
+import { llavesDeDescuento } from './descuentos-programados.llaves.js';
+import { esquemaPlanilla } from './esquema-planilla.tablas.js';
+
+/**
+ * Lo que se descuenta de un trabajador en cada planilla hasta cubrir un total o un plazo: embargos judiciales,
+ * anticipos de salario, préstamos de terceros, cuotas sindicales y otros descuentos voluntarios
+ * (`docs/modulos/diseno-planilla.md` §5.18 y §23.3). El saldo no se guarda: es el monto total menos lo descontado en
+ * planillas aprobadas. La localidad y el grupo son los de la condición de la persona al crearlo (alcance). Un anticipo
+ * guarda también cómo se pagó (el movimiento de Bancos o quien entregó el efectivo).
+ */
+export const descuentosProgramados = esquemaPlanilla.table(
+  'descuentos_programados',
+  {
+    id: idPrimario(),
+    empresaId: uuid()
+      .notNull()
+      .references(() => empresas.id, { onDelete: 'cascade' }),
+    /** La pone la transacción; solo sirve para la llave al tercero beneficiario de la misma cuenta (S11). */
+    cuentaId: uuid()
+      .notNull()
+      .default(deLaTransaccion.cuenta())
+      .references(() => cuentas.id, { onDelete: 'cascade' }),
+    trabajadorId: uuid().notNull(),
+    localidadId: uuid().notNull(),
+    grupoDePagoId: uuid().notNull(),
+    conceptoId: uuid().notNull(),
+    clase: text().$type<ClaseDeDescuento>().notNull(),
+    forma: text().$type<FormaDeDescuento>().notNull(),
+    cuota: numeric({ precision: 14, scale: 2 }),
+    porcentaje: numeric({ precision: 7, scale: 4 }),
+    montoTotal: numeric({ precision: 14, scale: 2 }),
+    fechaDeInicio: date({ mode: 'string' }).notNull(),
+    juzgado: text(),
+    expediente: text(),
+    fechaDeNotificacion: date({ mode: 'string' }),
+    beneficiarioTerceroId: uuid(),
+    autorizacionEscrita: boolean().notNull().default(false),
+    alcanzaAguinaldoYBono14: boolean().notNull().default(false),
+    incluyeBonificacion: boolean().notNull().default(false),
+    alimentosAtrasadosDesde: date({ mode: 'string' }),
+    estado: text().$type<EstadoDeDescuento>().notNull().default('vigente'),
+    motivo: text(),
+    /** La planilla aprobada que lo terminó al cubrir su monto total; al anularla vuelve a vigente. */
+    cubiertoEnPlanillaId: uuid(),
+    formaDePago: text().$type<FormaDePagoDeAnticipo>(),
+    movimientoId: uuid(),
+    pagador: text(),
+    /** El usuario que pagó el anticipo (separación de funciones, §31.3). */
+    pagadoPor: uuid(),
+    fechaDePago: date({ mode: 'string' }),
+    ...marcasDeTiempo,
+    ...autoria,
+  },
+  (t) => [
+    unique('descuentos_id_empresa_unico').on(t.id, t.empresaId),
+    ...llavesDeDescuento(t),
+    ...indicesDeDescuento(t),
+    ...reglasDeDescuento(t),
+    politicaPorEmpresa(),
+    politicaPorAlcance(ALCANCE_DE_LOCALIDADES, 'localidad_id'),
+    politicaPorAlcance(ALCANCE_DE_GRUPOS, 'grupo_de_pago_id'),
+  ],
+);

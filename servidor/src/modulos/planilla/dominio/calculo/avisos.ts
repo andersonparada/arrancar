@@ -3,7 +3,9 @@ import type { DiasDelTramo } from './dias.js';
 import { novedadesFueraDeLaRelacion } from './dias.js';
 import { numeroDeTexto } from './dinero.js';
 import { esMenor, fraccion, sumar, type Fraccion } from './fraccion.js';
+import { avisosDeEmbargos } from './avisos-de-embargos.js';
 import { estaBajoElMinimo } from './minimo.js';
+import { sinMontoTotal } from './descuentos-programados.js';
 import { hayPermisoSinTarifa } from './permisos-con-goce.js';
 import type { AvisoDeRecibo, LineaCalculada } from './salida.js';
 import { haySemanaEntrePeriodos } from './septimo.js';
@@ -22,6 +24,18 @@ function avisosDelIgss(contexto: ContextoDeCalculo): AvisoDeRecibo[] {
   return avisos;
 }
 
+/**
+ * Aguinaldo o Bono 14 pagados como monto fijo de la condición: un inspector o un juez los trata como salario, la prestación
+ * se vuelve a deber en su fecha y la base de las cuotas sube (Decreto 76-78 art. 2, Decreto 42-92 art. 3; Constitución
+ * art. 106). Se avisa para que la empresa lo corrija antes de liquidar (§26.6).
+ */
+function avisosDeLaPrestacionMensualizada(lineas: readonly LineaCalculada[]): AvisoDeRecibo[] {
+  const mensualizada = lineas.some(
+    ({ naturaleza, origen }) => (naturaleza === 'aguinaldo' || naturaleza === 'bono_14') && origen === 'condicion',
+  );
+  return mensualizada ? [aviso('prestacion_mensualizada_riesgo_salarial')] : [];
+}
+
 /** Control de P-15: los días pagados sin DPI en el año pasan del plazo de la empresa (control interno, no plazo legal). */
 export function excedeLosDiasSinDpi(contexto: ContextoDeCalculo, diasPagados: Fraccion): boolean {
   const { trabajador, configuracion } = contexto.entrada;
@@ -37,6 +51,15 @@ function haySeptimoEntrePeriodos(contexto: ContextoDeCalculo, dias: readonly Dia
   return delMes && dias.some((tramo) => tramo.esJornalero) && haySemanaEntrePeriodos(contexto);
 }
 
+/** Los avisos de los descuentos programados: los de embargos y la deuda sin monto total que no se descontó (§31.6 2). */
+function avisosDeDescuentos(
+  contexto: ContextoDeCalculo,
+  datos: { dias: readonly DiasDelTramo[]; lineas: readonly LineaCalculada[] },
+): AvisoDeRecibo[] {
+  const sinMonto = sinMontoTotal(contexto).length > 0 ? [aviso('deuda_sin_monto_total')] : [];
+  return [...sinMonto, ...avisosDeEmbargos(contexto, datos)];
+}
+
 /**
  * Los avisos del recibo (§3.9, paso 11): no bloquean y no llevan cifras. Los de la ficha de la persona (datos
  * incompletos, permiso de trabajo, menor con jornada completa) y los del puesto (plazo de pago) los suma `CalcularPlanilla`.
@@ -46,13 +69,14 @@ export function avisosDelRecibo(
   datos: { dias: readonly DiasDelTramo[]; lineas: readonly LineaCalculada[]; diasPagados: Fraccion },
 ): AvisoDeRecibo[] {
   const { dias, lineas, diasPagados } = datos;
-  const avisos = avisosDelIgss(contexto);
+  const avisos = [...avisosDelIgss(contexto), ...avisosDeLaPrestacionMensualizada(lineas)];
   if (contexto.entrada.localidadSinDepartamento) avisos.push(aviso('localidad_sin_departamento'));
   else if (estaBajoElMinimo(contexto, dias, lineas)) avisos.push(aviso('salario_bajo_el_minimo'));
   if (hayPermisoSinTarifa(dias)) avisos.push(aviso('permiso_con_goce_sin_tarifa'));
   if (haySeptimoEntrePeriodos(contexto, dias)) avisos.push(aviso('septimo_entre_periodos'));
   if (suspensionesSinCobertura(contexto).length > 0) avisos.push(aviso('suspension_sin_cobertura_igss'));
   if (excedeLosDiasSinDpi(contexto, diasPagados)) avisos.push(aviso('dias_sin_dpi_excedidos'));
+  avisos.push(...avisosDeDescuentos(contexto, { dias, lineas }));
   for (const novedad of novedadesFueraDeLaRelacion(contexto))
     avisos.push(aviso('novedad_fuera_de_la_relacion', novedad.fecha));
   return avisos;

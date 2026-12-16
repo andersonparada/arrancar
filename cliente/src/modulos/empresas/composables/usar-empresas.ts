@@ -5,7 +5,13 @@ import { usarIntercambio } from '@/modulos/core/composables/intercambio/usar-int
 import { usarCarga } from '@/modulos/core/composables/usar-carga';
 import { usarFormulario } from '@/modulos/core/composables/usar-formulario';
 import { apiEmpresas, type Empresa } from '../servicios/empresas.api';
-import { datosDeLaEmpresa, edicionDe, senalarElMotivo, type EdicionDeEmpresa } from './edicion-de-empresa';
+import {
+  avisoDeEmpresaCreada,
+  datosDeLaEmpresa,
+  edicionDe,
+  senalarElMotivo,
+  type EdicionDeEmpresa,
+} from './edicion-de-empresa';
 import { usarCargaInicial } from './usar-carga-inicial';
 import { usarDatosDeEmpresa } from './usar-datos-de-empresa';
 
@@ -47,7 +53,7 @@ function usarFormularioDeEmpresa({ edicion, guardarDatos, recargar }: Formulario
       if (!esNueva) await guardarDatos(empresa.id);
     };
     if (!(await enviar(empresaYDatos))) return;
-    avisos.exito(esNueva ? 'Empresa creada. Ya puede elegirla en el selector.' : 'Empresa actualizada.');
+    avisos.exito(esNueva ? avisoDeEmpresaCreada(sesion.esSuperacceso) : 'Empresa actualizada.');
     avisosDelServidor.forEach((aviso) => avisos.info(aviso));
     edicion.value.abierta = false;
     await Promise.all([recargar(), sesion.cargar()]);
@@ -58,7 +64,7 @@ function usarFormularioDeEmpresa({ edicion, guardarDatos, recargar }: Formulario
 
 /** Las empresas de la cuenta: listarlas, crearlas y editarlas en una ventana, con la carga inicial (cierre, reapertura, historial y balance). */
 export function usarEmpresas() {
-  const { datos: empresas, cargar } = listarEmpresas();
+  const { datos: empresas, cargar, cargando, fallo } = listarEmpresas();
   const sesion = usarSesion();
   const intercambio = usarIntercambio(apiEmpresas.intercambio, async () => {
     await Promise.all([cargar(), sesion.cargar()]);
@@ -70,6 +76,9 @@ export function usarEmpresas() {
 
   return {
     empresas,
+    cargando,
+    fallo,
+    recargarLista: cargar,
     intercambio,
     edicion,
     carga,

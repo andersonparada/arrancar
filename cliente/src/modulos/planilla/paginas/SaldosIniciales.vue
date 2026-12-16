@@ -11,6 +11,7 @@ import VentanaDeImportacion from '@/modulos/core/componentes/intercambio/Ventana
 import TotalesDeProvisiones from '../componentes/saldos-iniciales/TotalesDeProvisiones.vue';
 import PanelDeLaCarga from '../componentes/saldos-iniciales/PanelDeLaCarga.vue';
 import VentanaDeSaldoInicial from '../componentes/saldos-iniciales/VentanaDeSaldoInicial.vue';
+import { corteDeLaCarga } from '../composables/saldos-iniciales/estado-de-la-carga';
 import { detallesDeSaldo } from '../composables/saldos-iniciales/textos-de-saldos';
 import { usarSaldosIniciales } from '../composables/saldos-iniciales/usar-saldos-iniciales';
 import { usarVentanaDeSaldo } from '../composables/saldos-iniciales/usar-ventana-de-saldo';
@@ -34,6 +35,7 @@ const {
 const saldo = usarVentanaDeSaldo({
   recargar,
   conSaldo: () => new Set(saldos.value.map((cargado) => cargado.trabajadorId)),
+  corte: () => corteDeLaCarga(carga.value),
 });
 /** Importar solo con la carga abierta; exportar siempre que haya permiso. El servidor valida igual. */
 const permisosDeExcel = computed(() => ({

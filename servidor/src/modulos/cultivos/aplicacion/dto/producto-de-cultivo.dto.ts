@@ -4,6 +4,8 @@ import type { DatosDeProducto } from '../../dominio/productos-de-cultivo.js';
 export interface ProductoDeCultivoDto extends DatosDeProducto {
   id: string;
   articuloNombre: string;
+  /** La unidad base del artículo: en ella se cuenta lo cosechado y la producción esperada. */
+  unidadBaseNombre: string;
   destinoNombre: string | null;
 }
 

@@ -24,6 +24,7 @@ export const CLAVES_DE_PARAMETROS = [
   'vacaciones_meses_promedio_agricola',
   'vacaciones_meses_promedio_general',
   'vacaciones_dias_minimos_trabajados',
+  'finiquito_periodos_anteriores_max',
   'contrato_verbal_dias_max',
   'contrato_verbal_obra_monto_max',
 ] as const;

@@ -16,6 +16,7 @@ type Columnas = Record<
   | 'conceptoId'
   | 'cantidad'
   | 'monto'
+  | 'periodoDePrestacion'
   | 'origen'
   | 'moduloDeOrigen'
   | 'documentoDeOrigenId'
@@ -55,6 +56,10 @@ export function reglasDeNovedad(t: Columnas) {
     check(
       'novedades_cantidad_o_monto',
       sql`(${t.clase} = 'monto' and ${t.monto} is not null and ${t.monto} > 0 and ${t.cantidad} is null) or (${t.clase} <> 'monto' and ${t.cantidad} is not null and ${t.cantidad} > 0 and ${t.monto} is null)`,
+    ),
+    check(
+      'novedades_periodo_de_prestacion_valido',
+      sql`${t.periodoDePrestacion} is null or (${t.clase} = 'monto' and extract(day from ${t.periodoDePrestacion}) = 1 and extract(month from ${t.periodoDePrestacion}) in (7, 12))`,
     ),
     check(
       'novedades_origen_completo',

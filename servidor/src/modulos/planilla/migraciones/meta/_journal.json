@@ -253,6 +253,83 @@
       "when": 1797367299433,
       "tag": "0035_isr_de_recibos_sin_pago",
       "breakpoints": true
+    },
+    {
+      "idx": 36,
+      "version": "7",
+      "when": 1797388150037,
+      "tag": "0036_finiquitos",
+      "breakpoints": true
+    },
+    {
+      "idx": 37,
+      "version": "7",
+      "when": 1797388155429,
+      "tag": "0037_proteccion_de_finiquitos",
+      "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1797388156899,
+      "tag": "0038_vacaciones_compensadas_en_la_cadena",
+      "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1797388158438,
+      "tag": "0039_periodo_anterior_del_finiquito",
+      "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1797388159949,
+      "tag": "0040_funcion_de_la_cadena_de_finiquito",
+      "breakpoints": true
+    },
+    {
+      "idx": 41,
+      "version": "7",
+      "when": 1797388161558,
+      "tag": "0041_origen_de_las_prestaciones_para_finiquito",
+      "breakpoints": true
+    },
+    {
+      "idx": 42,
+      "version": "7",
+      "when": 1797388650639,
+      "tag": "0042_saldos_para_finiquito",
+      "breakpoints": true
+    },
+    {
+      "idx": 43,
+      "version": "7",
+      "when": 1797413837910,
+      "tag": "0043_descuentos_programados",
+      "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1797413848025,
+      "tag": "0044_proteccion_de_descuentos",
+      "breakpoints": true
+    },
+    {
+      "idx": 45,
+      "version": "7",
+      "when": 1797413849131,
+      "tag": "0045_ubicacion_y_movimiento_de_descuentos",
+      "breakpoints": true
+    },
+    {
+      "idx": 46,
+      "version": "7",
+      "when": 1797413850245,
+      "tag": "0046_saldo_con_planillas_calculadas",
+      "breakpoints": true
     }
   ]
 }

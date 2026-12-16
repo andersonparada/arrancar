@@ -1,6 +1,7 @@
 import { RecursoNoEncontrado } from '../../core/compartido/aplicacion/errores.js';
 import type { ArticuloLigable, ArticulosDeInventarios } from '../aplicacion/puertos/articulos-de-inventarios.js';
 import type { ConfiguracionDeGanaderia } from '../aplicacion/puertos/configuracion-de-ganaderia.js';
+import type { TopesDeIndicadores } from '../dominio/indicadores-por-finca.js';
 import type { Especie, ParametrosDeEspecie } from '../dominio/especies.js';
 import type { ValoresPorEspecie } from '../dominio/parametros-de-especie.js';
 
@@ -14,6 +15,25 @@ export class ConfiguracionDeGanaderiaFija implements ConfiguracionDeGanaderia {
     private readonly parametros: Partial<Record<keyof ParametrosDeEspecie, ValoresPorEspecie>> = {},
     private readonly kgPorUa = 450,
   ) {}
+
+  /** Meses de tolerancia de edad de la revisión del cierre. */
+  tolerancia = 3;
+
+  async mesesExtraParaVientre(): Promise<number> {
+    return 6;
+  }
+
+  async incluirEnSociedadEnIndicadores(): Promise<boolean> {
+    return true;
+  }
+
+  async topesDeIndicadores(): Promise<TopesDeIndicadores> {
+    return { diasMaximosDeIntervalo: 1095, diasMaximosAbiertos: 730, diasDeAlerta: 150 };
+  }
+
+  async toleranciaDeEdadEnMeses(): Promise<number> {
+    return this.tolerancia;
+  }
 
   async kgPorUnidadAnimal(): Promise<number> {
     return this.kgPorUa;

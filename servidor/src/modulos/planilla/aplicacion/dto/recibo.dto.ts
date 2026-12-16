@@ -1,6 +1,7 @@
 import type { PapelDeInterviniente } from '../../dominio/datos-de-planilla.js';
 import type { Naturaleza, TipoDeConcepto } from '../../dominio/naturalezas.js';
 import type { VistaDeMontos } from './planilla.dto.js';
+import { conEmbargosGenericos, puedeVerEmbargos } from './rotulo-de-embargos.js';
 
 /** Un aviso del cálculo: su código y, si hace falta, un dato corto. Nunca lleva cifras de dinero. */
 export interface AvisoDeReciboDto {
@@ -21,14 +22,20 @@ export interface LineaDeReciboDto {
   monto: string | null;
   origen: string;
   novedadId: string | null;
+  /** El descuento programado que la originó (embargo, anticipo, préstamo…); nulo en las demás. */
+  descuentoProgramadoId: string | null;
   motivoDeAjuste: string | null;
   pendienteNoDescontado: string | null;
   semanaDesde: string | null;
+  /** Primer día del período de aguinaldo o Bono 14 que paga la línea. */
+  periodoDePrestacion: string | null;
 }
 
 /** El recibo de una persona en una planilla, con sus líneas y avisos. */
 export interface ReciboDto {
   id: string;
+  /** Inicio del período del recibo; en un finiquito es la fecha de fin de la relación. */
+  periodoDesde: string;
   numero: number;
   anio: number;
   trabajadorId: string;
@@ -77,6 +84,8 @@ export interface FichaDeAprobacion {
   cambios: CambioDeLaFicha[];
   recibosBajoElMinimo: number;
   recibosSinDocumentoExcedido: number;
+  /** Recibos con un embargo fijado a mano por encima del tope de la ley: no se puede aprobar hasta corregirlos. */
+  recibosConEmbargoFijadoSobreElTope: number;
   /** Según la política de la empresa: si aprobar con recibos bajo el mínimo exige un motivo escrito. */
   exigeMotivoBajoMinimo: boolean;
   /** Según la política de la empresa: si aprobar con personas sin DPI pasado el plazo exige un motivo escrito. */
@@ -120,13 +129,14 @@ const DINERO_DE_LA_LINEA = ['base', 'monto', 'pendienteNoDescontado', 'valor'] a
 
 /** El único lugar donde se decide qué cifras de un recibo ve cada quien: sin `montos.ver`, el dinero sale en `null`. */
 export function proyectarMontosDeRecibo(recibo: ReciboDto, vista: VistaDeMontos): ReciboDto {
-  if (vista.verMontos) return recibo;
+  const visible = puedeVerEmbargos(vista) ? recibo : conEmbargosGenericos(recibo);
+  if (vista.verMontos) return visible;
   const sinDinero: Partial<Record<(typeof DINERO_DEL_RECIBO)[number], null>> = {};
   for (const campo of DINERO_DEL_RECIBO) sinDinero[campo] = null;
-  const lineas = recibo.lineas.map((linea) => {
+  const lineas = visible.lineas.map((linea) => {
     const vacia: Partial<Record<(typeof DINERO_DE_LA_LINEA)[number], null>> = {};
     for (const campo of DINERO_DE_LA_LINEA) vacia[campo] = null;
     return { ...linea, ...vacia };
   });
-  return { ...recibo, ...sinDinero, lineas };
+  return { ...visible, ...sinDinero, lineas };
 }

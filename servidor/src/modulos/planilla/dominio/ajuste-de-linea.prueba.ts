@@ -23,6 +23,7 @@ const linea = (
   monto: 0,
   origen: 'condicion' as const,
   novedadId: null,
+  descuentoProgramadoId: null,
   semanaDesde: null,
   pendienteNoDescontado: 0,
   motivoDeAjuste: null,

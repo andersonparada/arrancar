@@ -17,6 +17,8 @@ export interface Novedad {
   conceptoId: string | null;
   cantidad: string | null;
   monto: string | null;
+  /** Primer día del período de aguinaldo o Bono 14 que paga una novedad de monto; `null` en las demás. */
+  periodoDePrestacion?: string | null;
   origen: string;
   moduloDeOrigen: string | null;
   planillaId: string | null;
@@ -33,6 +35,8 @@ export interface DatosDeNovedad {
   conceptoId?: string | null;
   cantidad?: string | null;
   monto?: string | null;
+  /** Obligatorio en el monto de un concepto de aguinaldo o Bono 14: el 1 de diciembre o el 1 de julio del período. */
+  periodoDePrestacion?: string | null;
   observaciones?: string | null;
 }
 

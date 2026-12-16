@@ -49,6 +49,11 @@ function rutasDePlanillas(app: Aplicacion, controlador: PlanillasControlador) {
     preHandler: proteger({ permiso: 'planilla.planillas.crear' }),
     handler: controlador.crear,
   });
+  app.post(`${RUTA}/finiquito`, {
+    schema: { tags: etiquetas, body: esquemaPlanilla },
+    preHandler: proteger({ permiso: 'planilla.planillas.crear' }),
+    handler: controlador.crearFiniquito,
+  });
   app.delete(`${RUTA}/:planillaId`, {
     schema: conId,
     preHandler: proteger({ permiso: 'planilla.planillas.anular' }),

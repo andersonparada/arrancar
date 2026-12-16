@@ -20,7 +20,7 @@ export const PAPELES_DE_INTERVINIENTE = [
 ] as const;
 
 /** Los tipos que la fase 1 sabe crear; los demás quedan reservados en la base (`docs/modulos/diseno-planilla.md` §5.13). */
-export const TIPOS_DE_PLANILLA_ACTIVOS = ['ordinaria', 'complementaria'] as const;
+export const TIPOS_DE_PLANILLA_ACTIVOS = ['ordinaria', 'complementaria', 'finiquito'] as const;
 
 export type TipoDePlanilla = (typeof TIPOS_DE_PLANILLA)[number];
 export type EstadoDePlanilla = (typeof ESTADOS_DE_PLANILLA)[number];

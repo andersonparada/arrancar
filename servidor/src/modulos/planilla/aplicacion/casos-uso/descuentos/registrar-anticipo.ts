@@ -1,0 +1,147 @@
+import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
+import type { PublicadorEventos } from '../../../../core/compartido/aplicacion/publicador-eventos.js';
+import type { PeriodosContables } from '../../../../core/compartido/aplicacion/estado-contable-de-la-fecha.js';
+import type { Reloj } from '../../../../core/compartido/aplicacion/reloj.js';
+import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
+import { DescuentoProgramado } from '../../../dominio/descuento-programado.js';
+import { TrabajadorSinCondicionParaElDescuento } from '../../../dominio/errores-de-descuento.js';
+import { proyectarDescuento, type SolicitudDeAnticipo, type VistaDeDescuentos } from '../../dto/descuento.dto.js';
+import type { PoliticasDeAnticipos } from '../../puertos/puertos-de-descuentos.js';
+import type { RegistroDeOperaciones } from '../../puertos/registro-de-operaciones.js';
+import type { OrdenesABancos } from '../../puertos/puertos-de-pagos.js';
+import { fechaDeOperacion } from '../pagos/dependencias-de-pagos.js';
+import { PagadorDeAnticipos } from './pagador-de-anticipos.js';
+import { ejecutarUnaVez } from '../../operacion-idempotente.js';
+import { datosDeAnticipo, laCuota, montoDelAnticipo } from './datos-de-anticipo.js';
+import { publicarAnticipoPagado } from './eventos-de-anticipos.js';
+import {
+  dejarRastroDeRegistroYPago,
+  separacionDelAnticipo,
+  type DecisionDeSeparacion,
+} from './separacion-del-anticipo.js';
+import {
+  conceptoDelDescuento,
+  exigirPermisosDeEscritura,
+  RECURSO_DE_DESCUENTOS,
+  type DependenciasDeDescuentos,
+} from './dependencias-de-descuentos.js';
+
+/** Lo que registrar un anticipo necesita además de lo común: Bancos, el reloj, los períodos y los eventos. */
+export interface DependenciasDeAnticipos extends DependenciasDeDescuentos {
+  bancos: OrdenesABancos;
+  reloj: Reloj;
+  periodos: PeriodosContables;
+  eventos: PublicadorEventos;
+  operaciones: RegistroDeOperaciones;
+  politicas: PoliticasDeAnticipos;
+}
+
+type Datos = { solicitud: SolicitudDeAnticipo; vista: VistaDeDescuentos };
+type Caso = Datos & { montoCentavos: number; fecha: string };
+
+export class RegistrarAnticipo {
+  constructor(private readonly dependencias: DependenciasDeAnticipos) {}
+
+  /**
+   * Registra un anticipo de salario. Con la separación de funciones en `avisar` lo paga en el mismo acto: una nota de
+   * débito o un cheque no negociable de Bancos (concepto «Anticipos de salario») o, sin Bancos, efectivo con el pagador
+   * anotado; avisa `registra_y_paga` y deja el rastro `autorizar`. Si Bancos aplica su aprobación al pago, o la variable
+   * `planilla.anticipos.separacion_de_funciones` es `bloquear`, el anticipo queda «por pagar» y lo paga otra persona
+   * (`PagarAnticipo`). Crea su descuento programado por el monto entregado, que las planillas descuentan en su cuota (solo
+   * una vez pagado). El monto sale de la solicitud una sola vez. Queda en la auditoría y, al pagarse, publica
+   * `planilla.anticipo_pagado`. Con la misma clave de idempotencia, un reintento no repite.
+   * @throws MontosSinPermiso, AnticipoInvalido, RequiereBancos, PagoSinBancoConBancosActivo, FechaDePagoInvalida,
+   *   PeriodoContableCerrado, TrabajadorSinCondicionParaElDescuento, RecursoNoEncontrado y lo que rechace Bancos.
+   */
+  ejecutar(operador: Operador, datos: Datos) {
+    const { solicitud, vista } = datos;
+    exigirPermisosDeEscritura(vista, false);
+    const { unidadDeTrabajo, operaciones } = this.dependencias;
+    const identidad = {
+      empresaId: operador.empresaId,
+      usuarioId: operador.usuarioId,
+      clave: solicitud.claveDeIdempotencia,
+      operacion: 'registrar_anticipo',
+    };
+    return unidadDeTrabajo.ejecutar(operador, () =>
+      ejecutarUnaVez(operaciones, identidad, () => this.registrar(operador, datos)),
+    );
+  }
+
+  private async registrar(operador: Operador, { solicitud, vista }: Datos) {
+    const montoCentavos = montoDelAnticipo(solicitud.monto);
+    const fecha = await fechaDeOperacion(this.dependencias, operador, solicitud.fecha);
+    const decision = await separacionDelAnticipo(this.dependencias, { operador, solicitud, montoCentavos, fecha });
+    const caso = { solicitud, vista, montoCentavos, fecha };
+    return decision.separacion === 'bloquear'
+      ? this.dejarPorPagar(operador, caso, decision)
+      : this.registrarYPagar(operador, caso);
+  }
+
+  /** El anticipo queda «por pagar»: no se descuenta hasta que otra persona lo pague (`PagarAnticipo`). */
+  private async dejarPorPagar(operador: Operador, caso: Caso, decision: DecisionDeSeparacion) {
+    const { descuentos, consultas, auditoria } = this.dependencias;
+    const nuevo = await this.armar(operador, { ...caso, porPagar: true });
+    await descuentos.agregar(nuevo);
+    const creado = await consultas.obtener(nuevo.id.valor);
+    await auditoria.registrar({
+      recurso: RECURSO_DE_DESCUENTOS,
+      registroId: creado.id,
+      accion: 'crear',
+      anterior: creado,
+    });
+    return { descuento: proyectarDescuento(creado, caso.vista), avisos: [], advertencias: decision.advertencias };
+  }
+
+  /** Con `avisar`: se registra y se paga en el mismo acto, con el aviso y el rastro `autorizar`. */
+  private async registrarYPagar(operador: Operador, caso: Caso) {
+    const { descuentos, consultas, auditoria, bancos, eventos } = this.dependencias;
+    const nuevo = await this.armar(operador, { ...caso, porPagar: false });
+    const pagado = await new PagadorDeAnticipos(bancos, consultas).pagar(operador, ordenDe(caso, nuevo.id.valor));
+    await descuentos.agregar(DescuentoProgramado.reconstruir({ ...nuevo.instantanea(), pago: pagado.pago }));
+    const creado = await consultas.obtener(nuevo.id.valor);
+    await auditoria.registrar({
+      recurso: RECURSO_DE_DESCUENTOS,
+      registroId: creado.id,
+      accion: 'pagar',
+      anterior: creado,
+    });
+    const aviso = await dejarRastroDeRegistroYPago(auditoria, { operador, creado, motivo: caso.solicitud.motivo });
+    await publicarAnticipoPagado(eventos, { operador, creado, pagado, montoCentavos: caso.montoCentavos });
+    return {
+      descuento: proyectarDescuento(creado, caso.vista),
+      avisos: pagado.avisos,
+      advertencias: [aviso, ...pagado.advertencias],
+    };
+  }
+
+  /** El descuento del anticipo, con la ubicación de la persona en la fecha y el concepto de anticipos. */
+  private async armar(operador: Operador, datos: Caso & { porPagar: boolean }): Promise<DescuentoProgramado> {
+    const { solicitud, montoCentavos: monto, fecha, porPagar } = datos;
+    const { consultas } = this.dependencias;
+    const ubicacion = await consultas.ubicacionDelTrabajador(solicitud.trabajadorId, fecha);
+    if (ubicacion === null) throw new TrabajadorSinCondicionParaElDescuento();
+    const conceptoId = await conceptoDelDescuento(consultas, { clase: 'anticipo', conceptoId: solicitud.conceptoId });
+    return DescuentoProgramado.crear(Identificador.desde(operador.empresaId), {
+      datos: {
+        ...datosDeAnticipo(solicitud.trabajadorId, conceptoId, solicitud.autorizacionEscrita === true),
+        ...laCuota(solicitud, monto),
+        montoTotalCentavos: monto,
+        fechaDeInicio: fecha,
+      },
+      ubicacion,
+      porPagar,
+    });
+  }
+}
+
+/** Lo que se le pide al pagador: el anticipo, su monto y fecha, y el descuento como documento de origen. */
+const ordenDe = (
+  caso: { solicitud: SolicitudDeAnticipo; montoCentavos: number; fecha: string },
+  documentoId: string,
+) => ({
+  solicitud: caso.solicitud,
+  monto: caso.montoCentavos,
+  fecha: caso.fecha,
+  documentoId,
+});

@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import {
   correoOpcional,
-  nitOpcional,
+  nitDeEmpresaOpcional,
   nombresYApellidos,
   textoObligatorio,
 } from '../../compartido/http/esquemas-comunes.js';
@@ -11,7 +11,7 @@ export const esquemaAltaCuenta = z.object({
   nombreCuenta: textoObligatorio(120),
   empresa: z.object({
     nombre: textoObligatorio(120),
-    nit: nitOpcional,
+    nit: nitDeEmpresaOpcional,
   }),
   propietario: z.object({
     ...nombresYApellidos,
