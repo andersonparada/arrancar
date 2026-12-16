@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { nextTick, onBeforeUnmount, ref, watch } from 'vue';
 import { X } from 'lucide-vue-next';
-import { destinoDeTab } from '../utilidades/foco';
+import { destinoDeTab, SELECTOR_ENFOCABLE, soloEnfocables } from '../utilidades/foco';
 import { pilaDeVentanas } from '../utilidades/pila-de-ventanas';
 
 const props = defineProps<{
@@ -19,11 +19,8 @@ const encabezado = ref<HTMLElement | null>(null);
 let anterior: HTMLElement | null = null;
 const identidad = Symbol('ventana');
 
-const SELECTOR_ENFOCABLE =
-  'a[href], summary, input:not([type=hidden]):not([disabled]), select, textarea, button:not([disabled])';
-
 function atraparTab(evento: KeyboardEvent): void {
-  const enfocables = Array.from(ventana.value?.querySelectorAll<HTMLElement>(SELECTOR_ENFOCABLE) ?? []);
+  const enfocables = soloEnfocables(Array.from(ventana.value?.querySelectorAll<HTMLElement>(SELECTOR_ENFOCABLE) ?? []));
   const indice = enfocables.indexOf(document.activeElement as HTMLElement);
   const destino = destinoDeTab(enfocables.length, indice, evento.shiftKey);
   if (destino === null) return;
@@ -66,6 +63,8 @@ onBeforeUnmount(() => {
   document.body.style.overflow = '';
   pilaDeVentanas.cerrar(identidad);
   document.removeEventListener('keydown', alPresionarTecla);
+  anterior?.focus?.();
+  anterior = null;
 });
 </script>
 

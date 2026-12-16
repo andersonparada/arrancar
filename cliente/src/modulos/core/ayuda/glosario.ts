@@ -43,7 +43,7 @@ export const GLOSARIO = {
   'acceso-total': {
     termino: 'Acceso total',
     definicion:
-      'Un rol que puede todo, incluso lo de los módulos que se activen después. Debe existir al menos un rol así.',
+      'Un rol con todos los permisos que se pueden asignar en la cuenta, incluso los de módulos que se activen después. No incluye lo que solo hace soporte (activar módulos, ajustes del servicio). Debe existir al menos un rol así.',
   },
   'ver-todos': {
     termino: 'Ver todos',

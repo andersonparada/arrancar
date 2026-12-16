@@ -74,6 +74,8 @@ export type RutaInterna = string;
 export interface RequisitoDeAyuda {
   texto: string;
   ruta?: RutaInterna;
+  /** Nombre de la pantalla a la que lleva `ruta` («Roles»); el enlace dice «Ir a Roles». */
+  destino?: string;
   /** Permiso que hace falta para abrir `ruta`. */
   permiso?: string;
   /** Módulo que debe estar activo para abrir `ruta`. */

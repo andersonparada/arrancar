@@ -2,7 +2,8 @@
 import { computed } from 'vue';
 import { ArrowRight, Info } from 'lucide-vue-next';
 import { RouterLink } from 'vue-router';
-import { esRutaInterna, FRASE_DE_QUIEN } from '../ayuda/ayuda-de-pantalla';
+import { esRutaInterna } from '../ayuda/ayuda-de-pantalla';
+import FraseDeQuien from './FraseDeQuien.vue';
 
 /**
  * Avisa que falta algo antes de seguir y lleva a resolverlo. `ruta` es siempre interna; si no lo es, o el
@@ -34,7 +35,9 @@ const rutaSegura = computed(() => (esRutaInterna(props.ruta) ? props.ruta : null
         {{ textoDelEnlace ?? 'Ir allí' }}
         <ArrowRight class="size-4" aria-hidden="true" />
       </RouterLink>
-      <p v-else-if="quienLoHace" class="mt-1 text-tierra-700 dark:text-tierra-300">{{ FRASE_DE_QUIEN[quienLoHace] }}</p>
+      <p v-else-if="quienLoHace" class="mt-1 text-tierra-700 dark:text-tierra-300">
+        <FraseDeQuien :quien="quienLoHace" />
+      </p>
     </div>
   </div>
 </template>

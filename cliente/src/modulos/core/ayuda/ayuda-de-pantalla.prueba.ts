@@ -1,20 +1,38 @@
 import { describe, expect, it } from 'vitest';
-import { CONTACTO_POR_OMISION, contactoDeSoporte, esRutaInterna, resolverRequisitos } from './ayuda-de-pantalla';
+import {
+  CONTACTO_POR_OMISION,
+  contactoDeSoporte,
+  esRutaInterna,
+  fraseDeQuien,
+  resolverRequisitos,
+  textoDelEnlace,
+} from './ayuda-de-pantalla';
 
 const todo = { puede: () => true, moduloActivo: () => true };
 const nada = { puede: () => false, moduloActivo: () => false };
 
 describe('esRutaInterna', () => {
   it.each(['/', '/roles', '/empresas/12?x=1'])('acepta %s', (ruta) => expect(esRutaInterna(ruta)).toBe(true));
-  it.each(['//malo.com', '/\\malo.com', 'https://malo.com', 'roles', 'javascript:alert(1)', '', undefined])(
-    'rechaza %s',
-    (ruta) => expect(esRutaInterna(ruta)).toBe(false),
-  );
+  it.each([
+    '//malo.com',
+    '/\\malo.com',
+    '/\t/x',
+    '/\n/x',
+    '/\\x',
+    '/a b',
+    '/a\u202Eb',
+    '/a\u0000b',
+    'https://malo.com',
+    'roles',
+    'javascript:alert(1)',
+    '',
+    undefined,
+  ])('rechaza %s', (ruta) => expect(esRutaInterna(ruta)).toBe(false));
 });
 
 describe('contactoDeSoporte', () => {
-  it('usa el configurado sin espacios sobrantes', () =>
-    expect(contactoDeSoporte('  WhatsApp 5555  ')).toBe('WhatsApp 5555'));
+  it('dice «Soporte: …» con el configurado sin espacios sobrantes', () =>
+    expect(contactoDeSoporte('  WhatsApp 5555  ')).toBe('Soporte: WhatsApp 5555'));
   it.each(['', '   ', null, undefined])('cae al texto por omisión con %s', (valor) =>
     expect(contactoDeSoporte(valor)).toBe(CONTACTO_POR_OMISION),
   );
@@ -59,5 +77,18 @@ describe('resolverRequisitos', () => {
 
   it('sin requisitos devuelve una lista vacía', () => {
     expect(resolverRequisitos(undefined, nada)).toEqual([]);
+  });
+});
+
+describe('fraseDeQuien y textoDelEnlace', () => {
+  it('a soporte suma el contacto; a la cuenta no', () => {
+    expect(fraseDeQuien('soporte', 'WhatsApp 1')).toBe('Esto lo activa soporte. Soporte: WhatsApp 1');
+    expect(fraseDeQuien('soporte', '')).toBe(`Esto lo activa soporte. ${CONTACTO_POR_OMISION}`);
+    expect(fraseDeQuien('cuenta', 'WhatsApp 1')).toBe('Pídalo a quien administra la cuenta.');
+  });
+
+  it('el enlace dice su destino', () => {
+    expect(textoDelEnlace('Roles')).toBe('Ir a Roles');
+    expect(textoDelEnlace(undefined)).toBe('Abrir');
   });
 });

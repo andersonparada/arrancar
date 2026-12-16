@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import type { Component } from 'vue';
-import { FRASE_DE_QUIEN } from '../ayuda/ayuda-de-pantalla';
 import BotonBase from './BotonBase.vue';
+import FraseDeQuien from './FraseDeQuien.vue';
 
 /**
  * Lista vacía. Acción estándar: `accion` es el texto del botón («Crear el primero») y solo se pasa si el usuario
@@ -30,7 +30,7 @@ defineEmits<{ accion: [] }>();
       <slot />
     </div>
     <p v-else-if="pedirA" class="mt-4 max-w-sm text-sm text-tierra-700 dark:text-tierra-300">
-      {{ FRASE_DE_QUIEN[pedirA] }}
+      <FraseDeQuien :quien="pedirA" />
     </p>
   </div>
 </template>

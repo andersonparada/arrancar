@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { destinoDeTab } from './foco';
+import { destinoDeTab, soloEnfocables } from './foco';
 
 describe('destinoDeTab', () => {
   it('no hace nada si no hay elementos enfocables', () => expect(destinoDeTab(0, -1, false)).toBeNull());
@@ -14,5 +14,18 @@ describe('destinoDeTab', () => {
   it('en medio deja seguir al navegador', () => {
     expect(destinoDeTab(3, 1, false)).toBeNull();
     expect(destinoDeTab(3, 1, true)).toBeNull();
+  });
+});
+
+describe('soloEnfocables', () => {
+  const elemento = (nombre: string, deshabilitado = false, visible = true) => ({
+    nombre,
+    matches: () => deshabilitado,
+    getClientRects: () => ({ length: visible ? 1 : 0 }),
+  });
+
+  it('quita los deshabilitados y los ocultos y conserva el orden', () => {
+    const lista = [elemento('a'), elemento('b', true), elemento('c', false, false), elemento('d')];
+    expect(soloEnfocables(lista).map((e) => e.nombre)).toEqual(['a', 'd']);
   });
 });

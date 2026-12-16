@@ -9,6 +9,50 @@ import EstadoVacio from './EstadoVacio.vue';
 import VentanaDeAyuda from './VentanaDeAyuda.vue';
 import { pintar, pintarVentana } from './ayuda.soporte';
 
+const sesionDePrueba = vi.hoisted(() => ({ contacto: '' }));
+vi.mock('../almacenes/sesion', () => ({
+  usarSesion: () => ({
+    puede: () => true,
+    moduloActivo: () => true,
+    config: (_clave: string, predeterminado: unknown) => sesionDePrueba.contacto || predeterminado,
+  }),
+}));
+
+const SIN_CONTACTO = 'Comuníquese con quien le vendió el servicio';
+const TEXTO_MALICIOSO = '<img src=x onerror=alert(1)>';
+
+/** Las tres piezas dicen lo mismo cuando algo lo activa soporte: con contacto, sin contacto y con HTML en el contacto. */
+function contactoEn(nombre: string, pintarConSoporte: () => Promise<string>): void {
+  describe(`contacto de soporte en ${nombre}`, () => {
+    it('con contacto lo muestra', async () => {
+      sesionDePrueba.contacto = 'WhatsApp 5555-5555';
+      const html = await pintarConSoporte();
+      expect(html).toContain('Esto lo activa soporte. Soporte: WhatsApp 5555-5555');
+    });
+
+    it('sin contacto dice a quién acudir y nunca deja «Soporte: » vacío', async () => {
+      sesionDePrueba.contacto = '';
+      const html = await pintarConSoporte();
+      expect(html).toContain(`Esto lo activa soporte. ${SIN_CONTACTO}`);
+      expect(html).not.toMatch(/Soporte:\s*</);
+    });
+
+    it('muestra el contacto como texto, sin HTML ni enlaces', async () => {
+      sesionDePrueba.contacto = TEXTO_MALICIOSO;
+      const html = await pintarConSoporte();
+      expect(html).not.toContain('<img');
+      expect(html).toContain('&lt;img');
+      expect(html).not.toContain('href');
+    });
+  });
+}
+
+contactoEn('AvisoDeRequisito', () => pintar(AvisoDeRequisito, { mensaje: 'Falta', quienLoHace: 'soporte' }));
+contactoEn('EstadoVacio', () => pintar(EstadoVacio, { icono: CircleHelp, titulo: 'Vacío', pedirA: 'soporte' }));
+contactoEn('ContenidoDeAyuda', () =>
+  pintar(ContenidoDeAyuda, { ayuda: { para: 'a' }, requisitos: [{ texto: 'x', pedirA: 'soporte' }] }),
+);
+
 beforeAll(() => {
   // `VentanaModal` y `CampoSelector` tocan `document` y `window` al montarse, aunque esté cerrada.
   vi.stubGlobal('window', { addEventListener: () => undefined, removeEventListener: () => undefined });
@@ -62,7 +106,7 @@ describe('ContenidoDeAyuda', () => {
   };
 
   it('muestra las secciones con contenido, en orden, y omite «Antes de empezar» si no hay', async () => {
-    const html = await pintar(ContenidoDeAyuda, { ayuda, requisitos: [], contacto: 'x' });
+    const html = await pintar(ContenidoDeAyuda, { ayuda, requisitos: [] });
     const orden = ['Para qué sirve', 'Cómo se hace', 'Preguntas frecuentes', 'Palabras que conviene saber'].map((t) =>
       html.indexOf(t),
     );
@@ -72,25 +116,25 @@ describe('ContenidoDeAyuda', () => {
     expect(html).toContain('Un puesto de trabajo');
   });
 
-  it('enlaza lo que el usuario puede abrir y para lo demás dice a quién pedirlo, con el contacto de soporte', async () => {
+  it('enlaza lo que el usuario puede abrir, diciendo a dónde lleva, y para lo demás dice a quién pedirlo', async () => {
     const requisitos = [
-      { texto: 'Cree un rol.', ruta: '/roles' },
+      { texto: 'Cree un rol.', ruta: '/roles', destino: 'Roles' },
       { texto: 'Active el módulo.', pedirA: 'soporte' as const },
     ];
-    const html = await pintar(ContenidoDeAyuda, { ayuda: { para: 'a' }, requisitos, contacto: 'WhatsApp 5555-5555' });
+    const html = await pintar(ContenidoDeAyuda, { ayuda: { para: 'a' }, requisitos });
     expect(html).toContain('href="/roles"');
+    expect(html).toContain('Ir a Roles');
+    expect(html).not.toContain('Ir allí');
+    expect(html).toContain('aria-label="Ir a Roles: Cree un rol."');
     expect(html).toContain('Esto lo activa soporte.');
-    expect(html).toContain('Soporte: WhatsApp 5555-5555');
   });
 
-  it('muestra el contacto como texto, nunca como HTML', async () => {
-    const html = await pintar(ContenidoDeAyuda, {
-      ayuda: { para: 'a' },
-      requisitos: [{ texto: 'x', pedirA: 'soporte' as const }],
-      contacto: '<img src=x onerror=alert(1)>',
-    });
-    expect(html).not.toContain('<img');
-    expect(html).toContain('&lt;img');
+  it('no repite ids ni keys entre dos ayudas ni cuando dos textos coinciden', async () => {
+    const dos = { ayuda: { para: 'a', pasos: ['Igual', 'Igual'] }, requisitos: [] };
+    const [uno, otro] = [await pintar(ContenidoDeAyuda, dos), await pintar(ContenidoDeAyuda, dos)];
+    expect(uno.match(/id="([^"]+-para)"/)?.[1]).toBeDefined();
+    expect(uno).toContain('aria-labelledby=');
+    expect(otro).toContain('Igual');
   });
 });
 
