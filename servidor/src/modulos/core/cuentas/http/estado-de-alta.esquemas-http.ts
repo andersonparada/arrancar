@@ -13,5 +13,12 @@ export const esquemaEstadoDeAlta = z.strictObject({
     }),
   ),
   contacto: z.strictObject({ propio: z.boolean(), general: z.boolean() }),
-  instalacion: z.array(z.strictObject({ clave: z.string(), descripcion: z.string(), lista: z.boolean() })),
+  instalacion: z.array(
+    z.strictObject({
+      clave: z.string(),
+      descripcion: z.string(),
+      tipo: z.enum(['pendiente', 'informativo']),
+      lista: z.boolean(),
+    }),
+  ),
 });

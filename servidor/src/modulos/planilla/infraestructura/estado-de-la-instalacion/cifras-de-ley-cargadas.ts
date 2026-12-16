@@ -18,6 +18,7 @@ export async function estadoDeLasCifrasDeLey(): Promise<readonly EstadoDeLaInsta
     {
       clave: 'planilla.cifras_vigentes',
       descripcion: 'Las cifras de ley vigentes de Planilla están cargadas',
+      tipo: 'pendiente',
       lista: (fila?.vigentes ?? 0) >= CLAVES_DE_PARAMETROS.length,
     },
   ];

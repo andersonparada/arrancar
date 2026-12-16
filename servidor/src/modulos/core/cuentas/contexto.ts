@@ -1,6 +1,7 @@
 import type { FastifyPluginAsync } from 'fastify';
 import { insertarRol } from '../autorizacion/infraestructura/persistencia/escritura-de-roles.js';
 import { bd, type Transaccion } from '../base-datos/conexion.js';
+import { ejecutorActual } from '../compartido/infraestructura/ejecutor-actual.js';
 import { UnidadDeTrabajoPostgres } from '../compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import { configuracion } from '../configuracion/contexto.js';
 import { cifradorDeContrasenas, usuariosEn, usuariosSinTransaccion } from '../identidad/contexto.js';
@@ -49,7 +50,9 @@ export const darDeAltaCuenta = new DarDeAltaCuenta({
 });
 
 /** La guía de soporte «Alta de un cliente»: lee entre cuentas, así que todo pasa por la unidad de trabajo de soporte. */
-function componerEstadoDeAlta(repositorio: RepositorioCuentasDrizzle) {
+function componerEstadoDeAlta() {
+  // Sobre la transacción de soporte en curso (S-13, punto 2): nada de `bd` suelto, que ocuparía otra conexión.
+  const repositorio = new RepositorioCuentasDrizzle(() => ejecutorActual(bd));
   return rutasDeEstadoDeAlta(
     new EstadoDeAltaControlador(
       new ConsultarEstadoDeAlta({
@@ -82,7 +85,7 @@ export function componerCuentas(): FastifyPluginAsync {
     }),
   });
   const rutas = rutasCuentas(controlador);
-  const rutasDeAlta = componerEstadoDeAlta(repositorio);
+  const rutasDeAlta = componerEstadoDeAlta();
   return async (app) => {
     await app.register(rutas);
     await app.register(rutasDeAlta);

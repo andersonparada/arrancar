@@ -1,4 +1,5 @@
-import { beforeAll, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
+import { bd } from '../modulos/core/base-datos/conexion.js';
 import { comoPropietario } from './soporte/consultas-de-propietario.js';
 import { enTransaccionQueSeDeshace, rechazoDe } from './soporte/como-aplicacion.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
@@ -35,6 +36,8 @@ beforeAll(async () => {
   const [soporte] = await comoPropietario<{ id: string }>('select id from core.usuarios where es_superacceso', []);
   soporteId = soporte!.id;
 });
+
+afterEach(() => vi.restoreAllMocks());
 
 describe('estado de alta de una cuenta: acceso', () => {
   it('un usuario normal, aunque tenga acceso total, recibe 403', async () => {
@@ -96,6 +99,27 @@ describe('estado de alta de una cuenta: respuesta', () => {
     expect(cuerpo.modulos.every((m: { activo: unknown }) => typeof m.activo === 'boolean')).toBe(true);
     expect(cuerpo.instalacion.every((e: { lista: unknown }) => typeof e.lista === 'boolean')).toBe(true);
     expect(Object.keys(cuerpo).sort()).toEqual(['contacto', 'empresas', 'instalacion', 'modulos']);
+  });
+
+  it('las monedas son informativas: nunca cuentan como pendiente', async () => {
+    const { cuerpo } = await entorno.soporte.get(rutaDe(sinModulos.cuentaId));
+    const monedas = cuerpo.instalacion.find((e: { clave: string }) => e.clave === 'core.monedas_activas');
+
+    expect(monedas).toMatchObject({ tipo: 'informativo', lista: true });
+    expect(monedas.descripcion).toMatch(/^(Solo quetzales|Quetzales y \d+ monedas? extranjeras? activas?)$/);
+  });
+
+  it('las lecturas corren dentro de la transacción de soporte, nunca con la conexión suelta', async () => {
+    const suelta = vi.spyOn(bd, 'select');
+    const respuesta = await entorno.soporte.get(rutaDe(conCultivos.cuentaId));
+
+    expect(respuesta.estado).toBe(200);
+    // Solo quedan fuera de la transacción la sesión y la lectura de «guía activa», previas al caso de uso.
+    const campos = suelta.mock.calls.map(([seleccion]) => Object.keys(seleccion ?? {}).sort());
+    expect(campos).toEqual([
+      ['empresaActivaId', 'expiraEn', 'sesionId', 'usuario'],
+      ['clave', 'nivel', 'valor'],
+    ]);
   });
 
   it('cada llamada deja una fila en la bitácora con el cuentaId', async () => {

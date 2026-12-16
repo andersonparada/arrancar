@@ -56,7 +56,7 @@ export interface EstadoDeAlta {
   modulos: { clave: string; nombre: string; activo: boolean }[];
   empresas: { empresaId: string; requeridas: RequeridaDeAlta[] }[];
   contacto: { propio: boolean; general: boolean };
-  instalacion: { clave: string; descripcion: string; lista: boolean }[];
+  instalacion: { clave: string; descripcion: string; tipo: 'pendiente' | 'informativo'; lista: boolean }[];
 }
 
 /** Panel de soporte: cuentas suscriptoras, sus módulos y la bitácora. */

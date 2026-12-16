@@ -44,7 +44,9 @@ function armar(e: Escenario = {}) {
       id.valor === CUENTA ? Cuenta.reconstruir({ id, nombre: 'Cuenta', activa: true }) : null,
     modulosContratados: async () => e.contratados ?? [],
   } as unknown as RepositorioCuentas;
-  const estados: EstadoDeInstalacionDto[] = [{ clave: 'core.monedas_activas', descripcion: 'x', lista: true }];
+  const estados: EstadoDeInstalacionDto[] = [
+    { clave: 'core.monedas_activas', descripcion: 'x', tipo: 'informativo', lista: true },
+  ];
   const caso = new ConsultarEstadoDeAlta({
     unidadDeTrabajo: new UnidadDeTrabajoEnMemoria(),
     repositorio,

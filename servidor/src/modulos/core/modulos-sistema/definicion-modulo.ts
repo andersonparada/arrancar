@@ -73,6 +73,8 @@ export interface EstadoDeLaInstalacion {
   /** `<modulo>.<nombre>`, p. ej. `planilla.cifras_vigentes`. */
   clave: string;
   descripcion: string;
+  /** `pendiente` suma a «Faltan N datos»; `informativo` solo se muestra (un estado completo, como operar en quetzales). */
+  tipo: 'pendiente' | 'informativo';
   lista: boolean;
 }
 
@@ -141,7 +143,7 @@ export interface DefinicionModulo {
   /**
    * Estados de la instalación (datos que soporte carga una vez para todas las cuentas, como las cifras de ley) que la
    * guía «Alta de un cliente» muestra cuando la cuenta tiene el módulo activo. Solo lee tablas de la instalación,
-   * nunca filas de una cuenta ni de una empresa, y devuelve solo sí o no.
+   * nunca filas de una cuenta ni de una empresa (corre dentro de la transacción de superacceso), y devuelve solo sí o no.
    */
   estadoDeLaInstalacion?(): Promise<readonly EstadoDeLaInstalacion[]>;
 }

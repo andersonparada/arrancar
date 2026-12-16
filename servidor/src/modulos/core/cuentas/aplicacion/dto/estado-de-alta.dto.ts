@@ -15,6 +15,8 @@ export interface EmpresaEnAltaDto {
 export interface EstadoDeInstalacionDto {
   clave: string;
   descripcion: string;
+  /** Solo los `pendiente` cuentan en «Faltan N datos»; los `informativo` se muestran sin ícono de pendiente. */
+  tipo: 'pendiente' | 'informativo';
   lista: boolean;
 }
 

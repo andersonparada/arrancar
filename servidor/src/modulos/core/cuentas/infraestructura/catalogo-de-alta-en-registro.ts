@@ -22,17 +22,23 @@ export class CatalogoDeAltaEnRegistro implements CatalogoDeAlta {
     return [await this.monedas(), ...deModulos];
   }
 
-  /** El catálogo de monedas es de toda la instalación: GTQ siempre está, así que se mira si hay alguna otra. */
+  /** Informativo: trabajar solo en quetzales es un estado completo. GTQ siempre está activa, así que se cuentan las otras. */
   private async monedas(): Promise<EstadoDeInstalacionDto> {
     const otras = await ejecutorActual(bd)
       .select({ codigo: monedas.codigo })
       .from(monedas)
-      .where(and(eq(monedas.activa, true), ne(monedas.codigo, 'GTQ')))
-      .limit(1);
+      .where(and(eq(monedas.activa, true), ne(monedas.codigo, 'GTQ')));
     return {
       clave: 'core.monedas_activas',
-      descripcion: 'Hay monedas extranjeras activas, además del quetzal',
-      lista: otras.length > 0,
+      descripcion: descripcionDeMonedas(otras.length),
+      tipo: 'informativo',
+      lista: true,
     };
   }
+}
+
+function descripcionDeMonedas(extranjeras: number): string {
+  if (extranjeras === 0) return 'Solo quetzales';
+  const plural = extranjeras === 1 ? 'moneda extranjera activa' : 'monedas extranjeras activas';
+  return `Quetzales y ${extranjeras} ${plural}`;
 }

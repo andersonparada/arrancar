@@ -20,8 +20,8 @@ const estado = (sobre: Partial<EstadoDeAlta> = {}): EstadoDeAlta => ({
   ],
   contacto: { propio: false, general: true },
   instalacion: [
-    { clave: 'planilla.cifras_vigentes', descripcion: 'Cifras de ley', lista: false },
-    { clave: 'core.monedas_activas', descripcion: 'Monedas', lista: true },
+    { clave: 'planilla.cifras_vigentes', descripcion: 'Cifras de ley', tipo: 'pendiente', lista: false },
+    { clave: 'core.monedas_activas', descripcion: 'Solo quetzales', tipo: 'informativo', lista: true },
   ],
   ...sobre,
 });
@@ -49,11 +49,23 @@ describe('armarGuiaDeAlta', () => {
   it('con todo listo no hay pendientes', () => {
     const listo = estado({
       empresas: [],
-      instalacion: [{ clave: 'c', descripcion: 'Monedas', lista: true }],
+      instalacion: [{ clave: 'c', descripcion: 'Solo quetzales', tipo: 'informativo', lista: true }],
     });
     const vista = armarGuiaDeAlta(listo, nombres);
     expect(vista.totalPendientes).toBe(0);
-    expect(vista.instalacionLista).toEqual(['Monedas']);
+    expect(vista.instalacionInformativa).toEqual(['Solo quetzales']);
+  });
+
+  it('las monedas, aunque no estén «listas», nunca suman a los pendientes', () => {
+    const vista = armarGuiaDeAlta(
+      estado({
+        empresas: [],
+        instalacion: [{ clave: 'core.monedas_activas', descripcion: 'x', tipo: 'informativo', lista: false }],
+      }),
+      nombres,
+    );
+    expect(vista.totalPendientes).toBe(0);
+    expect(vista.instalacionPendiente).toEqual([]);
   });
 
   it('una empresa sin nombre conocido no rompe la guía', () => {

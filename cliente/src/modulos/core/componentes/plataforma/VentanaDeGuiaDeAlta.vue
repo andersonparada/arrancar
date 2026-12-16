@@ -69,6 +69,13 @@ const emit = defineEmits<{ cerrar: []; modulos: []; entrar: [empresaId: string] 
             <span><span class="sr-only">Listo: </span>{{ texto }}</span>
           </li>
         </ul>
+        <p
+          v-for="texto in vista.instalacionInformativa"
+          :key="texto"
+          class="mt-1 text-sm text-tierra-600 dark:text-tierra-300"
+        >
+          {{ texto }}
+        </p>
       </section>
 
       <section aria-labelledby="alta-contacto">
