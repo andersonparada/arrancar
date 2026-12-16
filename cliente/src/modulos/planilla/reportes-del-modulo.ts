@@ -1,4 +1,4 @@
-import { ChartNoAxesColumn } from 'lucide-vue-next';
+import { ChartNoAxesColumn, FileSpreadsheet } from 'lucide-vue-next';
 import type { RouteRecordRaw } from 'vue-router';
 import type { EntradaMenu } from '@/modulos/core/tipos';
 import { VENTANAS_PLANILLA } from './textos';
@@ -8,6 +8,12 @@ import { VENTANAS_PLANILLA } from './textos';
  * (`/planilla/reportes/:clave`). «Planilla del período» tiene su propia ruta, más específica, y gana a esta.
  */
 export const RUTAS_DE_REPORTES: RouteRecordRaw[] = [
+  {
+    path: '/planilla/reportes/planilla-del-periodo',
+    name: 'planilla.reporte-planilla-del-periodo',
+    component: () => import('./paginas/ReporteDePlanillaDelPeriodo.vue'),
+    meta: { permiso: 'planilla.planillas.ver', titulo: VENTANAS_PLANILLA.reporteDePlanilla.titulo },
+  },
   {
     path: '/planilla/reportes',
     name: 'planilla.reportes',
@@ -24,6 +30,13 @@ export const RUTAS_DE_REPORTES: RouteRecordRaw[] = [
 ];
 
 export const ENTRADAS_DE_REPORTES: EntradaMenu[] = [
+  {
+    titulo: VENTANAS_PLANILLA.reporteDePlanilla.titulo,
+    ruta: '/planilla/reportes/planilla-del-periodo',
+    icono: FileSpreadsheet,
+    seccion: 'reportes',
+    permiso: 'planilla.planillas.ver',
+  },
   {
     titulo: VENTANAS_PLANILLA.reportes.titulo,
     ruta: '/planilla/reportes',

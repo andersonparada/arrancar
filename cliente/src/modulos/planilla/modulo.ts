@@ -1,13 +1,4 @@
-import {
-  Briefcase,
-  Building2,
-  FileSpreadsheet,
-  ListChecks,
-  PackageOpen,
-  UserRound,
-  Users,
-  UsersRound,
-} from 'lucide-vue-next';
+import { Briefcase, Building2, ListChecks, PackageOpen, UserRound, Users, UsersRound } from 'lucide-vue-next';
 import type { DefinicionModuloCliente } from '@/modulos/core/tipos';
 import { ENTRADAS_DE_DESCUENTOS, RUTAS_DE_DESCUENTOS } from './descuentos-del-modulo';
 import { ENTRADAS_DE_DECLARACIONES, RUTAS_DE_DECLARACIONES } from './declaraciones-del-modulo';
@@ -118,12 +109,6 @@ export const moduloPlanilla: DefinicionModuloCliente = {
       meta: { permiso: 'planilla.trabajadores.editar', titulo: VENTANAS_PLANILLA.trabajadores.editar },
     },
     {
-      path: '/planilla/reportes/planilla-del-periodo',
-      name: 'planilla.reporte-planilla-del-periodo',
-      component: () => import('./paginas/ReporteDePlanillaDelPeriodo.vue'),
-      meta: { permiso: 'planilla.planillas.ver', titulo: VENTANAS_PLANILLA.reporteDePlanilla.titulo },
-    },
-    {
       path: '/planilla/saldos-iniciales',
       name: 'planilla.saldos-iniciales',
       component: () => import('./paginas/SaldosIniciales.vue'),
@@ -179,13 +164,6 @@ export const moduloPlanilla: DefinicionModuloCliente = {
           icono: UserRound,
           seccion: 'administracion',
           permiso: 'planilla.trabajadores.ver',
-        },
-        {
-          titulo: VENTANAS_PLANILLA.reporteDePlanilla.titulo,
-          ruta: '/planilla/reportes/planilla-del-periodo',
-          icono: FileSpreadsheet,
-          seccion: 'reportes',
-          permiso: 'planilla.planillas.ver',
         },
         {
           titulo: VENTANAS_PLANILLA.saldosIniciales.titulo,
