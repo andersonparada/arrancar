@@ -140,6 +140,26 @@ describe('los demás reportes por API', () => {
   });
 });
 
+describe('la nota de alcance en los Excel de operación', () => {
+  it('todos dicen «Solo las fincas asignadas» con un operador de fincas asignadas, y ninguno con el propietario', async () => {
+    const asignado = await crearUsuarioConPermisos(entorno, cuenta, {
+      ...{ nombres: 'Con', apellidos: 'Alcance' },
+      permisos: PERMISOS,
+    });
+    const rutas = ['compras-y-ventas', 'guias-de-movilizacion', 'bajas-con-soporte', 'ganancia-de-peso'];
+    const consultas = [...rutas.map((r) => `${r}/exportar?${periodo}`), `retiros-vigentes/exportar?fecha=2026-11-01`];
+    consultas.push(`indicadores-reproductivos/exportar?${periodo}`);
+
+    for (const consulta of consultas) {
+      const delAsignado = await filasDelExcel((await asignado.get(`${RUTA}/${consulta}`)).cuerpo);
+      const delPropietario = await filasDelExcel((await cuenta.propietario.get(`${RUTA}/${consulta}`)).cuerpo);
+
+      expect(delAsignado.filas.flat(), consulta).toContain('Solo las fincas asignadas');
+      expect(delPropietario.filas.flat(), consulta).not.toContain('Solo las fincas asignadas');
+    }
+  });
+});
+
 describe('el límite de solicitudes de los reportes', () => {
   it('la solicitud 31 de una consulta pesada en un minuto recibe 429', async () => {
     const limitado = await crearUsuarioConPermisos(entorno, cuenta, {

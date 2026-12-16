@@ -1,9 +1,9 @@
-import { beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { ClienteApi } from './soporte/cliente-api.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import { crearLocalidadDePrueba } from './soporte/escenario-de-parcelas.js';
 import { crearUsuarioConPermisos, darDeAltaCuenta, type CuentaDePrueba } from './soporte/escenarios.js';
-import { RUTA_DE_REPORTES as RUTA, nuevoAnimalDeReporte } from './ganaderia-reportes.soporte.js';
+import { RUTA_DE_REPORTES as RUTA, filasDelExcel, nuevoAnimalDeReporte } from './ganaderia-reportes.soporte.js';
 
 const entorno = usarEntornoApi();
 const PERIODO = 'desde=2026-01-01&hasta=2026-12-31';
@@ -34,7 +34,7 @@ beforeAll(async () => {
   encargadoDeA = await crearUsuarioConPermisos(entorno, cuenta, {
     ...{ nombres: 'Encargado', apellidos: 'Periodo' },
     permisos: [
-      ...['ganaderia.reportes.ver', 'ganaderia.animales.ver'],
+      ...['ganaderia.reportes.ver', 'ganaderia.reportes.exportar', 'ganaderia.animales.ver'],
       ...['empresas.localidades.ver', 'empresas.localidades.crear', 'empresas.tipos-de-localidad.ver'],
     ],
   });
@@ -79,6 +79,43 @@ describe('indicadores del período: vacas con historia anterior y alcance limita
     expect(reporte.soloFincasAsignadas).toBe(true);
     expect(reporte.hembrasTrasladadas).toBe(1);
     expect((await indicadores(cuenta.propietario)).hembrasTrasladadas).toBe(0);
+  });
+});
+
+describe('el Excel de indicadores dice lo que quitó del promedio y con qué tope', () => {
+  const excel = async (cliente: ClienteApi) => {
+    const respuesta = await cliente.get(`${RUTA}/indicadores-reproductivos/exportar?${PERIODO}`);
+    expect(respuesta.estado).toBe(200);
+    return (await filasDelExcel(respuesta.cuerpo)).filas.map((fila) => fila[0] ?? '');
+  };
+  const fijarTope = (clave: string, valor: number) =>
+    entorno.soporte.put(`/api/configuracion/ganaderia.indicadores.${clave}`, { nivel: 'empresa', valor });
+
+  afterAll(async () => {
+    for (const clave of ['dias_maximos_de_intervalo', 'dias_maximos_abiertos', 'dias_abiertos_alerta'])
+      await entorno.soporte.delete(`/api/configuracion/ganaderia.indicadores.${clave}?nivel=empresa`);
+  });
+
+  it('trae las notas con su N, los topes de omisión, las trasladadas y el alcance', async () => {
+    const notas = await excel(encargadoDeA);
+
+    expect(notas.some((n) => n.includes('Intervalos atípicos (más de 1095 d): 0, fuera del promedio'))).toBe(true);
+    expect(notas.some((n) => n.includes('Días abiertos atípicos (más de 730 d): 0, fuera del promedio'))).toBe(true);
+    expect(notas.some((n) => n.includes('Vacas vacías con más de 150 días al cierre: 0'))).toBe(true);
+    expect(notas).toContain('Hubo 1 hembras trasladadas entre fincas en el período');
+    expect(notas).toContain('Solo las fincas asignadas');
+  });
+
+  it('usa el tope configurado de la empresa y cuenta lo que lo pasa', async () => {
+    await entorno.soporte.put('/api/sesion/empresa-activa', { empresaId: cuenta.empresaId });
+    expect((await fijarTope('dias_maximos_de_intervalo', 400)).estado).toBe(204);
+    expect((await fijarTope('dias_abiertos_alerta', 60)).estado).toBe(204);
+    const notas = await excel(cuenta.propietario);
+
+    expect(notas.some((n) => n.includes('Intervalos atípicos (más de 400 d): 1, fuera del promedio'))).toBe(true);
+    expect(notas.some((n) => /Vacas vacías con más de 60 días al cierre: [1-9]/.test(n))).toBe(true);
+    expect(notas).not.toContain('Solo las fincas asignadas');
+    expect(notas.some((n) => n.includes('trasladadas'))).toBe(false);
   });
 });
 

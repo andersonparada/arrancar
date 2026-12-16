@@ -2,11 +2,20 @@ import type { BajasConSoporteDto } from '../aplicacion/casos-uso/reportes/bajas-
 import type { ComprasYVentasDto } from '../aplicacion/casos-uso/reportes/compras-y-ventas.js';
 import type { GananciaDePesoDto } from '../aplicacion/casos-uso/reportes/ganancia-de-peso.js';
 import type { GuiasDeMovilizacionDto } from '../aplicacion/casos-uso/reportes/guias-de-movilizacion.js';
-import type { IndicadoresReproductivosDto } from '../aplicacion/casos-uso/reportes/indicadores-reproductivos.js';
+import { indicadores } from './reportes-de-indicadores.columnas.js';
 import type { KardexDelAnimalDto } from '../aplicacion/casos-uso/reportes/kardex-del-animal.js';
 import type { RetirosVigentesDto } from '../aplicacion/casos-uso/reportes/retiros-vigentes.js';
 import type { BalanceDeLeche } from '../dominio/balance-de-leche.js';
-import { decimal, entero, fecha, legible, siNo, texto, type ExcelDeReporte } from './excel-de-reportes.js';
+import {
+  conNotaDeAlcance,
+  decimal,
+  entero,
+  fecha,
+  legible,
+  siNo,
+  texto,
+  type ExcelDeReporte,
+} from './excel-de-reportes.js';
 
 const bajas: ExcelDeReporte<BajasConSoporteDto> = {
   nombre: 'Bajas con su soporte',
@@ -21,7 +30,11 @@ const bajas: ExcelDeReporte<BajasConSoporteDto> = {
     ...[siNo('retiroForzado', 'Retiro forzado'), texto('observaciones', 'Observaciones')],
   ],
   filas: (datos) =>
-    datos.bajas.map((b) => ({ ...b, tipo: legible(b.tipo), causa: legible(b.causa), soporte: legible(b.soporte) })),
+    conNotaDeAlcance(
+      datos.bajas.map((b) => ({ ...b, tipo: legible(b.tipo), causa: legible(b.causa), soporte: legible(b.soporte) })),
+      datos.soloFincasAsignadas,
+      'tipo',
+    ),
 };
 
 const compras: ExcelDeReporte<ComprasYVentasDto> = {
@@ -41,21 +54,23 @@ const compras: ExcelDeReporte<ComprasYVentasDto> = {
     ],
     ...[texto('moneda', 'Moneda'), siNo('conDocumentoFiscal', 'Con documento fiscal'), texto('guia', 'Guía')],
   ],
-  filas: (datos) => [
-    ...datos.compras.map((c) => ({
-      ...{ clase: 'Compra', numero: c.numero, fecha: c.fecha, tercero: c.proveedor, cabezas: c.cabezas },
-      ...{ pesoTotalKg: c.pesoTotalKg, precioTotal: c.precioTotal, moneda: c.moneda },
-      conDocumentoFiscal: c.lineasDelLibro > 0,
-      guia: c.guiaDeMovilizacion,
-    })),
-    ...datos.ventas.map((v) => ({
-      ...{ clase: 'Venta', numero: v.numero, fecha: v.fecha, tercero: v.cliente, cabezas: v.cabezas },
-      ...{ pesoTotalKg: v.pesoTotalKg, precioTotal: v.precioTotal, moneda: v.moneda },
-      conDocumentoFiscal: v.documentoDeVentaId !== null && !v.documentoAnulado,
-      guia: v.guiaDeMovilizacion,
-    })),
-  ],
+  filas: (datos) => conNotaDeAlcance(filasDeComprasYVentas(datos), datos.soloFincasAsignadas, 'clase'),
 };
+
+const filasDeComprasYVentas = (datos: ComprasYVentasDto) => [
+  ...datos.compras.map((c) => ({
+    ...{ clase: 'Compra', numero: c.numero, fecha: c.fecha, tercero: c.proveedor, cabezas: c.cabezas },
+    ...{ pesoTotalKg: c.pesoTotalKg, precioTotal: c.precioTotal, moneda: c.moneda },
+    conDocumentoFiscal: c.lineasDelLibro > 0,
+    guia: c.guiaDeMovilizacion,
+  })),
+  ...datos.ventas.map((v) => ({
+    ...{ clase: 'Venta', numero: v.numero, fecha: v.fecha, tercero: v.cliente, cabezas: v.cabezas },
+    ...{ pesoTotalKg: v.pesoTotalKg, precioTotal: v.precioTotal, moneda: v.moneda },
+    conDocumentoFiscal: v.documentoDeVentaId !== null && !v.documentoAnulado,
+    guia: v.guiaDeMovilizacion,
+  })),
+];
 
 const guias: ExcelDeReporte<GuiasDeMovilizacionDto> = {
   nombre: 'Guías de movilización',
@@ -64,7 +79,12 @@ const guias: ExcelDeReporte<GuiasDeMovilizacionDto> = {
     ...[texto('origen', 'Origen'), texto('numero', 'Número'), fecha('fecha', 'Fecha'), entero('cabezas', 'Cabezas')],
     ...[texto('guiaDeMovilizacion', 'Guía'), fecha('fechaDeLaGuia', 'Fecha de la guía'), siNo('tieneGuia', 'Con guía')],
   ],
-  filas: (datos) => datos.filas.map((f) => ({ ...f, origen: legible(f.origen) })),
+  filas: (datos) =>
+    conNotaDeAlcance(
+      datos.filas.map((f) => ({ ...f, origen: legible(f.origen) })),
+      datos.soloFincasAsignadas,
+      'origen',
+    ),
 };
 
 const retiros: ExcelDeReporte<RetirosVigentesDto> = {
@@ -74,7 +94,7 @@ const retiros: ExcelDeReporte<RetirosVigentesDto> = {
     ...[texto('arete', 'Arete'), fecha('retiroDeLecheHasta', 'Retiro de leche hasta')],
     ...[fecha('retiroDeCarneHasta', 'Retiro de carne hasta')],
   ],
-  filas: (datos) => datos.animales,
+  filas: (datos) => conNotaDeAlcance(datos.animales, datos.soloFincasAsignadas, 'arete'),
 };
 
 const ganancia: ExcelDeReporte<GananciaDePesoDto> = {
@@ -86,39 +106,23 @@ const ganancia: ExcelDeReporte<GananciaDePesoDto> = {
     ...[entero('dias', 'Días'), decimal('gananciaDiariaKg', 'Ganancia diaria (kg)')],
     ...[decimal('porcentajeDeLaMetaDePeso', '% de la meta de peso'), fecha('llegaAMeta', 'Llegaría a la meta el')],
   ],
-  filas: (datos) => [
-    ...datos.animales.map((a) => ({
-      ...a,
-      tipo: 'Animal',
-      arete: a.arete ?? a.animalId,
-      categoria: legible(a.categoria),
-      lote: a.loteNombre,
-    })),
-    ...datos.lotes.map((l) => ({
-      ...{ tipo: 'Lote', arete: l.nombre, pesoFinalKg: l.avance.pesoPromedioKg },
-      ...{ gananciaDiariaKg: l.avance.gananciaDiariaKg, porcentajeDeLaMetaDePeso: l.avance.porcentajeDeLaMetaDePeso },
-      llegaAMeta: l.avance.proyeccion?.fecha ?? null,
-    })),
-  ],
+  filas: (datos) => conNotaDeAlcance(filasDeGanancia(datos), datos.soloFincasAsignadas, 'tipo'),
 };
 
-const indicadores: ExcelDeReporte<IndicadoresReproductivosDto> = {
-  nombre: 'Indicadores reproductivos',
-  archivo: 'indicadores-reproductivos',
-  columnas: [
-    ...[texto('especie', 'Especie'), entero('vientres', 'Vientres'), decimal('vientresPromedio', 'Vientres promedio')],
-    ...[entero('partosConCriaViva', 'Partos con cría viva'), entero('abortos', 'Abortos')],
-    ...[texto('rotuloDeNatalidad', 'Indicador'), decimal('natalidadPorcentaje', 'Natalidad (%)')],
-    ...[decimal('intervaloEntrePartosDias', 'Intervalo entre partos (días)')],
-    ...[entero('hembrasConIntervalo', 'Hembras con intervalo')],
-    ...[decimal('diasAbiertos', 'Días abiertos'), entero('hembrasConDiasAbiertos', 'Hembras con días abiertos')],
-    ...[decimal('serviciosPorConcepcion', 'Servicios por concepción')],
-    ...[entero('hembrasConServiciosPorConcepcion', 'Hembras con servicios por concepción')],
-    ...[decimal('edadAlPrimerPartoMeses', 'Edad al primer parto (meses)')],
-    ...[entero('hembrasConEdadAlPrimerParto', 'Hembras con edad al primer parto')],
-  ],
-  filas: (datos) => [...datos.porEspecie, ...(datos.notaDeNatalidad ? [{ especie: datos.notaDeNatalidad }] : [])],
-};
+const filasDeGanancia = (datos: GananciaDePesoDto) => [
+  ...datos.animales.map((a) => ({
+    ...a,
+    tipo: 'Animal',
+    arete: a.arete ?? a.animalId,
+    categoria: legible(a.categoria),
+    lote: a.loteNombre,
+  })),
+  ...datos.lotes.map((l) => ({
+    ...{ tipo: 'Lote', arete: l.nombre, pesoFinalKg: l.avance.pesoPromedioKg },
+    ...{ gananciaDiariaKg: l.avance.gananciaDiariaKg, porcentajeDeLaMetaDePeso: l.avance.porcentajeDeLaMetaDePeso },
+    llegaAMeta: l.avance.proyeccion?.fecha ?? null,
+  })),
+];
 
 const leche: ExcelDeReporte<BalanceDeLeche> = {
   nombre: 'Balance de leche',

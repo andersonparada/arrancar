@@ -1280,9 +1280,9 @@ Pesajes históricos y archivos de básculas: **no** en GA-1 (operación no impor
 | **GAN-12c** (HECHO 2026-12-14) | Pantalla Conteo y Manga de conteo (por arete). Ver «GAN-12c hecho» | frontend | GAN-12, GAN-9c | — |
 | **GAN-12d** (pendiente) | Alcance del conteo (`finca` o `potrero`) y corte «Sin potrero» en el servidor: `exigirLineasValidas`, la foto, `faltantesDelConteo`, el corte en 0 del cierre y el reporte de GAN-11; configuración `ganaderia.conteos.alcance_predeterminado`. El arquitecto-de-datos revisa la migración. Debe estar hecho antes de dar por terminado el conteo por potrero | backend | GAN-12c | — |
 | **GAN-12e** (pendiente) | `ganaderia.ubicacion.potrero_obligatorio` (sí/no, por empresa, `no` por omisión) en el alta y en los traslados; con GAN-E1 dice «potrero o instalación obligatorio». Los corrales y galpones no son parcelas de uso «corral» (GP-19 = a) | backend + frontend | GAN-12c | — |
-| **GAN-11** (HECHO 2026-12-14) | Reportes de §13 (consultas y exportar; precios quitados por el servidor; límite de solicitudes); respuesta a `empresas.revisar_cierre_de_carga` **+ §22.4**. Migraciones `ganaderia/0021_gan11_reportes`, `0022_gan11_revision_de_cierre`, `0023_gan11_correcciones_de_reportes` y `0024_gan11_indicadores_del_periodo`; decisiones y pendientes al final («GAN-11 hecho») | backend | GAN-9, GAN-8, GAN-6, GAN-12 | — |
+| **GAN-11** (HECHO 2026-12-14; Excel de operación con notas de alcance y atípicos, 2026-12-15) | Reportes de §13 (consultas y exportar; precios quitados por el servidor; límite de solicitudes); respuesta a `empresas.revisar_cierre_de_carga` **+ §22.4**. Migraciones `ganaderia/0021_gan11_reportes`, `0022_gan11_revision_de_cierre`, `0023_gan11_correcciones_de_reportes` y `0024_gan11_indicadores_del_periodo`; decisiones y pendientes al final («GAN-11 hecho») | backend | GAN-9, GAN-8, GAN-6, GAN-12 | — |
 | **GAN-11v** (HECHO 2026-12-15) | Validación con `experto-ganadero` y `representante-del-usuario` de los indicadores, la categoría contra la edad, las existencias y las cabezas-día; ajustes en `existencias-del-hato.ts`, `indicadores-del-hato.ts`, `categoria-contra-la-edad.ts`, `ganado-ajeno.ts` y la migración `0023` (aún sin unir); tres claves de configuración nuevas; pruebas de aislamiento y de contenido; ver «GAN-11v hecho» | backend | GAN-11 | — |
-| GAN-11c | Pantallas de reportes. Pendiente de la revisión de GAN-11v: con traslados, la nota «hubo N hembras trasladadas entre fincas en el período; lea la natalidad por finca junto con la de la empresa» en el reporte por finca (el servidor da N en `hembrasTrasladadas` del DTO de indicadores; mostrar la nota solo si N > 0) y, en el selector del tipo de parto, el aviso «Aborto: la cría muere antes de ~260 días de preñez (unos 8.5 meses en bovinos). Si la preñez llegó a término, anote nacido muerto» (no bloquea nada). Pendiente de GAN-11v: mostrar el subtotal «de ellas, en finca ajena», el rótulo de la natalidad y la nota de 12 meses, las hembras al lado de cada promedio, las cabezas-mes, las crías al pie y el detalle por animal del ganado ajeno, y los cuatro avisos nuevos del cierre **Pendiente de la revisión del período (2026-12-15):** mostrar «intervalos atípicos: N» y «días abiertos atípicos: N» junto a sus promedios, la alerta «vacas vacías con más de X días» (`vacasVaciasEnAlerta`, con `topes.diasDeAlerta`) y el rótulo de que los promedios son de los eventos del período; «Solo las fincas asignadas» (`soloFincasAsignadas`) también en compras y ventas, guías, bajas, retiros y ganancia de peso; el filtro de especie en el conteo contra el sistema; «sin lote» cuando el lote de la ganancia de peso viene nulo; y el cierre de la carga con «Propias: N (de ellas en sociedad: M) · De terceros en la finca: P» | frontend | GAN-11 | — |
+| GAN-11c | Pantallas de reportes. Pendiente de la revisión de GAN-11v: con traslados, la nota «hubo N hembras trasladadas entre fincas en el período; lea la natalidad por finca junto con la de la empresa» en el reporte por finca (el servidor da N en `hembrasTrasladadas` del DTO de indicadores; mostrar la nota solo si N > 0) y, en el selector del tipo de parto, el aviso «Aborto: la cría muere antes de ~260 días de preñez (unos 8.5 meses en bovinos). Si la preñez llegó a término, anote nacido muerto» (no bloquea nada). Pendiente de GAN-11v: mostrar el subtotal «de ellas, en finca ajena», el rótulo de la natalidad y la nota de 12 meses, las hembras al lado de cada promedio, las cabezas-mes, las crías al pie y el detalle por animal del ganado ajeno, y los cuatro avisos nuevos del cierre **Pendiente de la revisión del período (2026-12-15; el Excel ya lleva las notas, falta la pantalla; y para más adelante, la lista de aretes de las vacías en alerta):** mostrar «intervalos atípicos: N» y «días abiertos atípicos: N» junto a sus promedios, la alerta «vacas vacías con más de X días» (`vacasVaciasEnAlerta`, con `topes.diasDeAlerta`) y el rótulo de que los promedios son de los eventos del período; «Solo las fincas asignadas» (`soloFincasAsignadas`) también en compras y ventas, guías, bajas, retiros y ganancia de peso; el filtro de especie en el conteo contra el sistema; «sin lote» cuando el lote de la ganancia de peso viene nulo; y el cierre de la carga con «Propias: N (de ellas en sociedad: M) · De terceros en la finca: P» | frontend | GAN-11 | — |
 | GAN-QA | Punta a punta en el celular: inventario inicial por Excel → lote de levante → Manga de pesaje (50 animales) → palpación → parto con cría → aretear → vacunación con retiro → venta bloqueada por retiro y forzada → ordeño con descarte → muerte sin soporte → conteo con faltante → cierre al 30-06 y anulación rechazada → reportes; usuario con una sola finca | pruebas-qa | todo lo anterior | — |
 | **GAV-0d** | Diseño de GA-2 (valoración y contabilidad) con el contador | arquitecto | GAN-9 | G-2 a G-10, dictamen §8, GP-10, GP-11 |
 | GAV-1… | Valoración, prorrateo, eventos contables, valor razonable (§10) | backend y frontend | GAV-0d | — |
@@ -2630,3 +2630,44 @@ Por qué: se sigue al especialista, que trae argumentos; se cumplen decisiones y
 - **Reportes.** `conteo-contra-el-sistema` pide `ganaderia.conteos.ver` y filtra por especie (la ruta acepta `especie`; sin ella salen todas las especies del conteo y de sus faltantes, ya que la ficha reúne las líneas de cada especie contada); `soloFincasAsignadas` en cinco reportes más; guías de movilización con tope en traslados (`FiltroDeTraslados.limite`).
 - **Decisiones técnicas sin consultar.** (1) Para los servicios por concepción, un aborto también cierra el ciclo (como el parto y el diagnóstico vacío), para no contar dos veces los servicios de una preñez que terminó en aborto. (2) Los servicios de una concepción son los posteriores a ese cierre y hasta el día en que se confirmó (el diagnóstico positivo, o el parto). (3) Sin días de gestación de la especie no se infiere la concepción de un parto sin diagnóstico. (4) «Vacía al cierre» es la hembra con algún parto, en el hato el último día del período, sin preñez confirmada abierta (un aborto o un diagnóstico vacío la dejan vacía de nuevo). (5) Los snapshots 0018 a 0020 se devolvieron a como estaban en la base (el cambio era solo de Prettier).
 - **Pendiente (GAN-11c).** Mostrar lo nuevo del DTO (ver la fila de GAN-11c en la tabla de pasos).
+
+### Correcciones del Excel de reportes de operación (GAN-11, 2026-12-15)
+
+**Respuesta del representante del usuario (2026-12-15) — GAN-11, Excel de reportes de operación**
+
+Hallazgos de la revisión:
+- (a) Al Excel de «Indicadores reproductivos» le faltan cinco cosas:
+  - los intervalos atípicos y los días abiertos atípicos;
+  - las vacas vacías en alerta;
+  - las hembras trasladadas;
+  - los topes usados y la nota de alcance.
+- (b) Ningún Excel de `reportes-de-operacion.columnas.ts` usa `conNotaDeAlcance`. Por eso un archivo recortado a algunas fincas no dice que lo está.
+
+Dictamen del experto ganadero: los dos hallazgos tienen razón. El Excel de indicadores es el que se manda al dueño, al banco, a la asociación o al asesor, y casi nunca se lee junto con la pantalla.
+- Un promedio sin los atípicos tiene que decir cuántos se quitaron y con qué tope (buena práctica tipo ICAR o DairyComp, no norma del MAGA ni del VISAR).
+- Las vacías en alerta son la cifra con la que se actúa en la finca (descarte o revisión con el veterinario).
+- Un Excel recortado que no lo avisa se toma por el total del hato y descuadra el inventario y la mortalidad.
+- Recomienda poner todo en filas de nota o en el encabezado, no en columnas, y hacerlo en GAN-11.
+- No hay regla nueva ni nada configurable nuevo.
+
+Decisión (decidida, no se escala): se hace dentro de GAN-11, no en GAN-11c.
+- §13 pide «imprimir y exportar», el archivo de columnas es del servidor y de este paso, y el DTO ya trae los datos.
+- GAN-11c sigue siendo solo de pantallas.
+
+1. **Excel de «Indicadores reproductivos».** Lleva estas filas de nota:
+   - Encabezado, solo si aplica: «Solo las fincas asignadas».
+   - Junto al intervalo entre partos: «Intervalos atípicos (más de {tope} d): N, fuera del promedio».
+   - Junto a los días abiertos: «Días abiertos atípicos (más de {tope} d): N, fuera del promedio».
+   - Fila propia, como conteo: «Vacas vacías con más de {tope} días al cierre: N».
+   - Solo si N > 0: «Hubo N hembras trasladadas entre fincas en el período».
+   - {tope} es el valor efectivo configurado para la empresa (por omisión 1,095, 730 y 150), nunca un número fijo en el código.
+2. **Nota de alcance en todos los reportes de operación.** Compras y ventas, guías, bajas, retiros, ganancia de peso e indicadores usan `conNotaDeAlcance` con `soloFincasAsignadas`, igual que los de reportes-del-hato.
+3. **Pruebas del contenido del Excel.** Comprueban que:
+   - salen las notas con su N y con el tope configurado (también con un tope distinto del de omisión);
+   - con un operador que tiene fincas asignadas, sale «Solo las fincas asignadas» en cada reporte de operación.
+4. **Configuración.** No se crea nada nuevo: los tres topes ya se configuran por empresa, cuenta e instalación. Las notas y el aviso de alcance son fijos y no se apagan, porque son control: el archivo debe decir cómo se calculó y si está recortado.
+5. **Pendiente para más adelante (no bloquea):** la lista de aretes de las vacías en alerta.
+
+Por qué: cumple lo ya decidido en §13 y en la revisión del período (atípicos «aparte como intervalos atípicos: N»; vacías en alerta «el servidor las da en GAN-11»). Sigue el criterio del dueño de aceptar la recomendación del especialista y de que los reportes no engañen a quien los lee fuera de la pantalla.
+
+**Lo programado.** `reportes-de-indicadores.columnas.ts` (nuevo, sale de `reportes-de-operacion.columnas.ts` por el tope de 200 líneas) arma las notas por especie, con los topes del DTO; los demás reportes de operación pasan sus filas por `conNotaDeAlcance`. Las notas van al final de la hoja (como en los reportes del hato), no en el encabezado. Pruebas en `ganaderia-reportes-de-operacion` y `ganaderia-reportes-indicadores-del-periodo`.
