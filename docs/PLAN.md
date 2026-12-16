@@ -260,6 +260,7 @@ Decisiones que rigen todo el código de ayuda:
   su especialista, y cada frase que describe la app se comprueba contra el código y en el navegador.
 - Condiciones de seguridad S-1 a S-13 (`diseno-ayuda.md` §3.4): obligatorias en AY-1 a AY-4, AY-7 y AY-9.
 - La ayuda no tapa defectos: lo que confunde por un error se corrige aparte (AY-7, AY-7b).
+- **Pendiente, fuera de este diseño (no frena ningún paso AY):** dónde vive el régimen de una empresa sin Libro de compras. Lo planifican `arquitecto-de-datos` y `contador-guatemala` antes de que una empresa sin ese módulo use Ventas o Inventarios con un régimen distinto del general; recomendado: pasar las vigencias fiscales (tipo de persona, régimen de IVA e ISR, agente de retención) a `empresas` o core, conservando vigencias y `foto_fiscal`. Pasa por la aprobación del dueño. Entre tanto, AY-6 muestra un paso informativo (`diseno-ayuda.md` §6).
 
 ## 4. Estado de los módulos
 
@@ -7524,4 +7525,4 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - **2026-12-15, Ayuda AY-0 (documentación).** El dueño aprueba el diseño de la ayuda dentro de la app. Se anotan las
   decisiones en §3.11, el contrato (`puestaEnMarcha`, `primerosPasos`, `<m>/ayuda.ts`) en `docs/ARQUITECTURA.md` §5 y
   la nota «Textos». Orden: AY-0, luego AY-1, AY-3, AY-7 y AY-7b en paralelo, AY-2, AY-5, AY-4, AY-6, AY-7c, AY-8,
-  AY-9 y AY-10 en adelante. Pendiente del dueño (no frena): el contacto de soporte y qué pantallas le dieron dudas.
+  AY-9 y AY-10 en adelante. Pendiente del dueño (no frena): el contacto de soporte; mientras tanto se usa «Comuníquese con quien le vendió el servicio». Pendiente aparte (§3.11): dónde vive el régimen sin Libro de compras.

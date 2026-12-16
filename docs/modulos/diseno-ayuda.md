@@ -549,13 +549,13 @@ de lo tocado, y borra sus bases de prueba.
 | **AY-3**   | cliente               | Piezas base: tipos, prop `ayuda` en `EncabezadoPagina`, `VentanaDeAyuda`, `AyudaAmpliada`, `AvisoDeRequisito` (rutas internas), `ayuda` en `CampoSelector`, acción estándar en `EstadoVacio`, `glosario.ts` (sin términos fiscales), regla `vue/no-v-html`. Pruebas de componentes.                                                                    | AY-0 (en paralelo con AY-1) | Revisión de Opus; `pruebas-qa` revisa la accesibilidad (teclado, lector de pantalla, celular).                                                                                         | Aprobado (2026-12-15)    |
 | **AY-4**   | cliente               | Guía «Primeros pasos»: `ApiPuestaEnMarcha`, `juntar-pasos.ts` y `estado-de-la-guia.ts` con pruebas (ocultar por grupo, omitir con «Volver a mostrar», aviso de grupo nuevo), `usar-primeros-pasos.ts`, `GuiaDePrimerosPasos`/`PasoDeLaGuia`, montaje en `PanelInicio`, `BotonDeGuia` y el paso «Sus módulos y ajustes». Corregir de paso que `PanelInicio` llame a `construirMenu` sin `funcionEncendida`. | AY-1, AY-2, AY-3    | `representante-del-usuario` (orden en pantalla, incluida la sugerencia del contador sobre Localidades); `pruebas-qa` de punta a punta con propietario, empleado sin permisos y soporte.        | Aprobado (2026-12-15)    |
 | **AY-5**   | cliente               | Textos de «Configurar la empresa» (§4): `core/ayuda.ts` y `empresas/ayuda.ts` en Elegir empresa, Empresas lista y ficha, Localidades, Departamentos, Inmuebles, Usuarios, Roles, Permisos de usuario y Mi contraseña; estados vacíos que faltan; etiqueta «Nombre o razón social»; prueba de cobertura de `ayuda` y de rutas internas.             | AY-3                | `representante-del-usuario` (tono); `pruebas-qa` en el navegador comprueba cada frase que describe la app.                                                                                     | Aprobado (2026-12-15)    |
-| **AY-6**   | servidor + cliente    | Ayuda fiscal: NIT de la empresa (sin «CF»), tipo de persona, régimen de IVA, régimen de ISR y agente de retención en `SeccionFiscalDeEmpresa.vue` y en la ficha; términos fiscales del glosario; los textos de `libro-de-compras/textos.ts` de §4. Servidor: paso `libro-de-compras.datos-fiscales`.                                                  | AY-1, AY-3          | **Antes:** `contador-guatemala` valida al 100 % cada texto (todos los regímenes, sin suponer agente retenedor), incluida la frase «ya no se puede mover libremente». Después: representante y Opus. | Aprobado (2026-12-15)    |
+| **AY-6**   | servidor + cliente    | Ayuda fiscal: NIT de la empresa (sin «CF»), tipo de persona, régimen de IVA, régimen de ISR y agente de retención en `SeccionFiscalDeEmpresa.vue` y en la ficha; términos fiscales del glosario; los textos de `libro-de-compras/textos.ts` de §4. Servidor: paso `libro-de-compras.datos-fiscales`, solo con Libro de compras activo; sin él, paso informativo sin casilla (§6, régimen sin Libro de compras); `contador-guatemala` valida su texto y se comprueba en el código qué supone cada módulo sin datos fiscales.                                                  | AY-1, AY-3          | **Antes:** `contador-guatemala` valida al 100 % cada texto (todos los regímenes, sin suponer agente retenedor), incluida la frase «ya no se puede mover libremente». Después: representante y Opus. | Aprobado (2026-12-15)    |
 | **AY-7**   | cliente (y algo de servidor) | Correcciones que la ayuda no debe tapar (lista debajo).                                                                                                                                                                                                                                                                                       | – (independiente)   | Revisión de Opus; `pruebas-qa`; `seguridad` revisa `SinPermiso` (S-7).                                                                                                                         | Aprobado (2026-12-15)    |
 | **AY-7b**  | cliente               | La pantalla Configuración envía el `motivo` de las 19 variables `auditada` (es un defecto de un control). *(Representante P10.)*                                                                                                                                                                                                                     | – (con AY-7)        | Revisión de Opus; `pruebas-qa`.                                                                                                                                                                | Aprobado (2026-12-15)    |
 | **AY-7c**  | cliente               | Pantalla Configuración: selector con las opciones del esquema Zod para las 39 variables de opciones fijas, buscador y agrupar por módulo. *(Representante P10.)*                                                                                                                                                                                       | AY-7                | Revisión de Opus; `pruebas-qa`.                                                                                                                                                                | Aprobado (2026-12-15)    |
 | **AY-8**   | cliente               | Generador: las plantillas `cliente-textos`, `lista`, `pagina` y `ficha` crean `ayuda.ts` con `para`, `pasos` y `vacio` a completar, y pasan `ayuda` al encabezado.                                                                                                                                                                                  | AY-3, AY-5          | Revisión de Opus                                                                                                                                                                               | Aprobado (2026-12-15)    |
 | **AY-9**   | servidor + cliente    | Guía de soporte «Alta de un cliente» en Plataforma → Cuentas: por cuenta, lo que soporte debe dejar listo (módulos; configuración obligatoria vacía, como las tarifas de jornal de Cultivos; parámetros legales de Planilla; monedas; contacto de soporte de la cuenta). Con las condiciones de S-13.                                                  | AY-1                | Antes: `arquitecto-de-datos` y `seguridad` (lectura entre cuentas solo para superacceso).                                                                                                      | Aprobado (2026-12-15)    |
-| **AY-10 en adelante** | ambos      | Un paso por grupo o módulo: pasos de guía, ayuda de pantallas, vacíos con `AvisoDeRequisito` y ayuda de campos. Orden sugerido: (10) Saldos iniciales y cierre de carga («Cerrar la carga» siempre al final; con Contabilidad, después de AY-14); (11) Clientes y proveedores; (12) Bancos; (13) Libro de compras y de ventas; (14) Contabilidad (inicio → nomenclatura → ayuda de cada rol de enlace → apertura → hechos con error); (15) Inventarios; (16) Ventas y cobros; (17) Planilla; (18) Cuentas por pagar, Caja chica y Cuentas por liquidar; (19) Activos fijos y Multimoneda; (20) Parcelas, Ganadería y Cultivos. Si el dueño dice qué pantallas le dieron más dudas, ese grupo sube. | AY-4, AY-5, AY-8 | El especialista de cada tema valida los textos: contador (fiscal y contable), `abogado-laboral-guatemala` (Planilla), `experto-ganadero`, `agronomo-guatemala`. Luego el representante. | Aprobado (2026-12-15)    |
+| **AY-10 en adelante** | ambos      | Un paso por grupo o módulo: pasos de guía, ayuda de pantallas, vacíos con `AvisoDeRequisito` y ayuda de campos. Orden sugerido: (10) Saldos iniciales y cierre de carga («Cerrar la carga» siempre al final; con Contabilidad, después de AY-14); (11) Clientes y proveedores; (12) Bancos; (13) Libro de compras y de ventas; (14) Contabilidad (inicio → nomenclatura → ayuda de cada rol de enlace → apertura → hechos con error); (15) Inventarios; (16) Ventas y cobros; (17) Planilla; (18) Cuentas por pagar, Caja chica y Cuentas por liquidar; (19) Activos fijos y Multimoneda; (20) Parcelas, Ganadería y Cultivos. El dueño respondió «todas» (2026-12-15): se siguen todos los grupos en el orden sugerido, sin saltarse ninguno. | AY-4, AY-5, AY-8 | El especialista de cada tema valida los textos: contador (fiscal y contable), `abogado-laboral-guatemala` (Planilla), `experto-ganadero`, `agronomo-guatemala`. Luego el representante. | Aprobado (2026-12-15)    |
 
 **Lista de correcciones de AY-7:**
 
@@ -575,7 +575,7 @@ de lo tocado, y borra sus bases de prueba.
 `docs/PLAN.md`, el contrato (`puestaEnMarcha`, `primerosPasos`, `AyudaDePantalla`) en `docs/ARQUITECTURA.md` §5 y la
 nota «Textos» (`<m>/ayuda.ts`). Decisiones: el contrato se describe en §5 (cliente) porque ahí está la nota de
 textos, con el lado del servidor en el mismo apartado; no se tocó código ni migraciones. Pendiente, sin frenar nada:
-el contacto de soporte y qué pantallas le dieron más dudas al dueño (§7); la confirmación de `arquitecto-de-datos`
+el contacto de soporte (§7) y dónde vive el régimen sin Libro de compras (se planifica aparte, PLAN §3.11); la confirmación de `arquitecto-de-datos`
 antes de AY-1 y AY-2 (§6); y que `PLAN.md` §4 (estado de módulos) no lista aún el avance de la ayuda, que no es un
 módulo.
 
@@ -625,22 +625,43 @@ transversal: lo decide el coordinador con `seguridad`.
 
 - `arquitecto-de-datos`: confirmar localidades sin `security definer` (S-2), la unidad de trabajo de solo lectura y
   el savepoint por paso (antes de AY-1 y AY-2).
-- `representante-del-usuario` con `arquitecto-de-datos` (contador, pregunta 2): una empresa **sin** Libro de compras
-  no captura régimen de IVA ni de ISR aunque Ventas o Contabilidad lo necesiten. ¿Se acepta que el paso fiscal solo
-  aparezca con ese módulo, o se planifica aparte dónde vive el régimen? No frena esta ayuda.
+- **Respuesta del representante del usuario (2026-12-15): régimen sin Libro de compras (contador, pregunta 2).**
+  En AY-6, el paso `libro-de-compras.datos-fiscales` solo aparece con Libro de compras activo, porque ahí viven hoy los
+  datos fiscales (`/libro-de-compras/empresas/:id/datos-fiscales`). Libro de ventas, Activos fijos, Cuentas por pagar,
+  Caja chica y Cuentas por liquidar dependen de ese módulo.
+
+  Si Libro de compras está apagado y la empresa tiene activo un módulo que lee sus tablas sin depender de él
+  (Inventarios, Cuentas por cobrar y Ventas, Cultivos o Ganadería), la guía muestra un paso informativo, sin casilla de
+  hecho: «Su régimen de IVA e ISR se registra en Libro de compras. Mientras no esté activo, Arrancar calcula como
+  régimen general y se lo avisa. Si su empresa es pequeño contribuyente u otro régimen, pida a soporte que active Libro
+  de compras». Antes de fijar ese texto se comprueba en el código qué supone cada uno de esos módulos sin datos
+  fiscales, y `contador-guatemala` lo valida en AY-6.
+
+  No se crea ninguna variable nueva: la guía ya depende de `core.ayuda.mostrar_primeros_pasos`; que salga el aviso
+  depende de los módulos activos de la cuenta; el régimen que se supone sin datos lo fija cada módulo con su aviso.
+
+  Dónde debe vivir el régimen se planifica aparte: queda pendiente en PLAN §3.11, «fuera de este diseño», sin frenar
+  ningún paso AY. Lo planifican `arquitecto-de-datos` y `contador-guatemala` antes de que una empresa sin Libro de
+  compras use Ventas o Inventarios con un régimen distinto del general. La opción recomendada es pasar las vigencias
+  fiscales de la empresa (tipo de persona, régimen de IVA e ISR, agente de retención) a `empresas` o core y que Libro
+  de compras las lea. La migración conserva las vigencias y no cambia ningún documento ni reporte ya registrado; las
+  ventas mantienen su `foto_fiscal`. Ese diseño pasa por la aprobación normal del dueño.
+
+  Fundamento: todo rubro y todo régimen; con un supuesto fiscal se avisa en vez de callar; no se cambian registros ya
+  hechos.
 - `representante-del-usuario` en AY-4: Localidades antes de Usuarios, como sugiere el contador.
 
 ---
 
 ## 7. Preguntas para el dueño
 
-1. **Aprobar este diseño** (todos los pasos AY-n están «por aprobar»).
+1. **Aprobar este diseño.** Respondida (2026-12-15): aprobado completo, por pasos.
 2. **¿Qué contacto de soporte se muestra a los clientes?** WhatsApp, teléfono, correo u horario; es la cara del
    servicio. El representante recomienda un WhatsApp con su horario (por ejemplo «WhatsApp 5555-5555, lunes a viernes
    de 8 a 17 h»). Se pone en `core.ayuda.contacto_de_soporte` y se cambia después sin programar; mientras no lo
    defina se muestra «Comuníquese con quien le vendió el servicio». No frena nada.
-3. **¿Qué pantallas le dieron más dudas?** Si nombra alguna que no es de «Configurar la empresa», ese grupo sube en
-   el orden de AY-10 en adelante. Tampoco frena nada.
+3. **¿Qué pantallas le dieron más dudas?** Respondida (2026-12-15): todas. Se siguen todos los grupos de AY-10 en
+   adelante en el orden sugerido.
 
 ## Archivos de referencia
 
