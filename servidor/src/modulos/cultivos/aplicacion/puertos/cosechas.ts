@@ -94,6 +94,8 @@ export interface ParametrosDeCosecha {
   umbralSubproductoImportante: number;
   /** Qué hace una cosecha costeada por equivalentes si el ciclo no tiene su producción esperada: avisar o bloquear. */
   sinProduccionEsperada: 'avisar' | 'bloquear';
+  /** Avisar a quien ve costos cuando queda costo del ciclo sin absorber por los topes de valor neto. */
+  avisarCostoSinAbsorber: boolean;
 }
 
 export interface ConfiguracionDeCosechas {

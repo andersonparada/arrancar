@@ -1,8 +1,10 @@
 import { and, eq, gt, sql } from 'drizzle-orm';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type { MovimientoDelCiclo } from '../../aplicacion/puertos/cierres.js';
+import { aplicaciones } from './aplicaciones.tablas.js';
 import { cosechas } from './cosechas.tablas.js';
 import { costosDelCiclo } from './costos-del-ciclo.tablas.js';
+import { labores } from './labores.tablas.js';
 
 /** Lo que cada origen del auxiliar es para quien lee el error. */
 const TIPO_DE_ORIGEN: Record<string, MovimientoDelCiclo['tipo']> = {
@@ -13,6 +15,8 @@ const TIPO_DE_ORIGEN: Record<string, MovimientoDelCiclo['tipo']> = {
   depreciacion: 'cargo',
   renta_en_especie: 'asignacion',
   cosecha: 'cosecha',
+  traslado_entre_ciclos: 'traslado',
+  saldo_inicial: 'saldo_inicial',
 };
 
 /** Lo del auxiliar que sigue sumando (lo anulado queda en cero) con fecha del hecho posterior a `fecha`. */
@@ -43,12 +47,33 @@ async function deCosechas(cicloId: string, fecha: string): Promise<MovimientoDel
   return filas.map((cosecha) => ({ tipo: 'cosecha' as const, ...cosecha }));
 }
 
+/** Las labores y aplicaciones vigentes posteriores, aunque no tengan costo (su costo llegaría después a un ciclo cerrado). */
+async function sinCosto(cicloId: string, fecha: string): Promise<MovimientoDelCiclo[]> {
+  const bd = transaccionEnCurso();
+  const deLabores = await bd
+    .select({ id: labores.id, fecha: labores.fecha })
+    .from(labores)
+    .where(and(eq(labores.cicloId, cicloId), eq(labores.estado, 'vigente'), gt(labores.fecha, fecha)));
+  const deAplicaciones = await bd
+    .select({ id: aplicaciones.id, fecha: aplicaciones.fecha })
+    .from(aplicaciones)
+    .where(and(eq(aplicaciones.cicloId, cicloId), eq(aplicaciones.estado, 'vigente'), gt(aplicaciones.fecha, fecha)));
+  return [
+    ...deLabores.map((fila) => ({ tipo: 'labor' as const, ...fila })),
+    ...deAplicaciones.map((fila) => ({ tipo: 'aplicacion' as const, ...fila })),
+  ];
+}
+
 /**
- * Lo que el ciclo tiene vigente con fecha posterior a `fecha`: labores, aplicaciones, cargos, asignaciones y cosechas,
- * del más antiguo al más reciente.
+ * Lo que el ciclo tiene vigente con fecha posterior a `fecha`: labores y aplicaciones (con o sin costo), cargos,
+ * asignaciones, traslados entre ciclos, saldo inicial y cosechas, del más antiguo al más reciente.
  */
 export async function movimientosDespuesDe(cicloId: string, fecha: string): Promise<MovimientoDelCiclo[]> {
-  const lista = [...(await delAuxiliar(cicloId, fecha)), ...(await deCosechas(cicloId, fecha))];
+  const lista = [
+    ...(await delAuxiliar(cicloId, fecha)),
+    ...(await sinCosto(cicloId, fecha)),
+    ...(await deCosechas(cicloId, fecha)),
+  ];
   const vistos = new Set<string>();
   return lista
     .filter((movimiento) => !vistos.has(movimiento.id) && vistos.add(movimiento.id))

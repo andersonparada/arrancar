@@ -89,7 +89,7 @@ export class RepositorioCiclosDrizzle implements RepositorioCiclos {
     );
   }
 
-  /** La siembra más temprana, posterior a la de este ciclo, de otro ciclo abierto (o de plantación) en sus parcelas. */
+  /** La siembra más temprana, posterior a la de este ciclo, de otro ciclo planificado o en curso en sus parcelas (solo lee ciclos). */
   private async ocupanteNuevoDesde(fila: typeof ciclos.$inferSelect, parcelaIds: string[]): Promise<string | null> {
     if (parcelaIds.length === 0) return null;
     const inicio = sql<string>`coalesce(${ciclos.fechaDeSiembra}, ${ciclos.fechaDeSiembraPlaneada})`;

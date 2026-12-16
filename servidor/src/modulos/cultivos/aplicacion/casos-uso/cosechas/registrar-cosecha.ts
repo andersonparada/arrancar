@@ -67,7 +67,7 @@ export class RegistrarCosecha {
       const cosecha = await this.meterALaBodega({ operador, ciclo, solicitud, preparada, costeada });
       await this.guardar(operador, { ciclo, cosecha });
       const dto = await consultas.obtener(cosecha.id.valor);
-      return cosechaParaVer({ ...dto, avisos: this.avisos(preparada, costeada) }, vista);
+      return cosechaParaVer({ ...dto, avisos: this.avisos(preparada, costeada, vista) }, vista);
     });
   }
 
@@ -105,13 +105,13 @@ export class RegistrarCosecha {
     if (ciclo.ponerEnCurso()) await ciclos.guardar(ciclo);
   }
 
-  private avisos(preparada: CosechaPreparada, costeada: CosechaCosteada): AvisoDeCosecha[] {
+  private avisos(preparada: CosechaPreparada, costeada: CosechaCosteada, vista: VistaDeCosechas): AvisoDeCosecha[] {
     const avisos: AvisoDeCosecha[] = [];
     if (preparada.avisoDeCarencia)
       avisos.push({
         codigo: 'carencia',
         mensaje: `Se cosechó antes de que pasara la carencia de un insumo aplicado (hasta el ${preparada.carenciaHasta}).`,
       });
-    return [...avisos, ...avisosDeCosteo(costeada)];
+    return [...avisos, ...avisosDeCosteo(costeada, vista)];
   }
 }

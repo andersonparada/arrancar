@@ -142,6 +142,7 @@ export class ConfiguracionDeCosechasFija implements ConfiguracionDeCosechas {
     subproductoAparte: 'valor_neto_con_tope',
     umbralSubproductoImportante: 10,
     sinProduccionEsperada: 'avisar',
+    avisarCostoSinAbsorber: true,
   };
 
   async obtener(): Promise<ParametrosDeCosecha> {

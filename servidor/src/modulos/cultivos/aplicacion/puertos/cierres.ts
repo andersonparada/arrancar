@@ -22,7 +22,7 @@ export interface RenglonDeCosechaParaCerrar extends RenglonDeCierre {
 
 /** Algo que el ciclo tiene vigente con fecha posterior a una fecha dada. */
 export interface MovimientoDelCiclo {
-  tipo: 'labor' | 'aplicacion' | 'asignacion' | 'cargo' | 'cosecha';
+  tipo: 'labor' | 'aplicacion' | 'asignacion' | 'cargo' | 'cosecha' | 'traslado' | 'saldo_inicial';
   id: string;
   fecha: string;
 }
@@ -44,7 +44,7 @@ export interface ConsultasParaCerrar {
   mesesDeFormacionDelCultivo(cultivoId: string): Promise<number | null>;
   /** Si el cultivo tiene subproductos entre sus productos. */
   cultivoConSubproductos(cultivoId: string): Promise<boolean>;
-  /** Las labores, aplicaciones, cargos, asignaciones, repartos, rentas en especie y cosechas vigentes del ciclo con fecha del hecho posterior a `fecha`. */
+  /** Las labores y aplicaciones (con o sin costo), cargos, asignaciones, repartos, rentas en especie, traslados entre ciclos, saldo inicial y cosechas vigentes del ciclo con fecha del hecho posterior a `fecha`. */
   movimientosDespuesDe(cicloId: string, fecha: string): Promise<MovimientoDelCiclo[]>;
   /** Los precios de referencia vigentes del catálogo de productos del cultivo (los que tienen precio). */
   preciosDelCatalogo(cultivoId: string): Promise<Array<{ articuloId: string; precioDeReferencia: string }>>;

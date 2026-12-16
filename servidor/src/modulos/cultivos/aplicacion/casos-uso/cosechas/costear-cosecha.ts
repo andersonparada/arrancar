@@ -37,6 +37,8 @@ export interface CosechaCosteada {
   subproductoImportante: boolean;
   /** Un subproducto entró por menos de su valor neto porque el saldo del ciclo no alcanzó. */
   subproductoSinSaldo: boolean;
+  /** El principal y los coproductos no absorbieron todo el costo por sus topes de valor neto: queda en el saldo del ciclo. */
+  costoSinAbsorber: boolean;
   /** El ciclo no tiene la producción esperada del principal y el costo cayó al acumulado a la fecha. */
   sinProduccionEsperada: boolean;
   /** El cultivo tiene coproductos y el ciclo no anotó la producción esperada de alguno. */
@@ -105,6 +107,7 @@ export class CosteadorDeCosecha {
       costosCentavos: reparto.costosCentavos,
       subproductoImportante: importante,
       subproductoSinSaldo: reparto.subproductoRecortado,
+      costoSinAbsorber: parametros.avisarCostoSinAbsorber && reparto.sinAbsorberCentavos > 0,
       ...faltas,
     };
   }
@@ -136,6 +139,7 @@ export class CosteadorDeCosecha {
       costosCentavos,
       subproductoImportante: false,
       subproductoSinSaldo: false,
+      costoSinAbsorber: false,
       sinProduccionEsperada: false,
       coproductoSinProduccionEsperada: false,
     };

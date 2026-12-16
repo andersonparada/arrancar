@@ -23,6 +23,7 @@ import { ConsultasParaCerrarDrizzle } from '../infraestructura/persistencia/cons
 import { CosechadoParaRentaDrizzle } from '../infraestructura/persistencia/cosechado-para-renta.drizzle.js';
 import { RentasDelCicloDrizzle } from '../infraestructura/persistencia/rentas-del-ciclo.drizzle.js';
 import { RepartosSinElCicloDrizzle } from '../infraestructura/persistencia/repartos-sin-el-ciclo.drizzle.js';
+import { ConsultasPlantacionesDrizzle } from '../infraestructura/persistencia/consultas-plantaciones.drizzle.js';
 import { RepositorioPlantacionesDrizzle } from '../infraestructura/persistencia/repositorio-plantaciones.drizzle.js';
 import { RepositorioCiclosDrizzle } from '../infraestructura/persistencia/repositorio-ciclos.drizzle.js';
 import { RepositorioDeCierresDrizzle } from '../infraestructura/persistencia/repositorio-de-cierres.drizzle.js';
@@ -47,6 +48,7 @@ function dependenciasDeCierres(): DependenciasDeCierres {
     publicadorDeEventos,
     ciclos: new RepositorioCiclosDrizzle(),
     plantaciones: new RepositorioPlantacionesDrizzle(),
+    consultasDePlantaciones: new ConsultasPlantacionesDrizzle(),
     consultasDeCiclos: new ConsultasCiclosDrizzle(),
     auxiliar: new AuxiliarDeCostosDrizzle(),
     repositorio: new RepositorioDeCierresDrizzle(),

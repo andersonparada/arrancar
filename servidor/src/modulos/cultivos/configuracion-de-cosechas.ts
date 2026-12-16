@@ -44,6 +44,14 @@ export const COSECHAS_APARTE: readonly DefinicionConfiguracion[] = [
     niveles: ['cuenta', 'empresa'],
   }),
   definirConfiguracion({
+    clave: 'cultivos.cosechas.avisar_costo_sin_absorber',
+    descripcion:
+      'Avisa, a quien ve costos, cuando al cosechar queda costo del ciclo sin absorber porque el principal y los coproductos no pueden pasar de su valor neto realizable (posible pérdida del ciclo). Lo que queda sigue en el saldo del ciclo; el tope no se configura.',
+    esquema: z.boolean(),
+    predeterminado: true,
+    niveles: ['cuenta', 'empresa'],
+  }),
+  definirConfiguracion({
     clave: 'cultivos.cosechas.sin_produccion_esperada',
     descripcion:
       'Cosecha de un producto o coproducto cuando el ciclo no tiene su producción esperada (la del principal o la de algún coproducto): «avisar» registra la cosecha con el costo acumulado a la fecha y el aviso de anotarla; «bloquear» no la acepta hasta que se anote. El cierre del ciclo corrige la diferencia.',

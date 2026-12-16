@@ -12,7 +12,7 @@ function plantacionDe(ciclo: Ciclo): string | null {
 
 /**
  * Al cerrar un ciclo de formación con pérdida total, la plantación pasa al estado final `perdida` en la fecha del cierre
- * y su parcela queda libre. Deja la plantación como estaba en la auditoría.
+ * y su parcela queda libre. Deja en la auditoría el DTO de la plantación con sus parcelas, como estaba.
  */
 export async function perderLaPlantacion(
   dependencias: DependenciasDeCierres,
@@ -21,12 +21,12 @@ export async function perderLaPlantacion(
   const plantacionId = plantacionDe(entrada.ciclo);
   if (plantacionId === null) return;
   const plantacion = await plantacionExistente(dependencias.plantaciones, plantacionId);
-  const anterior = plantacion.instantanea();
+  const anterior = await dependencias.consultasDePlantaciones.obtener(plantacionId);
   plantacion.perderPorCompleto({ fecha: entrada.fecha, causa: CAUSA_DE_LA_PERDIDA });
   await dependencias.plantaciones.guardar(plantacion);
   await dependencias.auditoria.registrar({
     ...{ recurso: 'cultivos.plantaciones', registroId: plantacionId, accion: 'cerrar' },
-    anterior: { estado: anterior.estado, codigo: anterior.codigo },
+    anterior,
   });
 }
 

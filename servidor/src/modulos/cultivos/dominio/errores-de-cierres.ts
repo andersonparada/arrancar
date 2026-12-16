@@ -29,7 +29,7 @@ export class MovimientoPosteriorAlCierre extends ReglaDeNegocioInfringida {
 
   constructor(detalles: { fecha: string; movimientos: Array<{ tipo: string; id: string; fecha: string }> }) {
     super(
-      'Hay costos después de la fecha elegida (curado, depreciación, renta…): cierre en una fecha posterior o pase esos movimientos a otro ciclo.',
+      'Hay movimientos después de la fecha elegida (labores, curado, depreciación, renta…): pase estos movimientos a otro ciclo o elija una fecha posterior.',
       detalles,
     );
   }

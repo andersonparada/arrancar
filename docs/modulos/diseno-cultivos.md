@@ -824,7 +824,7 @@ numeric(14,2)`; `diferencia numeric(14,2)` (con signo; check `diferencia = costo
 
 ### 5.16 `cultivos.costos_del_ciclo` (el auxiliar)
 
-> Excepción: la reapertura de un cierre revierte en la fecha del cierre que se revierte, no en la de la anulación (CU-8, cuarta revisión).
+> Excepción: la reapertura de un cierre y la anulación del inicio de producción revierten en la fecha del hecho revertido, no en la de la anulación (CU-8, cuarta revisión y revisión del 2026-12-16).
 
 | Columna | Tipo | Nulo | Regla |
 |---|---|---|---|
@@ -1014,7 +1014,7 @@ protección real.
 
 Todos llevan `empresaId`, `localidadId`, `cicloId`, `cultivoId`, `claseDeCiclo` y `fecha`.
 
-> Excepción: la reapertura de un cierre revierte en la fecha del cierre que se revierte, no en la de la anulación (CU-8, cuarta revisión). `CicloReabierto` sale con `cierre.fecha`.
+> Excepción: la reapertura de un cierre y la anulación del inicio de producción revierten en la fecha del hecho revertido, no en la de la anulación (CU-8, cuarta revisión y revisión del 2026-12-16). `CicloReabierto` sale con `cierre.fecha`; `InicioDeProduccionAnulado`, con la fecha del inicio.
 
 | Evento | Datos propios |
 |---|---|
@@ -1296,7 +1296,7 @@ igual cada uno tiene su prueba con un usuario de una sola localidad.
 | **CU-7e** | **Hecho (servidor, 2026-12-15; «CU-7e hecho» al final).** Producción esperada por coproducto en el ciclo (tabla `cultivos.producciones_esperadas`, formulario `GET/PUT /cultivos/ciclos/:id/producciones-esperadas` y Excel por ciclo; `0035` y `0036`) contada en equivalentes del principal en el costo provisional de la cosecha; avisos `sin_produccion_esperada` y `coproducto_sin_produccion_esperada`; configuración `cultivos.cosechas.sin_produccion_esperada` (`avisar` o `bloquear`). **Pendientes:** la anulación de una división no devuelve al origen la producción esperada de coproductos que cedió (CU-8); la confirmación del `contador-guatemala` del punto 12 **ya está** (CU-7 y CU-7e se pueden unir; sus ajustes van en CU-7f, CU-7c y CU-8); `costo_cero` y `otros_ingresos` en `subproducto_tras_cierre` (CU-7f o CU-7c); la pantalla de la producción esperada (CU-7c) | backend | CU-7 | — |
 | **CU-7c** | **Hecho con pendientes (cliente, 2026-12-15; «CU-7c hecho» al final; pendientes allí y en la fila CU-7f).** Registrar cosecha (método de medición, calculadora de volumen, un renglón por calidad) y pérdida, listas, pestañas; la producción esperada por coproducto del ciclo (formulario y Excel); muestra los avisos `subproducto_sin_saldo`, `subproducto_importante` (el texto que mande el servidor; su cálculo sobre el valor neto es de CU-7f), `coproducto_sin_produccion_esperada` y el de falta de producción esperada (`sin_produccion_esperada`), y la guía del subproducto con el ciclo cerrado (con `rechazar`: venta directa en Ventas con IVA según el régimen e ISR, o reabrir el ciclo cuando exista CU-8; nunca la entrada manual de Inventarios ni «donación recibida»; en la pestaña Cosechas del ciclo cerrado y bajo el selector de ciclo de Registrar cosecha); quien solo cosecha o registra pérdidas recibe sus ciclos y productos de `GET /cultivos/catalogos` sin ver ciclos, cultivos ni costos; la ayuda del precio de referencia del catálogo de productos del cultivo dice «precio en finca (lo que paga el comprador en la finca), no de mayorista»; la ayuda de `otros_ingresos` con la advertencia del 31 de diciembre es de CU-7f (el valor aún no existe); Campo y su entrada del menú se abren con cualquiera de los permisos de registrar (segunda revisión, 2026-12-15); no se muestra el artículo de la Ley de Actualización Tributaria sobre la consistencia del método hasta que el contador verifique su número | frontend | CU-7, CU-4c | — |
 | **CU-7f** | Configuración fija por ciclo (ajuste C, respuesta del 2026-12-15): en la primera cosecha el ciclo copia `coproducto_aparte`, `subproducto_aparte` y `sin_produccion_esperada` (columnas en el ciclo y su migración) y los usa en todos sus cortes; un cambio de configuración rige para los ciclos sin cosechas. Se suman `costo_cero` (solo subproducto de poca importancia; si pasa del umbral se rechaza con el mensaje de la decisión 6 del 2026-12-14) y `otros_ingresos` (valor neto sin tope de saldo, contra la cuenta «Otros ingresos: subproductos de ciclos cerrados» configurada por empresa; sin ella no se puede elegir) en `cultivos.cosechas.subproducto_tras_cierre` (`rechazar` sigue predeterminado), en este paso o en CU-7c. Si toca `reparto-conjunto.ts`, adelanta ahí el tope del principal en su valor neto realizable (ajuste A). **Orden (respuesta del 2026-12-15, hallazgos de CU-7c, decisión 3): se une CU-7c antes que CU-7f, con tres condiciones: (a) CU-7f se une antes de CU-8; (b) CU-7f se une antes de que una empresa real registre cosechas; (c) la migración de CU-7f llena las columnas de configuración copiada en los ciclos que ya tienen cosechas, con la configuración vigente al migrar.** **Pendientes que trae de CU-7c (decisiones 2 y 4 de esa respuesta):** (1) el aviso `subproducto_importante` se calcula con el valor neto del subproducto (precio de referencia menos `costos_de_venta_estimados`, nulo = 0) dividido entre el valor cosechado del ciclo también neto de los costos de venta de cada renglón (NIIF para las Pymes 13.10); umbral `cultivos.cosechas.umbral_subproducto_importante` sin cambio (10 %, cuenta y empresa); sin campo nuevo; (2) la ayuda de `otros_ingresos` lleva la advertencia del 31 de diciembre (adelanto de renta), sin citar el artículo (decisión 10); (3) el mensaje del servidor de `subproducto_de_ciclo_cerrado` ya se corrigió en CU-7c (segunda revisión, 2026-12-15: «…no recibe subproductos después del cierre. Véndalo directo en Ventas como otro ingreso.», sin «a costo cero»); con CU-8 se le suma «o reabra el ciclo»; (4) con `costo_cero` u `otros_ingresos`, Registrar cosecha ofrece también ciclos cerrados en un grupo «Cerrados (solo subproductos)», solo los cerrados hace hasta N días (clave nueva `cultivos.cosechas.dias_subproducto_tras_cierre`, cuenta y empresa, 90 por omisión), y al elegir uno solo ofrece los productos con papel de subproducto; con `rechazar` no se ofrecen y queda la guía; en Pérdidas nunca se ofrecen ciclos cerrados (fijo); (5) la guía de la pestaña del ciclo cerrado deja de mostrarse con esos valores (ya lo hace `guiaTrasCierreActiva`) | backend | CU-7, CU-7e | — |
-| **CU-8** | **Hecho (servidor, 2026-12-15; «CU-8 hecho» al final; migraciones `0038` a `0041`; cuarta revisión (reapertura) en «CU-8: cuarta revisión, reapertura»; correcciones de la revisión en «CU-8: hallazgos de la revisión» y «CU-8: segunda revisión» al final; migraciones `0042` y `0043` de la segunda revisión; tercera revisión en «CU-8: tercera revisión», migración `0044`; pendientes de la segunda revisión: CU-CT (destino contable de la renta bajada a 0, gasto de la pérdida parcial en formación, cuenta del deterioro y acta de CU-AR ligada al cierre), CU-8c (fecha sugerida, baja de la renta a 0 y vista sin valores) y el paso de Compras y Planilla: que la asignación al ciclo lleve la fecha en que se prestó el servicio).** Cierre y reapertura (`0007`), con el ajuste de la renta en porcentaje estimada por mes contra la cosecha real (`estimado_mensual_con_ajuste`) y la revisión de anular una cosecha de la que ya se devengó renta; con `costo_real` sin restar pérdidas (y con `traslado_entre_ciclos`), ajuste de la diferencia entre las entradas de principal y coproductos por su valor de referencia copiado (no por su costo provisional; las de subproducto no se tocan, respuesta del 2026-12-14, CU-7 punto 8). **Criterio de aceptación (respuestas del 2026-12-15, CU-7 y confirmación del contador; corrige la decisión 8 del 2026-12-14):** costo conjunto final = costo real − pérdidas − valor neto de los subproductos; se reparte entre todas las entradas de principal y coproductos por su valor de referencia copiado (cantidad × precio); a Inventarios va, por entrada, la diferencia entre el costo final y el provisional; los subproductos no se tocan. **Requisito:** el tope del principal en su valor neto realizable (ajuste A): el tope de cada renglón es su valor neto realizable, sin piso en el costo provisional: si el costo final queda por debajo del provisional sale como `rebaja_de_costo` y lo que no cabe se suma al deterioro del ciclo (`deterioro_del_ciclo`, origen propio del auxiliar; CU-CT lo llevará a un gasto configurado por empresa). **Aviso al cerrar** si el cultivo tiene subproductos y el ciclo no tiene cosechas de ellos: «¿Ya salió el rastrojo? Si lo va a vender, regístrelo antes de cerrar» (no bloquea; se apaga por empresa con `cultivos.cierre.avisar_subproducto_pendiente`, encendido por omisión), cierre del ciclo `productivo` sin Activos fijos, fecha de la última cosecha, deterioro; plantación en producción con aviso de `meses_de_formacion`, anular el inicio y retiro | backend | CU-7, CU-7f, CU-0a, CU-0b | CU-P3, CU-P23 |
+| **CU-8** | **Hecho (servidor, 2026-12-15; «CU-8 hecho» al final; migraciones `0038` a `0041`; cuarta revisión (reapertura) en «CU-8: cuarta revisión, reapertura»; revisión del 2026-12-16 (tope del principal, fecha de la reversa del inicio, cuadre del cierre; sin migraciones) en «CU-8: revisión del 2026-12-16»; correcciones de la revisión en «CU-8: hallazgos de la revisión» y «CU-8: segunda revisión» al final; migraciones `0042` y `0043` de la segunda revisión; tercera revisión en «CU-8: tercera revisión», migración `0044`; pendientes de la segunda revisión: CU-CT (destino contable de la renta bajada a 0, gasto de la pérdida parcial en formación, cuenta del deterioro y acta de CU-AR ligada al cierre), CU-8c (fecha sugerida, baja de la renta a 0 y vista sin valores) y el paso de Compras y Planilla: que la asignación al ciclo lleve la fecha en que se prestó el servicio).** Cierre y reapertura (`0007`), con el ajuste de la renta en porcentaje estimada por mes contra la cosecha real (`estimado_mensual_con_ajuste`) y la revisión de anular una cosecha de la que ya se devengó renta; con `costo_real` sin restar pérdidas (y con `traslado_entre_ciclos`), ajuste de la diferencia entre las entradas de principal y coproductos por su valor de referencia copiado (no por su costo provisional; las de subproducto no se tocan, respuesta del 2026-12-14, CU-7 punto 8). **Criterio de aceptación (respuestas del 2026-12-15, CU-7 y confirmación del contador; corrige la decisión 8 del 2026-12-14):** costo conjunto final = costo real − pérdidas − valor neto de los subproductos; se reparte entre todas las entradas de principal y coproductos por su valor de referencia copiado (cantidad × precio); a Inventarios va, por entrada, la diferencia entre el costo final y el provisional; los subproductos no se tocan. **Requisito:** el tope del principal en su valor neto realizable (ajuste A): el tope de cada renglón es su valor neto realizable, sin piso en el costo provisional: si el costo final queda por debajo del provisional sale como `rebaja_de_costo` y lo que no cabe se suma al deterioro del ciclo (`deterioro_del_ciclo`, origen propio del auxiliar; CU-CT lo llevará a un gasto configurado por empresa). **Aviso al cerrar** si el cultivo tiene subproductos y el ciclo no tiene cosechas de ellos: «¿Ya salió el rastrojo? Si lo va a vender, regístrelo antes de cerrar» (no bloquea; se apaga por empresa con `cultivos.cierre.avisar_subproducto_pendiente`, encendido por omisión), cierre del ciclo `productivo` sin Activos fijos, fecha de la última cosecha, deterioro; plantación en producción con aviso de `meses_de_formacion`, anular el inicio y retiro | backend | CU-7, CU-7f, CU-0a, CU-0b | CU-P3, CU-P23 |
 | CU-8c | Cierre en la ficha del ciclo; iniciar producción y retirar en la plantación; **pendiente de CU-7c (segunda revisión, 2026-12-15):** el camino «reabrir el ciclo» de la guía del subproducto (`GuiaDeSubproductoTrasCierre`) pasa a llevar a la acción de reabrir, con su permiso | frontend | CU-8, CU-7c | — |
 | **CU-9** | Carga inicial: saldo inicial en el Excel de ciclos, plantaciones con activo existente, `revisar_cierre_de_carga`, `saldos_de_auxiliares`, `llaves_de_enlace`, `fecha_de_inicio_por_cambiar` | backend | CU-8 | — |
 | **CU-AR** | Acta de la pérdida con `AdjuntadorDeDocumento`, llave compuesta a `core.archivos`, `sha256`, sin borrar el anterior si CU-P25 = a | backend + frontend | CU-7 | CU-P25 |
@@ -3353,7 +3353,7 @@ No se escala al dueño: no hay gasto, nada es irreversible, no se cambia una dec
 - `ComprobadorDeReapertura`: la formación se mide con ocupación continua (sin `hasta`) por el mismo validador del área.
 - Aviso `repartos_sin_la_plantacion` (puerto `RepartosSinElCiclo`, `repartos-sin-el-ciclo.drizzle.ts`). `anular-inicio` ahora responde `{ plantacion, avisos }`, como `iniciar-produccion`.
 - Pruebas: dominio, casos de uso, `cultivos-cierres-reapertura-fecha.api.prueba.ts` y `cultivos-cierres-formacion-reabierta.api.prueba.ts`.
-- **Pendientes:** CU-8c debe mostrar el aviso `repartos_sin_la_plantacion` y leer `avisos` de `anular-inicio`; CU-CT: la póliza de reversa de un cierre lleva la fecha del cierre. La fila `traslado_a_activo` de anular el inicio de producción sigue fechada con `max(hoy, inicio)` (no era parte de los hallazgos; revisar con el contador en CU-CT).
+- **Pendientes:** CU-8c debe mostrar el aviso `repartos_sin_la_plantacion` y leer `avisos` de `anular-inicio`; CU-CT: la póliza de reversa de un cierre lleva la fecha del cierre. (La fila `traslado_a_activo` de anular el inicio ya no va con `max(hoy, inicio)`: ver «CU-8: revisión del 2026-12-16».)
 
 ### CU-7c hecho (2026-12-15, cliente)
 
@@ -3673,3 +3673,90 @@ Dictamen del agrónomo: los dos hallazgos son errores de código y no abren ning
 Nada se escala al dueño.
 
 **Hecho en CU-7c con esta respuesta (2026-12-15):** decisión 1 (`proponerMermas` en `opciones-de-cosecha.ts`, seguimiento por `clave`; el resumen del renglón dice «Entran X (merma N %)») y decisión 2 (`revisarCosechas` en `catalogos.rutas.ts`: solo localidades). Sin pendientes para otros pasos.
+
+### CU-8: revisión del 2026-12-16 (servidor)
+
+**Respuesta del representante del usuario (2026-12-16) a los hallazgos de la revisión de CU-8**
+
+Resumen de los dictámenes:
+- **contador-guatemala:**
+  - Tope del principal. Es un error contable, no una preferencia (NIIF para las Pymes 13.4, 13.10, 13.19 y 27.2 a 27.4). Confirma la decisión 3 del 2026-12-15: el costo provisional de cada entrada no pasa de cantidad × (precio en finca − costos de venta estimados) ni del saldo del ciclo. Sin precio de referencia no hay tope y sale el aviso de deterioro. Lo que nadie absorbe se queda en el saldo del ciclo como costo en proceso, y en el cierre sale como «Deterioro posible». Es fijo. Recomienda hacerlo antes de unir.
+  - Anulación del inicio. Es un error de corte, con subvaluación igual a todo el traslado, porque Activos fijos borra el activo. La reversa va con la fecha del inicio anulado (2.36, 13.8, 17.10; Código de Comercio, art. 368). Es fijo, se hace ya y no tiene riesgo gracias a `exigirDeshacible`.
+  - Bajos. Pide la guarda de cuadre del cierre contra el saldo del auxiliar, y que el TSDoc diga «valor neto realizable al cosechar». Las citas del Decreto 10-2012 (arts. 21, 23 y el de valuación de inventarios) y del Decreto-Ley 106 siguen sin cotejar: no se muestran en pantalla y no bloquean la unión.
+  - Propone, como opcional, un aviso de «costo sin absorber» en la cosecha.
+- **agronomo-guatemala:**
+  - El ciclo con pérdida es frecuente. Ejemplos: papaya en lluvias o con fruta de otras zonas, maíz con precio caído, tabaco con clases bajas.
+  - El tope solo frena si el precio es «precio en finca». El valor neto del principal también lleva costos de venta: caja, flete, comisión o merma del coyote, rechazo en la clasificación. Por eso pide que `costos_de_venta_estimados` sirva para el principal y el coproducto, con 0 como predeterminado.
+  - En el tabaco por contrato, el precio de referencia es el promedio ponderado por clase (solo como ayuda en pantalla).
+  - Anular el inicio es siempre corregir un error de registro, así que la reversa va con la fecha del inicio. Si la plantación se pierde, eso es una baja, no una anulación.
+  - Una labor sin costo posterior a la fecha de cierre debe rechazar el cierre, porque su costo llega después (PL-11, contratistas).
+  - Recomienda revisar los devengos de renta en especie contra el ocupante nuevo.
+
+Decisiones:
+1. **Tope del principal en su valor neto realizable al cosechar (ajuste A).**
+   - Se hace **en CU-8, antes de unir**, como pidió la decisión 3 del 2026-12-15. No se pasa a CU-7f.
+   - Cada entrada (principal y coproducto) cumple dos topes a la vez: su valor neto y el saldo del ciclo.
+   - Lo que no absorbe nadie queda en el saldo del ciclo. En el cierre, lo que no se puede asignar sin pasar de los valores netos sale como «Deterioro posible» y no se carga a las entradas.
+   - Sin precio de referencia no hay tope: la entrada queda como hoy y el cierre avisa.
+   - Es **fijo, sin configuración**: la NIIF 27.2 no deja elegir.
+   - Pruebas:
+     - Dominio: ciclo con pérdida, con principal y coproducto con precio; ninguno pasa de su valor neto y el resto queda en el saldo.
+     - API: la cosecha y luego el cierre con deterioro.
+2. **Costos de venta en el valor neto de todos los papeles.**
+   - `costos_de_venta_estimados` (en %) del producto del cultivo se usa para el principal, el coproducto y el subproducto.
+   - Valor neto = cantidad × precio de referencia × (1 − %/100).
+   - Es un **dato por producto del cultivo**, con 0 como predeterminado; no es una configuración global.
+   - Si la columna o su validación lo limitan a subproductos, se amplía con una migración nueva. Las copias ya hechas en `renglones_de_cosecha` no se tocan.
+   - Ayuda del campo, en CU-7c o en el paso del catálogo: «Empaque, flete y comisión o merma que descuenta el comprador». En tabaco: «use el precio promedio por clase que suele obtener, no el de la clase alta».
+3. **Fecha de la reversa al anular el inicio de producción.**
+   - La fila contraria de `traslado_a_activo` y el evento `InicioDeProduccionAnulado` llevan `anterior.fechaDeInicioDeProduccion`, no `max(hoy, inicio)`.
+   - La fecha de hoy queda solo como fecha de registro: auditoría y marca de revertido.
+   - Se hace **en CU-8**, sin esperar a CU-CT. Las filas del auxiliar no se editan, así que lo mal fechado se quedaría mal.
+   - Es **fijo**: es el principio de corte de la decisión 1 de la cuarta revisión.
+   - En §5.16 y §9, la excepción queda así: «La reapertura de un cierre y la anulación del inicio de producción revierten en la fecha del hecho revertido».
+   - Nota para CU-CT: la póliza de reversa del traslado lleva la fecha del inicio.
+   - Prueba de API: iniciar en M y anular con el reloj en M+1. Al último día de M, el saldo de la formación es igual al costo acumulado y no hay activo. Sale el aviso `repartos_sin_la_plantacion` cuando corresponde.
+   - Si el período del inicio ya está cerrado, no se anula (`exigirDeshacible`): se registra el hecho real con la fecha de hoy.
+4. **Aviso de costo sin absorber en la cosecha.**
+   - Se agrega en CU-8 como aviso de la respuesta, no como bloqueo.
+   - Sale cuando queda costo del ciclo sin absorber por los topes: «El costo del ciclo supera el valor de lo cosechado: posible pérdida».
+   - Solo lo ve quien ve costos. El encargado que anota la cosecha no lo ve.
+   - Se puede apagar por empresa con `cultivos.cosechas.avisar_costo_sin_absorber` (niveles cuenta y empresa, encendido por omisión).
+   - CU-8c lo muestra.
+5. **Movimientos posteriores a la fecha de cierre.**
+   - `movimientosDespuesDe` también cuenta las labores sin costo, `traslado_entre_ciclos` y `saldo_inicial`, igual que `ultimoMovimiento`.
+   - El cierre los rechaza con la lista y el texto de la decisión 6: «Pase estos movimientos a… o elija una fecha posterior».
+   - Es **fijo**: si no, el costo llega después a un ciclo cerrado.
+6. **Guarda de cuadre del cierre.**
+   - El cierre se rechaza con un error propio (422 `cierre_sin_cuadrar`) si la fila `liquidacion` del auxiliar no es igual, en centavos, a lo que se manda a Inventarios más el deterioro.
+   - Es **fijo**: un descuadre sin aviso entre el auxiliar y el mayor es un error de control.
+   - Prueba de dominio del caso que no cuadra.
+7. **Bajos que se hacen en CU-8:**
+   - (a) `exigirHechoAnteriorAlOcupanteNuevo` también revisa los devengos de renta en especie, como las cosechas.
+   - (b) La auditoría de la formación que pasa a `perdida` guarda el DTO de la plantación con sus parcelas, como pide §10.2.
+   - (c) El TSDoc de la liquidación dice «valor neto realizable al cosechar».
+   - (d) Se corrige el comentario de `ocupanteNuevoDesde`.
+   - (e) Prueba de API del cierre con varios artículos (coproducto con `preciosEnFinca`) y de un subproducto cosechado antes del cierre.
+8. **Sin cambio:**
+   - Las divisiones anteriores sin `despuesDeDividir` se quedan así, porque no hay clientes.
+   - Las citas del Decreto 10-2012 y del Decreto-Ley 106 no se muestran en pantalla hasta que el contador las coteje con el texto oficial. No bloquean CU-8; se resuelven antes de CU-CT.
+   - Sigue pendiente que CU-7f vaya antes de CU-7c y CU-8c y que, al unir, el cierre lea la configuración copiada en el ciclo.
+
+Por qué:
+- Se siguen los especialistas, que coinciden y traen argumentos (decisión 12 del 2026-12-14). Las decisiones 1 y 3 ya estaban tomadas (decisión 3 del 2026-12-15 y decisión 1 de la cuarta revisión): aquí solo se cumplen.
+- Es conservador con el dinero y los impuestos: no se infla el inventario ni el costo de venta en los meses entre la cosecha y el cierre, y no se pierde el corte del mes.
+- No cambia registros ya hechos: las copias de los renglones y las filas del auxiliar no se tocan.
+- Se avisa donde el riesgo es bajo (costo sin absorber) y se bloquea donde se rompe un control (cuadre del cierre, movimientos posteriores).
+- Lo de la norma queda fijo; el aviso nuevo se puede apagar y los costos de venta son un dato por producto, porque Arrancar sirve a cualquier empresa.
+
+No se escala al dueño: no hay gasto, nada es irreversible, no se cambia una decisión suya y los especialistas coinciden.
+
+**Hecho en CU-8 con esta respuesta (2026-12-16):**
+- Decisión 1: `repartirConTope` (`dominio/reparto-con-tope.ts`) reparte por peso sin pasar del valor neto de cada entrada; lo que nadie absorbe sale como `sinAbsorberCentavos` y se queda en el saldo del ciclo. El tope en el cierre ya existía (`liquidacion-del-cierre.ts`).
+- Decisión 2: la columna `costos_de_venta_estimados` y su validación (0 a 100) ya servían para todos los papeles, y el costeo y el cierre la usaban para todos: no hizo falta migración. Solo faltan las ayudas del campo (pendiente de CU-7c).
+- Decisión 3: `AnularInicioDeProduccion` fecha la fila contraria y el evento con la fecha del inicio.
+- Decisión 4: aviso `costo_sin_absorber` (solo con `cultivos.costos.ver`) y configuración `cultivos.cosechas.avisar_costo_sin_absorber`.
+- Decisión 5: `movimientosDespuesDe` suma labores y aplicaciones sin costo, `traslado_entre_ciclos` y `saldo_inicial`.
+- Decisión 6: `exigirCuadreConElAuxiliar` en `CerrarCiclo`, con el error `CierreSinCuadrar`.
+- Decisión 7: (a) `PreparadorDeRentaEnEspecie`, (b) `perderLaPlantacion` con `consultasDePlantaciones`, (c) y (d) comentarios, (e) `cultivos-cierres-tope-y-cuadre.api.prueba.ts`.
+- **Pendientes:** CU-7c y CU-8c muestran el aviso `costo_sin_absorber` y la ayuda del campo «Costos de venta estimados»; CU-CT: la póliza de reversa del traslado lleva la fecha del inicio; CU-7f antes de CU-7c y CU-8c; el contador coteja las citas del Decreto 10-2012 y del Decreto-Ley 106.

@@ -1,6 +1,7 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
 import type { Ciclo } from '../../../dominio/ciclo.js';
+import { exigirCuadreConElAuxiliar } from '../../../dominio/cuadre-de-la-liquidacion.js';
 import { CicloCerrado } from '../../../dominio/eventos-de-cierres.js';
 import type { ResultadoDeCierreDto, SolicitudDeCierre, VistaDeCierres } from '../../dto/cierre.dto.js';
 import { cicloExistente } from '../ciclos/dependencias-de-ciclos.js';
@@ -24,6 +25,7 @@ export class CerrarCiclo {
    * Una formación solo se cierra con pérdida total: su plantación pasa a `perdida` y el saldo va a deterioro del ciclo.
    * Todo en la misma transacción. Sin `costos.ver` el cierre sale sin montos.
    * @throws RecursoNoEncontrado si el ciclo no existe o el operador no lo ve.
+   * @throws CierreSinCuadrar si la fila de liquidación del auxiliar no es igual a lo que va a Inventarios.
    * @throws CierreDeFormacion, CicloNoAbierto, CicloSinCosecha, FechaDeCierreAnterior, MovimientoPosteriorAlCierre,
    *   FechaDeCierreCerrada, RentaPasaDeLaCosechaAlCerrar, MontoDelCierreSinPermiso y lo que responda Inventarios (mes cerrado…).
    */
@@ -46,6 +48,7 @@ export class CerrarCiclo {
     const cierreId = Identificador.nuevo<'Cierre'>().valor;
     const { fecha, liquidacion } = preparado;
     const ajuste = await ajustarEnInventarios(inventario, operador, { cierreId, fecha, ajustes: liquidacion.ajustes });
+    exigirCuadre(preparado, ajuste);
     const idsDeAjustes = preparado.ajustesDeRenta.map(() => Identificador.nuevo<'AjusteDeRenta'>().valor);
     await guardarElCierre(this.dependencias, { ciclo, cierreId, idsDeAjustes, preparado, ajuste });
     await perderLaPlantacion(this.dependencias, { ciclo, fecha });
@@ -55,6 +58,14 @@ export class CerrarCiclo {
     await publicadorDeEventos.publicar([new CicloCerrado(eventoDe(ciclo, { cierre, preparado, ajuste }))]);
     return { cierre: cierreParaVer(cierre, vista), avisos: preparado.avisos };
   }
+}
+
+function exigirCuadre(preparado: CierrePreparado, ajuste: AjusteEnInventarios): void {
+  exigirCuadreConElAuxiliar({
+    saldoCentavos: preparado.totales.saldoCentavos,
+    mandadoAInventariosCentavos: ajuste.absorbidoCentavos + ajuste.aResultadosCentavos,
+    deterioroCentavos: preparado.liquidacion.deterioroCentavos,
+  });
 }
 
 function eventoDe(

@@ -8,6 +8,7 @@ import { ComprobadorDeReapertura } from '../aplicacion/casos-uso/cierres/comprob
 import type { DependenciasDeCierres } from '../aplicacion/casos-uso/cierres/dependencias-de-cierres.js';
 import type { RenglonDeCosechaParaCerrar } from '../aplicacion/puertos/cierres.js';
 import type { ConsultasCiclos } from '../aplicacion/puertos/repositorio-ciclos.js';
+import type { ConsultasPlantaciones } from '../aplicacion/puertos/repositorio-plantaciones.js';
 import type { ConfiguracionDeCierre } from '../aplicacion/puertos/cierres.js';
 import { contrato } from '../dominio/reglas-de-renta.soporte.js';
 import { PARCELA_1, PARCELA_2, cicloPorDividir, operadorDeDivisiones } from './armar-divisiones.soporte.js';
@@ -80,6 +81,13 @@ export function armarCierres() {
     publicadorDeEventos: publicador,
     ciclos: new CiclosEnMemoria([ciclo]),
     plantaciones,
+    consultasDePlantaciones: {
+      obtener: async (id: string) => ({
+        ...plantaciones.plantaciones.find((p) => p.id.valor === id)?.instantanea(),
+        id,
+        parcelas: [{ parcelaId: 'parcela-1' }],
+      }),
+    } as unknown as ConsultasPlantaciones,
     consultasDeCiclos: { obtener: async (id: string) => ({ id, estado: 'en_curso' }) } as unknown as ConsultasCiclos,
     auxiliar,
     repositorio: cierres,

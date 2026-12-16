@@ -32,7 +32,7 @@ export class AnularInicioDeProduccion {
   /**
    * Deshace el paso a producción (§3.7): solo si Activos fijos acepta anular su activo (sin depreciación cerrada y con el mes
    * abierto), el mes del paso sigue abierto y la plantación no tiene campañas. Reabre el ciclo de formación, le devuelve su
-   * saldo con la fila contraria de `traslado_a_activo` y deja la plantación en formación.
+   * saldo con la fila contraria de `traslado_a_activo` (con la fecha del inicio anulado) y deja la plantación en formación.
    * @throws RecursoNoEncontrado si la plantación no existe o el operador no la ve.
    * @throws CicloInvalido si falta el motivo.
    * @throws PlantacionFueraDeEstado si no está en producción.
@@ -64,7 +64,7 @@ export class AnularInicioDeProduccion {
     const accion = { recurso: 'cultivos.plantaciones', registroId: plantacionId, accion: 'reabrir' } as const;
     await auditoria.registrar({ ...accion, anterior, motivo });
     await this.anunciar(ciclo, { anterior, fecha, traslado });
-    const avisos = await this.avisos(operador, { ciclo, desde: anterior.fechaDeInicioDeProduccion ?? fecha });
+    const avisos = await this.avisos(operador, { ciclo, desde: fecha });
     return { plantacion: await consultasDePlantaciones.obtener(plantacionId), avisos };
   }
 
@@ -73,13 +73,14 @@ export class AnularInicioDeProduccion {
     return avisoDeRepartosSinLaPlantacion(this.dependencias.repartos, { ...entrada, hasta });
   }
 
-  /** La fila contraria de `traslado_a_activo` por lo que había pasado a Activos fijos. */
+  /**
+   * La fila contraria de `traslado_a_activo` por lo que había pasado a Activos fijos, con la fecha del inicio que se anula:
+   * anular dice que ese inicio no ocurrió (corte de período; NIIF Pymes 2.36, 13.8 y 17.10). Hoy solo es la fecha de registro.
+   */
   private async devolverElTraslado(operador: Operador, entrada: { ciclo: Ciclo; anterior: PlantacionDto }) {
     const { ciclo, anterior } = entrada;
     const traslado = (await this.dependencias.costos.totales(ciclo.id.valor)).trasladoAActivoCentavos;
-    const hoy = await this.dependencias.reloj.hoy(operador);
-    const inicio = anterior.fechaDeInicioDeProduccion ?? hoy;
-    const fecha = hoy > inicio ? hoy : inicio;
+    const fecha = anterior.fechaDeInicioDeProduccion ?? (await this.dependencias.reloj.hoy(operador));
     await this.dependencias.auxiliar.agregar(
       filaDeTraslado(ciclo, {
         activoId: anterior.activoFijoId ?? anterior.id,

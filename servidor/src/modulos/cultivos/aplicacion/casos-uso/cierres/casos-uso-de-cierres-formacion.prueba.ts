@@ -53,6 +53,10 @@ describe('una formación con pérdida total', () => {
       causaDeRetiro: expect.stringContaining('Pérdida total'),
     });
     expect(a.auditoria.acciones()).toEqual(['cultivos.plantaciones:cerrar', 'cultivos.ciclos:cerrar']);
+    expect(a.auditoria.entradas[0]?.anterior).toMatchObject({
+      ...{ id: plantacion.id.valor, estado: 'en_formacion' },
+      parcelas: [{ parcelaId: 'parcela-1' }],
+    });
   });
 
   it('las cosechas de formación a valor de referencia no cuentan: sin pérdidas no hay nada que cerrar', async () => {

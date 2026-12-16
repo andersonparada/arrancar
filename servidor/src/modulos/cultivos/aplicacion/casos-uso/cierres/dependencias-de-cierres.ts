@@ -14,7 +14,7 @@ import type {
 } from '../../puertos/cierres.js';
 import type { AuxiliarDeCostos } from '../../puertos/labores.js';
 import type { RepartosSinElCiclo } from '../../puertos/repartos.js';
-import type { RepositorioPlantaciones } from '../../puertos/repositorio-plantaciones.js';
+import type { ConsultasPlantaciones, RepositorioPlantaciones } from '../../puertos/repositorio-plantaciones.js';
 import type { RepositorioCiclos } from '../../puertos/repositorio-ciclos.js';
 import type { ConsultasCiclos } from '../../puertos/repositorio-ciclos.js';
 import type { ComprobadorDeReapertura } from './comprobador-de-reapertura.js';
@@ -28,6 +28,8 @@ export interface DependenciasDeCierres {
   publicadorDeEventos: PublicadorEventos;
   ciclos: RepositorioCiclos;
   plantaciones: RepositorioPlantaciones;
+  /** La plantación con sus parcelas, tal como estaba, para la auditoría. */
+  consultasDePlantaciones: ConsultasPlantaciones;
   consultasDeCiclos: ConsultasCiclos;
   auxiliar: AuxiliarDeCostos;
   repositorio: RepositorioDeCierres;

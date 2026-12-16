@@ -35,7 +35,7 @@ export interface AjusteDeRenglon {
 export interface LiquidacionDelCierre {
   /** Costo real menos lo provisional ya cosechado (todos los renglones) y menos las pérdidas; es el saldo del ciclo. */
   diferenciaCentavos: number;
-  /** Lo que se reparte entre los principales y coproductos: costo real − pérdidas − costo de los subproductos. */
+  /** Lo que se reparte entre los principales y coproductos: costo real − pérdidas − valor neto realizable al cosechar de los subproductos. */
   costoConjuntoCentavos: number;
   ajustes: AjusteDeRenglon[];
   /** Con signo: lo que va a Inventarios, la suma de los ajustes. */
@@ -103,7 +103,8 @@ function repartirEntreArticulos(total: number, conjunto: readonly RenglonDeCierr
 }
 
 /**
- * Lo que se reparte entre los principales y coproductos: costo real − pérdidas − lo que costaron los subproductos.
+ * Lo que se reparte entre los principales y coproductos: costo real − pérdidas − el costo provisional de los subproductos, que
+ * es su valor neto realizable al cosechar (cantidad × precio de referencia − costos de venta; NIIF Pymes 13.10), no lo que costaron.
  * @throws CostoConjuntoNoCuadra si da negativo: no se recorta en silencio (NIIF para las Pymes 13.10).
  */
 function costoDelConjunto(entrada: EntradaDeLiquidacion) {
@@ -136,7 +137,7 @@ const SIN_PRECIOS: PreciosParaRepartir = { anotados: new Map(), catalogo: new Ma
 
 /**
  * La liquidación del cierre (`diseno-cultivos.md` §3.6 y las respuestas del 2026-12-15): el costo conjunto final es el
- * costo real menos las pérdidas y menos lo que costaron los subproductos; se reparte en dos niveles entre las entradas de
+ * costo real menos las pérdidas y menos el valor neto realizable al cosechar de los subproductos; se reparte en dos niveles entre las entradas de
  * principal y coproductos, sin pasar del valor neto realizable de cada una. Lo que no cabe es deterioro del ciclo y lo
  * que queda por debajo del costo provisional es una rebaja. Los subproductos no se tocan.
  * @throws PrecioParaRepartirFaltante si hay varios artículos y a alguno le falta el precio.
