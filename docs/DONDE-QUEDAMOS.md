@@ -60,6 +60,16 @@ Actualizado: **2026-11-23** (noche). El usuario pidió seguir mañana. Si otra s
 - **Recomendaciones aceptadas en todos los puntos:** Cuentas por cobrar y Ventas (VC-P1 a VC-P24), Contabilidad (CT-P1 a
   CT-P18), Bancos aprobaciones y tarjeta (§16) y Parcelas (PA-1 a PA-19).
 
+**2026-12-16 (mañana) — el dueño pidió continuar: flujo `wf_7b3b3ab3-23c` en marcha** (script
+`arrancar-tanda-2026-12-16.js`, base `6e735dbc`). Lo que hace:
+- **Corrige** CU-8, PL-8c, PL-FTc, PL-12, PL-CT y AY-3, en sus worktrees de abajo.
+- **AY-9:** primero el dictamen de `arquitecto-de-datos` sobre `core.estado_de_alta_de_la_cuenta`, después la corrección.
+- **Sigue las cadenas:** CU-8c, CU-9, CU-10, CU-10c y CU-CT; PL-12c; AY-5, AY-4, AY-6 y AY-8.
+- **Programa PL-EL** (embarazo y lactancia): primero el dictamen de `seguridad`, después el diseño de datos y por último el
+  código.
+- **PL-8f:** solo pide el dictamen del abogado y la decisión del representante sobre si los embargos y los saldos de
+  anticipos alcanzan al finiquito.
+
 **2026-12-16 — flujo `wf_8cc3558b-f40` terminó (135 agentes).** Resultado en `herramientas/tanda-2026-12-16.json`.
 - **Aprobados y en main** (suite s41 en verde; una prueba de PL-9 dependía del orden de dos entradas de auditoría con el mismo `creado_en` y se corrigió): CU-7c, GAN-11, GAN-11c, PL-FT (con las respuestas del dueño: P-31
   borrada, PL-EL anotado como paso nuevo) y PL-8.
