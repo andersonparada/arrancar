@@ -79,6 +79,7 @@ export class ConsultarEstadoDeAlta {
   }
 }
 
+/** Una empresa activa aparece aunque sus módulos no pidan claves: la fila del contacto la trae siempre. */
 function empresasDe(
   filas: readonly FilaDeAlta[],
   requeridas: readonly ClaveRequerida[],
@@ -86,8 +87,9 @@ function empresasDe(
 ): EmpresaEnAltaDto[] {
   const porEmpresa = new Map<string, Map<string, boolean>>();
   for (const { empresaId, clave, definida } of filas) {
-    if (clave === CLAVE_DEL_CONTACTO) continue;
-    porEmpresa.set(empresaId, (porEmpresa.get(empresaId) ?? new Map()).set(clave, definida));
+    const definidas = porEmpresa.get(empresaId) ?? new Map<string, boolean>();
+    if (clave !== CLAVE_DEL_CONTACTO) definidas.set(clave, definida);
+    porEmpresa.set(empresaId, definidas);
   }
   return [...porEmpresa].map(([empresaId, definidas]) => ({
     empresaId,

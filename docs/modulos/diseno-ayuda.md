@@ -807,6 +807,26 @@ Encuentra que no se cumple el punto 2: `cuentaExistente` (core.cuentas) y `modul
 *Hecho (2026-12-16):* decisiones 1, 2 y 4 aplicadas en servidor y cliente, cada una con su prueba (`plataforma-estado-de-alta.api.prueba.ts`, `guia-de-alta.prueba.ts`). La respuesta de `instalacion` lleva ahora `tipo` (`pendiente` | `informativo`).
 
 
+**Respuesta del representante del usuario (2026-12-16), segunda revisión de AY-9**
+
+1. **Confirmación de `arquitecto-de-datos` sobre `core.estado_de_alta_de_la_cuenta` (migración 0041).**
+   - La revisión del código encontró bien la función. Las columnas van calificadas frente a los OUT de `RETURNS TABLE`, y los índices únicos parciales por `(empresa_id, clave)` y `(cuenta_id, clave)` cubren el `EXISTS`. Aun así, no sustituye la confirmación del especialista que pidió el dueño.
+   - AY-9 sigue sin unirse a `main` hasta que `arquitecto-de-datos` dé su dictamen sobre lo listado en el punto 3 de la decisión anterior: firma, empresas activas, si `definida` sale de la empresa o de la cuenta, `STABLE`, `search_path`, que no haya SQL dinámico, y tipos, índices y plan sobre `core.configuraciones`. El coordinador anota ese dictamen aquí, y con él la condición queda cumplida.
+   - Si el arquitecto pide cambios, se corrigen antes de unir y no se rehace el paso. AY-10 y los siguientes no se frenan.
+   - No hay nada configurable: es un control del proceso, no del producto.
+   - *Por qué:* lo decidieron el 2026-12-15 (punto 1) y el 2026-12-16 (punto 3). Quitar el requisito cambiaría una decisión anterior, y es lo conservador con una función `security definer` de superacceso.
+
+2. **Empresas sin claves requeridas en la guía de alta.**
+   - La consulta del estado de alta devuelve **todas las empresas activas** de la cuenta, aunque sus módulos no tengan claves `requeridaParaOperar`, como pide el punto 1 del 2026-12-15. La función ya da una fila por empresa con la clave del contacto.
+   - Una empresa sin claves requeridas aparece como completa, con «No hay nada requerido en sus módulos», y no suma a «Faltan N datos». Si no quedan otros pendientes, la cuenta muestra «Todo está listo».
+   - «La cuenta no tiene empresas activas» solo sale cuando de verdad no hay ninguna. En ese caso cuenta como un pendiente y enlaza a la pantalla de Plataforma que corresponda, sin crear nada entre cuentas (punto 6).
+   - La prueba de la API «con un módulo apagado sus claves no aparecen» espera la empresa con `requeridas: []`, no `empresas: []`.
+   - No es configurable: es mostrar a soporte el estado real. La guía ya tiene su interruptor de instalación, `core.ayuda.guia_de_alta`.
+   - *Por qué:* sin esta corrección, la guía le decía algo falso a soporte en el caso más común, que es toda cuenta sin Cultivos, y nada general debe suponer un rubro. Es lo mismo que la decisión de las monedas del 2026-12-16: un estado completo debe poder decir «Todo está listo».
+
+*Hecho (2026-12-16):* punto 2 aplicado en servidor y cliente con sus pruebas (`consultar-estado-de-alta.prueba.ts`, `plataforma-estado-de-alta.api.prueba.ts`, `guia-de-alta.prueba.ts`). Pendiente: no existe hoy una pantalla de Plataforma para crear empresas de una cuenta, así que el pendiente «sin empresas activas» se muestra sin enlace; el enlace queda para cuando esa pantalla exista. El punto 1 sigue esperando el dictamen de `arquitecto-de-datos`.
+
+
 **Pendiente de AY-9:**
 
 - `arquitecto-de-datos` debe confirmar la función de la migración 0041 (la decisión lo pedía antes de programar; este paso la programó con lo descrito arriba) y `seguridad` revisar lo aplicado.

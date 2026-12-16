@@ -90,13 +90,22 @@ function armar(e: Escenario = {}) {
 }
 
 describe('consultar el estado de alta de una cuenta', () => {
+  it('una cuenta sin empresas activas devuelve la lista vacía', async () => {
+    const { caso } = armar({ contratados: [] });
+
+    expect((await caso.ejecutar(solicitud)).empresas).toEqual([]);
+  });
+
   it('con un módulo apagado, sus claves no se piden ni aparecen', async () => {
-    const { caso, pedidas } = armar({ contratados: [] });
+    const { caso, pedidas } = armar({
+      contratados: [],
+      filas: [{ empresaId: EMPRESA, clave: CLAVE_DEL_CONTACTO, definida: false }],
+    });
 
     const estado = await caso.ejecutar(solicitud);
 
     expect(pedidas[0]).toEqual([CLAVE_DEL_CONTACTO]);
-    expect(estado.empresas).toEqual([]);
+    expect(estado.empresas).toEqual([{ empresaId: EMPRESA, requeridas: [] }]);
     expect(estado.modulos.find((m) => m.clave === 'cultivos')?.activo).toBe(false);
   });
 

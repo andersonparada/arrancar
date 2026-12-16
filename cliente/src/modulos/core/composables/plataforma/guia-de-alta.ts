@@ -13,6 +13,8 @@ export interface VistaDeLaGuia {
   /** Nombres de los módulos contratados, por orden alfabético. */
   modulos: string[];
   empresas: EmpresaDeLaGuia[];
+  /** La cuenta no tiene ninguna empresa activa: cuenta como un pendiente. */
+  sinEmpresas: boolean;
   /** Estados de la instalación que faltan (p. ej. cifras de ley); solo estos cuentan como pendientes. */
   instalacionPendiente: string[];
   instalacionLista: string[];
@@ -56,12 +58,15 @@ export function armarGuiaDeAlta(estado: EstadoDeAlta, nombres: { id: string; nom
       .map((modulo) => modulo.nombre)
       .sort(porNombre),
     empresas,
+    sinEmpresas: !empresas.length,
     instalacionPendiente,
     instalacionLista: pasos.filter((paso) => paso.lista).map((paso) => paso.descripcion),
     instalacionInformativa: estado.instalacion.filter((paso) => paso.tipo === 'informativo').map((p) => p.descripcion),
     contacto: textoDelContacto(estado.contacto),
     totalPendientes:
-      empresas.reduce((suma, empresa) => suma + empresa.pendientes.length, 0) + instalacionPendiente.length,
+      empresas.reduce((suma, empresa) => suma + empresa.pendientes.length, 0) +
+      instalacionPendiente.length +
+      (empresas.length ? 0 : 1),
   };
 }
 

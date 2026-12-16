@@ -76,7 +76,7 @@ describe('estado de alta de una cuenta: respuesta', () => {
   it('con un módulo apagado sus claves no aparecen', async () => {
     const respuesta = await entorno.soporte.get(rutaDe(sinModulos.cuentaId));
 
-    expect(respuesta.cuerpo.empresas).toEqual([]);
+    expect(respuesta.cuerpo.empresas).toEqual([{ empresaId: sinModulos.empresaId, requeridas: [] }]);
     expect(respuesta.cuerpo.modulos.find((m: { clave: string }) => m.clave === 'cultivos').activo).toBe(false);
   });
 

@@ -46,9 +46,22 @@ describe('armarGuiaDeAlta', () => {
     expect(armarGuiaDeAlta(estado(), nombres).totalPendientes).toBe(3);
   });
 
+  it('una empresa sin claves requeridas es completa y no suma pendientes', () => {
+    const vista = armarGuiaDeAlta(estado({ empresas: [{ empresaId: 'a', requeridas: [] }], instalacion: [] }), nombres);
+    expect(vista.empresas).toHaveLength(1);
+    expect(vista.sinEmpresas).toBe(false);
+    expect(vista.totalPendientes).toBe(0);
+  });
+
+  it('sin empresas activas cuenta como un pendiente', () => {
+    const vista = armarGuiaDeAlta(estado({ empresas: [], instalacion: [] }), nombres);
+    expect(vista.sinEmpresas).toBe(true);
+    expect(vista.totalPendientes).toBe(1);
+  });
+
   it('con todo listo no hay pendientes', () => {
     const listo = estado({
-      empresas: [],
+      empresas: [{ empresaId: 'a', requeridas: [] }],
       instalacion: [{ clave: 'c', descripcion: 'Solo quetzales', tipo: 'informativo', lista: true }],
     });
     const vista = armarGuiaDeAlta(listo, nombres);
@@ -59,7 +72,7 @@ describe('armarGuiaDeAlta', () => {
   it('las monedas, aunque no estén «listas», nunca suman a los pendientes', () => {
     const vista = armarGuiaDeAlta(
       estado({
-        empresas: [],
+        empresas: [{ empresaId: 'a', requeridas: [] }],
         instalacion: [{ clave: 'core.monedas_activas', descripcion: 'x', tipo: 'informativo', lista: false }],
       }),
       nombres,
@@ -73,7 +86,10 @@ describe('armarGuiaDeAlta', () => {
   });
 
   it('el contacto es informativo y nunca cuenta como pendiente', () => {
-    const sin = armarGuiaDeAlta(estado({ contacto: { propio: false, general: false }, empresas: [] }), nombres);
+    const sin = armarGuiaDeAlta(
+      estado({ contacto: { propio: false, general: false }, empresas: [{ empresaId: 'a', requeridas: [] }] }),
+      nombres,
+    );
     expect(sin.contacto).toContain('Comuníquese con quien le vendió el servicio');
     expect(sin.totalPendientes).toBe(1);
     expect(armarGuiaDeAlta(estado({ contacto: { propio: true, general: false } }), nombres).contacto).toContain(

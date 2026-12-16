@@ -44,8 +44,9 @@ const emit = defineEmits<{ cerrar: []; modulos: []; entrar: [empresaId: string] 
 
       <section aria-labelledby="alta-empresas">
         <h3 id="alta-empresas" class="font-semibold">Configuración por empresa</h3>
-        <p v-if="!vista.empresas.length" class="mt-1 text-sm text-tierra-600 dark:text-tierra-300">
-          La cuenta no tiene empresas activas.
+        <p v-if="vista.sinEmpresas" class="mt-1 flex gap-2 text-sm">
+          <CircleAlert class="mt-0.5 size-4 shrink-0 text-trigo-600 dark:text-trigo-300" aria-hidden="true" />
+          <span><span class="sr-only">Falta: </span>La cuenta no tiene empresas activas.</span>
         </p>
         <ul v-else class="mt-2 space-y-2">
           <EmpresaEnLaGuiaDeAlta
