@@ -8,6 +8,7 @@ import {
   opcionesDeCiclosParaCosecha,
   opcionesDeProductos,
   principalUnico,
+  proponerMermas,
 } from './opciones-de-cosecha';
 
 const producto = (cambios: Partial<ProductoParaCosechar>): ProductoParaCosechar => ({
@@ -50,6 +51,44 @@ describe('opciones de la cosecha', () => {
 
     expect(mermaPropuesta(productos, 'a3')).toBe('4.50');
     expect(mermaPropuesta(productos, 'a2')).toBe('');
+  });
+
+  it('la merma corregida sigue a su renglón al agregar otra calidad y quitar uno de arriba', () => {
+    const productos = [producto({ articuloId: 'a1', mermaNormalPct: '2.00' })];
+    const renglon = (clave: number, articuloId: string | null, mermaNormalPct: string) => ({
+      clave,
+      articuloId,
+      mermaNormalPct,
+    });
+    const foto = (lista: Array<{ clave: number; articuloId: string | null }>) =>
+      new Map(lista.map(({ clave, articuloId }) => [clave, articuloId] as const));
+    const antes = [renglon(1, 'a1', '10'), renglon(2, 'a1', '7')];
+    const anteriores = foto(antes);
+
+    const conOtraCalidad = [antes[0]!, renglon(3, 'a1', '10'), antes[1]!];
+    proponerMermas(conOtraCalidad, anteriores, productos);
+    expect(conOtraCalidad.map((r) => r.mermaNormalPct)).toEqual(['10', '10', '7']);
+
+    const sinElPrimero = conOtraCalidad.slice(1);
+    proponerMermas(sinElPrimero, foto(conOtraCalidad), productos);
+    expect(sinElPrimero.map((r) => r.mermaNormalPct)).toEqual(['10', '7']);
+  });
+
+  it('propone la merma solo al renglón que cambia de producto', () => {
+    const productos = [producto({ articuloId: 'a2', mermaNormalPct: '3.00' })];
+    const lista = [
+      { clave: 1, articuloId: 'a2', mermaNormalPct: '9' },
+      { clave: 2, articuloId: 'a1', mermaNormalPct: '5' },
+    ];
+    proponerMermas(
+      lista,
+      new Map([
+        [1, 'a1'],
+        [2, 'a1'],
+      ]),
+      productos,
+    );
+    expect(lista.map((r) => r.mermaNormalPct)).toEqual(['3.00', '5']);
   });
 
   it('solo ofrece los ciclos en curso, por nombre', () => {

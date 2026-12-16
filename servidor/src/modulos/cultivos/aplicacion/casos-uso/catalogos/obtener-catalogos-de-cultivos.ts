@@ -30,6 +30,8 @@ export interface ListasDeCultivosPedidas {
   cosechas: boolean;
   /** Quien registra cosechas: además las bodegas de su alcance, para elegir dónde entra. */
   bodegasParaCosechar: boolean;
+  /** Quien solo ve cosechas o pérdidas: las localidades para filtrar sus listas, sin ciclos ni productos. */
+  revisarCosechas?: boolean;
 }
 
 export interface DependenciasDeCatalogosDeCultivos {
@@ -98,9 +100,10 @@ function listasQueSeEntregan({
   asignaciones,
   cosechas,
   bodegasParaCosechar,
+  revisarCosechas,
 }: ListasDeCultivosPedidas) {
   return {
-    localidades: siembras || labores || asignaciones,
+    localidades: siembras || labores || asignaciones || !!revisarCosechas,
     parcelas: altaDeSiembras,
     ciclosParaLabor: labores || asignaciones || cosechas,
     productosDeCiclos: cosechas,

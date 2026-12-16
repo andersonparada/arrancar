@@ -39,12 +39,13 @@ describe('vistaDeMedicion', () => {
     const vista = vistaDeMedicion({ ...base, cantidad: '100', mermaNormalPct: '2' });
     expect(vista?.medido).toBe(100);
     expect(vista?.entra).toBeCloseTo(98);
+    expect(vista?.mermaPct).toBe(2);
     expect(vista?.unidad).toBeNull();
   });
 
   it('por volumen, calcula toneladas y lo dice en la unidad', () => {
     const vista = vistaDeMedicion({ ...base, metodoDeMedicion: 'volumen', volumenM3: '40', densidadTM3: '0.75' });
-    expect(vista).toEqual({ medido: 30, entra: 30, unidad: 't' });
+    expect(vista).toEqual({ medido: 30, entra: 30, mermaPct: 0, unidad: 't' });
   });
 
   it('sin cantidad o con merma inválida no hay vista', () => {

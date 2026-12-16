@@ -116,6 +116,24 @@ describe.each([
   });
 });
 
+describe.each([
+  ['cultivos.cosechas.ver', 'RevisaCosechas'],
+  ['cultivos.perdidas.ver', 'RevisaPerdidas'],
+])('quien solo tiene %s', (permiso, apellidos) => {
+  it('recibe las localidades para filtrar, sin ciclos, productos ni bodegas', async () => {
+    const usuario = await usuarioCon(apellidos, [permiso]);
+
+    const respuesta = await usuario.get(RUTA);
+
+    expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(200);
+    const localidades = respuesta.cuerpo.localidades as Array<{ id: string }>;
+    expect(localidades.map(({ id }) => id)).toContain(escenario.localidadId);
+    expect(respuesta.cuerpo.ciclosParaLabor).toEqual([]);
+    expect(respuesta.cuerpo.productosDeCiclos).toEqual([]);
+    expect(respuesta.cuerpo.bodegasParaCosechar).toEqual([]);
+  });
+});
+
 describe('quien no cosecha', () => {
   it('con labores no recibe los productos de los ciclos', async () => {
     const operador = await usuarioCon('Laborero', ['cultivos.labores.crear']);

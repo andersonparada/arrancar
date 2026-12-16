@@ -14,7 +14,7 @@ import {
   type EdicionDeCosecha,
 } from './edicion-de-cosecha';
 import { vistaDeMedicion } from './medicion-de-cosecha';
-import { bodegaPropuesta, mermaPropuesta, principalUnico } from './opciones-de-cosecha';
+import { bodegaPropuesta, principalUnico, proponerMermas } from './opciones-de-cosecha';
 import { usarReferenciasDeCosecha } from './usar-referencias-de-cosecha';
 
 /** El ciclo con que se abre la pantalla: el de la dirección (`?cicloId=`), por ejemplo desde la ficha del ciclo. */
@@ -107,12 +107,8 @@ function usarPropuestas(edicion: Ref<EdicionDeCosecha>, referencias: ReturnType<
     if (primero && !primero.articuloId && principal) primero.articuloId = principal.articuloId;
   });
   watch(
-    () => edicion.value.renglones.map(({ articuloId }) => articuloId),
-    (_nuevos, anteriores) =>
-      edicion.value.renglones.forEach((renglon, indice) => {
-        if (renglon.articuloId !== anteriores[indice])
-          renglon.mermaNormalPct = mermaPropuesta(referencias.productos.value, renglon.articuloId);
-      }),
+    () => new Map(edicion.value.renglones.map(({ clave, articuloId }) => [clave, articuloId] as const)),
+    (_nuevos, anteriores) => proponerMermas(edicion.value.renglones, anteriores, referencias.productos.value),
   );
 }
 

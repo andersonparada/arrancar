@@ -24,6 +24,8 @@ export interface VistaDeMedicion {
   medido: number;
   /** Lo que entra a la bodega: lo medido menos la merma normal. */
   entra: number;
+  /** La merma normal escrita, en porcentaje (cero si está vacía). */
+  mermaPct: number;
   /** `t` cuando se midió por volumen; sin unidad, la unidad base del artículo. */
   unidad: 't' | null;
 }
@@ -56,6 +58,7 @@ export function vistaDeMedicion(medicion: MedicionEscrita): VistaDeMedicion | nu
   return {
     medido,
     entra: medido * (1 - merma / 100),
+    mermaPct: merma,
     unidad: medicion.metodoDeMedicion === 'volumen' ? 't' : null,
   };
 }

@@ -83,8 +83,9 @@ const campo = (indice: number, nombre: string): string => `renglones.${indice}.$
             Pesa {{ cifra(vistas.get(renglon.clave)?.medido ?? 0) }} t.
           </template>
           <template v-if="(vistas.get(renglon.clave)?.entra ?? 0) !== (vistas.get(renglon.clave)?.medido ?? 0)">
-            Entra a la bodega {{ cifra(vistas.get(renglon.clave)?.entra ?? 0) }}
-            {{ vistas.get(renglon.clave)?.unidad ?? '' }} (sin la merma normal).
+            Entran {{ cifra(vistas.get(renglon.clave)?.entra ?? 0) }}
+            {{ vistas.get(renglon.clave)?.unidad ?? '' }} (merma
+            {{ cifra(vistas.get(renglon.clave)?.mermaPct ?? 0) }} %).
           </template>
         </p>
         <details class="rounded-xl ring-1 ring-tierra-200 dark:ring-tierra-700">

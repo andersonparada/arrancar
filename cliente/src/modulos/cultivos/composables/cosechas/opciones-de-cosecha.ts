@@ -52,6 +52,20 @@ export function principalUnico(productos: ProductoParaCosechar[]): ProductoParaC
 export const mermaPropuesta = (productos: ProductoParaCosechar[], articuloId: string | null): string =>
   productos.find((producto) => producto.articuloId === articuloId)?.mermaNormalPct ?? '';
 
+/**
+ * Propone la merma del producto solo a los renglones que ya estaban y cambiaron de producto, siguiéndolos por su clave:
+ * agregar, quitar o reordenar renglones no toca la merma que quien anota ya corrigió.
+ */
+export function proponerMermas(
+  renglones: Array<{ clave: number; articuloId: string | null; mermaNormalPct: string }>,
+  anteriores: Map<number, string | null>,
+  productos: ProductoParaCosechar[],
+): void {
+  for (const renglon of renglones)
+    if (anteriores.has(renglon.clave) && anteriores.get(renglon.clave) !== renglon.articuloId)
+      renglon.mermaNormalPct = mermaPropuesta(productos, renglon.articuloId);
+}
+
 /** Lo que se le dice a quien cosecha y no tiene ninguna bodega en su alcance. */
 export const AVISO_SIN_BODEGAS =
   'No tiene bodegas asignadas para recibir la cosecha; pida al administrador que le asigne una.';

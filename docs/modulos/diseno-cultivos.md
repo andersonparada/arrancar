@@ -3347,3 +3347,28 @@ Idea futura, sin frenar: una bodega de destino por cultivo o por ciclo.
 - No se escala al dueño. La decisión que se corrige era del representante. Es un texto y un catálogo, no mueve dinero, no es irreversible y no cambia registros ni cierres ya hechos.
 
 **Hecho en CU-7c con esta respuesta (2026-12-15):** decisiones 1 y 2. Servidor: `GET /cultivos/catalogos` suma `bodegasParaCosechar` (id y nombre) y `ultimasBodegasDeCosecha` (última cosecha vigente del usuario por ciclo y producto) para quien tiene `cultivos.cosechas.crear`; los productos del cultivo y la producción esperada traen `unidadBaseNombre` (para la unidad de cada campo). Cliente: Registrar cosecha ya no pide `GET /inventarios/bodegas`; propone la única bodega o la de su última cosecha y muestra el aviso sin bodegas; la ayuda de la producción esperada (y la del principal en el ciclo) pide el total del ciclo en la unidad del artículo y la pestaña muestra la equivalencia «≈ X por mz en N mz sembradas». Pruebas: `cultivos-bodegas-para-cosechar.api.prueba.ts`, `opciones-de-cosecha.prueba.ts`, `equivalencia-por-superficie.prueba.ts`, `edicion-de-produccion-esperada.prueba.ts`. Sin pendientes nuevos.
+
+#### Respuesta del representante del usuario (2026-12-15): hallazgos de la revisión de CU-7c
+
+Dictamen del agrónomo: los dos hallazgos son errores de código y no abren ninguna pregunta de práctica de finca. Confirma que los arreglos propuestos encajan con el trabajo real y sugiere mostrar la merma en el resumen del renglón. Se tiene por cumplida la confirmación del especialista.
+
+1. **La merma corregida se pierde al agregar o quitar renglones. Decidida.**
+   - Hoy la merma propuesta se sigue por la posición del renglón. Pasa a seguirse por su `clave`: un mapa de clave al artículo anterior.
+   - Se vuelve a proponer la merma del producto solo cuando cambia el producto de ese mismo renglón. Así lo dice ya la decisión 7 de los ajustes menores de CU-7c.
+   - «Otra calidad de este producto» copia la merma que quien anota ya corrigió. Es el mismo producto, con la misma fermentación y la misma humedad: silo del mismo bunker, tabaco del mismo curado.
+   - Quitar o reordenar renglones no toca la merma de los demás.
+   - Prueba obligatoria: corregir la merma, agregar «Otra calidad» y quitar un renglón de arriba. La merma corregida debe quedar igual en todos los renglones.
+   - Además, como sugiere el agrónomo, el resumen de cada renglón muestra la merma cuando no es cero (por ejemplo, «Entran 90 qq (merma 10 %)»). Así el pesador ve en el celular lo que de verdad entra a la bodega, sin abrir «Más datos».
+   - No se agrega configuración nueva: la merma ya se configura por producto (`merma_normal_pct`).
+   - Por qué: la merma rebaja lo que entra al inventario. Una cantidad equivocada que entra sin aviso rompe un control, y el dueño prefiere lo que no altera registros sin que el usuario lo note.
+
+2. **Quien solo puede ver cosechas o pérdidas recibe 403 en `GET /cultivos/catalogos`. Decidida.**
+   - `cultivos.cosechas.ver` y `cultivos.perdidas.ver` entregan las localidades necesarias para el filtro de las listas.
+   - Los productos y las bodegas, que solo sirven para registrar, siguen exigiendo los permisos `.crear`. Así se hizo ya en labores y aplicaciones con PERMISOS_DE_LABORES.
+   - Prueba obligatoria: un rol con solo `.ver` abre la lista de Cosechas y la de Pérdidas sin error y con el filtro de localidad lleno.
+   - Queda fijo y no configurable: es una regla de permisos por acción (PLAN §3.5), igual que la decisión 5 sobre la entrada a Campo.
+   - Por qué: quien revisa sin registrar es el bodeguero que cuadra entradas o el contador externo. Necesita filtrar por localidad sin recibir más datos de los que le tocan.
+
+Nada se escala al dueño.
+
+**Hecho en CU-7c con esta respuesta (2026-12-15):** decisión 1 (`proponerMermas` en `opciones-de-cosecha.ts`, seguimiento por `clave`; el resumen del renglón dice «Entran X (merma N %)») y decisión 2 (`revisarCosechas` en `catalogos.rutas.ts`: solo localidades). Sin pendientes para otros pasos.
