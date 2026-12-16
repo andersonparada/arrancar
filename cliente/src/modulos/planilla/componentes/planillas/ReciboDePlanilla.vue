@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, useId } from 'vue';
-import { ChevronDown, Pencil, TriangleAlert } from 'lucide-vue-next';
+import { ChevronDown, FileText, Pencil, TriangleAlert } from 'lucide-vue-next';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import InsigniaBase from '@/modulos/core/componentes/InsigniaBase.vue';
 import { formatearCantidad, formatearMonto } from '@/modulos/core/utilidades/formato';
@@ -15,9 +15,12 @@ import type { LineaDeRecibo, Recibo } from '../../servicios/planillas.api';
 const props = defineProps<{
   recibo: Recibo;
   puedeAjustar: boolean;
+  /** Solo en un finiquito calculado y con permiso de ver montos: ofrece la constancia de liquidación de la persona. */
+  puedeConstancia?: boolean;
+  imprimiendo?: boolean;
   nombreDelConcepto: (conceptoId: string, codigo: string) => string;
 }>();
-const emit = defineEmits<{ ajustar: [linea: LineaDeRecibo] }>();
+const emit = defineEmits<{ ajustar: [linea: LineaDeRecibo]; constancia: [] }>();
 
 const abierto = ref(false);
 const idDelDetalle = useId();
@@ -81,6 +84,17 @@ const porRevisar = computed(
         </ul>
       </section>
       <p v-if="!grupos.length" class="text-sm text-tierra-600">Este recibo no tiene líneas.</p>
+      <BotonBase
+        v-if="puedeConstancia"
+        variante="secundario"
+        pequeno
+        :icono="FileText"
+        :deshabilitado="imprimiendo"
+        :aria-label="`Constancia de liquidación de ${recibo.nombreDelTrabajador}`"
+        @click="emit('constancia')"
+      >
+        Constancia
+      </BotonBase>
     </div>
   </article>
 </template>

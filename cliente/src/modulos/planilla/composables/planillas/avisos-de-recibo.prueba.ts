@@ -76,3 +76,21 @@ describe('avisos de embargos', () => {
     expect(esAvisoDeEmbargo('sin_igss')).toBe(false);
   });
 });
+
+describe('avisos de la liquidación', () => {
+  it('los tres avisos de §26.6 tienen su texto y piden revisar', () => {
+    const codigos = [
+      'prestacion_mensualizada_riesgo_salarial',
+      'prestacion_por_condicion_por_revisar',
+      'posible_contrato_indefinido',
+    ];
+    for (const codigo of codigos) {
+      expect(textoDeAvisoDeRecibo(codigo)).not.toBe(codigo.replaceAll('_', ' '));
+      expect(gravedadDeAviso(codigo)).toBe('revisar');
+    }
+  });
+
+  it('el aviso de que hay prestaciones fuera del documento solo informa', () => {
+    expect(gravedadDeAviso('prestaciones_fuera_de_este_documento')).toBe('informativo');
+  });
+});

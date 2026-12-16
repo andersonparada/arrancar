@@ -330,6 +330,20 @@
       "when": 1797413850245,
       "tag": "0046_saldo_con_planillas_calculadas",
       "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1797427690717,
+      "tag": "0047_emisiones_de_constancia",
+      "breakpoints": true
+    },
+    {
+      "idx": 48,
+      "version": "7",
+      "when": 1797427696528,
+      "tag": "0048_auditoria_de_impresiones",
+      "breakpoints": true
     }
   ]
 }

@@ -2859,9 +2859,9 @@ contrato S6).
 | **PL-1b** [§23] **(servidor y cliente hechos 2026-12-14)** | `asuetos_de_empresa`: CRUD, alcance opcional, Excel, auditoría permanente | backend + frontend | PL-1, PL-1c | — |
 | **CORE-30J** [§23] | Traslado del 30 de junio en el calendario del core, con la revisión de sus usos | backend | — | — |
 | **PL-FT** [§23] | Liquidación de fin de relación o de temporada (§23.4): `computos_de_finiquito`, `periodo_de_prestacion` en novedades y líneas, único de finiquito por relación, disparador hermano de relaciones, `TerminarRelacionesEnLote`, motor de finiquito, constancia en PDF, configuración de §23.4.6, evento con `relacionesLiquidadas` | backend (y, por la respuesta del 2026-12-15, la casilla de inamovilidad y el período de la prestación del cliente). **Hecho (2026-12-14), ver §26, §26.1 y §26.2: servidor con la constancia en PDF, el certificado del art. 87, el aviso del ISR y el período anterior configurable; lo partido está en PL-FTa. Corregido el 2026-12-15 tras la revisión de Opus, ver §26.7: el finiquito lee `planilla.saldos_iniciales` (Corrección (§29): `computos_de_finiquito.provisionado` debe incluir el saldo inicial), los meses de la ventana del art. 134 se cuentan por meses aniversario, la opción de los 150 días se borró, y la casilla de inamovilidad y el período de la prestación salen del cliente** | PL-6, PL-7, PL-CR | Validación del contador (promedios, divisor, P-31, P-33; divisor de `dias_por_mes = reales` en vacaciones, §26.z) y del abogado (P-32). **Los dos bloqueos de §26.4 están resueltos (2026-12-15, §26.6).** §23.7.7 nº 2, 8 y 14 quedaron resueltos (§26.7). **Corregido el 2026-12-15 con el saldo inicial (§26.7, respuesta del representante): período anterior al corte cerrado, `provisionado` por cadena y por concepto, y confirmación de los pendientes en Q0 en PL-13.** **Pendiente de otros pasos (§26.6):** cotejo del contador con el texto oficial del DCA de las numeraciones citadas (ISR en el Decreto 10-2012, art. 70 o 72; Decreto 76-78, art. 4; CT arts. 25, 26, 84, 87 y 134); revisión del `arquitecto-de-datos` de la migración `0041` (no cambia columnas ni índices) y de la `0042`, y que ninguna fórmula de empresa dependa de la opción de los 150 días que se borró |
-| PL-FTa [§26.2] | Lo que se separó de PL-FT con la respuesta del representante (2026-12-14): `constancia_firmada_archivo_id` con el permiso `planilla.planillas.adjuntar-constancia` y el aviso `constancia_firmada_sin_adjuntar`; `autorizacion_de_descuento_archivo_id`; lista opcional de relaciones del finiquito (`relacion_no_terminada`, `relacion_ya_finiquitada`); aviso `embargo_activo_en_terminacion`, junto con PL-8; **más, de §26.7 punto 7 (reimpresión de la constancia, opción a):** las cifras de la reimpresión salen solo de lo congelado (`recibos`, `lineas_de_recibo`, `computos_de_finiquito`), cada impresión queda en la auditoría y, desde la segunda, la constancia dice «Reimpresión, copia de la constancia emitida el dd-mm-aaaa» con el mismo número y la fecha de aprobación, y se congela la versión del texto (declaraciones, causa y leyendas: la plantilla lleva una versión y el cómputo guarda con la que se emitió; `arquitecto-de-datos` decide la columna); la constancia se conserva permanentemente | backend, con revisión de `seguridad` y del arquitecto de datos | PL-FT | Contador: artículo del Decreto 10-2012 del aviso del ISR y cotejo X-1/X-2; cotejo de CT arts. 87 y 264 con el DCA |
+| PL-FTa [§26.2] | Lo que se separó de PL-FT con la respuesta del representante (2026-12-14): `constancia_firmada_archivo_id` con el permiso `planilla.planillas.adjuntar-constancia` y el aviso `constancia_firmada_sin_adjuntar`; `autorizacion_de_descuento_archivo_id`; lista opcional de relaciones del finiquito (`relacion_no_terminada`, `relacion_ya_finiquitada`); aviso `embargo_activo_en_terminacion`, junto con PL-8; **más, de §26.7 punto 7 (reimpresión de la constancia, opción a) — pasó a PL-FTc el 2026-12-15 (§34); aquí queda solo si el abogado la pide también para el recibo de planilla ordinaria:** las cifras de la reimpresión salen solo de lo congelado (`recibos`, `lineas_de_recibo`, `computos_de_finiquito`), cada impresión queda en la auditoría y, desde la segunda, la constancia dice «Reimpresión, copia de la constancia emitida el dd-mm-aaaa» con el mismo número y la fecha de aprobación, y se congela la versión del texto (declaraciones, causa y leyendas: la plantilla lleva una versión y el cómputo guarda con la que se emitió; `arquitecto-de-datos` decide la columna); la constancia se conserva permanentemente | backend, con revisión de `seguridad` y del arquitecto de datos | PL-FT | Contador: artículo del Decreto 10-2012 del aviso del ISR y cotejo X-1/X-2; cotejo de CT arts. 87 y 264 con el DCA |
 | PL-FTd [§26.5] | Causa de fin `despido_indirecto` (CT arts. 79 y 82): check de `relaciones_laborales`, selector del cliente y `indemnizacion_fuera_del_sistema` para el indefinido | backend y frontend, con el arquitecto de datos | PL-FT | — |
-| PL-FTc [§23] | Nueva planilla de finiquito, pestaña Cómputo, «Terminar temporada», constancia. **Pendiente de §26.6:** textos de los avisos `prestacion_mensualizada_riesgo_salarial`, `prestacion_por_condicion_por_revisar` y `posible_contrato_indefinido`; en «Terminar temporada», la lista de quienes no calzan con `fin_de_plazo_u_obra` con una causa por persona (`causasPorTrabajador`) o quitarlas del lote; el campo `yaPagadoPorCondicion` de la constancia y, de §26.7, los campos del saldo inicial (`saldoInicialAl`, `yaPagadoPorSaldoInicial`, `pendienteDelSaldoInicial`, `diasDelSaldoInicial`, `cerradoAlCorte` con su leyenda de período saldado); la casilla de inamovilidad de «Terminar temporada» (una por lote; la de la terminación individual ya está en PL-FT); la ayuda que recomienda pactar los contratos de temporada «por hecho» («hasta concluir la cosecha de …») | frontend | PL-FT, **PL-FTa**, PL-6c | — |
+| **PL-FTc** [§23] **(hecho 2026-12-15, cliente: §34; corregido el 2026-12-16 tras la revisión de Opus: condiciones (a) a (c), certificado de trabajo y causas del lote, migraciones `0047` y `0048`; tercera revisión: una impresión cuenta solo si el PDF se generó, texto v1 inmutable, ordinaria citada congelada y autoría en la reimpresión, §34)** | Nueva planilla de finiquito, pestaña Cómputo, «Terminar temporada» (causa del lote solo fin de plazo u obra o despido injustificado; renuncia y mutuo acuerdo por persona con la casilla del escrito firmado), constancia con marca de proyecto y reimpresión, certificado de trabajo (art. 87). **Pendiente de §26.6:** textos de los avisos `prestacion_mensualizada_riesgo_salarial`, `prestacion_por_condicion_por_revisar` y `posible_contrato_indefinido`; en «Terminar temporada», la lista de quienes no calzan con `fin_de_plazo_u_obra` con una causa por persona (`causasPorTrabajador`) o quitarlas del lote; el campo `yaPagadoPorCondicion` de la constancia y, de §26.7, los campos del saldo inicial (`saldoInicialAl`, `yaPagadoPorSaldoInicial`, `pendienteDelSaldoInicial`, `diasDelSaldoInicial`, `cerradoAlCorte` con su leyenda de período saldado); la casilla de inamovilidad de «Terminar temporada» (una por lote; la de la terminación individual ya está en PL-FT); la ayuda que recomienda pactar los contratos de temporada «por hecho» («hasta concluir la cosecha de …») | frontend (con el servidor de las condiciones (a) a (c) y del certificado) | PL-FT, PL-6c y las condiciones (a) a (c) de §26.2 (marca de proyecto, reimpresión con auditoría y versión del texto, que pasaron de PL-FTa a este paso; el resto de PL-FTa sigue aparte) | Lo que queda pendiente está al final de §34. **PL-FTa debe sumar (b) y (c) al recibo de la planilla ordinaria (§34, decisión 2 del 2026-12-15)** |
 | PL-EL | Embarazo y lactancia (servidor y cliente; revisión de `seguridad`). Permiso propio `planilla.embarazo_y_lactancia.ver` (y su `.editar`). Datos: fecha del aviso a la empresa, fecha en que presentó la certificación médica (sin archivo ni diagnóstico), fecha probable y fecha real del parto, y fecha de fin de la lactancia (el sistema propone 10 meses según el art. 153 y la persona la puede cambiar). Auditoría permanente. Aviso o rechazo al terminar la relación según §26.7 nº 6 (el valor predeterminado `rechazar` lo puede cambiar el dueño a `avisar`; una casilla aparte para renuncia y mutuo acuerdo se decide al diseñarla). Reemplaza a la casilla de inamovilidad solo en lo que toca a embarazo y lactancia | backend y frontend, con revisión de `seguridad` | PL-FT | Pendiente (respuesta del dueño, 2026-12-15, §23.7.7 nº 8) |
 | PL-NX | Excel de novedades de monto de aguinaldo y Bono 14 con la columna «Período de la prestación» y su prueba de importación (§26.7 punto 2 b). Hoy **no existe** un Excel de novedades (ni ruta ni permiso de importar): se crea con el generador de recursos y el motor de `core/intercambio`, con el período propuesto por la regla de §26.7 cuando falte | backend y frontend | PL-FT | Pendiente |
 | **PL-FT** [§23] | Liquidación de fin de relación o de temporada (§23.4): `computos_de_finiquito`, `periodo_de_prestacion` en novedades y líneas, único de finiquito por relación, disparador hermano de relaciones, `TerminarRelacionesEnLote`, motor de finiquito, constancia en PDF, configuración de §23.4.6, evento con `relacionesLiquidadas`. **Corrección (§29):** `computos_de_finiquito.provisionado` debe incluir el saldo inicial (usa la función única de saldo de provisión de PL-CT) **[§31.4 3: si el trabajador termina con saldo de anticipo, proponer primero descontarlo de la liquidación (CT art. 99, dentro de los límites del art. 97) y solo después ofrecer condonar; pendiente]** | backend | PL-6, PL-7, PL-CR | Validación del contador (promedios, divisor, P-31, P-33) y del abogado (P-32) |
@@ -3182,7 +3182,7 @@ inactivarlo (abogado R9).
 | 11 | Abogado | X-4: el diario de vacaciones es promedio por día calendario × 15 días hábiles (práctica); R4 dice que no cambia el resultado | Práctica del MINTRAB |
 | 12 | Abogado | C7: ¿los 15 días del art. 28 son hábiles o calendario? | Calendario (lo prudente) |
 | 13 | `seguridad` | Revisión de los adjuntos nuevos (constancia firmada, autorización de descuento) y de la columna actualizable de `recibos` en planilla cerrada | En la revisión del paso PL-FT |
-| 14 | Dueño | Reimpresión «igual» de la constancia: (a) desde los datos congelados o (b) guardar el PDF emitido al aprobar en `core.archivos` | **a, con condiciones** (respuesta del representante, 2026-12-15, §26.7 punto 7): cifras solo de lo congelado, cada impresión en la auditoría con la leyenda «Reimpresión, copia de la constancia emitida el dd-mm-aaaa» y versión congelada del texto. Se programa en PL-FTa |
+| 14 | Dueño | Reimpresión «igual» de la constancia: (a) desde los datos congelados o (b) guardar el PDF emitido al aprobar en `core.archivos` | **a, con condiciones** (respuesta del representante, 2026-12-15, §26.7 punto 7): cifras solo de lo congelado, cada impresión en la auditoría con la leyenda «Reimpresión, copia de la constancia emitida el dd-mm-aaaa» y versión congelada del texto. Se programa en PL-FTc (corregido el 2026-12-15, §34) |
 **Respuesta del dueño (2026-12-15)** (texto completo en §26.7): **nº 2** (P-31) se **borra del todo**: salen la clave `planilla.finiquito.vacaciones_con_minimo_de_dias`, el aviso `vacaciones_bajo_minimo_de_dias` y la rama de `vacaciones.ts`, y las entradas de auditoría que ya existen se conservan; P-31 queda cerrada. **nº 8**: **sí** se registrarán el embarazo y la lactancia, en el paso nuevo **PL-EL** (servidor y cliente, revisado por `seguridad`, con permiso propio), solo la fecha del aviso a la empresa, la fecha probable o real del parto y la fecha de fin de la lactancia, nunca el diagnóstico; mientras PL-EL no exista sigue la casilla de confirmación al terminar. **nº 14**: pasó al especialista y al representante (§26.7 punto 7).
 
 ### 22.12 PL-0a programado (2026-12-08)
@@ -3615,6 +3615,8 @@ diseño es el predeterminado). Sin migración: no hay tablas nuevas, solo lectur
 
 ### 26.2 Respuesta del representante: partición PL-FT / PL-FTa, período anterior y base de períodos cerrados (2026-12-14)
 
+> **Corregido el 2026-12-15 (respuesta del representante, §34):** PL-FTc ya **no espera a todo PL-FTa**. Se une si cumple las condiciones **(a)** marca de proyecto, **(b)** reimpresiones con auditoría y leyenda de copia y **(c)** versión del texto congelada, que pasaron de PL-FTa a PL-FTc; el adjunto firmado, la autorización de descuento, la lista de relaciones y el aviso de embargo siguen en PL-FTa. Donde esta sección dice «PL-FTc depende de PL-FTa», léase «PL-FTc depende de PL-FT, PL-6c y las condiciones (a) a (c) de §26.2». El certificado del art. 87 se programa también en PL-FTc.
+
 **Respuesta del representante del usuario (2026-12-14), PL-FT: partición PL-FT / PL-FTa, y aguinaldo y Bono 14 del finiquito**
 
 *Resumen del dictamen del abogado laboral (2026-12-14):*
@@ -3642,7 +3644,7 @@ diseño es el predeterminado). Sin migración: no hay tablas nuevas, solo lectur
      - el aviso `isr_de_finiquito_por_revisar`, que se activa si la condición tiene concepto ISR y hay vacaciones compensadas;
      - el certificado de trabajo del art. 87, en PDF con salario ordinario y extraordinario del último período de pago y nada fuera de lo que lista el artículo. Eficiencia, conducta y causa van solo si el trabajador las pide.
    - **Mientras PL-FTa no esté:** la constancia y la creación del finiquito muestran una línea fija: «Si la persona tiene embargo judicial, retenga lo que ordena el juzgado e infórmele la terminación».
-   - **En la tabla de pasos:** PL-FTc depende de PL-FTa, y PL-8 depende de PL-FTa. No se abre el descuento sobre prestaciones sin el escrito guardado.
+   - **En la tabla de pasos:** PL-FTc depende de PL-FTa (corregido el 2026-12-15: de las condiciones (a) a (c) de este apartado, §34), y PL-8 depende de PL-FTa. No se abre el descuento sobre prestaciones sin el escrito guardado.
    - Esto ajusta P-43, que fue respuesta de este representante. No cambia ninguna decisión del dueño.
 2. **Período anterior de aguinaldo y Bono 14.** P-37 sigue igual: lo no pagado se debe. Lo que se configura es qué se presume cuando falta prueba.
    - **Nueva clave `planilla.finiquito.periodo_anterior`** (empresa e instalación, auditada):
@@ -3979,7 +3981,7 @@ Dictámenes consultados: `abogado-laboral-guatemala` y `contador-guatemala`, amb
   1. Las cifras salen **solo** de lo congelado (`recibos`, `lineas_de_recibo`, `computos_de_finiquito`), nunca de la configuración ni de los parámetros vigentes.
   2. Cada impresión queda en la auditoría. A partir de la segunda, la constancia dice «Reimpresión, copia de la constancia emitida el dd-mm-aaaa», con el mismo número y la fecha de aprobación.
   3. Se congela también la **versión del texto** de la constancia: las declaraciones, la causa y las leyendas. La plantilla lleva una versión, el cómputo guarda la versión con que se emitió y la reimpresión usa esa misma.
-- La leyenda de copia y la versión del texto se programan en **PL-FTa** (la constancia firmada adjunta). `arquitecto-de-datos` decide la columna. El adjunto de la constancia firmada es el documento que prueba el pago, así que hace el papel de la opción (b) sin su costo.
+- La leyenda de copia y la versión del texto se programan en **PL-FTc** (corregido el 2026-12-15, §34; antes decía PL-FTa). `arquitecto-de-datos` decide la columna. El adjunto de la constancia firmada es el documento que prueba el pago, así que hace el papel de la opción (b) sin su costo.
 - La constancia se conserva permanentemente, como la auditoría (CT arts. 102 y 258 y siguientes; Código Tributario, arts. 47 y 112).
 - Se pasa a la opción (b) solo si algún día llega la firma electrónica.
 - Resumen de los dictámenes:
@@ -5422,3 +5424,231 @@ Las confirmaciones que el diseño pedía al abogado y al contador quedan cumplid
 - **Punto 4.** La confirmación sin medio dice «Se registra un anticipo … queda por pagar; lo paga quien tenga acceso a Bancos. Se descontará cuando se entregue» y no pide firma ni huella; la que sí paga agrega que, si la empresa separa funciones o Bancos pide aprobación, queda por pagar (el cliente no adivina la configuración). `AYUDA_DE_CLASE.anticipo` nombra «Registrar y pagar anticipo». El enlace del aviso `embargo_sin_minimo_conocido` pasa a PL-8d (no es barato en este paso).
 
 **Para otro paso:** PL-8b exige el beneficiario al pagar la retención; PL-8d lee `tratamiento_de_condonacion` en el texto de «Terminar», agrega el aviso y filtro de anticipos por pagar con más de N días, el enlace del aviso de embargos y lo demás de la fila.
+
+## 34. PL-FTc programado (cliente, 2026-12-15)
+
+Pantallas del finiquito sobre el servidor de PL-FT. Todo lo que depende de la configuración lo decide el servidor; el cliente
+solo oculta lo que no procede.
+
+- **Planillas → «Nueva planilla de finiquito»** (`VentanaDeFiniquitoNuevo`, `usarFiniquitoNuevo`). El botón sale solo con el
+  permiso `planilla.planillas.crear` y si `planilla.finiquito.habilitado` (pública) no es falso; el servidor vuelve a validarlo
+  (`finiquito_deshabilitado`). Se elige el grupo (con uno solo activo ya viene puesto) y el rango de «último día de trabajo»
+  (por omisión el último mes hasta hoy); la fecha de pago vacía la pone el servidor. Antes de crear, una confirmación resume lo
+  que va a pasar; al crear se muestra la `advertencia` del servidor (embargo judicial) y se abre la ficha. El cliente no revisa
+  el máximo de 31 días del rango: lo dice el servidor.
+- **Ficha de una planilla de finiquito**: pestaña **Cómputo** (solo si el tipo es `finiquito`; `ComputosDelFiniquito`), por
+  persona y por prestación: días, período computado, ventana, método, salario usado y el que perdió el `max`, divisor, días de
+  derecho y gozados, lo ya pagado con su parte por condición y por saldo inicial, el pendiente del saldo inicial, la leyenda del
+  **período saldado** (`cerradoAlCorte`) y lo calculado. Sin `montos.ver` quedan los días y las fechas. Botón **Constancia** por
+  recibo y «Constancias de todos» (PDF, `GET …/constancias.pdf`), solo con `montos.ver` y con la planilla calculada o más
+  adelante; si el servidor la rechaza, su mensaje sale tal cual. La ficha se partió: `PanelesDeLaPlanilla` lleva el contenido de
+  las pestañas y la sugerencia del siguiente paso salió a `sugerencia-de-la-planilla.ts` (la página volvió a quedar bajo 120
+  líneas).
+- **Trabajadores → «Terminar temporada»** (`TerminarTemporada`, ruta `planilla.trabajadores.terminar-temporada`, permiso
+  `planilla.trabajadores.editar`): último día, causa del lote (por omisión fin del plazo o de la obra), filtro por grupo y
+  buscador, casillas por persona con «Marcar todas» y «Quitar marcas» sobre lo que se ve, una **casilla de inamovilidad por
+  lote** (con el texto del abogado) y una confirmación con el resumen. Si el servidor responde
+  `causa_no_corresponde_al_contrato` (`detalles.trabajadores`), la pantalla lista a esas personas **sin terminar a nadie** y deja
+  elegir otra causa por persona (`causasPorTrabajador`) o quitarlas del lote. Al terminar muestra cuántas relaciones se
+  cerraron, quiénes ya estaban terminadas y los avisos por persona, y lleva a Planillas si se puede liquidar. La ayuda
+  recomienda pactar los contratos de temporada «por hecho» («hasta concluir la cosecha de …»).
+- **Textos de los avisos** (`avisos-de-finiquito.ts`): `prestacion_mensualizada_riesgo_salarial`,
+  `prestacion_por_condicion_por_revisar`, `posible_contrato_indefinido`, `indemnizacion_fuera_del_sistema`,
+  `terminacion_con_posible_inamovilidad` y los demás de la liquidación, con la gravedad de cada uno. Los avisos que piden una
+  decisión salen como «por revisar» y cuentan en la pestaña Avisos.
+- **Pruebas** (cliente): `edicion-de-finiquito`, `edicion-de-temporada`, `sugerencia-de-la-planilla`, pestañas y textos de
+  avisos.
+
+**Corregido tras la revisión de Opus (2026-12-16), con las decisiones de abajo.** Lo programado:
+
+- **(a) Marca de proyecto.** `aplicacion/impresion/marcas-del-impreso.ts` (`MARCA_DE_PROYECTO`, `esProyectoDeImpreso`): en una planilla que no está `aprobada` ni `pagada`, cada hoja de los recibos y de las constancias lleva la marca fija arriba y en diagonal sobre toda la hoja («PROYECTO – no válido como constancia de pago, no firmar»). Reemplaza al aviso de «vista previa» anterior. No se configura. Pruebas: `generador-pdfkit-de-recibos.prueba.ts`.
+- **(b) Reimpresiones.** Cada impresión de la constancia de una planilla `aprobada` o `pagada` se cuenta en `planilla.emisiones_de_constancia` (una fila por recibo; `EmisionesDeConstancia.registrarImpresion`, un `insert … on conflict do update` atómico) y deja una entrada `imprimir` en `core.auditoria` con el recurso `planilla.constancias` (número de planilla, número de recibo, número de impresión y versión; sin cifras). La primera impresión es el único original; desde la segunda, el rótulo de cada hoja dice «Reimpresión, copia de la constancia emitida el dd-mm-aaaa» (la fecha de la primera impresión en hora de Guatemala) y conserva el mismo número de recibo. En proyecto no se cuenta ni se audita nada. Pruebas: `casos-uso-de-impresion.prueba.ts` y `planilla-finiquito-reglas.api.prueba.ts`.
+- **(c) Versión del texto.** `VERSION_ACTUAL_DEL_TEXTO` y `VERSIONES_DEL_TEXTO` (`constancia-de-liquidacion.ts`): el texto de la constancia (leyenda, notas de avisos y detalle de cada prestación) es una función por versión. Decisión del arquitecto de datos: la versión se congela en `emisiones_de_constancia.version_del_texto`, en la **primera impresión aprobada** (la emisión), no en `computos_de_finiquito`, que se reescribe al recalcular y puede cambiar entre el cálculo y la aprobación; la reimpresión usa esa versión aunque el texto vigente cambie. La tabla lleva RLS por empresa; la aplicación solo puede insertar y subir `impresiones` (no `delete`, y `update` solo de esa columna; `restricciones-de-planilla.ts`). Cuando una palabra cambie, se copia la versión vigente, se edita la copia y se sube el número. Migraciones **`0047_emisiones_de_constancia`** (tabla, con la ordinaria citada congelada; al unir con `main` pasaron de `0043` y `0044` a `0047` y `0048`) y **`0048_auditoria_de_impresiones`** (los recursos `planilla.constancias` y `planilla.certificados-de-trabajo` en `core.recursos_de_auditoria_permanente`). Acción de auditoría nueva `imprimir` en `core/compartido/aplicacion/auditoria.ts`. Prueba: `texto-congelado-de-la-constancia.prueba.ts`.
+- **Certificado de trabajo (art. 87).** Botón **«Certificado de trabajo»** en la tarjeta de cada relación **terminada** de la ficha del trabajador (no sale con la relación vigente), con `planilla.trabajadores.ver` y `planilla.montos.ver`; no depende de `finiquito.habilitado` ni de que exista un finiquito. La ventana `VentanaDeCertificado` pregunta por la eficiencia y el comportamiento (hasta 300 letras cada uno) y la causa (casilla); todo vacío por omisión, y lo vacío no viaja. El servidor deja una entrada `imprimir` en `planilla.certificados-de-trabajo` por cada impresión con los apartados que llevaba (verdadero o falso) y sin los textos. Pruebas: `edicion-de-certificado.prueba.ts`, `certificado-de-trabajo.prueba.ts` y `planilla-finiquito-certificado.api.prueba.ts`.
+- **Causas del lote y renuncia o mutuo acuerdo por escrito.** Servidor: el lote solo acepta `fin_de_plazo_u_obra` (por omisión) y `despido_injustificado` (`CAUSAS_DE_LOTE`; otra causa responde `causa_no_permitida_en_el_lote`, 422); la renuncia y el mutuo acuerdo, en la terminación individual (`constaPorEscrito`) y en el lote (`constanciasPorEscrito`, la lista de personas), exigen la confirmación del escrito firmado (`constancia_escrita_requerida`, 400, con `detalles.trabajadores` en el lote) y la dejan en el detalle de la auditoría `cerrar` (`constaPorEscrito: true`). Cliente: la causa del lote se elige solo entre esas dos; cada persona marcada tiene el botón «Otra causa» que la pasa a la sección «Personas con otra causa» (`PersonasConOtraCausa`), donde se le elige la causa y, con renuncia o mutuo acuerdo, su casilla «Consta por escrito y firmado por el trabajador» (la terminación individual la lleva igual). **Arreglo de la pantalla trabada:** `conCausaDelLote` vacía `sinCalzar` cuando la causa del lote deja de ser `fin_de_plazo_u_obra` (el servidor solo rechaza esa), `pendientesDeCausa` solo exige causa propia a quienes van aparte, y elegirle a una persona la misma causa del lote la devuelve al lote en vez de dejarla pendiente. Pruebas: `edicion-de-temporada.prueba.ts`, `edicion-de-cambios-de-ficha.prueba.ts` y `planilla-terminacion-escrita.api.prueba.ts`.
+
+### Respuesta del representante del usuario (2026-12-15): PL-FTc, hallazgos de la revisión
+
+**Dictámenes**
+
+- **Abogado laboral (2026-12-16).** Tal como está, PL-FTc es incorrecto. Con ajustes queda correcto.
+  - Al abrir la pantalla cae la premisa con que se separó PL-FTa («mientras no haya pantalla»). Aparecen dos riesgos:
+    - Una constancia impresa antes de aprobar puede firmarse con cifras que después cambian (CT arts. 30 y 17; Constitución art. 106).
+    - Las reimpresiones no se distinguen del original (§26.7 punto 7).
+  - El adjunto firmado, la autorización de descuento, la lista y el aviso de embargo no son obstáculo legal para que haya pantalla.
+  - El certificado del art. 87 es obligatorio en toda terminación y no puede quedar «pendiente» (CT arts. 87, 269, 271 y 272).
+  - La renuncia y el mutuo acuerdo son actos individuales y escritos, así que no pueden ser la causa de un lote (CT arts. 83 y 30). El fin de plazo u obra solo vale en contratos a plazo o por obra (CT arts. 25, 26 y 82).
+- **Contador.** Ninguno de los tres hallazgos es de su materia. Como auditor pide no dejar circular varios «originales» de una misma constancia: que la primera impresión sea la única original, que las reimpresiones digan que son copia, que cada impresión quede en la auditoría y que el texto quede congelado. Aprobar un finiquito antes de PL-FTa no cambia lo contable (P-33). Las confirmaciones de especialista que exige el diseño quedan cumplidas con estos dictámenes.
+
+**Decisiones**
+
+1. **PL-FTc ya no espera a todo PL-FTa (opción B del abogado).** Se une si cumple tres condiciones, que pasan de PL-FTa a este paso:
+   - **(a) Marca de proyecto.** Mientras la planilla no esté `aprobada` o `pagada`, todo PDF de constancia sale con la marca fija «PROYECTO – no válido como constancia de pago, no firmar». Esto vale para la constancia de finiquito y la de planilla ordinaria, una por una o con «Constancias de todos».
+   - **(b) Reimpresiones.** Cada impresión de una constancia aprobada queda en `core.auditoria`, con su recurso en `core.recursos_de_auditoria_permanente`. Desde la segunda impresión lleva «Reimpresión, copia de la constancia emitida el dd-mm-aaaa», con el mismo número y la fecha de la primera emisión.
+   - **(c) Versión del texto.** La versión del texto queda congelada; columna y lugar los decide `arquitecto-de-datos`. Se reimprime desde los datos congelados (P-14 a).
+
+   El adjunto de la constancia firmada, la autorización de descuento, la lista de relaciones y el aviso de embargo siguen en PL-FTa. La marca y la leyenda no se pueden configurar, porque son prueba. `planilla.finiquito.habilitado` sigue en `true` por omisión.
+
+   **Por qué:** se sigue la opción del especialista, que cierra el riesgo legal sin atrasar el trabajo diario. No se cambia un valor ya acordado. En la tabla de pasos, la dependencia de PL-FTc pasa a decir «PL-FT, PL-6c y las condiciones (a) a (c) de §26.2».
+
+2. **Certificado de trabajo (art. 87): se programa en PL-FTc antes de unir.**
+   - **Dónde y cuándo:** un botón en la relación terminada, dentro de la ficha del trabajador. No sale con la relación vigente. No depende de `finiquito.habilitado` ni de que exista un finiquito. Exige `planilla.trabajadores.ver` y `planilla.montos.ver`.
+   - **Ventana:** pregunta si el trabajador pidió que consten la eficiencia y el comportamiento (en texto) y la causa (casilla). Todo vacío por omisión.
+   - **Contenido:** el predeterminado es solo lo obligatorio, y no se puede configurar, porque la ley dice «únicamente».
+   - **Auditoría:** cada impresión deja una entrada con quién la hizo, cuándo y qué apartados opcionales llevaba, como prueba de que el certificado se generó (no de que se entregó; corregido el 2026-12-16, ver la tercera revisión). Los textos no se guardan.
+   - **Por qué:** la obligación es de toda terminación, la ruta ya existe y el especialista lo recomienda.
+
+3. **Causa del lote en «Terminar temporada».**
+   - **Causas del lote:** solo las que el patrono decide por su cuenta: fin de plazo u obra (predeterminada) y despido con responsabilidad.
+   - **Causas solo por persona:** la renuncia y el mutuo acuerdo, como causa propia o en `TerminarRelacion`, con la casilla obligatoria «consta por escrito y firmado por el trabajador», que queda en el detalle de la auditoría. Las demás causas (despido justificado, muerte…) también van solo por persona.
+   - **Corrección del cliente:** cuando la causa del lote deja de ser `fin_de_plazo_u_obra`, `sinCalzar` se vacía o deja de exigir causa propia. Elegirle a una persona la misma causa del lote no puede dejarla trabada. Se agrega la prueba en `edicion-de-temporada.prueba.ts`.
+   - **Configuración:** no se puede configurar, porque es una regla de prueba y no una política de la empresa.
+   - **Por qué:** se sigue al especialista, y así se elimina el caso que trababa la pantalla.
+
+Nada de esto se escala al dueño: no toca dinero, no cambia una decisión suya ni contradice `docs/PLAN.md`.
+
+**Pendiente (no hecho en este paso):**
+
+- El adjunto de la constancia firmada (queda en PL-FTa). El certificado de trabajo del art. 87 ya está hecho en este paso.
+- **Para PL-FTa (decidido el 2026-12-15, ver la respuesta del representante abajo):** el recibo de la planilla ordinaria también lleva (b) y una forma de (c): conteo de impresiones, entrada `imprimir` en `core.auditoria` con el recurso `planilla.recibos` (auditoría permanente, migración nueva), rótulo de reimpresión y texto congelado de `planilla.recibos_pdf.leyenda_de_conformidad`. El `arquitecto-de-datos` decide la tabla; el abogado, si la leyenda debe rechazar frases de renuncia. No bloquea PL-FTc.
+- **Para PL-EL:** la causa «renuncia» o «mutuo acuerdo» de embarazo o lactancia se decide al diseñarlo; la casilla del escrito firmado ya está en este paso.
+- Elegir de una lista las relaciones del finiquito (hoy el rango por fecha de fin) cuando PL-FTa traiga `relacion_no_terminada`.
+- Mostrar en la lista de «Terminar temporada» el tipo de contrato y la fecha pactada de cada persona para anticipar a quién no le
+  corresponde fin de plazo (el listado de trabajadores no trae esos datos; hoy se sabe por la respuesta del servidor).
+- Ayuda de la misma recomendación («por hecho») en el formulario del contrato.
+- Prueba en el navegador de punta a punta (`pruebas-qa`) de terminar temporada, crear el finiquito, calcular, aprobar e imprimir.
+
+### Respuesta del representante del usuario (2026-12-15): PL-FTc, hallazgos de la segunda revisión
+
+**Dictámenes**
+
+- **Abogado laboral (2026-12-16).**
+  - Hallazgo 1: el rechazo del servidor (`causa_no_corresponde_al_contrato`, 422) es correcto. El fin de plazo u obra solo vale en contratos a plazo o por obra cuya fecha de fin no caiga antes de la pactada (CT arts. 25, 26 y 82). Si el contrato es indefinido o se termina antes de tiempo, es un despido. Pide que la pantalla diga a quién rechazó el servidor y por qué. Si no lo dice, el usuario tiende a registrar un despido como fin de plazo, y eso se reclama después (arts. 82 y 84). La regla no se configura.
+  - Hallazgo 2: el recibo firmado es la prueba del patrono (CT arts. 30, 102, 278 y 281; arts. 353 y 354; Constitución art. 106).
+    - (a) Ya está aplicada.
+    - (b) Sí para el recibo ordinario, en PL-FTa. Usa el mismo mecanismo que la constancia, con un recurso propio de auditoría permanente.
+    - (c) Solo si el recibo lleva alguna declaración.
+    - Nada de esto se configura. No bloquea PL-FTc.
+- **Contador (auditor).**
+  - Hallazgo 1: no es de su materia. Pide que la persona rechazada quede marcada con el mensaje del servidor.
+  - Hallazgo 2: no es mandato de ley, sino buena práctica de control interno.
+    - (b) Para todo recibo de una planilla `aprobada` o `pagada`. Tener un comprobante que se cuenta y otro que no es incoherente ante un inspector.
+    - (c) Solo si hay texto declarativo.
+    - La primera impresión conserva «Original / Copia de la empresa».
+    - No se configura. Va en PL-FTa y no bloquea la unión.
+
+Las confirmaciones de especialista que exige el diseño quedan cumplidas con estos dictámenes.
+
+**Decisiones**
+
+1. **«Terminar temporada»: la pantalla dice a quién rechazó el servidor y por qué. Se corrige antes de unir PL-FTc.**
+   - La regla del servidor no cambia y no se configura.
+   - En el cliente, toda persona que esté en `sinCalzar` se marca en la lista, sea cual sea la causa del lote y aunque ya tenga una causa propia de fin de plazo. Junto a su nombre va el motivo: «contrato indefinido» o «la fecha de fin es anterior a la pactada».
+   - Si el servidor no identifica a las personas, se muestra al menos su mensaje. Nunca queda un error vacío ni un reintento que falla igual.
+   - La pantalla no cambia sola ni la fecha ni la causa. Sugiere revisar el contrato o elegir para esa persona la causa que corresponda.
+   - El caso se agrega a `edicion-de-temporada.prueba.ts`.
+   - **Por qué:** lo recomiendan los especialistas. Un bloqueo es correcto cuando hay dinero en juego (indemnización), pero tiene que explicarse.
+2. **Recibo de la planilla ordinaria: también lleva (b) y una forma de (c). Se programa en PL-FTa y no bloquea la unión de PL-FTc.**
+   - **(b) Reimpresiones.**
+     - Se cuenta cada impresión del recibo de una planilla `aprobada` o `pagada`, impreso solo o con «Constancias de todos».
+     - Cada impresión deja una entrada `imprimir` en `core.auditoria` con el recurso `planilla.recibos`. La entrada lleva planilla, número de recibo y número de impresión, sin cifras.
+     - Ese recurso se suma a `core.recursos_de_auditoria_permanente` en una migración nueva.
+     - La primera impresión es el único original y conserva «Original / Copia de la empresa». Desde la segunda, las dos hojas dicen «Reimpresión, copia del recibo emitido el dd-mm-aaaa», con el mismo número y la fecha de la primera emisión en hora de Guatemala.
+     - En proyecto no se cuenta nada.
+     - El `arquitecto-de-datos` decide la tabla: la misma `emisiones_de_constancia` o una paralela, con una fila por recibo.
+   - **(c) Texto congelado.**
+     - El recibo ordinario lleva una declaración: la leyenda `planilla.recibos_pdf.leyenda_de_conformidad`, que la empresa puede cambiar.
+     - Por eso, el texto de esa leyenda queda congelado en la primera impresión aprobada, y las reimpresiones lo usan aunque la configuración cambie después.
+     - No hacen falta versiones de texto como en la constancia, porque las cifras ya quedan congeladas al aprobar.
+   - **Configuración:** ni (b) ni (c) se configuran, porque son prueba y no política de la empresa. El texto de la leyenda sigue siendo configurable como ya estaba.
+   - **Para el abogado en PL-FTa:** si esa leyenda configurable debe rechazar frases de renuncia («nada se me adeuda», «renuncio»), como ya las evita la constancia.
+   - **Por qué:** lo recomiendan los dos especialistas. Que haya un solo original por pago no cambia documentos ya entregados y es coherente con la constancia de finiquito. La marca de proyecto (a) ya cubre el riesgo principal, así que puede esperar a PL-FTa.
+
+Nada de esto se escala al dueño: no toca dinero, no cambia una decisión suya, no contradice `docs/PLAN.md` y los especialistas coinciden.
+
+**Hecho en PL-FTc (2026-12-16):** «Terminar temporada» marca en «Personas con otra causa» a cada persona que el servidor rechazó, con el motivo y la sugerencia, sea cual sea la causa del lote; si el servidor no dice quiénes, se muestra su mensaje. Sigue sin poderse enviar mientras esa persona conserve fin de plazo u obra.
+
+### Respuesta del representante del usuario (2026-12-16): PL-FTc, hallazgos de la tercera revisión
+
+**Dictámenes**
+
+- **Abogado laboral (2026-12-16). Correcto con ajustes.**
+  - Hallazgo medio. La constancia firmada es la prueba principal del pago (CT arts. 30 y 102). Si esa constancia se presenta como «copia» de un original que nunca existió, se puede impugnar. Certeza media: el juez valora la prueba en conciencia.
+    - En el certificado del art. 87, la auditoría no puede decir «entregado» cuando el PDF no se generó. Debe decir «generado», y solo cuando el PDF existe. La entrega se prueba con el recibido firmado del trabajador.
+    - Una impresión cuenta solo si el PDF se generó. Es regla fija.
+  - Bajos de su materia:
+    - (a) La v1 del texto depende de constantes que se pueden editar, y eso rompe la condición (c). Pide cerrarlo en este paso con una prueba de instantánea o de hash. Un cambio de texto crea una v2. Certeza alta.
+    - (b) La frase «se pagan en la planilla ordinaria N/AAAA» se recalcula al reimprimir, y eso rompe P-14 a. Hay que congelarla en la primera emisión; `arquitecto-de-datos` decide dónde. Certeza alta.
+    - (c) Los dos motivos llevan a remedios distintos: indefinido (CT arts. 26 y 82) y fecha anterior a la pactada (CT art. 84). El servidor debe devolver el motivo por persona. No bloquea, pero va antes de PL-QA.
+  - Pendientes:
+    - El certificado del art. 87 es obligatorio en toda terminación, va siempre disponible y sus opcionales vienen apagados.
+    - La ayuda «por hecho» (CT art. 25 b) también va en el formulario del contrato.
+    - Mostrar el tipo de contrato y la fecha pactada es una prevención que conviene, pero no bloquea.
+  - Nada de esto se configura.
+- **Contador (auditor). Correcto con ajustes.**
+  - La bitácora solo registra hechos que ocurrieron (buena práctica de control interno, NIA 230 y 500; no es un artículo de ley).
+    - El original nace cuando el PDF se generó sin error. Lo que falla antes no cuenta, no se audita y no fija la fecha del original.
+    - Si la descarga se corta después de generar el PDF, el original sí existió, y la siguiente impresión es reimpresión.
+    - Vale igual para el certificado de trabajo.
+  - Pide una prueba: si el generador falla (cola llena o pdfkit), `impresiones` no sube, no queda entrada en la auditoría, y la siguiente impresión sale como original con su fecha.
+  - La v1 debe quedar inmutable, con una prueba de instantánea.
+  - El número de la ordinaria se congela en la primera emisión. Si esa ordinaria se anula, la copia no cambia. Pregunta si basta un aviso en pantalla (a) o si además va una nota al pie (b); recomienda (a).
+  - Separar los dos motivos (CT arts. 82 y 84) no bloquea.
+  - Nada se configura por empresa.
+
+Las confirmaciones de especialista que exige el diseño quedan cumplidas con estos dictámenes.
+
+**Decisiones**
+
+1. **Una impresión cuenta solo si el PDF se generó. Se corrige antes de unir PL-FTc.**
+   - Aplica a la constancia de liquidación (`generar-constancias-de-liquidacion.ts`) y al certificado de trabajo (`generar-certificado-de-trabajo.ts`). Se suben `impresiones`, se escribe la entrada `imprimir` y se fija la fecha del original solo cuando el generador terminó sin error.
+   - Si el generador falla, no queda conteo, ni auditoría, ni fecha. El siguiente intento sale como original.
+   - Si la descarga se corta con el PDF ya generado, ese PDF fue el original, y lo siguiente es reimpresión.
+   - El mecanismo lo elige `arquitecto-de-datos` con el programador. Puede ser generar el PDF dentro de la misma unidad de trabajo, para que el fallo la deshaga, o reservar el turno del generador antes de registrar. Las dos cumplen. Si se genera dentro de la transacción, se cuida que no quede abierta más de lo razonable con «Constancias de todos».
+   - La entrada de auditoría del certificado prueba que se **generó**, no que se entregó. Se corrige la frase «como prueba de la entrega» de la decisión 2 del 2026-12-15. La entrega se prueba con el recibido firmado del trabajador.
+   - Prueba obligatoria: con un generador que falla, no sube `impresiones`, no queda entrada en `core.auditoria` y la impresión siguiente sale como original con su fecha. Se prueba en los dos documentos.
+   - **No se configura:** es integridad del registro y prueba ante el MINTRAB o un juez, igual para cualquier rubro y régimen.
+   - **Por qué:** los dos especialistas coinciden. Es la condición (b) de §26.2 que ya se había decidido, y un registro de algo que no ocurrió rompe un control.
+2. **La v1 del texto queda inmutable. Se hace antes de unir.**
+   - `NOTA_DEL_AVISO`, `LINEA_DE_EMBARGO_EN_LA_TERMINACION`, las notas de `armarBoleta` que usa la constancia y `NOMBRE_DE_LA_PRESTACION` se copian dentro de la versión 1, o la versión 1 las fija.
+   - `texto-congelado-de-la-constancia.prueba.ts` suma una instantánea o un hash del texto completo de la v1, con datos fijos.
+   - Toda edición de redacción crea una v2, que usan solo las emisiones nuevas. La v1 no se edita.
+   - Si más adelante la empresa personaliza leyendas, esas leyendas también quedan dentro de lo congelado.
+   - **No se configura.**
+   - **Por qué:** es la condición (c) ya decidida, la piden los dos especialistas y sale barata.
+3. **El número de la planilla ordinaria citada se congela en la primera emisión. Se hace antes de unir.**
+   - La frase «se pagan en la planilla ordinaria N/AAAA», o su número, se guarda en la emisión, junto con la versión y la fecha del original. El lugar lo decide `arquitecto-de-datos`; lo natural es `emisiones_de_constancia`.
+   - La reimpresión usa ese dato y no recalcula `ordinariasDelGrupo`.
+   - Si después esa ordinaria se anula o cambia, la copia repite lo que decía el original: **opción (a) del contador**. Solo en pantalla (la ficha o el botón Constancia) se avisa que la planilla citada fue anulada y que la constancia necesita corrección. La corrección se hace con el trámite que corresponda (finiquito corregido o constancia nueva). No se agrega nota al pie en el PDF.
+   - El aviso en pantalla puede ir en PL-FTa si necesita una consulta nueva, pero siempre antes de PL-QA. El congelado del número no puede esperar.
+   - **No se configura.**
+   - **Por qué:** P-14 a dice «cifras solo de lo congelado». Se elige lo conservador: no alterar un documento ya emitido.
+4. **Motivo concreto por persona en «Terminar temporada». No bloquea la unión; va en PL-FTa, antes de PL-QA.**
+   - En `causa_no_corresponde_al_contrato`, el servidor devuelve el código del motivo de cada persona: `contrato_indefinido` o `fin_anterior_a_lo_pactado`.
+   - La pantalla muestra el motivo de cada persona en lugar del texto combinado, con la sugerencia propia de cada caso:
+     - Contrato indefinido: otra causa (CT arts. 26 y 82).
+     - Fecha anterior a la pactada: revisar la fecha o asumir la terminación anticipada (CT art. 84).
+   - En el mismo trabajo se muestran en la lista el tipo de contrato y la fecha pactada de cada persona, para prevenir el rechazo. El servidor sigue rechazando como hoy.
+   - **No se configura.**
+   - **Por qué:** cumple la decisión 1 de la segunda revisión. Los dos especialistas la ven útil y no bloqueante, y el texto combinado actual ya evita que la pantalla se trabe.
+5. **`actualizado_en` y `actualizado_por` en la reimpresión. Se hace en este paso.**
+   - El `set` del `onConflictDoUpdate` de `EmisionesDeConstanciaDrizzle` los pone a mano.
+   - Una prueba confirma que cambian en cada reimpresión.
+   - Si la restricción de columnas (`restricciones-de-planilla.ts`) solo deja actualizar `impresiones`, se suman esas dos columnas a las permitidas.
+   - **Por qué:** es una corrección técnica y barata, y la autoría es un control del proyecto.
+6. **Pendientes de la fila.**
+   - El botón «Certificado de trabajo» ya está programado en este paso (§34). El pendiente que dice lo contrario quedó viejo y se quita de la lista.
+   - La ayuda «pactar la temporada por hecho» (CT art. 25 b) también va en el formulario del contrato. Es una ayuda y no se configura. Va en este paso si cabe, si no en PL-FTa.
+   - Siguen en PL-FTa el adjunto de la constancia firmada y la elección de relaciones de una lista.
+   - La prueba de punta a punta en el navegador (`pruebas-qa`) y la suite completa al integrar (coordinador) siguen como estaban.
+
+Nada de esto se escala al dueño: no toca dinero, no cambia una decisión suya, no contradice `docs/PLAN.md` y los especialistas coinciden. La única corrección a una decisión anterior es a una del representante: «prueba de la entrega» pasa a «prueba de que se generó».
+
+**Hecho en PL-FTc (2026-12-16, tercera revisión):**
+
+- **Una impresión cuenta solo si el PDF se generó.** Mecanismo: el PDF se genera dentro de la misma unidad de trabajo que registra la emisión (constancia) o antes de dejar el rastro (certificado); si falla, la transacción se deshace y no queda conteo, auditoría ni fecha. La transacción dura lo que dura la fila del generador (de a una generación por vez, con tope de la fila y de recibos por solicitud). Pruebas: `casos-uso-de-impresion.prueba.ts` (con una unidad de trabajo que deshace) y `certificado-de-trabajo.prueba.ts`.
+- **Texto v1 inmutable.** `texto-v1-de-la-constancia.ts` guarda copias propias de las leyendas, las notas de avisos, el embargo, el nombre de las prestaciones y las notas del IGSS; `texto-congelado-de-la-constancia.prueba.ts` fija el hash del texto completo con datos fijos (el mismo hash que daba el código anterior a este cambio). Toda edición de redacción es una v2.
+- **Ordinaria citada congelada** en `emisiones_de_constancia.ordinaria_citada_numero` y `ordinaria_citada_anio` (nulas si no había), fijadas en la primera emisión; la reimpresión las usa y no recalcula. Migración `0047_emisiones_de_constancia`.
+- **Autoría:** el upsert pone `actualizado_en` y `actualizado_por` a mano; la restricción de columnas ya los permitía. Probado en `planilla-finiquito-reglas.api.prueba.ts`.
+- **Ayuda «por hecho»** en el formulario de la relación (`CamposDeRelacion.vue`).
+- **Pendiente (PL-FTa, antes de PL-QA):** el motivo por persona (`contrato_indefinido` / `fin_anterior_a_lo_pactado`) en `causa_no_corresponde_al_contrato`, con el tipo de contrato y la fecha pactada en la lista de «Terminar temporada»; el aviso en pantalla de que la ordinaria citada fue anulada y la constancia necesita corrección (opción a, sin nota al pie); el adjunto de la constancia firmada y la elección de relaciones de una lista.

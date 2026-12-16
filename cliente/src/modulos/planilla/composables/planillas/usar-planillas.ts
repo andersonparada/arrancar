@@ -1,4 +1,5 @@
 import { computed, ref } from 'vue';
+import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import { usarCarga } from '@/modulos/core/composables/usar-carga';
 import { apiGruposDePago, type GrupoDePago } from '../../servicios/grupos-de-pago.api';
 import { apiPlanillas, type Planilla } from '../../servicios/planillas.api';
@@ -9,6 +10,7 @@ import {
   SIN_FILTROS_DE_PLANILLAS,
   type FiltrosDePlanillas,
 } from './filtros-de-planillas';
+import { usarFiniquitoNuevo } from './usar-finiquito-nuevo';
 import { usarPlanillaNueva } from './usar-planilla-nueva';
 
 const SIN_PLANILLAS: Planilla[] = [];
@@ -35,5 +37,8 @@ export function usarPlanillas() {
     anios: computed(() => aniosDePlanillas(lista.datos.value)),
     porEstado: computed(() => contarPorEstado(lista.datos.value)),
     nueva: usarPlanillaNueva(() => grupos.datos.value),
+    finiquito: usarFiniquitoNuevo(() => grupos.datos.value),
+    /** La empresa liquida en Arrancar a quienes terminan su relación (`planilla.finiquito.habilitado`). */
+    finiquitoHabilitado: usarSesion().config('planilla.finiquito.habilitado', true),
   };
 }

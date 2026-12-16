@@ -11,6 +11,7 @@ import {
 } from './edicion-de-cambios-de-ficha';
 import { usarAccionesDeLaRelacion } from './usar-acciones-de-la-relacion';
 import { usarCambioConVentana } from './usar-cambio-con-ventana';
+import { usarCertificadoDeTrabajo } from './usar-certificado-de-trabajo';
 import { usarCargaDeLaFicha } from './usar-carga-de-la-ficha';
 import { usarContratoDeLaFicha } from './usar-contrato-de-la-ficha';
 import { usarCondicionesDeLaFicha } from './usar-condiciones-de-la-ficha';
@@ -59,6 +60,7 @@ export function usarFichaDeTrabajador(trabajadorId: string) {
     ...usarAccionesDeLaRelacion(ficha, recargar),
     ...usarVentanasDeDatos(trabajadorId, carga),
     contrato: usarContratoDeLaFicha(trabajadorId, recargar),
+    certificado: usarCertificadoDeTrabajo(),
     condiciones: usarCondicionesDeLaFicha(ficha, referencias, recargar),
     reingreso: usarReingreso(ficha, referencias, recargar),
   };

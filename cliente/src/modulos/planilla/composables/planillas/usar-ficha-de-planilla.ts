@@ -1,7 +1,7 @@
 import { computed, type ComputedRef } from 'vue';
 import { useRouter } from 'vue-router';
 import { usarSesion } from '@/modulos/core/almacenes/sesion';
-import type { LineaDeRecibo, Recibo } from '../../servicios/planillas.api';
+import type { LineaDeRecibo, Planilla, Recibo } from '../../servicios/planillas.api';
 import { esAvisoDeEmbargo } from './avisos-de-embargos';
 import { agruparAvisos, recibosPorRevisar } from './avisos-de-recibo';
 import { costoDeLaPlanilla } from './costo-de-planilla';
@@ -9,11 +9,13 @@ import { ajusteDe } from './edicion-de-ajuste';
 import { accionesDeLaPlanilla, type AccionesDeLaPlanilla } from './edicion-de-planilla';
 import { conteoDePagos } from '../pagos/seleccion-de-recibos';
 import { pestanasDeLaPlanilla } from './pestanas-de-planilla';
+import { sugerenciaDeLaPlanilla } from './sugerencia-de-la-planilla';
 import { usarAccionesDePlanilla } from './usar-acciones-de-planilla';
 import { usarAnulacionDeNovedad } from './usar-anulacion-de-novedad';
 import { usarCargaDeLaPlanilla } from './usar-carga-de-la-planilla';
 import { usarNombresDePlanilla } from './usar-nombres-de-planilla';
 import { usarPagoDePrestacion } from '../novedades/usar-pago-de-prestacion';
+import { usarImpresionDePlanilla } from '../reporte-de-planilla/usar-impresion-de-planilla';
 import { usarAjusteDeLinea, usarAnulacion, usarAprobacion } from './usar-ventanas-de-planilla';
 
 type Carga = ReturnType<typeof usarCargaDeLaPlanilla>;
@@ -28,6 +30,7 @@ function usarDatosDeLaFicha(carga: Carga) {
     novedades: computed(() => carga.ficha.value?.novedades ?? []),
     pagos: computed(() => carga.ficha.value?.pagos ?? null),
     cambios: computed(() => carga.ficha.value?.cambios ?? null),
+    computos: computed(() => carga.ficha.value?.computos ?? null),
     acciones: computed(() => (planilla.value ? accionesDeLaPlanilla(planilla.value) : null)),
     costo: computed(() => (planilla.value ? costoDeLaPlanilla(planilla.value) : null)),
     avisos: computed(() => agruparAvisos(recibos.value)),
@@ -38,7 +41,10 @@ function usarDatosDeLaFicha(carga: Carga) {
 }
 
 /** Qué botones de la ficha puede usar quien mira: el estado de la planilla y sus permisos. */
-function usarPermisosDeLaFicha(acciones: ComputedRef<AccionesDeLaPlanilla | null>) {
+function usarPermisosDeLaFicha(
+  acciones: ComputedRef<AccionesDeLaPlanilla | null>,
+  planilla: ComputedRef<Planilla | null>,
+) {
   const sesion = usarSesion();
   const veMontos = sesion.puede('planilla.montos.ver');
   return {
@@ -47,6 +53,14 @@ function usarPermisosDeLaFicha(acciones: ComputedRef<AccionesDeLaPlanilla | null
     puedePagar: computed(() => Boolean(acciones.value?.pagar) && veMontos && sesion.puede('planilla.pagos.pagar')),
     puedeAjustar: computed(
       () => Boolean(acciones.value?.ajustarLineas) && veMontos && sesion.puede('planilla.planillas.ajustar-linea'),
+    ),
+    /** La constancia de liquidación lleva dinero: exige ver montos; solo existe una vez calculado el finiquito. */
+    puedeImprimirConstancias: computed(
+      () =>
+        veMontos &&
+        planilla.value?.tipo === 'finiquito' &&
+        planilla.value.estado !== 'borrador' &&
+        planilla.value.estado !== 'anulada',
     ),
     puedeAnularNovedades: computed(
       () => Boolean(acciones.value?.capturarNovedades) && sesion.puede('planilla.novedades.crear'),
@@ -72,6 +86,7 @@ function usarPestanas(datos: Datos, veNovedades: boolean) {
       porRevisar: datos.porRevisar.value,
       veNovedades,
       pagos: pagosParaLaPestana(datos),
+      computos: datos.computos.value === null ? null : datos.computos.value.length,
     }),
   );
 }
@@ -95,9 +110,13 @@ function usarVentanasDeLaFicha(datos: Datos, recargar: () => Promise<void>) {
 export function usarFichaDePlanilla(planillaId: string) {
   const carga = usarCargaDeLaPlanilla(planillaId);
   const datos = usarDatosDeLaFicha(carga);
-  const permisos = usarPermisosDeLaFicha(datos.acciones);
+  const permisos = usarPermisosDeLaFicha(datos.acciones, datos.planilla);
   const router = useRouter();
+  const impresion = usarImpresionDePlanilla();
   return {
+    sugerencia: computed(() => sugerenciaDeLaPlanilla(datos.planilla.value, datos.porRevisar.value)),
+    imprimiendo: impresion.imprimiendo,
+    imprimirConstancias: (trabajadorId?: string) => impresion.imprimirConstancias(planillaId, trabajadorId),
     irAPagar: () => router.push({ name: 'planilla.planillas.pagar', params: { planillaId } }),
     cargando: carga.cargando,
     fallo: carga.fallo,

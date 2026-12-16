@@ -130,7 +130,7 @@ describe('constancia de liquidación', () => {
     const constancia = armarConstancia(reciboDePrueba(), {
       computos: [computo],
       fechaDeFin: '2026-06-14',
-      ordinaria: { numero: 7, anio: 2026, desde: '2026-06-01', hasta: '2026-06-30' },
+      ordinaria: { numero: 7, anio: 2026 },
     });
 
     expect(constancia.notas[0]).toContain(
