@@ -14,12 +14,13 @@ export class CostoConjuntoNoCuadra extends ReglaDeNegocioInfringida {
 
 /**
  * La fila `liquidacion` del auxiliar (saldo menos deterioro) no es igual, en centavos, a lo que el cierre manda a Inventarios:
- * auxiliar y mayor quedarían descuadrados sin aviso, así que no se cierra.
+ * es un error interno, así que no se cierra. No lleva montos (CWE-209): quien ve costos revisa las cifras en la propuesta
+ * o en la consulta del cierre.
  */
 export class CierreSinCuadrar extends ReglaDeNegocioInfringida {
   readonly codigo = 'cierre_sin_cuadrar';
 
-  constructor(detalles: { saldoCentavos: number; mandadoAInventariosCentavos: number; deterioroCentavos: number }) {
-    super('El cierre no cuadra con el auxiliar de costos del ciclo; revise los costos antes de cerrar.', detalles);
+  constructor(cicloId: string) {
+    super('El cierre no cuadra por una diferencia interna. No se guardó nada; avise a soporte.', { cicloId });
   }
 }

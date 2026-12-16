@@ -17,11 +17,10 @@ export function exigirQueCuadra<
  * cierre manda a Inventarios. Si no, el auxiliar y el mayor se descuadran sin que nadie lo vea.
  * @throws CierreSinCuadrar
  */
-export function exigirCuadreConElAuxiliar(cierre: {
-  saldoCentavos: number;
-  mandadoAInventariosCentavos: number;
-  deterioroCentavos: number;
-}): void {
+export function exigirCuadreConElAuxiliar(
+  cierre: { saldoCentavos: number; mandadoAInventariosCentavos: number; deterioroCentavos: number },
+  cicloId: string,
+): void {
   const { saldoCentavos, mandadoAInventariosCentavos, deterioroCentavos } = cierre;
-  if (saldoCentavos - deterioroCentavos !== mandadoAInventariosCentavos) throw new CierreSinCuadrar(cierre);
+  if (saldoCentavos - deterioroCentavos !== mandadoAInventariosCentavos) throw new CierreSinCuadrar(cicloId);
 }

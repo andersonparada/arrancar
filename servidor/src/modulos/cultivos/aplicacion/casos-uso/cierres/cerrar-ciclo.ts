@@ -48,7 +48,7 @@ export class CerrarCiclo {
     const cierreId = Identificador.nuevo<'Cierre'>().valor;
     const { fecha, liquidacion } = preparado;
     const ajuste = await ajustarEnInventarios(inventario, operador, { cierreId, fecha, ajustes: liquidacion.ajustes });
-    exigirCuadre(preparado, ajuste);
+    exigirCuadre(preparado, ajuste, cicloId);
     const idsDeAjustes = preparado.ajustesDeRenta.map(() => Identificador.nuevo<'AjusteDeRenta'>().valor);
     await guardarElCierre(this.dependencias, { ciclo, cierreId, idsDeAjustes, preparado, ajuste });
     await perderLaPlantacion(this.dependencias, { ciclo, fecha });
@@ -60,12 +60,15 @@ export class CerrarCiclo {
   }
 }
 
-function exigirCuadre(preparado: CierrePreparado, ajuste: AjusteEnInventarios): void {
-  exigirCuadreConElAuxiliar({
-    saldoCentavos: preparado.totales.saldoCentavos,
-    mandadoAInventariosCentavos: ajuste.absorbidoCentavos + ajuste.aResultadosCentavos,
-    deterioroCentavos: preparado.liquidacion.deterioroCentavos,
-  });
+function exigirCuadre(preparado: CierrePreparado, ajuste: AjusteEnInventarios, cicloId: string): void {
+  exigirCuadreConElAuxiliar(
+    {
+      saldoCentavos: preparado.totales.saldoCentavos,
+      mandadoAInventariosCentavos: ajuste.absorbidoCentavos + ajuste.aResultadosCentavos,
+      deterioroCentavos: preparado.liquidacion.deterioroCentavos,
+    },
+    cicloId,
+  );
 }
 
 function eventoDe(
