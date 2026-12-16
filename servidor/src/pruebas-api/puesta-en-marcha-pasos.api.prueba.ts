@@ -13,6 +13,9 @@ const NIT_VALIDO = '12345679';
 const OTRO_NIT = '576937K';
 let cuenta: CuentaDePrueba;
 let ajena: CuentaDePrueba;
+/** Cuenta de un solo equipo, para el NIT «CF» y los miembros activos. */
+let sola: CuentaDePrueba;
+let fiscal: CuentaDePrueba;
 
 /** El avance como `{ clave: hecho }`, para comparar sin importar el orden de los módulos. */
 async function avanceDe(cliente: ClienteApi): Promise<Record<string, boolean | null>> {
@@ -39,6 +42,12 @@ async function crearUsuarioYRol(quien: CuentaDePrueba, nombre: string) {
 beforeAll(async () => {
   cuenta = await darDeAltaCuenta(entorno, { nombre: 'Pasos', usuario: 'propietariopasos' });
   ajena = await darDeAltaCuenta(entorno, { nombre: 'Pasosajena', usuario: 'propietariopasosajeno' });
+  sola = await darDeAltaCuenta(entorno, { nombre: 'Soloequipo', usuario: 'propietariosolo' });
+  fiscal = await darDeAltaCuenta(entorno, {
+    nombre: 'Fiscalpasos',
+    usuario: 'propietariofiscalpasos',
+    modulos: ['terceros', 'libro-de-compras'],
+  });
   await ajena.propietario.put(`/api/empresas/${ajena.empresaId}`, { nombre: 'Ajena lista', nit: NIT_VALIDO });
   await ajena.propietario.put(`/api/empresas/${ajena.empresaId}/datos-fiscales`, { razonSocial: 'Ajena, S. A.' });
   await ajena.propietario.put(`/api/empresas/${ajena.empresaId}/carga-inicial`, { fechaDeInicio: '2026-01-01' });
@@ -75,13 +84,12 @@ describe('pasos de Configurar la empresa: estado inicial', () => {
 
 describe('pasos de empresas', () => {
   it('el NIT cuenta cuando existe y no es CF', async () => {
-    const consumidor = await darDeAltaCuenta(entorno, { nombre: 'Consumidor', usuario: 'propietarioconsumidor' });
-    const guardada = await consumidor.propietario.put(`/api/empresas/${consumidor.empresaId}`, {
+    const guardada = await sola.propietario.put(`/api/empresas/${sola.empresaId}`, {
       nombre: 'Consumidor',
       nit: 'CF',
     });
     expect(guardada.cuerpo).toMatchObject({ nit: 'CF' });
-    expect((await avanceDe(consumidor.propietario))['empresas.nit']).toBe(false);
+    expect((await avanceDe(sola.propietario))['empresas.nit']).toBe(false);
 
     await cuenta.propietario.put(`/api/empresas/${cuenta.empresaId}`, { nombre: 'Pasos', nit: OTRO_NIT });
     expect((await avanceDe(cuenta.propietario))['empresas.nit']).toBe(true);
@@ -146,7 +154,6 @@ describe('pasos del núcleo', () => {
   });
 
   it('«Usuarios» cuenta con más de un miembro activo, y un usuario inactivo no suma', async () => {
-    const sola = await darDeAltaCuenta(entorno, { nombre: 'Soloequipo', usuario: 'propietariosolo' });
     const id = await crearUsuarioYRol(sola, 'Marta');
     expect((await avanceDe(sola.propietario))['core.usuarios']).toBe(true);
 
@@ -162,5 +169,32 @@ describe('pasos del núcleo', () => {
     });
 
     expect(await avanceDe(soloCrear)).toEqual({});
+  });
+});
+
+describe('paso fiscal de Libro de compras', () => {
+  it('sin Libro de compras activo no hay paso fiscal', async () => {
+    expect(Object.keys(await avanceDe(cuenta.propietario))).not.toContain('libro-de-compras.datos-fiscales');
+  });
+
+  it('con Libro de compras: pendiente hasta que la empresa tiene la vigencia base, y no depende del régimen', async () => {
+    expect((await avanceDe(fiscal.propietario))['libro-de-compras.datos-fiscales']).toBe(false);
+
+    const guardada = await fiscal.propietario.put(`/api/empresas/${fiscal.empresaId}`, {
+      nombre: 'Fiscal pasos',
+      secciones: { 'libro-de-compras': { tipoDePersona: 'individual', regimenIva: 'pequeno_contribuyente' } },
+    });
+    expect(guardada.estado).toBe(200);
+    expect((await avanceDe(fiscal.propietario))['libro-de-compras.datos-fiscales']).toBe(true);
+  });
+
+  it('exige empresas.ver y empresas.editar: con solo «ver» no hay paso', async () => {
+    const soloVer = await crearUsuarioConPermisos(entorno, fiscal, {
+      nombres: 'Solover',
+      apellidos: 'Fiscal',
+      permisos: ['empresas.ver'],
+    });
+
+    expect(await avanceDe(soloVer)).toEqual({});
   });
 });
