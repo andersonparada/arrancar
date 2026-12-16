@@ -135,7 +135,7 @@ describe('la semilla 2026', () => {
     expect(await cuenta('salarios_minimos')).toBe(6);
     expect(await cuenta('circunscripciones')).toBe(22);
     expect(await cuenta('escala_de_suspension_sin_igss')).toBe(3);
-    expect(await cuenta('parametros_legales')).toBe(18);
+    expect(await cuenta('parametros_legales')).toBe(19);
     const { rows } = await propietario.query<{ valor: string }>(
       `select valor from planilla.parametros_legales where clave = 'igss_laboral_pct' and vigente_desde = '2026-01-01'`,
     );
@@ -194,6 +194,14 @@ describe('la semilla 2026', () => {
       { clave: 'vacaciones_meses_promedio_agricola', valor: '3.0000' },
       { clave: 'vacaciones_meses_promedio_general', valor: '12.0000' },
     ]);
+  });
+
+  it('PL-FT: se siembra el máximo de períodos anteriores del finiquito en 2 (CT art. 264)', async () => {
+    const { rows } = await propietario.query(
+      `select valor from planilla.parametros_legales where clave = 'finiquito_periodos_anteriores_max'`,
+    );
+
+    expect(rows).toEqual([{ valor: '2.0000' }]);
   });
 
   it('el mínimo de maquila de la circunscripción 2 es el de §22.2: Q105.90 diarios y Q3,221.10 mensuales', async () => {

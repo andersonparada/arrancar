@@ -23,6 +23,7 @@ export interface NovedadDto {
   planillaId: string | null;
   estado: EstadoDeNovedad;
   observaciones: string | null;
+  periodoDePrestacion: string | null;
 }
 
 /** Lo que se escribe de una novedad; la planilla, si la hay, pone el grupo y el período contra los que se revisa. */
@@ -35,6 +36,8 @@ export interface SolicitudDeNovedad {
   cantidad?: string | null;
   monto?: string | null;
   observaciones?: string | null;
+  /** Con un monto de aguinaldo o Bono 14: el primer día del período que paga. */
+  periodoDePrestacion?: string | null;
 }
 
 /** Tope de novedades por solicitud (la grilla y el celular mandan en lote). */

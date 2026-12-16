@@ -67,6 +67,7 @@ function intercambioDeSaldos(
     notasDeInstrucciones: [
       'Cada fila es una persona que ya trabajaba al día anterior a la fecha de inicio de la empresa; se escribe por su nombre o su código.',
       'Lo que se deja vacío vale cero. Los acumulados son de la relación laboral que estaba en curso al corte.',
+      'Si el aguinaldo o el Bono 14 pendiente del período anterior es cero, escriba Sí en su columna «Confirmo … pendiente en Q0»: confirma que se pagó en su totalidad y el finiquito no lo volverá a pagar.',
     ],
   });
 }

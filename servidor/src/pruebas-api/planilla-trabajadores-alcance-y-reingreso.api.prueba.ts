@@ -33,7 +33,11 @@ describe('eliminar una condición de una relación que ya terminó', () => {
     const id = alta.cuerpo.trabajador.id;
     const segunda = { ...altaDeTrabajador(otro).condicion, vigenteDesde: '2026-04-01' };
     await cuenta.propietario.post(`${RUTA}/${id}/condiciones`, segunda);
-    await cuenta.propietario.post(`${RUTA}/${id}/terminar`, { fechaDeFin: '2026-04-30', causaDeFin: 'renuncia' });
+    await cuenta.propietario.post(`${RUTA}/${id}/terminar`, {
+      confirmoSinInamovilidad: true,
+      fechaDeFin: '2026-04-30',
+      causaDeFin: 'renuncia',
+    });
     const reingreso = await cuenta.propietario.post(`${RUTA}/${id}/relaciones`, {
       relacion: {
         ...altaDeTrabajador(escenario).relacion,

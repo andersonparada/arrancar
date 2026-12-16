@@ -8,6 +8,7 @@ import {
 } from '../../../../core/compartido/pruebas/dobles-compartidos.js';
 import {
   CargaInicialCerrada,
+  PendienteEnCeroSinConfirmar,
   SaldoInicialInvalido,
   SaldoInicialRepetido,
   SaldoInicialSinFechaDeInicio,
@@ -53,6 +54,8 @@ const solicitud = (cambios: Partial<SolicitudDeSaldoInicial> = {}): SolicitudDeS
   promedioDiarioDeVacaciones: '85.00',
   aguinaldoPendientePeriodoAnterior: '0.00',
   bono14PendientePeriodoAnterior: '0.00',
+  aguinaldoPendienteEnCeroConfirmado: true,
+  bono14PendienteEnCeroConfirmado: true,
   ...cambios,
 });
 
@@ -160,6 +163,33 @@ describe('cargar el saldo inicial', () => {
     await expect(
       casos.crear.ejecutar(operador, solicitud({ diasDeVacacionesPendientes: '1000.00' })),
     ).rejects.toBeInstanceOf(SaldoInicialInvalido);
+  });
+});
+
+describe('pendientes del período anterior en cero', () => {
+  it('sin confirmar que se pagaron en su totalidad no se guarda el saldo', async () => {
+    const sinConfirmar = solicitud({ aguinaldoPendienteEnCeroConfirmado: false });
+
+    await expect(casos.crear.ejecutar(operador, sinConfirmar)).rejects.toBeInstanceOf(PendienteEnCeroSinConfirmar);
+    expect(await casos.listar.ejecutar(operador)).toHaveLength(0);
+  });
+
+  it('con un pendiente mayor que cero no hace falta confirmar ese período', async () => {
+    const conPendiente = solicitud({
+      aguinaldoPendientePeriodoAnterior: '300.00',
+      aguinaldoPendienteEnCeroConfirmado: false,
+    });
+
+    await expect(casos.crear.ejecutar(operador, conPendiente)).resolves.toBeDefined();
+  });
+
+  it('corregir a Q0 también exige la confirmación', async () => {
+    const creado = await casos.crear.ejecutar(operador, solicitud());
+    const { trabajadorId: _, ...datos } = solicitud({ bono14PendienteEnCeroConfirmado: false });
+
+    await expect(casos.corregir.ejecutar(operador, { saldoId: creado.id, datos })).rejects.toBeInstanceOf(
+      PendienteEnCeroSinConfirmar,
+    );
   });
 });
 

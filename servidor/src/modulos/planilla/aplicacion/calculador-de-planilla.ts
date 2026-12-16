@@ -1,11 +1,14 @@
 import type { Operador } from '../../core/compartido/aplicacion/operador.js';
-import type { EntradaDeCalculo } from '../dominio/calculo/entrada.js';
 import { calcularRecibo } from '../dominio/calculo/motor.js';
-import type { ReciboCalculado } from '../dominio/calculo/salida.js';
+import type { EntradaDeCalculo } from '../dominio/calculo/entrada.js';
+import type { RecalculoDeDependientes } from '../dominio/ajuste-de-linea.js';
+import { recalcularDependientes } from '../dominio/calculo/recalculo.js';
 import { PlanillaFueraDeAlcance, PlanillaSinRecibos } from '../dominio/errores-de-planilla.js';
 import type { PropiedadesDePlanilla } from '../dominio/planilla.js';
 import { avisosDeLaFicha } from '../dominio/totales-de-planilla.js';
 import type { ArmadorDeEntradas, PlanillaParaArmar } from './armador-de-entradas.js';
+import type { CalculadorDeFiniquito } from './calculador-de-finiquito.js';
+import type { Calculados } from './calculados.js';
 import type {
   LectorDeConceptosDeCalculo,
   LectorDePersonasDeCalculo,
@@ -16,17 +19,7 @@ import type {
 import { grupoExistente } from './casos-uso/planillas/dependencias-de-planillas.js';
 import type { RepositorioGruposDePago } from './puertos/repositorio-grupos-de-pago.js';
 
-/** Alguien sin recibo (un jornalero que no devengó nada) y por qué (§21.4, CT art. 88). */
-export interface PersonaSinRecibo {
-  trabajadorId: string;
-  codigo: string;
-}
-
-/** Los recibos que salieron del motor y las personas que quedaron sin recibo. */
-export interface Calculados {
-  recibos: { persona: PersonaParaCalcular; recibo: ReciboCalculado }[];
-  sinRecibo: PersonaSinRecibo[];
-}
+export type { Calculados, PersonaSinRecibo } from './calculados.js';
 
 export interface DependenciasDelCalculador {
   grupos: RepositorioGruposDePago;
@@ -34,6 +27,8 @@ export interface DependenciasDelCalculador {
   personas: LectorDePersonasDeCalculo;
   armador: ArmadorDeEntradas;
   politicas: PoliticasDeLaPlanilla;
+  /** El cálculo de las planillas de finiquito (otro recorrido: personas que terminaron, no períodos del grupo). */
+  finiquito: CalculadorDeFiniquito;
 }
 
 /** La planilla como la lee el cálculo: su grupo, su período y su tipo. */
@@ -42,7 +37,7 @@ export function planillaParaLeerDe(propiedades: Readonly<PropiedadesDePlanilla>)
   return {
     planillaId: id.valor,
     grupoDePagoId,
-    tipo: tipo === 'complementaria' ? 'complementaria' : 'ordinaria',
+    tipo: tipo === 'complementaria' || tipo === 'finiquito' ? tipo : 'ordinaria',
     desde,
     hasta,
   };
@@ -59,6 +54,7 @@ export class CalculadorDeLaPlanilla {
   async calcular(operador: Operador, propiedades: Readonly<PropiedadesDePlanilla>): Promise<Calculados> {
     const { grupos, personas } = this.dependencias;
     const paraLeer = planillaParaLeerDe(propiedades);
+    if (paraLeer.tipo === 'finiquito') return this.dependencias.finiquito.calcular(operador, paraLeer);
     const lista = await this.leerPersonas(paraLeer);
     if (lista.length !== (await personas.contarTodas(paraLeer))) throw new PlanillaFueraDeAlcance();
     if (lista.length === 0) throw new PlanillaSinRecibos();
@@ -74,20 +70,21 @@ export class CalculadorDeLaPlanilla {
   }
 
   /**
-   * La entrada del motor de una persona de la planilla, con los datos de hoy: sirve para recalcular lo que depende de un
-   * ajuste de línea (§24).
+   * Lo que se recalcula al ajustar una línea de una persona de la planilla: con los datos de hoy, lo que depende de las
+   * demás líneas (§24); en un finiquito, solo las cuotas del IGSS y los aportes sobre lo que quedó.
    * @throws PlanillaSinRecibos si la persona ya no entra en la planilla.
    */
-  async entradaDe(
+  async recalculoDe(
     operador: Operador,
     datos: { propiedades: Readonly<PropiedadesDePlanilla>; trabajadorId: string },
-  ): Promise<EntradaDeCalculo> {
-    const lista = (await this.leerPersonas(planillaParaLeerDe(datos.propiedades))).filter(
-      ({ trabajadorId }) => trabajadorId === datos.trabajadorId,
-    );
+  ): Promise<RecalculoDeDependientes> {
+    const paraLeer = planillaParaLeerDe(datos.propiedades);
+    if (paraLeer.tipo === 'finiquito')
+      return this.dependencias.finiquito.recalculoDeCuotas(paraLeer, datos.trabajadorId);
+    const lista = (await this.leerPersonas(paraLeer)).filter(({ trabajadorId }) => trabajadorId === datos.trabajadorId);
     const [entrada] = await this.armar(operador, { propiedades: datos.propiedades, personas: lista });
     if (entrada === undefined) throw new PlanillaSinRecibos();
-    return entrada;
+    return (lineas) => recalcularDependientes(entrada, lineas);
   }
 
   private async leerPersonas(paraLeer: PlanillaParaLeer): Promise<PersonaParaCalcular[]> {
