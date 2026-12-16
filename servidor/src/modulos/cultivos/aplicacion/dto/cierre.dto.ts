@@ -12,7 +12,8 @@ export interface AvisoDeCierre {
     | 'cosecha_fuera_de_contrato'
     | 'renta_no_devengada'
     | 'parcela_con_otro_ocupante'
-    | 'sin_precio_para_valor_neto';
+    | 'sin_precio_para_valor_neto'
+    | 'cosecha_repartida_por_area';
   mensaje: string;
 }
 

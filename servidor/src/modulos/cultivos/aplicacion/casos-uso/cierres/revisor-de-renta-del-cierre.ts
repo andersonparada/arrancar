@@ -3,6 +3,7 @@ import type { Operador } from '../../../../core/compartido/aplicacion/operador.j
 import type { ContratoDeRenta } from '../../../../core/contratos/parcelas.contratos.js';
 import type { CuentaParaAjustar } from '../../../dominio/ajuste-de-renta-al-cerrar.js';
 import type { Ciclo } from '../../../dominio/ciclo.js';
+import type { ParcelaDeCiclo } from '../../../dominio/parcelas-de-siembra.js';
 import type { PoliticaDeRenta } from '../../../dominio/politica-de-renta.js';
 import { cuentaDeRentaEnPorcentaje, type CuentaConDiferencia } from '../../../dominio/reglas-de-renta-al-cerrar.js';
 import { cosechadoDelContrato } from '../../../dominio/cosechas-por-contrato.js';
@@ -145,7 +146,17 @@ export class RevisorDeRentaDelCierre {
         mensaje: `La cosecha del ${fechaLegible(cosecha.fecha)} cae fuera del contrato ${cosecha.numero} (parcela ${parcela}); revise si se prorrogó.`,
       });
     }
+    if (total !== null && this.repartidaEntreParcelas(parcelas, contrato))
+      avisos.push({
+        codigo: 'cosecha_repartida_por_area',
+        mensaje: `La cosecha del ciclo se repartió entre sus parcelas por el área sembrada para calcular la renta del contrato ${contrato.numero}.`,
+      });
     return { cosechado: total, avisos };
+  }
+
+  /** La cosecha se anota al ciclo entero: con varias parcelas, al contrato le toca la parte de las suyas. */
+  private repartidaEntreParcelas(parcelas: readonly ParcelaDeCiclo[], contrato: ContratoDeRenta): boolean {
+    return parcelas.length > 1 && parcelas.some((parcela) => contrato.parcelaIds.includes(parcela.parcelaId));
   }
 
   private async nombreDeParcela(operador: Operador, entrada: { parcelaId: string; fecha: string }): Promise<string> {
