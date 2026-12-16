@@ -40,6 +40,7 @@ const sinAfectaciones = {
   afectaAguinaldoBono14: true,
   afectaVacaciones: true,
   cuentaParaMinimo: true,
+  afectaBaseEmbargable: false,
 };
 
 const rastro = (recurso: string, id: string) =>

@@ -27,16 +27,26 @@ export interface TotalesDeEventoDePlanilla {
   provisionesCentavos: number;
 }
 
+/** Una relación que el finiquito liquidó: Contabilidad libera lo que sobre de sus provisiones (P-33). */
+export interface RelacionLiquidadaEnElEvento {
+  trabajadorId: string;
+  relacionId: string;
+  causaDeFin: string;
+  tipoDeContrato: 'indefinido' | 'plazo_fijo' | 'obra_determinada';
+}
+
 interface DatosDeLaPlanillaEnElEvento {
   empresaId: string;
   planillaId: string;
   numero: number;
   anio: number;
-  tipo: 'ordinaria' | 'complementaria';
+  tipo: 'ordinaria' | 'complementaria' | 'finiquito';
   fechaDeDevengo: string;
   mesDeSeguridadSocial: string;
   lineas: LineaDeEventoDePlanilla[];
   totales: TotalesDeEventoDePlanilla;
+  /** Solo con `tipo` `finiquito`: las relaciones liquidadas (vacío en las demás). */
+  relacionesLiquidadas: RelacionLiquidadaEnElEvento[];
 }
 
 /** Un recibo dentro de un pago. */
@@ -73,6 +83,17 @@ export interface DatosDelRetiroEnElEvento {
   faltanteCentavos: number;
   /** A dónde va el faltante; nulo sin faltante (y en la apertura y la anulación). */
   destinoDelFaltante: 'cuenta_por_cobrar_al_custodio' | 'perdida' | null;
+}
+
+/** Un anticipo de salario pagado o anulado: nace una cuenta por cobrar al trabajador (`cuentas_por_cobrar_a_empleados`). */
+export interface DatosDelAnticipoEnElEvento {
+  empresaId: string;
+  descuentoId: string;
+  trabajadorId: string;
+  fecha: string;
+  forma: 'transferencia' | 'cheque' | 'efectivo_sin_banco';
+  movimientoId: string | null;
+  montoCentavos: number;
 }
 
 /** El pago de las cuotas del IGSS de un mes (una sola boleta con IRTRA e INTECAP), con lo que cancela por cuota. */
@@ -117,6 +138,19 @@ declare module '../eventos/bus-eventos.js' {
     /** Se liquidó el retiro: `sobranteCentavos` se depositó de vuelta y `faltanteCentavos` queda con su motivo. */
     'planilla.retiro_liquidado': DatosDelRetiroEnElEvento;
     'planilla.retiro_anulado': DatosDelRetiroEnElEvento & { fechaDeAnulacion: string };
+    /** Se pagó un anticipo de salario (PL-8). */
+    'planilla.anticipo_pagado': DatosDelAnticipoEnElEvento;
+    /**
+     * Se anuló un anticipo: `fechaDeAnulacion` es la fecha contable de la reversa. `tipo` distingue la reversión del pago
+     * por Bancos (el dinero volvió) de la condonación (entregado sin Bancos, sin devolución): en ese caso
+     * `saldoCondonadoCentavos` es lo que se dejó de cobrar. El tratamiento contable, ante el IGSS y en el ISR de lo
+     * condonado lo define el contador antes de que Contabilidad lo consuma.
+     */
+    'planilla.anticipo_anulado': DatosDelAnticipoEnElEvento & {
+      fechaDeAnulacion: string;
+      tipo: 'reversion' | 'condonacion';
+      saldoCondonadoCentavos: number;
+    };
     /** Se aprobó una planilla: Contabilidad registra el devengo y Cultivos recibe el costo. */
     'planilla.planilla_aprobada': DatosDeLaPlanillaEnElEvento;
     /** Se anuló una planilla aprobada: `fechaDeAnulacion` es la fecha contable de la reversa. */

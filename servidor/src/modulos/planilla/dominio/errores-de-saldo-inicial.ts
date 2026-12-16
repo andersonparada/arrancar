@@ -51,3 +51,14 @@ export class SaldosConRelacionPosterior extends ReglaDeNegocioInfringida {
     );
   }
 }
+
+/** Un pendiente del período anterior en cero sin confirmar que se pagó en su totalidad (§26.7). */
+export class PendienteEnCeroSinConfirmar extends DatoInvalido {
+  readonly codigo = 'saldo_inicial_pendiente_en_cero_sin_confirmar';
+
+  constructor(prestaciones: readonly string[]) {
+    super(
+      `Confirme que el pendiente del período anterior de ${prestaciones.join(' y ')} es Q0.00 y se pagó en su totalidad: el finiquito no volverá a pagarlo.`,
+    );
+  }
+}

@@ -1,5 +1,20 @@
 /** Lo que se manda al servidor para registrar o cambiar trabajadores, relaciones y condiciones. */
-import type { Condicion, Cuenta, DatosDeRelacion, FormaDePago, Sexo, TipoDeContrato } from './trabajadores.tipos';
+import type {
+  CausaDeFin,
+  Condicion,
+  Cuenta,
+  DatosDeRelacion,
+  FormaDePago,
+  Sexo,
+  TipoDeContrato,
+} from './trabajadores.tipos';
+
+/** Terminar una relación: el último día, la causa y la casilla de que nadie tiene inamovilidad (CT arts. 151 c y 153…). */
+export interface DatosDeTerminacion {
+  fechaDeFin: string;
+  causaDeFin: CausaDeFin;
+  confirmoSinInamovilidad: boolean;
+}
 
 /** Un concepto de la condición como se manda al servidor. */
 export interface ConceptoAEnviar {

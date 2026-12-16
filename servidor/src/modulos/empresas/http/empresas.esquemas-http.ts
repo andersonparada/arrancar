@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import {
   correoOpcional,
-  nitOpcional,
+  nitDeEmpresaOpcional,
   textoObligatorio,
   textoOpcional,
 } from '../../core/compartido/http/esquemas-comunes.js';
@@ -9,7 +9,7 @@ import { seccionesAportadas } from '../../core/compartido/http/secciones-aportad
 
 export const esquemaEmpresa = z.object({
   nombre: textoObligatorio(120),
-  nit: nitOpcional,
+  nit: nitDeEmpresaOpcional,
   direccion: textoOpcional(250),
   telefono: textoOpcional(30),
   correo: correoOpcional,

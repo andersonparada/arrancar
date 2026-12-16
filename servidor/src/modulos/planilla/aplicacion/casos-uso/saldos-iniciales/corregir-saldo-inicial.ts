@@ -1,6 +1,9 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
-import type { DatosDeSaldoInicial } from '../../../dominio/saldo-inicial.js';
-import type { SaldoInicialDto } from '../../dto/saldo-inicial.dto.js';
+import {
+  exigirPendientesConfirmados,
+  separarConfirmaciones,
+} from '../../../dominio/confirmacion-de-pendientes-en-cero.js';
+import type { DatosConConfirmaciones, SaldoInicialDto } from '../../dto/saldo-inicial.dto.js';
 import {
   exigirCargaAbierta,
   RECURSO_DE_SALDOS_INICIALES,
@@ -17,14 +20,17 @@ export class CorregirSaldoInicial {
    * @throws SaldoInicialSinFechaDeInicio o CargaInicialCerrada si la carga no está abierta.
    * @throws RecursoNoEncontrado si no existe o el operador no lo ve.
    * @throws SaldoInicialInvalido si algún monto es negativo.
+   * @throws PendienteEnCeroSinConfirmar si un pendiente del período anterior es Q0 y no se confirmó.
    */
-  ejecutar(operador: Operador, entrada: { saldoId: string; datos: DatosDeSaldoInicial }): Promise<SaldoInicialDto> {
+  ejecutar(operador: Operador, entrada: { saldoId: string; datos: DatosConConfirmaciones }): Promise<SaldoInicialDto> {
     const { unidadDeTrabajo, repositorio, consultas, cargaInicial, auditoria } = this.dependencias;
+    const { datos, confirmaciones } = separarConfirmaciones(entrada.datos);
     return unidadDeTrabajo.ejecutar(operador, async () => {
+      exigirPendientesConfirmados(datos, confirmaciones);
       await exigirCargaAbierta(cargaInicial, operador);
       const saldo = await saldoInicialExistente(repositorio, entrada.saldoId);
       const anterior = await consultas.obtener(entrada.saldoId);
-      saldo.cambiarDatos(entrada.datos);
+      saldo.cambiarDatos(datos);
       await repositorio.guardar(saldo);
       await auditoria.registrar({
         recurso: RECURSO_DE_SALDOS_INICIALES,

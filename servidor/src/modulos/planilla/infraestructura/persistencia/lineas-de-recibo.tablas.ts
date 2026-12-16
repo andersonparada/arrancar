@@ -38,19 +38,22 @@ export const lineasDeRecibo = esquemaPlanilla.table(
     afectaAguinaldoBono14: boolean().notNull(),
     afectaVacaciones: boolean().notNull(),
     cuentaParaMinimo: boolean().notNull(),
+    afectaBaseEmbargable: boolean().notNull().default(false),
     cantidad: numeric({ precision: 10, scale: 2 }),
     valor: numeric({ precision: 14, scale: 4 }),
     base: numeric({ precision: 14, scale: 2 }),
     monto: numeric({ precision: 14, scale: 2 }).notNull(),
     origen: text().$type<OrigenDeLinea>().notNull(),
     novedadId: uuid(),
-    /** Sin llave todavía: la tabla de descuentos programados llega con PL-7. */
+    /** El descuento programado que originó la línea (embargo, anticipo, préstamo…); con él se calcula el saldo. */
     descuentoProgramadoId: uuid(),
     parametroId: uuid().references(() => parametrosLegales.id),
     motivoDeAjuste: text(),
     pendienteNoDescontado: numeric({ precision: 14, scale: 2 }).notNull().default('0'),
     /** Inicio de la semana de trabajo de una línea de séptimo día o de asueto (D22-5). */
     semanaDesde: date({ mode: 'string' }),
+    /** Primer día del período de aguinaldo (1 de diciembre) o de Bono 14 (1 de julio) que paga la línea (§23.4.4). */
+    periodoDePrestacion: date({ mode: 'string' }),
     localidadId: uuid().notNull(),
     grupoDePagoId: uuid().notNull(),
     ...marcasDeTiempo,
@@ -71,6 +74,10 @@ export const lineasDeRecibo = esquemaPlanilla.table(
     check(
       'lineas_de_recibo_ajuste_con_motivo',
       sql`(${t.origen} = 'ajuste_manual') = (${t.motivoDeAjuste} is not null)`,
+    ),
+    check(
+      'lineas_de_recibo_periodo_de_prestacion_valido',
+      sql`${t.periodoDePrestacion} is null or (${t.naturaleza} in ('aguinaldo', 'bono_14') and extract(day from ${t.periodoDePrestacion}) = 1 and extract(month from ${t.periodoDePrestacion}) = case ${t.naturaleza} when 'aguinaldo' then 12 else 7 end)`,
     ),
     politicaPorEmpresa(),
     politicaPorAlcance(ALCANCE_DE_LOCALIDADES, 'localidad_id'),

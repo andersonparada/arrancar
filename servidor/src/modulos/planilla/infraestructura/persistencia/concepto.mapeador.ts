@@ -15,6 +15,7 @@ const afectacionesDe = (fila: Fila): Afectaciones => ({
   afectaAguinaldoBono14: fila.afectaAguinaldoBono14,
   afectaVacaciones: fila.afectaVacaciones,
   cuentaParaMinimo: fila.cuentaParaMinimo,
+  afectaBaseEmbargable: fila.afectaBaseEmbargable,
 });
 
 /** Lo escrito de un concepto, tal como sale de la fila (sin las columnas que llena el sistema). */

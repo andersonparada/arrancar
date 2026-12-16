@@ -6,7 +6,11 @@ import VentanaModal from '@/modulos/core/componentes/VentanaModal.vue';
 import type { UnidadDePeso } from '../../composables/animales/conversion-de-peso';
 import { hoyEnIso } from '../../composables/animales/edicion-de-animal';
 import { criaNueva, permiteCriasVivas, type EdicionDeParto } from '../../composables/reproduccion/edicion-de-parto';
-import { NOMBRES_DE_TIPO_DE_PARTO, opcionesDeBotones } from '../../composables/reproduccion/textos-de-reproduccion';
+import {
+  AVISO_DE_ABORTO,
+  NOMBRES_DE_TIPO_DE_PARTO,
+  opcionesDeBotones,
+} from '../../composables/reproduccion/textos-de-reproduccion';
 import CamposDeCria from './CamposDeCria.vue';
 import SelectorDeOpciones from './SelectorDeOpciones.vue';
 
@@ -32,6 +36,9 @@ const quitar = (indice: number): void => {
   >
     <form id="form-parto" class="space-y-4" @submit.prevent="emit('guardar')">
       <SelectorDeOpciones v-model="edicion.tipo" leyenda="Tipo de parto" nombre="tipo-de-parto" :opciones="TIPOS" />
+      <p v-if="edicion.tipo === 'aborto'" class="rounded-xl bg-trigo-50 p-3 text-sm dark:bg-tierra-800" role="note">
+        {{ AVISO_DE_ABORTO }}
+      </p>
       <CampoTexto
         v-model="edicion.fecha"
         etiqueta="Fecha del parto"

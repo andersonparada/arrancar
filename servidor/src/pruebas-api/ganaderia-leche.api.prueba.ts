@@ -222,8 +222,12 @@ describe('el balance de leche por API', () => {
 
     expect(balance.estado).toBe(200);
     expect(balance.cuerpo.resumen).toMatchObject([
-      { mes: '2026-07', localidadId: otraFinca, producida: '150.50', entregada: '150.50', mermaPorcentaje: 0 },
+      {
+        ...{ mes: '2026-07', localidadId: otraFinca, localidadNombre: expect.stringContaining('LEC-3') },
+        ...{ producida: '150.50', entregada: '150.50', mermaPorcentaje: 0 },
+      },
     ]);
+    expect(balance.cuerpo.resumen[0].localidadNombre).not.toBe('Otra finca');
     expect(balance.cuerpo.entregasPorComprador).toMatchObject([
       { periodo: '2026-07-Q1', comprador: 'Planta', litros: '100.00' },
       { periodo: '2026-07-Q2', comprador: 'Planta', litros: '50.50' },

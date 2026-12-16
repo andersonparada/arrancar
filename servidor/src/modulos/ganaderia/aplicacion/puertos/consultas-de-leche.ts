@@ -1,4 +1,9 @@
-import type { ControlParaBalance, EntregaParaBalance, OrdenoParaBalance } from '../../dominio/balance-de-leche.js';
+import type {
+  ControlParaBalance,
+  NombresDeFincas,
+  EntregaParaBalance,
+  OrdenoParaBalance,
+} from '../../dominio/balance-de-leche.js';
 import type {
   ControlLecheroDto,
   FiltroDeBalanceDeLeche,
@@ -12,6 +17,8 @@ export interface DatosParaElBalanceDeLeche {
   ordenos: OrdenoParaBalance[];
   entregas: EntregaParaBalance[];
   controles: ControlParaBalance[];
+  /** Los nombres de las fincas que aparecen en el balance. */
+  fincas: NombresDeFincas;
 }
 
 /** Lecturas de leche para pantallas: devuelven datos planos, sin reconstruir entidades. */

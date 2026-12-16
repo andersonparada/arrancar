@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { lineaDePrueba, reciboDePrueba } from '../../pruebas/dobles-de-impresion.js';
+import type { ComputoDeFiniquitoDto } from '../dto/computo-de-finiquito.dto.js';
 import { armarBoleta } from './boleta-de-pago.js';
+import { armarConstancia, LEYENDA_DE_LA_CONSTANCIA, ordinariaQueCubre } from './constancia-de-liquidacion.js';
 import { hojasDelReporte } from './hojas-del-reporte.js';
 import { armarReporteDePlanilla } from './reporte-de-planilla.js';
 
@@ -12,6 +14,7 @@ const planilla = {
   hasta: '2026-03-08',
   fechaDePago: '2026-03-08',
   estado: 'aprobada' as const,
+  tipo: 'ordinaria' as const,
   grupo: 'Semanal',
 };
 const empresa = { nombre: 'Finca', nit: null };
@@ -99,5 +102,111 @@ describe('reporte de la planilla', () => {
     expect(planillaHoja?.filas.at(-1)).toContain('Totales');
     expect(planillaHoja?.encabezados.slice(4, 7)).toEqual(['Jornal', 'Cuota laboral IGSS', 'Cuota patronal IGSS']);
     expect(datos?.filas[0]).toEqual(['Empresa', 'Finca']);
+  });
+});
+
+describe('constancia de liquidación', () => {
+  const computo = {
+    reciboId: 'r1',
+    prestacion: 'aguinaldo',
+    periodoDePrestacion: '2025-12-01',
+    computoDesde: '2026-02-02',
+    computoHasta: '2026-06-14',
+    diasComputados: '133.00',
+    metodo: 'doceava',
+    salarioUsado: '1330.00',
+    divisorAnual: 365,
+    calculado: '1330.00',
+    yaPagado: '10.00',
+    yaPagadoPorCondicion: '0.00',
+    saldoInicialAl: null,
+    yaPagadoPorSaldoInicial: '0.00',
+    pendienteDelSaldoInicial: '0.00',
+    diasDelSaldoInicial: null,
+    monto: '1320.00',
+  } as unknown as ComputoDeFiniquitoDto;
+
+  it('detalla cada prestación con su período, días, divisor y lo ya pagado', () => {
+    const constancia = armarConstancia(reciboDePrueba(), {
+      computos: [computo],
+      fechaDeFin: '2026-06-14',
+      ordinaria: { numero: 7, anio: 2026, desde: '2026-06-01', hasta: '2026-06-30' },
+    });
+
+    expect(constancia.notas[0]).toContain(
+      'Aguinaldo (período desde 2025-12-01): 133.00 días del 2026-02-02 al 2026-06-14',
+    );
+    expect(constancia.notas[0]).toContain('divisor 365');
+    expect(constancia.notas[0]).toContain('ya pagado Q 10.00, a pagar Q 1,320.00');
+    expect(constancia.notas.join(' ')).toContain('hasta el 2026-06-14 se pagan en la planilla ordinaria 7/2026');
+  });
+
+  it('lo ya pagado por un concepto fijo de la condición se muestra como pagado por condición', () => {
+    const constancia = armarConstancia(reciboDePrueba(), {
+      computos: [{ ...computo, yaPagado: '100.00', yaPagadoPorCondicion: '60.00' }],
+      fechaDeFin: '2026-06-14',
+      ordinaria: null,
+    });
+
+    expect(constancia.notas[0]).toContain('ya pagado Q 100.00 (de ello Q 60.00 pagado por condición), a pagar');
+  });
+
+  it('una línea ajustada se paga por su monto ajustado, con lo calculado y el motivo', () => {
+    const ajustada = lineaDePrueba({
+      naturaleza: 'aguinaldo',
+      periodoDePrestacion: '2025-12-01',
+      monto: '1500.00',
+      origen: 'ajuste_manual',
+      motivoDeAjuste: 'Acuerdo por escrito con el trabajador',
+    });
+    const constancia = armarConstancia(reciboDePrueba({ lineas: [ajustada] }), {
+      computos: [{ ...computo, monto: '1000.00' }],
+      fechaDeFin: '2026-06-14',
+      ordinaria: null,
+    });
+
+    expect(constancia.notas[0]).toContain(
+      'a pagar Q 1,500.00 (ajustado de Q 1,000.00; motivo: Acuerdo por escrito con el trabajador)',
+    );
+    expect(constancia.notas[0]).not.toContain('a pagar Q 1,000.00');
+  });
+
+  it('cada constancia dice la fecha de fin de su persona y la ordinaria que pagó sus salarios', () => {
+    const ordinarias = [
+      { numero: 6, anio: 2026, desde: '2026-06-01', hasta: '2026-06-15' },
+      { numero: 7, anio: 2026, desde: '2026-06-16', hasta: '2026-06-30' },
+    ];
+    const notaDe = (fechaDeFin: string) =>
+      armarConstancia(reciboDePrueba(), {
+        computos: [],
+        fechaDeFin,
+        ordinaria: ordinariaQueCubre(ordinarias, fechaDeFin),
+      }).notas.join(' ');
+
+    expect(notaDe('2026-06-05')).toContain('hasta el 2026-06-05 se pagan en la planilla ordinaria 6/2026');
+    expect(notaDe('2026-06-30')).toContain('hasta el 2026-06-30 se pagan en la planilla ordinaria 7/2026');
+    expect(ordinariaQueCubre(ordinarias, '2026-07-01')).toBeNull();
+  });
+
+  it('lleva siempre la línea fija del embargo judicial y la nota del período anterior sin historial', () => {
+    const constancia = armarConstancia(
+      reciboDePrueba({ avisos: [{ codigo: 'periodo_anterior_sin_historial', detalle: 'aguinaldo 2024-12-01' }] }),
+      {
+        computos: [],
+        fechaDeFin: '2026-06-14',
+        ordinaria: null,
+      },
+    );
+    const notas = constancia.notas.join(' ');
+
+    expect(notas).toContain(
+      'Si la persona tiene embargo judicial, retenga lo que ordena el juzgado e infórmele la terminación.',
+    );
+    expect(notas).toContain('se liquida fuera de este documento');
+  });
+
+  it('no pide renunciar a nada: la leyenda no dice «nada se me adeuda»', () => {
+    expect(LEYENDA_DE_LA_CONSTANCIA).not.toMatch(/nada se me adeuda|renuncio/i);
+    expect(LEYENDA_DE_LA_CONSTANCIA).toContain('no significa renunciar');
   });
 });

@@ -10,6 +10,7 @@ import type {
   OrdenoDto,
 } from '../../aplicacion/dto/leche.dto.js';
 import type { ConsultasDeLeche, DatosParaElBalanceDeLeche } from '../../aplicacion/puertos/consultas-de-leche.js';
+import { localidades } from '../../../empresas/infraestructura/persistencia/localidades.tablas.js';
 import { animales } from './animales.tablas.js';
 import { controlesLecheros } from './controles-lecheros.tablas.js';
 import { entregasDeLeche, ordenos } from './ordenos.tablas.js';
@@ -96,7 +97,19 @@ export class ConsultasDeLecheDrizzle implements ConsultasDeLeche {
       )
       .orderBy(asc(ordenos.fecha), asc(ordenos.id));
     const entregas = await this.entregasDe(filas, compradorId);
-    return { ordenos: filas, entregas, controles: await this.controlesParaElBalance(filtro) };
+    const controles = await this.controlesParaElBalance(filtro);
+    return { ordenos: filas, entregas, controles, fincas: await this.nombresDeFincas([...filas, ...controles]) };
+  }
+
+  /** Los nombres de las fincas de esas filas. */
+  private async nombresDeFincas(filas: { localidadId: string }[]): Promise<Map<string, string>> {
+    const ids = [...new Set(filas.map((fila) => fila.localidadId))];
+    if (ids.length === 0) return new Map();
+    const fincas = await transaccionEnCurso()
+      .select({ id: localidades.id, nombre: localidades.nombre })
+      .from(localidades)
+      .where(inArray(localidades.id, ids));
+    return new Map(fincas.map((finca) => [finca.id, finca.nombre]));
   }
 
   /** Cada entrega con la fecha, la finca y la especie de su ordeño; con `compradorId`, solo las de ese tercero. */

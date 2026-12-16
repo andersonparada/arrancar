@@ -25,3 +25,12 @@ export const borradoresDe = (variables: VariableConfiguracion[]): Record<string,
 /** Los campos de texto devuelven texto: una variable numérica se guarda como número. */
 export const valorParaGuardar = (variable: VariableConfiguracion, valor: unknown) =>
   typeof variable.predeterminado === 'number' ? Number(valor) : valor;
+
+/** El motivo del cambio de una variable auditada: uno por variable, en el mismo borrador. */
+export const llaveDelMotivo = (variable: VariableConfiguracion) => `${variable.clave}:motivo`;
+
+/** El motivo escrito, o `undefined` si la variable no es auditada o no se escribió. */
+export const motivoParaEnviar = (variable: VariableConfiguracion, borradores: Record<string, unknown>) => {
+  const motivo = String(borradores[llaveDelMotivo(variable)] ?? '').trim();
+  return variable.auditada && motivo ? motivo : undefined;
+};

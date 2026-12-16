@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed, reactive, ref } from 'vue';
-import { Pencil } from 'lucide-vue-next';
+import { Pencil, ScrollText } from 'lucide-vue-next';
 import { useRouter } from 'vue-router';
 import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
@@ -56,6 +56,14 @@ async function eliminar(): Promise<void> {
         @click="router.push({ name: 'ganaderia.animales.editar', params: { animalId } })"
       >
         Corregir
+      </BotonBase>
+      <BotonBase
+        v-permiso="'ganaderia.reportes.ver'"
+        variante="secundario"
+        :icono="ScrollText"
+        @click="router.push({ name: 'ganaderia.reportes.kardex', params: { animalId } })"
+      >
+        Kárdex
       </BotonBase>
     </EncabezadoPagina>
 

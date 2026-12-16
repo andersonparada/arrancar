@@ -8,11 +8,24 @@ const definicion = (clave: string) => {
 };
 
 describe('la configuración de Ganadería', () => {
-  it('todas las variables son de este módulo y solo de nivel empresa o instalación', () => {
+  it('todas las variables son de este módulo y solo de nivel empresa, cuenta o instalación', () => {
     for (const variable of configuracionDeGanaderia) {
       expect(variable.clave).toMatch(/^ganaderia\.[a-z_]+\.[a-z_]+$/);
-      expect(variable.niveles.every((nivel) => nivel === 'empresa' || nivel === 'instalacion')).toBe(true);
+      expect(variable.niveles.every((nivel) => ['empresa', 'cuenta', 'instalacion'].includes(nivel))).toBe(true);
     }
+  });
+
+  it('los indicadores y la tolerancia del cierre se pueden fijar para toda la cuenta (empresa, cuenta e instalación)', () => {
+    const claves = [
+      'ganaderia.indicadores.meses_extra_para_vientre',
+      'ganaderia.indicadores.incluir_en_sociedad',
+      'ganaderia.indicadores.dias_maximos_de_intervalo',
+      'ganaderia.indicadores.dias_maximos_abiertos',
+      'ganaderia.indicadores.dias_abiertos_alerta',
+      'ganaderia.cierre.tolerancia_de_edad_meses',
+    ];
+
+    for (const clave of claves) expect(definicion(clave).niveles).toEqual(['empresa', 'cuenta', 'instalacion']);
   });
 
   it('el valor por omisión de cada variable cumple su propio esquema', () => {
