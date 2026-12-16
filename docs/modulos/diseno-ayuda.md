@@ -191,7 +191,8 @@ export interface DefinicionPasoDePuestaEnMarcha {
   permisos: readonly string[];
   /**
    * Corre dentro de la unidad de trabajo (de solo lectura) de la empresa activa, bajo RLS.
-   * Debe ser una consulta `exists` barata; nunca escribe ni devuelve conteos.
+   * Es un `select exists(...)` sobre tablas de su módulo o de `core`: no usa el mediador, ni `for share` o
+   * `for update`, ni `nextval`; nunca escribe ni devuelve conteos.
    */
   hecho(contexto: ContextoEmpresa): Promise<boolean>;
 }
@@ -219,15 +220,20 @@ puestaEnMarcha?: readonly DefinicionPasoDePuestaEnMarcha[];
      permisos (S-3);
   2. filtra por los permisos efectivos **ya resueltos** de la solicitud (`solicitud.contexto.permisos`); no vuelve a
      llamar a `ResolutorDeAcceso` (S-12);
-  3. ejecuta los `hecho` en **una** `UnidadDeTrabajo` con RLS de la empresa activa, abierta **en solo lectura**
-     (`set local transaction_read_only = on` después de fijar los GUC), con `statement_timeout` de 2 s y
-     `lock_timeout` corto (S-4). Antes de programarlo se verifica que abrir la unidad no escriba nada (por ejemplo, la
-     bitácora de superacceso);
-  4. aísla cada paso con un **punto de guardado (savepoint)**: si un `hecho` falla, ese paso da `hecho: null` y los
+  3. ejecuta los `hecho` con `UnidadDeTrabajo.consultar(contexto, trabajo)`: una transacción de **solo lectura desde el
+     `BEGIN`** (`begin read only`), con RLS de la empresa activa, `statement_timeout` de 2 s y `lock_timeout` de 1 s
+     fijados con `set_config(..., true)` en el mismo `select` de las variables de seguridad (S-4). Lanza un error de
+     programación si ya hay una unidad de trabajo en curso. Abrirla no escribe nada (la bitácora de superacceso solo se
+     escribe al cambiar de empresa). Hay además un **presupuesto total de 5 s** por solicitud: los pasos que no alcanzan
+     a empezar dan `hecho: null`;
+  4. corre los pasos **en serie**, uno tras otro (nunca con `Promise.all`: comparten una conexión) y aísla cada uno con un **punto de guardado (savepoint**, `UnidadDeTrabajo.aislar()`**)**: si un `hecho` falla, ese paso da `hecho: null` y los
      demás siguen (sin savepoint, PostgreSQL deja abortada la transacción entera);
   5. responde `{ pasos: [{ clave, hecho: boolean | null }] }`.
 - **Errores y registros (S-5).** Al cliente solo `{ clave, hecho: null }`, sin texto del error. En pino: `clave`,
-  `empresaId` y el `code` de PostgreSQL, sin `detail` ni parámetros, pasando por `registro-seguro.ts`.
+  `empresaId` y el código de PostgreSQL que da `codigoDePostgres(error)` (`errores-de-postgres.ts`; lee `cause.code` del
+  `DrizzleQueryError` sin el mensaje, que trae la consulta y los parámetros), pasando por `registro-seguro.ts`.
+- **Límites (constantes junto a `tiempos-de-espera.ts`, no configurables):** `statement_timeout` 2 s, `lock_timeout` 1 s,
+  presupuesto de la solicitud 5 s y 30 solicitudes por minuto por usuario.
 - **Sin fugas.** Solo booleanos de la empresa activa, solo de pasos cuyos permisos (todos) tiene el usuario. Nunca
   conteos.
 - **Por qué no va en `valoresDeSesion`:** la sesión se carga una vez y el avance cambia mientras el usuario trabaja.
@@ -237,12 +243,13 @@ puestaEnMarcha?: readonly DefinicionPasoDePuestaEnMarcha[];
 (`empresas.empresa_tiene_localidades()`) se descarta por recomendación de `seguridad`: con `crear` y sin `ver-todas`
 diría si existen localidades que no le asignaron. En su lugar:
 
-- el paso se calcula con una consulta normal bajo RLS y se ofrece solo a quien tiene
-  `empresas.localidades.ver-todas` **y** `empresas.localidades.crear` (con `ver-todas`, RLS ya devuelve todas y no hay
-  «pendiente» falso);
+- el paso se calcula con una consulta normal bajo RLS y se ofrece solo a quien tiene `empresas.localidades.ver`,
+  `empresas.localidades.ver-todas` **y** `empresas.localidades.crear` (con `ver-todas`, `ResolutorDeAcceso` da alcance
+  total y RLS devuelve todas las localidades de la empresa: no hay «pendiente» falso; `.ver` se suma para que el enlace
+  no lleve a una lista que la persona no puede abrir);
 - para los demás, el paso queda `informativo`.
 
-Lo confirma `arquitecto-de-datos` antes de AY-2. El representante ya había decidido que, sin la función, el paso queda
+Lo confirmó `arquitecto-de-datos` (2026-12-15). El representante ya había decidido que, sin la función, el paso queda
 informativo para quien no puede calcularlo. *(Respuesta del representante del usuario, 2026-12-15.)*
 
 **Pasos del servidor para «Configurar la empresa»:**
@@ -252,10 +259,10 @@ informativo para quien no puede calcularlo. *(Respuesta del representante del us
 | `empresas.nit`                    | empresas         | `empresas.ver`, `empresas.editar`                        | La empresa activa tiene NIT y no es «CF».                                                          |
 | `empresas.razon-social`           | empresas         | `empresas.ver`, `empresas.editar`                        | Tiene «nombre o razón social» en `empresas.datos_fiscales`.                                        |
 | `empresas.fecha-de-inicio`        | empresas         | `empresas.ver`, `empresas.editar`                        | Tiene fecha de inicio en `empresas.cargas_iniciales`.                                              |
-| `empresas.localidades`            | empresas         | `empresas.localidades.ver-todas`, `empresas.localidades.crear` | Existe al menos una localidad activa (consulta normal bajo RLS).                             |
-| `core.roles`                      | core             | `roles.ver`, `roles.crear`                               | La cuenta tiene más de un rol.                                                                     |
-| `core.usuarios`                   | core             | `usuarios.ver`, `usuarios.crear`                         | La empresa activa tiene más de un miembro (`core.empresa_usuarios`).                               |
-| `libro-de-compras.datos-fiscales` | libro-de-compras | `empresas.ver`, `empresas.editar`                        | Tiene una vigencia de datos fiscales que cubre la fecha de inicio (o, sin fecha, el mes actual).   |
+| `empresas.localidades`            | empresas         | `empresas.localidades.ver`, `empresas.localidades.ver-todas`, `empresas.localidades.crear` | Existe al menos una localidad activa (consulta normal bajo RLS).                             |
+| `core.roles`                      | core             | `roles.ver`, `roles.crear`                               | La cuenta tiene más de un rol (filtro escrito por cuenta: lectura sin RLS).                        |
+| `core.usuarios`                   | core             | `usuarios.ver`, `usuarios.crear`                         | La empresa activa tiene más de un miembro activo (filtro escrito por empresa: lectura sin RLS).   |
+| `libro-de-compras.datos-fiscales` | libro-de-compras | `empresas.ver`, `empresas.editar`                        | Tiene la vigencia base (`vigente_desde` nulo) en `libro_de_compras.datos_fiscales_de_empresa`.     |
 
 En pantalla, `empresas.nit` y `empresas.razon-social` son **una sola línea** («Datos de la empresa: NIT y nombre o
 razón social»): hecha cuando las dos claves lo están. *(Respuesta del representante del usuario, 2026-12-15.)* La
@@ -373,7 +380,8 @@ Todas vienen de la revisión de `seguridad` (2026-12-15) y son obligatorias en A
 7. Cabecera `Cache-Control: private, no-store` y 429 al pasar el límite.
 8. Sin sesión: `401`. Sin empresa activa: el error de `FaltaLaEmpresaActiva`.
 9. Soporte en una empresa ajena: recibe los pasos y no lee fuera de esa empresa.
-10. Localidades: con `crear` sin `ver-todas` no recibe `empresas.localidades`.
+10. Localidades: con `crear` sin `ver-todas` (o sin `ver`) no recibe `empresas.localidades`.
+11. Roles y usuarios: dos cuentas distintas; los roles y miembros de la otra no cambian el estado (filtro escrito, lectura sin RLS).
 
 ---
 
@@ -556,6 +564,71 @@ de lo tocado, y borra sus bases de prueba.
 | **AY-8**   | cliente               | Generador: las plantillas `cliente-textos`, `lista`, `pagina` y `ficha` crean `ayuda.ts` con `para`, `pasos` y `vacio` a completar, y pasan `ayuda` al encabezado.                                                                                                                                                                                  | AY-3, AY-5          | Revisión de Opus                                                                                                                                                                               | Aprobado (2026-12-15)    |
 | **AY-9**   | servidor + cliente    | Guía de soporte «Alta de un cliente» en Plataforma → Cuentas: por cuenta, lo que soporte debe dejar listo (módulos; configuración obligatoria vacía, como las tarifas de jornal de Cultivos; parámetros legales de Planilla; monedas; contacto de soporte de la cuenta). Con las condiciones de S-13.                                                  | AY-1                | Antes: `arquitecto-de-datos` y `seguridad` (lectura entre cuentas solo para superacceso).                                                                                                      | Aprobado (2026-12-15)    |
 | **AY-10 en adelante** | ambos      | Un paso por grupo o módulo: pasos de guía, ayuda de pantallas, vacíos con `AvisoDeRequisito` y ayuda de campos. Orden sugerido: (10) Saldos iniciales y cierre de carga («Cerrar la carga» siempre al final; con Contabilidad, después de AY-14); (11) Clientes y proveedores; (12) Bancos; (13) Libro de compras y de ventas; (14) Contabilidad (inicio → nomenclatura → ayuda de cada rol de enlace → apertura → hechos con error); (15) Inventarios; (16) Ventas y cobros; (17) Planilla; (18) Cuentas por pagar, Caja chica y Cuentas por liquidar; (19) Activos fijos y Multimoneda; (20) Parcelas, Ganadería y Cultivos. El dueño respondió «todas» (2026-12-15): se siguen todos los grupos en el orden sugerido, sin saltarse ninguno. | AY-4, AY-5, AY-8 | El especialista de cada tema valida los textos: contador (fiscal y contable), `abogado-laboral-guatemala` (Planilla), `experto-ganadero`, `agronomo-guatemala`. Luego el representante. | Aprobado (2026-12-15)    |
+
+**Respuesta del representante del usuario (2026-12-15): revisión del arquitecto de datos antes de AY-1 y AY-2.**
+
+**Resumen del dictamen de `arquitecto-de-datos`.** Revisó la base c9b4aebd y confirma el diseño:
+- Abrir la unidad de trabajo no escribe nada: la bitácora de superacceso se escribe solo al cambiar de empresa.
+- Ya existe un punto de guardado por paso (`UnidadDeTrabajo.aislar()`).
+- Alcanzan los índices actuales.
+- Localidades no necesita una función `security definer` (S-2). Con `ver-todas`, `ResolutorDeAcceso` da alcance total y la RLS devuelve todas las localidades de la empresa, así que nunca aparece un «pendiente» falso.
+- No hacen falta tablas, migraciones, cambios de privilegios, auditoría ni Excel.
+
+**Se aprueba con estas correcciones obligatorias (decidido):**
+
+1. **Roles y usuarios: filtro escrito en la consulta.** `core.roles` y `core.empresa_usuarios` tienen la política de lectura `leer_sin_filtro`, así que la RLS no los limita. Por eso:
+   - `core.roles` filtra con `cuenta_id = contexto.cuentaId`;
+   - `core.usuarios` filtra con `empresa_id = contexto.empresaId`.
+
+   Cada regla es un `exists(... limit 1 offset 1)`. Lo cubre la prueba con dos cuentas.
+2. **Paso fiscal (`libro-de-compras.datos-fiscales`).** No lee la fecha de inicio por el mediador: `obtener_carga_inicial` hace `FOR SHARE` y en una transacción de solo lectura falla con el error 25006.
+   - Regla nueva: hecho cuando existe una fila en `libro_de_compras.datos_fiscales_de_empresa` de la empresa activa con `vigente_desde is null`, que es la vigencia base.
+   - El dominio obliga a que el historial empiece por esa vigencia y que no se pueda quitar, y ella cubre cualquier fecha de inicio. Por eso da el mismo resultado que la regla anterior en cualquier régimen.
+   - Si el contador quiere otra lectura, se revisa en AY-6.
+3. **Localidades.** Permisos del paso: `empresas.localidades.ver`, `empresas.localidades.ver-todas` y `empresas.localidades.crear`. Se suma `.ver` para que el enlace no lleve a una lista que la persona no puede abrir. «Hecho» sigue siendo «al menos una localidad activa». Para quien no tenga los tres permisos, el paso queda informativo.
+4. **Solo lectura desde el `BEGIN`.** Nuevo método `UnidadDeTrabajo.consultar(contexto, trabajo)`:
+   - usa `transaction(..., { accessMode: 'read only' })`;
+   - fija `statement_timeout` y `lock_timeout` con `set_config(..., true)` en el mismo `select` de las variables de seguridad;
+   - lanza un error de programación si ya hay una unidad de trabajo en curso.
+
+   Reemplaza el `set local transaction_read_only` de §3.1, punto 3.
+5. **Pasos en serie, uno tras otro, con un punto de guardado cada uno.** Nunca con `Promise.all`, porque todos comparten una conexión. En pino solo va el código de PostgreSQL: se exporta `codigoDePostgres(error)` a partir de `errores-de-postgres.ts`, que lee `cause.code` del `DrizzleQueryError` sin el mensaje, que trae la consulta y los parámetros.
+
+**Regla del contrato (TSDoc y revisión de Opus).** `hecho` es un `select exists(...)` sobre tablas de su módulo o de `core`. No usa el mediador, ni `for share` o `for update`, ni `nextval`.
+
+**Pregunta resuelta: «Usuarios» cuenta solo a los miembros activos.** Se une `empresa_usuarios` con `core.usuarios` y se toman los que tienen `activo`, porque un usuario inactivo no es parte del equipo con acceso.
+
+**Límites (constantes en el código, junto a `tiempos-de-espera.ts`).** No son configurables porque son límites de seguridad del servidor, no interpretaciones de negocio:
+
+| Límite | Valor |
+|---|---|
+| `statement_timeout` | 2 s por consulta |
+| `lock_timeout` | 1 s |
+| Presupuesto de la solicitud | 5 s; los pasos que no alcanzan a empezar dan `hecho: null` |
+| Solicitudes | 30 por minuto por usuario |
+
+**Configuración.** No se agrega ninguna variable nueva. Sigue `core.ayuda.mostrar_primeros_pasos` (instalación, cuenta y empresa), y cada usuario puede marcar «No lo necesito». Si más adelante una empresa necesita esconder «Roles» o «Usuarios», se agrega una variable de empresa.
+
+**Correcciones al diseño:**
+- §3.1, punto 3: usar `consultar` con `begin read only` y agregar el presupuesto total.
+- §3.1, tabla de pasos:
+  - roles y usuarios: «filtro escrito por cuenta o empresa (lectura sin RLS)»;
+  - usuarios: «miembros activos»;
+  - localidades: sumar `empresas.localidades.ver`;
+  - paso fiscal: «tiene la vigencia base (`vigente_desde` nulo)».
+- §3.1, contrato: la regla de arriba.
+
+**Orden (un commit cada uno):**
+1. `consultar`, con pruebas: un `insert` da 25006, `pg_sleep(3)` da 57014 y el rechazo dentro de una transacción en curso.
+2. `codigoDePostgres`.
+3. Contrato `puestaEnMarcha` y las validaciones S-1 y S-3.
+4. Contexto `core/puesta-en-marcha`, con las pruebas 1 a 9.
+5. AY-2: pasos de `core` y `empresas`, con la prueba 10 y la prueba de dos cuentas.
+6. AY-6: paso fiscal.
+
+**Por qué:**
+- Aplico el criterio del dueño de aceptar la recomendación argumentada del especialista cuando protege un control. Aquí evita contar roles de otras cuentas y un paso fiscal que fallaría siempre, y cumple S-2 y S-4, ya aprobados.
+- La regla fiscal es equivalente a la aprobada, no cambia una decisión del dueño y no supone ningún régimen.
 
 **Lista de correcciones de AY-7:**
 
