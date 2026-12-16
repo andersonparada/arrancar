@@ -1,4 +1,5 @@
 import type { ContextoEmpresa } from '../../../core/compartido/aplicacion/contexto-empresa.js';
+import type { ReglasDeLactancia } from '../../dominio/reglas-de-proteccion-de-maternidad.js';
 import type { ProteccionDeMaternidad } from '../../dominio/proteccion-de-maternidad.js';
 
 /** Guarda las protecciones por embarazo y lactancia; solo lo usan los casos de uso que ya comprobaron el permiso. */
@@ -15,6 +16,8 @@ export interface ProteccionEnFecha {
   trabajadorId: string;
   proteccionId: string;
   autorizada: boolean;
+  /** Hay autorización pero quedó firme después de la fecha de fin (no vale para esa terminación). */
+  autorizacionPosterior: boolean;
 }
 
 /**
@@ -30,6 +33,9 @@ export interface ConsultaDeProteccionDeMaternidad {
 
 /** Los ajustes de la empresa para las protecciones (`planilla.terminacion.*` y `planilla.lactancia.*`). */
 export interface PoliticaDeProteccionDeMaternidad {
-  /** Los meses que se proponen de lactancia: el mayor entre la cifra de la ley y lo que la empresa alargó; `null` sin cifra. */
-  mesesDeLactancia(contexto: ContextoEmpresa, fecha: string): Promise<number | null>;
+  /**
+   * Las cifras de la lactancia en esa fecha: los días del descanso posnatal y los meses de la ley, y los meses con que se
+   * propone (el mayor entre la ley y lo que la empresa alargó). `null` si falta alguna cifra de la ley.
+   */
+  reglasDeLactancia(contexto: ContextoEmpresa, fecha: string): Promise<ReglasDeLactancia | null>;
 }

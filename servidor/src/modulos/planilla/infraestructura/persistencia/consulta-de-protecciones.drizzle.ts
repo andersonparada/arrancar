@@ -16,13 +16,15 @@ export class ConsultaDeProteccionesDrizzle implements ConsultaDeProteccionDeMate
       trabajador_id: string;
       proteccion_id: string;
       autorizada: boolean;
+      autorizacion_posterior: boolean;
     }>(
-      sql`select trabajador_id, proteccion_id, autorizada from planilla.personas_con_proteccion(${arreglo(trabajadorIds)}, ${fecha}::date)`,
+      sql`select trabajador_id, proteccion_id, autorizada, autorizacion_posterior from planilla.personas_con_proteccion(${arreglo(trabajadorIds)}, ${fecha}::date)`,
     );
     return rows.map((fila) => ({
       trabajadorId: fila.trabajador_id,
       proteccionId: fila.proteccion_id,
       autorizada: fila.autorizada,
+      autorizacionPosterior: fila.autorizacion_posterior,
     }));
   }
 

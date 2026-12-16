@@ -31,10 +31,9 @@ import type {
   ParamsCondicion,
   ParamsTrabajador,
   ReingresoSolicitado,
-  TerminacionEnLoteSolicitada,
-  TerminacionSolicitada,
   TrabajadorNuevo,
 } from './trabajadores.esquemas-http.js';
+import type { TerminacionEnLoteSolicitada, TerminacionSolicitada } from './trabajadores.esquemas-de-terminacion.js';
 
 /** Con este permiso se ve y se cambia la cuenta bancaria completa; sin él sale enmascarada. */
 export const PERMISO_CUENTA_BANCARIA = 'planilla.trabajadores.cuenta-bancaria';

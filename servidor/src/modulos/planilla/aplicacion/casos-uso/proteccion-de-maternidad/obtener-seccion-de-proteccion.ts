@@ -25,8 +25,8 @@ export class ObtenerSeccionDeProteccion {
           anterior: null,
         });
       }
-      const mesesDeLactanciaPropuestos = await politica.mesesDeLactancia(operador, await reloj.hoy(operador));
-      return { protecciones: registros, mesesDeLactanciaPropuestos };
+      const lactancia = await politica.reglasDeLactancia(operador, await reloj.hoy(operador));
+      return { protecciones: registros, lactancia };
     });
   }
 }

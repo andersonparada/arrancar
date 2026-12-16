@@ -3,9 +3,10 @@ import {
   datosDeTerminacion,
   pideConstanciaDeRenuncia,
   TEXTO_DE_LA_CASILLA_DE_INAMOVILIDAD,
+  TEXTO_DE_LA_CASILLA_DE_RENUNCIA,
   terminacionAbierta,
   terminacionCerrada,
-} from './edicion-de-cambios-de-ficha';
+} from './edicion-de-terminacion';
 
 describe('terminar la relación desde la ficha', () => {
   it('la ventana se abre con la casilla de inamovilidad sin marcar', () => {
@@ -15,6 +16,8 @@ describe('terminar la relación desde la ficha', () => {
       causaDeFin: null,
       confirmoSinInamovilidad: false,
       confirmoRenunciaEscritaYVoluntaria: false,
+      ratificadaEn: '',
+      actaDeRatificacion: '',
     });
     expect(terminacionCerrada().abierta).toBe(false);
   });
@@ -49,9 +52,40 @@ describe('terminar la relación desde la ficha', () => {
     expect(datosDeTerminacion(edicion).confirmoSinInamovilidad).toBe(false);
   });
 
-  it('el texto de la casilla nombra todas las protecciones que da el abogado', () => {
-    for (const cita of ['151 c y 153', '209 y 223', '380', '66 a 68']) {
+  it('la casilla general es la misma para todas las terminaciones y no obliga a negar una protección', () => {
+    for (const cita of [
+      'embarazo',
+      'lactancia',
+      'afiliación o directiva sindical',
+      'conflicto colectivo',
+      'autorización escrita del juzgado',
+    ]) {
       expect(TEXTO_DE_LA_CASILLA_DE_INAMOVILIDAD).toContain(cita);
     }
+    expect(TEXTO_DE_LA_CASILLA_DE_INAMOVILIDAD).not.toContain('no está embarazada');
+  });
+
+  it('la casilla de renuncia pide el documento firmado, libre y conservado', () => {
+    expect(TEXTO_DE_LA_CASILLA_DE_RENUNCIA).toContain('firmada por la persona trabajadora');
+    expect(TEXTO_DE_LA_CASILLA_DE_RENUNCIA).toContain('la empresa conserva el documento');
+  });
+
+  it('la ratificación viaja solo en renuncia y mutuo acuerdo, y solo si se anotó', () => {
+    const base = {
+      ...terminacionAbierta(),
+      fechaDeFin: '2026-12-15',
+      ratificadaEn: '2026-12-16',
+      actaDeRatificacion: ' IGT-9 ',
+    };
+
+    expect(datosDeTerminacion({ ...base, causaDeFin: 'renuncia' }).ratificacion).toEqual({
+      fecha: '2026-12-16',
+      acta: 'IGT-9',
+    });
+    expect(datosDeTerminacion({ ...base, causaDeFin: 'despido_justificado' }).ratificacion).toBeUndefined();
+    expect(
+      datosDeTerminacion({ ...base, causaDeFin: 'mutuo_acuerdo', ratificadaEn: '', actaDeRatificacion: '' })
+        .ratificacion,
+    ).toBeUndefined();
   });
 });

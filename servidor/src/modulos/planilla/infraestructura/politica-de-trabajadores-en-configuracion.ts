@@ -27,6 +27,10 @@ export class PoliticaDeTrabajadoresEnConfiguracion implements PoliticaDeTrabajad
       inamovilidadSinAutorizacion: await lector.obtener('planilla.terminacion.inamovilidad_sin_autorizacion', destino),
       inamovilidadFinDePlazo: await lector.obtener('planilla.terminacion.inamovilidad_fin_de_plazo', destino),
       exigirConstanciaDeRenuncia: await lector.obtener('planilla.terminacion.exigir_constancia_de_renuncia', destino),
+      exigirRatificacionDeRenuncia: await lector.obtener(
+        'planilla.terminacion.exigir_ratificacion_de_renuncia',
+        destino,
+      ),
     };
   }
 

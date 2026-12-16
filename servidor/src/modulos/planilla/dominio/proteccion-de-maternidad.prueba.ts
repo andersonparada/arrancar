@@ -2,7 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { Identificador } from '../../core/compartido/dominio/identificador.js';
 import { ProteccionDeMaternidad, type UbicacionDeProteccion } from './proteccion-de-maternidad.js';
 import type { DatosDeProteccion } from './reglas-de-proteccion-de-maternidad.js';
-import { proponerFinDeLactancia } from './reglas-de-proteccion-de-maternidad.js';
+import {
+  cotaLegalDeLactancia,
+  proponerFinDeLactancia,
+  type ReglasDeLactancia,
+} from './reglas-de-proteccion-de-maternidad.js';
+
+const LEY: ReglasDeLactancia = { descansoPostnatalDias: 54, mesesDeLaLey: 10, mesesPropuestos: 10 };
 
 const ubicacion: UbicacionDeProteccion = {
   empresaId: Identificador.nuevo(),
@@ -85,10 +91,28 @@ describe('protección de maternidad', () => {
     );
   });
 
-  it('propone el fin de la lactancia a los meses del parto real, y nada sin parto o sin meses', () => {
-    expect(proponerFinDeLactancia('2026-12-01', 10)).toBe('2027-10-01');
-    expect(proponerFinDeLactancia('2026-12-31', 2)).toBe('2027-02-28');
-    expect(proponerFinDeLactancia(null, 10)).toBeNull();
-    expect(proponerFinDeLactancia('2026-12-01', null)).toBeNull();
+  it('propone el fin de la lactancia desde el regreso a las labores: parto, 54 días de descanso y los meses', () => {
+    expect(proponerFinDeLactancia('2026-09-01', LEY)).toBe('2027-08-25');
+    expect(proponerFinDeLactancia('2026-09-01', { ...LEY, mesesPropuestos: 12 })).toBe('2027-10-25');
+    expect(proponerFinDeLactancia(null, LEY)).toBeNull();
+    expect(proponerFinDeLactancia('2026-09-01', null)).toBeNull();
+  });
+
+  it('rechaza un fin de lactancia anterior a la cota de la ley, pero lo deja alargar', () => {
+    const conParto = { ...datos, fechaRealDeParto: '2026-09-01' };
+    const contextoConLey = { ...contexto, lactancia: LEY };
+    const crear = (fechaFinDeLactancia: string) =>
+      ProteccionDeMaternidad.crear(ubicacion, { ...conParto, fechaFinDeLactancia }, contextoConLey);
+
+    expect(cotaLegalDeLactancia('2026-09-01', LEY)).toBe('2027-08-25');
+    expect(() => crear('2027-08-24')).toThrow(
+      expect.objectContaining({ codigo: 'fin_de_lactancia_anterior_a_la_ley' }),
+    );
+    expect(() => crear('2027-08-25')).not.toThrow();
+    expect(() => crear('2027-12-01')).not.toThrow();
+    // Sin las cifras de la ley (soporte no las cargó) no se revisa la cota.
+    expect(() =>
+      ProteccionDeMaternidad.crear(ubicacion, { ...conParto, fechaFinDeLactancia: '2026-10-01' }, contexto),
+    ).not.toThrow();
   });
 });

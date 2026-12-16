@@ -1,4 +1,8 @@
-import type { AutorizacionJudicial, DatosDeProteccion } from '../../dominio/reglas-de-proteccion-de-maternidad.js';
+import type {
+  AutorizacionJudicial,
+  DatosDeProteccion,
+  ReglasDeLactancia,
+} from '../../dominio/reglas-de-proteccion-de-maternidad.js';
 
 /**
  * Una protección por embarazo o lactancia como la ve quien tiene `planilla.embarazo-y-lactancia.ver`. Dato de salud: este DTO
@@ -18,6 +22,9 @@ export interface ProteccionDeMaternidadDto extends DatosDeProteccion {
 /** La sección de la ficha: las protecciones de la persona y los meses con que se propone el fin de la lactancia. */
 export interface SeccionDeProteccionDto {
   protecciones: ProteccionDeMaternidadDto[];
-  /** Los meses de lactancia que se proponen desde el parto (la ley o lo que la empresa alargó); `null` si no hay cifra. */
-  mesesDeLactanciaPropuestos: number | null;
+  /**
+   * Con qué cifras se propone el fin de la lactancia: los días de descanso posnatal, los meses que se proponen (la ley o lo
+   * que la empresa alargó) y los de la ley; `null` si falta una cifra de la ley.
+   */
+  lactancia: ReglasDeLactancia | null;
 }

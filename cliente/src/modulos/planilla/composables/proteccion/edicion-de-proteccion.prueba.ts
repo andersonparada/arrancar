@@ -24,6 +24,8 @@ const registro = {
   anuladaEn: null,
 };
 
+const LEY = { descansoPostnatalDias: 54, mesesDeLaLey: 10, mesesPropuestos: 10 };
+
 describe('sumar meses', () => {
   it('cae en el último día cuando el día no existe', () => {
     expect(sumarMeses('2026-08-31', 10)).toBe('2027-06-30');
@@ -33,31 +35,32 @@ describe('sumar meses', () => {
 });
 
 describe('fin de la lactancia propuesto', () => {
-  it('se propone desde el parto real con los meses del servidor', () => {
-    expect(finDeLactanciaPropuesto('2026-09-10', 10)).toBe('2027-07-10');
+  it('se propone desde el regreso a las labores: parto real, 54 días de descanso y los meses del servidor', () => {
+    expect(finDeLactanciaPropuesto('2026-09-10', LEY)).toBe('2027-09-03');
+    expect(finDeLactanciaPropuesto('2026-09-10', { ...LEY, mesesPropuestos: 12 })).toBe('2027-11-03');
   });
 
   it('sin parto completo o sin cifra no se propone nada', () => {
-    expect(finDeLactanciaPropuesto('2026-09', 10)).toBeNull();
+    expect(finDeLactanciaPropuesto('2026-09', LEY)).toBeNull();
     expect(finDeLactanciaPropuesto('2026-09-10', null)).toBeNull();
-    expect(finDeLactanciaPropuesto('2026-09-10', 0)).toBeNull();
+    expect(finDeLactanciaPropuesto('2026-09-10', { ...LEY, mesesPropuestos: 0 })).toBeNull();
   });
 
   it('llena el campo vacío y sigue al parto mientras la persona no lo cambie', () => {
-    const conParto = conFinDeLactanciaPropuesto({ ...proteccionNueva(), fechaRealDeParto: '2026-09-10' }, 10);
-    expect(conParto.fechaFinDeLactancia).toBe('2027-07-10');
-    const corregido = conFinDeLactanciaPropuesto({ ...conParto, fechaRealDeParto: '2026-09-12' }, 10);
-    expect(corregido.fechaFinDeLactancia).toBe('2027-07-12');
+    const conParto = conFinDeLactanciaPropuesto({ ...proteccionNueva(), fechaRealDeParto: '2026-09-10' }, LEY);
+    expect(conParto.fechaFinDeLactancia).toBe('2027-09-03');
+    const corregido = conFinDeLactanciaPropuesto({ ...conParto, fechaRealDeParto: '2026-09-12' }, LEY);
+    expect(corregido.fechaFinDeLactancia).toBe('2027-09-05');
   });
 
   it('no pisa una fecha que la persona escribió', () => {
     const propia = { ...proteccionNueva(), fechaRealDeParto: '2026-09-10', fechaFinDeLactancia: '2027-01-01' };
-    expect(conFinDeLactanciaPropuesto(propia, 10).fechaFinDeLactancia).toBe('2027-01-01');
+    expect(conFinDeLactanciaPropuesto(propia, LEY).fechaFinDeLactancia).toBe('2027-01-01');
   });
 
   it('si se borra el parto, se quita la propuesta', () => {
-    const conParto = conFinDeLactanciaPropuesto({ ...proteccionNueva(), fechaRealDeParto: '2026-09-10' }, 10);
-    expect(conFinDeLactanciaPropuesto({ ...conParto, fechaRealDeParto: '' }, 10).fechaFinDeLactancia).toBe('');
+    const conParto = conFinDeLactanciaPropuesto({ ...proteccionNueva(), fechaRealDeParto: '2026-09-10' }, LEY);
+    expect(conFinDeLactanciaPropuesto({ ...conParto, fechaRealDeParto: '' }, LEY).fechaFinDeLactancia).toBe('');
   });
 });
 

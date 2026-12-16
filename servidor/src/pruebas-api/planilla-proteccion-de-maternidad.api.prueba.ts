@@ -79,7 +79,7 @@ beforeAll(async () => {
 });
 
 describe('la sección «Embarazo y lactancia» de la ficha', () => {
-  it('se registra con su permiso, se lee sin guardarse en memoria y propone el fin de la lactancia del parto real', async () => {
+  it('se registra con su permiso, se lee sin guardarse en memoria y propone el fin de la lactancia desde el regreso a las labores', async () => {
     const id = await nuevoTrabajador();
     const registro = await registrar(id, { fechaRealDeParto: '2026-10-20' });
 
@@ -88,8 +88,8 @@ describe('la sección «Embarazo y lactancia» de la ficha', () => {
     expect(lectura.estado).toBe(200);
     expect(lectura.cabeceras['cache-control']).toBe('private, no-store');
     expect(lectura.cuerpo.protecciones).toHaveLength(1);
-    expect(lectura.cuerpo.protecciones[0]).toMatchObject({ id: registro.id, fechaFinDeLactancia: '2027-08-20' });
-    expect(lectura.cuerpo.mesesDeLactanciaPropuestos).toBe(10);
+    expect(lectura.cuerpo.protecciones[0]).toMatchObject({ id: registro.id, fechaFinDeLactancia: '2027-10-13' });
+    expect(lectura.cuerpo.lactancia).toEqual({ descansoPostnatalDias: 54, mesesDeLaLey: 10, mesesPropuestos: 10 });
   });
 
   it('sin permiso es 403 aunque la persona no exista, y editar sin ver también', async () => {
@@ -180,7 +180,7 @@ describe('la auditoría de la protección', () => {
 });
 
 describe('terminar la relación de una persona con protección registrada', () => {
-  it('rechaza el despido sin autorización con una respuesta genérica, y con autorización pasa', async () => {
+  it('rechaza el despido sin autorización con una respuesta genérica, y con autorización pasa solo el justificado', async () => {
     const id = await nuevoTrabajador();
     const { id: proteccionId } = await registrar(id);
     const sinProteccion = await nuevoTrabajador();
@@ -192,8 +192,13 @@ describe('terminar la relación de una persona con protección registrada', () =
       expediente: '01234-2026-00001',
       fechaDeAutorizacion: '2026-11-20',
     });
-    const autorizada = await terminar(quienTermina, id, { causaDeFin: 'despido_injustificado' });
+    const injustificadaConAutorizacion = await terminar(quienTermina, id, { causaDeFin: 'despido_injustificado' });
+    const autorizada = await terminar(quienTermina, id, { causaDeFin: 'despido_justificado' });
 
+    expect([injustificadaConAutorizacion.estado, injustificadaConAutorizacion.cuerpo.error.codigo]).toEqual([
+      422,
+      'terminacion_con_proteccion_registrada',
+    ]);
     expect([rechazada.estado, rechazada.cuerpo.error.codigo]).toEqual([422, 'terminacion_con_proteccion_registrada']);
     expect(JSON.stringify(rechazada.cuerpo)).not.toMatch(/embarazo|lactancia|2026-06-01/i);
     expect(control.estado).toBe(200);

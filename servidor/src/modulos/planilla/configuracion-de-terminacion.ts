@@ -41,9 +41,19 @@ export const configuracionDeTerminacion: DefinicionConfiguracion[] = [
     auditada: true,
   }),
   definirConfiguracion({
+    clave: 'planilla.terminacion.exigir_ratificacion_de_renuncia',
+    descripcion:
+      'Si toda renuncia y todo mutuo acuerdo exigen anotar su ratificación ante la Inspección General de Trabajo (fecha y número de acta). La ley no la exige, pero es la mejor prueba de que la renuncia fue libre. Se aplica a todas las renuncias y acuerdos, nunca persona por persona.',
+    esquema: z.boolean(),
+    predeterminado: false,
+    niveles: NIVELES,
+    publica: true,
+    auditada: true,
+  }),
+  definirConfiguracion({
     clave: 'planilla.lactancia.meses_propuestos',
     descripcion:
-      'Meses de lactancia con que se propone el fin de la protección desde el parto, si la empresa los alarga (por ejemplo, por un pacto colectivo). Nunca baja de la cifra de la ley (CT art. 153), que Soporte mantiene como parámetro con vigencia; con 0 se usa solo la de la ley.',
+      'Meses de lactancia con que se propone el fin de la protección desde que la madre regresa a sus labores (parto más 54 días de descanso), si la empresa los alarga (por ejemplo, por un pacto colectivo). Nunca baja de la cifra de la ley (CT art. 153), que Soporte mantiene como parámetro con vigencia; con 0 se usa solo la de la ley.',
     esquema: z.number().int().min(0).max(36),
     predeterminado: 0,
     niveles: NIVELES,

@@ -15,7 +15,7 @@ const { registro, cierre, anulacion, autorizacion } = props.seccion;
     v-model="registro.edicion.value"
     :errores="registro.errores.value"
     :enviando="registro.enviando.value"
-    :meses-propuestos="seccion.mesesPropuestos.value"
+    :lactancia="seccion.lactancia.value"
     @cerrar="registro.cerrar"
     @guardar="registro.guardar"
   />

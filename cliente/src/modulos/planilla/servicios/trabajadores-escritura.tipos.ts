@@ -15,6 +15,8 @@ export interface DatosDeTerminacion {
   causaDeFin: CausaDeFin;
   confirmoSinInamovilidad: boolean;
   confirmoRenunciaEscritaYVoluntaria: boolean;
+  /** Solo en renuncia o mutuo acuerdo: la ratificación ante la Inspección General de Trabajo (opcional; la empresa puede exigirla). */
+  ratificacion?: { fecha: string; acta: string };
 }
 
 /** Un concepto de la condición como se manda al servidor. */

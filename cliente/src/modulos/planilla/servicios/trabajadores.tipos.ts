@@ -89,6 +89,9 @@ export interface Relacion extends Omit<DatosDeRelacion, 'antiguedadDesde'> {
   antiguedadDesde: string;
   fechaDeFin: string | null;
   causaDeFin: CausaDeFin | null;
+  /** Solo con renuncia o mutuo acuerdo ratificados ante la Inspección General de Trabajo. */
+  renunciaRatificadaEn: string | null;
+  actaDeRatificacion: string | null;
   conNovedadesTrasElPlazo: boolean;
 }
 

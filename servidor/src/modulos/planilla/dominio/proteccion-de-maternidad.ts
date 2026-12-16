@@ -4,6 +4,7 @@ import { ProteccionDeMaternidadInvalida, ProteccionSinCambios } from './errores-
 import {
   validarAutorizacion,
   validarDatosDeProteccion,
+  type ReglasDeLactancia,
   type AutorizacionJudicial,
   type DatosDeProteccion,
   type VigenciaDeLaRelacion,
@@ -32,6 +33,8 @@ export interface PropiedadesDeProteccion extends DatosDeProteccion, UbicacionDeP
 export interface ContextoDeProteccion {
   hoy: string;
   relacion: VigenciaDeLaRelacion;
+  /** Las cifras de la ley para la lactancia; sin ellas (soporte no las cargó) no se revisa la cota. */
+  lactancia?: ReglasDeLactancia | null;
 }
 
 /**

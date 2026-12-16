@@ -2,6 +2,7 @@ import { computed, onUnmounted, watch } from 'vue';
 import { usarCarga } from '@/modulos/core/composables/usar-carga';
 import {
   apiProteccionDeMaternidad as api,
+  type ReglasDeLactancia,
   type SeccionDeProteccion,
 } from '../../servicios/proteccion-de-maternidad.api';
 import { usarCambioConVentana } from '../trabajadores/usar-cambio-con-ventana';
@@ -23,7 +24,7 @@ import {
   proteccionCerrada,
 } from './edicion-de-proteccion';
 
-const SECCION_VACIA: SeccionDeProteccion = { protecciones: [], mesesDeLactanciaPropuestos: null };
+const SECCION_VACIA: SeccionDeProteccion = { protecciones: [], lactancia: null };
 
 /** Las ventanas de la sección: registrar o corregir, cerrar, anular y anotar la autorización. */
 function usarVentanasDeProteccion(trabajadorId: string, recargar: () => Promise<void>) {
@@ -69,16 +70,16 @@ function abridoresDeProteccion(
   };
 }
 
-/** Al anotar el parto real, la ventana propone el fin de la lactancia con los meses del servidor. */
+/** Al anotar el parto real, la ventana propone el fin de la lactancia con las cifras del servidor. */
 function proponerElFinDeLaLactancia(
   registro: ReturnType<typeof usarVentanasDeProteccion>['registro'],
-  meses: { value: number | null },
+  lactancia: { value: ReglasDeLactancia | null },
 ): void {
   watch(
     () => registro.edicion.value.fechaRealDeParto,
     () => {
       if (!registro.edicion.value.abierta) return;
-      registro.edicion.value = conFinDeLactanciaPropuesto(registro.edicion.value, meses.value);
+      registro.edicion.value = conFinDeLactanciaPropuesto(registro.edicion.value, lactancia.value);
     },
   );
 }
@@ -95,13 +96,13 @@ export function usarProteccionDeMaternidad(trabajadorId: string, puedeVer: boole
   );
   onUnmounted(() => (carga.datos.value = SECCION_VACIA));
   const ventanas = usarVentanasDeProteccion(trabajadorId, carga.cargar);
-  const meses = computed(() => carga.datos.value.mesesDeLactanciaPropuestos);
-  proponerElFinDeLaLactancia(ventanas.registro, meses);
+  const lactancia = computed(() => carga.datos.value.lactancia);
+  proponerElFinDeLaLactancia(ventanas.registro, lactancia);
   return {
     ...ventanas,
     ...abridoresDeProteccion(ventanas, () => carga.datos.value.protecciones),
     protecciones: computed(() => carga.datos.value.protecciones),
-    mesesPropuestos: meses,
+    lactancia,
     cargando: carga.cargando,
     fallo: carga.fallo,
   };

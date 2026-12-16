@@ -11,7 +11,7 @@ import {
   TEXTO_DE_LA_CASILLA_DE_INAMOVILIDAD,
   TEXTO_DE_LA_CASILLA_DE_RENUNCIA,
   type EdicionDeTerminacion,
-} from '../../composables/trabajadores/edicion-de-cambios-de-ficha';
+} from '../../composables/trabajadores/edicion-de-terminacion';
 import { OPCIONES_DE_CAUSA_DE_FIN, opcionesPorTexto } from '../../composables/trabajadores/opciones-de-trabajador';
 
 /** Terminar la relación: la fecha y la causa. Cierra la condición vigente y deja a la persona fuera de las planillas siguientes. */
@@ -20,6 +20,7 @@ const emit = defineEmits<{ cerrar: []; guardar: [] }>();
 const edicion = defineModel<EdicionDeTerminacion>({ required: true });
 const causas = opcionesPorTexto(OPCIONES_DE_CAUSA_DE_FIN);
 const exigirConstancia = usarSesion().config('planilla.terminacion.exigir_constancia_de_renuncia', true);
+const exigirRatificacion = usarSesion().config('planilla.terminacion.exigir_ratificacion_de_renuncia', false);
 const pideRenuncia = (): boolean => pideConstanciaDeRenuncia(edicion.value.causaDeFin, exigirConstancia);
 const sinConfirmar = (): boolean =>
   !edicion.value.confirmoSinInamovilidad || (pideRenuncia() && !edicion.value.confirmoRenunciaEscritaYVoluntaria);
@@ -60,12 +61,34 @@ const sinConfirmar = (): boolean =>
           {{ errores.confirmoRenunciaEscritaYVoluntaria }}
         </p>
       </template>
+      <template v-if="pideConstanciaDeRenuncia(edicion.causaDeFin, true)">
+        <CampoTexto
+          v-model="edicion.ratificadaEn"
+          etiqueta="Ratificada ante la Inspección General de Trabajo"
+          tipo="date"
+          :requerido="exigirRatificacion"
+          :ayuda="
+            exigirRatificacion
+              ? 'La empresa exige la ratificación de toda renuncia y todo acuerdo.'
+              : 'Opcional. La ley no la exige, pero es la mejor prueba de que fue libre.'
+          "
+          :error="errores['ratificacion.fecha']"
+        />
+        <CampoTexto
+          v-model="edicion.actaDeRatificacion"
+          etiqueta="Número de acta de la ratificación"
+          :requerido="exigirRatificacion"
+          sin-correccion
+          :longitud-maxima="60"
+          :error="errores['ratificacion.acta']"
+        />
+      </template>
       <p v-if="esMadre" class="rounded-xl bg-trigo-300/30 p-3 text-sm dark:bg-trigo-500/10" role="status">
         {{ AVISO_DE_MADRE_AL_TERMINAR }}
       </p>
       <CampoInterruptor
         v-model="edicion.confirmoSinInamovilidad"
-        etiqueta="Confirmo que no hay inamovilidad"
+        etiqueta="Revisé la protección contra el despido"
         :descripcion="TEXTO_DE_LA_CASILLA_DE_INAMOVILIDAD"
       />
       <p v-if="errores.confirmoSinInamovilidad" class="text-sm text-red-700 dark:text-red-400" role="alert">

@@ -4,8 +4,12 @@ import type { Operador } from '../../../../core/compartido/aplicacion/operador.j
 import type { Reloj } from '../../../../core/compartido/aplicacion/reloj.js';
 import type { UnidadDeTrabajo } from '../../../../core/compartido/aplicacion/unidad-de-trabajo.js';
 import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
-import type { ProteccionDeMaternidad } from '../../../dominio/proteccion-de-maternidad.js';
-import { proponerFinDeLactancia, type DatosDeProteccion } from '../../../dominio/reglas-de-proteccion-de-maternidad.js';
+import type { ContextoDeProteccion, ProteccionDeMaternidad } from '../../../dominio/proteccion-de-maternidad.js';
+import {
+  proponerFinDeLactancia,
+  type DatosDeProteccion,
+  type ReglasDeLactancia,
+} from '../../../dominio/reglas-de-proteccion-de-maternidad.js';
 import type { ProteccionDeMaternidadDto } from '../../dto/proteccion-de-maternidad.dto.js';
 import type {
   PoliticaDeProteccionDeMaternidad,
@@ -68,20 +72,35 @@ export async function contextoDeLaProteccion(
   dependencias: DependenciasDeProteccion,
   operador: Operador,
   proteccion: ProteccionDeMaternidad,
-): Promise<{ hoy: string; relacion: { fechaDeInicio: string; fechaDeFin: string | null } }> {
+): Promise<ContextoDeProteccion> {
   const relacion = await dependencias.relaciones.buscar(Identificador.desde(proteccion.instantanea().relacionId));
   if (!relacion) throw new RecursoNoEncontrado('La relación laboral');
   const { fechaDeInicio, fechaDeFin } = relacion.instantanea();
-  return { hoy: await dependencias.reloj.hoy(operador), relacion: { fechaDeInicio, fechaDeFin } };
+  return {
+    hoy: await dependencias.reloj.hoy(operador),
+    relacion: { fechaDeInicio, fechaDeFin },
+    lactancia: await lactanciaDeHoy(dependencias, operador),
+  };
 }
 
-/** Si hay parto real y no se escribió el fin de la lactancia, lo propone: `meses` después del parto (la persona lo puede cambiar). */
+/** Las cifras de la lactancia de la fecha de hoy, para proponer el fin y para exigir que no baje de la ley. */
+export async function lactanciaDeHoy(
+  dependencias: DependenciasDeProteccion,
+  operador: Operador,
+): Promise<ReglasDeLactancia | null> {
+  return dependencias.politica.reglasDeLactancia(operador, await dependencias.reloj.hoy(operador));
+}
+
+/**
+ * Si hay parto real y no se escribió el fin de la lactancia, lo propone: los meses propuestos desde que la madre regresa a
+ * sus labores (la persona lo puede cambiar, pero no por debajo de la ley).
+ */
 export async function conFinDeLactanciaPropuesto(
   dependencias: DependenciasDeProteccion,
   operador: Operador,
   datos: DatosDeProteccion,
 ): Promise<DatosDeProteccion> {
   if (datos.fechaFinDeLactancia !== null || datos.fechaRealDeParto === null) return datos;
-  const meses = await dependencias.politica.mesesDeLactancia(operador, datos.fechaRealDeParto);
-  return { ...datos, fechaFinDeLactancia: proponerFinDeLactancia(datos.fechaRealDeParto, meses) };
+  const reglas = await lactanciaDeHoy(dependencias, operador);
+  return { ...datos, fechaFinDeLactancia: proponerFinDeLactancia(datos.fechaRealDeParto, reglas) };
 }

@@ -344,6 +344,20 @@
       "when": 1797431770762,
       "tag": "0048_inamovilidad_por_maternidad",
       "breakpoints": true
+    },
+    {
+      "idx": 49,
+      "version": "7",
+      "when": 1797440588191,
+      "tag": "0049_ratificacion_de_renuncia_y_descanso_postnatal",
+      "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1797440597136,
+      "tag": "0050_descanso_postnatal_y_autorizacion_firme",
+      "breakpoints": true
     }
   ]
 }

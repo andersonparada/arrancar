@@ -1,7 +1,7 @@
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { apiTrabajadores, type FichaDeTrabajador } from '../../servicios/trabajadores.api';
 import { textoDeAviso } from './opciones-de-trabajador';
-import { datosDeTerminacion, terminacionCerrada } from './edicion-de-cambios-de-ficha';
+import { datosDeTerminacion, terminacionCerrada } from './edicion-de-terminacion';
 import { usarCambioConVentana } from './usar-cambio-con-ventana';
 
 /** Confirma, ejecuta y, si el servidor lo rechaza, muestra su mensaje. Dice si se hizo. */

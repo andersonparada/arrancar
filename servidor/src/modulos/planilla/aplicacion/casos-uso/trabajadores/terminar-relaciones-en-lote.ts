@@ -7,7 +7,8 @@ import {
 } from '../../../dominio/errores-de-finiquito.js';
 import type { RelacionLaboral } from '../../../dominio/relacion-laboral.js';
 import { trabajadorExistente, type DependenciasDeTrabajadores } from './dependencias-de-trabajadores.js';
-import { InamovilidadDeLaTerminacion } from './inamovilidad-de-la-terminacion.js';
+import { InamovilidadDeLaTerminacion, type ProteccionAlTerminar } from './inamovilidad-de-la-terminacion.js';
+import { RastroDeIntentosDeTerminacion } from './rastro-de-intentos-de-terminacion.js';
 import { causaNoCorrespondeAlContrato, TerminarRelacion } from './terminar-relacion.js';
 
 /** Las relaciones que se terminan juntas: normalmente un grupo de cortadores al acabar la temporada. */
@@ -47,10 +48,12 @@ const personasDe = (solicitud: SolicitudDeTerminacionEnLote, vigentes: { trabaja
 export class TerminarRelacionesEnLote {
   private readonly individual: TerminarRelacion;
   private readonly inamovilidad: InamovilidadDeLaTerminacion;
+  private readonly rastro: RastroDeIntentosDeTerminacion;
 
   constructor(private readonly dependencias: DependenciasDeTrabajadores) {
     this.individual = new TerminarRelacion(dependencias);
     this.inamovilidad = new InamovilidadDeLaTerminacion(dependencias);
+    this.rastro = new RastroDeIntentosDeTerminacion(dependencias);
   }
 
   /**
@@ -61,44 +64,67 @@ export class TerminarRelacionesEnLote {
    * @throws CausaNoCorrespondeAlContrato con la lista de personas a quienes no corresponde fin de plazo u obra: contrato
    *   indefinido o a plazo por fecha con una fecha de fin anterior a la pactada (§26.6). Se les pone otra causa o se quitan.
    * @throws ConstanciaDeRenunciaRequerida si alguna causa es renuncia o mutuo acuerdo y no se confirmó.
+   * @throws RatificacionDeRenunciaRequerida si la empresa exige la ratificación y alguna causa es renuncia o mutuo acuerdo:
+   *   el lote no lleva ratificaciones, esas personas se terminan una por una.
    * @throws TerminacionConProteccionRegistrada con la lista de personas con protección registrada sin autorización
-   *   (genérico, sin la causa). A esas personas se les anota antes la autorización y se les termina una por una.
+   *   (genérico, sin la causa). A esas personas se les anota antes la autorización y se les termina una por una. Se decide
+   *   **al final**, cuando todo lo demás de todas las personas ya pasó, y cada rechazo queda en la auditoría (H3).
    * @throws NovedadesDespuesDelFin si alguna persona tiene novedades posteriores a la fecha de fin.
    * @throws RecursoNoEncontrado si alguna persona no existe o el usuario no la ve.
    */
   ejecutar(operador: Operador, solicitud: SolicitudDeTerminacionEnLote): Promise<ResultadoDeTerminacionEnLote> {
     if (solicitud.confirmoSinInamovilidad !== true) throw new ConfirmacionDeInamovilidadRequerida();
-    return this.dependencias.unidadDeTrabajo.ejecutar(operador, async () => {
-      const ids = [...new Set(solicitud.trabajadorIds)];
-      for (const id of ids) await trabajadorExistente(this.dependencias.trabajadores, id);
-      const vigentes = await this.vigentes(ids);
-      await this.revisar(solicitud, vigentes);
-      const avisos = await this.terminarTodas(operador, solicitud, vigentes);
-      const terminadas = vigentes.map(({ trabajadorId }) => trabajadorId);
-      return { terminadas, yaTerminadas: ids.filter((id) => !terminadas.includes(id)), avisos };
-    });
+    return this.rastro.conRastro(operador, () =>
+      this.dependencias.unidadDeTrabajo.ejecutar(operador, async () => {
+        const ids = [...new Set(solicitud.trabajadorIds)];
+        for (const id of ids) await trabajadorExistente(this.dependencias.trabajadores, id);
+        const vigentes = await this.vigentes(ids);
+        await this.revisar(solicitud, vigentes);
+        const avisos = await this.terminarTodas(operador, solicitud, vigentes);
+        const terminadas = vigentes.map(({ trabajadorId }) => trabajadorId);
+        return { terminadas, yaTerminadas: ids.filter((id) => !terminadas.includes(id)), avisos };
+      }),
+    );
   }
 
-  /** Revisa la protección registrada de todas (todo o nada) y termina a cada una por el camino individual. */
+  /** Termina a cada una por el camino individual y, **al final**, decide la protección registrada de todas (todo o nada). */
   private async terminarTodas(
     operador: Operador,
     solicitud: SolicitudDeTerminacionEnLote,
     vigentes: { trabajadorId: string }[],
   ): Promise<ResultadoDeTerminacionEnLote['avisos']> {
-    const protegidas = await this.inamovilidad.revisar(operador, {
-      personas: personasDe(solicitud, vigentes),
-      fechaDeFin: solicitud.fechaDeFin,
+    const personas = personasDe(solicitud, vigentes);
+    const reglas = await this.inamovilidad.revisarCasillas(operador, {
+      personas,
       confirmoRenunciaEscritaYVoluntaria: solicitud.confirmoRenunciaEscritaYVoluntaria,
     });
     const avisos: ResultadoDeTerminacionEnLote['avisos'] = [];
     for (const { trabajadorId } of vigentes) {
-      const terminacion = terminacionDe(solicitud, trabajadorId);
-      const delTrabajador = await this.individual.terminar(trabajadorId, terminacion, {
+      const delTrabajador = await this.individual.terminar(trabajadorId, terminacionDe(solicitud, trabajadorId), {
         confirmoSinInamovilidad: true,
         confirmoRenunciaEscritaYVoluntaria: solicitud.confirmoRenunciaEscritaYVoluntaria,
-        proteccion: protegidas.get(trabajadorId),
       });
       avisos.push(...delTrabajador.map((codigo) => ({ trabajadorId, codigo })));
+    }
+    const decididas = await this.inamovilidad.decidir(operador, { personas, fechaDeFin: solicitud.fechaDeFin, reglas });
+    return [...avisos, ...(await this.cerrarProtecciones(solicitud, vigentes, decididas))];
+  }
+
+  /** Deja el cierre de la protección de quienes la tenían y devuelve el aviso genérico de quienes lo decidió la regla. */
+  private async cerrarProtecciones(
+    solicitud: SolicitudDeTerminacionEnLote,
+    vigentes: { trabajadorId: string }[],
+    protegidas: Map<string, ProteccionAlTerminar>,
+  ): Promise<ResultadoDeTerminacionEnLote['avisos']> {
+    const avisos: ResultadoDeTerminacionEnLote['avisos'] = [];
+    for (const { trabajadorId } of vigentes) {
+      const terminacion = terminacionDe(solicitud, trabajadorId);
+      const delProtegido = await this.individual.dejarCierreDeProteccion(
+        trabajadorId,
+        terminacion,
+        protegidas.get(trabajadorId),
+      );
+      avisos.push(...delProtegido.map((codigo) => ({ trabajadorId, codigo })));
     }
     return avisos;
   }

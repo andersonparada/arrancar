@@ -34,7 +34,8 @@ const edicion = defineModel<EdicionDeAutorizacion>({ required: true });
       />
       <CampoTexto
         v-model="edicion.fechaDeAutorizacion"
-        etiqueta="Fecha de la autorización"
+        etiqueta="Fecha en que quedó firme la autorización"
+        ayuda="La fecha de fin de la terminación no puede ser anterior. Solo cubre el despido justificado."
         tipo="date"
         requerido
         :error="errores.fechaDeAutorizacion"

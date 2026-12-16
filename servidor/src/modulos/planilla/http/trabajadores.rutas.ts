@@ -3,6 +3,8 @@ import { AccesoDenegado } from '../../core/compartido/aplicacion/errores.js';
 import { contextoDe } from '../../core/compartido/http/contexto-de-la-solicitud.js';
 import { proteger } from '../../core/compartido/http/guardias.js';
 import { rutasDeIntercambio, type OpcionesDeIntercambio } from '../../core/intercambio/http/rutas-de-intercambio.js';
+import { esquemaTerminacion, esquemaTerminacionEnLote } from './trabajadores.esquemas-de-terminacion.js';
+import { limitarTerminaciones } from './limite-de-terminaciones.js';
 import { PERMISO_VER_MONTOS } from './puestos.controlador.js';
 import type { TrabajadoresControlador } from './trabajadores.controlador.js';
 import {
@@ -16,8 +18,6 @@ import {
   esquemaParamsCondicion,
   esquemaParamsTrabajador,
   esquemaReingreso,
-  esquemaTerminacion,
-  esquemaTerminacionEnLote,
   esquemaTrabajadorNuevo,
 } from './trabajadores.esquemas-http.js';
 
@@ -76,12 +76,12 @@ function rutasDeAltaYAfiliacion(app: Aplicacion, controlador: TrabajadoresContro
 function rutasDeLaRelacion(app: Aplicacion, controlador: TrabajadoresControlador) {
   app.post(`${RUTA}/:trabajadorId/terminar`, {
     schema: { ...conId, body: esquemaTerminacion },
-    preHandler: permiso('editar'),
+    preHandler: [permiso('editar'), limitarTerminaciones(app)],
     handler: controlador.terminar,
   });
   app.post(`${RUTA}/terminar-en-lote`, {
     schema: { tags: etiquetas, body: esquemaTerminacionEnLote },
-    preHandler: permiso('editar'),
+    preHandler: [permiso('editar'), limitarTerminaciones(app)],
     handler: controlador.terminarEnLote,
   });
   app.post(`${RUTA}/:trabajadorId/anular-terminacion`, {

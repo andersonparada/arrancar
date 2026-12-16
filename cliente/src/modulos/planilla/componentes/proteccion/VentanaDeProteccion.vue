@@ -3,10 +3,11 @@ import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import VentanaModal from '@/modulos/core/componentes/VentanaModal.vue';
 import type { EdicionDeProteccion } from '../../composables/proteccion/edicion-de-proteccion';
+import type { ReglasDeLactancia } from '../../servicios/proteccion-de-maternidad.api';
 import AvisoSinDatosMedicos from './AvisoSinDatosMedicos.vue';
 
 /** Registrar el aviso de embarazo o lactancia o corregirlo: solo fechas, nunca diagnóstico ni archivos. */
-defineProps<{ errores: Record<string, string>; enviando: boolean; mesesPropuestos: number | null }>();
+defineProps<{ errores: Record<string, string>; enviando: boolean; lactancia: ReglasDeLactancia | null }>();
 const emit = defineEmits<{ cerrar: []; guardar: [] }>();
 const edicion = defineModel<EdicionDeProteccion>({ required: true });
 </script>
@@ -52,8 +53,8 @@ const edicion = defineModel<EdicionDeProteccion>({ required: true });
         etiqueta="Fecha de fin de la lactancia"
         tipo="date"
         :ayuda="
-          mesesPropuestos
-            ? `Propuesta: ${mesesPropuestos} meses después del parto (CT art. 153). Puede cambiarla.`
+          lactancia
+            ? `Propuesta: ${lactancia.mesesPropuestos} meses desde que regresa a sus labores, ${lactancia.descansoPostnatalDias} días después del parto (CT arts. 152 y 153). Puede alargarla, no acortarla; para terminar antes, cierre la protección.`
             : 'Necesita la fecha real del parto. Escríbala usted si no hay una propuesta.'
         "
         :error="errores.fechaFinDeLactancia"

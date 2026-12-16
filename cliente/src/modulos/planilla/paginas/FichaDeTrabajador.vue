@@ -14,7 +14,7 @@ import SeccionDeRelaciones from '../componentes/trabajadores/SeccionDeRelaciones
 import SeccionDeProteccion from '../componentes/proteccion/SeccionDeProteccion.vue';
 import VentanasDeProteccion from '../componentes/proteccion/VentanasDeProteccion.vue';
 import VentanasDeLaFicha from '../componentes/trabajadores/VentanasDeLaFicha.vue';
-import { terminacionAbierta } from '../composables/trabajadores/edicion-de-cambios-de-ficha';
+import { terminacionAbierta } from '../composables/trabajadores/edicion-de-terminacion';
 import { detallesDelTrabajador } from '../composables/trabajadores/detalles-de-trabajador';
 import { usarProteccionDeMaternidad } from '../composables/proteccion/usar-proteccion-de-maternidad';
 import { usarFichaDeTrabajador } from '../composables/trabajadores/usar-ficha-de-trabajador';

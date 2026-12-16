@@ -9,6 +9,7 @@ import type { ProteccionDeMaternidadDto } from '../../dto/proteccion-de-maternid
 import { trabajadorExistente } from '../trabajadores/dependencias-de-trabajadores.js';
 import {
   conFinDeLactanciaPropuesto,
+  lactanciaDeHoy,
   proteccionADto,
   RECURSO_DE_PROTECCION,
   type DependenciasDeProteccion,
@@ -56,10 +57,7 @@ export class RegistrarProteccion {
     return ProteccionDeMaternidad.crear(
       ubicacion,
       await conFinDeLactanciaPropuesto(this.dependencias, operador, datos),
-      {
-        hoy,
-        relacion: { fechaDeInicio, fechaDeFin },
-      },
+      { hoy, relacion: { fechaDeInicio, fechaDeFin }, lactancia: await lactanciaDeHoy(this.dependencias, operador) },
     );
   }
 }

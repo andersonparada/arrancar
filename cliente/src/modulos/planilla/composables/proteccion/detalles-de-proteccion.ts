@@ -35,7 +35,7 @@ export function detallesDeProteccion(registro: ProteccionDeMaternidad): DetalleD
   return [
     ...detalles,
     { etiqueta: 'Autorización judicial', valor: `${autorizacion.juzgado}, expediente ${autorizacion.expediente}` },
-    { etiqueta: 'Fecha de la autorización', valor: fechaOGuion(autorizacion.fechaDeAutorizacion) },
+    { etiqueta: 'Fecha en que quedó firme la autorización', valor: fechaOGuion(autorizacion.fechaDeAutorizacion) },
   ];
 }
 

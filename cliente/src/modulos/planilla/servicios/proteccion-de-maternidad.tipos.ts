@@ -25,10 +25,19 @@ export interface ProteccionDeMaternidad extends DatosDeProteccion {
   anuladaEn: string | null;
 }
 
-/** La sección de la ficha: los registros de la persona y los meses con que se propone el fin de la lactancia. */
+/** Las cifras con que se cuenta la lactancia (CT arts. 152 y 153): desde que la madre regresa a sus labores, tras el descanso posnatal. */
+export interface ReglasDeLactancia {
+  descansoPostnatalDias: number;
+  /** Abajo de estos meses el fin de la lactancia no se acepta. */
+  mesesDeLaLey: number;
+  /** Los meses con que se propone: el mayor entre la ley y lo que la empresa alargó. */
+  mesesPropuestos: number;
+}
+
+/** La sección de la ficha: los registros de la persona y las cifras con que se propone el fin de la lactancia (`null` sin cifras de la ley). */
 export interface SeccionDeProteccion {
   protecciones: ProteccionDeMaternidad[];
-  mesesDeLactanciaPropuestos: number | null;
+  lactancia: ReglasDeLactancia | null;
 }
 
 /** Corregir exige el motivo, que queda en la auditoría. */

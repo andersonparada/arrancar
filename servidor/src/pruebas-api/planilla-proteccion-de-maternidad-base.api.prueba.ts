@@ -109,7 +109,9 @@ describe('la tabla de protecciones de maternidad en la base', () => {
       c.query(`select * from planilla.personas_con_proteccion(array['${trabajadorId}']::uuid[], '2026-05-31')`),
     );
 
-    expect(propia.rows).toEqual([{ trabajador_id: trabajadorId, proteccion_id: proteccionId, autorizada: false }]);
+    expect(propia.rows).toEqual([
+      { trabajador_id: trabajadorId, proteccion_id: proteccionId, autorizada: false, autorizacion_posterior: false },
+    ]);
     expect(ajena.rows).toEqual([]);
     expect(antesDelAviso.rows).toEqual([]);
   });

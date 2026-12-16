@@ -1,7 +1,12 @@
 import { sumarMeses } from './calculo/finiquito/fechas.js';
 import { esFechaIso } from './fecha-iso.js';
+import { sumarDias } from './periodos-de-planilla.js';
 import { motivoValido } from './motivos-de-planilla.js';
-import { MotivoDeProteccionRequerido, ProteccionDeMaternidadInvalida } from './errores-de-proteccion-de-maternidad.js';
+import {
+  FinDeLactanciaAnteriorALaLey,
+  MotivoDeProteccionRequerido,
+  ProteccionDeMaternidadInvalida,
+} from './errores-de-proteccion-de-maternidad.js';
 
 /** Las fechas que la empresa anota del embarazo y la lactancia (CT arts. 151 c, 152 y 153): nunca diagnóstico ni texto libre. */
 export interface DatosDeProteccion {
@@ -22,6 +27,18 @@ export interface AutorizacionJudicial {
 }
 
 export const LARGO_MAXIMO_DE_LA_AUTORIZACION = 120;
+
+/**
+ * Las cifras con que se cuenta la lactancia (CT arts. 152 y 153): el descanso posnatal y los meses de lactancia desde que la
+ * madre regresa a sus labores. Son ley, con vigencia; la empresa solo puede alargar la propuesta, nunca bajar la ley.
+ */
+export interface ReglasDeLactancia {
+  descansoPostnatalDias: number;
+  /** Los meses de la ley: abajo de ellos el fin de la lactancia no se acepta. */
+  mesesDeLaLey: number;
+  /** Los meses con que se propone: el mayor entre la ley y lo que la empresa alargó. */
+  mesesPropuestos: number;
+}
 
 /** Entre qué fechas rige la relación laboral de la persona. */
 export interface VigenciaDeLaRelacion {
@@ -71,10 +88,11 @@ function exigirDentroDeLaRelacion(aviso: string, relacion: VigenciaDeLaRelacion)
 /** @throws ProteccionDeMaternidadInvalida */
 export function validarDatosDeProteccion(
   datos: DatosDeProteccion,
-  contexto: { hoy: string; relacion: VigenciaDeLaRelacion },
+  contexto: { hoy: string; relacion: VigenciaDeLaRelacion; lactancia?: ReglasDeLactancia | null },
 ): void {
   exigirFechasReales(datos);
   exigirOrden(datos, contexto.hoy);
+  exigirLactanciaDeLaLey(datos, contexto.lactancia ?? null);
   exigirDentroDeLaRelacion(datos.fechaDeAviso, contexto.relacion);
 }
 
@@ -101,11 +119,37 @@ export function exigirMotivo(motivo: string | null | undefined): string {
   return limpio;
 }
 
+/** El primer día en que la madre regresa a sus labores: el parto real más los días del descanso posnatal (CT art. 152). */
+export function regresoALasLabores(fechaRealDeParto: string, reglas: ReglasDeLactancia): string {
+  return sumarDias(fechaRealDeParto, reglas.descansoPostnatalDias);
+}
+
+/** El fin de la lactancia más temprano que acepta la ley: los meses de la ley desde el regreso a las labores (CT arts. 152 y 153). */
+export function cotaLegalDeLactancia(fechaRealDeParto: string, reglas: ReglasDeLactancia): string {
+  return sumarMeses(regresoALasLabores(fechaRealDeParto, reglas), reglas.mesesDeLaLey);
+}
+
 /**
- * La fecha de fin de la lactancia que el sistema propone: `meses` meses después del parto real (CT art. 153). La empresa
- * puede alargarla pero no acortar la cifra de la ley; la persona que registra la puede cambiar. Sin parto real, no hay propuesta.
+ * El fin de la lactancia no baja de la ley: se puede alargar (por prescripción médica o pacto) pero no acortar. Para terminar
+ * antes se cierra la protección (`fechaFinDeProteccion`), nunca con un cálculo del sistema.
+ * @throws ProteccionDeMaternidadInvalida
  */
-export function proponerFinDeLactancia(fechaRealDeParto: string | null, meses: number | null): string | null {
-  if (fechaRealDeParto === null || meses === null || meses <= 0) return null;
-  return sumarMeses(fechaRealDeParto, meses);
+function exigirLactanciaDeLaLey(datos: DatosDeProteccion, reglas: ReglasDeLactancia | null): void {
+  const { fechaRealDeParto, fechaFinDeLactancia } = datos;
+  if (reglas === null || fechaRealDeParto === null || fechaFinDeLactancia === null) return;
+  if (fechaFinDeLactancia < cotaLegalDeLactancia(fechaRealDeParto, reglas)) {
+    throw new FinDeLactanciaAnteriorALaLey();
+  }
+}
+
+/**
+ * La fecha de fin de la lactancia que el sistema propone: los meses propuestos desde que la madre regresa a sus labores,
+ * es decir, el parto real más el descanso posnatal (CT arts. 152 y 153). Sin parto real o sin cifras de la ley, no hay propuesta.
+ */
+export function proponerFinDeLactancia(
+  fechaRealDeParto: string | null,
+  reglas: ReglasDeLactancia | null,
+): string | null {
+  if (fechaRealDeParto === null || reglas === null || reglas.mesesPropuestos <= 0) return null;
+  return sumarMeses(regresoALasLabores(fechaRealDeParto, reglas), reglas.mesesPropuestos);
 }

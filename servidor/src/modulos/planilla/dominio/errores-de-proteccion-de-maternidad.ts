@@ -1,8 +1,20 @@
+import type { CausaDeFin } from './datos-de-relacion.js';
 import { DatoInvalido, ReglaDeNegocioInfringida } from '../../core/compartido/dominio/errores.js';
 
 /** Una fecha o un dato del embarazo y la lactancia no cumple sus reglas (el mensaje nunca repite los datos). */
 export class ProteccionDeMaternidadInvalida extends DatoInvalido {
   readonly codigo = 'proteccion_de_maternidad_invalida';
+}
+
+/** El fin de la lactancia queda antes de lo que manda la ley: se alarga, nunca se acorta (el cierre auditado sirve para terminar antes). */
+export class FinDeLactanciaAnteriorALaLey extends DatoInvalido {
+  readonly codigo = 'fin_de_lactancia_anterior_a_la_ley';
+
+  constructor() {
+    super(
+      'El fin de la lactancia no puede ser anterior al que marca la ley (10 meses desde que la persona regresa a sus labores, después de 54 días de descanso). Para terminar la protección antes, ciérrela con su fecha.',
+    );
+  }
 }
 
 /** El motivo de una corrección o anulación falta o no tiene el largo pedido. */
@@ -45,18 +57,56 @@ export class ProteccionSinRelacion extends ReglaDeNegocioInfringida {
   }
 }
 
+/** Un intento de terminar a una persona con protección registrada que la regla rechazó: queda en la auditoría (H3). */
+export interface IntentoDeTerminacionRechazado {
+  proteccionId: string;
+  trabajadorId: string;
+  causa: CausaDeFin;
+  fechaDeFin: string;
+}
+
 /**
  * La terminación se rechaza porque la persona tiene una protección registrada, **sin decir cuál ni por qué**: quien termina
  * relaciones no necesariamente puede ver el dato (permiso propio) y un mensaje distinto sería un oráculo (H3 de la revisión de
- * `seguridad`). Solo quien tiene `planilla.embarazo-y-lactancia.ver` llega al detalle, por la sección de la ficha.
+ * `seguridad`). Solo quien tiene `planilla.embarazo-y-lactancia.ver` llega al detalle, por la sección de la ficha. Se lanza
+ * al final, cuando todo lo demás de todas las personas ya pasó, y los `intentos` (que no viajan en la respuesta) dejan su
+ * rastro en la auditoría después de deshacer la transacción.
  */
 export class TerminacionConProteccionRegistrada extends ReglaDeNegocioInfringida {
   readonly codigo = 'terminacion_con_proteccion_registrada';
 
-  constructor(trabajadores: string[]) {
+  constructor(
+    trabajadores: string[],
+    readonly intentos: IntentoDeTerminacionRechazado[] = [],
+  ) {
     super(
       'La persona tiene una protección registrada contra el despido (CT arts. 151, 209, 223 y 380). Pida a quien tenga el permiso que la revise y anote la autorización judicial.',
       { trabajadores },
+    );
+  }
+}
+
+/** La fecha de fin es anterior a la fecha en que quedó firme la autorización judicial anotada: la autorización no cubre ese despido. */
+export class FechaDeFinAnteriorALaAutorizacion extends ReglaDeNegocioInfringida {
+  readonly codigo = 'fecha_de_fin_anterior_a_la_autorizacion';
+
+  constructor(
+    trabajadores: string[],
+    readonly intentos: IntentoDeTerminacionRechazado[] = [],
+  ) {
+    super('La fecha de fin no puede ser anterior a la fecha en que quedó firme la autorización del juzgado.', {
+      trabajadores,
+    });
+  }
+}
+
+/** La empresa exige la ratificación de toda renuncia y todo acuerdo ante la Inspección General de Trabajo (fecha y número de acta). */
+export class RatificacionDeRenunciaRequerida extends DatoInvalido {
+  readonly codigo = 'ratificacion_de_renuncia_requerida';
+
+  constructor() {
+    super(
+      'Anote la fecha y el número de acta de la ratificación de la renuncia o del acuerdo ante la Inspección General de Trabajo.',
     );
   }
 }

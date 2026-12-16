@@ -20,6 +20,10 @@ export interface EdicionDeAnulacionDeProteccion {
 export const anulacionCerrada = (): EdicionDeAnulacionDeProteccion => ({ abierta: false, id: '', motivo: '' });
 export const anulacionAbierta = (id: string): EdicionDeAnulacionDeProteccion => ({ abierta: true, id, motivo: '' });
 
+/** El aviso fijo de la ventana de cierre: sin él se cerraría antes de tiempo una protección que sigue vigente. */
+export const AVISO_DE_CIERRE_DE_PROTECCION =
+  'No cierre la protección antes de que la persona haya regresado a sus labores.';
+
 /** Anotar la autorización judicial para terminar la relación (CT art. 151 c). */
 export interface EdicionDeAutorizacion {
   abierta: boolean;

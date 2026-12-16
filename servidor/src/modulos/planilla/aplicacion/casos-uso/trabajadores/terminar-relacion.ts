@@ -12,6 +12,7 @@ import {
   InamovilidadDeLaTerminacion,
   type ProteccionAlTerminar,
 } from './inamovilidad-de-la-terminacion.js';
+import { RastroDeIntentosDeTerminacion } from './rastro-de-intentos-de-terminacion.js';
 import { RECURSO_DE_PROTECCION } from '../proteccion-de-maternidad/dependencias-de-proteccion.js';
 import type { FichaDeTrabajador, VistaDelTrabajador } from '../../dto/trabajador.dto.js';
 import {
@@ -26,6 +27,13 @@ export const AVISO_DE_POSIBLE_INAMOVILIDAD = 'terminacion_con_posible_inamovilid
 
 /** El aviso de una relación a plazo por fecha que terminó pasada la fecha pactada: se tiene por indefinida (CT art. 26). */
 export const AVISO_DE_POSIBLE_CONTRATO_INDEFINIDO = 'posible_contrato_indefinido';
+
+/**
+ * Las versiones de los textos de las casillas que la persona aceptó (el texto vive en el cliente): van en el detalle de la
+ * auditoría para saber qué se le mostró. Se sube la versión cada vez que el texto cambia.
+ */
+export const VERSION_DE_LA_CASILLA_DE_INAMOVILIDAD = 'inamovilidad-2026-12-16';
+export const VERSION_DE_LA_CASILLA_DE_RENUNCIA = 'renuncia-2026-12-16';
 
 /** La ficha de la persona terminada, con los avisos de la terminación (códigos, sin cifras). */
 export type FichaTerminada = FichaDeTrabajador & { avisosDeLaTerminacion: string[] };
@@ -44,15 +52,17 @@ interface Terminacion {
 export interface OpcionesDeTerminacion {
   confirmoSinInamovilidad?: boolean;
   confirmoRenunciaEscritaYVoluntaria?: boolean;
-  /** Lo que la regla de protección decidió para esta persona, si tenía una protección registrada. */
-  proteccion?: ProteccionAlTerminar;
 }
 
 /** Las casillas que se confirmaron, para el detalle de la auditoría de la persona (no dicen nada de la protección). */
-function confirmacionesDe(opciones: OpcionesDeTerminacion): Record<string, boolean> {
+function confirmacionesDe(opciones: OpcionesDeTerminacion): Record<string, boolean | string> {
   return {
-    ...(opciones.confirmoSinInamovilidad ? { confirmoSinInamovilidad: true } : {}),
-    ...(opciones.confirmoRenunciaEscritaYVoluntaria ? { confirmoRenunciaEscritaYVoluntaria: true } : {}),
+    ...(opciones.confirmoSinInamovilidad
+      ? { confirmoSinInamovilidad: true, versionDeLaCasillaDeInamovilidad: VERSION_DE_LA_CASILLA_DE_INAMOVILIDAD }
+      : {}),
+    ...(opciones.confirmoRenunciaEscritaYVoluntaria
+      ? { confirmoRenunciaEscritaYVoluntaria: true, versionDeLaCasillaDeRenuncia: VERSION_DE_LA_CASILLA_DE_RENUNCIA }
+      : {}),
   };
 }
 
@@ -66,9 +76,11 @@ export function causaNoCorrespondeAlContrato(relacion: RelacionLaboral, terminac
 
 export class TerminarRelacion {
   private readonly inamovilidad: InamovilidadDeLaTerminacion;
+  private readonly rastro: RastroDeIntentosDeTerminacion;
 
   constructor(private readonly dependencias: DependenciasDeTrabajadores) {
     this.inamovilidad = new InamovilidadDeLaTerminacion(dependencias);
+    this.rastro = new RastroDeIntentosDeTerminacion(dependencias);
   }
 
   /**
@@ -83,30 +95,40 @@ export class TerminarRelacion {
    * @throws TrabajadorInvalido si la fecha o la causa no valen.
    */
   ejecutar(operador: Operador, datos: Terminacion): Promise<FichaTerminada> {
-    const { trabajadorId, terminacion, vista } = datos;
     if (datos.confirmoSinInamovilidad !== true) throw new ConfirmacionDeInamovilidadRequerida();
-    return this.dependencias.unidadDeTrabajo.ejecutar(operador, async () => {
-      await trabajadorExistente(this.dependencias.trabajadores, trabajadorId);
-      const protegidas = await this.inamovilidad.revisar(operador, {
-        personas: [{ trabajadorId, causa: terminacion.causaDeFin }],
-        fechaDeFin: terminacion.fechaDeFin,
-        confirmoRenunciaEscritaYVoluntaria: datos.confirmoRenunciaEscritaYVoluntaria,
-      });
-      const avisosDeLaTerminacion = await this.terminar(trabajadorId, terminacion, {
-        confirmoSinInamovilidad: true,
-        confirmoRenunciaEscritaYVoluntaria: datos.confirmoRenunciaEscritaYVoluntaria,
-        proteccion: protegidas.get(trabajadorId),
-      });
-      return { ...(await fichaDe(this.dependencias, operador, { trabajadorId, vista })), avisosDeLaTerminacion };
+    return this.rastro.conRastro(operador, () =>
+      this.dependencias.unidadDeTrabajo.ejecutar(operador, () => this.terminarYArmarLaFicha(operador, datos)),
+    );
+  }
+
+  /** Todo lo demás se valida primero; la regla de la protección se decide al final, antes de confirmar (H3). */
+  private async terminarYArmarLaFicha(operador: Operador, datos: Terminacion): Promise<FichaTerminada> {
+    const { trabajadorId, terminacion, vista } = datos;
+    await trabajadorExistente(this.dependencias.trabajadores, trabajadorId);
+    const personas = [{ trabajadorId, causa: terminacion.causaDeFin, ratificada: Boolean(terminacion.ratificacion) }];
+    const reglas = await this.inamovilidad.revisarCasillas(operador, {
+      personas,
+      confirmoRenunciaEscritaYVoluntaria: datos.confirmoRenunciaEscritaYVoluntaria,
     });
+    const avisos = await this.terminar(trabajadorId, terminacion, {
+      confirmoSinInamovilidad: true,
+      confirmoRenunciaEscritaYVoluntaria: datos.confirmoRenunciaEscritaYVoluntaria,
+    });
+    const protegidas = await this.inamovilidad.decidir(operador, {
+      personas,
+      fechaDeFin: terminacion.fechaDeFin,
+      reglas,
+    });
+    const delProtegido = await this.dejarCierreDeProteccion(trabajadorId, terminacion, protegidas.get(trabajadorId));
+    const ficha = await fichaDe(this.dependencias, operador, { trabajadorId, vista });
+    return { ...ficha, avisosDeLaTerminacion: [...avisos, ...delProtegido] };
   }
 
   /**
    * Lo mismo que `ejecutar`, dentro de la transacción de quien llama (la terminación de un lote usa una sola) y sin armar
-   * la ficha. Con `confirmoSinInamovilidad` el rastro de la auditoría lo lleva en su detalle (P-44). Si la persona tenía una
-   * protección registrada, deja su entrada `cerrar` en `planilla.embarazo-y-lactancia` (nunca en la del trabajador, H5).
-   * Devuelve los avisos de la terminación (`terminacion_con_posible_inamovilidad` si la persona es madre y, si la regla
-   * lo decidió, el aviso genérico `terminacion_con_proteccion_registrada`).
+   * la ficha. Con `confirmoSinInamovilidad` el rastro de la auditoría lo lleva en su detalle, con la versión del texto (P-44).
+   * No revisa la protección registrada: quien llama la decide **después** de terminar a todas (`dejarCierreDeProteccion`).
+   * Devuelve los avisos de la terminación (`terminacion_con_posible_inamovilidad` si la persona es madre).
    * @throws CausaNoCorrespondeAlContrato, RelacionEnOtroEstado, TrabajadorInvalido
    */
   async terminar(
@@ -126,18 +148,23 @@ export class TerminarRelacion {
     trabajador.marcarActivo(false);
     await trabajadores.guardar(trabajador);
     await this.auditar(trabajadorId, { ...anterior, ...confirmacionesDe(opciones) });
-    await this.auditarProteccion(trabajadorId, terminacion, opciones.proteccion);
-    const avisos = this.avisosDe(trabajador.instantanea().esMadre, opciones.proteccion);
+    const avisos = trabajador.instantanea().esMadre ? [AVISO_DE_POSIBLE_INAMOVILIDAD] : [];
     return terminoPasadoElPlazoPactado(relacion.instantanea(), terminacion.fechaDeFin)
       ? [...avisos, AVISO_DE_POSIBLE_CONTRATO_INDEFINIDO]
       : avisos;
   }
 
-  private avisosDe(esMadre: boolean, proteccion: ProteccionAlTerminar | undefined): string[] {
-    return [
-      ...(esMadre ? [AVISO_DE_POSIBLE_INAMOVILIDAD] : []),
-      ...(proteccion?.conAviso ? [AVISO_DE_PROTECCION_REGISTRADA] : []),
-    ];
+  /**
+   * Si la regla de la protección dejó pasar la terminación de una persona con protección registrada, anota su entrada
+   * `cerrar` en `planilla.embarazo-y-lactancia` (nunca en la del trabajador, H5) y devuelve el aviso genérico si lo decidió.
+   */
+  async dejarCierreDeProteccion(
+    trabajadorId: string,
+    terminacion: TerminacionDeRelacion,
+    proteccion: ProteccionAlTerminar | undefined,
+  ): Promise<string[]> {
+    await this.auditarProteccion(trabajadorId, terminacion, proteccion);
+    return proteccion?.conAviso ? [AVISO_DE_PROTECCION_REGISTRADA] : [];
   }
 
   /** Una entrada `cerrar` por protección en el recurso sensible: quién terminó, cuándo y con qué causa. El registro es el de la protección. */
