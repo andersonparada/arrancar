@@ -33,21 +33,24 @@ export const FRASE_DE_QUIEN: Record<'cuenta' | 'soporte', string> = {
 };
 
 function puedeAbrir(requisito: RequisitoDeAyuda, capacidades: CapacidadesDelUsuario): boolean {
-  if (!esRutaInterna(requisito.ruta)) return false;
   if (requisito.modulo && !capacidades.moduloActivo(requisito.modulo)) return false;
   return !requisito.permiso || capacidades.puede(requisito.permiso);
 }
 
 /**
- * Decide qué se ve de «Antes de empezar»: el enlace solo si el usuario puede abrir la pantalla; si no, a quién
- * pedirlo (`quien`, por omisión quien administra la cuenta). Una ruta externa se ignora.
+ * Decide qué se ve de «Antes de empezar». Sin ruta, o con una ruta que no es interna (error del archivo de ayuda,
+ * S-9), solo se muestra el texto: ni enlace ni «Pídalo a…». Con ruta interna, el enlace sale si el usuario puede
+ * abrir la pantalla; si no, se pide a `quien`, o por omisión a soporte si el módulo está apagado y a quien
+ * administra la cuenta si solo falta el permiso.
  */
 export function resolverRequisitos(
   requisitos: RequisitoDeAyuda[] | undefined,
   capacidades: CapacidadesDelUsuario,
 ): RequisitoResuelto[] {
   return (requisitos ?? []).map((requisito) => {
+    if (!esRutaInterna(requisito.ruta)) return { texto: requisito.texto };
     if (puedeAbrir(requisito, capacidades)) return { texto: requisito.texto, ruta: requisito.ruta };
-    return { texto: requisito.texto, pedirA: requisito.quien ?? 'cuenta' };
+    const apagado = requisito.modulo !== undefined && !capacidades.moduloActivo(requisito.modulo);
+    return { texto: requisito.texto, pedirA: requisito.quien ?? (apagado ? 'soporte' : 'cuenta') };
   });
 }

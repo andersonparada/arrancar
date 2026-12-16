@@ -1,13 +1,42 @@
 <script setup lang="ts">
 import { nextTick, onBeforeUnmount, ref, watch } from 'vue';
 import { X } from 'lucide-vue-next';
+import { destinoDeTab } from '../utilidades/foco';
 
-const props = defineProps<{ abierta: boolean; titulo: string; ancha?: boolean; encima?: boolean | 'maxima' }>();
+const props = defineProps<{
+  abierta: boolean;
+  titulo: string;
+  ancha?: boolean;
+  encima?: boolean | 'maxima';
+  /** Al abrir, el foco entra al título en vez del primer control (ventanas de solo lectura). */
+  enfocarTitulo?: boolean;
+}>();
 const emit = defineEmits<{ cerrar: [] }>();
 const contenido = ref<HTMLElement | null>(null);
+const ventana = ref<HTMLElement | null>(null);
+const encabezado = ref<HTMLElement | null>(null);
+let anterior: HTMLElement | null = null;
+
+const SELECTOR_ENFOCABLE =
+  'a[href], summary, input:not([type=hidden]):not([disabled]), select, textarea, button:not([disabled])';
+
+function atraparTab(evento: KeyboardEvent): void {
+  const enfocables = Array.from(ventana.value?.querySelectorAll<HTMLElement>(SELECTOR_ENFOCABLE) ?? []);
+  const indice = enfocables.indexOf(document.activeElement as HTMLElement);
+  const destino = destinoDeTab(enfocables.length, indice, evento.shiftKey);
+  if (destino === null) return;
+  evento.preventDefault();
+  enfocables[destino]?.focus();
+}
 
 function alPresionarTecla(evento: KeyboardEvent): void {
   if (evento.key === 'Escape') emit('cerrar');
+  else if (evento.key === 'Tab') atraparTab(evento);
+}
+
+function enfocarAlAbrir(): void {
+  if (props.enfocarTitulo) encabezado.value?.focus();
+  else contenido.value?.querySelector<HTMLElement>('input:not([type=hidden]), select, textarea, button')?.focus();
 }
 
 watch(
@@ -15,11 +44,14 @@ watch(
   async (abierta) => {
     document.body.style.overflow = abierta ? 'hidden' : '';
     if (abierta) {
+      anterior = document.activeElement as HTMLElement | null;
       document.addEventListener('keydown', alPresionarTecla);
       await nextTick();
-      contenido.value?.querySelector<HTMLElement>('input:not([type=hidden]), select, textarea, button')?.focus();
+      enfocarAlAbrir();
     } else {
       document.removeEventListener('keydown', alPresionarTecla);
+      anterior?.focus?.();
+      anterior = null;
     }
   },
   { immediate: true },
@@ -46,6 +78,7 @@ onBeforeUnmount(() => {
         @click.self="emit('cerrar')"
       >
         <section
+          ref="ventana"
           role="dialog"
           aria-modal="true"
           :aria-label="titulo"
@@ -53,7 +86,7 @@ onBeforeUnmount(() => {
           :class="ancha ? 'sm:max-w-3xl' : 'sm:max-w-lg'"
         >
           <header class="flex items-center justify-between border-b border-tierra-100 px-5 py-4 dark:border-tierra-800">
-            <h2 class="text-lg font-semibold">{{ titulo }}</h2>
+            <h2 ref="encabezado" tabindex="-1" class="text-lg font-semibold outline-none">{{ titulo }}</h2>
             <button
               type="button"
               class="rounded-lg p-1.5 text-tierra-500 hover:bg-tierra-100 dark:hover:bg-tierra-800"

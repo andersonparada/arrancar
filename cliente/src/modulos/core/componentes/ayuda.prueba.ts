@@ -6,7 +6,8 @@ import CampoSelector from './CampoSelector.vue';
 import ContenidoDeAyuda from './ContenidoDeAyuda.vue';
 import EncabezadoPagina from './EncabezadoPagina.vue';
 import EstadoVacio from './EstadoVacio.vue';
-import { pintar } from './ayuda.soporte';
+import VentanaDeAyuda from './VentanaDeAyuda.vue';
+import { pintar, pintarVentana } from './ayuda.soporte';
 
 beforeAll(() => {
   // `VentanaModal` y `CampoSelector` tocan `document` y `window` al montarse, aunque esté cerrada.
@@ -141,5 +142,13 @@ describe('CampoSelector', () => {
     });
     expect(html).toContain('Falta');
     expect(html).not.toContain('Elija la moneda');
+  });
+});
+
+describe('VentanaDeAyuda', () => {
+  it('lleva el foco al título (enfocable por programa) y no a «Entendido»', async () => {
+    const html = await pintarVentana(VentanaDeAyuda, { abierta: true, titulo: 'Roles', ayuda: { para: 'Para algo.' } });
+    expect(html).toContain('role="dialog"');
+    expect(html).toMatch(/<h2[^>]*tabindex="-1"[^>]*>Cómo se usa: Roles<\/h2>/);
   });
 });

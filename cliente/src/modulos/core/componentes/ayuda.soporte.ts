@@ -14,3 +14,16 @@ export async function pintar(componente: Component, props: Record<string, unknow
   const app = createSSRApp(componente, props).use(router).use(createPinia());
   return renderToString(app);
 }
+
+/** Como `pintar`, pero devuelve lo que el componente teletransporta al `body` (las ventanas). */
+export async function pintarVentana(componente: Component, props: Record<string, unknown> = {}): Promise<string> {
+  const router = createRouter({
+    history: createMemoryHistory(),
+    routes: [{ path: '/:resto(.*)*', component: { render: () => null } }],
+  });
+  await router.push('/');
+  await router.isReady();
+  const contexto: { teleports?: Record<string, string> } = {};
+  await renderToString(createSSRApp(componente, props).use(router).use(createPinia()), contexto);
+  return contexto.teleports?.body ?? '';
+}

@@ -17,7 +17,7 @@ const contacto = computed(() => contactoDeSoporte(sesion.config<string>('core.ay
 </script>
 
 <template>
-  <VentanaModal :abierta="abierta" :titulo="`Cómo se usa: ${titulo}`" @cerrar="emit('cerrar')">
+  <VentanaModal enfocar-titulo :abierta="abierta" :titulo="`Cómo se usa: ${titulo}`" @cerrar="emit('cerrar')">
     <ContenidoDeAyuda :ayuda="ayuda" :requisitos="requisitos" :contacto="contacto" />
     <template #pie>
       <BotonBase variante="secundario" @click="emit('cerrar')">Entendido</BotonBase>

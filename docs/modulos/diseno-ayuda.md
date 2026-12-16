@@ -593,15 +593,38 @@ módulo.
 - Pruebas de componentes: no hay navegador simulado, así que se pintan con `vue/server-renderer`
   (`componentes/ayuda.soporte.ts`); `document` y `window` se simulan en la prueba.
 
-Decisiones: un requisito sin permiso o con módulo apagado pierde el enlace y dice a quién pedirlo (por omisión, quien
-administra la cuenta); una ruta que no sea interna nunca se pinta, aunque tenga permisos. «Soporte: <contacto>» sale
+Decisiones: un requisito sin permiso o con módulo apagado pierde el enlace y dice a quién pedirlo (ver la respuesta del
+representante más abajo); una ruta que no sea interna nunca se pinta, aunque tenga permisos. «Soporte: <contacto>» sale
 de `core.ayuda.contacto_de_soporte` con interpolación (todavía no existe la variable: AY-1; sin ella, se muestra
 «Comuníquese con quien le vendió el servicio»).
 
-Pendiente: la revisión de accesibilidad de `pruebas-qa` en el navegador (teclado, lector de pantalla, celular) y el
-atrapado de foco dentro de la ventana de ayuda, que `VentanaModal` no hace hoy (cierra con Escape y enfoca el primer
-control). `AyudaAmpliada` y `AvisoDeRequisito` quedan sin usar hasta AY-5 y AY-10; el encabezado aún no recibe `ayuda`
+Pendiente: la revisión de accesibilidad de `pruebas-qa` en el navegador (teclado, lector de pantalla, celular; el foco
+al abrir, el atrapado de Tab y su regreso al cerrar solo tienen prueba de lógica y de marcado, no de navegador). `AyudaAmpliada` y `AvisoDeRequisito` quedan sin usar hasta AY-5 y AY-10; el encabezado aún no recibe `ayuda`
 en ninguna página (AY-5).
+
+*Respuesta del representante del usuario (2026-12-15), paso AY-3. Reemplaza «por omisión, quien administra la cuenta»:*
+
+- **Requisitos en «Antes de empezar».**
+  - Un requisito sin ruta solo informa. Se muestra como texto, sin enlace y sin «Pídalo a…», para todos los usuarios.
+  - Una ruta que no es interna nunca se pinta (S-9) y tampoco genera «Pídalo a…»: es un error del archivo de ayuda.
+  - Si el requisito falla porque su módulo está apagado, se pide **a soporte**, con el contacto de `core.ayuda.contacto_de_soporte`, aunque también falte el permiso.
+  - Si el módulo está activo y solo falta el permiso, se pide **a quien administra la cuenta**.
+  - El `quien` del requisito, cuando viene escrito, manda sobre ambos casos.
+  - Pruebas: requisito informativo, módulo apagado sin `quien`, y ruta externa sin «Pídalo a…» (se corrige la prueba actual «ignora una ruta externa»).
+  - Motivo: principio 1 y §2.2, aprobados por el dueño. La ayuda no manda a pedir lo que no hace falta pedir, y los módulos los activa soporte.
+  - No se agrega configuración nueva. Que los módulos los active soporte es cómo funciona Arrancar. Lo que varía ya se configura: el contacto de soporte (instalación y cuenta) y el `quien` de cada requisito.
+- **Foco en la ventana «¿Cómo se usa?».**
+  - Al abrir, el foco entra a la ventana o a su título, no a «Entendido», para que un Enter de más no la cierre sin leerla.
+  - Tab no sale del diálogo mientras está abierto.
+  - Al cerrar, el foco vuelve al botón «¿Cómo se usa?».
+  - Lleva prueba. El modo de programarlo (VentanaDeAyuda o ampliar VentanaModal) lo elige el programador.
+- **Resumen de dictámenes.**
+  - El representante-del-usuario, en su dictamen previo, propuso lo mismo en los dos hallazgos.
+  - No hacía falta consultar a otro especialista: no hay tema fiscal, laboral ni de rubro.
+
+*Corrección (2026-12-15):* `VentanaModal` gana la prop `enfocarTitulo` (la usa `VentanaDeAyuda`), atrapa Tab con
+`utilidades/foco.ts` (`destinoDeTab`, con pruebas) y devuelve el foco al elemento que lo tenía al abrir. Vale para todas
+las ventanas.
 
 **Orden de trabajo** *(Respuesta del representante del usuario, 2026-12-15)*: AY-0 → (AY-1 ∥ AY-3 ∥ AY-7 ∥ AY-7b) →
 AY-2 → AY-5 → AY-4 → AY-6 → AY-7c → AY-8 → AY-9 → AY-10 en adelante. Con AY-3 + AY-5 + AY-7 el dueño ya ve ayuda en

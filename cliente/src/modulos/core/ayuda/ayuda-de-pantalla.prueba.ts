@@ -40,9 +40,20 @@ describe('resolverRequisitos', () => {
     expect(resuelto).toEqual([{ texto: 'Cree un rol', pedirA: 'soporte' }]);
   });
 
-  it('ignora una ruta externa aunque tenga todos los permisos', () => {
-    expect(resolverRequisitos([{ texto: 'x', ruta: 'https://malo.com' }], todo)).toEqual([
-      { texto: 'x', pedirA: 'cuenta' },
+  it('con el módulo apagado y sin `quien` se pide a soporte, aunque también falte el permiso', () => {
+    expect(resolverRequisitos([requisito], nada)).toEqual([{ texto: 'Cree un rol', pedirA: 'soporte' }]);
+  });
+
+  it('un requisito sin ruta solo informa, para cualquier usuario', () => {
+    const informativo = { texto: 'Tenga a mano su constancia del RTU' };
+    expect(resolverRequisitos([informativo], todo)).toEqual([{ texto: informativo.texto }]);
+    expect(resolverRequisitos([informativo], nada)).toEqual([{ texto: informativo.texto }]);
+  });
+
+  it('una ruta externa nunca se pinta ni manda a pedir nada', () => {
+    expect(resolverRequisitos([{ texto: 'x', ruta: 'https://malo.com' }], todo)).toEqual([{ texto: 'x' }]);
+    expect(resolverRequisitos([{ texto: 'x', ruta: 'https://malo.com', quien: 'soporte' }], nada)).toEqual([
+      { texto: 'x' },
     ]);
   });
 
