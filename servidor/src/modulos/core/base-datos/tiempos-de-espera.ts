@@ -15,3 +15,17 @@ export const INACTIVIDAD_EN_TRANSACCION_MS = 60_000;
  */
 export const fijarTiemposDeEspera = sql`set_config('lock_timeout', ${String(ESPERA_POR_BLOQUEO_MS)}, true),
                set_config('idle_in_transaction_session_timeout', ${String(INACTIVIDAD_EN_TRANSACCION_MS)}, true)`;
+
+/** Cuánto puede tardar cada consulta de solo lectura (`UnidadDeTrabajo.consultar`) antes de que PostgreSQL la cancele (`57014`), en milisegundos. */
+export const ESPERA_POR_CONSULTA_MS = 2_000;
+
+/** Cuánto espera una consulta de solo lectura por un bloqueo antes de rendirse, en milisegundos. */
+export const ESPERA_POR_BLOQUEO_EN_CONSULTA_MS = 1_000;
+
+/**
+ * Lo mismo que `fijarTiemposDeEspera`, pero para las consultas de solo lectura: más cortos, porque son límites de
+ * seguridad del servidor y no interpretaciones de negocio.
+ */
+export const fijarTiemposDeConsulta = sql`set_config('lock_timeout', ${String(ESPERA_POR_BLOQUEO_EN_CONSULTA_MS)}, true),
+               set_config('statement_timeout', ${String(ESPERA_POR_CONSULTA_MS)}, true),
+               set_config('idle_in_transaction_session_timeout', ${String(INACTIVIDAD_EN_TRANSACCION_MS)}, true)`;
