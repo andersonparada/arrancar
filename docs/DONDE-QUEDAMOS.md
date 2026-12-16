@@ -63,7 +63,7 @@ Actualizado: **2026-11-23** (noche). El usuario pidió seguir mañana. Si otra s
 **2026-12-16 — flujo de la ayuda `wf_110f9bab-dfa` terminó (53 agentes).** Resultado en `herramientas/tanda-ayuda-1.json`.
 - **El dueño pidió (2026-12-15, noche): terminar lo que corre y NO lanzar flujos nuevos hasta que él revise.** Solo se
   integra lo aprobado.
-- **Aprobados y en integración** (suite s40 corriendo): AY-0, AY-1 (con el paso fiscal de AY-6 en el servidor), AY-2 y
+- **Aprobados y en main** (suite s40 en verde; una prueba de AY-2 que guardaba «CF» por la API se ajustó a mano tras AY-7): AY-0, AY-1 (con el paso fiscal de AY-6 en el servidor), AY-2 y
   AY-7 (con AY-7b). Sin migraciones.
 - **Por corregir** (hallazgos en `herramientas/abiertos-ayuda-1.json`): AY-3 (`AvisoDeRequisito`/`EstadoVacio` con
   'soporte' no muestran el contacto de soporte) y AY-9 (falta el dictamen de `arquitecto-de-datos` sobre
