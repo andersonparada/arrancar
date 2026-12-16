@@ -5,6 +5,7 @@ import { transaccionEnCurso } from '../modulos/core/compartido/infraestructura/u
 import type { DefinicionPasoDePuestaEnMarcha } from '../modulos/core/modulos-sistema/definicion-modulo.js';
 import { moduloCore } from '../modulos/core/modulo.js';
 import { moduloBancos } from '../modulos/bancos/modulo.js';
+import { moduloEmpresas } from '../modulos/empresas/modulo.js';
 import { comoPropietario } from './soporte/consultas-de-propietario.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import { crearUsuarioConPermisos, darDeAltaCuenta, type CuentaDePrueba } from './soporte/escenarios.js';
@@ -61,6 +62,8 @@ const claves = (cuerpo: { pasos: { clave: string }[] }) => cuerpo.pasos.map((pas
 beforeAll(async () => {
   moduloCore.puestaEnMarcha = [pasoDeMarca, pasoQueFalla, pasoQueEscribe];
   moduloBancos.puestaEnMarcha = [pasoDeBancos];
+  // Aquí solo se prueban los pasos de prueba; los reales de Empresas tienen su propio archivo.
+  moduloEmpresas.puestaEnMarcha = [];
   cuentaA = await darDeAltaCuenta(entorno, { nombre: 'Aguilar', usuario: 'aaguilar' });
   cuentaB = await darDeAltaCuenta(entorno, { nombre: 'Barrios', usuario: 'bbarrios', modulos: ['bancos'] });
   otraEmpresaDeA = (await cuentaA.propietario.post('/api/empresas', { nombre: 'Hermana de Aguilar' })).cuerpo.id;
@@ -73,6 +76,7 @@ beforeAll(async () => {
 afterAll(() => {
   delete moduloCore.puestaEnMarcha;
   delete moduloBancos.puestaEnMarcha;
+  delete moduloEmpresas.puestaEnMarcha;
 });
 
 describe('GET /api/puesta-en-marcha: acceso', () => {
