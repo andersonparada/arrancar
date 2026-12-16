@@ -92,7 +92,11 @@ describe('textos de ayuda', () => {
   });
 
   it('las ayudas de campo no están vacías', () => {
-    expect(CAMPOS_CORE.contrasenaInicial).toContain('Mi contraseña');
+    expect(CAMPOS_CORE.contrasenaInicial).toContain('botón de la llave');
+    expect(CAMPOS_CORE.contrasenaInicial).not.toContain('Mi contraseña');
+    expect(AYUDA_CORE.usuarios.pasos.join(' ')).toContain('botón de la llave que verá junto a su nombre');
+    expect(AYUDA_CORE.usuarios.pasos.join(' ')).not.toContain('Mi contraseña');
+    expect(CAMPOS_CORE.entregaDeContrasenaAjena).toContain('pídale que la cambie al entrar');
     expect(CAMPOS_EMPRESAS.nombreORazonSocial.donde).toContain('Agencia Virtual SAT');
   });
 });

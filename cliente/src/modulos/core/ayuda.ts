@@ -19,7 +19,7 @@ export const AYUDA_CORE = {
     antes: [{ texto: 'Cree primero los roles.', ruta: '/roles', destino: 'Roles', permiso: 'roles.ver' }],
     pasos: [
       'Pulse «Nuevo usuario», escriba nombres y apellidos; el usuario para iniciar sesión se sugiere solo.',
-      'Ponga una contraseña inicial y entréguesela en persona o por un mensaje privado; pídale que la cambie al entrar, en «Mi contraseña».',
+      'Ponga una contraseña inicial y entréguesela en persona o por un mensaje privado; pídale que la cambie al entrar, con el botón de la llave que verá junto a su nombre, al pie del menú (en el celular, abra primero el menú).',
       'Marque las empresas a las que entra y asígnele un rol.',
     ],
     preguntas: [
@@ -98,7 +98,8 @@ export const VACIOS_CORE = {
 /** Ayuda breve y ampliada de los campos difíciles. */
 export const CAMPOS_CORE = {
   contrasenaInicial:
-    'Mínimo 10 caracteres. Entréguesela en persona o por un mensaje privado y pídale que la cambie al entrar, en «Mi contraseña».',
+    'Mínimo 10 caracteres. Entréguesela en persona o por un mensaje privado y pídale que la cambie al entrar, con el botón de la llave junto a su nombre, al pie del menú.',
+  entregaDeContrasenaAjena: 'Entréguesela en persona o por un mensaje privado y pídale que la cambie al entrar.',
   empresasDelUsuario: {
     texto:
       'Marque cada empresa a la que la persona puede entrar. Lo que puede hacer en ellas lo dicen sus roles y permisos, que valen en todas.',

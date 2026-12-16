@@ -494,7 +494,8 @@ menú lateral antes de registrar.»
 - Pasos:
   1. «Nuevo usuario»: escriba nombre y apellidos; el usuario para iniciar sesión se sugiere solo.
   2. Ponga una contraseña inicial y entréguesela en persona o por un mensaje privado; pídale que la cambie al
-     entrar, en «Mi contraseña». *(Representante P12. En el código no hay cambio obligatorio al primer ingreso, así
+     entrar, con el botón de la llave que verá junto a su nombre, al pie del menú (en el celular, abra primero el menú).
+     *(Representante P12; botón descrito el 2026-12-16. En el código no hay cambio obligatorio al primer ingreso, así
      que la segunda parte va; `pruebas-qa` lo confirma.)*
   3. Marque las empresas a las que entra y asígnele un rol.
 - Aviso al guardar sin roles ni permisos (en el cliente): «Este usuario todavía no podrá ver nada: asígnele un rol.»
@@ -814,7 +815,7 @@ Hecho: la regla de módulo va antes de `exigePermiso` (`resolverAcceso` recibe l
 - **Campos:** etiqueta «Nombre o razón social» (antes «Razón social») con «Más información» y «Dónde lo encuentro»;
   «Fecha de inicio» y «Carga inicial» con ayuda ampliada propia; NIT con «Su NIT, tal como aparece en el RTU»
   (sin «CF»); «Empresa activa» con la frase de desactivar; usuario: contraseña inicial (entréguesela en persona o por un
-  mensaje privado y que la cambie en «Mi contraseña») y empresas a las que entra; rol: «¿Qué es el acceso total?».
+  mensaje privado y que la cambie con el botón de la llave junto a su nombre) y empresas a las que entra; rol: «¿Qué es el acceso total?».
 - **Pruebas:** `cobertura-de-ayuda.prueba.ts` (cada `EncabezadoPagina` de las páginas de `core` y `empresas` recibe
   `ayuda`; cada requisito lleva ruta interna que existe en las rutas de la app y su permiso; máximo seis pasos; sin «CF»
   en el NIT) y `vacio-de-lista.prueba.ts`. Cliente completo: 769 archivos, 5,515 pruebas.
@@ -836,11 +837,23 @@ Hecho: la regla de módulo va antes de `exigePermiso` (`resolverAcceso` recibe l
 
 **Pendiente de AY-5:**
 
-- `pruebas-qa` en el navegador: comprobar cada frase que describe la app (pasos, nombres de botones, «Mi contraseña»,
+- `pruebas-qa` en el navegador: comprobar cada frase que describe la app (pasos, nombres de botones, el botón de la llave de «Mi contraseña»,
   empresa creada sin ser miembro) y la ayuda en el celular.
 - Revisión de tono del representante.
-- «Mi contraseña» no tiene botón «¿Cómo se usa?»: es una ventana, no una pantalla; su ayuda va en el campo de la contraseña inicial
-  de Usuarios. Si el representante quiere una frase dentro de la ventana, se suma aparte.
+- *Respuesta del representante del usuario (2026-12-16), paso AY-5, ventana «Mi contraseña».*
+  - **Sin ayuda propia.** `VentanaDeContrasena` no lleva «¿Cómo se usa?» ni ayuda ampliada. Tiene dos campos y ya avisa
+    «Se cerrarán sus sesiones abiertas», que se mantiene.
+  - **Una frase cuando quien administra pone la contraseña de otro usuario** (sin `pideLaActual`, desde «Cambiar
+    contraseña» en la tarjeta de Usuarios): «Entréguesela en persona o por un mensaje privado y pídale que la cambie al
+    entrar.» Es el mismo criterio de P12. Cuando el usuario cambia la suya, el texto no cambia.
+  - **Dónde está el botón.** `CAMPOS_CORE.contrasenaInicial` y el paso 2 de `AYUDA_CORE.usuarios` dicen: «pídale que la
+    cambie al entrar, con el botón de la llave que verá junto a su nombre, al pie del menú (en el celular, abra primero
+    el menú)». Motivo (principio 7): en `DisenoPrincipal.vue` el botón es solo un icono `KeyRound` con `title`/`aria-label`
+    «Mi contraseña»; en el celular queda dentro del menú y nadie ve ese nombre. No se agrega etiqueta visible.
+  - **Comprobación.** `pruebas-qa` confirma en escritorio y celular que ambas frases calzan con lo que se ve, junto con
+    las demás frases de AY-5.
+  - **Configuración:** no lleva. Es texto de ayuda, no una regla de negocio ni una cifra de ley.
+  - **Resumen:** nada se escala al dueño: no hay dinero, nada irreversible, ninguna decisión suya cambia y no hay riesgo legal.
 - El texto de la ficha de empresa no muestra «Nombre o razón social» entre sus datos (la ficha solo lista NIT, moneda,
   dirección, teléfono, correo y estado): se decide en AY-6, junto con los datos fiscales de la ficha.
 
