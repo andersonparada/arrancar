@@ -35,7 +35,9 @@ const exigePermiso: Regla = ({ meta }, sesion) => {
 };
 
 const exigeModulo: Regla = ({ meta }, sesion) =>
-  meta.requiereModulo && !sesion.moduloActivo(meta.requiereModulo) ? { name: 'sin-permiso' } : undefined;
+  meta.requiereModulo && !sesion.moduloActivo(meta.requiereModulo)
+    ? { name: 'sin-permiso', query: { motivo: 'modulo' } }
+    : undefined;
 
 const exigeFuncion: Regla = ({ meta }, sesion) =>
   meta.requiereFuncion && sesion.funcionEncendida?.(meta.requiereFuncion) !== true

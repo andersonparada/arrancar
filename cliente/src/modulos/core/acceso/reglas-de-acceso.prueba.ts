@@ -38,7 +38,10 @@ describe('reglas de acceso', () => {
 
   it('una pantalla de un módulo apagado muestra "sin permiso"', () => {
     const sinLibro = sesion({ moduloActivo: (clave) => clave !== 'libro-de-compras' });
-    expect(resolverAcceso(ir({ requiereModulo: 'libro-de-compras' }), sinLibro)).toEqual({ name: 'sin-permiso' });
+    expect(resolverAcceso(ir({ requiereModulo: 'libro-de-compras' }), sinLibro)).toEqual({
+      name: 'sin-permiso',
+      query: { motivo: 'modulo' },
+    });
     expect(resolverAcceso(ir({ requiereModulo: 'libro-de-compras' }), sesion())).toBe(true);
   });
 

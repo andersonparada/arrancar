@@ -5,6 +5,8 @@ import BotonBase from '../BotonBase.vue';
 import InsigniaBase from '../InsigniaBase.vue';
 import TarjetaBase from '../TarjetaBase.vue';
 
+import { motivoParaNoEliminarRol } from '../../composables/roles/motivo-para-no-eliminar';
+
 defineProps<{ rol: Rol; resumen: string }>();
 const emit = defineEmits<{ editar: []; eliminar: [] }>();
 </script>
@@ -19,6 +21,9 @@ const emit = defineEmits<{ editar: []; eliminar: [] }>();
       <InsigniaBase v-if="rol.accesoTotal" tono="trigo">Acceso total</InsigniaBase>
     </div>
     <p class="text-sm text-tierra-500">{{ resumen }}</p>
+    <p v-if="motivoParaNoEliminarRol(rol.totalUsuarios)" :id="`motivo-${rol.id}`" class="text-xs text-tierra-500">
+      {{ motivoParaNoEliminarRol(rol.totalUsuarios) }}
+    </p>
     <div class="mt-auto flex justify-end gap-1">
       <BotonBase v-permiso="'roles.editar'" variante="fantasma" pequeno :icono="Pencil" @click="emit('editar')"
         >Editar</BotonBase
@@ -29,6 +34,7 @@ const emit = defineEmits<{ editar: []; eliminar: [] }>();
         pequeno
         :icono="Trash2"
         :deshabilitado="rol.totalUsuarios > 0"
+        :aria-describedby="rol.totalUsuarios > 0 ? `motivo-${rol.id}` : undefined"
         @click="emit('eliminar')"
         >Eliminar</BotonBase
       >
