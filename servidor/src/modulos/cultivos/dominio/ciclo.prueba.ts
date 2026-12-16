@@ -129,6 +129,16 @@ describe('Ciclo', () => {
       return ciclo;
     };
 
+    it('sin corte (formación) no guarda la fecha del cierre revertido', () => {
+      const ciclo = Ciclo.crear(empresaId, datosDeCicloDePrueba());
+      ciclo.registrarSiembra('2026-05-02');
+      ciclo.cerrar('2026-10-31');
+
+      ciclo.reabrir({ conCorte: false });
+
+      expect(ciclo.instantanea()).toMatchObject({ estado: 'en_curso', fechaDeCierreRevertido: null });
+    });
+
     it('guarda la fecha del cierre revertido y la borra al cerrar de nuevo', () => {
       const ciclo = reabierto();
 

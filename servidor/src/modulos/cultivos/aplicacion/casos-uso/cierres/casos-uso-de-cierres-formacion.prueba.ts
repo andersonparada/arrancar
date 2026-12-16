@@ -85,4 +85,38 @@ describe('una formación con pérdida total', () => {
       ['deterioro_del_ciclo', 30_000, true],
     ]);
   });
+
+  it('reabrirla no guarda fecha de corte: sigue en los repartos y ocupando la parcela', async () => {
+    await cerrar();
+    await reabrir();
+
+    expect(formacion.instantanea()).toMatchObject({ estado: 'en_curso', fechaDeCierreRevertido: null });
+  });
+
+  it('reabrirla avisa de los repartos hechos sin la plantación, y sin repartos no avisa', async () => {
+    await cerrar();
+    a.dependencias.repartos = { mesesSinElCiclo: async () => ['2026-11-01', '2026-12-01'] };
+
+    const { avisos } = await reabrir();
+
+    expect(avisos).toEqual([
+      {
+        codigo: 'repartos_sin_la_plantacion',
+        mensaje:
+          'Los repartos de 11/2026 a 12/2026 no incluyeron esta plantación; anúlelos y vuelva a repartir si corresponde.',
+      },
+    ]);
+  });
+
+  it('la reversa lleva la fecha del cierre aunque se reabra después', async () => {
+    await cerrar();
+    a.dependencias.reloj = { hoy: async () => '2026-11-05' };
+
+    await reabrir();
+
+    expect(a.auxiliar.filas.map((f) => [f.origen, f.esReversa, f.fecha])).toEqual([
+      ['deterioro_del_ciclo', false, '2026-10-20'],
+      ['deterioro_del_ciclo', true, '2026-10-20'],
+    ]);
+  });
 });

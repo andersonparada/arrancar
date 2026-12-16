@@ -6,6 +6,7 @@ import { CicloInvalido } from '../../../dominio/errores-de-ciclos.js';
 import { CicloReabierto } from '../../../dominio/eventos-de-cierres.js';
 import type { CierreDeCicloDto, ResultadoDeCierreDto, VistaDeCierres } from '../../dto/cierre.dto.js';
 import type { CierreVigente } from '../../puertos/cierres.js';
+import { avisoDeRepartosSinLaPlantacion } from './aviso-de-repartos-sin-la-plantacion.js';
 import { devolverAlCiclo } from './devolver-al-ciclo.js';
 import { devolverLaPlantacion } from './plantacion-del-cierre.js';
 import { cicloExistente } from '../ciclos/dependencias-de-ciclos.js';
@@ -48,12 +49,20 @@ export class ReabrirCiclo {
     const ciclo = await cicloExistente(ciclos, cicloId);
     const vigente = await this.vigente(operador, { ciclo, cicloId });
     const avisos = await this.dependencias.reapertura.comprobar(operador, { ciclo, hasta: vigente.fecha });
+    avisos.push(...(await this.repartosSinLaFormacion(operador, { ciclo, desde: vigente.fecha })));
     const anterior = { ciclo: await consultasDeCiclos.obtener(cicloId), cierre: await consultas.obtener(vigente.id) };
     await this.deshacer(operador, { ciclo, vigente, cierre: anterior.cierre, motivo });
     await auditoria.registrar({ recurso: 'cultivos.ciclos', registroId: cicloId, accion: 'reabrir', anterior, motivo });
     const cierre = await consultas.obtener(vigente.id);
     await publicadorDeEventos.publicar([new CicloReabierto(eventoDe(ciclo, cierre))]);
     return { cierre: cierreParaVer(cierre, vista), avisos };
+  }
+
+  /** Una formación reabierta avisa de los repartos hechos sin ella desde la fecha del cierre. */
+  private async repartosSinLaFormacion(operador: Operador, entrada: { ciclo: Ciclo; desde: string }) {
+    if (entrada.ciclo.instantanea().clase !== 'formacion') return [];
+    const hasta = await this.dependencias.reloj.hoy(operador);
+    return avisoDeRepartosSinLaPlantacion(this.dependencias.repartos, { ...entrada, hasta });
   }
 
   private async vigente(operador: Operador, entrada: { ciclo: Ciclo; cicloId: string }): Promise<CierreVigente> {
@@ -73,13 +82,12 @@ export class ReabrirCiclo {
     const dePedido = { cierreId: vigente.id, motivo };
     if (vigente.documentoAdicionalId) await inventario.anular(operador, { ...dePedido, clase: 'costo_adicional' });
     if (vigente.documentoDeRebajaId) await inventario.anular(operador, { ...dePedido, clase: 'rebaja_de_costo' });
-    const hoy = await reloj.hoy(operador);
-    const fecha = hoy > vigente.fecha ? hoy : vigente.fecha;
-    await devolverAlCiclo(this.dependencias, { ciclo, vigente, cierre, fecha });
+    // La reversa rige en la fecha del cierre que se revierte (corte del período); hoy es solo la fecha de registro.
+    await devolverAlCiclo(this.dependencias, { ciclo, vigente, cierre, fecha: vigente.fecha });
     await devolverLaPlantacion(this.dependencias, { ciclo, motivo });
-    ciclo.reabrir();
+    ciclo.reabrir({ conCorte: ciclo.instantanea().clase !== 'formacion' });
     await ciclos.guardar(ciclo);
-    await repositorio.marcarRevertido({ cierreId: vigente.id, fecha, motivo });
+    await repositorio.marcarRevertido({ cierreId: vigente.id, fecha: await reloj.hoy(operador), motivo });
   }
 }
 

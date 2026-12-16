@@ -89,6 +89,7 @@ export function armarCierres() {
     fechas: { primerDiaAbierto: async () => null },
     configuracion: configuracion as ConfiguracionDeCierre & typeof configuracion,
     renta: new RevisorDeRentaDelCierre({ rentas, contratos, cosechado, politica }),
+    repartos: { mesesSinElCiclo: async () => [] },
     reapertura: new ComprobadorDeReapertura({
       validador: parcelasOcupadas,
       ocupacion: parcelasOcupadas,

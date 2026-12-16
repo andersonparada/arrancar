@@ -13,7 +13,8 @@ export interface AvisoDeCierre {
     | 'renta_no_devengada'
     | 'parcela_con_otro_ocupante'
     | 'sin_precio_para_valor_neto'
-    | 'cosecha_repartida_por_area';
+    | 'cosecha_repartida_por_area'
+    | 'repartos_sin_la_plantacion';
   mensaje: string;
 }
 

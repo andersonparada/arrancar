@@ -13,6 +13,7 @@ import type {
   RepositorioDeCierres,
 } from '../../puertos/cierres.js';
 import type { AuxiliarDeCostos } from '../../puertos/labores.js';
+import type { RepartosSinElCiclo } from '../../puertos/repartos.js';
 import type { RepositorioPlantaciones } from '../../puertos/repositorio-plantaciones.js';
 import type { RepositorioCiclos } from '../../puertos/repositorio-ciclos.js';
 import type { ConsultasCiclos } from '../../puertos/repositorio-ciclos.js';
@@ -38,6 +39,8 @@ export interface DependenciasDeCierres {
   renta: RevisorDeRentaDelCierre;
   /** Que reabrir no deje la parcela con el área doble. */
   reapertura: Pick<ComprobadorDeReapertura, 'comprobar'>;
+  /** Para avisar de los repartos que no incluyeron a una formación reabierta. */
+  repartos: RepartosSinElCiclo;
 }
 
 /** Los datos que todo evento de Cultivos lleva de su ciclo. */

@@ -11,6 +11,7 @@ import { FechasAbiertasEnContabilidadEInventarios } from '../infraestructura/fec
 import { AuxiliarDeCostosDrizzle } from '../infraestructura/persistencia/auxiliar-de-costos.drizzle.js';
 import { ConsultasParaCerrarDrizzle } from '../infraestructura/persistencia/consultas-para-cerrar.drizzle.js';
 import { ConsultasPlantacionesDrizzle } from '../infraestructura/persistencia/consultas-plantaciones.drizzle.js';
+import { RepartosSinElCicloDrizzle } from '../infraestructura/persistencia/repartos-sin-el-ciclo.drizzle.js';
 import { RepositorioCiclosDrizzle } from '../infraestructura/persistencia/repositorio-ciclos.drizzle.js';
 import { RepositorioPlantacionesDrizzle } from '../infraestructura/persistencia/repositorio-plantaciones.drizzle.js';
 
@@ -28,6 +29,7 @@ function dependenciasDeProduccion(): DependenciasDeProduccion {
     costos: new ConsultasParaCerrarDrizzle(),
     fechas: new FechasAbiertasEnContabilidadEInventarios(),
     activos: new ActivosDePlantacionesEnMediador(),
+    repartos: new RepartosSinElCicloDrizzle(),
   };
 }
 

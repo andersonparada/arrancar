@@ -7,7 +7,9 @@ import {
 } from '../../../dominio/errores-de-cierres.js';
 import { CicloInvalido } from '../../../dominio/errores-de-ciclos.js';
 import { InicioDeProduccionAnulado } from '../../../dominio/eventos-de-cierres.js';
+import type { AvisoDeCierre } from '../../dto/cierre.dto.js';
 import type { PlantacionDto } from '../../dto/plantacion.dto.js';
+import { avisoDeRepartosSinLaPlantacion } from '../cierres/aviso-de-repartos-sin-la-plantacion.js';
 import { plantacionExistente } from './dependencias-de-plantaciones.js';
 import {
   baseDeEventoDeProduccion,
@@ -17,6 +19,12 @@ import {
 } from './dependencias-de-produccion.js';
 
 type Entrada = { plantacionId: string; motivo: string };
+
+/** La plantación en formación y, si hubo repartos de la bolsa sin ella, el aviso `repartos_sin_la_plantacion`. */
+export interface PlantacionSinInicioDto {
+  plantacion: PlantacionDto;
+  avisos: AvisoDeCierre[];
+}
 
 export class AnularInicioDeProduccion {
   constructor(private readonly dependencias: DependenciasDeProduccion) {}
@@ -32,7 +40,7 @@ export class AnularInicioDeProduccion {
    * @throws ReaperturaConFechaCerrada si el período del paso ya está cerrado.
    * @throws ErrorEsperado de Activos fijos (`activo_con_libros_usados`…); nada queda a medias.
    */
-  ejecutar(operador: Operador, entrada: Entrada): Promise<PlantacionDto> {
+  ejecutar(operador: Operador, entrada: Entrada): Promise<PlantacionSinInicioDto> {
     const motivo = entrada.motivo.trim();
     if (!motivo || motivo.length > 300) throw new CicloInvalido('El motivo lleva de 1 a 300 caracteres.');
     return this.dependencias.unidadDeTrabajo.ejecutar(operador, () =>
@@ -40,7 +48,7 @@ export class AnularInicioDeProduccion {
     );
   }
 
-  private async anular(operador: Operador, entrada: Entrada): Promise<PlantacionDto> {
+  private async anular(operador: Operador, entrada: Entrada): Promise<PlantacionSinInicioDto> {
     const { plantaciones, consultasDePlantaciones, auditoria, ciclos, activos } = this.dependencias;
     const { plantacionId, motivo } = entrada;
     const plantacion = await plantacionExistente(plantaciones, plantacionId);
@@ -51,12 +59,18 @@ export class AnularInicioDeProduccion {
     await plantaciones.guardar(plantacion);
     await activos.anular(operador, { plantacionId, motivo });
     const { fecha, traslado } = await this.devolverElTraslado(operador, { ciclo, anterior });
-    ciclo.reabrir();
+    ciclo.reabrir({ conCorte: false });
     await ciclos.guardar(ciclo);
     const accion = { recurso: 'cultivos.plantaciones', registroId: plantacionId, accion: 'reabrir' } as const;
     await auditoria.registrar({ ...accion, anterior, motivo });
     await this.anunciar(ciclo, { anterior, fecha, traslado });
-    return consultasDePlantaciones.obtener(plantacionId);
+    const avisos = await this.avisos(operador, { ciclo, desde: anterior.fechaDeInicioDeProduccion ?? fecha });
+    return { plantacion: await consultasDePlantaciones.obtener(plantacionId), avisos };
+  }
+
+  private async avisos(operador: Operador, entrada: { ciclo: Ciclo; desde: string }): Promise<AvisoDeCierre[]> {
+    const hasta = await this.dependencias.reloj.hoy(operador);
+    return avisoDeRepartosSinLaPlantacion(this.dependencias.repartos, { ...entrada, hasta });
   }
 
   /** La fila contraria de `traslado_a_activo` por lo que había pasado a Activos fijos. */

@@ -11,6 +11,7 @@ import type { ActivosDePlantaciones } from '../../puertos/activos-de-plantacione
 import type { FechasAbiertas } from '../../puertos/asignaciones.js';
 import type { ConsultasParaCerrar } from '../../puertos/cierres.js';
 import type { AuxiliarDeCostos } from '../../puertos/labores.js';
+import type { RepartosSinElCiclo } from '../../puertos/repartos.js';
 import type { RepositorioCiclos } from '../../puertos/repositorio-ciclos.js';
 import type { ConsultasPlantaciones, RepositorioPlantaciones } from '../../puertos/repositorio-plantaciones.js';
 import { cicloExistente } from '../ciclos/dependencias-de-ciclos.js';
@@ -28,6 +29,7 @@ export interface DependenciasDeProduccion {
   costos: ConsultasParaCerrar;
   fechas: FechasAbiertas;
   activos: ActivosDePlantaciones;
+  repartos: RepartosSinElCiclo;
 }
 
 /** La fecha del paso (hoy por omisión): ni futura ni en un período cerrado. */

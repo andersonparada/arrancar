@@ -51,7 +51,9 @@ export class ComprobadorDeReapertura {
   async comprobar(operador: Operador, entrada: { ciclo: Ciclo; hasta: string }): Promise<AvisoDeCierre[]> {
     const datos = entrada.ciclo.instantanea();
     if (datos.clase === 'campana') return [];
-    const rango = { desde: datos.fechaDeSiembra ?? datos.fechaDeSiembraPlaneada, hasta: entrada.hasta };
+    // La formación nunca dejó el terreno: su ocupación es continua, sin corte en la fecha del cierre.
+    const hasta = datos.clase === 'formacion' ? null : entrada.hasta;
+    const rango = { desde: datos.fechaDeSiembra ?? datos.fechaDeSiembraPlaneada, hasta };
     const modo = await this.dependencias.configuracion.reabrirConParcelaOcupada(operador);
     const avisos: AvisoDeCierre[] = [];
     for (const parcela of datos.parcelas) {

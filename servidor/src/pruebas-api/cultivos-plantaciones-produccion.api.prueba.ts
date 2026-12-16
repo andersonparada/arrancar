@@ -159,7 +159,7 @@ describe('pasar una plantación a producción', () => {
     expect(conCampana.cuerpo.error.codigo).toBe('plantacion_con_campanas');
     expect(sinMotivo.estado).toBe(400);
     expect(deshecho.estado, JSON.stringify(deshecho.cuerpo)).toBe(200);
-    expect(deshecho.cuerpo).toMatchObject({
+    expect(deshecho.cuerpo.plantacion).toMatchObject({
       estado: 'en_formacion',
       fechaDeInicioDeProduccion: null,
       activoFijoId: null,

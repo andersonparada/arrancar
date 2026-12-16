@@ -824,6 +824,8 @@ numeric(14,2)`; `diferencia numeric(14,2)` (con signo; check `diferencia = costo
 
 ### 5.16 `cultivos.costos_del_ciclo` (el auxiliar)
 
+> Excepción: la reapertura de un cierre revierte en la fecha del cierre que se revierte, no en la de la anulación (CU-8, cuarta revisión).
+
 | Columna | Tipo | Nulo | Regla |
 |---|---|---|---|
 | `ciclo_id`, `localidad_id` | uuid | no | FK compuesta; alcance |
@@ -1011,6 +1013,8 @@ protección real.
 ### 9.2 Eventos (por `PublicadorDeEventos`, dentro de la transacción; dinero en centavos)
 
 Todos llevan `empresaId`, `localidadId`, `cicloId`, `cultivoId`, `claseDeCiclo` y `fecha`.
+
+> Excepción: la reapertura de un cierre revierte en la fecha del cierre que se revierte, no en la de la anulación (CU-8, cuarta revisión). `CicloReabierto` sale con `cierre.fecha`.
 
 | Evento | Datos propios |
 |---|---|
@@ -1292,7 +1296,7 @@ igual cada uno tiene su prueba con un usuario de una sola localidad.
 | **CU-7e** | **Hecho (servidor, 2026-12-15; «CU-7e hecho» al final).** Producción esperada por coproducto en el ciclo (tabla `cultivos.producciones_esperadas`, formulario `GET/PUT /cultivos/ciclos/:id/producciones-esperadas` y Excel por ciclo; `0035` y `0036`) contada en equivalentes del principal en el costo provisional de la cosecha; avisos `sin_produccion_esperada` y `coproducto_sin_produccion_esperada`; configuración `cultivos.cosechas.sin_produccion_esperada` (`avisar` o `bloquear`). **Pendientes:** la anulación de una división no devuelve al origen la producción esperada de coproductos que cedió (CU-8); la confirmación del `contador-guatemala` del punto 12 **ya está** (CU-7 y CU-7e se pueden unir; sus ajustes van en CU-7f, CU-7c y CU-8); `costo_cero` y `otros_ingresos` en `subproducto_tras_cierre` (CU-7f o CU-7c); la pantalla de la producción esperada (CU-7c) | backend | CU-7 | — |
 | CU-7c | Registrar cosecha (método de medición, calculadora de volumen, un renglón por calidad) y pérdida, listas, pestañas; la producción esperada por coproducto del ciclo (formulario y Excel); muestra los avisos `subproducto_sin_saldo`, `subproducto_importante` (calculado sobre el valor neto: precio de referencia menos costos de venta; umbral configurable, 10 % predeterminado), `coproducto_sin_produccion_esperada` y el de falta de producción esperada (`sin_produccion_esperada`), y el mensaje del subproducto con el ciclo cerrado con un enlace para registrarlo como entrada en Inventarios; la ayuda del precio de referencia del catálogo de productos del cultivo dice «precio en finca (lo que paga el comprador en la finca), no de mayorista»; la ayuda de `otros_ingresos` advierte que en el régimen sobre las utilidades puede adelantar renta si hay un 31 de diciembre entre la cosecha y la venta y que lo confirme el contador de la empresa; no se muestra el artículo de la Ley de Actualización Tributaria sobre la consistencia del método hasta que el contador verifique su número | frontend | CU-7, CU-4c | — |
 | **CU-7f** | (Se programa en paralelo a CU-8; CU-8 se une a main después de CU-7f, o antes con las decisiones 1 a 6 y entonces CU-7f va antes de CU-7c y CU-8c.) Configuración fija por ciclo (ajuste C, respuesta del 2026-12-15): en la primera cosecha el ciclo copia `coproducto_aparte`, `subproducto_aparte` y `sin_produccion_esperada` (columnas en el ciclo y su migración) y los usa en todos sus cortes; un cambio de configuración rige para los ciclos sin cosechas. Se suman `costo_cero` (solo subproducto de poca importancia; si pasa del umbral se rechaza con el mensaje de la decisión 6 del 2026-12-14) y `otros_ingresos` (valor neto sin tope de saldo, contra la cuenta «Otros ingresos: subproductos de ciclos cerrados» configurada por empresa; sin ella no se puede elegir) en `cultivos.cosechas.subproducto_tras_cierre` (`rechazar` sigue predeterminado), en este paso o en CU-7c. Si toca `reparto-conjunto.ts`, adelanta ahí el tope del principal en su valor neto realizable (ajuste A). **Va antes de CU-7c o junto con él, y siempre antes de CU-8** | backend | CU-7, CU-7e | — |
-| **CU-8** | **Hecho (servidor, 2026-12-15; «CU-8 hecho» al final; migraciones `0038` a `0041`; correcciones de la revisión en «CU-8: hallazgos de la revisión» y «CU-8: segunda revisión» al final; migraciones `0042` y `0043` de la segunda revisión; tercera revisión en «CU-8: tercera revisión», migración `0044`; pendientes de la segunda revisión: CU-CT (destino contable de la renta bajada a 0, gasto de la pérdida parcial en formación, cuenta del deterioro y acta de CU-AR ligada al cierre), CU-8c (fecha sugerida, baja de la renta a 0 y vista sin valores) y el paso de Compras y Planilla: que la asignación al ciclo lleve la fecha en que se prestó el servicio).** Cierre y reapertura (`0007`), con el ajuste de la renta en porcentaje estimada por mes contra la cosecha real (`estimado_mensual_con_ajuste`) y la revisión de anular una cosecha de la que ya se devengó renta; con `costo_real` sin restar pérdidas (y con `traslado_entre_ciclos`), ajuste de la diferencia entre las entradas de principal y coproductos por su valor de referencia copiado (no por su costo provisional; las de subproducto no se tocan, respuesta del 2026-12-14, CU-7 punto 8). **Criterio de aceptación (respuestas del 2026-12-15, CU-7 y confirmación del contador; corrige la decisión 8 del 2026-12-14):** costo conjunto final = costo real − pérdidas − valor neto de los subproductos; se reparte entre todas las entradas de principal y coproductos por su valor de referencia copiado (cantidad × precio); a Inventarios va, por entrada, la diferencia entre el costo final y el provisional; los subproductos no se tocan. **Requisito:** el tope del principal en su valor neto realizable (ajuste A): el tope de cada renglón es su valor neto realizable, sin piso en el costo provisional: si el costo final queda por debajo del provisional sale como `rebaja_de_costo` y lo que no cabe se suma al deterioro del ciclo (`deterioro_del_ciclo`, origen propio del auxiliar; CU-CT lo llevará a un gasto configurado por empresa). **Aviso al cerrar** si el cultivo tiene subproductos y el ciclo no tiene cosechas de ellos: «¿Ya salió el rastrojo? Si lo va a vender, regístrelo antes de cerrar» (no bloquea; se apaga por empresa con `cultivos.cierre.avisar_subproducto_pendiente`, encendido por omisión), cierre del ciclo `productivo` sin Activos fijos, fecha de la última cosecha, deterioro; plantación en producción con aviso de `meses_de_formacion`, anular el inicio y retiro | backend | CU-7, CU-7f, CU-0a, CU-0b | CU-P3, CU-P23 |
+| **CU-8** | **Hecho (servidor, 2026-12-15; «CU-8 hecho» al final; migraciones `0038` a `0041`; cuarta revisión (reapertura) en «CU-8: cuarta revisión, reapertura»; correcciones de la revisión en «CU-8: hallazgos de la revisión» y «CU-8: segunda revisión» al final; migraciones `0042` y `0043` de la segunda revisión; tercera revisión en «CU-8: tercera revisión», migración `0044`; pendientes de la segunda revisión: CU-CT (destino contable de la renta bajada a 0, gasto de la pérdida parcial en formación, cuenta del deterioro y acta de CU-AR ligada al cierre), CU-8c (fecha sugerida, baja de la renta a 0 y vista sin valores) y el paso de Compras y Planilla: que la asignación al ciclo lleve la fecha en que se prestó el servicio).** Cierre y reapertura (`0007`), con el ajuste de la renta en porcentaje estimada por mes contra la cosecha real (`estimado_mensual_con_ajuste`) y la revisión de anular una cosecha de la que ya se devengó renta; con `costo_real` sin restar pérdidas (y con `traslado_entre_ciclos`), ajuste de la diferencia entre las entradas de principal y coproductos por su valor de referencia copiado (no por su costo provisional; las de subproducto no se tocan, respuesta del 2026-12-14, CU-7 punto 8). **Criterio de aceptación (respuestas del 2026-12-15, CU-7 y confirmación del contador; corrige la decisión 8 del 2026-12-14):** costo conjunto final = costo real − pérdidas − valor neto de los subproductos; se reparte entre todas las entradas de principal y coproductos por su valor de referencia copiado (cantidad × precio); a Inventarios va, por entrada, la diferencia entre el costo final y el provisional; los subproductos no se tocan. **Requisito:** el tope del principal en su valor neto realizable (ajuste A): el tope de cada renglón es su valor neto realizable, sin piso en el costo provisional: si el costo final queda por debajo del provisional sale como `rebaja_de_costo` y lo que no cabe se suma al deterioro del ciclo (`deterioro_del_ciclo`, origen propio del auxiliar; CU-CT lo llevará a un gasto configurado por empresa). **Aviso al cerrar** si el cultivo tiene subproductos y el ciclo no tiene cosechas de ellos: «¿Ya salió el rastrojo? Si lo va a vender, regístrelo antes de cerrar» (no bloquea; se apaga por empresa con `cultivos.cierre.avisar_subproducto_pendiente`, encendido por omisión), cierre del ciclo `productivo` sin Activos fijos, fecha de la última cosecha, deterioro; plantación en producción con aviso de `meses_de_formacion`, anular el inicio y retiro | backend | CU-7, CU-7f, CU-0a, CU-0b | CU-P3, CU-P23 |
 | CU-8c | Cierre en la ficha del ciclo; iniciar producción y retirar en la plantación | frontend | CU-8, CU-7c | — |
 | **CU-9** | Carga inicial: saldo inicial en el Excel de ciclos, plantaciones con activo existente, `revisar_cierre_de_carga`, `saldos_de_auxiliares`, `llaves_de_enlace`, `fecha_de_inicio_por_cambiar` | backend | CU-8 | — |
 | **CU-AR** | Acta de la pérdida con `AdjuntadorDeDocumento`, llave compuesta a `core.archivos`, `sha256`, sin borrar el anterior si CU-P25 = a | backend + frontend | CU-7 | CU-P25 |
@@ -3288,3 +3292,65 @@ No se escala al dueño: no hay gasto ni nada irreversible, no se cambia una deci
 - CU-CT: separar el deterioro de lo ya vendido (costo de ventas) del resto, y llevarlo a una cuenta por empresa con tratamiento fiscal «no deducible» o diferencia temporaria; las pérdidas con acta (CU-AR) van a una cuenta deducible.
 - CU-7f antes de CU-7c y de CU-8c, o junto con ellos; al unir, el cierre lee la configuración copiada en el ciclo.
 - Citar el artículo de la prórroga del arrendamiento en el Código Civil (Decreto-Ley 106) y confirmar el literal del art. 23 de la LAT (no bloquea).
+
+### CU-8: cuarta revisión, reapertura (2026-12-15, servidor)
+
+**Respuesta del representante del usuario (2026-12-15) a los hallazgos de la revisión de CU-8 (reapertura)**
+
+Resumen de los dictámenes:
+- **contador-guatemala:** los dos hallazgos son errores contables.
+  - Hallazgo 2: es un error de corte de período (NIIF para las Pymes 2.36, 13.5, 13.8 y 27.2 a 27.4; Código de Comercio, art. 368). La reversa de un cierre va en la fecha del cierre, no en la de la anulación.
+  - Hallazgo 1: anular el inicio de producción dice que ese inicio no ocurrió. La formación sigue acumulando su costo (17.10, 13.8 y 13.10) y sigue ocupando la parcela.
+  - Las dos reglas son fijas. Recomienda avisar, sin rehacerlos, de los repartos ya hechos sin la plantación.
+- **agronomo-guatemala:**
+  - Hallazgo 1: la formación nunca dejó el terreno, así que el corte por cierre revertido corresponde solo a los ciclos anuales. Pide además validar la reapertura de una formación `perdida` contra un ciclo anual posterior que ocupe toda el área, que es el caso común de papaya perdida y luego milpa.
+  - Hallazgo 2: es del contador. Confirma que el caso de prueba (cerrar en diciembre, reabrir en enero y volver a cerrar en diciembre) es real y frecuente.
+
+Decisiones:
+
+1. **Fecha de la reversa al reabrir.**
+   - Las filas contrarias de la liquidación, del `deterioro_del_ciclo` y de los `ajuste_de_renta` llevan la **fecha del cierre que se revierte** (`vigente.fecha`). Aplica en `reabrir-ciclo.ts` y en `devolver-al-ciclo.ts`.
+   - La fecha de hoy queda solo como fecha de registro, en la auditoría y en la marca de revertido.
+   - No hay riesgo de fechar en un período cerrado, porque §3.6, punto 6, ya exige que el período esté abierto en Contabilidad y en Inventarios.
+   - Es **fijo, sin configuración**: es un principio de corte, igual que la decisión 4 de la segunda respuesta.
+   - Se anota en §5 y §9: «Excepción: la reapertura de un cierre revierte en la fecha del cierre que se revierte, no en la de la anulación».
+   - Nota para CU-CT: la póliza que revierte un cierre se contabiliza con la fecha del cierre, igual que el evento `CicloReabierto`.
+   - Pruebas de API:
+     - Cerrar en M, reabrir con el reloj en M+1 y volver a cerrar en M. Al último día de M, el auxiliar tiene saldo 0 y el deterioro cuenta una sola vez.
+     - Variante: reabrir en M+1 sin volver a cerrar. Al cierre de M, el auxiliar muestra el costo en proceso, sin liquidación ni deterioro.
+
+2. **Alcance del corte por `fecha_de_cierre_revertido`.**
+   - Aplica **solo a los ciclos anuales y productivos** que se reabren con `ReabrirCiclo`.
+   - Anular el inicio de producción y reabrir una formación `perdida` dejan el ciclo de formación como si no se hubiera cerrado: sin fecha de corte (`fecha_de_cierre_revertido` en null), en los repartos de la bolsa (renta, depreciación) y ocupando la parcela, con `ocupanteNuevoDesde` sin calcular.
+   - Para el código hay dos caminos: que `Ciclo.reabrir` reciba si guarda la fecha del corte, o una operación propia para deshacer el cierre de una formación.
+   - Es **fijo**, por la norma (NIIF para las Pymes 17.10 y 13.8) y por el terreno. `cultivos.cierre.reabrir_con_parcela_ocupada` sigue aplicando solo a los ciclos anuales.
+   - Pruebas:
+     - Anular el inicio de producción de una papaya y repartir la renta y la depreciación del mes siguiente: la formación recibe su parte.
+     - La misma prueba con una formación `perdida` que se reabre.
+
+3. **Formación `perdida` con un ciclo anual posterior.**
+   - Además del rechazo fijo cuando hay otra plantación (decisión 3 de la tercera revisión), la reapertura pasa por el mismo `validador-de-area-sembrada`, con ocupación continua y sin corte.
+   - Si el área quedaría doble, se rechaza con el 422 `parcela_ocupada_al_reabrir` y la lista de ocupantes.
+   - Si hay área libre o el cultivo va intercalado, se acepta con el aviso `parcela_con_otro_ocupante`.
+   - Es **fijo**, por ser una regla física del terreno. Amplía la decisión 3 y no la cambia.
+   - Prueba: formación `perdida` con milpa posterior en toda el área; la reapertura se rechaza.
+
+4. **Repartos ya hechos sin la plantación.**
+   - Al reabrir una formación `perdida`, o al anular un inicio de producción, si hay repartos de la bolsa entre la fecha del cierre y la de hoy que no incluyeron el ciclo de formación, la respuesta lleva el aviso `repartos_sin_la_plantacion`: «Los repartos de mm/aaaa a mm/aaaa no incluyeron esta plantación; anúlelos y vuelva a repartir si corresponde».
+   - **No se rehacen en automático**, porque otros ciclos pueden estar cerrados.
+   - Es fijo y solo es un aviso; no bloquea.
+
+Por qué:
+- Se siguen los especialistas, que coinciden y traen argumentos. Lo contable y lo físico quedan fijos, como ya se decidió para el corte (decisión 4 de la segunda respuesta) y para la formación con otra plantación (decisión 3 de la tercera revisión).
+- No se cambian reportes ni repartos ya hechos: solo se avisa.
+- El trabajo diario («componer diciembre» en enero) queda bien fechado.
+
+No se escala al dueño: no hay gasto, nada es irreversible, no se cambia una decisión suya y los especialistas coinciden.
+
+**Hecho (servidor)**
+- `Ciclo.reabrir({ conCorte })`: `AnularInicioDeProduccion` y `ReabrirCiclo` de una formación pasan `conCorte: false`; los ciclos anuales y productivos conservan `fecha_de_cierre_revertido`. Sin migración.
+- `ReabrirCiclo` y `devolverAlCiclo` fechan las filas contrarias con `vigente.fecha`; hoy queda solo en `marcarRevertido`.
+- `ComprobadorDeReapertura`: la formación se mide con ocupación continua (sin `hasta`) por el mismo validador del área.
+- Aviso `repartos_sin_la_plantacion` (puerto `RepartosSinElCiclo`, `repartos-sin-el-ciclo.drizzle.ts`). `anular-inicio` ahora responde `{ plantacion, avisos }`, como `iniciar-produccion`.
+- Pruebas: dominio, casos de uso, `cultivos-cierres-reapertura-fecha.api.prueba.ts` y `cultivos-cierres-formacion-reabierta.api.prueba.ts`.
+- **Pendientes:** CU-8c debe mostrar el aviso `repartos_sin_la_plantacion` y leer `avisos` de `anular-inicio`; CU-CT: la póliza de reversa de un cierre lleva la fecha del cierre. La fila `traslado_a_activo` de anular el inicio de producción sigue fechada con `max(hoy, inicio)` (no era parte de los hallazgos; revisar con el contador en CU-CT).

@@ -41,6 +41,18 @@ describe('reabrir un ciclo anual cuya parcela ya tiene otro ocupante', () => {
     expect(a.ciclo.instantanea()).toMatchObject({ estado: 'en_curso', fechaDeCierreRevertido: '2026-10-20' });
   });
 
+  it('la reversa del cierre lleva la fecha del cierre aunque se reabra en el mes siguiente, y el ciclo anual guarda su corte', async () => {
+    await cerrar();
+    a.dependencias.reloj = { hoy: async () => '2026-11-05' };
+
+    await reabrir();
+
+    const reversas = a.auxiliar.filas.filter((fila) => fila.esReversa);
+    expect(reversas.length).toBeGreaterThan(0);
+    expect(reversas.every((fila) => fila.fecha === '2026-10-20')).toBe(true);
+    expect(a.ciclo.instantanea().fechaDeCierreRevertido).toBe('2026-10-20');
+  });
+
   it('con traslape permitido (el área cabe) reabre y avisa por cada parcela', async () => {
     await cerrar();
     a.parcelasOcupadas.ciclos = [ciclosDe()];

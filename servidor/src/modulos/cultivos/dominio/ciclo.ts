@@ -156,17 +156,19 @@ export class Ciclo extends Entidad<CicloId> {
   }
 
   /**
-   * Vuelve a `en_curso`; guarda la fecha del cierre revertido: de ahí en adelante el ciclo ya no ocupa la parcela.
+   * Vuelve a `en_curso`. Un ciclo anual o productivo guarda la fecha del cierre revertido: de ahí en adelante ya no ocupa
+   * la parcela ni entra en los repartos. Una formación no la guarda (`conCorte: false`): nunca dejó el terreno ni dejó de
+   * acumular costo, así que queda como si no se hubiera cerrado.
    * @throws CicloNoCerrado si el ciclo no está cerrado.
    */
-  reabrir(): void {
+  reabrir(opciones: { conCorte: boolean } = { conCorte: true }): void {
     if (this.propiedades.estado !== 'cerrado') throw new CicloNoCerrado();
     const { fechaDeCierre } = this.propiedades;
     this.propiedades = {
       ...this.propiedades,
       estado: 'en_curso',
       fechaDeCierre: null,
-      fechaDeCierreRevertido: fechaDeCierre,
+      fechaDeCierreRevertido: opciones.conCorte ? fechaDeCierre : null,
     };
   }
 
