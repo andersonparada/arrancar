@@ -169,6 +169,13 @@
       "when": 1797351083210,
       "tag": "0023_gan11_correcciones_de_reportes",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1797388201287,
+      "tag": "0024_gan11_indicadores_del_periodo",
+      "breakpoints": true
     }
   ]
 }

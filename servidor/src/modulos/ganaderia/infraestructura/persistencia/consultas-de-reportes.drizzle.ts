@@ -1,4 +1,4 @@
-import { and, asc, eq, gte, lte, sql } from 'drizzle-orm';
+import { and, asc, eq, gte, isNull, lte, or, sql } from 'drizzle-orm';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import { localidades } from '../../../empresas/infraestructura/persistencia/localidades.tablas.js';
 import type {
@@ -10,6 +10,8 @@ import type { TenenciaDeEstablecimiento } from '../../dominio/establecimiento.js
 import type { PesajeParaGanancia } from '../../dominio/ganancia-de-peso.js';
 import type { HembraParaIndicadores } from '../../dominio/indicadores-del-hato.js';
 import { animales } from './animales.tablas.js';
+import { categoriasDeAnimales } from './historiales-de-animales.tablas.js';
+import { animalesEnLotes } from './pertenencias-a-lotes.tablas.js';
 import { hembrasDelPeriodo } from './hembras-para-indicadores.drizzle.js';
 import { establecimientos } from './establecimientos.tablas.js';
 import { lotes } from './lotes.tablas.js';
@@ -18,7 +20,7 @@ import { pesajes } from './pesajes.tablas.js';
 const columnasDePesaje = {
   animalId: pesajes.animalId,
   arete: animales.arete,
-  categoria: animales.categoria,
+  categoria: categoriasDeAnimales.categoria,
   loteNombre: lotes.nombre,
   localidadNombre: localidades.nombre,
   fecha: pesajes.fecha,
@@ -34,6 +36,22 @@ type FilaDeAjeno = Pick<
   propietario_id: string | null;
   porcentaje_propio: string | null;
 };
+/** El renglón del historial (categoría o lote) que valía el día del pesaje: el lote y la categoría de entonces, no los de hoy. */
+const vigenteElDiaDelPesaje = (historial: typeof categoriasDeAnimales | typeof animalesEnLotes) =>
+  and(
+    eq(historial.animalId, pesajes.animalId),
+    lte(historial.desde, pesajes.fecha),
+    or(isNull(historial.hasta), gte(historial.hasta, pesajes.fecha)),
+  );
+
+const delFiltro = ({ desde, hasta, loteId, categoria }: FiltroDePesajesParaGanancia) =>
+  and(
+    gte(pesajes.fecha, desde),
+    lte(pesajes.fecha, hasta),
+    loteId ? eq(animalesEnLotes.loteId, loteId) : undefined,
+    categoria ? eq(categoriasDeAnimales.categoria, categoria) : undefined,
+  );
+
 /** Lee lo que los reportes de Ganadería necesitan: lo que tiene RLS la usa; lo histórico por finca va por funciones. */
 export class ConsultasDeReportesDrizzle implements ConsultasDeReportes {
   async alcanceLimitado(): Promise<boolean> {
@@ -65,29 +83,18 @@ export class ConsultasDeReportesDrizzle implements ConsultasDeReportes {
     }));
   }
 
-  async pesajesDelPeriodo({
-    desde,
-    hasta,
-    loteId,
-    categoria,
-    limite,
-  }: FiltroDePesajesParaGanancia): Promise<PesajeParaGanancia[]> {
+  async pesajesDelPeriodo(filtro: FiltroDePesajesParaGanancia): Promise<PesajeParaGanancia[]> {
     const filas = await transaccionEnCurso()
       .select(columnasDePesaje)
       .from(pesajes)
       .innerJoin(animales, eq(animales.id, pesajes.animalId))
       .innerJoin(localidades, eq(localidades.id, animales.localidadId))
-      .leftJoin(lotes, eq(lotes.id, animales.loteId))
-      .where(
-        and(
-          gte(pesajes.fecha, desde),
-          lte(pesajes.fecha, hasta),
-          loteId ? eq(animales.loteId, loteId) : undefined,
-          categoria ? eq(animales.categoria, categoria) : undefined,
-        ),
-      )
+      .innerJoin(categoriasDeAnimales, vigenteElDiaDelPesaje(categoriasDeAnimales))
+      .leftJoin(animalesEnLotes, vigenteElDiaDelPesaje(animalesEnLotes))
+      .leftJoin(lotes, eq(lotes.id, animalesEnLotes.loteId))
+      .where(delFiltro(filtro))
       .orderBy(asc(pesajes.fecha))
-      .limit(limite);
+      .limit(filtro.limite);
     return filas.map((fila) => ({ ...fila, pesoKg: Number(fila.pesoKg) }));
   }
 

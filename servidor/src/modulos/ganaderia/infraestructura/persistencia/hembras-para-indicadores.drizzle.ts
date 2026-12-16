@@ -10,6 +10,7 @@ type FilaDeHembra = {
   propiedad: HembraParaIndicadores['propiedad'];
   fecha_de_nacimiento: string | null;
   tramos: HembraParaIndicadores['tramos'];
+  localidad_al_cierre: string | null;
   servicios: HembraParaIndicadores['servicios'];
   diagnosticos: HembraParaIndicadores['diagnosticos'];
   partos: HembraParaIndicadores['partos'];
@@ -17,7 +18,7 @@ type FilaDeHembra = {
 };
 
 /**
- * Las hembras que estuvieron en el hato en algún día del período (también las que ya se vendieron o murieron) con su
+ * Las hembras que estuvieron en el hato en algún día del período (también las que ya se vendieron o murieron) con toda su
  * historia reproductiva hasta el fin del período (sin las de engorde, descarte, trabajo ni pastaje). Sale de `ganaderia.historia_reproductiva`, una función de la empresa
  * activa: ni la finca ni el estado de hoy cambian el informe de un período pasado. Cada dato trae su finca (los días por tramo, los eventos por la finca de ese día); quien la usa deja las fincas que ve.
  */
@@ -33,6 +34,7 @@ export async function hembrasDelPeriodo(periodo: { desde: string; hasta: string 
     propiedad: fila.propiedad,
     fechaDeNacimiento: fila.fecha_de_nacimiento,
     tramos: fila.tramos,
+    localidadAlCierre: fila.localidad_al_cierre,
     servicios: fila.servicios,
     diagnosticos: fila.diagnosticos,
     partos: fila.partos,

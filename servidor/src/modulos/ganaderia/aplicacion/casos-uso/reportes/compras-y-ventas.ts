@@ -22,6 +22,8 @@ export interface ComprasYVentasDto {
   ventas: VentaLeida[];
   comprasSinDocumentoFiscal: number;
   ventasSinDocumentoFiscal: number;
+  /** El operador no ve todas las fincas: el encabezado dice «Solo las fincas asignadas» (§13). */
+  soloFincasAsignadas: boolean;
 }
 
 /** Las compras y ventas se leen vigentes, hasta este tope por clase; con más, el reporte se rechaza. */
@@ -35,7 +37,7 @@ export class ComprasYVentasReporte implements ReporteDeGanaderia<FiltroDeCompras
   constructor(private readonly dependencias: DependenciasDeReportes) {}
 
   ejecutar(operador: Operador, filtro: FiltroDeComprasYVentas): Promise<ComprasYVentasDto> {
-    const { unidadDeTrabajo, permisos } = this.dependencias;
+    const { unidadDeTrabajo, permisos, consultas } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
       exigirPeriodo(filtro.desde, filtro.hasta);
       if (filtro.localidadId) await fincasDelReporte(this.dependencias, filtro.localidadId);
@@ -50,6 +52,7 @@ export class ComprasYVentasReporte implements ReporteDeGanaderia<FiltroDeCompras
         ventas: verVentas ? ventas : ventas.map(sinPreciosDeVenta),
         comprasSinDocumentoFiscal: compras.filter((c) => c.lineasDelLibro === 0).length,
         ventasSinDocumentoFiscal: ventas.filter((v) => v.documentoDeVentaId === null || v.documentoAnulado).length,
+        soloFincasAsignadas: await consultas.alcanceLimitado(),
       };
     });
   }

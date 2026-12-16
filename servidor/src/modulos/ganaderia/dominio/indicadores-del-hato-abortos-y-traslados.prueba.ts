@@ -5,10 +5,12 @@ import {
   type HembraParaIndicadores,
 } from './indicadores-del-hato.js';
 
+const TOPES = { diasMaximosDeIntervalo: 1095, diasMaximosAbiertos: 730, diasDeAlerta: 150 };
+
 const hembra = (id: string, cambios: Partial<HembraParaIndicadores> = {}): HembraParaIndicadores => ({
   ...{ id, especie: 'bovino', categoria: 'vaca', proposito: 'cria', propiedad: 'propio' },
   ...{ fechaDeNacimiento: '2020-01-01', tramos: [{ localidadId: 'f1', dias: 731 }] },
-  ...{ servicios: [], diagnosticos: [], partos: [], lactancias: [] },
+  ...{ localidadAlCierre: 'f1', servicios: [], diagnosticos: [], partos: [], lactancias: [] },
   ...cambios,
 });
 
@@ -18,6 +20,7 @@ const entrada = (
 ): EntradaDeIndicadores => ({
   ...{ desde: '2024-01-01', hasta: '2025-12-31', hembras, filtraPorFinca: false },
   ...{ mesesParaVientre: new Map([['bovino', 21]]), incluirEnSociedad: true, fincas: new Set(['f1']) },
+  ...{ topes: TOPES, gestacionPorEspecie: new Map([['bovino', 283]]) },
   ...cambios,
 });
 

@@ -30,6 +30,8 @@ export interface GuiasDeMovilizacionDto {
   hasta: string;
   filas: FilaDeGuiaDto[];
   sinGuia: number;
+  /** El operador no ve todas las fincas: el encabezado dice «Solo las fincas asignadas» (§13). */
+  soloFincasAsignadas: boolean;
 }
 
 const MAXIMO_POR_CLASE = 2000;
@@ -52,7 +54,10 @@ export class GuiasDeMovilizacionReporte implements ReporteDeGanaderia<FiltroDeGu
       const filas = todas
         .filter((fila) => !filtro.sinGuia || !fila.tieneGuia)
         .sort((a, b) => b.fecha.localeCompare(a.fecha) || a.origen.localeCompare(b.origen));
-      return { desde: filtro.desde, hasta: filtro.hasta, filas, sinGuia: filas.filter((f) => !f.tieneGuia).length };
+      return {
+        ...{ desde: filtro.desde, hasta: filtro.hasta, filas, sinGuia: filas.filter((f) => !f.tieneGuia).length },
+        soloFincasAsignadas: await this.dependencias.consultas.alcanceLimitado(),
+      };
     });
   }
 
@@ -77,8 +82,9 @@ export class GuiasDeMovilizacionReporte implements ReporteDeGanaderia<FiltroDeGu
   }
 
   private async traslados({ sinGuia, ...filtro }: FiltroDeGuias): Promise<FilaDeGuiaDto[]> {
-    const traslados = await this.dependencias.traslados.listar({ ...filtro, estado: 'vigente' });
-    return traslados
+    const pedido = { ...filtro, estado: 'vigente' as const, limite: MAXIMO_POR_CLASE + 1 };
+    const leidos = await this.dependencias.traslados.listar(pedido);
+    return exigirListaCompleta(leidos, MAXIMO_POR_CLASE, 'traslados')
       .filter((t) => t.clase === 'entre_fincas')
       .map((t) => ({
         ...{

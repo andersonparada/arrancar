@@ -110,7 +110,7 @@ function casosDeUso(d: DependenciasDeReportes) {
     movimientoDelHato: new MovimientoDelHatoReporte(d),
     existencias: new ExistenciasDelHatoReporte(d),
     kardex: new KardexDelAnimalReporte(d),
-    conteo: new ConteoContraElSistemaReporte(lecturasDeConteos()),
+    conteo: new ConteoContraElSistemaReporte(lecturasDeConteos(), d.permisos),
     mortalidad: new MortalidadReporte(d),
     cargaAnimal: new CargaAnimalReporte(d),
     ganadoAjeno: new GanadoAjenoReporte(d),

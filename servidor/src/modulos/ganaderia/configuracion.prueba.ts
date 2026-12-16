@@ -19,6 +19,9 @@ describe('la configuración de Ganadería', () => {
     const claves = [
       'ganaderia.indicadores.meses_extra_para_vientre',
       'ganaderia.indicadores.incluir_en_sociedad',
+      'ganaderia.indicadores.dias_maximos_de_intervalo',
+      'ganaderia.indicadores.dias_maximos_abiertos',
+      'ganaderia.indicadores.dias_abiertos_alerta',
       'ganaderia.cierre.tolerancia_de_edad_meses',
     ];
 

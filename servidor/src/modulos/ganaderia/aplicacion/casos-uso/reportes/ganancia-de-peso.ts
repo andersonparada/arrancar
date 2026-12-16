@@ -19,6 +19,8 @@ export interface GananciaDePesoDto {
   animales: GananciaDelAnimal[];
   /** Los lotes abiertos con su avance contra el plan de levante (el último peso y su meta, a hoy). */
   lotes: LoteEnListaDto[];
+  /** El operador no ve todas las fincas: el encabezado dice «Solo las fincas asignadas» (§13). */
+  soloFincasAsignadas: boolean;
 }
 
 /** Con más pesajes que esto el reporte se rechaza (pida un lote, una categoría o un período más corto). */
@@ -39,6 +41,7 @@ export class GananciaDePesoReporte implements ReporteDeGanaderia<FiltroDeGananci
         hasta: filtro.hasta,
         animales: gananciaPorAnimal(pesajes),
         lotes: await this.lotes(filtro),
+        soloFincasAsignadas: await consultas.alcanceLimitado(),
       };
     });
   }

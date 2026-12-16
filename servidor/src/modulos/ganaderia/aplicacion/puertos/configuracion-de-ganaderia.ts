@@ -1,4 +1,5 @@
 import type { Operador } from '../../../core/compartido/aplicacion/operador.js';
+import type { TopesDeIndicadores } from '../../dominio/indicadores-por-finca.js';
 import type { Especie, ParametrosDeEspecie } from '../../dominio/especies.js';
 import type { ValoresPorEspecie } from '../../dominio/parametros-de-especie.js';
 
@@ -14,6 +15,8 @@ export interface ConfiguracionDeGanaderia {
   mesesExtraParaVientre(operador: Operador): Promise<number>;
   /** Si el ganado en sociedad entra en los indicadores reproductivos. */
   incluirEnSociedadEnIndicadores(operador: Operador): Promise<boolean>;
+  /** Los topes de intervalo y de días abiertos (lo que pasa es atípico) y los días de la alerta de vacías. */
+  topesDeIndicadores(operador: Operador): Promise<TopesDeIndicadores>;
   /** Meses de tolerancia de la edad en la revisión del cierre (el doble si el nacimiento es estimado). */
   toleranciaDeEdadEnMeses(operador: Operador): Promise<number>;
 }

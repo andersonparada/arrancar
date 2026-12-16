@@ -7,6 +7,7 @@ import type {
 } from '../../../../core/contratos/empresas.contratos.js';
 import { sumarDias } from '../../../../core/calendario/dominio/fecha-iso.js';
 import { umbralesDeLaEspecie } from '../animales/referencias-del-animal.js';
+import type { CorteDeCabezas } from '../../../dominio/cabezas-del-hato.js';
 import type { CabezasDelHato } from '../../puertos/cabezas-del-hato.js';
 import {
   revisarCategoriaContraLaEdad,
@@ -47,13 +48,35 @@ function hallazgoSinPeso(cuantas: number): HallazgoDeCierre[] {
   ];
 }
 
-const cifraDeCabezas = (cabezas: number): CifraDelCuadre => ({
-  clave: 'cabezas_en_el_hato',
-  etiqueta: 'Cabezas en el hato al corte',
-  tipo: 'cantidad',
-  valor: String(cabezas),
-  registro: null,
+const cifraDeCantidad = (clave: string, etiqueta: string, cabezas: number): CifraDelCuadre => ({
+  ...{ clave, etiqueta, tipo: 'cantidad', valor: String(cabezas), registro: null },
 });
+
+/** Lo propio, lo propio en sociedad y el pastaje de terceros: el pastaje no es de la empresa (§3.10, NIIF pymes 34.3). */
+interface CabezasAlCorte {
+  propias: number;
+  enSociedad: number;
+  deTerceros: number;
+}
+
+function cabezasAlCorte(cortes: readonly CorteDeCabezas[]): CabezasAlCorte {
+  const de = (propiedades: readonly string[]) =>
+    cortes.filter((c) => propiedades.includes(c.propiedad)).reduce((suma, c) => suma + c.cabezas, 0);
+  return { propias: de(['propio', 'en_sociedad']), enSociedad: de(['en_sociedad']), deTerceros: de(['de_tercero']) };
+}
+
+const textoDeCabezas = ({ propias, enSociedad, deTerceros }: CabezasAlCorte): string =>
+  `Propias: ${propias} (de ellas en sociedad: ${enSociedad}) · De terceros en la finca: ${deTerceros}`;
+
+const cifrasDeCabezas = ({ propias, enSociedad, deTerceros }: CabezasAlCorte): CifraDelCuadre[] => [
+  cifraDeCantidad('cabezas_en_el_hato', 'Cabezas propias en el hato al corte', propias),
+  cifraDeCantidad('cabezas_en_sociedad', 'De ellas, en sociedad', enSociedad),
+  cifraDeCantidad(
+    'cabezas_de_terceros',
+    'Cabezas de terceros en la finca al corte (pastaje, no son de la empresa)',
+    deTerceros,
+  ),
+];
 
 const TEXTO_DE_HALLAZGO: Readonly<Record<HallazgoDeCategoria, string>> = {
   cria_registrada_como_adulta: 'cría registrada como adulta (por su edad es más joven que su categoría)',
@@ -85,7 +108,7 @@ function hallazgosDeCategoria(encontrados: Map<HallazgoDeCategoria, AnimalConFin
 
 /**
  * La revisión de Ganadería al cerrar la carga inicial (EM-2, `diseno-ganaderia.md` §8): Ganadería no lleva saldos, así que
- * nada pide motivo. Dice cuántas cabezas había en el hato al corte (de todas las fincas) y avisa de los animales sin peso al
+ * nada pide motivo. Dice cuántas cabezas propias había en el hato al corte (de todas las fincas), cuántas de ellas en sociedad y cuántas de terceros en la finca (pastaje) y avisa de los animales sin peso al
  * alta y de los que tienen una categoría que no corresponde a su edad. Sin animales no tiene nada que decir.
  */
 export class RevisarCierreDeCargaEnGanaderia {
@@ -95,17 +118,17 @@ export class RevisarCierreDeCargaEnGanaderia {
     const { unidadDeTrabajo, hato, lecturas } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
       const corte = sumarDias(fechaDeInicio, -1);
-      const cabezas = (await hato.cortesEn(corte)).reduce((suma, corte) => suma + corte.cabezas, 0);
-      if (cabezas === 0) return null;
+      const cabezas = cabezasAlCorte(await hato.cortesEn(corte));
+      if (cabezas.propias + cabezas.deTerceros === 0) return null;
       return {
         nombreDelModulo: 'Ganadería',
-        resumen: `${cabezas} cabezas en el hato al ${fechaLegible(corte)}`,
+        resumen: `${textoDeCabezas(cabezas)} al ${fechaLegible(corte)}`,
         ruta: '/ganaderia/animales',
         hallazgos: [
           ...hallazgoSinPeso(await lecturas.sinPesoAlAlta(corte)),
           ...hallazgosDeCategoria(await this.conCategoriaDudosa(operador, corte)),
         ],
-        cifras: [cifraDeCabezas(cabezas)],
+        cifras: cifrasDeCabezas(cabezas),
       };
     });
   }

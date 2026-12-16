@@ -18,6 +18,7 @@ const reporteCon = (bajas: BajaLeida[], regimenGeneral: boolean) =>
   new BajasConSoporteReporte({
     unidadDeTrabajo: new UnidadDeTrabajoEnMemoria(),
     bajas: { listar: async () => bajas },
+    consultas: { alcanceLimitado: async () => false },
     regimen: new RegimenFijo(regimenGeneral),
   } as unknown as DependenciasDeReportes);
 

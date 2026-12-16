@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { definirConfiguracion, type DefinicionConfiguracion } from '../core/modulos-sistema/definicion-modulo.js';
+import { indicadores } from './configuracion-de-indicadores.js';
 import { CATALOGO_DE_ESPECIES, ESPECIES, ESPECIES_DE_LA_FASE_1, type ParametrosDeEspecie } from './dominio/especies.js';
 
 /** Un valor por especie; lo que la empresa no da, lo pone el catálogo (`parametroDeEspecie`). */
@@ -119,26 +120,6 @@ const categorias: DefinicionConfiguracion[] = [
     esquema: porEspecie,
     predeterminado: delCatalogo('mesesMachoReproductor'),
     niveles: ['empresa', 'instalacion'],
-    publica: false,
-  }),
-];
-
-const indicadores: DefinicionConfiguracion[] = [
-  definirConfiguracion({
-    clave: 'ganaderia.indicadores.meses_extra_para_vientre',
-    descripcion:
-      'Meses que se suman a los de reemplazo para que una novilla sin servicio, diagnóstico ni parto cuente como vientre en los indicadores reproductivos.',
-    esquema: z.number().int().min(0).max(36),
-    predeterminado: 6,
-    niveles: ['empresa', 'cuenta', 'instalacion'],
-    publica: false,
-  }),
-  definirConfiguracion({
-    clave: 'ganaderia.indicadores.incluir_en_sociedad',
-    descripcion: 'Si el ganado en sociedad entra en los indicadores reproductivos (la finca lo maneja).',
-    esquema: z.boolean(),
-    predeterminado: true,
-    niveles: ['empresa', 'cuenta', 'instalacion'],
     publica: false,
   }),
 ];

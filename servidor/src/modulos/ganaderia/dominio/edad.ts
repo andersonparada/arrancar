@@ -24,3 +24,7 @@ export function sumarMeses(fecha: string, meses: number): string {
   destino.setUTCDate(Math.min(dia, ultimoDia));
   return destino.toISOString().slice(0, 10);
 }
+
+/** La fecha `dias` días después (o antes, si es negativo). */
+export const sumarDias = (fecha: string, dias: number): string =>
+  new Date(aMilisegundos(fecha) + dias * MILISEGUNDOS_POR_DIA).toISOString().slice(0, 10);

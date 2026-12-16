@@ -14,7 +14,13 @@ let comprado: string;
 
 const periodo = 'desde=2026-01-01&hasta=2026-12-31';
 const PERMISOS = [
-  ...['ganaderia.reportes.ver', 'ganaderia.reportes.exportar', 'ganaderia.animales.ver', 'ganaderia.bajas.ver'],
+  ...[
+    'ganaderia.reportes.ver',
+    'ganaderia.reportes.exportar',
+    'ganaderia.animales.ver',
+    'ganaderia.bajas.ver',
+    'ganaderia.conteos.ver',
+  ],
   ...['empresas.localidades.ver', 'empresas.localidades.crear', 'empresas.tipos-de-localidad.ver'],
 ];
 

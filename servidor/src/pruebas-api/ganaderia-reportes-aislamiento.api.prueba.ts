@@ -139,7 +139,7 @@ describe('la empresa hermana tiene su propia revisión', () => {
   it('cuenta sus cabezas y avisa de su novillo sin marcar, sin mezclar las de la primera', async () => {
     const revision = await revisionDe(hermana);
 
-    expect(revision.cifras[0]?.valor).toBe('6');
+    expect(revision.cifras.map((c) => c.valor)).toEqual(['5', '1', '1']);
     expect(revision.hallazgos.map((h) => h.codigo)).toContain('novillo_sin_marcar_castrado');
   });
 });

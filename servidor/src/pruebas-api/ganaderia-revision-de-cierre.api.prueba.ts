@@ -41,7 +41,7 @@ describe('Ganadería en la revisión del cierre de la carga inicial', () => {
 
     const revision = await revisionDeGanaderia();
 
-    expect(revision).toMatchObject({ resumen: expect.stringContaining('2 cabezas') });
+    expect(revision).toMatchObject({ resumen: expect.stringContaining('Propias: 2') });
     expect(revision?.cifras[0]).toMatchObject({ clave: 'cabezas_en_el_hato', tipo: 'cantidad', valor: '2' });
     expect(revision?.hallazgos).toEqual([
       expect.objectContaining({ codigo: 'animales_sin_peso_al_alta', nivel: 'aviso' }),

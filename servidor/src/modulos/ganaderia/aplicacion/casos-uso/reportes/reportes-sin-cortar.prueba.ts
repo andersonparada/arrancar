@@ -5,6 +5,7 @@ import { BajasConSoporteReporte } from './bajas-con-soporte.js';
 import { ComprasYVentasReporte } from './compras-y-ventas.js';
 import type { DependenciasDeReportes } from './dependencias-de-reportes.js';
 import { GananciaDePesoReporte } from './ganancia-de-peso.js';
+import { GuiasDeMovilizacionReporte } from './guias-de-movilizacion.js';
 
 /** Una consulta que devuelve tantas filas como se le pidan (hasta `existentes`) y recuerda con qué filtro la llamaron. */
 class ListaLarga {
@@ -21,6 +22,10 @@ class ListaLarga {
     }));
   }
 
+  async alcanceLimitado() {
+    return false;
+  }
+
   async pesajesDelPeriodo(filtro: { limite: number }) {
     return Array.from({ length: Math.min(this.existentes, filtro.limite) }, () => ({}));
   }
@@ -30,6 +35,7 @@ const dependencias = (parcial: Record<string, unknown>) =>
   ({
     unidadDeTrabajo: new UnidadDeTrabajoEnMemoria(),
     permisos: { tiene: async () => true },
+    consultas: new ListaLarga(0),
     ...parcial,
   }) as unknown as DependenciasDeReportes;
 
@@ -65,5 +71,15 @@ describe('los reportes no entregan listas cortadas', () => {
     const reporte = new GananciaDePesoReporte(dependencias({ consultas: new ListaLarga(20001) }));
 
     await expect(reporte.ejecutar(operadorDePrueba(), periodo)).rejects.toThrow(/más de 20000 pesajes/);
+  });
+
+  it('las guías de movilización rechazan el período que pasa de 2,000 traslados y los piden con una fila de más', async () => {
+    const traslados = new ListaLarga(2001);
+    const reporte = new GuiasDeMovilizacionReporte(
+      dependencias({ compras: new ListaLarga(0), ventas: new ListaLarga(0), traslados }),
+    );
+
+    await expect(reporte.ejecutar(operadorDePrueba(), periodo)).rejects.toThrow(/más de 2000 traslados/);
+    expect(traslados.filtros[0]).toMatchObject({ limite: 2001, estado: 'vigente' });
   });
 });

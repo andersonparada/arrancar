@@ -1280,9 +1280,9 @@ Pesajes históricos y archivos de básculas: **no** en GA-1 (operación no impor
 | **GAN-12c** (HECHO 2026-12-14) | Pantalla Conteo y Manga de conteo (por arete). Ver «GAN-12c hecho» | frontend | GAN-12, GAN-9c | — |
 | **GAN-12d** (pendiente) | Alcance del conteo (`finca` o `potrero`) y corte «Sin potrero» en el servidor: `exigirLineasValidas`, la foto, `faltantesDelConteo`, el corte en 0 del cierre y el reporte de GAN-11; configuración `ganaderia.conteos.alcance_predeterminado`. El arquitecto-de-datos revisa la migración. Debe estar hecho antes de dar por terminado el conteo por potrero | backend | GAN-12c | — |
 | **GAN-12e** (pendiente) | `ganaderia.ubicacion.potrero_obligatorio` (sí/no, por empresa, `no` por omisión) en el alta y en los traslados; con GAN-E1 dice «potrero o instalación obligatorio». Los corrales y galpones no son parcelas de uso «corral» (GP-19 = a) | backend + frontend | GAN-12c | — |
-| **GAN-11** (HECHO 2026-12-14) | Reportes de §13 (consultas y exportar; precios quitados por el servidor; límite de solicitudes); respuesta a `empresas.revisar_cierre_de_carga` **+ §22.4**. Migraciones `ganaderia/0021_gan11_reportes`, `0022_gan11_revision_de_cierre` y `0023_gan11_correcciones_de_reportes`; decisiones y pendientes al final («GAN-11 hecho») | backend | GAN-9, GAN-8, GAN-6, GAN-12 | — |
+| **GAN-11** (HECHO 2026-12-14) | Reportes de §13 (consultas y exportar; precios quitados por el servidor; límite de solicitudes); respuesta a `empresas.revisar_cierre_de_carga` **+ §22.4**. Migraciones `ganaderia/0021_gan11_reportes`, `0022_gan11_revision_de_cierre`, `0023_gan11_correcciones_de_reportes` y `0024_gan11_indicadores_del_periodo`; decisiones y pendientes al final («GAN-11 hecho») | backend | GAN-9, GAN-8, GAN-6, GAN-12 | — |
 | **GAN-11v** (HECHO 2026-12-15) | Validación con `experto-ganadero` y `representante-del-usuario` de los indicadores, la categoría contra la edad, las existencias y las cabezas-día; ajustes en `existencias-del-hato.ts`, `indicadores-del-hato.ts`, `categoria-contra-la-edad.ts`, `ganado-ajeno.ts` y la migración `0023` (aún sin unir); tres claves de configuración nuevas; pruebas de aislamiento y de contenido; ver «GAN-11v hecho» | backend | GAN-11 | — |
-| GAN-11c | Pantallas de reportes. Pendiente de la revisión de GAN-11v: con traslados, la nota «hubo N hembras trasladadas entre fincas en el período; lea la natalidad por finca junto con la de la empresa» en el reporte por finca (el servidor da N en `hembrasTrasladadas` del DTO de indicadores; mostrar la nota solo si N > 0) y, en el selector del tipo de parto, el aviso «Aborto: la cría muere antes de ~260 días de preñez (unos 8.5 meses en bovinos). Si la preñez llegó a término, anote nacido muerto» (no bloquea nada). Pendiente de GAN-11v: mostrar el subtotal «de ellas, en finca ajena», el rótulo de la natalidad y la nota de 12 meses, las hembras al lado de cada promedio, las cabezas-mes, las crías al pie y el detalle por animal del ganado ajeno, y los cuatro avisos nuevos del cierre | frontend | GAN-11 | — |
+| GAN-11c | Pantallas de reportes. Pendiente de la revisión de GAN-11v: con traslados, la nota «hubo N hembras trasladadas entre fincas en el período; lea la natalidad por finca junto con la de la empresa» en el reporte por finca (el servidor da N en `hembrasTrasladadas` del DTO de indicadores; mostrar la nota solo si N > 0) y, en el selector del tipo de parto, el aviso «Aborto: la cría muere antes de ~260 días de preñez (unos 8.5 meses en bovinos). Si la preñez llegó a término, anote nacido muerto» (no bloquea nada). Pendiente de GAN-11v: mostrar el subtotal «de ellas, en finca ajena», el rótulo de la natalidad y la nota de 12 meses, las hembras al lado de cada promedio, las cabezas-mes, las crías al pie y el detalle por animal del ganado ajeno, y los cuatro avisos nuevos del cierre **Pendiente de la revisión del período (2026-12-15):** mostrar «intervalos atípicos: N» y «días abiertos atípicos: N» junto a sus promedios, la alerta «vacas vacías con más de X días» (`vacasVaciasEnAlerta`, con `topes.diasDeAlerta`) y el rótulo de que los promedios son de los eventos del período; «Solo las fincas asignadas» (`soloFincasAsignadas`) también en compras y ventas, guías, bajas, retiros y ganancia de peso; el filtro de especie en el conteo contra el sistema; «sin lote» cuando el lote de la ganancia de peso viene nulo; y el cierre de la carga con «Propias: N (de ellas en sociedad: M) · De terceros en la finca: P» | frontend | GAN-11 | — |
 | GAN-QA | Punta a punta en el celular: inventario inicial por Excel → lote de levante → Manga de pesaje (50 animales) → palpación → parto con cría → aretear → vacunación con retiro → venta bloqueada por retiro y forzada → ordeño con descarte → muerte sin soporte → conteo con faltante → cierre al 30-06 y anulación rechazada → reportes; usuario con una sola finca | pruebas-qa | todo lo anterior | — |
 | **GAV-0d** | Diseño de GA-2 (valoración y contabilidad) con el contador | arquitecto | GAN-9 | G-2 a G-10, dictamen §8, GP-10, GP-11 |
 | GAV-1… | Valoración, prorrateo, eventos contables, valor razonable (§10) | backend y frontend | GAV-0d | — |
@@ -2376,7 +2376,7 @@ Reportes de §13, límites de §6.3, revisión del cierre de la carga (§8) y pr
   contra la edad.)
 - **Pendiente.** (1) GAN-11c: pantallas de reportes. (2) (Hecho: el kárdex trae la compra del alta.) (3) «Reproductores ligados a Activos fijos» en las existencias: no hay vínculo en
   `animales`. (4) (Corregido: los reportes rechazan con `reporte_invalido` lo que pasa de sus topes; ver abajo.)
-  (5) (Hecho.) (6) Revisión de `seguridad` del paso.
+  (5) (Hecho.) (6) (Hecho: la revisión de `seguridad` se hizo y se corrigió; ver «Correcciones de la revisión de GAN-11».)
 
 ### Correcciones de la revisión de GAN-11 (2026-12-15, migración `ganaderia/0023_gan11_correcciones_de_reportes`)
 
@@ -2562,3 +2562,71 @@ Dictamen del experto ganadero (resumen): los dos hallazgos tienen razón. (1) Un
 Por qué: se acepta lo que recomienda el especialista, que viene con argumentos; se cumplen reglas del dominio y decisiones ya tomadas sin cambiar registros, y en la captura se avisa en vez de bloquear. No hay nada que escalar al dueño.
 
 **Lo programado.** `indicadores-por-finca.ts` filtra los abortos con `cuentaComoParto` y exporta `estuvoEnOtraFinca`; `armarIndicadoresDelHato` recibe `filtraPorFinca` (el caso de uso lo fija si hay `localidadId`) y devuelve `hembrasTrasladadas`. Pruebas: `indicadores-del-hato-abortos-y-traslados.prueba.ts` y la de API `ganaderia-reportes-indicadores-por-finca`. **Pendiente (GAN-11c):** la nota con N y el aviso del selector de tipo de parto. **Pendiente (GAN-E):** los días de preñez de cada especie para el aviso, como dato de la especie.
+
+### Correcciones de la revisión de GAN-11 (indicadores del período y bajos, 2026-12-15, migración `ganaderia/0024_gan11_indicadores_del_periodo`)
+
+#### Respuesta del representante del usuario (2026-12-15) — hallazgos de la revisión de GAN-11 (indicadores del período y bajos)
+
+**Dictamen del experto-ganadero (resumen).** Veredicto: correcto con ajustes.
+- **Hallazgo medio:** tiene razón. Si la edad al primer parto, el intervalo entre partos, los días abiertos y los servicios por concepción arrastran toda la vida de la vaca, la cifra casi no cambia de un año a otro y no muestra si el manejo mejoró. Programas como DairyComp y VAMPP los calculan con los eventos del período.
+- **Ganancia de peso:** debe leerse por el lote y la categoría que el animal tenía al pesarse.
+- **Cifra del cierre:** debe separar lo propio de lo de terceros (NIIF pymes 34.3).
+- **Conteo:** se hace por corral y especie, así que conviene el filtro de especie.
+- **Aretes de otras fincas en el cierre:** es aceptable, porque cierra el administrador.
+- **Fuentes:** no hay norma del MAGA ni del VISAR. Es buena práctica de registros de hato (FAO, INTA, CATIE, ICAR); los topes son opinión del experto.
+
+1. **Indicadores reproductivos por eventos del período.** Decidido. La regla es fija; los topes son configurables.
+
+| Indicador | Qué entra en el período | Finca (ya decidido) |
+|---|---|---|
+| Intervalo entre partos | Solo el intervalo que cierra un parto del período (el parto anterior puede ser previo). El aborto no abre ni cierra | La del parto que cierra |
+| Edad al primer parto | Solo las hembras cuyo primer parto ocurrió en el período | La de ese parto |
+| Días abiertos (a) | Las concepciones del período: del parto a la concepción confirmada por diagnóstico positivo, o por el parto siguiente menos la gestación de la especie | La del parto que abre el intervalo |
+| Servicios por concepción | Las concepciones del período: se cuentan los servicios desde el parto o el diagnóstico vacío anterior hasta el que concibió, aunque alguno caiga antes del período | Las de los servicios |
+| Natalidad y abortos | Sin cambio | Sin cambio |
+
+- **Atípicos.** Un intervalo de más de `ganaderia.indicadores.dias_maximos_de_intervalo` (1,095), o días abiertos de más de `ganaderia.indicadores.dias_maximos_abiertos` (730), no entran al promedio. Salen aparte como «intervalos atípicos: N» o «días abiertos atípicos: N». Las dos claves llevan niveles empresa → cuenta → instalación.
+- **Pruebas obligatorias** (informe de 2025):
+  - primer parto en 2018 y otro en 2025: no aporta a la edad al primer parto; su intervalo cae en atípicos;
+  - partos en 2023, 2024 y 2025: solo cuenta el intervalo 2024-2025;
+  - dos servicios en noviembre de 2024 y la concepción en enero de 2025: da 3 servicios por concepción en 2025.
+- **Por qué:** el informe de 2025 es el de 2025, y §2 dejó fijos los indicadores para poder compararlos. Se sigue al especialista.
+
+2. **Días abiertos en dos cifras.** Decidido. El servidor las da en GAN-11:
+   - (a) el promedio de las concepciones del período;
+   - (b) «vacas vacías con más de X días» al cierre, como conteo de alerta (no se promedia), en la finca donde está la vaca al cierre.
+   X es `ganaderia.indicadores.dias_abiertos_alerta` (150; niveles empresa → cuenta → instalación). GAN-11c solo la muestra.
+
+3. **Ganancia de peso por lote y categoría históricos.** Decidido, fijo.
+   - La categoría sale del historial de categorías a la fecha del pesaje.
+   - El lote sale del historial de lotes que ya existe (`pertenencias-a-lotes`, `animales_en_lotes`, con sus fechas); sin lote ese día sale «sin lote».
+   - No se agrega columna a los pesajes ni se toca ningún pesaje ya hecho: el historial ya da lo que el experto buscaba al proponer guardar el lote.
+
+4. **Cifra del cierre de carga.** Decidido, fijo. Sale «Propias: N (de ellas en sociedad: M) · De terceros en la finca: P». El pastaje no es de la empresa (§3.10). Un cierre que ya haya guardado su cifra no se recalcula.
+
+5. **`hembrasTrasladadas` con alcance limitado.** Decidido, fijo. Si el reporte se recorta a las fincas visibles del operador, eso cuenta como filtro: N se calcula contra esas fincas. «Sin filtro, N = 0» vale solo para quien ve todas las fincas. Prueba: un operador que solo ve la finca A, con una vaca que pasó 1 mes en A y 11 en B, da N = 1.
+
+6. **Conteo contra el sistema.**
+   - Lleva filtro de especie; si no se pide, toma la especie de la ficha del conteo (§22.4).
+   - Exige también `ganaderia.conteos.ver` (CWE-285), igual que el kárdex exige el `.ver` de cada sección, porque entrega la ficha del conteo y los aretes que faltaron. El balance de leche sigue como se anotó.
+
+7. **`soloFincasAsignadas`.** Lo traen también compras y ventas, guías, bajas, retiros y ganancia de peso, para que GAN-11c ponga «Solo las fincas asignadas» (§13).
+
+8. **Guías de movilización.** Los traslados se piden con tope (2,000, como compras y ventas) y una fila de más; si pasa del tope, se rechaza con `reporte_invalido`. Es la regla de «listas sin cortar».
+
+9. **Aretes de otras fincas en los avisos del cierre.** Se acepta como fuga menor: ya estaba decidido avisar con el arete y la finca de todas las fincas, y quien cierra es el administrador.
+
+10. **Documentación.**
+   - En «GAN-11 hecho», el pendiente «(6) Revisión de seguridad» se marca como hecho y remite a «Correcciones de la revisión de GAN-11».
+   - En las snapshots 0018-0020, el cambio de solo formato se deshace si es fácil; si no, se anota que es solo Prettier.
+
+Por qué: se sigue al especialista, que trae argumentos; se cumplen decisiones ya tomadas (§2, «listas sin cortar», §13, §22.4, permisos por acción); no se cambian registros ni cierres ya hechos; lo que es criterio de la finca (topes y días de alerta) queda configurable, con estos valores como predeterminados. No se escala nada al dueño, que puede revisar y cambiar cualquiera de estas respuestas.
+
+**Lo programado.**
+- **Indicadores.** `concepciones.ts` (dominio) recorre la historia de la hembra en orden y saca sus concepciones (diagnóstico positivo menos los días de gestación que traía, o el parto sin diagnóstico menos la gestación de la especie); un parto, un aborto o un diagnóstico vacío cierran el ciclo de servicios. `indicadores-por-finca.ts` deja solo lo del período; `armarIndicadoresDelHato` recibe `topes` y `gestacionPorEspecie` y el DTO trae `intervalosAtipicos`, `diasAbiertosAtipicos`, `vacasVaciasEnAlerta` y `topes`. La migración `0024` agrega `localidad_al_cierre` a `ganaderia.historia_reproductiva` (la finca del último día del período; nula si ya no estaba en el hato).
+- **Configuración.** `dias_maximos_de_intervalo`, `dias_maximos_abiertos` y `dias_abiertos_alerta` en `configuracion-de-indicadores.ts` (empresa, cuenta e instalación).
+- **Ganancia de peso.** `pesajesDelPeriodo` cruza `categorias_de_animales` y `animales_en_lotes` por la fecha del pesaje; el filtro por lote y categoría también es el de ese día.
+- **Cierre de carga.** Tres cifras: `cabezas_en_el_hato` (propias, en sociedad incluidas), `cabezas_en_sociedad` y `cabezas_de_terceros`; el resumen dice «Propias: N (de ellas en sociedad: M) · De terceros en la finca: P al DD/MM/AAAA».
+- **Reportes.** `conteo-contra-el-sistema` pide `ganaderia.conteos.ver` y filtra por especie (la ruta acepta `especie`; sin ella salen todas las especies del conteo y de sus faltantes, ya que la ficha reúne las líneas de cada especie contada); `soloFincasAsignadas` en cinco reportes más; guías de movilización con tope en traslados (`FiltroDeTraslados.limite`).
+- **Decisiones técnicas sin consultar.** (1) Para los servicios por concepción, un aborto también cierra el ciclo (como el parto y el diagnóstico vacío), para no contar dos veces los servicios de una preñez que terminó en aborto. (2) Los servicios de una concepción son los posteriores a ese cierre y hasta el día en que se confirmó (el diagnóstico positivo, o el parto). (3) Sin días de gestación de la especie no se infiere la concepción de un parto sin diagnóstico. (4) «Vacía al cierre» es la hembra con algún parto, en el hato el último día del período, sin preñez confirmada abierta (un aborto o un diagnóstico vacío la dejan vacía de nuevo). (5) Los snapshots 0018 a 0020 se devolvieron a como estaban en la base (el cambio era solo de Prettier).
+- **Pendiente (GAN-11c).** Mostrar lo nuevo del DTO (ver la fila de GAN-11c en la tabla de pasos).

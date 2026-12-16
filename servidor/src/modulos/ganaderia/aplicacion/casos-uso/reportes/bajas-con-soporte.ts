@@ -24,6 +24,8 @@ export interface BajasConSoporteDto {
   bajas: BajaDelReporteDto[];
   /** Cuántas no tienen el soporte que pide la ley (débil o sin soporte). */
   sinSoporteSuficiente: number;
+  /** El operador no ve todas las fincas: el encabezado dice «Solo las fincas asignadas» (§13). */
+  soloFincasAsignadas: boolean;
 }
 
 const CODIGOS_DE_IVA = new Set(['iva_por_faltante', 'extravio_gravado']);
@@ -36,7 +38,7 @@ export class BajasConSoporteReporte implements ReporteDeGanaderia<FiltroDeBajasC
   constructor(private readonly dependencias: DependenciasDeReportes) {}
 
   ejecutar(operador: Operador, filtro: FiltroDeBajasConSoporte): Promise<BajasConSoporteDto> {
-    const { unidadDeTrabajo, bajas } = this.dependencias;
+    const { unidadDeTrabajo, bajas, consultas } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
       exigirPeriodo(filtro.desde, filtro.hasta);
       if (filtro.localidadId) await fincasDelReporte(this.dependencias, filtro.localidadId);
@@ -48,6 +50,7 @@ export class BajasConSoporteReporte implements ReporteDeGanaderia<FiltroDeBajasC
         hasta: filtro.hasta,
         bajas: filas,
         sinSoporteSuficiente: filas.filter((b) => b.soporte === 'debil' || b.soporte === 'sin_soporte').length,
+        soloFincasAsignadas: await consultas.alcanceLimitado(),
       };
     });
   }

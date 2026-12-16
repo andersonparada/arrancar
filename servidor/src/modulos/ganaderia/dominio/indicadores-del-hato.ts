@@ -10,8 +10,10 @@ import {
   type Fincas,
   type IndicadoresPorFinca,
   type PartoDeFinca,
+  type PeriodoDeIndicadores,
   type ServicioDeFinca,
   type TramoDeFinca,
+  type TopesDeIndicadores,
 } from './indicadores-por-finca.js';
 import { natalidad } from './indicadores-reproductivos.js';
 
@@ -26,6 +28,8 @@ export interface HembraParaIndicadores {
   fechaDeNacimiento: string | null;
   /** Los días del período que estuvo en cada finca (cuenta el día de entrada y no el de la baja). */
   tramos: TramoDeFinca[];
+  /** La finca donde está al fin del período; nula si ya no estaba en el hato ese día. */
+  localidadAlCierre: string | null;
   /** Cada servicio, diagnóstico y parto trae la finca donde estaba ese día. */
   servicios: ServicioDeFinca[];
   diagnosticos: DiagnosticoDeFinca[];
@@ -46,11 +50,19 @@ export interface IndicadoresDeUnaEspecie {
   rotuloDeNatalidad: string;
   /** Partos con cría viva por cada cien vientres promedio. */
   natalidadPorcentaje: number | null;
-  /** Promedios entre los vientres que tienen el dato, con un decimal; al lado, cuántas hembras lo dieron. */
+  /**
+   * Promedios con un decimal de los eventos del período (no de toda la vida de la vaca); al lado, cuántas hembras lo
+   * dieron. Los intervalos y días abiertos que pasan de los topes de la configuración salen aparte, como atípicos.
+   */
   intervaloEntrePartosDias: number | null;
   hembrasConIntervalo: number;
+  intervalosAtipicos: number;
+  /** Promedio de las concepciones del período: del parto a la concepción. */
   diasAbiertos: number | null;
   hembrasConDiasAbiertos: number;
+  diasAbiertosAtipicos: number;
+  /** Alerta al cierre, no se promedia: vacías con más de `topes.diasDeAlerta` días desde el parto, en la finca donde están. */
+  vacasVaciasEnAlerta: number;
   serviciosPorConcepcion: number | null;
   hembrasConServiciosPorConcepcion: number;
   edadAlPrimerPartoMeses: number | null;
@@ -64,6 +76,8 @@ export interface IndicadoresDelHato {
   notaDeNatalidad: string | null;
   /** Con filtro de finca: los vientres que estuvieron en las fincas elegidas y también en otra dentro del período; sin filtro, 0. */
   hembrasTrasladadas: number;
+  /** Los topes con que se calcularon los atípicos y la alerta de vacías. */
+  topes: TopesDeIndicadores;
   porEspecie: IndicadoresDeUnaEspecie[];
 }
 
@@ -77,8 +91,11 @@ export interface EntradaDeIndicadores {
   incluirEnSociedad: boolean;
   /** Las fincas que el reporte recorre (las que el operador ve o la que pidió): a ellas se atribuye cada dato. */
   fincas: Fincas;
-  /** El reporte se pidió para una finca: solo entonces se cuentan las hembras trasladadas. */
+  /** El reporte se recortó a unas fincas (la pedida o las que el operador ve): solo entonces se cuentan las hembras trasladadas. */
   filtraPorFinca: boolean;
+  topes: TopesDeIndicadores;
+  /** Los días de gestación de cada especie; con ellos se saca la concepción de un parto sin diagnóstico. */
+  gestacionPorEspecie: ReadonlyMap<Especie, number | null>;
 }
 
 const CATEGORIA_DE_VACA = 'vaca';
@@ -87,11 +104,7 @@ const NOTA_DE_NATALIDAD = 'La natalidad se interpreta sobre 12 meses: la cifra d
 const ROTULO_BOVINO = 'Parición con cría viva';
 const ROTULOS: Readonly<Partial<Record<Especie, string>>> = { bovino: ROTULO_BOVINO, bubalino: ROTULO_BOVINO };
 
-interface Periodo {
-  desde: string;
-  hasta: string;
-  fincas: Fincas;
-}
+type Periodo = Pick<PeriodoDeIndicadores, 'desde' | 'hasta' | 'fincas'>;
 
 const promedio = (valores: readonly number[]): number | null =>
   valores.length === 0
@@ -116,18 +129,31 @@ function esVientre(hembra: HembraParaIndicadores, entrada: EntradaDeIndicadores)
 }
 
 function promediosDe(calculados: readonly IndicadoresPorFinca[]) {
-  const de = (dato: (c: IndicadoresPorFinca) => number | null) => presentes(calculados.map(dato));
-  const [intervalo, abiertos] = [de((c) => c.intervaloEntrePartosDias), de((c) => c.diasAbiertos)];
-  const [servicios, edad] = [de((c) => c.serviciosPorConcepcion), de((c) => c.edadAlPrimerPartoMeses)];
+  const de = (dato: (c: IndicadoresPorFinca) => number[]) => calculados.map(dato);
+  const [intervalo, abiertos] = [de((c) => c.intervalosEntrePartos), de((c) => c.diasAbiertos)];
+  const [servicios, edad] = [de((c) => c.serviciosPorConcepcion), calculados.map((c) => c.edadAlPrimerPartoMeses)];
+  const conDato = (listas: readonly number[][]) => listas.filter((lista) => lista.length > 0).length;
+  const suma = (dato: (c: IndicadoresPorFinca) => number) => calculados.reduce((total, c) => total + dato(c), 0);
   return {
-    ...{ intervaloEntrePartosDias: promedio(intervalo), hembrasConIntervalo: intervalo.length },
-    ...{ diasAbiertos: promedio(abiertos), hembrasConDiasAbiertos: abiertos.length },
-    ...{ serviciosPorConcepcion: promedio(servicios), hembrasConServiciosPorConcepcion: servicios.length },
-    ...{ edadAlPrimerPartoMeses: promedio(edad), hembrasConEdadAlPrimerParto: edad.length },
+    ...{ intervaloEntrePartosDias: promedio(intervalo.flat()), hembrasConIntervalo: conDato(intervalo) },
+    ...{ diasAbiertos: promedio(abiertos.flat()), hembrasConDiasAbiertos: conDato(abiertos) },
+    ...{
+      intervalosAtipicos: suma((c) => c.intervalosAtipicos),
+      diasAbiertosAtipicos: suma((c) => c.diasAbiertosAtipicos),
+    },
+    ...{ serviciosPorConcepcion: promedio(servicios.flat()), hembrasConServiciosPorConcepcion: conDato(servicios) },
+    ...{ edadAlPrimerPartoMeses: promedio(presentes(edad)), hembrasConEdadAlPrimerParto: presentes(edad).length },
+    vacasVaciasEnAlerta: calculados.filter((c) => c.vaciaEnAlerta).length,
   };
 }
 
-function deUnaEspecie(especie: Especie, vientres: readonly HembraParaIndicadores[], periodo: Periodo) {
+const periodoDe = (entrada: EntradaDeIndicadores, especie: Especie): PeriodoDeIndicadores => ({
+  ...{ desde: entrada.desde, hasta: entrada.hasta, fincas: entrada.fincas, topes: entrada.topes },
+  diasDeGestacion: entrada.gestacionPorEspecie.get(especie) ?? null,
+});
+
+function deUnaEspecie(especie: Especie, vientres: readonly HembraParaIndicadores[], entrada: EntradaDeIndicadores) {
+  const periodo: Periodo = entrada;
   const { fincas } = periodo;
   const partos = enLasFincas(
     vientres.flatMap((h) => h.partos),
@@ -144,7 +170,7 @@ function deUnaEspecie(especie: Especie, vientres: readonly HembraParaIndicadores
     abortos: partos.filter((p) => p.tipo === 'aborto').length,
     rotuloDeNatalidad: ROTULOS[especie] ?? 'Crías vivas por vientre',
     natalidadPorcentaje: natalidad(conCriaViva, hembraDias / diasDelPeriodo),
-    ...promediosDe(vientres.map((hembra) => indicadoresEnLasFincas(hembra, periodo.hasta, fincas))),
+    ...promediosDe(vientres.map((hembra) => indicadoresEnLasFincas(hembra, periodoDe(entrada, especie)))),
   };
 }
 
@@ -168,6 +194,7 @@ export function armarIndicadoresDelHato(entrada: EntradaDeIndicadores): Indicado
     hembrasTrasladadas: entrada.filtraPorFinca
       ? [...porEspecie.values()].flat().filter((h) => estuvoEnOtraFinca(h.tramos, entrada.fincas)).length
       : 0,
+    topes: entrada.topes,
     porEspecie: [...porEspecie.entries()]
       .sort(([a], [b]) => a.localeCompare(b))
       .map(([especie, hembras]) => deUnaEspecie(especie, hembras, entrada)),

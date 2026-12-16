@@ -50,11 +50,34 @@ describe('RevisarCierreDeCargaEnGanaderia', () => {
     const revision = await resultado;
 
     expect(hato.fechasPedidas).toEqual(['2026-06-30']);
-    expect(revision?.resumen).toBe('5 cabezas en el hato al 30/06/2026');
+    expect(revision?.resumen).toBe('Propias: 5 (de ellas en sociedad: 0) · De terceros en la finca: 0 al 30/06/2026');
     expect(revision?.cifras[0]).toMatchObject({ clave: 'cabezas_en_el_hato', valor: '5' });
     expect(revision?.hallazgos).toEqual([
       expect.objectContaining({ codigo: 'animales_sin_peso_al_alta', nivel: 'aviso' }),
     ]);
+  });
+
+  it('separa lo propio, lo propio en sociedad y el ganado de terceros en la finca', async () => {
+    const cortes = [
+      corte(3),
+      { ...corte(2), propiedad: 'en_sociedad' as const },
+      { ...corte(4), propiedad: 'de_tercero' as const },
+    ];
+
+    const revision = await revisar(cortes, 0).resultado;
+
+    expect(revision?.resumen).toBe('Propias: 5 (de ellas en sociedad: 2) · De terceros en la finca: 4 al 30/06/2026');
+    expect(revision?.cifras.map((c) => [c.clave, c.valor])).toEqual([
+      ['cabezas_en_el_hato', '5'],
+      ['cabezas_en_sociedad', '2'],
+      ['cabezas_de_terceros', '4'],
+    ]);
+  });
+
+  it('solo con ganado de terceros también responde, y sin nada no dice nada', async () => {
+    const soloTerceros = [{ ...corte(4), propiedad: 'de_tercero' as const }];
+
+    expect((await revisar(soloTerceros, 0).resultado)?.cifras[0]?.valor).toBe('0');
   });
 
   it('sin animales sin peso no hay hallazgos', async () => {

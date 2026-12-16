@@ -11,23 +11,28 @@ export interface FiltroDeRetirosVigentes {
 export interface RetirosVigentesDto {
   fecha: string;
   animales: AnimalEnRetiroDto[];
+  /** El operador no ve todas las fincas: el encabezado dice «Solo las fincas asignadas» (§13). */
+  soloFincasAsignadas: boolean;
 }
 
 /** Reporte «Retiros vigentes» (§13): los animales en retiro de leche o de carne y hasta cuándo. */
 export class RetirosVigentesReporte implements ReporteDeGanaderia<FiltroDeRetirosVigentes, RetirosVigentesDto> {
   constructor(
-    private readonly dependencias: Pick<DependenciasDeReportes, 'unidadDeTrabajo' | 'reloj' | 'aplicaciones'>,
+    private readonly dependencias: Pick<
+      DependenciasDeReportes,
+      'unidadDeTrabajo' | 'reloj' | 'aplicaciones' | 'consultas'
+    >,
   ) {}
 
   ejecutar(operador: Operador, filtro: FiltroDeRetirosVigentes): Promise<RetirosVigentesDto> {
-    const { unidadDeTrabajo, reloj, aplicaciones } = this.dependencias;
+    const { unidadDeTrabajo, reloj, aplicaciones, consultas } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
       const fecha = filtro.fecha ?? (await reloj.hoy(operador));
       const animales = await aplicaciones.enRetiro(
         fecha,
         filtro.localidadId ? { localidadId: filtro.localidadId } : {},
       );
-      return { fecha, animales };
+      return { fecha, animales, soloFincasAsignadas: await consultas.alcanceLimitado() };
     });
   }
 }

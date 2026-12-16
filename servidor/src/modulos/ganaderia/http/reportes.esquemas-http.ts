@@ -53,7 +53,7 @@ export const esquemaFiltroDeBajasConSoporte = z.object({
 
 /** El conteo cerrado: por su id, o por la finca y la fecha del más reciente de ese día. */
 export const esquemaFiltroDeConteo = z
-  .object({ conteoId: z.uuid().optional(), localidadId: finca, ...aFecha })
+  .object({ conteoId: z.uuid().optional(), localidadId: finca, ...aFecha, especie })
   .refine(
     (filtro) => filtro.conteoId !== undefined || (filtro.localidadId !== undefined && filtro.fecha !== undefined),
     {
