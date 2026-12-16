@@ -9,6 +9,8 @@ import { MESES_DE_AUDITORIA } from './bitacora/aplicacion/casos-uso/depurar-audi
 import { componerBitacora } from './bitacora/contexto.js';
 import { variablesDeCorreo } from './correo/configuracion.js';
 import { componerCorreo } from './correo/contexto.js';
+import { variablesDeAyuda } from './puesta-en-marcha/configuracion.js';
+import { componerPuestaEnMarcha } from './puesta-en-marcha/contexto.js';
 import { componerMonedas } from './monedas/contexto.js';
 import { componerConfiguracion } from './configuracion/contexto.js';
 import { variablesRegionales } from './configuracion/variables-regionales.js';
@@ -31,6 +33,7 @@ const rutas: FastifyPluginAsync = async (app) => {
   await app.register(componerMonedas(dependenciasCompartidas()));
   await app.register(componerBitacora());
   await app.register(componerCorreo(dependenciasCompartidas()));
+  await app.register(componerPuestaEnMarcha(dependenciasCompartidas()));
 };
 
 export const moduloCore: DefinicionModulo = {
@@ -137,6 +140,7 @@ export const moduloCore: DefinicionModulo = {
     }),
     ...variablesRegionales,
     ...variablesDeCorreo,
+    ...variablesDeAyuda,
   ],
   rutas,
 };

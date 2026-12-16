@@ -29,3 +29,6 @@ export const ESPERA_POR_BLOQUEO_EN_CONSULTA_MS = 1_000;
 export const fijarTiemposDeConsulta = sql`set_config('lock_timeout', ${String(ESPERA_POR_BLOQUEO_EN_CONSULTA_MS)}, true),
                set_config('statement_timeout', ${String(ESPERA_POR_CONSULTA_MS)}, true),
                set_config('idle_in_transaction_session_timeout', ${String(INACTIVIDAD_EN_TRANSACCION_MS)}, true)`;
+
+/** Cuánto puede tardar en total el cálculo del avance de la puesta en marcha; los pasos que no alcanzan a empezar dan `null`. */
+export const PRESUPUESTO_DE_LA_SOLICITUD_MS = 5_000;
