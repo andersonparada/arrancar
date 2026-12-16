@@ -28,7 +28,12 @@ const planillas = computed(() => planillasDelAnticipo(edicion.value.monto, edici
 </script>
 
 <template>
-  <VentanaModal :abierta="edicion.abierta" titulo="Registrar y pagar un anticipo" ancha @cerrar="emit('cerrar')">
+  <VentanaModal
+    :abierta="edicion.abierta"
+    :titulo="edicion.paraQueOtroPague ? 'Registrar un anticipo' : 'Registrar y pagar un anticipo'"
+    ancha
+    @cerrar="emit('cerrar')"
+  >
     <form id="form-anticipo" class="space-y-4" @submit.prevent="emit('guardar')">
       <p v-if="personaFija" class="text-sm font-semibold">{{ nombreDeLaPersona }}</p>
       <CampoSelector
@@ -66,7 +71,13 @@ const planillas = computed(() => planillasDelAnticipo(edicion.value.monto, edici
         etiqueta="La persona pidió por escrito descontarlo en menos de cinco períodos"
         descripcion="Solo si la cuota es mayor que la quinta parte del anticipo; guarde el documento firmado."
       />
+      <CampoInterruptor
+        v-model="edicion.paraQueOtroPague"
+        etiqueta="Registrar para que otra persona lo pague"
+        descripcion="No se pide el medio de pago. Queda por pagar y no se descuenta hasta que alguien con acceso a Bancos o a la caja entregue el dinero."
+      />
       <CamposDelPagoDeAnticipo
+        v-if="!edicion.paraQueOtroPague"
         v-model="edicion"
         :errores="errores"
         :cuentas="cuentas"
@@ -84,7 +95,9 @@ const planillas = computed(() => planillasDelAnticipo(edicion.value.monto, edici
     </form>
     <template #pie>
       <BotonBase variante="secundario" @click="emit('cerrar')">Cancelar</BotonBase>
-      <BotonBase tipo="submit" form="form-anticipo" :cargando="enviando">Revisar y pagar</BotonBase>
+      <BotonBase tipo="submit" form="form-anticipo" :cargando="enviando">
+        {{ edicion.paraQueOtroPague ? 'Revisar y registrar' : 'Revisar y pagar' }}
+      </BotonBase>
     </template>
   </VentanaModal>
 </template>

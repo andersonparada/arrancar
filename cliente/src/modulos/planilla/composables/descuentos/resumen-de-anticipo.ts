@@ -17,6 +17,25 @@ export function textoDelMedio(
   return `en efectivo, sin banco, que entrega ${pago.pagador.trim()}`;
 }
 
+/** Registrar sin medio de pago: no sale dinero ahora; lo entrega quien tenga acceso y recién entonces se descuenta. */
+export function resumenDelRegistroPorPagar(datos: {
+  persona: string;
+  monto: string;
+  cuota?: string;
+  autorizacionEscrita?: boolean;
+}): string {
+  const { persona, monto, cuota, autorizacionEscrita } = datos;
+  const partes = [
+    `Se registra un anticipo de ${formatearMonto(monto.replace(',', '.'))} para ${persona} y queda por pagar; lo paga quien tenga acceso a Bancos. Se descontará cuando se entregue.`,
+  ];
+  const plan = textoDelPlan(monto, cuota, autorizacionEscrita);
+  if (plan) partes.push(plan);
+  return partes.join(' ');
+}
+
+const AVISO_DE_POSIBLE_PAGO_PENDIENTE =
+  'Si su empresa separa las funciones o Bancos pide aprobación, queda por pagar y lo paga otra persona; se descontará cuando se entregue.';
+
 /** Lo que se le dice a quien va a pagar un anticipo, para que confirme sabiendo qué pasa con el dinero. */
 export function resumenDelPagoDeAnticipo(datos: {
   persona: string;
@@ -26,6 +45,8 @@ export function resumenDelPagoDeAnticipo(datos: {
   cuota?: string;
   /** Solo al registrar: sin cuota, dice si se descuenta todo en la primera planilla o en al menos cinco. */
   autorizacionEscrita?: boolean;
+  /** Solo al registrar: el servidor puede dejarlo por pagar aunque se elija el medio. */
+  alRegistrar?: boolean;
 }): string {
   const { persona, monto, pago, medios, cuota, autorizacionEscrita } = datos;
   const partes = [
@@ -36,6 +57,7 @@ export function resumenDelPagoDeAnticipo(datos: {
   ];
   const plan = textoDelPlan(monto, cuota, autorizacionEscrita);
   if (plan) partes.push(plan);
+  if (datos.alRegistrar === true) partes.push(AVISO_DE_POSIBLE_PAGO_PENDIENTE);
   return partes.join(' ');
 }
 

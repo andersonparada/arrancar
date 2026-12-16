@@ -9,6 +9,7 @@ import {
   formasDePagoDisponibles,
   pagoVacio,
   planillasDelAnticipo,
+  registraSinMedioPorOmision,
 } from './edicion-de-anticipo';
 
 const CLAVE = '11111111-1111-4111-8111-111111111111';
@@ -98,5 +99,36 @@ describe('formasDePagoDisponibles', () => {
   it('con Bancos solo transferencia o cheque; sin Bancos solo efectivo', () => {
     expect(formasDePagoDisponibles(true)).toEqual(['transferencia', 'cheque']);
     expect(formasDePagoDisponibles(false)).toEqual(['efectivo_sin_banco']);
+  });
+});
+
+describe('registrar para que otra persona lo pague', () => {
+  it('sin medio de pago no se pide cuenta, chequera ni quién entrega', () => {
+    const anticipo = { ...anticipoNuevo('ana', 'transferencia', true), monto: '500' };
+    expect(erroresDeAnticipo(anticipo)).toEqual({});
+    expect(erroresDeAnticipo({ ...anticipo, paraQueOtroPague: false }).cuentaBancariaId).toBeDefined();
+  });
+
+  it('el envío no lleva forma ni medio, solo la clave del intento', () => {
+    const datos = datosDelAnticipo(
+      { ...anticipoNuevo('ana', 'cheque', true), monto: '500', chequeraId: 'q1', fecha: '2026-12-01', pagador: 'x' },
+      CLAVE,
+    );
+    expect(datos).not.toHaveProperty('forma');
+    expect(datos).toMatchObject({
+      trabajadorId: 'ana',
+      fecha: null,
+      cuentaBancariaId: null,
+      chequeraId: null,
+      referencia: null,
+      pagador: null,
+      claveDeIdempotencia: CLAVE,
+    });
+  });
+
+  it('abre listo para registrar sin medio solo con Bancos activo y sin cuentas ni chequeras a la vista', () => {
+    expect(registraSinMedioPorOmision({ bancosActivo: true, cuentas: 0, chequeras: 0 })).toBe(true);
+    expect(registraSinMedioPorOmision({ bancosActivo: true, cuentas: 1, chequeras: 0 })).toBe(false);
+    expect(registraSinMedioPorOmision({ bancosActivo: false, cuentas: 0, chequeras: 0 })).toBe(false);
   });
 });

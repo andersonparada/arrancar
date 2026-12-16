@@ -115,7 +115,7 @@ const esDeCondonar = computed(() => campos.value.montoTotalObligatorio);
         v-if="campos.tieneBeneficiario && !campos.esEmbargo && puedeBuscarPersonas"
         v-model="edicion.beneficiarioTerceroId"
         etiqueta="Quién recibe lo descontado"
-        ayuda="La financiera o cooperativa, si está registrada en Terceros. Opcional."
+        ayuda="La financiera, cooperativa o sindicato, si está registrado en Terceros. Opcional al registrar; hace falta para pagar lo retenido."
         :error="errores.beneficiarioTerceroId"
       />
       <CampoInterruptor

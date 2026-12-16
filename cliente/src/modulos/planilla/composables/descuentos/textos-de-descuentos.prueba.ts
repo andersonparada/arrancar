@@ -2,7 +2,7 @@ import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { Descuento } from '../../servicios/descuentos.tipos';
 import { errorDelMotivo } from './cierre-de-descuento';
-import { resumenDelPagoDeAnticipo } from './resumen-de-anticipo';
+import { resumenDelPagoDeAnticipo, resumenDelRegistroPorPagar } from './resumen-de-anticipo';
 import { pagoVacio } from './edicion-de-anticipo';
 import {
   AYUDA_DE_CLASE,
@@ -70,10 +70,12 @@ describe('detallesDeDescuento', () => {
 });
 
 describe('cierre', () => {
-  it('terminar un anticipo con saldo avisa que se condona', () => {
+  it('terminar un anticipo con saldo avisa que se perdona y que el sistema aún no lo agrega a la planilla', () => {
     const lineas = resumenDelCierre(base, 'terminar').join(' ');
-    expect(lineas).toContain('se condona');
+    expect(lineas).toContain('se perdona');
     expect(lineas).toContain('permiso de condonar');
+    expect(lineas).toContain('salario afecto a IGSS e ISR');
+    expect(lineas).toContain('todavía no lo agrega a la planilla');
   });
 
   it('un embargo sin saldo no habla de condonar', () => {
@@ -141,5 +143,27 @@ describe('anticipo', () => {
     });
     expect(resumen).toContain('Luis');
     expect(resumen).toContain('firme o ponga huella');
+  });
+
+  it('al registrar con medio avisa que puede quedar por pagar; al pagar no lo dice', () => {
+    const datos = {
+      persona: 'Ana',
+      monto: '300',
+      pago: { ...pagoVacio(), forma: 'efectivo_sin_banco' as const, pagador: 'Luis' },
+      medios: { cuentas: [], chequeras: [] },
+    };
+    expect(resumenDelPagoDeAnticipo({ ...datos, alRegistrar: true })).toContain(
+      'queda por pagar y lo paga otra persona',
+    );
+    expect(resumenDelPagoDeAnticipo(datos)).not.toContain('queda por pagar');
+  });
+
+  it('sin medio dice que queda por pagar, que lo paga quien tenga acceso a Bancos y que se descuenta al entregarlo', () => {
+    const resumen = resumenDelRegistroPorPagar({ persona: 'Ana', monto: '500', cuota: '100' });
+    expect(resumen).toContain('queda por pagar; lo paga quien tenga acceso a Bancos');
+    expect(resumen).toContain('Se descontará cuando se entregue');
+    expect(resumen).toContain('5 planillas');
+    expect(resumen).not.toContain('Se entrega');
+    expect(resumen).not.toContain('firme o ponga huella');
   });
 });

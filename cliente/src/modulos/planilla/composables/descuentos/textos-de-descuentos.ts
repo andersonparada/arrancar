@@ -50,7 +50,7 @@ export const NOMBRES_DE_FORMA_DE_PAGO_DE_ANTICIPO: Record<FormaDePagoDeAnticipo,
 /** Lo que explica cada clase al elegirla, para que el operador sepa qué está registrando y qué documento necesita. */
 export const AYUDA_DE_CLASE: Record<ClaseDeDescuento, string> = {
   anticipo:
-    'Un anticipo que la persona ya recibió antes de usar Arrancar. Para entregar uno nuevo y pagarlo desde Bancos use «Registrar anticipo». Se descuenta en cinco períodos o más, salvo que la persona haya pedido menos por escrito.',
+    'Un anticipo que la persona ya recibió antes de usar Arrancar. Para entregar uno nuevo use «Registrar y pagar anticipo»: se paga por Bancos o, sin Bancos, en efectivo; también puede dejarlo registrado para que otra persona lo pague. Se descuenta en cinco períodos o más, salvo que la persona haya pedido menos por escrito.',
   deuda_con_el_patrono:
     'Cada préstamo, vale de la tienda o daño es un descuento propio, con su monto y su documento (vale, pagaré o aceptación). No se puede obligar a nadie a comprar en la tienda de la finca. Un daño solo se descuenta con la aceptación escrita de la persona o con sentencia (Código de Trabajo, art. 61).',
   embargo_alimentos:
@@ -59,8 +59,10 @@ export const AYUDA_DE_CLASE: Record<ClaseDeDescuento, string> = {
     'Orden de un juzgado por una deuda. La planilla retiene dentro del límite de la ley según la configuración de embargos de la empresa. Escriba el juzgado, el expediente y la fecha en que se notificó.',
   prestamo_de_tercero:
     'Un préstamo con una financiera o cooperativa que la persona pidió descontar de su pago. Necesita la autorización escrita de la persona.',
-  cuota_sindical: 'La cuota del sindicato que la persona autorizó por escrito.',
-  otro_voluntario: 'Cualquier otro descuento que la persona autorizó por escrito.',
+  cuota_sindical:
+    'La cuota del sindicato que la persona autorizó por escrito. Anote a quién se entrega lo retenido: hace falta para pagarlo.',
+  otro_voluntario:
+    'Cualquier otro descuento que la persona autorizó por escrito. Si lo retenido es para un tercero, anote a quién se entrega: hace falta para pagarlo.',
 };
 
 export const AYUDA_DE_FORMA: Record<FormaDeDescuento, string> = {
@@ -117,7 +119,7 @@ export function resumenDelCierre(descuento: Descuento, accion: 'terminar' | 'anu
   const saldo = saldoPorCobrar(descuento);
   if (saldo > 0) {
     lineas.push(
-      `Queda un saldo de ${formatearMonto(saldo)} sin cobrar: al cerrarlo se condona, es decir, se deja de cobrar a la persona. Hace falta el permiso de condonar y el sistema avisa de que el saldo condonado puede ser salario afecto a IGSS e ISR.`,
+      `Queda un saldo de ${formatearMonto(saldo)} sin cobrar: al cerrarlo se perdona, es decir, se deja de cobrar a la persona. Hace falta el permiso de condonar. Lo perdonado puede ser salario afecto a IGSS e ISR y el sistema todavía no lo agrega a la planilla: avise a su contador.`,
     );
   }
   if (accion === 'anular' && descuento.formaDePago !== null && descuento.formaDePago !== 'efectivo_sin_banco') {

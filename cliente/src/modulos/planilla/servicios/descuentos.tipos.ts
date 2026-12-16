@@ -82,7 +82,9 @@ export interface DatosDePagoDeAnticipo {
 }
 
 /** Un anticipo y su pago, o solo el anticipo por pagar (`sinPago`) para que otra persona lo pague. */
-export interface DatosDeAnticipo extends DatosDePagoDeAnticipo {
+export interface DatosDeAnticipo extends Omit<DatosDePagoDeAnticipo, 'forma'> {
+  /** Sin forma de pago el anticipo queda por pagar y lo entrega otra persona. */
+  forma?: FormaDePagoDeAnticipo;
   trabajadorId: string;
   monto: string;
   cuota: string | null;

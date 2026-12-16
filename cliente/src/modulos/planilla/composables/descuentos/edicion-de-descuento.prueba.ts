@@ -174,6 +174,16 @@ describe('beneficiario del embargo común', () => {
     expect(camposDeLaClase('anticipo').tieneBeneficiario).toBe(false);
   });
 
+  it.each(['cuota_sindical', 'otro_voluntario', 'prestamo_de_tercero'] as const)(
+    '%s también lleva beneficiario, opcional, y se envía y se conserva al corregir',
+    (clase) => {
+      expect(camposDeLaClase(clase).tieneBeneficiario).toBe(true);
+      const edicion = nueva({ clase, cuota: '25', autorizacionEscrita: true, beneficiarioTerceroId: 'tercero-1' });
+      expect(datosDelDescuento(edicion).beneficiarioTerceroId).toBe('tercero-1');
+      expect(erroresDeDescuento(edicion)).not.toHaveProperty('beneficiarioTerceroId');
+    },
+  );
+
   it('se envía y al corregir no se borra', () => {
     const edicion = nueva({
       clase: 'embargo_comun',

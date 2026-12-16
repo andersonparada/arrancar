@@ -13,10 +13,11 @@ import {
   erroresDelPago,
   formaInicialDePago,
   pagoNuevo,
+  registraSinMedioPorOmision,
   type EdicionDeAnticipo,
   type EdicionDePagoDeAnticipo,
 } from './edicion-de-anticipo';
-import { resumenDelPagoDeAnticipo } from './resumen-de-anticipo';
+import { resumenDelPagoDeAnticipo, resumenDelRegistroPorPagar } from './resumen-de-anticipo';
 import { textoDeAnticipoRegistrado } from './textos-de-descuentos';
 
 interface Contexto {
@@ -34,6 +35,13 @@ const formaInicial = (medios: Medios) =>
     chequeras: medios.opcionesDeChequeras.value.length,
   });
 
+const sinMedioPorOmision = (medios: Medios) =>
+  registraSinMedioPorOmision({
+    bancosActivo: medios.bancosActivo,
+    cuentas: medios.opcionesDeCuentas.value.length,
+    chequeras: medios.opcionesDeChequeras.value.length,
+  });
+
 const mediosDe = (medios: Medios) => ({
   cuentas: medios.opcionesDeCuentas.value,
   chequeras: medios.opcionesDeChequeras.value,
@@ -43,6 +51,8 @@ const mediosDe = (medios: Medios) => ({
 interface Envio {
   contenido: unknown;
   resumen: string;
+  /** Registrar sin medio: no se paga nada ahora, así que no se habla de pagar ni se pide la constancia. */
+  soloRegistra?: boolean;
   enviarCon: (clave: string) => Promise<ResultadoDeAnticipo>;
 }
 
@@ -53,8 +63,9 @@ function usarEnvio(recargar: () => Promise<void>) {
   const clave = usarClaveDeIntento();
 
   async function pagar(envio: Envio): Promise<boolean> {
-    const titulo = 'Confirmar el pago del anticipo';
-    if (!(await avisos.confirmar({ titulo, mensaje: envio.resumen, textoConfirmar: 'Pagar anticipo' }))) return false;
+    const titulo = envio.soloRegistra ? 'Confirmar el registro del anticipo' : 'Confirmar el pago del anticipo';
+    const textoConfirmar = envio.soloRegistra ? 'Registrar anticipo' : 'Pagar anticipo';
+    if (!(await avisos.confirmar({ titulo, mensaje: envio.resumen, textoConfirmar }))) return false;
     let resultado: ResultadoDeAnticipo | undefined;
     const llamada = async () => (resultado = await envio.enviarCon(clave.para(envio.contenido)));
     if (!(await enviar(llamada)) || !resultado) return false;
@@ -68,11 +79,17 @@ function usarEnvio(recargar: () => Promise<void>) {
 }
 
 const resumenDelRegistro = (actual: EdicionDeAnticipo, persona: string, medios: Medios): string =>
-  resumenDelPagoDeAnticipo({
-    ...{ persona, monto: actual.monto, pago: actual, cuota: actual.cuota },
-    autorizacionEscrita: actual.autorizacionEscrita,
-    medios: mediosDe(medios),
-  });
+  actual.paraQueOtroPague
+    ? resumenDelRegistroPorPagar({
+        ...{ persona, monto: actual.monto, cuota: actual.cuota },
+        autorizacionEscrita: actual.autorizacionEscrita,
+      })
+    : resumenDelPagoDeAnticipo({
+        ...{ persona, monto: actual.monto, pago: actual, cuota: actual.cuota },
+        autorizacionEscrita: actual.autorizacionEscrita,
+        alRegistrar: true,
+        medios: mediosDe(medios),
+      });
 
 const resumenDelPago = (actual: EdicionDePagoDeAnticipo, medios: Medios): string =>
   resumenDelPagoDeAnticipo({
@@ -92,12 +109,13 @@ export function usarVentanaDeAnticipo(contexto: Contexto, medios: Medios) {
     const persona = contexto.nombreDe(actual.trabajadorId ?? '') || 'la persona';
     const resumen = resumenDelRegistro(actual, persona, medios);
     const enviarCon = (clave: string) => apiDescuentos.registrarAnticipo(datosDelAnticipo(actual, clave));
-    if (await pagar({ contenido: actual, resumen, enviarCon })) edicion.value.abierta = false;
+    const soloRegistra = actual.paraQueOtroPague;
+    if (await pagar({ contenido: actual, resumen, soloRegistra, enviarCon })) edicion.value.abierta = false;
   }
 
   const abrir = (): void => {
     errores.value = {};
-    edicion.value = anticipoNuevo(contexto.trabajadorId, formaInicial(medios));
+    edicion.value = anticipoNuevo(contexto.trabajadorId, formaInicial(medios), sinMedioPorOmision(medios));
   };
   return { edicion, enviando, errores, guardar, abrir, cerrar: () => (edicion.value.abierta = false) };
 }

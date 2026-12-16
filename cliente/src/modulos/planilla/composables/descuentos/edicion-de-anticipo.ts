@@ -25,6 +25,8 @@ export interface EdicionDeAnticipo extends EdicionDelPago {
   autorizacionEscrita: boolean;
   /** Por qué lo registra y lo paga la misma persona (opcional). */
   motivo: string;
+  /** Registrarlo sin medio de pago: queda por pagar y lo entrega otra persona con acceso a Bancos o a la caja. */
+  paraQueOtroPague: boolean;
 }
 
 /** Pagar un anticipo que quedó por pagar. */
@@ -53,6 +55,10 @@ export const formasDePagoDisponibles = (bancosActivo: boolean): FormaDePagoDeAnt
 export const formaInicialDePago = (medios: MediosDisponibles): FormaDePagoDeAnticipo =>
   medios.bancosActivo ? 'transferencia' : 'efectivo_sin_banco';
 
+/** Quien no ve cuentas ni chequeras con Bancos activo no puede pagar: la ventana abre lista para registrarlo sin medio. */
+export const registraSinMedioPorOmision = (medios: MediosDisponibles): boolean =>
+  medios.bancosActivo && medios.cuentas === 0 && medios.chequeras === 0;
+
 export const pagoVacio = (forma: FormaDePagoDeAnticipo = 'transferencia'): EdicionDelPago => ({
   forma,
   fecha: '',
@@ -65,6 +71,7 @@ export const pagoVacio = (forma: FormaDePagoDeAnticipo = 'transferencia'): Edici
 export const anticipoNuevo = (
   trabajadorId: string | null = null,
   forma: FormaDePagoDeAnticipo = 'transferencia',
+  paraQueOtroPague = false,
 ): EdicionDeAnticipo => ({
   ...pagoVacio(forma),
   abierta: true,
@@ -73,6 +80,7 @@ export const anticipoNuevo = (
   cuota: '',
   autorizacionEscrita: false,
   motivo: '',
+  paraQueOtroPague,
 });
 
 export const pagoNuevo = (
@@ -98,8 +106,18 @@ export function datosDelPago(pago: EdicionDelPago, clave: string): DatosDePagoDe
   };
 }
 
+/** Sin medio: solo la clave del intento; el servidor lo deja por pagar y quien lo paga elige el medio. */
+const datosSinMedio = (clave: string): Omit<DatosDePagoDeAnticipo, 'forma'> => ({
+  fecha: null,
+  cuentaBancariaId: null,
+  chequeraId: null,
+  referencia: null,
+  pagador: null,
+  claveDeIdempotencia: clave,
+});
+
 export const datosDelAnticipo = (edicion: EdicionDeAnticipo, clave: string): DatosDeAnticipo => ({
-  ...datosDelPago(edicion, clave),
+  ...(edicion.paraQueOtroPague ? datosSinMedio(clave) : datosDelPago(edicion, clave)),
   trabajadorId: edicion.trabajadorId ?? '',
   monto: edicion.monto.trim().replace(',', '.'),
   cuota: textoONulo(edicion.cuota.replace(',', '.')),
@@ -131,7 +149,7 @@ export function erroresDeAnticipo(edicion: EdicionDeAnticipo): Record<string, st
   if (!ES_DECIMAL.test(monto) || Number(monto) <= 0) errores.monto = MONTO;
   const cuota = edicion.cuota.trim().replace(',', '.');
   if (cuota && (!ES_DECIMAL.test(cuota) || Number(cuota) <= 0)) errores.cuota = MONTO;
-  return { ...errores, ...erroresDelPago(edicion) };
+  return { ...errores, ...(edicion.paraQueOtroPague ? {} : erroresDelPago(edicion)) };
 }
 
 /** Cuántas planillas llevaría descontarlo con esa cuota, para que el operador lo vea antes de guardar; `null` si no se sabe. */

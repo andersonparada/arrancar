@@ -38,6 +38,9 @@ export interface CamposDeLaClase {
   tieneBeneficiario: boolean;
 }
 
+/** Las retenciones a favor de un tercero que llevan beneficiario: es un pasivo con un acreedor concreto (CT arts. 61, 96 y 97). */
+const CON_BENEFICIARIO: ClaseDeDescuento[] = ['prestamo_de_tercero', 'cuota_sindical', 'otro_voluntario'];
+
 /** `deuda_con_el_patrono` exige la constancia escrita mientras PL-8d (subtipo y constancia) no esté en main. */
 const VOLUNTARIOS: ClaseDeDescuento[] = [
   'prestamo_de_tercero',
@@ -56,7 +59,7 @@ export function camposDeLaClase(clase: ClaseDeDescuento | null): CamposDeLaClase
     esAlimentos,
     montoTotalObligatorio: clase === 'anticipo' || clase === 'deuda_con_el_patrono',
     autorizacion,
-    tieneBeneficiario: esEmbargo || clase === 'prestamo_de_tercero',
+    tieneBeneficiario: esEmbargo || (clase !== null && CON_BENEFICIARIO.includes(clase)),
   };
 }
 

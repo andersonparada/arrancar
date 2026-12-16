@@ -55,8 +55,12 @@ export const TEXTOS_DE_CIERRE: Record<AccionDeCierre, { titulo: string; boton: s
     },
   };
 
+/**
+ * Mientras PL-8d no esté en main (`planilla.anticipos.tratamiento_de_condonacion`) el sistema no agrega lo perdonado a la
+ * planilla ni lo asienta: el texto no debe hacer creer lo contrario (§34.1, decisión 1).
+ */
 const AYUDA_DE_TERMINAR_CUENTA_POR_COBRAR =
-  'Terminar con saldo es perdonar ese saldo: se registra como ingreso del trabajador (IGSS e ISR según la configuración). Si el trabajador devolvió el dinero, no lo termine: regístrelo como abono (disponible próximamente).';
+  'Terminar con saldo es perdonar ese saldo al trabajador. Lo perdonado puede ser salario afecto a IGSS e ISR, y el sistema todavía no lo agrega a la planilla: pídale a su contador que lo incluya como ingreso afecto en la próxima planilla. Si la relación termina, primero descuente el saldo en la liquidación. Si el trabajador devolvió el dinero, no lo termine: regístrelo como abono (disponible próximamente). Su contador debe dar de baja la cuenta por cobrar a mano.';
 
 const ES_CUENTA_POR_COBRAR: ClaseDeDescuento[] = ['anticipo', 'deuda_con_el_patrono'];
 

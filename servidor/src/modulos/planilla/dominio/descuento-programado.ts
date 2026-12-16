@@ -104,10 +104,15 @@ export class DescuentoProgramado extends Entidad<DescuentoProgramadoId> {
     return reducido;
   }
 
-  /** Registra el pago de un anticipo «por pagar» y desde ahora se descuenta. @throws AnticipoNoEstaPorPagar */
+  /**
+   * Registra el pago de un anticipo «por pagar» y desde ahora se descuenta. El plan de descuento (CT art. 99) empieza con
+   * la fecha del pago, no con la del registro: nada se descuenta de lo que aún no se entregó (CT arts. 62 y 100).
+   * @throws AnticipoNoEstaPorPagar
+   */
   pagar(pago: PagoDeAnticipo): void {
     if (this.propiedades.estado !== 'por_pagar') throw new AnticipoNoEstaPorPagar();
-    this.propiedades = { ...this.propiedades, estado: 'vigente', pago };
+    const fechaDeInicio = pago.fecha > this.propiedades.fechaDeInicio ? pago.fecha : this.propiedades.fechaDeInicio;
+    this.propiedades = { ...this.propiedades, estado: 'vigente', pago, fechaDeInicio };
   }
 
   /** Lo deja de descontar sin borrarlo: lo ya descontado se conserva. @throws DescuentoNoVigente */

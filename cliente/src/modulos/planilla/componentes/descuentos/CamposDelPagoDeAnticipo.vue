@@ -84,7 +84,7 @@ const sinOpciones = computed(
     />
     <p v-if="sinOpciones" class="text-sm text-amber-800 dark:text-amber-200" role="status">
       No hay {{ pago.forma === 'cheque' ? 'chequeras con cheques disponibles' : 'cuentas en quetzales' }} para elegir.
-      Pida acceso a una cuenta o a una chequera, o registre el anticipo para que otra persona lo pague.
+      Pida acceso a una cuenta o a una chequera, o active «Registrar para que otra persona lo pague».
     </p>
     <p v-if="!bancosActivo" class="text-sm text-tierra-600 dark:text-tierra-300">
       Bancos no está activo: el anticipo se entrega en efectivo.
