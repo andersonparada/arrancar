@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { CheckCircle2, CloudHail, Copy } from 'lucide-vue-next';
+import { CheckCircle2, CloudHail, Copy, Tractor } from 'lucide-vue-next';
 import { onMounted, ref } from 'vue';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import TarjetaBase from '@/modulos/core/componentes/TarjetaBase.vue';
@@ -8,7 +8,7 @@ import type { Perdida } from '../../servicios/perdidas.api';
 
 /** Lo que se ve al guardar: el número, lo que se dio de baja, los avisos del servidor y qué hacer ahora. */
 defineProps<{ perdida: Perdida }>();
-const emit = defineEmits<{ otra: []; irALaLista: [] }>();
+const emit = defineEmits<{ otra: []; irALaLista: []; volverACampo: [] }>();
 const encabezado = ref<HTMLElement | null>(null);
 
 /** El foco pasa al aviso para que el lector de pantalla lo lea y el teclado siga desde ahí. */
@@ -41,7 +41,14 @@ onMounted(() => encabezado.value?.focus());
     </ul>
     <div class="flex flex-wrap gap-2">
       <BotonBase :icono="Copy" @click="emit('otra')">Registrar otra</BotonBase>
-      <BotonBase variante="secundario" :icono="CloudHail" @click="emit('irALaLista')">Ver las pérdidas</BotonBase>
+      <BotonBase variante="secundario" :icono="Tractor" @click="emit('volverACampo')">Volver a Campo</BotonBase>
+      <BotonBase
+        v-permiso="'cultivos.perdidas.ver'"
+        variante="secundario"
+        :icono="CloudHail"
+        @click="emit('irALaLista')"
+        >Ver las pérdidas</BotonBase
+      >
     </div>
   </TarjetaBase>
 </template>

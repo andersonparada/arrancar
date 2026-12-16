@@ -65,12 +65,18 @@ function paraLabor(todos: CicloDto[]): CicloParaLaborDto[] {
   );
 }
 
-/** Los productos del destino del ciclo (o sin destino), sin repetir artículo y sin precios ni costos. */
-function productosParaCosechar(productos: ProductoDeCultivoDto[], destinoId: string | null) {
+/**
+ * Los productos del destino del ciclo (o sin destino), sin repetir artículo y sin precios ni costos. Si un artículo está
+ * con el destino del ciclo y también sin destino, vale la fila del destino (con su merma); si no, la que no tiene destino.
+ */
+export function productosParaCosechar(productos: ProductoDeCultivoDto[], destinoId: string | null) {
+  const aplicables = productos.filter((p) => p.destinoId === null || p.destinoId === destinoId);
+  const delDestino = aplicables.filter((p) => p.destinoId !== null);
+  const sinDestino = aplicables.filter((p) => p.destinoId === null);
   const vistos = new Set<string>();
-  return productos
-    .filter((p) => p.destinoId === null || p.destinoId === destinoId)
+  return [...delDestino, ...sinDestino]
     .filter((p) => !vistos.has(p.articuloId) && !!vistos.add(p.articuloId))
+    .sort((a, b) => aplicables.indexOf(a) - aplicables.indexOf(b))
     .map(({ articuloId, articuloNombre, papel, mermaNormalPct }) => ({
       articuloId,
       articuloNombre,

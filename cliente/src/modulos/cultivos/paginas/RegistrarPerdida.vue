@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useRouter } from 'vue-router';
+import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
 import CamposDePerdida from '../componentes/perdidas/CamposDePerdida.vue';
@@ -11,14 +12,25 @@ const ventana = VENTANAS_CULTIVOS.registrarPerdida;
 const registro = usarRegistroDePerdida();
 const { registrada, enviando, errores } = registro;
 const router = useRouter();
-const lista = { texto: `Volver a ${VENTANAS_CULTIVOS.perdidas.titulo}`, ruta: { name: 'cultivos.perdidas' } };
+const sesion = usarSesion();
+const campo = { texto: 'Volver a Campo', ruta: { name: 'cultivos.campo' } };
+const lista = sesion.puede('cultivos.perdidas.ver')
+  ? { texto: `Volver a ${VENTANAS_CULTIVOS.perdidas.titulo}`, ruta: { name: 'cultivos.perdidas' } }
+  : campo;
 const irALaLista = () => router.push(lista.ruta);
+const volverACampo = () => router.push(campo.ruta);
 </script>
 
 <template>
   <div class="mx-auto max-w-xl">
     <EncabezadoPagina :titulo="ventana.titulo" :descripcion="ventana.descripcion" :volver="lista" />
-    <PerdidaRegistrada v-if="registrada" :perdida="registrada" @otra="registro.otra" @ir-a-la-lista="irALaLista" />
+    <PerdidaRegistrada
+      v-if="registrada"
+      :perdida="registrada"
+      @otra="registro.otra"
+      @ir-a-la-lista="irALaLista"
+      @volver-a-campo="volverACampo"
+    />
     <form v-else class="space-y-5" novalidate @submit.prevent="registro.guardar">
       <CamposDePerdida :registro="registro" />
       <p v-if="errores.general" class="text-sm text-red-700 dark:text-red-400" role="alert">{{ errores.general }}</p>

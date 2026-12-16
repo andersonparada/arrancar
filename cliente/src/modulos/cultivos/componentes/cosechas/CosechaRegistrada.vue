@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { CheckCircle2, Copy, Wheat } from 'lucide-vue-next';
+import { CheckCircle2, Copy, Tractor, Wheat } from 'lucide-vue-next';
 import { onMounted, ref } from 'vue';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import TarjetaBase from '@/modulos/core/componentes/TarjetaBase.vue';
@@ -13,7 +13,7 @@ import type { Cosecha } from '../../servicios/cosechas.api';
 
 /** Lo que se ve al guardar: el número, lo que entró a la bodega, los avisos del servidor y qué hacer ahora. */
 defineProps<{ cosecha: Cosecha }>();
-const emit = defineEmits<{ otraIgual: []; irALaLista: [] }>();
+const emit = defineEmits<{ otraIgual: []; irALaLista: []; volverACampo: [] }>();
 const encabezado = ref<HTMLElement | null>(null);
 
 /** El foco pasa al aviso para que el lector de pantalla lo lea y el teclado siga desde ahí. */
@@ -53,7 +53,10 @@ onMounted(() => encabezado.value?.focus());
     </ul>
     <div class="flex flex-wrap gap-2">
       <BotonBase :icono="Copy" @click="emit('otraIgual')">Otra igual</BotonBase>
-      <BotonBase variante="secundario" :icono="Wheat" @click="emit('irALaLista')">Ver las cosechas</BotonBase>
+      <BotonBase variante="secundario" :icono="Tractor" @click="emit('volverACampo')">Volver a Campo</BotonBase>
+      <BotonBase v-permiso="'cultivos.cosechas.ver'" variante="secundario" :icono="Wheat" @click="emit('irALaLista')"
+        >Ver las cosechas</BotonBase
+      >
     </div>
   </TarjetaBase>
 </template>

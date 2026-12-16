@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
-import { formatearCantidad } from '@/modulos/core/utilidades/formato';
 import type { ParcelaEnEdicion } from '../../composables/perdidas/edicion-de-perdida';
+import { usarAjustesDeSuperficie } from '../../composables/superficie/usar-ajustes-de-superficie';
 import { ABREVIATURAS_DE_UNIDAD } from '../../composables/superficie/unidades-de-superficie';
 import type { UnidadDeSuperficie } from '../../composables/superficie/edicion-de-superficie';
 
@@ -15,6 +15,8 @@ defineProps<{
   errores: Record<string, string>;
 }>();
 const parcelas = defineModel<ParcelaEnEdicion[]>({ required: true });
+/** El área sembrada sale en la unidad de la empresa, la misma en que se escribe la parte perdida. */
+const { mostrar } = usarAjustesDeSuperficie();
 </script>
 
 <template>
@@ -36,7 +38,7 @@ const parcelas = defineModel<ParcelaEnEdicion[]>({ required: true });
             class="size-5 rounded accent-campo-700 focus-visible:ring-2 focus-visible:ring-campo-500"
           />
           {{ parcela.texto }}
-          <span class="font-normal text-tierra-500">({{ formatearCantidad(parcela.areaSembradaM2, 'm²', 2) }})</span>
+          <span class="font-normal text-tierra-500">({{ mostrar(parcela.areaSembradaM2) }} sembradas)</span>
         </label>
         <template v-if="parcela.elegida">
           <label class="flex min-h-11 items-center gap-3 text-sm">
@@ -50,7 +52,7 @@ const parcelas = defineModel<ParcelaEnEdicion[]>({ required: true });
           <CampoTexto
             v-if="parcela.parcial"
             v-model="parcela.cifra"
-            :etiqueta="`Superficie perdida (${ABREVIATURAS_DE_UNIDAD[unidad]})`"
+            :etiqueta="`Parte perdida (${ABREVIATURAS_DE_UNIDAD[unidad]})`"
             modo-de-entrada="decimal"
             :error="errores[`parcelas.${indice}.superficieM2`]"
           />

@@ -38,6 +38,17 @@ describe('opciones de la cosecha', () => {
     expect(mermaPropuesta([], 'a1')).toBe('');
   });
 
+  it('al cambiar de producto propone la merma del nuevo, aunque el anterior tuviera una', () => {
+    const productos = [
+      producto({ articuloId: 'a1', mermaNormalPct: '2.00' }),
+      producto({ articuloId: 'a2', mermaNormalPct: null }),
+      producto({ articuloId: 'a3', mermaNormalPct: '4.50' }),
+    ];
+
+    expect(mermaPropuesta(productos, 'a3')).toBe('4.50');
+    expect(mermaPropuesta(productos, 'a2')).toBe('');
+  });
+
   it('solo ofrece los ciclos en curso, por nombre', () => {
     const base = { localidadId: 'l', parcelas: [] };
     const opciones = opcionesDeCiclosParaCosecha([

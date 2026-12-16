@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { ProduccionEsperada } from '../../servicios/producciones-esperadas.api';
 import type { ProductoDeCultivo } from '../../servicios/productos-de-cultivo.api';
 import {
+  ayudaDeProduccionEsperada,
   coproductosDelCiclo,
   datosDeProducciones,
   faltaParaGuardar,
@@ -88,5 +89,14 @@ describe('hayCambios', () => {
     expect(hayCambios(filas, [guardada('a1', '20.0000')])).toBe(false);
     expect(hayCambios(filas, [guardada('a1', '25.0000')])).toBe(true);
     expect(hayCambios([], [guardada('a1', '20.0000')])).toBe(true);
+  });
+});
+
+describe('ayudaDeProduccionEsperada', () => {
+  it('con bloquear pide un estimado y con los demás valores deja la ayuda de siempre', () => {
+    expect(ayudaDeProduccionEsperada('bloquear')).toBe(
+      'Escriba un estimado (quintales o cajas por manzana); su empresa lo exige para cosechar.',
+    );
+    expect(ayudaDeProduccionEsperada('avisar')).toContain('déjela vacía');
   });
 });

@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { useRouter } from 'vue-router';
+import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
 import CamposDeCosecha from '../componentes/cosechas/CamposDeCosecha.vue';
@@ -11,8 +12,13 @@ const ventana = VENTANAS_CULTIVOS.registrarCosecha;
 const registro = usarRegistroDeCosecha();
 const { registrada, enviando, errores } = registro;
 const router = useRouter();
-const lista = { texto: `Volver a ${VENTANAS_CULTIVOS.cosechas.titulo}`, ruta: { name: 'cultivos.cosechas' } };
+const sesion = usarSesion();
+const campo = { texto: 'Volver a Campo', ruta: { name: 'cultivos.campo' } };
+const lista = sesion.puede('cultivos.cosechas.ver')
+  ? { texto: `Volver a ${VENTANAS_CULTIVOS.cosechas.titulo}`, ruta: { name: 'cultivos.cosechas' } }
+  : campo;
 const irALaLista = () => router.push(lista.ruta);
+const volverACampo = () => router.push(campo.ruta);
 </script>
 
 <template>
@@ -23,6 +29,7 @@ const irALaLista = () => router.push(lista.ruta);
       :cosecha="registrada"
       @otra-igual="registro.otraIgual"
       @ir-a-la-lista="irALaLista"
+      @volver-a-campo="volverACampo"
     />
     <form v-else class="space-y-5" novalidate @submit.prevent="registro.guardar">
       <CamposDeCosecha :registro="registro" />

@@ -28,7 +28,7 @@ export const COSECHAS_APARTE: readonly DefinicionConfiguracion[] = [
   definirConfiguracion({
     clave: 'cultivos.cosechas.subproducto_tras_cierre',
     descripcion:
-      'Subproducto que llega con el ciclo ya cerrado: «rechazar» (véndalo directo en Ventas como otro ingreso, o regístrelo como entrada en Inventarios a costo cero). La opción «otros_ingresos» se habilitará cuando el contador defina su contrapartida y su tratamiento en el ISR.',
+      'Subproducto que llega con el ciclo ya cerrado: «rechazar» no lo recibe (véndalo directo en Ventas como otro ingreso); «costo_cero» lo recibe en la bodega a costo cero, solo si es de poca importancia; «otros_ingresos» lo recibe a su valor neto realizable contra la cuenta de otros ingresos configurada, y sin esa cuenta no se puede elegir. Por ahora solo se puede elegir «rechazar».',
     esquema: z.enum(['rechazar']),
     predeterminado: 'rechazar',
     niveles: ['cuenta', 'empresa'],
@@ -51,5 +51,6 @@ export const COSECHAS_APARTE: readonly DefinicionConfiguracion[] = [
     predeterminado: 'avisar',
     niveles: ['cuenta', 'empresa'],
     auditada: true,
+    publica: true,
   }),
 ];

@@ -33,7 +33,7 @@ const registrar = (name: string) => router.push({ name, query: { cicloId: props.
     <PanelDeCosechas :cosechas="ficha.cosechas" />
   </div>
   <div v-else-if="pestana === 'perdidas' && ficha.perdidas">
-    <div v-if="ficha.abierto.value" v-permiso="'cultivos.perdidas.crear'" class="mb-4">
+    <div v-if="ciclo.estado === 'en_curso'" v-permiso="'cultivos.perdidas.crear'" class="mb-4">
       <BotonBase :icono="Plus" @click="registrar('cultivos.campo.perdida')">Registrar pérdida</BotonBase>
     </div>
     <PanelDePerdidas :perdidas="ficha.perdidas" />

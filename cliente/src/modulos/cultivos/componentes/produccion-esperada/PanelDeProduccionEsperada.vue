@@ -1,11 +1,14 @@
 <script setup lang="ts">
 import { Save, Undo2, Wheat } from 'lucide-vue-next';
+import { computed } from 'vue';
+import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import AccionesDeIntercambio from '@/modulos/core/componentes/intercambio/AccionesDeIntercambio.vue';
 import VentanaDeImportacion from '@/modulos/core/componentes/intercambio/VentanaDeImportacion.vue';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import EstadoVacio from '@/modulos/core/componentes/EstadoVacio.vue';
 import TarjetaBase from '@/modulos/core/componentes/TarjetaBase.vue';
+import { ayudaDeProduccionEsperada } from '../../composables/producciones-esperadas/edicion-de-produccion-esperada';
 import type { usarProduccionesEsperadas } from '../../composables/producciones-esperadas/usar-producciones-esperadas';
 
 /**
@@ -14,7 +17,15 @@ import type { usarProduccionesEsperadas } from '../../composables/producciones-e
  */
 const props = defineProps<{ produccion: ReturnType<typeof usarProduccionesEsperadas>; editable: boolean }>();
 const { filas, errores, intercambio } = props.produccion;
-const PERMISOS_DE_INTERCAMBIO = { importar: 'cultivos.ciclos.importar', exportar: 'cultivos.ciclos.exportar' };
+const sesion = usarSesion();
+/** Un ciclo cerrado no se importa (el servidor lo rechaza): solo se exporta. */
+const permisosDeIntercambio = computed(() => ({
+  ...(props.editable ? { importar: 'cultivos.ciclos.importar' } : {}),
+  exportar: 'cultivos.ciclos.exportar',
+}));
+const ayuda = computed(() =>
+  ayudaDeProduccionEsperada(sesion.config('cultivos.cosechas.sin_produccion_esperada', 'avisar')),
+);
 </script>
 
 <template>
@@ -23,12 +34,12 @@ const PERMISOS_DE_INTERCAMBIO = { importar: 'cultivos.ciclos.importar', exportar
       <div>
         <h2 id="titulo-de-la-produccion" class="text-lg font-semibold">Producción esperada de coproductos</h2>
         <p class="text-sm text-tierra-600 dark:text-tierra-300">
-          Cuánto espera cosechar de cada uno, en la unidad con que está en Inventarios. Si no la sabe, déjela vacía.
+          {{ ayuda }}
         </p>
       </div>
       <span class="flex flex-wrap gap-2">
         <AccionesDeIntercambio
-          :permisos="PERMISOS_DE_INTERCAMBIO"
+          :permisos="permisosDeIntercambio"
           nombre="producción esperada"
           @exportar="intercambio.exportar"
           @importar="intercambio.abrir"

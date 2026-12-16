@@ -100,7 +100,7 @@ function usarPropuestas(edicion: Ref<EdicionDeCosecha>, referencias: ReturnType<
     () => edicion.value.renglones.map(({ articuloId }) => articuloId),
     (_nuevos, anteriores) =>
       edicion.value.renglones.forEach((renglon, indice) => {
-        if (renglon.articuloId !== anteriores[indice] && !renglon.mermaNormalPct)
+        if (renglon.articuloId !== anteriores[indice])
           renglon.mermaNormalPct = mermaPropuesta(referencias.productos.value, renglon.articuloId);
       }),
   );

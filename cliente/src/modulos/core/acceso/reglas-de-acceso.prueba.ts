@@ -69,3 +69,23 @@ describe('permisos adicionales de una ruta', () => {
     expect(resolverAcceso(ruta, con('a.ver', 'b.ver'))).toBe(true);
   });
 });
+
+describe('uno de varios permisos en una ruta', () => {
+  const ruta = {
+    meta: { algunPermiso: ['a.crear', 'b.crear'] },
+    name: 'x',
+    fullPath: '/x',
+  };
+  const con = (...dados: string[]) => ({
+    autenticado: true,
+    esSuperacceso: false,
+    empresa: {},
+    puede: (permiso: string) => dados.includes(permiso),
+    moduloActivo: () => true,
+  });
+  it('entra con cualquiera y no entra sin ninguno', () => {
+    expect(resolverAcceso(ruta, con('b.crear'))).toBe(true);
+    expect(resolverAcceso(ruta, con('a.crear'))).toBe(true);
+    expect(resolverAcceso(ruta, con('c.crear'))).toEqual({ name: 'sin-permiso' });
+  });
+});

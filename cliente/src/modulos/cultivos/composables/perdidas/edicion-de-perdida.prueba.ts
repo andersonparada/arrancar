@@ -45,7 +45,28 @@ describe('parcelasParaElegir', () => {
   });
 });
 
+describe('parcelasParaElegir desde las listas para elegir', () => {
+  it('arma cada parcela con su texto, su área sembrada y sin marcar cuando hay varias', () => {
+    const delCatalogo = [
+      { parcelaId: 'p1', parcelaCodigo: 'B-2', parcelaNombre: 'Loma', areaSembradaM2: '3490.00' },
+      { parcelaId: 'p2', parcelaCodigo: 'A-1', parcelaNombre: 'Río', areaSembradaM2: '6988.45' },
+    ];
+
+    expect(parcelasParaElegir(delCatalogo)).toEqual([
+      { parcelaId: 'p2', texto: 'A-1 · Río', areaSembradaM2: '6988.45', elegida: false, parcial: false, cifra: '' },
+      { parcelaId: 'p1', texto: 'B-2 · Loma', areaSembradaM2: '3490.00', elegida: false, parcial: false, cifra: '' },
+    ]);
+  });
+});
+
 describe('datosDePerdida', () => {
+  it('con toda la parcela manda los m² exactos, sin reconvertirlos', () => {
+    const edicion = completa();
+    edicion.areaUnidad = 'manzana';
+    edicion.parcelas[0]!.areaSembradaM2 = '6988.4567';
+    expect(datosDePerdida(edicion, contexto).parcelas[0]!.superficieM2).toBe('6988.4567');
+  });
+
   it('con toda la parcela manda su superficie sembrada y el porcentaje solo', () => {
     const datos = datosDePerdida(completa(), contexto);
     expect(datos.parcelas).toEqual([{ parcelaId: 'p2', superficieM2: '6988.00' }]);

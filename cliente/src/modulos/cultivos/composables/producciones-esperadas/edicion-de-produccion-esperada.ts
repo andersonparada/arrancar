@@ -70,3 +70,9 @@ export function hayCambios(filas: FilaDeProduccion[], guardadas: ProduccionEsper
     ahora.length !== antes.size || ahora.some(({ articuloId, cantidad }) => antes.get(articuloId) !== Number(cantidad))
   );
 }
+
+/** La ayuda bajo el título: con `bloquear` la empresa no deja cosechar sin la producción esperada, así que se pide un estimado. */
+export const ayudaDeProduccionEsperada = (sinProduccionEsperada: string): string =>
+  sinProduccionEsperada === 'bloquear'
+    ? 'Escriba un estimado (quintales o cajas por manzana); su empresa lo exige para cosechar.'
+    : 'Cuánto espera cosechar de cada uno, en la unidad con que está en Inventarios. Si no la sabe, déjela vacía.';
