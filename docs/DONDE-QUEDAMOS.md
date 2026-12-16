@@ -60,6 +60,18 @@ Actualizado: **2026-11-23** (noche). El usuario pidió seguir mañana. Si otra s
 - **Recomendaciones aceptadas en todos los puntos:** Cuentas por cobrar y Ventas (VC-P1 a VC-P24), Contabilidad (CT-P1 a
   CT-P18), Bancos aprobaciones y tarjeta (§16) y Parcelas (PA-1 a PA-19).
 
+**2026-12-15 (tarde) — flujo `wf_6a845f71-baa` terminó (92 agentes).** Resultado en `herramientas/tanda-2026-12-15b.json`.
+- **Aprobados y en integración** (`10462657`; suite s39 corriendo): CU-7 (con CU-7e; `cultivos/0030-0037`), GAN-12c, PL-10 y
+  PL-10c (`planilla/0031-0035`). Numeración ya en orden, sin renumerar.
+- **Respuestas del dueño (2026-12-15)** a la pregunta escalada de PL-FT: (1) sí se registrarán embarazo y lactancia, en un
+  paso aparte nuevo **PL-EL** (revisado por seguridad, permiso propio, solo tres fechas, sin diagnóstico); mientras tanto, casilla
+  de confirmación al terminar. (2) Se **borra** la opción P-31 (no pagar vacaciones con menos de 150 días).
+- **Flujo `wf_8cc3558b-f40`** (guion `workflows/scripts/arrancar-tanda-2026-12-15b.js`; hallazgos en
+  `herramientas/abiertos-2026-12-15b.json`): corrige CU-7c, CU-8 (renta en errores sin `costos.ver`, contratos por parcela,
+  reabrir con parcela ocupada), GAN-11 (indicadores fuera del período), PL-8 (topes de embargos ajustados a mano) y PL-FT (las
+  respuestas del dueño, finiquito con saldos iniciales, pantallas rotas, meses de la ventana); sigue CU-8c, CU-9, CU-10, CU-10c,
+  CU-CT, GAN-11c, PL-8c, PL-FTc, PL-12, PL-12c y PL-CT. PL-EL queda por diseñar.
+
 **2026-12-15 — flujo `wf_907cba8d-845` terminó.** Resultado en `herramientas/tanda-2026-12-15.json`.
 - **Aprobados y en main** (`292e0a7a`; suite s38 en verde: 23 archivos del servidor fallaron por carga y pasaron solos, 170 pruebas): CU-6e, GAN-9c, GAN-12, PL-9, PL-9c y PL-13. GAN-12 traía la
   base como commit simple (sin merge): en lo de Cultivos se tomó lo de integración. PL-13 renumerada a `planilla/0027-0030`
