@@ -1,7 +1,7 @@
-import { PrecioParaRepartirFaltante } from './errores-de-cierres.js';
 import { exigirQueCuadra } from './cuadre-de-la-liquidacion.js';
 import { CostoConjuntoNoCuadra } from './errores-de-liquidacion.js';
 import type { PapelDeProducto } from './productos-de-cultivo.js';
+import { conPreciosCompletos, type PrecioUsado, type PreciosParaRepartir } from './precios-para-repartir.js';
 import { asignarConTope } from './reparto-proporcional.js';
 
 /** Un renglón de una cosecha vigente del ciclo, con lo que el cierre necesita para liquidarlo (todo en centavos). */
@@ -22,20 +22,7 @@ export interface RenglonDeCierre {
   costoProvisionalCentavos: number;
 }
 
-/** Precios por unidad base en millonésimas de quetzal, por artículo, para los artículos a los que el corte no copió precio. */
-export interface PreciosParaRepartir {
-  /** El precio en finca que anotó quien cierra. */
-  anotados: ReadonlyMap<string, number>;
-  /** El precio vigente del catálogo de productos del cultivo a la fecha del cierre. */
-  catalogo: ReadonlyMap<string, number>;
-}
-
-export interface PrecioUsado {
-  articuloId: string;
-  articuloNombre: string;
-  origen: 'anotado' | 'catalogo';
-  precioEnMillonesimas: number;
-}
+export type { PrecioUsado, PreciosParaRepartir } from './precios-para-repartir.js';
 
 /** Lo que el cierre le corrige al costo con que entró un renglón de principal o coproducto. */
 export interface AjusteDeRenglon {
@@ -66,37 +53,6 @@ function topeDe(renglon: RenglonDeCierre): number {
   const { valorDeReferenciaCentavos: valor, costosDeVentaCentesimas } = renglon;
   if (valor === null) return Number.POSITIVE_INFINITY;
   return valor - Math.round((valor * (costosDeVentaCentesimas ?? 0)) / 10000);
-}
-
-/** cantidad (diezmilésimas) × precio (millonésimas) en centavos, con enteros y la mitad hacia arriba. */
-function valorEnCentavos(cantidadEnDiezmilesimas: number, precioEnMillonesimas: number): number {
-  const bruto = BigInt(cantidadEnDiezmilesimas) * BigInt(precioEnMillonesimas);
-  return Number((bruto + 50_000_000n) / 100_000_000n);
-}
-
-/**
- * Con varios artículos, el que no trae precio en algún corte lo toma del precio en finca anotado o del catálogo; sin
- * ninguno de los dos se rechaza el cierre (NIIF para las Pymes 13.10).
- * @throws PrecioParaRepartirFaltante si no hay de dónde sacar el precio.
- */
-function conPreciosCompletos(
-  conjunto: readonly RenglonDeCierre[],
-  precios: PreciosParaRepartir,
-): { renglones: RenglonDeCierre[]; usados: PrecioUsado[] } {
-  const usados = new Map<string, PrecioUsado>();
-  const renglones = conjunto.map((renglon) => {
-    if (renglon.valorDeReferenciaCentavos !== null) return renglon;
-    const { articuloId, articuloNombre } = renglon;
-    const anotado = precios.anotados.get(articuloId);
-    const precioEnMillonesimas = anotado ?? precios.catalogo.get(articuloId);
-    if (precioEnMillonesimas === undefined)
-      throw new PrecioParaRepartirFaltante({ articuloId, nombre: articuloNombre });
-    const origen = anotado === undefined ? 'catalogo' : 'anotado';
-    usados.set(articuloId, { articuloId, articuloNombre, origen, precioEnMillonesimas });
-    const valorDeReferenciaCentavos = valorEnCentavos(renglon.cantidadEnDiezmilesimas, precioEnMillonesimas);
-    return { ...renglon, valorDeReferenciaCentavos };
-  });
-  return { renglones, usados: [...usados.values()] };
 }
 
 /** Los índices de los renglones de cada artículo, en el orden en que aparecen. */
@@ -165,6 +121,17 @@ interface EntradaDeLiquidacion {
   precios?: PreciosParaRepartir;
 }
 
+/** Sin cantidades en el conjunto no hay a quién repartir: la diferencia positiva es deterioro. */
+const sinCantidades = (
+  base: Pick<LiquidacionDelCierre, 'diferenciaCentavos' | 'costoConjuntoCentavos' | 'preciosUsados'>,
+) =>
+  exigirQueCuadra({
+    ...base,
+    ajustes: [],
+    ajustadoCentavos: 0,
+    deterioroCentavos: Math.max(0, base.diferenciaCentavos),
+  });
+
 const SIN_PRECIOS: PreciosParaRepartir = { anotados: new Map(), catalogo: new Map() };
 
 /**
@@ -182,13 +149,7 @@ export function liquidarCierre(entrada: EntradaDeLiquidacion): LiquidacionDelCie
   const costoConjuntoCentavos = costoDelConjunto(entrada);
   const delConjunto = renglones.filter((renglon) => renglon.papel !== 'subproducto');
   const base = { diferenciaCentavos, costoConjuntoCentavos, preciosUsados: [] as PrecioUsado[] };
-  if (suma(delConjunto.map((r) => r.cantidadEnDiezmilesimas)) === 0)
-    return exigirQueCuadra({
-      ...base,
-      ajustes: [],
-      ajustadoCentavos: 0,
-      deterioroCentavos: Math.max(0, diferenciaCentavos),
-    });
+  if (suma(delConjunto.map((r) => r.cantidadEnDiezmilesimas)) === 0) return sinCantidades(base);
   const varios = indicesPorArticulo(delConjunto).length > 1;
   const { renglones: conjunto, usados } = varios
     ? conPreciosCompletos(delConjunto, precios)

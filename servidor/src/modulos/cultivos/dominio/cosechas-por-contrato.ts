@@ -67,17 +67,27 @@ export function cosechadoDelContrato(
   let total = 0n;
   for (const cosecha of entrada.cosechas)
     for (const parcela of propias) {
-      const delaParcela = entrada.contratos.filter((c) => c.parcelaIds.includes(parcela.parcelaId));
-      const dia = contratosDelDia(delaParcela, cosecha.fecha);
-      if (!dia.cuentan.some((cuenta) => cuenta.contratoId === contrato.contratoId)) continue;
+      const parte = parteQueCuenta({ contrato, cosecha, parcela, contratos: entrada.contratos });
+      if (!parte) continue;
       total += parteDeLaParcela(cosecha.cantidad, { parcela, areaTotal });
-      if (dia.fuera)
-        fuera.push({
-          fecha: cosecha.fecha,
-          contratoId: contrato.contratoId,
-          numero: contrato.numero,
-          parcelaId: parcela.parcelaId,
-        });
+      if (parte.fuera) fuera.push(parte.fuera);
     }
   return { total: aTexto(total), fuera };
+}
+
+/** Si la cosecha de una parcela cuenta para el contrato, y si cayó fuera de su vigencia. */
+function parteQueCuenta(entrada: {
+  contrato: ContratoDeRenta;
+  cosecha: CosechaDelDia;
+  parcela: ParcelaDeLaCosecha;
+  contratos: readonly ContratoDeRenta[];
+}): { fuera: CosechaFueraDeContrato | null } | null {
+  const { contrato, cosecha, parcela } = entrada;
+  const delaParcela = entrada.contratos.filter((c) => c.parcelaIds.includes(parcela.parcelaId));
+  const dia = contratosDelDia(delaParcela, cosecha.fecha);
+  if (!dia.cuentan.some((cuenta) => cuenta.contratoId === contrato.contratoId)) return null;
+  const fuera = dia.fuera
+    ? { fecha: cosecha.fecha, contratoId: contrato.contratoId, numero: contrato.numero, parcelaId: parcela.parcelaId }
+    : null;
+  return { fuera };
 }

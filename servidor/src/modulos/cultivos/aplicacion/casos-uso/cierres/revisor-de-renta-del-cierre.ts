@@ -138,20 +138,24 @@ export class RevisorDeRentaDelCierre {
     const cosechas = await this.dependencias.cosechado.porFecha({ cicloId: ciclo.id.valor, articuloId });
     const parcelas = ciclo.instantanea().parcelas;
     const { total, fuera } = cosechadoDelContrato(contrato, { contratos, cosechas, parcelas });
+    const avisos = await this.avisosDeFuera(operador, { fuera, fecha: entrada.fecha });
+    if (total !== null && this.repartidaEntreParcelas(parcelas, contrato)) avisos.push(avisoRepartida(contrato));
+    return { cosechado: total, avisos };
+  }
+
+  private async avisosDeFuera(
+    operador: Operador,
+    entrada: { fuera: readonly { fecha: string; numero: number; parcelaId: string }[]; fecha: string },
+  ): Promise<AvisoDeCierre[]> {
     const avisos: AvisoDeCierre[] = [];
-    for (const cosecha of fuera) {
+    for (const cosecha of entrada.fuera) {
       const parcela = await this.nombreDeParcela(operador, { parcelaId: cosecha.parcelaId, fecha: entrada.fecha });
       avisos.push({
         codigo: 'cosecha_fuera_de_contrato',
         mensaje: `La cosecha del ${fechaLegible(cosecha.fecha)} cae fuera del contrato ${cosecha.numero} (parcela ${parcela}); revise si se prorrogó.`,
       });
     }
-    if (total !== null && this.repartidaEntreParcelas(parcelas, contrato))
-      avisos.push({
-        codigo: 'cosecha_repartida_por_area',
-        mensaje: `La cosecha del ciclo se repartió entre sus parcelas por el área sembrada para calcular la renta del contrato ${contrato.numero}.`,
-      });
-    return { cosechado: total, avisos };
+    return avisos;
   }
 
   /** La cosecha se anota al ciclo entero: con varias parcelas, al contrato le toca la parte de las suyas. */
@@ -170,3 +174,8 @@ export class RevisorDeRentaDelCierre {
     }
   }
 }
+
+const avisoRepartida = (contrato: ContratoDeRenta): AvisoDeCierre => ({
+  codigo: 'cosecha_repartida_por_area',
+  mensaje: `La cosecha del ciclo se repartió entre sus parcelas por el área sembrada para calcular la renta del contrato ${contrato.numero}.`,
+});
