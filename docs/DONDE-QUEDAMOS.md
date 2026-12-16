@@ -60,6 +60,24 @@ Actualizado: **2026-11-23** (noche). El usuario pidió seguir mañana. Si otra s
 - **Recomendaciones aceptadas en todos los puntos:** Cuentas por cobrar y Ventas (VC-P1 a VC-P24), Contabilidad (CT-P1 a
   CT-P18), Bancos aprobaciones y tarjeta (§16) y Parcelas (PA-1 a PA-19).
 
+**2026-12-16 — flujo `wf_8cc3558b-f40` terminó (135 agentes).** Resultado en `herramientas/tanda-2026-12-16.json`.
+- **Aprobados y en integración** (suite s41 corriendo): CU-7c, GAN-11, GAN-11c, PL-FT (con las respuestas del dueño: P-31
+  borrada, PL-EL anotado como paso nuevo) y PL-8.
+- **PL-8 renumerada a mano** detrás de PL-FT (`planilla/0036-0042`): `0043_descuentos_programados` generada (antigua 0036 +
+  0040, mismo estado final, comparado) y `0044-0046` a mano con SQL idéntico. Conflictos de código resueltos a mano
+  conservando ambos lados (`motor.ts`: periodo de prestación de PL-FT + descuentos con `dias` de PL-8; mapeador con
+  `descuentoProgramadoId` dentro de `pasaTalCual`; soporte `prepararPlanilla` acepta `jornalDelPuesto` y los cambios del
+  alta). Dos ajustes de tipos tras unir: `recalcularCuotasDeFiniquito` devuelve `avisosDeEmbargos: []` (el finiquito limita
+  sus descuentos por su cuenta y no aplica los embargos de PL-8: **pendiente de decidir con el abogado si los embargos
+  alcanzan al finiquito**) y la prueba `rotulo-de-embargos` recibe `computos`.
+- **Base de desarrollo:** tenía sobrantes de una corrida vieja de la rama de PL-8 (tabla `planilla.descuentos_programados`,
+  5 funciones y las columnas `afecta_base_embargable` de `conceptos` y `lineas_de_recibo`), **todo vacío (0 filas)**; se
+  quitaron y `bd:migrar` aplicó 0036-0046.
+- **Por corregir** (hallazgos en `herramientas/abiertos-2026-12-16.json`, sin lanzar por pedido del dueño): CU-8 (tope del
+  principal en su valor neto al cosechar; fecha de la reversa al anular el inicio de producción), PL-8c, PL-FTc
+  (constancia original), PL-12 (retiros abiertos en «Sueldos pagados y por pagar»), PL-CT (uno alto: doble gasto con corte
+  al 31-12). Esperan: CU-8c, CU-9, CU-10, CU-10c, CU-CT, PL-12c.
+
 **2026-12-16 — flujo de la ayuda `wf_110f9bab-dfa` terminó (53 agentes).** Resultado en `herramientas/tanda-ayuda-1.json`.
 - **El dueño pidió (2026-12-15, noche): terminar lo que corre y NO lanzar flujos nuevos hasta que él revise.** Solo se
   integra lo aprobado.
