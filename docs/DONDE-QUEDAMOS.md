@@ -67,8 +67,10 @@ Actualizado: **2026-11-23** (noche). El usuario pidió seguir mañana. Si otra s
 - **Flujo `wf_110f9bab-dfa`** (guion `workflows/scripts/arrancar-ayuda-1.js`, 4 agentes a la vez): AY-0, AY-1, AY-2, AY-3,
   AY-4, AY-5, AY-6, AY-7 (con AY-7b: Configuración no envía el `motivo` de las auditadas), AY-8 y AY-9. Quedan AY-7c
   (selectores de opciones fijas, después de la agrupación) y AY-10 en adelante (un paso por módulo, todos).
-- **Flujo `wf_3db624fb-0ad`**: pedido del dueño de agrupar la pantalla Configuración por módulo (selector, buscador,
-  `?modulo=`).
+- **Configuración por módulo** (flujo `wf_3db624fb-0ad`, pedido del dueño): aprobada por Opus y en integración (`197cbc35`).
+  Menores para AY-7c: `contabilidad.marco_por_omision` (clave de dos partes) sale con subtítulo «Marco por omision»;
+  sobran 'servidor' y 'usuarios' en `GRUPOS_DE_CONFIGURACION` y 'correo' en `PREFIJOS_GENERALES`; el `<select>` de
+  celular no deshabilita módulos sin coincidencias; faltan pruebas de `nombresDeModulos` y de `?modulo=`.
 - Al levantar `npm run dev`, `docker compose up -d` recreó el contenedor de PostgreSQL y cortó la suite s39: hay que
   repetirla. La máquina anda corta de memoria (el OOM mató un node de pruebas).
 
