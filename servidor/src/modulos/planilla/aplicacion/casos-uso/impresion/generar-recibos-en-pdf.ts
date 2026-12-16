@@ -10,6 +10,7 @@ import type {
   ReciboImprimible,
 } from '../../dto/impresion.dto.js';
 import type { VistaDeMontos } from '../../dto/planilla.dto.js';
+import { puedeVerEmbargos, recibosParaQuienMira } from '../../dto/rotulo-de-embargos.js';
 import {
   exigirMontosParaImprimir,
   planillaParaImprimir,
@@ -76,6 +77,12 @@ export class GenerarRecibosEnPdf {
       trabajadorId: solicitud.trabajadorId,
       maximo: politica.maximoPorSolicitud,
     });
-    return { empresa: await empresa.datos(operador), planilla, recibos, politica };
+    const conDetalle = politica.rotuloDeEmbargos === 'concepto' && puedeVerEmbargos(solicitud.vista);
+    return {
+      empresa: await empresa.datos(operador),
+      planilla,
+      recibos: recibosParaQuienMira(recibos, conDetalle),
+      politica,
+    };
   }
 }

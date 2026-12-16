@@ -63,6 +63,8 @@ export interface ConsultasDeRecibos {
 export interface ConteoDeHallazgos {
   recibosBajoElMinimo: number;
   recibosSinDocumentoExcedido: number;
+  /** Recibos con una línea de embargo fijada a mano por encima del tope de la ley (impiden aprobar). */
+  recibosConEmbargoFijadoSobreElTope: number;
 }
 
 /** Lo que la ficha y la aprobación preguntan de los recibos de una planilla. */

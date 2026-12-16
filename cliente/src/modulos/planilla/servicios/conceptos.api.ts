@@ -16,6 +16,7 @@ export interface Afectaciones {
   afectaAguinaldoBono14: boolean;
   afectaVacaciones: boolean;
   cuentaParaMinimo: boolean;
+  afectaBaseEmbargable: boolean;
 }
 
 /** Lo que se escribe de un concepto. */

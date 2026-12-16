@@ -3,7 +3,7 @@ import type { LineaDeEventoDePlanilla } from '../../core/contratos/planilla.cont
 import { EventoDominio } from '../../core/compartido/dominio/evento-dominio.js';
 import type { EventosDominio } from '../../core/eventos/bus-eventos.js';
 import type { DestinoDelCosto } from './datos-de-puesto.js';
-import { NATURALEZAS, type Naturaleza } from './naturalezas.js';
+import { NATURALEZAS, naturalezaSinDetalleDeEmbargo, type Naturaleza } from './naturalezas.js';
 
 type DatosDeAprobada = EventosDominio['planilla.planilla_aprobada'];
 type DatosDeAnulada = EventosDominio['planilla.planilla_anulada'];
@@ -55,7 +55,7 @@ export function lineasDelEvento(filas: readonly LineaParaElEvento[]): LineaDeEve
     agregadas.set(llave, {
       conceptoId: fila.conceptoId,
       tipo: fila.tipo,
-      naturaleza: fila.naturaleza,
+      naturaleza: naturalezaSinDetalleDeEmbargo(fila.naturaleza),
       destino: fila.destino,
       localidadId: fila.localidadId,
       moduloDeRubro: null,

@@ -66,5 +66,6 @@ export function recalcularCuotasDeFiniquito(
   const fijas = lineas.filter((linea) => !esCuota(linea) || linea.origen === 'ajuste_manual');
   const omitir = new Set(fijas.filter(({ origen }) => origen === 'ajuste_manual').map(({ conceptoId }) => conceptoId));
   const nuevas = cuotasDeFiniquito(datos, fijas).filter(({ conceptoId }) => !omitir.has(conceptoId));
-  return { lineas: limitarDescuentosDelFiniquito([...fijas, ...nuevas]), bajoElMinimo: false };
+  // El finiquito limita sus descuentos por su cuenta y no pasa por los embargos del motor ordinario (PL-8): sin avisos.
+  return { lineas: limitarDescuentosDelFiniquito([...fijas, ...nuevas]), bajoElMinimo: false, avisosDeEmbargos: [] };
 }

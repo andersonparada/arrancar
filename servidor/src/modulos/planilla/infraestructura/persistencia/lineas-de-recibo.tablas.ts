@@ -38,13 +38,14 @@ export const lineasDeRecibo = esquemaPlanilla.table(
     afectaAguinaldoBono14: boolean().notNull(),
     afectaVacaciones: boolean().notNull(),
     cuentaParaMinimo: boolean().notNull(),
+    afectaBaseEmbargable: boolean().notNull().default(false),
     cantidad: numeric({ precision: 10, scale: 2 }),
     valor: numeric({ precision: 14, scale: 4 }),
     base: numeric({ precision: 14, scale: 2 }),
     monto: numeric({ precision: 14, scale: 2 }).notNull(),
     origen: text().$type<OrigenDeLinea>().notNull(),
     novedadId: uuid(),
-    /** Sin llave todavía: la tabla de descuentos programados llega con PL-7. */
+    /** El descuento programado que originó la línea (embargo, anticipo, préstamo…); con él se calcula el saldo. */
     descuentoProgramadoId: uuid(),
     parametroId: uuid().references(() => parametrosLegales.id),
     motivoDeAjuste: text(),
