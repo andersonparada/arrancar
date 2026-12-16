@@ -337,6 +337,13 @@
       "when": 1797404613053,
       "tag": "0047_funcion_de_saldos_de_provision_por_cadena_y_periodo",
       "breakpoints": true
+    },
+    {
+      "idx": 48,
+      "version": "7",
+      "when": 1797412142815,
+      "tag": "0048_funcion_de_saldos_con_saldo_inicial_del_periodo",
+      "breakpoints": true
     }
   ]
 }

@@ -2767,6 +2767,8 @@ permanente sin cambios porque `planilla.planillas` ya es permanente). Sin datos 
   (C8) aplica.
 - La declaración del IGSS (PL-10) toma sus recibos como siempre: solo cuenta los que tengan base de seguridad social.
 
+- **Revisión de PL-CT (2026-12-16):** en el finiquito el cargo de aguinaldo y Bono 14 contra `provision_*` usa el saldo completo de la cadena más el devengo de la misma planilla; al gasto va solo lo pagado por encima y a la liberación solo el sobrante real. En las planillas ordinarias el cargo sigue tocando solo el período cerrado (ver §34, «Revisión de PL-CT»).
+
 #### 23.4.6 Configuración (`definirConfiguracion`, empresa e instalación)
 
 **[§23.7]** Las filas de `base_de_aguinaldo_y_bono14`, y `divisor_anual` cambian, y hay claves
@@ -2871,7 +2873,7 @@ contrato S6).
 | PL-8 | Con §23.3 PL-8: configuración por empresa con tope de instalación, descuento programado ampliado, `afecta_base_embargable`, reglas sobre prestaciones del finiquito. Ya no espera al abogado para la base (PE-1 a PE-3 respondidas); sí el cotejo de los arts. 96 y 97 con el DCA |
 | PL-12 | Suma «Finiquitos del período» y, en la contingencia, relaciones terminadas sin finiquito, `posible_contrato_indefinido` e `indemnizacion_fuera_del_sistema` |
 | PL-13 | `saldos_iniciales` suma `aguinaldo_pagado_del_periodo`, `bono_14_pagado_del_periodo` y `promedio_diario_de_vacaciones` (numeric(14,2), no nulos, default 0) para el finiquito de relaciones anteriores al sistema |
-| PL-CT | Suma la regla del finiquito: carga de provisiones por trabajador y, según P-33, la liberación con `relacionesLiquidadas`. Corregido tras la revisión de Opus (§34, «Lo corregido»). **Pendiente de otros pasos:** Cultivos debe tomar solo `excesoCentavos` (PL-11) y absorber `mano_de_obra_por_asignar`; PL-8 (descuentos, anticipos, `beneficiarioTerceroId`); B3 (novedad de goce de vacaciones); PL-12 (reporte «Especie entregada en el mes» y la ayuda del IVA de la especie); verificar con el texto oficial los arts. 21 de la LAT, 3 de la Ley del IVA y 86, 97, 99, 133 y 260 del CT |
+| PL-CT | Suma la regla del finiquito: carga de provisiones por trabajador y, según P-33, la liberación con `relacionesLiquidadas`. Corregido tras la revisión de Opus (§34, «Lo corregido» y «Revisión de PL-CT»; migración 0048). **Pendiente de otros pasos:** la prueba de punta a punta del cargo contra `computos_de_finiquito.provisionado` (PL-QA); Cultivos debe tomar solo `excesoCentavos` (PL-11) y absorber `mano_de_obra_por_asignar`; PL-8 (descuentos, anticipos, `beneficiarioTerceroId`); B3 (novedad de goce de vacaciones); PL-12 (reporte «Especie entregada en el mes» y la ayuda del IVA de la especie); verificar con el texto oficial los arts. 21 de la LAT, 3 de la Ley del IVA y 86, 97, 99, 133 y 260 del CT |
 | PL-QA | Suma el cierre de temporada: «Terminar temporada» del grupo de cortadores → ordinaria de la última semana → finiquito → aprobar con otra persona → pagar por retiro con huella → partida con la provisión cargada |
 | PL-20 a PL-25 | El finiquito sale de la fase 2 salvo la **indemnización** y los cómputos de vacaciones por períodos (`periodos_de_vacaciones`, `goces_de_vacaciones`); la tabla reservada `finiquitos` ya no se crea (la reemplaza la planilla de tipo `finiquito` con `computos_de_finiquito`) |
 
@@ -4951,6 +4953,48 @@ Base: las 14 observaciones de la revisión y los dictámenes de `contador-guatem
    *Por qué:* §34, punto 9, y la fila PL-CT ya las exigían; sin ellas el contador no da por buena PL-CT.
 
 *Por qué, en general:* se aceptó lo que recomendaron los especialistas porque es lo correcto en lo legal y lo contable y lo conservador con el dinero y los impuestos. Nada cambia planillas ni reportes ya cerrados: la vigencia va por fecha y las anulaciones invierten lo guardado. Las prácticas válidas quedan como opción por empresa, y las reglas fijas son las que la ley no deja elegir.
+
+### Revisión de PL-CT: provisiones en el finiquito y saldo inicial con «liberar al pagar» (2026-12-16)
+
+**Respuesta del representante del usuario (2026-12-15) — hallazgos de la revisión de PL-CT (provisiones en el finiquito y saldo inicial con liberar_al_pagar)**
+
+Dictámenes:
+- **abogado-laboral-guatemala (correcto con ajustes).** Lo proporcional del aguinaldo (desde el 1-12) y del Bono 14 (desde el 1-07) que se paga al terminar la relación, sea cual sea la causa, es la misma obligación que se provisionó cada mes (Decreto 76-78; Decreto 42-92; CT art. 82). En el finiquito se carga entera la provisión de la cadena; al gasto va solo una diferencia real, como un alza de salario o un promedio distinto. La mitad de enero del aguinaldo (Decreto 76-78, art. 2) es deuda exigible: no se libera en diciembre. La ley no deja margen.
+- **contador-guatemala (correcto con ajustes).** Los hallazgos 1 y 3 son el mismo defecto: el finiquito manda al gasto el proporcional del período abierto y luego libera ese mismo devengo. Eso da un gasto doble y una recuperación ficticia, contra NIIF para las PYMES 28.4 y 28.8. En producción infla el costo contra recuperacion_de_provisiones_laborales, y con PL-11 Cultivos lo capitalizaría dos veces. El punto 2 del representante («el cargo solo toca el período ya cerrado») se pensó para el pago anual ordinario, no para el finiquito. Hallazgo 2: el saldo inicial no se cuenta como devengado, así que se libera en diciembre la mitad que se debe en enero. Ningún caso pide configuración nueva.
+
+Decisiones (todas decididas, ninguna escalada):
+
+1. **Cargo C2 en el finiquito (hallazgos 1 y 3; regla de ley y de NIIF, fija).**
+   - Cuando la relación del pago está en `relacionesLiquidadas`, el cargo de aguinaldo y Bono 14 contra `provision_*` usa el **saldo completo de la cadena** (`saldos.completos`), el mismo que usan `liberarAlTerminar` y `computos_de_finiquito.provisionado`.
+   - Orden: primero lo pendiente del período cerrado, después el período abierto. El total no cambia; el orden sirve para la constancia y el desglose.
+   - Al exceso (gasto o costo del destino) va solo lo pagado por encima de ese saldo. A la liberación va solo el sobrante real que queda después del cargo.
+   - El **devengo de la misma planilla de finiquito** entra en el saldo que se carga. Se prefiere que el cargo incluya la provisión que esa planilla devenga, para que el auxiliar del trabajador quede completo. Si arquitecto-de-datos ve más limpio que el finiquito no provisione los días que ya paga como proporcional, también vale, con tal de que se cumpla la regla de las pruebas.
+   - La regla del período cerrado **sigue vigente en las planillas ordinarias**: el pago de diciembre y enero o el de julio no consume el devengo del período nuevo.
+   - Esto precisa el punto 2 de la respuesta del 2026-12-15, no lo cambia. Se anota también en §23.4.5.
+   - Vacaciones e indemnización (sin corte anual) se siguen cargando contra el saldo completo en el finiquito.
+2. **liberar_al_pagar con saldo inicial (hallazgo 2; regla de ley, fija).**
+   - Un período se tiene por «pagado completo» solo cuando lo pagado (antes, ahora y lo que el saldo inicial declara como pagado) iguala o pasa **lo calculado del período**. El saldo inicial cuyo corte cae dentro del período cuenta como devengado de ese período (§26.7).
+   - Si el saldo inicial no permite separar el período, ese período **no se libera** al pagar y queda para el ajuste del cierre. Retener el pasivo nunca lo subestima.
+   - Se corrige así el texto del punto 2: «lo calculado por Planilla» incluye el saldo inicial.
+3. **Configuración.** No se agrega nada. Quedan como están `registrar_provisiones`, `liberacion_en_produccion` y `sobrante_de_provision` (predeterminado `ajuste_del_cierre`). La forma de pagar el aguinaldo (50 % y 50 %, o 100 % en diciembre) ya la resuelve el cálculo: si se paga el 100 %, la provisión del período queda en cero.
+4. **Pruebas obligatorias antes de unir** (salario de Q3,000, provisión de Q250 al mes):
+   - a) Alta el 1-1-2026, aguinaldo 2026 pagado completo y renuncia el 31-3-2027. El proporcional sale de la provisión: exceso Q0, liberación Q0, saldo Q0.
+   - b) Lo mismo con el Bono 14: pagado en julio, fin el 15-10.
+   - c) Fin el 15-12 con el aguinaldo del período cerrado sin pagar. El cargo consume el período cerrado y el abierto; saldo Q0.
+   - d) Alza de salario en el período abierto: solo la diferencia va al exceso.
+   - e) El caso (a) con destino producción: nada llega a `recuperacion_de_provisiones_laborales`.
+   - f) Corte el 30-06-2026 con saldo inicial de Q1,750, devengo de Q1,250 y Q1,500 pagados en diciembre: liberación Q0 y queda un saldo de Q1,500.
+   - g) Pago de los Q1,500 en enero: cargo de Q1,500, liberación Q0, saldo Q0.
+   - h) Pago de más: solo se libera el sobrante real.
+   - En cada finiquito se verifica además: saldo de `provision_aguinaldo` y `provision_bono_14` igual a 0; provisiones + exceso − liberación igual a lo que la ley le debe al trabajador; y, si lo pagado es igual o mayor que lo provisionado, cargo igual a `computos_de_finiquito.provisionado`.
+
+Por qué: el abogado y el contador coinciden con argumentos de ley (Decreto 76-78, Decreto 42-92, CT art. 82) y de NIIF para las PYMES 28. El dueño acepta la recomendación del especialista y prefiere lo correcto en lo contable y lo conservador: un pasivo ya reconocido no se vuelve a llevar al gasto ni se libera mientras se deba. No cambia ninguna decisión del dueño; hace cumplir C2 y los puntos 2 y 3 de la respuesta anterior.
+
+**Programado (2026-12-16).**
+- `ProvisionadorDeLaPlanilla.paraAprobar`: para las relaciones de `relacionesLiquidadas`, el saldo contra el que se carga y se libera es el de toda la cadena más el devengo de la misma planilla (`saldosDelFiniquito`); las demás relaciones siguen con el del período cerrado. El orden «cerrado y luego abierto» no se materializa: el total es el mismo y no hay desglose por período en el cargo. Las funciones sueltas se movieron a `sobrantes-de-provision.ts`.
+- Migración `0048_funcion_de_saldos_con_saldo_inicial_del_periodo` (reemplaza la función de la 0047, mismo contrato): el saldo inicial cuyo corte cae dentro del período cuenta como devengado de ese período, y el saldo inicial posterior al cierre del período cerrado no entra en su saldo (es del período abierto).
+- Pruebas: `contabilidad-provisiones-de-planilla-finiquito.api.prueba.ts` (a, b, c, d, e, el sobrante del finiquito, f, g y h).
+- **Pendiente:** la comprobación «cargo igual a `computos_de_finiquito.provisionado`» y la de «provisiones + exceso − liberación igual a lo que la ley debe» quedan para la prueba de punta a punta de PL-QA con el finiquito real (hoy se verifica el saldo en cero y el cargo/exceso/liberación). Un saldo inicial anterior al período cerrado se trata como pendiente del período previo (PL-FT lo confirma en Q0).
 
 *Pendiente:*
 - Cotejar con el texto oficial los numerales marcados «verificar»: art. 21 de la LAT, art. 3 de la Ley del IVA, arts. 86, 97, 99, 133 y 260 del CT.

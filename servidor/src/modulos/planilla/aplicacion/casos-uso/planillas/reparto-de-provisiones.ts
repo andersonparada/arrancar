@@ -35,6 +35,39 @@ export const cortesDelPeriodoCerrado = (fecha: string) => ({
 export const saldosPorLlave = (saldos: readonly SaldoDeProvision[]): Map<string, number> =>
   new Map(saldos.map((saldo) => [llaveDeSaldo(saldo.relacionId, saldo.tipo), saldo.saldoCentavos]));
 
+/**
+ * El saldo de cada provisión de las relaciones que terminan: el de toda la cadena y el devengo de la misma planilla de
+ * finiquito. Con él se carga lo pagado y se libera lo que sobra, de modo que el auxiliar del trabajador queda en cero.
+ */
+export function saldosDelFiniquito(
+  completos: readonly SaldoDeProvision[],
+  datos: {
+    devengado: readonly MovimientoDeLaPlanilla[];
+    relacionesLiquidadas: readonly { relacionId: string }[];
+  },
+): Map<string, number> {
+  const liquidadas = new Set(datos.relacionesLiquidadas.map(({ relacionId }) => relacionId));
+  const saldos = new Map<string, number>();
+  for (const { relacionId, tipo, saldoCentavos } of completos) {
+    if (liquidadas.has(relacionId)) saldos.set(llaveDeSaldo(relacionId, tipo), saldoCentavos);
+  }
+  for (const { relacionId, tipo, montoCentavos } of datos.devengado) {
+    const llave = llaveDeSaldo(relacionId, tipo);
+    if (liquidadas.has(relacionId)) saldos.set(llave, (saldos.get(llave) ?? 0) + montoCentavos);
+  }
+  return saldos;
+}
+
+/** Contra qué saldo se carga cada pago: el del período cerrado y, en las relaciones que terminan, el del finiquito. */
+export function saldosParaElCargo(
+  delPeriodo: readonly SaldoDeProvision[],
+  datos: { delFiniquito: ReadonlyMap<string, number>; relacionesLiquidadas: readonly { relacionId: string }[] },
+): Map<string, number> {
+  const liquidadas = new Set(datos.relacionesLiquidadas.map(({ relacionId }) => relacionId));
+  const saldos = saldosPorLlave(delPeriodo.filter(({ relacionId }) => !liquidadas.has(relacionId)));
+  return new Map([...saldos, ...datos.delFiniquito]);
+}
+
 export const filasPorLlave = (saldos: readonly SaldoDeProvision[]): Map<string, SaldoDeProvision> =>
   new Map(saldos.map((saldo) => [llaveDeSaldo(saldo.relacionId, saldo.tipo), saldo]));
 
