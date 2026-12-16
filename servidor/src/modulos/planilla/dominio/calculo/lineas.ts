@@ -10,6 +10,7 @@ export interface DatosDeLinea {
   valor?: string | null;
   base?: number | null;
   novedadId?: string | null;
+  descuentoProgramadoId?: string | null;
   semanaDesde?: string | null;
 }
 
@@ -28,6 +29,7 @@ export function lineaDe(concepto: ConceptoDeCalculo, datos: DatosDeLinea): Linea
     monto: datos.monto,
     origen: datos.origen,
     novedadId: datos.novedadId ?? null,
+    descuentoProgramadoId: datos.descuentoProgramadoId ?? null,
     semanaDesde: datos.semanaDesde ?? null,
     pendienteNoDescontado: 0,
   };

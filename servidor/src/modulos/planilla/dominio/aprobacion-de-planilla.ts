@@ -1,4 +1,5 @@
 import {
+  EmbargoFijadoSobreElTope,
   IntervinienteNoPuedeAprobar,
   MotivoBajoMinimoRequerido,
   MotivoSinDocumentoRequerido,
@@ -28,6 +29,8 @@ export interface SolicitudDeAprobacion {
 export interface HallazgosDeLosRecibos {
   hayRecibosBajoElMinimo: boolean;
   haySinDocumentoExcedido: boolean;
+  /** Algún embargo fijado a mano pasa del tope de la ley: no se puede aprobar hasta corregirlo. */
+  hayEmbargosFijadosSobreElTope: boolean;
 }
 
 /** Lo que se guarda en la planilla al aprobarla. */
@@ -52,7 +55,7 @@ function motivoSiHaceFalta(
  * Decide si la planilla se puede aprobar (§3.7): quien aprueba no puede ser quien la calculó ni un interviniente, salvo que
  * la empresa lo permita (y entonces queda marcado); con recibos bajo el mínimo o con días sin DPI pasados del plazo, pide un
  * motivo escrito si la empresa lo exige.
- * @throws IntervinienteNoPuedeAprobar, MotivoBajoMinimoRequerido o MotivoSinDocumentoRequerido.
+ * @throws IntervinienteNoPuedeAprobar, EmbargoFijadoSobreElTope, MotivoBajoMinimoRequerido o MotivoSinDocumentoRequerido.
  */
 export function decidirAprobacion(
   solicitud: SolicitudDeAprobacion,
@@ -60,6 +63,7 @@ export function decidirAprobacion(
   politica: PoliticaDeAprobacion,
 ): DecisionDeAprobacion {
   const { aprobadorId, calculadaPor, intervinientes } = solicitud;
+  if (hallazgos.hayEmbargosFijadosSobreElTope) throw new EmbargoFijadoSobreElTope();
   const esMismaPersona = aprobadorId === calculadaPor || intervinientes.has(aprobadorId);
   if (esMismaPersona && !politica.mismaPersona) throw new IntervinienteNoPuedeAprobar();
   const { motivoBajoMinimo, motivoSinDocumento } = motivosDe(solicitud, hallazgos, politica);

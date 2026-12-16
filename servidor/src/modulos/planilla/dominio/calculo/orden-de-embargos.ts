@@ -1,0 +1,25 @@
+import type { DescuentoDeCalculo } from './entrada.js';
+
+/** La fecha seis meses antes (el día se acota al fin del mes). */
+export function haceSeisMeses(fecha: string): string {
+  const [anio = 0, mes = 1, dia = 1] = fecha.split('-').map(Number);
+  const fin = new Date(Date.UTC(anio, mes - 7 + 1, 0)).getUTCDate();
+  return new Date(Date.UTC(anio, mes - 7, Math.min(dia, fin))).toISOString().slice(0, 10);
+}
+
+/** La fecha de la orden judicial: con ella se ordenan los embargos y se mide la antigüedad de los alimentos. */
+export const fechaDeLaOrden = (descuento: DescuentoDeCalculo): string =>
+  descuento.fechaDeNotificacion ?? descuento.fechaDeInicio;
+
+/**
+ * Los alimentos privilegiados son los presentes y los que se deban desde seis meses antes del embargo (CT art. 97): la
+ * referencia es la notificación de la orden, no el período de la planilla. Los más viejos se tratan como un embargo común.
+ */
+export const esAlimentosVigentes = (descuento: DescuentoDeCalculo): boolean =>
+  descuento.clase === 'embargo_alimentos' &&
+  (descuento.alimentosAtrasadosDesde === null ||
+    descuento.alimentosAtrasadosDesde >= haceSeisMeses(fechaDeLaOrden(descuento)));
+
+/** Los embargos van en el orden de su notificación judicial (§3.10). */
+export const porNotificacion = (a: DescuentoDeCalculo, b: DescuentoDeCalculo): number =>
+  fechaDeLaOrden(a).localeCompare(fechaDeLaOrden(b));

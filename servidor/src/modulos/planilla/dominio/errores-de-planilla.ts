@@ -166,3 +166,14 @@ export class LineaNoEncontrada extends ReglaDeNegocioInfringida {
     super('La línea no existe en los recibos de esta planilla.');
   }
 }
+
+/** Un embargo fijado a mano pasa del tope de la ley: retenerlo es ilegal (CT arts. 96, 97, 99 y 100); se corrige la línea. */
+export class EmbargoFijadoSobreElTope extends ReglaDeNegocioInfringida {
+  readonly codigo = 'embargo_fijado_sobre_el_tope';
+
+  constructor() {
+    super(
+      'Hay embargos fijados a mano que pasan del límite de la ley: corrija esas líneas antes de aprobar (los recibos traen el aviso).',
+    );
+  }
+}

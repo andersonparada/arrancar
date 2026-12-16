@@ -1,7 +1,7 @@
 import type { Afectaciones, Naturaleza, TipoDeConcepto } from '../naturalezas.js';
 
-/** De dónde sale una línea del recibo (`lineas_de_recibo.origen`; `ajuste_manual` lo pone PL-6 y `descuento_programado`, PL-8). */
-export type OrigenDeLinea = 'condicion' | 'novedad' | 'sistema' | 'ajuste_manual';
+/** De dónde sale una línea del recibo (`lineas_de_recibo.origen`; `ajuste_manual` lo pone PL-6 y `descuento_programado`, el descuento programado). */
+export type OrigenDeLinea = 'condicion' | 'novedad' | 'sistema' | 'ajuste_manual' | 'descuento_programado';
 
 /** Una línea del recibo con la foto de las afectaciones del concepto (cambiar el concepto después no la altera). */
 export interface LineaCalculada {
@@ -21,6 +21,8 @@ export interface LineaCalculada {
   monto: number;
   origen: OrigenDeLinea;
   novedadId: string | null;
+  /** El descuento programado que la originó (embargo, anticipo, préstamo…); con él se calcula su saldo. */
+  descuentoProgramadoId: string | null;
   /** Inicio de la semana de trabajo de una línea de séptimo o de asueto. */
   semanaDesde: string | null;
   /** Lo que no cupo en el neto y queda pendiente (descuentos). */

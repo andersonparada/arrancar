@@ -75,6 +75,17 @@ export interface DatosDelRetiroEnElEvento {
   destinoDelFaltante: 'cuenta_por_cobrar_al_custodio' | 'perdida' | null;
 }
 
+/** Un anticipo de salario pagado o anulado: nace una cuenta por cobrar al trabajador (`cuentas_por_cobrar_a_empleados`). */
+export interface DatosDelAnticipoEnElEvento {
+  empresaId: string;
+  descuentoId: string;
+  trabajadorId: string;
+  fecha: string;
+  forma: 'transferencia' | 'cheque' | 'efectivo_sin_banco';
+  movimientoId: string | null;
+  montoCentavos: number;
+}
+
 /** El pago de las cuotas del IGSS de un mes (una sola boleta con IRTRA e INTECAP), con lo que cancela por cuota. */
 export interface DatosDeLaDeclaracionEnElEvento {
   empresaId: string;
@@ -117,6 +128,19 @@ declare module '../eventos/bus-eventos.js' {
     /** Se liquidó el retiro: `sobranteCentavos` se depositó de vuelta y `faltanteCentavos` queda con su motivo. */
     'planilla.retiro_liquidado': DatosDelRetiroEnElEvento;
     'planilla.retiro_anulado': DatosDelRetiroEnElEvento & { fechaDeAnulacion: string };
+    /** Se pagó un anticipo de salario (PL-8). */
+    'planilla.anticipo_pagado': DatosDelAnticipoEnElEvento;
+    /**
+     * Se anuló un anticipo: `fechaDeAnulacion` es la fecha contable de la reversa. `tipo` distingue la reversión del pago
+     * por Bancos (el dinero volvió) de la condonación (entregado sin Bancos, sin devolución): en ese caso
+     * `saldoCondonadoCentavos` es lo que se dejó de cobrar. El tratamiento contable, ante el IGSS y en el ISR de lo
+     * condonado lo define el contador antes de que Contabilidad lo consuma.
+     */
+    'planilla.anticipo_anulado': DatosDelAnticipoEnElEvento & {
+      fechaDeAnulacion: string;
+      tipo: 'reversion' | 'condonacion';
+      saldoCondonadoCentavos: number;
+    };
     /** Se aprobó una planilla: Contabilidad registra el devengo y Cultivos recibe el costo. */
     'planilla.planilla_aprobada': DatosDeLaPlanillaEnElEvento;
     /** Se anuló una planilla aprobada: `fechaDeAnulacion` es la fecha contable de la reversa. */

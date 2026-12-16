@@ -70,7 +70,7 @@ export function filaDeLinea(
     base: linea.base === null ? null : dinero(linea.base),
     monto: dinero(linea.monto),
     origen: linea.origen,
-    novedadId: linea.novedadId,
+    ...referenciasDe(linea),
     motivoDeAjuste: linea.motivoDeAjuste ?? null,
     pendienteNoDescontado: dinero(linea.pendienteNoDescontado),
     semanaDesde: linea.semanaDesde,
@@ -79,6 +79,12 @@ export function filaDeLinea(
   };
 }
 
+/** De dónde viene la línea: la novedad o el descuento programado. */
+const referenciasDe = (linea: Pick<LineaCalculada, 'novedadId' | 'descuentoProgramadoId'>) => ({
+  novedadId: linea.novedadId,
+  descuentoProgramadoId: linea.descuentoProgramadoId,
+});
+
 const afectacionesDe = (linea: typeof lineasDeRecibo.$inferSelect): LineaCalculada['afectaciones'] => ({
   afectaSeguridadSocial: linea.afectaSeguridadSocial,
   afectaIsr: linea.afectaIsr,
@@ -86,6 +92,7 @@ const afectacionesDe = (linea: typeof lineasDeRecibo.$inferSelect): LineaCalcula
   afectaAguinaldoBono14: linea.afectaAguinaldoBono14,
   afectaVacaciones: linea.afectaVacaciones,
   cuentaParaMinimo: linea.cuentaParaMinimo,
+  afectaBaseEmbargable: linea.afectaBaseEmbargable,
 });
 
 /** Una línea leída de la base como la usa el dominio (en centavos, con el código del concepto). */
@@ -108,7 +115,7 @@ export function lineaGuardada(fila: {
     base: linea.base === null ? null : aCentavos(linea.base),
     monto: aCentavos(linea.monto),
     origen: linea.origen as LineaGuardada['origen'],
-    novedadId: linea.novedadId,
+    ...referenciasDe(linea),
     semanaDesde: linea.semanaDesde,
     pendienteNoDescontado: aCentavos(linea.pendienteNoDescontado),
     motivoDeAjuste: linea.motivoDeAjuste,
@@ -135,12 +142,30 @@ function montosDelRecibo({ bases, totales }: { bases: BasesDelRecibo; totales: T
 /** Las columnas del recibo que cambian con un ajuste: bases y totales. */
 export const totalesDelRecibo = ({ bases, totales }: ReciboAjustado) => montosDelRecibo({ bases, totales });
 
-/** El aviso del salario mínimo se vuelve a decidir con las líneas nuevas; los demás avisos del recibo no cambian. */
+const CODIGOS_DE_EMBARGOS = new Set([
+  'embargo_sin_margen',
+  'embargo_excede_limite',
+  'embargo_sin_minimo_conocido',
+  'configuracion_de_embargos_no_permitida',
+  'neto_bajo_minimo_por_embargo',
+  'embargo_fijado_excede_limite',
+  'embargo_fijado_desplaza_prelacion',
+]);
+
+/**
+ * El aviso del salario mínimo y los de los embargos se vuelven a decidir con las líneas nuevas; los demás avisos del
+ * recibo no cambian.
+ */
 export function avisosDespuesDelAjuste(
   avisos: readonly AvisoDeRecibo[],
-  bajoElMinimo: boolean | null,
+  ajuste: Pick<ReciboAjustado, 'bajoElMinimo' | 'avisosDeEmbargos'>,
 ): AvisoDeRecibo[] {
-  if (bajoElMinimo === null) return [...avisos];
-  const sinMinimo = avisos.filter(({ codigo }) => codigo !== 'salario_bajo_el_minimo');
-  return bajoElMinimo ? [...sinMinimo, { codigo: 'salario_bajo_el_minimo', detalle: null }] : sinMinimo;
+  const { bajoElMinimo, avisosDeEmbargos } = ajuste;
+  let resultado = [...avisos];
+  if (bajoElMinimo !== null) {
+    resultado = resultado.filter(({ codigo }) => codigo !== 'salario_bajo_el_minimo');
+    if (bajoElMinimo) resultado.push({ codigo: 'salario_bajo_el_minimo', detalle: null });
+  }
+  if (avisosDeEmbargos === null) return resultado;
+  return [...resultado.filter(({ codigo }) => !CODIGOS_DE_EMBARGOS.has(codigo)), ...avisosDeEmbargos];
 }

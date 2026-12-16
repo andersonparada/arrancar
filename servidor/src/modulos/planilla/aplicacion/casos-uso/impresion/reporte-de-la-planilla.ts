@@ -4,6 +4,7 @@ import { armarReporteDePlanilla } from '../../impresion/reporte-de-planilla.js';
 import { hojasDelReporte } from '../../impresion/hojas-del-reporte.js';
 import type { ArchivoGenerado, ReporteDePlanilla } from '../../dto/impresion.dto.js';
 import type { VistaDeMontos } from '../../dto/planilla.dto.js';
+import { puedeVerEmbargos, recibosParaQuienMira } from '../../dto/rotulo-de-embargos.js';
 import {
   exigirMontosParaImprimir,
   planillaParaImprimir,
@@ -24,8 +25,9 @@ async function armar(
   exigirMontosParaImprimir(solicitud.vista);
   return dependencias.unidadDeTrabajo.ejecutar(operador, async () => {
     const planilla = await planillaParaImprimir(dependencias, solicitud.planillaId);
-    const recibos = await dependencias.impresion.recibos(solicitud.planillaId);
-    if (recibos.length === 0) throw new PlanillaSinRecibos();
+    const todos = await dependencias.impresion.recibos(solicitud.planillaId);
+    if (todos.length === 0) throw new PlanillaSinRecibos();
+    const recibos = recibosParaQuienMira(todos, puedeVerEmbargos(solicitud.vista));
     return armarReporteDePlanilla({ planilla, empresa: await dependencias.empresa.datos(operador), recibos });
   });
 }
