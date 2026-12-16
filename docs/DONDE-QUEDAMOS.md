@@ -62,7 +62,7 @@ Actualizado: **2026-11-23** (noche). El usuario pidió seguir mañana. Si otra s
 
 **2026-12-16 — flujo `wf_7b3b3ab3-23c` terminó (113 agentes).** El dueño pidió **no lanzar nada más hasta su revisión**. El
 resultado está en `herramientas/tanda-2026-12-16b.json` y los hallazgos abiertos, en `abiertos-2026-12-16b.json`.
-- **Aprobados y en integración** (suite s42 corriendo): PL-8c, PL-FTc, PL-12, PL-12c, AY-3 y AY-9. AY-9 ya tiene el
+- **Aprobados y en main** (suite s42 en verde: servidor 18148, cliente 5600, generador 46): PL-8c, PL-FTc, PL-12, PL-12c, AY-3 y AY-9. AY-9 ya tiene el
   dictamen de `arquitecto-de-datos`.
 - **Ajustes al unir:**
   - La `0047_fecha_de_retencion_del_isr` de PL-12 pasó a **`0049`** detrás de la 0047 y la 0048 de PL-FTc. El SQL no
