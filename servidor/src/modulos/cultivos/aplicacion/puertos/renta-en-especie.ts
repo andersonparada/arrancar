@@ -26,3 +26,11 @@ export interface AvisosDeRentaDelCiclo {
 export interface RentasDeContrato {
   vigentesDe(contratoId: string): Promise<RentaVigenteDeContrato[]>;
 }
+
+/** Lo cosechado de un ciclo, leído sin el alcance de bodegas: el tope de la renta en porcentaje no depende de lo que el usuario ve. */
+export interface CosechadoParaRenta {
+  /** Si el ciclo tiene alguna cosecha vigente, aunque su costo sea cero. */
+  hayCosechas(cicloId: string): Promise<boolean>;
+  /** Lo cosechado y vigente del artículo en el ciclo (unidad base, cuatro decimales); nulo si el ciclo no tiene cosechas. */
+  delArticulo(entrada: { cicloId: string; articuloId: string }): Promise<string | null>;
+}

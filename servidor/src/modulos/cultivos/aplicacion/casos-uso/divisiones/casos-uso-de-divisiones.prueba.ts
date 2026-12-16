@@ -151,6 +151,27 @@ describe('DividirCiclo', () => {
     ).rejects.toBeInstanceOf(ParcelaConLabores);
   });
 
+  it('reparte la producción esperada de cada coproducto en la proporción del área y la deja en la auditoría', async () => {
+    const origenId = a.origen.id.valor;
+    a.produccionesEsperadas.porCiclo.set(origenId, [{ articuloId: 'frijol', cantidad: '20.0000' }]);
+
+    const division = await dividir();
+
+    expect(a.produccionesEsperadas.porCiclo.get(origenId)).toEqual([{ articuloId: 'frijol', cantidad: '15.0000' }]);
+    expect(a.produccionesEsperadas.porCiclo.get(division.cicloNuevoId)).toEqual([
+      { articuloId: 'frijol', cantidad: '5.0000' },
+    ]);
+    expect(a.auditoria.entradas[0]?.anterior).toMatchObject({
+      produccionesEsperadas: [expect.objectContaining({ articuloId: 'frijol', cantidad: '20.0000' })],
+    });
+  });
+
+  it('sin producciones esperadas de coproductos no deja nada en el ciclo nuevo', async () => {
+    const division = await dividir();
+
+    expect(a.produccionesEsperadas.porCiclo.get(division.cicloNuevoId)).toBeUndefined();
+  });
+
   it('el destino debe existir', async () => {
     (a.dependencias.referencias as unknown as { destinoExiste: () => Promise<boolean> }).destinoExiste = async () =>
       false;

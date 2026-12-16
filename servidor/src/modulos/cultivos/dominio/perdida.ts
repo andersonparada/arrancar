@@ -1,0 +1,74 @@
+import { Entidad } from '../../core/compartido/dominio/entidad.js';
+import type { Identificador } from '../../core/compartido/dominio/identificador.js';
+import { exigirFecha } from './datos-de-ciclo.js';
+import { exigirPerdidaValida, type DatosDePerdida } from './datos-de-perdida.js';
+import { PerdidaInvalida, PerdidaYaAnulada } from './errores-de-perdidas.js';
+
+/** Lo máximo que cabe en `numeric(14,2)`, en centavos. */
+const MAXIMO_EN_CENTAVOS = 99_999_999_999_999;
+
+export type PerdidaId = Identificador<'Perdida'>;
+export type EstadoDePerdida = 'vigente' | 'anulada';
+
+export interface AnulacionDePerdida {
+  fecha: string;
+  motivo: string;
+}
+
+export interface PropiedadesDePerdida extends DatosDePerdida {
+  id: PerdidaId;
+  empresaId: Identificador<'Empresa'>;
+  anio: number;
+  numero: number;
+  estado: EstadoDePerdida;
+  anulacion: AnulacionDePerdida | null;
+}
+
+/** Quién es la pérdida: su id, la empresa, el año y el número. */
+export interface IdentidadDePerdida {
+  id: PerdidaId;
+  empresaId: Identificador<'Empresa'>;
+  anio: number;
+  numero: number;
+}
+
+/**
+ * Lo que se perdió del cultivo en pie (`diseno-cultivos.md` §3.8): sale del ciclo a gasto (`perdidas_agricolas`) y no es
+ * costo de la cosecha. Una vez registrada solo se anula; la anulación no borra su soporte.
+ */
+export class Perdida extends Entidad<PerdidaId> {
+  private constructor(private propiedades: PropiedadesDePerdida) {
+    super(propiedades.id);
+  }
+
+  /** @throws PerdidaInvalida o SoporteOtraSinDetalle si los datos no cumplen las reglas. */
+  static registrar(identidad: IdentidadDePerdida, datos: DatosDePerdida): Perdida {
+    exigirPerdidaValida(datos);
+    if (datos.montoCentavos > MAXIMO_EN_CENTAVOS)
+      throw new PerdidaInvalida('El monto de la pérdida es demasiado grande.');
+    return new Perdida({ ...datos, ...identidad, estado: 'vigente', anulacion: null });
+  }
+
+  static reconstruir(propiedades: PropiedadesDePerdida): Perdida {
+    return new Perdida(propiedades);
+  }
+
+  /**
+   * @throws PerdidaYaAnulada si ya estaba anulada.
+   * @throws PerdidaInvalida si falta el motivo, es muy largo o la fecha es anterior a la pérdida.
+   */
+  anular(anulacion: AnulacionDePerdida): void {
+    if (this.propiedades.estado === 'anulada') throw new PerdidaYaAnulada();
+    const motivo = anulacion.motivo.trim();
+    if (!motivo || motivo.length > 300)
+      throw new PerdidaInvalida('El motivo de la anulación lleva de 1 a 300 caracteres.');
+    exigirFecha(anulacion.fecha, 'Fecha de la anulación');
+    if (anulacion.fecha < this.propiedades.fecha)
+      throw new PerdidaInvalida('La anulación no puede ser anterior a la fecha de la pérdida.');
+    this.propiedades = { ...this.propiedades, estado: 'anulada', anulacion: { ...anulacion, motivo } };
+  }
+
+  instantanea(): Readonly<PropiedadesDePerdida> {
+    return { ...this.propiedades };
+  }
+}

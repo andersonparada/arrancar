@@ -1,6 +1,7 @@
-import { and, count, eq, sql } from 'drizzle-orm';
+import { and, count, eq, ne, sql } from 'drizzle-orm';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type { ConsultasDeAprobacion, ConteoDeHallazgos } from '../../aplicacion/puertos/puertos-de-recibos.js';
+import { declaracionesDeIgss } from './declaraciones-de-igss.tablas.js';
 import { pagosDeRecibos } from './pagos-de-recibos.tablas.js';
 import { intervinientesDePlanilla } from './intervinientes-de-planilla.tablas.js';
 import { recibos } from './recibos.tablas.js';
@@ -52,5 +53,19 @@ export class ConsultasDeAprobacionDrizzle implements ConsultasDeAprobacion {
       .innerJoin(recibos, eq(recibos.id, pagosDeRecibos.reciboId))
       .where(and(eq(recibos.planillaId, planillaId), eq(pagosDeRecibos.vigente, true)));
     return (fila?.total ?? 0) > 0;
+  }
+
+  /**
+   * Lee la declaración vigente del mes con `for share`: presentarla pide `for update` y espera a que esta transacción
+   * confirme, y entonces vuelve a sumar y ve la planilla aprobada o anulada. Así no se presenta una cifra vieja ni se
+   * aprueba un mes que se presenta a la vez.
+   */
+  async mesDeIgssPresentado(mes: string): Promise<boolean> {
+    const filas = await transaccionEnCurso()
+      .select({ estado: declaracionesDeIgss.estado })
+      .from(declaracionesDeIgss)
+      .where(and(eq(declaracionesDeIgss.mes, mes), ne(declaracionesDeIgss.estado, 'anulada')))
+      .for('share');
+    return filas.some(({ estado }) => estado === 'presentada' || estado === 'pagada');
   }
 }

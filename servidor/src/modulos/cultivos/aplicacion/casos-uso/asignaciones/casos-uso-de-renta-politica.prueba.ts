@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { Ciclo } from '../../../dominio/ciclo.js';
-import type { ConfiguracionDeRentaFija } from '../../../pruebas/dobles-de-renta.soporte.js';
+import type { ConfiguracionDeRentaFija, CosechadoFijo } from '../../../pruebas/dobles-de-renta.soporte.js';
 import type { AuxiliarEnMemoria } from '../../../pruebas/dobles-de-labores.js';
 import {
   ARTICULO,
@@ -79,6 +79,36 @@ describe('la política de la renta en especie (respuesta del 2026-12-14)', () =>
     );
     politica().politicaActual = { ...politica().politicaActual, porcentaje: 'estimado_mensual_con_ajuste' };
     await expect(registrar({ mes: '2026-06-01', cantidad: '5' })).resolves.toMatchObject({ mes: '2026-06-01' });
+  });
+
+  it('con cosecha en el ciclo, el porcentaje no pasa del % de lo cosechado en las parcelas del contrato', async () => {
+    contratos.contrato = { ...contratoEnEspecie(), formaDeRenta: 'especie_porcentaje', porcentajeDeCosecha: '20.00' };
+    (dependencias.cosechado as CosechadoFijo).cosechado = '100.0000';
+
+    await expect(registrar({ cantidad: '20.0001' })).rejects.toMatchObject({ codigo: 'renta_excede_la_cosecha' });
+    await expect(registrar({ cantidad: '20' })).resolves.toMatchObject({ cantidad: '20' });
+  });
+
+  it('varios cortes: cada corte devenga su parte y el total no pasa del % de lo cosechado', async () => {
+    contratos.contrato = { ...contratoEnEspecie(), formaDeRenta: 'especie_porcentaje', porcentajeDeCosecha: '20.00' };
+    const cosechado = dependencias.cosechado as CosechadoFijo;
+    cosechado.cosechado = '10.0000';
+    await expect(registrar({ mes: '2026-05-01', cantidad: '2' })).resolves.toMatchObject({ cantidad: '2' });
+    cosechado.cosechado = '30.0000';
+
+    await expect(registrar({ mes: '2026-06-01', cantidad: '4.0001' })).rejects.toMatchObject({
+      codigo: 'renta_excede_la_cosecha',
+    });
+    await expect(registrar({ mes: '2026-06-01', cantidad: '4' })).resolves.toMatchObject({ cantidad: '4' });
+  });
+
+  it('estimada por mes con ajuste: una cosecha parcial no frena la renta mensual (el tope va en el cierre)', async () => {
+    contratos.contrato = { ...contratoEnEspecie(), formaDeRenta: 'especie_porcentaje', porcentajeDeCosecha: '20.00' };
+    politica().politicaActual = { ...politica().politicaActual, porcentaje: 'estimado_mensual_con_ajuste' };
+    await registrar({ mes: '2026-05-01', cantidad: '5' });
+    (dependencias.cosechado as CosechadoFijo).cosechado = '10.0000';
+
+    await expect(registrar({ mes: '2026-06-01', cantidad: '5' })).resolves.toMatchObject({ cantidad: '5' });
   });
 
   it('la renta por cosecha exige ciclo y no pasa de lo pactado en la temporada', async () => {

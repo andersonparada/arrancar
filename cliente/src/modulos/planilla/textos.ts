@@ -81,5 +81,14 @@ export const VENTANAS_PLANILLA = {
     titulo: 'Recibos para firmar',
     descripcion: 'Entregue el efectivo y marque si cada persona firmó o puso su huella.',
   },
+  declaraciones: {
+    titulo: 'Declaración del IGSS',
+    descripcion:
+      'Las cuotas del IGSS, el IRTRA y el INTECAP de cada mes: se preparan con las planillas aprobadas, se presentan y se pagan.',
+  },
+  isrRetenido: {
+    titulo: 'ISR retenido',
+    descripcion: 'El ISR que se retuvo a los trabajadores en el mes y su pago a la SAT.',
+  },
   // generador: ventanas
 } as const;

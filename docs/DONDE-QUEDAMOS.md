@@ -60,6 +60,15 @@ Actualizado: **2026-11-23** (noche). El usuario pidió seguir mañana. Si otra s
 - **Recomendaciones aceptadas en todos los puntos:** Cuentas por cobrar y Ventas (VC-P1 a VC-P24), Contabilidad (CT-P1 a
   CT-P18), Bancos aprobaciones y tarjeta (§16) y Parcelas (PA-1 a PA-19).
 
+**2026-12-15 — flujo `wf_907cba8d-845` terminó.** Resultado en `herramientas/tanda-2026-12-15.json`.
+- **Aprobados y en main** (`292e0a7a`; suite s38 en verde: 23 archivos del servidor fallaron por carga y pasaron solos, 170 pruebas): CU-6e, GAN-9c, GAN-12, PL-9, PL-9c y PL-13. GAN-12 traía la
+  base como commit simple (sin merge): en lo de Cultivos se tomó lo de integración. PL-13 renumerada a `planilla/0027-0030`
+  (la `0027` lleva el SQL de sus antiguas 0023 y 0024 seguidas: drizzle las generaba juntas en un orden inválido).
+- **Flujo `wf_6a845f71-baa`** (guion `workflows/scripts/arrancar-tanda-2026-12-15.js`; hallazgos en
+  `herramientas/abiertos-2026-12-15.json`): antes de cada ronda de corrección consulta a los especialistas del módulo y al
+  representante. Corrige CU-7 (dictamen del contador del punto 12), GAN-11, GAN-12c, PL-8, PL-10 (mes del ISR) y PL-FT; sigue
+  CU-7c, CU-8, CU-8c, CU-9, CU-10, CU-10c, CU-CT, GAN-11c, PL-8c, PL-10c, PL-FTc, PL-12, PL-12c y PL-CT.
+
 **2026-12-14 (noche) — flujo `wf_6544fac8-9ec` terminó (84 agentes).** Resultado en `herramientas/tanda-2026-12-14b.json`.
 - **Aprobados y en main** (`e51b1b6f`; suite s37 en verde tras repetir solos los 119 archivos que cayeron por memoria compartida): CU-5dc, CU-6dc, CU-6f, GAN-9,
   GAN-AR, GAN-6d, GAN-7d, PL-3c, PL-6c. La migración de CU-6f se renumeró a mano a `cultivos/0023` (SQL idéntico).

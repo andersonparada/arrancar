@@ -28,6 +28,11 @@ export interface CicloDeRenta {
   /** La fecha del primer costo vigente del ciclo (sin contar la renta en especie). */
   primerCosto: string | null;
   produccionEsperada: string | null;
+  /**
+   * Lo cosechado y vigente del artículo de la renta, en las parcelas del contrato (cuatro decimales); nulo si el ciclo no
+   * tiene cosechas todavía.
+   */
+  cosechado: string | null;
 }
 
 /**

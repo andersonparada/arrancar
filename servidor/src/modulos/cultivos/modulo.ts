@@ -11,12 +11,15 @@ import { rutasDeVariedades } from './composicion/variedades.js';
 import { rutasDeCiclos } from './composicion/ciclos.js';
 import { rutasDePlantaciones } from './composicion/plantaciones.js';
 import { rutasDePresupuesto } from './composicion/presupuesto.js';
+import { rutasDeProduccionesEsperadas } from './composicion/producciones-esperadas.js';
 import { rutasDeCatalogosDeCultivos } from './composicion/catalogos.js';
 import { rutasDeLabores } from './composicion/labores.js';
 import { rutasDeAplicaciones } from './composicion/aplicaciones.js';
 import { rutasDeAsignaciones } from './composicion/asignaciones.js';
 import { rutasDeRepartos } from './composicion/repartos.js';
 import { rutasDeDivisiones } from './composicion/divisiones.js';
+import { rutasDeCosechas } from './composicion/cosechas.js';
+import { rutasDePerdidas } from './composicion/perdidas.js';
 import { rutasDeCargosDeDepreciacion } from './composicion/cargos-de-depreciacion.js';
 import { configuracionDeCultivos } from './configuracion.js';
 // generador: importaciones
@@ -105,6 +108,18 @@ export const moduloCultivos: DefinicionModulo = {
       descripcion: 'Repartir la bolsa común de una localidad entre los ciclos y registrar el reparto de cierre',
     },
     { clave: 'cultivos.repartos.anular', descripcion: 'Anular repartos de la bolsa común' },
+    { clave: 'cultivos.cosechas.ver', descripcion: 'Ver las cosechas que entraron a la bodega' },
+    { clave: 'cultivos.cosechas.crear', descripcion: 'Registrar cosechas (entran a una bodega al costo del ciclo)' },
+    {
+      clave: 'cultivos.cosechas.anular',
+      descripcion: 'Anular cosechas (salen de la bodega y su costo vuelve al ciclo)',
+    },
+    { clave: 'cultivos.perdidas.ver', descripcion: 'Ver las pérdidas del cultivo en pie' },
+    {
+      clave: 'cultivos.perdidas.crear',
+      descripcion: 'Registrar pérdidas del cultivo en pie (dan de baja costo del ciclo)',
+    },
+    { clave: 'cultivos.perdidas.anular', descripcion: 'Anular pérdidas del cultivo en pie' },
     {
       clave: 'cultivos.cargos-por-depreciacion.ver',
       descripcion: 'Ver la depreciación de activos que se carga a los ciclos y a la bolsa, y su propuesta',
@@ -130,12 +145,15 @@ export const moduloCultivos: DefinicionModulo = {
     rutasDePlantaciones(),
     rutasDeCiclos(),
     rutasDePresupuesto(),
+    rutasDeProduccionesEsperadas(),
     rutasDeCatalogosDeCultivos(),
     rutasDeLabores(),
     rutasDeAplicaciones(),
     rutasDeAsignaciones(),
     rutasDeRepartos(),
     rutasDeDivisiones(),
+    rutasDeCosechas(),
+    rutasDePerdidas(),
     rutasDeCargosDeDepreciacion(),
     // generador: rutas
   ]),

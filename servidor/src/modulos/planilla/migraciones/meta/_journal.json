@@ -222,43 +222,36 @@
     {
       "idx": 31,
       "version": "7",
-      "when": 1797362426984,
-      "tag": "0031_finiquitos",
+      "when": 1797362353917,
+      "tag": "0031_declaraciones_de_igss_e_isr",
       "breakpoints": true
     },
     {
       "idx": 32,
       "version": "7",
-      "when": 1797362432695,
-      "tag": "0032_proteccion_de_finiquitos",
+      "when": 1797362359960,
+      "tag": "0032_funciones_de_declaraciones",
       "breakpoints": true
     },
     {
       "idx": 33,
       "version": "7",
-      "when": 1797362434317,
-      "tag": "0033_vacaciones_compensadas_en_la_cadena",
+      "when": 1797362361291,
+      "tag": "0033_mes_de_retencion_del_isr",
       "breakpoints": true
     },
     {
       "idx": 34,
       "version": "7",
-      "when": 1797362435856,
-      "tag": "0034_periodo_anterior_del_finiquito",
+      "when": 1797362420028,
+      "tag": "0034_isr_retenido_por_fecha_de_pago",
       "breakpoints": true
     },
     {
       "idx": 35,
       "version": "7",
-      "when": 1797362437462,
-      "tag": "0035_funcion_de_la_cadena_de_finiquito",
-      "breakpoints": true
-    },
-    {
-      "idx": 36,
-      "version": "7",
-      "when": 1797362962938,
-      "tag": "0036_origen_de_las_prestaciones_para_finiquito",
+      "when": 1797367299433,
+      "tag": "0035_isr_de_recibos_sin_pago",
       "breakpoints": true
     }
   ]

@@ -85,8 +85,40 @@ export interface DatosDelRetiroEnElEvento {
   destinoDelFaltante: 'cuenta_por_cobrar_al_custodio' | 'perdida' | null;
 }
 
+/** El pago de las cuotas del IGSS de un mes (una sola boleta con IRTRA e INTECAP), con lo que cancela por cuota. */
+export interface DatosDeLaDeclaracionEnElEvento {
+  empresaId: string;
+  declaracionId: string;
+  /** Primer día del mes declarado. */
+  mes: string;
+  fecha: string;
+  movimientoId: string;
+  montoCentavos: number;
+  laboralCentavos: number;
+  patronalCentavos: number;
+  irtraCentavos: number;
+  intecapCentavos: number;
+}
+
+/** El pago a la SAT del ISR retenido de un mes. */
+export interface DatosDelPagoDeIsrEnElEvento {
+  empresaId: string;
+  pagoId: string;
+  mes: string;
+  fecha: string;
+  movimientoId: string;
+  montoCentavos: number;
+}
+
 declare module '../eventos/bus-eventos.js' {
   interface EventosDominio {
+    /** Se pagó la declaración del IGSS: cancela `cuotas_de_seguridad_social_por_pagar`. */
+    'planilla.declaracion_pagada': DatosDeLaDeclaracionEnElEvento;
+    /** Se anuló una declaración pagada: `fechaDeAnulacion` es la fecha contable de la reversa. */
+    'planilla.pago_de_declaracion_anulado': DatosDeLaDeclaracionEnElEvento & { fechaDeAnulacion: string };
+    /** Se pagó el ISR retenido de un mes: cancela `isr_de_asalariados_por_pagar`. */
+    'planilla.isr_retenido_pagado': DatosDelPagoDeIsrEnElEvento;
+    'planilla.pago_de_isr_anulado': DatosDelPagoDeIsrEnElEvento & { fechaDeAnulacion: string };
     /** Se pagaron recibos (PL-9): el auxiliar de sueldos por pagar necesita el detalle por trabajador. */
     'planilla.pago_registrado': DatosDelPagoEnElEvento;
     /** Se anuló un pago: `fechaDeAnulacion` es la fecha contable de la reversa. */

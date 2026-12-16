@@ -75,6 +75,8 @@ export interface ConsultasDeAprobacion {
   veTodosLosRecibos(planillaId: string): Promise<boolean>;
   /** ¿Algún recibo de la planilla tiene un pago vigente? Con pagos no se anula (PL-9). */
   tienePagosVigentes(planillaId: string): Promise<boolean>;
+  /** ¿La declaración del IGSS de ese mes (primer día) está presentada o pagada? Entonces el mes está bloqueado (PL-10). */
+  mesDeIgssPresentado(mes: string): Promise<boolean>;
 }
 
 /** Los cambios que cuentan para quien aprueba (S1): altas, salario, cuenta, novedades de monto y ajustes. */

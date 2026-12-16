@@ -1,5 +1,5 @@
 {
-  "id": "7eec5254-cf5a-4b7e-b03a-ad79a9458579",
+  "id": "fc6a8513-9059-424a-84f4-0b68ece83c78",
   "prevId": "d41ede32-fa3f-43c2-b531-cfea2fdb995f",
   "version": "7",
   "dialect": "postgresql",
@@ -680,331 +680,6 @@
         "circunscripciones_fuente_valida": {
           "name": "circunscripciones_fuente_valida",
           "value": "char_length(\"planilla\".\"circunscripciones\".\"fuente\") between 1 and 300"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "planilla.computos_de_finiquito": {
-      "name": "computos_de_finiquito",
-      "schema": "planilla",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "empresa_id": {
-          "name": "empresa_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "recibo_id": {
-          "name": "recibo_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "localidad_id": {
-          "name": "localidad_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "grupo_de_pago_id": {
-          "name": "grupo_de_pago_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "prestacion": {
-          "name": "prestacion",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "periodo_de_prestacion": {
-          "name": "periodo_de_prestacion",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "computo_desde": {
-          "name": "computo_desde",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "computo_hasta": {
-          "name": "computo_hasta",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "dias_computados": {
-          "name": "dias_computados",
-          "type": "numeric(6, 2)",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "ventana_desde": {
-          "name": "ventana_desde",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "ventana_hasta": {
-          "name": "ventana_hasta",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "metodo": {
-          "name": "metodo",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "base_de_la_ventana": {
-          "name": "base_de_la_ventana",
-          "type": "numeric(14, 2)",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "salario_usado": {
-          "name": "salario_usado",
-          "type": "numeric(14, 2)",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "salario_alternativo": {
-          "name": "salario_alternativo",
-          "type": "numeric(14, 2)",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "divisor_anual": {
-          "name": "divisor_anual",
-          "type": "smallint",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "dias_de_derecho": {
-          "name": "dias_de_derecho",
-          "type": "numeric(6, 2)",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "dias_gozados": {
-          "name": "dias_gozados",
-          "type": "numeric(6, 2)",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "dias_pendientes_iniciales": {
-          "name": "dias_pendientes_iniciales",
-          "type": "numeric(6, 2)",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "calculado": {
-          "name": "calculado",
-          "type": "numeric(14, 2)",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "ya_pagado": {
-          "name": "ya_pagado",
-          "type": "numeric(14, 2)",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "monto": {
-          "name": "monto",
-          "type": "numeric(14, 2)",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "provisionado": {
-          "name": "provisionado",
-          "type": "numeric(14, 2)",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "parametros": {
-          "name": "parametros",
-          "type": "jsonb",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "creado_en": {
-          "name": "creado_en",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "actualizado_en": {
-          "name": "actualizado_en",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "creado_por": {
-          "name": "creado_por",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false,
-          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
-        },
-        "actualizado_por": {
-          "name": "actualizado_por",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false,
-          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
-        }
-      },
-      "indexes": {
-        "computos_de_finiquito_recibo_idx": {
-          "name": "computos_de_finiquito_recibo_idx",
-          "columns": [
-            {
-              "expression": "recibo_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "localidad_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "grupo_de_pago_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "computos_de_finiquito_empresa_id_empresas_id_fk": {
-          "name": "computos_de_finiquito_empresa_id_empresas_id_fk",
-          "tableFrom": "computos_de_finiquito",
-          "tableTo": "empresas",
-          "schemaTo": "core",
-          "columnsFrom": [
-            "empresa_id"
-          ],
-          "columnsTo": [
-            "id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "computos_de_finiquito_recibo_fk": {
-          "name": "computos_de_finiquito_recibo_fk",
-          "tableFrom": "computos_de_finiquito",
-          "tableTo": "recibos",
-          "schemaTo": "planilla",
-          "columnsFrom": [
-            "recibo_id",
-            "localidad_id",
-            "grupo_de_pago_id",
-            "empresa_id"
-          ],
-          "columnsTo": [
-            "id",
-            "localidad_id",
-            "grupo_de_pago_id",
-            "empresa_id"
-          ],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "computos_de_finiquito_unico": {
-          "name": "computos_de_finiquito_unico",
-          "nullsNotDistinct": true,
-          "columns": [
-            "recibo_id",
-            "prestacion",
-            "periodo_de_prestacion"
-          ]
-        }
-      },
-      "policies": {
-        "aislamiento_por_empresa": {
-          "name": "aislamiento_por_empresa",
-          "as": "PERMISSIVE",
-          "for": "ALL",
-          "to": [
-            "arrancar_app"
-          ],
-          "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
-          "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
-        },
-        "alcance_empresas_localidades": {
-          "name": "alcance_empresas_localidades",
-          "as": "RESTRICTIVE",
-          "for": "ALL",
-          "to": [
-            "arrancar_app"
-          ],
-          "using": "'empresas.localidades' = any (string_to_array((select current_setting('app.alcance_total', true)), ','))\n    or localidad_id in (\n      select a.localidad_id from empresas.accesos_a_localidades a\n      where a.empresa_id = (select nullif(current_setting('app.empresa_id', true), '')::uuid)\n        and a.usuario_id = (select nullif(current_setting('app.usuario_id', true), '')::uuid)\n    )",
-          "withCheck": "'empresas.localidades' = any (string_to_array((select current_setting('app.alcance_total', true)), ','))\n    or localidad_id in (\n      select a.localidad_id from empresas.accesos_a_localidades a\n      where a.empresa_id = (select nullif(current_setting('app.empresa_id', true), '')::uuid)\n        and a.usuario_id = (select nullif(current_setting('app.usuario_id', true), '')::uuid)\n    )"
-        },
-        "alcance_planilla_grupos_de_pago": {
-          "name": "alcance_planilla_grupos_de_pago",
-          "as": "RESTRICTIVE",
-          "for": "ALL",
-          "to": [
-            "arrancar_app"
-          ],
-          "using": "'planilla.grupos-de-pago' = any (string_to_array((select current_setting('app.alcance_total', true)), ','))\n    or grupo_de_pago_id in (\n      select a.grupo_de_pago_id from planilla.accesos_a_grupos_de_pago a\n      where a.empresa_id = (select nullif(current_setting('app.empresa_id', true), '')::uuid)\n        and a.usuario_id = (select nullif(current_setting('app.usuario_id', true), '')::uuid)\n    )",
-          "withCheck": "'planilla.grupos-de-pago' = any (string_to_array((select current_setting('app.alcance_total', true)), ','))\n    or grupo_de_pago_id in (\n      select a.grupo_de_pago_id from planilla.accesos_a_grupos_de_pago a\n      where a.empresa_id = (select nullif(current_setting('app.empresa_id', true), '')::uuid)\n        and a.usuario_id = (select nullif(current_setting('app.usuario_id', true), '')::uuid)\n    )"
-        }
-      },
-      "checkConstraints": {
-        "computos_de_finiquito_prestacion_valida": {
-          "name": "computos_de_finiquito_prestacion_valida",
-          "value": "\"planilla\".\"computos_de_finiquito\".\"prestacion\" in ('aguinaldo', 'bono_14', 'vacaciones')"
-        },
-        "computos_de_finiquito_metodo_valido": {
-          "name": "computos_de_finiquito_metodo_valido",
-          "value": "\"planilla\".\"computos_de_finiquito\".\"metodo\" in ('salario_vigente', 'promedio', 'doceava')"
-        },
-        "computos_de_finiquito_divisor_valido": {
-          "name": "computos_de_finiquito_divisor_valido",
-          "value": "\"planilla\".\"computos_de_finiquito\".\"divisor_anual\" in (360, 365)"
-        },
-        "computos_de_finiquito_rango_valido": {
-          "name": "computos_de_finiquito_rango_valido",
-          "value": "\"planilla\".\"computos_de_finiquito\".\"computo_hasta\" >= \"planilla\".\"computos_de_finiquito\".\"computo_desde\" and \"planilla\".\"computos_de_finiquito\".\"ventana_hasta\" >= \"planilla\".\"computos_de_finiquito\".\"ventana_desde\""
-        },
-        "computos_de_finiquito_periodo_valido": {
-          "name": "computos_de_finiquito_periodo_valido",
-          "value": "(\"planilla\".\"computos_de_finiquito\".\"prestacion\" in ('aguinaldo', 'bono_14')) = (\"planilla\".\"computos_de_finiquito\".\"periodo_de_prestacion\" is not null) and (\"planilla\".\"computos_de_finiquito\".\"periodo_de_prestacion\" is null or (extract(day from \"planilla\".\"computos_de_finiquito\".\"periodo_de_prestacion\") = 1 and extract(month from \"planilla\".\"computos_de_finiquito\".\"periodo_de_prestacion\") = case \"planilla\".\"computos_de_finiquito\".\"prestacion\" when 'aguinaldo' then 12 else 7 end))"
-        },
-        "computos_de_finiquito_vacaciones_con_dias": {
-          "name": "computos_de_finiquito_vacaciones_con_dias",
-          "value": "(\"planilla\".\"computos_de_finiquito\".\"prestacion\" = 'vacaciones') = (\"planilla\".\"computos_de_finiquito\".\"dias_de_derecho\" is not null and \"planilla\".\"computos_de_finiquito\".\"dias_gozados\" is not null and \"planilla\".\"computos_de_finiquito\".\"dias_pendientes_iniciales\" is not null) and (\"planilla\".\"computos_de_finiquito\".\"prestacion\" = 'vacaciones' or (\"planilla\".\"computos_de_finiquito\".\"dias_de_derecho\" is null and \"planilla\".\"computos_de_finiquito\".\"dias_gozados\" is null and \"planilla\".\"computos_de_finiquito\".\"dias_pendientes_iniciales\" is null))"
-        },
-        "computos_de_finiquito_montos_validos": {
-          "name": "computos_de_finiquito_montos_validos",
-          "value": "\"planilla\".\"computos_de_finiquito\".\"dias_computados\" >= 0 and \"planilla\".\"computos_de_finiquito\".\"base_de_la_ventana\" >= 0 and \"planilla\".\"computos_de_finiquito\".\"salario_usado\" >= 0 and \"planilla\".\"computos_de_finiquito\".\"calculado\" >= 0 and \"planilla\".\"computos_de_finiquito\".\"ya_pagado\" >= 0 and \"planilla\".\"computos_de_finiquito\".\"monto\" = greatest(\"planilla\".\"computos_de_finiquito\".\"calculado\" - \"planilla\".\"computos_de_finiquito\".\"ya_pagado\", 0) and \"planilla\".\"computos_de_finiquito\".\"provisionado\" >= 0"
         }
       },
       "isRLSEnabled": false
@@ -2736,6 +2411,305 @@
       },
       "isRLSEnabled": false
     },
+    "planilla.declaraciones_de_igss": {
+      "name": "declaraciones_de_igss",
+      "schema": "planilla",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "empresa_id": {
+          "name": "empresa_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "mes": {
+          "name": "mes",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "estado": {
+          "name": "estado",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'preparada'"
+        },
+        "trabajadores": {
+          "name": "trabajadores",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "base": {
+          "name": "base",
+          "type": "numeric(14, 2)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "laboral": {
+          "name": "laboral",
+          "type": "numeric(14, 2)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "patronal": {
+          "name": "patronal",
+          "type": "numeric(14, 2)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "irtra": {
+          "name": "irtra",
+          "type": "numeric(14, 2)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "intecap": {
+          "name": "intecap",
+          "type": "numeric(14, 2)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "total": {
+          "name": "total",
+          "type": "numeric(14, 2)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "numero_de_planilla_igss": {
+          "name": "numero_de_planilla_igss",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "fecha_de_presentacion": {
+          "name": "fecha_de_presentacion",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "pago_movimiento_id": {
+          "name": "pago_movimiento_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "fecha_de_pago": {
+          "name": "fecha_de_pago",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "observaciones": {
+          "name": "observaciones",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "fecha_de_anulacion": {
+          "name": "fecha_de_anulacion",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "motivo_de_anulacion": {
+          "name": "motivo_de_anulacion",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "creado_en": {
+          "name": "creado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "actualizado_en": {
+          "name": "actualizado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "creado_por": {
+          "name": "creado_por",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
+        },
+        "actualizado_por": {
+          "name": "actualizado_por",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
+        }
+      },
+      "indexes": {
+        "declaraciones_mes_unico": {
+          "name": "declaraciones_mes_unico",
+          "columns": [
+            {
+              "expression": "empresa_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "mes",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"planilla\".\"declaraciones_de_igss\".\"estado\" <> 'anulada'",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "declaraciones_pago_unico": {
+          "name": "declaraciones_pago_unico",
+          "columns": [
+            {
+              "expression": "pago_movimiento_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"planilla\".\"declaraciones_de_igss\".\"pago_movimiento_id\" is not null",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "declaraciones_lista_idx": {
+          "name": "declaraciones_lista_idx",
+          "columns": [
+            {
+              "expression": "empresa_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "mes",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "declaraciones_de_igss_empresa_id_empresas_id_fk": {
+          "name": "declaraciones_de_igss_empresa_id_empresas_id_fk",
+          "tableFrom": "declaraciones_de_igss",
+          "tableTo": "empresas",
+          "schemaTo": "core",
+          "columnsFrom": [
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "declaraciones_pago_fk": {
+          "name": "declaraciones_pago_fk",
+          "tableFrom": "declaraciones_de_igss",
+          "tableTo": "movimientos",
+          "schemaTo": "bancos",
+          "columnsFrom": [
+            "pago_movimiento_id",
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id",
+            "empresa_id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "declaraciones_id_empresa_unico": {
+          "name": "declaraciones_id_empresa_unico",
+          "nullsNotDistinct": false,
+          "columns": [
+            "id",
+            "empresa_id"
+          ]
+        }
+      },
+      "policies": {
+        "aislamiento_por_empresa": {
+          "name": "aislamiento_por_empresa",
+          "as": "PERMISSIVE",
+          "for": "ALL",
+          "to": [
+            "arrancar_app"
+          ],
+          "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
+          "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
+        }
+      },
+      "checkConstraints": {
+        "declaraciones_mes_primer_dia": {
+          "name": "declaraciones_mes_primer_dia",
+          "value": "extract(day from \"planilla\".\"declaraciones_de_igss\".\"mes\") = 1"
+        },
+        "declaraciones_estado_valido": {
+          "name": "declaraciones_estado_valido",
+          "value": "\"planilla\".\"declaraciones_de_igss\".\"estado\" in ('preparada', 'presentada', 'pagada', 'anulada')"
+        },
+        "declaraciones_trabajadores_positivos": {
+          "name": "declaraciones_trabajadores_positivos",
+          "value": "\"planilla\".\"declaraciones_de_igss\".\"trabajadores\" > 0"
+        },
+        "declaraciones_cuotas_validas": {
+          "name": "declaraciones_cuotas_validas",
+          "value": "\"planilla\".\"declaraciones_de_igss\".\"laboral\" >= 0 and \"planilla\".\"declaraciones_de_igss\".\"patronal\" >= 0 and \"planilla\".\"declaraciones_de_igss\".\"irtra\" >= 0 and \"planilla\".\"declaraciones_de_igss\".\"intecap\" >= 0"
+        },
+        "declaraciones_total_cuadra": {
+          "name": "declaraciones_total_cuadra",
+          "value": "\"planilla\".\"declaraciones_de_igss\".\"total\" = \"planilla\".\"declaraciones_de_igss\".\"laboral\" + \"planilla\".\"declaraciones_de_igss\".\"patronal\" + \"planilla\".\"declaraciones_de_igss\".\"irtra\" + \"planilla\".\"declaraciones_de_igss\".\"intecap\""
+        },
+        "declaraciones_presentacion_completa": {
+          "name": "declaraciones_presentacion_completa",
+          "value": "(\"planilla\".\"declaraciones_de_igss\".\"numero_de_planilla_igss\" is null) = (\"planilla\".\"declaraciones_de_igss\".\"fecha_de_presentacion\" is null)"
+        },
+        "declaraciones_pago_completo": {
+          "name": "declaraciones_pago_completo",
+          "value": "(\"planilla\".\"declaraciones_de_igss\".\"pago_movimiento_id\" is null) = (\"planilla\".\"declaraciones_de_igss\".\"fecha_de_pago\" is null)"
+        },
+        "declaraciones_estado_con_sus_datos": {
+          "name": "declaraciones_estado_con_sus_datos",
+          "value": "\"planilla\".\"declaraciones_de_igss\".\"estado\" = 'anulada'\n        or (\"planilla\".\"declaraciones_de_igss\".\"estado\" = 'preparada' and \"planilla\".\"declaraciones_de_igss\".\"numero_de_planilla_igss\" is null and \"planilla\".\"declaraciones_de_igss\".\"pago_movimiento_id\" is null)\n        or (\"planilla\".\"declaraciones_de_igss\".\"estado\" = 'presentada' and \"planilla\".\"declaraciones_de_igss\".\"numero_de_planilla_igss\" is not null and \"planilla\".\"declaraciones_de_igss\".\"pago_movimiento_id\" is null)\n        or (\"planilla\".\"declaraciones_de_igss\".\"estado\" = 'pagada' and \"planilla\".\"declaraciones_de_igss\".\"numero_de_planilla_igss\" is not null and \"planilla\".\"declaraciones_de_igss\".\"pago_movimiento_id\" is not null)"
+        },
+        "declaraciones_anulacion_completa": {
+          "name": "declaraciones_anulacion_completa",
+          "value": "(\"planilla\".\"declaraciones_de_igss\".\"estado\" = 'anulada') = (\"planilla\".\"declaraciones_de_igss\".\"fecha_de_anulacion\" is not null) and (\"planilla\".\"declaraciones_de_igss\".\"fecha_de_anulacion\" is not null) = (\"planilla\".\"declaraciones_de_igss\".\"motivo_de_anulacion\" is not null)"
+        }
+      },
+      "isRLSEnabled": false
+    },
     "planilla.escala_de_suspension_sin_igss": {
       "name": "escala_de_suspension_sin_igss",
       "schema": "planilla",
@@ -3668,12 +3642,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "periodo_de_prestacion": {
-          "name": "periodo_de_prestacion",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": false
-        },
         "localidad_id": {
           "name": "localidad_id",
           "type": "uuid",
@@ -3919,10 +3887,6 @@
         "lineas_de_recibo_ajuste_con_motivo": {
           "name": "lineas_de_recibo_ajuste_con_motivo",
           "value": "(\"planilla\".\"lineas_de_recibo\".\"origen\" = 'ajuste_manual') = (\"planilla\".\"lineas_de_recibo\".\"motivo_de_ajuste\" is not null)"
-        },
-        "lineas_de_recibo_periodo_de_prestacion_valido": {
-          "name": "lineas_de_recibo_periodo_de_prestacion_valido",
-          "value": "\"planilla\".\"lineas_de_recibo\".\"periodo_de_prestacion\" is null or (\"planilla\".\"lineas_de_recibo\".\"naturaleza\" in ('aguinaldo', 'bono_14') and extract(day from \"planilla\".\"lineas_de_recibo\".\"periodo_de_prestacion\") = 1 and extract(month from \"planilla\".\"lineas_de_recibo\".\"periodo_de_prestacion\") = case \"planilla\".\"lineas_de_recibo\".\"naturaleza\" when 'aguinaldo' then 12 else 7 end)"
         }
       },
       "isRLSEnabled": false
@@ -3995,12 +3959,6 @@
         "monto": {
           "name": "monto",
           "type": "numeric(14, 2)",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "periodo_de_prestacion": {
-          "name": "periodo_de_prestacion",
-          "type": "date",
           "primaryKey": false,
           "notNull": false
         },
@@ -4335,10 +4293,6 @@
           "name": "novedades_cantidad_o_monto",
           "value": "(\"planilla\".\"novedades\".\"clase\" = 'monto' and \"planilla\".\"novedades\".\"monto\" is not null and \"planilla\".\"novedades\".\"monto\" > 0 and \"planilla\".\"novedades\".\"cantidad\" is null) or (\"planilla\".\"novedades\".\"clase\" <> 'monto' and \"planilla\".\"novedades\".\"cantidad\" is not null and \"planilla\".\"novedades\".\"cantidad\" > 0 and \"planilla\".\"novedades\".\"monto\" is null)"
         },
-        "novedades_periodo_de_prestacion_valido": {
-          "name": "novedades_periodo_de_prestacion_valido",
-          "value": "\"planilla\".\"novedades\".\"periodo_de_prestacion\" is null or (\"planilla\".\"novedades\".\"clase\" = 'monto' and extract(day from \"planilla\".\"novedades\".\"periodo_de_prestacion\") = 1 and extract(month from \"planilla\".\"novedades\".\"periodo_de_prestacion\") in (7, 12))"
-        },
         "novedades_origen_completo": {
           "name": "novedades_origen_completo",
           "value": "(\"planilla\".\"novedades\".\"modulo_de_origen\" is null) = (\"planilla\".\"novedades\".\"documento_de_origen_id\" is null) and ((\"planilla\".\"novedades\".\"origen\" = 'manual') = (\"planilla\".\"novedades\".\"modulo_de_origen\" is null))"
@@ -4443,6 +4397,230 @@
         }
       },
       "checkConstraints": {},
+      "isRLSEnabled": false
+    },
+    "planilla.pagos_de_isr_retenido": {
+      "name": "pagos_de_isr_retenido",
+      "schema": "planilla",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "empresa_id": {
+          "name": "empresa_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "mes": {
+          "name": "mes",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "monto": {
+          "name": "monto",
+          "type": "numeric(14, 2)",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "fecha": {
+          "name": "fecha",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "movimiento_id": {
+          "name": "movimiento_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "estado": {
+          "name": "estado",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "'vigente'"
+        },
+        "fecha_de_anulacion": {
+          "name": "fecha_de_anulacion",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "motivo_de_anulacion": {
+          "name": "motivo_de_anulacion",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "creado_en": {
+          "name": "creado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "actualizado_en": {
+          "name": "actualizado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "creado_por": {
+          "name": "creado_por",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
+        },
+        "actualizado_por": {
+          "name": "actualizado_por",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
+        }
+      },
+      "indexes": {
+        "pagos_de_isr_mes_vigente_unico": {
+          "name": "pagos_de_isr_mes_vigente_unico",
+          "columns": [
+            {
+              "expression": "empresa_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "mes",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"planilla\".\"pagos_de_isr_retenido\".\"estado\" = 'vigente'",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "pagos_de_isr_movimiento_unico": {
+          "name": "pagos_de_isr_movimiento_unico",
+          "columns": [
+            {
+              "expression": "movimiento_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "pagos_de_isr_lista_idx": {
+          "name": "pagos_de_isr_lista_idx",
+          "columns": [
+            {
+              "expression": "empresa_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "mes",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "pagos_de_isr_retenido_empresa_id_empresas_id_fk": {
+          "name": "pagos_de_isr_retenido_empresa_id_empresas_id_fk",
+          "tableFrom": "pagos_de_isr_retenido",
+          "tableTo": "empresas",
+          "schemaTo": "core",
+          "columnsFrom": [
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "pagos_de_isr_movimiento_fk": {
+          "name": "pagos_de_isr_movimiento_fk",
+          "tableFrom": "pagos_de_isr_retenido",
+          "tableTo": "movimientos",
+          "schemaTo": "bancos",
+          "columnsFrom": [
+            "movimiento_id",
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id",
+            "empresa_id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "pagos_de_isr_id_empresa_unico": {
+          "name": "pagos_de_isr_id_empresa_unico",
+          "nullsNotDistinct": false,
+          "columns": [
+            "id",
+            "empresa_id"
+          ]
+        }
+      },
+      "policies": {
+        "aislamiento_por_empresa": {
+          "name": "aislamiento_por_empresa",
+          "as": "PERMISSIVE",
+          "for": "ALL",
+          "to": [
+            "arrancar_app"
+          ],
+          "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
+          "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
+        }
+      },
+      "checkConstraints": {
+        "pagos_de_isr_mes_primer_dia": {
+          "name": "pagos_de_isr_mes_primer_dia",
+          "value": "extract(day from \"planilla\".\"pagos_de_isr_retenido\".\"mes\") = 1"
+        },
+        "pagos_de_isr_monto_positivo": {
+          "name": "pagos_de_isr_monto_positivo",
+          "value": "\"planilla\".\"pagos_de_isr_retenido\".\"monto\" > 0"
+        },
+        "pagos_de_isr_estado_valido": {
+          "name": "pagos_de_isr_estado_valido",
+          "value": "\"planilla\".\"pagos_de_isr_retenido\".\"estado\" in ('vigente', 'anulado')"
+        },
+        "pagos_de_isr_anulacion_completa": {
+          "name": "pagos_de_isr_anulacion_completa",
+          "value": "(\"planilla\".\"pagos_de_isr_retenido\".\"estado\" = 'anulado') = (\"planilla\".\"pagos_de_isr_retenido\".\"fecha_de_anulacion\" is not null) and (\"planilla\".\"pagos_de_isr_retenido\".\"fecha_de_anulacion\" is not null) = (\"planilla\".\"pagos_de_isr_retenido\".\"motivo_de_anulacion\" is not null)"
+        }
+      },
       "isRLSEnabled": false
     },
     "planilla.pagos_de_recibos": {
@@ -5074,7 +5252,7 @@
       "checkConstraints": {
         "parametros_legales_clave_valida": {
           "name": "parametros_legales_clave_valida",
-          "value": "\"planilla\".\"parametros_legales\".\"clave\" in ('igss_laboral_pct', 'igss_patronal_pct', 'irtra_pct', 'intecap_pct', 'bonificacion_incentivo_mensual', 'recargo_hora_extra_pct', 'embargo_alimentos_max_pct', 'embargo_comun_max_pct', 'embargo_adicional_con_alimentos_pct', 'embargo_total_max_con_alimentos_pct', 'provision_indemnizacion_fiscal_pct', 'umbral_bancarizacion', 'jornada_total_max_horas', 'aguinaldo_pct', 'bono_14_pct', 'vacaciones_dias_por_anio', 'vacaciones_meses_promedio_agricola', 'vacaciones_meses_promedio_general', 'vacaciones_dias_minimos_trabajados', 'finiquito_periodos_anteriores_max', 'contrato_verbal_dias_max', 'contrato_verbal_obra_monto_max')"
+          "value": "\"planilla\".\"parametros_legales\".\"clave\" in ('igss_laboral_pct', 'igss_patronal_pct', 'irtra_pct', 'intecap_pct', 'bonificacion_incentivo_mensual', 'recargo_hora_extra_pct', 'embargo_alimentos_max_pct', 'embargo_comun_max_pct', 'embargo_adicional_con_alimentos_pct', 'embargo_total_max_con_alimentos_pct', 'provision_indemnizacion_fiscal_pct', 'umbral_bancarizacion', 'jornada_total_max_horas', 'aguinaldo_pct', 'bono_14_pct', 'vacaciones_dias_por_anio', 'vacaciones_meses_promedio_agricola', 'vacaciones_meses_promedio_general', 'vacaciones_dias_minimos_trabajados', 'contrato_verbal_dias_max', 'contrato_verbal_obra_monto_max')"
         },
         "parametros_legales_version_valida": {
           "name": "parametros_legales_version_valida",
@@ -6175,43 +6353,6 @@
           "method": "btree",
           "with": {}
         },
-        "recibos_relacion_idx": {
-          "name": "recibos_relacion_idx",
-          "columns": [
-            {
-              "expression": "relacion_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "periodo_hasta",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "recibos_finiquito_por_relacion": {
-          "name": "recibos_finiquito_por_relacion",
-          "columns": [
-            {
-              "expression": "relacion_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "where": "\"planilla\".\"recibos\".\"tipo_de_planilla\" = 'finiquito' and \"planilla\".\"recibos\".\"vigente\"",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
         "recibos_sin_documento_idx": {
           "name": "recibos_sin_documento_idx",
           "columns": [
@@ -6427,10 +6568,6 @@
         "recibos_periodo_valido": {
           "name": "recibos_periodo_valido",
           "value": "\"planilla\".\"recibos\".\"periodo_hasta\" >= \"planilla\".\"recibos\".\"periodo_desde\""
-        },
-        "recibos_finiquito_de_un_dia": {
-          "name": "recibos_finiquito_de_un_dia",
-          "value": "\"planilla\".\"recibos\".\"tipo_de_planilla\" <> 'finiquito' or \"planilla\".\"recibos\".\"periodo_desde\" = \"planilla\".\"recibos\".\"periodo_hasta\""
         },
         "recibos_estado_de_pago_valido": {
           "name": "recibos_estado_de_pago_valido",

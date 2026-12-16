@@ -30,7 +30,7 @@ const producto = (articuloId: string, cambios: Partial<DatosDeProducto> = {}): D
   articuloId,
   destinoId: null,
   papel: 'principal',
-  precioDeReferencia: null,
+  precioDeReferencia: '10',
   costosDeVentaEstimados: null,
   cuentaEnProduccion: true,
   mermaNormalPct: null,
