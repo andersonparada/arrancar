@@ -73,3 +73,26 @@ export class NovedadNoAdmitidaEnFiniquito extends ReglaDeNegocioInfringida {
     );
   }
 }
+
+/** La renuncia y el mutuo acuerdo son actos escritos: sin confirmar que constan firmados por el trabajador no se terminan. */
+export class ConstanciaEscritaRequerida extends DatoInvalido {
+  readonly codigo = 'constancia_escrita_requerida';
+
+  constructor(trabajadores?: string[]) {
+    super(
+      'La renuncia y el mutuo acuerdo deben constar por escrito y firmados por el trabajador: marque «Consta por escrito y firmado por el trabajador» o elija otra causa.',
+      trabajadores === undefined ? undefined : { trabajadores },
+    );
+  }
+}
+
+/** El lote solo lleva causas que decide el patrono; las demás se piden por persona. */
+export class CausaNoPermitidaEnElLote extends ReglaDeNegocioInfringida {
+  readonly codigo = 'causa_no_permitida_en_el_lote';
+
+  constructor() {
+    super(
+      'Un lote solo puede terminar por fin de plazo u obra o por despido con responsabilidad: la renuncia, el mutuo acuerdo y las demás causas se eligen por persona.',
+    );
+  }
+}

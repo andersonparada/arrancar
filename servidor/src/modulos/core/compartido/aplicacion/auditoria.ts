@@ -20,6 +20,8 @@
  * `pagar`: se pagó dinero de un registro (Planilla: pagos, retiros de efectivo y su liquidación); `anterior` lleva lo registrado.
  * `entregar`: quien lleva el efectivo marcó que lo entregó, con la constancia de la persona (Planilla).
  * `dividir`: un ciclo se dividió en dos y parte de su costo pasó al nuevo; `anterior` lleva el ciclo de origen como estaba (Cultivos).
+ * `exportar`: se sacó de la app un archivo con datos personales; `anterior` lleva qué se exportó (reporte y período), nunca los datos (Planilla: libro de salarios y resumen del IGSS).
+ * `imprimir`: se imprimió un documento que prueba algo y puede reimprimirse; `anterior` lleva qué se imprimió, sin cifras ni textos (Planilla: constancia de liquidación y certificado de trabajo).
  * `crear`: se creó un registro que por su riesgo deja rastro aunque no se borre (Ventas y cobros: cobro directo, sin caja ni banco); `anterior` lleva el registro como quedó.
  */
 export type AccionAuditada =
@@ -50,6 +52,8 @@ export type AccionAuditada =
   | 'pagar'
   | 'entregar'
   | 'dividir'
+  | 'exportar'
+  | 'imprimir'
   | 'crear';
 
 /** Una baja (o su reversa): qué registro, qué se hizo, por qué y cómo estaba antes. */

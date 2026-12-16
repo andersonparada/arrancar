@@ -18,4 +18,12 @@ describe('pestanasDeLaPlanilla', () => {
     expect(pestanas.map((p) => p.clave)).toEqual(['recibos', 'novedades', 'avisos', 'pagos', 'costo']);
     expect(pestanas.find((p) => p.clave === 'pagos')?.cuenta).toBe(2);
   });
+
+  it('Cómputo solo aparece en un finiquito, antes de Costo, con cuántos cómputos tiene', () => {
+    const base = { recibos: 3, novedades: 0, porRevisar: 0, veNovedades: false };
+    const finiquito = pestanasDeLaPlanilla({ ...base, computos: 7 });
+    expect(finiquito.map((p) => p.clave)).toEqual(['recibos', 'avisos', 'computo', 'costo']);
+    expect(finiquito.find((p) => p.clave === 'computo')?.cuenta).toBe(7);
+    expect(pestanasDeLaPlanilla({ ...base, computos: null }).map((p) => p.clave)).not.toContain('computo');
+  });
 });

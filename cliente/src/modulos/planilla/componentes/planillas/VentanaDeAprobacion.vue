@@ -67,7 +67,7 @@ const edicion = defineModel<EdicionDeAprobacion>({ required: true });
         requerido
         :longitud-maxima="300"
         :error="errores.motivoBajoMinimo"
-        :ayuda="`${cambios?.recibosBajoElMinimo ?? 0} recibo(s) quedan debajo del mínimo de ley. Mínimo 10 letras.`"
+        :ayuda="`${cambios?.recibosBajoElMinimo ?? 0} recibo(s) quedan debajo del mínimo de ley. Mínimo 10 letras. No escriba cifras: el motivo se ve en los reportes.`"
       />
       <CampoTexto
         v-if="pedidos.sinDocumento"

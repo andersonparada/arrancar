@@ -3,7 +3,13 @@ import { usarCarga } from '@/modulos/core/composables/usar-carga';
 import { apiNovedades, type Novedad } from '../../servicios/novedades.api';
 import { apiPagos } from '../../servicios/pagos.api';
 import type { Pago } from '../../servicios/pagos.tipos';
-import { apiPlanillas, type FichaDeAprobacion, type Planilla, type Recibo } from '../../servicios/planillas.api';
+import {
+  apiPlanillas,
+  type ComputoDeFiniquito,
+  type FichaDeAprobacion,
+  type Planilla,
+  type Recibo,
+} from '../../servicios/planillas.api';
 
 /** Todo lo que muestra la ficha de una planilla. */
 export interface DatosDeLaFicha {
@@ -13,6 +19,8 @@ export interface DatosDeLaFicha {
   novedades: Novedad[];
   /** Los pagos de la planilla; `null` si quien mira no puede verlos. */
   pagos: Pago[] | null;
+  /** El detalle de cada prestación de un finiquito; `null` en las demás planillas. */
+  computos: ComputoDeFiniquito[] | null;
 }
 
 /** La ficha de cambios solo tiene sentido mientras la planilla espera o ya tuvo aprobación. */
@@ -25,13 +33,14 @@ async function traerLaFicha(
   puede: { novedades: boolean; pagos: boolean },
 ): Promise<DatosDeLaFicha> {
   const planilla = await apiPlanillas.obtener(planillaId);
-  const [recibos, cambios, novedades, pagos] = await Promise.all([
+  const [recibos, cambios, novedades, pagos, computos] = await Promise.all([
     apiPlanillas.recibos(planillaId),
     conFichaDeCambios(planilla) ? apiPlanillas.cambios(planillaId).catch(() => null) : null,
     puede.novedades ? apiNovedades.deLaPlanilla(planillaId).catch(() => []) : [],
     puede.pagos ? apiPagos.listar({ planillaId }).catch(() => null) : null,
+    planilla.tipo === 'finiquito' ? apiPlanillas.computos(planillaId).catch(() => []) : null,
   ]);
-  return { planilla, recibos, cambios, novedades, pagos };
+  return { planilla, recibos, cambios, novedades, pagos, computos };
 }
 
 /** La ficha de una planilla, que se vuelve a traer entera después de cada acción. */

@@ -1,8 +1,9 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
-import type { TerminacionDeRelacion } from '../../../dominio/datos-de-relacion.js';
+import { exigeConstanciaEscrita, type TerminacionDeRelacion } from '../../../dominio/datos-de-relacion.js';
 import {
   CausaNoCorrespondeAlContrato,
   ConfirmacionDeInamovilidadRequerida,
+  ConstanciaEscritaRequerida,
 } from '../../../dominio/errores-de-finiquito.js';
 import { RelacionEnOtroEstado } from '../../../dominio/errores-de-trabajador.js';
 import { finDePlazoAntesDeLaFechaPactada, terminoPasadoElPlazoPactado } from '../../../dominio/plazo-del-contrato.js';
@@ -30,6 +31,13 @@ interface Terminacion {
   vista: VistaDelTrabajador;
   /** Debe ser `true`: la persona no está embarazada, en lactancia ni con inamovilidad (CT art. 151 c, P-44). */
   confirmoSinInamovilidad?: boolean;
+  /** Obligatoria con renuncia o mutuo acuerdo: consta por escrito y firmado por el trabajador (CT arts. 30 y 83). */
+  constaPorEscrito?: boolean;
+}
+
+/** La renuncia y el mutuo acuerdo exigen la confirmación del escrito firmado. @throws ConstanciaEscritaRequerida */
+export function exigirConstanciaEscrita(terminacion: TerminacionDeRelacion, constaPorEscrito: boolean): void {
+  if (exigeConstanciaEscrita(terminacion.causaDeFin) && !constaPorEscrito) throw new ConstanciaEscritaRequerida();
 }
 
 /** Un contrato indefinido no termina por fin de plazo u obra, ni uno por fecha antes de la fecha pactada. */
@@ -47,6 +55,8 @@ export class TerminarRelacion {
    * Termina la relación vigente: cierra su condición vigente en la fecha de fin y deja a la persona fuera de las
    * planillas siguientes. Queda en la auditoría permanente con la relación como estaba.
    * @throws ConfirmacionDeInamovilidadRequerida si no se confirmó que la persona no tiene inamovilidad.
+   * @throws ConstanciaEscritaRequerida con renuncia o mutuo acuerdo sin confirmar el escrito firmado; la confirmación
+   *   queda en el detalle de la auditoría.
    * @throws CausaNoCorrespondeAlContrato si el contrato es indefinido y la causa es fin de plazo u obra, o si es a plazo
    *   por fecha y la fecha de fin es anterior a la pactada (§26.6).
    * @throws RelacionEnOtroEstado si no hay relación vigente o la condición vigente empieza después de la fecha de fin.
@@ -55,22 +65,23 @@ export class TerminarRelacion {
   ejecutar(operador: Operador, datos: Terminacion): Promise<FichaTerminada> {
     const { trabajadorId, terminacion, vista } = datos;
     if (datos.confirmoSinInamovilidad !== true) throw new ConfirmacionDeInamovilidadRequerida();
+    exigirConstanciaEscrita(terminacion, datos.constaPorEscrito === true);
     return this.dependencias.unidadDeTrabajo.ejecutar(operador, async () => {
-      const avisosDeLaTerminacion = await this.terminar(trabajadorId, terminacion, true);
+      const avisosDeLaTerminacion = await this.terminar(trabajadorId, terminacion, datos.constaPorEscrito === true);
       return { ...(await fichaDe(this.dependencias, operador, { trabajadorId, vista })), avisosDeLaTerminacion };
     });
   }
 
   /**
    * Lo mismo que `ejecutar`, dentro de la transacción de quien llama (la terminación de un lote usa una sola) y sin armar
-   * la ficha. Con `confirmoSinInamovilidad` el rastro de la auditoría lo lleva en su detalle (P-44). Devuelve los avisos
+   * la ficha. La auditoría lleva en su detalle la confirmación de inamovilidad (P-44) y, si la hubo, la del escrito firmado. Devuelve los avisos
    * de la terminación (`terminacion_con_posible_inamovilidad` si la persona es madre).
    * @throws CausaNoCorrespondeAlContrato, RelacionEnOtroEstado, TrabajadorInvalido
    */
   async terminar(
     trabajadorId: string,
     terminacion: TerminacionDeRelacion,
-    confirmoSinInamovilidad = false,
+    constaPorEscrito = false,
   ): Promise<string[]> {
     const { trabajadores, relaciones, consultas } = this.dependencias;
     const trabajador = await trabajadorExistente(trabajadores, trabajadorId);
@@ -83,7 +94,8 @@ export class TerminarRelacion {
     await relaciones.guardar(relacion);
     trabajador.marcarActivo(false);
     await trabajadores.guardar(trabajador);
-    await this.auditar(trabajadorId, confirmoSinInamovilidad ? { ...anterior, confirmoSinInamovilidad } : anterior);
+    const confirmaciones = { confirmoSinInamovilidad: true, ...(constaPorEscrito ? { constaPorEscrito } : {}) };
+    await this.auditar(trabajadorId, { ...anterior, ...confirmaciones });
     const avisos = trabajador.instantanea().esMadre ? [AVISO_DE_POSIBLE_INAMOVILIDAD] : [];
     return terminoPasadoElPlazoPactado(relacion.instantanea(), terminacion.fechaDeFin)
       ? [...avisos, AVISO_DE_POSIBLE_CONTRATO_INDEFINIDO]

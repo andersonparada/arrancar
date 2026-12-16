@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue';
-import { FileX, SearchX } from 'lucide-vue-next';
+import { FileText, FileX, SearchX } from 'lucide-vue-next';
+import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import EstadoVacio from '@/modulos/core/componentes/EstadoVacio.vue';
 import { buscarRecibos } from '../../composables/planillas/recibos-de-la-planilla';
@@ -12,9 +13,12 @@ const props = defineProps<{
   recibos: Recibo[];
   estado: EstadoDePlanilla;
   puedeAjustar: boolean;
+  /** En un finiquito calculado: cada recibo y la lista ofrecen las constancias de liquidación. */
+  puedeConstancia?: boolean;
+  imprimiendo?: boolean;
   nombreDelConcepto: (conceptoId: string, codigo: string) => string;
 }>();
-const emit = defineEmits<{ ajustar: [recibo: Recibo, linea: LineaDeRecibo] }>();
+const emit = defineEmits<{ ajustar: [recibo: Recibo, linea: LineaDeRecibo]; constancia: [trabajadorId?: string] }>();
 
 const texto = ref('');
 const visibles = computed(() => buscarRecibos(props.recibos, texto.value));
@@ -32,7 +36,18 @@ const visibles = computed(() => buscarRecibos(props.recibos, texto.value));
     "
   />
   <div v-else class="space-y-3">
-    <CampoTexto v-model="texto" etiqueta="Buscar persona" tipo="search" placeholder="Nombre" />
+    <div class="flex flex-wrap items-end gap-3">
+      <CampoTexto v-model="texto" class="min-w-0 flex-1" etiqueta="Buscar persona" tipo="search" placeholder="Nombre" />
+      <BotonBase
+        v-if="puedeConstancia"
+        variante="secundario"
+        :icono="FileText"
+        :deshabilitado="imprimiendo"
+        @click="emit('constancia')"
+      >
+        Constancias de todos
+      </BotonBase>
+    </div>
     <EstadoVacio
       v-if="!visibles.length"
       :icono="SearchX"
@@ -44,8 +59,11 @@ const visibles = computed(() => buscarRecibos(props.recibos, texto.value));
         <ReciboDePlanilla
           :recibo="recibo"
           :puede-ajustar="puedeAjustar"
+          :puede-constancia="puedeConstancia"
+          :imprimiendo="imprimiendo"
           :nombre-del-concepto="nombreDelConcepto"
           @ajustar="(linea) => emit('ajustar', recibo, linea)"
+          @constancia="emit('constancia', recibo.trabajadorId)"
         />
       </li>
     </ul>

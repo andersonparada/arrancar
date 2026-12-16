@@ -1,9 +1,14 @@
+import type { Auditoria } from '../../../../core/compartido/aplicacion/auditoria.js';
 import type { UnidadDeTrabajo } from '../../../../core/compartido/aplicacion/unidad-de-trabajo.js';
 import type { LibroDeExcel } from '../../../../core/intercambio/aplicacion/puertos/libro-de-excel.js';
 import type { PlanillaDto, VistaDeMontos } from '../../dto/planilla.dto.js';
 import type { PlanillaParaImprimir } from '../../dto/impresion.dto.js';
 import { MontosSinPermiso } from '../../../dominio/errores-de-puesto.js';
-import type { ConsultasParaImprimir, GeneradorDePdfDeRecibos } from '../../puertos/puertos-de-impresion.js';
+import type {
+  ConsultasParaImprimir,
+  EmisionesDeConstancia,
+  GeneradorDePdfDeRecibos,
+} from '../../puertos/puertos-de-impresion.js';
 import type { IdentidadDeLaEmpresa, PoliticasDeImpresion } from '../../puertos/puertos-de-impresion.js';
 import type { RepositorioGruposDePago } from '../../puertos/repositorio-grupos-de-pago.js';
 import type { ConsultasDePlanillas } from '../../puertos/puertos-de-planillas.js';
@@ -22,6 +27,9 @@ export interface DependenciasDeImpresion {
   excel: Pick<LibroDeExcel, 'escribirVarias'>;
   /** El detalle de las prestaciones de un finiquito (constancia de liquidación). */
   computos: Pick<ConsultasDeRecibos, 'computosDeFiniquito'>;
+  /** La primera emisión de cada constancia aprobada y el conteo de sus impresiones. */
+  emisiones: EmisionesDeConstancia;
+  auditoria: Auditoria;
 }
 
 /** Los recibos y el reporte llevan dinero de las personas: exigen ver montos (§10.1). @throws MontosSinPermiso */

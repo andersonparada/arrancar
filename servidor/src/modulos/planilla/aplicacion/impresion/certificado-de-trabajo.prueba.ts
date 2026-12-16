@@ -1,5 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { UnidadDeTrabajoEnMemoria, operadorDePrueba } from '../../../core/compartido/pruebas/dobles-compartidos.js';
+import {
+  AuditoriaEnMemoria,
+  UnidadDeTrabajoEnMemoria,
+  operadorDePrueba,
+} from '../../../core/compartido/pruebas/dobles-compartidos.js';
 import { RecursoNoEncontrado } from '../../../core/compartido/aplicacion/errores.js';
 import { MontosSinPermiso } from '../../dominio/errores-de-puesto.js';
 import { CertificadoDeRelacionVigente } from '../../dominio/errores-de-impresion.js';
@@ -73,20 +77,23 @@ describe('el certificado de trabajo (CT art. 87)', () => {
   });
 });
 
-function casoDeUso(datos: DatosParaElCertificado | null) {
+function casoDeUso(datos: DatosParaElCertificado | null, falla: { error?: Error } = {}) {
   const dibujados: DatosDelPdfDeCertificado[] = [];
+  const auditoria = new AuditoriaEnMemoria();
   const caso = new GenerarCertificadoDeTrabajo({
+    auditoria,
     unidadDeTrabajo: new UnidadDeTrabajoEnMemoria(),
     certificados: { datos: async () => datos },
     empresa: { datos: async () => ({ nombre: 'Finca La Esperanza', nit: '1234567-8' }) },
     generador: {
       generar: async (pdf) => {
+        if (falla.error !== undefined) throw falla.error;
         dibujados.push(pdf);
         return Buffer.from('%PDF-');
       },
     },
   });
-  return { caso, dibujados };
+  return { caso, dibujados, auditoria };
 }
 
 const OPERADOR = operadorDePrueba();
@@ -114,6 +121,55 @@ describe('GenerarCertificadoDeTrabajo', () => {
     await expect(
       casoDeUso({ ...DATOS, fechaDeFin: null }).caso.ejecutar(OPERADOR, { ...pedido, vista: CON_MONTOS }),
     ).rejects.toThrow(CertificadoDeRelacionVigente);
+  });
+});
+
+describe('auditoría del certificado', () => {
+  it('si el PDF falla no queda entrada: la auditoría prueba que se generó, no que se intentó', async () => {
+    const falla = { error: new Error('cola llena') as Error | undefined };
+    const { caso, auditoria } = casoDeUso(DATOS, falla);
+
+    await expect(caso.ejecutar(OPERADOR, { relacionId: 'r1', vista: CON_MONTOS, pedido: {} })).rejects.toThrow(
+      'cola llena',
+    );
+    expect(auditoria.entradas).toHaveLength(0);
+
+    falla.error = undefined;
+    await caso.ejecutar(OPERADOR, { relacionId: 'r1', vista: CON_MONTOS, pedido: {} });
+    expect(auditoria.entradas).toHaveLength(1);
+  });
+
+  it('cada impresión deja una entrada con los apartados opcionales y sin sus textos', async () => {
+    const { caso, auditoria } = casoDeUso(DATOS);
+
+    await caso.ejecutar(OPERADOR, { relacionId: 'r1', vista: CON_MONTOS, pedido: {} });
+    await caso.ejecutar(OPERADOR, {
+      relacionId: 'r1',
+      vista: CON_MONTOS,
+      pedido: { eficiencia: 'Muy buena', causa: true },
+    });
+
+    expect(auditoria.entradas).toEqual([
+      expect.objectContaining({
+        recurso: 'planilla.certificados-de-trabajo',
+        registroId: 'r1',
+        accion: 'imprimir',
+        anterior: { eficiencia: false, conducta: false, causa: false },
+      }),
+      expect.objectContaining({ anterior: { eficiencia: true, conducta: false, causa: true } }),
+    ]);
+    expect(JSON.stringify(auditoria.entradas)).not.toContain('Muy buena');
+  });
+
+  it('si el certificado no se puede dar (vigente, inexistente, sin montos) no deja rastro', async () => {
+    const vigente = casoDeUso({ ...DATOS, fechaDeFin: null });
+    await expect(vigente.caso.ejecutar(OPERADOR, { relacionId: 'r', vista: CON_MONTOS, pedido: {} })).rejects.toThrow(
+      CertificadoDeRelacionVigente,
+    );
+    await expect(
+      casoDeUso(DATOS).caso.ejecutar(OPERADOR, { relacionId: 'r', vista: { verMontos: false }, pedido: {} }),
+    ).rejects.toThrow(MontosSinPermiso);
+    expect(vigente.auditoria.entradas).toHaveLength(0);
   });
 });
 

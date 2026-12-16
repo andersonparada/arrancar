@@ -96,6 +96,12 @@ export const moduloPlanilla: DefinicionModuloCliente = {
       meta: { permiso: 'planilla.trabajadores.crear', titulo: VENTANAS_PLANILLA.trabajadores.altaRapida },
     },
     {
+      path: '/planilla/trabajadores/terminar-temporada',
+      name: 'planilla.trabajadores.terminar-temporada',
+      component: () => import('./paginas/TerminarTemporada.vue'),
+      meta: { permiso: 'planilla.trabajadores.editar', titulo: VENTANAS_PLANILLA.trabajadores.terminarTemporada },
+    },
+    {
       path: '/planilla/trabajadores/:trabajadorId',
       name: 'planilla.trabajadores.ficha',
       component: () => import('./paginas/FichaDeTrabajador.vue'),

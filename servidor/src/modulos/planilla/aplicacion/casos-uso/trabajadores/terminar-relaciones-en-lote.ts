@@ -1,8 +1,15 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
-import type { CausaDeFin, TerminacionDeRelacion } from '../../../dominio/datos-de-relacion.js';
+import {
+  CAUSAS_DE_LOTE,
+  exigeConstanciaEscrita,
+  type CausaDeFin,
+  type TerminacionDeRelacion,
+} from '../../../dominio/datos-de-relacion.js';
 import {
   CausaNoCorrespondeAlContrato,
+  CausaNoPermitidaEnElLote,
   ConfirmacionDeInamovilidadRequerida,
+  ConstanciaEscritaRequerida,
   NovedadesDespuesDelFin,
 } from '../../../dominio/errores-de-finiquito.js';
 import type { RelacionLaboral } from '../../../dominio/relacion-laboral.js';
@@ -13,10 +20,12 @@ import { causaNoCorrespondeAlContrato, TerminarRelacion } from './terminar-relac
 export interface SolicitudDeTerminacionEnLote {
   trabajadorIds: string[];
   fechaDeFin: string;
-  /** Por omisión `fin_de_plazo_u_obra`: la causa de quien termina su temporada. */
+  /** Por omisión `fin_de_plazo_u_obra`; solo vale esa o `despido_injustificado` (`CAUSAS_DE_LOTE`). */
   causaDeFin?: CausaDeFin;
-  /** Otra causa para algunas personas (por su `trabajadorId`): las demás usan `causaDeFin`. */
+  /** Otra causa para algunas personas (por su `trabajadorId`), la que sea: las demás usan `causaDeFin`. */
   causasPorTrabajador?: Record<string, CausaDeFin>;
+  /** Quiénes tienen renuncia o mutuo acuerdo que consta por escrito y firmado por el trabajador (CT arts. 30 y 83). */
+  constanciasPorEscrito?: string[];
   /** Debe ser `true`: nadie del lote está embarazada, en lactancia ni con inamovilidad (P-44). */
   confirmoSinInamovilidad?: boolean;
 }
@@ -49,6 +58,8 @@ export class TerminarRelacionesEnLote {
    * por el mismo camino que la terminación individual y deja su auditoría `cerrar` con la confirmación de inamovilidad.
    * Quien ya tenía su relación terminada no se toca.
    * @throws ConfirmacionDeInamovilidadRequerida si no se confirmó.
+   * @throws CausaNoPermitidaEnElLote si la causa del lote no es fin de plazo u obra ni despido con responsabilidad.
+   * @throws ConstanciaEscritaRequerida con las personas de renuncia o mutuo acuerdo sin la confirmación del escrito firmado.
    * @throws CausaNoCorrespondeAlContrato con la lista de personas a quienes no corresponde fin de plazo u obra: contrato
    *   indefinido o a plazo por fecha con una fecha de fin anterior a la pactada (§26.6). Se les pone otra causa o se quitan.
    * @throws NovedadesDespuesDelFin si alguna persona tiene novedades posteriores a la fecha de fin.
@@ -56,6 +67,9 @@ export class TerminarRelacionesEnLote {
    */
   ejecutar(operador: Operador, solicitud: SolicitudDeTerminacionEnLote): Promise<ResultadoDeTerminacionEnLote> {
     if (solicitud.confirmoSinInamovilidad !== true) throw new ConfirmacionDeInamovilidadRequerida();
+    if (!(CAUSAS_DE_LOTE as readonly string[]).includes(solicitud.causaDeFin ?? 'fin_de_plazo_u_obra')) {
+      throw new CausaNoPermitidaEnElLote();
+    }
     return this.dependencias.unidadDeTrabajo.ejecutar(operador, async () => {
       const ids = [...new Set(solicitud.trabajadorIds)];
       for (const id of ids) await trabajadorExistente(this.dependencias.trabajadores, id);
@@ -64,7 +78,8 @@ export class TerminarRelacionesEnLote {
       const avisos: ResultadoDeTerminacionEnLote['avisos'] = [];
       for (const { trabajadorId } of vigentes) {
         const terminacion = terminacionDe(solicitud, trabajadorId);
-        const delTrabajador = await this.individual.terminar(trabajadorId, terminacion, true);
+        const consta = solicitud.constanciasPorEscrito?.includes(trabajadorId) === true;
+        const delTrabajador = await this.individual.terminar(trabajadorId, terminacion, consta);
         avisos.push(...delTrabajador.map((codigo) => ({ trabajadorId, codigo })));
       }
       const terminadas = vigentes.map(({ trabajadorId }) => trabajadorId);
@@ -92,6 +107,11 @@ export class TerminarRelacionesEnLote {
       )
       .map(({ trabajadorId }) => trabajadorId);
     if (noCalzan.length > 0) throw new CausaNoCorrespondeAlContrato(noCalzan);
+    const sinEscrito = vigentes
+      .filter(({ trabajadorId }) => exigeConstanciaEscrita(terminacionDe(solicitud, trabajadorId).causaDeFin))
+      .filter(({ trabajadorId }) => solicitud.constanciasPorEscrito?.includes(trabajadorId) !== true)
+      .map(({ trabajadorId }) => trabajadorId);
+    if (sinEscrito.length > 0) throw new ConstanciaEscritaRequerida(sinEscrito);
     const ids = vigentes.map(({ trabajadorId }) => trabajadorId);
     const conNovedades = await this.dependencias.uso.trabajadoresConNovedadesDespuesDe(ids, solicitud.fechaDeFin);
     if (conNovedades.length > 0) throw new NovedadesDespuesDelFin(conNovedades);

@@ -1,38 +1,27 @@
-import { LINEA_DE_EMBARGO_EN_LA_TERMINACION } from '../../dominio/embargo-en-la-terminacion.js';
 import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { montoParaElPdf } from '../../../core/impresion/pdf/monto-del-pdf.js';
 import type { ComputoDeFiniquitoDto } from '../dto/computo-de-finiquito.dto.js';
 import type { LineaDeReciboDto } from '../dto/recibo.dto.js';
-import type { OrdinariaDeLaConstancia, ReciboImprimible } from '../dto/impresion.dto.js';
+import type { CitaDeLaOrdinaria, OrdinariaDeLaConstancia, ReciboImprimible } from '../dto/impresion.dto.js';
 import { armarBoleta, type Boleta } from './boleta-de-pago.js';
+import {
+  AVISOS_DESTACADOS_V1,
+  LEYENDA_V1,
+  LINEA_DE_EMBARGO_V1,
+  NOMBRE_DE_LA_PRESTACION_V1 as NOMBRE_DE_LA_PRESTACION,
+  NOTA_DEL_AVISO_V1,
+  notasDelIgssV1,
+} from './texto-v1-de-la-constancia.js';
+import { ddmmaaaa } from './marcas-del-impreso.js';
+
+export { LEYENDA_V1 as LEYENDA_DE_LA_CONSTANCIA };
 
 /**
- * Lo que va sobre la firma de la constancia. No lleva cláusulas de renuncia ni «nada se me adeuda»: lo que el trabajador
- * no puede renunciar no se pide firmado (CT art. 12; Constitución art. 106).
+ * La versión vigente del texto de la constancia (declaraciones, causa y leyendas). Cuando una palabra cambie, se copia la
+ * versión actual en `VERSIONES_DEL_TEXTO`, se cambia la copia y se sube este número: las constancias ya emitidas se
+ * reimprimen con la versión con que se emitieron (`planilla.emisiones_de_constancia`).
  */
-export const LEYENDA_DE_LA_CONSTANCIA =
-  'Esta constancia detalla lo liquidado a la fecha de fin de la relación. Firmarla acredita que se entregó este detalle y no significa renunciar a ningún derecho que la ley reconoce al trabajador.';
-
-const NOMBRE_DE_LA_PRESTACION = { aguinaldo: 'Aguinaldo', bono_14: 'Bono 14', vacaciones: 'Vacaciones' } as const;
-
-/** Los avisos del recibo que el trabajador debe ver escritos en su constancia. */
-const NOTA_DEL_AVISO: Record<string, string> = {
-  prestaciones_fuera_de_este_documento: 'Hay prestaciones que se liquidan fuera de este documento.',
-  indemnizacion_fuera_del_sistema: 'La indemnización, si corresponde, se liquida fuera de este documento.',
-  prestacion_post_mortem_fuera_del_sistema: 'La prestación por fallecimiento se liquida fuera de este documento.',
-  vacaciones_de_anios_anteriores_por_revisar: 'Las vacaciones de años anteriores se revisan fuera de este documento.',
-  periodo_anterior_sin_historial:
-    'El aguinaldo o el Bono 14 de un período anterior, sin historial en el sistema, se liquida fuera de este documento.',
-  prestacion_por_condicion_por_revisar:
-    'La condición de la persona paga Aguinaldo o Bono 14 como concepto fijo: revise que no se pague dos veces.',
-  pago_mayor_que_el_pendiente_del_saldo:
-    'Lo pagado después del corte del saldo inicial supera lo que estaba pendiente: el excedente no se descuenta de esta liquidación.',
-  sin_historial_completo:
-    'ATENCIÓN: la relación empezó antes de que existiera historial en el sistema y no hay saldo inicial declarado: lo liquidado puede estar incompleto y debe revisarse antes de firmar.',
-};
-
-/** Avisos que la constancia pone al principio, antes del detalle de las prestaciones (§26.7). */
-const AVISOS_DESTACADOS: ReadonlySet<string> = new Set(['sin_historial_completo']);
+export const VERSION_ACTUAL_DEL_TEXTO = 1;
 
 const quetzales = (monto: string | null): string => `Q ${montoParaElPdf(aCentavos(monto ?? '0'))}`;
 
@@ -63,9 +52,6 @@ const pagadoPorCondicion = (computo: ComputoDeFiniquitoDto): string =>
   aCentavos(computo.yaPagadoPorCondicion) > 0
     ? ` (de ello ${quetzales(computo.yaPagadoPorCondicion)} pagado por condición)`
     : '';
-
-/** `2026-12-31` como `31-12-2026`. */
-const ddmmaaaa = (fecha: string): string => fecha.split('-').reverse().join('-');
 
 /** Lo que dice un período cerrado al corte: lo pendiente declarado, lo pagado después y lo que se paga (§26.7). */
 function delPeriodoCerrado(computo: ComputoDeFiniquitoDto, lineas: readonly LineaDeReciboDto[]): string {
@@ -120,18 +106,21 @@ export const ordinariaQueCubre = (
 ): OrdinariaDeLaConstancia | null =>
   ordinarias.find(({ desde, hasta }) => fechaDeFin >= desde && fechaDeFin <= hasta) ?? null;
 
+interface DatosDeLaConstancia {
+  computos: readonly ComputoDeFiniquitoDto[];
+  fechaDeFin: string;
+  ordinaria: CitaDeLaOrdinaria | null;
+}
+
 /**
  * Lo que dice la constancia de liquidación de un recibo de finiquito: sus ingresos y descuentos, el detalle de cada
  * prestación (período, días, salario o promedio, divisor, ya pagado) y lo que el documento no incluye. Función pura.
  */
-export function armarConstancia(
-  recibo: ReciboImprimible,
-  datos: { computos: readonly ComputoDeFiniquitoDto[]; fechaDeFin: string; ordinaria: OrdinariaDeLaConstancia | null },
-): Boleta {
+function armarConstanciaV1(recibo: ReciboImprimible, datos: DatosDeLaConstancia): Boleta {
   const boleta = armarBoleta(recibo, { mostrarAportesPatronales: false });
   const nota = (destacados: boolean) =>
     recibo.avisos.flatMap(({ codigo }) =>
-      AVISOS_DESTACADOS.has(codigo) === destacados ? (NOTA_DEL_AVISO[codigo] ?? []) : [],
+      AVISOS_DESTACADOS_V1.has(codigo) === destacados ? (NOTA_DEL_AVISO_V1[codigo] ?? []) : [],
     );
   const numero = datos.ordinaria === null ? '' : ` ${datos.ordinaria.numero}/${datos.ordinaria.anio}`;
   const salarios = `Los salarios, séptimos y asuetos hasta el ${datos.fechaDeFin} se pagan en la planilla ordinaria${numero} de su período.`;
@@ -142,8 +131,27 @@ export function armarConstancia(
       ...datos.computos.map((computo) => notaDelComputo(computo, recibo.lineas)),
       salarios,
       ...nota(false),
-      LINEA_DE_EMBARGO_EN_LA_TERMINACION,
-      ...boleta.notas,
+      LINEA_DE_EMBARGO_V1,
+      ...notasDelIgssV1(recibo),
     ],
   };
+}
+
+/** Cada versión congelada del texto: su leyenda y cómo arma las notas. Una versión emitida nunca se edita. */
+const VERSIONES_DEL_TEXTO: Readonly<
+  Record<number, { leyenda: string; armar: (recibo: ReciboImprimible, datos: DatosDeLaConstancia) => Boleta }>
+> = { 1: { leyenda: LEYENDA_V1, armar: armarConstanciaV1 } };
+
+function versionDelTexto(version: number) {
+  const texto = VERSIONES_DEL_TEXTO[version];
+  if (texto === undefined) throw new Error(`No existe la versión ${version} del texto de la constancia.`);
+  return texto;
+}
+
+/** La leyenda sobre la firma de esa versión del texto. */
+export const leyendaDeLaVersion = (version: number): string => versionDelTexto(version).leyenda;
+
+/** La constancia armada con el texto de la versión con que se emitió; sin versión, la vigente (en proyecto y en la primera impresión). */
+export function armarConstancia(recibo: ReciboImprimible, datos: DatosDeLaConstancia & { version?: number }): Boleta {
+  return versionDelTexto(datos.version ?? VERSION_ACTUAL_DEL_TEXTO).armar(recibo, datos);
 }
