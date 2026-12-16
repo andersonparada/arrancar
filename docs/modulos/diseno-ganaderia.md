@@ -1282,7 +1282,7 @@ Pesajes históricos y archivos de básculas: **no** en GA-1 (operación no impor
 | **GAN-12e** (pendiente) | `ganaderia.ubicacion.potrero_obligatorio` (sí/no, por empresa, `no` por omisión) en el alta y en los traslados; con GAN-E1 dice «potrero o instalación obligatorio». Los corrales y galpones no son parcelas de uso «corral» (GP-19 = a) | backend + frontend | GAN-12c | — |
 | **GAN-11** (HECHO 2026-12-14; Excel de operación con notas de alcance y atípicos, 2026-12-15) | Reportes de §13 (consultas y exportar; precios quitados por el servidor; límite de solicitudes); respuesta a `empresas.revisar_cierre_de_carga` **+ §22.4**. Migraciones `ganaderia/0021_gan11_reportes`, `0022_gan11_revision_de_cierre`, `0023_gan11_correcciones_de_reportes` y `0024_gan11_indicadores_del_periodo`; decisiones y pendientes al final («GAN-11 hecho») | backend | GAN-9, GAN-8, GAN-6, GAN-12 | — |
 | **GAN-11v** (HECHO 2026-12-15) | Validación con `experto-ganadero` y `representante-del-usuario` de los indicadores, la categoría contra la edad, las existencias y las cabezas-día; ajustes en `existencias-del-hato.ts`, `indicadores-del-hato.ts`, `categoria-contra-la-edad.ts`, `ganado-ajeno.ts` y la migración `0023` (aún sin unir); tres claves de configuración nuevas; pruebas de aislamiento y de contenido; ver «GAN-11v hecho» | backend | GAN-11 | — |
-| GAN-11c | Pantallas de reportes. Pendiente de la revisión de GAN-11v: con traslados, la nota «hubo N hembras trasladadas entre fincas en el período; lea la natalidad por finca junto con la de la empresa» en el reporte por finca (el servidor da N en `hembrasTrasladadas` del DTO de indicadores; mostrar la nota solo si N > 0) y, en el selector del tipo de parto, el aviso «Aborto: la cría muere antes de ~260 días de preñez (unos 8.5 meses en bovinos). Si la preñez llegó a término, anote nacido muerto» (no bloquea nada). Pendiente de GAN-11v: mostrar el subtotal «de ellas, en finca ajena», el rótulo de la natalidad y la nota de 12 meses, las hembras al lado de cada promedio, las cabezas-mes, las crías al pie y el detalle por animal del ganado ajeno, y los cuatro avisos nuevos del cierre **Pendiente de la revisión del período (2026-12-15; el Excel ya lleva las notas, falta la pantalla; y para más adelante, la lista de aretes de las vacías en alerta):** mostrar «intervalos atípicos: N» y «días abiertos atípicos: N» junto a sus promedios, la alerta «vacas vacías con más de X días» (`vacasVaciasEnAlerta`, con `topes.diasDeAlerta`) y el rótulo de que los promedios son de los eventos del período; «Solo las fincas asignadas» (`soloFincasAsignadas`) también en compras y ventas, guías, bajas, retiros y ganancia de peso; el filtro de especie en el conteo contra el sistema; «sin lote» cuando el lote de la ganancia de peso viene nulo; y el cierre de la carga con «Propias: N (de ellas en sociedad: M) · De terceros en la finca: P» | frontend | GAN-11 | — |
+| **GAN-11c** (HECHO 2026-12-15) | Pantallas de reportes (§13): los trece reportes en la sección Reportes y el kárdex desde la ficha del animal, con todo lo pendiente de GAN-11v y de las revisiones. Ver «GAN-11c hecho» | frontend | GAN-11 | — |
 | GAN-QA | Punta a punta en el celular: inventario inicial por Excel → lote de levante → Manga de pesaje (50 animales) → palpación → parto con cría → aretear → vacunación con retiro → venta bloqueada por retiro y forzada → ordeño con descarte → muerte sin soporte → conteo con faltante → cierre al 30-06 y anulación rechazada → reportes; usuario con una sola finca | pruebas-qa | todo lo anterior | — |
 | **GAV-0d** | Diseño de GA-2 (valoración y contabilidad) con el contador | arquitecto | GAN-9 | G-2 a G-10, dictamen §8, GP-10, GP-11 |
 | GAV-1… | Valoración, prorrateo, eventos contables, valor razonable (§10) | backend y frontend | GAV-0d | — |
@@ -2374,7 +2374,7 @@ Reportes de §13, límites de §6.3, revisión del cierre de la carga (§8) y pr
   la carga animal ya lee por `CabezasDelHato`, ver abajo.) (4) El asistente de Excel de reportes (`http/excel-de-reportes.ts`) es una copia local del
   patrón de Activos fijos, porque los módulos no se importan. (5) (Corregida: la revisión del cierre ya valida la categoría
   contra la edad.)
-- **Pendiente.** (1) GAN-11c: pantallas de reportes. (2) (Hecho: el kárdex trae la compra del alta.) (3) «Reproductores ligados a Activos fijos» en las existencias: no hay vínculo en
+- **Pendiente.** (1) (Hecho en GAN-11c, 2026-12-15: pantallas de reportes.) (2) (Hecho: el kárdex trae la compra del alta.) (3) «Reproductores ligados a Activos fijos» en las existencias: no hay vínculo en
   `animales`. (4) (Corregido: los reportes rechazan con `reporte_invalido` lo que pasa de sus topes; ver abajo.)
   (5) (Hecho.) (6) (Hecho: la revisión de `seguridad` se hizo y se corrigió; ver «Correcciones de la revisión de GAN-11».)
 
@@ -2629,7 +2629,7 @@ Por qué: se sigue al especialista, que trae argumentos; se cumplen decisiones y
 - **Cierre de carga.** Tres cifras: `cabezas_en_el_hato` (propias, en sociedad incluidas), `cabezas_en_sociedad` y `cabezas_de_terceros`; el resumen dice «Propias: N (de ellas en sociedad: M) · De terceros en la finca: P al DD/MM/AAAA».
 - **Reportes.** `conteo-contra-el-sistema` pide `ganaderia.conteos.ver` y filtra por especie (la ruta acepta `especie`; sin ella salen todas las especies del conteo y de sus faltantes, ya que la ficha reúne las líneas de cada especie contada); `soloFincasAsignadas` en cinco reportes más; guías de movilización con tope en traslados (`FiltroDeTraslados.limite`).
 - **Decisiones técnicas sin consultar.** (1) Para los servicios por concepción, un aborto también cierra el ciclo (como el parto y el diagnóstico vacío), para no contar dos veces los servicios de una preñez que terminó en aborto. (2) Los servicios de una concepción son los posteriores a ese cierre y hasta el día en que se confirmó (el diagnóstico positivo, o el parto). (3) Sin días de gestación de la especie no se infiere la concepción de un parto sin diagnóstico. (4) «Vacía al cierre» es la hembra con algún parto, en el hato el último día del período, sin preñez confirmada abierta (un aborto o un diagnóstico vacío la dejan vacía de nuevo). (5) Los snapshots 0018 a 0020 se devolvieron a como estaban en la base (el cambio era solo de Prettier).
-- **Pendiente (GAN-11c).** Mostrar lo nuevo del DTO (ver la fila de GAN-11c en la tabla de pasos).
+- **Pendiente (GAN-11c).** (Hecho 2026-12-15: ver «GAN-11c hecho».) Mostrar lo nuevo del DTO.
 
 ### Correcciones del Excel de reportes de operación (GAN-11, 2026-12-15)
 
@@ -2671,3 +2671,68 @@ Decisión (decidida, no se escala): se hace dentro de GAN-11, no en GAN-11c.
 Por qué: cumple lo ya decidido en §13 y en la revisión del período (atípicos «aparte como intervalos atípicos: N»; vacías en alerta «el servidor las da en GAN-11»). Sigue el criterio del dueño de aceptar la recomendación del especialista y de que los reportes no engañen a quien los lee fuera de la pantalla.
 
 **Lo programado.** `reportes-de-indicadores.columnas.ts` (nuevo, sale de `reportes-de-operacion.columnas.ts` por el tope de 200 líneas) arma las notas por especie, con los topes del DTO; los demás reportes de operación pasan sus filas por `conNotaDeAlcance`. Las notas van al final de la hoja (como en los reportes del hato), no en el encabezado. Pruebas en `ganaderia-reportes-de-operacion` y `ganaderia-reportes-indicadores-del-periodo`.
+
+## GAN-11c hecho (2026-12-15, cliente)
+
+Pantallas de los reportes de §13 (sección **Reportes** del menú: imprimir y exportar, sin importar). Todo es lectura: las cifras, los
+avisos y las marcas salen del servidor; el cliente solo ordena y da formato.
+
+- **Pantallas.** Una página única `ReporteDeGanaderia` arma cualquiera de los trece reportes por su dirección
+  (`/ganaderia/reportes/<ruta>`, las mismas del servidor): movimiento del hato, existencias de ganado, conteo contra el sistema,
+  mortalidad, carga animal, ganado ajeno en la finca, ganancia de peso, indicadores reproductivos, guías de movilización, compras y
+  ventas de ganado, bajas con su soporte, retiros vigentes y balance de leche. El **kárdex del animal**
+  (`/ganaderia/reportes/kardex/:animalId`) es una página aparte que se abre con el botón «Kárdex» de la ficha del animal (con
+  `ganaderia.reportes.ver`). Cada reporte tiene filtros, «Ver reporte», «Imprimir» (encabezado de papel con la empresa, el título y
+  los filtros con su nombre) y «Exportar» (con `ganaderia.reportes.exportar`; sale con los filtros del reporte que está a la vista).
+- **Forma del código.** El servidor da catorce formas distintas; cada una se traduce en un archivo puro (`vista-de-*.ts`) a una
+  `VistaDeReporte` (avisos, cifras y secciones de tabla) y un solo componente `SeccionDeReporte` las pinta: tabla en pantalla ancha y
+  en papel, tarjetas en el celular (sin desplazamiento horizontal de la página). `vistas-de-reportes.ts` elige la vista por clave.
+  Los filtros, sus reglas y la consulta están en `definiciones-de-reportes.ts` y `filtros-de-reportes.ts`.
+- **Lo pendiente de GAN-11v y de las revisiones, hecho.**
+  - Existencias: subtotal «De ellas, en finca ajena», la finca ajena señalada en cada fila, lo en sociedad con su porcentaje, lo
+    ajeno aparte y el aviso del valor.
+  - Indicadores: al lado de cada promedio, las hembras que lo dieron y los atípicos que se dejaron fuera; «Vacas vacías con más de X
+    días» (con `topes.diasDeAlerta`) marcada para revisar; el rótulo de la natalidad; la nota de 12 meses; que los promedios son de los
+    eventos del período; los topes de intervalo y de días abiertos; y la nota «hubo N hembras trasladadas entre fincas en el período;
+    lea la natalidad por finca junto con la de la empresa» solo si N > 0.
+  - Ganado ajeno: cabezas-día, cabezas-mes, crías al pie aparte, detalle por animal con su entrada y su salida («Sigue en la finca»), y
+    la regla de que cuenta el día de entrada y no el de salida.
+  - Ganancia de peso: «Sin lote» cuando el lote viene nulo y la explicación de la ganancia diaria vacía.
+  - «Solo las fincas asignadas» en todos los reportes que lo traen (también compras y ventas, guías, bajas, retiros y ganancia de peso).
+  - Conteo contra el sistema: filtro de especie (solo si la empresa maneja más de una), cortes con su diferencia y los animales que
+    faltaron con su arete y nombre.
+  - Aviso del aborto en la ventana del parto: «Aborto: la cría muere antes de ~260 días de preñez (unos 8.5 meses en bovinos). Si la
+    preñez llegó a término, anote nacido muerto.» Es un aviso, no bloquea nada; el dato por especie queda para GAN-E.
+  - Cierre de la carga («Propias: N (de ellas en sociedad: M) · De terceros en la finca: P»): lo dice el servidor al cerrar y la
+    pantalla de cierre ya muestra el texto del servidor; este paso no lo cambia.
+- **Decisiones de interfaz.**
+  1. Abre con el año en curso hasta hoy y se arma solo; cuatro botones (este mes, mes anterior, este año, año anterior) llenan el
+     período de un toque. Los errores de los filtros dicen cómo corregir y solo salen después de intentar; el tope de un año lo dice
+     el cliente igual que el servidor para no gastar una petición.
+  2. Un filtro de selector se muestra solo si el usuario puede llenarlo (fincas, terceros, lotes, conteos) y el de especie solo si la
+     empresa maneja más de una (§22). Los selectores van ordenados por nombre.
+  3. El reporte del conteo abre con el conteo cerrado más reciente; sin conteos cerrados, o sin permiso para verlos, lo dice con qué
+     hacer.
+  4. Las filas que el servidor marca (no cuadra, sin guía, sin soporte, sin documento fiscal, diferencia en el conteo, vacas en alerta)
+     van resaltadas **y** con su texto («No», «Sin soporte», «Faltan»): el color nunca es lo único que lo dice.
+  5. Sin permiso para ver precios el servidor no manda los precios y sus columnas no se muestran; la columna de IVA por faltante solo
+     sale si alguna baja lo tiene; en el movimiento del hato las columnas en cero de todo el reporte no se muestran (el inicial y el
+     final siempre).
+  6. La carga animal muestra la superficie en hectáreas (el servidor la da en m²).
+- **Pruebas.** 70 pruebas nuevas (en la carpeta de Ganadería del cliente: 75 archivos y 431 pruebas, todas en verde): `definiciones-de-reportes`,
+  `vistas-de-cabezas`, `vistas-de-conteo-y-carga`, `vistas-de-peso-y-reproduccion`, `vistas-de-operacion`,
+  `vistas-de-leche-y-kardex`, `formato-y-opciones` y `reportes` (menú, rutas y el aviso del aborto).
+- **Pendiente.**
+  1. **Fincas y terceros para quien solo tiene `reportes.ver`.** `GET /ganaderia/catalogos` pide algún permiso de crear o ver otros
+     recursos; con solo `reportes.ver` el servidor lo niega y los filtros de finca, proveedor o cliente y comprador no se ofrecen (el
+     reporte sale de todas las fincas que el operador ve). Para ofrecerlos, el servidor debe aceptar `ganaderia.reportes.ver` en
+     `PERMISOS_DE_UBICACIONES` y `PERMISOS_DE_LECHE`; el cliente ya pide el catálogo con los permisos de hoy (es un cambio de una línea
+     en el servidor, no de pantallas).
+  2. **Balance de leche sin el nombre de la finca.** El servidor manda la finca solo por su id (también en su Excel); la pantalla la
+     traduce con el catálogo y, sin catálogo, dice «Otra finca». Falta que el servidor mande `localidadNombre`.
+  3. **Lista de aretes de las vacas vacías en alerta** (ya anotado; hoy solo se muestra el número por especie).
+  4. **Reproductores ligados a Activos fijos** en las existencias (ya anotado en GAN-11: no hay vínculo en `animales`).
+  5. El conteo contra el sistema no se abre desde la ficha del conteo (hay que ir a Reportes); un enlace «Ver contra el sistema»
+     desde la ficha lo acercaría.
+  6. Pruebas de componentes y de navegador (solo hay pruebas de la lógica pura, como en los demás pasos de cliente).
+  7. El kárdex del animal no muestra las fotos ni los archivos de los documentos de respaldo, solo cuántos hay.
