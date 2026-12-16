@@ -3288,3 +3288,62 @@ Queda fijo:
 - No se escala al dueño: no hay gasto ni nada irreversible. La decisión que se corrige (decisión 4, punto 2) era del representante, y los especialistas coinciden en lo que se hace en CU-7c.
 
 **Hecho en CU-7c con esta respuesta (2026-12-15):** todas las decisiones 1 a 7. Detalle: `algunPermiso` (nuevo, en `RouteMeta` y `EntradaMenu`, entra con cualquiera de la lista) en la ruta y el menú de Campo; si quien registra no tiene `.ver`, «Cancelar» y el volver del encabezado llevan a Campo; `cultivos.cosechas.sin_produccion_esperada` pasa a `publica` para que la ayuda lo lea; la ayuda de la guía y la de la producción esperada son del cliente, el mensaje y la descripción de la configuración, del servidor.
+
+#### Respuesta del representante del usuario (2026-12-15): segunda revisión de CU-7c (bodegas para quien cosecha y ayuda de la producción esperada)
+
+**Resumen de los dictámenes**
+
+*Agrónomo.* Los dos hallazgos tienen razón.
+- **Bodegas.** El pesador, el caporal o el encargado del empaque registra la cosecha. Sabe a qué galera, bodega o silo va, pero no maneja la bodega ni debe ver existencias ni costos.
+  - Recomienda que el catálogo de Cultivos le dé id y nombre de las bodegas de su alcance.
+  - Si ve una sola, que venga elegida. Si ve varias, que se proponga la de la última cosecha de ese ciclo y producto.
+  - Si no tiene ninguna, que el mensaje diga qué hacer.
+- **Producción esperada.** El campo guarda el total del ciclo en la unidad base. El encargado piensa en qq o cajas por manzana, así que con la ayuda actual el error es probable.
+  - Recomienda pedir el total del ciclo en la unidad del artículo y mostrar en vivo su equivalente por manzana.
+  - Descarta pedir el dato por manzana y multiplicarlo, porque el área cambia.
+
+*Contador.*
+- **Bodegas.** No es de su materia, salvo esto: la cosecha debe entrar a una bodega concreta (trazabilidad de existencias, NIIF pymes sec. 13). No hay que quitar la bodega obligatoria ni crear una «genérica».
+- **Producción esperada.** La decisión 7 anterior es contablemente incorrecta. El costo provisional reparte por equivalentes con el total del ciclo en la unidad base. Un rendimiento por manzana en un ciclo de 10 mz deja el coproducto 10 veces más bajo y carga de más al principal. Eso rompe la «base racional y coherente» de NIIF pymes 13.10, con la sección 34 por el modelo del costo.
+  - Recomienda «total del ciclo en {unidad base del artículo}», en el estado en que se vende, y lo mismo para la ayuda del principal.
+  - La equivalencia por área, de solo lectura, es buena práctica.
+  - No hay ley tributaria en juego y no se escala.
+
+**Decisiones**
+
+1. **Bodegas para quien solo tiene `cultivos.cosechas.crear`.**
+   - `GET /cultivos/catalogos` entrega a quien tiene `cultivos.cosechas.crear` las bodegas activas de su alcance (`bodegasParaCosechar`: id y nombre, sin existencias ni costos). Las limita la RLS de Inventarios (CU-P22, S-6), como en `GET /cultivos/campo/recientes`.
+   - El formulario deja de pedir `GET /inventarios/bodegas`.
+   - La bodega sigue siendo obligatoria.
+   - Si quien registra ve una sola bodega, viene elegida. Si ve varias, se propone la de su última cosecha de ese ciclo y producto. Si no hay ninguna anterior, no se propone nada.
+   - Sin bodegas en su alcance, el mensaje dice: «No tiene bodegas asignadas para recibir la cosecha; pida al administrador que le asigne una».
+   - Prueba de API de punta a punta con un rol que solo tiene `cultivos.cosechas.crear` y acceso a una bodega: arma el catálogo, ve solo esa bodega y registra la cosecha. Otra prueba confirma que no ve bodegas fuera de su alcance.
+2. **Ayuda de la producción esperada.** Se corrige el punto 5 de la decisión 7 de la respuesta anterior («Escriba un estimado (quintales o cajas por manzana)…»).
+   - Texto nuevo, para cualquier valor de `sin_produccion_esperada`: «Escriba el total que espera cosechar de este producto en todo el ciclo, en {unidad base del artículo} (la unidad con que está en Inventarios), en el estado en que se vende». Con `bloquear` se añade «Su empresa lo exige para cosechar».
+   - La unidad sale del artículo; no se escribe un ejemplo fijo.
+   - La misma redacción se aplica a la ayuda de la producción esperada del principal en el ciclo, si dice algo por área.
+   - Debajo del campo va una equivalencia de solo lectura, calculada en el cliente: «≈ X {unidad} por {unidad de superficie} en N {unidad de superficie} sembradas». Usa el área sembrada del ciclo y `usarAjustesDeSuperficie()`. Si no hay área, no se muestra. Lo que se guarda no cambia.
+   - Se corrige antes de unir CU-7c.
+
+**Configurable.** Nada nuevo.
+
+| Clave | Predeterminado | Niveles |
+|---|---|---|
+| `cultivos.cosechas.sin_produccion_esperada` | `avisar` (sin cambio) | Sin cambio |
+| Bodegas que ve cada persona | Alcance de Inventarios | Asignación por registro de Inventarios |
+| Unidad de superficie de la equivalencia | La de Parcelas | La de Parcelas |
+
+Queda fijo:
+- la bodega obligatoria en la cosecha (control de existencias);
+- la producción esperada se guarda como total del ciclo en la unidad base, porque es la base del reparto del costo conjunto.
+
+Idea futura, sin frenar: una bodega de destino por cultivo o por ciclo.
+
+**Por qué**
+- Cumple la decisión 1 del 2026-12-15 («basta `cultivos.cosechas.crear`») y CU-P23 («el encargado de campo no debe necesitar permisos de bodega»). Es el mismo arreglo que se dio a las parcelas en Pérdidas.
+- Permisos por acción: el pesador ve dónde guarda, no cuánto hay ni a qué costo.
+- Se sigue a los especialistas, que coinciden y traen argumentos. Lo correcto en lo contable va primero: un texto mal redactado no debe dañar el reparto del costo.
+- Trabajo diario real: la bodega viene propuesta y la equivalencia por manzana deja ver el error al momento.
+- No se escala al dueño. La decisión que se corrige era del representante. Es un texto y un catálogo, no mueve dinero, no es irreversible y no cambia registros ni cierres ya hechos.
+
+**Hecho en CU-7c con esta respuesta (2026-12-15):** decisiones 1 y 2. Servidor: `GET /cultivos/catalogos` suma `bodegasParaCosechar` (id y nombre) y `ultimasBodegasDeCosecha` (última cosecha vigente del usuario por ciclo y producto) para quien tiene `cultivos.cosechas.crear`; los productos del cultivo y la producción esperada traen `unidadBaseNombre` (para la unidad de cada campo). Cliente: Registrar cosecha ya no pide `GET /inventarios/bodegas`; propone la única bodega o la de su última cosecha y muestra el aviso sin bodegas; la ayuda de la producción esperada (y la del principal en el ciclo) pide el total del ciclo en la unidad del artículo y la pestaña muestra la equivalencia «≈ X por mz en N mz sembradas». Pruebas: `cultivos-bodegas-para-cosechar.api.prueba.ts`, `opciones-de-cosecha.prueba.ts`, `equivalencia-por-superficie.prueba.ts`, `edicion-de-produccion-esperada.prueba.ts`. Sin pendientes nuevos.

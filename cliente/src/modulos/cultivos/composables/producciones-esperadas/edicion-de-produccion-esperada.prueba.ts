@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { ProduccionEsperada } from '../../servicios/producciones-esperadas.api';
 import type { ProductoDeCultivo } from '../../servicios/productos-de-cultivo.api';
 import {
+  ayudaDeFila,
   ayudaDeProduccionEsperada,
   coproductosDelCiclo,
   datosDeProducciones,
@@ -14,6 +15,7 @@ const producto = (cambios: Partial<ProductoDeCultivo>): ProductoDeCultivo => ({
   id: 'p',
   articuloId: 'a',
   articuloNombre: 'Frijol',
+  unidadBaseNombre: 'quintal',
   destinoId: null,
   destinoNombre: null,
   papel: 'coproducto',
@@ -28,6 +30,7 @@ const guardada = (articuloId: string, cantidad: string, articuloNombre = 'Frijol
   id: `g-${articuloId}`,
   articuloId,
   articuloNombre,
+  unidadBaseNombre: 'quintal',
   cantidad,
 });
 
@@ -54,21 +57,21 @@ describe('filasDeProduccion', () => {
       [guardada('a1', '20.0000')],
     );
     expect(filas).toEqual([
-      { articuloId: 'a2', nombre: 'Ayote', cantidad: '' },
-      { articuloId: 'a1', nombre: 'Frijol', cantidad: '20' },
+      { articuloId: 'a2', nombre: 'Ayote', unidad: 'quintal', cantidad: '' },
+      { articuloId: 'a1', nombre: 'Frijol', unidad: 'quintal', cantidad: '20' },
     ]);
   });
 
   it('muestra lo guardado de un artículo que ya no es coproducto, para poder quitarlo', () => {
     const filas = filasDeProduccion([], [guardada('a9', '5.0000', 'Chilacayote')]);
-    expect(filas).toEqual([{ articuloId: 'a9', nombre: 'Chilacayote', cantidad: '5' }]);
+    expect(filas).toEqual([{ articuloId: 'a9', nombre: 'Chilacayote', unidad: 'quintal', cantidad: '5' }]);
   });
 });
 
 describe('datosDeProducciones y faltaParaGuardar', () => {
   const filas = [
-    { articuloId: 'a1', nombre: 'Frijol', cantidad: '20,5' },
-    { articuloId: 'a2', nombre: 'Ayote', cantidad: '  ' },
+    { articuloId: 'a1', nombre: 'Frijol', unidad: 'quintal', cantidad: '20,5' },
+    { articuloId: 'a2', nombre: 'Ayote', unidad: 'quintal', cantidad: '  ' },
   ];
 
   it('manda solo las filas con cantidad, con punto decimal', () => {
@@ -85,7 +88,7 @@ describe('datosDeProducciones y faltaParaGuardar', () => {
 
 describe('hayCambios', () => {
   it('compara por valor, no por texto', () => {
-    const filas = [{ articuloId: 'a1', nombre: 'Frijol', cantidad: '20' }];
+    const filas = [{ articuloId: 'a1', nombre: 'Frijol', unidad: 'quintal', cantidad: '20' }];
     expect(hayCambios(filas, [guardada('a1', '20.0000')])).toBe(false);
     expect(hayCambios(filas, [guardada('a1', '25.0000')])).toBe(true);
     expect(hayCambios([], [guardada('a1', '20.0000')])).toBe(true);
@@ -93,10 +96,22 @@ describe('hayCambios', () => {
 });
 
 describe('ayudaDeProduccionEsperada', () => {
-  it('con bloquear pide un estimado y con los demás valores deja la ayuda de siempre', () => {
-    expect(ayudaDeProduccionEsperada('bloquear')).toBe(
-      'Escriba un estimado (quintales o cajas por manzana); su empresa lo exige para cosechar.',
-    );
-    expect(ayudaDeProduccionEsperada('avisar')).toContain('déjela vacía');
+  it('pide el total del ciclo en la unidad del artículo, nunca un rendimiento por manzana', () => {
+    for (const valor of ['avisar', 'bloquear', 'ignorar']) {
+      const ayuda = ayudaDeProduccionEsperada(valor);
+      expect(ayuda).toContain('total que espera cosechar');
+      expect(ayuda).toContain('en todo el ciclo');
+      expect(ayuda).toContain('en el estado en que se vende');
+      expect(ayuda).not.toMatch(/por manzana|estimado/i);
+    }
+  });
+
+  it('con bloquear agrega que la empresa lo exige', () => {
+    expect(ayudaDeProduccionEsperada('bloquear')).toContain('Su empresa lo exige para cosechar.');
+    expect(ayudaDeProduccionEsperada('avisar')).not.toContain('exige');
+  });
+
+  it('cada campo dice la unidad del artículo', () => {
+    expect(ayudaDeFila({ unidad: 'caja' })).toContain('en caja');
   });
 });

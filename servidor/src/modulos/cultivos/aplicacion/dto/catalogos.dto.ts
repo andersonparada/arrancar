@@ -44,6 +44,19 @@ export interface ProductosDeCicloDto {
   productos: ProductoParaCosecharDto[];
 }
 
+/** Una bodega que quien cosecha puede elegir: solo su id y nombre, sin existencias ni costos. */
+export interface BodegaParaCosecharDto {
+  id: string;
+  nombre: string;
+}
+
+/** La bodega de la última cosecha del usuario en un ciclo con un producto, para proponerla. */
+export interface UltimaBodegaDeCosechaDto {
+  cicloId: string;
+  articuloId: string;
+  bodegaId: string;
+}
+
 /**
  * Lo que las ventanas de Cultivos ofrecen para elegir sin pedir los permisos de Parcelas ni de los catálogos de
  * Cultivos; lo que quien llama no necesita va vacío.
@@ -60,4 +73,8 @@ export interface CatalogosDeCultivosDto {
   ciclosParaLabor: CicloParaLaborDto[];
   /** Los productos de cada ciclo en curso, solo para quien registra cosechas o pérdidas. */
   productosDeCiclos: ProductosDeCicloDto[];
+  /** Las bodegas de su alcance, solo para quien tiene `cultivos.cosechas.crear` (no necesita permisos de bodega). */
+  bodegasParaCosechar: BodegaParaCosecharDto[];
+  /** Dónde guardó su última cosecha de cada ciclo y producto, para proponer la bodega. */
+  ultimasBodegasDeCosecha: UltimaBodegaDeCosechaDto[];
 }

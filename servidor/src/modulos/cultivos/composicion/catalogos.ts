@@ -4,6 +4,7 @@ import { rutasDeCatalogos } from '../http/catalogos.rutas.js';
 import { ConsultasCiclosDrizzle } from '../infraestructura/persistencia/consultas-ciclos.drizzle.js';
 import { ConsultasCultivosDrizzle } from '../infraestructura/persistencia/consultas-cultivos.drizzle.js';
 import { ConsultasDeReferenciasDeSiembraDrizzle } from '../infraestructura/persistencia/consultas-de-referencias-de-siembra.drizzle.js';
+import { ConsultasDeBodegasParaCosecharDrizzle } from '../infraestructura/persistencia/consultas-de-bodegas-para-cosechar.drizzle.js';
 import { ConsultasDeProductosDeCultivoDrizzle } from '../infraestructura/persistencia/consultas-de-productos-de-cultivo.drizzle.js';
 import { ConsultasDestinosDrizzle } from '../infraestructura/persistencia/consultas-destinos.drizzle.js';
 import { ConsultasRubrosDrizzle } from '../infraestructura/persistencia/consultas-rubros.drizzle.js';
@@ -25,5 +26,6 @@ export const rutasDeCatalogosDeCultivos = () =>
       tiposDeLabor: new ConsultasTiposDeLaborDrizzle(),
       ciclos: new ConsultasCiclosDrizzle(),
       productos: new ConsultasDeProductosDeCultivoDrizzle(),
+      bodegasParaCosechar: new ConsultasDeBodegasParaCosecharDrizzle(),
     }),
   );

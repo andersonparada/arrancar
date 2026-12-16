@@ -6,6 +6,7 @@ export interface ProduccionEsperada {
   id: string;
   articuloId: string;
   articuloNombre: string;
+  unidadBaseNombre: string;
   cantidad: string;
 }
 

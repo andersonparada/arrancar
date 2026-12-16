@@ -11,13 +11,18 @@ const SIN_CATALOGOS: CatalogosDeCultivos = {
   tiposDeLabor: [],
   ciclosParaLabor: [],
   productosDeCiclos: [],
+  bodegasParaCosechar: [],
+  ultimasBodegasDeCosecha: [],
 };
 
-/** Trae de una vez las listas para elegir de las ventanas de Cultivos; si falla, avisa y quedan vacías. */
-export function usarCatalogosDeCultivos() {
+/** Como `usarCatalogosDeCultivos`, pero con el estado de la carga (`cargando`, `fallo`) para no tomar lo vacío por respuesta. */
+export function usarCargaDeCatalogosDeCultivos() {
   return usarCarga(
     () => apiCatalogosDeCultivos.obtener(),
     SIN_CATALOGOS,
     'No se pudieron cargar las listas para elegir.',
-  ).datos;
+  );
 }
+
+/** Trae de una vez las listas para elegir de las ventanas de Cultivos; si falla, avisa y quedan vacías. */
+export const usarCatalogosDeCultivos = () => usarCargaDeCatalogosDeCultivos().datos;

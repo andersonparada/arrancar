@@ -21,6 +21,7 @@ export class ProduccionesEsperadasEnMemoria
       cantidad: Number(produccion.cantidad).toFixed(4),
       id: String(indice),
       articuloNombre: `Artículo ${produccion.articuloId}`,
+      unidadBaseNombre: 'quintal',
     }));
   }
 }
@@ -40,6 +41,7 @@ export class ProduccionesEsperadasPorCiclo
       ...produccion,
       id: String(indice),
       articuloNombre: `Artículo ${produccion.articuloId}`,
+      unidadBaseNombre: 'quintal',
     }));
   }
 }

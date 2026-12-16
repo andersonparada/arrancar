@@ -29,6 +29,7 @@ export class ProductosDeCultivoEnMemoria
       ...producto,
       id: String(indice),
       articuloNombre: this.articulosExistentes.find((a) => a.id === producto.articuloId)?.nombre ?? '',
+      unidadBaseNombre: 'quintal',
       destinoNombre: producto.destinoId,
     }));
   }

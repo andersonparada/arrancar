@@ -4,9 +4,11 @@ import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import { usarIntercambio } from '@/modulos/core/composables/intercambio/usar-intercambio';
 import { usarCarga } from '@/modulos/core/composables/usar-carga';
 import { usarFormulario } from '@/modulos/core/composables/usar-formulario';
+import { usarAjustesDeSuperficie } from '../superficie/usar-ajustes-de-superficie';
 import type { Ciclo } from '../../servicios/ciclos.api';
 import { apiProduccionesEsperadas, type ProduccionEsperada } from '../../servicios/producciones-esperadas.api';
 import { apiProductosDeCultivo, type ProductoDeCultivo } from '../../servicios/productos-de-cultivo.api';
+import { areaSembradaTotal, equivalenciaPorSuperficie } from './equivalencia-por-superficie';
 import {
   coproductosDelCiclo,
   datosDeProducciones,
@@ -70,8 +72,13 @@ function usarGuardado(cicloId: string, listas: ReturnType<typeof usarFilas>) {
  */
 export function usarProduccionesEsperadas(cicloId: string, ciclo: Ciclo) {
   const listas = usarFilas(cicloId, ciclo);
+  const { ajustes } = usarAjustesDeSuperficie();
+  const area = areaSembradaTotal(ciclo.parcelas.map(({ areaSembradaM2 }) => areaSembradaM2));
   return {
     filas: listas.filas,
+    /** «≈ X por mz en N mz sembradas» de lo escrito en una fila (solo lectura); vacío si no hay cantidad o área. */
+    equivalenciaDe: (fila: FilaDeProduccion) =>
+      equivalenciaPorSuperficie({ cantidad: fila.cantidad, unidad: fila.unidad }, area, ajustes.value),
     cargando: listas.cargando,
     hayCambios: computed(() => hayCambios(listas.filas.value, listas.guardadas.datos.value)),
     deshacer: listas.armar,

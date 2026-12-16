@@ -6,6 +6,8 @@ import { numeroDeCantidad } from '../aplicaciones/calculos-de-aplicacion';
 export interface FilaDeProduccion {
   articuloId: string;
   nombre: string;
+  /** La unidad base del artículo: la cantidad se escribe en ella. */
+  unidad: string;
   /** Vacío: todavía no se anota. */
   cantidad: string;
 }
@@ -33,10 +35,18 @@ export function filasDeProduccion(
   guardadas: ProduccionEsperada[],
 ): FilaDeProduccion[] {
   const cantidadDe = new Map(guardadas.map(({ articuloId, cantidad }) => [articuloId, cantidad]));
-  const delCultivo = coproductos.map(({ articuloId, articuloNombre }) => ({ articuloId, nombre: articuloNombre }));
+  const delCultivo = coproductos.map(({ articuloId, articuloNombre, unidadBaseNombre }) => ({
+    articuloId,
+    nombre: articuloNombre,
+    unidad: unidadBaseNombre,
+  }));
   const sobrantes = guardadas
     .filter(({ articuloId }) => !delCultivo.some((fila) => fila.articuloId === articuloId))
-    .map(({ articuloId, articuloNombre }) => ({ articuloId, nombre: articuloNombre }));
+    .map(({ articuloId, articuloNombre, unidadBaseNombre }) => ({
+      articuloId,
+      nombre: articuloNombre,
+      unidad: unidadBaseNombre,
+    }));
   return [...delCultivo, ...sobrantes]
     .map((fila) => ({
       ...fila,
@@ -71,8 +81,14 @@ export function hayCambios(filas: FilaDeProduccion[], guardadas: ProduccionEsper
   );
 }
 
-/** La ayuda bajo el título: con `bloquear` la empresa no deja cosechar sin la producción esperada, así que se pide un estimado. */
+/**
+ * La ayuda bajo el título. La cantidad es el total del ciclo en la unidad base del artículo (con ella se reparte el
+ * costo conjunto), no un rendimiento por manzana; con `bloquear` la empresa no deja cosechar sin ella.
+ */
 export const ayudaDeProduccionEsperada = (sinProduccionEsperada: string): string =>
-  sinProduccionEsperada === 'bloquear'
-    ? 'Escriba un estimado (quintales o cajas por manzana); su empresa lo exige para cosechar.'
-    : 'Cuánto espera cosechar de cada uno, en la unidad con que está en Inventarios. Si no la sabe, déjela vacía.';
+  'Escriba el total que espera cosechar de cada producto en todo el ciclo, en la unidad con que está en Inventarios ' +
+  `(se indica en cada campo), en el estado en que se vende.${sinProduccionEsperada === 'bloquear' ? ' Su empresa lo exige para cosechar.' : ''}`;
+
+/** La ayuda de un campo: el total del ciclo y su unidad, sin ejemplos fijos. */
+export const ayudaDeFila = ({ unidad }: Pick<FilaDeProduccion, 'unidad'>): string =>
+  `Total del ciclo, en ${unidad} (la unidad con que está en Inventarios).`;

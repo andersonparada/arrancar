@@ -30,6 +30,19 @@ export interface ProductosDeCiclo {
   productos: ProductoParaCosechar[];
 }
 
+/** Una bodega de su alcance donde puede entrar la cosecha: solo nombre, sin existencias ni costos. */
+export interface BodegaParaCosechar {
+  id: string;
+  nombre: string;
+}
+
+/** La bodega de la última cosecha del usuario en un ciclo con un producto. */
+export interface UltimaBodegaDeCosecha {
+  cicloId: string;
+  articuloId: string;
+  bodegaId: string;
+}
+
 /** Lo que Cultivos ofrece para elegir; lo que el usuario no necesita según sus permisos llega vacío. */
 export interface CatalogosDeCultivos {
   localidades: LocalidadParaElegir[];
@@ -42,6 +55,9 @@ export interface CatalogosDeCultivos {
   ciclosParaLabor: CicloParaLabor[];
   /** Para quien registra cosechas o pérdidas: lo que pide su pantalla sin permisos de ciclos ni de cultivos. */
   productosDeCiclos: ProductosDeCiclo[];
+  /** Para quien registra cosechas: las bodegas de su alcance, sin pedir permisos de Inventarios. */
+  bodegasParaCosechar: BodegaParaCosechar[];
+  ultimasBodegasDeCosecha: UltimaBodegaDeCosecha[];
 }
 
 export class ApiCatalogosDeCultivos {

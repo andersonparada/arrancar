@@ -14,7 +14,7 @@ import {
   type EdicionDeCosecha,
 } from './edicion-de-cosecha';
 import { vistaDeMedicion } from './medicion-de-cosecha';
-import { mermaPropuesta, principalUnico } from './opciones-de-cosecha';
+import { bodegaPropuesta, mermaPropuesta, principalUnico } from './opciones-de-cosecha';
 import { usarReferenciasDeCosecha } from './usar-referencias-de-cosecha';
 
 /** El ciclo con que se abre la pantalla: el de la dirección (`?cicloId=`), por ejemplo desde la ficha del ciclo. */
@@ -81,12 +81,22 @@ function usarGuardado(edicion: Ref<EdicionDeCosecha>) {
   return { registrada, enviando, errores, guardar, subproductoConCicloCerrado, otraIgual: otraIgualQueLaAnterior };
 }
 
-/** Propone lo que se puede adivinar sin riesgo: la única bodega, el único principal y la merma del producto elegido. */
+/** Propone la bodega mientras no haya una elegida: la única que ve o la de su última cosecha de ese ciclo y producto. */
+function usarBodegaPropuesta(edicion: Ref<EdicionDeCosecha>, referencias: ReturnType<typeof usarReferenciasDeCosecha>) {
+  watch(
+    () => [referencias.bodegas.value, edicion.value.cicloId, edicion.value.renglones[0]?.articuloId] as const,
+    ([bodegas, cicloId, articuloId]) => {
+      if (!edicion.value.bodegaId)
+        edicion.value.bodegaId = bodegaPropuesta(bodegas, referencias.ultimasBodegas.value, {
+          cicloId,
+          articuloId: articuloId ?? null,
+        });
+    },
+  );
+}
+
+/** Propone lo que se puede adivinar sin riesgo: la única bodega o la de su última cosecha, el único principal y la merma del producto elegido. */
 function usarPropuestas(edicion: Ref<EdicionDeCosecha>, referencias: ReturnType<typeof usarReferenciasDeCosecha>) {
-  watch(referencias.opcionesDeBodegas, (opciones) => {
-    const bodegas = opciones.filter(({ valor }) => valor);
-    if (!edicion.value.bodegaId && bodegas.length === 1) edicion.value.bodegaId = bodegas[0]?.valor ?? null;
-  });
   watch(
     () => edicion.value.cicloId,
     () => edicion.value.renglones.forEach((renglon) => Object.assign(renglon, { articuloId: null })),
@@ -114,6 +124,7 @@ export function usarRegistroDeCosecha() {
   const edicion = ref<EdicionDeCosecha>(cosechaNueva(hoyEnIso(), { cicloId: cicloDeLaDireccion() }));
   const referencias = usarReferenciasDeCosecha(computed(() => edicion.value.cicloId));
   usarPropuestas(edicion, referencias);
+  usarBodegaPropuesta(edicion, referencias);
   return {
     ...referencias,
     ...usarRenglones(edicion),

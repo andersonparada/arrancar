@@ -63,6 +63,7 @@ export function rutasDeCatalogos(obtener: ObtenerCatalogosDeCultivos): FastifyPl
           labores: tieneAlguno(solicitud, PERMISOS_DE_LABORES),
           asignaciones: tieneAlguno(solicitud, PERMISOS_DE_COSTOS),
           cosechas: tieneAlguno(solicitud, PERMISOS_DE_COSECHA),
+          bodegasParaCosechar: tieneAlguno(solicitud, ['cultivos.cosechas.crear']),
         };
         if (!Object.values(pedidas).some(Boolean)) throw new AccesoDenegado();
         return obtener.ejecutar(operadorDe(solicitud), pedidas);

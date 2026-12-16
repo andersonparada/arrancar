@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import type { ProductoParaCosechar } from '../../servicios/catalogos-de-cultivos.api';
 import {
+  AVISO_SIN_BODEGAS,
+  bodegaPropuesta,
   mermaPropuesta,
+  opcionesDeBodegasParaCosechar,
   opcionesDeCiclosParaCosecha,
   opcionesDeProductos,
   principalUnico,
@@ -57,5 +60,46 @@ describe('opciones de la cosecha', () => {
       { ...base, id: '3', codigo: 'A', nombre: 'Maíz', estado: 'en_curso' },
     ]);
     expect(opciones.map(({ valor }) => valor)).toEqual([null, '3', '1']);
+  });
+});
+
+describe('bodegas para cosechar', () => {
+  const bodegas = [
+    { id: 'b2', nombre: 'Silo' },
+    { id: 'b1', nombre: 'Galera' },
+  ];
+  const ultimas = [{ cicloId: 'c1', articuloId: 'a1', bodegaId: 'b2' }];
+
+  it('las ofrece por nombre', () => {
+    expect(opcionesDeBodegasParaCosechar(bodegas).map(({ texto }) => texto)).toEqual([
+      'Elija la bodega',
+      'Galera',
+      'Silo',
+    ]);
+  });
+
+  it('propone la única que ve', () => {
+    expect(bodegaPropuesta([bodegas[0]!], [], { cicloId: 'c1', articuloId: 'a1' })).toBe('b2');
+  });
+
+  it('con varias propone la de su última cosecha de ese ciclo y producto', () => {
+    expect(bodegaPropuesta(bodegas, ultimas, { cicloId: 'c1', articuloId: 'a1' })).toBe('b2');
+  });
+
+  it('con varias y sin cosecha anterior de ese ciclo y producto no propone nada', () => {
+    expect(bodegaPropuesta(bodegas, ultimas, { cicloId: 'c1', articuloId: 'a2' })).toBeNull();
+    expect(bodegaPropuesta(bodegas, ultimas, { cicloId: null, articuloId: null })).toBeNull();
+  });
+
+  it('no propone una bodega que ya no ve', () => {
+    expect(
+      bodegaPropuesta([bodegas[1]!, { id: 'b3', nombre: 'Otra' }], ultimas, { cicloId: 'c1', articuloId: 'a1' }),
+    ).toBeNull();
+  });
+
+  it('sin bodegas dice qué hacer', () => {
+    expect(AVISO_SIN_BODEGAS).toBe(
+      'No tiene bodegas asignadas para recibir la cosecha; pida al administrador que le asigne una.',
+    );
   });
 });

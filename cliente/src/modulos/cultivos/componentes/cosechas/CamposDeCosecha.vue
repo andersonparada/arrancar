@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
-import { opcionesDeMetodo } from '../../composables/cosechas/opciones-de-cosecha';
+import { AVISO_SIN_BODEGAS, opcionesDeMetodo } from '../../composables/cosechas/opciones-de-cosecha';
 import type { usarRegistroDeCosecha } from '../../composables/cosechas/usar-registro-de-cosecha';
 import { hoyEnIso } from '../../composables/siembra/fechas';
 import CicloCerradoEnCosecha from './CicloCerradoEnCosecha.vue';
@@ -32,6 +32,9 @@ const metodos = opcionesDeMetodo();
       :error="errores.bodegaId"
       requerido
     />
+    <p v-if="registro.sinBodegas.value" class="-mt-3 text-sm text-red-700 dark:text-red-400" role="alert">
+      {{ AVISO_SIN_BODEGAS }}
+    </p>
     <RenglonesDeCosecha
       v-model="edicion.renglones"
       :productos="registro.opcionesDeProductos.value"

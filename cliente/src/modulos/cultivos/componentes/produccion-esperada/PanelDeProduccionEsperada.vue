@@ -8,7 +8,10 @@ import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import EstadoVacio from '@/modulos/core/componentes/EstadoVacio.vue';
 import TarjetaBase from '@/modulos/core/componentes/TarjetaBase.vue';
-import { ayudaDeProduccionEsperada } from '../../composables/producciones-esperadas/edicion-de-produccion-esperada';
+import {
+  ayudaDeFila,
+  ayudaDeProduccionEsperada,
+} from '../../composables/producciones-esperadas/edicion-de-produccion-esperada';
 import type { usarProduccionesEsperadas } from '../../composables/producciones-esperadas/usar-producciones-esperadas';
 
 /**
@@ -59,11 +62,19 @@ const ayuda = computed(() =>
         <li v-for="fila in filas" :key="fila.articuloId">
           <CampoTexto
             v-model="fila.cantidad"
-            :etiqueta="fila.nombre"
+            :etiqueta="`${fila.nombre} (total del ciclo, en ${fila.unidad})`"
+            :ayuda="ayudaDeFila(fila)"
             modo-de-entrada="decimal"
             :solo-lectura="!editable"
             :placeholder="editable ? 'Sin anotar' : ''"
           />
+          <p
+            v-if="produccion.equivalenciaDe(fila)"
+            class="mt-1 text-sm text-tierra-600 dark:text-tierra-300"
+            aria-live="polite"
+          >
+            {{ produccion.equivalenciaDe(fila) }}
+          </p>
         </li>
       </ul>
       <p v-if="errores.general" class="text-sm text-red-700 dark:text-red-400" role="alert">{{ errores.general }}</p>

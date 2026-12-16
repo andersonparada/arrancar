@@ -1,37 +1,28 @@
 import { computed, type Ref } from 'vue';
-import { usarSesion } from '@/modulos/core/almacenes/sesion';
-import { usarCarga } from '@/modulos/core/composables/usar-carga';
-import { apiReferenciasDeAplicacion, type BodegaParaAplicar } from '../../servicios/referencias-de-aplicacion.api';
-import { opcionesDeBodegas } from '../aplicaciones/opciones-de-aplicacion';
-import { usarCatalogosDeCultivos } from '../siembra/usar-catalogos-de-cultivos';
-import { opcionesDeCiclosParaCosecha, opcionesDeProductos } from './opciones-de-cosecha';
-
-const SIN_BODEGAS: BodegaParaAplicar[] = [];
-
-/** Pide la lista solo si el usuario puede verla; si no, queda vacía sin molestar con un error. */
-function listaSiPuede<T>(puede: boolean, pedir: () => Promise<T>, vacia: T) {
-  return usarCarga(() => (puede ? pedir() : Promise.resolve(vacia)), vacia, 'No se pudo cargar una lista.');
-}
+import { usarCargaDeCatalogosDeCultivos } from '../siembra/usar-catalogos-de-cultivos';
+import { opcionesDeBodegasParaCosechar, opcionesDeCiclosParaCosecha, opcionesDeProductos } from './opciones-de-cosecha';
 
 /**
- * Lo que se puede elegir al registrar una cosecha. Los ciclos y los productos de cada ciclo llegan de las listas para
- * elegir (bastan los permisos de cosechar, sin ver ciclos, cultivos ni costos); sin ver bodegas, no hay bodega que elegir.
+ * Lo que se puede elegir al registrar una cosecha. Los ciclos, los productos de cada ciclo y las bodegas de su alcance
+ * llegan de las listas para elegir de Cultivos: bastan los permisos de cosechar, sin ver ciclos, cultivos, costos ni
+ * bodegas de Inventarios.
  */
 export function usarReferenciasDeCosecha(cicloId: Ref<string | null>) {
-  const sesion = usarSesion();
-  const catalogos = usarCatalogosDeCultivos();
-  const bodegas = listaSiPuede(
-    sesion.puede('inventarios.bodegas.ver'),
-    () => apiReferenciasDeAplicacion.bodegas(),
-    SIN_BODEGAS,
-  ).datos;
+  const carga = usarCargaDeCatalogosDeCultivos();
+  const catalogos = carga.datos;
   const productos = computed(
     () => catalogos.value.productosDeCiclos.find((ciclo) => ciclo.cicloId === cicloId.value)?.productos ?? [],
   );
   return {
     productos,
+    bodegas: computed(() => catalogos.value.bodegasParaCosechar),
+    ultimasBodegas: computed(() => catalogos.value.ultimasBodegasDeCosecha),
+    /** Ya cargó y no hay ninguna bodega en su alcance. */
+    sinBodegas: computed(
+      () => !carga.cargando.value && !carga.fallo.value && !catalogos.value.bodegasParaCosechar.length,
+    ),
     opcionesDeCiclos: computed(() => opcionesDeCiclosParaCosecha(catalogos.value.ciclosParaLabor)),
-    opcionesDeBodegas: computed(() => opcionesDeBodegas(bodegas.value, [])),
+    opcionesDeBodegas: computed(() => opcionesDeBodegasParaCosechar(catalogos.value.bodegasParaCosechar)),
     opcionesDeProductos: computed(() => opcionesDeProductos(productos.value)),
   };
 }

@@ -1,6 +1,7 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { UnidadDeTrabajo } from '../../../../core/compartido/aplicacion/unidad-de-trabajo.js';
 import type { CatalogosDeCultivosDto, CicloParaLaborDto, ProductosDeCicloDto } from '../../dto/catalogos.dto.js';
+import type { ConsultasDeBodegasParaCosechar } from '../../puertos/consultas-de-bodegas-para-cosechar.js';
 import type { ConsultasCiclos } from '../../puertos/repositorio-ciclos.js';
 import type { ProductoDeCultivoDto } from '../../dto/producto-de-cultivo.dto.js';
 import type { CicloDto } from '../../dto/ciclo.dto.js';
@@ -27,6 +28,8 @@ export interface ListasDeCultivosPedidas {
   asignaciones: boolean;
   /** Quien registra cosechas o pérdidas: ciclos en curso y sus productos, sin saldos ni costos. */
   cosechas: boolean;
+  /** Quien registra cosechas: además las bodegas de su alcance, para elegir dónde entra. */
+  bodegasParaCosechar: boolean;
 }
 
 export interface DependenciasDeCatalogosDeCultivos {
@@ -40,6 +43,7 @@ export interface DependenciasDeCatalogosDeCultivos {
   tiposDeLabor: ConsultasTiposDeLabor;
   ciclos: ConsultasCiclos;
   productos: ConsultasDeProductosDeCultivo;
+  bodegasParaCosechar: ConsultasDeBodegasParaCosechar;
 }
 
 /** De cada ciclo abierto, solo lo que hace falta para elegirlo al registrar una labor. */
@@ -93,12 +97,14 @@ function listasQueSeEntregan({
   labores,
   asignaciones,
   cosechas,
+  bodegasParaCosechar,
 }: ListasDeCultivosPedidas) {
   return {
     localidades: siembras || labores || asignaciones,
     parcelas: altaDeSiembras,
     ciclosParaLabor: labores || asignaciones || cosechas,
     productosDeCiclos: cosechas,
+    bodegasParaCosechar,
     cultivos: siembras,
     variedades: siembras,
     destinos: altaDeSiembras,
@@ -120,6 +126,7 @@ export class ObtenerCatalogosDeCultivos {
       return {
         ...(await this.deReferencias(lista)),
         ...(await this.deLosCiclos(abiertos, lista.productosDeCiclos)),
+        ...(await this.deBodegas(operador, lista.bodegasParaCosechar)),
       };
     });
   }
@@ -135,6 +142,15 @@ export class ObtenerCatalogosDeCultivos {
       destinos: lista.destinos ? await d.destinos.listar() : [],
       rubros: lista.rubros ? await d.rubros.listar() : [],
       tiposDeLabor: lista.tiposDeLabor ? await d.tiposDeLabor.listar() : [],
+    };
+  }
+
+  /** Las bodegas de su alcance y dónde guardó antes cada producto, solo para quien cosecha. */
+  private async deBodegas(operador: Operador, pedidas: boolean) {
+    const { bodegasParaCosechar: consultas } = this.dependencias;
+    return {
+      bodegasParaCosechar: pedidas ? await consultas.bodegas() : [],
+      ultimasBodegasDeCosecha: pedidas ? await consultas.ultimasDelUsuario(operador.usuarioId) : [],
     };
   }
 
