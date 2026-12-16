@@ -15,6 +15,8 @@ export interface ListasPedidas {
   aplicaciones: boolean;
   /** Quien registra ordeños: las fincas y los terceros (compradores de la leche). */
   leche: boolean;
+  /** Quien filtra reportes, compras o ventas por tercero: solo id y nombre. */
+  tercerosParaFiltrar: boolean;
 }
 
 /**
@@ -28,10 +30,20 @@ export class ObtenerCatalogosDeGanaderia {
 
   ejecutar(operador: Operador, pedidas: ListasPedidas): Promise<CatalogosDeGanaderiaDto> {
     const { unidadDeTrabajo, consultas } = this.dependencias;
-    const { establecimientos, productosSanitarios, animales, altaDeAnimales, aplicaciones, leche } = pedidas;
+    const {
+      establecimientos,
+      productosSanitarios,
+      animales,
+      altaDeAnimales,
+      aplicaciones,
+      leche,
+      tercerosParaFiltrar,
+    } = pedidas;
     return unidadDeTrabajo.ejecutar(operador, async () => ({
       fincas: await siSePidio(establecimientos || animales || leche, () => consultas.fincas()),
-      terceros: await siSePidio(establecimientos || altaDeAnimales || leche, () => consultas.terceros()),
+      terceros: await siSePidio(establecimientos || altaDeAnimales || leche || tercerosParaFiltrar, () =>
+        consultas.terceros(),
+      ),
       articulos: await siSePidio(productosSanitarios, () => consultas.articulos()),
       parcelas: await siSePidio(animales, () => consultas.parcelas()),
       razas: await siSePidio(altaDeAnimales, () => consultas.razas()),

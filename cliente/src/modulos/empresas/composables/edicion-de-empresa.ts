@@ -89,3 +89,16 @@ export const datosDeLaEmpresa = (edicion: EdicionDeEmpresa): DatosEmpresa => ({
   motivoDelNit: cambiaElNitExistente(edicion) ? edicion.motivoDelNit.trim() : null,
   secciones: seccionesParaEnviar(edicion.secciones),
 });
+
+/**
+ * El aviso al crear una empresa: una empresa por NIT y el siguiente paso. El creador solo entra a ella si es miembro
+ * de la empresa activa; soporte con superacceso no queda como miembro, así que para él se omite esa frase.
+ */
+export function avisoDeEmpresaCreada(esSuperacceso: boolean): string {
+  const entrada = esSuperacceso ? '' : ' Usted ya entra a ella;';
+  const resto = esSuperacceso ? ' Las demás personas' : ' las demás personas';
+  return (
+    'Empresa creada. Recuerde: una empresa por NIT. Siguiente paso: elíjala en el menú y complete sus datos ' +
+    `fiscales y su fecha de inicio.${entrada}${resto} no entran hasta que les dé acceso en Usuarios.`
+  );
+}

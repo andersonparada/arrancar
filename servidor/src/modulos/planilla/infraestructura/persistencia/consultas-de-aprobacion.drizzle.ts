@@ -30,6 +30,7 @@ export class ConsultasDeAprobacionDrizzle implements ConsultasDeAprobacion {
     return {
       recibosBajoElMinimo: await contar('salario_bajo_el_minimo'),
       recibosSinDocumentoExcedido: await contar('dias_sin_dpi_excedidos'),
+      recibosConEmbargoFijadoSobreElTope: await contar('embargo_fijado_excede_limite'),
     };
   }
 

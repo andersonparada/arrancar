@@ -30,7 +30,7 @@ const alta = defineModel<FormularioDeAlta>({ required: true });
       etiqueta="Contraseña inicial"
       tipo="password"
       autocompletar="new-password"
-      ayuda="Obligatoria si el usuario es nuevo."
+      ayuda="Obligatoria si el usuario es nuevo. Mínimo 10 caracteres."
       :error="errores['propietario.contrasena']"
     />
   </fieldset>

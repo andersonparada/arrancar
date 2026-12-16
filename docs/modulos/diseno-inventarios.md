@@ -1425,6 +1425,10 @@ marca de inventario** (R-16).
 - Alertas de vencimiento por correo cuando exista el correo saliente para avisos (PLAN §6).
 - Con Contabilidad: cuentas por tipo de inventario, cuenta de mercadería en tránsito, partidas de los eventos de §9 y el
   Libro de inventarios completo.
+- **Idea futura (respuesta del 2026-12-15, segunda revisión de CU-7c):** que Inventarios acepte costo cero en la causa
+  `produccion_propia`, para cualquier rubro (aserrín, suero, cáscara, rastrojo), apagado por omisión. Hoy el costo 0 a mano
+  es solo para `donacion_recibida` y no cambia. Si algún día se programa, pasa antes por el `contador-guatemala` (NIIF para
+  las Pymes 13.10, umbral de poca importancia y configuración auditada).
 - Las columnas del reporte semestral, cuando alguien baje la plantilla oficial o el manual de mayo de 2025 (INV-P8,
   INV-P14).
 

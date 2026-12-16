@@ -85,7 +85,7 @@ export function lineasConDependientes(
   const nuevas = (lineas: LineaCalculada[]) => lineas.filter((linea) => !omitir.has(linea.conceptoId));
   const conDependientes = [...fijas, ...nuevas(lineasDependientes(contexto, dias, fijas))];
   const conCargas = [...conDependientes, ...nuevas(lineasDeCargas(contexto, conDependientes))];
-  return conPeriodoDePrestacion(aplicarDescuentos(conCargas, contexto), contexto.entrada.periodo.hasta);
+  return conPeriodoDePrestacion(aplicarDescuentos(conCargas, contexto, dias), contexto.entrada.periodo.hasta);
 }
 
 /** Los días del recibo: pagados (con el séptimo y los asuetos) y laborados, ya sumados entre los tramos. */

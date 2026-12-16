@@ -38,6 +38,8 @@ export interface ControlParaBalance {
 export interface FilaDelBalance {
   mes: string;
   localidadId: string;
+  /** El nombre de la finca, para que ni la pantalla ni el Excel dependan del catálogo. */
+  localidadNombre: string;
   especie: Especie;
   producida: string;
   entregada: string;
@@ -60,6 +62,7 @@ export interface EntregasDeUnComprador {
 export interface ControlContraTanque {
   fecha: string;
   localidadId: string;
+  localidadNombre: string;
   especie: Especie;
   litrosControlados: string;
   litrosDelTanque: string;
@@ -90,6 +93,11 @@ function agrupar<T>(
 
 const SEPARADOR = '|';
 
+/** Los nombres de las fincas por su id. */
+export type NombresDeFincas = ReadonlyMap<string, string>;
+
+const nombreDe = (nombres: NombresDeFincas, localidadId: string): string => nombres.get(localidadId) ?? 'Otra finca';
+
 /** El período al que pertenece una fecha `AAAA-MM-DD`: el mes (`AAAA-MM`) o la quincena (`AAAA-MM-Q1` o `-Q2`). */
 export function periodoDe(fecha: string, periodo: PeriodoDeEntregas): string {
   const mes = fecha.slice(0, 7);
@@ -108,12 +116,13 @@ const LITROS_DEL_ORDENO = [
 
 type SumasDelOrdeno = [number, number, number, number, number, number];
 
-function filaDelBalance(clave: string, sumas: number[]): FilaDelBalance {
+function filaDelBalance(clave: string, sumas: number[], nombres: NombresDeFincas): FilaDelBalance {
   const [mes, localidadId, especie] = clave.split(SEPARADOR) as [string, string, Especie];
   const [producida, entregada, aTerneros, consumoInterno, descartada, merma] = sumas as SumasDelOrdeno;
   return {
     mes,
     localidadId,
+    localidadNombre: nombreDe(nombres, localidadId),
     especie,
     producida: deCentilitros(producida),
     entregada: deCentilitros(entregada),
@@ -129,10 +138,12 @@ function filaDelBalance(clave: string, sumas: number[]): FilaDelBalance {
 const porcentajeDeMerma = (merma: number, producida: number): number =>
   producida > 0 ? Math.round((merma * 10000) / producida) / 100 : 0;
 
-function resumir(ordenos: readonly OrdenoParaBalance[]): FilaDelBalance[] {
+function resumir(ordenos: readonly OrdenoParaBalance[], nombres: NombresDeFincas): FilaDelBalance[] {
   const columnas = (o: OrdenoParaBalance) => LITROS_DEL_ORDENO.map((campo) => aCentilitros(o[campo]));
   const llave = (o: OrdenoParaBalance) => [o.fecha.slice(0, 7), o.localidadId, o.especie].join(SEPARADOR);
-  return [...agrupar(ordenos, { llave, columnas })].sort().map(([clave, sumas]) => filaDelBalance(clave, sumas));
+  return [...agrupar(ordenos, { llave, columnas })]
+    .sort()
+    .map(([clave, sumas]) => filaDelBalance(clave, sumas, nombres));
 }
 
 function entregasPorComprador(entregas: readonly EntregaParaBalance[], periodo: PeriodoDeEntregas) {
@@ -152,7 +163,8 @@ function entregasPorComprador(entregas: readonly EntregaParaBalance[], periodo: 
   });
 }
 
-function contrastar(ordenos: readonly OrdenoParaBalance[], controles: readonly ControlParaBalance[]) {
+function contrastar(datos: Pick<DatosDelBalance, 'ordenos' | 'controles' | 'fincas'>) {
+  const { ordenos, controles, fincas } = datos;
   const llave = (f: { fecha: string; localidadId: string; especie: Especie }) =>
     [f.fecha, f.localidadId, f.especie].join(SEPARADOR);
   const delTanque = agrupar(ordenos, { llave, columnas: (o) => [aCentilitros(o.litrosTotales)] });
@@ -163,6 +175,7 @@ function contrastar(ordenos: readonly OrdenoParaBalance[], controles: readonly C
     return {
       fecha,
       localidadId,
+      localidadNombre: nombreDe(fincas, localidadId),
       especie,
       litrosControlados: deCentilitros(medido),
       litrosDelTanque: deCentilitros(tanque),
@@ -171,20 +184,23 @@ function contrastar(ordenos: readonly OrdenoParaBalance[], controles: readonly C
   });
 }
 
+interface DatosDelBalance {
+  ordenos: readonly OrdenoParaBalance[];
+  entregas: readonly EntregaParaBalance[];
+  controles: readonly ControlParaBalance[];
+  periodo: PeriodoDeEntregas;
+  fincas: NombresDeFincas;
+}
+
 /**
  * El balance de leche de un rango (`diseno-ganaderia.md` §3.8 y §13): lo producido contra sus destinos por mes, finca y
  * especie; los litros entregados por comprador y período (quincena o mes) para cuadrarlos a mano contra lo facturado, y
  * el control por hembra contra el tanque en los días que lo tienen.
  */
-export function armarBalanceDeLeche(datos: {
-  ordenos: readonly OrdenoParaBalance[];
-  entregas: readonly EntregaParaBalance[];
-  controles: readonly ControlParaBalance[];
-  periodo: PeriodoDeEntregas;
-}): BalanceDeLeche {
+export function armarBalanceDeLeche(datos: DatosDelBalance): BalanceDeLeche {
   return {
-    resumen: resumir(datos.ordenos),
+    resumen: resumir(datos.ordenos, datos.fincas),
     entregasPorComprador: entregasPorComprador(datos.entregas, datos.periodo),
-    controlContraTanque: contrastar(datos.ordenos, datos.controles),
+    controlContraTanque: contrastar(datos),
   };
 }

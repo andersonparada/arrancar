@@ -35,9 +35,16 @@ function grupoPermitido(grupo: GrupoMenu, modulo: string, filtro: FiltroMenu): b
   return grupo.soloSuperacceso ? filtro.esSuperacceso : filtro.moduloActivo(modulo);
 }
 
-function entradaPermitida(entrada: EntradaMenu, filtro: FiltroMenu): boolean {
+function permisosCumplidos(entrada: EntradaMenu, filtro: FiltroMenu): boolean {
   return (
     [entrada.permiso, ...(entrada.ademasPermisos ?? [])].every((permiso) => !permiso || filtro.puede(permiso)) &&
+    (!entrada.algunPermiso || entrada.algunPermiso.some((permiso) => filtro.puede(permiso)))
+  );
+}
+
+function entradaPermitida(entrada: EntradaMenu, filtro: FiltroMenu): boolean {
+  return (
+    permisosCumplidos(entrada, filtro) &&
     (!entrada.requiereModulo || filtro.moduloActivo(entrada.requiereModulo)) &&
     (!entrada.requiereFuncion || filtro.funcionEncendida?.(entrada.requiereFuncion) === true)
   );

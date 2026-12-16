@@ -11,6 +11,8 @@ export interface VariableConfiguracion {
   valores: Partial<Record<NivelConfiguracion, unknown>>;
   efectivo: unknown;
   origen: NivelConfiguracion | 'predeterminado';
+  /** Cambiarla exige un motivo, que queda en la auditoría. */
+  auditada: boolean;
 }
 
 export class ApiConfiguracion {
@@ -20,12 +22,13 @@ export class ApiConfiguracion {
     return this.http.obtener<VariableConfiguracion[]>('/configuracion');
   }
 
-  establecer(clave: string, nivel: NivelEditable, valor: unknown) {
-    return this.http.reemplazar<void>(`/configuracion/${encodeURIComponent(clave)}`, { nivel, valor });
+  establecer(clave: string, nivel: NivelEditable, cambio: { valor: unknown; motivo?: string }) {
+    return this.http.reemplazar<void>(`/configuracion/${encodeURIComponent(clave)}`, { nivel, ...cambio });
   }
 
-  restablecer(clave: string, nivel: NivelEditable) {
-    return this.http.eliminar(`/configuracion/${encodeURIComponent(clave)}?nivel=${nivel}`);
+  restablecer(clave: string, nivel: NivelEditable, motivo?: string) {
+    const consulta = motivo ? `&motivo=${encodeURIComponent(motivo)}` : '';
+    return this.http.eliminar(`/configuracion/${encodeURIComponent(clave)}?nivel=${nivel}${consulta}`);
   }
 }
 

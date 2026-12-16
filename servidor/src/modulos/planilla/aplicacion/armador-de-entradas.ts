@@ -5,6 +5,7 @@ import type { EscalonDeSuspension } from '../dominio/cifras.js';
 import type {
   ConceptoDeCalculo,
   ConfiguracionDeCalculo,
+  DescuentoDeCalculo,
   EmpresaDeCalculo,
   EntradaDeCalculo,
   ParametrosDeCalculo,
@@ -13,14 +14,16 @@ import type {
 import { NADA_PAGADO } from '../dominio/calculo/ya-pagado.js';
 import { DATOS_PATRONALES_POR_OMISION } from '../dominio/datos-patronales.js';
 import type { Periodicidad } from '../dominio/datos-de-puesto.js';
-import { ParametroSinVigencia, ProvisionDeIndemnizacionSinCifra } from '../dominio/errores.js';
+import { ParametroSinVigencia } from '../dominio/errores.js';
 import { aniosDelPeriodo } from '../dominio/periodos-de-planilla.js';
+import { parametrosDeCalculo } from './parametros-de-calculo.js';
 import type { CalendarioLaboralDePlanilla } from './calendario-laboral-de-planilla.js';
 import type { LectorDeCifras } from './lector-de-cifras.js';
 import type {
   AcumuladosDeLaPersona,
   FiestaDeLaLocalidad,
   LectorDeAcumulados,
+  LectorDeDescuentosDeCalculo,
   LectorDeFiestas,
   PersonaParaCalcular,
   PlanillaParaLeer,
@@ -33,6 +36,7 @@ export interface DependenciasDelArmador {
   calendario: Pick<CalendarioLaboralDePlanilla, 'asuetosDelAnio'>;
   fiestas: LectorDeFiestas;
   acumulados: LectorDeAcumulados;
+  descuentos: LectorDeDescuentosDeCalculo;
   datosPatronales: RepositorioDeDatosPatronales;
 }
 
@@ -65,6 +69,7 @@ interface ContextoDelArmado {
   datos: DatosParaArmar;
   comun: ComunDeLaPlanilla;
   acumulado: Map<string, AcumuladosDeLaPersona>;
+  descuentos: Map<string, DescuentoDeCalculo[]>;
   fiestas: FiestaDeLaLocalidad[];
   minimos: Map<string, number | null>;
 }
@@ -105,6 +110,7 @@ export class ArmadorDeEntradas {
         trabajadorIds,
         diasDeLaMismaSuspension: datos.diasDeLaMismaSuspension,
       }),
+      descuentos: await this.dependencias.descuentos.de(planilla, trabajadorIds),
       fiestas: await fiestas.activasDe([...new Set(datos.personas.map((persona) => persona.localidadId))]),
       minimos: new Map(),
     };
@@ -132,6 +138,7 @@ export class ArmadorDeEntradas {
       minimoDiario: await this.minimoDe(persona, contexto),
       localidadSinDepartamento: persona.departamentoCodigo === null,
       aplicadoEnElMes: acumulado?.aplicadoEnElMes ?? new Map(),
+      descuentos: contexto.descuentos.get(persona.trabajadorId) ?? [],
     };
   }
 
@@ -146,36 +153,15 @@ export class ArmadorDeEntradas {
   }
 
   /** @throws ProvisionDeIndemnizacionSinCifra si la cifra no está vigente. */
-  private async cifraDeIndemnizacion(fecha: string): Promise<string> {
-    try {
-      return (await this.dependencias.cifras.parametro('provision_indemnizacion_fiscal_pct', fecha)).valor;
-    } catch (error) {
-      if (error instanceof ParametroSinVigencia) throw new ProvisionDeIndemnizacionSinCifra(fecha);
-      throw error;
-    }
-  }
-
-  /** La cifra de la indemnización solo se pide si la empresa la provisiona (§22.12). */
   private async comunDe(
     planilla: PlanillaParaArmar,
     configuracion: ConfiguracionDeCalculo,
   ): Promise<ComunDeLaPlanilla> {
     const { cifras, calendario, datosPatronales } = this.dependencias;
-    const valor = async (clave: Parameters<typeof cifras.parametro>[0]) =>
-      (await cifras.parametro(clave, planilla.fechaDeDevengo)).valor;
     const patronales = (await datosPatronales.obtener()) ?? DATOS_PATRONALES_POR_OMISION;
     const delAnio = await Promise.all(aniosDelPeriodo(planilla).map((anio) => calendario.asuetosDelAnio(anio)));
     return {
-      parametros: {
-        bonificacionIncentivoMensual: await valor('bonificacion_incentivo_mensual'),
-        igssLaboralPct: await valor('igss_laboral_pct'),
-        igssPatronalPct: await valor('igss_patronal_pct'),
-        irtraPct: await valor('irtra_pct'),
-        intecapPct: await valor('intecap_pct'),
-        recargoHoraExtraPct: await valor('recargo_hora_extra_pct'),
-        provisionIndemnizacionFiscalPct:
-          configuracion.indemnizacion === 'fiscal' ? await this.cifraDeIndemnizacion(planilla.fechaDeDevengo) : '0',
-      },
+      parametros: await parametrosDeCalculo(cifras, { planilla, configuracion }),
       escala: await cifras.escalaDeSuspension(planilla.fechaDeDevengo),
       empresa: { estadoDeInscripcion: patronales.estadoDeInscripcion, aplicaIntecap: patronales.aplicaIntecap },
       asuetosDeLey: delAnio.flat(),

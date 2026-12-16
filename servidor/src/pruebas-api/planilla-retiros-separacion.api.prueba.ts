@@ -235,8 +235,9 @@ describe('quien aprobó la planilla y también la paga', () => {
       codigo: 'aprobo_y_paga',
       detalle: 'Usted aprobó esta planilla y también la paga',
     });
+    // Las dos entradas se escriben en la misma transacción (mismo creado_en): su orden no está garantizado.
     const acciones = (await auditoriaDe(reparto.cuerpo.id)).map((fila) => fila.accion);
-    expect(acciones).toEqual(['pagar', 'autorizar']);
+    expect([...acciones].sort()).toEqual(['autorizar', 'pagar']);
   });
 
   it('avisa también al transferir', async () => {

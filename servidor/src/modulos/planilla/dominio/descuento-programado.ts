@@ -1,0 +1,137 @@
+import { Entidad } from '../../core/compartido/dominio/entidad.js';
+import { Identificador } from '../../core/compartido/dominio/identificador.js';
+import {
+  esCondonable,
+  type DatosDeDescuento,
+  type EstadoDeDescuento,
+  type PagoDeAnticipo,
+} from './datos-de-descuento.js';
+import {
+  AnticipoNoEstaPorPagar,
+  AnticipoPagadoNoSeCorrige,
+  DescuentoNoVigente,
+  DescuentoYaAnulado,
+  DescuentoYaTerminado,
+  MontoTotalNoSeQuita,
+} from './errores-de-descuento.js';
+import { validarDescuento } from './reglas-de-descuento.js';
+
+/** Lo que una corrección deja de cobrar de un anticipo o una deuda con el patrono; quitar el monto total no se permite. */
+function centavosQueDejaDeCobrar(antes: DatosDeDescuento, despues: DatosDeDescuento): number {
+  if (!esCondonable(antes.clase) || antes.montoTotalCentavos === null) return 0;
+  if (despues.montoTotalCentavos === null) throw new MontoTotalNoSeQuita();
+  return Math.max(0, antes.montoTotalCentavos - despues.montoTotalCentavos);
+}
+
+export type DescuentoProgramadoId = Identificador<'DescuentoProgramado'>;
+
+/** Dónde cae el descuento: la localidad y el grupo de la condición de la persona al crearlo (alcance). */
+export interface UbicacionDeDescuento {
+  localidadId: string;
+  grupoDePagoId: string;
+}
+
+export interface PropiedadesDeDescuento extends DatosDeDescuento, UbicacionDeDescuento {
+  id: DescuentoProgramadoId;
+  empresaId: Identificador<'Empresa'>;
+  estado: EstadoDeDescuento;
+  /** Por qué se anuló o se terminó a mano. */
+  motivo: string | null;
+  /** El pago del anticipo, si lo hubo. */
+  pago: PagoDeAnticipo | null;
+}
+
+/**
+ * Un descuento programado de un trabajador (`docs/modulos/diseno-planilla.md` §3.10): un embargo, un anticipo, un
+ * préstamo de tercero, una cuota sindical u otro descuento voluntario. Aquí, su ciclo de vida; los límites con que se
+ * descuenta en cada planilla viven en `calculo/embargos.ts` y `calculo/descuentos-programados.ts`.
+ */
+export class DescuentoProgramado extends Entidad<DescuentoProgramadoId> {
+  /** El estado con que se leyó: `guardar` no reescribe un estado que este objeto no cambió (otro pudo cambiarlo antes). */
+  private readonly estadoAlCargar: EstadoDeDescuento;
+
+  private constructor(private propiedades: PropiedadesDeDescuento) {
+    super(propiedades.id);
+    this.estadoAlCargar = propiedades.estado;
+  }
+
+  /** ¿Esta acción cambió el estado (terminar, anular, pagar)? Si no, guardar deja el estado y su motivo como están. */
+  cambioElEstado(): boolean {
+    return this.propiedades.estado !== this.estadoAlCargar;
+  }
+
+  /** @throws DescuentoInvalido o DescuentoSinAutorizacion si lo escrito no cumple. */
+  static crear(
+    empresaId: Identificador<'Empresa'>,
+    datos: {
+      datos: DatosDeDescuento;
+      ubicacion: UbicacionDeDescuento;
+      pago?: PagoDeAnticipo | null;
+      /** Un anticipo que otra persona debe pagar: no se descuenta hasta que se pague. */
+      porPagar?: boolean;
+    },
+  ): DescuentoProgramado {
+    return new DescuentoProgramado({
+      ...validarDescuento(datos.datos),
+      ...datos.ubicacion,
+      id: Identificador.nuevo(),
+      empresaId,
+      estado: datos.porPagar === true ? 'por_pagar' : 'vigente',
+      motivo: null,
+      pago: datos.pago ?? null,
+    });
+  }
+
+  static reconstruir(propiedades: PropiedadesDeDescuento): DescuentoProgramado {
+    return new DescuentoProgramado(propiedades);
+  }
+
+  /**
+   * Cambia lo escrito (el trabajador y la clase no cambian). El caso de uso revisa antes que ninguna planilla lo haya
+   * aplicado. En un anticipo o una deuda con el patrono no se quita el monto total, y bajarlo es condonar la diferencia:
+   * la devuelve (en centavos) para que el caso de uso exija el control de condonar (§31.5 2).
+   * @returns los centavos que la corrección deja de cobrar (0 si no baja el monto total).
+   * @throws DescuentoNoVigente, AnticipoPagadoNoSeCorrige, MontoTotalNoSeQuita, DescuentoInvalido, AnticipoInvalido o
+   *   DescuentoSinAutorizacion.
+   */
+  corregir(datos: DatosDeDescuento): number {
+    this.exigirVigente();
+    if (this.propiedades.pago !== null) throw new AnticipoPagadoNoSeCorrige();
+    const { trabajadorId, clase } = this.propiedades;
+    const reducido = centavosQueDejaDeCobrar(this.propiedades, datos);
+    const nuevos = validarDescuento({ ...datos, trabajadorId, clase });
+    this.propiedades = { ...this.propiedades, ...nuevos };
+    return reducido;
+  }
+
+  /** Registra el pago de un anticipo «por pagar» y desde ahora se descuenta. @throws AnticipoNoEstaPorPagar */
+  pagar(pago: PagoDeAnticipo): void {
+    if (this.propiedades.estado !== 'por_pagar') throw new AnticipoNoEstaPorPagar();
+    this.propiedades = { ...this.propiedades, estado: 'vigente', pago };
+  }
+
+  /** Lo deja de descontar sin borrarlo: lo ya descontado se conserva. @throws DescuentoNoVigente */
+  terminar(motivo: string): void {
+    this.exigirVigente();
+    this.propiedades = { ...this.propiedades, estado: 'terminado', motivo };
+  }
+
+  /**
+   * Lo anula como si no hubiera existido; el caso de uso revisa antes que ninguna planilla lo aplicó. Un descuento
+   * terminado es un estado de cierre y no se anula: se anula la planilla que lo cerró o se registra un movimiento contrario.
+   * @throws DescuentoYaAnulado o DescuentoYaTerminado
+   */
+  anular(motivo: string): void {
+    if (this.propiedades.estado === 'anulado') throw new DescuentoYaAnulado();
+    if (this.propiedades.estado === 'terminado') throw new DescuentoYaTerminado();
+    this.propiedades = { ...this.propiedades, estado: 'anulado', motivo };
+  }
+
+  private exigirVigente(): void {
+    if (this.propiedades.estado !== 'vigente') throw new DescuentoNoVigente(this.propiedades.estado);
+  }
+
+  instantanea(): Readonly<PropiedadesDeDescuento> {
+    return { ...this.propiedades };
+  }
+}

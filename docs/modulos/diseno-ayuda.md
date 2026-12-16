@@ -1,6 +1,6 @@
 # Ayuda dentro de la app: diseño (empieza por «Configurar la empresa»)
 
-**Estado: por aprobar por el dueño.** Versión final del 2026-12-15, con las revisiones de
+**Estado: aprobado por el dueño (2026-12-15); AY-0 hecho.** Versión final del 2026-12-15, con las revisiones de
 `representante-del-usuario`, `contador-guatemala` y `seguridad` ya aplicadas. Es un diseño: no se tocó código.
 
 Lo pidió el dueño al abrir la app en el navegador («me da muchas dudas de cómo utilizarla»). Decidió (2026-12-15)
@@ -191,7 +191,8 @@ export interface DefinicionPasoDePuestaEnMarcha {
   permisos: readonly string[];
   /**
    * Corre dentro de la unidad de trabajo (de solo lectura) de la empresa activa, bajo RLS.
-   * Debe ser una consulta `exists` barata; nunca escribe ni devuelve conteos.
+   * Es un `select exists(...)` sobre tablas de su módulo o de `core`: no usa el mediador, ni `for share` o
+   * `for update`, ni `nextval`; nunca escribe ni devuelve conteos.
    */
   hecho(contexto: ContextoEmpresa): Promise<boolean>;
 }
@@ -219,15 +220,20 @@ puestaEnMarcha?: readonly DefinicionPasoDePuestaEnMarcha[];
      permisos (S-3);
   2. filtra por los permisos efectivos **ya resueltos** de la solicitud (`solicitud.contexto.permisos`); no vuelve a
      llamar a `ResolutorDeAcceso` (S-12);
-  3. ejecuta los `hecho` en **una** `UnidadDeTrabajo` con RLS de la empresa activa, abierta **en solo lectura**
-     (`set local transaction_read_only = on` después de fijar los GUC), con `statement_timeout` de 2 s y
-     `lock_timeout` corto (S-4). Antes de programarlo se verifica que abrir la unidad no escriba nada (por ejemplo, la
-     bitácora de superacceso);
-  4. aísla cada paso con un **punto de guardado (savepoint)**: si un `hecho` falla, ese paso da `hecho: null` y los
+  3. ejecuta los `hecho` con `UnidadDeTrabajo.consultar(contexto, trabajo)`: una transacción de **solo lectura desde el
+     `BEGIN`** (`begin read only`), con RLS de la empresa activa, `statement_timeout` de 2 s y `lock_timeout` de 1 s
+     fijados con `set_config(..., true)` en el mismo `select` de las variables de seguridad (S-4). Lanza un error de
+     programación si ya hay una unidad de trabajo en curso. Abrirla no escribe nada (la bitácora de superacceso solo se
+     escribe al cambiar de empresa). Hay además un **presupuesto total de 5 s** por solicitud: los pasos que no alcanzan
+     a empezar dan `hecho: null`;
+  4. corre los pasos **en serie**, uno tras otro (nunca con `Promise.all`: comparten una conexión) y aísla cada uno con un **punto de guardado (savepoint**, `UnidadDeTrabajo.aislar()`**)**: si un `hecho` falla, ese paso da `hecho: null` y los
      demás siguen (sin savepoint, PostgreSQL deja abortada la transacción entera);
   5. responde `{ pasos: [{ clave, hecho: boolean | null }] }`.
 - **Errores y registros (S-5).** Al cliente solo `{ clave, hecho: null }`, sin texto del error. En pino: `clave`,
-  `empresaId` y el `code` de PostgreSQL, sin `detail` ni parámetros, pasando por `registro-seguro.ts`.
+  `empresaId` y el código de PostgreSQL que da `codigoDePostgres(error)` (`errores-de-postgres.ts`; lee `cause.code` del
+  `DrizzleQueryError` sin el mensaje, que trae la consulta y los parámetros), pasando por `registro-seguro.ts`.
+- **Límites (constantes junto a `tiempos-de-espera.ts`, no configurables):** `statement_timeout` 2 s, `lock_timeout` 1 s,
+  presupuesto de la solicitud 5 s y 30 solicitudes por minuto por usuario.
 - **Sin fugas.** Solo booleanos de la empresa activa, solo de pasos cuyos permisos (todos) tiene el usuario. Nunca
   conteos.
 - **Por qué no va en `valoresDeSesion`:** la sesión se carga una vez y el avance cambia mientras el usuario trabaja.
@@ -237,12 +243,13 @@ puestaEnMarcha?: readonly DefinicionPasoDePuestaEnMarcha[];
 (`empresas.empresa_tiene_localidades()`) se descarta por recomendación de `seguridad`: con `crear` y sin `ver-todas`
 diría si existen localidades que no le asignaron. En su lugar:
 
-- el paso se calcula con una consulta normal bajo RLS y se ofrece solo a quien tiene
-  `empresas.localidades.ver-todas` **y** `empresas.localidades.crear` (con `ver-todas`, RLS ya devuelve todas y no hay
-  «pendiente» falso);
+- el paso se calcula con una consulta normal bajo RLS y se ofrece solo a quien tiene `empresas.localidades.ver`,
+  `empresas.localidades.ver-todas` **y** `empresas.localidades.crear` (con `ver-todas`, `ResolutorDeAcceso` da alcance
+  total y RLS devuelve todas las localidades de la empresa: no hay «pendiente» falso; `.ver` se suma para que el enlace
+  no lleve a una lista que la persona no puede abrir);
 - para los demás, el paso queda `informativo`.
 
-Lo confirma `arquitecto-de-datos` antes de AY-2. El representante ya había decidido que, sin la función, el paso queda
+Lo confirmó `arquitecto-de-datos` (2026-12-15). El representante ya había decidido que, sin la función, el paso queda
 informativo para quien no puede calcularlo. *(Respuesta del representante del usuario, 2026-12-15.)*
 
 **Pasos del servidor para «Configurar la empresa»:**
@@ -252,10 +259,10 @@ informativo para quien no puede calcularlo. *(Respuesta del representante del us
 | `empresas.nit`                    | empresas         | `empresas.ver`, `empresas.editar`                        | La empresa activa tiene NIT y no es «CF».                                                          |
 | `empresas.razon-social`           | empresas         | `empresas.ver`, `empresas.editar`                        | Tiene «nombre o razón social» en `empresas.datos_fiscales`.                                        |
 | `empresas.fecha-de-inicio`        | empresas         | `empresas.ver`, `empresas.editar`                        | Tiene fecha de inicio en `empresas.cargas_iniciales`.                                              |
-| `empresas.localidades`            | empresas         | `empresas.localidades.ver-todas`, `empresas.localidades.crear` | Existe al menos una localidad activa (consulta normal bajo RLS).                             |
-| `core.roles`                      | core             | `roles.ver`, `roles.crear`                               | La cuenta tiene más de un rol.                                                                     |
-| `core.usuarios`                   | core             | `usuarios.ver`, `usuarios.crear`                         | La empresa activa tiene más de un miembro (`core.empresa_usuarios`).                               |
-| `libro-de-compras.datos-fiscales` | libro-de-compras | `empresas.ver`, `empresas.editar`                        | Tiene una vigencia de datos fiscales que cubre la fecha de inicio (o, sin fecha, el mes actual).   |
+| `empresas.localidades`            | empresas         | `empresas.localidades.ver`, `empresas.localidades.ver-todas`, `empresas.localidades.crear` | Existe al menos una localidad activa (consulta normal bajo RLS).                             |
+| `core.roles`                      | core             | `roles.ver`, `roles.crear`                               | La cuenta tiene más de un rol (filtro escrito por cuenta: lectura sin RLS).                        |
+| `core.usuarios`                   | core             | `usuarios.ver`, `usuarios.crear`                         | La empresa activa tiene más de un miembro activo (filtro escrito por empresa: lectura sin RLS).   |
+| `libro-de-compras.datos-fiscales` | libro-de-compras | `empresas.ver`, `empresas.editar`                        | Tiene la vigencia base (`vigente_desde` nulo) en `libro_de_compras.datos_fiscales_de_empresa`.     |
 
 En pantalla, `empresas.nit` y `empresas.razon-social` son **una sola línea** («Datos de la empresa: NIT y nombre o
 razón social»): hecha cuando las dos claves lo están. *(Respuesta del representante del usuario, 2026-12-15.)* La
@@ -373,7 +380,8 @@ Todas vienen de la revisión de `seguridad` (2026-12-15) y son obligatorias en A
 7. Cabecera `Cache-Control: private, no-store` y 429 al pasar el límite.
 8. Sin sesión: `401`. Sin empresa activa: el error de `FaltaLaEmpresaActiva`.
 9. Soporte en una empresa ajena: recibe los pasos y no lee fuera de esa empresa.
-10. Localidades: con `crear` sin `ver-todas` no recibe `empresas.localidades`.
+10. Localidades: con `crear` sin `ver-todas` (o sin `ver`) no recibe `empresas.localidades`.
+11. Roles y usuarios: dos cuentas distintas; los roles y miembros de la otra no cambian el estado (filtro escrito, lectura sin RLS).
 
 ---
 
@@ -543,19 +551,107 @@ de lo tocado, y borra sus bases de prueba.
 
 | Paso       | Lado                  | Qué                                                                                                                                                                                                                                                                                                                                                  | Depende de          | Quién decide o revisa antes / después                                                                                                                                                         | Estado                   |
 | ---------- | --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------ |
-| **AY-0**   | docs                  | Anotar en `docs/PLAN.md` la sección «Ayuda dentro de la app» (decisiones y bitácora), el contrato en `docs/ARQUITECTURA.md` §5 y la nota «Textos» (`<m>/ayuda.ts`).                                                                                                                                                                                  | Aprobación del dueño | Coordinador (Opus)                                                                                                                                                                            | Aprobado (2026-12-15)    |
-| **AY-1**   | servidor              | Contrato `puestaEnMarcha` (con `permisos` en lista), validaciones del registro (S-1, S-3), contexto `core/puesta-en-marcha` (caso de uso, `GET /api/puesta-en-marcha` con `proteger()`, esquema Zod, solo lectura, tiempos máximos, savepoint por paso, límite de 30/min, `Cache-Control`) y las variables `core.ayuda.*`. Pruebas de §3.4.            | AY-0                | Antes: `arquitecto-de-datos` (solo lectura, savepoint, tiempos) y `seguridad` confirma lo aplicado. Después: revisión de Opus.                                                                  | Aprobado (2026-12-15)    |
-| **AY-2**   | servidor              | Pasos de core (`core.roles`, `core.usuarios`) y de empresas (`nit`, `razon-social`, `fecha-de-inicio`, `localidades` sin `security definer`).                                                                                                                                                                                                       | AY-1                | Antes: `arquitecto-de-datos` confirma localidades sin función (S-2). Después: revisión de Opus.                                                                                                | Aprobado (2026-12-15)    |
+| **AY-0**   | docs                  | Anotar en `docs/PLAN.md` la sección «Ayuda dentro de la app» (decisiones y bitácora), el contrato en `docs/ARQUITECTURA.md` §5 y la nota «Textos» (`<m>/ayuda.ts`).                                                                                                                                                                                  | Aprobación del dueño | Coordinador (Opus)                                                                                                                                                                            | **Hecho (2026-12-15)**   |
+| **AY-1**   | servidor              | Contrato `puestaEnMarcha` (con `permisos` en lista), validaciones del registro (S-1, S-3), contexto `core/puesta-en-marcha` (caso de uso, `GET /api/puesta-en-marcha` con `proteger()`, esquema Zod, solo lectura, tiempos máximos, savepoint por paso, límite de 30/min, `Cache-Control`) y las variables `core.ayuda.*`. Pruebas de §3.4.            | AY-0                | Antes: `arquitecto-de-datos` (solo lectura, savepoint, tiempos) y `seguridad` confirma lo aplicado. Después: revisión de Opus.                                                                  | **Hecho (2026-12-15)**    |
+| **AY-2**   | servidor              | Pasos de core (`core.roles`, `core.usuarios`) y de empresas (`nit`, `razon-social`, `fecha-de-inicio`, `localidades` sin `security definer`).                                                                                                                                                                                                       | AY-1                | Antes: `arquitecto-de-datos` confirma localidades sin función (S-2). Después: revisión de Opus.                                                                                                | **Hecho (2026-12-15)**    |
 | **AY-3**   | cliente               | Piezas base: tipos, prop `ayuda` en `EncabezadoPagina`, `VentanaDeAyuda`, `AyudaAmpliada`, `AvisoDeRequisito` (rutas internas), `ayuda` en `CampoSelector`, acción estándar en `EstadoVacio`, `glosario.ts` (sin términos fiscales), regla `vue/no-v-html`. Pruebas de componentes.                                                                    | AY-0 (en paralelo con AY-1) | Revisión de Opus; `pruebas-qa` revisa la accesibilidad (teclado, lector de pantalla, celular).                                                                                         | Aprobado (2026-12-15)    |
 | **AY-4**   | cliente               | Guía «Primeros pasos»: `ApiPuestaEnMarcha`, `juntar-pasos.ts` y `estado-de-la-guia.ts` con pruebas (ocultar por grupo, omitir con «Volver a mostrar», aviso de grupo nuevo), `usar-primeros-pasos.ts`, `GuiaDePrimerosPasos`/`PasoDeLaGuia`, montaje en `PanelInicio`, `BotonDeGuia` y el paso «Sus módulos y ajustes». Corregir de paso que `PanelInicio` llame a `construirMenu` sin `funcionEncendida`. | AY-1, AY-2, AY-3    | `representante-del-usuario` (orden en pantalla, incluida la sugerencia del contador sobre Localidades); `pruebas-qa` de punta a punta con propietario, empleado sin permisos y soporte.        | Aprobado (2026-12-15)    |
 | **AY-5**   | cliente               | Textos de «Configurar la empresa» (§4): `core/ayuda.ts` y `empresas/ayuda.ts` en Elegir empresa, Empresas lista y ficha, Localidades, Departamentos, Inmuebles, Usuarios, Roles, Permisos de usuario y Mi contraseña; estados vacíos que faltan; etiqueta «Nombre o razón social»; prueba de cobertura de `ayuda` y de rutas internas.             | AY-3                | `representante-del-usuario` (tono); `pruebas-qa` en el navegador comprueba cada frase que describe la app.                                                                                     | Aprobado (2026-12-15)    |
-| **AY-6**   | servidor + cliente    | Ayuda fiscal: NIT de la empresa (sin «CF»), tipo de persona, régimen de IVA, régimen de ISR y agente de retención en `SeccionFiscalDeEmpresa.vue` y en la ficha; términos fiscales del glosario; los textos de `libro-de-compras/textos.ts` de §4. Servidor: paso `libro-de-compras.datos-fiscales`.                                                  | AY-1, AY-3          | **Antes:** `contador-guatemala` valida al 100 % cada texto (todos los regímenes, sin suponer agente retenedor), incluida la frase «ya no se puede mover libremente». Después: representante y Opus. | Aprobado (2026-12-15)    |
-| **AY-7**   | cliente (y algo de servidor) | Correcciones que la ayuda no debe tapar (lista debajo).                                                                                                                                                                                                                                                                                       | – (independiente)   | Revisión de Opus; `pruebas-qa`; `seguridad` revisa `SinPermiso` (S-7).                                                                                                                         | Aprobado (2026-12-15)    |
-| **AY-7b**  | cliente               | La pantalla Configuración envía el `motivo` de las 19 variables `auditada` (es un defecto de un control). *(Representante P10.)*                                                                                                                                                                                                                     | – (con AY-7)        | Revisión de Opus; `pruebas-qa`.                                                                                                                                                                | Aprobado (2026-12-15)    |
+| **AY-6**   | servidor + cliente    | Ayuda fiscal: NIT de la empresa (sin «CF»), tipo de persona, régimen de IVA, régimen de ISR y agente de retención en `SeccionFiscalDeEmpresa.vue` y en la ficha; términos fiscales del glosario; los textos de `libro-de-compras/textos.ts` de §4. Servidor: paso `libro-de-compras.datos-fiscales`, solo con Libro de compras activo; sin él, paso informativo sin casilla (§6, régimen sin Libro de compras); `contador-guatemala` valida su texto y se comprueba en el código qué supone cada módulo sin datos fiscales.                                                  | AY-1, AY-3          | **Antes:** `contador-guatemala` valida al 100 % cada texto (todos los regímenes, sin suponer agente retenedor), incluida la frase «ya no se puede mover libremente». Después: representante y Opus. | Servidor hecho (2026-12-15); falta el cliente    |
+| **AY-7**   | cliente (y algo de servidor) | Correcciones que la ayuda no debe tapar (lista debajo).                                                                                                                                                                                                                                                                                       | – (independiente)   | Revisión de Opus; `pruebas-qa`; `seguridad` revisa `SinPermiso` (S-7).                                                                                                                         | Hecho (2026-12-15) |
+| **AY-7b**  | cliente               | La pantalla Configuración envía el `motivo` de las 19 variables `auditada` (es un defecto de un control). *(Representante P10.)*                                                                                                                                                                                                                     | – (con AY-7)        | Revisión de Opus; `pruebas-qa`.                                                                                                                                                                | Hecho (2026-12-15)       |
 | **AY-7c**  | cliente               | Pantalla Configuración: selector con las opciones del esquema Zod para las 39 variables de opciones fijas, buscador y agrupar por módulo. *(Representante P10.)*                                                                                                                                                                                       | AY-7                | Revisión de Opus; `pruebas-qa`.                                                                                                                                                                | Aprobado (2026-12-15)    |
 | **AY-8**   | cliente               | Generador: las plantillas `cliente-textos`, `lista`, `pagina` y `ficha` crean `ayuda.ts` con `para`, `pasos` y `vacio` a completar, y pasan `ayuda` al encabezado.                                                                                                                                                                                  | AY-3, AY-5          | Revisión de Opus                                                                                                                                                                               | Aprobado (2026-12-15)    |
 | **AY-9**   | servidor + cliente    | Guía de soporte «Alta de un cliente» en Plataforma → Cuentas: por cuenta, lo que soporte debe dejar listo (módulos; configuración obligatoria vacía, como las tarifas de jornal de Cultivos; parámetros legales de Planilla; monedas; contacto de soporte de la cuenta). Con las condiciones de S-13.                                                  | AY-1                | Antes: `arquitecto-de-datos` y `seguridad` (lectura entre cuentas solo para superacceso).                                                                                                      | Aprobado (2026-12-15)    |
-| **AY-10 en adelante** | ambos      | Un paso por grupo o módulo: pasos de guía, ayuda de pantallas, vacíos con `AvisoDeRequisito` y ayuda de campos. Orden sugerido: (10) Saldos iniciales y cierre de carga («Cerrar la carga» siempre al final; con Contabilidad, después de AY-14); (11) Clientes y proveedores; (12) Bancos; (13) Libro de compras y de ventas; (14) Contabilidad (inicio → nomenclatura → ayuda de cada rol de enlace → apertura → hechos con error); (15) Inventarios; (16) Ventas y cobros; (17) Planilla; (18) Cuentas por pagar, Caja chica y Cuentas por liquidar; (19) Activos fijos y Multimoneda; (20) Parcelas, Ganadería y Cultivos. Si el dueño dice qué pantallas le dieron más dudas, ese grupo sube. | AY-4, AY-5, AY-8 | El especialista de cada tema valida los textos: contador (fiscal y contable), `abogado-laboral-guatemala` (Planilla), `experto-ganadero`, `agronomo-guatemala`. Luego el representante. | Aprobado (2026-12-15)    |
+| **AY-10 en adelante** | ambos      | Un paso por grupo o módulo: pasos de guía, ayuda de pantallas, vacíos con `AvisoDeRequisito` y ayuda de campos. Orden sugerido: (10) Saldos iniciales y cierre de carga («Cerrar la carga» siempre al final; con Contabilidad, después de AY-14); (11) Clientes y proveedores; (12) Bancos; (13) Libro de compras y de ventas; (14) Contabilidad (inicio → nomenclatura → ayuda de cada rol de enlace → apertura → hechos con error); (15) Inventarios; (16) Ventas y cobros; (17) Planilla; (18) Cuentas por pagar, Caja chica y Cuentas por liquidar; (19) Activos fijos y Multimoneda; (20) Parcelas, Ganadería y Cultivos. El dueño respondió «todas» (2026-12-15): se siguen todos los grupos en el orden sugerido, sin saltarse ninguno. | AY-4, AY-5, AY-8 | El especialista de cada tema valida los textos: contador (fiscal y contable), `abogado-laboral-guatemala` (Planilla), `experto-ganadero`, `agronomo-guatemala`. Luego el representante. | Aprobado (2026-12-15)    |
+
+**Respuesta del representante del usuario (2026-12-15): revisión del arquitecto de datos antes de AY-1 y AY-2.**
+
+**Resumen del dictamen de `arquitecto-de-datos`.** Revisó la base c9b4aebd y confirma el diseño:
+- Abrir la unidad de trabajo no escribe nada: la bitácora de superacceso se escribe solo al cambiar de empresa.
+- Ya existe un punto de guardado por paso (`UnidadDeTrabajo.aislar()`).
+- Alcanzan los índices actuales.
+- Localidades no necesita una función `security definer` (S-2). Con `ver-todas`, `ResolutorDeAcceso` da alcance total y la RLS devuelve todas las localidades de la empresa, así que nunca aparece un «pendiente» falso.
+- No hacen falta tablas, migraciones, cambios de privilegios, auditoría ni Excel.
+
+**Se aprueba con estas correcciones obligatorias (decidido):**
+
+1. **Roles y usuarios: filtro escrito en la consulta.** `core.roles` y `core.empresa_usuarios` tienen la política de lectura `leer_sin_filtro`, así que la RLS no los limita. Por eso:
+   - `core.roles` filtra con `cuenta_id = contexto.cuentaId`;
+   - `core.usuarios` filtra con `empresa_id = contexto.empresaId`.
+
+   Cada regla es un `exists(... limit 1 offset 1)`. Lo cubre la prueba con dos cuentas.
+2. **Paso fiscal (`libro-de-compras.datos-fiscales`).** No lee la fecha de inicio por el mediador: `obtener_carga_inicial` hace `FOR SHARE` y en una transacción de solo lectura falla con el error 25006.
+   - Regla nueva: hecho cuando existe una fila en `libro_de_compras.datos_fiscales_de_empresa` de la empresa activa con `vigente_desde is null`, que es la vigencia base.
+   - El dominio obliga a que el historial empiece por esa vigencia y que no se pueda quitar, y ella cubre cualquier fecha de inicio. Por eso da el mismo resultado que la regla anterior en cualquier régimen.
+   - Si el contador quiere otra lectura, se revisa en AY-6.
+3. **Localidades.** Permisos del paso: `empresas.localidades.ver`, `empresas.localidades.ver-todas` y `empresas.localidades.crear`. Se suma `.ver` para que el enlace no lleve a una lista que la persona no puede abrir. «Hecho» sigue siendo «al menos una localidad activa». Para quien no tenga los tres permisos, el paso queda informativo.
+4. **Solo lectura desde el `BEGIN`.** Nuevo método `UnidadDeTrabajo.consultar(contexto, trabajo)`:
+   - usa `transaction(..., { accessMode: 'read only' })`;
+   - fija `statement_timeout` y `lock_timeout` con `set_config(..., true)` en el mismo `select` de las variables de seguridad;
+   - lanza un error de programación si ya hay una unidad de trabajo en curso.
+
+   Reemplaza el `set local transaction_read_only` de §3.1, punto 3.
+5. **Pasos en serie, uno tras otro, con un punto de guardado cada uno.** Nunca con `Promise.all`, porque todos comparten una conexión. En pino solo va el código de PostgreSQL: se exporta `codigoDePostgres(error)` a partir de `errores-de-postgres.ts`, que lee `cause.code` del `DrizzleQueryError` sin el mensaje, que trae la consulta y los parámetros.
+
+**Regla del contrato (TSDoc y revisión de Opus).** `hecho` es un `select exists(...)` sobre tablas de su módulo o de `core`. No usa el mediador, ni `for share` o `for update`, ni `nextval`.
+
+**Pregunta resuelta: «Usuarios» cuenta solo a los miembros activos.** Se une `empresa_usuarios` con `core.usuarios` y se toman los que tienen `activo`, porque un usuario inactivo no es parte del equipo con acceso.
+
+**Límites (constantes en el código, junto a `tiempos-de-espera.ts`).** No son configurables porque son límites de seguridad del servidor, no interpretaciones de negocio:
+
+| Límite | Valor |
+|---|---|
+| `statement_timeout` | 2 s por consulta |
+| `lock_timeout` | 1 s |
+| Presupuesto de la solicitud | 5 s; los pasos que no alcanzan a empezar dan `hecho: null` |
+| Solicitudes | 30 por minuto por usuario |
+
+**Configuración.** No se agrega ninguna variable nueva. Sigue `core.ayuda.mostrar_primeros_pasos` (instalación, cuenta y empresa), y cada usuario puede marcar «No lo necesito». Si más adelante una empresa necesita esconder «Roles» o «Usuarios», se agrega una variable de empresa.
+
+**Correcciones al diseño:**
+- §3.1, punto 3: usar `consultar` con `begin read only` y agregar el presupuesto total.
+- §3.1, tabla de pasos:
+  - roles y usuarios: «filtro escrito por cuenta o empresa (lectura sin RLS)»;
+  - usuarios: «miembros activos»;
+  - localidades: sumar `empresas.localidades.ver`;
+  - paso fiscal: «tiene la vigencia base (`vigente_desde` nulo)».
+- §3.1, contrato: la regla de arriba.
+
+**Orden (un commit cada uno):**
+1. `consultar`, con pruebas: un `insert` da 25006, `pg_sleep(3)` da 57014 y el rechazo dentro de una transacción en curso.
+2. `codigoDePostgres`.
+3. Contrato `puestaEnMarcha` y las validaciones S-1 y S-3.
+4. Contexto `core/puesta-en-marcha`, con las pruebas 1 a 9.
+5. AY-2: pasos de `core` y `empresas`, con la prueba 10 y la prueba de dos cuentas.
+6. AY-6: paso fiscal.
+
+**Por qué:**
+- Aplico el criterio del dueño de aceptar la recomendación argumentada del especialista cuando protege un control. Aquí evita contar roles de otras cuentas y un paso fiscal que fallaría siempre, y cumple S-2 y S-4, ya aprobados.
+- La regla fiscal es equivalente a la aprobada, no cambia una decisión del dueño y no supone ningún régimen.
+
+**Hecho en el servidor (2026-12-15): AY-1, AY-2 y el paso fiscal de AY-6.** Commits «Ayuda AY-1/AY-2/AY-6». Lo que quedó:
+
+- `UnidadDeTrabajo.consultar` (solo lectura desde el `BEGIN`, `statement_timeout` 2 s y `lock_timeout` 1 s en el mismo `select` de las variables de seguridad), con pruebas de `25006`, `57014` y de rechazo dentro de una unidad en curso; `codigoDePostgres` en `errores-de-postgres.ts`.
+- Contrato `puestaEnMarcha` (`definicion-paso-de-puesta-en-marcha.ts`) y validaciones del registro (S-1 y S-3: clave del módulo, sin repetir, permisos declarados y del propio módulo, `core`, esenciales o `dependeDe`, al menos un `.ver`).
+- Contexto `core/puesta-en-marcha` (`GET /api/puesta-en-marcha`, `proteger()` sin permiso, 30 por minuto, `Cache-Control: private, no-store`, presupuesto de 5 s, pasos en serie con punto de guardado) y las variables `core.ayuda.mostrar_primeros_pasos` y `core.ayuda.contacto_de_soporte`.
+- Pasos: `core.roles`, `core.usuarios` (filtro escrito por cuenta o empresa, miembros activos), `empresas.nit`, `empresas.razon-social`, `empresas.fecha-de-inicio`, `empresas.localidades` (con `ver`, `ver-todas` y `crear`) y `libro-de-compras.datos-fiscales` (vigencia base).
+- Pruebas de §3.4: 1 a 10 y la de dos cuentas, en `puesta-en-marcha.api.prueba.ts` (con pasos de prueba inyectados en el core y en Bancos) y `puesta-en-marcha-pasos.api.prueba.ts` (con los pasos reales).
+
+**Decisiones al programar (anotadas para el revisor):**
+
+- **El campo del registro se llama `paso`, no `clave`:** `registro-seguro.ts` censura `clave` (es un campo secreto), así que `{ clave, … }` saldría como `[Redacted]`. Se escribe `{ paso, empresaId, codigo }`.
+- **El caso de uso no toca la infraestructura:** recibe un puerto `RegistroDeFallosDeLaGuia` con el error tal cual; el adaptador de pino es quien llama a `codigoDePostgres` y escribe solo el código.
+- **Sin pasos, sin transacción:** si el usuario no tiene permisos de ningún paso, responde `{ pasos: [] }` sin abrir la unidad de trabajo.
+- **El paso de localidades para quien no tiene los tres permisos** no llega del servidor: el cliente (AY-4) lo muestra como informativo.
+- **`existe(consulta)`** (`core/puesta-en-marcha/infraestructura/existe.ts`) es el único modo de preguntar de un paso: devuelve un booleano de un `select exists(...)`.
+
+**Pendiente (no se hizo en este paso):**
+
+- AY-6 cliente y textos fiscales (`SeccionFiscalDeEmpresa.vue`, glosario, textos del contador), y que el contador valide la lectura «vigencia base» del paso fiscal.
+- AY-4: que el cliente trate como informativo el paso de localidades cuando faltan sus permisos, y que junte `empresas.nit` con `empresas.razon-social` en una línea.
+- Revisión de Opus de AY-1 y AY-2 y confirmación de `seguridad` de lo aplicado (S-1 a S-6), según la tabla de pasos.
+- S-6 (service worker): `vite.config.ts` excluye `/api/` del `navigateFallback` y no define `runtimeCaching`, así que el service worker no guarda la ruta; si AY-4 cambia esa configuración, se revisa de nuevo.
 
 **Lista de correcciones de AY-7:**
 
@@ -570,6 +666,46 @@ de lo tocado, y borra sus bases de prueba.
 - **El NIT de la empresa acepta hoy «CF».** `nitOpcional` (`core/compartido/http/esquemas-comunes.ts`) usa
   `esNitValido`, que acepta «CF» (consumidor final). El contador dictó que «CF» nunca es válido como NIT de la empresa
   (2.7): se rechaza en el esquema de empresas (no en el común, que usan clientes y ventas), con prueba.
+
+**AY-0, hecho (2026-12-15).** Solo documentación. Se anotó la sección 3.11 «Ayuda dentro de la app» y la bitácora en
+`docs/PLAN.md`, el contrato (`puestaEnMarcha`, `primerosPasos`, `AyudaDePantalla`) en `docs/ARQUITECTURA.md` §5 y la
+nota «Textos» (`<m>/ayuda.ts`). Decisiones: el contrato se describe en §5 (cliente) porque ahí está la nota de
+textos, con el lado del servidor en el mismo apartado; no se tocó código ni migraciones. Pendiente, sin frenar nada:
+el contacto de soporte (§7) y dónde vive el régimen sin Libro de compras (se planifica aparte, PLAN §3.11); la confirmación de `arquitecto-de-datos`
+antes de AY-1 y AY-2 (§6); y que `PLAN.md` §4 (estado de módulos) no lista aún el avance de la ayuda, que no es un
+módulo.
+
+**AY-7 (servidor) y AY-7b, hechos (2026-12-15).** Servidor: `nitDeEmpresaOpcional` (`core/compartido/http/esquemas-comunes.ts`)
+rechaza «CF» y se usa en el esquema de empresas y en el alta de cuenta (la empresa inicial); `nitOpcional` queda igual
+para clientes y ventas; prueba en `empresas.api.prueba.ts`. AY-7b: `VariableConfiguracion.auditada` (el servidor ya la
+enviaba); `TarjetaDeVariable.vue` muestra un campo «Motivo del cambio» por variable auditada (un motivo por variable,
+guardado en el borrador con la llave `<clave>:motivo`) y `usarCambiosDeConfiguracion` lo manda al guardar (cuerpo) y al
+quitar (consulta). Se partió `usar-configuracion.ts` para respetar las 25 líneas. Pendiente: las demás correcciones de
+la lista son del cliente (`SinPermiso` con `?motivo=`, `usar-ficha-de-empresa.ts`, textos de contraseña, Eliminar rol,
+avisos de empresa y de usuario sin roles) y las hace el programador del cliente; la tabla sigue en «cliente pendiente».
+
+**AY-7 (cliente), hecho (2026-12-15).** `SinPermiso.vue` lee `?motivo=` con `motivoDeSinPermiso` (lista cerrada, `core/acceso/motivo-sin-permiso.ts`);
+`exigeModulo` lo manda y el contacto sale de `core.ayuda.contacto_de_soporte` de la sesión (aún no existe la variable: mientras
+tanto, «Comuníquese con quien le vendió el servicio.»). La ficha de empresa distingue cargando, fallo (con «Reintentar») y
+no encontrada (`estado-de-ficha-de-empresa.ts`). «Contraseña inicial» del alta de cuenta dice 10 caracteres. La tarjeta de
+rol deshabilitada muestra el motivo (`motivoParaNoEliminarRol`, con `aria-describedby`). Aviso de empresa creada
+(`avisoDeEmpresaCreada`; sin «Usted ya entra» para superacceso) y aviso de usuario creado sin rol ni permisos
+(solo si puede asignarlos). Pruebas unitarias de cada lógica pura.
+
+**Respuesta del representante del usuario (2026-12-15), AY-7, revisión de la rama:**
+
+1. **SinPermiso cuando el módulo está apagado.** Si la ruta es de un módulo apagado, `SinPermiso` muestra el texto de módulo no activo (`?motivo=modulo`): «Este módulo no está activo en su cuenta. Para activarlo comuníquese con soporte: <contacto>». Lo muestra aunque al usuario también le falte el permiso. El texto de pedir el permiso queda solo para los módulos activos.
+   - **Orden de las reglas:** `exigeSesion` → `exigeSuperacceso` → `exigeEmpresa` → regla de módulo → `exigePermiso` / `exigeFuncion`.
+   - **Cómo se deduce el módulo:** sale de `meta.requiereModulo` o, si no hay, del prefijo de `meta.permiso`. Solo cuentan las claves del registro de módulos del cliente; un prefijo desconocido o de core sigue la regla de permiso.
+   - **La regla de módulo nunca deja pasar:** siempre desvía a `sin-permiso`, igual que hoy.
+   - **Razón:** asignar el permiso no abre un módulo apagado, porque el servidor solo da los permisos de los módulos activos. Mandar al usuario a pedirlo repite la confusión que AY-7 corrige (§1.6). Con este orden el cliente sigue el mismo de las guardias del servidor.
+   - **Dictamen de `seguridad`:** sin objeción. No revela nada nuevo, porque el cliente ya conoce los módulos activos por la sesión, y el servidor sigue validando. `motivo` es una lista cerrada: la página elige entre textos fijos y nunca muestra el valor de la URL ni usa `v-html` (S-7, CWE-79).
+   - **Pruebas obligatorias:** (a) una ruta con permiso de un módulo apagado (`ganaderia.*.ver`) lleva a `sin-permiso?motivo=modulo`; (b) una ruta de un módulo activo sin el permiso lleva a `sin-permiso` sin `motivo`; (c) `?motivo=<script>` muestra el texto genérico.
+   - **Configurable:** nada; es la causa real del bloqueo, no una elección de negocio. El contacto sigue en `core.ayuda.contacto_de_soporte` (§7).
+
+2. **`auditada` obligatoria y la prueba `agrupacion-de-configuracion.prueba.ts` de integracion.** No es de producto. Al unir, se agrega `auditada: false` al ayudante `variable()` de esa prueba, o se rebasa la rama sobre integracion. `npm run verificar` tiene que quedar en verde antes de unir.
+
+Hecho: la regla de módulo va antes de `exigePermiso` (`resolverAcceso` recibe las claves de `modulosCliente`), con pruebas (a), (b), (c); la rama se rebasó sobre integracion y se agregó `auditada: false` a la prueba de agrupación.
 
 **Orden de trabajo** *(Respuesta del representante del usuario, 2026-12-15)*: AY-0 → (AY-1 ∥ AY-3 ∥ AY-7 ∥ AY-7b) →
 AY-2 → AY-5 → AY-4 → AY-6 → AY-7c → AY-8 → AY-9 → AY-10 en adelante. Con AY-3 + AY-5 + AY-7 el dueño ya ve ayuda en
@@ -617,22 +753,43 @@ transversal: lo decide el coordinador con `seguridad`.
 
 - `arquitecto-de-datos`: confirmar localidades sin `security definer` (S-2), la unidad de trabajo de solo lectura y
   el savepoint por paso (antes de AY-1 y AY-2).
-- `representante-del-usuario` con `arquitecto-de-datos` (contador, pregunta 2): una empresa **sin** Libro de compras
-  no captura régimen de IVA ni de ISR aunque Ventas o Contabilidad lo necesiten. ¿Se acepta que el paso fiscal solo
-  aparezca con ese módulo, o se planifica aparte dónde vive el régimen? No frena esta ayuda.
+- **Respuesta del representante del usuario (2026-12-15): régimen sin Libro de compras (contador, pregunta 2).**
+  En AY-6, el paso `libro-de-compras.datos-fiscales` solo aparece con Libro de compras activo, porque ahí viven hoy los
+  datos fiscales (`/libro-de-compras/empresas/:id/datos-fiscales`). Libro de ventas, Activos fijos, Cuentas por pagar,
+  Caja chica y Cuentas por liquidar dependen de ese módulo.
+
+  Si Libro de compras está apagado y la empresa tiene activo un módulo que lee sus tablas sin depender de él
+  (Inventarios, Cuentas por cobrar y Ventas, Cultivos o Ganadería), la guía muestra un paso informativo, sin casilla de
+  hecho: «Su régimen de IVA e ISR se registra en Libro de compras. Mientras no esté activo, Arrancar calcula como
+  régimen general y se lo avisa. Si su empresa es pequeño contribuyente u otro régimen, pida a soporte que active Libro
+  de compras». Antes de fijar ese texto se comprueba en el código qué supone cada uno de esos módulos sin datos
+  fiscales, y `contador-guatemala` lo valida en AY-6.
+
+  No se crea ninguna variable nueva: la guía ya depende de `core.ayuda.mostrar_primeros_pasos`; que salga el aviso
+  depende de los módulos activos de la cuenta; el régimen que se supone sin datos lo fija cada módulo con su aviso.
+
+  Dónde debe vivir el régimen se planifica aparte: queda pendiente en PLAN §3.11, «fuera de este diseño», sin frenar
+  ningún paso AY. Lo planifican `arquitecto-de-datos` y `contador-guatemala` antes de que una empresa sin Libro de
+  compras use Ventas o Inventarios con un régimen distinto del general. La opción recomendada es pasar las vigencias
+  fiscales de la empresa (tipo de persona, régimen de IVA e ISR, agente de retención) a `empresas` o core y que Libro
+  de compras las lea. La migración conserva las vigencias y no cambia ningún documento ni reporte ya registrado; las
+  ventas mantienen su `foto_fiscal`. Ese diseño pasa por la aprobación normal del dueño.
+
+  Fundamento: todo rubro y todo régimen; con un supuesto fiscal se avisa en vez de callar; no se cambian registros ya
+  hechos.
 - `representante-del-usuario` en AY-4: Localidades antes de Usuarios, como sugiere el contador.
 
 ---
 
 ## 7. Preguntas para el dueño
 
-1. **Aprobar este diseño** (todos los pasos AY-n están «por aprobar»).
+1. **Aprobar este diseño.** Respondida (2026-12-15): aprobado completo, por pasos.
 2. **¿Qué contacto de soporte se muestra a los clientes?** WhatsApp, teléfono, correo u horario; es la cara del
    servicio. El representante recomienda un WhatsApp con su horario (por ejemplo «WhatsApp 5555-5555, lunes a viernes
    de 8 a 17 h»). Se pone en `core.ayuda.contacto_de_soporte` y se cambia después sin programar; mientras no lo
    defina se muestra «Comuníquese con quien le vendió el servicio». No frena nada.
-3. **¿Qué pantallas le dieron más dudas?** Si nombra alguna que no es de «Configurar la empresa», ese grupo sube en
-   el orden de AY-10 en adelante. Tampoco frena nada.
+3. **¿Qué pantallas le dieron más dudas?** Respondida (2026-12-15): todas. Se siguen todos los grupos de AY-10 en
+   adelante en el orden sugerido.
 
 ## Archivos de referencia
 

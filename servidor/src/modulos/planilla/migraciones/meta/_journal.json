@@ -306,8 +306,29 @@
     {
       "idx": 43,
       "version": "7",
-      "when": 1797401408095,
-      "tag": "0043_fecha_de_retencion_del_isr",
+      "when": 1797413837910,
+      "tag": "0043_descuentos_programados",
+      "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1797413848025,
+      "tag": "0044_proteccion_de_descuentos",
+      "breakpoints": true
+    },
+    {
+      "idx": 45,
+      "version": "7",
+      "when": 1797413849131,
+      "tag": "0045_ubicacion_y_movimiento_de_descuentos",
+      "breakpoints": true
+    },
+    {
+      "idx": 46,
+      "version": "7",
+      "when": 1797413850245,
+      "tag": "0046_saldo_con_planillas_calculadas",
       "breakpoints": true
     }
   ]

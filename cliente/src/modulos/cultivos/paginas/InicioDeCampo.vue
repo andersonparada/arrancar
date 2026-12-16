@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { FlaskConical, HardHat, Sprout } from 'lucide-vue-next';
+import { CloudHail, FlaskConical, HardHat, Sprout, Wheat } from 'lucide-vue-next';
 import { RouterLink } from 'vue-router';
 import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
 import EstadoVacio from '@/modulos/core/componentes/EstadoVacio.vue';
@@ -29,6 +29,22 @@ const clasesDelBoton =
       >
         <FlaskConical class="size-8" aria-hidden="true" />
         Insumos
+      </RouterLink>
+      <RouterLink
+        v-permiso="'cultivos.cosechas.crear'"
+        :to="{ name: 'cultivos.campo.cosecha' }"
+        :class="clasesDelBoton"
+      >
+        <Wheat class="size-8" aria-hidden="true" />
+        Cosecha
+      </RouterLink>
+      <RouterLink
+        v-permiso="'cultivos.perdidas.crear'"
+        :to="{ name: 'cultivos.campo.perdida' }"
+        :class="clasesDelBoton"
+      >
+        <CloudHail class="size-8" aria-hidden="true" />
+        Pérdida
       </RouterLink>
     </nav>
 

@@ -84,8 +84,11 @@ export interface FiltroDeVentas {
   estado?: EstadoDeRegistro;
   desde?: string;
   hasta?: string;
+  clienteId?: string;
   /** Solo las vigentes sin documento que valga y de un día anterior a `hoy` (la ley exige el documento al entregar). */
   sinDocumento?: boolean;
   /** Lo pone el caso de uso (el día de la empresa) para `sinDocumento`. */
   hoy?: string;
+  /** Máximo de filas; sin él, 500 (los reportes piden más). */
+  limite?: number;
 }
