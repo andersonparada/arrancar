@@ -125,6 +125,41 @@ describe('reportes de planilla (§13)', () => {
     }
   });
 
+  it('el costo de la mano de obra separa las áreas internas de una misma localidad y cuadra con el reparto', async () => {
+    const [costo] = (await comoPropietario<{ id: string; empresa_id: string }>(
+      `select id, empresa_id from planilla.costos_de_recibo order by id limit 1`,
+      [],
+    )) as [{ id: string; empresa_id: string }];
+    const [administracion, bodega] = (await comoPropietario<{ id: string }>(
+      `insert into empresas.departamentos (empresa_id, codigo, nombre)
+       values ($1, 'ADM-R', 'Administración'), ($1, 'BOD-R', 'Bodega') returning id`,
+      [costo.empresa_id],
+    )) as [{ id: string }, { id: string }];
+    await comoPropietario(
+      `begin; set local session_replication_role = replica;
+       insert into planilla.costos_de_recibo (empresa_id, recibo_id, localidad_id, grupo_de_pago_id, destino,
+         localidad_de_destino_id, departamento_id, salarial, cargas)
+       select empresa_id, recibo_id, localidad_id, grupo_de_pago_id, destino, localidad_de_destino_id, '${bodega.id}',
+         salarial - round(salarial / 2, 2), cargas - round(cargas / 2, 2)
+       from planilla.costos_de_recibo where id = '${costo.id}';
+       update planilla.costos_de_recibo
+       set departamento_id = '${administracion.id}', salarial = round(salarial / 2, 2), cargas = round(cargas / 2, 2)
+       where id = '${costo.id}';
+       commit;`,
+      [],
+    );
+
+    const respuesta = await lector.get(`${RUTA}/costo-de-la-mano-de-obra${PERIODO}`);
+
+    const filas = respuesta.cuerpo.filas as { departamento: string }[];
+    expect(filas.map((fila) => fila.departamento).sort()).toEqual(['Administración', 'Bodega']);
+    const [suma] = (await comoPropietario<{ total: string }>(
+      `select sum(salarial + cargas)::text as total from planilla.costos_de_recibo`,
+      [],
+    )) as [{ total: string }];
+    expect(respuesta.cuerpo.totales.total).toBe(suma.total);
+  });
+
   it('lo no pagado de la planilla aprobada sale como «Por pagar» con su neto', async () => {
     const respuesta = await lector.get(`${RUTA}/sueldos-pagados-y-por-pagar${PERIODO}`);
 

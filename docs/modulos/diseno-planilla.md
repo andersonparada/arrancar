@@ -4788,6 +4788,22 @@ Los reportes de §13 bajo `/planilla/reportes/<clave>` y `…/exportar`. Sin mig
   no guarde el permiso de trabajo ni registre menores (P-13), los avisos de extranjeros sin permiso y de menores con jornada completa.
   Las personas con servicios facturados que Libro de compras debe contestar por el mediador siguen pendientes.
 - **Costo de la mano de obra** por ciclo y por labor, y el saldo de `mano_de_obra_por_asignar`: llegan con Cultivos y Ganadería.
+
+**Respuesta del representante del usuario (2026-12-15), PL-12: columna «Departamento» del reporte Costo de la mano de obra**
+
+- **Hallazgo de la revisión (medio):** `reportes-de-dinero.drizzle.ts` agrupaba por el departamento geográfico de la localidad (`core.departamentos`) y no por el área interna del costo (`costos_de_recibo.departamento_id` → `empresas.departamentos`). Así juntaba en una fila áreas distintas de la misma finca, por ejemplo Administración y Bodega. Ninguna prueba revisaba la columna.
+- **Dictamen del contador-guatemala:** el diseño está bien y el código está mal. La dimensión de costo es el área interna. El departamento geográfico solo ubica la circunscripción del salario mínimo. Repartir por centro de costo es lo que separa el costo de producción (inventario o activo biológico, NIIF para PYMES secciones 13 y 34) del gasto del período. Es control interno, no una obligación legal: el art. 21 del Decreto 10-2012 no exige apertura por área.
+- **Decisión:**
+  1. La columna «Departamento» = nombre del área interna (`empresas.departamentos`), agrupando por `co.departamento_id`.
+  2. Un recibo sin área va en la fila «Sin departamento» y no se suma a otra área. Si se quiere mostrar la geografía, va en una columna aparte.
+  3. No se agrega configuración. Usar áreas o no ya lo cubre el campo opcional `departamento_id`, y no depende del rubro ni del régimen.
+  4. Prueba nueva:
+     - Dos recibos de la misma localidad con áreas distintas dan dos filas.
+     - El total del reporte es igual al total del reparto (devengado + aportes + provisiones).
+     - El total cuadra con la suma de `mano_de_obra_por_asignar`.
+- **Por qué:** lo dicen el §3.14, el §13 y el reporte del §26 (fila «Costo de la mano de obra»), y el especialista lo recomienda. Es corregir la consulta según el diseño; no cambia reportes cerrados ni registros hechos.
+- **Estado:** decidida, no se escala al dueño.
+- **Hecho (2026-12-16):** la consulta agrupa por `co.departamento_id`; la prueba `planilla-reportes.api.prueba.ts` parte un costo en Administración y Bodega y revisa las dos filas y que el total sume lo repartido. **Pendiente:** el recibo sin área sale en la fila «Sin departamento»; no hay columna aparte con la geografía, y la comparación con `mano_de_obra_por_asignar` llega con Cultivos y Ganadería (ese saldo aún no existe).
 - **Retiros abiertos** en «Sueldos pagados y por pagar»: es dinero de toda la empresa y mezclarlo con lo pagado de una planilla confunde
   el total; se hará como reporte aparte si el dueño lo pide.
 - **PDF** de los reportes (hoy Excel y la pantalla); **PL-12c** (pantallas) y la ayuda de los reportes.

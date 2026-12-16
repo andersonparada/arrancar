@@ -10,19 +10,19 @@ import {
   sumaDeLineas,
 } from './reportes.sql.js';
 
-/** El costo repartido de cada recibo, por destino, localidad y departamento. */
+/** El costo repartido de cada recibo, por destino, localidad y departamento de la empresa (el área interna, no el de Guatemala). */
 export function costoDeLaManoDeObra(filtro: FiltroDeReporte): Promise<FilaDeReporte[]> {
   return leerFilas(sql`
-    select co.destino, lo.nombre as localidad, coalesce(de.nombre, '') as departamento,
+    select co.destino, lo.nombre as localidad, coalesce(de.nombre, 'Sin departamento') as departamento,
       count(distinct r.id)::int as recibos, sum(co.salarial) as salarial, sum(co.cargas) as cargas,
       sum(co.salarial + co.cargas) as total
     from ${RECIBOS_Y_PLANILLAS}
     join planilla.costos_de_recibo co on co.recibo_id = r.id
     join empresas.localidades lo on lo.id = co.localidad_de_destino_id
-    left join core.departamentos de on de.codigo = lo.departamento_codigo
+    left join empresas.departamentos de on de.id = co.departamento_id
     where ${recibosVigentesEn('r.periodo_hasta', filtro)}
-    group by co.destino, lo.nombre, de.nombre
-    order by co.destino, lo.nombre`);
+    group by co.destino, lo.nombre, co.departamento_id, de.nombre
+    order by co.destino, lo.nombre, 3`);
 }
 
 /** Lo provisionado y lo pagado de cada prestación, y lo que no se pudo descontar, sumando las líneas (`l`). */
