@@ -5,6 +5,7 @@ import { numeroDeTexto } from './dinero.js';
 import { esMenor, fraccion, sumar, type Fraccion } from './fraccion.js';
 import { avisosDeEmbargos } from './avisos-de-embargos.js';
 import { estaBajoElMinimo } from './minimo.js';
+import { sinMontoTotal } from './descuentos-programados.js';
 import { hayPermisoSinTarifa } from './permisos-con-goce.js';
 import type { AvisoDeRecibo, LineaCalculada } from './salida.js';
 import { haySemanaEntrePeriodos } from './septimo.js';
@@ -38,6 +39,15 @@ function haySeptimoEntrePeriodos(contexto: ContextoDeCalculo, dias: readonly Dia
   return delMes && dias.some((tramo) => tramo.esJornalero) && haySemanaEntrePeriodos(contexto);
 }
 
+/** Los avisos de los descuentos programados: los de embargos y la deuda sin monto total que no se descontó (§31.6 2). */
+function avisosDeDescuentos(
+  contexto: ContextoDeCalculo,
+  datos: { dias: readonly DiasDelTramo[]; lineas: readonly LineaCalculada[] },
+): AvisoDeRecibo[] {
+  const sinMonto = sinMontoTotal(contexto).length > 0 ? [aviso('deuda_sin_monto_total')] : [];
+  return [...sinMonto, ...avisosDeEmbargos(contexto, datos)];
+}
+
 /**
  * Los avisos del recibo (§3.9, paso 11): no bloquean y no llevan cifras. Los de la ficha de la persona (datos
  * incompletos, permiso de trabajo, menor con jornada completa) y los del puesto (plazo de pago) los suma `CalcularPlanilla`.
@@ -54,7 +64,7 @@ export function avisosDelRecibo(
   if (haySeptimoEntrePeriodos(contexto, dias)) avisos.push(aviso('septimo_entre_periodos'));
   if (suspensionesSinCobertura(contexto).length > 0) avisos.push(aviso('suspension_sin_cobertura_igss'));
   if (excedeLosDiasSinDpi(contexto, diasPagados)) avisos.push(aviso('dias_sin_dpi_excedidos'));
-  avisos.push(...avisosDeEmbargos(contexto, { dias, lineas }));
+  avisos.push(...avisosDeDescuentos(contexto, { dias, lineas }));
   for (const novedad of novedadesFueraDeLaRelacion(contexto))
     avisos.push(aviso('novedad_fuera_de_la_relacion', novedad.fecha));
   return avisos;

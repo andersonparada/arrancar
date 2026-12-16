@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { QuienRegistroOPagoNoCondona } from '../../../dominio/errores-de-descuento.js';
 import type { DescuentoDto, VistaDeDescuentos } from '../../dto/descuento.dto.js';
-import { anularCondona, exigirCondonacionPermitida, saldoCondonado } from './condonacion.js';
+import { anteriorConSaldoCondonado, anularCondona, exigirCondonacionPermitida, saldoCondonado } from './condonacion.js';
 import { CondonarSinPermiso } from './errores-de-anticipos.js';
 
 const dto = (cambios: Partial<DescuentoDto> = {}): DescuentoDto =>
@@ -71,6 +71,42 @@ describe('condonar un saldo', () => {
     const avisos = await exigir({ ...base, usuario, separacion: 'avisar' });
 
     expect(avisos.map((a) => a.codigo)).toEqual(['condona_quien_registro', 'condonacion_puede_ser_salario']);
+  });
+});
+
+describe('saldo desconocido: se falla cerrado (§31.6 2)', () => {
+  const sinTotal = dto({ clase: 'deuda_con_el_patrono', saldo: null });
+  const base = { descuento: sinTotal, condona: true, usuario: 'otra', separacion: 'bloquear' as const };
+
+  it('terminar o anular una deuda sin saldo conocido pide el permiso de condonar', async () => {
+    await expect(exigir({ ...base, condona: false })).rejects.toThrow(CondonarSinPermiso);
+  });
+
+  it('aplica la separación de funciones', async () => {
+    await expect(exigir({ ...base, usuario: 'registra' })).rejects.toThrow(QuienRegistroOPagoNoCondona);
+    const avisos = await exigir({ ...base, usuario: 'registra', separacion: 'avisar' });
+
+    expect(avisos.map((a) => a.codigo)).toEqual(['condona_quien_registro', 'condonacion_puede_ser_salario']);
+  });
+
+  it('la auditoría lleva saldoDesconocido y no inventa el saldo condonado', () => {
+    const anterior = anteriorConSaldoCondonado(sinTotal);
+
+    expect(anterior).toMatchObject({ saldoDesconocido: true });
+    expect(anterior).not.toHaveProperty('saldoCondonadoCentavos');
+    expect(anteriorConSaldoCondonado(dto({ saldo: '0.00' }))).not.toHaveProperty('saldoDesconocido');
+  });
+
+  it('completar el monto al editar no es condonar', async () => {
+    const avisos = await exigirCondonacionPermitida({
+      descuento: sinTotal,
+      vista: vista(false),
+      usuarioId: 'otra',
+      separacion: async () => 'bloquear',
+      condonadoCentavos: 0,
+    });
+
+    expect(avisos).toEqual([]);
   });
 });
 

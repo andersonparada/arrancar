@@ -1,5 +1,10 @@
-import { AnticipoInvalido, DescuentoInvalido, DescuentoSinAutorizacion } from './errores-de-descuento.js';
-import { esEmbargo, esVoluntario, type DatosDeDescuento } from './datos-de-descuento.js';
+import {
+  AnticipoInvalido,
+  DescuentoInvalido,
+  DescuentoSinAutorizacion,
+  MontoTotalObligatorio,
+} from './errores-de-descuento.js';
+import { esCondonable, esEmbargo, esVoluntario, type DatosDeDescuento } from './datos-de-descuento.js';
 import { esFechaIso } from './fecha-iso.js';
 
 const PORCENTAJE = /^\d{1,3}(\.\d{1,4})?$/;
@@ -92,9 +97,7 @@ export function validarDescuento(datos: DatosDeDescuento): DatosDeDescuento {
   if (datos.montoTotalCentavos !== null && datos.montoTotalCentavos <= 0) {
     throw new DescuentoInvalido('El monto total debe ser mayor que cero.');
   }
-  if (datos.clase === 'anticipo' && datos.montoTotalCentavos === null) {
-    throw new DescuentoInvalido('Un anticipo lleva el monto que se entregó como monto total.');
-  }
+  if (esCondonable(datos.clase) && datos.montoTotalCentavos === null) throw new MontoTotalObligatorio();
   validarPlazoDelAnticipo(datos);
   validarEmbargo(datos);
   validarAlimentosAtrasados(datos);

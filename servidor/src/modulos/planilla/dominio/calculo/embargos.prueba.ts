@@ -147,7 +147,13 @@ describe('embargos: base y piso (§22.13)', () => {
 
 describe('prelación de descuentos (§3.10)', () => {
   it('un anticipo se descuenta en su cuota y el neto sigue siendo lo que queda', () => {
-    const anticipo = descuento({ id: 'p1', conceptoId: 'anticipo', clase: 'anticipo', cuota: 50_000 });
+    const anticipo = descuento({
+      id: 'p1',
+      conceptoId: 'anticipo',
+      clase: 'anticipo',
+      cuota: 50_000,
+      saldo: 5_000_000,
+    });
     const recibo = conEmbargos([anticipo, descuento({ id: 'c1', cuota: 100_000 })]);
 
     expect(montoDe(recibo, 'ANTICIPO')).toBe(50_000);
@@ -156,7 +162,7 @@ describe('prelación de descuentos (§3.10)', () => {
   });
 
   it('un voluntario no baja el neto de cero: queda pendiente lo que no cupo', () => {
-    const grande = descuento({ id: 'p1', conceptoId: 'anticipo', clase: 'anticipo', cuota: 900_000 });
+    const grande = descuento({ id: 'p1', conceptoId: 'anticipo', clase: 'anticipo', cuota: 900_000, saldo: 9_000_000 });
     const recibo = conEmbargos([grande]);
 
     expect(recibo.neto).toBeGreaterThanOrEqual(0);

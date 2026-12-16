@@ -12,6 +12,7 @@ import {
   DescuentoYaAnulado,
   DescuentoYaTerminado,
   MontoTotalNoSeQuita,
+  MontoTotalObligatorio,
 } from './errores-de-descuento.js';
 
 const UBICACION = { localidadId: 'loc', grupoDePagoId: 'grupo' };
@@ -79,8 +80,18 @@ describe('descuento programado: lo escrito', () => {
 
   it('el monto total, si va, es mayor que cero; el anticipo siempre lo lleva', () => {
     expect(() => crear(prestamo({ montoTotalCentavos: 0 }))).toThrow(DescuentoInvalido);
-    expect(() => crear(prestamo({ clase: 'anticipo', montoTotalCentavos: null }))).toThrow(DescuentoInvalido);
+    expect(() => crear(prestamo({ clase: 'anticipo', montoTotalCentavos: null }))).toThrow(MontoTotalObligatorio);
     expect(() => crear(prestamo({ clase: 'anticipo', autorizacionEscrita: false }))).not.toThrow();
+  });
+
+  it('la deuda con el patrono también lleva siempre su monto total (CT art. 99, §31.6 1)', () => {
+    const sinTotal = prestamo({ clase: 'deuda_con_el_patrono', autorizacionEscrita: false, montoTotalCentavos: null });
+
+    expect(() => crear(sinTotal)).toThrow(MontoTotalObligatorio);
+    expect(() => crear({ ...sinTotal, montoTotalCentavos: 20_000 })).not.toThrow();
+    expect(() => crear(prestamo({ clase: 'prestamo_de_tercero', montoTotalCentavos: null }))).not.toThrow();
+    expect(new MontoTotalObligatorio().codigo).toBe('monto_total_obligatorio');
+    expect(new MontoTotalObligatorio().detalles).toEqual({ campo: 'montoTotal' });
   });
 
   it('un anticipo se descuenta en cinco períodos como mínimo, salvo la autorización escrita (CT art. 99)', () => {
@@ -214,8 +225,9 @@ describe('descuento programado: su ciclo de vida', () => {
       expect(() => deuda().corregir(porcentaje)).toThrow(DescuentoInvalido);
     });
 
-    it('una deuda que nació sin monto total puede recibir uno', () => {
-      expect(deuda(null).corregir(nueva(50_000))).toBe(0);
+    it('una deuda sin monto total ya no nace (§31.6 1) y quitarlo al corregir sigue dando MontoTotalNoSeQuita', () => {
+      expect(() => deuda(null)).toThrow(MontoTotalObligatorio);
+      expect(() => deuda().corregir(nueva(null))).toThrow(MontoTotalNoSeQuita);
     });
 
     it('un préstamo de tercero baja su monto sin condonar', () => {

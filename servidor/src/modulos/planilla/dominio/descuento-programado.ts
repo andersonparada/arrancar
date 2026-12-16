@@ -98,8 +98,8 @@ export class DescuentoProgramado extends Entidad<DescuentoProgramadoId> {
     this.exigirVigente();
     if (this.propiedades.pago !== null) throw new AnticipoPagadoNoSeCorrige();
     const { trabajadorId, clase } = this.propiedades;
+    const reducido = centavosQueDejaDeCobrar(this.propiedades, datos);
     const nuevos = validarDescuento({ ...datos, trabajadorId, clase });
-    const reducido = centavosQueDejaDeCobrar(this.propiedades, nuevos);
     this.propiedades = { ...this.propiedades, ...nuevos };
     return reducido;
   }

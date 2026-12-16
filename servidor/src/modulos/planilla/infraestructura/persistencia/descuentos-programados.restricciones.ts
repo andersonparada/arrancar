@@ -51,7 +51,10 @@ function reglasDeLaCuota(t: Columnas) {
         or (${t.forma} in ('cuota', 'monto_mensual') and ${t.cuota} > 0 and ${t.porcentaje} is null)`,
     ),
     check('descuentos_monto_total_positivo', sql`${t.montoTotal} is null or ${t.montoTotal} > 0`),
-    check('descuentos_anticipo_con_total', sql`${t.clase} <> 'anticipo' or ${t.montoTotal} is not null`),
+    check(
+      'descuentos_condonable_con_total',
+      sql`${t.clase} not in ('anticipo', 'deuda_con_el_patrono') or ${t.montoTotal} is not null`,
+    ),
   ];
 }
 

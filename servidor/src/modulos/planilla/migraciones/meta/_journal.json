@@ -281,6 +281,13 @@
       "when": 1797387999843,
       "tag": "0039_saldo_con_planillas_calculadas",
       "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1797392778680,
+      "tag": "0040_condonables_con_monto_total",
+      "breakpoints": true
     }
   ]
 }

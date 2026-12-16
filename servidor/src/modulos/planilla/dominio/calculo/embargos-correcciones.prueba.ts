@@ -150,14 +150,26 @@ describe('descuentos voluntarios y el inembargable (§3.10, pasos 4 a 6)', () =>
   });
 
   it('un anticipo no se limita por la parte embargable (CT art. 99)', () => {
-    const anticipo = descuento({ id: 'p2', conceptoId: 'anticipo', clase: 'anticipo', cuota: 200_000 });
+    const anticipo = descuento({
+      id: 'p2',
+      conceptoId: 'anticipo',
+      clase: 'anticipo',
+      cuota: 200_000,
+      saldo: 5_000_000,
+    });
     const recibo = conEmbargos([anticipo]);
 
     expect(lineaDe(recibo, 'p2').monto).toBe(200_000);
   });
 
   it('una deuda con el patrono sí se limita por la parte embargable (CT art. 99, último párrafo)', () => {
-    const deuda = descuento({ id: 'p3', conceptoId: 'anticipo', clase: 'deuda_con_el_patrono', cuota: 200_000 });
+    const deuda = descuento({
+      id: 'p3',
+      conceptoId: 'anticipo',
+      clase: 'deuda_con_el_patrono',
+      cuota: 200_000,
+      saldo: 5_000_000,
+    });
     const recibo = conEmbargos([deuda]);
 
     expect(lineaDe(recibo, 'p3').monto).toBe(133_238);

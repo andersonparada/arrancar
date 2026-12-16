@@ -27,7 +27,13 @@ const prestamo = descuento({
   clase: 'prestamo_de_tercero',
   cuota: 900_000,
 });
-const deuda = descuento({ id: 'd1', conceptoId: 'anticipo', clase: 'deuda_con_el_patrono', cuota: 200_000 });
+const deuda = descuento({
+  id: 'd1',
+  conceptoId: 'anticipo',
+  clase: 'deuda_con_el_patrono',
+  cuota: 200_000,
+  saldo: 5_000_000,
+});
 
 describe('un embargo fijado a mano cuenta en los topes (decisión 31.1.1)', () => {
   it('(a) con dos órdenes de alimentos y una fijada al 50 %, la otra queda en 0 y avisa que excede', () => {

@@ -1494,7 +1494,7 @@ Componentes: `CamposDePuesto`, `CamposDeCuadrilla`, `VentanaDeAplicarPuesto` [§
 | **PL-8** [hecho 2026-12-14, servidor: §31 y §31.1 (correcciones tras la revisión de Opus); pendiente: pagar la retención a un tercero (paso PL-8b, necesita su modelo de datos de `arquitecto-de-datos`), reglas del finiquito (PL-FT), piso exacto con el contador, cotejo de los arts. 96 y 97 con el DCA, las pantallas PL-8c; **tercera ronda (2026-12-15, §31.3): consultas de §31.2 respondidas, rótulo único del embargo en todas las salidas, separación de funciones del anticipo (estado «por pagar», `PagarAnticipo`, migración `0036`) y condonación con `planilla.anticipos.condonar`**; **cuarta ronda (2026-12-15, §31.4): pago de anticipo con bloqueo e idempotencia, anular cuando el dinero ya salió es condonar (mismas reglas) o pasa por Bancos, y el aviso `condonacion_puede_ser_salario`; pendientes nuevos: consulta al contador y variable `tratamiento_de_condonacion`, abono por devolución (§31.4 2 d) y proponer el descuento del saldo en la liquidación**; **quinta ronda (2026-12-15, §31.5): anular un anticipo vigente se decide por el estado y bajar el monto total editando es condonar; pendientes nuevos en PL-8c: variable `aumento_de_deuda`, aviso `inicio_de_cobro_lejano` y el reporte «Anticipos y deudas condonados (total o parcial)»**; siguen pendientes: PL-8c con la forma `vale_del_periodo` y la variable `planilla.anticipos.vales_del_periodo`, los reportes «Anticipos registrados y pagados por la misma persona» y «Anticipos terminados con saldo (condonados)», la variable `planilla.anticipos.periodos_minimos`, la constancia del sindicato (número y fecha del oficio) y la de daños (§31.3, puntos 2 d) y 3), la regla del rótulo en el libro de salarios cuando exista, la consulta al contador sobre la condonación, el cotejo de los arts. 61, 96, 97 y 99 con el DCA y P-29 (dueño)] | `descuentos_programados`, prelación y límites en el motor con la base y la combinación configurables (C12), anticipos (con pago) | backend | PL-6, PL-9 para el anticipo | cotejo del abogado laboralista (ya no espera para la base: PE-1 a PE-3 respondidas) |
 | **PL-9** [hecho 2026-12-14, servidor: §27 a §27.2; decisión del representante programada en §27.3; pendiente: clave de idempotencia en calcular y aprobar, pantallas y ayuda (PL-9c), tarea aparte de Cuentas por pagar (O2), ayuda de usuario sobre entregas (O1), nombre legal del DPI y arqueo por muestreo (fase 2); el visto bueno de `seguridad` de las funciones `security definer` 0024 y 0025 lo reemplaza la revisión de Opus (§27.4); el destino del faltante ya está en la 0026, §27.4] | `pagos`, `pagos_de_recibos` (con `constancia` [§22]), `retiros_de_efectivo`; transferencia, cheques, retiro con reparto, entrega del custodio (firma o huella) y liquidación, sin banco; montos del servidor y disparadores (S16); `evaluar_aprobacion`; avisos de cuenta reciente o repetida (S1) y de bancarización por recibo (C8); eventos de pago; aviso de Bancos | backend | PL-6, PL-0b | P-4, P-5; revisión de `seguridad` del paso |
 | PL-9c [hecho 2026-12-14, ver §31] | Pagos y retiros; «Recibos para firmar» en el celular | frontend | PL-9, PL-6c | — |
-| PL-8c | Descuentos en la ficha del trabajador. **Pendiente de §31.1.1:** subtipo (`prestamo`, `tienda_o_comisariato`, `danos`) y constancia obligatorios de `deuda_con_el_patrono` (en `danos`, solo aceptación escrita o sentencia, CT art. 61), con la ayuda de la clase; aviso `embargo_sin_minimo_conocido` destacado en la pantalla de cálculo y al aprobar; mostrar `recibosConEmbargoFijadoSobreElTope` y los avisos `embargo_fijado_excede_limite` y `embargo_fijado_desplaza_prelacion`; abono o descuento nuevo como movimiento contrario de un descuento terminado | frontend | PL-8, PL-3c | — |
+| PL-8c | Descuentos en la ficha del trabajador. **Pendiente de §31.6:** el campo «Monto total» obligatorio para `anticipo` y `deuda_con_el_patrono` y la ayuda de la clase (cada préstamo, vale o daño es un descuento propio, con su monto y su documento). **Pendiente de §31.1.1:** subtipo (`prestamo`, `tienda_o_comisariato`, `danos`) y constancia obligatorios de `deuda_con_el_patrono` (en `danos`, solo aceptación escrita o sentencia, CT art. 61), con la ayuda de la clase; aviso `embargo_sin_minimo_conocido` destacado en la pantalla de cálculo y al aprobar; mostrar `recibosConEmbargoFijadoSobreElTope` y los avisos `embargo_fijado_excede_limite` y `embargo_fijado_desplaza_prelacion`; abono o descuento nuevo como movimiento contrario de un descuento terminado | frontend | PL-8, PL-3c | — |
 | **PL-8b** | `PagarRetencionATercero` y pago del ISR retenido: tabla de pagos de retención (beneficiario, monto, movimiento de Bancos, estado y anulación), consulta de lo retenido en planillas aprobadas y aún sin pagar, orden a Bancos con el concepto `pago_de_retencion_a_tercero` (§31.1) | backend | PL-8, PL-9, modelo de `arquitecto-de-datos` | **modelo de datos de `arquitecto-de-datos` (sin él lo retenido por embargos y préstamos de terceros no tiene cómo pagarse al juzgado o al beneficiario)**; parte del ISR, con PL-10 |
 | **PL-10** **(hecho 2026-12-14, servidor: §32)** | `declaraciones_de_igss`: preparar (solo recibos con `cotiza_igss` [§22]), presentar, pagar; bloqueo del mes; aviso del día 15; pago y aviso del ISR retenido (C9). Decisiones: las cifras las suma el servidor de toda la empresa con dos funciones `security definer`; presentar revisa que las planillas no hayan cambiado; el ISR tiene su propia tabla de pagos (`pagos_de_isr_retenido`, un pago vigente por mes) y comparte los permisos `planilla.declaraciones.*`; migraciones 0031 (tablas), 0032 (funciones), 0033 (mes de retención del ISR), 0034 (el ISR por la fecha real del pago) y 0035 (el ISR de los recibos con neto 0); la auditoría permanente de `planilla.configuracion` la trae la 0029 de PL-13. **Corregido tras la revisión de Opus (2026-12-15), ver §32:** el IGSS solo se prepara, presenta y paga con el mes cerrado (`mes_no_cerrado`; el mes en curso es una vista previa), el ISR por pago cuenta por la fecha del pago vigente del recibo y pagar un mes no cerrado se configura con `planilla.isr.pago_antes_del_cierre`. Pendiente: la constancia anual con el mismo criterio de los recibos `sin_pago` (§32), el caso d de pruebas (finiquito con neto 0 por anticipo, con PL-8) y el reparto del anticipo en mínimo 5 períodos sin autorización escrita (art. 99, PL-8, revisión del abogado), el aviso `isr_retenido_con_diferencia` al aprobar en vez de solo al consultar (PL-6), PL-10c (con la vista previa del mes en curso), el aviso de pago en otro mes que `mes_de_seguridad_social` al aprobar y al pagar (§32, nota 4; PL-6 y PL-9), la constancia anual del ISR por fecha real de pago, eventos para Contabilidad (PL-CT), plazo legal y artículo del ISR y número exacto del artículo y del plazo del ISR (§18.1), pago complementario del ISR | backend | PL-6, PL-9 | — |
 | PL-10c [hecho 2026-12-15, ver §33] | Declaración del IGSS y pago del ISR retenido | frontend | PL-10 | — |
@@ -4130,6 +4130,71 @@ _Responde los dos hallazgos de la segunda revisión de PL-8 y las preguntas de l
 - **Punto 2.** `DescuentoProgramado.corregir` devuelve los centavos que deja de cobrar (anticipo o deuda con el patrono) y lanza `MontoTotalNoSeQuita` (422 `monto_total_no_se_quita`) si se quita el monto total. `EditarDescuento` recibe `motivo` (la solicitud `PUT` lo acepta), lo exige si baja el monto, llama a `exigirCondonacionPermitida` con `condonadoCentavos` y deja la entrada `corregir` con `saldoCondonadoCentavos`; devuelve `advertencias`. La cuota o el porcentaje en 0 ya se rechazaban en `validarDescuento` (hay prueba nueva). El reporte «Anticipos y deudas condonados (total o parcial)» queda en PL-8c.
 - **Sin cambio:** un anticipo `por_pagar` sigue sin editarse (solo se anula, libre), como ya decía el dominio; «no puede quedar por debajo de lo ya descontado» no hace falta aún, porque editar exige que ninguna planilla aprobada lo haya aplicado (el descontado es siempre 0).
 - **Para otro paso (PL-8c):** los puntos 3 y 4 (`aumento_de_deuda`, `inicio_de_cobro_lejano`), el cotejo de los arts. 97, 99 y 100 con el DCA y lo pendiente de §31.3 y §31.4.
+
+#### 31.6 Respuesta del representante del usuario (2026-12-15): tercera revisión de PL-8 (deuda con el patrono sin monto total)
+
+_Responde el hallazgo de la tercera revisión de PL-8 y las preguntas de los dictámenes de `abogado-laboral-guatemala` y `seguridad` del 2026-12-15. Los dictámenes cumplen las confirmaciones que pedía el diseño. El dueño puede revisar y cambiar estas respuestas._
+
+**Resumen de los dictámenes**
+- **Abogado laboral: correcto con ajustes.**
+  - La deuda del trabajador con el patrono (préstamo, tienda o comisariato, daños) tiene un monto conocido y solo se descuenta hasta pagarla (CT arts. 99, 61, 96 y 100).
+  - Lo que se retenga después de pagada la deuda es salario retenido sin causa. Hay que devolverlo y puede dar multa de la Inspección (certeza alta en el efecto, media en cómo lo califique la Inspección).
+  - Sin el monto, el patrono no puede probar a qué deuda correspondía cada descuento. Tampoco hay saldo que compensar al terminar la relación.
+  - No acepta cuentas abiertas sin total, ni siquiera para la tienda de la finca: el descuento debe corresponder a un saldo firmado, y obligar a comprar en la tienda del patrono está prohibido (art. 62 a).
+  - Recomienda registrar cada préstamo o vale nuevo como un descuento nuevo, con su documento, en vez de subir el total.
+  - Para las filas que ya existan sin total: no inventar el monto.
+  - La regla es fija por ley; no hay pregunta para el representante. Sigue pendiente cotejar los arts. 61, 96, 99 y 100 con el DCA.
+- **Seguridad: media.** Se salta un control de autorización y la separación de funciones (CWE-863/841, OWASP A01 y A04).
+  - Lo comprobó en el código: sin total, `saldoCondonado` y `centavosQueDejaDeCobrar` dan 0 y `exigirCondonacionPermitida` no hace nada.
+  - Una sola persona sin `planilla.anticipos.condonar` puede registrar un préstamo sin total y terminarlo cuando quiera, sin dejar rastro del saldo perdonado.
+  - Corrección: exigir el total a toda clase condonable, que el sistema falle cerrado cuando el saldo es desconocido y una restricción `CHECK` en la base.
+  - La regla no debe ser configurable.
+  - Pregunta si el modo predeterminado de separación de funciones debe ser `bloquear`.
+
+**Decisiones**
+
+1. **La deuda con el patrono siempre lleva monto total. Es fijo por ley y no se configura.**
+   - `validarDescuento` exige `montoTotalCentavos` > 0 a toda clase que cumpla `esCondonable(clase)` (`anticipo` y `deuda_con_el_patrono`), no solo al anticipo.
+   - Vale para crear, editar e importar desde Excel, porque todo pasa por el mismo dominio. En el formulario del cliente, el campo es obligatorio cuando la clase es una de esas dos.
+   - Error 422 con código propio (por ejemplo `monto_total_obligatorio`) asociado al campo; en Excel se informa por fila y columna.
+   - En daños, el monto total es el aceptado por escrito o el fijado en la sentencia, con su constancia (ya decidido en §31.3, punto 3).
+   - La ayuda de la clase (PL-8c) dice que cada préstamo, vale de tienda o daño se registra como un descuento propio, con su monto y su documento.
+   - Pruebas: crear sin total da 422 por la API; la importación de Excel sin total marca la fila; editar sigue dando `monto_total_no_se_quita`.
+   - Por qué: el abogado y seguridad coinciden, la ley no deja elegir (CT art. 99), y sin el total el control de condonación de §31.3 c, §31.4 2 b y §31.5 2 no funciona. Aquí se pierde dinero, así que se bloquea.
+
+2. **Si el saldo es desconocido, el sistema falla cerrado (defensa en profundidad).** Si una fila condonable tiene `saldo === null` (filas antiguas o que lleguen por otra vía), terminarla, anularla o bajarle el monto se trata como condonar:
+   - pide `planilla.anticipos.condonar` y un motivo;
+   - aplica `planilla.anticipos.separacion_de_funciones`;
+   - da los avisos `condona_quien_registro` y `condonacion_puede_ser_salario`;
+   - la auditoría lleva `saldoDesconocido: true` en lugar de inventar `saldoCondonadoCentavos`.
+   - **Al calcular la planilla, esa fila no se descuenta.** La planilla se calcula para todos sin ella y sale el aviso `deuda_sin_monto_total`, que pide completar el monto.
+   - No se bloquea el cálculo de toda la planilla: así los demás trabajadores cobran a tiempo y, mientras falta el monto, no se le retiene nada al trabajador.
+   - Por qué: sigue a seguridad (fallar cerrado) y al abogado (sin monto no se descuenta), con el criterio del dueño de no frenar el trabajo diario por un caso aislado.
+
+3. **Restricción en la base.** `arquitecto-de-datos` planifica una migración nueva con `CHECK (clase not in ('anticipo','deuda_con_el_patrono') or monto_total is not null)` (con el nombre real de la columna).
+   - Si en desarrollo hay filas que la incumplan, no se les inventa el monto (tampoco con la suma de lo ya descontado). Se corrigen o se borran a mano en desarrollo antes de aplicarla.
+   - No hay clientes, así que no hay datos reales afectados.
+   - Por qué: lo piden los dos especialistas y es la última barrera si un camino nuevo se salta el dominio.
+
+4. **Modo predeterminado de la separación de funciones (pregunta de seguridad).** Sigue siendo **`avisar`**, como en §31.3 b, §31.4 2 b y §31.5 2. No se crea una variable nueva.
+   - El control principal de la condonación es el permiso `planilla.anticipos.condonar`, que se asigna por rol, más la auditoría y el reporte de condonados.
+   - La empresa que quiera dos personas pone `bloquear`.
+   - Por qué: el representante ya lo decidió en §31.3 b, apoyado en lo que el dueño aceptó en Q-A6 c (entregar sin una segunda persona). Seguridad repite su recomendación sin un argumento nuevo, y lo que abría la puerta (la deuda sin total) se cierra con los puntos 1 a 3. El dueño puede cambiar el predeterminado.
+
+**Para unir PL-8:** antes deben cumplirse los puntos 1 y 2 con sus pruebas, y el punto 3 debe estar planificado por `arquitecto-de-datos` (o programado, si no hay filas que lo incumplan).
+
+**Pendiente sin bloquear la unión:**
+- el texto de ayuda de la clase (PL-8c);
+- el cotejo de los arts. 61, 96, 99 y 100 con el DCA;
+- lo que seguía pendiente de §31.3, §31.4 y §31.5.
+
+**Lo programado con esta respuesta (2026-12-15)**
+
+- **Punto 1.** `validarDescuento` lanza `MontoTotalObligatorio` (422 `monto_total_obligatorio`, `detalles: { campo: 'montoTotal' }`) a toda clase `esCondonable`; sustituye el rechazo que solo tenía el anticipo. `DescuentoProgramado.corregir` comprueba antes `MontoTotalNoSeQuita`, así que editar sin total sigue dando `monto_total_no_se_quita`. Pruebas: `descuento-programado.prueba.ts`, `planilla-anticipos-condonar-por-correccion.api.prueba.ts` y `planilla-descuentos-excel.api.prueba.ts`.
+- **Punto 2.** `saldoDesconocido(descuento)` en `condonacion.ts`: terminar o anular una fila condonable sin saldo conocido exige el permiso y la separación de funciones y la auditoría lleva `saldoDesconocido: true`. En el cálculo, `descuentosQueCorren` omite esas filas y el recibo suma el aviso `deuda_sin_monto_total` (texto en el cliente, `avisos-de-recibo.ts`). Pruebas: `condonacion.prueba.ts` y `deuda-sin-monto-total.prueba.ts`.
+- **Punto 3.** Migración `0040_condonables_con_monto_total` (generada con `bd:generar`): cambia `descuentos_anticipo_con_total` por `descuentos_condonable_con_total`. No inventa montos: si en desarrollo hay filas sin total, se corrigen o se borran a mano antes de aplicarla.
+- **Punto 4.** Sin cambio: `avisar` sigue como predeterminado.
+- **Para otro paso (PL-8c):** el campo obligatorio y la ayuda de la clase en el formulario del cliente (la pantalla de descuentos del cliente aún no existe), el cotejo de los arts. 61, 96, 99 y 100 con el DCA y lo pendiente de §31.3, §31.4 y §31.5.
 
 ## 31. PL-9c programado (2026-12-14)
 

@@ -5,6 +5,18 @@ export class DescuentoInvalido extends DatoInvalido {
   readonly codigo: string = 'descuento_invalido';
 }
 
+/** Un anticipo o una deuda con el patrono sin monto total: no se sabe cuándo dejar de descontar (CT art. 99). */
+export class MontoTotalObligatorio extends ReglaDeNegocioInfringida {
+  readonly codigo = 'monto_total_obligatorio';
+
+  constructor() {
+    super(
+      'Un anticipo o una deuda con el patrono lleva el monto adeudado como monto total: sin él no se sabe cuándo dejar de descontar. Registre cada préstamo, vale o daño como un descuento propio.',
+      { campo: 'montoTotal' },
+    );
+  }
+}
+
 /** Un descuento voluntario sin la autorización escrita del trabajador (CT art. 61). */
 export class DescuentoSinAutorizacion extends DatoInvalido {
   readonly codigo = 'descuento_sin_autorizacion';

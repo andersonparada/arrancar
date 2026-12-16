@@ -4,13 +4,25 @@ import type { DescuentoDeCalculo } from './entrada.js';
 import { ConceptoDelDescuentoFaltante } from './errores-de-calculo.js';
 import { lineaDe } from './lineas.js';
 import type { LineaCalculada } from './salida.js';
-import { esEmbargo } from '../datos-de-descuento.js';
+import { esCondonable, esEmbargo } from '../datos-de-descuento.js';
 
-/** Los descuentos que corren en esta planilla: ya empezaron y no es una complementaria (esa solo paga lo olvidado). */
-export function descuentosQueCorren(contexto: ContextoDeCalculo): DescuentoDeCalculo[] {
+const yaEmpezados = (contexto: ContextoDeCalculo): DescuentoDeCalculo[] => {
   const { entrada } = contexto;
   if (entrada.complementaria) return [];
   return entrada.descuentos.filter((descuento) => descuento.fechaDeInicio <= entrada.periodo.hasta);
+};
+
+/**
+ * Los anticipos y deudas con el patrono sin monto total: no se descuentan (sin monto no hay cuándo parar) y el recibo
+ * avisa que falta completarlo (§31.6 2).
+ */
+export const sinMontoTotal = (contexto: ContextoDeCalculo): DescuentoDeCalculo[] =>
+  yaEmpezados(contexto).filter((descuento) => esCondonable(descuento.clase) && descuento.saldo === null);
+
+/** Los descuentos que corren en esta planilla: ya empezaron, tienen con qué medirse y no es una complementaria. */
+export function descuentosQueCorren(contexto: ContextoDeCalculo): DescuentoDeCalculo[] {
+  const omitidos = new Set(sinMontoTotal(contexto));
+  return yaEmpezados(contexto).filter((descuento) => !omitidos.has(descuento));
 }
 
 export const embargosQueCorren = (contexto: ContextoDeCalculo): DescuentoDeCalculo[] =>

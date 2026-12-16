@@ -119,6 +119,18 @@ describe('Excel de descuentos', () => {
     expect(await descuentosDe()).toHaveLength(antes);
   });
 
+  it('una deuda con el patrono sin monto total marca la fila y no guarda nada (§31.6 1)', async () => {
+    const antes = (await descuentosDe()).length;
+    const contenido = await archivo([fila({ 1: 'Deuda con el patrono', 5: null })]);
+
+    const respuesta = await subir(cuenta.propietario, contenido, false);
+
+    expect(respuesta.cuerpo.guardado).toBe(false);
+    expect(respuesta.cuerpo.errores).toHaveLength(1);
+    expect(respuesta.cuerpo.errores[0]).toMatchObject({ fila: 2 });
+    expect(await descuentosDe()).toHaveLength(antes);
+  });
+
   it('bajar la plantilla, exportar e importar piden también ver montos y ver embargos', async () => {
     const sinEmbargos = await crearUsuarioConPermisos(entorno, cuenta, {
       nombres: 'Excel',
