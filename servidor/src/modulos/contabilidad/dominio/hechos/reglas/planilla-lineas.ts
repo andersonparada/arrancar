@@ -97,7 +97,8 @@ function lineasDeDescuento(linea: LineaDeEventoDePlanilla): LineaPlanificada[] {
     return [haber('cuentas_por_cobrar_a_empleados', monto, { terceroId: linea.terceroId })];
   if (linea.naturaleza === 'ajuste_de_neto')
     return [haber('ajustes_de_neto_de_planilla', monto, { llave: linea.conceptoId })];
-  return [haber('retenciones_a_terceros_por_pagar', monto, { terceroId: linea.beneficiarioTerceroId })];
+  const { beneficiarioTerceroId: terceroId, descripcion } = linea;
+  return [haber('retenciones_a_terceros_por_pagar', monto, { terceroId, descripcion })];
 }
 
 function lineasDeProvision(linea: LineaDeEventoDePlanilla, politicas: Politicas): LineaPlanificada[] {

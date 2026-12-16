@@ -77,3 +77,12 @@ export function avisoDeCambioFueraDelEjercicio(vigencias: readonly VigenciaDePro
         `Desde el ${rigeDesde} ${DESCRIPCION_DEL_CAMBIO[variable](registrar)}: el cambio no cae al inicio del ejercicio y el ISR es anual; revíselo con el contador.`,
     );
 }
+
+/** Lo retenido a terceros sin saber a quién se entrega: el auxiliar por beneficiario queda incompleto (CT arts. 96 y 97). */
+export function avisoDeRetencionesSinBeneficiario(cantidad: number): string[] {
+  if (cantidad === 0) return [];
+  const lineas = cantidad === 1 ? '1 línea' : `${cantidad} líneas`;
+  return [
+    `Retención sin beneficiario: ${lineas} de retenciones a terceros no dicen a quién se entregan. Complete el beneficiario del descuento para que el auxiliar muestre cuánto se le debe a cada uno.`,
+  ];
+}

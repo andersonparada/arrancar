@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { llaveDeSaldo, repartirCargos, type PagoContraProvision } from './cargo-a-provisiones.js';
-import { liberarAlTerminar, sobranteDeAnuales, type AnualPagado } from './liberacion.js';
+import { liberarAlTerminar } from './liberacion.js';
 
 const pago = (cambios: Partial<PagoContraProvision>): PagoContraProvision => ({
   indice: 0,
@@ -87,50 +87,5 @@ describe('liberarAlTerminar (P-33)', () => {
     });
 
     expect(liberaciones.map(({ tipo }) => tipo)).toEqual(['aguinaldo']);
-  });
-});
-
-describe('sobranteDeAnuales (liberar al pagar)', () => {
-  const anual = (cambios: Partial<AnualPagado>): AnualPagado => ({
-    relacionId: 'r1',
-    tipo: 'aguinaldo',
-    saldoDelPeriodoCentavos: 300_000,
-    cargadoAhoraCentavos: 150_000,
-    pagadoAhoraCentavos: 150_000,
-    calculadoDelPeriodoCentavos: 300_000,
-    pagadoAntesCentavos: 0,
-    ...cambios,
-  });
-
-  it('la mitad pagada en diciembre no libera nada: el pasivo es lo que falta pagar (Decreto 76-78, art. 2)', () => {
-    expect(sobranteDeAnuales([anual({})])).toEqual([]);
-  });
-
-  it('la otra mitad en enero completa el pago y no deja sobrante', () => {
-    expect(sobranteDeAnuales([anual({ saldoDelPeriodoCentavos: 150_000, pagadoAntesCentavos: 150_000 })])).toEqual([]);
-  });
-
-  it('con el pago completo libera lo que sobra del período cerrado', () => {
-    const liberaciones = sobranteDeAnuales([
-      anual({ saldoDelPeriodoCentavos: 325_000, cargadoAhoraCentavos: 300_000, pagadoAhoraCentavos: 300_000 }),
-    ]);
-
-    expect(liberaciones).toEqual([{ relacionId: 'r1', tipo: 'aguinaldo', montoCentavos: 25_000 }]);
-  });
-
-  it('sin un devengo calculado por Planilla no se sabe si el pago es completo y no libera', () => {
-    expect(
-      sobranteDeAnuales([
-        anual({ calculadoDelPeriodoCentavos: 0, cargadoAhoraCentavos: 300_000, pagadoAhoraCentavos: 300_000 }),
-      ]),
-    ).toEqual([]);
-  });
-
-  it('lo que va al gasto por falta de provisión también cuenta como pagado del período', () => {
-    const liberaciones = sobranteDeAnuales([
-      anual({ saldoDelPeriodoCentavos: 325_000, cargadoAhoraCentavos: 150_000, pagadoAhoraCentavos: 300_000 }),
-    ]);
-
-    expect(liberaciones).toEqual([{ relacionId: 'r1', tipo: 'aguinaldo', montoCentavos: 175_000 }]);
   });
 });

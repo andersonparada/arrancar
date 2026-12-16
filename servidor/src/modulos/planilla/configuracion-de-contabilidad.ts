@@ -69,8 +69,8 @@ export const configuracionDeContabilidad: DefinicionConfiguracion[] = [
   definirConfiguracion({
     clave: 'planilla.contabilidad.sobrante_de_provision',
     descripcion:
-      'Qué pasa con lo que sobra de la provisión de aguinaldo o Bono 14 al pagarlos: se deja para el ajuste del cierre (por omisión) o se libera al pagar.',
-    esquema: z.enum(['ajuste_del_cierre', 'liberar_al_pagar']),
+      'Qué pasa con lo que sobra de la provisión de aguinaldo o Bono 14 al pagarlos: se deja para el ajuste del cierre. Liberarlo al pagar necesita el monto legal del período, que todavía no se calcula, y por eso no se ofrece.',
+    esquema: z.enum(['ajuste_del_cierre']),
     predeterminado: 'ajuste_del_cierre',
     niveles: NIVELES,
     publica: false,

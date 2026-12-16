@@ -213,9 +213,7 @@ describe('el finiquito carga el proporcional del período abierto contra la prov
   });
 });
 
-describe('liberar_al_pagar con saldo inicial a mitad del período', () => {
-  const POLITICA_AL_PAGAR = { sobranteDeProvision: 'liberar_al_pagar' as const };
-
+describe('el pago de una planilla ordinaria con saldo inicial a mitad del período no libera nada (queda al cierre)', () => {
   async function conSaldoInicialDeJunio(persona: Persona) {
     await saldoInicial(cuenta, persona, { corte: '2026-06-30', aguinaldo: 175_000 });
     await devengar(persona, {
@@ -231,7 +229,6 @@ describe('liberar_al_pagar con saldo inicial a mitad del período', () => {
     const plan = await aprobar(persona, {
       fecha: '2026-12-15',
       pagos: [['aguinaldo', 150_000]],
-      politica: POLITICA_AL_PAGAR,
     });
 
     expect(plan.cargos.get(0)).toEqual({ contraProvisionCentavos: 150_000, excesoCentavos: 0 });
@@ -242,12 +239,11 @@ describe('liberar_al_pagar con saldo inicial a mitad del período', () => {
   it('g) el pago de enero carga la otra mitad y tampoco libera', async () => {
     const persona = await nuevaPersona(cuenta);
     await conSaldoInicialDeJunio(persona);
-    await aprobar(persona, { fecha: '2026-12-15', pagos: [['aguinaldo', 150_000]], politica: POLITICA_AL_PAGAR });
+    await aprobar(persona, { fecha: '2026-12-15', pagos: [['aguinaldo', 150_000]] });
 
     const plan = await aprobar(persona, {
       fecha: '2027-01-15',
       pagos: [['aguinaldo', 150_000]],
-      politica: POLITICA_AL_PAGAR,
     });
 
     expect(plan.cargos.get(0)).toEqual({ contraProvisionCentavos: 150_000, excesoCentavos: 0 });
@@ -255,7 +251,7 @@ describe('liberar_al_pagar con saldo inicial a mitad del período', () => {
     expect(await saldoDe(persona, 'aguinaldo')).toBe(0);
   });
 
-  it('h) con el pago completo libera solo el sobrante real', async () => {
+  it('h) con el pago completo tampoco libera: el sobrante real queda para el ajuste del cierre', async () => {
     const persona = await nuevaPersona(cuenta);
     await saldoInicial(cuenta, persona, { corte: '2025-11-30', aguinaldo: 15_000 });
     await devengosDelAnio(cuenta, persona);
@@ -263,11 +259,10 @@ describe('liberar_al_pagar con saldo inicial a mitad del período', () => {
     const plan = await aprobar(persona, {
       fecha: '2026-12-15',
       pagos: [['aguinaldo', 310_000]],
-      politica: POLITICA_AL_PAGAR,
     });
 
     expect(plan.cargos.get(0)).toEqual({ contraProvisionCentavos: 310_000, excesoCentavos: 0 });
-    expect(plan.liberaciones).toEqual([expect.objectContaining({ tipo: 'aguinaldo', montoCentavos: 5_000 })]);
-    expect(await saldoDe(persona, 'aguinaldo')).toBe(0);
+    expect(plan.liberaciones).toEqual([]);
+    expect(await saldoDe(persona, 'aguinaldo')).toBe(5_000);
   });
 });

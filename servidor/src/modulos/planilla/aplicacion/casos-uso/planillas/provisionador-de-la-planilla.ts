@@ -10,7 +10,7 @@ import {
   type PagoContraProvision,
 } from '../../../dominio/provisiones/cargo-a-provisiones.js';
 import type { PeriodoDeLaPlanilla } from '../../../dominio/provisiones/devengo-por-periodos.js';
-import { liberarAlTerminar, sobranteDeAnuales } from '../../../dominio/provisiones/liberacion.js';
+import { liberarAlTerminar } from '../../../dominio/provisiones/liberacion.js';
 import type { TipoDeProvision } from '../../../dominio/provisiones/movimiento-de-provision.js';
 import type {
   PoliticaContable,
@@ -34,9 +34,8 @@ import {
   devengosDelPeriodoCerrado,
   periodoCerradoConElDevengoPropio,
   repartirDevengosEnPeriodos,
-  type PeriodoCerrado,
 } from './periodo-cerrado-de-provisiones.js';
-import { anualesPagados, relacionesALiberar } from './sobrantes-de-provision.js';
+import { relacionesALiberar } from './sobrantes-de-provision.js';
 
 /** Lo que la planilla hace con las provisiones: lo cargado por línea, lo que se guarda y lo que se libera. */
 export interface PlanDeProvisiones {
@@ -96,7 +95,7 @@ export class ProvisionadorDeLaPlanilla {
     const delFiniquito = saldosDelFiniquito(saldos.completos, { devengado, relacionesLiquidadas });
     const cargos = repartirCargos(pagos, saldosParaElCargo(periodoCerrado, { delFiniquito, relacionesLiquidadas }));
     const cargado = cargadoPorLlave(pagos, cargos);
-    const liberaciones = await this.liberaciones(datos, { pagos, saldos, periodoCerrado, delFiniquito, cargado });
+    const liberaciones = await this.liberaciones(datos, { saldos, delFiniquito, cargado });
     const movimientos = [
       ...devengado,
       ...movimientosDeCargo(pagos, { cargos, contable }),
@@ -143,13 +142,14 @@ export class ProvisionadorDeLaPlanilla {
     return { delPeriodo, completos: await this.provisiones.saldos(consulta) };
   }
 
-  /** Lo que se libera: al terminar una relación y, con «liberar al pagar», el sobrante del aguinaldo o Bono 14 completo. */
+  /**
+   * Lo que se libera: al terminar una relación, lo que sobra de sus provisiones. Liberar al pagar el aguinaldo o el Bono 14
+   * necesita el monto legal del período que calcula el motor (§34, punto 6) y todavía no existe: queda para el ajuste del cierre.
+   */
   private async liberaciones(
     datos: DatosDeLaPlanilla,
     contexto: {
-      pagos: readonly PagoContraProvision[];
       saldos: SaldosDeLaPlanilla;
-      periodoCerrado: ReadonlyMap<string, PeriodoCerrado>;
       delFiniquito: ReadonlyMap<string, number>;
       cargado: ReadonlyMap<string, number>;
     },
@@ -160,8 +160,7 @@ export class ProvisionadorDeLaPlanilla {
       saldos: delFiniquito,
       cargados: cargado,
     });
-    const alPagar = politica.sobranteDeProvision === 'liberar_al_pagar' ? sobranteAlPagar(datos, contexto) : [];
-    return this.comoLiberaciones([...alTerminar, ...alPagar], { filas, politica });
+    return this.comoLiberaciones(alTerminar, { filas, politica });
   }
 
   /** Cada sobrante con su concepto de provisión y la línea de la persona (su destino y su localidad). */
@@ -178,18 +177,4 @@ export class ProvisionadorDeLaPlanilla {
       return [{ relacionId: sobrante.relacionId, liberacion: aLiberacion({ sobrante, conceptoId, fila, politica }) }];
     });
   }
-}
-
-/** El sobrante de aguinaldo y Bono 14 de cada relación que se paga y no termina (la que termina libera todo en su finiquito). */
-function sobranteAlPagar(
-  datos: DatosDeLaPlanilla,
-  contexto: {
-    pagos: readonly PagoContraProvision[];
-    periodoCerrado: ReadonlyMap<string, PeriodoCerrado>;
-    cargado: ReadonlyMap<string, number>;
-  },
-) {
-  const liquidadas = new Set(datos.relacionesLiquidadas.map(({ relacionId }) => relacionId));
-  const pagados = anualesPagados(contexto.pagos, { delPeriodo: contexto.periodoCerrado, cargado: contexto.cargado });
-  return sobranteDeAnuales(pagados.filter(({ relacionId }) => !liquidadas.has(relacionId)));
 }

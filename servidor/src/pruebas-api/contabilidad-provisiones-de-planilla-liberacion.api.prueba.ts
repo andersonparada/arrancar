@@ -45,8 +45,6 @@ const MESES_DEL_AGUINALDO = ['2025-12-31', '2026-01-31', '2026-02-28', '2026-03-
   ['2026-06-30', '2026-07-31', '2026-08-31', '2026-09-30', '2026-10-31', '2026-11-30'],
 );
 
-const LIBERAR = { ...POLITICA, sobranteDeProvision: 'liberar_al_pagar' as const };
-
 /** Una persona con Q3,000 del período 2025-12-01 a 2026-11-30 y Q250 de más en su saldo inicial. */
 async function conSobrante(): Promise<Persona> {
   const persona = await nuevaPersona(cuenta);
@@ -55,8 +53,8 @@ async function conSobrante(): Promise<Persona> {
   return persona;
 }
 
-describe('«liberar al pagar» se evalúa por relación', () => {
-  it('con una relación liquidada en la misma planilla, las demás siguen liberando su sobrante', async () => {
+describe('el sobrante del aguinaldo en una planilla ordinaria queda para el ajuste del cierre', () => {
+  it('con una relación liquidada en la misma planilla, solo esa libera; las demás no (§34: liberar al pagar no se ofrece)', async () => {
     const liquidada = await nuevaPersona(cuenta);
     const otra = await conSobrante();
 
@@ -64,7 +62,7 @@ describe('«liberar al pagar» se evalúa por relación', () => {
       provisionador.paraAprobar({
         fechaDeDevengo: '2026-12-15',
         filas: [lineaDePago(otra, { naturaleza: 'aguinaldo', centavos: 300_000 })],
-        politica: LIBERAR,
+        politica: POLITICA,
         relacionesLiquidadas: [
           {
             trabajadorId: liquidada.trabajadorId,
@@ -76,17 +74,17 @@ describe('«liberar al pagar» se evalúa por relación', () => {
       }),
     );
 
-    expect(plan.liberaciones).toEqual([expect.objectContaining({ tipo: 'aguinaldo', montoCentavos: 25_000 })]);
+    expect(plan.liberaciones).toEqual([]);
   });
 
-  it('con la mitad pagada en diciembre no se libera: se mide contra lo que Planilla calculó, no contra lo provisionado', async () => {
+  it('con la mitad pagada en diciembre tampoco se libera nada', async () => {
     const persona = await conSobrante();
 
     const plan = await unidad.ejecutar(operador, () =>
       provisionador.paraAprobar({
         fechaDeDevengo: '2026-12-15',
         filas: [lineaDePago(persona, { naturaleza: 'aguinaldo', centavos: 150_000 })],
-        politica: LIBERAR,
+        politica: POLITICA,
         relacionesLiquidadas: [],
       }),
     );
@@ -104,8 +102,15 @@ describe('la liberación lleva la llave del IGSS de su devengo', () => {
       provisionador.paraAprobar({
         fechaDeDevengo: '2026-12-15',
         filas: [pago],
-        politica: LIBERAR,
-        relacionesLiquidadas: [],
+        politica: POLITICA,
+        relacionesLiquidadas: [
+          {
+            trabajadorId: persona.trabajadorId,
+            relacionId: persona.relacionId,
+            causaDeFin: 'renuncia',
+            tipoDeContrato: 'indefinido',
+          },
+        ],
       }),
     );
 

@@ -23,7 +23,7 @@ const saldo = (cambios: Partial<SaldoDeProvision>): SaldoDeProvision => ({
   ...cambios,
 });
 
-function responder(saldos: SaldoDeProvision[], registrarProvisiones = true) {
+function responder(saldos: SaldoDeProvision[], registrarProvisiones = true, sinBeneficiario = 0) {
   const pedidos: unknown[] = [];
   const responderA = new ResponderAContabilidadDePlanilla({
     provisiones: {
@@ -32,7 +32,10 @@ function responder(saldos: SaldoDeProvision[], registrarProvisiones = true) {
     politicas: {
       leer: async () => ({ detalleDeProvisiones: 'por_trabajador', registrarProvisiones, especieConIva: 'no' }),
     } as never,
-    consultas: { nombresDeTerceros: async () => new Map([['p1', 'Ana Pérez']]) } as never,
+    consultas: {
+      nombresDeTerceros: async () => new Map([['p1', 'Ana Pérez']]),
+      retencionesSinBeneficiario: async () => sinBeneficiario,
+    } as never,
     vigencias: { listar: async () => [], agregarCambio: async () => undefined },
     regimen: { regimenIva: async () => null },
   });
@@ -78,5 +81,23 @@ describe('lo que Planilla responde a Contabilidad', () => {
     const respuesta = await responderA.saldos(operador, { fecha: '2027-02-28', proposito: 'cuadratura' });
 
     expect(respuesta.saldosPorRevertir).toBeUndefined();
+  });
+
+  it('en la cuadratura avisa de las retenciones sin beneficiario, sin cifras, y en la apertura no', async () => {
+    const { responderA } = responder([saldo({})], true, 3);
+
+    const cuadratura = await responderA.saldos(operador, { fecha: '2027-02-28', proposito: 'cuadratura' });
+    const apertura = await responderA.saldos(operador, { fecha: '2027-02-28', proposito: 'apertura' });
+
+    expect(cuadratura.pendientes).toContainEqual(expect.stringContaining('Retención sin beneficiario: 3 líneas'));
+    expect(apertura.pendientes.join(' ')).not.toContain('Retención sin beneficiario');
+  });
+
+  it('sin retenciones sin beneficiario no avisa', async () => {
+    const { responderA } = responder([saldo({})]);
+
+    const respuesta = await responderA.saldos(operador, { fecha: '2027-02-28', proposito: 'cuadratura' });
+
+    expect(respuesta.pendientes.join(' ')).not.toContain('Retención sin beneficiario');
   });
 });

@@ -42,7 +42,6 @@ export class PoliticasContablesEnConfiguracion implements PoliticasContables {
       ventajaEconomica: await contable<PoliticaContable['ventajaEconomica']>('ventaja_economica'),
       separarNoDeducibles: await contable<boolean>('separar_no_deducibles'),
       liberacionEnProduccion: await contable<PoliticaContable['liberacionEnProduccion']>('liberacion_en_produccion'),
-      sobranteDeProvision: await contable<PoliticaContable['sobranteDeProvision']>('sobrante_de_provision'),
       indemnizacionEnTodaTerminacion: await leer<boolean>('provisiones.indemnizacion_en_toda_terminacion'),
     };
   }

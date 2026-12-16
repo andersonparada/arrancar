@@ -11,11 +11,28 @@ import type { ComputoDeFiniquitoDto } from '../../aplicacion/dto/computo-de-fini
 import { computoDto } from './computos-de-finiquito.mapeador.js';
 import { computosDeFiniquito } from './computos-de-finiquito.tablas.js';
 import { conceptos } from './conceptos.tablas.js';
+import { descuentosProgramados } from './descuentos-programados.tablas.js';
 import { costosDeRecibo } from './costos-de-recibo.tablas.js';
 import { lineasDeRecibo } from './lineas-de-recibo.tablas.js';
 import { recibos } from './recibos.tablas.js';
 import { relacionesLaborales } from './relaciones-laborales.tablas.js';
 import { trabajadores } from './trabajadores.tablas.js';
+
+const COLUMNAS_DE_LA_LINEA_PARA_EL_EVENTO = {
+  trabajadorId: recibos.trabajadorId,
+  terceroId: trabajadores.terceroId,
+  relacionId: recibos.relacionId,
+  cotizaIgss: recibos.cotizaIgss,
+  conceptoId: lineasDeRecibo.conceptoId,
+  tipo: lineasDeRecibo.tipo,
+  naturaleza: lineasDeRecibo.naturaleza,
+  monto: lineasDeRecibo.monto,
+  destino: costosDeRecibo.destino,
+  localidadId: costosDeRecibo.localidadDeDestinoId,
+  beneficiarioTerceroId: descuentosProgramados.beneficiarioTerceroId,
+  descuentoId: descuentosProgramados.id,
+  ordenDelEmbargo: descuentosProgramados.expediente,
+};
 
 type FilaDeLinea = { linea: typeof lineasDeRecibo.$inferSelect; codigo: string };
 
@@ -67,22 +84,12 @@ export class ConsultasDeRecibosDrizzle implements ConsultasDeRecibos {
 
   async lineasParaElEvento(planillaId: string): Promise<LineaParaElEvento[]> {
     const filas = await transaccionEnCurso()
-      .select({
-        trabajadorId: recibos.trabajadorId,
-        terceroId: trabajadores.terceroId,
-        relacionId: recibos.relacionId,
-        cotizaIgss: recibos.cotizaIgss,
-        conceptoId: lineasDeRecibo.conceptoId,
-        tipo: lineasDeRecibo.tipo,
-        naturaleza: lineasDeRecibo.naturaleza,
-        monto: lineasDeRecibo.monto,
-        destino: costosDeRecibo.destino,
-        localidadId: costosDeRecibo.localidadDeDestinoId,
-      })
+      .select(COLUMNAS_DE_LA_LINEA_PARA_EL_EVENTO)
       .from(lineasDeRecibo)
       .innerJoin(recibos, eq(recibos.id, lineasDeRecibo.reciboId))
       .innerJoin(trabajadores, eq(trabajadores.id, recibos.trabajadorId))
       .innerJoin(costosDeRecibo, eq(costosDeRecibo.reciboId, recibos.id))
+      .leftJoin(descuentosProgramados, eq(descuentosProgramados.id, lineasDeRecibo.descuentoProgramadoId))
       .where(eq(recibos.planillaId, planillaId))
       .orderBy(asc(recibos.numero), asc(lineasDeRecibo.id));
     return filas.map((fila) => ({ ...fila, monto: aCentavos(fila.monto) }));

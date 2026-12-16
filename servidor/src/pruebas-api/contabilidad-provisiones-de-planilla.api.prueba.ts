@@ -117,12 +117,11 @@ describe('el período cerrado y el pago completo del aguinaldo', () => {
     expect((await saldosDe(persona, '2026-12-15'))['aguinaldo']).toBe(300_000);
   });
 
-  it('con liberar_al_pagar, la mitad en diciembre no libera nada y la otra en enero tampoco deja sobrante', async () => {
+  it('la mitad en diciembre no libera nada y la otra en enero tampoco deja sobrante', async () => {
     const persona = await nuevaPersona(cuenta);
     const devengos = await devengosDelAnio(cuenta, persona);
-    const politica = { sobranteDeProvision: 'liberar_al_pagar' as const };
 
-    const diciembre = await aprobar(persona, { fecha: '2026-12-15', pagos: [['aguinaldo', 150_000]], politica });
+    const diciembre = await aprobar(persona, { fecha: '2026-12-15', pagos: [['aguinaldo', 150_000]] });
     expect(diciembre.cargos.get(0)).toEqual({ contraProvisionCentavos: 150_000, excesoCentavos: 0 });
     expect(diciembre.liberaciones).toEqual([]);
 
@@ -135,14 +134,14 @@ describe('el período cerrado y el pago completo del aguinaldo', () => {
       centavos: 150_000,
       fecha: '2026-12-15',
     });
-    const enero = await aprobar(persona, { fecha: '2027-01-15', pagos: [['aguinaldo', 150_000]], politica });
+    const enero = await aprobar(persona, { fecha: '2027-01-15', pagos: [['aguinaldo', 150_000]] });
 
     expect(enero.cargos.get(0)).toEqual({ contraProvisionCentavos: 150_000, excesoCentavos: 0 });
     expect(enero.liberaciones).toEqual([]);
     expect(devengos).toBeTruthy();
   });
 
-  it('con el pago completo y un saldo inicial de más, libera el sobrante del período cerrado', async () => {
+  it('con el pago completo y un saldo inicial de más, el sobrante queda para el ajuste del cierre', async () => {
     const persona = await nuevaPersona(cuenta);
     await saldoInicial(cuenta, persona, { corte: '2025-11-30', aguinaldo: 25_000 });
     await devengosDelAnio(cuenta, persona);
@@ -150,13 +149,10 @@ describe('el período cerrado y el pago completo del aguinaldo', () => {
     const plan = await aprobar(persona, {
       fecha: '2026-12-15',
       pagos: [['aguinaldo', 300_000]],
-      politica: { sobranteDeProvision: 'liberar_al_pagar' },
     });
 
     expect(plan.cargos.get(0)).toEqual({ contraProvisionCentavos: 300_000, excesoCentavos: 0 });
-    expect(plan.liberaciones).toEqual([expect.objectContaining({ tipo: 'aguinaldo', montoCentavos: 25_000 })]);
-    expect(plan.movimientos).toContainEqual(
-      expect.objectContaining({ clase: 'liberacion', tipo: 'aguinaldo', montoCentavos: 25_000, contable: true }),
-    );
+    expect(plan.liberaciones).toEqual([]);
+    expect(plan.movimientos.filter(({ clase }) => clase === 'liberacion')).toEqual([]);
   });
 });

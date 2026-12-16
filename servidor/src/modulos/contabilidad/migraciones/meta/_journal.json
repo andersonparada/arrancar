@@ -113,6 +113,13 @@
       "when": 1797399373012,
       "tag": "0015_pl_ct_roles_de_planilla",
       "breakpoints": true
+    },
+    {
+      "idx": 16,
+      "version": "7",
+      "when": 1797434679956,
+      "tag": "0016_pl_ct_rol_de_prestamos_y_deudas",
+      "breakpoints": true
     }
   ]
 }

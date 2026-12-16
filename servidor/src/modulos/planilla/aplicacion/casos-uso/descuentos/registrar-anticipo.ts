@@ -95,7 +95,7 @@ export class RegistrarAnticipo {
 
   /** Con `avisar`: se registra y se paga en el mismo acto, con el aviso y el rastro `autorizar`. */
   private async registrarYPagar(operador: Operador, caso: Caso) {
-    const { descuentos, consultas, auditoria, bancos, eventos } = this.dependencias;
+    const { descuentos, consultas, auditoria, bancos } = this.dependencias;
     const nuevo = await this.armar(operador, { ...caso, porPagar: false });
     const pagado = await new PagadorDeAnticipos(bancos, consultas).pagar(operador, ordenDe(caso, nuevo.id.valor));
     await descuentos.agregar(DescuentoProgramado.reconstruir({ ...nuevo.instantanea(), pago: pagado.pago }));
@@ -107,7 +107,7 @@ export class RegistrarAnticipo {
       anterior: creado,
     });
     const aviso = await dejarRastroDeRegistroYPago(auditoria, { operador, creado, motivo: caso.solicitud.motivo });
-    await publicarAnticipoPagado(eventos, { operador, creado, pagado, montoCentavos: caso.montoCentavos });
+    await publicarAnticipoPagado(this.dependencias, { operador, creado, pagado, montoCentavos: caso.montoCentavos });
     return {
       descuento: proyectarDescuento(creado, caso.vista),
       avisos: pagado.avisos,

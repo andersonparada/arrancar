@@ -8,6 +8,7 @@ import type { DescuentoProgramado } from '../../../dominio/descuento-programado.
 import {
   AnticiposSinPermiso,
   ConceptoNoSirveParaElDescuento,
+  EmbargoSinBeneficiario,
   EmbargosSinPermiso,
 } from '../../../dominio/errores-de-descuento.js';
 import { MontosSinPermiso } from '../../../dominio/errores-de-puesto.js';
@@ -127,6 +128,11 @@ function queAlcanza(solicitud: SolicitudDeDescuento) {
     alcanzaAguinaldoYBono14: solicitud.alcanzaAguinaldoYBono14 ?? false,
     incluyeBonificacion: solicitud.incluyeBonificacion ?? false,
   };
+}
+
+/** Un embargo nuevo o corregido dice quién recibe lo retenido. @throws EmbargoSinBeneficiario */
+export function exigirBeneficiarioDelEmbargo(solicitud: SolicitudDeDescuento): void {
+  if (esEmbargo(solicitud.clase) && !solicitud.beneficiarioTerceroId) throw new EmbargoSinBeneficiario();
 }
 
 export { esEmbargo };

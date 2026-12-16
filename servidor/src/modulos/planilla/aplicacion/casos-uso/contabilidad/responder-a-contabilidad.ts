@@ -20,6 +20,7 @@ import {
   AVISO_DE_SALDOS_POR_REVERTIR,
   avisoDeCambioFueraDelEjercicio,
   haySaldosPorRevertir,
+  avisoDeRetencionesSinBeneficiario,
   avisoDeVacacionesSinCargos,
   avisosDeIndemnizacionRetenida,
 } from './avisos-de-la-cuadratura.js';
@@ -138,6 +139,7 @@ export class ResponderAContabilidadDePlanilla {
     const terceros = saldos.filter(({ tipo }) => tipo === 'indemnizacion').map(({ terceroId }) => terceroId);
     return [
       ...avisoDeVacacionesSinCargos(saldos, fecha),
+      ...avisoDeRetencionesSinBeneficiario(await consultas.retencionesSinBeneficiario(fecha)),
       ...avisosDeIndemnizacionRetenida(saldos, { fecha, nombres: await consultas.nombresDeTerceros(terceros) }),
       ...avisoDeCambioFueraDelEjercicio(await vigencias.listar(), fecha),
     ];

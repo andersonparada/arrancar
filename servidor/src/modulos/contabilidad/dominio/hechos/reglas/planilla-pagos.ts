@@ -131,7 +131,15 @@ function debeDelFaltante(datos: Liquidacion, nombre: string): LineaPlanificada[]
     return [{ rol: 'perdidas_no_deducibles', debe: monto, haber: 0 }];
   }
   if (!datos.custodioTerceroId) throw new HechoIncompleto(nombre, 'custodioTerceroId');
-  return [{ rol: 'cuentas_por_cobrar_a_empleados', terceroId: datos.custodioTerceroId, debe: monto, haber: 0 }];
+  return [
+    {
+      rol: 'prestamos_y_deudas_de_empleados',
+      terceroId: datos.custodioTerceroId,
+      alternativa: { rol: 'cuentas_por_cobrar_a_empleados' },
+      debe: monto,
+      haber: 0,
+    },
+  ];
 }
 
 /** Liquidar un retiro: lo devuelto vuelve al banco (que puede ser otra cuenta, A2) y el faltante va a su destino. */

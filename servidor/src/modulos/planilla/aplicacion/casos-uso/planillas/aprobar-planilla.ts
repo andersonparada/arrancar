@@ -2,6 +2,8 @@ import type { Operador } from '../../../../core/compartido/aplicacion/operador.j
 import { decidirAprobacion, type HallazgosDeLosRecibos } from '../../../dominio/aprobacion-de-planilla.js';
 import type { ConteoDeHallazgos } from '../../puertos/puertos-de-recibos.js';
 import type { Planilla, PropiedadesDePlanilla } from '../../../dominio/planilla.js';
+import { avisosDeRetencionesSinBeneficiario } from '../../../dominio/retenciones-sin-beneficiario.js';
+import type { AvisoDePago } from '../../../dominio/pagos/avisos-de-pago.js';
 import { PlanillaAprobada } from '../../../dominio/eventos-de-planilla.js';
 import { proyectarMontosDePlanilla, type PlanillaDto, type VistaDeMontos } from '../../dto/planilla.dto.js';
 import type { SolicitudDeAprobacionDto } from '../../dto/recibo.dto.js';
@@ -32,16 +34,17 @@ export class AprobarPlanilla {
    * empresa lo permita (queda marcado en la planilla); con recibos bajo el salario mínimo, o con personas que pasaron los
    * días permitidos sin DPI, pide un motivo escrito si la empresa lo exige; y la fecha de devengo debe caer en un período
    * contable abierto. Queda en la auditoría como `autorizar` con los totales y los motivos, y publica
-   * `planilla.planilla_aprobada` dentro de la misma transacción.
+   * `planilla.planilla_aprobada` dentro de la misma transacción. Avisa (`retencion_sin_beneficiario`) de lo retenido sin
+   * beneficiario, sin bloquear.
    * @throws EmbargoFijadoSobreElTope, MontosSinPermiso, PlanillaNoCalculada, OriginalDeLaComplementariaNoVigente, PlanillaFueraDeAlcance, MesDeIgssPresentado, PeriodoContableCerrado,
    *   IntervinienteNoPuedeAprobar, MotivoBajoMinimoRequerido o MotivoSinDocumentoRequerido.
    */
   ejecutar(
     operador: Operador,
     datos: { planillaId: string; solicitud: SolicitudDeAprobacionDto; vista: VistaDeMontos },
-  ): Promise<PlanillaDto> {
+  ): Promise<PlanillaDto & { advertencias: AvisoDePago[] }> {
     exigirMontos(datos.vista);
-    const { unidadDeTrabajo, planillas, consultas, auditoria, eventos } = this.dependencias;
+    const { unidadDeTrabajo, planillas, consultas, auditoria } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
       const planilla = await planillaParaModificar(planillas, datos.planillaId);
       await this.exigirAprobable(planilla);
@@ -57,14 +60,17 @@ export class AprobarPlanilla {
         accion: 'autorizar',
         anterior: aprobada,
       });
-      await eventos.publicar([await this.eventoDeAprobacion(operador, planilla)]);
-      return proyectarMontosDePlanilla(aprobada, datos.vista);
+      const advertencias = await this.publicarLaAprobacion(operador, planilla);
+      return { ...proyectarMontosDePlanilla(aprobada, datos.vista), advertencias };
     });
   }
 
-  private async eventoDeAprobacion(operador: Operador, planilla: Planilla): Promise<PlanillaAprobada> {
+  /** Publica `planilla.planilla_aprobada` y devuelve lo que avisa: las retenciones sin beneficiario (A4). */
+  private async publicarLaAprobacion(operador: Operador, planilla: Planilla): Promise<AvisoDePago[]> {
     const armador = new ArmadorDelEventoDeLaPlanilla(this.dependencias);
-    return new PlanillaAprobada(await armador.aprobada(operador, planilla.instantanea()));
+    const evento = new PlanillaAprobada(await armador.aprobada(operador, planilla.instantanea()));
+    await this.dependencias.eventos.publicar([evento]);
+    return avisosDeRetencionesSinBeneficiario(evento.datos.lineas);
   }
 
   /** Calculada, con su original vigente (si es complementaria), con el alcance completo de quien aprueba y con los descuentos al día. */

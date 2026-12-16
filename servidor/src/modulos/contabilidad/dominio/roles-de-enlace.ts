@@ -129,6 +129,11 @@ const ROLES_DE_PLANILLA = {
     llave: 'Concepto de planilla',
     segunOperacion: true,
   }),
+  prestamos_y_deudas_de_empleados: rol('Préstamos y deudas de empleados con el patrono', [PLANILLA], {
+    opcional: true,
+    siFalta:
+      'usa la cuenta de «Cuentas por cobrar a empleados»; enlácelo para separar los préstamos y las deudas de los anticipos de salario',
+  }),
   recuperacion_de_provisiones_laborales: rol('Recuperación de provisiones laborales', [PLANILLA], {
     opcional: true,
     siFalta:

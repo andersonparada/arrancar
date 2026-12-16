@@ -5,6 +5,18 @@ export class DescuentoInvalido extends DatoInvalido {
   readonly codigo: string = 'descuento_invalido';
 }
 
+/**
+ * Un embargo nuevo sin beneficiario: la orden siempre lo dice y el patrono, como depositario, debe probar cuánto entregó a
+ * cada uno (CT arts. 96 y 97).
+ */
+export class EmbargoSinBeneficiario extends DescuentoInvalido {
+  override readonly codigo = 'embargo_sin_beneficiario';
+
+  constructor() {
+    super('Elija quién recibe lo retenido: todo embargo tiene un beneficiario.');
+  }
+}
+
 /** Un anticipo o una deuda con el patrono sin monto total: no se sabe cuándo dejar de descontar (CT art. 99). */
 export class MontoTotalObligatorio extends ReglaDeNegocioInfringida {
   readonly codigo = 'monto_total_obligatorio';

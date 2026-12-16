@@ -12,6 +12,9 @@ const linea = (cambios: Partial<LineaParaElEvento>): LineaParaElEvento => ({
   destino: 'produccion',
   localidadId: 'loc',
   monto: 10_000,
+  beneficiarioTerceroId: null,
+  descuentoId: null,
+  ordenDelEmbargo: null,
   ...cambios,
 });
 
@@ -94,5 +97,53 @@ describe('lineasDelEvento', () => {
 
   it('no informa las líneas en cero', () => {
     expect(lineasDelEvento([linea({ monto: 0 })], PORTRABAJADOR)).toEqual([]);
+  });
+  describe('retenciones a terceros (A4)', () => {
+    const retencion = (cambios: Partial<LineaParaElEvento>) =>
+      linea({ tipo: 'descuento', naturaleza: 'cuota_sindical', conceptoId: 'sind', ...cambios });
+
+    it('separa por beneficiario aunque el concepto sea el mismo y lo informa en la línea', () => {
+      const lineas = lineasDelEvento(
+        [
+          retencion({ beneficiarioTerceroId: 'sindicato-a' }),
+          retencion({ beneficiarioTerceroId: 'sindicato-b', trabajadorId: 't2' }),
+          retencion({ beneficiarioTerceroId: 'sindicato-a', trabajadorId: 't3', monto: 500 }),
+        ],
+        PORTRABAJADOR,
+      );
+
+      expect(lineas).toHaveLength(2);
+      const delA = lineas.find(({ beneficiarioTerceroId }) => beneficiarioTerceroId === 'sindicato-a');
+      expect(delA?.montoCentavos).toBe(10_500);
+    });
+
+    it('en los embargos separa también por orden y la descripción lleva el número', () => {
+      const embargo = (cambios: Partial<LineaParaElEvento>) =>
+        retencion({ naturaleza: 'embargo_judicial', beneficiarioTerceroId: 'juzgado', ...cambios });
+      const lineas = lineasDelEvento(
+        [
+          embargo({ descuentoId: 'd1', ordenDelEmbargo: 'C-1-2026' }),
+          embargo({ descuentoId: 'd2', ordenDelEmbargo: 'C-2-2026', trabajadorId: 't2' }),
+        ],
+        PORTRABAJADOR,
+      );
+
+      expect(lineas.map(({ descripcion }) => descripcion).sort()).toEqual([
+        'Embargo, orden C-1-2026',
+        'Embargo, orden C-2-2026',
+      ]);
+    });
+
+    it('sin beneficiario la línea sale sin tercero y el IGSS y el ISR nunca llevan uno', () => {
+      const lineas = lineasDelEvento(
+        [
+          retencion({}),
+          linea({ tipo: 'descuento', naturaleza: 'isr', conceptoId: 'isr', beneficiarioTerceroId: 'otro' }),
+        ],
+        PORTRABAJADOR,
+      );
+
+      expect(lineas.map(({ beneficiarioTerceroId }) => beneficiarioTerceroId)).toEqual([null, null]);
+    });
   });
 });

@@ -41,6 +41,12 @@ export interface LineaParaElEvento {
   localidadId: string;
   /** Centavos. */
   monto: number;
+  /** El tercero que recibe lo retenido, si el descuento programado lo tiene (A4). */
+  beneficiarioTerceroId: string | null;
+  /** El descuento programado de donde sale la línea; nulo en las líneas que no vienen de uno. */
+  descuentoId: string | null;
+  /** El número de orden (expediente) del embargo; nulo si no es un embargo o no lo dice. */
+  ordenDelEmbargo: string | null;
 }
 
 /** Cómo se arman las líneas: el detalle de las provisiones y lo que cada línea cargó contra la provisión (C2). */
@@ -56,6 +62,21 @@ const esDeProvision = ({ tipo, naturaleza }: LineaParaElEvento): boolean =>
 
 /** Los anticipos descontados se cobran a la persona: su auxiliar es por trabajador (A4). */
 const esAnticipo = ({ naturaleza }: LineaParaElEvento): boolean => naturaleza === 'anticipo';
+
+const RETENCIONES_A_TERCEROS: ReadonlySet<Naturaleza> = new Set([
+  'embargo_alimentos',
+  'embargo_judicial',
+  'prestamo_de_tercero',
+  'cuota_sindical',
+  'otro_descuento_voluntario',
+]);
+
+/** Lo retenido para entregar a un tercero (acreedor, juzgado, sindicato): su auxiliar es por beneficiario (A4). */
+export const esRetencionATercero = ({ tipo, naturaleza }: Pick<LineaParaElEvento, 'tipo' | 'naturaleza'>): boolean =>
+  tipo === 'descuento' && RETENCIONES_A_TERCEROS.has(naturaleza);
+
+const esEmbargo = ({ naturaleza }: LineaParaElEvento): boolean =>
+  naturaleza === 'embargo_alimentos' || naturaleza === 'embargo_judicial';
 
 const conPersona = (fila: LineaParaElEvento, { detalleDeProvisiones }: OpcionesDeLasLineas): boolean =>
   esAnticipo(fila) || (esDeProvision(fila) && detalleDeProvisiones === 'por_trabajador');
@@ -82,11 +103,27 @@ export function lineasDelEvento(
   return [...agregadas.values()];
 }
 
-/** La llave de agregación: concepto, destino, localidad, si cotiza al IGSS y, si va por persona, la relación (A6, A10). */
+/**
+ * La llave de agregación: concepto, destino, localidad, si cotiza al IGSS y, si va por persona, la relación (A6, A10). Las
+ * retenciones a terceros suman además el beneficiario y, en los embargos, la orden (A4): dos procesos del mismo juzgado no
+ * se mezclan.
+ */
 const llaveDeAgregacion = (fila: LineaParaElEvento, conPersonaLaLinea: boolean): string =>
-  [fila.conceptoId, fila.destino, fila.localidadId, fila.cotizaIgss, conPersonaLaLinea ? fila.relacionId : ''].join(
-    '|',
-  );
+  [
+    fila.conceptoId,
+    fila.destino,
+    fila.localidadId,
+    fila.cotizaIgss,
+    conPersonaLaLinea ? fila.relacionId : '',
+    ...llaveDeRetencion(fila),
+  ].join('|');
+
+const llaveDeRetencion = (fila: LineaParaElEvento): string[] =>
+  esRetencionATercero(fila) ? [fila.beneficiarioTerceroId ?? '', esEmbargo(fila) ? (fila.descuentoId ?? '') : ''] : [];
+
+/** «Embargo, orden X»: lo que el contador necesita para probar lo entregado por cada orden. */
+const descripcionDeLaRetencion = (fila: LineaParaElEvento): string | null =>
+  esRetencionATercero(fila) && esEmbargo(fila) ? `Embargo, orden ${fila.ordenDelEmbargo ?? 'sin número'}` : null;
 
 function sumarLinea(
   actual: LineaDeEventoDePlanilla | undefined,
@@ -107,7 +144,8 @@ function sumarLinea(
     ...persona,
     cotizaIgss: fila.cotizaIgss,
     ...sumarCargos(actual, cargo),
-    beneficiarioTerceroId: null,
+    beneficiarioTerceroId: esRetencionATercero(fila) ? fila.beneficiarioTerceroId : null,
+    descripcion: descripcionDeLaRetencion(fila),
   };
 }
 

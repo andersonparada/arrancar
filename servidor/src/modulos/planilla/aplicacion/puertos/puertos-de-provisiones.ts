@@ -11,7 +11,6 @@ export interface PoliticaContable {
   ventajaEconomica: 'no_asentar' | 'asentar_contra_rol';
   separarNoDeducibles: boolean;
   liberacionEnProduccion: 'recuperacion' | 'por_asignar';
-  sobranteDeProvision: 'ajuste_del_cierre' | 'liberar_al_pagar';
   /** La empresa indemniza siempre por voluntad, reglamento o pacto: su provisión nunca se libera al terminar. */
   indemnizacionEnTodaTerminacion: boolean;
 }
@@ -116,6 +115,8 @@ export interface RepositorioDeProvisiones {
 export interface ConsultasParaContabilidad {
   conceptosParaEnlazar(naturalezas?: readonly string[]): Promise<{ id: string; nombre: string; activo: boolean }[]>;
   localidadesParaEnlazar(): Promise<{ id: string; nombre: string; activo: boolean }[]>;
+  /** Cuántas líneas de retención a terceros de planillas aprobadas, hasta esa fecha, no dicen a quién se entregan (A4). */
+  retencionesSinBeneficiario(al: string): Promise<number>;
   /** El nombre para mostrar de los terceros (sus trabajadores), por id. */
   nombresDeTerceros(ids: readonly string[]): Promise<Map<string, string>>;
 }

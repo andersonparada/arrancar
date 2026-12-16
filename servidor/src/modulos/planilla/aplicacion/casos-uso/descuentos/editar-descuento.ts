@@ -16,6 +16,7 @@ import {
   datosDeDescuento,
   descuentoBloqueado,
   esEmbargo,
+  exigirBeneficiarioDelEmbargo,
   exigirPermisosDeEscritura,
   RECURSO_DE_DESCUENTOS,
   type DependenciasDeDescuentos,
@@ -42,13 +43,14 @@ export class EditarDescuento {
    * se anula y se crea otro. Queda en la auditoría como estaba. En un anticipo o una deuda con el patrono, bajar el monto
    * total es condonar la diferencia (§31.5 2): pide `planilla.anticipos.condonar`, el motivo y la separación de funciones,
    * y la entrada `corregir` lleva `saldoCondonadoCentavos`. Quitar el monto total no se permite.
-   * @throws MontosSinPermiso, EmbargosSinPermiso, DescuentoConAplicaciones, DescuentoInvalido, MontoTotalNoSeQuita,
+   * @throws MontosSinPermiso, EmbargosSinPermiso, EmbargoSinBeneficiario, DescuentoConAplicaciones, DescuentoInvalido, MontoTotalNoSeQuita,
    *   CondonarSinPermiso, QuienRegistroOPagoNoCondona, DescuentoNoVigente, RecursoNoEncontrado,
    *   ConceptoNoSirveParaElDescuento o DescuentoSinAutorizacion.
    */
   ejecutar(operador: Operador, datos: Datos): Promise<DescuentoDto & { advertencias: AvisoDePago[] }> {
     const { descuentoId, solicitud, vista } = datos;
     exigirPermisosDeEscritura(vista, esEmbargo(solicitud.clase));
+    exigirBeneficiarioDelEmbargo(solicitud);
     const { unidadDeTrabajo, descuentos, consultas, auditoria } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
       const descuento = await descuentoBloqueado(descuentos, descuentoId);

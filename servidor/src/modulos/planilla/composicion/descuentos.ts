@@ -19,14 +19,15 @@ import { intercambioDeDescuentos } from './descuentos-excel.js';
 import { DescuentosControlador } from '../http/descuentos.controlador.js';
 import { rutasDeDescuentos } from '../http/descuentos.rutas.js';
 import { OrdenesABancosEnMediador } from '../infraestructura/ordenes-a-bancos-en-mediador.js';
+import { ConsultasDeTercerosParaExcel } from '../infraestructura/persistencia/consultas-de-terceros-para-excel.drizzle.js';
 import { ConsultasDeTrabajadoresParaExcel } from '../infraestructura/persistencia/consultas-de-trabajadores-para-excel.drizzle.js';
 import { ConsultasDeDescuentosDrizzle } from '../infraestructura/persistencia/consultas-de-descuentos.drizzle.js';
 import { PoliticasDeAnticiposEnConfiguracion } from '../infraestructura/politicas-de-anticipos-en-configuracion.js';
 import { RegistroDeOperacionesDrizzle } from '../infraestructura/persistencia/registro-de-operaciones.drizzle.js';
 import { RepositorioDeDescuentosDrizzle } from '../infraestructura/persistencia/repositorio-de-descuentos.drizzle.js';
 
-/** Raíz de composición de los descuentos programados y los anticipos: aquí se eligen las implementaciones concretas. */
-export function rutasDeDescuentosComponidas(): FastifyPluginAsyncZod {
+/** Lo que comparten todos los casos de uso de los descuentos: la base y, para los que pagan o informan, Bancos y los eventos. */
+function dependenciasDeDescuentos() {
   const compartidas = dependenciasCompartidas();
   const comunes = {
     unidadDeTrabajo: compartidas.unidadDeTrabajo,
@@ -42,8 +43,18 @@ export function rutasDeDescuentosComponidas(): FastifyPluginAsyncZod {
     eventos: compartidas.publicadorDeEventos,
     politicas: new PoliticasDeAnticiposEnConfiguracion(),
   };
-  const crear = new CrearDescuento(comunes);
-  const listar = new ListarDescuentosParaExcel({ ...comunes, personas: new ConsultasDeTrabajadoresParaExcel() });
+  return { comunes, conBancos };
+}
+
+/** Raíz de composición de los descuentos programados y los anticipos: aquí se eligen las implementaciones concretas. */
+export function rutasDeDescuentosComponidas(): FastifyPluginAsyncZod {
+  const { comunes, conBancos } = dependenciasDeDescuentos();
+  const crear = new CrearDescuento({ ...comunes, eventos: conBancos.eventos, bancos: conBancos.bancos });
+  const listar = new ListarDescuentosParaExcel({
+    ...comunes,
+    personas: new ConsultasDeTrabajadoresParaExcel(),
+    terceros: new ConsultasDeTercerosParaExcel(),
+  });
   return rutasDeDescuentos(
     controladorDeDescuentos(comunes, conBancos, crear),
     intercambioDeDescuentos({ listar, crear }),
@@ -60,7 +71,7 @@ function controladorDeDescuentos(
     obtener: new ObtenerDescuento(comunes),
     crear,
     editar: new EditarDescuento({ ...comunes, politicas: conBancos.politicas }),
-    terminar: new TerminarDescuento({ ...comunes, politicas: conBancos.politicas }),
+    terminar: new TerminarDescuento({ ...conBancos }),
     anular: new AnularDescuento(conBancos),
     anticipo: new RegistrarAnticipo({ ...conBancos, operaciones: new RegistroDeOperacionesDrizzle() }),
     pagarAnticipo: new PagarAnticipo({ ...conBancos, operaciones: new RegistroDeOperacionesDrizzle() }),

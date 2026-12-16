@@ -107,7 +107,7 @@ describe('el día del cierre pertenece al período que cierra', () => {
     expect(plan.cargos.get(0)).toEqual({ contraProvisionCentavos: 300_000, excesoCentavos: 0 });
   });
 
-  it('con «liberar al pagar» el pago de ese día libera lo que sobra del período que cierra', async () => {
+  it('el pago de ese día no libera lo que sobra del período que cierra: queda para el ajuste del cierre', async () => {
     const persona = await nuevaPersona(cuenta);
     await saldoInicial(cuenta, persona, { corte: '2025-06-30', bono_14: 20_000 });
     await devengarAlMes(cuenta, persona, { tipo: 'bono_14', fechas: MESES_DEL_BONO });
@@ -120,13 +120,13 @@ describe('el día del cierre pertenece al período que cierra', () => {
           lineaDePago(persona, { naturaleza: 'bono_14', centavos: 300_000 }),
           lineaDeProvision(persona, { naturaleza: 'provision_bono_14', centavos: 25_000 }),
         ],
-        politica: { ...POLITICA, sobranteDeProvision: 'liberar_al_pagar' },
+        politica: POLITICA,
         relacionesLiquidadas: [],
       }),
     );
 
     expect(plan.cargos.get(0)).toEqual({ contraProvisionCentavos: 300_000, excesoCentavos: 0 });
-    expect(plan.liberaciones).toEqual([expect.objectContaining({ tipo: 'bono_14', montoCentavos: 20_000 })]);
+    expect(plan.liberaciones).toEqual([]);
   });
 });
 

@@ -33,6 +33,7 @@ import {
   ReglaDePagoDeDeclaracionAnulado,
   ReglaDePagoDeIsrAnulado,
 } from './reglas/planilla-declaraciones.js';
+import { ReglaDeAnticipoDePlanillaAnulado, ReglaDeAnticipoDePlanillaPagado } from './reglas/planilla-anticipos.js';
 import {
   ReglaDePagoDePlanillaAnulado,
   ReglaDePagoDePlanillaRegistrado,
@@ -123,6 +124,8 @@ function reglasDePlanilla(): ReglaDeHecho[] {
     new ReglaDePagoDeDeclaracionAnulado(),
     new ReglaDeIsrRetenidoPagado(),
     new ReglaDePagoDeIsrAnulado(),
+    new ReglaDeAnticipoDePlanillaPagado(),
+    new ReglaDeAnticipoDePlanillaAnulado(),
   ];
 }
 

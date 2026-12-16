@@ -82,6 +82,7 @@ export const ROLES_DE_CUENTA = [
   'especie_entregada_al_personal',
   'ajustes_de_neto_de_planilla',
   'recuperacion_de_provisiones_laborales',
+  'prestamos_y_deudas_de_empleados',
 ] as const;
 
 export type RolDeCuenta = (typeof ROLES_DE_CUENTA)[number];

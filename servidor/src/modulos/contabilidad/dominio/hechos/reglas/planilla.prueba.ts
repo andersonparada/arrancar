@@ -18,6 +18,7 @@ const linea = (cambios: Partial<LineaDeEventoDePlanilla>): LineaDeEventoDePlanil
   contraProvisionCentavos: 0,
   excesoCentavos: 0,
   beneficiarioTerceroId: null,
+  descripcion: null,
   ...cambios,
 });
 

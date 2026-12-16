@@ -78,7 +78,12 @@ describe('pagos, retiros y declaraciones', () => {
     expect(descuadre(plan)).toBe(0);
     expect(lineasDe(plan)).toMatchObject([
       { rol: 'cuenta_bancaria', llave: 'banco-2', debe: 100_000 },
-      { rol: 'cuentas_por_cobrar_a_empleados', terceroId: 'ter-c', debe: 20_000 },
+      {
+        rol: 'prestamos_y_deudas_de_empleados',
+        terceroId: 'ter-c',
+        alternativa: { rol: 'cuentas_por_cobrar_a_empleados' },
+        debe: 20_000,
+      },
       { rol: 'efectivo_para_planilla', haber: 120_000 },
     ]);
   });

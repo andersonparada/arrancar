@@ -32,7 +32,6 @@ export const POLITICA: PoliticaContable = {
   ventajaEconomica: 'no_asentar',
   separarNoDeducibles: false,
   liberacionEnProduccion: 'recuperacion',
-  sobranteDeProvision: 'ajuste_del_cierre',
   indemnizacionEnTodaTerminacion: false,
 };
 
@@ -153,6 +152,9 @@ export function lineaDePago(
     destino: 'administracion',
     localidadId: persona.escenario.localidadId,
     monto: datos.centavos,
+    beneficiarioTerceroId: null,
+    descuentoId: null,
+    ordenDelEmbargo: null,
   };
 }
 

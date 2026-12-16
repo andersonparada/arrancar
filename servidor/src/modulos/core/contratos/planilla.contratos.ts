@@ -27,6 +27,8 @@ export interface LineaDeEventoDePlanilla {
   excesoCentavos: number;
   /** Quien recibe lo retenido (embargo, préstamo, sindicato); nulo si no se conoce (A4). */
   beneficiarioTerceroId: string | null;
+  /** Solo en las retenciones de un embargo: «Embargo, orden <número>», para probar cuánto se entregó por cada orden (CT arts. 96 y 97). */
+  descripcion: string | null;
 }
 
 /** Lo que se le debe a una persona (o a todas, sin detalle): el neto de los recibos, que Contabilidad acredita en sueldos por pagar. */
@@ -143,14 +145,22 @@ export interface DatosDelRetiroEnElEvento {
   custodioTerceroId: string | null;
 }
 
-/** Un anticipo de salario pagado o anulado: nace una cuenta por cobrar al trabajador (`cuentas_por_cobrar_a_empleados`). */
+/**
+ * Un anticipo de salario pagado o anulado: nace una cuenta por cobrar al trabajador (`cuentas_por_cobrar_a_empleados`).
+ * Un anticipo que llegó por el formulario o Excel (ya entregado, sin Bancos) se informa como `efectivo_sin_banco`, con la
+ * fecha de inicio del descuento como fecha de la entrega.
+ */
 export interface DatosDelAnticipoEnElEvento {
   empresaId: string;
   descuentoId: string;
   trabajadorId: string;
+  /** El tercero del trabajador: el auxiliar de `cuentas_por_cobrar_a_empleados` (A4). */
+  terceroId: string;
   fecha: string;
   forma: 'transferencia' | 'cheque' | 'efectivo_sin_banco';
   movimientoId: string | null;
+  /** La cuenta del movimiento de Bancos; nula sin banco (A1). */
+  cuentaBancariaId: string | null;
   montoCentavos: number;
 }
 
@@ -205,8 +215,9 @@ declare module '../eventos/bus-eventos.js' {
     /**
      * Se anuló un anticipo: `fechaDeAnulacion` es la fecha contable de la reversa. `tipo` distingue la reversión del pago
      * por Bancos (el dinero volvió) de la condonación (entregado sin Bancos, sin devolución): en ese caso
-     * `saldoCondonadoCentavos` es lo que se dejó de cobrar. El tratamiento contable, ante el IGSS y en el ISR de lo
-     * condonado lo define el contador antes de que Contabilidad lo consuma.
+     * `saldoCondonadoCentavos` es lo que se dejó de cobrar. Cerrar un anticipo con saldo también se informa como
+     * condonación. Contabilidad la deja como hecho pendiente visible hasta que el contador defina su tratamiento (salario
+     * afecto a IGSS e ISR o gasto no deducible, PL-8c); no mueve la cuenta por cobrar.
      */
     'planilla.anticipo_anulado': DatosDelAnticipoEnElEvento & {
       fechaDeAnulacion: string;
