@@ -1,4 +1,6 @@
 import { PrecioParaRepartirFaltante } from './errores-de-cierres.js';
+import { exigirQueCuadra } from './cuadre-de-la-liquidacion.js';
+import { CostoConjuntoNoCuadra } from './errores-de-liquidacion.js';
 import type { PapelDeProducto } from './productos-de-cultivo.js';
 import { asignarConTope } from './reparto-proporcional.js';
 
@@ -144,11 +146,16 @@ function repartirEntreArticulos(total: number, conjunto: readonly RenglonDeCierr
   );
 }
 
-/** Lo que se reparte entre los principales y coproductos: costo real − pérdidas − lo que costaron los subproductos. */
+/**
+ * Lo que se reparte entre los principales y coproductos: costo real − pérdidas − lo que costaron los subproductos.
+ * @throws CostoConjuntoNoCuadra si da negativo: no se recorta en silencio (NIIF para las Pymes 13.10).
+ */
 function costoDelConjunto(entrada: EntradaDeLiquidacion) {
   const subproductos = entrada.renglones.filter((renglon) => renglon.papel === 'subproducto');
   const delSubproducto = suma(subproductos.map((renglon) => renglon.costoProvisionalCentavos));
-  return Math.max(0, entrada.costoRealCentavos - entrada.perdidasCentavos - delSubproducto);
+  const costo = entrada.costoRealCentavos - entrada.perdidasCentavos - delSubproducto;
+  if (costo < 0) throw new CostoConjuntoNoCuadra();
+  return costo;
 }
 
 interface EntradaDeLiquidacion {
@@ -166,6 +173,7 @@ const SIN_PRECIOS: PreciosParaRepartir = { anotados: new Map(), catalogo: new Ma
  * principal y coproductos, sin pasar del valor neto realizable de cada una. Lo que no cabe es deterioro del ciclo y lo
  * que queda por debajo del costo provisional es una rebaja. Los subproductos no se tocan.
  * @throws PrecioParaRepartirFaltante si hay varios artículos y a alguno le falta el precio.
+ * @throws CostoConjuntoNoCuadra si el costo conjunto da negativo o lo ajustado más el deterioro no es el saldo.
  */
 export function liquidarCierre(entrada: EntradaDeLiquidacion): LiquidacionDelCierre {
   const { costoRealCentavos, perdidasCentavos, renglones, precios = SIN_PRECIOS } = entrada;
@@ -175,7 +183,12 @@ export function liquidarCierre(entrada: EntradaDeLiquidacion): LiquidacionDelCie
   const delConjunto = renglones.filter((renglon) => renglon.papel !== 'subproducto');
   const base = { diferenciaCentavos, costoConjuntoCentavos, preciosUsados: [] as PrecioUsado[] };
   if (suma(delConjunto.map((r) => r.cantidadEnDiezmilesimas)) === 0)
-    return { ...base, ajustes: [], ajustadoCentavos: 0, deterioroCentavos: Math.max(0, diferenciaCentavos) };
+    return exigirQueCuadra({
+      ...base,
+      ajustes: [],
+      ajustadoCentavos: 0,
+      deterioroCentavos: Math.max(0, diferenciaCentavos),
+    });
   const varios = indicesPorArticulo(delConjunto).length > 1;
   const { renglones: conjunto, usados } = varios
     ? conPreciosCompletos(delConjunto, precios)
@@ -186,5 +199,5 @@ export function liquidarCierre(entrada: EntradaDeLiquidacion): LiquidacionDelCie
     return { renglon, costoFinalCentavos, ajusteCentavos: costoFinalCentavos - renglon.costoProvisionalCentavos };
   });
   const ajustadoCentavos = suma(ajustes.map((ajuste) => ajuste.ajusteCentavos));
-  return { ...base, preciosUsados: usados, ajustes, ajustadoCentavos, deterioroCentavos: sobrante };
+  return exigirQueCuadra({ ...base, preciosUsados: usados, ajustes, ajustadoCentavos, deterioroCentavos: sobrante });
 }

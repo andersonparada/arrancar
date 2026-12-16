@@ -39,6 +39,7 @@ export class RegistrarPerdida {
       const ciclo = await cicloAbiertoParaPerder(ciclos, solicitud.cicloId);
       const hoy = await reloj.hoy(operador);
       exigirFechaDePerdida(solicitud.fecha, { hoy, inicio: await fechaDeInicio.obtener(operador) });
+      ciclo.exigirHechoAnteriorAlOcupanteNuevo(solicitud.fecha);
       const { saldoCentavos } = await costos.aLaFecha(ciclo.id.valor, solicitud.fecha);
       const baja = bajaDePerdida({ solicitud, saldoCentavos, vista });
       const perdida = await this.armar(operador, { ciclo, solicitud, baja });

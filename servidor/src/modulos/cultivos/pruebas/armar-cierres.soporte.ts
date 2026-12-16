@@ -4,6 +4,7 @@ import {
   UnidadDeTrabajoEnMemoria,
 } from '../../core/compartido/pruebas/dobles-compartidos.js';
 import { RevisorDeRentaDelCierre } from '../aplicacion/casos-uso/cierres/revisor-de-renta-del-cierre.js';
+import { ComprobadorDeReapertura } from '../aplicacion/casos-uso/cierres/comprobador-de-reapertura.js';
 import type { DependenciasDeCierres } from '../aplicacion/casos-uso/cierres/dependencias-de-cierres.js';
 import type { RenglonDeCosechaParaCerrar } from '../aplicacion/puertos/cierres.js';
 import type { ConsultasCiclos } from '../aplicacion/puertos/repositorio-ciclos.js';
@@ -19,6 +20,7 @@ import {
   RentasDelCicloEnMemoria,
 } from './dobles-de-cierres.js';
 import { ConfiguracionDeRentaFija, CosechadoFijo } from './dobles-de-renta.soporte.js';
+import { OcupacionEnMemoria, PARCELA_EN_FECHA } from './dobles-de-reapertura.js';
 import { AuxiliarEnMemoria, CiclosEnMemoria } from './dobles-de-labores.js';
 
 export const operadorDeCierres = operadorDeDivisiones;
@@ -64,9 +66,12 @@ export function armarCierres() {
   const politica = new ConfiguracionDeRentaFija();
   const configuracion = {
     ...{ avisar: true, fecha: 'ultimo_movimiento' as 'ultimo_movimiento' | 'hoy' },
+    reabrir: 'por_fechas_reales' as 'por_fechas_reales' | 'rechazar',
     avisarSubproductoPendiente: async () => configuracion.avisar,
     fechaSugerida: async () => configuracion.fecha,
+    reabrirConParcelaOcupada: async () => configuracion.reabrir,
   };
+  const parcelasOcupadas = new OcupacionEnMemoria();
   const plantaciones = new PlantacionesEnMemoria();
   const dependencias: DependenciasDeCierres = {
     unidadDeTrabajo: new UnidadDeTrabajoEnMemoria(),
@@ -84,10 +89,18 @@ export function armarCierres() {
     fechas: { primerDiaAbierto: async () => null },
     configuracion: configuracion as ConfiguracionDeCierre & typeof configuracion,
     renta: new RevisorDeRentaDelCierre({ rentas, contratos, cosechado, politica }),
+    reapertura: new ComprobadorDeReapertura({
+      validador: parcelasOcupadas,
+      ocupacion: parcelasOcupadas,
+      parcelas: {
+        enFecha: async (_o, parcelaId) => ({ ...PARCELA_EN_FECHA, nombre: `Parcela ${parcelaId.slice(-2)}` }),
+      },
+      configuracion: configuracion as ConfiguracionDeCierre & typeof configuracion,
+    }),
   };
   return {
     ...{ ciclo, auxiliar, auditoria, publicador, costos, cierres, inventario, rentas, contratos, plantaciones },
-    ...{ cosechado, politica, configuracion, dependencias },
+    ...{ cosechado, politica, configuracion, dependencias, parcelasOcupadas },
   };
 }
 

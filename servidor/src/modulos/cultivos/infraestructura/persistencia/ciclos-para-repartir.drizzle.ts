@@ -61,6 +61,8 @@ export class CiclosParaRepartirDrizzle implements CiclosParaRepartir {
         and(
           eq(ciclos.localidadId, localidadId),
           eq(ciclos.estado, 'en_curso'),
+          // Un ciclo reabierto ya no ocupa la parcela después de la fecha del cierre revertido.
+          sql`(${ciclos.fechaDeCierreRevertido} is null or ${ciclos.fechaDeCierreRevertido} >= ${`${mes.slice(0, 7)}-01`})`,
           sql`coalesce(${ciclos.fechaDeSiembra}, ${ciclos.fechaDeSiembraPlaneada}) <= ${ultimoDiaDelMes(mes)}`,
           this.sinDivisionPosterior(mes),
         ),

@@ -148,4 +148,9 @@ export interface ConfiguracionDeCierre {
   avisarSubproductoPendiente(operador: { cuentaId: string; empresaId: string }): Promise<boolean>;
   /** `cultivos.cierre.fecha_sugerida`: la fecha que la pantalla propone para cerrar. */
   fechaSugerida(operador: { cuentaId: string; empresaId: string }): Promise<'ultimo_movimiento' | 'hoy'>;
+  /** `cultivos.cierre.reabrir_con_parcela_ocupada`: cómo se reabre un ciclo anual cuya parcela ya tiene otro ocupante. */
+  reabrirConParcelaOcupada(operador: {
+    cuentaId: string;
+    empresaId: string;
+  }): Promise<'por_fechas_reales' | 'rechazar'>;
 }

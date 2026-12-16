@@ -309,6 +309,13 @@
       "when": 1797373382752,
       "tag": "0043_cu8_cosechado_por_fecha",
       "breakpoints": true
+    },
+    {
+      "idx": 44,
+      "version": "7",
+      "when": 1797389247765,
+      "tag": "0044_cu8_reapertura_y_baja_de_renta",
+      "breakpoints": true
     }
   ]
 }

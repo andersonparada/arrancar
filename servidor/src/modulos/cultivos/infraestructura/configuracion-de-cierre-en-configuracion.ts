@@ -18,4 +18,18 @@ export class ConfiguracionDeCierreEnConfiguracion implements ConfiguracionDeCier
       empresaId,
     });
   }
+
+  reabrirConParcelaOcupada(operador: {
+    cuentaId: string;
+    empresaId: string;
+  }): Promise<'por_fechas_reales' | 'rechazar'> {
+    const { cuentaId, empresaId } = operador;
+    return configuracion.lector.obtener<'por_fechas_reales' | 'rechazar'>(
+      'cultivos.cierre.reabrir_con_parcela_ocupada',
+      {
+        cuentaId,
+        empresaId,
+      },
+    );
+  }
 }

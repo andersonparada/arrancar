@@ -4,7 +4,7 @@ import type { Ciclo } from '../../../dominio/ciclo.js';
 import { CicloNoCerrado, ReaperturaConFechaCerrada } from '../../../dominio/errores-de-cierres.js';
 import { CicloInvalido } from '../../../dominio/errores-de-ciclos.js';
 import { CicloReabierto } from '../../../dominio/eventos-de-cierres.js';
-import type { CierreDeCicloDto, VistaDeCierres } from '../../dto/cierre.dto.js';
+import type { CierreDeCicloDto, ResultadoDeCierreDto, VistaDeCierres } from '../../dto/cierre.dto.js';
 import type { CierreVigente } from '../../puertos/cierres.js';
 import { devolverAlCiclo } from './devolver-al-ciclo.js';
 import { devolverLaPlantacion } from './plantacion-del-cierre.js';
@@ -18,17 +18,19 @@ export class ReabrirCiclo {
    * Reabre un ciclo cerrado: solo si el mes del cierre sigue abierto en Contabilidad y en Inventarios. Anula en
    * Inventarios el costo adicional y la rebaja del cierre, devuelve a la liquidación su fila contraria en el auxiliar,
    * marca el cierre como revertido (y devuelve a `en_formacion` la plantación que se perdió) y deja la auditoría con el
-   * ciclo y el cierre como estaban.
+   * ciclo y el cierre como estaban. Antes comprueba que la parcela siga libre de la siembra a la fecha del cierre (con
+   * `cultivos.cierre.reabrir_con_parcela_ocupada`); un traslape permitido sale como aviso.
    * @throws RecursoNoEncontrado si el ciclo no existe o el operador no lo ve.
    * @throws CicloInvalido si falta el motivo.
    * @throws CicloNoCerrado si el ciclo no está cerrado.
    * @throws ReaperturaConFechaCerrada si el período del cierre ya está cerrado.
+   * @throws ParcelaOcupadaAlReabrir, PlantacionNuevaEnLaParcela o ReaperturaRechazadaPorConfiguracion si la parcela ya se ocupó.
    * @throws ExistenciaNegativa… lo que responda Inventarios al anular su ajuste; nada queda a medias.
    */
   ejecutar(
     operador: Operador,
     entrada: { cicloId: string; motivo: string; vista: VistaDeCierres },
-  ): Promise<CierreDeCicloDto> {
+  ): Promise<ResultadoDeCierreDto> {
     const motivo = entrada.motivo.trim();
     if (!motivo || motivo.length > 300)
       throw new CicloInvalido('El motivo de la reapertura lleva de 1 a 300 caracteres.');
@@ -40,17 +42,18 @@ export class ReabrirCiclo {
   private async reabrir(
     operador: Operador,
     entrada: { cicloId: string; motivo: string; vista: VistaDeCierres },
-  ): Promise<CierreDeCicloDto> {
+  ): Promise<ResultadoDeCierreDto> {
     const { ciclos, consultas, consultasDeCiclos, auditoria, publicadorDeEventos } = this.dependencias;
     const { cicloId, motivo, vista } = entrada;
     const ciclo = await cicloExistente(ciclos, cicloId);
     const vigente = await this.vigente(operador, { ciclo, cicloId });
+    const avisos = await this.dependencias.reapertura.comprobar(operador, { ciclo, hasta: vigente.fecha });
     const anterior = { ciclo: await consultasDeCiclos.obtener(cicloId), cierre: await consultas.obtener(vigente.id) };
     await this.deshacer(operador, { ciclo, vigente, cierre: anterior.cierre, motivo });
     await auditoria.registrar({ recurso: 'cultivos.ciclos', registroId: cicloId, accion: 'reabrir', anterior, motivo });
     const cierre = await consultas.obtener(vigente.id);
     await publicadorDeEventos.publicar([new CicloReabierto(eventoDe(ciclo, cierre))]);
-    return cierreParaVer(cierre, vista);
+    return { cierre: cierreParaVer(cierre, vista), avisos };
   }
 
   private async vigente(operador: Operador, entrada: { ciclo: Ciclo; cicloId: string }): Promise<CierreVigente> {

@@ -1,5 +1,12 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
+import type { ErrorEsperado } from '../../../../core/compartido/dominio/errores.js';
 import { deCentavos } from '../../../../core/compartido/dominio/centavos.js';
+import type { Ciclo } from '../../../dominio/ciclo.js';
+import {
+  FechaDeCierreAnterior,
+  FechaDeCierreCerrada,
+  MovimientoPosteriorAlCierre,
+} from '../../../dominio/errores-de-cierres.js';
 import type { PropuestaDeCierreDto, SolicitudDeCierre, VistaDeCierres } from '../../dto/cierre.dto.js';
 import { cicloExistente } from '../ciclos/dependencias-de-ciclos.js';
 import type { DependenciasDeCierres } from './dependencias-de-cierres.js';
@@ -32,15 +39,47 @@ export class ProponerCierre {
     return unidadDeTrabajo.ejecutar(operador, async () => {
       const ciclo = await cicloExistente(ciclos, entrada.cicloId);
       const { verCostos } = entrada.vista;
-      const preparado = await this.preparador.preparar(operador, { ciclo, solicitud: entrada.solicitud, verCostos });
-      const fechaSugerida = await this.fechas.sugerida(operador, { ciclo, ultima: preparado.ultima });
-      return { ...propuestaDe(preparado, verCostos), fechaSugerida };
+      try {
+        const preparado = await this.preparador.preparar(operador, { ciclo, solicitud: entrada.solicitud, verCostos });
+        const fechaSugerida = await this.fechas.sugerida(operador, { ciclo, ultima: preparado.ultima });
+        return { ...propuestaDe(preparado, verCostos), fechaSugerida, rechazoDeFecha: null };
+      } catch (error) {
+        if (!esRechazoDeFecha(error)) throw error;
+        return this.conLaFechaRechazada(operador, { ciclo, solicitud: entrada.solicitud, error });
+      }
     });
+  }
+
+  /**
+   * La fecha pedida (o la de hoy) se rechazó, por ejemplo porque su período está cerrado: no hay con qué calcular la
+   * liquidación, pero la pantalla necesita la fecha sugerida y el motivo para elegir otra.
+   */
+  private async conLaFechaRechazada(
+    operador: Operador,
+    entrada: { ciclo: Ciclo; solicitud: SolicitudDeCierre; error: ErrorEsperado },
+  ): Promise<PropuestaDeCierreDto> {
+    const { ciclo, solicitud, error } = entrada;
+    const ultima = await this.preparador.ultimaFecha(ciclo);
+    const fecha = solicitud.fecha ?? (await this.dependencias.reloj.hoy(operador));
+    return {
+      ...{ fecha, diferencia: null, ajustado: null, deterioro: null },
+      ...{ ajustesDeRenta: [], preciosDeReferencia: [], avisos: [] },
+      fechaSugerida: await this.fechas.sugerida(operador, { ciclo, ultima }),
+      rechazoDeFecha: { codigo: error.codigo, mensaje: error.message, detalles: error.detalles ?? null },
+    };
   }
 }
 
+const esRechazoDeFecha = (error: unknown): error is ErrorEsperado =>
+  error instanceof FechaDeCierreCerrada ||
+  error instanceof FechaDeCierreAnterior ||
+  error instanceof MovimientoPosteriorAlCierre;
+
 /** La propuesta que se muestra: sin `costos.ver` los montos, los valores y los precios salen nulos. */
-function propuestaDe(preparado: CierrePreparado, verCostos: boolean): Omit<PropuestaDeCierreDto, 'fechaSugerida'> {
+function propuestaDe(
+  preparado: CierrePreparado,
+  verCostos: boolean,
+): Omit<PropuestaDeCierreDto, 'fechaSugerida' | 'rechazoDeFecha'> {
   const { liquidacion, ajustesDeRenta, fecha, avisos } = preparado;
   const monto = (centavos: number) => (verCostos ? deCentavos(centavos) : null);
   return {

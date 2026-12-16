@@ -29,6 +29,7 @@ const COLUMNAS_EDITABLES_DE_CICLOS = [
   'produccion_esperada',
   'estado',
   'fecha_de_cierre',
+  'fecha_de_cierre_revertido',
   'saldo_inicial_en',
   'observaciones',
   'fecha_de_anulacion',

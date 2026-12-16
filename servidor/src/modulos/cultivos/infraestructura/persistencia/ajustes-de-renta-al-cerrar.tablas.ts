@@ -70,7 +70,10 @@ const llavesDeLaRenta = (t: Columnas) => [
 
 const reglasDeLosNumeros = (t: Columnas) => [
   check('ajustes_de_renta_al_cerrar_cantidad_valida', sql`(${t.cantidad} = 0) = (${t.monto} = 0)`),
-  check('ajustes_de_renta_al_cerrar_valor_valido', sql`${t.valorUnitario} > 0`),
+  check(
+    'ajustes_de_renta_al_cerrar_valor_valido',
+    sql`${t.valorUnitario} > 0 or (${t.valorUnitario} = 0 and ${t.cantidad} = 0)`,
+  ),
   check('ajustes_de_renta_al_cerrar_monto_del_signo', sql`${t.monto} = 0 or (${t.monto} > 0) = (${t.cantidad} > 0)`),
 ];
 

@@ -223,7 +223,7 @@ describe('reabrir un ciclo', () => {
     const reabierto = await reabrir(ciclo.cicloId);
 
     expect(reabierto.estado, JSON.stringify(reabierto.cuerpo)).toBe(200);
-    expect(reabierto.cuerpo).toMatchObject({
+    expect(reabierto.cuerpo.cierre).toMatchObject({
       id: cierre.id,
       estado: 'revertido',
       motivoDeReversion: 'Faltaba un costo',
@@ -279,7 +279,7 @@ describe('permisos del cierre', () => {
     expect(cierre.cuerpo.cierre).toMatchObject({ costoReal: null, diferencia: null, ajustado: null });
     expect(detalle.estado).toBe(403);
     expect(detalle.cuerpo.error.codigo).toBe('sin_permiso_de_costos');
-    expect(reapertura.cuerpo).toMatchObject({ estado: 'revertido', diferencia: null });
+    expect(reapertura.cuerpo.cierre).toMatchObject({ estado: 'revertido', diferencia: null });
   });
 
   it('sin cultivos.ciclos.cerrar o .reabrir las rutas son 403', async () => {

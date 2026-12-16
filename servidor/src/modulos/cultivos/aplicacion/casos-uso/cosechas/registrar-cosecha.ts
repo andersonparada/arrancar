@@ -62,6 +62,7 @@ export class RegistrarCosecha {
         ciclo,
         preparada.productos.map((producto) => producto.papel),
       );
+      ciclo.exigirHechoAnteriorAlOcupanteNuevo(solicitud.fecha);
       const costeada = await this.costeador.costear({ operador, ciclo, fecha: solicitud.fecha, preparada });
       const cosecha = await this.meterALaBodega({ operador, ciclo, solicitud, preparada, costeada });
       await this.guardar(operador, { ciclo, cosecha });

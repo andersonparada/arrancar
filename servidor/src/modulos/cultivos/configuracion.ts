@@ -136,6 +136,15 @@ const SEGUIMIENTO: readonly DefinicionConfiguracion[] = [
     niveles: ['cuenta', 'empresa'],
     publica: true,
   }),
+  definirConfiguracion({
+    clave: 'cultivos.cierre.reabrir_con_parcela_ocupada',
+    descripcion:
+      'Reabrir un ciclo anual cuya parcela ya tiene otro ciclo o plantación: por_fechas_reales lo permite si el área no queda doble medida de la siembra a la fecha del cierre revertido (con aviso si hay traslape, como en una siembra en relevo); rechazar no deja reabrir ningún ciclo anual con otro ocupante posterior en la parcela. La formación perdida con otra plantación en su parcela nunca se reabre.',
+    esquema: z.enum(['por_fechas_reales', 'rechazar']),
+    predeterminado: 'por_fechas_reales',
+    niveles: ['cuenta', 'empresa'],
+    auditada: true,
+  }),
 ];
 
 /** Dividir un ciclo (§22.3). */

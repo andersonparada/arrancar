@@ -57,8 +57,9 @@ function valorEnMillonesimas(texto: string): bigint {
   return BigInt(enteros + decimales.padEnd(MILLONESIMAS, '0'));
 }
 
-function textoDelValor(millonesimas: bigint): string {
-  const valor = millonesimas < 1n ? 1n : millonesimas;
+/** El valor con seis decimales; solo la baja a cero guarda cero, el resto no baja de una millonésima. */
+function textoDelValor(millonesimas: bigint, { permitirCero = false } = {}): string {
+  const valor = millonesimas < 1n && !permitirCero ? 1n : millonesimas;
   return `${valor / 1_000_000n}.${String(valor % 1_000_000n).padStart(MILLONESIMAS, '0')}`;
 }
 
@@ -116,23 +117,18 @@ function valorDelAjuste(entrada: CuentaParaAjustar, pedido: PedidoDeAjuste | und
   return valorEnMillonesimas(texto);
 }
 
-/** Al bajar la renta a cero el valor no pesa: se guarda el que haya o el mínimo (una millonésima). */
-function valorDeUnaBajaACero(entrada: CuentaParaAjustar, pedido: PedidoDeAjuste | undefined): bigint {
-  const texto = textoDelPedido(entrada, pedido);
-  return texto === null || texto === undefined ? 1n : valorEnMillonesimas(texto);
-}
-
 /** Lo que falta de renta se devenga al valor de mercado del cierre (el pedido, el último devengo o el catálogo). */
 function devengo(entrada: CuentaParaAjustar, pedido: PedidoDeAjuste | undefined): AjusteDeRentaPropuesto | null {
   const faltante = entrada.cuenta.diferenciaEnDiezmilesimas;
   const { cantidad, motivo } = cantidadADevengar(faltante, pedido);
-  const valor = cantidad === 0n ? valorDeUnaBajaACero(entrada, pedido) : valorDelAjuste(entrada, pedido);
+  // Al bajar la renta a cero el valor no pesa: se guarda cero, no una cifra inventada.
+  const valor = cantidad === 0n ? 0n : valorDelAjuste(entrada, pedido);
   const monto = dividirRedondeando(cantidad * valor, 100_000_000n);
   if (monto === 0n && cantidad !== 0n) return null;
   return {
     ...datosComunes(entrada),
     ...{ sentido: 'devengar', cantidad: conSigno(cantidad), cantidadPropuesta: conSigno(faltante) },
-    ...{ valorUnitario: textoDelValor(valor), montoCentavos: Number(monto), motivo },
+    ...{ valorUnitario: textoDelValor(valor, { permitirCero: cantidad === 0n }), montoCentavos: Number(monto), motivo },
   };
 }
 

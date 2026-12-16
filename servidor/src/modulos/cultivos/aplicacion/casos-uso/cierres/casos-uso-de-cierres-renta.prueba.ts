@@ -87,8 +87,8 @@ describe('la renta en porcentaje al cerrar', () => {
     a.costos.renglonesFijos = [];
     a.costos.perdidasFijas = { ultimaFecha: '2026-09-01', hayPerdidaTotal: true };
     a.costos.totalesFijos = {
-      ...{ costoRealCentavos: 30_000, costoProvisionalCentavos: 0, perdidasCentavos: 30_000 },
-      ...{ saldoCentavos: 0, trasladoAActivoCentavos: 0 },
+      ...{ costoRealCentavos: 30_000, costoProvisionalCentavos: 0, perdidasCentavos: 29_000 },
+      ...{ saldoCentavos: 1_000, trasladoAActivoCentavos: 0 },
     };
 
     const { cierre } = await cerrar();

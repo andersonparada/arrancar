@@ -10,7 +10,9 @@ export interface AvisoDeCierre {
     | 'precio_de_referencia_del_catalogo'
     | 'fecha_de_cierre_movida'
     | 'cosecha_fuera_de_contrato'
-    | 'renta_no_devengada';
+    | 'renta_no_devengada'
+    | 'parcela_con_otro_ocupante'
+    | 'sin_precio_para_valor_neto';
   mensaje: string;
 }
 
@@ -59,6 +61,11 @@ export interface PropuestaDeCierreDto {
   ajustesDeRenta: AjusteDeRentaDto[];
   preciosDeReferencia: CierreDeCicloDto['preciosDeReferencia'];
   avisos: AvisoDeCierre[];
+  /**
+   * Si la fecha pedida (o la de hoy) se rechaza (período cerrado, costos posteriores…): el motivo, con los montos y
+   * los avisos vacíos; la pantalla usa `fechaSugerida` para elegir otra. Nulo si la fecha sirve.
+   */
+  rechazoDeFecha: { codigo: string; mensaje: string; detalles: unknown } | null;
 }
 
 /** Lo que responde cerrar un ciclo: el cierre y los avisos. */

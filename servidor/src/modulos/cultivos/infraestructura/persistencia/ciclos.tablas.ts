@@ -48,6 +48,7 @@ const columnas = {
   produccionEsperada: numeric({ precision: 14, scale: 4 }),
   estado: text().$type<'planificado' | 'en_curso' | 'cerrado' | 'anulado'>().notNull().default('planificado'),
   fechaDeCierre: date(),
+  fechaDeCierreRevertido: date(),
   saldoInicialEn: date(),
   observaciones: text(),
   fechaDeAnulacion: date(),

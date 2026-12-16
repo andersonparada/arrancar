@@ -1,5 +1,7 @@
 import '../../core/contratos/cultivos-cierres.contratos.js';
 import { dependenciasCompartidas } from '../../core/compartido/infraestructura/dependencias-compartidas.js';
+import { ComprobadorDeReapertura } from '../aplicacion/casos-uso/cierres/comprobador-de-reapertura.js';
+import { piezasDeSiembras } from './siembras.js';
 import { CerrarCiclo } from '../aplicacion/casos-uso/cierres/cerrar-ciclo.js';
 import type { DependenciasDeCierres } from '../aplicacion/casos-uso/cierres/dependencias-de-cierres.js';
 import { ObtenerCierre } from '../aplicacion/casos-uso/cierres/obtener-cierre.js';
@@ -53,7 +55,18 @@ function dependenciasDeCierres(): DependenciasDeCierres {
     fechas: new FechasAbiertasEnContabilidadEInventarios(),
     configuracion: new ConfiguracionDeCierreEnConfiguracion(),
     renta: revisorDeRenta(),
+    reapertura: comprobadorDeReapertura(),
   };
+}
+
+function comprobadorDeReapertura(): ComprobadorDeReapertura {
+  const { validador, ocupacion, parcelas } = piezasDeSiembras();
+  return new ComprobadorDeReapertura({
+    validador,
+    ocupacion,
+    parcelas,
+    configuracion: new ConfiguracionDeCierreEnConfiguracion(),
+  });
 }
 
 /** Raíz de composición del cierre y la reapertura: el único lugar donde se eligen las implementaciones concretas. */

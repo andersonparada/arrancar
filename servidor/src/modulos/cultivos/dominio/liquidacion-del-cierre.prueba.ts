@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { PrecioParaRepartirFaltante } from './errores-de-cierres.js';
+import { CostoConjuntoNoCuadra } from './errores-de-liquidacion.js';
 import { liquidarCierre, type RenglonDeCierre } from './liquidacion-del-cierre.js';
 import { repartirEnProporcion } from './reparto-proporcional.js';
 
@@ -178,5 +179,28 @@ describe('liquidarCierre: dos niveles', () => {
         'Anote el precio de referencia de Frijol para repartir el costo.',
       );
     });
+  });
+});
+
+describe('el costo conjunto negativo', () => {
+  it('se rechaza en vez de recortarse a cero (NIIF para las Pymes 13.10)', () => {
+    const principal = renglon('a', { costoProvisionalCentavos: 0 });
+    const subproducto = renglon('s', { papel: 'subproducto', costoProvisionalCentavos: 60_000 });
+
+    const liquidar = () =>
+      liquidarCierre({ costoRealCentavos: 50_000, perdidasCentavos: 0, renglones: [principal, subproducto] });
+
+    expect(liquidar).toThrow(CostoConjuntoNoCuadra);
+    expect(liquidar).toThrow(
+      'El costo de los subproductos o lo anulado pasa del costo del ciclo; revíselo antes de cerrar.',
+    );
+  });
+
+  it('lo ajustado más el deterioro es el saldo cuando el conjunto da cero o más', () => {
+    const principal = renglon('a', { costoProvisionalCentavos: 10_000 });
+
+    const resultado = liquidarCierre({ costoRealCentavos: 30_000, perdidasCentavos: 0, renglones: [principal] });
+
+    expect(resultado.ajustadoCentavos + resultado.deterioroCentavos).toBe(resultado.diferenciaCentavos);
   });
 });

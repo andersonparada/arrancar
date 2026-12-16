@@ -122,7 +122,9 @@ export class RentaPasaDeLaCosechaAlCerrar extends ReglaDeNegocioInfringida {
 export class CosechaConRentaDevengada extends ReglaDeNegocioInfringida {
   readonly codigo = 'cosecha_con_renta_devengada';
 
-  constructor(datos: DatosDeRentaEnError & { devengos: Array<{ asignacionId: string; mes: string; cantidad: string }> }) {
+  constructor(
+    datos: DatosDeRentaEnError & { devengos: Array<{ asignacionId: string; mes: string; cantidad: string }> },
+  ) {
     const devengos = datos.devengos.map(({ asignacionId, mes, cantidad }) => ({ asignacionId, mes, cantidad }));
     const detalles = { ...datosPermitidosDeRenta(datos), devengos };
     const lista = devengos.map((devengo) => `${devengo.mes.slice(0, 7)}: ${devengo.cantidad}`).join('; ');

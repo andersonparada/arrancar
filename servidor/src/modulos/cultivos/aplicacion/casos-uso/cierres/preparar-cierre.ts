@@ -120,6 +120,11 @@ export class PreparadorDelCierre {
    * Lo que el ciclo lleva: totales, renglones de cosecha y la fecha de la última cosecha o pérdida. Las cosechas de una
    * formación se valoran a referencia y no cuentan para el cierre.
    */
+  /** La fecha de la última cosecha o pérdida del ciclo; nula si no tiene. */
+  async ultimaFecha(ciclo: Ciclo): Promise<string | null> {
+    return (await this.leer(ciclo)).ultima;
+  }
+
   private async leer(ciclo: Ciclo) {
     const { costos } = this.dependencias;
     const cicloId = ciclo.id.valor;
@@ -142,6 +147,7 @@ export class PreparadorDelCierre {
     const { ciclo, renglones, liquidacion, verCostos } = entrada;
     const avisos = [...(await this.avisoDeSubproducto(operador, { ciclo, renglones }))];
     if (liquidacion.deterioroCentavos > 0) avisos.push(avisoDeDeterioro(liquidacion.deterioroCentavos, verCostos));
+    if (liquidacion.costoConjuntoCentavos > 0 && unSoloArticuloSinPrecio(renglones)) avisos.push(AVISO_SIN_PRECIO);
     return avisos;
   }
 
@@ -161,6 +167,19 @@ export class PreparadorDelCierre {
     ];
   }
 }
+
+/** Con varios artículos el precio se exige para repartir; con uno solo, sin precio no hay con qué revisar el valor neto. */
+function unSoloArticuloSinPrecio(renglones: readonly RenglonDeCosechaParaCerrar[]): boolean {
+  const delConjunto = renglones.filter((renglon) => renglon.papel !== 'subproducto');
+  const articulos = new Set(delConjunto.map((renglon) => renglon.articuloId));
+  return articulos.size === 1 && delConjunto.some((renglon) => renglon.valorDeReferenciaCentavos === null);
+}
+
+/** Sin precio de referencia no se compara el costo con el valor neto realizable (NIIF para las Pymes 13.19). */
+const AVISO_SIN_PRECIO: AvisoDeCierre = {
+  codigo: 'sin_precio_para_valor_neto',
+  mensaje: 'Sin precio para revisar el valor neto',
+};
 
 function avisoDeDeterioro(deterioroCentavos: number, verCostos: boolean): AvisoDeCierre {
   const monto = verCostos ? ` de Q ${deCentavos(deterioroCentavos)}` : '';

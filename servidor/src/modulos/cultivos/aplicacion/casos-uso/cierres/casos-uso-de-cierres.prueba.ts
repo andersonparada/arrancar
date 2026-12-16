@@ -130,6 +130,22 @@ describe('CerrarCiclo', () => {
   });
 });
 
+describe('un solo artículo sin precio de referencia', () => {
+  it('cierra y avisa que no se revisó el valor neto', async () => {
+    conCosecha(a);
+    a.costos.renglonesFijos = [
+      renglonDeCosecha('a', { valorDeReferenciaCentavos: null, costoProvisionalCentavos: 20_000 }),
+    ];
+
+    const { avisos } = await cerrar();
+
+    expect(avisos).toContainEqual({
+      codigo: 'sin_precio_para_valor_neto',
+      mensaje: 'Sin precio para revisar el valor neto',
+    });
+  });
+});
+
 describe('el reparto entre principal y coproducto', () => {
   beforeEach(() => {
     const maiz = renglonDeCosecha('a', { costoProvisionalCentavos: 15_000 });

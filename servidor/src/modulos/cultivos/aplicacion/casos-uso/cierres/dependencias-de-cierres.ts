@@ -16,6 +16,7 @@ import type { AuxiliarDeCostos } from '../../puertos/labores.js';
 import type { RepositorioPlantaciones } from '../../puertos/repositorio-plantaciones.js';
 import type { RepositorioCiclos } from '../../puertos/repositorio-ciclos.js';
 import type { ConsultasCiclos } from '../../puertos/repositorio-ciclos.js';
+import type { ComprobadorDeReapertura } from './comprobador-de-reapertura.js';
 import type { RevisorDeRentaDelCierre } from './revisor-de-renta-del-cierre.js';
 
 /** Lo que usan los casos de uso del cierre y la reapertura de los ciclos. */
@@ -35,6 +36,8 @@ export interface DependenciasDeCierres {
   fechas: FechasAbiertas;
   configuracion: ConfiguracionDeCierre;
   renta: RevisorDeRentaDelCierre;
+  /** Que reabrir no deje la parcela con el área doble. */
+  reapertura: Pick<ComprobadorDeReapertura, 'comprobar'>;
 }
 
 /** Los datos que todo evento de Cultivos lleva de su ciclo. */

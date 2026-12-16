@@ -2,6 +2,7 @@ import { Entidad } from '../../core/compartido/dominio/entidad.js';
 import { Identificador } from '../../core/compartido/dominio/identificador.js';
 import type { RangoDeFechas } from './area-disponible.js';
 import { CicloNoCerrado } from './errores-de-cierres.js';
+import { HechoPosteriorAlOcupanteNuevo } from './errores-de-reapertura.js';
 import { CicloInvalido, CicloNoAbierto } from './errores-de-ciclos.js';
 import { datosValidosDeCiclo, exigirFecha, exigirSiembraAntesDeCosecha, type DatosDeCiclo } from './datos-de-ciclo.js';
 import type { ParcelaDeCiclo } from './parcelas-de-siembra.js';
@@ -22,6 +23,8 @@ export interface PropiedadesDeCiclo extends DatosDeCiclo {
   estado: EstadoDeCiclo;
   fechaDeSiembra: string | null;
   fechaDeCierre: string | null;
+  /** Si se reabrió: la fecha del cierre que se revirtió, hasta donde ocupó la parcela mientras estuvo cerrado. */
+  fechaDeCierreRevertido: string | null;
   saldoInicialEn: string | null;
   anulacion: AnulacionDeCiclo | null;
 }
@@ -36,6 +39,9 @@ export type CambiosDeCiclo = Omit<
 
 /** Ciclo de cultivo: la unidad de costo. Sus reglas van aquí, en el dominio. */
 export class Ciclo extends Entidad<CicloId> {
+  /** Solo en un ciclo reabierto: desde cuándo otro ciclo o plantación ocupa su parcela. No se guarda. */
+  private ocupanteNuevoDesde: string | null = null;
+
   private constructor(private propiedades: PropiedadesDeCiclo) {
     super(propiedades.id);
   }
@@ -48,6 +54,7 @@ export class Ciclo extends Entidad<CicloId> {
       estado: 'planificado',
       fechaDeSiembra: null,
       fechaDeCierre: null,
+      fechaDeCierreRevertido: null,
       saldoInicialEn: null,
       anulacion: null,
     });
@@ -145,13 +152,38 @@ export class Ciclo extends Entidad<CicloId> {
     const { fechaDeSiembra } = this.propiedades;
     if (fechaDeSiembra && fecha < fechaDeSiembra)
       throw new CicloInvalido('La fecha del cierre no puede ser anterior a la siembra.');
-    this.propiedades = { ...this.propiedades, estado: 'cerrado', fechaDeCierre: fecha };
+    this.propiedades = { ...this.propiedades, estado: 'cerrado', fechaDeCierre: fecha, fechaDeCierreRevertido: null };
   }
 
-  /** @throws CicloNoCerrado si el ciclo no está cerrado. */
+  /**
+   * Vuelve a `en_curso`; guarda la fecha del cierre revertido: de ahí en adelante el ciclo ya no ocupa la parcela.
+   * @throws CicloNoCerrado si el ciclo no está cerrado.
+   */
   reabrir(): void {
     if (this.propiedades.estado !== 'cerrado') throw new CicloNoCerrado();
-    this.propiedades = { ...this.propiedades, estado: 'en_curso', fechaDeCierre: null };
+    const { fechaDeCierre } = this.propiedades;
+    this.propiedades = {
+      ...this.propiedades,
+      estado: 'en_curso',
+      fechaDeCierre: null,
+      fechaDeCierreRevertido: fechaDeCierre,
+    };
+  }
+
+  /** Lo pone el repositorio al leer un ciclo reabierto: la siembra más temprana del que ocupa ahora su parcela. */
+  conOcupanteNuevoDesde(fecha: string | null): this {
+    this.ocupanteNuevoDesde = fecha;
+    return this;
+  }
+
+  /**
+   * Un ciclo reabierto cuya parcela ya tiene otro ocupante no admite hechos (labores, aplicaciones, cosechas, costos)
+   * con fecha posterior a la siembra de ese ocupante (`diseno-cultivos.md`, CU-8: tercera revisión).
+   * @throws HechoPosteriorAlOcupanteNuevo
+   */
+  exigirHechoAnteriorAlOcupanteNuevo(fecha: string): void {
+    if (this.ocupanteNuevoDesde !== null && fecha > this.ocupanteNuevoDesde)
+      throw new HechoPosteriorAlOcupanteNuevo({ fecha, ocupanteDesde: this.ocupanteNuevoDesde });
   }
 
   private exigirAbierto(): void {

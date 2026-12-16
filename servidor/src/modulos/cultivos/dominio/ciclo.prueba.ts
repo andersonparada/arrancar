@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Identificador } from '../../core/compartido/dominio/identificador.js';
 import { Ciclo, type DatosDeCiclo } from './ciclo.js';
+import { HechoPosteriorAlOcupanteNuevo } from './errores-de-reapertura.js';
 import { CicloInvalido, CicloNoAbierto } from './errores-de-ciclos.js';
 
 const empresaId = Identificador.nuevo<'Empresa'>();
@@ -117,5 +118,39 @@ describe('Ciclo', () => {
 
     expect(ciclo.instantanea()).toMatchObject({ codigo, clase, localidadId, cultivoId, nombre: 'Otro nombre' });
     expect([plantacionId, divididoDeCicloId]).toEqual([null, null]);
+  });
+
+  describe('reabierto con la parcela ocupada', () => {
+    const reabierto = () => {
+      const ciclo = Ciclo.crear(empresaId, datosDeCicloDePrueba());
+      ciclo.registrarSiembra('2026-05-02');
+      ciclo.cerrar('2026-10-31');
+      ciclo.reabrir();
+      return ciclo;
+    };
+
+    it('guarda la fecha del cierre revertido y la borra al cerrar de nuevo', () => {
+      const ciclo = reabierto();
+
+      expect(ciclo.instantanea()).toMatchObject({
+        estado: 'en_curso',
+        fechaDeCierre: null,
+        fechaDeCierreRevertido: '2026-10-31',
+      });
+      ciclo.cerrar('2026-11-05');
+      expect(ciclo.instantanea().fechaDeCierreRevertido).toBeNull();
+    });
+
+    it('rechaza un hecho posterior a la siembra de quien ocupa ahora la parcela y admite uno anterior', () => {
+      const ciclo = reabierto().conOcupanteNuevoDesde('2026-11-15');
+
+      expect(() => ciclo.exigirHechoAnteriorAlOcupanteNuevo('2026-11-20')).toThrow(HechoPosteriorAlOcupanteNuevo);
+      expect(() => ciclo.exigirHechoAnteriorAlOcupanteNuevo('2026-11-15')).not.toThrow();
+      expect(() => ciclo.exigirHechoAnteriorAlOcupanteNuevo('2026-11-10')).not.toThrow();
+    });
+
+    it('sin otro ocupante no rechaza nada', () => {
+      expect(() => reabierto().exigirHechoAnteriorAlOcupanteNuevo('2027-01-01')).not.toThrow();
+    });
   });
 });

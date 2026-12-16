@@ -12,7 +12,13 @@ describe('errores de renta: solo lo permitido en los detalles', () => {
   });
 
   it('CosechaConRentaDevengada deja solo cantidades en los devengos', () => {
-    const devengo = { asignacionId: 'a1', mes: '2026-05-01', cantidad: '3.0000', montoCentavos: 900, valorUnitario: '3' };
+    const devengo = {
+      asignacionId: 'a1',
+      mes: '2026-05-01',
+      cantidad: '3.0000',
+      montoCentavos: 900,
+      valorUnitario: '3',
+    };
     const error = new CosechaConRentaDevengada({ ...conMontos, devengos: [devengo] });
     expect(error.detalles).toEqual({
       ...datos,

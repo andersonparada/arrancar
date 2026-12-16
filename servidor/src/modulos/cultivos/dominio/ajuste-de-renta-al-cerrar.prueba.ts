@@ -93,7 +93,7 @@ describe('ajustesDeRenta: lo que falta', () => {
       montoCentavos: 0,
       motivo: pedido.motivo,
     });
-    expect(sinNada).toMatchObject({ cantidad: '0.0000', valorUnitario: '0.000001', montoCentavos: 0 });
+    expect(sinNada).toMatchObject({ cantidad: '0.0000', valorUnitario: '0.000000', montoCentavos: 0 });
   });
 
   it('bajarlo sin motivo o pasarse de lo propuesto se rechaza', () => {

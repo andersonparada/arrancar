@@ -144,4 +144,24 @@ describe('cerrar una formación', () => {
     expect(await plantacionDe(cafetal.id)).toMatchObject({ estado: 'en_formacion', fechaDeRetiro: null });
     expect((await filasDe(cafetal.cicloId)).reduce((suma, fila) => suma + Number(fila.monto), 0)).toBe(8);
   });
+
+  it('con otra plantación ya sembrada en la parcela, reabrir se rechaza y la formación sigue perdida', async () => {
+    const cafetal = await cafetalConCosto();
+    await perder(cafetal, 1);
+    await cerrar(cafetal.cicloId);
+    const resiembra = await propietario.post(RUTA_DE_PLANTACIONES, {
+      ...cuerpoDePlantacion(cafetal.parcelaId),
+      codigo: `NUEVA-${contador}`,
+    });
+    expect(resiembra.estado, JSON.stringify(resiembra.cuerpo)).toBe(201);
+
+    const reabierto = await propietario.post(`${RUTA_DE_CICLOS}/${cafetal.cicloId}/reabrir`, {
+      motivo: 'Faltaba un costo',
+    });
+
+    expect(reabierto.estado).toBe(422);
+    expect(reabierto.cuerpo.error.codigo, JSON.stringify(reabierto.cuerpo)).toBe('plantacion_nueva_en_la_parcela');
+    expect(reabierto.cuerpo.error.mensaje).toContain(`NUEVA-${contador}`);
+    expect((await plantacionDe(cafetal.id)).estado).toBe('perdida');
+  });
 });
