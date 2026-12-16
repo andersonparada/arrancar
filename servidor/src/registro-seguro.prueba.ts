@@ -1,9 +1,10 @@
 import { Writable } from 'node:stream';
 import pino from 'pino';
 import { describe, expect, it } from 'vitest';
-import { REDACCION_DEL_REGISTRO } from './registro-seguro.js';
+import { DrizzleQueryError } from 'drizzle-orm/errors';
+import { REDACCION_DEL_REGISTRO, serializarErrorSeguro } from './registro-seguro.js';
 
-function registrar(datos: object): string {
+function registrar(datos: object, opciones: pino.LoggerOptions = {}): string {
   let salida = '';
   const destino = new Writable({
     write(trozo, _codificacion, listo) {
@@ -11,7 +12,7 @@ function registrar(datos: object): string {
       listo();
     },
   });
-  pino({ redact: REDACCION_DEL_REGISTRO }, destino).info(datos, 'prueba');
+  pino({ redact: REDACCION_DEL_REGISTRO, ...opciones }, destino).info(datos, 'prueba');
   return salida;
 }
 
@@ -47,5 +48,34 @@ describe('redacción de los registros', () => {
 
   it('no toca el resto de los datos', () => {
     expect(registrar({ servidor: 'smtp.proveedor.com' })).toContain('smtp.proveedor.com');
+  });
+
+  it('oculta las fechas de embarazo y lactancia y la autorización judicial', () => {
+    const salida = registrar({
+      cuerpo: { fechaDeAviso: 'fecha-1', fecha_real_de_parto: 'fecha-2', juzgado: 'juz-3', expediente: 'exp-4' },
+    });
+    for (const secreto of ['fecha-1', 'fecha-2', 'juz-3', 'exp-4']) expect(salida).not.toContain(secreto);
+  });
+});
+
+describe('serializador de errores', () => {
+  const causa = Object.assign(new Error('violación'), {
+    code: '23514',
+    detail: 'Failing row contains (valor-secreto-1)',
+    where: 'donde valor-secreto-2',
+    internalQuery: 'consulta valor-secreto-3',
+  });
+  const error = new DrizzleQueryError('insert into t (a) values ($1)', ['valor-secreto-4'], causa);
+
+  it('no deja los valores de la consulta ni el detalle de PostgreSQL', () => {
+    const salida = registrar({ err: error }, { serializers: { err: serializarErrorSeguro } });
+
+    for (const numero of [1, 2, 3, 4]) expect(salida).not.toContain(`valor-secreto-${numero}`);
+    expect(salida).toContain('insert into t (a) values ($1)');
+    expect(salida).toContain('23514');
+  });
+
+  it('deja pasar lo que no es un error', () => {
+    expect(serializarErrorSeguro('texto')).toBe('texto');
   });
 });

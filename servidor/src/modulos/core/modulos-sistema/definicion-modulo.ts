@@ -71,6 +71,11 @@ export interface DefinicionRecursoSensible {
   recurso: string;
   /** Permiso del mismo módulo sin el cual el contenido de la entrada no se muestra. */
   permisoParaVer: string;
+  /**
+   * Si es `true`, quien no tiene el permiso no ve ni siquiera que existen entradas del recurso: el lector las quita
+   * (H2 de la revisión de `seguridad` de PL-EL: la sola existencia de la entrada revela el dato).
+   */
+  ocultarExistencia?: boolean;
 }
 
 /**

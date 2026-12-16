@@ -1,3 +1,5 @@
+import pino from 'pino';
+
 /**
  * Campos que nunca deben aparecer en los registros (C2 de la revisión de seguridad): contraseñas del
  * servidor de correo y de cualquier otro lado, y las credenciales de `auth` de nodemailer. Los comodines
@@ -37,7 +39,25 @@ const CAMPOS_SECRETOS_FIJOS = [
 ];
 
 /** Datos personales y bancarios que no deben quedar en los registros (S13 de Planilla). */
-const CAMPOS_PERSONALES = ['numero_de_cuenta', 'numeroDeCuenta', 'dpi', 'numeroDeDocumento', 'numero_de_documento'];
+const CAMPOS_PERSONALES = [
+  'numero_de_cuenta',
+  'numeroDeCuenta',
+  'dpi',
+  'numeroDeDocumento',
+  'numero_de_documento',
+  // Embarazo y lactancia (PL-EL): dato de salud; ni las fechas ni la autorización judicial se registran.
+  ...[
+    'fechaDeAviso',
+    'fechaDeCertificacion',
+    'fechaProbableDeParto',
+    'fechaRealDeParto',
+    'fechaFinDeLactancia',
+    'fechaFinDeProteccion',
+    'fechaDeAutorizacion',
+    'juzgado',
+    'expediente',
+  ].flatMap((campo) => [campo, campo.replace(/[A-Z]/g, (letra) => `_${letra.toLowerCase()}`)]),
+];
 
 /** Dinero de los cuerpos de solicitud registrados: salarios y montos en centavos o en texto. */
 const CAMPOS_DE_DINERO = ['salario', 'salarioBase', 'salario_base', 'sueldo', 'monto', 'montoEnCentavos', 'centavos'];
@@ -52,3 +72,27 @@ export const CAMPOS_SECRETOS_DEL_REGISTRO = [
 
 /** Opción `redact` de pino: los campos secretos se muestran como `[Redacted]`. */
 export const REDACCION_DEL_REGISTRO = { paths: CAMPOS_SECRETOS_DEL_REGISTRO, censor: '[Redacted]' };
+
+/** Campos del error de PostgreSQL que traen la fila entera o la consulta con sus valores. */
+const CAMPOS_DEL_ERROR_CON_DATOS = ['params', 'detail', 'where', 'internalQuery', 'parameters'];
+
+/** Quita de un texto de error la línea `params: ...` que Drizzle agrega con los valores de la consulta. */
+function sinParametros(texto: string): string {
+  return texto.replace(/\nparams:[\s\S]*?(?=\n\s+at |$)/, '');
+}
+
+/**
+ * Deja un error listo para el registro sin los valores de la consulta (H1 de la revisión de `seguridad` de PL-EL, CWE-532):
+ * conserva el texto de la consulta con sus marcadores `$1`, pero no `params`, ni el `detail`, `where` ni `internalQuery` de
+ * PostgreSQL, que repiten la fila. Se aplica también a la causa.
+ */
+export function serializarErrorSeguro(error: unknown): unknown {
+  if (!(error instanceof Error)) return error;
+  const serializado: Record<string, unknown> = { ...pino.stdSerializers.err(error) };
+  for (const campo of CAMPOS_DEL_ERROR_CON_DATOS) delete serializado[campo];
+  for (const campo of ['message', 'stack'] as const) {
+    if (typeof serializado[campo] === 'string') serializado[campo] = sinParametros(serializado[campo]);
+  }
+  if (error.cause !== undefined) serializado.cause = serializarErrorSeguro(error.cause);
+  return serializado;
+}
