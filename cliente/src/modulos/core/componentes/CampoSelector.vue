@@ -10,6 +10,8 @@ const props = defineProps<{
   etiqueta: string;
   opciones: OpcionBuscable<T>[];
   error?: string;
+  /** Una línea que explica el campo; se oculta mientras haya un error. */
+  ayuda?: string;
   requerido?: boolean;
   ocultarEtiqueta?: boolean;
   /** Se ve pero no se puede cambiar (p. ej. la cuenta de un movimiento al corregirlo). */
@@ -97,6 +99,7 @@ function elegir(opcion: OpcionBuscable<T>): void {
         :aria-activedescendant="selector.indiceActivo.value >= 0 ? idDeOpcion(selector.indiceActivo.value) : undefined"
         :disabled="deshabilitado"
         :aria-invalid="!!error"
+        :aria-describedby="error || ayuda ? `${id}-nota` : undefined"
         :class="clasesDelBoton"
         class="flex w-full items-center justify-between gap-2 truncate rounded-lg border-0 px-3 py-2.5 text-left text-base ring-1 focus:ring-2 aria-invalid:ring-red-500 disabled:cursor-not-allowed"
         @click="selector.abierto.value ? selector.cerrar() : selector.abrir()"
@@ -165,6 +168,7 @@ function elegir(opcion: OpcionBuscable<T>): void {
         </div>
       </Teleport>
     </div>
-    <p v-if="error" class="text-sm text-red-700 dark:text-red-400">{{ error }}</p>
+    <p v-if="error" :id="`${id}-nota`" class="text-sm text-red-700 dark:text-red-400">{{ error }}</p>
+    <p v-else-if="ayuda" :id="`${id}-nota`" class="text-xs text-tierra-500">{{ ayuda }}</p>
   </div>
 </template>
