@@ -126,7 +126,7 @@ export class ConsultasDeLecheEnMemoria implements ConsultasDeLeche {
   }
 
   async paraElBalance(): Promise<DatosParaElBalanceDeLeche> {
-    return { ordenos: [], entregas: [], controles: [] };
+    return { ordenos: [], entregas: [], controles: [], fincas: new Map() };
   }
 }
 

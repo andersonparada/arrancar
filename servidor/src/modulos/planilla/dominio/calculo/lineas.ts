@@ -12,6 +12,7 @@ export interface DatosDeLinea {
   novedadId?: string | null;
   descuentoProgramadoId?: string | null;
   semanaDesde?: string | null;
+  periodoDePrestacion?: string | null;
 }
 
 /** Una línea del recibo con la foto de lo que el concepto afecta. */
@@ -31,6 +32,7 @@ export function lineaDe(concepto: ConceptoDeCalculo, datos: DatosDeLinea): Linea
     novedadId: datos.novedadId ?? null,
     descuentoProgramadoId: datos.descuentoProgramadoId ?? null,
     semanaDesde: datos.semanaDesde ?? null,
+    periodoDePrestacion: datos.periodoDePrestacion ?? null,
     pendienteNoDescontado: 0,
   };
 }

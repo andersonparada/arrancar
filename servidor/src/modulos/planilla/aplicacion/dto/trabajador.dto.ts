@@ -58,6 +58,8 @@ export interface RelacionDto extends DatosDeRelacion {
   naturalezaDelPuesto: NaturalezaDeLaLabor | null;
   /** Una relación a plazo con novedades después de su fecha de fin estimada; no se escribe. */
   conNovedadesTrasElPlazo: boolean;
+  /** Tiene un finiquito vigente ya pagado; no se escribe. */
+  conFiniquito: boolean;
 }
 
 /** Un concepto de la condición con su nombre. Sin `montos.ver`, `valor` y `cantidad` van en `null`. */

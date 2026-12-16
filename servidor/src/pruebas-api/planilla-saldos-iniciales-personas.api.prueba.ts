@@ -35,13 +35,23 @@ async function darDeAlta(fechaDeInicio: string, fechaDeFin?: string) {
   expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(201);
   const { id, codigo } = respuesta.cuerpo.trabajador;
   if (fechaDeFin) {
-    const fin = await cuenta.propietario.post(`${TRABAJADORES}/${id}/terminar`, { fechaDeFin, causaDeFin: 'renuncia' });
+    const fin = await cuenta.propietario.post(`${TRABAJADORES}/${id}/terminar`, {
+      fechaDeFin,
+      causaDeFin: 'renuncia',
+      confirmoSinInamovilidad: true,
+    });
     expect(fin.estado, JSON.stringify(fin.cuerpo)).toBe(200);
   }
   return { id: id as string, codigo: codigo as string };
 }
 
-const datos = (trabajadorId: string) => ({ trabajadorId, ordinarioDesdeDic: '1000.00', provisionAguinaldo: '80.00' });
+const datos = (trabajadorId: string) => ({
+  trabajadorId,
+  ordinarioDesdeDic: '1000.00',
+  provisionAguinaldo: '80.00',
+  aguinaldoPendienteEnCeroConfirmado: true,
+  bono14PendienteEnCeroConfirmado: true,
+});
 
 beforeAll(async () => {
   cuenta = await darDeAltaCuenta(entorno, {
@@ -75,8 +85,13 @@ describe('personas que se pueden elegir', () => {
 
     const libro = new ExcelJS.Workbook();
     libro.addWorksheet('Saldos iniciales de planilla').addRows([
-      ['Trabajador', 'Provisión de aguinaldo'],
-      [activo.codigo, 10],
+      [
+        'Trabajador',
+        'Provisión de aguinaldo',
+        'Confirmo aguinaldo pendiente en Q0 (pagado en su totalidad)',
+        'Confirmo Bono 14 pendiente en Q0 (pagado en su totalidad)',
+      ],
+      [activo.codigo, 10, 'Sí', 'Sí'],
     ]);
     const importada = await cuenta.propietario.subirImagen('POST', `${SALDOS}/importar?ensayo=false`, {
       nombreArchivo: 'saldos.xlsx',
@@ -99,5 +114,32 @@ describe('eliminar la ficha de quien tiene saldo inicial', () => {
     expect((await cuenta.propietario.delete(`${SALDOS}/${saldoId}`)).estado).toBe(204);
     expect((await rastroDe('planilla.saldos-iniciales', saldoId)).map((r) => r.accion)).toEqual(['eliminar']);
     expect((await cuenta.propietario.delete(`${TRABAJADORES}/${terminadoDespues.id}`)).estado).toBe(204);
+  });
+});
+
+describe('lo pendiente del período anterior en Q0 (§26.7)', () => {
+  it('a mano, sin confirmar no se guarda y el error sale en el campo de la confirmación', async () => {
+    const sinConfirmar = await cuenta.propietario.post(SALDOS, {
+      ...datos(activo.id),
+      bono14PendienteEnCeroConfirmado: false,
+    });
+
+    expect(sinConfirmar.estado).toBe(400);
+    expect(JSON.stringify(sinConfirmar.cuerpo)).toContain('bono14PendienteEnCeroConfirmado');
+  });
+
+  it('por Excel, la fila sin confirmación sale con el problema de su columna', async () => {
+    const libro = new ExcelJS.Workbook();
+    libro.addWorksheet('Saldos iniciales de planilla').addRows([
+      ['Trabajador', 'Aguinaldo pendiente del período anterior'],
+      [activo.codigo, 0],
+    ]);
+    const ensayo = await cuenta.propietario.subirImagen('POST', `${SALDOS}/importar?ensayo=true`, {
+      nombreArchivo: 'saldos.xlsx',
+      tipoMime: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+      contenido: Buffer.from(await libro.xlsx.writeBuffer()),
+    });
+
+    expect(JSON.stringify(ensayo.cuerpo)).toContain('pagado en su totalidad');
   });
 });

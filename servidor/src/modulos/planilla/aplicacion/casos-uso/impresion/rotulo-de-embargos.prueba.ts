@@ -98,6 +98,7 @@ beforeEach(async () => {
     empresa: { datos: async () => ({ nombre: 'Finca', nit: null }) },
     generador,
     excel: { escribirVarias: async () => Buffer.from('xlsx') },
+    computos: { computosDeFiniquito: async () => [] },
   };
 });
 

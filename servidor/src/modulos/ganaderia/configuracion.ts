@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { definirConfiguracion, type DefinicionConfiguracion } from '../core/modulos-sistema/definicion-modulo.js';
+import { indicadores } from './configuracion-de-indicadores.js';
 import { CATALOGO_DE_ESPECIES, ESPECIES, ESPECIES_DE_LA_FASE_1, type ParametrosDeEspecie } from './dominio/especies.js';
 
 /** Un valor por especie; lo que la empresa no da, lo pone el catálogo (`parametroDeEspecie`). */
@@ -123,6 +124,18 @@ const categorias: DefinicionConfiguracion[] = [
   }),
 ];
 
+const cierre: DefinicionConfiguracion[] = [
+  definirConfiguracion({
+    clave: 'ganaderia.cierre.tolerancia_de_edad_meses',
+    descripcion:
+      'Meses de tolerancia al revisar la categoría contra la edad al cerrar la carga inicial; con fecha de nacimiento estimada se aplica el doble.',
+    esquema: z.number().int().min(0).max(24),
+    predeterminado: 3,
+    niveles: ['empresa', 'cuenta', 'instalacion'],
+    publica: false,
+  }),
+];
+
 const operacion: DefinicionConfiguracion[] = [
   definirConfiguracion({
     clave: 'ganaderia.ventas.dias_para_ligar_documento',
@@ -150,5 +163,7 @@ export const configuracionDeGanaderia: DefinicionConfiguracion[] = [
   ...especies,
   ...reproduccion,
   ...categorias,
+  ...indicadores,
+  ...cierre,
   ...operacion,
 ];

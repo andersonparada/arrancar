@@ -2,6 +2,7 @@ import type { FastifyReply, FastifyRequest } from 'fastify';
 import { contextoDe } from '../../core/compartido/http/contexto-de-la-solicitud.js';
 import { operadorDe } from '../../core/compartido/http/operador-de-la-solicitud.js';
 import type { CrearPlanilla } from '../aplicacion/casos-uso/planillas/crear-planilla.js';
+import type { CrearPlanillaDeFiniquito } from '../aplicacion/casos-uso/finiquito/crear-planilla-de-finiquito.js';
 import type { DescartarPlanilla } from '../aplicacion/casos-uso/planillas/descartar-planilla.js';
 import type { ListarPlanillas, ObtenerPlanilla } from '../aplicacion/casos-uso/planillas/listar-y-obtener-planillas.js';
 import type { SugerirPlanilla } from '../aplicacion/casos-uso/planillas/sugerir-planilla.js';
@@ -20,6 +21,7 @@ export interface CasosDeUsoDePlanillas {
   obtener: ObtenerPlanilla;
   sugerir: SugerirPlanilla;
   crear: CrearPlanilla;
+  crearFiniquito: CrearPlanillaDeFiniquito;
   descartar: DescartarPlanilla;
 }
 
@@ -50,6 +52,15 @@ export class PlanillasControlador {
 
   crear = async (solicitud: FastifyRequest<{ Body: PlanillaSolicitada }>, respuesta: FastifyReply) => {
     const planilla = await this.casosDeUso.crear.ejecutar(
+      operadorDe(solicitud),
+      solicitud.body,
+      vistaDeMontosDe(solicitud),
+    );
+    return respuesta.status(201).send(planilla);
+  };
+
+  crearFiniquito = async (solicitud: FastifyRequest<{ Body: PlanillaSolicitada }>, respuesta: FastifyReply) => {
+    const planilla = await this.casosDeUso.crearFiniquito.ejecutar(
       operadorDe(solicitud),
       solicitud.body,
       vistaDeMontosDe(solicitud),

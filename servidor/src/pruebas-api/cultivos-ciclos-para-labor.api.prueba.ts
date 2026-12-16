@@ -67,7 +67,7 @@ describe('ciclos para elegir al registrar una labor', () => {
     expect(ids).not.toContain(deOtraLocalidadId);
   });
 
-  it('entrega las parcelas del ciclo con su código y nombre, sin más datos', async () => {
+  it('entrega las parcelas del ciclo con su código, nombre y área sembrada, sin saldos, costos ni porcentaje del presupuesto', async () => {
     const ciclo = (await operador.get(RUTA)).cuerpo.ciclosParaLabor[0];
 
     expect(ciclo).toEqual({
@@ -76,8 +76,16 @@ describe('ciclos para elegir al registrar una labor', () => {
       nombre: 'Maíz de primera',
       localidadId: expect.any(String),
       estado: 'planificado',
-      parcelas: [{ parcelaId: expect.any(String), parcelaCodigo: 'P-LAB-A', parcelaNombre: 'P-LAB-A' }],
+      parcelas: [
+        {
+          parcelaId: expect.any(String),
+          parcelaCodigo: 'P-LAB-A',
+          parcelaNombre: 'P-LAB-A',
+          areaSembradaM2: expect.stringMatching(/^\d+(\.\d+)?$/),
+        },
+      ],
     });
+    expect(Object.keys(ciclo).sort()).toEqual(['codigo', 'estado', 'id', 'localidadId', 'nombre', 'parcelas']);
   });
 
   it('el propietario ve los abiertos de todas sus localidades y nunca los de otra cuenta', async () => {

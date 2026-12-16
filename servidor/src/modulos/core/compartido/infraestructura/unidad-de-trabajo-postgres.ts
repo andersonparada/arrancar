@@ -3,6 +3,15 @@ import { sql } from 'drizzle-orm';
 import type { BaseDatos, Transaccion } from '../../base-datos/conexion.js';
 import type { ContextoEmpresa } from '../aplicacion/contexto-empresa.js';
 import type { UnidadDeTrabajo } from '../aplicacion/unidad-de-trabajo.js';
+import { fijarTiemposDeConsulta } from '../../base-datos/tiempos-de-espera.js';
+import {
+  ConsultaDentroDeUnaUnidadDeTrabajo,
+  ConsultaFueraDeUnidadDeTrabajo,
+  ContextoDistintoEnLaTransaccion,
+  EmpresaNoEsNueva,
+  EmpresaNuevaYaEnCurso,
+} from './errores-de-unidad-de-trabajo.js';
+import { mismoContexto } from './mismo-contexto.js';
 import { fijarVariablesDeSeguridad } from './variables-de-seguridad.js';
 
 type Tarea = () => Promise<void>;
@@ -42,45 +51,13 @@ interface EstadoDeEmpresasNuevas {
 
 const trabajoEnCurso = new AsyncLocalStorage<TrabajoEnCurso>();
 
-/** Error de programación: se consultó la base de datos sin abrir antes una unidad de trabajo. */
-export class ConsultaFueraDeUnidadDeTrabajo extends Error {
-  constructor() {
-    super('Consulta fuera de una unidad de trabajo: sin contexto, la seguridad por filas no sabe qué mostrar.');
-  }
-}
-
-/** Error de programación: un caso de uso intentó trabajar con otro contexto dentro de la misma transacción. */
-export class ContextoDistintoEnLaTransaccion extends Error {
-  constructor() {
-    super('Una unidad de trabajo anidada no puede cambiar de empresa, cuenta o usuario.');
-  }
-}
-
-/** Error de programación: se abrió una empresa nueva mientras otra seguía abierta en la misma transacción. */
-export class EmpresaNuevaYaEnCurso extends Error {
-  constructor() {
-    super('Ya hay una empresa nueva en curso en esta transacción: no se puede abrir otra al mismo tiempo.');
-  }
-}
-
-/** Error de programación: se pidió trabajar como «empresa nueva» con una empresa que ya existía o que el trabajo no creó. */
-export class EmpresaNoEsNueva extends Error {
-  constructor() {
-    super('Solo se puede cambiar a una empresa recién creada en esta transacción, no a una que ya existía.');
-  }
-}
-
-function mismoContexto(a: ContextoEmpresa, b: ContextoEmpresa): boolean {
-  const lista = (recursos?: readonly string[]) => [...(recursos ?? [])].sort().join(',');
-  return (
-    a.empresaId === b.empresaId &&
-    a.cuentaId === b.cuentaId &&
-    a.usuarioId === b.usuarioId &&
-    lista(a.recursosAlcanceTotal) === lista(b.recursosAlcanceTotal) &&
-    lista(a.recursosParaAsignar) === lista(b.recursosParaAsignar) &&
-    Boolean(a.sinAsignarAlCrear) === Boolean(b.sinAsignarAlCrear)
-  );
-}
+export {
+  ConsultaDentroDeUnaUnidadDeTrabajo,
+  ConsultaFueraDeUnidadDeTrabajo,
+  ContextoDistintoEnLaTransaccion,
+  EmpresaNoEsNueva,
+  EmpresaNuevaYaEnCurso,
+};
 
 /**
  * Transacción de PostgreSQL con las variables de seguridad del contexto. Los
@@ -97,13 +74,26 @@ export class UnidadDeTrabajoPostgres implements UnidadDeTrabajo {
     const enCurso = trabajoEnCurso.getStore();
     if (enCurso) return this.unirseAl(enCurso, contexto, trabajo);
 
+    return this.abrirNueva(contexto, trabajo, false);
+  }
+
+  async consultar<Resultado>(contexto: ContextoEmpresa, trabajo: () => Promise<Resultado>): Promise<Resultado> {
+    if (trabajoEnCurso.getStore()) throw new ConsultaDentroDeUnaUnidadDeTrabajo();
+    return this.abrirNueva(contexto, trabajo, true);
+  }
+
+  private async abrirNueva<Resultado>(
+    contexto: ContextoEmpresa,
+    trabajo: () => Promise<Resultado>,
+    soloLectura: boolean,
+  ): Promise<Resultado> {
     const trabajoNuevo = {
       contexto,
       alConfirmar: [] as TareaPendiente[],
       alDeshacer: [] as TareaPendiente[],
       nuevas: { abiertas: new Set<string>(), enCurso: false },
     };
-    const resultado = await this.ejecutarEnTransaccion(trabajoNuevo, trabajo);
+    const resultado = await this.ejecutarEnTransaccion(trabajoNuevo, trabajo, soloLectura);
     await this.correr(trabajoNuevo.alConfirmar, 'al_confirmar');
     return resultado;
   }
@@ -178,12 +168,20 @@ export class UnidadDeTrabajoPostgres implements UnidadDeTrabajo {
   private async ejecutarEnTransaccion<Resultado>(
     nuevo: Omit<TrabajoEnCurso, 'transaccion'>,
     trabajo: () => Promise<Resultado>,
+    soloLectura: boolean,
   ): Promise<Resultado> {
     try {
-      return await this.baseDatos.transaction(async (transaccion) => {
-        await fijarVariablesDeSeguridad(transaccion, nuevo.contexto);
-        return trabajoEnCurso.run({ ...nuevo, transaccion }, trabajo);
-      });
+      return await this.baseDatos.transaction(
+        async (transaccion) => {
+          await fijarVariablesDeSeguridad(
+            transaccion,
+            nuevo.contexto,
+            soloLectura ? fijarTiemposDeConsulta : undefined,
+          );
+          return trabajoEnCurso.run({ ...nuevo, transaccion }, trabajo);
+        },
+        soloLectura ? { accessMode: 'read only' } : undefined,
+      );
     } catch (error) {
       await this.correr(nuevo.alDeshacer, 'al_deshacer');
       throw error;

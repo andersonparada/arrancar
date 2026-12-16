@@ -62,12 +62,16 @@ async function puestoConJornal(cuenta: CuentaDePrueba, jornal: string): Promise<
 /** Una localidad, un grupo semanal, un puesto de jornal diurno y un trabajador que empieza el lunes 2 de marzo de 2026. */
 export async function prepararPlanilla(
   cuenta: CuentaDePrueba,
-  opciones: { jornalDelPuesto?: string } = {},
+  cambiosDelAlta: Parameters<typeof altaDeTrabajador>[1] & { jornalDelPuesto?: string } = {},
 ): Promise<EscenarioDePlanilla> {
   const escenario = await prepararEscenario(cuenta);
-  const puestoId = opciones.jornalDelPuesto ? await puestoConJornal(cuenta, opciones.jornalDelPuesto) : undefined;
-  const condicion = puestoId ? { puestoId } : {};
-  const alta = await cuenta.propietario.post('/api/planilla/trabajadores', altaDeTrabajador(escenario, { condicion }));
+  const { jornalDelPuesto, ...cambios } = cambiosDelAlta;
+  const puestoId = jornalDelPuesto ? await puestoConJornal(cuenta, jornalDelPuesto) : undefined;
+  const condicion = puestoId ? { ...cambios.condicion, puestoId } : cambios.condicion;
+  const alta = await cuenta.propietario.post(
+    '/api/planilla/trabajadores',
+    altaDeTrabajador(escenario, { ...cambios, condicion }),
+  );
   if (alta.estado !== 201) throw new Error(`Trabajador: ${alta.estado} ${JSON.stringify(alta.cuerpo)}`);
   return {
     ...escenario,

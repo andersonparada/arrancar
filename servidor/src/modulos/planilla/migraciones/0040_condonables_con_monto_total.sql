@@ -1,2 +1,0 @@
-ALTER TABLE "planilla"."descuentos_programados" DROP CONSTRAINT "descuentos_anticipo_con_total";--> statement-breakpoint
-ALTER TABLE "planilla"."descuentos_programados" ADD CONSTRAINT "descuentos_condonable_con_total" CHECK ("planilla"."descuentos_programados"."clase" not in ('anticipo', 'deuda_con_el_patrono') or "planilla"."descuentos_programados"."monto_total" is not null);

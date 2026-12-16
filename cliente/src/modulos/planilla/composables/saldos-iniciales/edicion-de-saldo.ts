@@ -1,6 +1,12 @@
 import { textoDeEdicion } from '@/modulos/core/utilidades/edicion';
-import type { DatosDeSaldoInicial, SaldoInicial, SaldoInicialNuevo } from '../../servicios/saldos-iniciales.api';
+import type {
+  DatosDeSaldoInicial,
+  DatosParaGuardar,
+  SaldoInicial,
+  SaldoInicialNuevo,
+} from '../../servicios/saldos-iniciales.api';
 import { TODOS_LOS_CAMPOS, type CampoDeSaldo } from './campos-de-saldo';
+import { confirmacionesDe, erroresDeConfirmacion } from './pendientes-en-cero';
 
 /** Lo que muestra cada campo de la ventana mientras se carga o corrige el saldo de una persona. */
 export interface EdicionDeSaldo {
@@ -11,18 +17,24 @@ export interface EdicionDeSaldo {
   /** Para decir de quién es el saldo al corregirlo. */
   trabajadorNombre: string;
   montos: Record<CampoDeSaldo, string>;
+  /** Quien guarda confirma que un pendiente del período anterior en Q0 se pagó en su totalidad. */
+  confirmaciones: { aguinaldo: boolean; bono14: boolean };
+  /** El día de corte del saldo (`aaaa-mm-dd`), para avisar si Q0 es raro en esa fecha; `null` si no se sabe. */
+  corte: string | null;
 }
 
 const MONTOS_VACIOS = (): Record<CampoDeSaldo, string> =>
   Object.fromEntries(TODOS_LOS_CAMPOS.map((campo) => [campo.clave, ''])) as Record<CampoDeSaldo, string>;
 
 /** La ventana abierta y vacía para cargar el saldo de una persona; con `trabajadorId` ya viene elegida. */
-export const edicionNueva = (trabajadorId: string | null = null): EdicionDeSaldo => ({
+export const edicionNueva = (trabajadorId: string | null = null, corte: string | null = null): EdicionDeSaldo => ({
   abierta: true,
   id: null,
   trabajadorId,
   trabajadorNombre: '',
   montos: MONTOS_VACIOS(),
+  confirmaciones: { aguinaldo: false, bono14: false },
+  corte,
 });
 
 /** La ventana abierta con lo cargado: un monto en cero se ve vacío para que lo escrito destaque. */
@@ -38,6 +50,8 @@ export function edicionDe(saldo: SaldoInicial): EdicionDeSaldo {
     trabajadorId: saldo.trabajadorId,
     trabajadorNombre: saldo.trabajadorNombre,
     montos,
+    confirmaciones: { aguinaldo: false, bono14: false },
+    corte: saldo.fechaDeCorte,
   };
 }
 
@@ -51,10 +65,16 @@ export function montosEscritos(edicion: EdicionDeSaldo): Partial<DatosDeSaldoIni
   return datos;
 }
 
+/** Lo que se envía al guardar: los montos escritos y las confirmaciones de lo pendiente en Q0. */
+export const datosParaGuardar = (edicion: EdicionDeSaldo): DatosParaGuardar => ({
+  ...montosEscritos(edicion),
+  ...confirmacionesDe(edicion),
+});
+
 /** Lo que se manda al cargar. */
 export const datosParaCargar = (edicion: EdicionDeSaldo): SaldoInicialNuevo => ({
   trabajadorId: edicion.trabajadorId ?? '',
-  ...montosEscritos(edicion),
+  ...datosParaGuardar(edicion),
 });
 
 const ES_DECIMAL = /^\d+(\.\d{1,2})?$/;
@@ -66,5 +86,5 @@ export function erroresDeSaldo(edicion: EdicionDeSaldo): Record<string, string> 
   for (const [clave, valor] of Object.entries(montosEscritos(edicion))) {
     if (!ES_DECIMAL.test(valor)) errores[clave] = 'Escriba un monto con hasta dos decimales, por ejemplo 1250.50.';
   }
-  return errores;
+  return { ...errores, ...erroresDeConfirmacion(edicion) };
 }

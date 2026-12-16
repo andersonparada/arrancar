@@ -71,6 +71,8 @@ export interface NovedadDeCalculo {
   cantidad: string | null;
   /** Monto único de la clase `monto`, en quetzales. */
   monto: string | null;
+  /** Con un monto de aguinaldo o Bono 14: el primer día del período que paga. */
+  periodoDePrestacion?: string | null;
 }
 
 /** Las cifras de la ley vigentes en la fecha de devengo (`LectorDeCifras`), en texto con sus decimales. */

@@ -5,6 +5,7 @@ import { apiUsuarios, type Usuario } from '../../servicios/usuarios.api';
 import { alDejarDeEscribir } from '../al-dejar-de-escribir';
 import { usarFormulario } from '../usar-formulario';
 import {
+  avisoDeUsuarioSinAcceso,
   cambiosDelUsuario,
   datosDelNuevoUsuario,
   edicionDe,
@@ -68,7 +69,9 @@ function usarGuardadoDeUsuario(edicion: Ref<EdicionDeUsuario>, alGuardar: () => 
       aviso = await guardarUsuario(edicion.value, esElMismo.value, puedeAsignar.value);
     });
     if (!enviado) return;
+    const sinAcceso = avisoDeUsuarioSinAcceso(edicion.value, puedeAsignar.value);
     avisos.exito(aviso);
+    if (sinAcceso) avisos.info(sinAcceso);
     edicion.value.abierta = false;
     await alGuardar();
   }

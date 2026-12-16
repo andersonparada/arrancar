@@ -17,6 +17,7 @@ import {
   esquemaParamsTrabajador,
   esquemaReingreso,
   esquemaTerminacion,
+  esquemaTerminacionEnLote,
   esquemaTrabajadorNuevo,
 } from './trabajadores.esquemas-http.js';
 
@@ -77,6 +78,11 @@ function rutasDeLaRelacion(app: Aplicacion, controlador: TrabajadoresControlador
     schema: { ...conId, body: esquemaTerminacion },
     preHandler: permiso('editar'),
     handler: controlador.terminar,
+  });
+  app.post(`${RUTA}/terminar-en-lote`, {
+    schema: { tags: etiquetas, body: esquemaTerminacionEnLote },
+    preHandler: permiso('editar'),
+    handler: controlador.terminarEnLote,
   });
   app.post(`${RUTA}/:trabajadorId/anular-terminacion`, {
     schema: conId,

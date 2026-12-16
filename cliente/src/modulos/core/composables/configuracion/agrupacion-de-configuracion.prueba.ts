@@ -12,6 +12,7 @@ const variable = (clave: string, descripcion = 'Una variable'): VariableConfigur
   clave,
   descripcion,
   niveles: ['cuenta'],
+  auditada: false,
   predeterminado: 1,
   valores: {},
   efectivo: 1,

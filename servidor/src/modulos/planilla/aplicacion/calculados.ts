@@ -1,0 +1,24 @@
+import type { ComputoDeFiniquito } from '../dominio/calculo/finiquito/tipos.js';
+import type { ReciboCalculado } from '../dominio/calculo/salida.js';
+import type { PersonaParaCalcular } from './puertos/puertos-de-calculo.js';
+
+/** Alguien sin recibo (un jornalero que no devengó nada, o quien aún no se puede liquidar) y por qué (§21.4, CT art. 88). */
+export interface PersonaSinRecibo {
+  trabajadorId: string;
+  codigo: string;
+}
+
+/** Un recibo calculado con la persona a quien pertenece y, si es un finiquito, el detalle de cada prestación. */
+export interface ReciboDeLaPersona {
+  persona: PersonaParaCalcular;
+  recibo: ReciboCalculado;
+  computos?: ComputoDeFiniquito[];
+  /** El período del recibo si no es el de la planilla (un finiquito: la fecha de fin de la relación). */
+  periodo?: { desde: string; hasta: string };
+}
+
+/** Los recibos que salieron del cálculo y las personas que quedaron sin recibo. */
+export interface Calculados {
+  recibos: ReciboDeLaPersona[];
+  sinRecibo: PersonaSinRecibo[];
+}

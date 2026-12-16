@@ -25,14 +25,14 @@ export interface SolicitudDeRecibosEnPdf {
 }
 
 /** Una planilla anulada no se imprime; sin aprobar, solo si la empresa lo permite. */
-function exigirImprimible(planilla: PlanillaParaImprimir, politica: PoliticaDeImpresion): void {
+export function exigirImprimible(planilla: PlanillaParaImprimir, politica: PoliticaDeImpresion): void {
   const { estado } = planilla;
   const sinAprobar = estado === 'borrador' || estado === 'calculada';
   if (estado === 'anulada' || (sinAprobar && !politica.permitirSinAprobar)) throw new PlanillaNoImprimible(estado);
 }
 
 /** Los recibos pedidos, sin pasarse del tope; uno solo cuando se pide por persona. */
-function recibosPedidos(
+export function recibosPedidos(
   recibos: ReciboImprimible[],
   datos: { trabajadorId?: string; maximo: number },
 ): ReciboImprimible[] {

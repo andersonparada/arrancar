@@ -4,7 +4,9 @@ import { RepositorioDeDescuentosDrizzle } from '../infraestructura/persistencia/
 import { dependenciasCompartidas } from '../../core/compartido/infraestructura/dependencias-compartidas.js';
 import { PeriodosContablesEnMediador } from '../../core/compartido/infraestructura/periodos-contables-en-mediador.js';
 import { ArmadorDeEntradas } from '../aplicacion/armador-de-entradas.js';
+import { CalculadorDeFiniquito } from '../aplicacion/calculador-de-finiquito.js';
 import { CalculadorDeLaPlanilla } from '../aplicacion/calculador-de-planilla.js';
+import { CrearPlanillaDeFiniquito } from '../aplicacion/casos-uso/finiquito/crear-planilla-de-finiquito.js';
 import { AnularNovedad } from '../aplicacion/casos-uso/novedades/anular-novedad.js';
 import { ListarNovedades, ListarNovedadesDeLaPlanilla } from '../aplicacion/casos-uso/novedades/listar-novedades.js';
 import { RegistrarNovedades } from '../aplicacion/casos-uso/novedades/registrar-novedades.js';
@@ -17,7 +19,11 @@ import { CrearPlanilla } from '../aplicacion/casos-uso/planillas/crear-planilla.
 import { DescartarPlanilla } from '../aplicacion/casos-uso/planillas/descartar-planilla.js';
 import type { DependenciasDeCalculo } from '../aplicacion/casos-uso/planillas/dependencias-de-calculo.js';
 import { ListarPlanillas, ObtenerPlanilla } from '../aplicacion/casos-uso/planillas/listar-y-obtener-planillas.js';
-import { CambiosDesdeLaUltimaAprobada, ListarRecibos } from '../aplicacion/casos-uso/planillas/recibos-y-ficha.js';
+import {
+  CambiosDesdeLaUltimaAprobada,
+  ListarComputosDeFiniquito,
+  ListarRecibos,
+} from '../aplicacion/casos-uso/planillas/recibos-y-ficha.js';
 import { SugerirPlanilla } from '../aplicacion/casos-uso/planillas/sugerir-planilla.js';
 import { VolverABorrador } from '../aplicacion/casos-uso/planillas/volver-a-borrador.js';
 import { CalculoControlador } from '../http/calculo.controlador.js';
@@ -33,6 +39,8 @@ import { ConsultasDeRecibosDrizzle } from '../infraestructura/persistencia/consu
 import { LectorDeAcumuladosDrizzle } from '../infraestructura/persistencia/lector-de-acumulados.drizzle.js';
 import { LectorDeDescuentosDeCalculoDrizzle } from '../infraestructura/persistencia/lector-de-descuentos-de-calculo.drizzle.js';
 import { LectorDeConceptosDeCalculoDrizzle } from '../infraestructura/persistencia/lector-de-conceptos-de-calculo.drizzle.js';
+import { LectorDeHistorialDeFiniquitoDrizzle } from '../infraestructura/persistencia/lector-de-historial-de-finiquito.drizzle.js';
+import { LectorDeRelacionesPorLiquidarDrizzle } from '../infraestructura/persistencia/lector-de-relaciones-por-liquidar.drizzle.js';
 import { LectorDeFiestasDrizzle } from '../infraestructura/persistencia/lector-de-fiestas.drizzle.js';
 import { LectorDePersonasDeCalculoDrizzle } from '../infraestructura/persistencia/lector-de-personas-de-calculo.drizzle.js';
 import { RegistroDeIntervinientesDrizzle } from '../infraestructura/persistencia/registro-de-intervinientes.drizzle.js';
@@ -42,6 +50,7 @@ import { RepositorioDeNovedadesDrizzle } from '../infraestructura/persistencia/r
 import { RepositorioDePlanillasDrizzle } from '../infraestructura/persistencia/repositorio-de-planillas.drizzle.js';
 import { RepositorioDeRecibosDrizzle } from '../infraestructura/persistencia/repositorio-de-recibos.drizzle.js';
 import { RepositorioGruposDePagoDrizzle } from '../infraestructura/persistencia/repositorio-grupos-de-pago.drizzle.js';
+import { PoliticasDeFiniquitoEnConfiguracion } from '../infraestructura/politicas-de-finiquito-en-configuracion.js';
 import { PoliticasDeLaPlanillaEnConfiguracion } from '../infraestructura/politicas-de-la-planilla-en-configuracion.js';
 import { calendarioLaboralDePlanilla, lectorDeCifras } from './cifras.js';
 
@@ -57,6 +66,17 @@ export function rutasDeLasPlanillas(): FastifyPluginAsyncZod {
   };
 }
 
+/** El cálculo de finiquito: lee a quienes terminaron, su historial y las reglas de la empresa. */
+const calculadorDeFiniquito = (conceptos: LectorDeConceptosDeCalculoDrizzle) =>
+  new CalculadorDeFiniquito({
+    relaciones: new LectorDeRelacionesPorLiquidarDrizzle(),
+    historial: new LectorDeHistorialDeFiniquitoDrizzle(),
+    conceptos,
+    cifras: lectorDeCifras,
+    politicas: new PoliticasDeFiniquitoEnConfiguracion(),
+    datosPatronales: new RepositorioDeDatosPatronalesDrizzle(),
+  });
+
 /** El cálculo: lee personas, conceptos y la ley y corre el motor puro. */
 function calculadorDeLaPlanilla(
   grupos: RepositorioGruposDePagoDrizzle,
@@ -70,13 +90,10 @@ function calculadorDeLaPlanilla(
     descuentos: new LectorDeDescuentosDeCalculoDrizzle(),
     datosPatronales: new RepositorioDeDatosPatronalesDrizzle(),
   });
-  return new CalculadorDeLaPlanilla({
-    grupos,
-    conceptos: new LectorDeConceptosDeCalculoDrizzle(),
-    personas: new LectorDePersonasDeCalculoDrizzle(),
-    armador,
-    politicas,
-  });
+  const conceptos = new LectorDeConceptosDeCalculoDrizzle();
+  const finiquito = calculadorDeFiniquito(conceptos);
+  const personas = new LectorDePersonasDeCalculoDrizzle();
+  return new CalculadorDeLaPlanilla({ grupos, finiquito, conceptos, personas, armador, politicas });
 }
 
 function dependenciasDeCalculo(planillas: RepositorioDePlanillasDrizzle): DependenciasDeCalculo {
@@ -119,6 +136,10 @@ function controladorDePlanillas(dependencias: DependenciasDeCalculo) {
     obtener: new ObtenerPlanilla(dependencias),
     sugerir: new SugerirPlanilla(dependencias),
     crear: new CrearPlanilla(dependencias),
+    crearFiniquito: new CrearPlanillaDeFiniquito({
+      ...dependencias,
+      politicasDeFiniquito: new PoliticasDeFiniquitoEnConfiguracion(),
+    }),
     descartar: new DescartarPlanilla(dependencias),
   });
 }
@@ -132,6 +153,7 @@ function controladorDeCalculo(dependencias: DependenciasDeCalculo) {
     complementaria: new CrearComplementaria(dependencias),
     ajustarLinea: new AjustarLinea(dependencias),
     recibos: new ListarRecibos(dependencias),
+    computos: new ListarComputosDeFiniquito(dependencias),
     cambios: new CambiosDesdeLaUltimaAprobada(dependencias),
   });
 }

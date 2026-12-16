@@ -1,4 +1,4 @@
-import { sql } from 'drizzle-orm';
+import { sql, type SQL } from 'drizzle-orm';
 import type { Transaccion } from '../../base-datos/conexion.js';
 import { fijarTiemposDeEspera } from '../../base-datos/tiempos-de-espera.js';
 import type { ContextoEmpresa } from '../aplicacion/contexto-empresa.js';
@@ -7,9 +7,14 @@ import type { ContextoEmpresa } from '../aplicacion/contexto-empresa.js';
  * Fija, solo para esta transacción, las variables que leen las políticas de Row
  * Level Security (`app.empresa_id`, `app.cuenta_id`, `app.usuario_id` y
  * `app.alcance_total`, `app.alcance_para_asignar` y `app.sin_asignar_al_crear`). Desde ese momento PostgreSQL solo deja ver y modificar
- * las filas de ese contexto, aunque la consulta no filtre.
+ * las filas de ese contexto, aunque la consulta no filtre. `tiempos` son los tiempos de espera de la transacción
+ * (por omisión los de una transacción de trabajo).
  */
-export async function fijarVariablesDeSeguridad(transaccion: Transaccion, contexto: ContextoEmpresa): Promise<void> {
+export async function fijarVariablesDeSeguridad(
+  transaccion: Transaccion,
+  contexto: ContextoEmpresa,
+  tiempos: SQL = fijarTiemposDeEspera,
+): Promise<void> {
   const alcanceTotal = (contexto.recursosAlcanceTotal ?? []).join(',');
   const paraAsignar = (contexto.recursosParaAsignar ?? []).join(',');
   const sinAsignar = contexto.sinAsignarAlCrear ? 'on' : '';
@@ -20,7 +25,7 @@ export async function fijarVariablesDeSeguridad(transaccion: Transaccion, contex
                set_config('app.alcance_total', ${alcanceTotal}, true),
                set_config('app.alcance_para_asignar', ${paraAsignar}, true),
                set_config('app.sin_asignar_al_crear', ${sinAsignar}, true),
-               ${fijarTiemposDeEspera}`,
+               ${tiempos}`,
   );
 }
 

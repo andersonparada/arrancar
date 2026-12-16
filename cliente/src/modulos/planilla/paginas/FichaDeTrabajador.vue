@@ -13,6 +13,7 @@ import AvisosDelTrabajador from '../componentes/trabajadores/AvisosDelTrabajador
 import SeccionDeAfiliacion from '../componentes/trabajadores/SeccionDeAfiliacion.vue';
 import SeccionDeRelaciones from '../componentes/trabajadores/SeccionDeRelaciones.vue';
 import VentanasDeLaFicha from '../componentes/trabajadores/VentanasDeLaFicha.vue';
+import { terminacionAbierta } from '../composables/trabajadores/edicion-de-cambios-de-ficha';
 import { detallesDelTrabajador } from '../composables/trabajadores/detalles-de-trabajador';
 import { usarFichaDeTrabajador } from '../composables/trabajadores/usar-ficha-de-trabajador';
 import { VENTANAS_PLANILLA } from '../textos';
@@ -52,7 +53,7 @@ async function eliminar(): Promise<void> {
           v-if="ficha.relacionVigente.value"
           variante="secundario"
           :icono="UserRoundX"
-          @click="ficha.terminar.abrir({ abierta: true, fechaDeFin: '', causaDeFin: null })"
+          @click="ficha.terminar.abrir(terminacionAbierta())"
         >
           Terminar relación
         </BotonBase>

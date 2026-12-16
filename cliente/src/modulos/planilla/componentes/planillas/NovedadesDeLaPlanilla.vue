@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue';
-import { CalendarX, Grid3x3, X } from 'lucide-vue-next';
+import { CalendarX, Gift, Grid3x3, X } from 'lucide-vue-next';
 import { RouterLink } from 'vue-router';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import EstadoVacio from '@/modulos/core/componentes/EstadoVacio.vue';
@@ -8,15 +8,19 @@ import { formatearCantidad, formatearFecha, formatearMonto } from '@/modulos/cor
 import { novedadesVigentes, textoDeNovedad } from '../../composables/novedades/texto-de-novedad';
 import type { Novedad } from '../../servicios/novedades.api';
 
-/** Las novedades del período: lo que se capturó de cada persona. En borrador se capturan en la grilla y se anulan una a una. */
+/**
+ * Las novedades del período: lo que se capturó de cada persona. En borrador se capturan en la grilla, el pago de aguinaldo o
+ * Bono 14 se registra aparte (lleva el período que paga) y se anulan una a una.
+ */
 const props = defineProps<{
   planillaId: string;
   novedades: Novedad[];
   nombreDeLaPersona: (trabajadorId: string) => string;
   puedeCapturar: boolean;
   puedeAnular: boolean;
+  puedePagarPrestaciones: boolean;
 }>();
-const emit = defineEmits<{ anular: [novedad: Novedad] }>();
+const emit = defineEmits<{ anular: [novedad: Novedad]; pagarPrestacion: [] }>();
 
 const vigentes = computed(() => novedadesVigentes(props.novedades, props.nombreDeLaPersona));
 const cifra = (valor: string | null): string => (valor === null ? '' : formatearCantidad(valor));
@@ -32,6 +36,9 @@ const cifra = (valor: string | null): string => (valor === null ? '' : formatear
       <Grid3x3 class="size-4" aria-hidden="true" />
       Capturar novedades
     </RouterLink>
+    <BotonBase v-if="puedePagarPrestaciones" variante="secundario" :icono="Gift" @click="emit('pagarPrestacion')">
+      Pago de aguinaldo o Bono 14
+    </BotonBase>
     <EstadoVacio
       v-if="!vigentes.length"
       :icono="CalendarX"

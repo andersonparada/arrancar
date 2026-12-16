@@ -80,3 +80,14 @@ export const usuarioLimpio = (valor: unknown) =>
     .toLowerCase()
     .normalize('NFD')
     .replace(/[^a-z]/g, '');
+
+/**
+ * Aviso para quien acaba de crear un usuario sin rol ni permiso (solo si pudo asignarlos): sin ellos no verá nada.
+ * Al editar no aplica: ahí los roles se cambian en su propia página.
+ */
+export function avisoDeUsuarioSinAcceso(edicion: EdicionDeUsuario, puedeAsignar: boolean): string | null {
+  if (edicion.usuarioId !== null || !puedeAsignar) return null;
+  return edicion.rolIds.length === 0 && edicion.permisos.length === 0
+    ? 'Este usuario todavía no podrá ver nada: asígnele un rol.'
+    : null;
+}

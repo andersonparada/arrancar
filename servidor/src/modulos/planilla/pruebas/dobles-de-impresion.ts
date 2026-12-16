@@ -37,6 +37,7 @@ export function lineaDePrueba(cambios: Partial<LineaImprimible> = {}): LineaImpr
     motivoDeAjuste: null,
     pendienteNoDescontado: '0.00',
     semanaDesde: null,
+    periodoDePrestacion: null,
     nombreDelConcepto: 'Jornal',
     imprimir: true,
     ordenEnRecibo: 10,
@@ -46,6 +47,7 @@ export function lineaDePrueba(cambios: Partial<LineaImprimible> = {}): LineaImpr
 
 const DATOS_DEL_RECIBO: ReciboImprimible = {
   id: 'recibo-1',
+  periodoDesde: '2026-03-02',
   numero: 1,
   anio: 2026,
   trabajadorId: 'trabajador-1',

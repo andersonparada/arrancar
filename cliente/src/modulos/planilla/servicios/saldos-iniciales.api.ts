@@ -43,8 +43,20 @@ export interface TotalesDeProvisiones {
   parcial: boolean;
 }
 
-/** Lo que se manda al cargar: de quién es y sus montos (los que faltan valen cero). */
-export type SaldoInicialNuevo = Partial<DatosDeSaldoInicial> & { trabajadorId: string };
+/**
+ * Con el pendiente del período anterior en Q0, quien guarda confirma que se pagó en su totalidad (una vez para el aguinaldo y
+ * otra para el Bono 14): el finiquito no vuelve a pagar un período que el saldo da por saldado. No se guarda.
+ */
+export interface ConfirmacionesDePendienteEnCero {
+  aguinaldoPendienteEnCeroConfirmado?: boolean;
+  bono14PendienteEnCeroConfirmado?: boolean;
+}
+
+/** Lo que se envía al guardar: los montos escritos (los que faltan valen cero) y las confirmaciones. */
+export type DatosParaGuardar = Partial<DatosDeSaldoInicial> & ConfirmacionesDePendienteEnCero;
+
+/** Lo que se manda al cargar: de quién es y sus montos. */
+export type SaldoInicialNuevo = DatosParaGuardar & { trabajadorId: string };
 
 const RUTA = '/planilla/saldos-iniciales';
 
@@ -74,7 +86,7 @@ export class ApiSaldosIniciales {
     return this.http.crear<SaldoInicial>(RUTA, datos);
   }
 
-  corregir(id: string, datos: Partial<DatosDeSaldoInicial>) {
+  corregir(id: string, datos: DatosParaGuardar) {
     return this.http.reemplazar<SaldoInicial>(`${RUTA}/${id}`, datos);
   }
 

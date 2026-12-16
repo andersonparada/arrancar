@@ -37,8 +37,8 @@ export function filaDeRecibo(planilla: PlanillaParaLeer, datos: ReciboParaGuarda
     numero: numeracion.numero,
     anio: numeracion.anio,
     ...personaDelRecibo(persona),
-    periodoDesde: planilla.desde,
-    periodoHasta: planilla.hasta,
+    periodoDesde: datos.periodo?.desde ?? planilla.desde,
+    periodoHasta: datos.periodo?.hasta ?? planilla.hasta,
     tipoDePlanilla: planilla.tipo,
     afiliadoIgss: recibo.afiliadoIgss,
     cotizaIgss: recibo.cotizaIgss,
@@ -49,6 +49,12 @@ export function filaDeRecibo(planilla: PlanillaParaLeer, datos: ReciboParaGuarda
     avisos: recibo.avisos,
   };
 }
+
+/** La localidad y el grupo que las tablas hijas copian del recibo. */
+const ubicacionDe = ({ localidadId, grupoDePagoId }: { localidadId: string; grupoDePagoId: string }) => ({
+  localidadId,
+  grupoDePagoId,
+});
 
 type LineaParaGuardar = LineaCalculada & { id?: string; motivoDeAjuste?: string | null };
 
@@ -74,8 +80,8 @@ export function filaDeLinea(
     motivoDeAjuste: linea.motivoDeAjuste ?? null,
     pendienteNoDescontado: dinero(linea.pendienteNoDescontado),
     semanaDesde: linea.semanaDesde,
-    localidadId: recibo.localidadId,
-    grupoDePagoId: recibo.grupoDePagoId,
+    periodoDePrestacion: linea.periodoDePrestacion ?? null,
+    ...ubicacionDe(recibo),
   };
 }
 
@@ -93,6 +99,21 @@ const afectacionesDe = (linea: typeof lineasDeRecibo.$inferSelect): LineaCalcula
   afectaVacaciones: linea.afectaVacaciones,
   cuentaParaMinimo: linea.cuentaParaMinimo,
   afectaBaseEmbargable: linea.afectaBaseEmbargable,
+});
+
+/** Lo que de la fila pasa tal cual al dominio. */
+const pasaTalCual = ({
+  novedadId,
+  descuentoProgramadoId,
+  semanaDesde,
+  periodoDePrestacion,
+  motivoDeAjuste,
+}: typeof lineasDeRecibo.$inferSelect) => ({
+  novedadId,
+  descuentoProgramadoId,
+  semanaDesde,
+  periodoDePrestacion,
+  motivoDeAjuste,
 });
 
 /** Una línea leída de la base como la usa el dominio (en centavos, con el código del concepto). */
@@ -115,10 +136,8 @@ export function lineaGuardada(fila: {
     base: linea.base === null ? null : aCentavos(linea.base),
     monto: aCentavos(linea.monto),
     origen: linea.origen as LineaGuardada['origen'],
-    ...referenciasDe(linea),
-    semanaDesde: linea.semanaDesde,
+    ...pasaTalCual(linea),
     pendienteNoDescontado: aCentavos(linea.pendienteNoDescontado),
-    motivoDeAjuste: linea.motivoDeAjuste,
   };
 }
 

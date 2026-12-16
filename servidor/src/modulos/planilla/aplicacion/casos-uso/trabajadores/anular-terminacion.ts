@@ -17,7 +17,7 @@ export class AnularTerminacion {
   /**
    * Reabre la última relación si no hay planillas posteriores a su fecha de fin: vuelve a regir su última condición.
    * Queda en la auditoría permanente con la relación como estaba terminada.
-   * @throws RelacionEnOtroEstado si la relación sigue vigente, hay planillas posteriores o la persona tiene otra relación.
+   * @throws RelacionEnOtroEstado si la relación sigue vigente, tiene un finiquito vigente, hay planillas posteriores o la persona tiene otra relación.
    */
   ejecutar(
     operador: Operador,
@@ -43,6 +43,9 @@ export class AnularTerminacion {
   private async exigirReabrible(trabajadorId: string, relacion: RelacionLaboral): Promise<void> {
     const { fechaDeFin } = relacion.instantanea();
     if (fechaDeFin === null) throw new RelacionEnOtroEstado('La relación laboral sigue vigente.');
+    if (await this.dependencias.uso.finiquitoVigenteDe(relacion.id.valor)) {
+      throw new RelacionEnOtroEstado('La relación tiene un finiquito vigente: anule su planilla antes de reabrirla.');
+    }
     if (await this.dependencias.uso.planillaPosterior(trabajadorId, fechaDeFin)) {
       throw new RelacionEnOtroEstado('Ya hay planillas posteriores a la fecha de fin: no se puede reabrir.');
     }

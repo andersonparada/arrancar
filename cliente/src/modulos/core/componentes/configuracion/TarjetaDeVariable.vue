@@ -1,12 +1,14 @@
 <script setup lang="ts">
 import {
   llaveDelBorrador,
+  llaveDelMotivo,
   nivelesEditables,
   NOMBRES_DEL_ORIGEN,
 } from '../../composables/configuracion/valores-de-configuracion';
 import type { NivelEditable, VariableConfiguracion } from '../../servicios/configuracion.api';
 import InsigniaBase from '../InsigniaBase.vue';
 import TarjetaBase from '../TarjetaBase.vue';
+import CampoTexto from '../CampoTexto.vue';
 import CampoDeNivel from './CampoDeNivel.vue';
 
 defineProps<{ variable: VariableConfiguracion; puedeGestionar: boolean }>();
@@ -29,6 +31,12 @@ const borradores = defineModel<Record<string, unknown>>({ required: true });
         }}</InsigniaBase>
       </div>
     </div>
+
+    <CampoTexto
+      v-if="puedeGestionar && variable.auditada"
+      v-model="borradores[llaveDelMotivo(variable)] as string | null"
+      etiqueta="Motivo del cambio (obligatorio al guardar o quitar)"
+    />
 
     <div v-if="puedeGestionar" class="grid grid-cols-1 gap-3 sm:grid-cols-2">
       <CampoDeNivel

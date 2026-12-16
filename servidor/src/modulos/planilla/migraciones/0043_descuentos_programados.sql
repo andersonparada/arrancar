@@ -38,7 +38,7 @@ CREATE TABLE "planilla"."descuentos_programados" (
 	CONSTRAINT "descuentos_forma_con_su_cuota" CHECK (("planilla"."descuentos_programados"."forma" = 'porcentaje' and "planilla"."descuentos_programados"."porcentaje" > 0 and "planilla"."descuentos_programados"."porcentaje" <= 100 and "planilla"."descuentos_programados"."cuota" is null)
         or ("planilla"."descuentos_programados"."forma" in ('cuota', 'monto_mensual') and "planilla"."descuentos_programados"."cuota" > 0 and "planilla"."descuentos_programados"."porcentaje" is null)),
 	CONSTRAINT "descuentos_monto_total_positivo" CHECK ("planilla"."descuentos_programados"."monto_total" is null or "planilla"."descuentos_programados"."monto_total" > 0),
-	CONSTRAINT "descuentos_anticipo_con_total" CHECK ("planilla"."descuentos_programados"."clase" <> 'anticipo' or "planilla"."descuentos_programados"."monto_total" is not null),
+	CONSTRAINT "descuentos_condonable_con_total" CHECK ("planilla"."descuentos_programados"."clase" not in ('anticipo', 'deuda_con_el_patrono') or "planilla"."descuentos_programados"."monto_total" is not null),
 	CONSTRAINT "descuentos_embargo_con_su_orden" CHECK (("planilla"."descuentos_programados"."clase" in ('embargo_alimentos', 'embargo_comun')
           and char_length(trim("planilla"."descuentos_programados"."juzgado")) between 1 and 120
           and char_length(trim("planilla"."descuentos_programados"."expediente")) between 1 and 60

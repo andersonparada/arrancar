@@ -40,6 +40,7 @@ const datosDeSaldo = (trabajadorId: string, cambios: Record<string, unknown> = {
   aguinaldoPagadoDelPeriodo: '250.00',
   promedioDiarioDeVacaciones: '85.00',
   aguinaldoPendientePeriodoAnterior: '300.00',
+  bono14PendienteEnCeroConfirmado: true,
   ...cambios,
 });
 
@@ -185,8 +186,13 @@ describe('Excel', () => {
   it('importa por nombre o código con ensayo, y exporta lo cargado', async () => {
     const libro = new ExcelJS.Workbook();
     const hoja = libro.addWorksheet('Saldos iniciales de planilla');
-    hoja.addRow(['Trabajador', 'Ordinario desde el 1 de diciembre', 'Provisión de aguinaldo']);
-    hoja.addRow([otro.codigo, 5000, 400]);
+    hoja.addRow([
+      'Trabajador',
+      'Ordinario desde el 1 de diciembre',
+      'Provisión de aguinaldo',
+      ...['aguinaldo', 'Bono 14'].map((nombre) => `Confirmo ${nombre} pendiente en Q0 (pagado en su totalidad)`),
+    ]);
+    hoja.addRow([otro.codigo, 5000, 400, 'Sí', 'Sí']);
     const contenido = Buffer.from(await libro.xlsx.writeBuffer());
     const subir = (ensayo: boolean) =>
       cuenta.propietario.subirImagen('POST', `${SALDOS}/importar?ensayo=${ensayo}`, {

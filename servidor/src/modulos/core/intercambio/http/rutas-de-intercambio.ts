@@ -1,4 +1,4 @@
-import type { FastifyReply } from 'fastify';
+import type { FastifyInstance, FastifyReply } from 'fastify';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
 import { z } from 'zod';
 import { fechaLocalEn, ZONA_HORARIA_POR_OMISION } from '../../compartido/dominio/fecha-local.js';
@@ -30,6 +30,8 @@ export interface OpcionesDeIntercambio {
   filtro?: z.ZodType;
   /** Si la ruta lleva parámetros (`/bancos/chequeras/:chequeraId/...`), su esquema: se unen al filtro que recibe `exportar`. */
   params?: z.ZodType;
+  /** Guardias que corren después de la cadena de permisos al exportar (por ejemplo, un límite de solicitudes por usuario). */
+  guardiasDeExportar?: ReturnType<FastifyInstance['rateLimit']>[];
   /** Si se pasa, el nombre del archivo lleva la fecha que devuelva (p. ej. el corte del reporte) y no la de hoy. */
   fechaDelNombre?: (consulta: Record<string, unknown>) => string | undefined;
 }
@@ -78,7 +80,7 @@ function rutaDeExportar(app: Aplicacion, opciones: OpcionesDeIntercambio, permis
     `${ruta}/exportar`,
     {
       schema: { ...(filtro ? { querystring: filtro } : {}), ...(params ? { params } : {}) },
-      preHandler: proteger({ permiso }),
+      preHandler: [proteger({ permiso }), ...(opciones.guardiasDeExportar ?? [])],
     },
     async (solicitud, respuesta) => {
       const operador = operadorDe(solicitud);
