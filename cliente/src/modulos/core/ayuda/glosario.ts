@@ -58,7 +58,7 @@ export const GLOSARIO = {
   'contabilidad-completa': {
     termino: 'Contabilidad completa',
     definicion:
-      'La que se lleva por partida doble con libros contables. Toda sociedad la lleva; un comerciante individual debe llevarla si su activo pasa del límite del Código de Comercio (art. 368). Si duda, consulte a su contador.',
+      'La que se lleva por partida doble con libros contables. Toda sociedad la lleva; un comerciante individual debe llevarla si su activo pasa del límite que fija el Código de Comercio. Si duda, consulte a su contador.',
   },
   rol: {
     termino: 'Rol',

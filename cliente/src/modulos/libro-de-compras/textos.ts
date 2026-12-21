@@ -113,7 +113,7 @@ export const TEXTOS_FISCALES = {
     'Por ley (Decreto 10-2012, art. 47), quien lleva contabilidad completa retiene ISR a los proveedores del régimen opcional simplificado. No requiere calificación de la SAT. La retención a trabajadores y a no residentes es otra y no depende de esta casilla.',
   preguntaContabilidad: '¿Lleva contabilidad completa?',
   preguntaContabilidadAyuda:
-    'Toda sociedad la lleva; un comerciante individual debe llevarla si su activo pasa del límite del Código de Comercio (art. 368). Quien la lleva retiene ISR a los proveedores del régimen opcional simplificado (Decreto 10-2012, art. 47). Si duda, consulte a su contador.',
+    'Toda sociedad la lleva; un comerciante individual debe llevarla si su activo pasa del límite que fija el Código de Comercio. Quien la lleva retiene ISR a los proveedores del régimen opcional simplificado (Decreto 10-2012, art. 47). Si duda, consulte a su contador.',
   agenteIsrAviso: 'Desmárquela solo si su contador lo confirma.',
   regimenIvaSinEscogerAyuda: 'Escoja el régimen con el que su empresa está inscrita en la SAT para el IVA.',
   tipoDePersonaAyuda:

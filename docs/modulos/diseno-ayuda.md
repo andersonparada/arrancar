@@ -1131,8 +1131,48 @@ El dueño puede revisar y cambiar estas decisiones.
 **Decisiones al programar (para el revisor y el contador):**
 
 - El texto del dictamen del contador (§3.x) no estaba en el repositorio: se escribió con lo que el representante dejó en sus decisiones. El contador debe revisar los textos nuevos, en especial las ayudas ampliadas, las definiciones del glosario y la etiqueta de la casilla del ISR.
-- Se muestran «art. 368» (Código de Comercio) y «art. 47» (Decreto 10-2012), porque el representante los cita así; el contador confirma el 368 en el texto oficial antes de darlo por bueno.
+- Se muestra «art. 47» (Decreto 10-2012), que el contador ya validó. El «art. 368» del Código de Comercio se quitó (2026-12-21, revisión de Opus): el texto dice «…si su activo pasa del límite que fija el Código de Comercio…» y el número vuelve cuando el contador lo confirme en el texto oficial.
 - La guía «Primeros pasos» (AY-4) todavía no existe en el cliente: el aviso P6 de la guía y el paso informativo P3 se conectan cuando se programe.
+
+**Respuesta del representante del usuario (2026-12-21), revisión de AY-6**
+
+- **Art. 368 en pantalla:**
+  - Se quita de `preguntaContabilidadAyuda` y de `GLOSARIO['contabilidad-completa']`. El texto queda «…si su activo pasa del límite que fija el Código de Comercio…», sin monto ni artículo.
+  - Sigue fuera hasta que `contador-guatemala` lo confirme en el texto oficial. Si lo confirma antes de unir, vuelve en el mismo cambio de texto; si no, se une sin él y se agrega después.
+  - El art. 47 del Decreto 10-2012 se queda, porque el contador ya lo validó.
+  - Aplica mi regla del 2026-12-21: un artículo de certeza media no se muestra sin confirmarlo.
+- **Validación de los textos fiscales:**
+  - AY-6 no se une sin ella, porque la fila la exige.
+  - Se hace una sola consulta a `contador-guatemala` sobre el worktree con todo lo pendiente:
+    - las ayudas de `CAMPOS_FISCALES`;
+    - las seis definiciones del glosario (`nit`, `tipo-de-persona`, `regimen-de-iva`, `regimen-de-isr`, `agente-de-retencion`, `contabilidad-completa`);
+    - `AYUDA_DE_REGIMEN_DE_ISR_DE_EMPRESA.exento`;
+    - `TEXTOS_DE_REGIMEN_DEROGADO`;
+    - `agenteIvaAyuda`;
+    - la etiqueta y la ayuda de la casilla del ISR;
+    - `PASO_SIN_REGIMEN_FISCAL`;
+    - el art. 368 y la frase de P5.
+  - El contador responde con el texto final de cada uno.
+  - Las correcciones se aplican de una vez, como cambio de solo texto. Bastan `revisar` y las pruebas del cliente de lo tocado; no hace falta la suite completa.
+  - Un texto que quede en duda se deja en su forma más corta y segura, sin artículos ni afirmaciones dudosas, y AY-6 se une igual.
+  - La frase de P5 sigue fuera hasta que el contador la confirme en la fuente oficial de la SAT.
+  - Siguen mis reglas del 2026-12-21: sin cifras de ley, sin el mes de la derogación y agente de IVA «Ninguno» por omisión, con las etiquetas de §3.5.
+  - Una sola consulta y cambios de solo texto evitan el cuello de botella que el dueño pidió no crear.
+- **Paso `libro-de-compras.regimen-vigente` (P6):**
+  - Solo mira la vigencia de hoy, la del primer día del mes en curso.
+  - Las pruebas deben cubrir tres casos:
+    - base derogada con una vigencia posterior ya vigente en el régimen general: no avisa (quien se pasó al general tras el Decreto 31-2024);
+    - vigencia futura en un régimen derogado: no avisa hoy (registrar un régimen derogado para un período futuro le toca a la validación de Libro de compras, no a este aviso);
+    - vigencia de hoy en un régimen derogado: avisa sin bloquear, y el paso fiscal no cambia su «hecho».
+- **Qué se configura:** nada nuevo. Los textos de ley son iguales para todas las empresas, y los datos fiscales ya se guardan por empresa y con vigencias.
+- **Escalado al dueño:** nada.
+
+El dueño puede revisar y cambiar estas decisiones.
+
+**Hecho tras la revisión (2026-12-21):** se quitó el art. 368 de los dos textos y las pruebas de API del paso P6 cubren los tres casos.
+**Pendiente (otro momento):** la consulta única a `contador-guatemala` sobre los textos fiscales de arriba y su cambio de solo texto
+no se pudo hacer desde este worktree (no hay acceso al agente); sigue siendo requisito para unir AY-6. Mientras no responda, los
+textos quedan como están, sin el 368 ni la frase de P5.
 
 **Pendiente de AY-6 (otros):**
 
