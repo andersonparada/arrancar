@@ -35,4 +35,10 @@ describe('BotonDeGuia', () => {
   it('no se ve si no hay pasos posibles', async () => {
     expect(await pintar(resumenDePrueba({ permisos: [] }))).not.toContain('Guía de inicio');
   });
+
+  it('con solo empresas.localidades.ver no se ve; con Roles más Localidades sí', async () => {
+    expect(await pintar(resumenDePrueba({ permisos: ['empresas.localidades.ver'] }))).not.toContain('Guía de inicio');
+    const permisos = ['empresas.localidades.ver', 'roles.ver', 'roles.crear'];
+    expect(await pintar(resumenDePrueba({ permisos }))).toContain('Guía de inicio');
+  });
 });

@@ -66,9 +66,9 @@ function pasosDeModulosActivos(modulos: readonly DefinicionModuloCliente[], ento
     .filter((paso) => (paso.permisos ?? []).every((permiso) => entorno.puede(permiso)));
 }
 
-/** Si el usuario podría ver algún paso con casilla (sin mirar lo que dice el servidor): decide si se le pide el avance. */
+/** Si el usuario podría ver algún paso con casilla y no opcional (sin mirar lo que dice el servidor): decide si hay guía, botón y petición del avance. */
 export function hayPasosPosibles(modulos: readonly DefinicionModuloCliente[], entorno: Capacidades): boolean {
-  return pasosDeModulosActivos(modulos, entorno).some((paso) => paso.tipo !== 'informativo');
+  return pasosDeModulosActivos(modulos, entorno).some((paso) => paso.tipo !== 'informativo' && paso.opcional !== true);
 }
 
 /** `ausente`: el servidor no lo calculó porque el usuario no tiene todos sus permisos. */

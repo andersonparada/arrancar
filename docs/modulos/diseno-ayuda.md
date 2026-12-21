@@ -695,6 +695,16 @@ Decisiones de interfaz:
 
 *Hecho (2026-12-21):* `orden` de Localidades pasó a 450, la prueba de orden (`cobertura-de-ayuda.prueba.ts`) fija el nuevo, y hay pruebas de `usar-primeros-pasos.ts`, del almacén `guia-de-inicio.ts` y de `BotonDeGuia.vue`.
 
+*Respuesta del representante del usuario (2026-12-21), segunda revisión de AY-4: guía con solo pasos opcionales.*
+
+- La guía de inicio, su botón «Guía de inicio» del pie del menú y la petición del avance (`/api/puesta-en-marcha`) aparecen solo si el usuario tiene al menos un paso **con casilla y no opcional**. Localidades es opcional y no da la guía por sí sola, aunque el servidor pueda calcularla. Tampoco la dan los pasos informativos, incluida Localidades cuando el servidor no la calcula. Esos pasos se muestran junto a otros pasos.
+- Un empleado que solo tiene `empresas.localidades.ver` (por ejemplo, un caporal con su localidad asignada) no ve el botón ni la guía, y el cliente no pide el avance. Llega a Localidades por el menú.
+- Fundamento: §2.1 («si no queda ningún paso con casilla, la guía no aparece; un empleado sin permisos de administración no la ve»; el botón es parte de la guía) y §6 («Localidades es un paso opcional»; la respuesta del 2026-12-21 dice que no cuenta para dar la guía por lista ni en «N de M listos»). Un botón que lleva a Inicio sin guía confunde al operador, y la petición sobra.
+- No es configurable: es la forma de mostrar una ayuda, no una regla de negocio ni una cifra de ley, y no depende del rubro ni del régimen. Es el mismo criterio con que el 2026-12-21 se decidió que el orden de los pasos tampoco es configurable.
+- Arreglo: `hayPasosPosibles` (`cliente/src/modulos/core/ayuda/juntar-pasos.ts`) ignora los pasos opcionales y los informativos.
+- Pruebas: en `BotonDeGuia.prueba.ts` y `usar-primeros-pasos.prueba.ts`, con solo `empresas.localidades.ver`, no se ve el botón y no se pide el avance; con un paso con casilla (Roles) más Localidades, sí aparecen el botón y la guía.
+- Resumen del dictamen: el representante del usuario lo trató como un error de código. La parte de producto ya estaba decidida en el diseño. No hay pregunta nueva ni nada que escalar al dueño.
+
 Pendiente de AY-4:
 
 - `pruebas-qa` de punta a punta en el navegador con propietario, empleado sin permisos y soporte, y la revisión de accesibilidad.

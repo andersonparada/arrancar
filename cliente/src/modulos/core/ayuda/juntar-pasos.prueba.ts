@@ -156,6 +156,13 @@ describe('juntar los pasos de la guía', () => {
     expect(juntarPasos(soloLocalidades, e)).toEqual([]);
   });
 
+  it('con solo pasos opcionales no hay pasos posibles; con un paso con casilla más Localidades sí', () => {
+    const soloLocalidades = (permiso: string) => permiso === 'empresas.localidades.ver';
+    expect(hayPasosPosibles(MODULOS, { puede: soloLocalidades, moduloActivo: () => true })).toBe(false);
+    const conRoles = (permiso: string) => soloLocalidades(permiso) || permiso.startsWith('roles.');
+    expect(hayPasosPosibles(MODULOS, { puede: conRoles, moduloActivo: () => true })).toBe(true);
+  });
+
   it('la ruta lleva a la empresa activa y nunca a un destino externo', () => {
     expect(grupoDe().pasos[0]?.ruta).toBe('/empresas/e-1');
     expect(grupoDe({ empresaId: null }).pasos[0]?.ruta).toBeUndefined();

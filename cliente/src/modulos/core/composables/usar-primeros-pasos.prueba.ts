@@ -55,6 +55,14 @@ describe('usarPrimerosPasos', () => {
     expect(guia.grupos.value).toEqual([]);
   });
 
+  it('con solo empresas.localidades.ver no pide el avance; con Roles más Localidades sí', async () => {
+    const guia = await abrir(resumenDePrueba({ permisos: ['empresas.localidades.ver'] }));
+    expect(avance).not.toHaveBeenCalled();
+    expect(guia.grupos.value).toEqual([]);
+    await abrir(resumenDePrueba({ permisos: ['empresas.localidades.ver', 'roles.ver', 'roles.crear'] }));
+    expect(avance).toHaveBeenCalledTimes(1);
+  });
+
   it('ocultar el grupo lo quita y lo guarda para este usuario y empresa', async () => {
     const guia = await abrir();
     guia.ocultar('configurar-empresa');
