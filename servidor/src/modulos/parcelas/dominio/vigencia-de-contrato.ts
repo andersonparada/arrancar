@@ -27,6 +27,13 @@ export function contratoVigenteEn(contrato: ContratoParaVigencia, fecha: string)
   return contrato.fechaDeInicio <= fecha && (ultimo === null || ultimo >= fecha);
 }
 
+/** Si el contrato rigió algún día entre `desde` y `hasta`, ambos incluidos, aunque ya haya vencido o terminado. */
+export function contratoRigioEntre(contrato: ContratoParaVigencia, entrada: { desde: string; hasta: string }): boolean {
+  if (contrato.estado === 'anulado') return false;
+  const ultimo = ultimoDiaDelContrato(contrato);
+  return contrato.fechaDeInicio <= entrada.hasta && (ultimo === null || ultimo >= entrada.desde);
+}
+
 /** Si el contrato sigue su curso, no se prorroga solo y su último día cae dentro de los próximos `DIAS_PARA_VENCER` días. */
 export function venceProntoEn(contrato: ContratoParaVigencia, fecha: string): boolean {
   if (contrato.estado !== 'vigente' || contrato.fechaDeFin === null || contrato.prorrogaAutomatica) return false;

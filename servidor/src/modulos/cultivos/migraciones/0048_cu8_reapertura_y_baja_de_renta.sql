@@ -1,0 +1,3 @@
+ALTER TABLE "cultivos"."ajustes_de_renta_al_cerrar" DROP CONSTRAINT "ajustes_de_renta_al_cerrar_valor_valido";--> statement-breakpoint
+ALTER TABLE "cultivos"."ciclos" ADD COLUMN "fecha_de_cierre_revertido" date;--> statement-breakpoint
+ALTER TABLE "cultivos"."ajustes_de_renta_al_cerrar" ADD CONSTRAINT "ajustes_de_renta_al_cerrar_valor_valido" CHECK ("cultivos"."ajustes_de_renta_al_cerrar"."valor_unitario" > 0 or ("cultivos"."ajustes_de_renta_al_cerrar"."valor_unitario" = 0 and "cultivos"."ajustes_de_renta_al_cerrar"."cantidad" = 0));

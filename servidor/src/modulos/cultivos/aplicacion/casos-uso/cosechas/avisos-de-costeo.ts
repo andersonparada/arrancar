@@ -1,10 +1,10 @@
-import type { AvisoDeCosecha } from '../../dto/cosecha.dto.js';
+import type { AvisoDeCosecha, VistaDeCosechas } from '../../dto/cosecha.dto.js';
 import type { CosechaCosteada } from './costear-cosecha.js';
 
 const ANOTE = 'Anote la producción esperada del ciclo para repartir mejor el costo.';
 
-/** Los avisos que deja el costeo de una cosecha: no impiden guardarla (el cierre del ciclo corrige la diferencia). */
-export function avisosDeCosteo(costeada: CosechaCosteada): AvisoDeCosecha[] {
+/** Los avisos que deja el costeo de una cosecha (el del costo sin absorber solo lo ve quien ve costos): no impiden guardarla (el cierre del ciclo corrige la diferencia). */
+export function avisosDeCosteo(costeada: CosechaCosteada, vista: VistaDeCosechas): AvisoDeCosecha[] {
   const avisos: AvisoDeCosecha[] = [];
   if (costeada.subproductoImportante)
     avisos.push({
@@ -17,6 +17,17 @@ export function avisosDeCosteo(costeada: CosechaCosteada): AvisoDeCosecha[] {
       codigo: 'subproducto_sin_saldo',
       mensaje: 'El saldo del ciclo no alcanzó: el subproducto entró a un valor menor que su valor neto de venta.',
     });
+  if (costeada.costoSinAbsorber && vista.verCostos)
+    avisos.push({
+      codigo: 'costo_sin_absorber',
+      mensaje: 'El costo del ciclo supera el valor de lo cosechado: posible pérdida.',
+    });
+  return [...avisos, ...avisosDeProduccionEsperada(costeada)];
+}
+
+/** Lo que falta de la producción esperada del ciclo para repartir mejor el costo. */
+function avisosDeProduccionEsperada(costeada: CosechaCosteada): AvisoDeCosecha[] {
+  const avisos: AvisoDeCosecha[] = [];
   if (costeada.sinProduccionEsperada)
     avisos.push({
       codigo: 'sin_produccion_esperada',

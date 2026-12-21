@@ -47,10 +47,10 @@ describe('tablas que solo se agregan (sin update ni delete)', () => {
     ['lineas_de_reparto', 'monto'],
     ['renglones_de_division', 'monto'],
     ['rebajas_de_presupuesto', 'monto_rebajado'],
+    ['ajustes_de_renta_al_cerrar', 'monto'],
   ])('%s solo admite insert', async (tabla, columnaDeDinero) => {
     expect(await tiene(tabla, 'INSERT')).toBe(true);
-    expect(await tiene(tabla, 'UPDATE')).toBe(false);
-    expect(await tiene(tabla, 'DELETE')).toBe(false);
+    for (const privilegio of ['UPDATE', 'DELETE'] as const) expect(await tiene(tabla, privilegio)).toBe(false);
     expect(await puedeActualizarColumna(tabla, columnaDeDinero)).toBe(false);
   });
 });
@@ -170,6 +170,8 @@ const TABLAS_RESTRINGIDAS = [
   'renglones_de_cosecha',
   'perdidas',
   'perdidas_de_parcelas',
+  'cierres_de_ciclo',
+  'ajustes_de_renta_al_cerrar',
   'ciclos',
   'plantaciones',
 ];
@@ -257,7 +259,7 @@ describe('llaves hacia ciclos y plantaciones', () => {
 describe('todas las tablas del esquema', () => {
   it('quedan clasificadas con lo que esta prueba conoce, sin que sobre ni falte una', async () => {
     const { rows } = await conexion.query<{ tabla: string }>(
-      `select tablename as tabla from pg_tables where schemaname = 'cultivos' order by tablename`,
+      `select tablename as tabla from pg_tables where schemaname = 'cultivos' order by 1`,
     );
 
     expect(rows.map((fila) => fila.tabla)).toEqual([...TABLAS_LIBRES, ...TABLAS_RESTRINGIDAS].sort());
@@ -275,9 +277,8 @@ describe('funciones de uso de ciclos y rubros (CU-3, CU-4 y CU-5)', () => {
       );
 
       expect(rows).toHaveLength(1);
-      expect(rows[0]!.definicion).toContain('cultivos.aplicaciones');
-      expect(rows[0]!.definicion).toContain('cultivos.asignaciones');
-      expect(rows[0]!.definicion).toContain('cultivos.labores');
+      for (const tabla of ['aplicaciones', 'asignaciones', 'labores'])
+        expect(rows[0]!.definicion).toContain(`cultivos.${tabla}`);
     },
   );
 });

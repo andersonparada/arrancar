@@ -48,6 +48,7 @@ export class RegistrarAplicacion {
     const { solicitud, vista } = entrada;
     return unidadDeTrabajo.ejecutar(operador, async () => {
       const ciclo = await cicloAbiertoParaAplicar(ciclos, solicitud.cicloId);
+      ciclo.exigirHechoAnteriorAlOcupanteNuevo(solicitud.fecha);
       const hoy = await reloj.hoy(operador);
       const preparada = await this.preparador.preparar({ operador, ciclo, solicitud, hoy });
       const aplicacion = await this.sacarDeLaBodega({ operador, ciclo, solicitud, preparada });

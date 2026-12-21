@@ -15,12 +15,16 @@ export interface RenglonDeCosechaEvento {
 
 /**
  * Lo que dicen los eventos de una cosecha. Con `valuacion` `costo` Contabilidad pasa el costo de «en proceso» al inventario;
- * con `valor_de_referencia` (plantación en formación, CU-P13 = a) lo acredita a «Ingresos por producción en formación».
+ * con `valor_de_referencia` (plantación en formación, CU-P13 = a) lo acredita a «Ingresos por producción en formación»;
+ * con `otros_ingresos` (subproducto de un ciclo ya cerrado, CU-7f) debita el inventario por el valor neto realizable y
+ * acredita `cuentaDeOtrosIngresosId`, sin tocar el costo del ciclo.
  */
 export interface DatosDeCosecha extends BaseDeEventoDeCultivos {
   cosechaId: string;
   documentoDeInventarioId: string;
-  valuacion: 'costo' | 'valor_de_referencia';
+  valuacion: 'costo' | 'valor_de_referencia' | 'otros_ingresos';
+  /** La cuenta de resultados que se acredita; solo con la valuación `otros_ingresos`. */
+  cuentaDeOtrosIngresosId: string | null;
   renglones: RenglonDeCosechaEvento[];
 }
 

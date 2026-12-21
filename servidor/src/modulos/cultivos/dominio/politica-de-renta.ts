@@ -6,6 +6,8 @@ export interface PoliticaDeRenta {
   topePorCosecha: 'por_temporada' | 'por_ciclo' | 'sin_tope_con_aviso';
   /** La renta en porcentaje se devenga al cosechar o se estima por mes y se ajusta contra la cosecha real. */
   porcentaje: 'a_la_cosecha' | 'estimado_mensual_con_ajuste';
+  /** Al cerrar, la renta estimada por mes se ajusta sola contra la cosecha real o se exige corregirla a mano. */
+  ajusteAlCerrar: 'automatico' | 'exigir_manual';
   /** Un mes fuera de la vida del ciclo se bloquea o solo se avisa. */
   fueraDeLaVidaDelCiclo: 'bloquear' | 'avisar';
   /** Un artículo distinto al de las rentas vigentes se confirma (avisar) o se bloquea. */

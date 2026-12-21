@@ -17,6 +17,7 @@ import { pedidoDeAreaDe } from '../ciclos/dependencias-de-ciclos.js';
 import { comprobarAsociadosDelPrincipal } from '../ciclos/comprobar-asociados-del-principal.js';
 import { cicloAbiertoParaLabores } from '../labores/dependencias-de-labores.js';
 import type { DependenciasDeDivisiones } from './dependencias-de-divisiones.js';
+import { AVISO_DE_PRODUCCION_CAMBIADA, restaurarProduccionesEsperadas } from './restaurar-producciones-esperadas.js';
 import { trasladarEnElAuxiliar } from './filas-de-traslado.js';
 
 export class AnularDivision {
@@ -31,6 +32,8 @@ export class AnularDivision {
    * @throws DivisionYaAnulada si ya estaba anulada.
    * @throws DivisionConMovimientos si el ciclo nuevo ya tiene movimientos propios.
    * @throws DivisionConDivisionesPosteriores si el origen tiene otra división vigente más reciente.
+   * Al anular, el origen recupera la producción esperada del principal y de los coproductos que tenía antes de dividir,
+   * salvo que alguien la haya cambiado después: entonces conserva la actual y la respuesta lleva un aviso.
    * @throws DivisionConAjustesAVariacion si parte del costo tardío ya fue a variación de producción.
    * @throws CicloConAsociadosAbiertos si el ciclo nuevo tiene ciclos asociados abiertos.
    * @throws LaborDeCicloCerrado si el origen o el nuevo están cerrados o anulados.
@@ -51,9 +54,10 @@ export class AnularDivision {
       const fecha = await this.fechaDeAnulacion(operador, anterior.fecha);
       division.anular({ fecha, motivo: entrada.motivo });
       const nuevo = await cicloAbiertoParaLabores(this.dependencias.ciclos, anterior.cicloNuevoId);
-      await this.deshacer({ division, origen, nuevo, operador }, entrada.motivo);
+      const avisar = await this.deshacer({ division, origen, nuevo, operador }, entrada.motivo);
       await this.cerrar(division, { fecha, anterior, motivo: entrada.motivo.trim() });
-      return consultas.obtener(entrada.divisionId);
+      const anulada = await consultas.obtener(entrada.divisionId);
+      return avisar ? { ...anulada, avisos: [AVISO_DE_PRODUCCION_CAMBIADA] } : anulada;
     });
   }
 
@@ -84,17 +88,20 @@ export class AnularDivision {
   private async deshacer(
     entrada: { division: DivisionDeCiclo; origen: Ciclo; nuevo: Ciclo; operador: Operador },
     motivo: string,
-  ): Promise<void> {
+  ): Promise<boolean> {
     const { division, origen, nuevo, operador } = entrada;
     const { ciclos, validador } = this.dependencias;
     await this.exigirDeshacible(division, nuevo);
     await comprobarAsociadosDelPrincipal(this.dependencias.referencias, { cicloId: nuevo.id.valor, parcelas: [] });
     await this.anularElNuevo(nuevo, { fecha: division.instantanea().anulacion?.fecha as string, motivo });
     const parcelas = devolverParcelas(origen.instantanea().parcelas, nuevo.instantanea().parcelas);
-    origen.cambiarParcelas(parcelas);
+    const divisionId = division.id.valor;
+    const producciones = await restaurarProduccionesEsperadas(this.dependencias, operador, { divisionId, origen });
+    origen.cambiarParcelas(parcelas, producciones.produccionEsperada);
     await validador.validar(operador, pedidoDeAreaDe(origen, parcelas));
     await ciclos.guardar(origen);
     await devolverPresupuesto(this.dependencias, division, operador);
+    return producciones.avisar;
   }
 
   /** Sin movimientos propios en el ciclo nuevo, sin divisiones más recientes y sin ajustes que pasaron por variación (a ella o desde ella). */

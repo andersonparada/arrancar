@@ -1,4 +1,4 @@
-import { and, eq, notInArray, sql } from 'drizzle-orm';
+import { and, eq, inArray, isNull, ne, notInArray, sql } from 'drizzle-orm';
 import { deLaTransaccion } from '../../../core/base-datos/columnas.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type { RepositorioCiclos, ResultadoDeEliminarSinHistoria } from '../../aplicacion/puertos/repositorio-ciclos.js';
@@ -10,6 +10,11 @@ import { ciclos, parcelasDeCiclos } from './ciclos.tablas.js';
 export class RepositorioCiclosDrizzle implements RepositorioCiclos {
   async buscarBloqueando(id: CicloId): Promise<Ciclo | null> {
     const [fila] = await transaccionEnCurso().select().from(ciclos).where(eq(ciclos.id, id.valor)).for('update');
+    return fila ? this.conParcelas(fila) : null;
+  }
+
+  async buscar(id: CicloId): Promise<Ciclo | null> {
+    const [fila] = await transaccionEnCurso().select().from(ciclos).where(eq(ciclos.id, id.valor));
     return fila ? this.conParcelas(fila) : null;
   }
 
@@ -79,6 +84,34 @@ export class RepositorioCiclosDrizzle implements RepositorioCiclos {
       .select()
       .from(parcelasDeCiclos)
       .where(and(eq(parcelasDeCiclos.cicloId, fila.id)));
-    return mapeadorDeCiclo.aEntidad(fila, parcelas);
+    const ciclo = mapeadorDeCiclo.aEntidad(fila, parcelas);
+    if (fila.fechaDeCierreRevertido === null) return ciclo;
+    return ciclo.conOcupanteNuevoDesde(
+      await this.ocupanteNuevoDesde(
+        fila,
+        parcelas.map((p) => p.parcelaId),
+      ),
+    );
+  }
+
+  /** La siembra más temprana, posterior a la de este ciclo, de otro ciclo planificado o en curso en sus parcelas (solo lee ciclos). */
+  private async ocupanteNuevoDesde(fila: typeof ciclos.$inferSelect, parcelaIds: string[]): Promise<string | null> {
+    if (parcelaIds.length === 0) return null;
+    const inicio = sql<string>`coalesce(${ciclos.fechaDeSiembra}, ${ciclos.fechaDeSiembraPlaneada})`;
+    const propio = fila.fechaDeSiembra ?? fila.fechaDeSiembraPlaneada;
+    const [primero] = await transaccionEnCurso()
+      .select({ desde: sql<string | null>`min(${inicio})` })
+      .from(parcelasDeCiclos)
+      .innerJoin(ciclos, eq(parcelasDeCiclos.cicloId, ciclos.id))
+      .where(
+        and(
+          inArray(parcelasDeCiclos.parcelaId, parcelaIds),
+          ne(ciclos.id, fila.id),
+          isNull(ciclos.asociadoACicloId),
+          inArray(ciclos.estado, ['planificado', 'en_curso']),
+          sql`${inicio} > ${propio}`,
+        ),
+      );
+    return primero?.desde ?? null;
   }
 }

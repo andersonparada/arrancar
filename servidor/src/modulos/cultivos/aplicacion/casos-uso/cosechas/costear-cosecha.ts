@@ -20,13 +20,10 @@ import {
   sinValorSiCorresponde,
   valorNetoDe,
 } from './lo-que-llega-aparte.js';
+import { costearTrasElCierre } from './costear-tras-el-cierre.js';
 import { produccionDelCiclo } from './produccion-del-ciclo.js';
-import type {
-  ConfiguracionDeCosechas,
-  ConsultasParaCostear,
-  CostosParaCosechar,
-  ParametrosDeCosecha,
-} from '../../puertos/cosechas.js';
+import type { TrasElCierre } from './tras-el-cierre.js';
+import type { ConsultasParaCostear, CostosParaCosechar, ParametrosDeCosecha } from '../../puertos/cosechas.js';
 import type { CosechaPreparada } from './preparar-cosecha.js';
 import { subproductoEsImportante } from './subproducto-importante.js';
 
@@ -37,10 +34,14 @@ export interface CosechaCosteada {
   subproductoImportante: boolean;
   /** Un subproducto entró por menos de su valor neto porque el saldo del ciclo no alcanzó. */
   subproductoSinSaldo: boolean;
+  /** El principal y los coproductos no absorbieron todo el costo por sus topes de valor neto: queda en el saldo del ciclo. */
+  costoSinAbsorber: boolean;
   /** El ciclo no tiene la producción esperada del principal y el costo cayó al acumulado a la fecha. */
   sinProduccionEsperada: boolean;
   /** El cultivo tiene coproductos y el ciclo no anotó la producción esperada de alguno. */
   coproductoSinProduccionEsperada: boolean;
+  /** La cuenta de resultados que se acredita; solo con la valuación `otros_ingresos`. */
+  cuentaDeOtrosIngresosId: string | null;
 }
 
 interface Entrada {
@@ -48,6 +49,10 @@ interface Entrada {
   ciclo: Ciclo;
   fecha: string;
   preparada: CosechaPreparada;
+  /** Los parámetros con que se costea: la configuración copiada en el ciclo y los vigentes. */
+  parametros: ParametrosDeCosecha;
+  /** Si el ciclo está cerrado, cómo entra el subproducto; nulo con el ciclo abierto. */
+  trasCierre: TrasElCierre | null;
 }
 
 interface Contexto {
@@ -77,7 +82,7 @@ function productosParaRepartir(preparada: CosechaPreparada): ProductoParaReparti
  * respuesta del 2026-12-14): el principal y sus coproductos, por equivalentes del principal; el subproducto, a su valor neto.
  */
 export class CosteadorDeCosecha {
-  constructor(private readonly puertos: { costos: ConsultasParaCostear; configuracion: ConfiguracionDeCosechas }) {}
+  constructor(private readonly puertos: { costos: ConsultasParaCostear }) {}
 
   /**
    * Una plantación en formación entra a valor de referencia menos costos de venta (CU-P13 = a); lo demás, al costo
@@ -87,12 +92,10 @@ export class CosteadorDeCosecha {
    */
   async costear(entrada: Entrada): Promise<CosechaCosteada> {
     const productos = productosParaRepartir(entrada.preparada);
-    if (entrada.ciclo.clase === 'formacion') return this.deFormacion(productos);
-    const { operador, ciclo, fecha } = entrada;
-    const [parametros, costos] = await Promise.all([
-      this.puertos.configuracion.obtener(operador),
-      this.puertos.costos.aLaFecha(ciclo.id.valor, fecha),
-    ]);
+    const { ciclo, fecha, parametros, trasCierre } = entrada;
+    if (trasCierre) return this.deCicloCerrado({ entrada, productos, trasCierre });
+    if (ciclo.clase === 'formacion') return this.deFormacion(productos);
+    const costos = await this.puertos.costos.aLaFecha(ciclo.id.valor, fecha);
     exigirLoQueLlegaAparte({ productos, parametros });
     const produccion = await this.produccion({ entrada, productos, parametros, costos });
     const faltas = faltasDeProduccionEsperada(parametros, produccion);
@@ -105,8 +108,26 @@ export class CosteadorDeCosecha {
       costosCentavos: reparto.costosCentavos,
       subproductoImportante: importante,
       subproductoSinSaldo: reparto.subproductoRecortado,
+      costoSinAbsorber: parametros.avisarCostoSinAbsorber && reparto.sinAbsorberCentavos > 0,
+      cuentaDeOtrosIngresosId: null,
       ...faltas,
     };
+  }
+
+  /** Un subproducto con el ciclo cerrado: costo cero u otros ingresos, sin tocar el costo del ciclo. */
+  private async deCicloCerrado(origen: {
+    entrada: Entrada;
+    productos: ProductoParaRepartir[];
+    trasCierre: TrasElCierre;
+  }): Promise<CosechaCosteada> {
+    const { entrada, productos, trasCierre } = origen;
+    const importante = await this.subproductoImportante({ entrada, productos, parametros: entrada.parametros });
+    return costearTrasElCierre({
+      productos,
+      trasCierre,
+      importante,
+      umbral: entrada.parametros.umbralSubproductoImportante,
+    });
   }
 
   /** La producción del ciclo en equivalentes, si esta cosecha se costea por ellos. */
@@ -136,8 +157,10 @@ export class CosteadorDeCosecha {
       costosCentavos,
       subproductoImportante: false,
       subproductoSinSaldo: false,
+      costoSinAbsorber: false,
       sinProduccionEsperada: false,
       coproductoSinProduccionEsperada: false,
+      cuentaDeOtrosIngresosId: null,
     };
   }
 
