@@ -22,7 +22,7 @@ export const VENTANAS_LIBRO_DE_COMPRAS = {
 export const TITULO_SECCION_FISCAL = 'Datos fiscales del libro de compras';
 
 // Las listas van en orden de nombre, con la opción «ninguno» primero.
-const DEROGADO = '(derogado en 2025, solo para períodos anteriores)';
+const DEROGADO = '(derogado, solo para períodos anteriores)';
 
 export const REGIMENES_DE_IVA = {
   contribuyente_agropecuario: `Contribuyente agropecuario ${DEROGADO}`,
@@ -36,12 +36,12 @@ export const REGIMENES_DE_IVA = {
 /** Una línea de ayuda debajo del régimen de IVA escogido. */
 export const AYUDA_DE_REGIMEN_DE_IVA = {
   contribuyente_agropecuario:
-    'Solo persona individual. Ya no existe desde julio de 2025: sirve para registrar períodos anteriores.',
-  general: 'Paga el IVA de sus ventas menos el de sus compras (crédito fiscal).',
+    'Solo persona individual. Lo derogó el Decreto 31-2024: sirve solo para registrar períodos anteriores a su derogación.',
+  general: 'Cobra IVA en sus ventas y descuenta el IVA de sus compras (crédito fiscal); declara cada mes.',
   no_afiliado: 'No está afiliada al IVA: no cobra IVA ni lo acredita.',
   pequeno_contribuyente: 'Paga una cuota sobre sus ventas; el IVA de sus compras no le da crédito.',
   pequeno_contribuyente_electronico:
-    'Ya no existe desde julio de 2025: sirve para registrar períodos anteriores. El IVA de sus compras no le da crédito.',
+    'Lo derogó el Decreto 31-2024: sirve solo para registrar períodos anteriores a su derogación. El IVA de sus compras no le da crédito.',
   primario_pecuario: 'Productor primario o pecuario con su régimen especial de IVA.',
 } as const;
 
@@ -56,6 +56,15 @@ export const REGIMENES_DE_ISR_DE_EMPRESA = {
   utilidades: 'Sobre las utilidades',
 } as const;
 
+/** Una línea de ayuda debajo del régimen de ISR escogido. Sin cifras de ley: esas las actualiza soporte. */
+export const AYUDA_DE_REGIMEN_DE_ISR_DE_EMPRESA = {
+  exento: 'Entidad que la ley exime del ISR. Si duda de que la suya lo sea, consulte a su contador.',
+  opcional_simplificado:
+    'Paga cada mes un porcentaje de sus ingresos (uno menor sobre el primer tramo de cada mes y otro sobre el resto), por retención de quien le compra o directamente.',
+  utilidades:
+    'Paga un porcentaje sobre la utilidad del año, con pagos trimestrales a cuenta y declaración anual. Exige contabilidad completa.',
+} as const;
+
 export const REGIMENES_DE_ISR_DE_PROVEEDOR = {
   exento: 'Exento',
   no_domiciliado: 'No domiciliado',
@@ -63,7 +72,7 @@ export const REGIMENES_DE_ISR_DE_PROVEEDOR = {
   utilidades: 'Sobre las utilidades',
 } as const;
 
-const DEROGADO_DEL_PROVEEDOR = '(derogado en julio de 2025, solo para facturas anteriores)';
+const DEROGADO_DEL_PROVEEDOR = '(derogado, solo para facturas anteriores)';
 
 // En orden de nombre, que es el de los selectores.
 export const REGIMENES_DE_IVA_DE_PROVEEDOR = {
@@ -83,7 +92,7 @@ export const AYUDA_DE_REGIMEN_DE_IVA_DE_PROVEEDOR = {
   general: 'Su factura da crédito fiscal; se le retiene el IVA si usted es agente de retención y él no.',
   no_domiciliado: 'Vive o factura fuera del país: se le retiene el ISR de no domiciliado.',
   pecuario: 'Productor del Decreto 31-2024: su factura no da crédito ni se le retiene.',
-  pequeno_contribuyente: 'Cuota del 5 % sobre sus ventas: su factura no da crédito fiscal.',
+  pequeno_contribuyente: 'Paga una cuota sobre sus ventas: su factura no da crédito fiscal.',
   pequeno_contribuyente_electronico: `Su factura no da crédito fiscal ${DEROGADO_DEL_PROVEEDOR}.`,
   primario: 'Productor del Decreto 31-2024: su factura no da crédito ni se le retiene.',
   sin_inscripcion: 'Persona que no factura: se le emite factura especial.',
@@ -92,20 +101,21 @@ export const AYUDA_DE_REGIMEN_DE_IVA_DE_PROVEEDOR = {
 export const AGENTES_DE_RETENCION_DE_IVA = {
   ninguno: 'Ninguno',
   contribuyente_especial: 'Contribuyente especial',
-  exportador: 'Exportador',
-  otro: 'Otro (designado por la SAT o con contabilidad completa)',
+  exportador: 'Exportador (habitual inscrito en la SAT o del Decreto 29-89)',
+  otro: 'Otro (autorizado o designado por la SAT)',
   sector_publico: 'Sector público',
 } as const;
 
 /** Textos y avisos de los datos fiscales. */
 export const TEXTOS_FISCALES = {
-  agenteIsrEtiqueta: 'Lleva contabilidad completa (agente de retención del ISR)',
+  agenteIsrEtiqueta: 'Lleva contabilidad completa (retiene ISR a proveedores del régimen opcional simplificado)',
   agenteIsrAyuda:
-    'Por ley (Decreto 10-2012, art. 47), quien lleva contabilidad completa —toda sociedad— retiene ISR a los proveedores del régimen opcional simplificado. No requiere calificación de la SAT.',
+    'Por ley (Decreto 10-2012, art. 47), quien lleva contabilidad completa retiene ISR a los proveedores del régimen opcional simplificado. No requiere calificación de la SAT. La retención a trabajadores y a no residentes es otra y no depende de esta casilla.',
   preguntaContabilidad: '¿Lleva contabilidad completa?',
   preguntaContabilidadAyuda:
-    'Quien la lleva retiene ISR a los proveedores del régimen opcional simplificado (Decreto 10-2012, art. 47). Si duda, consulte a su contador.',
+    'Toda sociedad la lleva; un comerciante individual debe llevarla si su activo pasa del límite del Código de Comercio (art. 368). Quien la lleva retiene ISR a los proveedores del régimen opcional simplificado (Decreto 10-2012, art. 47). Si duda, consulte a su contador.',
   agenteIsrAviso: 'Desmárquela solo si su contador lo confirma.',
+  regimenIvaSinEscogerAyuda: 'Escoja el régimen con el que su empresa está inscrita en la SAT para el IVA.',
   tipoDePersonaAyuda:
     'No cambia con el tiempo: es el mismo en todas las vigencias. Otro tipo de persona sería otro NIT.',
   isrDelProveedorNoAplicaAyuda: 'Este régimen de IVA no tiene régimen de ISR aparte.',
@@ -115,13 +125,14 @@ export const TEXTOS_FISCALES = {
   retieneIvaDeAgenteAyuda: 'Un agente de retención hace su propia retención: normalmente no se le retiene.',
   retieneIsrNoAplicaAyuda: 'Sin régimen de ISR no hay ISR que retener.',
   derogadoAvisoDelProveedor:
-    'Este régimen ya no existe: déjelo solo si el proveedor tiene facturas de antes de julio de 2025.',
-  isrNoAplicaAyuda: 'Con este régimen de IVA el ISR no aplica.',
+    'Este régimen ya no existe: déjelo solo si el proveedor tiene facturas de antes de su derogación.',
+  isrNoAplicaAyuda: 'Con este régimen no se elige régimen de ISR aparte; consulte a su contador si tiene dudas.',
   agenteIvaNoAplicaAyuda: 'Solo el régimen general puede ser agente de retención del IVA.',
-  agenteIvaAyuda: 'Ninguno por omisión: el agente de retención del IVA lo califica la SAT.',
+  agenteIvaAyuda:
+    'Déjelo en «Ninguno» salvo que lo sea: ser agente de retención del IVA lo decide la SAT (contribuyente especial u otro designado) o la ley (sector público, exportador habitual inscrito en la SAT o del Decreto 29-89). Exportar no basta. Si duda, consulte su constancia del RTU.',
   seLeRetieneIsrAyuda: 'No se retiene si la factura dice «Sujeto a pago directo ISR».',
   productoAgropecuarioAyuda:
-    'Solo productos en estado natural (café sin tostar, azúcar sin refinar, banano, cardamomo, leche, ganado…). Los insumos industrializados (concentrados, fertilizantes, medicinas) no lo son. Afecta la retención del 65 % de los exportadores.',
+    'Solo productos en estado natural (café sin tostar, azúcar sin refinar, banano, cardamomo, leche, ganado…). Los insumos industrializados (concentrados, fertilizantes, medicinas) no lo son. Afecta la retención de los exportadores.',
 } as const;
 
 /** La pregunta «¿Desde cuándo rigen estos datos?» y los avisos de la sección fiscal de la empresa. */
@@ -135,6 +146,14 @@ export const TEXTOS_DE_VIGENCIA = {
   inicio: 'Desde el inicio',
   inicioAyuda: 'Rigen para todos los períodos, desde siempre, hasta el primer cambio que ya esté registrado.',
   elMes: 'Mes desde el que rigen',
+} as const;
+
+/** Aviso, sin bloquear, cuando el régimen de IVA que rige hoy ya no existe. */
+export const TEXTOS_DE_REGIMEN_DEROGADO = {
+  ficha:
+    'El régimen de IVA que rige hoy ya no existe (lo derogó el Decreto 31-2024). Si su empresa ya cambió de régimen, edite la empresa y registre el cambio con «Cambió a partir de un mes».',
+  formulario:
+    'Este régimen ya no existe (lo derogó el Decreto 31-2024). Déjelo solo para registrar períodos anteriores; para lo de hoy escoja el régimen vigente de su empresa.',
 } as const;
 
 export const TEXTOS_DE_HISTORIAL = {

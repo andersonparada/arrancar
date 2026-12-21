@@ -2,7 +2,7 @@ import { createPinia, setActivePinia } from 'pinia';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { CargaInicial } from '../servicios/datos-de-empresa.api';
 import type { Empresa } from '../servicios/empresas.api';
-import { detallesDeCargaInicial, detallesDeEmpresa } from './detalles-de-empresa';
+import { detallesDeCargaInicial, detallesDeEmpresa, detallesDeNombres } from './detalles-de-empresa';
 
 // Las fechas dan formato con la sesión (Pinia).
 beforeEach(() => setActivePinia(createPinia()));
@@ -29,6 +29,24 @@ describe('detalles de la ficha de la empresa', () => {
       Correo: 'a@b.gt',
       Estado: 'Desactivada',
     });
+  });
+});
+
+describe('nombres en la ficha de la empresa', () => {
+  const fiscales = { empresaId: 'e1', razonSocial: 'Comercial San José, S. A.', nombreComercial: null };
+
+  it('muestra el nombre o razón social y el comercial por separado, justo después del NIT', () => {
+    const detalles = detallesDeEmpresa(empresa, fiscales);
+    expect(detalles.slice(0, 3).map((d) => [d.etiqueta, d.valor])).toEqual([
+      ['NIT', '1234567-8'],
+      ['Nombre o razón social', 'Comercial San José, S. A.'],
+      ['Nombre comercial', 'Sin registrar'],
+    ]);
+  });
+
+  it('mientras no llegan los datos fiscales no muestra los nombres', () => {
+    expect(detallesDeNombres(null)).toEqual([]);
+    expect(detallesDeEmpresa(empresa).map((d) => d.etiqueta)).not.toContain('Nombre comercial');
   });
 });
 

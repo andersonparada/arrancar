@@ -40,12 +40,27 @@ export const AYUDA_EMPRESAS = {
     ],
     preguntas: [
       {
+        pregunta: '¿Dónde escribo el régimen de IVA y el de ISR?',
+        respuesta:
+          'Al editar la empresa, en la sección «Datos fiscales del libro de compras», si su cuenta tiene activo ese módulo. Si no la ve, pida a soporte que lo active.',
+      },
+      {
         pregunta: '¿Cuándo está lista la empresa para registrar?',
         respuesta:
           'Cuando tiene su NIT, su nombre o razón social y su fecha de inicio. Después de cargar los saldos iniciales se cierra la carga inicial.',
       },
     ],
-    terminos: ['fecha-de-inicio', 'carga-inicial', 'balance-de-apertura'],
+    terminos: [
+      'fecha-de-inicio',
+      'carga-inicial',
+      'balance-de-apertura',
+      'nit',
+      'tipo-de-persona',
+      'regimen-de-iva',
+      'regimen-de-isr',
+      'agente-de-retencion',
+      'contabilidad-completa',
+    ],
   },
   localidades: {
     para: 'Los lugares donde opera su empresa: sucursales, fincas, bodegas, oficinas, tiendas. Otros módulos los usan para separar sus registros. Varias fincas o tiendas del mismo NIT son localidades de una misma empresa.',
@@ -149,6 +164,16 @@ export const VACIOS_EMPRESAS = {
   },
 } satisfies Record<string, VacioDeLista>;
 
+/**
+ * Lo que dice el paso informativo de la guía «Primeros pasos» cuando la empresa no tiene activo Libro de compras,
+ * que es donde hoy se guardan el régimen de IVA e ISR (representante, 2026-12-21, P3). La guía lo muestra sin casilla.
+ */
+export const PASO_SIN_REGIMEN_FISCAL = {
+  clave: 'libro-de-compras.datos-fiscales',
+  texto:
+    'Su régimen de IVA e ISR se registra en Libro de compras, que no está activo. Mientras no lo registre, algunos cálculos de IVA pueden no corresponder a su régimen. Si su empresa no es del régimen general, o si no está seguro, pida a soporte que active Libro de compras.',
+} as const;
+
 /** Ayuda ampliada de los campos de la empresa. */
 export const CAMPOS_EMPRESAS = {
   nombreORazonSocial: {
@@ -158,7 +183,7 @@ export const CAMPOS_EMPRESAS = {
   },
   fechaDeInicio: {
     texto:
-      'Es el día desde el que va a registrar todo en Arrancar. No es la fecha en que se fundó la empresa ni la de su inscripción en la SAT. Lo mejor es el 1 de enero, porque el año fiscal empieza ese día. Si no, el primer día de un trimestre (enero, abril, julio u octubre) o, como mínimo, el primer día de un mes, porque el IVA se declara por mes. Lo anterior entra como saldos iniciales al cierre del día anterior: bancos y caja, facturas que le deben y que usted debe (una por una), inventario, activos, impuestos pendientes y, si lo tiene, su crédito fiscal de IVA. Su contador los saca de su último balance. Elíjala con cuidado: mientras la carga inicial está abierta puede corregirla, pero al cerrarla queda fija y solo se cambia reabriendo la carga.',
+      'Es el día desde el que va a registrar todo en Arrancar. No es la fecha en que se fundó la empresa ni la de su inscripción en la SAT. Lo mejor es el 1 de enero, porque el año fiscal empieza ese día. Si no, el primer día de un trimestre (enero, abril, julio u octubre) o, como mínimo, el primer día de un mes, porque el IVA se declara por mes. Lo anterior entra como saldos iniciales al cierre del día anterior: bancos y caja, facturas que le deben y que usted debe (una por una), inventario, activos, impuestos pendientes y, si lo tiene, su crédito fiscal de IVA. Su contador los saca de su último balance. Elíjala antes de cargar saldos. Mientras la carga inicial esté abierta puede corregirla, salvo que algún saldo o movimiento ya registrado deje de cuadrar con la fecha nueva (por ejemplo, el saldo del estado de cuenta de un banco o un mes ya cerrado); Arrancar le dice cuál. Cuando cierra la carga, la fecha queda fija: para cambiarla hay que reabrir la carga, con permiso y escribiendo el motivo, que queda registrado. Cambiarla en Arrancar no cambia nada de lo que ya declaró a la SAT.',
   },
   cargaInicial: {
     texto:

@@ -23,12 +23,42 @@ export const GLOSARIO = {
   'fecha-de-inicio': {
     termino: 'Fecha de inicio',
     definicion:
-      'El día desde el que registra todo en Arrancar. Lo anterior entra como saldos iniciales al cierre del día anterior. No es la fecha en que se fundó la empresa.',
+      'El día desde el que registra todo en Arrancar. Lo anterior entra como saldos iniciales al cierre del día anterior. No es la fecha en que se fundó la empresa. Elíjala antes de cargar saldos: después solo se mueve si nada deja de cuadrar, y con la carga cerrada hay que reabrirla.',
   },
   'balance-de-apertura': {
     termino: 'Balance de apertura',
     definicion:
       'En Arrancar, el balance con el que empieza a usar el sistema. No es un trámite nuevo ante la SAT ni ante el Registro Mercantil.',
+  },
+  nit: {
+    termino: 'NIT',
+    definicion:
+      'El número con el que la SAT identifica a su empresa. Aparece en su constancia del RTU, que se descarga en Agencia Virtual SAT.',
+  },
+  'tipo-de-persona': {
+    termino: 'Tipo de persona',
+    definicion:
+      'Persona individual es una persona con su propio NIT; persona jurídica es una sociedad, asociación u otra entidad con NIT propio. Es el mismo en todas las vigencias: otro tipo de persona sería otro NIT.',
+  },
+  'regimen-de-iva': {
+    termino: 'Régimen de IVA',
+    definicion:
+      'La forma en que su empresa está inscrita en la SAT para el IVA. Define si descuenta el IVA de sus compras (crédito fiscal) y cómo declara. Si duda, mírelo en su constancia del RTU.',
+  },
+  'regimen-de-isr': {
+    termino: 'Régimen de ISR',
+    definicion:
+      'La forma en que su empresa paga el impuesto sobre la renta: sobre las utilidades, opcional simplificado sobre ingresos, o exento. Solo se elige con algunos regímenes de IVA. Si duda, consulte a su contador.',
+  },
+  'agente-de-retencion': {
+    termino: 'Agente de retención',
+    definicion:
+      'Quien al pagar a un proveedor le retiene parte del impuesto y lo entrega a la SAT. En el IVA, ser agente lo decide la SAT o la ley: exportar no basta. En el ISR, quien lleva contabilidad completa retiene a los proveedores del régimen opcional simplificado. No suponga que su empresa lo es: si duda, consulte su constancia del RTU.',
+  },
+  'contabilidad-completa': {
+    termino: 'Contabilidad completa',
+    definicion:
+      'La que se lleva por partida doble con libros contables. Toda sociedad la lleva; un comerciante individual debe llevarla si su activo pasa del límite del Código de Comercio (art. 368). Si duda, consulte a su contador.',
   },
   rol: {
     termino: 'Rol',
