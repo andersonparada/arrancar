@@ -1,6 +1,7 @@
 import { and, eq, gt, gte, inArray, lte, ne, sql } from 'drizzle-orm';
 import { transaccionEnCurso } from '../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type { UsoDePlanilla } from '../aplicacion/puertos/puertos-de-la-ficha.js';
+import type { CasoDeEmbargoAnterior } from '../dominio/avisos-de-trabajador.js';
 import { novedades } from './persistencia/novedades.tablas.js';
 import { planillas } from './persistencia/planillas.tablas.js';
 import { saldosIniciales } from './persistencia/saldos-iniciales.tablas.js';
@@ -30,14 +31,17 @@ export class UsoDePlanillaDrizzle implements UsoDePlanilla {
   }
 
   /**
-   * Solo el sí o el no, por una función de la base que no depende del alcance de quien mira: quien ve la ficha recibe el aviso
+   * Solo los casos, por una función de la base que no depende del alcance de quien mira: quien ve la ficha recibe el aviso
    * aunque el embargo viejo sea de otra localidad o de otro grupo de pago, sin cifras, juzgado ni expediente.
    */
-  async embargoDeUnaRelacionAnterior(trabajadorId: string, relacionVigenteDesde: string): Promise<boolean> {
-    const { rows } = await transaccionEnCurso().execute<{ hay: boolean }>(
-      sql`select planilla.embargo_de_una_relacion_anterior(${trabajadorId}::uuid, ${relacionVigenteDesde}::date) as hay`,
+  async embargoDeUnaRelacionAnterior(
+    trabajadorId: string,
+    relacionVigenteDesde: string,
+  ): Promise<CasoDeEmbargoAnterior[]> {
+    const { rows } = await transaccionEnCurso().execute<{ casos: CasoDeEmbargoAnterior[] | null }>(
+      sql`select planilla.embargo_de_una_relacion_anterior(${trabajadorId}::uuid, ${relacionVigenteDesde}::date) as casos`,
     );
-    return rows[0]?.hay === true;
+    return rows[0]?.casos ?? [];
   }
 
   async condicionConRecibos(condicionId: string): Promise<boolean> {

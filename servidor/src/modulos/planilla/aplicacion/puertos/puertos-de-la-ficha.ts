@@ -1,6 +1,7 @@
 import type { ReglasDeTerminacion } from '../../dominio/inamovilidad-al-terminar.js';
 import type { EstadoDeInscripcion } from '../../dominio/datos-patronales.js';
 import type { Periodicidad } from '../../dominio/datos-de-puesto.js';
+import type { CasoDeEmbargoAnterior } from '../../dominio/avisos-de-trabajador.js';
 import type { Operador } from '../../../core/compartido/aplicacion/operador.js';
 import type { ContextoEmpresa } from '../../../core/compartido/aplicacion/contexto-empresa.js';
 
@@ -60,11 +61,11 @@ export interface UsoDePlanilla {
   /** ¿La relación tiene un finiquito vigente en una planilla no anulada? Mientras lo tenga no se reabre ni se corrige su fecha. */
   finiquitoVigenteDe(relacionId: string): Promise<boolean>;
   /**
-   * ¿Tiene la persona un embargo de una relación anterior que sigue en pie? Cuenta el `vigente` y el que terminó por el
-   * fin de la relación (un finiquito lo terminó con saldo por cubrir), de cualquier relación anterior a la que empezó en
-   * `relacionVigenteDesde`. Es un aviso, no una reactivación: se confirma con el juzgado (PL-8f, decisión 4).
+   * Los casos de embargo de una relación anterior (a la que empezó en `relacionVigenteDesde`): `vigente` (se retiene
+   * también en la relación nueva) y `terminado_con_saldo` (terminó con la relación y quedó saldo sin cubrir). Vacío si no
+   * hay ninguno. Es un aviso, no una reactivación (PL-8f, decisión 4 y cuarta revisión).
    */
-  embargoDeUnaRelacionAnterior(trabajadorId: string, relacionVigenteDesde: string): Promise<boolean>;
+  embargoDeUnaRelacionAnterior(trabajadorId: string, relacionVigenteDesde: string): Promise<CasoDeEmbargoAnterior[]>;
   /** De esas personas, las que tienen novedades vigentes posteriores a la fecha (alguien que siguió trabajando no se termina). */
   trabajadoresConNovedadesDespuesDe(trabajadorIds: string[], fecha: string): Promise<string[]>;
 }

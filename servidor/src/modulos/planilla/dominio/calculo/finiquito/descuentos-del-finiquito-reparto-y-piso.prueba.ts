@@ -13,7 +13,7 @@ import {
   deuda,
   reciboCon,
 } from './descuentos-de-finiquito.soporte.js';
-import { pisoDelFiniquito } from './minimo-del-finiquito.js';
+import { pisoDelFiniquito } from './piso-del-finiquito.js';
 
 const suma = (reparto: RepartoPorFuente | null | undefined): number =>
   reparto === null || reparto === undefined
@@ -57,6 +57,8 @@ describe('finiquito: el reparto de cada embargo por fuente (PL-8f, §37.11)', ()
   });
 });
 
+const datosDelPiso = { minimoDiario: 10_000, conceptoPorId: new Map([['jornal', conceptoDe('jornal')]]) };
+
 describe('finiquito: el piso con total_con_piso se mide contra lo que cada descuento alcanza', () => {
   const conPiso = { base: 'total_con_piso', combinacion: 'adicional', fueraDeLoPermitido: false } as const;
 
@@ -85,7 +87,7 @@ describe('finiquito: el piso con total_con_piso se mide contra lo que cada descu
   it('el piso cuenta los días de salario y las vacaciones del propio finiquito', () => {
     const salario = lineaDe(conceptoDe('jornal'), { monto: 50_000, origen: 'novedad', cantidad: '5.00' });
 
-    expect(pisoDelFiniquito([vacaciones(), salario], 10_000)).toBe(200_000);
+    expect(pisoDelFiniquito([vacaciones(), salario], datosDelPiso).monto).toBe(200_000);
   });
 });
 

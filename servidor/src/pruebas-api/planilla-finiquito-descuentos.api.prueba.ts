@@ -197,7 +197,7 @@ describe('finiquito con descuentos programados (PL-8f)', () => {
     });
   });
 
-  it('el embargo que el finiquito terminó con saldo por cubrir avisa al recontratar a la persona', async () => {
+  it('el embargo que el finiquito terminó con saldo por cubrir avisa al recontratar a la persona, y con otro vigente salen los dos', async () => {
     await fijarVariableDePlanilla(entorno, cuenta.empresaId, {
       clave: 'planilla.embargos.al_terminar_la_relacion',
       valor: 'terminar',
@@ -217,7 +217,21 @@ describe('finiquito con descuentos programados (PL-8f)', () => {
     });
 
     expect(reingreso.estado, JSON.stringify(reingreso.cuerpo)).toBe(200);
-    expect(reingreso.cuerpo.avisos).toContain('embargo_de_una_relacion_anterior');
+    expect(reingreso.cuerpo.avisos).toContain('embargo_terminado_con_saldo_de_una_relacion_anterior');
+    expect(reingreso.cuerpo.avisos).not.toContain('embargo_vigente_de_una_relacion_anterior');
+    const otro = await cuenta.propietario.post(
+      RUTA_DE_DESCUENTOS,
+      embargoDe(escenario, { fechaDeInicio: '2026-05-02', expediente: '01234-2026-00002' }),
+    );
+    expect(otro.estado, JSON.stringify(otro.cuerpo)).toBe(201);
+    const ficha = await cuenta.propietario.get(`/api/planilla/trabajadores/${escenario.trabajadorId}`);
+    expect(ficha.cuerpo.avisos).toEqual(
+      expect.arrayContaining([
+        'embargo_vigente_de_una_relacion_anterior',
+        'embargo_terminado_con_saldo_de_una_relacion_anterior',
+      ]),
+    );
+    await anularDescuento(otro.cuerpo.id);
     await fijarVariableDePlanilla(entorno, cuenta.empresaId, {
       clave: 'planilla.embargos.al_terminar_la_relacion',
       valor: null,

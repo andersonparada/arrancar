@@ -117,15 +117,19 @@ export async function fichaDe(
   };
 }
 
-/** La persona con una relación vigente y un embargo de una anterior: confirmar con el juzgado (PL-8f, decisión 4). */
+/** La persona con una relación vigente y un embargo de una anterior: qué hacer según el caso (PL-8f, decisión 4 y cuarta revisión). */
 async function avisoDeEmbargoAnterior(
   uso: Pick<DependenciasDeTrabajadores['uso'], 'embargoDeUnaRelacionAnterior'>,
   datos: { trabajadorId: string; relaciones: readonly { fechaDeInicio: string; fechaDeFin: string | null }[] },
 ): Promise<AvisoDeTrabajador[]> {
   const vigente = datos.relaciones.find(({ fechaDeFin }) => fechaDeFin === null);
   if (vigente === undefined) return [];
-  const hay = await uso.embargoDeUnaRelacionAnterior(datos.trabajadorId, vigente.fechaDeInicio);
-  return hay ? ['embargo_de_una_relacion_anterior'] : [];
+  const casos = await uso.embargoDeUnaRelacionAnterior(datos.trabajadorId, vigente.fechaDeInicio);
+  return casos.map((caso) =>
+    caso === 'vigente'
+      ? 'embargo_vigente_de_una_relacion_anterior'
+      : 'embargo_terminado_con_saldo_de_una_relacion_anterior',
+  );
 }
 
 const diasParaPagar = (dependencias: Pick<DependenciasDeTrabajadores, 'politica'>, operador: Operador) =>

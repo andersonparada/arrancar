@@ -31,6 +31,12 @@ export interface DatosDeDescuentosDelFiniquito {
   noSuperaElMinimo: boolean;
   /** Falso cuando no se pudo comparar su salario con el mínimo (por hora o a destajo sin datos): rige §31.1, se retiene y se avisa. */
   salarioComparable?: boolean;
+  /** La unidad del salario de la última condición: respaldo para llevar a días las líneas de salario del piso. */
+  unidadDelSalario?: string | null;
+  /** La jornada de la última condición; sin ella el piso supone 8 horas y avisa. */
+  jornada?: string;
+  /** Los días de salario que paga el finiquito: con ellos se mide el destajo o el monto fijo en el piso. */
+  diasDeSalario?: string | null;
   politica: PoliticaDeDescuentosDelFiniquito;
 }
 

@@ -129,4 +129,14 @@ export const TEXTOS_DE_FINIQUITO: Record<string, TextoDeAviso> = {
       'La empresa fijó para los préstamos y descuentos voluntarios un porcentaje mayor que el embargo común, y la ley no lo permite: se usó el del embargo común. Pida a soporte revisar la configuración.',
     gravedad: 'revisar',
   },
+  jornada_supuesta_en_el_piso: {
+    texto:
+      'El mínimo que protege el embargo se midió suponiendo una jornada de 8 horas, porque la condición de la persona no trae jornada. Complete la jornada y calcule otra vez.',
+    gravedad: 'revisar',
+  },
+  ajuste_reducido_al_limite_legal: {
+    texto:
+      'Un préstamo, deuda con el patrono o descuento voluntario ajustado a mano pasaba de lo que la ley permite retener y se redujo al límite. Lo que falta queda pendiente en la línea.',
+    gravedad: 'revisar',
+  },
 };

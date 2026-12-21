@@ -144,4 +144,10 @@ describe('aviso del saldo que el finiquito no descontó', () => {
     expect(textoDeAvisoDeRecibo('embargo_sin_minimo_conocido')).toContain('por hora o a destajo');
     expect(gravedadDeAviso('embargo_sin_minimo_conocido')).toBe('destacado');
   });
+
+  it('el piso con jornada supuesta y el ajuste reducido al límite legal tienen su texto', () => {
+    expect(textoDeAvisoDeRecibo('jornada_supuesta_en_el_piso')).toContain('8 horas');
+    expect(textoDeAvisoDeRecibo('ajuste_reducido_al_limite_legal')).toContain('se redujo al límite');
+    expect(gravedadDeAviso('ajuste_reducido_al_limite_legal')).toBe('revisar');
+  });
 });

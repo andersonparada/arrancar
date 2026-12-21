@@ -94,6 +94,8 @@ export class ArmadorDeDescuentosDelFiniquito {
       parametros: comun.parametros.get(relacion.fechaDeFin) ?? (await this.parametrosA(relacion.fechaDeFin)),
       reglas: politica.embargos,
       minimoDiario,
+      unidadDelSalario: relacion.unidadDelSalario,
+      jornada: relacion.jornada,
       ...delSalario(relacion, minimoDiario, comun.ventanas.get(relacion.trabajadorId) ?? null),
       politica: await this.politicaDe(relacion, politica),
     };

@@ -10,6 +10,8 @@ import {
 
 /** PL-8f, decisión 4 del 2026-12-21: la ficha avisa, al recontratar, que hay un embargo de una relación anterior. */
 const RUTA = '/api/planilla/trabajadores';
+const VIGENTE = 'embargo_vigente_de_una_relacion_anterior';
+const CON_SALDO = 'embargo_terminado_con_saldo_de_una_relacion_anterior';
 const entorno = usarEntornoApi();
 let cuenta: CuentaDePrueba;
 let escenario: EscenarioDeTrabajadores;
@@ -75,13 +77,14 @@ beforeAll(async () => {
 describe('aviso de un embargo de una relación anterior', () => {
   it('al recontratar a quien tiene un embargo vigente de la relación anterior, la alta y la ficha avisan', async () => {
     const { id } = await trabajadorQueTermino('2026-03-10');
-    expect(await avisosDe(id)).not.toContain('embargo_de_una_relacion_anterior');
+    expect(await avisosDe(id)).not.toContain(VIGENTE);
 
     const reingreso = await recontratar(id);
 
     expect(reingreso.estado, JSON.stringify(reingreso.cuerpo)).toBe(200);
-    expect(reingreso.cuerpo.avisos).toContain('embargo_de_una_relacion_anterior');
-    expect(await avisosDe(id)).toContain('embargo_de_una_relacion_anterior');
+    expect(reingreso.cuerpo.avisos).toContain(VIGENTE);
+    expect(reingreso.cuerpo.avisos).not.toContain(CON_SALDO);
+    expect(await avisosDe(id)).toContain(VIGENTE);
   });
 
   it('un embargo que empezó con la relación nueva no es de una relación anterior', async () => {
@@ -91,7 +94,7 @@ describe('aviso de un embargo de una relación anterior', () => {
     const nuevo = await crearEmbargo(embargoDe(id, '2026-09-15'));
 
     expect(nuevo.estado, JSON.stringify(nuevo.cuerpo)).toBe(201);
-    expect(await avisosDe(id)).not.toContain('embargo_de_una_relacion_anterior');
+    expect(await avisosDe(id)).not.toContain(VIGENTE);
   });
 
   it('un embargo anulado de la relación anterior no avisa', async () => {
@@ -103,7 +106,7 @@ describe('aviso de un embargo de una relación anterior', () => {
 
     const reingreso = await recontratar(id);
 
-    expect(reingreso.cuerpo.avisos).not.toContain('embargo_de_una_relacion_anterior');
+    expect(reingreso.cuerpo.avisos).not.toContain(VIGENTE);
   });
 
   it('quien solo ve la localidad nueva recibe el aviso aunque el embargo esté en la anterior (RLS)', async () => {
@@ -137,7 +140,7 @@ describe('aviso de un embargo de una relación anterior', () => {
     const ficha = await limitado.get(`${RUTA}/${id}`);
 
     expect(ficha.estado, JSON.stringify(ficha.cuerpo)).toBe(200);
-    expect(ficha.cuerpo.avisos).toContain('embargo_de_una_relacion_anterior');
+    expect(ficha.cuerpo.avisos).toContain(VIGENTE);
     const embargos = await limitado.get('/api/planilla/descuentos');
     expect(JSON.stringify(embargos.cuerpo)).not.toContain('01234-2026-00001');
   });

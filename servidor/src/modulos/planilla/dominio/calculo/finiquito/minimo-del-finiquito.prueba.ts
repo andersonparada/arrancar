@@ -1,9 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { conceptoDe } from '../entrada-de-ejemplo.soporte.js';
-import { lineaDe } from '../lineas.js';
 import {
   compararConElMinimo,
-  pisoDelFiniquito,
   type OrdinarioDeLaVentanaDelSalario as VentanaDelSalario,
 } from './minimo-del-finiquito.js';
 
@@ -74,19 +71,5 @@ describe('finiquito: gana el mínimo o menos', () => {
 
     expect(compara(parcial(5_000))).toBe('no_supera');
     expect(compara(parcial(5_001))).toBe('supera');
-  });
-});
-
-describe('finiquito: piso de las vacaciones compensadas', () => {
-  const vacaciones = (cantidad: string | null) =>
-    lineaDe(conceptoDe('vacaciones_compensadas'), { monto: 1, origen: 'sistema', cantidad });
-
-  it('es el mínimo diario por los días compensados', () => {
-    expect(pisoDelFiniquito([vacaciones('7.50')], 10_000)).toBe(75_000);
-  });
-
-  it('sin mínimo o sin días es cero', () => {
-    expect(pisoDelFiniquito([vacaciones('7.50')], null)).toBe(0);
-    expect(pisoDelFiniquito([vacaciones(null)], 10_000)).toBe(0);
   });
 });

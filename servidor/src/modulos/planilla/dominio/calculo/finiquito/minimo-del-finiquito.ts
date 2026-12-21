@@ -1,7 +1,6 @@
 import { deCentavosEnteros, numeroDeTexto } from '../dinero.js';
-import { aEntero, entre, esMenor, fraccion, menor, por, sumaDe, type Fraccion } from '../fraccion.js';
+import { entre, esMenor, fraccion, menor, por, type Fraccion } from '../fraccion.js';
 import { totalParaElMinimo } from '../salario-por-jornada.js';
-import type { LineaCalculada } from '../salida.js';
 
 /** Cuántos días del mes de referencia entran en cada unidad de pago: el mínimo mensual publicado es el diario × 365/12. */
 const DIAS_DE_LA_UNIDAD: Readonly<Record<string, Fraccion>> = {
@@ -41,6 +40,9 @@ export type ComparacionConElMinimo = 'no_supera' | 'supera' | 'desconocido';
 
 /** Horas de la jornada ordinaria diaria como máximo (CT art. 116): con ellas se lleva la tarifa por hora a un salario diario. */
 const HORAS_DE_LA_JORNADA: Readonly<Record<string, number>> = { diurna: 8, mixta: 7, nocturna: 6, parcial: 8 };
+
+/** Las horas de la jornada ordinaria pactada; sin jornada o desconocida, 8 (la parcial también, para que el mínimo quede en proporción, art. 116). */
+export const horasDeLaJornada = (jornada: string | undefined): number => HORAS_DE_LA_JORNADA[jornada ?? 'diurna'] ?? 8;
 const HORAS_SEMANALES_DE_REFERENCIA = 44;
 
 /** Lo que se compara: el salario y el mínimo en la misma unidad. */
@@ -58,7 +60,7 @@ function proporcionDeLaJornada({ jornada, horasSemanales }: SalarioDeLaCondicion
 
 /** Por hora: la tarifa por las horas de la jornada ordinaria pactada es el salario diario equivalente. */
 function porHora(condicion: SalarioDeLaCondicion, minimoDiario: number): ParaComparar {
-  const horas = HORAS_DE_LA_JORNADA[condicion.jornada ?? 'diurna'] ?? 8;
+  const horas = horasDeLaJornada(condicion.jornada);
   return {
     salario: por(deCentavosEnteros(condicion.salarioBase ?? 0), fraccion(horas)),
     minimo: deCentavosEnteros(minimoDiario),
@@ -116,21 +118,4 @@ export function compararConElMinimo(
   const pareja = paraComparar(condicion, minimoDiario, ventana);
   if (pareja === null) return 'desconocido';
   return esMenor(pareja.minimo, pareja.salario) ? 'supera' : 'no_supera';
-}
-
-/** Las líneas que pagan días de salario: las vacaciones y los días de salario que el propio finiquito paga (CT art. 96 a). */
-const NATURALEZAS_DE_DIAS_DE_SALARIO = ['vacaciones_compensadas', 'vacaciones_gozadas', 'salario_ordinario'];
-
-/**
- * El mínimo que no se baja con `total_con_piso` (§37.11): el mínimo diario por todos los días de salario que paga el
- * propio finiquito, es decir, las vacaciones compensadas y los días de salario de sus novedades. Los días del último
- * período que se pagan en la planilla ordinaria llevan allí su propio piso y no se cuentan dos veces.
- */
-export function pisoDelFiniquito(lineas: readonly LineaCalculada[], minimoDiario: number | null): number {
-  if (minimoDiario === null) return 0;
-  const deDias = lineas.filter(
-    ({ tipo, naturaleza }) => tipo === 'ingreso' && NATURALEZAS_DE_DIAS_DE_SALARIO.includes(naturaleza),
-  );
-  const dias = sumaDe(deDias.map(({ cantidad }) => numeroDeTexto(cantidad ?? '0')));
-  return aEntero(por(deCentavosEnteros(minimoDiario), dias));
 }

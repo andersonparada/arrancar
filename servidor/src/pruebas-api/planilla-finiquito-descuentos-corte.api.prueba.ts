@@ -88,6 +88,26 @@ async function embargoTardio() {
   );
 }
 
+/** La fecha de hoy en Guatemala, como la usa el candado de aprobación del finiquito. */
+const hoyEnGuatemala = (): string => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Guatemala' });
+
+/** Un embargo notificado hoy, es decir, después del día en que se calculó el finiquito si se mueve el cálculo a ayer. */
+async function embargoDeHoy() {
+  return crearDescuento(
+    cuenta.propietario,
+    embargoDe(escenario, {
+      clase: 'embargo_alimentos',
+      enLaLiquidacion: 'hasta_el_limite',
+      fechaDeInicio: hoyEnGuatemala(),
+      fechaDeNotificacion: hoyEnGuatemala(),
+    }),
+  );
+}
+
+/** Deja el cálculo del finiquito como hecho un día antes, para probar el corte del día de aprobar. */
+const calculadoAyer = (id: string) =>
+  comoPropietario("update planilla.planillas set calculada_en = calculada_en - interval '1 day' where id = $1", [id]);
+
 async function crearFiniquito(): Promise<string> {
   const creada = await cuenta.propietario.post(`${RUTA_DE_PLANILLAS}/finiquito`, {
     grupoDePagoId: escenario.grupoDePagoId,
@@ -149,5 +169,47 @@ describe('el finiquito toma los embargos hasta el día del cálculo', () => {
     await calcular(id);
     expect(await lineaDe(id, embargo.id)).toBeUndefined();
     await descartar(id);
+  });
+});
+
+describe('el corte de lo notificado es el día de aprobar, no el del cálculo', () => {
+  it('un embargo de hoy registrado después de calcular bloquea la aprobación aunque el cálculo sea de un día anterior', async () => {
+    const id = await crearFiniquito();
+    await calcular(id);
+    await calculadoAyer(id);
+    const embargo = await embargoDeHoy();
+
+    const bloqueada = await aprobar(id);
+
+    expect(bloqueada.estado).toBe(422);
+    expect(bloqueada.cuerpo.error.codigo).toBe('descuentos_cambiados_despues_de_calcular');
+    await descartar(id);
+    await anularDescuento(embargo.id);
+  });
+
+  it('al ajustar una línea, el recálculo lee los descuentos con el corte del último cálculo: lo posterior no entra', async () => {
+    const id = await crearFiniquito();
+    await calcular(id);
+    await calculadoAyer(id);
+    const embargo = await embargoDeHoy();
+    const recibos = (await cuenta.propietario.get(`${RUTA_DE_PLANILLAS}/${id}/recibos`)).cuerpo as Array<{
+      id: string;
+      lineas: Array<{ id: string; tipo: string }>;
+    }>;
+    const [recibo] = recibos;
+    const linea = recibo!.lineas.find((l) => l.tipo === 'ingreso')!;
+
+    const ajuste = await cuenta.propietario.patch(
+      `${RUTA_DE_PLANILLAS}/${id}/recibos/${recibo!.id}/lineas/${linea.id}`,
+      {
+        monto: '1.00',
+        motivo: 'Prueba del corte del recálculo',
+      },
+    );
+
+    expect(ajuste.estado, JSON.stringify(ajuste.cuerpo)).toBe(200);
+    expect(await lineaDe(id, embargo.id)).toBeUndefined();
+    await descartar(id);
+    await anularDescuento(embargo.id);
   });
 });

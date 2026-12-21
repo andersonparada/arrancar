@@ -18,6 +18,8 @@ export interface PedidaDelFiniquito {
   delPatrono?: boolean;
   /** La línea ya dice todo (el saldo se conserva): no toma nada del recibo. */
   fija: boolean;
+  /** Lo que alguien fijó a mano en la línea: toma primero y, si pasa de lo que cabe, se reduce al límite (CT arts. 96 y 99). */
+  ajustada?: boolean;
 }
 
 /** Lo que va quedando mientras se aplican: lo disponible por fuente y la capacidad de los voluntarios. */
@@ -35,6 +37,14 @@ export const pedidaDeNovedad = (linea: LineaCalculada): PedidaDelFiniquito => ({
   linea,
   limitada: NATURALEZAS_LIMITADAS.includes(linea.naturaleza),
   fija: false,
+});
+
+/** Una línea de capacidad limitada ajustada a mano: pide exactamente su monto y gasta la capacidad antes que los calculados. */
+export const pedidaAjustada = (linea: LineaCalculada): PedidaDelFiniquito => ({
+  linea,
+  limitada: true,
+  fija: false,
+  ajustada: true,
 });
 
 /**
@@ -74,7 +84,8 @@ export function ordenar(
   conceptos: ReadonlyMap<string, ConceptoDeCalculo>,
 ): PedidaDelFiniquito[] {
   const orden = ({ linea }: PedidaDelFiniquito) => conceptos.get(linea.conceptoId)?.ordenEnRecibo ?? 0;
-  const rango = ({ limitada, delPatrono }: PedidaDelFiniquito) => (limitada ? (delPatrono ? 1 : 2) : 0);
+  const rango = ({ limitada, delPatrono, ajustada }: PedidaDelFiniquito) =>
+    ajustada ? -1 : limitada ? (delPatrono ? 1 : 2) : 0;
   return [...pedidas].sort((a, b) => rango(a) - rango(b) || orden(a) - orden(b));
 }
 
@@ -104,6 +115,16 @@ export interface PedidasAplicadas {
   causas: Map<string, CausaDelSaldo>;
 }
 
+/** Lo que pide la línea: una ajustada a mano pide exactamente su monto; las demás, su monto y lo que les quedó pendiente. */
+const pedidoDe = ({ linea, ajustada }: PedidaDelFiniquito): number =>
+  ajustada ? linea.monto : linea.monto + linea.pendienteNoDescontado;
+
+/** El tope de una línea: lo disponible en sus fuentes y, si es limitada, también la capacidad común. */
+function topeDe(limitada: boolean, restante: RestanteDelFiniquito, fuentes: readonly Fuente[]): number {
+  const disponible = topeEn(restante.disponible, fuentes);
+  return limitada ? Math.min(disponible, restante.capacidad) : disponible;
+}
+
 /** Aplica cada línea contra lo que queda: lo que no cabe queda pendiente y no se fuerza. */
 export function aplicarPedidas(
   pedidas: readonly PedidaDelFiniquito[],
@@ -114,11 +135,9 @@ export function aplicarPedidas(
   for (const pedida of pedidas) {
     const { linea, limitada, fija } = pedida;
     if (fija) continue;
-    const pedido = linea.monto + linea.pendienteNoDescontado;
+    const pedido = pedidoDe(pedida);
     const fuentes: readonly Fuente[] = limitada ? ['salarial'] : restante.fuentesDelAnticipo;
-    const tope = limitada
-      ? Math.min(topeEn(restante.disponible, fuentes), restante.capacidad)
-      : topeEn(restante.disponible, fuentes);
+    const tope = topeDe(limitada, restante, fuentes);
     const antes = { disponible: { ...restante.disponible }, capacidad: restante.capacidad, fuentes };
     const monto = tomarDe(restante.disponible, Math.min(pedido, tope), fuentes);
     if (limitada) restante.capacidad -= monto;

@@ -5,6 +5,7 @@ import type { ResultadoDeEmbargos } from '../embargos.js';
 import type { EmbargoFijado } from '../embargos-fijados.js';
 import type { AvisoDeRecibo, LineaCalculada } from '../salida.js';
 import type { CausaDelSaldo } from './deudas-del-finiquito.js';
+import type { PisoDelFiniquito } from './piso-del-finiquito.js';
 
 const aviso = (codigo: string, detalle: string | null = null): AvisoDeRecibo => ({ codigo, detalle });
 
@@ -47,6 +48,10 @@ export interface ResumenDeAvisos {
   limiteSobreElTope: boolean;
   /** Se pudo comparar su salario con el mínimo; si no, con la lectura literal se avisa. */
   salarioComparable: boolean;
+  /** Las líneas ajustadas a mano de capacidad limitada, ya aplicadas: la que quedó con pendiente se redujo al límite legal. */
+  reducidas: readonly LineaCalculada[];
+  /** El piso de `total_con_piso` y lo que no se pudo medir de él (§37.11). */
+  piso: PisoDelFiniquito;
   /** `planilla.finiquito.saldo_de_anticipos`: con `conservar` el saldo de anticipos y deudas con el patrono queda por decisión de la empresa. */
   saldoDeAnticipos: 'descontar' | 'conservar';
 }
@@ -59,15 +64,29 @@ function avisosDeEmbargosActivos({ contexto, fijados }: ResumenDeAvisos): AvisoD
   return [...ids].map((id) => aviso('embargo_activo_en_terminacion', id));
 }
 
-/** Con la lectura literal sin salario mínimo conocido, o sin poder comparar el salario con él, no se sabe si el embargo común procede: se retiene según la orden y se avisa. */
-function avisoDeMinimoDesconocido({ contexto, embargos, salarioComparable }: ResumenDeAvisos): AvisoDeRecibo[] {
+/**
+ * Sin saber si el embargo común procede, se retiene según la orden y se avisa: con la lectura literal, sin salario mínimo
+ * o sin poder comparar el salario con él; con `total_con_piso`, cuando no se pudieron llevar a días todas las líneas de
+ * salario (destajo o monto fijo sin días) o falta la jornada de quien cobra por hora (se usaron 8 horas).
+ */
+function avisosDelMinimo({ contexto, embargos, salarioComparable, piso }: ResumenDeAvisos): AvisoDeRecibo[] {
   const { configuracion, minimoDiario } = contexto.entrada;
-  const hayComunes = embargos.lineas.some((linea) => linea.naturaleza === 'embargo_judicial');
-  const sinComparar = minimoDiario === null || !salarioComparable;
-  return configuracion.embargos.base === 'literal' && sinComparar && hayComunes
-    ? [aviso('embargo_sin_minimo_conocido')]
-    : [];
+  if (!embargos.lineas.some((linea) => linea.naturaleza === 'embargo_judicial')) return [];
+  if (configuracion.embargos.base === 'literal') {
+    return minimoDiario === null || !salarioComparable ? [aviso('embargo_sin_minimo_conocido')] : [];
+  }
+  if (configuracion.embargos.base !== 'total_con_piso') return [];
+  return [
+    ...(piso.desconocido ? [aviso('embargo_sin_minimo_conocido')] : []),
+    ...(piso.jornadaSupuesta ? [aviso('jornada_supuesta_en_el_piso')] : []),
+  ];
 }
+
+/** Una línea ajustada a mano de un descuento limitado pasó de lo que la ley deja retener y se redujo (CT arts. 96 y 99). */
+const avisosDeAjustesReducidos = ({ reducidas }: ResumenDeAvisos): AvisoDeRecibo[] =>
+  reducidas
+    .filter((linea) => linea.pendienteNoDescontado > 0)
+    .map((linea) => aviso('ajuste_reducido_al_limite_legal', linea.descuentoProgramadoId));
 
 /**
  * Los avisos de los descuentos del finiquito, sin cifras (§23.5): `embargo_sin_margen`, `embargo_excede_limite`,
@@ -82,7 +101,8 @@ export function avisosDeLosDescuentosDelFiniquito(resumen: ResumenDeAvisos): Avi
     ...avisosDeLoPendiente(resumen.embargos.lineas),
     ...resumen.embargos.avisos,
     ...avisosDeEmbargosActivos(resumen),
-    ...avisoDeMinimoDesconocido(resumen),
+    ...avisosDelMinimo(resumen),
+    ...avisosDeAjustesReducidos(resumen),
     ...sinCubrir.map((linea) => avisoDeSaldoSinCubrir(resumen, linea)),
     ...avisosDeMontoDesconocido(resumen),
     ...(resumen.limiteSobreElTope ? [aviso('limite_de_voluntarios_sobre_el_tope')] : []),
