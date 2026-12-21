@@ -3,6 +3,7 @@ import { definirConfiguracion, type DefinicionConfiguracion } from '../core/modu
 import { configuracionDeAnticipos } from './configuracion-de-anticipos.js';
 import { configuracionDeAprobacion } from './configuracion-de-aprobacion.js';
 import { configuracionDeContingencia } from './configuracion-de-contingencia.js';
+import { configuracionDeDescuentosDelFiniquito } from './configuracion-de-descuentos-del-finiquito.js';
 import { configuracionDeFiniquito } from './configuracion-de-finiquito.js';
 import { configuracionDeDeclaraciones } from './configuracion-de-declaraciones.js';
 import { configuracionDePagos } from './configuracion-de-pagos.js';
@@ -126,6 +127,7 @@ export const configuracionDePlanilla: DefinicionConfiguracion[] = [
   }),
   ...configuracionDeAprobacion,
   ...configuracionDeFiniquito,
+  ...configuracionDeDescuentosDelFiniquito,
   ...configuracionDeContingencia,
   ...configuracionDeEmbargos,
   ...configuracionDeAnticipos,
