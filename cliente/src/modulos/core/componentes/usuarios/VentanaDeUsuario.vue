@@ -1,6 +1,8 @@
 <script setup lang="ts">
+import { CAMPOS_CORE } from '../../ayuda';
 import type { EdicionDeUsuario } from '../../composables/usuarios/edicion-de-usuario';
 import type { GrupoPermisos, Rol } from '../../servicios/roles.api';
+import AyudaAmpliada from '../AyudaAmpliada.vue';
 import BotonBase from '../BotonBase.vue';
 import CampoInterruptor from '../CampoInterruptor.vue';
 import CampoTexto from '../CampoTexto.vue';
@@ -69,7 +71,7 @@ const edicion = defineModel<EdicionDeUsuario>({ required: true });
         etiqueta="Contraseña inicial"
         tipo="password"
         autocompletar="new-password"
-        ayuda="Mínimo 10 caracteres. Compártala con la persona por un medio seguro."
+        :ayuda="CAMPOS_CORE.contrasenaInicial"
         requerido
         :error="errores.contrasena"
       />
@@ -84,6 +86,7 @@ const edicion = defineModel<EdicionDeUsuario>({ required: true });
         <fieldset class="space-y-2">
           <legend class="text-sm font-semibold">Empresas a las que entra</legend>
           <p class="text-xs text-tierra-500">Lo que puede hacer se define en sus roles y permisos.</p>
+          <AyudaAmpliada :texto="CAMPOS_CORE.empresasDelUsuario.texto" />
           <p v-if="errores.empresaIds" class="text-sm text-red-700 dark:text-red-400" role="alert">
             {{ errores.empresaIds }}
           </p>

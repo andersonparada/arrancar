@@ -8,6 +8,7 @@ import FichaNoEncontrada from '@/modulos/core/componentes/FichaNoEncontrada.vue'
 import InsigniaBase from '@/modulos/core/componentes/InsigniaBase.vue';
 import SeccionesEnLaFicha from '@/modulos/core/componentes/SeccionesEnLaFicha.vue';
 import VentanaDeEmpresa from '../componentes/VentanaDeEmpresa.vue';
+import { AYUDA_EMPRESAS } from '../ayuda';
 import { usarFichaDeEmpresa } from '../composables/usar-ficha-de-empresa';
 
 const props = defineProps<{ empresaId: string }>();
@@ -18,7 +19,12 @@ const volver = { texto: 'Empresas', ruta: '/empresas' };
 
 <template>
   <div v-if="empresa" class="space-y-4">
-    <EncabezadoPagina :titulo="empresa.nombre" descripcion="Datos de la empresa" :volver="volver">
+    <EncabezadoPagina
+      :titulo="empresa.nombre"
+      descripcion="Datos de la empresa"
+      :volver="volver"
+      :ayuda="AYUDA_EMPRESAS.ficha"
+    >
       <InsigniaBase v-if="!empresa.activa" tono="rojo">Desactivada</InsigniaBase>
       <BotonBase v-permiso="'empresas.editar'" variante="secundario" :icono="Pencil" @click="abrir(empresa)">
         Editar
@@ -39,7 +45,7 @@ const volver = { texto: 'Empresas', ruta: '/empresas' };
   </div>
   <p v-else-if="estado === 'cargando'" class="text-sm text-tierra-500" role="status">Cargando la empresa…</p>
   <div v-else-if="estado === 'fallo'" class="space-y-4">
-    <EncabezadoPagina titulo="Empresa" :volver="volver" />
+    <EncabezadoPagina titulo="Empresa" :volver="volver" :ayuda="AYUDA_EMPRESAS.ficha" />
     <EstadoVacio
       :icono="CloudOff"
       titulo="No se pudo cargar la empresa"

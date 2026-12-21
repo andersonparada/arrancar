@@ -1,6 +1,8 @@
 <script setup lang="ts">
+import { CAMPOS_CORE } from '../../ayuda';
 import type { EdicionDeRol } from '../../composables/roles/edicion-de-rol';
 import type { GrupoPermisos } from '../../servicios/roles.api';
+import AyudaAmpliada from '../AyudaAmpliada.vue';
 import BotonBase from '../BotonBase.vue';
 import CampoInterruptor from '../CampoInterruptor.vue';
 import CampoTexto from '../CampoTexto.vue';
@@ -29,6 +31,7 @@ const edicion = defineModel<EdicionDeRol>({ required: true });
         etiqueta="Acceso total"
         descripcion="Tiene todos los permisos, incluidos los de módulos que se activen en el futuro."
       />
+      <AyudaAmpliada :texto="CAMPOS_CORE.accesoTotal.texto" etiqueta="¿Qué es el acceso total?" />
       <SelectorDePermisos v-if="!edicion.accesoTotal" v-model="edicion.permisos" :catalogo="catalogo" />
     </form>
     <template #pie>

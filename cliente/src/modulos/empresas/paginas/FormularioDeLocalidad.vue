@@ -5,6 +5,7 @@ import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
 import TarjetaBase from '@/modulos/core/componentes/TarjetaBase.vue';
 import CamposDeLocalidad from '../componentes/localidades/CamposDeLocalidad.vue';
 import { usarFormularioDeLocalidad } from '../composables/localidades/usar-formulario-de-localidad';
+import { AYUDA_EMPRESAS } from '../ayuda';
 import { VENTANAS_EMPRESAS } from '../textos';
 
 /** Alta y edición en página completa; sin `localidadId` es una localidad nueva. */
@@ -30,7 +31,11 @@ async function guardarYVerFicha(): Promise<void> {
 
 <template>
   <form class="space-y-4" @submit.prevent="guardarYVerFicha">
-    <EncabezadoPagina :titulo="localidadId ? ventana.editar : ventana.nuevo" :volver="volver" />
+    <EncabezadoPagina
+      :titulo="localidadId ? ventana.editar : ventana.nuevo"
+      :volver="volver"
+      :ayuda="AYUDA_EMPRESAS.formularioDeLocalidad"
+    />
 
     <p
       v-if="conflicto"

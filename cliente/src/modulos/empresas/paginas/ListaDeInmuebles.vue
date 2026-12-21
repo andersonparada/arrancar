@@ -9,33 +9,39 @@ import EstadoVacio from '@/modulos/core/componentes/EstadoVacio.vue';
 import TarjetaDeRegistro from '@/modulos/core/componentes/TarjetaDeRegistro.vue';
 import { resumenDeInmueble } from '../composables/inmuebles/detalles-de-inmueble';
 import { usarListaDeInmuebles } from '../composables/inmuebles/usar-lista-de-inmuebles';
+import { AYUDA_EMPRESAS, VACIOS_EMPRESAS } from '../ayuda';
+import { propsDeVacio } from '@/modulos/core/ayuda/vacio-de-lista';
+import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import { VENTANAS_EMPRESAS } from '../textos';
 
 const ventana = VENTANAS_EMPRESAS.inmuebles;
 const PERMISOS_DE_INTERCAMBIO = { importar: 'empresas.inmuebles.importar', exportar: 'empresas.inmuebles.exportar' };
 const router = useRouter();
+const sesion = usarSesion();
+const irANuevo = () => router.push({ name: 'empresas.inmuebles.nuevo' });
 const { registros, cargando, intercambio } = usarListaDeInmuebles();
 </script>
 
 <template>
   <div>
-    <EncabezadoPagina :titulo="ventana.titulo" :descripcion="ventana.descripcion">
+    <EncabezadoPagina :titulo="ventana.titulo" :descripcion="ventana.descripcion" :ayuda="AYUDA_EMPRESAS.inmuebles">
       <AccionesDeIntercambio
         :permisos="PERMISOS_DE_INTERCAMBIO"
         @exportar="intercambio.exportar"
         @importar="intercambio.abrir"
       />
-      <BotonBase
-        v-permiso="'empresas.inmuebles.crear'"
-        :icono="Plus"
-        @click="router.push({ name: 'empresas.inmuebles.nuevo' })"
-      >
+      <BotonBase v-permiso="'empresas.inmuebles.crear'" :icono="Plus" @click="irANuevo">
         {{ ventana.nuevo }}
       </BotonBase>
     </EncabezadoPagina>
 
     <p v-if="cargando" class="text-sm text-tierra-500">Cargando…</p>
-    <EstadoVacio v-else-if="!registros.length" :icono="Inbox" titulo="Todavía no hay inmuebles" />
+    <EstadoVacio
+      v-else-if="!registros.length"
+      :icono="Inbox"
+      v-bind="propsDeVacio(VACIOS_EMPRESAS.inmuebles, sesion.puede('empresas.inmuebles.crear'))"
+      @accion="irANuevo"
+    />
     <ul v-else class="grid gap-3 md:grid-cols-2">
       <li v-for="registro in registros" :key="registro.id">
         <TarjetaDeRegistro
