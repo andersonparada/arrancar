@@ -92,3 +92,45 @@ export class CosechaYaAnulada extends ReglaDeNegocioInfringida {
     super('La cosecha ya está anulada.');
   }
 }
+
+/** El ciclo cerró hace más días de los que la empresa recibe subproductos (`cultivos.cosechas.dias_subproducto_tras_cierre`). */
+export class SubproductoFueraDeVentana extends ReglaDeNegocioInfringida {
+  readonly codigo = 'subproducto_fuera_de_ventana';
+
+  constructor(dias: number) {
+    super(
+      `El ciclo cerró hace más de ${dias} días y la empresa ya no recibe subproductos suyos. Véndalo directo en Ventas como otro ingreso.`,
+    );
+  }
+}
+
+/** Un subproducto del ciclo cerrado no puede tener fecha anterior al cierre: se cambiaría un cierre ya hecho. */
+export class CosechaAnteriorAlCierre extends ReglaDeNegocioInfringida {
+  readonly codigo = 'cosecha_anterior_al_cierre';
+
+  constructor(fechaDeCierre: string) {
+    super(`El subproducto de un ciclo cerrado no puede tener fecha anterior al cierre (${fechaDeCierre}).`);
+  }
+}
+
+/** Con `costo_cero` tras el cierre solo entra un subproducto de poca importancia (NIIF para las Pymes 13.10). */
+export class SubproductoImportanteTrasCierre extends ReglaDeNegocioInfringida {
+  readonly codigo = 'subproducto_importante_tras_cierre';
+
+  constructor() {
+    super(
+      'El subproducto pasa del umbral de poca importancia y no puede entrar a costo cero con el ciclo cerrado. Véndalo directo en Ventas como otro ingreso o reabra el ciclo.',
+    );
+  }
+}
+
+/** Con `otros_ingresos` tras el cierre hace falta la cuenta de resultados de la empresa. */
+export class CuentaDeOtrosIngresosInvalida extends ReglaDeNegocioInfringida {
+  readonly codigo = 'cuenta_de_otros_ingresos_invalida';
+
+  constructor() {
+    super(
+      'La empresa no tiene configurada una cuenta de resultados válida para «Otros ingresos: subproductos de ciclos cerrados» (Configuración de Cultivos).',
+    );
+  }
+}

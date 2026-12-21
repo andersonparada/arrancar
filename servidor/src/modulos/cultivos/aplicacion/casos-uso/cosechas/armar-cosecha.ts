@@ -57,6 +57,7 @@ export function datosDeCosecha(entrada: Origen & { ciclo: Ciclo }): DatosDeCosec
     bodegaId: solicitud.bodegaId,
     documentoDeInventarioId: entrada.entrada.documentoId,
     valuacion: costeada.valuacion,
+    cuentaDeOtrosIngresosId: costeada.cuentaDeOtrosIngresosId,
     avisoDeCarencia: preparada.avisoDeCarencia,
     observaciones: solicitud.observaciones,
     renglones: renglonesDe(entrada),

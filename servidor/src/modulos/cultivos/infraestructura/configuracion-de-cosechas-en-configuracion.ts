@@ -17,7 +17,9 @@ export class ConfiguracionDeCosechasEnConfiguracion implements ConfiguracionDeCo
         leer<number>('cultivos.cosechas.umbral_subproducto_importante'),
         leer<ParametrosDeCosecha['sinProduccionEsperada']>('cultivos.cosechas.sin_produccion_esperada'),
       ]);
+    const tras = await this.trasElCierre(leer);
     return {
+      ...tras,
       costoProvisional,
       bloquearPorCarencia,
       coproductoAparte,
@@ -25,5 +27,15 @@ export class ConfiguracionDeCosechasEnConfiguracion implements ConfiguracionDeCo
       umbralSubproductoImportante: umbral,
       sinProduccionEsperada,
     };
+  }
+
+  /** Lo que la empresa fijó para los subproductos que llegan con el ciclo cerrado. */
+  private async trasElCierre(leer: <T>(clave: string) => Promise<T>) {
+    const [subproductoTrasCierre, diasSubproductoTrasCierre, cuentaDeOtrosIngresosId] = await Promise.all([
+      leer<ParametrosDeCosecha['subproductoTrasCierre']>('cultivos.cosechas.subproducto_tras_cierre'),
+      leer<number>('cultivos.cosechas.dias_subproducto_tras_cierre'),
+      leer<string | null>('cultivos.cosechas.cuenta_otros_ingresos_subproductos'),
+    ]);
+    return { subproductoTrasCierre, diasSubproductoTrasCierre, cuentaDeOtrosIngresosId };
   }
 }

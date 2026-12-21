@@ -8,8 +8,11 @@ export const MAXIMO_DE_RENGLONES_DE_COSECHA = 50;
 export const METODOS_DE_MEDICION = ['bascula', 'volumen', 'conteo', 'estimado'] as const;
 export type MetodoDeMedicion = (typeof METODOS_DE_MEDICION)[number];
 
-/** Con qué valor entra la cosecha: al costo del ciclo, o a valor de referencia en una plantación en formación (CU-P13). */
-export type ValuacionDeCosecha = 'costo' | 'valor_de_referencia';
+/**
+ * Con qué valor entra la cosecha: al costo del ciclo, a valor de referencia en una plantación en formación (CU-P13), o a
+ * su valor neto realizable como «otros ingresos» (subproducto de un ciclo ya cerrado, CU-7f).
+ */
+export type ValuacionDeCosecha = 'costo' | 'valor_de_referencia' | 'otros_ingresos';
 
 /** Lo que entró a bodega por un producto, con lo que respondió Inventarios (§5.13). Las cantidades van en la unidad base. */
 export interface RenglonDeCosechaDatos {
@@ -45,6 +48,8 @@ export interface DatosDeCosecha {
   bodegaId: string;
   documentoDeInventarioId: string;
   valuacion: ValuacionDeCosecha;
+  /** La cuenta de resultados que Contabilidad acredita; solo con la valuación `otros_ingresos`. */
+  cuentaDeOtrosIngresosId: string | null;
   /** Se cosechó antes de la carencia de algún insumo aplicado y vigente. */
   avisoDeCarencia: boolean;
   observaciones: string | null;
@@ -109,4 +114,6 @@ export function exigirCosechaValida(datos: DatosDeCosecha): void {
     throw new CosechaInvalida(`Una cosecha lleva hasta ${MAXIMO_DE_RENGLONES_DE_COSECHA} productos.`);
   renglones.forEach(exigirRenglon);
   exigirTexto(datos.observaciones, 'Observaciones', 300);
+  if ((datos.valuacion === 'otros_ingresos') !== (datos.cuentaDeOtrosIngresosId !== null))
+    throw new CosechaInvalida('La cuenta de otros ingresos va solo cuando la cosecha entra como otros ingresos.');
 }

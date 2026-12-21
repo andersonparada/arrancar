@@ -118,4 +118,31 @@ describe('Ciclo', () => {
     expect(ciclo.instantanea()).toMatchObject({ codigo, clase, localidadId, cultivoId, nombre: 'Otro nombre' });
     expect([plantacionId, divididoDeCicloId]).toEqual([null, null]);
   });
+
+  it('copia la configuración de las cosechas una sola vez, en la primera cosecha', () => {
+    const ciclo = Ciclo.crear(empresaId, datosDeCicloDePrueba());
+    const primera = {
+      coproductoAparte: 'rechazar',
+      subproductoAparte: 'sin_valor',
+      sinProduccionEsperada: 'bloquear',
+    } as const;
+    const segunda = {
+      coproductoAparte: 'valor_neto',
+      subproductoAparte: 'rechazar',
+      sinProduccionEsperada: 'avisar',
+    } as const;
+
+    expect(ciclo.configuracionDeCosechas).toBeNull();
+    expect(ciclo.fijarConfiguracionDeCosechas(primera)).toBe(true);
+    expect(ciclo.fijarConfiguracionDeCosechas(segunda)).toBe(false);
+
+    expect(ciclo.configuracionDeCosechas).toEqual(primera);
+  });
+
+  it('solo un ciclo cerrado se reconoce como cerrado', () => {
+    const ciclo = Ciclo.crear(empresaId, datosDeCicloDePrueba());
+    const cerrado = Ciclo.reconstruir({ ...ciclo.instantanea(), estado: 'cerrado', fechaDeCierre: '2026-11-01' });
+
+    expect([ciclo.estaCerrado(), cerrado.estaCerrado(), cerrado.estaAbierto()]).toEqual([false, true, false]);
+  });
 });

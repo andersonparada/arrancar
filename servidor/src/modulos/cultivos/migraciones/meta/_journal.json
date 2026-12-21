@@ -267,6 +267,27 @@
       "when": 1797354963153,
       "tag": "0037_cu7_calidades_en_la_produccion",
       "breakpoints": true
+    },
+    {
+      "idx": 38,
+      "version": "7",
+      "when": 1797875573075,
+      "tag": "0038_cu7f_configuracion_fija_y_otros_ingresos",
+      "breakpoints": true
+    },
+    {
+      "idx": 39,
+      "version": "7",
+      "when": 1797875581193,
+      "tag": "0039_cu7f_configuracion_de_los_ciclos_con_cosechas",
+      "breakpoints": true
+    },
+    {
+      "idx": 40,
+      "version": "7",
+      "when": 1797875582861,
+      "tag": "0040_cu7f_valor_cosechado_neto",
+      "breakpoints": true
     }
   ]
 }

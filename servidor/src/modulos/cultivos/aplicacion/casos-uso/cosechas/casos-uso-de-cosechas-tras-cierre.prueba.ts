@@ -1,0 +1,180 @@
+import { beforeEach, describe, expect, it } from 'vitest';
+import { Ciclo } from '../../../dominio/ciclo.js';
+import {
+  CosechaAnteriorAlCierre,
+  CosechaDeCicloCerrado,
+  CuentaDeOtrosIngresosInvalida,
+  SubproductoDeCicloCerrado,
+  SubproductoFueraDeVentana,
+  SubproductoImportanteTrasCierre,
+} from '../../../dominio/errores-de-cosechas.js';
+import { CiclosEnMemoria } from '../../../pruebas/dobles-de-labores.js';
+import { productoDePrueba } from '../../../pruebas/dobles-de-cosechas.js';
+import {
+  FRIJOL,
+  MAIZ,
+  OTRO,
+  armar,
+  auxiliar,
+  ciclo,
+  configuracion,
+  costos,
+  dependencias,
+  operador,
+  producto,
+  publicador,
+  referencias,
+  registrar,
+  usarDependencias,
+} from '../../../pruebas/escenario-de-cosechas.soporte.js';
+import { AnularCosecha } from './anular-cosecha.js';
+
+const CUENTA = '00000000-0000-4000-8000-0000000000c1';
+
+const rastrojo = productoDePrueba({
+  articuloId: OTRO,
+  papel: 'subproducto',
+  precioDeReferencia: '10',
+  costosDeVentaEstimados: '10',
+  cuentaEnProduccion: false,
+});
+
+/** El ciclo de la prueba, ya cerrado el 2026-09-20; hoy es el 2026-10-01. */
+function cerrarElCiclo(): void {
+  const cerrado = Ciclo.reconstruir({ ...ciclo.instantanea(), estado: 'cerrado', fechaDeCierre: '2026-09-20' });
+  usarDependencias({ ...dependencias, ciclos: new CiclosEnMemoria([cerrado]) });
+}
+
+const rastrojoCerrado = (cantidad = '50', fecha = '2026-09-25') =>
+  registrar({ fecha, renglones: [producto(OTRO, { cantidad })] });
+
+const parametros = (cambios: Partial<typeof configuracion.parametros>) => {
+  configuracion.parametros = { ...configuracion.parametros, ...cambios };
+};
+
+beforeEach(() => {
+  armar([
+    productoDePrueba({ articuloId: MAIZ, precioDeReferencia: '200' }),
+    productoDePrueba({ articuloId: FRIJOL, papel: 'coproducto', precioDeReferencia: '600', cuentaEnProduccion: false }),
+    rastrojo,
+  ]);
+  referencias.cuentasDeResultados.add(CUENTA);
+  cerrarElCiclo();
+});
+
+describe('subproducto con el ciclo cerrado y rechazar (lo predeterminado)', () => {
+  it('se rechaza con el aviso de vender directo en Ventas', async () => {
+    await expect(rastrojoCerrado()).rejects.toThrow(SubproductoDeCicloCerrado);
+  });
+});
+
+describe('subproducto con el ciclo cerrado y costo_cero', () => {
+  beforeEach(() => parametros({ subproductoTrasCierre: 'costo_cero' }));
+
+  it('entra a la bodega a costo cero, sin fila en el auxiliar y sin cambiar el ciclo', async () => {
+    costos.valor = { totalCentavos: 1_000_000, subproductosCentavos: 0 };
+
+    const cosecha = await rastrojoCerrado();
+
+    expect(cosecha).toMatchObject({ costoTotal: '0.00', valuacion: 'costo' });
+    expect(cosecha.renglones[0]!.cantidad).toBe('50.0000');
+    expect(auxiliar.filas).toEqual([]);
+  });
+
+  it('si pasa del umbral de poca importancia se rechaza', async () => {
+    costos.valor = { totalCentavos: 10_000, subproductosCentavos: 0 };
+
+    await expect(rastrojoCerrado()).rejects.toThrow(SubproductoImportanteTrasCierre);
+  });
+});
+
+describe('subproducto con el ciclo cerrado y otros_ingresos', () => {
+  beforeEach(() => {
+    parametros({ subproductoTrasCierre: 'otros_ingresos', cuentaDeOtrosIngresosId: CUENTA });
+    costos.valor = { totalCentavos: 1_000_000, subproductosCentavos: 0 };
+  });
+
+  it('entra a su valor neto sin tope de saldo, sin tocar el costo del ciclo, y anuncia la cuenta', async () => {
+    costos.costos = { ...costos.costos, saldoCentavos: 0 };
+
+    const cosecha = await rastrojoCerrado();
+
+    expect(cosecha).toMatchObject({ costoTotal: '450.00', valuacion: 'otros_ingresos' });
+    expect(cosecha.avisos.map((aviso) => aviso.codigo)).not.toContain('subproducto_sin_saldo');
+    expect(auxiliar.filas).toEqual([]);
+    expect(publicador.publicados[0]!.datos).toMatchObject({
+      valuacion: 'otros_ingresos',
+      cuentaDeOtrosIngresosId: CUENTA,
+    });
+  });
+
+  it('sin la cuenta configurada, o con una que no es de resultados, no se puede', async () => {
+    parametros({ cuentaDeOtrosIngresosId: null });
+    await expect(rastrojoCerrado()).rejects.toThrow(CuentaDeOtrosIngresosInvalida);
+
+    parametros({ cuentaDeOtrosIngresosId: '00000000-0000-4000-8000-0000000000c2' });
+    await expect(rastrojoCerrado()).rejects.toThrow(CuentaDeOtrosIngresosInvalida);
+  });
+
+  it('un subproducto sin precio de referencia no tiene valor neto', async () => {
+    armar([productoDePrueba({ articuloId: OTRO, papel: 'subproducto', precioDeReferencia: null })]);
+    referencias.cuentasDeResultados.add(CUENTA);
+    parametros({ subproductoTrasCierre: 'otros_ingresos', cuentaDeOtrosIngresosId: CUENTA });
+    cerrarElCiclo();
+
+    await expect(rastrojoCerrado()).rejects.toThrow('necesita su precio de referencia');
+  });
+});
+
+describe('reglas comunes del ciclo cerrado', () => {
+  beforeEach(() => parametros({ subproductoTrasCierre: 'costo_cero' }));
+
+  it('un principal, un coproducto o una mezcla siguen pidiendo reabrir el ciclo', async () => {
+    await expect(registrar({ renglones: [producto(MAIZ)] })).rejects.toThrow(CosechaDeCicloCerrado);
+    await expect(registrar({ renglones: [producto(FRIJOL, { cantidad: '2' })] })).rejects.toThrow(
+      CosechaDeCicloCerrado,
+    );
+    await expect(registrar({ renglones: [producto(OTRO), producto(MAIZ)] })).rejects.toThrow(CosechaDeCicloCerrado);
+  });
+
+  it('solo se recibe dentro de los días configurados, contados desde el cierre hasta hoy', async () => {
+    parametros({ diasSubproductoTrasCierre: 10 });
+    await expect(rastrojoCerrado()).rejects.toThrow(SubproductoFueraDeVentana);
+
+    parametros({ diasSubproductoTrasCierre: 11 });
+    costos.valor = { totalCentavos: 1_000_000, subproductosCentavos: 0 };
+    await expect(rastrojoCerrado()).resolves.toMatchObject({ costoTotal: '0.00' });
+  });
+
+  it('no puede tener fecha anterior al cierre', async () => {
+    await expect(rastrojoCerrado('50', '2026-09-19')).rejects.toThrow(CosechaAnteriorAlCierre);
+  });
+
+  it('un ciclo anulado nunca recibe cosechas', async () => {
+    const anulado = Ciclo.reconstruir({ ...ciclo.instantanea(), estado: 'anulado' });
+    usarDependencias({ ...dependencias, ciclos: new CiclosEnMemoria([anulado]) });
+
+    await expect(rastrojoCerrado()).rejects.toThrow(CosechaDeCicloCerrado);
+  });
+});
+
+describe('anular un subproducto recibido tras el cierre', () => {
+  beforeEach(() => {
+    parametros({ subproductoTrasCierre: 'otros_ingresos', cuentaDeOtrosIngresosId: CUENTA });
+    costos.valor = { totalCentavos: 1_000_000, subproductosCentavos: 0 };
+  });
+
+  it('se puede anular sin reabrir el ciclo, y anuncia la anulación con la misma cuenta', async () => {
+    const cosecha = await rastrojoCerrado();
+
+    const anulada = await new AnularCosecha(dependencias).ejecutar(operador, {
+      cosechaId: cosecha.id,
+      motivo: 'Se pesó dos veces',
+      vista: { verCostos: true },
+    });
+
+    expect(anulada.estado).toBe('anulada');
+    expect(publicador.nombres()).toEqual(['cultivos.cosecha_registrada', 'cultivos.cosecha_anulada']);
+    expect(publicador.publicados[1]!.datos).toMatchObject({ cuentaDeOtrosIngresosId: CUENTA });
+  });
+});

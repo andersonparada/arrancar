@@ -1,5 +1,6 @@
 import { and, eq, sql } from 'drizzle-orm';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
+import { cuentas } from '../../../contabilidad/infraestructura/persistencia/cuentas.tablas.js';
 import { articulos } from '../../../inventarios/infraestructura/persistencia/articulos.tablas.js';
 import { unidades } from '../../../inventarios/infraestructura/persistencia/unidades.tablas.js';
 import type { ProductoParaCosechar, ReferenciasDeCosechas } from '../../aplicacion/puertos/cosechas.js';
@@ -24,6 +25,22 @@ export class ReferenciasDeCosechasDrizzle implements ReferenciasDeCosechas {
       .from(productosDeCultivo)
       .innerJoin(articulos, eq(articulos.id, productosDeCultivo.articuloId))
       .where(eq(productosDeCultivo.cultivoId, cultivoId));
+  }
+
+  /** Una cuenta de resultados, activa y de detalle de la empresa (la contrapartida de «otros ingresos»). */
+  async esCuentaDeResultados(cuentaId: string): Promise<boolean> {
+    const filas = await transaccionEnCurso()
+      .select({ id: cuentas.id })
+      .from(cuentas)
+      .where(
+        and(
+          eq(cuentas.id, cuentaId),
+          eq(cuentas.tipo, 'resultados'),
+          eq(cuentas.esDeDetalle, true),
+          eq(cuentas.activo, true),
+        ),
+      );
+    return filas.length > 0;
   }
 
   /** La carencia más larga de las aplicaciones del ciclo, aunque el usuario no vea la bodega de algún insumo. */

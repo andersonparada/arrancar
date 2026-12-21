@@ -35,6 +35,10 @@ const COLUMNAS_EDITABLES_DE_CICLOS = [
   'anulado_en',
   'anulado_por',
   'motivo_de_anulacion',
+  // La configuración de las cosechas que el ciclo copia en su primera cosecha (CU-7f).
+  'coproducto_aparte',
+  'subproducto_aparte',
+  'sin_produccion_esperada',
   ...MARCAS,
 ];
 
