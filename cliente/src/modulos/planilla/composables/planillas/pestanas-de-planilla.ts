@@ -7,7 +7,7 @@ export interface PestanaDeLaPlanilla {
 
 /**
  * Las secciones de la ficha: Recibos y Costo siempre; Novedades y Pagos solo con permiso de verlas (Pagos, solo cuando la
- * planilla ya se aprobó); la cuenta de avisos es la de recibos por revisar.
+ * planilla ya se aprobó; Cómputo, solo en un finiquito); la cuenta de avisos es la de recibos por revisar.
  */
 export function pestanasDeLaPlanilla(datos: {
   recibos: number;
@@ -15,12 +15,17 @@ export function pestanasDeLaPlanilla(datos: {
   porRevisar: number;
   veNovedades: boolean;
   pagos?: number | null;
+  /** Cuántos cómputos tiene la planilla de finiquito; `null` en las demás planillas, que no tienen esa pestaña. */
+  computos?: number | null;
 }): PestanaDeLaPlanilla[] {
   const pestanas: PestanaDeLaPlanilla[] = [{ clave: 'recibos', texto: 'Recibos', cuenta: datos.recibos }];
   if (datos.veNovedades) pestanas.push({ clave: 'novedades', texto: 'Novedades', cuenta: datos.novedades });
   pestanas.push({ clave: 'avisos', texto: 'Avisos', cuenta: datos.porRevisar });
   if (datos.pagos !== undefined && datos.pagos !== null) {
     pestanas.push({ clave: 'pagos', texto: 'Pagos', cuenta: datos.pagos });
+  }
+  if (datos.computos !== undefined && datos.computos !== null) {
+    pestanas.push({ clave: 'computo', texto: 'Cómputo', cuenta: datos.computos });
   }
   pestanas.push({ clave: 'costo', texto: 'Costo' });
   return pestanas;

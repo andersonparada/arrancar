@@ -23,6 +23,7 @@
     "lint": "eslint .",
     "formatear": "prettier --write . && eslint . --fix",
     "revisar": "prettier --check . && eslint . && npm run verificar",
+    "revisar:rapido": "bash herramientas/revisar-rapido.sh",
     "generar": "npm run generar -w generador --"
   },
   "devDependencies": {

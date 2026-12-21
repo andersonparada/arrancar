@@ -389,7 +389,8 @@ de programarlo.
 - **Siembras**: cualquier cultivo (tabaco, milpa…), presupuesto de inversión,
   gastos, labores, cosecha y rentabilidad.
 - **Planilla**: informal por ahora (jornales), preparada para prestaciones de
-  Guatemala (bono incentivo, aguinaldo, bono 14, IGSS).
+  Guatemala (bono incentivo, aguinaldo, bono 14, IGSS). Pendientes de descuentos: PL-8d (servidor: subtipo y constancia de
+  `deuda_con_el_patrono`, abono y reintegro, vale del período, condonación) y PL-8dc (pantallas); ver `docs/modulos/diseno-planilla.md` §16 y §34.
 - **Inventario**: consumibles con lote y vencimiento (alertas y gráficas; aviso
   por correo o WhatsApp) y **activos** que se **prestan** (motosierra, tractor) a
   empleados, amigos o clientes, y que también se pueden **vender**.
@@ -7531,3 +7532,10 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   decisiones en §3.11, el contrato (`puestaEnMarcha`, `primerosPasos`, `<m>/ayuda.ts`) en `docs/ARQUITECTURA.md` §5 y
   la nota «Textos». Orden: AY-0, luego AY-1, AY-3, AY-7 y AY-7b en paralelo, AY-2, AY-5, AY-4, AY-6, AY-7c, AY-8,
   AY-9 y AY-10 en adelante. Pendiente del dueño (no frena): el contacto de soporte; mientras tanto se usa «Comuníquese con quien le vendió el servicio». Pendiente aparte (§3.11): dónde vive el régimen sin Libro de compras.
+- **2026-12-21, tiempo de las pruebas (decisión del usuario).** El cuello de botella era la revisión completa (Prettier,
+  ESLint y tipos de unos 15,000 archivos, ≈ 6.5 min) que cada agente corría varias veces, y muchas corridas de pruebas a la
+  vez contra un solo PostgreSQL («out of shared memory», reinicios). Se acuerda: `npm run revisar:rapido` para los agentes
+  (solo lo cambiado desde `main` y tipos con caché, ≈ 20 s); `npm run probar:cola -w servidor` (`herramientas/en-cola.sh`,
+  como máximo 3 corridas a la vez en la máquina); PostgreSQL de desarrollo con `max_locks_per_transaction=256`,
+  `shared_buffers=512MB` y `max_connections=200`; un prefijo de bases por paso; los revisores no corren pruebas y la suite
+  completa la corre el coordinador una vez al integrar.

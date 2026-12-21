@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { CalendarClock, FileCheck } from 'lucide-vue-next';
+import { CalendarClock, FileCheck, FileText } from 'lucide-vue-next';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import InsigniaBase from '@/modulos/core/componentes/InsigniaBase.vue';
 import TarjetaBase from '@/modulos/core/componentes/TarjetaBase.vue';
@@ -9,6 +9,7 @@ import {
   periodoDeLaRelacion,
   type NombresDeReferencia,
 } from '../../composables/trabajadores/detalles-de-trabajador';
+import { relacionConCertificado } from '../../composables/trabajadores/edicion-de-certificado';
 import type { Condicion, Relacion } from '../../servicios/trabajadores.api';
 import TarjetaDeCondicion from './TarjetaDeCondicion.vue';
 
@@ -23,6 +24,8 @@ const props = defineProps<{
   puedeEditar: boolean;
   /** Puede corregir la antigüedad y anotar los papeles del contrato (`planilla.trabajadores.editar`). */
   puedeAnotar: boolean;
+  /** Puede imprimir el certificado de trabajo: ver trabajadores y ver montos (lleva el salario). */
+  puedeCertificar: boolean;
 }>();
 defineEmits<{
   corregir: [condicion: Condicion];
@@ -30,6 +33,7 @@ defineEmits<{
   corregirAntiguedad: [];
   anotarPapel: [];
   anotarEnvio: [condicion: Condicion];
+  certificado: [];
 }>();
 
 const propias = (): Condicion[] =>
@@ -44,13 +48,24 @@ const propias = (): Condicion[] =>
         relacion.fechaDeFin ? 'Terminada' : 'Vigente'
       }}</InsigniaBase>
     </div>
-    <div v-if="puedeAnotar" class="mt-2 flex flex-wrap gap-1">
-      <BotonBase variante="fantasma" pequeno :icono="CalendarClock" @click="$emit('corregirAntiguedad')">
-        Corregir antigüedad
+    <div v-if="puedeAnotar || (puedeCertificar && relacionConCertificado(relacion))" class="mt-2 flex flex-wrap gap-1">
+      <BotonBase
+        v-if="puedeCertificar && relacionConCertificado(relacion)"
+        variante="fantasma"
+        pequeno
+        :icono="FileText"
+        @click="$emit('certificado')"
+      >
+        Certificado de trabajo
       </BotonBase>
-      <BotonBase variante="fantasma" pequeno :icono="FileCheck" @click="$emit('anotarPapel')">
-        {{ relacion.contratoEscrito ? 'Envío a la DGT' : 'Constancia verbal' }}
-      </BotonBase>
+      <template v-if="puedeAnotar">
+        <BotonBase variante="fantasma" pequeno :icono="CalendarClock" @click="$emit('corregirAntiguedad')">
+          Corregir antigüedad
+        </BotonBase>
+        <BotonBase variante="fantasma" pequeno :icono="FileCheck" @click="$emit('anotarPapel')">
+          {{ relacion.contratoEscrito ? 'Envío a la DGT' : 'Constancia verbal' }}
+        </BotonBase>
+      </template>
     </div>
     <dl class="mt-2 grid grid-cols-1 gap-x-6 gap-y-2 text-sm sm:grid-cols-2 lg:grid-cols-3">
       <div v-for="detalle in detallesDeLaRelacion(relacion)" :key="detalle.etiqueta" class="min-w-0">

@@ -60,7 +60,14 @@ const TEXTOS_DE_AVISO: Record<string, (detalle: string) => string> = {
 };
 
 /** Los avisos cuyo detalle ya es una frase completa del servidor. */
-const CODIGOS_CON_FRASE = new Set(['aprobo_y_paga', 'retiro_sin_separacion_de_funciones', 'aviso_de_bancos']);
+const CODIGOS_CON_FRASE = new Set([
+  'aprobo_y_paga',
+  'retiro_sin_separacion_de_funciones',
+  'aviso_de_bancos',
+  'registra_y_paga',
+  'condona_quien_registro',
+  'condonacion_puede_ser_salario',
+]);
 
 /** El texto de un aviso para mostrarlo; un código desconocido muestra lo que mandó el servidor. */
 export function textoDelAvisoDePago(aviso: AvisoDePago): string {

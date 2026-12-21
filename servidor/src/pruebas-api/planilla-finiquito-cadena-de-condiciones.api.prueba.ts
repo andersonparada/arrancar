@@ -143,6 +143,7 @@ describe('finiquito de quien cambió de localidad dentro de la misma relación',
       confirmoSinInamovilidad: true,
       fechaDeFin: FIN,
       causaDeFin: 'renuncia',
+      constaPorEscrito: true,
     });
     expect(terminada.estado, JSON.stringify(terminada.cuerpo)).toBe(200);
     const ordinaria = await crearPlanillaDeLaSemana(cuenta, { ...nueva, trabajadorId } as never, 0);

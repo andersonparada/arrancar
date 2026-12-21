@@ -14,6 +14,9 @@ function verificarConfiguracion(modulo: DefinicionModulo): void {
     if (!variable.esquema.safeParse(variable.predeterminado).success) {
       throw new Error(`El valor predeterminado de "${variable.clave}" no cumple su esquema.`);
     }
+    if (variable.requeridaParaOperar && variable.predeterminado !== null) {
+      throw new Error(`La configuración requerida "${variable.clave}" debe tener \`null\` como predeterminado.`);
+    }
   }
 }
 

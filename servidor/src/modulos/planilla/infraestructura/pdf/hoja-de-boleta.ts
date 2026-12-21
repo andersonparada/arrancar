@@ -1,6 +1,7 @@
 import type { Boleta, FilaDeBoleta } from '../../aplicacion/impresion/boleta-de-pago.js';
 import type { EmpresaParaImprimir, PlanillaParaImprimir } from '../../aplicacion/dto/impresion.dto.js';
 import type { PincelDelPdf } from '../../../core/impresion/pdf/pincel-del-pdf.js';
+import { MARCA_DE_PROYECTO } from '../../aplicacion/impresion/marcas-del-impreso.js';
 
 /** Carta vertical, en puntos. */
 export const TAMANO_DE_BOLETA: [number, number] = [612, 792];
@@ -18,7 +19,7 @@ export interface DatosDeLaHoja {
   /** «Original» o «Copia de la empresa». */
   rotulo: string;
   leyenda: string;
-  /** La planilla aún no se aprueba: el recibo no vale como constancia. */
+  /** La planilla aún no se aprueba: es un proyecto con la marca fija y no vale como constancia. */
   vistaPrevia: boolean;
   /** Lo que dice el encabezado; por omisión, «RECIBO DE PAGO». */
   titulo?: string;
@@ -50,6 +51,7 @@ export class HojaDeBoleta {
   private paginaNueva(): void {
     const { pincel, datos } = this;
     pincel.documento.addPage();
+    if (datos.vistaPrevia) this.marcaDeAgua();
     const { empresa, planilla, boleta, rotulo } = datos;
     pincel.texto(empresa.nombre, { x: MARGEN, y: MARGEN, ancho: 330 }, { tamano: 12, negrita: true, maximo: 100 });
     pincel.texto(`NIT: ${empresa.nit ?? 'sin NIT'}`, { x: MARGEN, y: MARGEN + 16, ancho: 330 }, { tamano: 8 });
@@ -68,9 +70,31 @@ export class HojaDeBoleta {
   }
 
   private avisoDeVistaPrevia(): void {
-    const aviso = 'VISTA PREVIA: la planilla todavía no está aprobada, este recibo no es constancia de pago.';
-    this.pincel.texto(aviso, { x: MARGEN, y: this.y, ancho: ANCHO }, { tamano: 8, negrita: true, color: '#B00020' });
+    this.pincel.texto(
+      MARCA_DE_PROYECTO,
+      { x: MARGEN, y: this.y, ancho: ANCHO },
+      { tamano: 9, negrita: true, color: '#B00020' },
+    );
     this.y += ALTO_DE_FILA;
+  }
+
+  /** La marca diagonal que cruza toda la hoja de un proyecto; se dibuja primero y el contenido queda encima. */
+  private marcaDeAgua(): void {
+    const { documento } = this.pincel;
+    const [ancho, alto] = TAMANO_DE_BOLETA;
+    documento.save();
+    documento.opacity(0.16).rotate(-35, { origin: [ancho / 2, alto / 2] });
+    this.pincel.texto(
+      'PROYECTO',
+      { x: 0, y: alto / 2 - 60, ancho },
+      { tamano: 96, negrita: true, alinear: 'center', color: '#B00020' },
+    );
+    this.pincel.texto(
+      MARCA_DE_PROYECTO,
+      { x: 0, y: alto / 2 + 50, ancho },
+      { tamano: 17, negrita: true, alinear: 'center', color: '#B00020', maximo: 100 },
+    );
+    documento.restore();
   }
 
   private persona(): void {
