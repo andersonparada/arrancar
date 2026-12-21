@@ -1195,7 +1195,7 @@ transversal: lo decide el coordinador con `seguridad`.
 
   Fundamento: todo rubro y todo régimen; con un supuesto fiscal se avisa en vez de callar; no se cambian registros ya
   hechos.
-- `representante-del-usuario` en AY-4: Localidades antes de Usuarios, como sugiere el contador.
+- ~~`representante-del-usuario` en AY-4: Localidades antes de Usuarios~~ Decidido (2026-12-21): Localidades antes de Usuarios.
 
 ---
 
