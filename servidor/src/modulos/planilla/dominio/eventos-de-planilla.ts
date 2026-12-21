@@ -140,7 +140,7 @@ const descripcionDeLaRetencion = (fila: LineaParaElEvento): string | null =>
 /** La reserva de la línea: el beneficiario de un embargo solo lo ve quien tiene `planilla.embargos.ver`. */
 const reservaDeLaRetencion = (fila: LineaParaElEvento): ReservaDeLecturaEnLinea | null =>
   esRetencionATercero(fila) && esEmbargo(fila)
-    ? { permiso: PERMISO_PARA_VER_EMBARGOS, referencia: referenciaDeEmbargo(fila.descuentoId ?? '') }
+    ? { permiso: PERMISO_PARA_VER_EMBARGOS, referencia: referenciaDeEmbargo(fila.descuentoId) }
     : null;
 
 function sumarLinea(

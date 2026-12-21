@@ -63,6 +63,9 @@ const volver = props.partidaId
           @quitar="p.quitarLinea"
         />
       </TarjetaBase>
+      <p class="text-xs text-tierra-600 dark:text-tierra-300">
+        Una retención judicial (embargo) no se cancela con una partida manual: se cancela desde su pago.
+      </p>
       <ResumenDeCuadre :totales="p.totales.value" />
       <div class="flex flex-wrap justify-end gap-2">
         <BotonBase tipo="submit" variante="secundario" :cargando="p.enviando.value">Guardar borrador</BotonBase>

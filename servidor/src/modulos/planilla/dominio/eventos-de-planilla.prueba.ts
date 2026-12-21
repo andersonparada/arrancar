@@ -133,6 +133,17 @@ describe('lineasDelEvento', () => {
       expect(segunda?.referencia).not.toBe(primera?.referencia);
     });
 
+    it('un embargo sin descuento es un error de invariante, sin referencia de respaldo', () => {
+      const sinDescuento = retencion({
+        naturaleza: 'embargo_judicial',
+        beneficiarioTerceroId: 'juzgado',
+        descuentoId: null,
+      });
+
+      expect(() => lineasDelEvento([sinDescuento], PORTRABAJADOR)).toThrow('nace de un descuento programado');
+      expect(() => referenciaDeEmbargo('')).toThrow();
+    });
+
     it('lo que no es un embargo no lleva reserva', () => {
       const [cuota] = lineasDelEvento([retencion({ beneficiarioTerceroId: 'sindicato' })], PORTRABAJADOR);
 
