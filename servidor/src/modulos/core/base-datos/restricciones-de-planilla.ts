@@ -66,6 +66,31 @@ export const RESTRICCIONES_DE_PLANILLA: Readonly<Record<string, RestriccionDePri
   },
   'planilla.recibos': null,
   'planilla.saldos_iniciales': null,
+  /**
+   * Dato de salud (PL-EL): no se borra (se anula con motivo y se conserva) y solo se reescriben las fechas, el cierre, la
+   * autorización y la anulación; la persona, la relación y la ubicación (que mueve una función) no cambian.
+   */
+  'planilla.protecciones_de_maternidad': {
+    sin: ['delete'],
+    actualizarSolo: [
+      'fecha_de_aviso',
+      'fecha_de_certificacion',
+      'fecha_probable_de_parto',
+      'fecha_real_de_parto',
+      'fecha_fin_de_lactancia',
+      'fecha_fin_de_proteccion',
+      'juzgado',
+      'expediente',
+      'fecha_de_autorizacion',
+      'anulada_en',
+      'actualizado_en',
+      'actualizado_por',
+    ],
+  },
+  /** Lo hecho con las provisiones solo se agrega: anular una planilla agrega la reversa (PL-CT). */
+  'planilla.movimientos_de_provision': SOLO_AGREGAR,
+  /** Los cambios de `registrar_provisiones` y desde cuándo rige cada uno solo se agregan (PL-CT). */
+  'planilla.vigencias_de_provisiones': SOLO_AGREGAR,
   /** Quien intervino queda anotado: solo se agrega y se quita en borrador o calculada (el disparador lo exige). */
   'planilla.intervinientes_de_planilla': { sin: ['update'] },
   /** Se reescriben al recalcular (`delete` + `insert` en borrador); el disparador protege las de una planilla aprobada. */
@@ -97,6 +122,7 @@ export const RESTRICCIONES_DE_PLANILLA: Readonly<Record<string, RestriccionDePri
       'faltante',
       'motivo_de_faltante',
       'destino_del_faltante',
+      'custodio_tercero_id',
       'movimiento_de_deposito_id',
       'fecha_de_anulacion',
       'motivo_de_anulacion',

@@ -9,9 +9,13 @@ import TarjetaDeRegistro from '@/modulos/core/componentes/TarjetaDeRegistro.vue'
 import VentanaDeDepartamento from '../componentes/departamentos/VentanaDeDepartamento.vue';
 import { detallesDeDepartamento } from '../composables/departamentos/detalles-de-departamento';
 import { usarDepartamentos } from '../composables/departamentos/usar-departamentos';
+import { AYUDA_EMPRESAS, VACIOS_EMPRESAS } from '../ayuda';
+import { propsDeVacio } from '@/modulos/core/ayuda/vacio-de-lista';
+import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import { VENTANAS_EMPRESAS } from '../textos';
 
 const ventana = VENTANAS_EMPRESAS.departamentos;
+const sesion = usarSesion();
 const PERMISOS_DE_INTERCAMBIO = {
   importar: 'empresas.departamentos.importar',
   exportar: 'empresas.departamentos.exportar',
@@ -33,7 +37,7 @@ const {
 
 <template>
   <div>
-    <EncabezadoPagina :titulo="ventana.titulo" :descripcion="ventana.descripcion">
+    <EncabezadoPagina :titulo="ventana.titulo" :descripcion="ventana.descripcion" :ayuda="AYUDA_EMPRESAS.departamentos">
       <AccionesDeIntercambio
         :permisos="PERMISOS_DE_INTERCAMBIO"
         @exportar="intercambio.exportar"
@@ -48,8 +52,8 @@ const {
     <EstadoVacio
       v-else-if="!registros.length"
       :icono="Inbox"
-      titulo="Todavía no hay departamentos"
-      descripcion="Cree el primero (ventas, administración, producción…) o impórtelos desde Excel."
+      v-bind="propsDeVacio(VACIOS_EMPRESAS.departamentos, sesion.puede('empresas.departamentos.crear'))"
+      @accion="abrir()"
     />
     <ul v-else class="grid grid-cols-1 gap-3 md:grid-cols-2">
       <li v-for="registro in registros" :key="registro.id">

@@ -49,7 +49,7 @@ export class PagarAnticipo {
   }
 
   private async pagar(operador: Operador, datos: Datos) {
-    const { descuentos, consultas, auditoria, eventos } = this.dependencias;
+    const { descuentos, consultas, auditoria } = this.dependencias;
     const descuento = await descuentoBloqueado(descuentos, datos.descuentoId);
     const antes = await consultas.obtener(datos.descuentoId);
     if (antes.estado !== 'por_pagar') throw new AnticipoYaNoEstaPorPagar();
@@ -65,7 +65,7 @@ export class PagarAnticipo {
       accion: 'pagar',
       anterior: antes,
     });
-    await publicarAnticipoPagado(eventos, { operador, creado, pagado, montoCentavos });
+    await publicarAnticipoPagado(this.dependencias, { operador, creado, pagado, montoCentavos });
     const { avisos, advertencias } = pagado;
     return { descuento: proyectarDescuento(creado, datos.vista), avisos, advertencias };
   }

@@ -8,10 +8,14 @@ type FilaDePago = typeof pagos.$inferSelect;
 type FilaDeReciboDelPago = typeof pagosDeRecibos.$inferSelect;
 type FilaDeRetiro = typeof retirosDeEfectivo.$inferSelect;
 
-export function reciboDelPago(fila: FilaDeReciboDelPago, trabajadorId: string): ReciboDelPago {
+export function reciboDelPago(
+  fila: FilaDeReciboDelPago,
+  persona: { trabajadorId: string; terceroId: string },
+): ReciboDelPago {
   return {
     reciboId: fila.reciboId,
-    trabajadorId,
+    trabajadorId: persona.trabajadorId,
+    terceroId: persona.terceroId,
     montoCentavos: aCentavos(fila.monto),
     vigente: fila.vigente,
     entregadoEn: fila.entregadoEn?.toISOString() ?? null,
@@ -55,6 +59,7 @@ export function retiroDePlanilla(fila: FilaDeRetiro): RetiroDePlanilla {
     faltanteCentavos: aCentavos(fila.faltante),
     motivoDeFaltante: fila.motivoDeFaltante,
     destinoDelFaltante: fila.destinoDelFaltante,
+    custodioTerceroId: fila.custodioTerceroId,
     movimientoDeDepositoId: fila.movimientoDeDepositoId,
     fechaDeAnulacion: fila.fechaDeAnulacion,
     motivoDeAnulacion: fila.motivoDeAnulacion,

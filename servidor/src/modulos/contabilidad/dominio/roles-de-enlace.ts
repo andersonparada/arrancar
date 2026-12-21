@@ -17,6 +17,8 @@ export interface DefinicionDeRol {
   esDeAuxiliar: boolean;
   /** Sin enlace el hecho se contabiliza igual con otra regla (p. ej. el IVA no acreditable va al costo de la línea). */
   opcional: boolean;
+  /** Solo en los opcionales: qué pasa sin enlace, dicho para el usuario («el IVA no acreditable se suma al costo…»). */
+  siFalta: string | null;
   /**
    * La llave del hecho puede venir vacía (proveedor sin categoría, caja chica sin fondo), así que la cuenta general es
    * obligatoria aunque cada registro tenga la suya.
@@ -30,24 +32,25 @@ interface Opciones {
   llave?: string;
   auxiliar?: boolean;
   opcional?: boolean;
+  siFalta?: string;
   generalObligatoria?: boolean;
   segunOperacion?: boolean;
 }
 
-const rol = (
-  nombre: string,
-  modulos: readonly string[],
-  { llave, auxiliar = false, opcional = false, generalObligatoria = false, segunOperacion = false }: Opciones = {},
-): DefinicionDeRol => ({
-  nombre,
-  modulos,
-  admiteLlave: llave !== undefined,
-  nombreDeLlave: llave ?? null,
-  esDeAuxiliar: auxiliar,
-  opcional,
-  generalObligatoria,
-  segunOperacion,
-});
+const rol = (nombre: string, modulos: readonly string[], opciones: Opciones = {}): DefinicionDeRol => {
+  const propias = { auxiliar: false, opcional: false, generalObligatoria: false, segunOperacion: false, ...opciones };
+  return {
+    nombre,
+    modulos,
+    admiteLlave: propias.llave !== undefined,
+    nombreDeLlave: propias.llave ?? null,
+    esDeAuxiliar: propias.auxiliar,
+    opcional: propias.opcional,
+    siFalta: propias.opcional ? (propias.siFalta ?? null) : null,
+    generalObligatoria: propias.generalObligatoria,
+    segunOperacion: propias.segunOperacion,
+  };
+};
 
 const COMPRAS = 'libro-de-compras';
 const PAGAR = 'cuentas-por-pagar';
@@ -55,6 +58,7 @@ const LIQUIDAR = 'cuentas-por-liquidar';
 const CAJA = 'caja-chica';
 const ACTIVOS = 'activos-fijos';
 const BANCOS = 'bancos';
+const PLANILLA = 'planilla';
 const CULTIVOS = ['cultivos'];
 const PROPIOS = ['contabilidad'];
 
@@ -87,6 +91,56 @@ const ROLES_DE_CULTIVOS = {
   renta_en_especie_por_pagar: rol('Renta en especie por pagar', CULTIVOS, { segunOperacion: true }),
 } as const satisfies Partial<Record<RolDeCuenta, DefinicionDeRol>>;
 
+/**
+ * Los roles de Planilla (`docs/modulos/diseno-planilla.md` §9.3; dictamen del contador del 2026-12-15). Los pasivos con
+ * detalle por persona o por mes son de auxiliar: Planilla responde su saldo y registra lo que los aumenta y los extingue.
+ */
+const ROLES_DE_PLANILLA = {
+  planilla_administracion: rol('Sueldos y cargas de administración', [PLANILLA], { llave: 'Concepto de planilla' }),
+  planilla_ventas: rol('Sueldos y cargas de ventas', [PLANILLA], { llave: 'Concepto de planilla' }),
+  mano_de_obra_de_produccion: rol('Mano de obra de producción (sin módulo de rubro)', [PLANILLA], {
+    llave: 'Concepto de planilla',
+  }),
+  mano_de_obra_por_asignar: rol('Mano de obra por asignar (transitoria, la absorbe el módulo de rubro)', [PLANILLA], {
+    llave: 'Localidad',
+    segunOperacion: true,
+  }),
+  sueldos_por_pagar: rol('Sueldos por pagar', [PLANILLA]),
+  cuotas_de_seguridad_social_por_pagar: rol('Cuotas de seguridad social por pagar', [PLANILLA], {
+    llave: 'Cuota',
+  }),
+  isr_de_asalariados_por_pagar: rol('ISR retenido a asalariados por pagar', [PLANILLA]),
+  retenciones_a_terceros_por_pagar: rol('Retenciones a terceros por pagar (embargos, préstamos, sindicato)', [
+    PLANILLA,
+  ]),
+  provision_aguinaldo: rol('Provisión de aguinaldo', [PLANILLA], { auxiliar: true }),
+  provision_bono_14: rol('Provisión de Bono 14', [PLANILLA], { auxiliar: true }),
+  provision_vacaciones: rol('Provisión de vacaciones', [PLANILLA], { auxiliar: true }),
+  provision_indemnizacion: rol('Provisión de indemnización', [PLANILLA], { auxiliar: true }),
+  provision_cuotas_omitidas: rol('Provisión de cuotas omitidas del IGSS', [PLANILLA], { segunOperacion: true }),
+  gasto_no_deducible_de_planilla: rol('Gasto no deducible de planilla', [PLANILLA], {
+    opcional: true,
+    siFalta: 'el gasto de las cuotas omitidas va a pérdidas no deducibles, nunca a una cuenta deducible',
+  }),
+  efectivo_para_planilla: rol('Efectivo para planilla (retiros)', [PLANILLA]),
+  caja_general_de_planilla: rol('Caja general de planilla (pagos sin banco)', [PLANILLA]),
+  especie_entregada_al_personal: rol('Especie entregada al personal', [PLANILLA], { segunOperacion: true }),
+  ajustes_de_neto_de_planilla: rol('Ajustes del neto de planilla', [PLANILLA], {
+    llave: 'Concepto de planilla',
+    segunOperacion: true,
+  }),
+  prestamos_y_deudas_de_empleados: rol('Préstamos y deudas de empleados con el patrono', [PLANILLA], {
+    opcional: true,
+    siFalta:
+      'usa la cuenta de «Cuentas por cobrar a empleados»; enlácelo para separar los préstamos y las deudas de los anticipos de salario',
+  }),
+  recuperacion_de_provisiones_laborales: rol('Recuperación de provisiones laborales', [PLANILLA], {
+    opcional: true,
+    siFalta:
+      'lo que se libera de una provisión de producción baja el gasto de su naturaleza (cambio de estimación, sección 10.16 de la NIIF para las PYMES)',
+  }),
+} as const satisfies Partial<Record<RolDeCuenta, DefinicionDeRol>>;
+
 /** Todos los roles de sistema, con lo que la pantalla de enlaces necesita saber de cada uno. */
 export const DEFINICIONES_DE_ROLES: Readonly<Record<RolDeCuenta, DefinicionDeRol>> = {
   proveedores: rol('Proveedores', [COMPRAS, PAGAR], {
@@ -95,7 +149,10 @@ export const DEFINICIONES_DE_ROLES: Readonly<Record<RolDeCuenta, DefinicionDeRol
     generalObligatoria: true,
   }),
   iva_credito_fiscal: rol('IVA crédito fiscal', [COMPRAS], { segunOperacion: true }),
-  iva_no_acreditable: rol('IVA no acreditable', [COMPRAS], { opcional: true }),
+  iva_no_acreditable: rol('IVA no acreditable', [COMPRAS], {
+    opcional: true,
+    siFalta: 'el IVA no acreditable se suma al costo o gasto de cada línea',
+  }),
   retencion_por_pagar: rol('Retención por pagar', [COMPRAS, CAJA], {
     llave: 'Regla de retención',
     auxiliar: true,
@@ -107,7 +164,7 @@ export const DEFINICIONES_DE_ROLES: Readonly<Record<RolDeCuenta, DefinicionDeRol
   pagos_por_aplicar: rol('Pagos por aplicar', [BANCOS, PAGAR], { auxiliar: true }),
   saldos_por_regularizar: rol('Saldos por regularizar', [BANCOS, PAGAR]),
   efectivo_para_pagos: rol('Efectivo para pagos', [BANCOS, PAGAR], { auxiliar: true }),
-  cuenta_bancaria: rol('Cuenta bancaria', [BANCOS, PAGAR, LIQUIDAR, CAJA], {
+  cuenta_bancaria: rol('Cuenta bancaria', [BANCOS, PAGAR, LIQUIDAR, CAJA, PLANILLA], {
     llave: 'Cuenta bancaria',
     auxiliar: true,
   }),
@@ -119,8 +176,8 @@ export const DEFINICIONES_DE_ROLES: Readonly<Record<RolDeCuenta, DefinicionDeRol
   iva_por_rectificar: rol('IVA por rectificar', [COMPRAS]),
   caja_chica: rol('Caja chica', [CAJA], { llave: 'Fondo', auxiliar: true, generalObligatoria: true }),
   anticipos_por_liquidar: rol('Anticipos por liquidar', [LIQUIDAR, PAGAR, CAJA], { auxiliar: true }),
-  cuentas_por_cobrar_a_empleados: rol('Cuentas por cobrar a empleados', [LIQUIDAR, PAGAR, CAJA]),
-  perdidas_no_deducibles: rol('Pérdidas no deducibles', [CAJA, LIQUIDAR, PAGAR]),
+  cuentas_por_cobrar_a_empleados: rol('Cuentas por cobrar a empleados', [LIQUIDAR, PAGAR, CAJA, PLANILLA]),
+  perdidas_no_deducibles: rol('Pérdidas no deducibles', [CAJA, LIQUIDAR, PAGAR, PLANILLA]),
   otros_ingresos: rol('Otros ingresos', [CAJA, LIQUIDAR, PAGAR]),
   puente_de_apertura: rol('Puente de apertura', PROPIOS),
   activo_fijo: rol('Activo fijo', [ACTIVOS], { llave: 'Clase de activo', auxiliar: true }),
@@ -145,6 +202,7 @@ export const DEFINICIONES_DE_ROLES: Readonly<Record<RolDeCuenta, DefinicionDeRol
   ajustes_de_ejercicios_anteriores: rol('Ajustes de ejercicios anteriores', PROPIOS),
   reserva_legal: rol('Reserva legal', PROPIOS, { segunOperacion: true }),
   ...ROLES_DE_CULTIVOS,
+  ...ROLES_DE_PLANILLA,
 };
 
 /** Los roles que un conjunto de módulos activos necesita, en el orden del catálogo. */

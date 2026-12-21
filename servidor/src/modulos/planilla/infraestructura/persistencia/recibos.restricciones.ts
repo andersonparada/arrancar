@@ -16,6 +16,7 @@ type Columnas = Record<
   | 'diasPagados'
   | 'diasLaborados'
   | 'devengado'
+  | 'especie'
   | 'descuentos'
   | 'neto'
   | 'estadoDePago'
@@ -49,7 +50,10 @@ export function indicesDeRecibo(t: Columnas & Record<'id' | 'localidadId' | 'gru
 /** Las reglas de forma de un recibo: la cuenta del neto y la cotización al IGSS. */
 export function reglasDeRecibo(t: Columnas) {
   return [
-    check('recibos_neto_valido', sql`${t.neto} = ${t.devengado} - ${t.descuentos} and ${t.neto} >= 0`),
+    check(
+      'recibos_neto_valido',
+      sql`${t.neto} = ${t.devengado} - ${t.especie} - ${t.descuentos} and ${t.neto} >= 0 and ${t.especie} >= 0`,
+    ),
     check('recibos_cotiza_si_esta_afiliado', sql`not ${t.cotizaIgss} or ${t.afiliadoIgss}`),
     check('recibos_dias_validos', sql`${t.diasPagados} >= 0 and ${t.diasLaborados} >= 0`),
     check('recibos_periodo_valido', sql`${t.periodoHasta} >= ${t.periodoDesde}`),

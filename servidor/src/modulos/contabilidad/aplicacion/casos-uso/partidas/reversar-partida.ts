@@ -1,3 +1,4 @@
+import { partidaParaAuditoria } from '../../dto/partida-para-auditoria.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
 import { ContabilidadSinIniciar } from '../../../dominio/errores.js';
@@ -45,7 +46,7 @@ export class ReversarPartida {
       await this.contabilizador.exigirPermisoParaCambiar(original, pedido.permisos);
       if (await partidas.tieneReversa(Identificador.desde(partidaId) as PartidaId)) throw new PartidaYaReversada();
       const fecha = await this.fechaDeLaReversa(operador, original.fecha, pedido);
-      const anterior = await consultas.obtener(partidaId);
+      const anterior = partidaParaAuditoria(await consultas.obtener(partidaId));
       const reversa = Partida.reversaDe(original, { fecha, motivo: pedido.motivo });
       await this.contabilizador.revisar(reversa);
       await partidas.agregar(reversa);

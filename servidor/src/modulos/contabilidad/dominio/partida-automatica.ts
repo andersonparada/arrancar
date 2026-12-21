@@ -30,6 +30,7 @@ const llaveDeLinea = (linea: LineaSinNumerar) =>
     linea.documentoId,
     linea.debe > 0 ? 'debe' : 'haber',
     linea.descripcion,
+    linea.referenciaReservada,
   ].join('|');
 
 /** Junta las líneas iguales (misma cuenta, tercero, auxiliares y lado), quita las de monto cero y las numera. */

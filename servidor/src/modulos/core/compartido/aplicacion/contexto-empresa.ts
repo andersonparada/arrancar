@@ -20,4 +20,9 @@ export interface ContextoEmpresa {
    * que se creen en la transacción (importar desde Excel: se reparten desde la ventana de accesos).
    */
   sinAsignarAlCrear?: boolean;
+  /**
+   * Los permisos de lectura reservada que tiene el usuario (`PERMISOS_DE_LECTURA_RESERVADA`): sin ellos, las líneas
+   * contables reservadas ocultan su tercero. **Vacío por omisión**.
+   */
+  lecturasReservadas?: readonly string[];
 }

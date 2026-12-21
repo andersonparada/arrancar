@@ -11,6 +11,7 @@ import {
 import { AbonoDeDescuentoCerrado } from './abonos/errores-de-abono.js';
 import {
   AnticipoNoEstaPorPagar,
+  AnticipoInformadoNoSube,
   AnticipoPagadoNoSeCorrige,
   DescuentoNoTerminado,
   DescuentoNoVigente,
@@ -27,6 +28,12 @@ function centavosQueDejaDeCobrar(antes: DatosDeDescuento, despues: DatosDeDescue
   if (despues.montoTotalCentavos === null) throw new MontoTotalNoSeQuita();
   if (despues.montoTotalCentavos < cobrado) throw new MontoTotalMenorQueLoCobrado();
   return Math.max(0, antes.montoTotalCentavos - despues.montoTotalCentavos);
+}
+
+/** Un anticipo no sube de monto: ya está informado a Contabilidad y el dinero nuevo se registra como otro anticipo. */
+function exigirQueElAnticipoNoSuba(antes: DatosDeDescuento, despues: DatosDeDescuento): void {
+  if (antes.clase !== 'anticipo') return;
+  if ((despues.montoTotalCentavos ?? 0) > (antes.montoTotalCentavos ?? 0)) throw new AnticipoInformadoNoSube();
 }
 
 export type DescuentoProgramadoId = Identificador<'DescuentoProgramado'>;
@@ -101,7 +108,7 @@ export class DescuentoProgramado extends Entidad<DescuentoProgramadoId> {
    * la devuelve (en centavos) para que el caso de uso exija el control de condonar (§31.5 2). El monto nuevo no baja de lo
    * ya cobrado (`cobradoCentavos`: planillas aprobadas más abonos menos reintegros vigentes).
    * @returns los centavos que la corrección deja de cobrar (0 si no baja el monto total).
-   * @throws DescuentoNoVigente, AnticipoPagadoNoSeCorrige, MontoTotalNoSeQuita, MontoTotalMenorQueLoCobrado, DescuentoInvalido, AnticipoInvalido o
+   * @throws DescuentoNoVigente, AnticipoPagadoNoSeCorrige, AnticipoInformadoNoSube, MontoTotalNoSeQuita, MontoTotalMenorQueLoCobrado, DescuentoInvalido, AnticipoInvalido o
    *   DescuentoSinAutorizacion.
    */
   corregir(datos: DatosDeDescuento, cobradoCentavos = 0): number {
@@ -109,6 +116,7 @@ export class DescuentoProgramado extends Entidad<DescuentoProgramadoId> {
     if (this.propiedades.pago !== null) throw new AnticipoPagadoNoSeCorrige();
     const { trabajadorId, clase } = this.propiedades;
     const reducido = centavosQueDejaDeCobrar(this.propiedades, datos, cobradoCentavos);
+    exigirQueElAnticipoNoSuba(this.propiedades, datos);
     const { periodosMinimosDelPlan, constancia } = this.propiedades;
     const conArchivo =
       datos.constancia === null ? null : { ...datos.constancia, archivoId: constancia?.archivoId ?? null };

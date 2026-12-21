@@ -93,6 +93,14 @@ export class ConsultasDeDescuentosDrizzle implements ConsultasDeDescuentos {
     return fila?.nombre ?? null;
   }
 
+  async terceroDelTrabajador(trabajadorId: string): Promise<string | null> {
+    const [fila] = await transaccionEnCurso()
+      .select({ terceroId: trabajadores.terceroId })
+      .from(trabajadores)
+      .where(eq(trabajadores.id, trabajadorId));
+    return fila?.terceroId ?? null;
+  }
+
   async concepto(conceptoId: string): Promise<ConceptoDelDescuento | null> {
     const [fila] = await transaccionEnCurso()
       .select({ tipo: conceptos.tipo, naturaleza: conceptos.naturaleza, activo: conceptos.activo })

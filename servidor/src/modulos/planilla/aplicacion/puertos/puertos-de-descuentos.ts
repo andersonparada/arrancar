@@ -54,6 +54,8 @@ export interface ConsultasDeDescuentos {
   ubicacionDelTrabajador(trabajadorId: string, fecha: string): Promise<UbicacionDeDescuento | null>;
   /** El nombre de la persona, para el beneficiario de un cheque o una nota; `null` si no existe o no la ve. */
   nombreDelTrabajador(trabajadorId: string): Promise<string | null>;
+  /** El tercero (Terceros) de la persona, el auxiliar de lo que debe al patrono; `null` si no existe o no la ve. */
+  terceroDelTrabajador(trabajadorId: string): Promise<string | null>;
   concepto(conceptoId: string): Promise<ConceptoDelDescuento | null>;
   /** El concepto activo de esa naturaleza (el de sistema primero); `null` si la empresa no tiene ninguno. */
   conceptoDeLaClase(clase: ClaseDeDescuento): Promise<string | null>;

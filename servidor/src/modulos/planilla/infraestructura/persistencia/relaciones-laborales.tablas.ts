@@ -43,6 +43,9 @@ export const relacionesLaborales = esquemaPlanilla.table(
     /** La constancia del art. 27 del contrato verbal. */
     constanciaVerbalEntregadaEn: date({ mode: 'string' }),
     causaDeFin: text().$type<CausaDeFin>(),
+    /** Solo con renuncia o mutuo acuerdo: cuándo se ratificó ante la Inspección General de Trabajo, y el número de acta (los dos o ninguno). */
+    renunciaRatificadaEn: date({ mode: 'string' }),
+    actaDeRatificacion: text(),
     observaciones: text(),
     ...marcasDeTiempo,
     ...autoria,

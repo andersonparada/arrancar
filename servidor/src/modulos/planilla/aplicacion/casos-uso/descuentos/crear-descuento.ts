@@ -9,20 +9,24 @@ import {
   type SolicitudDeDescuento,
   type VistaDeDescuentos,
 } from '../../dto/descuento.dto.js';
+import { publicarAnticipoYaEntregado, type DependenciasDeEventosDeAnticipos } from './eventos-de-anticipos.js';
 import type { PoliticasDeAnticipos } from '../../puertos/puertos-de-descuentos.js';
 import {
   conceptoDelDescuento,
   datosDeDescuento,
   esEmbargo,
+  exigirBeneficiarioDelEmbargo,
   exigirPermisosDeEscritura,
   RECURSO_DE_DESCUENTOS,
   type DependenciasDeDescuentos,
 } from './dependencias-de-descuentos.js';
 
-/** Lo que crear necesita además de lo común: la política de los anticipos (períodos mínimos del plan). */
-export interface DependenciasDeCreacionDeDescuentos extends DependenciasDeDescuentos {
-  politicas: Pick<PoliticasDeAnticipos, 'periodosMinimos'>;
-}
+/**
+ * Lo que crear un descuento necesita además de lo común: informar a Contabilidad los anticipos que ya estaban entregados y
+ * la política de los anticipos (períodos mínimos del plan).
+ */
+export type DependenciasDeCreacionDeDescuentos = DependenciasDeDescuentos &
+  DependenciasDeEventosDeAnticipos & { politicas: Pick<PoliticasDeAnticipos, 'periodosMinimos'> };
 
 export class CrearDescuento {
   constructor(private readonly dependencias: DependenciasDeCreacionDeDescuentos) {}
@@ -30,7 +34,7 @@ export class CrearDescuento {
   /**
    * Registra un descuento programado (embargo, anticipo ya entregado, préstamo de tercero, cuota sindical u otro
    * voluntario). La localidad y el grupo salen de la condición de la persona en la fecha de inicio. Queda en la auditoría.
-   * @throws MontosSinPermiso, EmbargosSinPermiso, ConceptoNoSirveParaElDescuento, TrabajadorSinCondicionParaElDescuento,
+   * @throws MontosSinPermiso, EmbargosSinPermiso, EmbargoSinBeneficiario (todo embargo nuevo lo exige), ConceptoNoSirveParaElDescuento, TrabajadorSinCondicionParaElDescuento,
    *   RecursoNoEncontrado (persona o beneficiario), DescuentoInvalido o DescuentoSinAutorizacion.
    */
   ejecutar(
@@ -39,6 +43,7 @@ export class CrearDescuento {
   ): Promise<DescuentoDto> {
     const { solicitud, vista } = datos;
     exigirPermisosDeEscritura(vista, esEmbargo(solicitud.clase));
+    exigirBeneficiarioDelEmbargo(solicitud);
     const { unidadDeTrabajo, descuentos, consultas, auditoria } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
       const descuento = await this.armar(operador, solicitud);
@@ -50,6 +55,7 @@ export class CrearDescuento {
         accion: 'crear',
         anterior: creado,
       });
+      await publicarAnticipoYaEntregado(this.dependencias, { operador, creado });
       return proyectarDescuento(creado, vista);
     });
   }

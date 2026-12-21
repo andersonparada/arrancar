@@ -10,6 +10,10 @@ const restaDeLaBaseDelIsr = (linea: LineaCalculada): boolean => 'restaDeLaBaseDe
 /** Todo lo devengado (los ingresos). */
 export const devengadoDe = (lineas: readonly LineaCalculada[]): number => sumaDeLineas(lineas, esIngreso);
 
+/** Lo devengado en dinero: sin la especie, que el trabajador ya recibió y no se vuelve a pagar (B1). */
+export const devengadoEnDineroDe = (lineas: readonly LineaCalculada[]): number =>
+  sumaDeLineas(lineas, (linea) => esIngreso(linea) && !('enEspecie' in NATURALEZAS[linea.naturaleza]));
+
 type Afectacion = keyof Afectaciones;
 
 /** Lo que suman los ingresos que afectan una base, según la foto de las afectaciones de cada línea. */

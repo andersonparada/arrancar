@@ -234,10 +234,10 @@ describe('el relleno de la causa en los descuentos ya cerrados', () => {
     expect(esperado[1]!.abono).toBeNull();
   });
 
-  /** Borra la causa de esos descuentos, corre el relleno de la migración 0054 y lo deshace al terminar. */
+  /** Borra la causa de esos descuentos, corre el relleno de la migración 0065 y lo deshace al terminar. */
   async function rellenarComoLaMigracion(ids: string[]) {
     const archivo = fileURLToPath(
-      new URL('../modulos/planilla/migraciones/0054_causa_del_cierre_y_sus_protecciones.sql', import.meta.url),
+      new URL('../modulos/planilla/migraciones/0065_causa_del_cierre_y_sus_protecciones.sql', import.meta.url),
     );
     const rellenos = readFileSync(archivo, 'utf8')
       .split('--> statement-breakpoint')

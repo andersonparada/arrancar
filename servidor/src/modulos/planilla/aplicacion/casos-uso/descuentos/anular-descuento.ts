@@ -4,8 +4,6 @@ import type { Reloj } from '../../../../core/compartido/aplicacion/reloj.js';
 import type { PeriodosContables } from '../../../../core/compartido/aplicacion/estado-contable-de-la-fecha.js';
 import { ReglaDeNegocioInfringida } from '../../../../core/compartido/dominio/errores.js';
 import { RecursoEnUso } from '../../../../core/compartido/aplicacion/errores.js';
-import { aCentavos } from '../../../../core/compartido/dominio/centavos.js';
-import { AnticipoAnulado } from '../../../dominio/eventos-de-descuento.js';
 import { DescuentoConAplicaciones, DescuentoInvalido } from '../../../dominio/errores-de-descuento.js';
 import { motivoValido } from '../../../dominio/motivos-de-planilla.js';
 import { proyectarDescuento, type DescuentoDto, type VistaDeDescuentos } from '../../dto/descuento.dto.js';
@@ -14,6 +12,7 @@ import type { OrdenesABancos } from '../../puertos/puertos-de-pagos.js';
 import { exigirPeriodoAbierto } from '../pagos/dependencias-de-pagos.js';
 import { anteriorConSaldoCondonado, anularCondona, exigirCondonacionPermitida, saldoCondonado } from './condonacion.js';
 import { AnticipoSinReversaEnBancos } from './errores-de-anticipos.js';
+import { publicarAnticipoAnulado } from './eventos-de-anticipos.js';
 import {
   descuentoBloqueado,
   exigirPermisosDeCierre,
@@ -23,7 +22,7 @@ import {
 
 /** Lo que anular un anticipo pagado por Bancos necesita además de lo común. */
 export interface DependenciasDeAnulacion extends DependenciasDeDescuentos {
-  bancos: Pick<OrdenesABancos, 'anularMovimiento'>;
+  bancos: Pick<OrdenesABancos, 'anularMovimiento' | 'cuentaDelMovimiento'>;
   reloj: Reloj;
   periodos: PeriodosContables;
   eventos: PublicadorEventos;
@@ -76,16 +75,22 @@ export class AnularDescuento {
     return { ...proyectarDescuento(await consultas.obtener(descuentoId), vista), advertencias };
   }
 
-  /** Un anticipo pagado por Bancos anula su movimiento; el pagado en efectivo sin banco solo publica la anulación. */
+  /**
+   * Un anticipo pagado por Bancos anula su movimiento y se informa como reversión; el entregado sin Bancos (efectivo, formulario
+   * o Excel) y vigente se informa como condonación, que Contabilidad deja pendiente del tratamiento del contador.
+   */
   private async anularElPago(operador: Operador, datos: { antes: DescuentoDto; motivo: string }): Promise<void> {
     const { antes, motivo } = datos;
-    if (antes.formaDePago === null) return;
     const { reloj, periodos } = this.dependencias;
     const fecha = await reloj.hoy(operador);
+    if (antes.formaDePago === null) {
+      if (anularCondona(antes)) await this.publicar(operador, { antes, fechaContable: fecha });
+      return;
+    }
     await exigirPeriodoAbierto(periodos, operador, fecha);
     const orden = { documentoId: antes.id, movimientoId: antes.movimientoId ?? '', motivo, fecha };
     const inverso = antes.movimientoId === null ? null : await this.anularEnBancos(operador, orden);
-    await this.publicar(operador, { antes, fecha, fechaContable: inverso?.fechaDelInverso ?? fecha });
+    await this.publicar(operador, { antes, fechaContable: inverso?.fechaDelInverso ?? fecha });
   }
 
   /** Si Bancos rechaza revertir (movimiento conciliado, aprobación pendiente…), el anticipo no se anula. */
@@ -100,25 +105,14 @@ export class AnularDescuento {
     }
   }
 
-  private async publicar(
-    operador: Operador,
-    datos: { antes: DescuentoDto; fecha: string; fechaContable: string },
-  ): Promise<void> {
-    const { antes, fecha, fechaContable } = datos;
-    if (antes.formaDePago === null) return;
-    await this.dependencias.eventos.publicar([
-      new AnticipoAnulado({
-        empresaId: operador.empresaId,
-        descuentoId: antes.id,
-        trabajadorId: antes.trabajadorId,
-        fecha: antes.fechaDePago ?? fecha,
-        forma: antes.formaDePago,
-        movimientoId: antes.movimientoId,
-        montoCentavos: aCentavos(antes.montoTotal ?? '0'),
-        fechaDeAnulacion: fechaContable,
-        tipo: antes.movimientoId === null ? 'condonacion' : 'reversion',
-        saldoCondonadoCentavos: antes.movimientoId === null ? saldoCondonado(antes) : 0,
-      }),
-    ]);
+  private async publicar(operador: Operador, datos: { antes: DescuentoDto; fechaContable: string }): Promise<void> {
+    const { antes, fechaContable } = datos;
+    const condona = antes.movimientoId === null;
+    const anulacion = {
+      fechaDeAnulacion: fechaContable,
+      tipo: condona ? ('condonacion' as const) : ('reversion' as const),
+      saldoCondonadoCentavos: condona ? saldoCondonado(antes) : 0,
+    };
+    await publicarAnticipoAnulado(this.dependencias, { operador, antes, anulacion });
   }
 }

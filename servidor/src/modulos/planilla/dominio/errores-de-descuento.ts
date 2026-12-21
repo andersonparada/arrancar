@@ -5,6 +5,18 @@ export class DescuentoInvalido extends DatoInvalido {
   readonly codigo: string = 'descuento_invalido';
 }
 
+/**
+ * Un embargo nuevo sin beneficiario: la orden siempre lo dice y el patrono, como depositario, debe probar cuánto entregó a
+ * cada uno (CT arts. 96 y 97).
+ */
+export class EmbargoSinBeneficiario extends DescuentoInvalido {
+  override readonly codigo = 'embargo_sin_beneficiario';
+
+  constructor() {
+    super('Elija quién recibe lo retenido: todo embargo tiene un beneficiario.');
+  }
+}
+
 /** Un anticipo o una deuda con el patrono sin monto total: no se sabe cuándo dejar de descontar (CT art. 99). */
 export class MontoTotalObligatorio extends ReglaDeNegocioInfringida {
   readonly codigo = 'monto_total_obligatorio';
@@ -104,6 +116,20 @@ export class AnticipoPagadoNoSeCorrige extends ReglaDeNegocioInfringida {
 
   constructor() {
     super('Un anticipo con su pago registrado no se corrige: termínelo o anúlelo y registre otro.');
+  }
+}
+
+/**
+ * Un anticipo ya informado a Contabilidad no sube de monto: la cuenta por cobrar del trabajador quedaría con saldo
+ * acreedor y el dinero nuevo no tendría su vale. Se registra como otro anticipo (CT art. 99; diseño de Planilla §34).
+ */
+export class AnticipoInformadoNoSube extends ReglaDeNegocioInfringida {
+  readonly codigo = 'anticipo_informado_no_sube';
+
+  constructor() {
+    super(
+      'No se sube el monto de un anticipo que ya se informó a Contabilidad: registre el dinero nuevo como otro anticipo, con su vale y su pago.',
+    );
   }
 }
 

@@ -102,6 +102,7 @@ describe('finiquito con el saldo inicial de la relación', () => {
     await quitarConceptosDeLaCondicion();
     const terminada = await cuenta.propietario.post(`/api/planilla/trabajadores/${escenario.trabajadorId}/terminar`, {
       confirmoSinInamovilidad: true,
+      confirmoRenunciaEscritaYVoluntaria: true,
       fechaDeFin: FIN,
       causaDeFin: 'renuncia',
       constaPorEscrito: true,

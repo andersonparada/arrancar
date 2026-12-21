@@ -27,6 +27,10 @@ export const CLAVES_DE_PARAMETROS = [
   'finiquito_periodos_anteriores_max',
   'contrato_verbal_dias_max',
   'contrato_verbal_obra_monto_max',
+  // Los meses de lactancia que protegen a la persona (CT art. 153; PL-EL, diseno-planilla.md §34): la ley, no la empresa.
+  'lactancia_meses',
+  // Los días de descanso posnatal (CT art. 152): la lactancia se cuenta desde que la madre regresa a sus labores.
+  'descanso_postnatal_dias',
 ] as const;
 
 export type ClaveDeParametro = (typeof CLAVES_DE_PARAMETROS)[number];

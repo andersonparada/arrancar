@@ -46,8 +46,8 @@ export const esquemaDescuento = z.object({
 /** Editar lleva además el motivo, obligatorio cuando baja el monto total (es condonar); lo revisa el dominio. */
 export const esquemaEdicionDeDescuento = esquemaDescuento.extend({ motivo: textoOpcional(300) });
 
-/** Lo que trae una fila del Excel: el concepto es el de sistema de la clase y el beneficiario se escribe en la pantalla. */
-export const esquemaDescuentoEnExcel = esquemaDescuento.omit({ conceptoId: true, beneficiarioTerceroId: true });
+/** Lo que trae una fila del Excel: el concepto es el de sistema de la clase y el beneficiario se elige por su nombre. */
+export const esquemaDescuentoEnExcel = esquemaDescuento.omit({ conceptoId: true });
 
 /** Cómo sale el dinero de un anticipo: Bancos pone el resto. */
 const camposDelPago = {

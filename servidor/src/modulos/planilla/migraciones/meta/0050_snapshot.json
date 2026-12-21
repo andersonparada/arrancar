@@ -1,333 +1,9 @@
 {
-  "id": "3bff4d4c-d0f7-40f1-9227-69801a4847e2",
+  "id": "306891ea-dff6-4b56-a32b-142f7b5844bf",
   "prevId": "435818c5-12c1-4203-9f38-18f1aa3843e6",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
-    "planilla.abonos_y_reintegros": {
-      "name": "abonos_y_reintegros",
-      "schema": "planilla",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "empresa_id": {
-          "name": "empresa_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "descuento_id": {
-          "name": "descuento_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "localidad_id": {
-          "name": "localidad_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "grupo_de_pago_id": {
-          "name": "grupo_de_pago_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "tipo": {
-          "name": "tipo",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "forma": {
-          "name": "forma",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "fecha": {
-          "name": "fecha",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "monto": {
-          "name": "monto",
-          "type": "numeric(14, 2)",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "motivo": {
-          "name": "motivo",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "movimiento_id": {
-          "name": "movimiento_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "recibido_por": {
-          "name": "recibido_por",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "novedad_id": {
-          "name": "novedad_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "termino_el_descuento": {
-          "name": "termino_el_descuento",
-          "type": "boolean",
-          "primaryKey": false,
-          "notNull": true,
-          "default": false
-        },
-        "estado": {
-          "name": "estado",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "'vigente'"
-        },
-        "fecha_de_anulacion": {
-          "name": "fecha_de_anulacion",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "motivo_de_anulacion": {
-          "name": "motivo_de_anulacion",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "creado_en": {
-          "name": "creado_en",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "actualizado_en": {
-          "name": "actualizado_en",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "creado_por": {
-          "name": "creado_por",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false,
-          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
-        },
-        "actualizado_por": {
-          "name": "actualizado_por",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false,
-          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
-        }
-      },
-      "indexes": {
-        "abonos_descuento_idx": {
-          "name": "abonos_descuento_idx",
-          "columns": [
-            {
-              "expression": "descuento_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "fecha",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "abonos_lista_idx": {
-          "name": "abonos_lista_idx",
-          "columns": [
-            {
-              "expression": "empresa_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "tipo",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "fecha",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "abonos_movimiento_unico": {
-          "name": "abonos_movimiento_unico",
-          "columns": [
-            {
-              "expression": "movimiento_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "where": "\"planilla\".\"abonos_y_reintegros\".\"movimiento_id\" is not null",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        },
-        "abonos_novedad_unico": {
-          "name": "abonos_novedad_unico",
-          "columns": [
-            {
-              "expression": "novedad_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "where": "\"planilla\".\"abonos_y_reintegros\".\"novedad_id\" is not null",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "abonos_y_reintegros_empresa_id_empresas_id_fk": {
-          "name": "abonos_y_reintegros_empresa_id_empresas_id_fk",
-          "tableFrom": "abonos_y_reintegros",
-          "tableTo": "empresas",
-          "schemaTo": "core",
-          "columnsFrom": ["empresa_id"],
-          "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "abonos_descuento_fk": {
-          "name": "abonos_descuento_fk",
-          "tableFrom": "abonos_y_reintegros",
-          "tableTo": "descuentos_programados",
-          "schemaTo": "planilla",
-          "columnsFrom": ["descuento_id", "localidad_id", "grupo_de_pago_id", "empresa_id"],
-          "columnsTo": ["id", "localidad_id", "grupo_de_pago_id", "empresa_id"],
-          "onDelete": "no action",
-          "onUpdate": "cascade"
-        },
-        "abonos_movimiento_fk": {
-          "name": "abonos_movimiento_fk",
-          "tableFrom": "abonos_y_reintegros",
-          "tableTo": "movimientos",
-          "schemaTo": "bancos",
-          "columnsFrom": ["movimiento_id", "empresa_id"],
-          "columnsTo": ["id", "empresa_id"],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "abonos_novedad_fk": {
-          "name": "abonos_novedad_fk",
-          "tableFrom": "abonos_y_reintegros",
-          "tableTo": "novedades",
-          "schemaTo": "planilla",
-          "columnsFrom": ["novedad_id", "empresa_id"],
-          "columnsTo": ["id", "empresa_id"],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "abonos_id_empresa_unico": {
-          "name": "abonos_id_empresa_unico",
-          "nullsNotDistinct": false,
-          "columns": ["id", "empresa_id"]
-        }
-      },
-      "policies": {
-        "aislamiento_por_empresa": {
-          "name": "aislamiento_por_empresa",
-          "as": "PERMISSIVE",
-          "for": "ALL",
-          "to": ["arrancar_app"],
-          "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
-          "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
-        },
-        "alcance_empresas_localidades": {
-          "name": "alcance_empresas_localidades",
-          "as": "RESTRICTIVE",
-          "for": "ALL",
-          "to": ["arrancar_app"],
-          "using": "'empresas.localidades' = any (string_to_array((select current_setting('app.alcance_total', true)), ','))\n    or localidad_id in (\n      select a.localidad_id from empresas.accesos_a_localidades a\n      where a.empresa_id = (select nullif(current_setting('app.empresa_id', true), '')::uuid)\n        and a.usuario_id = (select nullif(current_setting('app.usuario_id', true), '')::uuid)\n    )",
-          "withCheck": "'empresas.localidades' = any (string_to_array((select current_setting('app.alcance_total', true)), ','))\n    or localidad_id in (\n      select a.localidad_id from empresas.accesos_a_localidades a\n      where a.empresa_id = (select nullif(current_setting('app.empresa_id', true), '')::uuid)\n        and a.usuario_id = (select nullif(current_setting('app.usuario_id', true), '')::uuid)\n    )"
-        },
-        "alcance_planilla_grupos_de_pago": {
-          "name": "alcance_planilla_grupos_de_pago",
-          "as": "RESTRICTIVE",
-          "for": "ALL",
-          "to": ["arrancar_app"],
-          "using": "'planilla.grupos-de-pago' = any (string_to_array((select current_setting('app.alcance_total', true)), ','))\n    or grupo_de_pago_id in (\n      select a.grupo_de_pago_id from planilla.accesos_a_grupos_de_pago a\n      where a.empresa_id = (select nullif(current_setting('app.empresa_id', true), '')::uuid)\n        and a.usuario_id = (select nullif(current_setting('app.usuario_id', true), '')::uuid)\n    )",
-          "withCheck": "'planilla.grupos-de-pago' = any (string_to_array((select current_setting('app.alcance_total', true)), ','))\n    or grupo_de_pago_id in (\n      select a.grupo_de_pago_id from planilla.accesos_a_grupos_de_pago a\n      where a.empresa_id = (select nullif(current_setting('app.empresa_id', true), '')::uuid)\n        and a.usuario_id = (select nullif(current_setting('app.usuario_id', true), '')::uuid)\n    )"
-        }
-      },
-      "checkConstraints": {
-        "abonos_tipo_y_forma": {
-          "name": "abonos_tipo_y_forma",
-          "value": "(\"planilla\".\"abonos_y_reintegros\".\"tipo\" = 'abono' and \"planilla\".\"abonos_y_reintegros\".\"forma\" in ('efectivo', 'deposito'))\n        or (\"planilla\".\"abonos_y_reintegros\".\"tipo\" = 'reintegro' and \"planilla\".\"abonos_y_reintegros\".\"forma\" in ('en_planilla', 'transferencia', 'cheque'))"
-        },
-        "abonos_forma_completa": {
-          "name": "abonos_forma_completa",
-          "value": "(\"planilla\".\"abonos_y_reintegros\".\"forma\" = 'efectivo' and \"planilla\".\"abonos_y_reintegros\".\"recibido_por\" is not null\n            and char_length(trim(\"planilla\".\"abonos_y_reintegros\".\"recibido_por\")) between 3 and 150\n            and \"planilla\".\"abonos_y_reintegros\".\"movimiento_id\" is null and \"planilla\".\"abonos_y_reintegros\".\"novedad_id\" is null)\n        or (\"planilla\".\"abonos_y_reintegros\".\"forma\" in ('deposito', 'transferencia', 'cheque') and \"planilla\".\"abonos_y_reintegros\".\"movimiento_id\" is not null\n            and \"planilla\".\"abonos_y_reintegros\".\"recibido_por\" is null and \"planilla\".\"abonos_y_reintegros\".\"novedad_id\" is null)\n        or (\"planilla\".\"abonos_y_reintegros\".\"forma\" = 'en_planilla' and \"planilla\".\"abonos_y_reintegros\".\"novedad_id\" is not null\n            and \"planilla\".\"abonos_y_reintegros\".\"movimiento_id\" is null and \"planilla\".\"abonos_y_reintegros\".\"recibido_por\" is null)"
-        },
-        "abonos_monto_positivo": {
-          "name": "abonos_monto_positivo",
-          "value": "\"planilla\".\"abonos_y_reintegros\".\"monto\" > 0"
-        },
-        "abonos_motivo_largo": {
-          "name": "abonos_motivo_largo",
-          "value": "char_length(trim(\"planilla\".\"abonos_y_reintegros\".\"motivo\")) between 10 and 300"
-        },
-        "abonos_termina_solo_el_abono": {
-          "name": "abonos_termina_solo_el_abono",
-          "value": "not \"planilla\".\"abonos_y_reintegros\".\"termino_el_descuento\" or \"planilla\".\"abonos_y_reintegros\".\"tipo\" = 'abono'"
-        },
-        "abonos_estado_y_anulacion": {
-          "name": "abonos_estado_y_anulacion",
-          "value": "(\"planilla\".\"abonos_y_reintegros\".\"estado\" = 'vigente' and \"planilla\".\"abonos_y_reintegros\".\"fecha_de_anulacion\" is null and \"planilla\".\"abonos_y_reintegros\".\"motivo_de_anulacion\" is null)\n        or (\"planilla\".\"abonos_y_reintegros\".\"estado\" = 'anulado' and \"planilla\".\"abonos_y_reintegros\".\"fecha_de_anulacion\" is not null and \"planilla\".\"abonos_y_reintegros\".\"motivo_de_anulacion\" is not null\n            and char_length(trim(\"planilla\".\"abonos_y_reintegros\".\"motivo_de_anulacion\")) between 10 and 300)"
-        }
-      },
-      "isRLSEnabled": false
-    },
     "planilla.accesos_a_grupos_de_pago": {
       "name": "accesos_a_grupos_de_pago",
       "schema": "planilla",
@@ -402,8 +78,12 @@
           "tableFrom": "accesos_a_grupos_de_pago",
           "tableTo": "empresas",
           "schemaTo": "core",
-          "columnsFrom": ["empresa_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -412,8 +92,14 @@
           "tableFrom": "accesos_a_grupos_de_pago",
           "tableTo": "grupos_de_pago",
           "schemaTo": "planilla",
-          "columnsFrom": ["grupo_de_pago_id", "empresa_id"],
-          "columnsTo": ["id", "empresa_id"],
+          "columnsFrom": [
+            "grupo_de_pago_id",
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id",
+            "empresa_id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -422,8 +108,14 @@
           "tableFrom": "accesos_a_grupos_de_pago",
           "tableTo": "empresa_usuarios",
           "schemaTo": "core",
-          "columnsFrom": ["empresa_id", "usuario_id"],
-          "columnsTo": ["empresa_id", "usuario_id"],
+          "columnsFrom": [
+            "empresa_id",
+            "usuario_id"
+          ],
+          "columnsTo": [
+            "empresa_id",
+            "usuario_id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -431,7 +123,11 @@
       "compositePrimaryKeys": {
         "accesos_a_grupos_de_pago_empresa_id_usuario_id_grupo_de_pago_id_pk": {
           "name": "accesos_a_grupos_de_pago_empresa_id_usuario_id_grupo_de_pago_id_pk",
-          "columns": ["empresa_id", "usuario_id", "grupo_de_pago_id"]
+          "columns": [
+            "empresa_id",
+            "usuario_id",
+            "grupo_de_pago_id"
+          ]
         }
       },
       "uniqueConstraints": {},
@@ -440,7 +136,9 @@
           "name": "aislamiento_por_empresa",
           "as": "PERMISSIVE",
           "for": "ALL",
-          "to": ["arrancar_app"],
+          "to": [
+            "arrancar_app"
+          ],
           "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
           "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
         },
@@ -448,14 +146,18 @@
           "name": "asignar_para_asignar",
           "as": "RESTRICTIVE",
           "for": "INSERT",
-          "to": ["arrancar_app"],
+          "to": [
+            "arrancar_app"
+          ],
           "withCheck": "'planilla.grupos-de-pago' = any (string_to_array((select current_setting('app.alcance_para_asignar', true)), ','))"
         },
         "cambiar_para_asignar": {
           "name": "cambiar_para_asignar",
           "as": "RESTRICTIVE",
           "for": "UPDATE",
-          "to": ["arrancar_app"],
+          "to": [
+            "arrancar_app"
+          ],
           "using": "'planilla.grupos-de-pago' = any (string_to_array((select current_setting('app.alcance_para_asignar', true)), ','))",
           "withCheck": "'planilla.grupos-de-pago' = any (string_to_array((select current_setting('app.alcance_para_asignar', true)), ','))"
         },
@@ -463,7 +165,9 @@
           "name": "quitar_para_asignar",
           "as": "RESTRICTIVE",
           "for": "DELETE",
-          "to": ["arrancar_app"],
+          "to": [
+            "arrancar_app"
+          ],
           "using": "'planilla.grupos-de-pago' = any (string_to_array((select current_setting('app.alcance_para_asignar', true)), ','))"
         }
       },
@@ -658,8 +362,12 @@
           "tableFrom": "asuetos_de_empresa",
           "tableTo": "empresas",
           "schemaTo": "core",
-          "columnsFrom": ["empresa_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -668,8 +376,14 @@
           "tableFrom": "asuetos_de_empresa",
           "tableTo": "localidades",
           "schemaTo": "empresas",
-          "columnsFrom": ["localidad_id", "empresa_id"],
-          "columnsTo": ["id", "empresa_id"],
+          "columnsFrom": [
+            "localidad_id",
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id",
+            "empresa_id"
+          ],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -681,7 +395,9 @@
           "name": "aislamiento_por_empresa",
           "as": "PERMISSIVE",
           "for": "ALL",
-          "to": ["arrancar_app"],
+          "to": [
+            "arrancar_app"
+          ],
           "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
           "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
         },
@@ -689,7 +405,9 @@
           "name": "alcance_empresas_localidades",
           "as": "RESTRICTIVE",
           "for": "ALL",
-          "to": ["arrancar_app"],
+          "to": [
+            "arrancar_app"
+          ],
           "using": "localidad_id is null or 'empresas.localidades' = any (string_to_array((select current_setting('app.alcance_total', true)), ','))\n    or localidad_id in (\n      select a.localidad_id from empresas.accesos_a_localidades a\n      where a.empresa_id = (select nullif(current_setting('app.empresa_id', true), '')::uuid)\n        and a.usuario_id = (select nullif(current_setting('app.usuario_id', true), '')::uuid)\n    )",
           "withCheck": "localidad_id is null or 'empresas.localidades' = any (string_to_array((select current_setting('app.alcance_total', true)), ','))\n    or localidad_id in (\n      select a.localidad_id from empresas.accesos_a_localidades a\n      where a.empresa_id = (select nullif(current_setting('app.empresa_id', true), '')::uuid)\n        and a.usuario_id = (select nullif(current_setting('app.usuario_id', true), '')::uuid)\n    )"
         }
@@ -795,7 +513,10 @@
         "asuetos_laborales_version_unica": {
           "name": "asuetos_laborales_version_unica",
           "nullsNotDistinct": false,
-          "columns": ["fecha", "version"]
+          "columns": [
+            "fecha",
+            "version"
+          ]
         }
       },
       "policies": {
@@ -803,14 +524,18 @@
           "name": "agregar_solo_soporte",
           "as": "PERMISSIVE",
           "for": "INSERT",
-          "to": ["arrancar_app"],
+          "to": [
+            "arrancar_app"
+          ],
           "withCheck": "core.es_superacceso_de_la_transaccion()"
         },
         "leer_en_la_instalacion": {
           "name": "leer_en_la_instalacion",
           "as": "PERMISSIVE",
           "for": "SELECT",
-          "to": ["arrancar_app"],
+          "to": [
+            "arrancar_app"
+          ],
           "using": "true"
         }
       },
@@ -901,8 +626,12 @@
           "tableFrom": "circunscripciones",
           "tableTo": "departamentos",
           "schemaTo": "core",
-          "columnsFrom": ["departamento_codigo"],
-          "columnsTo": ["codigo"],
+          "columnsFrom": [
+            "departamento_codigo"
+          ],
+          "columnsTo": [
+            "codigo"
+          ],
           "onDelete": "restrict",
           "onUpdate": "no action"
         }
@@ -912,7 +641,11 @@
         "circunscripciones_vigencia_unica": {
           "name": "circunscripciones_vigencia_unica",
           "nullsNotDistinct": false,
-          "columns": ["departamento_codigo", "vigente_desde", "version"]
+          "columns": [
+            "departamento_codigo",
+            "vigente_desde",
+            "version"
+          ]
         }
       },
       "policies": {
@@ -920,14 +653,18 @@
           "name": "agregar_solo_soporte",
           "as": "PERMISSIVE",
           "for": "INSERT",
-          "to": ["arrancar_app"],
+          "to": [
+            "arrancar_app"
+          ],
           "withCheck": "core.es_superacceso_de_la_transaccion()"
         },
         "leer_en_la_instalacion": {
           "name": "leer_en_la_instalacion",
           "as": "PERMISSIVE",
           "for": "SELECT",
-          "to": ["arrancar_app"],
+          "to": [
+            "arrancar_app"
+          ],
           "using": "true"
         }
       },
@@ -1166,8 +903,12 @@
           "tableFrom": "computos_de_finiquito",
           "tableTo": "empresas",
           "schemaTo": "core",
-          "columnsFrom": ["empresa_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -1176,8 +917,18 @@
           "tableFrom": "computos_de_finiquito",
           "tableTo": "recibos",
           "schemaTo": "planilla",
-          "columnsFrom": ["recibo_id", "localidad_id", "grupo_de_pago_id", "empresa_id"],
-          "columnsTo": ["id", "localidad_id", "grupo_de_pago_id", "empresa_id"],
+          "columnsFrom": [
+            "recibo_id",
+            "localidad_id",
+            "grupo_de_pago_id",
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id",
+            "localidad_id",
+            "grupo_de_pago_id",
+            "empresa_id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -1187,7 +938,11 @@
         "computos_de_finiquito_unico": {
           "name": "computos_de_finiquito_unico",
           "nullsNotDistinct": true,
-          "columns": ["recibo_id", "prestacion", "periodo_de_prestacion"]
+          "columns": [
+            "recibo_id",
+            "prestacion",
+            "periodo_de_prestacion"
+          ]
         }
       },
       "policies": {
@@ -1195,7 +950,9 @@
           "name": "aislamiento_por_empresa",
           "as": "PERMISSIVE",
           "for": "ALL",
-          "to": ["arrancar_app"],
+          "to": [
+            "arrancar_app"
+          ],
           "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
           "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
         },
@@ -1203,7 +960,9 @@
           "name": "alcance_empresas_localidades",
           "as": "RESTRICTIVE",
           "for": "ALL",
-          "to": ["arrancar_app"],
+          "to": [
+            "arrancar_app"
+          ],
           "using": "'empresas.localidades' = any (string_to_array((select current_setting('app.alcance_total', true)), ','))\n    or localidad_id in (\n      select a.localidad_id from empresas.accesos_a_localidades a\n      where a.empresa_id = (select nullif(current_setting('app.empresa_id', true), '')::uuid)\n        and a.usuario_id = (select nullif(current_setting('app.usuario_id', true), '')::uuid)\n    )",
           "withCheck": "'empresas.localidades' = any (string_to_array((select current_setting('app.alcance_total', true)), ','))\n    or localidad_id in (\n      select a.localidad_id from empresas.accesos_a_localidades a\n      where a.empresa_id = (select nullif(current_setting('app.empresa_id', true), '')::uuid)\n        and a.usuario_id = (select nullif(current_setting('app.usuario_id', true), '')::uuid)\n    )"
         },
@@ -1211,7 +970,9 @@
           "name": "alcance_planilla_grupos_de_pago",
           "as": "RESTRICTIVE",
           "for": "ALL",
-          "to": ["arrancar_app"],
+          "to": [
+            "arrancar_app"
+          ],
           "using": "'planilla.grupos-de-pago' = any (string_to_array((select current_setting('app.alcance_total', true)), ','))\n    or grupo_de_pago_id in (\n      select a.grupo_de_pago_id from planilla.accesos_a_grupos_de_pago a\n      where a.empresa_id = (select nullif(current_setting('app.empresa_id', true), '')::uuid)\n        and a.usuario_id = (select nullif(current_setting('app.usuario_id', true), '')::uuid)\n    )",
           "withCheck": "'planilla.grupos-de-pago' = any (string_to_array((select current_setting('app.alcance_total', true)), ','))\n    or grupo_de_pago_id in (\n      select a.grupo_de_pago_id from planilla.accesos_a_grupos_de_pago a\n      where a.empresa_id = (select nullif(current_setting('app.empresa_id', true), '')::uuid)\n        and a.usuario_id = (select nullif(current_setting('app.usuario_id', true), '')::uuid)\n    )"
         }
@@ -1294,8 +1055,12 @@
           "tableFrom": "conceptos_base",
           "tableTo": "empresas",
           "schemaTo": "core",
-          "columnsFrom": ["empresa_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -1304,8 +1069,14 @@
           "tableFrom": "conceptos_base",
           "tableTo": "conceptos",
           "schemaTo": "planilla",
-          "columnsFrom": ["concepto_id", "empresa_id"],
-          "columnsTo": ["id", "empresa_id"],
+          "columnsFrom": [
+            "concepto_id",
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id",
+            "empresa_id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -1314,8 +1085,14 @@
           "tableFrom": "conceptos_base",
           "tableTo": "conceptos",
           "schemaTo": "planilla",
-          "columnsFrom": ["concepto_base_id", "empresa_id"],
-          "columnsTo": ["id", "empresa_id"],
+          "columnsFrom": [
+            "concepto_base_id",
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id",
+            "empresa_id"
+          ],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -1323,7 +1100,10 @@
       "compositePrimaryKeys": {
         "conceptos_base_pk": {
           "name": "conceptos_base_pk",
-          "columns": ["concepto_id", "concepto_base_id"]
+          "columns": [
+            "concepto_id",
+            "concepto_base_id"
+          ]
         }
       },
       "uniqueConstraints": {},
@@ -1332,7 +1112,9 @@
           "name": "aislamiento_por_empresa",
           "as": "PERMISSIVE",
           "for": "ALL",
-          "to": ["arrancar_app"],
+          "to": [
+            "arrancar_app"
+          ],
           "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
           "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
         }
@@ -1428,8 +1210,12 @@
           "tableFrom": "conceptos_de_condicion",
           "tableTo": "empresas",
           "schemaTo": "core",
-          "columnsFrom": ["empresa_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -1438,8 +1224,18 @@
           "tableFrom": "conceptos_de_condicion",
           "tableTo": "condiciones",
           "schemaTo": "planilla",
-          "columnsFrom": ["condicion_id", "localidad_id", "grupo_de_pago_id", "empresa_id"],
-          "columnsTo": ["id", "localidad_id", "grupo_de_pago_id", "empresa_id"],
+          "columnsFrom": [
+            "condicion_id",
+            "localidad_id",
+            "grupo_de_pago_id",
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id",
+            "localidad_id",
+            "grupo_de_pago_id",
+            "empresa_id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "cascade"
         },
@@ -1448,8 +1244,14 @@
           "tableFrom": "conceptos_de_condicion",
           "tableTo": "conceptos",
           "schemaTo": "planilla",
-          "columnsFrom": ["concepto_id", "empresa_id"],
-          "columnsTo": ["id", "empresa_id"],
+          "columnsFrom": [
+            "concepto_id",
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id",
+            "empresa_id"
+          ],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -1457,7 +1259,10 @@
       "compositePrimaryKeys": {
         "conceptos_de_condicion_pk": {
           "name": "conceptos_de_condicion_pk",
-          "columns": ["condicion_id", "concepto_id"]
+          "columns": [
+            "condicion_id",
+            "concepto_id"
+          ]
         }
       },
       "uniqueConstraints": {},
@@ -1466,7 +1271,9 @@
           "name": "aislamiento_por_empresa",
           "as": "PERMISSIVE",
           "for": "ALL",
-          "to": ["arrancar_app"],
+          "to": [
+            "arrancar_app"
+          ],
           "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
           "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
         },
@@ -1474,7 +1281,9 @@
           "name": "alcance_empresas_localidades",
           "as": "RESTRICTIVE",
           "for": "ALL",
-          "to": ["arrancar_app"],
+          "to": [
+            "arrancar_app"
+          ],
           "using": "'empresas.localidades' = any (string_to_array((select current_setting('app.alcance_total', true)), ','))\n    or localidad_id in (\n      select a.localidad_id from empresas.accesos_a_localidades a\n      where a.empresa_id = (select nullif(current_setting('app.empresa_id', true), '')::uuid)\n        and a.usuario_id = (select nullif(current_setting('app.usuario_id', true), '')::uuid)\n    )",
           "withCheck": "'empresas.localidades' = any (string_to_array((select current_setting('app.alcance_total', true)), ','))\n    or localidad_id in (\n      select a.localidad_id from empresas.accesos_a_localidades a\n      where a.empresa_id = (select nullif(current_setting('app.empresa_id', true), '')::uuid)\n        and a.usuario_id = (select nullif(current_setting('app.usuario_id', true), '')::uuid)\n    )"
         },
@@ -1482,7 +1291,9 @@
           "name": "alcance_planilla_grupos_de_pago",
           "as": "RESTRICTIVE",
           "for": "ALL",
-          "to": ["arrancar_app"],
+          "to": [
+            "arrancar_app"
+          ],
           "using": "'planilla.grupos-de-pago' = any (string_to_array((select current_setting('app.alcance_total', true)), ','))\n    or grupo_de_pago_id in (\n      select a.grupo_de_pago_id from planilla.accesos_a_grupos_de_pago a\n      where a.empresa_id = (select nullif(current_setting('app.empresa_id', true), '')::uuid)\n        and a.usuario_id = (select nullif(current_setting('app.usuario_id', true), '')::uuid)\n    )",
           "withCheck": "'planilla.grupos-de-pago' = any (string_to_array((select current_setting('app.alcance_total', true)), ','))\n    or grupo_de_pago_id in (\n      select a.grupo_de_pago_id from planilla.accesos_a_grupos_de_pago a\n      where a.empresa_id = (select nullif(current_setting('app.empresa_id', true), '')::uuid)\n        and a.usuario_id = (select nullif(current_setting('app.usuario_id', true), '')::uuid)\n    )"
         }
@@ -1557,8 +1368,12 @@
           "tableFrom": "conceptos_de_puesto",
           "tableTo": "empresas",
           "schemaTo": "core",
-          "columnsFrom": ["empresa_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -1567,8 +1382,14 @@
           "tableFrom": "conceptos_de_puesto",
           "tableTo": "puestos",
           "schemaTo": "planilla",
-          "columnsFrom": ["puesto_id", "empresa_id"],
-          "columnsTo": ["id", "empresa_id"],
+          "columnsFrom": [
+            "puesto_id",
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id",
+            "empresa_id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -1577,8 +1398,14 @@
           "tableFrom": "conceptos_de_puesto",
           "tableTo": "conceptos",
           "schemaTo": "planilla",
-          "columnsFrom": ["concepto_id", "empresa_id"],
-          "columnsTo": ["id", "empresa_id"],
+          "columnsFrom": [
+            "concepto_id",
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id",
+            "empresa_id"
+          ],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -1586,7 +1413,10 @@
       "compositePrimaryKeys": {
         "conceptos_de_puesto_pk": {
           "name": "conceptos_de_puesto_pk",
-          "columns": ["puesto_id", "concepto_id"]
+          "columns": [
+            "puesto_id",
+            "concepto_id"
+          ]
         }
       },
       "uniqueConstraints": {},
@@ -1595,7 +1425,9 @@
           "name": "aislamiento_por_empresa",
           "as": "PERMISSIVE",
           "for": "ALL",
-          "to": ["arrancar_app"],
+          "to": [
+            "arrancar_app"
+          ],
           "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
           "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
         }
@@ -1898,8 +1730,12 @@
           "tableFrom": "conceptos",
           "tableTo": "empresas",
           "schemaTo": "core",
-          "columnsFrom": ["empresa_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -1909,12 +1745,18 @@
         "conceptos_de_planilla_codigo_unico": {
           "name": "conceptos_de_planilla_codigo_unico",
           "nullsNotDistinct": false,
-          "columns": ["empresa_id", "codigo"]
+          "columns": [
+            "empresa_id",
+            "codigo"
+          ]
         },
         "conceptos_de_planilla_id_empresa_unico": {
           "name": "conceptos_de_planilla_id_empresa_unico",
           "nullsNotDistinct": false,
-          "columns": ["id", "empresa_id"]
+          "columns": [
+            "id",
+            "empresa_id"
+          ]
         }
       },
       "policies": {
@@ -1922,7 +1764,9 @@
           "name": "aislamiento_por_empresa",
           "as": "PERMISSIVE",
           "for": "ALL",
-          "to": ["arrancar_app"],
+          "to": [
+            "arrancar_app"
+          ],
           "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
           "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
         }
@@ -2243,8 +2087,12 @@
           "tableFrom": "condiciones",
           "tableTo": "empresas",
           "schemaTo": "core",
-          "columnsFrom": ["empresa_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -2253,8 +2101,14 @@
           "tableFrom": "condiciones",
           "tableTo": "relaciones_laborales",
           "schemaTo": "planilla",
-          "columnsFrom": ["relacion_id", "empresa_id"],
-          "columnsTo": ["id", "empresa_id"],
+          "columnsFrom": [
+            "relacion_id",
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id",
+            "empresa_id"
+          ],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -2263,8 +2117,14 @@
           "tableFrom": "condiciones",
           "tableTo": "grupos_de_pago",
           "schemaTo": "planilla",
-          "columnsFrom": ["grupo_de_pago_id", "empresa_id"],
-          "columnsTo": ["id", "empresa_id"],
+          "columnsFrom": [
+            "grupo_de_pago_id",
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id",
+            "empresa_id"
+          ],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -2273,8 +2133,14 @@
           "tableFrom": "condiciones",
           "tableTo": "localidades",
           "schemaTo": "empresas",
-          "columnsFrom": ["localidad_id", "empresa_id"],
-          "columnsTo": ["id", "empresa_id"],
+          "columnsFrom": [
+            "localidad_id",
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id",
+            "empresa_id"
+          ],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -2283,8 +2149,14 @@
           "tableFrom": "condiciones",
           "tableTo": "departamentos",
           "schemaTo": "empresas",
-          "columnsFrom": ["departamento_id", "empresa_id"],
-          "columnsTo": ["id", "empresa_id"],
+          "columnsFrom": [
+            "departamento_id",
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id",
+            "empresa_id"
+          ],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -2293,8 +2165,14 @@
           "tableFrom": "condiciones",
           "tableTo": "puestos",
           "schemaTo": "planilla",
-          "columnsFrom": ["puesto_id", "empresa_id"],
-          "columnsTo": ["id", "empresa_id"],
+          "columnsFrom": [
+            "puesto_id",
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id",
+            "empresa_id"
+          ],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -2304,12 +2182,20 @@
         "condiciones_id_empresa_unico": {
           "name": "condiciones_id_empresa_unico",
           "nullsNotDistinct": false,
-          "columns": ["id", "empresa_id"]
+          "columns": [
+            "id",
+            "empresa_id"
+          ]
         },
         "condiciones_alcance_unico": {
           "name": "condiciones_alcance_unico",
           "nullsNotDistinct": false,
-          "columns": ["id", "localidad_id", "grupo_de_pago_id", "empresa_id"]
+          "columns": [
+            "id",
+            "localidad_id",
+            "grupo_de_pago_id",
+            "empresa_id"
+          ]
         }
       },
       "policies": {
@@ -2317,7 +2203,9 @@
           "name": "aislamiento_por_empresa",
           "as": "PERMISSIVE",
           "for": "ALL",
-          "to": ["arrancar_app"],
+          "to": [
+            "arrancar_app"
+          ],
           "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
           "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
         },
@@ -2325,7 +2213,9 @@
           "name": "alcance_empresas_localidades",
           "as": "RESTRICTIVE",
           "for": "ALL",
-          "to": ["arrancar_app"],
+          "to": [
+            "arrancar_app"
+          ],
           "using": "'empresas.localidades' = any (string_to_array((select current_setting('app.alcance_total', true)), ','))\n    or localidad_id in (\n      select a.localidad_id from empresas.accesos_a_localidades a\n      where a.empresa_id = (select nullif(current_setting('app.empresa_id', true), '')::uuid)\n        and a.usuario_id = (select nullif(current_setting('app.usuario_id', true), '')::uuid)\n    )",
           "withCheck": "'empresas.localidades' = any (string_to_array((select current_setting('app.alcance_total', true)), ','))\n    or localidad_id in (\n      select a.localidad_id from empresas.accesos_a_localidades a\n      where a.empresa_id = (select nullif(current_setting('app.empresa_id', true), '')::uuid)\n        and a.usuario_id = (select nullif(current_setting('app.usuario_id', true), '')::uuid)\n    )"
         },
@@ -2333,7 +2223,9 @@
           "name": "alcance_planilla_grupos_de_pago",
           "as": "RESTRICTIVE",
           "for": "ALL",
-          "to": ["arrancar_app"],
+          "to": [
+            "arrancar_app"
+          ],
           "using": "'planilla.grupos-de-pago' = any (string_to_array((select current_setting('app.alcance_total', true)), ','))\n    or grupo_de_pago_id in (\n      select a.grupo_de_pago_id from planilla.accesos_a_grupos_de_pago a\n      where a.empresa_id = (select nullif(current_setting('app.empresa_id', true), '')::uuid)\n        and a.usuario_id = (select nullif(current_setting('app.usuario_id', true), '')::uuid)\n    )",
           "withCheck": "'planilla.grupos-de-pago' = any (string_to_array((select current_setting('app.alcance_total', true)), ','))\n    or grupo_de_pago_id in (\n      select a.grupo_de_pago_id from planilla.accesos_a_grupos_de_pago a\n      where a.empresa_id = (select nullif(current_setting('app.empresa_id', true), '')::uuid)\n        and a.usuario_id = (select nullif(current_setting('app.usuario_id', true), '')::uuid)\n    )"
         }
@@ -2563,8 +2455,12 @@
           "tableFrom": "costos_de_recibo",
           "tableTo": "empresas",
           "schemaTo": "core",
-          "columnsFrom": ["empresa_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -2573,8 +2469,18 @@
           "tableFrom": "costos_de_recibo",
           "tableTo": "recibos",
           "schemaTo": "planilla",
-          "columnsFrom": ["recibo_id", "localidad_id", "grupo_de_pago_id", "empresa_id"],
-          "columnsTo": ["id", "localidad_id", "grupo_de_pago_id", "empresa_id"],
+          "columnsFrom": [
+            "recibo_id",
+            "localidad_id",
+            "grupo_de_pago_id",
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id",
+            "localidad_id",
+            "grupo_de_pago_id",
+            "empresa_id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -2583,8 +2489,14 @@
           "tableFrom": "costos_de_recibo",
           "tableTo": "localidades",
           "schemaTo": "empresas",
-          "columnsFrom": ["localidad_de_destino_id", "empresa_id"],
-          "columnsTo": ["id", "empresa_id"],
+          "columnsFrom": [
+            "localidad_de_destino_id",
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id",
+            "empresa_id"
+          ],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -2593,8 +2505,14 @@
           "tableFrom": "costos_de_recibo",
           "tableTo": "departamentos",
           "schemaTo": "empresas",
-          "columnsFrom": ["departamento_id", "empresa_id"],
-          "columnsTo": ["id", "empresa_id"],
+          "columnsFrom": [
+            "departamento_id",
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id",
+            "empresa_id"
+          ],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -2606,7 +2524,9 @@
           "name": "aislamiento_por_empresa",
           "as": "PERMISSIVE",
           "for": "ALL",
-          "to": ["arrancar_app"],
+          "to": [
+            "arrancar_app"
+          ],
           "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
           "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
         },
@@ -2614,7 +2534,9 @@
           "name": "alcance_empresas_localidades",
           "as": "RESTRICTIVE",
           "for": "ALL",
-          "to": ["arrancar_app"],
+          "to": [
+            "arrancar_app"
+          ],
           "using": "'empresas.localidades' = any (string_to_array((select current_setting('app.alcance_total', true)), ','))\n    or localidad_id in (\n      select a.localidad_id from empresas.accesos_a_localidades a\n      where a.empresa_id = (select nullif(current_setting('app.empresa_id', true), '')::uuid)\n        and a.usuario_id = (select nullif(current_setting('app.usuario_id', true), '')::uuid)\n    )",
           "withCheck": "'empresas.localidades' = any (string_to_array((select current_setting('app.alcance_total', true)), ','))\n    or localidad_id in (\n      select a.localidad_id from empresas.accesos_a_localidades a\n      where a.empresa_id = (select nullif(current_setting('app.empresa_id', true), '')::uuid)\n        and a.usuario_id = (select nullif(current_setting('app.usuario_id', true), '')::uuid)\n    )"
         },
@@ -2622,7 +2544,9 @@
           "name": "alcance_planilla_grupos_de_pago",
           "as": "RESTRICTIVE",
           "for": "ALL",
-          "to": ["arrancar_app"],
+          "to": [
+            "arrancar_app"
+          ],
           "using": "'planilla.grupos-de-pago' = any (string_to_array((select current_setting('app.alcance_total', true)), ','))\n    or grupo_de_pago_id in (\n      select a.grupo_de_pago_id from planilla.accesos_a_grupos_de_pago a\n      where a.empresa_id = (select nullif(current_setting('app.empresa_id', true), '')::uuid)\n        and a.usuario_id = (select nullif(current_setting('app.usuario_id', true), '')::uuid)\n    )",
           "withCheck": "'planilla.grupos-de-pago' = any (string_to_array((select current_setting('app.alcance_total', true)), ','))\n    or grupo_de_pago_id in (\n      select a.grupo_de_pago_id from planilla.accesos_a_grupos_de_pago a\n      where a.empresa_id = (select nullif(current_setting('app.empresa_id', true), '')::uuid)\n        and a.usuario_id = (select nullif(current_setting('app.usuario_id', true), '')::uuid)\n    )"
         }
@@ -2751,8 +2675,12 @@
           "tableFrom": "datos_patronales",
           "tableTo": "empresas",
           "schemaTo": "core",
-          "columnsFrom": ["empresa_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -2762,7 +2690,9 @@
         "datos_patronales_empresa_unica": {
           "name": "datos_patronales_empresa_unica",
           "nullsNotDistinct": false,
-          "columns": ["empresa_id"]
+          "columns": [
+            "empresa_id"
+          ]
         }
       },
       "policies": {
@@ -2770,7 +2700,9 @@
           "name": "aislamiento_por_empresa",
           "as": "PERMISSIVE",
           "for": "ALL",
-          "to": ["arrancar_app"],
+          "to": [
+            "arrancar_app"
+          ],
           "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
           "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
         }
@@ -3021,8 +2953,12 @@
           "tableFrom": "declaraciones_de_igss",
           "tableTo": "empresas",
           "schemaTo": "core",
-          "columnsFrom": ["empresa_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -3031,8 +2967,14 @@
           "tableFrom": "declaraciones_de_igss",
           "tableTo": "movimientos",
           "schemaTo": "bancos",
-          "columnsFrom": ["pago_movimiento_id", "empresa_id"],
-          "columnsTo": ["id", "empresa_id"],
+          "columnsFrom": [
+            "pago_movimiento_id",
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id",
+            "empresa_id"
+          ],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -3042,7 +2984,10 @@
         "declaraciones_id_empresa_unico": {
           "name": "declaraciones_id_empresa_unico",
           "nullsNotDistinct": false,
-          "columns": ["id", "empresa_id"]
+          "columns": [
+            "id",
+            "empresa_id"
+          ]
         }
       },
       "policies": {
@@ -3050,7 +2995,9 @@
           "name": "aislamiento_por_empresa",
           "as": "PERMISSIVE",
           "for": "ALL",
-          "to": ["arrancar_app"],
+          "to": [
+            "arrancar_app"
+          ],
           "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
           "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
         }
@@ -3203,36 +3150,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "subtipo_de_deuda": {
-          "name": "subtipo_de_deuda",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "constancia_tipo": {
-          "name": "constancia_tipo",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "constancia_numero": {
-          "name": "constancia_numero",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "constancia_fecha": {
-          "name": "constancia_fecha",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "constancia_archivo_id": {
-          "name": "constancia_archivo_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
         "autorizacion_escrita": {
           "name": "autorizacion_escrita",
           "type": "boolean",
@@ -3306,12 +3223,6 @@
         "fecha_de_pago": {
           "name": "fecha_de_pago",
           "type": "date",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "periodos_minimos_del_plan": {
-          "name": "periodos_minimos_del_plan",
-          "type": "smallint",
           "primaryKey": false,
           "notNull": false
         },
@@ -3408,22 +3319,6 @@
           "concurrently": false,
           "method": "btree",
           "with": {}
-        },
-        "descuentos_constancia_archivo_idx": {
-          "name": "descuentos_constancia_archivo_idx",
-          "columns": [
-            {
-              "expression": "constancia_archivo_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "where": "\"planilla\".\"descuentos_programados\".\"constancia_archivo_id\" is not null",
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
         }
       },
       "foreignKeys": {
@@ -3432,8 +3327,12 @@
           "tableFrom": "descuentos_programados",
           "tableTo": "empresas",
           "schemaTo": "core",
-          "columnsFrom": ["empresa_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -3442,8 +3341,12 @@
           "tableFrom": "descuentos_programados",
           "tableTo": "cuentas",
           "schemaTo": "core",
-          "columnsFrom": ["cuenta_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "cuenta_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -3452,8 +3355,14 @@
           "tableFrom": "descuentos_programados",
           "tableTo": "trabajadores",
           "schemaTo": "planilla",
-          "columnsFrom": ["trabajador_id", "empresa_id"],
-          "columnsTo": ["id", "empresa_id"],
+          "columnsFrom": [
+            "trabajador_id",
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id",
+            "empresa_id"
+          ],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -3462,8 +3371,14 @@
           "tableFrom": "descuentos_programados",
           "tableTo": "localidades",
           "schemaTo": "empresas",
-          "columnsFrom": ["localidad_id", "empresa_id"],
-          "columnsTo": ["id", "empresa_id"],
+          "columnsFrom": [
+            "localidad_id",
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id",
+            "empresa_id"
+          ],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -3472,8 +3387,14 @@
           "tableFrom": "descuentos_programados",
           "tableTo": "grupos_de_pago",
           "schemaTo": "planilla",
-          "columnsFrom": ["grupo_de_pago_id", "empresa_id"],
-          "columnsTo": ["id", "empresa_id"],
+          "columnsFrom": [
+            "grupo_de_pago_id",
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id",
+            "empresa_id"
+          ],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -3482,8 +3403,14 @@
           "tableFrom": "descuentos_programados",
           "tableTo": "conceptos",
           "schemaTo": "planilla",
-          "columnsFrom": ["concepto_id", "empresa_id"],
-          "columnsTo": ["id", "empresa_id"],
+          "columnsFrom": [
+            "concepto_id",
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id",
+            "empresa_id"
+          ],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -3492,8 +3419,14 @@
           "tableFrom": "descuentos_programados",
           "tableTo": "terceros",
           "schemaTo": "terceros",
-          "columnsFrom": ["beneficiario_tercero_id", "cuenta_id"],
-          "columnsTo": ["id", "cuenta_id"],
+          "columnsFrom": [
+            "beneficiario_tercero_id",
+            "cuenta_id"
+          ],
+          "columnsTo": [
+            "id",
+            "cuenta_id"
+          ],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -3502,18 +3435,14 @@
           "tableFrom": "descuentos_programados",
           "tableTo": "movimientos",
           "schemaTo": "bancos",
-          "columnsFrom": ["movimiento_id", "empresa_id"],
-          "columnsTo": ["id", "empresa_id"],
-          "onDelete": "no action",
-          "onUpdate": "no action"
-        },
-        "descuentos_constancia_archivo_fk": {
-          "name": "descuentos_constancia_archivo_fk",
-          "tableFrom": "descuentos_programados",
-          "tableTo": "archivos",
-          "schemaTo": "core",
-          "columnsFrom": ["constancia_archivo_id", "empresa_id"],
-          "columnsTo": ["id", "empresa_id"],
+          "columnsFrom": [
+            "movimiento_id",
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id",
+            "empresa_id"
+          ],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -3522,8 +3451,14 @@
           "tableFrom": "descuentos_programados",
           "tableTo": "planillas",
           "schemaTo": "planilla",
-          "columnsFrom": ["cubierto_en_planilla_id", "empresa_id"],
-          "columnsTo": ["id", "empresa_id"],
+          "columnsFrom": [
+            "cubierto_en_planilla_id",
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id",
+            "empresa_id"
+          ],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -3533,12 +3468,10 @@
         "descuentos_id_empresa_unico": {
           "name": "descuentos_id_empresa_unico",
           "nullsNotDistinct": false,
-          "columns": ["id", "empresa_id"]
-        },
-        "descuentos_alcance_unico": {
-          "name": "descuentos_alcance_unico",
-          "nullsNotDistinct": false,
-          "columns": ["id", "localidad_id", "grupo_de_pago_id", "empresa_id"]
+          "columns": [
+            "id",
+            "empresa_id"
+          ]
         }
       },
       "policies": {
@@ -3546,7 +3479,9 @@
           "name": "aislamiento_por_empresa",
           "as": "PERMISSIVE",
           "for": "ALL",
-          "to": ["arrancar_app"],
+          "to": [
+            "arrancar_app"
+          ],
           "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
           "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
         },
@@ -3554,7 +3489,9 @@
           "name": "alcance_empresas_localidades",
           "as": "RESTRICTIVE",
           "for": "ALL",
-          "to": ["arrancar_app"],
+          "to": [
+            "arrancar_app"
+          ],
           "using": "'empresas.localidades' = any (string_to_array((select current_setting('app.alcance_total', true)), ','))\n    or localidad_id in (\n      select a.localidad_id from empresas.accesos_a_localidades a\n      where a.empresa_id = (select nullif(current_setting('app.empresa_id', true), '')::uuid)\n        and a.usuario_id = (select nullif(current_setting('app.usuario_id', true), '')::uuid)\n    )",
           "withCheck": "'empresas.localidades' = any (string_to_array((select current_setting('app.alcance_total', true)), ','))\n    or localidad_id in (\n      select a.localidad_id from empresas.accesos_a_localidades a\n      where a.empresa_id = (select nullif(current_setting('app.empresa_id', true), '')::uuid)\n        and a.usuario_id = (select nullif(current_setting('app.usuario_id', true), '')::uuid)\n    )"
         },
@@ -3562,7 +3499,9 @@
           "name": "alcance_planilla_grupos_de_pago",
           "as": "RESTRICTIVE",
           "for": "ALL",
-          "to": ["arrancar_app"],
+          "to": [
+            "arrancar_app"
+          ],
           "using": "'planilla.grupos-de-pago' = any (string_to_array((select current_setting('app.alcance_total', true)), ','))\n    or grupo_de_pago_id in (\n      select a.grupo_de_pago_id from planilla.accesos_a_grupos_de_pago a\n      where a.empresa_id = (select nullif(current_setting('app.empresa_id', true), '')::uuid)\n        and a.usuario_id = (select nullif(current_setting('app.usuario_id', true), '')::uuid)\n    )",
           "withCheck": "'planilla.grupos-de-pago' = any (string_to_array((select current_setting('app.alcance_total', true)), ','))\n    or grupo_de_pago_id in (\n      select a.grupo_de_pago_id from planilla.accesos_a_grupos_de_pago a\n      where a.empresa_id = (select nullif(current_setting('app.empresa_id', true), '')::uuid)\n        and a.usuario_id = (select nullif(current_setting('app.usuario_id', true), '')::uuid)\n    )"
         }
@@ -3619,184 +3558,6 @@
         "descuentos_pago_de_anticipo": {
           "name": "descuentos_pago_de_anticipo",
           "value": "(\"planilla\".\"descuentos_programados\".\"forma_de_pago\" is null and \"planilla\".\"descuentos_programados\".\"movimiento_id\" is null and \"planilla\".\"descuentos_programados\".\"pagador\" is null and \"planilla\".\"descuentos_programados\".\"fecha_de_pago\" is null\n          and \"planilla\".\"descuentos_programados\".\"pagado_por\" is null)\n        or (\"planilla\".\"descuentos_programados\".\"clase\" = 'anticipo' and \"planilla\".\"descuentos_programados\".\"fecha_de_pago\" is not null\n          and ((\"planilla\".\"descuentos_programados\".\"forma_de_pago\" in ('transferencia', 'cheque') and \"planilla\".\"descuentos_programados\".\"movimiento_id\" is not null and \"planilla\".\"descuentos_programados\".\"pagador\" is null)\n            or (\"planilla\".\"descuentos_programados\".\"forma_de_pago\" = 'efectivo_sin_banco' and \"planilla\".\"descuentos_programados\".\"movimiento_id\" is null and char_length(trim(\"planilla\".\"descuentos_programados\".\"pagador\")) between 3 and 150)))"
-        },
-        "descuentos_deuda_con_subtipo": {
-          "name": "descuentos_deuda_con_subtipo",
-          "value": "(\"planilla\".\"descuentos_programados\".\"clase\" = 'deuda_con_el_patrono') = (\"planilla\".\"descuentos_programados\".\"subtipo_de_deuda\" is not null)"
-        },
-        "descuentos_subtipo_valido": {
-          "name": "descuentos_subtipo_valido",
-          "value": "\"planilla\".\"descuentos_programados\".\"subtipo_de_deuda\" is null or \"planilla\".\"descuentos_programados\".\"subtipo_de_deuda\" in ('prestamo', 'tienda_o_comisariato', 'danos')"
-        },
-        "descuentos_constancia_segun_la_clase": {
-          "name": "descuentos_constancia_segun_la_clase",
-          "value": "coalesce(\n        (\"planilla\".\"descuentos_programados\".\"clase\" = 'deuda_con_el_patrono' and (\n            (\"planilla\".\"descuentos_programados\".\"subtipo_de_deuda\" = 'prestamo' and \"planilla\".\"descuentos_programados\".\"constancia_tipo\" = 'documento_firmado')\n            or (\"planilla\".\"descuentos_programados\".\"subtipo_de_deuda\" = 'tienda_o_comisariato' and \"planilla\".\"descuentos_programados\".\"constancia_tipo\" = 'documento_de_venta' and \"planilla\".\"descuentos_programados\".\"constancia_numero\" is not null)\n            or (\"planilla\".\"descuentos_programados\".\"subtipo_de_deuda\" = 'danos' and (\"planilla\".\"descuentos_programados\".\"constancia_tipo\" = 'aceptacion_escrita'\n              or (\"planilla\".\"descuentos_programados\".\"constancia_tipo\" = 'sentencia' and \"planilla\".\"descuentos_programados\".\"constancia_numero\" is not null)))))\n        or (\"planilla\".\"descuentos_programados\".\"clase\" = 'anticipo' and (\"planilla\".\"descuentos_programados\".\"constancia_tipo\" is null or \"planilla\".\"descuentos_programados\".\"constancia_tipo\" = 'documento_firmado'))\n        or (\"planilla\".\"descuentos_programados\".\"clase\" not in ('deuda_con_el_patrono', 'anticipo') and \"planilla\".\"descuentos_programados\".\"constancia_tipo\" is null),\n        false)"
-        },
-        "descuentos_constancia_completa": {
-          "name": "descuentos_constancia_completa",
-          "value": "(\"planilla\".\"descuentos_programados\".\"constancia_tipo\" is null and \"planilla\".\"descuentos_programados\".\"constancia_numero\" is null and \"planilla\".\"descuentos_programados\".\"constancia_fecha\" is null and \"planilla\".\"descuentos_programados\".\"constancia_archivo_id\" is null)\n        or (\"planilla\".\"descuentos_programados\".\"constancia_tipo\" is not null and (\"planilla\".\"descuentos_programados\".\"constancia_numero\" is not null or \"planilla\".\"descuentos_programados\".\"constancia_fecha\" is not null))"
-        },
-        "descuentos_constancia_numero_largo": {
-          "name": "descuentos_constancia_numero_largo",
-          "value": "\"planilla\".\"descuentos_programados\".\"constancia_numero\" is null or char_length(trim(\"planilla\".\"descuentos_programados\".\"constancia_numero\")) between 1 and 60"
-        },
-        "descuentos_anticipo_con_periodos": {
-          "name": "descuentos_anticipo_con_periodos",
-          "value": "(\"planilla\".\"descuentos_programados\".\"clase\" = 'anticipo') = (\"planilla\".\"descuentos_programados\".\"periodos_minimos_del_plan\" is not null)\n        and (\"planilla\".\"descuentos_programados\".\"periodos_minimos_del_plan\" is null or \"planilla\".\"descuentos_programados\".\"periodos_minimos_del_plan\" >= 5)"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "planilla.emisiones_de_constancia": {
-      "name": "emisiones_de_constancia",
-      "schema": "planilla",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "empresa_id": {
-          "name": "empresa_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "nullif(current_setting('app.empresa_id', true), '')::uuid"
-        },
-        "recibo_id": {
-          "name": "recibo_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "version_del_texto": {
-          "name": "version_del_texto",
-          "type": "smallint",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "primera_emision_en": {
-          "name": "primera_emision_en",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "impresiones": {
-          "name": "impresiones",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": true,
-          "default": 1
-        },
-        "ordinaria_citada_numero": {
-          "name": "ordinaria_citada_numero",
-          "type": "integer",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "ordinaria_citada_anio": {
-          "name": "ordinaria_citada_anio",
-          "type": "smallint",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "creado_en": {
-          "name": "creado_en",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "actualizado_en": {
-          "name": "actualizado_en",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "creado_por": {
-          "name": "creado_por",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false,
-          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
-        },
-        "actualizado_por": {
-          "name": "actualizado_por",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false,
-          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
-        }
-      },
-      "indexes": {
-        "emisiones_de_constancia_empresa_idx": {
-          "name": "emisiones_de_constancia_empresa_idx",
-          "columns": [
-            {
-              "expression": "empresa_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "concurrently": false,
-          "method": "btree",
-          "with": {}
-        }
-      },
-      "foreignKeys": {
-        "emisiones_de_constancia_empresa_id_empresas_id_fk": {
-          "name": "emisiones_de_constancia_empresa_id_empresas_id_fk",
-          "tableFrom": "emisiones_de_constancia",
-          "tableTo": "empresas",
-          "schemaTo": "core",
-          "columnsFrom": ["empresa_id"],
-          "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        },
-        "emisiones_de_constancia_recibo_id_recibos_id_fk": {
-          "name": "emisiones_de_constancia_recibo_id_recibos_id_fk",
-          "tableFrom": "emisiones_de_constancia",
-          "tableTo": "recibos",
-          "schemaTo": "planilla",
-          "columnsFrom": ["recibo_id"],
-          "columnsTo": ["id"],
-          "onDelete": "cascade",
-          "onUpdate": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {
-        "emisiones_de_constancia_unica": {
-          "name": "emisiones_de_constancia_unica",
-          "nullsNotDistinct": false,
-          "columns": ["recibo_id"]
-        }
-      },
-      "policies": {
-        "aislamiento_por_empresa": {
-          "name": "aislamiento_por_empresa",
-          "as": "PERMISSIVE",
-          "for": "ALL",
-          "to": ["arrancar_app"],
-          "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
-          "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
-        }
-      },
-      "checkConstraints": {
-        "emisiones_de_constancia_valida": {
-          "name": "emisiones_de_constancia_valida",
-          "value": "\"planilla\".\"emisiones_de_constancia\".\"version_del_texto\" >= 1 and \"planilla\".\"emisiones_de_constancia\".\"impresiones\" >= 1"
-        },
-        "emisiones_de_constancia_ordinaria_completa": {
-          "name": "emisiones_de_constancia_ordinaria_completa",
-          "value": "(\"planilla\".\"emisiones_de_constancia\".\"ordinaria_citada_numero\" is null) = (\"planilla\".\"emisiones_de_constancia\".\"ordinaria_citada_anio\" is null)"
         }
       },
       "isRLSEnabled": false
@@ -3877,7 +3638,11 @@
         "escala_de_suspension_vigencia_unica": {
           "name": "escala_de_suspension_vigencia_unica",
           "nullsNotDistinct": false,
-          "columns": ["antiguedad_minima_meses", "vigente_desde", "version"]
+          "columns": [
+            "antiguedad_minima_meses",
+            "vigente_desde",
+            "version"
+          ]
         }
       },
       "policies": {
@@ -3885,14 +3650,18 @@
           "name": "agregar_solo_soporte",
           "as": "PERMISSIVE",
           "for": "INSERT",
-          "to": ["arrancar_app"],
+          "to": [
+            "arrancar_app"
+          ],
           "withCheck": "core.es_superacceso_de_la_transaccion()"
         },
         "leer_en_la_instalacion": {
           "name": "leer_en_la_instalacion",
           "as": "PERMISSIVE",
           "for": "SELECT",
-          "to": ["arrancar_app"],
+          "to": [
+            "arrancar_app"
+          ],
           "using": "true"
         }
       },
@@ -4099,8 +3868,12 @@
           "tableFrom": "fiestas_locales",
           "tableTo": "empresas",
           "schemaTo": "core",
-          "columnsFrom": ["empresa_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -4109,8 +3882,14 @@
           "tableFrom": "fiestas_locales",
           "tableTo": "localidades",
           "schemaTo": "empresas",
-          "columnsFrom": ["localidad_id", "empresa_id"],
-          "columnsTo": ["id", "empresa_id"],
+          "columnsFrom": [
+            "localidad_id",
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id",
+            "empresa_id"
+          ],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -4122,7 +3901,9 @@
           "name": "aislamiento_por_empresa",
           "as": "PERMISSIVE",
           "for": "ALL",
-          "to": ["arrancar_app"],
+          "to": [
+            "arrancar_app"
+          ],
           "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
           "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
         },
@@ -4130,7 +3911,9 @@
           "name": "alcance_empresas_localidades",
           "as": "RESTRICTIVE",
           "for": "ALL",
-          "to": ["arrancar_app"],
+          "to": [
+            "arrancar_app"
+          ],
           "using": "'empresas.localidades' = any (string_to_array((select current_setting('app.alcance_total', true)), ','))\n    or localidad_id in (\n      select a.localidad_id from empresas.accesos_a_localidades a\n      where a.empresa_id = (select nullif(current_setting('app.empresa_id', true), '')::uuid)\n        and a.usuario_id = (select nullif(current_setting('app.usuario_id', true), '')::uuid)\n    )",
           "withCheck": "'empresas.localidades' = any (string_to_array((select current_setting('app.alcance_total', true)), ','))\n    or localidad_id in (\n      select a.localidad_id from empresas.accesos_a_localidades a\n      where a.empresa_id = (select nullif(current_setting('app.empresa_id', true), '')::uuid)\n        and a.usuario_id = (select nullif(current_setting('app.usuario_id', true), '')::uuid)\n    )"
         }
@@ -4266,8 +4049,12 @@
           "tableFrom": "grupos_de_pago",
           "tableTo": "empresas",
           "schemaTo": "core",
-          "columnsFrom": ["empresa_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -4276,8 +4063,14 @@
           "tableFrom": "grupos_de_pago",
           "tableTo": "localidades",
           "schemaTo": "empresas",
-          "columnsFrom": ["localidad_id", "empresa_id"],
-          "columnsTo": ["id", "empresa_id"],
+          "columnsFrom": [
+            "localidad_id",
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id",
+            "empresa_id"
+          ],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -4287,17 +4080,26 @@
         "grupos_de_pago_codigo_unico": {
           "name": "grupos_de_pago_codigo_unico",
           "nullsNotDistinct": false,
-          "columns": ["empresa_id", "codigo"]
+          "columns": [
+            "empresa_id",
+            "codigo"
+          ]
         },
         "grupos_de_pago_nombre_unico": {
           "name": "grupos_de_pago_nombre_unico",
           "nullsNotDistinct": false,
-          "columns": ["empresa_id", "nombre"]
+          "columns": [
+            "empresa_id",
+            "nombre"
+          ]
         },
         "grupos_de_pago_id_empresa_unico": {
           "name": "grupos_de_pago_id_empresa_unico",
           "nullsNotDistinct": false,
-          "columns": ["id", "empresa_id"]
+          "columns": [
+            "id",
+            "empresa_id"
+          ]
         }
       },
       "policies": {
@@ -4305,7 +4107,9 @@
           "name": "aislamiento_por_empresa",
           "as": "PERMISSIVE",
           "for": "ALL",
-          "to": ["arrancar_app"],
+          "to": [
+            "arrancar_app"
+          ],
           "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
           "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
         },
@@ -4313,14 +4117,18 @@
           "name": "alcance_ver",
           "as": "RESTRICTIVE",
           "for": "SELECT",
-          "to": ["arrancar_app"],
+          "to": [
+            "arrancar_app"
+          ],
           "using": "'planilla.grupos-de-pago' = any (string_to_array((select current_setting('app.alcance_para_asignar', true)), ',')) or 'planilla.grupos-de-pago' = any (string_to_array((select current_setting('app.alcance_total', true)), ','))\n    or id in (\n      select a.grupo_de_pago_id from planilla.accesos_a_grupos_de_pago a\n      where a.empresa_id = (select nullif(current_setting('app.empresa_id', true), '')::uuid)\n        and a.usuario_id = (select nullif(current_setting('app.usuario_id', true), '')::uuid)\n    )"
         },
         "alcance_cambiar": {
           "name": "alcance_cambiar",
           "as": "RESTRICTIVE",
           "for": "UPDATE",
-          "to": ["arrancar_app"],
+          "to": [
+            "arrancar_app"
+          ],
           "using": "'planilla.grupos-de-pago' = any (string_to_array((select current_setting('app.alcance_total', true)), ','))\n    or id in (\n      select a.grupo_de_pago_id from planilla.accesos_a_grupos_de_pago a\n      where a.empresa_id = (select nullif(current_setting('app.empresa_id', true), '')::uuid)\n        and a.usuario_id = (select nullif(current_setting('app.usuario_id', true), '')::uuid)\n    )",
           "withCheck": "'planilla.grupos-de-pago' = any (string_to_array((select current_setting('app.alcance_total', true)), ','))\n    or id in (\n      select a.grupo_de_pago_id from planilla.accesos_a_grupos_de_pago a\n      where a.empresa_id = (select nullif(current_setting('app.empresa_id', true), '')::uuid)\n        and a.usuario_id = (select nullif(current_setting('app.usuario_id', true), '')::uuid)\n    )"
         },
@@ -4328,14 +4136,18 @@
           "name": "alcance_eliminar",
           "as": "RESTRICTIVE",
           "for": "DELETE",
-          "to": ["arrancar_app"],
+          "to": [
+            "arrancar_app"
+          ],
           "using": "'planilla.grupos-de-pago' = any (string_to_array((select current_setting('app.alcance_total', true)), ','))\n    or id in (\n      select a.grupo_de_pago_id from planilla.accesos_a_grupos_de_pago a\n      where a.empresa_id = (select nullif(current_setting('app.empresa_id', true), '')::uuid)\n        and a.usuario_id = (select nullif(current_setting('app.usuario_id', true), '')::uuid)\n    )"
         },
         "alcance_empresas_localidades": {
           "name": "alcance_empresas_localidades",
           "as": "RESTRICTIVE",
           "for": "ALL",
-          "to": ["arrancar_app"],
+          "to": [
+            "arrancar_app"
+          ],
           "using": "localidad_id is null or 'empresas.localidades' = any (string_to_array((select current_setting('app.alcance_total', true)), ','))\n    or localidad_id in (\n      select a.localidad_id from empresas.accesos_a_localidades a\n      where a.empresa_id = (select nullif(current_setting('app.empresa_id', true), '')::uuid)\n        and a.usuario_id = (select nullif(current_setting('app.usuario_id', true), '')::uuid)\n    )",
           "withCheck": "localidad_id is null or 'empresas.localidades' = any (string_to_array((select current_setting('app.alcance_total', true)), ','))\n    or localidad_id in (\n      select a.localidad_id from empresas.accesos_a_localidades a\n      where a.empresa_id = (select nullif(current_setting('app.empresa_id', true), '')::uuid)\n        and a.usuario_id = (select nullif(current_setting('app.usuario_id', true), '')::uuid)\n    )"
         }
@@ -4455,8 +4267,12 @@
           "tableFrom": "intervinientes_de_planilla",
           "tableTo": "empresas",
           "schemaTo": "core",
-          "columnsFrom": ["empresa_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -4465,8 +4281,12 @@
           "tableFrom": "intervinientes_de_planilla",
           "tableTo": "usuarios",
           "schemaTo": "core",
-          "columnsFrom": ["usuario_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "usuario_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -4475,8 +4295,14 @@
           "tableFrom": "intervinientes_de_planilla",
           "tableTo": "planillas",
           "schemaTo": "planilla",
-          "columnsFrom": ["planilla_id", "empresa_id"],
-          "columnsTo": ["id", "empresa_id"],
+          "columnsFrom": [
+            "planilla_id",
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id",
+            "empresa_id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -4486,7 +4312,12 @@
         "intervinientes_unico": {
           "name": "intervinientes_unico",
           "nullsNotDistinct": true,
-          "columns": ["planilla_id", "usuario_id", "papel", "referencia_id"]
+          "columns": [
+            "planilla_id",
+            "usuario_id",
+            "papel",
+            "referencia_id"
+          ]
         }
       },
       "policies": {
@@ -4494,7 +4325,9 @@
           "name": "aislamiento_por_empresa",
           "as": "PERMISSIVE",
           "for": "ALL",
-          "to": ["arrancar_app"],
+          "to": [
+            "arrancar_app"
+          ],
           "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
           "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
         },
@@ -4502,7 +4335,9 @@
           "name": "alcance_empresas_localidades",
           "as": "RESTRICTIVE",
           "for": "ALL",
-          "to": ["arrancar_app"],
+          "to": [
+            "arrancar_app"
+          ],
           "using": "localidad_id is null or 'empresas.localidades' = any (string_to_array((select current_setting('app.alcance_total', true)), ','))\n    or localidad_id in (\n      select a.localidad_id from empresas.accesos_a_localidades a\n      where a.empresa_id = (select nullif(current_setting('app.empresa_id', true), '')::uuid)\n        and a.usuario_id = (select nullif(current_setting('app.usuario_id', true), '')::uuid)\n    )",
           "withCheck": "localidad_id is null or 'empresas.localidades' = any (string_to_array((select current_setting('app.alcance_total', true)), ','))\n    or localidad_id in (\n      select a.localidad_id from empresas.accesos_a_localidades a\n      where a.empresa_id = (select nullif(current_setting('app.empresa_id', true), '')::uuid)\n        and a.usuario_id = (select nullif(current_setting('app.usuario_id', true), '')::uuid)\n    )"
         }
@@ -4795,8 +4630,12 @@
           "tableFrom": "lineas_de_recibo",
           "tableTo": "empresas",
           "schemaTo": "core",
-          "columnsFrom": ["empresa_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -4805,8 +4644,12 @@
           "tableFrom": "lineas_de_recibo",
           "tableTo": "parametros_legales",
           "schemaTo": "planilla",
-          "columnsFrom": ["parametro_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "parametro_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -4815,8 +4658,18 @@
           "tableFrom": "lineas_de_recibo",
           "tableTo": "recibos",
           "schemaTo": "planilla",
-          "columnsFrom": ["recibo_id", "localidad_id", "grupo_de_pago_id", "empresa_id"],
-          "columnsTo": ["id", "localidad_id", "grupo_de_pago_id", "empresa_id"],
+          "columnsFrom": [
+            "recibo_id",
+            "localidad_id",
+            "grupo_de_pago_id",
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id",
+            "localidad_id",
+            "grupo_de_pago_id",
+            "empresa_id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -4825,8 +4678,14 @@
           "tableFrom": "lineas_de_recibo",
           "tableTo": "conceptos",
           "schemaTo": "planilla",
-          "columnsFrom": ["concepto_id", "empresa_id"],
-          "columnsTo": ["id", "empresa_id"],
+          "columnsFrom": [
+            "concepto_id",
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id",
+            "empresa_id"
+          ],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -4835,8 +4694,14 @@
           "tableFrom": "lineas_de_recibo",
           "tableTo": "novedades",
           "schemaTo": "planilla",
-          "columnsFrom": ["novedad_id", "empresa_id"],
-          "columnsTo": ["id", "empresa_id"],
+          "columnsFrom": [
+            "novedad_id",
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id",
+            "empresa_id"
+          ],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -4845,8 +4710,14 @@
           "tableFrom": "lineas_de_recibo",
           "tableTo": "descuentos_programados",
           "schemaTo": "planilla",
-          "columnsFrom": ["descuento_programado_id", "empresa_id"],
-          "columnsTo": ["id", "empresa_id"],
+          "columnsFrom": [
+            "descuento_programado_id",
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id",
+            "empresa_id"
+          ],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -4858,7 +4729,9 @@
           "name": "aislamiento_por_empresa",
           "as": "PERMISSIVE",
           "for": "ALL",
-          "to": ["arrancar_app"],
+          "to": [
+            "arrancar_app"
+          ],
           "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
           "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
         },
@@ -4866,7 +4739,9 @@
           "name": "alcance_empresas_localidades",
           "as": "RESTRICTIVE",
           "for": "ALL",
-          "to": ["arrancar_app"],
+          "to": [
+            "arrancar_app"
+          ],
           "using": "'empresas.localidades' = any (string_to_array((select current_setting('app.alcance_total', true)), ','))\n    or localidad_id in (\n      select a.localidad_id from empresas.accesos_a_localidades a\n      where a.empresa_id = (select nullif(current_setting('app.empresa_id', true), '')::uuid)\n        and a.usuario_id = (select nullif(current_setting('app.usuario_id', true), '')::uuid)\n    )",
           "withCheck": "'empresas.localidades' = any (string_to_array((select current_setting('app.alcance_total', true)), ','))\n    or localidad_id in (\n      select a.localidad_id from empresas.accesos_a_localidades a\n      where a.empresa_id = (select nullif(current_setting('app.empresa_id', true), '')::uuid)\n        and a.usuario_id = (select nullif(current_setting('app.usuario_id', true), '')::uuid)\n    )"
         },
@@ -4874,7 +4749,9 @@
           "name": "alcance_planilla_grupos_de_pago",
           "as": "RESTRICTIVE",
           "for": "ALL",
-          "to": ["arrancar_app"],
+          "to": [
+            "arrancar_app"
+          ],
           "using": "'planilla.grupos-de-pago' = any (string_to_array((select current_setting('app.alcance_total', true)), ','))\n    or grupo_de_pago_id in (\n      select a.grupo_de_pago_id from planilla.accesos_a_grupos_de_pago a\n      where a.empresa_id = (select nullif(current_setting('app.empresa_id', true), '')::uuid)\n        and a.usuario_id = (select nullif(current_setting('app.usuario_id', true), '')::uuid)\n    )",
           "withCheck": "'planilla.grupos-de-pago' = any (string_to_array((select current_setting('app.alcance_total', true)), ','))\n    or grupo_de_pago_id in (\n      select a.grupo_de_pago_id from planilla.accesos_a_grupos_de_pago a\n      where a.empresa_id = (select nullif(current_setting('app.empresa_id', true), '')::uuid)\n        and a.usuario_id = (select nullif(current_setting('app.usuario_id', true), '')::uuid)\n    )"
         }
@@ -5149,8 +5026,12 @@
           "tableFrom": "novedades",
           "tableTo": "empresas",
           "schemaTo": "core",
-          "columnsFrom": ["empresa_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -5159,8 +5040,14 @@
           "tableFrom": "novedades",
           "tableTo": "trabajadores",
           "schemaTo": "planilla",
-          "columnsFrom": ["trabajador_id", "empresa_id"],
-          "columnsTo": ["id", "empresa_id"],
+          "columnsFrom": [
+            "trabajador_id",
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id",
+            "empresa_id"
+          ],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -5169,8 +5056,14 @@
           "tableFrom": "novedades",
           "tableTo": "localidades",
           "schemaTo": "empresas",
-          "columnsFrom": ["localidad_id", "empresa_id"],
-          "columnsTo": ["id", "empresa_id"],
+          "columnsFrom": [
+            "localidad_id",
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id",
+            "empresa_id"
+          ],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -5179,8 +5072,14 @@
           "tableFrom": "novedades",
           "tableTo": "grupos_de_pago",
           "schemaTo": "planilla",
-          "columnsFrom": ["grupo_de_pago_id", "empresa_id"],
-          "columnsTo": ["id", "empresa_id"],
+          "columnsFrom": [
+            "grupo_de_pago_id",
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id",
+            "empresa_id"
+          ],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -5189,8 +5088,14 @@
           "tableFrom": "novedades",
           "tableTo": "conceptos",
           "schemaTo": "planilla",
-          "columnsFrom": ["concepto_id", "empresa_id"],
-          "columnsTo": ["id", "empresa_id"],
+          "columnsFrom": [
+            "concepto_id",
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id",
+            "empresa_id"
+          ],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -5199,8 +5104,14 @@
           "tableFrom": "novedades",
           "tableTo": "planillas",
           "schemaTo": "planilla",
-          "columnsFrom": ["planilla_id", "empresa_id"],
-          "columnsTo": ["id", "empresa_id"],
+          "columnsFrom": [
+            "planilla_id",
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id",
+            "empresa_id"
+          ],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -5210,7 +5121,10 @@
         "novedades_id_empresa_unico": {
           "name": "novedades_id_empresa_unico",
           "nullsNotDistinct": false,
-          "columns": ["id", "empresa_id"]
+          "columns": [
+            "id",
+            "empresa_id"
+          ]
         }
       },
       "policies": {
@@ -5218,7 +5132,9 @@
           "name": "aislamiento_por_empresa",
           "as": "PERMISSIVE",
           "for": "ALL",
-          "to": ["arrancar_app"],
+          "to": [
+            "arrancar_app"
+          ],
           "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
           "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
         },
@@ -5226,7 +5142,9 @@
           "name": "alcance_empresas_localidades",
           "as": "RESTRICTIVE",
           "for": "ALL",
-          "to": ["arrancar_app"],
+          "to": [
+            "arrancar_app"
+          ],
           "using": "'empresas.localidades' = any (string_to_array((select current_setting('app.alcance_total', true)), ','))\n    or localidad_id in (\n      select a.localidad_id from empresas.accesos_a_localidades a\n      where a.empresa_id = (select nullif(current_setting('app.empresa_id', true), '')::uuid)\n        and a.usuario_id = (select nullif(current_setting('app.usuario_id', true), '')::uuid)\n    )",
           "withCheck": "'empresas.localidades' = any (string_to_array((select current_setting('app.alcance_total', true)), ','))\n    or localidad_id in (\n      select a.localidad_id from empresas.accesos_a_localidades a\n      where a.empresa_id = (select nullif(current_setting('app.empresa_id', true), '')::uuid)\n        and a.usuario_id = (select nullif(current_setting('app.usuario_id', true), '')::uuid)\n    )"
         },
@@ -5234,7 +5152,9 @@
           "name": "alcance_planilla_grupos_de_pago",
           "as": "RESTRICTIVE",
           "for": "ALL",
-          "to": ["arrancar_app"],
+          "to": [
+            "arrancar_app"
+          ],
           "using": "'planilla.grupos-de-pago' = any (string_to_array((select current_setting('app.alcance_total', true)), ','))\n    or grupo_de_pago_id in (\n      select a.grupo_de_pago_id from planilla.accesos_a_grupos_de_pago a\n      where a.empresa_id = (select nullif(current_setting('app.empresa_id', true), '')::uuid)\n        and a.usuario_id = (select nullif(current_setting('app.usuario_id', true), '')::uuid)\n    )",
           "withCheck": "'planilla.grupos-de-pago' = any (string_to_array((select current_setting('app.alcance_total', true)), ','))\n    or grupo_de_pago_id in (\n      select a.grupo_de_pago_id from planilla.accesos_a_grupos_de_pago a\n      where a.empresa_id = (select nullif(current_setting('app.empresa_id', true), '')::uuid)\n        and a.usuario_id = (select nullif(current_setting('app.usuario_id', true), '')::uuid)\n    )"
         }
@@ -5339,8 +5259,12 @@
           "tableFrom": "operaciones_idempotentes",
           "tableTo": "empresas",
           "schemaTo": "core",
-          "columnsFrom": ["empresa_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         }
@@ -5348,7 +5272,10 @@
       "compositePrimaryKeys": {
         "operaciones_idempotentes_empresa_id_clave_pk": {
           "name": "operaciones_idempotentes_empresa_id_clave_pk",
-          "columns": ["empresa_id", "clave"]
+          "columns": [
+            "empresa_id",
+            "clave"
+          ]
         }
       },
       "uniqueConstraints": {},
@@ -5357,7 +5284,9 @@
           "name": "aislamiento_por_empresa",
           "as": "PERMISSIVE",
           "for": "ALL",
-          "to": ["arrancar_app"],
+          "to": [
+            "arrancar_app"
+          ],
           "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
           "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
         }
@@ -5520,8 +5449,12 @@
           "tableFrom": "pagos_de_isr_retenido",
           "tableTo": "empresas",
           "schemaTo": "core",
-          "columnsFrom": ["empresa_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -5530,8 +5463,14 @@
           "tableFrom": "pagos_de_isr_retenido",
           "tableTo": "movimientos",
           "schemaTo": "bancos",
-          "columnsFrom": ["movimiento_id", "empresa_id"],
-          "columnsTo": ["id", "empresa_id"],
+          "columnsFrom": [
+            "movimiento_id",
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id",
+            "empresa_id"
+          ],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -5541,7 +5480,10 @@
         "pagos_de_isr_id_empresa_unico": {
           "name": "pagos_de_isr_id_empresa_unico",
           "nullsNotDistinct": false,
-          "columns": ["id", "empresa_id"]
+          "columns": [
+            "id",
+            "empresa_id"
+          ]
         }
       },
       "policies": {
@@ -5549,7 +5491,9 @@
           "name": "aislamiento_por_empresa",
           "as": "PERMISSIVE",
           "for": "ALL",
-          "to": ["arrancar_app"],
+          "to": [
+            "arrancar_app"
+          ],
           "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
           "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
         }
@@ -5714,8 +5658,12 @@
           "tableFrom": "pagos_de_recibos",
           "tableTo": "empresas",
           "schemaTo": "core",
-          "columnsFrom": ["empresa_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -5724,8 +5672,12 @@
           "tableFrom": "pagos_de_recibos",
           "tableTo": "usuarios",
           "schemaTo": "core",
-          "columnsFrom": ["entregado_por"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "entregado_por"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -5734,8 +5686,14 @@
           "tableFrom": "pagos_de_recibos",
           "tableTo": "pagos",
           "schemaTo": "planilla",
-          "columnsFrom": ["pago_id", "empresa_id"],
-          "columnsTo": ["id", "empresa_id"],
+          "columnsFrom": [
+            "pago_id",
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id",
+            "empresa_id"
+          ],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -5744,8 +5702,18 @@
           "tableFrom": "pagos_de_recibos",
           "tableTo": "recibos",
           "schemaTo": "planilla",
-          "columnsFrom": ["recibo_id", "localidad_id", "grupo_de_pago_id", "empresa_id"],
-          "columnsTo": ["id", "localidad_id", "grupo_de_pago_id", "empresa_id"],
+          "columnsFrom": [
+            "recibo_id",
+            "localidad_id",
+            "grupo_de_pago_id",
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id",
+            "localidad_id",
+            "grupo_de_pago_id",
+            "empresa_id"
+          ],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -5757,7 +5725,9 @@
           "name": "aislamiento_por_empresa",
           "as": "PERMISSIVE",
           "for": "ALL",
-          "to": ["arrancar_app"],
+          "to": [
+            "arrancar_app"
+          ],
           "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
           "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
         },
@@ -5765,7 +5735,9 @@
           "name": "alcance_empresas_localidades",
           "as": "RESTRICTIVE",
           "for": "ALL",
-          "to": ["arrancar_app"],
+          "to": [
+            "arrancar_app"
+          ],
           "using": "'empresas.localidades' = any (string_to_array((select current_setting('app.alcance_total', true)), ','))\n    or localidad_id in (\n      select a.localidad_id from empresas.accesos_a_localidades a\n      where a.empresa_id = (select nullif(current_setting('app.empresa_id', true), '')::uuid)\n        and a.usuario_id = (select nullif(current_setting('app.usuario_id', true), '')::uuid)\n    )",
           "withCheck": "'empresas.localidades' = any (string_to_array((select current_setting('app.alcance_total', true)), ','))\n    or localidad_id in (\n      select a.localidad_id from empresas.accesos_a_localidades a\n      where a.empresa_id = (select nullif(current_setting('app.empresa_id', true), '')::uuid)\n        and a.usuario_id = (select nullif(current_setting('app.usuario_id', true), '')::uuid)\n    )"
         },
@@ -5773,7 +5745,9 @@
           "name": "alcance_planilla_grupos_de_pago",
           "as": "RESTRICTIVE",
           "for": "ALL",
-          "to": ["arrancar_app"],
+          "to": [
+            "arrancar_app"
+          ],
           "using": "'planilla.grupos-de-pago' = any (string_to_array((select current_setting('app.alcance_total', true)), ','))\n    or grupo_de_pago_id in (\n      select a.grupo_de_pago_id from planilla.accesos_a_grupos_de_pago a\n      where a.empresa_id = (select nullif(current_setting('app.empresa_id', true), '')::uuid)\n        and a.usuario_id = (select nullif(current_setting('app.usuario_id', true), '')::uuid)\n    )",
           "withCheck": "'planilla.grupos-de-pago' = any (string_to_array((select current_setting('app.alcance_total', true)), ','))\n    or grupo_de_pago_id in (\n      select a.grupo_de_pago_id from planilla.accesos_a_grupos_de_pago a\n      where a.empresa_id = (select nullif(current_setting('app.empresa_id', true), '')::uuid)\n        and a.usuario_id = (select nullif(current_setting('app.usuario_id', true), '')::uuid)\n    )"
         }
@@ -5974,8 +5948,12 @@
           "tableFrom": "pagos",
           "tableTo": "empresas",
           "schemaTo": "core",
-          "columnsFrom": ["empresa_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -5984,8 +5962,14 @@
           "tableFrom": "pagos",
           "tableTo": "movimientos",
           "schemaTo": "bancos",
-          "columnsFrom": ["movimiento_id", "empresa_id"],
-          "columnsTo": ["id", "empresa_id"],
+          "columnsFrom": [
+            "movimiento_id",
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id",
+            "empresa_id"
+          ],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -5994,8 +5978,14 @@
           "tableFrom": "pagos",
           "tableTo": "retiros_de_efectivo",
           "schemaTo": "planilla",
-          "columnsFrom": ["retiro_id", "empresa_id"],
-          "columnsTo": ["id", "empresa_id"],
+          "columnsFrom": [
+            "retiro_id",
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id",
+            "empresa_id"
+          ],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -6005,12 +5995,19 @@
         "pagos_numero_unico": {
           "name": "pagos_numero_unico",
           "nullsNotDistinct": false,
-          "columns": ["empresa_id", "anio", "numero"]
+          "columns": [
+            "empresa_id",
+            "anio",
+            "numero"
+          ]
         },
         "pagos_id_empresa_unico": {
           "name": "pagos_id_empresa_unico",
           "nullsNotDistinct": false,
-          "columns": ["id", "empresa_id"]
+          "columns": [
+            "id",
+            "empresa_id"
+          ]
         }
       },
       "policies": {
@@ -6018,7 +6015,9 @@
           "name": "aislamiento_por_empresa",
           "as": "PERMISSIVE",
           "for": "ALL",
-          "to": ["arrancar_app"],
+          "to": [
+            "arrancar_app"
+          ],
           "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
           "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
         }
@@ -6118,7 +6117,11 @@
         "parametros_legales_vigencia_unica": {
           "name": "parametros_legales_vigencia_unica",
           "nullsNotDistinct": false,
-          "columns": ["clave", "vigente_desde", "version"]
+          "columns": [
+            "clave",
+            "vigente_desde",
+            "version"
+          ]
         }
       },
       "policies": {
@@ -6126,21 +6129,25 @@
           "name": "agregar_solo_soporte",
           "as": "PERMISSIVE",
           "for": "INSERT",
-          "to": ["arrancar_app"],
+          "to": [
+            "arrancar_app"
+          ],
           "withCheck": "core.es_superacceso_de_la_transaccion()"
         },
         "leer_en_la_instalacion": {
           "name": "leer_en_la_instalacion",
           "as": "PERMISSIVE",
           "for": "SELECT",
-          "to": ["arrancar_app"],
+          "to": [
+            "arrancar_app"
+          ],
           "using": "true"
         }
       },
       "checkConstraints": {
         "parametros_legales_clave_valida": {
           "name": "parametros_legales_clave_valida",
-          "value": "\"planilla\".\"parametros_legales\".\"clave\" in ('igss_laboral_pct', 'igss_patronal_pct', 'irtra_pct', 'intecap_pct', 'bonificacion_incentivo_mensual', 'recargo_hora_extra_pct', 'embargo_alimentos_max_pct', 'embargo_comun_max_pct', 'embargo_adicional_con_alimentos_pct', 'embargo_total_max_con_alimentos_pct', 'provision_indemnizacion_fiscal_pct', 'umbral_bancarizacion', 'jornada_total_max_horas', 'aguinaldo_pct', 'bono_14_pct', 'vacaciones_dias_por_anio', 'vacaciones_meses_promedio_agricola', 'vacaciones_meses_promedio_general', 'vacaciones_dias_minimos_trabajados', 'finiquito_periodos_anteriores_max', 'contrato_verbal_dias_max', 'contrato_verbal_obra_monto_max')"
+          "value": "\"planilla\".\"parametros_legales\".\"clave\" in ('igss_laboral_pct', 'igss_patronal_pct', 'irtra_pct', 'intecap_pct', 'bonificacion_incentivo_mensual', 'recargo_hora_extra_pct', 'embargo_alimentos_max_pct', 'embargo_comun_max_pct', 'embargo_adicional_con_alimentos_pct', 'embargo_total_max_con_alimentos_pct', 'provision_indemnizacion_fiscal_pct', 'umbral_bancarizacion', 'jornada_total_max_horas', 'aguinaldo_pct', 'bono_14_pct', 'vacaciones_dias_por_anio', 'vacaciones_meses_promedio_agricola', 'vacaciones_meses_promedio_general', 'vacaciones_dias_minimos_trabajados', 'finiquito_periodos_anteriores_max', 'contrato_verbal_dias_max', 'contrato_verbal_obra_monto_max', 'lactancia_meses')"
         },
         "parametros_legales_version_valida": {
           "name": "parametros_legales_version_valida",
@@ -6450,8 +6457,12 @@
           "tableFrom": "planillas",
           "tableTo": "empresas",
           "schemaTo": "core",
-          "columnsFrom": ["empresa_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -6460,8 +6471,12 @@
           "tableFrom": "planillas",
           "tableTo": "usuarios",
           "schemaTo": "core",
-          "columnsFrom": ["calculada_por"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "calculada_por"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -6470,8 +6485,12 @@
           "tableFrom": "planillas",
           "tableTo": "usuarios",
           "schemaTo": "core",
-          "columnsFrom": ["aprobada_por"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "aprobada_por"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -6480,8 +6499,12 @@
           "tableFrom": "planillas",
           "tableTo": "usuarios",
           "schemaTo": "core",
-          "columnsFrom": ["anulada_por"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "anulada_por"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -6490,8 +6513,14 @@
           "tableFrom": "planillas",
           "tableTo": "grupos_de_pago",
           "schemaTo": "planilla",
-          "columnsFrom": ["grupo_de_pago_id", "empresa_id"],
-          "columnsTo": ["id", "empresa_id"],
+          "columnsFrom": [
+            "grupo_de_pago_id",
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id",
+            "empresa_id"
+          ],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -6500,8 +6529,14 @@
           "tableFrom": "planillas",
           "tableTo": "planillas",
           "schemaTo": "planilla",
-          "columnsFrom": ["complementa_a", "empresa_id"],
-          "columnsTo": ["id", "empresa_id"],
+          "columnsFrom": [
+            "complementa_a",
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id",
+            "empresa_id"
+          ],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -6510,8 +6545,14 @@
           "tableFrom": "planillas",
           "tableTo": "localidades",
           "schemaTo": "empresas",
-          "columnsFrom": ["localidad_id", "empresa_id"],
-          "columnsTo": ["id", "empresa_id"],
+          "columnsFrom": [
+            "localidad_id",
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id",
+            "empresa_id"
+          ],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -6521,12 +6562,19 @@
         "planillas_id_empresa_unico": {
           "name": "planillas_id_empresa_unico",
           "nullsNotDistinct": false,
-          "columns": ["id", "empresa_id"]
+          "columns": [
+            "id",
+            "empresa_id"
+          ]
         },
         "planillas_numero_unico": {
           "name": "planillas_numero_unico",
           "nullsNotDistinct": false,
-          "columns": ["empresa_id", "anio", "numero"]
+          "columns": [
+            "empresa_id",
+            "anio",
+            "numero"
+          ]
         }
       },
       "policies": {
@@ -6534,7 +6582,9 @@
           "name": "aislamiento_por_empresa",
           "as": "PERMISSIVE",
           "for": "ALL",
-          "to": ["arrancar_app"],
+          "to": [
+            "arrancar_app"
+          ],
           "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
           "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
         },
@@ -6542,7 +6592,9 @@
           "name": "alcance_planilla_grupos_de_pago",
           "as": "RESTRICTIVE",
           "for": "ALL",
-          "to": ["arrancar_app"],
+          "to": [
+            "arrancar_app"
+          ],
           "using": "'planilla.grupos-de-pago' = any (string_to_array((select current_setting('app.alcance_total', true)), ','))\n    or grupo_de_pago_id in (\n      select a.grupo_de_pago_id from planilla.accesos_a_grupos_de_pago a\n      where a.empresa_id = (select nullif(current_setting('app.empresa_id', true), '')::uuid)\n        and a.usuario_id = (select nullif(current_setting('app.usuario_id', true), '')::uuid)\n    )",
           "withCheck": "'planilla.grupos-de-pago' = any (string_to_array((select current_setting('app.alcance_total', true)), ','))\n    or grupo_de_pago_id in (\n      select a.grupo_de_pago_id from planilla.accesos_a_grupos_de_pago a\n      where a.empresa_id = (select nullif(current_setting('app.empresa_id', true), '')::uuid)\n        and a.usuario_id = (select nullif(current_setting('app.usuario_id', true), '')::uuid)\n    )"
         },
@@ -6550,7 +6602,9 @@
           "name": "alcance_empresas_localidades",
           "as": "RESTRICTIVE",
           "for": "ALL",
-          "to": ["arrancar_app"],
+          "to": [
+            "arrancar_app"
+          ],
           "using": "localidad_id is null or 'empresas.localidades' = any (string_to_array((select current_setting('app.alcance_total', true)), ','))\n    or localidad_id in (\n      select a.localidad_id from empresas.accesos_a_localidades a\n      where a.empresa_id = (select nullif(current_setting('app.empresa_id', true), '')::uuid)\n        and a.usuario_id = (select nullif(current_setting('app.usuario_id', true), '')::uuid)\n    )",
           "withCheck": "localidad_id is null or 'empresas.localidades' = any (string_to_array((select current_setting('app.alcance_total', true)), ','))\n    or localidad_id in (\n      select a.localidad_id from empresas.accesos_a_localidades a\n      where a.empresa_id = (select nullif(current_setting('app.empresa_id', true), '')::uuid)\n        and a.usuario_id = (select nullif(current_setting('app.usuario_id', true), '')::uuid)\n    )"
         }
@@ -6591,6 +6645,377 @@
         "planillas_anulacion_completa": {
           "name": "planillas_anulacion_completa",
           "value": "(\"planilla\".\"planillas\".\"anulada_por\" is null) = (\"planilla\".\"planillas\".\"anulada_en\" is null) and (\"planilla\".\"planillas\".\"anulada_por\" is null) = (\"planilla\".\"planillas\".\"fecha_de_anulacion\" is null) and (\"planilla\".\"planillas\".\"anulada_por\" is null) = (\"planilla\".\"planillas\".\"motivo_de_anulacion\" is null)"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "planilla.protecciones_de_maternidad": {
+      "name": "protecciones_de_maternidad",
+      "schema": "planilla",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "empresa_id": {
+          "name": "empresa_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "trabajador_id": {
+          "name": "trabajador_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "relacion_id": {
+          "name": "relacion_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "localidad_id": {
+          "name": "localidad_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "grupo_de_pago_id": {
+          "name": "grupo_de_pago_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "fecha_de_aviso": {
+          "name": "fecha_de_aviso",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "fecha_de_certificacion": {
+          "name": "fecha_de_certificacion",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "fecha_probable_de_parto": {
+          "name": "fecha_probable_de_parto",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "fecha_real_de_parto": {
+          "name": "fecha_real_de_parto",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "fecha_fin_de_lactancia": {
+          "name": "fecha_fin_de_lactancia",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "fecha_fin_de_proteccion": {
+          "name": "fecha_fin_de_proteccion",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "juzgado": {
+          "name": "juzgado",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "expediente": {
+          "name": "expediente",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "fecha_de_autorizacion": {
+          "name": "fecha_de_autorizacion",
+          "type": "date",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "anulada_en": {
+          "name": "anulada_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "creado_en": {
+          "name": "creado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "actualizado_en": {
+          "name": "actualizado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "creado_por": {
+          "name": "creado_por",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
+        },
+        "actualizado_por": {
+          "name": "actualizado_por",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
+        }
+      },
+      "indexes": {
+        "protecciones_de_maternidad_aviso_unico": {
+          "name": "protecciones_de_maternidad_aviso_unico",
+          "columns": [
+            {
+              "expression": "empresa_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "relacion_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            },
+            {
+              "expression": "fecha_de_aviso",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": true,
+          "where": "\"planilla\".\"protecciones_de_maternidad\".\"anulada_en\" is null",
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "protecciones_de_maternidad_trabajador_idx": {
+          "name": "protecciones_de_maternidad_trabajador_idx",
+          "columns": [
+            {
+              "expression": "trabajador_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "protecciones_de_maternidad_relacion_idx": {
+          "name": "protecciones_de_maternidad_relacion_idx",
+          "columns": [
+            {
+              "expression": "relacion_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        },
+        "protecciones_de_maternidad_localidad_idx": {
+          "name": "protecciones_de_maternidad_localidad_idx",
+          "columns": [
+            {
+              "expression": "localidad_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "protecciones_de_maternidad_empresa_id_empresas_id_fk": {
+          "name": "protecciones_de_maternidad_empresa_id_empresas_id_fk",
+          "tableFrom": "protecciones_de_maternidad",
+          "tableTo": "empresas",
+          "schemaTo": "core",
+          "columnsFrom": [
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "protecciones_de_maternidad_trabajador_fk": {
+          "name": "protecciones_de_maternidad_trabajador_fk",
+          "tableFrom": "protecciones_de_maternidad",
+          "tableTo": "trabajadores",
+          "schemaTo": "planilla",
+          "columnsFrom": [
+            "trabajador_id",
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id",
+            "empresa_id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "protecciones_de_maternidad_relacion_fk": {
+          "name": "protecciones_de_maternidad_relacion_fk",
+          "tableFrom": "protecciones_de_maternidad",
+          "tableTo": "relaciones_laborales",
+          "schemaTo": "planilla",
+          "columnsFrom": [
+            "relacion_id",
+            "empresa_id",
+            "trabajador_id",
+            "localidad_id"
+          ],
+          "columnsTo": [
+            "id",
+            "empresa_id",
+            "trabajador_id",
+            "localidad_id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "cascade"
+        },
+        "protecciones_de_maternidad_relacion_grupo_fk": {
+          "name": "protecciones_de_maternidad_relacion_grupo_fk",
+          "tableFrom": "protecciones_de_maternidad",
+          "tableTo": "relaciones_laborales",
+          "schemaTo": "planilla",
+          "columnsFrom": [
+            "relacion_id",
+            "empresa_id",
+            "grupo_de_pago_id"
+          ],
+          "columnsTo": [
+            "id",
+            "empresa_id",
+            "grupo_de_pago_id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "cascade"
+        },
+        "protecciones_de_maternidad_localidad_fk": {
+          "name": "protecciones_de_maternidad_localidad_fk",
+          "tableFrom": "protecciones_de_maternidad",
+          "tableTo": "localidades",
+          "schemaTo": "empresas",
+          "columnsFrom": [
+            "localidad_id",
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id",
+            "empresa_id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        },
+        "protecciones_de_maternidad_grupo_fk": {
+          "name": "protecciones_de_maternidad_grupo_fk",
+          "tableFrom": "protecciones_de_maternidad",
+          "tableTo": "grupos_de_pago",
+          "schemaTo": "planilla",
+          "columnsFrom": [
+            "grupo_de_pago_id",
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id",
+            "empresa_id"
+          ],
+          "onDelete": "no action",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {
+        "aislamiento_por_empresa": {
+          "name": "aislamiento_por_empresa",
+          "as": "PERMISSIVE",
+          "for": "ALL",
+          "to": [
+            "arrancar_app"
+          ],
+          "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
+          "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
+        },
+        "alcance_empresas_localidades": {
+          "name": "alcance_empresas_localidades",
+          "as": "RESTRICTIVE",
+          "for": "ALL",
+          "to": [
+            "arrancar_app"
+          ],
+          "using": "'empresas.localidades' = any (string_to_array((select current_setting('app.alcance_total', true)), ','))\n    or localidad_id in (\n      select a.localidad_id from empresas.accesos_a_localidades a\n      where a.empresa_id = (select nullif(current_setting('app.empresa_id', true), '')::uuid)\n        and a.usuario_id = (select nullif(current_setting('app.usuario_id', true), '')::uuid)\n    )",
+          "withCheck": "'empresas.localidades' = any (string_to_array((select current_setting('app.alcance_total', true)), ','))\n    or localidad_id in (\n      select a.localidad_id from empresas.accesos_a_localidades a\n      where a.empresa_id = (select nullif(current_setting('app.empresa_id', true), '')::uuid)\n        and a.usuario_id = (select nullif(current_setting('app.usuario_id', true), '')::uuid)\n    )"
+        },
+        "alcance_planilla_grupos_de_pago": {
+          "name": "alcance_planilla_grupos_de_pago",
+          "as": "RESTRICTIVE",
+          "for": "ALL",
+          "to": [
+            "arrancar_app"
+          ],
+          "using": "grupo_de_pago_id is null or 'planilla.grupos-de-pago' = any (string_to_array((select current_setting('app.alcance_total', true)), ','))\n    or grupo_de_pago_id in (\n      select a.grupo_de_pago_id from planilla.accesos_a_grupos_de_pago a\n      where a.empresa_id = (select nullif(current_setting('app.empresa_id', true), '')::uuid)\n        and a.usuario_id = (select nullif(current_setting('app.usuario_id', true), '')::uuid)\n    )",
+          "withCheck": "grupo_de_pago_id is null or 'planilla.grupos-de-pago' = any (string_to_array((select current_setting('app.alcance_total', true)), ','))\n    or grupo_de_pago_id in (\n      select a.grupo_de_pago_id from planilla.accesos_a_grupos_de_pago a\n      where a.empresa_id = (select nullif(current_setting('app.empresa_id', true), '')::uuid)\n        and a.usuario_id = (select nullif(current_setting('app.usuario_id', true), '')::uuid)\n    )"
+        },
+        "solo_con_datos_sensibles": {
+          "name": "solo_con_datos_sensibles",
+          "as": "RESTRICTIVE",
+          "for": "ALL",
+          "to": [
+            "arrancar_app"
+          ],
+          "using": "current_setting('app.datos_sensibles', true) = 'si'",
+          "withCheck": "current_setting('app.datos_sensibles', true) = 'si'"
+        }
+      },
+      "checkConstraints": {
+        "protecciones_de_maternidad_autorizacion_valida": {
+          "name": "protecciones_de_maternidad_autorizacion_valida",
+          "value": "(\"planilla\".\"protecciones_de_maternidad\".\"juzgado\" is null) = (\"planilla\".\"protecciones_de_maternidad\".\"expediente\" is null)\n      and (\"planilla\".\"protecciones_de_maternidad\".\"juzgado\" is null) = (\"planilla\".\"protecciones_de_maternidad\".\"fecha_de_autorizacion\" is null)\n      and (\"planilla\".\"protecciones_de_maternidad\".\"juzgado\" is null or char_length(\"planilla\".\"protecciones_de_maternidad\".\"juzgado\") between 1 and 120)\n      and (\"planilla\".\"protecciones_de_maternidad\".\"expediente\" is null or char_length(\"planilla\".\"protecciones_de_maternidad\".\"expediente\") between 1 and 120)"
+        },
+        "protecciones_de_maternidad_certificacion_valida": {
+          "name": "protecciones_de_maternidad_certificacion_valida",
+          "value": "\"planilla\".\"protecciones_de_maternidad\".\"fecha_de_certificacion\" is null or \"planilla\".\"protecciones_de_maternidad\".\"fecha_de_certificacion\" >= \"planilla\".\"protecciones_de_maternidad\".\"fecha_de_aviso\""
+        },
+        "protecciones_de_maternidad_lactancia_valida": {
+          "name": "protecciones_de_maternidad_lactancia_valida",
+          "value": "\"planilla\".\"protecciones_de_maternidad\".\"fecha_fin_de_lactancia\" is null or (\"planilla\".\"protecciones_de_maternidad\".\"fecha_real_de_parto\" is not null and \"planilla\".\"protecciones_de_maternidad\".\"fecha_fin_de_lactancia\" > \"planilla\".\"protecciones_de_maternidad\".\"fecha_real_de_parto\")"
+        },
+        "protecciones_de_maternidad_cierre_valido": {
+          "name": "protecciones_de_maternidad_cierre_valido",
+          "value": "\"planilla\".\"protecciones_de_maternidad\".\"fecha_fin_de_proteccion\" is null or \"planilla\".\"protecciones_de_maternidad\".\"fecha_fin_de_proteccion\" >= \"planilla\".\"protecciones_de_maternidad\".\"fecha_de_aviso\""
         }
       },
       "isRLSEnabled": false
@@ -6793,8 +7218,12 @@
           "tableFrom": "puestos",
           "tableTo": "empresas",
           "schemaTo": "core",
-          "columnsFrom": ["empresa_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -6803,8 +7232,14 @@
           "tableFrom": "puestos",
           "tableTo": "departamentos",
           "schemaTo": "empresas",
-          "columnsFrom": ["departamento_id", "empresa_id"],
-          "columnsTo": ["id", "empresa_id"],
+          "columnsFrom": [
+            "departamento_id",
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id",
+            "empresa_id"
+          ],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -6814,7 +7249,10 @@
         "puestos_id_empresa_unico": {
           "name": "puestos_id_empresa_unico",
           "nullsNotDistinct": false,
-          "columns": ["id", "empresa_id"]
+          "columns": [
+            "id",
+            "empresa_id"
+          ]
         }
       },
       "policies": {
@@ -6822,7 +7260,9 @@
           "name": "aislamiento_por_empresa",
           "as": "PERMISSIVE",
           "for": "ALL",
-          "to": ["arrancar_app"],
+          "to": [
+            "arrancar_app"
+          ],
           "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
           "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
         }
@@ -7239,8 +7679,12 @@
           "tableFrom": "recibos",
           "tableTo": "empresas",
           "schemaTo": "core",
-          "columnsFrom": ["empresa_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -7249,8 +7693,14 @@
           "tableFrom": "recibos",
           "tableTo": "planillas",
           "schemaTo": "planilla",
-          "columnsFrom": ["planilla_id", "empresa_id"],
-          "columnsTo": ["id", "empresa_id"],
+          "columnsFrom": [
+            "planilla_id",
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id",
+            "empresa_id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -7259,8 +7709,14 @@
           "tableFrom": "recibos",
           "tableTo": "trabajadores",
           "schemaTo": "planilla",
-          "columnsFrom": ["trabajador_id", "empresa_id"],
-          "columnsTo": ["id", "empresa_id"],
+          "columnsFrom": [
+            "trabajador_id",
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id",
+            "empresa_id"
+          ],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -7269,8 +7725,14 @@
           "tableFrom": "recibos",
           "tableTo": "relaciones_laborales",
           "schemaTo": "planilla",
-          "columnsFrom": ["relacion_id", "empresa_id"],
-          "columnsTo": ["id", "empresa_id"],
+          "columnsFrom": [
+            "relacion_id",
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id",
+            "empresa_id"
+          ],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -7279,8 +7741,14 @@
           "tableFrom": "recibos",
           "tableTo": "condiciones",
           "schemaTo": "planilla",
-          "columnsFrom": ["condicion_id", "empresa_id"],
-          "columnsTo": ["id", "empresa_id"],
+          "columnsFrom": [
+            "condicion_id",
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id",
+            "empresa_id"
+          ],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -7289,8 +7757,14 @@
           "tableFrom": "recibos",
           "tableTo": "grupos_de_pago",
           "schemaTo": "planilla",
-          "columnsFrom": ["grupo_de_pago_id", "empresa_id"],
-          "columnsTo": ["id", "empresa_id"],
+          "columnsFrom": [
+            "grupo_de_pago_id",
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id",
+            "empresa_id"
+          ],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -7299,8 +7773,14 @@
           "tableFrom": "recibos",
           "tableTo": "localidades",
           "schemaTo": "empresas",
-          "columnsFrom": ["localidad_id", "empresa_id"],
-          "columnsTo": ["id", "empresa_id"],
+          "columnsFrom": [
+            "localidad_id",
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id",
+            "empresa_id"
+          ],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -7309,8 +7789,14 @@
           "tableFrom": "recibos",
           "tableTo": "departamentos",
           "schemaTo": "empresas",
-          "columnsFrom": ["departamento_id", "empresa_id"],
-          "columnsTo": ["id", "empresa_id"],
+          "columnsFrom": [
+            "departamento_id",
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id",
+            "empresa_id"
+          ],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -7320,12 +7806,21 @@
         "recibos_numero_unico": {
           "name": "recibos_numero_unico",
           "nullsNotDistinct": false,
-          "columns": ["empresa_id", "anio", "numero"]
+          "columns": [
+            "empresa_id",
+            "anio",
+            "numero"
+          ]
         },
         "recibos_alcance_unico": {
           "name": "recibos_alcance_unico",
           "nullsNotDistinct": false,
-          "columns": ["id", "localidad_id", "grupo_de_pago_id", "empresa_id"]
+          "columns": [
+            "id",
+            "localidad_id",
+            "grupo_de_pago_id",
+            "empresa_id"
+          ]
         }
       },
       "policies": {
@@ -7333,7 +7828,9 @@
           "name": "aislamiento_por_empresa",
           "as": "PERMISSIVE",
           "for": "ALL",
-          "to": ["arrancar_app"],
+          "to": [
+            "arrancar_app"
+          ],
           "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
           "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
         },
@@ -7341,7 +7838,9 @@
           "name": "alcance_empresas_localidades",
           "as": "RESTRICTIVE",
           "for": "ALL",
-          "to": ["arrancar_app"],
+          "to": [
+            "arrancar_app"
+          ],
           "using": "'empresas.localidades' = any (string_to_array((select current_setting('app.alcance_total', true)), ','))\n    or localidad_id in (\n      select a.localidad_id from empresas.accesos_a_localidades a\n      where a.empresa_id = (select nullif(current_setting('app.empresa_id', true), '')::uuid)\n        and a.usuario_id = (select nullif(current_setting('app.usuario_id', true), '')::uuid)\n    )",
           "withCheck": "'empresas.localidades' = any (string_to_array((select current_setting('app.alcance_total', true)), ','))\n    or localidad_id in (\n      select a.localidad_id from empresas.accesos_a_localidades a\n      where a.empresa_id = (select nullif(current_setting('app.empresa_id', true), '')::uuid)\n        and a.usuario_id = (select nullif(current_setting('app.usuario_id', true), '')::uuid)\n    )"
         },
@@ -7349,7 +7848,9 @@
           "name": "alcance_planilla_grupos_de_pago",
           "as": "RESTRICTIVE",
           "for": "ALL",
-          "to": ["arrancar_app"],
+          "to": [
+            "arrancar_app"
+          ],
           "using": "'planilla.grupos-de-pago' = any (string_to_array((select current_setting('app.alcance_total', true)), ','))\n    or grupo_de_pago_id in (\n      select a.grupo_de_pago_id from planilla.accesos_a_grupos_de_pago a\n      where a.empresa_id = (select nullif(current_setting('app.empresa_id', true), '')::uuid)\n        and a.usuario_id = (select nullif(current_setting('app.usuario_id', true), '')::uuid)\n    )",
           "withCheck": "'planilla.grupos-de-pago' = any (string_to_array((select current_setting('app.alcance_total', true)), ','))\n    or grupo_de_pago_id in (\n      select a.grupo_de_pago_id from planilla.accesos_a_grupos_de_pago a\n      where a.empresa_id = (select nullif(current_setting('app.empresa_id', true), '')::uuid)\n        and a.usuario_id = (select nullif(current_setting('app.usuario_id', true), '')::uuid)\n    )"
         }
@@ -7595,8 +8096,12 @@
           "tableFrom": "relaciones_laborales",
           "tableTo": "empresas",
           "schemaTo": "core",
-          "columnsFrom": ["empresa_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -7605,8 +8110,14 @@
           "tableFrom": "relaciones_laborales",
           "tableTo": "trabajadores",
           "schemaTo": "planilla",
-          "columnsFrom": ["trabajador_id", "empresa_id"],
-          "columnsTo": ["id", "empresa_id"],
+          "columnsFrom": [
+            "trabajador_id",
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id",
+            "empresa_id"
+          ],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -7616,17 +8127,29 @@
         "relaciones_laborales_id_empresa_unico": {
           "name": "relaciones_laborales_id_empresa_unico",
           "nullsNotDistinct": false,
-          "columns": ["id", "empresa_id"]
+          "columns": [
+            "id",
+            "empresa_id"
+          ]
         },
         "relaciones_laborales_id_ubicacion_unico": {
           "name": "relaciones_laborales_id_ubicacion_unico",
           "nullsNotDistinct": false,
-          "columns": ["id", "empresa_id", "trabajador_id", "localidad_id"]
+          "columns": [
+            "id",
+            "empresa_id",
+            "trabajador_id",
+            "localidad_id"
+          ]
         },
         "relaciones_laborales_id_grupo_unico": {
           "name": "relaciones_laborales_id_grupo_unico",
           "nullsNotDistinct": false,
-          "columns": ["id", "empresa_id", "grupo_de_pago_id"]
+          "columns": [
+            "id",
+            "empresa_id",
+            "grupo_de_pago_id"
+          ]
         }
       },
       "policies": {
@@ -7634,7 +8157,9 @@
           "name": "aislamiento_por_empresa",
           "as": "PERMISSIVE",
           "for": "ALL",
-          "to": ["arrancar_app"],
+          "to": [
+            "arrancar_app"
+          ],
           "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
           "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
         },
@@ -7642,7 +8167,9 @@
           "name": "alcance_empresas_localidades",
           "as": "RESTRICTIVE",
           "for": "ALL",
-          "to": ["arrancar_app"],
+          "to": [
+            "arrancar_app"
+          ],
           "using": "'empresas.localidades' = any (string_to_array((select current_setting('app.alcance_total', true)), ','))\n    or localidad_id in (\n      select a.localidad_id from empresas.accesos_a_localidades a\n      where a.empresa_id = (select nullif(current_setting('app.empresa_id', true), '')::uuid)\n        and a.usuario_id = (select nullif(current_setting('app.usuario_id', true), '')::uuid)\n    )",
           "withCheck": "'empresas.localidades' = any (string_to_array((select current_setting('app.alcance_total', true)), ','))\n    or localidad_id in (\n      select a.localidad_id from empresas.accesos_a_localidades a\n      where a.empresa_id = (select nullif(current_setting('app.empresa_id', true), '')::uuid)\n        and a.usuario_id = (select nullif(current_setting('app.usuario_id', true), '')::uuid)\n    )"
         },
@@ -7650,7 +8177,9 @@
           "name": "alcance_planilla_grupos_de_pago",
           "as": "RESTRICTIVE",
           "for": "ALL",
-          "to": ["arrancar_app"],
+          "to": [
+            "arrancar_app"
+          ],
           "using": "grupo_de_pago_id is null or 'planilla.grupos-de-pago' = any (string_to_array((select current_setting('app.alcance_total', true)), ','))\n    or grupo_de_pago_id in (\n      select a.grupo_de_pago_id from planilla.accesos_a_grupos_de_pago a\n      where a.empresa_id = (select nullif(current_setting('app.empresa_id', true), '')::uuid)\n        and a.usuario_id = (select nullif(current_setting('app.usuario_id', true), '')::uuid)\n    )",
           "withCheck": "grupo_de_pago_id is null or 'planilla.grupos-de-pago' = any (string_to_array((select current_setting('app.alcance_total', true)), ','))\n    or grupo_de_pago_id in (\n      select a.grupo_de_pago_id from planilla.accesos_a_grupos_de_pago a\n      where a.empresa_id = (select nullif(current_setting('app.empresa_id', true), '')::uuid)\n        and a.usuario_id = (select nullif(current_setting('app.usuario_id', true), '')::uuid)\n    )"
         }
@@ -7926,8 +8455,12 @@
           "tableFrom": "retiros_de_efectivo",
           "tableTo": "empresas",
           "schemaTo": "core",
-          "columnsFrom": ["empresa_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -7936,8 +8469,12 @@
           "tableFrom": "retiros_de_efectivo",
           "tableTo": "usuarios",
           "schemaTo": "core",
-          "columnsFrom": ["custodio_usuario_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "custodio_usuario_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "set null",
           "onUpdate": "no action"
         },
@@ -7946,8 +8483,14 @@
           "tableFrom": "retiros_de_efectivo",
           "tableTo": "movimientos",
           "schemaTo": "bancos",
-          "columnsFrom": ["movimiento_id", "empresa_id"],
-          "columnsTo": ["id", "empresa_id"],
+          "columnsFrom": [
+            "movimiento_id",
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id",
+            "empresa_id"
+          ],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -7956,8 +8499,14 @@
           "tableFrom": "retiros_de_efectivo",
           "tableTo": "movimientos",
           "schemaTo": "bancos",
-          "columnsFrom": ["movimiento_de_deposito_id", "empresa_id"],
-          "columnsTo": ["id", "empresa_id"],
+          "columnsFrom": [
+            "movimiento_de_deposito_id",
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id",
+            "empresa_id"
+          ],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -7967,12 +8516,19 @@
         "retiros_numero_unico": {
           "name": "retiros_numero_unico",
           "nullsNotDistinct": false,
-          "columns": ["empresa_id", "anio", "numero"]
+          "columns": [
+            "empresa_id",
+            "anio",
+            "numero"
+          ]
         },
         "retiros_id_empresa_unico": {
           "name": "retiros_id_empresa_unico",
           "nullsNotDistinct": false,
-          "columns": ["id", "empresa_id"]
+          "columns": [
+            "id",
+            "empresa_id"
+          ]
         }
       },
       "policies": {
@@ -7980,7 +8536,9 @@
           "name": "aislamiento_por_empresa",
           "as": "PERMISSIVE",
           "for": "ALL",
-          "to": ["arrancar_app"],
+          "to": [
+            "arrancar_app"
+          ],
           "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
           "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
         }
@@ -8112,7 +8670,12 @@
         "salarios_minimos_vigencia_unica": {
           "name": "salarios_minimos_vigencia_unica",
           "nullsNotDistinct": false,
-          "columns": ["actividad", "circunscripcion", "vigente_desde", "version"]
+          "columns": [
+            "actividad",
+            "circunscripcion",
+            "vigente_desde",
+            "version"
+          ]
         }
       },
       "policies": {
@@ -8120,14 +8683,18 @@
           "name": "agregar_solo_soporte",
           "as": "PERMISSIVE",
           "for": "INSERT",
-          "to": ["arrancar_app"],
+          "to": [
+            "arrancar_app"
+          ],
           "withCheck": "core.es_superacceso_de_la_transaccion()"
         },
         "leer_en_la_instalacion": {
           "name": "leer_en_la_instalacion",
           "as": "PERMISSIVE",
           "for": "SELECT",
-          "to": ["arrancar_app"],
+          "to": [
+            "arrancar_app"
+          ],
           "using": "true"
         }
       },
@@ -8352,8 +8919,12 @@
           "tableFrom": "saldos_iniciales",
           "tableTo": "empresas",
           "schemaTo": "core",
-          "columnsFrom": ["empresa_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -8362,8 +8933,14 @@
           "tableFrom": "saldos_iniciales",
           "tableTo": "trabajadores",
           "schemaTo": "planilla",
-          "columnsFrom": ["trabajador_id", "empresa_id"],
-          "columnsTo": ["id", "empresa_id"],
+          "columnsFrom": [
+            "trabajador_id",
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id",
+            "empresa_id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -8372,8 +8949,18 @@
           "tableFrom": "saldos_iniciales",
           "tableTo": "relaciones_laborales",
           "schemaTo": "planilla",
-          "columnsFrom": ["relacion_id", "empresa_id", "trabajador_id", "localidad_id"],
-          "columnsTo": ["id", "empresa_id", "trabajador_id", "localidad_id"],
+          "columnsFrom": [
+            "relacion_id",
+            "empresa_id",
+            "trabajador_id",
+            "localidad_id"
+          ],
+          "columnsTo": [
+            "id",
+            "empresa_id",
+            "trabajador_id",
+            "localidad_id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "cascade"
         },
@@ -8382,8 +8969,16 @@
           "tableFrom": "saldos_iniciales",
           "tableTo": "relaciones_laborales",
           "schemaTo": "planilla",
-          "columnsFrom": ["relacion_id", "empresa_id", "grupo_de_pago_id"],
-          "columnsTo": ["id", "empresa_id", "grupo_de_pago_id"],
+          "columnsFrom": [
+            "relacion_id",
+            "empresa_id",
+            "grupo_de_pago_id"
+          ],
+          "columnsTo": [
+            "id",
+            "empresa_id",
+            "grupo_de_pago_id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "cascade"
         },
@@ -8392,8 +8987,14 @@
           "tableFrom": "saldos_iniciales",
           "tableTo": "localidades",
           "schemaTo": "empresas",
-          "columnsFrom": ["localidad_id", "empresa_id"],
-          "columnsTo": ["id", "empresa_id"],
+          "columnsFrom": [
+            "localidad_id",
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id",
+            "empresa_id"
+          ],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -8402,8 +9003,14 @@
           "tableFrom": "saldos_iniciales",
           "tableTo": "grupos_de_pago",
           "schemaTo": "planilla",
-          "columnsFrom": ["grupo_de_pago_id", "empresa_id"],
-          "columnsTo": ["id", "empresa_id"],
+          "columnsFrom": [
+            "grupo_de_pago_id",
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id",
+            "empresa_id"
+          ],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -8413,7 +9020,10 @@
         "saldos_iniciales_relacion_unico": {
           "name": "saldos_iniciales_relacion_unico",
           "nullsNotDistinct": false,
-          "columns": ["empresa_id", "relacion_id"]
+          "columns": [
+            "empresa_id",
+            "relacion_id"
+          ]
         }
       },
       "policies": {
@@ -8421,7 +9031,9 @@
           "name": "aislamiento_por_empresa",
           "as": "PERMISSIVE",
           "for": "ALL",
-          "to": ["arrancar_app"],
+          "to": [
+            "arrancar_app"
+          ],
           "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
           "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
         },
@@ -8429,7 +9041,9 @@
           "name": "alcance_empresas_localidades",
           "as": "RESTRICTIVE",
           "for": "ALL",
-          "to": ["arrancar_app"],
+          "to": [
+            "arrancar_app"
+          ],
           "using": "'empresas.localidades' = any (string_to_array((select current_setting('app.alcance_total', true)), ','))\n    or localidad_id in (\n      select a.localidad_id from empresas.accesos_a_localidades a\n      where a.empresa_id = (select nullif(current_setting('app.empresa_id', true), '')::uuid)\n        and a.usuario_id = (select nullif(current_setting('app.usuario_id', true), '')::uuid)\n    )",
           "withCheck": "'empresas.localidades' = any (string_to_array((select current_setting('app.alcance_total', true)), ','))\n    or localidad_id in (\n      select a.localidad_id from empresas.accesos_a_localidades a\n      where a.empresa_id = (select nullif(current_setting('app.empresa_id', true), '')::uuid)\n        and a.usuario_id = (select nullif(current_setting('app.usuario_id', true), '')::uuid)\n    )"
         },
@@ -8437,7 +9051,9 @@
           "name": "alcance_planilla_grupos_de_pago",
           "as": "RESTRICTIVE",
           "for": "ALL",
-          "to": ["arrancar_app"],
+          "to": [
+            "arrancar_app"
+          ],
           "using": "grupo_de_pago_id is null or 'planilla.grupos-de-pago' = any (string_to_array((select current_setting('app.alcance_total', true)), ','))\n    or grupo_de_pago_id in (\n      select a.grupo_de_pago_id from planilla.accesos_a_grupos_de_pago a\n      where a.empresa_id = (select nullif(current_setting('app.empresa_id', true), '')::uuid)\n        and a.usuario_id = (select nullif(current_setting('app.usuario_id', true), '')::uuid)\n    )",
           "withCheck": "grupo_de_pago_id is null or 'planilla.grupos-de-pago' = any (string_to_array((select current_setting('app.alcance_total', true)), ','))\n    or grupo_de_pago_id in (\n      select a.grupo_de_pago_id from planilla.accesos_a_grupos_de_pago a\n      where a.empresa_id = (select nullif(current_setting('app.empresa_id', true), '')::uuid)\n        and a.usuario_id = (select nullif(current_setting('app.usuario_id', true), '')::uuid)\n    )"
         }
@@ -8817,8 +9433,12 @@
           "tableFrom": "trabajadores",
           "tableTo": "empresas",
           "schemaTo": "core",
-          "columnsFrom": ["empresa_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -8827,8 +9447,12 @@
           "tableFrom": "trabajadores",
           "tableTo": "cuentas",
           "schemaTo": "core",
-          "columnsFrom": ["cuenta_id"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "cuenta_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "cascade",
           "onUpdate": "no action"
         },
@@ -8837,8 +9461,12 @@
           "tableFrom": "trabajadores",
           "tableTo": "usuarios",
           "schemaTo": "core",
-          "columnsFrom": ["mayoria_declarada_por"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "mayoria_declarada_por"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -8847,8 +9475,12 @@
           "tableFrom": "trabajadores",
           "tableTo": "usuarios",
           "schemaTo": "core",
-          "columnsFrom": ["cuenta_cambiada_por"],
-          "columnsTo": ["id"],
+          "columnsFrom": [
+            "cuenta_cambiada_por"
+          ],
+          "columnsTo": [
+            "id"
+          ],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -8857,8 +9489,14 @@
           "tableFrom": "trabajadores",
           "tableTo": "terceros",
           "schemaTo": "terceros",
-          "columnsFrom": ["tercero_id", "cuenta_id"],
-          "columnsTo": ["id", "cuenta_id"],
+          "columnsFrom": [
+            "tercero_id",
+            "cuenta_id"
+          ],
+          "columnsTo": [
+            "id",
+            "cuenta_id"
+          ],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -8867,8 +9505,14 @@
           "tableFrom": "trabajadores",
           "tableTo": "localidades",
           "schemaTo": "empresas",
-          "columnsFrom": ["localidad_id", "empresa_id"],
-          "columnsTo": ["id", "empresa_id"],
+          "columnsFrom": [
+            "localidad_id",
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id",
+            "empresa_id"
+          ],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -8877,8 +9521,14 @@
           "tableFrom": "trabajadores",
           "tableTo": "grupos_de_pago",
           "schemaTo": "planilla",
-          "columnsFrom": ["grupo_de_pago_id", "empresa_id"],
-          "columnsTo": ["id", "empresa_id"],
+          "columnsFrom": [
+            "grupo_de_pago_id",
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id",
+            "empresa_id"
+          ],
           "onDelete": "no action",
           "onUpdate": "no action"
         },
@@ -8887,8 +9537,14 @@
           "tableFrom": "trabajadores",
           "tableTo": "municipios",
           "schemaTo": "core",
-          "columnsFrom": ["vecindad_departamento_codigo", "vecindad_municipio_codigo"],
-          "columnsTo": ["departamento_codigo", "codigo"],
+          "columnsFrom": [
+            "vecindad_departamento_codigo",
+            "vecindad_municipio_codigo"
+          ],
+          "columnsTo": [
+            "departamento_codigo",
+            "codigo"
+          ],
           "onDelete": "no action",
           "onUpdate": "no action"
         }
@@ -8898,17 +9554,26 @@
         "trabajadores_id_empresa_unico": {
           "name": "trabajadores_id_empresa_unico",
           "nullsNotDistinct": false,
-          "columns": ["id", "empresa_id"]
+          "columns": [
+            "id",
+            "empresa_id"
+          ]
         },
         "trabajadores_tercero_unico": {
           "name": "trabajadores_tercero_unico",
           "nullsNotDistinct": false,
-          "columns": ["empresa_id", "tercero_id"]
+          "columns": [
+            "empresa_id",
+            "tercero_id"
+          ]
         },
         "trabajadores_codigo_unico": {
           "name": "trabajadores_codigo_unico",
           "nullsNotDistinct": false,
-          "columns": ["empresa_id", "codigo"]
+          "columns": [
+            "empresa_id",
+            "codigo"
+          ]
         }
       },
       "policies": {
@@ -8916,7 +9581,9 @@
           "name": "aislamiento_por_empresa",
           "as": "PERMISSIVE",
           "for": "ALL",
-          "to": ["arrancar_app"],
+          "to": [
+            "arrancar_app"
+          ],
           "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
           "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
         },
@@ -8924,7 +9591,9 @@
           "name": "alcance_empresas_localidades",
           "as": "RESTRICTIVE",
           "for": "ALL",
-          "to": ["arrancar_app"],
+          "to": [
+            "arrancar_app"
+          ],
           "using": "'empresas.localidades' = any (string_to_array((select current_setting('app.alcance_total', true)), ','))\n    or localidad_id in (\n      select a.localidad_id from empresas.accesos_a_localidades a\n      where a.empresa_id = (select nullif(current_setting('app.empresa_id', true), '')::uuid)\n        and a.usuario_id = (select nullif(current_setting('app.usuario_id', true), '')::uuid)\n    )",
           "withCheck": "'empresas.localidades' = any (string_to_array((select current_setting('app.alcance_total', true)), ','))\n    or localidad_id in (\n      select a.localidad_id from empresas.accesos_a_localidades a\n      where a.empresa_id = (select nullif(current_setting('app.empresa_id', true), '')::uuid)\n        and a.usuario_id = (select nullif(current_setting('app.usuario_id', true), '')::uuid)\n    )"
         },
@@ -8932,7 +9601,9 @@
           "name": "alcance_planilla_grupos_de_pago",
           "as": "RESTRICTIVE",
           "for": "ALL",
-          "to": ["arrancar_app"],
+          "to": [
+            "arrancar_app"
+          ],
           "using": "grupo_de_pago_id is null or 'planilla.grupos-de-pago' = any (string_to_array((select current_setting('app.alcance_total', true)), ','))\n    or grupo_de_pago_id in (\n      select a.grupo_de_pago_id from planilla.accesos_a_grupos_de_pago a\n      where a.empresa_id = (select nullif(current_setting('app.empresa_id', true), '')::uuid)\n        and a.usuario_id = (select nullif(current_setting('app.usuario_id', true), '')::uuid)\n    )",
           "withCheck": "grupo_de_pago_id is null or 'planilla.grupos-de-pago' = any (string_to_array((select current_setting('app.alcance_total', true)), ','))\n    or grupo_de_pago_id in (\n      select a.grupo_de_pago_id from planilla.accesos_a_grupos_de_pago a\n      where a.empresa_id = (select nullif(current_setting('app.empresa_id', true), '')::uuid)\n        and a.usuario_id = (select nullif(current_setting('app.usuario_id', true), '')::uuid)\n    )"
         }
@@ -8989,6 +9660,172 @@
         "trabajadores_incompleto_en_pareja": {
           "name": "trabajadores_incompleto_en_pareja",
           "value": "\"planilla\".\"trabajadores\".\"datos_incompletos\" = (\"planilla\".\"trabajadores\".\"incompleto_desde\" is not null)"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "planilla.emisiones_de_constancia": {
+      "name": "emisiones_de_constancia",
+      "schema": "planilla",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "empresa_id": {
+          "name": "empresa_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "nullif(current_setting('app.empresa_id', true), '')::uuid"
+        },
+        "recibo_id": {
+          "name": "recibo_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "version_del_texto": {
+          "name": "version_del_texto",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "primera_emision_en": {
+          "name": "primera_emision_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "impresiones": {
+          "name": "impresiones",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1
+        },
+        "ordinaria_citada_numero": {
+          "name": "ordinaria_citada_numero",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "ordinaria_citada_anio": {
+          "name": "ordinaria_citada_anio",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "creado_en": {
+          "name": "creado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "actualizado_en": {
+          "name": "actualizado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "creado_por": {
+          "name": "creado_por",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
+        },
+        "actualizado_por": {
+          "name": "actualizado_por",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
+        }
+      },
+      "indexes": {
+        "emisiones_de_constancia_empresa_idx": {
+          "name": "emisiones_de_constancia_empresa_idx",
+          "columns": [
+            {
+              "expression": "empresa_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "emisiones_de_constancia_empresa_id_empresas_id_fk": {
+          "name": "emisiones_de_constancia_empresa_id_empresas_id_fk",
+          "tableFrom": "emisiones_de_constancia",
+          "tableTo": "empresas",
+          "schemaTo": "core",
+          "columnsFrom": [
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "emisiones_de_constancia_recibo_id_recibos_id_fk": {
+          "name": "emisiones_de_constancia_recibo_id_recibos_id_fk",
+          "tableFrom": "emisiones_de_constancia",
+          "tableTo": "recibos",
+          "schemaTo": "planilla",
+          "columnsFrom": [
+            "recibo_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "emisiones_de_constancia_unica": {
+          "name": "emisiones_de_constancia_unica",
+          "nullsNotDistinct": false,
+          "columns": [
+            "recibo_id"
+          ]
+        }
+      },
+      "policies": {
+        "aislamiento_por_empresa": {
+          "name": "aislamiento_por_empresa",
+          "as": "PERMISSIVE",
+          "for": "ALL",
+          "to": [
+            "arrancar_app"
+          ],
+          "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
+          "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
+        }
+      },
+      "checkConstraints": {
+        "emisiones_de_constancia_valida": {
+          "name": "emisiones_de_constancia_valida",
+          "value": "\"planilla\".\"emisiones_de_constancia\".\"version_del_texto\" >= 1 and \"planilla\".\"emisiones_de_constancia\".\"impresiones\" >= 1"
+        },
+        "emisiones_de_constancia_ordinaria_completa": {
+          "name": "emisiones_de_constancia_ordinaria_completa",
+          "value": "(\"planilla\".\"emisiones_de_constancia\".\"ordinaria_citada_numero\" is null) = (\"planilla\".\"emisiones_de_constancia\".\"ordinaria_citada_anio\" is null)"
         }
       },
       "isRLSEnabled": false
