@@ -161,9 +161,12 @@ describe('consecuenciaDeQuitar', () => {
   const fila = (llave: string | null) => ({ llave, nombre: 'x', enlace: null, huerfana: false, falta: false });
 
   it('en un rol opcional el importe va al costo de cada línea', () => {
-    expect(consecuenciaDeQuitar(rol('iva_no_acreditable', { opcional: true }), fila(null))).toContain(
-      'costo o gasto de cada línea',
-    );
+    expect(
+      consecuenciaDeQuitar(
+        rol('iva_no_acreditable', { opcional: true, siFalta: 'el importe va al costo o gasto de cada línea' }),
+        fila(null),
+      ),
+    ).toContain('costo o gasto de cada línea');
   });
 
   it('con cuenta general, el registro pasa a usarla', () => {
@@ -261,6 +264,14 @@ describe('mensaje al quitar según el caso', () => {
     const texto = consecuenciaDeQuitar(r, fila(null));
     expect(texto).toContain('siguen igual');
     expect(texto).toContain('Lo ya contabilizado no cambia.');
+  });
+
+  it('un rol opcional dice qué pasa si falta, con el texto del servidor', () => {
+    const opcional = rol('r', { opcional: true, siFalta: 'la pérdida va a las pérdidas no deducibles' });
+
+    expect(consecuenciaDeQuitar(opcional, fila(null))).toContain(
+      'Sin esta cuenta, la pérdida va a las pérdidas no deducibles.',
+    );
   });
 
   it('el opcional no detiene nada', () => {

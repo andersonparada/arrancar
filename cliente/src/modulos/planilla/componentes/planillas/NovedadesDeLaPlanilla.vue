@@ -5,8 +5,10 @@ import { RouterLink } from 'vue-router';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import EstadoVacio from '@/modulos/core/componentes/EstadoVacio.vue';
 import { formatearCantidad, formatearFecha, formatearMonto } from '@/modulos/core/utilidades/formato';
+import type { Intercambio } from '@/modulos/core/composables/intercambio/usar-intercambio';
 import { novedadesVigentes, textoDeNovedad } from '../../composables/novedades/texto-de-novedad';
 import type { Novedad } from '../../servicios/novedades.api';
+import ExcelDeNovedades from './ExcelDeNovedades.vue';
 
 /**
  * Las novedades del período: lo que se capturó de cada persona. En borrador se capturan en la grilla, el pago de aguinaldo o
@@ -19,6 +21,8 @@ const props = defineProps<{
   puedeCapturar: boolean;
   puedeAnular: boolean;
   puedePagarPrestaciones: boolean;
+  excel: Intercambio;
+  veMontos: boolean;
 }>();
 const emit = defineEmits<{ anular: [novedad: Novedad]; pagarPrestacion: [] }>();
 
@@ -39,6 +43,7 @@ const cifra = (valor: string | null): string => (valor === null ? '' : formatear
     <BotonBase v-if="puedePagarPrestaciones" variante="secundario" :icono="Gift" @click="emit('pagarPrestacion')">
       Pago de aguinaldo o Bono 14
     </BotonBase>
+    <ExcelDeNovedades :excel="excel" :puede-importar="puedeCapturar && veMontos" :puede-exportar="veMontos" />
     <EstadoVacio
       v-if="!vigentes.length"
       :icono="CalendarX"

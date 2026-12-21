@@ -26,6 +26,10 @@ const ENCABEZADOS = [
   'En la liquidación',
   'Monto en la liquidación',
   'Alcanza la indemnización',
+  'Subtipo de deuda',
+  'Tipo de constancia',
+  'Número de constancia',
+  'Fecha de constancia',
 ];
 let cuenta: CuentaDePrueba;
 let escenario: EscenarioDePlanilla;
@@ -56,6 +60,10 @@ const fila = (cambios: Record<number, unknown> = {}) => {
     'No',
     null,
     'Sí',
+    null,
+    null,
+    null,
+    null,
     null,
     null,
     null,
@@ -179,6 +187,25 @@ describe('Excel de descuentos', () => {
       enLaLiquidacion: 'monto_ordenado',
       montoEnLaLiquidacion: '500.00',
       alcanzaIndemnizacion: true,
+    });
+  });
+
+  it('una deuda con el patrono entra con su subtipo y su constancia, y sin ellos se rechaza la fila', async () => {
+    const antes = (await descuentosDe()).length;
+    const completa = fila({ 1: 'Deuda con el patrono', 17: 'Préstamo', 18: 'Documento firmado', 19: 'P-77' });
+    const sinConstancia = fila({ 1: 'Deuda con el patrono' });
+
+    const rechazada = await subir(cuenta.propietario, await archivo([sinConstancia]), false);
+    const aceptada = await subir(cuenta.propietario, await archivo([completa]), false);
+
+    expect(rechazada.cuerpo).toMatchObject({ guardado: false });
+    expect(rechazada.cuerpo.errores).toHaveLength(1);
+    expect(aceptada.cuerpo, JSON.stringify(aceptada.cuerpo)).toMatchObject({ guardado: true, filas: 1 });
+    const deudas = (await descuentosDe()) as unknown as Array<Record<string, unknown>>;
+    expect(deudas).toHaveLength(antes + 1);
+    expect(deudas.find((d) => d.constanciaNumero === 'P-77')).toMatchObject({
+      subtipoDeDeuda: 'prestamo',
+      constanciaTipo: 'documento_firmado',
     });
   });
 

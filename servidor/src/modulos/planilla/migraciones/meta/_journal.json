@@ -355,22 +355,120 @@
     {
       "idx": 50,
       "version": "7",
-      "when": 1797875863865,
-      "tag": "0050_descuentos_en_la_liquidacion",
+      "when": 1797445013849,
+      "tag": "0050_protecciones_de_maternidad",
       "breakpoints": true
     },
     {
       "idx": 51,
       "version": "7",
-      "when": 1797875873243,
-      "tag": "0051_embargos_al_fin_de_la_relacion",
+      "when": 1797445073849,
+      "tag": "0051_inamovilidad_por_maternidad",
       "breakpoints": true
     },
     {
       "idx": 52,
       "version": "7",
-      "when": 1797881592854,
-      "tag": "0052_candado_de_descuentos_hasta_el_calculo",
+      "when": 1797445133849,
+      "tag": "0052_ratificacion_de_renuncia_y_descanso_postnatal",
+      "breakpoints": true
+    },
+    {
+      "idx": 53,
+      "version": "7",
+      "when": 1797445193849,
+      "tag": "0053_descanso_postnatal_y_autorizacion_firme",
+      "breakpoints": true
+    },
+    {
+      "idx": 54,
+      "version": "7",
+      "when": 1797445253849,
+      "tag": "0054_maternidad_por_persona_y_relacion",
+      "breakpoints": true
+    },
+    {
+      "idx": 55,
+      "version": "7",
+      "when": 1797876065858,
+      "tag": "0055_autorizacion_por_registro_de_la_relacion",
+      "breakpoints": true
+    },
+    {
+      "idx": 56,
+      "version": "7",
+      "when": 1797884066035,
+      "tag": "0056_provisiones_y_variable_de_vigencias",
+      "breakpoints": true
+    },
+    {
+      "idx": 57,
+      "version": "7",
+      "when": 1797884067035,
+      "tag": "0057_funcion_de_saldos_de_provision",
+      "breakpoints": true
+    },
+    {
+      "idx": 58,
+      "version": "7",
+      "when": 1797884068035,
+      "tag": "0058_funcion_de_saldos_de_provision_por_cadena_y_periodo",
+      "breakpoints": true
+    },
+    {
+      "idx": 59,
+      "version": "7",
+      "when": 1797884069035,
+      "tag": "0059_funcion_de_saldos_con_saldo_inicial_del_periodo",
+      "breakpoints": true
+    },
+    {
+      "idx": 60,
+      "version": "7",
+      "when": 1797884070035,
+      "tag": "0060_funcion_de_saldos_con_pendiente_del_saldo_inicial",
+      "breakpoints": true
+    },
+    {
+      "idx": 61,
+      "version": "7",
+      "when": 1797884135294,
+      "tag": "0061_constancias_y_abonos",
+      "breakpoints": true
+    },
+    {
+      "idx": 62,
+      "version": "7",
+      "when": 1797884136294,
+      "tag": "0062_saldo_con_abonos",
+      "breakpoints": true
+    },
+    {
+      "idx": 63,
+      "version": "7",
+      "when": 1797884137294,
+      "tag": "0063_proteccion_de_abonos_y_montos",
+      "breakpoints": true
+    },
+    {
+      "idx": 64,
+      "version": "7",
+      "when": 1797884138294,
+      "tag": "0064_causa_del_cierre_del_descuento",
+      "breakpoints": true
+    },
+    {
+      "idx": 65,
+      "version": "7",
+      "when": 1797884139294,
+      "tag": "0065_causa_del_cierre_y_sus_protecciones",
+      "breakpoints": true
+    },
+    {
+      "idx": 66,
+      "version": "7",
+      "when": 1797884176743,
+      "tag": "0066_causa_despido_indirecto",
       "breakpoints": true
     }
   ]

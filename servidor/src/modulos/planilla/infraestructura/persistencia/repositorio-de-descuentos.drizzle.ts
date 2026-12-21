@@ -34,8 +34,19 @@ export class RepositorioDeDescuentosDrizzle implements RepositorioDeDescuentos, 
   }
 
   async guardar(descuento: DescuentoProgramado): Promise<void> {
-    const { id, empresaId, estado, motivo, ...cambios } = mapeadorDeDescuento.aFila(descuento);
-    const delEstado = descuento.cambioElEstado() ? { estado, motivo } : {};
+    const fila = mapeadorDeDescuento.aFila(descuento);
+    const { id, empresaId, estado, motivo, causaDelCierre, abonoQueCerroId, ...cambios } = fila;
+    // Un descuento que vuelve a vigente ya no lo cubre ninguna planilla (el check lo exige junto con el estado). La causa
+    // del cierre solo se escribe con el estado: la fija el cierre y la borra la reapertura.
+    const delEstado = descuento.cambioElEstado()
+      ? {
+          estado,
+          motivo,
+          causaDelCierre,
+          abonoQueCerroId,
+          ...(estado === 'vigente' ? { cubiertoEnPlanillaId: null } : {}),
+        }
+      : {};
     await transaccionEnCurso()
       .update(descuentosProgramados)
       .set({ ...cambios, ...delEstado })
@@ -63,5 +74,12 @@ export class RepositorioDeDescuentosDrizzle implements RepositorioDeDescuentos, 
       sql`select * from planilla.reabrir_descuentos_cubiertos(${planillaId}::uuid)`,
     );
     return rows.map(descuentoCambiadoDe);
+  }
+
+  async hayCerradosDespuesDe(planillaId: string): Promise<boolean> {
+    const { rows } = await transaccionEnCurso().execute<{ hay: boolean }>(
+      sql`select planilla.hay_descuentos_cerrados_despues_de(${planillaId}::uuid) as hay`,
+    );
+    return rows[0]?.hay === true;
   }
 }

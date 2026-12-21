@@ -1,8 +1,15 @@
 import { aCentavos, deCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { Identificador } from '../../../core/compartido/dominio/identificador.js';
 import type { DescuentoDto } from '../../aplicacion/dto/descuento.dto.js';
-import { esEmbargo, type PagoDeAnticipo } from '../../dominio/datos-de-descuento.js';
+import { saldoDelDescuento } from '../../dominio/abonos/saldo-del-descuento.js';
+import {
+  esEmbargo,
+  type CierreDelDescuento,
+  type ConstanciaDeDescuento,
+  type PagoDeAnticipo,
+} from '../../dominio/datos-de-descuento.js';
 import { DescuentoProgramado } from '../../dominio/descuento-programado.js';
+import type { SumasDeAbonos } from './abonos-de-descuentos.drizzle.js';
 import type { descuentosProgramados } from './descuentos-programados.tablas.js';
 
 type Fila = typeof descuentosProgramados.$inferSelect;
@@ -21,6 +28,28 @@ function pagoDe(fila: Fila): PagoDeAnticipo | null {
     pagadoPor: fila.pagadoPor,
   };
 }
+
+/** La constancia, si la fila la trae (siempre con su tipo). */
+function constanciaDe(fila: Fila): ConstanciaDeDescuento | null {
+  if (fila.constanciaTipo === null) return null;
+  return {
+    tipo: fila.constanciaTipo,
+    numero: fila.constanciaNumero,
+    fecha: fila.constanciaFecha,
+    archivoId: fila.constanciaArchivoId,
+  };
+}
+
+/** Las columnas de la constancia; vacías si no la lleva. */
+const columnasDeLaConstancia = (constancia: ConstanciaDeDescuento | null) =>
+  constancia === null
+    ? { constanciaTipo: null, constanciaNumero: null, constanciaFecha: null, constanciaArchivoId: null }
+    : {
+        constanciaTipo: constancia.tipo,
+        constanciaNumero: constancia.numero,
+        constanciaFecha: constancia.fecha,
+        constanciaArchivoId: constancia.archivoId,
+      };
 
 /** Lo que la fila, la entidad y la pantalla guardan igual; lo demás (dinero y pago) cada uno lo arma a su manera. */
 type Comunes = Pick<
@@ -43,6 +72,8 @@ type Comunes = Pick<
   | 'alimentosAtrasadosDesde'
   | 'enLaLiquidacion'
   | 'alcanzaIndemnizacion'
+  | 'subtipoDeDeuda'
+  | 'periodosMinimosDelPlan'
   | 'estado'
   | 'motivo'
 >;
@@ -66,9 +97,21 @@ const comunes = (f: Comunes): Comunes => ({
   alimentosAtrasadosDesde: f.alimentosAtrasadosDesde,
   enLaLiquidacion: f.enLaLiquidacion,
   alcanzaIndemnizacion: f.alcanzaIndemnizacion,
+  subtipoDeDeuda: f.subtipoDeDeuda,
+  periodosMinimosDelPlan: f.periodosMinimosDelPlan,
   estado: f.estado,
   motivo: f.motivo,
 });
+
+/** El cierre, si la fila lo trae (siempre con su causa). */
+const cierreDe = (fila: Fila): CierreDelDescuento | null =>
+  fila.causaDelCierre === null ? null : { causa: fila.causaDelCierre, abonoId: fila.abonoQueCerroId };
+
+/** Las columnas del cierre; vacías si el descuento no está cerrado. */
+const columnasDelCierre = (cierre: CierreDelDescuento | null) =>
+  cierre === null
+    ? { causaDelCierre: null, abonoQueCerroId: null }
+    : { causaDelCierre: cierre.causa, abonoQueCerroId: cierre.abonoId };
 
 /** Las columnas del pago del anticipo; vacías si no lo lleva. */
 const columnasDelPago = (pago: PagoDeAnticipo | null) =>
@@ -102,7 +145,9 @@ export const mapeadorDeDescuento = {
       cuotaCentavos: centavosONulo(fila.cuota),
       montoTotalCentavos: centavosONulo(fila.montoTotal),
       montoEnLaLiquidacionCentavos: centavosONulo(fila.montoEnLaLiquidacion),
+      constancia: constanciaDe(fila),
       pago: pagoDe(fila),
+      cierre: cierreDe(fila),
     });
   },
 
@@ -115,22 +160,33 @@ export const mapeadorDeDescuento = {
       cuota: textoONulo(p.cuotaCentavos),
       montoTotal: textoONulo(p.montoTotalCentavos),
       montoEnLaLiquidacion: textoONulo(p.montoEnLaLiquidacionCentavos),
+      ...columnasDeLaConstancia(p.constancia),
       ...columnasDelPago(p.pago),
+      ...columnasDelCierre(p.cierre),
     };
   },
 
-  /** La fila como la ve la pantalla, con lo descontado en planillas aprobadas (centavos). */
-  aDto(fila: Fila, descontadoCentavos: number): DescuentoDto {
-    const total = centavosONulo(fila.montoTotal);
+  /** La fila como la ve la pantalla, con lo descontado en planillas aprobadas y lo abonado o reintegrado (centavos). */
+  aDto(fila: Fila, cifras: { descontado: number } & Partial<SumasDeAbonos>): DescuentoDto {
+    const { descontado, abonado = 0, reintegrado = 0 } = cifras;
+    const saldo = saldoDelDescuento({
+      montoTotalCentavos: centavosONulo(fila.montoTotal),
+      tomadoCentavos: descontado,
+      abonadoCentavos: abonado,
+      reintegradoCentavos: reintegrado,
+    });
     return {
       ...comunes(fila),
       id: fila.id,
       cuota: fila.cuota,
       montoTotal: fila.montoTotal,
       montoEnLaLiquidacion: fila.montoEnLaLiquidacion,
-      descontado: deCentavos(descontadoCentavos),
-      saldo: total === null ? null : deCentavos(total - descontadoCentavos),
-      terminadoPor: terminadoPorDe(fila, total === null ? null : total - descontadoCentavos),
+      descontado: deCentavos(descontado),
+      abonado: deCentavos(abonado),
+      reintegrado: deCentavos(reintegrado),
+      saldo: saldo === null ? null : deCentavos(saldo),
+      terminadoPor: terminadoPorDe(fila, saldo),
+      ...columnasDeLaConstancia(constanciaDe(fila)),
       ...columnasDelPago(pagoDe(fila)),
       registradoPor: fila.creadoPor,
       pagadoPor: fila.pagadoPor,

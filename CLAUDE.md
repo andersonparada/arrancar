@@ -208,6 +208,11 @@ datos de otro archivo ni de recursos globales (puertos, carpetas fijas).
   `modulo.ts`; todo lector de `core.auditoria` pasa sus entradas por `filtroDeAuditoria.filtrar(entradas, permisos)`
   (`core/bitacora/filtro-de-auditoria.ts`), que deja `anterior` en `null` sin ese permiso. Una prueba
   (`lectores-de-auditoria.prueba.ts`) obliga a que cada lector nuevo lo use o figure como lector de recursos abiertos.
+- **Lecturas reservadas en Contabilidad (P-14):** una línea contable puede llevar `permiso_de_lectura` y `referencia_reservada`
+  (el módulo la marca con `reserva` en el evento; hoy, el beneficiario de un embargo con `planilla.embargos.ver`). La unidad de
+  trabajo fija `app.lecturas_reservadas` con los permisos de `PERMISOS_DE_LECTURA_RESERVADA` (`core/contratos/contabilidad.contratos.ts`)
+  que tiene el usuario; sin ellos, todo lector del tercero de una línea usa las expresiones de `lectura-reservada.ts`
+  (`terceroVisible`, `claveDelAuxiliar`…) y muestra la referencia. Una prueba obliga a que un lector nuevo las use.
 - **Registros (pino):** `registro-seguro.ts` oculta contraseñas, cuentas bancarias, DPI, documentos y campos de dinero.
 - **Auditoría:** todo caso de uso que elimine, inactive, reactive o anule un registro
   llama a `auditoria.registrar` (o `auditarCambioDeEstado`) dentro de su unidad de

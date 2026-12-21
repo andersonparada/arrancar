@@ -5,6 +5,7 @@ import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
 import TarjetaBase from '@/modulos/core/componentes/TarjetaBase.vue';
 import CamposDeInmueble from '../componentes/inmuebles/CamposDeInmueble.vue';
 import { usarFormularioDeInmueble } from '../composables/inmuebles/usar-formulario-de-inmueble';
+import { AYUDA_EMPRESAS } from '../ayuda';
 import { VENTANAS_EMPRESAS } from '../textos';
 
 /** Alta y edición en página completa; sin `inmuebleId` es un inmueble nuevo. */
@@ -27,7 +28,11 @@ async function guardarYVerFicha(): Promise<void> {
 
 <template>
   <form class="space-y-4" @submit.prevent="guardarYVerFicha">
-    <EncabezadoPagina :titulo="inmuebleId ? ventana.editar : ventana.nuevo" :volver="volver" />
+    <EncabezadoPagina
+      :titulo="inmuebleId ? ventana.editar : ventana.nuevo"
+      :volver="volver"
+      :ayuda="AYUDA_EMPRESAS.formularioDeInmueble"
+    />
 
     <p v-if="cargando" class="text-sm text-tierra-500">Cargando…</p>
     <TarjetaBase v-else>

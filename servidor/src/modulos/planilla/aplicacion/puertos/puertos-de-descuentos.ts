@@ -21,6 +21,10 @@ export interface RepositorioDeDescuentos {
 export interface PoliticasDeAnticipos {
   /** `planilla.anticipos.separacion_de_funciones`: quien registra el anticipo, ¿puede pagarlo (`avisar`) o no (`bloquear`)? */
   separacionDeFunciones(operador: Operador): Promise<'bloquear' | 'avisar'>;
+  /** `planilla.anticipos.periodos_minimos`: en cuántas planillas, como mínimo, se descuenta un anticipo (5 o más, CT art. 99). */
+  periodosMinimos(operador: Operador): Promise<number>;
+  /** `planilla.anticipos.anular_abono_de_descuento_cubierto`: ¿se reabre el descuento que una planilla cubrió o se rechaza? */
+  anularAbonoDeDescuentoCubierto(operador: Operador): Promise<'reabrir' | 'rechazar'>;
 }
 
 /** Un descuento que cambió de estado y cómo estaba antes del cambio (lo que va a la auditoría). */
@@ -35,6 +39,8 @@ export interface CierreDeDescuentos {
   terminarCubiertosPor(planillaId: string): Promise<DescuentoCambiado[]>;
   /** Devuelve a vigente los que esa planilla había cubierto, al anularla; devuelve cada uno con cómo estaba antes. */
   reabrirCubiertosPor(planillaId: string): Promise<DescuentoCambiado[]>;
+  /** ¿Algún descuento con líneas de esa planilla se cerró después por condonación, anulación o finiquito (§37.14)? */
+  hayCerradosDespuesDe(planillaId: string): Promise<boolean>;
   /** Cuántos descuentos cambiaron después de calcular la planilla, entre los que tomó o los que le tocaban. */
   cambiadosTrasCalcular(planillaId: string): Promise<number>;
 }
@@ -54,6 +60,8 @@ export interface ConsultasDeDescuentos {
   ubicacionDelTrabajador(trabajadorId: string, fecha: string): Promise<UbicacionDeDescuento | null>;
   /** El nombre de la persona, para el beneficiario de un cheque o una nota; `null` si no existe o no la ve. */
   nombreDelTrabajador(trabajadorId: string): Promise<string | null>;
+  /** El tercero (Terceros) de la persona, el auxiliar de lo que debe al patrono; `null` si no existe o no la ve. */
+  terceroDelTrabajador(trabajadorId: string): Promise<string | null>;
   concepto(conceptoId: string): Promise<ConceptoDelDescuento | null>;
   /** El concepto activo de esa naturaleza (el de sistema primero); `null` si la empresa no tiene ninguno. */
   conceptoDeLaClase(clase: ClaseDeDescuento): Promise<string | null>;

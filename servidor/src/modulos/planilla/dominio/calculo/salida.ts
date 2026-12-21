@@ -60,6 +60,8 @@ export interface ReciboCalculado {
   sinDocumento: boolean;
   bases: BasesDelRecibo;
   devengado: number;
+  /** Lo devengado en especie: no sale en el neto (B1). */
+  especie: number;
   descuentos: number;
   neto: number;
   aportes: number;

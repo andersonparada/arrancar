@@ -1,4 +1,4 @@
-import { devengadoDe } from '../bases.js';
+import { devengadoEnDineroDe } from '../bases.js';
 import { type MargenDelRecibo } from '../base-de-embargo.js';
 import type { ContextoDeEmbargos } from '../contexto-de-embargos.js';
 import { calcularEmbargos, type ResultadoDeEmbargos } from '../embargos.js';
@@ -124,12 +124,12 @@ interface Medidos {
 function medirLosEmbargos(lineas: readonly LineaCalculada[], datos: DatosDeDescuentosDelFiniquito): Medidos {
   const propias = lineas.filter((linea) => linea.origen !== 'descuento_programado');
   const retenido = Math.min(
-    devengadoDe(propias),
+    devengadoEnDineroDe(propias),
     propias.filter(esDeLey).reduce((suma, l) => suma + l.monto, 0),
   );
   const margen = {
     lineas: propias,
-    disponible: devengadoDe(propias) - retenido,
+    disponible: devengadoEnDineroDe(propias) - retenido,
     retenido,
     noSuperaElMinimo: datos.noSuperaElMinimo,
   };

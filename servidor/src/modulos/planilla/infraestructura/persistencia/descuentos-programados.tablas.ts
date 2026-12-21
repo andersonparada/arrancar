@@ -1,4 +1,4 @@
-import { boolean, date, numeric, text, unique, uuid } from 'drizzle-orm/pg-core';
+import { boolean, date, numeric, smallint, text, unique, uuid } from 'drizzle-orm/pg-core';
 import { politicaPorAlcance } from '../../../core/base-datos/alcance.js';
 import {
   autoria,
@@ -11,13 +11,17 @@ import { cuentas } from '../../../core/cuentas/infraestructura/persistencia/cuen
 import { empresas } from '../../../core/cuentas/infraestructura/persistencia/empresas.tablas.js';
 import { ALCANCE_DE_LOCALIDADES } from '../../../empresas/infraestructura/persistencia/localidades.tablas.js';
 import type {
+  CausaDelCierre,
   ClaseDeDescuento,
   EstadoDeDescuento,
   FormaDeDescuento,
   FormaDePagoDeAnticipo,
   MedidaEnLaLiquidacion,
+  SubtipoDeDeuda,
+  TipoDeConstancia,
 } from '../../dominio/datos-de-descuento.js';
 import { ALCANCE_DE_GRUPOS } from './alcance-de-grupos.js';
+import { reglasDeConstanciaYPlan } from './descuentos-programados.constancias.js';
 import { reglasDeLaLiquidacion } from './descuentos-en-la-liquidacion.restricciones.js';
 import { indicesDeDescuento, reglasDeDescuento } from './descuentos-programados.restricciones.js';
 import { llavesDeDescuento } from './descuentos-programados.llaves.js';
@@ -56,6 +60,14 @@ export const descuentosProgramados = esquemaPlanilla.table(
     expediente: text(),
     fechaDeNotificacion: date({ mode: 'string' }),
     beneficiarioTerceroId: uuid(),
+    /** Solo en `deuda_con_el_patrono`, donde es obligatorio (§37.3). */
+    subtipoDeDeuda: text().$type<SubtipoDeDeuda>(),
+    constanciaTipo: text().$type<TipoDeConstancia>(),
+    /** Número del vale, pagaré o documento de venta, o del expediente de la sentencia. */
+    constanciaNumero: text(),
+    constanciaFecha: date({ mode: 'string' }),
+    /** El archivo escaneado de la constancia (opcional). */
+    constanciaArchivoId: uuid(),
     autorizacionEscrita: boolean().notNull().default(false),
     alcanzaAguinaldoYBono14: boolean().notNull().default(false),
     incluyeBonificacion: boolean().notNull().default(false),
@@ -64,6 +76,13 @@ export const descuentosProgramados = esquemaPlanilla.table(
     motivo: text(),
     /** La planilla aprobada que lo terminó al cubrir su monto total o, en un embargo, al aprobarse el finiquito con `al_terminar_la_relacion = terminar`; al anularla vuelve a vigente. */
     cubiertoEnPlanillaId: uuid(),
+    /**
+     * Por qué se cerró (terminado o anulado): llena si y solo si está cerrado, y solo la fijan las transiciones de estado
+     * (§37.14). La única fuente para reabrir un descuento.
+     */
+    causaDelCierre: text().$type<CausaDelCierre>(),
+    /** El abono que lo cerró, si la causa es `abono`. */
+    abonoQueCerroId: uuid(),
     formaDePago: text().$type<FormaDePagoDeAnticipo>(),
     movimientoId: uuid(),
     pagador: text(),
@@ -76,15 +95,20 @@ export const descuentosProgramados = esquemaPlanilla.table(
     montoEnLaLiquidacion: numeric({ precision: 14, scale: 2 }),
     /** La orden de alimentos alcanza la indemnización (CT art. 82 en relación con el 97). */
     alcanzaIndemnizacion: boolean().notNull().default(false),
+    /** La foto de `planilla.anticipos.periodos_minimos` al crear el anticipo (§37.5 d); solo en el anticipo. */
+    periodosMinimosDelPlan: smallint(),
     ...marcasDeTiempo,
     ...autoria,
   },
   (t) => [
     unique('descuentos_id_empresa_unico').on(t.id, t.empresaId),
+    /** La llave de los abonos y reintegros: les permite seguir al descuento si cambia de localidad o de grupo (§37.4). */
+    unique('descuentos_alcance_unico').on(t.id, t.localidadId, t.grupoDePagoId, t.empresaId),
     ...llavesDeDescuento(t),
     ...indicesDeDescuento(t),
     ...reglasDeDescuento(t),
     ...reglasDeLaLiquidacion(t),
+    ...reglasDeConstanciaYPlan(t),
     politicaPorEmpresa(),
     politicaPorAlcance(ALCANCE_DE_LOCALIDADES, 'localidad_id'),
     politicaPorAlcance(ALCANCE_DE_GRUPOS, 'grupo_de_pago_id'),

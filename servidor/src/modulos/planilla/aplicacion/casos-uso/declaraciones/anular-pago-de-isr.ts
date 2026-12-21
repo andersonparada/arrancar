@@ -60,8 +60,7 @@ export class AnularPagoDeIsr {
       anterior: pago,
       motivo,
     });
-    await eventos.publicar([
-      new PagoDeIsrAnulado({ ...datosDelEventoDeIsr(operador, pago), fechaDeAnulacion: contable }),
-    ]);
+    const delEvento = await datosDelEventoDeIsr(this.dependencias, { operador, pago });
+    await eventos.publicar([new PagoDeIsrAnulado({ ...delEvento, fechaDeAnulacion: contable })]);
   }
 }

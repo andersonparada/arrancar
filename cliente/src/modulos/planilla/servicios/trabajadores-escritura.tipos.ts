@@ -14,8 +14,9 @@ export interface DatosDeTerminacion {
   fechaDeFin: string;
   causaDeFin: CausaDeFin;
   confirmoSinInamovilidad: boolean;
-  /** Con renuncia o mutuo acuerdo, obligatoria: consta por escrito y firmado por el trabajador (CT arts. 30 y 83). */
-  constaPorEscrito?: boolean;
+  confirmoRenunciaEscritaYVoluntaria: boolean;
+  /** Solo en renuncia o mutuo acuerdo: la ratificación ante la Inspección General de Trabajo (opcional; la empresa puede exigirla). */
+  ratificacion?: { fecha: string; acta: string };
 }
 
 /** Terminar de una vez a varias personas (hasta 500): lo común y, si hace falta, otra causa para algunas. La causa del lote es fin de plazo u obra o despido injustificado. */

@@ -79,4 +79,14 @@ export const configuracionDeFiniquito: DefinicionConfiguracion[] = [
     publica: false,
     auditada: true,
   }),
+  definirConfiguracion({
+    clave: 'planilla.prestaciones.tolerar_ultimo_mes_del_periodo',
+    descripcion:
+      'Si un pago de aguinaldo o de Bono 14 hecho en el último mes del período se compara con lo que corresponde al período completo (predeterminado). Apagado, el aviso de pago de más sale siempre que se pase de lo ganado a la fecha del pago.',
+    esquema: z.boolean(),
+    predeterminado: true,
+    niveles: NIVELES,
+    publica: false,
+    auditada: false,
+  }),
 ];

@@ -53,6 +53,11 @@ export class ApiReferenciasDePlanilla {
     return encontradas.filter((tercero) => tercero.tipo === 'individual');
   }
 
+  /** Todos los terceros activos (personas y empresas), para elegir a quien se le cobra un faltante. */
+  tercerosActivos() {
+    return this.http.obtener<PersonaParaElegir[]>('/terceros', { activo: true });
+  }
+
   cuentasBancarias() {
     return this.http.obtener<CuentaParaPagar[]>('/bancos/cuentas-bancarias');
   }

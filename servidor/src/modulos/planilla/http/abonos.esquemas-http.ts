@@ -1,0 +1,20 @@
+import { z } from 'zod';
+import { fechaOpcional, textoObligatorio } from '../../core/compartido/http/esquemas-comunes.js';
+
+/** Un abono en efectivo: el dominio revisa el monto, quién recibió y el motivo. */
+export const esquemaAbono = z.object({
+  monto: z.string().trim().min(1, 'Campo obligatorio.').max(15),
+  fecha: fechaOpcional(),
+  recibidoPor: textoObligatorio(150),
+  motivo: textoObligatorio(300),
+});
+
+export const esquemaAnulacionDeAbono = z.object({ motivo: textoObligatorio(300) });
+
+export const esquemaParamsDeAbonos = z.object({ descuentoId: z.uuid() });
+export const esquemaParamsDeAbono = z.object({ descuentoId: z.uuid(), abonoId: z.uuid() });
+
+export type AbonoSolicitado = z.infer<typeof esquemaAbono>;
+export type AnulacionDeAbonoSolicitada = z.infer<typeof esquemaAnulacionDeAbono>;
+export type ParamsDeAbonos = z.infer<typeof esquemaParamsDeAbonos>;
+export type ParamsDeAbono = z.infer<typeof esquemaParamsDeAbono>;

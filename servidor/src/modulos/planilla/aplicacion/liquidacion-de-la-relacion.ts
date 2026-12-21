@@ -86,6 +86,7 @@ const trabajadorDe = (relacion: RelacionPorLiquidar): PersonaParaCalcular['traba
   inicioDeLaRelacion: relacion.fechaDeInicio,
   antiguedadDesde: relacion.antiguedadDesde,
   esMadre: relacion.esMadre,
+  tipoDeContrato: relacion.tipoDeContrato,
 });
 
 /** La persona del recibo: lo que `CalcularPlanilla` guarda del cálculo (relación, condición, destino y novedades tomadas). */

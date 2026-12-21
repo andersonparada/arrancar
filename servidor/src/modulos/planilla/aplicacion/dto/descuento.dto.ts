@@ -5,6 +5,8 @@ import {
   type FormaDeDescuento,
   type FormaDePagoDeAnticipo,
   type MedidaEnLaLiquidacion,
+  type SubtipoDeDeuda,
+  type TipoDeConstancia,
 } from '../../dominio/datos-de-descuento.js';
 
 /**
@@ -50,6 +52,18 @@ export interface DescuentoDto {
   enLaLiquidacion: MedidaEnLaLiquidacion | null;
   montoEnLaLiquidacion: string | null;
   alcanzaIndemnizacion: boolean;
+  /** Solo en la deuda con el patrono (§37.3). */
+  subtipoDeDeuda: SubtipoDeDeuda | null;
+  constanciaTipo: TipoDeConstancia | null;
+  constanciaNumero: string | null;
+  constanciaFecha: string | null;
+  constanciaArchivoId: string | null;
+  /** Lo que el trabajador abonó, en vigente (§37.4); `null` sin monto total o sin ver montos. */
+  abonado: string | null;
+  /** Lo reintegrado por haberle descontado de más; `null` sin ver montos. */
+  reintegrado: string | null;
+  /** Los períodos mínimos del plan del anticipo cuando se creó (§37.5 d); `null` en las demás clases. */
+  periodosMinimosDelPlan: number | null;
   estado: EstadoDeDescuento;
   /** Por qué terminó una planilla aprobada: cubrió su monto total o, en un embargo, acabó la relación laboral (PL-8f). */
   terminadoPor: 'cubierto' | 'fin_de_la_relacion' | null;
@@ -84,6 +98,10 @@ export interface SolicitudDeDescuento {
   enLaLiquidacion?: MedidaEnLaLiquidacion | null;
   montoEnLaLiquidacion?: string | null;
   alcanzaIndemnizacion?: boolean;
+  subtipoDeDeuda?: SubtipoDeDeuda | null;
+  constanciaTipo?: TipoDeConstancia | null;
+  constanciaNumero?: string | null;
+  constanciaFecha?: string | null;
 }
 
 export interface FiltroDeDescuentos {
@@ -133,6 +151,8 @@ export function proyectarDescuento(descuento: DescuentoDto, vista: VistaDeDescue
     montoTotal: null,
     montoEnLaLiquidacion: null,
     descontado: null,
+    abonado: null,
+    reintegrado: null,
     saldo: null,
   };
 }
@@ -140,3 +160,25 @@ export function proyectarDescuento(descuento: DescuentoDto, vista: VistaDeDescue
 /** Los embargos solo los ve quien tiene `planilla.embargos.ver`. */
 export const esVisible = (descuento: Pick<DescuentoDto, 'clase'>, vista: VistaDeDescuentos): boolean =>
   vista.verEmbargos || !esEmbargo(descuento.clase);
+
+/** Lo que se pide para ver el plan de descuento de un anticipo antes de registrarlo. */
+export type SolicitudDePlanDeAnticipo = Pick<
+  SolicitudDeAnticipo,
+  'monto' | 'cuota' | 'porcentaje' | 'autorizacionEscrita'
+>;
+
+/**
+ * El plan con que se descontaría un anticipo (CT art. 99): lo calcula el servidor con las mismas reglas de
+ * `RegistrarAnticipo`, para mostrarlo al trabajador antes de confirmar. Sin guardar nada.
+ */
+export interface PlanDeAnticipoDto {
+  monto: string;
+  forma: 'cuota' | 'porcentaje';
+  /** La cuota de cada planilla; `null` si se descuenta un porcentaje de la base. */
+  cuota: string | null;
+  porcentaje: string | null;
+  /** En cuántas planillas se descuenta; `null` con porcentaje (depende de la base de cada planilla). */
+  planillas: number | null;
+  /** `planilla.anticipos.periodos_minimos` de hoy: el que se guardaría con el anticipo. */
+  periodosMinimos: number;
+}

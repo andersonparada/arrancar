@@ -3,8 +3,9 @@ import { calcularRecibo } from '../dominio/calculo/motor.js';
 import type { EntradaDeCalculo } from '../dominio/calculo/entrada.js';
 import type { RecalculoDeDependientes } from '../dominio/ajuste-de-linea.js';
 import { recalcularDependientes } from '../dominio/calculo/recalculo.js';
-import { PlanillaFueraDeAlcance, PlanillaSinRecibos } from '../dominio/errores-de-planilla.js';
+import { EmbargoSinOrden, PlanillaFueraDeAlcance, PlanillaSinRecibos } from '../dominio/errores-de-planilla.js';
 import type { PropiedadesDePlanilla } from '../dominio/planilla.js';
+import { esNaturalezaDeEmbargo } from '../dominio/naturalezas.js';
 import { avisosDeLaFicha } from '../dominio/totales-de-planilla.js';
 import type { ArmadorDeEntradas, PlanillaParaArmar } from './armador-de-entradas.js';
 import type { CalculadorDeFiniquito } from './calculador-de-finiquito.js';
@@ -43,6 +44,20 @@ export function planillaParaLeerDe(propiedades: Readonly<PropiedadesDePlanilla>)
   };
 }
 
+/**
+ * Un embargo solo nace de un descuento programado: uno asignado en la condición (dato anterior a la regla) no se calcula
+ * ni se aprueba. El mensaje nombra a la persona y al concepto, nunca la orden (P-14).
+ * @throws EmbargoSinOrden con la primera persona que lo tenga.
+ */
+function exigirSinEmbargosEnLaCondicion(personas: readonly PersonaParaCalcular[]): void {
+  for (const persona of personas) {
+    const asignados = persona.tramos.flatMap((tramo) => tramo.asignados);
+    const embargo = asignados.find(({ concepto }) => esNaturalezaDeEmbargo(concepto.naturaleza));
+    if (embargo)
+      throw new EmbargoSinOrden({ trabajador: persona.nombre ?? 'La persona', concepto: embargo.concepto.codigo });
+  }
+}
+
 /** Lee lo que la planilla necesita, arma la entrada de cada persona y corre el motor de cálculo. */
 export class CalculadorDeLaPlanilla {
   constructor(private readonly dependencias: DependenciasDelCalculador) {}
@@ -59,6 +74,7 @@ export class CalculadorDeLaPlanilla {
     if (lista.length !== (await personas.contarTodas(paraLeer))) throw new PlanillaFueraDeAlcance();
     if (lista.length === 0) throw new PlanillaSinRecibos();
     const grupo = (await grupoExistente(grupos, propiedades.grupoDePagoId)).instantanea();
+    if (paraLeer.tipo !== 'complementaria') exigirSinEmbargosEnLaCondicion(lista);
     const entradas = await this.armar(operador, { propiedades, personas: lista });
     const resultado = this.correrElMotor(
       lista,

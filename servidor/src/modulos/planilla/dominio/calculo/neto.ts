@@ -1,4 +1,4 @@
-import { devengadoDe } from './bases.js';
+import { devengadoEnDineroDe } from './bases.js';
 import type { ContextoDeCalculo } from './contexto.js';
 import type { ContextoDeEmbargos } from './contexto-de-embargos.js';
 import { lineasDeOtrosDescuentos } from './descuentos-programados.js';
@@ -97,7 +97,7 @@ function margenTrasElEstado(
   aplicadas: Aplicadas,
 ): MargenDelRecibo {
   const { lineas, contexto, dias } = datos;
-  const devengado = devengadoDe(lineas);
+  const devengado = devengadoEnDineroDe(lineas);
   const disponible = aplicar(delEstado, devengado, aplicadas);
   return {
     lineas,

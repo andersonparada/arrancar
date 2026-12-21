@@ -1,0 +1,72 @@
+import { asc, eq } from 'drizzle-orm';
+import { aCentavos, deCentavos } from '../../../core/compartido/dominio/centavos.js';
+import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
+import type { RepositorioDeAbonos } from '../../aplicacion/puertos/puertos-de-abonos.js';
+import type { AbonoRegistrado } from '../../dominio/abonos/abono.js';
+import { abonosYReintegros } from './abonos-y-reintegros.tablas.js';
+
+type Fila = typeof abonosYReintegros.$inferSelect;
+
+const aAbono = (fila: Fila): AbonoRegistrado => ({
+  id: fila.id,
+  descuentoId: fila.descuentoId,
+  tipo: fila.tipo,
+  forma: fila.forma,
+  fecha: fila.fecha,
+  montoCentavos: aCentavos(fila.monto),
+  motivo: fila.motivo,
+  recibidoPor: fila.recibidoPor,
+  terminoElDescuento: fila.terminoElDescuento,
+  estado: fila.estado,
+  fechaDeAnulacion: fila.fechaDeAnulacion,
+  motivoDeAnulacion: fila.motivoDeAnulacion,
+  registradoPor: fila.creadoPor,
+});
+
+/** La tabla tiene seguridad por empresa, localidad y grupo (RLS): ninguna consulta filtra por ellas. */
+export class RepositorioDeAbonosDrizzle implements RepositorioDeAbonos {
+  async agregar(
+    abono: AbonoRegistrado,
+    ubicacion: { empresaId: string; localidadId: string; grupoDePagoId: string },
+  ): Promise<void> {
+    await transaccionEnCurso()
+      .insert(abonosYReintegros)
+      .values({
+        id: abono.id,
+        descuentoId: abono.descuentoId,
+        ...ubicacion,
+        tipo: abono.tipo,
+        forma: abono.forma,
+        fecha: abono.fecha,
+        monto: deCentavos(abono.montoCentavos),
+        motivo: abono.motivo,
+        recibidoPor: abono.recibidoPor,
+        terminoElDescuento: abono.terminoElDescuento,
+      });
+  }
+
+  async bloquear(abonoId: string): Promise<AbonoRegistrado | null> {
+    const [fila] = await transaccionEnCurso()
+      .select()
+      .from(abonosYReintegros)
+      .where(eq(abonosYReintegros.id, abonoId))
+      .for('update');
+    return fila ? aAbono(fila) : null;
+  }
+
+  async anular(abonoId: string, anulacion: { fecha: string; motivo: string }): Promise<void> {
+    await transaccionEnCurso()
+      .update(abonosYReintegros)
+      .set({ estado: 'anulado', fechaDeAnulacion: anulacion.fecha, motivoDeAnulacion: anulacion.motivo })
+      .where(eq(abonosYReintegros.id, abonoId));
+  }
+
+  async listarDe(descuentoId: string): Promise<AbonoRegistrado[]> {
+    const filas = await transaccionEnCurso()
+      .select()
+      .from(abonosYReintegros)
+      .where(eq(abonosYReintegros.descuentoId, descuentoId))
+      .orderBy(asc(abonosYReintegros.fecha), asc(abonosYReintegros.creadoEn));
+    return filas.map(aAbono);
+  }
+}

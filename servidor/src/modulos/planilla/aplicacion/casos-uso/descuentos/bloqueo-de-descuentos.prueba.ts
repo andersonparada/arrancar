@@ -38,6 +38,9 @@ const datos = (cambios: Partial<DatosDeDescuento> = {}): DatosDeDescuento => ({
   enLaLiquidacion: null,
   montoEnLaLiquidacionCentavos: null,
   alcanzaIndemnizacion: false,
+  subtipoDeDeuda: 'prestamo',
+  constancia: { tipo: 'documento_firmado', numero: 'P-1', fecha: null, archivoId: null },
+  periodosMinimosDelPlan: null,
   ...cambios,
 });
 
@@ -66,7 +69,7 @@ function armar() {
       tieneAplicaciones: async () => false,
       conceptoDeLaClase: async () => 'c1',
     },
-    politicas: { separacionDeFunciones: async () => 'avisar' },
+    politicas: { separacionDeFunciones: async () => 'avisar', periodosMinimos: async () => 5 },
   };
   return { dependencias, bloquear, buscar, auditadas };
 }
@@ -93,6 +96,9 @@ describe('editar y terminar bloquean la fila del descuento', () => {
       montoTotal: '500.00',
       fechaDeInicio: '2026-03-01',
       autorizacionEscrita: true,
+      subtipoDeDeuda: 'prestamo',
+      constanciaTipo: 'documento_firmado',
+      constanciaNumero: 'P-1',
     };
 
     await caso.ejecutar(operador, {

@@ -83,6 +83,8 @@ export const esquemaLiquidacion = z.object({
     .enum(['cuenta_por_cobrar_al_custodio', 'perdida'], { error: 'Escoja a dónde va el faltante.' })
     .nullable()
     .optional(),
+  /** El tercero del custodio: obligatorio si el faltante se le cobra (Contabilidad lo lleva como cuenta por cobrar). */
+  custodioTerceroId: idOpcional(),
   fecha: fechaOpcional(),
 });
 

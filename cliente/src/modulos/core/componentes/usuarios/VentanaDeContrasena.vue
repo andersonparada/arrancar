@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { CAMPOS_CORE } from '../../ayuda';
 import BotonBase from '../BotonBase.vue';
 import CampoTexto from '../CampoTexto.vue';
 import VentanaModal from '../VentanaModal.vue';
@@ -21,6 +22,9 @@ const contrasenaActual = defineModel<string>('contrasenaActual', { required: tru
       <p class="text-sm text-tierra-600">
         Nueva contraseña para <strong>{{ nombre }}</strong
         >. Se cerrarán sus sesiones abiertas.
+      </p>
+      <p v-if="!pideLaActual" class="text-sm text-tierra-600">
+        {{ CAMPOS_CORE.entregaDeContrasenaAjena }}
       </p>
       <CampoTexto
         v-if="pideLaActual"

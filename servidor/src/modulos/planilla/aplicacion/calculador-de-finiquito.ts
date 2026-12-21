@@ -5,7 +5,7 @@ import {
   type MotivoDeSalariosPendientes,
 } from '../dominio/errores-de-finiquito.js';
 import { PlanillaFueraDeAlcance, PlanillaSinRecibos } from '../dominio/errores-de-planilla.js';
-import type { CifrasLeidasParaElFiniquito } from './armador-de-finiquito.js';
+import { leerCifrasDeFiniquito } from './armador-de-finiquito.js';
 import type { Calculados } from './calculados.js';
 import { liquidarLaRelacion, type ContextoDeLiquidacion } from './liquidacion-de-la-relacion.js';
 import type { LectorDeConceptosDeCalculo, PlanillaParaLeer } from './puertos/puertos-de-calculo.js';
@@ -76,7 +76,7 @@ export class CalculadorDeFiniquito {
     const catalogo = await conceptos.todos();
     const contexto = {
       politica,
-      cifras: await this.cifras(planilla.hasta),
+      cifras: await leerCifrasDeFiniquito(this.dependencias.cifras, planilla.hasta),
       catalogo,
       cuotas: await this.cuotas(planilla.hasta),
       descuentos: await this.descuentos(operador, planilla, { relaciones: liquidables, catalogo }),
@@ -171,20 +171,6 @@ export class CalculadorDeFiniquito {
       else pendientes.push({ trabajadorId: relacion.trabajadorId, motivos });
     }
     return { liquidables, pendientes };
-  }
-
-  /** Las cifras de la ley vigentes en la fecha de devengo de la planilla. */
-  private async cifras(fecha: string): Promise<CifrasLeidasParaElFiniquito> {
-    const { cifras } = this.dependencias;
-    const leer = async (clave: Parameters<typeof cifras.parametro>[0]) => (await cifras.parametro(clave, fecha)).valor;
-    return {
-      aguinaldoPct: await leer('aguinaldo_pct'),
-      bono14Pct: await leer('bono_14_pct'),
-      vacacionesDiasPorAnio: await leer('vacaciones_dias_por_anio'),
-      periodosAnterioresMaximos: await leer('finiquito_periodos_anteriores_max'),
-      mesesDelPromedioAgricola: Number(await leer('vacaciones_meses_promedio_agricola')),
-      mesesDelPromedioGeneral: Number(await leer('vacaciones_meses_promedio_general')),
-    };
   }
 }
 

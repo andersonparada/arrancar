@@ -36,6 +36,7 @@ export const OPCIONES_DE_CAUSA_DE_FIN: Record<CausaDeFin, string> = {
   renuncia: 'Renuncia',
   despido_justificado: 'Despido justificado',
   despido_injustificado: 'Despido injustificado',
+  despido_indirecto: 'Despido indirecto (el trabajador invoca una falta del patrono)',
   mutuo_acuerdo: 'Mutuo acuerdo',
   fin_de_plazo_u_obra: 'Fin del plazo o de la obra',
   fallecimiento: 'Fallecimiento',
@@ -71,6 +72,10 @@ export const TEXTOS_DE_AVISOS: Record<string, string> = {
     'El contrato verbal solo vale para labor agrícola, ganadera o doméstica y obra de poco valor (CT art. 27): hágalo por escrito.',
   embargo_de_una_relacion_anterior:
     'Tiene un embargo vigente de una relación anterior. Confirme con el juzgado si sigue en pie antes de la próxima planilla; la orden puede alcanzar lo que se le pague ahora.',
+  terminacion_con_posible_inamovilidad:
+    'La ficha figura como madre trabajadora: puede estar protegida contra la terminación (CT arts. 151 c y 153).',
+  terminacion_con_proteccion_registrada:
+    'La persona tiene una protección registrada contra el despido (CT arts. 151, 209, 223 y 380). Pida a quien tenga el permiso que la revise.',
   antiguedad_por_revisar:
     'Hubo otra relación antes y la antigüedad corre desde el reingreso. Revise si debe sumar el tiempo anterior.',
 };

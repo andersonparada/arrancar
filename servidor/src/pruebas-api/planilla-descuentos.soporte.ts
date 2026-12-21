@@ -14,6 +14,13 @@ export const PERMISOS_BASE_DE_DESCUENTOS = [
   'empresas.localidades.ver-todas',
 ];
 
+/** La deuda con el patrono lleva su subtipo y su constancia (§37.3). */
+export const CONSTANCIA_DE_PRESTAMO = {
+  subtipoDeDeuda: 'prestamo',
+  constanciaTipo: 'documento_firmado',
+  constanciaNumero: 'P-001',
+};
+
 export const prestamoDe = (escenario: EscenarioDePlanilla, cambios: Record<string, unknown> = {}) => ({
   trabajadorId: escenario.trabajadorId,
   clase: 'prestamo_de_tercero',
@@ -22,6 +29,7 @@ export const prestamoDe = (escenario: EscenarioDePlanilla, cambios: Record<strin
   montoTotal: '100.00',
   fechaDeInicio: '2026-03-02',
   autorizacionEscrita: true,
+  ...(cambios.clase === 'deuda_con_el_patrono' ? CONSTANCIA_DE_PRESTAMO : {}),
   ...cambios,
 });
 
@@ -35,6 +43,7 @@ export const embargoDe = (escenario: EscenarioDePlanilla, cambios: Record<string
   expediente: '01234-2026-00001',
   fechaDeNotificacion: '2026-02-20',
   enLaLiquidacion: 'no_alcanza',
+  beneficiarioTerceroId: escenario.terceroId,
   ...cambios,
 });
 

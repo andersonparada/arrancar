@@ -16,6 +16,8 @@ import {
   FORMAS_DE_DESCUENTO,
   FORMAS_DE_PAGO_DE_ANTICIPO,
   MEDIDAS_EN_LA_LIQUIDACION,
+  SUBTIPOS_DE_DEUDA,
+  TIPOS_DE_CONSTANCIA,
 } from '../dominio/datos-de-descuento.js';
 
 /** Forma de un descuento programado; las reglas (cuota, embargo, autorización) las revisa el dominio. */
@@ -40,13 +42,17 @@ export const esquemaDescuento = z.object({
   enLaLiquidacion: opcionOpcional(MEDIDAS_EN_LA_LIQUIDACION),
   montoEnLaLiquidacion: decimalOpcional(2),
   alcanzaIndemnizacion: z.boolean().default(false),
+  subtipoDeDeuda: opcionOpcional(SUBTIPOS_DE_DEUDA),
+  constanciaTipo: opcionOpcional(TIPOS_DE_CONSTANCIA),
+  constanciaNumero: textoOpcional(60),
+  constanciaFecha: fechaOpcional(),
 });
 
 /** Editar lleva además el motivo, obligatorio cuando baja el monto total (es condonar); lo revisa el dominio. */
 export const esquemaEdicionDeDescuento = esquemaDescuento.extend({ motivo: textoOpcional(300) });
 
-/** Lo que trae una fila del Excel: el concepto es el de sistema de la clase y el beneficiario se escribe en la pantalla. */
-export const esquemaDescuentoEnExcel = esquemaDescuento.omit({ conceptoId: true, beneficiarioTerceroId: true });
+/** Lo que trae una fila del Excel: el concepto es el de sistema de la clase y el beneficiario se elige por su nombre. */
+export const esquemaDescuentoEnExcel = esquemaDescuento.omit({ conceptoId: true });
 
 /** Cómo sale el dinero de un anticipo: Bancos pone el resto. */
 const camposDelPago = {
@@ -77,6 +83,14 @@ export const esquemaAnticipo = z.object({
   motivo: textoOpcional(300),
 });
 
+/** La vista previa del plan de un anticipo: solo lo que lo determina. */
+export const esquemaPlanDeAnticipo = esquemaAnticipo.pick({
+  monto: true,
+  cuota: true,
+  porcentaje: true,
+  autorizacionEscrita: true,
+});
+
 /** Terminar o anular lleva su motivo; el dominio revisa el largo. */
 export const esquemaMotivoDeDescuento = z.object({ motivo: textoObligatorio(300) });
 
@@ -92,6 +106,7 @@ export type DescuentoSolicitado = z.infer<typeof esquemaDescuento>;
 export type EdicionDeDescuentoSolicitada = z.infer<typeof esquemaEdicionDeDescuento>;
 export type PagoDeAnticipoSolicitado = z.infer<typeof esquemaPagoDeAnticipo>;
 export type AnticipoSolicitado = z.infer<typeof esquemaAnticipo>;
+export type PlanDeAnticipoSolicitado = z.infer<typeof esquemaPlanDeAnticipo>;
 export type MotivoDeDescuentoSolicitado = z.infer<typeof esquemaMotivoDeDescuento>;
 export type ParamsDescuento = z.infer<typeof esquemaParamsDescuento>;
 export type ConsultaDeDescuentos = z.infer<typeof esquemaConsultaDeDescuentos>;

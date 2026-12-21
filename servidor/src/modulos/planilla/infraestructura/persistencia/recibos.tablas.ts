@@ -62,6 +62,8 @@ export const recibos = esquemaPlanilla.table(
     baseIndemnizacion: dinero(),
     baseVacaciones: dinero(),
     devengado: dinero(),
+    /** Lo devengado en especie: cuenta en las bases y en el mínimo, no en el neto que se paga (B1). */
+    especie: dinero(),
     descuentos: dinero(),
     neto: dinero(),
     aportes: dinero(),

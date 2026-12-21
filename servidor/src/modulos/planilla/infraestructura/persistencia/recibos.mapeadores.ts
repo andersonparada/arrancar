@@ -150,6 +150,7 @@ function montosDelRecibo({ bases, totales }: { bases: BasesDelRecibo; totales: T
     baseIndemnizacion: dinero(bases.indemnizacion),
     baseVacaciones: dinero(bases.vacaciones),
     devengado: dinero(totales.devengado),
+    especie: dinero(totales.especie),
     descuentos: dinero(totales.descuentos),
     neto: dinero(totales.neto),
     aportes: dinero(totales.aportes),

@@ -96,6 +96,6 @@ export class AnularPago {
       anterior: antes,
       motivo,
     });
-    await this.dependencias.eventos.publicar([this.registrador.eventoDeAnulacion(operador, pago, fecha)]);
+    await this.dependencias.eventos.publicar([await this.registrador.eventoDeAnulacion(operador, pago, fecha)]);
   }
 }

@@ -89,7 +89,8 @@ export class AnularRetiro {
     const { auditoria, eventos } = this.dependencias;
     const registro = { recurso: RECURSO_DE_RETIROS, registroId: retiro.id };
     await auditoria.registrar({ ...registro, accion: 'anular', anterior: antes, motivo });
-    const datosDelEvento = { ...datosDelEventoDeRetiro(operador, retiro, retiro.fecha), fechaDeAnulacion: fecha };
+    const base = await datosDelEventoDeRetiro(this.dependencias, { operador, retiro, fecha: retiro.fecha });
+    const datosDelEvento = { ...base, fechaDeAnulacion: fecha };
     await eventos.publicar([new RetiroAnulado(datosDelEvento)]);
   }
 }

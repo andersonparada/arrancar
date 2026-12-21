@@ -30,17 +30,18 @@ export interface SolicitudDePagoDeDeclaracion {
 }
 
 /** Lo que el evento informa de una declaración pagada: el total y lo de cada cuota, sin nada de personas. */
-export function datosDelEventoDeDeclaracion(
-  operador: Operador,
-  declaracion: DeclaracionDeIgss,
-  pago: { movimientoId: string; fecha: string },
-): DatosDeLaDeclaracionEnElEvento {
+export async function datosDelEventoDeDeclaracion(
+  { bancos }: Pick<DependenciasDeDeclaraciones, 'bancos'>,
+  datos: { operador: Operador; declaracion: DeclaracionDeIgss; pago: { movimientoId: string; fecha: string } },
+): Promise<DatosDeLaDeclaracionEnElEvento> {
+  const { operador, declaracion, pago } = datos;
   return {
     empresaId: operador.empresaId,
     declaracionId: declaracion.id,
     mes: declaracion.mes,
     fecha: pago.fecha,
     movimientoId: pago.movimientoId,
+    cuentaBancariaId: await bancos.cuentaDelMovimiento(pago.movimientoId),
     montoCentavos: declaracion.totalCentavos,
     laboralCentavos: declaracion.laboralCentavos,
     patronalCentavos: declaracion.patronalCentavos,
@@ -135,7 +136,7 @@ export class PagarDeclaracion {
       anterior: antes,
     });
     await this.dependencias.eventos.publicar([
-      new DeclaracionPagada(datosDelEventoDeDeclaracion(operador, declaracion, pago)),
+      new DeclaracionPagada(await datosDelEventoDeDeclaracion(this.dependencias, { operador, declaracion, pago })),
     ]);
   }
 }

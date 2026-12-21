@@ -2,12 +2,23 @@ import { aCentavos } from '../../../../core/compartido/dominio/centavos.js';
 import { AnticipoInvalido } from '../../../dominio/errores-de-descuento.js';
 import type { SolicitudDeAnticipo } from '../../dto/descuento.dto.js';
 
-/** Un anticipo no lleva nada de embargo ni de lo que alcanza la orden. */
-export function datosDeAnticipo(trabajadorId: string, conceptoId: string, autorizacionEscrita: boolean) {
+/**
+ * Un anticipo no lleva nada de embargo ni de lo que alcanza la orden. Guarda la foto de los períodos mínimos de su plan
+ * (`planilla.anticipos.periodos_minimos`) y puede traer la constancia del trabajador (aumento de deuda).
+ */
+export function datosDeAnticipo(
+  trabajadorId: string,
+  conceptoId: string,
+  opciones: { autorizacionEscrita: boolean; periodosMinimos: number },
+) {
+  const { autorizacionEscrita, periodosMinimos } = opciones;
   return {
     trabajadorId,
     conceptoId,
     clase: 'anticipo' as const,
+    subtipoDeDeuda: null,
+    constancia: null,
+    periodosMinimosDelPlan: periodosMinimos,
     juzgado: null,
     expediente: null,
     fechaDeNotificacion: null,
@@ -31,15 +42,17 @@ export function montoDelAnticipo(texto: string): number {
 }
 
 /**
- * La cuota del anticipo: la que se pidió o, por omisión, el monto entre cinco períodos (CT art. 99), o todo en la primera
- * planilla si consta la autorización escrita. El dominio revisa el plazo mínimo.
+ * La cuota del anticipo: la que se pidió o, por omisión, el monto entre los períodos mínimos del plan (cinco o más, CT
+ * art. 99), o todo en la primera planilla si consta la autorización escrita. El dominio revisa el plazo mínimo.
  */
-export function laCuota(solicitud: SolicitudDeAnticipo, monto: number) {
+export function laCuota(
+  solicitud: Pick<SolicitudDeAnticipo, 'cuota' | 'porcentaje' | 'autorizacionEscrita'>,
+  monto: number,
+  periodosMinimos: number,
+) {
   if (solicitud.porcentaje)
     return { forma: 'porcentaje' as const, cuotaCentavos: null, porcentaje: solicitud.porcentaje };
-  const porOmision = solicitud.autorizacionEscrita === true ? monto : Math.ceil(monto / PERIODOS_POR_OMISION);
+  const porOmision = solicitud.autorizacionEscrita === true ? monto : Math.ceil(monto / periodosMinimos);
   const cuota = solicitud.cuota ? aCentavos(solicitud.cuota) : porOmision;
   return { forma: 'cuota' as const, cuotaCentavos: cuota, porcentaje: null };
 }
-
-const PERIODOS_POR_OMISION = 5;

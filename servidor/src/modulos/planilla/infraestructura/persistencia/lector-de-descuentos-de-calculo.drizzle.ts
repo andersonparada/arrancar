@@ -4,7 +4,9 @@ import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type { DescuentoDeCalculo } from '../../dominio/calculo/entrada.js';
 import type { LectorDeDescuentosDeCalculo, PlanillaParaLeer } from '../../aplicacion/puertos/puertos-de-calculo.js';
+import { saldoDelDescuento } from '../../dominio/abonos/saldo-del-descuento.js';
 import { primerDiaDelMes, ultimoDiaDelMes } from '../../dominio/periodos-de-planilla.js';
+import { sumasDeAbonosPorDescuento, type SumasDeAbonos } from './abonos-de-descuentos.drizzle.js';
 import { descuentosProgramados } from './descuentos-programados.tablas.js';
 
 type Fila = typeof descuentosProgramados.$inferSelect;
@@ -27,9 +29,20 @@ async function descontadoDe(
   );
 }
 
+/** El saldo del motor: el monto total menos lo tomado por las planillas y los abonos, más los reintegros. */
+function saldoDeCalculo(fila: Fila, tomado: number, abonos: SumasDeAbonos | undefined): number | null {
+  return saldoDelDescuento({
+    montoTotalCentavos: fila.montoTotal === null ? null : aCentavos(fila.montoTotal),
+    tomadoCentavos: tomado,
+    abonadoCentavos: abonos?.abonado ?? 0,
+    reintegradoCentavos: abonos?.reintegrado ?? 0,
+  });
+}
+
 function aDescuentoDeCalculo(
   fila: Fila,
   descontado: { tomado: number; delMes: number } | undefined,
+  abonos: SumasDeAbonos | undefined,
 ): DescuentoDeCalculo {
   return {
     id: fila.id,
@@ -38,7 +51,7 @@ function aDescuentoDeCalculo(
     forma: fila.forma,
     cuota: fila.cuota === null ? null : aCentavos(fila.cuota),
     porcentaje: fila.porcentaje,
-    saldo: fila.montoTotal === null ? null : aCentavos(fila.montoTotal) - (descontado?.tomado ?? 0),
+    saldo: saldoDeCalculo(fila, descontado?.tomado ?? 0, abonos),
     descontadoEnElMes: descontado?.delMes ?? 0,
     fechaDeInicio: fila.fechaDeInicio,
     fechaDeNotificacion: fila.fechaDeNotificacion,
@@ -75,8 +88,9 @@ export class LectorDeDescuentosDeCalculoDrizzle implements LectorDeDescuentosDeC
         ),
       );
     const descontado = await descontadoDe(planilla, trabajadorIds);
+    const abonos = await sumasDeAbonosPorDescuento(filas.map((fila) => fila.id));
     for (const fila of filas)
-      resultado.get(fila.trabajadorId)?.push(aDescuentoDeCalculo(fila, descontado.get(fila.id)));
+      resultado.get(fila.trabajadorId)?.push(aDescuentoDeCalculo(fila, descontado.get(fila.id), abonos.get(fila.id)));
     return resultado;
   }
 }

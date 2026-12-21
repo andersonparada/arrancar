@@ -67,6 +67,7 @@ async function aprobarLaOrdinaria(): Promise<void> {
 const terminar = () =>
   cuenta.propietario.post(`${RUTA_DE_TRABAJADORES}/${escenario.trabajadorId}/terminar`, {
     confirmoSinInamovilidad: true,
+    confirmoRenunciaEscritaYVoluntaria: true,
     fechaDeFin: FIN,
     causaDeFin: 'fin_de_plazo_u_obra',
   });
@@ -136,6 +137,7 @@ describe('finiquito por API', () => {
       trabajadorIds: [escenario.trabajadorId],
       fechaDeFin: FIN,
       confirmoSinInamovilidad: true,
+      confirmoRenunciaEscritaYVoluntaria: true,
     });
     expect(lote.estado).toBe(200);
     expect(lote.cuerpo.terminadas.length + lote.cuerpo.yaTerminadas.length).toBe(1);

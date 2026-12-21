@@ -2,7 +2,7 @@ import type { AsuetoDePlanilla } from '../asuetos-de-planilla.js';
 import type { EscalonDeSuspension } from '../cifras.js';
 import type { ClaseDeNovedad, MotivoDeAusencia } from '../datos-de-novedad.js';
 import type { BaseDePorcentaje, FormaDeCalculo } from '../datos-de-concepto.js';
-import type { Jornada, Periodicidad, TipoDePago, UnidadDelSalario } from '../datos-de-puesto.js';
+import type { Jornada, Periodicidad, TipoDeContrato, TipoDePago, UnidadDelSalario } from '../datos-de-puesto.js';
 import type { EstadoDeInscripcion } from '../datos-patronales.js';
 import type { NodoDeFormula } from '../formula/arbol.js';
 import type { Afectaciones, Naturaleza, TipoDeConcepto } from '../naturalezas.js';
@@ -109,6 +109,8 @@ export interface ConfiguracionDeCalculo {
   septimoDiasDeLaSemana: 5 | 6;
   bonificacionJornadaParcial: 'completa' | 'proporcional';
   indemnizacion: 'ninguna' | 'fiscal';
+  /** Con `false`, los contratos a plazo fijo y por obra no provisionan indemnización (P-33 c). */
+  indemnizacionEnContratosAPlazo: boolean;
   cuotasOmitidas: 'revelar' | 'provisionar';
   diasSinDpiPorAnio: number;
   embargos: ReglasDeEmbargo;
@@ -155,6 +157,8 @@ export interface TrabajadorDeCalculo {
   antiguedadDesde: string;
   /** Madre trabajadora: el asueto del 10 de mayo es suyo. */
   esMadre: boolean;
+  /** El tipo de contrato de la relación: de él depende la provisión de indemnización (B4). */
+  tipoDeContrato: TipoDeContrato;
 }
 
 export interface EmpresaDeCalculo {
