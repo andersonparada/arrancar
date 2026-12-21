@@ -1,0 +1,114 @@
+import { clienteHttp, type ClienteHttp } from '@/modulos/core/servicios/cliente-http';
+
+const RUTA = '/cultivos/ciclos';
+
+/** Una recomendación del cierre o de la reapertura que no impide hacerlos; el texto lo escribe el servidor. */
+export interface AvisoDeCierre {
+  codigo: string;
+  mensaje: string;
+}
+
+/** El devengo de ajuste de la renta en porcentaje; el valor y el monto son nulos sin `costos.ver`. */
+export interface AjusteDeRenta {
+  contratoId: string;
+  sentido: 'devengar' | 'revertir';
+  cantidad: string;
+  cantidadPropuesta: string;
+  valorUnitario: string | null;
+  monto: string | null;
+  motivo: string | null;
+}
+
+/** El precio con que un producto entra al cálculo del cierre; el precio es nulo sin `costos.ver`. */
+export interface PrecioDeReferenciaDelCierre {
+  articuloId: string;
+  origen: 'anotado' | 'catalogo';
+  precio: string | null;
+}
+
+/** Por qué se rechazó la fecha pedida para cerrar. */
+export interface RechazoDeFecha {
+  codigo: string;
+  mensaje: string;
+}
+
+/** Lo que se ve antes de confirmar el cierre: nada se escribe. */
+export interface PropuestaDeCierre {
+  fecha: string;
+  fechaSugerida: string | null;
+  diferencia: string | null;
+  ajustado: string | null;
+  deterioro: string | null;
+  ajustesDeRenta: AjusteDeRenta[];
+  preciosDeReferencia: PrecioDeReferenciaDelCierre[];
+  avisos: AvisoDeCierre[];
+  rechazoDeFecha: RechazoDeFecha | null;
+}
+
+/** Cómo se midió el costo conjunto del ciclo; no lleva montos. */
+export interface MetodoDelCierre {
+  coproductoAparte: string;
+  subproductoAparte: string;
+  sinProduccionEsperada: string;
+  origen: 'copia_del_ciclo' | 'vigente_al_cerrar' | 'relleno_por_migracion';
+}
+
+/** Lo que liquidó el cierre de un ciclo; los montos son nulos sin `costos.ver`. */
+export interface CierreDeCiclo {
+  id: string;
+  cicloId: string;
+  fecha: string;
+  estado: 'vigente' | 'revertido';
+  costoReal: string | null;
+  costoProvisional: string | null;
+  perdidas: string | null;
+  diferencia: string | null;
+  ajustado: string | null;
+  deterioro: string | null;
+  absorbido: string | null;
+  aResultados: string | null;
+  ajustesDeRenta: AjusteDeRenta[];
+  preciosDeReferencia: PrecioDeReferenciaDelCierre[];
+  metodo: MetodoDelCierre;
+  fechaDeReversion: string | null;
+  motivoDeReversion: string | null;
+}
+
+/** Lo que responde cerrar o reabrir: el cierre y los avisos. */
+export interface ResultadoDeCierre {
+  cierre: CierreDeCiclo;
+  avisos: AvisoDeCierre[];
+}
+
+/** Lo que se pide para proponer o hacer el cierre; solo viaja lo que tiene valor. */
+export interface SolicitudDeCierre {
+  fecha?: string;
+  enLaFechaDeLaUltimaCosecha?: boolean;
+  enLaFechaDelUltimoMovimiento?: boolean;
+  preciosEnFinca?: Array<{ articuloId: string; precio: string }>;
+  ajustesDeRenta?: Array<{ contratoId: string; cantidad?: string; valorUnitario?: string; motivo?: string }>;
+}
+
+export class ApiCierres {
+  constructor(private readonly http: ClienteHttp) {}
+
+  /** El cierre vigente (o el último revertido); es dinero: exige `cultivos.costos.ver`. */
+  obtener(cicloId: string) {
+    return this.http.obtener<CierreDeCiclo>(`${RUTA}/${cicloId}/cierre`);
+  }
+
+  /** Lo que haría el cierre con esos datos, sin escribir nada. */
+  proponer(cicloId: string, solicitud: SolicitudDeCierre) {
+    return this.http.crear<PropuestaDeCierre>(`${RUTA}/${cicloId}/cierre/propuesta`, solicitud);
+  }
+
+  cerrar(cicloId: string, solicitud: SolicitudDeCierre) {
+    return this.http.crear<ResultadoDeCierre>(`${RUTA}/${cicloId}/cerrar`, solicitud);
+  }
+
+  reabrir(cicloId: string, motivo: string) {
+    return this.http.crear<ResultadoDeCierre>(`${RUTA}/${cicloId}/reabrir`, { motivo });
+  }
+}
+
+export const apiCierres = new ApiCierres(clienteHttp);

@@ -63,6 +63,11 @@ export interface DefinicionModuloCliente {
   menu: GrupoMenu[];
   /** Secciones que aporta a formularios y fichas de otros módulos. */
   secciones?: SeccionAportada[];
+  /**
+   * Editores propios para variables de configuración del módulo (por clave completa), cuando un texto o un número no
+   * bastan (por ejemplo, elegir una cuenta contable). El componente recibe `variable` y `nivel` y lleva el valor en `v-model`.
+   */
+  editoresDeConfiguracion?: Record<string, () => Promise<{ default: Component }>>;
   /** Pasos que el módulo suma a la guía «Primeros pasos» de Inicio. */
   primerosPasos?: PasoDeGuia[];
 }
