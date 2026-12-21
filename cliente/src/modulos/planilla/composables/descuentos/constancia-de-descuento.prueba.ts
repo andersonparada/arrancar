@@ -69,13 +69,28 @@ describe('constancia de la deuda con el patrono', () => {
       constanciaNumero: 'P-1',
       constanciaFecha: '2026-12-01',
     });
-    expect(datosDeConstancia('anticipo', lleno).subtipoDeDeuda).toBeNull();
-    expect(datosDeConstancia('anticipo', lleno).constanciaNumero).toBe('P-1');
+    const original = { ...lleno, id: 'd-1' };
+    expect(datosDeConstancia('anticipo', original).subtipoDeDeuda).toBeNull();
+    expect(datosDeConstancia('anticipo', original).constanciaNumero).toBe('P-1');
     expect(datosDeConstancia('cuota_sindical', lleno)).toEqual({
       subtipoDeDeuda: null,
       constanciaTipo: null,
       constanciaNumero: null,
       constanciaFecha: null,
     });
+  });
+
+  it('un anticipo nuevo no manda la constancia que quedó escrita antes de cambiar de clase', () => {
+    const escrita = con({
+      subtipoDeDeuda: 'danos',
+      constanciaTipo: 'aceptacion_escrita',
+      constanciaNumero: 'A-1',
+      constanciaFecha: '2026-12-01',
+    });
+    const vacia = { subtipoDeDeuda: null, constanciaTipo: null, constanciaNumero: null, constanciaFecha: null };
+    expect(datosDeConstancia('anticipo', { ...escrita, id: null })).toEqual(vacia);
+    expect(datosDeConstancia('anticipo', escrita)).toEqual(vacia);
+    const prestamo = { ...escrita, subtipoDeDeuda: 'prestamo' as const, constanciaTipo: 'documento_firmado' as const };
+    expect(datosDeConstancia('anticipo', { ...prestamo, id: null })).toEqual(vacia);
   });
 });

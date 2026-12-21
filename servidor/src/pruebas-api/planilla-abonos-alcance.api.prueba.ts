@@ -17,6 +17,7 @@ const CUERPO_DE_ABONO = { monto: '10.00', recibidoPor: 'Marta López', motivo: '
 let cuenta: CuentaDePrueba;
 let dos: EscenarioDeDosLocalidades;
 let soloA: ClienteApi;
+let sinElGrupo: ClienteApi;
 let conBancos: CuentaDePrueba;
 
 beforeAll(async () => {
@@ -45,6 +46,18 @@ beforeAll(async () => {
     localidadIds: [dos.localidadA],
   });
   expect(acceso.estado, JSON.stringify(acceso.cuerpo)).toBeLessThan(300);
+  sinElGrupo = await crearUsuarioConPermisos(entorno, cuenta, {
+    nombres: 'Sin',
+    apellidos: 'El grupo de pago',
+    permisos: [
+      'planilla.planillas.ver',
+      'planilla.grupos-de-pago.ver',
+      'empresas.localidades.ver-todas',
+      'planilla.descuentos.ver',
+      'planilla.montos.ver',
+      'planilla.anticipos.abonar',
+    ],
+  });
   conBancos = await darDeAltaCuenta(entorno, {
     nombre: 'Abonos con Bancos',
     usuario: 'propietarioabonosbancos',
@@ -82,6 +95,40 @@ describe('el alcance por localidad de los abonos', () => {
     const propio = await deudaEn(dos.trabajadorA);
 
     const abono = await soloA.post(`${RUTA}/${propio.id}/abonos`, CUERPO_DE_ABONO);
+
+    expect(abono.estado, JSON.stringify(abono.cuerpo)).toBe(201);
+  });
+});
+
+describe('el alcance por grupo de pago de los abonos', () => {
+  it('quien ve todas las localidades pero no el grupo de pago no ve el descuento ni abona ni anula (404)', async () => {
+    const ajeno = await deudaEn(dos.trabajadorA);
+    const abono = await cuenta.propietario.post(`${RUTA}/${ajeno.id}/abonos`, CUERPO_DE_ABONO);
+    expect(abono.estado, JSON.stringify(abono.cuerpo)).toBe(201);
+
+    const lista = await sinElGrupo.get(RUTA);
+    const respuestas = [
+      await sinElGrupo.get(`${RUTA}/${ajeno.id}`),
+      await sinElGrupo.get(`${RUTA}/${ajeno.id}/abonos`),
+      await sinElGrupo.post(`${RUTA}/${ajeno.id}/abonos`, CUERPO_DE_ABONO),
+      await sinElGrupo.post(`${RUTA}/${ajeno.id}/abonos/${abono.cuerpo.id}/anular`, { motivo: 'Se anotó dos veces' }),
+    ];
+
+    expect((lista.cuerpo as Array<{ id: string }>).some((d) => d.id === ajeno.id)).toBe(false);
+    expect(respuestas.map((r) => r.estado)).toEqual([404, 404, 404, 404]);
+    const intacto = await cuenta.propietario.get(`${RUTA}/${ajeno.id}`);
+    expect(intacto.cuerpo).toMatchObject({ estado: 'vigente', abonado: '10.00' });
+  });
+
+  it('con el grupo asignado, el mismo usuario sí ve y abona', async () => {
+    const id = (await sinElGrupo.get('/api/sesion')).cuerpo.usuario.id as string;
+    const acceso = await cuenta.propietario.put(`/api/planilla/grupos-de-pago/accesos/${id}`, {
+      grupoIds: [dos.escenario.grupoDePagoId],
+    });
+    expect(acceso.estado, JSON.stringify(acceso.cuerpo)).toBeLessThan(300);
+    const propio = await deudaEn(dos.trabajadorB);
+
+    const abono = await sinElGrupo.post(`${RUTA}/${propio.id}/abonos`, CUERPO_DE_ABONO);
 
     expect(abono.estado, JSON.stringify(abono.cuerpo)).toBe(201);
   });

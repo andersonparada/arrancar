@@ -82,11 +82,15 @@ type DatosDeConstancia = Pick<
 >;
 
 /**
- * Lo que se manda: la deuda con el patrono lleva subtipo y constancia; el anticipo conserva la que ya tenía (la del
- * aumento de deuda); las demás clases, nada.
+ * Lo que se manda: la deuda con el patrono lleva subtipo y constancia; el anticipo conserva solo la que el descuento que se
+ * corrige ya tenía (la del aumento de deuda), nunca la que quedó escrita antes de cambiar de clase; las demás clases, nada.
  */
-export function datosDeConstancia(clase: ClaseDeDescuento | null, edicion: EdicionDeConstancia): DatosDeConstancia {
-  const llevaConstancia = clase === 'deuda_con_el_patrono' || clase === 'anticipo';
+export function datosDeConstancia(
+  clase: ClaseDeDescuento | null,
+  edicion: EdicionDeConstancia & { id?: string | null },
+): DatosDeConstancia {
+  const conservada = clase === 'anticipo' && !!edicion.id && edicion.constanciaTipo === 'documento_firmado';
+  const llevaConstancia = clase === 'deuda_con_el_patrono' || conservada;
   return {
     subtipoDeDeuda: clase === 'deuda_con_el_patrono' ? edicion.subtipoDeDeuda : null,
     constanciaTipo: llevaConstancia ? edicion.constanciaTipo : null,

@@ -6085,7 +6085,7 @@ detrás de las existentes y se copia el SQL tal cual).
 - El caso «finiquito hecho» de la decisión 1 queda cubierto solo por el descuento `terminado` sin planilla ni abono; cuando PL-8f esté en
   main se agrega la revisión de la relación laboral. La prueba de finiquito espera a PL-8f.
 - La prueba de alcance cubre la localidad; la del grupo de pago usa el mismo mecanismo (`ubicar_descuentos_de` ya está probado) y queda
-  para la pasada de pruebas de PL-8dc.
+  para la pasada de pruebas de PL-8dc (hecha en §38: `planilla-abonos-alcance.api.prueba.ts` cubre el grupo de pago).
 - **Siguen pendientes en PL-8d** (la decisión 13 los pide en este paso; no cupieron, ver la fila de §16): el depósito `cobro_a_trabajador`
   y sus eventos (PL-8d no se cierra sin él), el reintegro, c), e), f), g), h), j), k), la separación de funciones del abono (decisión 12)
   y la tabla de etiquetas de P-8d-6.
@@ -7072,7 +7072,7 @@ Pantallas sobre lo que el servidor de PL-8d (§37.12 a §37.14) ya tiene en la b
 - **Subtipo y constancia** de la deuda con el patrono (`CamposDeConstancia`, `constancia-de-descuento.ts`). Al elegir el subtipo, el
   tipo de documento se ajusta solo (préstamo: documento firmado; tienda: documento de venta con su número; daños: aceptación
   escrita o sentencia con su expediente) y la ayuda dice qué hace falta y por qué (CT arts. 61, 62 y 99). La deuda **ya no pide
-  la autorización escrita** (se quitó la exigencia provisional); el anticipo conserva su constancia al corregir y las demás
+  la autorización escrita** (se quitó la exigencia provisional); el anticipo conserva su constancia solo al corregir uno que ya la tenía (un anticipo nuevo no manda la que quedó escrita antes de cambiar de clase) y las demás
   clases mandan `null`. La tarjeta muestra de qué es la deuda, su documento y lo abonado.
 - **Abonos en efectivo** (`VentanaDeAbonos`, `usar-abonos.ts` y sus partes): botón «Abonos» en la tarjeta de anticipos y deudas con
   monto total (vigentes, o terminados con abonos). La ventana muestra monto total, abonado y saldo, la lista (los anulados
