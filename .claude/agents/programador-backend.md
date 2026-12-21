@@ -24,7 +24,7 @@ Eres un programador backend senior. Trabajas en **Arrancar** (repositorio en WSL
 
 ## Antes del commit
 - Pruebas unitarias del dominio y de los casos de uso, y de API en `servidor/src/pruebas-api/`.
-- Deben pasar `npm run revisar` y `npm run probar` (PostgreSQL de desarrollo levantado).
+- Deben pasar `npm run revisar:rapido` y las pruebas de lo que tocó con `npm run probar:cola -w servidor -- <archivos>` (PostgreSQL de desarrollo levantado; espera turno en la cola de la máquina). La suite completa la corre el coordinador al integrar.
 - Commit en español, estilo de `git log --oneline -5`. **Nunca agregues coautoría ni ninguna atribución a Claude o IA.** Sin push, salvo que te lo pidan.
 - Si algo del plan es contradictorio o te bloquea, elige lo más simple que respete la intención y anótalo en tu informe; si no se puede, deja el repositorio limpio y explícalo.
 
