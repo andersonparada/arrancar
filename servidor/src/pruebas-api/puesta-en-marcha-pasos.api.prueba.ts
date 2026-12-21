@@ -186,6 +186,21 @@ describe('paso fiscal de Libro de compras', () => {
     expect((await avanceDe(fiscal.propietario))['libro-de-compras.datos-fiscales']).toBe(true);
   });
 
+  it('avisa si la vigencia de hoy tiene un régimen derogado, sin tocar el paso de datos fiscales', async () => {
+    const seccion = { tipoDePersona: 'individual', regimenIva: 'contribuyente_agropecuario', vigenteDesde: null };
+    const guardar = (secciones: Record<string, unknown>) =>
+      fiscal.propietario.put(`/api/empresas/${fiscal.empresaId}`, { nombre: 'Fiscal pasos', secciones });
+
+    expect((await guardar({ 'libro-de-compras': seccion })).estado).toBe(200);
+    const derogado = await avanceDe(fiscal.propietario);
+    expect(derogado['libro-de-compras.regimen-vigente']).toBe(false);
+    expect(derogado['libro-de-compras.datos-fiscales']).toBe(true);
+
+    const vigente = { ...seccion, regimenIva: 'pequeno_contribuyente' };
+    expect((await guardar({ 'libro-de-compras': vigente })).estado).toBe(200);
+    expect((await avanceDe(fiscal.propietario))['libro-de-compras.regimen-vigente']).toBe(true);
+  });
+
   it('exige empresas.ver y empresas.editar: con solo «ver» no hay paso', async () => {
     const soloVer = await crearUsuarioConPermisos(entorno, fiscal, {
       nombres: 'Solover',
