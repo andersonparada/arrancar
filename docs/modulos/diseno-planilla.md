@@ -2867,7 +2867,7 @@ contrato S6).
 | PL-FTd [§26.5] | Causa de fin `despido_indirecto` (CT arts. 79 y 82): check de `relaciones_laborales`, selector del cliente y `indemnizacion_fuera_del_sistema` para el indefinido | backend y frontend, con el arquitecto de datos | PL-FT | — |
 | **PL-FTc** [§23] **(hecho 2026-12-15, cliente: §34; corregido el 2026-12-16 tras la revisión de Opus: condiciones (a) a (c), certificado de trabajo y causas del lote, migraciones `0047` y `0048`; tercera revisión: una impresión cuenta solo si el PDF se generó, texto v1 inmutable, ordinaria citada congelada y autoría en la reimpresión, §35)** | Nueva planilla de finiquito, pestaña Cómputo, «Terminar temporada» (causa del lote solo fin de plazo u obra o despido injustificado; renuncia y mutuo acuerdo por persona con la casilla del escrito firmado), constancia con marca de proyecto y reimpresión, certificado de trabajo (art. 87). **Pendiente de §26.6:** textos de los avisos `prestacion_mensualizada_riesgo_salarial`, `prestacion_por_condicion_por_revisar` y `posible_contrato_indefinido`; en «Terminar temporada», la lista de quienes no calzan con `fin_de_plazo_u_obra` con una causa por persona (`causasPorTrabajador`) o quitarlas del lote; el campo `yaPagadoPorCondicion` de la constancia y, de §26.7, los campos del saldo inicial (`saldoInicialAl`, `yaPagadoPorSaldoInicial`, `pendienteDelSaldoInicial`, `diasDelSaldoInicial`, `cerradoAlCorte` con su leyenda de período saldado); la casilla de inamovilidad de «Terminar temporada» (una por lote; la de la terminación individual ya está en PL-FT); la ayuda que recomienda pactar los contratos de temporada «por hecho» («hasta concluir la cosecha de …») | frontend (con el servidor de las condiciones (a) a (c) y del certificado) | PL-FT, PL-6c y las condiciones (a) a (c) de §26.2 (marca de proyecto, reimpresión con auditoría y versión del texto, que pasaron de PL-FTa a este paso; el resto de PL-FTa sigue aparte) | Lo que queda pendiente está al final de §35. **PL-FTa debe sumar (b) y (c) al recibo de la planilla ordinaria (§34, decisión 2 del 2026-12-15)** |
 | PL-EL | Embarazo y lactancia (servidor y cliente; revisión de `seguridad`). Permiso propio `planilla.embarazo_y_lactancia.ver` (y su `.editar`). Datos: fecha del aviso a la empresa, fecha en que presentó la certificación médica (sin archivo ni diagnóstico), fecha probable y fecha real del parto, y fecha de fin de la lactancia (el sistema propone 10 meses según el art. 153 y la persona la puede cambiar). Auditoría permanente. Aviso o rechazo al terminar la relación según §26.7 nº 6 (el valor predeterminado `rechazar` lo puede cambiar el dueño a `avisar`; una casilla aparte para renuncia y mutuo acuerdo se decide al diseñarla). Reemplaza a la casilla de inamovilidad solo en lo que toca a embarazo y lactancia | backend y frontend, con revisión de `seguridad` | PL-FT | Pendiente (respuesta del dueño, 2026-12-15, §23.7.7 nº 8) |
-| PL-8f | Embargos, anticipos y descuentos programados en el finiquito, con el dato `en_la_liquidacion` de cada orden, el saldo del anticipo y cuatro claves auditadas (ver «Respuesta del representante del usuario (2026-12-16): PL-8f» al final de este documento). Incluye pedir `en_la_liquidacion` en el formulario de embargos | backend y frontend; `arquitecto-de-datos` diseña columnas, disparador y migración | PL-8, PL-FT (en main); aguinaldo y Bono 14 con autorización, de PL-FTa | Pendiente (decidido por el representante, 2026-12-16) |
+| PL-8f | Embargos, anticipos y descuentos programados en el finiquito, con el dato `en_la_liquidacion` de cada orden, el saldo del anticipo y cuatro claves auditadas (ver «Respuesta del representante del usuario (2026-12-16): PL-8f» al final de este documento). Incluye pedir `en_la_liquidacion` en el formulario de embargos | backend y frontend; `arquitecto-de-datos` diseña columnas, disparador y migración | PL-8, PL-FT (en main); aguinaldo y Bono 14 con autorización, de PL-FTa | Pendiente (decidido por el representante, 2026-12-16). **Diseño de datos hecho (§37, 2026-12-21):** tres columnas y relleno (0050), función `terminar_embargos_al_fin_de_la_relacion` (0051), cuatro claves; orden de pasos en §37.9 |
 | PL-NX | Excel de novedades de monto de aguinaldo y Bono 14 con la columna «Período de la prestación» y su prueba de importación (§26.7 punto 2 b). Hoy **no existe** un Excel de novedades (ni ruta ni permiso de importar): se crea con el generador de recursos y el motor de `core/intercambio`, con el período propuesto por la regla de §26.7 cuando falte | backend y frontend | PL-FT | Pendiente |
 | **PL-FT** [§23] | Liquidación de fin de relación o de temporada (§23.4): `computos_de_finiquito`, `periodo_de_prestacion` en novedades y líneas, único de finiquito por relación, disparador hermano de relaciones, `TerminarRelacionesEnLote`, motor de finiquito, constancia en PDF, configuración de §23.4.6, evento con `relacionesLiquidadas`. **Corrección (§29):** `computos_de_finiquito.provisionado` debe incluir el saldo inicial (usa la función única de saldo de provisión de PL-CT) **[§31.4 3: si el trabajador termina con saldo de anticipo, proponer primero descontarlo de la liquidación (CT art. 99, dentro de los límites del art. 97) y solo después ofrecer condonar; pendiente]** | backend | PL-6, PL-7, PL-CR | Validación del contador (promedios, divisor, P-31, P-33) y del abogado (P-32) |
 | PL-FTc [§23] | Nueva planilla de finiquito, pestaña Cómputo, «Terminar temporada», constancia | frontend | PL-FT, PL-6c | — |
@@ -6329,3 +6329,315 @@ Contenido de PL-8f:
 - R5: si los Decretos 76-78 y 42-92 tienen una regla propia de inembargabilidad del aguinaldo y el Bono 14;
 - el artículo del Código Civil sobre la compensación en perjuicio de terceros;
 - el dictamen del contador sobre el IGSS y el ISR de lo condonado.
+
+## 37. PL-8f: diseño de datos (2026-12-21)
+
+Diseño de `arquitecto-de-datos` para la fila PL-8f (§23.5), según la «Respuesta del representante del usuario
+(2026-12-16): PL-8f» (arriba). Se revisaron la tabla `planilla.descuentos_programados` (0043), su protección (0044 a
+0046), el finiquito (0036 a 0042), las constancias (0047) y `restricciones-de-planilla.ts`, en `main` hasta la 0049.
+
+**En una frase:** tres columnas nuevas en `planilla.descuentos_programados` (con cuatro checks y el relleno de lo
+existente), una función `security definer` para terminar los embargos al aprobar el finiquito y cuatro claves de
+configuración. No hay tablas nuevas, ni índices nuevos, ni cambios de RLS ni de privilegios. Tampoco se toca ninguna
+función ni ningún disparador que ya exista.
+
+### 37.1 Convivencia con PL-8d (se programa en paralelo sobre la misma tabla)
+
+Las reglas que siguen dejan la unión en conflictos de texto triviales, sin conflictos de lógica:
+
+1. **No se reescribe nada común de la base.** PL-8f no hace `CREATE OR REPLACE` de `proteger_descuento_aplicado`,
+   `descontado_de_los_descuentos`, `terminar_descuentos_cubiertos`, `reabrir_descuentos_cubiertos`,
+   `ubicar_descuentos_de` ni `descuentos_cambiados_tras_calcular`. PL-8d probablemente reemplace alguna, por ejemplo para
+   restar los abonos del saldo. Si las dos ramas reemplazaran la misma función, la última migración borraría en silencio
+   el cambio de la otra. Por eso PL-8f no toca ninguna.
+2. **El disparador ya protege las columnas nuevas.** `proteger_descuento_aplicado` compara `to_jsonb(NEW) - libres`, así
+   que toda columna fuera de la lista `libres` queda protegida sola. Esto cumple la decisión 3 («las tres columnas entran
+   en el disparador») sin cambiar la función. Si PL-8d agrega columnas a `libres`, no afecta a estas.
+3. **Las reglas nuevas van en un archivo propio:** `infraestructura/persistencia/descuentos-en-la-liquidacion.restricciones.ts`,
+   con su propio tipo `Columnas`. En `descuentos-programados.tablas.ts` solo cambian dos cosas: las tres columnas se
+   agregan **al final de la lista de columnas**, justo antes de `...marcasDeTiempo`, y se agrega una línea
+   `...reglasDeLaLiquidacion(t)` después de `...reglasDeDescuento(t)`. No se edita
+   `descuentos-programados.restricciones.ts`.
+4. **El saldo no se calcula dos veces.** El finiquito lee los descuentos con el mismo `LectorDeDescuentosDeCalculoDrizzle`
+   de la ordinaria. No se escribe otra consulta de saldo. Así, cuando PL-8d reste los abonos del saldo, el finiquito lo
+   hereda sin cambios.
+5. **La configuración va en un archivo propio:** `configuracion-de-descuentos-del-finiquito.ts`, con una línea en
+   `configuracion.ts`. Se hace así porque PL-8d agrega sus claves `planilla.anticipos.*` y `planilla.descuentos.*` en
+   `configuracion-de-anticipos.ts`.
+6. **Campos nuevos en el dominio, el DTO, el esquema HTTP y las columnas del Excel:** van siempre **al final** de cada
+   lista u objeto, después de `alimentosAtrasadosDesde` o `autorizacionEscrita`. Si PL-8d también agrega campos al final,
+   el conflicto se resuelve conservando los dos bloques.
+7. **Numeración.** Las migraciones son `0050` y `0051` de Planilla, de forma provisional. No dependen de nada de PL-8d. Si
+   PL-8d llega antes a `main` con su `0050`, quien una segundo renumera las suyas detrás, con el mismo SQL. Es el mismo
+   procedimiento que se usó con la 0049 de PL-12.
+
+### 37.2 Columnas nuevas de `planilla.descuentos_programados`
+
+| Columna (base) | Drizzle | Tipo | Nulable | Predeterminado | Qué es |
+|---|---|---|---|---|---|
+| `en_la_liquidacion` | `enLaLiquidacion: text().$type<MedidaEnLaLiquidacion>()` | `text` | sí | **ninguno** | Cómo se mide la orden en el finiquito: `no_alcanza`, `porcentaje_de_la_orden`, `hasta_el_limite` o `monto_ordenado`. Es obligatoria en los embargos y nula en las demás clases. No tiene predeterminado ni en la base ni en el formulario: el operador la elige leyendo la orden (decisión 3) |
+| `monto_en_la_liquidacion` | `montoEnLaLiquidacion: numeric({ precision: 14, scale: 2 })` | `numeric(14,2)` | sí | — | Lo que la orden manda retener de la liquidación. Solo existe con `monto_ordenado` y es mayor que 0 |
+| `alcanza_indemnizacion` | `alcanzaIndemnizacion: boolean().notNull().default(false)` | `boolean` | no | `false` | La orden de alimentos alcanza la indemnización (CT art. 82 en relación con el 97). Reemplaza la suma automática de la indemnización a la base de alimentos (`base-de-embargo.ts`), **también en la ordinaria** |
+
+En el dominio (`dominio/datos-de-descuento.ts`):
+`export const MEDIDAS_EN_LA_LIQUIDACION = ['no_alcanza', 'porcentaje_de_la_orden', 'hasta_el_limite', 'monto_ordenado'] as const;`
+y su tipo `MedidaEnLaLiquidacion`. En `DatosDeDescuento` se agregan `enLaLiquidacion: MedidaEnLaLiquidacion | null`,
+`montoEnLaLiquidacionCentavos: number | null` y `alcanzaIndemnizacion: boolean`. `DescuentoDeCalculo`
+(`dominio/calculo/entrada.ts`) recibe los mismos tres campos, con el monto en centavos.
+
+Por qué se usa `text` con `check` y no un `enum` de PostgreSQL: así están `clase`, `forma` y `estado` en la misma tabla,
+y agregar un valor más adelante es solo cambiar un check.
+
+### 37.3 Restricciones (`reglasDeLaLiquidacion`, archivo nuevo)
+
+Las cuatro van en `descuentos-en-la-liquidacion.restricciones.ts`. Los nombres son definitivos, porque el traductor de
+errores y las pruebas los usan.
+
+| Nombre | Expresión | Por qué |
+|---|---|---|
+| `descuentos_en_la_liquidacion_valida` | `en_la_liquidacion is null or en_la_liquidacion in ('no_alcanza', 'porcentaje_de_la_orden', 'hasta_el_limite', 'monto_ordenado')` | Lista cerrada |
+| `descuentos_en_la_liquidacion_de_embargos` | `(clase in ('embargo_alimentos', 'embargo_comun')) = (en_la_liquidacion is not null)` | Obligatoria en los embargos y nula en lo demás (decisión 3) |
+| `descuentos_monto_en_la_liquidacion` | `(en_la_liquidacion is not distinct from 'monto_ordenado') = (monto_en_la_liquidacion is not null) and (monto_en_la_liquidacion is null or (monto_en_la_liquidacion > 0 and (monto_total is null or monto_en_la_liquidacion <= monto_total))) and (en_la_liquidacion is distinct from 'porcentaje_de_la_orden' or forma = 'porcentaje')` | El monto solo existe con `monto_ordenado`, es positivo y no pasa del total de la orden. `porcentaje_de_la_orden` exige que la orden sea un porcentaje: sin porcentaje no hay qué aplicar |
+| `descuentos_indemnizacion_solo_de_alimentos` | `not alcanza_indemnizacion or (clase = 'embargo_alimentos' and en_la_liquidacion <> 'no_alcanza')` | Solo la orden de alimentos alcanza la indemnización (decisión 2), y no tiene sentido si la orden no alcanza la liquidación |
+
+El check `descuentos_embargo_con_su_orden` (0043) **no se toca**. La regla de la indemnización va aparte para no editar
+la expresión común.
+
+El dominio valida lo mismo antes de guardar, con errores propios de la familia `DatoInvalido`. Los checks son la red de
+seguridad. Errores nuevos en `dominio/errores-de-descuento.ts`:
+- `descuento_en_la_liquidacion_requerido`: un embargo sin medida;
+- `descuento_en_la_liquidacion_solo_de_embargos`;
+- `descuento_monto_en_la_liquidacion_invalido`: falta, sobra, vale 0 o pasa del total;
+- `descuento_porcentaje_de_la_orden_sin_porcentaje`;
+- `descuento_indemnizacion_solo_de_alimentos`.
+
+Cada error lleva el campo en `detalles` para que el formulario lo muestre junto al campo.
+
+**Índices:** no hay nuevos. Las consultas nuevas filtran por `trabajador_id` y `clase` (`descuentos_trabajador_idx`),
+por `recibos.planilla_id` (`recibos_planilla_idx`) y por `relaciones_laborales.trabajador_id`
+(`relaciones_laborales_trabajador_idx`). No hay llaves foráneas nuevas.
+
+**RLS:** no cambia. Las columnas son de una tabla que ya tiene `politicaPorEmpresa` y las dos de alcance, por localidad y
+por grupo de pago.
+
+**Privilegios:** no cambian. `planilla.descuentos_programados` sigue `{ sin: ['delete'] }` en
+`restricciones-de-planilla.ts`, sin lista de columnas: la aplicación escribe las tres columnas al crear y al corregir. Lo
+que no puede cambiar después de aplicarse lo impide el disparador, no el `GRANT`.
+
+### 37.4 Migración `0050_descuentos_en_la_liquidacion` (generada y completada a mano antes de aplicarla)
+
+Se genera con `npm run bd:generar -w servidor -- planilla descuentos_en_la_liquidacion`. drizzle-kit escribe primero los
+tres `ADD COLUMN` y después los cuatro `ADD CONSTRAINT … CHECK`. **Entre los dos bloques** se insertan a mano estas
+líneas, con su `--> statement-breakpoint`. La migración nunca se aplicó en ningún lado, así que se puede completar.
+
+```sql
+-- PL-8f (§37): lo existente se rellena según su forma (decisión 3 del representante). El disparador que protege un
+-- descuento ya aplicado se apaga solo durante el relleno: el relleno es del dueño de la base, no un cambio de la orden.
+ALTER TABLE "planilla"."descuentos_programados" DISABLE TRIGGER "proteger_descuento_aplicado";--> statement-breakpoint
+UPDATE "planilla"."descuentos_programados"
+   SET "en_la_liquidacion" = CASE WHEN "forma" = 'porcentaje' THEN 'porcentaje_de_la_orden' ELSE 'no_alcanza' END
+ WHERE "clase" IN ('embargo_alimentos', 'embargo_comun');--> statement-breakpoint
+ALTER TABLE "planilla"."descuentos_programados" ENABLE TRIGGER "proteger_descuento_aplicado";--> statement-breakpoint
+```
+
+Puntos que el programador cuida:
+- **Sin el `DISABLE TRIGGER`, la migración falla** con `AR010` en cuanto un embargo ya tenga una línea aprobada, porque
+  la columna nueva cambia el `to_jsonb`. Se apaga solo ese disparador, por su nombre; nunca con `ALL`, que exige
+  superusuario. Todo corre en la transacción del migrador, así que si algo falla el disparador no queda apagado.
+- **El relleno no toca `actualizado_en`.** Si lo tocara, `descuentos_cambiados_tras_calcular` bloquearía la aprobación
+  de las planillas que ya están calculadas.
+- **RLS no estorba:** el dueño de la base no está sujeto a RLS, porque las tablas de Planilla no usan
+  `FORCE ROW LEVEL SECURITY`. El `UPDATE` alcanza a todas las empresas.
+- **`alcanza_indemnizacion` queda en `false` para todo lo existente**, por el `default`. Hoy ninguna línea es de
+  indemnización (lo dice el representante), así que ningún recibo ni reporte cerrado cambia.
+- **Datos existentes:** no hay clientes. En desarrollo, el relleno deja cada embargo en un estado válido para los cuatro
+  checks.
+
+Después del relleno vienen los `ADD CONSTRAINT` que generó drizzle-kit. No hace falta `NOT VALID`: la tabla es pequeña.
+
+### 37.5 Migración `0051_embargos_al_fin_de_la_relacion` (`--custom`, como dueño de la base)
+
+Una función nueva. Sigue el patrón de `terminar_descuentos_cubiertos`: `security definer`, la empresa sale de
+`app.empresa_id`, devuelve solo ids y se le quita `execute` a `public`.
+
+```sql
+-- PL-8f (§37): con `planilla.embargos.al_terminar_la_relacion = terminar`, al aprobar un finiquito se terminan los embargos
+-- vigentes de quien se liquida, salvo que la persona siga con otra relación abierta. Guardan qué finiquito los terminó
+-- (`cubierto_en_planilla_id`): anular el finiquito los vuelve a vigente con `reabrir_descuentos_cubiertos`, sin otra función.
+CREATE FUNCTION planilla.terminar_embargos_al_fin_de_la_relacion(planilla uuid)
+RETURNS TABLE (descuento_id uuid)
+LANGUAGE sql
+VOLATILE
+SECURITY DEFINER
+SET search_path = pg_catalog, planilla
+AS $$
+  UPDATE planilla.descuentos_programados d
+     SET estado = 'terminado', cubierto_en_planilla_id = planilla, actualizado_en = now()
+    FROM planilla.recibos rc
+    JOIN planilla.planillas p ON p.id = rc.planilla_id
+   WHERE d.empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid
+     AND p.id = planilla
+     AND p.empresa_id = d.empresa_id
+     AND p.tipo = 'finiquito'
+     AND p.estado = 'aprobada'
+     AND rc.vigente
+     AND rc.trabajador_id = d.trabajador_id
+     AND d.clase IN ('embargo_alimentos', 'embargo_comun')
+     AND d.estado = 'vigente'
+     AND NOT EXISTS (
+       SELECT 1 FROM planilla.relaciones_laborales r
+        WHERE r.empresa_id = d.empresa_id
+          AND r.trabajador_id = d.trabajador_id
+          AND r.id <> rc.relacion_id
+          AND (r.fecha_de_fin IS NULL OR r.fecha_de_fin > rc.periodo_hasta))
+  RETURNING d.id;
+$$;--> statement-breakpoint
+REVOKE EXECUTE ON FUNCTION planilla.terminar_embargos_al_fin_de_la_relacion(uuid) FROM PUBLIC;--> statement-breakpoint
+GRANT EXECUTE ON FUNCTION planilla.terminar_embargos_al_fin_de_la_relacion(uuid) TO arrancar_app;
+```
+
+- **Por qué `security definer`:** quien aprueba el finiquito puede no ver la localidad o el grupo del descuento. Por
+  RLS, el embargo quedaría sin terminar sin que nadie lo note. Es la misma razón de `terminar_descuentos_cubiertos`.
+- **Se reutiliza `cubierto_en_planilla_id`, sin columna nueva** (pregunta 1 de §37.10). Su TSDoc pasa a decir «la planilla
+  aprobada que lo terminó: al cubrir su monto total o, en un embargo, al aprobarse el finiquito con
+  `al_terminar_la_relacion = terminar`». El check `descuentos_cubierto_solo_terminado` se cumple. El check
+  `descuentos_anulado_con_motivo` permite que `motivo` quede nulo, y así se deja: el motivo («Fin de la relación
+  laboral; finiquito N.º …») va en la entrada de la auditoría. Si se escribiera en la columna, quedaría colgado cuando
+  `reabrir_descuentos_cubiertos` devuelva el embargo a vigente, y esa función no se toca (§37.1).
+- **Cómo la ficha distingue «cubierto» de «terminado al fin de la relación»:** con `cubierto_en_planilla_id` de una
+  planilla de tipo `finiquito` y saldo mayor que 0, o sin `monto_total`, el embargo terminó por el fin de la relación.
+  El DTO expone `terminadoPor: 'cubierto' | 'fin_de_la_relacion' | null`, calculado en
+  `consultas-de-descuentos.drizzle.ts`. No se guarda.
+- **Anular el finiquito:** `reabrirDescuentosCubiertos` (`cierre-de-descuentos.ts`) ya devuelve a vigente todo lo que
+  tiene `cubierto_en_planilla_id = planilla` y deja la entrada `reabrir` en la auditoría. No hace falta nada más.
+
+### 37.6 Configuración (`configuracion-de-descuentos-del-finiquito.ts`, archivo nuevo)
+
+Las cuatro claves van con `niveles: ['empresa', 'instalacion']`, `publica: false` y `auditada: true`. Al ser auditadas,
+cada cambio deja su entrada `configurar` en `planilla.configuracion`, que ya es un recurso permanente desde la 0029 y la
+0037: no hace falta migración.
+
+| Clave | Esquema Zod | Predeterminado | Cómo se lee |
+|---|---|---|---|
+| `planilla.finiquito.saldo_de_anticipos` | `z.enum(['descontar', 'conservar'])` | `'descontar'` | `descontar`: el motor pide el saldo completo de `anticipo` y `deuda_con_el_patrono` después de los embargos, hasta lo disponible. `conservar`: la línea sale con monto 0 y todo el saldo en `pendiente_no_descontado`, con el aviso `saldo_de_deuda_sin_cubrir`; el operador puede subirla con el ajuste de línea |
+| `planilla.finiquito.anticipo_contra_aguinaldo_y_bono14` | `z.enum(['con_autorizacion', 'nunca'])` | `'con_autorizacion'` | Mientras no esté PL-FTa, el puerto de la autorización responde siempre «no hay», así que el resultado es `nunca`. La descripción lo dice |
+| `planilla.finiquito.limite_de_voluntarios_pct` | `z.number().gt(0).max(100).multipleOf(0.0001).nullable()` | `null` | `null` usa `embargo_comun_max_pct` vigente a la fecha de fin. Un valor se usa como `min(valor, embargo_comun_max_pct)`. Si el valor guardado es mayor que el parámetro, el recibo lleva un aviso y rige el parámetro. El tope de ley no puede ir en el esquema porque es un parámetro con vigencia |
+| `planilla.embargos.al_terminar_la_relacion` | `z.enum(['conservar', 'terminar'])` | `'conservar'` | `terminar`: el caso de uso de aprobar llama a la función de §37.5 y deja una entrada `terminar` por embargo |
+
+Las descripciones explican, en el texto del representante, el efecto y el riesgo de cada opción. Por ejemplo:
+«`terminar` no libera al patrono si el juzgado no levantó la orden».
+
+### 37.7 Lo que no cambia de esquema, pero el programador debe saber
+
+- **Las líneas del finiquito usan las mismas tablas.** Cada descuento sale como una línea de `planilla.lineas_de_recibo`
+  con `descuento_programado_id` y `origen` igual que en la ordinaria. Por eso `descontado_de_los_descuentos`,
+  `terminar_descuentos_cubiertos`, `reabrir_descuentos_cubiertos` y `descuentos_cambiados_tras_calcular` ya sirven para el
+  finiquito sin tocarlas. Esta última excluye solo `complementaria`.
+- **Saldo informativo de la constancia (v2):** es el `pendiente_no_descontado` de la línea del anticipo en ese recibo.
+  Queda congelado con la planilla aprobada, así que reimprimir da siempre la misma cifra, aunque el saldo se cobre después
+  en otra temporada. Para eso **el motor emite una línea, aunque sea de monto 0, por cada `anticipo` o
+  `deuda_con_el_patrono` vigente con saldo mayor que 0**. El check `lineas_de_recibo_monto_no_negativo` acepta 0.
+- **Tope mensual de `monto_mensual` en el finiquito:** el recibo de finiquito tiene `periodo_desde = periodo_hasta =`
+  fecha de fin, y una planilla de finiquito puede abarcar más de un mes. El lector agrupa a las personas por el mes de su
+  fecha de fin y llama a `descontado_de_los_descuentos` una vez por mes, con ese `desde` y ese `hasta`. No se cambia la
+  función.
+- **Avisos:** `embargo_activo_en_terminacion`, `saldo_de_deuda_sin_cubrir` y los demás van en `recibos.avisos` (`jsonb`),
+  igual que los de la ordinaria. Solo se suman códigos a `AvisoDeRecibo`.
+- **Constancia v2:** es solo código: `VERSION_ACTUAL_DEL_TEXTO = 2` y un archivo `texto-v2-de-la-constancia.ts`.
+  `emisiones_de_constancia.version_del_texto` ya guarda la versión de cada emisión, y la v1 queda congelada.
+- **Embargo de una relación anterior:** el aviso de la ficha al recontratar es una consulta. Embargos `vigente` de la
+  persona con `fecha_de_inicio` anterior al `fecha_de_inicio` de la relación vigente. No se guarda.
+- **Autorización para aguinaldo y Bono 14:** es de PL-FTa. PL-8f define el puerto (`LectorDeAutorizacionDeAnticipos`),
+  con una implementación que responde `false` hasta que PL-FTa la reemplace.
+
+### 37.8 API, Excel y auditoría
+
+- **API y DTO:** el DTO del descuento suma `enLaLiquidacion`, `montoEnLaLiquidacion` (texto, como todo el dinero),
+  `alcanzaIndemnizacion` y `terminadoPor`. El esquema del formulario suma los tres primeros. `enLaLiquidacion` va **sin
+  `.default()`**, y un `superRefine` lo exige en los embargos. Los permisos no cambian: crear y corregir siguen con
+  `planilla.descuentos.crear` y `planilla.descuentos.editar`. Mostrar el expediente en la constancia exige
+  `planilla.embargos.ver`, como hoy.
+- **Excel** (`http/descuentos.columnas.ts`; importar y exportar, como ya tiene el recurso). Hay tres columnas nuevas al
+  final:
+  - «En la liquidación» (`lista` con los cuatro valores, `requerido: false` en la plantilla). Vacía en un embargo da un
+    error en esa fila y esa columna: **nunca se rellena sola**;
+  - «Monto en la liquidación» (`decimal`);
+  - «Alcanza la indemnización» (`siNo`; vacía = no).
+
+  La importación pasa por el mismo caso de uso, así que valida lo mismo.
+- **Auditoría** (recurso `planilla.descuentos`, permanente desde la 0044):
+  - terminar los embargos al aprobar deja una entrada `terminar` por embargo, con el DTO de antes y el motivo «Fin de la
+    relación laboral; finiquito N.º …»;
+  - cerrar y reabrir lo cubierto sigue como hoy;
+  - el cambio de las cuatro claves va en `planilla.configuracion`.
+
+  Nada se borra.
+
+### 37.9 Orden de implementación (un commit cada paso)
+
+Las dos migraciones (0050 y 0051) van **en el primer paso**. Así la base plantilla de las pruebas se rehace una sola vez
+en toda la serie, y no una vez por paso. En cada paso se corren solo los archivos de prueba que tocó, con el prefijo
+propio (`BD_PRUEBAS=<prefijo>`), y al terminar se corre `bd:limpiar-pruebas` en segundo plano. La suite completa la corre
+el coordinador al integrar. Esto evita el cuello de botella de que cada agente rehaga y llene bases en cada commit.
+
+1. **Datos (backend):**
+   - la tabla Drizzle (tres columnas) y `descuentos-en-la-liquidacion.restricciones.ts`;
+   - la 0050 con el relleno y la 0051 con la función;
+   - `MEDIDAS_EN_LA_LIQUIDACION`, `DatosDeDescuento`, validación y errores del dominio, mapeador, DTO, esquema HTTP y
+     columnas del Excel;
+   - `baseDelEmbargo` usa `alcanzaIndemnizacion` en vez de `clase === 'embargo_alimentos'`.
+
+   Pruebas:
+   - dominio de la validación;
+   - API de crear, corregir e importar, con cada check, incluido «sin valor propuesto»;
+   - el relleno (un embargo aplicado queda con su medida, y la migración no falla);
+   - el disparador: corregir `en_la_liquidacion` de un embargo aplicado da `AR010`.
+2. **Configuración (backend):** `configuracion-de-descuentos-del-finiquito.ts` y su prueba en `configuracion.prueba.ts`.
+3. **Motor del finiquito (backend, dominio puro):**
+   - `limitarDescuentosDelFiniquito` se reemplaza por `calcularEmbargos` y los pasos 4 a 6 en modo finiquito;
+   - la tabla de la decisión 2 por rubro;
+   - el saldo de los anticipos según la clave;
+   - el límite del art. 96 con `limite_de_voluntarios_pct`;
+   - los avisos;
+   - el lector agrupado por mes de fin.
+
+   Pruebas: las 12 de la §5 del dictamen.
+4. **Aprobación y anulación (backend):**
+   - `exigirDescuentosAlDia` y `cerrarDescuentosCubiertos` en el finiquito;
+   - `terminar_embargos_al_fin_de_la_relacion` según la clave, con su auditoría;
+   - el bloqueo del embargo fijado sobre el tope;
+   - anular el finiquito vuelve todo a vigente;
+   - `terminadoPor` en el DTO;
+   - el aviso de embargo de una relación anterior en la ficha.
+
+   Pruebas de API de aprobar y de anular.
+5. **Constancia v2 (backend):** el texto nuevo, el expediente según el permiso, el saldo informativo y sin la línea fija
+   de retener a mano. Prueba de que la v1 emitida antes se reimprime igual.
+6. **PL-8fc (frontend):**
+   - en el formulario de embargos, el selector «En la liquidación» sin valor propuesto, con su ayuda; el monto solo con
+     `monto_ordenado` y la casilla de la indemnización solo en alimentos;
+   - en la ficha, `terminadoPor` y el aviso de una relación anterior;
+   - los avisos nuevos en la pantalla del finiquito;
+   - las cuatro claves en Configuración.
+
+### 37.10 Preguntas (con recomendación; ninguna bloquea el paso 1)
+
+1. **¿Una columna propia para «terminado al fin de la relación»?** Opciones:
+   - a) reutilizar `cubierto_en_planilla_id` y deducir la causa (lo diseñado);
+   - b) una columna nueva `terminado_en_finiquito_id`.
+
+   **Recomiendo a):** anular el finiquito la revierte con la función que ya existe, no toca nada común (§37.1) y la causa
+   se deduce sin ambigüedad. b) agrega una columna, una llave, otra función para revertir y un check más, en la tabla que
+   PL-8d está cambiando.
+2. **Las tres columnas se congelan desde la primera planilla aprobada, aunque sea ordinaria** (decisión 3, y así lo
+   hace el disparador). La consecuencia es que, si el operador eligió mal la medida en un embargo que ya retuvo en la
+   ordinaria, solo puede terminarlo y registrar otro. La alternativa sería congelarlas solo al aplicarse en un finiquito,
+   pero exigiría reescribir el disparador común. **Recomiendo mantener lo decidido**, porque la medida sale de la orden
+   escrita y no cambia. Va para el representante solo si el abogado ve un caso real de corrección.
+3. **Embargo notificado después de la fecha de fin, pero antes de aprobar el finiquito.** Hoy el lector toma los
+   descuentos con `fecha_de_inicio <= planilla.hasta`. El art. 97 sugiere retener de lo que aún se debe al notificarse.
+   **Recomiendo no cambiar el filtro en PL-8f** y preguntarlo al abogado, junto con el cotejo del DCA que ya está
+   pendiente. No cambia el esquema.
+4. **Con `saldo_de_anticipos = conservar`, ¿la línea sale en 0 o con la cuota ordinaria?** Diseñé 0, con todo el saldo
+   como pendiente y ajustable: es lo que dice «queda vigente para la próxima temporada». Lo confirma el representante si
+   el programador encuentra un caso en contra.
