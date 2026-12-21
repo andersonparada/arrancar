@@ -13,14 +13,16 @@ import {
   DescuentoNoVigente,
   DescuentoYaAnulado,
   DescuentoYaTerminado,
+  MontoTotalMenorQueLoCobrado,
   MontoTotalNoSeQuita,
 } from './errores-de-descuento.js';
 import { validarDescuento } from './reglas-de-descuento.js';
 
 /** Lo que una corrección deja de cobrar de un anticipo o una deuda con el patrono; quitar el monto total no se permite. */
-function centavosQueDejaDeCobrar(antes: DatosDeDescuento, despues: DatosDeDescuento): number {
+function centavosQueDejaDeCobrar(antes: DatosDeDescuento, despues: DatosDeDescuento, cobrado: number): number {
   if (!esCondonable(antes.clase) || antes.montoTotalCentavos === null) return 0;
   if (despues.montoTotalCentavos === null) throw new MontoTotalNoSeQuita();
+  if (despues.montoTotalCentavos < cobrado) throw new MontoTotalMenorQueLoCobrado();
   return Math.max(0, antes.montoTotalCentavos - despues.montoTotalCentavos);
 }
 
@@ -90,16 +92,17 @@ export class DescuentoProgramado extends Entidad<DescuentoProgramadoId> {
   /**
    * Cambia lo escrito (el trabajador y la clase no cambian). El caso de uso revisa antes que ninguna planilla lo haya
    * aplicado. En un anticipo o una deuda con el patrono no se quita el monto total, y bajarlo es condonar la diferencia:
-   * la devuelve (en centavos) para que el caso de uso exija el control de condonar (§31.5 2).
+   * la devuelve (en centavos) para que el caso de uso exija el control de condonar (§31.5 2). El monto nuevo no baja de lo
+   * ya cobrado (`cobradoCentavos`: planillas aprobadas más abonos menos reintegros vigentes).
    * @returns los centavos que la corrección deja de cobrar (0 si no baja el monto total).
-   * @throws DescuentoNoVigente, AnticipoPagadoNoSeCorrige, MontoTotalNoSeQuita, DescuentoInvalido, AnticipoInvalido o
+   * @throws DescuentoNoVigente, AnticipoPagadoNoSeCorrige, MontoTotalNoSeQuita, MontoTotalMenorQueLoCobrado, DescuentoInvalido, AnticipoInvalido o
    *   DescuentoSinAutorizacion.
    */
-  corregir(datos: DatosDeDescuento): number {
+  corregir(datos: DatosDeDescuento, cobradoCentavos = 0): number {
     this.exigirVigente();
     if (this.propiedades.pago !== null) throw new AnticipoPagadoNoSeCorrige();
     const { trabajadorId, clase } = this.propiedades;
-    const reducido = centavosQueDejaDeCobrar(this.propiedades, datos);
+    const reducido = centavosQueDejaDeCobrar(this.propiedades, datos, cobradoCentavos);
     const { periodosMinimosDelPlan, constancia } = this.propiedades;
     const conArchivo =
       datos.constancia === null ? null : { ...datos.constancia, archivoId: constancia?.archivoId ?? null };

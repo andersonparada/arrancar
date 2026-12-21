@@ -30,7 +30,10 @@ export class RepositorioDeDescuentosDrizzle implements RepositorioDeDescuentos, 
 
   async guardar(descuento: DescuentoProgramado): Promise<void> {
     const { id, empresaId, estado, motivo, ...cambios } = mapeadorDeDescuento.aFila(descuento);
-    const delEstado = descuento.cambioElEstado() ? { estado, motivo } : {};
+    // Un descuento que vuelve a vigente ya no lo cubre ninguna planilla (el check lo exige junto con el estado).
+    const delEstado = descuento.cambioElEstado()
+      ? { estado, motivo, ...(estado === 'vigente' ? { cubiertoEnPlanillaId: null } : {}) }
+      : {};
     await transaccionEnCurso()
       .update(descuentosProgramados)
       .set({ ...cambios, ...delEstado })

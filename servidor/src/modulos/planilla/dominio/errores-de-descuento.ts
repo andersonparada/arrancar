@@ -179,6 +179,17 @@ export class QuienRegistroOPagoNoCondona extends ReglaDeNegocioInfringida {
   }
 }
 
+/** Bajar el monto total por debajo de lo ya cobrado inventaría una condonación y un saldo negativo. */
+export class MontoTotalMenorQueLoCobrado extends DatoInvalido {
+  readonly codigo = 'monto_total_menor_que_lo_cobrado';
+
+  constructor() {
+    super('Lo ya cobrado supera el monto nuevo; anule primero el abono que sobra o registre un reintegro.', {
+      campo: 'montoTotal',
+    });
+  }
+}
+
 /** Un anticipo o una deuda con el patrono vigente no se deja sin monto total: sería condonarlo sin el control (§31.5 2). */
 export class MontoTotalNoSeQuita extends ReglaDeNegocioInfringida {
   readonly codigo = 'monto_total_no_se_quita';

@@ -23,6 +23,8 @@ export interface PoliticasDeAnticipos {
   separacionDeFunciones(operador: Operador): Promise<'bloquear' | 'avisar'>;
   /** `planilla.anticipos.periodos_minimos`: en cuántas planillas, como mínimo, se descuenta un anticipo (5 o más, CT art. 99). */
   periodosMinimos(operador: Operador): Promise<number>;
+  /** `planilla.anticipos.anular_abono_de_descuento_cubierto`: ¿se reabre el descuento que una planilla cubrió o se rechaza? */
+  anularAbonoDeDescuentoCubierto(operador: Operador): Promise<'reabrir' | 'rechazar'>;
 }
 
 /** Lo que Planilla hace con los descuentos al aprobar y al anular una planilla (§5.18). */
@@ -56,6 +58,8 @@ export interface ConsultasDeDescuentos {
   terceroExiste(terceroId: string): Promise<boolean>;
   /** ¿Alguna planilla aprobada o pagada ya descontó este descuento? */
   tieneAplicaciones(descuentoId: string): Promise<boolean>;
+  /** ¿Una planilla aprobada lo cubrió y lo terminó? */
+  cubiertoPorPlanilla(descuentoId: string): Promise<boolean>;
   /** Los anticipos que respaldan ese movimiento de Bancos. */
   delMovimiento(movimientoId: string): Promise<{ id: string; estado: string }[]>;
 }

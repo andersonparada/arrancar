@@ -26,4 +26,14 @@ export const configuracionDeAnticipos: DefinicionConfiguracion[] = [
     publica: false,
     auditada: true,
   }),
+  definirConfiguracion({
+    clave: 'planilla.anticipos.anular_abono_de_descuento_cubierto',
+    descripcion:
+      'Qué pasa al anular un abono de un descuento que una planilla aprobada ya cubrió: reabrir (el descuento vuelve a cobrarse con el saldo nuevo) o rechazar (se pide anular primero la planilla). Un descuento cerrado con condonación, anulado o con finiquito siempre rechaza.',
+    esquema: z.enum(['reabrir', 'rechazar']),
+    predeterminado: 'reabrir',
+    niveles: ['empresa', 'instalacion'],
+    publica: false,
+    auditada: true,
+  }),
 ];

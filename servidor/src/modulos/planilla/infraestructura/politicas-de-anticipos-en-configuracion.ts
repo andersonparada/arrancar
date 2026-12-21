@@ -8,6 +8,13 @@ export class PoliticasDeAnticiposEnConfiguracion implements PoliticasDeAnticipos
     return configuracion.lector.obtener('planilla.anticipos.separacion_de_funciones', { cuentaId, empresaId });
   }
 
+  anularAbonoDeDescuentoCubierto({ cuentaId, empresaId }: Operador): Promise<'reabrir' | 'rechazar'> {
+    return configuracion.lector.obtener('planilla.anticipos.anular_abono_de_descuento_cubierto', {
+      cuentaId,
+      empresaId,
+    });
+  }
+
   periodosMinimos({ cuentaId, empresaId }: Operador): Promise<number> {
     return configuracion.lector.obtener('planilla.anticipos.periodos_minimos', { cuentaId, empresaId });
   }

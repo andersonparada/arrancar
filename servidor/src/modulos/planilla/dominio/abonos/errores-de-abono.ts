@@ -34,6 +34,17 @@ export class AbonoConBancosActivo extends ReglaDeNegocioInfringida {
   }
 }
 
+/** El descuento ya se cerró por otro camino: anular el abono dejaría saldo sin cobrar y sin rastro (CT art. 99). */
+export class AbonoDeDescuentoCerrado extends ReglaDeNegocioInfringida {
+  readonly codigo = 'abono_de_descuento_cerrado';
+
+  constructor() {
+    super(
+      'Este descuento ya se cerró; anular el abono aumentaría lo perdonado sin registrarlo. Corríjalo por su camino o consulte a su contador.',
+    );
+  }
+}
+
 export class AbonoYaAnulado extends ReglaDeNegocioInfringida {
   readonly codigo = 'abono_ya_anulado';
 
