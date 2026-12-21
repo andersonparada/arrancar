@@ -351,6 +351,13 @@
       "when": 1797444953849,
       "tag": "0049_fecha_de_retencion_del_isr",
       "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1797875230156,
+      "tag": "0050_causa_despido_indirecto",
+      "breakpoints": true
     }
   ]
 }

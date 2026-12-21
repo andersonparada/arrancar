@@ -67,10 +67,35 @@ describe('la renuncia y el mutuo acuerdo constan por escrito (CT arts. 30 y 83)'
   });
 });
 
+describe('despido indirecto', () => {
+  it('se guarda sin exigir la casilla y la base rechaza una causa inventada', async () => {
+    const id = await altaIndefinida();
+    const hecha = await individual(id, { causaDeFin: 'despido_indirecto' });
+    expect(hecha.estado, JSON.stringify(hecha.cuerpo)).toBe(200);
+    const guardada = await comoPropietario<{ causa_de_fin: string }>(
+      `select causa_de_fin from planilla.relaciones_laborales where trabajador_id = $1`,
+      [id],
+    );
+    expect(guardada[0]!.causa_de_fin).toBe('despido_indirecto');
+    await expect(
+      comoPropietario(`update planilla.relaciones_laborales set causa_de_fin = 'inventada' where trabajador_id = $1`, [
+        id,
+      ]),
+    ).rejects.toMatchObject({ code: '23514' });
+  });
+});
+
 describe('las causas del lote', () => {
   it('el lote no admite renuncia, mutuo acuerdo ni las demás causas', async () => {
     const id = await altaIndefinida();
-    for (const causaDeFin of ['renuncia', 'mutuo_acuerdo', 'despido_justificado', 'fallecimiento', 'otra']) {
+    for (const causaDeFin of [
+      'renuncia',
+      'mutuo_acuerdo',
+      'despido_justificado',
+      'despido_indirecto',
+      'fallecimiento',
+      'otra',
+    ]) {
       const rechazado = await enLote([id], { causaDeFin, constanciasPorEscrito: [id] });
       expect(rechazado.estado, causaDeFin).toBe(422);
       expect(rechazado.cuerpo.error.codigo).toBe('causa_no_permitida_en_el_lote');

@@ -20,6 +20,7 @@ const CAUSA: Record<CausaDeFin, string> = {
   renuncia: 'Renuncia del trabajador',
   despido_justificado: 'Despido con causa justificada',
   despido_injustificado: 'Despido sin causa justificada',
+  despido_indirecto: 'Terminación por el trabajador con justa causa (despido indirecto)',
   mutuo_acuerdo: 'Mutuo acuerdo',
   fin_de_plazo_u_obra: 'Vencimiento del plazo o terminación de la obra',
   fallecimiento: 'Fallecimiento',
