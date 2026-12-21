@@ -22,6 +22,7 @@ interface FilaDeCondicion {
   relacion: typeof relacionesLaborales.$inferSelect;
   trabajador: typeof trabajadores.$inferSelect;
   dpi: string | null;
+  nombre: string;
   departamentoCodigo: string | null;
 }
 
@@ -46,6 +47,7 @@ async function condicionesDelPeriodo(planilla: PlanillaParaLeer, ids: string[] |
       relacion: relacionesLaborales,
       trabajador: trabajadores,
       dpi: terceros.dpi,
+      nombre: terceros.nombreMostrar,
       departamentoCodigo: localidades.departamentoCodigo,
     })
     .from(condiciones)
@@ -113,11 +115,12 @@ const novedadesDeLaPersona = (novedades: NovedadesDeLaPersona = SIN_NOVEDADES) =
 
 /** La persona con lo que dicen su última condición, sus tramos y sus novedades. */
 function personaDe(
-  { condicion, relacion, trabajador, dpi, departamentoCodigo }: FilaDeCondicion,
+  { condicion, relacion, trabajador, dpi, nombre, departamentoCodigo }: FilaDeCondicion,
   datos: { tramos: PersonaParaCalcular['tramos']; novedades: NovedadesDeLaPersona | undefined },
 ): PersonaParaCalcular {
   return {
     trabajadorId: trabajador.id,
+    nombre,
     relacionId: relacion.id,
     condicionId: condicion.id,
     grupoDePagoId: condicion.grupoDePagoId,

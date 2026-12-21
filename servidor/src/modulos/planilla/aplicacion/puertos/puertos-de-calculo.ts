@@ -27,6 +27,8 @@ export interface PlanillaParaLeer {
 /** Una persona con lo que el cálculo necesita de su ficha, sus tramos de condición y sus novedades. */
 export interface PersonaParaCalcular {
   trabajadorId: string;
+  /** Cómo se llama la persona (Terceros), para nombrarla en los errores que se corrigen; el finiquito no la trae. */
+  nombre?: string;
   relacionId: string;
   /** La condición del último tramo: la que el recibo guarda como foto. */
   condicionId: string;

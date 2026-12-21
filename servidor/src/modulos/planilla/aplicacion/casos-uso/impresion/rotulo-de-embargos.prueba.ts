@@ -157,15 +157,18 @@ describe('salidas de un recibo con embargo de alimentos, sin planilla.embargos.v
       localidadId: 'l',
       monto: 5_000,
       beneficiarioTerceroId: null,
-      descuentoId: null,
+      descuentoId: 'orden-1',
       claseDeDescuento: null,
       ...cambios,
     });
 
-    const lineas = lineasDelEvento([fila({}), fila({ conceptoId: 'otro', naturaleza: 'embargo_judicial' })], {
-      detalleDeProvisiones: 'por_trabajador',
-      cargos: new Map(),
-    });
+    const lineas = lineasDelEvento(
+      [fila({}), fila({ conceptoId: 'otro', naturaleza: 'embargo_judicial', descuentoId: 'orden-2' })],
+      {
+        detalleDeProvisiones: 'por_trabajador',
+        cargos: new Map(),
+      },
+    );
 
     expect(lineas.map((l) => l.naturaleza)).toEqual(['embargo_judicial', 'embargo_judicial']);
   });

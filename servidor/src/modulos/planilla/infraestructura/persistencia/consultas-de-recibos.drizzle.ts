@@ -1,4 +1,4 @@
-import { and, asc, eq, sql } from 'drizzle-orm';
+import { and, asc, eq, gt, inArray, isNull, sql } from 'drizzle-orm';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import { terceros } from '../../../terceros/infraestructura/persistencia/terceros.tablas.js';
 import type { LineaDeReciboDto, ReciboDto } from '../../aplicacion/dto/recibo.dto.js';
@@ -93,6 +93,25 @@ export class ConsultasDeRecibosDrizzle implements ConsultasDeRecibos {
       .where(eq(recibos.planillaId, planillaId))
       .orderBy(asc(recibos.numero), asc(lineasDeRecibo.id));
     return filas.map((fila) => ({ ...fila, monto: aCentavos(fila.monto) }));
+  }
+
+  async embargosSinOrden(planillaId: string): Promise<{ trabajador: string; concepto: string }[]> {
+    return transaccionEnCurso()
+      .select({ trabajador: terceros.nombreMostrar, concepto: conceptos.codigo })
+      .from(lineasDeRecibo)
+      .innerJoin(recibos, eq(recibos.id, lineasDeRecibo.reciboId))
+      .innerJoin(trabajadores, eq(trabajadores.id, recibos.trabajadorId))
+      .innerJoin(terceros, eq(terceros.id, trabajadores.terceroId))
+      .innerJoin(conceptos, eq(conceptos.id, lineasDeRecibo.conceptoId))
+      .where(
+        and(
+          eq(recibos.planillaId, planillaId),
+          inArray(lineasDeRecibo.naturaleza, ['embargo_judicial', 'embargo_alimentos']),
+          isNull(lineasDeRecibo.descuentoProgramadoId),
+          gt(lineasDeRecibo.monto, '0'),
+        ),
+      )
+      .orderBy(asc(recibos.numero), asc(lineasDeRecibo.id));
   }
 
   async netosParaElEvento(planillaId: string): Promise<{ terceroId: string; netoCentavos: number }[]> {

@@ -5,6 +5,7 @@ import type {
   NetoDeEventoDePlanilla,
   PoliticasContablesEnElEvento,
 } from '../../../../core/contratos/planilla.contratos.js';
+import { EmbargoSinOrden } from '../../../dominio/errores-de-planilla.js';
 import { lineasDelEvento, type LineaParaElEvento } from '../../../dominio/eventos-de-planilla.js';
 import type { PropiedadesDePlanilla } from '../../../dominio/planilla.js';
 import type { CargoDeLinea } from '../../../dominio/provisiones/cargo-a-provisiones.js';
@@ -16,7 +17,10 @@ import type {
 } from '../../puertos/puertos-de-provisiones.js';
 import { ProvisionadorDeLaPlanilla } from './provisionador-de-la-planilla.js';
 
-type Consultas = Pick<ConsultasDeRecibos, 'lineasParaElEvento' | 'relacionesLiquidadas' | 'netosParaElEvento'>;
+type Consultas = Pick<
+  ConsultasDeRecibos,
+  'lineasParaElEvento' | 'relacionesLiquidadas' | 'netosParaElEvento' | 'embargosSinOrden'
+>;
 
 /** Lo que armar el evento de una planilla necesita: sus líneas, sus netos, las provisiones y la política contable. */
 export interface DependenciasDelEvento {
@@ -80,10 +84,15 @@ export class ArmadorDelEventoDeLaPlanilla {
     this.provisionador = new ProvisionadorDeLaPlanilla(dependencias.provisiones);
   }
 
+  /**
+   * @throws EmbargoSinOrden si una línea de embargo no viene de un descuento programado.
+   */
   async aprobada(operador: Operador, planilla: Readonly<PropiedadesDePlanilla>) {
     const { consultasDeRecibos, provisiones, politicasContables } = this.dependencias;
     const politica = await politicasContables.leer(operador, planilla.fechaDeDevengo);
     const planillaId = planilla.id.valor;
+    const [sinOrden] = await consultasDeRecibos.embargosSinOrden(planillaId);
+    if (sinOrden) throw new EmbargoSinOrden(sinOrden);
     const filas = await consultasDeRecibos.lineasParaElEvento(planillaId);
     const relacionesLiquidadas =
       planilla.tipo === 'finiquito' ? await consultasDeRecibos.relacionesLiquidadas(planillaId) : [];
