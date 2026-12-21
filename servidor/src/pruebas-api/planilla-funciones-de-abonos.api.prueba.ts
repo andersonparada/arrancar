@@ -188,6 +188,8 @@ describe('las funciones y el disparador nuevos no están abiertos a public', () 
     'planilla.terminar_descuentos_cubiertos(uuid)',
     'planilla.reabrir_descuentos_cubiertos(uuid)',
     'planilla.proteger_abono_o_reintegro()',
+    'planilla.proteger_causa_del_cierre()',
+    'planilla.hay_descuentos_cerrados_despues_de(uuid)',
   ])('%s', async (funcion) => {
     const [fila] = await comoPropietario<{ abierta: boolean }>(
       `select has_function_privilege('public', $1::regprocedure, 'execute') as abierta`,

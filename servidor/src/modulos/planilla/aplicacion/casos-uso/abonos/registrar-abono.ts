@@ -3,6 +3,7 @@ import { aCentavos, deCentavos } from '../../../../core/compartido/dominio/centa
 import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
 import { terminaElDescuento, validarAbono, type AbonoRegistrado } from '../../../dominio/abonos/abono.js';
 import { AbonoConBancosActivo, AbonoInvalido, DescuentoNoSeAbona } from '../../../dominio/abonos/errores-de-abono.js';
+import { conflictoAlAbonar } from '../../../dominio/abonos/separacion-de-funciones-del-abono.js';
 import { esCondonable } from '../../../dominio/datos-de-descuento.js';
 import { aAbonoDto, type SolicitudDeAbono } from '../../dto/abono.dto.js';
 import { esVisible, type DescuentoDto, type VistaDeDescuentos } from '../../dto/descuento.dto.js';
@@ -14,6 +15,7 @@ import {
   RECURSO_DE_DESCUENTOS,
 } from '../descuentos/dependencias-de-descuentos.js';
 import type { DependenciasDeAbonos } from './dependencias-de-abonos.js';
+import { aplicarSeparacionDelAbono } from './separacion-del-abono.js';
 
 const MOTIVO_DEL_CIERRE = 'Saldo pagado con abono';
 
@@ -41,8 +43,10 @@ export class RegistrarAbono {
    * Registra lo que el trabajador devuelve de un anticipo o de una deuda con el patrono, en efectivo y sin Bancos
    * (`docs/modulos/diseno-planilla.md` §37.4). Baja el saldo; si lo deja en cero, el descuento termina («Saldo pagado con
    * abono») sin condonar nada. Como el descuento cambia, una planilla ya calculada que lo tomó debe volver a calcularse.
-   * Queda en la auditoría como `crear` del descuento, con el abono y el saldo antes y después.
-   * @throws MontosSinPermiso, RecursoNoEncontrado, DescuentoNoSeAbona, AbonoConBancosActivo, AbonoInvalido,
+   * Queda en la auditoría como `crear` del descuento, con el abono y el saldo antes y después. Con
+   * `planilla.anticipos.separacion_de_funciones`, quien registró o pagó el descuento no recibe el abono en efectivo
+   * (`bloquear`) o lo hace con un aviso y la entrada `autorizar` (`avisar`).
+   * @throws MontosSinPermiso, AbonaQuienRegistroOPago, RecursoNoEncontrado, DescuentoNoSeAbona, AbonoConBancosActivo, AbonoInvalido,
    *   AbonoExcedeElSaldo, FechaDePagoInvalida y PeriodoContableCerrado.
    */
   ejecutar(operador: Operador, datos: Datos) {
@@ -51,27 +55,39 @@ export class RegistrarAbono {
   }
 
   private async registrar(operador: Operador, { descuentoId, solicitud, vista }: Datos) {
-    const { descuentos, consultas, abonos, auditoria, bancos } = this.dependencias;
+    const { descuentos, consultas, abonos, bancos } = this.dependencias;
     const descuento = await descuentoBloqueado(descuentos, descuentoId);
     const antes = await consultas.obtener(descuentoId);
     const saldo = exigirQueSeAbona(antes, vista);
     if (await bancos.estaActivo(operador)) throw new AbonoConBancosActivo();
     const abono = await this.armar(operador, { descuentoId, solicitud, saldo });
+    const conflicto = conflictoAlAbonar(antes, operador.usuarioId);
+    const advertencias = await aplicarSeparacionDelAbono(this.dependencias, {
+      operador,
+      descuentoId,
+      conflicto,
+      motivo: abono.motivo,
+    });
     const { empresaId, localidadId, grupoDePagoId } = descuento.instantanea();
     await abonos.agregar(abono, { empresaId: empresaId.valor, localidadId, grupoDePagoId });
-    if (abono.terminoElDescuento) descuento.terminar(MOTIVO_DEL_CIERRE);
+    if (abono.terminoElDescuento) descuento.terminar(MOTIVO_DEL_CIERRE, { causa: 'abono', abonoId: abono.id });
     await descuentos.guardar(descuento);
-    await auditoria.registrar({
+    await this.dejarRastro(abono, { antes, saldo });
+    return { ...aAbonoDto(abono), advertencias };
+  }
+
+  /** `crear` del descuento, con el abono y el saldo antes y después. */
+  private async dejarRastro(abono: AbonoRegistrado, datos: { antes: DescuentoDto; saldo: number }): Promise<void> {
+    await this.dependencias.auditoria.registrar({
       recurso: RECURSO_DE_DESCUENTOS,
-      registroId: descuentoId,
+      registroId: abono.descuentoId,
       accion: 'crear',
       anterior: {
         abono: aAbonoDto(abono),
-        saldoAntes: antes.saldo,
-        saldoDespues: deCentavos(saldo - abono.montoCentavos),
+        saldoAntes: datos.antes.saldo,
+        saldoDespues: deCentavos(datos.saldo - abono.montoCentavos),
       },
     });
-    return aAbonoDto(abono);
   }
 
   /** El abono revisado: lo escrito, con la fecha de hoy si falta, y si deja el saldo en cero. */

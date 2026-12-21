@@ -18,11 +18,17 @@ export const TIPOS_DE_CONSTANCIA = [
   'sentencia',
 ] as const;
 export const ESTADOS_DE_DESCUENTO = ['vigente', 'por_pagar', 'terminado', 'anulado'] as const;
+/**
+ * Por qué se cerró un descuento (§37.14). `abono` y `planilla` son los únicos cierres que se deshacen solos; `manual` es
+ * un cierre a mano sin saldo que perdonar (un embargo que se levantó).
+ */
+export const CAUSAS_DEL_CIERRE = ['abono', 'planilla', 'condonacion', 'anulacion', 'finiquito', 'manual'] as const;
 export const FORMAS_DE_PAGO_DE_ANTICIPO = ['transferencia', 'cheque', 'efectivo_sin_banco'] as const;
 
 export type ClaseDeDescuento = (typeof CLASES_DE_DESCUENTO)[number];
 export type FormaDeDescuento = (typeof FORMAS_DE_DESCUENTO)[number];
 export type EstadoDeDescuento = (typeof ESTADOS_DE_DESCUENTO)[number];
+export type CausaDelCierre = (typeof CAUSAS_DEL_CIERRE)[number];
 export type FormaDePagoDeAnticipo = (typeof FORMAS_DE_PAGO_DE_ANTICIPO)[number];
 export type SubtipoDeDeuda = (typeof SUBTIPOS_DE_DEUDA)[number];
 export type TipoDeConstancia = (typeof TIPOS_DE_CONSTANCIA)[number];
@@ -104,3 +110,12 @@ export interface DatosDeDescuento {
 /** Las clases que se condonan al terminarlas con saldo: lo que el patrono adelantó o prestó (§31.3). */
 export const esCondonable = (clase: ClaseDeDescuento): boolean =>
   clase === 'anticipo' || clase === 'deuda_con_el_patrono';
+
+/** La causa de un cierre y, si fue un abono, el abono que lo terminó (para seguirle la pista). */
+export interface CierreDelDescuento {
+  causa: CausaDelCierre;
+  abonoId: string | null;
+}
+
+/** Los cierres que se deshacen: el que causó un abono o una planilla aprobada. */
+export const esCierreReversible = (causa: CausaDelCierre): boolean => causa === 'abono' || causa === 'planilla';

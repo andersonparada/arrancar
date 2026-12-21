@@ -1,11 +1,14 @@
 import { Entidad } from '../../core/compartido/dominio/entidad.js';
 import { Identificador } from '../../core/compartido/dominio/identificador.js';
 import {
+  esCierreReversible,
   esCondonable,
+  type CierreDelDescuento,
   type DatosDeDescuento,
   type EstadoDeDescuento,
   type PagoDeAnticipo,
 } from './datos-de-descuento.js';
+import { AbonoDeDescuentoCerrado } from './abonos/errores-de-abono.js';
 import {
   AnticipoNoEstaPorPagar,
   AnticipoPagadoNoSeCorrige,
@@ -42,6 +45,8 @@ export interface PropiedadesDeDescuento extends DatosDeDescuento, UbicacionDeDes
   motivo: string | null;
   /** El pago del anticipo, si lo hubo. */
   pago: PagoDeAnticipo | null;
+  /** Por qué está terminado o anulado; `null` si no lo está (§37.14). */
+  cierre: CierreDelDescuento | null;
 }
 
 /**
@@ -82,6 +87,7 @@ export class DescuentoProgramado extends Entidad<DescuentoProgramadoId> {
       estado: datos.porPagar === true ? 'por_pagar' : 'vigente',
       motivo: null,
       pago: datos.pago ?? null,
+      cierre: null,
     });
   }
 
@@ -122,20 +128,28 @@ export class DescuentoProgramado extends Entidad<DescuentoProgramadoId> {
     this.propiedades = { ...this.propiedades, estado: 'vigente', pago, fechaDeInicio };
   }
 
-  /** Lo deja de descontar sin borrarlo: lo ya descontado se conserva. @throws DescuentoNoVigente */
-  terminar(motivo: string): void {
+  /**
+   * Lo deja de descontar sin borrarlo: lo ya descontado se conserva. Guarda la causa del cierre; cada cierre sobrescribe la
+   * anterior.
+   * @throws DescuentoNoVigente
+   */
+  terminar(motivo: string, cierre: CierreDelDescuento): void {
     this.exigirVigente();
-    this.propiedades = { ...this.propiedades, estado: 'terminado', motivo };
+    this.propiedades = { ...this.propiedades, estado: 'terminado', motivo, cierre };
   }
 
   /**
-   * Vuelve a vigente un descuento que un abono había terminado, porque ese abono se anuló y el saldo volvió a ser mayor
-   * que cero (§37.4). Un descuento terminado por otra razón no se reabre aquí.
-   * @throws DescuentoNoTerminado
+   * Vuelve a vigente un descuento que un abono o una planilla había terminado, porque ese cierre se deshizo y el saldo
+   * volvió a ser mayor que cero (§37.4). Solo la causa del cierre lo permite: una condonación, una anulación o un
+   * finiquito nunca se reabren como efecto de otra acción (§37.14). Borra la causa.
+   * @throws DescuentoNoTerminado o AbonoDeDescuentoCerrado
    */
   reabrir(): void {
     if (this.propiedades.estado !== 'terminado') throw new DescuentoNoTerminado(this.propiedades.estado);
-    this.propiedades = { ...this.propiedades, estado: 'vigente', motivo: null };
+    if (this.propiedades.cierre === null || !esCierreReversible(this.propiedades.cierre.causa)) {
+      throw new AbonoDeDescuentoCerrado();
+    }
+    this.propiedades = { ...this.propiedades, estado: 'vigente', motivo: null, cierre: null };
   }
 
   /**
@@ -146,7 +160,12 @@ export class DescuentoProgramado extends Entidad<DescuentoProgramadoId> {
   anular(motivo: string): void {
     if (this.propiedades.estado === 'anulado') throw new DescuentoYaAnulado();
     if (this.propiedades.estado === 'terminado') throw new DescuentoYaTerminado();
-    this.propiedades = { ...this.propiedades, estado: 'anulado', motivo };
+    this.propiedades = {
+      ...this.propiedades,
+      estado: 'anulado',
+      motivo,
+      cierre: { causa: 'anulacion', abonoId: null },
+    };
   }
 
   private exigirVigente(): void {

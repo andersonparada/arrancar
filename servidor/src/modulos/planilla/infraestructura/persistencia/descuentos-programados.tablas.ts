@@ -11,6 +11,7 @@ import { cuentas } from '../../../core/cuentas/infraestructura/persistencia/cuen
 import { empresas } from '../../../core/cuentas/infraestructura/persistencia/empresas.tablas.js';
 import { ALCANCE_DE_LOCALIDADES } from '../../../empresas/infraestructura/persistencia/localidades.tablas.js';
 import type {
+  CausaDelCierre,
   ClaseDeDescuento,
   EstadoDeDescuento,
   FormaDeDescuento,
@@ -73,6 +74,13 @@ export const descuentosProgramados = esquemaPlanilla.table(
     motivo: text(),
     /** La planilla aprobada que lo terminó al cubrir su monto total; al anularla vuelve a vigente. */
     cubiertoEnPlanillaId: uuid(),
+    /**
+     * Por qué se cerró (terminado o anulado): llena si y solo si está cerrado, y solo la fijan las transiciones de estado
+     * (§37.14). La única fuente para reabrir un descuento.
+     */
+    causaDelCierre: text().$type<CausaDelCierre>(),
+    /** El abono que lo cerró, si la causa es `abono`. */
+    abonoQueCerroId: uuid(),
     formaDePago: text().$type<FormaDePagoDeAnticipo>(),
     movimientoId: uuid(),
     pagador: text(),

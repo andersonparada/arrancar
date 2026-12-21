@@ -33,6 +33,8 @@ export interface CierreDeDescuentos {
   terminarCubiertosPor(planillaId: string): Promise<string[]>;
   /** Devuelve a vigente los que esa planilla había cubierto, al anularla; devuelve sus ids. */
   reabrirCubiertosPor(planillaId: string): Promise<string[]>;
+  /** ¿Algún descuento con líneas de esa planilla se cerró después por condonación, anulación o finiquito (§37.14)? */
+  hayCerradosDespuesDe(planillaId: string): Promise<boolean>;
   /** Cuántos descuentos cambiaron después de calcular la planilla, entre los que tomó o los que le tocaban. */
   cambiadosTrasCalcular(planillaId: string): Promise<number>;
 }
@@ -58,8 +60,6 @@ export interface ConsultasDeDescuentos {
   terceroExiste(terceroId: string): Promise<boolean>;
   /** ¿Alguna planilla aprobada o pagada ya descontó este descuento? */
   tieneAplicaciones(descuentoId: string): Promise<boolean>;
-  /** ¿Una planilla aprobada lo cubrió y lo terminó? */
-  cubiertoPorPlanilla(descuentoId: string): Promise<boolean>;
   /** Los anticipos que respaldan ese movimiento de Bancos. */
   delMovimiento(movimientoId: string): Promise<{ id: string; estado: string }[]>;
 }

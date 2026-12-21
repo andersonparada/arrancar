@@ -52,3 +52,32 @@ export class AbonoYaAnulado extends ReglaDeNegocioInfringida {
     super('Ese abono ya está anulado.');
   }
 }
+
+/** Con `bloquear`, quien registró o pagó el anticipo o la deuda no recibe el abono en efectivo (decisión 12 de §37.11). */
+export class AbonaQuienRegistroOPago extends ReglaDeNegocioInfringida {
+  readonly codigo = 'abona_quien_registro_o_pago';
+
+  constructor() {
+    super('Este abono en efectivo debe registrarlo otra persona distinta de quien registró o pagó el descuento.');
+  }
+}
+
+/** Con `bloquear`, quien registró un abono no lo anula. */
+export class AnulaQuienAbono extends ReglaDeNegocioInfringida {
+  readonly codigo = 'anula_quien_abono';
+
+  constructor() {
+    super('Este abono debe anularlo otra persona distinta de quien lo registró.');
+  }
+}
+
+/** El descuento de una planilla se cerró después por otro camino (condonación, anulación o finiquito): no se reabre. */
+export class PlanillaConDescuentoCondonado extends ReglaDeNegocioInfringida {
+  readonly codigo = 'planilla_con_descuento_condonado';
+
+  constructor() {
+    super(
+      'Un descuento de esta planilla se condonó después. Anule primero la condonación y luego la planilla, o consulte a su contador.',
+    );
+  }
+}

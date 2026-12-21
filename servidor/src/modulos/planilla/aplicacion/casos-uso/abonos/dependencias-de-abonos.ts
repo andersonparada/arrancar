@@ -10,6 +10,6 @@ export interface DependenciasDeAbonos extends DependenciasDeDescuentos {
   abonos: RepositorioDeAbonos;
   reloj: Reloj;
   periodos: PeriodosContables;
-  politicas: Pick<PoliticasDeAnticipos, 'anularAbonoDeDescuentoCubierto'>;
+  politicas: Pick<PoliticasDeAnticipos, 'anularAbonoDeDescuentoCubierto' | 'separacionDeFunciones'>;
   bancos: Pick<OrdenesABancos, 'estaActivo'>;
 }

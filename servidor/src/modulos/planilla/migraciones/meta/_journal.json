@@ -372,6 +372,20 @@
       "when": 1797879634556,
       "tag": "0052_proteccion_de_abonos_y_montos",
       "breakpoints": true
+    },
+    {
+      "idx": 53,
+      "version": "7",
+      "when": 1797881212713,
+      "tag": "0053_causa_del_cierre_del_descuento",
+      "breakpoints": true
+    },
+    {
+      "idx": 54,
+      "version": "7",
+      "when": 1797881254791,
+      "tag": "0054_causa_del_cierre_y_sus_protecciones",
+      "breakpoints": true
     }
   ]
 }

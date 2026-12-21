@@ -126,14 +126,6 @@ export class ConsultasDeDescuentosDrizzle implements ConsultasDeDescuentos {
     return rows[0]?.aplicado === true;
   }
 
-  async cubiertoPorPlanilla(descuentoId: string): Promise<boolean> {
-    const [fila] = await transaccionEnCurso()
-      .select({ planilla: descuentosProgramados.cubiertoEnPlanillaId })
-      .from(descuentosProgramados)
-      .where(eq(descuentosProgramados.id, descuentoId));
-    return fila?.planilla !== undefined && fila.planilla !== null;
-  }
-
   async delMovimiento(movimientoId: string): Promise<{ id: string; estado: string }[]> {
     const { rows } = await transaccionEnCurso().execute<{ id: string; estado: string }>(
       sql`select * from planilla.descuentos_del_movimiento(${movimientoId}::uuid)`,

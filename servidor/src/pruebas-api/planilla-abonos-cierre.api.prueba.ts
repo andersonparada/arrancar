@@ -99,7 +99,7 @@ describe('anular un abono de un descuento que una planilla cubrió', () => {
     const anulado = await anularAbono(descuento.id, abono.id);
 
     expect(anulado.estado, JSON.stringify(anulado.cuerpo)).toBe(200);
-    expect(anulado.cuerpo.advertencias.map((a: { codigo: string }) => a.codigo)).toEqual(['descuento_reabierto']);
+    expect(anulado.cuerpo.advertencias.map((a: { codigo: string }) => a.codigo)).toContain('descuento_reabierto');
     expect(await obtener(descuento.id)).toMatchObject({ estado: 'vigente', abonado: '0.00', saldo: '60.00' });
     expect(await cubiertoEn(descuento.id)).toBeNull();
     const acciones = (await rastroDe('planilla.descuentos', descuento.id)).map((entrada) => entrada.accion);

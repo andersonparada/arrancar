@@ -16,6 +16,9 @@ import {
   MontoTotalObligatorio,
 } from './errores-de-descuento.js';
 
+import type { CierreDelDescuento } from './datos-de-descuento.js';
+
+const A_MANO: CierreDelDescuento = { causa: 'manual', abonoId: null };
 const UBICACION = { localidadId: 'loc', grupoDePagoId: 'grupo' };
 const EMPRESA = Identificador.nuevo<'Empresa'>();
 
@@ -139,10 +142,10 @@ describe('descuento programado: lo escrito', () => {
 describe('descuento programado: su ciclo de vida', () => {
   it('termina con su motivo y ya no se corrige ni se vuelve a terminar', () => {
     const descuento = crear(prestamo());
-    descuento.terminar('Se pagó por otro medio');
+    descuento.terminar('Se pagó por otro medio', A_MANO);
 
     expect(descuento.instantanea()).toMatchObject({ estado: 'terminado', motivo: 'Se pagó por otro medio' });
-    expect(() => descuento.terminar('Otra vez sin razón')).toThrow(DescuentoNoVigente);
+    expect(() => descuento.terminar('Otra vez sin razón', A_MANO)).toThrow(DescuentoNoVigente);
     expect(() => descuento.corregir(prestamo())).toThrow(DescuentoNoVigente);
   });
 
@@ -163,7 +166,7 @@ describe('descuento programado: su ciclo de vida', () => {
     expect(() => anticipo.corregir(prestamo({ clase: 'anticipo', cuotaCentavos: 5_000 }))).toThrow(
       AnticipoPagadoNoSeCorrige,
     );
-    anticipo.terminar('Se pagó por otro medio');
+    anticipo.terminar('Se pagó por otro medio', A_MANO);
     expect(anticipo.instantanea().estado).toBe('terminado');
   });
 
@@ -177,7 +180,7 @@ describe('descuento programado: su ciclo de vida', () => {
 
   it('un descuento terminado es un estado de cierre: no se anula y queda como estaba', () => {
     const descuento = crear(prestamo());
-    descuento.terminar('Se pagó por otro medio');
+    descuento.terminar('Se pagó por otro medio', A_MANO);
 
     expect(() => descuento.anular('Se capturó por error')).toThrow(DescuentoYaTerminado);
     expect(descuento.instantanea()).toMatchObject({ estado: 'terminado', motivo: 'Se pagó por otro medio' });
@@ -190,7 +193,7 @@ describe('descuento programado: su ciclo de vida', () => {
     descuento.corregir(prestamo({ cuotaCentavos: 30_000 }));
     expect(descuento.cambioElEstado()).toBe(false);
 
-    descuento.terminar('Se pagó por otro medio');
+    descuento.terminar('Se pagó por otro medio', A_MANO);
     expect(descuento.cambioElEstado()).toBe(true);
   });
 
@@ -249,7 +252,7 @@ describe('descuento programado: su ciclo de vida', () => {
       const anticipo = porPagar();
 
       expect(anticipo.instantanea()).toMatchObject({ estado: 'por_pagar', pago: null });
-      expect(() => anticipo.terminar('Se pagó por otro medio')).toThrow(DescuentoNoVigente);
+      expect(() => anticipo.terminar('Se pagó por otro medio', A_MANO)).toThrow(DescuentoNoVigente);
     });
 
     it('al pagarlo pasa a vigente con su pago y quien lo pagó; solo se paga una vez', () => {
