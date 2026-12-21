@@ -1,5 +1,5 @@
 import { readFileSync } from 'node:fs';
-import { beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { crearArticuloDe, crearReferencias } from './cultivos.soporte.js';
 import type { ReferenciasDeArticulo } from './inventarios.soporte.js';
 import type { ClienteApi } from './soporte/cliente-api.js';
@@ -14,6 +14,10 @@ import {
   type EscenarioDeSiembras,
 } from './soporte/escenario-de-ciclos.js';
 import { crearBodega } from './soporte/escenario-de-kardex.js';
+
+/** Los ciclos se cierran el 2026-12-01 y las cosechas son hasta el 2026-12-05: el reloj fijo mantiene la ventana de 90 días. */
+vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-10T18:00:00Z') });
+afterAll(() => vi.useRealTimers());
 
 const RUTA = '/api/cultivos/cosechas';
 const CLAVE = 'cultivos.cosechas';
@@ -175,6 +179,17 @@ describe('migración 0039: los ciclos que ya tienen cosechas copian la configura
   });
 });
 
+/** Aunque una prueba falle a medias, la configuración de la empresa vuelve a lo predeterminado. */
+afterEach(async () => {
+  for (const clave of [
+    'dias_subproducto_tras_cierre',
+    'subproducto_tras_cierre',
+    'cuenta_otros_ingresos_subproductos',
+  ]) {
+    await restablecer(clave);
+  }
+});
+
 describe('lista para elegir de Registrar cosecha', () => {
   it('ofrece los ciclos cerrados dentro de los días con solo sus subproductos, y ninguno con rechazar', async () => {
     const cicloId = await cicloNuevo();
@@ -186,8 +201,6 @@ describe('lista para elegir de Registrar cosecha', () => {
     const conCostoCero = await cerrados();
     await configurar('dias_subproducto_tras_cierre', 5);
     const fueraDeLaVentana = await cerrados();
-    await restablecer('dias_subproducto_tras_cierre');
-    await restablecer('subproducto_tras_cierre');
 
     expect(conRechazar.ciclosCerradosParaSubproductos).toEqual([]);
     expect(conCostoCero.ciclosCerradosParaSubproductos).toContainEqual(
@@ -217,7 +230,6 @@ describe('subproducto con el ciclo cerrado', () => {
     const cosecha = await cosechar(cicloId, [rastrojoId, '50'], '2026-12-05');
     const fuera = await cosechar(cicloId, [rastrojoId, '50'], '2026-11-20');
     const principal = await cosechar(cicloId, [maizId, '5'], '2026-12-05');
-    await restablecer('subproducto_tras_cierre');
 
     expect(cosecha.estado, JSON.stringify(cosecha.cuerpo)).toBe(201);
     expect(cosecha.cuerpo).toMatchObject({ valuacion: 'costo', costoTotal: '0.00' });
@@ -234,8 +246,6 @@ describe('subproducto con el ciclo cerrado', () => {
     await configurar('cuenta_otros_ingresos_subproductos', cuentaDeIngresosId);
     const cosecha = await cosechar(cicloId, [rastrojoId, '50'], '2026-12-05');
     const anulada = await propietario.post(`${RUTA}/${cosecha.cuerpo.id}/anular`, { motivo: 'Se pesó mal' });
-    await restablecer('cuenta_otros_ingresos_subproductos');
-    await restablecer('subproducto_tras_cierre');
 
     expect(sinCuenta.cuerpo.error.codigo).toBe('cuenta_de_otros_ingresos_invalida');
     expect(cosecha.estado, JSON.stringify(cosecha.cuerpo)).toBe(201);
@@ -260,8 +270,6 @@ describe('subproducto con el ciclo cerrado', () => {
     await cerrarElCiclo(cicloId, '2026-12-01');
 
     const rechazada = await cosechar(cicloId, [rastrojoId, '50'], '2026-12-05');
-    await restablecer('cuenta_otros_ingresos_subproductos');
-    await restablecer('subproducto_tras_cierre');
 
     expect(rechazada.estado).toBe(422);
     expect(rechazada.cuerpo.error.codigo).toBe('cuenta_de_otros_ingresos_invalida');
