@@ -24,6 +24,7 @@ export const PRIMEROS_PASOS_EMPRESAS: PasoDeGuia[] = [
     grupo: 'configurar-empresa',
     orden: 200,
     tipo: 'informativo',
+    fijo: true,
     titulo: 'Su régimen de IVA e ISR no está registrado',
     porQue: PASO_SIN_REGIMEN_FISCAL.texto,
     permisos: PERMISOS_DE_LA_EMPRESA,

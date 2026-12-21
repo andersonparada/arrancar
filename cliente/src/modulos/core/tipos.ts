@@ -118,6 +118,8 @@ export interface PasoDeGuia {
   opcional?: boolean;
   /** Un paso informativo que, además de su texto, dice qué módulos tiene la cuenta y cómo llegar a soporte. */
   muestra?: 'modulos-y-soporte';
+  /** Aviso fiscal fijo: sale en la franja de arriba, sin «Ocultar» ni plegado (los pasos `aviso` lo son siempre). */
+  fijo?: boolean;
   /** El paso solo sale si este módulo NO está activo. */
   sinModulo?: string;
   /** El paso solo sale si alguno de estos módulos está activo. */

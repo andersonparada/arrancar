@@ -199,6 +199,7 @@ describe('juntar los pasos de la guía', () => {
     const aviso = paso('libro.vigente', 250, { tipo: 'aviso' });
     const sinRegimen = paso('empresas.sin-regimen', 200, {
       tipo: 'informativo',
+      fijo: true,
       clavesDelServidor: undefined,
       sinModulo: 'libro-de-compras',
       conAlgunModulo: ['inventarios', 'ganaderia'],
@@ -215,7 +216,7 @@ describe('juntar los pasos de la guía', () => {
           moduloActivo: (c) => activos.includes(c),
           avance: avanceComoMapa(avance.map(([clave, hecho]) => ({ clave, hecho }))),
         }),
-      )[0]?.pasos.map((p) => `${p.clave}:${p.estado}`);
+      )[0]?.avisos.map((p) => `${p.clave}:${p.estado}`);
 
     it('P3 sale sin Libro de compras y con otro módulo activo, sin casilla; no sale con Libro de compras', () => {
       const base: [string, boolean][] = [

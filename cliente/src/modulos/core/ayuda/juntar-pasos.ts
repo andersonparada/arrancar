@@ -37,6 +37,8 @@ export interface GrupoDeLaGuia {
   total: number;
   /** Todo lo que cuenta está hecho u omitido: el grupo se pliega solo. */
   lista: boolean;
+  /** Avisos fijos del grupo (pasos `aviso` y los marcados `fijo`): van fuera de `pasos`, nunca se ocultan ni se pliegan. */
+  avisos: PasoVisible[];
 }
 
 /** Lo que el usuario puede hacer y lo que dijo el servidor; lo único que hace falta para armar la guía. */
@@ -134,36 +136,48 @@ function pasoVisible(paso: PasoDeGuia, entorno: EntornoDeLaGuia): PasoVisible {
   };
 }
 
+/** Un aviso fiscal no se oculta ni se pliega con su grupo: sale en una franja fija arriba de la guía. */
+const esFijo = (paso: PasoDeGuia): boolean => paso.tipo === 'aviso' || paso.fijo === true;
 const sinCasilla = (paso: PasoVisible): boolean => paso.estado === 'informativo' || paso.estado === 'aviso';
 const cuenta = (paso: PasoVisible): boolean => !sinCasilla(paso) && !paso.opcional;
 const tieneCasilla = (paso: PasoVisible): boolean => !sinCasilla(paso);
 
-function armarGrupo(clave: PasoDeGuia['grupo'], pasos: PasoVisible[]): GrupoDeLaGuia {
+function armarGrupo(clave: PasoDeGuia['grupo'], pasos: PasoVisible[], avisos: PasoVisible[]): GrupoDeLaGuia {
   const contables = pasos.filter(cuenta);
   const listos = contables.filter((paso) => paso.estado === 'hecho' || paso.estado === 'omitido').length;
   const total = contables.length;
-  return { clave, titulo: TITULOS_DE_GRUPOS[clave], pasos, listos, total, lista: total > 0 && listos === total };
+  return {
+    clave,
+    titulo: TITULOS_DE_GRUPOS[clave],
+    pasos,
+    listos,
+    total,
+    lista: total > 0 && listos === total,
+    avisos,
+  };
 }
 
 /**
  * La guía que ve el usuario: los pasos de los módulos activos cuyos permisos tiene, ordenados, cruzados con el
  * avance del servidor y con lo que omitió. Un grupo sin ningún paso con casilla no se muestra (ni sus textos
  * informativos): quien no administra nada no ve la guía. El paso de localidades, si el servidor no lo calculó por
- * falta de permisos, queda informativo.
+ * falta de permisos, queda informativo. Los avisos fijos viajan en `avisos` de cada grupo, aparte de sus pasos.
  */
 export function juntarPasos(modulos: readonly DefinicionModuloCliente[], entorno: EntornoDeLaGuia): GrupoDeLaGuia[] {
   const pasos = pasosDeModulosActivos(modulos, entorno)
     .sort((a, b) => a.orden - b.orden)
-    .map((paso) => ({ grupo: paso.grupo, visible: pasoVisible(paso, entorno), aviso: paso.tipo === 'aviso' }))
-    .filter((paso) => !paso.aviso || paso.visible.estado === 'aviso');
+    .map((paso) => ({ grupo: paso.grupo, visible: pasoVisible(paso, entorno), fijo: esFijo(paso) }))
+    .filter((paso) => paso.visible.tipo !== 'aviso' || paso.visible.estado === 'aviso');
   const claves = Object.keys(TITULOS_DE_GRUPOS) as PasoDeGuia['grupo'][];
   return claves
-    .map((clave) =>
-      armarGrupo(
+    .map((clave) => {
+      const del = pasos.filter((paso) => paso.grupo === clave);
+      return armarGrupo(
         clave,
-        pasos.filter((paso) => paso.grupo === clave).map((paso) => paso.visible),
-      ),
-    )
+        del.filter((paso) => !paso.fijo).map((paso) => paso.visible),
+        del.filter((paso) => paso.fijo).map((paso) => paso.visible),
+      );
+    })
     .filter((grupo) => grupo.pasos.some(tieneCasilla));
 }
 
