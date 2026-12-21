@@ -24,6 +24,14 @@ export const TEXTO_DE_LA_CASILLA_POR_ESCRITO = 'Consta por escrito y firmado por
 export const AYUDA_DE_LA_CASILLA_POR_ESCRITO =
   'La renuncia y el mutuo acuerdo solo valen si el trabajador los firmó por escrito (CT arts. 30 y 83). Guarde el documento. Esta confirmación queda en la auditoría.';
 
+/** Lo que se explica al elegir el despido indirecto (CT art. 79): el sistema no calcula la indemnización. */
+export const AYUDA_DEL_DESPIDO_INDIRECTO =
+  'El trabajador terminó por una falta del patrono (CT art. 79). Puede corresponderle indemnización, que este sistema no calcula. Guarde la comunicación del trabajador.';
+
+/** La ayuda propia de una causa, o `null` si no lleva. */
+export const ayudaDeLaCausa = (causa: CausaDeFin | null | undefined): string | null =>
+  causa === 'despido_indirecto' ? AYUDA_DEL_DESPIDO_INDIRECTO : null;
+
 const aOpciones = (causas: CausaDeFin[]): { valor: CausaDeFin; texto: string }[] =>
   causas
     .map((valor) => ({ valor, texto: OPCIONES_DE_CAUSA_DE_FIN[valor] }))

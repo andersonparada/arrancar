@@ -18,6 +18,7 @@ export type CausaDeFin =
   | 'renuncia'
   | 'despido_justificado'
   | 'despido_injustificado'
+  | 'despido_indirecto'
   | 'mutuo_acuerdo'
   | 'fin_de_plazo_u_obra'
   | 'fallecimiento'

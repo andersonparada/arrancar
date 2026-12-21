@@ -12,6 +12,7 @@ import {
 } from '../../composables/trabajadores/edicion-de-cambios-de-ficha';
 import {
   AYUDA_DE_LA_CASILLA_POR_ESCRITO,
+  ayudaDeLaCausa,
   exigeConstanciaEscrita,
   TEXTO_DE_LA_CASILLA_POR_ESCRITO,
 } from '../../composables/trabajadores/causas-de-fin';
@@ -45,6 +46,9 @@ const causas = opcionesPorTexto(OPCIONES_DE_CAUSA_DE_FIN);
         :opciones="causas"
         :error="errores.causaDeFin"
       />
+      <p v-if="ayudaDeLaCausa(edicion.causaDeFin)" class="text-sm text-tierra-700 dark:text-tierra-200" role="status">
+        {{ ayudaDeLaCausa(edicion.causaDeFin) }}
+      </p>
       <template v-if="exigeConstanciaEscrita(edicion.causaDeFin)">
         <CampoInterruptor
           v-model="edicion.constaPorEscrito"
