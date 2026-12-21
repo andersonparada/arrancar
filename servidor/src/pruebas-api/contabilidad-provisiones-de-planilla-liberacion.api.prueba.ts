@@ -177,6 +177,7 @@ async function reingresar(persona: Persona): Promise<string> {
     confirmoSinInamovilidad: true,
     fechaDeFin: '2026-04-30',
     causaDeFin: 'renuncia',
+    confirmoRenunciaEscritaYVoluntaria: true,
   });
   const respuesta = await cuenta.propietario.post(`${ruta}/relaciones`, {
     relacion: { ...alta.relacion, fechaDeInicio: '2026-06-01', fechaDeFinEstimada: '2026-12-31' },
