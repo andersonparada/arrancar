@@ -4,7 +4,10 @@ import { useRouter } from 'vue-router';
 import { Building2, ChevronRight, Search } from 'lucide-vue-next';
 import { usarAvisos } from '../almacenes/avisos';
 import { usarSesion } from '../almacenes/sesion';
+import EncabezadoPagina from '../componentes/EncabezadoPagina.vue';
 import EstadoVacio from '../componentes/EstadoVacio.vue';
+import { AYUDA_CORE, VACIOS_CORE } from '../ayuda';
+import { propsDeVacio } from '../ayuda/vacio-de-lista';
 
 const sesion = usarSesion();
 const avisos = usarAvisos();
@@ -30,10 +33,13 @@ async function elegir(empresaId: string): Promise<void> {
 
 <template>
   <div class="mx-auto max-w-xl">
-    <h1 class="text-2xl font-semibold tracking-tight">¿Con qué empresa va a trabajar?</h1>
-    <p class="mt-1 text-sm text-tierra-600 dark:text-tierra-300">Puede cambiarla cuando quiera desde el menú.</p>
+    <EncabezadoPagina
+      titulo="¿Con qué empresa va a trabajar?"
+      descripcion="Puede cambiarla cuando quiera desde el menú."
+      :ayuda="AYUDA_CORE.elegirEmpresa"
+    />
 
-    <label v-if="sesion.empresasDisponibles.length > 6" class="relative mt-6 block">
+    <label v-if="sesion.empresasDisponibles.length > 6" class="relative block">
       <span class="sr-only">Buscar empresa</span>
       <Search class="absolute top-1/2 left-3 size-4 -translate-y-1/2 text-tierra-400" aria-hidden="true" />
       <input
@@ -44,7 +50,7 @@ async function elegir(empresaId: string): Promise<void> {
       />
     </label>
 
-    <ul v-if="empresas.length" class="mt-6 space-y-2">
+    <ul v-if="empresas.length" class="space-y-2">
       <li v-for="empresa in empresas" :key="empresa.id">
         <button
           type="button"
@@ -65,12 +71,6 @@ async function elegir(empresaId: string): Promise<void> {
       </li>
     </ul>
 
-    <EstadoVacio
-      v-else
-      class="mt-6"
-      :icono="Building2"
-      titulo="No tiene empresas asignadas"
-      descripcion="Pida al dueño de la cuenta que le dé acceso a una empresa."
-    />
+    <EstadoVacio v-else :icono="Building2" v-bind="propsDeVacio(VACIOS_CORE.empresasDelUsuario, false)" />
   </div>
 </template>
