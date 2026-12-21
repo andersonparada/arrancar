@@ -53,6 +53,10 @@ const modalidades = Object.entries(OPCIONES_DE_MODALIDAD).map(([valor, texto]) =
         :opciones="modalidades"
         :error="errores.modalidadDelPlazo"
       />
+      <p class="text-sm text-tierra-600 dark:text-tierra-300">
+        Para trabajo de temporada conviene pactar el contrato «por hecho» («hasta concluir la cosecha de …»): así
+        termina con la cosecha y no vence por una fecha que se pueda pasar (CT art. 25, inciso b).
+      </p>
       <CampoTexto
         v-if="relacion.modalidadDelPlazo === 'hecho' && relacion.tipoDeContrato === 'plazo_fijo'"
         v-model="relacion.descripcionDelHecho"

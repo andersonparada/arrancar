@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Inbox, Plus, SearchX, UserRoundPlus } from 'lucide-vue-next';
+import { Inbox, Plus, SearchX, UserRoundMinus, UserRoundPlus } from 'lucide-vue-next';
 import { useRouter } from 'vue-router';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
@@ -29,6 +29,14 @@ const permisosDeExcel = {
         @exportar="intercambio.exportar"
         @importar="intercambio.abrir"
       />
+      <BotonBase
+        v-permiso="'planilla.trabajadores.editar'"
+        variante="secundario"
+        :icono="UserRoundMinus"
+        @click="router.push({ name: 'planilla.trabajadores.terminar-temporada' })"
+      >
+        {{ ventana.terminarTemporada }}
+      </BotonBase>
       <BotonBase
         v-permiso="'planilla.trabajadores.crear'"
         variante="secundario"

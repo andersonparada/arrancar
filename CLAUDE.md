@@ -31,7 +31,9 @@ npm run dev:servidor                      # API en :3100, documentación en /api
 npm run dev:cliente                       # PWA en :5180 (proxy de /api al :3100)
 npm run probar                            # pruebas del servidor (en paralelo, bases arrancar_pruebas_<n>) y del cliente
 npm run verificar                         # tsc del servidor y vue-tsc del cliente
-npm run revisar                           # Prettier + ESLint + verificar: correr antes de cada commit
+npm run revisar                           # Prettier + ESLint + verificar de todo (≈ 6 min): el coordinador, al integrar
+npm run revisar:rapido                    # lo mismo solo en lo cambiado desde main, tipos con caché (≈ 20 s): agentes, antes de cada commit
+npm run probar:cola -w servidor -- <archivos>  # pruebas del servidor esperando turno en la cola de la máquina (3 a la vez)
 npm run formatear                         # aplica Prettier y las correcciones automáticas de ESLint
 npm run bd:generar -w servidor -- <modulo> <nombre> [--custom]
 npm run generar -- modulo <clave> [--nombre "..."] [--descripcion "..."] [--icono Beef]
@@ -44,7 +46,10 @@ Los PDF subidos se revisan con **qpdf 11+** (`RUTA_QPDF`, `/usr/bin/qpdf` por om
 `github.com/qpdf/qpdf/releases` (verifique su sha256). Sin qpdf se saltan las pruebas que lo necesitan.
 
 Las pruebas de integración usan PostgreSQL real, así que la base de desarrollo debe estar
-levantada. **Corren en paralelo**: cada worker de Vitest tiene su propia base
+levantada. **Los agentes corren sus pruebas con `probar:cola`** (`herramientas/en-cola.sh`: como máximo
+`PUESTOS_DE_PRUEBAS`, 3 por omisión, corridas a la vez en toda la máquina; las demás esperan turno) y solo las de lo que
+tocaron; los revisores no corren pruebas: la suite completa la corre el coordinador una vez al integrar (decisión del
+usuario, 2026-12-21, para quitar el cuello de botella de PostgreSQL y de los núcleos). Use un solo prefijo por paso. **Corren en paralelo**: cada worker de Vitest tiene su propia base
 `${BD_PRUEBAS}_${VITEST_POOL_ID}` (por omisión `arrancar_pruebas_1`, `_2`…), clonada de
 `${BD_PRUEBAS}_plantilla` por `globalSetup` y conservada entre corridas; también tiene su carpeta
 de archivos (`almacenamiento-pruebas/<base>`) y su `TMPDIR`

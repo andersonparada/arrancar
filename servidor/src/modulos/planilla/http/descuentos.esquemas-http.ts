@@ -59,6 +59,8 @@ export const esquemaPagoDeAnticipo = z.object({ ...camposDelPago, claveDeIdempot
 /** Un anticipo y su pago: Bancos pone el resto. */
 export const esquemaAnticipo = z.object({
   ...camposDelPago,
+  /** Sin forma de pago, el anticipo queda «por pagar» para que lo entregue otra persona. */
+  forma: opcionObligatoria(FORMAS_DE_PAGO_DE_ANTICIPO).optional(),
   trabajadorId: idObligatorio(),
   monto: z.string().trim().min(1, 'Campo obligatorio.').max(15),
   cuota: decimalOpcional(2),

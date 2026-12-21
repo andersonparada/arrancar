@@ -104,6 +104,7 @@ describe('finiquito con el saldo inicial de la relación', () => {
       confirmoSinInamovilidad: true,
       fechaDeFin: FIN,
       causaDeFin: 'renuncia',
+      constaPorEscrito: true,
     });
     expect(terminada.estado, JSON.stringify(terminada.cuerpo)).toBe(200);
     const creada = await cuenta.propietario.post(`${RUTA_DE_PLANILLAS}/finiquito`, {

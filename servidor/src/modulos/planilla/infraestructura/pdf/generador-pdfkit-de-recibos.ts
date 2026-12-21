@@ -6,9 +6,11 @@ import type { DatosDelPdfDeRecibos, ReciboImprimible } from '../../aplicacion/dt
 import { armarBoleta } from '../../aplicacion/impresion/boleta-de-pago.js';
 import {
   armarConstancia,
-  LEYENDA_DE_LA_CONSTANCIA,
+  leyendaDeLaVersion,
   ordinariaQueCubre,
+  VERSION_ACTUAL_DEL_TEXTO,
 } from '../../aplicacion/impresion/constancia-de-liquidacion.js';
+import { esProyectoDeImpreso, rotuloDeReimpresion } from '../../aplicacion/impresion/marcas-del-impreso.js';
 import type { GeneradorDePdfDeRecibos } from '../../aplicacion/puertos/puertos-de-impresion.js';
 import { ColaDeRecibosLlena } from '../../dominio/errores-de-impresion.js';
 import { HojaDeBoleta, TAMANO_DE_BOLETA } from './hoja-de-boleta.js';
@@ -39,22 +41,26 @@ function hojaDe(recibo: ReciboImprimible, datos: DatosDelPdfDeRecibos) {
   const { politica, constancia } = datos;
   if (constancia === undefined) {
     const boleta = armarBoleta(recibo, { mostrarAportesPatronales: politica.mostrarAportesPatronales });
-    return { boleta, leyenda: politica.leyendaDeConformidad, titulo: undefined };
+    return { boleta, leyenda: politica.leyendaDeConformidad, titulo: undefined, rotulos: undefined };
   }
   const propios = constancia.computos.filter(({ reciboId }) => reciboId === recibo.id);
   const fechaDeFin = recibo.periodoDesde;
-  const ordinaria = ordinariaQueCubre(constancia.ordinarias, fechaDeFin);
-  const boleta = armarConstancia(recibo, { computos: propios, fechaDeFin, ordinaria });
-  return { boleta, leyenda: LEYENDA_DE_LA_CONSTANCIA, titulo: 'CONSTANCIA DE LIQUIDACIÓN' };
+  const emitida = constancia.emisiones[recibo.id];
+  const { version, reimpresionDe } = emitida ?? { version: VERSION_ACTUAL_DEL_TEXTO, reimpresionDe: null };
+  // Con emisión, la ordinaria citada es la congelada en el original; en proyecto se calcula al momento.
+  const ordinaria = emitida === undefined ? ordinariaQueCubre(constancia.ordinarias, fechaDeFin) : emitida.ordinaria;
+  const boleta = armarConstancia(recibo, { computos: propios, fechaDeFin, ordinaria, version });
+  const rotulos = reimpresionDe === null ? undefined : [rotuloDeReimpresion(reimpresionDe)];
+  return { boleta, leyenda: leyendaDeLaVersion(version), titulo: 'CONSTANCIA DE LIQUIDACIÓN', rotulos };
 }
 
 function dibujar(doc: PDFKit.PDFDocument, datos: DatosDelPdfDeRecibos): void {
   const pincel = new PincelDelPdf(doc);
   const { empresa, planilla, politica } = datos;
-  const vistaPrevia = planilla.estado === 'borrador' || planilla.estado === 'calculada';
+  const vistaPrevia = esProyectoDeImpreso(planilla.estado);
   for (const recibo of datos.recibos) {
-    const { boleta, leyenda, titulo } = hojaDe(recibo, datos);
-    for (const rotulo of ROTULOS.slice(0, politica.copias)) {
+    const { boleta, leyenda, titulo, rotulos } = hojaDe(recibo, datos);
+    for (const rotulo of rotulos ?? ROTULOS.slice(0, politica.copias)) {
       new HojaDeBoleta(pincel, { empresa, planilla, boleta, rotulo, leyenda, vistaPrevia, titulo }).dibujar();
     }
   }

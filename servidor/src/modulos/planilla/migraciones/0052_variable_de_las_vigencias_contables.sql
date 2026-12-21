@@ -1,1 +1,0 @@
-ALTER TABLE "planilla"."vigencias_de_provisiones" ADD COLUMN "variable" text DEFAULT 'registrar_provisiones' NOT NULL;

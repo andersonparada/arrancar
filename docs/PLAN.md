@@ -389,7 +389,8 @@ de programarlo.
 - **Siembras**: cualquier cultivo (tabaco, milpa…), presupuesto de inversión,
   gastos, labores, cosecha y rentabilidad.
 - **Planilla**: informal por ahora (jornales), preparada para prestaciones de
-  Guatemala (bono incentivo, aguinaldo, bono 14, IGSS).
+  Guatemala (bono incentivo, aguinaldo, bono 14, IGSS). Pendientes de descuentos: PL-8d (servidor: subtipo y constancia de
+  `deuda_con_el_patrono`, abono y reintegro, vale del período, condonación) y PL-8dc (pantallas); ver `docs/modulos/diseno-planilla.md` §16 y §34.
 - **Inventario**: consumibles con lote y vencimiento (alertas y gráficas; aviso
   por correo o WhatsApp) y **activos** que se **prestan** (motosierra, tractor) a
   empleados, amigos o clientes, y que también se pueden **vender**.
@@ -7522,7 +7523,19 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - **2026-12-14, Ganadería INV-GA (servidor).** Inventarios atiende `inventarios.registrar_salida_para_otro_modulo` (salida por consumo con destino `otro_modulo`, al costo del método, idempotente por origen, publica `salida_registrada` con `moduloDeDestino` y `referenciaDeDestino` dentro de la transacción) y `anular_documento_de_origen` admite la clase `salida_por_consumo`. Migración `inventarios/0028_inv_ga_salida_para_otro_modulo` (solo tres `check` de `documentos`, sin columnas nuevas: el módulo y la referencia de destino son `modulo_de_origen` y `documento_de_origen_id`). El concepto de gasto es opcional en ese destino; la ruta de Inventarios no anula ni acepta a mano esas salidas, y un `error_de_registro` tampoco las corrige. Detalle en `diseno-ganaderia.md` «INV-GA hecho». GAN-10 puede empezar.
 - **2026-12-14, Ganadería INV-GA (servidor).** Inventarios atiende `inventarios.registrar_salida_para_otro_modulo` (salida por consumo con destino `otro_modulo`, al costo del método, idempotente por origen, publica `salida_registrada` con `moduloDeDestino` y `referenciaDeDestino` dentro de la transacción) y `anular_documento_de_origen` admite la clase `salida_por_consumo`. Migración `inventarios/0026_inv_ga_salida_para_otro_modulo` (solo tres `check` de `documentos`, sin columnas nuevas: el módulo y la referencia de destino son `modulo_de_origen` y `documento_de_origen_id`). El concepto de gasto es opcional en ese destino; la ruta de Inventarios no anula ni acepta a mano esas salidas, y un `error_de_registro` tampoco las corrige. Detalle en `diseno-ganaderia.md` «INV-GA hecho». GAN-10 puede empezar.
 - **2026-12-14, Ganadería GAN-10 (servidor).** Descarga de medicinas y alimento por la orden de INV-GA: la aplicación sanitaria admite `descarga` (bodega, cantidad y concepto de gasto opcional; el producto debe estar ligado a un artículo) y anularla anula su salida de bodega; nuevo recurso `ganaderia.suministros` (alimento al lote, con `kilos`, siempre descarga, se anula y no se borra; permisos `ganaderia.suministros.ver/crear/anular`; migración `ganaderia/0015_gan10_suministros`). Detalle y pendientes en `diseno-ganaderia.md` «GAN-10 hecho». Falta GAN-10c (cliente).
+- **2026-12-16, Ayuda AY-3 (cliente), programado.** Piezas base de la ayuda (ventana «¿Cómo se usa?», requisitos, glosario,
+  estado vacío estándar). Corregida la revisión de Opus: el contacto de soporte sale de la sesión en las tres piezas,
+  «Acceso total» del glosario sin prometer lo de soporte, la ventana se cierra al seguir un enlace, los enlaces dicen
+  su destino, la trampa de Tab cuenta solo lo visible y habilitado y `esRutaInterna` rechaza espacios y controles.
+  Estado: «Programado; falta la revisión de accesibilidad de `pruebas-qa`» (se hace junto con AY-5); con su visto bueno, AY-3 pasa a «Hecho».
 - **2026-12-15, Ayuda AY-0 (documentación).** El dueño aprueba el diseño de la ayuda dentro de la app. Se anotan las
   decisiones en §3.11, el contrato (`puestaEnMarcha`, `primerosPasos`, `<m>/ayuda.ts`) en `docs/ARQUITECTURA.md` §5 y
   la nota «Textos». Orden: AY-0, luego AY-1, AY-3, AY-7 y AY-7b en paralelo, AY-2, AY-5, AY-4, AY-6, AY-7c, AY-8,
   AY-9 y AY-10 en adelante. Pendiente del dueño (no frena): el contacto de soporte; mientras tanto se usa «Comuníquese con quien le vendió el servicio». Pendiente aparte (§3.11): dónde vive el régimen sin Libro de compras.
+- **2026-12-21, tiempo de las pruebas (decisión del usuario).** El cuello de botella era la revisión completa (Prettier,
+  ESLint y tipos de unos 15,000 archivos, ≈ 6.5 min) que cada agente corría varias veces, y muchas corridas de pruebas a la
+  vez contra un solo PostgreSQL («out of shared memory», reinicios). Se acuerda: `npm run revisar:rapido` para los agentes
+  (solo lo cambiado desde `main` y tipos con caché, ≈ 20 s); `npm run probar:cola -w servidor` (`herramientas/en-cola.sh`,
+  como máximo 3 corridas a la vez en la máquina); PostgreSQL de desarrollo con `max_locks_per_transaction=256`,
+  `shared_buffers=512MB` y `max_connections=200`; un prefijo de bases por paso; los revisores no corren pruebas y la suite
+  completa la corre el coordinador una vez al integrar.

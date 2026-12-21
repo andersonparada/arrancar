@@ -61,6 +61,12 @@ export interface DefinicionConfiguracion<T = unknown> {
    */
   auditada?: boolean;
   /**
+   * Sin valor (el predeterminado es `null`), un cálculo del módulo no puede operar: la guía de soporte «Alta de un
+   * cliente» avisa a cada empresa activa que todavía no la tiene definida. Solo avisa, no bloquea: el cálculo se
+   * protege en su propio módulo. Exige `predeterminado: null`.
+   */
+  requeridaParaOperar?: boolean;
+  /**
    * Lo que el módulo hace cuando alguien cambia o restablece la variable, dentro de la misma transacción del cambio y
    * con la empresa activa (solo las `auditada`, que son las que abren esa transacción). Falla = el cambio no se guarda.
    */
@@ -72,6 +78,16 @@ export interface CambioDeVariable {
   nivel: NivelConfiguracion;
   valorAnterior: unknown;
   valorNuevo: unknown;
+}
+
+/** Un estado de la instalación entera (no de una cuenta) que la guía de alta de soporte muestra como sí o no. */
+export interface EstadoDeLaInstalacion {
+  /** `<modulo>.<nombre>`, p. ej. `planilla.cifras_vigentes`. */
+  clave: string;
+  descripcion: string;
+  /** `pendiente` suma a «Faltan N datos»; `informativo` solo se muestra (un estado completo, como operar en quetzales). */
+  tipo: 'pendiente' | 'informativo';
+  lista: boolean;
 }
 
 /**
@@ -136,6 +152,12 @@ export interface DefinicionModulo {
    * permisos del paso. El registro valida al arrancar las claves, los permisos y que haya un `.ver`.
    */
   puestaEnMarcha?: readonly DefinicionPasoDePuestaEnMarcha[];
+  /**
+   * Estados de la instalación (datos que soporte carga una vez para todas las cuentas, como las cifras de ley) que la
+   * guía «Alta de un cliente» muestra cuando la cuenta tiene el módulo activo. Solo lee tablas de la instalación,
+   * nunca filas de una cuenta ni de una empresa (corre dentro de la transacción de superacceso), y devuelve solo sí o no.
+   */
+  estadoDeLaInstalacion?(): Promise<readonly EstadoDeLaInstalacion[]>;
 }
 
 /** Ayuda a declarar una variable conservando el tipo de su valor. */

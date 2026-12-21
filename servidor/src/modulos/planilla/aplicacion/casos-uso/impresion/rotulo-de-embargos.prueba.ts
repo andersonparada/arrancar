@@ -4,7 +4,11 @@
  */
 import { beforeEach, describe, expect, it } from 'vitest';
 import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
-import { UnidadDeTrabajoEnMemoria, operadorDePrueba } from '../../../../core/compartido/pruebas/dobles-compartidos.js';
+import {
+  AuditoriaEnMemoria,
+  UnidadDeTrabajoEnMemoria,
+  operadorDePrueba,
+} from '../../../../core/compartido/pruebas/dobles-compartidos.js';
 import { lineasDelEvento, type LineaParaElEvento } from '../../../dominio/eventos-de-planilla.js';
 import { GrupoDePago } from '../../../dominio/grupo-de-pago.js';
 import { GruposDePagoEnMemoria } from '../../../pruebas/dobles-de-grupos-de-pago.js';
@@ -99,6 +103,8 @@ beforeEach(async () => {
     generador,
     excel: { escribirVarias: async () => Buffer.from('xlsx') },
     computos: { computosDeFiniquito: async () => [] },
+    auditoria: new AuditoriaEnMemoria(),
+    emisiones: { registrarImpresion: async () => Promise.reject(new Error('Un recibo no cuenta emisiones.')) },
   };
 });
 

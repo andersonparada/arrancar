@@ -4,9 +4,11 @@ import type {
   DatosDeAnulacion,
   DatosDeAprobacion,
   DatosDePlanillaNueva,
+  ComputoDeFiniquito,
   FichaDeAprobacion,
   FiltroDePlanillas,
   Planilla,
+  PlanillaDeFiniquito,
   Recibo,
   ResultadoDelCalculo,
   SugerenciaDePlanilla,
@@ -40,6 +42,16 @@ export class ApiPlanillas {
 
   crear(datos: DatosDePlanillaNueva) {
     return this.http.crear<Planilla>(RUTA, datos);
+  }
+
+  /** Crea en borrador la planilla de finiquito: el rango son las fechas de fin de quienes se liquidan (hasta 31 días). */
+  crearFiniquito(datos: DatosDePlanillaNueva) {
+    return this.http.crear<PlanillaDeFiniquito>(`${RUTA}/finiquito`, datos);
+  }
+
+  /** El detalle de cada prestación de los recibos de un finiquito; vacío si la planilla es de otro tipo. */
+  computos(id: string) {
+    return this.http.obtener<ComputoDeFiniquito[]>(`${RUTA}/${id}/computos-de-finiquito`);
   }
 
   /** Descarta un borrador o una calculada. */

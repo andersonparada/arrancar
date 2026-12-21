@@ -64,6 +64,11 @@ export class ApiReporteDePlanilla {
   recibosEnPdf(planillaId: string, trabajadorId?: string) {
     return this.http.descargar(`/planilla/planillas/${planillaId}/recibos.pdf`, { trabajadorId });
   }
+
+  /** Las constancias de liquidación de un finiquito: las de toda la planilla o solo la de una persona. */
+  constanciasEnPdf(planillaId: string, trabajadorId?: string) {
+    return this.http.descargar(`/planilla/planillas/${planillaId}/constancias.pdf`, { trabajadorId });
+  }
 }
 
 export const apiReporteDePlanilla = new ApiReporteDePlanilla(clienteHttp);

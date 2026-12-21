@@ -334,43 +334,57 @@
     {
       "idx": 47,
       "version": "7",
-      "when": 1797428554510,
-      "tag": "0047_provisiones_y_especie_fuera_del_neto",
+      "when": 1797427690717,
+      "tag": "0047_emisiones_de_constancia",
       "breakpoints": true
     },
     {
       "idx": 48,
       "version": "7",
-      "when": 1797428564430,
-      "tag": "0048_funcion_de_saldos_de_provision",
+      "when": 1797427696528,
+      "tag": "0048_auditoria_de_impresiones",
       "breakpoints": true
     },
     {
       "idx": 49,
       "version": "7",
-      "when": 1797428566197,
-      "tag": "0049_funcion_de_saldos_de_provision_por_cadena_y_periodo",
+      "when": 1797444953849,
+      "tag": "0049_fecha_de_retencion_del_isr",
       "breakpoints": true
     },
     {
       "idx": 50,
       "version": "7",
-      "when": 1797428567932,
-      "tag": "0050_funcion_de_saldos_con_saldo_inicial_del_periodo",
+      "when": 1797875323868,
+      "tag": "0050_provisiones_y_variable_de_vigencias",
       "breakpoints": true
     },
     {
       "idx": 51,
       "version": "7",
-      "when": 1797429093421,
-      "tag": "0051_funcion_de_saldos_con_pendiente_del_saldo_inicial",
+      "when": 1797875333107,
+      "tag": "0051_funcion_de_saldos_de_provision",
       "breakpoints": true
     },
     {
       "idx": 52,
       "version": "7",
-      "when": 1797429712650,
-      "tag": "0052_variable_de_las_vigencias_contables",
+      "when": 1797875334609,
+      "tag": "0052_funcion_de_saldos_de_provision_por_cadena_y_periodo",
+      "breakpoints": true
+    },
+    {
+      "idx": 53,
+      "version": "7",
+      "when": 1797875336181,
+      "tag": "0053_funcion_de_saldos_con_saldo_inicial_del_periodo",
+      "breakpoints": true
+    },
+    {
+      "idx": 54,
+      "version": "7",
+      "when": 1797875338135,
+      "tag": "0054_funcion_de_saldos_con_pendiente_del_saldo_inicial",
       "breakpoints": true
     }
   ]

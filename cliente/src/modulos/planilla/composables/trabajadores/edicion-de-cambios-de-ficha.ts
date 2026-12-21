@@ -7,6 +7,7 @@ import type {
   Sexo,
   Trabajador,
 } from '../../servicios/trabajadores.api';
+import { exigeConstanciaEscrita } from './causas-de-fin';
 
 /** La ventana «Terminar relación». */
 export interface EdicionDeTerminacion {
@@ -15,6 +16,8 @@ export interface EdicionDeTerminacion {
   causaDeFin: CausaDeFin | null;
   /** La casilla de inamovilidad: sin ella el servidor no termina la relación (CT arts. 151 c y 153, 209 y 223, 380, 66 a 68). */
   confirmoSinInamovilidad: boolean;
+  /** Solo con renuncia o mutuo acuerdo: consta por escrito y firmado por el trabajador (CT arts. 30 y 83). */
+  constaPorEscrito: boolean;
 }
 
 export const terminacionCerrada = (): EdicionDeTerminacion => ({
@@ -22,17 +25,23 @@ export const terminacionCerrada = (): EdicionDeTerminacion => ({
   fechaDeFin: '',
   causaDeFin: null,
   confirmoSinInamovilidad: false,
+  constaPorEscrito: false,
 });
 
 /** La ventana «Terminar relación» recién abierta: sin fecha, sin causa y con la casilla sin marcar. */
 export const terminacionAbierta = (): EdicionDeTerminacion => ({ ...terminacionCerrada(), abierta: true });
 
-/** Lo que se manda al servidor al terminar: la fecha, la causa y la casilla de inamovilidad. */
+/** Lo que se manda al servidor al terminar: la fecha, la causa, la casilla de inamovilidad y, con renuncia o mutuo acuerdo, la del escrito firmado. */
 export const datosDeTerminacion = (edicion: EdicionDeTerminacion): DatosDeTerminacion => ({
   fechaDeFin: edicion.fechaDeFin,
   causaDeFin: edicion.causaDeFin as CausaDeFin,
   confirmoSinInamovilidad: edicion.confirmoSinInamovilidad,
+  ...(exigeConstanciaEscrita(edicion.causaDeFin) ? { constaPorEscrito: edicion.constaPorEscrito } : {}),
 });
+
+/** ¿Se puede enviar la terminación? Con renuncia o mutuo acuerdo hace falta también la casilla del escrito firmado. */
+export const terminacionLista = (edicion: EdicionDeTerminacion): boolean =>
+  edicion.confirmoSinInamovilidad && (!exigeConstanciaEscrita(edicion.causaDeFin) || edicion.constaPorEscrito);
 
 /** El texto de la casilla de inamovilidad, el que dio el abogado: no es configurable porque es un control. */
 export const TEXTO_DE_LA_CASILLA_DE_INAMOVILIDAD =

@@ -1,0 +1,55 @@
+<script setup lang="ts">
+import type { usarDescuentos } from '../../composables/descuentos/usar-descuentos';
+import VentanaDeAnticipo from './VentanaDeAnticipo.vue';
+import VentanaDeCierreDeDescuento from './VentanaDeCierreDeDescuento.vue';
+import VentanaDeDescuento from './VentanaDeDescuento.vue';
+import VentanaDePagoDeAnticipo from './VentanaDePagoDeAnticipo.vue';
+
+/** Las ventanas de los descuentos: registrar o corregir, anticipo, pago del anticipo y cierre. */
+const props = defineProps<{ pantalla: ReturnType<typeof usarDescuentos>; nombreFijo: string | null }>();
+const { descuento, anticipo, pago, cierre, medios, personas, permisos } = props.pantalla;
+const personaFija = props.nombreFijo !== null;
+</script>
+
+<template>
+  <VentanaDeDescuento
+    v-model="descuento.edicion.value"
+    :errores="descuento.errores.value"
+    :enviando="descuento.enviando.value"
+    :opciones-de-personas="personas.opciones.value"
+    :puede-ver-embargos="permisos.verEmbargos"
+    :persona-fija="personaFija"
+    @cerrar="descuento.cerrar"
+    @guardar="descuento.guardar"
+  />
+  <VentanaDeAnticipo
+    v-model="anticipo.edicion.value"
+    :errores="anticipo.errores.value"
+    :enviando="anticipo.enviando.value"
+    :opciones-de-personas="personas.opciones.value"
+    :cuentas="medios.opcionesDeCuentas.value"
+    :chequeras="medios.opcionesDeChequeras.value"
+    :bancos-activo="medios.bancosActivo"
+    :persona-fija="personaFija"
+    :nombre-de-la-persona="nombreFijo ?? ''"
+    @cerrar="anticipo.cerrar"
+    @guardar="anticipo.guardar"
+  />
+  <VentanaDePagoDeAnticipo
+    v-model="pago.edicion.value"
+    :errores="pago.errores.value"
+    :enviando="pago.enviando.value"
+    :cuentas="medios.opcionesDeCuentas.value"
+    :chequeras="medios.opcionesDeChequeras.value"
+    :bancos-activo="medios.bancosActivo"
+    @cerrar="pago.cerrar"
+    @guardar="pago.guardar"
+  />
+  <VentanaDeCierreDeDescuento
+    v-model="cierre.edicion.value"
+    :errores="cierre.errores.value"
+    :enviando="cierre.enviando.value"
+    @cerrar="cierre.cerrar"
+    @guardar="cierre.guardar"
+  />
+</template>

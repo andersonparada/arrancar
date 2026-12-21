@@ -44,6 +44,21 @@ export interface EntradaBitacora {
   empresaNombre: string | null;
 }
 
+/** Una clave de configuración que la cuenta necesita para operar; solo si ya tiene valor, nunca el valor. */
+export interface RequeridaDeAlta {
+  clave: string;
+  descripcion: string;
+  definida: boolean;
+}
+
+/** Lo que soporte debe dejar listo al dar de alta una cuenta (solo sí o no). */
+export interface EstadoDeAlta {
+  modulos: { clave: string; nombre: string; activo: boolean }[];
+  empresas: { empresaId: string; requeridas: RequeridaDeAlta[] }[];
+  contacto: { propio: boolean; general: boolean };
+  instalacion: { clave: string; descripcion: string; tipo: 'pendiente' | 'informativo'; lista: boolean }[];
+}
+
 /** Panel de soporte: cuentas suscriptoras, sus módulos y la bitácora. */
 export class ApiPlataforma {
   constructor(private readonly http: ClienteHttp) {}
@@ -74,6 +89,10 @@ export class ApiPlataforma {
 
   desactivarModulo(id: string, clave: string) {
     return this.http.eliminar<EstadoModulo[]>(`/plataforma/cuentas/${id}/modulos/${clave}`);
+  }
+
+  estadoDeAlta(id: string) {
+    return this.http.obtener<EstadoDeAlta>(`/plataforma/cuentas/${id}/estado-de-alta`);
   }
 
   bitacora() {

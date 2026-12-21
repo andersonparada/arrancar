@@ -28,4 +28,12 @@ export const variablesDeAyuda = [
     niveles: ['instalacion', 'cuenta'],
     publica: true,
   }),
+  definirConfiguracion({
+    clave: 'core.ayuda.guia_de_alta',
+    descripcion:
+      'Enciende la guía de soporte «Alta de un cliente» en Plataforma → Cuentas. La usa soporte, no el cliente; por eso solo se fija en la instalación.',
+    esquema: z.boolean(),
+    predeterminado: true,
+    niveles: ['instalacion'],
+  }),
 ];

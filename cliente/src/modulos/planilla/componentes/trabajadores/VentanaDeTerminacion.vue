@@ -7,8 +7,14 @@ import VentanaModal from '@/modulos/core/componentes/VentanaModal.vue';
 import {
   AVISO_DE_MADRE_AL_TERMINAR,
   TEXTO_DE_LA_CASILLA_DE_INAMOVILIDAD,
+  terminacionLista,
   type EdicionDeTerminacion,
 } from '../../composables/trabajadores/edicion-de-cambios-de-ficha';
+import {
+  AYUDA_DE_LA_CASILLA_POR_ESCRITO,
+  exigeConstanciaEscrita,
+  TEXTO_DE_LA_CASILLA_POR_ESCRITO,
+} from '../../composables/trabajadores/causas-de-fin';
 import { OPCIONES_DE_CAUSA_DE_FIN, opcionesPorTexto } from '../../composables/trabajadores/opciones-de-trabajador';
 
 /** Terminar la relación: la fecha y la causa. Cierra la condición vigente y deja a la persona fuera de las planillas siguientes. */
@@ -39,6 +45,13 @@ const causas = opcionesPorTexto(OPCIONES_DE_CAUSA_DE_FIN);
         :opciones="causas"
         :error="errores.causaDeFin"
       />
+      <template v-if="exigeConstanciaEscrita(edicion.causaDeFin)">
+        <CampoInterruptor
+          v-model="edicion.constaPorEscrito"
+          :etiqueta="TEXTO_DE_LA_CASILLA_POR_ESCRITO"
+          :descripcion="AYUDA_DE_LA_CASILLA_POR_ESCRITO"
+        />
+      </template>
       <p v-if="esMadre" class="rounded-xl bg-trigo-300/30 p-3 text-sm dark:bg-trigo-500/10" role="status">
         {{ AVISO_DE_MADRE_AL_TERMINAR }}
       </p>
@@ -58,7 +71,7 @@ const causas = opcionesPorTexto(OPCIONES_DE_CAUSA_DE_FIN);
         variante="peligro"
         form="form-terminacion"
         :cargando="enviando"
-        :deshabilitado="!edicion.confirmoSinInamovilidad"
+        :deshabilitado="!terminacionLista(edicion)"
         >Terminar relación</BotonBase
       >
     </template>

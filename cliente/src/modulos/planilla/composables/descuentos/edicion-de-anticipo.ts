@@ -1,0 +1,161 @@
+import { textoONulo } from '@/modulos/core/utilidades/edicion';
+import type { DatosDeAnticipo, DatosDePagoDeAnticipo, FormaDePagoDeAnticipo } from '../../servicios/descuentos.tipos';
+
+/** Cómo sale el dinero de un anticipo, tal como se escribe en la ventana. */
+export interface EdicionDelPago {
+  forma: FormaDePagoDeAnticipo;
+  /** Vacía: hoy. Nunca futura. */
+  fecha: string;
+  cuentaBancariaId: string | null;
+  chequeraId: string | null;
+  referencia: string;
+  pagador: string;
+}
+
+/** Registrar un anticipo y, en el mismo paso, pagarlo. */
+export interface EdicionDeAnticipo extends EdicionDelPago {
+  abierta: boolean;
+  trabajadorId: string | null;
+  monto: string;
+  /**
+   * Cuánto se descuenta en cada planilla. Vacía: el monto se reparte en al menos cinco planillas (CT art. 99); solo se
+   * descuenta en menos, o todo en la primera, si el trabajador lo pidió por escrito (`autorizacionEscrita`).
+   */
+  cuota: string;
+  autorizacionEscrita: boolean;
+  /** Por qué lo registra y lo paga la misma persona (opcional). */
+  motivo: string;
+  /** Registrarlo sin medio de pago: queda por pagar y lo entrega otra persona con acceso a Bancos o a la caja. */
+  paraQueOtroPague: boolean;
+}
+
+/** Pagar un anticipo que quedó por pagar. */
+export interface EdicionDePagoDeAnticipo extends EdicionDelPago {
+  abierta: boolean;
+  /** El anticipo que se paga. */
+  id: string | null;
+  trabajadorNombre: string;
+  monto: string;
+  /** La cuota que ya fijó el servidor al registrarlo; vacía si no se conoce. */
+  cuota: string;
+}
+
+/** Con qué medios tiene la empresa para elegir de dónde sale el dinero. */
+export interface MediosDisponibles {
+  bancosActivo: boolean;
+  cuentas: number;
+  chequeras: number;
+}
+
+/** Las formas que se ofrecen: con Bancos activo, transferencia o cheque; sin Bancos, solo el efectivo sin banco (P-5). */
+export const formasDePagoDisponibles = (bancosActivo: boolean): FormaDePagoDeAnticipo[] =>
+  bancosActivo ? ['transferencia', 'cheque'] : ['efectivo_sin_banco'];
+
+/** Con Bancos activo abre en transferencia (aunque no vea medios: la ventana avisa); sin Bancos, en efectivo sin banco. */
+export const formaInicialDePago = (medios: MediosDisponibles): FormaDePagoDeAnticipo =>
+  medios.bancosActivo ? 'transferencia' : 'efectivo_sin_banco';
+
+/** Quien no ve cuentas ni chequeras con Bancos activo no puede pagar: la ventana abre lista para registrarlo sin medio. */
+export const registraSinMedioPorOmision = (medios: MediosDisponibles): boolean =>
+  medios.bancosActivo && medios.cuentas === 0 && medios.chequeras === 0;
+
+export const pagoVacio = (forma: FormaDePagoDeAnticipo = 'transferencia'): EdicionDelPago => ({
+  forma,
+  fecha: '',
+  cuentaBancariaId: null,
+  chequeraId: null,
+  referencia: '',
+  pagador: '',
+});
+
+export const anticipoNuevo = (
+  trabajadorId: string | null = null,
+  forma: FormaDePagoDeAnticipo = 'transferencia',
+  paraQueOtroPague = false,
+): EdicionDeAnticipo => ({
+  ...pagoVacio(forma),
+  abierta: true,
+  trabajadorId,
+  monto: '',
+  cuota: '',
+  autorizacionEscrita: false,
+  motivo: '',
+  paraQueOtroPague,
+});
+
+export const pagoNuevo = (
+  datos: { id: string; trabajadorNombre: string; monto: string; cuota?: string },
+  forma: FormaDePagoDeAnticipo = 'transferencia',
+): EdicionDePagoDeAnticipo => ({
+  ...pagoVacio(forma),
+  abierta: true,
+  cuota: '',
+  ...datos,
+});
+
+/** Lo que va al servidor de cómo sale el dinero: solo lo que la forma usa. */
+export function datosDelPago(pago: EdicionDelPago, clave: string): DatosDePagoDeAnticipo {
+  return {
+    fecha: textoONulo(pago.fecha),
+    forma: pago.forma,
+    cuentaBancariaId: pago.forma === 'transferencia' ? pago.cuentaBancariaId : null,
+    chequeraId: pago.forma === 'cheque' ? pago.chequeraId : null,
+    referencia: pago.forma === 'efectivo_sin_banco' ? null : textoONulo(pago.referencia),
+    pagador: pago.forma === 'efectivo_sin_banco' ? textoONulo(pago.pagador) : null,
+    claveDeIdempotencia: clave,
+  };
+}
+
+/** Sin medio: solo la clave del intento; el servidor lo deja por pagar y quien lo paga elige el medio. */
+const datosSinMedio = (clave: string): Omit<DatosDePagoDeAnticipo, 'forma'> => ({
+  fecha: null,
+  cuentaBancariaId: null,
+  chequeraId: null,
+  referencia: null,
+  pagador: null,
+  claveDeIdempotencia: clave,
+});
+
+export const datosDelAnticipo = (edicion: EdicionDeAnticipo, clave: string): DatosDeAnticipo => ({
+  ...(edicion.paraQueOtroPague ? datosSinMedio(clave) : datosDelPago(edicion, clave)),
+  trabajadorId: edicion.trabajadorId ?? '',
+  monto: edicion.monto.trim().replace(',', '.'),
+  cuota: textoONulo(edicion.cuota.replace(',', '.')),
+  porcentaje: null,
+  autorizacionEscrita: edicion.autorizacionEscrita,
+  motivo: textoONulo(edicion.motivo),
+});
+
+const ES_DECIMAL = /^\d+(\.\d{1,2})?$/;
+const MONTO = 'Escriba un monto con hasta dos decimales, por ejemplo 500.00.';
+
+/** Errores del medio de pago que se ven sin el servidor: falta la cuenta, la chequera o quién entrega el efectivo. */
+export function erroresDelPago(pago: EdicionDelPago): Record<string, string> {
+  if (pago.forma === 'transferencia' && !pago.cuentaBancariaId) {
+    return { cuentaBancariaId: 'Elija la cuenta de la empresa de donde sale el anticipo.' };
+  }
+  if (pago.forma === 'cheque' && !pago.chequeraId) return { chequeraId: 'Elija la chequera del cheque.' };
+  if (pago.forma === 'efectivo_sin_banco' && !pago.pagador.trim()) {
+    return { pagador: 'Escriba quién entrega el efectivo.' };
+  }
+  return {};
+}
+
+/** Errores por campo del anticipo; el servidor revisa lo de fondo (plazo, permisos, separación de funciones). */
+export function erroresDeAnticipo(edicion: EdicionDeAnticipo): Record<string, string> {
+  const errores: Record<string, string> = {};
+  if (!edicion.trabajadorId) errores.trabajadorId = 'Elija la persona.';
+  const monto = edicion.monto.trim().replace(',', '.');
+  if (!ES_DECIMAL.test(monto) || Number(monto) <= 0) errores.monto = MONTO;
+  const cuota = edicion.cuota.trim().replace(',', '.');
+  if (cuota && (!ES_DECIMAL.test(cuota) || Number(cuota) <= 0)) errores.cuota = MONTO;
+  return { ...errores, ...(edicion.paraQueOtroPague ? {} : erroresDelPago(edicion)) };
+}
+
+/** Cuántas planillas llevaría descontarlo con esa cuota, para que el operador lo vea antes de guardar; `null` si no se sabe. */
+export function planillasDelAnticipo(monto: string, cuota: string): number | null {
+  const total = Number(monto.replace(',', '.'));
+  const parte = Number(cuota.replace(',', '.'));
+  if (!(total > 0) || !(parte > 0)) return null;
+  return Math.ceil(Math.round(total * 100) / Math.round(parte * 100));
+}

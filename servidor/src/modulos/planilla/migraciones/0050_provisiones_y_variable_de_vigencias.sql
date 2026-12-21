@@ -22,6 +22,7 @@ ALTER TABLE "planilla"."movimientos_de_provision" ENABLE ROW LEVEL SECURITY;--> 
 CREATE TABLE "planilla"."vigencias_de_provisiones" (
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid() NOT NULL,
 	"empresa_id" uuid NOT NULL,
+	"variable" text DEFAULT 'registrar_provisiones' NOT NULL,
 	"rige_desde" date NOT NULL,
 	"registrar" boolean NOT NULL,
 	"anterior" boolean NOT NULL,
