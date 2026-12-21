@@ -9,6 +9,7 @@ import { cantidadEnDiezmilesimas } from '../../dominio/renta-en-especie.js';
 import { aplicaciones } from './aplicaciones.tablas.js';
 import { ciclos, parcelasDeCiclos } from './ciclos.tablas.js';
 import { costosDelCiclo, ORIGENES_DE_CARGO } from './costos-del-ciclo.tablas.js';
+import { cosechas } from './cosechas.tablas.js';
 import { cultivos } from './cultivos.tablas.js';
 import { labores } from './labores.tablas.js';
 import { fechaDelUltimoMovimiento, movimientosDespuesDe } from './movimientos-posteriores.drizzle.js';
@@ -152,6 +153,14 @@ export class ConsultasParaCerrarDrizzle implements ConsultasParaCerrar {
       .from(cultivos)
       .where(eq(cultivos.id, cultivoId));
     return fila?.meses ?? null;
+  }
+
+  async cosechasRecibidasTrasElCierre(cicloId: string): Promise<number> {
+    const [fila] = await transaccionEnCurso()
+      .select({ cuantas: count() })
+      .from(cosechas)
+      .where(and(eq(cosechas.cicloId, cicloId), eq(cosechas.estado, 'vigente'), eq(cosechas.recibidaTrasCierre, true)));
+    return fila?.cuantas ?? 0;
   }
 
   async cultivoConSubproductos(cultivoId: string): Promise<boolean> {

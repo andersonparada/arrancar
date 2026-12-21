@@ -156,10 +156,13 @@ describe('migración 0039: los ciclos que ya tienen cosechas copian la configura
     const conCosechas = await cicloNuevo();
     const sinCosechas = await cicloNuevo();
     expect((await cosechar(conCosechas, [maizId, '10'])).estado).toBe(201);
+    // Simula un ciclo anterior a la migración: el disparador de la 0051 no deja volver a vacío, así que se apaga un momento.
+    await consultar('alter table cultivos.ciclos disable trigger ciclos_configuracion_de_cosechas_fija');
     await consultar(
       'update cultivos.ciclos set coproducto_aparte = null, subproducto_aparte = null, sin_produccion_esperada = null where id = $1',
       [conCosechas],
     );
+    await consultar('alter table cultivos.ciclos enable trigger ciclos_configuracion_de_cosechas_fija');
     await configurar('coproducto_aparte', 'valor_neto');
     await configurar('sin_produccion_esperada', 'bloquear');
     const archivo = new URL(

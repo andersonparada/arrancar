@@ -6,6 +6,7 @@ import { CicloInvalido } from '../../../dominio/errores-de-ciclos.js';
 import { CicloReabierto } from '../../../dominio/eventos-de-cierres.js';
 import type { CierreDeCicloDto, ResultadoDeCierreDto, VistaDeCierres } from '../../dto/cierre.dto.js';
 import type { CierreVigente } from '../../puertos/cierres.js';
+import { avisoDeCosechasTrasElCierre } from './aviso-de-cosechas-tras-el-cierre.js';
 import { avisoDeRepartosSinLaPlantacion } from './aviso-de-repartos-sin-la-plantacion.js';
 import { devolverAlCiclo } from './devolver-al-ciclo.js';
 import { devolverLaPlantacion } from './plantacion-del-cierre.js';
@@ -50,6 +51,7 @@ export class ReabrirCiclo {
     const vigente = await this.vigente(operador, { ciclo, cicloId });
     const avisos = await this.dependencias.reapertura.comprobar(operador, { ciclo, hasta: vigente.fecha });
     avisos.push(...(await this.repartosSinLaFormacion(operador, { ciclo, desde: vigente.fecha })));
+    avisos.push(...(await avisoDeCosechasTrasElCierre(this.dependencias.costos, cicloId)));
     const anterior = { ciclo: await consultasDeCiclos.obtener(cicloId), cierre: await consultas.obtener(vigente.id) };
     await this.deshacer(operador, { ciclo, vigente, cierre: anterior.cierre, motivo });
     await auditoria.registrar({ recurso: 'cultivos.ciclos', registroId: cicloId, accion: 'reabrir', anterior, motivo });

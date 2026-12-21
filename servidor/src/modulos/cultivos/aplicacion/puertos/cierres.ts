@@ -42,6 +42,8 @@ export interface ConsultasParaCerrar {
   campanasDeLaPlantacion(plantacionId: string, soloAbiertas: boolean): Promise<number>;
   /** Los meses de formación que el catálogo da al cultivo; nulo si no los tiene. */
   mesesDeFormacionDelCultivo(cultivoId: string): Promise<number | null>;
+  /** Cuántas cosechas vigentes del ciclo se recibieron tras el cierre (marca `recibida_tras_cierre`). */
+  cosechasRecibidasTrasElCierre(cicloId: string): Promise<number>;
   /** Si el cultivo tiene subproductos entre sus productos. */
   cultivoConSubproductos(cultivoId: string): Promise<boolean>;
   /** Las labores y aplicaciones (con o sin costo), cargos, asignaciones, repartos, rentas en especie, traslados entre ciclos, saldo inicial y cosechas vigentes del ciclo con fecha del hecho posterior a `fecha`. */

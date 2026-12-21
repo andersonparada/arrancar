@@ -52,6 +52,7 @@ export class CostosParaCerrarFijos implements ConsultasParaCerrar {
   };
   movimiento: string | null = null;
   conSubproductos = false;
+  trasElCierre = 0;
   catalogo: Array<{ articuloId: string; precioDeReferencia: string }> = [];
   posteriores: MovimientoDelCiclo[] = [];
 
@@ -79,6 +80,9 @@ export class CostosParaCerrarFijos implements ConsultasParaCerrar {
   }
   async mesesDeFormacionDelCultivo() {
     return null;
+  }
+  async cosechasRecibidasTrasElCierre() {
+    return this.trasElCierre;
   }
   async cultivoConSubproductos() {
     return this.conSubproductos;
