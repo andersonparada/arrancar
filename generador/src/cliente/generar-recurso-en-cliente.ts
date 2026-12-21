@@ -6,7 +6,8 @@ import { camposDelCliente } from './campos-del-cliente.js';
 import { fragmentosDeEdicion } from './fragmentos-de-edicion.js';
 import { fragmentosDePantalla } from './fragmentos-de-pantalla.js';
 import { fragmentosDeReferenciasEnCliente } from './fragmentos-de-referencias.js';
-import { lineasDeAyuda, lineasDeVacio } from './lineas-de-ayuda.js';
+import { entradaDeVacio, entradasDeAyuda } from './lineas-de-ayuda.js';
+import { literal } from './literal.js';
 import { rutasDelRecurso } from './rutas-del-recurso.js';
 
 const MODULO = 'cliente/src/modulos/{{moduloClave}}';
@@ -80,20 +81,22 @@ export class GenerarRecursoEnCliente extends GeneracionDeRecurso {
     const { plural, PluralTitulo, LosPlural, laEmpresaOCuenta, tituloNuevo, tituloEditar } = valores;
     this.escritor.insertarEnMarca(rellenar(`${MODULO}/textos.ts`, valores), 'ventanas', [
       `${plural}: {`,
-      `  titulo: '${PluralTitulo}',`,
-      `  descripcion: '${LosPlural} de ${laEmpresaOCuenta}.',`,
-      `  nuevo: '${tituloNuevo}',`,
-      `  editar: '${tituloEditar}',`,
+      `  titulo: ${literal(PluralTitulo ?? '')},`,
+      `  descripcion: ${literal(`${LosPlural} de ${laEmpresaOCuenta}.`)},`,
+      `  nuevo: ${literal(tituloNuevo ?? '')},`,
+      `  editar: ${literal(tituloEditar ?? '')},`,
       '},',
     ]);
   }
 
-  /** `ayuda.ts` del módulo se crea si falta (módulos generados antes de la ayuda) y recibe el borrador del recurso. */
+  /** `ayuda.ts` del módulo se crea si falta (módulos generados antes de la ayuda) y recibe el borrador del recurso; una llave que ya existe no se toca. */
   private registrarAyuda(definicion: DefinicionDeRecurso, valores: Record<string, string>): void {
     const ruta = rellenar(`${MODULO}/ayuda.ts`, valores);
     this.escritor.crear(ruta, rellenar(this.plantilla('modulo/cliente-ayuda.ts'), valores));
-    this.escritor.insertarEnMarca(ruta, 'ayuda', lineasDeAyuda(definicion, valores));
-    this.escritor.insertarEnMarca(ruta, 'vacios', lineasDeVacio(valores));
+    for (const entrada of entradasDeAyuda(definicion, valores)) {
+      this.escritor.insertarLlaveEnMarca(ruta, 'ayuda', entrada);
+    }
+    this.escritor.insertarLlaveEnMarca(ruta, 'vacios', entradaDeVacio(valores));
   }
 
   private registrarEnElModulo(definicion: DefinicionDeRecurso, valores: Record<string, string>): void {
