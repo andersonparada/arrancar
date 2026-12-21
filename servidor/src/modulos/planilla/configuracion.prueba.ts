@@ -34,6 +34,7 @@ describe('configuración de Planilla', () => {
         'planilla.finiquito.periodo_anterior',
         'planilla.finiquito.divisor_anual',
         'planilla.finiquito.dias_para_pagar',
+        'planilla.prestaciones.tolerar_ultimo_mes_del_periodo',
         'planilla.vacaciones.empresa_agricola_art_134',
         'planilla.embargos.base',
         'planilla.embargos.combinacion',

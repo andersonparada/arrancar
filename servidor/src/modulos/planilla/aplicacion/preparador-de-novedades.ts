@@ -7,6 +7,7 @@ import {
   DiasNoSePagaAUnAsalariado,
   NovedadDeOtroGrupo,
   NovedadFueraDelPeriodo,
+  PagoDeUnaPlanillaCerrada,
   TrabajadorSinCondicionEnLaFecha,
 } from '../dominio/errores-de-novedad.js';
 import { Novedad } from '../dominio/novedad.js';
@@ -69,7 +70,7 @@ export class PreparadorDeNovedades {
     if (!condicion) throw new TrabajadorSinCondicionEnLaFecha();
     const { planilla } = contexto;
     if (planilla && (solicitud.fecha < planilla.desde || solicitud.fecha > planilla.hasta)) {
-      throw new NovedadFueraDelPeriodo();
+      throw errorDeFechaFueraDelPeriodo(solicitud, planilla);
     }
     if (planilla && condicion.grupoDePagoId !== planilla.grupoDePagoId) throw new NovedadDeOtroGrupo();
     exigirQueSePaguenLosDias(solicitud.clase, condicion);
@@ -100,6 +101,13 @@ export class PreparadorDeNovedades {
       horasRegistradas: registrado.horas + delLote.horas,
     };
   }
+}
+
+/** Un monto con fecha anterior a la planilla se explica con el camino a seguir; el resto, con el mensaje general. */
+function errorDeFechaFueraDelPeriodo(solicitud: SolicitudDeNovedad, planilla: Readonly<PropiedadesDePlanilla>) {
+  return solicitud.clase === 'monto' && solicitud.fecha < planilla.desde
+    ? new PagoDeUnaPlanillaCerrada()
+    : new NovedadFueraDelPeriodo();
 }
 
 /** Los días laborados son de quien cobra por día: a quien tiene sueldo ya se le pagan por el período. */

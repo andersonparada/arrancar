@@ -12,6 +12,7 @@ import { rutasDeConceptos } from './composicion/conceptos.js';
 import { rutasDeDatosPatronalesDeLaEmpresa } from './composicion/datos-patronales.js';
 import { rutasDeAsuetosDeEmpresa } from './composicion/asuetos-de-empresa.js';
 import { permisosDeDescuentos, rutasDeDescuentosComponidas } from './composicion/descuentos.js';
+import { permisosDeNovedadesEnExcel } from './permisos-de-novedades-excel.js';
 import { rutasDeFiestasLocales } from './composicion/fiestas-locales.js';
 import { rutasDeLaImpresionDePlanillas } from './composicion/impresion.js';
 import { rutasDeLosReportesDePlanilla } from './composicion/reportes.js';
@@ -135,6 +136,7 @@ export const moduloPlanilla: DefinicionModulo = {
     ...PERMISOS_DE_REPORTES,
     ...permisosDeDescuentos,
     ...permisosDeProteccion,
+    ...permisosDeNovedadesEnExcel,
     {
       clave: 'planilla.saldos-iniciales.ver',
       descripcion: 'Ver los saldos iniciales de planilla (también pide ver montos)',
