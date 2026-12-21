@@ -142,15 +142,15 @@ describe('pasos de la guía «Primeros pasos»', () => {
     }
   });
 
-  it('el orden de la guía sigue el diseño: datos, fiscales, fecha, roles, usuarios, localidades, módulos', () => {
+  it('el orden de la guía sigue el diseño: datos, fiscales, fecha, roles, localidades, usuarios, módulos', () => {
     const ordenadas = [...pasos].sort((a, b) => a.orden - b.orden).map((paso) => paso.clave);
     expect(ordenadas).toEqual([
       'empresas.datos',
       'libro-de-compras.datos-fiscales',
       'empresas.fecha-de-inicio',
       'core.roles',
-      'core.usuarios',
       'empresas.localidades',
+      'core.usuarios',
       'core.modulos-y-ajustes',
     ]);
   });

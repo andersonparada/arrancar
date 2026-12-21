@@ -1,7 +1,7 @@
 /**
  * Pasos de la guía «Primeros pasos» que aporta el core: roles, usuarios y el paso informativo «Sus módulos y ajustes».
- * Orden: ver `docs/modulos/diseno-ayuda.md` §4 (datos 100, fiscales 200, fecha 300, roles 400, usuarios 500,
- * localidades 600, módulos 700).
+ * Orden: ver `docs/modulos/diseno-ayuda.md` §4 (datos 100, fiscales 200, fecha 300, roles 400,
+ * localidades 450 (entre roles y usuarios), usuarios 500, módulos 700).
  */
 import type { PasoDeGuia } from './tipos';
 

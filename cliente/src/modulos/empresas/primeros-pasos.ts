@@ -34,7 +34,7 @@ export const PRIMEROS_PASOS_EMPRESAS: PasoDeGuia[] = [
     clave: 'empresas.localidades',
     clavesDelServidor: ['empresas.localidades'],
     grupo: 'configurar-empresa',
-    orden: 600,
+    orden: 450,
     tipo: 'automatico',
     opcional: true,
     titulo: 'Localidades: sucursales, fincas, bodegas…',

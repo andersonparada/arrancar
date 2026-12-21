@@ -30,7 +30,7 @@ function entornoDeLaGuia(sesion: Sesion, estado: EstadoDeLaGuia, avance: AvanceD
 }
 
 /** De todos los grupos, los que se ven y los nuevos que solo se anuncian, según lo que la persona ocultó. */
-function repartirGrupos(todos: GrupoDeLaGuia[], estado: EstadoDeLaGuia) {
+export function repartirGrupos(todos: GrupoDeLaGuia[], estado: EstadoDeLaGuia) {
   const nuevos = gruposNuevos(
     estado,
     todos.map((grupo) => grupo.clave),
