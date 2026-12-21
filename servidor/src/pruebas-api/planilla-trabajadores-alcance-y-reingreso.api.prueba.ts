@@ -35,6 +35,7 @@ describe('eliminar una condición de una relación que ya terminó', () => {
     await cuenta.propietario.post(`${RUTA}/${id}/condiciones`, segunda);
     await cuenta.propietario.post(`${RUTA}/${id}/terminar`, {
       confirmoSinInamovilidad: true,
+      confirmoRenunciaEscritaYVoluntaria: true,
       fechaDeFin: '2026-04-30',
       causaDeFin: 'renuncia',
       constaPorEscrito: true,

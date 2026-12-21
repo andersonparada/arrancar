@@ -31,10 +31,9 @@ import type {
   ParamsCondicion,
   ParamsTrabajador,
   ReingresoSolicitado,
-  TerminacionEnLoteSolicitada,
-  TerminacionSolicitada,
   TrabajadorNuevo,
 } from './trabajadores.esquemas-http.js';
+import type { TerminacionEnLoteSolicitada, TerminacionSolicitada } from './trabajadores.esquemas-de-terminacion.js';
 
 /** Con este permiso se ve y se cambia la cuenta bancaria completa; sin él sale enmascarada. */
 export const PERMISO_CUENTA_BANCARIA = 'planilla.trabajadores.cuenta-bancaria';
@@ -138,11 +137,13 @@ export class TrabajadoresControlador {
   };
 
   terminar = (solicitud: Con<ParamsTrabajador, TerminacionSolicitada>) => {
-    const { confirmoSinInamovilidad, constaPorEscrito, ...terminacion } = solicitud.body;
+    const { confirmoSinInamovilidad, confirmoRenunciaEscritaYVoluntaria, constaPorEscrito, ...terminacion } =
+      solicitud.body;
     return this.casos.terminar.ejecutar(operadorDe(solicitud), {
       trabajadorId: solicitud.params.trabajadorId,
       terminacion,
       confirmoSinInamovilidad,
+      confirmoRenunciaEscritaYVoluntaria,
       constaPorEscrito,
       vista: vistaDelTrabajadorDe(solicitud),
     });

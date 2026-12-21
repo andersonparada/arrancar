@@ -12,9 +12,12 @@ import SeccionDeDescuentos from '../componentes/descuentos/SeccionDeDescuentos.v
 import AvisosDelTrabajador from '../componentes/trabajadores/AvisosDelTrabajador.vue';
 import SeccionDeAfiliacion from '../componentes/trabajadores/SeccionDeAfiliacion.vue';
 import SeccionDeRelaciones from '../componentes/trabajadores/SeccionDeRelaciones.vue';
+import SeccionDeProteccion from '../componentes/proteccion/SeccionDeProteccion.vue';
+import VentanasDeProteccion from '../componentes/proteccion/VentanasDeProteccion.vue';
 import VentanasDeLaFicha from '../componentes/trabajadores/VentanasDeLaFicha.vue';
-import { terminacionAbierta } from '../composables/trabajadores/edicion-de-cambios-de-ficha';
+import { terminacionAbierta } from '../composables/trabajadores/edicion-de-terminacion';
 import { detallesDelTrabajador } from '../composables/trabajadores/detalles-de-trabajador';
+import { usarProteccionDeMaternidad } from '../composables/proteccion/usar-proteccion-de-maternidad';
 import { usarFichaDeTrabajador } from '../composables/trabajadores/usar-ficha-de-trabajador';
 import { VENTANAS_PLANILLA } from '../textos';
 
@@ -23,6 +26,8 @@ const props = defineProps<{ trabajadorId: string }>();
 const router = useRouter();
 const sesion = usarSesion();
 const ficha = usarFichaDeTrabajador(props.trabajadorId);
+const puedeVerProteccion = sesion.puede('planilla.embarazo-y-lactancia.ver');
+const proteccion = usarProteccionDeMaternidad(props.trabajadorId, puedeVerProteccion);
 const trabajador = computed(() => ficha.ficha.value?.trabajador ?? null);
 const puedeEditar = sesion.puede('planilla.trabajadores.editar');
 /** Reingresar copia el puesto y exige ver montos (la condición lleva salario). */
@@ -78,6 +83,10 @@ async function eliminar(): Promise<void> {
       @completar="ficha.abrirCompletar"
     />
     <SeccionDeRelaciones :ficha="ficha" />
+    <template v-if="puedeVerProteccion">
+      <SeccionDeProteccion :seccion="proteccion" :puede-registrar="ficha.relacionVigente.value !== null" />
+      <VentanasDeProteccion :seccion="proteccion" />
+    </template>
     <SeccionDeDescuentos
       v-if="sesion.puede('planilla.descuentos.ver')"
       :trabajador-id="trabajadorId"

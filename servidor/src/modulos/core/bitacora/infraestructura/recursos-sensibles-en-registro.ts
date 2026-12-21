@@ -6,4 +6,8 @@ export class RecursosSensiblesEnRegistro implements RecursosSensibles {
   permisoDe(recurso: string): string | undefined {
     return obtenerRegistroModulos().permisoDelRecursoSensible(recurso);
   }
+
+  ocultaExistencia(recurso: string): boolean {
+    return obtenerRegistroModulos().ocultaLaExistenciaDelRecurso(recurso);
+  }
 }

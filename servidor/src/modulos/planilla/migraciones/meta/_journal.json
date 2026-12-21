@@ -351,6 +351,48 @@
       "when": 1797444953849,
       "tag": "0049_fecha_de_retencion_del_isr",
       "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1797445013849,
+      "tag": "0050_protecciones_de_maternidad",
+      "breakpoints": true
+    },
+    {
+      "idx": 51,
+      "version": "7",
+      "when": 1797445073849,
+      "tag": "0051_inamovilidad_por_maternidad",
+      "breakpoints": true
+    },
+    {
+      "idx": 52,
+      "version": "7",
+      "when": 1797445133849,
+      "tag": "0052_ratificacion_de_renuncia_y_descanso_postnatal",
+      "breakpoints": true
+    },
+    {
+      "idx": 53,
+      "version": "7",
+      "when": 1797445193849,
+      "tag": "0053_descanso_postnatal_y_autorizacion_firme",
+      "breakpoints": true
+    },
+    {
+      "idx": 54,
+      "version": "7",
+      "when": 1797445253849,
+      "tag": "0054_maternidad_por_persona_y_relacion",
+      "breakpoints": true
+    },
+    {
+      "idx": 55,
+      "version": "7",
+      "when": 1797876065858,
+      "tag": "0055_autorizacion_por_registro_de_la_relacion",
+      "breakpoints": true
     }
   ]
 }

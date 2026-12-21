@@ -9,6 +9,8 @@ type Columnas = Record<
   | 'tipoDeContrato'
   | 'fechaDeFinEstimada'
   | 'causaDeFin'
+  | 'renunciaRatificadaEn'
+  | 'actaDeRatificacion'
   | 'antiguedadDesde'
   | 'modalidadDelPlazo'
   | 'descripcionDelHecho'
@@ -41,8 +43,17 @@ export function reglasDeRelacion(t: Columnas) {
       'relaciones_laborales_causa_valida',
       sql`(${t.fechaDeFin} is null) = (${t.causaDeFin} is null) and (${t.causaDeFin} is null or ${t.causaDeFin} in ('renuncia', 'despido_justificado', 'despido_injustificado', 'mutuo_acuerdo', 'fin_de_plazo_u_obra', 'fallecimiento', 'otra'))`,
     ),
+    reglaDeRatificacion(t),
     ...reglasDeContrato(t),
   ];
+}
+
+/** La ratificación de la renuncia: fecha y acta juntas, y solo con renuncia o mutuo acuerdo. */
+function reglaDeRatificacion(t: Columnas) {
+  return check(
+    'relaciones_laborales_ratificacion_valida',
+    sql`(${t.renunciaRatificadaEn} is null) = (${t.actaDeRatificacion} is null) and (${t.actaDeRatificacion} is null or (${t.causaDeFin} in ('renuncia', 'mutuo_acuerdo') and char_length(${t.actaDeRatificacion}) between 1 and 60))`,
+  );
 }
 
 /** Modalidad del plazo, hecho, antigüedad y los datos del contrato escrito o verbal (§23.3 y §23.7.5). */

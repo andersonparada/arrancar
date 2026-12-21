@@ -61,6 +61,27 @@ export const RESTRICCIONES_DE_PLANILLA: Readonly<Record<string, RestriccionDePri
   'planilla.descuentos_programados': { sin: ['delete'] },
   'planilla.recibos': null,
   'planilla.saldos_iniciales': null,
+  /**
+   * Dato de salud (PL-EL): no se borra (se anula con motivo y se conserva) y solo se reescriben las fechas, el cierre, la
+   * autorización y la anulación; la persona, la relación y la ubicación (que mueve una función) no cambian.
+   */
+  'planilla.protecciones_de_maternidad': {
+    sin: ['delete'],
+    actualizarSolo: [
+      'fecha_de_aviso',
+      'fecha_de_certificacion',
+      'fecha_probable_de_parto',
+      'fecha_real_de_parto',
+      'fecha_fin_de_lactancia',
+      'fecha_fin_de_proteccion',
+      'juzgado',
+      'expediente',
+      'fecha_de_autorizacion',
+      'anulada_en',
+      'actualizado_en',
+      'actualizado_por',
+    ],
+  },
   /** Quien intervino queda anotado: solo se agrega y se quita en borrador o calculada (el disparador lo exige). */
   'planilla.intervinientes_de_planilla': { sin: ['update'] },
   /** Se reescriben al recalcular (`delete` + `insert` en borrador); el disparador protege las de una planilla aprobada. */

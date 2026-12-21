@@ -21,6 +21,8 @@ services:
   app:
     build: ..
     restart: unless-stopped
+    # Una sola réplica: los límites de frecuencia (@fastify/rate-limit) cuentan en la memoria del proceso. Con más réplicas hay que
+    # pasar el contador a Redis (opción `redis`); ver docs/ARQUITECTURA.md §4.7.1.
     # El PDF del libro de compras se dibuja en el proceso: el tope evita que una emisión grande tumbe el servidor.
     mem_limit: 1g
     depends_on:

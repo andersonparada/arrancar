@@ -9,6 +9,7 @@ import { configuracionDePagos } from './configuracion-de-pagos.js';
 import { configuracionDeEmbargos } from './configuracion-de-embargos.js';
 import { configuracionDeImpresion } from './configuracion-de-impresion.js';
 import { configuracionDeLaCarga } from './configuracion-de-la-carga.js';
+import { configuracionDeTerminacion } from './configuracion-de-terminacion.js';
 
 const NIVELES = ['empresa', 'instalacion'] as const;
 
@@ -133,4 +134,5 @@ export const configuracionDePlanilla: DefinicionConfiguracion[] = [
   ...configuracionDeDeclaraciones,
   ...configuracionDeImpresion,
   ...configuracionDeLaCarga,
+  ...configuracionDeTerminacion,
 ];
