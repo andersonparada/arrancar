@@ -1,4 +1,4 @@
-import type { ContextoDeCalculo } from './contexto.js';
+import type { ContextoDeEmbargos } from './contexto-de-embargos.js';
 import type { DescuentoDeCalculo } from './entrada.js';
 import { sumaDeLineas } from './lineas.js';
 import type { LineaCalculada } from './salida.js';
@@ -40,5 +40,5 @@ export const baseSalarialDe = (margen: Pick<MargenDelRecibo, 'lineas' | 'retenid
   baseDelEmbargo({ incluyeBonificacion: false, alcanzaAguinaldoYBono14: false, alcanzaIndemnizacion: false }, margen);
 
 /** El mínimo del período (centavos): el salario mínimo diario por los días del período; 0 si no se conoce (no se adivina). */
-export const pisoDelPeriodo = (contexto: ContextoDeCalculo): number =>
-  (contexto.entrada.minimoDiario ?? 0) * diasDelPeriodo(contexto.entrada.periodo);
+export const pisoDelPeriodo = (contexto: ContextoDeEmbargos): number =>
+  contexto.pisoFijo ?? (contexto.entrada.minimoDiario ?? 0) * diasDelPeriodo(contexto.entrada.periodo);

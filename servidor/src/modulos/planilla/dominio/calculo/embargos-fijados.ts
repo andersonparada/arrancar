@@ -1,6 +1,7 @@
 import { devengadoDe } from './bases.js';
 import type { MargenDelRecibo } from './base-de-embargo.js';
 import type { ContextoDeCalculo } from './contexto.js';
+import type { ContextoDeEmbargos } from './contexto-de-embargos.js';
 import type { DiasDelTramo } from './dias.js';
 import type { DescuentoDeCalculo } from './entrada.js';
 import { sumaDeLineas } from './lineas.js';
@@ -16,7 +17,7 @@ export interface EmbargoFijado {
 }
 
 /** Los embargos fijados a mano, entre las líneas del recibo, en el orden de su notificación. */
-export function embargosFijadosDe(contexto: ContextoDeCalculo, lineas: readonly LineaCalculada[]): EmbargoFijado[] {
+export function embargosFijadosDe(contexto: ContextoDeEmbargos, lineas: readonly LineaCalculada[]): EmbargoFijado[] {
   const fijados: EmbargoFijado[] = [];
   for (const linea of lineas) {
     const descuento = contexto.entrada.descuentos.find(({ id }) => id === linea.descuentoProgramadoId);
@@ -36,7 +37,7 @@ export function retenidoPorLoFijado(fijados: readonly EmbargoFijado[]): { alimen
 }
 
 /** El contexto sin los descuentos ya fijados: esos no se vuelven a calcular desde su descuento programado. */
-export function sinLosYaFijados(contexto: ContextoDeCalculo, lineas: readonly LineaCalculada[]): ContextoDeCalculo {
+export function sinLosYaFijados<C extends ContextoDeEmbargos>(contexto: C, lineas: readonly LineaCalculada[]): C {
   const fijados = new Set(lineas.map((linea) => linea.descuentoProgramadoId).filter((id) => id !== null));
   const { entrada } = contexto;
   return { ...contexto, entrada: { ...entrada, descuentos: entrada.descuentos.filter(({ id }) => !fijados.has(id)) } };

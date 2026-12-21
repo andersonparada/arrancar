@@ -14,7 +14,7 @@ const esLineaDeEmbargo = (linea: LineaCalculada): boolean =>
   (linea.naturaleza === 'embargo_alimentos' || linea.naturaleza === 'embargo_judicial');
 
 /** Los avisos de lo retenido a menos de lo ordenado: sin margen (nada) o con exceso del límite (algo). */
-const avisosDeLoPendiente = (embargos: readonly LineaCalculada[]): AvisoDeRecibo[] =>
+export const avisosDeLoPendiente = (embargos: readonly LineaCalculada[]): AvisoDeRecibo[] =>
   embargos
     .filter((linea) => linea.origen !== 'ajuste_manual' && linea.pendienteNoDescontado > 0)
     .map((linea) =>

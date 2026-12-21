@@ -1,8 +1,11 @@
+import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
+import type { PropiedadesDePlanilla } from '../../../dominio/planilla.js';
 import { DescuentosCambiadosDespuesDeCalcular } from '../../../dominio/errores-de-descuento.js';
 import { RECURSO_DE_DESCUENTOS } from '../descuentos/dependencias-de-descuentos.js';
 import type { DependenciasDeCalculo } from './dependencias-de-calculo.js';
 
 type Dependencias = Pick<DependenciasDeCalculo, 'descuentos' | 'consultasDeDescuentos' | 'auditoria'>;
+type DependenciasDeEmbargos = Dependencias & Pick<DependenciasDeCalculo, 'embargosAlTerminar' | 'politicasDeEmbargos'>;
 
 /**
  * Lo que se calculó debe coincidir con los descuentos de hoy: si alguno se creó, editó, terminó o anuló después de calcular,
@@ -28,9 +31,36 @@ export async function reabrirDescuentosCubiertos(dependencias: Dependencias, pla
   await dejarRastro(dependencias, { ids, accion: 'reabrir', planillaId });
 }
 
+/** Al aprobar: termina lo que la planilla cubrió y, en un finiquito, los embargos si la empresa lo pide. */
+export async function cerrarLosDescuentos(
+  dependencias: DependenciasDeEmbargos,
+  datos: { operador: Operador; planilla: Pick<PropiedadesDePlanilla, 'id' | 'numero' | 'tipo'> },
+): Promise<void> {
+  await cerrarDescuentosCubiertos(dependencias, datos.planilla.id.valor);
+  await terminarEmbargosAlFinDeLaRelacion(dependencias, datos);
+}
+
+/**
+ * Con `planilla.embargos.al_terminar_la_relacion = terminar`, al aprobar un finiquito se terminan los embargos vigentes de
+ * quienes se liquidan (salvo con otra relación abierta), cada uno con su entrada en la auditoría. Anular el finiquito los
+ * reabre con `reabrirDescuentosCubiertos`: quedan marcados con la planilla que los terminó.
+ */
+export async function terminarEmbargosAlFinDeLaRelacion(
+  dependencias: DependenciasDeEmbargos,
+  datos: { operador: Operador; planilla: Pick<PropiedadesDePlanilla, 'id' | 'numero' | 'tipo'> },
+): Promise<void> {
+  const { operador, planilla } = datos;
+  if (planilla.tipo !== 'finiquito') return;
+  if ((await dependencias.politicasDeEmbargos.alTerminarLaRelacion(operador)) !== 'terminar') return;
+  const planillaId = planilla.id.valor;
+  const ids = await dependencias.embargosAlTerminar.terminarEmbargosDe(planillaId);
+  const motivo = `Fin de la relación laboral; finiquito N.º ${planilla.numero}`;
+  await dejarRastro(dependencias, { ids, accion: 'cerrar', planillaId, motivo });
+}
+
 async function dejarRastro(
   { auditoria, consultasDeDescuentos }: Dependencias,
-  datos: { ids: string[]; accion: 'cerrar' | 'reabrir'; planillaId: string },
+  datos: { ids: string[]; accion: 'cerrar' | 'reabrir'; planillaId: string; motivo?: string },
 ): Promise<void> {
   for (const id of datos.ids) {
     await auditoria.registrar({
@@ -38,7 +68,7 @@ async function dejarRastro(
       registroId: id,
       accion: datos.accion,
       anterior: await consultasDeDescuentos.obtener(id),
-      motivo: `Planilla ${datos.planillaId}`,
+      motivo: datos.motivo ?? `Planilla ${datos.planillaId}`,
     });
   }
 }

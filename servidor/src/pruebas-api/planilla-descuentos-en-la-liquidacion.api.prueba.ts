@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { comoPropietario } from './soporte/consultas-de-propietario.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import { crearUsuarioConPermisos, darDeAltaCuenta, type CuentaDePrueba } from './soporte/escenarios.js';
@@ -18,14 +18,17 @@ let cuenta: CuentaDePrueba;
 let escenario: EscenarioDePlanilla;
 let aprobador: ClienteApi;
 
+const FUENTE = 'Acuerdo de la liquidación';
+
 beforeAll(async () => {
+  await comoPropietario(`delete from planilla.parametros_legales where fuente = '${FUENTE}'`, []);
   const cifra = await entorno.soporte.post('/api/planilla/parametros', {
     clave: 'provision_indemnizacion_fiscal_pct',
     vigenteDesde: '2026-01-01',
     valor: '8.3300',
-    fuente: 'Acuerdo de la liquidación',
+    fuente: FUENTE,
   });
-  if (cifra.estado !== 201 && cifra.estado !== 409) throw new Error(`Cifra: ${cifra.estado}`);
+  if (cifra.estado !== 201) throw new Error(`Cifra: ${cifra.estado} ${JSON.stringify(cifra.cuerpo)}`);
   cuenta = await darDeAltaCuenta(entorno, {
     nombre: 'Descuentos en la liquidación',
     usuario: 'propietarioenlaliquidacion',
@@ -37,6 +40,10 @@ beforeAll(async () => {
     apellidos: 'Liquidación',
     permisos: [...PERMISOS_BASE_DE_DESCUENTOS, 'planilla.montos.ver', 'planilla.planillas.aprobar'],
   });
+});
+
+afterAll(async () => {
+  await comoPropietario(`delete from planilla.parametros_legales where fuente = '${FUENTE}'`, []);
 });
 
 const crear = (cambios: Record<string, unknown>) => cuenta.propietario.post(RUTA, embargoDe(escenario, cambios));

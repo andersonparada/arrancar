@@ -1,5 +1,5 @@
 import { baseDelEmbargo, type MargenDelRecibo } from './base-de-embargo.js';
-import type { ContextoDeCalculo } from './contexto.js';
+import type { ContextoDeEmbargos } from './contexto-de-embargos.js';
 import type { DescuentoDeCalculo } from './entrada.js';
 import { acumuladoDeLoFijado, hayFijadaMasReciente, type EmbargoFijado } from './embargos-fijados.js';
 import { capacidadDelComun, topeDeAlimentos } from './limites-de-embargo.js';
@@ -19,7 +19,7 @@ export interface ResumenDeLoRetenido {
 }
 
 /** Las fijadas a mano cuyo acumulado de su clase pasa el tope de la ley. */
-function fijadasSobreElTope(contexto: ContextoDeCalculo, resumen: ResumenDeLoRetenido): DescuentoDeCalculo[] {
+function fijadasSobreElTope(contexto: ContextoDeEmbargos, resumen: ResumenDeLoRetenido): DescuentoDeCalculo[] {
   const { margen, fijados, alimentos } = resumen;
   const sobreAlimentos = acumuladoDeLoFijado(fijados, true).filter(
     ({ descuento, acumulado }) => acumulado > topeDeAlimentos(contexto, baseDelEmbargo(descuento, margen)),
@@ -55,7 +55,7 @@ function avisosDeLoCalculado(resumen: ResumenDeLoRetenido): AvisoDeRecibo[] {
  * calculado que se quedó sin margen por lo fijado sale con `embargo_excede_limite`, y con `embargo_fijado_desplaza_prelacion`
  * si lo fijado es de una orden más reciente. El valor fijado nunca se recorta en silencio.
  */
-export function avisosDeLoFijado(contexto: ContextoDeCalculo, resumen: ResumenDeLoRetenido): AvisoDeRecibo[] {
+export function avisosDeLoFijado(contexto: ContextoDeEmbargos, resumen: ResumenDeLoRetenido): AvisoDeRecibo[] {
   if (resumen.fijados.length === 0) return [];
   const sobreElTope = fijadasSobreElTope(contexto, resumen).flatMap(({ id }) => [
     aviso('embargo_excede_limite', id),

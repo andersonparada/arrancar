@@ -7,6 +7,7 @@ import {
 } from '../dominio/calculo/finiquito/recibo-de-finiquito.js';
 import type { DatosDeCuotasDeFiniquito } from '../dominio/calculo/finiquito/cuotas-de-finiquito.js';
 import type { ComputoDeFiniquito } from '../dominio/calculo/finiquito/tipos.js';
+import type { DatosDeDescuentosDelFiniquito } from '../dominio/calculo/finiquito/tipos-de-descuentos.js';
 import type { ConceptoDeCalculo } from '../dominio/calculo/entrada.js';
 import { ConceptoDeSistemaFaltante, ConceptoSinCalcular } from '../dominio/calculo/errores-de-calculo.js';
 import type { LineaCalculada } from '../dominio/calculo/salida.js';
@@ -32,6 +33,8 @@ export interface ContextoDeLiquidacion {
   catalogo: readonly ConceptoDeCalculo[];
   /** La empresa y los porcentajes del IGSS con que se calculan las cuotas de lo que cotiza. */
   cuotas: Pick<DatosDeCuotasDeFiniquito, 'empresa' | 'parametros'>;
+  /** Los descuentos programados de cada persona, por su id de trabajador (PL-8f); sin ellos solo rigen las novedades. */
+  descuentos?: ReadonlyMap<string, DatosDeDescuentosDelFiniquito>;
 }
 
 /** Lo propio de una relación: su historial y las novedades de monto que esperan. */
@@ -147,6 +150,7 @@ export function liquidarLaRelacion(
   const recibo = reciboDeFiniquito({
     cuotas: { ...contexto.cuotas, afiliadoIgss: relacion.afiliadoIgss, conceptos: contexto.catalogo },
     lineas: [...delFiniquito, ...novedades],
+    descuentos: contexto.descuentos?.get(relacion.trabajadorId),
     avisos: [
       ...avisos,
       ...avisosDeLaRelacion(relacion, contexto.politica),

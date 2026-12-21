@@ -14,7 +14,7 @@ import {
 } from './dependencias-de-calculo.js';
 import { exigirOriginalVigente, planillaParaModificar, RECURSO_DE_PLANILLAS } from './dependencias-de-planillas.js';
 import { intervencionesDeCambios } from './intervenciones-de-cambios.js';
-import { cerrarDescuentosCubiertos, exigirDescuentosAlDia } from './cierre-de-descuentos.js';
+import { cerrarLosDescuentos, exigirDescuentosAlDia } from './cierre-de-descuentos.js';
 import { datosDelEvento } from './datos-del-evento.js';
 
 /** Lo que los recibos piden revisar, como lo decide la aprobación. */
@@ -49,7 +49,7 @@ export class AprobarPlanilla {
       const decision = await this.decidir(operador, planilla.instantanea(), datos.solicitud);
       planilla.aprobar({ usuarioId: operador.usuarioId, en: new Date() }, decision);
       await planillas.guardar(planilla);
-      await cerrarDescuentosCubiertos(this.dependencias, datos.planillaId);
+      await cerrarLosDescuentos(this.dependencias, { operador, planilla: planilla.instantanea() });
       const aprobada = await consultas.obtener(datos.planillaId);
       await auditoria.registrar({
         recurso: RECURSO_DE_PLANILLAS,

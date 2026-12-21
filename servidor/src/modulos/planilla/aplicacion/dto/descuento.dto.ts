@@ -51,6 +51,8 @@ export interface DescuentoDto {
   montoEnLaLiquidacion: string | null;
   alcanzaIndemnizacion: boolean;
   estado: EstadoDeDescuento;
+  /** Por qué terminó una planilla aprobada: cubrió su monto total o, en un embargo, acabó la relación laboral (PL-8f). */
+  terminadoPor: 'cubierto' | 'fin_de_la_relacion' | null;
   motivo: string | null;
   formaDePago: FormaDePagoDeAnticipo | null;
   movimientoId: string | null;

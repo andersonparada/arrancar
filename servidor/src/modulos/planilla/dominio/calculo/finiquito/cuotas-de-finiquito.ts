@@ -3,7 +3,8 @@ import { calcularAportesPatronales, calcularIgssLaboral, cotizaAlIgss, type Cont
 import type { ConceptoDeCalculo, EmpresaDeCalculo, ParametrosDeCalculo } from '../entrada.js';
 import { ConceptoDeSistemaFaltante } from '../errores-de-calculo.js';
 import type { RecalculoDelRecibo } from '../recalculo.js';
-import { limitarDescuentosDelFiniquito } from './descuentos-de-finiquito.js';
+import { aplicarDescuentosDelFiniquito } from './descuentos-de-finiquito.js';
+import type { DatosDeDescuentosDelFiniquito } from './tipos-de-descuentos.js';
 import type { LineaCalculada } from '../salida.js';
 
 /** Las claves de las cuotas y aportes que el finiquito calcula sobre lo que afecta la seguridad social. */
@@ -57,15 +58,16 @@ const esCuota = ({ claveDeSistema }: LineaCalculada): boolean =>
 
 /**
  * Lo que cambia al ajustar una línea de un finiquito: las cuotas se calculan de nuevo con las bases que quedaron. Una
- * cuota que ya se ajustó a mano queda fija, como en el motor ordinario.
+ * cuota que ya se ajustó a mano queda fija, como en el motor ordinario. Los descuentos programados se miden de nuevo, y lo
+ * ajustado a mano en ellos se respeta (PL-8f).
  */
 export function recalcularCuotasDeFiniquito(
-  datos: DatosDeCuotasDeFiniquito,
+  datos: DatosDeCuotasDeFiniquito & { descuentos?: DatosDeDescuentosDelFiniquito },
   lineas: readonly LineaCalculada[],
 ): RecalculoDelRecibo {
   const fijas = lineas.filter((linea) => !esCuota(linea) || linea.origen === 'ajuste_manual');
   const omitir = new Set(fijas.filter(({ origen }) => origen === 'ajuste_manual').map(({ conceptoId }) => conceptoId));
   const nuevas = cuotasDeFiniquito(datos, fijas).filter(({ conceptoId }) => !omitir.has(conceptoId));
-  // El finiquito limita sus descuentos por su cuenta y no pasa por los embargos del motor ordinario (PL-8): sin avisos.
-  return { lineas: limitarDescuentosDelFiniquito([...fijas, ...nuevas]), bajoElMinimo: false, avisosDeEmbargos: [] };
+  const aplicados = aplicarDescuentosDelFiniquito([...fijas, ...nuevas], datos.descuentos);
+  return { lineas: aplicados.lineas, bajoElMinimo: false, avisosDeEmbargos: aplicados.avisos };
 }

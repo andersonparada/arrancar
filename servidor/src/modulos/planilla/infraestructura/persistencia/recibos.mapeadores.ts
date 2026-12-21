@@ -169,6 +169,9 @@ const CODIGOS_DE_EMBARGOS = new Set([
   'neto_bajo_minimo_por_embargo',
   'embargo_fijado_excede_limite',
   'embargo_fijado_desplaza_prelacion',
+  'embargo_activo_en_terminacion',
+  'saldo_de_deuda_sin_cubrir',
+  'limite_de_voluntarios_sobre_el_tope',
 ]);
 
 /**

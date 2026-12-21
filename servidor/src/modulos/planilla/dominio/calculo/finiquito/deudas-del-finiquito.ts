@@ -1,0 +1,90 @@
+import type { ContextoDeEmbargos } from '../contexto-de-embargos.js';
+import { lineaDelDescuento, otrosQueCorren } from '../descuentos-programados.js';
+import type { ConceptoDeCalculo, DescuentoDeCalculo } from '../entrada.js';
+import type { LineaCalculada } from '../salida.js';
+import { esCondonable } from '../../datos-de-descuento.js';
+import { tomarDe, topeEn, type Disponible, type Fuente } from './disponible-del-finiquito.js';
+import type { PoliticaDeDescuentosDelFiniquito } from './tipos-de-descuentos.js';
+
+/**
+ * Una línea que pide descuento en los pasos 4 a 6 de la prelación (§3.10, §23.5): los anticipos y deudas con el patrono
+ * (paso 4, solo les limita lo disponible) y los préstamos de terceros y voluntarios (pasos 5 y 6, con el límite del art. 96).
+ */
+export interface PedidaDelFiniquito {
+  linea: LineaCalculada;
+  /** Préstamo de tercero o voluntario: comparte el límite del art. 96 con los demás. */
+  limitada: boolean;
+  /** La línea ya dice todo (el saldo se conserva): no toma nada del recibo. */
+  fija: boolean;
+}
+
+/** Lo que va quedando mientras se aplican: lo disponible por fuente y la capacidad de los voluntarios. */
+export interface RestanteDelFiniquito {
+  disponible: Disponible;
+  capacidad: number;
+  /** Las fuentes que un anticipo puede tomar: lo salarial y, con la autorización escrita, el aguinaldo y el Bono 14 (nunca la indemnización). */
+  fuentesDelAnticipo: readonly Fuente[];
+}
+
+const NATURALEZAS_LIMITADAS = ['prestamo_de_tercero', 'otro_descuento_voluntario', 'cuota_sindical'];
+
+/** Una novedad de descuento que la empresa agrega: sigue la regla de la clase de su naturaleza (§23.5). */
+export const pedidaDeNovedad = (linea: LineaCalculada): PedidaDelFiniquito => ({
+  linea,
+  limitada: NATURALEZAS_LIMITADAS.includes(linea.naturaleza),
+  fija: false,
+});
+
+/**
+ * La línea de un anticipo, deuda con el patrono, préstamo de tercero u otro voluntario: pide todo su saldo. Con
+ * `saldo_de_anticipos = conservar` el anticipo y la deuda salen en cero con todo el saldo pendiente. Sin saldo no hay línea.
+ */
+function pedidaDeProgramado(
+  contexto: ContextoDeEmbargos,
+  descuento: DescuentoDeCalculo,
+  politica: PoliticaDeDescuentosDelFiniquito,
+): PedidaDelFiniquito | null {
+  const saldo = descuento.saldo ?? 0;
+  if (saldo <= 0) return null;
+  const deuda = esCondonable(descuento.clase);
+  const conserva = deuda && politica.saldoDeAnticipos === 'conservar';
+  const montos = { monto: conserva ? 0 : saldo, pendiente: conserva ? saldo : 0 };
+  return { linea: lineaDelDescuento(contexto, descuento, montos), limitada: !deuda, fija: conserva };
+}
+
+/** Los descuentos programados que no son embargos (la cuota sindical no se descuenta en el finiquito). */
+export function pedidasDeProgramados(
+  contexto: ContextoDeEmbargos,
+  politica: PoliticaDeDescuentosDelFiniquito,
+): PedidaDelFiniquito[] {
+  return otrosQueCorren(contexto)
+    .filter(({ clase }) => clase !== 'cuota_sindical')
+    .map((descuento) => pedidaDeProgramado(contexto, descuento, politica))
+    .filter((pedida): pedida is PedidaDelFiniquito => pedida !== null);
+}
+
+/** Primero los anticipos y las deudas con el patrono; después los préstamos y voluntarios; dentro, el orden del recibo. */
+export function ordenar(
+  pedidas: readonly PedidaDelFiniquito[],
+  conceptos: ReadonlyMap<string, ConceptoDeCalculo>,
+): PedidaDelFiniquito[] {
+  const orden = ({ linea }: PedidaDelFiniquito) => conceptos.get(linea.conceptoId)?.ordenEnRecibo ?? 0;
+  return [...pedidas].sort((a, b) => Number(a.limitada) - Number(b.limitada) || orden(a) - orden(b));
+}
+
+/** Aplica cada línea contra lo que queda: lo que no cabe queda pendiente y no se fuerza. */
+export function aplicarPedidas(pedidas: readonly PedidaDelFiniquito[], restante: RestanteDelFiniquito) {
+  const aplicadas = new Map<LineaCalculada, LineaCalculada>();
+  for (const { linea, limitada, fija } of pedidas) {
+    if (fija) continue;
+    const pedido = linea.monto + linea.pendienteNoDescontado;
+    const fuentes: readonly Fuente[] = limitada ? ['salarial'] : restante.fuentesDelAnticipo;
+    const tope = limitada
+      ? Math.min(topeEn(restante.disponible, fuentes), restante.capacidad)
+      : topeEn(restante.disponible, fuentes);
+    const monto = tomarDe(restante.disponible, Math.min(pedido, tope), fuentes);
+    if (limitada) restante.capacidad -= monto;
+    aplicadas.set(linea, { ...linea, monto, pendienteNoDescontado: pedido - monto });
+  }
+  return aplicadas;
+}

@@ -1,7 +1,8 @@
 import { baseDelEmbargo, pisoDelPeriodo, type MargenDelRecibo } from './base-de-embargo.js';
-import type { ContextoDeCalculo } from './contexto.js';
+import type { ContextoDeEmbargos } from './contexto-de-embargos.js';
 import { avisosDeLoFijado } from './avisos-de-lo-fijado.js';
-import { embargosQueCorren, lineaDelDescuento, pedidoDe } from './descuentos-programados.js';
+import { embargosQueCorren, lineaDelDescuento } from './descuentos-programados.js';
+import { pedidoDel, pendienteDel } from './pedido-en-la-liquidacion.js';
 import { retenidoPorLoFijado, type EmbargoFijado } from './embargos-fijados.js';
 import type { DescuentoDeCalculo } from './entrada.js';
 import { capacidadDelComun, topeDeAlimentos } from './limites-de-embargo.js';
@@ -18,26 +19,28 @@ export interface Retenido {
 
 /** Retiene lo que el embargo pide sin pasar del límite ni de lo que queda; lo demás queda pendiente en la línea. */
 function retener(
-  contexto: ContextoDeCalculo,
+  contexto: ContextoDeEmbargos,
   retenido: Retenido,
   datos: { descuento: DescuentoDeCalculo; pedido: number; limite: number },
 ): number {
   const { descuento, pedido, limite } = datos;
   const monto = Math.max(0, Math.min(pedido, limite, retenido.disponible));
   retenido.disponible -= monto;
-  retenido.lineas.push(lineaDelDescuento(contexto, descuento, { monto, pendiente: pedido - monto }));
+  retenido.lineas.push(
+    lineaDelDescuento(contexto, descuento, { monto, pendiente: pendienteDel(contexto, descuento, { pedido, monto }) }),
+  );
   return monto;
 }
 
 /** Los alimentos comparten un solo límite, el 50 % de la base (CT art. 97): cada orden toma lo que dejaron las anteriores. */
 function retenerAlimentos(
-  contexto: ContextoDeCalculo,
+  contexto: ContextoDeEmbargos,
   retenido: Retenido,
   datos: { alimentos: readonly DescuentoDeCalculo[]; margen: MargenDelRecibo },
 ): void {
   for (const descuento of datos.alimentos) {
     const base = baseDelEmbargo(descuento, datos.margen);
-    const pedido = pedidoDe(descuento, base);
+    const pedido = pedidoDel(contexto, descuento, base);
     if (pedido === 0) continue;
     const limite = Math.max(0, topeDeAlimentos(contexto, base) - retenido.alimentos);
     retenido.alimentos += retener(contexto, retenido, { descuento, pedido, limite });
@@ -46,7 +49,7 @@ function retenerAlimentos(
 
 /** Los comunes retienen sobre su propia base, en orden y sin pasar entre todos de la capacidad de cada uno. */
 function retenerComunes(
-  contexto: ContextoDeCalculo,
+  contexto: ContextoDeEmbargos,
   retenido: Retenido,
   datos: { comunes: readonly DescuentoDeCalculo[]; margen: MargenDelRecibo; hayAlimentos: boolean },
 ): void {
@@ -54,7 +57,7 @@ function retenerComunes(
   const piso = contexto.entrada.configuracion.embargos.base === 'total_con_piso' ? pisoDelPeriodo(contexto) : 0;
   for (const descuento of comunes) {
     const base = baseDelEmbargo(descuento, margen);
-    const pedido = pedidoDe(descuento, base);
+    const pedido = pedidoDel(contexto, descuento, base);
     if (pedido === 0) continue;
     const capacidad = capacidadDelComun(contexto, { base, hayAlimentos, alimentos: retenido.alimentos, margen });
     const limite = Math.min(Math.max(0, capacidad - retenido.comunes), Math.max(0, retenido.disponible - piso));
@@ -78,7 +81,7 @@ export interface ResultadoDeEmbargos {
  * `total_con_piso` los comunes no bajan al trabajador del mínimo del período. Lo que no cabe queda pendiente en la línea.
  */
 export function calcularEmbargos(
-  contexto: ContextoDeCalculo,
+  contexto: ContextoDeEmbargos,
   datos: { margen: MargenDelRecibo; fijados?: readonly EmbargoFijado[] },
 ): ResultadoDeEmbargos {
   const { margen, fijados = [] } = datos;

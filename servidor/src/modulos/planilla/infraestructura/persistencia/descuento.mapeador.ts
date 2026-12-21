@@ -1,7 +1,7 @@
 import { aCentavos, deCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { Identificador } from '../../../core/compartido/dominio/identificador.js';
 import type { DescuentoDto } from '../../aplicacion/dto/descuento.dto.js';
-import type { PagoDeAnticipo } from '../../dominio/datos-de-descuento.js';
+import { esEmbargo, type PagoDeAnticipo } from '../../dominio/datos-de-descuento.js';
 import { DescuentoProgramado } from '../../dominio/descuento-programado.js';
 import type { descuentosProgramados } from './descuentos-programados.tablas.js';
 
@@ -82,6 +82,16 @@ const columnasDelPago = (pago: PagoDeAnticipo | null) =>
         pagadoPor: pago.pagadoPor,
       };
 
+/**
+ * Por qué terminó el descuento una planilla aprobada: un embargo que la planilla terminó con saldo (o sin monto total) acabó
+ * con la relación laboral; todo lo demás se terminó porque cubrió su monto total.
+ */
+function terminadoPorDe(fila: Fila, saldoCentavos: number | null): DescuentoDto['terminadoPor'] {
+  if (fila.cubiertoEnPlanillaId === null) return null;
+  const conSaldo = saldoCentavos === null || saldoCentavos > 0;
+  return esEmbargo(fila.clase) && conSaldo ? 'fin_de_la_relacion' : 'cubierto';
+}
+
 /** Traduce entre la fila de la tabla, la entidad y lo que ve la pantalla. */
 export const mapeadorDeDescuento = {
   aEntidad(fila: Fila): DescuentoProgramado {
@@ -120,6 +130,7 @@ export const mapeadorDeDescuento = {
       montoEnLaLiquidacion: fila.montoEnLaLiquidacion,
       descontado: deCentavos(descontadoCentavos),
       saldo: total === null ? null : deCentavos(total - descontadoCentavos),
+      terminadoPor: terminadoPorDe(fila, total === null ? null : total - descontadoCentavos),
       ...columnasDelPago(pagoDe(fila)),
       registradoPor: fila.creadoPor,
       pagadoPor: fila.pagadoPor,

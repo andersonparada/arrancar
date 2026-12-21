@@ -17,9 +17,12 @@ import type {
   RelacionPorLiquidar,
 } from './puertos/puertos-de-finiquito.js';
 import type { LectorDeCifras } from './lector-de-cifras.js';
+import type { ArmadorDeDescuentosDelFiniquito } from './armador-de-descuentos-del-finiquito.js';
+import type { PoliticasDeDescuentosDelFiniquito } from './puertos/puertos-de-descuentos-del-finiquito.js';
 import type { RepositorioDeDatosPatronales } from './puertos/repositorio-de-datos-patronales.js';
 import { DATOS_PATRONALES_POR_OMISION } from '../dominio/datos-patronales.js';
 import { recalcularCuotasDeFiniquito } from '../dominio/calculo/finiquito/cuotas-de-finiquito.js';
+import type { ConceptoDeCalculo } from '../dominio/calculo/entrada.js';
 import type { RecalculoDeDependientes } from '../dominio/ajuste-de-linea.js';
 
 export interface DependenciasDelCalculadorDeFiniquito {
@@ -29,6 +32,9 @@ export interface DependenciasDelCalculadorDeFiniquito {
   cifras: Pick<LectorDeCifras, 'parametro'>;
   politicas: PoliticasDeFiniquito;
   datosPatronales: Pick<RepositorioDeDatosPatronales, 'obtener'>;
+  /** Mide los descuentos programados de cada persona (PL-8f). */
+  descuentos: ArmadorDeDescuentosDelFiniquito;
+  politicasDeDescuentos: PoliticasDeDescuentosDelFiniquito;
 }
 
 /** Por qué una persona todavía no se puede liquidar; vacío si se puede. */
@@ -64,11 +70,13 @@ export class CalculadorDeFiniquito {
     if (lista.length === 0) throw new PlanillaSinRecibos();
     const { liquidables, pendientes } = await this.separar(planilla, lista);
     if (liquidables.length === 0) throw new FiniquitoConSalariosPendientes(pendientes);
+    const catalogo = await conceptos.todos();
     const contexto = {
       politica,
       cifras: await this.cifras(planilla.hasta),
-      catalogo: await conceptos.todos(),
+      catalogo,
       cuotas: await this.cuotas(planilla.hasta),
+      descuentos: await this.descuentos(operador, planilla, { relaciones: liquidables, catalogo }),
     };
     const recibos = await this.liquidar(planilla, liquidables, contexto);
     return {
@@ -81,15 +89,32 @@ export class CalculadorDeFiniquito {
    * Lo que recalcula el ajuste de una línea de un finiquito: las cuotas del IGSS y los aportes sobre lo que quedó.
    * @throws RecursoNoEncontrado si la persona ya no entra en la planilla.
    */
-  async recalculoDeCuotas(planilla: PlanillaParaLeer, trabajadorId: string): Promise<RecalculoDeDependientes> {
+  async recalculoDeCuotas(
+    operador: Operador,
+    planilla: PlanillaParaLeer,
+    trabajadorId: string,
+  ): Promise<RecalculoDeDependientes> {
     const relacion = (await this.dependencias.relaciones.leer(planilla)).find((r) => r.trabajadorId === trabajadorId);
     if (relacion === undefined) throw new PlanillaSinRecibos();
+    const catalogo = await this.dependencias.conceptos.todos();
+    const descuentos = await this.descuentos(operador, planilla, { relaciones: [relacion], catalogo });
     const datos = {
       ...(await this.cuotas(planilla.hasta)),
       afiliadoIgss: relacion.afiliadoIgss,
-      conceptos: await this.dependencias.conceptos.todos(),
+      conceptos: catalogo,
+      descuentos: descuentos.get(trabajadorId),
     };
     return (lineas) => recalcularCuotasDeFiniquito(datos, lineas);
+  }
+
+  /** Los descuentos programados de cada persona, con la política de la empresa (PL-8f). */
+  private async descuentos(
+    operador: Operador,
+    planilla: PlanillaParaLeer,
+    datos: { relaciones: RelacionPorLiquidar[]; catalogo: ConceptoDeCalculo[] },
+  ) {
+    const politica = await this.dependencias.politicasDeDescuentos.leer(operador);
+    return this.dependencias.descuentos.armar(planilla, { ...datos, politica });
   }
 
   /** La empresa y los porcentajes del IGSS vigentes en la fecha de la planilla. */
