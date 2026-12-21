@@ -4,7 +4,12 @@ import { motivoValido } from '../../../dominio/motivos-de-planilla.js';
 import { proyectarDescuento, type DescuentoDto, type VistaDeDescuentos } from '../../dto/descuento.dto.js';
 import type { Reloj } from '../../../../core/compartido/aplicacion/reloj.js';
 import type { PoliticasDeAnticipos } from '../../puertos/puertos-de-descuentos.js';
-import { anteriorConSaldoCondonado, causaDelCierreManual, exigirCondonacionPermitida, saldoCondonado } from './condonacion.js';
+import {
+  anteriorConSaldoCondonado,
+  causaDelCierreManual,
+  exigirCondonacionPermitida,
+  saldoCondonado,
+} from './condonacion.js';
 import { publicarAnticipoAnulado, type DependenciasDeEventosDeAnticipos } from './eventos-de-anticipos.js';
 import {
   descuentoBloqueado,
