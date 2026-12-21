@@ -94,7 +94,8 @@ function usarPestanas(datos: Datos, veNovedades: boolean) {
 }
 
 /** Las ventanas que cambian la planilla (aprobar, anular, ajustar una línea), la de anular una novedad y la del pago de aguinaldo o Bono 14. */
-function usarVentanasDeLaFicha(datos: Datos, recargar: () => Promise<void>) {
+function usarVentanasDeLaFicha(datos: Datos, acciones: { planillaId: string; recargar: () => Promise<void> }) {
+  const { planillaId, recargar } = acciones;
   const nombres = usarNombresDePlanilla();
   return {
     ...nombres,
@@ -105,7 +106,7 @@ function usarVentanasDeLaFicha(datos: Datos, recargar: () => Promise<void>) {
       ajusteDe(recibo, linea, nombres.nombreDelConcepto(linea.conceptoId, linea.codigo)),
     anulacionDeNovedad: usarAnulacionDeNovedad(nombres.nombreDeLaPersona, recargar),
     pagoDePrestacion: usarPagoDePrestacion(datos.planilla, nombres.listas, recargar),
-    excelDeNovedades: usarIntercambio(apiNovedades.intercambio, recargar),
+    excelDeNovedades: usarIntercambio(apiNovedades.intercambioDeLaPlanilla(planillaId), recargar),
   };
 }
 
@@ -127,6 +128,6 @@ export function usarFichaDePlanilla(planillaId: string) {
     ...permisos,
     pestanas: usarPestanas(datos, permisos.veNovedades),
     ...usarAccionesDePlanilla(datos.planilla, carga.recargar),
-    ...usarVentanasDeLaFicha(datos, carga.recargar),
+    ...usarVentanasDeLaFicha(datos, { planillaId, recargar: carga.recargar }),
   };
 }

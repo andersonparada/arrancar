@@ -29,3 +29,60 @@ export function periodoPropuestoDeLaPrestacion(prestacion: PrestacionAnual, fech
   if (prestacion === 'aguinaldo') return primeroDe(prestacion, mes === 1 ? anio - 2 : anio - 1);
   return primeroDe(prestacion, mes >= 8 ? anio : anio - 1);
 }
+
+/** El primer día del período más reciente que ya empezó en la fecha (el que corre ese día). */
+function periodoEnCurso(prestacion: PrestacionAnual, fecha: string): string {
+  const anio = Number(fecha.slice(0, 4));
+  const mes = Number(fecha.slice(5, 7));
+  return primeroDe(prestacion, mes >= MES_DE_INICIO[prestacion] ? anio : anio - 1);
+}
+
+/** El último día del período que empieza en `inicio`. */
+function finDelPeriodo(inicio: string): string {
+  const anio = Number(inicio.slice(0, 4));
+  const mes = Number(inicio.slice(5, 7));
+  const ultimo = new Date(Date.UTC(anio + 1, mes - 1, 0)).getUTCDate();
+  return `${String(anio + 1).padStart(4, '0')}-${String(mes - 1).padStart(2, '0')}-${String(ultimo).padStart(2, '0')}`;
+}
+
+/** Hasta qué día manda la ley pagar el período que cierra en `fin`: el aguinaldo, el 31 de enero; el Bono 14, el 15 de julio. */
+function plazoDeLaLey(prestacion: PrestacionAnual, fin: string): string {
+  const anio = Number(fin.slice(0, 4));
+  return prestacion === 'aguinaldo' ? `${anio + 1}-01-31` : `${anio}-07-15`;
+}
+
+export type CodigoDeAvisoDelPeriodo =
+  'anticipo_de_prestacion' | 'pago_tardio_de_prestacion' | 'periodo_de_prestacion_antiguo';
+
+export interface AvisoDelPeriodo {
+  codigo: CodigoDeAvisoDelPeriodo;
+  texto: string;
+}
+
+const TEXTOS: Record<CodigoDeAvisoDelPeriodo, string> = {
+  anticipo_de_prestacion:
+    'Es un anticipo: el período todavía no termina. Al liquidar a la persona se descuenta de lo que le corresponda de ese período.',
+  pago_tardio_de_prestacion:
+    'El plazo que fija la ley para este período ya pasó (Decreto 76-78, art. 2; Decreto 42-92, art. 3): revise si hay que pagarlo con mora.',
+  periodo_de_prestacion_antiguo:
+    'Es un período más viejo que el inmediato anterior: confirme que sea el que se quiere pagar.',
+};
+
+/**
+ * Los avisos de un pago (§26.7 punto 2 b): de anticipo, tardío o de un período más viejo que el inmediato anterior. Es la
+ * misma regla de la ventana de captura del cliente; no bloquean.
+ */
+export function avisosDelPeriodo(datos: {
+  prestacion: PrestacionAnual;
+  fecha: string;
+  periodo: string;
+}): AvisoDelPeriodo[] {
+  const { prestacion, fecha, periodo } = datos;
+  const fin = finDelPeriodo(periodo);
+  const codigos: CodigoDeAvisoDelPeriodo[] = [];
+  if (fecha <= fin) codigos.push('anticipo_de_prestacion');
+  if (fecha > fin && fecha > plazoDeLaLey(prestacion, fin)) codigos.push('pago_tardio_de_prestacion');
+  const inmediatoAnterior = primeroDe(prestacion, Number(periodoEnCurso(prestacion, fecha).slice(0, 4)) - 1);
+  if (periodo < inmediatoAnterior) codigos.push('periodo_de_prestacion_antiguo');
+  return codigos.map((codigo) => ({ codigo, texto: TEXTOS[codigo] }));
+}

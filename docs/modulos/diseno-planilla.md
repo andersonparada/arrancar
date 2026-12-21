@@ -2868,7 +2868,7 @@ contrato S6).
 | **PL-FTc** [§23] **(hecho 2026-12-15, cliente: §34; corregido el 2026-12-16 tras la revisión de Opus: condiciones (a) a (c), certificado de trabajo y causas del lote, migraciones `0047` y `0048`; tercera revisión: una impresión cuenta solo si el PDF se generó, texto v1 inmutable, ordinaria citada congelada y autoría en la reimpresión, §35)** | Nueva planilla de finiquito, pestaña Cómputo, «Terminar temporada» (causa del lote solo fin de plazo u obra o despido injustificado; renuncia y mutuo acuerdo por persona con la casilla del escrito firmado), constancia con marca de proyecto y reimpresión, certificado de trabajo (art. 87). **Pendiente de §26.6:** textos de los avisos `prestacion_mensualizada_riesgo_salarial`, `prestacion_por_condicion_por_revisar` y `posible_contrato_indefinido`; en «Terminar temporada», la lista de quienes no calzan con `fin_de_plazo_u_obra` con una causa por persona (`causasPorTrabajador`) o quitarlas del lote; el campo `yaPagadoPorCondicion` de la constancia y, de §26.7, los campos del saldo inicial (`saldoInicialAl`, `yaPagadoPorSaldoInicial`, `pendienteDelSaldoInicial`, `diasDelSaldoInicial`, `cerradoAlCorte` con su leyenda de período saldado); la casilla de inamovilidad de «Terminar temporada» (una por lote; la de la terminación individual ya está en PL-FT); la ayuda que recomienda pactar los contratos de temporada «por hecho» («hasta concluir la cosecha de …») | frontend (con el servidor de las condiciones (a) a (c) y del certificado) | PL-FT, PL-6c y las condiciones (a) a (c) de §26.2 (marca de proyecto, reimpresión con auditoría y versión del texto, que pasaron de PL-FTa a este paso; el resto de PL-FTa sigue aparte) | Lo que queda pendiente está al final de §35. **PL-FTa debe sumar (b) y (c) al recibo de la planilla ordinaria (§34, decisión 2 del 2026-12-15)** |
 | PL-EL | Embarazo y lactancia (servidor y cliente; revisión de `seguridad`). Permiso propio `planilla.embarazo_y_lactancia.ver` (y su `.editar`). Datos: fecha del aviso a la empresa, fecha en que presentó la certificación médica (sin archivo ni diagnóstico), fecha probable y fecha real del parto, y fecha de fin de la lactancia (el sistema propone 10 meses según el art. 153 y la persona la puede cambiar). Auditoría permanente. Aviso o rechazo al terminar la relación según §26.7 nº 6 (el valor predeterminado `rechazar` lo puede cambiar el dueño a `avisar`; una casilla aparte para renuncia y mutuo acuerdo se decide al diseñarla). Reemplaza a la casilla de inamovilidad solo en lo que toca a embarazo y lactancia | backend y frontend, con revisión de `seguridad` | PL-FT | Pendiente (respuesta del dueño, 2026-12-15, §23.7.7 nº 8) |
 | PL-8f | Embargos, anticipos y descuentos programados en el finiquito, con el dato `en_la_liquidacion` de cada orden, el saldo del anticipo y cuatro claves auditadas (ver «Respuesta del representante del usuario (2026-12-16): PL-8f» al final de este documento). Incluye pedir `en_la_liquidacion` en el formulario de embargos | backend y frontend; `arquitecto-de-datos` diseña columnas, disparador y migración | PL-8, PL-FT (en main); aguinaldo y Bono 14 con autorización, de PL-FTa | Pendiente (decidido por el representante, 2026-12-16) |
-| PL-NX **(servidor y cliente hechos 2026-12-21, §26.8)** | Excel de novedades de monto de aguinaldo y Bono 14 con la columna «Período de la prestación» y su prueba de importación (§26.7 punto 2 b). Hoy **no existe** un Excel de novedades (ni ruta ni permiso de importar): se crea con el generador de recursos y el motor de `core/intercambio`, con el período propuesto por la regla de §26.7 cuando falte | backend y frontend | PL-FT | Hecho |
+| PL-NX **(servidor y cliente hechos y corregidos 2026-12-21, §26.8; pendiente solo el cotejo de artículos con el DCA)** | Excel de novedades de monto de aguinaldo y Bono 14 con la columna «Período de la prestación» y su prueba de importación (§26.7 punto 2 b). Hoy **no existe** un Excel de novedades (ni ruta ni permiso de importar): se crea con el generador de recursos y el motor de `core/intercambio`, con el período propuesto por la regla de §26.7 cuando falte | backend y frontend | PL-FT | Hecho |
 | **PL-FT** [§23] | Liquidación de fin de relación o de temporada (§23.4): `computos_de_finiquito`, `periodo_de_prestacion` en novedades y líneas, único de finiquito por relación, disparador hermano de relaciones, `TerminarRelacionesEnLote`, motor de finiquito, constancia en PDF, configuración de §23.4.6, evento con `relacionesLiquidadas`. **Corrección (§29):** `computos_de_finiquito.provisionado` debe incluir el saldo inicial (usa la función única de saldo de provisión de PL-CT) **[§31.4 3: si el trabajador termina con saldo de anticipo, proponer primero descontarlo de la liquidación (CT art. 99, dentro de los límites del art. 97) y solo después ofrecer condonar; pendiente]** | backend | PL-6, PL-7, PL-CR | Validación del contador (promedios, divisor, P-31, P-33) y del abogado (P-32) |
 | PL-FTc [§23] | Nueva planilla de finiquito, pestaña Cómputo, «Terminar temporada», constancia | frontend | PL-FT, PL-6c | — |
 
@@ -6330,16 +6330,78 @@ Contenido de PL-8f:
 - el artículo del Código Civil sobre la compensación en perjuicio de terceros;
 - el dictamen del contador sobre el IGSS y el ISR de lo condonado.
 
-### 26.8 PL-NX: Excel de novedades de aguinaldo y Bono 14, servidor (2026-12-21)
+### 26.8 PL-NX: Excel de novedades de aguinaldo y Bono 14 (2026-12-21)
 
-- **Qué hay.** `GET /api/planilla/novedades/plantilla`, `GET /api/planilla/novedades/exportar` y `POST /api/planilla/novedades/importar?ensayo=true|false`, con el motor de `core/intercambio` (todo o nada, máximo 5,000 filas). Permisos nuevos `planilla.novedades.importar` (también para bajar la plantilla) y `planilla.novedades.exportar`; además cada ruta pide `planilla.montos.ver` (guardia al final de la cadena, como en descuentos y saldos iniciales).
-- **Columnas:** Persona (nombre o código), Concepto (nombre o código; solo los de naturaleza `aguinaldo` o `bono_14`), Fecha del pago, Monto, Período de la prestación (opcional) y Observaciones. La clase siempre es `monto`.
-- **Período vacío:** el caso de uso `RegistrarNovedadDePrestacion` lo propone con la regla de §26.7 punto 2 b (`dominio/periodo-de-prestacion.ts`, misma tabla que la del cliente; no es configurable, la fija la ley). Con período escrito se respeta y pasa por las reglas de siempre (`exigirPeriodoDeLaPrestacion`). Luego delega en `RegistrarNovedades`, así que cada fila tiene las mismas reglas, topes y rastro en la auditoría (`planilla.novedades`, acción `crear`) que la captura de la pantalla.
-- **Decisiones del programador:**
-  1. Las novedades importadas quedan **sin planilla** (como las del celular): la planilla del período las toma al calcularse. No se revisa contra el período ni el grupo de una planilla.
-  2. El Excel es solo de pagos de aguinaldo y Bono 14 (lo que pide la fila); otro concepto responde `concepto_no_es_de_prestacion` en esa fila. Exportar trae solo las novedades vigentes de monto con esos conceptos.
-  3. Se extrajo `composicion/novedades.ts` (dependencias y controlador de novedades) de `composicion/planillas.ts` para compartirlas con el Excel.
-- **Pruebas:** `periodo-de-prestacion.prueba.ts`, `registrar-novedad-de-prestacion.prueba.ts` y `planilla-novedades-excel.api.prueba.ts` (ensayo y guardado con período propuesto o escrito, auditoría, exportar, errores por fila sin guardar y permisos).
-- **Pendiente:**
-  - ~~**Cliente**~~ **hecho (2026-12-21):** `ExcelDeNovedades.vue` (botones «Exportar/Importar pagos de aguinaldo y Bono 14» y ventana de importación con aviso propio) en la pestaña Novedades de la ficha. Exportar sale con `planilla.novedades.exportar` y `planilla.montos.ver`; importar, además, solo con la planilla en borrador y `planilla.novedades.importar`. El aviso de la ventana explica que el período vacío se propone y que lo importado queda sin planilla y entra al calcular (por eso no aparece en la lista de la pestaña). `ApiNovedades.intercambio` y `usarFichaDePlanilla().excelDeNovedades` (recarga la ficha al importar).
-  - **Avisos del período** (`anticipo_de_prestacion`, `pago_tardio_de_prestacion`, `periodo_de_prestacion_antiguo`): hoy los calcula solo el cliente en la ventana de captura; el Excel no los muestra por fila (el motor solo informa errores). Si se quiere, se agregan al informe del ensayo.
+- **Qué hay.** `GET /api/planilla/novedades/exportar` (todos los pagos vigentes), `GET /api/planilla/planillas/:planillaId/novedades-excel/plantilla` y `POST /api/planilla/planillas/:planillaId/novedades-excel/importar?ensayo=true|false` (las filas quedan **en esa planilla**), con el motor de `core/intercambio` (todo o nada, máximo 5,000 filas). Permisos `planilla.novedades.importar` (también para la plantilla) y `planilla.novedades.exportar`; además cada ruta pide `planilla.montos.ver` (guardia al final de la cadena, como en descuentos y saldos iniciales).
+- **Columnas:** Persona (nombre o código), Concepto (solo los de naturaleza `aguinaldo` o `bono_14`), Fecha del pago, Monto, Período de la prestación (opcional), Observaciones y Planilla (informativa; vacía en las filas nuevas). Al exportar salen además «Planilla» (número de la planilla que ya tomó el pago) y «Estado». La clase siempre es `monto`.
+- **Período vacío:** `RegistrarNovedadDePrestacion` lo propone con la regla de §26.7 punto 2 b (`dominio/periodo-de-prestacion.ts`, misma tabla que la del cliente; no es configurable, la fija la ley). Luego delega en `RegistrarNovedades`, así que cada fila tiene las mismas reglas, topes y rastro en la auditoría (`planilla.novedades`, acción `crear`) que la captura de la pantalla.
+- **Pruebas:** `periodo-de-prestacion.prueba.ts`, `registrar-novedad-de-prestacion.prueba.ts`, `lo-debido-de-la-prestacion.prueba.ts` y `planilla-novedades-excel.api.prueba.ts`.
+
+#### Respuesta del representante del usuario (2026-12-21) a los hallazgos de la revisión de PL-NX (Excel de pagos de aguinaldo y Bono 14)
+
+**Dictámenes consultados**
+- `abogado-laboral-guatemala`, del 2026-12-21: «correcto con ajustes».
+- `contador-guatemala`, del 2026-12-21: «correcto con ajustes».
+
+Los dos coinciden en lo de fondo:
+- Lo importado tiene que quedar en una planilla que se pague. Si no, la empresa cree que pagó y en realidad cae en mora (Decreto 76-78, art. 2; Decreto 42-92; CT arts. 12, 102, 271 y 272).
+- Un pago doble es dinero difícil de recuperar (CT arts. 97 y 99) y además deja mal la exención de ISR del período (Decreto 10-2012, art. 72).
+- Los avisos de §26.7 nº 2 b también valen para el Excel.
+
+La numeración de los artículos sigue pendiente del cotejo con el DCA (§23.7.7 nº 9). Ninguno de los tres puntos es configurable: son controles de dinero o fechas que fija la ley. Nada se escala al dueño. Los tres se corrigen **antes de unir PL-NX**.
+
+**1. Las filas importadas quedan en la planilla de la ficha (decisión del programador nº 1 de §26.8: se reemplaza)**
+- La importación se abre desde la ficha de una planilla y usa su `planillaId`. Cada fila nueva queda con ese `planillaId` y se ve en la pestaña Novedades de esa planilla.
+- Si la planilla está en un estado que no admite capturar novedades en pantalla, se rechaza todo el archivo.
+- Errores por fila, en el ensayo y al guardar:
+  - la persona no pertenece al grupo de la planilla;
+  - la fecha del pago no cae en el período de la planilla (en una complementaria, en sus fechas propias).
+- **Fecha anterior a la planilla.** Mensaje: «Esa fecha corresponde a una planilla ya cerrada. Si el pago se olvidó, cárguelo en una complementaria de ese período; si ya se pagó fuera de Arrancar, regístrelo como saldo inicial (`aguinaldo_pagado_del_periodo` / `bono14_pagado_del_periodo`)».
+- **Pago olvidado en una planilla aprobada o pagada.** La complementaria ya existe (§3.7, PL-6): se crea desde la ordinaria y se importa desde la ficha de la complementaria. Una planilla aprobada no cambia.
+- **Pago tardío de un período anterior.** Se puede cargar: lleva una fecha dentro de la planilla abierta, y la columna «Período de la prestación» dice a qué período corresponde.
+- El texto de la ventana se ajusta: «Las filas quedan en esta planilla».
+- Pruebas:
+  - fila con la persona de otro grupo;
+  - fila con fecha fuera del período;
+  - importación sobre una planilla que no admite novedades;
+  - las filas importadas entran en el cálculo de esa planilla.
+
+**2. Control de pagos repetidos**
+- **Duplicado exacto: error en la fila.**
+  - Cuándo: ya existe una novedad vigente con la misma persona, concepto, período de la prestación, fecha y monto, o la fila se repite dentro del mismo archivo.
+  - Se revisa en el ensayo y otra vez en la transacción que guarda.
+  - No se bloquea por «persona + concepto + período», porque hay dos pagos legítimos del mismo período: el 50 % de diciembre y el 50 % de enero, o un anticipo y su saldo.
+  - Si de verdad son dos pagos iguales el mismo día, el segundo se captura en la pantalla.
+- **Exceso sobre lo que corresponde: aviso (`pago_de_prestacion_excede_lo_debido`), no bloquea.**
+  - Cuándo: lo pagado de esa persona, concepto y período de la prestación pasa de lo que corresponde en ese período (un salario promedio, proporcional al tiempo trabajado).
+  - Lo pagado suma tres cosas: las novedades vigentes, el saldo inicial (`*_pagado_del_periodo`) y lo pagado en el finiquito.
+  - Pagar de más es liberalidad del patrono, pero tiene que verse antes de confirmar.
+  - Usa el mismo cálculo de lo que corresponde que ya tienen la provisión y el finiquito. Si no hay una función de dominio reutilizable, el programador lo consulta antes de escribir una nueva.
+- **Exportación.** Lleva las columnas informativas «Planilla» (número) y «Estado», solo al exportar. Si al importar la columna «Planilla» viene llena, la fila da error «ya registrada en la planilla N». Así, el archivo exportado no se puede volver a cargar tal cual.
+- Pruebas:
+  - volver a importar el archivo exportado (todas las filas con error);
+  - la misma fila dos veces en un archivo;
+  - las dos mitades del aguinaldo, con fechas distintas, se aceptan;
+  - el aviso de exceso con un saldo inicial.
+
+**3. Avisos del período en el Excel (§26.7 nº 2 b; la pregunta abierta de §26.8 se cierra)**
+- §26.7 ya decía que «sale un aviso», así que no se reabre. El Excel es otro camino para capturar la misma novedad.
+- `anticipo_de_prestacion`, `pago_tardio_de_prestacion` y `periodo_de_prestacion_antiguo` salen **por fila** en el informe del ensayo y en la respuesta del guardado. Son avisos y no bloquean.
+- Los calcula el servidor con la misma función de dominio que propone el período (`dominio/periodo-de-prestacion.ts`), para que la pantalla y el Excel usen una sola regla.
+- No hace falta cambiar `core/intercambio`: el motor ya devuelve `avisos` por fila (`AvisoDeImportacion` en `resultado-de-importacion.ts`). No se consulta a `arquitecto-de-datos`.
+- Prueba: un anticipo, un pago tardío y un período antiguo dan cada uno su aviso en el ensayo, en la fila y columna que corresponden.
+
+**Preguntas del contador**
+- nº 1: sí, la importación se ata a la planilla de la ficha.
+- nº 2: la complementaria ya existe; el mensaje de error remite a ella.
+- nº 3: el exceso sobre lo que corresponde es un aviso.
+- nº 4: no hace falta ampliar el core.
+
+#### Lo programado (2026-12-21, correcciones de la revisión)
+
+- **Planilla de la ficha.** La plantilla y la importación cuelgan de la planilla (`/planilla/planillas/:planillaId/novedades-excel/...`); `ExigirPlanillaParaNovedades` rechaza el archivo entero si no es un borrador (422 `planilla_no_editable`). `RegistrarNovedades` ya revisaba grupo y período por fila; el mensaje de una fecha anterior a la planilla (monto) es el de la complementaria y el saldo inicial (`PagoDeUnaPlanillaCerrada`, mismo código `novedad_fuera_del_periodo`, también en la captura de la pantalla). El cliente arma el Excel con la planilla de la ficha (`ApiNovedades.intercambioDeLaPlanilla`) y el aviso de la ventana dice que las filas quedan en esa planilla.
+- **Repetidos.** `ConsultasDePagosDePrestacion.existeIgual` (persona, concepto, período de la prestación, fecha y monto, solo vigentes). Como cada fila se crea dentro de la misma transacción del ensayo y del guardado, la fila repetida del mismo archivo encuentra a la primera y recibe el error `pago_de_prestacion_repetido`. «Planilla» llena da `pago_ya_registrado_en_planilla` (columna Planilla). «Estado» sale solo al exportar («Pendiente de calcular» o el estado de la planilla que tomó el pago).
+- **Avisos.** `avisosDelPeriodo` pasó al dominio del servidor (misma regla que la ventana del cliente). `AvisosDePagoDePrestacion` los devuelve por fila, en la columna del período, y el de exceso en la del monto. **Único cambio al core:** `avisarDeFila` admite una lista de avisos por fila (una fila puede tener, por ejemplo, un pago tardío y un período antiguo a la vez); no cambia el resultado ni la forma de la respuesta.
+- **Lo que corresponde (exceso).** Reusa `computoDelPeriodo` del finiquito: `LoDebidoDeLaPrestacion` arma la entrada con los mismos lectores (cadena de relaciones, historial, saldo inicial, política y cifras; `leerCifrasDeFiniquito` se extrajo del calculador y `entradaDeFiniquito` acepta solo lo de la relación que usa) con el período completo o hasta que terminó la relación. Lo pagado = recibos y saldo inicial del cómputo (incluido el finiquito) más las novedades vigentes del período que ninguna planilla aprobada o pagada tomó (`pendientesDelPeriodo`). Si no hay relación que cubra el período, falta una cifra de la ley o no hay base (ni recibos ni salario: cálculo en cero), no hay aviso: nunca impide cargar. Decisión del programador: el período se calcula completo, así que un anticipo solo avisa si pasa de todo lo que corresponderá al cierre.
+- **Pruebas:** unitarias de dominio y casos de uso (la persona de otro grupo, fechas anterior y posterior, planilla que no es borrador, repetidos, avisos, exceso con el doble de lo debido y `LoDebidoDeLaPrestacion` con saldo inicial) y de API (ensayo y guardado, pestaña de la planilla, rastro en la auditoría, reimportar lo exportado, «Planilla» llena, misma fila dos veces, las dos mitades, avisos por fila y columna, fecha anterior y posterior, concepto o monto inválidos, calcular y planilla ya calculada, permisos).
+- **Pendiente:** el cotejo de la numeración de los artículos con el DCA (§23.7.7 nº 9). No quedó nada para otra fila.

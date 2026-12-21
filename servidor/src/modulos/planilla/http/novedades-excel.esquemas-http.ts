@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import {
   decimalObligatorio,
+  enteroOpcional,
   fechaObligatoria,
   fechaOpcional,
   idObligatorio,
@@ -15,4 +16,5 @@ export const esquemaNovedadDePrestacionEnExcel = z.object({
   monto: decimalObligatorio(2),
   periodoDePrestacion: fechaOpcional(),
   observaciones: textoOpcional(300),
+  planilla: enteroOpcional(),
 });

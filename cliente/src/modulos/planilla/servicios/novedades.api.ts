@@ -1,5 +1,5 @@
 import { clienteHttp, type ClienteHttp } from '@/modulos/core/servicios/cliente-http';
-import { intercambioDe } from '@/modulos/core/servicios/intercambio';
+import { intercambioDe, type IntercambioDeDatos } from '@/modulos/core/servicios/intercambio';
 
 export type ClaseDeNovedad = 'ausencia' | 'dias' | 'horas' | 'unidades' | 'monto';
 export type MotivoDeAusencia =
@@ -50,9 +50,17 @@ const RUTA = '/planilla/novedades';
 export class ApiNovedades {
   constructor(private readonly http: ClienteHttp) {}
 
-  /** Excel de los pagos de aguinaldo y Bono 14 (novedades de monto): exportar, plantilla e importar. */
-  get intercambio() {
-    return intercambioDe(this.http, RUTA);
+  /**
+   * Excel de los pagos de aguinaldo y Bono 14 (novedades de monto): exportar todos, y bajar la plantilla e importar los
+   * de una planilla (las filas quedan en ella).
+   */
+  intercambioDeLaPlanilla(planillaId: string): IntercambioDeDatos {
+    const rutaDeLaPlanilla = `/planilla/planillas/${planillaId}/novedades-excel`;
+    return {
+      exportar: intercambioDe(this.http, RUTA).exportar,
+      plantilla: intercambioDe(this.http, rutaDeLaPlanilla).plantilla,
+      importar: intercambioDe(this.http, rutaDeLaPlanilla).importar,
+    };
   }
 
   /** Las novedades de un grupo y un rango de fechas (para ver lo que ya se registró). */

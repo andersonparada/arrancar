@@ -6,7 +6,7 @@ import type { Intercambio } from '@/modulos/core/composables/intercambio/usar-in
 
 /**
  * Excel de los pagos de aguinaldo y Bono 14. Importar solo con la planilla en borrador; ambos botones exigen ver montos
- * (el servidor lo valida igual). Lo importado queda sin planilla y entra al calcularla.
+ * (el servidor lo valida igual). Lo importado queda en esta planilla y entra al calcularla.
  */
 const props = defineProps<{ excel: Intercambio; puedeImportar: boolean; puedeExportar: boolean }>();
 const permisos = computed(() => ({
@@ -34,9 +34,10 @@ const permisos = computed(() => ({
   >
     <template #aviso>
       <p class="rounded-xl bg-trigo-300/30 p-3 dark:bg-trigo-500/10">
-        Solo para los conceptos de aguinaldo y Bono 14. Si deja vacío el «Período de la prestación», el sistema propone
-        el que corresponde a la fecha del pago. Los pagos importados no se ven en esta lista: entran solos al calcular
-        la planilla del período.
+        Solo para los conceptos de aguinaldo y Bono 14. Las filas quedan en esta planilla: la persona debe ser de su
+        grupo y la fecha caer en su período. Si deja vacío el «Período de la prestación», el sistema propone el que
+        corresponde a la fecha del pago. No se cargan pagos repetidos ni filas con la columna «Planilla» llena (las del
+        archivo exportado). Revise los avisos antes de confirmar.
       </p>
     </template>
   </VentanaDeImportacion>
