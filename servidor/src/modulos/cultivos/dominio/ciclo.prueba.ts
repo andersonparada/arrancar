@@ -190,4 +190,26 @@ describe('Ciclo', () => {
 
     expect([ciclo.estaCerrado(), cerrado.estaCerrado(), cerrado.estaAbierto()]).toEqual([false, true, false]);
   });
+  it('anota la fecha de corte del saldo inicial y pasa a en curso', () => {
+    const ciclo = Ciclo.crear(empresaId, datosDeCicloDePrueba());
+
+    ciclo.registrarSaldoInicial('2026-12-31');
+
+    expect(ciclo.instantanea()).toMatchObject({ saldoInicialEn: '2026-12-31', estado: 'en_curso' });
+  });
+
+  it('acepta repetir la misma fecha de corte y rechaza otra', () => {
+    const ciclo = Ciclo.crear(empresaId, datosDeCicloDePrueba());
+    ciclo.registrarSaldoInicial('2026-12-31');
+
+    expect(() => ciclo.registrarSaldoInicial('2026-12-31')).not.toThrow();
+    expect(() => ciclo.registrarSaldoInicial('2026-12-30')).toThrow(CicloInvalido);
+  });
+
+  it('no registra saldo inicial en un ciclo cerrado', () => {
+    const ciclo = Ciclo.crear(empresaId, datosDeCicloDePrueba());
+    const cerrado = Ciclo.reconstruir({ ...ciclo.instantanea(), estado: 'cerrado', fechaDeCierre: '2026-11-01' });
+
+    expect(() => cerrado.registrarSaldoInicial('2026-12-31')).toThrow(CicloNoAbierto);
+  });
 });

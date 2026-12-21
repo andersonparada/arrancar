@@ -114,5 +114,17 @@ export interface FiltrosDeCiclos {
   anio?: number;
 }
 
-/** Lo que trae una fila del Excel de ciclos: los datos del ciclo con una de sus parcelas. */
-export type SolicitudDeFilaDeCiclo = Omit<SolicitudDeCiclo, 'parcelas'> & SolicitudDeParcelaDeCiclo;
+/** Lo que una fila del Excel de ciclos trae para la carga inicial: la siembra real y un renglón del costo al corte. */
+export interface CargaInicialDeFilaDeCiclo {
+  /** La siembra real: con ella el ciclo entra «en curso» (solo la primera fila del ciclo). */
+  fechaDeSiembra: string | null;
+  /** El corte del costo acumulado; las filas siguientes del ciclo pueden dejarlo en blanco y usan el primero. */
+  fechaDeCorte: string | null;
+  rubroDelSaldoId: string | null;
+  costoAcumulado: string | null;
+}
+
+/** Lo que trae una fila del Excel de ciclos: los datos del ciclo con una de sus parcelas y, si es carga inicial, su costo. */
+export type SolicitudDeFilaDeCiclo = Omit<SolicitudDeCiclo, 'parcelas'> &
+  SolicitudDeParcelaDeCiclo &
+  CargaInicialDeFilaDeCiclo;

@@ -60,7 +60,15 @@ export const esquemaEdicionDeCiclo = z.object({
 });
 
 /** Una fila del Excel de ciclos: el ciclo con una de sus parcelas. */
-export const esquemaFilaDeCiclo = esquemaCiclo.omit({ parcelas: true }).extend(esquemaParcelaDeCiclo.shape);
+export const esquemaFilaDeCiclo = esquemaCiclo
+  .omit({ parcelas: true })
+  .extend(esquemaParcelaDeCiclo.shape)
+  .extend({
+    fechaDeSiembra: fechaOpcional(),
+    fechaDeCorte: fechaOpcional(),
+    rubroDelSaldoId: idOpcional(),
+    costoAcumulado: decimalOpcional(2),
+  });
 
 export const esquemaSiembra = z.object({ fecha: fechaObligatoria() });
 export const esquemaAnulacionDeCiclo = z.object({ motivo: textoObligatorio(300) });

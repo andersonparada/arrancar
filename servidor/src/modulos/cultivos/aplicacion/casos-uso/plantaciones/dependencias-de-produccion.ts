@@ -7,7 +7,9 @@ import type { Ciclo } from '../../../dominio/ciclo.js';
 import { FechaDeCierreCerrada, PlantacionFueraDeEstado } from '../../../dominio/errores-de-cierres.js';
 import { CicloInvalido } from '../../../dominio/errores-de-ciclos.js';
 import type { PlantacionDto } from '../../dto/plantacion.dto.js';
+import { PlantacionDeLaCargaInicial } from '../../../dominio/errores-de-saldo-inicial.js';
 import type { ActivosDePlantaciones } from '../../puertos/activos-de-plantaciones.js';
+import type { ActivoExistente, ActivosExistentes } from '../../puertos/carga-inicial.js';
 import type { FechasAbiertas } from '../../puertos/asignaciones.js';
 import type { ConsultasParaCerrar } from '../../puertos/cierres.js';
 import type { AuxiliarDeCostos } from '../../puertos/labores.js';
@@ -29,6 +31,8 @@ export interface DependenciasDeProduccion {
   costos: ConsultasParaCerrar;
   fechas: FechasAbiertas;
   activos: ActivosDePlantaciones;
+  /** Lectura de los activos de Activos fijos: dice si el de una plantación ya existía al empezar (carga inicial). */
+  activosExistentes: ActivosExistentes;
   repartos: RepartosSinElCiclo;
 }
 
@@ -77,4 +81,29 @@ export function filaDeTraslado(
     origen: 'traslado_a_activo',
     origenId: activoId,
   };
+}
+
+/**
+ * El activo de la plantación si ya existía en Activos fijos al empezar (carga inicial: no lo creó Cultivos con su orden),
+ * o `null` si es de Cultivos y se atiende con sus órdenes.
+ */
+export async function activoDeLaCargaInicial(
+  dependencias: Pick<DependenciasDeProduccion, 'activosExistentes'>,
+  plantacion: Pick<PlantacionDto, 'activoFijoId'>,
+): Promise<ActivoExistente | null> {
+  if (!plantacion.activoFijoId) return null;
+  const activo = await dependencias.activosExistentes.buscar(plantacion.activoFijoId);
+  return activo && activo.moduloDeOrigen === null ? activo : null;
+}
+
+/**
+ * @throws PlantacionDeLaCargaInicial si el activo de la plantación ya existía en Activos fijos al empezar: lo que le pase
+ * a ese activo se hace allá.
+ */
+export async function exigirActivoDeCultivos(
+  dependencias: Pick<DependenciasDeProduccion, 'activosExistentes'>,
+  entrada: { plantacion: Pick<PlantacionDto, 'activoFijoId'>; accion: string },
+): Promise<void> {
+  if (await activoDeLaCargaInicial(dependencias, entrada.plantacion))
+    throw new PlantacionDeLaCargaInicial(entrada.accion);
 }

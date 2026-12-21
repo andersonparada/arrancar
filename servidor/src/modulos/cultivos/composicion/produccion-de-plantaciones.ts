@@ -8,6 +8,7 @@ import { ProduccionDePlantacionesControlador } from '../http/produccion-de-plant
 import { rutasProduccionDePlantaciones } from '../http/produccion-de-plantaciones.rutas.js';
 import { ActivosDePlantacionesEnMediador } from '../infraestructura/activos-de-plantaciones-en-mediador.js';
 import { FechasAbiertasEnContabilidadEInventarios } from '../infraestructura/fechas-abiertas.js';
+import { ActivosExistentesDrizzle } from '../infraestructura/persistencia/activos-existentes.drizzle.js';
 import { AuxiliarDeCostosDrizzle } from '../infraestructura/persistencia/auxiliar-de-costos.drizzle.js';
 import { ConsultasParaCerrarDrizzle } from '../infraestructura/persistencia/consultas-para-cerrar.drizzle.js';
 import { ConsultasPlantacionesDrizzle } from '../infraestructura/persistencia/consultas-plantaciones.drizzle.js';
@@ -29,6 +30,7 @@ function dependenciasDeProduccion(): DependenciasDeProduccion {
     costos: new ConsultasParaCerrarDrizzle(),
     fechas: new FechasAbiertasEnContabilidadEInventarios(),
     activos: new ActivosDePlantacionesEnMediador(),
+    activosExistentes: new ActivosExistentesDrizzle(),
     repartos: new RepartosSinElCicloDrizzle(),
   };
 }

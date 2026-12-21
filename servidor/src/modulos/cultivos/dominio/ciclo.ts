@@ -156,6 +156,21 @@ export class Ciclo extends Entidad<CicloId> {
     return true;
   }
 
+  /**
+   * Anota la fecha de corte de su saldo inicial (carga inicial) y lo pasa a «en curso»: ya lleva costo. Todos los renglones
+   * del saldo de un ciclo comparten la misma fecha.
+   * @throws CicloNoAbierto si está cerrado o anulado.
+   * @throws CicloInvalido si ya tenía otra fecha de corte.
+   */
+  registrarSaldoInicial(fechaDeCorte: string): void {
+    this.exigirAbierto();
+    const { saldoInicialEn } = this.propiedades;
+    if (saldoInicialEn !== null && saldoInicialEn !== fechaDeCorte)
+      throw new CicloInvalido(`El saldo inicial del ciclo ya tiene fecha de corte (${saldoInicialEn}).`);
+    this.propiedades = { ...this.propiedades, saldoInicialEn: fechaDeCorte };
+    this.ponerEnCurso();
+  }
+
   /** @throws CicloNoAbierto si ya está cerrado o anulado. */
   anular(anulacion: AnulacionDeCiclo): void {
     this.exigirAbierto();

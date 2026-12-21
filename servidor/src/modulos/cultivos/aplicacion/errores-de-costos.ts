@@ -26,3 +26,12 @@ export class SinPermisoDelOrigen extends AccesoDenegado {
     super(`Para asignar desde ${modulo} necesita también poder ver ${modulo}.`);
   }
 }
+
+/** Quien carga saldos iniciales no tiene `cultivos.ciclos.cargar-saldo-inicial`: crea costo contable sin documento (S-3). */
+export class SinPermisoParaCargarSaldoInicial extends AccesoDenegado {
+  override readonly codigo = 'sin_permiso_para_cargar_saldo_inicial';
+
+  constructor() {
+    super('Cargar el costo acumulado de un ciclo al corte pide el permiso de cargar saldos iniciales.');
+  }
+}

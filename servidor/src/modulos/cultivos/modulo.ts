@@ -23,6 +23,7 @@ import { rutasDeCierres } from './composicion/cierres.js';
 import { rutasDeProduccionDePlantaciones } from './composicion/produccion-de-plantaciones.js';
 import { rutasDePerdidas } from './composicion/perdidas.js';
 import { rutasDeCargosDeDepreciacion } from './composicion/cargos-de-depreciacion.js';
+import { rutasDeCargaInicial } from './composicion/carga-inicial.js';
 import { configuracionDeCultivos } from './configuracion.js';
 // generador: importaciones
 
@@ -83,6 +84,10 @@ export const moduloCultivos: DefinicionModulo = {
     { clave: 'cultivos.ciclos.anular', descripcion: 'Anular ciclos de cultivo' },
     { clave: 'cultivos.ciclos.importar', descripcion: 'Importar ciclos y su presupuesto desde Excel' },
     { clave: 'cultivos.ciclos.exportar', descripcion: 'Exportar ciclos y su presupuesto a Excel' },
+    {
+      clave: 'cultivos.ciclos.cargar-saldo-inicial',
+      descripcion: 'Cargar el costo acumulado de los ciclos al corte de la carga inicial (crea costo sin documento)',
+    },
     {
       clave: 'cultivos.ciclos.cerrar',
       descripcion: 'Cerrar ciclos: liquida el costo contra lo cosechado y ajusta Inventarios',
@@ -169,6 +174,7 @@ export const moduloCultivos: DefinicionModulo = {
     rutasDeProduccionDePlantaciones(),
     rutasDePerdidas(),
     rutasDeCargosDeDepreciacion(),
+    rutasDeCargaInicial(),
     // generador: rutas
   ]),
 };

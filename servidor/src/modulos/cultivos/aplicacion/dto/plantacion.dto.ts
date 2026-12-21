@@ -87,6 +87,13 @@ export interface SolicitudDeInicioDeProduccion {
   fecha?: string | undefined;
 }
 
+/** Lo que se pide para ligar una plantación con el activo que ya existía en Activos fijos al empezar (carga inicial). */
+export interface SolicitudDeActivoExistente {
+  activoFijoId: string;
+  /** Desde cuándo produce: anterior a la fecha de inicio de la empresa. */
+  fechaDeInicioDeProduccion: string;
+}
+
 /** Lo que se pide para retirar una plantación: la causa (renovación, zoca, plaga…) y la fecha (hoy por omisión). */
 export interface SolicitudDeRetiro {
   causa: string;
