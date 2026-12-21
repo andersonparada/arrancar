@@ -1,5 +1,4 @@
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
-import { ConsultasDeDescuentosDrizzle } from '../infraestructura/persistencia/consultas-de-descuentos.drizzle.js';
 import { RepositorioDeDescuentosDrizzle } from '../infraestructura/persistencia/repositorio-de-descuentos.drizzle.js';
 import { dependenciasCompartidas } from '../../core/compartido/infraestructura/dependencias-compartidas.js';
 import { PeriodosContablesEnMediador } from '../../core/compartido/infraestructura/periodos-contables-en-mediador.js';
@@ -141,7 +140,6 @@ function dependenciasDeCalculo(planillas: RepositorioDePlanillasDrizzle): Depend
 function cierreDeDescuentos() {
   return {
     descuentos: new RepositorioDeDescuentosDrizzle(),
-    consultasDeDescuentos: new ConsultasDeDescuentosDrizzle(),
     embargosAlTerminar: new CierreDeEmbargosDrizzle(),
     politicasDeEmbargos: new PoliticasDeDescuentosDelFiniquitoEnConfiguracion(),
   };

@@ -2,9 +2,10 @@ import type { Operador } from '../../../../core/compartido/aplicacion/operador.j
 import type { PropiedadesDePlanilla } from '../../../dominio/planilla.js';
 import { DescuentosCambiadosDespuesDeCalcular } from '../../../dominio/errores-de-descuento.js';
 import { RECURSO_DE_DESCUENTOS } from '../descuentos/dependencias-de-descuentos.js';
+import type { DescuentoCambiado } from '../../puertos/puertos-de-descuentos.js';
 import type { DependenciasDeCalculo } from './dependencias-de-calculo.js';
 
-type Dependencias = Pick<DependenciasDeCalculo, 'descuentos' | 'consultasDeDescuentos' | 'auditoria'>;
+type Dependencias = Pick<DependenciasDeCalculo, 'descuentos' | 'auditoria'>;
 type DependenciasDeEmbargos = Dependencias & Pick<DependenciasDeCalculo, 'embargosAlTerminar' | 'politicasDeEmbargos'>;
 
 /**
@@ -22,13 +23,13 @@ export async function exigirDescuentosAlDia(dependencias: Dependencias, planilla
  * vuelven a vigente. Cada cambio deja su entrada en la auditoría, en la misma transacción.
  */
 export async function cerrarDescuentosCubiertos(dependencias: Dependencias, planillaId: string): Promise<void> {
-  const ids = await dependencias.descuentos.terminarCubiertosPor(planillaId);
-  await dejarRastro(dependencias, { ids, accion: 'cerrar', planillaId });
+  const cambiados = await dependencias.descuentos.terminarCubiertosPor(planillaId);
+  await dejarRastro(dependencias, { cambiados, accion: 'cerrar', planillaId });
 }
 
 export async function reabrirDescuentosCubiertos(dependencias: Dependencias, planillaId: string): Promise<void> {
-  const ids = await dependencias.descuentos.reabrirCubiertosPor(planillaId);
-  await dejarRastro(dependencias, { ids, accion: 'reabrir', planillaId });
+  const cambiados = await dependencias.descuentos.reabrirCubiertosPor(planillaId);
+  await dejarRastro(dependencias, { cambiados, accion: 'reabrir', planillaId });
 }
 
 /** Al aprobar: termina lo que la planilla cubrió y, en un finiquito, los embargos si la empresa lo pide. */
@@ -53,21 +54,22 @@ export async function terminarEmbargosAlFinDeLaRelacion(
   if (planilla.tipo !== 'finiquito') return;
   if ((await dependencias.politicasDeEmbargos.alTerminarLaRelacion(operador)) !== 'terminar') return;
   const planillaId = planilla.id.valor;
-  const ids = await dependencias.embargosAlTerminar.terminarEmbargosDe(planillaId);
+  const cambiados = await dependencias.embargosAlTerminar.terminarEmbargosDe(planillaId);
   const motivo = `Fin de la relación laboral; finiquito N.º ${planilla.numero}`;
-  await dejarRastro(dependencias, { ids, accion: 'cerrar', planillaId, motivo });
+  await dejarRastro(dependencias, { cambiados, accion: 'cerrar', planillaId, motivo });
 }
 
+/** El registro va a la auditoría como estaba antes del cambio, tal como lo devolvió la base (no depende de lo que vea quien aprueba). */
 async function dejarRastro(
-  { auditoria, consultasDeDescuentos }: Dependencias,
-  datos: { ids: string[]; accion: 'cerrar' | 'reabrir'; planillaId: string; motivo?: string },
+  { auditoria }: Dependencias,
+  datos: { cambiados: DescuentoCambiado[]; accion: 'cerrar' | 'reabrir'; planillaId: string; motivo?: string },
 ): Promise<void> {
-  for (const id of datos.ids) {
+  for (const { id, anterior } of datos.cambiados) {
     await auditoria.registrar({
       recurso: RECURSO_DE_DESCUENTOS,
       registroId: id,
       accion: datos.accion,
-      anterior: await consultasDeDescuentos.obtener(id),
+      anterior,
       motivo: datos.motivo ?? `Planilla ${datos.planillaId}`,
     });
   }

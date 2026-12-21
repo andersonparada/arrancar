@@ -42,15 +42,26 @@ describe('finiquito: gana el mínimo o menos', () => {
   it('a destajo se compara lo ordinario de la ventana entre los días efectivamente trabajados', () => {
     const destajo = { unidadDelSalario: null, salarioBase: null };
 
-    expect(compara(destajo, { centavos: 200_000, diasTrabajados: '20.00' })).toBe('no_supera');
-    expect(compara(destajo, { centavos: 200_020, diasTrabajados: '20.00' })).toBe('supera');
+    expect(compara(destajo, { dinero: 200_000, especie: 0, diasTrabajados: '20.00' })).toBe('no_supera');
+    expect(compara(destajo, { dinero: 200_020, especie: 0, diasTrabajados: '20.00' })).toBe('supera');
+  });
+
+  it('a destajo la especie cuenta hasta el 30 % del dinero y solo con actividad agrícola', () => {
+    const destajo = (actividad: string) => ({ unidadDelSalario: null, salarioBase: null, actividad });
+    const ventana = { dinero: 140_000, especie: 100_000, diasTrabajados: '20.00' };
+
+    // 140,000 + tope de 42,000 = 182,000 entre 20 días = 9,100 por día, bajo el mínimo de 10,000.
+    expect(compara(destajo('agricola'), ventana)).toBe('no_supera');
+    // sin tope, 240,000 entre 20 serían 12,000 y superaría el mínimo.
+    expect(compara(destajo('no_agricola'), { ...ventana, dinero: 210_000 })).toBe('supera');
+    expect(compara(destajo('no_agricola'), ventana)).toBe('no_supera');
   });
 
   it('a destajo sin recibos en la ventana o sin días trabajados queda desconocido', () => {
     const destajo = { unidadDelSalario: null, salarioBase: null };
 
     expect(compara(destajo)).toBe('desconocido');
-    expect(compara(destajo, { centavos: 100_000, diasTrabajados: '0.00' })).toBe('desconocido');
+    expect(compara(destajo, { dinero: 100_000, especie: 0, diasTrabajados: '0.00' })).toBe('desconocido');
   });
 
   it('la jornada parcial compara en proporción: el mínimo baja con sus horas', () => {

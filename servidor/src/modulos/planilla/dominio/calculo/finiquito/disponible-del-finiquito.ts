@@ -23,13 +23,24 @@ export function disponibleDe(lineas: readonly LineaCalculada[]): Disponible {
 export const topeEn = (disponible: Disponible, fuentes: readonly Fuente[]): number =>
   fuentes.reduce((suma, fuente) => suma + disponible[fuente], 0);
 
-/** Descuenta `monto` de las fuentes, en su orden, y deja el resto; devuelve lo que alcanzó a tomar. */
-export function tomarDe(disponible: Disponible, monto: number, fuentes: readonly Fuente[]): number {
+/** Cuánto salió de cada fuente. */
+export type Repartido = Record<Fuente, number>;
+
+/** Descuenta `monto` de las fuentes, en su orden, y deja el resto; devuelve lo que tomó de cada una. */
+export function repartirDe(disponible: Disponible, monto: number, fuentes: readonly Fuente[]): Repartido {
+  const tomado: Repartido = { salarial: 0, anual: 0, indemnizacion: 0 };
   let falta = monto;
   for (const fuente of fuentes) {
     const toma = Math.min(falta, disponible[fuente]);
     disponible[fuente] -= toma;
+    tomado[fuente] += toma;
     falta -= toma;
   }
-  return monto - falta;
+  return tomado;
+}
+
+/** Descuenta `monto` de las fuentes, en su orden, y deja el resto; devuelve lo que alcanzó a tomar. */
+export function tomarDe(disponible: Disponible, monto: number, fuentes: readonly Fuente[]): number {
+  const tomado = repartirDe(disponible, monto, fuentes);
+  return tomado.salarial + tomado.anual + tomado.indemnizacion;
 }

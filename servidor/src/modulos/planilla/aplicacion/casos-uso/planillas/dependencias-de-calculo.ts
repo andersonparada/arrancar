@@ -7,7 +7,7 @@ import { MontosSinPermiso } from '../../../dominio/errores-de-puesto.js';
 import type { CalculadorDeLaPlanilla } from '../../calculador-de-planilla.js';
 import type { VistaDeMontos } from '../../dto/planilla.dto.js';
 import type { PoliticasDeLaPlanilla } from '../../puertos/puertos-de-calculo.js';
-import type { CierreDeDescuentos, ConsultasDeDescuentos } from '../../puertos/puertos-de-descuentos.js';
+import type { CierreDeDescuentos } from '../../puertos/puertos-de-descuentos.js';
 import type {
   CierreDeEmbargosAlTerminar,
   PoliticasDeDescuentosDelFiniquito,
@@ -34,7 +34,6 @@ export interface DependenciasDeCalculo extends DependenciasDePlanillas {
   eventos: PublicadorEventos;
   /** Terminar los descuentos cubiertos al aprobar y reabrirlos al anular. */
   descuentos: CierreDeDescuentos;
-  consultasDeDescuentos: Pick<ConsultasDeDescuentos, 'obtener'>;
   /** Terminar los embargos al aprobar un finiquito, si la empresa lo pide (PL-8f). */
   embargosAlTerminar: CierreDeEmbargosAlTerminar;
   politicasDeEmbargos: Pick<PoliticasDeDescuentosDelFiniquito, 'alTerminarLaRelacion'>;

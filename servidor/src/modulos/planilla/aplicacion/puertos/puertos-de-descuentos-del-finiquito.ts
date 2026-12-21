@@ -1,4 +1,5 @@
 import type { ContextoEmpresa } from '../../../core/compartido/aplicacion/contexto-empresa.js';
+import type { DescuentoCambiado } from './puertos-de-descuentos.js';
 import type { ReglasDeEmbargo } from '../../dominio/calculo/entrada.js';
 
 /** Las claves de `planilla.finiquito.*` y `planilla.embargos.*` que miden los descuentos del finiquito (§23.5, PL-8f). */
@@ -20,8 +21,8 @@ export interface PoliticasDeDescuentosDelFiniquito {
 
 /** Lo que Planilla hace con los embargos de quien se liquida al aprobar el finiquito (PL-8f). */
 export interface CierreDeEmbargosAlTerminar {
-  /** Termina los embargos vigentes de quienes liquida el finiquito aprobado (salvo con otra relación abierta); devuelve sus ids. */
-  terminarEmbargosDe(planillaId: string): Promise<string[]>;
+  /** Termina los embargos vigentes de quienes liquida el finiquito aprobado (salvo con otra relación abierta); devuelve cada uno con cómo estaba antes. */
+  terminarEmbargosDe(planillaId: string): Promise<DescuentoCambiado[]>;
 }
 
 /**
@@ -39,8 +40,10 @@ export interface LectorDeDepartamentosDeLocalidades {
 
 /** Lo ordinario que una persona devengó en la ventana: lo que se compara con el mínimo si cobra a destajo o por tarea. */
 export interface OrdinarioDeLaVentana {
-  /** Lo ordinario devengado (base ordinaria: sin horas extra, bonificación incentivo ni séptimos), en centavos. */
-  centavos: number;
+  /** Centavos de las líneas de ingreso por jornada que cuentan para el mínimo, sin séptimos, asuetos ni especie. */
+  dinero: number;
+  /** Centavos de la especie de alimentos del campo, sin tope. */
+  especie: number;
   /** Los días efectivamente trabajados en esos recibos, en texto con dos decimales. */
   diasTrabajados: string;
 }

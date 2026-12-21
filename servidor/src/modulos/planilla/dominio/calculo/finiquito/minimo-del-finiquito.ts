@@ -1,5 +1,6 @@
 import { deCentavosEnteros, numeroDeTexto } from '../dinero.js';
 import { aEntero, entre, esMenor, fraccion, menor, por, sumaDe, type Fraccion } from '../fraccion.js';
+import { totalParaElMinimo } from '../salario-por-jornada.js';
 import type { LineaCalculada } from '../salida.js';
 
 /** Cuántos días del mes de referencia entran en cada unidad de pago: el mínimo mensual publicado es el diario × 365/12. */
@@ -19,11 +20,19 @@ export interface SalarioDeLaCondicion {
   jornada?: string;
   /** Con la jornada parcial: las horas por semana. */
   horasSemanales?: string | null;
+  /** La especie de alimentos solo cuenta con actividad agrícola. */
+  actividad?: string;
 }
 
-/** Lo ordinario devengado en la ventana y los días efectivamente trabajados: el salario de quien cobra a destajo o por tarea. */
+/**
+ * Lo devengado en la ventana y los días efectivamente trabajados: el salario de quien cobra a destajo o por tarea. El
+ * dinero y la especie son de las líneas que cuentan para el mínimo (sin séptimos, asuetos ni ventaja económica).
+ */
 export interface OrdinarioDeLaVentanaDelSalario {
-  centavos: number;
+  /** Centavos de las líneas de ingreso por jornada, sin la especie. */
+  dinero: number;
+  /** Centavos de la especie de alimentos del campo, sin el tope del 30 %. */
+  especie: number;
   diasTrabajados: string;
 }
 
@@ -71,7 +80,7 @@ function aDestajo(
   const dias = ventana === null ? null : numeroDeTexto(ventana.diasTrabajados);
   if (ventana === null || dias === null || dias.num <= 0n) return null;
   return {
-    salario: entre(deCentavosEnteros(ventana.centavos), dias),
+    salario: entre(deCentavosEnteros(totalParaElMinimo(ventana, condicion.actividad === 'agricola')), dias),
     minimo: por(deCentavosEnteros(minimoDiario), proporcionDeLaJornada(condicion)),
   };
 }
@@ -93,7 +102,8 @@ function paraComparar(
  * diario equivalente con el mínimo diario de su actividad y circunscripción, a la fecha de fin:
  * - por día, semana, quincena o mes: el salario de la última condición contra el mínimo en esa unidad;
  * - por hora: la tarifa por las horas de la jornada ordinaria pactada (8 diurna, 7 mixta, 6 nocturna);
- * - a destajo o por tarea: lo ordinario devengado en la ventana entre los días efectivamente trabajados.
+ * - a destajo o por tarea: lo ordinario de la ventana (con el criterio de `minimo.ts`: sin séptimos, asuetos ni
+ *   ventaja económica, y la especie hasta el 30 % solo con actividad agrícola) entre los días efectivamente trabajados.
  * La jornada parcial compara en proporción. Sin mínimo, sin salario o sin recibos en la ventana no se adivina:
  * `desconocido`, y rige §31.1 (se retiene según la orden y se avisa).
  */

@@ -23,12 +23,18 @@ export interface PoliticasDeAnticipos {
   separacionDeFunciones(operador: Operador): Promise<'bloquear' | 'avisar'>;
 }
 
+/** Un descuento que cambió de estado y cómo estaba antes del cambio (lo que va a la auditoría). */
+export interface DescuentoCambiado {
+  id: string;
+  anterior: unknown;
+}
+
 /** Lo que Planilla hace con los descuentos al aprobar y al anular una planilla (§5.18). */
 export interface CierreDeDescuentos {
-  /** Termina los descuentos con monto total que la planilla aprobada acaba de cubrir; devuelve sus ids. */
-  terminarCubiertosPor(planillaId: string): Promise<string[]>;
-  /** Devuelve a vigente los que esa planilla había cubierto, al anularla; devuelve sus ids. */
-  reabrirCubiertosPor(planillaId: string): Promise<string[]>;
+  /** Termina los descuentos con monto total que la planilla aprobada acaba de cubrir; devuelve cada uno con cómo estaba antes. */
+  terminarCubiertosPor(planillaId: string): Promise<DescuentoCambiado[]>;
+  /** Devuelve a vigente los que esa planilla había cubierto, al anularla; devuelve cada uno con cómo estaba antes. */
+  reabrirCubiertosPor(planillaId: string): Promise<DescuentoCambiado[]>;
   /** Cuántos descuentos cambiaron después de calcular la planilla, entre los que tomó o los que le tocaban. */
   cambiadosTrasCalcular(planillaId: string): Promise<number>;
 }

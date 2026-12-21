@@ -15,6 +15,7 @@ import {
   pedidasDeProgramados,
   type RestanteDelFiniquito,
 } from './deudas-del-finiquito.js';
+import { retenerEmbargosPorFuente, salarialTomado, type RetencionDeEmbargo } from './retencion-de-embargos.js';
 import { disponibleDe, tomarDe, TODAS_LAS_FUENTES, type Fuente } from './disponible-del-finiquito.js';
 import type { DatosDeDescuentosDelFiniquito, ResultadoDeDescuentosDelFiniquito } from './tipos-de-descuentos.js';
 
@@ -78,10 +79,10 @@ function porcentajeDeVoluntarios({ politica, parametros }: DatosDeDescuentosDelF
 
 /** Lo que queda para los pasos 4 a 6 tras el IGSS, el ISR y los embargos, y la capacidad de los voluntarios. */
 function restanteTras(datos: DatosDeDescuentosDelFiniquito, partes: Medidos): RestanteDelFiniquito {
-  const { propias, margen, embargos } = partes;
+  const { propias, margen } = partes;
   const disponible = disponibleDe(propias);
-  const embargado = embargos.fijado + embargos.lineas.reduce((suma, linea) => suma + linea.monto, 0);
-  tomarDe(disponible, margen.retenido + embargado, TODAS_LAS_FUENTES);
+  tomarDe(disponible, margen.retenido, TODAS_LAS_FUENTES);
+  const embargado = salarialTomado(retenerEmbargosPorFuente(disponible, retencionesDe(datos, partes)));
   const otrasAjustadas = propias.filter((linea) => esAjustada(linea) && !esEmbargoDe(linea, datos));
   tomarDe(
     disponible,
@@ -96,6 +97,15 @@ function restanteTras(datos: DatosDeDescuentosDelFiniquito, partes: Medidos): Re
   };
   const fuentes: Fuente[] = datos.politica.anticipoContraAguinaldoYBono14 ? ['salarial', 'anual'] : ['salarial'];
   return { disponible, capacidad: capacidadDeVoluntarios(delLimite, margen, embargado), fuentesDelAnticipo: fuentes };
+}
+
+/** Lo que retuvo cada embargo: primero lo fijado a mano y luego lo calculado. */
+function retencionesDe(datos: DatosDeDescuentosDelFiniquito, { fijados, embargos }: Medidos): RetencionDeEmbargo[] {
+  const calculados = embargos.lineas.flatMap((linea) => {
+    const descuento = datos.descuentos.find(({ id }) => id === linea.descuentoProgramadoId);
+    return descuento === undefined ? [] : [{ descuento, monto: linea.monto }];
+  });
+  return [...fijados, ...calculados];
 }
 
 const esEmbargoDe = (linea: LineaCalculada, datos: DatosDeDescuentosDelFiniquito): boolean =>
