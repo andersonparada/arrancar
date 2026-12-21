@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { AYUDA_CORE, CAMPOS_CORE, VACIOS_CORE } from '../ayuda';
 import { AYUDA_EMPRESAS, CAMPOS_EMPRESAS, VACIOS_EMPRESAS } from '../../empresas/ayuda';
 import { moduloEmpresas } from '../../empresas/modulo';
+import { moduloLibroDeCompras } from '../../libro-de-compras/modulo';
 import { moduloCore } from '../modulo';
 import type { AyudaDePantalla } from '../tipos';
 import { esRutaInterna } from './ayuda-de-pantalla';
@@ -110,5 +111,52 @@ describe('textos de ayuda', () => {
     expect(AYUDA_CORE.usuarios.pasos.join(' ')).not.toContain('Mi contraseña');
     expect(CAMPOS_CORE.entregaDeContrasenaAjena).toContain('pídale que la cambie al entrar');
     expect(CAMPOS_EMPRESAS.nombreORazonSocial.donde).toContain('Agencia Virtual SAT');
+  });
+});
+
+describe('pasos de la guía «Primeros pasos»', () => {
+  const modulos = [moduloCore, moduloEmpresas, moduloLibroDeCompras];
+  const pasos = modulos.flatMap((modulo) => modulo.primerosPasos ?? []);
+  const rutas = modulos.flatMap((modulo) => modulo.rutas);
+
+  it('no repite claves ni claves del servidor entre pasos', () => {
+    const claves = pasos.map((paso) => paso.clave);
+    expect(new Set(claves).size).toBe(claves.length);
+    const delServidor = pasos.flatMap((paso) => paso.clavesDelServidor ?? []);
+    expect(new Set(delServidor).size).toBe(delServidor.length);
+  });
+
+  it('cada paso lleva una ruta interna que existe y pide el permiso de esa ruta', () => {
+    for (const paso of pasos.filter((p) => p.ruta)) {
+      expect(esRutaInterna(paso.ruta)).toBe(true);
+      const ruta = rutas.find((r) => r.path === paso.ruta?.replace(':empresaActiva', ':empresaId'));
+      expect(ruta, paso.clave).toBeDefined();
+      if (ruta?.meta?.permiso) expect(paso.permisos, paso.clave).toContain(ruta.meta.permiso);
+    }
+  });
+
+  it('un paso con casilla lleva a una pantalla y uno informativo no tiene claves del servidor', () => {
+    for (const paso of pasos) {
+      if (paso.tipo === 'informativo') expect(paso.clavesDelServidor).toBeUndefined();
+      else expect(paso.ruta, paso.clave).toBeDefined();
+    }
+  });
+
+  it('el orden de la guía sigue el diseño: datos, fiscales, fecha, roles, usuarios, localidades, módulos', () => {
+    const ordenadas = [...pasos].sort((a, b) => a.orden - b.orden).map((paso) => paso.clave);
+    expect(ordenadas).toEqual([
+      'empresas.datos',
+      'libro-de-compras.datos-fiscales',
+      'empresas.fecha-de-inicio',
+      'core.roles',
+      'core.usuarios',
+      'empresas.localidades',
+      'core.modulos-y-ajustes',
+    ]);
+  });
+
+  it('los textos no usan claves técnicas de permisos', () => {
+    for (const paso of pasos)
+      expect(`${paso.titulo} ${paso.porQue}`).not.toMatch(/\b[a-z-]+\.[a-z-]+\.(ver|crear|editar)\b/);
   });
 });
