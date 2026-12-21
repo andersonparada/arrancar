@@ -2,7 +2,7 @@ import { formatearMonto } from '@/modulos/core/utilidades/formato';
 import type { OpcionBuscable } from '@/modulos/core/utilidades/busqueda-de-opciones';
 import type { PlanDeAnticipo } from '../../servicios/descuentos.tipos';
 import { planillasDelAnticipo, type EdicionDelPago } from './edicion-de-anticipo';
-import { NOMBRES_DE_FORMA_DE_PAGO_DE_ANTICIPO } from './textos-de-descuentos';
+import { NOMBRES_DE_FORMA_DE_PAGO_DE_ANTICIPO, formatearPorcentaje } from './textos-de-descuentos';
 
 const textoDe = (opciones: readonly OpcionBuscable<string>[], valor: string | null): string =>
   opciones.find((opcion) => opcion.valor === valor)?.texto ?? '';
@@ -68,7 +68,7 @@ export function resumenDelPagoDeAnticipo(datos: {
 /** El plan que calculó el servidor: la cuota y en cuántas planillas, o el porcentaje de la base. */
 export function textoDelPlanDelServidor(plan: PlanDeAnticipo): string {
   if (plan.cuota === null || plan.planillas === null) {
-    return `Se descuenta el ${Number(plan.porcentaje)} % de la base de cada planilla hasta cubrir ${formatearMonto(plan.monto)}.`;
+    return `Se descuenta el ${formatearPorcentaje(plan.porcentaje ?? 0)} de la base de cada planilla hasta cubrir ${formatearMonto(plan.monto)}.`;
   }
   const { planillas } = plan;
   const cuando =

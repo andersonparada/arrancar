@@ -6,7 +6,12 @@ import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import InsigniaBase from '@/modulos/core/componentes/InsigniaBase.vue';
 import VentanaModal from '@/modulos/core/componentes/VentanaModal.vue';
 import { formatearFecha, formatearMonto } from '@/modulos/core/utilidades/formato';
-import { sePuedeAbonar, textoDelAbono, type PermisosDeAbonos } from '../../composables/descuentos/abono-de-descuento';
+import {
+  AYUDA_PARA_NO_DESCONTAR_DOS_VECES,
+  sePuedeAbonar,
+  textoDelAbono,
+  type PermisosDeAbonos,
+} from '../../composables/descuentos/abono-de-descuento';
 import type { usarAbonos } from '../../composables/descuentos/usar-abonos';
 import { NOMBRES_DE_CLASE } from '../../composables/descuentos/textos-de-descuentos';
 
@@ -113,6 +118,9 @@ const aviso = computed(() => {
         @submit.prevent="pantalla.guardar"
       >
         <h3 class="text-sm font-semibold">Registrar un abono en efectivo</h3>
+        <p class="rounded-xl bg-tierra-50 p-3 text-sm text-tierra-700 dark:bg-tierra-800/60 dark:text-tierra-200">
+          {{ AYUDA_PARA_NO_DESCONTAR_DOS_VECES }}
+        </p>
         <div class="grid gap-3 sm:grid-cols-2">
           <CampoTexto
             v-model="edicion.monto"

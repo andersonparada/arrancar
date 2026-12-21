@@ -4,6 +4,7 @@ import { Info } from 'lucide-vue-next';
 import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import {
+  AYUDA_DE_DOCUMENTO_DE_ANULADO,
   AYUDA_DE_SUBTIPO,
   NOMBRES_DE_CONSTANCIA,
   NOMBRES_DE_SUBTIPO,
@@ -16,7 +17,7 @@ import type { SubtipoDeDeuda } from '../../servicios/descuentos.tipos';
 
 /** De qué es una deuda con el patrono y el documento que la respalda; lo que pide cada subtipo lo explica el texto. */
 defineProps<{ errores: Record<string, string> }>();
-const edicion = defineModel<EdicionDeConstancia>({ required: true });
+const edicion = defineModel<EdicionDeConstancia & { copiaDeAnulado?: boolean }>({ required: true });
 
 const subtipos = [
   { valor: null, texto: 'Elija de qué es la deuda' },
@@ -77,6 +78,14 @@ watch(
           :error="errores.constanciaFecha"
         />
       </div>
+      <p
+        v-if="edicion.copiaDeAnulado"
+        class="flex gap-2 rounded-xl bg-trigo-300/30 p-3 text-sm dark:bg-trigo-500/10"
+        role="note"
+      >
+        <Info class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+        {{ AYUDA_DE_DOCUMENTO_DE_ANULADO }}
+      </p>
       <p class="text-xs text-tierra-600 dark:text-tierra-300">
         Guarde el documento firmado en su archivo: aquí queda su número y su fecha.
       </p>

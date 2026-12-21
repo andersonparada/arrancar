@@ -11,6 +11,8 @@ export function usarListaDeAbonos(edicion: Ref<EdicionDeAbono>) {
 
   async function traer(id: string): Promise<void> {
     const [lista, actual] = await Promise.all([apiDescuentos.listarAbonos(id), apiDescuentos.obtener(id)]);
+    // Si la ventana se cerró (o se abrió otra) mientras cargaba, no se escribe sobre ella.
+    if (!edicion.value.abierta || edicion.value.descuento?.id !== id) return;
     abonos.value = ordenarAbonos(lista);
     edicion.value.descuento = actual;
   }

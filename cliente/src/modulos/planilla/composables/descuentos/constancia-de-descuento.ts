@@ -62,6 +62,10 @@ export function etiquetaDelNumero(tipo: TipoDeConstancia | null): string {
   return 'Número del documento';
 }
 
+/** Se muestra al registrar otro igual de una deuda anulada: corregir un error de captura puede usar el mismo documento. */
+export const AYUDA_DE_DOCUMENTO_DE_ANULADO =
+  'Si corrige un registro anulado, puede usar el mismo documento; si es una deuda nueva, necesita su propio documento.';
+
 export const constanciaVacia = (): EdicionDeConstancia => ({
   subtipoDeDeuda: null,
   constanciaTipo: null,

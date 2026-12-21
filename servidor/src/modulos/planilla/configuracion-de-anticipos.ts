@@ -36,4 +36,14 @@ export const configuracionDeAnticipos: DefinicionConfiguracion[] = [
     publica: false,
     auditada: true,
   }),
+  definirConfiguracion({
+    clave: 'planilla.anticipos.testigo_en_constancia',
+    descripcion:
+      'Si la constancia de un abono en efectivo trae también la línea «Testigo (firma a ruego)», para quien no sabe firmar. Apagado por omisión: la constancia lleva siempre las líneas de quien entregó (firma o huella) y de quien recibió.',
+    esquema: z.boolean(),
+    predeterminado: false,
+    niveles: ['empresa', 'instalacion'],
+    publica: true,
+    auditada: false,
+  }),
 ];

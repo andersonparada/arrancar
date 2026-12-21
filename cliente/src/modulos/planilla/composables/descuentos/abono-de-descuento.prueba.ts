@@ -9,9 +9,9 @@ import {
   ordenarAbonos,
   resumenDelAbono,
   sePuedeAbonar,
-  textoDeLaConstancia,
   type PermisosDeAbonos,
 } from './abono-de-descuento';
+import { firmasDeLaConstancia, sePuedeImprimirLaConstancia, textoDeLaConstancia } from './constancia-de-abono';
 
 beforeEach(() => setActivePinia(createPinia()));
 
@@ -111,5 +111,35 @@ describe('abonos de un descuento', () => {
     expect(plano(lineas[0]!)).toContain('Q 150.00');
     expect(lineas[0]).toContain('anticipo de salario');
     expect(lineas[2]).toContain('Luis');
+  });
+
+  it('un abono mayor que el saldo es un error en el monto, antes de confirmar', () => {
+    const edicion = { ...abonoNuevo(descuento({ saldo: '100.00' }), 'Ana'), monto: '150', recibidoPor: 'Luis' };
+    expect(erroresDeAbono(edicion).monto).toContain('Es más de lo que debe');
+    expect(erroresDeAbono({ ...edicion, monto: '100' })).not.toHaveProperty('monto');
+  });
+
+  it('el resumen recuerda registrar el abono antes de aprobar la próxima planilla', () => {
+    const edicion = { ...abonoNuevo(descuento(), 'Ana'), monto: '50', recibidoPor: 'Luis' };
+    expect(resumenDelAbono(edicion)).toContain('antes de aprobar la próxima planilla');
+  });
+
+  it('la constancia lleva firma o huella de quien entregó y firma de quien recibió', () => {
+    expect(firmasDeLaConstancia({ persona: 'Ana', conTestigo: false })).toEqual([
+      'Entregó (firma o huella): Ana',
+      'Recibió (firma)',
+    ]);
+  });
+
+  it('la línea del testigo solo sale si la empresa la pide', () => {
+    const firmas = firmasDeLaConstancia({ persona: 'Ana', conTestigo: true });
+    expect(firmas).toHaveLength(3);
+    expect(firmas[2]).toContain('Testigo (firma a ruego)');
+  });
+
+  it('no se imprime sin nombre ni un abono anulado', () => {
+    expect(sePuedeImprimirLaConstancia(abono(), 'Ana')).toBe(true);
+    expect(sePuedeImprimirLaConstancia(abono(), '  ')).toBe(false);
+    expect(sePuedeImprimirLaConstancia(abono({ estado: 'anulado' }), 'Ana')).toBe(false);
   });
 });

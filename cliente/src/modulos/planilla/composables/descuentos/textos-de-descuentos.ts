@@ -1,5 +1,5 @@
 import type { DetalleDeRegistro } from '@/modulos/core/tipos';
-import { formatearFecha, formatearMonto } from '@/modulos/core/utilidades/formato';
+import { formatearCantidad, formatearFecha, formatearMonto } from '@/modulos/core/utilidades/formato';
 import type {
   ClaseDeDescuento,
   Descuento,
@@ -53,7 +53,7 @@ export const AYUDA_DE_CLASE: Record<ClaseDeDescuento, string> = {
   anticipo:
     'Un anticipo que la persona ya recibió antes de usar Arrancar. Para entregar uno nuevo use «Registrar y pagar anticipo»: se paga por Bancos o, sin Bancos, en efectivo; también puede dejarlo registrado para que otra persona lo pague. Se descuenta en el mínimo de períodos que fija la empresa (cinco o más), salvo que la persona haya pedido menos por escrito.',
   deuda_con_el_patrono:
-    'Cada préstamo, vale de la tienda o daño es un descuento propio, con su monto y su documento (vale, pagaré o aceptación). No se puede obligar a nadie a comprar en la tienda de la finca. Un daño solo se descuenta con la aceptación escrita de la persona o con sentencia (Código de Trabajo, art. 61).',
+    'Cada préstamo, vale de la tienda o comisariato o daño es un descuento propio, con su monto y su documento (vale, pagaré o aceptación). No se puede obligar a nadie a comprar en la tienda o comisariato de la empresa (CT art. 62 a): solo se descuenta un saldo firmado, con su total. Un daño solo se descuenta con la aceptación escrita de la persona o con sentencia (Código de Trabajo, art. 61).',
   embargo_alimentos:
     'Orden de un juzgado por pensión de alimentos. Se descuenta antes que los demás embargos y la planilla respeta el límite de la ley según la configuración de embargos de la empresa. Escriba el juzgado, el expediente y la fecha en que se notificó.',
   embargo_comun:
@@ -87,10 +87,16 @@ export function detallesDeDescuento(descuento: Descuento, nombreDePersona: strin
   return detalles;
 }
 
+/** Un porcentaje con el formato de la empresa: dos decimales, o cuatro si trae más (`12.3456`). */
+export function formatearPorcentaje(valor: string | number): string {
+  const decimales = String(valor).split('.')[1]?.replace(/0+$/, '').length ?? 0;
+  return `${formatearCantidad(valor, undefined, decimales > 2 ? 4 : 2)} %`;
+}
+
 /** «Q 250.00 por planilla» o «10 % de lo embargable»; vacío si no se ven montos. */
 export function textoDelCobro(descuento: Pick<Descuento, 'forma' | 'cuota' | 'porcentaje'>): string {
   if (descuento.forma === 'porcentaje') {
-    return descuento.porcentaje === null ? '' : `${Number(descuento.porcentaje)} % de lo embargable`;
+    return descuento.porcentaje === null ? '' : `${formatearPorcentaje(descuento.porcentaje)} de lo embargable`;
   }
   if (descuento.cuota === null) return '';
   const monto = formatearMonto(descuento.cuota);

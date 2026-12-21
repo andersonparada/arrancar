@@ -65,16 +65,33 @@ export const abonoNuevo = (descuento: Descuento, persona: string): EdicionDeAbon
   motivo: 'Devolución en efectivo',
 });
 
+/** Vale para toda forma de abono, el efectivo incluido (§37.11, decisión 4). */
+export const AYUDA_PARA_NO_DESCONTAR_DOS_VECES =
+  'Registre el abono antes de aprobar la próxima planilla para no descontarlo otra vez.';
+
 const ES_DECIMAL = /^\d+(\.\d{1,2})?$/;
 const montoDe = (texto: string): string => texto.trim().replace(',', '.');
+
+/** El abono no puede pasar del saldo: es un tope duro (si cobrara de más sería un descuento indebido). */
+function excedeElSaldo(edicion: EdicionDeAbono, monto: string): boolean {
+  const saldo = edicion.descuento?.saldo;
+  return typeof saldo === 'string' && Math.round(Number(monto) * 100) > Math.round(Number(saldo) * 100);
+}
+
+const ERROR_DE_MONTO = 'Escriba cuánto devolvió, con hasta dos decimales, por ejemplo 150.00.';
+
+function errorDelMonto(edicion: EdicionDeAbono): string | null {
+  const monto = montoDe(edicion.monto);
+  if (!ES_DECIMAL.test(monto) || Number(monto) <= 0) return ERROR_DE_MONTO;
+  if (!excedeElSaldo(edicion, monto)) return null;
+  return `Es más de lo que debe: el saldo es ${formatearMonto(edicion.descuento?.saldo)}. Escriba ese monto o menos; si devolvió más, es un reintegro, no un abono.`;
+}
 
 /** Errores que se ven sin el servidor; el servidor revisa lo de fondo (saldo, fecha, separación de funciones). */
 export function erroresDeAbono(edicion: EdicionDeAbono): Record<string, string> {
   const errores: Record<string, string> = {};
-  const monto = montoDe(edicion.monto);
-  if (!ES_DECIMAL.test(monto) || Number(monto) <= 0) {
-    errores.monto = 'Escriba cuánto devolvió, con hasta dos decimales, por ejemplo 150.00.';
-  }
+  const monto = errorDelMonto(edicion);
+  if (monto) errores.monto = monto;
   const recibe = edicion.recibidoPor.trim();
   if (recibe.length < 3 || recibe.length > 150)
     errores.recibidoPor = 'Escriba quién recibió el dinero (de 3 a 150 letras).';
@@ -103,6 +120,7 @@ export function resumenDelAbono(edicion: EdicionDeAbono): string {
   } else {
     partes.push('La planilla que ya esté calculada con este descuento debe volver a calcularse.');
   }
+  partes.push(AYUDA_PARA_NO_DESCONTAR_DOS_VECES);
   partes.push('Después podrá imprimir la constancia para que quien recibió el dinero la firme.');
   return partes.join(' ');
 }
@@ -121,14 +139,3 @@ export const ordenarAbonos = (abonos: Abono[]): Abono[] =>
       b.fecha.localeCompare(a.fecha) ||
       b.id.localeCompare(a.id),
   );
-
-/** El texto de la constancia imprimible que firma quien recibió el dinero. */
-export function textoDeLaConstancia(datos: { abono: Abono; descuento: Descuento; persona: string }): string[] {
-  const { abono, descuento, persona } = datos;
-  const deuda = descuento.clase === 'anticipo' ? 'del anticipo de salario' : 'de la deuda con el patrono';
-  return [
-    `Se recibió de ${persona}, el ${formatearFecha(abono.fecha)}, la cantidad de ${formatearMonto(abono.monto)} en efectivo, como abono ${deuda} que tiene con la empresa.`,
-    `Motivo: ${abono.motivo}.`,
-    `Recibió el dinero: ${abono.recibidoPor ?? ''}.`,
-  ];
-}

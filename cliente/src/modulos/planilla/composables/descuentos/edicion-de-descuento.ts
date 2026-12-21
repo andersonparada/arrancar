@@ -35,6 +35,8 @@ export interface EdicionDeDescuento extends EdicionDeConstancia {
   alimentosAtrasadosDesde: string;
   /** Por qué se corrige (obligatorio si baja el monto total; lo revisa el servidor). */
   motivo: string;
+  /** «Registrar otro igual» de un descuento anulado: la ventana recuerda que el documento puede ser el mismo. */
+  copiaDeAnulado: boolean;
 }
 
 /** La ventana abierta para un descuento nuevo; `fecha` es hoy y `trabajadorId` ya viene si se abre desde la ficha. */
@@ -59,6 +61,7 @@ export const edicionNueva = (datos: { trabajadorId?: string | null; fecha: strin
   alimentosAtrasadosDesde: '',
   ...constanciaVacia(),
   motivo: '',
+  copiaDeAnulado: false,
 });
 
 /** La ventana abierta con lo registrado, para corregirlo. */
@@ -83,17 +86,30 @@ export const edicionDe = (descuento: Descuento, nombre: string): EdicionDeDescue
   alimentosAtrasadosDesde: textoDeEdicion(descuento.alimentosAtrasadosDesde),
   ...constanciaDe(descuento),
   motivo: '',
+  copiaDeAnulado: false,
 });
 
-/** Una copia para registrar «otro igual» de un descuento que ya terminó: mismos datos, fecha de hoy y sin lo cobrado. */
+/**
+ * Una copia para registrar «otro igual» de un descuento que ya terminó: mismos datos, fecha de hoy y sin lo cobrado. Es un
+ * descuento nuevo, así que el documento que lo respalda no se hereda (CT arts. 61, 62 y 99): se conserva de qué es la deuda
+ * y el tipo de documento, y quedan vacíos el número, la fecha y la referencia de la autorización escrita. En un embargo
+ * la orden es la misma y se queda con su juzgado y su expediente.
+ */
 export const edicionComoOtroIgual = (
   descuento: Descuento,
   datos: { nombre: string; fecha: string },
-): EdicionDeDescuento => ({
-  ...edicionDe(descuento, datos.nombre),
-  id: null,
-  fechaDeInicio: datos.fecha,
-});
+): EdicionDeDescuento => {
+  const copia = edicionDe(descuento, datos.nombre);
+  return {
+    ...copia,
+    id: null,
+    fechaDeInicio: datos.fecha,
+    constanciaNumero: '',
+    constanciaFecha: '',
+    autorizacionEscrita: camposDeLaClase(copia.clase).autorizacion === 'no' && copia.autorizacionEscrita,
+    copiaDeAnulado: descuento.estado === 'anulado',
+  };
+};
 
 const decimal = (texto: string): string | null => textoONulo(texto.replace(',', '.'));
 
