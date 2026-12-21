@@ -351,6 +351,20 @@
       "when": 1797444953849,
       "tag": "0049_fecha_de_retencion_del_isr",
       "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1797875863865,
+      "tag": "0050_descuentos_en_la_liquidacion",
+      "breakpoints": true
+    },
+    {
+      "idx": 51,
+      "version": "7",
+      "when": 1797875873243,
+      "tag": "0051_embargos_al_fin_de_la_relacion",
+      "breakpoints": true
     }
   ]
 }

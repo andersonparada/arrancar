@@ -6,7 +6,7 @@ import type { Jornada, Periodicidad, TipoDePago, UnidadDelSalario } from '../dat
 import type { EstadoDeInscripcion } from '../datos-patronales.js';
 import type { NodoDeFormula } from '../formula/arbol.js';
 import type { Afectaciones, Naturaleza, TipoDeConcepto } from '../naturalezas.js';
-import type { ClaseDeDescuento, FormaDeDescuento } from '../datos-de-descuento.js';
+import type { ClaseDeDescuento, FormaDeDescuento, MedidaEnLaLiquidacion } from '../datos-de-descuento.js';
 import type { ActividadDeSalarioMinimo } from '../salario-minimo.js';
 import type { YaPagado } from './ya-pagado.js';
 
@@ -134,6 +134,12 @@ export interface DescuentoDeCalculo {
   alcanzaAguinaldoYBono14: boolean;
   incluyeBonificacion: boolean;
   alimentosAtrasadosDesde: string | null;
+  /** Cómo se mide la orden en el finiquito; nulo fuera de los embargos (PL-8f). */
+  enLaLiquidacion: MedidaEnLaLiquidacion | null;
+  /** Centavos que la orden manda retener de la liquidación; solo con `monto_ordenado`. */
+  montoEnLaLiquidacion: number | null;
+  /** La orden de alimentos alcanza la indemnización (CT art. 82 en relación con el 97). */
+  alcanzaIndemnizacion: boolean;
 }
 
 export interface TrabajadorDeCalculo {

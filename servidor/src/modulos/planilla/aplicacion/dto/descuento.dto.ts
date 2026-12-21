@@ -4,6 +4,7 @@ import {
   type EstadoDeDescuento,
   type FormaDeDescuento,
   type FormaDePagoDeAnticipo,
+  type MedidaEnLaLiquidacion,
 } from '../../dominio/datos-de-descuento.js';
 
 /**
@@ -46,6 +47,9 @@ export interface DescuentoDto {
   alcanzaAguinaldoYBono14: boolean;
   incluyeBonificacion: boolean;
   alimentosAtrasadosDesde: string | null;
+  enLaLiquidacion: MedidaEnLaLiquidacion | null;
+  montoEnLaLiquidacion: string | null;
+  alcanzaIndemnizacion: boolean;
   estado: EstadoDeDescuento;
   motivo: string | null;
   formaDePago: FormaDePagoDeAnticipo | null;
@@ -75,6 +79,9 @@ export interface SolicitudDeDescuento {
   alcanzaAguinaldoYBono14?: boolean;
   incluyeBonificacion?: boolean;
   alimentosAtrasadosDesde?: string | null;
+  enLaLiquidacion?: MedidaEnLaLiquidacion | null;
+  montoEnLaLiquidacion?: string | null;
+  alcanzaIndemnizacion?: boolean;
 }
 
 export interface FiltroDeDescuentos {
@@ -117,7 +124,15 @@ export interface SolicitudDeAnticipo extends Omit<DatosDePagoDeAnticipo, 'forma'
 /** El único lugar donde se decide qué ve cada quien de un descuento (S6, P-14). */
 export function proyectarDescuento(descuento: DescuentoDto, vista: VistaDeDescuentos): DescuentoDto {
   if (vista.verMontos) return descuento;
-  return { ...descuento, cuota: null, porcentaje: null, montoTotal: null, descontado: null, saldo: null };
+  return {
+    ...descuento,
+    cuota: null,
+    porcentaje: null,
+    montoTotal: null,
+    montoEnLaLiquidacion: null,
+    descontado: null,
+    saldo: null,
+  };
 }
 
 /** Los embargos solo los ve quien tiene `planilla.embargos.ver`. */

@@ -12,11 +12,19 @@ export const CLASES_DE_DESCUENTO = [
 export const FORMAS_DE_DESCUENTO = ['cuota', 'porcentaje', 'monto_mensual'] as const;
 export const ESTADOS_DE_DESCUENTO = ['vigente', 'por_pagar', 'terminado', 'anulado'] as const;
 export const FORMAS_DE_PAGO_DE_ANTICIPO = ['transferencia', 'cheque', 'efectivo_sin_banco'] as const;
+/** Cómo se mide una orden de embargo en el finiquito (PL-8f, §23.5): lo dice la orden, nunca se propone una. */
+export const MEDIDAS_EN_LA_LIQUIDACION = [
+  'no_alcanza',
+  'porcentaje_de_la_orden',
+  'hasta_el_limite',
+  'monto_ordenado',
+] as const;
 
 export type ClaseDeDescuento = (typeof CLASES_DE_DESCUENTO)[number];
 export type FormaDeDescuento = (typeof FORMAS_DE_DESCUENTO)[number];
 export type EstadoDeDescuento = (typeof ESTADOS_DE_DESCUENTO)[number];
 export type FormaDePagoDeAnticipo = (typeof FORMAS_DE_PAGO_DE_ANTICIPO)[number];
+export type MedidaEnLaLiquidacion = (typeof MEDIDAS_EN_LA_LIQUIDACION)[number];
 
 /** La naturaleza que debe tener el concepto de cada clase de descuento (`docs/modulos/diseno-planilla.md` §3.10). */
 export const NATURALEZA_DE_CLASE: Readonly<Record<ClaseDeDescuento, Naturaleza>> = {
@@ -70,6 +78,12 @@ export interface DatosDeDescuento {
   alcanzaAguinaldoYBono14: boolean;
   incluyeBonificacion: boolean;
   alimentosAtrasadosDesde: string | null;
+  /** Cómo se mide la orden en el finiquito; obligatoria en los embargos y nula en las demás clases (PL-8f). */
+  enLaLiquidacion: MedidaEnLaLiquidacion | null;
+  /** Lo que la orden manda retener de la liquidación; solo con `monto_ordenado`. */
+  montoEnLaLiquidacionCentavos: number | null;
+  /** La orden de alimentos alcanza la indemnización (CT art. 82 en relación con el 97). */
+  alcanzaIndemnizacion: boolean;
 }
 
 /** Las clases que se condonan al terminarlas con saldo: lo que el patrono adelantó o prestó (§31.3). */

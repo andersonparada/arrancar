@@ -6,6 +6,7 @@ import {
 } from './errores-de-descuento.js';
 import { esCondonable, esEmbargo, esVoluntario, type DatosDeDescuento } from './datos-de-descuento.js';
 import { esFechaIso } from './fecha-iso.js';
+import { validarEnLaLiquidacion } from './reglas-de-la-liquidacion.js';
 
 const PORCENTAJE = /^\d{1,3}(\.\d{1,4})?$/;
 
@@ -101,6 +102,7 @@ export function validarDescuento(datos: DatosDeDescuento): DatosDeDescuento {
   validarPlazoDelAnticipo(datos);
   validarEmbargo(datos);
   validarAlimentosAtrasados(datos);
+  validarEnLaLiquidacion(datos);
   if (esVoluntario(datos.clase) && !datos.autorizacionEscrita) throw new DescuentoSinAutorizacion();
   return datos;
 }

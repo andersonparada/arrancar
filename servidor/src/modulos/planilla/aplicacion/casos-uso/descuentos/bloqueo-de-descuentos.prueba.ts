@@ -35,6 +35,9 @@ const datos = (cambios: Partial<DatosDeDescuento> = {}): DatosDeDescuento => ({
   alcanzaAguinaldoYBono14: false,
   incluyeBonificacion: false,
   alimentosAtrasadosDesde: null,
+  enLaLiquidacion: null,
+  montoEnLaLiquidacionCentavos: null,
+  alcanzaIndemnizacion: false,
   ...cambios,
 });
 

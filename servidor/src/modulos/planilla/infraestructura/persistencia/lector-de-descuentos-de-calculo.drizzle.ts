@@ -45,6 +45,9 @@ function aDescuentoDeCalculo(
     alcanzaAguinaldoYBono14: fila.alcanzaAguinaldoYBono14,
     incluyeBonificacion: fila.incluyeBonificacion,
     alimentosAtrasadosDesde: fila.alimentosAtrasadosDesde,
+    enLaLiquidacion: fila.enLaLiquidacion,
+    montoEnLaLiquidacion: fila.montoEnLaLiquidacion === null ? null : aCentavos(fila.montoEnLaLiquidacion),
+    alcanzaIndemnizacion: fila.alcanzaIndemnizacion,
   };
 }
 

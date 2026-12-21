@@ -35,6 +35,9 @@ const prestamo = (cambios: Partial<DatosDeDescuento> = {}): DatosDeDescuento => 
   alcanzaAguinaldoYBono14: false,
   incluyeBonificacion: false,
   alimentosAtrasadosDesde: null,
+  enLaLiquidacion: null,
+  montoEnLaLiquidacionCentavos: null,
+  alcanzaIndemnizacion: false,
   ...cambios,
 });
 
@@ -46,6 +49,7 @@ const embargo = (cambios: Partial<DatosDeDescuento> = {}): DatosDeDescuento =>
     juzgado: 'Juzgado Primero de Familia',
     expediente: '01234-2026-00001',
     fechaDeNotificacion: '2026-02-20',
+    enLaLiquidacion: 'no_alcanza',
     ...cambios,
   });
 

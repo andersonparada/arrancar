@@ -6,6 +6,7 @@ import {
   idObligatorio,
   idOpcional,
   opcionObligatoria,
+  opcionOpcional,
   textoObligatorio,
   textoOpcional,
 } from '../../core/compartido/http/esquemas-comunes.js';
@@ -14,6 +15,7 @@ import {
   ESTADOS_DE_DESCUENTO,
   FORMAS_DE_DESCUENTO,
   FORMAS_DE_PAGO_DE_ANTICIPO,
+  MEDIDAS_EN_LA_LIQUIDACION,
 } from '../dominio/datos-de-descuento.js';
 
 /** Forma de un descuento programado; las reglas (cuota, embargo, autorización) las revisa el dominio. */
@@ -34,6 +36,10 @@ export const esquemaDescuento = z.object({
   alcanzaAguinaldoYBono14: z.boolean().default(false),
   incluyeBonificacion: z.boolean().default(false),
   alimentosAtrasadosDesde: fechaOpcional(),
+  /** Sin valor propuesto: quien registra el embargo lo lee de la orden (el dominio lo exige en los embargos). */
+  enLaLiquidacion: opcionOpcional(MEDIDAS_EN_LA_LIQUIDACION),
+  montoEnLaLiquidacion: decimalOpcional(2),
+  alcanzaIndemnizacion: z.boolean().default(false),
 });
 
 /** Editar lleva además el motivo, obligatorio cuando baja el monto total (es condonar); lo revisa el dominio. */

@@ -16,6 +16,9 @@ export function datosDeAnticipo(trabajadorId: string, conceptoId: string, autori
     alcanzaAguinaldoYBono14: false,
     incluyeBonificacion: false,
     alimentosAtrasadosDesde: null,
+    enLaLiquidacion: null,
+    montoEnLaLiquidacionCentavos: null,
+    alcanzaIndemnizacion: false,
   };
 }
 

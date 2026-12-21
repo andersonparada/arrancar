@@ -10,12 +10,19 @@ const CLASES = {
   otro_voluntario: 'Otro descuento voluntario',
 };
 const FORMAS = { cuota: 'Cuota por planilla', porcentaje: 'Porcentaje de la base', monto_mensual: 'Tope por mes' };
+const MEDIDAS = {
+  no_alcanza: 'No alcanza la liquidación',
+  porcentaje_de_la_orden: 'Porcentaje de la orden',
+  hasta_el_limite: 'Hasta el límite de ley',
+  monto_ordenado: 'Monto ordenado',
+};
 const ESTADOS = { vigente: 'Vigente', terminado: 'Terminado', anulado: 'Anulado' };
 
 /** La ayuda de las columnas que dependen de la clase del descuento. */
 export const NOTAS_DE_DESCUENTOS = [
   'Embargos: el juzgado, el expediente y la fecha de notificación son obligatorios; los demás descuentos no los llevan.',
   'Cuota: el monto de cada planilla (o el tope del mes); Porcentaje: solo con la forma «Porcentaje de la base». Se escribe uno u otro.',
+  'Embargos: «En la liquidación» es obligatoria y se lee de la orden del juzgado; el monto solo va con «Monto ordenado».',
   'Los descuentos voluntarios (préstamo, cuota sindical y otros) exigen marcar que consta la autorización escrita.',
 ];
 
@@ -45,6 +52,9 @@ const columnasDeLaOrden: Columna[] = [
   { clave: 'incluyeBonificacion', titulo: 'Incluye la bonificación', requerido: false, tipo: 'siNo' },
   { clave: 'alimentosAtrasadosDesde', titulo: 'Alimentos atrasados desde', requerido: false, tipo: 'fecha' },
   { clave: 'autorizacionEscrita', titulo: 'Consta la autorización escrita', requerido: false, tipo: 'siNo' },
+  { clave: 'enLaLiquidacion', titulo: 'En la liquidación', requerido: false, tipo: 'lista', opciones: MEDIDAS },
+  { clave: 'montoEnLaLiquidacion', titulo: 'Monto en la liquidación', requerido: false, tipo: 'decimal' },
+  { clave: 'alcanzaIndemnizacion', titulo: 'Alcanza la indemnización', requerido: false, tipo: 'siNo' },
 ];
 
 /** Las columnas del Excel de los descuentos: los mismos datos del formulario, con la persona por su nombre o código. */

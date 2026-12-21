@@ -41,6 +41,8 @@ type Comunes = Pick<
   | 'alcanzaAguinaldoYBono14'
   | 'incluyeBonificacion'
   | 'alimentosAtrasadosDesde'
+  | 'enLaLiquidacion'
+  | 'alcanzaIndemnizacion'
   | 'estado'
   | 'motivo'
 >;
@@ -62,6 +64,8 @@ const comunes = (f: Comunes): Comunes => ({
   alcanzaAguinaldoYBono14: f.alcanzaAguinaldoYBono14,
   incluyeBonificacion: f.incluyeBonificacion,
   alimentosAtrasadosDesde: f.alimentosAtrasadosDesde,
+  enLaLiquidacion: f.enLaLiquidacion,
+  alcanzaIndemnizacion: f.alcanzaIndemnizacion,
   estado: f.estado,
   motivo: f.motivo,
 });
@@ -87,6 +91,7 @@ export const mapeadorDeDescuento = {
       empresaId: Identificador.desde(fila.empresaId),
       cuotaCentavos: centavosONulo(fila.cuota),
       montoTotalCentavos: centavosONulo(fila.montoTotal),
+      montoEnLaLiquidacionCentavos: centavosONulo(fila.montoEnLaLiquidacion),
       pago: pagoDe(fila),
     });
   },
@@ -99,6 +104,7 @@ export const mapeadorDeDescuento = {
       empresaId: p.empresaId.valor,
       cuota: textoONulo(p.cuotaCentavos),
       montoTotal: textoONulo(p.montoTotalCentavos),
+      montoEnLaLiquidacion: textoONulo(p.montoEnLaLiquidacionCentavos),
       ...columnasDelPago(p.pago),
     };
   },
@@ -111,6 +117,7 @@ export const mapeadorDeDescuento = {
       id: fila.id,
       cuota: fila.cuota,
       montoTotal: fila.montoTotal,
+      montoEnLaLiquidacion: fila.montoEnLaLiquidacion,
       descontado: deCentavos(descontadoCentavos),
       saldo: total === null ? null : deCentavos(total - descontadoCentavos),
       ...columnasDelPago(pagoDe(fila)),

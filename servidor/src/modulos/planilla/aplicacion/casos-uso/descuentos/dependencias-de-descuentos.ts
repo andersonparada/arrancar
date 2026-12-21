@@ -116,6 +116,8 @@ function datosDeEmbargo(solicitud: SolicitudDeDescuento) {
     fechaDeNotificacion: solicitud.fechaDeNotificacion ?? null,
     beneficiarioTerceroId: solicitud.beneficiarioTerceroId ?? null,
     alimentosAtrasadosDesde: solicitud.alimentosAtrasadosDesde ?? null,
+    enLaLiquidacion: solicitud.enLaLiquidacion ?? null,
+    montoEnLaLiquidacionCentavos: centavosONulo(solicitud.montoEnLaLiquidacion),
     ...queAlcanza(solicitud),
   };
 }
@@ -126,6 +128,7 @@ function queAlcanza(solicitud: SolicitudDeDescuento) {
     autorizacionEscrita: solicitud.autorizacionEscrita ?? false,
     alcanzaAguinaldoYBono14: solicitud.alcanzaAguinaldoYBono14 ?? false,
     incluyeBonificacion: solicitud.incluyeBonificacion ?? false,
+    alcanzaIndemnizacion: solicitud.alcanzaIndemnizacion ?? false,
   };
 }
 

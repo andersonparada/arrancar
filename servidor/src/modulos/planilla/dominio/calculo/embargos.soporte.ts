@@ -16,6 +16,9 @@ export const descuento = (cambios: Partial<DescuentoDeCalculo> & { id: string })
   alcanzaAguinaldoYBono14: false,
   incluyeBonificacion: false,
   alimentosAtrasadosDesde: null,
+  enLaLiquidacion: null,
+  montoEnLaLiquidacion: null,
+  alcanzaIndemnizacion: false,
   ...cambios,
 });
 
