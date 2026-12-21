@@ -1,7 +1,14 @@
 import type { LineaSinNumerar } from '../partida-automatica.js';
 
 const llaveDeLinea = (linea: LineaSinNumerar) =>
-  [linea.cuentaId, linea.terceroId, linea.cuentaBancariaId, linea.documentoId, linea.descripcion].join('|');
+  [
+    linea.cuentaId,
+    linea.terceroId,
+    linea.cuentaBancariaId,
+    linea.documentoId,
+    linea.descripcion,
+    linea.referenciaReservada,
+  ].join('|');
 
 /**
  * Compensa el debe con el haber de las líneas de la misma cuenta y auxiliares: lo que queda es lo que de verdad cambia

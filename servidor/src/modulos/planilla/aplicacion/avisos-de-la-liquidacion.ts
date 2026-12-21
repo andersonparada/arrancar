@@ -5,33 +5,46 @@ import type { PoliticaDeFiniquito, RelacionPorLiquidar } from './puertos/puertos
 
 const aviso = (codigo: string): AvisoDeRecibo => ({ codigo, detalle: null });
 
+/** Lo de una relación terminada que decide si queda algo por pagar fuera del sistema (también lo lee la contingencia, §34). */
+export type DatosDeTerminacion = Pick<
+  RelacionPorLiquidar,
+  | 'causaDeFin'
+  | 'tipoDeContrato'
+  | 'modalidadDelPlazo'
+  | 'fechaDeFinEstimada'
+  | 'posibleContratoIndefinido'
+  | 'fechaDeFin'
+  | 'esMadre'
+>;
+
 /** Se tiene por indefinido (CT art. 26): por la naturaleza de la labor, por las novedades tras el plazo o por terminar pasada la fecha pactada. */
-const esPosibleIndefinido = (relacion: RelacionPorLiquidar): boolean =>
+const esPosibleIndefinido = (relacion: DatosDeTerminacion): boolean =>
   relacion.posibleContratoIndefinido || terminoPasadoElPlazoPactado(relacion, relacion.fechaDeFin);
 
 /**
  * ¿Queda una indemnización por pagar fuera del sistema (fase 2)? Un despido injustificado de un contrato indefinido o que
- * se tiene por indefinido (CT arts. 26 y 78), el fin de plazo de un contrato que se tiene por indefinido, o la terminación
+ * se tiene por indefinido (CT arts. 26 y 78), el despido indirecto (arts. 79 y 80; con cualquier contrato, P-FTd-1 = a), el fin de plazo de un contrato que se tiene por indefinido, o la terminación
  * del patrono antes del plazo o de la conclusión de la obra (art. 84).
  */
-function debeIndemnizacion(relacion: RelacionPorLiquidar): boolean {
+export function debeIndemnizacion(relacion: DatosDeTerminacion): boolean {
   const posibleIndefinido = esPosibleIndefinido(relacion);
   const comoIndefinido = relacion.tipoDeContrato === 'indefinido' || posibleIndefinido;
   const injustificado = relacion.causaDeFin === 'despido_injustificado';
+  const indirecto = relacion.causaDeFin === 'despido_indirecto';
   const vencePlazoComoIndefinido = relacion.causaDeFin === 'fin_de_plazo_u_obra' && posibleIndefinido;
-  return (injustificado && comoIndefinido) || vencePlazoComoIndefinido || terminoAntesDelPlazo(relacion);
+  return indirecto || (injustificado && comoIndefinido) || vencePlazoComoIndefinido || terminoAntesDelPlazo(relacion);
 }
 
 /**
  * El patrono despidió sin justa causa un contrato a plazo fijo o para obra determinada (CT art. 84): si la causa no fuera
  * esa sería `fin_de_plazo_u_obra`, así que la terminación es anticipada sin comparar fechas (cosecha, obra o plazo).
  */
-function terminoAntesDelPlazo(relacion: RelacionPorLiquidar): boolean {
+export function terminoAntesDelPlazo(relacion: DatosDeTerminacion): boolean {
   return relacion.causaDeFin === 'despido_injustificado' && relacion.tipoDeContrato !== 'indefinido';
 }
 
 /** Con modalidad `fecha`, la fecha de fin pactada para mostrar el detalle del aviso del art. 84. */
-const detalleDelPlazo = (relacion: RelacionPorLiquidar): string | null =>
+const detalleDelPlazo = (relacion: DatosDeTerminacion): string | null =>
   relacion.modalidadDelPlazo === 'fecha' && relacion.fechaDeFinEstimada !== null
     ? `Fecha de fin pactada: ${relacion.fechaDeFinEstimada}`
     : null;
@@ -41,6 +54,19 @@ const detalleDelPlazo = (relacion: RelacionPorLiquidar): string | null =>
  * y debe saber quien lo firma (indemnización, prestación post mortem) y lo que quedó pendiente de otras relaciones.
  */
 export function avisosDeLaRelacion(relacion: RelacionPorLiquidar, politica: PoliticaDeFiniquito): AvisoDeRecibo[] {
+  const avisos = avisosDeLaTerminacion(relacion);
+  if (relacion.relacionAnteriorSinFiniquito) avisos.push(aviso('relacion_anterior_sin_finiquito'));
+  if (PRESTACIONES_DE_FINIQUITO.some((prestacion) => !politica.prestaciones.includes(prestacion))) {
+    avisos.push(aviso('prestaciones_fuera_de_este_documento'));
+  }
+  return avisos;
+}
+
+/**
+ * Los avisos de cómo terminó la relación, sin cifras: la única fuente de la constancia y de la contingencia. Un despido
+ * injustificado de un contrato a plazo lleva `indemnizacion_fuera_del_sistema` y `terminacion_antes_del_plazo`.
+ */
+export function avisosDeLaTerminacion(relacion: DatosDeTerminacion): AvisoDeRecibo[] {
   const avisos: AvisoDeRecibo[] = [];
   if (debeIndemnizacion(relacion)) avisos.push(aviso('indemnizacion_fuera_del_sistema'));
   if (terminoAntesDelPlazo(relacion))
@@ -48,10 +74,6 @@ export function avisosDeLaRelacion(relacion: RelacionPorLiquidar, politica: Poli
   if (terminoPasadoElPlazoPactado(relacion, relacion.fechaDeFin)) avisos.push(aviso('posible_contrato_indefinido'));
   if (relacion.causaDeFin === 'fallecimiento') avisos.push(aviso('prestacion_post_mortem_fuera_del_sistema'));
   if (relacion.esMadre) avisos.push(aviso('terminacion_con_posible_inamovilidad'));
-  if (relacion.relacionAnteriorSinFiniquito) avisos.push(aviso('relacion_anterior_sin_finiquito'));
-  if (PRESTACIONES_DE_FINIQUITO.some((prestacion) => !politica.prestaciones.includes(prestacion))) {
-    avisos.push(aviso('prestaciones_fuera_de_este_documento'));
-  }
   return avisos;
 }
 

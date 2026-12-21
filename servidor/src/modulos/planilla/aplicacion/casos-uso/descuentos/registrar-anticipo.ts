@@ -3,6 +3,7 @@ import type { PublicadorEventos } from '../../../../core/compartido/aplicacion/p
 import type { PeriodosContables } from '../../../../core/compartido/aplicacion/estado-contable-de-la-fecha.js';
 import type { Reloj } from '../../../../core/compartido/aplicacion/reloj.js';
 import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
+import type { FormaDePagoDeAnticipo } from '../../../dominio/datos-de-descuento.js';
 import { DescuentoProgramado } from '../../../dominio/descuento-programado.js';
 import { TrabajadorSinCondicionParaElDescuento } from '../../../dominio/errores-de-descuento.js';
 import { proyectarDescuento, type SolicitudDeAnticipo, type VistaDeDescuentos } from '../../dto/descuento.dto.js';
@@ -47,7 +48,9 @@ export class RegistrarAnticipo {
    * débito o un cheque no negociable de Bancos (concepto «Anticipos de salario») o, sin Bancos, efectivo con el pagador
    * anotado; avisa `registra_y_paga` y deja el rastro `autorizar`. Si Bancos aplica su aprobación al pago, o la variable
    * `planilla.anticipos.separacion_de_funciones` es `bloquear`, el anticipo queda «por pagar» y lo paga otra persona
-   * (`PagarAnticipo`). Crea su descuento programado por el monto entregado, que las planillas descuentan en su cuota (solo
+   * (`PagarAnticipo`). Sin forma de pago, con cualquier valor de la variable, también queda «por pagar»: quien registra
+   * no entrega el dinero y no se pide el medio (lo elige quien paga). Nada se descuenta hasta el pago, y el asiento y el
+   * plan del art. 99 toman la fecha del pago. Crea su descuento programado por el monto entregado, que las planillas descuentan en su cuota (solo
    * una vez pagado). El monto sale de la solicitud una sola vez. Queda en la auditoría y, al pagarse, publica
    * `planilla.anticipo_pagado`. Con la misma clave de idempotencia, un reintento no repite.
    * @throws MontosSinPermiso, AnticipoInvalido, RequiereBancos, PagoSinBancoConBancosActivo, FechaDePagoInvalida,
@@ -71,15 +74,17 @@ export class RegistrarAnticipo {
   private async registrar(operador: Operador, { solicitud, vista }: Datos) {
     const montoCentavos = montoDelAnticipo(solicitud.monto);
     const fecha = await fechaDeOperacion(this.dependencias, operador, solicitud.fecha);
-    const decision = await separacionDelAnticipo(this.dependencias, { operador, solicitud, montoCentavos, fecha });
     const caso = { solicitud, vista, montoCentavos, fecha };
+    const { forma } = solicitud;
+    if (forma === undefined) return this.dejarPorPagar(operador, caso, { advertencias: [] });
+    const decision = await separacionDelAnticipo(this.dependencias, { operador, solicitud, montoCentavos, fecha });
     return decision.separacion === 'bloquear'
       ? this.dejarPorPagar(operador, caso, decision)
-      : this.registrarYPagar(operador, caso);
+      : this.registrarYPagar(operador, caso, forma);
   }
 
   /** El anticipo queda «por pagar»: no se descuenta hasta que otra persona lo pague (`PagarAnticipo`). */
-  private async dejarPorPagar(operador: Operador, caso: Caso, decision: DecisionDeSeparacion) {
+  private async dejarPorPagar(operador: Operador, caso: Caso, decision: Pick<DecisionDeSeparacion, 'advertencias'>) {
     const { descuentos, consultas, auditoria } = this.dependencias;
     const nuevo = await this.armar(operador, { ...caso, porPagar: true });
     await descuentos.agregar(nuevo);
@@ -94,10 +99,13 @@ export class RegistrarAnticipo {
   }
 
   /** Con `avisar`: se registra y se paga en el mismo acto, con el aviso y el rastro `autorizar`. */
-  private async registrarYPagar(operador: Operador, caso: Caso) {
-    const { descuentos, consultas, auditoria, bancos, eventos } = this.dependencias;
+  private async registrarYPagar(operador: Operador, caso: Caso, forma: FormaDePagoDeAnticipo) {
+    const { descuentos, consultas, auditoria, bancos } = this.dependencias;
     const nuevo = await this.armar(operador, { ...caso, porPagar: false });
-    const pagado = await new PagadorDeAnticipos(bancos, consultas).pagar(operador, ordenDe(caso, nuevo.id.valor));
+    const pagado = await new PagadorDeAnticipos(bancos, consultas).pagar(
+      operador,
+      ordenDe({ ...caso, forma }, nuevo.id.valor),
+    );
     await descuentos.agregar(DescuentoProgramado.reconstruir({ ...nuevo.instantanea(), pago: pagado.pago }));
     const creado = await consultas.obtener(nuevo.id.valor);
     await auditoria.registrar({
@@ -107,7 +115,7 @@ export class RegistrarAnticipo {
       anterior: creado,
     });
     const aviso = await dejarRastroDeRegistroYPago(auditoria, { operador, creado, motivo: caso.solicitud.motivo });
-    await publicarAnticipoPagado(eventos, { operador, creado, pagado, montoCentavos: caso.montoCentavos });
+    await publicarAnticipoPagado(this.dependencias, { operador, creado, pagado, montoCentavos: caso.montoCentavos });
     return {
       descuento: proyectarDescuento(creado, caso.vista),
       avisos: pagado.avisos,
@@ -122,10 +130,14 @@ export class RegistrarAnticipo {
     const ubicacion = await consultas.ubicacionDelTrabajador(solicitud.trabajadorId, fecha);
     if (ubicacion === null) throw new TrabajadorSinCondicionParaElDescuento();
     const conceptoId = await conceptoDelDescuento(consultas, { clase: 'anticipo', conceptoId: solicitud.conceptoId });
+    const periodosMinimos = await this.dependencias.politicas.periodosMinimos(operador);
     return DescuentoProgramado.crear(Identificador.desde(operador.empresaId), {
       datos: {
-        ...datosDeAnticipo(solicitud.trabajadorId, conceptoId, solicitud.autorizacionEscrita === true),
-        ...laCuota(solicitud, monto),
+        ...datosDeAnticipo(solicitud.trabajadorId, conceptoId, {
+          autorizacionEscrita: solicitud.autorizacionEscrita === true,
+          periodosMinimos,
+        }),
+        ...laCuota(solicitud, monto, periodosMinimos),
         montoTotalCentavos: monto,
         fechaDeInicio: fecha,
       },
@@ -137,10 +149,10 @@ export class RegistrarAnticipo {
 
 /** Lo que se le pide al pagador: el anticipo, su monto y fecha, y el descuento como documento de origen. */
 const ordenDe = (
-  caso: { solicitud: SolicitudDeAnticipo; montoCentavos: number; fecha: string },
+  caso: { solicitud: SolicitudDeAnticipo; forma: FormaDePagoDeAnticipo; montoCentavos: number; fecha: string },
   documentoId: string,
 ) => ({
-  solicitud: caso.solicitud,
+  solicitud: { ...caso.solicitud, forma: caso.forma },
   monto: caso.montoCentavos,
   fecha: caso.fecha,
   documentoId,

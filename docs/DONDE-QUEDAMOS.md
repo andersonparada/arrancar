@@ -60,6 +60,72 @@ Actualizado: **2026-11-23** (noche). El usuario pidió seguir mañana. Si otra s
 - **Recomendaciones aceptadas en todos los puntos:** Cuentas por cobrar y Ventas (VC-P1 a VC-P24), Contabilidad (CT-P1 a
   CT-P18), Bancos aprobaciones y tarjeta (§16) y Parcelas (PA-1 a PA-19).
 
+**2026-12-21 (tarde) — flujo `wf_a81afef1-b2e` terminó (159 agentes); siete pasos en `main`.** Resultado en
+`herramientas/tanda-2026-12-21.json` y hallazgos abiertos en `abiertos-2026-12-21.json` (carpeta de herramientas del proyecto en `~/.claude`).
+- **Aprobados y en main** (suite s43: servidor 2162 archivos / 18593 pruebas, cliente 796 / 5730, generador 4 / 46): PL-CT (con la
+  revisión de seguridad del enmascarado), PL-EL, PL-8d (servidor), PL-FTd, PL-NX, AY-5 y AY-4.
+- **Migraciones de Planilla renumeradas al unir:** PL-EL `0050`–`0055`, PL-CT `0056`–`0060` (y Contabilidad `0015`–`0018`), PL-8d
+  `0061`–`0065`, PL-FTd `0066`. Herramienta nueva: `renumerar.py` (anexa como manuales y pasa el snapshot generado a la última).
+- **Ajustes al unir:** pruebas de reingreso con `confirmoRenunciaEscritaYVoluntaria` (PL-EL), exportar novedades pide ver montos en el
+  contrato de montos (PL-NX), relleno de la `0065` en la prueba de causa del cierre, y `plataforma-alta-cifras-de-ley` devuelve las
+  cifras de la semilla al terminar (vaciaba la tabla del worker y tumbaba las pruebas siguientes).
+- **Pendiente nuevo:** con PL-CT unido, un abono en efectivo a un anticipo (PL-8d) baja el saldo en Planilla pero Contabilidad no lo
+  recibe (`planilla.abono_registrado`/`abono_anulado` sin publicar, §37.12 punto 2). Va en la siguiente tanda de PL-8d.
+- **Por corregir** (siguiente tanda): CU-7f (prueba de API del valor neto), PL-8f (5 hallazgos: reparto por fuente en el recibo, aviso
+  de embargo de una relación anterior con alcance limitado, registrar embargos notificados después del fin, piso del `total_con_piso`
+  en el finiquito, candado al aprobar), PL-8dc («otro igual» copia la constancia), AY-6 (consulta única al contador de los textos
+  fiscales y texto de `PASO_SIN_REGIMEN_FISCAL`), AY-8 (el generador vuelve a insertar la ayuda al regenerar).
+- **Bloqueados por CU-7f:** CU-8, CU-8c, CU-9, CU-10, CU-10c, CU-CT.
+- **Suite:** `herramientas/suite.sh` ahora usa 8 workers (`TRABAJADORES`) y `SIN_REVISAR=1` si la revisión ya se corrió (la s43 tardó
+  65 min con 3 workers).
+
+**2026-12-21 — pruebas más rápidas y flujo `wf_a81afef1-b2e` en marcha** (script `arrancar-tanda-2026-12-21.js`, base
+`241c4370`). El usuario aprobó las cuatro mejoras de tiempo (ver la bitácora de `docs/PLAN.md`):
+- los agentes usan `npm run revisar:rapido` y `npm run probar:cola`;
+- los revisores no corren pruebas;
+- PostgreSQL de desarrollo con más candados;
+- un prefijo de bases por paso.
+
+La tanda:
+- **CU-7f** (programar), y sobre él **CU-8** (corregir), seguidos de CU-8c, CU-9, CU-10, CU-10c y CU-CT.
+- **Correcciones:** PL-CT (con la revisión de seguridad del enmascarado), PL-EL y AY-5.
+- **Programar:** PL-8f, PL-8d, PL-8dc, PL-FTd, PL-NX, AY-4, AY-6 y AY-8.
+- **Queda fuera por ahora:** PL-FTa (adjuntos firmados; muchas filas que hay que consolidar primero).
+
+**2026-12-16 — flujo `wf_7b3b3ab3-23c` terminó (113 agentes).** El dueño pidió **no lanzar nada más hasta su revisión**. El
+resultado está en `herramientas/tanda-2026-12-16b.json` y los hallazgos abiertos, en `abiertos-2026-12-16b.json`.
+- **Aprobados y en main** (suite s42 en verde: servidor 18148, cliente 5600, generador 46): PL-8c, PL-FTc, PL-12, PL-12c, AY-3 y AY-9. AY-9 ya tiene el
+  dictamen de `arquitecto-de-datos`.
+- **Ajustes al unir:**
+  - La `0047_fecha_de_retencion_del_isr` de PL-12 pasó a **`0049`** detrás de la 0047 y la 0048 de PL-FTc. El SQL no
+    cambió y el diseño ya cita el número nuevo.
+  - Los avisos de embargos y los del finiquito comparten los tipos de `avisos-de-embargos.ts`.
+  - La ruta y el menú de «Planilla del período» pasaron a `reportes-del-modulo.ts`, porque `modulo.ts` quedaba en 201
+    líneas.
+- **PL-8f:** decisión del representante, tomada con el dictamen del abogado laboral. Embargos y saldo de anticipos en el
+  finiquito, con el dato `en_la_liquidacion` y cuatro claves auditadas. Se anotó al final de `diseno-planilla.md` y como
+  fila pendiente de la tabla de pasos. Nada se programó.
+- **Por corregir:**
+  - **CU-8:** espera a **CU-7f**. CU-7f (copia de la configuración en el ciclo) aún no está programado. CU-8 se une
+    después de CU-7f, rebasado sobre él, con el cierre leyendo `copia_del_ciclo`. Hay que programar CU-7f primero.
+  - **PL-CT:** falta que `seguridad` revise el enmascarado del embargo en el código. El diseño lo pone como condición para
+    unir.
+  - **PL-EL:** eliminar la ficha todavía sirve de oráculo, en contra de §34.17 nº 3. La rama es `wf_7b3b3ab3-23c-42`.
+  - **AY-5:** el estado vacío de inmuebles todavía dice «documento de propiedad». La rama es `wf_7b3b3ab3-23c-57`.
+- **Bloqueados:**
+  - CU-8c, CU-9, CU-10, CU-10c y CU-CT, por CU-8.
+  - AY-4, AY-6 y AY-8, por AY-5.
+
+**2026-12-16 (mañana) — el dueño pidió continuar: flujo `wf_7b3b3ab3-23c` en marcha** (script
+`arrancar-tanda-2026-12-16.js`, base `6e735dbc`). Lo que hace:
+- **Corrige** CU-8, PL-8c, PL-FTc, PL-12, PL-CT y AY-3, en sus worktrees de abajo.
+- **AY-9:** primero el dictamen de `arquitecto-de-datos` sobre `core.estado_de_alta_de_la_cuenta`, después la corrección.
+- **Sigue las cadenas:** CU-8c, CU-9, CU-10, CU-10c y CU-CT; PL-12c; AY-5, AY-4, AY-6 y AY-8.
+- **Programa PL-EL** (embarazo y lactancia): primero el dictamen de `seguridad`, después el diseño de datos y por último el
+  código.
+- **PL-8f:** solo pide el dictamen del abogado y la decisión del representante sobre si los embargos y los saldos de
+  anticipos alcanzan al finiquito.
+
 **2026-12-16 — flujo `wf_8cc3558b-f40` terminó (135 agentes).** Resultado en `herramientas/tanda-2026-12-16.json`.
 - **Aprobados y en main** (suite s41 en verde; una prueba de PL-9 dependía del orden de dos entradas de auditoría con el mismo `creado_en` y se corrigió): CU-7c, GAN-11, GAN-11c, PL-FT (con las respuestas del dueño: P-31
   borrada, PL-EL anotado como paso nuevo) y PL-8.

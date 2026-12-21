@@ -141,8 +141,10 @@ describe('finiquito de quien cambió de localidad dentro de la misma relación',
   it('quien solo ve la localidad nueva obtiene los mismos cómputos que quien ve todo', async () => {
     const terminada = await cuenta.propietario.post(`/api/planilla/trabajadores/${trabajadorId}/terminar`, {
       confirmoSinInamovilidad: true,
+      confirmoRenunciaEscritaYVoluntaria: true,
       fechaDeFin: FIN,
       causaDeFin: 'renuncia',
+      constaPorEscrito: true,
     });
     expect(terminada.estado, JSON.stringify(terminada.cuerpo)).toBe(200);
     const ordinaria = await crearPlanillaDeLaSemana(cuenta, { ...nueva, trabajadorId } as never, 0);

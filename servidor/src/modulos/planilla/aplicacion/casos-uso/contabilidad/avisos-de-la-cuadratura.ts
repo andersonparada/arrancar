@@ -1,0 +1,88 @@
+import type { SaldoDeProvision, VigenciaDeProvisiones } from '../../puertos/puertos-de-provisiones.js';
+
+const NOMBRE_DE_LA_CAUSA: Readonly<Record<string, string>> = {
+  renuncia: 'renuncia',
+  despido_justificado: 'despido justificado',
+  despido_injustificado: 'despido sin causa justificada',
+  mutuo_acuerdo: 'mutuo acuerdo',
+  fin_de_plazo_u_obra: 'fin de plazo u obra que forma cadena de antigüedad',
+  fallecimiento: 'fallecimiento',
+  otra: 'causa desconocida',
+};
+
+const haceUnAnio = (fecha: string): string => `${Number(fecha.slice(0, 4)) - 1}${fecha.slice(4)}`;
+
+/**
+ * Mientras no entre la novedad de goce (B3) los trabajadores mensuales acumulan la provisión de vacaciones sin ningún
+ * cargo: se avisa cuántos tienen más de un año de servicio y que se revise el goce (CT art. 130). Sin montos: el operador del
+ * mediador no trae `planilla.montos.ver` (§29 b).
+ */
+export function avisoDeVacacionesSinCargos(saldos: readonly SaldoDeProvision[], fecha: string): string[] {
+  const sinCargos = saldos.filter(
+    (saldo) =>
+      saldo.tipo === 'vacaciones' &&
+      saldo.saldoCentavos > 0 &&
+      !saldo.conCargos &&
+      saldo.antiguedadDesde <= haceUnAnio(fecha),
+  );
+  if (sinCargos.length === 0) return [];
+  const quienes = sinCargos.length === 1 ? '1 trabajador tiene' : `${sinCargos.length} trabajadores tienen`;
+  return [
+    `Provisión de vacaciones sin cargos: ${quienes} más de un año de servicio sin goce registrado. Revise el goce (CT art. 130) o registre la novedad; el contador debe ajustarla al cierre.`,
+  ];
+}
+
+/** La indemnización que un finiquito dejó viva por su causa: el contador la resuelve en el ajuste del cierre. */
+export function avisosDeIndemnizacionRetenida(
+  saldos: readonly SaldoDeProvision[],
+  datos: { fecha: string; nombres: ReadonlyMap<string, string> },
+): string[] {
+  return saldos
+    .filter(
+      (saldo) =>
+        saldo.tipo === 'indemnizacion' &&
+        saldo.saldoCentavos > 0 &&
+        saldo.conFiniquito &&
+        saldo.fechaDeFin !== null &&
+        saldo.fechaDeFin <= datos.fecha,
+    )
+    .map((saldo) => {
+      const causa = NOMBRE_DE_LA_CAUSA[saldo.causaDeFin ?? 'otra'] ?? 'causa desconocida';
+      const nombre = datos.nombres.get(saldo.terceroId) ?? 'una persona';
+      return `Provisión de indemnización de ${nombre} retenida: causa ${causa}. El contador la resuelve en el ajuste del cierre.`;
+    });
+}
+
+/** Lo que dice la revisión del cierre mientras el mayor conserve saldo de provisiones que ya no se registran. */
+export const AVISO_DE_SALDOS_POR_REVERTIR =
+  'Quedan saldos de provisión en la contabilidad; el contador debe revertirlos, porque las provisiones ya no se registran.';
+
+/** Con el registro apagado Planilla ya no informa las provisiones: hay saldos por revertir si todavía había alguno registrado. */
+export const haySaldosPorRevertir = (saldos: readonly SaldoDeProvision[], registrarProvisiones: boolean): boolean =>
+  !registrarProvisiones && saldos.some(({ saldoCentavos }) => saldoCentavos !== 0);
+
+const DESCRIPCION_DEL_CAMBIO: Record<VigenciaDeProvisiones['variable'], (activo: boolean) => string> = {
+  registrar_provisiones: (registrar) => `las provisiones ${registrar ? 'se registran' : 'dejaron de registrarse'}`,
+  separar_no_deducibles: (separar) =>
+    `el gasto de quien no cotiza al IGSS ${separar ? 'se separa como no deducible' : 'dejó de separarse'}`,
+};
+
+/** Un cambio contable fuera del inicio del ejercicio se advierte sin bloquear: el ISR es anual. */
+export function avisoDeCambioFueraDelEjercicio(vigencias: readonly VigenciaDeProvisiones[], fecha: string): string[] {
+  const anio = fecha.slice(0, 4);
+  return vigencias
+    .filter(({ rigeDesde }) => rigeDesde.startsWith(anio) && rigeDesde !== `${anio}-01-01` && rigeDesde <= fecha)
+    .map(
+      ({ variable, rigeDesde, registrar }) =>
+        `Desde el ${rigeDesde} ${DESCRIPCION_DEL_CAMBIO[variable](registrar)}: el cambio no cae al inicio del ejercicio y el ISR es anual; revíselo con el contador.`,
+    );
+}
+
+/** Lo retenido a terceros sin saber a quién se entrega: el auxiliar por beneficiario queda incompleto (CT arts. 96 y 97). */
+export function avisoDeRetencionesSinBeneficiario(cantidad: number): string[] {
+  if (cantidad === 0) return [];
+  const lineas = cantidad === 1 ? '1 línea' : `${cantidad} líneas`;
+  return [
+    `Retención sin beneficiario: ${lineas} de retenciones a terceros no dicen a quién se entregan. Complete el beneficiario del descuento para que el auxiliar muestre cuánto se le debe a cada uno.`,
+  ];
+}

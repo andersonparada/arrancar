@@ -62,9 +62,45 @@ export const ROLES_DE_CUENTA = [
   'cargas_laborales_por_pagar',
   'ingresos_por_produccion_en_formacion',
   'renta_en_especie_por_pagar',
+  // Planilla (`docs/modulos/diseno-planilla.md` §9.3)
+  'planilla_administracion',
+  'planilla_ventas',
+  'mano_de_obra_de_produccion',
+  'mano_de_obra_por_asignar',
+  'sueldos_por_pagar',
+  'cuotas_de_seguridad_social_por_pagar',
+  'isr_de_asalariados_por_pagar',
+  'retenciones_a_terceros_por_pagar',
+  'provision_aguinaldo',
+  'provision_bono_14',
+  'provision_vacaciones',
+  'provision_indemnizacion',
+  'provision_cuotas_omitidas',
+  'gasto_no_deducible_de_planilla',
+  'efectivo_para_planilla',
+  'caja_general_de_planilla',
+  'especie_entregada_al_personal',
+  'ajustes_de_neto_de_planilla',
+  'recuperacion_de_provisiones_laborales',
+  'prestamos_y_deudas_de_empleados',
 ] as const;
 
 export type RolDeCuenta = (typeof ROLES_DE_CUENTA)[number];
+
+/**
+ * Los permisos que abren una lectura reservada de las líneas contables (P-14): una línea que un módulo marca con uno de
+ * ellos muestra su tercero solo a quien lo tiene; los demás ven una referencia fija y los totales. La unidad de trabajo
+ * se los pasa a PostgreSQL (`app.lecturas_reservadas`) y cada módulo que declare una nueva lectura reservada lo suma aquí.
+ */
+export const PERMISOS_DE_LECTURA_RESERVADA: readonly string[] = ['planilla.embargos.ver'];
+
+/** Lo que un módulo marca en una línea de su evento para que Contabilidad la proteja. */
+export interface ReservaDeLecturaEnLinea {
+  /** El permiso que levanta la reserva (uno de `PERMISOS_DE_LECTURA_RESERVADA`). */
+  permiso: string;
+  /** Una referencia opaca y fija por documento (por ejemplo `EMB-3F2A9C10`), que no revela nada de su origen. */
+  referencia: string;
+}
 
 /** Para qué se piden los saldos de los auxiliares. */
 export type PropositoDeSaldos = 'apertura' | 'cuadratura';
@@ -85,6 +121,18 @@ export interface SaldosDeAuxiliares {
   lineas: LineaDeSaldoDeAuxiliar[];
   /** Lo que el módulo no pudo calcular o dejó sin resolver, dicho para el usuario. */
   pendientes: string[];
+  /**
+   * El módulo reserva sus montos a quien tiene un permiso propio que el operador de la pregunta no trae (p. ej. Planilla,
+   * `planilla.montos.ver`): las revisiones que muestran el desglose por módulo no lo incluyen. Las líneas y los totales
+   * contables no cambian: quien arma la apertura los ve igual.
+   */
+  montosReservados?: boolean;
+  /**
+   * El módulo dejó de registrar esos roles en la contabilidad (Planilla con `registrar_provisiones = no`) y sus líneas ya no
+   * los incluyen: si el mayor de sus cuentas todavía tiene saldo, la revisión del cierre avisa con este mensaje que el
+   * contador debe revertirlo.
+   */
+  saldosPorRevertir?: { roles: RolDeCuenta[]; mensaje: string };
 }
 
 /** Una llave que un módulo ofrece para enlazar un rol con una cuenta contable. */

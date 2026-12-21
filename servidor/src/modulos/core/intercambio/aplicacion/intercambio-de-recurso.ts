@@ -53,9 +53,9 @@ export interface DatosDelRecurso<Registro, Solicitud, Filtro = void> {
   sinAsignarAlCrear?: boolean;
   /**
    * Opcional: algo que decir de una fila creada (en el ensayo y al importar), como el vencimiento que el sistema
-   * propuso. Sale en `avisos` del resultado, sin impedir importar.
+   * propuso. Puede ser uno o varios avisos por fila. Salen en `avisos` del resultado, sin impedir importar.
    */
-  avisarDeFila?: (solicitud: Solicitud, creado: unknown) => AvisoDeFila | null;
+  avisarDeFila?: (solicitud: Solicitud, creado: unknown) => AvisoDeFila | AvisoDeFila[] | null;
   /**
    * Es un reporte que solo se exporta: el Excel lleva la hoja de datos, sin la de «Instrucciones» (que solo tiene
    * sentido para llenar una plantilla de importación); si hay `notasDeInstrucciones`, van en una segunda hoja «Notas».
@@ -188,8 +188,10 @@ export class IntercambioDeRecurso<Registro, Solicitud, Filtro = void> {
   ): Promise<ErrorDeImportacion | null> {
     try {
       const creado = await this.dependencias.unidadDeTrabajo.aislar(() => this.dependencias.crear(operador, solicitud));
-      const aviso = this.dependencias.avisarDeFila?.(solicitud, creado);
-      if (aviso) avisos.push({ fila: numero, columna: this.tituloDeColumna(aviso.campo), mensaje: aviso.mensaje });
+      const dados = [this.dependencias.avisarDeFila?.(solicitud, creado) ?? []].flat();
+      for (const aviso of dados) {
+        avisos.push({ fila: numero, columna: this.tituloDeColumna(aviso.campo), mensaje: aviso.mensaje });
+      }
       return null;
     } catch (error) {
       const esperado = error instanceof ErrorEsperado ? error : this.dependencias.interpretarError(error);

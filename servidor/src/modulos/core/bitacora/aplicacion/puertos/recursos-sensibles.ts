@@ -2,4 +2,6 @@
 export interface RecursosSensibles {
   /** Permiso que exige el recurso, o `undefined` si no es sensible. */
   permisoDe(recurso: string): string | undefined;
+  /** Si el recurso oculta hasta la existencia de sus entradas a quien no tiene el permiso. */
+  ocultaExistencia(recurso: string): boolean;
 }

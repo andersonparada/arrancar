@@ -49,12 +49,17 @@ const enLote = (cuerpo: Record<string, unknown>, ids: string[]) =>
     trabajadorIds: ids,
     fechaDeFin: '2026-05-15',
     confirmoSinInamovilidad: true,
+    confirmoRenunciaEscritaYVoluntaria: true,
     ...cuerpo,
   });
 
 describe('fin de plazo u obra antes de la fecha pactada (CT arts. 25 b y 84)', () => {
   it('una terminación individual con modalidad fecha se rechaza, y con otra causa pasa', async () => {
-    const cuerpo = { fechaDeFin: '2026-05-15', confirmoSinInamovilidad: true };
+    const cuerpo = {
+      fechaDeFin: '2026-05-15',
+      confirmoSinInamovilidad: true,
+      confirmoRenunciaEscritaYVoluntaria: true,
+    };
     const rechazada = await cuenta.propietario.post(`${RUTA}/${porFechaId}/terminar`, {
       ...cuerpo,
       causaDeFin: 'fin_de_plazo_u_obra',
@@ -64,6 +69,7 @@ describe('fin de plazo u obra antes de la fecha pactada (CT arts. 25 b y 84)', (
     const otra = await cuenta.propietario.post(`${RUTA}/${porFechaId}/terminar`, {
       ...cuerpo,
       causaDeFin: 'mutuo_acuerdo',
+      constaPorEscrito: true,
     });
     expect(otra.estado, JSON.stringify(otra.cuerpo)).toBe(200);
   });
@@ -92,6 +98,7 @@ describe('terminar pasada la fecha pactada', () => {
       fechaDeFin: '2026-05-15',
       causaDeFin: 'fin_de_plazo_u_obra',
       confirmoSinInamovilidad: true,
+      confirmoRenunciaEscritaYVoluntaria: true,
     });
     expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(200);
     expect(respuesta.cuerpo.avisosDeLaTerminacion).toContain('posible_contrato_indefinido');

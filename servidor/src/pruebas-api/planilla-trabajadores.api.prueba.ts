@@ -170,7 +170,7 @@ describe('montos y cuenta bancaria', () => {
   });
 });
 
-const FIN = { confirmoSinInamovilidad: true, fechaDeFin: '2026-04-30' };
+const FIN = { confirmoSinInamovilidad: true, confirmoRenunciaEscritaYVoluntaria: true, fechaDeFin: '2026-04-30' };
 const terminar = (id: string, cuerpo: object) =>
   cuenta.propietario.post(`${RUTA}/${id}/terminar`, { ...FIN, ...cuerpo });
 
@@ -187,7 +187,7 @@ describe('relación laboral', () => {
     expect(reabierto.cuerpo.trabajador.activo).toBe(true);
     expect(reabierto.cuerpo.condiciones[0].vigenteHasta).toBeNull();
 
-    await terminar(id, { causaDeFin: 'renuncia' });
+    await terminar(id, { causaDeFin: 'renuncia', constaPorEscrito: true });
     const traslape = await cuenta.propietario.post(`${RUTA}/${id}/relaciones`, {
       relacion: altaDeTrabajador(escenario).relacion,
       condicion: altaDeTrabajador(escenario).condicion,

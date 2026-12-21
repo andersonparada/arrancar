@@ -11,6 +11,7 @@ import { detallesDeInmueble } from '../composables/inmuebles/detalles-de-inmuebl
 import { usarFichaDeInmueble } from '../composables/inmuebles/usar-ficha-de-inmueble';
 import { usarValoresDeInmueble } from '../composables/inmuebles/valores/usar-valores-de-inmueble';
 import { usarNombresDeUbicacion } from '../composables/localidades/usar-nombres-de-ubicacion';
+import { AYUDA_EMPRESAS } from '../ayuda';
 import { VENTANAS_EMPRESAS } from '../textos';
 
 const props = defineProps<{ inmuebleId: string }>();
@@ -24,7 +25,12 @@ const volver = { texto: `Volver a ${ventana.titulo}`, ruta: { name: 'empresas.in
 
 <template>
   <div v-if="registro" class="space-y-4">
-    <EncabezadoPagina :titulo="String(registro.nombre)" descripcion="Inmueble" :volver="volver">
+    <EncabezadoPagina
+      :titulo="String(registro.nombre)"
+      descripcion="Inmueble"
+      :volver="volver"
+      :ayuda="AYUDA_EMPRESAS.fichaDeInmueble"
+    >
       <InsigniaBase v-if="!registro.activo" tono="rojo">Inactivo</InsigniaBase>
       <BotonBase v-permiso="'empresas.inmuebles.editar'" variante="secundario" :icono="Pencil" @click="editar">
         Editar

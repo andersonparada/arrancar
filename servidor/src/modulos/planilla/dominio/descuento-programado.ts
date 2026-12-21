@@ -1,26 +1,39 @@
 import { Entidad } from '../../core/compartido/dominio/entidad.js';
 import { Identificador } from '../../core/compartido/dominio/identificador.js';
 import {
+  esCierreReversible,
   esCondonable,
+  type CierreDelDescuento,
   type DatosDeDescuento,
   type EstadoDeDescuento,
   type PagoDeAnticipo,
 } from './datos-de-descuento.js';
+import { AbonoDeDescuentoCerrado } from './abonos/errores-de-abono.js';
 import {
   AnticipoNoEstaPorPagar,
+  AnticipoInformadoNoSube,
   AnticipoPagadoNoSeCorrige,
+  DescuentoNoTerminado,
   DescuentoNoVigente,
   DescuentoYaAnulado,
   DescuentoYaTerminado,
+  MontoTotalMenorQueLoCobrado,
   MontoTotalNoSeQuita,
 } from './errores-de-descuento.js';
 import { validarDescuento } from './reglas-de-descuento.js';
 
 /** Lo que una corrección deja de cobrar de un anticipo o una deuda con el patrono; quitar el monto total no se permite. */
-function centavosQueDejaDeCobrar(antes: DatosDeDescuento, despues: DatosDeDescuento): number {
+function centavosQueDejaDeCobrar(antes: DatosDeDescuento, despues: DatosDeDescuento, cobrado: number): number {
   if (!esCondonable(antes.clase) || antes.montoTotalCentavos === null) return 0;
   if (despues.montoTotalCentavos === null) throw new MontoTotalNoSeQuita();
+  if (despues.montoTotalCentavos < cobrado) throw new MontoTotalMenorQueLoCobrado();
   return Math.max(0, antes.montoTotalCentavos - despues.montoTotalCentavos);
+}
+
+/** Un anticipo no sube de monto: ya está informado a Contabilidad y el dinero nuevo se registra como otro anticipo. */
+function exigirQueElAnticipoNoSuba(antes: DatosDeDescuento, despues: DatosDeDescuento): void {
+  if (antes.clase !== 'anticipo') return;
+  if ((despues.montoTotalCentavos ?? 0) > (antes.montoTotalCentavos ?? 0)) throw new AnticipoInformadoNoSube();
 }
 
 export type DescuentoProgramadoId = Identificador<'DescuentoProgramado'>;
@@ -39,6 +52,8 @@ export interface PropiedadesDeDescuento extends DatosDeDescuento, UbicacionDeDes
   motivo: string | null;
   /** El pago del anticipo, si lo hubo. */
   pago: PagoDeAnticipo | null;
+  /** Por qué está terminado o anulado; `null` si no lo está (§37.14). */
+  cierre: CierreDelDescuento | null;
 }
 
 /**
@@ -79,6 +94,7 @@ export class DescuentoProgramado extends Entidad<DescuentoProgramadoId> {
       estado: datos.porPagar === true ? 'por_pagar' : 'vigente',
       motivo: null,
       pago: datos.pago ?? null,
+      cierre: null,
     });
   }
 
@@ -89,31 +105,59 @@ export class DescuentoProgramado extends Entidad<DescuentoProgramadoId> {
   /**
    * Cambia lo escrito (el trabajador y la clase no cambian). El caso de uso revisa antes que ninguna planilla lo haya
    * aplicado. En un anticipo o una deuda con el patrono no se quita el monto total, y bajarlo es condonar la diferencia:
-   * la devuelve (en centavos) para que el caso de uso exija el control de condonar (§31.5 2).
+   * la devuelve (en centavos) para que el caso de uso exija el control de condonar (§31.5 2). El monto nuevo no baja de lo
+   * ya cobrado (`cobradoCentavos`: planillas aprobadas más abonos menos reintegros vigentes).
    * @returns los centavos que la corrección deja de cobrar (0 si no baja el monto total).
-   * @throws DescuentoNoVigente, AnticipoPagadoNoSeCorrige, MontoTotalNoSeQuita, DescuentoInvalido, AnticipoInvalido o
+   * @throws DescuentoNoVigente, AnticipoPagadoNoSeCorrige, AnticipoInformadoNoSube, MontoTotalNoSeQuita, MontoTotalMenorQueLoCobrado, DescuentoInvalido, AnticipoInvalido o
    *   DescuentoSinAutorizacion.
    */
-  corregir(datos: DatosDeDescuento): number {
+  corregir(datos: DatosDeDescuento, cobradoCentavos = 0): number {
     this.exigirVigente();
     if (this.propiedades.pago !== null) throw new AnticipoPagadoNoSeCorrige();
     const { trabajadorId, clase } = this.propiedades;
-    const reducido = centavosQueDejaDeCobrar(this.propiedades, datos);
-    const nuevos = validarDescuento({ ...datos, trabajadorId, clase });
+    const reducido = centavosQueDejaDeCobrar(this.propiedades, datos, cobradoCentavos);
+    exigirQueElAnticipoNoSuba(this.propiedades, datos);
+    const { periodosMinimosDelPlan, constancia } = this.propiedades;
+    const conArchivo =
+      datos.constancia === null ? null : { ...datos.constancia, archivoId: constancia?.archivoId ?? null };
+    const nuevos = validarDescuento({ ...datos, trabajadorId, clase, periodosMinimosDelPlan, constancia: conArchivo });
     this.propiedades = { ...this.propiedades, ...nuevos };
     return reducido;
   }
 
-  /** Registra el pago de un anticipo «por pagar» y desde ahora se descuenta. @throws AnticipoNoEstaPorPagar */
+  /**
+   * Registra el pago de un anticipo «por pagar» y desde ahora se descuenta. El plan de descuento (CT art. 99) empieza con
+   * la fecha del pago, no con la del registro: nada se descuenta de lo que aún no se entregó (CT arts. 62 y 100).
+   * @throws AnticipoNoEstaPorPagar
+   */
   pagar(pago: PagoDeAnticipo): void {
     if (this.propiedades.estado !== 'por_pagar') throw new AnticipoNoEstaPorPagar();
-    this.propiedades = { ...this.propiedades, estado: 'vigente', pago };
+    const fechaDeInicio = pago.fecha > this.propiedades.fechaDeInicio ? pago.fecha : this.propiedades.fechaDeInicio;
+    this.propiedades = { ...this.propiedades, estado: 'vigente', pago, fechaDeInicio };
   }
 
-  /** Lo deja de descontar sin borrarlo: lo ya descontado se conserva. @throws DescuentoNoVigente */
-  terminar(motivo: string): void {
+  /**
+   * Lo deja de descontar sin borrarlo: lo ya descontado se conserva. Guarda la causa del cierre; cada cierre sobrescribe la
+   * anterior.
+   * @throws DescuentoNoVigente
+   */
+  terminar(motivo: string, cierre: CierreDelDescuento): void {
     this.exigirVigente();
-    this.propiedades = { ...this.propiedades, estado: 'terminado', motivo };
+    this.propiedades = { ...this.propiedades, estado: 'terminado', motivo, cierre };
+  }
+
+  /**
+   * Vuelve a vigente un descuento que un abono o una planilla había terminado, porque ese cierre se deshizo y el saldo
+   * volvió a ser mayor que cero (§37.4). Solo la causa del cierre lo permite: una condonación, una anulación o un
+   * finiquito nunca se reabren como efecto de otra acción (§37.14). Borra la causa.
+   * @throws DescuentoNoTerminado o AbonoDeDescuentoCerrado
+   */
+  reabrir(): void {
+    if (this.propiedades.estado !== 'terminado') throw new DescuentoNoTerminado(this.propiedades.estado);
+    if (this.propiedades.cierre === null || !esCierreReversible(this.propiedades.cierre.causa)) {
+      throw new AbonoDeDescuentoCerrado();
+    }
+    this.propiedades = { ...this.propiedades, estado: 'vigente', motivo: null, cierre: null };
   }
 
   /**
@@ -124,7 +168,12 @@ export class DescuentoProgramado extends Entidad<DescuentoProgramadoId> {
   anular(motivo: string): void {
     if (this.propiedades.estado === 'anulado') throw new DescuentoYaAnulado();
     if (this.propiedades.estado === 'terminado') throw new DescuentoYaTerminado();
-    this.propiedades = { ...this.propiedades, estado: 'anulado', motivo };
+    this.propiedades = {
+      ...this.propiedades,
+      estado: 'anulado',
+      motivo,
+      cierre: { causa: 'anulacion', abonoId: null },
+    };
   }
 
   private exigirVigente(): void {

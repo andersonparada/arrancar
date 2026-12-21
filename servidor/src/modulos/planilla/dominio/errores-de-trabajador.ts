@@ -88,23 +88,28 @@ export class CondicionConRecibos extends ReglaDeNegocioInfringida {
   }
 }
 
-/** Un trabajador con recibos no se elimina: se termina su relación. */
-export class TrabajadorConRecibos extends ReglaDeNegocioInfringida {
-  readonly codigo = 'trabajador_con_recibos';
+/**
+ * La ficha tiene registros que se deben conservar (recibos, saldo inicial, protección u otro): se termina o inactiva su
+ * relación, no se elimina. Un solo código y un solo mensaje para toda causa, para que eliminar no sirva de oráculo de ninguna.
+ * `proteccionIds` (nunca fechas) es para dejar el rastro del intento; no sale en la respuesta.
+ */
+export class TrabajadorConRegistrosQueConservar extends ReglaDeNegocioInfringida {
+  readonly codigo = 'trabajador_con_registros_que_conservar';
 
-  constructor() {
-    super('El trabajador ya tiene recibos y no se puede eliminar: termine su relación laboral.');
+  constructor(readonly proteccionIds: string[] = []) {
+    super('La ficha tiene registros que se deben conservar. Termine o inactive la relación en lugar de eliminarla');
   }
 }
 
-/** Los saldos iniciales se quitan primero, con la carga abierta y su auditoría: eliminar la ficha no los borra en silencio. */
-export class TrabajadorConSaldoInicial extends ReglaDeNegocioInfringida {
-  readonly codigo = 'trabajador_con_saldo_inicial';
+/**
+ * Una llave foránea impidió borrar la ficha, su relación o sus condiciones. Es interna: el caso de uso la convierte en
+ * `TrabajadorConRegistrosQueConservar`, así que no sale por la API ni dice qué hay detrás.
+ */
+export class BorradoImpedidoPorReferencias extends ReglaDeNegocioInfringida {
+  readonly codigo = 'borrado_impedido_por_referencias';
 
   constructor() {
-    super(
-      'El trabajador tiene saldo inicial cargado: elimine primero su saldo inicial (con la carga abierta) y luego la ficha.',
-    );
+    super('Una llave foránea impide el borrado.');
   }
 }
 
@@ -169,5 +174,14 @@ export class DescripcionDelHechoRequerida extends DatoInvalido {
       'Describa el hecho que da fin al contrato (por ejemplo «fin de la cosecha de tabaco 2026»), de 10 a 300 letras.',
       { campo: 'descripcionDelHecho' },
     );
+  }
+}
+
+/** Un embargo no se asigna en la condición: nace de una orden judicial y se registra en Descuentos (CT arts. 96 y 97). */
+export class EmbargoEnLaCondicion extends ReglaDeNegocioInfringida {
+  readonly codigo = 'embargo_en_la_condicion';
+
+  constructor() {
+    super('Los embargos se registran en Descuentos, con su orden judicial.');
   }
 }

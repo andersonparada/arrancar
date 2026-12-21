@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { ClienteApi } from './soporte/cliente-api.js';
 import { comoPropietario } from './soporte/consultas-de-propietario.js';
+import { crearTerceroDePrueba } from './soporte/escenario-de-contratos.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import { crearUsuarioConPermisos, darDeAltaCuenta, type CuentaDePrueba } from './soporte/escenarios.js';
 import { cuentaConChequera, operadorDeLaCuenta } from './soporte/ordenes-de-bancos.js';
@@ -86,13 +87,19 @@ describe('destino del faltante de un retiro', () => {
     };
 
     const sinDestino = await supervisor.post(`${ruta}/liquidar`, faltante);
+    const sinTercero = await supervisor.post(`${ruta}/liquidar`, {
+      ...faltante,
+      destinoDelFaltante: 'cuenta_por_cobrar_al_custodio',
+    });
     const alCustodio = await supervisor.post(`${ruta}/liquidar`, {
       ...faltante,
       destinoDelFaltante: 'cuenta_por_cobrar_al_custodio',
+      custodioTerceroId: await crearTerceroDePrueba(cuenta.propietario, 'Custodio de la finca'),
     });
 
     expect(sinDestino.estado).toBe(400);
     expect(sinDestino.cuerpo.error.codigo).toBe('destino_del_faltante_obligatorio');
+    expect(sinTercero.cuerpo.error.codigo).toBe('custodio_sin_tercero');
     expect(alCustodio.cuerpo).toMatchObject({
       estado: 'liquidado',
       destinoDelFaltante: 'cuenta_por_cobrar_al_custodio',

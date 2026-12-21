@@ -106,8 +106,10 @@ describe('Bono 14 pagado por una condición que ya no lo paga', () => {
     await bono14EnLaCondicion('quitar');
     const terminada = await cuenta.propietario.post(`/api/planilla/trabajadores/${escenario.trabajadorId}/terminar`, {
       confirmoSinInamovilidad: true,
+      confirmoRenunciaEscritaYVoluntaria: true,
       fechaDeFin: FIN,
       causaDeFin: 'renuncia',
+      constaPorEscrito: true,
     });
     expect(terminada.estado, JSON.stringify(terminada.cuerpo)).toBe(200);
     const creada = await cuenta.propietario.post(`${RUTA_DE_PLANILLAS}/finiquito`, {

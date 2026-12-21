@@ -1,3 +1,4 @@
+import { partidaParaAuditoria } from '../../dto/partida-para-auditoria.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
 import { PartidaYaReversada } from '../../../dominio/errores-de-partida.js';
@@ -35,7 +36,7 @@ export class AnularPartida {
       const partida = await cargarPartidaParaCambiar(this.dependencias, partidaId);
       await this.contabilizador.exigirPermisoParaCambiar(partida, pedido.permisos);
       if (await partidas.tieneReversa(Identificador.desde(partidaId) as PartidaId)) throw new PartidaYaReversada();
-      const anterior = await consultas.obtener(partidaId);
+      const anterior = partidaParaAuditoria(await consultas.obtener(partidaId));
       partida.anular({ usuarioId: operador.usuarioId, motivo: pedido.motivo, ahora: new Date() });
       const periodo = await periodos.bloquearParaEscribir(periodoDeFecha(partida.fecha, partida.mes === 13));
       periodo.exigirAbierto();

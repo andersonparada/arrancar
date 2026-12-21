@@ -145,6 +145,18 @@ describe('liquidación: avisos de lo que el finiquito no calcula', () => {
     expect(codigos({ causaDeFin: 'despido_injustificado' })).toContain('indemnizacion_fuera_del_sistema');
   });
 
+  it('el despido indirecto deja la indemnización fuera del sistema, sin aviso del art. 84', () => {
+    expect(codigos({ causaDeFin: 'despido_indirecto' })).toContain('indemnizacion_fuera_del_sistema');
+    const plazoFijo = {
+      tipoDeContrato: 'plazo_fijo',
+      modalidadDelPlazo: 'hecho',
+      causaDeFin: 'despido_indirecto',
+    } as const;
+    const avisos = codigos(plazoFijo);
+    expect(avisos).toContain('indemnizacion_fuera_del_sistema');
+    expect(avisos).not.toContain('terminacion_antes_del_plazo');
+  });
+
   it('el fin de plazo de un contrato que se tiene por indefinido también (CT art. 26)', () => {
     const cambios = {
       tipoDeContrato: 'plazo_fijo',

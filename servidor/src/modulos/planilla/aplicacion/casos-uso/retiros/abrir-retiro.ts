@@ -143,7 +143,11 @@ export class AbrirRetiro {
     const abierto = (await retiros.buscar(retiroId))!;
     const registro = { recurso: RECURSO_DE_RETIROS, registroId: retiroId };
     await auditoria.registrar({ ...registro, accion: 'pagar', anterior: abierto });
-    await eventos.publicar([new RetiroAbierto(datosDelEventoDeRetiro(operador, abierto, abierto.fecha))]);
+    await eventos.publicar([
+      new RetiroAbierto(
+        await datosDelEventoDeRetiro(this.dependencias, { operador, retiro: abierto, fecha: abierto.fecha }),
+      ),
+    ]);
   }
 
   /** La orden a Bancos según la forma: emitir el cheque o registrar la nota de débito, con el retiro como origen. */

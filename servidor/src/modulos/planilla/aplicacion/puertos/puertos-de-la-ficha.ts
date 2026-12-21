@@ -1,3 +1,4 @@
+import type { ReglasDeTerminacion } from '../../dominio/inamovilidad-al-terminar.js';
 import type { EstadoDeInscripcion } from '../../dominio/datos-patronales.js';
 import type { Periodicidad } from '../../dominio/datos-de-puesto.js';
 import type { Operador } from '../../../core/compartido/aplicacion/operador.js';
@@ -74,6 +75,8 @@ export interface PoliticaDeTrabajadores {
   modalidadTemporalPredeterminada(contexto: ContextoEmpresa): Promise<'hecho' | 'fecha'>;
   /** Los días después de la fecha de fin que la empresa se da para pagar el finiquito (`planilla.finiquito.dias_para_pagar`). */
   diasParaPagarElFiniquito(contexto: ContextoEmpresa): Promise<number>;
+  /** Lo que la empresa decidió para terminar a personas con protección registrada (`planilla.terminacion.*`). */
+  reglasDeTerminacion(contexto: ContextoEmpresa): Promise<ReglasDeTerminacion>;
 }
 
 /** Una persona que el alta rápida pide registrar en Terceros (sin papel de cliente ni de proveedor). */

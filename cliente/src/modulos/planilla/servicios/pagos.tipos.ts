@@ -58,6 +58,7 @@ export interface Retiro {
   faltante: string | null;
   motivoDeFaltante: string | null;
   destinoDelFaltante: DestinoDelFaltante | null;
+  custodioTerceroId: string | null;
   movimientoDeDepositoId: string | null;
   fechaDeAnulacion: string | null;
   motivoDeAnulacion: string | null;
@@ -130,6 +131,8 @@ export interface DatosDeLiquidacion {
   referencia?: string;
   motivoDeFaltante?: string;
   destinoDelFaltante?: DestinoDelFaltante;
+  /** El tercero a quien se le cobra el faltante (obligatorio con `cuenta_por_cobrar_al_custodio`). */
+  custodioTerceroId?: string;
 }
 
 export interface DatosDeAnulacionDePago {

@@ -1,0 +1,84 @@
+import type { TextoDeAviso } from './avisos-de-embargos';
+
+/**
+ * Lo que dicen los avisos de la liquidación (finiquito) y de la terminación, y qué hacer. Cada uno es un código que
+ * manda el servidor; ninguno lleva cifras. Los que piden decisión de la empresa salen como «por revisar».
+ */
+export const TEXTOS_DE_FINIQUITO: Record<string, TextoDeAviso> = {
+  prestacion_mensualizada_riesgo_salarial: {
+    texto:
+      'Su condición paga el Aguinaldo o el Bono 14 como monto fijo cada período. Eso se trata como salario: la prestación se vuelve a deber en su fecha y sube la base de las cuotas del IGSS. Quite ese concepto de su condición y consúltelo con su contador o su abogado.',
+    gravedad: 'revisar',
+  },
+  prestacion_por_condicion_por_revisar: {
+    texto:
+      'Parte del Aguinaldo o del Bono 14 ya se le pagó como concepto fijo de su condición. Revise que no se pague dos veces: lo pagado por la condición se descontó de lo que se liquida aquí, pero confírmelo antes de aprobar.',
+    gravedad: 'revisar',
+  },
+  posible_contrato_indefinido: {
+    texto:
+      'Terminó pasada la fecha pactada o por una labor permanente: la ley lo puede tener por contrato indefinido (Código de Trabajo, art. 26) y entonces corresponde indemnización. Revíselo con su abogado antes de pagar.',
+    gravedad: 'revisar',
+  },
+  indemnizacion_fuera_del_sistema: {
+    texto:
+      'Puede existir una obligación por la terminación (indemnización o daños y perjuicios) que Arrancar no calcula: se liquida fuera de este documento. Consulte a su abogado antes de pagar.',
+    gravedad: 'revisar',
+  },
+  terminacion_antes_del_plazo: {
+    texto:
+      'Se terminó antes de cumplirse el plazo o la obra pactados (Código de Trabajo, art. 84): pueden deberse daños y perjuicios.',
+    gravedad: 'revisar',
+  },
+  terminacion_con_posible_inamovilidad: {
+    texto:
+      'En su ficha figura como madre trabajadora: puede estar protegida contra la terminación (Código de Trabajo, arts. 151 c y 153) y la reinstalación es un riesgo. Revíselo con su abogado.',
+    gravedad: 'revisar',
+  },
+  prestacion_post_mortem_fuera_del_sistema: {
+    texto: 'La prestación por fallecimiento se liquida fuera de este documento.',
+    gravedad: 'revisar',
+  },
+  relacion_anterior_sin_finiquito: {
+    texto: 'Tuvo una relación anterior que no se liquidó en Arrancar: revise que sus prestaciones estén al día.',
+    gravedad: 'revisar',
+  },
+  prestaciones_fuera_de_este_documento: {
+    texto: 'La empresa dejó algunas prestaciones fuera de este documento: se liquidan por aparte.',
+    gravedad: 'informativo',
+  },
+  isr_de_finiquito_por_revisar: {
+    texto:
+      'Las vacaciones compensadas están gravadas con el ISR y este documento no calcula esa retención. Pida a su contador que la revise.',
+    gravedad: 'revisar',
+  },
+  vacaciones_de_anios_anteriores_por_revisar: {
+    texto: 'Hay años de vacaciones anteriores sin historial completo: revíselos antes de pagar.',
+    gravedad: 'revisar',
+  },
+  vacaciones_pendientes_mayores_a_5_anios: {
+    texto: 'Tiene vacaciones sin gozar de hace más de cinco años: revise si todavía se pueden reclamar.',
+    gravedad: 'revisar',
+  },
+  vacaciones_gozadas_sin_dias: {
+    texto: 'Hay vacaciones gozadas sin días anotados: complételas para que se descuenten bien.',
+    gravedad: 'revisar',
+  },
+  sin_historial_completo: {
+    texto:
+      'La relación empezó antes de que el sistema tuviera historial y no hay saldo inicial declarado: lo liquidado puede estar incompleto. Declare su saldo inicial o revise a mano antes de firmar.',
+    gravedad: 'revisar',
+  },
+  periodo_anterior_sin_historial: {
+    texto: 'El Aguinaldo o el Bono 14 de un período anterior no tiene historial: se liquida fuera de este documento.',
+    gravedad: 'revisar',
+  },
+  prestacion_anterior_sin_pago_registrado: {
+    texto: 'Una prestación de un período anterior no tiene pago registrado: revise si se pagó.',
+    gravedad: 'revisar',
+  },
+  pago_mayor_que_el_pendiente_del_saldo: {
+    texto: 'Lo pagado después del corte del saldo inicial supera lo que estaba pendiente: el excedente no se descontó.',
+    gravedad: 'revisar',
+  },
+};

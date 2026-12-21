@@ -1,5 +1,6 @@
 import type { Component } from 'vue';
 import type { RouteRecordRaw } from 'vue-router';
+import type { ClaveDeGlosario } from './ayuda/glosario';
 
 /** Dónde va cada opción dentro de su módulo, siempre en este orden. */
 export type SeccionMenu = 'operacion' | 'administracion' | 'reportes';
@@ -62,6 +63,61 @@ export interface DefinicionModuloCliente {
   menu: GrupoMenu[];
   /** Secciones que aporta a formularios y fichas de otros módulos. */
   secciones?: SeccionAportada[];
+  /** Pasos que el módulo suma a la guía «Primeros pasos» de Inicio. */
+  primerosPasos?: PasoDeGuia[];
+}
+
+/** Ruta de la propia app: empieza con `/` y no con `//` (nunca un destino externo). Se valida con `esRutaInterna`. */
+export type RutaInterna = string;
+
+/** Algo que hace falta antes de usar una pantalla; el enlace solo se ofrece si el usuario puede abrir su destino. */
+export interface RequisitoDeAyuda {
+  texto: string;
+  ruta?: RutaInterna;
+  /** Nombre de la pantalla a la que lleva `ruta` («Roles»); el enlace dice «Ir a Roles». */
+  destino?: string;
+  /** Permiso que hace falta para abrir `ruta`. */
+  permiso?: string;
+  /** Módulo que debe estar activo para abrir `ruta`. */
+  modulo?: string;
+  /** A quién pedirlo si el usuario no puede hacerlo él mismo. */
+  quien?: 'cuenta' | 'soporte';
+}
+
+/** Ayuda de una pantalla (el botón «¿Cómo se usa?» del encabezado). Las secciones vacías no se muestran. */
+export interface AyudaDePantalla {
+  para: string;
+  antes?: RequisitoDeAyuda[];
+  pasos?: string[];
+  preguntas?: { pregunta: string; respuesta: string }[];
+  terminos?: ClaveDeGlosario[];
+}
+
+/** Grupo de la guía «Primeros pasos»; crece con cada módulo que suma el suyo. */
+export type GrupoDeGuia = 'configurar-empresa';
+
+/** Un paso de la guía «Primeros pasos». */
+export interface PasoDeGuia {
+  /** Nombre del paso en el cliente. */
+  clave: string;
+  /** Pasos del servidor: hecho si todos lo están, desconocido si alguno es `null`; sin claves es `informativo`. */
+  clavesDelServidor?: string[];
+  grupo: GrupoDeGuia;
+  /** Centenas por módulo; menor primero. */
+  orden: number;
+  tipo: 'automatico' | 'si-aplica' | 'informativo';
+  titulo: string;
+  porQue: string;
+  /** Lleva a la pantalla del paso. `:empresaActiva` se cambia por el id de la empresa con la que trabaja el usuario. */
+  ruta?: RutaInterna;
+  /** Nombre de la pantalla a la que lleva `ruta` («Roles»); el enlace dice «Ir a Roles». */
+  destino?: string;
+  /** Permisos que hacen falta (todos) para abrir `ruta`: sin ellos el paso no se muestra. */
+  permisos?: string[];
+  /** No cuenta para el avance ni para dar por lista la guía (p. ej. Localidades). */
+  opcional?: boolean;
+  /** Un paso informativo que, además de su texto, dice qué módulos tiene la cuenta y cómo llegar a soporte. */
+  muestra?: 'modulos-y-soporte';
 }
 
 declare module 'vue-router' {

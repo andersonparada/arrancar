@@ -1,16 +1,9 @@
-import {
-  Briefcase,
-  Building2,
-  FileSpreadsheet,
-  ListChecks,
-  PackageOpen,
-  UserRound,
-  Users,
-  UsersRound,
-} from 'lucide-vue-next';
+import { Briefcase, Building2, ListChecks, PackageOpen, UserRound, Users, UsersRound } from 'lucide-vue-next';
 import type { DefinicionModuloCliente } from '@/modulos/core/tipos';
+import { ENTRADAS_DE_DESCUENTOS, RUTAS_DE_DESCUENTOS } from './descuentos-del-modulo';
 import { ENTRADAS_DE_DECLARACIONES, RUTAS_DE_DECLARACIONES } from './declaraciones-del-modulo';
 import { ENTRADAS_DE_OPERACION, RUTAS_DE_OPERACION } from './operacion-del-modulo';
+import { ENTRADAS_DE_REPORTES, RUTAS_DE_REPORTES } from './reportes-del-modulo';
 import { RUTAS_DE_SOPORTE } from './soporte-del-modulo';
 import { NOMBRE_PLANILLA, VENTANAS_PLANILLA } from './textos';
 // generador: importaciones
@@ -96,6 +89,12 @@ export const moduloPlanilla: DefinicionModuloCliente = {
       meta: { permiso: 'planilla.trabajadores.crear', titulo: VENTANAS_PLANILLA.trabajadores.altaRapida },
     },
     {
+      path: '/planilla/trabajadores/terminar-temporada',
+      name: 'planilla.trabajadores.terminar-temporada',
+      component: () => import('./paginas/TerminarTemporada.vue'),
+      meta: { permiso: 'planilla.trabajadores.editar', titulo: VENTANAS_PLANILLA.trabajadores.terminarTemporada },
+    },
+    {
       path: '/planilla/trabajadores/:trabajadorId',
       name: 'planilla.trabajadores.ficha',
       component: () => import('./paginas/FichaDeTrabajador.vue'),
@@ -110,12 +109,6 @@ export const moduloPlanilla: DefinicionModuloCliente = {
       meta: { permiso: 'planilla.trabajadores.editar', titulo: VENTANAS_PLANILLA.trabajadores.editar },
     },
     {
-      path: '/planilla/reportes/planilla-del-periodo',
-      name: 'planilla.reporte-planilla-del-periodo',
-      component: () => import('./paginas/ReporteDePlanillaDelPeriodo.vue'),
-      meta: { permiso: 'planilla.planillas.ver', titulo: VENTANAS_PLANILLA.reporteDePlanilla.titulo },
-    },
-    {
       path: '/planilla/saldos-iniciales',
       name: 'planilla.saldos-iniciales',
       component: () => import('./paginas/SaldosIniciales.vue'),
@@ -125,6 +118,8 @@ export const moduloPlanilla: DefinicionModuloCliente = {
         titulo: VENTANAS_PLANILLA.saldosIniciales.titulo,
       },
     },
+    ...RUTAS_DE_DESCUENTOS,
+    ...RUTAS_DE_REPORTES,
     ...RUTAS_DE_OPERACION,
     ...RUTAS_DE_DECLARACIONES,
     // generador: rutas
@@ -171,13 +166,6 @@ export const moduloPlanilla: DefinicionModuloCliente = {
           permiso: 'planilla.trabajadores.ver',
         },
         {
-          titulo: VENTANAS_PLANILLA.reporteDePlanilla.titulo,
-          ruta: '/planilla/reportes/planilla-del-periodo',
-          icono: FileSpreadsheet,
-          seccion: 'reportes',
-          permiso: 'planilla.planillas.ver',
-        },
-        {
           titulo: VENTANAS_PLANILLA.saldosIniciales.titulo,
           ruta: '/planilla/saldos-iniciales',
           icono: PackageOpen,
@@ -185,6 +173,8 @@ export const moduloPlanilla: DefinicionModuloCliente = {
           permiso: 'planilla.saldos-iniciales.ver',
           ademasPermisos: ['planilla.montos.ver'],
         },
+        ...ENTRADAS_DE_DESCUENTOS,
+        ...ENTRADAS_DE_REPORTES,
         ...ENTRADAS_DE_OPERACION,
         ...ENTRADAS_DE_DECLARACIONES,
         // generador: menu

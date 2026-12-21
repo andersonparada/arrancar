@@ -399,12 +399,13 @@ contador (2026-12-15). Antes de programarlos se comprueban contra el código (pr
    corregido por el contador, 2.6).
 3. **Fecha de inicio.**
 4. **Roles** (si aplica).
-5. **Usuarios** (si aplica).
-6. **Localidades** (opcional).
+5. **Localidades** (opcional).
+6. **Usuarios** (si aplica).
 7. **«Sus módulos y ajustes»** (informativo).
 
-El contador sugiere poner Localidades antes de Usuarios, por la forma de trabajar y no por algo fiscal («al dar
-acceso ya existe qué asignar»). Lo vuelve a mirar el representante en AY-4, cuando revisa el orden en pantalla.
+El contador sugirió poner Localidades antes de Usuarios, por la forma de trabajar y no por algo fiscal («al dar
+acceso ya existe qué asignar»). El representante lo aceptó en la revisión de AY-4 (2026-12-21, abajo): el orden
+vigente es el de esta lista.
 
 **Con Contabilidad activa** (contador, 2.8), la puesta en marcha completa sigue este orden, y **«Cerrar la carga» es
 siempre el último paso**: datos y fecha de inicio → saldos iniciales por módulo → inicio contable → nomenclatura →
@@ -482,8 +483,9 @@ menú lateral antes de registrar.»
     persona.»
   - «¿Por qué no puedo eliminar un rol? Porque alguien lo tiene asignado: quíteselo primero.» (Comprobado:
     `RolAsignadoAUsuarios`, «El rol está asignado a usuarios; reasígnelos antes de eliminarlo».)
-- Acceso total (ayuda ampliada): «Puede todo, incluso lo de los módulos que se activen después. Debe existir al
-  menos un rol así.» (Comprobado: `SeNecesitaUnRolConAccesoTotal`.)
+- Acceso total (ayuda ampliada): «Un rol con todos los permisos que se pueden asignar en la cuenta, incluso los de
+  módulos que se activen después. No incluye lo que solo hace soporte (activar módulos, ajustes del servicio). Debe
+  existir al menos un rol así.» (Comprobado: `SeNecesitaUnRolConAccesoTotal`.)
 
 ### Usuarios
 
@@ -493,7 +495,8 @@ menú lateral antes de registrar.»
 - Pasos:
   1. «Nuevo usuario»: escriba nombre y apellidos; el usuario para iniciar sesión se sugiere solo.
   2. Ponga una contraseña inicial y entréguesela en persona o por un mensaje privado; pídale que la cambie al
-     entrar, en «Mi contraseña». *(Representante P12. En el código no hay cambio obligatorio al primer ingreso, así
+     entrar, con el botón de la llave que verá junto a su nombre, al pie del menú (en el celular, abra primero el menú).
+     *(Representante P12; botón descrito el 2026-12-16. En el código no hay cambio obligatorio al primer ingreso, así
      que la segunda parte va; `pruebas-qa` lo confirma.)*
   3. Marque las empresas a las que entra y asígnele un rol.
 - Aviso al guardar sin roles ni permisos (en el cliente): «Este usuario todavía no podrá ver nada: asígnele un rol.»
@@ -552,17 +555,17 @@ de lo tocado, y borra sus bases de prueba.
 | Paso       | Lado                  | Qué                                                                                                                                                                                                                                                                                                                                                  | Depende de          | Quién decide o revisa antes / después                                                                                                                                                         | Estado                   |
 | ---------- | --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------ |
 | **AY-0**   | docs                  | Anotar en `docs/PLAN.md` la sección «Ayuda dentro de la app» (decisiones y bitácora), el contrato en `docs/ARQUITECTURA.md` §5 y la nota «Textos» (`<m>/ayuda.ts`).                                                                                                                                                                                  | Aprobación del dueño | Coordinador (Opus)                                                                                                                                                                            | **Hecho (2026-12-15)**   |
-| **AY-1**   | servidor              | Contrato `puestaEnMarcha` (con `permisos` en lista), validaciones del registro (S-1, S-3), contexto `core/puesta-en-marcha` (caso de uso, `GET /api/puesta-en-marcha` con `proteger()`, esquema Zod, solo lectura, tiempos máximos, savepoint por paso, límite de 30/min, `Cache-Control`) y las variables `core.ayuda.*`. Pruebas de §3.4.            | AY-0                | Antes: `arquitecto-de-datos` (solo lectura, savepoint, tiempos) y `seguridad` confirma lo aplicado. Después: revisión de Opus.                                                                  | **Hecho (2026-12-15)**    |
+| **AY-1**   | servidor              | Contrato `puestaEnMarcha` (con `permisos` en lista), validaciones del registro (S-1, S-3), contexto `core/puesta-en-marcha` (caso de uso, `GET /api/puesta-en-marcha` con `proteger()`, esquema Zod, solo lectura, tiempos máximos, savepoint por paso, límite de 30/min, `Cache-Control`) y las variables `core.ayuda.*`. Pruebas de §3.4. **Pendiente (2026-12-16):** el esquema de `core.ayuda.contacto_de_soporte` rechaza `\p{Cc}` y `\p{Cf}`; la variable nunca pasa a nivel empresa; prueba de que un rol con acceso total no puede cambiarla.            | AY-0                | Antes: `arquitecto-de-datos` (solo lectura, savepoint, tiempos) y `seguridad` confirma lo aplicado. Después: revisión de Opus.                                                                  | **Hecho (2026-12-15)**    |
 | **AY-2**   | servidor              | Pasos de core (`core.roles`, `core.usuarios`) y de empresas (`nit`, `razon-social`, `fecha-de-inicio`, `localidades` sin `security definer`).                                                                                                                                                                                                       | AY-1                | Antes: `arquitecto-de-datos` confirma localidades sin función (S-2). Después: revisión de Opus.                                                                                                | **Hecho (2026-12-15)**    |
-| **AY-3**   | cliente               | Piezas base: tipos, prop `ayuda` en `EncabezadoPagina`, `VentanaDeAyuda`, `AyudaAmpliada`, `AvisoDeRequisito` (rutas internas), `ayuda` en `CampoSelector`, acción estándar en `EstadoVacio`, `glosario.ts` (sin términos fiscales), regla `vue/no-v-html`. Pruebas de componentes.                                                                    | AY-0 (en paralelo con AY-1) | Revisión de Opus; `pruebas-qa` revisa la accesibilidad (teclado, lector de pantalla, celular).                                                                                         | Aprobado (2026-12-15)    |
-| **AY-4**   | cliente               | Guía «Primeros pasos»: `ApiPuestaEnMarcha`, `juntar-pasos.ts` y `estado-de-la-guia.ts` con pruebas (ocultar por grupo, omitir con «Volver a mostrar», aviso de grupo nuevo), `usar-primeros-pasos.ts`, `GuiaDePrimerosPasos`/`PasoDeLaGuia`, montaje en `PanelInicio`, `BotonDeGuia` y el paso «Sus módulos y ajustes». Corregir de paso que `PanelInicio` llame a `construirMenu` sin `funcionEncendida`. | AY-1, AY-2, AY-3    | `representante-del-usuario` (orden en pantalla, incluida la sugerencia del contador sobre Localidades); `pruebas-qa` de punta a punta con propietario, empleado sin permisos y soporte.        | Aprobado (2026-12-15)    |
-| **AY-5**   | cliente               | Textos de «Configurar la empresa» (§4): `core/ayuda.ts` y `empresas/ayuda.ts` en Elegir empresa, Empresas lista y ficha, Localidades, Departamentos, Inmuebles, Usuarios, Roles, Permisos de usuario y Mi contraseña; estados vacíos que faltan; etiqueta «Nombre o razón social»; prueba de cobertura de `ayuda` y de rutas internas.             | AY-3                | `representante-del-usuario` (tono); `pruebas-qa` en el navegador comprueba cada frase que describe la app.                                                                                     | Aprobado (2026-12-15)    |
+| **AY-3**   | cliente               | Piezas base: tipos, prop `ayuda` en `EncabezadoPagina`, `VentanaDeAyuda`, `AyudaAmpliada`, `AvisoDeRequisito` (rutas internas), `ayuda` en `CampoSelector`, acción estándar en `EstadoVacio`, `glosario.ts` (sin términos fiscales), regla `vue/no-v-html`. Pruebas de componentes.                                                                    | AY-0 (en paralelo con AY-1) | Revisión de Opus; `pruebas-qa` revisa la accesibilidad (teclado, lector de pantalla, celular).                                                                                         | Programado; falta la revisión de accesibilidad de `pruebas-qa` (junto con AY-5)   |
+| **AY-4**   | cliente               | Guía «Primeros pasos»: `ApiPuestaEnMarcha`, `juntar-pasos.ts` y `estado-de-la-guia.ts` con pruebas (ocultar por grupo, omitir con «Volver a mostrar», aviso de grupo nuevo), `usar-primeros-pasos.ts`, `GuiaDePrimerosPasos`/`PasoDeLaGuia`, montaje en `PanelInicio`, `BotonDeGuia` y el paso «Sus módulos y ajustes». Corregir de paso que `PanelInicio` llame a `construirMenu` sin `funcionEncendida`. | AY-1, AY-2, AY-3    | `representante-del-usuario` (orden en pantalla, incluida la sugerencia del contador sobre Localidades); `pruebas-qa` de punta a punta con propietario, empleado sin permisos y soporte.        | **Cliente hecho y revisado por el representante (2026-12-21; Localidades antes de Usuarios, con pruebas de la guía); falta el QA de punta a punta**    |
+| **AY-5**   | cliente               | Textos de «Configurar la empresa» (§4): `core/ayuda.ts` y `empresas/ayuda.ts` en Elegir empresa, Empresas lista y ficha, Localidades, Departamentos, Inmuebles, Usuarios, Roles, Permisos de usuario y Mi contraseña; estados vacíos que faltan; etiqueta «Nombre o razón social»; prueba de cobertura de `ayuda` y de rutas internas.             | AY-3                | `representante-del-usuario` (tono); `pruebas-qa` en el navegador comprueba cada frase que describe la app.                                                                                     | Programado (2026-12-16); falta la comprobación de `pruebas-qa` en el navegador (escritorio y celular, en especial las frases de la llave y del escudo) |
 | **AY-6**   | servidor + cliente    | Ayuda fiscal: NIT de la empresa (sin «CF»), tipo de persona, régimen de IVA, régimen de ISR y agente de retención en `SeccionFiscalDeEmpresa.vue` y en la ficha; términos fiscales del glosario; los textos de `libro-de-compras/textos.ts` de §4. Servidor: paso `libro-de-compras.datos-fiscales`, solo con Libro de compras activo; sin él, paso informativo sin casilla (§6, régimen sin Libro de compras); `contador-guatemala` valida su texto y se comprueba en el código qué supone cada módulo sin datos fiscales.                                                  | AY-1, AY-3          | **Antes:** `contador-guatemala` valida al 100 % cada texto (todos los regímenes, sin suponer agente retenedor), incluida la frase «ya no se puede mover libremente». Después: representante y Opus. | Servidor hecho (2026-12-15); falta el cliente    |
 | **AY-7**   | cliente (y algo de servidor) | Correcciones que la ayuda no debe tapar (lista debajo).                                                                                                                                                                                                                                                                                       | – (independiente)   | Revisión de Opus; `pruebas-qa`; `seguridad` revisa `SinPermiso` (S-7).                                                                                                                         | Hecho (2026-12-15) |
 | **AY-7b**  | cliente               | La pantalla Configuración envía el `motivo` de las 19 variables `auditada` (es un defecto de un control). *(Representante P10.)*                                                                                                                                                                                                                     | – (con AY-7)        | Revisión de Opus; `pruebas-qa`.                                                                                                                                                                | Hecho (2026-12-15)       |
 | **AY-7c**  | cliente               | Pantalla Configuración: selector con las opciones del esquema Zod para las 39 variables de opciones fijas, buscador y agrupar por módulo. *(Representante P10.)*                                                                                                                                                                                       | AY-7                | Revisión de Opus; `pruebas-qa`.                                                                                                                                                                | Aprobado (2026-12-15)    |
 | **AY-8**   | cliente               | Generador: las plantillas `cliente-textos`, `lista`, `pagina` y `ficha` crean `ayuda.ts` con `para`, `pasos` y `vacio` a completar, y pasan `ayuda` al encabezado.                                                                                                                                                                                  | AY-3, AY-5          | Revisión de Opus                                                                                                                                                                               | Aprobado (2026-12-15)    |
-| **AY-9**   | servidor + cliente    | Guía de soporte «Alta de un cliente» en Plataforma → Cuentas: por cuenta, lo que soporte debe dejar listo (módulos; configuración obligatoria vacía, como las tarifas de jornal de Cultivos; parámetros legales de Planilla; monedas; contacto de soporte de la cuenta). Con las condiciones de S-13.                                                  | AY-1                | Antes: `arquitecto-de-datos` y `seguridad` (lectura entre cuentas solo para superacceso).                                                                                                      | Aprobado (2026-12-15)    |
+| **AY-9**   | servidor + cliente    | Guía de soporte «Alta de un cliente» en Plataforma → Cuentas: por cuenta, lo que soporte debe dejar listo (módulos; configuración obligatoria vacía, como las tarifas de jornal de Cultivos; parámetros legales de Planilla; monedas; contacto de soporte de la cuenta). Con las condiciones de S-13.                                                  | AY-1                | Antes: `arquitecto-de-datos` y `seguridad` (lectura entre cuentas solo para superacceso).                                                                                                      | **Servidor y cliente hechos y corregidos (2026-12-16); 0041 confirmada por `arquitecto-de-datos`: se une cuando la suite completa pase en integración** |
 | **AY-10 en adelante** | ambos      | Un paso por grupo o módulo: pasos de guía, ayuda de pantallas, vacíos con `AvisoDeRequisito` y ayuda de campos. Orden sugerido: (10) Saldos iniciales y cierre de carga («Cerrar la carga» siempre al final; con Contabilidad, después de AY-14); (11) Clientes y proveedores; (12) Bancos; (13) Libro de compras y de ventas; (14) Contabilidad (inicio → nomenclatura → ayuda de cada rol de enlace → apertura → hechos con error); (15) Inventarios; (16) Ventas y cobros; (17) Planilla; (18) Cuentas por pagar, Caja chica y Cuentas por liquidar; (19) Activos fijos y Multimoneda; (20) Parcelas, Ganadería y Cultivos. El dueño respondió «todas» (2026-12-15): se siguen todos los grupos en el orden sugerido, sin saltarse ninguno. | AY-4, AY-5, AY-8 | El especialista de cada tema valida los textos: contador (fiscal y contable), `abogado-laboral-guatemala` (Planilla), `experto-ganadero`, `agronomo-guatemala`. Luego el representante. | Aprobado (2026-12-15)    |
 
 **Respuesta del representante del usuario (2026-12-15): revisión del arquitecto de datos antes de AY-1 y AY-2.**
@@ -653,6 +656,62 @@ de lo tocado, y borra sus bases de prueba.
 - Revisión de Opus de AY-1 y AY-2 y confirmación de `seguridad` de lo aplicado (S-1 a S-6), según la tabla de pasos.
 - S-6 (service worker): `vite.config.ts` excluye `/api/` del `navigateFallback` y no define `runtimeCaching`, así que el service worker no guarda la ruta; si AY-4 cambia esa configuración, se revisa de nuevo.
 
+**AY-4, programado en el cliente (2026-12-21).** La guía «Primeros pasos» de Inicio. Sin cambios en el servidor.
+
+- Lógica pura en `core/ayuda/`: `juntar-pasos.ts` (módulos activos, permisos, orden, cruce con el avance del servidor y lo omitido; descarta toda ruta no interna; arma los grupos con su avance) y `estado-de-la-guia.ts` (ocultar por grupo, omitir con «Volver a mostrar», aviso de grupo nuevo; `localStorage` por usuario y empresa, con lo leído validado), con pruebas.
+- `ApiPuestaEnMarcha` (`core/servicios/puesta-en-marcha.api.ts`), el almacén `guia-de-inicio` (lo comparten Inicio y el menú) y el composable `usar-primeros-pasos.ts` (`usarCarga`; si no hay ningún paso que el usuario pueda ver, o `core.ayuda.mostrar_primeros_pasos` es falso, no pide nada).
+- Componentes: `GuiaDePrimerosPasos`, `PasoDeLaGuia` y `BotonDeGuia` («Guía de inicio» sobre el pie del menú, que la vuelve a abrir y lleva a Inicio). `PanelInicio` la monta y ahora pasa `funcionEncendida` a `construirMenu` (corrección pedida).
+- Textos de los pasos en `core/primeros-pasos.ts`, `empresas/primeros-pasos.ts` y `libro-de-compras/primeros-pasos.ts` (no se agregan a `ayuda.ts`, que ya va en 169 líneas).
+
+Decisiones de interfaz:
+
+- **El paso de localidades pide en el cliente solo `empresas.localidades.ver`** (el de abrir la lista). Si el servidor no lo devuelve (faltan «ver todas» o «crear»), el cliente lo muestra como informativo, con enlace y sin casilla. La regla vale para cualquier paso: clave que el servidor no devolvió = paso informativo; el cliente nunca adivina si está hecho. Los demás pasos piden los mismos permisos que el servidor y, sin ellos, no se muestran.
+- **NIT y nombre o razón social son una sola línea** (`empresas.datos`, con las dos claves): hecha solo si ambas lo están.
+- **Los enlaces de datos de la empresa, datos fiscales y fecha de inicio llevan a la ficha de la empresa activa** (`/empresas/:empresaActiva`, el marcador se cambia por el id de la sesión, codificado), un clic menos que pasar por la lista.
+- **Localidades es opcional:** no cuenta en «N de M listos» ni para dar la guía por lista.
+- **Sin casilla:** un paso que el servidor no pudo calcular (`hecho: null`) o que no llegó se ve «No se pudo comprobar» (para lector de pantalla); no rompe Inicio. Mientras llega el avance no se muestra la guía, para que no cambie de forma.
+- **«Sus módulos y ajustes»** lista los módulos activos con el nombre de su menú (sin Empresas ni el core) y dice «Esto lo activa soporte» con el contacto de la sesión (por interpolación, sin HTML). Si no queda ningún paso con casilla, tampoco aparece.
+- **Ocultar** es por grupo; con la guía oculta, un grupo nuevo se anuncia en una línea («Hay pasos nuevos: …. Ver»); sin nada oculto, un grupo nuevo se ve como los demás. Un grupo listo se pliega a una línea con «Ver la guía».
+- Accesibilidad: lista con texto del estado para lector de pantalla, barra de avance con `role="progressbar"`, «¿Por qué?» con `<details>`, acciones que bajan de línea en el celular.
+- **Orden:** datos, fiscales, fecha, roles, localidades, usuarios, módulos (Localidades con `orden` 450, entre Roles 400 y Usuarios 500; ver la respuesta del representante del 2026-12-21). Cambiarlo es cambiar un número `orden` en cada archivo `primeros-pasos.ts`; una prueba fija el orden vigente.
+
+*Respuesta del representante del usuario (2026-12-21), revisión de AY-4.*
+
+**1. Orden de Localidades en «Primeros pasos»** (reemplaza la nota «Lo vuelve a mirar el representante en AY-4» de §4 y la línea de §6 sobre AY-4).
+- **Localidades va antes de Usuarios**, como sugirió el contador. Así, al dar acceso a alguien ya existen los roles (qué puede hacer) y los lugares que se le asignan (dónde). Se evita el caso «le di acceso y no ve las localidades». En una finca se registran primero las fincas o parcelas y después se da acceso al caporal de cada una.
+- **Orden vigente:** 1) datos de la empresa: NIT y nombre o razón social, 2) datos fiscales, 3) fecha de inicio, 4) Roles (si aplica), 5) Localidades (opcional), 6) Usuarios (si aplica), 7) «Sus módulos y ajustes» (informativo).
+- Localidades sigue siendo opcional: no cuenta en «N de M listos» ni para dar la guía por lista.
+- **No es configurable por empresa:** es el orden en pantalla de una guía de ayuda, no una regla de negocio. Se define con el número `orden` de cada `primeros-pasos.ts` (Localidades queda entre Roles 400 y Usuarios 500, por ejemplo 450). La prueba de orden fija el nuevo.
+- Esto reemplaza el orden que el representante dio el 2026-12-15. No era una decisión del dueño, así que no se escaló. El dueño puede revisarlo.
+
+**2. Pruebas de la guía en el cliente** (hallazgo de código, no de producto). Antes de unir hay que probar el composable, el botón y el almacén con la sesión simulada (o montando PanelInicio). La prueba debe fijar este comportamiento, ya decidido:
+- Con `core.ayuda.mostrar_primeros_pasos` en falso no se pide /puesta-en-marcha y no se ven ni la guía ni el botón «Guía de inicio». El valor predeterminado es verdadero y lo cambia soporte.
+- Sin pasos posibles no se pide el avance.
+- Un grupo oculto desaparece y un grupo nuevo solo se anuncia («Hay pasos nuevos: … Ver»).
+- El estado se vuelve a leer al cambiar de usuario o de empresa.
+- Ocultar u omitir se guarda, y «Guía de inicio» vuelve a mostrar los grupos.
+
+**Dictámenes considerados:** el contador sugirió Localidades antes de Usuarios por la forma de trabajar, no por algo fiscal. Se aceptó. La revisión de código pidió las pruebas del cliente. Se mantienen como requisito para unir.
+
+*Hecho (2026-12-21):* `orden` de Localidades pasó a 450, la prueba de orden (`cobertura-de-ayuda.prueba.ts`) fija el nuevo, y hay pruebas de `usar-primeros-pasos.ts`, del almacén `guia-de-inicio.ts` y de `BotonDeGuia.vue`.
+
+*Respuesta del representante del usuario (2026-12-21), segunda revisión de AY-4: guía con solo pasos opcionales.*
+
+- La guía de inicio, su botón «Guía de inicio» del pie del menú y la petición del avance (`/api/puesta-en-marcha`) aparecen solo si el usuario tiene al menos un paso **con casilla y no opcional**. Localidades es opcional y no da la guía por sí sola, aunque el servidor pueda calcularla. Tampoco la dan los pasos informativos, incluida Localidades cuando el servidor no la calcula. Esos pasos se muestran junto a otros pasos.
+- Un empleado que solo tiene `empresas.localidades.ver` (por ejemplo, un caporal con su localidad asignada) no ve el botón ni la guía, y el cliente no pide el avance. Llega a Localidades por el menú.
+- Fundamento: §2.1 («si no queda ningún paso con casilla, la guía no aparece; un empleado sin permisos de administración no la ve»; el botón es parte de la guía) y §6 («Localidades es un paso opcional»; la respuesta del 2026-12-21 dice que no cuenta para dar la guía por lista ni en «N de M listos»). Un botón que lleva a Inicio sin guía confunde al operador, y la petición sobra.
+- No es configurable: es la forma de mostrar una ayuda, no una regla de negocio ni una cifra de ley, y no depende del rubro ni del régimen. Es el mismo criterio con que el 2026-12-21 se decidió que el orden de los pasos tampoco es configurable.
+- Arreglo: `hayPasosPosibles` (`cliente/src/modulos/core/ayuda/juntar-pasos.ts`) ignora los pasos opcionales y los informativos.
+- Pruebas: en `BotonDeGuia.prueba.ts` y `usar-primeros-pasos.prueba.ts`, con solo `empresas.localidades.ver`, no se ve el botón y no se pide el avance; con un paso con casilla (Roles) más Localidades, sí aparecen el botón y la guía.
+- Resumen del dictamen: el representante del usuario lo trató como un error de código. La parte de producto ya estaba decidida en el diseño. No hay pregunta nueva ni nada que escalar al dueño.
+
+Pendiente de AY-4:
+
+- `pruebas-qa` de punta a punta en el navegador con propietario, empleado sin permisos y soporte, y la revisión de accesibilidad.
+- Las pruebas de componentes pintan en el servidor: los clics no se prueban en navegador, pero el composable, el almacén y el botón tienen pruebas con la sesión simulada (2026-12-21).
+- El paso fiscal depende de que el servidor lo dé por hecho con la «vigencia base»; AY-6 revisa esa lectura con el contador.
+- Si el servicio de la guía falla, `usarCarga` muestra un aviso con el mensaje del servidor además de dejar los pasos sin comprobar.
+
 **Lista de correcciones de AY-7:**
 
 - `SinPermiso.vue` distingue la causa: la regla `exigeModulo` pasa `?motivo=modulo` y el texto pasa a ser «Este
@@ -674,6 +733,292 @@ textos, con el lado del servidor en el mismo apartado; no se tocó código ni mi
 el contacto de soporte (§7) y dónde vive el régimen sin Libro de compras (se planifica aparte, PLAN §3.11); la confirmación de `arquitecto-de-datos`
 antes de AY-1 y AY-2 (§6); y que `PLAN.md` §4 (estado de módulos) no lista aún el avance de la ayuda, que no es un
 módulo.
+
+**AY-3, programado (2026-12-15); falta la revisión de accesibilidad de `pruebas-qa`, que se hace junto con AY-5.** Piezas base del cliente, sin textos de módulos todavía.
+
+- `core/tipos.ts`: `RutaInterna`, `RequisitoDeAyuda`, `AyudaDePantalla`, `PasoDeGuia` y `primerosPasos?` en
+  `DefinicionModuloCliente`.
+- `core/ayuda/`: `glosario.ts` (11 términos, sin fiscales) y `ayuda-de-pantalla.ts` (lógica pura: `esRutaInterna`,
+  `resolverRequisitos`, `contactoDeSoporte`), con pruebas.
+- Componentes: `VentanaDeAyuda` (sobre `VentanaModal`, lee la sesión para filtrar enlaces), `ContenidoDeAyuda`
+  (solo presenta, para poder probarlo), `AyudaAmpliada`, `AvisoDeRequisito`; `EncabezadoPagina` con la prop `ayuda`
+  (botón «¿Cómo se usa?» con texto); `CampoSelector` con `ayuda` y `aria-describedby`; `EstadoVacio` con la acción
+  estándar (`accion` + evento `accion`, o `pedirA` si el usuario no tiene permiso).
+- ESLint: `vue/no-v-html` como error en todo el cliente.
+- Pruebas de componentes: no hay navegador simulado, así que se pintan con `vue/server-renderer`
+  (`componentes/ayuda.soporte.ts`); `document` y `window` se simulan en la prueba.
+
+Decisiones: un requisito sin permiso o con módulo apagado pierde el enlace y dice a quién pedirlo (ver la respuesta del
+representante más abajo); una ruta que no sea interna nunca se pinta, aunque tenga permisos. «Soporte: <contacto>» sale
+de `core.ayuda.contacto_de_soporte` con interpolación (todavía no existe la variable: AY-1; sin ella, se muestra
+«Comuníquese con quien le vendió el servicio»).
+
+Pendiente: la revisión de accesibilidad de `pruebas-qa` en el navegador (teclado, lector de pantalla, celular; el foco
+al abrir, el atrapado de Tab y su regreso al cerrar solo tienen prueba de lógica y de marcado, no de navegador). `AyudaAmpliada` y `AvisoDeRequisito` quedan sin usar hasta AY-5 y AY-10; el encabezado aún no recibe `ayuda`
+en ninguna página (AY-5).
+
+*Respuesta del representante del usuario (2026-12-15), paso AY-3. Reemplaza «por omisión, quien administra la cuenta»:*
+
+- **Requisitos en «Antes de empezar».**
+  - Un requisito sin ruta solo informa. Se muestra como texto, sin enlace y sin «Pídalo a…», para todos los usuarios.
+  - Una ruta que no es interna nunca se pinta (S-9) y tampoco genera «Pídalo a…»: es un error del archivo de ayuda.
+  - Si el requisito falla porque su módulo está apagado, se pide **a soporte**, con el contacto de `core.ayuda.contacto_de_soporte`, aunque también falte el permiso.
+  - Si el módulo está activo y solo falta el permiso, se pide **a quien administra la cuenta**.
+  - El `quien` del requisito, cuando viene escrito, manda sobre ambos casos.
+  - Pruebas: requisito informativo, módulo apagado sin `quien`, y ruta externa sin «Pídalo a…» (se corrige la prueba actual «ignora una ruta externa»).
+  - Motivo: principio 1 y §2.2, aprobados por el dueño. La ayuda no manda a pedir lo que no hace falta pedir, y los módulos los activa soporte.
+  - No se agrega configuración nueva. Que los módulos los active soporte es cómo funciona Arrancar. Lo que varía ya se configura: el contacto de soporte (instalación y cuenta) y el `quien` de cada requisito.
+- **Foco en la ventana «¿Cómo se usa?».**
+  - Al abrir, el foco entra a la ventana o a su título, no a «Entendido», para que un Enter de más no la cierre sin leerla.
+  - Tab no sale del diálogo mientras está abierto.
+  - Al cerrar, el foco vuelve al botón «¿Cómo se usa?».
+  - Lleva prueba. El modo de programarlo (VentanaDeAyuda o ampliar VentanaModal) lo elige el programador.
+- **Resumen de dictámenes.**
+  - El representante-del-usuario, en su dictamen previo, propuso lo mismo en los dos hallazgos.
+  - No hacía falta consultar a otro especialista: no hay tema fiscal, laboral ni de rubro.
+
+*Corrección (2026-12-15):* `VentanaModal` gana la prop `enfocarTitulo` (la usa `VentanaDeAyuda`), atrapa Tab con
+`utilidades/foco.ts` (`destinoDeTab`, con pruebas) y devuelve el foco al elemento que lo tenía al abrir. Vale para todas
+las ventanas.
+
+*Respuesta del representante del usuario (2026-12-16), revisión de AY-3:*
+
+- **Contacto de soporte en las tres piezas** (hallazgo medio; se corrige antes de unir).
+  - `AvisoDeRequisito`, `EstadoVacio` y `ContenidoDeAyuda` dicen lo mismo y lo sacan de `contactoDeSoporte(sesion.config('core.ayuda.contacto_de_soporte', ''))`. Lo toman de la sesión, no de una prop de cada página.
+  - Con contacto: «Esto lo activa soporte. Soporte: {{ contacto }}». Sin contacto: «Esto lo activa soporte. Comuníquese con quien le vendió el servicio». Nunca «Soporte: » vacío.
+  - Siempre con interpolación. Nunca `v-html` y nunca enlace (`href`, `tel:`, `wa.me`) armado con ese valor.
+  - Pruebas en `ayuda.prueba.ts` de las tres piezas: con contacto, sin contacto, y con `<img src=x onerror=alert(1)>`, que debe salir como texto.
+  - Motivo: principio 1, §3.2 y la respuesta del 2026-12-15 sobre AY-3.
+  - No hay configuración nueva: la variable sigue a nivel instalación y cuenta, vacía por omisión, y solo la cambia soporte.
+  - Para AY-1:
+    - El esquema rechaza `\p{Cc}` y `\p{Cf}` (caracteres de control y bidireccionales, CWE-1007).
+    - La variable nunca se abre a nivel empresa ni a roles de cuenta.
+    - Una prueba demuestra que un rol con acceso total no puede cambiarla.
+  - Que el contacto se pueda pulsar (WhatsApp o teléfono) sería un paso futuro, con un campo validado aparte.
+- **Glosario, «Acceso total».**
+  - Texto nuevo: «Un rol con todos los permisos que se pueden asignar en la cuenta, incluso los de módulos que se activen después. No incluye lo que solo hace soporte (activar módulos, ajustes del servicio). Debe existir al menos un rol así.» La ayuda ampliada de §4 se cambia igual.
+  - Motivo: `soloSuperacceso` no se asigna a ningún rol, y una ayuda que promete de más genera llamadas a soporte.
+  - Las frases de «carga inicial» y «fecha de inicio» las confirma `pruebas-qa` en AY-5.
+- **Estado de AY-3.**
+  - Se une con lo anterior corregido, como «Programado; falta la revisión de accesibilidad de `pruebas-qa`».
+  - Esa revisión se hace junto con AY-5: teclado, lector de pantalla, celular, modo claro y oscuro, y Tab desde el buscador de un selector dentro de una ventana. Con su visto bueno, AY-3 pasa a «Hecho».
+  - Se anota en la bitácora de `docs/PLAN.md`.
+- **Ventana de ayuda.**
+  - Se cierra al seguir un enlace interno, aunque lleve a la misma página.
+  - Cada requisito dice su destino («Ir a …» o `aria-label`), no «Ir allí».
+- **Correcciones de código bajas.**
+  - Se corrigen ahora, porque la respuesta del 2026-12-15 dice que Tab no sale del diálogo y que el foco vuelve al botón:
+    - La trampa de Tab de `VentanaModal` solo cuenta elementos visibles y sin `disabled`, incluidos los de `tabindex="0"`.
+    - El foco vuelve también cuando la ventana se desmonta con `v-if`.
+  - `esRutaInterna` rechaza espacios y caracteres de control en toda la ruta (S-9, CWE-601), con pruebas de `"/\t/x"`, `"/\n/x"` y `"/\\x"`.
+  - Ids con `useId` y keys sin repetir: recomendado, a criterio del programador.
+- **Resumen de dictámenes.**
+  - Representante del usuario: las mismas correcciones de contacto, glosario, estado y enlaces; nada que escalar.
+  - Seguridad:
+    - De acuerdo con el contacto tomado de la sesión, con interpolación y sin enlace.
+    - Pide para AY-1 el rechazo de `\p{Cc}`/`\p{Cf}`, que la variable no pase a nivel empresa y la prueba de que el acceso total no la cambia.
+    - Pide el texto preciso de «Acceso total» y reforzar `esRutaInterna`.
+    - No ve otros riesgos ni preguntas para el dueño.
+
+Hecho: `FraseDeQuien.vue` (lee el contacto de la sesión; lo usan las tres piezas); `contactoDeSoporte` devuelve «Soporte: …» o el texto por omisión; `RequisitoDeAyuda.destino` (opcional) da «Ir a <destino>» con `aria-label`; `ContenidoDeAyuda` emite `navegar` y `VentanaDeAyuda` se cierra; ids con `useId` y keys por posición; `soloEnfocables` en `utilidades/foco.ts` y foco devuelto al desmontar `VentanaModal`; `esRutaInterna` más estricta.
+Pendiente en otros pasos: AY-1 (rechazo de `\p{Cc}`/`\p{Cf}`, variable solo a nivel instalación y cuenta, prueba del acceso total; anotado como pendiente en la fila de AY-1); AY-5, que cada requisito de las pantallas lleve su `destino`; la revisión de `pruebas-qa` de AY-5 (incluye Tab desde el buscador de un selector, que el panel va al `body` con Teleport, y las frases de «carga inicial» y «fecha de inicio»); la prueba del regreso del foco al desmontar la ventana no es posible sin navegador y queda para `pruebas-qa`.
+
+**Respuesta del representante del usuario (2026-12-15), AY-9: guía de soporte «Alta de un cliente»**
+
+*Resumen del dictamen de `seguridad`:* el diseño de S-13 es correcto en lo esencial: `proteger({ soloSuperacceso: true })`, funciones `security definer` que exigen `core.transaccion_de_superacceso()`, solo booleanos y registro en la bitácora. Pero casi todo lo que revisa la guía está en tablas sin RLS: `core.cuenta_modulos`, `core.configuraciones` y el contacto. La única lectura entre cuentas que la base protege es la lista de empresas (`core.empresas`). Por eso el control de «solo booleanos» se pone en la base para la configuración por empresa y en el esquema de respuesta para el resto. Hallazgos:
+
+- (1) Una sola función que nunca entregue valores.
+- (2) Las consultas de Plataforma de hoy usan `bd` fuera de una transacción, donde la comprobación de superacceso da `false`.
+- (3) Endurecer el `search_path`, porque el dueño de las funciones es superusuario.
+- (4) Las funciones `todas_las_empresas`, `resumen_de_cuentas` y `nombres_de_empresas` no exigen superacceso (existe hoy, fuera de AY-9).
+- (5) La bitácora se llena a demanda, por cuenta.
+- (6) No existe la marca de «configuración obligatoria».
+- (7) Errores, caché y validación.
+- (8) Hay dos funciones de superacceso duplicadas.
+- (9) y (10) Informativos.
+
+**Decisión: se confirma el diseño de S-13 y se corrigen los puntos 1 a 7 antes de programar AY-9.**
+
+1. **Una sola función** `core.estado_de_alta_de_la_cuenta(cuenta uuid, claves text[])`, en plpgsql:
+   - Si no hay superacceso en la transacción, hace `RAISE … ERRCODE '42501'`; nunca devuelve vacío.
+   - Devuelve solo `(empresa_id uuid, clave text, definida boolean)`, una fila por cada empresa **activa** de la cuenta.
+   - `definida` es verdadero si la clave tiene valor en la empresa o en la cuenta. El nivel de instalación lo suma la aplicación.
+   - La confirma `arquitecto-de-datos` antes de programar.
+2. **Se lee dentro de `UnidadDeTrabajo.ejecutar(operadorDeSoporteDe(solicitud), …)`**, nunca con `bd` suelto.
+3. **Endurecimiento:**
+   - `SET search_path = pg_catalog, core, pg_temp`.
+   - Objetos con esquema, `STABLE` y solo parámetros `uuid`/`text[]`, sin SQL dinámico ni `sql.raw`.
+   - `REVOKE EXECUTE … FROM PUBLIC` y `GRANT … TO arrancar_app` en la misma migración.
+4. **Una ruta por cuenta**, `GET /plataforma/cuentas/:cuentaId/estado-de-alta`:
+   - Se pide a demanda (al abrir o desplegar la cuenta), nunca desde el listado.
+   - Deja una entrada en `core.bitacora_superacceso` (`accion: 'plataforma.cuentas.estado_de_alta'`, `empresa_id` nulo, `detalle: { cuentaId }`, `direccionIp`) en la misma transacción que la lectura.
+   - La respuesta usa un esquema Zod estricto, solo con booleanos, y lleva `Cache-Control: private, no-store`.
+   - Los errores no traen texto de PostgreSQL. `cuentaId` inválido da 400; una cuenta inexistente da 404 genérico. `statement_timeout` como S-4.
+5. **Marca `requeridaParaOperar` en `definirConfiguracion`:**
+   - Cada módulo la declara en su código.
+   - El servidor arma la lista de claves desde el registro, **solo con los módulos activos de esa cuenta**. El cliente nunca manda claves.
+6. **La guía no escribe nada entre cuentas:** solo enlaza a «Entrar a la empresa» (que ya deja rastro en la bitácora) o a la pantalla de Plataforma que corresponda.
+
+**Qué lleva la marca y qué muestra la guía:**
+
+- **Configuración requerida:** solo las claves con predeterminado `null` que un cálculo necesita para operar (por ejemplo, `cultivos.jornales.tarifa_diaria`). No se supone rubro ni régimen: un módulo apagado no aporta claves.
+- **Contacto de soporte de la cuenta: no lleva la marca.** Por la decisión anterior, si la cuenta no tiene contacto propio vale el de la instalación y, si tampoco hay, el texto «Comuníquese con quien le vendió el servicio». Se muestra como dato informativo («usa el contacto general» o «tiene contacto propio»), no como pendiente.
+- **Módulos de la cuenta:** se muestran como booleanos.
+- **Planilla y monedas:** se muestran como estado de la instalación («cifras de ley vigentes cargadas», «monedas activas»), sin leer entre cuentas. Planilla aparece solo si la cuenta tiene el módulo activo.
+- **La guía avisa y no bloquea:** el riesgo es bajo, y el cálculo que necesita la clave ya se protege en su propio módulo.
+
+**Valor predeterminado y qué se configura:**
+
+- Los controles de seguridad **no se configuran** en ningún nivel: `soloSuperacceso`, la comprobación dentro de la función, solo booleanos y la bitácora. Hacerlos configurables daría una forma de quitar el control.
+- `core.ayuda.guia_de_alta`: interruptor a nivel **instalación**, `true` por omisión. No va por empresa ni por cuenta porque la guía la usa soporte, no el cliente.
+- Qué clave es requerida lo declara cada módulo en el código. El valor de cada empresa se pone entrando a la empresa, como hoy.
+
+**Pruebas mínimas:**
+
+- Usuario normal, con o sin acceso total: 403.
+- La función da `42501` sin superacceso en la transacción y también con `bd` sin transacción.
+- Solo devuelve empresas de la cuenta pedida, aunque la otra cuenta tenga las mismas claves definidas.
+- La respuesta trae solo booleanos, y con un módulo apagado sus claves no aparecen.
+- Cada llamada deja una fila en la bitácora con el `cuentaId`; si la lectura falla, no queda fila.
+- La respuesta lleva `no-store`; un `cuentaId` inválido da 400 y uno inexistente da 404, sin texto de PostgreSQL.
+
+**Fuera de AY-9, sin frenarlo:**
+
+- (4) Que `core.todas_las_empresas()`, `core.resumen_de_cuentas()` y `core.nombres_de_empresas()` exijan el superacceso, pasando antes sus llamadas a una transacción con `app.usuario_id`. Paso aparte con `arquitecto-de-datos` y `seguridad`; AY-9 no las reutiliza.
+- (8) Unificar `core.transaccion_de_superacceso()` y `core.es_superacceso_de_la_transaccion()` con una migración aparte. AY-9 usa la de 0039.
+- Que un rol sin `SUPERUSER` sea el dueño de las funciones `security definer`: es infraestructura y lo planifica el coordinador con `seguridad`. Solo llega al dueño si cuesta dinero o cambia el despliegue en producción.
+- (9) Se acepta como límite conocido: la frontera real es la aplicación.
+
+*Por qué:* es lo que recomienda el especialista con argumentos y es lo conservador con un control; el superacceso no da atajos. Respeta la decisión anterior sobre el contacto de soporte (instalación y cuenta, con texto de respaldo). No supone rubro ni régimen, y avisa en vez de bloquear cuando el riesgo es bajo.
+
+**Hecho en el servidor (2026-12-15): AY-9.** Migración `core/0041_estado_de_alta.sql`. Lo que quedó:
+
+- Función `core.estado_de_alta_de_la_cuenta` (plpgsql, `security definer`, `STABLE`, `search_path` fijo; 42501 sin superacceso; un valor `null` o `""` cuenta como no definido).
+- `GET /api/plataforma/cuentas/:cuentaId/estado-de-alta` (`core/cuentas`, `ConsultarEstadoDeAlta`): lee en `UnidadDeTrabajo.ejecutar(operadorDeSoporteDe)`, con `statement_timeout` de 2 s, y deja la entrada `plataforma.cuentas.estado_de_alta` en la misma transacción. Responde `{ modulos, empresas: [{ empresaId, requeridas: [{ clave, descripcion, definida }] }], contacto: { propio, general }, instalacion: [{ clave, descripcion, lista }] }` con esquema estricto y `no-store`. La guía apagada (`core.ayuda.guia_de_alta` en `false`) responde 404.
+- Marca `requeridaParaOperar` en `DefinicionConfiguracion` (el registro exige `predeterminado: null`) y hook opcional `estadoDeLaInstalacion` en `DefinicionModulo`. Marcada: `cultivos.jornales.tarifa_diaria`. Estados de la instalación: `core.monedas_activas` (hay monedas extranjeras activas) y `planilla.cifras_vigentes`.
+- Pruebas: `consultar-estado-de-alta.prueba.ts` y `plataforma-estado-de-alta.api.prueba.ts`.
+
+**Decisiones al programar AY-9 (anotadas para el revisor):**
+
+- **El contacto viaja en la misma función:** `core.ayuda.contacto_de_soporte` se pide como una clave más, no se marca como requerida y la respuesta solo dice si la cuenta tiene uno propio y si la instalación tiene el general.
+- **Instalación de las claves requeridas:** la aplicación mira el nivel instalación con el `LectorDeConfiguracion` (si la variable lo permite) y lo suma a `definida`.
+- **La respuesta no lleva nombres de empresa:** la función solo devuelve ids (decisión de seguridad); el cliente los cruza con la lista de empresas que ya tiene Plataforma.
+- **Un estado de instalación que falla** se omite (punto de guardado), sin tumbar la guía.
+- **Monedas:** «activas» se lee como «alguna distinta del quetzal», porque GTQ siempre está activa. *(Corregido en AY-9, 2026-12-16: las monedas son un dato informativo, ver la respuesta del representante más abajo.)*
+
+**Hecho en el cliente (2026-12-16): AY-9.** Botón «Guía de alta» en cada tarjeta de Plataforma → Cuentas; abre `VentanaDeGuiaDeAlta`, que pide la ruta solo al abrir. Muestra un resumen («Faltan N datos… la cuenta puede trabajar mientras tanto» o «Todo está listo»), módulos contratados (con «Cambiar módulos»), por empresa los pendientes primero (nombres cruzados con `empresasDisponibles` de la sesión; con «Entrar y configurar», que cambia de empresa y lleva a Configuración), estado de la instalación y el contacto como dato informativo. 404/403/otros dan mensajes que dicen qué hacer. Lógica pura en `composables/plataforma/guia-de-alta.ts` con pruebas.
+
+**Respuesta del representante del usuario (2026-12-16), revisión de AY-9**
+
+*Resumen del dictamen de `seguridad`:* aprueba la función `core.estado_de_alta_de_la_cuenta` de la migración 0041. Cumple los puntos 1, 3, 4 y 7:
+- Sin superacceso da 42501.
+- Es `security definer` y `STABLE`, con `search_path = pg_catalog, core, pg_temp`, sin SQL dinámico, solo con parámetros `uuid`/`text[]` ligados, y con `REVOKE`/`GRANT` en la misma migración.
+- Devuelve solo booleanos e ids de empresas activas de la cuenta pedida. Un `null` o `""` cuenta como no definido.
+- La bitácora queda en la misma transacción.
+- Lleva `no-store` y esquema estricto. Un id inválido da 400 y una cuenta inexistente 404, sin texto de PostgreSQL. Tiene `statement_timeout`.
+
+Encuentra que no se cumple el punto 2: `cuentaExistente` (core.cuentas) y `modulosContratados` (core.cuenta_modulos) se leen con `bd` suelto mientras la transacción de soporte está abierta. La gravedad es baja, pero bloquea la unión: la respuesta y la bitácora pueden ser de momentos distintos, cada solicitud ocupa dos conexiones (CWE-400) y es un patrón peligroso si se copia. Observaciones que no bloquean:
+- `core.transaccion_de_superacceso()` no revisa que el usuario esté activo.
+- (9) La base confía en `app.usuario_id`.
+- Los ganchos `estadoDeLaInstalacion` corren dentro de la transacción de superacceso.
+
+*Revisión del código:* «monedas activas» cuenta como pendiente. Por eso, en una cuenta que trabaja solo en quetzales, la guía nunca dice «Todo está listo».
+
+**Decisiones:**
+
+1. **Monedas en la guía de alta.** Las monedas son un **dato informativo** y nunca suman a «Faltan N datos». Trabajar solo en quetzales es un estado completo. La guía muestra «Solo quetzales» o «Quetzales y N monedas extranjeras activas», sin ícono de pendiente.
+   - Cada estado que devuelve `estadoDeLaInstalacion` declara si es `pendiente` o `informativo`, y la guía (`totalPendientes`) solo cuenta los pendientes.
+   - `planilla.cifras_vigentes` es pendiente y solo aparece con Planilla activa. `core.monedas_activas` es informativo.
+   - La marca la declara cada módulo en su código, igual que `requeridaParaOperar`. No lleva variable de configuración porque no bloquea ni avisa nada que se pueda elegir.
+   - Un módulo que mañana necesite moneda extranjera para operar podrá declarar su estado como pendiente solo para las cuentas que lo tengan activo.
+   - *Por qué:* la decisión del 2026-12-15 ya ponía planilla y monedas como estado de la instalación, con «avisa y no bloquea». Arrancar es para empresas de cualquier rubro y régimen, que en su mayoría operan solo en quetzales, y la guía debe poder decir «Todo está listo».
+
+2. **Lecturas de la guía dentro de la transacción de soporte.** Se corrige según el punto 2 de la decisión del 2026-12-15:
+   - Esta ruta usa su propio `RepositorioCuentasDrizzle` sobre la transacción en curso (`transaccionEnCurso()` o `ejecutorActual(bd)`), no el `() => bd` del panel.
+   - Se agrega una prueba que falle si esas lecturas corren fuera de la transacción.
+   - Se mantiene el comportamiento de hoy: una cuenta inexistente da 404 sin dejar entrada en la bitácora.
+   - No se configura nada porque es un control de seguridad.
+
+3. **Confirmaciones de especialistas.**
+   - La revisión de `seguridad` queda **cumplida**, con resultado favorable.
+   - La confirmación de `arquitecto-de-datos` sobre la función de 0041 sigue **pendiente**: firma, empresas activas, empresa o cuenta para `definida`, `STABLE`, `search_path`, sin SQL dinámico, y los tipos, índices y plan sobre `core.configuraciones`.
+   - AY-9 **no se une a `main`** hasta que esa confirmación esté y la corrección 2 pase sus pruebas. Si pide cambios, se corrigen antes de unir y no se rehace el paso.
+   - El coordinador anota aquí la respuesta del arquitecto y quita la línea correspondiente de «Pendiente de AY-9». AY-10 y los pasos siguientes no se frenan.
+
+4. **Observaciones de `seguridad`:**
+   - Revisar que el superacceso esté activo (`AND u.activo`) se suma a la unificación (8), en una migración aparte fuera de AY-9.
+   - En el TSDoc de `DefinicionModulo.estadoDeLaInstalacion` se anota que el gancho solo lee datos de la instalación, nunca de cuentas ni de empresas, porque corre dentro de la transacción de superacceso.
+   - (9) sigue aceptado como límite conocido.
+
+*Por qué:* sigue lo que recomiendan los especialistas y la decisión del dueño de que la función la confirme `arquitecto-de-datos`. Es lo conservador con un control de superacceso. Nada está unido ni en producción, así que no hay gasto ni nada irreversible que escalar.
+
+*Hecho (2026-12-16):* decisiones 1, 2 y 4 aplicadas en servidor y cliente, cada una con su prueba (`plataforma-estado-de-alta.api.prueba.ts`, `guia-de-alta.prueba.ts`). La respuesta de `instalacion` lleva ahora `tipo` (`pendiente` | `informativo`).
+
+
+**Respuesta del representante del usuario (2026-12-16), segunda revisión de AY-9**
+
+1. **Confirmación de `arquitecto-de-datos` sobre `core.estado_de_alta_de_la_cuenta` (migración 0041).**
+   - La revisión del código encontró bien la función. Las columnas van calificadas frente a los OUT de `RETURNS TABLE`, y los índices únicos parciales por `(empresa_id, clave)` y `(cuenta_id, clave)` cubren el `EXISTS`. Aun así, no sustituye la confirmación del especialista que pidió el dueño.
+   - AY-9 sigue sin unirse a `main` hasta que `arquitecto-de-datos` dé su dictamen sobre lo listado en el punto 3 de la decisión anterior: firma, empresas activas, si `definida` sale de la empresa o de la cuenta, `STABLE`, `search_path`, que no haya SQL dinámico, y tipos, índices y plan sobre `core.configuraciones`. El coordinador anota ese dictamen aquí, y con él la condición queda cumplida.
+   - Si el arquitecto pide cambios, se corrigen antes de unir y no se rehace el paso. AY-10 y los siguientes no se frenan.
+   - No hay nada configurable: es un control del proceso, no del producto.
+   - *Por qué:* lo decidieron el 2026-12-15 (punto 1) y el 2026-12-16 (punto 3). Quitar el requisito cambiaría una decisión anterior, y es lo conservador con una función `security definer` de superacceso.
+
+2. **Empresas sin claves requeridas en la guía de alta.**
+   - La consulta del estado de alta devuelve **todas las empresas activas** de la cuenta, aunque sus módulos no tengan claves `requeridaParaOperar`, como pide el punto 1 del 2026-12-15. La función ya da una fila por empresa con la clave del contacto.
+   - Una empresa sin claves requeridas aparece como completa, con «No hay nada requerido en sus módulos», y no suma a «Faltan N datos». Si no quedan otros pendientes, la cuenta muestra «Todo está listo».
+   - «La cuenta no tiene empresas activas» solo sale cuando de verdad no hay ninguna. En ese caso cuenta como un pendiente y enlaza a la pantalla de Plataforma que corresponda, sin crear nada entre cuentas (punto 6).
+   - La prueba de la API «con un módulo apagado sus claves no aparecen» espera la empresa con `requeridas: []`, no `empresas: []`.
+   - No es configurable: es mostrar a soporte el estado real. La guía ya tiene su interruptor de instalación, `core.ayuda.guia_de_alta`.
+   - *Por qué:* sin esta corrección, la guía le decía algo falso a soporte en el caso más común, que es toda cuenta sin Cultivos, y nada general debe suponer un rubro. Es lo mismo que la decisión de las monedas del 2026-12-16: un estado completo debe poder decir «Todo está listo».
+
+*Hecho (2026-12-16):* punto 2 aplicado en servidor y cliente con sus pruebas (`consultar-estado-de-alta.prueba.ts`, `plataforma-estado-de-alta.api.prueba.ts`, `guia-de-alta.prueba.ts`). Pendiente: no existe hoy una pantalla de Plataforma para crear empresas de una cuenta, así que el pendiente «sin empresas activas» se muestra sin enlace; el enlace queda para cuando esa pantalla exista. El punto 1 sigue esperando el dictamen de `arquitecto-de-datos`.
+
+
+**Respuesta del representante del usuario (2026-12-16), dictamen de `arquitecto-de-datos` sobre la función de 0041 (AY-9)**
+
+*Resumen del dictamen:* `arquitecto-de-datos` confirma `core.estado_de_alta_de_la_cuenta` (migración core 0041) **sin cambios**. Revisó la migración, quien la llama (`lecturas-de-alta.drizzle.ts`), las tablas `core.configuraciones` y `core.empresas`, la 0039 y la base de desarrollo, solo con lecturas y `EXPLAIN`.
+- **Firma:** `(cuenta uuid, claves text[]) RETURNS TABLE (empresa_id uuid, clave text, definida boolean)`. Los tipos coinciden con los de origen y con `FilaCruda`, y las columnas van calificadas frente a las salidas de la función. No debe ser `STRICT`, porque con un nulo daría cero filas y se saltaría la comprobación que da 42501.
+- **Empresas:** solo las activas de la cuenta pedida (`e.cuenta_id = cuenta AND e.activa`, con el índice `empresas_cuenta_idx`). Da una fila por empresa y clave. Como siempre se pide la clave del contacto, toda empresa activa aparece.
+- **`definida`:** es verdadera si hay una fila con nivel `empresa` de esa empresa o con nivel `cuenta` de esa cuenta. Cada lado del OR filtra por `nivel`, lo que evita que una empresa hermana la marque como definida. El nivel de instalación lo suma la aplicación. Un `null` o un `""` cuentan como no definidos.
+- `STABLE` es correcto. El `search_path` es `pg_catalog, core, pg_temp` y todo va con su esquema. No hay SQL dinámico y los parámetros van ligados.
+- **Plan:** una SubPlan con BitmapOr sobre los índices únicos parciales `configuraciones_por_empresa (empresa_id, clave)` y `configuraciones_por_cuenta (cuenta_id, clave)`. El plan genérico de plpgsql usa los mismos índices. No hace falta ningún índice nuevo.
+- `REVOKE EXECUTE … FROM PUBLIC` y `GRANT … TO arrancar_app` están en la misma migración. Sin superacceso da 42501 antes de leer nada.
+- **RLS:** `core.empresas` tiene RLS sin `FORCE`, y la función y la tabla tienen el mismo dueño. `core.configuraciones` no tiene RLS, así que el candado es la propia función.
+
+**Decisiones:**
+
+1. **Se confirma la función y se cumple la condición de los puntos 3 (2026-12-16) y 1 (segunda revisión).** Junto con la corrección 2 ya aplicada y probada, AY-9 puede unirse a `main` cuando la suite completa pase en integración. No se cambia nada en la función.
+2. **Observaciones bajas:**
+   - a) **Condición del paso aparte que quite `SUPERUSER` al dueño de las funciones `security definer`:** el dueño de esta función debe seguir siendo el mismo que el de `core.empresas`, y no se pone `FORCE ROW LEVEL SECURITY`. Además, ese paso debe pasar la prueba «solo devuelve empresas de la cuenta pedida» con una cuenta distinta a la de la transacción. Si no, la guía diría «sin empresas activas» sin dar error.
+   - b) **Regla para los módulos:** el módulo que achique los `niveles` de una clave `requeridaParaOperar` borra en su propia migración las filas que queden huérfanas, con la auditoría de la regla de configuración. La firma no se cambia.
+   - c) En una cuenta sin empresas activas, el contacto de la cuenta sale como no definido. Se acepta así por ahora, porque la guía ya muestra el pendiente «sin empresas activas». Si hace falta exactitud, se corrige más adelante en la aplicación, no en la función.
+   - d) Agregar `pg_temp` al final del `search_path` de `core.transaccion_de_superacceso()` (0039) se suma a la unificación (8), junto con `AND u.activo`, en una migración aparte fuera de AY-9.
+3. **«Pendiente de AY-9»:** se quita la primera línea. La confirmación del arquitecto queda dada aquí, y la revisión de `seguridad` ya se dio por cumplida el 2026-12-16 (punto 3). Quedan `requeridaParaOperar` en otros módulos y, fuera de AY-9, (4), (8) (con `AND u.activo` y `pg_temp` en 0039) y el dueño sin `SUPERUSER` (con la condición a).
+4. **Configuración:** no hay nada configurable en la función. El superacceso, devolver solo booleanos y filtrar las empresas activas son controles de seguridad y de exactitud. Lo configurable ya existe: `core.ayuda.guia_de_alta` (instalación, `true` por omisión), qué es requerido (lo declara cada módulo con `requeridaParaOperar`) y el valor de cada clave según sus `niveles`. Nada supone un rubro ni un régimen.
+
+*Por qué:* el dueño pidió que el especialista confirmara la función antes de unir (2026-12-15, punto 1, y 2026-12-16, punto 3). El especialista la confirma con argumentos y con el plan real, y lo recomendado por el especialista es lo que el dueño acepta. Las observaciones se mandan a los pasos donde corresponden, sin rehacer AY-9. No hay gasto ni nada irreversible, así que no se escala.
+
+**Respuesta del representante del usuario (2026-12-16), observaciones bajas de la tercera revisión de AY-9**
+
+*Resumen del dictamen de `seguridad`:* nada impide unir AY-9. Volvió a leer la 0041 y confirma que la función comprueba el superacceso antes de leer (da 42501, nunca una lista vacía en silencio), que solo devuelve booleanos, que el `search_path` es fijo con `pg_temp` al final, que no hay SQL dinámico y que `REVOKE`/`GRANT` están en la misma migración, como piden PostgreSQL y OWASP para `SECURITY DEFINER`. Está de acuerdo con que no sea `STRICT` y con la condición 2a, y pide que esa prueba también compruebe que sin superacceso sigue saliendo 42501. Nada es configurable: son controles fijos.
+
+1. **Cifras de ley en la guía (`planilla.cifras_vigentes`).** Se corrige en AY-9: contar solo las claves de `CLAVES_DE_PARAMETROS` y tomar la vigencia con la fecha de Guatemala (`America/Guatemala`), no con la de la base (UTC). No es configurable: Arrancar es para Guatemala y la vigencia legal se cuenta con su fecha. *Por qué:* la guía no debe decir «cargadas» ni «Todo está listo» cuando falta una cifra vigente, el mismo criterio de las decisiones de monedas y empresas del 2026-12-16.
+2. **Fallos de un gancho `estadoDeLaInstalacion`.** Se registran en pino con solo la clave del módulo y el SQLSTATE (como en S-5). En AY-10, la guía mostrará «No se pudo revisar <módulo>» como pendiente, para no decir «Todo está listo» sin haberlo revisado. No es configurable.
+3. **Texto libre en `descripcion` del gancho.** Se mantiene el límite del TSDoc. Cuando un segundo módulo declare el gancho, se agrega una prueba con la lista de módulos que lo declaran, que se revisa con `seguridad`, o se limita `descripcion` a textos fijos del módulo.
+4. **Se aceptan sin cambio:** el 404 sin entrada en la bitácora con la guía apagada (coherente con el 404 genérico) y el nombre «Empresa de la cuenta» para una empresa creada después de abrir la sesión, hasta que exista la pantalla de Plataforma para empresas de una cuenta.
+5. **Correcciones de código en AY-9 (poco trabajo, no bloquean la decisión):** `usar-guia-de-alta.ts` descarta una respuesta que no sea de la cuenta pedida; `definidasEnLaInstalacion` lee la configuración de la instalación una sola vez; el `statement_timeout` de 2 s se fija antes de la primera lectura del caso de uso.
+6. **Condición 2a, con lo que pide `seguridad`:** la prueba del paso que quite `SUPERUSER` comprueba también que sin superacceso sigue saliendo 42501.
+7. **`definida` en 0041 sin revisar nivel ni esquema:** queda cubierto por la regla 2b del dictamen del arquitecto.
+
+*Por qué:* se sigue lo que recomiendan `seguridad` y la revisión. Se dan avisos claros a soporte sin bloquear, se corrige ahora solo lo que es poco trabajo y evita un dato falso en la guía, y nada general supone un rubro ni un régimen. No hay gasto ni nada irreversible.
+
+*Hecho (2026-12-16):* puntos 1, 2 y 5 aplicados con pruebas. Cifras: `cifras-de-ley-cargadas.ts` filtra por `CLAVES_DE_PARAMETROS` y por la fecha de Guatemala (`plataforma-alta-cifras-de-ley.api.prueba.ts`). Fallos: el catálogo lanza `FalloDeEstadoDeModulo` con la clave del módulo y `RegistroDeFallosDeAltaEnPino` escribe solo `modulo` y `codigo`. Cliente: `usar-guia-de-alta.prueba.ts`. `LectorDeConfiguracion.obtenerVarias` lee una vez; `LecturasDeAlta.fijarTiempos` corre antes de la primera lectura. Pendiente de otros pasos: «No se pudo revisar <módulo>» en la guía (AY-10, punto 2); la prueba de superacceso del paso que quite `SUPERUSER` (2a y 6); la regla 2b para los módulos que achiquen `niveles`.
+
+**Pendiente de AY-9:**
+
+- Marcar `requeridaParaOperar` en las claves de otros módulos cuando sus diseños lo pidan (hoy solo la tarifa de jornal de Cultivos).
+- Fuera de AY-9: (4), (8) (con `AND u.activo` y `pg_temp` en 0039) y el dueño sin `SUPERUSER` (con la condición a).
 
 **AY-7 (servidor) y AY-7b, hechos (2026-12-15).** Servidor: `nitDeEmpresaOpcional` (`core/compartido/http/esquemas-comunes.ts`)
 rechaza «CF» y se usa en el esquema de empresas y en el alta de cuenta (la empresa inicial); `nitOpcional` queda igual
@@ -706,6 +1051,89 @@ rol deshabilitada muestra el motivo (`motivoParaNoEliminarRol`, con `aria-descri
 2. **`auditada` obligatoria y la prueba `agrupacion-de-configuracion.prueba.ts` de integracion.** No es de producto. Al unir, se agrega `auditada: false` al ayudante `variable()` de esa prueba, o se rebasa la rama sobre integracion. `npm run verificar` tiene que quedar en verde antes de unir.
 
 Hecho: la regla de módulo va antes de `exigePermiso` (`resolverAcceso` recibe las claves de `modulosCliente`), con pruebas (a), (b), (c); la rama se rebasó sobre integracion y se agregó `auditada: false` a la prueba de agrupación.
+
+**AY-5, programado (2026-12-16); falta la comprobación de `pruebas-qa` en el navegador.** Textos de «Configurar la empresa» en `core/ayuda.ts` y `empresas/ayuda.ts` (`AYUDA_*`,
+`VACIOS_*` y `CAMPOS_*`), pasados al encabezado de cada pantalla con la prop `ayuda`.
+
+- **Pantallas con «¿Cómo se usa?»:** Elegir empresa (su título pasó a `EncabezadoPagina`), Usuarios, Roles, Permisos de un
+  usuario, y en Empresas: lista, ficha, Localidades (lista, ficha y formulario), Tipos de localidad, Departamentos e
+  Inmuebles (lista, ficha y formulario). Quedan sin ayuda, por ahora y a propósito, Configuración, Correos enviados y
+  las pantallas de Plataforma (soporte): su texto llega con AY-7c y AY-9. Están en una lista con ese motivo en la
+  prueba de cobertura.
+- **Estados vacíos:** pieza común `propsDeVacio(vacio, puedeCrear, sinAlcance)` (`core/ayuda/vacio-de-lista.ts`, con
+  prueba): con permiso de crear lleva «Crear el primero/la primera»; sin él, «Pídalo a quien administra la cuenta».
+  Nuevos vacíos en Roles (con `cargando` en `usarRoles`, para no parpadear) y Empresas; los de Usuarios, Localidades,
+  Tipos de localidad, Departamentos e Inmuebles pasaron a la misma pieza. Localidades agrega el aviso de alcance
+  («Puede que existan registros que no le han asignado…») cuando el usuario no tiene `empresas.localidades.ver-todas`.
+  «No tiene empresas asignadas» pasó a «Todavía no tiene acceso a ninguna empresa» y manda a quien administra la cuenta.
+- **Campos:** etiqueta «Nombre o razón social» (antes «Razón social») con «Más información» y «Dónde lo encuentro»;
+  «Fecha de inicio» y «Carga inicial» con ayuda ampliada propia; NIT con «Su NIT, tal como aparece en el RTU»
+  (sin «CF»); «Empresa activa» con la frase de desactivar; usuario: contraseña inicial (entréguesela en persona o por un
+  mensaje privado y que la cambie con el botón de la llave junto a su nombre) y empresas a las que entra; rol: «¿Qué es el acceso total?».
+- **Pruebas:** `cobertura-de-ayuda.prueba.ts` (cada `EncabezadoPagina` de las páginas de `core` y `empresas` recibe
+  `ayuda`; cada requisito lleva ruta interna que existe en las rutas de la app y su permiso; máximo seis pasos; sin «CF»
+  en el NIT) y `vacio-de-lista.prueba.ts`. Cliente completo: 769 archivos, 5,515 pruebas.
+
+*Decisiones al programar (comprobadas contra el código, principio 7):*
+
+- **Lista de empresas, paso 1:** el texto decía «Pulse Editar en su empresa»; en la lista toda la tarjeta lleva a la
+  ficha y «Editar» está allí. Dice: «Abra su empresa (pulse su tarjeta), pulse Editar y complete el NIT». Los campos
+  «Datos fiscales» y «Fecha de inicio y carga inicial» solo aparecen al editar una empresa que ya existe, y así se dice.
+- **Fecha de inicio, última frase:** la del representante («después de cargar saldos o cerrar meses ya no se puede
+  mover libremente») no concuerda con lo que hace la app (la fecha se corrige mientras la carga inicial está abierta y
+  queda fija al cerrarla; reabrir la carga la libera). Se escribió lo que la app hace. El contador confirma o cambia la
+  frase en AY-6.
+- **Localidades, «Antes de empezar»:** el tipo de localidad es obligatorio al crear una localidad, así que lleva un
+  requisito con enlace a Tipos de localidad (solo si el usuario puede verlos). No estaba en §4.
+- **Textos que §4 no traía** (Tipos de localidad, Departamentos, Inmuebles, fichas y formularios) se escribieron
+  solo con lo que muestran los campos de hoy; sin afirmar nada fiscal.
+- **Ya estaban hechos en AY-7** y se dejaron: el aviso al crear una empresa y el aviso de usuario sin roles.
+
+**Pendiente de AY-5:**
+
+- `pruebas-qa` en el navegador: comprobar cada frase que describe la app (pasos, nombres de botones, el botón de la llave de «Mi contraseña»,
+  empresa creada sin ser miembro) y la ayuda en el celular.
+- Revisión de tono del representante.
+- *Respuesta del representante del usuario (2026-12-16), paso AY-5, ventana «Mi contraseña».*
+  - **Sin ayuda propia.** `VentanaDeContrasena` no lleva «¿Cómo se usa?» ni ayuda ampliada. Tiene dos campos y ya avisa
+    «Se cerrarán sus sesiones abiertas», que se mantiene.
+  - **Una frase cuando quien administra pone la contraseña de otro usuario** (sin `pideLaActual`, desde «Cambiar
+    contraseña» en la tarjeta de Usuarios): «Entréguesela en persona o por un mensaje privado y pídale que la cambie al
+    entrar.» Es el mismo criterio de P12. Cuando el usuario cambia la suya, el texto no cambia.
+  - **Dónde está el botón.** `CAMPOS_CORE.contrasenaInicial` y el paso 2 de `AYUDA_CORE.usuarios` dicen: «pídale que la
+    cambie al entrar, con el botón de la llave que verá junto a su nombre, al pie del menú (en el celular, abra primero
+    el menú)». Motivo (principio 7): en `DisenoPrincipal.vue` el botón es solo un icono `KeyRound` con `title`/`aria-label`
+    «Mi contraseña»; en el celular queda dentro del menú y nadie ve ese nombre. No se agrega etiqueta visible.
+  - **Comprobación.** `pruebas-qa` confirma en escritorio y celular que ambas frases calzan con lo que se ve, junto con
+    las demás frases de AY-5.
+  - **Configuración:** no lleva. Es texto de ayuda, no una regla de negocio ni una cifra de ley.
+  - **Resumen:** nada se escala al dueño: no hay dinero, nada irreversible, ninguna decisión suya cambia y no hay riesgo legal.
+- *Respuesta del representante del usuario (2026-12-16), AY-5, textos de Inmuebles (`cliente/src/modulos/empresas/ayuda.ts`):* se acepta el hallazgo de la revisión. Por el principio 7 se corrige el texto, no el formulario.
+  - **Paso 2 del formulario (`formularioDeInmueble.pasos[1]`):** primero se elige la situación registral, inscrito o con derechos posesorios. Si es inscrito: Registro, número de finca, folio, libro y departamento del libro. Si es posesorio: el documento de derechos posesorios (ejemplo: número y fecha de la escritura y el notario). Después se elige la titularidad. La superficie es opcional. Se quita «Complete lo que conozca».
+  - **`inmuebles.para`, `inmuebles.pasos[1]` y `formularioDeInmueble.para`:** nombran los dos casos, inscrito en el Registro de la Propiedad (finca, folio y libro) o con derechos posesorios, sin inscribir. Ya no usan «documento de propiedad» como término único (para el caso posesorio es legalmente inexacto, dictamen del contador).
+  - **Registro:** «Registro de la Propiedad» en general, porque hay más de uno. **Titularidad:** con las etiquetas de `CamposDeInmueble.vue`. **Ejemplos:** sin suponer rubro (principio 3). **Sin consejos legales.**
+  - **Configurable:** nada. Se mantiene «inscrito» como predeterminado del formulario.
+  - **Dictámenes:** representante: corregir con los dos casos y sin consejos legales. Contador-guatemala: correcto con ajustes (distinguir posesión de dominio; la ayuda no cita artículos).
+  - **Pendiente fuera de AY-5:** la posesión no equivale a la propiedad para garantías o avalúos, si otro módulo (préstamos, activos fijos) usa estos datos.
+- El texto de la ficha de empresa no muestra «Nombre o razón social» entre sus datos (la ficha solo lista NIT, moneda,
+  dirección, teléfono, correo y estado): se decide en AY-6, junto con los datos fiscales de la ficha.
+- *Respuesta del representante del usuario (2026-12-21), revisión de AY-5 (con el dictamen del contador):*
+  - **Estado vacío de Inmuebles** (hallazgo medio): `VACIOS_EMPRESAS.inmuebles.descripcion` dirá «Cree el primero con los datos de su inscripción en el Registro de la Propiedad (finca, folio y libro) o, si no está inscrito, de su documento de derechos posesorios.» Se toma el texto del contador.
+    - Dictamen del contador: «documento de propiedad» como término único es inexacto para quien solo tiene derechos posesorios. Quien solo posee no es propietario inscrito, y en el área rural es muy común tener terrenos así. El contador citó de memoria el Código Civil (arts. 612, 620 y 1124) y la Ley de Titulación Supletoria (Decreto 49-79); conviene confirmar esas citas en el texto oficial antes de usarlas en la documentación.
+    - El texto usa los mismos términos que el formulario. No nombra solo el «Registro General», porque en Quetzaltenango existe el Segundo Registro.
+    - `empresas/ayuda.prueba.ts` revisa que traiga «Registro de la Propiedad» y «derechos posesorios», y que no traiga «documento de propiedad».
+    - Se aplica lo decidido el 2026-12-16.
+  - **Contraseña inicial:** `CAMPOS_CORE.contrasenaInicial` copia la frase del paso 2 de Usuarios: «Mínimo 10 caracteres. Entréguesela en persona o por un mensaje privado y pídale que la cambie al entrar, con el botón de la llave que verá junto a su nombre, al pie del menú (en el celular, abra primero el menú).» La prueba de cobertura exige que las dos frases coincidan en «que verá junto a su nombre» y en «en el celular, abra primero el menú».
+  - **Usuario que no ve nada:** «Porque todavía no tiene un rol ni permisos. Asígnele un rol al crearlo o después con el botón del escudo en su tarjeta de Usuarios.» Se aplica el mismo criterio que con el botón de la llave: en la tarjeta, el botón es solo un icono, y «Roles y permisos» también es el nombre de la pantalla de Roles.
+  - **Tono:** se aprueba el de `core/ayuda.ts` y `empresas/ayuda.ts` con estas tres correcciones.
+    - La frase de la fecha de inicio sobre el IVA mensual la revisa el contador en AY-6.
+    - Nota del contador para AY-6: si se agrega ayuda sobre la titularidad, aclarar que en un terreno de un tercero los datos son los del dueño o poseedor y que el arrendamiento es otro documento.
+  - **Prueba de cobertura** (calidad, no producto): se recomienda validar que cada `permiso` de requisito exista entre los permisos declarados, y exigir al menos un `EncabezadoPagina` en cada página que no esté en `SIN_AYUDA_POR_AHORA`.
+    - Hecho: el permiso se compara con los de las rutas de core y empresas; `IniciarSesion`, `PanelInicio` y `SinPermiso` (sin encabezado por diseño) están en `SIN_ENCABEZADO`.
+  - **Estado de la fila AY-5:** «Programado (2026-12-16); falta la comprobación de pruebas-qa en el navegador». Pruebas-qa confirma en escritorio y en celular cada frase, en especial las de la llave y del escudo.
+  - **Configurable:** nada, porque son textos de ayuda.
+  - **Escalado al dueño:** nada.
+
 
 **Orden de trabajo** *(Respuesta del representante del usuario, 2026-12-15)*: AY-0 → (AY-1 ∥ AY-3 ∥ AY-7 ∥ AY-7b) →
 AY-2 → AY-5 → AY-4 → AY-6 → AY-7c → AY-8 → AY-9 → AY-10 en adelante. Con AY-3 + AY-5 + AY-7 el dueño ya ve ayuda en
@@ -777,7 +1205,7 @@ transversal: lo decide el coordinador con `seguridad`.
 
   Fundamento: todo rubro y todo régimen; con un supuesto fiscal se avisa en vez de callar; no se cambian registros ya
   hechos.
-- `representante-del-usuario` en AY-4: Localidades antes de Usuarios, como sugiere el contador.
+- ~~`representante-del-usuario` en AY-4: Localidades antes de Usuarios~~ Decidido (2026-12-21): Localidades antes de Usuarios.
 
 ---
 

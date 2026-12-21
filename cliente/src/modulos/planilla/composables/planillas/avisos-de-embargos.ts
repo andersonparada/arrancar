@@ -1,0 +1,48 @@
+/** Qué tan urgente es un aviso: `destacado` pide actuar antes de aprobar; `revisar`, mirarlo; `informativo`, solo saberlo. */
+export type Gravedad = 'destacado' | 'revisar' | 'informativo';
+
+export interface TextoDeAviso {
+  texto: string;
+  gravedad: Gravedad;
+}
+
+/** Lo que dice cada aviso de los embargos del recibo y qué hacer (§31.1 y §31.3 del diseño de Planilla). */
+export const TEXTOS_DE_AVISOS_DE_EMBARGOS: Record<string, TextoDeAviso> = {
+  embargo_sin_minimo_conocido: {
+    texto:
+      'Tiene un embargo común y no se conoce el salario mínimo de su localidad, así que no se pudo saber si el embargo procede. Complete la localidad (con su departamento) o el salario mínimo de la persona y calcule otra vez antes de aprobar.',
+    gravedad: 'destacado',
+  },
+  embargo_fijado_excede_limite: {
+    texto:
+      'Un embargo ajustado a mano pasa del tope que fija la ley. No se puede aprobar la planilla hasta corregirlo: baje el monto de esa línea.',
+    gravedad: 'destacado',
+  },
+  embargo_fijado_desplaza_prelacion: {
+    texto:
+      'Un embargo ajustado a mano quita lugar a otro descuento que va antes en el orden de la ley. Revise que el orden de lo retenido sea el correcto.',
+    gravedad: 'revisar',
+  },
+  embargo_sin_margen: {
+    texto:
+      'No se retuvo nada de un embargo porque no había de dónde: la ley limita lo embargable. Avise al juzgado y revise el recibo.',
+    gravedad: 'revisar',
+  },
+  embargo_excede_limite: {
+    texto:
+      'Se retuvo menos de lo que ordena un embargo porque la ley limita lo embargable. Lo que falta queda pendiente; avise al juzgado si hace falta.',
+    gravedad: 'revisar',
+  },
+  neto_bajo_minimo_por_embargo: {
+    texto: 'Con el embargo, el neto de la persona queda debajo del mínimo que la empresa protege. Revise el recibo.',
+    gravedad: 'revisar',
+  },
+  configuracion_de_embargos_no_permitida: {
+    texto:
+      'La base o la combinación de embargos que eligió la empresa no está permitida en esta instalación, así que rige la de la instalación. Pida a soporte revisar la configuración.',
+    gravedad: 'revisar',
+  },
+};
+
+/** Los códigos que son de embargos. */
+export const esAvisoDeEmbargo = (codigo: string): boolean => codigo in TEXTOS_DE_AVISOS_DE_EMBARGOS;

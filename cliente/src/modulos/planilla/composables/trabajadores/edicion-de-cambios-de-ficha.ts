@@ -1,46 +1,5 @@
 import { numeroONulo, textoDeEdicion, textoONulo } from '@/modulos/core/utilidades/edicion';
-import type {
-  CausaDeFin,
-  DatosDeAfiliacion,
-  DatosDeTerminacion,
-  DatosParaCompletar,
-  Sexo,
-  Trabajador,
-} from '../../servicios/trabajadores.api';
-
-/** La ventana «Terminar relación». */
-export interface EdicionDeTerminacion {
-  abierta: boolean;
-  fechaDeFin: string;
-  causaDeFin: CausaDeFin | null;
-  /** La casilla de inamovilidad: sin ella el servidor no termina la relación (CT arts. 151 c y 153, 209 y 223, 380, 66 a 68). */
-  confirmoSinInamovilidad: boolean;
-}
-
-export const terminacionCerrada = (): EdicionDeTerminacion => ({
-  abierta: false,
-  fechaDeFin: '',
-  causaDeFin: null,
-  confirmoSinInamovilidad: false,
-});
-
-/** La ventana «Terminar relación» recién abierta: sin fecha, sin causa y con la casilla sin marcar. */
-export const terminacionAbierta = (): EdicionDeTerminacion => ({ ...terminacionCerrada(), abierta: true });
-
-/** Lo que se manda al servidor al terminar: la fecha, la causa y la casilla de inamovilidad. */
-export const datosDeTerminacion = (edicion: EdicionDeTerminacion): DatosDeTerminacion => ({
-  fechaDeFin: edicion.fechaDeFin,
-  causaDeFin: edicion.causaDeFin as CausaDeFin,
-  confirmoSinInamovilidad: edicion.confirmoSinInamovilidad,
-});
-
-/** El texto de la casilla de inamovilidad, el que dio el abogado: no es configurable porque es un control. */
-export const TEXTO_DE_LA_CASILLA_DE_INAMOVILIDAD =
-  'Confirmo que la persona no está embarazada ni en período de lactancia (CT arts. 151 c y 153), no es directivo ni fundador de un sindicato protegido (CT arts. 209 y 223), no está protegida por un emplazamiento en conflicto colectivo (CT art. 380) y no está suspendida por enfermedad, accidente o maternidad (CT arts. 66 a 68).';
-
-/** El aviso de la ficha con «Madre trabajadora» marcada: sigue aunque se marque la casilla. */
-export const AVISO_DE_MADRE_AL_TERMINAR =
-  'En la ficha figura como madre trabajadora: puede estar protegida contra la terminación (CT arts. 151 c y 153). Revíselo antes de continuar.';
+import type { DatosDeAfiliacion, DatosParaCompletar, Sexo, Trabajador } from '../../servicios/trabajadores.api';
 
 /** La ventana «Cambiar afiliación al IGSS»: el cambio exige un motivo que queda en la auditoría. */
 export interface EdicionDeAfiliacion {

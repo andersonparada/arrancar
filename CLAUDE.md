@@ -31,7 +31,9 @@ npm run dev:servidor                      # API en :3100, documentación en /api
 npm run dev:cliente                       # PWA en :5180 (proxy de /api al :3100)
 npm run probar                            # pruebas del servidor (en paralelo, bases arrancar_pruebas_<n>) y del cliente
 npm run verificar                         # tsc del servidor y vue-tsc del cliente
-npm run revisar                           # Prettier + ESLint + verificar: correr antes de cada commit
+npm run revisar                           # Prettier + ESLint + verificar de todo (≈ 6 min): el coordinador, al integrar
+npm run revisar:rapido                    # lo mismo solo en lo cambiado desde main, tipos con caché (≈ 20 s): agentes, antes de cada commit
+npm run probar:cola -w servidor -- <archivos>  # pruebas del servidor esperando turno en la cola de la máquina (3 a la vez)
 npm run formatear                         # aplica Prettier y las correcciones automáticas de ESLint
 npm run bd:generar -w servidor -- <modulo> <nombre> [--custom]
 npm run generar -- modulo <clave> [--nombre "..."] [--descripcion "..."] [--icono Beef]
@@ -44,7 +46,10 @@ Los PDF subidos se revisan con **qpdf 11+** (`RUTA_QPDF`, `/usr/bin/qpdf` por om
 `github.com/qpdf/qpdf/releases` (verifique su sha256). Sin qpdf se saltan las pruebas que lo necesitan.
 
 Las pruebas de integración usan PostgreSQL real, así que la base de desarrollo debe estar
-levantada. **Corren en paralelo**: cada worker de Vitest tiene su propia base
+levantada. **Los agentes corren sus pruebas con `probar:cola`** (`herramientas/en-cola.sh`: como máximo
+`PUESTOS_DE_PRUEBAS`, 3 por omisión, corridas a la vez en toda la máquina; las demás esperan turno) y solo las de lo que
+tocaron; los revisores no corren pruebas: la suite completa la corre el coordinador una vez al integrar (decisión del
+usuario, 2026-12-21, para quitar el cuello de botella de PostgreSQL y de los núcleos). Use un solo prefijo por paso. **Corren en paralelo**: cada worker de Vitest tiene su propia base
 `${BD_PRUEBAS}_${VITEST_POOL_ID}` (por omisión `arrancar_pruebas_1`, `_2`…), clonada de
 `${BD_PRUEBAS}_plantilla` por `globalSetup` y conservada entre corridas; también tiene su carpeta
 de archivos (`almacenamiento-pruebas/<base>`) y su `TMPDIR`
@@ -203,6 +208,11 @@ datos de otro archivo ni de recursos globales (puertos, carpetas fijas).
   `modulo.ts`; todo lector de `core.auditoria` pasa sus entradas por `filtroDeAuditoria.filtrar(entradas, permisos)`
   (`core/bitacora/filtro-de-auditoria.ts`), que deja `anterior` en `null` sin ese permiso. Una prueba
   (`lectores-de-auditoria.prueba.ts`) obliga a que cada lector nuevo lo use o figure como lector de recursos abiertos.
+- **Lecturas reservadas en Contabilidad (P-14):** una línea contable puede llevar `permiso_de_lectura` y `referencia_reservada`
+  (el módulo la marca con `reserva` en el evento; hoy, el beneficiario de un embargo con `planilla.embargos.ver`). La unidad de
+  trabajo fija `app.lecturas_reservadas` con los permisos de `PERMISOS_DE_LECTURA_RESERVADA` (`core/contratos/contabilidad.contratos.ts`)
+  que tiene el usuario; sin ellos, todo lector del tercero de una línea usa las expresiones de `lectura-reservada.ts`
+  (`terceroVisible`, `claveDelAuxiliar`…) y muestra la referencia. Una prueba obliga a que un lector nuevo las use.
 - **Registros (pino):** `registro-seguro.ts` oculta contraseñas, cuentas bancarias, DPI, documentos y campos de dinero.
 - **Auditoría:** todo caso de uso que elimine, inactive, reactive o anule un registro
   llama a `auditoria.registrar` (o `auditarCambioDeEstado`) dentro de su unidad de

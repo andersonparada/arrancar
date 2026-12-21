@@ -10,13 +10,26 @@ const CLASES = {
   otro_voluntario: 'Otro descuento voluntario',
 };
 const FORMAS = { cuota: 'Cuota por planilla', porcentaje: 'Porcentaje de la base', monto_mensual: 'Tope por mes' };
+const SUBTIPOS = {
+  prestamo: 'Préstamo',
+  tienda_o_comisariato: 'Tienda o comisariato',
+  danos: 'Daños',
+};
+const CONSTANCIAS = {
+  documento_firmado: 'Documento firmado',
+  documento_de_venta: 'Documento de venta',
+  aceptacion_escrita: 'Aceptación escrita',
+  sentencia: 'Sentencia',
+};
 const ESTADOS = { vigente: 'Vigente', terminado: 'Terminado', anulado: 'Anulado' };
 
 /** La ayuda de las columnas que dependen de la clase del descuento. */
 export const NOTAS_DE_DESCUENTOS = [
-  'Embargos: el juzgado, el expediente y la fecha de notificación son obligatorios; los demás descuentos no los llevan.',
+  'Embargos: el juzgado, el expediente, la fecha de notificación y el beneficiario (quien recibe lo retenido) son obligatorios; los demás descuentos no los llevan.',
   'Cuota: el monto de cada planilla (o el tope del mes); Porcentaje: solo con la forma «Porcentaje de la base». Se escribe uno u otro.',
   'Los descuentos voluntarios (préstamo, cuota sindical y otros) exigen marcar que consta la autorización escrita.',
+  'Deuda con el patrono: el subtipo y su constancia son obligatorios. Préstamo: documento firmado (sin intereses); tienda o comisariato: documento de venta con su número; daños: aceptación escrita o sentencia con su número de expediente (CT art. 61).',
+  'La constancia lleva el número o la fecha del documento; el archivo escaneado se sube desde la ficha, no por Excel.',
 ];
 
 const columnasDelDescuento = (personas: () => Promise<OpcionDeReferencia[]>): Columna[] => [
@@ -37,9 +50,17 @@ const columnasDelDescuento = (personas: () => Promise<OpcionDeReferencia[]>): Co
   { clave: 'fechaDeInicio', titulo: 'Empieza el', requerido: true, tipo: 'fecha' },
 ];
 
-const columnasDeLaOrden: Columna[] = [
+const columnasDeLaOrden = (terceros: () => Promise<OpcionDeReferencia[]>): Columna[] => [
   { clave: 'juzgado', titulo: 'Juzgado', requerido: false, tipo: 'texto' },
   { clave: 'expediente', titulo: 'Expediente', requerido: false, tipo: 'texto' },
+  {
+    clave: 'beneficiarioTerceroId',
+    titulo: 'Beneficiario',
+    requerido: false,
+    tipo: 'referencia',
+    campoDeNombre: 'beneficiarioNombre',
+    opciones: terceros,
+  },
   { clave: 'fechaDeNotificacion', titulo: 'Fecha de notificación', requerido: false, tipo: 'fecha' },
   { clave: 'alcanzaAguinaldoYBono14', titulo: 'Alcanza aguinaldo y Bono 14', requerido: false, tipo: 'siNo' },
   { clave: 'incluyeBonificacion', titulo: 'Incluye la bonificación', requerido: false, tipo: 'siNo' },
@@ -47,10 +68,21 @@ const columnasDeLaOrden: Columna[] = [
   { clave: 'autorizacionEscrita', titulo: 'Consta la autorización escrita', requerido: false, tipo: 'siNo' },
 ];
 
+const columnasDeLaConstancia: Columna[] = [
+  { clave: 'subtipoDeDeuda', titulo: 'Subtipo de deuda', requerido: false, tipo: 'lista', opciones: SUBTIPOS },
+  { clave: 'constanciaTipo', titulo: 'Tipo de constancia', requerido: false, tipo: 'lista', opciones: CONSTANCIAS },
+  { clave: 'constanciaNumero', titulo: 'Número de constancia', requerido: false, tipo: 'texto' },
+  { clave: 'constanciaFecha', titulo: 'Fecha de constancia', requerido: false, tipo: 'fecha' },
+];
+
 /** Las columnas del Excel de los descuentos: los mismos datos del formulario, con la persona por su nombre o código. */
-export const columnasDeDescuentos = (personas: () => Promise<OpcionDeReferencia[]>): Columna[] => [
-  ...columnasDelDescuento(personas),
-  ...columnasDeLaOrden,
+export const columnasDeDescuentos = (opciones: {
+  personas: () => Promise<OpcionDeReferencia[]>;
+  terceros: () => Promise<OpcionDeReferencia[]>;
+}): Columna[] => [
+  ...columnasDelDescuento(opciones.personas),
+  ...columnasDeLaOrden(opciones.terceros),
+  ...columnasDeLaConstancia,
 ];
 
 /** Lo que solo se escribe al exportar: cuánto se ha descontado, lo que falta y cómo va. */

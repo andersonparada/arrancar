@@ -38,7 +38,9 @@ async function darDeAlta(fechaDeInicio: string, fechaDeFin?: string) {
     const fin = await cuenta.propietario.post(`${TRABAJADORES}/${id}/terminar`, {
       fechaDeFin,
       causaDeFin: 'renuncia',
+      constaPorEscrito: true,
       confirmoSinInamovilidad: true,
+      confirmoRenunciaEscritaYVoluntaria: true,
     });
     expect(fin.estado, JSON.stringify(fin.cuerpo)).toBe(200);
   }
@@ -108,7 +110,7 @@ describe('eliminar la ficha de quien tiene saldo inicial', () => {
     const rechazada = await cuenta.propietario.delete(`${TRABAJADORES}/${terminadoDespues.id}`);
 
     expect(rechazada.estado).toBe(422);
-    expect(rechazada.cuerpo.error.codigo).toBe('trabajador_con_saldo_inicial');
+    expect(rechazada.cuerpo.error.codigo).toBe('trabajador_con_registros_que_conservar');
     expect((await cuenta.propietario.get(`${SALDOS}/${saldoId}`)).estado).toBe(200);
 
     expect((await cuenta.propietario.delete(`${SALDOS}/${saldoId}`)).estado).toBe(204);

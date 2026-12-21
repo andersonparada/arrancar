@@ -1,5 +1,6 @@
 import { existsSync } from 'node:fs';
 import { resolve } from 'node:path';
+import type { SerializerFn } from 'pino';
 import Fastify, { type FastifyInstance } from 'fastify';
 import cookie from '@fastify/cookie';
 import helmet from '@fastify/helmet';
@@ -24,7 +25,7 @@ import { respuestaDeLimiteExcedido } from './modulos/core/compartido/http/limite
 import { establecerRegistroModulos } from './modulos/core/modulos-sistema/registro-global.js';
 import { RegistroModulos } from './modulos/core/modulos-sistema/registro-modulos.js';
 import { definicionesModulos } from './modulos/indice.js';
-import { REDACCION_DEL_REGISTRO } from './registro-seguro.js';
+import { REDACCION_DEL_REGISTRO, serializarErrorSeguro } from './registro-seguro.js';
 
 const TAMANO_MAXIMO_IMAGEN = 15 * 1024 * 1024;
 const METODOS_SEGUROS = new Set(['GET', 'HEAD', 'OPTIONS']);
@@ -59,13 +60,16 @@ async function servirCliente(app: FastifyInstance): Promise<void> {
   });
 }
 
+const SERIALIZADORES: Record<string, SerializerFn> = { err: serializarErrorSeguro };
+
 /** En pruebas no se registra nada; en desarrollo, todo y legible; en producción, lo importante. */
 function opcionesDeRegistro() {
   if (esPrueba) return false;
-  if (esProduccion) return { level: 'info', redact: REDACCION_DEL_REGISTRO };
+  if (esProduccion) return { level: 'info', redact: REDACCION_DEL_REGISTRO, serializers: SERIALIZADORES };
   return {
     level: 'debug',
     redact: REDACCION_DEL_REGISTRO,
+    serializers: SERIALIZADORES,
     transport: { target: 'pino-pretty', options: { translateTime: 'HH:MM:ss' } },
   };
 }

@@ -8,14 +8,16 @@ import { pagoDePlanilla, reciboDelPago } from './pagos.mapeadores.js';
 import { pagosDeRecibos } from './pagos-de-recibos.tablas.js';
 import { pagos } from './pagos.tablas.js';
 import { recibos } from './recibos.tablas.js';
+import { trabajadores } from './trabajadores.tablas.js';
 
 /** Los recibos de cada pago, con la persona de cada uno. */
 export async function pagosConSusRecibos(filas: (typeof pagos.$inferSelect)[]): Promise<PagoDePlanilla[]> {
   if (filas.length === 0) return [];
   const delPago = await transaccionEnCurso()
-    .select({ fila: pagosDeRecibos, trabajadorId: recibos.trabajadorId })
+    .select({ fila: pagosDeRecibos, trabajadorId: recibos.trabajadorId, terceroId: trabajadores.terceroId })
     .from(pagosDeRecibos)
     .innerJoin(recibos, eq(recibos.id, pagosDeRecibos.reciboId))
+    .innerJoin(trabajadores, eq(trabajadores.id, recibos.trabajadorId))
     .where(
       inArray(
         pagosDeRecibos.pagoId,
@@ -26,7 +28,7 @@ export async function pagosConSusRecibos(filas: (typeof pagos.$inferSelect)[]): 
   return filas.map((fila) =>
     pagoDePlanilla(
       fila,
-      delPago.filter((r) => r.fila.pagoId === fila.id).map((r) => reciboDelPago(r.fila, r.trabajadorId)),
+      delPago.filter((r) => r.fila.pagoId === fila.id).map((r) => reciboDelPago(r.fila, r)),
     ),
   );
 }

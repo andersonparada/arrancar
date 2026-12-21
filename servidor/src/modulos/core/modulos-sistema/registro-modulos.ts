@@ -86,6 +86,11 @@ export class RegistroModulos {
     return claves.flatMap((clave) => [...(this.modulos.get(clave)?.configuracion ?? [])]);
   }
 
+  /** Las variables marcadas `requeridaParaOperar` de los módulos indicados (la guía de alta de soporte). */
+  configuracionesRequeridasDe(clavesModulos: Iterable<string>): DefinicionConfiguracion[] {
+    return this.configuracionesDe(clavesModulos).filter((variable) => variable.requeridaParaOperar);
+  }
+
   definicionConfiguracion(clave: string): DefinicionConfiguracion | undefined {
     return this.configuracionesDe().find((c) => c.clave === clave);
   }
@@ -97,6 +102,15 @@ export class RegistroModulos {
       if (sensible) return sensible.permisoParaVer;
     }
     return undefined;
+  }
+
+  /** Si las entradas del recurso sensible se ocultan por completo a quien no tiene el permiso. */
+  ocultaLaExistenciaDelRecurso(recurso: string): boolean {
+    for (const modulo of this.modulos.values()) {
+      const sensible = modulo.recursosSensibles?.find((r) => r.recurso === recurso);
+      if (sensible) return sensible.ocultarExistencia === true;
+    }
+    return false;
   }
 
   /** Módulo al que pertenece un permiso, o `undefined` si ningún módulo lo declara. */

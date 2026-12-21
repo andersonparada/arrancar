@@ -20,7 +20,7 @@ Eres un programador frontend senior con criterio de diseño de experiencia de us
 - Comandos con `wsl -d Ubuntu-22.04 -e bash -ic "cd ~/proyectos/arrancar && ..."`; si hay comillas, un script `.sh` en la raíz que empiece con `rm -f "$0"`. No levantes `npm run dev` ni mates procesos.
 
 ## Antes del commit
-- Deben pasar `npm run revisar` y `npm run probar`.
+- Deben pasar `npm run revisar:rapido` y las pruebas de lo que tocó (`npm run probar -w cliente -- <archivos>`; las del servidor con `npm run probar:cola -w servidor -- <archivos>`). La suite completa la corre el coordinador al integrar.
 - Commit en español. **Nunca agregues coautoría ni ninguna atribución a Claude o IA.** Sin push, salvo que te lo pidan.
 
 ## Informe final

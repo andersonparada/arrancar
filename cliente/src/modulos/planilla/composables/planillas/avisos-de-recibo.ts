@@ -1,14 +1,10 @@
 import type { Recibo } from '../../servicios/planillas.api';
-
-type Gravedad = 'revisar' | 'informativo';
-
-interface TextoDeAviso {
-  texto: string;
-  gravedad: Gravedad;
-}
+import { TEXTOS_DE_AVISOS_DE_EMBARGOS, type Gravedad, type TextoDeAviso } from './avisos-de-embargos';
+import { TEXTOS_DE_FINIQUITO } from './avisos-de-finiquito';
 
 /** Lo que dice cada aviso del cálculo y qué hacer; un código que no se conoce se muestra tal cual. */
 const TEXTOS: Record<string, TextoDeAviso> = {
+  ...TEXTOS_DE_AVISOS_DE_EMBARGOS,
   salario_bajo_el_minimo: {
     texto:
       'Gana menos del mínimo de ley. Corrija el salario de la persona; si es correcto, al aprobar se le pedirá el motivo solo si la empresa lo exige.',
@@ -59,6 +55,7 @@ const TEXTOS: Record<string, TextoDeAviso> = {
     gravedad: 'revisar',
   },
   jornalero_sin_dias: { texto: 'No devengó días: no tiene recibo.', gravedad: 'informativo' },
+  ...TEXTOS_DE_FINIQUITO,
 };
 
 export function textoDeAvisoDeRecibo(codigo: string): string {
@@ -77,6 +74,8 @@ export interface AvisoAgrupado {
   personas: { reciboId: string; nombre: string }[];
 }
 
+const RANGO: Record<Gravedad, number> = { destacado: 0, revisar: 1, informativo: 2 };
+
 /** Junta los avisos de todos los recibos por código: primero los que hay que revisar, luego los informativos. */
 export function agruparAvisos(recibos: Recibo[]): AvisoAgrupado[] {
   const porCodigo = new Map<string, AvisoAgrupado>();
@@ -93,11 +92,11 @@ export function agruparAvisos(recibos: Recibo[]): AvisoAgrupado[] {
     }
   }
   const orden = (a: AvisoAgrupado, b: AvisoAgrupado) =>
-    Number(a.gravedad === 'informativo') - Number(b.gravedad === 'informativo') || a.texto.localeCompare(b.texto, 'es');
+    RANGO[a.gravedad] - RANGO[b.gravedad] || a.texto.localeCompare(b.texto, 'es');
   return [...porCodigo.values()].sort(orden);
 }
 
 /** Cuántos recibos tienen algún aviso que hay que revisar. */
 export function recibosPorRevisar(recibos: Recibo[]): number {
-  return recibos.filter((r) => r.avisos.some((a) => gravedadDeAviso(a.codigo) === 'revisar')).length;
+  return recibos.filter((r) => r.avisos.some((a) => gravedadDeAviso(a.codigo) !== 'informativo')).length;
 }

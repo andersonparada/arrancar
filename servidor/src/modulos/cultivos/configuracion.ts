@@ -18,6 +18,7 @@ const JORNALES: readonly DefinicionConfiguracion[] = [
     esquema: montoOpcional,
     predeterminado: null,
     niveles: ['empresa'],
+    requeridaParaOperar: true,
   }),
   definirConfiguracion({
     clave: 'cultivos.jornales.origen',

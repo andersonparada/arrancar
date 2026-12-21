@@ -4,6 +4,7 @@ export const CAUSAS_DE_FIN = [
   'renuncia',
   'despido_justificado',
   'despido_injustificado',
+  'despido_indirecto',
   'mutuo_acuerdo',
   'fin_de_plazo_u_obra',
   'fallecimiento',
@@ -11,6 +12,19 @@ export const CAUSAS_DE_FIN = [
 ] as const;
 
 export type CausaDeFin = (typeof CAUSAS_DE_FIN)[number];
+
+/**
+ * Causas que un lote puede llevar: solo las que el patrono decide por su cuenta. La renuncia y el mutuo acuerdo son actos
+ * individuales y escritos, y las demás (despido justificado, fallecimiento…) también se piden por persona (CT arts. 30 y 83).
+ */
+export const CAUSAS_DE_LOTE = ['fin_de_plazo_u_obra', 'despido_injustificado'] as const satisfies readonly CausaDeFin[];
+
+/** La renuncia y el mutuo acuerdo solo valen si constan por escrito y firmados por el trabajador (CT arts. 30 y 83). */
+export const CAUSAS_QUE_EXIGEN_ESCRITO = ['renuncia', 'mutuo_acuerdo'] as const satisfies readonly CausaDeFin[];
+
+/** ¿Esta causa exige confirmar que consta por escrito y firmada por el trabajador? */
+export const exigeConstanciaEscrita = (causa: CausaDeFin): boolean =>
+  (CAUSAS_QUE_EXIGEN_ESCRITO as readonly string[]).includes(causa);
 
 /** El plazo fijo vence en una fecha pactada o al terminar un hecho (la cosecha, la obra) con fecha solo estimada. */
 export const MODALIDADES_DEL_PLAZO = ['fecha', 'hecho'] as const;
@@ -43,4 +57,14 @@ export interface DatosDeRelacion {
 export interface TerminacionDeRelacion {
   fechaDeFin: string;
   causaDeFin: CausaDeFin;
+  /** Solo en renuncia o mutuo acuerdo: la ratificación ante la Inspección General de Trabajo, si se hizo. */
+  ratificacion?: RatificacionDeRenuncia | null;
 }
+
+/** La ratificación de una renuncia o de un acuerdo ante la Inspección General de Trabajo (opcional; la mejor prueba de que fue libre). */
+export interface RatificacionDeRenuncia {
+  fecha: string;
+  acta: string;
+}
+
+export const LARGO_MAXIMO_DEL_ACTA = 60;

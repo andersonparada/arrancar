@@ -53,6 +53,18 @@ export interface OrdinariaDeLaConstancia {
   hasta: string;
 }
 
+/** Lo que la constancia cita de la planilla ordinaria que pagó los salarios. */
+export type CitaDeLaOrdinaria = Pick<OrdinariaDeLaConstancia, 'numero' | 'anio'>;
+
+/** Cómo sale la constancia de un recibo: con qué versión del texto y, si es copia, de qué emisión. */
+export interface EmisionParaImprimir {
+  version: number;
+  /** `aaaa-mm-dd` de la primera emisión; con ella la constancia dice «Reimpresión, copia…». `null` en el original. */
+  reimpresionDe: string | null;
+  /** La ordinaria citada, congelada en la primera emisión: la reimpresión repite lo que dijo el original (P-14 a). */
+  ordinaria: CitaDeLaOrdinaria | null;
+}
+
 /** Todo lo que el generador del PDF necesita; no hay nada más que leer. */
 export interface DatosDelPdfDeRecibos {
   empresa: EmpresaParaImprimir;
@@ -60,7 +72,12 @@ export interface DatosDelPdfDeRecibos {
   recibos: ReciboImprimible[];
   politica: PoliticaDeImpresion;
   /** Con esto el PDF es la constancia de liquidación de un finiquito, no el recibo de pago. */
-  constancia?: { computos: ComputoDeFiniquitoDto[]; ordinarias: OrdinariaDeLaConstancia[] };
+  constancia?: {
+    computos: ComputoDeFiniquitoDto[];
+    ordinarias: OrdinariaDeLaConstancia[];
+    /** Por recibo; el que falta sale como original con la versión vigente del texto. */
+    emisiones: Record<string, EmisionParaImprimir>;
+  };
 }
 
 /** El archivo que se descarga: su nombre ya saneado y su contenido. */

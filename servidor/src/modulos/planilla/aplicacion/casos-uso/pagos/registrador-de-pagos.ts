@@ -8,8 +8,18 @@ import type { PagoPorGuardar } from '../../puertos/puertos-de-pagos.js';
 import { planillaParaModificar } from '../planillas/dependencias-de-planillas.js';
 import { RECURSO_DE_PAGOS, type DependenciasDePagos } from './dependencias-de-pagos.js';
 
-/** Lo que se informa de un pago en sus eventos: sin cuentas ni nombres, con el detalle por recibo para el auxiliar. */
-export function datosDelEventoDePago(operador: Operador, pago: PagoDePlanilla): DatosDelPagoEnElEvento {
+/**
+ * Lo que se informa de un pago en sus eventos: la cuenta del movimiento de Bancos (A1) y el detalle por recibo para el
+ * auxiliar de sueldos por pagar, con el tercero solo si la empresa lo pide.
+ */
+export async function datosDelEventoDePago(
+  dependencias: Pick<DependenciasDePagos, 'bancos' | 'politicasContables'>,
+  datos: { operador: Operador; pago: PagoDePlanilla },
+): Promise<DatosDelPagoEnElEvento> {
+  const { operador, pago } = datos;
+  const politica = await dependencias.politicasContables.leer(operador);
+  const conTercero = politica.detalleDeSueldosPorPagar === 'por_trabajador';
+  const cuentaBancariaId = pago.movimientoId ? await dependencias.bancos.cuentaDelMovimiento(pago.movimientoId) : null;
   return {
     empresaId: operador.empresaId,
     pagoId: pago.id,
@@ -18,13 +28,10 @@ export function datosDelEventoDePago(operador: Operador, pago: PagoDePlanilla): 
     forma: pago.forma,
     fecha: pago.fecha,
     movimientoId: pago.movimientoId,
+    cuentaBancariaId,
     retiroId: pago.retiroId,
     montoCentavos: pago.montoCentavos,
-    recibos: pago.recibos.map(({ reciboId, trabajadorId, montoCentavos }) => ({
-      reciboId,
-      trabajadorId,
-      montoCentavos,
-    })),
+    recibos: pago.recibos.map((recibo) => ({ ...recibo, terceroId: conTercero ? recibo.terceroId : null })),
   };
 }
 
@@ -64,7 +71,9 @@ export class RegistradorDePagos {
     );
     const guardado = (await pagos.buscar(pago.id))!;
     await auditoria.registrar({ recurso: RECURSO_DE_PAGOS, registroId: pago.id, accion: 'pagar', anterior: guardado });
-    await eventos.publicar([new PagoRegistrado(datosDelEventoDePago(operador, guardado))]);
+    await eventos.publicar([
+      new PagoRegistrado(await datosDelEventoDePago(this.dependencias, { operador, pago: guardado })),
+    ]);
     return guardado;
   }
 
@@ -83,7 +92,10 @@ export class RegistradorDePagos {
   }
 
   /** El evento de la anulación de un pago, con la fecha contable de la reversa. */
-  eventoDeAnulacion(operador: Operador, pago: PagoDePlanilla, fechaDeAnulacion: string): PagoAnulado {
-    return new PagoAnulado({ ...datosDelEventoDePago(operador, pago), fechaDeAnulacion });
+  async eventoDeAnulacion(operador: Operador, pago: PagoDePlanilla, fechaDeAnulacion: string): Promise<PagoAnulado> {
+    return new PagoAnulado({
+      ...(await datosDelEventoDePago(this.dependencias, { operador, pago })),
+      fechaDeAnulacion,
+    });
   }
 }

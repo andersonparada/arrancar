@@ -86,6 +86,7 @@ describe('PL-FT: el certificado de trabajo (CT art. 87) y la línea del embargo'
   it('al terminar la relación se entrega un PDF que no se guarda en caché, con lo que el trabajador pide', async () => {
     await cuenta.propietario.post(`${RUTA_DE_TRABAJADORES}/${escenario.trabajadorId}/terminar`, {
       confirmoSinInamovilidad: true,
+      confirmoRenunciaEscritaYVoluntaria: true,
       fechaDeFin: FIN,
       causaDeFin: 'fin_de_plazo_u_obra',
     });
@@ -107,6 +108,27 @@ describe('PL-FT: el certificado de trabajo (CT art. 87) y la línea del embargo'
     expect((simple.cuerpo as Buffer).subarray(0, 5).toString()).toBe('%PDF-');
     expect(pedido.estado).toBe(200);
     expect((pedido.cuerpo as Buffer).length).toBeGreaterThan((simple.cuerpo as Buffer).length);
+  });
+
+  it('cada impresión del certificado queda en la auditoría con los apartados que llevaba y sin sus textos', async () => {
+    const rastro = await comoPropietario<{ anterior: Record<string, boolean>; usuario_id: string | null }>(
+      `select anterior, usuario_id from core.auditoria
+        where recurso = 'planilla.certificados-de-trabajo' and registro_id = $1 and accion = 'imprimir'
+        order by creado_en`,
+      [escenario.relacionId],
+    );
+
+    expect(rastro.map((fila) => fila.anterior)).toEqual([
+      { eficiencia: false, conducta: false, causa: false },
+      { eficiencia: true, conducta: true, causa: true },
+    ]);
+    expect(rastro.every((fila) => fila.usuario_id !== null)).toBe(true);
+    expect(JSON.stringify(rastro)).not.toContain('Muy buena');
+    const permanente = await comoPropietario(
+      `select 1 from core.recursos_de_auditoria_permanente where recurso in ('planilla.certificados-de-trabajo', 'planilla.constancias')`,
+      [],
+    );
+    expect(permanente).toHaveLength(2);
   });
 
   it('exige ver trabajadores y ver montos, y una relación ajena o inexistente no se encuentra', async () => {
