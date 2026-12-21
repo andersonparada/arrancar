@@ -60,6 +60,19 @@ Actualizado: **2026-11-23** (noche). El usuario pidió seguir mañana. Si otra s
 - **Recomendaciones aceptadas en todos los puntos:** Cuentas por cobrar y Ventas (VC-P1 a VC-P24), Contabilidad (CT-P1 a
   CT-P18), Bancos aprobaciones y tarjeta (§16) y Parcelas (PA-1 a PA-19).
 
+**2026-12-21 — pruebas más rápidas y flujo `wf_a81afef1-b2e` en marcha** (script `arrancar-tanda-2026-12-21.js`, base
+`241c4370`). El usuario aprobó las cuatro mejoras de tiempo (ver la bitácora de `docs/PLAN.md`):
+- los agentes usan `npm run revisar:rapido` y `npm run probar:cola`;
+- los revisores no corren pruebas;
+- PostgreSQL de desarrollo con más candados;
+- un prefijo de bases por paso.
+
+La tanda:
+- **CU-7f** (programar), y sobre él **CU-8** (corregir), seguidos de CU-8c, CU-9, CU-10, CU-10c y CU-CT.
+- **Correcciones:** PL-CT (con la revisión de seguridad del enmascarado), PL-EL y AY-5.
+- **Programar:** PL-8f, PL-8d, PL-8dc, PL-FTd, PL-NX, AY-4, AY-6 y AY-8.
+- **Queda fuera por ahora:** PL-FTa (adjuntos firmados; muchas filas que hay que consolidar primero).
+
 **2026-12-16 — flujo `wf_7b3b3ab3-23c` terminó (113 agentes).** El dueño pidió **no lanzar nada más hasta su revisión**. El
 resultado está en `herramientas/tanda-2026-12-16b.json` y los hallazgos abiertos, en `abiertos-2026-12-16b.json`.
 - **Aprobados y en main** (suite s42 en verde: servidor 18148, cliente 5600, generador 46): PL-8c, PL-FTc, PL-12, PL-12c, AY-3 y AY-9. AY-9 ya tiene el
