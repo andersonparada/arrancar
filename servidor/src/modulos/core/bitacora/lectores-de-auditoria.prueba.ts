@@ -14,6 +14,7 @@ const ESCRITOR = 'core/compartido/infraestructura/auditoria-postgres.ts';
 /** Lectores que solo miran recursos sin datos sensibles (los `.soporte.ts` son solo de pruebas). */
 const LECTORES_DE_RECURSOS_ABIERTOS: Record<string, readonly string[]> = {
   'empresas/infraestructura/persistencia/historial-de-la-carga.drizzle.ts': ['empresas.cargas-iniciales'],
+  'cultivos/infraestructura/persistencia/fotos-de-division.drizzle.ts': ['cultivos.divisiones-de-ciclo'],
   'cuentas-por-pagar/infraestructura/persistencia/documentos-revertidos.drizzle.ts': ['cuentas-por-pagar.documentos'],
   'bancos/infraestructura/persistencia/consultas-de-correlativos-de-cheques.drizzle.ts': ['bancos.cheques'],
   'bancos/infraestructura/persistencia/consultas-de-correlativos.drizzle.ts': [

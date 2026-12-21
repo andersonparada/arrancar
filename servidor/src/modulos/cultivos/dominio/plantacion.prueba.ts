@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { Identificador } from '../../core/compartido/dominio/identificador.js';
+import { PlantacionFueraDeEstado } from './errores-de-cierres.js';
 import { PlantacionInvalida } from './errores-de-ciclos.js';
 import { Plantacion, type DatosDePlantacion } from './plantacion.js';
 
@@ -51,6 +52,37 @@ describe('Plantacion', () => {
       parcelas: antes.parcelas,
       plantas: 4200,
       observaciones: 'Resiembra',
+    });
+  });
+
+  describe('pérdida total en formación', () => {
+    it('pasa a perdida con la fecha y la causa, y se puede deshacer', () => {
+      const plantacion = Plantacion.crear(empresaId, datos());
+
+      plantacion.perderPorCompleto({ fecha: '2026-10-01', causa: ' Se perdió todo ' });
+
+      expect(plantacion.instantanea()).toMatchObject({
+        ...{ estado: 'perdida', fechaDeRetiro: '2026-10-01', causaDeRetiro: 'Se perdió todo' },
+        fechaDeInicioDeProduccion: null,
+      });
+      plantacion.deshacerPerdida();
+      expect(plantacion.instantanea()).toMatchObject({
+        estado: 'en_formacion',
+        fechaDeRetiro: null,
+        causaDeRetiro: null,
+      });
+    });
+
+    it('rechaza lo que no está en formación, la fecha anterior a la siembra y la causa vacía', () => {
+      const plantacion = Plantacion.crear(empresaId, datos());
+
+      expect(() => plantacion.perderPorCompleto({ fecha: '2026-05-01', causa: 'Sequía' })).toThrow(PlantacionInvalida);
+      expect(() => plantacion.perderPorCompleto({ fecha: '2026-10-01', causa: ' ' })).toThrow(PlantacionInvalida);
+      expect(() => plantacion.deshacerPerdida()).toThrow(PlantacionFueraDeEstado);
+      plantacion.perderPorCompleto({ fecha: '2026-10-01', causa: 'Sequía' });
+      expect(() => plantacion.perderPorCompleto({ fecha: '2026-10-02', causa: 'Otra' })).toThrow(
+        PlantacionFueraDeEstado,
+      );
     });
   });
 });

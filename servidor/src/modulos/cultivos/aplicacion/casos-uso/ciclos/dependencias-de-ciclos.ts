@@ -36,6 +36,16 @@ export async function cicloExistente(repositorio: RepositorioCiclos, id: string)
   return ciclo;
 }
 
+/**
+ * El ciclo sin bloquear su fila: para lo que solo lee y no escribe nada.
+ * @throws RecursoNoEncontrado si no existe o el operador no lo ve (empresa o localidad ajena).
+ */
+export async function cicloParaLeer(repositorio: RepositorioCiclos, id: string): Promise<Ciclo> {
+  const ciclo = await repositorio.buscar(Identificador.desde(id));
+  if (!ciclo) throw new RecursoNoEncontrado('El ciclo');
+  return ciclo;
+}
+
 /** Convierte las parcelas escritas (cantidad con su unidad) en las que guarda el ciclo. */
 export async function parcelasConvertidas(
   conversor: ConversorDeSuperficies,

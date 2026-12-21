@@ -29,6 +29,10 @@ export class CiclosEnMemoria implements RepositorioCiclos {
     return this.ciclos.find((ciclo) => ciclo.id.valor === id.valor) ?? null;
   }
 
+  async buscar(id: CicloId): Promise<Ciclo | null> {
+    return this.ciclos.find((ciclo) => ciclo.id.valor === id.valor) ?? null;
+  }
+
   async buscarPorCodigo(): Promise<Ciclo | null> {
     return null;
   }

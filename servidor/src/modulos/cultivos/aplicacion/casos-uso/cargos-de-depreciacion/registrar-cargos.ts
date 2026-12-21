@@ -117,6 +117,7 @@ export class RegistrarCargosDeDepreciacion {
   private async cargarAlCiclo(cargo: CargoDeDepreciacion, ciclo: Ciclo | null): Promise<void> {
     const { id, empresaId, fecha, cicloId, localidadId, rubroId, montoCentavos } = cargo.instantanea();
     if (!ciclo || !cicloId) return;
+    ciclo.exigirHechoAnteriorAlOcupanteNuevo(fecha);
     await this.dependencias.auxiliar.agregar({
       empresaId: empresaId.valor,
       cicloId,

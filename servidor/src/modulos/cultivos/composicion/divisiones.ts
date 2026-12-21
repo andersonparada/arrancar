@@ -11,12 +11,18 @@ import { AuxiliarDeCostosDrizzle } from '../infraestructura/persistencia/auxilia
 import { ConsultasCiclosDrizzle } from '../infraestructura/persistencia/consultas-ciclos.drizzle.js';
 import { ConsultasDeDivisionesDrizzle } from '../infraestructura/persistencia/consultas-de-divisiones.drizzle.js';
 import { CostosParaDividirDrizzle } from '../infraestructura/persistencia/costos-para-dividir.drizzle.js';
+import { FotosDeDivisionEnAuditoria } from '../infraestructura/persistencia/fotos-de-division.drizzle.js';
 import { RepositorioCiclosDrizzle } from '../infraestructura/persistencia/repositorio-ciclos.drizzle.js';
 import { RepositorioDePresupuestoDrizzle } from '../infraestructura/persistencia/repositorio-de-presupuesto.drizzle.js';
 import { ConsultasDeProduccionesEsperadasDrizzle } from '../infraestructura/persistencia/consultas-de-producciones-esperadas.drizzle.js';
 import { RepositorioDeProduccionesEsperadasDrizzle } from '../infraestructura/persistencia/repositorio-de-producciones-esperadas.drizzle.js';
 import { RepositorioDeDivisionesDrizzle } from '../infraestructura/persistencia/repositorio-de-divisiones.drizzle.js';
 import { piezasDeSiembras } from './siembras.js';
+
+const produccionesEsperadas = () => ({
+  repositorio: new RepositorioDeProduccionesEsperadasDrizzle(),
+  consultas: new ConsultasDeProduccionesEsperadasDrizzle(),
+});
 
 function dependenciasDeDivisiones(): DependenciasDeDivisiones {
   const { unidadDeTrabajo, auditoria, reloj } = dependenciasCompartidas();
@@ -35,10 +41,8 @@ function dependenciasDeDivisiones(): DependenciasDeDivisiones {
     consultas: new ConsultasDeDivisionesDrizzle(),
     costos: new CostosParaDividirDrizzle(),
     presupuesto: new RepositorioDePresupuestoDrizzle(),
-    produccionesEsperadas: {
-      repositorio: new RepositorioDeProduccionesEsperadasDrizzle(),
-      consultas: new ConsultasDeProduccionesEsperadasDrizzle(),
-    },
+    produccionesEsperadas: produccionesEsperadas(),
+    fotos: new FotosDeDivisionEnAuditoria(),
     fechaDeInicio: new FechaDeInicioEnMediador(),
     configuracion: new ConfiguracionDeDivisionesEnConfiguracion(),
   };

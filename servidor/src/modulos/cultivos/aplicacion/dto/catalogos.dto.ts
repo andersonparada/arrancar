@@ -38,6 +38,15 @@ export interface ProductoParaCosecharDto {
   mermaNormalPct: string | null;
 }
 
+/** Un ciclo cerrado que todavía recibe subproductos (`costo_cero` u `otros_ingresos`, dentro de la ventana de días). */
+export interface CicloCerradoParaSubproductoDto {
+  id: string;
+  codigo: string;
+  nombre: string;
+  localidadId: string;
+  fechaDeCierre: string;
+}
+
 /** Los productos que da el cultivo de un ciclo en curso, en el destino del ciclo o sin destino, sin repetir artículo. */
 export interface ProductosDeCicloDto {
   cicloId: string;
@@ -73,6 +82,10 @@ export interface CatalogosDeCultivosDto {
   ciclosParaLabor: CicloParaLaborDto[];
   /** Los productos de cada ciclo en curso, solo para quien registra cosechas o pérdidas. */
   productosDeCiclos: ProductosDeCicloDto[];
+  /** Los ciclos cerrados que aún reciben subproductos, solo para quien registra cosechas y si la empresa lo eligió. */
+  ciclosCerradosParaSubproductos: CicloCerradoParaSubproductoDto[];
+  /** Los subproductos de cada ciclo de `ciclosCerradosParaSubproductos`: de un ciclo cerrado no entra nada más. */
+  productosDeCiclosCerrados: ProductosDeCicloDto[];
   /** Las bodegas de su alcance, solo para quien tiene `cultivos.cosechas.crear` (no necesita permisos de bodega). */
   bodegasParaCosechar: BodegaParaCosecharDto[];
   /** Dónde guardó su última cosecha de cada ciclo y producto, para proponer la bodega. */

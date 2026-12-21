@@ -48,6 +48,7 @@ export class RegistrarLabor {
       const ciclo = await cicloAbiertoParaLabores(ciclos, solicitud.cicloId);
       const hoy = await reloj.hoy(operador);
       const armada = await this.armador.armar({ operador, ciclo, solicitud, vista, hoy });
+      ciclo.exigirHechoAnteriorAlOcupanteNuevo(armada.datos.fecha);
       const numero = await correlativos.siguiente(CLAVE_DE_CORRELATIVO, armada.datos.fecha);
       const empresaId = Identificador.desde<'Empresa'>(operador.empresaId);
       const labor = Labor.registrar({ empresaId, ...numero }, armada.datos);

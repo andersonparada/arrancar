@@ -49,6 +49,7 @@ export class PreparadorDeAsignacion {
     const origen = await this.origenBloqueado(solicitud);
     const montoCentavos = aCentavos(solicitud.monto);
     await this.exigirReglas(origen, { localidadId, montoCentavos });
+    ciclo?.exigirHechoAnteriorAlOcupanteNuevo(origen.fecha);
     const fecha = await this.destino.fecha(operador, { fechaDelOrigen: origen.fecha, ciclo });
     await this.destino.exigirDespuesDelInicio(operador, fecha.fecha);
     return {

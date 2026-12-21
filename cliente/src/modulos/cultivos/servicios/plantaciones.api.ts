@@ -2,7 +2,7 @@ import { clienteHttp, type ClienteHttp } from '@/modulos/core/servicios/cliente-
 import { intercambioDe } from '@/modulos/core/servicios/intercambio';
 import type { UnidadDeSuperficie } from '../composables/superficie/edicion-de-superficie';
 
-export type EstadoDePlantacion = 'en_formacion' | 'en_produccion' | 'retirada';
+export type EstadoDePlantacion = 'en_formacion' | 'en_produccion' | 'retirada' | 'perdida';
 
 /** Una parcela de una plantación; la superficie viaja en m² con dos decimales. */
 export interface ParcelaDePlantacion {

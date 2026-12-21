@@ -21,7 +21,7 @@ export interface PlantacionDto {
   fechaDeSiembra: string;
   plantas: number | null;
   distanciamiento: string | null;
-  estado: 'en_formacion' | 'en_produccion' | 'retirada';
+  estado: 'en_formacion' | 'en_produccion' | 'retirada' | 'perdida';
   fechaDeInicioDeProduccion: string | null;
   activoFijoId: string | null;
   fechaDeRetiro: string | null;
@@ -75,3 +75,26 @@ export interface FiltrosDePlantaciones {
 
 /** Lo que trae una fila del Excel de plantaciones: los datos de la plantación con una de sus parcelas. */
 export type SolicitudDeFilaDePlantacion = Omit<SolicitudDePlantacion, 'parcelas'> & SolicitudDeSuperficie;
+
+/** Una recomendación del paso a producción que no lo impide. */
+export interface AvisoDeProduccion {
+  codigo: 'meses_de_formacion_distintos';
+  mensaje: string;
+}
+
+/** Lo que se pide para pasar a producción: la fecha en que la plantación puede dar producción comercial (hoy por omisión). */
+export interface SolicitudDeInicioDeProduccion {
+  fecha?: string | undefined;
+}
+
+/** Lo que se pide para retirar una plantación: la causa (renovación, zoca, plaga…) y la fecha (hoy por omisión). */
+export interface SolicitudDeRetiro {
+  causa: string;
+  fecha?: string | undefined;
+}
+
+/** Lo que responde pasar a producción. */
+export interface ResultadoDeInicioDeProduccionDto {
+  plantacion: PlantacionDto;
+  avisos: AvisoDeProduccion[];
+}

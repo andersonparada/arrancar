@@ -73,10 +73,12 @@ declare module './mediador.contratos.js' {
     };
     /**
      * Los contratos recibidos, vigentes en la fecha y con renta en especie (cantidad o porcentaje) que cubren alguna de
-     * las parcelas: Cultivos avisa en los costos del ciclo si su renta no está devengada.
+     * las parcelas: Cultivos avisa en los costos del ciclo si su renta no está devengada. Con `hasta`, los que rigieron
+     * algún día entre `fecha` y `hasta`, aunque ya hayan vencido o terminado: el cierre de un ciclo los usa para
+     * ajustar la renta en porcentaje.
      */
     'parcelas.contratos_en_especie_de_parcelas': {
-      datos: { parcelaIds: string[]; fecha: string };
+      datos: { parcelaIds: string[]; fecha: string; hasta?: string };
       respuesta: ContratoDeRenta[];
     };
   }

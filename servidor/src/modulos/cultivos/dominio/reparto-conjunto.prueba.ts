@@ -69,8 +69,40 @@ describe('repartirCostoConjunto', () => {
       costosDeVentaCentesimas: 2000,
     });
 
-    expect(repartirCostoConjunto([maiz, frijol], 100_000).costosCentavos).toEqual([92_000, 8_000]);
     expect(repartirCostoConjunto([frijol], 100_000).costosCentavos).toEqual([8_000]);
+    expect(repartirCostoConjunto([maiz, frijol], 100_000).costosCentavos).toEqual([10_000, 8_000]);
+  });
+
+  it('ni el principal ni el coproducto pasan de su valor neto: lo que nadie absorbe se queda en el saldo del ciclo', () => {
+    const maiz = producto({ cantidad: 100_000n, precioMicro: 10_000_000n, costosDeVentaCentesimas: 1000 });
+    const frijol = producto({ papel: 'coproducto', cantidad: 50_000n, precioMicro: 20_000_000n });
+
+    const reparto = repartirCostoConjunto([maiz, frijol], 100_000);
+
+    expect(reparto.costosCentavos).toEqual([9_000, 10_000]);
+    expect(reparto.sinAbsorberCentavos).toBe(81_000);
+  });
+
+  it('lo que topa a un coproducto pasa al principal mientras este tenga lugar en su valor neto', () => {
+    const maiz = producto({ cantidad: 500_000n, precioMicro: 10_000_000n });
+    const frijol = producto({
+      papel: 'coproducto',
+      cantidad: 500_000n,
+      precioMicro: 10_000_000n,
+      costosDeVentaCentesimas: 8000,
+    });
+
+    const reparto = repartirCostoConjunto([maiz, frijol], 60_000);
+
+    expect(reparto.costosCentavos).toEqual([50_000, 10_000]);
+    expect(reparto.sinAbsorberCentavos).toBe(0);
+  });
+
+  it('un principal sin precio de referencia no tiene tope', () => {
+    expect(repartirCostoConjunto([producto({})], 100_000)).toMatchObject({
+      costosCentavos: [100_000],
+      sinAbsorberCentavos: 0,
+    });
   });
 
   it('el último de los repartidos se lleva el redondeo, así que la suma siempre es el total', () => {

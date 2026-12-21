@@ -15,6 +15,8 @@ export type ResultadoDeEliminarSinHistoria =
 export interface RepositorioCiclos {
   /** El ciclo con su fila bloqueada hasta el fin de la transacción (todo cambio lo pide así). */
   buscarBloqueando(id: CicloId): Promise<Ciclo | null>;
+  /** El ciclo sin bloquearlo: para lo que solo lee, como proponer un cierre. */
+  buscar(id: CicloId): Promise<Ciclo | null>;
   buscarPorCodigo(codigo: string): Promise<Ciclo | null>;
   agregar(ciclo: Ciclo): Promise<void>;
   /** Guarda sus datos y deja sus parcelas como están en la entidad. */
