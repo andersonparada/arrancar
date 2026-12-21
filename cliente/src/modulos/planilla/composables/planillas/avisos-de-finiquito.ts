@@ -4,6 +4,34 @@ import type { TextoDeAviso } from './avisos-de-embargos';
  * Lo que dicen los avisos de la liquidación (finiquito) y de la terminación, y qué hacer. Cada uno es un código que
  * manda el servidor; ninguno lleva cifras. Los que piden decisión de la empresa salen como «por revisar».
  */
+const OBJETO_DEL_SALDO: Record<string, string> = {
+  anticipo: 'un anticipo de salario',
+  deuda_con_el_patrono: 'una deuda con el patrono',
+  prestamo_de_tercero: 'un préstamo de un tercero (es una obligación con ese tercero, no con el patrono)',
+  otro_voluntario: 'un descuento voluntario (es una obligación con ese tercero, no con el patrono)',
+};
+
+const CAUSA_DEL_SALDO: Record<string, string> = {
+  limite_legal: 'No se descontó más porque la ley limita lo que se puede retener del salario (CT arts. 96 y 99).',
+  sin_disponible: 'No había más disponible en esta liquidación para descontarlo.',
+  conservado_por_la_empresa:
+    'La empresa decidió conservar el saldo para descontarlo, en su caso, en una relación posterior (CT art. 99).',
+};
+
+/**
+ * El texto del saldo que el finiquito no descontó, según la clase del descuento y la causa. El saldo sigue vigente y no se
+ * perdona solo; sin clase ni causa (avisos viejos) se usa el texto general.
+ */
+export function textoDelSaldoSinCubrir(aviso: { clase?: string; causa?: string }): string | null {
+  const objeto = OBJETO_DEL_SALDO[aviso.clase ?? ''];
+  if (objeto === undefined) return null;
+  const causa = CAUSA_DEL_SALDO[aviso.causa ?? ''] ?? '';
+  return `Queda saldo de ${objeto} que esta liquidación no descontó. ${causa} El saldo sigue vigente y no se perdona solo: si decide no cobrarlo, termine el descuento con el permiso de condonar.`.replace(
+    '  ',
+    ' ',
+  );
+}
+
 export const TEXTOS_DE_FINIQUITO: Record<string, TextoDeAviso> = {
   prestacion_mensualizada_riesgo_salarial: {
     texto:

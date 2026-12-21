@@ -114,3 +114,27 @@ describe('avisos de la liquidación', () => {
     expect(gravedadDeAviso('prestaciones_fuera_de_este_documento')).toBe('informativo');
   });
 });
+
+describe('aviso del saldo que el finiquito no descontó', () => {
+  const texto = (clase?: string, causa?: string) => textoDeAvisoDeRecibo('saldo_de_deuda_sin_cubrir', { clase, causa });
+
+  it('dice la clase del saldo y por qué quedó', () => {
+    expect(texto('deuda_con_el_patrono', 'limite_legal')).toContain('una deuda con el patrono');
+    expect(texto('deuda_con_el_patrono', 'limite_legal')).toContain('la ley limita');
+    expect(texto('anticipo', 'sin_disponible')).toContain('No había más disponible');
+    expect(texto('anticipo', 'conservado_por_la_empresa')).toContain('en una relación posterior');
+  });
+
+  it('en un préstamo de tercero aclara que no es una obligación con el patrono', () => {
+    expect(texto('prestamo_de_tercero', 'limite_legal')).toContain('con ese tercero, no con el patrono');
+  });
+
+  it('sin clase (un recibo viejo) usa el texto general', () => {
+    expect(texto()).toBe(textoDeAvisoDeRecibo('saldo_de_deuda_sin_cubrir'));
+  });
+
+  it('el aviso de que no se pudo comparar el salario con el mínimo sigue destacado', () => {
+    expect(textoDeAvisoDeRecibo('embargo_sin_minimo_conocido')).toContain('por hora o a destajo');
+    expect(gravedadDeAviso('embargo_sin_minimo_conocido')).toBe('destacado');
+  });
+});

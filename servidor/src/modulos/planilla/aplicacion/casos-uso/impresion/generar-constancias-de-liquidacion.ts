@@ -9,6 +9,8 @@ import type {
   ReciboImprimible,
 } from '../../dto/impresion.dto.js';
 import { ordinariaQueCubre, VERSION_ACTUAL_DEL_TEXTO } from '../../impresion/constancia-de-liquidacion.js';
+import { recibosDeLaConstancia } from '../../impresion/embargos-en-la-constancia.js';
+import { puedeVerEmbargos } from '../../dto/rotulo-de-embargos.js';
 import { esProyectoDeImpreso } from '../../impresion/marcas-del-impreso.js';
 import {
   exigirMontosParaImprimir,
@@ -58,10 +60,12 @@ export class GenerarConstanciasDeLiquidacion {
     if (planilla.tipo !== 'finiquito') throw new ConstanciaSoloDeFiniquito();
     const politica = await politicas.paraImprimir(operador);
     exigirImprimible(planilla, politica);
-    const recibos = recibosPedidos(await impresion.recibos(solicitud.planillaId), {
+    const conDetalle = politica.rotuloDeEmbargos === 'concepto' && puedeVerEmbargos(solicitud.vista);
+    const pedidos = recibosPedidos(await impresion.recibos(solicitud.planillaId), {
       trabajadorId: solicitud.trabajadorId,
       maximo: politica.maximoPorSolicitud,
     });
+    const recibos = recibosDeLaConstancia(pedidos, conDetalle);
     const detalle = await computos.computosDeFiniquito(solicitud.planillaId);
     const ordinarias = await this.ordinariasDelGrupo(solicitud.planillaId);
     const emisiones = await this.emitir(planilla, recibos, ordinarias);

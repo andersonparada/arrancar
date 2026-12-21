@@ -6,7 +6,7 @@ const NIVELES = ['empresa', 'instalacion'] as const;
 /**
  * Cómo el finiquito trata los descuentos programados (`docs/modulos/diseno-planilla.md` §23.5 y §37.6, PL-8f). Que los
  * embargos corran según la orden, sus topes y su prelación, que la indemnización no se compense y el límite del art. 96
- * para los préstamos de terceros son ley y no se configuran. Cambiar cualquiera de estas cuatro claves cambia lo que se
+ * para los préstamos de terceros son ley y no se configuran. Cambiar cualquiera de estas cinco claves cambia lo que se
  * le retiene a una persona al liquidarla: todas son auditadas.
  */
 export const configuracionDeDescuentosDelFiniquito: DefinicionConfiguracion[] = [
@@ -46,6 +46,16 @@ export const configuracionDeDescuentosDelFiniquito: DefinicionConfiguracion[] = 
       'Qué pasa con un embargo vigente al aprobar el finiquito: conservar (queda vigente hasta que el juzgado lo levante; terminarlo solo no libera al patrono) o terminar (se termina con el motivo «fin de la relación» y su auditoría; anular el finiquito lo reabre).',
     esquema: z.enum(['conservar', 'terminar']),
     predeterminado: 'conservar',
+    niveles: NIVELES,
+    publica: false,
+    auditada: true,
+  }),
+  definirConfiguracion({
+    clave: 'planilla.embargos.dias_para_salario_equivalente',
+    descripcion:
+      'Cuántos días hacia atrás se mira lo ordinario devengado por quien cobra a destajo o por tarea para saber si gana el salario mínimo o menos (CT art. 96 a) y decidir si procede un embargo común en el finiquito. Si el último período es más corto, se usa ese período. Sin datos para calcularlo se retiene según la orden y sale un aviso.',
+    esquema: z.number().int().min(1).max(366),
+    predeterminado: 30,
     niveles: NIVELES,
     publica: false,
     auditada: true,

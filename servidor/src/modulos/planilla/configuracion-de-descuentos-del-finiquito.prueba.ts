@@ -6,6 +6,7 @@ const CLAVES = [
   'planilla.finiquito.anticipo_contra_aguinaldo_y_bono14',
   'planilla.finiquito.limite_de_voluntarios_pct',
   'planilla.embargos.al_terminar_la_relacion',
+  'planilla.embargos.dias_para_salario_equivalente',
 ];
 
 const definicion = (clave: string) => {
@@ -15,7 +16,7 @@ const definicion = (clave: string) => {
 };
 
 describe('configuración de los descuentos del finiquito (PL-8f)', () => {
-  it('declara las cuatro claves, auditadas y solo en los niveles empresa e instalación', () => {
+  it('declara las cinco claves, auditadas y solo en los niveles empresa e instalación', () => {
     for (const clave of CLAVES) {
       expect(definicion(clave), clave).toMatchObject({
         auditada: true,
@@ -31,6 +32,7 @@ describe('configuración de los descuentos del finiquito (PL-8f)', () => {
       'con_autorizacion',
       null,
       'conservar',
+      30,
     ]);
   });
 

@@ -83,7 +83,12 @@ export interface LectorDeAcumulados {
 
 /** Los descuentos programados vigentes de cada persona, con lo que las otras planillas ya descontaron (§3.10). */
 export interface LectorDeDescuentosDeCalculo {
-  de(planilla: PlanillaParaLeer, trabajadorIds: string[]): Promise<Map<string, DescuentoDeCalculo[]>>;
+  /** Con `notificadosHasta`, los que empezaron hasta ese día (en el finiquito, el del cálculo); sin él, hasta el fin de la planilla. */
+  de(
+    planilla: PlanillaParaLeer,
+    trabajadorIds: string[],
+    notificadosHasta?: string,
+  ): Promise<Map<string, DescuentoDeCalculo[]>>;
 }
 
 /** Una fiesta local activa que paga la planilla como asueto, con su localidad. */

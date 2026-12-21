@@ -1,4 +1,7 @@
+import { readFileSync } from 'node:fs';
+import pg from 'pg';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { configuracion } from '../configuracion.js';
 import { comoPropietario } from './soporte/consultas-de-propietario.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import { crearUsuarioConPermisos, darDeAltaCuenta, type CuentaDePrueba } from './soporte/escenarios.js';
@@ -19,6 +22,8 @@ let escenario: EscenarioDePlanilla;
 let aprobador: ClienteApi;
 
 const FUENTE = 'Acuerdo de la liquidación';
+/** Los embargos que quedan aplicados en una planilla aprobada: uno de cuota fija y uno por porcentaje. */
+let aplicados: { cuota: string; porcentaje: string };
 
 beforeAll(async () => {
   await comoPropietario(`delete from planilla.parametros_legales where fuente = '${FUENTE}'`, []);
@@ -127,6 +132,16 @@ describe('lo que la orden manda retener del finiquito', () => {
 
   it('una vez aplicado en una planilla aprobada, la medida no se cambia (AR010)', async () => {
     const embargo = await crearDescuento(cuenta.propietario, embargoDe(escenario, { cuota: '50.00' }));
+    const porPorcentaje = await crearDescuento(
+      cuenta.propietario,
+      embargoDe(escenario, {
+        forma: 'porcentaje',
+        cuota: null,
+        porcentaje: '10.0000',
+        enLaLiquidacion: 'porcentaje_de_la_orden',
+      }),
+    );
+    aplicados = { cuota: embargo.id, porcentaje: porPorcentaje.id };
     const planillaId = await planillaConDias(cuenta, { escenario, semana: 0 });
     await cuenta.propietario.post(`${RUTA_DE_PLANILLAS}/${planillaId}/calcular`, {});
     const aprobada = await aprobador.post(`${RUTA_DE_PLANILLAS}/${planillaId}/aprobar`, {
@@ -139,4 +154,59 @@ describe('lo que la orden manda retener del finiquito', () => {
       update planilla.descuentos_programados set en_la_liquidacion = 'hasta_el_limite' where id = '${embargo.id}'`;
     await expect(comoPropietario(cambiar, [])).rejects.toMatchObject({ code: 'AR010' });
   });
+
+  it('el relleno de la migración 0050 deja la medida de lo ya aplicado y no falla con AR010', async () => {
+    const relleno = sentenciasDeRelleno([aplicados.cuota, aplicados.porcentaje]);
+    const conexion = new pg.Client({ connectionString: configuracion.DATABASE_URL_PROPIETARIO });
+    await conexion.connect();
+    try {
+      await conexion.query('begin');
+      await conexion.query(`select set_config('app.empresa_id', '${cuenta.empresaId}', true)`);
+      await volverAlEstadoAnterior(conexion);
+
+      // Sin apagar el disparador, el UPDATE chocaría con la protección de lo ya aplicado.
+      await conexion.query('savepoint antes_del_relleno');
+      await expect(conexion.query(relleno.actualizar)).rejects.toMatchObject({ code: 'AR010' });
+      await conexion.query('rollback to savepoint antes_del_relleno');
+
+      for (const sentencia of relleno.completo) await conexion.query(sentencia);
+      const { rows } = await conexion.query<{ id: string; en_la_liquidacion: string }>(
+        'select id, en_la_liquidacion from planilla.descuentos_programados where id = any($1)',
+        [[aplicados.cuota, aplicados.porcentaje]],
+      );
+      const medida = (id: string) => rows.find((fila) => fila.id === id)?.en_la_liquidacion;
+      expect(medida(aplicados.cuota)).toBe('no_alcanza');
+      expect(medida(aplicados.porcentaje)).toBe('porcentaje_de_la_orden');
+      await conexion.query('rollback');
+    } finally {
+      await conexion.end();
+    }
+  });
 });
+
+/** Las sentencias de la migración 0050 que rellenan lo existente: apagar el disparador, el UPDATE y volver a encenderlo. */
+function sentenciasDeRelleno(ids: string[]): { completo: string[]; actualizar: string } {
+  const archivo = new URL('../modulos/planilla/migraciones/0050_descuentos_en_la_liquidacion.sql', import.meta.url);
+  const todas = readFileSync(archivo, 'utf8')
+    .split('--> statement-breakpoint')
+    .map((sentencia) => sentencia.trim());
+  const delRelleno = todas.filter((s) => s.includes('proteger_descuento_aplicado') || /UPDATE "planilla"/.test(s));
+  // Solo se rellenan los dos de la prueba: los demás ya traen su medida y no existían antes de la migración.
+  const acotadas = delRelleno.map((s) =>
+    s.replace('WHERE "clase" IN', `WHERE "id" IN ('${ids.join("','")}') AND "clase" IN`),
+  );
+  const actualizar = acotadas.find((s) => /UPDATE "planilla"/.test(s));
+  if (acotadas.length !== 3 || actualizar === undefined) throw new Error('La migración 0050 cambió su relleno.');
+  return { completo: acotadas, actualizar };
+}
+
+/** Lo que había antes de la 0050: lo aplicado sin medida (el check que la exige y el disparador se apartan un momento). */
+async function volverAlEstadoAnterior(conexion: pg.Client): Promise<void> {
+  const tabla = 'planilla.descuentos_programados';
+  await conexion.query(`alter table ${tabla} disable trigger proteger_descuento_aplicado`);
+  await conexion.query(`alter table ${tabla} drop constraint descuentos_en_la_liquidacion_de_embargos`);
+  await conexion.query(`update ${tabla} set en_la_liquidacion = null where id = any($1)`, [
+    [aplicados.cuota, aplicados.porcentaje],
+  ]);
+  await conexion.query(`alter table ${tabla} enable trigger proteger_descuento_aplicado`);
+}

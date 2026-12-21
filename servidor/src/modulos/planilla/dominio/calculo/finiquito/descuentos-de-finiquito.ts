@@ -53,7 +53,7 @@ function contextoDelFiniquito(
 ): ContextoDeEmbargos {
   return {
     entrada: {
-      periodo: { desde: datos.fechaDeFin, hasta: datos.fechaDeFin },
+      periodo: { desde: datos.fechaDeFin, hasta: datos.fechaDelCalculo ?? datos.fechaDeFin },
       complementaria: false,
       minimoDiario: datos.minimoDiario,
       descuentos: datos.descuentos,
@@ -151,6 +151,14 @@ export function aplicarDescuentosDelFiniquito(
   const limiteSobreElTope = porcentajeDeVoluntarios(datos).sobreElTope;
   return {
     lineas: [...propias.map((linea) => aplicadas.get(linea) ?? linea), ...embargos.lineas, ...deudas],
-    avisos: avisosDeLosDescuentosDelFiniquito({ contexto, embargos, fijados, deudas, limiteSobreElTope }),
+    avisos: avisosDeLosDescuentosDelFiniquito({
+      contexto,
+      embargos,
+      fijados,
+      deudas,
+      limiteSobreElTope,
+      salarioComparable: datos.salarioComparable ?? true,
+      saldoDeAnticipos: datos.politica.saldoDeAnticipos,
+    }),
   };
 }

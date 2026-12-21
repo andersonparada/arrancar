@@ -1,4 +1,6 @@
 import { inArray } from 'drizzle-orm';
+import { esEmbargo } from '../../dominio/datos-de-descuento.js';
+import { descuentosProgramados } from './descuentos-programados.tablas.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type { LineaImprimible, ReciboImprimible } from '../../aplicacion/dto/impresion.dto.js';
 import type { ReciboDto } from '../../aplicacion/dto/recibo.dto.js';
@@ -23,17 +25,40 @@ export class ConsultasParaImprimirDrizzle implements ConsultasParaImprimir {
   async recibos(planillaId: string): Promise<ReciboImprimible[]> {
     const lista = await this.recibosDeLaPlanilla.listar(planillaId);
     if (lista.length === 0) return [];
-    const [codigos, puestos, datosDeConceptos] = await Promise.all([
+    const [codigos, puestos, datosDeConceptos, expedientes] = await Promise.all([
       this.codigosDeTrabajadores(sinRepetir(lista.map((recibo) => recibo.trabajadorId))),
       this.puestosDeCondiciones(sinRepetir(lista.map((recibo) => recibo.condicionId))),
       this.datosDeConceptos(sinRepetir(lista.flatMap((recibo) => recibo.lineas.map((linea) => linea.conceptoId)))),
+      this.expedientesDeEmbargos(sinRepetir(lista.flatMap((recibo) => recibo.lineas.flatMap(descuentoDeLaLinea)))),
     ]);
     return lista.map((recibo) => ({
       ...recibo,
       codigoDelTrabajador: codigos.get(recibo.trabajadorId) ?? '',
       nombreDelPuesto: puestos.get(recibo.condicionId) ?? '',
-      lineas: recibo.lineas.map((linea) => lineaImprimible(linea, datosDeConceptos)),
+      lineas: recibo.lineas.map((linea) => lineaImprimible(linea, { datosDeConceptos, expedientes })),
     }));
+  }
+
+  /** El juzgado y el expediente de cada orden de embargo citada por las líneas, listos para la constancia. */
+  private async expedientesDeEmbargos(ids: string[]): Promise<Map<string, string>> {
+    if (ids.length === 0) return new Map();
+    const filas = await transaccionEnCurso()
+      .select({
+        id: descuentosProgramados.id,
+        clase: descuentosProgramados.clase,
+        juzgado: descuentosProgramados.juzgado,
+        expediente: descuentosProgramados.expediente,
+      })
+      .from(descuentosProgramados)
+      .where(inArray(descuentosProgramados.id, ids));
+    return new Map(
+      filas
+        .filter((fila) => esEmbargo(fila.clase))
+        .map((fila) => [
+          fila.id,
+          [fila.juzgado, fila.expediente && `expediente ${fila.expediente}`].filter(Boolean).join(', '),
+        ]),
+    );
   }
 
   private async codigosDeTrabajadores(ids: string[]): Promise<Map<string, string>> {
@@ -73,12 +98,25 @@ export class ConsultasParaImprimirDrizzle implements ConsultasParaImprimir {
   }
 }
 
-function lineaImprimible(linea: ReciboDto['lineas'][number], datos: Map<string, DatosDelConcepto>): LineaImprimible {
-  const concepto = datos.get(linea.conceptoId);
+const descuentoDeLaLinea = (linea: ReciboDto['lineas'][number]): string[] =>
+  linea.descuentoProgramadoId === null ? [] : [linea.descuentoProgramadoId];
+
+function lineaImprimible(
+  linea: ReciboDto['lineas'][number],
+  datos: { datosDeConceptos: Map<string, DatosDelConcepto>; expedientes: Map<string, string> },
+): LineaImprimible {
+  const concepto = datos.datosDeConceptos.get(linea.conceptoId);
   return {
     ...linea,
     nombreDelConcepto: concepto?.nombre ?? linea.codigo,
     imprimir: concepto?.imprimir ?? true,
     ordenEnRecibo: concepto?.orden ?? 0,
+    expedienteDelEmbargo: expedienteDe(linea, datos.expedientes),
   };
+}
+
+/** El juzgado y el expediente de la orden de la línea; `null` si no es de un embargo o la orden no los tiene. */
+function expedienteDe(linea: ReciboDto['lineas'][number], expedientes: Map<string, string>): string | null {
+  const expediente = linea.descuentoProgramadoId === null ? '' : expedientes.get(linea.descuentoProgramadoId);
+  return expediente ? expediente : null;
 }

@@ -71,6 +71,9 @@ export interface FiltroDePlanillas {
 export interface AvisoDeRecibo {
   codigo: string;
   detalle: string | null;
+  /** Con `saldo_de_deuda_sin_cubrir`: la clase del descuento y por qué quedó el saldo. */
+  clase?: string;
+  causa?: string;
 }
 
 export interface LineaDeRecibo {

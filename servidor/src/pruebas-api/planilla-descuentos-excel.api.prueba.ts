@@ -23,6 +23,9 @@ const ENCABEZADOS = [
   'Incluye la bonificación',
   'Alimentos atrasados desde',
   'Consta la autorización escrita',
+  'En la liquidación',
+  'Monto en la liquidación',
+  'Alcanza la indemnización',
 ];
 let cuenta: CuentaDePrueba;
 let escenario: EscenarioDePlanilla;
@@ -53,10 +56,25 @@ const fila = (cambios: Record<number, unknown> = {}) => {
     'No',
     null,
     'Sí',
+    null,
+    null,
+    null,
   ];
   Object.entries(cambios).forEach(([indice, valor]) => (base[Number(indice)] = valor));
   return base;
 };
+
+/** Una fila de embargo por alimentos con juzgado, expediente y lo que la orden manda retener de la liquidación. */
+const deEmbargo = (cambios: Record<number, unknown> = {}) =>
+  fila({
+    1: 'Embargo por alimentos',
+    5: 2000,
+    7: 'Juzgado Primero de Familia',
+    8: '01234-2026-00077',
+    9: new Date(Date.UTC(2026, 1, 20)),
+    13: 'No',
+    ...cambios,
+  });
 
 const subir = (usuario: ClienteApi, contenido: Buffer, ensayo: boolean) =>
   usuario.subirImagen('POST', `${RUTA}/importar?ensayo=${ensayo}`, {
@@ -65,7 +83,14 @@ const subir = (usuario: ClienteApi, contenido: Buffer, ensayo: boolean) =>
     contenido,
   });
 
-const descuentosDe = async () => (await cuenta.propietario.get(RUTA)).cuerpo as Array<{ cuota: string; clase: string }>;
+const descuentosDe = async () =>
+  (await cuenta.propietario.get(RUTA)).cuerpo as Array<{
+    cuota: string;
+    clase: string;
+    enLaLiquidacion: string | null;
+    montoEnLaLiquidacion: string | null;
+    alcanzaIndemnizacion: boolean;
+  }>;
 
 beforeAll(async () => {
   cuenta = await darDeAltaCuenta(entorno, {
@@ -129,6 +154,32 @@ describe('Excel de descuentos', () => {
     expect(respuesta.cuerpo.errores).toHaveLength(1);
     expect(respuesta.cuerpo.errores[0]).toMatchObject({ fila: 2 });
     expect(await descuentosDe()).toHaveLength(antes);
+  });
+
+  it('un embargo con «En la liquidación» vacía da error en esa fila y columna y no se rellena solo (PL-8f)', async () => {
+    const antes = (await descuentosDe()).length;
+
+    const respuesta = await subir(cuenta.propietario, await archivo([deEmbargo()]), false);
+
+    expect(respuesta.cuerpo.guardado).toBe(false);
+    expect(respuesta.cuerpo.errores).toEqual([expect.objectContaining({ fila: 2, columna: 'En la liquidación' })]);
+    expect(await descuentosDe()).toHaveLength(antes);
+  });
+
+  it('importa la medida, el monto ordenado y la indemnización de un embargo de alimentos (PL-8f)', async () => {
+    const orden = deEmbargo({ 14: 'Monto ordenado', 15: 500, 16: 'Sí' });
+
+    const ensayo = await subir(cuenta.propietario, await archivo([orden]), true);
+    const real = await subir(cuenta.propietario, await archivo([orden]), false);
+
+    expect(ensayo.cuerpo, JSON.stringify(ensayo.cuerpo)).toMatchObject({ guardado: false, errores: [] });
+    expect(real.cuerpo, JSON.stringify(real.cuerpo)).toMatchObject({ guardado: true, filas: 1 });
+    const importado = (await descuentosDe()).find((d) => d.clase === 'embargo_alimentos');
+    expect(importado).toMatchObject({
+      enLaLiquidacion: 'monto_ordenado',
+      montoEnLaLiquidacion: '500.00',
+      alcanzaIndemnizacion: true,
+    });
   });
 
   it('bajar la plantilla, exportar e importar piden también ver montos y ver embargos', async () => {

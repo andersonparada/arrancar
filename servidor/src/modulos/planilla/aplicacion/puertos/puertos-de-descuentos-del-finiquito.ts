@@ -7,6 +7,8 @@ export interface PoliticaDeDescuentosDelFiniquito {
   anticipoContraAguinaldoYBono14: 'con_autorizacion' | 'nunca';
   /** Nulo: rige el porcentaje del embargo común. */
   limiteDeVoluntariosPct: number | null;
+  /** `planilla.embargos.dias_para_salario_equivalente`: la ventana con que se mide el salario de quien cobra a destajo. */
+  diasParaSalarioEquivalente: number;
   embargos: ReglasDeEmbargo;
 }
 
@@ -33,4 +35,20 @@ export interface LectorDeAutorizacionDeAnticipos {
 /** El código del departamento de cada localidad, para buscar el salario mínimo de su circunscripción. */
 export interface LectorDeDepartamentosDeLocalidades {
   codigos(localidadIds: readonly string[]): Promise<Map<string, string | null>>;
+}
+
+/** Lo ordinario que una persona devengó en la ventana: lo que se compara con el mínimo si cobra a destajo o por tarea. */
+export interface OrdinarioDeLaVentana {
+  /** Lo ordinario devengado (base ordinaria: sin horas extra, bonificación incentivo ni séptimos), en centavos. */
+  centavos: number;
+  /** Los días efectivamente trabajados en esos recibos, en texto con dos decimales. */
+  diasTrabajados: string;
+}
+
+export interface LectorDeOrdinarioDeLaVentana {
+  /** Por persona, lo ordinario de los recibos aprobados que tocan los `dias` anteriores a su fecha de fin; sin recibos, no aparece. */
+  de(
+    personas: readonly { trabajadorId: string; fechaDeFin: string }[],
+    dias: number,
+  ): Promise<Map<string, OrdinarioDeLaVentana>>;
 }

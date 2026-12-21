@@ -35,6 +35,10 @@ export interface LineaCalculada {
 export interface AvisoDeRecibo {
   codigo: string;
   detalle: string | null;
+  /** Con `saldo_de_deuda_sin_cubrir`: la clase del descuento (anticipo, deuda con el patrono, préstamo de tercero…). */
+  clase?: string;
+  /** Con `saldo_de_deuda_sin_cubrir`: por qué quedó el saldo (`limite_legal`, `sin_disponible` o `conservado_por_la_empresa`). */
+  causa?: string;
 }
 
 /** Las bases del recibo (`recibos.base_*`), en centavos. */

@@ -12,6 +12,7 @@ import type { NovedadDeCalculo } from '../../dominio/calculo/entrada.js';
 import type {
   ClaseDeTrabajo,
   DestinoDelCosto,
+  Jornada,
   TipoDeContrato,
   TipoDePago,
   UnidadDelSalario,
@@ -57,6 +58,9 @@ export interface RelacionPorLiquidar {
   /** Centavos; nulo en el destajo. */
   salarioBase: number | null;
   actividad: ActividadDeSalarioMinimo;
+  /** La jornada de la última condición: con ella se lleva a salario diario la tarifa por hora y se prorratea la parcial. */
+  jornada?: Jornada;
+  horasSemanales?: string | null;
   /** Todas las condiciones de la relación, de la más antigua a la más reciente: cada período se mide con la que le rigió. */
   condiciones: CondicionDeSalario[];
   /**

@@ -37,6 +37,7 @@ import { ConsultasDeNovedadesDrizzle } from '../infraestructura/persistencia/con
 import { ConsultasDePlanillasDrizzle } from '../infraestructura/persistencia/consultas-de-planillas.drizzle.js';
 import { ConsultasDeRecibosDrizzle } from '../infraestructura/persistencia/consultas-de-recibos.drizzle.js';
 import { LectorDeAcumuladosDrizzle } from '../infraestructura/persistencia/lector-de-acumulados.drizzle.js';
+import { LectorDeOrdinarioDeLaVentanaDrizzle } from '../infraestructura/persistencia/lector-de-ordinario-de-la-ventana.drizzle.js';
 import { LectorDeDescuentosDeCalculoDrizzle } from '../infraestructura/persistencia/lector-de-descuentos-de-calculo.drizzle.js';
 import { LectorDeConceptosDeCalculoDrizzle } from '../infraestructura/persistencia/lector-de-conceptos-de-calculo.drizzle.js';
 import { LectorDeHistorialDeFiniquitoDrizzle } from '../infraestructura/persistencia/lector-de-historial-de-finiquito.drizzle.js';
@@ -85,8 +86,10 @@ const calculadorDeFiniquito = (conceptos: LectorDeConceptosDeCalculoDrizzle) =>
       cifras: lectorDeCifras,
       localidades: new DepartamentosDeLocalidadesDrizzle(),
       autorizaciones: new SinAutorizacionDeAnticipos(),
+      ventanas: new LectorDeOrdinarioDeLaVentanaDrizzle(),
     }),
     politicasDeDescuentos: new PoliticasDeDescuentosDelFiniquitoEnConfiguracion(),
+    reloj: dependenciasCompartidas().reloj,
   });
 
 /** El cálculo: lee personas, conceptos y la ley y corre el motor puro. */

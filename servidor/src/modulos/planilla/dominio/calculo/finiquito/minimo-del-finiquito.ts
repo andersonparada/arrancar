@@ -1,5 +1,5 @@
 import { deCentavosEnteros, numeroDeTexto } from '../dinero.js';
-import { aEntero, esMenor, fraccion, por, sumaDe, type Fraccion } from '../fraccion.js';
+import { aEntero, entre, esMenor, fraccion, menor, por, sumaDe, type Fraccion } from '../fraccion.js';
 import type { LineaCalculada } from '../salida.js';
 
 /** Cuántos días del mes de referencia entran en cada unidad de pago: el mínimo mensual publicado es el diario × 365/12. */
@@ -15,20 +15,97 @@ export interface SalarioDeLaCondicion {
   unidadDelSalario: string | null;
   /** Centavos; nulo en el destajo. */
   salarioBase: number | null;
+  /** `diurna`, `mixta`, `nocturna` o `parcial`; sin ella se supone la diurna. */
+  jornada?: string;
+  /** Con la jornada parcial: las horas por semana. */
+  horasSemanales?: string | null;
+}
+
+/** Lo ordinario devengado en la ventana y los días efectivamente trabajados: el salario de quien cobra a destajo o por tarea. */
+export interface OrdinarioDeLaVentanaDelSalario {
+  centavos: number;
+  diasTrabajados: string;
+}
+
+/** Si la persona gana el mínimo o menos; `desconocido` cuando no hay con qué compararlo y rige la regla de §31.1. */
+export type ComparacionConElMinimo = 'no_supera' | 'supera' | 'desconocido';
+
+/** Horas de la jornada ordinaria diaria como máximo (CT art. 116): con ellas se lleva la tarifa por hora a un salario diario. */
+const HORAS_DE_LA_JORNADA: Readonly<Record<string, number>> = { diurna: 8, mixta: 7, nocturna: 6, parcial: 8 };
+const HORAS_SEMANALES_DE_REFERENCIA = 44;
+
+/** Lo que se compara: el salario y el mínimo en la misma unidad. */
+interface ParaComparar {
+  salario: Fraccion;
+  minimo: Fraccion;
+}
+
+/** La jornada parcial paga y se compara en proporción: el mínimo baja con sus horas (nunca sube sobre el completo). */
+function proporcionDeLaJornada({ jornada, horasSemanales }: SalarioDeLaCondicion): Fraccion {
+  if (jornada !== 'parcial' || horasSemanales === undefined || horasSemanales === null) return fraccion(1);
+  const horas = numeroDeTexto(horasSemanales);
+  return menor(fraccion(1), entre(horas, fraccion(HORAS_SEMANALES_DE_REFERENCIA)));
+}
+
+/** Por hora: la tarifa por las horas de la jornada ordinaria pactada es el salario diario equivalente. */
+function porHora(condicion: SalarioDeLaCondicion, minimoDiario: number): ParaComparar {
+  const horas = HORAS_DE_LA_JORNADA[condicion.jornada ?? 'diurna'] ?? 8;
+  return {
+    salario: por(deCentavosEnteros(condicion.salarioBase ?? 0), fraccion(horas)),
+    minimo: deCentavosEnteros(minimoDiario),
+  };
+}
+
+/** Por día, semana, quincena o mes: el salario y el mínimo en la unidad de pago, con el mínimo en proporción si la jornada es parcial. */
+function porUnidad(condicion: SalarioDeLaCondicion, minimoDiario: number, dias: Fraccion): ParaComparar {
+  const minimo = por(por(deCentavosEnteros(minimoDiario), dias), proporcionDeLaJornada(condicion));
+  return { salario: deCentavosEnteros(condicion.salarioBase ?? 0), minimo };
+}
+
+/** A destajo o por tarea: lo ordinario de la ventana entre los días efectivamente trabajados. */
+function aDestajo(
+  condicion: SalarioDeLaCondicion,
+  minimoDiario: number,
+  ventana: OrdinarioDeLaVentanaDelSalario | null,
+): ParaComparar | null {
+  const dias = ventana === null ? null : numeroDeTexto(ventana.diasTrabajados);
+  if (ventana === null || dias === null || dias.num <= 0n) return null;
+  return {
+    salario: entre(deCentavosEnteros(ventana.centavos), dias),
+    minimo: por(deCentavosEnteros(minimoDiario), proporcionDeLaJornada(condicion)),
+  };
+}
+
+function paraComparar(
+  condicion: SalarioDeLaCondicion,
+  minimoDiario: number,
+  ventana: OrdinarioDeLaVentanaDelSalario | null,
+): ParaComparar | null {
+  const { unidadDelSalario, salarioBase } = condicion;
+  if (salarioBase === null) return aDestajo(condicion, minimoDiario, ventana);
+  if (unidadDelSalario === 'hora') return porHora(condicion, minimoDiario);
+  const dias = unidadDelSalario === null ? undefined : DIAS_DE_LA_UNIDAD[unidadDelSalario];
+  return dias === undefined ? null : porUnidad(condicion, minimoDiario, dias);
 }
 
 /**
- * ¿La persona gana el mínimo o menos («salario ordinario que no supera el mínimo», CT art. 96 a)? Se compara el salario de
- * su última condición con el mínimo diario de su actividad y circunscripción, llevado a la misma unidad de pago. Sin
- * mínimo conocido, sin salario o con una unidad que no se compara (hora, destajo) no se adivina: no.
+ * ¿La persona gana el mínimo o menos («salario ordinario que no supera el mínimo», CT art. 96 a)? Se compara un salario
+ * diario equivalente con el mínimo diario de su actividad y circunscripción, a la fecha de fin:
+ * - por día, semana, quincena o mes: el salario de la última condición contra el mínimo en esa unidad;
+ * - por hora: la tarifa por las horas de la jornada ordinaria pactada (8 diurna, 7 mixta, 6 nocturna);
+ * - a destajo o por tarea: lo ordinario devengado en la ventana entre los días efectivamente trabajados.
+ * La jornada parcial compara en proporción. Sin mínimo, sin salario o sin recibos en la ventana no se adivina:
+ * `desconocido`, y rige §31.1 (se retiene según la orden y se avisa).
  */
-export function salarioNoSuperaElMinimo(condicion: SalarioDeLaCondicion, minimoDiario: number | null): boolean {
-  const { unidadDelSalario, salarioBase } = condicion;
-  const dias = unidadDelSalario === null ? undefined : DIAS_DE_LA_UNIDAD[unidadDelSalario];
-  if (minimoDiario === null || salarioBase === null || dias === undefined) return false;
-  const minimo = por(deCentavosEnteros(minimoDiario), dias);
-  const salario = deCentavosEnteros(salarioBase);
-  return !esMenor(minimo, salario);
+export function compararConElMinimo(
+  condicion: SalarioDeLaCondicion,
+  minimoDiario: number | null,
+  ventana: OrdinarioDeLaVentanaDelSalario | null = null,
+): ComparacionConElMinimo {
+  if (minimoDiario === null) return 'desconocido';
+  const pareja = paraComparar(condicion, minimoDiario, ventana);
+  if (pareja === null) return 'desconocido';
+  return esMenor(pareja.minimo, pareja.salario) ? 'supera' : 'no_supera';
 }
 
 /** El mínimo que no se baja con `total_con_piso`: el mínimo diario por los días de vacaciones compensadas de las líneas. */

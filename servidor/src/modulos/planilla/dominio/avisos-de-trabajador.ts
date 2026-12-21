@@ -1,4 +1,5 @@
-export type AvisoDeTrabajador = 'datos_incompletos' | 'relacion_vencida' | 'afiliado_sin_numero' | 'sin_igss';
+export type AvisoDeTrabajador =
+  'datos_incompletos' | 'relacion_vencida' | 'afiliado_sin_numero' | 'sin_igss' | 'embargo_de_una_relacion_anterior';
 
 interface TrabajadorParaAvisos {
   datosIncompletos: boolean;

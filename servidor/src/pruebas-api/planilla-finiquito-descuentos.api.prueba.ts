@@ -12,6 +12,7 @@ import {
 } from './planilla-planillas.soporte.js';
 import { fijarVariableDePlanilla } from './planilla-pagos.soporte.js';
 import { RUTA_DE_DESCUENTOS, crearDescuento, embargoDe, recibosDe } from './planilla-descuentos.soporte.js';
+import { altaDeTrabajador } from './planilla-trabajadores.soporte.js';
 
 /** PL-8f: el finiquito retiene los embargos y el saldo de los anticipos, y aprobarlo cierra lo que corresponde. */
 const entorno = usarEntornoApi();
@@ -75,7 +76,7 @@ async function terminarYAprobarLaOrdinaria(): Promise<void> {
 
 const deuda = (cambios: Record<string, unknown> = {}) => ({
   trabajadorId: escenario.trabajadorId,
-  clase: 'deuda_con_el_patrono',
+  clase: 'anticipo',
   forma: 'cuota',
   cuota: '10.00',
   montoTotal: '5000.00',
@@ -127,6 +128,22 @@ describe('finiquito con descuentos programados (PL-8f)', () => {
     await anularDescuento(adeudo.id);
   });
 
+  it('la deuda con el patrono solo toma la parte embargable: quien gana el mínimo no responde (CT art. 99)', async () => {
+    const adeudo = await crearDescuento(cuenta.propietario, deuda({ clase: 'deuda_con_el_patrono' }));
+
+    const { id, recibo } = await calcularFiniquito();
+
+    expect(linea(recibo, adeudo.id)).toMatchObject({ monto: '0.00', pendienteNoDescontado: '5000.00' });
+    expect(recibo.avisos).toContainEqual({
+      codigo: 'saldo_de_deuda_sin_cubrir',
+      detalle: adeudo.id,
+      clase: 'deuda_con_el_patrono',
+      causa: 'limite_legal',
+    });
+    await descartarFiniquito(id);
+    await anularDescuento(adeudo.id);
+  });
+
   it('aprobarlo aplica las líneas, deja el embargo vigente (conservar) y anularlo no cambia nada', async () => {
     const embargo = await crearDescuento(
       cuenta.propietario,
@@ -167,6 +184,33 @@ describe('finiquito con descuentos programados (PL-8f)', () => {
     expect((await anularFiniquito(id)).estado).toBe(200);
     expect(await descuentoDe(embargo.id)).toMatchObject({ estado: 'vigente', terminadoPor: null });
     await anularDescuento(embargo.id);
+    await fijarVariableDePlanilla(entorno, cuenta.empresaId, {
+      clave: 'planilla.embargos.al_terminar_la_relacion',
+      valor: null,
+    });
+  });
+
+  it('el embargo que el finiquito terminó con saldo por cubrir avisa al recontratar a la persona', async () => {
+    await fijarVariableDePlanilla(entorno, cuenta.empresaId, {
+      clave: 'planilla.embargos.al_terminar_la_relacion',
+      valor: 'terminar',
+    });
+    const embargo = await crearDescuento(
+      cuenta.propietario,
+      embargoDe(escenario, { clase: 'embargo_alimentos', enLaLiquidacion: 'hasta_el_limite', montoTotal: '9000.00' }),
+    );
+    const { id } = await calcularFiniquito();
+    expect((await aprobar(id)).estado).toBe(200);
+    expect(await descuentoDe(embargo.id)).toMatchObject({ estado: 'terminado', terminadoPor: 'fin_de_la_relacion' });
+
+    const alta = altaDeTrabajador(escenario);
+    const reingreso = await cuenta.propietario.post(`/api/planilla/trabajadores/${escenario.trabajadorId}/relaciones`, {
+      relacion: { ...alta.relacion, fechaDeInicio: '2026-09-01', fechaDeFinEstimada: '2026-12-15' },
+      condicion: alta.condicion,
+    });
+
+    expect(reingreso.estado, JSON.stringify(reingreso.cuerpo)).toBe(200);
+    expect(reingreso.cuerpo.avisos).toContain('embargo_de_una_relacion_anterior');
     await fijarVariableDePlanilla(entorno, cuenta.empresaId, {
       clave: 'planilla.embargos.al_terminar_la_relacion',
       valor: null,

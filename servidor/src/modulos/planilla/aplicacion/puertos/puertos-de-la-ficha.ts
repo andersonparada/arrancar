@@ -58,6 +58,12 @@ export interface UsoDePlanilla {
   finiquitoPagadoDe(relacionId: string): Promise<boolean>;
   /** ¿La relación tiene un finiquito vigente en una planilla no anulada? Mientras lo tenga no se reabre ni se corrige su fecha. */
   finiquitoVigenteDe(relacionId: string): Promise<boolean>;
+  /**
+   * ¿Tiene la persona un embargo de una relación anterior que sigue en pie? Cuenta el `vigente` y el que terminó por el
+   * fin de la relación (un finiquito lo terminó con saldo por cubrir), de cualquier relación anterior a la que empezó en
+   * `relacionVigenteDesde`. Es un aviso, no una reactivación: se confirma con el juzgado (PL-8f, decisión 4).
+   */
+  embargoDeUnaRelacionAnterior(trabajadorId: string, relacionVigenteDesde: string): Promise<boolean>;
   /** De esas personas, las que tienen novedades vigentes posteriores a la fecha (alguien que siguió trabajando no se termina). */
   trabajadoresConNovedadesDespuesDe(trabajadorIds: string[], fecha: string): Promise<string[]>;
 }

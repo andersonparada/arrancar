@@ -18,6 +18,7 @@ export class PoliticasDeDescuentosDelFiniquitoEnConfiguracion implements Politic
         'finiquito.anticipo_contra_aguinaldo_y_bono14',
       ),
       limiteDeVoluntariosPct: await leer<number | null>('finiquito.limite_de_voluntarios_pct'),
+      diasParaSalarioEquivalente: await leer<number>('embargos.dias_para_salario_equivalente'),
       embargos: await reglasDeEmbargoDe(destino),
     };
   }

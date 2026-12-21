@@ -56,9 +56,21 @@ export const comun = (id: string, cambios: Partial<DescuentoDeCalculo> = {}) =>
 export const deAlimentos = (id: string, cambios: Partial<DescuentoDeCalculo> = {}) =>
   alimentos({ id, enLaLiquidacion: 'hasta_el_limite', ...cambios });
 
-/** Un anticipo, préstamo de tercero o cuota sindical con su saldo. */
-export const deuda = (id: string, clase: 'anticipo' | 'prestamo_de_tercero' | 'cuota_sindical', saldo: number) =>
-  descuento({ id, clase, conceptoId: clase, forma: 'cuota', cuota: 10_000, saldo, enLaLiquidacion: null });
+/** Un anticipo, deuda con el patrono, préstamo de tercero o cuota sindical con su saldo. */
+export const deuda = (
+  id: string,
+  clase: 'anticipo' | 'deuda_con_el_patrono' | 'prestamo_de_tercero' | 'cuota_sindical',
+  saldo: number,
+) =>
+  descuento({
+    id,
+    clase,
+    conceptoId: clase === 'deuda_con_el_patrono' ? 'anticipo' : clase,
+    forma: 'cuota',
+    cuota: 10_000,
+    saldo,
+    enLaLiquidacion: null,
+  });
 
 /** El recibo de un finiquito con esas líneas y esos descuentos programados. */
 export const reciboCon = (lineas: LineaCalculada[], datos: DatosDeDescuentosDelFiniquito): ReciboCalculado =>

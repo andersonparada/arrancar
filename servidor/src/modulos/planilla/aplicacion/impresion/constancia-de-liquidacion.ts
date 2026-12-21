@@ -1,7 +1,7 @@
 import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { montoParaElPdf } from '../../../core/impresion/pdf/monto-del-pdf.js';
 import type { ComputoDeFiniquitoDto } from '../dto/computo-de-finiquito.dto.js';
-import type { LineaDeReciboDto } from '../dto/recibo.dto.js';
+import type { AvisoDeReciboDto, LineaDeReciboDto } from '../dto/recibo.dto.js';
 import type { CitaDeLaOrdinaria, OrdinariaDeLaConstancia, ReciboImprimible } from '../dto/impresion.dto.js';
 import { armarBoleta, type Boleta } from './boleta-de-pago.js';
 import {
@@ -12,7 +12,7 @@ import {
   NOTA_DEL_AVISO_V1,
   notasDelIgssV1,
 } from './texto-v1-de-la-constancia.js';
-import { NOTA_DEL_AVISO_V2 } from './texto-v2-de-la-constancia.js';
+import { notaDelAvisoV2 } from './texto-v2-de-la-constancia.js';
 import { ddmmaaaa } from './marcas-del-impreso.js';
 
 export { LEYENDA_V1 as LEYENDA_DE_LA_CONSTANCIA };
@@ -107,6 +107,9 @@ export const ordinariaQueCubre = (
 ): OrdinariaDeLaConstancia | null =>
   ordinarias.find(({ desde, hasta }) => fechaDeFin >= desde && fechaDeFin <= hasta) ?? null;
 
+/** La nota que la constancia pone por un aviso del recibo; `null` si ese aviso no se escribe. */
+type NotaDelAviso = (aviso: AvisoDeReciboDto, recibo: ReciboImprimible) => string | null;
+
 interface DatosDeLaConstancia {
   computos: readonly ComputoDeFiniquitoDto[];
   fechaDeFin: string;
@@ -120,12 +123,12 @@ interface DatosDeLaConstancia {
  */
 function armarConstanciaCon(
   recibo: ReciboImprimible,
-  datos: DatosDeLaConstancia & { notas: Record<string, string>; conLineaDeEmbargo: boolean },
+  datos: DatosDeLaConstancia & { notaDe: NotaDelAviso; conLineaDeEmbargo: boolean },
 ): Boleta {
   const boleta = armarBoleta(recibo, { mostrarAportesPatronales: false });
   const nota = (destacados: boolean) =>
-    recibo.avisos.flatMap(({ codigo }) =>
-      AVISOS_DESTACADOS_V1.has(codigo) === destacados ? (datos.notas[codigo] ?? []) : [],
+    recibo.avisos.flatMap((aviso) =>
+      AVISOS_DESTACADOS_V1.has(aviso.codigo) === destacados ? (datos.notaDe(aviso, recibo) ?? []) : [],
     );
   const numero = datos.ordinaria === null ? '' : ` ${datos.ordinaria.numero}/${datos.ordinaria.anio}`;
   const salarios = `Los salarios, séptimos y asuetos hasta el ${datos.fechaDeFin} se pagan en la planilla ordinaria${numero} de su período.`;
@@ -143,10 +146,14 @@ function armarConstanciaCon(
 }
 
 const armarConstanciaV1 = (recibo: ReciboImprimible, datos: DatosDeLaConstancia): Boleta =>
-  armarConstanciaCon(recibo, { ...datos, notas: NOTA_DEL_AVISO_V1, conLineaDeEmbargo: true });
+  armarConstanciaCon(recibo, {
+    ...datos,
+    notaDe: ({ codigo }) => NOTA_DEL_AVISO_V1[codigo] ?? null,
+    conLineaDeEmbargo: true,
+  });
 
 const armarConstanciaV2 = (recibo: ReciboImprimible, datos: DatosDeLaConstancia): Boleta =>
-  armarConstanciaCon(recibo, { ...datos, notas: NOTA_DEL_AVISO_V2, conLineaDeEmbargo: false });
+  armarConstanciaCon(recibo, { ...datos, notaDe: notaDelAvisoV2, conLineaDeEmbargo: false });
 
 /** Cada versión congelada del texto: su leyenda y cómo arma las notas. Una versión emitida nunca se edita. */
 const VERSIONES_DEL_TEXTO: Readonly<

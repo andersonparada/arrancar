@@ -12,8 +12,10 @@ import type { PoliticaDeDescuentosDelFiniquito } from './tipos-de-descuentos.js'
  */
 export interface PedidaDelFiniquito {
   linea: LineaCalculada;
-  /** Préstamo de tercero o voluntario: comparte el límite del art. 96 con los demás. */
+  /** Todo lo que no es anticipo (deuda con el patrono, préstamo de tercero, voluntario): solo toma la parte embargable (CT art. 96 y 99). */
   limitada: boolean;
+  /** Deuda con el patrono: va en el paso 4, antes de los préstamos de terceros y voluntarios, con la misma capacidad. */
+  delPatrono?: boolean;
   /** La línea ya dice todo (el saldo se conserva): no toma nada del recibo. */
   fija: boolean;
 }
@@ -36,8 +38,10 @@ export const pedidaDeNovedad = (linea: LineaCalculada): PedidaDelFiniquito => ({
 });
 
 /**
- * La línea de un anticipo, deuda con el patrono, préstamo de tercero u otro voluntario: pide todo su saldo. Con
- * `saldo_de_anticipos = conservar` el anticipo y la deuda salen en cero con todo el saldo pendiente. Sin saldo no hay línea.
+ * La línea de un anticipo, deuda con el patrono, préstamo de tercero u otro voluntario: pide todo su saldo. Solo el
+ * anticipo (y el pago en exceso) toma hasta lo disponible (CT art. 99, primer párrafo); toda otra clase, la deuda con
+ * el patrono incluida, solo toma la parte embargable (art. 99, último párrafo). Con `saldo_de_anticipos = conservar` el
+ * anticipo y la deuda salen en cero con todo el saldo pendiente. Sin saldo no hay línea.
  */
 function pedidaDeProgramado(
   contexto: ContextoDeEmbargos,
@@ -49,7 +53,8 @@ function pedidaDeProgramado(
   const deuda = esCondonable(descuento.clase);
   const conserva = deuda && politica.saldoDeAnticipos === 'conservar';
   const montos = { monto: conserva ? 0 : saldo, pendiente: conserva ? saldo : 0 };
-  return { linea: lineaDelDescuento(contexto, descuento, montos), limitada: !deuda, fija: conserva };
+  const linea = lineaDelDescuento(contexto, descuento, montos);
+  return { linea, limitada: descuento.clase !== 'anticipo', delPatrono: deuda, fija: conserva };
 }
 
 /** Los descuentos programados que no son embargos (la cuota sindical no se descuenta en el finiquito). */
@@ -63,13 +68,14 @@ export function pedidasDeProgramados(
     .filter((pedida): pedida is PedidaDelFiniquito => pedida !== null);
 }
 
-/** Primero los anticipos y las deudas con el patrono; después los préstamos y voluntarios; dentro, el orden del recibo. */
+/** Primero los anticipos, luego las deudas con el patrono y al final los préstamos y voluntarios; dentro, el orden del recibo. */
 export function ordenar(
   pedidas: readonly PedidaDelFiniquito[],
   conceptos: ReadonlyMap<string, ConceptoDeCalculo>,
 ): PedidaDelFiniquito[] {
   const orden = ({ linea }: PedidaDelFiniquito) => conceptos.get(linea.conceptoId)?.ordenEnRecibo ?? 0;
-  return [...pedidas].sort((a, b) => Number(a.limitada) - Number(b.limitada) || orden(a) - orden(b));
+  const rango = ({ limitada, delPatrono }: PedidaDelFiniquito) => (limitada ? (delPatrono ? 1 : 2) : 0);
+  return [...pedidas].sort((a, b) => rango(a) - rango(b) || orden(a) - orden(b));
 }
 
 /** Aplica cada línea contra lo que queda: lo que no cabe queda pendiente y no se fuerza. */

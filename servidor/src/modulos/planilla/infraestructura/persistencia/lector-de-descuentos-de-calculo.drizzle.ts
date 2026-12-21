@@ -57,7 +57,11 @@ function aDescuentoDeCalculo(
  * otras planillas viene de una función de la base que suma sin limitar por localidad ni grupo.
  */
 export class LectorDeDescuentosDeCalculoDrizzle implements LectorDeDescuentosDeCalculo {
-  async de(planilla: PlanillaParaLeer, trabajadorIds: string[]): Promise<Map<string, DescuentoDeCalculo[]>> {
+  async de(
+    planilla: PlanillaParaLeer,
+    trabajadorIds: string[],
+    notificadosHasta?: string,
+  ): Promise<Map<string, DescuentoDeCalculo[]>> {
     const resultado = new Map<string, DescuentoDeCalculo[]>(trabajadorIds.map((id) => [id, []]));
     if (trabajadorIds.length === 0) return resultado;
     const filas = await transaccionEnCurso()
@@ -67,7 +71,7 @@ export class LectorDeDescuentosDeCalculoDrizzle implements LectorDeDescuentosDeC
         and(
           inArray(descuentosProgramados.trabajadorId, trabajadorIds),
           eq(descuentosProgramados.estado, 'vigente'),
-          lte(descuentosProgramados.fechaDeInicio, planilla.hasta),
+          lte(descuentosProgramados.fechaDeInicio, notificadosHasta ?? planilla.hasta),
         ),
       );
     const descontado = await descontadoDe(planilla, trabajadorIds);

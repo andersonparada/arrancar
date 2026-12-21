@@ -1,6 +1,7 @@
 import type { Recibo } from '../../servicios/planillas.api';
+import type { AvisoDeRecibo } from '../../servicios/planillas.tipos';
 import { TEXTOS_DE_AVISOS_DE_EMBARGOS, type Gravedad, type TextoDeAviso } from './avisos-de-embargos';
-import { TEXTOS_DE_FINIQUITO } from './avisos-de-finiquito';
+import { TEXTOS_DE_FINIQUITO, textoDelSaldoSinCubrir } from './avisos-de-finiquito';
 
 /** Lo que dice cada aviso del cálculo y qué hacer; un código que no se conoce se muestra tal cual. */
 const TEXTOS: Record<string, TextoDeAviso> = {
@@ -58,8 +59,10 @@ const TEXTOS: Record<string, TextoDeAviso> = {
   ...TEXTOS_DE_FINIQUITO,
 };
 
-export function textoDeAvisoDeRecibo(codigo: string): string {
-  return TEXTOS[codigo]?.texto ?? codigo.replaceAll('_', ' ');
+/** El texto de un aviso; con `saldo_de_deuda_sin_cubrir` dice de qué clase de saldo se trata y por qué quedó. */
+export function textoDeAvisoDeRecibo(codigo: string, aviso?: Pick<AvisoDeRecibo, 'clase' | 'causa'>): string {
+  const delSaldo = codigo === 'saldo_de_deuda_sin_cubrir' && aviso !== undefined ? textoDelSaldoSinCubrir(aviso) : null;
+  return delSaldo ?? TEXTOS[codigo]?.texto ?? codigo.replaceAll('_', ' ');
 }
 
 export function gravedadDeAviso(codigo: string): Gravedad {

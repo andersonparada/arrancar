@@ -1,4 +1,4 @@
-import { and, eq, gt, gte, inArray, lte, ne } from 'drizzle-orm';
+import { and, eq, gt, gte, inArray, lte, ne, sql } from 'drizzle-orm';
 import { transaccionEnCurso } from '../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type { UsoDePlanilla } from '../aplicacion/puertos/puertos-de-la-ficha.js';
 import { novedades } from './persistencia/novedades.tablas.js';
@@ -27,6 +27,27 @@ export class UsoDePlanillaDrizzle implements UsoDePlanilla {
       .where(eq(saldosIniciales.trabajadorId, trabajadorId))
       .limit(1);
     return filas.length > 0;
+  }
+
+  async embargoDeUnaRelacionAnterior(trabajadorId: string, relacionVigenteDesde: string): Promise<boolean> {
+    const { rows } = await transaccionEnCurso().execute(sql`
+      select 1
+        from planilla.descuentos_programados d
+       where d.trabajador_id = ${trabajadorId}::uuid
+         and d.clase in ('embargo_alimentos', 'embargo_comun')
+         and d.fecha_de_inicio < ${relacionVigenteDesde}::date
+         and (d.estado = 'vigente'
+              or (d.estado = 'terminado'
+                  and exists (select 1 from planilla.planillas p where p.id = d.cubierto_en_planilla_id and p.tipo = 'finiquito')
+                  and (d.monto_total is null
+                       or d.monto_total > coalesce((
+                            select sum(l.monto)
+                              from planilla.lineas_de_recibo l
+                              join planilla.recibos rc on rc.id = l.recibo_id
+                              join planilla.planillas p2 on p2.id = rc.planilla_id
+                             where l.descuento_programado_id = d.id and rc.vigente and p2.estado in ('aprobada', 'pagada')), 0))))
+       limit 1`);
+    return rows.length > 0;
   }
 
   async condicionConRecibos(condicionId: string): Promise<boolean> {

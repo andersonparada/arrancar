@@ -10,7 +10,7 @@ export interface TextoDeAviso {
 export const TEXTOS_DE_AVISOS_DE_EMBARGOS: Record<string, TextoDeAviso> = {
   embargo_sin_minimo_conocido: {
     texto:
-      'Tiene un embargo común y no se conoce el salario mínimo de su localidad, así que no se pudo saber si el embargo procede. Complete la localidad (con su departamento) o el salario mínimo de la persona y calcule otra vez antes de aprobar.',
+      'Tiene un embargo común y no se pudo saber si gana el mínimo o menos, así que se retuvo según la orden. Falta el salario mínimo de su localidad o, si cobra por hora o a destajo, recibos recientes para calcular su salario diario. Complete la localidad (con su departamento) o el salario mínimo de la persona y calcule otra vez antes de aprobar; si el embargo no procede, ajuste la línea y el cambio queda en la auditoría.',
     gravedad: 'destacado',
   },
   embargo_fijado_excede_limite: {

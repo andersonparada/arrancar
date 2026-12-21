@@ -17,13 +17,20 @@ export interface DatosDeDescuentosDelFiniquito {
   /** Los descuentos vigentes de la persona, con su saldo y lo descontado en el mes de la fecha de fin. */
   descuentos: readonly DescuentoDeCalculo[];
   fechaDeFin: string;
+  /**
+   * Hasta qué día cuenta lo notificado: el día del cálculo (o la fecha de fin, si es posterior). Un embargo notificado
+   * después de la fecha de fin pero antes de aprobar el finiquito se retiene: es un crédito embargado (CPCyM, §37.10).
+   */
+  fechaDelCalculo?: string;
   conceptoPorId: ReadonlyMap<string, ConceptoDeCalculo>;
   parametros: ContextoDeEmbargos['entrada']['parametros'];
   reglas: ReglasDeEmbargo;
   /** El salario mínimo diario de la actividad y la circunscripción; nulo si no se sabe (no se adivina). */
   minimoDiario: number | null;
-  /** Con el salario diario de la última condición: «gana el mínimo o menos» (CT art. 96 a). */
+  /** Con su salario diario equivalente: «gana el mínimo o menos» (CT art. 96 a). */
   noSuperaElMinimo: boolean;
+  /** Falso cuando no se pudo comparar su salario con el mínimo (por hora o a destajo sin datos): rige §31.1, se retiene y se avisa. */
+  salarioComparable?: boolean;
   politica: PoliticaDeDescuentosDelFiniquito;
 }
 

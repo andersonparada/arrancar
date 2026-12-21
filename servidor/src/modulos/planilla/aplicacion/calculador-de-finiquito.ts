@@ -22,6 +22,7 @@ import type { PoliticasDeDescuentosDelFiniquito } from './puertos/puertos-de-des
 import type { RepositorioDeDatosPatronales } from './puertos/repositorio-de-datos-patronales.js';
 import { DATOS_PATRONALES_POR_OMISION } from '../dominio/datos-patronales.js';
 import { recalcularCuotasDeFiniquito } from '../dominio/calculo/finiquito/cuotas-de-finiquito.js';
+import type { Reloj } from '../../core/compartido/aplicacion/reloj.js';
 import type { ConceptoDeCalculo } from '../dominio/calculo/entrada.js';
 import type { RecalculoDeDependientes } from '../dominio/ajuste-de-linea.js';
 
@@ -35,6 +36,8 @@ export interface DependenciasDelCalculadorDeFiniquito {
   /** Mide los descuentos programados de cada persona (PL-8f). */
   descuentos: ArmadorDeDescuentosDelFiniquito;
   politicasDeDescuentos: PoliticasDeDescuentosDelFiniquito;
+  /** El día del cálculo: un embargo notificado hasta ese día se retiene en el finiquito. */
+  reloj: Reloj;
 }
 
 /** Por qué una persona todavía no se puede liquidar; vacío si se puede. */
@@ -114,7 +117,8 @@ export class CalculadorDeFiniquito {
     datos: { relaciones: RelacionPorLiquidar[]; catalogo: ConceptoDeCalculo[] },
   ) {
     const politica = await this.dependencias.politicasDeDescuentos.leer(operador);
-    return this.dependencias.descuentos.armar(planilla, { ...datos, politica });
+    const hoy = await this.dependencias.reloj.hoy(operador);
+    return this.dependencias.descuentos.armar(planilla, { ...datos, politica, hoy });
   }
 
   /** La empresa y los porcentajes del IGSS vigentes en la fecha de la planilla. */
