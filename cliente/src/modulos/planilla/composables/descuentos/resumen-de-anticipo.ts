@@ -1,5 +1,6 @@
 import { formatearMonto } from '@/modulos/core/utilidades/formato';
 import type { OpcionBuscable } from '@/modulos/core/utilidades/busqueda-de-opciones';
+import type { PlanDeAnticipo } from '../../servicios/descuentos.tipos';
 import { planillasDelAnticipo, type EdicionDelPago } from './edicion-de-anticipo';
 import { NOMBRES_DE_FORMA_DE_PAGO_DE_ANTICIPO } from './textos-de-descuentos';
 
@@ -23,12 +24,14 @@ export function resumenDelRegistroPorPagar(datos: {
   monto: string;
   cuota?: string;
   autorizacionEscrita?: boolean;
+  /** El plan que calculó el servidor con las reglas de la empresa. */
+  plan?: PlanDeAnticipo;
 }): string {
   const { persona, monto, cuota, autorizacionEscrita } = datos;
   const partes = [
     `Se registra un anticipo de ${formatearMonto(monto.replace(',', '.'))} para ${persona} y queda por pagar; lo paga quien tenga acceso a Bancos. Se descontará cuando se entregue.`,
   ];
-  const plan = textoDelPlan(monto, cuota, autorizacionEscrita);
+  const plan = textoDelPlan({ monto, cuota, autorizacionEscrita, plan: datos.plan });
   if (plan) partes.push(plan);
   return partes.join(' ');
 }
@@ -45,6 +48,7 @@ export function resumenDelPagoDeAnticipo(datos: {
   cuota?: string;
   /** Solo al registrar: sin cuota, dice si se descuenta todo en la primera planilla o en al menos cinco. */
   autorizacionEscrita?: boolean;
+  plan?: PlanDeAnticipo;
   /** Solo al registrar: el servidor puede dejarlo por pagar aunque se elija el medio. */
   alRegistrar?: boolean;
 }): string {
@@ -55,14 +59,34 @@ export function resumenDelPagoDeAnticipo(datos: {
       ? 'Sin banco no hay otro control: pida que la persona firme o ponga huella.'
       : `Forma de pago: ${NOMBRES_DE_FORMA_DE_PAGO_DE_ANTICIPO[pago.forma].toLowerCase()}; queda registrada en Bancos.`,
   ];
-  const plan = textoDelPlan(monto, cuota, autorizacionEscrita);
+  const plan = textoDelPlan({ monto, cuota, autorizacionEscrita, plan: datos.plan });
   if (plan) partes.push(plan);
   if (datos.alRegistrar === true) partes.push(AVISO_DE_POSIBLE_PAGO_PENDIENTE);
   return partes.join(' ');
 }
 
-/** Cómo se va a descontar. Sin cuota no se calcula: el mínimo de planillas es configuración del servidor. */
-function textoDelPlan(monto: string, cuota: string | undefined, autorizacionEscrita: boolean | undefined): string {
+/** El plan que calculó el servidor: la cuota y en cuántas planillas, o el porcentaje de la base. */
+export function textoDelPlanDelServidor(plan: PlanDeAnticipo): string {
+  if (plan.cuota === null || plan.planillas === null) {
+    return `Se descuenta el ${Number(plan.porcentaje)} % de la base de cada planilla hasta cubrir ${formatearMonto(plan.monto)}.`;
+  }
+  const { planillas } = plan;
+  const cuando =
+    planillas === 1
+      ? 'todo en la primera planilla'
+      : `en ${planillas} planillas, a ${formatearMonto(plan.cuota)} cada una`;
+  return `Se descuenta ${cuando}.`;
+}
+
+/** Cómo se va a descontar: lo que calculó el servidor; si no lo hay, la cuota escrita o una frase general. */
+function textoDelPlan(datos: {
+  monto: string;
+  cuota: string | undefined;
+  autorizacionEscrita: boolean | undefined;
+  plan: PlanDeAnticipo | undefined;
+}): string {
+  const { monto, cuota, autorizacionEscrita, plan } = datos;
+  if (plan) return textoDelPlanDelServidor(plan);
   const planillas = cuota ? planillasDelAnticipo(monto, cuota) : null;
   if (planillas !== null) {
     return `Se descuenta en ${planillas} ${planillas === 1 ? 'planilla' : 'planillas'}, a ${formatearMonto(cuota!.replace(',', '.'))} cada una.`;
@@ -70,5 +94,5 @@ function textoDelPlan(monto: string, cuota: string | undefined, autorizacionEscr
   if (autorizacionEscrita === undefined) return '';
   return autorizacionEscrita
     ? 'Se descuenta en la primera planilla, porque la persona lo pidió por escrito.'
-    : 'Se descuenta en al menos cinco planillas (CT art. 99).';
+    : 'Se descuenta en varias planillas, según el plazo mínimo de la empresa (CT art. 99).';
 }

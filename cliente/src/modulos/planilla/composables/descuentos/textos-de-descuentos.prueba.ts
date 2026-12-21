@@ -67,6 +67,24 @@ describe('detallesDeDescuento', () => {
     const etiquetas = detallesDeDescuento(sinMontos, null).map((d) => d.etiqueta);
     expect(etiquetas).toEqual(['Desde']);
   });
+
+  it('una deuda con el patrono dice de qué es y su documento; lo abonado sale solo si hay', () => {
+    const deuda = {
+      ...base,
+      clase: 'deuda_con_el_patrono',
+      subtipoDeDeuda: 'tienda_o_comisariato',
+      constanciaTipo: 'documento_de_venta',
+      constanciaNumero: 'A-123',
+      constanciaFecha: null,
+      abonado: '50.00',
+    } as Descuento;
+    const detalles = detallesDeDescuento(deuda, null);
+    expect(detalles.find((d) => d.etiqueta === 'La deuda es de')?.valor).toContain('tienda');
+    expect(detalles.find((d) => d.etiqueta === 'Documento')?.valor).toContain('A-123');
+    expect(detalles.find((d) => d.etiqueta === 'Abonado')?.valor).toContain('50.00');
+    const sinAbonos = detallesDeDescuento({ ...deuda, abonado: '0.00' }, null).map((d) => d.etiqueta);
+    expect(sinAbonos).not.toContain('Abonado');
+  });
 });
 
 describe('cierre', () => {
@@ -110,14 +128,37 @@ describe('anticipo', () => {
     expect(texto).toContain('5 planillas');
   });
 
-  it('el resumen sin cuota dice el plan: al menos cinco planillas o la primera con autorización', () => {
+  it('el resumen con el plan del servidor dice la cuota y las planillas, o el porcentaje', () => {
     const base = {
       persona: 'Ana',
       monto: '500',
       pago: { ...pagoVacio('efectivo_sin_banco'), pagador: 'Luis' },
       medios: { cuentas: [], chequeras: [] },
     };
-    expect(resumenDelPagoDeAnticipo({ ...base, autorizacionEscrita: false })).toContain('al menos cinco planillas');
+    const plan = {
+      monto: '500.00',
+      forma: 'cuota' as const,
+      cuota: '71.43',
+      porcentaje: null,
+      planillas: 7,
+      periodosMinimos: 7,
+    };
+    expect(resumenDelPagoDeAnticipo({ ...base, plan })).toContain('en 7 planillas, a Q');
+    expect(resumenDelPagoDeAnticipo({ ...base, plan: { ...plan, cuota: '500.00', planillas: 1 } })).toContain(
+      'todo en la primera planilla',
+    );
+    const porcentaje = { ...plan, forma: 'porcentaje' as const, cuota: null, porcentaje: '10.0000', planillas: null };
+    expect(resumenDelPagoDeAnticipo({ ...base, plan: porcentaje })).toContain('10 % de la base');
+  });
+
+  it('el resumen sin cuota ni plan dice una frase general o la primera planilla con autorización', () => {
+    const base = {
+      persona: 'Ana',
+      monto: '500',
+      pago: { ...pagoVacio('efectivo_sin_banco'), pagador: 'Luis' },
+      medios: { cuentas: [], chequeras: [] },
+    };
+    expect(resumenDelPagoDeAnticipo({ ...base, autorizacionEscrita: false })).toContain('plazo mínimo de la empresa');
     expect(resumenDelPagoDeAnticipo({ ...base, autorizacionEscrita: true })).toContain('primera planilla');
   });
 

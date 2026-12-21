@@ -7,6 +7,7 @@ import type {
   FormaDeDescuento,
   FormaDePagoDeAnticipo,
 } from '../../servicios/descuentos.tipos';
+import { NOMBRES_DE_CONSTANCIA, NOMBRES_DE_SUBTIPO } from './constancia-de-descuento';
 import { planillasDelAnticipo } from './edicion-de-anticipo';
 
 type Tono = 'campo' | 'trigo' | 'tierra' | 'rojo';
@@ -50,7 +51,7 @@ export const NOMBRES_DE_FORMA_DE_PAGO_DE_ANTICIPO: Record<FormaDePagoDeAnticipo,
 /** Lo que explica cada clase al elegirla, para que el operador sepa qué está registrando y qué documento necesita. */
 export const AYUDA_DE_CLASE: Record<ClaseDeDescuento, string> = {
   anticipo:
-    'Un anticipo que la persona ya recibió antes de usar Arrancar. Para entregar uno nuevo use «Registrar y pagar anticipo»: se paga por Bancos o, sin Bancos, en efectivo; también puede dejarlo registrado para que otra persona lo pague. Se descuenta en cinco períodos o más, salvo que la persona haya pedido menos por escrito.',
+    'Un anticipo que la persona ya recibió antes de usar Arrancar. Para entregar uno nuevo use «Registrar y pagar anticipo»: se paga por Bancos o, sin Bancos, en efectivo; también puede dejarlo registrado para que otra persona lo pague. Se descuenta en el mínimo de períodos que fija la empresa (cinco o más), salvo que la persona haya pedido menos por escrito.',
   deuda_con_el_patrono:
     'Cada préstamo, vale de la tienda o daño es un descuento propio, con su monto y su documento (vale, pagaré o aceptación). No se puede obligar a nadie a comprar en la tienda de la finca. Un daño solo se descuenta con la aceptación escrita de la persona o con sentencia (Código de Trabajo, art. 61).',
   embargo_alimentos:
@@ -79,6 +80,7 @@ export function detallesDeDescuento(descuento: Descuento, nombreDePersona: strin
   const cobro = textoDelCobro(descuento);
   if (cobro) detalles.push({ etiqueta: 'Cobro', valor: cobro });
   if (descuento.montoTotal !== null) detalles.push(...detallesDeSaldo(descuento));
+  detalles.push(...detallesDeLaDeuda(descuento));
   if (descuento.juzgado) detalles.push({ etiqueta: 'Juzgado', valor: descuento.juzgado });
   if (descuento.expediente) detalles.push({ etiqueta: 'Expediente', valor: descuento.expediente });
   if (descuento.motivo) detalles.push({ etiqueta: 'Motivo', valor: descuento.motivo, largo: true });
@@ -95,10 +97,29 @@ export function textoDelCobro(descuento: Pick<Descuento, 'forma' | 'cuota' | 'po
   return descuento.forma === 'cuota' ? `${monto} por planilla` : `Hasta ${monto} por mes`;
 }
 
+/** De qué es la deuda con el patrono y el documento que la respalda. */
+function detallesDeLaDeuda(descuento: Descuento): DetalleDeRegistro[] {
+  const detalles: DetalleDeRegistro[] = [];
+  if (descuento.subtipoDeDeuda)
+    detalles.push({ etiqueta: 'La deuda es de', valor: NOMBRES_DE_SUBTIPO[descuento.subtipoDeDeuda] });
+  if (descuento.constanciaTipo) {
+    const numero = descuento.constanciaNumero ? ` · ${descuento.constanciaNumero}` : '';
+    const fecha = descuento.constanciaFecha ? ` · ${formatearFecha(descuento.constanciaFecha)}` : '';
+    detalles.push({
+      etiqueta: 'Documento',
+      valor: `${NOMBRES_DE_CONSTANCIA[descuento.constanciaTipo]}${numero}${fecha}`,
+      largo: true,
+    });
+  }
+  return detalles;
+}
+
 function detallesDeSaldo(descuento: Descuento): DetalleDeRegistro[] {
   const detalles: DetalleDeRegistro[] = [{ etiqueta: 'Monto total', valor: formatearMonto(descuento.montoTotal) }];
   if (descuento.descontado !== null)
     detalles.push({ etiqueta: 'Descontado', valor: formatearMonto(descuento.descontado) });
+  if (descuento.abonado !== null && Number(descuento.abonado) > 0)
+    detalles.push({ etiqueta: 'Abonado', valor: formatearMonto(descuento.abonado) });
   if (descuento.saldo !== null) detalles.push({ etiqueta: 'Saldo', valor: formatearMonto(descuento.saldo) });
   return detalles;
 }

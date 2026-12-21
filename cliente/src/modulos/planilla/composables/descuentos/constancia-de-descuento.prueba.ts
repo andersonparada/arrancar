@@ -1,0 +1,81 @@
+import { describe, expect, it } from 'vitest';
+import {
+  conTipoParaElSubtipo,
+  constanciaVacia,
+  datosDeConstancia,
+  erroresDeConstancia,
+  tiposDeConstanciaDe,
+  type EdicionDeConstancia,
+} from './constancia-de-descuento';
+
+const con = (cambios: Partial<EdicionDeConstancia>): EdicionDeConstancia => ({ ...constanciaVacia(), ...cambios });
+
+describe('constancia de la deuda con el patrono', () => {
+  it('cada subtipo ofrece solo los documentos que sirven', () => {
+    expect(tiposDeConstanciaDe('prestamo')).toEqual(['documento_firmado']);
+    expect(tiposDeConstanciaDe('tienda_o_comisariato')).toEqual(['documento_de_venta']);
+    expect(tiposDeConstanciaDe('danos')).toEqual(['aceptacion_escrita', 'sentencia']);
+    expect(tiposDeConstanciaDe(null)).toEqual([]);
+  });
+
+  it('al cambiar el subtipo, el tipo pasa a uno que sirva y conserva el que ya servía', () => {
+    expect(conTipoParaElSubtipo(con({ subtipoDeDeuda: 'prestamo' })).constanciaTipo).toBe('documento_firmado');
+    const daños = con({ subtipoDeDeuda: 'danos', constanciaTipo: 'documento_firmado' });
+    expect(conTipoParaElSubtipo(daños).constanciaTipo).toBe('aceptacion_escrita');
+    const sentencia = con({ subtipoDeDeuda: 'danos', constanciaTipo: 'sentencia' });
+    expect(conTipoParaElSubtipo(sentencia).constanciaTipo).toBe('sentencia');
+    expect(conTipoParaElSubtipo(con({ subtipoDeDeuda: null, constanciaTipo: 'sentencia' })).constanciaTipo).toBeNull();
+  });
+
+  it('pide el subtipo, y después el documento con su número o su fecha', () => {
+    expect(erroresDeConstancia('deuda_con_el_patrono', con({})).subtipoDeDeuda).toBeDefined();
+    const sinDatos = con({ subtipoDeDeuda: 'prestamo', constanciaTipo: 'documento_firmado' });
+    expect(erroresDeConstancia('deuda_con_el_patrono', sinDatos).constanciaNumero).toBeDefined();
+    expect(erroresDeConstancia('deuda_con_el_patrono', { ...sinDatos, constanciaFecha: '2026-12-01' })).toEqual({});
+    expect(erroresDeConstancia('deuda_con_el_patrono', { ...sinDatos, constanciaNumero: 'P-12' })).toEqual({});
+  });
+
+  it('la tienda y la sentencia exigen el número aunque haya fecha', () => {
+    const tienda = con({
+      subtipoDeDeuda: 'tienda_o_comisariato',
+      constanciaTipo: 'documento_de_venta',
+      constanciaFecha: '2026-12-01',
+    });
+    expect(erroresDeConstancia('deuda_con_el_patrono', tienda).constanciaNumero).toContain('documento de venta');
+    const sentencia = con({ subtipoDeDeuda: 'danos', constanciaTipo: 'sentencia', constanciaFecha: '2026-12-01' });
+    expect(erroresDeConstancia('deuda_con_el_patrono', sentencia).constanciaNumero).toContain('expediente');
+    const aceptacion = con({
+      subtipoDeDeuda: 'danos',
+      constanciaTipo: 'aceptacion_escrita',
+      constanciaFecha: '2026-12-01',
+    });
+    expect(erroresDeConstancia('deuda_con_el_patrono', aceptacion)).toEqual({});
+  });
+
+  it('las demás clases no revisan nada', () => {
+    expect(erroresDeConstancia('anticipo', con({}))).toEqual({});
+  });
+
+  it('manda subtipo y constancia solo de la deuda; el anticipo conserva la suya; el resto, nada', () => {
+    const lleno = con({
+      subtipoDeDeuda: 'prestamo',
+      constanciaTipo: 'documento_firmado',
+      constanciaNumero: ' P-1 ',
+      constanciaFecha: '2026-12-01',
+    });
+    expect(datosDeConstancia('deuda_con_el_patrono', lleno)).toEqual({
+      subtipoDeDeuda: 'prestamo',
+      constanciaTipo: 'documento_firmado',
+      constanciaNumero: 'P-1',
+      constanciaFecha: '2026-12-01',
+    });
+    expect(datosDeConstancia('anticipo', lleno).subtipoDeDeuda).toBeNull();
+    expect(datosDeConstancia('anticipo', lleno).constanciaNumero).toBe('P-1');
+    expect(datosDeConstancia('cuota_sindical', lleno)).toEqual({
+      subtipoDeDeuda: null,
+      constanciaTipo: null,
+      constanciaNumero: null,
+      constanciaFecha: null,
+    });
+  });
+});

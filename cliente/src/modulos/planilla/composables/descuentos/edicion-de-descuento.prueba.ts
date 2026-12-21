@@ -36,6 +36,12 @@ const registrado = (cambios: Partial<Descuento> = {}): Descuento => ({
   alcanzaAguinaldoYBono14: false,
   incluyeBonificacion: false,
   alimentosAtrasadosDesde: null,
+  subtipoDeDeuda: null,
+  constanciaTipo: null,
+  constanciaNumero: null,
+  constanciaFecha: null,
+  abonado: '0.00',
+  periodosMinimosDelPlan: 5,
   estado: 'vigente',
   motivo: null,
   formaDePago: null,
@@ -52,7 +58,8 @@ describe('camposDeLaClase', () => {
     expect(camposDeLaClase('embargo_comun')).toMatchObject({ esEmbargo: true, esAlimentos: false });
     expect(camposDeLaClase('cuota_sindical').autorizacion).toBe('obligatoria');
     expect(camposDeLaClase('anticipo').autorizacion).toBe('opcional');
-    expect(camposDeLaClase('deuda_con_el_patrono').autorizacion).toBe('obligatoria');
+    expect(camposDeLaClase('deuda_con_el_patrono').autorizacion).toBe('no');
+    expect(camposDeLaClase('deuda_con_el_patrono').conConstancia).toBe(true);
     expect(camposDeLaClase('embargo_comun').autorizacion).toBe('no');
   });
 
