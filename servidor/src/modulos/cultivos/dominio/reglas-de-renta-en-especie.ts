@@ -33,7 +33,7 @@ function exigirContratoEnEspecie(contrato: ContratoDeRenta, mes: string): void {
  * El último día en que rigió, con la regla de Parcelas: la terminación anticipada manda; sin ella, la prórroga automática
  * deja el contrato rigiendo mientras esté vigente (sin fin) y, si no, rige su fin pactado.
  */
-function finEfectivo(contrato: ContratoDeRenta): string {
+export function finEfectivo(contrato: ContratoDeRenta): string {
   if (contrato.fechaDeTerminacion !== null) return contrato.fechaDeTerminacion;
   if (contrato.prorrogaAutomatica) return '9999-12-31';
   return contrato.fechaDeFin ?? '9999-12-31';

@@ -28,6 +28,18 @@ function repartosDe(movimientos: readonly MovimientoDelKardex[]): Respuesta['rep
   }));
 }
 
+/** Las partes que manda el origen, por movimiento; nulas si no las manda. */
+function partesDe(orden: Orden['datos']): Map<string, bigint> | null {
+  if (!orden.partes) return null;
+  const partes = new Map<string, bigint>();
+  for (const { movimientoDeEntradaId, montoCentavos } of orden.partes) {
+    if (!Number.isSafeInteger(montoCentavos) || partes.has(movimientoDeEntradaId))
+      throw new DocumentoInvalido('Las partes del ajuste van en centavos enteros y sin repetir la entrada.');
+    partes.set(movimientoDeEntradaId, BigInt(montoCentavos));
+  }
+  return partes;
+}
+
 function montoValido(orden: Orden['datos']): bigint {
   if (orden.base !== 'valor') throw new DocumentoInvalido('El ajuste de costo de origen se reparte por el valor.');
   if (!Number.isSafeInteger(orden.montoCentavos) || orden.montoCentavos === 0) {
@@ -99,6 +111,7 @@ export class AjustarCostoDeOrigen {
       montoCentavos: monto,
       observaciones: orden.observaciones ?? null,
       entradas,
+      partes: partesDe(orden),
     });
     const articulos = await this.articulosDe(entradas);
     const { documento, movimientos, eventosDeRecalculo } = await this.registrador.registrar(operador, {

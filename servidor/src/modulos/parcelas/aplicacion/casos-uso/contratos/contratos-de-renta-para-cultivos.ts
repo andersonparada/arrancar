@@ -1,5 +1,5 @@
 import type { ContratoDeRenta } from '../../../../core/contratos/parcelas.contratos.js';
-import { contratoVigenteEn } from '../../../dominio/vigencia-de-contrato.js';
+import { contratoRigioEntre, contratoVigenteEn } from '../../../dominio/vigencia-de-contrato.js';
 import type { ContratoDto } from '../../dto/contrato.dto.js';
 import type { ConsultasContratos } from '../../puertos/contratos.js';
 
@@ -37,27 +37,33 @@ export class ObtenerContratoDeRenta {
   }
 }
 
-function esEnEspecieVigenteEn(contrato: ContratoDto, fecha: string): boolean {
+function esEnEspecie(contrato: ContratoDto): boolean {
   return (
     contrato.clase !== 'aparceria' &&
-    (contrato.formaDeRenta === 'especie_cantidad' || contrato.formaDeRenta === 'especie_porcentaje') &&
-    contratoVigenteEn(contrato, fecha)
+    (contrato.formaDeRenta === 'especie_cantidad' || contrato.formaDeRenta === 'especie_porcentaje')
   );
 }
 
-/** Los contratos recibidos con renta en especie vigentes en una fecha sobre alguna de las parcelas, sin repetir. */
+/**
+ * Los contratos recibidos con renta en especie sobre alguna de las parcelas, sin repetir: los vigentes en `fecha` o, con
+ * `hasta`, los que rigieron algún día entre `fecha` y `hasta` aunque ya hayan vencido o terminado.
+ */
 export class ContratosEnEspecieDeParcelas {
   constructor(private readonly dependencias: Dependencias) {}
 
-  async ejecutar(datos: { parcelaIds: string[]; fecha: string }): Promise<ContratoDeRenta[]> {
+  async ejecutar(datos: { parcelaIds: string[]; fecha: string; hasta?: string }): Promise<ContratoDeRenta[]> {
+    const { fecha, hasta } = datos;
+    const filtros = hasta === undefined ? { estado: 'vigente' as const } : {};
+    const rige = (contrato: ContratoDto) =>
+      hasta === undefined ? contratoVigenteEn(contrato, fecha) : contratoRigioEntre(contrato, { desde: fecha, hasta });
     const porId = new Map<string, ContratoDeRenta>();
     for (const parcelaId of datos.parcelaIds) {
       const contratos = await this.dependencias.consultasDeContratos.listar({
         parcelaId,
         lado: 'recibido',
-        estado: 'vigente',
+        ...filtros,
       });
-      for (const contrato of contratos.filter((c) => esEnEspecieVigenteEn(c, datos.fecha)))
+      for (const contrato of contratos.filter((c) => esEnEspecie(c) && rige(c)))
         porId.set(contrato.id, aContratoDeRenta(contrato));
     }
     return [...porId.values()];

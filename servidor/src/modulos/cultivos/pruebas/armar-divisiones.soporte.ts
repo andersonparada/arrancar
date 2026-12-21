@@ -14,7 +14,7 @@ import type { ValidadorDeAreaSembrada } from '../aplicacion/validador-de-area-se
 import { Ciclo } from '../dominio/ciclo.js';
 import type { RenglonDePresupuesto } from '../dominio/renglon-de-presupuesto.js';
 import { AuxiliarEnMemoria, CiclosEnMemoria } from './dobles-de-labores.js';
-import { CostosFijos, DivisionesEnMemoria } from './dobles-de-divisiones.js';
+import { CostosFijos, DivisionesEnMemoria, FotosDeDivisionEnMemoria } from './dobles-de-divisiones.js';
 import { ProduccionesEsperadasPorCiclo } from './dobles-de-producciones-esperadas.js';
 
 export const operadorDeDivisiones = operadorDePrueba();
@@ -92,7 +92,13 @@ export function armarDivisiones() {
     auditoria,
     reloj: { hoy: async () => '2026-07-10' },
     ciclos,
-    consultasDeCiclos: { obtener: async (id: string) => ({ id, estado: 'en_curso' }) } as unknown as ConsultasCiclos,
+    consultasDeCiclos: {
+      obtener: async (id: string) => ({
+        ...{ id, estado: 'en_curso' },
+        produccionEsperada: (await ciclos.buscarBloqueando(Identificador.desde<'Ciclo'>(id)))?.instantanea()
+          .produccionEsperada,
+      }),
+    } as unknown as ConsultasCiclos,
     referencias: {
       destinoExiste: async () => true,
       parcelasConLabores: async () => [],
@@ -106,6 +112,7 @@ export function armarDivisiones() {
       }),
       varasPorLadoDeCuerda: async () => 25,
     }),
+    fotos: new FotosDeDivisionEnMemoria(auditoria),
     validador: { validar: async (_operador, pedido) => void validadas.push(pedido) } as ValidadorDeAreaSembrada,
     auxiliar,
     repositorio: divisiones,

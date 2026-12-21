@@ -9,6 +9,7 @@ export interface AvisoDeCosecha {
     | 'carencia'
     | 'subproducto_importante'
     | 'subproducto_sin_saldo'
+    | 'costo_sin_absorber'
     | 'sin_produccion_esperada'
     | 'coproducto_sin_produccion_esperada';
   mensaje: string;
@@ -48,7 +49,7 @@ export interface Cosecha {
   bodegaId: string;
   bodegaNombre: string;
   costoTotal: string | null;
-  valuacion: 'costo' | 'valor_de_referencia';
+  valuacion: 'costo' | 'valor_de_referencia' | 'otros_ingresos';
   avisoDeCarencia: boolean;
   observaciones: string | null;
   estado: 'vigente' | 'anulada';

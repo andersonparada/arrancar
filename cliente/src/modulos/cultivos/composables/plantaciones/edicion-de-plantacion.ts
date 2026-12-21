@@ -18,6 +18,7 @@ export const OPCIONES_DE_ESTADO_DE_PLANTACION: Record<EstadoDePlantacion, string
   en_formacion: 'En formación',
   en_produccion: 'En producción',
   retirada: 'Retirada',
+  perdida: 'Perdida total',
 };
 
 /** Lo que muestra cada campo del formulario mientras se registra o se edita una plantación. */

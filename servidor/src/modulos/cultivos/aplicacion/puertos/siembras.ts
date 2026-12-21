@@ -44,6 +44,8 @@ export interface OcupacionDeParcelas {
   abiertasDe(parcelaId: string, excluirCicloId: string | null): Promise<OcupacionAbierta[]>;
   /** Los códigos de las plantaciones en formación o en producción que usan la parcela. */
   plantacionesVigentesDe(parcelaId: string): Promise<string[]>;
+  /** Las plantaciones en formación o en producción que usan la parcela, con su fecha de siembra. */
+  plantacionesOcupantesDe(parcelaId: string): Promise<Array<{ codigo: string; desde: string }>>;
   /** Cuántos ciclos y plantaciones, de cualquier estado, usan la parcela. */
   usosEnHistorial(parcelaId: string): Promise<number>;
 }
@@ -51,7 +53,7 @@ export interface OcupacionDeParcelas {
 export interface PlantacionParaCiclo {
   localidadId: string;
   cultivoId: string;
-  estado: 'en_formacion' | 'en_produccion' | 'retirada';
+  estado: 'en_formacion' | 'en_produccion' | 'retirada' | 'perdida';
 }
 
 export interface CicloParaAsociar {

@@ -1,5 +1,6 @@
 import { PrecioDeReferenciaFaltante } from './errores-de-cosechas.js';
 import type { PapelDeProducto } from './productos-de-cultivo.js';
+import { repartirConTope } from './reparto-con-tope.js';
 
 /** Lo de cada renglón de la cosecha que importa para repartir el costo (`diseno-cultivos.md` §3.6, punto 3 y §22.4). */
 export interface ProductoParaRepartir {
@@ -17,6 +18,8 @@ export interface RepartoConjunto {
   costosCentavos: number[];
   /** Lo que entró por los subproductos y rebajó el costo de los demás. */
   subproductosCentavos: number;
+  /** Lo que ni el principal ni los coproductos pudieron absorber sin pasar de su valor neto: se queda en el saldo del ciclo. */
+  sinAbsorberCentavos: number;
   /** Algún subproducto entró por menos de su valor neto porque el costo disponible no alcanzó. */
   subproductoRecortado: boolean;
 }
@@ -46,16 +49,10 @@ function pesosDe(productos: readonly ProductoParaRepartir[]): bigint[] {
   return productos.map((producto) => producto.cantidad * (producto.precioMicro ?? 0n));
 }
 
-/** Reparte `total` entre los pesos; el último se lleva el sobrante del redondeo. */
-function repartirPorPeso(total: bigint, pesos: readonly bigint[]): bigint[] {
-  const suma = pesos.reduce((acumulado, peso) => acumulado + peso, 0n);
-  if (suma === 0n) return pesos.map((_, indice) => (indice === pesos.length - 1 ? total : 0n));
-  let repartido = 0n;
-  return pesos.map((peso, indice) => {
-    const parte = indice === pesos.length - 1 ? total - repartido : (total * peso) / suma;
-    repartido += parte;
-    return parte;
-  });
+/** El valor neto realizable de una entrada (NIIF Pymes 13.19); sin precio de referencia no hay tope. */
+function topeDe(producto: ProductoParaRepartir): bigint | null {
+  if (producto.precioMicro === null) return null;
+  return valorNetoEnCentavos({ ...producto, precioMicro: producto.precioMicro });
 }
 
 /** Cada subproducto entra a su valor neto, sin pasar de lo que queda por repartir. */
@@ -70,31 +67,6 @@ function costosDeSubproductos(subproductos: readonly ProductoParaRepartir[], tot
     return tomado;
   });
   return { costos, recortado };
-}
-
-/**
- * Un coproducto no entra a la bodega por encima de su valor neto realizable (NIIF Pymes 13.19): lo que sobra pasa a los
- * productos principales por su peso, y si la cosecha no tiene principal se queda en el saldo del ciclo.
- */
-function toparCoproductos(productos: readonly ProductoParaRepartir[], costos: readonly bigint[]): bigint[] {
-  let sobrante = 0n;
-  const topados = costos.map((costo, indice) => {
-    const producto = productos[indice]!;
-    if (producto.papel !== 'coproducto' || producto.precioMicro === null) return costo;
-    const tope = valorNetoEnCentavos({ ...producto, precioMicro: producto.precioMicro });
-    if (costo <= tope) return costo;
-    sobrante += costo - tope;
-    return tope;
-  });
-  const posiciones = productos.flatMap((producto, i) => (producto.papel === 'principal' ? [i] : []));
-  if (sobrante === 0n || posiciones.length === 0) return topados;
-  const pesos = pesosDe(productos);
-  const extra = repartirPorPeso(
-    sobrante,
-    posiciones.map((i) => pesos[i]!),
-  );
-  posiciones.forEach((posicion, i) => (topados[posicion] = topados[posicion]! + extra[i]!));
-  return topados;
 }
 
 /**
@@ -117,12 +89,13 @@ export function repartirCostoConjunto(
   );
   const sumaDeSubproductos = deSubproductos.costos.reduce((suma, costo) => suma + costo, 0n);
   const demas = principales.map(({ producto }) => producto);
-  const deLosDemas = toparCoproductos(demas, repartirPorPeso(total - sumaDeSubproductos, pesosDe(demas)));
+  const deLosDemas = repartirConTope(total - sumaDeSubproductos, { pesos: pesosDe(demas), topes: demas.map(topeDe) });
   const costos = new Array<number>(productos.length).fill(0);
   subproductos.forEach(({ indice }, i) => (costos[indice] = Number(deSubproductos.costos[i])));
-  principales.forEach(({ indice }, i) => (costos[indice] = Number(deLosDemas[i])));
+  principales.forEach(({ indice }, i) => (costos[indice] = Number(deLosDemas.costos[i])));
   return {
     costosCentavos: costos,
+    sinAbsorberCentavos: Number(deLosDemas.sinAbsorber),
     subproductosCentavos: Number(sumaDeSubproductos),
     subproductoRecortado: deSubproductos.recortado,
   };

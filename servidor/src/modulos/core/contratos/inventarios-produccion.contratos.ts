@@ -67,6 +67,13 @@ declare module './mediador.contratos.js' {
         /** Centavos enteros con signo, distinto de cero. */
         montoCentavos: number;
         base: 'valor';
+        /**
+         * Si el origen ya sabe cuánto toca a cada entrada (el cierre de un ciclo la reparte por el valor de referencia de
+         * cada producto, no por su costo): los movimientos de entrada y su parte, con el signo del monto y sumando
+         * exactamente `montoCentavos`. Los movimientos que no figuran no reciben nada. Sin esto, se reparte por el valor
+         * (costo) con que entró cada entrada.
+         */
+        partes?: Array<{ movimientoDeEntradaId: string; montoCentavos: number }>;
         observaciones?: string | null;
       };
       respuesta: { documentoId: string; repartos: RepartoDeAjusteDeCosto[] };
