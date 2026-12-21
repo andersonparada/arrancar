@@ -6,6 +6,7 @@ import { camposDelCliente } from './campos-del-cliente.js';
 import { fragmentosDeEdicion } from './fragmentos-de-edicion.js';
 import { fragmentosDePantalla } from './fragmentos-de-pantalla.js';
 import { fragmentosDeReferenciasEnCliente } from './fragmentos-de-referencias.js';
+import { lineasDeAyuda, lineasDeVacio } from './lineas-de-ayuda.js';
 import { rutasDelRecurso } from './rutas-del-recurso.js';
 
 const MODULO = 'cliente/src/modulos/{{moduloClave}}';
@@ -71,6 +72,7 @@ export class GenerarRecursoEnCliente extends GeneracionDeRecurso {
 
   protected registrar(definicion: DefinicionDeRecurso, valores: Record<string, string>): void {
     this.registrarTextos(valores);
+    this.registrarAyuda(definicion, valores);
     this.registrarEnElModulo(definicion, valores);
   }
 
@@ -84,6 +86,14 @@ export class GenerarRecursoEnCliente extends GeneracionDeRecurso {
       `  editar: '${tituloEditar}',`,
       '},',
     ]);
+  }
+
+  /** `ayuda.ts` del módulo se crea si falta (módulos generados antes de la ayuda) y recibe el borrador del recurso. */
+  private registrarAyuda(definicion: DefinicionDeRecurso, valores: Record<string, string>): void {
+    const ruta = rellenar(`${MODULO}/ayuda.ts`, valores);
+    this.escritor.crear(ruta, rellenar(this.plantilla('modulo/cliente-ayuda.ts'), valores));
+    this.escritor.insertarEnMarca(ruta, 'ayuda', lineasDeAyuda(definicion, valores));
+    this.escritor.insertarEnMarca(ruta, 'vacios', lineasDeVacio(valores));
   }
 
   private registrarEnElModulo(definicion: DefinicionDeRecurso, valores: Record<string, string>): void {
