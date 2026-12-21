@@ -71,7 +71,7 @@ export const TEXTOS_DE_AVISOS: Record<string, string> = {
   contrato_verbal_no_permitido:
     'El contrato verbal solo vale para labor agrícola, ganadera o doméstica y obra de poco valor (CT art. 27): hágalo por escrito.',
   embargo_de_una_relacion_anterior:
-    'Tiene un embargo vigente de una relación anterior. Confirme con el juzgado si sigue en pie antes de la próxima planilla; la orden puede alcanzar lo que se le pague ahora.',
+    'Tiene un embargo de una relación anterior (vigente o con saldo sin cubrir). Confirme con el juzgado y, si sigue, regístrelo otra vez.',
   terminacion_con_posible_inamovilidad:
     'La ficha figura como madre trabajadora: puede estar protegida contra la terminación (CT arts. 151 c y 153).',
   terminacion_con_proteccion_registrada:

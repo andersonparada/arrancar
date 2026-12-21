@@ -14,15 +14,20 @@ const OBJETO_DEL_SALDO: Record<string, string> = {
 const CAUSA_DEL_SALDO: Record<string, string> = {
   limite_legal: 'No se descontó más porque la ley limita lo que se puede retener del salario (CT arts. 96 y 99).',
   sin_disponible: 'No había más disponible en esta liquidación para descontarlo.',
+  sin_autorizacion_aguinaldo_bono14: 'No se descontó del aguinaldo ni del Bono 14.',
   conservado_por_la_empresa:
     'La empresa decidió conservar el saldo para descontarlo, en su caso, en una relación posterior (CT art. 99).',
 };
+
+const TEXTO_DE_MONTO_DESCONOCIDO =
+  'Tiene un préstamo o descuento voluntario sin monto total: no se sabe cuánto queda por cubrir. Complete el monto en el descuento; el saldo sigue vigente.';
 
 /**
  * El texto del saldo que el finiquito no descontó, según la clase del descuento y la causa. El saldo sigue vigente y no se
  * perdona solo; sin clase ni causa (avisos viejos) se usa el texto general.
  */
 export function textoDelSaldoSinCubrir(aviso: { clase?: string; causa?: string }): string | null {
+  if (aviso.causa === 'monto_desconocido') return TEXTO_DE_MONTO_DESCONOCIDO;
   const objeto = OBJETO_DEL_SALDO[aviso.clase ?? ''];
   if (objeto === undefined) return null;
   const causa = CAUSA_DEL_SALDO[aviso.causa ?? ''] ?? '';

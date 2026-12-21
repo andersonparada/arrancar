@@ -28,7 +28,7 @@ export class ApiDescuentos {
   }
 
   crear(datos: DatosDeDescuento) {
-    return this.http.crear<Descuento>(RUTA, datos);
+    return this.http.crear<DescuentoConAdvertencias>(RUTA, datos);
   }
 
   /** Corregir; el motivo es obligatorio si baja el monto total (es condonar). */

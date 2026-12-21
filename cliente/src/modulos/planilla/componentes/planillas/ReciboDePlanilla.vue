@@ -5,6 +5,7 @@ import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import InsigniaBase from '@/modulos/core/componentes/InsigniaBase.vue';
 import { formatearCantidad, formatearMonto } from '@/modulos/core/utilidades/formato';
 import { gravedadDeAviso, textoDeAvisoDeRecibo } from '../../composables/planillas/avisos-de-recibo';
+import { textoDelReparto } from '../../composables/planillas/reparto-por-fuente';
 import { lineasPorTipo } from '../../composables/planillas/edicion-de-ajuste';
 import type { LineaDeRecibo, Recibo } from '../../servicios/planillas.api';
 
@@ -69,6 +70,12 @@ const porRevisar = computed(
               <span class="block">{{ nombreDelConcepto(linea.conceptoId, linea.codigo) }}</span>
               <span v-if="linea.motivoDeAjuste" class="block text-xs text-amber-700 dark:text-amber-300">
                 Ajustada a mano: {{ linea.motivoDeAjuste }}
+              </span>
+              <span
+                v-if="textoDelReparto(linea, formatearMonto)"
+                class="block text-xs text-tierra-500 dark:text-tierra-300"
+              >
+                {{ textoDelReparto(linea, formatearMonto) }}
               </span>
             </span>
             <span class="tabular-nums">{{ formatearMonto(linea.monto) }}</span>

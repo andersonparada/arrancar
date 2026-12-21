@@ -125,6 +125,13 @@ describe('aviso del saldo que el finiquito no descontó', () => {
     expect(texto('anticipo', 'conservado_por_la_empresa')).toContain('en una relación posterior');
   });
 
+  it('dice cuándo no se tocó el aguinaldo ni el Bono 14 y cuándo no se sabe el monto', () => {
+    expect(texto('anticipo', 'sin_autorizacion_aguinaldo_bono14')).toContain(
+      'No se descontó del aguinaldo ni del Bono 14.',
+    );
+    expect(texto('prestamo_de_tercero', 'monto_desconocido')).toContain('sin monto total');
+  });
+
   it('en un préstamo de tercero aclara que no es una obligación con el patrono', () => {
     expect(texto('prestamo_de_tercero', 'limite_legal')).toContain('con ese tercero, no con el patrono');
   });

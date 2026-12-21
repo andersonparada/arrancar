@@ -73,7 +73,16 @@ export interface AvisoDeRecibo {
   detalle: string | null;
   /** Con `saldo_de_deuda_sin_cubrir`: la clase del descuento y por qué quedó el saldo. */
   clase?: string;
+  /** `limite_legal`, `sin_disponible`, `sin_autorizacion_aguinaldo_bono14`, `monto_desconocido` o `conservado_por_la_empresa`. */
   causa?: string;
+}
+
+/** Lo que un embargo del finiquito tomó de cada fuente, en texto de dinero. */
+export interface RepartoPorFuente {
+  salarial: string;
+  indemnizacion: string;
+  aguinaldo: string;
+  bono14: string;
 }
 
 export interface LineaDeRecibo {
@@ -90,6 +99,8 @@ export interface LineaDeRecibo {
   novedadId: string | null;
   motivoDeAjuste: string | null;
   pendienteNoDescontado: string | null;
+  /** Solo en un embargo del finiquito: cuánto salió de cada fuente (la suma es el monto de la línea). */
+  repartoPorFuente?: RepartoPorFuente | null;
   semanaDesde: string | null;
 }
 
@@ -170,7 +181,7 @@ export interface DatosDeAjusteDeLinea {
 }
 
 /** La planilla de finiquito recién creada y lo que la empresa debe tener presente al liquidar (el embargo judicial). */
-export type PlanillaDeFiniquito = Planilla & { advertencia: string };
+export type PlanillaDeFiniquito = Planilla;
 
 export type PrestacionDeFiniquito = 'aguinaldo' | 'bono_14' | 'vacaciones';
 export type MetodoDeComputo = 'salario_vigente' | 'promedio' | 'doceava';
