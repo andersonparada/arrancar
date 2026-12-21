@@ -3311,7 +3311,7 @@
         },
         "cierres_de_ciclo_metodo_valido": {
           "name": "cierres_de_ciclo_metodo_valido",
-          "value": "\"cultivos\".\"cierres_de_ciclo\".\"coproducto_aparte\" in ('equivalente_por_valor', 'valor_neto', 'rechazar')\n      and \"cultivos\".\"cierres_de_ciclo\".\"subproducto_aparte\" in ('valor_neto_con_tope', 'sin_valor', 'rechazar')\n      and \"cultivos\".\"cierres_de_ciclo\".\"sin_produccion_esperada\" in ('avisar', 'bloquear')\n      and \"cultivos\".\"cierres_de_ciclo\".\"origen_del_metodo\" in ('copia_del_ciclo', 'vigente_al_cerrar')"
+          "value": "\"cultivos\".\"cierres_de_ciclo\".\"coproducto_aparte\" in ('equivalente_por_valor', 'valor_neto', 'rechazar')\n      and \"cultivos\".\"cierres_de_ciclo\".\"subproducto_aparte\" in ('valor_neto_con_tope', 'sin_valor', 'rechazar')\n      and \"cultivos\".\"cierres_de_ciclo\".\"sin_produccion_esperada\" in ('avisar', 'bloquear')\n      and \"cultivos\".\"cierres_de_ciclo\".\"origen_del_metodo\" in ('copia_del_ciclo', 'vigente_al_cerrar', 'relleno_por_migracion')"
         },
         "cierres_de_ciclo_anulacion_completa": {
           "name": "cierres_de_ciclo_anulacion_completa",

@@ -116,15 +116,15 @@ export class PreparadorDelCierre {
     if (!ciclo.estaAbierto()) throw new CicloNoAbierto();
   }
 
-  /**
-   * Lo que el ciclo lleva: totales, renglones de cosecha y la fecha de la última cosecha o pérdida. Las cosechas de una
-   * formación se valoran a referencia y no cuentan para el cierre.
-   */
   /** La fecha de la última cosecha o pérdida del ciclo; nula si no tiene. */
   async ultimaFecha(ciclo: Ciclo): Promise<string | null> {
     return (await this.leer(ciclo)).ultima;
   }
 
+  /**
+   * Lo que el ciclo lleva: totales, renglones de cosecha y la fecha de la última cosecha o pérdida. Las cosechas de una
+   * formación se valoran a referencia y no cuentan para el cierre.
+   */
   private async leer(ciclo: Ciclo) {
     const { costos } = this.dependencias;
     const cicloId = ciclo.id.valor;

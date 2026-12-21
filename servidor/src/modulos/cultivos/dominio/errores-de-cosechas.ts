@@ -52,7 +52,7 @@ export class SubproductoDeCicloCerrado extends ReglaDeNegocioInfringida {
 
   constructor() {
     super(
-      'El ciclo ya está cerrado y la empresa no recibe subproductos después del cierre. Véndalo directo en Ventas como otro ingreso.',
+      'El ciclo ya está cerrado y la empresa no recibe subproductos después del cierre. Véndalo directo en Ventas como otro ingreso o, si el período lo permite, reabra el ciclo (o pida que lo reabran) para incluirlo en su costo.',
     );
   }
 }

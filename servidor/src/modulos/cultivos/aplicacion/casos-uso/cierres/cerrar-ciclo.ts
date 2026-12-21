@@ -51,7 +51,7 @@ export class CerrarCiclo {
     const ajuste = await ajustarEnInventarios(inventario, operador, { cierreId, fecha, ajustes: liquidacion.ajustes });
     exigirCuadre(preparado, ajuste, cicloId);
     const idsDeAjustes = preparado.ajustesDeRenta.map(() => Identificador.nuevo<'AjusteDeRenta'>().valor);
-    const metodo = await metodoDelCierre(this.dependencias.configuracion, operador);
+    const metodo = await metodoDelCierre(this.dependencias.configuracion, { operador, ciclo });
     await guardarElCierre(this.dependencias, { ciclo, cierreId, idsDeAjustes, preparado, ajuste, metodo });
     await perderLaPlantacion(this.dependencias, { ciclo, fecha });
     const cierre = await consultas.obtener(cierreId);

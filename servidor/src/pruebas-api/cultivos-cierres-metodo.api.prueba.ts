@@ -1,4 +1,4 @@
-/** CU-8, decisión 3 del 2026-12-16: el cierre deja el método con que midió el costo conjunto y no lo pierde al reabrir. */
+/** CU-8, decisión 3 del 2026-12-16 y decisión 1 del 2026-12-21: el cierre deja el método con que midió el costo conjunto (la copia del ciclo) y no lo pierde al reabrir. */
 import { beforeAll, describe, expect, it } from 'vitest';
 import { crearArticuloDe, crearReferencias } from './cultivos.soporte.js';
 import type { ClienteApi } from './soporte/cliente-api.js';
@@ -76,7 +76,7 @@ describe('el método del cierre', () => {
       coproductoAparte: 'equivalente_por_valor',
       subproductoAparte: 'valor_neto_con_tope',
       sinProduccionEsperada: 'avisar',
-      origen: 'vigente_al_cerrar',
+      origen: 'copia_del_ciclo',
     };
     expect(cierre.cuerpo.cierre.metodo).toEqual(metodo);
     const reabierto = await propietario().post(`${RUTA_DE_CICLOS}/${cicloId}/reabrir`, {
@@ -92,7 +92,7 @@ describe('el método del cierre', () => {
     const cierre = await sinCostos.post(`${RUTA_DE_CICLOS}/${cicloId}/cerrar`, { fecha: '2026-09-30' });
 
     expect(cierre.estado, JSON.stringify(cierre.cuerpo)).toBe(200);
-    expect(cierre.cuerpo.cierre.metodo.origen).toBe('vigente_al_cerrar');
+    expect(cierre.cuerpo.cierre.metodo.origen).toBe('copia_del_ciclo');
     expect(cierre.cuerpo.cierre.costoReal).toBeNull();
   });
 });

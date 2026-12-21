@@ -68,8 +68,11 @@ const deLosIndices = <T>(valores: readonly T[], indices: readonly number[]): T[]
   indices.map((indice) => valores[indice] as T);
 
 /**
- * Dos niveles (NIIF 13.10): entre artículos por la suma de cantidad × precio, y dentro de cada artículo por cantidad, para
- * que todas sus unidades del ciclo queden con el mismo costo unitario. Con un solo artículo basta la cantidad.
+ * Dos niveles (NIIF 13.10): entre artículos por la suma de cantidad × precio, y dentro de cada artículo por cantidad. El tope
+ * del valor neto realizable se aplica renglón por renglón (NIIF Pymes 27.3: partida por partida o agrupando partidas
+ * similares): cuando un renglón llega a su tope, el sobrante pasa a otros renglones del mismo artículo, así que sus unidades
+ * pueden quedar con costos unitarios distintos y luego Inventarios promedia el costo al recibir. Con un solo artículo basta
+ * la cantidad.
  */
 function repartirEnDosNiveles(total: number, conjunto: readonly RenglonDeCierre[]) {
   const topes = conjunto.map(topeDe);

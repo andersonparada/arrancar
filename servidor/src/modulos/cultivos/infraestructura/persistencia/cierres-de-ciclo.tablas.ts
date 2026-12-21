@@ -51,7 +51,7 @@ const columnas = {
   coproductoAparte: text().$type<MetodoDelCierre['coproductoAparte']>().notNull().default('equivalente_por_valor'),
   subproductoAparte: text().$type<MetodoDelCierre['subproductoAparte']>().notNull().default('valor_neto_con_tope'),
   sinProduccionEsperada: text().$type<MetodoDelCierre['sinProduccionEsperada']>().notNull().default('avisar'),
-  /** De dónde salieron esos tres valores: la copia del ciclo o la configuración vigente al cerrar. */
+  /** De dónde salieron esos tres valores: la copia del ciclo, la configuración vigente al cerrar o el relleno de la migración. */
   origenDelMetodo: text().$type<MetodoDelCierre['origen']>().notNull().default('vigente_al_cerrar'),
   /** El costo adicional y la rebaja de costo que pidió el cierre a Inventarios (cada uno, si hubo). */
   documentoAdicionalId: uuid(),
@@ -101,7 +101,7 @@ const reglas = (t: Columnas) => [
     sql`${t.coproductoAparte} in ('equivalente_por_valor', 'valor_neto', 'rechazar')
       and ${t.subproductoAparte} in ('valor_neto_con_tope', 'sin_valor', 'rechazar')
       and ${t.sinProduccionEsperada} in ('avisar', 'bloquear')
-      and ${t.origenDelMetodo} in ('copia_del_ciclo', 'vigente_al_cerrar')`,
+      and ${t.origenDelMetodo} in ('copia_del_ciclo', 'vigente_al_cerrar', 'relleno_por_migracion')`,
   ),
   ...restriccionesDeAnulacion('cierres_de_ciclo', t, 'revertido'),
   fechaDeAnulacionPosterior('cierres_de_ciclo', t),

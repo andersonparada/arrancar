@@ -351,6 +351,13 @@
       "when": 1797949642610,
       "tag": "0049_cu8_metodo_del_cierre",
       "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1797890936528,
+      "tag": "0050_cu8_sin_tras_cierre_en_el_cierre",
+      "breakpoints": true
     }
   ]
 }

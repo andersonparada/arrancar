@@ -13,6 +13,11 @@ export class RepositorioCiclosDrizzle implements RepositorioCiclos {
     return fila ? this.conParcelas(fila) : null;
   }
 
+  async buscar(id: CicloId): Promise<Ciclo | null> {
+    const [fila] = await transaccionEnCurso().select().from(ciclos).where(eq(ciclos.id, id.valor));
+    return fila ? this.conParcelas(fila) : null;
+  }
+
   async buscarPorCodigo(codigo: string): Promise<Ciclo | null> {
     const [fila] = await transaccionEnCurso().select().from(ciclos).where(eq(ciclos.codigo, codigo)).for('update');
     return fila ? this.conParcelas(fila) : null;

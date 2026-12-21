@@ -38,12 +38,22 @@ async function delAuxiliar(cicloId: string, fecha: string): Promise<MovimientoDe
   return filas.map(({ origen, id, fecha: dia }) => ({ tipo: TIPO_DE_ORIGEN[origen] ?? 'cargo', id, fecha: dia }));
 }
 
-/** Las cosechas vigentes posteriores: las de formación no pasan por el auxiliar. */
+/**
+ * Las cosechas vigentes posteriores: las de formación no pasan por el auxiliar. Las recibidas tras el cierre (subproductos a
+ * costo cero) se reconocen por su marca y no cuentan: quedan fuera del costo conjunto aunque el ciclo se reabra.
+ */
 async function deCosechas(cicloId: string, fecha: string): Promise<MovimientoDelCiclo[]> {
   const filas = await transaccionEnCurso()
     .select({ id: cosechas.id, fecha: cosechas.fecha })
     .from(cosechas)
-    .where(and(eq(cosechas.cicloId, cicloId), eq(cosechas.estado, 'vigente'), gt(cosechas.fecha, fecha)));
+    .where(
+      and(
+        eq(cosechas.cicloId, cicloId),
+        eq(cosechas.estado, 'vigente'),
+        eq(cosechas.recibidaTrasCierre, false),
+        gt(cosechas.fecha, fecha),
+      ),
+    );
   return filas.map((cosecha) => ({ tipo: 'cosecha' as const, ...cosecha }));
 }
 

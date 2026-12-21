@@ -38,7 +38,7 @@ export interface MetodoDelCierre {
   coproductoAparte: 'equivalente_por_valor' | 'valor_neto' | 'rechazar';
   subproductoAparte: 'valor_neto_con_tope' | 'sin_valor' | 'rechazar';
   sinProduccionEsperada: 'avisar' | 'bloquear';
-  origen: 'copia_del_ciclo' | 'vigente_al_cerrar';
+  origen: 'copia_del_ciclo' | 'vigente_al_cerrar' | 'relleno_por_migracion';
 }
 
 /** Lo que liquidó el cierre de un ciclo; los montos son nulos para quien no tiene `costos.ver`. */

@@ -198,7 +198,7 @@ describe('ciclo cerrado', () => {
     usarDependencias({ ...dependencias, ciclos: new CiclosCerradosEnMemoria(ciclo) });
 
     await expect(registrar({ renglones: [producto(OTRO, { cantidad: '5' })] })).rejects.toThrow(
-      'El ciclo ya está cerrado y la empresa no recibe subproductos después del cierre. Véndalo directo en Ventas como otro ingreso.',
+      'El ciclo ya está cerrado y la empresa no recibe subproductos después del cierre. Véndalo directo en Ventas como otro ingreso o, si el período lo permite, reabra el ciclo (o pida que lo reabran) para incluirlo en su costo.',
     );
     await expect(registrar({ renglones: [producto(OTRO, { cantidad: '5' })] })).rejects.toThrow(
       SubproductoDeCicloCerrado,

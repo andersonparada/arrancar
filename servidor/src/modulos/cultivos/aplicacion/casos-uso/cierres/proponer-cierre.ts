@@ -8,7 +8,7 @@ import {
   MovimientoPosteriorAlCierre,
 } from '../../../dominio/errores-de-cierres.js';
 import type { PropuestaDeCierreDto, SolicitudDeCierre, VistaDeCierres } from '../../dto/cierre.dto.js';
-import { cicloExistente } from '../ciclos/dependencias-de-ciclos.js';
+import { cicloParaLeer } from '../ciclos/dependencias-de-ciclos.js';
 import type { DependenciasDeCierres } from './dependencias-de-cierres.js';
 import { precioComoTexto } from './precios-del-cierre.js';
 import { FechaDelCierre } from './fecha-del-cierre.js';
@@ -37,7 +37,7 @@ export class ProponerCierre {
   ): Promise<PropuestaDeCierreDto> {
     const { unidadDeTrabajo, ciclos } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
-      const ciclo = await cicloExistente(ciclos, entrada.cicloId);
+      const ciclo = await cicloParaLeer(ciclos, entrada.cicloId);
       const { verCostos } = entrada.vista;
       try {
         const preparado = await this.preparador.preparar(operador, { ciclo, solicitud: entrada.solicitud, verCostos });
