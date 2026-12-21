@@ -29,25 +29,15 @@ export class UsoDePlanillaDrizzle implements UsoDePlanilla {
     return filas.length > 0;
   }
 
+  /**
+   * Solo el sí o el no, por una función de la base que no depende del alcance de quien mira: quien ve la ficha recibe el aviso
+   * aunque el embargo viejo sea de otra localidad o de otro grupo de pago, sin cifras, juzgado ni expediente.
+   */
   async embargoDeUnaRelacionAnterior(trabajadorId: string, relacionVigenteDesde: string): Promise<boolean> {
-    const { rows } = await transaccionEnCurso().execute(sql`
-      select 1
-        from planilla.descuentos_programados d
-       where d.trabajador_id = ${trabajadorId}::uuid
-         and d.clase in ('embargo_alimentos', 'embargo_comun')
-         and d.fecha_de_inicio < ${relacionVigenteDesde}::date
-         and (d.estado = 'vigente'
-              or (d.estado = 'terminado'
-                  and exists (select 1 from planilla.planillas p where p.id = d.cubierto_en_planilla_id and p.tipo = 'finiquito')
-                  and (d.monto_total is null
-                       or d.monto_total > coalesce((
-                            select sum(l.monto)
-                              from planilla.lineas_de_recibo l
-                              join planilla.recibos rc on rc.id = l.recibo_id
-                              join planilla.planillas p2 on p2.id = rc.planilla_id
-                             where l.descuento_programado_id = d.id and rc.vigente and p2.estado in ('aprobada', 'pagada')), 0))))
-       limit 1`);
-    return rows.length > 0;
+    const { rows } = await transaccionEnCurso().execute<{ hay: boolean }>(
+      sql`select planilla.embargo_de_una_relacion_anterior(${trabajadorId}::uuid, ${relacionVigenteDesde}::date) as hay`,
+    );
+    return rows[0]?.hay === true;
   }
 
   async condicionConRecibos(condicionId: string): Promise<boolean> {

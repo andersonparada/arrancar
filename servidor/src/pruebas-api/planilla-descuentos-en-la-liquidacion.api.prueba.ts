@@ -155,7 +155,7 @@ describe('lo que la orden manda retener del finiquito', () => {
     await expect(comoPropietario(cambiar, [])).rejects.toMatchObject({ code: 'AR010' });
   });
 
-  it('el relleno de la migración 0050 deja la medida de lo ya aplicado y no falla con AR010', async () => {
+  it('el relleno de la migración 0067 deja la medida de lo ya aplicado y no falla con AR010', async () => {
     const relleno = sentenciasDeRelleno([aplicados.cuota, aplicados.porcentaje]);
     const conexion = new pg.Client({ connectionString: configuracion.DATABASE_URL_PROPIETARIO });
     await conexion.connect();
@@ -184,9 +184,9 @@ describe('lo que la orden manda retener del finiquito', () => {
   });
 });
 
-/** Las sentencias de la migración 0050 que rellenan lo existente: apagar el disparador, el UPDATE y volver a encenderlo. */
+/** Las sentencias de la migración 0067 que rellenan lo existente: apagar el disparador, el UPDATE y volver a encenderlo. */
 function sentenciasDeRelleno(ids: string[]): { completo: string[]; actualizar: string } {
-  const archivo = new URL('../modulos/planilla/migraciones/0050_descuentos_en_la_liquidacion.sql', import.meta.url);
+  const archivo = new URL('../modulos/planilla/migraciones/0067_descuentos_en_la_liquidacion.sql', import.meta.url);
   const todas = readFileSync(archivo, 'utf8')
     .split('--> statement-breakpoint')
     .map((sentencia) => sentencia.trim());
@@ -196,11 +196,11 @@ function sentenciasDeRelleno(ids: string[]): { completo: string[]; actualizar: s
     s.replace('WHERE "clase" IN', `WHERE "id" IN ('${ids.join("','")}') AND "clase" IN`),
   );
   const actualizar = acotadas.find((s) => /UPDATE "planilla"/.test(s));
-  if (acotadas.length !== 3 || actualizar === undefined) throw new Error('La migración 0050 cambió su relleno.');
+  if (acotadas.length !== 3 || actualizar === undefined) throw new Error('La migración 0067 cambió su relleno.');
   return { completo: acotadas, actualizar };
 }
 
-/** Lo que había antes de la 0050: lo aplicado sin medida (el check que la exige y el disparador se apartan un momento). */
+/** Lo que había antes de la 0067: lo aplicado sin medida (el check que la exige y el disparador se apartan un momento). */
 async function volverAlEstadoAnterior(conexion: pg.Client): Promise<void> {
   const tabla = 'planilla.descuentos_programados';
   await conexion.query(`alter table ${tabla} disable trigger proteger_descuento_aplicado`);

@@ -40,7 +40,8 @@ interface ComunDeLasPersonas {
   programados: Map<string, DescuentoDeCalculo[]>;
   minimos: Map<string, number | null>;
   ventanas: Map<string, OrdinarioDeLaVentana>;
-  parametros: DatosDeDescuentosDelFiniquito['parametros'];
+  /** Los topes de ley vigentes a la fecha de fin de cada persona, por esa fecha (§37.6). */
+  parametros: Map<string, DatosDeDescuentosDelFiniquito['parametros']>;
   conceptoPorId: DatosDeDescuentosDelFiniquito['conceptoPorId'];
   politica: PoliticaDeDescuentosDelFiniquito;
 }
@@ -67,7 +68,7 @@ export class ArmadorDeDescuentosDelFiniquito {
     const { relaciones, politica, catalogo } = datos;
     const programados = await this.programados(planilla, { relaciones, hoy: datos.hoy });
     const minimos = await this.minimos(relaciones);
-    const parametros = await this.parametros(planilla.hasta);
+    const parametros = await this.parametros(relaciones);
     const ventanas = await this.ventanas(relaciones, politica.diasParaSalarioEquivalente);
     const conceptoPorId = new Map(catalogo.map((concepto) => [concepto.id, concepto]));
     const delasPersonas = { hoy: datos.hoy, programados, minimos, ventanas, parametros, conceptoPorId, politica };
@@ -90,7 +91,7 @@ export class ArmadorDeDescuentosDelFiniquito {
       fechaDeFin: relacion.fechaDeFin,
       fechaDelCalculo: comun.hoy > relacion.fechaDeFin ? comun.hoy : relacion.fechaDeFin,
       conceptoPorId: comun.conceptoPorId,
-      parametros: comun.parametros,
+      parametros: comun.parametros.get(relacion.fechaDeFin) ?? (await this.parametrosA(relacion.fechaDeFin)),
       reglas: politica.embargos,
       minimoDiario,
       ...delSalario(relacion, minimoDiario, comun.ventanas.get(relacion.trabajadorId) ?? null),
@@ -123,8 +124,18 @@ export class ArmadorDeDescuentosDelFiniquito {
     return this.dependencias.ventanas.de(aDestajo, dias);
   }
 
-  /** Los topes de ley de los embargos vigentes a la fecha de la planilla. */
-  private async parametros(fecha: string): Promise<DatosDeDescuentosDelFiniquito['parametros']> {
+  /** Los topes de ley de los embargos vigentes a la fecha de fin de cada persona (§37.6), una lectura por fecha. */
+  private async parametros(
+    relaciones: readonly RelacionPorLiquidar[],
+  ): Promise<Map<string, DatosDeDescuentosDelFiniquito['parametros']>> {
+    const resultado = new Map<string, DatosDeDescuentosDelFiniquito['parametros']>();
+    for (const { fechaDeFin } of relaciones) {
+      if (!resultado.has(fechaDeFin)) resultado.set(fechaDeFin, await this.parametrosA(fechaDeFin));
+    }
+    return resultado;
+  }
+
+  private async parametrosA(fecha: string): Promise<DatosDeDescuentosDelFiniquito['parametros']> {
     const { cifras } = this.dependencias;
     const valor = async (clave: Parameters<Cifras['parametro']>[0]) => (await cifras.parametro(clave, fecha)).valor;
     return {

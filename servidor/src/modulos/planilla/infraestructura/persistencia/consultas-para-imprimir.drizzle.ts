@@ -1,4 +1,4 @@
-import { inArray } from 'drizzle-orm';
+import { eq, inArray } from 'drizzle-orm';
 import { esEmbargo } from '../../dominio/datos-de-descuento.js';
 import { descuentosProgramados } from './descuentos-programados.tablas.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
@@ -9,6 +9,7 @@ import type { ConsultasDeRecibos } from '../../aplicacion/puertos/puertos-de-rec
 import { conceptos } from './conceptos.tablas.js';
 import { condiciones } from './condiciones.tablas.js';
 import { trabajadores } from './trabajadores.tablas.js';
+import { terceros } from '../../../terceros/infraestructura/persistencia/terceros.tablas.js';
 
 interface DatosDelConcepto {
   nombre: string;
@@ -25,18 +26,31 @@ export class ConsultasParaImprimirDrizzle implements ConsultasParaImprimir {
   async recibos(planillaId: string): Promise<ReciboImprimible[]> {
     const lista = await this.recibosDeLaPlanilla.listar(planillaId);
     if (lista.length === 0) return [];
-    const [codigos, puestos, datosDeConceptos, expedientes] = await Promise.all([
+    const idsDeDescuentos = sinRepetir(lista.flatMap((recibo) => recibo.lineas.flatMap(descuentoDeLaLinea)));
+    const [codigos, puestos, datosDeConceptos, expedientes, deTerceros] = await Promise.all([
       this.codigosDeTrabajadores(sinRepetir(lista.map((recibo) => recibo.trabajadorId))),
       this.puestosDeCondiciones(sinRepetir(lista.map((recibo) => recibo.condicionId))),
       this.datosDeConceptos(sinRepetir(lista.flatMap((recibo) => recibo.lineas.map((linea) => linea.conceptoId)))),
-      this.expedientesDeEmbargos(sinRepetir(lista.flatMap((recibo) => recibo.lineas.flatMap(descuentoDeLaLinea)))),
+      this.expedientesDeEmbargos(idsDeDescuentos),
+      this.nombresDeTerceros(idsDeDescuentos),
     ]);
     return lista.map((recibo) => ({
       ...recibo,
       codigoDelTrabajador: codigos.get(recibo.trabajadorId) ?? '',
       nombreDelPuesto: puestos.get(recibo.condicionId) ?? '',
-      lineas: recibo.lineas.map((linea) => lineaImprimible(linea, { datosDeConceptos, expedientes })),
+      lineas: recibo.lineas.map((linea) => lineaImprimible(linea, { datosDeConceptos, expedientes, deTerceros })),
     }));
+  }
+
+  /** El nombre del tercero con quien se tiene el préstamo o el descuento voluntario de cada descuento citado. */
+  private async nombresDeTerceros(ids: string[]): Promise<Map<string, string>> {
+    if (ids.length === 0) return new Map();
+    const filas = await transaccionEnCurso()
+      .select({ id: descuentosProgramados.id, nombre: terceros.nombreMostrar })
+      .from(descuentosProgramados)
+      .innerJoin(terceros, eq(terceros.id, descuentosProgramados.beneficiarioTerceroId))
+      .where(inArray(descuentosProgramados.id, ids));
+    return new Map(filas.map((fila) => [fila.id, fila.nombre]));
   }
 
   /** El juzgado y el expediente de cada orden de embargo citada por las líneas, listos para la constancia. */
@@ -103,7 +117,11 @@ const descuentoDeLaLinea = (linea: ReciboDto['lineas'][number]): string[] =>
 
 function lineaImprimible(
   linea: ReciboDto['lineas'][number],
-  datos: { datosDeConceptos: Map<string, DatosDelConcepto>; expedientes: Map<string, string> },
+  datos: {
+    datosDeConceptos: Map<string, DatosDelConcepto>;
+    expedientes: Map<string, string>;
+    deTerceros: Map<string, string>;
+  },
 ): LineaImprimible {
   const concepto = datos.datosDeConceptos.get(linea.conceptoId);
   return {
@@ -112,11 +130,15 @@ function lineaImprimible(
     imprimir: concepto?.imprimir ?? true,
     ordenEnRecibo: concepto?.orden ?? 0,
     expedienteDelEmbargo: expedienteDe(linea, datos.expedientes),
+    nombreDelTercero: valorDelDescuento(linea, datos.deTerceros),
   };
 }
 
+/** Lo que dice un mapa por descuento de la línea; `null` si la línea no es de un descuento o el mapa no lo tiene. */
+const valorDelDescuento = (linea: ReciboDto['lineas'][number], mapa: Map<string, string>): string | null =>
+  linea.descuentoProgramadoId === null ? null : (mapa.get(linea.descuentoProgramadoId) ?? null);
+
 /** El juzgado y el expediente de la orden de la línea; `null` si no es de un embargo o la orden no los tiene. */
 function expedienteDe(linea: ReciboDto['lineas'][number], expedientes: Map<string, string>): string | null {
-  const expediente = linea.descuentoProgramadoId === null ? '' : expedientes.get(linea.descuentoProgramadoId);
-  return expediente ? expediente : null;
+  return valorDelDescuento(linea, expedientes) || null;
 }

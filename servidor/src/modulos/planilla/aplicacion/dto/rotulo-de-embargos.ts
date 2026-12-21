@@ -22,6 +22,7 @@ function lineaGenerica<L extends LineaDeReciboDto>(linea: L): L {
     codigo: CODIGO_GENERICO_DE_EMBARGO,
     naturaleza: 'embargo_judicial',
     descuentoProgramadoId: null,
+    repartoPorFuente: null,
   };
 }
 

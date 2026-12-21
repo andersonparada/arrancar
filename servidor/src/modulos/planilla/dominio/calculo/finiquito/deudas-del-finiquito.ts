@@ -78,19 +78,53 @@ export function ordenar(
   return [...pedidas].sort((a, b) => rango(a) - rango(b) || orden(a) - orden(b));
 }
 
+/** Por qué una línea quedó con saldo sin descontar. */
+export type CausaDelSaldo =
+  | 'limite_legal'
+  | 'sin_disponible'
+  | 'sin_autorizacion_aguinaldo_bono14'
+  | 'monto_desconocido'
+  | 'conservado_por_la_empresa';
+
+/** La causa real de lo que no cupo: sin salario, el tope de ley o la regla del aguinaldo y el Bono 14 (CT arts. 96 y 99). */
+function causaDeLoPendiente(
+  pedida: Pick<PedidaDelFiniquito, 'limitada'>,
+  antes: { disponible: Disponible; capacidad: number; fuentes: readonly Fuente[] },
+): CausaDelSaldo {
+  const { disponible, capacidad, fuentes } = antes;
+  if (pedida.limitada) return capacidad < disponible.salarial ? 'limite_legal' : 'sin_disponible';
+  const hayAnualSinPermiso = !fuentes.includes('anual') && disponible.anual > 0;
+  return hayAnualSinPermiso ? 'sin_autorizacion_aguinaldo_bono14' : 'sin_disponible';
+}
+
+/** Lo aplicado de cada línea y por qué quedó pendiente lo que no cupo. */
+export interface PedidasAplicadas {
+  aplicadas: Map<LineaCalculada, LineaCalculada>;
+  /** Por el id del descuento programado. */
+  causas: Map<string, CausaDelSaldo>;
+}
+
 /** Aplica cada línea contra lo que queda: lo que no cabe queda pendiente y no se fuerza. */
-export function aplicarPedidas(pedidas: readonly PedidaDelFiniquito[], restante: RestanteDelFiniquito) {
+export function aplicarPedidas(
+  pedidas: readonly PedidaDelFiniquito[],
+  restante: RestanteDelFiniquito,
+): PedidasAplicadas {
   const aplicadas = new Map<LineaCalculada, LineaCalculada>();
-  for (const { linea, limitada, fija } of pedidas) {
+  const causas = new Map<string, CausaDelSaldo>();
+  for (const pedida of pedidas) {
+    const { linea, limitada, fija } = pedida;
     if (fija) continue;
     const pedido = linea.monto + linea.pendienteNoDescontado;
     const fuentes: readonly Fuente[] = limitada ? ['salarial'] : restante.fuentesDelAnticipo;
     const tope = limitada
       ? Math.min(topeEn(restante.disponible, fuentes), restante.capacidad)
       : topeEn(restante.disponible, fuentes);
+    const antes = { disponible: { ...restante.disponible }, capacidad: restante.capacidad, fuentes };
     const monto = tomarDe(restante.disponible, Math.min(pedido, tope), fuentes);
     if (limitada) restante.capacidad -= monto;
     aplicadas.set(linea, { ...linea, monto, pendienteNoDescontado: pedido - monto });
+    if (monto < pedido && linea.descuentoProgramadoId !== null)
+      causas.set(linea.descuentoProgramadoId, causaDeLoPendiente(pedida, antes));
   }
-  return aplicadas;
+  return { aplicadas, causas };
 }

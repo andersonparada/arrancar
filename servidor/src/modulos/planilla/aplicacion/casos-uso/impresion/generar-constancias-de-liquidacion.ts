@@ -65,10 +65,10 @@ export class GenerarConstanciasDeLiquidacion {
       trabajadorId: solicitud.trabajadorId,
       maximo: politica.maximoPorSolicitud,
     });
-    const recibos = recibosDeLaConstancia(pedidos, conDetalle);
     const detalle = await computos.computosDeFiniquito(solicitud.planillaId);
     const ordinarias = await this.ordinariasDelGrupo(solicitud.planillaId);
-    const emisiones = await this.emitir(planilla, recibos, ordinarias);
+    const emisiones = await this.emitir(planilla, pedidos, ordinarias);
+    const recibos = recibosDeLaConstancia(pedidos, { conDetalle, emisiones });
     return {
       empresa: await empresa.datos(operador),
       planilla,

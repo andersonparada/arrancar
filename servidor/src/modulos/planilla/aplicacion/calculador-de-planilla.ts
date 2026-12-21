@@ -96,7 +96,10 @@ export class CalculadorDeLaPlanilla {
   ): Promise<RecalculoDeDependientes> {
     const paraLeer = planillaParaLeerDe(datos.propiedades);
     if (paraLeer.tipo === 'finiquito')
-      return this.dependencias.finiquito.recalculoDeCuotas(operador, paraLeer, datos.trabajadorId);
+      return this.dependencias.finiquito.recalculoDeCuotas(operador, paraLeer, {
+        trabajadorId: datos.trabajadorId,
+        calculadaEn: datos.propiedades.calculadaEn,
+      });
     const lista = (await this.leerPersonas(paraLeer)).filter(({ trabajadorId }) => trabajadorId === datos.trabajadorId);
     const [entrada] = await this.armar(operador, { propiedades: datos.propiedades, personas: lista });
     if (entrada === undefined) throw new PlanillaSinRecibos();

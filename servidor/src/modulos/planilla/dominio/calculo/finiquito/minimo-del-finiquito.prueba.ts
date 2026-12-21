@@ -3,7 +3,7 @@ import { conceptoDe } from '../entrada-de-ejemplo.soporte.js';
 import { lineaDe } from '../lineas.js';
 import {
   compararConElMinimo,
-  pisoDeLasVacaciones,
+  pisoDelFiniquito,
   type OrdinarioDeLaVentanaDelSalario as VentanaDelSalario,
 } from './minimo-del-finiquito.js';
 
@@ -82,11 +82,11 @@ describe('finiquito: piso de las vacaciones compensadas', () => {
     lineaDe(conceptoDe('vacaciones_compensadas'), { monto: 1, origen: 'sistema', cantidad });
 
   it('es el mínimo diario por los días compensados', () => {
-    expect(pisoDeLasVacaciones([vacaciones('7.50')], 10_000)).toBe(75_000);
+    expect(pisoDelFiniquito([vacaciones('7.50')], 10_000)).toBe(75_000);
   });
 
   it('sin mínimo o sin días es cero', () => {
-    expect(pisoDeLasVacaciones([vacaciones('7.50')], null)).toBe(0);
-    expect(pisoDeLasVacaciones([vacaciones(null)], 10_000)).toBe(0);
+    expect(pisoDelFiniquito([vacaciones('7.50')], null)).toBe(0);
+    expect(pisoDelFiniquito([vacaciones(null)], 10_000)).toBe(0);
   });
 });

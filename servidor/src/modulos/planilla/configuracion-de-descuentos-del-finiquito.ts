@@ -13,7 +13,7 @@ export const configuracionDeDescuentosDelFiniquito: DefinicionConfiguracion[] = 
   definirConfiguracion({
     clave: 'planilla.finiquito.saldo_de_anticipos',
     descripcion:
-      'Qué se hace con el saldo de un anticipo o de una deuda con el patrono al liquidar: descontar (todo el saldo, después de los embargos y hasta lo disponible; CT art. 99) o conservar (queda vigente para la próxima temporada, con aviso; sirve a fincas que recontratan a su personal). Lo que no alcance queda vigente y nunca se condona solo.',
+      'Qué se hace con el saldo de un anticipo o de una deuda con el patrono al liquidar: descontar (el saldo del anticipo, después de los embargos y hasta lo disponible; la deuda con el patrono, hasta la parte embargable; CT art. 99) o conservar (queda vigente para la próxima temporada, con aviso; sirve a fincas que recontratan a su personal). Lo que no alcance queda vigente y nunca se condona solo.',
     esquema: z.enum(['descontar', 'conservar']),
     predeterminado: 'descontar',
     niveles: NIVELES,
@@ -33,7 +33,7 @@ export const configuracionDeDescuentosDelFiniquito: DefinicionConfiguracion[] = 
   definirConfiguracion({
     clave: 'planilla.finiquito.limite_de_voluntarios_pct',
     descripcion:
-      'Porcentaje de las vacaciones compensadas y lo salarial del finiquito que pueden tomar los préstamos de terceros y los descuentos voluntarios. Sin valor rige el porcentaje del embargo común (CT art. 96); un valor mayor que ese tope no se usa.',
+      'Porcentaje de las vacaciones compensadas y lo salarial del finiquito que pueden tomar los préstamos de terceros, los descuentos voluntarios y la deuda con el patrono (el límite rige también para ella). Sin valor rige el porcentaje del embargo común (CT art. 96); un valor mayor que ese tope no se usa.',
     esquema: z.number().gt(0).max(100).multipleOf(0.0001).nullable(),
     predeterminado: null,
     niveles: NIVELES,

@@ -118,10 +118,19 @@ export function compararConElMinimo(
   return esMenor(pareja.minimo, pareja.salario) ? 'supera' : 'no_supera';
 }
 
-/** El mínimo que no se baja con `total_con_piso`: el mínimo diario por los días de vacaciones compensadas de las líneas. */
-export function pisoDeLasVacaciones(lineas: readonly LineaCalculada[], minimoDiario: number | null): number {
+/** Las líneas que pagan días de salario: las vacaciones y los días de salario que el propio finiquito paga (CT art. 96 a). */
+const NATURALEZAS_DE_DIAS_DE_SALARIO = ['vacaciones_compensadas', 'vacaciones_gozadas', 'salario_ordinario'];
+
+/**
+ * El mínimo que no se baja con `total_con_piso` (§37.11): el mínimo diario por todos los días de salario que paga el
+ * propio finiquito, es decir, las vacaciones compensadas y los días de salario de sus novedades. Los días del último
+ * período que se pagan en la planilla ordinaria llevan allí su propio piso y no se cuentan dos veces.
+ */
+export function pisoDelFiniquito(lineas: readonly LineaCalculada[], minimoDiario: number | null): number {
   if (minimoDiario === null) return 0;
-  const delasVacaciones = lineas.filter(({ naturaleza }) => naturaleza === 'vacaciones_compensadas');
-  const dias = sumaDe(delasVacaciones.map(({ cantidad }) => numeroDeTexto(cantidad ?? '0')));
+  const deDias = lineas.filter(
+    ({ tipo, naturaleza }) => tipo === 'ingreso' && NATURALEZAS_DE_DIAS_DE_SALARIO.includes(naturaleza),
+  );
+  const dias = sumaDe(deDias.map(({ cantidad }) => numeroDeTexto(cantidad ?? '0')));
   return aEntero(por(deCentavosEnteros(minimoDiario), dias));
 }

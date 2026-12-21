@@ -9,7 +9,7 @@ export interface AvisoDeReciboDto {
   detalle: string | null;
   /** Con `saldo_de_deuda_sin_cubrir`: la clase del descuento (anticipo, deuda con el patrono, préstamo de tercero…). */
   clase?: string;
-  /** Con `saldo_de_deuda_sin_cubrir`: por qué quedó el saldo (`limite_legal`, `sin_disponible` o `conservado_por_la_empresa`). */
+  /** Con `saldo_de_deuda_sin_cubrir`: por qué quedó el saldo (`limite_legal`, `sin_disponible`, `sin_autorizacion_aguinaldo_bono14`, `monto_desconocido` o `conservado_por_la_empresa`). */
   causa?: string;
 }
 
@@ -33,6 +33,16 @@ export interface LineaDeReciboDto {
   semanaDesde: string | null;
   /** Primer día del período de aguinaldo o Bono 14 que paga la línea. */
   periodoDePrestacion: string | null;
+  /** Solo en los embargos del finiquito: lo que tomaron de cada fuente (texto con dos decimales); `null` sin permiso. */
+  repartoPorFuente: RepartoPorFuenteDto | null;
+}
+
+/** De qué fuente de la liquidación salió lo que retuvo un embargo: la suma es el monto de la línea. */
+export interface RepartoPorFuenteDto {
+  salarial: string;
+  indemnizacion: string;
+  aguinaldo: string;
+  bono14: string;
 }
 
 /** El recibo de una persona en una planilla, con sus líneas y avisos. */
@@ -140,7 +150,7 @@ export function proyectarMontosDeRecibo(recibo: ReciboDto, vista: VistaDeMontos)
   const lineas = visible.lineas.map((linea) => {
     const vacia: Partial<Record<(typeof DINERO_DE_LA_LINEA)[number], null>> = {};
     for (const campo of DINERO_DE_LA_LINEA) vacia[campo] = null;
-    return { ...linea, ...vacia };
+    return { ...linea, ...vacia, repartoPorFuente: null };
   });
   return { ...visible, ...sinDinero, lineas };
 }

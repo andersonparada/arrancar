@@ -29,6 +29,9 @@ const alimentos = (cambios: Partial<DatosDeDescuento> = {}): DatosDeDescuento =>
   enLaLiquidacion: 'hasta_el_limite',
   montoEnLaLiquidacionCentavos: null,
   alcanzaIndemnizacion: false,
+  subtipoDeDeuda: null,
+  constancia: null,
+  periodosMinimosDelPlan: null,
   ...cambios,
 });
 
@@ -44,6 +47,7 @@ describe('lo que la orden manda retener del finiquito', () => {
       expediente: null,
       fechaDeNotificacion: null,
       autorizacionEscrita: true,
+      periodosMinimosDelPlan: 5,
     });
     expect(() => validarDescuento(anticipo)).toThrow(DescuentoEnLaLiquidacionSoloDeEmbargos);
   });

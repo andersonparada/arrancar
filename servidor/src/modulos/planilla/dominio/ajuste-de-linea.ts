@@ -108,5 +108,12 @@ function lineaAjustada(
   const actual = lineas.find((linea) => linea.id === ajuste.lineaId);
   if (actual === undefined) throw new LineaNoEncontrada();
   if (actual.monto === ajuste.monto) throw new AjusteDeLineaInvalido('El monto es el mismo que ya tiene la línea.');
-  return { ...actual, monto: ajuste.monto, pendienteNoDescontado: 0, origen: 'ajuste_manual', motivoDeAjuste: motivo };
+  return {
+    ...actual,
+    monto: ajuste.monto,
+    pendienteNoDescontado: 0,
+    origen: 'ajuste_manual',
+    motivoDeAjuste: motivo,
+    repartoPorFuente: null,
+  };
 }

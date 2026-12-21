@@ -6,8 +6,9 @@ import { embargosFijadosDe, sinLosYaFijados, type EmbargoFijado } from '../embar
 import { capacidadDeVoluntarios } from '../neto.js';
 import type { LineaCalculada } from '../salida.js';
 import { esEmbargo } from '../../datos-de-descuento.js';
-import { pisoDeLasVacaciones } from './minimo-del-finiquito.js';
-import { avisosDeLosDescuentosDelFiniquito } from './avisos-de-descuentos.js';
+import { FuentesDelFiniquito } from './fuentes-del-finiquito.js';
+import { pisoDelFiniquito } from './minimo-del-finiquito.js';
+import { avisosDeLosDescuentosDelFiniquito, type ResumenDeAvisos } from './avisos-de-descuentos.js';
 import {
   aplicarPedidas,
   ordenar,
@@ -15,8 +16,7 @@ import {
   pedidasDeProgramados,
   type RestanteDelFiniquito,
 } from './deudas-del-finiquito.js';
-import { retenerEmbargosPorFuente, salarialTomado, type RetencionDeEmbargo } from './retencion-de-embargos.js';
-import { disponibleDe, tomarDe, TODAS_LAS_FUENTES, type Fuente } from './disponible-del-finiquito.js';
+import { tomarDe, type Fuente } from './disponible-del-finiquito.js';
 import type { DatosDeDescuentosDelFiniquito, ResultadoDeDescuentosDelFiniquito } from './tipos-de-descuentos.js';
 
 const esNovedadDeDescuento = (linea: LineaCalculada): boolean =>
@@ -62,7 +62,7 @@ function contextoDelFiniquito(
       configuracion: { embargos: datos.reglas },
     },
     conceptoPorId: datos.conceptoPorId,
-    pisoFijo: pisoDeLasVacaciones(lineas, datos.minimoDiario),
+    pisoFijo: pisoDelFiniquito(lineas, datos.minimoDiario),
     enLaLiquidacion: true,
   };
 }
@@ -77,12 +77,15 @@ function porcentajeDeVoluntarios({ politica, parametros }: DatosDeDescuentosDelF
     : { porcentaje: pedido, sobreElTope: false };
 }
 
-/** Lo que queda para los pasos 4 a 6 tras el IGSS, el ISR y los embargos, y la capacidad de los voluntarios. */
+/**
+ * Lo que queda para los pasos 4 a 6 tras el IGSS, el ISR y los embargos, y la capacidad de los voluntarios. Esta se mide
+ * con lo salarial que queda antes de los embargos, porque son los únicos que le toman: el piso y el límite del art. 96
+ * nunca se miden contra la indemnización ni contra lo anual (CT arts. 96, 99 y 100).
+ */
 function restanteTras(datos: DatosDeDescuentosDelFiniquito, partes: Medidos): RestanteDelFiniquito {
-  const { propias, margen } = partes;
-  const disponible = disponibleDe(propias);
-  tomarDe(disponible, margen.retenido, TODAS_LAS_FUENTES);
-  const embargado = salarialTomado(retenerEmbargosPorFuente(disponible, retencionesDe(datos, partes)));
+  const { propias, margen, fuentes } = partes;
+  const disponible = fuentes.restante();
+  const salarialAntes = disponible.salarial + fuentes.salarialTomado();
   const otrasAjustadas = propias.filter((linea) => esAjustada(linea) && !esEmbargoDe(linea, datos));
   tomarDe(
     disponible,
@@ -95,21 +98,22 @@ function restanteTras(datos: DatosDeDescuentosDelFiniquito, partes: Medidos): Re
     ...contexto,
     entrada: { ...contexto.entrada, parametros: { ...datos.parametros, embargoComunMaxPct: porcentaje } },
   };
-  const fuentes: Fuente[] = datos.politica.anticipoContraAguinaldoYBono14 ? ['salarial', 'anual'] : ['salarial'];
-  return { disponible, capacidad: capacidadDeVoluntarios(delLimite, margen, embargado), fuentesDelAnticipo: fuentes };
-}
-
-/** Lo que retuvo cada embargo: primero lo fijado a mano y luego lo calculado. */
-function retencionesDe(datos: DatosDeDescuentosDelFiniquito, { fijados, embargos }: Medidos): RetencionDeEmbargo[] {
-  const calculados = embargos.lineas.flatMap((linea) => {
-    const descuento = datos.descuentos.find(({ id }) => id === linea.descuentoProgramadoId);
-    return descuento === undefined ? [] : [{ descuento, monto: linea.monto }];
-  });
-  return [...fijados, ...calculados];
+  const fuentesDelAnticipo: Fuente[] = datos.politica.anticipoContraAguinaldoYBono14
+    ? ['salarial', 'anual']
+    : ['salarial'];
+  const delSalario = { ...margen, disponible: salarialAntes };
+  const capacidad = capacidadDeVoluntarios(delLimite, delSalario, fuentes.salarialTomado());
+  return { disponible, capacidad, fuentesDelAnticipo };
 }
 
 const esEmbargoDe = (linea: LineaCalculada, datos: DatosDeDescuentosDelFiniquito): boolean =>
   datos.descuentos.some(({ id, clase }) => id === linea.descuentoProgramadoId && esEmbargo(clase));
+
+/** Una línea de embargo fijada a mano con lo que tomó de cada fuente. */
+function conReparto(linea: LineaCalculada, { fuentes }: Medidos): LineaCalculada {
+  const reparto = linea.descuentoProgramadoId === null ? null : fuentes.repartoDe(linea.descuentoProgramadoId);
+  return reparto === null ? linea : { ...linea, repartoPorFuente: reparto };
+}
 
 /** Lo que se decide antes de aplicar nada: las líneas que no se vuelven a medir, el margen y los embargos. */
 interface Medidos {
@@ -118,6 +122,8 @@ interface Medidos {
   fijados: EmbargoFijado[];
   margen: MargenDelRecibo;
   embargos: ResultadoDeEmbargos;
+  /** Lo que queda por fuente tras los embargos y lo que tomó cada uno. */
+  fuentes: FuentesDelFiniquito;
 }
 
 /** Mide los embargos con la medida de su orden: el margen es lo devengado menos lo de ley, y lo ajustado a mano cuenta en los topes. */
@@ -134,10 +140,12 @@ function medirLosEmbargos(lineas: readonly LineaCalculada[], datos: DatosDeDescu
     noSuperaElMinimo: datos.noSuperaElMinimo,
   };
   const ajustadas = propias.filter(esAjustada);
-  const completo = contextoDelFiniquito(datos, propias);
+  const inicial = FuentesDelFiniquito.de(propias, retenido);
+  const completo = { ...contextoDelFiniquito(datos, propias), fuentes: inicial };
   const contexto = sinLosYaFijados(completo, ajustadas);
   const fijados = embargosFijadosDe(completo, ajustadas);
-  return { propias, contexto, fijados, margen, embargos: calcularEmbargos(contexto, { margen, fijados }) };
+  const embargos = calcularEmbargos(contexto, { margen, fijados });
+  return { propias, contexto, fijados, margen, embargos, fuentes: embargos.fuentes ?? inicial };
 }
 
 /**
@@ -152,23 +160,36 @@ export function aplicarDescuentosDelFiniquito(
   datos: DatosDeDescuentosDelFiniquito = SIN_PROGRAMADOS,
 ): ResultadoDeDescuentosDelFiniquito {
   const medidos = medirLosEmbargos(lineas, datos);
-  const { propias, contexto, fijados, embargos } = medidos;
+  const { propias, contexto, embargos } = medidos;
   const novedades = propias.filter(esNovedadDeDescuento).map(pedidaDeNovedad);
   const programadas = pedidasDeProgramados(contexto, datos.politica);
   const pedidas = ordenar([...novedades, ...programadas], datos.conceptoPorId);
-  const aplicadas = aplicarPedidas(pedidas, restanteTras(datos, medidos));
+  const { aplicadas, causas } = aplicarPedidas(pedidas, restanteTras(datos, medidos));
   const deudas = programadas.map(({ linea }) => aplicadas.get(linea) ?? linea);
-  const limiteSobreElTope = porcentajeDeVoluntarios(datos).sobreElTope;
   return {
-    lineas: [...propias.map((linea) => aplicadas.get(linea) ?? linea), ...embargos.lineas, ...deudas],
-    avisos: avisosDeLosDescuentosDelFiniquito({
-      contexto,
-      embargos,
-      fijados,
-      deudas,
-      limiteSobreElTope,
-      salarioComparable: datos.salarioComparable ?? true,
-      saldoDeAnticipos: datos.politica.saldoDeAnticipos,
-    }),
+    lineas: [
+      ...propias.map((linea) => aplicadas.get(linea) ?? conReparto(linea, medidos)),
+      ...embargos.lineas,
+      ...deudas,
+    ],
+    avisos: avisosDelFiniquito(datos, { medidos, deudas, causas }),
   };
+}
+
+/** Los avisos de lo que se retuvo y de lo que quedó pendiente. */
+function avisosDelFiniquito(
+  datos: DatosDeDescuentosDelFiniquito,
+  resultado: { medidos: Medidos; deudas: LineaCalculada[]; causas: ResumenDeAvisos['causas'] },
+) {
+  const { contexto, embargos, fijados } = resultado.medidos;
+  return avisosDeLosDescuentosDelFiniquito({
+    contexto,
+    embargos,
+    fijados,
+    deudas: resultado.deudas,
+    causas: resultado.causas,
+    limiteSobreElTope: porcentajeDeVoluntarios(datos).sobreElTope,
+    salarioComparable: datos.salarioComparable ?? true,
+    saldoDeAnticipos: datos.politica.saldoDeAnticipos,
+  });
 }

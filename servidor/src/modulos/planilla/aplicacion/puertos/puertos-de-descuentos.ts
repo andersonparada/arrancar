@@ -52,12 +52,23 @@ export interface ConceptoDelDescuento {
   activo: boolean;
 }
 
+/** La última relación de la persona que terminó antes de una fecha y cómo va su finiquito. */
+export interface RelacionTerminada {
+  fechaDeFin: string;
+  /** La localidad y el grupo de la condición vigente a la fecha de fin. */
+  ubicacion: UbicacionDeDescuento;
+  /** Sin finiquito pagado, y si ya está aprobado esperando el pago; o ya pagado (no queda qué retener). */
+  finiquito: 'sin_pagar' | 'aprobado_sin_pagar' | 'pagado';
+}
+
 export interface ConsultasDeDescuentos {
   listar(filtro: FiltroDeDescuentos): Promise<DescuentoDto[]>;
   /** @throws RecursoNoEncontrado si no existe o el usuario no lo ve. */
   obtener(descuentoId: string): Promise<DescuentoDto>;
   /** La localidad y el grupo de la condición de la persona en la fecha; `null` si no tiene relación vigente o no la ve. */
   ubicacionDelTrabajador(trabajadorId: string, fecha: string): Promise<UbicacionDeDescuento | null>;
+  /** La relación de la persona que terminó antes de la fecha (la más reciente), con la ubicación a su fin y su finiquito; `null` si no hay o no la ve. */
+  relacionTerminadaAntesDe(trabajadorId: string, fecha: string): Promise<RelacionTerminada | null>;
   /** El nombre de la persona, para el beneficiario de un cheque o una nota; `null` si no existe o no la ve. */
   nombreDelTrabajador(trabajadorId: string): Promise<string | null>;
   /** El tercero (Terceros) de la persona, el auxiliar de lo que debe al patrono; `null` si no existe o no la ve. */

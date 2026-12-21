@@ -1,6 +1,6 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { usarEntornoApi } from './soporte/entorno-api.js';
-import { darDeAltaCuenta, type CuentaDePrueba } from './soporte/escenarios.js';
+import { crearUsuarioConPermisos, darDeAltaCuenta, type CuentaDePrueba } from './soporte/escenarios.js';
 import {
   altaDeTrabajador,
   nuevaPersona,
@@ -14,6 +14,8 @@ const entorno = usarEntornoApi();
 let cuenta: CuentaDePrueba;
 let escenario: EscenarioDeTrabajadores;
 
+let beneficiarioId: string;
+
 const embargoDe = (trabajadorId: string, fechaDeInicio: string) => ({
   trabajadorId,
   clase: 'embargo_comun',
@@ -24,6 +26,7 @@ const embargoDe = (trabajadorId: string, fechaDeInicio: string) => ({
   expediente: '01234-2026-00001',
   fechaDeNotificacion: fechaDeInicio,
   enLaLiquidacion: 'no_alcanza',
+  beneficiarioTerceroId: beneficiarioId,
 });
 
 /** Una persona con su relación terminada el 30 de abril y, si se pide, un embargo que empezó en esa relación. */
@@ -66,6 +69,7 @@ beforeAll(async () => {
     modulos: ['terceros', 'planilla'],
   });
   escenario = await prepararEscenario(cuenta);
+  beneficiarioId = await nuevaPersona(cuenta);
 });
 
 describe('aviso de un embargo de una relación anterior', () => {
@@ -100,5 +104,41 @@ describe('aviso de un embargo de una relación anterior', () => {
     const reingreso = await recontratar(id);
 
     expect(reingreso.cuerpo.avisos).not.toContain('embargo_de_una_relacion_anterior');
+  });
+
+  it('quien solo ve la localidad nueva recibe el aviso aunque el embargo esté en la anterior (RLS)', async () => {
+    const otra = await prepararEscenario(cuenta);
+    const { id } = await trabajadorQueTermino('2026-03-10');
+    const reingreso = await cuenta.propietario.post(`${RUTA}/${id}/relaciones`, {
+      relacion: {
+        ...altaDeTrabajador(otra).relacion,
+        fechaDeInicio: '2026-09-01',
+        fechaDeFinEstimada: '2026-12-15',
+      },
+      condicion: altaDeTrabajador(otra).condicion,
+    });
+    expect(reingreso.estado, JSON.stringify(reingreso.cuerpo)).toBe(200);
+    const limitado = await crearUsuarioConPermisos(entorno, cuenta, {
+      nombres: 'Solo',
+      apellidos: 'Localidad nueva',
+      permisos: [
+        'planilla.trabajadores.ver',
+        'planilla.grupos-de-pago.ver-todos',
+        'empresas.localidades.ver',
+        'planilla.descuentos.ver',
+      ],
+    });
+    const usuarioId = (await limitado.get('/api/sesion')).cuerpo.usuario.id as string;
+    const acceso = await cuenta.propietario.put(`/api/empresas/localidades/accesos/${usuarioId}`, {
+      localidadIds: [otra.localidadId],
+    });
+    expect(acceso.estado, JSON.stringify(acceso.cuerpo)).toBeLessThan(300);
+
+    const ficha = await limitado.get(`${RUTA}/${id}`);
+
+    expect(ficha.estado, JSON.stringify(ficha.cuerpo)).toBe(200);
+    expect(ficha.cuerpo.avisos).toContain('embargo_de_una_relacion_anterior');
+    const embargos = await limitado.get('/api/planilla/descuentos');
+    expect(JSON.stringify(embargos.cuerpo)).not.toContain('01234-2026-00001');
   });
 });

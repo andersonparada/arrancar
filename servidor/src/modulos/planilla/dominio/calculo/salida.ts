@@ -29,6 +29,19 @@ export interface LineaCalculada {
   periodoDePrestacion?: string | null;
   /** Lo que no cupo en el neto y queda pendiente (descuentos). */
   pendienteNoDescontado: number;
+  /** Solo en los embargos del finiquito: de qué fuente salió lo retenido (PL-8f, §37.11). */
+  repartoPorFuente?: RepartoPorFuente | null;
+}
+
+/**
+ * Lo que un embargo del finiquito tomó de cada fuente (centavos): lo salarial, la indemnización, el aguinaldo y el Bono 14.
+ * La suma es el monto de la línea; cada prestación tiene su propia exención del ISR (Decreto 10-2012, art. 70).
+ */
+export interface RepartoPorFuente {
+  salarial: number;
+  indemnizacion: number;
+  aguinaldo: number;
+  bono14: number;
 }
 
 /** Algo que el usuario debe saber del recibo: un código y, si hace falta, un dato corto. Nunca lleva cifras de dinero (§15). */
@@ -37,7 +50,7 @@ export interface AvisoDeRecibo {
   detalle: string | null;
   /** Con `saldo_de_deuda_sin_cubrir`: la clase del descuento (anticipo, deuda con el patrono, préstamo de tercero…). */
   clase?: string;
-  /** Con `saldo_de_deuda_sin_cubrir`: por qué quedó el saldo (`limite_legal`, `sin_disponible` o `conservado_por_la_empresa`). */
+  /** Con `saldo_de_deuda_sin_cubrir`: por qué quedó el saldo (`limite_legal`, `sin_disponible`, `sin_autorizacion_aguinaldo_bono14`, `monto_desconocido` o `conservado_por_la_empresa`). */
   causa?: string;
 }
 

@@ -16,6 +16,7 @@ import type {
   PoliticasDeFiniquito,
   RelacionPorLiquidar,
 } from './puertos/puertos-de-finiquito.js';
+import { fechaLocalEn, ZONA_HORARIA_POR_OMISION } from '../../core/compartido/dominio/fecha-local.js';
 import type { LectorDeCifras } from './lector-de-cifras.js';
 import type { ArmadorDeDescuentosDelFiniquito } from './armador-de-descuentos-del-finiquito.js';
 import type { PoliticasDeDescuentosDelFiniquito } from './puertos/puertos-de-descuentos-del-finiquito.js';
@@ -89,18 +90,22 @@ export class CalculadorDeFiniquito {
   }
 
   /**
-   * Lo que recalcula el ajuste de una línea de un finiquito: las cuotas del IGSS y los aportes sobre lo que quedó.
+   * Lo que recalcula el ajuste de una línea de un finiquito: las cuotas del IGSS y los aportes sobre lo que quedó. Los
+   * descuentos se leen con el corte del último cálculo (`calculadaEn`): lo que llegue después lo atrapa el candado de
+   * aprobación y obliga a recalcular.
    * @throws RecursoNoEncontrado si la persona ya no entra en la planilla.
    */
   async recalculoDeCuotas(
     operador: Operador,
     planilla: PlanillaParaLeer,
-    trabajadorId: string,
+    persona: { trabajadorId: string; calculadaEn: Date | null },
   ): Promise<RecalculoDeDependientes> {
+    const { trabajadorId } = persona;
     const relacion = (await this.dependencias.relaciones.leer(planilla)).find((r) => r.trabajadorId === trabajadorId);
     if (relacion === undefined) throw new PlanillaSinRecibos();
     const catalogo = await this.dependencias.conceptos.todos();
-    const descuentos = await this.descuentos(operador, planilla, { relaciones: [relacion], catalogo });
+    const hoy = persona.calculadaEn === null ? undefined : fechaLocalEn(persona.calculadaEn, ZONA_HORARIA_POR_OMISION);
+    const descuentos = await this.descuentos(operador, planilla, { relaciones: [relacion], catalogo, hoy });
     const datos = {
       ...(await this.cuotas(planilla.hasta)),
       afiliadoIgss: relacion.afiliadoIgss,
@@ -114,10 +119,10 @@ export class CalculadorDeFiniquito {
   private async descuentos(
     operador: Operador,
     planilla: PlanillaParaLeer,
-    datos: { relaciones: RelacionPorLiquidar[]; catalogo: ConceptoDeCalculo[] },
+    datos: { relaciones: RelacionPorLiquidar[]; catalogo: ConceptoDeCalculo[]; hoy?: string | undefined },
   ) {
     const politica = await this.dependencias.politicasDeDescuentos.leer(operador);
-    const hoy = await this.dependencias.reloj.hoy(operador);
+    const hoy = datos.hoy ?? (await this.dependencias.reloj.hoy(operador));
     return this.dependencias.descuentos.armar(planilla, { ...datos, politica, hoy });
   }
 

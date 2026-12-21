@@ -1,5 +1,5 @@
 import type { AvisoDeReciboDto } from '../dto/recibo.dto.js';
-import type { ReciboImprimible } from '../dto/impresion.dto.js';
+import type { LineaImprimible, ReciboImprimible } from '../dto/impresion.dto.js';
 import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { montoParaElPdf } from '../../../core/impresion/pdf/monto-del-pdf.js';
 import { NOTA_DEL_AVISO_V1 } from './texto-v1-de-la-constancia.js';
@@ -21,21 +21,27 @@ export const NOTA_DEL_AVISO_V2: Record<string, string> = {
 };
 
 /** Cómo nombra la constancia lo que se debe, según la clase del descuento; redacción neutra: no reconoce deuda ni renuncia a nada. */
-const objetoDelSaldo = (clase: string | undefined, concepto: string): string => {
+const objetoDelSaldo = (clase: string | undefined, linea: LineaImprimible): string => {
   if (clase === 'anticipo') return 'anticipo de salario';
-  if (clase === 'deuda_con_el_patrono') return `deuda con el patrono (${concepto})`;
-  return `${concepto}`;
+  if (clase === 'deuda_con_el_patrono') return `deuda con el patrono (${linea.nombreDelConcepto})`;
+  return linea.nombreDelTercero ?? linea.nombreDelConcepto;
 };
 
 const esDeUnTercero = (clase: string | undefined): boolean =>
   clase === 'prestamo_de_tercero' || clase === 'otro_voluntario';
 
+/** Sin monto total no hay cifra que imprimir: se dice que no se conoce y que se informa al tercero. */
+const NOTA_DE_MONTO_DESCONOCIDO =
+  'Hay un descuento a favor de un tercero cuyo saldo no se conoce: no se descontó nada en esta liquidación y se informa al tercero que la relación terminó.' +
+  ' Es una obligación con ese tercero, no con el patrono.';
+
 const ACLARACION_DEL_TERCERO = ' Es una obligación con ese tercero, no con el patrono.';
 
-/** Por qué quedó el saldo: el límite de ley, que no había de dónde tomarlo o que la empresa lo conserva (art. 99 del Código de Trabajo). */
+/** Por qué quedó el saldo: el límite de ley, que no había de dónde tomarlo, la regla del aguinaldo y el Bono 14 o que la empresa lo conserva (art. 99). */
 const CAUSA_DEL_SALDO: Record<string, string> = {
   limite_legal: ' No se descontó más porque la ley limita lo que se puede retener del salario.',
   sin_disponible: ' No había más disponible en esta liquidación para descontarlo.',
+  sin_autorizacion_aguinaldo_bono14: ' No se descontó del aguinaldo ni del Bono 14.',
   conservado_por_la_empresa:
     ' Se conserva para descontarse, en su caso, en una relación posterior conforme al art. 99 del Código de Trabajo.',
 };
@@ -45,12 +51,17 @@ const CAUSA_DEL_SALDO: Record<string, string> = {
  * clase del descuento y la causa. Nunca dice «nada se adeuda» ni «queda solvente»: el saldo es un dato.
  */
 export function notaDelSaldoV2(aviso: AvisoDeReciboDto, recibo: ReciboImprimible): string {
+  if (aviso.causa === 'monto_desconocido') return NOTA_DE_MONTO_DESCONOCIDO;
   const linea = recibo.lineas.find(({ descuentoProgramadoId }) => descuentoProgramadoId === aviso.detalle);
-  if (linea === undefined || linea.pendienteNoDescontado === null)
-    return NOTA_DEL_AVISO_V2['saldo_de_deuda_sin_cubrir'] ?? '';
+  return linea === undefined ? (NOTA_DEL_AVISO_V2['saldo_de_deuda_sin_cubrir'] ?? '') : textoDelSaldoV2(aviso, linea);
+}
+
+/** La nota de un saldo con su cifra congelada; sin cifra, la nota general. */
+function textoDelSaldoV2(aviso: AvisoDeReciboDto, linea: ReciboImprimible['lineas'][number]): string {
+  if (linea.pendienteNoDescontado === null) return NOTA_DEL_AVISO_V2['saldo_de_deuda_sin_cubrir'] ?? '';
   const saldo = `Q ${montoParaElPdf(aCentavos(linea.pendienteNoDescontado))}`;
   const delTercero = esDeUnTercero(aviso.clase);
-  const objeto = objetoDelSaldo(aviso.clase, linea.nombreDelConcepto);
+  const objeto = objetoDelSaldo(aviso.clase, linea);
   const de = delTercero ? `Saldo con ${objeto}` : `Saldo de ${objeto}`;
   const causa = CAUSA_DEL_SALDO[aviso.causa ?? ''] ?? '';
   return `${de} no descontado en esta liquidación: ${saldo}.${causa}${delTercero ? ACLARACION_DEL_TERCERO : ''}`;

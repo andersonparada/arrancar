@@ -39,9 +39,6 @@ const prestamo = (cambios: Partial<DatosDeDescuento> = {}): DatosDeDescuento => 
   alcanzaAguinaldoYBono14: false,
   incluyeBonificacion: false,
   alimentosAtrasadosDesde: null,
-  enLaLiquidacion: null,
-  montoEnLaLiquidacionCentavos: null,
-  alcanzaIndemnizacion: false,
   ...propioDeLaClase(cambios.clase ?? 'prestamo_de_tercero'),
   ...cambios,
 });

@@ -11,7 +11,6 @@ import type { ComputoDeFiniquitoDto } from '../../aplicacion/dto/computo-de-fini
 import { computoDto } from './computos-de-finiquito.mapeador.js';
 import { computosDeFiniquito } from './computos-de-finiquito.tablas.js';
 import { conceptos } from './conceptos.tablas.js';
-import { descuentosProgramados } from './descuentos-programados.tablas.js';
 import { costosDeRecibo } from './costos-de-recibo.tablas.js';
 import { lineasDeRecibo } from './lineas-de-recibo.tablas.js';
 import { recibos } from './recibos.tablas.js';
@@ -29,10 +28,14 @@ const COLUMNAS_DE_LA_LINEA_PARA_EL_EVENTO = {
   monto: lineasDeRecibo.monto,
   destino: costosDeRecibo.destino,
   localidadId: costosDeRecibo.localidadDeDestinoId,
-  beneficiarioTerceroId: descuentosProgramados.beneficiarioTerceroId,
-  descuentoId: descuentosProgramados.id,
-  claseDeDescuento: descuentosProgramados.clase,
+  descuentoId: lineasDeRecibo.descuentoProgramadoId,
 };
+
+/** La clase y el beneficiario de los descuentos de una planilla, sin depender de lo que vea quien aprueba (RLS). */
+interface DelDescuento {
+  clase: string;
+  beneficiario: string | null;
+}
 
 type FilaDeLinea = { linea: typeof lineasDeRecibo.$inferSelect; codigo: string };
 
@@ -54,6 +57,7 @@ function lineaDto({ linea, codigo }: FilaDeLinea): LineaDeReciboDto {
     pendienteNoDescontado: linea.pendienteNoDescontado,
     semanaDesde: linea.semanaDesde,
     periodoDePrestacion: linea.periodoDePrestacion,
+    repartoPorFuente: linea.repartoPorFuente,
   };
 }
 
@@ -89,10 +93,29 @@ export class ConsultasDeRecibosDrizzle implements ConsultasDeRecibos {
       .innerJoin(recibos, eq(recibos.id, lineasDeRecibo.reciboId))
       .innerJoin(trabajadores, eq(trabajadores.id, recibos.trabajadorId))
       .innerJoin(costosDeRecibo, eq(costosDeRecibo.reciboId, recibos.id))
-      .leftJoin(descuentosProgramados, eq(descuentosProgramados.id, lineasDeRecibo.descuentoProgramadoId))
       .where(eq(recibos.planillaId, planillaId))
       .orderBy(asc(recibos.numero), asc(lineasDeRecibo.id));
-    return filas.map((fila) => ({ ...fila, monto: aCentavos(fila.monto) }));
+    const descuentos = await this.descuentosDeLaPlanilla(planillaId);
+    return filas.map((fila) => {
+      const delDescuento = fila.descuentoId === null ? undefined : descuentos.get(fila.descuentoId);
+      return {
+        ...fila,
+        monto: aCentavos(fila.monto),
+        beneficiarioTerceroId: delDescuento?.beneficiario ?? null,
+        claseDeDescuento: (delDescuento?.clase ?? null) as LineaParaElEvento['claseDeDescuento'],
+      };
+    });
+  }
+
+  private async descuentosDeLaPlanilla(planillaId: string): Promise<Map<string, DelDescuento>> {
+    const { rows } = await transaccionEnCurso().execute<{
+      descuento_id: string;
+      clase: string;
+      beneficiario_tercero_id: string | null;
+    }>(sql`select * from planilla.descuentos_de_la_planilla(${planillaId}::uuid)`);
+    return new Map(
+      rows.map((fila) => [fila.descuento_id, { clase: fila.clase, beneficiario: fila.beneficiario_tercero_id }]),
+    );
   }
 
   async embargosSinOrden(planillaId: string): Promise<{ trabajador: string; concepto: string }[]> {

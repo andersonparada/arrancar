@@ -75,20 +75,17 @@ async function terminarYAprobarLaOrdinaria(): Promise<void> {
   expect(aprobada.estado, JSON.stringify(aprobada.cuerpo)).toBe(200);
 }
 
-/**
- * Un embargo notificado después de la fecha de fin y antes de calcular el finiquito. La API no deja registrarlo con inicio
- * posterior al fin de la relación, así que se registra con inicio dentro de ella y se corre su inicio a mano (como dueño de la base).
- */
+/** Un embargo notificado después de la fecha de fin: la API lo registra con un usuario normal, con la ubicación de la relación (PL-8f). */
 async function embargoTardio() {
-  const embargo = await crearDescuento(
+  return crearDescuento(
     cuenta.propietario,
-    embargoDe(escenario, { clase: 'embargo_alimentos', enLaLiquidacion: 'hasta_el_limite' }),
+    embargoDe(escenario, {
+      clase: 'embargo_alimentos',
+      enLaLiquidacion: 'hasta_el_limite',
+      fechaDeInicio: '2026-03-10',
+      fechaDeNotificacion: '2026-03-10',
+    }),
   );
-  await comoPropietario(
-    "update planilla.descuentos_programados set fecha_de_inicio = '2026-03-10', fecha_de_notificacion = '2026-03-10', actualizado_en = now() where id = $1",
-    [embargo.id],
-  );
-  return embargo;
 }
 
 async function crearFiniquito(): Promise<string> {

@@ -30,10 +30,12 @@ const ENCABEZADOS = [
   'Tipo de constancia',
   'Número de constancia',
   'Fecha de constancia',
+  'Beneficiario',
 ];
 let cuenta: CuentaDePrueba;
 let escenario: EscenarioDePlanilla;
 let codigo: string;
+let beneficiario: string;
 
 /** Un `.xlsx` con los encabezados de la plantilla y las filas dadas. */
 async function archivo(filas: unknown[][]): Promise<Buffer> {
@@ -67,6 +69,7 @@ const fila = (cambios: Record<number, unknown> = {}) => {
     null,
     null,
     null,
+    null,
   ];
   Object.entries(cambios).forEach(([indice, valor]) => (base[Number(indice)] = valor));
   return base;
@@ -81,6 +84,7 @@ const deEmbargo = (cambios: Record<number, unknown> = {}) =>
     8: '01234-2026-00077',
     9: new Date(Date.UTC(2026, 1, 20)),
     13: 'No',
+    21: beneficiario,
     ...cambios,
   });
 
@@ -109,6 +113,8 @@ beforeAll(async () => {
   escenario = await prepararPlanilla(cuenta);
   codigo = (await cuenta.propietario.get(`/api/planilla/trabajadores/${escenario.trabajadorId}`)).cuerpo.trabajador
     .codigo;
+  const tercero = await cuenta.propietario.get(`/api/terceros/${escenario.terceroId}`);
+  beneficiario = tercero.cuerpo.nombreMostrar;
 });
 
 describe('Excel de descuentos', () => {

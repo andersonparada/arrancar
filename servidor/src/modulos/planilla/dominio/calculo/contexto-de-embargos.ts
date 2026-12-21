@@ -1,3 +1,4 @@
+import type { FuentesDelFiniquito } from './finiquito/fuentes-del-finiquito.js';
 import type { ConceptoDeCalculo, DescuentoDeCalculo, EntradaDeCalculo, ReglasDeEmbargo } from './entrada.js';
 
 /**
@@ -21,4 +22,6 @@ export interface ContextoDeEmbargos {
   pisoFijo?: number;
   /** El recibo es un finiquito: cada embargo se mide con lo que su orden manda retener de la liquidación (PL-8f). */
   enLaLiquidacion?: boolean;
+  /** En el finiquito: lo que queda por fuente tras el IGSS y el ISR; cada embargo toma solo de las que su orden alcanza. */
+  fuentes?: FuentesDelFiniquito;
 }

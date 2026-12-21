@@ -4,10 +4,10 @@ import { aCentavos, deCentavos } from '../../../core/compartido/dominio/centavos
 import type { PlanillaParaLeer } from '../../aplicacion/puertos/puertos-de-calculo.js';
 import type { ReciboParaGuardar } from '../../aplicacion/puertos/puertos-de-recibos.js';
 import type { LineaGuardada, ReciboAjustado } from '../../dominio/ajuste-de-linea.js';
-import type { BasesDelRecibo, LineaCalculada } from '../../dominio/calculo/salida.js';
+import type { BasesDelRecibo, LineaCalculada, RepartoPorFuente } from '../../dominio/calculo/salida.js';
 import type { TotalesDelRecibo } from '../../dominio/calculo/totales.js';
 import type { conceptos } from './conceptos.tablas.js';
-import type { lineasDeRecibo } from './lineas-de-recibo.tablas.js';
+import type { lineasDeRecibo, RepartoPorFuenteGuardado } from './lineas-de-recibo.tablas.js';
 import type { AvisoDeRecibo, recibos } from './recibos.tablas.js';
 
 type FilaDeReciboNueva = typeof recibos.$inferInsert & { id: string; localidadId: string; grupoDePagoId: string };
@@ -16,6 +16,28 @@ type FilaDeReciboNueva = typeof recibos.$inferInsert & { id: string; localidadId
 const empresaDeLaTransaccion = (): string => deLaTransaccion.empresa() as unknown as string;
 
 const dinero = (centavos: number): string => deCentavos(centavos);
+
+/** El reparto por fuente en dinero como texto, para la columna; sin reparto, nulo. */
+export const repartoAColumna = (reparto: RepartoPorFuente | null | undefined): RepartoPorFuenteGuardado | null =>
+  reparto === null || reparto === undefined
+    ? null
+    : {
+        salarial: dinero(reparto.salarial),
+        indemnizacion: dinero(reparto.indemnizacion),
+        aguinaldo: dinero(reparto.aguinaldo),
+        bono14: dinero(reparto.bono14),
+      };
+
+/** El reparto de la columna en centavos, para el dominio. */
+const repartoDeColumna = (reparto: RepartoPorFuenteGuardado | null): RepartoPorFuente | null =>
+  reparto === null
+    ? null
+    : {
+        salarial: aCentavos(reparto.salarial),
+        indemnizacion: aCentavos(reparto.indemnizacion),
+        aguinaldo: aCentavos(reparto.aguinaldo),
+        bono14: aCentavos(reparto.bono14),
+      };
 
 /** De quién es el recibo y dónde se imputa. */
 const personaDelRecibo = (persona: ReciboParaGuardar['persona']) => ({
@@ -80,10 +102,16 @@ export function filaDeLinea(
     motivoDeAjuste: linea.motivoDeAjuste ?? null,
     pendienteNoDescontado: dinero(linea.pendienteNoDescontado),
     semanaDesde: linea.semanaDesde,
-    periodoDePrestacion: linea.periodoDePrestacion ?? null,
+    ...prestacionDe(linea),
     ...ubicacionDe(recibo),
   };
 }
+
+/** El período de prestación de la línea y, si es un embargo del finiquito, lo que tomó de cada fuente. */
+const prestacionDe = (linea: Pick<LineaCalculada, 'periodoDePrestacion' | 'repartoPorFuente'>) => ({
+  periodoDePrestacion: linea.periodoDePrestacion ?? null,
+  repartoPorFuente: repartoAColumna(linea.repartoPorFuente),
+});
 
 /** De dónde viene la línea: la novedad o el descuento programado. */
 const referenciasDe = (linea: Pick<LineaCalculada, 'novedadId' | 'descuentoProgramadoId'>) => ({
@@ -108,12 +136,14 @@ const pasaTalCual = ({
   semanaDesde,
   periodoDePrestacion,
   motivoDeAjuste,
+  repartoPorFuente,
 }: typeof lineasDeRecibo.$inferSelect) => ({
   novedadId,
   descuentoProgramadoId,
   semanaDesde,
   periodoDePrestacion,
   motivoDeAjuste,
+  repartoPorFuente: repartoDeColumna(repartoPorFuente),
 });
 
 /** Una línea leída de la base como la usa el dominio (en centavos, con el código del concepto). */

@@ -125,7 +125,7 @@ function armarConstanciaCon(
   recibo: ReciboImprimible,
   datos: DatosDeLaConstancia & { notaDe: NotaDelAviso; conLineaDeEmbargo: boolean },
 ): Boleta {
-  const boleta = armarBoleta(recibo, { mostrarAportesPatronales: false });
+  const boleta = armarBoleta(recibo, { mostrarAportesPatronales: false, conReparto: !datos.conLineaDeEmbargo });
   const nota = (destacados: boolean) =>
     recibo.avisos.flatMap((aviso) =>
       AVISOS_DESTACADOS_V1.has(aviso.codigo) === destacados ? (datos.notaDe(aviso, recibo) ?? []) : [],

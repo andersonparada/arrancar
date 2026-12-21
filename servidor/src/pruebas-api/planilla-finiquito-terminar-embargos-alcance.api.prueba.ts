@@ -131,5 +131,16 @@ describe('aprobar un finiquito cuyo embargo está en otra localidad', () => {
     );
     expect(auditado).toHaveLength(1);
     expect(auditado[0]!.anterior).toMatchObject({ estado: 'vigente', clase: 'embargo_alimentos' });
+    // La foto es el DTO completo (PL-8f): lo descontado, el saldo y los datos de la orden, no solo el estado.
+    expect(Object.keys(auditado[0]!.anterior)).toEqual(
+      expect.arrayContaining([
+        'descontado',
+        'saldo',
+        'juzgado',
+        'expediente',
+        'beneficiarioTerceroId',
+        'enLaLiquidacion',
+      ]),
+    );
   });
 });

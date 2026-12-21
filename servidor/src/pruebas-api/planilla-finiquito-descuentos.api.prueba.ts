@@ -11,7 +11,13 @@ import {
   type EscenarioDePlanilla,
 } from './planilla-planillas.soporte.js';
 import { fijarVariableDePlanilla } from './planilla-pagos.soporte.js';
-import { RUTA_DE_DESCUENTOS, crearDescuento, embargoDe, recibosDe } from './planilla-descuentos.soporte.js';
+import {
+  CONSTANCIA_DE_PRESTAMO,
+  RUTA_DE_DESCUENTOS,
+  crearDescuento,
+  embargoDe,
+  recibosDe,
+} from './planilla-descuentos.soporte.js';
 import { altaDeTrabajador } from './planilla-trabajadores.soporte.js';
 
 /** PL-8f: el finiquito retiene los embargos y el saldo de los anticipos, y aprobarlo cierra lo que corresponde. */
@@ -81,6 +87,7 @@ const deuda = (cambios: Record<string, unknown> = {}) => ({
   cuota: '10.00',
   montoTotal: '5000.00',
   fechaDeInicio: '2026-03-02',
+  ...(cambios.clase === 'deuda_con_el_patrono' ? CONSTANCIA_DE_PRESTAMO : {}),
   ...cambios,
 });
 
