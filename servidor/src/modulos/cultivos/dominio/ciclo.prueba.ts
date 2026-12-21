@@ -212,4 +212,37 @@ describe('Ciclo', () => {
 
     expect(() => cerrado.registrarSaldoInicial('2026-12-31')).toThrow(CicloNoAbierto);
   });
+
+  it('corrige la fecha de corte del saldo inicial y exige que lo tenga', () => {
+    const ciclo = Ciclo.crear(empresaId, datosDeCicloDePrueba());
+    expect(() => ciclo.corregirSaldoInicial('2026-12-30')).toThrow(CicloInvalido);
+    ciclo.registrarSaldoInicial('2026-12-31');
+
+    ciclo.corregirSaldoInicial('2026-12-30');
+
+    expect(ciclo.instantanea().saldoInicialEn).toBe('2026-12-30');
+  });
+
+  it('al quitar el saldo inicial vuelve a planificado, o sigue en curso si ya tenía siembra real', () => {
+    const sinSiembra = Ciclo.crear(empresaId, datosDeCicloDePrueba());
+    sinSiembra.registrarSaldoInicial('2026-12-31');
+    const sembrado = Ciclo.crear(empresaId, datosDeCicloDePrueba());
+    sembrado.registrarSiembra('2026-05-10');
+    sembrado.registrarSaldoInicial('2026-12-31');
+
+    sinSiembra.quitarSaldoInicial();
+    sembrado.quitarSaldoInicial();
+
+    expect(sinSiembra.instantanea()).toMatchObject({ saldoInicialEn: null, estado: 'planificado' });
+    expect(sembrado.instantanea()).toMatchObject({ saldoInicialEn: null, estado: 'en_curso' });
+    expect(() => sembrado.quitarSaldoInicial()).toThrow(CicloInvalido);
+  });
+
+  it('no quita el saldo inicial de un ciclo cerrado', () => {
+    const ciclo = Ciclo.crear(empresaId, datosDeCicloDePrueba());
+    ciclo.registrarSaldoInicial('2026-12-31');
+    const cerrado = Ciclo.reconstruir({ ...ciclo.instantanea(), estado: 'cerrado', fechaDeCierre: '2026-12-01' });
+
+    expect(() => cerrado.quitarSaldoInicial()).toThrow(CicloNoAbierto);
+  });
 });

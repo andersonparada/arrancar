@@ -171,6 +171,34 @@ export class Ciclo extends Entidad<CicloId> {
     this.ponerEnCurso();
   }
 
+  /**
+   * Corrige la fecha de corte de su saldo inicial (carga inicial, con la carga abierta).
+   * @throws CicloNoAbierto si está cerrado o anulado.
+   * @throws CicloInvalido si el ciclo no tiene saldo inicial.
+   */
+  corregirSaldoInicial(fechaDeCorte: string): void {
+    this.exigirAbierto();
+    if (this.propiedades.saldoInicialEn === null) throw new CicloInvalido('El ciclo no tiene saldo inicial.');
+    this.propiedades = { ...this.propiedades, saldoInicialEn: fechaDeCorte };
+  }
+
+  /**
+   * Quita la marca del saldo inicial: el ciclo vuelve a estar como antes de cargarlo, «planificado» si aún no tiene siembra
+   * real y «en curso» si la traía de la carga.
+   * @throws CicloNoAbierto si está cerrado o anulado.
+   * @throws CicloInvalido si el ciclo no tiene saldo inicial.
+   */
+  quitarSaldoInicial(): void {
+    this.exigirAbierto();
+    if (this.propiedades.saldoInicialEn === null) throw new CicloInvalido('El ciclo no tiene saldo inicial.');
+    const { fechaDeSiembra } = this.propiedades;
+    this.propiedades = {
+      ...this.propiedades,
+      saldoInicialEn: null,
+      estado: fechaDeSiembra === null ? 'planificado' : 'en_curso',
+    };
+  }
+
   /** @throws CicloNoAbierto si ya está cerrado o anulado. */
   anular(anulacion: AnulacionDeCiclo): void {
     this.exigirAbierto();

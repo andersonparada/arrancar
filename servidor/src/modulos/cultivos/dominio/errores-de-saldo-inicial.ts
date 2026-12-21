@@ -85,3 +85,34 @@ export class PlantacionConCostoDeFormacion extends ReglaDeNegocioInfringida {
     );
   }
 }
+
+/** Corregir, quitar o desligar con la carga ya cerrada: el ajuste se hace en Contabilidad, nunca desde Cultivos. */
+export class CorreccionConCargaCerrada extends ReglaDeNegocioInfringida {
+  readonly codigo = 'correccion_con_carga_cerrada';
+
+  constructor() {
+    super(
+      'La carga inicial de la empresa ya se cerró: lo cargado no se corrige desde Cultivos. El ajuste se hace en Contabilidad con una partida.',
+    );
+  }
+}
+
+/** El ciclo no tiene saldo inicial vigente que corregir o quitar. */
+export class CicloSinSaldoInicial extends ReglaDeNegocioInfringida {
+  readonly codigo = 'ciclo_sin_saldo_inicial';
+
+  constructor() {
+    super('El ciclo no tiene saldo inicial vigente.');
+  }
+}
+
+/** La plantación no está ligada a un activo que ya existía al empezar: solo esa ligadura se deshace aquí. */
+export class PlantacionNoLigadaALaCarga extends ReglaDeNegocioInfringida {
+  readonly codigo = 'plantacion_no_ligada_a_la_carga';
+
+  constructor() {
+    super(
+      'La plantación no está ligada a un activo que ya existía al empezar: para deshacer su inicio de producción use «Deshacer inicio».',
+    );
+  }
+}

@@ -3,6 +3,7 @@ import '../../modulos/core/contratos/contabilidad.contratos.js';
 import '../../modulos/core/contratos/empresas.contratos.js';
 import { dependenciasCompartidas } from '../../modulos/core/compartido/infraestructura/dependencias-compartidas.js';
 import { mediador } from '../../modulos/core/mediador/contexto.js';
+import type { ClienteApi } from './cliente-api.js';
 import { operadorDeLaCuenta } from './ordenes-de-bancos.js';
 import {
   RUTA_DE_CICLOS,
@@ -67,14 +68,26 @@ export async function crearPlantacion(escenario: EscenarioDeSiembras): Promise<{
   return { id: creada.cuerpo.id as string, cicloId: creada.cuerpo.cicloDeFormacionId as string };
 }
 
-/** Lo que el módulo de Cultivos responde a una pregunta del mediador, hecha como la haría Contabilidad o Empresas (`null` si no responde). */
+/** El operador de un usuario de la cuenta (el propietario por omisión), para preguntar por el mediador como lo haría otro módulo. */
+export async function operadorDe(escenario: EscenarioDeSiembras, usuario?: ClienteApi) {
+  const propietario = await operadorDeLaCuenta(escenario.cuenta);
+  if (!usuario) return propietario;
+  const usuarioId = (await usuario.get('/api/sesion')).cuerpo.usuario.id as string;
+  return { ...propietario, usuarioId };
+}
+
+/**
+ * Lo que el módulo de Cultivos responde a una pregunta del mediador, hecha como la haría Contabilidad o Empresas (`null` si no
+ * responde), por omisión como el propietario y, si se da `usuario`, como ese usuario (con su alcance de localidades).
+ */
 export async function preguntarACultivos<T>(
   escenario: EscenarioDeSiembras,
   preguntar: (
     operador: Awaited<ReturnType<typeof operadorDeLaCuenta>>,
   ) => Promise<Array<{ modulo: string; respuesta: T }>>,
+  usuario?: ClienteApi,
 ): Promise<T | null> {
-  const operador = await operadorDeLaCuenta(escenario.cuenta);
+  const operador = await operadorDe(escenario, usuario);
   const respuestas = await dependenciasCompartidas().unidadDeTrabajo.ejecutar(operador, () => preguntar(operador));
   return respuestas.find(({ modulo }) => modulo === 'cultivos')?.respuesta ?? null;
 }

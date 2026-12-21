@@ -7,7 +7,10 @@ import {
   CargarSaldoInicialDelCiclo,
   type DependenciasDeSaldoInicial,
 } from '../aplicacion/casos-uso/carga-inicial/cargar-saldo-inicial-del-ciclo.js';
+import { CorregirSaldoInicialDelCiclo } from '../aplicacion/casos-uso/carga-inicial/corregir-saldo-inicial-del-ciclo.js';
+import { DesligarActivoDePlantacion } from '../aplicacion/casos-uso/carga-inicial/desligar-activo-de-plantacion.js';
 import { LigarPlantacionAActivoExistente } from '../aplicacion/casos-uso/carga-inicial/ligar-plantacion-a-activo-existente.js';
+import { QuitarSaldoInicialDelCiclo } from '../aplicacion/casos-uso/carga-inicial/quitar-saldo-inicial-del-ciclo.js';
 import { ResponderLlavesDeEnlaceDeCultivos } from '../aplicacion/casos-uso/carga-inicial/responder-llaves-de-enlace.js';
 import { ResponderSaldosDeAuxiliaresDeCultivos } from '../aplicacion/casos-uso/carga-inicial/responder-saldos-de-auxiliares.js';
 import { RevisarCierreDeCargaEnCultivos } from '../aplicacion/casos-uso/carga-inicial/revisar-cierre-de-carga.js';
@@ -19,6 +22,7 @@ import { PermisosDelOperadorEnAutorizacion } from '../infraestructura/permisos-d
 import { ActivosExistentesDrizzle } from '../infraestructura/persistencia/activos-existentes.drizzle.js';
 import { AuxiliarDeCostosDrizzle } from '../infraestructura/persistencia/auxiliar-de-costos.drizzle.js';
 import { ConsultasDeCargaInicialDrizzle } from '../infraestructura/persistencia/consultas-de-carga-inicial.drizzle.js';
+import { ConsultasParaCerrarDrizzle } from '../infraestructura/persistencia/consultas-para-cerrar.drizzle.js';
 import { ConsultasPlantacionesDrizzle } from '../infraestructura/persistencia/consultas-plantaciones.drizzle.js';
 import { LlavesDeCultivosDrizzle } from '../infraestructura/persistencia/llaves-de-cultivos.drizzle.js';
 import { ReferenciasDeLaboresDrizzle } from '../infraestructura/persistencia/referencias-de-labores.drizzle.js';
@@ -44,6 +48,25 @@ export function casoDeCargaDeSaldoInicial(): CargarSaldoInicialDelCiclo {
   return new CargarSaldoInicialDelCiclo(dependenciasDeSaldoInicial());
 }
 
+/** Los casos de uso que corrigen la carga: corregir y quitar el saldo inicial, y desligar el activo de una plantación. */
+function correcciones() {
+  const { unidadDeTrabajo, auditoria } = dependenciasCompartidas();
+  return {
+    corregirSaldo: new CorregirSaldoInicialDelCiclo(dependenciasDeSaldoInicial()),
+    quitarSaldo: new QuitarSaldoInicialDelCiclo(dependenciasDeSaldoInicial()),
+    desligarActivo: new DesligarActivoDePlantacion({
+      unidadDeTrabajo,
+      auditoria,
+      plantaciones: new RepositorioPlantacionesDrizzle(),
+      consultasDePlantaciones: new ConsultasPlantacionesDrizzle(),
+      ciclos: new RepositorioCiclosDrizzle(),
+      costos: new ConsultasParaCerrarDrizzle(),
+      activosExistentes: new ActivosExistentesDrizzle(),
+      cargaInicial: new CargaInicialEnMediador(),
+    }),
+  };
+}
+
 function ligadura(): LigarPlantacionAActivoExistente {
   const { unidadDeTrabajo, auditoria } = dependenciasCompartidas();
   return new LigarPlantacionAActivoExistente({
@@ -63,14 +86,17 @@ function registrarEnElMediador(): void {
   const { unidadDeTrabajo } = dependenciasCompartidas();
   const consultas = new ConsultasDeCargaInicialDrizzle();
   const saldos = new SaldosDeCultivosDrizzle();
-  const revisar = new RevisarCierreDeCargaEnCultivos({ unidadDeTrabajo, consultas, saldos });
-  const responderSaldos = new ResponderSaldosDeAuxiliaresDeCultivos(saldos);
+  const permisos = new PermisosDelOperadorEnAutorizacion();
+  const revisar = new RevisarCierreDeCargaEnCultivos({ unidadDeTrabajo, consultas, saldos, permisos });
+  const responderSaldos = new ResponderSaldosDeAuxiliaresDeCultivos({ saldos, permisos });
   const responderLlaves = new ResponderLlavesDeEnlaceDeCultivos(new LlavesDeCultivosDrizzle());
   const validarFecha = new ValidarFechaDeInicioEnCultivos({ unidadDeTrabajo, consultas });
   mediador.responder('cultivos', 'empresas.revisar_cierre_de_carga', (datos, operador) =>
     revisar.ejecutar(operador, datos),
   );
-  mediador.responder('cultivos', 'contabilidad.saldos_de_auxiliares', (datos) => responderSaldos.ejecutar(datos));
+  mediador.responder('cultivos', 'contabilidad.saldos_de_auxiliares', (datos, operador) =>
+    responderSaldos.ejecutar(operador, datos),
+  );
   mediador.responder('cultivos', 'contabilidad.llaves_de_enlace', (datos) => responderLlaves.ejecutar(datos));
   mediador.escuchar('cultivos', 'empresas.fecha_de_inicio_por_cambiar', (aviso, operador) =>
     validarFecha.ejecutar(operador, aviso),
@@ -81,6 +107,10 @@ function registrarEnElMediador(): void {
 export function rutasDeCargaInicial(): FastifyPluginAsync {
   registrarEnElMediador();
   return rutasCargaInicial(
-    new CargaInicialControlador({ cargarSaldo: casoDeCargaDeSaldoInicial(), ligarActivo: ligadura() }),
+    new CargaInicialControlador({
+      cargarSaldo: casoDeCargaDeSaldoInicial(),
+      ligarActivo: ligadura(),
+      ...correcciones(),
+    }),
   );
 }

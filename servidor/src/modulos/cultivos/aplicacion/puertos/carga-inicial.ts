@@ -64,14 +64,28 @@ export interface RegistroDeCarga {
   nombre: string;
 }
 
+/** Lo que la revisión de la carga cuenta de toda la empresa, sin el recorte de localidad (S-1, R-10). */
+export interface ResumenDeCargaInicial {
+  /** Ciclos abiertos que ya empezaron antes de la fecha y no traen costo acumulado al corte. */
+  ciclosSinSaldo: number;
+  /** Plantaciones en producción sin activo ligado. */
+  plantacionesSinActivo: number;
+  /** Ciclos con saldo inicial. */
+  ciclosConSaldo: number;
+  /** Localidades de la empresa. */
+  localidades: number;
+}
+
 /** Lo que Cultivos mira de sus registros para revisar la carga inicial y para cuidar la fecha de inicio. */
 export interface ConsultasDeCargaInicial {
-  /** Ciclos abiertos que ya empezaron antes de la fecha y no traen costo acumulado al corte (los primeros 101). */
+  /** Los ciclos abiertos que ya empezaron antes de la fecha sin costo al corte, solo los que el operador ve (los primeros 100). */
   ciclosSinSaldoInicial(antesDe: string): Promise<RegistroDeCarga[]>;
-  /** Plantaciones en producción sin activo ligado (los primeros 101). */
+  /** Las plantaciones en producción sin activo ligado que el operador ve (las primeras 100). */
   plantacionesSinActivo(): Promise<RegistroDeCarga[]>;
-  /** Cuántos ciclos tienen saldo inicial. */
-  ciclosConSaldoInicial(): Promise<number>;
+  /** Los conteos de toda la empresa (función `security definer`): los avisos cuentan lo que el operador no ve. */
+  resumenDeLaEmpresa(antesDe: string): Promise<ResumenDeCargaInicial>;
+  /** Cuántas localidades ve el operador: si son menos que las de la empresa, no ve todo. */
+  localidadesQueVe(): Promise<number>;
   /** Cuántos ciclos de toda la empresa (sin la RLS de localidad) tienen un corte igual o posterior a la fecha. */
   ciclosConCorteDesde(fecha: string): Promise<number>;
 }

@@ -51,6 +51,16 @@ export function renglonesValidosDeSaldoInicial(
   });
 }
 
+/**
+ * El motivo de una corrección de la carga inicial: de 1 a 300 caracteres.
+ * @throws SaldoInicialInvalido si falta o es muy largo.
+ */
+export function motivoDeCorreccion(motivo: string): string {
+  const limpio = motivo.trim();
+  if (!limpio || limpio.length > 300) throw new SaldoInicialInvalido('El motivo lleva de 1 a 300 caracteres.');
+  return limpio;
+}
+
 /** El día anterior a una fecha `AAAA-MM-DD`: el corte de los saldos de apertura de una empresa que empieza ese día. */
 export function diaAnterior(fecha: string): string {
   const dia = new Date(`${fecha}T00:00:00Z`);

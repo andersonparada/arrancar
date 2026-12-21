@@ -13,22 +13,14 @@ import {
   SaldoInicialSinFechaDeInicio,
 } from '../../../dominio/errores-de-saldo-inicial.js';
 import { cicloPorDividir, operadorDeDivisiones } from '../../../pruebas/armar-divisiones.soporte.js';
-import { AuxiliarEnMemoria, CiclosEnMemoria } from '../../../pruebas/dobles-de-labores.js';
+import { AuxiliarConFilas } from '../../../pruebas/auxiliar-con-filas.js';
+import { CiclosEnMemoria } from '../../../pruebas/dobles-de-labores.js';
 import { SinPermisoDeCostos, SinPermisoParaCargarSaldoInicial } from '../../errores-de-costos.js';
-import type { CostosDelAuxiliarDto } from '../../dto/labor.dto.js';
 import { CargarSaldoInicialDelCiclo, type DependenciasDeSaldoInicial } from './cargar-saldo-inicial-del-ciclo.js';
 
 const operador = operadorDeDivisiones;
 const SIEMBRA = '00000000-0000-4000-8000-0000000000a1';
 const ABONO = '00000000-0000-4000-8000-0000000000a2';
-
-/** El auxiliar en memoria, pero con las filas que ya tiene el ciclo para que el caso de uso las vea. */
-class AuxiliarConFilas extends AuxiliarEnMemoria {
-  override async deCiclo(cicloId: string): Promise<CostosDelAuxiliarDto> {
-    const filas = this.filas.map((fila) => ({ origen: fila.origen, rubroId: fila.rubroId }));
-    return { cicloId, costoReal: '0.00', filas: filas as unknown as CostosDelAuxiliarDto['filas'] };
-  }
-}
 
 interface Armado {
   caso: CargarSaldoInicialDelCiclo;

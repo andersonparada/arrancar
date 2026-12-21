@@ -1,14 +1,25 @@
 import type { FastifyRequest } from 'fastify';
 import { operadorDe } from '../../core/compartido/http/operador-de-la-solicitud.js';
 import type { CargarSaldoInicialDelCiclo } from '../aplicacion/casos-uso/carga-inicial/cargar-saldo-inicial-del-ciclo.js';
+import type { CorregirSaldoInicialDelCiclo } from '../aplicacion/casos-uso/carga-inicial/corregir-saldo-inicial-del-ciclo.js';
+import type { DesligarActivoDePlantacion } from '../aplicacion/casos-uso/carga-inicial/desligar-activo-de-plantacion.js';
 import type { LigarPlantacionAActivoExistente } from '../aplicacion/casos-uso/carga-inicial/ligar-plantacion-a-activo-existente.js';
+import type { QuitarSaldoInicialDelCiclo } from '../aplicacion/casos-uso/carga-inicial/quitar-saldo-inicial-del-ciclo.js';
 import type { ParamsPlantacion } from './plantaciones.esquemas-http.js';
 import type { ParamsCiclo } from './ciclos.esquemas-http.js';
-import type { ActivoExistenteSolicitado, SaldoInicialSolicitado } from './carga-inicial.esquemas-http.js';
+import type {
+  ActivoExistenteSolicitado,
+  CorreccionDeSaldoInicialSolicitada,
+  MotivoDeCargaSolicitado,
+  SaldoInicialSolicitado,
+} from './carga-inicial.esquemas-http.js';
 
 export interface CasosDeUsoDeCargaInicial {
   cargarSaldo: CargarSaldoInicialDelCiclo;
   ligarActivo: LigarPlantacionAActivoExistente;
+  corregirSaldo: CorregirSaldoInicialDelCiclo;
+  quitarSaldo: QuitarSaldoInicialDelCiclo;
+  desligarActivo: DesligarActivoDePlantacion;
 }
 
 /** Traduce las peticiones HTTP a casos de uso; no contiene reglas de negocio. */
@@ -23,6 +34,24 @@ export class CargaInicialControlador {
 
   ligarActivo = (solicitud: FastifyRequest<{ Params: ParamsPlantacion; Body: ActivoExistenteSolicitado }>) =>
     this.casosDeUso.ligarActivo.ejecutar(operadorDe(solicitud), {
+      plantacionId: solicitud.params.plantacionId,
+      solicitud: solicitud.body,
+    });
+
+  corregirSaldo = (solicitud: FastifyRequest<{ Params: ParamsCiclo; Body: CorreccionDeSaldoInicialSolicitada }>) =>
+    this.casosDeUso.corregirSaldo.ejecutar(operadorDe(solicitud), {
+      cicloId: solicitud.params.cicloId,
+      solicitud: solicitud.body,
+    });
+
+  quitarSaldo = (solicitud: FastifyRequest<{ Params: ParamsCiclo; Body: MotivoDeCargaSolicitado }>) =>
+    this.casosDeUso.quitarSaldo.ejecutar(operadorDe(solicitud), {
+      cicloId: solicitud.params.cicloId,
+      solicitud: solicitud.body,
+    });
+
+  desligarActivo = (solicitud: FastifyRequest<{ Params: ParamsPlantacion; Body: MotivoDeCargaSolicitado }>) =>
+    this.casosDeUso.desligarActivo.ejecutar(operadorDe(solicitud), {
       plantacionId: solicitud.params.plantacionId,
       solicitud: solicitud.body,
     });
