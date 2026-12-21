@@ -916,6 +916,8 @@ Decisiones:
   ventanas, menús y títulos; páginas, menú y rutas los toman de ahí. Los textos de
   ayuda (para qué sirve, pasos, preguntas, vacíos y pasos de la guía) van aparte, en
   `<m>/ayuda.ts` (o `ayuda/<area>.ts` si crece), para no pasar de 200 líneas.
+  Todo `ayuda.ts` escrito a mano lleva las marcas `// generador: ayuda` (dentro de `AYUDA_<M>`) y
+  `// generador: vacios` (dentro de `VACIOS_<M>`): sin ellas `npm run generar -- recurso` falla; una prueba lo revisa.
 - **Reportes de Clientes** (clientes por clase, proveedores por categoría): quedan
   para después, se planifican junto con los demás módulos.
 

@@ -118,6 +118,7 @@ export const AYUDA_EMPRESAS = {
       'Pulse Guardar.',
     ],
   },
+  // generador: ayuda
 } satisfies Record<string, AyudaDePantalla>;
 
 export const VACIOS_EMPRESAS = {
@@ -147,6 +148,7 @@ export const VACIOS_EMPRESAS = {
       'Cree el primero con los datos de su inscripción en el Registro de la Propiedad (finca, folio y libro) o, si no está inscrito, de su documento de derechos posesorios.',
     accion: 'Crear el primero',
   },
+  // generador: vacios
 } satisfies Record<string, VacioDeLista>;
 
 /** Ayuda ampliada de los campos de la empresa. */
