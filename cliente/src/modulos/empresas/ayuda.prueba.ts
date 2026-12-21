@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { AYUDA_EMPRESAS } from './ayuda';
+import { AYUDA_EMPRESAS, VACIOS_EMPRESAS } from './ayuda';
 
 describe('ayuda de Inmuebles', () => {
   const textos = [
@@ -14,6 +14,13 @@ describe('ayuda de Inmuebles', () => {
       expect(texto).toContain('derechos posesorios');
       expect(texto).not.toContain('documento de propiedad');
     }
+  });
+
+  it('el estado vacío de Inmuebles nombra los dos casos', () => {
+    const texto = VACIOS_EMPRESAS.inmuebles.descripcion;
+    expect(texto).toContain('Registro de la Propiedad');
+    expect(texto).toContain('derechos posesorios');
+    expect(texto).not.toContain('documento de propiedad');
   });
 
   it('el paso del formulario sigue la situación registral y deja la superficie opcional', () => {

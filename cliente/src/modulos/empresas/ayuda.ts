@@ -143,7 +143,8 @@ export const VACIOS_EMPRESAS = {
   },
   inmuebles: {
     titulo: 'Todavía no hay inmuebles',
-    descripcion: 'Cree el primero con los datos de su documento de propiedad.',
+    descripcion:
+      'Cree el primero con los datos de su inscripción en el Registro de la Propiedad (finca, folio y libro) o, si no está inscrito, de su documento de derechos posesorios.',
     accion: 'Crear el primero',
   },
 } satisfies Record<string, VacioDeLista>;

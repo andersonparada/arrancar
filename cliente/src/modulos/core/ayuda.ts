@@ -30,7 +30,8 @@ export const AYUDA_CORE = {
       },
       {
         pregunta: '¿Por qué un usuario nuevo no ve nada?',
-        respuesta: 'Porque todavía no tiene un rol ni permisos. Asígnele un rol al crearlo o desde «Roles y permisos».',
+        respuesta:
+          'Porque todavía no tiene un rol ni permisos. Asígnele un rol al crearlo o después con el botón del escudo en su tarjeta de Usuarios.',
       },
     ],
     terminos: ['rol', 'permiso-directo', 'ver-todos'],
@@ -98,7 +99,7 @@ export const VACIOS_CORE = {
 /** Ayuda breve y ampliada de los campos difíciles. */
 export const CAMPOS_CORE = {
   contrasenaInicial:
-    'Mínimo 10 caracteres. Entréguesela en persona o por un mensaje privado y pídale que la cambie al entrar, con el botón de la llave junto a su nombre, al pie del menú.',
+    'Mínimo 10 caracteres. Entréguesela en persona o por un mensaje privado y pídale que la cambie al entrar, con el botón de la llave que verá junto a su nombre, al pie del menú (en el celular, abra primero el menú).',
   entregaDeContrasenaAjena: 'Entréguesela en persona o por un mensaje privado y pídale que la cambie al entrar.',
   empresasDelUsuario: {
     texto:

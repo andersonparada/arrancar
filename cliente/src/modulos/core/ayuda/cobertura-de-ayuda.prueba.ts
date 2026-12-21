@@ -25,6 +25,9 @@ const SIN_AYUDA_POR_AHORA = [
   'PlataformaTiposDeCambio.vue',
 ];
 
+/** Páginas que por diseño no llevan encabezado de pantalla (entrada, inicio y aviso de falta de permiso). */
+const SIN_ENCABEZADO = ['IniciarSesion.vue', 'PanelInicio.vue', 'SinPermiso.vue'];
+
 /** Las etiquetas `<EncabezadoPagina …>` de una página, completas (sin cortar en un `>` dentro de comillas). */
 function etiquetasDeEncabezado(fuente: string): string[] {
   const etiquetas: string[] = [];
@@ -51,7 +54,9 @@ describe('cobertura de la ayuda en las pantallas', () => {
   for (const { archivo, fuente } of [...porArchivo(paginasDeCore), ...porArchivo(paginasDeEmpresas)]) {
     if (SIN_AYUDA_POR_AHORA.includes(archivo)) continue;
     it(`${archivo}: cada encabezado recibe «ayuda»`, () => {
-      for (const etiqueta of etiquetasDeEncabezado(fuente)) expect(etiqueta).toMatch(/:ayuda="/);
+      const etiquetas = etiquetasDeEncabezado(fuente);
+      if (!SIN_ENCABEZADO.includes(archivo)) expect(etiquetas.length).toBeGreaterThan(0);
+      for (const etiqueta of etiquetas) expect(etiqueta).toMatch(/:ayuda="/);
     });
   }
 
@@ -62,7 +67,9 @@ describe('cobertura de la ayuda en las pantallas', () => {
 });
 
 const TODAS: [string, AyudaDePantalla][] = [...Object.entries(AYUDA_CORE), ...Object.entries(AYUDA_EMPRESAS)];
-const rutasDeLaApp = [...moduloCore.rutas, ...moduloEmpresas.rutas].map((ruta) => ruta.path);
+const rutasDeLasPantallas = [...moduloCore.rutas, ...moduloEmpresas.rutas];
+const rutasDeLaApp = rutasDeLasPantallas.map((ruta) => ruta.path);
+const permisosDeLasRutas = rutasDeLasPantallas.flatMap((ruta) => (ruta.meta?.permiso ? [ruta.meta.permiso] : []));
 
 describe('textos de ayuda', () => {
   it.each(TODAS)('%s: dice para qué sirve y no pasa de seis pasos', (_nombre, ayuda) => {
@@ -76,6 +83,7 @@ describe('textos de ayuda', () => {
       expect(esRutaInterna(requisito.ruta)).toBe(true);
       expect(rutasDeLaApp).toContain(requisito.ruta);
       expect(requisito.permiso).toBeTruthy();
+      expect(permisosDeLasRutas).toContain(requisito.permiso);
     }
   });
 
@@ -93,6 +101,10 @@ describe('textos de ayuda', () => {
 
   it('las ayudas de campo no están vacías', () => {
     expect(CAMPOS_CORE.contrasenaInicial).toContain('botón de la llave');
+    for (const frase of ['que verá junto a su nombre', 'en el celular, abra primero el menú']) {
+      expect(CAMPOS_CORE.contrasenaInicial).toContain(frase);
+      expect(AYUDA_CORE.usuarios.pasos.join(' ')).toContain(frase);
+    }
     expect(CAMPOS_CORE.contrasenaInicial).not.toContain('Mi contraseña');
     expect(AYUDA_CORE.usuarios.pasos.join(' ')).toContain('botón de la llave que verá junto a su nombre');
     expect(AYUDA_CORE.usuarios.pasos.join(' ')).not.toContain('Mi contraseña');
