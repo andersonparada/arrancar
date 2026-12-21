@@ -9,6 +9,7 @@ import ListaDePermisosConOrigen from '../componentes/usuarios/ListaDePermisosCon
 import SeccionDeRoles from '../componentes/usuarios/SeccionDeRoles.vue';
 import { nombreCompleto } from '../composables/usuarios/edicion-de-usuario';
 import { usarPermisosDeUsuario } from '../composables/usuarios/usar-permisos-de-usuario';
+import { AYUDA_CORE } from '../ayuda';
 import { VENTANAS_CORE } from '../textos';
 
 const props = defineProps<{ usuarioId: string }>();
@@ -24,6 +25,7 @@ const soloLectura = computed(() => !permisos.puedeEditar.value || permisos.envia
       :titulo="`${VENTANAS_CORE.permisosDeUsuario.titulo}: ${nombre}`"
       descripcion="Los roles son atajos y se suman a los permisos directos. Valen en todas las empresas a las que entra."
       :volver="{ texto: 'Usuarios', ruta: { name: 'usuarios' } }"
+      :ayuda="AYUDA_CORE.permisosDeUsuario"
     />
 
     <p v-if="cargando" class="text-sm text-tierra-500">Cargando…</p>

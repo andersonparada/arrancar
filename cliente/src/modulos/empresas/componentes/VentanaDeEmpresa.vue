@@ -8,6 +8,7 @@ import VentanaModal from '@/modulos/core/componentes/VentanaModal.vue';
 import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import { puedeCerrarLaCarga } from '../composables/datos-de-empresa';
 import { cambiaElNitExistente, nitBloqueado, type EdicionDeEmpresa } from '../composables/edicion-de-empresa';
+import { CAMPOS_EMPRESAS } from '../ayuda';
 import type { CargaInicialEnEdicion } from '../composables/usar-carga-inicial';
 import SeccionDeCargaInicial from './SeccionDeCargaInicial.vue';
 import SeccionDeDatosFiscales from './SeccionDeDatosFiscales.vue';
@@ -52,7 +53,7 @@ const cerrarVentana = () => (props.cargaInicial.hayVentanaEncima ? undefined : e
         :ayuda="
           bloqueado
             ? 'Solo quien tiene el permiso «Corregir el NIT de la empresa» puede quitarlo o cambiarlo.'
-            : undefined
+            : CAMPOS_EMPRESAS.nit
         "
       />
       <CampoTexto
@@ -91,7 +92,7 @@ const cerrarVentana = () => (props.cargaInicial.hayVentanaEncima ? undefined : e
         <CampoInterruptor
           v-model="edicion.activa"
           etiqueta="Empresa activa"
-          descripcion="Una empresa desactivada no aparece en el selector."
+          :descripcion="CAMPOS_EMPRESAS.empresaActiva"
         />
       </template>
     </form>
