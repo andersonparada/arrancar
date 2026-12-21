@@ -1,4 +1,5 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
+import { aCentavos } from '../../../../core/compartido/dominio/centavos.js';
 import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
 import type { DescuentoProgramado } from '../../../dominio/descuento-programado.js';
 import { DescuentoConAplicaciones, DescuentoInvalido } from '../../../dominio/errores-de-descuento.js';
@@ -28,6 +29,12 @@ import type { PoliticasDeAnticipos } from '../../puertos/puertos-de-descuentos.j
 /** Lo que editar necesita además de lo común: la separación de funciones, por si la edición condona, y los eventos de la condonación. */
 export type DependenciasDeEdicionDeDescuentos = DependenciasDeDescuentos &
   DependenciasDeEventosDeAnticipos & { politicas: PoliticasDeAnticipos; reloj: Reloj };
+
+/** Lo ya cobrado: lo descontado en planillas aprobadas más los abonos menos los reintegros vigentes (centavos). */
+const cobradoDe = (descuento: DescuentoDto): number =>
+  aCentavos(descuento.descontado ?? '0') +
+  aCentavos(descuento.abonado ?? '0') -
+  aCentavos(descuento.reintegrado ?? '0');
 
 type Datos = {
   descuentoId: string;
@@ -64,7 +71,10 @@ export class EditarDescuento {
     const descuento = await descuentoBloqueado(descuentos, descuentoId);
     await this.exigirEditable(descuento, solicitud);
     const antes = await consultas.obtener(descuentoId);
-    const condonado = descuento.corregir(datosDeDescuento(solicitud, await conceptoDelDescuento(consultas, solicitud)));
+    const condonado = descuento.corregir(
+      datosDeDescuento(solicitud, await conceptoDelDescuento(consultas, solicitud)),
+      cobradoDe(antes),
+    );
     const advertencias = await this.revisarCondonacion(operador, { ...datos, antes, condonado });
     await descuentos.guardar(descuento);
     if (condonado > 0 && antes.clase === 'anticipo') await this.informarLaCondonacion(operador, { antes, condonado });

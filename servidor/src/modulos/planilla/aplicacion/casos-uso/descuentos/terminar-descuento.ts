@@ -4,7 +4,7 @@ import { motivoValido } from '../../../dominio/motivos-de-planilla.js';
 import { proyectarDescuento, type DescuentoDto, type VistaDeDescuentos } from '../../dto/descuento.dto.js';
 import type { Reloj } from '../../../../core/compartido/aplicacion/reloj.js';
 import type { PoliticasDeAnticipos } from '../../puertos/puertos-de-descuentos.js';
-import { anteriorConSaldoCondonado, exigirCondonacionPermitida, saldoCondonado } from './condonacion.js';
+import { anteriorConSaldoCondonado, causaDelCierreManual, exigirCondonacionPermitida, saldoCondonado } from './condonacion.js';
 import { publicarAnticipoAnulado, type DependenciasDeEventosDeAnticipos } from './eventos-de-anticipos.js';
 import {
   descuentoBloqueado,
@@ -38,7 +38,7 @@ export class TerminarDescuento {
       const descuento = await descuentoBloqueado(descuentos, datos.descuentoId);
       const antes = await consultas.obtener(datos.descuentoId);
       exigirPermisosDeCierre(datos.vista, antes, false);
-      descuento.terminar(motivo);
+      descuento.terminar(motivo, { causa: causaDelCierreManual(antes), abonoId: null });
       const advertencias = await this.revisarCondonacion(operador, { antes, vista: datos.vista });
       await descuentos.guardar(descuento);
       if (advertencias.length > 0 && antes.clase === 'anticipo') await this.informarLaCondonacion(operador, antes);

@@ -1,0 +1,104 @@
+import { sql } from 'drizzle-orm';
+import { check, foreignKey, index, uniqueIndex, type AnyPgColumn } from 'drizzle-orm/pg-core';
+import { movimientos } from '../../../bancos/infraestructura/persistencia/movimientos.tablas.js';
+import { descuentosProgramados } from './descuentos-programados.tablas.js';
+import { novedades } from './novedades.tablas.js';
+
+type Columnas = Record<
+  | 'empresaId'
+  | 'descuentoId'
+  | 'localidadId'
+  | 'grupoDePagoId'
+  | 'fecha'
+  | 'tipo'
+  | 'forma'
+  | 'monto'
+  | 'motivo'
+  | 'movimientoId'
+  | 'recibidoPor'
+  | 'novedadId'
+  | 'terminoElDescuento'
+  | 'estado'
+  | 'fechaDeAnulacion'
+  | 'motivoDeAnulacion',
+  AnyPgColumn
+>;
+
+/** El tipo con su forma y lo que cada forma lleva (quien recibió el efectivo, el movimiento de Bancos o la novedad). */
+function reglasDeLaForma(t: Columnas) {
+  return [
+    check(
+      'abonos_tipo_y_forma',
+      sql`(${t.tipo} = 'abono' and ${t.forma} in ('efectivo', 'deposito'))
+        or (${t.tipo} = 'reintegro' and ${t.forma} in ('en_planilla', 'transferencia', 'cheque'))`,
+    ),
+    check(
+      'abonos_forma_completa',
+      sql`(${t.forma} = 'efectivo' and ${t.recibidoPor} is not null
+            and char_length(trim(${t.recibidoPor})) between 3 and 150
+            and ${t.movimientoId} is null and ${t.novedadId} is null)
+        or (${t.forma} in ('deposito', 'transferencia', 'cheque') and ${t.movimientoId} is not null
+            and ${t.recibidoPor} is null and ${t.novedadId} is null)
+        or (${t.forma} = 'en_planilla' and ${t.novedadId} is not null
+            and ${t.movimientoId} is null and ${t.recibidoPor} is null)`,
+    ),
+  ];
+}
+
+/** El monto, el motivo, quién termina el descuento y la anulación. */
+function reglasDelMovimiento(t: Columnas) {
+  return [
+    check('abonos_monto_positivo', sql`${t.monto} > 0`),
+    check('abonos_motivo_largo', sql`char_length(trim(${t.motivo})) between 10 and 300`),
+    check('abonos_termina_solo_el_abono', sql`not ${t.terminoElDescuento} or ${t.tipo} = 'abono'`),
+    check(
+      'abonos_estado_y_anulacion',
+      sql`(${t.estado} = 'vigente' and ${t.fechaDeAnulacion} is null and ${t.motivoDeAnulacion} is null)
+        or (${t.estado} = 'anulado' and ${t.fechaDeAnulacion} is not null and ${t.motivoDeAnulacion} is not null
+            and char_length(trim(${t.motivoDeAnulacion})) between 10 and 300)`,
+    ),
+  ];
+}
+
+/** Las reglas de forma de un abono o un reintegro (`docs/modulos/diseno-planilla.md` §37.4). */
+export const reglasDeAbono = (t: Columnas) => [...reglasDeLaForma(t), ...reglasDelMovimiento(t)];
+
+/**
+ * Las llaves de un abono o reintegro. La del descuento lleva la localidad y el grupo y sigue al descuento si cambia de
+ * condición (`on update cascade`); las acciones de las llaves corren como dueño de la tabla, sin privilegios ni RLS de la
+ * aplicación (§37.4).
+ */
+export const llavesDeAbono = (t: Columnas) => [
+  foreignKey({
+    name: 'abonos_descuento_fk',
+    columns: [t.descuentoId, t.localidadId, t.grupoDePagoId, t.empresaId],
+    foreignColumns: [
+      descuentosProgramados.id,
+      descuentosProgramados.localidadId,
+      descuentosProgramados.grupoDePagoId,
+      descuentosProgramados.empresaId,
+    ],
+  }).onUpdate('cascade'),
+  foreignKey({
+    name: 'abonos_movimiento_fk',
+    columns: [t.movimientoId, t.empresaId],
+    foreignColumns: [movimientos.id, movimientos.empresaId],
+  }),
+  foreignKey({
+    name: 'abonos_novedad_fk',
+    columns: [t.novedadId, t.empresaId],
+    foreignColumns: [novedades.id, novedades.empresaId],
+  }),
+];
+
+/** Por descuento, para la lista y un depósito o una novedad solo sirve a un abono. */
+export const indicesDeAbono = (t: Columnas) => [
+  index('abonos_descuento_idx').on(t.descuentoId, t.fecha),
+  index('abonos_lista_idx').on(t.empresaId, t.tipo, t.fecha),
+  uniqueIndex('abonos_movimiento_unico')
+    .on(t.movimientoId)
+    .where(sql`${t.movimientoId} is not null`),
+  uniqueIndex('abonos_novedad_unico')
+    .on(t.novedadId)
+    .where(sql`${t.novedadId} is not null`),
+];

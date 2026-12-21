@@ -21,6 +21,10 @@ export interface RepositorioDeDescuentos {
 export interface PoliticasDeAnticipos {
   /** `planilla.anticipos.separacion_de_funciones`: quien registra el anticipo, ¿puede pagarlo (`avisar`) o no (`bloquear`)? */
   separacionDeFunciones(operador: Operador): Promise<'bloquear' | 'avisar'>;
+  /** `planilla.anticipos.periodos_minimos`: en cuántas planillas, como mínimo, se descuenta un anticipo (5 o más, CT art. 99). */
+  periodosMinimos(operador: Operador): Promise<number>;
+  /** `planilla.anticipos.anular_abono_de_descuento_cubierto`: ¿se reabre el descuento que una planilla cubrió o se rechaza? */
+  anularAbonoDeDescuentoCubierto(operador: Operador): Promise<'reabrir' | 'rechazar'>;
 }
 
 /** Lo que Planilla hace con los descuentos al aprobar y al anular una planilla (§5.18). */
@@ -29,6 +33,8 @@ export interface CierreDeDescuentos {
   terminarCubiertosPor(planillaId: string): Promise<string[]>;
   /** Devuelve a vigente los que esa planilla había cubierto, al anularla; devuelve sus ids. */
   reabrirCubiertosPor(planillaId: string): Promise<string[]>;
+  /** ¿Algún descuento con líneas de esa planilla se cerró después por condonación, anulación o finiquito (§37.14)? */
+  hayCerradosDespuesDe(planillaId: string): Promise<boolean>;
   /** Cuántos descuentos cambiaron después de calcular la planilla, entre los que tomó o los que le tocaban. */
   cambiadosTrasCalcular(planillaId: string): Promise<number>;
 }

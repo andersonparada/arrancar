@@ -3,6 +3,7 @@ import { comoPropietario } from './soporte/consultas-de-propietario.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import { darDeAltaCuenta, type CuentaDePrueba } from './soporte/escenarios.js';
 import { prepararPlanilla, type EscenarioDePlanilla } from './planilla-planillas.soporte.js';
+import { CONSTANCIA_DE_PRESTAMO } from './planilla-descuentos.soporte.js';
 import { rastroDe } from './planilla-trabajadores.soporte.js';
 
 const entorno = usarEntornoApi();
@@ -192,6 +193,7 @@ describe('anticipos de salario', () => {
       cuota: '100.00',
       montoTotal: '300.00',
       fechaDeInicio: '2026-03-02',
+      ...CONSTANCIA_DE_PRESTAMO,
     });
 
     expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(201);

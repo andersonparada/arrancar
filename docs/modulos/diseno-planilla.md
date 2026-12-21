@@ -1496,7 +1496,7 @@ Componentes: `CamposDePuesto`, `CamposDeCuadrilla`, `VentanaDeAplicarPuesto` [§
 | **PL-9** [hecho 2026-12-14, servidor: §27 a §27.2; decisión del representante programada en §27.3; pendiente: clave de idempotencia en calcular y aprobar, pantallas y ayuda (PL-9c), tarea aparte de Cuentas por pagar (O2), ayuda de usuario sobre entregas (O1), nombre legal del DPI y arqueo por muestreo (fase 2); el visto bueno de `seguridad` de las funciones `security definer` 0024 y 0025 lo reemplaza la revisión de Opus (§27.4); el destino del faltante ya está en la 0026, §27.4] | `pagos`, `pagos_de_recibos` (con `constancia` [§22]), `retiros_de_efectivo`; transferencia, cheques, retiro con reparto, entrega del custodio (firma o huella) y liquidación, sin banco; montos del servidor y disparadores (S16); `evaluar_aprobacion`; avisos de cuenta reciente o repetida (S1) y de bancarización por recibo (C8); eventos de pago; aviso de Bancos | backend | PL-6, PL-0b | P-4, P-5; revisión de `seguridad` del paso |
 | PL-9c [hecho 2026-12-14, ver §31] | Pagos y retiros; «Recibos para firmar» en el celular | frontend | PL-9, PL-6c | — |
 | PL-8c [**hecho en parte (2026-12-15):** lo pendiente de §34 pasa a PL-8d y PL-8dc; ver §34] | Descuentos en la ficha del trabajador. **Pendiente de §31.6:** el campo «Monto total» obligatorio para `anticipo` y `deuda_con_el_patrono` y la ayuda de la clase (cada préstamo, vale o daño es un descuento propio, con su monto y su documento). **Pendiente de §31.1.1:** subtipo (`prestamo`, `tienda_o_comisariato`, `danos`) y constancia obligatorios de `deuda_con_el_patrono` (en `danos`, solo aceptación escrita o sentencia, CT art. 61), con la ayuda de la clase; aviso `embargo_sin_minimo_conocido` destacado en la pantalla de cálculo y al aprobar; mostrar `recibosConEmbargoFijadoSobreElTope` y los avisos `embargo_fijado_excede_limite` y `embargo_fijado_desplaza_prelacion`; abono o descuento nuevo como movimiento contrario de un descuento terminado | frontend | PL-8, PL-3c | — | **Hecho en §34 y §34.2:** lista y ficha, registrar, corregir, terminar, anular, anticipo con su pago, pago del anticipo por pagar, monto total obligatorio, ayuda de la clase, avisos de embargos y bloqueo al aprobar; segunda vuelta (§34.2): ayuda de «Terminar» sin prometer lo que no se hace, anticipo sin medio de pago («Registrar para que otra persona lo pague»; servidor y cliente), beneficiario de `cuota_sindical` y `otro_voluntario` y confirmaciones según el caso. **Queda pendiente (§34):** subtipo y constancia de `deuda_con_el_patrono`, abono por devolución, `vale_del_periodo`, reportes de condonados: pasan a **PL-8d** y **PL-8dc**.
-| PL-8d | **Pendiente.** **Suma (§34.1):** el anticipo también se paga con el efectivo de un retiro cuando Bancos está activo (patrón de PL-9 y CP4: cheque o nota a nombre del custodio, reparto, firma o huella y aviso de bancarización C8 por anticipo). Antes, `arquitecto-de-datos` planifica el modelo (columnas de subtipo y constancia; tabla o forma del abono y del reintegro). Orden: a) subtipo (`prestamo`, `tienda_o_comisariato`, `danos`) y constancia obligatorios en `deuda_con_el_patrono`, regla fija del dominio y de la importación (`danos` solo con aceptación escrita o sentencia, CT art. 61; `tienda_o_comisariato` con el número del documento de venta; `prestamo` con constancia firmada y sin intereses); b) abono y reintegro (dos movimientos con nombre propio, motivo, auditoría y permiso asignable, p. ej. `planilla.anticipos.abonar` y `planilla.descuentos.reintegrar`; `planilla.descuentos.forma_de_reintegro`: `en_planilla` por omisión o `por_bancos`); c) `vale_del_periodo` con `planilla.anticipos.vales_del_periodo` (empresa, `false`, §31.2) y el aviso `vale_excede_devengado`; d) `planilla.anticipos.periodos_minimos` y la **vista previa del plan de descuento**; e) `planilla.descuentos.aumento_de_deuda` e `inicio_de_cobro_lejano` (§31.5); f) `planilla.anticipos.tratamiento_de_condonacion` (`ingreso_afecto_en_planilla` por omisión o `solo_avisar`; `auditada: true`; sin `no_afecto` hasta que el abogado descarte el IGSS); g) los tres reportes de condonados y de lo registrado y pagado por la misma persona; h) la constancia del efectivo del anticipo (firma o huella, misma configuración que PL-9, §22 y §27; el asiento futuro contra caja). **Suma (§34.2):** i) el texto de «Terminar» lee `planilla.anticipos.tratamiento_de_condonacion` (con `ingreso_afecto_en_planilla`: «se agregará como ingreso afecto en la próxima planilla»; con `solo_avisar`, el texto de §34.2); j) aviso y filtro «Anticipos por pagar con más de N días» en el reporte de anticipos, con `planilla.anticipos.dias_por_pagar_para_avisar` (empresa e instalación, 3 por omisión; solo avisa); k) pasan a esta fila elegir el concepto del descuento, mostrar el beneficiario por su nombre al corregir, las acciones que diga el servidor y el enlace del aviso `embargo_sin_minimo_conocido` a la ficha de la persona o a la localidad. **Condición:** debe estar en main antes de que una empresa real use Planilla con `deuda_con_el_patrono`; PL-8d no se cierra sin la prueba de punta a punta de `pruebas-qa` (registrar, pagar, terminar y anular, con avisos) **Suma (PL-CT, §34 de PL-CT):** `planilla.anticipos.tratamiento_de_condonacion` (cuenta y empresa, auditada; `ingreso_afecto_en_planilla` por omisión), la pregunta «¿Se entregó el dinero al trabajador?» al anular un anticipo vigente sin movimiento de Bancos («No» es `reversion`), el beneficiario obligatorio en la pantalla de embargos la partida de origen de la deuda con el patrono, la subida del monto de un anticipo ya informado con un ajuste publicado (hoy se bloquea con `anticipo_informado_no_sube`, §34), la pregunta «¿se entregó el dinero?» y la variable `planilla.descuentos.reconocimiento_de_deuda` (empresa e instalación, `auditada: true`; `exigir` por omisión, `avisar` con el aviso `deuda_sin_reconocimiento`). **Suma (respuesta del 2026-12-21, §34):** l) la pregunta «¿se entregó el dinero?» pide también la fecha de entrega (la que capture el usuario o, si no, la del movimiento de Bancos; NIIF para las PYMES 11.12); m) el beneficiario del embargo es obligatorio en el formulario y su ayuda dice que puede ser el juzgado o el Organismo Judicial (el servidor ya responde `embargo_sin_beneficiario`, 400). | backend | PL-8 | — |
+| PL-8d | **Hecho en parte (2026-12-21; ver §37.12 y §37.13): a), d), la vista previa del plan, el abono con su saldo único, las correcciones de la revisión de Opus (anular un abono según el estado del descuento, monto total no menor que lo cobrado; respuesta del representante en §37.11) y las de la segunda revisión (causa del cierre guardada en el descuento, anular una planilla con un descuento condonado después y separación de funciones en los abonos en efectivo; §37.14). Pendiente (ya sin espera de especialistas): reintegro, abono con Bancos (`cobro_a_trabajador`, sin él no se cierra), c), e), f), g) (con los abonos en efectivo y «la misma persona»), h) (que cuenta como «entregó» en la separación de funciones), j), k), la causa `finiquito` con PL-8f, la subida del archivo (espera a `seguridad`) y la prueba de `pruebas-qa`.** Diseño de datos en §37. **Suma (§34.1):** el anticipo también se paga con el efectivo de un retiro cuando Bancos está activo (patrón de PL-9 y CP4: cheque o nota a nombre del custodio, reparto, firma o huella y aviso de bancarización C8 por anticipo). Antes, `arquitecto-de-datos` planifica el modelo (columnas de subtipo y constancia; tabla o forma del abono y del reintegro). Orden: a) subtipo (`prestamo`, `tienda_o_comisariato`, `danos`) y constancia obligatorios en `deuda_con_el_patrono`, regla fija del dominio y de la importación (`danos` solo con aceptación escrita o sentencia, CT art. 61; `tienda_o_comisariato` con el número del documento de venta; `prestamo` con constancia firmada y sin intereses); b) abono y reintegro (dos movimientos con nombre propio, motivo, auditoría y permiso asignable, p. ej. `planilla.anticipos.abonar` y `planilla.descuentos.reintegrar`; `planilla.descuentos.forma_de_reintegro`: `en_planilla` por omisión o `por_bancos`); c) `vale_del_periodo` con `planilla.anticipos.vales_del_periodo` (empresa, `false`, §31.2) y el aviso `vale_excede_devengado`; d) `planilla.anticipos.periodos_minimos` y la **vista previa del plan de descuento**; e) `planilla.descuentos.aumento_de_deuda` e `inicio_de_cobro_lejano` (§31.5); f) `planilla.anticipos.tratamiento_de_condonacion` (`ingreso_afecto_en_planilla` por omisión o `solo_avisar`; `auditada: true`; sin `no_afecto` hasta que el abogado descarte el IGSS); g) los tres reportes de condonados y de lo registrado y pagado por la misma persona; h) la constancia del efectivo del anticipo (firma o huella, misma configuración que PL-9, §22 y §27; el asiento futuro contra caja). **Suma (§34.2):** i) el texto de «Terminar» lee `planilla.anticipos.tratamiento_de_condonacion` (con `ingreso_afecto_en_planilla`: «se agregará como ingreso afecto en la próxima planilla»; con `solo_avisar`, el texto de §34.2); j) aviso y filtro «Anticipos por pagar con más de N días» en el reporte de anticipos, con `planilla.anticipos.dias_por_pagar_para_avisar` (empresa e instalación, 3 por omisión; solo avisa); k) pasan a esta fila elegir el concepto del descuento, mostrar el beneficiario por su nombre al corregir, las acciones que diga el servidor y el enlace del aviso `embargo_sin_minimo_conocido` a la ficha de la persona o a la localidad. **Condición:** debe estar en main antes de que una empresa real use Planilla con `deuda_con_el_patrono`; PL-8d no se cierra sin la prueba de punta a punta de `pruebas-qa` (registrar, pagar, terminar y anular, con avisos) | backend | PL-8 | — |
 | PL-8dc | **Pendiente.** Las pantallas de PL-8d: subtipo y constancia, abono y reintegro, vale del período, vista previa del plan antes de confirmar el anticipo, reportes de condonados; quita la exigencia provisional de la autorización escrita en `deuda_con_el_patrono` | frontend | PL-8d, PL-8c | — |
 | **PL-8b** | **Pendiente de la respuesta del 2026-12-21 (§34, requisito de este paso y antes de que una empresa real registre embargos):** la línea manual con el beneficiario de un embargo hereda la reserva (decisión 1; rechazo genérico sin `planilla.embargos.ver`; el índice y la forma de elegir la orden, de `arquitecto-de-datos`); `FiltroDeAuditoriaSensible` oculta también el `motivo` («Motivo reservado») y los campos de motivo de anular un embargo y reversar una partida reservada llevan la ayuda «No escriba datos del proceso ni nombres» (decisión 2); ampliar `lectura-reservada.prueba.ts` (todo `servidor/src`, `tercero_id` en `sql`, `select()` sin columnas sobre `lineasDePartida`, ningún `PartidaDto` armado desde la entidad) y la comparación del total del auxiliar con y sin permiso (decisión 3); el pago exige `planilla.embargos.ver` además del permiso de pagar y su línea lleva la misma reserva; el pago bloquea una retención sin beneficiario (decisión 5). **Antes de la primera empresa real:** referencia EMB- única por empresa y su formato (HMAC con secreto de la instalación o número por empresa), de `arquitecto-de-datos` (decisión 4). **Regla fija (§34.2 punto 3): el pago de una retención a un tercero exige el beneficiario (servidor), en embargos, `prestamo_de_tercero`, `cuota_sindical` y `otro_voluntario`.** `PagarRetencionATercero` y pago del ISR retenido: tabla de pagos de retención (beneficiario, monto, movimiento de Bancos, estado y anulación), consulta de lo retenido en planillas aprobadas y aún sin pagar, orden a Bancos con el concepto `pago_de_retencion_a_tercero` (§31.1) | backend | PL-8, PL-9, modelo de `arquitecto-de-datos` | **modelo de datos de `arquitecto-de-datos` (sin él lo retenido por embargos y préstamos de terceros no tiene cómo pagarse al juzgado o al beneficiario)**; parte del ISR, con PL-10 |
 | **PL-10** **(hecho 2026-12-14, servidor: §32)** | `declaraciones_de_igss`: preparar (solo recibos con `cotiza_igss` [§22]), presentar, pagar; bloqueo del mes; aviso del día 15; pago y aviso del ISR retenido (C9). Decisiones: las cifras las suma el servidor de toda la empresa con dos funciones `security definer`; presentar revisa que las planillas no hayan cambiado; el ISR tiene su propia tabla de pagos (`pagos_de_isr_retenido`, un pago vigente por mes) y comparte los permisos `planilla.declaraciones.*`; migraciones 0031 (tablas), 0032 (funciones), 0033 (mes de retención del ISR), 0034 (el ISR por la fecha real del pago) y 0035 (el ISR de los recibos con neto 0); la auditoría permanente de `planilla.configuracion` la trae la 0029 de PL-13. **Corregido tras la revisión de Opus (2026-12-15), ver §32:** el IGSS solo se prepara, presenta y paga con el mes cerrado (`mes_no_cerrado`; el mes en curso es una vista previa), el ISR por pago cuenta por la fecha del pago vigente del recibo y pagar un mes no cerrado se configura con `planilla.isr.pago_antes_del_cierre`. Pendiente: la constancia anual con el mismo criterio de los recibos `sin_pago` (§32), el caso d de pruebas (finiquito con neto 0 por anticipo, con PL-8) y el reparto del anticipo en mínimo 5 períodos sin autorización escrita (art. 99, PL-8, revisión del abogado), el aviso `isr_retenido_con_diferencia` al aprobar en vez de solo al consultar (PL-6), PL-10c (con la vista previa del mes en curso), el aviso de pago en otro mes que `mes_de_seguridad_social` al aprobar y al pagar (§32, nota 4; PL-6 y PL-9), la constancia anual del ISR por fecha real de pago, eventos para Contabilidad (PL-CT), plazo legal y artículo del ISR y número exacto del artículo y del plazo del ISR (§18.1), pago complementario del ISR | backend | PL-6, PL-9 | — |
@@ -6036,7 +6036,7 @@ Por último, precisó las reglas C1 a C9: ajuste del neto, cuotas omitidas, libe
 - **Orden:** se unieron PL-FT y la base; luego B1 y B4 de PL-5b, el contrato de eventos con el registro de movimientos de provisión y, al final, las reglas de Contabilidad.
 - **B1 (la especie no entra al neto).** `naturalezas.ts` marca `especie_alimentos_campo` y `ventaja_economica` con `enEspecie`. El recibo guarda `especie` y su restricción es `neto = devengado − especie − descuentos`. Cuenta en las bases y en el mínimo, no en el neto que se paga (migración Planilla `0043`).
 - **B4.** `planilla.provisiones.indemnizacion_en_contratos_a_plazo` (empresa, auditada, `false`): el plazo fijo y la obra determinada no provisionan indemnización salvo que la empresa lo pida.
-- **Registro de movimientos de provisión** (`planilla.movimientos_de_provision`, solo se agrega, RLS por empresa; migración `0056_provisiones_y_variable_de_vigencias`, antes `0044` y luego `0047`) y la función única `planilla.saldos_de_provision` (`security definer`; `0051`, reescrita en `0052`, `0053` y `0054`) = saldo inicial + devengo − cargo − liberación. La usan el cargo C2, la apertura/cuadratura de Contabilidad y `computos_de_finiquito.provisionado`. El bloqueo por relación es un `pg_advisory_xact_lock`.
+- **Registro de movimientos de provisión** (`planilla.movimientos_de_provision`, solo se agrega, RLS por empresa; migración `0056_provisiones_y_variable_de_vigencias`, antes `0044` y luego `0047`) y la función única `planilla.saldos_de_provision` (`security definer`; `0057`, reescrita en `0058`, `0059` y `0060`) = saldo inicial + devengo − cargo − liberación. La usan el cargo C2, la apertura/cuadratura de Contabilidad y `computos_de_finiquito.provisionado`. El bloqueo por relación es un `pg_advisory_xact_lock`.
 - **Quién calcula el cargo:** `ProvisionadorDeLaPlanilla` (al aprobar, en la misma transacción) toma el saldo de **antes** de la planilla, reparte lo pagado entre `contraProvisionCentavos` y `excesoCentavos` (`repartirCargos`), libera lo que sobra (`liberarAlTerminar`, P-33, y `sobranteDeAnuales` con `liberar_al_pagar`) y guarda los movimientos. Anular invierte lo guardado, sin recalcular.
 - **Contrato de eventos** (`core/contratos/planilla.contratos.ts`): `cuentaBancariaId` en pagos, retiros, declaraciones e ISR; el retiro lleva `movimientoDeDepositoId`, `cuentaDeDepositoId` y `custodioTerceroId`; las líneas llevan `relacionId`, `terceroId`, `cotizaIgss`, `contraProvisionCentavos`, `excesoCentavos` y `beneficiarioTerceroId`; la aprobación lleva `netos`, `liberaciones` y `politicas`.
 - **Contabilidad:** 19 roles nuevos (migración Contabilidad `0015`) y 11 reglas en `dominio/hechos/reglas/planilla-*.ts`. Con `separar_no_deducibles` el gasto de quien no cotiza lleva la llave `no_deducible`.
@@ -6595,7 +6595,7 @@ Por qué: el abogado y el contador coinciden con argumentos de ley (Decreto 76-7
 - Decisión 4, «sin valor de respaldo»: `referenciaDeEmbargo` lanza un error de invariante si falta el `descuentoId` (`eventos-de-planilla.prueba.ts`). La unicidad y el formato quedan para `arquitecto-de-datos` (no se pueden resolver con un índice: una orden se repite legítimamente en cada planilla).
 - Decisión 1, «mientras tanto»: el formulario de la partida manual (`FormularioDePartida.vue`) avisa que una retención judicial se cancela desde su pago.
 - Todo lo demás de la respuesta queda como pendiente en la tabla de pasos (PL-8b, PL-8c, PL-6c, PL-CT/punto 10).
-- **Unión con la base `241c4370`** (2026-12-21): las migraciones de Planilla de esta rama pasaron a la `0050` a la `0054` y se anotó en la sección «Unión con la base» (arriba). Los números de Contabilidad no cambian (`0015` a `0018`).
+- **Unión con la base `241c4370`** (2026-12-21): las migraciones de Planilla de esta rama pasaron a la `0050` a la `0054` y, al unirse detrás de PL-EL (2026-12-21), a la `0056` a la `0060` y se anotó en la sección «Unión con la base» (arriba). Los números de Contabilidad no cambian (`0015` a `0018`).
 
 #### Respuesta del representante del usuario (2026-12-21), PL-CT: embargo que llega desde la condición del trabajador
 
@@ -6856,6 +6856,739 @@ Las confirmaciones que el diseño pedía al abogado y al contador quedan cumplid
 - **Punto 4.** La confirmación sin medio dice «Se registra un anticipo … queda por pagar; lo paga quien tenga acceso a Bancos. Se descontará cuando se entregue» y no pide firma ni huella; la que sí paga agrega que, si la empresa separa funciones o Bancos pide aprobación, queda por pagar (el cliente no adivina la configuración). `AYUDA_DE_CLASE.anticipo` nombra «Registrar y pagar anticipo». El enlace del aviso `embargo_sin_minimo_conocido` pasa a PL-8d (no es barato en este paso).
 
 **Para otro paso:** PL-8b exige el beneficiario al pagar la retención; PL-8d lee `tratamiento_de_condonacion` en el texto de «Terminar», agrega el aviso y filtro de anticipos por pagar con más de N días, el enlace del aviso de embargos y lo demás de la fila.
+
+## 37. PL-8d: diseño de datos (2026-12-21)
+
+_Lo planifica `arquitecto-de-datos` como pide la fila PL-8d (§16). Parte de las decisiones de §31.1.1, §31.3 a §31.6, §34, §34.1 y
+§34.2, y del patrón de pagos y retiros de §27 (PL-9). Revisado contra el código de main al 2026-12-21: tablas de
+`descuentos-programados.tablas.ts`, `retiros-de-efectivo.tablas.ts`, `pagos-de-recibos.tablas.ts` y `novedades.tablas.ts`, y migraciones
+de Planilla hasta la 0049. La base de desarrollo no tiene ninguna fila en `planilla.descuentos_programados`, así que no hay datos
+que rellenar (no hay clientes). Aquí solo hay datos, RLS, privilegios y migración; las reglas de dominio se nombran cuando la base
+las necesita. Las preguntas que quedan abiertas están en §37.11 y van primero a los especialistas y al `representante-del-usuario`._
+
+### 37.1 Resumen
+
+| Punto de la fila | Qué cambia en la base |
+|---|---|
+| a) subtipo y constancia | 5 columnas en `descuentos_programados` (`subtipo_de_deuda`, `constancia_tipo`, `constancia_numero`, `constancia_fecha`, `constancia_archivo_id`) y sus checks |
+| b) abono y reintegro | Tabla nueva `planilla.abonos_y_reintegros`; el saldo resta los abonos y suma los reintegros |
+| c) `vale_del_periodo` | Forma nueva en los checks de `descuentos_programados`; función nueva para lo que tomó la planilla del período del vale |
+| d) `periodos_minimos` y vista previa | Columna `periodos_minimos_del_plan` (foto de la configuración al crear el anticipo); la vista previa no guarda nada |
+| e) aumento de deuda e inicio lejano | Sin tabla nueva: la constancia del aumento reemplaza la del descuento y la anterior queda en la auditoría `corregir` |
+| f) tratamiento de la condonación | Tabla nueva `planilla.condonaciones`; el ingreso afecto va por **novedades** de origen `descuentos` |
+| g) y j) reportes | Sin tabla nueva: leen `condonaciones`, `descuentos_programados` y `entregas_de_anticipos` con los índices de abajo |
+| h) efectivo del anticipo (sin banco y de un retiro) | Tabla nueva `planilla.entregas_de_anticipos`; forma de pago nueva `efectivo_de_retiro`; lo repartido del retiro cuenta los anticipos |
+| i) y k) | Sin cambios de datos (texto que lee la configuración, DTO y acciones del servidor) |
+
+Fuera de Planilla: dos conceptos de sistema en Bancos (§37.8), la unión de claves en `core/contratos/bancos.contratos.ts` y las tres
+tablas nuevas en `core/base-datos/restricciones-de-planilla.ts` (§37.7).
+
+### 37.2 Convivencia con PL-8f (se programa en paralelo sobre la misma tabla)
+
+PL-8f agrega a `planilla.descuentos_programados` las columnas `en_la_liquidacion`, `monto_en_la_liquidacion` y
+`alcanza_indemnizacion`, con sus checks. Para que unir sea sencillo, PL-8d sigue estas reglas:
+
+1. **No toca el disparador `planilla.proteger_descuento_aplicado`** (`AR010`). Las columnas nuevas de PL-8d quedan protegidas solas,
+   porque el disparador compara `to_jsonb(NEW) - libres` con `to_jsonb(OLD) - libres` y ninguna de ellas está en `libres`. Lo mismo
+   les pasa a las de PL-8f. Por eso la constancia (también el archivo) no se cambia después de que una planilla aprobada aplicó el
+   descuento; abrir el archivo «de nulo a valor» queda como pregunta (§37.11, P-8d-4) para un paso posterior a la unión de las dos filas.
+2. **No cambia checks que PL-8f pueda tocar.** Solo se reescriben `descuentos_forma_valida`, `descuentos_forma_con_su_cuota` y
+   `descuentos_pago_de_anticipo`. Los checks nuevos de PL-8d van en un archivo propio,
+   `infraestructura/persistencia/descuentos-programados.constancias.ts` (función `reglasDeConstanciaYPlan(t)`, con su propio tipo
+   `Columnas`), y se suman a la tabla con una sola línea. Las columnas nuevas van **juntas, después de `beneficiarioTerceroId`**, en
+   `descuentos-programados.tablas.ts`.
+3. **Funciones compartidas que PL-8d reemplaza:** `planilla.terminar_descuentos_cubiertos` y `planilla.reabrir_descuentos_cubiertos`
+   (§37.6). Si PL-8f también las reemplaza, quien una en segundo lugar junta las dos versiones a mano en su propia migración. Un
+   `CREATE OR REPLACE` posterior borraría sin aviso el cambio del otro. La prueba de base de §37.10 (punto 4) lo detecta.
+4. **Migraciones.** Las dos filas generarán una `0050` de Planilla. Quien una en segundo lugar borra su migración generada y su
+   instantánea (`meta/`), la vuelve a generar con `bd:generar` sobre la base ya unida y renumera su migración `--custom`. Nunca se
+   juntan a mano dos instantáneas de drizzle.
+5. **El saldo tiene una sola fuente.** El finiquito de PL-8f descuenta «el saldo completo» del anticipo. Ese saldo debe salir de la
+   misma función de dominio `saldoDelDescuento` (§37.4) que usa el motor ordinario; si no, ignoraría los abonos.
+
+### 37.3 a) Subtipo y constancia en `planilla.descuentos_programados`
+
+**Columnas nuevas** (todas aceptan nulo; la obligación la dan los checks):
+
+| Columna | Tipo | Nulo | Para qué |
+|---|---|---|---|
+| `subtipo_de_deuda` | `text` | sí | `prestamo`, `tienda_o_comisariato` o `danos`; solo en `deuda_con_el_patrono`, donde es obligatorio |
+| `constancia_tipo` | `text` | sí | `documento_firmado` (pagaré, contrato o vale firmado), `documento_de_venta`, `aceptacion_escrita` o `sentencia` |
+| `constancia_numero` | `text` | sí | Número del vale, pagaré o documento de venta (serie y número), o número del expediente de la sentencia (1 a 60 letras) |
+| `constancia_fecha` | `date` | sí | Fecha del documento |
+| `constancia_archivo_id` | `uuid` | sí | El archivo escaneado (opcional); llave `(constancia_archivo_id, empresa_id)` → `core.archivos (id, empresa_id)` (`archivos_id_empresa_unico` ya existe), sin borrado en cascada |
+
+**Checks nuevos** (en `descuentos-programados.constancias.ts`):
+
+```sql
+-- descuentos_deuda_con_subtipo
+(clase = 'deuda_con_el_patrono') = (subtipo_de_deuda is not null)
+-- descuentos_subtipo_valido
+subtipo_de_deuda is null or subtipo_de_deuda in ('prestamo', 'tienda_o_comisariato', 'danos')
+-- descuentos_constancia_segun_la_clase (CT arts. 61, 62 y 99; §34 decisión 4; regla fija)
+   (clase = 'deuda_con_el_patrono' and (
+        (subtipo_de_deuda = 'prestamo' and constancia_tipo = 'documento_firmado')
+     or (subtipo_de_deuda = 'tienda_o_comisariato' and constancia_tipo = 'documento_de_venta' and constancia_numero is not null)
+     or (subtipo_de_deuda = 'danos' and (constancia_tipo = 'aceptacion_escrita'
+                                         or (constancia_tipo = 'sentencia' and constancia_numero is not null)))))
+or (clase = 'anticipo' and (constancia_tipo is null or constancia_tipo = 'documento_firmado'))
+or (clase not in ('deuda_con_el_patrono', 'anticipo') and constancia_tipo is null)
+-- descuentos_constancia_completa («número o fecha»; el archivo solo con constancia)
+   (constancia_tipo is null and constancia_numero is null and constancia_fecha is null and constancia_archivo_id is null)
+or (constancia_tipo is not null and (constancia_numero is not null or constancia_fecha is not null))
+-- descuentos_constancia_numero_largo
+constancia_numero is null or char_length(trim(constancia_numero)) between 1 and 60
+```
+
+- El anticipo **puede** llevar `documento_firmado`: lo usa el aumento de deuda con `exigir_constancia` (§37.5 e). Las demás clases no
+  llevan constancia en este paso. Los embargos ya tienen su orden (juzgado y expediente). Para la cuota sindical, la solicitud del
+  sindicato (§31.3 punto 3) usaría estas mismas columnas con un tipo nuevo; es la pregunta P-8d-5.
+- «Préstamo sin intereses» (art. 99) no se guarda: el monto total es el capital y lo recuerda la ayuda.
+- `tienda_o_comisariato` no se enlaza por llave con el documento de Ventas: Planilla no depende de Cuentas por cobrar, así que el
+  número va en texto (P-8d-6).
+- **Índice:** `descuentos_constancia_archivo_idx` en `(constancia_archivo_id)` `where constancia_archivo_id is not null` (la llave lo
+  necesita).
+- **Archivo:** se sube por una ruta del módulo dueño (`POST /planilla/descuentos/:id/constancia`, PDF o imagen revisados como todo
+  archivo subido, con qpdf). Solo se puede mientras ninguna planilla aprobada haya aplicado el descuento (lo impide `AR010`). La
+  revisa `seguridad` dentro del paso.
+- **Dominio e importación:** la misma regla vive en `validarDescuento` (código `constancia_obligatoria`, `danos_sin_aceptacion_ni_sentencia`,
+  con el campo en `detalles`), y Excel suma las columnas «Subtipo de deuda», «Tipo de constancia», «Número de constancia» y «Fecha de
+  constancia» (el archivo no se importa). PL-8dc quita del cliente la exigencia provisional de la autorización escrita en
+  `deuda_con_el_patrono`.
+
+### 37.4 b) Abono y reintegro: `planilla.abonos_y_reintegros`
+
+Son dos movimientos con nombre propio y ninguno es un «descuento negativo» (§34 decisión 5). Van en una sola tabla porque comparten
+descuento, monto, fecha, motivo, anulación y el efecto sobre el saldo; el `tipo` dice cuál es.
+
+| Columna | Tipo | Nulo | Notas |
+|---|---|---|---|
+| `id` | `uuid` | no | `idPrimario()` |
+| `empresa_id` | `uuid` | no | → `core.empresas`, `on delete cascade` |
+| `descuento_id` | `uuid` | no | El descuento al que se abona o del que se reintegra |
+| `localidad_id`, `grupo_de_pago_id` | `uuid` | no | Las del descuento, para el alcance; siguen al descuento por la llave en cascada (abajo) |
+| `tipo` | `text` | no | `abono` (el trabajador devuelve dinero) o `reintegro` (se le devuelve lo descontado de más) |
+| `forma` | `text` | no | Abono: `efectivo` o `deposito`. Reintegro: `en_planilla`, `transferencia` o `cheque` |
+| `fecha` | `date` | no | Del cobro o del pago; en `en_planilla`, la del registro |
+| `monto` | `numeric(14,2)` | no | > 0 |
+| `motivo` | `text` | no | 10 a 300 letras |
+| `movimiento_id` | `uuid` | sí | Depósito (abono) o nota de débito o cheque (reintegro) de Bancos; → `bancos.movimientos (id, empresa_id)` |
+| `recibido_por` | `text` | sí | Quién recibió el efectivo del abono (3 a 150 letras) |
+| `novedad_id` | `uuid` | sí | La novedad con la que el reintegro `en_planilla` entra a la planilla; → `planilla.novedades (id, empresa_id)` |
+| `termino_el_descuento` | `boolean` | no, `false` | El abono dejó el saldo en cero y terminó el descuento (sin condonar) |
+| `estado` | `text` | no, `'vigente'` | `vigente` o `anulado` |
+| `fecha_de_anulacion` | `date` | sí | |
+| `motivo_de_anulacion` | `text` | sí | 10 a 300 letras |
+| `...marcasDeTiempo`, `...autoria` | | | |
+
+**Llaves:**
+- `abonos_descuento_fk`: `(descuento_id, localidad_id, grupo_de_pago_id, empresa_id)` → `planilla.descuentos_programados (id,
+  localidad_id, grupo_de_pago_id, empresa_id)` **`on update cascade`**, sin borrado en cascada. Hace falta un `unique` nuevo en el
+  descuento: `descuentos_alcance_unico (id, localidad_id, grupo_de_pago_id, empresa_id)`, en una sola línea de la tabla.
+  - Por qué: `planilla.ubicar_descuentos_de` mueve el descuento cuando cambia la condición de la persona. La cascada mueve sus hijos
+    sin tocar esa función.
+  - PostgreSQL corre las acciones de las llaves como dueño de la tabla y sin forzar RLS. Así, los privilegios de `arrancar_app` y la
+    RLS no las frenan; lo confirma la prueba de §37.10.
+  - Es el mismo patrón de llave compuesta con alcance de `lineas_de_recibo` → `recibos`, ahora con cascada.
+- `abonos_movimiento_fk` → `bancos.movimientos (id, empresa_id)` y `abonos_novedad_fk` → `planilla.novedades (id, empresa_id)`.
+
+**Checks:**
+
+```sql
+-- abonos_tipo_y_forma
+   (tipo = 'abono' and forma in ('efectivo', 'deposito'))
+or (tipo = 'reintegro' and forma in ('en_planilla', 'transferencia', 'cheque'))
+-- abonos_forma_completa
+   (forma = 'efectivo' and char_length(trim(recibido_por)) between 3 and 150 and movimiento_id is null and novedad_id is null)
+or (forma in ('deposito', 'transferencia', 'cheque') and movimiento_id is not null and recibido_por is null and novedad_id is null)
+or (forma = 'en_planilla' and novedad_id is not null and movimiento_id is null and recibido_por is null)
+-- abonos_monto_positivo
+monto > 0
+-- abonos_motivo_largo
+char_length(trim(motivo)) between 10 and 300
+-- abonos_termina_solo_el_abono
+not termino_el_descuento or tipo = 'abono'
+-- abonos_estado_y_anulacion
+   (estado = 'vigente' and fecha_de_anulacion is null and motivo_de_anulacion is null)
+or (estado = 'anulado' and fecha_de_anulacion is not null and char_length(trim(motivo_de_anulacion)) between 10 and 300)
+```
+
+**Índices:** `abonos_id_empresa_unico (id, empresa_id)`; `abonos_descuento_idx (descuento_id, fecha)` (sirve también a la cascada);
+`abonos_lista_idx (empresa_id, tipo, fecha)`; `abonos_movimiento_unico (movimiento_id) where movimiento_id is not null`;
+`abonos_novedad_unico (novedad_id) where novedad_id is not null`.
+
+**RLS:** `politicaPorEmpresa()`, `politicaPorAlcance(ALCANCE_DE_LOCALIDADES, 'localidad_id')` y
+`politicaPorAlcance(ALCANCE_DE_GRUPOS, 'grupo_de_pago_id')`, igual que el descuento.
+
+**Disparador** `planilla.proteger_abono_o_reintegro()` (`BEFORE INSERT OR UPDATE`, `security definer`, `search_path` fijo, SQLSTATE
+`AR010`, que ya traduce `errores-de-protecciones.ts`):
+- al insertar un `abono`, el descuento debe ser `anticipo` o `deuda_con_el_patrono` y estar `vigente`
+  (`abono_de_descuento_no_condonable`);
+- un registro `anulado` no vuelve a `vigente` (`abono_o_reintegro_anulado`).
+
+**El saldo.** Hoy el saldo es `monto_total − tomado`. Pasa a ser una sola función de dominio:
+
+```
+saldoDelDescuento = monto_total − tomado (o aprobado, en la lista) − Σ abonos vigentes + Σ reintegros vigentes
+```
+
+- El motor (`LectorDeDescuentosDeCalculoDrizzle`) suma los abonos y reintegros vigentes de los descuentos que lee con una consulta
+  Drizzle normal. Calcular ya exige ver a todas las personas, y la tabla tiene el mismo alcance que el descuento.
+  `planilla.descontado_de_los_descuentos` **no cambia**.
+- La lista y la ficha (`ConsultasDeDescuentos`), la condonación (`saldoCondonado`), `exigirCondonacionPermitida` y el finiquito de
+  PL-8f usan la misma función.
+- `terminar_descuentos_cubiertos` y `reabrir_descuentos_cubiertos` cuentan los abonos y reintegros (§37.6).
+
+**Reglas de dominio que la base apoya:**
+- Abonar o reintegrar bloquea el descuento (`descuentoBloqueado`, `for update`) y pone `actualizado_en = now()` en el descuento. Así,
+  `descuentos_cambiados_tras_calcular` obliga a volver a calcular la planilla que ya lo había tomado; no hace falta tocar esa función.
+- **Abono:** como máximo, el saldo (con lo aprobado). Si lo deja en cero, en la misma transacción el descuento pasa a `terminado`,
+  con el motivo «Saldo pagado con abono» y `cubierto_en_planilla_id` nulo. El abono se guarda con `termino_el_descuento = true` y no
+  hay condonación ni aviso de salario.
+- **Reintegro:** como máximo, lo descontado en planillas aprobadas menos lo ya reintegrado. En un descuento `terminado`, solo hasta
+  dejar el saldo en cero (lo que se descontó de más); si es más, se pide anular la planilla. Vale para cualquier clase (en un
+  embargo, la reintegra el patrono y no el juzgado); pide `planilla.embargos.ver` si el descuento es un embargo.
+- **Cómo se paga el reintegro** (`planilla.descuentos.forma_de_reintegro`, §37.9):
+  - `en_planilla` crea una novedad de clase `monto` con el concepto de sistema `reintegro_de_descuento` (§37.5 f), origen
+    `descuentos`, `modulo_de_origen = 'planilla'` y `documento_de_origen_id = <id del reintegro>`;
+  - `por_bancos` ordena a Bancos la transferencia o el cheque con el concepto nuevo `reintegro_a_trabajador`;
+  - sin Bancos activo, siempre `en_planilla`.
+- **Abono con Bancos activo:** solo `deposito`, con el concepto nuevo `cobro_a_trabajador`. Sin Bancos, solo `efectivo` con quien lo
+  recibió, como la regla P-5 del pago (P-8d-2).
+- **Anular:**
+  - un abono vuelve a subir el saldo; si había terminado el descuento, lo reabre (`vigente`, auditoría `reabrir`) en la misma
+    transacción;
+  - un reintegro `en_planilla` solo se anula mientras su novedad no la haya tomado una planilla aprobada (ya lo impide
+    `proteger_novedad_tomada`), y se anula también la novedad;
+  - con movimiento de Bancos, se pide a Bancos que lo anule, como en el anticipo (§31.4 2 c).
+- **Permisos** (asignables, en `permisos-de-descuentos.ts`):
+  - `planilla.anticipos.abonar`: registrar y anular abonos de anticipos y deudas con el patrono;
+  - `planilla.descuentos.reintegrar`: registrar y anular reintegros.
+  - Los dos piden además `planilla.montos.ver`, como escribir un descuento.
+- **Auditoría** (recurso `planilla.descuentos`, permanente y sensible; `registroId` = el descuento):
+  - `crear` para el abono;
+  - `pagar` para el reintegro;
+  - `anular` para la anulación de cualquiera de los dos.
+  - `anterior` lleva el abono o reintegro y el saldo antes y después. No hace falta un recurso nuevo.
+- **Excel:** no lleva. Es una operación y se registra desde la ficha del descuento.
+
+### 37.5 c) a f): vale del período, plan del anticipo, aumento de deuda y condonación
+
+**c) `vale_del_periodo`.**
+- `FORMAS_DE_DESCUENTO` suma `vale_del_periodo`. En la base:
+  - `descuentos_forma_valida`: `forma in ('cuota', 'porcentaje', 'monto_mensual', 'vale_del_periodo')`;
+  - `descuentos_forma_con_su_cuota`: rama nueva `or (forma = 'vale_del_periodo' and cuota is null and porcentaje is null)`;
+  - check nuevo `descuentos_vale_solo_de_anticipo`: `forma <> 'vale_del_periodo' or clase = 'anticipo'`. El monto total ya lo exige
+    `descuentos_condonable_con_total`.
+- **Cuota del excedente sin reescribir el descuento.** Lo que pasa del devengado se cobra en `ceil(E / periodos_minimos_del_plan)`,
+  donde E es el monto total menos lo que tomó la planilla del período de su fecha.
+  - E se recalcula cada vez con la función nueva `planilla.tomado_en_el_periodo_de_los_vales(planilla uuid, trabajadores uuid[])`
+    (`security definer`): suma, por cada descuento con `forma = 'vale_del_periodo'`, las líneas vigentes de las otras planillas
+    calculadas, aprobadas o pagadas, no complementarias, cuyo `desde … hasta` contiene `fecha_de_inicio`.
+  - Así no se cambia la forma ni la cuota de un descuento ya aplicado, que `AR010` impediría.
+  - Si el vale se registró cuando la planilla de su período ya estaba aprobada, E es el total y sale `vale_excede_devengado`.
+- Solo se acepta con `planilla.anticipos.vales_del_periodo = true` (dominio, formulario y Excel).
+
+**d) Plan del anticipo.**
+- Columna nueva `periodos_minimos_del_plan smallint` (nulo) en `descuentos_programados`. Es la foto de
+  `planilla.anticipos.periodos_minimos` al crear el anticipo y la usan:
+  - la validación de la cuota sin autorización (`ceil(monto / N)`), al crear y al corregir, con la misma N de siempre;
+  - la cuota del excedente del vale.
+- Check `descuentos_anticipo_con_periodos`:
+  `(clase = 'anticipo') = (periodos_minimos_del_plan is not null) and (periodos_minimos_del_plan is null or periodos_minimos_del_plan >= 5)`.
+- La migración generada lleva, entre el `ADD COLUMN` y el `ADD CONSTRAINT`, el relleno
+  `UPDATE planilla.descuentos_programados SET periodos_minimos_del_plan = 5 WHERE clase = 'anticipo';` (el mínimo legal que regía).
+  Se edita la migración generada antes de que se aplique en ningún lado.
+- **Vista previa del plan:** `POST /planilla/anticipos/plan` (sin datos guardados). Pide `planilla.anticipos.pagar` o
+  `planilla.descuentos.crear`, además de `planilla.montos.ver`. Responde la cuota y el número de planillas con la misma función de
+  dominio que `RegistrarAnticipo`.
+
+**e) Aumento de deuda e inicio lejano.** No hay columna nueva.
+- Con `planilla.descuentos.aumento_de_deuda = exigir_constancia`, subir el monto total de un anticipo o una deuda `vigente` pide la
+  constancia del aumento. Esa constancia **reemplaza** la del descuento (tipo, número, fecha y archivo), porque la constancia vigente
+  debe cubrir el monto vigente. La anterior queda en `anterior` de la entrada `corregir`, que es permanente.
+- Subir el monto solo se puede antes de que una planilla aprobada aplique el descuento (`AR010`).
+- `inicio_de_cobro_lejano` es solo un aviso que compara `fecha_de_inicio` con `planilla.descuentos.dias_aviso_inicio_lejano`.
+
+**f) Condonación: `planilla.condonaciones`.**
+- Hoy una condonación solo deja la entrada `cerrar` o `corregir` con `saldoCondonadoCentavos`. El reporte de §34 decisión 6 (monto,
+  quién, motivo, tratamiento y planilla del ingreso afecto) y el ingreso afecto necesitan un registro que se pueda consultar.
+- La auditoría sigue igual. La tabla **no** entra en el saldo: terminar o anular ya cierra el descuento, y corregir ya bajó el
+  `monto_total`. Así no se cuenta dos veces.
+
+| Columna | Tipo | Nulo | Notas |
+|---|---|---|---|
+| `id`, `empresa_id` | `uuid` | no | Como siempre |
+| `descuento_id`, `localidad_id`, `grupo_de_pago_id` | `uuid` | no | Llave en cascada `condonaciones_descuento_fk`, igual que en §37.4 |
+| `origen` | `text` | no | `terminar`, `anular` o `corregir` (la entrada de la auditoría que la acompaña) |
+| `fecha` | `date` | no | |
+| `monto` | `numeric(14,2)` | sí | Lo condonado; nulo solo con saldo desconocido (§31.6 punto 2) |
+| `saldo_desconocido` | `boolean` | no, `false` | |
+| `motivo` | `text` | no | 10 a 300 letras |
+| `tratamiento` | `text` | no | Foto de `planilla.anticipos.tratamiento_de_condonacion`: `ingreso_afecto_en_planilla` o `solo_avisar` |
+| `novedad_id` | `uuid` | sí | La novedad del ingreso afecto; → `planilla.novedades (id, empresa_id)` |
+| `...marcasDeTiempo`, `...autoria` | | | `creado_por` es «quién condonó» |
+
+- Checks:
+  - `condonaciones_origen_valido`;
+  - `condonaciones_tratamiento_valido`;
+  - `condonaciones_monto_o_desconocido`: `(monto is null) = saldo_desconocido and (monto is null or monto > 0)`;
+  - `condonaciones_motivo_largo`;
+  - `condonaciones_ingreso_segun_tratamiento`: `(tratamiento = 'ingreso_afecto_en_planilla' and monto is not null) = (novedad_id is not null)`.
+- Índices:
+  - `condonaciones_descuento_idx (descuento_id)`;
+  - `condonaciones_fecha_idx (empresa_id, fecha)` (reporte);
+  - `condonaciones_novedad_unico (novedad_id) where novedad_id is not null`.
+- RLS como el descuento. Privilegios: solo agregar (`sin: ['update', 'delete']`). La cascada de alcance corre como dueño, así que no
+  la frenan.
+- **El ingreso afecto va por novedades**, sin cambios en el motor para leerlo:
+  - se crean dos novedades de clase `monto` con origen `descuentos` y el mismo `documento_de_origen_id` (la condonación):
+    - un ingreso con el concepto de sistema `condonacion_de_deuda`;
+    - un descuento por el mismo monto con el concepto de sistema `condonacion_aplicada`. El dinero ya lo recibió el trabajador como
+      anticipo: el neto no sube. En la partida, débito a gasto de personal y crédito a anticipos al personal (§34.2, contador);
+  - el índice `novedades_origen_unico` ya existe y admite las dos, porque el concepto es distinto;
+  - el motor debe tratar el par como una unidad, fuera de la prelación. Si el IGSS y el ISR del ingreso no caben en el neto, la
+    diferencia va a `pendienteNoDescontado`. Lo valida el contador (P-8d-7).
+- **Fecha de las novedades** (de la condonación y del reintegro `en_planilla`): la mayor entre hoy y el día siguiente al `hasta` de la
+  última planilla ordinaria aprobada o pagada del grupo de la persona. Si la relación terminó, la toma el finiquito o una
+  complementaria.
+- **Función nueva** `planilla.novedades_de_descuentos_sin_tomar(planilla uuid) returns bigint` (`security definer`): cuenta las
+  novedades vigentes de origen `descuentos`, sin `planilla_id`, con fecha dentro del período y de personas con recibo vigente en la
+  planilla.
+  - `exigirDescuentosAlDia` la suma a `descuentos_cambiados_tras_calcular` y responde el mismo error
+    `descuentos_cambiados_despues_de_calcular`.
+  - Así, aprobar sin volver a calcular no deja una novedad de condonación o de reintegro huérfana en un período cerrado.
+- **Novedades.**
+  - `ORIGENES_DE_NOVEDAD` suma `descuentos`; el check `novedades_origen_valido` lo genera drizzle.
+  - Las novedades de ese origen no se editan ni se anulan desde Novedades: solo las tocan los casos de uso de condonación y de
+    reintegro.
+  - Las condonaciones anteriores a PL-8d no se recalculan (§31.4 punto 3). No hay filas que rellenar.
+- **Naturalezas y conceptos nuevos** (dominio; los valida `contador-guatemala` antes de programar, P-8d-7):
+
+  | Clave de sistema | Naturaleza (nueva, `soloDeSistema`) | Tipo | Afectaciones propuestas |
+  |---|---|---|---|
+  | `reintegro_de_descuento` | `reintegro_de_descuento` | ingreso | ninguna (no es salario: §34 decisión 5) |
+  | `condonacion_de_deuda` | `condonacion_de_deuda` | ingreso | IGSS e ISR; no indemnización, aguinaldo, Bono 14, vacaciones, mínimo ni base embargable |
+  | `condonacion_aplicada` | `condonacion_aplicada` | descuento | ninguna |
+
+  - Entran en `DEFINICIONES` de `conceptos-de-ley.ts`, con forma `monto_fijo` y sin prorrateo. La siembra perezosa las da a cada
+    empresa, sin migración de datos.
+  - El check `conceptos_de_planilla_tipo_y_naturaleza` sale de `NATURALEZAS`, así que drizzle lo regenera en la migración del paso.
+
+### 37.6 h) Efectivo del anticipo: `planilla.entregas_de_anticipos`, y lo que cambia en los retiros
+
+Con la constancia (firma o huella) en una tabla propia, `descuentos_programados` casi no se toca: el anticipo en efectivo sin banco
+(§34 decisión 2) y el del efectivo de un retiro (§34.1 decisión 3) dejan la misma constancia que `pagos_de_recibos`.
+
+| Columna | Tipo | Nulo | Notas |
+|---|---|---|---|
+| `id`, `empresa_id` | `uuid` | no | |
+| `descuento_id`, `localidad_id`, `grupo_de_pago_id` | `uuid` | no | Llave en cascada `entregas_de_anticipos_descuento_fk`, igual que en §37.4 |
+| `forma` | `text` | no | `efectivo_sin_banco` o `efectivo_de_retiro` |
+| `retiro_id` | `uuid` | sí | → `planilla.retiros_de_efectivo (id, empresa_id)` |
+| `monto` | `numeric(14,2)` | no | El monto total del anticipo (> 0) |
+| `entregado_en` | `timestamptz` | sí | |
+| `entregado_por` | `uuid` | sí | → `core.usuarios` (el custodio del retiro; sin banco, quien registra el pago) |
+| `constancia` | `text` | sí | `firma` o `huella` |
+| `vigente` | `boolean` | no, `true` | |
+| `...marcasDeTiempo`, `...autoria` | | | |
+
+- **Checks:**
+  - `entregas_de_anticipos_forma_valida`;
+  - `(forma = 'efectivo_de_retiro') = (retiro_id is not null)`;
+  - `monto > 0`;
+  - `constancia is null or constancia in ('firma', 'huella')`;
+  - `(entregado_en is null) = (constancia is null) and (entregado_en is null) = (entregado_por is null)` (igual que
+    `pagos_de_recibos_entrega_completa`);
+  - `forma <> 'efectivo_sin_banco' or entregado_en is not null`: sin banco, la entrega y su constancia se registran al pagar.
+- **Índices:**
+  - `entregas_de_anticipos_vigente_unico (descuento_id) where vigente`;
+  - `entregas_de_anticipos_descuento_idx (descuento_id)`;
+  - `entregas_de_anticipos_retiro_idx (retiro_id) where retiro_id is not null`;
+  - `entregas_de_anticipos_entregado_por_idx (entregado_por) where entregado_por is not null`.
+- **RLS:** empresa y alcance, como el descuento. **Privilegios:** `sin: ['delete']` y
+  `actualizarSolo: ['vigente', 'entregado_en', 'entregado_por', 'constancia', 'actualizado_en', 'actualizado_por']`, como
+  `pagos_de_recibos`.
+- **Disparadores:**
+  - `planilla.proteger_entrega_de_anticipo()` (`BEFORE UPDATE`):
+    - una entrega marcada no se desmarca ni cambia de constancia;
+    - una entrega marcada no deja de estar vigente: el dinero ya salió, así que anular el anticipo es condonar (§31.5) y la entrega se
+      queda;
+    - una entrega no vigente no vuelve a estar vigente.
+  - `planilla.verificar_entrega_de_anticipo()`, disparador de restricción `AFTER INSERT OR UPDATE`, `DEFERRABLE INITIALLY DEFERRED`:
+    - el monto es el `monto_total` de un descuento de clase `anticipo` (S16);
+    - con retiro: al insertar, el retiro está `abierto`, y lo repartido (pagos vigentes más entregas vigentes del retiro) no pasa de
+      lo retirado (`retiro_excedido`).
+- **`descuentos_programados`:**
+  - `FORMAS_DE_PAGO_DE_ANTICIPO` suma `efectivo_de_retiro`;
+  - `descuentos_pago_de_anticipo` suma la rama
+    `(forma_de_pago = 'efectivo_de_retiro' and movimiento_id is null and pagador is null)` dentro de la condición del anticipo pagado.
+- **Estado del anticipo con retiro** (regla fija de §34.2 a y b):
+  - Asignarlo al retiro crea la entrega sin marcar y el descuento sigue `por_pagar`. Así `descuentos_por_pagar_sin_pago` no cambia.
+  - Cuando el custodio marca la entrega con firma o huella, en la misma transacción el descuento pasa a `vigente` con
+    `forma_de_pago = 'efectivo_de_retiro'`, `fecha_de_pago` = fecha de la entrega y `pagado_por` = quien lo asignó al retiro (el
+    `creado_por` de la entrega).
+  - Hasta entonces no se descuenta nada.
+  - Quitarlo del retiro antes de la entrega deja la entrega `vigente = false` y el anticipo `por_pagar`.
+- **Retiros (funciones de PL-9 que se reemplazan en la migración `--custom`; PL-8f no las toca):**
+  - `planilla.verificar_totales_del_pago()`: lo repartido del retiro suma también las entregas vigentes de anticipos;
+  - `planilla.entregas_pendientes_del_retiro(retiro)`: cuenta también las entregas de anticipos sin marcar;
+  - nueva `planilla.repartido_del_retiro(retiro uuid) returns table (a_recibos numeric, a_anticipos numeric)` (`security definer`):
+    la usan `repartidoDelRetiro`, el desglose (`conceptosDelDesglose` suma la línea `anticipo_de_salario`), liquidar, el tope
+    `por_pagar` de `planilla.retiros.tope` y la sección «Retiros abiertos» del reporte de PL-12.
+- **Avisos:** la bancarización (C8) se avisa por anticipo, igual que por recibo.
+- **Auditoría:** `entregar` en `planilla.descuentos`.
+- **Evento:** `planilla.anticipo_pagado` suma `forma = 'efectivo_de_retiro'` y `retiroId` (contrato en `core/contratos`); se publica
+  al marcar la entrega.
+- **Partida** (cuando Contabilidad la consuma, PL-CT): débito a anticipos al personal; crédito a efectivo en custodia (con retiro) o a
+  caja (sin banco).
+
+**`terminar_descuentos_cubiertos` y `reabrir_descuentos_cubiertos` (migración `--custom`; ver §37.2 punto 3):**
+- `terminar` compara `monto_total` con lo aprobado **más los abonos y menos los reintegros vigentes**. Sin esto, un anticipo con abono
+  nunca llegaría a `terminado`.
+- `reabrir` también reabre los descuentos `terminados` por un abono vigente (`termino_el_descuento`) que tenían líneas en la planilla
+  que se anula: al anularla, el saldo vuelve a ser mayor que cero.
+- Las dos siguen poniendo `actualizado_en = now()` (§31.2).
+
+### 37.7 Privilegios (`core/base-datos/restricciones-de-planilla.ts`)
+
+```ts
+/** Un abono o reintegro no se borra ni se reescribe: solo se anula (§37.4). */
+'planilla.abonos_y_reintegros': {
+  sin: ['delete'],
+  actualizarSolo: ['estado', 'fecha_de_anulacion', 'motivo_de_anulacion', 'actualizado_en', 'actualizado_por'],
+},
+/** Lo condonado solo se agrega (§37.5 f). */
+'planilla.condonaciones': { sin: ['update', 'delete'] },
+/** De la entrega de un anticipo solo cambian su vigencia y la constancia que marca quien entrega (§37.6). */
+'planilla.entregas_de_anticipos': {
+  sin: ['delete'],
+  actualizarSolo: ['vigente', 'entregado_en', 'entregado_por', 'constancia', 'actualizado_en', 'actualizado_por'],
+},
+```
+
+`planilla.descuentos_programados` sigue con `{ sin: ['delete'] }`. Las funciones nuevas siguen la regla de las anteriores (§27.4):
+- `security definer` y `set search_path = pg_catalog, planilla`;
+- la empresa sale de `nullif(current_setting('app.empresa_id', true), '')::uuid`;
+- devuelven solo ids o números;
+- `revoke execute … from public` y `grant execute … to arrancar_app`. A las funciones de los disparadores no se les da `grant`.
+
+### 37.8 Fuera de Planilla
+
+- **Bancos:**
+  - conceptos de sistema `cobro_a_trabajador` («Cobros de anticipos y préstamos al personal», `credito`, operación) y
+    `reintegro_a_trabajador` («Reintegros de descuentos al personal», `debito`, operación, pide aprobación como los demás de Planilla);
+  - van en `conceptos-iniciales.ts`, `conceptos-reservados.ts` (`MODULO_PLANILLA`) y `ClaveDeConceptoDeSistema`;
+  - migración `--custom` de Bancos con el patrón de `0047_conceptos_de_planilla` (adopta un concepto de la empresa con el mismo
+    nombre normalizado o lo crea en las empresas que ya tienen conceptos).
+  - Planilla ya depende de Bancos por el mediador; no hay llave nueva hacia Bancos aparte de `movimiento_id`.
+- **Core:** las tres tablas en `RESTRICCIONES_DE_PLANILLA`. No hacen falta acciones de auditoría nuevas (`crear`, `pagar`, `anular`,
+  `entregar` y `reabrir` ya existen). Los contratos de eventos nuevos van en `core/contratos/planilla.contratos.ts`, con el dinero en
+  centavos: `planilla.abono_registrado`, `planilla.abono_anulado`, `planilla.reintegro_registrado`, `planilla.reintegro_anulado` y
+  `planilla.condonacion_registrada` (con `tratamiento`). Contabilidad todavía no los consume (PL-CT).
+- **Cuentas por cobrar:** nada. El documento de venta de la tienda se guarda como número (P-8d-6).
+
+### 37.9 Configuración (`definirConfiguracion`, niveles `empresa` e `instalacion`)
+
+| Clave | Esquema | Predeterminado | Auditada | Archivo |
+|---|---|---|---|---|
+| `planilla.anticipos.periodos_minimos` | `z.number().int().min(5).max(24)` | `5` | sí (baja o sube una protección del trabajador) | `configuracion-de-anticipos.ts` |
+| `planilla.anticipos.vales_del_periodo` | `z.boolean()` | `false` | sí | ídem |
+| `planilla.anticipos.tratamiento_de_condonacion` | `z.enum(['ingreso_afecto_en_planilla', 'solo_avisar'])` | `ingreso_afecto_en_planilla` | sí (§34 decisión 6) | ídem |
+| `planilla.anticipos.dias_por_pagar_para_avisar` | `z.number().int().min(1).max(60)` | `3` | no (solo avisa) | ídem |
+| `planilla.descuentos.aumento_de_deuda` | `z.enum(['avisar', 'exigir_constancia'])` | `avisar` | sí (§31.5 punto 3) | `configuracion-de-descuentos.ts` (nuevo) |
+| `planilla.descuentos.dias_aviso_inicio_lejano` | `z.number().int().min(1).max(730)` | `90` | no | ídem |
+| `planilla.descuentos.forma_de_reintegro` | `z.enum(['en_planilla', 'por_bancos'])` | `en_planilla` | sí | ídem |
+
+- Ninguna es `publica`: la pantalla muestra lo que responde el servidor (§34).
+- §34 decisión 6 y §34.2 decían «cuenta y empresa» para `tratamiento_de_condonacion`. Aquí va en **empresa e instalación**, que es la
+  regla de toda configuración nueva. Se pregunta en P-8d-8.
+- `planilla.configuracion` ya es de auditoría permanente desde la migración 0030, así que no hace falta otra migración del catálogo.
+
+### 37.10 Migraciones, pruebas de base y orden de implementación
+
+**Migraciones de Planilla** (los números son los siguientes libres al programar; ver §37.2 punto 4):
+1. **Generada** (`bd:generar -w servidor -- planilla constancias_abonos_y_entregas`):
+   - en `descuentos_programados`, las columnas de §37.3 y §37.5 d, los checks nuevos y reescritos, la llave y el índice del archivo,
+     y `descuentos_alcance_unico`;
+   - las tablas `abonos_y_reintegros`, `condonaciones` y `entregas_de_anticipos`, con sus políticas;
+   - los checks de `novedades` y `conceptos`;
+   - más el `UPDATE` de relleno de §37.5 d, puesto a mano en su lugar.
+2. **`--custom`** (`saldo_con_abonos_y_retiros_con_anticipos`):
+   - se reemplazan `terminar_descuentos_cubiertos`, `reabrir_descuentos_cubiertos`, `verificar_totales_del_pago` y
+     `entregas_pendientes_del_retiro`;
+   - se crean `tomado_en_el_periodo_de_los_vales`, `novedades_de_descuentos_sin_tomar` y `repartido_del_retiro`, los disparadores
+     `proteger_abono_o_reintegro`, `proteger_entrega_de_anticipo` y `verificar_entrega_de_anticipo`;
+   - `revoke` y `grant` como en §37.7.
+   - Corre como dueño de la base. Ninguna migración ya aplicada se edita.
+
+Más la migración `--custom` de Bancos de §37.8.
+
+**Pruebas de base obligatorias** (junto a las de `planilla-funciones-de-*`):
+1. Cada check rechaza su caso:
+   - deuda sin subtipo o sin constancia;
+   - daños con `documento_firmado`;
+   - tienda sin número;
+   - abono con `novedad_id`;
+   - vale de una clase que no es anticipo;
+   - anticipo sin `periodos_minimos_del_plan`;
+   - entrega sin banco y sin constancia.
+2. RLS: otra empresa no ve abonos, condonaciones ni entregas, y un usuario sin la localidad del descuento tampoco.
+3. **Cascada de alcance:** `ubicar_descuentos_de` sobre una persona con abono, condonación y entrega mueve las tres filas, corriendo
+   como `arrancar_app`, sin error de privilegios ni de RLS.
+4. `terminar_descuentos_cubiertos` termina un anticipo de 500 con un abono de 200 y 300 aprobados. `reabrir` lo reabre al anular la
+   planilla si lo había terminado el abono. Esta prueba también detecta que otra migración haya pisado las funciones (§37.2).
+5. El retiro no se pasa con un anticipo más los recibos (`retiro_excedido`), y liquidar cuenta la entrega del anticipo sin marcar.
+6. Una entrega marcada no se desmarca ni deja de estar vigente; un abono anulado no revive.
+7. Las funciones nuevas: sin `execute` para `public`, y aisladas por empresa.
+8. `privilegios-restringidos` incluye las tres tablas: la prueba existente falla si falta alguna.
+
+**Orden de implementación** (un commit cada uno, servidor con pruebas; el cliente es PL-8dc):
+1. Datos: tablas, checks, migración generada, privilegios y las pruebas de base 1, 2, 3 y 8.
+2. Migración `--custom` con funciones y disparadores, y las pruebas 4 a 7.
+3. a) Subtipo y constancia: dominio, Excel, DTO y ruta del archivo.
+4. d) `periodos_minimos`: configuración, foto en el anticipo y vista previa del plan.
+5. c) `vale_del_periodo`: configuración, motor y aviso `vale_excede_devengado`.
+6. b) Abono: caso de uso, concepto de Bancos, permiso y saldo único (lector, DTO, condonación).
+7. b) Reintegro: novedad o Bancos, `forma_de_reintegro` y permiso.
+8. f) e i): condonaciones con su tratamiento, par de novedades, texto de «Terminar» y aprobación con
+   `novedades_de_descuentos_sin_tomar`.
+9. e) `aumento_de_deuda` e `inicio_de_cobro_lejano`.
+10. h) Entregas: sin banco con constancia, y anticipo con el efectivo de un retiro (asignar, entregar y quitar; desglose, liquidar y
+    tope).
+11. g) y j) Reportes (sección Reportes: imprimir y exportar; permisos `planilla.reportes.ver` o `.exportar` más `planilla.montos.ver`):
+    - «Anticipos y deudas condonados (total o parcial)», desde `condonaciones` (monto o «desconocido», quién, motivo, origen,
+      tratamiento y planilla del ingreso afecto);
+    - «Anticipos registrados y pagados por la misma persona» (`creado_por = pagado_por` del descuento, o la entrega marcada por quien
+      lo registró);
+    - «Anticipos por pagar», con el filtro y el aviso «con más de N días» (`descuentos_estado_idx` ya sirve).
+12. k) DTO: concepto elegible, nombre del beneficiario, acciones que dice el servidor y enlace del aviso `embargo_sin_minimo_conocido`.
+
+Después, la prueba de punta a punta de `pruebas-qa` (condición para cerrar PL-8d) y la revisión de `seguridad` del archivo y de las
+funciones `security definer` nuevas.
+
+### 37.11 Preguntas abiertas (primero al especialista, después al `representante-del-usuario`)
+
+| # | Pregunta | Opciones | Recomendación |
+|---|---|---|---|
+| P-8d-1 | ¿Las tablas hijas llevan el alcance del descuento? | a) Columnas de alcance con llave en cascada (§37.4). b) Solo RLS por empresa, y toda lectura pasa por el descuento | **a**: defensa en profundidad sin tocar `ubicar_descuentos_de`; cuesta un índice único más en el descuento |
+| P-8d-2 | ¿Abono en efectivo con Bancos activo? | a) Solo depósito, como P-5. b) También efectivo, con quien lo recibió | **a**: un solo camino auditable para el dinero que entra (`contador-guatemala`) |
+| P-8d-3 | ¿Hasta cuánto se reintegra en un descuento terminado? | a) Solo lo descontado de más (saldo negativo). b) Cualquier monto, y el descuento se reabre | **a**: no se reabren registros cerrados; para más, se anula la planilla |
+| P-8d-4 | ¿El archivo de la constancia se puede agregar después de que una planilla aprobada aplicó el descuento? | a) No, en PL-8d. b) Sí, de nulo a valor, sumando `constancia_archivo_id` a las columnas libres de `AR010` | **a** en PL-8d y **b** en un paso corto después de unir PL-8f, para no tocar el disparador común mientras las dos filas están abiertas |
+| P-8d-5 | ¿La solicitud del sindicato (cuota sindical) y la autorización de los voluntarios usan estas columnas de constancia? | a) Sí, con tipos nuevos en un paso posterior. b) No | **a**: no cambia el esquema, solo el check (`abogado-laboral-guatemala`) |
+| P-8d-6 | ¿La deuda de tienda se enlaza con el documento de Ventas? | a) Número en texto. b) Llave a Cuentas por cobrar | **a**: Planilla no depende de ese módulo |
+| P-8d-7 | Afectaciones de `condonacion_de_deuda` y el par de novedades (§37.5 f) | Las de la tabla de §37.5 | Validar con `contador-guatemala` y con el abogado para el IGSS antes del paso 8 |
+| P-8d-8 | Niveles de `tratamiento_de_condonacion` | a) Empresa e instalación (regla de configuración nueva). b) Cuenta y empresa (texto de §34) | **a**; si el dueño quiere fijarlo para todas sus empresas, se decide aparte |
+| P-8d-9 | Tope de `periodos_minimos` | 24, u otro | 24 (seis meses de planillas semanales); solo lo sube la empresa |
+| P-8d-10 | ¿Abonar, reintegrar o anular un abono piden la separación de funciones de los anticipos? | a) No: permiso propio, tope por lo descontado y auditoría. b) Sí, con `planilla.anticipos.separacion_de_funciones` | **a**, con consulta a `seguridad`: el reintegro está acotado por lo descontado y el abono no saca dinero |
+
+**Respuesta del representante del usuario (2026-12-21), hallazgos de la revisión de PL-8d y preguntas P-8d-1 a P-8d-10 (§37.11)**
+
+Dictámenes (resumen):
+- **abogado-laboral-guatemala:** anular un abono en un descuento ya cerrado deja saldo sin cobrar y sin registro. Es una condonación de hecho (CT art. 99) que se salta el permiso `condonar` y el tratamiento de §34 decisión 6. Propone reabrir el descuento si lo cerró una planilla o el propio abono, sin condonación y con la relación laboral vigente. En los demás casos, 409. Descarta exigir que se anule la planilla. Bajar el monto por debajo de lo cobrado inventa una condonación y un saldo negativo: regla fija. P-8d-2: pide abrir el efectivo con Bancos por el riesgo de cobrar dos veces. P-8d-3, 4, 5, 6 y 9: de acuerdo con la recomendación. Para P-8d-5 da los tipos `solicitud_del_sindicato` y `autorizacion_del_trabajador` (CT art. 61 ñ, Convenio 95 de la OIT, art. 8). P-8d-7: la condonación es ingreso afecto al IGSS (certeza media) y no entra en indemnización, aguinaldo, Bono 14, vacaciones, salario mínimo ni base embargable (certeza media-alta). P-8d-10: separación de funciones al anular un abono en efectivo. El texto del art. 99 todavía no se ha cotejado con el oficial (pendiente de §34).
+- **contador-guatemala:** separa los casos por el estado del descuento. Si una planilla lo cubrió, se reabre y la reversión lleva la fecha de la anulación. Si se cerró con condonación o está anulado, 409. Es regla fija y conviene repetirla en el disparador. Lo condonado al corregir = saldo anterior − saldo nuevo. P-8d-2: a, regla fija como P-5. El 409 sirve solo mientras no haya clientes, y PL-8d no se cierra sin `cobro_a_trabajador`. P-8d-3: a; P-8d-6: a, con la etiqueta «Número del documento de venta (DTE FEL o interno)». P-8d-7: valida la tabla de §37.5 f (ISR por LAT art. 68; sin gross-up; la diferencia va a `pendienteNoDescontado` con aviso; hay que confirmar que el motor sigue la reforma del art. 76 del Decreto 13-2026). P-8d-8: a, empresa e instalación, con auditoría. P-8d-10: a, con constancia del abono en efectivo y con la separación de funciones aplicada a ese abono.
+- **seguridad:** el hallazgo alto es una falla de autorización por la lógica del negocio (CWE-840/841): con `abonar` se logra lo mismo que con `condonar`. Recomienda rechazar y repetir la regla en el disparador (`AR010`). Para EditarDescuento, 400 `monto_total_menor_que_lo_cobrado` y el mismo control en la base. P-8d-1: a, con tres condiciones: el alcance se copia del descuento leído con RLS, el mensaje del disparador no dice nada del descuento, y las pruebas 2 y 3 de §37.10 son obligatorias. P-8d-10: «a con controles» con la variable existente, `avisar` por omisión, y sin variable nueva. El 409 con Bancos se acepta mientras tanto, con su prueba. La subida del archivo de la constancia no se abre sin su revisión.
+
+Decisiones:
+1. **Anular un abono según el estado del descuento (hallazgos alto y sexto).** Regla fija: anular un abono nunca deja un saldo positivo en un descuento cerrado sin pasar por un camino registrado.
+   - `vigente`, o `terminado` por ese mismo abono (`termino_el_descuento` y `cubierto_en_planilla_id` nulo): se anula y, si hace falta, se reabre. Así funciona hoy.
+   - `terminado` porque una planilla aprobada lo cubrió (`cubierto_en_planilla_id` no nulo), sin condonación y con la relación laboral vigente: **se reabre** en la misma transacción. El descuento vuelve a `vigente`, `cubierto_en_planilla_id` queda nulo, se auditan `anular` y `reabrir`, y se avisa al usuario: «El descuento vuelve a cobrarse: el saldo de Q… se descontará en las próximas planillas». El cobro sigue el plan del descuento, con los períodos mínimos (art. 99) y el tope embargable (art. 97). Si había una planilla calculada, se vuelve a calcular. No se toca la planilla aprobada.
+   - Cerrado a mano con condonación, `anulado` o con el finiquito hecho: **409 `abono_de_descuento_cerrado`**, con el mensaje «Este descuento ya se cerró; anular el abono aumentaría lo perdonado sin registrarlo. Corríjalo por su camino o consulte a su contador».
+   - Por qué: abogado y contador, los especialistas de la materia, coinciden en reabrir. Así no se deshace una planilla aprobada que pudo pagarse y declararse al IGSS. Es el criterio del dueño de no cambiar reportes ya cerrados. La preocupación de seguridad (una condonación escondida) queda cubierta, porque al reabrir la deuda vuelve a existir y queda auditada. Ya hay un precedente: anular una planilla reabre sus descuentos (`reabrir_descuentos_cubiertos`).
+   - Configurable: `planilla.anticipos.anular_abono_de_descuento_cubierto` (`reabrir` | `rechazar`), por empresa e instalación, `auditada: true`. Por omisión, `reabrir`. Con `rechazar`, el caso cubierto por una planilla también responde 409 y pide anular primero la planilla. Los casos con condonación, anulado o finiquito dan 409 siempre.
+   - Defensa en profundidad: la rama `UPDATE` a `anulado` de `proteger_abono_o_reintegro` rechaza (`AR010`) cuando el descuento está `anulado` o `terminado` sin ser por ese abono ni por una planilla. Para el caso cubierto por planilla, el caso de uso reabre antes de anular. El detalle lo define `arquitecto-de-datos`.
+   - Pruebas: reabrir el que cubrió una planilla; 409 con condonación manual, con descuento anulado y con finiquito; 409 en todo caso cubierto si la variable está en `rechazar`; y un `UPDATE` directo como `arrancar_app` que recibe `AR010`.
+2. **Corregir un descuento por debajo de lo cobrado (hallazgo 2).** Regla fija, no configurable: si `monto_total` es menor que lo descontado en planillas aprobadas + los abonos vigentes − los reintegros vigentes, se responde 400 `monto_total_menor_que_lo_cobrado` con el mensaje «Lo ya cobrado supera el monto nuevo; anule primero el abono que sobra o registre un reintegro». Lo condonado = saldo anterior − saldo nuevo, los dos con `saldoDelDescuento`. Se suma el control en la base con la misma suma (disparador en el `UPDATE` de `monto_total`, a cargo de `arquitecto-de-datos`). Prueba: total 500 con un abono de 400, corregido a 100.
+3. **P-8d-1:** **a**, con las tres condiciones de seguridad: el alcance se copia del descuento leído con RLS y nunca de la solicitud; el mensaje del disparador no dice nada del descuento; las pruebas 2 y 3 de §37.10 se escriben antes de unir.
+4. **P-8d-2:** **a, regla fija como P-5** (decisión del dueño) y como la decisión 2 del 2026-12-15: con Bancos activo, el abono entra por depósito (`cobro_a_trabajador`) con la fecha en que se recibió el efectivo; sin Bancos, efectivo con quien lo recibió. El efectivo que se recibe en la finca se deposita y se registra. La ayuda dice: «Registre el abono antes de aprobar la próxima planilla para no descontarlo otra vez». El 409 `abono_con_bancos_activo` se acepta **solo mientras tanto** y lleva su prueba. El riesgo de cobrar dos veces que señala el abogado se cierra programando el depósito **en este mismo paso**: PL-8d no se cierra sin él. No se crea la variable `abono_en_efectivo_con_bancos`: abrir el efectivo con Bancos cambiaría la regla P-5 del dueño. Si alguna empresa lo pide, se le pregunta al dueño.
+5. **P-8d-3:** **a**, fijo. En un descuento terminado solo se reintegra lo descontado de más. El reintegro nunca devuelve la cuota laboral del IGSS ni el ISR retenido: esos se corrigen en la planilla.
+6. **P-8d-4:** **a** en PL-8d y **b** (de nulo a valor) en un paso corto después de unir PL-8f. Reemplazar el archivo una vez aplicado el descuento sigue bloqueado. La subida espera la revisión de `seguridad` (firma real, qpdf y tope de tamaño).
+7. **P-8d-5:** **a**, en un paso posterior. Tipos nuevos `solicitud_del_sindicato` (organización y número o fecha del oficio) y `autorizacion_del_trabajador` (cuota de cooperativa y voluntarios: seguros, ahorro, aportes). Exigir la constancia en esas clases es regla fija (CT art. 61 ñ, art. 99, Convenio 95 de la OIT, art. 8).
+8. **P-8d-6:** **a**, número en texto, con la etiqueta «Número del documento de venta (DTE FEL o interno)». La ayuda pide el vale o el documento firmado por el trabajador (CT art. 62 a).
+9. **P-8d-7:** se aprueba la tabla de §37.5 f con los dos dictámenes. `condonacion_de_deuda` afecta al IGSS y al ISR (suma a la proyección anual como ingreso que no se repite). No entra en indemnización, aguinaldo, Bono 14, vacaciones, salario mínimo ni base embargable. `condonacion_aplicada` no tiene afectaciones, va fuera de la prelación y sin gross-up. La diferencia va a `pendienteNoDescontado` con un aviso en el recibo. `reintegro_de_descuento` no tiene afectaciones. El tratamiento es configurable con `planilla.anticipos.tratamiento_de_condonacion`; por omisión, `ingreso_afecto_en_planilla`, el conservador. Antes de programarlo, hay que comprobar que el motor del ISR ya sigue la reforma del art. 76 (Decreto 13-2026). **Con esto se desbloquea f).**
+10. **P-8d-8:** **a**: empresa e instalación, `auditada: true` (cada empresa tiene su NIT y su número patronal).
+11. **P-8d-9:** tope de 24. El mínimo de 5 es de ley y fijo (CT art. 99). La empresa elige de 5 a 24, como ya está programado.
+12. **P-8d-10:** **«a con controles»** (los tres especialistas coinciden), sin variable nueva y con `planilla.anticipos.separacion_de_funciones` (por omisión `avisar`; con `bloquear` se impide):
+    - un **abono en efectivo** no lo registra quien registró ni quien pagó o entregó el anticipo o la deuda;
+    - un **abono** no lo **anula** quien lo registró;
+    - con `avisar` se permite, con aviso y rastro en la auditoría;
+    - el abono por depósito con Bancos y el reintegro quedan sin separación (los respaldan el banco y la aprobación de la planilla);
+    - el abono en efectivo deja una constancia imprimible que firma quien recibió (PL-8dc);
+    - el reporte g) también lista los abonos en efectivo, con quien los registró y quien pagó el anticipo;
+    - «nadie abona ni anula un abono de su propia deuda» se aplica siempre, sin opción, en cuanto Planilla tenga un vínculo cierto entre el usuario y la persona. Si hoy no existe, se deja anotado para cuando exista, sin frenar el paso.
+13. **Pendientes de §37.12.** Ninguno espera a un especialista. Se programan **en este paso**: el depósito `cobro_a_trabajador` con sus eventos, c) `vale_del_periodo`, e) `aumento_de_deuda` e `inicio_de_cobro_lejano`, f) condonaciones (desbloqueada en el punto 9), h) entregas de anticipos (patrón de PL-9, siempre con el recibido del trabajador), g) y j) reportes, k) DTO con las acciones del servidor, y el reintegro. La subida del archivo de la constancia sigue esperando la revisión de `seguridad`.
+14. **Pruebas obligatorias antes de unir:** las del punto 1; la del punto 2; el 409 `abono_con_bancos_activo` mientras exista; las pruebas 2 (usuario de la misma empresa sin la localidad o el grupo: no ve ni lista, y recibe 404 al abonar o anular) y 3 (la cascada como `arrancar_app`) de §37.10; y la importación desde Excel de subtipo y constancia, incluido el rechazo de una deuda con el patrono sin constancia.
+
+Nada de esto se escala al dueño: los puntos 1, 2, 9, 12 y 13 aplican el criterio de los especialistas, el punto 4 mantiene su regla P-5, y todo lo que es de negocio queda configurable con su valor por omisión. El dueño puede cambiar cualquiera de estas decisiones.
+
+
+### 37.12 PL-8d programado en parte (servidor, 2026-12-21)
+
+Se programó el orden de §37.10 hasta donde el diseño no espera una respuesta de los especialistas. Lo demás queda pendiente y
+en la fila PL-8d de §16. Migraciones de Planilla `0061_constancias_y_abonos` (generada, con el relleno de §37.5 d y la restricción
+única movida antes de la llave de los abonos) y `0062_saldo_con_abonos` (`--custom`). Si al unir con PL-8f cambia la numeración,
+se borran las dos, se vuelven a generar detrás de las existentes y se copia el SQL de la `0051` (§37.2 puntos 3 y 4).
+
+**Hecho:**
+
+- **a) Subtipo y constancia** de `deuda_con_el_patrono` (regla fija del dominio, `dominio/constancia-de-descuento.ts`, y de la base con
+  `descuentos_deuda_con_subtipo`, `descuentos_constancia_segun_la_clase`, `descuentos_constancia_completa` y
+  `descuentos_constancia_numero_largo`). Códigos `constancia_obligatoria` (con el campo en `detalles`) y
+  `danos_sin_aceptacion_ni_sentencia`. El anticipo admite el documento firmado; las demás clases, ninguna constancia. Entran en la
+  solicitud, el DTO y el Excel (columnas «Subtipo de deuda», «Tipo de constancia», «Número de constancia» y «Fecha de
+  constancia»). Corregir conserva el archivo ya subido.
+- **d) `planilla.anticipos.periodos_minimos`** (5 a 24, empresa e instalación, `auditada: true`): la foto
+  `periodos_minimos_del_plan` se guarda al crear el anticipo y la usan la validación de la cuota y la cuota por omisión; corregir
+  conserva la foto. **Vista previa del plan:** `POST /planilla/anticipos/plan` (sin guardar nada; pide montos y poder registrar
+  anticipos o crear descuentos) con las mismas reglas de `RegistrarAnticipo`.
+- **b) Abono** (la mitad de b): tabla `planilla.abonos_y_reintegros` completa (también para el reintegro), llave compuesta con
+  `on update cascade`, disparador `proteger_abono_o_reintegro` y privilegios (§37.7). Casos de uso `RegistrarAbono`, `AnularAbono` y
+  `ListarAbonos`, rutas `GET|POST /planilla/descuentos/:id/abonos` y `POST …/abonos/:abonoId/anular`, permiso asignable
+  `planilla.anticipos.abonar` (más ver montos). **Saldo con una sola fuente:** `dominio/abonos/saldo-del-descuento.ts` lo usan el motor, la
+  lista y la ficha (y por ellos la condonación). `terminar_descuentos_cubiertos` y `reabrir_descuentos_cubiertos` cuentan los abonos;
+  al anular una planilla los recibos ya no valen, por eso `reabrir` mira todos los recibos de la planilla. Un abono que deja el
+  saldo en cero termina el descuento («Saldo pagado con abono»), sin condonar ni avisar de salario; anularlo lo reabre (auditoría
+  `anular` y `reabrir`). Abonar o anular sube `actualizado_en` del descuento, así que una planilla calculada debe volver a calcularse.
+- **Hallazgo propio:** los checks del diseño con `char_length(trim(x)) between …` dejaban pasar el nulo (el resultado es `NULL` y un
+  `CHECK` lo acepta). Se escribieron con `is not null` y `coalesce(…, false)`; las pruebas de base los cubren.
+
+**Decisiones (lo más simple que respeta la intención):**
+
+1. **Abono con Bancos activo.** El diseño (P-8d-2, recomendación a) pide un depósito de Bancos con el concepto `cobro_a_trabajador`.
+   Ese camino y el concepto de Bancos quedan pendientes; mientras tanto, con Bancos activo el abono responde
+   `abono_con_bancos_activo` (422, como las demás reglas de negocio) y sin Bancos solo se acepta efectivo con quien lo recibió. No se abrió el efectivo con Bancos.
+2. **Eventos.** `planilla.abono_registrado` y `planilla.abono_anulado` (§37.8) no se publican todavía: Contabilidad no los consume
+   (PL-CT) y llegan con el depósito.
+3. **Vale del período, condonaciones, reintegro, entregas de anticipos y reportes** se dejan completos para otra pasada (abajo): dependen
+   de la validación de `contador-guatemala` (P-8d-7), del motor o del patrón de retiros de PL-9.
+4. El permiso del archivo y su subida (`POST /planilla/descuentos/:id/constancia`) quedan con la revisión de `seguridad`.
+
+**Pendiente de PL-8d (no hecho):**
+
+- **b) Reintegro:** caso de uso, novedad `en_planilla` con el concepto de sistema `reintegro_de_descuento` (y su naturaleza, que valida el
+  contador, P-8d-7), `planilla.descuentos.forma_de_reintegro` por Bancos (`reintegro_a_trabajador`), permiso
+  `planilla.descuentos.reintegrar`. La tabla y el saldo ya lo esperan.
+- **b) Abono con Bancos:** depósito con el concepto `cobro_a_trabajador` (migración `--custom` de Bancos, §37.8) y los eventos.
+- **c) `vale_del_periodo`**, `planilla.anticipos.vales_del_periodo`, el aviso `vale_excede_devengado` y la función
+  `tomado_en_el_periodo_de_los_vales`.
+- **e) `aumento_de_deuda` e `inicio_de_cobro_lejano`** (configuración y avisos).
+- **f) Condonaciones:** tabla `planilla.condonaciones`, `planilla.anticipos.tratamiento_de_condonacion`, el par de novedades, el texto
+  de «Terminar» y `novedades_de_descuentos_sin_tomar` (necesita la validación de P-8d-7 y P-8d-8).
+- **g) y j) Reportes** de condonados, de lo registrado y pagado por la misma persona y de anticipos por pagar con
+  `planilla.anticipos.dias_por_pagar_para_avisar`.
+- **h) Entregas de anticipos** (`planilla.entregas_de_anticipos`, efectivo sin banco con constancia y efectivo de un retiro) y lo que
+  cambia en los retiros.
+- **k)** DTO con el concepto elegible, el nombre del beneficiario y las acciones que dice el servidor.
+- **La subida del archivo de la constancia** y la revisión de `seguridad`; **la prueba de punta a punta de `pruebas-qa`** (condición
+  para cerrar PL-8d); quitar la exigencia provisional de la autorización escrita en el cliente (PL-8dc).
+- El cliente (PL-8dc) debe mandar `subtipoDeDeuda` y la constancia al registrar una deuda con el patrono: sin ellos el servidor
+  responde 400 `constancia_obligatoria`.
+
+### 37.13 PL-8d: correcciones de la revisión de Opus (servidor, 2026-12-21)
+
+Migración de Planilla `0063_proteccion_de_abonos_y_montos` (`--custom`; si al unir cambia la numeración, se borra, se vuelve a generar
+detrás de las existentes y se copia el SQL tal cual).
+
+**Hecho** (decisiones 1, 2, 3 y 14 de la respuesta del representante, §37.11):
+
+- **Anular un abono** (`AnularAbono`, `debeReabrir`; el criterio pasó a la causa del cierre en §37.14): vigente, no se reabre; terminado por una planilla aprobada (`cubierto_en_planilla_id`),
+  se reabre o se rechaza según `planilla.anticipos.anular_abono_de_descuento_cubierto` (`reabrir` por omisión; empresa e instalación,
+  `auditada`); terminado por un abono, se reabre; cualquier otro cierre (condonación manual, anulado) responde `abono_de_descuento_cerrado`.
+  Al reabrir, el repositorio quita `cubierto_en_planilla_id` en la misma sentencia que cambia el estado (el check lo exige junto), la
+  respuesta lleva el aviso `descuento_reabierto` y la auditoría `anular` y `reabrir`. La base lo repite: `proteger_abono_o_reintegro`
+  rechaza (`AR010`, `abono_de_descuento_cerrado`) anular un abono si el descuento no está vigente; el caso de uso reabre antes de anular.
+- **Corregir un descuento** (`EditarDescuento`, `DescuentoProgramado.corregir`): el monto total no baja de lo descontado más los
+  abonos menos los reintegros vigentes (400 `monto_total_menor_que_lo_cobrado`); la base lo repite con el disparador
+  `proteger_monto_total_cobrado` (`AR010`, sin decir nada del descuento).
+- **Pruebas:** `planilla-abonos-cierre.api.prueba.ts` (cubierto por planilla, `rechazar`, condonación manual con `UPDATE` directo,
+  descuento anulado, corregir por debajo de lo abonado), `planilla-abonos-alcance.api.prueba.ts` (404 sin la localidad al ver, listar,
+  abonar y anular; `abono_con_bancos_activo`), la importación de subtipo y constancia en `planilla-descuentos-excel.api.prueba.ts` y
+  `dominio/corregir-con-lo-cobrado.prueba.ts`. La cascada de alcance (prueba 3 de §37.10) ya estaba en `planilla-funciones-de-abonos`.
+
+**Notas de lo que se hizo distinto o no se hizo:**
+
+- Los «409» del diseño son los errores de regla de negocio de la API, que responden **422** (igual que `abono_con_bancos_activo` y
+  `descuento_ya_terminado`); el código del error es el que dice el diseño.
+- El caso «finiquito hecho» de la decisión 1 queda cubierto solo por el descuento `terminado` sin planilla ni abono; cuando PL-8f esté en
+  main se agrega la revisión de la relación laboral. La prueba de finiquito espera a PL-8f.
+- La prueba de alcance cubre la localidad; la del grupo de pago usa el mismo mecanismo (`ubicar_descuentos_de` ya está probado) y queda
+  para la pasada de pruebas de PL-8dc.
+- **Siguen pendientes en PL-8d** (la decisión 13 los pide en este paso; no cupieron, ver la fila de §16): el depósito `cobro_a_trabajador`
+  y sus eventos (PL-8d no se cierra sin él), el reintegro, c), e), f), g), h), j), k), la separación de funciones del abono (decisión 12)
+  y la tabla de etiquetas de P-8d-6.
+
+### 37.14 PL-8d: segunda revisión de Opus (causa del cierre y separación de funciones en los abonos, servidor, 2026-12-21)
+
+Migraciones de Planilla `0064_causa_del_cierre_del_descuento` (las dos columnas, generada) y `0065_causa_del_cierre_y_sus_protecciones`
+(`--custom`: relleno, checks, llave, disparador y funciones). Si al unir con PL-8f cambia la numeración, se borran, se vuelven a generar
+detrás de las existentes y se copia el SQL tal cual; `terminar_descuentos_cubiertos` y `reabrir_descuentos_cubiertos` las juntan a mano
+quien una en segundo lugar (§37.2 punto 3), y el finiquito cierra con la causa `finiquito`.
+
+**Respuesta del representante del usuario (2026-12-21), hallazgos de la segunda revisión de PL-8d (causa del cierre y separación de funciones en los abonos)**
+
+Dictámenes (resumen):
+- **abogado-laboral-guatemala:** reabrir un descuento condonado es volver a descontar una deuda que ya se extinguió (remisión de deuda; CT arts. 99 y 100). Si `tratamiento_de_condonacion` = `ingreso_afecto_en_planilla`, además se cobra dos veces lo que ya pagó IGSS e ISR. La decisión 1 es regla fija. Recomienda guardar en el descuento la forma del cierre en vez de leer la marca del abono o el texto del motivo. Para anular una planilla cuyo descuento se condonó después, recomienda 409 (opción a), no reabrir solo por el monto. Confirma la decisión 12 con `avisar` por omisión, que protege también al trabajador de un doble cobro. El abono en efectivo debe guardar al menos quién lo recibió, la fecha y el monto hasta que exista la constancia de PL-8dc. Veredicto: correcto con ajustes, que se hacen antes de unir.
+- **contador-guatemala:** el criterio es la última causa del cierre. Deshacer una condonación tiene su camino propio («anular condonación», en f) y nunca debe pasar como efecto colateral de otra acción. Recomienda una columna codificada con la causa, que se sobrescribe en cada cierre y se borra al reabrir. La separación de funciones no la exige la ley; es control interno (COSO 2013, principio 10; NIA 315). Confirma `avisar` con la entrada `autorizar` en la auditoría y el motivo opcional, y que el reporte g) liste «registró y recibió la misma persona». No recomienda unir sin este control. Veredicto: correcto con ajustes.
+- **seguridad:** el hallazgo 1 es una falla de autorización en la lógica del negocio (CWE-840, 841 y 863): con `abonar` se deshace una condonación sin tener `condonar`. Pide la causa del cierre en el descuento, fijada en la misma sentencia que lo pasa a `terminado` y borrada al reabrir (check), sin que la app pueda cambiarla fuera de esas transiciones (`RESTRICCIONES_DE_PRIVILEGIOS` y disparador). El disparador debe revisar la causa antes de reabrir. Para el hallazgo 2: la identidad sale de lo guardado y nunca de la solicitud; se reutiliza el patrón de `separacion-del-anticipo.ts` y `reglas-de-separacion.ts`; con `bloquear`, 422 con código propio y un mensaje que no dice quién; con `avisar`, `autorizar` en la misma transacción; el superacceso no queda exento. Acepta `avisar` por la decisión ya tomada, con el reporte g) como control que compensa. Veredicto: correcto con ajustes.
+
+Decisiones:
+1. **Causa del cierre guardada en el descuento.** Regla fija, no configurable.
+   - Columna codificada `causa_del_cierre`: `abono` | `planilla` | `condonacion` | `anulacion` y, cuando exista, `finiquito`. Si la causa es `abono`, se guarda también el id del abono que cerró, para la trazabilidad.
+   - Se fija en la misma sentencia que pasa el descuento a `terminado` o `anulado`. Cada cierre nuevo la sobrescribe. Por ejemplo, «Terminar» con condonación la deja en `condonacion`.
+   - Se borra al reabrir. Un check exige que esté llena si y solo si el descuento está cerrado. La app no puede cambiarla fuera de esas transiciones (`RESTRICCIONES_DE_PRIVILEGIOS` y disparador).
+   - El relleno de los descuentos ya cerrados lo define `arquitecto-de-datos`:
+     - `cubierto_en_planilla_id` no nulo → `planilla`;
+     - `anulado` → `anulacion`;
+     - con condonación registrada → `condonacion`;
+     - saldo con abonos en 0 sin planilla ni condonación → `abono`.
+   - La marca `termino_el_descuento` del abono deja de usarse para decidir; queda solo como dato histórico.
+   - La causa es la **única** fuente para `AnularAbono` (`debeReabrir`), para `planilla.reabrir_descuentos_cubiertos` y para la rama `UPDATE` a `anulado` de `proteger_abono_o_reintegro` (`AR010`). El disparador revisa la causa **antes** de la reapertura, o el caso de uso ordena los pasos de modo que el disparador pueda comprobarlo.
+   - Al anular un abono:
+     - causa `abono`: se reabre, sea cual sea el abono vigente del descuento que se anule. Es el caso «terminado por abono» que ya permite la decisión 1;
+     - causa `planilla`: se reabre o se rechaza según `planilla.anticipos.anular_abono_de_descuento_cubierto` (`reabrir` por omisión);
+     - `condonacion`, `anulacion` o `finiquito`: 409 `abono_de_descuento_cerrado` siempre.
+   - Por qué: lo recomiendan los tres especialistas. El texto del motivo es frágil, porque se puede editar o escribir a mano, y la marca del abono no cambia cuando el descuento se cierra después por otra causa. Aplica la decisión 1: con condonación, nunca se reabre.
+2. **Anular una planilla con líneas de un descuento que se condonó después:** **opción a, 409**. Regla fija.
+   - `reabrir_descuentos_cubiertos` no reabre un descuento cuya causa sea `condonacion`, `anulacion` o `finiquito`, y la anulación de la planilla se rechaza con un código propio (lo fija el diseño, p. ej. `planilla_con_descuento_condonado`).
+   - Mensaje: «Un descuento de esta planilla se condonó después. Anule primero la condonación y luego la planilla, o consulte a su contador».
+   - Por qué: así no revive una deuda perdonada, que ya pudo tributar como ingreso, ni se perdona sin registro lo que esa planilla había descontado. Es lo que recomienda el abogado, no inventa saldos y respeta la decisión 1.
+3. **La entrega del anticipo (h) cuenta como «pagó» para la separación de funciones:** sí, en cuanto h exista. Ya lo dice la decisión 12 («pagó o entregó»).
+4. **Separación de funciones en los abonos (decisión 12, sin cambios).** Se programa con sus pruebas **antes de unir PL-8d**. No se deja el efectivo apagado: el control es sencillo y reutiliza el patrón que ya existe.
+   - Variable: `planilla.anticipos.separacion_de_funciones`. Es la que ya existe, por empresa e instalación, `auditada: true`. Por omisión, `avisar`; también `bloquear`.
+   - Reglas:
+     - un **abono en efectivo** no lo registra quien registró el anticipo o la deuda (`creado_por` del descuento), ni quien lo pagó (`PagarAnticipo`), ni quien lo entregó (h, cuando exista);
+     - **ningún abono** lo anula quien lo registró (`creado_por` del abono).
+   - La identidad sale siempre de lo guardado en la base, nunca de la solicitud. El superacceso no queda exento.
+   - Con `bloquear`: 422 `abona_quien_registro_o_pago` y 422 `anula_quien_abono`. El mensaje no dice quién registró ni quién pagó.
+   - Con `avisar`: se permite, la respuesta lleva el aviso y queda una entrada `autorizar` de `planilla.anticipos` en la misma transacción, con los dos usuarios y el motivo opcional (como §31.3 b).
+   - Quedan fuera el abono por depósito con Bancos (`cobro_a_trabajador`) y el reintegro.
+   - Si algún día se importan abonos desde Excel, la regla va en el caso de uso que comparten las dos vías.
+   - Mientras no exista la constancia imprimible de PL-8dc, el abono en efectivo guarda al menos quién lo recibió, la fecha y el monto.
+   - El reporte g) lista los abonos en efectivo con quién los registró y quién pagó o entregó el anticipo, y marca los casos de «la misma persona».
+   - Por qué: era la condición de los tres especialistas para dejar el efectivo con un permiso propio. `avisar` por omisión es la práctica de la finca pequeña, donde una sola persona hace todo (decisión §31.3 b del dueño), y el reporte compensa.
+5. **Pruebas obligatorias antes de unir:**
+   - la secuencia de la revisión: B abona, A deja el saldo en cero, se anula B (se reabre), se termina con condonación y se anula A. Debe dar 409 `abono_de_descuento_cerrado` con el saldo sin cambios;
+   - anular una planilla con líneas de un descuento condonado después: 409, sin reabrir;
+   - un `UPDATE` directo de `causa_del_cierre` como `arrancar_app`: debe dar 42501 o `AR010`;
+   - el relleno de la causa en los descuentos ya cerrados;
+   - la separación de funciones: cada valor de la variable × registrar o anular × la misma persona u otra; la entrada `autorizar` con `avisar`; que el superacceso también se compara; y que el abono con Bancos y el reintegro no se bloquean.
+
+Nada de esto se escala al dueño: son las decisiones 1 y 12 ya tomadas, con el criterio en que coinciden los tres especialistas, y lo de negocio sigue configurable con su valor por omisión. El dueño puede cambiar cualquiera de estas decisiones.
+
+**Hecho (servidor):**
+
+- **Causa del cierre.** Columnas `causa_del_cierre` y `abono_que_cerro_id` en `planilla.descuentos_programados`; la entidad guarda un `CierreDelDescuento` (`terminar(motivo, cierre)`, `anular` fija `anulacion`, `reabrir` solo con causa `abono` o `planilla` y la borra). Terminar a mano deja `condonacion` si hay saldo que perdonar (o desconocido) y `manual` si no; `RegistrarAbono` cierra con `abono` y el id del abono; la función `terminar_descuentos_cubiertos` fija `planilla`. `AnularAbono.debeReabrir` solo mira la causa: `abono` reabre, `planilla` según la variable, cualquier otra (o un descuento anulado) responde `abono_de_descuento_cerrado`. Los checks `descuentos_causa_*` exigen causa si y solo si está cerrado, `anulacion` si y solo si anulado, `planilla` si y solo si hay planilla que cubrió y `abono` si y solo si hay abono. El disparador `proteger_causa_del_cierre` impide cambiar la causa sin cambiar el estado, reabrir lo que no cierra un abono o una planilla (revisa la causa antes de la reapertura), mover un descuento anulado, y exige que un cierre por abono apunte a un abono vigente de ese descuento. `proteger_descuento_aplicado` suma las dos columnas a lo libre. Relleno de la `0054` con las reglas de la decisión 1.
+- **Anular una planilla.** `planilla.hay_descuentos_cerrados_despues_de` (con sus líneas, causa `condonacion`, `anulacion` o `finiquito`) y `PlanillaConDescuentoCondonado` (`planilla_con_descuento_condonado`) antes de reabrir nada; `reabrir_descuentos_cubiertos` reabre por causa (`planilla` de esa planilla, o `abono` con líneas en ella). Para el aviso del `UPDATE` a `anulado` del abono, `proteger_abono_o_reintegro` ya rechaza (`AR010`) si el descuento no está vigente; como solo el caso de uso reabre (y solo con causa `abono` o `planilla`, que el disparador exige), no depende de la marca del abono y no se tocó.
+- **Separación de funciones del abono.** `dominio/abonos/separacion-de-funciones-del-abono.ts` (`conflictoAlAbonar`, `conflictoAlAnular`; solo el abono en efectivo, no el depósito ni el reintegro) y `aplicarSeparacionDelAbono` (`bloquear`: 422 `abona_quien_registro_o_pago` o `anula_quien_abono`, sin nombrar a nadie; `avisar`: aviso con el mismo código en `advertencias` y entrada `autorizar` de `planilla.descuentos` con los dos usuarios y el motivo del abono o de su anulación). La identidad sale del descuento y del abono guardados.
+- **Pruebas:** `planilla-causa-del-cierre.api.prueba.ts` (secuencia de la revisión, abono que cierra entre varios, planilla con descuento condonado, `UPDATE` directo como la aplicación, reapertura a mano, abono inexistente y relleno de la causa corriendo el SQL de la `0054`), `planilla-abonos-separacion.api.prueba.ts` (cada valor × registrar o anular × la misma persona u otra, el rastro `autorizar` y el superacceso), `separacion-del-abono.prueba.ts`, `separacion-de-funciones-del-abono.prueba.ts` y `descuento-programado-reapertura.prueba.ts`.
+
+**Notas de lo que se hizo distinto o no se hizo:**
+
+- Los «409» de las decisiones son errores de regla de negocio y la API los responde **422** (igual que en §37.13); el código es el que dice el diseño.
+- Se agregó la causa `manual` (terminar a mano sin saldo que perdonar, p. ej. un embargo levantado): la lista de la decisión 1 no la nombra y no se podía llenar el check con una causa que no le corresponde. Nunca se reabre y no frena la anulación de una planilla.
+- Los privilegios de la tabla no se acotan por columna en `RESTRICCIONES_DE_PRIVILEGIOS` (tiene muchas columnas editables): la causa la protege el disparador, que da `AR010` incluso al dueño de la base.
+- Con Bancos activo el abono sigue sin poder registrarse (`abono_con_bancos_activo`) y el reintegro no existe aún: «no se bloquean» queda cubierto por la prueba de dominio (`conflictoAlAnular` los deja fuera), hasta que existan.
+- **Pendiente:** el reporte g) con los abonos en efectivo y «la misma persona»; la entrega del anticipo (h) como tercera persona del conflicto (`QuienesTocaronElDescuento`); la causa `finiquito` con PL-8f; y la prueba de finiquito.
 
 ## 34. PL-FTc programado (cliente, 2026-12-15)
 

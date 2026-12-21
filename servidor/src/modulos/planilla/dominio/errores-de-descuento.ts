@@ -67,6 +67,15 @@ export class DescuentoNoVigente extends ReglaDeNegocioInfringida {
   }
 }
 
+/** Solo se reabre un descuento terminado. */
+export class DescuentoNoTerminado extends ReglaDeNegocioInfringida {
+  readonly codigo = 'descuento_no_terminado';
+
+  constructor(estado: string) {
+    super(`El descuento está ${estado}: solo se reabre uno terminado.`);
+  }
+}
+
 /** El descuento ya está anulado. */
 export class DescuentoYaAnulado extends ReglaDeNegocioInfringida {
   readonly codigo = 'descuento_ya_anulado';
@@ -193,6 +202,17 @@ export class QuienRegistroOPagoNoCondona extends ReglaDeNegocioInfringida {
 
   constructor() {
     super('Quien registró o pagó el anticipo no puede condonar su saldo: debe hacerlo otra persona con el permiso.');
+  }
+}
+
+/** Bajar el monto total por debajo de lo ya cobrado inventaría una condonación y un saldo negativo. */
+export class MontoTotalMenorQueLoCobrado extends DatoInvalido {
+  readonly codigo = 'monto_total_menor_que_lo_cobrado';
+
+  constructor() {
+    super('Lo ya cobrado supera el monto nuevo; anule primero el abono que sobra o registre un reintegro.', {
+      campo: 'montoTotal',
+    });
   }
 }
 

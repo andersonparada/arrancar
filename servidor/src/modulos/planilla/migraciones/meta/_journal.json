@@ -428,6 +428,41 @@
       "when": 1797884070035,
       "tag": "0060_funcion_de_saldos_con_pendiente_del_saldo_inicial",
       "breakpoints": true
+    },
+    {
+      "idx": 61,
+      "version": "7",
+      "when": 1797884135294,
+      "tag": "0061_constancias_y_abonos",
+      "breakpoints": true
+    },
+    {
+      "idx": 62,
+      "version": "7",
+      "when": 1797884136294,
+      "tag": "0062_saldo_con_abonos",
+      "breakpoints": true
+    },
+    {
+      "idx": 63,
+      "version": "7",
+      "when": 1797884137294,
+      "tag": "0063_proteccion_de_abonos_y_montos",
+      "breakpoints": true
+    },
+    {
+      "idx": 64,
+      "version": "7",
+      "when": 1797884138294,
+      "tag": "0064_causa_del_cierre_del_descuento",
+      "breakpoints": true
+    },
+    {
+      "idx": 65,
+      "version": "7",
+      "when": 1797884139294,
+      "tag": "0065_causa_del_cierre_y_sus_protecciones",
+      "breakpoints": true
     }
   ]
 }
