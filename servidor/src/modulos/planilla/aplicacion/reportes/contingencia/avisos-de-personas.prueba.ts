@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { CondicionParaAvisosDeContrato } from '../../../dominio/avisos-de-contrato.js';
 import type { ContextoDeHallazgos, PersonaDeContingencia, RelacionDeContingencia } from './hechos-de-contingencia.js';
 import { hallazgosDeLasPersonas } from './avisos-de-personas.js';
+import { TEXTOS_DE_CONTINGENCIA } from './textos-de-contingencia.js';
 
 const RELACION: RelacionDeContingencia = {
   id: 'r1',
@@ -121,6 +122,24 @@ describe('avisos de la contingencia por persona', () => {
     expect(hallazgo?.avisos).toEqual(
       expect.arrayContaining(['indemnizacion_fuera_del_sistema', 'terminacion_antes_del_plazo']),
     );
+  });
+
+  it('el despido indirecto con plazo fijo avisa con un texto que dice «puede» y no afirma el derecho', () => {
+    const indirecto = persona({
+      tipoDeContrato: 'plazo_fijo',
+      modalidadDelPlazo: 'fecha',
+      fechaDeFinEstimada: '2027-03-01',
+      fechaDeFin: '2026-06-30',
+      causaDeFin: 'despido_indirecto',
+      finiquito: 'liquidado',
+    });
+    const texto = TEXTOS_DE_CONTINGENCIA.indemnizacion_fuera_del_sistema;
+
+    expect(codigos([indirecto])).toContain('indemnizacion_fuera_del_sistema');
+    expect(texto).toBe(
+      'Puede existir una obligación por la terminación (indemnización o daños y perjuicios) que este sistema no calcula.',
+    );
+    expect(texto).not.toContain('da derecho');
   });
 
   it('el fin de plazo con posible contrato indefinido lleva indemnización; uno normal no', () => {

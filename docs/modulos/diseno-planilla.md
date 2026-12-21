@@ -6523,3 +6523,23 @@ Se basa en el dictamen del abogado laboral (2026-12-21) y en el del contador (20
 - **Sigue pendiente, sin bloquear el paso:** cotejar los arts. 79, 80, 82, 84 y 87 con el Diario de Centro America (§26.6); la inamovilidad en el despido indirecto, que se resuelve en PL-EL (§37.5 nº 7).
 
 *El dueño puede revisar y cambiar esta respuesta.*
+
+**Respuesta del representante del usuario (2026-12-21) a los hallazgos de la revisión de PL-FTd (texto de `indemnizacion_fuera_del_sistema`)**
+
+Se basa en el dictamen del abogado laboral (2026-12-21) y en el del contador (2026-12-21). Los dos piden lo mismo y se acepta. No es una pregunta nueva: se aplica P-FTd-1 tal como quedó en la respuesta del 2026-12-21 de arriba.
+
+- **Problema:** el reporte de contingencia decía «Terminó de una forma que da derecho a indemnización: no la calcula el sistema.». Con P-FTd-1 = a, este aviso sale también con el despido indirecto y con contratos a plazo fijo u obra. En esos casos el derecho no es seguro y, a veces, no se trata de una indemnización.
+  - *Abogado:* en el despido indirecto, el derecho depende de que el trabajador pruebe la causa (CT art. 80); si no la prueba, el que debe daños y perjuicios es él. La indemnización del art. 82 es solo para el contrato indefinido. En el contrato a plazo fijo u obra se deben daños y perjuicios (art. 84). El reporte es un documento del patrono, se exporta y se puede exhibir en juicio: afirmar «da derecho» funciona como una confesión. Es lo mismo que P-FTd-3 quitó del certificado. Certeza alta en que no coincide con lo decidido y media en el efecto probatorio.
+  - *Contador:* según la NIIF para las Pymes, sección 21, una obligación posible es un pasivo contingente: se revela y no se provisiona (21.12). Que el propio patrono escriba «da derecho» lleva al auditor a tratarla como probable (21.4).
+- **Corrección (para el programador):**
+  1. Servidor, `aplicacion/reportes/contingencia/textos-de-contingencia.ts`, `indemnizacion_fuera_del_sistema`: «Puede existir una obligación por la terminación (indemnización o daños y perjuicios) que este sistema no calcula.»
+  2. Cliente, `composables/planillas/avisos-de-finiquito.ts`, `indemnizacion_fuera_del_sistema`: «Puede existir una obligación por la terminación (indemnización o daños y perjuicios) que Arrancar no calcula: se liquida fuera de este documento. Consulte a su abogado antes de pagar.»
+  3. Cliente, el mismo archivo, `terminacion_antes_del_plazo`: «Se terminó antes de cumplirse el plazo o la obra pactados (Código de Trabajo, art. 84): pueden deberse daños y perjuicios.» Lo piden los dos especialistas.
+  4. Pruebas: en `avisos-de-personas.prueba.ts`, con `despido_indirecto` y contrato a plazo fijo, sale el texto del punto 1 y no aparece «da derecho». En el cliente se ajustan las pruebas que fijen los textos de los puntos 2 y 3.
+- **No se toca:** la constancia v1 congelada (`texto-v1-de-la-constancia.ts`, que ya dice «si corresponde»); el certificado del art. 87 (texto neutral de P-FTd-3); `AYUDA_DEL_DESPIDO_INDIRECTO` (dice «puede» y es una ayuda en pantalla); el aviso del art. 26 en el finiquito (ya es condicional); y la etiqueta «Indemnización fuera del sistema» del reporte (nombra una categoría y no afirma nada).
+- **Descartado:** usar un texto distinto según la causa, por ejemplo «corresponde indemnización» en el despido injustificado de un contrato indefinido. Si la causa se registró mal, el documento compromete igual al patrono. Un solo texto con «puede» es más seguro y más simple.
+- **Configuración:** ninguna, como ya se decidió en §37.10. El aviso no mueve dinero ni asientos y es igual para toda empresa de cualquier rubro y régimen. Hacerlo configurable solo serviría para ocultar o endurecer la forma de presentar una contingencia. No hay migración: los avisos se calculan al mostrarse y no se guardan, así que no cambian reportes cerrados ni registros hechos.
+- **Sigue pendiente, sin bloquear el paso:** cotejar los arts. 79, 80, 82, 84 y 87 con el Diario de Centro América (§26.6) y la inamovilidad en el despido indirecto, que se resuelve en PL-EL.
+- **Hecho (2026-12-21):** textos del servidor y del cliente corregidos, con prueba en `avisos-de-personas.prueba.ts`.
+
+*El dueño puede revisar y cambiar esta respuesta.*
