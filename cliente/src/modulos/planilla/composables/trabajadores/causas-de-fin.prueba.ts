@@ -11,7 +11,7 @@ import { OPCIONES_DE_CAUSA_DE_FIN } from './opciones-de-trabajador';
 describe('despido indirecto', () => {
   it('tiene su opción con el texto acordado', () => {
     expect(OPCIONES_DE_CAUSA_DE_FIN.despido_indirecto).toBe(
-      'Despido indirecto (el trabajador termina con justa causa)',
+      'Despido indirecto (el trabajador invoca una falta del patrono)',
     );
   });
 
@@ -26,7 +26,7 @@ describe('despido indirecto', () => {
 
   it('no exige el escrito firmado y lleva su ayuda', () => {
     expect(exigeConstanciaEscrita('despido_indirecto')).toBe(false);
-    expect(ayudaDeLaCausa('despido_indirecto')).toContain('CT art. 79');
+    expect(ayudaDeLaCausa('despido_indirecto')).toContain('CT arts. 79 y 80');
     expect(ayudaDeLaCausa('renuncia')).toBeNull();
   });
 });

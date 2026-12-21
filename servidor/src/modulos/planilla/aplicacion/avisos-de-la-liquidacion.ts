@@ -23,7 +23,7 @@ const esPosibleIndefinido = (relacion: DatosDeTerminacion): boolean =>
 
 /**
  * ¿Queda una indemnización por pagar fuera del sistema (fase 2)? Un despido injustificado de un contrato indefinido o que
- * se tiene por indefinido (CT arts. 26 y 78), el despido indirecto (art. 79; con cualquier contrato, daños y perjuicios del art. 84), el fin de plazo de un contrato que se tiene por indefinido, o la terminación
+ * se tiene por indefinido (CT arts. 26 y 78), el despido indirecto (arts. 79 y 80; con cualquier contrato, P-FTd-1 = a), el fin de plazo de un contrato que se tiene por indefinido, o la terminación
  * del patrono antes del plazo o de la conclusión de la obra (art. 84).
  */
 export function debeIndemnizacion(relacion: DatosDeTerminacion): boolean {
@@ -32,12 +32,7 @@ export function debeIndemnizacion(relacion: DatosDeTerminacion): boolean {
   const injustificado = relacion.causaDeFin === 'despido_injustificado';
   const indirecto = relacion.causaDeFin === 'despido_indirecto';
   const vencePlazoComoIndefinido = relacion.causaDeFin === 'fin_de_plazo_u_obra' && posibleIndefinido;
-  return (
-    ((injustificado || indirecto) && comoIndefinido) ||
-    vencePlazoComoIndefinido ||
-    terminoAntesDelPlazo(relacion) ||
-    indirecto
-  );
+  return indirecto || (injustificado && comoIndefinido) || vencePlazoComoIndefinido || terminoAntesDelPlazo(relacion);
 }
 
 /**

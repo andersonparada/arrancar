@@ -36,7 +36,7 @@ export const OPCIONES_DE_CAUSA_DE_FIN: Record<CausaDeFin, string> = {
   renuncia: 'Renuncia',
   despido_justificado: 'Despido justificado',
   despido_injustificado: 'Despido injustificado',
-  despido_indirecto: 'Despido indirecto (el trabajador termina con justa causa)',
+  despido_indirecto: 'Despido indirecto (el trabajador invoca una falta del patrono)',
   mutuo_acuerdo: 'Mutuo acuerdo',
   fin_de_plazo_u_obra: 'Fin del plazo o de la obra',
   fallecimiento: 'Fallecimiento',

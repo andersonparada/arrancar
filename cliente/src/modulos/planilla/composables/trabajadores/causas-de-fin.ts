@@ -26,7 +26,7 @@ export const AYUDA_DE_LA_CASILLA_POR_ESCRITO =
 
 /** Lo que se explica al elegir el despido indirecto (CT art. 79): el sistema no calcula la indemnización. */
 export const AYUDA_DEL_DESPIDO_INDIRECTO =
-  'El trabajador terminó por una falta del patrono (CT art. 79). Puede corresponderle indemnización, que este sistema no calcula. Guarde la comunicación del trabajador.';
+  'El trabajador comunicó que se retira por una causa que imputa al patrono (CT arts. 79 y 80). Úsela solo si hubo esa comunicación. Puede corresponderle indemnización, que este sistema no calcula. Guarde la comunicación o el acta de la Inspección.';
 
 /** La ayuda propia de una causa, o `null` si no lleva. */
 export const ayudaDeLaCausa = (causa: CausaDeFin | null | undefined): string | null =>
