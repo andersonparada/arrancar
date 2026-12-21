@@ -7,6 +7,9 @@ const definicion = (clave: string) => {
   return encontrada;
 };
 
+/** Política contable de cada empresa: Soporte no la cambia ni hacia atrás (§34, 2026-12-16, punto 3). */
+const SOLO_EMPRESA = new Set(['planilla.contabilidad.registrar_provisiones']);
+
 const SOLO_INSTALACION = new Set([
   'planilla.antiguedad.dias_de_hueco_minimo',
   'planilla.embargos.bases_permitidas',
@@ -36,13 +39,25 @@ describe('configuración de Planilla', () => {
         'planilla.finiquito.dias_para_pagar',
         'planilla.prestaciones.tolerar_ultimo_mes_del_periodo',
         'planilla.vacaciones.empresa_agricola_art_134',
+        'planilla.provisiones.indemnizacion_en_contratos_a_plazo',
+        'planilla.contabilidad.detalle_de_sueldos_por_pagar',
+        'planilla.contabilidad.registrar_provisiones',
+        'planilla.contabilidad.ventaja_economica',
+        'planilla.contabilidad.especie_con_iva',
+        'planilla.contabilidad.liberacion_en_produccion',
+        'planilla.contabilidad.sobrante_de_provision',
+        'planilla.contabilidad.separar_no_deducibles',
         'planilla.embargos.base',
         'planilla.embargos.combinacion',
       ]),
     );
     for (const { clave, niveles } of configuracionDePlanilla) {
       // Los topes de la instalación (hueco de la antigüedad, bases y combinaciones de embargo permitidas) no se bajan en la empresa (§23.7).
-      const esperados = SOLO_INSTALACION.has(clave) ? ['instalacion'] : ['empresa', 'instalacion'];
+      const esperados = SOLO_INSTALACION.has(clave)
+        ? ['instalacion']
+        : SOLO_EMPRESA.has(clave)
+          ? ['empresa']
+          : ['empresa', 'instalacion'];
       expect(niveles, clave).toEqual(esperados);
     }
   });
@@ -60,6 +75,14 @@ describe('configuración de Planilla', () => {
       'planilla.septimo.dias_de_la_semana',
       'planilla.bonificacion.jornada_parcial',
       'planilla.sin_dpi.dias_por_anio',
+      'planilla.provisiones.indemnizacion_en_contratos_a_plazo',
+      'planilla.contabilidad.detalle_de_sueldos_por_pagar',
+      'planilla.contabilidad.registrar_provisiones',
+      'planilla.contabilidad.sobrante_de_provision',
+      'planilla.contabilidad.ventaja_economica',
+      'planilla.contabilidad.liberacion_en_produccion',
+      'planilla.contabilidad.separar_no_deducibles',
+      'planilla.contabilidad.especie_con_iva',
     ]) {
       expect(definicion(clave).auditada, clave).toBe(true);
     }
@@ -117,6 +140,19 @@ describe('configuración de Planilla', () => {
     expect(montos.esquema.safeParse('por_persona').success).toBe(false);
     expect(detalle.esquema.safeParse('por_rol').success).toBe(true);
     expect(tope.esquema.safeParse(0).success).toBe(false);
+  });
+
+  it('la indemnización en toda terminación es de empresa, auditada y apagada; registrar provisiones guarda su vigencia', () => {
+    const indemniza = definicion('planilla.provisiones.indemnizacion_en_toda_terminacion');
+    const registrar = definicion('planilla.contabilidad.registrar_provisiones');
+
+    expect([indemniza.predeterminado, indemniza.auditada, indemniza.niveles]).toEqual([
+      false,
+      true,
+      expect.arrayContaining(['empresa']),
+    ]);
+    expect(registrar.alCambiar).toEqual(expect.any(Function));
+    expect(registrar.descripcion).toContain('mes siguiente');
   });
 
   it('los embargos y los anticipos parten de lo acordado en §31.3', () => {

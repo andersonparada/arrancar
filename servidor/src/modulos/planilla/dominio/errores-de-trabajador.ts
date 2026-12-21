@@ -176,3 +176,12 @@ export class DescripcionDelHechoRequerida extends DatoInvalido {
     );
   }
 }
+
+/** Un embargo no se asigna en la condición: nace de una orden judicial y se registra en Descuentos (CT arts. 96 y 97). */
+export class EmbargoEnLaCondicion extends ReglaDeNegocioInfringida {
+  readonly codigo = 'embargo_en_la_condicion';
+
+  constructor() {
+    super('Los embargos se registran en Descuentos, con su orden judicial.');
+  }
+}

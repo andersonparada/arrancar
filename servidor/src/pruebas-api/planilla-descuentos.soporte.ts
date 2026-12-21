@@ -34,6 +34,7 @@ export const embargoDe = (escenario: EscenarioDePlanilla, cambios: Record<string
   juzgado: 'Juzgado Primero de Familia',
   expediente: '01234-2026-00001',
   fechaDeNotificacion: '2026-02-20',
+  beneficiarioTerceroId: escenario.terceroId,
   ...cambios,
 });
 

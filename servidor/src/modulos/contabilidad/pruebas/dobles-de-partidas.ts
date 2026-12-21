@@ -100,6 +100,7 @@ export class PartidasEnMemoria implements RepositorioPartidas, ConsultasPartidas
       ...linea,
       cuentaCodigo: cuenta.codigo,
       cuentaNombre: cuenta.nombre,
+      referenciaReservada: linea.referenciaReservada ?? null,
       debe: deCentavos(linea.debe),
       haber: deCentavos(linea.haber),
     };

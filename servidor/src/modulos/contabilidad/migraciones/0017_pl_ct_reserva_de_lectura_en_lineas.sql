@@ -1,0 +1,3 @@
+ALTER TABLE "contabilidad"."lineas_de_partida" ADD COLUMN "permiso_de_lectura" text;--> statement-breakpoint
+ALTER TABLE "contabilidad"."lineas_de_partida" ADD COLUMN "referencia_reservada" text;--> statement-breakpoint
+ALTER TABLE "contabilidad"."lineas_de_partida" ADD CONSTRAINT "lineas_de_partida_reserva_completa" CHECK (("contabilidad"."lineas_de_partida"."permiso_de_lectura" is null) = ("contabilidad"."lineas_de_partida"."referencia_reservada" is null));

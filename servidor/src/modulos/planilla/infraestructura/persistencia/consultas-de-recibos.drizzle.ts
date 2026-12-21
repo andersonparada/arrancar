@@ -1,4 +1,4 @@
-import { and, asc, eq, sql } from 'drizzle-orm';
+import { and, asc, eq, gt, inArray, isNull, sql } from 'drizzle-orm';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import { terceros } from '../../../terceros/infraestructura/persistencia/terceros.tablas.js';
 import type { LineaDeReciboDto, ReciboDto } from '../../aplicacion/dto/recibo.dto.js';
@@ -11,11 +11,28 @@ import type { ComputoDeFiniquitoDto } from '../../aplicacion/dto/computo-de-fini
 import { computoDto } from './computos-de-finiquito.mapeador.js';
 import { computosDeFiniquito } from './computos-de-finiquito.tablas.js';
 import { conceptos } from './conceptos.tablas.js';
+import { descuentosProgramados } from './descuentos-programados.tablas.js';
 import { costosDeRecibo } from './costos-de-recibo.tablas.js';
 import { lineasDeRecibo } from './lineas-de-recibo.tablas.js';
 import { recibos } from './recibos.tablas.js';
 import { relacionesLaborales } from './relaciones-laborales.tablas.js';
 import { trabajadores } from './trabajadores.tablas.js';
+
+const COLUMNAS_DE_LA_LINEA_PARA_EL_EVENTO = {
+  trabajadorId: recibos.trabajadorId,
+  terceroId: trabajadores.terceroId,
+  relacionId: recibos.relacionId,
+  cotizaIgss: recibos.cotizaIgss,
+  conceptoId: lineasDeRecibo.conceptoId,
+  tipo: lineasDeRecibo.tipo,
+  naturaleza: lineasDeRecibo.naturaleza,
+  monto: lineasDeRecibo.monto,
+  destino: costosDeRecibo.destino,
+  localidadId: costosDeRecibo.localidadDeDestinoId,
+  beneficiarioTerceroId: descuentosProgramados.beneficiarioTerceroId,
+  descuentoId: descuentosProgramados.id,
+  claseDeDescuento: descuentosProgramados.clase,
+};
 
 type FilaDeLinea = { linea: typeof lineasDeRecibo.$inferSelect; codigo: string };
 
@@ -67,20 +84,43 @@ export class ConsultasDeRecibosDrizzle implements ConsultasDeRecibos {
 
   async lineasParaElEvento(planillaId: string): Promise<LineaParaElEvento[]> {
     const filas = await transaccionEnCurso()
-      .select({
-        trabajadorId: recibos.trabajadorId,
-        conceptoId: lineasDeRecibo.conceptoId,
-        tipo: lineasDeRecibo.tipo,
-        naturaleza: lineasDeRecibo.naturaleza,
-        monto: lineasDeRecibo.monto,
-        destino: costosDeRecibo.destino,
-        localidadId: costosDeRecibo.localidadDeDestinoId,
-      })
+      .select(COLUMNAS_DE_LA_LINEA_PARA_EL_EVENTO)
       .from(lineasDeRecibo)
       .innerJoin(recibos, eq(recibos.id, lineasDeRecibo.reciboId))
+      .innerJoin(trabajadores, eq(trabajadores.id, recibos.trabajadorId))
       .innerJoin(costosDeRecibo, eq(costosDeRecibo.reciboId, recibos.id))
-      .where(eq(recibos.planillaId, planillaId));
+      .leftJoin(descuentosProgramados, eq(descuentosProgramados.id, lineasDeRecibo.descuentoProgramadoId))
+      .where(eq(recibos.planillaId, planillaId))
+      .orderBy(asc(recibos.numero), asc(lineasDeRecibo.id));
     return filas.map((fila) => ({ ...fila, monto: aCentavos(fila.monto) }));
+  }
+
+  async embargosSinOrden(planillaId: string): Promise<{ trabajador: string; concepto: string }[]> {
+    return transaccionEnCurso()
+      .select({ trabajador: terceros.nombreMostrar, concepto: conceptos.codigo })
+      .from(lineasDeRecibo)
+      .innerJoin(recibos, eq(recibos.id, lineasDeRecibo.reciboId))
+      .innerJoin(trabajadores, eq(trabajadores.id, recibos.trabajadorId))
+      .innerJoin(terceros, eq(terceros.id, trabajadores.terceroId))
+      .innerJoin(conceptos, eq(conceptos.id, lineasDeRecibo.conceptoId))
+      .where(
+        and(
+          eq(recibos.planillaId, planillaId),
+          inArray(lineasDeRecibo.naturaleza, ['embargo_judicial', 'embargo_alimentos']),
+          isNull(lineasDeRecibo.descuentoProgramadoId),
+          gt(lineasDeRecibo.monto, '0'),
+        ),
+      )
+      .orderBy(asc(recibos.numero), asc(lineasDeRecibo.id));
+  }
+
+  async netosParaElEvento(planillaId: string): Promise<{ terceroId: string; netoCentavos: number }[]> {
+    const filas = await transaccionEnCurso()
+      .select({ terceroId: trabajadores.terceroId, neto: recibos.neto })
+      .from(recibos)
+      .innerJoin(trabajadores, eq(trabajadores.id, recibos.trabajadorId))
+      .where(eq(recibos.planillaId, planillaId));
+    return filas.map(({ terceroId, neto }) => ({ terceroId, netoCentavos: aCentavos(neto) }));
   }
 
   async relacionesLiquidadas(planillaId: string): Promise<RelacionLiquidadaEnElEvento[]> {

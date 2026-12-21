@@ -6,7 +6,7 @@ import type { ContextoEmpresa } from '../aplicacion/contexto-empresa.js';
 /**
  * Fija, solo para esta transacción, las variables que leen las políticas de Row
  * Level Security (`app.empresa_id`, `app.cuenta_id`, `app.usuario_id` y
- * `app.alcance_total`, `app.alcance_para_asignar` y `app.sin_asignar_al_crear`). Desde ese momento PostgreSQL solo deja ver y modificar
+ * `app.alcance_total`, `app.alcance_para_asignar`, `app.sin_asignar_al_crear` y `app.lecturas_reservadas`). Desde ese momento PostgreSQL solo deja ver y modificar
  * las filas de ese contexto, aunque la consulta no filtre. `tiempos` son los tiempos de espera de la transacción
  * (por omisión los de una transacción de trabajo).
  */
@@ -18,6 +18,7 @@ export async function fijarVariablesDeSeguridad(
   const alcanceTotal = (contexto.recursosAlcanceTotal ?? []).join(',');
   const paraAsignar = (contexto.recursosParaAsignar ?? []).join(',');
   const sinAsignar = contexto.sinAsignarAlCrear ? 'on' : '';
+  const lecturas = (contexto.lecturasReservadas ?? []).join(',');
   await transaccion.execute(
     sql`select set_config('app.empresa_id', ${contexto.empresaId}, true),
                set_config('app.cuenta_id', ${contexto.cuentaId}, true),
@@ -25,6 +26,7 @@ export async function fijarVariablesDeSeguridad(
                set_config('app.alcance_total', ${alcanceTotal}, true),
                set_config('app.alcance_para_asignar', ${paraAsignar}, true),
                set_config('app.sin_asignar_al_crear', ${sinAsignar}, true),
+               set_config('app.lecturas_reservadas', ${lecturas}, true),
                ${tiempos}`,
   );
 }

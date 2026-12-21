@@ -7,14 +7,16 @@ import VentanaModal from '@/modulos/core/componentes/VentanaModal.vue';
 import { aCentavos, centavosATexto } from '@/modulos/core/utilidades/conversion-de-montos';
 import type { OpcionBuscable } from '@/modulos/core/utilidades/busqueda-de-opciones';
 import { formatearMonto } from '@/modulos/core/utilidades/formato';
-import { faltanteDe, type EdicionDeLiquidacion } from '../../composables/pagos/liquidacion';
-import { NOMBRES_DE_DESTINO_DEL_FALTANTE } from '../../composables/pagos/textos-de-pagos';
-import type { DestinoDelFaltante } from '../../servicios/pagos.tipos';
+import { faltanteDe, opcionesDeDestino, type EdicionDeLiquidacion } from '../../composables/pagos/liquidacion';
 
 /** Cerrar un retiro: lo que el custodio devuelve y se deposita; lo que falta sale solo de la resta y pide motivo y destino. */
 const props = defineProps<{
   disponible: string;
   cuentas: OpcionBuscable<string>[];
+  /** Los terceros a quienes se les puede cobrar un faltante. */
+  terceros: OpcionBuscable<string>[];
+  /** La empresa permite cobrarle el faltante al custodio (`planilla.pagos.permitir_cobro_al_custodio`). */
+  cobroPermitido: boolean;
   errores: Record<string, string>;
   enviando: boolean;
 }>();
@@ -23,10 +25,7 @@ const edicion = defineModel<EdicionDeLiquidacion>({ required: true });
 
 const faltante = computed(() => faltanteDe(edicion.value, props.disponible));
 const devuelveAlgo = computed(() => (aCentavos(edicion.value.devuelto) ?? 0) > 0);
-const destinos = (Object.keys(NOMBRES_DE_DESTINO_DEL_FALTANTE) as DestinoDelFaltante[]).map((valor) => ({
-  valor,
-  texto: NOMBRES_DE_DESTINO_DEL_FALTANTE[valor],
-}));
+const destinos = computed(() => opcionesDeDestino(edicion.value, props.cobroPermitido));
 </script>
 
 <template>
@@ -73,6 +72,13 @@ const destinos = (Object.keys(NOMBRES_DE_DESTINO_DEL_FALTANTE) as DestinoDelFalt
           requerido
           :longitud-maxima="300"
           :error="errores.motivoDeFaltante"
+        />
+        <CampoSelector
+          v-model="edicion.custodioTerceroId"
+          etiqueta="Quién responde por el faltante (tercero)"
+          :opciones="terceros"
+          texto-vacio="Elija a quién se le cobraría"
+          :error="errores.custodioTerceroId"
         />
         <CampoSelector
           v-model="edicion.destino"

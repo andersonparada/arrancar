@@ -1,3 +1,4 @@
+import { partidaParaAuditoria } from '../../dto/partida-para-auditoria.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { cargarPartidaParaCambiar } from './contabilizador-de-partida.js';
 import { RECURSO_DE_PARTIDAS, type DependenciasDePartidas } from './dependencias-de-partidas.js';
@@ -15,7 +16,7 @@ export class EliminarBorrador {
     return unidadDeTrabajo.ejecutar(operador, async () => {
       const partida = await cargarPartidaParaCambiar(this.dependencias, partidaId);
       partida.exigirBorrador('eliminar');
-      const anterior = await consultas.obtener(partidaId);
+      const anterior = partidaParaAuditoria(await consultas.obtener(partidaId));
       await partidas.eliminar(partida);
       if (partida.respaldoArchivoId) await documentos.eliminar(partida.respaldoArchivoId, RECURSO_DE_PARTIDAS);
       await auditoria.registrar({ recurso: RECURSO_DE_PARTIDAS, registroId: partidaId, accion: 'eliminar', anterior });

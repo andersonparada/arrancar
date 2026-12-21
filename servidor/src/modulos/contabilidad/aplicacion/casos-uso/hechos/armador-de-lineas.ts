@@ -40,18 +40,7 @@ export class ArmadorDeLineas {
   ): Promise<LineaSinNumerar> {
     const proveedor = this.proveedorDe(linea, proveedores);
     const cuentaId = await this.cuentaDe(linea, llaveDe(linea, proveedor));
-    return {
-      cuentaId,
-      debe: linea.debe,
-      haber: linea.haber,
-      descripcion: linea.descripcion ?? null,
-      terceroId: proveedor?.terceroId ?? null,
-      localidadId: linea.localidadId ?? null,
-      departamentoId: linea.departamentoId ?? null,
-      cuentaBancariaId: linea.cuentaBancariaId ?? null,
-      activoId: null,
-      documentoId: linea.documentoId ?? null,
-    };
+    return lineaSinNumerar(linea, { cuentaId, terceroId: proveedor?.terceroId ?? linea.terceroId ?? null });
   }
 
   private proveedorDe(
@@ -81,3 +70,27 @@ export class ArmadorDeLineas {
     return this.cuentas.get(clave) ?? null;
   }
 }
+
+function lineaSinNumerar(
+  linea: LineaPlanificada,
+  datos: { cuentaId: string; terceroId: string | null },
+): LineaSinNumerar {
+  return {
+    ...datos,
+    debe: linea.debe,
+    haber: linea.haber,
+    descripcion: linea.descripcion ?? null,
+    localidadId: linea.localidadId ?? null,
+    departamentoId: linea.departamentoId ?? null,
+    cuentaBancariaId: linea.cuentaBancariaId ?? null,
+    activoId: null,
+    documentoId: linea.documentoId ?? null,
+    ...reservaDe(linea),
+  };
+}
+
+/** Las columnas de la lectura reservada de la línea (P-14); sin reserva, las dos van nulas. */
+const reservaDe = ({ reserva }: LineaPlanificada) => ({
+  permisoDeLectura: reserva?.permiso ?? null,
+  referenciaReservada: reserva?.referencia ?? null,
+});

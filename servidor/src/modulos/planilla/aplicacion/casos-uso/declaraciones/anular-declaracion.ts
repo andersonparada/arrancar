@@ -80,7 +80,7 @@ export class AnularDeclaracion {
     const pago = { movimientoId: declaracion.pagoMovimientoId, fecha: declaracion.fechaDePago };
     await this.dependencias.eventos.publicar([
       new PagoDeDeclaracionAnulado({
-        ...datosDelEventoDeDeclaracion(operador, declaracion, pago),
+        ...(await datosDelEventoDeDeclaracion(this.dependencias, { operador, declaracion, pago })),
         fechaDeAnulacion: fecha,
       }),
     ]);

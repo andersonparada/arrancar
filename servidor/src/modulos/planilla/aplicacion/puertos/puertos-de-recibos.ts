@@ -54,6 +54,10 @@ export interface ConsultasDeRecibos {
   totales(planillaId: string): Promise<TotalesDePlanilla>;
   /** Todas las líneas de la planilla con el destino de su costo, para armar los eventos (aprobar y anular). */
   lineasParaElEvento(planillaId: string): Promise<LineaParaElEvento[]>;
+  /** Las líneas de embargo que no vienen de un descuento programado (dato anterior a la regla): persona y concepto, sin la orden. */
+  embargosSinOrden(planillaId: string): Promise<{ trabajador: string; concepto: string }[]>;
+  /** El neto de cada recibo con el tercero del trabajador, sin limitar por alcance: Contabilidad acredita lo que se debe. */
+  netosParaElEvento(planillaId: string): Promise<{ terceroId: string; netoCentavos: number }[]>;
   /** Las relaciones liquidadas por los recibos de un finiquito (vacío en las demás planillas). */
   relacionesLiquidadas(planillaId: string): Promise<RelacionLiquidadaEnElEvento[]>;
   /** El detalle de cada prestación de los recibos de un finiquito que el usuario ve. */

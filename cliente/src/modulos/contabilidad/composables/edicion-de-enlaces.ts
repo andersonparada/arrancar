@@ -136,7 +136,7 @@ const YA_CONTABILIZADO = ' Lo ya contabilizado no cambia.';
 /** Lo que pasa con lo que llegue de los módulos si se quita el enlace de la fila, según las reglas de búsqueda. */
 export function consecuenciaDeQuitar(rol: RolDeEnlace, fila: FilaDeEnlace): string {
   if (rol.opcional)
-    return `Sin esta cuenta, el IVA no acreditable se suma al costo o gasto de cada línea. No se detiene nada.${YA_CONTABILIZADO}`;
+    return `Sin esta cuenta, ${rol.siFalta ?? 'el hecho se contabiliza con otra regla'}. No se detiene nada.${YA_CONTABILIZADO}`;
   const general = enlaceDe(rol, null);
   if (fila.llave !== null && general)
     return `Lo de este registro pasará a usar la cuenta general ${general.cuentaCodigo} ${general.cuentaNombre}.${YA_CONTABILIZADO}`;

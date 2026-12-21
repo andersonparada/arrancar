@@ -87,11 +87,13 @@ function historialDeLaCadena(historial: HistorialDeLaPersona, antiguedadDesde: s
     historial: historial.recibos.filter(dentro),
     pagos: historial.pagos.filter(dentro),
     goces: historial.goces.filter(dentro),
-    provisionado: provisionadoDeLaCadena({
-      lineas: historial.provisiones,
-      desde: antiguedadDesde,
-      alCorte: saldoEntra ? historial.provisionesDelSaldo : undefined,
-    }),
+    provisionado:
+      historial.provisionado ??
+      provisionadoDeLaCadena({
+        lineas: historial.provisiones,
+        desde: antiguedadDesde,
+        alCorte: saldoEntra ? historial.provisionesDelSaldo : undefined,
+      }),
   };
 }
 

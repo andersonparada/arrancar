@@ -8,6 +8,7 @@ import { rutasDeLaProteccionDeMaternidad } from './composicion/proteccion-de-mat
 import { PERMISOS_DE_DECLARACIONES } from './permisos-de-declaraciones.js';
 import { PERMISOS_DE_REPORTES } from './permisos-de-reportes.js';
 import { rutasDeDeclaracionesComponidas } from './composicion/declaraciones.js';
+import { rutasDeSaldosYContabilidad } from './composicion/contabilidad.js';
 import { rutasDeConceptos } from './composicion/conceptos.js';
 import { rutasDeDatosPatronalesDeLaEmpresa } from './composicion/datos-patronales.js';
 import { rutasDeAsuetosDeEmpresa } from './composicion/asuetos-de-empresa.js';
@@ -20,7 +21,6 @@ import { rutasDeLasPlanillas } from './composicion/planillas.js';
 import { rutasDePagosComponidas } from './composicion/pagos.js';
 import { rutasDePuestos } from './composicion/puestos.js';
 import { rutasDeAccesosAGrupos, rutasDeGruposDePago } from './composicion/grupos-de-pago.js';
-import { rutasDeSaldosIniciales } from './composicion/saldos-iniciales.js';
 import { rutasDeTrabajadores } from './composicion/trabajadores.js';
 import { estadoDeLasCifrasDeLey } from './infraestructura/estado-de-la-instalacion/cifras-de-ley-cargadas.js';
 import { ALCANCE_DE_GRUPOS } from './infraestructura/persistencia/alcance-de-grupos.js';
@@ -186,7 +186,7 @@ export const moduloPlanilla: DefinicionModulo = {
     rutasDeAccesosAGrupos(),
     ...rutasDeTrabajadores(),
     rutasDeLaProteccionDeMaternidad(),
-    rutasDeSaldosIniciales(),
+    rutasDeSaldosYContabilidad(),
     rutasDeLasPlanillas(),
     rutasDePagosComponidas(),
     rutasDeDeclaracionesComponidas(),
