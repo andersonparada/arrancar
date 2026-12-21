@@ -17,12 +17,14 @@ import type { RegistroDeOperaciones } from '../../puertos/registro-de-operacione
 import type {
   ConsultasDePagos,
   CustodiosDeRetiros,
+  TercerosDeLaCuenta,
   OrdenesABancos,
   PoliticasDePagos,
   RepositorioDePagos,
   RepositorioDeRetiros,
 } from '../../puertos/puertos-de-pagos.js';
 import type { RepositorioDePlanillas } from '../../puertos/puertos-de-planillas.js';
+import type { PoliticasContables } from '../../puertos/puertos-de-provisiones.js';
 
 /** Lo que usan los casos de uso de pagos y retiros. */
 export interface DependenciasDePagos {
@@ -37,8 +39,11 @@ export interface DependenciasDePagos {
   bancos: OrdenesABancos;
   politicas: PoliticasDePagos;
   custodios: CustodiosDeRetiros;
+  terceros: TercerosDeLaCuenta;
   periodos: PeriodosContables;
   eventos: PublicadorEventos;
+  /** Con el detalle por trabajador, los eventos de pago llevan el tercero de cada recibo (PL-CT). */
+  politicasContables: PoliticasContables;
   operaciones: RegistroDeOperaciones;
 }
 

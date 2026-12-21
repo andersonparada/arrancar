@@ -4,6 +4,7 @@ import {
   CAUSAS_DE_FIN,
   type CausaDeFin,
   type DatosDeRelacion,
+  type RatificacionDeRenuncia,
   type TerminacionDeRelacion,
 } from './datos-de-relacion.js';
 import { RelacionEnOtroEstado, TrabajadorInvalido } from './errores-de-trabajador.js';
@@ -11,8 +12,14 @@ import {
   exigirAntiguedad,
   exigirFecha,
   exigirPapelesDelContrato,
+  validarRatificacion,
   validarDatosDeRelacion,
 } from './reglas-de-relacion.js';
+
+const columnasDeRatificacion = (ratificacion: RatificacionDeRenuncia | null) => ({
+  renunciaRatificadaEn: ratificacion?.fecha ?? null,
+  actaDeRatificacion: ratificacion?.acta ?? null,
+});
 
 export type RelacionId = Identificador<'RelacionLaboral'>;
 
@@ -31,6 +38,8 @@ export interface PropiedadesDeRelacion extends DatosDeRelacion, UbicacionDeRelac
   trabajadorId: string;
   fechaDeFin: string | null;
   causaDeFin: CausaDeFin | null;
+  renunciaRatificadaEn: string | null;
+  actaDeRatificacion: string | null;
 }
 
 /**
@@ -54,6 +63,8 @@ export class RelacionLaboral extends Entidad<RelacionId> {
       trabajadorId: nueva.trabajadorId,
       fechaDeFin: null,
       causaDeFin: null,
+      renunciaRatificadaEn: null,
+      actaDeRatificacion: null,
     });
   }
 
@@ -65,21 +76,22 @@ export class RelacionLaboral extends Entidad<RelacionId> {
     return this.propiedades.fechaDeFin === null;
   }
 
-  /** @throws RelacionEnOtroEstado si ya terminó. @throws TrabajadorInvalido si la fecha o la causa no valen. */
-  terminar({ fechaDeFin, causaDeFin }: TerminacionDeRelacion): void {
+  /** @throws RelacionEnOtroEstado si ya terminó. @throws TrabajadorInvalido si la fecha, la causa o la ratificación no valen. */
+  terminar({ fechaDeFin, causaDeFin, ratificacion }: TerminacionDeRelacion): void {
     if (!this.vigente) throw new RelacionEnOtroEstado('La relación laboral ya terminó.');
     exigirFecha(fechaDeFin, 'Fecha de fin');
     if (fechaDeFin < this.propiedades.fechaDeInicio) {
       throw new TrabajadorInvalido('La relación no puede terminar antes de empezar.');
     }
     if (!CAUSAS_DE_FIN.includes(causaDeFin)) throw new TrabajadorInvalido('La causa de fin no es válida.');
-    this.propiedades = { ...this.propiedades, fechaDeFin, causaDeFin };
+    const ratificada = validarRatificacion(causaDeFin, ratificacion ?? null);
+    this.propiedades = { ...this.propiedades, fechaDeFin, causaDeFin, ...columnasDeRatificacion(ratificada) };
   }
 
   /** @throws RelacionEnOtroEstado si sigue vigente. */
   reabrir(): void {
     if (this.vigente) throw new RelacionEnOtroEstado('La relación laboral sigue vigente.');
-    this.propiedades = { ...this.propiedades, fechaDeFin: null, causaDeFin: null };
+    this.propiedades = { ...this.propiedades, fechaDeFin: null, causaDeFin: null, ...columnasDeRatificacion(null) };
   }
 
   /**

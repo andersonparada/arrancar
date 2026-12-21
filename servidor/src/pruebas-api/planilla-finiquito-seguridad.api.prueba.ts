@@ -73,6 +73,7 @@ beforeAll(async () => {
   });
   await propia.propietario.post(`/api/planilla/trabajadores/${escenario.trabajadorId}/terminar`, {
     confirmoSinInamovilidad: true,
+    confirmoRenunciaEscritaYVoluntaria: true,
     fechaDeFin: FIN,
     causaDeFin: 'fin_de_plazo_u_obra',
   });

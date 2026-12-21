@@ -100,7 +100,7 @@ export class RegistrarAnticipo {
 
   /** Con `avisar`: se registra y se paga en el mismo acto, con el aviso y el rastro `autorizar`. */
   private async registrarYPagar(operador: Operador, caso: Caso, forma: FormaDePagoDeAnticipo) {
-    const { descuentos, consultas, auditoria, bancos, eventos } = this.dependencias;
+    const { descuentos, consultas, auditoria, bancos } = this.dependencias;
     const nuevo = await this.armar(operador, { ...caso, porPagar: false });
     const pagado = await new PagadorDeAnticipos(bancos, consultas).pagar(
       operador,
@@ -115,7 +115,7 @@ export class RegistrarAnticipo {
       anterior: creado,
     });
     const aviso = await dejarRastroDeRegistroYPago(auditoria, { operador, creado, motivo: caso.solicitud.motivo });
-    await publicarAnticipoPagado(eventos, { operador, creado, pagado, montoCentavos: caso.montoCentavos });
+    await publicarAnticipoPagado(this.dependencias, { operador, creado, pagado, montoCentavos: caso.montoCentavos });
     return {
       descuento: proyectarDescuento(creado, caso.vista),
       avisos: pagado.avisos,
@@ -130,10 +130,14 @@ export class RegistrarAnticipo {
     const ubicacion = await consultas.ubicacionDelTrabajador(solicitud.trabajadorId, fecha);
     if (ubicacion === null) throw new TrabajadorSinCondicionParaElDescuento();
     const conceptoId = await conceptoDelDescuento(consultas, { clase: 'anticipo', conceptoId: solicitud.conceptoId });
+    const periodosMinimos = await this.dependencias.politicas.periodosMinimos(operador);
     return DescuentoProgramado.crear(Identificador.desde(operador.empresaId), {
       datos: {
-        ...datosDeAnticipo(solicitud.trabajadorId, conceptoId, solicitud.autorizacionEscrita === true),
-        ...laCuota(solicitud, monto),
+        ...datosDeAnticipo(solicitud.trabajadorId, conceptoId, {
+          autorizacionEscrita: solicitud.autorizacionEscrita === true,
+          periodosMinimos,
+        }),
+        ...laCuota(solicitud, monto, periodosMinimos),
         montoTotalCentavos: monto,
         fechaDeInicio: fecha,
       },

@@ -96,6 +96,11 @@ export interface HistorialDeLaPersona {
   goces: GoceDeVacaciones[];
   /** Las provisiones y lo que las cancela, de toda la persona; el armador las recorta a la cadena de antigüedad. */
   provisiones: LineaDeProvision[];
+  /**
+   * Lo provisionado de toda la cadena de antigüedad por prestación, de la función única `planilla.saldos_de_provision`
+   * (la misma del cargo a la provisión y de la cuadratura). Si viene, el armador la usa tal cual.
+   */
+  provisionado?: Record<PrestacionDeFiniquito, number>;
   /** Lo provisionado al corte del saldo inicial, por prestación (entra solo si el saldo entra a la cadena). */
   provisionesDelSaldo?: Record<PrestacionDeFiniquito, number>;
   /** Lo que la empresa declaró de la relación anterior al sistema (`planilla.saldos_iniciales`), sin limitar por alcance. */

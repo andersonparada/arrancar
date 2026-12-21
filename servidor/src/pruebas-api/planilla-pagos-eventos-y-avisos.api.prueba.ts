@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { ClienteApi } from './soporte/cliente-api.js';
 import { comoPropietario } from './soporte/consultas-de-propietario.js';
+import { crearTerceroDePrueba } from './soporte/escenario-de-contratos.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import { crearUsuarioConPermisos, darDeAltaCuenta, type CuentaDePrueba } from './soporte/escenarios.js';
 import { cuentaConChequera, operadorDeLaCuenta } from './soporte/ordenes-de-bancos.js';
@@ -150,6 +151,7 @@ describe('los eventos de pagos y retiros', () => {
       faltante: (3000 - neto).toFixed(2),
       motivoDeFaltante: 'Se perdió el sobre con el efectivo',
       destinoDelFaltante: 'cuenta_por_cobrar_al_custodio',
+      custodioTerceroId: await crearTerceroDePrueba(cuenta.propietario, 'Custodio de la finca'),
     });
 
     expect(liquidado.estado, JSON.stringify(liquidado.cuerpo)).toBe(200);

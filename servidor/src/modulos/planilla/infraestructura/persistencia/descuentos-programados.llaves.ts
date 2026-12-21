@@ -1,4 +1,5 @@
 import { foreignKey, type AnyPgColumn } from 'drizzle-orm/pg-core';
+import { archivos } from '../../../core/archivos/infraestructura/persistencia/archivos.tablas.js';
 import { movimientos } from '../../../bancos/infraestructura/persistencia/movimientos.tablas.js';
 import { localidades } from '../../../empresas/infraestructura/persistencia/localidades.tablas.js';
 import { terceros } from '../../../terceros/infraestructura/persistencia/terceros.tablas.js';
@@ -16,7 +17,8 @@ type Columnas = Record<
   | 'conceptoId'
   | 'beneficiarioTerceroId'
   | 'movimientoId'
-  | 'cubiertoEnPlanillaId',
+  | 'cubiertoEnPlanillaId'
+  | 'constanciaArchivoId',
   AnyPgColumn
 >;
 
@@ -63,6 +65,11 @@ function llavesDeLaOperacion(t: Columnas) {
       name: 'descuentos_movimiento_fk',
       columns: [t.movimientoId, t.empresaId],
       foreignColumns: [movimientos.id, movimientos.empresaId],
+    }),
+    foreignKey({
+      name: 'descuentos_constancia_archivo_fk',
+      columns: [t.constanciaArchivoId, t.empresaId],
+      foreignColumns: [archivos.id, archivos.empresaId],
     }),
     foreignKey({
       name: 'descuentos_cubierto_en_fk',

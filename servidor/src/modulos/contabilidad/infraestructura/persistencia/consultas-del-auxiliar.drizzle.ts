@@ -10,6 +10,7 @@ import type {
 import { terceros } from '../../../terceros/infraestructura/persistencia/terceros.tablas.js';
 import { cuentas } from './cuentas.tablas.js';
 import { lineasDePartida } from './lineas-de-partida.tablas.js';
+import { claveDelAuxiliar, nombreDelAuxiliar, terceroVisible } from './lectura-reservada.js';
 import { partidas } from './partidas.tablas.js';
 import {
   columnasDeLineaDeLibro,
@@ -43,8 +44,8 @@ export class ConsultasDelAuxiliarDrizzle implements ConsultasDelAuxiliar {
     const { rango, cuentaId, terceroId } = datos;
     const filas = await transaccionEnCurso()
       .select({
-        terceroId: terceros.id,
-        nombre: terceros.nombreMostrar,
+        terceroId: claveDelAuxiliar,
+        nombre: nombreDelAuxiliar,
         inicial: inicialDe(rango),
         debe: debeDelRango(rango),
         haber: haberDelRango(rango),
@@ -57,11 +58,11 @@ export class ConsultasDelAuxiliarDrizzle implements ConsultasDelAuxiliar {
         and(
           contabilizadasHasta(rango.hasta),
           eq(lineasDePartida.cuentaId, cuentaId),
-          terceroId ? eq(lineasDePartida.terceroId, terceroId) : undefined,
+          terceroId ? eq(terceroVisible, terceroId) : undefined,
         ),
       )
-      .groupBy(terceros.id, terceros.nombreMostrar)
-      .orderBy(asc(terceros.nombreMostrar));
+      .groupBy(claveDelAuxiliar, nombreDelAuxiliar)
+      .orderBy(asc(nombreDelAuxiliar));
     return filas.map(aSaldoDeTercero);
   }
 
@@ -74,7 +75,7 @@ export class ConsultasDelAuxiliarDrizzle implements ConsultasDelAuxiliar {
     const { rango, cuentaId, terceroIds, tope } = datos;
     if (terceroIds.length === 0) return [];
     const filas = await transaccionEnCurso()
-      .select(columnasDeLineaDeLibro)
+      .select({ ...columnasDeLineaDeLibro, terceroId: claveDelAuxiliar })
       .from(lineasDePartida)
       .innerJoin(partidas, eq(partidas.id, lineasDePartida.partidaId))
       .where(
@@ -83,7 +84,7 @@ export class ConsultasDelAuxiliarDrizzle implements ConsultasDelAuxiliar {
           gte(partidas.fecha, rango.desde),
           eq(lineasDePartida.cuentaId, cuentaId),
           isNotNull(lineasDePartida.terceroId),
-          inArray(lineasDePartida.terceroId, [...terceroIds]),
+          inArray(claveDelAuxiliar, [...terceroIds]),
         ),
       )
       .orderBy(...ordenDelDiario.map((columna) => asc(columna)))

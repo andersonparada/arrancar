@@ -2,13 +2,18 @@ import type { DefinicionModulo } from '../core/modulos-sistema/definicion-modulo
 import { rutasDelModulo } from '../core/modulos-sistema/rutas-del-modulo.js';
 import { configuracionDePlanilla } from './configuracion.js';
 import { rutasDeCifrasDeLaLey } from './composicion/cifras.js';
+import { RECURSOS_SENSIBLES_DE_PLANILLA } from './recursos-sensibles.js';
+import { permisosDeProteccion } from './permisos-de-proteccion.js';
+import { rutasDeLaProteccionDeMaternidad } from './composicion/proteccion-de-maternidad.js';
 import { PERMISOS_DE_DECLARACIONES } from './permisos-de-declaraciones.js';
 import { PERMISOS_DE_REPORTES } from './permisos-de-reportes.js';
 import { rutasDeDeclaracionesComponidas } from './composicion/declaraciones.js';
+import { rutasDeSaldosYContabilidad } from './composicion/contabilidad.js';
 import { rutasDeConceptos } from './composicion/conceptos.js';
 import { rutasDeDatosPatronalesDeLaEmpresa } from './composicion/datos-patronales.js';
 import { rutasDeAsuetosDeEmpresa } from './composicion/asuetos-de-empresa.js';
 import { permisosDeDescuentos, rutasDeDescuentosComponidas } from './composicion/descuentos.js';
+import { permisosDeNovedadesEnExcel } from './permisos-de-novedades-excel.js';
 import { rutasDeFiestasLocales } from './composicion/fiestas-locales.js';
 import { rutasDeLaImpresionDePlanillas } from './composicion/impresion.js';
 import { rutasDeLosReportesDePlanilla } from './composicion/reportes.js';
@@ -16,7 +21,6 @@ import { rutasDeLasPlanillas } from './composicion/planillas.js';
 import { rutasDePagosComponidas } from './composicion/pagos.js';
 import { rutasDePuestos } from './composicion/puestos.js';
 import { rutasDeAccesosAGrupos, rutasDeGruposDePago } from './composicion/grupos-de-pago.js';
-import { rutasDeSaldosIniciales } from './composicion/saldos-iniciales.js';
 import { rutasDeTrabajadores } from './composicion/trabajadores.js';
 import { estadoDeLasCifrasDeLey } from './infraestructura/estado-de-la-instalacion/cifras-de-ley-cargadas.js';
 import { ALCANCE_DE_GRUPOS } from './infraestructura/persistencia/alcance-de-grupos.js';
@@ -131,6 +135,8 @@ export const moduloPlanilla: DefinicionModulo = {
     { clave: 'planilla.grupos-de-pago.exportar', descripcion: 'Exportar grupos de pago a Excel' },
     ...PERMISOS_DE_REPORTES,
     ...permisosDeDescuentos,
+    ...permisosDeProteccion,
+    ...permisosDeNovedadesEnExcel,
     {
       clave: 'planilla.saldos-iniciales.ver',
       descripcion: 'Ver los saldos iniciales de planilla (también pide ver montos)',
@@ -166,22 +172,7 @@ export const moduloPlanilla: DefinicionModulo = {
       alcance: ALCANCE_DE_GRUPOS,
     },
   ],
-  recursosSensibles: [
-    { recurso: 'planilla.puestos', permisoParaVer: 'planilla.montos.ver' },
-    { recurso: 'planilla.condiciones', permisoParaVer: 'planilla.montos.ver' },
-    // El rastro del trabajador lleva las condiciones con salario y valores; la cuenta ya va enmascarada.
-    { recurso: 'planilla.trabajadores', permisoParaVer: 'planilla.montos.ver' },
-    // Las planillas llevan totales y las novedades de monto, su importe.
-    { recurso: 'planilla.planillas', permisoParaVer: 'planilla.montos.ver' },
-    { recurso: 'planilla.novedades', permisoParaVer: 'planilla.montos.ver' },
-    { recurso: 'planilla.pagos', permisoParaVer: 'planilla.montos.ver' },
-    { recurso: 'planilla.retiros', permisoParaVer: 'planilla.montos.ver' },
-    // Un embargo revela litigios de la persona: su rastro solo lo ve quien ve embargos (P-14).
-    { recurso: 'planilla.descuentos', permisoParaVer: 'planilla.embargos.ver' },
-    { recurso: 'planilla.declaraciones', permisoParaVer: 'planilla.montos.ver' },
-    { recurso: 'planilla.isr-retenido', permisoParaVer: 'planilla.montos.ver' },
-    { recurso: 'planilla.saldos-iniciales', permisoParaVer: 'planilla.montos.ver' },
-  ],
+  recursosSensibles: RECURSOS_SENSIBLES_DE_PLANILLA,
   configuracion: configuracionDePlanilla,
   estadoDeLaInstalacion: estadoDeLasCifrasDeLey,
   rutas: rutasDelModulo([
@@ -194,7 +185,8 @@ export const moduloPlanilla: DefinicionModulo = {
     rutasDeGruposDePago(),
     rutasDeAccesosAGrupos(),
     ...rutasDeTrabajadores(),
-    rutasDeSaldosIniciales(),
+    rutasDeLaProteccionDeMaternidad(),
+    rutasDeSaldosYContabilidad(),
     rutasDeLasPlanillas(),
     rutasDePagosComponidas(),
     rutasDeDeclaracionesComponidas(),

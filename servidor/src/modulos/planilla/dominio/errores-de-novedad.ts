@@ -52,8 +52,38 @@ export class NovedadYaAnulada extends ReglaDeNegocioInfringida {
 export class NovedadFueraDelPeriodo extends DatoInvalido {
   readonly codigo = 'novedad_fuera_del_periodo';
 
+  constructor(mensaje = 'La fecha de la novedad no está dentro del período de la planilla.') {
+    super(mensaje);
+  }
+}
+
+/** El pago de aguinaldo o Bono 14 lleva una fecha anterior a la planilla: corresponde a una planilla ya cerrada. */
+export class PagoDeUnaPlanillaCerrada extends NovedadFueraDelPeriodo {
   constructor() {
-    super('La fecha de la novedad no está dentro del período de la planilla.');
+    super(
+      'Esa fecha corresponde a una planilla ya cerrada. Si el pago se olvidó, cárguelo en una complementaria de ese período; si ya se pagó fuera de Arrancar, regístrelo como saldo inicial (aguinaldo_pagado_del_periodo / bono14_pagado_del_periodo).',
+    );
+  }
+}
+
+/** Ya hay un pago igual (persona, concepto, período de la prestación, fecha y monto): lo más probable es un archivo cargado dos veces. */
+export class PagoDePrestacionRepetido extends DatoInvalido {
+  readonly codigo = 'pago_de_prestacion_repetido';
+
+  constructor() {
+    super(
+      'Ya hay un pago igual (misma persona, concepto, período de la prestación, fecha y monto). Si de verdad son dos pagos iguales el mismo día, capture el segundo en la pantalla.',
+      { campo: 'monto' },
+    );
+  }
+}
+
+/** La fila trae el número de la planilla que ya tomó el pago: es una fila exportada, no una nueva. */
+export class PagoYaRegistradoEnPlanilla extends DatoInvalido {
+  readonly codigo = 'pago_ya_registrado_en_planilla';
+
+  constructor(numero: number) {
+    super(`Esta fila ya está registrada en la planilla ${numero}: no se vuelve a cargar.`, { campo: 'planilla' });
   }
 }
 
@@ -63,5 +93,14 @@ export class NovedadDeOtroGrupo extends DatoInvalido {
 
   constructor() {
     super('La persona no pertenece al grupo de pago de la planilla en esa fecha.');
+  }
+}
+
+/** El Excel de novedades de prestaciones solo lleva conceptos de aguinaldo o de Bono 14. */
+export class ConceptoNoEsDePrestacion extends DatoInvalido {
+  readonly codigo = 'concepto_no_es_de_prestacion';
+
+  constructor() {
+    super('Este Excel solo lleva pagos de aguinaldo o de Bono 14: elija un concepto de esa naturaleza.');
   }
 }

@@ -177,3 +177,14 @@ export class EmbargoFijadoSobreElTope extends ReglaDeNegocioInfringida {
     );
   }
 }
+
+/** Una condición ya guardada paga un embargo sin orden judicial: se quita de la condición y se registra en Descuentos. */
+export class EmbargoSinOrden extends ReglaDeNegocioInfringida {
+  readonly codigo = 'embargo_sin_orden';
+
+  constructor(datos: { trabajador: string; concepto: string }) {
+    super(
+      `${datos.trabajador} tiene el concepto ${datos.concepto} en su condición, pero un embargo se registra en Descuentos, con su orden judicial: quítelo de la condición y regístrelo ahí.`,
+    );
+  }
+}

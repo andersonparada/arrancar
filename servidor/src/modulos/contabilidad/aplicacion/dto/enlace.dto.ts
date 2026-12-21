@@ -22,6 +22,7 @@ export interface RolDeEnlaceDto {
   nombreDeLlave: string | null;
   esDeAuxiliar: boolean;
   opcional: boolean;
+  siFalta: string | null;
   generalObligatoria: boolean;
   segunOperacion: boolean;
   enlaces: EnlaceDto[];

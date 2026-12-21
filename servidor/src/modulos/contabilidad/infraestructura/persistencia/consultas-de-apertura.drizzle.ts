@@ -14,6 +14,7 @@ import type { Partida, PartidaId } from '../../dominio/partida.js';
 import { hechos } from './hechos.tablas.js';
 import { cuentas } from './cuentas.tablas.js';
 import { lineasDePartida } from './lineas-de-partida.tablas.js';
+import { terceroVisible } from './lectura-reservada.js';
 import { partidas } from './partidas.tablas.js';
 import type { RepositorioPartidasDrizzle } from './repositorio-partidas.drizzle.js';
 
@@ -49,7 +50,7 @@ export class ConsultasDeAperturaDrizzle implements ConsultasDeApertura {
       .from(lineasDePartida)
       .innerJoin(partidas, eq(partidas.id, lineasDePartida.partidaId))
       .innerJoin(cuentas, eq(cuentas.id, lineasDePartida.cuentaId))
-      .leftJoin(terceros, eq(terceros.id, lineasDePartida.terceroId))
+      .leftJoin(terceros, eq(terceros.id, terceroVisible))
       .where(delContador)
       .orderBy(asc(partidas.creadoEn), asc(partidas.id), asc(lineasDePartida.numero));
     return filas;

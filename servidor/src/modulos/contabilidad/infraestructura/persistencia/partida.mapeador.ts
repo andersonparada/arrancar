@@ -22,6 +22,8 @@ export function aLineaDeDominio(fila: FilaDeLinea): LineaDePartida {
     cuentaBancariaId: fila.cuentaBancariaId,
     activoId: fila.activoId,
     documentoId: fila.documentoId,
+    permisoDeLectura: fila.permisoDeLectura,
+    referenciaReservada: fila.referenciaReservada,
   };
 }
 

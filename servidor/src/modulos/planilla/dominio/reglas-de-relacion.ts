@@ -1,5 +1,11 @@
 import { TIPOS_DE_CONTRATO } from './datos-de-puesto.js';
-import { MODALIDADES_DEL_PLAZO, type DatosDeRelacion } from './datos-de-relacion.js';
+import {
+  LARGO_MAXIMO_DEL_ACTA,
+  MODALIDADES_DEL_PLAZO,
+  type CausaDeFin,
+  type DatosDeRelacion,
+  type RatificacionDeRenuncia,
+} from './datos-de-relacion.js';
 import { DescripcionDelHechoRequerida, TrabajadorInvalido } from './errores-de-trabajador.js';
 import { esFechaIso } from './fecha-iso.js';
 import { textoAcotado } from './reglas-de-puesto.js';
@@ -107,4 +113,24 @@ export function validarDatosDeRelacion(datos: DatosDeRelacion): DatosDeRelacion 
   exigirModalidad(datos);
   const descripcionDelHecho = hechoValido(datos);
   return { ...datos, descripcionDelHecho, observaciones: textoAcotado(datos.observaciones, 'Observaciones', 300) };
+}
+
+/**
+ * La ratificación ante la Inspección General de Trabajo solo va con renuncia o mutuo acuerdo, con fecha real y número de acta.
+ * @throws TrabajadorInvalido
+ */
+export function validarRatificacion(
+  causa: CausaDeFin,
+  ratificacion: RatificacionDeRenuncia | null,
+): RatificacionDeRenuncia | null {
+  if (ratificacion === null) return null;
+  if (causa !== 'renuncia' && causa !== 'mutuo_acuerdo') {
+    throw new TrabajadorInvalido('La ratificación solo va con una renuncia o un mutuo acuerdo.');
+  }
+  exigirFecha(ratificacion.fecha, 'Fecha de la ratificación');
+  const acta = ratificacion.acta.trim();
+  if (acta.length === 0 || acta.length > LARGO_MAXIMO_DEL_ACTA) {
+    throw new TrabajadorInvalido('El número de acta de la ratificación es obligatorio y admite hasta 60 caracteres.');
+  }
+  return { fecha: ratificacion.fecha, acta };
 }

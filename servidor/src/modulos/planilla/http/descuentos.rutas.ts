@@ -13,6 +13,7 @@ import {
   esquemaMotivoDeDescuento,
   esquemaPagoDeAnticipo,
   esquemaParamsDescuento,
+  esquemaPlanDeAnticipo,
 } from './descuentos.esquemas-http.js';
 
 const etiquetas = ['Planilla'];
@@ -57,16 +58,7 @@ export function rutasDeDescuentos(
     rutasDeEscritura(app, controlador);
     rutasDeCierre(app, controlador);
     rutasDeIntercambio(app, { ...EN_EXCEL, intercambio });
-    app.post('/planilla/anticipos', {
-      schema: { tags: etiquetas, body: esquemaAnticipo },
-      preHandler: proteger({ permiso: 'planilla.anticipos.pagar' }),
-      handler: controlador.anticipo,
-    });
-    app.post('/planilla/anticipos/:descuentoId/pagar', {
-      schema: { tags: etiquetas, params: esquemaParamsDescuento, body: esquemaPagoDeAnticipo },
-      preHandler: proteger({ permiso: 'planilla.anticipos.pagar' }),
-      handler: controlador.pagarAnticipo,
-    });
+    rutasDeAnticipos(app, controlador);
   };
 }
 
@@ -103,5 +95,24 @@ function rutasDeCierre(app: Aplicacion, controlador: DescuentosControlador): voi
     schema: { ...conId, body: esquemaMotivoDeDescuento },
     preHandler: proteger({ permiso: 'planilla.descuentos.anular' }),
     handler: controlador.anular,
+  });
+}
+
+/** Registrar, ver el plan y pagar un anticipo; quien registra ve montos (lo revisa el caso de uso). */
+function rutasDeAnticipos(app: Aplicacion, controlador: DescuentosControlador): void {
+  app.post('/planilla/anticipos', {
+    schema: { tags: etiquetas, body: esquemaAnticipo },
+    preHandler: proteger({ permiso: 'planilla.anticipos.pagar' }),
+    handler: controlador.anticipo,
+  });
+  app.post('/planilla/anticipos/plan', {
+    schema: { tags: etiquetas, body: esquemaPlanDeAnticipo },
+    preHandler: proteger({ modulo: 'planilla' }),
+    handler: controlador.plan,
+  });
+  app.post('/planilla/anticipos/:descuentoId/pagar', {
+    schema: { tags: etiquetas, params: esquemaParamsDescuento, body: esquemaPagoDeAnticipo },
+    preHandler: proteger({ permiso: 'planilla.anticipos.pagar' }),
+    handler: controlador.pagarAnticipo,
   });
 }

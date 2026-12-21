@@ -9,7 +9,10 @@ export interface LineaDePartidaDto {
   debe: string;
   haber: string;
   descripcion: string | null;
+  /** Nulo si la línea es una lectura reservada y quien lee no tiene el permiso (P-14). */
   terceroId: string | null;
+  /** La referencia fija de la orden de una lectura reservada (por ejemplo `EMB-3F2A9C10`); nula en las demás. */
+  referenciaReservada: string | null;
   localidadId: string | null;
   departamentoId: string | null;
 }

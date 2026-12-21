@@ -13,6 +13,7 @@ import {
   NOTAS_DE_DESCUENTOS,
 } from '../http/descuentos.columnas.js';
 import { esquemaDescuentoEnExcel } from '../http/descuentos.esquemas-http.js';
+import { ConsultasDeTercerosParaExcel } from '../infraestructura/persistencia/consultas-de-terceros-para-excel.drizzle.js';
 import { ConsultasDeTrabajadoresParaExcel } from '../infraestructura/persistencia/consultas-de-trabajadores-para-excel.drizzle.js';
 
 /** Las rutas del Excel piden ver montos y ver embargos, así que aquí se escriben ambos. */
@@ -25,7 +26,10 @@ const CON_TODO = { verMontos: true, verEmbargos: true, pagarAnticipos: false, co
 export function intercambioDeDescuentos(casos: { listar: ListarDescuentosParaExcel; crear: CrearDescuento }) {
   return crearIntercambio<DescuentoParaExcel, SolicitudDeDescuento>({
     nombre: 'Descuentos',
-    columnas: columnasDeDescuentos(opcionesDe(new ConsultasDeTrabajadoresParaExcel(), 'nombre', 'codigo')),
+    columnas: columnasDeDescuentos({
+      personas: opcionesDe(new ConsultasDeTrabajadoresParaExcel(), 'nombre', 'codigo'),
+      terceros: opcionesDe(new ConsultasDeTercerosParaExcel(), 'nombre'),
+    }),
     columnasSoloAlExportar: columnasDeDescuentosSoloAlExportar,
     notasDeInstrucciones: NOTAS_DE_DESCUENTOS,
     validar: validadorDeZod(esquemaDescuentoEnExcel),

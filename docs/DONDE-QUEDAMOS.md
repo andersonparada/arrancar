@@ -60,6 +60,25 @@ Actualizado: **2026-11-23** (noche). El usuario pidió seguir mañana. Si otra s
 - **Recomendaciones aceptadas en todos los puntos:** Cuentas por cobrar y Ventas (VC-P1 a VC-P24), Contabilidad (CT-P1 a
   CT-P18), Bancos aprobaciones y tarjeta (§16) y Parcelas (PA-1 a PA-19).
 
+**2026-12-21 (tarde) — flujo `wf_a81afef1-b2e` terminó (159 agentes); siete pasos en `main`.** Resultado en
+`herramientas/tanda-2026-12-21.json` y hallazgos abiertos en `abiertos-2026-12-21.json` (carpeta de herramientas del proyecto en `~/.claude`).
+- **Aprobados y en main** (suite s43: servidor 2162 archivos / 18593 pruebas, cliente 796 / 5730, generador 4 / 46): PL-CT (con la
+  revisión de seguridad del enmascarado), PL-EL, PL-8d (servidor), PL-FTd, PL-NX, AY-5 y AY-4.
+- **Migraciones de Planilla renumeradas al unir:** PL-EL `0050`–`0055`, PL-CT `0056`–`0060` (y Contabilidad `0015`–`0018`), PL-8d
+  `0061`–`0065`, PL-FTd `0066`. Herramienta nueva: `renumerar.py` (anexa como manuales y pasa el snapshot generado a la última).
+- **Ajustes al unir:** pruebas de reingreso con `confirmoRenunciaEscritaYVoluntaria` (PL-EL), exportar novedades pide ver montos en el
+  contrato de montos (PL-NX), relleno de la `0065` en la prueba de causa del cierre, y `plataforma-alta-cifras-de-ley` devuelve las
+  cifras de la semilla al terminar (vaciaba la tabla del worker y tumbaba las pruebas siguientes).
+- **Pendiente nuevo:** con PL-CT unido, un abono en efectivo a un anticipo (PL-8d) baja el saldo en Planilla pero Contabilidad no lo
+  recibe (`planilla.abono_registrado`/`abono_anulado` sin publicar, §37.12 punto 2). Va en la siguiente tanda de PL-8d.
+- **Por corregir** (siguiente tanda): CU-7f (prueba de API del valor neto), PL-8f (5 hallazgos: reparto por fuente en el recibo, aviso
+  de embargo de una relación anterior con alcance limitado, registrar embargos notificados después del fin, piso del `total_con_piso`
+  en el finiquito, candado al aprobar), PL-8dc («otro igual» copia la constancia), AY-6 (consulta única al contador de los textos
+  fiscales y texto de `PASO_SIN_REGIMEN_FISCAL`), AY-8 (el generador vuelve a insertar la ayuda al regenerar).
+- **Bloqueados por CU-7f:** CU-8, CU-8c, CU-9, CU-10, CU-10c, CU-CT.
+- **Suite:** `herramientas/suite.sh` ahora usa 8 workers (`TRABAJADORES`) y `SIN_REVISAR=1` si la revisión ya se corrió (la s43 tardó
+  65 min con 3 workers).
+
 **2026-12-21 — pruebas más rápidas y flujo `wf_a81afef1-b2e` en marcha** (script `arrancar-tanda-2026-12-21.js`, base
 `241c4370`). El usuario aprobó las cuatro mejoras de tiempo (ver la bitácora de `docs/PLAN.md`):
 - los agentes usan `npm run revisar:rapido` y `npm run probar:cola`;

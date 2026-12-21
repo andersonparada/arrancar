@@ -104,6 +104,15 @@ export class RegistroModulos {
     return undefined;
   }
 
+  /** Si las entradas del recurso sensible se ocultan por completo a quien no tiene el permiso. */
+  ocultaLaExistenciaDelRecurso(recurso: string): boolean {
+    for (const modulo of this.modulos.values()) {
+      const sensible = modulo.recursosSensibles?.find((r) => r.recurso === recurso);
+      if (sensible) return sensible.ocultarExistencia === true;
+    }
+    return false;
+  }
+
   /** Módulo al que pertenece un permiso, o `undefined` si ningún módulo lo declara. */
   moduloDelPermiso(permiso: string): string | undefined {
     return this.listar().find((m) => m.permisos.some((p) => p.clave === permiso))?.clave;

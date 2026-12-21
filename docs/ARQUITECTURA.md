@@ -319,6 +319,14 @@ Todos heredan de `ErrorEsperado` (dominio) y llevan un `codigo` estable para el 
 - Los errores de programación (consultar sin unidad de trabajo, cambiar de
   contexto dentro de una transacción) heredan de `Error` y responden 500.
 
+### 4.7.1 Límites de frecuencia (`@fastify/rate-limit`)
+
+Los límites por usuario o por ruta (terminaciones y eliminación de fichas de Planilla, PDF, pruebas de fórmulas, importaciones…)
+guardan su contador **en la memoria del proceso**. Con una sola réplica de la app es exacto; **con más de una réplica cada
+una cuenta por su lado** y el límite real se multiplica por las réplicas (CWE-799). Condición para escalar a más de una
+réplica: pasar el contador a un almacén compartido con la opción `redis` de `@fastify/rate-limit` (una instancia de Redis
+en `infra/docker-compose.yml`) antes de subir el número de réplicas. Las cifras siguen siendo de instalación.
+
 ### 4.8 Comunicación entre módulos: eventos, o mediador dentro de la transacción
 
 Los módulos **nunca se importan entre sí**. Tienen dos formas de comunicarse, y

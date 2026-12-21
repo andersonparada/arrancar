@@ -30,6 +30,11 @@ export const permisosDeDescuentos: DefinicionPermiso[] = [
     descripcion: 'Registrar y pagar anticipos de salario por Bancos o en efectivo (también pide ver montos)',
   },
   {
+    clave: 'planilla.anticipos.abonar',
+    descripcion:
+      'Registrar y anular los abonos con que el trabajador devuelve un anticipo o una deuda con el patrono (también pide ver montos)',
+  },
+  {
     clave: 'planilla.anticipos.condonar',
     descripcion:
       'Terminar un anticipo o una deuda con el patrono que todavía tiene saldo (condonarlo; también pide ver montos y editar descuentos)',

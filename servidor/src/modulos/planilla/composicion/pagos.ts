@@ -26,6 +26,9 @@ import { PagosControlador } from '../http/pagos.controlador.js';
 import { rutasDePagos } from '../http/pagos.rutas.js';
 import { RetirosControlador } from '../http/retiros.controlador.js';
 import { CustodiosDeRetirosDrizzle } from '../infraestructura/custodios-de-retiros.drizzle.js';
+import { TercerosDeLaCuentaDrizzle } from '../infraestructura/terceros-de-la-cuenta.drizzle.js';
+import { VigenciasDeProvisionesDrizzle } from '../infraestructura/persistencia/repositorio-de-vigencias-de-provisiones.drizzle.js';
+import { PoliticasContablesEnConfiguracion } from '../infraestructura/politicas-contables-en-configuracion.js';
 import { OrdenesABancosEnMediador } from '../infraestructura/ordenes-a-bancos-en-mediador.js';
 import { ConsultasDePagosDrizzle } from '../infraestructura/persistencia/consultas-de-pagos.drizzle.js';
 import { RegistroDeOperacionesDrizzle } from '../infraestructura/persistencia/registro-de-operaciones.drizzle.js';
@@ -63,8 +66,10 @@ function dependenciasDePagos(): DependenciasDePagos {
     bancos: new OrdenesABancosEnMediador(new ModulosActivosDeLaCuentaEnRegistro()),
     politicas: new PoliticasDePagosEnConfiguracion(lectorDeCifras),
     custodios: new CustodiosDeRetirosDrizzle(),
+    terceros: new TercerosDeLaCuentaDrizzle(),
     periodos: new PeriodosContablesEnMediador(),
     eventos: compartidas.publicadorDeEventos,
+    politicasContables: new PoliticasContablesEnConfiguracion(new VigenciasDeProvisionesDrizzle()),
     operaciones: new RegistroDeOperacionesDrizzle(),
   };
 }
