@@ -7084,6 +7084,17 @@ Pantallas sobre lo que el servidor de PL-8d (§37.12 a §37.14) ya tiene en la b
   `POST /planilla/anticipos/plan`; el resumen que se confirma dice la cuota y las planillas que calculó el servidor (o el
   porcentaje) y los errores de plazo salen en el campo. Los textos ya no dicen «cinco planillas» fijas: el mínimo es configuración.
 
+**Respuesta del representante del usuario (2026-12-21), PL-8dc, texto de la constancia de `tienda_o_comisariato`:** el cliente no
+seguía la decisión 8 de §37.11 (P-8d-6): la etiqueta y el error pedían «serie y número» y la ayuda no pedía el vale firmado.
+Dictámenes: el abogado laboral (CT art. 62 a; art. 90; arts. 97 y 99) y el contador (en FEL el DTE se identifica por su número de
+autorización y sin FEL no hay serie; el número no sustituye la constancia firmada) coinciden; no se escala. Se aplica P-8d-6 tal
+como está, con textos fijos (sirven a cualquier régimen): etiqueta «Número del documento de venta (DTE FEL o interno)»; error
+«Escriba el número del documento de venta (DTE FEL o interno)»; ayuda «Escriba el número del documento de venta: el DTE FEL si la
+tienda factura, o el número interno del vale si no. Guarde el vale o el documento firmado por el trabajador, que reconozca la
+compra y el monto. La compra en la tienda de la empresa debe ser voluntaria (CT art. 62 a) y el descuento se reparte en al menos
+cinco pagos (art. 99).» El número es obligatorio en este subtipo; el mínimo de 5 períodos y los topes del art. 97 son de ley y el
+máximo sigue configurable de 5 a 24 (P-8d-9). El dueño puede revisar y cambiar esta respuesta.
+
 **Decisiones de interfaz:**
 
 - «Abonos» se oculta con Bancos activo para registrar (el servidor responde `abono_con_bancos_activo` hasta que llegue el depósito),

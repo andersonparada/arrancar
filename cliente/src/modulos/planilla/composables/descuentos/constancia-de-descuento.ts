@@ -33,7 +33,7 @@ export const AYUDA_DE_SUBTIPO: Record<SubtipoDeDeuda, string> = {
   prestamo:
     'Un préstamo en dinero. Hace falta el documento firmado por la persona (pagaré, contrato o vale). El monto total es lo que prestó: no se cobran intereses por descontarlo del salario.',
   tienda_o_comisariato:
-    'Compras que la persona hizo a crédito en la tienda de la finca. Anote la serie y el número del documento de venta. Nadie está obligado a comprar ahí (Código de Trabajo, art. 62).',
+    'Escriba el número del documento de venta: el DTE FEL si la tienda factura, o el número interno del vale si no. Guarde el vale o el documento firmado por el trabajador, que reconozca la compra y el monto. La compra en la tienda de la empresa debe ser voluntaria (CT art. 62 a) y el descuento se reparte en al menos cinco pagos (art. 99).',
   danos:
     'Un daño o faltante solo se descuenta con la aceptación escrita de la persona o con una sentencia (Código de Trabajo, art. 61). Sin una de las dos, no se puede registrar.',
 };
@@ -58,7 +58,7 @@ export function conTipoParaElSubtipo<T extends EdicionDeConstancia>(edicion: T):
 /** Etiqueta del número según el documento. */
 export function etiquetaDelNumero(tipo: TipoDeConstancia | null): string {
   if (tipo === 'sentencia') return 'Número de expediente de la sentencia';
-  if (tipo === 'documento_de_venta') return 'Serie y número del documento de venta';
+  if (tipo === 'documento_de_venta') return 'Número del documento de venta (DTE FEL o interno)';
   return 'Número del documento';
 }
 
@@ -101,7 +101,7 @@ export function datosDeConstancia(
 
 const SIN_NUMERO = {
   sentencia: 'Escriba el número de expediente de la sentencia.',
-  documento_de_venta: 'Escriba la serie y el número del documento de venta.',
+  documento_de_venta: 'Escriba el número del documento de venta (DTE FEL o interno).',
 } as const;
 
 /** El número: obligatorio en la venta y la sentencia, de hasta 60 letras; si no hay número, debe haber fecha. */

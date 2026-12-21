@@ -3,7 +3,9 @@ import {
   conTipoParaElSubtipo,
   constanciaVacia,
   datosDeConstancia,
+  AYUDA_DE_SUBTIPO,
   erroresDeConstancia,
+  etiquetaDelNumero,
   tiposDeConstanciaDe,
   type EdicionDeConstancia,
 } from './constancia-de-descuento';
@@ -92,5 +94,18 @@ describe('constancia de la deuda con el patrono', () => {
     expect(datosDeConstancia('anticipo', escrita)).toEqual(vacia);
     const prestamo = { ...escrita, subtipoDeDeuda: 'prestamo' as const, constanciaTipo: 'documento_firmado' as const };
     expect(datosDeConstancia('anticipo', { ...prestamo, id: null })).toEqual(vacia);
+  });
+
+  it('el texto de la tienda sirve con o sin FEL y pide el vale firmado', () => {
+    expect(etiquetaDelNumero('documento_de_venta')).toBe('Número del documento de venta (DTE FEL o interno)');
+    const venta = con({ subtipoDeDeuda: 'tienda_o_comisariato', constanciaTipo: 'documento_de_venta' });
+    expect(erroresDeConstancia('deuda_con_el_patrono', venta).constanciaNumero).toBe(
+      'Escriba el número del documento de venta (DTE FEL o interno).',
+    );
+    const ayuda = AYUDA_DE_SUBTIPO.tienda_o_comisariato;
+    expect(ayuda).toContain('DTE FEL');
+    expect(ayuda).toContain('documento firmado por el trabajador');
+    expect(ayuda).toContain('art. 62 a');
+    expect(ayuda).toContain('art. 99');
   });
 });
