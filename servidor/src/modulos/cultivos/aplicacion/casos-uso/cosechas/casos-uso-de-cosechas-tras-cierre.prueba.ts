@@ -4,6 +4,7 @@ import {
   CosechaAnteriorAlCierre,
   CosechaDeCicloCerrado,
   CuentaDeOtrosIngresosInvalida,
+  PrecioDeReferenciaFaltante,
   SubproductoDeCicloCerrado,
   SubproductoFueraDeVentana,
   SubproductoImportanteTrasCierre,
@@ -95,6 +96,18 @@ describe('subproducto con el ciclo cerrado y costo_cero', () => {
   });
 });
 
+describe('subproducto sin precio de referencia con el ciclo cerrado y costo_cero', () => {
+  it('se rechaza: sin valor no se mide la importancia, ni en un siniestro total', async () => {
+    armar([productoDePrueba({ articuloId: OTRO, papel: 'subproducto', precioDeReferencia: null })]);
+    cerrarElCiclo();
+    parametros({ subproductoTrasCierre: 'costo_cero' });
+    costos.valor = { totalCentavos: 0, subproductosCentavos: 0 };
+
+    await expect(rastrojoCerrado()).rejects.toThrow(PrecioDeReferenciaFaltante);
+    await expect(rastrojoCerrado()).rejects.toThrow('hace falta su precio de referencia');
+  });
+});
+
 describe('subproducto con el ciclo cerrado y otros_ingresos', () => {
   beforeEach(() => {
     parametros({ subproductoTrasCierre: 'otros_ingresos', cuentaDeOtrosIngresosId: CUENTA });
@@ -107,6 +120,7 @@ describe('subproducto con el ciclo cerrado y otros_ingresos', () => {
     const cosecha = await rastrojoCerrado();
 
     expect(cosecha).toMatchObject({ costoTotal: '450.00', valuacion: 'otros_ingresos' });
+    expect(cosecha.avisos.map((aviso) => aviso.codigo)).not.toContain('subproducto_importante');
     expect(cosecha.avisos.map((aviso) => aviso.codigo)).not.toContain('subproducto_sin_saldo');
     expect(auxiliar.filas).toEqual([]);
     expect(publicador.publicados[0]!.datos).toMatchObject({

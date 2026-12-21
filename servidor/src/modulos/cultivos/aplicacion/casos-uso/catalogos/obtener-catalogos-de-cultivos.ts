@@ -128,12 +128,12 @@ export class ObtenerCatalogosDeCultivos {
     const lista = listasQueSeEntregan(pedidas);
     return d.unidadDeTrabajo.ejecutar(operador, async () => {
       await d.siembra.ejecutar(operador);
-      const abiertos = lista.ciclosParaLabor ? await d.ciclos.listar({}) : [];
+      const ciclos = lista.ciclosParaLabor ? await d.ciclos.listar({}) : [];
       return {
         ...(await this.deReferencias(lista)),
-        ...(await this.deLosCiclos(abiertos, lista.productosDeCiclos)),
+        ...(await this.deLosCiclos(ciclos, lista.productosDeCiclos)),
         ...(await this.deBodegas(operador, lista.bodegasParaCosechar)),
-        ...(await this.deCerrados(operador, abiertos, lista.bodegasParaCosechar)),
+        ...(await this.deCerrados(operador, ciclos, lista.bodegasParaCosechar)),
       };
     });
   }

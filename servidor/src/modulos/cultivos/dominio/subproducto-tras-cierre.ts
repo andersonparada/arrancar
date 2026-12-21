@@ -10,6 +10,12 @@ export function diasEntre(desde: string, hasta: string): number {
   return Math.round((Date.parse(`${hasta}T00:00:00Z`) - Date.parse(`${desde}T00:00:00Z`)) / MILISEGUNDOS_POR_DIA);
 }
 
+/** La fecha `AAAA-MM-DD` como se lee en Guatemala: `dd/mm/aaaa`. */
+export function enDiaMesAnio(fecha: string): string {
+  const [anio, mes, dia] = fecha.split('-');
+  return `${dia}/${mes}/${anio}`;
+}
+
 /** La fecha `AAAA-MM-DD` que queda `dias` días después de `fecha`. */
 export function sumarDias(fecha: string, dias: number): string {
   return new Date(Date.parse(`${fecha}T00:00:00Z`) + dias * MILISEGUNDOS_POR_DIA).toISOString().slice(0, 10);
@@ -24,5 +30,6 @@ export function sumarDias(fecha: string, dias: number): string {
 export function exigirDentroDeLaVentana(entrada: { fechaDeCierre: string; fecha: string; hoy: string; dias: number }) {
   const { fechaDeCierre, fecha, hoy, dias } = entrada;
   if (fecha < fechaDeCierre) throw new CosechaAnteriorAlCierre(fechaDeCierre);
-  if (diasEntre(fechaDeCierre, hoy) > dias) throw new SubproductoFueraDeVentana(sumarDias(fechaDeCierre, dias));
+  if (diasEntre(fechaDeCierre, hoy) > dias)
+    throw new SubproductoFueraDeVentana(enDiaMesAnio(sumarDias(fechaDeCierre, dias)));
 }
