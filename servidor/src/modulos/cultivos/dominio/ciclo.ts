@@ -5,6 +5,7 @@ import { CicloNoCerrado } from './errores-de-cierres.js';
 import { HechoPosteriorAlOcupanteNuevo } from './errores-de-reapertura.js';
 import { CicloInvalido, CicloNoAbierto } from './errores-de-ciclos.js';
 import { datosValidosDeCiclo, exigirFecha, exigirSiembraAntesDeCosecha, type DatosDeCiclo } from './datos-de-ciclo.js';
+import type { ConfiguracionDeCosechasDelCiclo } from './configuracion-de-cosechas-del-ciclo.js';
 import type { ParcelaDeCiclo } from './parcelas-de-siembra.js';
 import type { ClaseDeCiclo } from './reglas-de-clase.js';
 
@@ -27,6 +28,8 @@ export interface PropiedadesDeCiclo extends DatosDeCiclo {
   fechaDeCierreRevertido: string | null;
   saldoInicialEn: string | null;
   anulacion: AnulacionDeCiclo | null;
+  /** Lo que la primera cosecha copió de la configuración; nulo mientras el ciclo no tenga cosechas. */
+  configuracionDeCosechas: ConfiguracionDeCosechasDelCiclo | null;
 }
 
 export type { DatosDeCiclo };
@@ -57,6 +60,7 @@ export class Ciclo extends Entidad<CicloId> {
       fechaDeCierreRevertido: null,
       saldoInicialEn: null,
       anulacion: null,
+      configuracionDeCosechas: null,
     });
   }
 
@@ -78,6 +82,27 @@ export class Ciclo extends Entidad<CicloId> {
   /** Si todavía se puede cambiar: ni cerrado ni anulado. */
   estaAbierto(): boolean {
     return this.propiedades.estado === 'planificado' || this.propiedades.estado === 'en_curso';
+  }
+
+  /** Si ya cerró: solo un subproducto puede cosecharse después, y según la configuración de la empresa. */
+  estaCerrado(): boolean {
+    return this.propiedades.estado === 'cerrado';
+  }
+
+  /** La configuración copiada en la primera cosecha, o nula si el ciclo aún no la fijó. */
+  get configuracionDeCosechas(): ConfiguracionDeCosechasDelCiclo | null {
+    return this.propiedades.configuracionDeCosechas;
+  }
+
+  /** Copia la configuración en la primera cosecha. Si ya estaba fijada no la cambia. Devuelve si cambió algo. */
+  fijarConfiguracionDeCosechas(configuracion: ConfiguracionDeCosechasDelCiclo): boolean {
+    if (this.propiedades.configuracionDeCosechas !== null) return false;
+    const { coproductoAparte, subproductoAparte, sinProduccionEsperada } = configuracion;
+    this.propiedades = {
+      ...this.propiedades,
+      configuracionDeCosechas: { coproductoAparte, subproductoAparte, sinProduccionEsperada },
+    };
+    return true;
   }
 
   /** Los días que ocupa el ciclo: desde la siembra (o la planeada) hasta la cosecha esperada, si la hay. */

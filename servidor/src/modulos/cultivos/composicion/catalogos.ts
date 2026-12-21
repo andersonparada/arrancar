@@ -1,6 +1,8 @@
 import { dependenciasCompartidas } from '../../core/compartido/infraestructura/dependencias-compartidas.js';
+import { CatalogoDeCerradosParaSubproductos } from '../aplicacion/casos-uso/catalogos/ciclos-cerrados-para-subproductos.js';
 import { ObtenerCatalogosDeCultivos } from '../aplicacion/casos-uso/catalogos/obtener-catalogos-de-cultivos.js';
 import { rutasDeCatalogos } from '../http/catalogos.rutas.js';
+import { ConfiguracionDeCosechasEnConfiguracion } from '../infraestructura/configuracion-de-cosechas-en-configuracion.js';
 import { ConsultasCiclosDrizzle } from '../infraestructura/persistencia/consultas-ciclos.drizzle.js';
 import { ConsultasCultivosDrizzle } from '../infraestructura/persistencia/consultas-cultivos.drizzle.js';
 import { ConsultasDeReferenciasDeSiembraDrizzle } from '../infraestructura/persistencia/consultas-de-referencias-de-siembra.drizzle.js';
@@ -13,10 +15,12 @@ import { ConsultasVariedadesDrizzle } from '../infraestructura/persistencia/cons
 import { siembraDeCatalogos } from './semillas.js';
 
 /** Raíz de composición de las listas para elegir de las ventanas de Cultivos. */
-export const rutasDeCatalogosDeCultivos = () =>
-  rutasDeCatalogos(
+export const rutasDeCatalogosDeCultivos = () => {
+  const { unidadDeTrabajo, reloj } = dependenciasCompartidas();
+  const productos = new ConsultasDeProductosDeCultivoDrizzle();
+  return rutasDeCatalogos(
     new ObtenerCatalogosDeCultivos({
-      unidadDeTrabajo: dependenciasCompartidas().unidadDeTrabajo,
+      unidadDeTrabajo,
       siembra: siembraDeCatalogos(),
       referencias: new ConsultasDeReferenciasDeSiembraDrizzle(),
       cultivos: new ConsultasCultivosDrizzle(),
@@ -25,7 +29,13 @@ export const rutasDeCatalogosDeCultivos = () =>
       rubros: new ConsultasRubrosDrizzle(),
       tiposDeLabor: new ConsultasTiposDeLaborDrizzle(),
       ciclos: new ConsultasCiclosDrizzle(),
-      productos: new ConsultasDeProductosDeCultivoDrizzle(),
+      productos,
       bodegasParaCosechar: new ConsultasDeBodegasParaCosecharDrizzle(),
+      cerrados: new CatalogoDeCerradosParaSubproductos({
+        configuracion: new ConfiguracionDeCosechasEnConfiguracion(),
+        reloj,
+        productos,
+      }),
     }),
   );
+};

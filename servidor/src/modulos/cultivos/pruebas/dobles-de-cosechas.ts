@@ -96,6 +96,13 @@ export class ReferenciasDeCosechasEnMemoria implements ReferenciasDeCosechas {
     return [...this.productos];
   }
 
+  /** Las cuentas de resultados que la prueba da por buenas. */
+  cuentasDeResultados = new Set<string>();
+
+  async esCuentaDeResultados(cuentaId: string): Promise<boolean> {
+    return this.cuentasDeResultados.has(cuentaId);
+  }
+
   async carenciaDelCiclo(): Promise<string | null> {
     return this.carenciaHasta;
   }
@@ -143,6 +150,9 @@ export class ConfiguracionDeCosechasFija implements ConfiguracionDeCosechas {
     umbralSubproductoImportante: 10,
     sinProduccionEsperada: 'avisar',
     avisarCostoSinAbsorber: true,
+    subproductoTrasCierre: 'rechazar',
+    diasSubproductoTrasCierre: 90,
+    cuentaDeOtrosIngresosId: null,
   };
 
   async obtener(): Promise<ParametrosDeCosecha> {

@@ -13,6 +13,7 @@ import type { ConsultasRubros } from '../../puertos/consultas-rubros.js';
 import type { SiembraDeCatalogos } from '../../puertos/semillas-de-cultivos.js';
 import type { ConsultasTiposDeLabor } from '../../puertos/consultas-tipos-de-labor.js';
 import type { ConsultasVariedades } from '../../puertos/consultas-variedades.js';
+import type { CatalogoDeCerradosParaSubproductos } from './ciclos-cerrados-para-subproductos.js';
 
 /** Qué listas pide quien llama: cada una exige el permiso de la ventana que la usa. */
 export interface ListasDeCultivosPedidas {
@@ -46,6 +47,8 @@ export interface DependenciasDeCatalogosDeCultivos {
   ciclos: ConsultasCiclos;
   productos: ConsultasDeProductosDeCultivo;
   bodegasParaCosechar: ConsultasDeBodegasParaCosechar;
+  /** Los ciclos cerrados que aún reciben subproductos, según lo que la empresa eligió. */
+  cerrados: CatalogoDeCerradosParaSubproductos;
 }
 
 /** De cada ciclo abierto, solo lo que hace falta para elegirlo al registrar una labor. */
@@ -125,11 +128,12 @@ export class ObtenerCatalogosDeCultivos {
     const lista = listasQueSeEntregan(pedidas);
     return d.unidadDeTrabajo.ejecutar(operador, async () => {
       await d.siembra.ejecutar(operador);
-      const abiertos = lista.ciclosParaLabor ? await d.ciclos.listar({}) : [];
+      const ciclos = lista.ciclosParaLabor ? await d.ciclos.listar({}) : [];
       return {
         ...(await this.deReferencias(lista)),
-        ...(await this.deLosCiclos(abiertos, lista.productosDeCiclos)),
+        ...(await this.deLosCiclos(ciclos, lista.productosDeCiclos)),
         ...(await this.deBodegas(operador, lista.bodegasParaCosechar)),
+        ...(await this.deCerrados(operador, ciclos, lista.bodegasParaCosechar)),
       };
     });
   }
@@ -155,6 +159,12 @@ export class ObtenerCatalogosDeCultivos {
       bodegasParaCosechar: pedidas ? await consultas.bodegas() : [],
       ultimasBodegasDeCosecha: pedidas ? await consultas.ultimasDelUsuario(operador.usuarioId) : [],
     };
+  }
+
+  /** Los ciclos cerrados que aún reciben subproductos, solo para quien registra cosechas (no para quien anota pérdidas). */
+  private async deCerrados(operador: Operador, ciclos: CicloDto[], pedidos: boolean) {
+    const vacio = { ciclosCerradosParaSubproductos: [], productosDeCiclosCerrados: [] };
+    return pedidos ? await this.dependencias.cerrados.obtener(operador, ciclos) : vacio;
   }
 
   /** Los ciclos abiertos para elegir y, si se piden, los productos de cada uno. */

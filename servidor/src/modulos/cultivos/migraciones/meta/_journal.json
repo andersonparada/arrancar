@@ -271,57 +271,85 @@
     {
       "idx": 38,
       "version": "7",
-      "when": 1797364341172,
-      "tag": "0038_cu8_cierres_de_ciclo",
+      "when": 1797875573075,
+      "tag": "0038_cu7f_configuracion_fija_y_otros_ingresos",
       "breakpoints": true
     },
     {
       "idx": 39,
       "version": "7",
-      "when": 1797364346779,
-      "tag": "0039_cu8_renglones_para_cierre",
+      "when": 1797875581193,
+      "tag": "0039_cu7f_configuracion_de_los_ciclos_con_cosechas",
       "breakpoints": true
     },
     {
       "idx": 40,
       "version": "7",
-      "when": 1797368687193,
-      "tag": "0040_cu8_ajustes_de_renta_y_deterioro",
+      "when": 1797875582861,
+      "tag": "0040_cu7f_valor_cosechado_neto",
       "breakpoints": true
     },
     {
       "idx": 41,
       "version": "7",
-      "when": 1797368695096,
-      "tag": "0041_cu8_renglones_con_cantidad",
+      "when": 1797879406563,
+      "tag": "0041_cu7f_cosecha_recibida_tras_cierre",
       "breakpoints": true
     },
     {
       "idx": 42,
       "version": "7",
-      "when": 1797373378981,
-      "tag": "0042_cu8_perdida_total_y_baja_de_renta",
+      "when": 1797879466563,
+      "tag": "0042_cu8_cierres_de_ciclo",
       "breakpoints": true
     },
     {
       "idx": 43,
       "version": "7",
-      "when": 1797373382752,
-      "tag": "0043_cu8_cosechado_por_fecha",
+      "when": 1797879472170,
+      "tag": "0043_cu8_renglones_para_cierre",
       "breakpoints": true
     },
     {
       "idx": 44,
       "version": "7",
-      "when": 1797389247765,
-      "tag": "0044_cu8_reapertura_y_baja_de_renta",
+      "when": 1797883812584,
+      "tag": "0044_cu8_ajustes_de_renta_y_deterioro",
       "breakpoints": true
     },
     {
       "idx": 45,
       "version": "7",
-      "when": 1797434517219,
-      "tag": "0045_cu8_metodo_del_cierre",
+      "when": 1797883820487,
+      "tag": "0045_cu8_renglones_con_cantidad",
+      "breakpoints": true
+    },
+    {
+      "idx": 46,
+      "version": "7",
+      "when": 1797888504372,
+      "tag": "0046_cu8_perdida_total_y_baja_de_renta",
+      "breakpoints": true
+    },
+    {
+      "idx": 47,
+      "version": "7",
+      "when": 1797888508143,
+      "tag": "0047_cu8_cosechado_por_fecha",
+      "breakpoints": true
+    },
+    {
+      "idx": 48,
+      "version": "7",
+      "when": 1797904373156,
+      "tag": "0048_cu8_reapertura_y_baja_de_renta",
+      "breakpoints": true
+    },
+    {
+      "idx": 49,
+      "version": "7",
+      "when": 1797949642610,
+      "tag": "0049_cu8_metodo_del_cierre",
       "breakpoints": true
     }
   ]

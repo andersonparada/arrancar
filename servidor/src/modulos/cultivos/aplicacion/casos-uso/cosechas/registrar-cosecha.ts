@@ -8,8 +8,11 @@ import type { AvisoDeCosecha, CosechaDto, SolicitudDeCosecha, VistaDeCosechas } 
 import { datosDeCosecha } from './armar-cosecha.js';
 import { CosteadorDeCosecha, type CosechaCosteada } from './costear-cosecha.js';
 import { datosDeEventoDeCosecha, filaDeCosecha, tiposDeInventarioDe } from './datos-de-cosecha-para-otros.js';
-import { cicloParaCosechar, exigirCicloAbiertoPara, type DependenciasDeCosechas } from './dependencias-de-cosechas.js';
+import { conLaConfiguracionDelCiclo } from './configuracion-fija-del-ciclo.js';
+import { cicloParaCosechar, type DependenciasDeCosechas } from './dependencias-de-cosechas.js';
+import { decidirTrasElCierre } from './tras-el-cierre.js';
 import { PreparadorDeCosecha, type CosechaPreparada } from './preparar-cosecha.js';
+import type { ParametrosDeCosecha } from '../../puertos/cosechas.js';
 import { cosechaParaVer } from './recortar-cosecha.js';
 import { avisosDeCosteo } from './avisos-de-costeo.js';
 
@@ -22,6 +25,7 @@ interface Pedido {
   solicitud: SolicitudDeCosecha;
   preparada: CosechaPreparada;
   costeada: CosechaCosteada;
+  recibidaTrasCierre: boolean;
 }
 
 export class RegistrarCosecha {
@@ -33,16 +37,20 @@ export class RegistrarCosecha {
       referencias: dependencias.referencias,
       fechaDeInicio: dependencias.fechaDeInicio,
     });
-    this.costeador = new CosteadorDeCosecha({ costos: dependencias.costos, configuracion: dependencias.configuracion });
+    this.costeador = new CosteadorDeCosecha({ costos: dependencias.costos });
   }
 
   /**
    * Costea la cosecha (provisional al ciclo y repartido por valor relativo; a valor de referencia en una formación),
    * pide a Inventarios la entrada de producción con su lote del ciclo, guarda la cosecha, resta su costo del auxiliar del
-   * ciclo y anuncia la cosecha. Un ciclo planificado pasa a «en curso».
+   * ciclo y anuncia la cosecha. Un ciclo planificado pasa a «en curso». La primera cosecha copia en el ciclo la
+   * configuración de lo que llega aparte y de la producción esperada (CU-7f). Con el ciclo cerrado solo entran
+   * subproductos, a costo cero o como otros ingresos, si la empresa lo eligió.
    * @throws RecursoNoEncontrado si el ciclo o la bodega no existen o el operador no los ve.
-   * @throws CosechaDeCicloCerrado si el ciclo está cerrado o anulado; SubproductoDeCicloCerrado si está cerrado y solo
-   * se cosechan subproductos.
+   * @throws CosechaDeCicloCerrado si el ciclo está cerrado o anulado; SubproductoDeCicloCerrado si está cerrado, solo
+   * se cosechan subproductos y la empresa no los recibe después del cierre.
+   * @throws CosechaAnteriorAlCierre, SubproductoFueraDeVentana, SubproductoImportanteTrasCierre o
+   * CuentaDeOtrosIngresosInvalida si el subproducto del ciclo cerrado no cumple lo que la empresa eligió.
    * @throws CoproductoSinPrincipalRechazado o SubproductoSoloRechazado si la empresa no acepta lo que llega aparte.
    * @throws FechaDeCosechaInvalida, ProductoNoEsDelCultivo, CosechaInvalida… si algo no cumple las reglas.
    * @throws MesCerrado… los que responde Inventarios; nada queda a medias.
@@ -56,19 +64,38 @@ export class RegistrarCosecha {
     return unidadDeTrabajo.ejecutar(operador, async () => {
       const ciclo = await cicloParaCosechar(ciclos, solicitud.cicloId);
       const hoy = await reloj.hoy(operador);
-      const { bloquearPorCarencia } = await configuracion.obtener(operador);
+      const vigentes = await configuracion.obtener(operador);
+      const { bloquearPorCarencia } = vigentes;
       const preparada = await this.preparador.preparar({ operador, ciclo, solicitud, hoy, bloquearPorCarencia });
-      exigirCicloAbiertoPara(
-        ciclo,
-        preparada.productos.map((producto) => producto.papel),
-      );
       ciclo.exigirHechoAnteriorAlOcupanteNuevo(solicitud.fecha);
-      const costeada = await this.costeador.costear({ operador, ciclo, fecha: solicitud.fecha, preparada });
-      const cosecha = await this.meterALaBodega({ operador, ciclo, solicitud, preparada, costeada });
-      await this.guardar(operador, { ciclo, cosecha });
+      const costeo = await this.costear({ operador, ciclo, solicitud, preparada, hoy, vigentes });
+      const { costeada, fijada } = costeo;
+      const cosecha = await this.meterALaBodega({ operador, ciclo, solicitud, preparada, ...costeo });
+      await this.guardar(operador, { ciclo, cosecha, fijada });
       const dto = await consultas.obtener(cosecha.id.valor);
       return cosechaParaVer({ ...dto, avisos: this.avisos(preparada, costeada, vista) }, vista);
     });
+  }
+
+  /** Decide cómo entra la cosecha (ciclo abierto o cerrado), fija la configuración en el ciclo y la costea. */
+  private async costear(entrada: {
+    operador: Operador;
+    ciclo: Ciclo;
+    solicitud: SolicitudDeCosecha;
+    preparada: CosechaPreparada;
+    hoy: string;
+    vigentes: ParametrosDeCosecha;
+  }): Promise<{ costeada: CosechaCosteada; fijada: boolean; recibidaTrasCierre: boolean }> {
+    const { operador, ciclo, solicitud, preparada, hoy, vigentes } = entrada;
+    const papeles = preparada.productos.map((producto) => producto.papel);
+    const { fecha } = solicitud;
+    const trasCierre = await decidirTrasElCierre(this.dependencias.referencias, {
+      ...{ ciclo, papeles, hoy, fecha },
+      parametros: vigentes,
+    });
+    const { parametros, fijada } = conLaConfiguracionDelCiclo(ciclo, vigentes);
+    const costeada = await this.costeador.costear({ operador, ciclo, fecha, preparada, parametros, trasCierre });
+    return { costeada, fijada, recibidaTrasCierre: trasCierre !== null };
   }
 
   private async meterALaBodega(pedido: Pedido): Promise<Cosecha> {
@@ -91,7 +118,10 @@ export class RegistrarCosecha {
   }
 
   /** Guarda la cosecha, su fila del auxiliar (si entra al costo), el ciclo en curso y el evento. */
-  private async guardar(operador: Operador, { ciclo, cosecha }: { ciclo: Ciclo; cosecha: Cosecha }): Promise<void> {
+  private async guardar(
+    operador: Operador,
+    { ciclo, cosecha, fijada }: { ciclo: Ciclo; cosecha: Cosecha; fijada: boolean },
+  ): Promise<void> {
     const { repositorio, auxiliar, ciclos, publicadorDeEventos, referencias } = this.dependencias;
     const { fecha, valuacion } = cosecha.instantanea();
     await repositorio.agregar(cosecha);
@@ -102,7 +132,7 @@ export class RegistrarCosecha {
     const tiposDeInventario = tiposDeInventarioDe(productos);
     const datos = datosDeEventoDeCosecha({ empresaId: operador.empresaId, ciclo, cosecha, fecha, tiposDeInventario });
     await publicadorDeEventos.publicar([new CosechaRegistrada(datos)]);
-    if (ciclo.ponerEnCurso()) await ciclos.guardar(ciclo);
+    if (ciclo.ponerEnCurso() || fijada) await ciclos.guardar(ciclo);
   }
 
   private avisos(preparada: CosechaPreparada, costeada: CosechaCosteada, vista: VistaDeCosechas): AvisoDeCosecha[] {
