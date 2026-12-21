@@ -199,9 +199,7 @@ describe('constancia de liquidación', () => {
     );
     const notas = constancia.notas.join(' ');
 
-    expect(notas).toContain(
-      'Si la persona tiene embargo judicial, retenga lo que ordena el juzgado e infórmele la terminación.',
-    );
+    expect(notas).not.toContain('retenga lo que ordena el juzgado');
     expect(notas).toContain('se liquida fuera de este documento');
   });
 
