@@ -6,8 +6,10 @@ import type {
   DatosDeAltaRapida,
   DatosDeCondicion,
   DatosDeTerminacion,
+  DatosDeTerminacionEnLote,
   DatosDeTrabajador,
   DatosParaCompletar,
+  ResultadoDeTerminacionEnLote,
   TrabajadorDeAltaRapida,
 } from './trabajadores-escritura.tipos';
 import type { DatosDeRelacion, FichaDeTrabajador, PapelesDelContrato, Trabajador } from './trabajadores.tipos';
@@ -60,6 +62,19 @@ export class ApiTrabajadores {
 
   terminar(id: string, datos: DatosDeTerminacion) {
     return this.http.crear<FichaDeTrabajador>(`${RUTA}/${id}/terminar`, datos);
+  }
+
+  /** Termina de una vez la relación de varias personas (todo o nada). */
+  terminarEnLote(datos: DatosDeTerminacionEnLote) {
+    return this.http.crear<ResultadoDeTerminacionEnLote>(`${RUTA}/terminar-en-lote`, datos);
+  }
+
+  /**
+   * El certificado de trabajo (CT art. 87) de una relación terminada, en PDF. Lo que el trabajador pida que conste
+   * (eficiencia, conducta y causa) va en la consulta; el servidor deja constancia de cada impresión.
+   */
+  certificadoDeTrabajo(relacionId: string, pedido: { eficiencia?: string; conducta?: string; causa?: boolean }) {
+    return this.http.descargar(`/planilla/relaciones/${relacionId}/certificado-de-trabajo.pdf`, pedido);
   }
 
   anularTerminacion(id: string) {

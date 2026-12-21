@@ -1,6 +1,6 @@
 {
-  "id": "5331c733-f375-46b5-91da-023604ee6314",
-  "prevId": "fdf3a0b6-e817-42d9-a7de-98044c54bedb",
+  "id": "29fcb845-d5c4-4ed6-b6bf-958124f78f2b",
+  "prevId": "306891ea-dff6-4b56-a32b-142f7b5844bf",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -6147,7 +6147,7 @@
       "checkConstraints": {
         "parametros_legales_clave_valida": {
           "name": "parametros_legales_clave_valida",
-          "value": "\"planilla\".\"parametros_legales\".\"clave\" in ('igss_laboral_pct', 'igss_patronal_pct', 'irtra_pct', 'intecap_pct', 'bonificacion_incentivo_mensual', 'recargo_hora_extra_pct', 'embargo_alimentos_max_pct', 'embargo_comun_max_pct', 'embargo_adicional_con_alimentos_pct', 'embargo_total_max_con_alimentos_pct', 'provision_indemnizacion_fiscal_pct', 'umbral_bancarizacion', 'jornada_total_max_horas', 'aguinaldo_pct', 'bono_14_pct', 'vacaciones_dias_por_anio', 'vacaciones_meses_promedio_agricola', 'vacaciones_meses_promedio_general', 'vacaciones_dias_minimos_trabajados', 'finiquito_periodos_anteriores_max', 'contrato_verbal_dias_max', 'contrato_verbal_obra_monto_max', 'lactancia_meses', 'descanso_postnatal_dias')"
+          "value": "\"planilla\".\"parametros_legales\".\"clave\" in ('igss_laboral_pct', 'igss_patronal_pct', 'irtra_pct', 'intecap_pct', 'bonificacion_incentivo_mensual', 'recargo_hora_extra_pct', 'embargo_alimentos_max_pct', 'embargo_comun_max_pct', 'embargo_adicional_con_alimentos_pct', 'embargo_total_max_con_alimentos_pct', 'provision_indemnizacion_fiscal_pct', 'umbral_bancarizacion', 'jornada_total_max_horas', 'aguinaldo_pct', 'bono_14_pct', 'vacaciones_dias_por_anio', 'vacaciones_meses_promedio_agricola', 'vacaciones_meses_promedio_general', 'vacaciones_dias_minimos_trabajados', 'finiquito_periodos_anteriores_max', 'contrato_verbal_dias_max', 'contrato_verbal_obra_monto_max', 'lactancia_meses')"
         },
         "parametros_legales_version_valida": {
           "name": "parametros_legales_version_valida",
@@ -7995,18 +7995,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "renuncia_ratificada_en": {
-          "name": "renuncia_ratificada_en",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "acta_de_ratificacion": {
-          "name": "acta_de_ratificacion",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
         "observaciones": {
           "name": "observaciones",
           "type": "text",
@@ -8212,10 +8200,6 @@
         "relaciones_laborales_causa_valida": {
           "name": "relaciones_laborales_causa_valida",
           "value": "(\"planilla\".\"relaciones_laborales\".\"fecha_de_fin\" is null) = (\"planilla\".\"relaciones_laborales\".\"causa_de_fin\" is null) and (\"planilla\".\"relaciones_laborales\".\"causa_de_fin\" is null or \"planilla\".\"relaciones_laborales\".\"causa_de_fin\" in ('renuncia', 'despido_justificado', 'despido_injustificado', 'mutuo_acuerdo', 'fin_de_plazo_u_obra', 'fallecimiento', 'otra'))"
-        },
-        "relaciones_laborales_ratificacion_valida": {
-          "name": "relaciones_laborales_ratificacion_valida",
-          "value": "(\"planilla\".\"relaciones_laborales\".\"renuncia_ratificada_en\" is null) = (\"planilla\".\"relaciones_laborales\".\"acta_de_ratificacion\" is null) and (\"planilla\".\"relaciones_laborales\".\"acta_de_ratificacion\" is null or (\"planilla\".\"relaciones_laborales\".\"causa_de_fin\" in ('renuncia', 'mutuo_acuerdo') and char_length(\"planilla\".\"relaciones_laborales\".\"acta_de_ratificacion\") between 1 and 60))"
         },
         "relaciones_laborales_modalidad_valida": {
           "name": "relaciones_laborales_modalidad_valida",
@@ -9676,6 +9660,172 @@
         "trabajadores_incompleto_en_pareja": {
           "name": "trabajadores_incompleto_en_pareja",
           "value": "\"planilla\".\"trabajadores\".\"datos_incompletos\" = (\"planilla\".\"trabajadores\".\"incompleto_desde\" is not null)"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "planilla.emisiones_de_constancia": {
+      "name": "emisiones_de_constancia",
+      "schema": "planilla",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "empresa_id": {
+          "name": "empresa_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "nullif(current_setting('app.empresa_id', true), '')::uuid"
+        },
+        "recibo_id": {
+          "name": "recibo_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "version_del_texto": {
+          "name": "version_del_texto",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "primera_emision_en": {
+          "name": "primera_emision_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "impresiones": {
+          "name": "impresiones",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1
+        },
+        "ordinaria_citada_numero": {
+          "name": "ordinaria_citada_numero",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "ordinaria_citada_anio": {
+          "name": "ordinaria_citada_anio",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "creado_en": {
+          "name": "creado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "actualizado_en": {
+          "name": "actualizado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "creado_por": {
+          "name": "creado_por",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
+        },
+        "actualizado_por": {
+          "name": "actualizado_por",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
+        }
+      },
+      "indexes": {
+        "emisiones_de_constancia_empresa_idx": {
+          "name": "emisiones_de_constancia_empresa_idx",
+          "columns": [
+            {
+              "expression": "empresa_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "emisiones_de_constancia_empresa_id_empresas_id_fk": {
+          "name": "emisiones_de_constancia_empresa_id_empresas_id_fk",
+          "tableFrom": "emisiones_de_constancia",
+          "tableTo": "empresas",
+          "schemaTo": "core",
+          "columnsFrom": [
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "emisiones_de_constancia_recibo_id_recibos_id_fk": {
+          "name": "emisiones_de_constancia_recibo_id_recibos_id_fk",
+          "tableFrom": "emisiones_de_constancia",
+          "tableTo": "recibos",
+          "schemaTo": "planilla",
+          "columnsFrom": [
+            "recibo_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "emisiones_de_constancia_unica": {
+          "name": "emisiones_de_constancia_unica",
+          "nullsNotDistinct": false,
+          "columns": [
+            "recibo_id"
+          ]
+        }
+      },
+      "policies": {
+        "aislamiento_por_empresa": {
+          "name": "aislamiento_por_empresa",
+          "as": "PERMISSIVE",
+          "for": "ALL",
+          "to": [
+            "arrancar_app"
+          ],
+          "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
+          "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
+        }
+      },
+      "checkConstraints": {
+        "emisiones_de_constancia_valida": {
+          "name": "emisiones_de_constancia_valida",
+          "value": "\"planilla\".\"emisiones_de_constancia\".\"version_del_texto\" >= 1 and \"planilla\".\"emisiones_de_constancia\".\"impresiones\" >= 1"
+        },
+        "emisiones_de_constancia_ordinaria_completa": {
+          "name": "emisiones_de_constancia_ordinaria_completa",
+          "value": "(\"planilla\".\"emisiones_de_constancia\".\"ordinaria_citada_numero\" is null) = (\"planilla\".\"emisiones_de_constancia\".\"ordinaria_citada_anio\" is null)"
         }
       },
       "isRLSEnabled": false

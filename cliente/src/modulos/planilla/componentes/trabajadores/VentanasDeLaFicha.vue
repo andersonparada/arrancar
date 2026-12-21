@@ -4,14 +4,15 @@ import type { usarFichaDeTrabajador } from '../../composables/trabajadores/usar-
 import VentanaDeAfiliacion from './VentanaDeAfiliacion.vue';
 import VentanaDeAntiguedad from './VentanaDeAntiguedad.vue';
 import VentanaDePapelDelContrato from './VentanaDePapelDelContrato.vue';
+import VentanaDeCertificado from './VentanaDeCertificado.vue';
 import VentanaDeCompletarDatos from './VentanaDeCompletarDatos.vue';
 import VentanaDeCondicion from './VentanaDeCondicion.vue';
 import VentanaDeReingreso from './VentanaDeReingreso.vue';
 import VentanaDeTerminacion from './VentanaDeTerminacion.vue';
 
-/** Las ventanas que cambian la ficha: terminar, afiliación, completar datos, condición y reingreso. */
+/** Las ventanas de la ficha: terminar, certificado de trabajo, afiliación, completar datos, condición y reingreso. */
 const props = defineProps<{ ficha: ReturnType<typeof usarFichaDeTrabajador> }>();
-const { terminar, afiliacion, completar, condiciones, reingreso, referencias, contrato } = props.ficha;
+const { terminar, afiliacion, completar, condiciones, reingreso, referencias, contrato, certificado } = props.ficha;
 const inicioDe = (relacionId: string): string =>
   props.ficha.ficha.value?.relaciones.find(({ id }) => id === relacionId)?.fechaDeInicio ?? '';
 const listas = computed(() => ({
@@ -33,6 +34,14 @@ const listas = computed(() => ({
       :es-madre="ficha.ficha.value.trabajador.esMadre"
       @cerrar="terminar.cerrar"
       @guardar="terminar.guardar"
+    />
+    <VentanaDeCertificado
+      v-model="certificado.edicion.value"
+      :errores="certificado.errores.value"
+      :enviando="certificado.imprimiendo.value"
+      :nombre="ficha.ficha.value.trabajador.nombre"
+      @cerrar="certificado.cerrar"
+      @imprimir="certificado.imprimir"
     />
     <VentanaDeAfiliacion
       v-model="afiliacion.edicion.value"

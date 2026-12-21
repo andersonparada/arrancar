@@ -169,6 +169,7 @@ describe('planilla.tercero_con_trabajador_activo', () => {
       confirmoRenunciaEscritaYVoluntaria: true,
       fechaDeFin: '2026-04-30',
       causaDeFin: 'renuncia',
+      constaPorEscrito: true,
     });
 
     expect(await conTrabajadorActivo(propia, escenario.terceroId)).toBe(false);

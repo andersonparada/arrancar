@@ -137,12 +137,14 @@ export class TrabajadoresControlador {
   };
 
   terminar = (solicitud: Con<ParamsTrabajador, TerminacionSolicitada>) => {
-    const { confirmoSinInamovilidad, confirmoRenunciaEscritaYVoluntaria, ...terminacion } = solicitud.body;
+    const { confirmoSinInamovilidad, confirmoRenunciaEscritaYVoluntaria, constaPorEscrito, ...terminacion } =
+      solicitud.body;
     return this.casos.terminar.ejecutar(operadorDe(solicitud), {
       trabajadorId: solicitud.params.trabajadorId,
       terminacion,
       confirmoSinInamovilidad,
       confirmoRenunciaEscritaYVoluntaria,
+      constaPorEscrito,
       vista: vistaDelTrabajadorDe(solicitud),
     });
   };

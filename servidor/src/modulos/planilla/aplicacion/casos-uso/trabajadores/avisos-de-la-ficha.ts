@@ -4,7 +4,7 @@ import type { CondicionDto, RelacionDto } from '../../dto/trabajador.dto.js';
 import type { LectorDeCifras } from '../../lector-de-cifras.js';
 
 /** Los días que de ley puede durar un contrato verbal de obra; `null` si no hay cifra (entonces no se avisa). */
-async function diasMaximosDelContratoVerbal(
+export async function diasMaximosDelContratoVerbal(
   cifras: Pick<LectorDeCifras, 'parametro'>,
   hoy: string,
 ): Promise<number | null> {

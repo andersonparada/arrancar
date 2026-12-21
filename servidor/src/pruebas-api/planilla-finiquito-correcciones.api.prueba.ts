@@ -85,7 +85,7 @@ describe('finiquito: avisos de la terminación de una madre (P-44)', () => {
     const lote = await cuenta.propietario.post(`${RUTA_DE_TRABAJADORES}/terminar-en-lote`, {
       trabajadorIds: [madreId],
       fechaDeFin: '2026-03-07',
-      causaDeFin: 'renuncia',
+      causaDeFin: 'despido_injustificado',
       confirmoSinInamovilidad: true,
       confirmoRenunciaEscritaYVoluntaria: true,
     });

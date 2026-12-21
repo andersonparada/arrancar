@@ -69,6 +69,7 @@ describe('fin de plazo u obra antes de la fecha pactada (CT arts. 25 b y 84)', (
     const otra = await cuenta.propietario.post(`${RUTA}/${porFechaId}/terminar`, {
       ...cuerpo,
       causaDeFin: 'mutuo_acuerdo',
+      constaPorEscrito: true,
     });
     expect(otra.estado, JSON.stringify(otra.cuerpo)).toBe(200);
   });

@@ -73,3 +73,14 @@ export class NovedadNoAdmitidaEnFiniquito extends ReglaDeNegocioInfringida {
     );
   }
 }
+
+/** El lote solo lleva causas que decide el patrono; las demás se piden por persona. */
+export class CausaNoPermitidaEnElLote extends ReglaDeNegocioInfringida {
+  readonly codigo = 'causa_no_permitida_en_el_lote';
+
+  constructor() {
+    super(
+      'Un lote solo puede terminar por fin de plazo u obra o por despido con responsabilidad: la renuncia, el mutuo acuerdo y las demás causas se eligen por persona.',
+    );
+  }
+}

@@ -46,6 +46,8 @@ interface Terminacion {
   confirmoSinInamovilidad?: boolean;
   /** La renuncia o el acuerdo constan por escrito y son voluntarios: se pide en toda renuncia y todo mutuo acuerdo. */
   confirmoRenunciaEscritaYVoluntaria?: boolean;
+  /** Lo mismo que `confirmoRenunciaEscritaYVoluntaria` (nombre de PL-FTa): cualquiera de las dos lo confirma. */
+  constaPorEscrito?: boolean;
 }
 
 /** Lo que `terminar` necesita además de la persona y la terminación, dentro de la transacción de quien llama. */
@@ -104,15 +106,16 @@ export class TerminarRelacion {
   /** Todo lo demás se valida primero; la regla de la protección se decide al final, antes de confirmar (H3). */
   private async terminarYArmarLaFicha(operador: Operador, datos: Terminacion): Promise<FichaTerminada> {
     const { trabajadorId, terminacion, vista } = datos;
+    const confirmoRenuncia = datos.confirmoRenunciaEscritaYVoluntaria === true || datos.constaPorEscrito === true;
     await trabajadorExistente(this.dependencias.trabajadores, trabajadorId);
     const personas = [{ trabajadorId, causa: terminacion.causaDeFin, ratificada: Boolean(terminacion.ratificacion) }];
     const reglas = await this.inamovilidad.revisarCasillas(operador, {
       personas,
-      confirmoRenunciaEscritaYVoluntaria: datos.confirmoRenunciaEscritaYVoluntaria,
+      confirmoRenunciaEscritaYVoluntaria: confirmoRenuncia,
     });
     const avisos = await this.terminar(trabajadorId, terminacion, {
       confirmoSinInamovilidad: true,
-      confirmoRenunciaEscritaYVoluntaria: datos.confirmoRenunciaEscritaYVoluntaria,
+      confirmoRenunciaEscritaYVoluntaria: confirmoRenuncia,
     });
     const protegidas = await this.inamovilidad.decidir(operador, {
       personas,

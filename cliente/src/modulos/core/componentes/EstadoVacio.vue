@@ -1,7 +1,21 @@
 <script setup lang="ts">
 import type { Component } from 'vue';
+import BotonBase from './BotonBase.vue';
+import FraseDeQuien from './FraseDeQuien.vue';
 
-defineProps<{ icono: Component; titulo: string; descripcion?: string }>();
+/**
+ * Lista vacía. Acción estándar: `accion` es el texto del botón («Crear el primero») y solo se pasa si el usuario
+ * tiene el permiso; si no, `pedirA` dice a quién pedirlo. El botón avisa con `accion`; el slot sirve para casos
+ * distintos (varios botones, un enlace).
+ */
+defineProps<{
+  icono: Component;
+  titulo: string;
+  descripcion?: string;
+  accion?: string;
+  pedirA?: 'cuenta' | 'soporte';
+}>();
+defineEmits<{ accion: [] }>();
 </script>
 
 <template>
@@ -11,8 +25,12 @@ defineProps<{ icono: Component; titulo: string; descripcion?: string }>();
     <component :is="icono" class="size-10 text-tierra-400" aria-hidden="true" />
     <h2 class="mt-3 font-semibold">{{ titulo }}</h2>
     <p v-if="descripcion" class="mt-1 max-w-sm text-sm text-tierra-600 dark:text-tierra-300">{{ descripcion }}</p>
-    <div v-if="$slots.default" class="mt-5">
+    <div v-if="accion || $slots.default" class="mt-5">
+      <BotonBase v-if="accion" @click="$emit('accion')">{{ accion }}</BotonBase>
       <slot />
     </div>
+    <p v-else-if="pedirA" class="mt-4 max-w-sm text-sm text-tierra-700 dark:text-tierra-300">
+      <FraseDeQuien :quien="pedirA" />
+    </p>
   </div>
 </template>

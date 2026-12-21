@@ -1,0 +1,149 @@
+<script setup lang="ts">
+import { computed } from 'vue';
+import { Info } from 'lucide-vue-next';
+import { usarSesion } from '@/modulos/core/almacenes/sesion';
+import CampoInterruptor from '@/modulos/core/componentes/CampoInterruptor.vue';
+import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
+import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
+import type { OpcionDeRegistro } from '@/modulos/core/utilidades/edicion';
+import { camposDeLaClase, type EdicionDeDescuento } from '../../composables/descuentos/edicion-de-descuento';
+import { AYUDA_DE_CLASE, AYUDA_DE_FORMA, NOMBRES_DE_FORMA } from '../../composables/descuentos/textos-de-descuentos';
+import type { ClaseDeDescuento, FormaDeDescuento } from '../../servicios/descuentos.tipos';
+import CamposDelEmbargo from './CamposDelEmbargo.vue';
+import SelectorDeBeneficiario from './SelectorDeBeneficiario.vue';
+
+/** Los datos de un descuento. Lo que no aplica a la clase elegida no se muestra. */
+defineProps<{
+  errores: Record<string, string>;
+  opcionesDePersonas: OpcionDeRegistro[];
+  opcionesDeClase: { valor: ClaseDeDescuento; texto: string }[];
+  /** La persona ya viene elegida (se abrió desde su ficha): no se vuelve a pedir. */
+  personaFija: boolean;
+}>();
+const edicion = defineModel<EdicionDeDescuento>({ required: true });
+
+const campos = computed(() => camposDeLaClase(edicion.value.clase));
+const formas = (Object.entries(NOMBRES_DE_FORMA) as [FormaDeDescuento, string][]).map(([valor, texto]) => ({
+  valor,
+  texto,
+}));
+const puedeBuscarPersonas = usarSesion().puede('terceros.ver');
+const esDeCondonar = computed(() => campos.value.montoTotalObligatorio);
+</script>
+
+<template>
+  <div class="space-y-4">
+    <p v-if="edicion.id || personaFija" class="text-sm font-semibold">
+      {{ edicion.trabajadorNombre
+      }}<span v-if="edicion.id" class="font-normal text-tierra-600 dark:text-tierra-300">
+        · la persona y la clase no se cambian: anule y registre otro</span
+      >
+    </p>
+    <CampoSelector
+      v-else
+      v-model="edicion.trabajadorId"
+      etiqueta="Persona"
+      requerido
+      :opciones="opcionesDePersonas"
+      :error="errores.trabajadorId"
+    />
+    <CampoSelector
+      v-if="!edicion.id"
+      v-model="edicion.clase"
+      etiqueta="Clase de descuento"
+      requerido
+      :opciones="[{ valor: null, texto: 'Elija la clase' }, ...opcionesDeClase]"
+      :error="errores.clase"
+    />
+    <p
+      v-if="edicion.clase"
+      class="flex gap-2 rounded-xl bg-tierra-50 p-3 text-sm text-tierra-700 dark:bg-tierra-800/60 dark:text-tierra-200"
+    >
+      <Info class="mt-0.5 size-4 shrink-0" aria-hidden="true" />
+      {{ AYUDA_DE_CLASE[edicion.clase] }}
+    </p>
+    <template v-if="edicion.clase">
+      <CampoSelector v-model="edicion.forma" etiqueta="Cómo se descuenta" requerido :opciones="formas" />
+      <p class="-mt-2 text-xs text-tierra-600 dark:text-tierra-300">{{ AYUDA_DE_FORMA[edicion.forma] }}</p>
+      <div class="grid gap-3 sm:grid-cols-2">
+        <CampoTexto
+          v-if="edicion.forma === 'porcentaje'"
+          v-model="edicion.porcentaje"
+          etiqueta="Porcentaje"
+          requerido
+          modo-de-entrada="decimal"
+          placeholder="10"
+          :error="errores.porcentaje"
+        />
+        <CampoTexto
+          v-else
+          v-model="edicion.cuota"
+          :etiqueta="edicion.forma === 'cuota' ? 'Cuota de cada planilla' : 'Tope por mes'"
+          requerido
+          modo-de-entrada="decimal"
+          placeholder="0.00"
+          :error="errores.cuota"
+        />
+        <CampoTexto
+          v-model="edicion.montoTotal"
+          etiqueta="Monto total"
+          :requerido="campos.montoTotalObligatorio"
+          modo-de-entrada="decimal"
+          placeholder="0.00"
+          :ayuda="
+            campos.montoTotalObligatorio
+              ? 'Lo que debe en total: de aquí sale el saldo.'
+              : 'Opcional: deja de descontar al cubrirlo.'
+          "
+          :error="errores.montoTotal"
+        />
+      </div>
+      <CampoTexto
+        v-model="edicion.fechaDeInicio"
+        etiqueta="Se descuenta desde"
+        tipo="date"
+        requerido
+        :error="errores.fechaDeInicio"
+      />
+      <CamposDelEmbargo
+        v-if="campos.esEmbargo"
+        v-model="edicion"
+        :errores="errores"
+        :es-alimentos="campos.esAlimentos"
+      />
+      <SelectorDeBeneficiario
+        v-if="campos.tieneBeneficiario && !campos.esEmbargo && puedeBuscarPersonas"
+        v-model="edicion.beneficiarioTerceroId"
+        etiqueta="Quién recibe lo descontado"
+        ayuda="La financiera, cooperativa o sindicato, si está registrado en Terceros. Opcional al registrar; hace falta para pagar lo retenido."
+        :error="errores.beneficiarioTerceroId"
+      />
+      <CampoInterruptor
+        v-if="campos.autorizacion !== 'no'"
+        v-model="edicion.autorizacionEscrita"
+        :etiqueta="
+          campos.autorizacion === 'obligatoria'
+            ? 'Tengo la autorización escrita de la persona'
+            : 'La persona pidió por escrito descontarlo en menos de cinco períodos'
+        "
+        :descripcion="
+          campos.autorizacion === 'obligatoria'
+            ? 'Obligatoria (Código de Trabajo, art. 61): guarde el documento firmado.'
+            : 'Solo si hace falta un plazo menor.'
+        "
+      />
+      <p v-if="errores.autorizacionEscrita" class="text-sm text-red-600" role="alert">
+        {{ errores.autorizacionEscrita }}
+      </p>
+      <CampoTexto
+        v-if="edicion.id && esDeCondonar"
+        v-model="edicion.motivo"
+        etiqueta="Motivo del cambio"
+        multilinea
+        :longitud-maxima="300"
+        ayuda="Obligatorio si baja el monto total: bajarlo deja de cobrar parte de la deuda (se condona)."
+        :error="errores.motivo"
+      />
+    </template>
+  </div>
+</template>

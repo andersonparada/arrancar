@@ -212,6 +212,11 @@ export default tseslint.config(
     rules: { 'no-alert': 'error' },
   },
   {
+    // El contacto de soporte y los textos de la ayuda se muestran siempre con `{{ }}`, nunca como HTML (S-8 de la ayuda).
+    files: ['cliente/src/**/*.vue'],
+    rules: { 'vue/no-v-html': 'error' },
+  },
+  {
     files: ['**/*.prueba.ts', '**/*.soporte.ts', 'servidor/src/pruebas-api/**'],
     rules: {
       'max-lines-per-function': 'off',

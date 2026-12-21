@@ -38,6 +38,7 @@ async function darDeAlta(fechaDeInicio: string, fechaDeFin?: string) {
     const fin = await cuenta.propietario.post(`${TRABAJADORES}/${id}/terminar`, {
       fechaDeFin,
       causaDeFin: 'renuncia',
+      constaPorEscrito: true,
       confirmoSinInamovilidad: true,
       confirmoRenunciaEscritaYVoluntaria: true,
     });

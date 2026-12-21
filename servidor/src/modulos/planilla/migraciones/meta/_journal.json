@@ -334,36 +334,57 @@
     {
       "idx": 47,
       "version": "7",
-      "when": 1797431739908,
-      "tag": "0047_protecciones_de_maternidad",
+      "when": 1797427690717,
+      "tag": "0047_emisiones_de_constancia",
       "breakpoints": true
     },
     {
       "idx": 48,
       "version": "7",
-      "when": 1797431770762,
-      "tag": "0048_inamovilidad_por_maternidad",
+      "when": 1797427696528,
+      "tag": "0048_auditoria_de_impresiones",
       "breakpoints": true
     },
     {
       "idx": 49,
       "version": "7",
-      "when": 1797440588191,
-      "tag": "0049_ratificacion_de_renuncia_y_descanso_postnatal",
+      "when": 1797444953849,
+      "tag": "0049_fecha_de_retencion_del_isr",
       "breakpoints": true
     },
     {
       "idx": 50,
       "version": "7",
-      "when": 1797440597136,
-      "tag": "0050_descanso_postnatal_y_autorizacion_firme",
+      "when": 1797445013849,
+      "tag": "0050_protecciones_de_maternidad",
       "breakpoints": true
     },
     {
       "idx": 51,
       "version": "7",
-      "when": 1797443368166,
-      "tag": "0051_maternidad_por_persona_y_relacion",
+      "when": 1797445073849,
+      "tag": "0051_inamovilidad_por_maternidad",
+      "breakpoints": true
+    },
+    {
+      "idx": 52,
+      "version": "7",
+      "when": 1797445133849,
+      "tag": "0052_ratificacion_de_renuncia_y_descanso_postnatal",
+      "breakpoints": true
+    },
+    {
+      "idx": 53,
+      "version": "7",
+      "when": 1797445193849,
+      "tag": "0053_descanso_postnatal_y_autorizacion_firme",
+      "breakpoints": true
+    },
+    {
+      "idx": 54,
+      "version": "7",
+      "when": 1797445253849,
+      "tag": "0054_maternidad_por_persona_y_relacion",
       "breakpoints": true
     }
   ]

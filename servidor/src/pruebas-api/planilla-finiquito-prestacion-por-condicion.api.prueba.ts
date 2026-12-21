@@ -109,6 +109,7 @@ describe('Bono 14 pagado por una condición que ya no lo paga', () => {
       confirmoRenunciaEscritaYVoluntaria: true,
       fechaDeFin: FIN,
       causaDeFin: 'renuncia',
+      constaPorEscrito: true,
     });
     expect(terminada.estado, JSON.stringify(terminada.cuerpo)).toBe(200);
     const creada = await cuenta.propietario.post(`${RUTA_DE_PLANILLAS}/finiquito`, {

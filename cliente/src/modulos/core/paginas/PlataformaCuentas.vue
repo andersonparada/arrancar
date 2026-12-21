@@ -5,9 +5,11 @@ import EncabezadoPagina from '../componentes/EncabezadoPagina.vue';
 import EstadoVacio from '../componentes/EstadoVacio.vue';
 import TarjetaDeCuenta from '../componentes/plataforma/TarjetaDeCuenta.vue';
 import VentanaDeAltaDeCuenta from '../componentes/plataforma/VentanaDeAltaDeCuenta.vue';
+import VentanaDeGuiaDeAlta from '../componentes/plataforma/VentanaDeGuiaDeAlta.vue';
 import VentanaDeModulos from '../componentes/plataforma/VentanaDeModulos.vue';
 import { usarAltaDeCuenta } from '../composables/plataforma/usar-alta-de-cuenta';
 import { usarCuentas } from '../composables/plataforma/usar-cuentas';
+import { usarGuiaDeAlta } from '../composables/plataforma/usar-guia-de-alta';
 import { usarModulosDeCuenta } from '../composables/plataforma/usar-modulos-de-cuenta';
 import { VENTANAS_CORE } from '../textos';
 
@@ -15,6 +17,13 @@ const { cuentas, catalogo, cargar, cambiarEstado } = usarCuentas();
 const { alta, errores, enviando, abrir, darDeAlta } = usarAltaDeCuenta(cargar);
 const modulos = usarModulosDeCuenta();
 const { gestion } = modulos;
+const guia = usarGuiaDeAlta();
+
+function cambiarModulosDesdeLaGuia(): void {
+  const cuenta = guia.cuenta.value;
+  guia.cerrar();
+  if (cuenta) void modulos.abrir(cuenta);
+}
 </script>
 
 <template>
@@ -26,7 +35,12 @@ const { gestion } = modulos;
     <EstadoVacio v-if="!cuentas.length" :icono="Building" titulo="Todavía no hay cuentas" />
     <ul v-else class="grid grid-cols-1 gap-3 md:grid-cols-2">
       <li v-for="cuenta in cuentas" :key="cuenta.id">
-        <TarjetaDeCuenta :cuenta="cuenta" @modulos="modulos.abrir(cuenta)" @cambiar-estado="cambiarEstado(cuenta)" />
+        <TarjetaDeCuenta
+          :cuenta="cuenta"
+          @modulos="modulos.abrir(cuenta)"
+          @guia="guia.abrir(cuenta)"
+          @cambiar-estado="cambiarEstado(cuenta)"
+        />
       </li>
     </ul>
 
@@ -37,6 +51,16 @@ const { gestion } = modulos;
       :enviando="enviando"
       @cerrar="alta.abierta = false"
       @guardar="darDeAlta"
+    />
+    <VentanaDeGuiaDeAlta
+      :abierta="guia.abierta.value"
+      :cuenta="guia.cuenta.value?.nombre ?? ''"
+      :vista="guia.vista.value"
+      :cargando="guia.cargando.value"
+      :fallo="guia.fallo.value"
+      @cerrar="guia.cerrar"
+      @modulos="cambiarModulosDesdeLaGuia"
+      @entrar="guia.entrarALaEmpresa"
     />
     <VentanaDeModulos
       :abierta="gestion.abierta"

@@ -1,10 +1,11 @@
 <script setup lang="ts">
-import { Inbox, Plus, SearchX } from 'lucide-vue-next';
+import { Inbox, Plus, SearchX, UserRoundMinus } from 'lucide-vue-next';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
 import EstadoVacio from '@/modulos/core/componentes/EstadoVacio.vue';
 import TarjetaDeRegistro from '@/modulos/core/componentes/TarjetaDeRegistro.vue';
 import FiltrosDePlanillas from '../componentes/planillas/FiltrosDePlanillas.vue';
+import VentanaDeFiniquitoNuevo from '../componentes/planillas/VentanaDeFiniquitoNuevo.vue';
 import VentanaDePlanillaNueva from '../componentes/planillas/VentanaDePlanillaNueva.vue';
 import { detallesDeLaTarjeta, nombreDelTipoDePlanilla } from '../composables/planillas/detalles-de-planilla';
 import { NOMBRES_DE_ESTADO_DE_PLANILLA, numeroDePlanilla } from '../composables/planillas/edicion-de-planilla';
@@ -12,12 +13,33 @@ import { usarPlanillas } from '../composables/planillas/usar-planillas';
 import { VENTANAS_PLANILLA } from '../textos';
 
 const ventana = VENTANAS_PLANILLA.planillas;
-const { registros, visibles, filtros, cargando, grupos, anios, porEstado, nombreDelGrupo, nueva } = usarPlanillas();
+const {
+  registros,
+  visibles,
+  filtros,
+  cargando,
+  grupos,
+  anios,
+  porEstado,
+  nombreDelGrupo,
+  nueva,
+  finiquito,
+  finiquitoHabilitado,
+} = usarPlanillas();
 </script>
 
 <template>
   <div>
     <EncabezadoPagina :titulo="ventana.titulo" :descripcion="ventana.descripcion">
+      <BotonBase
+        v-if="finiquitoHabilitado"
+        v-permiso="'planilla.planillas.crear'"
+        variante="secundario"
+        :icono="UserRoundMinus"
+        @click="finiquito.abrir"
+      >
+        {{ ventana.nuevoFiniquito }}
+      </BotonBase>
       <BotonBase v-permiso="'planilla.planillas.crear'" :icono="Plus" @click="nueva.abrir">
         {{ ventana.nueva }}
       </BotonBase>
@@ -70,6 +92,14 @@ const { registros, visibles, filtros, cargando, grupos, anios, porEstado, nombre
       :sugiriendo="nueva.sugiriendo.value"
       @cerrar="nueva.cerrar"
       @guardar="nueva.guardar"
+    />
+    <VentanaDeFiniquitoNuevo
+      v-model="finiquito.edicion.value"
+      :grupos="grupos"
+      :errores="finiquito.errores.value"
+      :enviando="finiquito.enviando.value"
+      @cerrar="finiquito.cerrar"
+      @guardar="finiquito.guardar"
     />
   </div>
 </template>

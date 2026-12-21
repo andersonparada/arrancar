@@ -20,6 +20,8 @@
  * `pagar`: se pagó dinero de un registro (Planilla: pagos, retiros de efectivo y su liquidación); `anterior` lleva lo registrado.
  * `entregar`: quien lleva el efectivo marcó que lo entregó, con la constancia de la persona (Planilla).
  * `dividir`: un ciclo se dividió en dos y parte de su costo pasó al nuevo; `anterior` lleva el ciclo de origen como estaba (Cultivos).
+ * `imprimir`: se imprimió un documento que prueba algo y puede reimprimirse; `anterior` lleva qué se imprimió, sin cifras ni textos (Planilla: constancia de liquidación y certificado de trabajo).
+ * `exportar`: se sacó de la app un archivo con datos personales; `anterior` lleva qué se exportó (reporte y período), nunca los datos (Planilla: libro de salarios y resumen del IGSS).
  * `crear`: se creó un registro que por su riesgo deja rastro aunque no se borre (Ventas y cobros: cobro directo, sin caja ni banco); `anterior` lleva el registro como quedó.
  * `intento_de_eliminar`: se rechazó eliminar la ficha de una persona con protección registrada; `anterior` lleva solo la persona, sin datos médicos (Planilla: embarazo y lactancia).
  * `intento_de_terminar`: se rechazó terminar la relación de una persona con protección registrada; `anterior` lleva la causa y la fecha de fin, sin datos médicos (Planilla: embarazo y lactancia).
@@ -52,6 +54,8 @@ export type AccionAuditada =
   | 'pagar'
   | 'entregar'
   | 'dividir'
+  | 'imprimir'
+  | 'exportar'
   | 'crear'
   | 'ver'
   | 'intento_de_terminar'

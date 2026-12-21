@@ -19,6 +19,24 @@ export interface DatosDeTerminacion {
   ratificacion?: { fecha: string; acta: string };
 }
 
+/** Terminar de una vez a varias personas (hasta 500): lo común y, si hace falta, otra causa para algunas. La causa del lote es fin de plazo u obra o despido injustificado. */
+export interface DatosDeTerminacionEnLote {
+  trabajadorIds: string[];
+  fechaDeFin: string;
+  causaDeFin: CausaDeFin;
+  causasPorTrabajador?: Record<string, CausaDeFin>;
+  /** Las personas con renuncia o mutuo acuerdo cuyo escrito firmado se confirmó. */
+  constanciasPorEscrito?: string[];
+  confirmoSinInamovilidad: boolean;
+}
+
+/** Quiénes se terminaron, a quiénes no hubo que tocar y los avisos por persona (p. ej. posible inamovilidad). */
+export interface ResultadoDeTerminacionEnLote {
+  terminadas: string[];
+  yaTerminadas: string[];
+  avisos: { trabajadorId: string; codigo: string }[];
+}
+
 /** Un concepto de la condición como se manda al servidor. */
 export interface ConceptoAEnviar {
   conceptoId: string;

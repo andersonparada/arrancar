@@ -1,6 +1,6 @@
 {
-  "id": "fdf3a0b6-e817-42d9-a7de-98044c54bedb",
-  "prevId": "f031e726-692d-4538-99a2-8ccf52c070eb",
+  "id": "306891ea-dff6-4b56-a32b-142f7b5844bf",
+  "prevId": "435818c5-12c1-4203-9f38-18f1aa3843e6",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -67,57 +67,57 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         }
       },
       "foreignKeys": {
         "accesos_a_grupos_de_pago_empresa_id_empresas_id_fk": {
           "name": "accesos_a_grupos_de_pago_empresa_id_empresas_id_fk",
           "tableFrom": "accesos_a_grupos_de_pago",
+          "tableTo": "empresas",
+          "schemaTo": "core",
           "columnsFrom": [
             "empresa_id"
           ],
-          "tableTo": "empresas",
-          "schemaTo": "core",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         },
         "accesos_a_grupos_de_pago_grupo_fk": {
           "name": "accesos_a_grupos_de_pago_grupo_fk",
           "tableFrom": "accesos_a_grupos_de_pago",
+          "tableTo": "grupos_de_pago",
+          "schemaTo": "planilla",
           "columnsFrom": [
             "grupo_de_pago_id",
             "empresa_id"
           ],
-          "tableTo": "grupos_de_pago",
-          "schemaTo": "planilla",
           "columnsTo": [
             "id",
             "empresa_id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         },
         "accesos_a_grupos_de_pago_miembro_fk": {
           "name": "accesos_a_grupos_de_pago_miembro_fk",
           "tableFrom": "accesos_a_grupos_de_pago",
+          "tableTo": "empresa_usuarios",
+          "schemaTo": "core",
           "columnsFrom": [
             "empresa_id",
             "usuario_id"
           ],
-          "tableTo": "empresa_usuarios",
-          "schemaTo": "core",
           "columnsTo": [
             "empresa_id",
             "usuario_id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
@@ -288,10 +288,10 @@
             }
           ],
           "isUnique": false,
-          "with": {},
-          "method": "btree",
           "where": "\"planilla\".\"asuetos_de_empresa\".\"localidad_id\" is not null",
-          "concurrently": false
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         },
         "asuetos_de_empresa_anual_unico": {
           "name": "asuetos_de_empresa_anual_unico",
@@ -304,8 +304,8 @@
             },
             {
               "expression": "coalesce(\"localidad_id\", '00000000-0000-0000-0000-000000000000'::uuid)",
-              "isExpression": true,
               "asc": true,
+              "isExpression": true,
               "nulls": "last"
             },
             {
@@ -322,10 +322,10 @@
             }
           ],
           "isUnique": true,
-          "with": {},
-          "method": "btree",
           "where": "\"planilla\".\"asuetos_de_empresa\".\"repeticion\" = 'anual' and \"planilla\".\"asuetos_de_empresa\".\"activo\"",
-          "concurrently": false
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         },
         "asuetos_de_empresa_fecha_unica": {
           "name": "asuetos_de_empresa_fecha_unica",
@@ -338,8 +338,8 @@
             },
             {
               "expression": "coalesce(\"localidad_id\", '00000000-0000-0000-0000-000000000000'::uuid)",
-              "isExpression": true,
               "asc": true,
+              "isExpression": true,
               "nulls": "last"
             },
             {
@@ -350,42 +350,42 @@
             }
           ],
           "isUnique": true,
-          "with": {},
-          "method": "btree",
           "where": "\"planilla\".\"asuetos_de_empresa\".\"repeticion\" = 'unica' and \"planilla\".\"asuetos_de_empresa\".\"activo\"",
-          "concurrently": false
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         }
       },
       "foreignKeys": {
         "asuetos_de_empresa_empresa_id_empresas_id_fk": {
           "name": "asuetos_de_empresa_empresa_id_empresas_id_fk",
           "tableFrom": "asuetos_de_empresa",
+          "tableTo": "empresas",
+          "schemaTo": "core",
           "columnsFrom": [
             "empresa_id"
           ],
-          "tableTo": "empresas",
-          "schemaTo": "core",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         },
         "asuetos_de_empresa_localidad_fk": {
           "name": "asuetos_de_empresa_localidad_fk",
           "tableFrom": "asuetos_de_empresa",
+          "tableTo": "localidades",
+          "schemaTo": "empresas",
           "columnsFrom": [
             "localidad_id",
             "empresa_id"
           ],
-          "tableTo": "localidades",
-          "schemaTo": "empresas",
           "columnsTo": [
             "id",
             "empresa_id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -512,11 +512,11 @@
       "uniqueConstraints": {
         "asuetos_laborales_version_unica": {
           "name": "asuetos_laborales_version_unica",
+          "nullsNotDistinct": false,
           "columns": [
             "fecha",
             "version"
-          ],
-          "nullsNotDistinct": false
+          ]
         }
       },
       "policies": {
@@ -624,28 +624,28 @@
         "circunscripciones_departamento_codigo_departamentos_codigo_fk": {
           "name": "circunscripciones_departamento_codigo_departamentos_codigo_fk",
           "tableFrom": "circunscripciones",
+          "tableTo": "departamentos",
+          "schemaTo": "core",
           "columnsFrom": [
             "departamento_codigo"
           ],
-          "tableTo": "departamentos",
-          "schemaTo": "core",
           "columnsTo": [
             "codigo"
           ],
-          "onUpdate": "no action",
-          "onDelete": "restrict"
+          "onDelete": "restrict",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
         "circunscripciones_vigencia_unica": {
           "name": "circunscripciones_vigencia_unica",
+          "nullsNotDistinct": false,
           "columns": [
             "departamento_codigo",
             "vigente_desde",
             "version"
-          ],
-          "nullsNotDistinct": false
+          ]
         }
       },
       "policies": {
@@ -892,57 +892,57 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         }
       },
       "foreignKeys": {
         "computos_de_finiquito_empresa_id_empresas_id_fk": {
           "name": "computos_de_finiquito_empresa_id_empresas_id_fk",
           "tableFrom": "computos_de_finiquito",
+          "tableTo": "empresas",
+          "schemaTo": "core",
           "columnsFrom": [
             "empresa_id"
           ],
-          "tableTo": "empresas",
-          "schemaTo": "core",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         },
         "computos_de_finiquito_recibo_fk": {
           "name": "computos_de_finiquito_recibo_fk",
           "tableFrom": "computos_de_finiquito",
+          "tableTo": "recibos",
+          "schemaTo": "planilla",
           "columnsFrom": [
             "recibo_id",
             "localidad_id",
             "grupo_de_pago_id",
             "empresa_id"
           ],
-          "tableTo": "recibos",
-          "schemaTo": "planilla",
           "columnsTo": [
             "id",
             "localidad_id",
             "grupo_de_pago_id",
             "empresa_id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
         "computos_de_finiquito_unico": {
           "name": "computos_de_finiquito_unico",
+          "nullsNotDistinct": true,
           "columns": [
             "recibo_id",
             "prestacion",
             "periodo_de_prestacion"
-          ],
-          "nullsNotDistinct": true
+          ]
         }
       },
       "policies": {
@@ -1044,57 +1044,57 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         }
       },
       "foreignKeys": {
         "conceptos_base_empresa_id_empresas_id_fk": {
           "name": "conceptos_base_empresa_id_empresas_id_fk",
           "tableFrom": "conceptos_base",
+          "tableTo": "empresas",
+          "schemaTo": "core",
           "columnsFrom": [
             "empresa_id"
           ],
-          "tableTo": "empresas",
-          "schemaTo": "core",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         },
         "conceptos_base_concepto_fk": {
           "name": "conceptos_base_concepto_fk",
           "tableFrom": "conceptos_base",
+          "tableTo": "conceptos",
+          "schemaTo": "planilla",
           "columnsFrom": [
             "concepto_id",
             "empresa_id"
           ],
-          "tableTo": "conceptos",
-          "schemaTo": "planilla",
           "columnsTo": [
             "id",
             "empresa_id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         },
         "conceptos_base_base_fk": {
           "name": "conceptos_base_base_fk",
           "tableFrom": "conceptos_base",
+          "tableTo": "conceptos",
+          "schemaTo": "planilla",
           "columnsFrom": [
             "concepto_base_id",
             "empresa_id"
           ],
-          "tableTo": "conceptos",
-          "schemaTo": "planilla",
           "columnsTo": [
             "id",
             "empresa_id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
@@ -1199,61 +1199,61 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         }
       },
       "foreignKeys": {
         "conceptos_de_condicion_empresa_id_empresas_id_fk": {
           "name": "conceptos_de_condicion_empresa_id_empresas_id_fk",
           "tableFrom": "conceptos_de_condicion",
+          "tableTo": "empresas",
+          "schemaTo": "core",
           "columnsFrom": [
             "empresa_id"
           ],
-          "tableTo": "empresas",
-          "schemaTo": "core",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         },
         "conceptos_de_condicion_condicion_fk": {
           "name": "conceptos_de_condicion_condicion_fk",
           "tableFrom": "conceptos_de_condicion",
+          "tableTo": "condiciones",
+          "schemaTo": "planilla",
           "columnsFrom": [
             "condicion_id",
             "localidad_id",
             "grupo_de_pago_id",
             "empresa_id"
           ],
-          "tableTo": "condiciones",
-          "schemaTo": "planilla",
           "columnsTo": [
             "id",
             "localidad_id",
             "grupo_de_pago_id",
             "empresa_id"
           ],
-          "onUpdate": "cascade",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "cascade"
         },
         "conceptos_de_condicion_concepto_fk": {
           "name": "conceptos_de_condicion_concepto_fk",
           "tableFrom": "conceptos_de_condicion",
+          "tableTo": "conceptos",
+          "schemaTo": "planilla",
           "columnsFrom": [
             "concepto_id",
             "empresa_id"
           ],
-          "tableTo": "conceptos",
-          "schemaTo": "planilla",
           "columnsTo": [
             "id",
             "empresa_id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
@@ -1357,57 +1357,57 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         }
       },
       "foreignKeys": {
         "conceptos_de_puesto_empresa_id_empresas_id_fk": {
           "name": "conceptos_de_puesto_empresa_id_empresas_id_fk",
           "tableFrom": "conceptos_de_puesto",
+          "tableTo": "empresas",
+          "schemaTo": "core",
           "columnsFrom": [
             "empresa_id"
           ],
-          "tableTo": "empresas",
-          "schemaTo": "core",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         },
         "conceptos_de_puesto_puesto_fk": {
           "name": "conceptos_de_puesto_puesto_fk",
           "tableFrom": "conceptos_de_puesto",
+          "tableTo": "puestos",
+          "schemaTo": "planilla",
           "columnsFrom": [
             "puesto_id",
             "empresa_id"
           ],
-          "tableTo": "puestos",
-          "schemaTo": "planilla",
           "columnsTo": [
             "id",
             "empresa_id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         },
         "conceptos_de_puesto_concepto_fk": {
           "name": "conceptos_de_puesto_concepto_fk",
           "tableFrom": "conceptos_de_puesto",
+          "tableTo": "conceptos",
+          "schemaTo": "planilla",
           "columnsFrom": [
             "concepto_id",
             "empresa_id"
           ],
-          "tableTo": "conceptos",
-          "schemaTo": "planilla",
           "columnsTo": [
             "id",
             "empresa_id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
@@ -1670,15 +1670,15 @@
             },
             {
               "expression": "core.nombre_normalizado(\"nombre\")",
-              "isExpression": true,
               "asc": true,
+              "isExpression": true,
               "nulls": "last"
             }
           ],
           "isUnique": true,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         },
         "conceptos_de_planilla_clave_unica": {
           "name": "conceptos_de_planilla_clave_unica",
@@ -1697,10 +1697,10 @@
             }
           ],
           "isUnique": true,
-          "with": {},
-          "method": "btree",
           "where": "\"planilla\".\"conceptos\".\"clave_de_sistema\" is not null",
-          "concurrently": false
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         },
         "conceptos_de_planilla_orden_idx": {
           "name": "conceptos_de_planilla_orden_idx",
@@ -1719,44 +1719,44 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         }
       },
       "foreignKeys": {
         "conceptos_empresa_id_empresas_id_fk": {
           "name": "conceptos_empresa_id_empresas_id_fk",
           "tableFrom": "conceptos",
+          "tableTo": "empresas",
+          "schemaTo": "core",
           "columnsFrom": [
             "empresa_id"
           ],
-          "tableTo": "empresas",
-          "schemaTo": "core",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
         "conceptos_de_planilla_codigo_unico": {
           "name": "conceptos_de_planilla_codigo_unico",
+          "nullsNotDistinct": false,
           "columns": [
             "empresa_id",
             "codigo"
-          ],
-          "nullsNotDistinct": false
+          ]
         },
         "conceptos_de_planilla_id_empresa_unico": {
           "name": "conceptos_de_planilla_id_empresa_unico",
+          "nullsNotDistinct": false,
           "columns": [
             "id",
             "empresa_id"
-          ],
-          "nullsNotDistinct": false
+          ]
         }
       },
       "policies": {
@@ -2014,9 +2014,9 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         },
         "condiciones_grupo_idx": {
           "name": "condiciones_grupo_idx",
@@ -2029,9 +2029,9 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         },
         "condiciones_localidad_idx": {
           "name": "condiciones_localidad_idx",
@@ -2044,9 +2044,9 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         },
         "condiciones_departamento_idx": {
           "name": "condiciones_departamento_idx",
@@ -2059,10 +2059,10 @@
             }
           ],
           "isUnique": false,
-          "with": {},
-          "method": "btree",
           "where": "\"planilla\".\"condiciones\".\"departamento_id\" is not null",
-          "concurrently": false
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         },
         "condiciones_puesto_vigente_idx": {
           "name": "condiciones_puesto_vigente_idx",
@@ -2075,127 +2075,127 @@
             }
           ],
           "isUnique": false,
-          "with": {},
-          "method": "btree",
           "where": "\"planilla\".\"condiciones\".\"vigente_hasta\" is null",
-          "concurrently": false
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         }
       },
       "foreignKeys": {
         "condiciones_empresa_id_empresas_id_fk": {
           "name": "condiciones_empresa_id_empresas_id_fk",
           "tableFrom": "condiciones",
+          "tableTo": "empresas",
+          "schemaTo": "core",
           "columnsFrom": [
             "empresa_id"
           ],
-          "tableTo": "empresas",
-          "schemaTo": "core",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         },
         "condiciones_relacion_fk": {
           "name": "condiciones_relacion_fk",
           "tableFrom": "condiciones",
+          "tableTo": "relaciones_laborales",
+          "schemaTo": "planilla",
           "columnsFrom": [
             "relacion_id",
             "empresa_id"
           ],
-          "tableTo": "relaciones_laborales",
-          "schemaTo": "planilla",
           "columnsTo": [
             "id",
             "empresa_id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "condiciones_grupo_fk": {
           "name": "condiciones_grupo_fk",
           "tableFrom": "condiciones",
+          "tableTo": "grupos_de_pago",
+          "schemaTo": "planilla",
           "columnsFrom": [
             "grupo_de_pago_id",
             "empresa_id"
           ],
-          "tableTo": "grupos_de_pago",
-          "schemaTo": "planilla",
           "columnsTo": [
             "id",
             "empresa_id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "condiciones_localidad_fk": {
           "name": "condiciones_localidad_fk",
           "tableFrom": "condiciones",
+          "tableTo": "localidades",
+          "schemaTo": "empresas",
           "columnsFrom": [
             "localidad_id",
             "empresa_id"
           ],
-          "tableTo": "localidades",
-          "schemaTo": "empresas",
           "columnsTo": [
             "id",
             "empresa_id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "condiciones_departamento_fk": {
           "name": "condiciones_departamento_fk",
           "tableFrom": "condiciones",
+          "tableTo": "departamentos",
+          "schemaTo": "empresas",
           "columnsFrom": [
             "departamento_id",
             "empresa_id"
           ],
-          "tableTo": "departamentos",
-          "schemaTo": "empresas",
           "columnsTo": [
             "id",
             "empresa_id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "condiciones_puesto_fk": {
           "name": "condiciones_puesto_fk",
           "tableFrom": "condiciones",
+          "tableTo": "puestos",
+          "schemaTo": "planilla",
           "columnsFrom": [
             "puesto_id",
             "empresa_id"
           ],
-          "tableTo": "puestos",
-          "schemaTo": "planilla",
           "columnsTo": [
             "id",
             "empresa_id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
         "condiciones_id_empresa_unico": {
           "name": "condiciones_id_empresa_unico",
+          "nullsNotDistinct": false,
           "columns": [
             "id",
             "empresa_id"
-          ],
-          "nullsNotDistinct": false
+          ]
         },
         "condiciones_alcance_unico": {
           "name": "condiciones_alcance_unico",
+          "nullsNotDistinct": false,
           "columns": [
             "id",
             "localidad_id",
             "grupo_de_pago_id",
             "empresa_id"
-          ],
-          "nullsNotDistinct": false
+          ]
         }
       },
       "policies": {
@@ -2428,9 +2428,9 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         },
         "costos_de_recibo_labor_idx": {
           "name": "costos_de_recibo_labor_idx",
@@ -2443,78 +2443,78 @@
             }
           ],
           "isUnique": false,
-          "with": {},
-          "method": "btree",
           "where": "\"planilla\".\"costos_de_recibo\".\"labor_id\" is not null",
-          "concurrently": false
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         }
       },
       "foreignKeys": {
         "costos_de_recibo_empresa_id_empresas_id_fk": {
           "name": "costos_de_recibo_empresa_id_empresas_id_fk",
           "tableFrom": "costos_de_recibo",
+          "tableTo": "empresas",
+          "schemaTo": "core",
           "columnsFrom": [
             "empresa_id"
           ],
-          "tableTo": "empresas",
-          "schemaTo": "core",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         },
         "costos_de_recibo_recibo_fk": {
           "name": "costos_de_recibo_recibo_fk",
           "tableFrom": "costos_de_recibo",
+          "tableTo": "recibos",
+          "schemaTo": "planilla",
           "columnsFrom": [
             "recibo_id",
             "localidad_id",
             "grupo_de_pago_id",
             "empresa_id"
           ],
-          "tableTo": "recibos",
-          "schemaTo": "planilla",
           "columnsTo": [
             "id",
             "localidad_id",
             "grupo_de_pago_id",
             "empresa_id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         },
         "costos_de_recibo_destino_fk": {
           "name": "costos_de_recibo_destino_fk",
           "tableFrom": "costos_de_recibo",
+          "tableTo": "localidades",
+          "schemaTo": "empresas",
           "columnsFrom": [
             "localidad_de_destino_id",
             "empresa_id"
           ],
-          "tableTo": "localidades",
-          "schemaTo": "empresas",
           "columnsTo": [
             "id",
             "empresa_id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "costos_de_recibo_departamento_fk": {
           "name": "costos_de_recibo_departamento_fk",
           "tableFrom": "costos_de_recibo",
+          "tableTo": "departamentos",
+          "schemaTo": "empresas",
           "columnsFrom": [
             "departamento_id",
             "empresa_id"
           ],
-          "tableTo": "departamentos",
-          "schemaTo": "empresas",
           "columnsTo": [
             "id",
             "empresa_id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -2673,26 +2673,26 @@
         "datos_patronales_empresa_id_empresas_id_fk": {
           "name": "datos_patronales_empresa_id_empresas_id_fk",
           "tableFrom": "datos_patronales",
+          "tableTo": "empresas",
+          "schemaTo": "core",
           "columnsFrom": [
             "empresa_id"
           ],
-          "tableTo": "empresas",
-          "schemaTo": "core",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
         "datos_patronales_empresa_unica": {
           "name": "datos_patronales_empresa_unica",
+          "nullsNotDistinct": false,
           "columns": [
             "empresa_id"
-          ],
-          "nullsNotDistinct": false
+          ]
         }
       },
       "policies": {
@@ -2904,10 +2904,10 @@
             }
           ],
           "isUnique": true,
-          "with": {},
-          "method": "btree",
           "where": "\"planilla\".\"declaraciones_de_igss\".\"estado\" <> 'anulada'",
-          "concurrently": false
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         },
         "declaraciones_pago_unico": {
           "name": "declaraciones_pago_unico",
@@ -2920,10 +2920,10 @@
             }
           ],
           "isUnique": true,
-          "with": {},
-          "method": "btree",
           "where": "\"planilla\".\"declaraciones_de_igss\".\"pago_movimiento_id\" is not null",
-          "concurrently": false
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         },
         "declaraciones_lista_idx": {
           "name": "declaraciones_lista_idx",
@@ -2942,52 +2942,52 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         }
       },
       "foreignKeys": {
         "declaraciones_de_igss_empresa_id_empresas_id_fk": {
           "name": "declaraciones_de_igss_empresa_id_empresas_id_fk",
           "tableFrom": "declaraciones_de_igss",
+          "tableTo": "empresas",
+          "schemaTo": "core",
           "columnsFrom": [
             "empresa_id"
           ],
-          "tableTo": "empresas",
-          "schemaTo": "core",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         },
         "declaraciones_pago_fk": {
           "name": "declaraciones_pago_fk",
           "tableFrom": "declaraciones_de_igss",
+          "tableTo": "movimientos",
+          "schemaTo": "bancos",
           "columnsFrom": [
             "pago_movimiento_id",
             "empresa_id"
           ],
-          "tableTo": "movimientos",
-          "schemaTo": "bancos",
           "columnsTo": [
             "id",
             "empresa_id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
         "declaraciones_id_empresa_unico": {
           "name": "declaraciones_id_empresa_unico",
+          "nullsNotDistinct": false,
           "columns": [
             "id",
             "empresa_id"
-          ],
-          "nullsNotDistinct": false
+          ]
         }
       },
       "policies": {
@@ -3279,9 +3279,9 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         },
         "descuentos_estado_idx": {
           "name": "descuentos_estado_idx",
@@ -3300,9 +3300,9 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         },
         "descuentos_movimiento_unico": {
           "name": "descuentos_movimiento_unico",
@@ -3315,163 +3315,163 @@
             }
           ],
           "isUnique": true,
-          "with": {},
-          "method": "btree",
           "where": "\"planilla\".\"descuentos_programados\".\"movimiento_id\" is not null",
-          "concurrently": false
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         }
       },
       "foreignKeys": {
         "descuentos_programados_empresa_id_empresas_id_fk": {
           "name": "descuentos_programados_empresa_id_empresas_id_fk",
           "tableFrom": "descuentos_programados",
+          "tableTo": "empresas",
+          "schemaTo": "core",
           "columnsFrom": [
             "empresa_id"
           ],
-          "tableTo": "empresas",
-          "schemaTo": "core",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         },
         "descuentos_programados_cuenta_id_cuentas_id_fk": {
           "name": "descuentos_programados_cuenta_id_cuentas_id_fk",
           "tableFrom": "descuentos_programados",
+          "tableTo": "cuentas",
+          "schemaTo": "core",
           "columnsFrom": [
             "cuenta_id"
           ],
-          "tableTo": "cuentas",
-          "schemaTo": "core",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         },
         "descuentos_trabajador_fk": {
           "name": "descuentos_trabajador_fk",
           "tableFrom": "descuentos_programados",
+          "tableTo": "trabajadores",
+          "schemaTo": "planilla",
           "columnsFrom": [
             "trabajador_id",
             "empresa_id"
           ],
-          "tableTo": "trabajadores",
-          "schemaTo": "planilla",
           "columnsTo": [
             "id",
             "empresa_id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "descuentos_localidad_fk": {
           "name": "descuentos_localidad_fk",
           "tableFrom": "descuentos_programados",
+          "tableTo": "localidades",
+          "schemaTo": "empresas",
           "columnsFrom": [
             "localidad_id",
             "empresa_id"
           ],
-          "tableTo": "localidades",
-          "schemaTo": "empresas",
           "columnsTo": [
             "id",
             "empresa_id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "descuentos_grupo_fk": {
           "name": "descuentos_grupo_fk",
           "tableFrom": "descuentos_programados",
+          "tableTo": "grupos_de_pago",
+          "schemaTo": "planilla",
           "columnsFrom": [
             "grupo_de_pago_id",
             "empresa_id"
           ],
-          "tableTo": "grupos_de_pago",
-          "schemaTo": "planilla",
           "columnsTo": [
             "id",
             "empresa_id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "descuentos_concepto_fk": {
           "name": "descuentos_concepto_fk",
           "tableFrom": "descuentos_programados",
+          "tableTo": "conceptos",
+          "schemaTo": "planilla",
           "columnsFrom": [
             "concepto_id",
             "empresa_id"
           ],
-          "tableTo": "conceptos",
-          "schemaTo": "planilla",
           "columnsTo": [
             "id",
             "empresa_id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "descuentos_beneficiario_fk": {
           "name": "descuentos_beneficiario_fk",
           "tableFrom": "descuentos_programados",
+          "tableTo": "terceros",
+          "schemaTo": "terceros",
           "columnsFrom": [
             "beneficiario_tercero_id",
             "cuenta_id"
           ],
-          "tableTo": "terceros",
-          "schemaTo": "terceros",
           "columnsTo": [
             "id",
             "cuenta_id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "descuentos_movimiento_fk": {
           "name": "descuentos_movimiento_fk",
           "tableFrom": "descuentos_programados",
+          "tableTo": "movimientos",
+          "schemaTo": "bancos",
           "columnsFrom": [
             "movimiento_id",
             "empresa_id"
           ],
-          "tableTo": "movimientos",
-          "schemaTo": "bancos",
           "columnsTo": [
             "id",
             "empresa_id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "descuentos_cubierto_en_fk": {
           "name": "descuentos_cubierto_en_fk",
           "tableFrom": "descuentos_programados",
+          "tableTo": "planillas",
+          "schemaTo": "planilla",
           "columnsFrom": [
             "cubierto_en_planilla_id",
             "empresa_id"
           ],
-          "tableTo": "planillas",
-          "schemaTo": "planilla",
           "columnsTo": [
             "id",
             "empresa_id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
         "descuentos_id_empresa_unico": {
           "name": "descuentos_id_empresa_unico",
+          "nullsNotDistinct": false,
           "columns": [
             "id",
             "empresa_id"
-          ],
-          "nullsNotDistinct": false
+          ]
         }
       },
       "policies": {
@@ -3637,12 +3637,12 @@
       "uniqueConstraints": {
         "escala_de_suspension_vigencia_unica": {
           "name": "escala_de_suspension_vigencia_unica",
+          "nullsNotDistinct": false,
           "columns": [
             "antiguedad_minima_meses",
             "vigente_desde",
             "version"
-          ],
-          "nullsNotDistinct": false
+          ]
         }
       },
       "policies": {
@@ -3807,9 +3807,9 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         },
         "fiestas_locales_anual_unica": {
           "name": "fiestas_locales_anual_unica",
@@ -3828,10 +3828,10 @@
             }
           ],
           "isUnique": true,
-          "with": {},
-          "method": "btree",
           "where": "\"planilla\".\"fiestas_locales\".\"repeticion\" = 'anual' and \"planilla\".\"fiestas_locales\".\"activo\"",
-          "concurrently": false
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         },
         "fiestas_locales_fecha_unica": {
           "name": "fiestas_locales_fecha_unica",
@@ -3856,42 +3856,42 @@
             }
           ],
           "isUnique": true,
-          "with": {},
-          "method": "btree",
           "where": "\"planilla\".\"fiestas_locales\".\"repeticion\" = 'unica'",
-          "concurrently": false
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         }
       },
       "foreignKeys": {
         "fiestas_locales_empresa_id_empresas_id_fk": {
           "name": "fiestas_locales_empresa_id_empresas_id_fk",
           "tableFrom": "fiestas_locales",
+          "tableTo": "empresas",
+          "schemaTo": "core",
           "columnsFrom": [
             "empresa_id"
           ],
-          "tableTo": "empresas",
-          "schemaTo": "core",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         },
         "fiestas_locales_localidad_fk": {
           "name": "fiestas_locales_localidad_fk",
           "tableFrom": "fiestas_locales",
+          "tableTo": "localidades",
+          "schemaTo": "empresas",
           "columnsFrom": [
             "localidad_id",
             "empresa_id"
           ],
-          "tableTo": "localidades",
-          "schemaTo": "empresas",
           "columnsTo": [
             "id",
             "empresa_id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -4037,69 +4037,69 @@
             }
           ],
           "isUnique": false,
-          "with": {},
-          "method": "btree",
           "where": "\"planilla\".\"grupos_de_pago\".\"localidad_id\" is not null",
-          "concurrently": false
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         }
       },
       "foreignKeys": {
         "grupos_de_pago_empresa_id_empresas_id_fk": {
           "name": "grupos_de_pago_empresa_id_empresas_id_fk",
           "tableFrom": "grupos_de_pago",
+          "tableTo": "empresas",
+          "schemaTo": "core",
           "columnsFrom": [
             "empresa_id"
           ],
-          "tableTo": "empresas",
-          "schemaTo": "core",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         },
         "grupos_de_pago_localidad_fk": {
           "name": "grupos_de_pago_localidad_fk",
           "tableFrom": "grupos_de_pago",
+          "tableTo": "localidades",
+          "schemaTo": "empresas",
           "columnsFrom": [
             "localidad_id",
             "empresa_id"
           ],
-          "tableTo": "localidades",
-          "schemaTo": "empresas",
           "columnsTo": [
             "id",
             "empresa_id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
         "grupos_de_pago_codigo_unico": {
           "name": "grupos_de_pago_codigo_unico",
+          "nullsNotDistinct": false,
           "columns": [
             "empresa_id",
             "codigo"
-          ],
-          "nullsNotDistinct": false
+          ]
         },
         "grupos_de_pago_nombre_unico": {
           "name": "grupos_de_pago_nombre_unico",
+          "nullsNotDistinct": false,
           "columns": [
             "empresa_id",
             "nombre"
-          ],
-          "nullsNotDistinct": false
+          ]
         },
         "grupos_de_pago_id_empresa_unico": {
           "name": "grupos_de_pago_id_empresa_unico",
+          "nullsNotDistinct": false,
           "columns": [
             "id",
             "empresa_id"
-          ],
-          "nullsNotDistinct": false
+          ]
         }
       },
       "policies": {
@@ -4256,68 +4256,68 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         }
       },
       "foreignKeys": {
         "intervinientes_de_planilla_empresa_id_empresas_id_fk": {
           "name": "intervinientes_de_planilla_empresa_id_empresas_id_fk",
           "tableFrom": "intervinientes_de_planilla",
+          "tableTo": "empresas",
+          "schemaTo": "core",
           "columnsFrom": [
             "empresa_id"
           ],
-          "tableTo": "empresas",
-          "schemaTo": "core",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         },
         "intervinientes_de_planilla_usuario_id_usuarios_id_fk": {
           "name": "intervinientes_de_planilla_usuario_id_usuarios_id_fk",
           "tableFrom": "intervinientes_de_planilla",
+          "tableTo": "usuarios",
+          "schemaTo": "core",
           "columnsFrom": [
             "usuario_id"
           ],
-          "tableTo": "usuarios",
-          "schemaTo": "core",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "intervinientes_planilla_fk": {
           "name": "intervinientes_planilla_fk",
           "tableFrom": "intervinientes_de_planilla",
+          "tableTo": "planillas",
+          "schemaTo": "planilla",
           "columnsFrom": [
             "planilla_id",
             "empresa_id"
           ],
-          "tableTo": "planillas",
-          "schemaTo": "planilla",
           "columnsTo": [
             "id",
             "empresa_id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
         "intervinientes_unico": {
           "name": "intervinientes_unico",
+          "nullsNotDistinct": true,
           "columns": [
             "planilla_id",
             "usuario_id",
             "papel",
             "referencia_id"
-          ],
-          "nullsNotDistinct": true
+          ]
         }
       },
       "policies": {
@@ -4572,9 +4572,9 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         },
         "lineas_de_recibo_descuento_idx": {
           "name": "lineas_de_recibo_descuento_idx",
@@ -4587,10 +4587,10 @@
             }
           ],
           "isUnique": false,
-          "with": {},
-          "method": "btree",
           "where": "\"planilla\".\"lineas_de_recibo\".\"descuento_programado_id\" is not null",
-          "concurrently": false
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         },
         "lineas_de_recibo_novedad_idx": {
           "name": "lineas_de_recibo_novedad_idx",
@@ -4603,10 +4603,10 @@
             }
           ],
           "isUnique": false,
-          "with": {},
-          "method": "btree",
           "where": "\"planilla\".\"lineas_de_recibo\".\"novedad_id\" is not null",
-          "concurrently": false
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         },
         "lineas_de_recibo_concepto_idx": {
           "name": "lineas_de_recibo_concepto_idx",
@@ -4619,107 +4619,107 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         }
       },
       "foreignKeys": {
         "lineas_de_recibo_empresa_id_empresas_id_fk": {
           "name": "lineas_de_recibo_empresa_id_empresas_id_fk",
           "tableFrom": "lineas_de_recibo",
+          "tableTo": "empresas",
+          "schemaTo": "core",
           "columnsFrom": [
             "empresa_id"
           ],
-          "tableTo": "empresas",
-          "schemaTo": "core",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         },
         "lineas_de_recibo_parametro_id_parametros_legales_id_fk": {
           "name": "lineas_de_recibo_parametro_id_parametros_legales_id_fk",
           "tableFrom": "lineas_de_recibo",
+          "tableTo": "parametros_legales",
+          "schemaTo": "planilla",
           "columnsFrom": [
             "parametro_id"
           ],
-          "tableTo": "parametros_legales",
-          "schemaTo": "planilla",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "lineas_de_recibo_recibo_fk": {
           "name": "lineas_de_recibo_recibo_fk",
           "tableFrom": "lineas_de_recibo",
+          "tableTo": "recibos",
+          "schemaTo": "planilla",
           "columnsFrom": [
             "recibo_id",
             "localidad_id",
             "grupo_de_pago_id",
             "empresa_id"
           ],
-          "tableTo": "recibos",
-          "schemaTo": "planilla",
           "columnsTo": [
             "id",
             "localidad_id",
             "grupo_de_pago_id",
             "empresa_id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         },
         "lineas_de_recibo_concepto_fk": {
           "name": "lineas_de_recibo_concepto_fk",
           "tableFrom": "lineas_de_recibo",
+          "tableTo": "conceptos",
+          "schemaTo": "planilla",
           "columnsFrom": [
             "concepto_id",
             "empresa_id"
           ],
-          "tableTo": "conceptos",
-          "schemaTo": "planilla",
           "columnsTo": [
             "id",
             "empresa_id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "lineas_de_recibo_novedad_fk": {
           "name": "lineas_de_recibo_novedad_fk",
           "tableFrom": "lineas_de_recibo",
+          "tableTo": "novedades",
+          "schemaTo": "planilla",
           "columnsFrom": [
             "novedad_id",
             "empresa_id"
           ],
-          "tableTo": "novedades",
-          "schemaTo": "planilla",
           "columnsTo": [
             "id",
             "empresa_id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "lineas_de_recibo_descuento_fk": {
           "name": "lineas_de_recibo_descuento_fk",
           "tableFrom": "lineas_de_recibo",
+          "tableTo": "descuentos_programados",
+          "schemaTo": "planilla",
           "columnsFrom": [
             "descuento_programado_id",
             "empresa_id"
           ],
-          "tableTo": "descuentos_programados",
-          "schemaTo": "planilla",
           "columnsTo": [
             "id",
             "empresa_id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -4956,10 +4956,10 @@
             }
           ],
           "isUnique": true,
-          "with": {},
-          "method": "btree",
           "where": "\"planilla\".\"novedades\".\"estado\" = 'vigente' and \"planilla\".\"novedades\".\"documento_de_origen_id\" is not null",
-          "concurrently": false
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         },
         "novedades_trabajador_idx": {
           "name": "novedades_trabajador_idx",
@@ -4978,9 +4978,9 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         },
         "novedades_grupo_idx": {
           "name": "novedades_grupo_idx",
@@ -4999,9 +4999,9 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         },
         "novedades_planilla_idx": {
           "name": "novedades_planilla_idx",
@@ -5014,117 +5014,117 @@
             }
           ],
           "isUnique": false,
-          "with": {},
-          "method": "btree",
           "where": "\"planilla\".\"novedades\".\"planilla_id\" is not null",
-          "concurrently": false
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         }
       },
       "foreignKeys": {
         "novedades_empresa_id_empresas_id_fk": {
           "name": "novedades_empresa_id_empresas_id_fk",
           "tableFrom": "novedades",
+          "tableTo": "empresas",
+          "schemaTo": "core",
           "columnsFrom": [
             "empresa_id"
           ],
-          "tableTo": "empresas",
-          "schemaTo": "core",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         },
         "novedades_trabajador_fk": {
           "name": "novedades_trabajador_fk",
           "tableFrom": "novedades",
+          "tableTo": "trabajadores",
+          "schemaTo": "planilla",
           "columnsFrom": [
             "trabajador_id",
             "empresa_id"
           ],
-          "tableTo": "trabajadores",
-          "schemaTo": "planilla",
           "columnsTo": [
             "id",
             "empresa_id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "novedades_localidad_fk": {
           "name": "novedades_localidad_fk",
           "tableFrom": "novedades",
+          "tableTo": "localidades",
+          "schemaTo": "empresas",
           "columnsFrom": [
             "localidad_id",
             "empresa_id"
           ],
-          "tableTo": "localidades",
-          "schemaTo": "empresas",
           "columnsTo": [
             "id",
             "empresa_id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "novedades_grupo_fk": {
           "name": "novedades_grupo_fk",
           "tableFrom": "novedades",
+          "tableTo": "grupos_de_pago",
+          "schemaTo": "planilla",
           "columnsFrom": [
             "grupo_de_pago_id",
             "empresa_id"
           ],
-          "tableTo": "grupos_de_pago",
-          "schemaTo": "planilla",
           "columnsTo": [
             "id",
             "empresa_id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "novedades_concepto_fk": {
           "name": "novedades_concepto_fk",
           "tableFrom": "novedades",
+          "tableTo": "conceptos",
+          "schemaTo": "planilla",
           "columnsFrom": [
             "concepto_id",
             "empresa_id"
           ],
-          "tableTo": "conceptos",
-          "schemaTo": "planilla",
           "columnsTo": [
             "id",
             "empresa_id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "novedades_planilla_fk": {
           "name": "novedades_planilla_fk",
           "tableFrom": "novedades",
+          "tableTo": "planillas",
+          "schemaTo": "planilla",
           "columnsFrom": [
             "planilla_id",
             "empresa_id"
           ],
-          "tableTo": "planillas",
-          "schemaTo": "planilla",
           "columnsTo": [
             "id",
             "empresa_id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
         "novedades_id_empresa_unico": {
           "name": "novedades_id_empresa_unico",
+          "nullsNotDistinct": false,
           "columns": [
             "id",
             "empresa_id"
-          ],
-          "nullsNotDistinct": false
+          ]
         }
       },
       "policies": {
@@ -5257,16 +5257,16 @@
         "operaciones_idempotentes_empresa_id_empresas_id_fk": {
           "name": "operaciones_idempotentes_empresa_id_empresas_id_fk",
           "tableFrom": "operaciones_idempotentes",
+          "tableTo": "empresas",
+          "schemaTo": "core",
           "columnsFrom": [
             "empresa_id"
           ],
-          "tableTo": "empresas",
-          "schemaTo": "core",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {
@@ -5401,10 +5401,10 @@
             }
           ],
           "isUnique": true,
-          "with": {},
-          "method": "btree",
           "where": "\"planilla\".\"pagos_de_isr_retenido\".\"estado\" = 'vigente'",
-          "concurrently": false
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         },
         "pagos_de_isr_movimiento_unico": {
           "name": "pagos_de_isr_movimiento_unico",
@@ -5417,9 +5417,9 @@
             }
           ],
           "isUnique": true,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         },
         "pagos_de_isr_lista_idx": {
           "name": "pagos_de_isr_lista_idx",
@@ -5438,52 +5438,52 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         }
       },
       "foreignKeys": {
         "pagos_de_isr_retenido_empresa_id_empresas_id_fk": {
           "name": "pagos_de_isr_retenido_empresa_id_empresas_id_fk",
           "tableFrom": "pagos_de_isr_retenido",
+          "tableTo": "empresas",
+          "schemaTo": "core",
           "columnsFrom": [
             "empresa_id"
           ],
-          "tableTo": "empresas",
-          "schemaTo": "core",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         },
         "pagos_de_isr_movimiento_fk": {
           "name": "pagos_de_isr_movimiento_fk",
           "tableFrom": "pagos_de_isr_retenido",
+          "tableTo": "movimientos",
+          "schemaTo": "bancos",
           "columnsFrom": [
             "movimiento_id",
             "empresa_id"
           ],
-          "tableTo": "movimientos",
-          "schemaTo": "bancos",
           "columnsTo": [
             "id",
             "empresa_id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
         "pagos_de_isr_id_empresa_unico": {
           "name": "pagos_de_isr_id_empresa_unico",
+          "nullsNotDistinct": false,
           "columns": [
             "id",
             "empresa_id"
-          ],
-          "nullsNotDistinct": false
+          ]
         }
       },
       "policies": {
@@ -5631,10 +5631,10 @@
             }
           ],
           "isUnique": true,
-          "with": {},
-          "method": "btree",
           "where": "\"planilla\".\"pagos_de_recibos\".\"vigente\"",
-          "concurrently": false
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         },
         "pagos_de_recibos_pago_idx": {
           "name": "pagos_de_recibos_pago_idx",
@@ -5647,75 +5647,75 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         }
       },
       "foreignKeys": {
         "pagos_de_recibos_empresa_id_empresas_id_fk": {
           "name": "pagos_de_recibos_empresa_id_empresas_id_fk",
           "tableFrom": "pagos_de_recibos",
+          "tableTo": "empresas",
+          "schemaTo": "core",
           "columnsFrom": [
             "empresa_id"
           ],
-          "tableTo": "empresas",
-          "schemaTo": "core",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         },
         "pagos_de_recibos_entregado_por_usuarios_id_fk": {
           "name": "pagos_de_recibos_entregado_por_usuarios_id_fk",
           "tableFrom": "pagos_de_recibos",
+          "tableTo": "usuarios",
+          "schemaTo": "core",
           "columnsFrom": [
             "entregado_por"
           ],
-          "tableTo": "usuarios",
-          "schemaTo": "core",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "pagos_de_recibos_pago_fk": {
           "name": "pagos_de_recibos_pago_fk",
           "tableFrom": "pagos_de_recibos",
+          "tableTo": "pagos",
+          "schemaTo": "planilla",
           "columnsFrom": [
             "pago_id",
             "empresa_id"
           ],
-          "tableTo": "pagos",
-          "schemaTo": "planilla",
           "columnsTo": [
             "id",
             "empresa_id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "pagos_de_recibos_recibo_fk": {
           "name": "pagos_de_recibos_recibo_fk",
           "tableFrom": "pagos_de_recibos",
+          "tableTo": "recibos",
+          "schemaTo": "planilla",
           "columnsFrom": [
             "recibo_id",
             "localidad_id",
             "grupo_de_pago_id",
             "empresa_id"
           ],
-          "tableTo": "recibos",
-          "schemaTo": "planilla",
           "columnsTo": [
             "id",
             "localidad_id",
             "grupo_de_pago_id",
             "empresa_id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -5893,10 +5893,10 @@
             }
           ],
           "isUnique": true,
-          "with": {},
-          "method": "btree",
           "where": "\"planilla\".\"pagos\".\"movimiento_id\" is not null",
-          "concurrently": false
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         },
         "pagos_retiro_idx": {
           "name": "pagos_retiro_idx",
@@ -5909,10 +5909,10 @@
             }
           ],
           "isUnique": false,
-          "with": {},
-          "method": "btree",
           "where": "\"planilla\".\"pagos\".\"retiro_id\" is not null",
-          "concurrently": false
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         },
         "pagos_lista_idx": {
           "name": "pagos_lista_idx",
@@ -5937,77 +5937,77 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         }
       },
       "foreignKeys": {
         "pagos_empresa_id_empresas_id_fk": {
           "name": "pagos_empresa_id_empresas_id_fk",
           "tableFrom": "pagos",
+          "tableTo": "empresas",
+          "schemaTo": "core",
           "columnsFrom": [
             "empresa_id"
           ],
-          "tableTo": "empresas",
-          "schemaTo": "core",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         },
         "pagos_movimiento_fk": {
           "name": "pagos_movimiento_fk",
           "tableFrom": "pagos",
+          "tableTo": "movimientos",
+          "schemaTo": "bancos",
           "columnsFrom": [
             "movimiento_id",
             "empresa_id"
           ],
-          "tableTo": "movimientos",
-          "schemaTo": "bancos",
           "columnsTo": [
             "id",
             "empresa_id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "pagos_retiro_fk": {
           "name": "pagos_retiro_fk",
           "tableFrom": "pagos",
+          "tableTo": "retiros_de_efectivo",
+          "schemaTo": "planilla",
           "columnsFrom": [
             "retiro_id",
             "empresa_id"
           ],
-          "tableTo": "retiros_de_efectivo",
-          "schemaTo": "planilla",
           "columnsTo": [
             "id",
             "empresa_id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
         "pagos_numero_unico": {
           "name": "pagos_numero_unico",
+          "nullsNotDistinct": false,
           "columns": [
             "empresa_id",
             "anio",
             "numero"
-          ],
-          "nullsNotDistinct": false
+          ]
         },
         "pagos_id_empresa_unico": {
           "name": "pagos_id_empresa_unico",
+          "nullsNotDistinct": false,
           "columns": [
             "id",
             "empresa_id"
-          ],
-          "nullsNotDistinct": false
+          ]
         }
       },
       "policies": {
@@ -6116,12 +6116,12 @@
       "uniqueConstraints": {
         "parametros_legales_vigencia_unica": {
           "name": "parametros_legales_vigencia_unica",
+          "nullsNotDistinct": false,
           "columns": [
             "clave",
             "vigente_desde",
             "version"
-          ],
-          "nullsNotDistinct": false
+          ]
         }
       },
       "policies": {
@@ -6147,7 +6147,7 @@
       "checkConstraints": {
         "parametros_legales_clave_valida": {
           "name": "parametros_legales_clave_valida",
-          "value": "\"planilla\".\"parametros_legales\".\"clave\" in ('igss_laboral_pct', 'igss_patronal_pct', 'irtra_pct', 'intecap_pct', 'bonificacion_incentivo_mensual', 'recargo_hora_extra_pct', 'embargo_alimentos_max_pct', 'embargo_comun_max_pct', 'embargo_adicional_con_alimentos_pct', 'embargo_total_max_con_alimentos_pct', 'provision_indemnizacion_fiscal_pct', 'umbral_bancarizacion', 'jornada_total_max_horas', 'aguinaldo_pct', 'bono_14_pct', 'vacaciones_dias_por_anio', 'vacaciones_meses_promedio_agricola', 'vacaciones_meses_promedio_general', 'vacaciones_dias_minimos_trabajados', 'finiquito_periodos_anteriores_max', 'contrato_verbal_dias_max', 'contrato_verbal_obra_monto_max', 'lactancia_meses', 'descanso_postnatal_dias')"
+          "value": "\"planilla\".\"parametros_legales\".\"clave\" in ('igss_laboral_pct', 'igss_patronal_pct', 'irtra_pct', 'intecap_pct', 'bonificacion_incentivo_mensual', 'recargo_hora_extra_pct', 'embargo_alimentos_max_pct', 'embargo_comun_max_pct', 'embargo_adicional_con_alimentos_pct', 'embargo_total_max_con_alimentos_pct', 'provision_indemnizacion_fiscal_pct', 'umbral_bancarizacion', 'jornada_total_max_horas', 'aguinaldo_pct', 'bono_14_pct', 'vacaciones_dias_por_anio', 'vacaciones_meses_promedio_agricola', 'vacaciones_meses_promedio_general', 'vacaciones_dias_minimos_trabajados', 'finiquito_periodos_anteriores_max', 'contrato_verbal_dias_max', 'contrato_verbal_obra_monto_max', 'lactancia_meses')"
         },
         "parametros_legales_version_valida": {
           "name": "parametros_legales_version_valida",
@@ -6409,10 +6409,10 @@
             }
           ],
           "isUnique": true,
-          "with": {},
-          "method": "btree",
           "where": "\"planilla\".\"planillas\".\"tipo\" = 'ordinaria' and \"planilla\".\"planillas\".\"estado\" <> 'anulada'",
-          "concurrently": false
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         },
         "planillas_grupo_idx": {
           "name": "planillas_grupo_idx",
@@ -6431,9 +6431,9 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         },
         "planillas_mes_idx": {
           "name": "planillas_mes_idx",
@@ -6446,135 +6446,135 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         }
       },
       "foreignKeys": {
         "planillas_empresa_id_empresas_id_fk": {
           "name": "planillas_empresa_id_empresas_id_fk",
           "tableFrom": "planillas",
+          "tableTo": "empresas",
+          "schemaTo": "core",
           "columnsFrom": [
             "empresa_id"
           ],
-          "tableTo": "empresas",
-          "schemaTo": "core",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         },
         "planillas_calculada_por_usuarios_id_fk": {
           "name": "planillas_calculada_por_usuarios_id_fk",
           "tableFrom": "planillas",
+          "tableTo": "usuarios",
+          "schemaTo": "core",
           "columnsFrom": [
             "calculada_por"
           ],
-          "tableTo": "usuarios",
-          "schemaTo": "core",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "planillas_aprobada_por_usuarios_id_fk": {
           "name": "planillas_aprobada_por_usuarios_id_fk",
           "tableFrom": "planillas",
+          "tableTo": "usuarios",
+          "schemaTo": "core",
           "columnsFrom": [
             "aprobada_por"
           ],
-          "tableTo": "usuarios",
-          "schemaTo": "core",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "planillas_anulada_por_usuarios_id_fk": {
           "name": "planillas_anulada_por_usuarios_id_fk",
           "tableFrom": "planillas",
+          "tableTo": "usuarios",
+          "schemaTo": "core",
           "columnsFrom": [
             "anulada_por"
           ],
-          "tableTo": "usuarios",
-          "schemaTo": "core",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "planillas_grupo_fk": {
           "name": "planillas_grupo_fk",
           "tableFrom": "planillas",
+          "tableTo": "grupos_de_pago",
+          "schemaTo": "planilla",
           "columnsFrom": [
             "grupo_de_pago_id",
             "empresa_id"
           ],
-          "tableTo": "grupos_de_pago",
-          "schemaTo": "planilla",
           "columnsTo": [
             "id",
             "empresa_id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "planillas_complementa_a_fk": {
           "name": "planillas_complementa_a_fk",
           "tableFrom": "planillas",
+          "tableTo": "planillas",
+          "schemaTo": "planilla",
           "columnsFrom": [
             "complementa_a",
             "empresa_id"
           ],
-          "tableTo": "planillas",
-          "schemaTo": "planilla",
           "columnsTo": [
             "id",
             "empresa_id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "planillas_localidad_fk": {
           "name": "planillas_localidad_fk",
           "tableFrom": "planillas",
+          "tableTo": "localidades",
+          "schemaTo": "empresas",
           "columnsFrom": [
             "localidad_id",
             "empresa_id"
           ],
-          "tableTo": "localidades",
-          "schemaTo": "empresas",
           "columnsTo": [
             "id",
             "empresa_id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
         "planillas_id_empresa_unico": {
           "name": "planillas_id_empresa_unico",
+          "nullsNotDistinct": false,
           "columns": [
             "id",
             "empresa_id"
-          ],
-          "nullsNotDistinct": false
+          ]
         },
         "planillas_numero_unico": {
           "name": "planillas_numero_unico",
+          "nullsNotDistinct": false,
           "columns": [
             "empresa_id",
             "anio",
             "numero"
-          ],
-          "nullsNotDistinct": false
+          ]
         }
       },
       "policies": {
@@ -6803,10 +6803,10 @@
             }
           ],
           "isUnique": true,
-          "with": {},
-          "method": "btree",
           "where": "\"planilla\".\"protecciones_de_maternidad\".\"anulada_en\" is null",
-          "concurrently": false
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         },
         "protecciones_de_maternidad_trabajador_idx": {
           "name": "protecciones_de_maternidad_trabajador_idx",
@@ -6819,9 +6819,9 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         },
         "protecciones_de_maternidad_relacion_idx": {
           "name": "protecciones_de_maternidad_relacion_idx",
@@ -6834,9 +6834,9 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         },
         "protecciones_de_maternidad_localidad_idx": {
           "name": "protecciones_de_maternidad_localidad_idx",
@@ -6849,111 +6849,111 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         }
       },
       "foreignKeys": {
         "protecciones_de_maternidad_empresa_id_empresas_id_fk": {
           "name": "protecciones_de_maternidad_empresa_id_empresas_id_fk",
           "tableFrom": "protecciones_de_maternidad",
+          "tableTo": "empresas",
+          "schemaTo": "core",
           "columnsFrom": [
             "empresa_id"
           ],
-          "tableTo": "empresas",
-          "schemaTo": "core",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         },
         "protecciones_de_maternidad_trabajador_fk": {
           "name": "protecciones_de_maternidad_trabajador_fk",
           "tableFrom": "protecciones_de_maternidad",
+          "tableTo": "trabajadores",
+          "schemaTo": "planilla",
           "columnsFrom": [
             "trabajador_id",
             "empresa_id"
           ],
-          "tableTo": "trabajadores",
-          "schemaTo": "planilla",
           "columnsTo": [
             "id",
             "empresa_id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "protecciones_de_maternidad_relacion_fk": {
           "name": "protecciones_de_maternidad_relacion_fk",
           "tableFrom": "protecciones_de_maternidad",
+          "tableTo": "relaciones_laborales",
+          "schemaTo": "planilla",
           "columnsFrom": [
             "relacion_id",
             "empresa_id",
             "trabajador_id",
             "localidad_id"
           ],
-          "tableTo": "relaciones_laborales",
-          "schemaTo": "planilla",
           "columnsTo": [
             "id",
             "empresa_id",
             "trabajador_id",
             "localidad_id"
           ],
-          "onUpdate": "cascade",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "cascade"
         },
         "protecciones_de_maternidad_relacion_grupo_fk": {
           "name": "protecciones_de_maternidad_relacion_grupo_fk",
           "tableFrom": "protecciones_de_maternidad",
+          "tableTo": "relaciones_laborales",
+          "schemaTo": "planilla",
           "columnsFrom": [
             "relacion_id",
             "empresa_id",
             "grupo_de_pago_id"
           ],
-          "tableTo": "relaciones_laborales",
-          "schemaTo": "planilla",
           "columnsTo": [
             "id",
             "empresa_id",
             "grupo_de_pago_id"
           ],
-          "onUpdate": "cascade",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "cascade"
         },
         "protecciones_de_maternidad_localidad_fk": {
           "name": "protecciones_de_maternidad_localidad_fk",
           "tableFrom": "protecciones_de_maternidad",
+          "tableTo": "localidades",
+          "schemaTo": "empresas",
           "columnsFrom": [
             "localidad_id",
             "empresa_id"
           ],
-          "tableTo": "localidades",
-          "schemaTo": "empresas",
           "columnsTo": [
             "id",
             "empresa_id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "protecciones_de_maternidad_grupo_fk": {
           "name": "protecciones_de_maternidad_grupo_fk",
           "tableFrom": "protecciones_de_maternidad",
+          "tableTo": "grupos_de_pago",
+          "schemaTo": "planilla",
           "columnsFrom": [
             "grupo_de_pago_id",
             "empresa_id"
           ],
-          "tableTo": "grupos_de_pago",
-          "schemaTo": "planilla",
           "columnsTo": [
             "id",
             "empresa_id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
@@ -7165,15 +7165,15 @@
             },
             {
               "expression": "core.nombre_normalizado(\"nombre\")",
-              "isExpression": true,
               "asc": true,
+              "isExpression": true,
               "nulls": "last"
             }
           ],
           "isUnique": true,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         },
         "puestos_activo_idx": {
           "name": "puestos_activo_idx",
@@ -7192,9 +7192,9 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         },
         "puestos_departamento_idx": {
           "name": "puestos_departamento_idx",
@@ -7207,52 +7207,52 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         }
       },
       "foreignKeys": {
         "puestos_empresa_id_empresas_id_fk": {
           "name": "puestos_empresa_id_empresas_id_fk",
           "tableFrom": "puestos",
+          "tableTo": "empresas",
+          "schemaTo": "core",
           "columnsFrom": [
             "empresa_id"
           ],
-          "tableTo": "empresas",
-          "schemaTo": "core",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         },
         "puestos_departamento_fk": {
           "name": "puestos_departamento_fk",
           "tableFrom": "puestos",
+          "tableTo": "departamentos",
+          "schemaTo": "empresas",
           "columnsFrom": [
             "departamento_id",
             "empresa_id"
           ],
-          "tableTo": "departamentos",
-          "schemaTo": "empresas",
           "columnsTo": [
             "id",
             "empresa_id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
         "puestos_id_empresa_unico": {
           "name": "puestos_id_empresa_unico",
+          "nullsNotDistinct": false,
           "columns": [
             "id",
             "empresa_id"
-          ],
-          "nullsNotDistinct": false
+          ]
         }
       },
       "policies": {
@@ -7585,9 +7585,9 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         },
         "recibos_trabajador_idx": {
           "name": "recibos_trabajador_idx",
@@ -7600,9 +7600,9 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         },
         "recibos_condicion_idx": {
           "name": "recibos_condicion_idx",
@@ -7615,9 +7615,9 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         },
         "recibos_relacion_idx": {
           "name": "recibos_relacion_idx",
@@ -7636,9 +7636,9 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         },
         "recibos_finiquito_por_relacion": {
           "name": "recibos_finiquito_por_relacion",
@@ -7651,10 +7651,10 @@
             }
           ],
           "isUnique": true,
-          "with": {},
-          "method": "btree",
           "where": "\"planilla\".\"recibos\".\"tipo_de_planilla\" = 'finiquito' and \"planilla\".\"recibos\".\"vigente\"",
-          "concurrently": false
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         },
         "recibos_sin_documento_idx": {
           "name": "recibos_sin_documento_idx",
@@ -7667,160 +7667,160 @@
             }
           ],
           "isUnique": false,
-          "with": {},
-          "method": "btree",
           "where": "\"planilla\".\"recibos\".\"sin_documento\"",
-          "concurrently": false
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         }
       },
       "foreignKeys": {
         "recibos_empresa_id_empresas_id_fk": {
           "name": "recibos_empresa_id_empresas_id_fk",
           "tableFrom": "recibos",
+          "tableTo": "empresas",
+          "schemaTo": "core",
           "columnsFrom": [
             "empresa_id"
           ],
-          "tableTo": "empresas",
-          "schemaTo": "core",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         },
         "recibos_planilla_fk": {
           "name": "recibos_planilla_fk",
           "tableFrom": "recibos",
+          "tableTo": "planillas",
+          "schemaTo": "planilla",
           "columnsFrom": [
             "planilla_id",
             "empresa_id"
           ],
-          "tableTo": "planillas",
-          "schemaTo": "planilla",
           "columnsTo": [
             "id",
             "empresa_id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         },
         "recibos_trabajador_fk": {
           "name": "recibos_trabajador_fk",
           "tableFrom": "recibos",
+          "tableTo": "trabajadores",
+          "schemaTo": "planilla",
           "columnsFrom": [
             "trabajador_id",
             "empresa_id"
           ],
-          "tableTo": "trabajadores",
-          "schemaTo": "planilla",
           "columnsTo": [
             "id",
             "empresa_id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "recibos_relacion_fk": {
           "name": "recibos_relacion_fk",
           "tableFrom": "recibos",
+          "tableTo": "relaciones_laborales",
+          "schemaTo": "planilla",
           "columnsFrom": [
             "relacion_id",
             "empresa_id"
           ],
-          "tableTo": "relaciones_laborales",
-          "schemaTo": "planilla",
           "columnsTo": [
             "id",
             "empresa_id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "recibos_condicion_fk": {
           "name": "recibos_condicion_fk",
           "tableFrom": "recibos",
+          "tableTo": "condiciones",
+          "schemaTo": "planilla",
           "columnsFrom": [
             "condicion_id",
             "empresa_id"
           ],
-          "tableTo": "condiciones",
-          "schemaTo": "planilla",
           "columnsTo": [
             "id",
             "empresa_id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "recibos_grupo_fk": {
           "name": "recibos_grupo_fk",
           "tableFrom": "recibos",
+          "tableTo": "grupos_de_pago",
+          "schemaTo": "planilla",
           "columnsFrom": [
             "grupo_de_pago_id",
             "empresa_id"
           ],
-          "tableTo": "grupos_de_pago",
-          "schemaTo": "planilla",
           "columnsTo": [
             "id",
             "empresa_id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "recibos_localidad_fk": {
           "name": "recibos_localidad_fk",
           "tableFrom": "recibos",
+          "tableTo": "localidades",
+          "schemaTo": "empresas",
           "columnsFrom": [
             "localidad_id",
             "empresa_id"
           ],
-          "tableTo": "localidades",
-          "schemaTo": "empresas",
           "columnsTo": [
             "id",
             "empresa_id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "recibos_departamento_fk": {
           "name": "recibos_departamento_fk",
           "tableFrom": "recibos",
+          "tableTo": "departamentos",
+          "schemaTo": "empresas",
           "columnsFrom": [
             "departamento_id",
             "empresa_id"
           ],
-          "tableTo": "departamentos",
-          "schemaTo": "empresas",
           "columnsTo": [
             "id",
             "empresa_id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
         "recibos_numero_unico": {
           "name": "recibos_numero_unico",
+          "nullsNotDistinct": false,
           "columns": [
             "empresa_id",
             "anio",
             "numero"
-          ],
-          "nullsNotDistinct": false
+          ]
         },
         "recibos_alcance_unico": {
           "name": "recibos_alcance_unico",
+          "nullsNotDistinct": false,
           "columns": [
             "id",
             "localidad_id",
             "grupo_de_pago_id",
             "empresa_id"
-          ],
-          "nullsNotDistinct": false
+          ]
         }
       },
       "policies": {
@@ -7995,18 +7995,6 @@
           "primaryKey": false,
           "notNull": false
         },
-        "renuncia_ratificada_en": {
-          "name": "renuncia_ratificada_en",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "acta_de_ratificacion": {
-          "name": "acta_de_ratificacion",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
         "observaciones": {
           "name": "observaciones",
           "type": "text",
@@ -8054,9 +8042,9 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         },
         "relaciones_laborales_cadena_idx": {
           "name": "relaciones_laborales_cadena_idx",
@@ -8075,9 +8063,9 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         },
         "relaciones_laborales_vencimiento_idx": {
           "name": "relaciones_laborales_vencimiento_idx",
@@ -8096,72 +8084,72 @@
             }
           ],
           "isUnique": false,
-          "with": {},
-          "method": "btree",
           "where": "\"planilla\".\"relaciones_laborales\".\"fecha_de_fin\" is null",
-          "concurrently": false
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         }
       },
       "foreignKeys": {
         "relaciones_laborales_empresa_id_empresas_id_fk": {
           "name": "relaciones_laborales_empresa_id_empresas_id_fk",
           "tableFrom": "relaciones_laborales",
+          "tableTo": "empresas",
+          "schemaTo": "core",
           "columnsFrom": [
             "empresa_id"
           ],
-          "tableTo": "empresas",
-          "schemaTo": "core",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         },
         "relaciones_laborales_trabajador_fk": {
           "name": "relaciones_laborales_trabajador_fk",
           "tableFrom": "relaciones_laborales",
+          "tableTo": "trabajadores",
+          "schemaTo": "planilla",
           "columnsFrom": [
             "trabajador_id",
             "empresa_id"
           ],
-          "tableTo": "trabajadores",
-          "schemaTo": "planilla",
           "columnsTo": [
             "id",
             "empresa_id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
         "relaciones_laborales_id_empresa_unico": {
           "name": "relaciones_laborales_id_empresa_unico",
+          "nullsNotDistinct": false,
           "columns": [
             "id",
             "empresa_id"
-          ],
-          "nullsNotDistinct": false
+          ]
         },
         "relaciones_laborales_id_ubicacion_unico": {
           "name": "relaciones_laborales_id_ubicacion_unico",
+          "nullsNotDistinct": false,
           "columns": [
             "id",
             "empresa_id",
             "trabajador_id",
             "localidad_id"
-          ],
-          "nullsNotDistinct": false
+          ]
         },
         "relaciones_laborales_id_grupo_unico": {
           "name": "relaciones_laborales_id_grupo_unico",
+          "nullsNotDistinct": false,
           "columns": [
             "id",
             "empresa_id",
             "grupo_de_pago_id"
-          ],
-          "nullsNotDistinct": false
+          ]
         }
       },
       "policies": {
@@ -8212,10 +8200,6 @@
         "relaciones_laborales_causa_valida": {
           "name": "relaciones_laborales_causa_valida",
           "value": "(\"planilla\".\"relaciones_laborales\".\"fecha_de_fin\" is null) = (\"planilla\".\"relaciones_laborales\".\"causa_de_fin\" is null) and (\"planilla\".\"relaciones_laborales\".\"causa_de_fin\" is null or \"planilla\".\"relaciones_laborales\".\"causa_de_fin\" in ('renuncia', 'despido_justificado', 'despido_injustificado', 'mutuo_acuerdo', 'fin_de_plazo_u_obra', 'fallecimiento', 'otra'))"
-        },
-        "relaciones_laborales_ratificacion_valida": {
-          "name": "relaciones_laborales_ratificacion_valida",
-          "value": "(\"planilla\".\"relaciones_laborales\".\"renuncia_ratificada_en\" is null) = (\"planilla\".\"relaciones_laborales\".\"acta_de_ratificacion\" is null) and (\"planilla\".\"relaciones_laborales\".\"acta_de_ratificacion\" is null or (\"planilla\".\"relaciones_laborales\".\"causa_de_fin\" in ('renuncia', 'mutuo_acuerdo') and char_length(\"planilla\".\"relaciones_laborales\".\"acta_de_ratificacion\") between 1 and 60))"
         },
         "relaciones_laborales_modalidad_valida": {
           "name": "relaciones_laborales_modalidad_valida",
@@ -8401,9 +8385,9 @@
             }
           ],
           "isUnique": true,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         },
         "retiros_deposito_unico": {
           "name": "retiros_deposito_unico",
@@ -8416,10 +8400,10 @@
             }
           ],
           "isUnique": true,
-          "with": {},
-          "method": "btree",
           "where": "\"planilla\".\"retiros_de_efectivo\".\"movimiento_de_deposito_id\" is not null",
-          "concurrently": false
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         },
         "retiros_lista_idx": {
           "name": "retiros_lista_idx",
@@ -8444,9 +8428,9 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         },
         "retiros_custodio_idx": {
           "name": "retiros_custodio_idx",
@@ -8459,92 +8443,92 @@
             }
           ],
           "isUnique": false,
-          "with": {},
-          "method": "btree",
           "where": "\"planilla\".\"retiros_de_efectivo\".\"custodio_usuario_id\" is not null",
-          "concurrently": false
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         }
       },
       "foreignKeys": {
         "retiros_de_efectivo_empresa_id_empresas_id_fk": {
           "name": "retiros_de_efectivo_empresa_id_empresas_id_fk",
           "tableFrom": "retiros_de_efectivo",
+          "tableTo": "empresas",
+          "schemaTo": "core",
           "columnsFrom": [
             "empresa_id"
           ],
-          "tableTo": "empresas",
-          "schemaTo": "core",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         },
         "retiros_de_efectivo_custodio_usuario_id_usuarios_id_fk": {
           "name": "retiros_de_efectivo_custodio_usuario_id_usuarios_id_fk",
           "tableFrom": "retiros_de_efectivo",
+          "tableTo": "usuarios",
+          "schemaTo": "core",
           "columnsFrom": [
             "custodio_usuario_id"
           ],
-          "tableTo": "usuarios",
-          "schemaTo": "core",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "set null"
+          "onDelete": "set null",
+          "onUpdate": "no action"
         },
         "retiros_movimiento_fk": {
           "name": "retiros_movimiento_fk",
           "tableFrom": "retiros_de_efectivo",
+          "tableTo": "movimientos",
+          "schemaTo": "bancos",
           "columnsFrom": [
             "movimiento_id",
             "empresa_id"
           ],
-          "tableTo": "movimientos",
-          "schemaTo": "bancos",
           "columnsTo": [
             "id",
             "empresa_id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "retiros_deposito_fk": {
           "name": "retiros_deposito_fk",
           "tableFrom": "retiros_de_efectivo",
+          "tableTo": "movimientos",
+          "schemaTo": "bancos",
           "columnsFrom": [
             "movimiento_de_deposito_id",
             "empresa_id"
           ],
-          "tableTo": "movimientos",
-          "schemaTo": "bancos",
           "columnsTo": [
             "id",
             "empresa_id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
         "retiros_numero_unico": {
           "name": "retiros_numero_unico",
+          "nullsNotDistinct": false,
           "columns": [
             "empresa_id",
             "anio",
             "numero"
-          ],
-          "nullsNotDistinct": false
+          ]
         },
         "retiros_id_empresa_unico": {
           "name": "retiros_id_empresa_unico",
+          "nullsNotDistinct": false,
           "columns": [
             "id",
             "empresa_id"
-          ],
-          "nullsNotDistinct": false
+          ]
         }
       },
       "policies": {
@@ -8685,13 +8669,13 @@
       "uniqueConstraints": {
         "salarios_minimos_vigencia_unica": {
           "name": "salarios_minimos_vigencia_unica",
+          "nullsNotDistinct": false,
           "columns": [
             "actividad",
             "circunscripcion",
             "vigente_desde",
             "version"
-          ],
-          "nullsNotDistinct": false
+          ]
         }
       },
       "policies": {
@@ -8924,122 +8908,122 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         }
       },
       "foreignKeys": {
         "saldos_iniciales_empresa_id_empresas_id_fk": {
           "name": "saldos_iniciales_empresa_id_empresas_id_fk",
           "tableFrom": "saldos_iniciales",
+          "tableTo": "empresas",
+          "schemaTo": "core",
           "columnsFrom": [
             "empresa_id"
           ],
-          "tableTo": "empresas",
-          "schemaTo": "core",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         },
         "saldos_iniciales_trabajador_fk": {
           "name": "saldos_iniciales_trabajador_fk",
           "tableFrom": "saldos_iniciales",
+          "tableTo": "trabajadores",
+          "schemaTo": "planilla",
           "columnsFrom": [
             "trabajador_id",
             "empresa_id"
           ],
-          "tableTo": "trabajadores",
-          "schemaTo": "planilla",
           "columnsTo": [
             "id",
             "empresa_id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         },
         "saldos_iniciales_relacion_fk": {
           "name": "saldos_iniciales_relacion_fk",
           "tableFrom": "saldos_iniciales",
+          "tableTo": "relaciones_laborales",
+          "schemaTo": "planilla",
           "columnsFrom": [
             "relacion_id",
             "empresa_id",
             "trabajador_id",
             "localidad_id"
           ],
-          "tableTo": "relaciones_laborales",
-          "schemaTo": "planilla",
           "columnsTo": [
             "id",
             "empresa_id",
             "trabajador_id",
             "localidad_id"
           ],
-          "onUpdate": "cascade",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "cascade"
         },
         "saldos_iniciales_relacion_grupo_fk": {
           "name": "saldos_iniciales_relacion_grupo_fk",
           "tableFrom": "saldos_iniciales",
+          "tableTo": "relaciones_laborales",
+          "schemaTo": "planilla",
           "columnsFrom": [
             "relacion_id",
             "empresa_id",
             "grupo_de_pago_id"
           ],
-          "tableTo": "relaciones_laborales",
-          "schemaTo": "planilla",
           "columnsTo": [
             "id",
             "empresa_id",
             "grupo_de_pago_id"
           ],
-          "onUpdate": "cascade",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "cascade"
         },
         "saldos_iniciales_localidad_fk": {
           "name": "saldos_iniciales_localidad_fk",
           "tableFrom": "saldos_iniciales",
+          "tableTo": "localidades",
+          "schemaTo": "empresas",
           "columnsFrom": [
             "localidad_id",
             "empresa_id"
           ],
-          "tableTo": "localidades",
-          "schemaTo": "empresas",
           "columnsTo": [
             "id",
             "empresa_id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "saldos_iniciales_grupo_fk": {
           "name": "saldos_iniciales_grupo_fk",
           "tableFrom": "saldos_iniciales",
+          "tableTo": "grupos_de_pago",
+          "schemaTo": "planilla",
           "columnsFrom": [
             "grupo_de_pago_id",
             "empresa_id"
           ],
-          "tableTo": "grupos_de_pago",
-          "schemaTo": "planilla",
           "columnsTo": [
             "id",
             "empresa_id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
         "saldos_iniciales_relacion_unico": {
           "name": "saldos_iniciales_relacion_unico",
+          "nullsNotDistinct": false,
           "columns": [
             "empresa_id",
             "relacion_id"
-          ],
-          "nullsNotDistinct": false
+          ]
         }
       },
       "policies": {
@@ -9313,10 +9297,10 @@
             }
           ],
           "isUnique": true,
-          "with": {},
-          "method": "btree",
           "where": "\"planilla\".\"trabajadores\".\"numero_de_afiliacion\" is not null",
-          "concurrently": false
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         },
         "trabajadores_localidad_idx": {
           "name": "trabajadores_localidad_idx",
@@ -9329,9 +9313,9 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         },
         "trabajadores_grupo_idx": {
           "name": "trabajadores_grupo_idx",
@@ -9344,10 +9328,10 @@
             }
           ],
           "isUnique": false,
-          "with": {},
-          "method": "btree",
           "where": "\"planilla\".\"trabajadores\".\"grupo_de_pago_id\" is not null",
-          "concurrently": false
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         },
         "trabajadores_cuenta_idx": {
           "name": "trabajadores_cuenta_idx",
@@ -9372,10 +9356,10 @@
             }
           ],
           "isUnique": false,
-          "with": {},
-          "method": "btree",
           "where": "\"planilla\".\"trabajadores\".\"numero_de_cuenta\" is not null",
-          "concurrently": false
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         },
         "trabajadores_duplicados_idx": {
           "name": "trabajadores_duplicados_idx",
@@ -9406,9 +9390,9 @@
             }
           ],
           "isUnique": false,
-          "with": {},
+          "concurrently": false,
           "method": "btree",
-          "concurrently": false
+          "with": {}
         },
         "trabajadores_mayoria_idx": {
           "name": "trabajadores_mayoria_idx",
@@ -9421,10 +9405,10 @@
             }
           ],
           "isUnique": false,
-          "with": {},
-          "method": "btree",
           "where": "\"planilla\".\"trabajadores\".\"mayoria_declarada_por\" is not null",
-          "concurrently": false
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         },
         "trabajadores_incompletos_idx": {
           "name": "trabajadores_incompletos_idx",
@@ -9437,159 +9421,159 @@
             }
           ],
           "isUnique": false,
-          "with": {},
-          "method": "btree",
           "where": "\"planilla\".\"trabajadores\".\"datos_incompletos\"",
-          "concurrently": false
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
         }
       },
       "foreignKeys": {
         "trabajadores_empresa_id_empresas_id_fk": {
           "name": "trabajadores_empresa_id_empresas_id_fk",
           "tableFrom": "trabajadores",
+          "tableTo": "empresas",
+          "schemaTo": "core",
           "columnsFrom": [
             "empresa_id"
           ],
-          "tableTo": "empresas",
-          "schemaTo": "core",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         },
         "trabajadores_cuenta_id_cuentas_id_fk": {
           "name": "trabajadores_cuenta_id_cuentas_id_fk",
           "tableFrom": "trabajadores",
+          "tableTo": "cuentas",
+          "schemaTo": "core",
           "columnsFrom": [
             "cuenta_id"
           ],
-          "tableTo": "cuentas",
-          "schemaTo": "core",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
+          "onDelete": "cascade",
+          "onUpdate": "no action"
         },
         "trabajadores_mayoria_declarada_por_usuarios_id_fk": {
           "name": "trabajadores_mayoria_declarada_por_usuarios_id_fk",
           "tableFrom": "trabajadores",
+          "tableTo": "usuarios",
+          "schemaTo": "core",
           "columnsFrom": [
             "mayoria_declarada_por"
           ],
-          "tableTo": "usuarios",
-          "schemaTo": "core",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "trabajadores_cuenta_cambiada_por_usuarios_id_fk": {
           "name": "trabajadores_cuenta_cambiada_por_usuarios_id_fk",
           "tableFrom": "trabajadores",
+          "tableTo": "usuarios",
+          "schemaTo": "core",
           "columnsFrom": [
             "cuenta_cambiada_por"
           ],
-          "tableTo": "usuarios",
-          "schemaTo": "core",
           "columnsTo": [
             "id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "trabajadores_tercero_fk": {
           "name": "trabajadores_tercero_fk",
           "tableFrom": "trabajadores",
+          "tableTo": "terceros",
+          "schemaTo": "terceros",
           "columnsFrom": [
             "tercero_id",
             "cuenta_id"
           ],
-          "tableTo": "terceros",
-          "schemaTo": "terceros",
           "columnsTo": [
             "id",
             "cuenta_id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "trabajadores_localidad_fk": {
           "name": "trabajadores_localidad_fk",
           "tableFrom": "trabajadores",
+          "tableTo": "localidades",
+          "schemaTo": "empresas",
           "columnsFrom": [
             "localidad_id",
             "empresa_id"
           ],
-          "tableTo": "localidades",
-          "schemaTo": "empresas",
           "columnsTo": [
             "id",
             "empresa_id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "trabajadores_grupo_fk": {
           "name": "trabajadores_grupo_fk",
           "tableFrom": "trabajadores",
+          "tableTo": "grupos_de_pago",
+          "schemaTo": "planilla",
           "columnsFrom": [
             "grupo_de_pago_id",
             "empresa_id"
           ],
-          "tableTo": "grupos_de_pago",
-          "schemaTo": "planilla",
           "columnsTo": [
             "id",
             "empresa_id"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         },
         "trabajadores_vecindad_fk": {
           "name": "trabajadores_vecindad_fk",
           "tableFrom": "trabajadores",
+          "tableTo": "municipios",
+          "schemaTo": "core",
           "columnsFrom": [
             "vecindad_departamento_codigo",
             "vecindad_municipio_codigo"
           ],
-          "tableTo": "municipios",
-          "schemaTo": "core",
           "columnsTo": [
             "departamento_codigo",
             "codigo"
           ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
+          "onDelete": "no action",
+          "onUpdate": "no action"
         }
       },
       "compositePrimaryKeys": {},
       "uniqueConstraints": {
         "trabajadores_id_empresa_unico": {
           "name": "trabajadores_id_empresa_unico",
+          "nullsNotDistinct": false,
           "columns": [
             "id",
             "empresa_id"
-          ],
-          "nullsNotDistinct": false
+          ]
         },
         "trabajadores_tercero_unico": {
           "name": "trabajadores_tercero_unico",
+          "nullsNotDistinct": false,
           "columns": [
             "empresa_id",
             "tercero_id"
-          ],
-          "nullsNotDistinct": false
+          ]
         },
         "trabajadores_codigo_unico": {
           "name": "trabajadores_codigo_unico",
+          "nullsNotDistinct": false,
           "columns": [
             "empresa_id",
             "codigo"
-          ],
-          "nullsNotDistinct": false
+          ]
         }
       },
       "policies": {
@@ -9679,16 +9663,182 @@
         }
       },
       "isRLSEnabled": false
+    },
+    "planilla.emisiones_de_constancia": {
+      "name": "emisiones_de_constancia",
+      "schema": "planilla",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "empresa_id": {
+          "name": "empresa_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "nullif(current_setting('app.empresa_id', true), '')::uuid"
+        },
+        "recibo_id": {
+          "name": "recibo_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "version_del_texto": {
+          "name": "version_del_texto",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "primera_emision_en": {
+          "name": "primera_emision_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "impresiones": {
+          "name": "impresiones",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1
+        },
+        "ordinaria_citada_numero": {
+          "name": "ordinaria_citada_numero",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "ordinaria_citada_anio": {
+          "name": "ordinaria_citada_anio",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "creado_en": {
+          "name": "creado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "actualizado_en": {
+          "name": "actualizado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "creado_por": {
+          "name": "creado_por",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
+        },
+        "actualizado_por": {
+          "name": "actualizado_por",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
+        }
+      },
+      "indexes": {
+        "emisiones_de_constancia_empresa_idx": {
+          "name": "emisiones_de_constancia_empresa_idx",
+          "columns": [
+            {
+              "expression": "empresa_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "emisiones_de_constancia_empresa_id_empresas_id_fk": {
+          "name": "emisiones_de_constancia_empresa_id_empresas_id_fk",
+          "tableFrom": "emisiones_de_constancia",
+          "tableTo": "empresas",
+          "schemaTo": "core",
+          "columnsFrom": [
+            "empresa_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        },
+        "emisiones_de_constancia_recibo_id_recibos_id_fk": {
+          "name": "emisiones_de_constancia_recibo_id_recibos_id_fk",
+          "tableFrom": "emisiones_de_constancia",
+          "tableTo": "recibos",
+          "schemaTo": "planilla",
+          "columnsFrom": [
+            "recibo_id"
+          ],
+          "columnsTo": [
+            "id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "emisiones_de_constancia_unica": {
+          "name": "emisiones_de_constancia_unica",
+          "nullsNotDistinct": false,
+          "columns": [
+            "recibo_id"
+          ]
+        }
+      },
+      "policies": {
+        "aislamiento_por_empresa": {
+          "name": "aislamiento_por_empresa",
+          "as": "PERMISSIVE",
+          "for": "ALL",
+          "to": [
+            "arrancar_app"
+          ],
+          "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
+          "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
+        }
+      },
+      "checkConstraints": {
+        "emisiones_de_constancia_valida": {
+          "name": "emisiones_de_constancia_valida",
+          "value": "\"planilla\".\"emisiones_de_constancia\".\"version_del_texto\" >= 1 and \"planilla\".\"emisiones_de_constancia\".\"impresiones\" >= 1"
+        },
+        "emisiones_de_constancia_ordinaria_completa": {
+          "name": "emisiones_de_constancia_ordinaria_completa",
+          "value": "(\"planilla\".\"emisiones_de_constancia\".\"ordinaria_citada_numero\" is null) = (\"planilla\".\"emisiones_de_constancia\".\"ordinaria_citada_anio\" is null)"
+        }
+      },
+      "isRLSEnabled": false
     }
   },
   "enums": {},
   "schemas": {
     "planilla": "planilla"
   },
-  "views": {},
   "sequences": {},
   "roles": {},
   "policies": {},
+  "views": {},
   "_meta": {
     "columns": {},
     "schemas": {},

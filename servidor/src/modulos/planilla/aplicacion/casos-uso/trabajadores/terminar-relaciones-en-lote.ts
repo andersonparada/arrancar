@@ -1,7 +1,13 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
-import type { CausaDeFin, TerminacionDeRelacion } from '../../../dominio/datos-de-relacion.js';
+import {
+  CAUSAS_DE_LOTE,
+  exigeConstanciaEscrita,
+  type CausaDeFin,
+  type TerminacionDeRelacion,
+} from '../../../dominio/datos-de-relacion.js';
 import {
   CausaNoCorrespondeAlContrato,
+  CausaNoPermitidaEnElLote,
   ConfirmacionDeInamovilidadRequerida,
   NovedadesDespuesDelFin,
 } from '../../../dominio/errores-de-finiquito.js';
@@ -15,10 +21,12 @@ import { causaNoCorrespondeAlContrato, TerminarRelacion } from './terminar-relac
 export interface SolicitudDeTerminacionEnLote {
   trabajadorIds: string[];
   fechaDeFin: string;
-  /** Por omisión `fin_de_plazo_u_obra`: la causa de quien termina su temporada. */
+  /** Por omisión `fin_de_plazo_u_obra`; solo vale esa o `despido_injustificado` (`CAUSAS_DE_LOTE`). */
   causaDeFin?: CausaDeFin;
-  /** Otra causa para algunas personas (por su `trabajadorId`): las demás usan `causaDeFin`. */
+  /** Otra causa para algunas personas (por su `trabajadorId`), la que sea: las demás usan `causaDeFin`. */
   causasPorTrabajador?: Record<string, CausaDeFin>;
+  /** Quiénes tienen renuncia o mutuo acuerdo que consta por escrito y firmado por el trabajador (CT arts. 30 y 83). */
+  constanciasPorEscrito?: string[];
   /** Debe ser `true`: nadie del lote está embarazada, en lactancia ni con inamovilidad (P-44). */
   confirmoSinInamovilidad?: boolean;
   /** La renuncia o el acuerdo constan por escrito y son voluntarios: una sola casilla del lote, si alguna causa la pide. */
@@ -41,6 +49,19 @@ const terminacionDe = (solicitud: SolicitudDeTerminacionEnLote, trabajadorId: st
   causaDeFin: solicitud.causasPorTrabajador?.[trabajadorId] ?? solicitud.causaDeFin ?? 'fin_de_plazo_u_obra',
 });
 
+/**
+ * La casilla del lote o la constancia de cada persona de renuncia o mutuo acuerdo (`constanciasPorEscrito`): las dos
+ * confirman lo mismo, que consta por escrito y es voluntario.
+ */
+const confirmadasLasRenuncias = (
+  solicitud: SolicitudDeTerminacionEnLote,
+  personas: { trabajadorId: string; causa: CausaDeFin }[],
+): boolean =>
+  solicitud.confirmoRenunciaEscritaYVoluntaria === true ||
+  personas
+    .filter(({ causa }) => exigeConstanciaEscrita(causa))
+    .every(({ trabajadorId }) => solicitud.constanciasPorEscrito?.includes(trabajadorId) === true);
+
 /** Quién se termina y con qué causa, para revisar su protección registrada. */
 const personasDe = (solicitud: SolicitudDeTerminacionEnLote, vigentes: { trabajadorId: string }[]) =>
   vigentes.map(({ trabajadorId }) => ({ trabajadorId, causa: terminacionDe(solicitud, trabajadorId).causaDeFin }));
@@ -61,6 +82,7 @@ export class TerminarRelacionesEnLote {
    * por el mismo camino que la terminación individual y deja su auditoría `cerrar` con la confirmación de inamovilidad.
    * Quien ya tenía su relación terminada no se toca.
    * @throws ConfirmacionDeInamovilidadRequerida si no se confirmó.
+   * @throws CausaNoPermitidaEnElLote si la causa del lote no es fin de plazo u obra ni despido con responsabilidad.
    * @throws CausaNoCorrespondeAlContrato con la lista de personas a quienes no corresponde fin de plazo u obra: contrato
    *   indefinido o a plazo por fecha con una fecha de fin anterior a la pactada (§26.6). Se les pone otra causa o se quitan.
    * @throws ConstanciaDeRenunciaRequerida si alguna causa es renuncia o mutuo acuerdo y no se confirmó.
@@ -74,6 +96,9 @@ export class TerminarRelacionesEnLote {
    */
   ejecutar(operador: Operador, solicitud: SolicitudDeTerminacionEnLote): Promise<ResultadoDeTerminacionEnLote> {
     if (solicitud.confirmoSinInamovilidad !== true) throw new ConfirmacionDeInamovilidadRequerida();
+    if (!(CAUSAS_DE_LOTE as readonly string[]).includes(solicitud.causaDeFin ?? 'fin_de_plazo_u_obra')) {
+      throw new CausaNoPermitidaEnElLote();
+    }
     return this.rastro.conRastro(operador, () =>
       this.dependencias.unidadDeTrabajo.ejecutar(operador, async () => {
         const ids = [...new Set(solicitud.trabajadorIds)];
@@ -96,13 +121,13 @@ export class TerminarRelacionesEnLote {
     const personas = personasDe(solicitud, vigentes);
     const reglas = await this.inamovilidad.revisarCasillas(operador, {
       personas,
-      confirmoRenunciaEscritaYVoluntaria: solicitud.confirmoRenunciaEscritaYVoluntaria,
+      confirmoRenunciaEscritaYVoluntaria: confirmadasLasRenuncias(solicitud, personas),
     });
     const avisos: ResultadoDeTerminacionEnLote['avisos'] = [];
     for (const { trabajadorId } of vigentes) {
       const delTrabajador = await this.individual.terminar(trabajadorId, terminacionDe(solicitud, trabajadorId), {
         confirmoSinInamovilidad: true,
-        confirmoRenunciaEscritaYVoluntaria: solicitud.confirmoRenunciaEscritaYVoluntaria,
+        confirmoRenunciaEscritaYVoluntaria: confirmadasLasRenuncias(solicitud, personas),
       });
       avisos.push(...delTrabajador.map((codigo) => ({ trabajadorId, codigo })));
     }

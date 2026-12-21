@@ -16,14 +16,16 @@ import { ConsultasDePlanillasDrizzle } from '../infraestructura/persistencia/con
 import { ConsultasDeRecibosDrizzle } from '../infraestructura/persistencia/consultas-de-recibos.drizzle.js';
 import { ConsultasParaImprimirDrizzle } from '../infraestructura/persistencia/consultas-para-imprimir.drizzle.js';
 import { RepositorioGruposDePagoDrizzle } from '../infraestructura/persistencia/repositorio-grupos-de-pago.drizzle.js';
+import { EmisionesDeConstanciaDrizzle } from '../infraestructura/persistencia/emisiones-de-constancia.drizzle.js';
 import { GeneradorPdfkitDeCertificado } from '../infraestructura/pdf/generador-pdfkit-de-certificado.js';
 import { ConsultasDelCertificadoDrizzle } from '../infraestructura/persistencia/consultas-del-certificado.drizzle.js';
 import { GeneradorPdfkitDeRecibos } from '../infraestructura/pdf/generador-pdfkit-de-recibos.js';
 import { PoliticasDeImpresionEnConfiguracion } from '../infraestructura/politicas-de-impresion-en-configuracion.js';
 
 function dependenciasDeImpresion(): DependenciasDeImpresion {
+  const compartidas = dependenciasCompartidas();
   return {
-    unidadDeTrabajo: dependenciasCompartidas().unidadDeTrabajo,
+    unidadDeTrabajo: compartidas.unidadDeTrabajo,
     consultas: new ConsultasDePlanillasDrizzle(),
     grupos: new RepositorioGruposDePagoDrizzle(),
     impresion: new ConsultasParaImprimirDrizzle(new ConsultasDeRecibosDrizzle()),
@@ -32,6 +34,8 @@ function dependenciasDeImpresion(): DependenciasDeImpresion {
     generador: new GeneradorPdfkitDeRecibos(),
     excel: crearLibroDeExcel(),
     computos: new ConsultasDeRecibosDrizzle(),
+    emisiones: new EmisionesDeConstanciaDrizzle(),
+    auditoria: compartidas.auditoria,
   };
 }
 
@@ -47,6 +51,7 @@ export function rutasDeLaImpresionDePlanillas(): FastifyPluginAsyncZod {
         certificados: new ConsultasDelCertificadoDrizzle(),
         empresa: dependencias.empresa,
         generador: new GeneradorPdfkitDeCertificado(),
+        auditoria: dependencias.auditoria,
       }),
       reporte: new ConsultarReporteDePlanilla(dependencias),
       exportar: new ExportarReporteDePlanilla(dependencias),

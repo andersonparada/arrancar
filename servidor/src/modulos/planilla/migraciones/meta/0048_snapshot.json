@@ -1,6 +1,6 @@
 {
-  "id": "29fcb845-d5c4-4ed6-b6bf-958124f78f2b",
-  "prevId": "306891ea-dff6-4b56-a32b-142f7b5844bf",
+  "id": "bfab2391-b138-479b-84b8-e2d51329a53d",
+  "prevId": "0d166759-fb2f-4a7a-a078-25fd4ad3d3ec",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -3562,6 +3562,172 @@
       },
       "isRLSEnabled": false
     },
+    "planilla.emisiones_de_constancia": {
+      "name": "emisiones_de_constancia",
+      "schema": "planilla",
+      "columns": {
+        "id": {
+          "name": "id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true,
+          "default": "gen_random_uuid()"
+        },
+        "empresa_id": {
+          "name": "empresa_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "nullif(current_setting('app.empresa_id', true), '')::uuid"
+        },
+        "recibo_id": {
+          "name": "recibo_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "version_del_texto": {
+          "name": "version_del_texto",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "primera_emision_en": {
+          "name": "primera_emision_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "impresiones": {
+          "name": "impresiones",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": true,
+          "default": 1
+        },
+        "ordinaria_citada_numero": {
+          "name": "ordinaria_citada_numero",
+          "type": "integer",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "ordinaria_citada_anio": {
+          "name": "ordinaria_citada_anio",
+          "type": "smallint",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "creado_en": {
+          "name": "creado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "actualizado_en": {
+          "name": "actualizado_en",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "creado_por": {
+          "name": "creado_por",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
+        },
+        "actualizado_por": {
+          "name": "actualizado_por",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false,
+          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
+        }
+      },
+      "indexes": {
+        "emisiones_de_constancia_empresa_idx": {
+          "name": "emisiones_de_constancia_empresa_idx",
+          "columns": [
+            {
+              "expression": "empresa_id",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "with": {},
+          "method": "btree",
+          "concurrently": false
+        }
+      },
+      "foreignKeys": {
+        "emisiones_de_constancia_empresa_id_empresas_id_fk": {
+          "name": "emisiones_de_constancia_empresa_id_empresas_id_fk",
+          "tableFrom": "emisiones_de_constancia",
+          "columnsFrom": [
+            "empresa_id"
+          ],
+          "tableTo": "empresas",
+          "schemaTo": "core",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        },
+        "emisiones_de_constancia_recibo_id_recibos_id_fk": {
+          "name": "emisiones_de_constancia_recibo_id_recibos_id_fk",
+          "tableFrom": "emisiones_de_constancia",
+          "columnsFrom": [
+            "recibo_id"
+          ],
+          "tableTo": "recibos",
+          "schemaTo": "planilla",
+          "columnsTo": [
+            "id"
+          ],
+          "onUpdate": "no action",
+          "onDelete": "cascade"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {
+        "emisiones_de_constancia_unica": {
+          "name": "emisiones_de_constancia_unica",
+          "columns": [
+            "recibo_id"
+          ],
+          "nullsNotDistinct": false
+        }
+      },
+      "policies": {
+        "aislamiento_por_empresa": {
+          "name": "aislamiento_por_empresa",
+          "as": "PERMISSIVE",
+          "for": "ALL",
+          "to": [
+            "arrancar_app"
+          ],
+          "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
+          "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
+        }
+      },
+      "checkConstraints": {
+        "emisiones_de_constancia_valida": {
+          "name": "emisiones_de_constancia_valida",
+          "value": "\"planilla\".\"emisiones_de_constancia\".\"version_del_texto\" >= 1 and \"planilla\".\"emisiones_de_constancia\".\"impresiones\" >= 1"
+        },
+        "emisiones_de_constancia_ordinaria_completa": {
+          "name": "emisiones_de_constancia_ordinaria_completa",
+          "value": "(\"planilla\".\"emisiones_de_constancia\".\"ordinaria_citada_numero\" is null) = (\"planilla\".\"emisiones_de_constancia\".\"ordinaria_citada_anio\" is null)"
+        }
+      },
+      "isRLSEnabled": false
+    },
     "planilla.escala_de_suspension_sin_igss": {
       "name": "escala_de_suspension_sin_igss",
       "schema": "planilla",
@@ -6147,7 +6313,7 @@
       "checkConstraints": {
         "parametros_legales_clave_valida": {
           "name": "parametros_legales_clave_valida",
-          "value": "\"planilla\".\"parametros_legales\".\"clave\" in ('igss_laboral_pct', 'igss_patronal_pct', 'irtra_pct', 'intecap_pct', 'bonificacion_incentivo_mensual', 'recargo_hora_extra_pct', 'embargo_alimentos_max_pct', 'embargo_comun_max_pct', 'embargo_adicional_con_alimentos_pct', 'embargo_total_max_con_alimentos_pct', 'provision_indemnizacion_fiscal_pct', 'umbral_bancarizacion', 'jornada_total_max_horas', 'aguinaldo_pct', 'bono_14_pct', 'vacaciones_dias_por_anio', 'vacaciones_meses_promedio_agricola', 'vacaciones_meses_promedio_general', 'vacaciones_dias_minimos_trabajados', 'finiquito_periodos_anteriores_max', 'contrato_verbal_dias_max', 'contrato_verbal_obra_monto_max', 'lactancia_meses')"
+          "value": "\"planilla\".\"parametros_legales\".\"clave\" in ('igss_laboral_pct', 'igss_patronal_pct', 'irtra_pct', 'intecap_pct', 'bonificacion_incentivo_mensual', 'recargo_hora_extra_pct', 'embargo_alimentos_max_pct', 'embargo_comun_max_pct', 'embargo_adicional_con_alimentos_pct', 'embargo_total_max_con_alimentos_pct', 'provision_indemnizacion_fiscal_pct', 'umbral_bancarizacion', 'jornada_total_max_horas', 'aguinaldo_pct', 'bono_14_pct', 'vacaciones_dias_por_anio', 'vacaciones_meses_promedio_agricola', 'vacaciones_meses_promedio_general', 'vacaciones_dias_minimos_trabajados', 'finiquito_periodos_anteriores_max', 'contrato_verbal_dias_max', 'contrato_verbal_obra_monto_max')"
         },
         "parametros_legales_version_valida": {
           "name": "parametros_legales_version_valida",
@@ -6645,377 +6811,6 @@
         "planillas_anulacion_completa": {
           "name": "planillas_anulacion_completa",
           "value": "(\"planilla\".\"planillas\".\"anulada_por\" is null) = (\"planilla\".\"planillas\".\"anulada_en\" is null) and (\"planilla\".\"planillas\".\"anulada_por\" is null) = (\"planilla\".\"planillas\".\"fecha_de_anulacion\" is null) and (\"planilla\".\"planillas\".\"anulada_por\" is null) = (\"planilla\".\"planillas\".\"motivo_de_anulacion\" is null)"
-        }
-      },
-      "isRLSEnabled": false
-    },
-    "planilla.protecciones_de_maternidad": {
-      "name": "protecciones_de_maternidad",
-      "schema": "planilla",
-      "columns": {
-        "id": {
-          "name": "id",
-          "type": "uuid",
-          "primaryKey": true,
-          "notNull": true,
-          "default": "gen_random_uuid()"
-        },
-        "empresa_id": {
-          "name": "empresa_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "trabajador_id": {
-          "name": "trabajador_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "relacion_id": {
-          "name": "relacion_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "localidad_id": {
-          "name": "localidad_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "grupo_de_pago_id": {
-          "name": "grupo_de_pago_id",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "fecha_de_aviso": {
-          "name": "fecha_de_aviso",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": true
-        },
-        "fecha_de_certificacion": {
-          "name": "fecha_de_certificacion",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "fecha_probable_de_parto": {
-          "name": "fecha_probable_de_parto",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "fecha_real_de_parto": {
-          "name": "fecha_real_de_parto",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "fecha_fin_de_lactancia": {
-          "name": "fecha_fin_de_lactancia",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "fecha_fin_de_proteccion": {
-          "name": "fecha_fin_de_proteccion",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "juzgado": {
-          "name": "juzgado",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "expediente": {
-          "name": "expediente",
-          "type": "text",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "fecha_de_autorizacion": {
-          "name": "fecha_de_autorizacion",
-          "type": "date",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "anulada_en": {
-          "name": "anulada_en",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": false
-        },
-        "creado_en": {
-          "name": "creado_en",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "actualizado_en": {
-          "name": "actualizado_en",
-          "type": "timestamp with time zone",
-          "primaryKey": false,
-          "notNull": true,
-          "default": "now()"
-        },
-        "creado_por": {
-          "name": "creado_por",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false,
-          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
-        },
-        "actualizado_por": {
-          "name": "actualizado_por",
-          "type": "uuid",
-          "primaryKey": false,
-          "notNull": false,
-          "default": "nullif(current_setting('app.usuario_id', true), '')::uuid"
-        }
-      },
-      "indexes": {
-        "protecciones_de_maternidad_aviso_unico": {
-          "name": "protecciones_de_maternidad_aviso_unico",
-          "columns": [
-            {
-              "expression": "empresa_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "relacion_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            },
-            {
-              "expression": "fecha_de_aviso",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": true,
-          "with": {},
-          "method": "btree",
-          "where": "\"planilla\".\"protecciones_de_maternidad\".\"anulada_en\" is null",
-          "concurrently": false
-        },
-        "protecciones_de_maternidad_trabajador_idx": {
-          "name": "protecciones_de_maternidad_trabajador_idx",
-          "columns": [
-            {
-              "expression": "trabajador_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "with": {},
-          "method": "btree",
-          "concurrently": false
-        },
-        "protecciones_de_maternidad_relacion_idx": {
-          "name": "protecciones_de_maternidad_relacion_idx",
-          "columns": [
-            {
-              "expression": "relacion_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "with": {},
-          "method": "btree",
-          "concurrently": false
-        },
-        "protecciones_de_maternidad_localidad_idx": {
-          "name": "protecciones_de_maternidad_localidad_idx",
-          "columns": [
-            {
-              "expression": "localidad_id",
-              "isExpression": false,
-              "asc": true,
-              "nulls": "last"
-            }
-          ],
-          "isUnique": false,
-          "with": {},
-          "method": "btree",
-          "concurrently": false
-        }
-      },
-      "foreignKeys": {
-        "protecciones_de_maternidad_empresa_id_empresas_id_fk": {
-          "name": "protecciones_de_maternidad_empresa_id_empresas_id_fk",
-          "tableFrom": "protecciones_de_maternidad",
-          "columnsFrom": [
-            "empresa_id"
-          ],
-          "tableTo": "empresas",
-          "schemaTo": "core",
-          "columnsTo": [
-            "id"
-          ],
-          "onUpdate": "no action",
-          "onDelete": "cascade"
-        },
-        "protecciones_de_maternidad_trabajador_fk": {
-          "name": "protecciones_de_maternidad_trabajador_fk",
-          "tableFrom": "protecciones_de_maternidad",
-          "columnsFrom": [
-            "trabajador_id",
-            "empresa_id"
-          ],
-          "tableTo": "trabajadores",
-          "schemaTo": "planilla",
-          "columnsTo": [
-            "id",
-            "empresa_id"
-          ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
-        },
-        "protecciones_de_maternidad_relacion_fk": {
-          "name": "protecciones_de_maternidad_relacion_fk",
-          "tableFrom": "protecciones_de_maternidad",
-          "columnsFrom": [
-            "relacion_id",
-            "empresa_id",
-            "trabajador_id",
-            "localidad_id"
-          ],
-          "tableTo": "relaciones_laborales",
-          "schemaTo": "planilla",
-          "columnsTo": [
-            "id",
-            "empresa_id",
-            "trabajador_id",
-            "localidad_id"
-          ],
-          "onUpdate": "cascade",
-          "onDelete": "no action"
-        },
-        "protecciones_de_maternidad_relacion_grupo_fk": {
-          "name": "protecciones_de_maternidad_relacion_grupo_fk",
-          "tableFrom": "protecciones_de_maternidad",
-          "columnsFrom": [
-            "relacion_id",
-            "empresa_id",
-            "grupo_de_pago_id"
-          ],
-          "tableTo": "relaciones_laborales",
-          "schemaTo": "planilla",
-          "columnsTo": [
-            "id",
-            "empresa_id",
-            "grupo_de_pago_id"
-          ],
-          "onUpdate": "cascade",
-          "onDelete": "no action"
-        },
-        "protecciones_de_maternidad_localidad_fk": {
-          "name": "protecciones_de_maternidad_localidad_fk",
-          "tableFrom": "protecciones_de_maternidad",
-          "columnsFrom": [
-            "localidad_id",
-            "empresa_id"
-          ],
-          "tableTo": "localidades",
-          "schemaTo": "empresas",
-          "columnsTo": [
-            "id",
-            "empresa_id"
-          ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
-        },
-        "protecciones_de_maternidad_grupo_fk": {
-          "name": "protecciones_de_maternidad_grupo_fk",
-          "tableFrom": "protecciones_de_maternidad",
-          "columnsFrom": [
-            "grupo_de_pago_id",
-            "empresa_id"
-          ],
-          "tableTo": "grupos_de_pago",
-          "schemaTo": "planilla",
-          "columnsTo": [
-            "id",
-            "empresa_id"
-          ],
-          "onUpdate": "no action",
-          "onDelete": "no action"
-        }
-      },
-      "compositePrimaryKeys": {},
-      "uniqueConstraints": {},
-      "policies": {
-        "aislamiento_por_empresa": {
-          "name": "aislamiento_por_empresa",
-          "as": "PERMISSIVE",
-          "for": "ALL",
-          "to": [
-            "arrancar_app"
-          ],
-          "using": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid",
-          "withCheck": "empresa_id = nullif(current_setting('app.empresa_id', true), '')::uuid"
-        },
-        "alcance_empresas_localidades": {
-          "name": "alcance_empresas_localidades",
-          "as": "RESTRICTIVE",
-          "for": "ALL",
-          "to": [
-            "arrancar_app"
-          ],
-          "using": "'empresas.localidades' = any (string_to_array((select current_setting('app.alcance_total', true)), ','))\n    or localidad_id in (\n      select a.localidad_id from empresas.accesos_a_localidades a\n      where a.empresa_id = (select nullif(current_setting('app.empresa_id', true), '')::uuid)\n        and a.usuario_id = (select nullif(current_setting('app.usuario_id', true), '')::uuid)\n    )",
-          "withCheck": "'empresas.localidades' = any (string_to_array((select current_setting('app.alcance_total', true)), ','))\n    or localidad_id in (\n      select a.localidad_id from empresas.accesos_a_localidades a\n      where a.empresa_id = (select nullif(current_setting('app.empresa_id', true), '')::uuid)\n        and a.usuario_id = (select nullif(current_setting('app.usuario_id', true), '')::uuid)\n    )"
-        },
-        "alcance_planilla_grupos_de_pago": {
-          "name": "alcance_planilla_grupos_de_pago",
-          "as": "RESTRICTIVE",
-          "for": "ALL",
-          "to": [
-            "arrancar_app"
-          ],
-          "using": "grupo_de_pago_id is null or 'planilla.grupos-de-pago' = any (string_to_array((select current_setting('app.alcance_total', true)), ','))\n    or grupo_de_pago_id in (\n      select a.grupo_de_pago_id from planilla.accesos_a_grupos_de_pago a\n      where a.empresa_id = (select nullif(current_setting('app.empresa_id', true), '')::uuid)\n        and a.usuario_id = (select nullif(current_setting('app.usuario_id', true), '')::uuid)\n    )",
-          "withCheck": "grupo_de_pago_id is null or 'planilla.grupos-de-pago' = any (string_to_array((select current_setting('app.alcance_total', true)), ','))\n    or grupo_de_pago_id in (\n      select a.grupo_de_pago_id from planilla.accesos_a_grupos_de_pago a\n      where a.empresa_id = (select nullif(current_setting('app.empresa_id', true), '')::uuid)\n        and a.usuario_id = (select nullif(current_setting('app.usuario_id', true), '')::uuid)\n    )"
-        },
-        "solo_con_datos_sensibles": {
-          "name": "solo_con_datos_sensibles",
-          "as": "RESTRICTIVE",
-          "for": "ALL",
-          "to": [
-            "arrancar_app"
-          ],
-          "using": "current_setting('app.datos_sensibles', true) = 'si'",
-          "withCheck": "current_setting('app.datos_sensibles', true) = 'si'"
-        }
-      },
-      "checkConstraints": {
-        "protecciones_de_maternidad_autorizacion_valida": {
-          "name": "protecciones_de_maternidad_autorizacion_valida",
-          "value": "(\"planilla\".\"protecciones_de_maternidad\".\"juzgado\" is null) = (\"planilla\".\"protecciones_de_maternidad\".\"expediente\" is null)\n      and (\"planilla\".\"protecciones_de_maternidad\".\"juzgado\" is null) = (\"planilla\".\"protecciones_de_maternidad\".\"fecha_de_autorizacion\" is null)\n      and (\"planilla\".\"protecciones_de_maternidad\".\"juzgado\" is null or char_length(\"planilla\".\"protecciones_de_maternidad\".\"juzgado\") between 1 and 120)\n      and (\"planilla\".\"protecciones_de_maternidad\".\"expediente\" is null or char_length(\"planilla\".\"protecciones_de_maternidad\".\"expediente\") between 1 and 120)"
-        },
-        "protecciones_de_maternidad_certificacion_valida": {
-          "name": "protecciones_de_maternidad_certificacion_valida",
-          "value": "\"planilla\".\"protecciones_de_maternidad\".\"fecha_de_certificacion\" is null or \"planilla\".\"protecciones_de_maternidad\".\"fecha_de_certificacion\" >= \"planilla\".\"protecciones_de_maternidad\".\"fecha_de_aviso\""
-        },
-        "protecciones_de_maternidad_lactancia_valida": {
-          "name": "protecciones_de_maternidad_lactancia_valida",
-          "value": "\"planilla\".\"protecciones_de_maternidad\".\"fecha_fin_de_lactancia\" is null or (\"planilla\".\"protecciones_de_maternidad\".\"fecha_real_de_parto\" is not null and \"planilla\".\"protecciones_de_maternidad\".\"fecha_fin_de_lactancia\" > \"planilla\".\"protecciones_de_maternidad\".\"fecha_real_de_parto\")"
-        },
-        "protecciones_de_maternidad_cierre_valido": {
-          "name": "protecciones_de_maternidad_cierre_valido",
-          "value": "\"planilla\".\"protecciones_de_maternidad\".\"fecha_fin_de_proteccion\" is null or \"planilla\".\"protecciones_de_maternidad\".\"fecha_fin_de_proteccion\" >= \"planilla\".\"protecciones_de_maternidad\".\"fecha_de_aviso\""
         }
       },
       "isRLSEnabled": false

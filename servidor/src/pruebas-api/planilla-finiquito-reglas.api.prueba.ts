@@ -11,6 +11,7 @@ import {
   prepararPlanilla,
   type EscenarioDePlanilla,
 } from './planilla-planillas.soporte.js';
+import { emisionesDeLaConstancia, rastroDeLaConstancia } from './planilla-constancias.soporte.js';
 import { altaDeTrabajador, nuevaPersona } from './planilla-trabajadores.soporte.js';
 
 const entorno = usarEntornoApi();
@@ -224,6 +225,28 @@ describe('el finiquito de punta a punta', () => {
     const ordinaria = await constancia(ordinariaId, aprobador);
     expect(ordinaria.estado).toBe(422);
     expect(ordinaria.cuerpo.error.codigo).toBe('constancia_solo_de_finiquito');
+  });
+
+  it('cada impresión de la constancia aprobada queda en la auditoría y desde la segunda es reimpresión', async () => {
+    const emisiones = () => emisionesDeLaConstancia(finiquitoId);
+    const rastro = () => rastroDeLaConstancia(finiquitoId);
+    const previa = (await emisiones())[0]!;
+    const antes = previa.impresiones;
+    const impresas = (await rastro()).length;
+
+    const otra = await aprobador.get(`${RUTA_DE_PLANILLAS}/${finiquitoId}/constancias.pdf`);
+
+    expect(otra.estado).toBe(200);
+    expect((await emisiones())[0]).toMatchObject({ impresiones: antes + 1, version_del_texto: 1 });
+    expect(antes).toBeGreaterThanOrEqual(1);
+    const actual = (await emisiones())[0]!;
+    expect(actual.actualizado_en.getTime()).toBeGreaterThan(previa.actualizado_en.getTime());
+    expect(actual.actualizado_por).not.toBeNull();
+    expect(actual).toMatchObject({
+      ordinaria_citada_numero: previa.ordinaria_citada_numero,
+      ordinaria_citada_anio: previa.ordinaria_citada_anio,
+    });
+    expect(await rastro()).toHaveLength(impresas + 1);
   });
 
   it('con el finiquito vigente la terminación no se deshace, y el caso de uso lo dice', async () => {

@@ -86,6 +86,11 @@ export class RegistroModulos {
     return claves.flatMap((clave) => [...(this.modulos.get(clave)?.configuracion ?? [])]);
   }
 
+  /** Las variables marcadas `requeridaParaOperar` de los módulos indicados (la guía de alta de soporte). */
+  configuracionesRequeridasDe(clavesModulos: Iterable<string>): DefinicionConfiguracion[] {
+    return this.configuracionesDe(clavesModulos).filter((variable) => variable.requeridaParaOperar);
+  }
+
   definicionConfiguracion(clave: string): DefinicionConfiguracion | undefined {
     return this.configuracionesDe().find((c) => c.clave === clave);
   }

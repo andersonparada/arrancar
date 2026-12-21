@@ -2,6 +2,7 @@ import type { ContextoEmpresa } from '../../../core/compartido/aplicacion/contex
 import type { Operador } from '../../../core/compartido/aplicacion/operador.js';
 import type { DatosDelPdfDeCertificado, DatosParaElCertificado } from '../dto/certificado.dto.js';
 import type {
+  CitaDeLaOrdinaria,
   DatosDelPdfDeRecibos,
   EmpresaParaImprimir,
   PoliticaDeImpresion,
@@ -36,4 +37,29 @@ export interface ConsultasDelCertificado {
 /** Dibuja el certificado de trabajo en un PDF; no guarda nada. */
 export interface GeneradorDePdfDeCertificado {
   generar(datos: DatosDelPdfDeCertificado): Promise<Buffer>;
+}
+
+/** La primera emisión de una constancia de liquidación y cuántas veces se ha impreso. */
+export interface EmisionDeConstancia {
+  /** La versión del texto con que se emitió la primera vez: las reimpresiones usan esa. */
+  versionDelTexto: number;
+  /** `aaaa-mm-dd` en la hora de Guatemala. */
+  primeraEmision: string;
+  /** Cuántas impresiones van, con la actual: 1 es el original y desde 2 son reimpresiones. */
+  impresiones: number;
+  /** La ordinaria que citó el original; no cambia aunque después se anule o cambie. */
+  ordinaria: CitaDeLaOrdinaria | null;
+}
+
+/** Cuenta cada impresión de la constancia de un recibo aprobado y congela la versión de su texto. */
+export interface EmisionesDeConstancia {
+  /**
+   * Suma una impresión; si es la primera, guarda `versionActual` y la ordinaria citada. Corre dentro de la transacción de
+   * quien imprime, que también genera el PDF: si la generación falla, la transacción se deshace y no queda conteo.
+   */
+  registrarImpresion(
+    reciboId: string,
+    versionActual: number,
+    ordinaria: CitaDeLaOrdinaria | null,
+  ): Promise<EmisionDeConstancia>;
 }

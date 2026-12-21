@@ -89,6 +89,11 @@ export const RESTRICCIONES_DE_PLANILLA: Readonly<Record<string, RestriccionDePri
   'planilla.costos_de_recibo': { sin: ['update'] },
   /** Se reescribe al recalcular (`delete` + `insert` en borrador); el disparador protege los de una planilla aprobada. */
   'planilla.computos_de_finiquito': { sin: ['update'] },
+  /** La primera emisión y la versión del texto no cambian: solo sube el contador de impresiones. */
+  'planilla.emisiones_de_constancia': {
+    sin: ['delete'],
+    actualizarSolo: ['impresiones', 'actualizado_en', 'actualizado_por'],
+  },
   /** Un pago no se borra: se anula (solo cambian su estado y la fecha y el motivo de la anulación; §5.24, S10). */
   'planilla.pagos': {
     sin: ['delete'],
