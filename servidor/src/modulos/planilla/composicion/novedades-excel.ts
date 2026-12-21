@@ -27,6 +27,7 @@ import { ConsultasDePagosDePrestacionDrizzle } from '../infraestructura/persiste
 import { ConsultasDeTrabajadoresParaExcel } from '../infraestructura/persistencia/consultas-de-trabajadores-para-excel.drizzle.js';
 import { LectorDeHistorialDeFiniquitoDrizzle } from '../infraestructura/persistencia/lector-de-historial-de-finiquito.drizzle.js';
 import { LectorDeRelacionDeLaPersonaDrizzle } from '../infraestructura/persistencia/lector-de-relacion-de-la-persona.drizzle.js';
+import { PoliticaDePrestacionesEnConfiguracion } from '../infraestructura/politica-de-prestaciones-en-configuracion.js';
 import { PoliticasDeFiniquitoEnConfiguracion } from '../infraestructura/politicas-de-finiquito-en-configuracion.js';
 import type { RepositorioDePlanillasDrizzle } from '../infraestructura/persistencia/repositorio-de-planillas.drizzle.js';
 import { lectorDeCifras } from './cifras.js';
@@ -42,6 +43,7 @@ function loDebidoDeLaPrestacion() {
     historial: new LectorDeHistorialDeFiniquitoDrizzle(),
     politicas: new PoliticasDeFiniquitoEnConfiguracion(),
     cifras: lectorDeCifras,
+    prestaciones: new PoliticaDePrestacionesEnConfiguracion(),
   });
 }
 

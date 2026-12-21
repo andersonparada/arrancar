@@ -2868,7 +2868,7 @@ contrato S6).
 | **PL-FTc** [§23] **(hecho 2026-12-15, cliente: §34; corregido el 2026-12-16 tras la revisión de Opus: condiciones (a) a (c), certificado de trabajo y causas del lote, migraciones `0047` y `0048`; tercera revisión: una impresión cuenta solo si el PDF se generó, texto v1 inmutable, ordinaria citada congelada y autoría en la reimpresión, §35)** | Nueva planilla de finiquito, pestaña Cómputo, «Terminar temporada» (causa del lote solo fin de plazo u obra o despido injustificado; renuncia y mutuo acuerdo por persona con la casilla del escrito firmado), constancia con marca de proyecto y reimpresión, certificado de trabajo (art. 87). **Pendiente de §26.6:** textos de los avisos `prestacion_mensualizada_riesgo_salarial`, `prestacion_por_condicion_por_revisar` y `posible_contrato_indefinido`; en «Terminar temporada», la lista de quienes no calzan con `fin_de_plazo_u_obra` con una causa por persona (`causasPorTrabajador`) o quitarlas del lote; el campo `yaPagadoPorCondicion` de la constancia y, de §26.7, los campos del saldo inicial (`saldoInicialAl`, `yaPagadoPorSaldoInicial`, `pendienteDelSaldoInicial`, `diasDelSaldoInicial`, `cerradoAlCorte` con su leyenda de período saldado); la casilla de inamovilidad de «Terminar temporada» (una por lote; la de la terminación individual ya está en PL-FT); la ayuda que recomienda pactar los contratos de temporada «por hecho» («hasta concluir la cosecha de …») | frontend (con el servidor de las condiciones (a) a (c) y del certificado) | PL-FT, PL-6c y las condiciones (a) a (c) de §26.2 (marca de proyecto, reimpresión con auditoría y versión del texto, que pasaron de PL-FTa a este paso; el resto de PL-FTa sigue aparte) | Lo que queda pendiente está al final de §35. **PL-FTa debe sumar (b) y (c) al recibo de la planilla ordinaria (§34, decisión 2 del 2026-12-15)** |
 | PL-EL | Embarazo y lactancia (servidor y cliente; revisión de `seguridad`). Permiso propio `planilla.embarazo_y_lactancia.ver` (y su `.editar`). Datos: fecha del aviso a la empresa, fecha en que presentó la certificación médica (sin archivo ni diagnóstico), fecha probable y fecha real del parto, y fecha de fin de la lactancia (el sistema propone 10 meses según el art. 153 y la persona la puede cambiar). Auditoría permanente. Aviso o rechazo al terminar la relación según §26.7 nº 6 (el valor predeterminado `rechazar` lo puede cambiar el dueño a `avisar`; una casilla aparte para renuncia y mutuo acuerdo se decide al diseñarla). Reemplaza a la casilla de inamovilidad solo en lo que toca a embarazo y lactancia | backend y frontend, con revisión de `seguridad` | PL-FT | Pendiente (respuesta del dueño, 2026-12-15, §23.7.7 nº 8) |
 | PL-8f | Embargos, anticipos y descuentos programados en el finiquito, con el dato `en_la_liquidacion` de cada orden, el saldo del anticipo y cuatro claves auditadas (ver «Respuesta del representante del usuario (2026-12-16): PL-8f» al final de este documento). Incluye pedir `en_la_liquidacion` en el formulario de embargos | backend y frontend; `arquitecto-de-datos` diseña columnas, disparador y migración | PL-8, PL-FT (en main); aguinaldo y Bono 14 con autorización, de PL-FTa | Pendiente (decidido por el representante, 2026-12-16) |
-| PL-NX **(servidor y cliente hechos y corregidos 2026-12-21, §26.8; pendiente solo el cotejo de artículos con el DCA)** | Excel de novedades de monto de aguinaldo y Bono 14 con la columna «Período de la prestación» y su prueba de importación (§26.7 punto 2 b). Hoy **no existe** un Excel de novedades (ni ruta ni permiso de importar): se crea con el generador de recursos y el motor de `core/intercambio`, con el período propuesto por la regla de §26.7 cuando falte | backend y frontend | PL-FT | Hecho |
+| PL-NX **(servidor y cliente hechos y corregidos 2026-12-21, §26.8; segunda revisión del aviso de exceso hecha el 2026-12-21; pendientes: el cotejo de artículos con el DCA y, en una fase posterior, la prestación mayor que la de ley por pacto o contrato, §26.8 nº 4)** | Excel de novedades de monto de aguinaldo y Bono 14 con la columna «Período de la prestación» y su prueba de importación (§26.7 punto 2 b). Hoy **no existe** un Excel de novedades (ni ruta ni permiso de importar): se crea con el generador de recursos y el motor de `core/intercambio`, con el período propuesto por la regla de §26.7 cuando falte | backend y frontend | PL-FT | Hecho |
 | **PL-FT** [§23] | Liquidación de fin de relación o de temporada (§23.4): `computos_de_finiquito`, `periodo_de_prestacion` en novedades y líneas, único de finiquito por relación, disparador hermano de relaciones, `TerminarRelacionesEnLote`, motor de finiquito, constancia en PDF, configuración de §23.4.6, evento con `relacionesLiquidadas`. **Corrección (§29):** `computos_de_finiquito.provisionado` debe incluir el saldo inicial (usa la función única de saldo de provisión de PL-CT) **[§31.4 3: si el trabajador termina con saldo de anticipo, proponer primero descontarlo de la liquidación (CT art. 99, dentro de los límites del art. 97) y solo después ofrecer condonar; pendiente]** | backend | PL-6, PL-7, PL-CR | Validación del contador (promedios, divisor, P-31, P-33) y del abogado (P-32) |
 | PL-FTc [§23] | Nueva planilla de finiquito, pestaña Cómputo, «Terminar temporada», constancia | frontend | PL-FT, PL-6c | — |
 
@@ -6402,6 +6402,73 @@ La numeración de los artículos sigue pendiente del cotejo con el DCA (§23.7.7
 - **Planilla de la ficha.** La plantilla y la importación cuelgan de la planilla (`/planilla/planillas/:planillaId/novedades-excel/...`); `ExigirPlanillaParaNovedades` rechaza el archivo entero si no es un borrador (422 `planilla_no_editable`). `RegistrarNovedades` ya revisaba grupo y período por fila; el mensaje de una fecha anterior a la planilla (monto) es el de la complementaria y el saldo inicial (`PagoDeUnaPlanillaCerrada`, mismo código `novedad_fuera_del_periodo`, también en la captura de la pantalla). El cliente arma el Excel con la planilla de la ficha (`ApiNovedades.intercambioDeLaPlanilla`) y el aviso de la ventana dice que las filas quedan en esa planilla.
 - **Repetidos.** `ConsultasDePagosDePrestacion.existeIgual` (persona, concepto, período de la prestación, fecha y monto, solo vigentes). Como cada fila se crea dentro de la misma transacción del ensayo y del guardado, la fila repetida del mismo archivo encuentra a la primera y recibe el error `pago_de_prestacion_repetido`. «Planilla» llena da `pago_ya_registrado_en_planilla` (columna Planilla). «Estado» sale solo al exportar («Pendiente de calcular» o el estado de la planilla que tomó el pago).
 - **Avisos.** `avisosDelPeriodo` pasó al dominio del servidor (misma regla que la ventana del cliente). `AvisosDePagoDePrestacion` los devuelve por fila, en la columna del período, y el de exceso en la del monto. **Único cambio al core:** `avisarDeFila` admite una lista de avisos por fila (una fila puede tener, por ejemplo, un pago tardío y un período antiguo a la vez); no cambia el resultado ni la forma de la respuesta.
-- **Lo que corresponde (exceso).** Reusa `computoDelPeriodo` del finiquito: `LoDebidoDeLaPrestacion` arma la entrada con los mismos lectores (cadena de relaciones, historial, saldo inicial, política y cifras; `leerCifrasDeFiniquito` se extrajo del calculador y `entradaDeFiniquito` acepta solo lo de la relación que usa) con el período completo o hasta que terminó la relación. Lo pagado = recibos y saldo inicial del cómputo (incluido el finiquito) más las novedades vigentes del período que ninguna planilla aprobada o pagada tomó (`pendientesDelPeriodo`). Si no hay relación que cubra el período, falta una cifra de la ley o no hay base (ni recibos ni salario: cálculo en cero), no hay aviso: nunca impide cargar. Decisión del programador: el período se calcula completo, así que un anticipo solo avisa si pasa de todo lo que corresponderá al cierre.
+- **Lo que corresponde (exceso).** Reusa `computoDelPeriodo` del finiquito: `LoDebidoDeLaPrestacion` arma la entrada con los mismos lectores (cadena de relaciones, historial, saldo inicial, política y cifras; `leerCifrasDeFiniquito` se extrajo del calculador y `entradaDeFiniquito` acepta solo lo de la relación que usa) cortado en la fecha del pago, el fin del período o el fin de la relación, la más temprana (respuesta del 2026-12-21 a los hallazgos de la segunda revisión, abajo). Lo pagado = recibos y saldo inicial del cómputo (incluido el finiquito) más las novedades vigentes del período que ninguna planilla aprobada o pagada tomó (`pendientesDelPeriodo`). Si no hay relación que cubra el período, falta una cifra de la ley o no hay base (ni recibos ni salario: cálculo en cero), no hay aviso: nunca impide cargar. (La «decisión del programador» de calcular siempre el período completo se reemplazó: ver abajo.)
 - **Pruebas:** unitarias de dominio y casos de uso (la persona de otro grupo, fechas anterior y posterior, planilla que no es borrador, repetidos, avisos, exceso con el doble de lo debido y `LoDebidoDeLaPrestacion` con saldo inicial) y de API (ensayo y guardado, pestaña de la planilla, rastro en la auditoría, reimportar lo exportado, «Planilla» llena, misma fila dos veces, las dos mitades, avisos por fila y columna, fecha anterior y posterior, concepto o monto inválidos, calcular y planilla ya calculada, permisos).
 - **Pendiente:** el cotejo de la numeración de los artículos con el DCA (§23.7.7 nº 9). No quedó nada para otra fila.
+
+#### Respuesta del representante del usuario (2026-12-21) a los hallazgos de la segunda revisión de PL-NX (aviso de exceso)
+
+**Dictámenes consultados**
+- `abogado-laboral-guatemala` (2026-12-21): «correcto con ajustes». El hallazgo 2 procede. Con el período abierto, lo que corresponde se corta en la fecha del pago (Decreto 76-78, arts. 1, 2 y 4; Decreto 42-92, arts. 2 y 3). Lo que se paga de más es un anticipo que solo se recupera en el finiquito o con los límites de CT arts. 96, 97 y 99. La regla de lo pagado está bien: cada pago cuenta una sola vez.
+- `contador-guatemala` (2026-12-21): «correcto con ajustes». Pide los mismos cambios. El aviso `anticipo_de_prestacion` no basta, porque dice que el pago se adelanta pero no si el monto pasa de lo ganado. El contador da los montos de las pruebas.
+- La numeración de los artículos sigue pendiente del cotejo con el DCA (§23.7.7 nº 9).
+
+Nada se escala al dueño. No cambia ninguna decisión suya: se cumple lo que ya decía §26.8 punto 2. Todo se corrige **antes de unir PL-NX**.
+
+**1. Corte del cómputo de lo que corresponde (se reemplaza la «decisión del programador» de §26.8)**
+- La fecha de corte es la más temprana de tres: la **fecha del pago** de la fila, el fin del período de la prestación y el fin de la relación.
+- Se usa la fecha del pago y no la de la planilla porque el riesgo nace el día que sale el dinero.
+- Base: la misma de `computoDelPeriodo`, con los días y salarios devengados hasta el corte. Respeta `planilla.finiquito.base_de_aguinaldo_y_bono14`.
+- Lo pagado suma **todo el período**, sin cortarlo por fecha: recibos aprobados o pagados, saldo inicial `*_pagado_del_periodo` (incluido el finiquito), novedades vigentes que ninguna planilla aprobada o pagada tomó, y la fila que se importa. Si hubo un segundo anticipo, también se suma.
+  - Una novedad que tomó una planilla anulada o devuelta a borrador cuenta como pendiente mientras siga vigente.
+  - Una novedad anulada no cuenta.
+- Tolerancia: solo el redondeo a centavos.
+- Si falta la relación, una cifra o la base, no hay aviso, como ya está programado.
+- El corte no se configura. Es un control de dinero que sale de la ley, y como solo es un aviso no estorba a quien adelanta pagos a propósito.
+
+**2. Un solo aviso con dos mensajes (no bloquea)**
+- El código sigue siendo `pago_de_prestacion_excede_lo_debido`, en la columna Monto. No cambia el contrato de la API.
+- Período abierto: «El pago pasa de lo ganado a la fecha (Q X de Q Y). Si la persona se va antes del [fin del período], la diferencia es un anticipo que se descuenta en el finiquito (CT art. 99).»
+- Período cerrado o relación terminada: «Lo pagado pasa de lo que corresponde al período (Q X de Q Y). Pagar de más es liberalidad de la empresa. Si su empresa paga más por pacto o contrato, ignore este aviso.»
+- Se prefirió un solo código (como recomienda el contador) en vez de dos (como propone el abogado). Es un solo control: si lo pagado pasa del total proyectado al cierre, también pasa de lo devengado, y no hace falta avisar dos veces.
+
+**3. Último mes del período (configurable)**
+- Si el pago cae en el último mes calendario del período, se compara con el período completo. Ejemplos: aguinaldo pagado en noviembre o Bono 14 pagado a fines de junio. Lo que falta devengar es menos de un mes y el finiquito lo ajusta. Así no salen avisos que nadie atiende.
+- Configuración `planilla.prestaciones.tolerar_ultimo_mes_del_periodo`: booleana, niveles empresa e instalación, predeterminado `true`. Con `false`, el aviso sale siempre que se pase de lo devengado a la fecha.
+
+**4. Prestación mayor que la de ley por pacto, reglamento o contrato**
+- Queda para una fase posterior. Hoy no existe una política por empresa con un aguinaldo o Bono 14 mayor; `aguinaldo_pct` y `bono_14_pct` son cifras legales de instalación.
+- Mientras tanto, el mensaje de período cerrado lo menciona.
+- Cuando se planifique, se consulta al abogado (CT arts. 12, 49 y 57) y al arquitecto.
+
+**5. Pruebas (hallazgo 1, con la base real)**
+- Prueba de API en `planilla-novedades-excel.api.prueba.ts`. Salario Q3,650, período cerrado, corresponde Q3,650:
+  - A: saldo inicial Q2,000 + fila Q1,650 → sin aviso.
+  - B: saldo inicial Q2,000 + fila Q2,000 → aviso en la fila y en la columna Monto.
+  - C: saldo inicial Q2,000 + novedad ya tomada por una planilla aprobada Q1,000 + fila Q600 → sin aviso. Si sale, se contó dos veces.
+  - D: lo mismo que C con fila Q700 → aviso.
+  - Además: una novedad de una planilla anulada cuenta como pendiente.
+- Casos de la regla, para la prueba de unidad y la de API. Ingreso el 2025-12-01, aguinaldo del 2025-12-01 al 2026-11-30:
+  - anticipo de Q3,650 el 2026-05-31: corresponde Q1,820 → aviso de período abierto (hoy no sale);
+  - anticipo de Q1,000 el 2026-05-31 → solo `anticipo_de_prestacion`;
+  - 100 % el 2026-12-10 → sin aviso;
+  - 50 % el 2026-12-10 + 50 % el 2027-01-20 → sin aviso;
+  - relación terminada el 2026-05-31 y pago posterior de Q2,000 → aviso de período cerrado;
+  - pago en noviembre de 2026 con la tolerancia encendida y con ella apagada.
+- Estas pruebas cubren las consultas `LectorDeRelacionDeLaPersonaDrizzle.queCubre` y `ConsultasDePagosDePrestacionDrizzle.pendientesDelPeriodo`.
+
+**Preguntas de los especialistas**
+- Abogado nº 1: se corta en la fecha del pago.
+- Abogado nº 2: sí, con la excepción del último mes, que es configurable y viene encendida.
+- Abogado nº 3: queda para después; el mensaje lo menciona.
+- Contador nº 1: sí.
+- Contador nº 2: el mismo código con dos mensajes.
+
+No hay cambios de datos: solo una clave de configuración y textos. No se consulta a `arquitecto-de-datos`.
+
+#### Lo programado (2026-12-21, segunda revisión)
+
+- **Corte.** `dominio/corte-de-lo-debido.ts` (`corteDeLoDebido`: la fecha del pago, el fin del período o el fin de la relación, la más temprana; con la tolerancia, el último mes calendario del período se compara con el período completo). `LoDebidoDeLaPrestacion` recibe la fecha del pago y la política `PoliticaDePrestaciones` (`infraestructura/politica-de-prestaciones-en-configuracion.ts`), y devuelve además si el período sigue abierto y su fin; `AvisosDePagoDePrestacion` elige entre los dos mensajes. Configuración `planilla.prestaciones.tolerar_ultimo_mes_del_periodo` en `configuracion-de-finiquito.ts` (empresa e instalación, `true`, sin auditar: solo cambia un aviso). El cliente no cambia: el aviso de exceso solo sale del servidor en la respuesta de la importación.
+- **Pruebas:** `corte-de-lo-debido.prueba.ts`, `avisos-de-exceso-de-prestacion.prueba.ts` (los casos de la regla), `lo-debido-de-la-prestacion.prueba.ts` y, con la base real, `planilla-novedades-excel-exceso.api.prueba.ts` (A, B, C, D, novedad de planilla anulada, mayo, noviembre con la tolerancia encendida y apagada, y relación terminada). El caso «relación terminada y pago posterior» se prueba con el pago el último día de la relación, porque el sistema no admite pagos con fecha posterior al fin de la relación.
+- **Pendiente (fase posterior, §26.8 nº 4):** aguinaldo o Bono 14 mayor que el de ley por pacto, reglamento o contrato; se planifica con el abogado y el arquitecto.
+- **Pendiente:** el cotejo de la numeración de los artículos con el DCA (§23.7.7 nº 9).

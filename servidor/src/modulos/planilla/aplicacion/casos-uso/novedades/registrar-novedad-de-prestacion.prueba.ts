@@ -224,7 +224,7 @@ describe('los avisos de un pago de prestación', () => {
   });
 
   it('avisa el exceso sobre lo que corresponde sumando lo ya pagado y lo pendiente, sin bloquear', async () => {
-    loDebido = { corresponde: 200000, yaPagado: 100000 };
+    loDebido = { corresponde: 200000, yaPagado: 100000, abierto: false, finDelPeriodo: '2026-11-30' };
     pagos.pendientes = 150000;
 
     const { avisos, novedad } = await registrarPago();
@@ -236,7 +236,7 @@ describe('los avisos de un pago de prestación', () => {
   });
 
   it('no avisa exceso si lo pagado no pasa de lo que corresponde o no se pudo calcular', async () => {
-    loDebido = { corresponde: 200000, yaPagado: 100000 };
+    loDebido = { corresponde: 200000, yaPagado: 100000, abierto: false, finDelPeriodo: '2026-11-30' };
     pagos.pendientes = 100000;
     expect((await registrarPago()).avisos).toEqual([]);
 

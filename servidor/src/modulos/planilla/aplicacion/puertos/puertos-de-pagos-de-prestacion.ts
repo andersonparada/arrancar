@@ -1,3 +1,4 @@
+import type { Operador } from '../../../core/compartido/aplicacion/operador.js';
 import type { PrestacionAnual } from '../../dominio/periodo-de-prestacion.js';
 import type { RelacionParaElArmador } from '../armador-de-finiquito.js';
 
@@ -29,4 +30,10 @@ export type RelacionParaLoDebido = Omit<RelacionParaElArmador, 'fechaDeFin'> & {
 export interface LectorDeRelacionDeLaPersona {
   /** La relación de la persona que estaba vigente en algún día entre `desde` y `hasta`; `null` si no hubo ninguna. */
   queCubre(datos: { trabajadorId: string; desde: string; hasta: string }): Promise<RelacionParaLoDebido | null>;
+}
+
+/** Lo que la empresa decide de los avisos de pagos de aguinaldo y Bono 14. */
+export interface PoliticaDePrestaciones {
+  /** ¿Un pago del último mes del período se compara con el período completo? (`planilla.prestaciones.tolerar_ultimo_mes_del_periodo`). */
+  tolerarUltimoMes(operador: Operador): Promise<boolean>;
 }

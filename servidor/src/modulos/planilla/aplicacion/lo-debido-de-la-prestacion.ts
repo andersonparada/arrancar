@@ -1,5 +1,6 @@
 import type { Operador } from '../../core/compartido/aplicacion/operador.js';
 import { computoDelPeriodo } from '../dominio/calculo/finiquito/aguinaldo-y-bono-14.js';
+import { corteDeLoDebido } from '../dominio/corte-de-lo-debido.js';
 import { finDelPeriodoDeLaPrestacion } from '../dominio/calculo/finiquito/fechas.js';
 import { ParametroSinVigencia } from '../dominio/errores.js';
 import type { EntradaDeFiniquito } from '../dominio/calculo/finiquito/tipos.js';
@@ -7,26 +8,44 @@ import type { PrestacionAnual } from '../dominio/periodo-de-prestacion.js';
 import { entradaDeFiniquito, leerCifrasDeFiniquito, type RelacionParaElArmador } from './armador-de-finiquito.js';
 import type { LectorDeCifras } from './lector-de-cifras.js';
 import type { LectorDeHistorialDeFiniquito, PoliticasDeFiniquito } from './puertos/puertos-de-finiquito.js';
-import type { LectorDeRelacionDeLaPersona } from './puertos/puertos-de-pagos-de-prestacion.js';
+import type { LectorDeRelacionDeLaPersona, PoliticaDePrestaciones } from './puertos/puertos-de-pagos-de-prestacion.js';
 
 export interface DependenciasDeLoDebido {
   relaciones: LectorDeRelacionDeLaPersona;
   historial: Pick<LectorDeHistorialDeFiniquito, 'historial'>;
   politicas: PoliticasDeFiniquito;
   cifras: Pick<LectorDeCifras, 'parametro'>;
+  prestaciones: PoliticaDePrestaciones;
 }
 
-/** Lo que le corresponde a la persona de un período y lo que ya se le pagó (recibos, saldo inicial y finiquito), en centavos. */
+/**
+ * Lo que le corresponde a la persona de un período hasta el corte y lo que ya se le pagó de todo el período (recibos, saldo
+ * inicial y finiquito), en centavos.
+ */
 export interface LoDebidoDeUnPeriodo {
   corresponde: number;
   yaPagado: number;
+  /** `true` si se calculó hasta la fecha del pago porque el período aún corre. */
+  abierto: boolean;
+  /** El último día del período de la prestación. */
+  finDelPeriodo: string;
+}
+
+/** Lo que se pide: la persona, el período y la fecha del pago que se compara. */
+export interface PedidoDeLoDebido {
+  trabajadorId: string;
+  prestacion: PrestacionAnual;
+  periodo: string;
+  planillaId: string;
+  fechaDelPago: string;
 }
 
 const SIN_HISTORIAL = { recibos: [], pagos: [], goces: [], provisiones: [] };
 
 /**
  * Lo que le corresponde a una persona de un período de aguinaldo o Bono 14: el mismo cálculo del finiquito
- * (`computoDelPeriodo`), con el período completo (o hasta que terminó la relación). Sirve para avisar de un pago de más.
+ * (`computoDelPeriodo`), cortado en la fecha del pago, en el fin del período o en el fin de la relación, la más temprana
+ * (`corteDeLoDebido`). Sirve para avisar de un pago de más.
  */
 export class LoDebidoDeLaPrestacion {
   constructor(private readonly dependencias: DependenciasDeLoDebido) {}
@@ -35,17 +54,24 @@ export class LoDebidoDeLaPrestacion {
    * `null` si la persona no tenía relación en el período, no hay de dónde calcular lo que corresponde (sin recibos ni
    * salario) o falta una cifra de la ley: el aviso es solo una ayuda y nunca impide cargar el pago.
    */
-  async ejecutar(
-    operador: Operador,
-    datos: { trabajadorId: string; prestacion: PrestacionAnual; periodo: string; planillaId: string },
-  ): Promise<LoDebidoDeUnPeriodo | null> {
-    const { trabajadorId, periodo } = datos;
-    const fin = finDelPeriodoDeLaPrestacion(periodo);
-    const relacion = await this.dependencias.relaciones.queCubre({ trabajadorId, desde: periodo, hasta: fin });
+  async ejecutar(operador: Operador, pedido: PedidoDeLoDebido): Promise<LoDebidoDeUnPeriodo | null> {
+    const { trabajadorId, periodo } = pedido;
+    const finDelPeriodo = finDelPeriodoDeLaPrestacion(periodo);
+    const relacion = await this.dependencias.relaciones.queCubre({
+      trabajadorId,
+      desde: periodo,
+      hasta: finDelPeriodo,
+    });
     if (relacion === null) return null;
-    const fechaDeFin = relacion.fechaDeFin !== null && relacion.fechaDeFin < fin ? relacion.fechaDeFin : fin;
+    const corte = corteDeLoDebido({
+      fechaDelPago: pedido.fechaDelPago,
+      finDelPeriodo,
+      finDeLaRelacion: relacion.fechaDeFin,
+      tolerarUltimoMes: await this.dependencias.prestaciones.tolerarUltimoMes(operador),
+    });
     try {
-      return this.computar(await this.entrada(operador, { ...datos, relacion: { ...relacion, fechaDeFin } }), datos);
+      const entrada = await this.entrada(operador, { ...pedido, relacion: { ...relacion, fechaDeFin: corte.fecha } });
+      return this.computar(entrada, { ...pedido, ...corte, finDelPeriodo });
     } catch (error) {
       if (error instanceof ParametroSinVigencia) return null;
       throw error;
@@ -67,7 +93,7 @@ export class LoDebidoDeLaPrestacion {
 
   private computar(
     entrada: EntradaDeFiniquito,
-    datos: { prestacion: PrestacionAnual; periodo: string },
+    datos: { prestacion: PrestacionAnual; periodo: string; abierto: boolean; finDelPeriodo: string },
   ): LoDebidoDeUnPeriodo | null {
     const computo = computoDelPeriodo(
       { prestacion: datos.prestacion, inicio: datos.periodo, provisionado: 0 },
@@ -75,6 +101,11 @@ export class LoDebidoDeLaPrestacion {
     );
     return computo === null || computo.calculado === 0
       ? null
-      : { corresponde: computo.calculado, yaPagado: computo.yaPagado };
+      : {
+          corresponde: computo.calculado,
+          yaPagado: computo.yaPagado,
+          abierto: datos.abierto,
+          finDelPeriodo: datos.finDelPeriodo,
+        };
   }
 }

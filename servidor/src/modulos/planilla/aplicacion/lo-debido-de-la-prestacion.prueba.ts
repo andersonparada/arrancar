@@ -77,23 +77,25 @@ function calculador(cambios: Partial<DependenciasDeLoDebido> & { relacion?: Rela
     historial: { historial: async () => new Map([[TRABAJADOR, historial]]) },
     politicas: { leer: async () => POLITICA },
     cifras: { parametro: async (clave: string) => ({ valor: VALORES[clave] }) as never },
+    prestaciones: { tolerarUltimoMes: async () => true },
     ...resto,
   });
 }
 
-const pedir = (calc: LoDebidoDeLaPrestacion) =>
+const pedir = (calc: LoDebidoDeLaPrestacion, fecha = '2026-01-15') =>
   calc.ejecutar(operador, {
     trabajadorId: TRABAJADOR,
     prestacion: 'aguinaldo',
     periodo: PERIODO,
     planillaId: crypto.randomUUID(),
+    fechaDelPago: fecha,
   });
 
 describe('LoDebidoDeLaPrestacion', () => {
   it('lo que corresponde sale del cálculo del finiquito y lo ya pagado incluye el saldo inicial', async () => {
     const debido = await pedir(calculador());
 
-    expect(debido).toEqual({ corresponde: 300_000, yaPagado: 100_000 });
+    expect(debido).toEqual({ corresponde: 300_000, yaPagado: 100_000, abierto: false, finDelPeriodo: '2025-11-30' });
   });
 
   it('sin una relación que cubra el período no hay con qué calcular', async () => {

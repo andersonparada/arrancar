@@ -1,7 +1,7 @@
 import type { Operador } from '../../core/compartido/aplicacion/operador.js';
 import { deCentavos } from '../../core/compartido/dominio/centavos.js';
 import { avisosDelPeriodo, type PrestacionAnual } from '../dominio/periodo-de-prestacion.js';
-import type { LoDebidoDeLaPrestacion } from './lo-debido-de-la-prestacion.js';
+import type { LoDebidoDeLaPrestacion, LoDebidoDeUnPeriodo } from './lo-debido-de-la-prestacion.js';
 import type { ConsultasDePagosDePrestacion } from './puertos/puertos-de-pagos-de-prestacion.js';
 
 /** Algo que decir de un pago que sí se registra: la columna a la que se refiere, su código y el texto. */
@@ -40,23 +40,34 @@ export class AvisosDePagoDePrestacion {
     return exceso ? [...delPeriodo, exceso] : delPeriodo;
   }
 
-  /** Lo pagado del período (recibos, saldo inicial, finiquito y novedades que aún no toma una planilla aprobada) pasa de lo que corresponde. */
+  /**
+   * Lo pagado de todo el período (recibos, saldo inicial, finiquito y novedades que aún no toma una planilla aprobada o
+   * pagada) pasa de lo que corresponde hasta el corte; solo se tolera el redondeo a centavos.
+   */
   private async avisoDeExceso(operador: Operador, pago: PagoParaAvisar): Promise<AvisoDePago | null> {
-    const { trabajadorId, prestacion, periodo, planillaId } = pago;
+    const { trabajadorId, prestacion, periodo, planillaId, fecha } = pago;
     const debido = await this.dependencias.loDebido.ejecutar(operador, {
       trabajadorId,
       prestacion,
       periodo,
       planillaId,
+      fechaDelPago: fecha,
     });
     if (debido === null) return null;
     const pendientes = await this.dependencias.pagos.pendientesDelPeriodo({ trabajadorId, prestacion, periodo });
     const pagado = debido.yaPagado + pendientes;
     if (pagado <= debido.corresponde) return null;
-    return {
-      campo: 'monto',
-      codigo: 'pago_de_prestacion_excede_lo_debido',
-      mensaje: `Con este pago, lo pagado de ese período (Q${deCentavos(pagado)}) pasa de lo que le corresponde a la persona (Q${deCentavos(debido.corresponde)}). Pagar de más es decisión de la empresa: confírmelo antes de guardar.`,
-    };
+    return { campo: 'monto', codigo: 'pago_de_prestacion_excede_lo_debido', mensaje: mensajeDeExceso(debido, pagado) };
   }
+}
+
+const fechaLegible = (fecha: string): string => fecha.split('-').reverse().join('/');
+
+/** Con el período abierto, lo que pasa es un anticipo que se recupera en el finiquito; con el período cerrado, una liberalidad. */
+function mensajeDeExceso(debido: LoDebidoDeUnPeriodo, pagado: number): string {
+  const cifras = `Q${deCentavos(pagado)} de Q${deCentavos(debido.corresponde)}`;
+  if (debido.abierto) {
+    return `El pago pasa de lo ganado a la fecha (${cifras}). Si la persona se va antes del ${fechaLegible(debido.finDelPeriodo)}, la diferencia es un anticipo que se descuenta en el finiquito (CT art. 99).`;
+  }
+  return `Lo pagado pasa de lo que corresponde al período (${cifras}). Pagar de más es liberalidad de la empresa. Si su empresa paga más por pacto o contrato, ignore este aviso.`;
 }
