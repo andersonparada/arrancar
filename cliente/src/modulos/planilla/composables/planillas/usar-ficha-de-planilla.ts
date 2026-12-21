@@ -1,6 +1,8 @@
 import { computed, type ComputedRef } from 'vue';
 import { useRouter } from 'vue-router';
 import { usarSesion } from '@/modulos/core/almacenes/sesion';
+import { usarIntercambio } from '@/modulos/core/composables/intercambio/usar-intercambio';
+import { apiNovedades } from '../../servicios/novedades.api';
 import type { LineaDeRecibo, Planilla, Recibo } from '../../servicios/planillas.api';
 import { esAvisoDeEmbargo } from './avisos-de-embargos';
 import { agruparAvisos, recibosPorRevisar } from './avisos-de-recibo';
@@ -103,6 +105,7 @@ function usarVentanasDeLaFicha(datos: Datos, recargar: () => Promise<void>) {
       ajusteDe(recibo, linea, nombres.nombreDelConcepto(linea.conceptoId, linea.codigo)),
     anulacionDeNovedad: usarAnulacionDeNovedad(nombres.nombreDeLaPersona, recargar),
     pagoDePrestacion: usarPagoDePrestacion(datos.planilla, nombres.listas, recargar),
+    excelDeNovedades: usarIntercambio(apiNovedades.intercambio, recargar),
   };
 }
 
