@@ -4,24 +4,32 @@ import type { RecursosSensibles } from './puertos/recursos-sensibles.js';
 export interface EntradaFiltrable {
   recurso: string;
   anterior: unknown;
+  /** Motivo escrito por quien hizo el cambio: en un recurso sensible también puede revelar el dato. */
+  motivo?: string | null;
 }
 
 /**
- * Regla del core para todo lector de `core.auditoria`: de los recursos con datos sensibles, `anterior` solo se
- * entrega a quien tiene el permiso que el módulo indicó; los demás ven que hubo el cambio, no su contenido.
+ * Regla del core para todo lector de `core.auditoria`: de los recursos con datos sensibles, `anterior` y `motivo` solo
+ * se entregan a quien tiene el permiso que el módulo indicó; los demás ven que hubo el cambio, no su contenido, o ni
+ * siquiera eso si el recurso declara `ocultarExistencia`.
  */
 export class FiltroDeAuditoriaSensible {
   constructor(private readonly recursos: RecursosSensibles) {}
 
-  /** Devuelve las entradas con `anterior` en `null` donde `permisos` no alcance. */
+  /** Devuelve las entradas sin contenido (`anterior` y `motivo` en `null`) donde `permisos` no alcance, y sin las ocultas. */
   filtrar<T extends EntradaFiltrable>(entradas: readonly T[], permisos: ReadonlySet<string>): T[] {
-    return entradas.map((entrada) =>
-      this.puedeVer(entrada.recurso, permisos) ? entrada : { ...entrada, anterior: null },
-    );
+    return entradas
+      .filter((entrada) => this.puedeVer(entrada.recurso, permisos) || !this.recursos.ocultaExistencia(entrada.recurso))
+      .map((entrada) => (this.puedeVer(entrada.recurso, permisos) ? entrada : sinContenido(entrada)));
   }
 
   puedeVer(recurso: string, permisos: ReadonlySet<string>): boolean {
     const exigido = this.recursos.permisoDe(recurso);
     return exigido === undefined || permisos.has(exigido);
   }
+}
+
+function sinContenido<T extends EntradaFiltrable>(entrada: T): T {
+  const vista = { ...entrada, anterior: null };
+  return 'motivo' in entrada ? { ...vista, motivo: null } : vista;
 }

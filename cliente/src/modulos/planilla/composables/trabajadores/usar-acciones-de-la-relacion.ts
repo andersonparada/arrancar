@@ -1,6 +1,7 @@
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { apiTrabajadores, type FichaDeTrabajador } from '../../servicios/trabajadores.api';
-import { datosDeTerminacion, terminacionCerrada } from './edicion-de-cambios-de-ficha';
+import { textoDeAviso } from './opciones-de-trabajador';
+import { datosDeTerminacion, terminacionCerrada } from './edicion-de-terminacion';
 import { usarCambioConVentana } from './usar-cambio-con-ventana';
 
 /** Confirma, ejecuta y, si el servidor lo rechaza, muestra su mensaje. Dice si se hizo. */
@@ -47,14 +48,20 @@ const eliminarAlTrabajador = (id: string, nombre: string): Promise<boolean> =>
     { exito: 'Trabajador eliminado.', error: 'No se pudo eliminar al trabajador.' },
   );
 
+/** Terminar la relación y mostrar los avisos que el servidor dejó (posible contrato indefinido, protección registrada…). */
+async function terminarYAvisar(id: string, edicion: Parameters<typeof datosDeTerminacion>[0]): Promise<void> {
+  const ficha = await apiTrabajadores.terminar(id, datosDeTerminacion(edicion));
+  const avisos = usarAvisos();
+  for (const codigo of ficha.avisosDeLaTerminacion ?? []) avisos.info(textoDeAviso(codigo));
+}
+
 /** Las acciones que cambian la relación: terminar, anular la terminación y eliminar a la persona. */
 export function usarAccionesDeLaRelacion(ficha: { value: FichaDeTrabajador | null }, recargar: () => Promise<void>) {
   const id = (): string => ficha.value?.trabajador.id as string;
-  const terminar = usarCambioConVentana(
-    terminacionCerrada,
-    (edicion) => apiTrabajadores.terminar(id(), datosDeTerminacion(edicion)),
-    { exito: 'Relación terminada.', recargar },
-  );
+  const terminar = usarCambioConVentana(terminacionCerrada, (edicion) => terminarYAvisar(id(), edicion), {
+    exito: 'Relación terminada.',
+    recargar,
+  });
 
   return {
     terminar,

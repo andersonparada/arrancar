@@ -4,6 +4,7 @@ import type {
   EntradaDeFiniquito,
 } from '../dominio/calculo/finiquito/tipos.js';
 import { provisionadoDeLaCadena } from '../dominio/calculo/finiquito/provisionado.js';
+import type { LectorDeCifras } from './lector-de-cifras.js';
 import type {
   CondicionDeSalario,
   HistorialDeLaPersona,
@@ -11,10 +12,39 @@ import type {
   RelacionPorLiquidar,
 } from './puertos/puertos-de-finiquito.js';
 
+/** Lo de la relación que el armador usa: lo demás de `RelacionPorLiquidar` es del recibo. */
+export type RelacionParaElArmador = Pick<
+  RelacionPorLiquidar,
+  | 'fechaDeFin'
+  | 'antiguedadDesde'
+  | 'actividad'
+  | 'tipoDePago'
+  | 'unidadDelSalario'
+  | 'salarioBase'
+  | 'condiciones'
+  | 'condicionesDeLaCadena'
+>;
+
 /** Las cifras de la ley que lee el finiquito, con los dos promedios de las vacaciones (CT art. 134). */
 export interface CifrasLeidasParaElFiniquito extends CifrasDeFiniquito {
   mesesDelPromedioAgricola: number;
   mesesDelPromedioGeneral: number;
+}
+
+/** Las cifras de la ley vigentes en la fecha: lo que lee tanto el finiquito como el cálculo de lo que corresponde de una prestación. */
+export async function leerCifrasDeFiniquito(
+  cifras: Pick<LectorDeCifras, 'parametro'>,
+  fecha: string,
+): Promise<CifrasLeidasParaElFiniquito> {
+  const leer = async (clave: Parameters<typeof cifras.parametro>[0]) => (await cifras.parametro(clave, fecha)).valor;
+  return {
+    aguinaldoPct: await leer('aguinaldo_pct'),
+    bono14Pct: await leer('bono_14_pct'),
+    vacacionesDiasPorAnio: await leer('vacaciones_dias_por_anio'),
+    periodosAnterioresMaximos: await leer('finiquito_periodos_anteriores_max'),
+    mesesDelPromedioAgricola: Number(await leer('vacaciones_meses_promedio_agricola')),
+    mesesDelPromedioGeneral: Number(await leer('vacaciones_meses_promedio_general')),
+  };
 }
 
 /** El salario mensual solo si se paga por mes o por quincena; con jornal, destajo, mixto o por día u hora, no hay fijo. */
@@ -26,7 +56,7 @@ function salarioMensualDe(condicion: Pick<CondicionDeSalario, 'tipoDePago' | 'un
 }
 
 /** ¿La ventana del promedio de las vacaciones es de la empresa agrícola o ganadera (3 meses)? */
-function esAgricola(relacion: RelacionPorLiquidar, politica: PoliticaDeFiniquito): boolean {
+function esAgricola(relacion: RelacionParaElArmador, politica: PoliticaDeFiniquito): boolean {
   if (politica.empresaAgricola === 'segun_condicion') return relacion.actividad === 'agricola';
   return politica.empresaAgricola === 'si';
 }
@@ -57,11 +87,13 @@ function historialDeLaCadena(historial: HistorialDeLaPersona, antiguedadDesde: s
     historial: historial.recibos.filter(dentro),
     pagos: historial.pagos.filter(dentro),
     goces: historial.goces.filter(dentro),
-    provisionado: provisionadoDeLaCadena({
-      lineas: historial.provisiones,
-      desde: antiguedadDesde,
-      alCorte: saldoEntra ? historial.provisionesDelSaldo : undefined,
-    }),
+    provisionado:
+      historial.provisionado ??
+      provisionadoDeLaCadena({
+        lineas: historial.provisiones,
+        desde: antiguedadDesde,
+        alCorte: saldoEntra ? historial.provisionesDelSaldo : undefined,
+      }),
   };
 }
 
@@ -71,7 +103,7 @@ function historialDeLaCadena(historial: HistorialDeLaPersona, antiguedadDesde: s
  * las reglas de la empresa y las cifras de la ley.
  */
 export function entradaDeFiniquito(
-  relacion: RelacionPorLiquidar,
+  relacion: RelacionParaElArmador,
   datos: { historial: HistorialDeLaPersona; politica: PoliticaDeFiniquito; cifras: CifrasLeidasParaElFiniquito },
 ): EntradaDeFiniquito {
   const { politica, cifras } = datos;

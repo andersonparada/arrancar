@@ -16,6 +16,7 @@ import {
   RetiroSinSaldo,
   SoloElCustodioEntrega,
 } from './errores-de-pago.js';
+import { CobroAlCustodioNoPermitido, CustodioSinTercero, TerceroDelCustodioNoExiste } from './errores-de-custodio.js';
 
 /** El monto del retiro en centavos. @throws MontoDeRetiroInvalido */
 export function exigirMontoDeRetiro(centavos: number): number {
@@ -100,6 +101,29 @@ export function exigirDestinoDelFaltante(
   if (faltanteCentavos === 0) return null;
   if (!destino) throw new DestinoDelFaltanteObligatorio();
   return destino;
+}
+
+/**
+ * El faltante cobrado al custodio exige su tercero (A3).
+ * @throws CustodioSinTercero
+ */
+export function exigirTerceroDelCustodio(
+  destino: DestinoDelFaltante | null,
+  custodioTerceroId: string | null | undefined,
+): string | null {
+  if (destino !== 'cuenta_por_cobrar_al_custodio') return null;
+  if (!custodioTerceroId) throw new CustodioSinTercero();
+  return custodioTerceroId;
+}
+
+/** @throws CobroAlCustodioNoPermitido */
+export function exigirCobroPermitido(permitido: boolean): void {
+  if (!permitido) throw new CobroAlCustodioNoPermitido();
+}
+
+/** @throws TerceroDelCustodioNoExiste */
+export function exigirTerceroExistente(existe: boolean): void {
+  if (!existe) throw new TerceroDelCustodioNoExiste();
 }
 
 /** @throws SoloElCustodioEntrega */

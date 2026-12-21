@@ -1,0 +1,82 @@
+import { describe, expect, it } from 'vitest';
+import { CondonacionDeAnticipoPendiente, HechoIncompleto } from '../errores-de-hechos.js';
+import { ReglaDeAnticipoDePlanillaAnulado, ReglaDeAnticipoDePlanillaPagado } from './planilla-anticipos.js';
+import { descuadre, evento, lineasDe } from './pruebas-de-reglas.soporte.js';
+
+const anticipo = {
+  empresaId: 'e',
+  descuentoId: 'd-1',
+  trabajadorId: 't-1',
+  terceroId: 'ter-1',
+  fecha: '2026-12-01',
+  forma: 'transferencia',
+  movimientoId: 'm-1',
+  cuentaBancariaId: 'banco-1',
+  montoCentavos: 40_000,
+};
+
+const pagar = (cambios: object) =>
+  new ReglaDeAnticipoDePlanillaPagado().planear(evento('planilla.anticipo_pagado', { ...anticipo, ...cambios }));
+
+const anular = (cambios: object) =>
+  new ReglaDeAnticipoDePlanillaAnulado().planear(
+    evento('planilla.anticipo_anulado', {
+      ...anticipo,
+      fechaDeAnulacion: '2026-12-05',
+      tipo: 'reversion',
+      saldoCondonadoCentavos: 0,
+      ...cambios,
+    }),
+  );
+
+describe('anticipos de salario (§9.3)', () => {
+  it('entregarlo por Bancos debita la cuenta por cobrar del trabajador y acredita el banco', () => {
+    const plan = pagar({});
+
+    expect(descuadre(plan)).toBe(0);
+    expect(lineasDe(plan)).toMatchObject([
+      { rol: 'cuentas_por_cobrar_a_empleados', terceroId: 'ter-1', debe: 40_000 },
+      { rol: 'cuenta_bancaria', llave: 'banco-1', haber: 40_000 },
+    ]);
+  });
+
+  it('sin banco acredita la caja general de planilla, y sin cuenta del banco queda incompleto', () => {
+    expect(
+      lineasDe(pagar({ forma: 'efectivo_sin_banco', movimientoId: null, cuentaBancariaId: null }))[1],
+    ).toMatchObject({ rol: 'caja_general_de_planilla', haber: 40_000 });
+    expect(() => pagar({ cuentaBancariaId: null })).toThrow(HechoIncompleto);
+  });
+
+  it('un anticipo en cero no deja partida', () => {
+    expect(pagar({ montoCentavos: 0 }).tipo).toBe('sin_partida');
+  });
+
+  it('revertirlo deshace solo su partida con la fecha de la anulación', () => {
+    const plan = anular({});
+
+    expect(plan).toMatchObject({
+      tipo: 'cancelacion',
+      cancelacion: {
+        fechaDelHecho: '2026-12-05',
+        origen: { modulo: 'planilla.anticipos', documentoId: 'd-1' },
+        cancelacion: { forma: 'reversar' },
+      },
+    });
+  });
+
+  it('condonarlo queda pendiente visible, sin ignorarse ni mover la cuenta por cobrar, y sin el monto', () => {
+    let error: unknown;
+    try {
+      anular({ tipo: 'condonacion', saldoCondonadoCentavos: 25_000 });
+    } catch (causa) {
+      error = causa;
+    }
+
+    expect(error).toBeInstanceOf(CondonacionDeAnticipoPendiente);
+    const { message } = error as Error;
+    expect(message).toContain('Condonación de anticipo pendiente de tratamiento');
+    expect(message).toContain('ter-1');
+    expect(message).toContain('2026-12-05');
+    expect(message).not.toContain('250');
+  });
+});

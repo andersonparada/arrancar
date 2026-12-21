@@ -28,6 +28,9 @@ export interface LineaDePartida {
   cuentaBancariaId: string | null;
   activoId: string | null;
   documentoId: string | null;
+  /** Si la línea es una lectura reservada: el permiso que levanta la reserva y la referencia que ven los demás (P-14). */
+  permisoDeLectura?: string | null;
+  referenciaReservada?: string | null;
 }
 
 function montoValido(monto: number, numero: number): void {

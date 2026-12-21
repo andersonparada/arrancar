@@ -13,6 +13,7 @@ import {
   SlidersHorizontal,
   Users,
 } from 'lucide-vue-next';
+import { PRIMEROS_PASOS_CORE } from './primeros-pasos';
 import { GRUPOS_CORE, VENTANAS_CORE } from './textos';
 import type { DefinicionModuloCliente } from './tipos';
 
@@ -20,6 +21,7 @@ const DE_SOPORTE = { soloSuperacceso: true, requiereEmpresa: false } as const;
 
 export const moduloCore: DefinicionModuloCliente = {
   clave: 'core',
+  primerosPasos: PRIMEROS_PASOS_CORE,
   rutas: [
     {
       path: '/',

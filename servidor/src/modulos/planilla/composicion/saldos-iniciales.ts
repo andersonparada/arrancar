@@ -67,6 +67,8 @@ function intercambioDeSaldos(
     notasDeInstrucciones: [
       'Cada fila es una persona que ya trabajaba al día anterior a la fecha de inicio de la empresa; se escribe por su nombre o su código.',
       'Lo que se deja vacío vale cero. Los acumulados son de la relación laboral que estaba en curso al corte.',
+      'Provisión de aguinaldo: lo devengado desde el 1-12 hasta el corte, sin lo pendiente del período anterior. Provisión de Bono 14: lo devengado desde el 1-7 hasta el corte, sin lo pendiente del período anterior. Lo pendiente va en su propia columna y la apertura contable suma las dos.',
+      'Aguinaldo pendiente del período anterior: lo que se debía en la fecha del corte. Si en diciembre pagó solo la mitad, la otra mitad va aquí.',
       'Si el aguinaldo o el Bono 14 pendiente del período anterior es cero, escriba Sí en su columna «Confirmo … pendiente en Q0»: confirma que se pagó en su totalidad y el finiquito no lo volverá a pagar.',
     ],
   });

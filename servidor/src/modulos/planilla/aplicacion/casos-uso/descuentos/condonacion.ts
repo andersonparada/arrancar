@@ -1,5 +1,5 @@
 import { aCentavos } from '../../../../core/compartido/dominio/centavos.js';
-import { esCondonable } from '../../../dominio/datos-de-descuento.js';
+import { esCondonable, type CausaDelCierre } from '../../../dominio/datos-de-descuento.js';
 import { QuienRegistroOPagoNoCondona } from '../../../dominio/errores-de-descuento.js';
 import type { AvisoDePago } from '../../../dominio/pagos/avisos-de-pago.js';
 import type { DescuentoDto, VistaDeDescuentos } from '../../dto/descuento.dto.js';
@@ -18,6 +18,10 @@ export function saldoCondonado(descuento: Pick<DescuentoDto, 'clase' | 'saldo'>)
  */
 export const saldoDesconocido = (descuento: Pick<DescuentoDto, 'clase' | 'saldo'>): boolean =>
   esCondonable(descuento.clase) && descuento.saldo === null;
+
+/** La causa de terminar a mano: `condonacion` si deja saldo sin cobrar (o desconocido); `manual` si no hay nada que perdonar. */
+export const causaDelCierreManual = (descuento: Pick<DescuentoDto, 'clase' | 'saldo'>): CausaDelCierre =>
+  saldoDesconocido(descuento) || saldoCondonado(descuento) > 0 ? 'condonacion' : 'manual';
 
 /** Aviso que acompaña a toda condonación mientras el contador no dicte el tratamiento (§31.4). */
 export const AVISO_CONDONACION_PUEDE_SER_SALARIO: AvisoDePago = {

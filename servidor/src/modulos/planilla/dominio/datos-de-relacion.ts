@@ -4,6 +4,7 @@ export const CAUSAS_DE_FIN = [
   'renuncia',
   'despido_justificado',
   'despido_injustificado',
+  'despido_indirecto',
   'mutuo_acuerdo',
   'fin_de_plazo_u_obra',
   'fallecimiento',
@@ -56,4 +57,14 @@ export interface DatosDeRelacion {
 export interface TerminacionDeRelacion {
   fechaDeFin: string;
   causaDeFin: CausaDeFin;
+  /** Solo en renuncia o mutuo acuerdo: la ratificación ante la Inspección General de Trabajo, si se hizo. */
+  ratificacion?: RatificacionDeRenuncia | null;
 }
+
+/** La ratificación de una renuncia o de un acuerdo ante la Inspección General de Trabajo (opcional; la mejor prueba de que fue libre). */
+export interface RatificacionDeRenuncia {
+  fecha: string;
+  acta: string;
+}
+
+export const LARGO_MAXIMO_DEL_ACTA = 60;

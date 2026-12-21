@@ -10,7 +10,7 @@ import PersonasConOtraCausa from '../componentes/temporada/PersonasConOtraCausa.
 import ResultadoDeLaTemporada from '../componentes/temporada/ResultadoDeLaTemporada.vue';
 import SeleccionDeLaTemporada from '../componentes/temporada/SeleccionDeLaTemporada.vue';
 import { idsElegidos } from '../composables/trabajadores/edicion-de-temporada';
-import { TEXTO_DE_LA_CASILLA_DE_INAMOVILIDAD } from '../composables/trabajadores/edicion-de-cambios-de-ficha';
+import { TEXTO_DE_LA_CASILLA_DE_INAMOVILIDAD } from '../composables/trabajadores/edicion-de-terminacion';
 import { OPCIONES_DE_CAUSA_DEL_LOTE } from '../composables/trabajadores/causas-de-fin';
 import { usarTerminarTemporada } from '../composables/trabajadores/usar-terminar-temporada';
 import { VENTANAS_PLANILLA } from '../textos';

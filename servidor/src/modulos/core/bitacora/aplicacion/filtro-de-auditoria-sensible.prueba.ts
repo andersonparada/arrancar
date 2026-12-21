@@ -3,7 +3,11 @@ import { FiltroDeAuditoriaSensible } from './filtro-de-auditoria-sensible.js';
 import type { RecursosSensibles } from './puertos/recursos-sensibles.js';
 
 const recursos: RecursosSensibles = {
-  permisoDe: (recurso) => (recurso === 'planilla.trabajadores' ? 'planilla.montos.ver' : undefined),
+  permisoDe: (recurso) => {
+    if (recurso === 'planilla.trabajadores') return 'planilla.montos.ver';
+    return recurso === 'planilla.oculto' ? 'planilla.oculto.ver' : undefined;
+  },
+  ocultaExistencia: (recurso) => recurso === 'planilla.oculto',
 };
 const filtro = new FiltroDeAuditoriaSensible(recursos);
 const cuenta = { recurso: 'planilla.trabajadores', anterior: { numeroDeCuenta: '****1234' } };
@@ -25,5 +29,19 @@ describe('filtro de auditoría sensible', () => {
 
     expect(filtro.filtrar(original, new Set())[1]).toBe(abierta);
     expect(original[0]?.anterior).not.toBeNull();
+  });
+
+  it('sin el permiso deja sin motivo la entrada de un recurso sensible', () => {
+    const entrada = { ...cuenta, motivo: 'Dato revelador' };
+
+    expect(filtro.filtrar([entrada], new Set())[0]).toEqual({ ...cuenta, anterior: null, motivo: null });
+    expect(filtro.filtrar([entrada], new Set(['planilla.montos.ver']))[0]?.motivo).toBe('Dato revelador');
+  });
+
+  it('un recurso que oculta su existencia desaparece para quien no tiene el permiso', () => {
+    const oculta = { recurso: 'planilla.oculto', anterior: { fecha: '2026-01-01' }, motivo: 'x' };
+
+    expect(filtro.filtrar([oculta, abierta], new Set())).toEqual([abierta]);
+    expect(filtro.filtrar([oculta, abierta], new Set(['planilla.oculto.ver']))).toEqual([oculta, abierta]);
   });
 });

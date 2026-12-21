@@ -8,7 +8,9 @@ import { configuracionDeDeclaraciones } from './configuracion-de-declaraciones.j
 import { configuracionDePagos } from './configuracion-de-pagos.js';
 import { configuracionDeEmbargos } from './configuracion-de-embargos.js';
 import { configuracionDeImpresion } from './configuracion-de-impresion.js';
+import { configuracionDeContabilidad } from './configuracion-de-contabilidad.js';
 import { configuracionDeLaCarga } from './configuracion-de-la-carga.js';
+import { configuracionDeTerminacion } from './configuracion-de-terminacion.js';
 
 const NIVELES = ['empresa', 'instalacion'] as const;
 
@@ -42,6 +44,26 @@ export const configuracionDePlanilla: DefinicionConfiguracion[] = [
       'Cómo se provisiona la indemnización en cada recibo: ninguna, o la fiscal (el porcentaje fiscal sobre la base de indemnización).',
     esquema: z.enum(['ninguna', 'fiscal']),
     predeterminado: 'fiscal',
+    niveles: NIVELES,
+    publica: false,
+    auditada: true,
+  }),
+  definirConfiguracion({
+    clave: 'planilla.provisiones.indemnizacion_en_contratos_a_plazo',
+    descripcion:
+      'Si se provisiona indemnización a los contratos a plazo fijo y por obra determinada. Por omisión no: solo se indemniza el contrato indefinido despedido sin causa justa.',
+    esquema: z.boolean(),
+    predeterminado: false,
+    niveles: NIVELES,
+    publica: false,
+    auditada: true,
+  }),
+  definirConfiguracion({
+    clave: 'planilla.provisiones.indemnizacion_en_toda_terminacion',
+    descripcion:
+      'Para la empresa que indemniza siempre por voluntad, reglamento o pacto colectivo: con «sí», la provisión de indemnización nunca se libera al liquidar a una persona. Con «no» (por omisión) se libera solo cuando la causa no da derecho a ella: renuncia, fin de un plazo u obra que no forma cadena, o cuando la misma planilla la paga. Las demás causas (despido, mutuo acuerdo, muerte, causa desconocida) la dejan retenida para el ajuste del cierre.',
+    esquema: z.boolean(),
+    predeterminado: false,
     niveles: NIVELES,
     publica: false,
     auditada: true,
@@ -133,4 +155,6 @@ export const configuracionDePlanilla: DefinicionConfiguracion[] = [
   ...configuracionDeDeclaraciones,
   ...configuracionDeImpresion,
   ...configuracionDeLaCarga,
+  ...configuracionDeTerminacion,
+  ...configuracionDeContabilidad,
 ];

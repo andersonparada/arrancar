@@ -279,7 +279,7 @@ describe('condiciones con recibos', () => {
     expect(condicion.id).toBe(escenario.condicionId);
     expect(corregida.cuerpo.error.codigo).toBe('condicion_con_recibos');
     expect(eliminada.estado).toBeGreaterThanOrEqual(400);
-    expect(trabajador.cuerpo.error.codigo).toBe('trabajador_con_recibos');
+    expect(trabajador.cuerpo.error.codigo).toBe('trabajador_con_registros_que_conservar');
   });
 
   it('el grupo de pago con planillas no se elimina: queda inactivarlo', async () => {

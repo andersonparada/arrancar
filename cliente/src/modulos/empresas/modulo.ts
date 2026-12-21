@@ -1,10 +1,12 @@
 import { Building2, Landmark, MapPin, MapPinned, Network } from 'lucide-vue-next';
 import type { DefinicionModuloCliente } from '@/modulos/core/tipos';
+import { PRIMEROS_PASOS_EMPRESAS } from './primeros-pasos';
 import { NOMBRE_EMPRESAS, VENTANAS_EMPRESAS } from './textos';
 // generador: importaciones
 
 export const moduloEmpresas: DefinicionModuloCliente = {
   clave: 'empresas',
+  primerosPasos: PRIMEROS_PASOS_EMPRESAS,
   rutas: [
     {
       path: '/empresas',

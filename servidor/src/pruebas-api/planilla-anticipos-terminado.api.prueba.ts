@@ -50,7 +50,7 @@ describe('un descuento terminado no se anula', () => {
     expect(actual.cuerpo.estado).toBe('terminado');
   });
 
-  it('un anticipo en efectivo ya condonado al terminarlo no publica anticipo_anulado al intentar anularlo', async () => {
+  it('un anticipo en efectivo condonado al terminarlo publica anticipo_anulado una vez y no otra al intentar anularlo', async () => {
     const registrado = await cuenta.propietario.post('/api/planilla/anticipos', {
       trabajadorId: escenario.trabajadorId,
       monto: '300.00',
@@ -59,11 +59,14 @@ describe('un descuento terminado no se anula', () => {
     });
     const id = registrado.cuerpo.descuento.id;
     await cuenta.propietario.post(`/api/planilla/descuentos/${id}/terminar`, MOTIVO);
+    const alTerminar = await eventosDe(id, 'planilla.anticipo_anulado');
 
     const intento = await cuenta.propietario.post(`/api/planilla/descuentos/${id}/anular`, MOTIVO);
 
     expect(intento.cuerpo.error.codigo).toBe('descuento_ya_terminado');
-    expect(await eventosDe(id, 'planilla.anticipo_anulado')).toEqual([]);
+    expect(alTerminar).toHaveLength(1);
+    expect(alTerminar[0]?.datos).toMatchObject({ tipo: 'condonacion', saldoCondonadoCentavos: 30_000 });
+    expect(await eventosDe(id, 'planilla.anticipo_anulado')).toEqual(alTerminar);
   });
 });
 

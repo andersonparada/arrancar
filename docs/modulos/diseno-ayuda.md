@@ -399,12 +399,13 @@ contador (2026-12-15). Antes de programarlos se comprueban contra el código (pr
    corregido por el contador, 2.6).
 3. **Fecha de inicio.**
 4. **Roles** (si aplica).
-5. **Usuarios** (si aplica).
-6. **Localidades** (opcional).
+5. **Localidades** (opcional).
+6. **Usuarios** (si aplica).
 7. **«Sus módulos y ajustes»** (informativo).
 
-El contador sugiere poner Localidades antes de Usuarios, por la forma de trabajar y no por algo fiscal («al dar
-acceso ya existe qué asignar»). Lo vuelve a mirar el representante en AY-4, cuando revisa el orden en pantalla.
+El contador sugirió poner Localidades antes de Usuarios, por la forma de trabajar y no por algo fiscal («al dar
+acceso ya existe qué asignar»). El representante lo aceptó en la revisión de AY-4 (2026-12-21, abajo): el orden
+vigente es el de esta lista.
 
 **Con Contabilidad activa** (contador, 2.8), la puesta en marcha completa sigue este orden, y **«Cerrar la carga» es
 siempre el último paso**: datos y fecha de inicio → saldos iniciales por módulo → inicio contable → nomenclatura →
@@ -557,7 +558,7 @@ de lo tocado, y borra sus bases de prueba.
 | **AY-1**   | servidor              | Contrato `puestaEnMarcha` (con `permisos` en lista), validaciones del registro (S-1, S-3), contexto `core/puesta-en-marcha` (caso de uso, `GET /api/puesta-en-marcha` con `proteger()`, esquema Zod, solo lectura, tiempos máximos, savepoint por paso, límite de 30/min, `Cache-Control`) y las variables `core.ayuda.*`. Pruebas de §3.4. **Pendiente (2026-12-16):** el esquema de `core.ayuda.contacto_de_soporte` rechaza `\p{Cc}` y `\p{Cf}`; la variable nunca pasa a nivel empresa; prueba de que un rol con acceso total no puede cambiarla.            | AY-0                | Antes: `arquitecto-de-datos` (solo lectura, savepoint, tiempos) y `seguridad` confirma lo aplicado. Después: revisión de Opus.                                                                  | **Hecho (2026-12-15)**    |
 | **AY-2**   | servidor              | Pasos de core (`core.roles`, `core.usuarios`) y de empresas (`nit`, `razon-social`, `fecha-de-inicio`, `localidades` sin `security definer`).                                                                                                                                                                                                       | AY-1                | Antes: `arquitecto-de-datos` confirma localidades sin función (S-2). Después: revisión de Opus.                                                                                                | **Hecho (2026-12-15)**    |
 | **AY-3**   | cliente               | Piezas base: tipos, prop `ayuda` en `EncabezadoPagina`, `VentanaDeAyuda`, `AyudaAmpliada`, `AvisoDeRequisito` (rutas internas), `ayuda` en `CampoSelector`, acción estándar en `EstadoVacio`, `glosario.ts` (sin términos fiscales), regla `vue/no-v-html`. Pruebas de componentes.                                                                    | AY-0 (en paralelo con AY-1) | Revisión de Opus; `pruebas-qa` revisa la accesibilidad (teclado, lector de pantalla, celular).                                                                                         | Programado; falta la revisión de accesibilidad de `pruebas-qa` (junto con AY-5)   |
-| **AY-4**   | cliente               | Guía «Primeros pasos»: `ApiPuestaEnMarcha`, `juntar-pasos.ts` y `estado-de-la-guia.ts` con pruebas (ocultar por grupo, omitir con «Volver a mostrar», aviso de grupo nuevo), `usar-primeros-pasos.ts`, `GuiaDePrimerosPasos`/`PasoDeLaGuia`, montaje en `PanelInicio`, `BotonDeGuia` y el paso «Sus módulos y ajustes». Corregir de paso que `PanelInicio` llame a `construirMenu` sin `funcionEncendida`. | AY-1, AY-2, AY-3    | `representante-del-usuario` (orden en pantalla, incluida la sugerencia del contador sobre Localidades); `pruebas-qa` de punta a punta con propietario, empleado sin permisos y soporte.        | Aprobado (2026-12-15)    |
+| **AY-4**   | cliente               | Guía «Primeros pasos»: `ApiPuestaEnMarcha`, `juntar-pasos.ts` y `estado-de-la-guia.ts` con pruebas (ocultar por grupo, omitir con «Volver a mostrar», aviso de grupo nuevo), `usar-primeros-pasos.ts`, `GuiaDePrimerosPasos`/`PasoDeLaGuia`, montaje en `PanelInicio`, `BotonDeGuia` y el paso «Sus módulos y ajustes». Corregir de paso que `PanelInicio` llame a `construirMenu` sin `funcionEncendida`. | AY-1, AY-2, AY-3    | `representante-del-usuario` (orden en pantalla, incluida la sugerencia del contador sobre Localidades); `pruebas-qa` de punta a punta con propietario, empleado sin permisos y soporte.        | **Cliente hecho y revisado por el representante (2026-12-21; Localidades antes de Usuarios, con pruebas de la guía); falta el QA de punta a punta**    |
 | **AY-5**   | cliente               | Textos de «Configurar la empresa» (§4): `core/ayuda.ts` y `empresas/ayuda.ts` en Elegir empresa, Empresas lista y ficha, Localidades, Departamentos, Inmuebles, Usuarios, Roles, Permisos de usuario y Mi contraseña; estados vacíos que faltan; etiqueta «Nombre o razón social»; prueba de cobertura de `ayuda` y de rutas internas.             | AY-3                | `representante-del-usuario` (tono); `pruebas-qa` en el navegador comprueba cada frase que describe la app.                                                                                     | Programado (2026-12-16); falta la comprobación de `pruebas-qa` en el navegador (escritorio y celular, en especial las frases de la llave y del escudo) |
 | **AY-6**   | servidor + cliente    | Ayuda fiscal: NIT de la empresa (sin «CF»), tipo de persona, régimen de IVA, régimen de ISR y agente de retención en `SeccionFiscalDeEmpresa.vue` y en la ficha; términos fiscales del glosario; los textos de `libro-de-compras/textos.ts` de §4. Servidor: paso `libro-de-compras.datos-fiscales`, solo con Libro de compras activo; sin él, paso informativo sin casilla (§6, régimen sin Libro de compras); `contador-guatemala` valida su texto y se comprueba en el código qué supone cada módulo sin datos fiscales.                                                  | AY-1, AY-3          | **Antes:** `contador-guatemala` valida al 100 % cada texto (todos los regímenes, sin suponer agente retenedor), incluida la frase «ya no se puede mover libremente». Después: representante y Opus. | Servidor y cliente hechos (2026-12-21); **no se une hasta la consulta única del coordinador a `contador-guatemala` (§5, segunda revisión)**; falta el paso informativo y el aviso P6 en la guía (AY-4), la confirmación del contador de los artículos y `pruebas-qa` |
 | **AY-7**   | cliente (y algo de servidor) | Correcciones que la ayuda no debe tapar (lista debajo).                                                                                                                                                                                                                                                                                       | – (independiente)   | Revisión de Opus; `pruebas-qa`; `seguridad` revisa `SinPermiso` (S-7).                                                                                                                         | Hecho (2026-12-15) |
@@ -654,6 +655,62 @@ de lo tocado, y borra sus bases de prueba.
 - AY-4: que el cliente trate como informativo el paso de localidades cuando faltan sus permisos, y que junte `empresas.nit` con `empresas.razon-social` en una línea.
 - Revisión de Opus de AY-1 y AY-2 y confirmación de `seguridad` de lo aplicado (S-1 a S-6), según la tabla de pasos.
 - S-6 (service worker): `vite.config.ts` excluye `/api/` del `navigateFallback` y no define `runtimeCaching`, así que el service worker no guarda la ruta; si AY-4 cambia esa configuración, se revisa de nuevo.
+
+**AY-4, programado en el cliente (2026-12-21).** La guía «Primeros pasos» de Inicio. Sin cambios en el servidor.
+
+- Lógica pura en `core/ayuda/`: `juntar-pasos.ts` (módulos activos, permisos, orden, cruce con el avance del servidor y lo omitido; descarta toda ruta no interna; arma los grupos con su avance) y `estado-de-la-guia.ts` (ocultar por grupo, omitir con «Volver a mostrar», aviso de grupo nuevo; `localStorage` por usuario y empresa, con lo leído validado), con pruebas.
+- `ApiPuestaEnMarcha` (`core/servicios/puesta-en-marcha.api.ts`), el almacén `guia-de-inicio` (lo comparten Inicio y el menú) y el composable `usar-primeros-pasos.ts` (`usarCarga`; si no hay ningún paso que el usuario pueda ver, o `core.ayuda.mostrar_primeros_pasos` es falso, no pide nada).
+- Componentes: `GuiaDePrimerosPasos`, `PasoDeLaGuia` y `BotonDeGuia` («Guía de inicio» sobre el pie del menú, que la vuelve a abrir y lleva a Inicio). `PanelInicio` la monta y ahora pasa `funcionEncendida` a `construirMenu` (corrección pedida).
+- Textos de los pasos en `core/primeros-pasos.ts`, `empresas/primeros-pasos.ts` y `libro-de-compras/primeros-pasos.ts` (no se agregan a `ayuda.ts`, que ya va en 169 líneas).
+
+Decisiones de interfaz:
+
+- **El paso de localidades pide en el cliente solo `empresas.localidades.ver`** (el de abrir la lista). Si el servidor no lo devuelve (faltan «ver todas» o «crear»), el cliente lo muestra como informativo, con enlace y sin casilla. La regla vale para cualquier paso: clave que el servidor no devolvió = paso informativo; el cliente nunca adivina si está hecho. Los demás pasos piden los mismos permisos que el servidor y, sin ellos, no se muestran.
+- **NIT y nombre o razón social son una sola línea** (`empresas.datos`, con las dos claves): hecha solo si ambas lo están.
+- **Los enlaces de datos de la empresa, datos fiscales y fecha de inicio llevan a la ficha de la empresa activa** (`/empresas/:empresaActiva`, el marcador se cambia por el id de la sesión, codificado), un clic menos que pasar por la lista.
+- **Localidades es opcional:** no cuenta en «N de M listos» ni para dar la guía por lista.
+- **Sin casilla:** un paso que el servidor no pudo calcular (`hecho: null`) o que no llegó se ve «No se pudo comprobar» (para lector de pantalla); no rompe Inicio. Mientras llega el avance no se muestra la guía, para que no cambie de forma.
+- **«Sus módulos y ajustes»** lista los módulos activos con el nombre de su menú (sin Empresas ni el core) y dice «Esto lo activa soporte» con el contacto de la sesión (por interpolación, sin HTML). Si no queda ningún paso con casilla, tampoco aparece.
+- **Ocultar** es por grupo; con la guía oculta, un grupo nuevo se anuncia en una línea («Hay pasos nuevos: …. Ver»); sin nada oculto, un grupo nuevo se ve como los demás. Un grupo listo se pliega a una línea con «Ver la guía».
+- Accesibilidad: lista con texto del estado para lector de pantalla, barra de avance con `role="progressbar"`, «¿Por qué?» con `<details>`, acciones que bajan de línea en el celular.
+- **Orden:** datos, fiscales, fecha, roles, localidades, usuarios, módulos (Localidades con `orden` 450, entre Roles 400 y Usuarios 500; ver la respuesta del representante del 2026-12-21). Cambiarlo es cambiar un número `orden` en cada archivo `primeros-pasos.ts`; una prueba fija el orden vigente.
+
+*Respuesta del representante del usuario (2026-12-21), revisión de AY-4.*
+
+**1. Orden de Localidades en «Primeros pasos»** (reemplaza la nota «Lo vuelve a mirar el representante en AY-4» de §4 y la línea de §6 sobre AY-4).
+- **Localidades va antes de Usuarios**, como sugirió el contador. Así, al dar acceso a alguien ya existen los roles (qué puede hacer) y los lugares que se le asignan (dónde). Se evita el caso «le di acceso y no ve las localidades». En una finca se registran primero las fincas o parcelas y después se da acceso al caporal de cada una.
+- **Orden vigente:** 1) datos de la empresa: NIT y nombre o razón social, 2) datos fiscales, 3) fecha de inicio, 4) Roles (si aplica), 5) Localidades (opcional), 6) Usuarios (si aplica), 7) «Sus módulos y ajustes» (informativo).
+- Localidades sigue siendo opcional: no cuenta en «N de M listos» ni para dar la guía por lista.
+- **No es configurable por empresa:** es el orden en pantalla de una guía de ayuda, no una regla de negocio. Se define con el número `orden` de cada `primeros-pasos.ts` (Localidades queda entre Roles 400 y Usuarios 500, por ejemplo 450). La prueba de orden fija el nuevo.
+- Esto reemplaza el orden que el representante dio el 2026-12-15. No era una decisión del dueño, así que no se escaló. El dueño puede revisarlo.
+
+**2. Pruebas de la guía en el cliente** (hallazgo de código, no de producto). Antes de unir hay que probar el composable, el botón y el almacén con la sesión simulada (o montando PanelInicio). La prueba debe fijar este comportamiento, ya decidido:
+- Con `core.ayuda.mostrar_primeros_pasos` en falso no se pide /puesta-en-marcha y no se ven ni la guía ni el botón «Guía de inicio». El valor predeterminado es verdadero y lo cambia soporte.
+- Sin pasos posibles no se pide el avance.
+- Un grupo oculto desaparece y un grupo nuevo solo se anuncia («Hay pasos nuevos: … Ver»).
+- El estado se vuelve a leer al cambiar de usuario o de empresa.
+- Ocultar u omitir se guarda, y «Guía de inicio» vuelve a mostrar los grupos.
+
+**Dictámenes considerados:** el contador sugirió Localidades antes de Usuarios por la forma de trabajar, no por algo fiscal. Se aceptó. La revisión de código pidió las pruebas del cliente. Se mantienen como requisito para unir.
+
+*Hecho (2026-12-21):* `orden` de Localidades pasó a 450, la prueba de orden (`cobertura-de-ayuda.prueba.ts`) fija el nuevo, y hay pruebas de `usar-primeros-pasos.ts`, del almacén `guia-de-inicio.ts` y de `BotonDeGuia.vue`.
+
+*Respuesta del representante del usuario (2026-12-21), segunda revisión de AY-4: guía con solo pasos opcionales.*
+
+- La guía de inicio, su botón «Guía de inicio» del pie del menú y la petición del avance (`/api/puesta-en-marcha`) aparecen solo si el usuario tiene al menos un paso **con casilla y no opcional**. Localidades es opcional y no da la guía por sí sola, aunque el servidor pueda calcularla. Tampoco la dan los pasos informativos, incluida Localidades cuando el servidor no la calcula. Esos pasos se muestran junto a otros pasos.
+- Un empleado que solo tiene `empresas.localidades.ver` (por ejemplo, un caporal con su localidad asignada) no ve el botón ni la guía, y el cliente no pide el avance. Llega a Localidades por el menú.
+- Fundamento: §2.1 («si no queda ningún paso con casilla, la guía no aparece; un empleado sin permisos de administración no la ve»; el botón es parte de la guía) y §6 («Localidades es un paso opcional»; la respuesta del 2026-12-21 dice que no cuenta para dar la guía por lista ni en «N de M listos»). Un botón que lleva a Inicio sin guía confunde al operador, y la petición sobra.
+- No es configurable: es la forma de mostrar una ayuda, no una regla de negocio ni una cifra de ley, y no depende del rubro ni del régimen. Es el mismo criterio con que el 2026-12-21 se decidió que el orden de los pasos tampoco es configurable.
+- Arreglo: `hayPasosPosibles` (`cliente/src/modulos/core/ayuda/juntar-pasos.ts`) ignora los pasos opcionales y los informativos.
+- Pruebas: en `BotonDeGuia.prueba.ts` y `usar-primeros-pasos.prueba.ts`, con solo `empresas.localidades.ver`, no se ve el botón y no se pide el avance; con un paso con casilla (Roles) más Localidades, sí aparecen el botón y la guía.
+- Resumen del dictamen: el representante del usuario lo trató como un error de código. La parte de producto ya estaba decidida en el diseño. No hay pregunta nueva ni nada que escalar al dueño.
+
+Pendiente de AY-4:
+
+- `pruebas-qa` de punta a punta en el navegador con propietario, empleado sin permisos y soporte, y la revisión de accesibilidad.
+- Las pruebas de componentes pintan en el servidor: los clics no se prueban en navegador, pero el composable, el almacén y el botón tienen pruebas con la sesión simulada (2026-12-21).
+- El paso fiscal depende de que el servidor lo dé por hecho con la «vigencia base»; AY-6 revisa esa lectura con el contador.
+- Si el servicio de la guía falla, `usarCarga` muestra un aviso con el mensaje del servidor además de dejar los pasos sin comprobar.
 
 **Lista de correcciones de AY-7:**
 
@@ -1278,7 +1335,7 @@ transversal: lo decide el coordinador con `seguridad`.
 
   Fundamento: todo rubro y todo régimen; con un supuesto fiscal se avisa en vez de callar; no se cambian registros ya
   hechos.
-- `representante-del-usuario` en AY-4: Localidades antes de Usuarios, como sugiere el contador.
+- ~~`representante-del-usuario` en AY-4: Localidades antes de Usuarios~~ Decidido (2026-12-21): Localidades antes de Usuarios.
 
 ---
 

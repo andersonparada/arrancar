@@ -166,6 +166,7 @@ describe('planilla.tercero_con_trabajador_activo', () => {
 
     await propia.propietario.post(`${RUTA}/${trabajadorId}/terminar`, {
       confirmoSinInamovilidad: true,
+      confirmoRenunciaEscritaYVoluntaria: true,
       fechaDeFin: '2026-04-30',
       causaDeFin: 'renuncia',
       constaPorEscrito: true,

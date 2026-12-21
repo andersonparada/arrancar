@@ -11,6 +11,7 @@ type Columnas = Record<
   | 'faltante'
   | 'motivoDeFaltante'
   | 'destinoDelFaltante'
+  | 'custodioTerceroId'
   | 'movimientoDeDepositoId'
   | 'fechaDeAnulacion'
   | 'motivoDeAnulacion',
@@ -25,6 +26,17 @@ export function reglasDeRetiro(t: Columnas) {
     check('retiros_monto_positivo', sql`${t.monto} > 0`),
     check('retiros_custodio_valido', sql`char_length(${t.custodio}) between 3 and 150`),
     check('retiros_estado_valido', sql`${t.estado} in ('abierto', 'liquidado', 'anulado')`),
+    ...reglasDeLaLiquidacion(t),
+    check(
+      'retiros_anulacion_completa',
+      sql`(${t.estado} = 'anulado') = (${t.fechaDeAnulacion} is not null) and (${t.fechaDeAnulacion} is not null) = (${t.motivoDeAnulacion} is not null)`,
+    ),
+  ];
+}
+
+/** Lo que exige liquidar: lo devuelto y lo faltante cuadran con el monto, el faltante lleva motivo, destino y, si se cobra, tercero. */
+function reglasDeLaLiquidacion(t: Columnas) {
+  return [
     check(
       'retiros_liquidacion_valida',
       sql`${t.sobrante} >= 0 and ${t.faltante} >= 0 and ${t.sobrante} + ${t.faltante} <= ${t.monto}`,
@@ -38,8 +50,8 @@ export function reglasDeRetiro(t: Columnas) {
       sql`${t.destinoDelFaltante} is null or ${t.destinoDelFaltante} in ('cuenta_por_cobrar_al_custodio', 'perdida')`,
     ),
     check(
-      'retiros_anulacion_completa',
-      sql`(${t.estado} = 'anulado') = (${t.fechaDeAnulacion} is not null) and (${t.fechaDeAnulacion} is not null) = (${t.motivoDeAnulacion} is not null)`,
+      'retiros_tercero_del_custodio',
+      sql`${t.custodioTerceroId} is null or ${t.destinoDelFaltante} = 'cuenta_por_cobrar_al_custodio'`,
     ),
   ];
 }

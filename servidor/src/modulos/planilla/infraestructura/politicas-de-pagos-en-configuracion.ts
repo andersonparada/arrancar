@@ -21,6 +21,10 @@ export class PoliticasDePagosEnConfiguracion implements PoliticasDePagos {
     return configuracion.lector.obtener('planilla.retiros.separacion_de_funciones', { cuentaId, empresaId });
   }
 
+  permitirCobroAlCustodio({ cuentaId, empresaId }: Operador): Promise<boolean> {
+    return configuracion.lector.obtener('planilla.pagos.permitir_cobro_al_custodio', { cuentaId, empresaId });
+  }
+
   /** Sin cifra cargada por soporte (§18) no hay umbral: el aviso de bancarización no se da, porque no se adivina. */
   async umbralDeBancarizacion(fecha: string): Promise<number | null> {
     try {

@@ -40,7 +40,7 @@ const estaOcupada = (fila: FilaDeEnlace): boolean => props.ocupadas.has(`${props
       mientras tanto no se marca ningún enlace como huérfano.
     </p>
     <p v-if="rol.opcional" class="mt-1 text-xs text-tierra-600 dark:text-tierra-300">
-      Opcional: sin cuenta, este importe va al costo de cada línea.
+      Opcional: sin cuenta, {{ rol.siFalta ?? 'se usa otra regla' }}.
     </p>
     <p v-if="rol.segunOperacion" class="mt-1 text-xs text-tierra-600 dark:text-tierra-300">
       Según su operación: solo aplica a algunas empresas. Si le corresponde, enlácela antes del primer hecho que la use;

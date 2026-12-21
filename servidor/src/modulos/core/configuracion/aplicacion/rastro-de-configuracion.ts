@@ -46,6 +46,7 @@ export class RastroDeConfiguracion {
       const valorAnterior = await this.valorGuardado(cambio);
       await aplicar();
       await this.registrar(cambio, { motivo, valorAnterior });
+      await cambio.definicion.alCambiar?.({ nivel: cambio.nivel, valorAnterior, valorNuevo: cambio.valorNuevo });
     });
   }
 

@@ -4,6 +4,7 @@ import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import type { LineaDeLibro, RangoDeFechas } from '../../aplicacion/puertos/puertos-de-reportes.js';
 import type { TipoDePartida } from '../../dominio/tipos-de-partida.js';
 import { lineasDePartida } from './lineas-de-partida.tablas.js';
+import { terceroVisible } from './lectura-reservada.js';
 import { partidas } from './partidas.tablas.js';
 
 /** Las columnas que una línea de libro lee de la línea, su partida y la cuenta. */
@@ -18,7 +19,7 @@ export const columnasDeLineaDeLibro = {
   descripcion: lineasDePartida.descripcion,
   debe: lineasDePartida.debe,
   haber: lineasDePartida.haber,
-  terceroId: lineasDePartida.terceroId,
+  terceroId: terceroVisible,
 };
 
 interface FilaDeLineaDeLibro {

@@ -45,6 +45,7 @@ export interface LiquidacionPorGuardar {
   faltanteCentavos: number;
   motivoDeFaltante: string | null;
   destinoDelFaltante: DestinoDelFaltante | null;
+  custodioTerceroId: string | null;
   movimientoDeDepositoId: string | null;
 }
 
@@ -192,8 +193,16 @@ export interface PoliticasDePagos {
   topeDeRetiros(operador: Operador): Promise<'por_pagar' | 'sin_tope'>;
   /** Qué se hace si el custodio o quien abrió el retiro lo liquida con faltante o lo anula. */
   separacionDeFunciones(operador: Operador): Promise<'bloquear' | 'avisar'>;
+  /** Si el faltante se puede cobrar al custodio como cuenta por cobrar (`planilla.pagos.permitir_cobro_al_custodio`). */
+  permitirCobroAlCustodio(operador: Operador): Promise<boolean>;
   /** El umbral de bancarización vigente a la fecha, en centavos; `null` si soporte no lo cargó. */
   umbralDeBancarizacion(fecha: string): Promise<number | null>;
+}
+
+/** Los terceros de la cuenta (la consulta corre con la seguridad por cuenta de la transacción). */
+export interface TercerosDeLaCuenta {
+  /** ¿El tercero existe en la cuenta de la transacción? Uno de otra cuenta no se ve. */
+  existe(terceroId: string): Promise<boolean>;
 }
 
 /** El nombre de un usuario de Arrancar, para el custodio del retiro. */

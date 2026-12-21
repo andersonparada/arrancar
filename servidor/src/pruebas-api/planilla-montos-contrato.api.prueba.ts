@@ -104,8 +104,8 @@ describe('contrato de planilla.montos.ver', () => {
     );
     for (const url of exportaciones) {
       const respuesta = await sinMontos.get(concretar(url));
-      const conSalarios = ['/puestos/', '/trabajadores/', '/descuentos/', '/saldos-iniciales/'].some((parte) =>
-        url.includes(parte),
+      const conSalarios = ['/puestos/', '/trabajadores/', '/descuentos/', '/saldos-iniciales/', '/novedades/'].some(
+        (parte) => url.includes(parte),
       );
       // Los saldos iniciales y el reporte de la planilla son todo dinero: sin ver montos responde 400 `montos_sin_permiso`, nunca una cifra.
       // Los reportes de §13 que son dinero responden 400; datos incompletos y contingencia salen sin cifras.

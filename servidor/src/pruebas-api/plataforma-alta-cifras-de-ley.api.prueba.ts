@@ -22,6 +22,20 @@ async function cargar(claves: readonly string[], dias: number) {
 /** Esta prueba necesita que la tabla esté vacía: la cuenta de la instalación es de la base de este worker. */
 const vaciar = () => comoPropietario('delete from planilla.parametros_legales', []);
 
+/** Las cifras de la semilla, para devolverlas al terminar: las pruebas que corren después en este worker las necesitan. */
+let semilla: Record<string, unknown>[] = [];
+const guardarLaSemilla = async () => {
+  semilla = await comoPropietario<Record<string, unknown>>('select * from planilla.parametros_legales', []);
+};
+const devolverLaSemilla = async () => {
+  await vaciar();
+  await comoPropietario(
+    `insert into planilla.parametros_legales
+     select * from json_populate_recordset(null::planilla.parametros_legales, $1::json)`,
+    [JSON.stringify(semilla)],
+  );
+};
+
 async function cifrasListas(): Promise<boolean> {
   const respuesta = await entorno.soporte.get(`/api/plataforma/cuentas/${cuenta.cuentaId}/estado-de-alta`);
   expect(respuesta.estado).toBe(200);
@@ -30,6 +44,7 @@ async function cifrasListas(): Promise<boolean> {
 }
 
 beforeAll(async () => {
+  await guardarLaSemilla();
   cuenta = await darDeAltaCuenta(entorno, {
     nombre: 'Alta con planilla',
     usuario: 'altaplan',
@@ -37,7 +52,7 @@ beforeAll(async () => {
   });
 });
 beforeEach(vaciar);
-afterAll(vaciar);
+afterAll(devolverLaSemilla);
 
 describe('la guía de alta: cifras de ley vigentes de Planilla', () => {
   it('sin cifras, o con una sola, no están listas', async () => {

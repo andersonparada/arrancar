@@ -52,6 +52,14 @@ describe('el certificado de trabajo (CT art. 87)', () => {
     expect(armarCertificado(DATOS, { eficiencia: '  ', causa: false }).pedidos).toEqual([]);
   });
 
+  it('el despido indirecto consta sin afirmar ni negar la falta del patrono (CT art. 87)', () => {
+    const { pedidos } = armarCertificado({ ...DATOS, causaDeFin: 'despido_indirecto' }, { causa: true });
+    const texto = pedidos.flatMap(({ lineas }) => lineas).join(' ');
+
+    expect(texto).toContain('invocó causa imputable al patrono');
+    expect(texto).not.toContain('justa causa');
+  });
+
   it('muestra la antigüedad reconocida solo si es anterior a la entrada, y no inventa un salario sin pagos', () => {
     const { filas } = armarCertificado({ ...DATOS, antiguedadDesde: '2024-01-15', ultimoPeriodo: null }, {});
 

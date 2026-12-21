@@ -119,6 +119,7 @@ export function entornoDeDeclaraciones(opciones: OpcionesDelEntorno = {}) {
     },
     bancos: {
       estaActivo: async () => opciones.bancosActivo ?? true,
+      cuentaDelMovimiento: async () => 'cuenta-1',
       evaluarAprobacion: async () => ({ aplica: false, aprobadores: 0 }),
       registrarNota: async (_: Operador, orden: { conceptos: Array<{ claveDeSistema: string }> }) => {
         anotaciones.bancos.push(`nota:${orden.conceptos[0]?.claveDeSistema}`);

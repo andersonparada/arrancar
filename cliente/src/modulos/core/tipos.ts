@@ -93,21 +93,31 @@ export interface AyudaDePantalla {
   terminos?: ClaveDeGlosario[];
 }
 
+/** Grupo de la guía «Primeros pasos»; crece con cada módulo que suma el suyo. */
+export type GrupoDeGuia = 'configurar-empresa';
+
 /** Un paso de la guía «Primeros pasos». */
 export interface PasoDeGuia {
   /** Nombre del paso en el cliente. */
   clave: string;
   /** Pasos del servidor: hecho si todos lo están, desconocido si alguno es `null`; sin claves es `informativo`. */
   clavesDelServidor?: string[];
-  grupo: 'configurar-empresa';
+  grupo: GrupoDeGuia;
   /** Centenas por módulo; menor primero. */
   orden: number;
   tipo: 'automatico' | 'si-aplica' | 'informativo';
   titulo: string;
   porQue: string;
+  /** Lleva a la pantalla del paso. `:empresaActiva` se cambia por el id de la empresa con la que trabaja el usuario. */
   ruta?: RutaInterna;
+  /** Nombre de la pantalla a la que lleva `ruta` («Roles»); el enlace dice «Ir a Roles». */
+  destino?: string;
+  /** Permisos que hacen falta (todos) para abrir `ruta`: sin ellos el paso no se muestra. */
   permisos?: string[];
+  /** No cuenta para el avance ni para dar por lista la guía (p. ej. Localidades). */
   opcional?: boolean;
+  /** Un paso informativo que, además de su texto, dice qué módulos tiene la cuenta y cómo llegar a soporte. */
+  muestra?: 'modulos-y-soporte';
 }
 
 declare module 'vue-router' {
