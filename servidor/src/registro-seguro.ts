@@ -1,3 +1,4 @@
+import { DrizzleQueryError } from 'drizzle-orm';
 import pino from 'pino';
 
 /**
@@ -76,9 +77,22 @@ export const REDACCION_DEL_REGISTRO = { paths: CAMPOS_SECRETOS_DEL_REGISTRO, cen
 /** Campos del error de PostgreSQL que traen la fila entera o la consulta con sus valores. */
 const CAMPOS_DEL_ERROR_CON_DATOS = ['params', 'detail', 'where', 'internalQuery', 'parameters'];
 
-/** Quita de un texto de error la línea `params: ...` que Drizzle agrega con los valores de la consulta. */
-function sinParametros(texto: string): string {
-  return texto.replace(/\nparams:[\s\S]*?(?=\n\s+at |$)/, '');
+/** Lo que el error dice de sí mismo sin los valores: de una consulta de Drizzle, solo el texto con sus marcadores `$1`. */
+const mensajeSeguroDe = (error: Error): string =>
+  error instanceof DrizzleQueryError ? `Failed query: ${error.query}` : error.message;
+
+/** La pila del error con su mensaje cambiado por el seguro (se busca el mensaje exacto, sin interpretar su contenido). */
+function pilaSegura(error: Error): string {
+  const pila = error.stack ?? '';
+  const inicio = pila.indexOf(error.message);
+  if (!(error instanceof DrizzleQueryError) || inicio < 0) return pila;
+  return pila.slice(0, inicio) + mensajeSeguroDe(error) + pila.slice(inicio + error.message.length);
+}
+
+/** Como `messageWithCauses` y `stackWithCauses` de pino, pero con lo seguro de cada eslabón de la cadena. */
+function conCausas(error: Error, de: (eslabon: Error) => string, unir: string): string {
+  const causa = error.cause instanceof Error ? conCausas(error.cause, de, unir) : null;
+  return causa === null ? de(error) : `${de(error)}${unir}${causa}`;
 }
 
 /**
@@ -90,9 +104,8 @@ export function serializarErrorSeguro(error: unknown): unknown {
   if (!(error instanceof Error)) return error;
   const serializado: Record<string, unknown> = { ...pino.stdSerializers.err(error) };
   for (const campo of CAMPOS_DEL_ERROR_CON_DATOS) delete serializado[campo];
-  for (const campo of ['message', 'stack'] as const) {
-    if (typeof serializado[campo] === 'string') serializado[campo] = sinParametros(serializado[campo]);
-  }
+  serializado.message = conCausas(error, mensajeSeguroDe, ': ');
+  serializado.stack = conCausas(error, pilaSegura, '\ncaused by: ');
   if (error.cause !== undefined) serializado.cause = serializarErrorSeguro(error.cause);
   return serializado;
 }

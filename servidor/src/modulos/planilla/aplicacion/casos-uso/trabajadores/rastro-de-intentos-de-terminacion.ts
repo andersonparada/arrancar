@@ -1,16 +1,10 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import {
-  FechaDeFinAnteriorALaAutorizacion,
   TerminacionConProteccionRegistrada,
   type IntentoDeTerminacionRechazado,
 } from '../../../dominio/errores-de-proteccion-de-maternidad.js';
 import { RECURSO_DE_PROTECCION } from '../proteccion-de-maternidad/dependencias-de-proteccion.js';
 import type { DependenciasDeTrabajadores } from './dependencias-de-trabajadores.js';
-
-type RechazoDeProteccion = TerminacionConProteccionRegistrada | FechaDeFinAnteriorALaAutorizacion;
-
-const esRechazoDeProteccion = (error: unknown): error is RechazoDeProteccion =>
-  error instanceof TerminacionConProteccionRegistrada || error instanceof FechaDeFinAnteriorALaAutorizacion;
 
 /**
  * Cada rechazo de la regla de protección deja su rastro en `core.auditoria` (recurso `planilla.embarazo-y-lactancia`, acción
@@ -25,7 +19,7 @@ export class RastroDeIntentosDeTerminacion {
     try {
       return await terminacion();
     } catch (error) {
-      if (esRechazoDeProteccion(error)) await this.anotar(operador, error.intentos);
+      if (error instanceof TerminacionConProteccionRegistrada) await this.anotar(operador, error.intentos);
       throw error;
     }
   }

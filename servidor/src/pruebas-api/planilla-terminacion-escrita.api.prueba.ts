@@ -1,13 +1,16 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { comoPropietario } from './soporte/consultas-de-propietario.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
-import { darDeAltaCuenta, type CuentaDePrueba } from './soporte/escenarios.js';
+import type { ClienteApi } from './soporte/cliente-api.js';
+import { crearUsuarioConPermisos, darDeAltaCuenta, type CuentaDePrueba } from './soporte/escenarios.js';
 import { prepararPlanilla, type EscenarioDePlanilla } from './planilla-planillas.soporte.js';
 import { altaDeTrabajador, nuevaPersona } from './planilla-trabajadores.soporte.js';
 
 const entorno = usarEntornoApi();
 let cuenta: CuentaDePrueba;
 let escenario: EscenarioDePlanilla;
+/** Otro usuario para el lote: el límite de 10 terminaciones por minuto es por usuario y esta prueba pide más. */
+let delLote: ClienteApi;
 
 const RUTA = '/api/planilla/trabajadores';
 const FIN = '2026-05-15';
@@ -30,13 +33,23 @@ beforeAll(async () => {
     modulos: ['terceros', 'planilla'],
   });
   escenario = await prepararPlanilla(cuenta);
+  delLote = await crearUsuarioConPermisos(entorno, cuenta, {
+    nombres: 'Lote',
+    apellidos: 'Terminador',
+    permisos: [
+      'planilla.trabajadores.ver',
+      'planilla.trabajadores.editar',
+      'empresas.localidades.ver-todas',
+      'planilla.grupos-de-pago.ver-todos',
+    ],
+  });
 });
 
 const individual = (id: string, cuerpo: Record<string, unknown>) =>
   cuenta.propietario.post(`${RUTA}/${id}/terminar`, { fechaDeFin: FIN, confirmoSinInamovilidad: true, ...cuerpo });
 
 const enLote = (ids: string[], cuerpo: Record<string, unknown>) =>
-  cuenta.propietario.post(`${RUTA}/terminar-en-lote`, {
+  delLote.post(`${RUTA}/terminar-en-lote`, {
     trabajadorIds: ids,
     fechaDeFin: FIN,
     confirmoSinInamovilidad: true,

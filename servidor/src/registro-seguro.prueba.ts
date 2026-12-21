@@ -75,6 +75,18 @@ describe('serializador de errores', () => {
     expect(salida).toContain('23514');
   });
 
+  it('un parámetro con salto de línea y «   at » no deja pasar el resto de los valores, ni en el mensaje ni en la pila ni en la causa', () => {
+    const parametros = ['valor-secreto-7\n   at algo', 'valor-secreto-5', 'otro\nparams: valor-secreto-6'];
+    const interna = new DrizzleQueryError('update t set a = $1, b = $2, c = $3', parametros, causa);
+    const externa = new Error('fallo de la transacción', { cause: interna });
+
+    const salida = registrar({ err: externa }, { serializers: { err: serializarErrorSeguro } });
+
+    for (const numero of [5, 6, 7]) expect(salida).not.toContain(`valor-secreto-${numero}`);
+    expect(salida).toContain('update t set a = $1, b = $2, c = $3');
+    expect(salida).toContain('fallo de la transacción');
+  });
+
   it('deja pasar lo que no es un error', () => {
     expect(serializarErrorSeguro('texto')).toBe('texto');
   });

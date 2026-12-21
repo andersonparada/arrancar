@@ -10,6 +10,7 @@ import type { RelacionLaboral } from '../../../dominio/relacion-laboral.js';
 import {
   AVISO_DE_PROTECCION_REGISTRADA,
   InamovilidadDeLaTerminacion,
+  type PersonaATerminar,
   type ProteccionAlTerminar,
 } from './inamovilidad-de-la-terminacion.js';
 import { RastroDeIntentosDeTerminacion } from './rastro-de-intentos-de-terminacion.js';
@@ -54,6 +55,8 @@ interface Terminacion {
 export interface OpcionesDeTerminacion {
   confirmoSinInamovilidad?: boolean;
   confirmoRenunciaEscritaYVoluntaria?: boolean;
+  /** Lo mismo, de una persona: queda en el detalle de la auditoría junto con la confirmación general. */
+  constaPorEscrito?: boolean;
 }
 
 /** Las casillas que se confirmaron, para el detalle de la auditoría de la persona (no dicen nada de la protección). */
@@ -65,6 +68,7 @@ function confirmacionesDe(opciones: OpcionesDeTerminacion): Record<string, boole
     ...(opciones.confirmoRenunciaEscritaYVoluntaria
       ? { confirmoRenunciaEscritaYVoluntaria: true, versionDeLaCasillaDeRenuncia: VERSION_DE_LA_CASILLA_DE_RENUNCIA }
       : {}),
+    ...(opciones.constaPorEscrito ? { constaPorEscrito: true } : {}),
   };
 }
 
@@ -106,25 +110,35 @@ export class TerminarRelacion {
   /** Todo lo demás se valida primero; la regla de la protección se decide al final, antes de confirmar (H3). */
   private async terminarYArmarLaFicha(operador: Operador, datos: Terminacion): Promise<FichaTerminada> {
     const { trabajadorId, terminacion, vista } = datos;
-    const confirmoRenuncia = datos.confirmoRenunciaEscritaYVoluntaria === true || datos.constaPorEscrito === true;
     await trabajadorExistente(this.dependencias.trabajadores, trabajadorId);
-    const personas = [{ trabajadorId, causa: terminacion.causaDeFin, ratificada: Boolean(terminacion.ratificacion) }];
+    const personas = [await this.personaATerminar(datos)];
     const reglas = await this.inamovilidad.revisarCasillas(operador, {
       personas,
-      confirmoRenunciaEscritaYVoluntaria: confirmoRenuncia,
+      confirmoRenunciaEscritaYVoluntaria: datos.confirmoRenunciaEscritaYVoluntaria,
     });
     const avisos = await this.terminar(trabajadorId, terminacion, {
       confirmoSinInamovilidad: true,
-      confirmoRenunciaEscritaYVoluntaria: confirmoRenuncia,
+      confirmoRenunciaEscritaYVoluntaria: datos.confirmoRenunciaEscritaYVoluntaria,
+      constaPorEscrito: datos.constaPorEscrito,
     });
-    const protegidas = await this.inamovilidad.decidir(operador, {
-      personas,
-      fechaDeFin: terminacion.fechaDeFin,
-      reglas,
-    });
+    const fechaDeFin = terminacion.fechaDeFin;
+    const protegidas = await this.inamovilidad.decidir(operador, { personas, fechaDeFin, reglas });
     const delProtegido = await this.dejarCierreDeProteccion(trabajadorId, terminacion, protegidas.get(trabajadorId));
     const ficha = await fichaDe(this.dependencias, operador, { trabajadorId, vista });
     return { ...ficha, avisosDeLaTerminacion: [...avisos, ...delProtegido] };
+  }
+
+  /** Quién se termina, por qué y con qué relación (la vigente, antes de cerrarla): lo que pide la regla de la protección. */
+  private async personaATerminar(datos: Terminacion): Promise<PersonaATerminar> {
+    const { trabajadorId, terminacion } = datos;
+    const vigente = await this.dependencias.relaciones.vigenteDe(trabajadorId);
+    return {
+      trabajadorId,
+      causa: terminacion.causaDeFin,
+      ratificada: Boolean(terminacion.ratificacion),
+      consta: datos.constaPorEscrito === true,
+      relacionId: vigente?.id.valor ?? null,
+    };
   }
 
   /**

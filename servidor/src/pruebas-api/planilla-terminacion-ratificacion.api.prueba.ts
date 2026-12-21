@@ -98,7 +98,8 @@ describe('la ratificación de la renuncia ante la Inspección General de Trabajo
     const lote = await cuenta.propietario.post(`${RUTA}/terminar-en-lote`, {
       trabajadorIds: [enLote],
       fechaDeFin: '2026-12-01',
-      causaDeFin: 'renuncia',
+      causaDeFin: 'despido_injustificado',
+      causasPorTrabajador: { [enLote]: 'renuncia' },
       confirmoSinInamovilidad: true,
       confirmoRenunciaEscritaYVoluntaria: true,
     });

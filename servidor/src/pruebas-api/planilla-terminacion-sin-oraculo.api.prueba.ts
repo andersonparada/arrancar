@@ -103,7 +103,7 @@ describe('la terminación no sirve de oráculo de la protección registrada (H3)
     const lote = await sinVer.post(`${RUTA}/terminar-en-lote`, {
       trabajadorIds: [otra.id],
       fechaDeFin: '2026-12-01',
-      causaDeFin: 'despido_justificado',
+      causaDeFin: 'despido_injustificado',
       confirmoSinInamovilidad: true,
     });
 
@@ -119,7 +119,7 @@ describe('la terminación no sirve de oráculo de la protección registrada (H3)
     expect((await cuenta.propietario.get(`${RUTA}/${id}`)).cuerpo.trabajador.activo).toBe(true);
   });
 
-  it('la fecha de fin no puede ser anterior a la fecha en que quedó firme la autorización', async () => {
+  it('la fecha de fin no puede ser anterior a la firmeza de la autorización, y la respuesta es la genérica para todos', async () => {
     const { id, proteccionId } = await protegida();
     await verYEditar.post(`${SECCION(id)}/${proteccionId}/autorizar`, {
       juzgado: 'Juzgado Segundo de Trabajo',
@@ -128,11 +128,57 @@ describe('la terminación no sirve de oráculo de la protección registrada (H3)
     });
 
     const antes = await terminar(sinVer, id, { causaDeFin: 'despido_justificado', fechaDeFin: '2026-12-05' });
+    const conVer = await terminar(verYEditar, id, { causaDeFin: 'despido_justificado', fechaDeFin: '2026-12-05' });
     const despues = await terminar(sinVer, id, { causaDeFin: 'despido_justificado', fechaDeFin: '2026-12-10' });
+    const sinAutorizacion = await protegida();
+    const sinNada = await terminar(sinVer, sinAutorizacion.id, { causaDeFin: 'despido_justificado' });
 
-    expect([antes.estado, antes.cuerpo.error.codigo]).toEqual([422, 'fecha_de_fin_anterior_a_la_autorizacion']);
-    expect(await intentosDe(proteccionId)).toHaveLength(1);
+    expect([antes.estado, antes.cuerpo.error.codigo]).toEqual([422, 'terminacion_con_proteccion_registrada']);
+    expect(conVer.cuerpo).toEqual(antes.cuerpo);
+    expect(sinNada.cuerpo.error.codigo).toBe('terminacion_con_proteccion_registrada');
+    expect(await intentosDe(proteccionId)).toHaveLength(2);
     expect(despues.estado, JSON.stringify(despues.cuerpo)).toBe(200);
+  });
+});
+
+describe('un registro usado en una terminación solo se alarga (§34.18 nº 3)', () => {
+  const autorizacion = {
+    juzgado: 'Juzgado Segundo de Trabajo',
+    expediente: '01234-2026-00003',
+    fechaDeAutorizacion: '2026-11-20',
+  };
+
+  async function terminadaConAutorizacion(): Promise<{ id: string; ruta: string }> {
+    const { id, proteccionId } = await protegida();
+    const ruta = `${SECCION(id)}/${proteccionId}`;
+    await verYEditar.post(`${ruta}/autorizar`, autorizacion);
+    const fin = await terminar(sinVer, id, { causaDeFin: 'despido_justificado', fechaDeFin: '2026-12-05' });
+    expect(fin.estado, JSON.stringify(fin.cuerpo)).toBe(200);
+    return { id, ruta };
+  }
+
+  it('no se acorta, no se anula y no cambia su autorización; alargar sí se puede', async () => {
+    const { ruta } = await terminadaConAutorizacion();
+
+    const acortar = await verYEditar.post(`${ruta}/cerrar`, { fecha: '2026-12-01' });
+    const anular = await verYEditar.post(`${ruta}/anular`, { motivo: 'Se quiere limpiar la prueba' });
+    const cambiar = await verYEditar.post(`${ruta}/autorizar`, { ...autorizacion, fechaDeAutorizacion: '2026-12-10' });
+    const alargar = await verYEditar.post(`${ruta}/cerrar`, { fecha: '2026-12-31' });
+
+    for (const rechazo of [acortar, anular, cambiar]) {
+      expect([rechazo.estado, rechazo.cuerpo.error.codigo]).toEqual([422, 'proteccion_usada_en_una_terminacion']);
+    }
+    expect(alargar.estado, JSON.stringify(alargar.cuerpo)).toBeLessThan(300);
+  });
+
+  it('al anular la terminación el registro vuelve a poder cambiarse', async () => {
+    const { id, ruta } = await terminadaConAutorizacion();
+
+    const anulada = await verYEditar.post(`${RUTA}/${id}/anular-terminacion`, {});
+    const acortar = await verYEditar.post(`${ruta}/cerrar`, { fecha: '2026-12-01' });
+
+    expect(anulada.estado, JSON.stringify(anulada.cuerpo)).toBeLessThan(300);
+    expect(acortar.estado, JSON.stringify(acortar.cuerpo)).toBeLessThan(300);
   });
 });
 

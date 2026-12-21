@@ -1,5 +1,9 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
-import { TrabajadorConRegistrosQueConservar } from '../../../dominio/errores-de-trabajador.js';
+import type { Trabajador } from '../../../dominio/trabajador.js';
+import {
+  BorradoImpedidoPorReferencias,
+  TrabajadorConRegistrosQueConservar,
+} from '../../../dominio/errores-de-trabajador.js';
 import { RastroDeIntentosDeEliminacion } from './rastro-de-intentos-de-eliminacion.js';
 import {
   fichaParaAuditar,
@@ -16,12 +20,13 @@ export class EliminarTrabajador {
   }
 
   /**
-   * Elimina la ficha con sus relaciones y condiciones, solo si no tiene registros que conservar: recibos, saldo inicial o
-   * una protección registrada (si los tiene, se termina o inactiva su relación). La protección se revisa al final y todas las
-   * causas responden lo mismo; un rechazo por protección deja su rastro `intento_de_eliminar`.
+   * Elimina la ficha con sus relaciones y condiciones, solo si no tiene registros que conservar: recibos, saldo inicial,
+   * novedades, descuentos programados, lo que cuelgue de ella desde cualquier módulo o una protección registrada (si los
+   * tiene, se termina o inactiva su relación). Todas las causas responden lo mismo, con el mismo estado y el mismo cuerpo;
+   * un rechazo por protección deja además su rastro `intento_de_eliminar`.
    * Queda en la auditoría permanente con la ficha completa, con la cuenta enmascarada.
    * @throws RecursoNoEncontrado si no existe o el usuario no lo ve.
-   * @throws TrabajadorConRegistrosQueConservar si tiene recibos, saldo inicial o un registro protegido (sin decir cuál).
+   * @throws TrabajadorConRegistrosQueConservar si tiene algo que conservar (sin decir qué).
    */
   ejecutar(operador: Operador, trabajadorId: string): Promise<void> {
     return this.rastro.conRastro(operador, trabajadorId, () =>
@@ -30,13 +35,14 @@ export class EliminarTrabajador {
   }
 
   private async eliminar(trabajadorId: string): Promise<void> {
-    const { trabajadores, relaciones, condiciones, auditoria } = this.dependencias;
+    const { trabajadores, auditoria } = this.dependencias;
     const trabajador = await trabajadorExistente(trabajadores, trabajadorId);
-    await this.exigirSinRegistrosQueConservar(trabajadorId);
+    await this.exigirSinRecibosNiSaldo(trabajadorId);
     const anterior = await fichaParaAuditar(this.dependencias, trabajadorId);
-    await condiciones.eliminarTodasDe(trabajadorId);
-    await relaciones.eliminarTodasDe(trabajadorId);
-    await trabajadores.eliminar(trabajador);
+    const protecciones = await this.dependencias.proteccion.conRegistro([trabajadorId]);
+    const bloqueada = await this.intentarBorrar(trabajador);
+    if (protecciones.length > 0) throw new TrabajadorConRegistrosQueConservar(protecciones);
+    if (bloqueada) throw new TrabajadorConRegistrosQueConservar();
     await auditoria.registrar({
       recurso: RECURSO_DE_TRABAJADORES,
       registroId: trabajadorId,
@@ -45,12 +51,31 @@ export class EliminarTrabajador {
     });
   }
 
-  /** La protección se revisa al final, después de las demás causas, para no servir de oráculo. */
-  private async exigirSinRegistrosQueConservar(trabajadorId: string): Promise<void> {
-    const { uso, proteccion } = this.dependencias;
+  /** Los recibos y el saldo inicial se revisan primero: son los registros que la ley manda conservar. */
+  private async exigirSinRecibosNiSaldo(trabajadorId: string): Promise<void> {
+    const { uso } = this.dependencias;
     const conRecibos = await uso.trabajadorConRecibos(trabajadorId);
     const conSaldo = await uso.trabajadorConSaldoInicial(trabajadorId);
-    const protecciones = await proteccion.conRegistro([trabajadorId]);
-    if (conRecibos || conSaldo || protecciones.length > 0) throw new TrabajadorConRegistrosQueConservar(protecciones);
+    if (conRecibos || conSaldo) throw new TrabajadorConRegistrosQueConservar();
+  }
+
+  /**
+   * Borra la ficha en un punto de guardado. Cualquier llave foránea que lo impida, venga de donde venga (los repositorios
+   * la informan como `BorradoImpedidoPorReferencias`), lo deshace y se devuelve como «bloqueada»: no se traduce con mensajes
+   * propios, que delatarían la causa. Los demás errores siguen.
+   */
+  private async intentarBorrar(trabajador: Trabajador): Promise<boolean> {
+    const { condiciones, relaciones, trabajadores, unidadDeTrabajo } = this.dependencias;
+    try {
+      await unidadDeTrabajo.aislar(async () => {
+        await condiciones.eliminarTodasDe(trabajador.id.valor);
+        await relaciones.eliminarTodasDe(trabajador.id.valor);
+        await trabajadores.eliminar(trabajador);
+      });
+      return false;
+    } catch (error) {
+      if (error instanceof BorradoImpedidoPorReferencias) return true;
+      throw error;
+    }
   }
 }

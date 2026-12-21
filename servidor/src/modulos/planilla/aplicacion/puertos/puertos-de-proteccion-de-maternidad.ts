@@ -25,8 +25,15 @@ export interface ProteccionEnFecha {
  * funciones de la base que filtran por empresa. Nunca devuelve fechas, juzgado ni expediente.
  */
 export interface ConsultaDeProteccionDeMaternidad {
-  /** Las protecciones que rigen en la fecha para esas personas; dice si ya tienen la autorización judicial anotada. */
-  protegidasEn(trabajadorIds: string[], fecha: string): Promise<ProteccionEnFecha[]>;
+  /**
+   * Las protecciones que rigen en la fecha para esas personas. Dice, registro por registro, si tiene autorización judicial y
+   * si esta es de la relación que se termina (`relacionIds`): la de otra relación no cuenta.
+   */
+  protegidasEn(entrada: {
+    trabajadorIds: string[];
+    relacionIds: string[];
+    fecha: string;
+  }): Promise<ProteccionEnFecha[]>;
   /** Los identificadores de los registros de esas personas (aunque estén anulados o vencidos): su ficha no se elimina. Nunca fechas. */
   conRegistro(trabajadorIds: string[]): Promise<string[]>;
 }

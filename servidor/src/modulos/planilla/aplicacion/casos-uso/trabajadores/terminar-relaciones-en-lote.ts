@@ -1,10 +1,5 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
-import {
-  CAUSAS_DE_LOTE,
-  exigeConstanciaEscrita,
-  type CausaDeFin,
-  type TerminacionDeRelacion,
-} from '../../../dominio/datos-de-relacion.js';
+import { CAUSAS_DE_LOTE, type CausaDeFin, type TerminacionDeRelacion } from '../../../dominio/datos-de-relacion.js';
 import {
   CausaNoCorrespondeAlContrato,
   CausaNoPermitidaEnElLote,
@@ -49,22 +44,21 @@ const terminacionDe = (solicitud: SolicitudDeTerminacionEnLote, trabajadorId: st
   causaDeFin: solicitud.causasPorTrabajador?.[trabajadorId] ?? solicitud.causaDeFin ?? 'fin_de_plazo_u_obra',
 });
 
-/**
- * La casilla del lote o la constancia de cada persona de renuncia o mutuo acuerdo (`constanciasPorEscrito`): las dos
- * confirman lo mismo, que consta por escrito y es voluntario.
- */
-const confirmadasLasRenuncias = (
-  solicitud: SolicitudDeTerminacionEnLote,
-  personas: { trabajadorId: string; causa: CausaDeFin }[],
-): boolean =>
-  solicitud.confirmoRenunciaEscritaYVoluntaria === true ||
-  personas
-    .filter(({ causa }) => exigeConstanciaEscrita(causa))
-    .every(({ trabajadorId }) => solicitud.constanciasPorEscrito?.includes(trabajadorId) === true);
+/** Si la renuncia o el acuerdo de esa persona consta por escrito (la lista del lote); la casilla general vale para todas. */
+const consta = (solicitud: SolicitudDeTerminacionEnLote, trabajadorId: string): boolean =>
+  solicitud.constanciasPorEscrito?.includes(trabajadorId) === true;
 
 /** Quién se termina y con qué causa, para revisar su protección registrada. */
-const personasDe = (solicitud: SolicitudDeTerminacionEnLote, vigentes: { trabajadorId: string }[]) =>
-  vigentes.map(({ trabajadorId }) => ({ trabajadorId, causa: terminacionDe(solicitud, trabajadorId).causaDeFin }));
+const personasDe = (
+  solicitud: SolicitudDeTerminacionEnLote,
+  vigentes: { trabajadorId: string; relacion: RelacionLaboral }[],
+) =>
+  vigentes.map(({ trabajadorId, relacion }) => ({
+    trabajadorId,
+    causa: terminacionDe(solicitud, trabajadorId).causaDeFin,
+    relacionId: relacion.id.valor,
+    consta: consta(solicitud, trabajadorId),
+  }));
 
 export class TerminarRelacionesEnLote {
   private readonly individual: TerminarRelacion;
@@ -116,18 +110,19 @@ export class TerminarRelacionesEnLote {
   private async terminarTodas(
     operador: Operador,
     solicitud: SolicitudDeTerminacionEnLote,
-    vigentes: { trabajadorId: string }[],
+    vigentes: { trabajadorId: string; relacion: RelacionLaboral }[],
   ): Promise<ResultadoDeTerminacionEnLote['avisos']> {
     const personas = personasDe(solicitud, vigentes);
     const reglas = await this.inamovilidad.revisarCasillas(operador, {
       personas,
-      confirmoRenunciaEscritaYVoluntaria: confirmadasLasRenuncias(solicitud, personas),
+      confirmoRenunciaEscritaYVoluntaria: solicitud.confirmoRenunciaEscritaYVoluntaria,
     });
     const avisos: ResultadoDeTerminacionEnLote['avisos'] = [];
     for (const { trabajadorId } of vigentes) {
       const delTrabajador = await this.individual.terminar(trabajadorId, terminacionDe(solicitud, trabajadorId), {
         confirmoSinInamovilidad: true,
-        confirmoRenunciaEscritaYVoluntaria: confirmadasLasRenuncias(solicitud, personas),
+        confirmoRenunciaEscritaYVoluntaria: solicitud.confirmoRenunciaEscritaYVoluntaria,
+        constaPorEscrito: consta(solicitud, trabajadorId),
       });
       avisos.push(...delTrabajador.map((codigo) => ({ trabajadorId, codigo })));
     }

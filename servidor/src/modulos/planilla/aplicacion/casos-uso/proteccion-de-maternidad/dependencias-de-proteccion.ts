@@ -4,17 +4,19 @@ import type { Operador } from '../../../../core/compartido/aplicacion/operador.j
 import type { Reloj } from '../../../../core/compartido/aplicacion/reloj.js';
 import type { UnidadDeTrabajo } from '../../../../core/compartido/aplicacion/unidad-de-trabajo.js';
 import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
-import type { ContextoDeProteccion, ProteccionDeMaternidad } from '../../../dominio/proteccion-de-maternidad.js';
+import { ProteccionDeMaternidad, type ContextoDeProteccion } from '../../../dominio/proteccion-de-maternidad.js';
 import {
   proponerFinDeLactancia,
   type DatosDeProteccion,
   type ReglasDeLactancia,
 } from '../../../dominio/reglas-de-proteccion-de-maternidad.js';
+import { ProteccionUsadaEnUnaTerminacion } from '../../../dominio/errores-de-proteccion-de-maternidad.js';
 import type { ProteccionDeMaternidadDto } from '../../dto/proteccion-de-maternidad.dto.js';
 import type {
   PoliticaDeProteccionDeMaternidad,
   RepositorioDeProtecciones,
 } from '../../puertos/puertos-de-proteccion-de-maternidad.js';
+import type { ConsultasDeTrabajadores } from '../../puertos/consultas-de-trabajadores.js';
 import type { RepositorioDeRelaciones, RepositorioDeTrabajadores } from '../../puertos/repositorios-de-trabajadores.js';
 import { trabajadorExistente } from '../trabajadores/dependencias-de-trabajadores.js';
 
@@ -25,6 +27,8 @@ export interface DependenciasDeProteccion {
   reloj: Reloj;
   trabajadores: Pick<RepositorioDeTrabajadores, 'buscar'>;
   relaciones: Pick<RepositorioDeRelaciones, 'buscar' | 'vigenteDe'>;
+  /** Las fechas de fin de las relaciones de la persona, para saber si el registro ya se usó en una terminación. */
+  consultas: Pick<ConsultasDeTrabajadores, 'relacionesDe'>;
   protecciones: RepositorioDeProtecciones;
   politica: PoliticaDeProteccionDeMaternidad;
 }
@@ -104,3 +108,45 @@ export async function conFinDeLactanciaPropuesto(
   const reglas = await lactanciaDeHoy(dependencias, operador);
   return { ...datos, fechaFinDeLactancia: proponerFinDeLactancia(datos.fechaRealDeParto, reglas) };
 }
+
+/** Las fechas de fin de las terminaciones (no anuladas) de la persona que este registro protegía. */
+async function terminacionesProtegidas(
+  dependencias: DependenciasDeProteccion,
+  proteccion: ProteccionDeMaternidad,
+): Promise<string[]> {
+  const { trabajadorId } = proteccion.instantanea();
+  const relaciones = await dependencias.consultas.relacionesDe(trabajadorId);
+  return relaciones
+    .map(({ fechaDeFin }) => fechaDeFin)
+    .filter((fecha): fecha is string => fecha !== null && proteccion.estaProtegidaEn(fecha));
+}
+
+/**
+ * Un registro **usado** (la persona tiene una relación terminada, sin anular, cuya fecha de fin protegía) solo se alarga: no
+ * se acorta, no se anula y no cambia su autorización. Se revisa con el registro como estaba y como quedaría.
+ * @throws ProteccionUsadaEnUnaTerminacion si el cambio dejaría sin protección una fecha de fin ya usada.
+ */
+export async function exigirQueSigaProtegiendoLasTerminaciones(
+  dependencias: DependenciasDeProteccion,
+  cambio: { antes: ProteccionDeMaternidad; despues: ProteccionDeMaternidad },
+): Promise<void> {
+  const usadas = await terminacionesProtegidas(dependencias, cambio.antes);
+  if (usadas.some((fecha) => !cambio.despues.estaProtegidaEn(fecha))) throw new ProteccionUsadaEnUnaTerminacion();
+}
+
+/**
+ * La autorización judicial que ya se anotó y que sostuvo una terminación no se cambia (juzgado, expediente ni fecha): anotarla
+ * por primera vez sí se puede.
+ * @throws ProteccionUsadaEnUnaTerminacion
+ */
+export async function exigirAutorizacionSinUso(
+  dependencias: DependenciasDeProteccion,
+  proteccion: ProteccionDeMaternidad,
+): Promise<void> {
+  if (!proteccion.estaAutorizada()) return;
+  if ((await terminacionesProtegidas(dependencias, proteccion)).length > 0) throw new ProteccionUsadaEnUnaTerminacion();
+}
+
+/** Una copia del registro como está, para compararlo con lo que quedaría tras un cambio. */
+export const copiaDe = (proteccion: ProteccionDeMaternidad): ProteccionDeMaternidad =>
+  ProteccionDeMaternidad.reconstruir(proteccion.instantanea());

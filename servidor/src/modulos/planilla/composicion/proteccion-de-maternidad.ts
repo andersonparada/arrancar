@@ -8,6 +8,7 @@ import { ObtenerSeccionDeProteccion } from '../aplicacion/casos-uso/proteccion-d
 import { RegistrarProteccion } from '../aplicacion/casos-uso/proteccion-de-maternidad/registrar-proteccion.js';
 import { ProteccionDeMaternidadControlador } from '../http/proteccion-de-maternidad.controlador.js';
 import { rutasDeProteccionDeMaternidad } from '../http/proteccion-de-maternidad.rutas.js';
+import { ConsultasDeTrabajadoresDrizzle } from '../infraestructura/persistencia/consultas-de-trabajadores.drizzle.js';
 import { PoliticaDeProteccionEnConfiguracion } from '../infraestructura/politica-de-proteccion-en-configuracion.js';
 import { RepositorioDeProteccionesDrizzle } from '../infraestructura/persistencia/repositorio-de-protecciones.drizzle.js';
 import {
@@ -24,6 +25,7 @@ function dependenciasDeProteccion(): DependenciasDeProteccion {
     reloj,
     trabajadores: new RepositorioDeTrabajadoresDrizzle(),
     relaciones: new RepositorioDeRelacionesDrizzle(),
+    consultas: new ConsultasDeTrabajadoresDrizzle(),
     protecciones: new RepositorioDeProteccionesDrizzle(),
     politica: new PoliticaDeProteccionEnConfiguracion(lectorDeCifras),
   };

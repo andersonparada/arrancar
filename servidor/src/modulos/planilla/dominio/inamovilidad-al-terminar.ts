@@ -13,8 +13,8 @@ export interface ReglasDeTerminacion {
 }
 
 /**
- * Lo que decide la regla: pasa sin más, pasa con un aviso genérico, se rechaza con un error genérico o se rechaza porque la
- * fecha de fin es anterior a la autorización judicial que ya quedó firme.
+ * Lo que decide la regla: pasa sin más, pasa con un aviso genérico, se rechaza o se rechaza porque la fecha de fin es anterior
+ * a la autorización judicial que ya quedó firme. Las dos formas de rechazo responden lo mismo hacia afuera.
  */
 export type VeredictoDeInamovilidad = 'libre' | 'avisar' | 'rechazar' | 'anterior_a_la_autorizacion';
 
@@ -46,4 +46,33 @@ export function veredictoDeInamovilidad(
     return datos.autorizacionPosterior === true ? 'anterior_a_la_autorizacion' : 'libre';
   }
   return causa === 'fin_de_plazo_u_obra' ? reglas.inamovilidadFinDePlazo : reglas.inamovilidadSinAutorizacion;
+}
+
+/** Lo que dice cada registro de protección de la relación que se termina: si tiene autorización y si quedó firme después de la fecha de fin. */
+export interface RegistroDeLaRelacion {
+  autorizada: boolean;
+  autorizacionPosterior: boolean;
+}
+
+const SEVERIDAD: Readonly<Record<VeredictoDeInamovilidad, number>> = {
+  libre: 0,
+  avisar: 1,
+  rechazar: 2,
+  anterior_a_la_autorizacion: 3,
+};
+
+/**
+ * El veredicto de una persona con varios registros de la relación que se termina: cada registro se evalúa solo, con su propia
+ * autorización, y basta con que uno la tenga firme y no posterior a la fecha de fin para que pase; si ninguno la tiene, vale
+ * el más severo. Nunca mezcla las autorizaciones de registros distintos.
+ */
+export function veredictoDeLaPersona(
+  datos: { causa: CausaDeFin; registros: RegistroDeLaRelacion[] },
+  reglas: ReglasDeTerminacion,
+): VeredictoDeInamovilidad {
+  const veredictos = datos.registros.map((registro) =>
+    veredictoDeInamovilidad({ causa: datos.causa, protegida: true, ...registro }, reglas),
+  );
+  if (veredictos.length === 0 || veredictos.includes('libre')) return 'libre';
+  return veredictos.reduce((peor, actual) => (SEVERIDAD[actual] > SEVERIDAD[peor] ? actual : peor));
 }

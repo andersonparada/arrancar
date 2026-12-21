@@ -3,6 +3,7 @@ import {
   pideConstanciaDeRenuncia,
   pideRatificacionDeRenuncia,
   veredictoDeInamovilidad,
+  veredictoDeLaPersona,
   type ReglasDeTerminacion,
 } from './inamovilidad-al-terminar.js';
 
@@ -83,5 +84,40 @@ describe('inamovilidad al terminar la relación', () => {
     expect(pideRatificacionDeRenuncia('renuncia', reglas)).toBe(false);
     expect(pideRatificacionDeRenuncia('mutuo_acuerdo', exige)).toBe(true);
     expect(pideRatificacionDeRenuncia('despido_justificado', exige)).toBe(false);
+  });
+
+  describe('la autorización se evalúa registro por registro de la misma relación', () => {
+    const vale = { autorizada: true, autorizacionPosterior: false };
+    const posterior = { autorizada: true, autorizacionPosterior: true };
+    const sinAutorizacion = { autorizada: false, autorizacionPosterior: false };
+
+    it('basta con que un registro tenga la autorización firme y no posterior a la fecha de fin', () => {
+      const veredicto = veredictoDeLaPersona({ causa: 'despido_justificado', registros: [posterior, vale] }, reglas);
+
+      expect(veredicto).toBe('libre');
+    });
+
+    it('no mezcla la autorización de un registro con la fecha de otro', () => {
+      const soloPosterior = veredictoDeLaPersona({ causa: 'despido_justificado', registros: [posterior] }, reglas);
+      const unoSinAutorizacion = veredictoDeLaPersona(
+        { causa: 'despido_justificado', registros: [posterior, sinAutorizacion] },
+        reglas,
+      );
+
+      expect(soloPosterior).toBe('anterior_a_la_autorizacion');
+      expect(unoSinAutorizacion).toBe('anterior_a_la_autorizacion');
+    });
+
+    it('sin autorización vale la regla de la empresa y, de varias, la más severa', () => {
+      const avisar = { ...reglas, inamovilidadSinAutorizacion: 'avisar' as const };
+
+      expect(veredictoDeLaPersona({ causa: 'despido_injustificado', registros: [sinAutorizacion] }, avisar)).toBe(
+        'avisar',
+      );
+      expect(veredictoDeLaPersona({ causa: 'despido_injustificado', registros: [vale, sinAutorizacion] }, avisar)).toBe(
+        'avisar',
+      );
+      expect(veredictoDeLaPersona({ causa: 'despido_justificado', registros: [] }, avisar)).toBe('libre');
+    });
   });
 });

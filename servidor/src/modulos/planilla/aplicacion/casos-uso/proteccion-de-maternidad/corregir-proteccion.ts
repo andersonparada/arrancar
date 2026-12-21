@@ -4,6 +4,8 @@ import type { ProteccionDeMaternidadDto } from '../../dto/proteccion-de-maternid
 import {
   conFinDeLactanciaPropuesto,
   contextoDeLaProteccion,
+  copiaDe,
+  exigirQueSigaProtegiendoLasTerminaciones,
   proteccionADto,
   proteccionDeLaPersona,
   RECURSO_DE_PROTECCION,
@@ -17,6 +19,7 @@ export class CorregirProteccion {
    * Corrige las fechas de un registro. El motivo es obligatorio (no se escriben diagnósticos ni datos médicos) y la
    * auditoría permanente guarda el registro como estaba. Con parto real nuevo y sin fin de lactancia, lo propone.
    * @throws MotivoDeProteccionRequerido, ProteccionSinCambios, ProteccionDeMaternidadInvalida, RecursoNoEncontrado
+   * @throws ProteccionUsadaEnUnaTerminacion si el cambio acorta lo que protegía la fecha de fin de una terminación hecha.
    */
   ejecutar(
     operador: Operador,
@@ -28,7 +31,9 @@ export class CorregirProteccion {
       const proteccion = await proteccionDeLaPersona(this.dependencias, entrada);
       const anterior = proteccionADto(proteccion);
       const contexto = await contextoDeLaProteccion(this.dependencias, operador, proteccion);
+      const antes = copiaDe(proteccion);
       proteccion.corregir(await conFinDeLactanciaPropuesto(this.dependencias, operador, entrada.datos), contexto);
+      await exigirQueSigaProtegiendoLasTerminaciones(this.dependencias, { antes, despues: proteccion });
       await protecciones.guardar(proteccion);
       await auditoria.registrar({
         recurso: RECURSO_DE_PROTECCION,

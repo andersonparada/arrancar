@@ -216,7 +216,7 @@ describe('terminar la relación de una persona con protección registrada', () =
     const lote = await quienTermina.post(`${RUTA}/terminar-en-lote`, {
       trabajadorIds: [protegida, libre],
       fechaDeFin: '2026-12-01',
-      causaDeFin: 'despido_justificado',
+      causaDeFin: 'despido_injustificado',
       confirmoSinInamovilidad: true,
     });
 

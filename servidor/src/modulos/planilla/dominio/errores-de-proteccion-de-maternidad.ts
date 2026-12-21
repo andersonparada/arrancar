@@ -48,6 +48,20 @@ export class ProteccionSinCambios extends ReglaDeNegocioInfringida {
   }
 }
 
+/**
+ * El registro protegía la fecha de fin de una terminación ya hecha: no se acorta, no se anula ni se cambia su autorización,
+ * porque la prueba del patrono no se puede limpiar después (CT arts. 151 c y 153). Se alarga, o se anula primero la terminación.
+ */
+export class ProteccionUsadaEnUnaTerminacion extends ReglaDeNegocioInfringida {
+  readonly codigo = 'proteccion_usada_en_una_terminacion';
+
+  constructor() {
+    super(
+      'Este registro protegía la fecha en que terminó una relación: no se puede acortar, anular ni cambiar su autorización. Si la terminación se capturó por error, anúlela primero.',
+    );
+  }
+}
+
 /** La persona no tiene relación laboral vigente: no hay a quién proteger ahora. */
 export class ProteccionSinRelacion extends ReglaDeNegocioInfringida {
   readonly codigo = 'proteccion_sin_relacion';
@@ -86,20 +100,6 @@ export class TerminacionConProteccionRegistrada extends ReglaDeNegocioInfringida
   }
 }
 
-/** La fecha de fin es anterior a la fecha en que quedó firme la autorización judicial anotada: la autorización no cubre ese despido. */
-export class FechaDeFinAnteriorALaAutorizacion extends ReglaDeNegocioInfringida {
-  readonly codigo = 'fecha_de_fin_anterior_a_la_autorizacion';
-
-  constructor(
-    trabajadores: string[],
-    readonly intentos: IntentoDeTerminacionRechazado[] = [],
-  ) {
-    super('La fecha de fin no puede ser anterior a la fecha en que quedó firme la autorización del juzgado.', {
-      trabajadores,
-    });
-  }
-}
-
 /** La empresa exige la ratificación de toda renuncia y todo acuerdo ante la Inspección General de Trabajo (fecha y número de acta). */
 export class RatificacionDeRenunciaRequerida extends DatoInvalido {
   readonly codigo = 'ratificacion_de_renuncia_requerida';
@@ -115,7 +115,10 @@ export class RatificacionDeRenunciaRequerida extends DatoInvalido {
 export class ConstanciaDeRenunciaRequerida extends DatoInvalido {
   readonly codigo = 'constancia_de_renuncia_requerida';
 
-  constructor() {
-    super('Confirme que la renuncia o el acuerdo constan por escrito y son voluntarios.');
+  constructor(trabajadores?: string[]) {
+    super(
+      'Confirme que la renuncia o el acuerdo constan por escrito y son voluntarios.',
+      trabajadores === undefined ? undefined : { trabajadores },
+    );
   }
 }

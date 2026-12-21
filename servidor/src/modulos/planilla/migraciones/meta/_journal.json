@@ -386,6 +386,13 @@
       "when": 1797445253849,
       "tag": "0054_maternidad_por_persona_y_relacion",
       "breakpoints": true
+    },
+    {
+      "idx": 55,
+      "version": "7",
+      "when": 1797876065858,
+      "tag": "0055_autorizacion_por_registro_de_la_relacion",
+      "breakpoints": true
     }
   ]
 }

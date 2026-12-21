@@ -2,7 +2,6 @@ import type { Operador } from '../../../../core/compartido/aplicacion/operador.j
 import type { CausaDeFin } from '../../../dominio/datos-de-relacion.js';
 import {
   ConstanciaDeRenunciaRequerida,
-  FechaDeFinAnteriorALaAutorizacion,
   RatificacionDeRenunciaRequerida,
   TerminacionConProteccionRegistrada,
   type IntentoDeTerminacionRechazado,
@@ -10,7 +9,7 @@ import {
 import {
   pideConstanciaDeRenuncia,
   pideRatificacionDeRenuncia,
-  veredictoDeInamovilidad,
+  veredictoDeLaPersona,
   type ReglasDeTerminacion,
 } from '../../../dominio/inamovilidad-al-terminar.js';
 import type { ProteccionEnFecha } from '../../puertos/puertos-de-proteccion-de-maternidad.js';
@@ -24,6 +23,10 @@ export interface PersonaATerminar {
   trabajadorId: string;
   causa: CausaDeFin;
   ratificada?: boolean;
+  /** Su renuncia o acuerdo consta por escrito (la confirmación de esa persona, además de la casilla general). */
+  consta?: boolean;
+  /** La relación que se termina: la autorización judicial solo vale si es de un registro de esa relación. */
+  relacionId: string | null;
 }
 
 /** Lo que la terminación hace con la protección de una persona: dejar el rastro y, si corresponde, el aviso genérico. */
@@ -57,11 +60,11 @@ export class InamovilidadDeLaTerminacion {
   ): Promise<ReglasDeTerminacion> {
     const { personas } = entrada;
     const reglas = await this.dependencias.politica.reglasDeTerminacion(operador);
-    if (
-      personas.some(({ causa }) => pideConstanciaDeRenuncia(causa, reglas)) &&
-      entrada.confirmoRenunciaEscritaYVoluntaria !== true
-    ) {
-      throw new ConstanciaDeRenunciaRequerida();
+    const sinConstancia = personas
+      .filter(({ causa, consta }) => pideConstanciaDeRenuncia(causa, reglas) && consta !== true)
+      .map(({ trabajadorId }) => trabajadorId);
+    if (sinConstancia.length > 0 && entrada.confirmoRenunciaEscritaYVoluntaria !== true) {
+      throw new ConstanciaDeRenunciaRequerida(sinConstancia);
     }
     if (personas.some(({ causa, ratificada }) => pideRatificacionDeRenuncia(causa, reglas) && ratificada !== true)) {
       throw new RatificacionDeRenunciaRequerida();
@@ -73,18 +76,19 @@ export class InamovilidadDeLaTerminacion {
    * Decide qué pasa con las personas que tienen una protección registrada. Las personas deben haberse comprobado ya con la
    * seguridad por filas. Se llama al final de la terminación.
    * @returns por persona protegida, lo que debe dejar la terminación.
-   * @throws TerminacionConProteccionRegistrada con la lista de personas, sin la causa.
-   * @throws FechaDeFinAnteriorALaAutorizacion si el despido justificado es anterior a la firmeza de la autorización.
+   * @throws TerminacionConProteccionRegistrada con la lista de personas, sin la causa ni si el motivo es la fecha de la autorización.
    */
   async decidir(
     operador: Operador,
     entrada: { personas: PersonaATerminar[]; fechaDeFin: string; reglas: ReglasDeTerminacion },
   ): Promise<Map<string, ProteccionAlTerminar>> {
     const { personas, fechaDeFin, reglas } = entrada;
-    const rigen = await this.dependencias.proteccion.protegidasEn(
-      personas.map(({ trabajadorId }) => trabajadorId),
-      fechaDeFin,
-    );
+    const conRelacion = personas.filter(({ relacionId }) => relacionId !== null);
+    const rigen = await this.dependencias.proteccion.protegidasEn({
+      trabajadorIds: conRelacion.map(({ trabajadorId }) => trabajadorId),
+      relacionIds: conRelacion.map(({ relacionId }) => relacionId as string),
+      fecha: fechaDeFin,
+    });
     return decidir({ personas, rigen, reglas, fechaDeFin });
   }
 }
@@ -93,26 +97,22 @@ export class InamovilidadDeLaTerminacion {
 interface Veredictos {
   decisiones: Map<string, ProteccionAlTerminar>;
   rechazadas: IntentoDeTerminacionRechazado[];
-  anteriores: IntentoDeTerminacionRechazado[];
 }
 
-/** @throws TerminacionConProteccionRegistrada, FechaDeFinAnteriorALaAutorizacion */
+/** @throws TerminacionConProteccionRegistrada */
 function decidir(datos: {
   personas: PersonaATerminar[];
   rigen: ProteccionEnFecha[];
   reglas: ReglasDeTerminacion;
   fechaDeFin: string;
 }): Map<string, ProteccionAlTerminar> {
-  const veredictos: Veredictos = { decisiones: new Map(), rechazadas: [], anteriores: [] };
+  const veredictos: Veredictos = { decisiones: new Map(), rechazadas: [] };
   for (const persona of datos.personas) {
     const delTrabajador = datos.rigen.filter(({ trabajadorId }) => trabajadorId === persona.trabajadorId);
     if (delTrabajador.length > 0) decidirPersona({ ...datos, persona, delTrabajador }, veredictos);
   }
   if (veredictos.rechazadas.length > 0) {
     throw new TerminacionConProteccionRegistrada(idsDe(veredictos.rechazadas), veredictos.rechazadas);
-  }
-  if (veredictos.anteriores.length > 0) {
-    throw new FechaDeFinAnteriorALaAutorizacion(idsDe(veredictos.anteriores), veredictos.anteriores);
   }
   return veredictos.decisiones;
 }
@@ -128,12 +128,10 @@ function decidirPersona(
 ): void {
   const { persona, delTrabajador, reglas, fechaDeFin } = datos;
   const { trabajadorId, causa } = persona;
-  const autorizada = delTrabajador.some((proteccion) => proteccion.autorizada);
-  const autorizacionPosterior = delTrabajador.some((proteccion) => proteccion.autorizacionPosterior);
-  const veredicto = veredictoDeInamovilidad({ causa, protegida: true, autorizada, autorizacionPosterior }, reglas);
+  const veredicto = veredictoDeLaPersona({ causa, registros: delTrabajador }, reglas);
+  const autorizada = delTrabajador.some((proteccion) => proteccion.autorizada && !proteccion.autorizacionPosterior);
   const intentos = delTrabajador.map(({ proteccionId }) => ({ proteccionId, trabajadorId, causa, fechaDeFin }));
-  if (veredicto === 'rechazar') veredictos.rechazadas.push(...intentos);
-  if (veredicto === 'anterior_a_la_autorizacion') veredictos.anteriores.push(...intentos);
+  if (veredicto === 'rechazar' || veredicto === 'anterior_a_la_autorizacion') veredictos.rechazadas.push(...intentos);
   veredictos.decisiones.set(trabajadorId, {
     proteccionIds: delTrabajador.map((proteccion) => proteccion.proteccionId),
     autorizada,

@@ -98,7 +98,9 @@ describe('la tabla de protecciones de maternidad en la base', () => {
 
   it('las funciones responden sin abrir la tabla y solo de la empresa de la transacción', async () => {
     const protegidas = (conexion: pg.Client) =>
-      conexion.query(`select * from planilla.personas_con_proteccion(array['${trabajadorId}']::uuid[], '2026-09-01')`);
+      conexion.query(
+        `select * from planilla.personas_con_proteccion(array['${trabajadorId}']::uuid[], '2026-09-01', array[]::uuid[])`,
+      );
 
     const propia = await comoApp(protegidas);
     const ajena = await enTransaccionQueSeDeshace({ cuentaId: cuenta.cuentaId }, async (conexion) => {
@@ -106,7 +108,9 @@ describe('la tabla de protecciones de maternidad en la base', () => {
       return protegidas(conexion);
     });
     const antesDelAviso = await comoApp((c) =>
-      c.query(`select * from planilla.personas_con_proteccion(array['${trabajadorId}']::uuid[], '2026-05-31')`),
+      c.query(
+        `select * from planilla.personas_con_proteccion(array['${trabajadorId}']::uuid[], '2026-05-31', array[]::uuid[])`,
+      ),
     );
 
     expect(propia.rows).toEqual([

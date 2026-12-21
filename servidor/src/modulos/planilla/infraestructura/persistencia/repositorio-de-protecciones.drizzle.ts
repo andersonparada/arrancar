@@ -7,14 +7,27 @@ import { proteccionesDeMaternidad } from './protecciones-de-maternidad.tablas.js
 
 /**
  * Abre la tabla solo mientras corre `accion` (`app.datos_sensibles`, política restrictiva de la tabla) y la vuelve a cerrar:
- * una consulta ajena de la misma transacción no ve filas. Si `accion` falla, la transacción se deshace y con ella la variable.
+ * una consulta ajena de la misma transacción no ve filas. La cierra también si `accion` falla (por ejemplo en un punto de
+ * guardado o con un error del mapeador que quien llama atrapa), salvo que la transacción ya esté abortada: ahí se deshace
+ * y con ella la variable.
  */
 export async function conDatosSensibles<T>(accion: () => Promise<T>): Promise<T> {
   const transaccion = transaccionEnCurso();
   await transaccion.execute(sql`select set_config('app.datos_sensibles', 'si', true)`);
-  const resultado = await accion();
-  await transaccion.execute(sql`select set_config('app.datos_sensibles', '', true)`);
-  return resultado;
+  try {
+    return await accion();
+  } finally {
+    await cerrarDatosSensibles(transaccion);
+  }
+}
+
+/** Cierra la tabla; si la transacción está abortada no se puede ejecutar nada y no hace falta (el rollback la limpia). */
+async function cerrarDatosSensibles(transaccion: ReturnType<typeof transaccionEnCurso>): Promise<void> {
+  try {
+    await transaccion.execute(sql`select set_config('app.datos_sensibles', '', true)`);
+  } catch {
+    // transacción abortada: PostgreSQL rechaza todo hasta el rollback, que borra la variable
+  }
 }
 
 /** La tabla tiene seguridad por empresa, localidad y grupo (RLS) y la restrictiva de datos sensibles. */

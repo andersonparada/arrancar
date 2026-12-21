@@ -3,6 +3,7 @@ import { comoPropietario } from './soporte/consultas-de-propietario.js';
 import type { ClienteApi } from './soporte/cliente-api.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import { crearUsuarioConPermisos, darDeAltaCuenta, type CuentaDePrueba } from './soporte/escenarios.js';
+import { crearDescuento, prestamoDe } from './planilla-descuentos.soporte.js';
 import { altaDeTrabajador, nuevaPersona, prepararEscenario } from './planilla-trabajadores.soporte.js';
 import type { EscenarioDeTrabajadores } from './planilla-trabajadores.soporte.js';
 
@@ -105,6 +106,68 @@ describe('el reingreso de una persona con un registro de la relación anterior (
     expect(nuevo.estado, JSON.stringify(nuevo.cuerpo)).toBe(201);
     const seccionActual = await verYEditar.get(seccion(id));
     expect(seccionActual.cuerpo.protecciones).toHaveLength(2);
+  });
+});
+
+/** Una novedad de ausencia, escrita como dueño de la base: basta para que la base impida borrar la ficha. */
+async function conNovedad(trabajadorId: string): Promise<void> {
+  await comoPropietario(
+    `insert into planilla.novedades (empresa_id, trabajador_id, localidad_id, grupo_de_pago_id, fecha, clase, motivo_de_ausencia, cantidad)
+     select r.empresa_id, r.trabajador_id, r.localidad_id, r.grupo_de_pago_id, '2026-12-02', 'ausencia', 'injustificada', 1
+       from planilla.relaciones_laborales r where r.trabajador_id = $1`,
+    [trabajadorId],
+  );
+}
+
+async function conDescuento(trabajadorId: string): Promise<void> {
+  await crearDescuento(cuenta.propietario, prestamoDe({ trabajadorId } as never, { fechaDeInicio: '2026-12-02' }));
+}
+
+const intentosDeEliminar = (trabajadorId: string) =>
+  comoPropietario<{ id: string }>(
+    "select id from core.auditoria where accion = 'intento_de_eliminar' and anterior->>'trabajadorId' = $1",
+    [trabajadorId],
+  );
+
+describe('eliminar la ficha con novedades o descuentos no delata la protección (§34.18 nº 1)', () => {
+  const casos = [
+    { causa: 'una novedad', agregar: conNovedad },
+    { causa: 'un descuento programado', agregar: conDescuento },
+  ];
+
+  it.each(casos)(
+    'con $causa, protegida o no, la respuesta es idéntica y solo la protegida deja rastro',
+    async (caso) => {
+      const protegidaConCausa = await protegida();
+      const libre = await nuevoTrabajador();
+      await caso.agregar(protegidaConCausa.id);
+      await caso.agregar(libre);
+
+      const conProteccion = await sinVer.delete(`${RUTA}/${protegidaConCausa.id}`);
+      const sinProteccion = await sinVer.delete(`${RUTA}/${libre}`);
+
+      expect([conProteccion.estado, conProteccion.cuerpo.error.codigo]).toEqual([
+        422,
+        'trabajador_con_registros_que_conservar',
+      ]);
+      expect(sinProteccion.estado).toBe(conProteccion.estado);
+      expect(sinProteccion.cuerpo).toEqual(conProteccion.cuerpo);
+      expect(await intentosDeEliminar(protegidaConCausa.id)).toHaveLength(1);
+      expect(await intentosDeEliminar(libre)).toHaveLength(0);
+      expect((await cuenta.propietario.get(`${RUTA}/${libre}`)).estado).toBe(200);
+      expect((await cuenta.propietario.get(`${RUTA}/${protegidaConCausa.id}`)).estado).toBe(200);
+    },
+  );
+
+  it('sin ninguna causa la ficha se elimina, y con la protección sin otra causa sigue rechazándose', async () => {
+    const libre = await nuevoTrabajador();
+    const { id } = await protegida();
+
+    const eliminada = await sinVer.delete(`${RUTA}/${libre}`);
+    const rechazada = await sinVer.delete(`${RUTA}/${id}`);
+
+    expect(eliminada.estado).toBeLessThan(300);
+    expect(rechazada.cuerpo.error.codigo).toBe('trabajador_con_registros_que_conservar');
   });
 });
 

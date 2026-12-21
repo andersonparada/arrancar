@@ -101,6 +101,18 @@ export class TrabajadorConRegistrosQueConservar extends ReglaDeNegocioInfringida
   }
 }
 
+/**
+ * Una llave foránea impidió borrar la ficha, su relación o sus condiciones. Es interna: el caso de uso la convierte en
+ * `TrabajadorConRegistrosQueConservar`, así que no sale por la API ni dice qué hay detrás.
+ */
+export class BorradoImpedidoPorReferencias extends ReglaDeNegocioInfringida {
+  readonly codigo = 'borrado_impedido_por_referencias';
+
+  constructor() {
+    super('Una llave foránea impide el borrado.');
+  }
+}
+
 /** Una relación vigente o ya terminada no admite lo pedido (terminar una terminada, reingresar con otra vigente…). */
 export class RelacionEnOtroEstado extends ReglaDeNegocioInfringida {
   readonly codigo = 'relacion_en_otro_estado';

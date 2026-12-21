@@ -2,6 +2,7 @@ import type { Operador } from '../../../../core/compartido/aplicacion/operador.j
 import type { AutorizacionJudicial } from '../../../dominio/reglas-de-proteccion-de-maternidad.js';
 import type { ProteccionDeMaternidadDto } from '../../dto/proteccion-de-maternidad.dto.js';
 import {
+  exigirAutorizacionSinUso,
   proteccionADto,
   proteccionDeLaPersona,
   RECURSO_DE_PROTECCION,
@@ -15,6 +16,7 @@ export class AutorizarProteccion {
    * Anota la autorización judicial para terminar la relación (CT art. 151 c): juzgado, expediente y fecha. Con ella la
    * terminación deja de rechazarse. La auditoría permanente guarda el registro como estaba.
    * @throws ProteccionDeMaternidadInvalida, ProteccionSinCambios, RecursoNoEncontrado
+   * @throws ProteccionUsadaEnUnaTerminacion si ya había una autorización y la persona tiene una terminación que protegía.
    */
   ejecutar(
     operador: Operador,
@@ -24,6 +26,7 @@ export class AutorizarProteccion {
     return unidadDeTrabajo.ejecutar(operador, async () => {
       const proteccion = await proteccionDeLaPersona(this.dependencias, entrada);
       const anterior = proteccionADto(proteccion);
+      await exigirAutorizacionSinUso(this.dependencias, proteccion);
       proteccion.autorizar(entrada.autorizacion);
       await protecciones.guardar(proteccion);
       await auditoria.registrar({

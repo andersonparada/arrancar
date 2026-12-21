@@ -8,6 +8,7 @@ import type {
 import type { Condicion, CondicionId } from '../../dominio/condicion.js';
 import type { RelacionId, RelacionLaboral, UbicacionDeRelacion } from '../../dominio/relacion-laboral.js';
 import type { Trabajador, TrabajadorId } from '../../dominio/trabajador.js';
+import { borrarSinPerderLaCausa } from './borrado-con-referencias.js';
 import { conceptosDeCondicion } from './conceptos-de-condicion.tablas.js';
 import { condiciones } from './condiciones.tablas.js';
 import { relacionesLaborales } from './relaciones-laborales.tablas.js';
@@ -34,7 +35,9 @@ export class RepositorioDeTrabajadoresDrizzle implements RepositorioDeTrabajador
   }
 
   async eliminar(trabajador: Trabajador): Promise<void> {
-    await transaccionEnCurso().delete(trabajadores).where(eq(trabajadores.id, trabajador.id.valor));
+    await borrarSinPerderLaCausa(() =>
+      transaccionEnCurso().delete(trabajadores).where(eq(trabajadores.id, trabajador.id.valor)),
+    );
   }
 }
 
@@ -95,7 +98,9 @@ export class RepositorioDeRelacionesDrizzle implements RepositorioDeRelaciones {
   }
 
   async eliminarTodasDe(trabajadorId: string): Promise<void> {
-    await transaccionEnCurso().delete(relacionesLaborales).where(eq(relacionesLaborales.trabajadorId, trabajadorId));
+    await borrarSinPerderLaCausa(() =>
+      transaccionEnCurso().delete(relacionesLaborales).where(eq(relacionesLaborales.trabajadorId, trabajadorId)),
+    );
   }
 }
 
@@ -175,9 +180,11 @@ export class RepositorioDeCondicionesDrizzle implements RepositorioDeCondiciones
       .select({ id: relacionesLaborales.id })
       .from(relacionesLaborales)
       .where(eq(relacionesLaborales.trabajadorId, trabajadorId));
-    await transaccionEnCurso()
-      .delete(condiciones)
-      .where(sql`${condiciones.relacionId} in (${relaciones})`);
+    await borrarSinPerderLaCausa(() =>
+      transaccionEnCurso()
+        .delete(condiciones)
+        .where(sql`${condiciones.relacionId} in (${relaciones})`),
+    );
   }
 
   private async conConceptos(fila: typeof condiciones.$inferSelect): Promise<Condicion> {
