@@ -65,3 +65,12 @@ export class NovedadDeOtroGrupo extends DatoInvalido {
     super('La persona no pertenece al grupo de pago de la planilla en esa fecha.');
   }
 }
+
+/** El Excel de novedades de prestaciones solo lleva conceptos de aguinaldo o de Bono 14. */
+export class ConceptoNoEsDePrestacion extends DatoInvalido {
+  readonly codigo = 'concepto_no_es_de_prestacion';
+
+  constructor() {
+    super('Este Excel solo lleva pagos de aguinaldo o de Bono 14: elija un concepto de esa naturaleza.');
+  }
+}
