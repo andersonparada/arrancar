@@ -22,12 +22,12 @@ export const TEXTOS_DE_FINIQUITO: Record<string, TextoDeAviso> = {
   },
   indemnizacion_fuera_del_sistema: {
     texto:
-      'Puede corresponder indemnización. Arrancar no la calcula: se liquida fuera de este documento. Consulte a su abogado antes de pagar.',
+      'Puede existir una obligación por la terminación (indemnización o daños y perjuicios) que Arrancar no calcula: se liquida fuera de este documento. Consulte a su abogado antes de pagar.',
     gravedad: 'revisar',
   },
   terminacion_antes_del_plazo: {
     texto:
-      'Se terminó antes de cumplirse el plazo o la obra pactados (Código de Trabajo, art. 84): puede deberse indemnización.',
+      'Se terminó antes de cumplirse el plazo o la obra pactados (Código de Trabajo, art. 84): pueden deberse daños y perjuicios.',
     gravedad: 'revisar',
   },
   terminacion_con_posible_inamovilidad: {

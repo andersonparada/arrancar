@@ -1,5 +1,9 @@
 import { sql } from 'drizzle-orm';
 import { check, index, type AnyPgColumn } from 'drizzle-orm/pg-core';
+import { CAUSAS_DE_FIN } from '../../dominio/datos-de-relacion.js';
+
+/** Lista del check de la causa, armada desde el dominio (constantes del código, no entrada del usuario). */
+const CAUSAS_EN_SQL = CAUSAS_DE_FIN.map((causa) => `'${causa}'`).join(', ');
 
 type Columnas = Record<
   | 'empresaId'
@@ -41,7 +45,7 @@ export function reglasDeRelacion(t: Columnas) {
     ),
     check(
       'relaciones_laborales_causa_valida',
-      sql`(${t.fechaDeFin} is null) = (${t.causaDeFin} is null) and (${t.causaDeFin} is null or ${t.causaDeFin} in ('renuncia', 'despido_justificado', 'despido_injustificado', 'mutuo_acuerdo', 'fin_de_plazo_u_obra', 'fallecimiento', 'otra'))`,
+      sql`(${t.fechaDeFin} is null) = (${t.causaDeFin} is null) and (${t.causaDeFin} is null or ${t.causaDeFin} in (${sql.raw(CAUSAS_EN_SQL)}))`,
     ),
     reglaDeRatificacion(t),
     ...reglasDeContrato(t),

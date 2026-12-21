@@ -12,6 +12,7 @@ import {
   TEXTO_DE_LA_CASILLA_DE_RENUNCIA,
   type EdicionDeTerminacion,
 } from '../../composables/trabajadores/edicion-de-terminacion';
+import { ayudaDeLaCausa } from '../../composables/trabajadores/causas-de-fin';
 import { OPCIONES_DE_CAUSA_DE_FIN, opcionesPorTexto } from '../../composables/trabajadores/opciones-de-trabajador';
 
 /** Terminar la relación: la fecha y la causa. Cierra la condición vigente y deja a la persona fuera de las planillas siguientes. */
@@ -47,6 +48,9 @@ const sinConfirmar = (): boolean =>
         :opciones="causas"
         :error="errores.causaDeFin"
       />
+      <p v-if="ayudaDeLaCausa(edicion.causaDeFin)" class="text-sm text-tierra-700 dark:text-tierra-200" role="status">
+        {{ ayudaDeLaCausa(edicion.causaDeFin) }}
+      </p>
       <template v-if="pideRenuncia()">
         <CampoInterruptor
           v-model="edicion.confirmoRenunciaEscritaYVoluntaria"

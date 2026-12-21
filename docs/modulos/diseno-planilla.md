@@ -2866,7 +2866,7 @@ contrato S6).
 | PL-FTa [§26.2] | **Más (§34.2, 2026-12-16): marca «liquidada fuera del sistema» en la relación, con fecha de liquidación y motivo, auditada y sin configuración; si la relación terminó antes del corte de la carga inicial (saldos iniciales) el adjunto es opcional, y si terminó después la constancia firmada es obligatoria; la nota «posible prescripción» a los 24 meses se mantiene (no borra el aviso de la contingencia).** Lo que se separó de PL-FT con la respuesta del representante (2026-12-14): `constancia_firmada_archivo_id` con el permiso `planilla.planillas.adjuntar-constancia` y el aviso `constancia_firmada_sin_adjuntar`; `autorizacion_de_descuento_archivo_id`; lista opcional de relaciones del finiquito (`relacion_no_terminada`, `relacion_ya_finiquitada`); aviso `embargo_activo_en_terminacion`, junto con PL-8; **más, de §26.7 punto 7 (reimpresión de la constancia, opción a):** las cifras de la reimpresión salen solo de lo congelado (`recibos`, `lineas_de_recibo`, `computos_de_finiquito`), cada impresión queda en la auditoría y, desde la segunda, la constancia dice «Reimpresión, copia de la constancia emitida el dd-mm-aaaa» con el mismo número y la fecha de aprobación, y se congela la versión del texto (declaraciones, causa y leyendas: la plantilla lleva una versión y el cómputo guarda con la que se emitió; `arquitecto-de-datos` decide la columna); la constancia se conserva permanentemente | backend, con revisión de `seguridad` y del arquitecto de datos | PL-FT | Contador: artículo del Decreto 10-2012 del aviso del ISR y cotejo X-1/X-2; cotejo de CT arts. 87 y 264 con el DCA |
 
 | PL-FTa [§26.2] | **Más (§34.2, 2026-12-16): marca «liquidada fuera del sistema» en la relación, con fecha de liquidación y motivo, auditada y sin configuración; si la relación terminó antes del corte de la carga inicial (saldos iniciales) el adjunto es opcional, y si terminó después la constancia firmada es obligatoria; la nota «posible prescripción» a los 24 meses se mantiene (no borra el aviso de la contingencia).** Lo que se separó de PL-FT con la respuesta del representante (2026-12-14): `constancia_firmada_archivo_id` con el permiso `planilla.planillas.adjuntar-constancia` y el aviso `constancia_firmada_sin_adjuntar`; `autorizacion_de_descuento_archivo_id`; lista opcional de relaciones del finiquito (`relacion_no_terminada`, `relacion_ya_finiquitada`); aviso `embargo_activo_en_terminacion`, junto con PL-8; **más, de §26.7 punto 7 (reimpresión de la constancia, opción a) — pasó a PL-FTc el 2026-12-15 (§35); aquí queda solo si el abogado la pide también para el recibo de planilla ordinaria:** las cifras de la reimpresión salen solo de lo congelado (`recibos`, `lineas_de_recibo`, `computos_de_finiquito`), cada impresión queda en la auditoría y, desde la segunda, la constancia dice «Reimpresión, copia de la constancia emitida el dd-mm-aaaa» con el mismo número y la fecha de aprobación, y se congela la versión del texto (declaraciones, causa y leyendas: la plantilla lleva una versión y el cómputo guarda con la que se emitió; `arquitecto-de-datos` decide la columna); la constancia se conserva permanentemente | backend, con revisión de `seguridad` y del arquitecto de datos | PL-FT | Contador: artículo del Decreto 10-2012 del aviso del ISR y cotejo X-1/X-2; cotejo de CT arts. 87 y 264 con el DCA |
-| PL-FTd [§26.5] | Causa de fin `despido_indirecto` (CT arts. 79 y 82): check de `relaciones_laborales`, selector del cliente y `indemnizacion_fuera_del_sistema` para el indefinido | backend y frontend, con el arquitecto de datos | PL-FT | — |
+| PL-FTd [§26.5] | **Servidor y cliente hechos (2026-12-21); P-FTd-1 a P-FTd-3 decididas el 2026-12-21 (§37.10).** Causa de fin `despido_indirecto` (CT arts. 79 y 82): check de `relaciones_laborales`, selector del cliente y `indemnizacion_fuera_del_sistema` con cualquier contrato (P-FTd-1 = a). **Diseño de datos hecho (2026-12-21, §37): solo cambia el check (migración `0050`), sin columnas, índices, RLS ni configuración nuevos; tres pasos en §37.9** | backend y frontend, con el arquitecto de datos | PL-FT | Pendiente sin bloquear: cotejar arts. 79, 80, 82, 84 y 87 con el Diario de Centro América (§26.6); inamovilidad en PL-EL (§37.5 nº 7) |
 | **PL-FTc** [§23] **(hecho 2026-12-15, cliente: §34; corregido el 2026-12-16 tras la revisión de Opus: condiciones (a) a (c), certificado de trabajo y causas del lote, migraciones `0047` y `0048`; tercera revisión: una impresión cuenta solo si el PDF se generó, texto v1 inmutable, ordinaria citada congelada y autoría en la reimpresión, §35)** | Nueva planilla de finiquito, pestaña Cómputo, «Terminar temporada» (causa del lote solo fin de plazo u obra o despido injustificado; renuncia y mutuo acuerdo por persona con la casilla del escrito firmado), constancia con marca de proyecto y reimpresión, certificado de trabajo (art. 87). **Pendiente de §26.6:** textos de los avisos `prestacion_mensualizada_riesgo_salarial`, `prestacion_por_condicion_por_revisar` y `posible_contrato_indefinido`; en «Terminar temporada», la lista de quienes no calzan con `fin_de_plazo_u_obra` con una causa por persona (`causasPorTrabajador`) o quitarlas del lote; el campo `yaPagadoPorCondicion` de la constancia y, de §26.7, los campos del saldo inicial (`saldoInicialAl`, `yaPagadoPorSaldoInicial`, `pendienteDelSaldoInicial`, `diasDelSaldoInicial`, `cerradoAlCorte` con su leyenda de período saldado); la casilla de inamovilidad de «Terminar temporada» (una por lote; la de la terminación individual ya está en PL-FT); la ayuda que recomienda pactar los contratos de temporada «por hecho» («hasta concluir la cosecha de …») | frontend (con el servidor de las condiciones (a) a (c) y del certificado) | PL-FT, PL-6c y las condiciones (a) a (c) de §26.2 (marca de proyecto, reimpresión con auditoría y versión del texto, que pasaron de PL-FTa a este paso; el resto de PL-FTa sigue aparte) | Lo que queda pendiente está al final de §35. **PL-FTa debe sumar (b) y (c) al recibo de la planilla ordinaria (§34, decisión 2 del 2026-12-15)** |
 | PL-EL | Embarazo y lactancia (servidor y cliente; revisión de `seguridad`). Permiso propio `planilla.embarazo_y_lactancia.ver` (y su `.editar`). Datos: fecha del aviso a la empresa, fecha en que presentó la certificación médica (sin archivo ni diagnóstico), fecha probable y fecha real del parto, y fecha de fin de la lactancia (el sistema propone 10 meses según el art. 153 y la persona la puede cambiar). Auditoría permanente. Aviso o rechazo al terminar la relación según §26.7 nº 6 (el valor predeterminado `rechazar` lo puede cambiar el dueño a `avisar`; una casilla aparte para renuncia y mutuo acuerdo se decide al diseñarla). Reemplaza a la casilla de inamovilidad solo en lo que toca a embarazo y lactancia | backend y frontend, con revisión de `seguridad` | PL-FT | **Servidor hecho (2026-12-16, §34.13)**: tabla `protecciones_de_maternidad`, permisos `planilla.embarazo-y-lactancia.ver` y `.editar`, sección aparte de la ficha, regla genérica al terminar (`terminacion_con_proteccion_registrada`), casilla de renuncia para todas y las cuatro configuraciones, con los controles de la decisión de §34.12. **Cliente hecho (2026-12-16, §34.14)**. Revisión de `seguridad` y del abogado corregida el 2026-12-16 (§34.15 y §34.16: lactancia desde el regreso a labores, casilla general, ratificación de renuncias, autorización firme, terminación sin oráculo). Segunda revisión corregida el 2026-12-16 (§34.17: reingreso por relación, sección plegada, eliminar sin oráculo). Tercera revisión corregida el 2026-12-21 (§34.18: eliminar la ficha sin delatar ninguna causa, respuesta genérica de la fecha de la autorización, `proteccion_usada_en_una_terminacion`, autorización por registro de la relación, `try/finally` de `conDatosSensibles`, registro de errores sin parámetros; migración `0055`). **Pendiente, sin bloquear:** que Soporte, con el abogado, coteje en el DCA los arts. 26, 83, 151 a 153, 260 y 264, incluido el plazo de la certificación del 151 c; la pantalla de terminación en lote en el cliente; la prueba de punta a punta de `pruebas-qa`; los avisos de §34.6; la fuente de la suspensión por maternidad (art. 67); de §34.18: la copia del registro al reingreso con la fecha de aviso original marcada como copia (nº 7, la forma la decide `arquitecto-de-datos`; la búsqueda por persona cubre el hueco), la lactancia con la mayor de las cifras vigentes al parto y hoy (nº 8) y las avisos de la fecha de ratificación de la renuncia con sus dos configuraciones (nº 9; hoy solo se pide que exista) |
 | PL-8f | Embargos, anticipos y descuentos programados en el finiquito, con el dato `en_la_liquidacion` de cada orden, el saldo del anticipo y cuatro claves auditadas (ver «Respuesta del representante del usuario (2026-12-16): PL-8f» al final de este documento). Incluye pedir `en_la_liquidacion` en el formulario de embargos | backend y frontend; `arquitecto-de-datos` diseña columnas, disparador y migración | PL-8, PL-FT (en main); aguinaldo y Bono 14 con autorización, de PL-FTa | Pendiente (decidido por el representante, 2026-12-16) |
@@ -8632,3 +8632,217 @@ No hay cambios de datos: solo una clave de configuración y textos. No se consul
 - **Pruebas:** `corte-de-lo-debido.prueba.ts`, `avisos-de-exceso-de-prestacion.prueba.ts` (los casos de la regla), `lo-debido-de-la-prestacion.prueba.ts` y, con la base real, `planilla-novedades-excel-exceso.api.prueba.ts` (A, B, C, D, novedad de planilla anulada, mayo, noviembre con la tolerancia encendida y apagada, y relación terminada). El caso «relación terminada y pago posterior» se prueba con el pago el último día de la relación, porque el sistema no admite pagos con fecha posterior al fin de la relación.
 - **Pendiente (fase posterior, §26.8 nº 4):** aguinaldo o Bono 14 mayor que el de ley por pacto, reglamento o contrato; se planifica con el abogado y el arquitecto.
 - **Pendiente:** el cotejo de la numeración de los artículos con el DCA (§23.7.7 nº 9).
+
+## 37. PL-FTd: diseño de datos (2026-12-21)
+
+Diseño de `arquitecto-de-datos` para la fila PL-FTd (§16 y §23.5), que sale de la revisión de §26.5: hoy no hay forma de
+registrar que el **trabajador** terminó la relación con justa causa imputable al patrono (despido indirecto, CT arts. 79,
+80 y 82; cotejo de la numeración con el DCA pendiente del abogado, como las demás de §26.6). Se registra como `renuncia` u
+`otra` y la constancia, el certificado del art. 87 y el reporte de contingencia callan la indemnización. Revisado sobre
+`main` en `241c4370` (Planilla hasta la migración `0049`).
+
+### 37.1 Lo encontrado
+
+- La causa vive en una sola columna: `planilla.relaciones_laborales.causa_de_fin` (`text`, nula mientras la relación está
+  vigente), con el check `relaciones_laborales_causa_valida` (migración `0006`, en `relaciones-laborales.restricciones.ts`):
+  `(fecha_de_fin is null) = (causa_de_fin is null)` y la lista cerrada de siete causas. Es el **único** lugar de la base
+  que enumera las causas: ninguna función, disparador ni vista de las migraciones `0001` a `0049` compara contra un valor
+  concreto (`proteger_relacion_con_finiquito` y `relaciones_por_liquidar`, de la `0037`, solo miran `is not null` o si
+  cambió).
+- En el código la lista es `CAUSAS_DE_FIN` (`dominio/datos-de-relacion.ts`), de la que salen el Zod de la terminación
+  (`causaDeFin`, `causasPorTrabajador`) y el tipo `CausaDeFin`. Tienen un `Record<CausaDeFin, string>` (TypeScript obliga a
+  completarlos): `CAUSA` del certificado (`aplicacion/impresion/certificado-de-trabajo.ts`) y, en el cliente,
+  `OPCIONES_DE_CAUSA_DE_FIN` (`composables/trabajadores/opciones-de-trabajador.ts`), de la que salen el selector de
+  `VentanaDeTerminacion`, el «Terminó por» de la ficha y las causas por persona del lote (`opcionesDeOtraCausa`).
+- La indemnización la decide `debeIndemnizacion` (`aplicacion/avisos-de-la-liquidacion.ts`), que leen la constancia, el
+  recibo de finiquito y el reporte de contingencia (`avisos-de-personas.ts`, por `avisosDeLaTerminacion`): no hay otro
+  lugar que repetir.
+- La constancia **no** imprime la causa; la nota `indemnizacion_fuera_del_sistema` ya existe en el texto v1 congelado
+  (`texto-v1-de-la-constancia.ts`: «La indemnización, si corresponde, se liquida fuera de este documento.»). Por eso PL-FTd
+  **no** necesita una versión 2 del texto (que sí trae PL-8f por otras razones).
+- El reporte «Finiquitos del período» (`reportes-de-dinero.drizzle.ts`) muestra la causa con `replace(causa_de_fin, '_', ' ')`:
+  sale «despido indirecto» sin cambios.
+- Ningún Excel lleva la causa (no hay columna `causa` en `http/*.columnas.ts`): ni importar ni exportar cambian.
+- La base de desarrollo (solo lectura, 2026-12-21) no tiene relaciones laborales: no hay datos que migrar ahí; en producción
+  tampoco hay clientes (al 2026-11-19), pero la migración no depende de eso (§37.4).
+
+### 37.2 Opciones para guardar el dato
+
+| Opción | Qué es | A favor | En contra |
+|---|---|---|---|
+| **A (recomendada)** | Un valor más, `despido_indirecto`, en el check de `causa_de_fin` | Una línea de check; sin columnas, índices ni RLS nuevos; todo lo que ya lee la causa (antigüedad, contingencia, reportes, certificado, protección del finiquito) la trata sin más código que el de los avisos | El inciso del art. 79 que invoca el trabajador no queda en un campo propio (va en `observaciones` y en la auditoría) |
+| B | `renuncia` + una columna `con_justa_causa boolean` | Separa «quién terminó» de «con o sin causa» | Dos columnas que deben concordar (check más), y toda regla que hoy mira `renuncia` (escrito firmado, PL-EL) tendría que preguntar también por la columna; mezcla dos actos jurídicos distintos |
+| C | A más `inciso_del_art_79 text` (`a` a `k`) y `fecha_de_comunicacion date` | Prueba más fina para un juicio | Nadie lo pidió; el sistema no calcula la indemnización (es fase 2) y no usaría el dato; agranda la pantalla de terminación para todos los rubros |
+
+**Recomendación: A.** Es lo que pide la fila, es un hecho jurídico de la misma clase que las otras siete causas y la
+indemnización sigue fuera del sistema. Si fase 2 calcula la indemnización y necesita el inciso, se suma C entonces (columna
+nula, sin migrar datos).
+
+### 37.3 Tablas y columnas
+
+**Sin tablas, columnas, índices, políticas RLS ni funciones nuevas.** Solo cambia un check:
+
+| Tabla | Restricción | Antes | Después |
+|---|---|---|---|
+| `planilla.relaciones_laborales` | `relaciones_laborales_causa_valida` | `(fecha_de_fin is null) = (causa_de_fin is null) and (causa_de_fin is null or causa_de_fin in ('renuncia', 'despido_justificado', 'despido_injustificado', 'mutuo_acuerdo', 'fin_de_plazo_u_obra', 'fallecimiento', 'otra'))` | Igual, con `'despido_indirecto'` después de `'despido_injustificado'` |
+
+- **Nulabilidad y forma**: sin cambios (`causa_de_fin text` nula; la regla «fin y causa van juntos» se conserva tal cual).
+- **Una sola fuente para la lista**: el programador arma la lista del check desde `CAUSAS_DE_FIN`
+  (`sql.raw(CAUSAS_DE_FIN.map((causa) => \`'${causa}'\`).join(', '))`; son constantes del código, no entrada del usuario), de
+  modo que agregar una causa en el dominio obligue a generar la migración y no puedan desviarse. Con `despido_indirecto` en
+  la posición indicada, el texto generado queda igual al de hoy más el valor nuevo. Si el programador prefiere dejar la
+  lista escrita a mano, entonces suma una prueba unitaria que compare el texto del check con `CAUSAS_DE_FIN`.
+- **RLS**: sin cambios (`politicaPorEmpresa`, `politicaPorAlcance` de localidades y `politicaPorAlcanceOpcional` de grupos).
+- **Privilegios**: sin cambios. `planilla.relaciones_laborales` figura en `restricciones-de-planilla.ts` con `null` (la app
+  conserva `insert`, `update` y `delete`); el disparador `proteger_relacion_con_finiquito` sigue impidiendo cambiar la causa
+  de una relación con finiquito vigente en una planilla no anulada (para corregir: anular esa planilla y luego
+  `AnularTerminacion`).
+- **Índices**: ninguno. Ninguna consulta filtra por una causa concreta en volumen (la contingencia y los reportes recorren
+  las relaciones terminadas de la empresa, ya acotadas por `relaciones_laborales_cadena_idx` y la fecha de fin).
+
+### 37.4 Migración
+
+- **`0066_causa_despido_indirecto.sql`**, generada con `npm run bd:generar -w servidor -- planilla causa_despido_indirecto`
+  (sin `--custom`: el check vive en `relaciones-laborales.restricciones.ts` y drizzle-kit lo detecta). Debe salir:
+  `ALTER TABLE "planilla"."relaciones_laborales" DROP CONSTRAINT "relaciones_laborales_causa_valida";` y
+  `ALTER TABLE … ADD CONSTRAINT "relaciones_laborales_causa_valida" CHECK (…);`, más el `0050_snapshot.json` y el
+  `_journal.json`. Si sale cualquier otra sentencia, el snapshot estaba desfasado: se detiene y se revisa antes de seguir.
+- **Datos existentes**: ninguno que transformar. La lista nueva contiene a la anterior, así que toda fila vigente cumple y el
+  `ADD CONSTRAINT` (que revisa la tabla completa bajo un candado `ACCESS EXCLUSIVE` breve, dentro de la transacción del
+  migrador) no puede fallar. No hace falta `NOT VALID` + `VALIDATE`: la tabla tiene una fila por relación de trabajo, no
+  millones.
+- **Relaciones ya terminadas como `renuncia` u `otra` que en realidad fueron despido indirecto**: la migración **no** las
+  toca (no hay cómo saberlo). Si la empresa quiere corregir una, sigue el camino de siempre (anular el finiquito si lo hay,
+  `AnularTerminacion`, terminar con la causa correcta), y cada paso queda en la auditoría.
+- **Número**: `0050` es el siguiente de `main` en `241c4370`. Si otro paso de Planilla (PL-8f, PL-8d, PL-NX…) une antes una
+  `0050`, al integrar se renumera como se hizo con la `0049` de PL-12 (renombrar el `.sql`, su `tag` en `_journal.json` y el
+  snapshot regenerado), nunca se edita una migración ya unida.
+- **Vuelta atrás**: el proyecto no tiene migraciones de bajada. Volver a la lista anterior exigiría que ninguna fila tenga
+  `despido_indirecto`; se anota para no hacerlo con datos.
+
+### 37.5 Reglas que acompañan al dato (para el programador; preguntas en §37.8)
+
+1. **`debeIndemnizacion`**: `despido_indirecto` cuenta como `despido_injustificado` para el contrato indefinido o que se
+   tiene por indefinido (CT arts. 26, 80 y 82): sale `indemnizacion_fuera_del_sistema`. Con plazo fijo u obra, según P-FTd-1.
+2. **`terminoAntesDelPlazo`** sigue mirando solo `despido_injustificado` (es la terminación del **patrono** del art. 84):
+   `terminacion_antes_del_plazo` no sale con `despido_indirecto`, salvo que P-FTd-1 diga otra cosa.
+3. **Antigüedad** (`proponerAntiguedad`): sin cambios; solo `fin_de_plazo_u_obra` corta, así que el despido indirecto la
+   hereda en un reingreso.
+4. **Lote** (`CAUSAS_DE_LOTE`): **no** se agrega; el despido indirecto es un acto individual del trabajador. Como causa por
+   persona dentro del lote (`causasPorTrabajador`, `opcionesDeOtraCausa`) queda disponible igual que la renuncia, porque el
+   Zod y el selector salen de la lista completa.
+5. **Escrito firmado** (`CAUSAS_QUE_EXIGEN_ESCRITO`): según P-FTd-2.
+6. **Causa contra el contrato** (`causaNoCorrespondeAlContrato`): sin cambios; el despido indirecto vale para los tres tipos.
+7. **Inamovilidad**: la casilla `confirmoSinInamovilidad` sigue obligatoria para toda causa, como hoy con la renuncia; PL-EL
+   decidirá el despido indirecto junto con la renuncia y el mutuo acuerdo (es el trabajador quien termina).
+
+### 37.6 Configuración
+
+**No hay configuración nueva y la causa no es configurable**: es un hecho jurídico, como las causas del lote (§26.6 punto 3).
+Lo que ya existe se comporta igual con la causa nueva:
+
+- `planilla.finiquito.habilitado = false`: no hay recibo ni constancia, pero el reporte de contingencia sigue sacando
+  `indemnizacion_fuera_del_sistema` (lo lee de la relación, no del finiquito), como hoy con el despido injustificado.
+- `planilla.finiquito.prestaciones`, `base_de_aguinaldo_y_bono14`, `periodo_anterior`, `divisor_anual`, `dias_para_pagar` y
+  `planilla.vacaciones.empresa_agricola_art_134`: no miran la causa; el cómputo del aguinaldo, el Bono 14 y las vacaciones
+  no cambia por ser despido indirecto (la indemnización no la calcula el sistema).
+- Ninguna clave nueva en `configuracion.ts` ni en `modulo.ts`.
+
+### 37.7 Permisos, auditoría, Excel y convivencia
+
+- **Permisos**: ninguno nuevo. Terminar sigue con el permiso de la terminación individual y del lote de hoy.
+- **Auditoría**: la de siempre. `TerminarRelacion` deja la entrada `cerrar` en `planilla.trabajadores` (recurso permanente) con
+  la relación como estaba; la causa nueva queda en la fila. `AnularTerminacion` audita la vuelta atrás.
+- **Excel**: ninguno cambia (operación no importa ni exporta la terminación; el reporte «Finiquitos del período» exporta la
+  causa como texto y la nueva sale sola).
+- **Certificado del art. 87**: texto nuevo en `CAUSA` (decidido, P-FTd-3: «Terminación por decisión del trabajador, que invocó
+  causa imputable al patrono (CT arts. 79 y 80)»). No es texto congelado: el certificado no tiene versiones.
+- **Cliente**: `CausaDeFin` (`servicios/trabajadores.tipos.ts`) y `OPCIONES_DE_CAUSA_DE_FIN` («Despido indirecto (el
+  trabajador invoca una falta del patrono)»), más una ayuda bajo el selector cuando se elige: «El trabajador terminó por una falta
+  del patrono (CT art. 79). Puede corresponderle indemnización, que este sistema no calcula. Guarde la comunicación del
+  trabajador.».
+- **Convivencia**: PL-8f trae la versión 2 de la constancia y toca `avisos-de-la-liquidacion.ts` por los embargos; PL-FTd
+  solo cambia `debeIndemnizacion` (y quizá `terminoAntesDelPlazo`), así que el conflicto, si lo hay, es de pocas líneas.
+  PL-EL (inamovilidad) leerá la causa nueva (§37.5 nº 7). Ningún otro módulo lee `causa_de_fin`.
+
+### 37.8 Preguntas (al `abogado-laboral-guatemala` y luego al `representante-del-usuario`; ninguna bloquea el paso 1)
+
+| Nº | Pregunta | Opciones | Recomendación |
+|---|---|---|---|
+| P-FTd-1 | Despido indirecto de un contrato a **plazo fijo u obra**: ¿sale `indemnizacion_fuera_del_sistema` (daños y perjuicios del art. 84) y, además, `terminacion_antes_del_plazo`? | a) Solo `indemnizacion_fuera_del_sistema`; b) los dos avisos; c) ninguno (solo el indefinido, como dice la fila) | **a**: la nota de la constancia ya dice «si corresponde», avisar de más no cuesta dinero y callar esconde una contingencia (NIIF para las Pymes, sección 21); `terminacion_antes_del_plazo` describe un acto del patrono |
+| P-FTd-2 | ¿Se exige la casilla «consta por escrito» (la comunicación del trabajador, art. 80) como en la renuncia? | a) No, solo la ayuda que pide guardarla; b) sí, obligatoria | **a**: el art. 80 habla de comunicar, no de un escrito firmado, y el trabajador que se va por una falta del patrono rara vez firma algo para la empresa; exigirlo empujaría a registrar `otra` |
+| P-FTd-3 | Redacción de la causa en el certificado del art. 87 y en el selector | La de §37.7 u otra | La de §37.7, neutral: el certificado lo pide el trabajador y no debe afirmar ni negar la falta del patrono |
+
+### 37.9 Pasos (un commit cada uno)
+
+1. **Servidor, datos**: `despido_indirecto` en `CAUSAS_DE_FIN`; el check armado desde la constante (§37.3); migración `0066`
+   (§37.4); `CAUSA` del certificado. Prueba de API: terminar con `despido_indirecto` guarda la causa y una causa inventada
+   insertada como dueño de la base falla con `23514` (`relaciones_laborales_causa_valida`).
+2. **Servidor, avisos**: `debeIndemnizacion` (y lo que decida P-FTd-1), con pruebas unitarias en `avisos-de-la-liquidacion`
+   (indefinido sí; plazo fijo según P-FTd-1; `terminacion_antes_del_plazo` no) y una del reporte de contingencia
+   (`avisos-de-personas.prueba.ts`); `CAUSAS_QUE_EXIGEN_ESCRITO` según P-FTd-2. Prueba del lote: `despido_indirecto` como causa
+   del lote se rechaza (`CAUSAS_DE_LOTE`) y como causa por persona pasa.
+3. **Cliente**: tipo, opción del selector, ayuda, «Terminó por» de la ficha y, si P-FTd-2 = b, la casilla; pruebas de
+   `causas-de-fin.prueba.ts` (no está en las causas del lote; sí en las de otra causa por persona).
+
+### 37.10 Servidor hecho (2026-12-21)
+
+- `despido_indirecto` en `CAUSAS_DE_FIN`; el check `relaciones_laborales_causa_valida` se arma desde esa constante
+  (`relaciones-laborales.restricciones.ts`); migración `0066_causa_despido_indirecto` (solo `DROP` y `ADD CONSTRAINT`, como
+  se esperaba); `CAUSA` del certificado: ver la respuesta de abajo (texto neutral).
+- Decisiones decididas el 2026-12-21 (antes por omisión; ver la respuesta del representante abajo): P-FTd-1 = a (con cualquier tipo
+  de contrato sale `indemnizacion_fuera_del_sistema`; `terminacion_antes_del_plazo` no sale); P-FTd-2 = a (no exige
+  `constaPorEscrito`); P-FTd-3 = textos neutrales de abajo.
+- Pruebas: unitaria de avisos (indefinido y plazo fijo) en `liquidacion-de-casos-de-referencia.prueba.ts`; de API
+  (`planilla-terminacion-escrita`): se guarda, sin casilla, y la base rechaza una causa inventada con `23514`; el lote lo
+  rechaza (`causa_no_permitida_en_el_lote`).
+- **Cliente hecho (2026-12-21)**: tipo `CausaDeFin`, opción del selector («Despido indirecto (el trabajador termina con justa
+  causa)», de la que salen también el «Terminó por» de la ficha y las causas por persona del lote), ayuda bajo el selector de
+  `VentanaDeTerminacion` (`ayudaDeLaCausa`, sin casilla de escrito por P-FTd-2 = a) y `causas-de-fin.prueba.ts` (no es causa
+  del lote; sí otra causa por persona).
+
+**Respuesta del representante del usuario (2026-12-21) a P-FTd-1, P-FTd-2 y P-FTd-3 (§37.8)**
+
+Se basa en el dictamen del abogado laboral (2026-12-21) y en el del contador (2026-12-21). Los dos piden lo mismo y se aceptan. Con eso se cumple la «respuesta del abogado» que pedía la fila PL-FTd.
+
+- **P-FTd-1 = a.** Con `despido_indirecto` sale `indemnizacion_fuera_del_sistema` con **cualquier** tipo de contrato: indefinido, a plazo fijo u obra. `terminacion_antes_del_plazo` **no** sale.
+  - *Abogado:* el art. 80 deja al trabajador demandar «las indemnizaciones y demás prestaciones legales que procedan» y no lo limita al contrato indefinido. En un contrato a plazo fijo u obra, la responsabilidad de terminarlo antes es del patrono, y por analogía corresponde el art. 84. Si el contrato «a plazo» cubre labores permanentes, el art. 26 ya lo hace indefinido. `terminacion_antes_del_plazo` describe una decisión del patrono, así que aquí sería impreciso. Certeza alta en el contrato indefinido y media en el de plazo fijo u obra.
+  - *Contador:* según la NIIF para las Pymes, sección 21 (párrafos 21.4, 21.12 y 21.15), el aviso no reconoce ni mide nada; solo alerta para evaluar si hace falta provisión o revelación. Avisar de más, con «si corresponde», no hace daño. Callar deja una contingencia sin revelar.
+  - El texto del aviso sigue diciendo «si corresponde» y no nombra una figura legal concreta: «Puede existir una obligación por la terminación (indemnización o daños y perjuicios) que este sistema no calcula».
+  - **Código:** `debeIndemnizacion` queda como la regla de cuatro casos. Hay indemnización en cualquiera de estos: (1) despido indirecto, con cualquier contrato; (2) despido injustificado de un contrato indefinido o que se tiene por indefinido; (3) fin del plazo de un contrato que se tiene por indefinido; (4) terminación del patrono antes del plazo (art. 84). Se quita la rama que sobra sin cambiar el resultado. En la fila PL-FTd, «para el indefinido» pasa a decir «con cualquier contrato (P-FTd-1 = a)».
+- **P-FTd-2 = a.** No se exige la casilla «consta por escrito».
+  - *Abogado:* el art. 80 pide **comunicar** la terminación, no un escrito firmado. En la práctica el trabajador lo dice de palabra o ante la Inspección General de Trabajo. La comunicación es requisito para que surta efecto (Juzgado 12.º de Trabajo, sentencia 3706-2013). Si se exigiera un escrito, el usuario terminaría registrando `otra` o `renuncia`, y la contingencia quedaría escondida.
+  - **Ajuste:** la ayuda dice que esta causa se usa solo si el trabajador comunicó el retiro. Si se fue sin decir nada, es abandono y se registra como `otra` o como el despido justificado que corresponda.
+- **P-FTd-3: textos neutrales.** La redacción de §37.7 que el código tomó por omisión se reemplaza en los tres lugares de abajo.
+  - *Abogado:* el certificado lo firma el patrono. Si dice «con justa causa», el patrono reconoce por escrito la falta, y el trabajador lo presenta en juicio como prueba documental (arts. 80 y 82). Sobre el art. 78 inciso b (salarios caídos) su certeza es baja, pero aunque no aplique el cambio hace falta.
+  - *Contador:* ese texto convierte una contingencia posible en una casi segura para la provisión y para la carta de abogados de una auditoría.
+  - **Textos que quedan:**
+    - `CAUSA.despido_indirecto`, en el certificado del art. 87: «Terminación por decisión del trabajador, que invocó causa imputable al patrono (CT arts. 79 y 80)».
+    - Etiqueta del selector, en `opciones-de-trabajador.ts` y su prueba en `causas-de-fin.prueba.ts`: «Despido indirecto (el trabajador invoca una falta del patrono)».
+    - `AYUDA_DEL_DESPIDO_INDIRECTO`, en `causas-de-fin.ts`: «El trabajador comunicó que se retira por una causa que imputa al patrono (CT arts. 79 y 80). Úsela solo si hubo esa comunicación. Puede corresponderle indemnización, que este sistema no calcula. Guarde la comunicación o el acta de la Inspección.»
+  - La causa sigue imprimiéndose en el certificado solo si el trabajador la pide (art. 87). El certificado no guarda versiones del texto, así que no hace falta migración.
+- **Configuración:** ninguna de las tres es configurable, y es a propósito. P-FTd-1 es un aviso que no mueve dinero ni asientos: hacerlo configurable solo serviría para ocultar una contingencia, y eso rompe un control. P-FTd-2 sigue el texto del art. 80. P-FTd-3 es el texto de un documento legal, igual para toda empresa de cualquier rubro y régimen.
+- No hay migración ni configuración nueva. En lo fiscal no cambia nada: el sistema no calcula la indemnización.
+- **Sigue pendiente, sin bloquear el paso:** cotejar los arts. 79, 80, 82, 84 y 87 con el Diario de Centro America (§26.6); la inamovilidad en el despido indirecto, que se resuelve en PL-EL (§37.5 nº 7).
+
+*El dueño puede revisar y cambiar esta respuesta.*
+
+**Respuesta del representante del usuario (2026-12-21) a los hallazgos de la revisión de PL-FTd (texto de `indemnizacion_fuera_del_sistema`)**
+
+Se basa en el dictamen del abogado laboral (2026-12-21) y en el del contador (2026-12-21). Los dos piden lo mismo y se acepta. No es una pregunta nueva: se aplica P-FTd-1 tal como quedó en la respuesta del 2026-12-21 de arriba.
+
+- **Problema:** el reporte de contingencia decía «Terminó de una forma que da derecho a indemnización: no la calcula el sistema.». Con P-FTd-1 = a, este aviso sale también con el despido indirecto y con contratos a plazo fijo u obra. En esos casos el derecho no es seguro y, a veces, no se trata de una indemnización.
+  - *Abogado:* en el despido indirecto, el derecho depende de que el trabajador pruebe la causa (CT art. 80); si no la prueba, el que debe daños y perjuicios es él. La indemnización del art. 82 es solo para el contrato indefinido. En el contrato a plazo fijo u obra se deben daños y perjuicios (art. 84). El reporte es un documento del patrono, se exporta y se puede exhibir en juicio: afirmar «da derecho» funciona como una confesión. Es lo mismo que P-FTd-3 quitó del certificado. Certeza alta en que no coincide con lo decidido y media en el efecto probatorio.
+  - *Contador:* según la NIIF para las Pymes, sección 21, una obligación posible es un pasivo contingente: se revela y no se provisiona (21.12). Que el propio patrono escriba «da derecho» lleva al auditor a tratarla como probable (21.4).
+- **Corrección (para el programador):**
+  1. Servidor, `aplicacion/reportes/contingencia/textos-de-contingencia.ts`, `indemnizacion_fuera_del_sistema`: «Puede existir una obligación por la terminación (indemnización o daños y perjuicios) que este sistema no calcula.»
+  2. Cliente, `composables/planillas/avisos-de-finiquito.ts`, `indemnizacion_fuera_del_sistema`: «Puede existir una obligación por la terminación (indemnización o daños y perjuicios) que Arrancar no calcula: se liquida fuera de este documento. Consulte a su abogado antes de pagar.»
+  3. Cliente, el mismo archivo, `terminacion_antes_del_plazo`: «Se terminó antes de cumplirse el plazo o la obra pactados (Código de Trabajo, art. 84): pueden deberse daños y perjuicios.» Lo piden los dos especialistas.
+  4. Pruebas: en `avisos-de-personas.prueba.ts`, con `despido_indirecto` y contrato a plazo fijo, sale el texto del punto 1 y no aparece «da derecho». En el cliente se ajustan las pruebas que fijen los textos de los puntos 2 y 3.
+- **No se toca:** la constancia v1 congelada (`texto-v1-de-la-constancia.ts`, que ya dice «si corresponde»); el certificado del art. 87 (texto neutral de P-FTd-3); `AYUDA_DEL_DESPIDO_INDIRECTO` (dice «puede» y es una ayuda en pantalla); el aviso del art. 26 en el finiquito (ya es condicional); y la etiqueta «Indemnización fuera del sistema» del reporte (nombra una categoría y no afirma nada).
+- **Descartado:** usar un texto distinto según la causa, por ejemplo «corresponde indemnización» en el despido injustificado de un contrato indefinido. Si la causa se registró mal, el documento compromete igual al patrono. Un solo texto con «puede» es más seguro y más simple.
+- **Configuración:** ninguna, como ya se decidió en §37.10. El aviso no mueve dinero ni asientos y es igual para toda empresa de cualquier rubro y régimen. Hacerlo configurable solo serviría para ocultar o endurecer la forma de presentar una contingencia. No hay migración: los avisos se calculan al mostrarse y no se guardan, así que no cambian reportes cerrados ni registros hechos.
+- **Sigue pendiente, sin bloquear el paso:** cotejar los arts. 79, 80, 82, 84 y 87 con el Diario de Centro América (§26.6) y la inamovilidad en el despido indirecto, que se resuelve en PL-EL.
+- **Hecho (2026-12-21):** textos del servidor y del cliente corregidos, con prueba en `avisos-de-personas.prueba.ts`.
+
+*El dueño puede revisar y cambiar esta respuesta.*

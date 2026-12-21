@@ -463,6 +463,13 @@
       "when": 1797884139294,
       "tag": "0065_causa_del_cierre_y_sus_protecciones",
       "breakpoints": true
+    },
+    {
+      "idx": 66,
+      "version": "7",
+      "when": 1797884176743,
+      "tag": "0066_causa_despido_indirecto",
+      "breakpoints": true
     }
   ]
 }
