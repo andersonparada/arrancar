@@ -1,11 +1,18 @@
 import { describe, expect, it } from 'vitest';
 import { CosechaAnteriorAlCierre, SubproductoFueraDeVentana } from './errores-de-cosechas.js';
-import { diasEntre, exigirDentroDeLaVentana } from './subproducto-tras-cierre.js';
+import { diasEntre, exigirDentroDeLaVentana, sumarDias } from './subproducto-tras-cierre.js';
 
 describe('diasEntre', () => {
   it('cuenta los días corridos, también entre años', () => {
     expect(diasEntre('2026-12-30', '2027-01-02')).toBe(3);
     expect(diasEntre('2026-03-01', '2026-03-01')).toBe(0);
+  });
+});
+
+describe('sumarDias', () => {
+  it('suma días corridos, también entre años', () => {
+    expect(sumarDias('2026-06-01', 90)).toBe('2026-08-30');
+    expect(sumarDias('2026-12-30', 3)).toBe('2027-01-02');
   });
 });
 
@@ -23,5 +30,11 @@ describe('exigirDentroDeLaVentana', () => {
 
   it('rechaza el día siguiente al último de la ventana', () => {
     expect(() => exigirDentroDeLaVentana({ ...base, hoy: '2026-08-31' })).toThrow(SubproductoFueraDeVentana);
+  });
+
+  it('el mensaje dice hasta cuándo se podía anotar y ofrece la venta directa', () => {
+    expect(() => exigirDentroDeLaVentana({ ...base, hoy: '2026-08-31' })).toThrow(
+      /se podía anotar hasta el 2026-08-30.*Ventas/,
+    );
   });
 });

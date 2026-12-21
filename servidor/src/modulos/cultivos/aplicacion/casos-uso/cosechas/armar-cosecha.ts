@@ -48,8 +48,8 @@ function renglonesDe({ solicitud, preparada, costeada, entrada }: Origen): Rengl
 }
 
 /** Los datos de la cosecha a partir de lo escrito, lo ya comprobado, lo costeado y lo que respondió Inventarios. */
-export function datosDeCosecha(entrada: Origen & { ciclo: Ciclo }): DatosDeCosecha {
-  const { ciclo, solicitud, preparada, costeada } = entrada;
+export function datosDeCosecha(entrada: Origen & { ciclo: Ciclo; recibidaTrasCierre: boolean }): DatosDeCosecha {
+  const { ciclo, solicitud, preparada, costeada, recibidaTrasCierre } = entrada;
   return {
     cicloId: ciclo.id.valor,
     localidadId: ciclo.instantanea().localidadId,
@@ -58,6 +58,7 @@ export function datosDeCosecha(entrada: Origen & { ciclo: Ciclo }): DatosDeCosec
     documentoDeInventarioId: entrada.entrada.documentoId,
     valuacion: costeada.valuacion,
     cuentaDeOtrosIngresosId: costeada.cuentaDeOtrosIngresosId,
+    recibidaTrasCierre,
     avisoDeCarencia: preparada.avisoDeCarencia,
     observaciones: solicitud.observaciones,
     renglones: renglonesDe(entrada),

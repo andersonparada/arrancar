@@ -47,6 +47,7 @@ const columnas = {
   valuacion: text().$type<ValuacionDeCosecha>().notNull().default('costo'),
   cuentaDeOtrosIngresosId: uuid(),
   avisoDeCarencia: boolean().notNull().default(false),
+  recibidaTrasCierre: boolean().notNull().default(false),
   observaciones: text(),
   estado: text().$type<'vigente' | 'anulada'>().notNull().default('vigente'),
   fechaDeAnulacion: date(),

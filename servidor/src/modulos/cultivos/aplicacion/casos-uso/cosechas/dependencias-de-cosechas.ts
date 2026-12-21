@@ -60,22 +60,18 @@ export function rechazarPorCicloCerrado(ciclo: Ciclo, papeles: readonly string[]
 }
 
 /**
- * El ciclo de la cosecha que se anula: abierto, o cerrado si la cosecha fue un subproducto recibido tras el cierre (así
- * se puede deshacer sin reabrir el ciclo).
+ * El ciclo de la cosecha que se anula: abierto, o cerrado si la cosecha entró como subproducto con el ciclo ya cerrado
+ * (marca `recibidaTrasCierre`, no su fecha): así se puede deshacer sin cambiar un cierre hecho. Una cosecha que ya
+ * existía al cerrar forma parte del cierre y pide reabrir el ciclo.
  * @throws RecursoNoEncontrado si no existe o el operador no lo ve.
- * @throws CosechaDeCicloCerrado si está cerrado o anulado y la cosecha no es de las posteriores al cierre.
+ * @throws CosechaDeCicloCerrado si está cerrado o anulado y la cosecha no es de las recibidas tras el cierre.
  */
 export async function cicloParaAnularCosecha(
   ciclos: RepositorioCiclos,
-  cosecha: { cicloId: string; fecha: string; renglones: ReadonlyArray<{ papel: string }> },
+  cosecha: { cicloId: string; recibidaTrasCierre: boolean },
 ): Promise<Ciclo> {
   const ciclo = await cicloParaCosechar(ciclos, cosecha.cicloId);
-  const { fechaDeCierre } = ciclo.instantanea();
-  const trasElCierre =
-    ciclo.estaCerrado() &&
-    fechaDeCierre !== null &&
-    cosecha.fecha >= fechaDeCierre &&
-    cosecha.renglones.every(({ papel }) => papel === 'subproducto');
+  const trasElCierre = ciclo.estaCerrado() && cosecha.recibidaTrasCierre;
   if (!ciclo.estaAbierto() && !trasElCierre) throw new CosechaDeCicloCerrado();
   return ciclo;
 }

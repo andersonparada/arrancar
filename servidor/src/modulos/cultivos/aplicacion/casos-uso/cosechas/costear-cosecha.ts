@@ -118,9 +118,13 @@ export class CosteadorDeCosecha {
     trasCierre: TrasElCierre;
   }): Promise<CosechaCosteada> {
     const { entrada, productos, trasCierre } = origen;
-    exigirLoQueLlegaAparte({ productos, parametros: entrada.parametros });
     const importante = await this.subproductoImportante({ entrada, productos, parametros: entrada.parametros });
-    return costearTrasElCierre({ productos, trasCierre, importante });
+    return costearTrasElCierre({
+      productos,
+      trasCierre,
+      importante,
+      umbral: entrada.parametros.umbralSubproductoImportante,
+    });
   }
 
   /** La producción del ciclo en equivalentes, si esta cosecha se costea por ellos. */

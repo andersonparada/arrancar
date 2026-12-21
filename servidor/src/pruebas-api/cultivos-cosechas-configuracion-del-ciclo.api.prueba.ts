@@ -119,6 +119,7 @@ beforeAll(async () => {
     codigo: '4.9',
     nombre: 'Otros ingresos',
     resultados: true,
+    naturaleza: 'acreedora',
   });
 });
 
@@ -245,5 +246,24 @@ describe('subproducto con el ciclo cerrado', () => {
     );
     expect(fila!.cuenta).toBe(cuentaDeIngresosId);
     expect(anulada.estado, JSON.stringify(anulada.cuerpo)).toBe(200);
+  });
+
+  it('una cuenta de resultados deudora (de gasto o costo) no sirve como cuenta de otros ingresos', async () => {
+    const deCosto = await crearCuentaDeDetalle(propietario, {
+      codigo: '4.8',
+      nombre: 'Costo de ventas',
+      resultados: true,
+    });
+    await configurar('subproducto_tras_cierre', 'otros_ingresos');
+    await configurar('cuenta_otros_ingresos_subproductos', deCosto);
+    const cicloId = await cicloNuevo();
+    await cerrarElCiclo(cicloId, '2026-12-01');
+
+    const rechazada = await cosechar(cicloId, [rastrojoId, '50'], '2026-12-05');
+    await restablecer('cuenta_otros_ingresos_subproductos');
+    await restablecer('subproducto_tras_cierre');
+
+    expect(rechazada.estado).toBe(422);
+    expect(rechazada.cuerpo.error.codigo).toBe('cuenta_de_otros_ingresos_invalida');
   });
 });

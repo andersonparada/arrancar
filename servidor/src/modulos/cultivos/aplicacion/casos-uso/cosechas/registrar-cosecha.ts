@@ -25,6 +25,7 @@ interface Pedido {
   solicitud: SolicitudDeCosecha;
   preparada: CosechaPreparada;
   costeada: CosechaCosteada;
+  recibidaTrasCierre: boolean;
 }
 
 export class RegistrarCosecha {
@@ -66,8 +67,9 @@ export class RegistrarCosecha {
       const vigentes = await configuracion.obtener(operador);
       const { bloquearPorCarencia } = vigentes;
       const preparada = await this.preparador.preparar({ operador, ciclo, solicitud, hoy, bloquearPorCarencia });
-      const { costeada, fijada } = await this.costear({ operador, ciclo, solicitud, preparada, hoy, vigentes });
-      const cosecha = await this.meterALaBodega({ operador, ciclo, solicitud, preparada, costeada });
+      const costeo = await this.costear({ operador, ciclo, solicitud, preparada, hoy, vigentes });
+      const { costeada, fijada } = costeo;
+      const cosecha = await this.meterALaBodega({ operador, ciclo, solicitud, preparada, ...costeo });
       await this.guardar(operador, { ciclo, cosecha, fijada });
       const dto = await consultas.obtener(cosecha.id.valor);
       return cosechaParaVer({ ...dto, avisos: this.avisos(preparada, costeada) }, vista);
@@ -82,7 +84,7 @@ export class RegistrarCosecha {
     preparada: CosechaPreparada;
     hoy: string;
     vigentes: ParametrosDeCosecha;
-  }): Promise<{ costeada: CosechaCosteada; fijada: boolean }> {
+  }): Promise<{ costeada: CosechaCosteada; fijada: boolean; recibidaTrasCierre: boolean }> {
     const { operador, ciclo, solicitud, preparada, hoy, vigentes } = entrada;
     const papeles = preparada.productos.map((producto) => producto.papel);
     const { fecha } = solicitud;
@@ -92,7 +94,7 @@ export class RegistrarCosecha {
     });
     const { parametros, fijada } = conLaConfiguracionDelCiclo(ciclo, vigentes);
     const costeada = await this.costeador.costear({ operador, ciclo, fecha, preparada, parametros, trasCierre });
-    return { costeada, fijada };
+    return { costeada, fijada, recibidaTrasCierre: trasCierre !== null };
   }
 
   private async meterALaBodega(pedido: Pedido): Promise<Cosecha> {

@@ -36,6 +36,7 @@ export class ReferenciasDeCosechasDrizzle implements ReferenciasDeCosechas {
         and(
           eq(cuentas.id, cuentaId),
           eq(cuentas.tipo, 'resultados'),
+          eq(cuentas.naturaleza, 'acreedora'),
           eq(cuentas.esDeDetalle, true),
           eq(cuentas.activo, true),
         ),

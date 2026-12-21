@@ -1,0 +1,1 @@
+ALTER TABLE "cultivos"."cosechas" ADD COLUMN "recibida_tras_cierre" boolean DEFAULT false NOT NULL;

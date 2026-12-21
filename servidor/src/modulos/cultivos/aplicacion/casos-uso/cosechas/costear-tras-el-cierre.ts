@@ -14,9 +14,10 @@ export function costearTrasElCierre(entrada: {
   productos: readonly ProductoParaRepartir[];
   trasCierre: TrasElCierre;
   importante: boolean;
+  umbral: number;
 }): CosechaCosteada {
-  const { productos, trasCierre, importante } = entrada;
-  if (trasCierre.modo === 'costo_cero') return aCostoCero(productos, importante);
+  const { productos, trasCierre, importante, umbral } = entrada;
+  if (trasCierre.modo === 'costo_cero') return aCostoCero(productos, { importante, umbral });
   return {
     ...SIN_AVISOS,
     valuacion: 'otros_ingresos',
@@ -28,8 +29,11 @@ export function costearTrasElCierre(entrada: {
 
 const SIN_AVISOS = { subproductoSinSaldo: false, sinProduccionEsperada: false, coproductoSinProduccionEsperada: false };
 
-function aCostoCero(productos: readonly ProductoParaRepartir[], importante: boolean): CosechaCosteada {
-  if (importante) throw new SubproductoImportanteTrasCierre();
+function aCostoCero(
+  productos: readonly ProductoParaRepartir[],
+  { importante, umbral }: { importante: boolean; umbral: number },
+): CosechaCosteada {
+  if (importante) throw new SubproductoImportanteTrasCierre(umbral);
   return {
     ...SIN_AVISOS,
     valuacion: 'costo',

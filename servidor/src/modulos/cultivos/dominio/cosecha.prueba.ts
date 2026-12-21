@@ -41,6 +41,7 @@ const datos = (cambios: Partial<DatosDeCosecha> = {}): DatosDeCosecha => ({
   documentoDeInventarioId: crypto.randomUUID(),
   valuacion: 'costo',
   cuentaDeOtrosIngresosId: null,
+  recibidaTrasCierre: false,
   avisoDeCarencia: false,
   observaciones: null,
   renglones: [renglon()],

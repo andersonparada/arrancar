@@ -50,6 +50,8 @@ export interface DatosDeCosecha {
   valuacion: ValuacionDeCosecha;
   /** La cuenta de resultados que Contabilidad acredita; solo con la valuación `otros_ingresos`. */
   cuentaDeOtrosIngresosId: string | null;
+  /** Entró como subproducto con el ciclo ya cerrado (CU-7f): no forma parte del cierre y se anula sin reabrir el ciclo. */
+  recibidaTrasCierre: boolean;
   /** Se cosechó antes de la carencia de algún insumo aplicado y vigente. */
   avisoDeCarencia: boolean;
   observaciones: string | null;

@@ -81,6 +81,13 @@ describe('subproducto con el ciclo cerrado y costo_cero', () => {
     expect(auxiliar.filas).toEqual([]);
   });
 
+  it('con el ciclo cerrado rige solo subproducto_tras_cierre, aunque subproducto_aparte sea rechazar', async () => {
+    parametros({ subproductoAparte: 'rechazar' });
+    costos.valor = { totalCentavos: 1_000_000, subproductosCentavos: 0 };
+
+    await expect(rastrojoCerrado()).resolves.toMatchObject({ costoTotal: '0.00' });
+  });
+
   it('si pasa del umbral de poca importancia se rechaza', async () => {
     costos.valor = { totalCentavos: 10_000, subproductosCentavos: 0 };
 
@@ -176,5 +183,67 @@ describe('anular un subproducto recibido tras el cierre', () => {
     expect(anulada.estado).toBe('anulada');
     expect(publicador.nombres()).toEqual(['cultivos.cosecha_registrada', 'cultivos.cosecha_anulada']);
     expect(publicador.publicados[1]!.datos).toMatchObject({ cuentaDeOtrosIngresosId: CUENTA });
+  });
+});
+
+describe('anular una cosecha que ya existía al cerrar el ciclo', () => {
+  /** Registra el rastrojo con el ciclo abierto, el mismo día del cierre, y después cierra el ciclo. */
+  async function rastrojoDelDiaDelCierre() {
+    usarDependencias({ ...dependencias, ciclos: new CiclosEnMemoria([ciclo]) });
+    const cosecha = await registrar({ fecha: '2026-09-20', renglones: [producto(OTRO, { cantidad: '50' })] });
+    cerrarElCiclo();
+    return cosecha;
+  }
+
+  const anular = (cosechaId: string) =>
+    new AnularCosecha(dependencias).ejecutar(operador, {
+      cosechaId,
+      motivo: 'Se pesó dos veces',
+      vista: { verCostos: true },
+    });
+
+  it('con valor neto y su fila en el auxiliar, pide reabrir el ciclo y no toca el auxiliar', async () => {
+    parametros({ subproductoAparte: 'valor_neto_con_tope' });
+    costos.costos = { ...costos.costos, saldoCentavos: 100_000 };
+    const cosecha = await rastrojoDelDiaDelCierre();
+    const filas = auxiliar.filas.length;
+
+    await expect(anular(cosecha.id)).rejects.toThrow(CosechaDeCicloCerrado);
+    expect(auxiliar.filas).toHaveLength(filas);
+  });
+
+  it('sin valor, también pide reabrir el ciclo', async () => {
+    parametros({ subproductoAparte: 'sin_valor' });
+    const cosecha = await rastrojoDelDiaDelCierre();
+
+    await expect(anular(cosecha.id)).rejects.toThrow(CosechaDeCicloCerrado);
+  });
+
+  it('una cosecha recibida tras el cierre se anula sin tocar el auxiliar', async () => {
+    parametros({ subproductoTrasCierre: 'costo_cero' });
+    costos.valor = { totalCentavos: 1_000_000, subproductosCentavos: 0 };
+    const cosecha = await rastrojoCerrado();
+
+    await expect(anular(cosecha.id)).resolves.toMatchObject({ estado: 'anulada' });
+    expect(auxiliar.filas).toEqual([]);
+  });
+});
+
+describe('siniestro total: ciclo cerrado sin cosecha del principal', () => {
+  beforeEach(() => {
+    costos.valor = { totalCentavos: 0, subproductosCentavos: 0 };
+  });
+
+  it('con costo_cero todo subproducto es importante y se rechaza con el mensaje de la venta directa', async () => {
+    parametros({ subproductoTrasCierre: 'costo_cero' });
+
+    await expect(rastrojoCerrado()).rejects.toThrow(SubproductoImportanteTrasCierre);
+    await expect(rastrojoCerrado()).rejects.toThrow('Véndalo directo en Ventas');
+  });
+
+  it('con otros_ingresos entra normal, porque no depende del umbral', async () => {
+    parametros({ subproductoTrasCierre: 'otros_ingresos', cuentaDeOtrosIngresosId: CUENTA });
+
+    await expect(rastrojoCerrado()).resolves.toMatchObject({ valuacion: 'otros_ingresos' });
   });
 });

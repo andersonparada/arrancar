@@ -97,9 +97,9 @@ export class CosechaYaAnulada extends ReglaDeNegocioInfringida {
 export class SubproductoFueraDeVentana extends ReglaDeNegocioInfringida {
   readonly codigo = 'subproducto_fuera_de_ventana';
 
-  constructor(dias: number) {
+  constructor(fechaLimite: string) {
     super(
-      `El ciclo cerró hace más de ${dias} días y la empresa ya no recibe subproductos suyos. Véndalo directo en Ventas como otro ingreso.`,
+      `El ciclo ya no recibe subproductos: se podía anotar hasta el ${fechaLimite}. Véndalo directo en Ventas como otro ingreso.`,
     );
   }
 }
@@ -117,9 +117,9 @@ export class CosechaAnteriorAlCierre extends ReglaDeNegocioInfringida {
 export class SubproductoImportanteTrasCierre extends ReglaDeNegocioInfringida {
   readonly codigo = 'subproducto_importante_tras_cierre';
 
-  constructor() {
+  constructor(umbral: number) {
     super(
-      'El subproducto pasa del umbral de poca importancia y no puede entrar a costo cero con el ciclo cerrado. Véndalo directo en Ventas como otro ingreso o reabra el ciclo.',
+      `Este subproducto vale más del ${umbral} % de lo cosechado en el ciclo y no puede entrar a costo cero con el ciclo cerrado. Véndalo directo en Ventas como otro ingreso.`,
     );
   }
 }
