@@ -8,6 +8,7 @@ import type {
   FormaDePagoDeAnticipo,
 } from '../../servicios/descuentos.tipos';
 import { planillasDelAnticipo } from './edicion-de-anticipo';
+import { NOMBRES_DE_MEDIDA } from './edicion-en-la-liquidacion';
 
 type Tono = 'campo' | 'trigo' | 'tierra' | 'rojo';
 
@@ -81,7 +82,34 @@ export function detallesDeDescuento(descuento: Descuento, nombreDePersona: strin
   if (descuento.montoTotal !== null) detalles.push(...detallesDeSaldo(descuento));
   if (descuento.juzgado) detalles.push({ etiqueta: 'Juzgado', valor: descuento.juzgado });
   if (descuento.expediente) detalles.push({ etiqueta: 'Expediente', valor: descuento.expediente });
+  detalles.push(...detallesDelFiniquito(descuento));
   if (descuento.motivo) detalles.push({ etiqueta: 'Motivo', valor: descuento.motivo, largo: true });
+  return detalles;
+}
+
+/** Cómo se retiene un embargo en el finiquito, y si su planilla lo terminó al acabar la relación laboral. */
+function detallesDelFiniquito(descuento: Descuento): DetalleDeRegistro[] {
+  const detalles: DetalleDeRegistro[] = [];
+  if (descuento.enLaLiquidacion) {
+    const monto =
+      descuento.enLaLiquidacion === 'monto_ordenado' && descuento.montoEnLaLiquidacion !== null
+        ? `: ${formatearMonto(descuento.montoEnLaLiquidacion)}`
+        : '';
+    const indemnizacion = descuento.alcanzaIndemnizacion ? ' (alcanza la indemnización)' : '';
+    detalles.push({
+      etiqueta: 'En el finiquito',
+      valor: `${NOMBRES_DE_MEDIDA[descuento.enLaLiquidacion]}${monto}${indemnizacion}`,
+      largo: true,
+    });
+  }
+  if (descuento.terminadoPor === 'fin_de_la_relacion') {
+    detalles.push({
+      etiqueta: 'Cómo terminó',
+      valor:
+        'Se terminó al acabar la relación laboral. Confirme con el juzgado que levantó la orden: terminarlo aquí no libera al patrono.',
+      largo: true,
+    });
+  }
   return detalles;
 }
 

@@ -87,7 +87,10 @@ export function agruparAvisos(recibos: Recibo[]): AvisoAgrupado[] {
         gravedad: gravedadDeAviso(aviso.codigo),
         personas: [],
       };
-      grupo.personas.push({ reciboId: recibo.id, nombre: recibo.nombreDelTrabajador });
+      // Un aviso por cada embargo o deuda repite el código en un mismo recibo: la persona se nombra una sola vez.
+      if (!grupo.personas.some((p) => p.reciboId === recibo.id)) {
+        grupo.personas.push({ reciboId: recibo.id, nombre: recibo.nombreDelTrabajador });
+      }
       porCodigo.set(aviso.codigo, grupo);
     }
   }

@@ -13,10 +13,19 @@ export const FORMAS_DE_DESCUENTO = ['cuota', 'porcentaje', 'monto_mensual'] as c
 export const ESTADOS_DE_DESCUENTO = ['vigente', 'por_pagar', 'terminado', 'anulado'] as const;
 export const FORMAS_DE_PAGO_DE_ANTICIPO = ['transferencia', 'cheque', 'efectivo_sin_banco'] as const;
 
+/** Cómo la orden manda retener un embargo del finiquito (PL-8f); se lee de la orden, no se propone. */
+export const MEDIDAS_EN_LA_LIQUIDACION = [
+  'no_alcanza',
+  'porcentaje_de_la_orden',
+  'hasta_el_limite',
+  'monto_ordenado',
+] as const;
+
 export type ClaseDeDescuento = (typeof CLASES_DE_DESCUENTO)[number];
 export type FormaDeDescuento = (typeof FORMAS_DE_DESCUENTO)[number];
 export type EstadoDeDescuento = (typeof ESTADOS_DE_DESCUENTO)[number];
 export type FormaDePagoDeAnticipo = (typeof FORMAS_DE_PAGO_DE_ANTICIPO)[number];
+export type MedidaEnLaLiquidacion = (typeof MEDIDAS_EN_LA_LIQUIDACION)[number];
 
 /** Un descuento programado como lo manda el servidor; sin ver montos, el dinero llega en `null`. */
 export interface Descuento {
@@ -41,7 +50,13 @@ export interface Descuento {
   alcanzaAguinaldoYBono14: boolean;
   incluyeBonificacion: boolean;
   alimentosAtrasadosDesde: string | null;
+  /** Solo los embargos: cómo se retiene en el finiquito. */
+  enLaLiquidacion: MedidaEnLaLiquidacion | null;
+  montoEnLaLiquidacion: string | null;
+  alcanzaIndemnizacion: boolean;
   estado: EstadoDeDescuento;
+  /** Por qué terminó una planilla aprobada: cubrió su monto total o acabó la relación laboral (embargos). */
+  terminadoPor: 'cubierto' | 'fin_de_la_relacion' | null;
   motivo: string | null;
   formaDePago: FormaDePagoDeAnticipo | null;
   fechaDePago: string | null;
@@ -67,6 +82,9 @@ export interface DatosDeDescuento {
   alcanzaAguinaldoYBono14: boolean;
   incluyeBonificacion: boolean;
   alimentosAtrasadosDesde: string | null;
+  enLaLiquidacion: MedidaEnLaLiquidacion | null;
+  montoEnLaLiquidacion: string | null;
+  alcanzaIndemnizacion: boolean;
 }
 
 /** Cómo sale el dinero de un anticipo; Bancos pone el resto. */

@@ -81,4 +81,19 @@ export const TEXTOS_DE_FINIQUITO: Record<string, TextoDeAviso> = {
     texto: 'Lo pagado después del corte del saldo inicial supera lo que estaba pendiente: el excedente no se descontó.',
     gravedad: 'revisar',
   },
+  embargo_activo_en_terminacion: {
+    texto:
+      'Tiene un embargo vigente al terminar la relación: informe al juzgado la terminación, aunque de este finiquito no se retenga nada. Lo retenido ya está en las líneas de descuento del recibo.',
+    gravedad: 'revisar',
+  },
+  saldo_de_deuda_sin_cubrir: {
+    texto:
+      'Queda saldo de un anticipo o de una deuda que el finiquito no alcanzó a cubrir. El saldo sigue vigente y no se perdona solo: si decide no cobrarlo, termine el descuento con el permiso de condonar; si es un préstamo de un tercero, informe al tercero.',
+    gravedad: 'revisar',
+  },
+  limite_de_voluntarios_sobre_el_tope: {
+    texto:
+      'La empresa fijó para los préstamos y descuentos voluntarios un porcentaje mayor que el embargo común, y la ley no lo permite: se usó el del embargo común. Pida a soporte revisar la configuración.',
+    gravedad: 'revisar',
+  },
 };

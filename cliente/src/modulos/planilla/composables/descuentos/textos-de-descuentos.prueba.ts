@@ -69,6 +69,33 @@ describe('detallesDeDescuento', () => {
   });
 });
 
+describe('el finiquito en la tarjeta', () => {
+  const embargo = { ...base, clase: 'embargo_alimentos', enLaLiquidacion: 'monto_ordenado' } as Descuento;
+
+  it('dice cómo se retiene en el finiquito, con el monto y la indemnización', () => {
+    const detalles = detallesDeDescuento(
+      { ...embargo, montoEnLaLiquidacion: '800.00', alcanzaIndemnizacion: true },
+      null,
+    );
+    const valor = detalles.find((d) => d.etiqueta === 'En el finiquito')?.valor ?? '';
+    expect(valor).toContain('Un monto que la orden fija');
+    expect(valor).toContain('800.00');
+    expect(valor).toContain('alcanza la indemnización');
+  });
+
+  it('un embargo terminado por el fin de la relación avisa que hay que confirmarlo con el juzgado', () => {
+    const detalles = detallesDeDescuento({ ...embargo, terminadoPor: 'fin_de_la_relacion' }, null);
+    expect(detalles.find((d) => d.etiqueta === 'Cómo terminó')?.valor).toContain('juzgado');
+    expect(
+      detallesDeDescuento({ ...embargo, terminadoPor: 'cubierto' }, null).some((d) => d.etiqueta === 'Cómo terminó'),
+    ).toBe(false);
+  });
+
+  it('un descuento sin medida no agrega líneas del finiquito', () => {
+    expect(detallesDeDescuento(base, null).some((d) => d.etiqueta === 'En el finiquito')).toBe(false);
+  });
+});
+
 describe('cierre', () => {
   it('terminar un anticipo con saldo avisa que se perdona y que el sistema aún no lo agrega a la planilla', () => {
     const lineas = resumenDelCierre(base, 'terminar').join(' ');

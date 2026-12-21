@@ -10,6 +10,26 @@ const recibo = (id: string, nombre: string, codigos: string[]): Recibo =>
     avisos: codigos.map((codigo) => ({ codigo, detalle: null })),
   }) as Recibo;
 
+describe('avisos de los descuentos del finiquito', () => {
+  it('cada código nuevo tiene texto propio y pide revisar', () => {
+    for (const codigo of [
+      'embargo_activo_en_terminacion',
+      'saldo_de_deuda_sin_cubrir',
+      'limite_de_voluntarios_sobre_el_tope',
+    ]) {
+      expect(textoDeAvisoDeRecibo(codigo)).not.toBe(codigo.replaceAll('_', ' '));
+      expect(gravedadDeAviso(codigo)).toBe('revisar');
+    }
+  });
+
+  it('dos embargos de una misma persona la nombran una sola vez', () => {
+    const grupos = agruparAvisos([
+      recibo('1', 'Ana', ['embargo_activo_en_terminacion', 'embargo_activo_en_terminacion']),
+    ]);
+    expect(grupos[0]?.personas).toHaveLength(1);
+  });
+});
+
 describe('agruparAvisos', () => {
   const recibos = [
     recibo('1', 'Ana', ['sin_igss', 'salario_bajo_el_minimo']),

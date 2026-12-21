@@ -69,6 +69,8 @@ export const TEXTOS_DE_AVISOS: Record<string, string> = {
   contrato_verbal_sin_constancia: 'Falta anotar cuándo se entregó la constancia del contrato verbal (CT art. 27).',
   contrato_verbal_no_permitido:
     'El contrato verbal solo vale para labor agrícola, ganadera o doméstica y obra de poco valor (CT art. 27): hágalo por escrito.',
+  embargo_de_una_relacion_anterior:
+    'Tiene un embargo vigente de una relación anterior. Confirme con el juzgado si sigue en pie antes de la próxima planilla; la orden puede alcanzar lo que se le pague ahora.',
   antiguedad_por_revisar:
     'Hubo otra relación antes y la antigüedad corre desde el reingreso. Revise si debe sumar el tiempo anterior.',
 };

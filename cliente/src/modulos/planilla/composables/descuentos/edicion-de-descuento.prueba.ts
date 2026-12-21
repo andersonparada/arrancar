@@ -36,7 +36,11 @@ const registrado = (cambios: Partial<Descuento> = {}): Descuento => ({
   alcanzaAguinaldoYBono14: false,
   incluyeBonificacion: false,
   alimentosAtrasadosDesde: null,
+  enLaLiquidacion: null,
+  montoEnLaLiquidacion: null,
+  alcanzaIndemnizacion: false,
   estado: 'vigente',
+  terminadoPor: null,
   motivo: null,
   formaDePago: null,
   fechaDePago: null,
@@ -79,9 +83,12 @@ describe('erroresDeDescuento', () => {
     expect(erroresDeDescuento(nueva({ clase: 'deuda_con_el_patrono', cuota: '50' })).montoTotal).toBeDefined();
   });
 
-  it('un embargo pide juzgado, expediente y fecha de notificación', () => {
-    const errores = erroresDeDescuento(nueva({ clase: 'embargo_comun', cuota: '100' }));
-    expect(Object.keys(errores).sort()).toEqual(['expediente', 'fechaDeNotificacion', 'juzgado']);
+  it('un embargo pide juzgado, expediente, fecha de notificación y la medida en el finiquito, sin proponer ninguna', () => {
+    const embargo = nueva({ clase: 'embargo_comun', cuota: '100' });
+    expect(embargo.enLaLiquidacion).toBeNull();
+    const errores = erroresDeDescuento(embargo);
+    expect(Object.keys(errores).sort()).toEqual(['enLaLiquidacion', 'expediente', 'fechaDeNotificacion', 'juzgado']);
+    expect(errores.enLaLiquidacion).toContain('según lo que dice la orden');
   });
 
   it('un voluntario sin autorización escrita no pasa', () => {
@@ -194,5 +201,72 @@ describe('beneficiario del embargo común', () => {
     expect(datosDelDescuento(edicion).beneficiarioTerceroId).toBe('juzgado-1');
     const corregido = edicionDe(registrado({ clase: 'embargo_comun', beneficiarioTerceroId: 'acreedor' }), 'Ana');
     expect(datosParaCorregir(corregido).beneficiarioTerceroId).toBe('acreedor');
+  });
+});
+
+describe('lo que el embargo retiene en el finiquito', () => {
+  const orden = {
+    clase: 'embargo_alimentos',
+    cuota: '300',
+    juzgado: 'Juzgado de Familia',
+    expediente: '12-2026',
+    fechaDeNotificacion: '2026-10-01',
+  } as const;
+
+  it('«monto ordenado» exige un monto mayor que cero con hasta dos decimales', () => {
+    const base = nueva({ ...orden, enLaLiquidacion: 'monto_ordenado' });
+    expect(erroresDeDescuento(base).montoEnLaLiquidacion).toContain('monto');
+    expect(erroresDeDescuento({ ...base, montoEnLaLiquidacion: '0' }).montoEnLaLiquidacion).toBeDefined();
+    expect(erroresDeDescuento({ ...base, montoEnLaLiquidacion: '10.555' }).montoEnLaLiquidacion).toBeDefined();
+    expect(erroresDeDescuento({ ...base, montoEnLaLiquidacion: '1500,50' })).toEqual({});
+  });
+
+  it('manda el monto solo con «monto ordenado» y la indemnización solo en alimentos que alcanzan el finiquito', () => {
+    const conMonto = datosDelDescuento(
+      nueva({
+        ...orden,
+        enLaLiquidacion: 'monto_ordenado',
+        montoEnLaLiquidacion: '1500,50',
+        alcanzaIndemnizacion: true,
+      }),
+    );
+    expect(conMonto).toMatchObject({ montoEnLaLiquidacion: '1500.50', alcanzaIndemnizacion: true });
+    const alLimite = datosDelDescuento(
+      nueva({ ...orden, enLaLiquidacion: 'hasta_el_limite', montoEnLaLiquidacion: '99', alcanzaIndemnizacion: true }),
+    );
+    expect(alLimite).toMatchObject({
+      enLaLiquidacion: 'hasta_el_limite',
+      montoEnLaLiquidacion: null,
+      alcanzaIndemnizacion: true,
+    });
+    const noAlcanza = datosDelDescuento(nueva({ ...orden, enLaLiquidacion: 'no_alcanza', alcanzaIndemnizacion: true }));
+    expect(noAlcanza.alcanzaIndemnizacion).toBe(false);
+    const comun = datosDelDescuento(
+      nueva({ ...orden, clase: 'embargo_comun', enLaLiquidacion: 'hasta_el_limite', alcanzaIndemnizacion: true }),
+    );
+    expect(comun.alcanzaIndemnizacion).toBe(false);
+  });
+
+  it('un descuento que no es embargo no manda nada de esto', () => {
+    const datos = datosDelDescuento(
+      nueva({ clase: 'anticipo', cuota: '100', enLaLiquidacion: 'hasta_el_limite', alcanzaIndemnizacion: true }),
+    );
+    expect(datos).toMatchObject({ enLaLiquidacion: null, montoEnLaLiquidacion: null, alcanzaIndemnizacion: false });
+  });
+
+  it('corregir y «registrar otro igual» conservan la medida registrada', () => {
+    const registrada = registrado({
+      clase: 'embargo_alimentos',
+      enLaLiquidacion: 'monto_ordenado',
+      montoEnLaLiquidacion: '800.00',
+      alcanzaIndemnizacion: true,
+    });
+    expect(edicionDe(registrada, 'Ana')).toMatchObject({
+      enLaLiquidacion: 'monto_ordenado',
+      montoEnLaLiquidacion: '800.00',
+      alcanzaIndemnizacion: true,
+    });
+    const otro = edicionComoOtroIgual(registrada, { nombre: 'Ana', fecha: '2026-12-15' });
+    expect(otro.enLaLiquidacion).toBe('monto_ordenado');
   });
 });

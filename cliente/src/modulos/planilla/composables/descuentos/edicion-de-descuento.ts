@@ -1,8 +1,9 @@
 import { textoDeEdicion, textoONulo } from '@/modulos/core/utilidades/edicion';
 import type { ClaseDeDescuento, DatosDeDescuento, Descuento, FormaDeDescuento } from '../../servicios/descuentos.tipos';
+import { datosEnLaLiquidacion, erroresEnLaLiquidacion, type EdicionEnLaLiquidacion } from './edicion-en-la-liquidacion';
 
 /** Lo que muestra cada campo de la ventana de un descuento, como texto. */
-export interface EdicionDeDescuento {
+export interface EdicionDeDescuento extends EdicionEnLaLiquidacion {
   abierta: boolean;
   /** El descuento que se corrige; `null` al crear uno nuevo. */
   id: string | null;
@@ -83,6 +84,9 @@ export const edicionNueva = (datos: { trabajadorId?: string | null; fecha: strin
   alcanzaAguinaldoYBono14: false,
   incluyeBonificacion: false,
   alimentosAtrasadosDesde: '',
+  enLaLiquidacion: null,
+  montoEnLaLiquidacion: '',
+  alcanzaIndemnizacion: false,
   motivo: '',
 });
 
@@ -106,6 +110,9 @@ export const edicionDe = (descuento: Descuento, nombre: string): EdicionDeDescue
   alcanzaAguinaldoYBono14: descuento.alcanzaAguinaldoYBono14,
   incluyeBonificacion: descuento.incluyeBonificacion,
   alimentosAtrasadosDesde: textoDeEdicion(descuento.alimentosAtrasadosDesde),
+  enLaLiquidacion: descuento.enLaLiquidacion,
+  montoEnLaLiquidacion: textoDeEdicion(descuento.montoEnLaLiquidacion),
+  alcanzaIndemnizacion: descuento.alcanzaIndemnizacion,
   motivo: '',
 });
 
@@ -139,6 +146,7 @@ function datosDeLaClase(
     alcanzaAguinaldoYBono14: campos.esEmbargo && edicion.alcanzaAguinaldoYBono14,
     incluyeBonificacion: campos.esEmbargo && edicion.incluyeBonificacion,
     alimentosAtrasadosDesde: campos.esAlimentos ? textoONulo(edicion.alimentosAtrasadosDesde) : null,
+    ...datosEnLaLiquidacion(edicion, campos.esEmbargo, campos.esAlimentos),
   };
 }
 
@@ -192,7 +200,7 @@ function erroresDelEmbargo(edicion: EdicionDeDescuento): Record<string, string> 
   if (!edicion.juzgado.trim()) errores.juzgado = 'Escriba el juzgado que ordenó el embargo.';
   if (!edicion.expediente.trim()) errores.expediente = 'Escriba el número de expediente de la orden.';
   if (!edicion.fechaDeNotificacion) errores.fechaDeNotificacion = 'Escriba la fecha en que se notificó la orden.';
-  return errores;
+  return { ...errores, ...erroresEnLaLiquidacion(edicion) };
 }
 
 const SIN_AUTORIZACION = 'Un descuento voluntario necesita la autorización escrita de la persona.';
