@@ -59,6 +59,11 @@ export const RESTRICCIONES_DE_PLANILLA: Readonly<Record<string, RestriccionDePri
   'planilla.novedades': null,
   /** Un descuento no se borra: se termina o se anula (con su motivo); el disparador protege los ya aplicados. */
   'planilla.descuentos_programados': { sin: ['delete'] },
+  /** Un abono o reintegro no se borra ni se reescribe: solo se anula (§37.4). */
+  'planilla.abonos_y_reintegros': {
+    sin: ['delete'],
+    actualizarSolo: ['estado', 'fecha_de_anulacion', 'motivo_de_anulacion', 'actualizado_en', 'actualizado_por'],
+  },
   'planilla.recibos': null,
   'planilla.saldos_iniciales': null,
   /** Quien intervino queda anotado: solo se agrega y se quita en borrador o calculada (el disparador lo exige). */

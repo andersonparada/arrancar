@@ -3,6 +3,7 @@ import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/erro
 import type { UnidadDeTrabajo } from '../../../../core/compartido/aplicacion/unidad-de-trabajo.js';
 import { aCentavos } from '../../../../core/compartido/dominio/centavos.js';
 import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
+import { constanciaDeLaSolicitud } from './constancia-de-la-solicitud.js';
 import { esEmbargo, NATURALEZA_DE_CLASE, type DatosDeDescuento } from '../../../dominio/datos-de-descuento.js';
 import type { DescuentoProgramado } from '../../../dominio/descuento-programado.js';
 import {
@@ -93,10 +94,20 @@ export async function conceptoDelDescuento(
 const centavosONulo = (texto: string | null | undefined): number | null =>
   texto === null || texto === undefined || texto.trim() === '' ? null : aCentavos(texto);
 
-/** Lo escrito en la solicitud como datos del dominio: dinero en centavos y lo que falta en `null`. */
-export function datosDeDescuento(solicitud: SolicitudDeDescuento, conceptoId: string): DatosDeDescuento {
+/**
+ * Lo escrito en la solicitud como datos del dominio: dinero en centavos y lo que falta en `null`. Los períodos mínimos del
+ * plan son la foto de la configuración al crear un anticipo; al corregir, el dominio conserva los que ya tenía.
+ */
+export function datosDeDescuento(
+  solicitud: SolicitudDeDescuento,
+  conceptoId: string,
+  periodosMinimosDelPlan: number | null = null,
+): DatosDeDescuento {
   return {
     ...datosDeEmbargo(solicitud),
+    subtipoDeDeuda: solicitud.subtipoDeDeuda ?? null,
+    constancia: constanciaDeLaSolicitud(solicitud),
+    periodosMinimosDelPlan,
     trabajadorId: solicitud.trabajadorId,
     conceptoId,
     clase: solicitud.clase,

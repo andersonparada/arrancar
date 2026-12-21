@@ -9,6 +9,7 @@ import {
 import {
   AnticipoNoEstaPorPagar,
   AnticipoPagadoNoSeCorrige,
+  DescuentoNoTerminado,
   DescuentoNoVigente,
   DescuentoYaAnulado,
   DescuentoYaTerminado,
@@ -99,7 +100,10 @@ export class DescuentoProgramado extends Entidad<DescuentoProgramadoId> {
     if (this.propiedades.pago !== null) throw new AnticipoPagadoNoSeCorrige();
     const { trabajadorId, clase } = this.propiedades;
     const reducido = centavosQueDejaDeCobrar(this.propiedades, datos);
-    const nuevos = validarDescuento({ ...datos, trabajadorId, clase });
+    const { periodosMinimosDelPlan, constancia } = this.propiedades;
+    const conArchivo =
+      datos.constancia === null ? null : { ...datos.constancia, archivoId: constancia?.archivoId ?? null };
+    const nuevos = validarDescuento({ ...datos, trabajadorId, clase, periodosMinimosDelPlan, constancia: conArchivo });
     this.propiedades = { ...this.propiedades, ...nuevos };
     return reducido;
   }
@@ -119,6 +123,16 @@ export class DescuentoProgramado extends Entidad<DescuentoProgramadoId> {
   terminar(motivo: string): void {
     this.exigirVigente();
     this.propiedades = { ...this.propiedades, estado: 'terminado', motivo };
+  }
+
+  /**
+   * Vuelve a vigente un descuento que un abono había terminado, porque ese abono se anuló y el saldo volvió a ser mayor
+   * que cero (§37.4). Un descuento terminado por otra razón no se reabre aquí.
+   * @throws DescuentoNoTerminado
+   */
+  reabrir(): void {
+    if (this.propiedades.estado !== 'terminado') throw new DescuentoNoTerminado(this.propiedades.estado);
+    this.propiedades = { ...this.propiedades, estado: 'vigente', motivo: null };
   }
 
   /**

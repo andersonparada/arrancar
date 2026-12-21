@@ -7,6 +7,7 @@ import type { DescuentoDto, FiltroDeDescuentos } from '../../aplicacion/dto/desc
 import type { ConceptoDelDescuento, ConsultasDeDescuentos } from '../../aplicacion/puertos/puertos-de-descuentos.js';
 import { NATURALEZA_DE_CLASE, type ClaseDeDescuento } from '../../dominio/datos-de-descuento.js';
 import type { UbicacionDeDescuento } from '../../dominio/descuento-programado.js';
+import { sumasDeAbonosPorDescuento } from './abonos-de-descuentos.drizzle.js';
 import { conceptos } from './conceptos.tablas.js';
 import { condiciones } from './condiciones.tablas.js';
 import { mapeadorDeDescuento } from './descuento.mapeador.js';
@@ -33,7 +34,10 @@ async function descontadoPorDescuento(filas: readonly Fila[]): Promise<Map<strin
 
 async function aDtos(filas: readonly Fila[]): Promise<DescuentoDto[]> {
   const descontado = await descontadoPorDescuento(filas);
-  return filas.map((fila) => mapeadorDeDescuento.aDto(fila, descontado.get(fila.id) ?? 0));
+  const abonos = await sumasDeAbonosPorDescuento(filas.map((fila) => fila.id));
+  return filas.map((fila) =>
+    mapeadorDeDescuento.aDto(fila, { descontado: descontado.get(fila.id) ?? 0, ...abonos.get(fila.id) }),
+  );
 }
 
 export class ConsultasDeDescuentosDrizzle implements ConsultasDeDescuentos {

@@ -9,6 +9,7 @@ import {
   type SolicitudDeDescuento,
   type VistaDeDescuentos,
 } from '../../dto/descuento.dto.js';
+import type { PoliticasDeAnticipos } from '../../puertos/puertos-de-descuentos.js';
 import {
   conceptoDelDescuento,
   datosDeDescuento,
@@ -18,8 +19,13 @@ import {
   type DependenciasDeDescuentos,
 } from './dependencias-de-descuentos.js';
 
+/** Lo que crear necesita además de lo común: la política de los anticipos (períodos mínimos del plan). */
+export interface DependenciasDeCreacionDeDescuentos extends DependenciasDeDescuentos {
+  politicas: Pick<PoliticasDeAnticipos, 'periodosMinimos'>;
+}
+
 export class CrearDescuento {
-  constructor(private readonly dependencias: DependenciasDeDescuentos) {}
+  constructor(private readonly dependencias: DependenciasDeCreacionDeDescuentos) {}
 
   /**
    * Registra un descuento programado (embargo, anticipo ya entregado, préstamo de tercero, cuota sindical u otro
@@ -57,8 +63,10 @@ export class CrearDescuento {
     if (solicitud.beneficiarioTerceroId && !(await consultas.terceroExiste(solicitud.beneficiarioTerceroId))) {
       throw new RecursoNoEncontrado('El beneficiario');
     }
+    const periodos =
+      solicitud.clase === 'anticipo' ? await this.dependencias.politicas.periodosMinimos(operador) : null;
     return DescuentoProgramado.crear(Identificador.desde(operador.empresaId), {
-      datos: datosDeDescuento(solicitud, conceptoId),
+      datos: datosDeDescuento(solicitud, conceptoId, periodos),
       ubicacion,
     });
   }

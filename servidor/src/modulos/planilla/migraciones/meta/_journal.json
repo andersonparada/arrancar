@@ -351,6 +351,20 @@
       "when": 1797444953849,
       "tag": "0049_fecha_de_retencion_del_isr",
       "breakpoints": true
+    },
+    {
+      "idx": 50,
+      "version": "7",
+      "when": 1797878957826,
+      "tag": "0050_constancias_y_abonos",
+      "breakpoints": true
+    },
+    {
+      "idx": 51,
+      "version": "7",
+      "when": 1797878959589,
+      "tag": "0051_saldo_con_abonos",
+      "breakpoints": true
     }
   ]
 }

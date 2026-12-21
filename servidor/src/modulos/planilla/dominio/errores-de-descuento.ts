@@ -55,6 +55,15 @@ export class DescuentoNoVigente extends ReglaDeNegocioInfringida {
   }
 }
 
+/** Solo se reabre un descuento terminado. */
+export class DescuentoNoTerminado extends ReglaDeNegocioInfringida {
+  readonly codigo = 'descuento_no_terminado';
+
+  constructor(estado: string) {
+    super(`El descuento está ${estado}: solo se reabre uno terminado.`);
+  }
+}
+
 /** El descuento ya está anulado. */
 export class DescuentoYaAnulado extends ReglaDeNegocioInfringida {
   readonly codigo = 'descuento_ya_anulado';

@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { Identificador } from '../../core/compartido/dominio/identificador.js';
 import type { DatosDeDescuento } from './datos-de-descuento.js';
+import { propioDeLaClase } from './datos-de-descuento.soporte.js';
 import { DescuentoProgramado } from './descuento-programado.js';
 import {
   AnticipoInvalido,
@@ -35,6 +36,7 @@ const prestamo = (cambios: Partial<DatosDeDescuento> = {}): DatosDeDescuento => 
   alcanzaAguinaldoYBono14: false,
   incluyeBonificacion: false,
   alimentosAtrasadosDesde: null,
+  ...propioDeLaClase(cambios.clase ?? 'prestamo_de_tercero'),
   ...cambios,
 });
 

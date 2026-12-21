@@ -21,6 +21,8 @@ export interface RepositorioDeDescuentos {
 export interface PoliticasDeAnticipos {
   /** `planilla.anticipos.separacion_de_funciones`: quien registra el anticipo, ¿puede pagarlo (`avisar`) o no (`bloquear`)? */
   separacionDeFunciones(operador: Operador): Promise<'bloquear' | 'avisar'>;
+  /** `planilla.anticipos.periodos_minimos`: en cuántas planillas, como mínimo, se descuenta un anticipo (5 o más, CT art. 99). */
+  periodosMinimos(operador: Operador): Promise<number>;
 }
 
 /** Lo que Planilla hace con los descuentos al aprobar y al anular una planilla (§5.18). */

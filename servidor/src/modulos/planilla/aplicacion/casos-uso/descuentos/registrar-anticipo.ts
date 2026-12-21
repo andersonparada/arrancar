@@ -130,10 +130,14 @@ export class RegistrarAnticipo {
     const ubicacion = await consultas.ubicacionDelTrabajador(solicitud.trabajadorId, fecha);
     if (ubicacion === null) throw new TrabajadorSinCondicionParaElDescuento();
     const conceptoId = await conceptoDelDescuento(consultas, { clase: 'anticipo', conceptoId: solicitud.conceptoId });
+    const periodosMinimos = await this.dependencias.politicas.periodosMinimos(operador);
     return DescuentoProgramado.crear(Identificador.desde(operador.empresaId), {
       datos: {
-        ...datosDeAnticipo(solicitud.trabajadorId, conceptoId, solicitud.autorizacionEscrita === true),
-        ...laCuota(solicitud, monto),
+        ...datosDeAnticipo(solicitud.trabajadorId, conceptoId, {
+          autorizacionEscrita: solicitud.autorizacionEscrita === true,
+          periodosMinimos,
+        }),
+        ...laCuota(solicitud, monto, periodosMinimos),
         montoTotalCentavos: monto,
         fechaDeInicio: fecha,
       },

@@ -6,6 +6,7 @@ import {
   idObligatorio,
   idOpcional,
   opcionObligatoria,
+  opcionOpcional,
   textoObligatorio,
   textoOpcional,
 } from '../../core/compartido/http/esquemas-comunes.js';
@@ -14,6 +15,8 @@ import {
   ESTADOS_DE_DESCUENTO,
   FORMAS_DE_DESCUENTO,
   FORMAS_DE_PAGO_DE_ANTICIPO,
+  SUBTIPOS_DE_DEUDA,
+  TIPOS_DE_CONSTANCIA,
 } from '../dominio/datos-de-descuento.js';
 
 /** Forma de un descuento programado; las reglas (cuota, embargo, autorización) las revisa el dominio. */
@@ -34,6 +37,10 @@ export const esquemaDescuento = z.object({
   alcanzaAguinaldoYBono14: z.boolean().default(false),
   incluyeBonificacion: z.boolean().default(false),
   alimentosAtrasadosDesde: fechaOpcional(),
+  subtipoDeDeuda: opcionOpcional(SUBTIPOS_DE_DEUDA),
+  constanciaTipo: opcionOpcional(TIPOS_DE_CONSTANCIA),
+  constanciaNumero: textoOpcional(60),
+  constanciaFecha: fechaOpcional(),
 });
 
 /** Editar lleva además el motivo, obligatorio cuando baja el monto total (es condonar); lo revisa el dominio. */
@@ -71,6 +78,14 @@ export const esquemaAnticipo = z.object({
   motivo: textoOpcional(300),
 });
 
+/** La vista previa del plan de un anticipo: solo lo que lo determina. */
+export const esquemaPlanDeAnticipo = esquemaAnticipo.pick({
+  monto: true,
+  cuota: true,
+  porcentaje: true,
+  autorizacionEscrita: true,
+});
+
 /** Terminar o anular lleva su motivo; el dominio revisa el largo. */
 export const esquemaMotivoDeDescuento = z.object({ motivo: textoObligatorio(300) });
 
@@ -86,6 +101,7 @@ export type DescuentoSolicitado = z.infer<typeof esquemaDescuento>;
 export type EdicionDeDescuentoSolicitada = z.infer<typeof esquemaEdicionDeDescuento>;
 export type PagoDeAnticipoSolicitado = z.infer<typeof esquemaPagoDeAnticipo>;
 export type AnticipoSolicitado = z.infer<typeof esquemaAnticipo>;
+export type PlanDeAnticipoSolicitado = z.infer<typeof esquemaPlanDeAnticipo>;
 export type MotivoDeDescuentoSolicitado = z.infer<typeof esquemaMotivoDeDescuento>;
 export type ParamsDescuento = z.infer<typeof esquemaParamsDescuento>;
 export type ConsultaDeDescuentos = z.infer<typeof esquemaConsultaDeDescuentos>;
