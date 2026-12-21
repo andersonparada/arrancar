@@ -49,8 +49,8 @@ export class RegistrarCosecha {
    * @throws RecursoNoEncontrado si el ciclo o la bodega no existen o el operador no los ve.
    * @throws CosechaDeCicloCerrado si el ciclo está cerrado o anulado; SubproductoDeCicloCerrado si está cerrado, solo
    * se cosechan subproductos y la empresa no los recibe después del cierre.
-   * @throws CosechaAnteriorAlCierre, SubproductoFueraDeVentana, SubproductoImportanteTrasCierre o
-   * CuentaDeOtrosIngresosInvalida si el subproducto del ciclo cerrado no cumple lo que la empresa eligió.
+   * @throws CosechaAnteriorAlCierre, SubproductoFueraDeVentana o SubproductoImportanteTrasCierre si el subproducto del
+   * ciclo cerrado no cumple lo que la empresa eligió.
    * @throws CoproductoSinPrincipalRechazado o SubproductoSoloRechazado si la empresa no acepta lo que llega aparte.
    * @throws FechaDeCosechaInvalida, ProductoNoEsDelCultivo, CosechaInvalida… si algo no cumple las reglas.
    * @throws MesCerrado… los que responde Inventarios; nada queda a medias.
@@ -89,7 +89,7 @@ export class RegistrarCosecha {
     const { operador, ciclo, solicitud, preparada, hoy, vigentes } = entrada;
     const papeles = preparada.productos.map((producto) => producto.papel);
     const { fecha } = solicitud;
-    const trasCierre = await decidirTrasElCierre(this.dependencias.referencias, {
+    const trasCierre = decidirTrasElCierre({
       ...{ ciclo, papeles, hoy, fecha },
       parametros: vigentes,
     });

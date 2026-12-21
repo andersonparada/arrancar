@@ -3,7 +3,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest
 import { crearArticuloDe, crearReferencias } from './cultivos.soporte.js';
 import type { ReferenciasDeArticulo } from './inventarios.soporte.js';
 import type { ClienteApi } from './soporte/cliente-api.js';
-import { crearCuentaDeDetalle, fijarElInicioDeLaEmpresa } from './soporte/contabilidad-de-modulos.js';
+import { fijarElInicioDeLaEmpresa } from './soporte/contabilidad-de-modulos.js';
 import { consultar } from './soporte/escenario-de-documentos.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import {
@@ -28,7 +28,6 @@ let bodegaId = '';
 let maizId = '';
 let frijolId = '';
 let rastrojoId = '';
-let cuentaDeIngresosId = '';
 let contador = 0;
 
 async function cicloNuevo(): Promise<string> {
@@ -111,20 +110,6 @@ beforeAll(async () => {
     mascara: '9.9.99.99',
   });
   expect(inicio.estado, JSON.stringify(inicio.cuerpo)).toBe(200);
-  const raiz = await propietario.post('/api/contabilidad/cuentas', {
-    codigo: '4',
-    nombre: 'Resultados',
-    esDeDetalle: false,
-    naturaleza: 'deudora',
-    tipo: 'resultados',
-  });
-  expect(raiz.estado, JSON.stringify(raiz.cuerpo)).toBe(201);
-  cuentaDeIngresosId = await crearCuentaDeDetalle(propietario, {
-    codigo: '4.9',
-    nombre: 'Otros ingresos',
-    resultados: true,
-    naturaleza: 'acreedora',
-  });
 });
 
 describe('la configuración de las cosechas queda fija en el ciclo', () => {
@@ -184,11 +169,7 @@ describe('migración 0039: los ciclos que ya tienen cosechas copian la configura
 
 /** Aunque una prueba falle a medias, la configuración de la empresa vuelve a lo predeterminado. */
 afterEach(async () => {
-  for (const clave of [
-    'dias_subproducto_tras_cierre',
-    'subproducto_tras_cierre',
-    'cuenta_otros_ingresos_subproductos',
-  ]) {
+  for (const clave of ['dias_subproducto_tras_cierre', 'subproducto_tras_cierre']) {
     await restablecer(clave);
   }
 });
@@ -240,41 +221,16 @@ describe('subproducto con el ciclo cerrado', () => {
     expect(principal.cuerpo.error.codigo).toBe('ciclo_no_abierto');
   });
 
-  it('con otros_ingresos entra a su valor neto contra la cuenta configurada y se puede anular sin reabrir', async () => {
+  it('con otros_ingresos entra a su valor neto, sin cuenta en Cultivos, y se puede anular sin reabrir', async () => {
     await configurar('subproducto_tras_cierre', 'otros_ingresos');
     const cicloId = await cicloNuevo();
     await cerrarElCiclo(cicloId, '2026-12-01');
 
-    const sinCuenta = await cosechar(cicloId, [rastrojoId, '50'], '2026-12-05');
-    await configurar('cuenta_otros_ingresos_subproductos', cuentaDeIngresosId);
     const cosecha = await cosechar(cicloId, [rastrojoId, '50'], '2026-12-05');
     const anulada = await propietario.post(`${RUTA}/${cosecha.cuerpo.id}/anular`, { motivo: 'Se pesó mal' });
 
-    expect(sinCuenta.cuerpo.error.codigo).toBe('cuenta_de_otros_ingresos_invalida');
     expect(cosecha.estado, JSON.stringify(cosecha.cuerpo)).toBe(201);
     expect(cosecha.cuerpo).toMatchObject({ valuacion: 'otros_ingresos', costoTotal: '45.00' });
-    const [fila] = await consultar<{ cuenta: string }>(
-      'select cuenta_de_otros_ingresos_id::text as cuenta from cultivos.cosechas where id = $1',
-      [cosecha.cuerpo.id],
-    );
-    expect(fila!.cuenta).toBe(cuentaDeIngresosId);
     expect(anulada.estado, JSON.stringify(anulada.cuerpo)).toBe(200);
-  });
-
-  it('una cuenta de resultados deudora (de gasto o costo) no sirve como cuenta de otros ingresos', async () => {
-    const deCosto = await crearCuentaDeDetalle(propietario, {
-      codigo: '4.8',
-      nombre: 'Costo de ventas',
-      resultados: true,
-    });
-    await configurar('subproducto_tras_cierre', 'otros_ingresos');
-    await configurar('cuenta_otros_ingresos_subproductos', deCosto);
-    const cicloId = await cicloNuevo();
-    await cerrarElCiclo(cicloId, '2026-12-01');
-
-    const rechazada = await cosechar(cicloId, [rastrojoId, '50'], '2026-12-05');
-
-    expect(rechazada.estado).toBe(422);
-    expect(rechazada.cuerpo.error.codigo).toBe('cuenta_de_otros_ingresos_invalida');
   });
 });

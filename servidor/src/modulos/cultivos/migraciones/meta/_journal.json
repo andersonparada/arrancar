@@ -365,6 +365,13 @@
       "when": 1797949800000,
       "tag": "0051_cu8_configuracion_del_ciclo_fija",
       "breakpoints": true
+    },
+    {
+      "idx": 52,
+      "version": "7",
+      "when": 1797894559573,
+      "tag": "0052_cu_ct_a_iva_arrendador_y_sin_cuenta",
+      "breakpoints": true
     }
   ]
 }

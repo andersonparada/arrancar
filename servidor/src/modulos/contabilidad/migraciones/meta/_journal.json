@@ -134,6 +134,13 @@
       "when": 1797439151122,
       "tag": "0018_pl_ct_funcion_de_lectura_reservada",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1797893885892,
+      "tag": "0019_cu_ct_roles_de_cultivos",
+      "breakpoints": true
     }
   ]
 }

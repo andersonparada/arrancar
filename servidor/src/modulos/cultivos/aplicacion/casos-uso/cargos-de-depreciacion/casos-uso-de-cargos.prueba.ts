@@ -205,6 +205,19 @@ describe('AnularCargoDeDepreciacion', () => {
     expect(a.publicador.nombres()).toEqual(['cultivos.depreciacion_cargada', 'cultivos.cargo_de_depreciacion_anulado']);
   });
 
+  it('la anulación por reapertura lleva la fecha del cargo y la manual, la de hoy', async () => {
+    const [primero] = await registrar([pedido(CAFETAL)]);
+    const [segundo] = await registrar([pedido(TRACTOR)]);
+
+    await new AnularCargoDeDepreciacion(a.dependencias).anular(operador, {
+      ...{ cargoId: primero!.id, motivo: 'Reapertura', porReapertura: true },
+    });
+    await anular(segundo!.id);
+
+    const anulaciones = a.publicador.publicados.filter((p) => p.nombre === 'cultivos.cargo_de_depreciacion_anulado');
+    expect(anulaciones.map((p) => (p.datos as { fecha: string }).fecha)).toEqual(['2026-04-30', '2026-06-10']);
+  });
+
   it('un cargo a la bolsa ya repartido no se anula hasta anular el reparto', async () => {
     const [cargo] = await registrar([pedido(TRACTOR)]);
     a.bolsa.hayRepartos = true;

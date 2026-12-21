@@ -79,12 +79,18 @@ const ROLES_DE_CULTIVOS = {
     llave: 'Localidad',
     auxiliar: true,
   }),
-  perdidas_agricolas: rol('Pérdidas agrícolas', CULTIVOS),
+  perdidas_agricolas: rol('Pérdidas agrícolas', CULTIVOS, { llave: 'Soporte de la pérdida (con acta o sin acta)' }),
   variacion_de_produccion_agricola: rol('Variación de la producción agrícola', CULTIVOS),
   costos_agricolas_no_absorbidos: rol('Costos agrícolas no absorbidos (tierra sin sembrar)', CULTIVOS, {
     llave: 'Localidad',
   }),
-  cargas_laborales_por_pagar: rol('Cargas laborales por pagar (provisión)', CULTIVOS),
+  prestaciones_por_pagar: rol('Prestaciones por pagar de jornales (provisión)', CULTIVOS),
+  cuotas_patronales_por_pagar: rol('Cuotas patronales por pagar de jornales (provisión)', CULTIVOS),
+  otros_ingresos_de_subproductos: rol('Otros ingresos: subproductos de ciclos cerrados', CULTIVOS, {
+    opcional: true,
+    siFalta: 'el subproducto de un ciclo cerrado acredita la cuenta de «Otros ingresos»',
+  }),
+  deterioro_de_produccion_agricola: rol('Deterioro de la producción agrícola', CULTIVOS),
   ingresos_por_produccion_en_formacion: rol('Ingresos por producción en formación', CULTIVOS, {
     segunOperacion: true,
   }),

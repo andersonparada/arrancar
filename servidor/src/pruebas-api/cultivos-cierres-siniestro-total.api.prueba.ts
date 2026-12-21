@@ -5,7 +5,7 @@
  */
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from 'vitest';
 import { crearArticuloDe, crearReferencias } from './cultivos.soporte.js';
-import { crearCuentaDeDetalle, fijarElInicioDeLaEmpresa } from './soporte/contabilidad-de-modulos.js';
+import { fijarElInicioDeLaEmpresa } from './soporte/contabilidad-de-modulos.js';
 import type { ClienteApi } from './soporte/cliente-api.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import { consultar } from './soporte/escenario-de-documentos.js';
@@ -28,7 +28,6 @@ let propietario: ClienteApi;
 let bodegaId = '';
 let insumoId = '';
 let rastrojoId = '';
-let cuentaDeIngresosId = '';
 let contador = 0;
 
 async function configurar(clave: string, valor: unknown): Promise<void> {
@@ -113,18 +112,10 @@ beforeAll(async () => {
     mascara: '9.9.99.99',
   });
   expect(inicio.estado, JSON.stringify(inicio.cuerpo)).toBe(200);
-  const raiz = await propietario.post('/api/contabilidad/cuentas', {
-    ...{ codigo: '4', nombre: 'Resultados', esDeDetalle: false, naturaleza: 'deudora', tipo: 'resultados' },
-  });
-  expect(raiz.estado, JSON.stringify(raiz.cuerpo)).toBe(201);
-  cuentaDeIngresosId = await crearCuentaDeDetalle(propietario, {
-    ...{ codigo: '4.9', nombre: 'Otros ingresos', resultados: true, naturaleza: 'acreedora' },
-  });
 });
 
 afterEach(async () => {
-  for (const clave of ['coproducto_aparte', 'subproducto_tras_cierre', 'cuenta_otros_ingresos_subproductos'])
-    await restablecer(clave);
+  for (const clave of ['coproducto_aparte', 'subproducto_tras_cierre']) await restablecer(clave);
 });
 
 describe('un ciclo cerrado por siniestro total, sin cosechas', () => {
@@ -133,7 +124,6 @@ describe('un ciclo cerrado por siniestro total, sin cosechas', () => {
     const copia = await copiaDelCiclo(cicloId);
     await configurar('coproducto_aparte', 'valor_neto');
     await configurar('subproducto_tras_cierre', 'otros_ingresos');
-    await configurar('cuenta_otros_ingresos_subproductos', cuentaDeIngresosId);
 
     const rastrojo = await rastrojoTrasElCierre(cicloId);
     const reabierto = await propietario.post(`${RUTA_DE_CICLOS}/${cicloId}/reabrir`, { motivo: 'Faltaba un costo' });

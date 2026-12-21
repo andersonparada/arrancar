@@ -80,6 +80,6 @@ export class VetarReaperturaConCargos {
   ): Promise<void> {
     const motivo = motivoDeAnulacionPorReapertura(entrada.mes, entrada.motivo);
     for (const cargo of entrada.cargos)
-      await this.dependencias.anulador.anular(operador, { cargoId: cargo.cargoId, motivo });
+      await this.dependencias.anulador.anular(operador, { cargoId: cargo.cargoId, motivo, porReapertura: true });
   }
 }

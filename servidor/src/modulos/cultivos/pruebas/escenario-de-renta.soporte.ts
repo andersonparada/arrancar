@@ -55,6 +55,7 @@ export const contratoEnEspecie = (): ContratoDeRenta => ({
   numero: 1,
   localidadId: LOCALIDAD,
   lado: 'recibido',
+  contraparteTerceroId: 'tercero-arrendador',
   clase: 'arrendamiento',
   estado: 'vigente',
   formaDeRenta: 'especie_cantidad',

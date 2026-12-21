@@ -123,14 +123,3 @@ export class SubproductoImportanteTrasCierre extends ReglaDeNegocioInfringida {
     );
   }
 }
-
-/** Con `otros_ingresos` tras el cierre hace falta la cuenta de resultados de la empresa. */
-export class CuentaDeOtrosIngresosInvalida extends ReglaDeNegocioInfringida {
-  readonly codigo = 'cuenta_de_otros_ingresos_invalida';
-
-  constructor() {
-    super(
-      'La empresa no tiene configurada una cuenta de resultados válida para «Otros ingresos: subproductos de ciclos cerrados» (Configuración de Cultivos).',
-    );
-  }
-}

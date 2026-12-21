@@ -35,15 +35,21 @@ export class AnularCargoDeDepreciacion implements AnuladorDeCargos {
 
   /**
    * Anula el cargo dentro de la transacción en curso, sin pedir `costos.ver`: lo usa la reapertura de un mes de Activos
-   * fijos (CU-6f), cuyo permiso se revisa antes. Hace lo mismo que `ejecutar`: fila contraria, auditoría y evento.
+   * fijos (CU-6f), cuyo permiso se revisa antes. Hace lo mismo que `ejecutar`: fila contraria, auditoría y evento. Con
+   * `porReapertura` la anulación lleva la fecha del cargo y no la de hoy: la depreciación del mes reabierto desaparece en
+   * ese mes (dictamen del 2026-12-21).
    */
-  async anular(operador: Operador, entrada: { cargoId: string; motivo: string }): Promise<void> {
+  async anular(
+    operador: Operador,
+    entrada: { cargoId: string; motivo: string; porReapertura?: boolean },
+  ): Promise<void> {
     const { repositorio, consultas, reloj, auditoria } = this.dependencias;
     const cargo = await repositorio.buscarBloqueando(Identificador.desde(entrada.cargoId));
     if (!cargo) throw new RecursoNoEncontrado('El cargo por depreciación');
     const anterior = await consultas.obtener(entrada.cargoId);
     const hoy = await reloj.hoy(operador);
-    cargo.anular({ fecha: hoy > anterior.fecha ? hoy : anterior.fecha, motivo: entrada.motivo });
+    const fecha = entrada.porReapertura || hoy <= anterior.fecha ? anterior.fecha : hoy;
+    cargo.anular({ fecha, motivo: entrada.motivo });
     const ciclo = await this.cicloAbierto(cargo);
     await repositorio.guardarAnulacion(cargo);
     await this.revertir(operador, { ciclo, cargo });

@@ -83,12 +83,15 @@ export function datosDeEventoDeAsignacion(entrada: { empresaId: string; ciclo: C
     cultivoId: propiedadesDelCiclo?.cultivoId ?? null,
     claseDeCiclo: propiedadesDelCiclo?.clase ?? null,
     fecha: p.fecha,
+    fechaDelOrigen: p.fechaDelOrigen,
     asignacionId: p.id.valor,
     origen: asignacion.origenDeCompra,
     conceptoDeGastoId: p.conceptoDeGastoId,
     conceptoBancarioId: p.conceptoBancarioId,
     aBolsa: asignacion.aBolsa,
     montoCentavos: p.montoCentavos,
+    baseCentavos: p.montoCentavos - p.ivaNoAcreditableCentavos,
+    ivaNoAcreditableCentavos: p.ivaNoAcreditableCentavos,
   };
 }
 

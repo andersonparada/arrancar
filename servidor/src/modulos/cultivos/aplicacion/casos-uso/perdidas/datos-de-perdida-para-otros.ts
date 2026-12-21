@@ -1,4 +1,5 @@
 import type { Ciclo } from '../../../dominio/ciclo.js';
+import { perdidaSinActa } from '../../../dominio/datos-de-perdida.js';
 import type { Perdida } from '../../../dominio/perdida.js';
 import type { FilaNuevaDelAuxiliar } from '../../puertos/labores.js';
 
@@ -9,6 +10,7 @@ export function datosDeEventoDePerdida(entrada: { empresaId: string; ciclo: Cicl
   const { id, causa, soporte, montoCentavos } = perdida.instantanea();
   return {
     ...{ empresaId, localidadId, cultivoId, fecha, causa, soporte, montoCentavos },
+    conActa: !perdidaSinActa(soporte),
     cicloId: ciclo.id.valor,
     claseDeCiclo: clase,
     perdidaId: id.valor,

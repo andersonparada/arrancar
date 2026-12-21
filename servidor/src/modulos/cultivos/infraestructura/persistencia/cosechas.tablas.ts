@@ -24,7 +24,6 @@ import {
 import { empresas } from '../../../core/cuentas/infraestructura/persistencia/empresas.tablas.js';
 import { ALCANCE_DE_LOCALIDADES } from '../../../empresas/infraestructura/persistencia/accesos-a-localidades.tablas.js';
 import { ALCANCE_DE_BODEGAS } from '../../../inventarios/infraestructura/persistencia/accesos-a-bodegas.tablas.js';
-import { cuentas } from '../../../contabilidad/infraestructura/persistencia/cuentas.tablas.js';
 import { bodegas } from '../../../inventarios/infraestructura/persistencia/bodegas.tablas.js';
 import { documentos } from '../../../inventarios/infraestructura/persistencia/documentos.tablas.js';
 import type { ValuacionDeCosecha } from '../../dominio/datos-de-cosecha.js';
@@ -45,7 +44,6 @@ const columnas = {
   documentoDeInventarioId: uuid().notNull(),
   costoTotal: numeric({ precision: 14, scale: 2 }).notNull(),
   valuacion: text().$type<ValuacionDeCosecha>().notNull().default('costo'),
-  cuentaDeOtrosIngresosId: uuid(),
   avisoDeCarencia: boolean().notNull().default(false),
   recibidaTrasCierre: boolean().notNull().default(false),
   observaciones: text(),
@@ -76,11 +74,6 @@ const llaves = (t: Columnas) => [
     columns: [t.documentoDeInventarioId, t.empresaId],
     foreignColumns: [documentos.id, documentos.empresaId],
   }),
-  foreignKey({
-    name: 'cosechas_cuenta_de_otros_ingresos_fk',
-    columns: [t.cuentaDeOtrosIngresosId, t.empresaId],
-    foreignColumns: [cuentas.id, cuentas.empresaId],
-  }),
 ];
 
 const reglas = (t: Columnas) => [
@@ -88,10 +81,6 @@ const reglas = (t: Columnas) => [
   check('cosechas_numero_valido', sql`${t.numero} > 0`),
   check('cosechas_costo_valido', sql`${t.costoTotal} >= 0`),
   check('cosechas_valuacion_valida', sql`${t.valuacion} in ('costo', 'valor_de_referencia', 'otros_ingresos')`),
-  check(
-    'cosechas_cuenta_de_otros_ingresos_coherente',
-    sql`(${t.valuacion} = 'otros_ingresos') = (${t.cuentaDeOtrosIngresosId} is not null)`,
-  ),
   check('cosechas_observaciones_validas', textoRecortado(t.observaciones, 300)),
   ...restriccionesDeAnulacion('cosechas', t, 'anulada'),
   fechaDeAnulacionPosterior('cosechas', t),

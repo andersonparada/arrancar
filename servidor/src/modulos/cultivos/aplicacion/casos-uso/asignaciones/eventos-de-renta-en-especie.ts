@@ -11,11 +11,11 @@ export function datosDeEventoDeRenta(entrada: {
   const { empresaId, ciclo, asignacion } = entrada;
   const { id, localidadId, cicloId, fecha, montoCentavos, renta } = asignacion.instantanea();
   if (!renta) throw new Error('La asignación no es una renta en especie.');
-  const { contratoId, articuloId, mes, cantidad } = renta;
+  const { contratoId, articuloId, mes, cantidad, arrendadorTerceroId } = renta;
   const { cultivoId = null, clase = null } = ciclo?.instantanea() ?? {};
   return {
     ...{ empresaId, localidadId, cicloId, cultivoId, claseDeCiclo: clase, fecha },
-    ...{ asignacionId: id.valor, contratoId, articuloId, mes, cantidad },
+    ...{ asignacionId: id.valor, contratoId, articuloId, mes, cantidad, arrendadorTerceroId },
     aBolsa: asignacion.aBolsa,
     montoCentavos,
   };

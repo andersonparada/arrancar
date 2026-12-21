@@ -24,7 +24,6 @@ export function costearTrasElCierre(entrada: {
     valuacion: 'otros_ingresos',
     costosCentavos: productos.map(valorNetoDelRenglon),
     subproductoImportante: false,
-    cuentaDeOtrosIngresosId: trasCierre.cuentaDeOtrosIngresosId,
   };
 }
 
@@ -46,7 +45,6 @@ function aCostoCero(
     valuacion: 'costo',
     costosCentavos: productos.map(() => 0),
     subproductoImportante: false,
-    cuentaDeOtrosIngresosId: null,
   };
 }
 

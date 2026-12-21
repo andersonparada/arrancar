@@ -53,12 +53,16 @@ const columnas = {
   conceptoDeGastoId: uuid(),
   conceptoBancarioId: uuid(),
   monto: numeric({ precision: 14, scale: 2 }).notNull(),
+  /** La parte de `monto` que es IVA no acreditable de la línea (se reclasifica a su cuenta, no a la del gasto). */
+  ivaNoAcreditable: numeric({ precision: 14, scale: 2 }).notNull().default('0'),
   /** Solo en la renta en especie: el contrato de Parcelas, el mes devengado (día 1), la cantidad y el valor de mercado. */
   contratoId: uuid(),
   mes: date(),
   cantidad: numeric({ precision: 14, scale: 4 }),
   articuloId: uuid(),
   valorUnitario: numeric({ precision: 15, scale: 6 }),
+  /** El tercero que recibe la renta (la contraparte del contrato); sin llave foránea: es de Terceros, compartido por la cuenta. */
+  arrendadorTerceroId: uuid(),
   observaciones: text(),
   estado: text().$type<'vigente' | 'anulada'>().notNull().default('vigente'),
   fechaDeAnulacion: date(),
@@ -112,6 +116,10 @@ const reglas = (t: Columnas) => [
   check('asignaciones_estado_valido', sql`${t.estado} in ('vigente', 'anulada')`),
   check('asignaciones_numero_valido', sql`${t.numero} > 0`),
   check('asignaciones_monto_positivo', sql`${t.monto} > 0`),
+  check(
+    'asignaciones_iva_no_acreditable_valido',
+    sql`${t.ivaNoAcreditable} >= 0 and ${t.ivaNoAcreditable} <= ${t.monto}`,
+  ),
   check(
     'asignaciones_origen_valido',
     sql`${t.origen} in ('linea_de_compra', 'movimiento_bancario', 'renta_en_especie')`,

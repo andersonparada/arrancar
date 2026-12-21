@@ -59,7 +59,10 @@ export const ROLES_DE_CUENTA = [
   'perdidas_agricolas',
   'variacion_de_produccion_agricola',
   'costos_agricolas_no_absorbidos',
-  'cargas_laborales_por_pagar',
+  'prestaciones_por_pagar',
+  'cuotas_patronales_por_pagar',
+  'otros_ingresos_de_subproductos',
+  'deterioro_de_produccion_agricola',
   'ingresos_por_produccion_en_formacion',
   'renta_en_especie_por_pagar',
   // Planilla (`docs/modulos/diseno-planilla.md` §9.3)

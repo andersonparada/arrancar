@@ -29,6 +29,8 @@ export interface DatosDeAsignacion {
   conceptoDeGastoId: string | null;
   conceptoBancarioId: string | null;
   montoCentavos: number;
+  /** La parte de `montoCentavos` que es IVA no acreditable de la línea (siempre 0 fuera de una línea de compra). */
+  ivaNoAcreditableCentavos: number;
   observaciones: string | null;
   /** Solo con origen `renta_en_especie`: el contrato, el mes, la cantidad y su valor de mercado. */
   renta: RentaEnEspecie | null;
@@ -77,6 +79,11 @@ function exigirOrigenCoherente(datos: DatosDeAsignacion): void {
   if (datos.renta !== null) exigirRentaValida(datos.renta);
 }
 
+function exigirIvaValido({ ivaNoAcreditableCentavos: iva, montoCentavos }: DatosDeAsignacion): void {
+  if (!Number.isSafeInteger(iva) || iva < 0 || iva > montoCentavos)
+    throw new AsignacionInvalida('El IVA no acreditable no puede ser negativo ni pasar del monto.');
+}
+
 function exigirDatosValidos(datos: DatosDeAsignacion): void {
   exigirFecha(datos.fecha, 'Fecha de la asignación');
   exigirFecha(datos.fechaDelOrigen, 'Fecha del origen');
@@ -86,6 +93,7 @@ function exigirDatosValidos(datos: DatosDeAsignacion): void {
     datos.montoCentavos > MAXIMO_EN_CENTAVOS
   )
     throw new AsignacionInvalida('El monto de la asignación debe ser mayor que cero.');
+  exigirIvaValido(datos);
   if (datos.observaciones !== null && (datos.observaciones.length < 1 || datos.observaciones.length > 300))
     throw new AsignacionInvalida('Las observaciones llevan de 1 a 300 caracteres.');
   exigirOrigenCoherente(datos);

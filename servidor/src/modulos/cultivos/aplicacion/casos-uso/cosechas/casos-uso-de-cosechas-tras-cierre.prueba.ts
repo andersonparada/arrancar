@@ -3,7 +3,6 @@ import { Ciclo } from '../../../dominio/ciclo.js';
 import {
   CosechaAnteriorAlCierre,
   CosechaDeCicloCerrado,
-  CuentaDeOtrosIngresosInvalida,
   PrecioDeReferenciaFaltante,
   SubproductoDeCicloCerrado,
   SubproductoFueraDeVentana,
@@ -24,13 +23,10 @@ import {
   operador,
   producto,
   publicador,
-  referencias,
   registrar,
   usarDependencias,
 } from '../../../pruebas/escenario-de-cosechas.soporte.js';
 import { AnularCosecha } from './anular-cosecha.js';
-
-const CUENTA = '00000000-0000-4000-8000-0000000000c1';
 
 const rastrojo = productoDePrueba({
   articuloId: OTRO,
@@ -59,7 +55,6 @@ beforeEach(() => {
     productoDePrueba({ articuloId: FRIJOL, papel: 'coproducto', precioDeReferencia: '600', cuentaEnProduccion: false }),
     rastrojo,
   ]);
-  referencias.cuentasDeResultados.add(CUENTA);
   cerrarElCiclo();
 });
 
@@ -110,11 +105,11 @@ describe('subproducto sin precio de referencia con el ciclo cerrado y costo_cero
 
 describe('subproducto con el ciclo cerrado y otros_ingresos', () => {
   beforeEach(() => {
-    parametros({ subproductoTrasCierre: 'otros_ingresos', cuentaDeOtrosIngresosId: CUENTA });
+    parametros({ subproductoTrasCierre: 'otros_ingresos' });
     costos.valor = { totalCentavos: 1_000_000, subproductosCentavos: 0 };
   });
 
-  it('entra a su valor neto sin tope de saldo, sin tocar el costo del ciclo, y anuncia la cuenta', async () => {
+  it('entra a su valor neto sin tope de saldo, sin tocar el costo del ciclo, y anuncia el valor sin cuenta', async () => {
     costos.costos = { ...costos.costos, saldoCentavos: 0 };
 
     const cosecha = await rastrojoCerrado();
@@ -123,24 +118,13 @@ describe('subproducto con el ciclo cerrado y otros_ingresos', () => {
     expect(cosecha.avisos.map((aviso) => aviso.codigo)).not.toContain('subproducto_importante');
     expect(cosecha.avisos.map((aviso) => aviso.codigo)).not.toContain('subproducto_sin_saldo');
     expect(auxiliar.filas).toEqual([]);
-    expect(publicador.publicados[0]!.datos).toMatchObject({
-      valuacion: 'otros_ingresos',
-      cuentaDeOtrosIngresosId: CUENTA,
-    });
-  });
-
-  it('sin la cuenta configurada, o con una que no es de resultados, no se puede', async () => {
-    parametros({ cuentaDeOtrosIngresosId: null });
-    await expect(rastrojoCerrado()).rejects.toThrow(CuentaDeOtrosIngresosInvalida);
-
-    parametros({ cuentaDeOtrosIngresosId: '00000000-0000-4000-8000-0000000000c2' });
-    await expect(rastrojoCerrado()).rejects.toThrow(CuentaDeOtrosIngresosInvalida);
+    expect(publicador.publicados[0]!.datos).toMatchObject({ valuacion: 'otros_ingresos' });
+    expect(publicador.publicados[0]!.datos).not.toHaveProperty('cuentaDeOtrosIngresosId');
   });
 
   it('un subproducto sin precio de referencia no tiene valor neto', async () => {
     armar([productoDePrueba({ articuloId: OTRO, papel: 'subproducto', precioDeReferencia: null })]);
-    referencias.cuentasDeResultados.add(CUENTA);
-    parametros({ subproductoTrasCierre: 'otros_ingresos', cuentaDeOtrosIngresosId: CUENTA });
+    parametros({ subproductoTrasCierre: 'otros_ingresos' });
     cerrarElCiclo();
 
     await expect(rastrojoCerrado()).rejects.toThrow('necesita su precio de referencia');
@@ -181,11 +165,11 @@ describe('reglas comunes del ciclo cerrado', () => {
 
 describe('anular un subproducto recibido tras el cierre', () => {
   beforeEach(() => {
-    parametros({ subproductoTrasCierre: 'otros_ingresos', cuentaDeOtrosIngresosId: CUENTA });
+    parametros({ subproductoTrasCierre: 'otros_ingresos' });
     costos.valor = { totalCentavos: 1_000_000, subproductosCentavos: 0 };
   });
 
-  it('se puede anular sin reabrir el ciclo, y anuncia la anulación con la misma cuenta', async () => {
+  it('se puede anular sin reabrir el ciclo, y anuncia la anulación con la misma valuación', async () => {
     const cosecha = await rastrojoCerrado();
 
     const anulada = await new AnularCosecha(dependencias).ejecutar(operador, {
@@ -196,7 +180,7 @@ describe('anular un subproducto recibido tras el cierre', () => {
 
     expect(anulada.estado).toBe('anulada');
     expect(publicador.nombres()).toEqual(['cultivos.cosecha_registrada', 'cultivos.cosecha_anulada']);
-    expect(publicador.publicados[1]!.datos).toMatchObject({ cuentaDeOtrosIngresosId: CUENTA });
+    expect(publicador.publicados[1]!.datos).toMatchObject({ valuacion: 'otros_ingresos' });
   });
 });
 
@@ -256,7 +240,7 @@ describe('siniestro total: ciclo cerrado sin cosecha del principal', () => {
   });
 
   it('con otros_ingresos entra normal, porque no depende del umbral', async () => {
-    parametros({ subproductoTrasCierre: 'otros_ingresos', cuentaDeOtrosIngresosId: CUENTA });
+    parametros({ subproductoTrasCierre: 'otros_ingresos' });
 
     await expect(rastrojoCerrado()).resolves.toMatchObject({ valuacion: 'otros_ingresos' });
   });

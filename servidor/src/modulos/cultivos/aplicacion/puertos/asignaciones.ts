@@ -54,6 +54,8 @@ export interface OrigenLeido {
   fecha: string;
   /** Lo que costó: `costoDeLinea` de la línea o el monto del egreso, en centavos. */
   costoCentavos: number;
+  /** La parte del costo de la línea que es IVA no acreditable (0 en un movimiento de Bancos). */
+  ivaNoAcreditableCentavos: number;
   /** Por qué no se puede asignar (inventario, activo fijo, anulado, no es un egreso…); nulo si se puede. */
   noAsignableMotivo: string | null;
   conceptoNoAsignable: boolean;

@@ -6,6 +6,7 @@ import type { Reloj } from '../../../../core/compartido/aplicacion/reloj.js';
 import type { UnidadDeTrabajo } from '../../../../core/compartido/aplicacion/unidad-de-trabajo.js';
 import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
 import type { Ciclo } from '../../../dominio/ciclo.js';
+import { costoDeMedios } from '../../../dominio/carga-laboral.js';
 import { LaborDeCicloCerrado } from '../../../dominio/errores-de-labores.js';
 import type { Labor } from '../../../dominio/labor.js';
 import type {
@@ -52,7 +53,7 @@ export async function cicloAbiertoParaLabores(ciclos: RepositorioCiclos, cicloId
 export function datosDeEventoDeJornales(entrada: { empresaId: string; ciclo: Ciclo; labor: Labor; fecha: string }) {
   const { empresaId, ciclo, labor, fecha } = entrada;
   const { localidadId, cultivoId, clase } = ciclo.instantanea();
-  const { id, costo } = labor.instantanea();
+  const { id, costo, tarifaCentavos, mediosConIgss } = labor.instantanea();
   const { prestacionesCentavos, cuotasPatronalesCentavos } = costo;
   return {
     empresaId,
@@ -63,6 +64,7 @@ export function datosDeEventoDeJornales(entrada: { empresaId: string; ciclo: Cic
     fecha,
     laborId: id.valor,
     montoCentavos: costo.costoCentavos,
+    jornalesSinIgssCentavos: costo.costoCentavos - costoDeMedios(mediosConIgss, tarifaCentavos ?? 0),
     prestacionesCentavos,
     cuotasPatronalesCentavos,
     cargaLaboralCentavos: prestacionesCentavos + cuotasPatronalesCentavos,

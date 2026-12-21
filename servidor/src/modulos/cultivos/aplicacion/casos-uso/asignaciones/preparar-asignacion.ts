@@ -99,6 +99,7 @@ export class PreparadorDeAsignacion {
       conceptoDeGastoId: deLinea ? origen.conceptoId : null,
       conceptoBancarioId: deLinea ? null : origen.conceptoId,
       ...{ montoCentavos, observaciones, renta: null },
+      ivaNoAcreditableCentavos: parteDelIva(origen, montoCentavos),
     };
   }
 }
@@ -116,4 +117,15 @@ function avisosDe(origen: OrigenLeido, fecha: FechaDeAsignacion): AvisoDeAsignac
   if (origen.origen === 'movimiento_bancario' || origen.sinFactura)
     avisos.push({ codigo: 'costo_sin_factura', mensaje: AVISO_SIN_FACTURA });
   return avisos;
+}
+
+/**
+ * La parte del IVA no acreditable de la línea que le toca a lo que se asigna: proporcional al monto, redondeada al centavo
+ * con enteros. Asignar toda la línea da exactamente su IVA; un movimiento de Bancos nunca lo lleva.
+ */
+export function parteDelIva(origen: OrigenLeido, montoCentavos: number): number {
+  if (origen.ivaNoAcreditableCentavos <= 0 || origen.costoCentavos <= 0) return 0;
+  const costo = BigInt(origen.costoCentavos);
+  const parte = (2n * BigInt(montoCentavos) * BigInt(origen.ivaNoAcreditableCentavos) + costo) / (2n * costo);
+  return Math.min(Number(parte), montoCentavos);
 }
