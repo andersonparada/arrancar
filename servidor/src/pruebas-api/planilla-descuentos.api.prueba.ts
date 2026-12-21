@@ -80,6 +80,7 @@ const embargo = (cambios: Record<string, unknown> = {}) => ({
   juzgado: 'Juzgado Primero de Familia',
   expediente: '01234-2026-00001',
   fechaDeNotificacion: '2026-02-20',
+  beneficiarioTerceroId: escenario.terceroId,
   ...cambios,
 });
 
@@ -146,6 +147,17 @@ describe('registrar descuentos programados', () => {
 
     expect(respuesta.estado).toBe(400);
     expect(respuesta.cuerpo.error.codigo).toBe('descuento_invalido');
+  });
+
+  it('un embargo nuevo exige beneficiario, también al editarlo; un préstamo no (CT arts. 96 y 97)', async () => {
+    const nuevo = await cuenta.propietario.post(RUTA, embargo({ beneficiarioTerceroId: null }));
+    const creado = await crear(embargo());
+    const editado = await cuenta.propietario.put(`${RUTA}/${creado.id}`, embargo({ beneficiarioTerceroId: null }));
+
+    expect([nuevo.cuerpo.error.codigo, editado.cuerpo.error.codigo]).toEqual(Array(2).fill('embargo_sin_beneficiario'));
+    const sinBeneficiario = await cuenta.propietario.post(RUTA, prestamo());
+    expect(sinBeneficiario.estado).toBe(201);
+    await Promise.all([anular(creado.id), anular(sinBeneficiario.cuerpo.id)]);
   });
 
   it('el concepto debe ser de descuento y de la misma clase', async () => {

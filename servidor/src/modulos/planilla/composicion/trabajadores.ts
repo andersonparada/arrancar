@@ -41,6 +41,7 @@ import {
 import { ConsultasDeConceptosDelPuestoDrizzle } from '../infraestructura/persistencia/consultas-de-conceptos-del-puesto.drizzle.js';
 import { ConsultasDeTrabajadoresDrizzle } from '../infraestructura/persistencia/consultas-de-trabajadores.drizzle.js';
 import { ConsultasPuestosDrizzle } from '../infraestructura/persistencia/consultas-puestos.drizzle.js';
+import { ConsultaDeProteccionesDrizzle } from '../infraestructura/persistencia/consulta-de-protecciones.drizzle.js';
 import { RegistroDeOperacionesDrizzle } from '../infraestructura/persistencia/registro-de-operaciones.drizzle.js';
 import { RepositorioDeDatosPatronalesDrizzle } from '../infraestructura/persistencia/repositorio-de-datos-patronales.drizzle.js';
 import {
@@ -77,6 +78,7 @@ function dependenciasDeTrabajadores() {
     preparador: new PreparadorDeCondicion({ puestos, conceptos, ubicacion }),
     avisosDeCondicion: new AvisosDeCondicion({ cifras: lectorDeCifras, reloj, ubicacion, inscripcion }),
     uso: new UsoDePlanillaDrizzle(),
+    proteccion: new ConsultaDeProteccionesDrizzle(),
     cifras: lectorDeCifras,
     politica: new PoliticaDeTrabajadoresEnConfiguracion(),
     registro: new RegistroDePersonasEnMediador(),

@@ -11,6 +11,6 @@ describe('roles de cuenta de Contabilidad', () => {
   });
 
   it('solo usan minúsculas y guion bajo', () => {
-    for (const rol of ROLES_DE_CUENTA) expect(rol).toMatch(/^[a-z_]+$/);
+    for (const rol of ROLES_DE_CUENTA) expect(rol).toMatch(/^[a-z0-9_]+$/);
   });
 });

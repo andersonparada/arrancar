@@ -1,3 +1,4 @@
+import { partidaParaAuditoria } from '../../dto/partida-para-auditoria.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { CancelacionPlanificada } from '../../../dominio/hechos/plan-de-hecho.js';
 import { partidaAutomatica } from '../../../dominio/partida-automatica.js';
@@ -54,7 +55,7 @@ export class CanceladorDePartidas {
     const { partida, plan, causa } = datos;
     const abierto = (await this.periodoDe(partida)).estaAbierto;
     const motivo = `${plan.motivo} (${causa.nombre})`;
-    const anterior = await this.dependencias.consultas.obtener(partida.id.valor);
+    const anterior = partidaParaAuditoria(await this.dependencias.consultas.obtener(partida.id.valor));
     if (abierto && plan.cancelacion.forma === 'cancelar') await this.anular(operador, { partida, motivo });
     else await this.reversar(operador, { partida, plan, causa });
     await this.dependencias.auditoria.registrar({

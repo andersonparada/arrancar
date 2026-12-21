@@ -19,6 +19,7 @@ export class PoliticasDeLaPlanillaEnConfiguracion implements PoliticasDeLaPlanil
         septimoDiasDeLaSemana: await leer<5 | 6>('septimo.dias_de_la_semana'),
         bonificacionJornadaParcial: await leer<'completa' | 'proporcional'>('bonificacion.jornada_parcial'),
         indemnizacion: await leer<'ninguna' | 'fiscal'>('provisiones.indemnizacion'),
+        indemnizacionEnContratosAPlazo: await leer<boolean>('provisiones.indemnizacion_en_contratos_a_plazo'),
         cuotasOmitidas: await leer<'revelar' | 'provisionar'>('contingencia.cuotas_omitidas'),
         diasSinDpiPorAnio: await leer<number>('sin_dpi.dias_por_anio'),
         embargos: await reglasDeEmbargoDe(destino),

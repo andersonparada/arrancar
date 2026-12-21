@@ -13,6 +13,7 @@ import type { Trabajador } from '../../../dominio/trabajador.js';
 import type { FichaDeTrabajador, VistaDelTrabajador } from '../../dto/trabajador.dto.js';
 import type { AvisosDeCondicion } from '../../avisos-de-condicion.js';
 import type { LectorDeCifras } from '../../lector-de-cifras.js';
+import type { ConsultaDeProteccionDeMaternidad } from '../../puertos/puertos-de-proteccion-de-maternidad.js';
 import type { ConsultasPuestos } from '../../puertos/consultas-puestos.js';
 import type { PreparadorDeCondicion } from '../../preparador-de-condicion.js';
 import { proyectarMontosDeCondicion, proyectarTrabajador } from '../../proyector-de-trabajadores.js';
@@ -38,6 +39,8 @@ export interface DependenciasDeTrabajadores {
   preparador: PreparadorDeCondicion;
   avisosDeCondicion: AvisosDeCondicion;
   uso: UsoDePlanilla;
+  /** Quién tiene una protección registrada, sin abrir el dato (solo un sí o un no por persona). */
+  proteccion: ConsultaDeProteccionDeMaternidad;
   politica: PoliticaDeTrabajadores;
   /** Para saber la naturaleza de la labor del puesto (de ella salen la antigüedad y el contrato que se propone). */
   puestos: Pick<ConsultasPuestos, 'obtener'>;
@@ -49,7 +52,10 @@ export const RECURSO_DE_TRABAJADORES = 'planilla.trabajadores';
 export const RECURSO_DE_CONDICIONES = 'planilla.condiciones';
 
 /** @throws RecursoNoEncontrado si no existe, es de otra empresa o el operador no lo ve. */
-export async function trabajadorExistente(repositorio: RepositorioDeTrabajadores, id: string): Promise<Trabajador> {
+export async function trabajadorExistente(
+  repositorio: Pick<RepositorioDeTrabajadores, 'buscar'>,
+  id: string,
+): Promise<Trabajador> {
   const trabajador = await repositorio.buscar(Identificador.desde(id));
   if (!trabajador) throw new RecursoNoEncontrado('El trabajador');
   return trabajador;

@@ -12,7 +12,7 @@ import {
   textoOpcional,
 } from '../../core/compartido/http/esquemas-comunes.js';
 import { FORMAS_DE_PAGO, SEXOS, TIPOS_DE_CUENTA } from '../dominio/datos-de-trabajador.js';
-import { CAUSAS_DE_FIN, MODALIDADES_DEL_PLAZO } from '../dominio/datos-de-relacion.js';
+import { MODALIDADES_DEL_PLAZO } from '../dominio/datos-de-relacion.js';
 import {
   CLASES_DE_TRABAJO,
   DESTINOS_DEL_COSTO,
@@ -119,28 +119,6 @@ export const esquemaEdicionDeTrabajador = esquemaDatosDeTrabajador
 
 export const esquemaReingreso = z.object({ relacion: esquemaRelacion, condicion: esquemaCondicionSinFecha });
 
-export const esquemaTerminacion = z.object({
-  fechaDeFin: fechaObligatoria(),
-  causaDeFin: opcionObligatoria(CAUSAS_DE_FIN),
-  /** Debe venir en `true`; sin ella el caso de uso responde `confirmacion_de_inamovilidad_requerida`. */
-  confirmoSinInamovilidad: z.boolean().optional(),
-  /** Obligatoria con renuncia o mutuo acuerdo: consta por escrito y firmado por el trabajador; queda en la auditoría. */
-  constaPorEscrito: z.boolean().optional(),
-});
-
-/** Terminar de una vez a varias personas (hasta 500): quién, cuándo, por qué y la confirmación de que ninguna tiene inamovilidad. */
-export const esquemaTerminacionEnLote = z.object({
-  trabajadorIds: z.array(z.uuid()).min(1).max(500),
-  fechaDeFin: fechaObligatoria(),
-  /** Solo `fin_de_plazo_u_obra` (por omisión) o `despido_injustificado`: las demás causas se piden por persona. */
-  causaDeFin: z.enum(CAUSAS_DE_FIN).optional(),
-  /** Otra causa para algunas personas, por su identificador (p. ej. `renuncia` para quien no calza con el plazo). */
-  causasPorTrabajador: z.record(z.uuid(), z.enum(CAUSAS_DE_FIN)).optional(),
-  /** Las personas cuya renuncia o mutuo acuerdo consta por escrito y firmado por el trabajador. */
-  constanciasPorEscrito: z.array(z.uuid()).max(500).optional(),
-  confirmoSinInamovilidad: z.boolean().optional(),
-});
-
 export const esquemaAfiliacion = z.object({
   afiliadoIgss: z.boolean(),
   numeroDeAfiliacion: textoOpcional(20),
@@ -218,8 +196,6 @@ export const esquemaParamsPuestoAplicado = z.object({ puestoId: z.uuid() });
 export type TrabajadorNuevo = z.infer<typeof esquemaTrabajadorNuevo>;
 export type EdicionSolicitada = z.infer<typeof esquemaEdicionDeTrabajador>;
 export type ReingresoSolicitado = z.infer<typeof esquemaReingreso>;
-export type TerminacionSolicitada = z.infer<typeof esquemaTerminacion>;
-export type TerminacionEnLoteSolicitada = z.infer<typeof esquemaTerminacionEnLote>;
 export type AfiliacionSolicitada = z.infer<typeof esquemaAfiliacion>;
 export type CompletarSolicitado = z.infer<typeof esquemaCompletar>;
 export type AltaRapidaSolicitada = z.infer<typeof esquemaAltaRapida>;

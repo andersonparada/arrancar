@@ -9,9 +9,13 @@ import TarjetaDeRegistro from '@/modulos/core/componentes/TarjetaDeRegistro.vue'
 import VentanaDeTipoDeLocalidad from '../componentes/tipos-de-localidad/VentanaDeTipoDeLocalidad.vue';
 import { detallesDeTipoDeLocalidad } from '../composables/tipos-de-localidad/detalles-de-tipo-de-localidad';
 import { usarTiposDeLocalidad } from '../composables/tipos-de-localidad/usar-tipos-de-localidad';
+import { AYUDA_EMPRESAS, VACIOS_EMPRESAS } from '../ayuda';
+import { propsDeVacio } from '@/modulos/core/ayuda/vacio-de-lista';
+import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import { VENTANAS_EMPRESAS } from '../textos';
 
 const ventana = VENTANAS_EMPRESAS.tiposDeLocalidad;
+const sesion = usarSesion();
 const PERMISOS_DE_INTERCAMBIO = {
   importar: 'empresas.tipos-de-localidad.importar',
   exportar: 'empresas.tipos-de-localidad.exportar',
@@ -22,7 +26,11 @@ const { registros, cargando, intercambio, eliminar, edicion, enviando, errores, 
 
 <template>
   <div>
-    <EncabezadoPagina :titulo="ventana.titulo" :descripcion="ventana.descripcion">
+    <EncabezadoPagina
+      :titulo="ventana.titulo"
+      :descripcion="ventana.descripcion"
+      :ayuda="AYUDA_EMPRESAS.tiposDeLocalidad"
+    >
       <AccionesDeIntercambio
         :permisos="PERMISOS_DE_INTERCAMBIO"
         @exportar="intercambio.exportar"
@@ -37,8 +45,8 @@ const { registros, cargando, intercambio, eliminar, edicion, enviando, errores, 
     <EstadoVacio
       v-else-if="!registros.length"
       :icono="Inbox"
-      titulo="Todavía no hay tipos de localidad"
-      descripcion="Cree el primero (finca, planta, oficina…) para clasificar sus localidades."
+      v-bind="propsDeVacio(VACIOS_EMPRESAS.tiposDeLocalidad, sesion.puede('empresas.tipos-de-localidad.crear'))"
+      @accion="abrir()"
     />
     <ul v-else class="grid grid-cols-1 gap-3 md:grid-cols-2">
       <li v-for="registro in registros" :key="registro.id">

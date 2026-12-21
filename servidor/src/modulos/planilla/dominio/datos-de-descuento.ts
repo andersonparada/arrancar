@@ -10,13 +10,39 @@ export const CLASES_DE_DESCUENTO = [
   'otro_voluntario',
 ] as const;
 export const FORMAS_DE_DESCUENTO = ['cuota', 'porcentaje', 'monto_mensual'] as const;
+export const SUBTIPOS_DE_DEUDA = ['prestamo', 'tienda_o_comisariato', 'danos'] as const;
+export const TIPOS_DE_CONSTANCIA = [
+  'documento_firmado',
+  'documento_de_venta',
+  'aceptacion_escrita',
+  'sentencia',
+] as const;
 export const ESTADOS_DE_DESCUENTO = ['vigente', 'por_pagar', 'terminado', 'anulado'] as const;
+/**
+ * Por qué se cerró un descuento (§37.14). `abono` y `planilla` son los únicos cierres que se deshacen solos; `manual` es
+ * un cierre a mano sin saldo que perdonar (un embargo que se levantó).
+ */
+export const CAUSAS_DEL_CIERRE = ['abono', 'planilla', 'condonacion', 'anulacion', 'finiquito', 'manual'] as const;
 export const FORMAS_DE_PAGO_DE_ANTICIPO = ['transferencia', 'cheque', 'efectivo_sin_banco'] as const;
 
 export type ClaseDeDescuento = (typeof CLASES_DE_DESCUENTO)[number];
 export type FormaDeDescuento = (typeof FORMAS_DE_DESCUENTO)[number];
 export type EstadoDeDescuento = (typeof ESTADOS_DE_DESCUENTO)[number];
+export type CausaDelCierre = (typeof CAUSAS_DEL_CIERRE)[number];
 export type FormaDePagoDeAnticipo = (typeof FORMAS_DE_PAGO_DE_ANTICIPO)[number];
+export type SubtipoDeDeuda = (typeof SUBTIPOS_DE_DEUDA)[number];
+export type TipoDeConstancia = (typeof TIPOS_DE_CONSTANCIA)[number];
+
+/**
+ * La constancia de un anticipo o una deuda con el patrono (CT arts. 61, 62 y 99): el documento firmado, el de venta, la
+ * aceptación escrita del trabajador o la sentencia. Lleva el número o la fecha del documento y, opcional, su archivo.
+ */
+export interface ConstanciaDeDescuento {
+  tipo: TipoDeConstancia;
+  numero: string | null;
+  fecha: string | null;
+  archivoId: string | null;
+}
 
 /** La naturaleza que debe tener el concepto de cada clase de descuento (`docs/modulos/diseno-planilla.md` §3.10). */
 export const NATURALEZA_DE_CLASE: Readonly<Record<ClaseDeDescuento, Naturaleza>> = {
@@ -70,8 +96,26 @@ export interface DatosDeDescuento {
   alcanzaAguinaldoYBono14: boolean;
   incluyeBonificacion: boolean;
   alimentosAtrasadosDesde: string | null;
+  /** Solo en `deuda_con_el_patrono`, donde es obligatorio (§37.3). */
+  subtipoDeDeuda: SubtipoDeDeuda | null;
+  /** Obligatoria en `deuda_con_el_patrono`; opcional en el anticipo (aumento de deuda); las demás clases no la llevan. */
+  constancia: ConstanciaDeDescuento | null;
+  /**
+   * La foto de `planilla.anticipos.periodos_minimos` al crear el anticipo (§37.5 d): `null` en las demás clases. La
+   * validación de la cuota y la cuota del excedente de un vale usan esta misma N.
+   */
+  periodosMinimosDelPlan: number | null;
 }
 
 /** Las clases que se condonan al terminarlas con saldo: lo que el patrono adelantó o prestó (§31.3). */
 export const esCondonable = (clase: ClaseDeDescuento): boolean =>
   clase === 'anticipo' || clase === 'deuda_con_el_patrono';
+
+/** La causa de un cierre y, si fue un abono, el abono que lo terminó (para seguirle la pista). */
+export interface CierreDelDescuento {
+  causa: CausaDelCierre;
+  abonoId: string | null;
+}
+
+/** Los cierres que se deshacen: el que causó un abono o una planilla aprobada. */
+export const esCierreReversible = (causa: CausaDelCierre): boolean => causa === 'abono' || causa === 'planilla';

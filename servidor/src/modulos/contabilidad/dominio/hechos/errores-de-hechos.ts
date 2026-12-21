@@ -85,3 +85,20 @@ export class ComisionConFactura extends ReglaDeNegocioInfringida {
     );
   }
 }
+
+/**
+ * Lo que se condona de un anticipo de salario es remuneración afecta al IGSS y al ISR, o un gasto que no se deduce, según
+ * lo que el contador decida (variable `planilla.anticipos.tratamiento_de_condonacion`, PL-8c). Mientras tanto el hecho
+ * queda con error visible: no se ignora ni se contabiliza, y la cuenta por cobrar del trabajador no se mueve. El monto no
+ * viaja aquí: lo ve quien tenga `planilla.montos.ver`, en Planilla.
+ */
+export class CondonacionDeAnticipoPendiente extends ReglaDeNegocioInfringida {
+  readonly codigo = 'condonacion_de_anticipo_pendiente';
+
+  constructor(datos: { terceroId: string; fecha: string }) {
+    super(
+      `Condonación de anticipo pendiente de tratamiento: trabajador (tercero ${datos.terceroId}), fecha ${datos.fecha}.`,
+      datos,
+    );
+  }
+}

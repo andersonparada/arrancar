@@ -66,6 +66,18 @@ export interface DefinicionConfiguracion<T = unknown> {
    * protege en su propio módulo. Exige `predeterminado: null`.
    */
   requeridaParaOperar?: boolean;
+  /**
+   * Lo que el módulo hace cuando alguien cambia o restablece la variable, dentro de la misma transacción del cambio y
+   * con la empresa activa (solo las `auditada`, que son las que abren esa transacción). Falla = el cambio no se guarda.
+   */
+  alCambiar?: (cambio: CambioDeVariable) => Promise<void>;
+}
+
+/** El cambio de una variable de configuración: el valor guardado en el nivel antes y después (`null` = sin valor). */
+export interface CambioDeVariable {
+  nivel: NivelConfiguracion;
+  valorAnterior: unknown;
+  valorNuevo: unknown;
 }
 
 /** Un estado de la instalación entera (no de una cuenta) que la guía de alta de soporte muestra como sí o no. */
@@ -87,6 +99,11 @@ export interface DefinicionRecursoSensible {
   recurso: string;
   /** Permiso del mismo módulo sin el cual el contenido de la entrada no se muestra. */
   permisoParaVer: string;
+  /**
+   * Si es `true`, quien no tiene el permiso no ve ni siquiera que existen entradas del recurso: el lector las quita
+   * (H2 de la revisión de `seguridad` de PL-EL: la sola existencia de la entrada revela el dato).
+   */
+  ocultarExistencia?: boolean;
 }
 
 /**

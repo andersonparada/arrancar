@@ -1,5 +1,6 @@
 import type { ContextoEmpresa } from '../../core/compartido/aplicacion/contexto-empresa.js';
 import { configuracion } from '../../core/configuracion/contexto.js';
+import type { ReglasDeTerminacion } from '../dominio/inamovilidad-al-terminar.js';
 import type { PoliticaDeTrabajadores } from '../aplicacion/puertos/puertos-de-la-ficha.js';
 
 /** Lee las políticas de la ficha de la configuración (empresa, instalación o el predeterminado). */
@@ -17,6 +18,20 @@ export class PoliticaDeTrabajadoresEnConfiguracion implements PoliticaDeTrabajad
 
   diasParaPagarElFiniquito({ cuentaId, empresaId }: ContextoEmpresa): Promise<number> {
     return configuracion.lector.obtener<number>('planilla.finiquito.dias_para_pagar', { cuentaId, empresaId });
+  }
+
+  async reglasDeTerminacion({ cuentaId, empresaId }: ContextoEmpresa): Promise<ReglasDeTerminacion> {
+    const lector = configuracion.lector;
+    const destino = { cuentaId, empresaId };
+    return {
+      inamovilidadSinAutorizacion: await lector.obtener('planilla.terminacion.inamovilidad_sin_autorizacion', destino),
+      inamovilidadFinDePlazo: await lector.obtener('planilla.terminacion.inamovilidad_fin_de_plazo', destino),
+      exigirConstanciaDeRenuncia: await lector.obtener('planilla.terminacion.exigir_constancia_de_renuncia', destino),
+      exigirRatificacionDeRenuncia: await lector.obtener(
+        'planilla.terminacion.exigir_ratificacion_de_renuncia',
+        destino,
+      ),
+    };
   }
 
   async diasDeHuecoQueNoCortan({ cuentaId, empresaId }: ContextoEmpresa): Promise<number | null> {

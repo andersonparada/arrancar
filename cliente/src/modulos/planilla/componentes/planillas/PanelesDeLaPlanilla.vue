@@ -33,6 +33,8 @@ const { planilla, acciones } = props.ficha;
       :puede-capturar="acciones.capturarNovedades"
       :puede-anular="ficha.puedeAnularNovedades.value"
       :puede-pagar-prestaciones="ficha.puedeAnularNovedades.value && ficha.pagoDePrestacion.puede.value"
+      :excel="ficha.excelDeNovedades"
+      :ve-montos="ficha.veMontos"
       @anular="ficha.anulacionDeNovedad.anular"
       @pagar-prestacion="ficha.pagoDePrestacion.abrir"
     />

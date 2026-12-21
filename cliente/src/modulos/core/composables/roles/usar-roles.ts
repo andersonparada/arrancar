@@ -19,7 +19,7 @@ const confirmarEliminacion = (avisos: ReturnType<typeof usarAvisos>, rol: Rol) =
 export function usarRoles() {
   const avisos = usarAvisos();
   const { enviar } = usarFormulario();
-  const { datos, cargar } = usarCarga(rolesYPermisos, [[], []], 'No se pudieron cargar los roles.');
+  const { datos, cargando, cargar } = usarCarga(rolesYPermisos, [[], []], 'No se pudieron cargar los roles.');
 
   async function eliminar(rol: Rol): Promise<void> {
     if (!(await confirmarEliminacion(avisos, rol))) return;
@@ -28,5 +28,11 @@ export function usarRoles() {
     await cargar();
   }
 
-  return { roles: computed(() => datos.value[0]), catalogo: computed(() => datos.value[1]), cargar, eliminar };
+  return {
+    roles: computed(() => datos.value[0]),
+    catalogo: computed(() => datos.value[1]),
+    cargando,
+    cargar,
+    eliminar,
+  };
 }

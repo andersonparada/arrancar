@@ -1489,23 +1489,23 @@ Componentes: `CamposDePuesto`, `CamposDeCuadrilla`, `VentanaDeAplicarPuesto` [§
 | **PL-4** | `planillas` (con `motivo_sin_documento` [§22]), `intervinientes_de_planilla`, `novedades` (topes con `jornada_total_max_horas`, S14 y [§22]; `origen` `cuadrilla` y `asistente_id` se agregan en PL-CU), `recibos` (con `cotiza_igss` y `sin_documento` [§22]), `lineas_de_recibo`, `costos_de_recibo` (alcance copiado); crear, novedades (lote y celular), disparador de protección, hermanos (S10) y exclusiones (`0003 --custom`) | backend | PL-3 | — |
 | **PL-5** | Motor de cálculo (§3.9-§3.11, §7) con los casos del contador; `monto_mensual` (C10), especie (C1), suspensión sin IGSS (C11), cuotas omitidas (C16); **jornal, destajo y mixto: días pagados de lo laborado, sin recibo si no devengó, bonificación y séptimo del jornalero** [§21.4]; **[§22] bonificación automática por día pagado y jornada parcial configurable, séptimo por semana de trabajo (divisor configurable, proporcional, entre dos planillas), asuetos con fiesta local, escala de suspensión sin IGSS, sin cuotas con empresa `no_inscrita`, control de días sin DPI** | backend | PL-2, PL-4 | Casos de referencia (§18.6; los de §22.3 ya están). C7 y §18.8 resueltos en §22 |
 | **PL-6** | Calcular, ajustar línea, aprobar (intervinientes, misma persona con su columna, ficha de cambios desde la última aprobada, mínimo con motivo, **motivo sin documento** [§22], período abierto), anular, complementaria; eventos `planilla_aprobada`/`anulada` | backend | PL-5 | P-6 |
-| PL-6c **(hecho 2026-12-14, §30)** | Planillas (lista, ficha con recibos, avisos y costo), grilla de Novedades, «Asistencia de la cuadrilla» en el celular. Decisiones: aprobar es la confirmación, con resumen, cambios desde la última aprobada y solo los motivos que la planilla pide; las acciones salen según el estado y el permiso; la grilla se marca con un pincel y el teclado; la asistencia es de tarjetas con botones grandes y confirma con resumen | frontend | PL-6, PL-3c | — |
+| PL-6c **(hecho 2026-12-14, §30)** | Planillas (lista, ficha con recibos, avisos y costo), grilla de Novedades, «Asistencia de la cuadrilla» en el celular. Decisiones: aprobar es la confirmación, con resumen, cambios desde la última aprobada y solo los motivos que la planilla pide; las acciones salen según el estado y el permiso; la grilla se marca con un pincel y el teclado; la asistencia es de tarjetas con botones grandes y confirma con resumen **Pendiente (respuesta del 2026-12-21, §34, decisión 5):** mostrar las `advertencias` que ahora responde aprobar (`retencion_sin_beneficiario`); `usar-ventanas-de-planilla.ts` las ignora (lo puede tomar PL-8c) | frontend | PL-6, PL-3c | — |
 | **PL-7** | Recibos en PDF y reporte de la planilla. **Servidor hecho (2026-12-14), ver §25; cliente hecho (2026-12-14): pantalla «Planilla del período», PL-7c pendiente de los botones en las fichas** | backend + frontend | PL-6 | — |
 | **PL-8** | `descuentos_programados`, prelación y límites en el motor con la base y la combinación configurables (C12), anticipos (con pago) | backend | PL-6, **PL-FTa** (no se abre el descuento sobre prestaciones sin el escrito guardado), PL-9 para el anticipo | **revisión de un abogado laboralista** (P-14) |
 | **PL-8** [hecho 2026-12-14, servidor: §31 y §31.1 (correcciones tras la revisión de Opus); pendiente: pagar la retención a un tercero (paso PL-8b, necesita su modelo de datos de `arquitecto-de-datos`), reglas del finiquito (PL-FT), piso exacto con el contador, cotejo de los arts. 96 y 97 con el DCA, las pantallas PL-8c; **tercera ronda (2026-12-15, §31.3): consultas de §31.2 respondidas, rótulo único del embargo en todas las salidas, separación de funciones del anticipo (estado «por pagar», `PagarAnticipo`, migración `0043`) y condonación con `planilla.anticipos.condonar`**; **cuarta ronda (2026-12-15, §31.4): pago de anticipo con bloqueo e idempotencia, anular cuando el dinero ya salió es condonar (mismas reglas) o pasa por Bancos, y el aviso `condonacion_puede_ser_salario`; pendientes nuevos: consulta al contador y variable `tratamiento_de_condonacion`, abono por devolución (§31.4 2 d) y proponer el descuento del saldo en la liquidación**; **quinta ronda (2026-12-15, §31.5): anular un anticipo vigente se decide por el estado y bajar el monto total editando es condonar; pendientes nuevos en PL-8c: variable `aumento_de_deuda`, aviso `inicio_de_cobro_lejano` y el reporte «Anticipos y deudas condonados (total o parcial)»**; siguen pendientes: PL-8c con la forma `vale_del_periodo` y la variable `planilla.anticipos.vales_del_periodo`, los reportes «Anticipos registrados y pagados por la misma persona» y «Anticipos terminados con saldo (condonados)», la variable `planilla.anticipos.periodos_minimos`, la constancia del sindicato (número y fecha del oficio) y la de daños (§31.3, puntos 2 d) y 3), la regla del rótulo en el libro de salarios cuando exista, la consulta al contador sobre la condonación, el cotejo de los arts. 61, 96, 97 y 99 con el DCA y P-29 (dueño)] | `descuentos_programados`, prelación y límites en el motor con la base y la combinación configurables (C12), anticipos (con pago) | backend | PL-6, PL-9 para el anticipo | cotejo del abogado laboralista (ya no espera para la base: PE-1 a PE-3 respondidas) |
 | **PL-9** [hecho 2026-12-14, servidor: §27 a §27.2; decisión del representante programada en §27.3; pendiente: clave de idempotencia en calcular y aprobar, pantallas y ayuda (PL-9c), tarea aparte de Cuentas por pagar (O2), ayuda de usuario sobre entregas (O1), nombre legal del DPI y arqueo por muestreo (fase 2); el visto bueno de `seguridad` de las funciones `security definer` 0024 y 0025 lo reemplaza la revisión de Opus (§27.4); el destino del faltante ya está en la 0026, §27.4] | `pagos`, `pagos_de_recibos` (con `constancia` [§22]), `retiros_de_efectivo`; transferencia, cheques, retiro con reparto, entrega del custodio (firma o huella) y liquidación, sin banco; montos del servidor y disparadores (S16); `evaluar_aprobacion`; avisos de cuenta reciente o repetida (S1) y de bancarización por recibo (C8); eventos de pago; aviso de Bancos | backend | PL-6, PL-0b | P-4, P-5; revisión de `seguridad` del paso |
 | PL-9c [hecho 2026-12-14, ver §31] | Pagos y retiros; «Recibos para firmar» en el celular | frontend | PL-9, PL-6c | — |
 | PL-8c [**hecho en parte (2026-12-15):** lo pendiente de §34 pasa a PL-8d y PL-8dc; ver §34] | Descuentos en la ficha del trabajador. **Pendiente de §31.6:** el campo «Monto total» obligatorio para `anticipo` y `deuda_con_el_patrono` y la ayuda de la clase (cada préstamo, vale o daño es un descuento propio, con su monto y su documento). **Pendiente de §31.1.1:** subtipo (`prestamo`, `tienda_o_comisariato`, `danos`) y constancia obligatorios de `deuda_con_el_patrono` (en `danos`, solo aceptación escrita o sentencia, CT art. 61), con la ayuda de la clase; aviso `embargo_sin_minimo_conocido` destacado en la pantalla de cálculo y al aprobar; mostrar `recibosConEmbargoFijadoSobreElTope` y los avisos `embargo_fijado_excede_limite` y `embargo_fijado_desplaza_prelacion`; abono o descuento nuevo como movimiento contrario de un descuento terminado | frontend | PL-8, PL-3c | — | **Hecho en §34 y §34.2:** lista y ficha, registrar, corregir, terminar, anular, anticipo con su pago, pago del anticipo por pagar, monto total obligatorio, ayuda de la clase, avisos de embargos y bloqueo al aprobar; segunda vuelta (§34.2): ayuda de «Terminar» sin prometer lo que no se hace, anticipo sin medio de pago («Registrar para que otra persona lo pague»; servidor y cliente), beneficiario de `cuota_sindical` y `otro_voluntario` y confirmaciones según el caso. **Queda pendiente (§34):** subtipo y constancia de `deuda_con_el_patrono`, abono por devolución, `vale_del_periodo`, reportes de condonados: pasan a **PL-8d** y **PL-8dc**.
-| PL-8d | **Pendiente.** **Suma (§34.1):** el anticipo también se paga con el efectivo de un retiro cuando Bancos está activo (patrón de PL-9 y CP4: cheque o nota a nombre del custodio, reparto, firma o huella y aviso de bancarización C8 por anticipo). Antes, `arquitecto-de-datos` planifica el modelo (columnas de subtipo y constancia; tabla o forma del abono y del reintegro). Orden: a) subtipo (`prestamo`, `tienda_o_comisariato`, `danos`) y constancia obligatorios en `deuda_con_el_patrono`, regla fija del dominio y de la importación (`danos` solo con aceptación escrita o sentencia, CT art. 61; `tienda_o_comisariato` con el número del documento de venta; `prestamo` con constancia firmada y sin intereses); b) abono y reintegro (dos movimientos con nombre propio, motivo, auditoría y permiso asignable, p. ej. `planilla.anticipos.abonar` y `planilla.descuentos.reintegrar`; `planilla.descuentos.forma_de_reintegro`: `en_planilla` por omisión o `por_bancos`); c) `vale_del_periodo` con `planilla.anticipos.vales_del_periodo` (empresa, `false`, §31.2) y el aviso `vale_excede_devengado`; d) `planilla.anticipos.periodos_minimos` y la **vista previa del plan de descuento**; e) `planilla.descuentos.aumento_de_deuda` e `inicio_de_cobro_lejano` (§31.5); f) `planilla.anticipos.tratamiento_de_condonacion` (`ingreso_afecto_en_planilla` por omisión o `solo_avisar`; `auditada: true`; sin `no_afecto` hasta que el abogado descarte el IGSS); g) los tres reportes de condonados y de lo registrado y pagado por la misma persona; h) la constancia del efectivo del anticipo (firma o huella, misma configuración que PL-9, §22 y §27; el asiento futuro contra caja). **Suma (§34.2):** i) el texto de «Terminar» lee `planilla.anticipos.tratamiento_de_condonacion` (con `ingreso_afecto_en_planilla`: «se agregará como ingreso afecto en la próxima planilla»; con `solo_avisar`, el texto de §34.2); j) aviso y filtro «Anticipos por pagar con más de N días» en el reporte de anticipos, con `planilla.anticipos.dias_por_pagar_para_avisar` (empresa e instalación, 3 por omisión; solo avisa); k) pasan a esta fila elegir el concepto del descuento, mostrar el beneficiario por su nombre al corregir, las acciones que diga el servidor y el enlace del aviso `embargo_sin_minimo_conocido` a la ficha de la persona o a la localidad. **Condición:** debe estar en main antes de que una empresa real use Planilla con `deuda_con_el_patrono`; PL-8d no se cierra sin la prueba de punta a punta de `pruebas-qa` (registrar, pagar, terminar y anular, con avisos) | backend | PL-8 | — |
+| PL-8d | **Hecho en parte (2026-12-21; ver §37.12 y §37.13): a), d), la vista previa del plan, el abono con su saldo único, las correcciones de la revisión de Opus (anular un abono según el estado del descuento, monto total no menor que lo cobrado; respuesta del representante en §37.11) y las de la segunda revisión (causa del cierre guardada en el descuento, anular una planilla con un descuento condonado después y separación de funciones en los abonos en efectivo; §37.14). Pendiente (ya sin espera de especialistas): reintegro, abono con Bancos (`cobro_a_trabajador`, sin él no se cierra), c), e), f), g) (con los abonos en efectivo y «la misma persona»), h) (que cuenta como «entregó» en la separación de funciones), j), k), la causa `finiquito` con PL-8f, la subida del archivo (espera a `seguridad`) y la prueba de `pruebas-qa`.** Diseño de datos en §37. **Suma (§34.1):** el anticipo también se paga con el efectivo de un retiro cuando Bancos está activo (patrón de PL-9 y CP4: cheque o nota a nombre del custodio, reparto, firma o huella y aviso de bancarización C8 por anticipo). Antes, `arquitecto-de-datos` planifica el modelo (columnas de subtipo y constancia; tabla o forma del abono y del reintegro). Orden: a) subtipo (`prestamo`, `tienda_o_comisariato`, `danos`) y constancia obligatorios en `deuda_con_el_patrono`, regla fija del dominio y de la importación (`danos` solo con aceptación escrita o sentencia, CT art. 61; `tienda_o_comisariato` con el número del documento de venta; `prestamo` con constancia firmada y sin intereses); b) abono y reintegro (dos movimientos con nombre propio, motivo, auditoría y permiso asignable, p. ej. `planilla.anticipos.abonar` y `planilla.descuentos.reintegrar`; `planilla.descuentos.forma_de_reintegro`: `en_planilla` por omisión o `por_bancos`); c) `vale_del_periodo` con `planilla.anticipos.vales_del_periodo` (empresa, `false`, §31.2) y el aviso `vale_excede_devengado`; d) `planilla.anticipos.periodos_minimos` y la **vista previa del plan de descuento**; e) `planilla.descuentos.aumento_de_deuda` e `inicio_de_cobro_lejano` (§31.5); f) `planilla.anticipos.tratamiento_de_condonacion` (`ingreso_afecto_en_planilla` por omisión o `solo_avisar`; `auditada: true`; sin `no_afecto` hasta que el abogado descarte el IGSS); g) los tres reportes de condonados y de lo registrado y pagado por la misma persona; h) la constancia del efectivo del anticipo (firma o huella, misma configuración que PL-9, §22 y §27; el asiento futuro contra caja). **Suma (§34.2):** i) el texto de «Terminar» lee `planilla.anticipos.tratamiento_de_condonacion` (con `ingreso_afecto_en_planilla`: «se agregará como ingreso afecto en la próxima planilla»; con `solo_avisar`, el texto de §34.2); j) aviso y filtro «Anticipos por pagar con más de N días» en el reporte de anticipos, con `planilla.anticipos.dias_por_pagar_para_avisar` (empresa e instalación, 3 por omisión; solo avisa); k) pasan a esta fila elegir el concepto del descuento, mostrar el beneficiario por su nombre al corregir, las acciones que diga el servidor y el enlace del aviso `embargo_sin_minimo_conocido` a la ficha de la persona o a la localidad. **Condición:** debe estar en main antes de que una empresa real use Planilla con `deuda_con_el_patrono`; PL-8d no se cierra sin la prueba de punta a punta de `pruebas-qa` (registrar, pagar, terminar y anular, con avisos) | backend | PL-8 | — |
 | PL-8dc | **Pendiente.** Las pantallas de PL-8d: subtipo y constancia, abono y reintegro, vale del período, vista previa del plan antes de confirmar el anticipo, reportes de condonados; quita la exigencia provisional de la autorización escrita en `deuda_con_el_patrono` | frontend | PL-8d, PL-8c | — |
-| **PL-8b** | **Regla fija (§34.2 punto 3): el pago de una retención a un tercero exige el beneficiario (servidor), en embargos, `prestamo_de_tercero`, `cuota_sindical` y `otro_voluntario`.** `PagarRetencionATercero` y pago del ISR retenido: tabla de pagos de retención (beneficiario, monto, movimiento de Bancos, estado y anulación), consulta de lo retenido en planillas aprobadas y aún sin pagar, orden a Bancos con el concepto `pago_de_retencion_a_tercero` (§31.1) | backend | PL-8, PL-9, modelo de `arquitecto-de-datos` | **modelo de datos de `arquitecto-de-datos` (sin él lo retenido por embargos y préstamos de terceros no tiene cómo pagarse al juzgado o al beneficiario)**; parte del ISR, con PL-10 |
+| **PL-8b** | **Pendiente de la respuesta del 2026-12-21 (§34, requisito de este paso y antes de que una empresa real registre embargos):** la línea manual con el beneficiario de un embargo hereda la reserva (decisión 1; rechazo genérico sin `planilla.embargos.ver`; el índice y la forma de elegir la orden, de `arquitecto-de-datos`); `FiltroDeAuditoriaSensible` oculta también el `motivo` («Motivo reservado») y los campos de motivo de anular un embargo y reversar una partida reservada llevan la ayuda «No escriba datos del proceso ni nombres» (decisión 2); ampliar `lectura-reservada.prueba.ts` (todo `servidor/src`, `tercero_id` en `sql`, `select()` sin columnas sobre `lineasDePartida`, ningún `PartidaDto` armado desde la entidad) y la comparación del total del auxiliar con y sin permiso (decisión 3); el pago exige `planilla.embargos.ver` además del permiso de pagar y su línea lleva la misma reserva; el pago bloquea una retención sin beneficiario (decisión 5). **Antes de la primera empresa real:** referencia EMB- única por empresa y su formato (HMAC con secreto de la instalación o número por empresa), de `arquitecto-de-datos` (decisión 4). **Regla fija (§34.2 punto 3): el pago de una retención a un tercero exige el beneficiario (servidor), en embargos, `prestamo_de_tercero`, `cuota_sindical` y `otro_voluntario`.** `PagarRetencionATercero` y pago del ISR retenido: tabla de pagos de retención (beneficiario, monto, movimiento de Bancos, estado y anulación), consulta de lo retenido en planillas aprobadas y aún sin pagar, orden a Bancos con el concepto `pago_de_retencion_a_tercero` (§31.1) | backend | PL-8, PL-9, modelo de `arquitecto-de-datos` | **modelo de datos de `arquitecto-de-datos` (sin él lo retenido por embargos y préstamos de terceros no tiene cómo pagarse al juzgado o al beneficiario)**; parte del ISR, con PL-10 |
 | **PL-10** **(hecho 2026-12-14, servidor: §32)** | `declaraciones_de_igss`: preparar (solo recibos con `cotiza_igss` [§22]), presentar, pagar; bloqueo del mes; aviso del día 15; pago y aviso del ISR retenido (C9). Decisiones: las cifras las suma el servidor de toda la empresa con dos funciones `security definer`; presentar revisa que las planillas no hayan cambiado; el ISR tiene su propia tabla de pagos (`pagos_de_isr_retenido`, un pago vigente por mes) y comparte los permisos `planilla.declaraciones.*`; migraciones 0031 (tablas), 0032 (funciones), 0033 (mes de retención del ISR), 0034 (el ISR por la fecha real del pago) y 0035 (el ISR de los recibos con neto 0); la auditoría permanente de `planilla.configuracion` la trae la 0029 de PL-13. **Corregido tras la revisión de Opus (2026-12-15), ver §32:** el IGSS solo se prepara, presenta y paga con el mes cerrado (`mes_no_cerrado`; el mes en curso es una vista previa), el ISR por pago cuenta por la fecha del pago vigente del recibo y pagar un mes no cerrado se configura con `planilla.isr.pago_antes_del_cierre`. Pendiente: la constancia anual con el mismo criterio de los recibos `sin_pago` (§32), el caso d de pruebas (finiquito con neto 0 por anticipo, con PL-8) y el reparto del anticipo en mínimo 5 períodos sin autorización escrita (art. 99, PL-8, revisión del abogado), el aviso `isr_retenido_con_diferencia` al aprobar en vez de solo al consultar (PL-6), PL-10c (con la vista previa del mes en curso), el aviso de pago en otro mes que `mes_de_seguridad_social` al aprobar y al pagar (§32, nota 4; PL-6 y PL-9), la constancia anual del ISR por fecha real de pago, eventos para Contabilidad (PL-CT), plazo legal y artículo del ISR y número exacto del artículo y del plazo del ISR (§18.1), pago complementario del ISR | backend | PL-6, PL-9 | — |
 | PL-10c [hecho 2026-12-15, ver §33] | Declaración del IGSS y pago del ISR retenido | frontend | PL-10 | — |
 | **PL-CU** [§21.6, §22] | `cuadrillas` (con los datos del contratista y el aviso `posible_intermediario`), `jornadas_de_cuadrilla`, **`asistentes_de_jornada`**; `novedades` suma el origen `cuadrilla` y `asistente_id`: catálogo, jornadas (celular), **`RepartirJornada`** (asistentes con nombre, alta rápida en la misma transacción, novedades individuales, interviniente `reparto_de_cuadrilla`), bloqueo de aprobar con jornadas sin repartir, disparador hermano; cuadrilla de contratista solo con cantidades; reporte de cuadrillas y contingencia. Sin liquidación ni pago al encargado (P-18) | backend | PL-6, PL-3 | Revisión de `seguridad` del paso (reparto y alta en lote) |
 | PL-CUc [§21.6, §22] | Cuadrillas (catálogo con los datos del contratista; «Jornada de la cuadrilla» y «Repartir» en el celular; jornadas sin repartir en la ficha de la planilla) | frontend | PL-CU, PL-6c | — |
 | **PL-JC** [§21.8] | Vincular jornaleros de Cultivos con trabajadores de Planilla (asistente: crea por alta rápida los que falten y manda `cultivos.vincular_jornalero`) | backend + frontend | PL-3, CU-1 con la adenda | — |
 | **PL-11** | Integración con Cultivos: traer jornales **por trabajador vinculado y por cuadrilla** [§21.8], reparto del costo por labor, órdenes de asignar y anular costo **agregadas por planilla y labor** (S7), aviso `labor_por_anular` (funciones con las reglas de S12) | backend | PL-6, CU-3 con la adenda | P-11 |
-| **PL-CT** | Contabilidad: roles de §9.3, reglas de los eventos de §9.2 **con el cargo a la provisión de lo pagado por prestaciones (C2)**, `llaves_de_enlace` y `saldos_de_auxiliares`. **Además, según la respuesta del representante (§29): (a)** `saldos_de_auxiliares` con `proposito = 'apertura'` trae las cuatro provisiones como saldo acreedor (caso a: los de `planilla.saldos_iniciales` al corte; caso b: el saldo del auxiliar el día anterior al inicio contable; se pasa lo cargado aunque la política de indemnización sea `ninguna`); **(b)** una sola función «saldo de provisión por relación y tipo a una fecha» = saldo inicial + provisiones de los recibos aprobados − lo cargado por `cancela_provision` − lo liberado (P-33), que usan C2, la apertura, la cuadratura mensual y `computos_de_finiquito.provisionado`; **(c)** prueba obligatoria: una relación con saldo inicial de aguinaldo y el pago de diciembre después del inicio carga primero la provisión de apertura y manda solo el exceso al gasto; **(d)** no responde `isr_retenido_en_el_anio`, y avisa en `pendientes` que sueldos por pagar, cuotas del IGSS e ISR por enterar al corte no tienen auxiliar en Planilla y van en la partida de apertura del contador; **(e)** el detalle de las líneas sigue `planilla.contabilidad.detalle_de_provisiones` (`por_trabajador` por omisión; ya declarada en PL-13); **(f)** el total de provisiones de Planilla en el desglose por módulo de la revisión de Contabilidad se muestra solo a quien tenga `planilla.montos.ver`, y sin ese permiso no se puede consultar antes y después de cada carga; si no se cumple, el desglose no se muestra (revisión de `seguridad`, §29 (b)); antes de programar, verificar el numeral del art. 21 del Decreto 10-2012 de la reserva de indemnización del 8.33 %. Debe estar en `main` antes del primer diciembre con Planilla en uso | backend | PL-6, PL-9, PL-10 | validación del contador (§18) |
+| **PL-CT** **(hecho 2026-12-15, servidor: §34; hallazgos abiertos corregidos 2026-12-16)** | Contabilidad: roles de §9.3, reglas de los eventos de §9.2 **con el cargo a la provisión de lo pagado por prestaciones (C2)**, `llaves_de_enlace` y `saldos_de_auxiliares`. **Además, según la respuesta del representante (§29): (a)** `saldos_de_auxiliares` con `proposito = 'apertura'` trae las cuatro provisiones como saldo acreedor (caso a: los de `planilla.saldos_iniciales` al corte; caso b: el saldo del auxiliar el día anterior al inicio contable; se pasa lo cargado aunque la política de indemnización sea `ninguna`); **(b)** una sola función «saldo de provisión por relación y tipo a una fecha» = saldo inicial + provisiones de los recibos aprobados − lo cargado por `cancela_provision` − lo liberado (P-33), que usan C2, la apertura, la cuadratura mensual y `computos_de_finiquito.provisionado`; **(c)** prueba obligatoria: una relación con saldo inicial de aguinaldo y el pago de diciembre después del inicio carga primero la provisión de apertura y manda solo el exceso al gasto; **(d)** no responde `isr_retenido_en_el_anio`, y avisa en `pendientes` que sueldos por pagar, cuotas del IGSS e ISR por enterar al corte no tienen auxiliar en Planilla y van en la partida de apertura del contador; **(e)** el detalle de las líneas sigue `planilla.contabilidad.detalle_de_provisiones` (`por_trabajador` por omisión; ya declarada en PL-13); **(f)** el total de provisiones de Planilla en el desglose por módulo de la revisión de Contabilidad se muestra solo a quien tenga `planilla.montos.ver`, y sin ese permiso no se puede consultar antes y después de cada carga; si no se cumple, el desglose no se muestra (revisión de `seguridad`, §29 (b)); antes de programar, verificar el numeral del art. 21 del Decreto 10-2012 de la reserva de indemnización del 8.33 %. Debe estar en `main` antes del primer diciembre con Planilla en uso **Corregido (2026-12-21):** el embargo que llega por la condición se rechaza (422) y, si ya estaba guardado, calcular y aprobar responden 422 `embargo_sin_orden`, nunca un 500 (§33, respuesta del 2026-12-21, «embargo que llega desde la condición»). **Pendiente (§34, 2026-12-16):** el monto legal del período para «liberar al pagar» (la opción se retiró hasta tener el puerto del motor); en PL-8c, `planilla.anticipos.tratamiento_de_condonacion` y la pregunta «¿se entregó el dinero?» al anular un vale; el enmascarado del pago del embargo (Bancos y Cuentas por pagar), que define `seguridad` cuando se programe ese pago, y la subida del monto de un anticipo con un ajuste publicado, junto con `tratamiento_de_condonacion`, `reconocimiento_de_deuda` y el origen de la deuda con el patrono (PL-8c); el cotejo de LAT arts. 21 num. 20, 68, 72 y 73, CT arts. 61, 88, 96, 97 y 99, Decreto 76-78 art. 1, Decreto 42-92 arts. 2 y 3 y C. de Comercio art. 368; el punto 9 (cadena con antigüedad heredada aunque la anterior tenga finiquito, retención de la indemnización con aviso y los 30 días de P-40), en el paso dueño de la antigüedad; los bajos del punto 10 y el cotejo de los artículos. | backend | PL-6, PL-9, PL-10 | validación del contador (§18) |
 | **PL-GA** [§21.8] | Integración con Ganadería: traer días de los trabajadores y cuadrillas de las jornadas (`ganaderia.jornales_del_periodo`), costo a `mano_de_obra_por_asignar` con llave de localidad hasta GA-2 | backend | PL-6, GAN-4 con la adenda | — |
 | **PL-12** | Reportes de §13 (fase 1, con los de §21 **y «Sueldos no deducibles por falta de planilla del IGSS»** [§22]) y su exportación. **Servidor hecho (2026-12-15) y corregido tras la revisión de Opus (2026-12-16), ver §34, §34.1 y §34.2 (retiros abiertos, ISR neto, foto al corte, permisos de exportación; migración `0049`). Pendiente de otros pasos: el reporte de cuadrillas con `posible_intermediario` y las jornadas sin repartir (PL-CU); el aviso de extranjeros sin permiso de trabajo (Planilla no guarda el permiso; no hay avisos de menores porque la empresa no admite menores de 18 años, P-13); que la relación sin finiquito deje de salir al adjuntar la constancia firmada o al marcarla «liquidada fuera del sistema» (PL-FTa: la columna `constancia_firmada_archivo_id` y la marca no existen todavía); el ajuste de «Sueldos no deducibles» (LAT art. 23 f): Confirmado por contador-guatemala (2026-12-16): correcto con ajustes (A, B y C) (§36.1); falta el cotejo de los arts. 258 a 264 y 272 del CT con el texto oficial; la constancia anual de ISR (fase 2) debe usar `planilla.fecha_de_retencion_del_isr`; `relacion_sin_actividad` en la ficha; cotejar las columnas del libro con la plantilla vigente del portal del MINTRAB (quien tenga acceso de patrono)** | backend | PL-10 | — |
 | **PL-12c** | Pantallas de reportes **(hecho 2026-12-16, §36)**: lista de reportes y una página que arma cualquiera de los diez según la clave, con período, atajos, notas, secciones aparte, Excel e impresión. **Pendiente (pasada de reportes, §36.1):** leer `regimenIsr` para la nota que corresponde (arquitecto-de-datos decide `usaTablasDe: ['libro-de-compras']` o datos fiscales en core); columnas «Afecto al IGSS», «Bonificación incentivo», «Otros», prestaciones por separado y marca de meses `en_tramite` | frontend | PL-12 | — |
@@ -2771,6 +2771,8 @@ permanente sin cambios porque `planilla.planillas` ya es permanente). Sin datos 
   (C8) aplica.
 - La declaración del IGSS (PL-10) toma sus recibos como siempre: solo cuenta los que tengan base de seguridad social.
 
+- **Revisión de PL-CT (2026-12-16):** en el finiquito el cargo de aguinaldo y Bono 14 contra `provision_*` usa el saldo completo de la cadena más el devengo de la misma planilla; al gasto va solo lo pagado por encima y a la liberación solo el sobrante real. En las planillas ordinarias el cargo sigue tocando solo el período cerrado (ver §34, «Revisión de PL-CT»).
+
 #### 23.4.6 Configuración (`definirConfiguracion`, empresa e instalación)
 
 **[§23.7]** Las filas de `base_de_aguinaldo_y_bono14`, y `divisor_anual` cambian, y hay claves
@@ -2864,11 +2866,11 @@ contrato S6).
 | PL-FTa [§26.2] | **Más (§34.2, 2026-12-16): marca «liquidada fuera del sistema» en la relación, con fecha de liquidación y motivo, auditada y sin configuración; si la relación terminó antes del corte de la carga inicial (saldos iniciales) el adjunto es opcional, y si terminó después la constancia firmada es obligatoria; la nota «posible prescripción» a los 24 meses se mantiene (no borra el aviso de la contingencia).** Lo que se separó de PL-FT con la respuesta del representante (2026-12-14): `constancia_firmada_archivo_id` con el permiso `planilla.planillas.adjuntar-constancia` y el aviso `constancia_firmada_sin_adjuntar`; `autorizacion_de_descuento_archivo_id`; lista opcional de relaciones del finiquito (`relacion_no_terminada`, `relacion_ya_finiquitada`); aviso `embargo_activo_en_terminacion`, junto con PL-8; **más, de §26.7 punto 7 (reimpresión de la constancia, opción a):** las cifras de la reimpresión salen solo de lo congelado (`recibos`, `lineas_de_recibo`, `computos_de_finiquito`), cada impresión queda en la auditoría y, desde la segunda, la constancia dice «Reimpresión, copia de la constancia emitida el dd-mm-aaaa» con el mismo número y la fecha de aprobación, y se congela la versión del texto (declaraciones, causa y leyendas: la plantilla lleva una versión y el cómputo guarda con la que se emitió; `arquitecto-de-datos` decide la columna); la constancia se conserva permanentemente | backend, con revisión de `seguridad` y del arquitecto de datos | PL-FT | Contador: artículo del Decreto 10-2012 del aviso del ISR y cotejo X-1/X-2; cotejo de CT arts. 87 y 264 con el DCA |
 
 | PL-FTa [§26.2] | **Más (§34.2, 2026-12-16): marca «liquidada fuera del sistema» en la relación, con fecha de liquidación y motivo, auditada y sin configuración; si la relación terminó antes del corte de la carga inicial (saldos iniciales) el adjunto es opcional, y si terminó después la constancia firmada es obligatoria; la nota «posible prescripción» a los 24 meses se mantiene (no borra el aviso de la contingencia).** Lo que se separó de PL-FT con la respuesta del representante (2026-12-14): `constancia_firmada_archivo_id` con el permiso `planilla.planillas.adjuntar-constancia` y el aviso `constancia_firmada_sin_adjuntar`; `autorizacion_de_descuento_archivo_id`; lista opcional de relaciones del finiquito (`relacion_no_terminada`, `relacion_ya_finiquitada`); aviso `embargo_activo_en_terminacion`, junto con PL-8; **más, de §26.7 punto 7 (reimpresión de la constancia, opción a) — pasó a PL-FTc el 2026-12-15 (§35); aquí queda solo si el abogado la pide también para el recibo de planilla ordinaria:** las cifras de la reimpresión salen solo de lo congelado (`recibos`, `lineas_de_recibo`, `computos_de_finiquito`), cada impresión queda en la auditoría y, desde la segunda, la constancia dice «Reimpresión, copia de la constancia emitida el dd-mm-aaaa» con el mismo número y la fecha de aprobación, y se congela la versión del texto (declaraciones, causa y leyendas: la plantilla lleva una versión y el cómputo guarda con la que se emitió; `arquitecto-de-datos` decide la columna); la constancia se conserva permanentemente | backend, con revisión de `seguridad` y del arquitecto de datos | PL-FT | Contador: artículo del Decreto 10-2012 del aviso del ISR y cotejo X-1/X-2; cotejo de CT arts. 87 y 264 con el DCA |
-| PL-FTd [§26.5] | Causa de fin `despido_indirecto` (CT arts. 79 y 82): check de `relaciones_laborales`, selector del cliente y `indemnizacion_fuera_del_sistema` para el indefinido | backend y frontend, con el arquitecto de datos | PL-FT | — |
+| PL-FTd [§26.5] | **Servidor y cliente hechos (2026-12-21); P-FTd-1 a P-FTd-3 decididas el 2026-12-21 (§37.10).** Causa de fin `despido_indirecto` (CT arts. 79 y 82): check de `relaciones_laborales`, selector del cliente y `indemnizacion_fuera_del_sistema` con cualquier contrato (P-FTd-1 = a). **Diseño de datos hecho (2026-12-21, §37): solo cambia el check (migración `0066`), sin columnas, índices, RLS ni configuración nuevos; tres pasos en §37.9** | backend y frontend, con el arquitecto de datos | PL-FT | Pendiente sin bloquear: cotejar arts. 79, 80, 82, 84 y 87 con el Diario de Centro América (§26.6); inamovilidad en PL-EL (§37.5 nº 7) |
 | **PL-FTc** [§23] **(hecho 2026-12-15, cliente: §34; corregido el 2026-12-16 tras la revisión de Opus: condiciones (a) a (c), certificado de trabajo y causas del lote, migraciones `0047` y `0048`; tercera revisión: una impresión cuenta solo si el PDF se generó, texto v1 inmutable, ordinaria citada congelada y autoría en la reimpresión, §35)** | Nueva planilla de finiquito, pestaña Cómputo, «Terminar temporada» (causa del lote solo fin de plazo u obra o despido injustificado; renuncia y mutuo acuerdo por persona con la casilla del escrito firmado), constancia con marca de proyecto y reimpresión, certificado de trabajo (art. 87). **Pendiente de §26.6:** textos de los avisos `prestacion_mensualizada_riesgo_salarial`, `prestacion_por_condicion_por_revisar` y `posible_contrato_indefinido`; en «Terminar temporada», la lista de quienes no calzan con `fin_de_plazo_u_obra` con una causa por persona (`causasPorTrabajador`) o quitarlas del lote; el campo `yaPagadoPorCondicion` de la constancia y, de §26.7, los campos del saldo inicial (`saldoInicialAl`, `yaPagadoPorSaldoInicial`, `pendienteDelSaldoInicial`, `diasDelSaldoInicial`, `cerradoAlCorte` con su leyenda de período saldado); la casilla de inamovilidad de «Terminar temporada» (una por lote; la de la terminación individual ya está en PL-FT); la ayuda que recomienda pactar los contratos de temporada «por hecho» («hasta concluir la cosecha de …») | frontend (con el servidor de las condiciones (a) a (c) y del certificado) | PL-FT, PL-6c y las condiciones (a) a (c) de §26.2 (marca de proyecto, reimpresión con auditoría y versión del texto, que pasaron de PL-FTa a este paso; el resto de PL-FTa sigue aparte) | Lo que queda pendiente está al final de §35. **PL-FTa debe sumar (b) y (c) al recibo de la planilla ordinaria (§34, decisión 2 del 2026-12-15)** |
-| PL-EL | Embarazo y lactancia (servidor y cliente; revisión de `seguridad`). Permiso propio `planilla.embarazo_y_lactancia.ver` (y su `.editar`). Datos: fecha del aviso a la empresa, fecha en que presentó la certificación médica (sin archivo ni diagnóstico), fecha probable y fecha real del parto, y fecha de fin de la lactancia (el sistema propone 10 meses según el art. 153 y la persona la puede cambiar). Auditoría permanente. Aviso o rechazo al terminar la relación según §26.7 nº 6 (el valor predeterminado `rechazar` lo puede cambiar el dueño a `avisar`; una casilla aparte para renuncia y mutuo acuerdo se decide al diseñarla). Reemplaza a la casilla de inamovilidad solo en lo que toca a embarazo y lactancia | backend y frontend, con revisión de `seguridad` | PL-FT | Pendiente (respuesta del dueño, 2026-12-15, §23.7.7 nº 8) |
+| PL-EL | Embarazo y lactancia (servidor y cliente; revisión de `seguridad`). Permiso propio `planilla.embarazo_y_lactancia.ver` (y su `.editar`). Datos: fecha del aviso a la empresa, fecha en que presentó la certificación médica (sin archivo ni diagnóstico), fecha probable y fecha real del parto, y fecha de fin de la lactancia (el sistema propone 10 meses según el art. 153 y la persona la puede cambiar). Auditoría permanente. Aviso o rechazo al terminar la relación según §26.7 nº 6 (el valor predeterminado `rechazar` lo puede cambiar el dueño a `avisar`; una casilla aparte para renuncia y mutuo acuerdo se decide al diseñarla). Reemplaza a la casilla de inamovilidad solo en lo que toca a embarazo y lactancia | backend y frontend, con revisión de `seguridad` | PL-FT | **Servidor hecho (2026-12-16, §34.13)**: tabla `protecciones_de_maternidad`, permisos `planilla.embarazo-y-lactancia.ver` y `.editar`, sección aparte de la ficha, regla genérica al terminar (`terminacion_con_proteccion_registrada`), casilla de renuncia para todas y las cuatro configuraciones, con los controles de la decisión de §34.12. **Cliente hecho (2026-12-16, §34.14)**. Revisión de `seguridad` y del abogado corregida el 2026-12-16 (§34.15 y §34.16: lactancia desde el regreso a labores, casilla general, ratificación de renuncias, autorización firme, terminación sin oráculo). Segunda revisión corregida el 2026-12-16 (§34.17: reingreso por relación, sección plegada, eliminar sin oráculo). Tercera revisión corregida el 2026-12-21 (§34.18: eliminar la ficha sin delatar ninguna causa, respuesta genérica de la fecha de la autorización, `proteccion_usada_en_una_terminacion`, autorización por registro de la relación, `try/finally` de `conDatosSensibles`, registro de errores sin parámetros; migración `0055`). **Pendiente, sin bloquear:** que Soporte, con el abogado, coteje en el DCA los arts. 26, 83, 151 a 153, 260 y 264, incluido el plazo de la certificación del 151 c; la pantalla de terminación en lote en el cliente; la prueba de punta a punta de `pruebas-qa`; los avisos de §34.6; la fuente de la suspensión por maternidad (art. 67); de §34.18: la copia del registro al reingreso con la fecha de aviso original marcada como copia (nº 7, la forma la decide `arquitecto-de-datos`; la búsqueda por persona cubre el hueco), la lactancia con la mayor de las cifras vigentes al parto y hoy (nº 8) y las avisos de la fecha de ratificación de la renuncia con sus dos configuraciones (nº 9; hoy solo se pide que exista) |
 | PL-8f | Embargos, anticipos y descuentos programados en el finiquito, con el dato `en_la_liquidacion` de cada orden, el saldo del anticipo y cuatro claves auditadas (ver «Respuesta del representante del usuario (2026-12-16): PL-8f» al final de este documento). Incluye pedir `en_la_liquidacion` en el formulario de embargos | backend y frontend; `arquitecto-de-datos` diseña columnas, disparador y migración | PL-8, PL-FT (en main); aguinaldo y Bono 14 con autorización, de PL-FTa | Pendiente (decidido por el representante, 2026-12-16) |
-| PL-NX | Excel de novedades de monto de aguinaldo y Bono 14 con la columna «Período de la prestación» y su prueba de importación (§26.7 punto 2 b). Hoy **no existe** un Excel de novedades (ni ruta ni permiso de importar): se crea con el generador de recursos y el motor de `core/intercambio`, con el período propuesto por la regla de §26.7 cuando falte | backend y frontend | PL-FT | Pendiente |
+| PL-NX **(servidor y cliente hechos y corregidos 2026-12-21, §26.8; segunda revisión del aviso de exceso hecha el 2026-12-21; pendientes: el cotejo de artículos con el DCA y, en una fase posterior, la prestación mayor que la de ley por pacto o contrato, §26.8 nº 4)** | Excel de novedades de monto de aguinaldo y Bono 14 con la columna «Período de la prestación» y su prueba de importación (§26.7 punto 2 b). Hoy **no existe** un Excel de novedades (ni ruta ni permiso de importar): se crea con el generador de recursos y el motor de `core/intercambio`, con el período propuesto por la regla de §26.7 cuando falte | backend y frontend | PL-FT | Hecho |
 | **PL-FT** [§23] | Liquidación de fin de relación o de temporada (§23.4): `computos_de_finiquito`, `periodo_de_prestacion` en novedades y líneas, único de finiquito por relación, disparador hermano de relaciones, `TerminarRelacionesEnLote`, motor de finiquito, constancia en PDF, configuración de §23.4.6, evento con `relacionesLiquidadas`. **Corrección (§29):** `computos_de_finiquito.provisionado` debe incluir el saldo inicial (usa la función única de saldo de provisión de PL-CT) **[§31.4 3: si el trabajador termina con saldo de anticipo, proponer primero descontarlo de la liquidación (CT art. 99, dentro de los límites del art. 97) y solo después ofrecer condonar; pendiente]** | backend | PL-6, PL-7, PL-CR | Validación del contador (promedios, divisor, P-31, P-33) y del abogado (P-32) |
 | PL-FTc [§23] | Nueva planilla de finiquito, pestaña Cómputo, «Terminar temporada», constancia | frontend | PL-FT, PL-6c | — |
 
@@ -2882,7 +2884,7 @@ contrato S6).
 | PL-8 | Con §23.3 PL-8: configuración por empresa con tope de instalación, descuento programado ampliado, `afecta_base_embargable`, reglas sobre prestaciones del finiquito. Ya no espera al abogado para la base (PE-1 a PE-3 respondidas); sí el cotejo de los arts. 96 y 97 con el DCA |
 | PL-12 | Suma «Finiquitos del período» y, en la contingencia, relaciones terminadas sin finiquito, `posible_contrato_indefinido` e `indemnizacion_fuera_del_sistema` |
 | PL-13 | `saldos_iniciales` suma `aguinaldo_pagado_del_periodo`, `bono_14_pagado_del_periodo` y `promedio_diario_de_vacaciones` (numeric(14,2), no nulos, default 0) para el finiquito de relaciones anteriores al sistema |
-| PL-CT | Suma la regla del finiquito: carga de provisiones por trabajador y, según P-33, la liberación con `relacionesLiquidadas` |
+| PL-CT | Suma la regla del finiquito: carga de provisiones por trabajador y, según P-33, la liberación con `relacionesLiquidadas`. Corregido tras la revisión de Opus (§34, «Lo corregido» y «Revisión de PL-CT»; migración 0048). **Pendiente de otros pasos:** la prueba de punta a punta del cargo contra `computos_de_finiquito.provisionado` (PL-QA); Cultivos debe tomar solo `excesoCentavos` (PL-11) y absorber `mano_de_obra_por_asignar`; PL-8c (variable `tratamiento_de_condonacion` y la pregunta «¿se entregó el dinero?», §34); B3 (novedad de goce de vacaciones); PL-12 (reporte «Especie entregada en el mes» y la ayuda del IVA de la especie); verificar con el texto oficial los arts. 21 de la LAT, 3 de la Ley del IVA y 86, 97, 99, 133 y 260 del CT; **unión (2026-12-21): la condición de §34 se cumplió con la revisión de `seguridad` (ver «Respuesta del representante del usuario (2026-12-21)»); lo que quedó para otros pasos: PL-8b (decisiones 1 a 3 y 5 y el pago reservado), `arquitecto-de-datos` antes de la primera empresa real (referencia EMB- única y su formato), PL-6c o PL-8c (mostrar `advertencias`), PL-8c/PL-8d (beneficiario obligatorio, fecha de entrega del anticipo), punto 10 (guardar el valor de `detalle_de_sueldos_por_pagar` con que se aprobó y avisar al cambiarlo con planillas sin pagar) y el cotejo literal de artículos (LAT 21 num. 20 y 23 lit. f, Ley del IVA art. 3 num. 6, antes de mostrarlos) y del abogado (Decreto 76-78 y CT 86, 97, 99, 133 y 260)** |
 | PL-QA | Suma el cierre de temporada: «Terminar temporada» del grupo de cortadores → ordinaria de la última semana → finiquito → aprobar con otra persona → pagar por retiro con huella → partida con la provisión cargada |
 | PL-20 a PL-25 | El finiquito sale de la fase 2 salvo la **indemnización** y los cómputos de vacaciones por períodos (`periodos_de_vacaciones`, `goces_de_vacaciones`); la tabla reservada `finiquitos` ya no se crea (la reemplaza la planilla de tipo `finiquito` con `computos_de_finiquito`) |
 
@@ -4379,8 +4381,8 @@ rechaza también el movimiento de un anticipo.
 - **Piso exacto** del embargo `total_con_piso` con el contador (hoy, mínimo diario por los días del período).
 - **Cotejo del abogado** de los arts. 96 y 97 con el DCA.
 - **Pantallas PL-8c**: descuentos en la ficha del trabajador, embargos, anticipo con su pago y configuración de embargos.
-- **Cuentas por cobrar a empleados:** el evento `planilla.anticipo_pagado` espera quien lo escuche para abrir la cuenta por
-  cobrar; no se escribió ese oyente.
+- **Cuentas por cobrar a empleados:** el oyente de `planilla.anticipo_pagado` y `planilla.anticipo_anulado` lo escribió PL-CT
+  (2026-12-16, §34, «Anticipos, beneficiario y monto legal»).
 
 ### 31.1 PL-8: correcciones tras la revisión de Opus (2026-12-15)
 
@@ -5199,6 +5201,1431 @@ Solo cliente; no cambia el servidor ni hay migraciones. Es una pantalla de opera
 - Cuando el servidor diga qué acciones caben (hoy el cliente las muestra por estado y permiso), cambiarlas por lo que responda.
 - Prueba en el navegador de punta a punta (`pruebas-qa`) de preparar, presentar, pagar y anular, y del pago del ISR.
 
+## 34. PL-EL: diseño de datos (2026-12-16)
+
+Diseño de `arquitecto-de-datos` para la fila PL-EL (§23.5) con lo que decidieron el dueño (§26.7, «Respuesta del dueño») y
+el representante (§26.7 punto 6). **Antes de programar** lo revisa `seguridad` (lo pide la fila) y las preguntas de §34.10
+van al especialista y al representante. Nada de lo que sigue cambia una decisión del dueño; donde este diseño propone algo
+que la fila no dice, está marcado como **propuesta** y tiene su pregunta.
+
+### 34.1 Qué resuelve y qué no
+
+- Guarda **solo fechas**: el aviso a la empresa, la presentación de la certificación médica, el parto probable y el real, el
+  fin de la lactancia y, si la protección termina antes, el día en que terminó. **Nunca** el diagnóstico, el motivo, un archivo
+  ni texto libre (no hay columna `observaciones`: ahí terminaría escrito un diagnóstico).
+- Con esas fechas la terminación de la relación (individual y en lote) sabe si la persona estaba protegida en la fecha de fin
+  (CT arts. 151 c y 153) y aplica la regla de §26.7 nº 6 según la configuración nueva
+  `planilla.terminacion.inamovilidad_sin_autorizacion`.
+- Lo que se decidió al terminar a una persona protegida (autorización judicial, juicio en curso, despido sin autorización
+  con el aviso, renuncia o acuerdo confirmado, fin de plazo) queda en una tabla propia para la contingencia de PL-12.
+- **No cambia** `trabajadores.es_madre`: sigue sirviendo para el asueto del 10 de mayo (§22.13 PE-7) y para el aviso
+  `terminacion_con_posible_inamovilidad` de quien no tiene nada registrado (§34.6).
+- **No migra datos**: hoy no hay ningún embarazo registrado. Las empresas registran a mano a las personas protegidas cuando
+  se publique el paso.
+
+### 34.2 Decisiones de modelo (con sus opciones)
+
+**D1. ¿De qué cuelga el registro: de la relación laboral o de la persona?**
+
+| Opción | A favor | En contra |
+|---|---|---|
+| **a) De la relación (recomendada)** | La inamovilidad protege una relación concreta frente a su patrono: el aviso se da al patrono dentro de esa relación y lo que se revisa es su terminación. Reusa la forma ya probada de `saldos_iniciales` (llaves compuestas a la relación que copian localidad y grupo y se corrigen solas). Al reingresar, la relación nueva empieza limpia y la empresa registra el aviso nuevo | Una jornalera de temporada que vuelve en lactancia necesita que se registre otra vez (la pantalla de reingreso puede proponer copiar el registro vigente) |
+| b) De la persona | Un solo registro sigue a la persona entre temporadas | El registro «vive» fuera de cualquier relación; el aviso dado en una temporada anterior se leería como dado al patrono en la siguiente, lo que no siempre es cierto; hay que inventar la copia de localidad y grupo sin llave que la sostenga |
+
+**D2. Un registro por «episodio».** Cada fila es un embarazo con su lactancia (o solo una lactancia, si la persona entra ya
+lactando). Puede haber dos filas vigentes a la vez (un embarazo nuevo durante la lactancia anterior), así que **no** hay
+exclusión de traslape; solo un único por `(empresa, relación, fecha del aviso)` para que un doble clic no duplique.
+
+**D3. Cómo termina la protección.** `protegida_hasta` es una columna **generada**: `least(concluida_el, fecha_de_fin_de_lactancia)`
+(en PostgreSQL `least` ignora los nulos). Nula = la protección sigue abierta (embarazo sin parto registrado). `concluida_el`
+(**propuesta**, pregunta 2) cubre el embarazo que termina sin parto sin decir por qué: sin ella una fila así quedaría protegida
+para siempre o habría que borrarla, y borrarla perdería la prueba de que la persona estuvo protegida.
+
+**D4. Dónde queda lo decidido al terminar.**
+
+| Opción | A favor | En contra |
+|---|---|---|
+| **a) Tabla `terminaciones_con_inamovilidad` (recomendada)** | El juzgado, el expediente y la fecha se leen después (constancia, contingencia de PL-12, seguimiento del juicio en curso). Es la misma tabla que servirá cuando se registre la protección sindical (CT arts. 209 y 223) o el emplazamiento (art. 380): la columna `proteccion` ya lo prevé | Una tabla más |
+| b) Solo en la auditoría (como hoy `confirmoSinInamovilidad`) | Sin tabla | La auditoría no es un almacén de datos: el reporte tendría que leer y filtrar entradas, y se depura salvo que el recurso sea permanente |
+| c) Columnas en `relaciones_laborales` | Sin tabla | Quien ve la relación (`planilla.trabajadores.ver`) vería que hubo un juicio por inamovilidad de maternidad: se filtra el dato sensible |
+
+**D5. Cifras de la ley.** Los 54 días de descanso posnatal (CT art. 152) y los 10 meses de lactancia (CT art. 153) van al catálogo
+`planilla.parametros_legales` como el resto de las cifras (versionadas, con su fuente, que solo carga Soporte), no escritas en el
+código: `descanso_postnatal_dias` y `lactancia_meses`. **No son configuración** de la empresa: son la ley. La propuesta de la fecha
+de fin de la lactancia es `fecha_real_del_parto + descanso_postnatal_dias + lactancia_meses` (meses de fecha a fecha, como
+`mesesDelRango`), editable. **Por cotejar** con el abogado contra el DCA (art. 153: los 10 meses corren desde que la madre
+**regresa** a sus labores; si regresa después del descanso, por ejemplo por vacaciones, la persona corre la fecha a mano).
+
+### 34.3 Tabla `planilla.embarazos_y_lactancias`
+
+Archivos: `infraestructura/persistencia/embarazos-y-lactancias.tablas.ts`, `.llaves.ts` y `.restricciones.ts` (misma forma que
+`saldos-iniciales.*`).
+
+| Columna | Tipo | Nulo | Notas |
+|---|---|---|---|
+| `id` | uuid | no | `idPrimario()` |
+| `empresa_id` | uuid | no | FK `core.empresas(id)` **on delete cascade** |
+| `trabajador_id` | uuid | no | FK compuesta `(trabajador_id, empresa_id)` → `planilla.trabajadores(id, empresa_id)`, **on delete no action** |
+| `relacion_id` | uuid | no | Ver llaves de la copia de ubicación |
+| `localidad_id` | uuid | no | Copia de la relación (alcance); FK `(localidad_id, empresa_id)` → `empresas.localidades(id, empresa_id)` |
+| `grupo_de_pago_id` | uuid | sí | Copia de la relación (alcance); FK `(grupo_de_pago_id, empresa_id)` → `planilla.grupos_de_pago(id, empresa_id)` |
+| `fecha_del_aviso` | date | no | Desde aquí corre la protección (CT art. 151 c) |
+| `fecha_de_la_certificacion` | date | sí | Cuándo presentó la certificación médica (sin archivo) |
+| `fecha_probable_del_parto` | date | sí | Puede no saberse al avisar |
+| `fecha_real_del_parto` | date | sí | |
+| `fecha_de_fin_de_lactancia` | date | sí | La propone el sistema (D5); exige `fecha_real_del_parto` |
+| `concluida_el` | date | sí | **Propuesta** (D3): la protección terminó antes, sin decir por qué |
+| `protegida_hasta` | date | sí | `generated always as (least(concluida_el, fecha_de_fin_de_lactancia)) stored`; nula = abierta |
+| `creado_en`, `actualizado_en` | timestamptz | no | `...marcasDeTiempo` |
+| `creado_por`, `actualizado_por` | uuid | sí | `...autoria` |
+
+**Llaves de la copia de ubicación** (idénticas a `saldos_iniciales_relacion_fk` y `_relacion_grupo_fk`):
+- `embarazos_y_lactancias_relacion_fk`: `(relacion_id, empresa_id, trabajador_id, localidad_id)` →
+  `relaciones_laborales(id, empresa_id, trabajador_id, localidad_id)` (`relaciones_laborales_id_ubicacion_unico`),
+  **on update cascade, on delete no action**.
+- `embarazos_y_lactancias_relacion_grupo_fk`: `(relacion_id, empresa_id, grupo_de_pago_id)` →
+  `relaciones_laborales(id, empresa_id, grupo_de_pago_id)`, **on update cascade, on delete no action**.
+
+**Por qué `no action` y no `cascade` al borrar la persona o la relación:** el borrado de un dato de salud tiene que dejar su
+rastro. Con `no action` la base no deja que `EliminarTrabajador` (o `relaciones.eliminarTodasDe`) se lleve los registros sin que
+el caso de uso los borre antes, uno por uno y con su auditoría (§34.7). Es `no action` y no `restrict` a propósito: al borrar
+una empresa, la cascada desde `core.empresas` borra en la misma sentencia la persona, la relación y los registros, y `no action`
+revisa al final de la sentencia, así que no bloquea.
+
+**Restricciones** (el dominio y Zod las repiten con mensajes claros):
+- `unique('embarazos_y_lactancias_id_empresa_unico').on(id, empresa_id)`: blanco de la llave de `terminaciones_con_inamovilidad`.
+- `unique('embarazos_y_lactancias_aviso_unico').on(empresa_id, relacion_id, fecha_del_aviso)`.
+- `check embarazos_y_lactancias_certificacion_valida`: `fecha_de_la_certificacion is null or fecha_de_la_certificacion >= fecha_del_aviso`.
+- `check embarazos_y_lactancias_lactancia_valida`: `fecha_de_fin_de_lactancia is null or (fecha_real_del_parto is not null and fecha_de_fin_de_lactancia > fecha_real_del_parto)`.
+- `check embarazos_y_lactancias_conclusion_valida`: `concluida_el is null or concluida_el >= fecha_del_aviso`.
+- **Sin check** entre el aviso y el parto: quien entra a trabajar ya lactando avisa después del parto.
+
+**Reglas solo del dominio** (cruzan tablas o dependen de hoy): el aviso cae dentro de la relación (`fecha_de_inicio <= aviso` y,
+si terminó, `aviso <= fecha_de_fin`); el parto real no es futuro; no se registra en una relación terminada salvo para corregir
+(un registro nuevo en una relación terminada no protege nada: error `relacion_terminada`); `concluida_el` y el fin de lactancia
+no se corren a una fecha anterior a la de fin de una relación ya terminada con este registro (la decisión de la terminación se
+tomó con ellos; error `proteccion_usada_en_una_terminacion`, se anula la terminación antes).
+
+**Índices**
+- `embarazos_y_lactancias_trabajador_idx` en `(trabajador_id, fecha_del_aviso)`: lo que pide la terminación («¿protegida al
+  día X?») para una persona o para las 500 de un lote (`trabajador_id = any($1)`), y la pestaña de la ficha.
+- `embarazos_y_lactancias_relacion_idx` en `(relacion_id)`: sostiene las dos llaves compuestas hacia la relación.
+- `embarazos_y_lactancias_localidad_idx` en `(localidad_id)`: llave hacia otro módulo (`empresas`), con índice como pide
+  `docs/PLAN.md` §3.2.
+- `embarazos_y_lactancias_vigentes_idx` en `(empresa_id, protegida_hasta)`: el aviso de lactancia por terminar y la contingencia.
+
+**RLS:** `politicaPorEmpresa()`, `politicaPorAlcance(ALCANCE_DE_LOCALIDADES, 'localidad_id')` y
+`politicaPorAlcanceOpcional(ALCANCE_DE_GRUPOS, 'grupo_de_pago_id')`, igual que `saldos_iniciales`. La base **no** conoce los
+permisos: el permiso propio (§34.5) lo exige la aplicación. Esto es a propósito: la terminación tiene que poder **preguntar** si
+la persona está protegida aunque quien termina no tenga el permiso de ver los datos, y la respuesta que recibe es solo un sí o
+un no (§34.6). Si `seguridad` pide que además la base cierre la lectura, la alternativa es una función `security definer`
+`planilla.proteccion_por_maternidad(trabajadores uuid[], fecha date) returns table (trabajador_id uuid)` y quitar el `select` de
+la tabla a la aplicación salvo por las rutas del permiso; no la recomiendo porque la base no sabe qué permiso tiene el usuario y
+la ruta del permiso necesitaría otra función que lea todo (pregunta 6).
+
+**Privilegios** (`RESTRICCIONES_DE_PLANILLA`, `core/base-datos/restricciones-de-planilla.ts`):
+`'planilla.embarazos_y_lactancias': { sin: [], actualizarSolo: ['localidad_id', 'grupo_de_pago_id', 'fecha_del_aviso',
+'fecha_de_la_certificacion', 'fecha_probable_del_parto', 'fecha_real_del_parto', 'fecha_de_fin_de_lactancia', 'concluida_el',
+'actualizado_en', 'actualizado_por'] }`. La persona, la relación y la empresa no se reescriben; si se registró en la persona
+equivocada se borra (con auditoría) y se registra de nuevo. `protegida_hasta` es generada (nadie la escribe). Se puede borrar
+(un registro hecho por error no debe quedar protegiendo a quien no corresponde); el rastro queda en la auditoría permanente.
+
+**Convivencia con el resto de Planilla:**
+- `RepositorioDeRelacionesDrizzle.ubicarTodasDe` suma el `update` de esta tabla (y de la de §34.4) junto al de
+  `saldos_iniciales`: la llave compuesta corrige sola la localidad, pero el paso de «sin grupo» a un grupo lo copia el
+  repositorio (§5.22, la misma razón que en los saldos).
+- `EliminarTrabajador` borra antes los registros de la persona, cada uno con su auditoría `eliminar` (§34.7). No se bloquea
+  como con el saldo inicial: quien elimina una ficha sin recibos no tiene por qué ver datos de salud para poder hacerlo.
+
+### 34.4 Tabla `planilla.terminaciones_con_inamovilidad`
+
+Una fila por relación terminada mientras la persona estaba protegida. Archivos con la misma forma.
+
+| Columna | Tipo | Nulo | Notas |
+|---|---|---|---|
+| `id` | uuid | no | |
+| `empresa_id` | uuid | no | FK `core.empresas(id)` on delete cascade |
+| `trabajador_id` | uuid | no | Llave compuesta a `planilla.trabajadores`, on delete no action |
+| `relacion_id` | uuid | no | Llaves de la copia de ubicación como en §34.3 (on update cascade, on delete no action) |
+| `localidad_id` | uuid | no | Copia (alcance) con su FK a `empresas.localidades` |
+| `grupo_de_pago_id` | uuid | sí | Copia (alcance) con su FK a `planilla.grupos_de_pago` |
+| `proteccion` | text | no | Check `in ('maternidad')`. Se ampliará con `sindical` y `emplazamiento` el día que se registren |
+| `embarazo_y_lactancia_id` | uuid | sí | FK compuesta `(embarazo_y_lactancia_id, empresa_id)` → `embarazos_y_lactancias(id, empresa_id)`, on delete no action. Obligatoria con `proteccion = 'maternidad'` |
+| `forma` | text | no | `autorizacion_judicial`, `juicio_en_curso`, `sin_autorizacion` (despido con la configuración en `avisar`), `renuncia_o_acuerdo_confirmado`, `fin_de_plazo` |
+| `juzgado` | text | sí | 3 a 200 letras |
+| `expediente` | text | sí | 1 a 60 letras |
+| `fecha_de_la_resolucion` | date | sí | La de la autorización judicial |
+| marcas de tiempo y autoría | | | |
+
+**Restricciones:**
+- `unique('terminaciones_con_inamovilidad_relacion_unico').on(empresa_id, relacion_id, proteccion)`.
+- `check terminaciones_con_inamovilidad_forma_valida`: `forma in (…los cinco…)` y `proteccion in ('maternidad')`.
+- `check terminaciones_con_inamovilidad_registro_valido`: `proteccion <> 'maternidad' or embarazo_y_lactancia_id is not null`.
+- `check terminaciones_con_inamovilidad_autorizacion_valida`:
+  `(forma = 'autorizacion_judicial') = (fecha_de_la_resolucion is not null)` and
+  `(forma in ('autorizacion_judicial', 'juicio_en_curso')) = (juzgado is not null and expediente is not null)` and
+  `(juzgado is null or char_length(juzgado) between 3 and 200)` and `(expediente is null or char_length(expediente) between 1 and 60)`.
+
+**Índices:** `(trabajador_id)`, `(relacion_id)` (llaves compuestas), `(embarazo_y_lactancia_id)` (llave), `(localidad_id)`
+(llave a `empresas`) y `(empresa_id, forma)` para la contingencia (`sin_autorizacion` y `juicio_en_curso`).
+
+**RLS:** las mismas tres políticas que §34.3.
+
+**Privilegios:** `'planilla.terminaciones_con_inamovilidad': { sin: [], actualizarSolo: ['localidad_id', 'grupo_de_pago_id',
+'actualizado_en', 'actualizado_por'] }`. Lo decidido no se reescribe: si la terminación se anula (`AnularTerminacion`), la fila
+se borra con su auditoría; si el juicio en curso termina con autorización, **propuesta**: se anula la terminación y se vuelve a
+terminar con la autorización (pregunta 5), para no abrir la actualización de lo decidido.
+
+### 34.5 Permisos, recurso de auditoría y registros
+
+- **Clave:** la fila dice `planilla.embarazo_y_lactancia.ver`; todas las claves del proyecto usan guiones y el plural del recurso
+  (`planilla.saldos-iniciales`), así que se propone **`planilla.embarazos-y-lactancias`** (pregunta 1).
+- **Permisos por acción** (§3.5; la fila dice «`.ver` y su `.editar`», se propone completar):
+  `planilla.embarazos-y-lactancias.ver` («Ver los avisos de embarazo y lactancia de las trabajadoras: dato de salud»),
+  `.crear`, `.editar` (corregir y concluir) y `.eliminar` (registro hecho por error). Crear, editar y eliminar exigen también
+  `.ver` (como los embargos, P-14). **Sin** `.importar` ni `.exportar` (§34.8).
+- **Nadie lo recibe por migración** (no hay «quien tenía X recibe Y»): solo los roles de acceso total lo tienen sin asignarlo.
+  Un dato de salud se da a mano.
+- La terminación **no** pide este permiso: sigue con `planilla.trabajadores.editar`. Quien termina sin `.ver` recibe el error o
+  el aviso con un texto genérico («la persona tiene una inamovilidad registrada, CT art. 151 c») sin decir si es embarazo o
+  lactancia ni las fechas, y puede escribir el juzgado y el expediente de la autorización que él mismo tiene en la mano.
+- **Recurso de auditoría** `planilla.embarazos-y-lactancias`, en `recursosSensibles` con `permisoParaVer:
+  'planilla.embarazos-y-lactancias.ver'`, y en `core.recursos_de_auditoria_permanente` (lo pide la fila). Las entradas de
+  `terminaciones_con_inamovilidad` usan el mismo recurso, **no** `planilla.trabajadores`: el rastro `cerrar` del trabajador
+  (que ve quien tiene `planilla.montos.ver`) solo suma `confirmoSinInamovilidad` como hoy, sin fechas ni juzgado.
+- **Registros de pino** (`registro-seguro.ts`): se suman a `CAMPOS_PERSONALES` `fechaDelAviso`, `fechaDeLaCertificacion`,
+  `fechaProbableDelParto`, `fechaRealDelParto`, `fechaDeFinDeLactancia`, `concluidaEl`, `juzgado` y `expediente` (y sus formas en
+  snake_case).
+- El DTO del trabajador (`FichaDeTrabajador`) **no** lleva nada de esto; la pestaña lo pide a su propia ruta.
+
+### 34.6 Configuración y la regla al terminar
+
+`configuracion-de-terminacion.ts` (nuevo, sumado a `configuracionDePlanilla`):
+
+| Clave | Niveles | Predeterminado | Esquema | Pública | Auditada |
+|---|---|---|---|---|---|
+| `planilla.terminacion.inamovilidad_sin_autorizacion` | empresa, instalación | `rechazar` | `z.enum(['rechazar', 'avisar'])` | sí (la pantalla de terminación decide si los datos de la autorización son obligatorios) | **sí** (cambia un control legal; `planilla.configuracion` ya está en la auditoría permanente desde la 0029) |
+
+Descripción: «Qué hace la terminación cuando despide a una persona con inamovilidad registrada (embarazo o lactancia, CT art.
+151 c) sin autorización judicial ni juicio en curso: rechazarla (predeterminado, el despido sería nulo y obliga a reinstalar y a
+pagar los salarios caídos) o dejarla pasar con un aviso.»
+
+La regla (dominio puro, `dominio/inamovilidad-al-terminar.ts`), con la persona **protegida en la fecha de fin** si tiene un
+registro con `fecha_del_aviso <= fecha_de_fin` y (`protegida_hasta` nula o `>= fecha_de_fin`):
+
+| Causa | Protegida | Resultado |
+|---|---|---|
+| `despido_justificado`, `despido_injustificado`, `otra` (**propuesta**: `otra` como despido, pregunta 3) | sí, con autorización o juicio en curso | Pasa; fila `autorizacion_judicial` o `juicio_en_curso` y aviso `terminacion_con_inamovilidad_autorizada` |
+| ídem | sí, sin autorización, configuración `rechazar` | Error `inamovilidad_sin_autorizacion` (`ReglaDeNegocioInfringida`) |
+| ídem | sí, sin autorización, configuración `avisar` | Pasa; fila `sin_autorizacion` y aviso destacado `terminacion_con_inamovilidad_sin_autorizacion`* |
+| `renuncia`, `mutuo_acuerdo` (y `despido_indirecto` cuando exista, PL-FTd: lo inicia la trabajadora) | sí | Exige la casilla «La renuncia o el acuerdo constan por escrito y son voluntarios» (`confirmoRenunciaEscritaYVoluntaria`; sin ella, error `confirmacion_de_renuncia_requerida`); fila `renuncia_o_acuerdo_confirmado` y aviso `terminacion_con_inamovilidad` |
+| `fin_de_plazo_u_obra` | sí | Pasa; fila `fin_de_plazo` y aviso destacado `fin_de_plazo_con_inamovilidad`* (criterios de tribunales que protegen a la embarazada; certeza baja) |
+| `fallecimiento` | sí | Pasa sin fila ni aviso |
+| cualquiera | no, pero `es_madre` | Como hoy: aviso `terminacion_con_posible_inamovilidad` |
+
+- **Casilla de renuncia:** **propuesta** de que se pida **solo** cuando la persona está protegida (pregunta 4); no se guarda en
+  columna: va en el detalle de la auditoría como `confirmoSinInamovilidad`, y la fila `renuncia_o_acuerdo_confirmado` la prueba.
+- **Lote:** todo o nada, como hoy. Si alguna persona protegida cae en un despido sin autorización con `rechazar`, se rechaza el
+  lote con la lista de ids (como `CausaNoCorrespondeAlContrato([ids])`); el lote **no** recibe autorizaciones por persona: a esas
+  personas se les termina una por una. La casilla de renuncia del lote es una sola.
+- **Casilla general (§26.7 punto 2 a):** sigue para lo que no se registra (sindicato, emplazamiento, suspensión). En lo de
+  embarazo y lactancia cambia de «no está embarazada ni en período de lactancia» a «la empresa no ha recibido un aviso de
+  embarazo o lactancia de la persona que no esté registrado en Arrancar»: el texto final lo da el abogado (pregunta 7). No es
+  configurable.
+- **Fuera de la terminación:** la ficha muestra a quien tenga `.ver` los avisos `certificacion_medica_pendiente` (aviso sin
+  certificación pasados dos meses: CT art. 151 c, **por cotejar**), `parto_sin_registrar` (pasaron 60 días de la fecha probable
+  sin parto real ni conclusión) y `lactancia_mas_corta_que_la_ley` (fin de lactancia antes de lo que propone D5). Ninguno bloquea.
+- **Finiquito:** `lector-de-relaciones-por-liquidar` y `avisos-de-la-liquidacion.ts` suman el aviso cuando existe una fila de
+  `terminaciones_con_inamovilidad` de la relación (además del de `es_madre`).
+
+### 34.7 Auditoría
+
+Todo cambio deja rastro en `planilla.embarazos-y-lactancias` (recurso permanente), dentro de la unidad de trabajo del cambio:
+
+| Caso de uso | Acción | `anterior` |
+|---|---|---|
+| Registrar | `crear` | El registro como quedó |
+| Corregir fechas o concluir | `corregir` | El registro como estaba |
+| Eliminar (también al eliminar la ficha de la persona) | `eliminar` | El registro como estaba |
+| Terminar con la persona protegida | `confirmar` | La fila de `terminaciones_con_inamovilidad` como quedó y la causa |
+| Anular la terminación | `anular` | La fila de `terminaciones_con_inamovilidad` como estaba |
+| Cambiar la configuración | `configurar` en `planilla.configuracion` | Lo pone el core |
+
+No se agrega ninguna acción a `AccionAuditada`.
+
+### 34.8 Excel
+
+Sin importar ni exportar, **propuesta** (pregunta 8): no es un recurso del menú de administración sino una pestaña de la ficha
+(como las relaciones y las condiciones, que tampoco tienen Excel), y una hoja con avisos de embarazo es justo lo que no debe
+circular por correo. El Excel de trabajadores **no** suma columnas de esto. La contingencia de PL-12 lista las filas
+`sin_autorizacion` y `juicio_en_curso` como «terminación con inamovilidad»; el detalle (juzgado, expediente, fechas) solo con `.ver`.
+
+### 34.9 Migraciones (Planilla; hoy la última es la 0046)
+
+1. **`0047_embarazos_y_lactancias`** (`npm run bd:generar -w servidor -- planilla embarazos_y_lactancias`): las dos tablas con sus
+   llaves, checks, índices y políticas, y el cambio del check `parametros_legales_clave_valida` que sale de sumar
+   `descanso_postnatal_dias` y `lactancia_meses` a `CLAVES_DE_PARAMETROS` (`dominio/parametros-legales.ts`). Revisar a mano que la
+   columna generada salga como `GENERATED ALWAYS AS (least("concluida_el", "fecha_de_fin_de_lactancia")) STORED`.
+2. **`0048_inamovilidad_por_maternidad`** (`--custom`, corre como el dueño de la base):
+   - `INSERT INTO core.recursos_de_auditoria_permanente (recurso, motivo) VALUES ('planilla.embarazos-y-lactancias', 'El aviso
+     de embarazo o lactancia y lo decidido al terminar prueban la inamovilidad (CT arts. 151 c y 153); su rastro se conserva
+     mientras exista la empresa') ON CONFLICT DO NOTHING`.
+   - La siembra de las dos cifras con la forma de la 0017 (versión 1, vigentes desde `2026-01-01`, con su fuente y la entrada en
+     `core.bitacora_superacceso`): `descanso_postnatal_dias` = 54 («Código de Trabajo, art. 152: 54 días después del parto») y
+     `lactancia_meses` = 10 («Código de Trabajo, art. 153: diez meses desde el regreso a las labores»). **Solo después del cotejo
+     del abogado** (pregunta 9); mientras tanto la 0048 va sin la siembra y la pantalla no propone el fin de la lactancia (la
+     persona lo escribe), como se hizo con `contrato_verbal_obra_monto_max`.
+3. Sin funciones ni disparadores: las reglas que cruzan tablas son del dominio (§34.3) y las llaves `no action` ya obligan a
+   auditar los borrados.
+4. Al unir, si otra rama tomó la 0047 o la 0048, se regeneran con el número siguiente (SQL idéntico), como se hizo con PL-FT.
+
+Pruebas de datos que se piden: los checks (certificación antes del aviso, fin de lactancia sin parto, conclusión antes del aviso,
+autorización sin juzgado); que `protegida_hasta` sale de `least`; que `EliminarTrabajador` sin borrar los registros falla por la
+llave (y con el caso de uso, borra y audita); que borrar una empresa con registros no falla; RLS por localidad y por grupo (un
+usuario sin la localidad no ve el registro ni la terminación); que mover a la persona de localidad y de «sin grupo» a un grupo
+mueve las copias; los privilegios (no se reescribe `trabajador_id`, `relacion_id` ni `forma`); y `lectores-de-auditoria` y
+`recursosSensibles` (sin `.ver`, el `anterior` sale en `null`).
+
+### 34.10 Preguntas (al especialista y al representante; ninguna bloquea el paso 1 salvo la 1)
+
+1. **Clave del permiso y del recurso:** ¿`planilla.embarazos-y-lactancias` (con guiones y plural, como el resto) en vez de
+   `planilla.embarazo_y_lactancia` de la fila? Recomendado: sí. Y ¿los cuatro permisos por acción en vez de solo `.ver` y
+   `.editar`? Recomendado: sí (§3.5).
+2. **`concluida_el`** (seguridad y abogado): ¿se agrega esta fecha sin motivo para el embarazo que termina sin parto?
+   Recomendado: sí; sin ella la protección queda abierta para siempre o hay que borrar la prueba.
+3. **Causa `otra`** (abogado): ¿se trata como despido (rechazar sin autorización)? Recomendado: sí, es la lectura segura.
+4. **Casilla de renuncia y mutuo acuerdo** (representante, lo dejó abierto §26.7 nº 6): ¿solo cuando la persona está protegida,
+   o en toda renuncia? Recomendado: solo con protección; en las demás no hay un riesgo que la justifique.
+5. **Juicio en curso que termina** (abogado y representante): ¿basta anular y volver a terminar, o se quiere «completar la
+   autorización» sobre la misma fila? Recomendado: anular y volver a terminar (lo decidido no se reescribe).
+6. **Lectura en la base** (`seguridad`): ¿basta el permiso en la aplicación con RLS por empresa y alcance, o se cierra el
+   `select` detrás de funciones `security definer`? Recomendado: lo primero (§34.3).
+7. **Texto de la casilla general** (abogado): el texto nuevo de la parte de embarazo y lactancia (§34.6).
+8. **Excel** (representante): ¿sin importar ni exportar, aunque la regla general de administración diga lo contrario?
+   Recomendado: sin Excel.
+9. **Cifras** (abogado): 54 días (art. 152) y 10 meses desde el regreso (art. 153), y los dos meses para la certificación
+   (art. 151 c), contra el DCA.
+10. **Reingreso** (representante): ¿la pantalla de reingreso propone copiar a la relación nueva un registro que sigue protegiendo?
+    Recomendado: sí, como propuesta que la persona confirma (no automático). Y al registrar el parto real, ¿se propone marcar
+    `es_madre`? Recomendado: sí, también como propuesta.
+
+### 34.11 Orden de implementación (un commit cada paso)
+
+1. **PL-EL-1 datos** (backend): las dos tablas (`*.tablas.ts`, `.llaves.ts`, `.restricciones.ts`), las cifras en
+   `CLAVES_DE_PARAMETROS`, `RESTRICCIONES_DE_PLANILLA`, migraciones 0047 y 0048, y las pruebas de datos de §34.9.
+2. **PL-EL-2 registro** (backend): dominio (entidad, reglas, propuesta del fin de lactancia), repositorio, casos de uso
+   (registrar, corregir y concluir, eliminar, listar de la persona), permisos, `recursosSensibles`, rutas bajo
+   `/planilla/trabajadores/:id/embarazos-y-lactancias`, `registro-seguro.ts`, y el borrado auditado dentro de `EliminarTrabajador`
+   y `ubicarTodasDe`.
+3. **PL-EL-3 terminación** (backend): la configuración, la regla de §34.6 en la terminación individual y en la de lote, la
+   escritura de `terminaciones_con_inamovilidad`, su borrado en `AnularTerminacion` y los avisos del finiquito.
+4. **PL-EL-4 cliente** (frontend): la pestaña «Embarazo y lactancia» de la ficha (solo con `.ver`), su ventana con la fecha
+   propuesta, y en «Terminar relación» los datos de la autorización y la casilla de renuncia; el texto nuevo de la casilla general.
+5. **Revisión de `seguridad`** del paso completo y prueba de punta a punta (`pruebas-qa`).
+
+### 34.12 Decisión del representante sobre los controles de PL-EL (2026-12-16)
+
+#### Respuesta del representante del usuario (2026-12-16) a los controles de PL-EL (embarazo y lactancia)
+
+**Resumen del dictamen de `seguridad` (2026-12-16).** Se revisó la base 6e735dbc.
+- Hallazgos:
+  - **H1 (alta).** Drizzle mete los `params` de la consulta en el `message` de `DrizzleQueryError`. El manejador registra con `log.error({ err })` todo error que no traduce (check 23514, 42501, fechas inválidas). Pino no redacta ni `message` ni `params`, y el `detail` de PostgreSQL trae la fila entera. Resultado: el id y las fechas de embarazo terminarían en los registros (CWE-532).
+  - **H2 (alta).** `FiltroDeAuditoriaSensible` solo anula `anterior`. El `motivo` y la sola existencia de entradas del recurso revelan el dato (CWE-359).
+  - **H3 (alta).** El rechazo o aviso al terminar la relación funciona como oráculo, también en el lote (CWE-203).
+  - **H4 (media).** La única barrera es la aplicación: un `join` futuro en una lista, una exportación o una impresión filtraría el dato.
+  - **H5 (media).** Nada de PL-EL debe entrar en la auditoría de `planilla.trabajadores`, porque la ve quien tiene `planilla.montos.ver`.
+  - **H6 (baja).** Los permisos del módulo se escriben con guion.
+  - **H7 (baja).** Los campos nuevos tienen que sumarse a `CAMPOS_PERSONALES` de `registro-seguro.ts`.
+- Controles que propone:
+  - Permisos propios.
+  - Tabla aparte, solo con fechas.
+  - RLS por empresa, localidad y grupo, más una prueba de estructura.
+  - El dato no sale en listas, Excel, documentos, pino ni eventos.
+  - Auditoría sensible y permanente.
+  - Respuesta genérica al terminar la relación.
+
+**Decisión: se aprueba el dictamen completo con lo siguiente.** No se escala al dueño.
+
+1. **Permisos (fijos).**
+   - `planilla.embarazo-y-lactancia.ver` y `planilla.embarazo-y-lactancia.editar`. `.editar` exige `.ver`.
+   - Recurso de auditoría: `planilla.embarazo-y-lactancia`.
+   - No hay `.eliminar`, `.importar` ni `.exportar`. Un registro hecho por error se anula con motivo.
+   - Se corrige el nombre con guion bajo de la fila PL-EL (H6). Sigue la convención del módulo y no cambia nada que haya decidido el dueño, que solo pidió «un permiso propio».
+   - Ninguno de los dos se deduce de `planilla.trabajadores.*` ni de `planilla.montos.ver`.
+   - `proteger` revisa el permiso antes de buscar el registro, así que sin permiso la respuesta es 403, nunca 404.
+2. **Acceso total y superacceso (pregunta 1): sí ven el dato,** con la regla actual del core.
+   - Quien tiene acceso total suele ser el patrono, que es el responsable legal de la inamovilidad. Además, la regla «acceso total = todos los permisos asignables» viene de PLAN §3.5, y un permiso que se le escape sería un mecanismo nuevo sin beneficio claro.
+   - El superacceso no tiene atajos: su entrada queda en `core.bitacora_superacceso` y su lectura en la auditoría de lecturas (punto 3).
+3. **Auditar las lecturas (pregunta 2): sí, siempre.**
+   - Se audita con la acción `ver` cada vez que se abre la sección de un trabajador. No es configurable, porque es un control sobre un dato de salud.
+   - El volumen es bajo: la sección se pide solo al abrirla.
+   - Se audita además lo que ya propone el dictamen: crear, corregir, cerrar la protección, anular y `autorizar`. El motivo es obligatorio al corregir y al anular.
+   - Al terminar la relación de una persona protegida se escribe una entrada `cerrar` en `planilla.embarazo-y-lactancia`. La entrada de `planilla.trabajadores` queda igual que hoy (H5).
+4. **Conservación (pregunta 3): el registro se conserva permanentemente.**
+   - Va igual que la auditoría (decisión del dueño) y la constancia (§26.7 nº 7).
+   - Borrarlo no reduce nada, porque la auditoría permanente ya guarda el DTO. Además, el registro es la prueba de la empresa si hay juicio de reinstalación.
+   - Guatemala no tiene una ley general de datos personales que exija borrarlo.
+   - El mínimo necesario se cumple con lo que se guarda: solo fechas, sin diagnóstico, archivo ni texto libre.
+5. **Cambios en core (pregunta 5): se aprueban y van primero, en un paso de core aparte que PL-EL necesita.**
+   - H1: un serializador `err` en `opcionesDeRegistro()`. Para `DrizzleQueryError` deja solo `query`, recorta el mensaje antes de `params:` y quita `detail`, `where` e `internalQuery` del `cause`. Lleva su prueba en `registro-seguro.prueba.ts`. Protege también el DPI, las cuentas y los montos de toda la app.
+   - H2 a): el filtro anula `motivo` cuando no alcanza el permiso.
+   - H2 b): `ocultarExistencia: true` en `recursosSensibles`, que oculta del todo las entradas a quien no tiene el permiso. PL-EL lo usa.
+   - H2 c): el `registroId` es el id de la protección, nunca el `trabajadorId`.
+   - H7: los campos de fecha de PL-EL entran en `CAMPOS_PERSONALES`.
+   - Toda regla de fechas se valida en el dominio con un error propio. El check de la base queda solo como respaldo.
+6. **RLS y barrera en la base.**
+   - Mínimo obligatorio:
+     - `politicaPorEmpresa()`, `politicaPorAlcance(ALCANCE_DE_LOCALIDADES)` y `politicaPorAlcanceOpcional(ALCANCE_DE_GRUPOS)`, como en `saldos_iniciales`.
+     - La tabla se clasifica en `RESTRICCIONES_DE_PLANILLA`: sin `delete`, y `update` solo en las columnas de fecha, cierre, autorización y anulación.
+     - Una prueba de estructura que solo deja al repositorio y a la consulta de PL-EL importar su `*.tablas.js` o nombrar la tabla.
+   - Defensa en profundidad, aprobada:
+     - Una variable de transacción `app.datos_sensibles` y una política restrictiva sobre ella.
+     - La función `security definer` `planilla.personas_con_proteccion(ids, fecha)`. Devuelve solo ids, filtra por la empresa, fija `search_path` y no da `execute` a `public`. Se llama después de comprobar el trabajador con RLS.
+   - `arquitecto-de-datos` decide la forma final. Si demuestra que la política restrictiva rompe la unidad de trabajo, basta el mínimo con la función.
+7. **Columnas (fijas).**
+   - La tabla es propia (nombre a elegir por `arquitecto-de-datos`, por ejemplo `planilla.protecciones_de_maternidad`). Lleva `trabajador_id`, `relacion_id` y la copia de `localidad_id` y `grupo_de_pago_id`.
+   - Fechas:
+     - `fecha_de_aviso`
+     - `fecha_de_certificacion`
+     - `fecha_probable_de_parto`
+     - `fecha_real_de_parto` (puede ser nula)
+     - `fecha_fin_de_lactancia`, propuesta y editable
+     - `fecha_fin_de_proteccion` (puede ser nula)
+   - Datos de la autorización judicial: `juzgado` y `expediente` (máximo 120 caracteres) y `fecha_de_autorizacion`.
+   - Se prohíben el diagnóstico, las semanas de gestación, los archivos, las observaciones libres, los datos del hijo, del médico o del centro de salud, y el «estado» del embarazo.
+   - Junto al motivo se muestra el aviso «No escriba diagnósticos ni datos médicos».
+   - Hay una sola protección vigente por relación.
+8. **Qué no sale nunca (fijo).**
+   - Ningún campo de PL-EL, ni siquiera un `tieneProteccion`, aparece en el DTO, la lista, la búsqueda, la alta rápida ni el proyector de trabajadores.
+   - Tampoco en `trabajadores.columnas.ts`, otro Excel, los reportes, el recibo, el finiquito, `computos_de_finiquito` ni la constancia.
+   - No hay eventos, correos ni recordatorios con este dato. `avisos-de-la-liquidacion.ts` no suma avisos de PL-EL.
+   - La sección de la ficha es una ruta aparte, `GET /planilla/trabajadores/:id/embarazo-y-lactancia`:
+     - responde con `Cache-Control: private, no-store`;
+     - se pide solo al abrir la sección y se muestra con `v-permiso`;
+     - no se guarda en almacenamiento persistente.
+9. **Terminar la relación sin revelar el dato.**
+   - El error y el aviso son **genéricos**, con el código `terminacion_con_proteccion_registrada` y sin la causa: «La persona tiene una protección registrada contra el despido (CT arts. 151, 209, 223 y 380). Pida a quien tenga el permiso que la revise y anote la autorización judicial».
+   - En el lote se listan los `trabajadorIds` sin la causa. Solo quien tiene `.ver` recibe el detalle.
+   - No hay ensayo ni vista previa que devuelva el código a quien no puede terminar la relación.
+   - La autorización judicial la anota antes, en PL-EL, alguien con `.editar`. Así la solicitud de terminación no lleva campos nuevos.
+   - Mientras el abogado no responda la pregunta 5, un «juicio en curso» sin autorización **no** deja terminar la relación en modo `rechazar`. Es la lectura conservadora: el despido sin autorización es nulo y obliga a reinstalar y a pagar los salarios caídos. Esto corrige el punto 6 de la respuesta del 2026-12-15 del representante, no una decisión del dueño.
+   - La casilla «La renuncia o el acuerdo constan por escrito y son voluntarios» se pide en **todas** las renuncias y en todos los mutuos acuerdos, tengan o no protección. Pedirla solo a las personas protegidas delataría el dato.
+   - La casilla general de §26.7 nº 2 a) **conserva** la mención del embarazo y la lactancia. El registro puede estar incompleto, porque el sistema solo sabe lo que se anotó. Queda pendiente de la confirmación del abogado (pregunta 1).
+10. **Configuración (predeterminados; niveles empresa, cuenta e instalación; todas `auditada: true`, con su recurso de configuración en `core.recursos_de_auditoria_permanente`).**
+    - `planilla.terminacion.inamovilidad_sin_autorizacion` = `rechazar` (o `avisar`). El dueño puede pedir `avisar`, como ya quedó dicho el 2026-12-15.
+    - `planilla.terminacion.inamovilidad_fin_de_plazo` = `avisar`, con aviso destacado (o `rechazar`). La certeza legal es baja.
+    - `planilla.terminacion.exigir_constancia_de_renuncia` = `true`. Se aplica a todas las renuncias y acuerdos, nunca persona por persona.
+    - La duración legal de la lactancia (10 meses, CT art. 153) **no** se escribe en el código ni es configuración de empresa. Va como parámetro de ley con vigencia, que actualiza Soporte. La empresa puede alargarla (`planilla.lactancia.meses_propuestos`, por ejemplo por un pacto colectivo) pero nunca bajarla del parámetro legal. Solo propone la fecha, que se puede editar.
+    - **No son configurables**: los permisos, la tabla aparte, la RLS y la prueba de estructura, las exclusiones del punto 8, la auditoría sensible, permanente y de lecturas, la casilla general y la respuesta genérica.
+11. **Pendiente de `abogado-laboral-guatemala` antes de programar el paso** (el coordinador se lo pasa; no frena el diseño de los datos):
+    1. ¿La casilla general sigue mencionando el embarazo y la lactancia?
+    2. Renuncia y mutuo acuerdo de una persona protegida:
+       - ¿basta la casilla o hace falta la ratificación ante la Inspección General de Trabajo (con su fecha y número)?
+       - ¿es correcto pedir la casilla en todas las renuncias?
+       - ¿cuál es el texto exacto?
+    3. ¿Los 10 meses del art. 153 corren desde el parto o desde el fin del descanso posnatal? ¿Se alargan por pacto colectivo o por prescripción médica? Se coteja con el DCA (§23.7.7 nº 9).
+    4. Embarazo que termina sin parto (art. 152): ¿basta cerrar la protección con `fecha_fin_de_proteccion` sin causa?
+    5. ¿Bastan juzgado, expediente y fecha para anotar la autorización judicial (art. 151 c)? ¿El «juicio en curso» deja terminar la relación?
+
+**Por qué.**
+- Se sigue la recomendación del especialista, que viene argumentada.
+- Se prefiere lo conservador cuando se pierde dinero: el despido nulo obliga a reinstalar y a pagar los salarios caídos.
+- Los controles no tienen atajos para el superacceso.
+- Se cumple lo que decidió el dueño el 2026-12-15: registrar el embarazo y la lactancia con el mínimo de datos, con permiso propio y auditoría permanente.
+- Lo que es práctica o elección de negocio queda configurable, con estos valores como predeterminados.
+
+**Estado:** decidido; nada se escala. El dueño puede revisar en especial que el acceso total vea el dato (punto 2), la conservación permanente (punto 4) y el predeterminado `rechazar` (punto 10).
+
+### 34.13 PL-EL programado, servidor (2026-12-16)
+
+Esta decisión **reemplaza** lo de §34.2 a §34.10 que la contradice. El servidor quedó así; el cliente es un paso aparte.
+
+**Qué cambió respecto del diseño de datos de §34.2 a §34.8**
+- **Una sola tabla, `planilla.protecciones_de_maternidad`** (migración `0047_protecciones_de_maternidad`), con las fechas del punto 7 de la decisión, la autorización judicial (`juzgado`, `expediente`, `fecha_de_autorizacion`, los tres o ninguno) y `anulada_en`. Sin `concluida_el` ni `protegida_hasta` generada: el cierre es `fecha_fin_de_proteccion` y el fin de la protección es el menor entre ese cierre y `fecha_fin_de_lactancia` (lo calcula el dominio y la función de la base). Se descartaron `terminaciones_con_inamovilidad` (lo decidido queda en la auditoría permanente), el «juicio en curso» y la causa `otra` como caso aparte (`otra` se trata como despido).
+- **Una persona, una relación vigente, una protección vigente:** registrar exige relación vigente y rechaza otra protección que proteja hoy. El índice único parcial `(empresa, relación, fecha_de_aviso) where anulada_en is null` solo evita el doble clic.
+- **Sin borrado:** `RESTRICCIONES_DE_PLANILLA` quita `delete` y deja `update` solo en las fechas, el cierre, la autorización y la anulación. Las llaves hacia la persona y la relación son `no action`: **la ficha de quien tiene algún registro (también anulado) no se elimina** (`trabajador_con_registro_protegido`, genérico) y se termina su relación. Al borrar la empresa entera todo se va con ella.
+- **Barrera en la base (punto 6):** política restrictiva `solo_con_datos_sensibles` (`app.datos_sensibles = 'si'`) más la RLS por empresa, localidad y grupo. Solo `RepositorioDeProteccionesDrizzle` abre la variable, la deja puesta mientras corre cada consulta y la cierra al terminar. La migración `0048_inamovilidad_por_maternidad` crea las funciones `security definer` `personas_con_proteccion(ids, fecha)` (devuelve el id de la persona y el de la protección, y si ya tiene autorización; solo de la relación vigente), `personas_con_registro_de_maternidad(ids)` y `ubicar_protecciones_de(persona, localidad, grupo)` (sin `execute` para `public`), la entrada de `core.recursos_de_auditoria_permanente` y la cifra `lactancia_meses` = 10 (CT art. 153, versión 1, con su rastro en `core.bitacora_superacceso`).
+- **Prueba de estructura** (`proteccion-de-maternidad.estructura.prueba.ts`): solo el repositorio, el mapeador y los tres archivos de la tabla nombran la tabla; el DTO de la persona no trae nada de esto.
+- **Core (primer commit):** serializador `err` seguro (`serializarErrorSeguro`: sin `params`, `detail`, `where` ni `internalQuery`), el filtro de auditoría anula `motivo`, `ocultarExistencia` en `recursosSensibles`, la acción `ver` y los campos de fecha en `CAMPOS_PERSONALES`.
+
+**Servidor**
+- Dominio: `proteccion-de-maternidad.ts`, `reglas-de-proteccion-de-maternidad.ts`, `errores-de-proteccion-de-maternidad.ts` e `inamovilidad-al-terminar.ts` (la regla pura). Casos de uso en `aplicacion/casos-uso/proteccion-de-maternidad/` (obtener la sección, registrar, corregir, cerrar, autorizar y anular). Rutas en `http/proteccion-de-maternidad.*` bajo `/planilla/trabajadores/:trabajadorId/embarazo-y-lactancia` (`GET` con `.ver`; `POST`, `PUT /:id`, `POST /:id/cerrar`, `/autorizar` y `/anular` con `.editar` y también `.ver`), todas con `Cache-Control: private, no-store`.
+- La sección **no se genera con el generador** (no es un recurso de catálogo ni de lista: es una pestaña de la ficha sin importar ni exportar).
+- **Auditoría** (recurso `planilla.embarazo-y-lactancia`, sensible, con la existencia oculta y permanente; `registroId` siempre es el de la protección): `crear`, `ver` (una entrada por registro mostrado; sin registros no hay entrada, porque no hay un id de protección que anotar), `corregir` y `anular` (con motivo de 10 a 300 letras), `cerrar`, `autorizar`, y `cerrar` al terminar la relación (con la causa y la fecha de fin, en este recurso y no en el de la persona).
+- **Terminación** (`inamovilidad-de-la-terminacion.ts`, individual y en lote): primero la casilla de renuncia, después la protección. Con protección registrada y sin autorización, el despido (`despido_justificado`, `despido_injustificado`, `otra`) sigue `planilla.terminacion.inamovilidad_sin_autorizacion` y el fin de plazo, `…inamovilidad_fin_de_plazo`; renuncia, mutuo acuerdo y fallecimiento pasan. El error y el aviso son siempre `terminacion_con_proteccion_registrada` (en el lote, con la lista de `trabajadores` y sin la causa). La persona se comprueba antes con la seguridad por filas, para no revelar que otra persona está protegida.
+- **Casilla de renuncia** `confirmoRenunciaEscritaYVoluntaria` en la terminación individual y en la de lote, exigida por `planilla.terminacion.exigir_constancia_de_renuncia` (predeterminado `true`) a toda renuncia y todo mutuo acuerdo; el error es `constancia_de_renuncia_requerida`. La casilla general `confirmoSinInamovilidad` no cambió.
+- **Configuración** (`configuracion-de-terminacion.ts`; niveles empresa e instalación, como pide CLAUDE.md, no «cuenta»; todas auditadas; solo `exigir_constancia_de_renuncia` es pública para que el cliente pinte la casilla): las tres de la decisión y `planilla.lactancia.meses_propuestos` (entero de 0 a 36, predeterminado 0). El fin de la lactancia se propone con **el mayor entre `lactancia_meses` de la ley y esa cifra**, desde el parto real (si no hay cifra de ley, no propone), cuando se registra o se corrige el parto real sin fin de lactancia.
+- **Permisos:** `planilla.embarazo-y-lactancia.ver` y `.editar` (`permisos-de-proteccion.ts`); nadie los recibe por migración.
+
+**Decisiones de este paso**
+- «Solo quien tiene `.ver` recibe el detalle» se resuelve **sin detalle en la respuesta de la terminación para nadie**: quien tiene `.ver` lo consulta en la sección de la ficha. No se agregó ninguna variación de la respuesta por permiso, porque sería otro oráculo.
+- El registro anulado no cuenta como protección ni se reabre; se registra uno nuevo.
+- `lactancia_meses` se sembró con 10 «por cotejar con el DCA» (decisión 10). No se sembró `descanso_postnatal_dias`: la fecha de fin de la lactancia corre desde el parto real y el abogado dirá si desde el fin del descanso (pregunta 3 de la decisión).
+- No hay ensayo de terminación: la regla se aplica solo al terminar.
+
+**Pendiente**
+1. **Cliente (PL-EL-4):** la pestaña «Embarazo y lactancia» de la ficha (con `v-permiso` y la ruta aparte, sin guardar nada en almacenamiento persistente), su ventana con la fecha propuesta y el aviso «No escriba diagnósticos ni datos médicos» junto al motivo, la casilla «La renuncia o el acuerdo constan por escrito y son voluntarios» en «Terminar relación» (individual y lote) cuando `planilla.terminacion.exigir_constancia_de_renuncia` esté encendida, y el error y el aviso genéricos.
+2. **Del abogado** (punto 11 de la decisión): texto de la casilla general, si basta la casilla en la renuncia de una persona protegida o hace falta la ratificación ante la Inspección General de Trabajo, desde cuándo corren los 10 meses, el embarazo que termina sin parto y qué basta para la autorización judicial.
+3. **Revisión de `seguridad`** del paso completo y prueba de punta a punta (`pruebas-qa`) cuando exista el cliente.
+4. La contingencia de PL-12 y los avisos de la ficha (`certificacion_medica_pendiente`, `parto_sin_registrar`) de §34.6 no se programaron: la decisión prohíbe sumar avisos de PL-EL fuera de la sección y de la terminación.
+5. El superacceso (con `soloSuperacceso`) y otros lectores de `core.auditoria` que se escriban después deben pasar por `filtroDeAuditoria.filtrar`; la prueba `lectores-de-auditoria` ya lo obliga.
+
+### 34.14 PL-EL programado, cliente (2026-12-16)
+
+- **Pestaña «Embarazo y lactancia» de la ficha** (`componentes/proteccion/SeccionDeProteccion.vue`), solo con `planilla.embarazo-y-lactancia.ver`; los botones de cambiar, solo con `.editar`. El composable `usarProteccionDeMaternidad` no pide nada sin el permiso, deja los datos solo en memoria y los descarta al salir de la ficha (sin almacenamiento persistente). La ruta propia no se mezcla con la ficha de la persona.
+- **Ventanas:** registrar o corregir (solo fechas; el motivo de la corrección de 10 a 300 letras; el aviso «No escriba diagnósticos ni datos médicos»), cerrar la protección, anular con motivo y anotar la autorización judicial (juzgado, expediente y fecha). Al anotar el parto real la ventana propone el fin de la lactancia con los meses que da el servidor (`mesesDeLactanciaPropuestos`); la persona lo puede cambiar y lo que escribió no se pisa. Registrar solo se ofrece con relación vigente; las demás reglas las dice el servidor.
+- **Terminar relación:** casilla «La renuncia o el acuerdo constan por escrito y son voluntarios» en renuncia y mutuo acuerdo, cuando `planilla.terminacion.exigir_constancia_de_renuncia` está encendida (pública). El error genérico `terminacion_con_proteccion_registrada` sale con el mensaje del servidor, y los avisos de la terminación (`avisosDeLaTerminacion`) se muestran al terminar.
+- **Sin pantalla de lote:** el cliente no tiene todavía terminación en lote, así que la casilla del lote queda para cuando exista.
+- La casilla general conserva su texto actual hasta que responda el abogado (punto 11.1).
+
+### 34.15 Respuesta del representante del usuario (2026-12-16) a los hallazgos de la revisión de PL-EL
+
+**Resumen del dictamen de `abogado-laboral-guatemala` (2026-12-16).** Responde la pregunta 11 de §34.12. Se basa en el CT según la USAC y SEGIB; mientras no se coteje con el DCA, cada certeza baja un grado.
+- **11.3 (error legal).** El art. 153 cuenta los 10 meses desde que la madre vuelve a sus labores. El art. 152 da 54 días de descanso posnatal. Contar desde el parto deja al menos 54 días sin protección, y un despido en ese hueco es nulo (art. 151 c). El plazo se alarga por prescripción médica, por pacto colectivo o por reglamento interno (Constitución art. 106, CT art. 12).
+- **11.1.** La casilla general debe seguir mencionando el embarazo y la lactancia, pero el texto actual obliga a afirmar algo falso en terminaciones lícitas. Hay que cambiarlo y guardar la versión aceptada.
+- **11.2.** La renuncia no viola la inamovilidad. La ley no exige ratificarla ante la Inspección General de Trabajo, pero la ratificación es la mejor prueba de que fue libre. En el mutuo acuerdo el riesgo es mayor. La casilla se pide en todas las renuncias.
+- **11.4.** Si el embarazo termina sin parto (aborto no intencional o parto no viable), los descansos se reducen a la mitad y no hay lactancia. Basta cerrar la protección sin decir la causa, con un aviso de no cerrarla antes de que la persona regrese a sus labores.
+- **11.5.** Bastan juzgado, expediente y la fecha en que la resolución quedó firme. Con autorización solo pasa el despido justificado, y la fecha de fin no puede ser anterior a la autorización. Un juicio en curso no deja despedir.
+- **Fin de plazo.** `avisar` es el mínimo aceptable; para empresas sin temporadas recomienda `rechazar` (certeza media).
+- **Veredicto:** correcto con ajustes.
+
+**Resumen del dictamen de `seguridad` (2026-12-16).**
+- Confirma H3, de gravedad media (alta para la privacidad). La protección se revisa antes que la validación de dominio de `terminar()`, y eso deja averiguar en bloque, sin rastro, quién tiene la protección y su fecha (CWE-203 y CWE-204).
+- Pide cuatro correcciones fijas:
+  1. decidir la protección al final, antes del commit;
+  2. auditar cada rechazo en una transacción aparte que sobreviva al rollback;
+  3. un límite de frecuencia de unas 10 por minuto por usuario (CWE-799);
+  4. pruebas de API.
+- Sobre H2: la casilla no debe obligar a afirmar algo que contradice un registro, y tampoco debe cambiar solo para las personas protegidas.
+
+**Decisión: se aprueban los dos dictámenes. No se escala.**
+
+1. **Fin de la lactancia propuesto (corrige §34.13, «Configuración» y «Decisiones de este paso»).**
+   - Se siembra el parámetro de ley `descanso_postnatal_dias` = 54 (CT art. 152), con vigencia y la marca «por cotejar con el DCA», igual que `lactancia_meses`.
+   - Fecha de regreso a labores: la mayor entre:
+     - el parto real + `descanso_postnatal_dias`;
+     - el día siguiente al fin de la suspensión por maternidad registrada en Planilla (art. 67), si existe. `arquitecto-de-datos` confirma de dónde se lee; si no existe, se usa solo la primera.
+   - Fin propuesto = regreso + el mayor entre `lactancia_meses` y `planilla.lactancia.meses_propuestos`. Si falta una cifra de ley, no se propone nada.
+   - **El dominio rechaza** (error propio) un `fecha_fin_de_lactancia` menor que la cota legal: parto real + `descanso_postnatal_dias` + `lactancia_meses`.
+     - Se puede alargar, por ejemplo por prescripción médica, sin pedir ningún dato médico.
+     - Para terminar antes, por ejemplo si el bebé fallece, se usa el cierre auditado (`fecha_fin_de_proteccion`), nunca un cálculo del sistema.
+   - Los 54 días y los 10 meses son ley: no son configuración. Lo único configurable sigue siendo `meses_propuestos`, que nunca baja de la ley.
+2. **Casilla general de toda terminación (11.1; reemplaza el texto de §26.7 nº 2 a, que era provisional mientras existía PL-EL).**
+   - Texto: «Revisé que esta terminación no viola una protección contra el despido (embarazo, lactancia, afiliación o directiva sindical, o conflicto colectivo en trámite) o que, si la hay, la terminación es una renuncia o un acuerdo voluntario, o cuenta con la autorización escrita del juzgado de trabajo».
+   - Se pide igual en todas las terminaciones y sale sin marcar.
+   - La versión del texto aceptado se guarda en el detalle de la auditoría, sin columna nueva.
+   - No es configurable.
+3. **Renuncia y mutuo acuerdo (11.2).**
+   - La casilla, en todas las renuncias y acuerdos, dice: «La renuncia (o el acuerdo) consta por escrito, firmada por la persona trabajadora, fue libre y voluntaria, y la empresa conserva el documento».
+   - Toda renuncia y todo acuerdo llevan campos opcionales: «Ratificada ante la Inspección General de Trabajo», con fecha y número de acta. Las columnas las define `arquitecto-de-datos`.
+   - Configuración nueva `planilla.terminacion.exigir_ratificacion_de_renuncia`:
+     - predeterminado `false`;
+     - niveles empresa e instalación, `auditada: true`;
+     - se aplica a **todas** las renuncias y acuerdos, nunca persona por persona.
+4. **Embarazo que termina sin parto (11.4).** Se cierra con `fecha_fin_de_proteccion`, sin causa ni dato médico. La ventana de cierre lleva el aviso fijo «No cierre la protección antes de que la persona haya regresado a sus labores». El cierre es auditado y no es configurable.
+5. **Autorización judicial (11.5).**
+   - El campo se llama «Fecha en que quedó firme la autorización».
+   - Con autorización solo pasa `despido_justificado`. `despido_injustificado` y `otra` siguen la regla de la protección.
+   - La fecha de fin no puede ser anterior a la autorización (error de dominio propio).
+   - Un juicio en curso no deja terminar la relación: se confirma §34.12 punto 9.
+6. **Fin de plazo.** Sigue el predeterminado `avisar` con aviso destacado. Hay contratos de temporada reales, como la cosecha de tabaco en la finca de referencia, y `rechazar` bloquearía terminaciones lícitas. La empresa sin temporadas puede poner `rechazar`. Ya es configurable (`planilla.terminacion.inamovilidad_fin_de_plazo`).
+7. **La terminación no debe servir de oráculo (H3). Nada de esto es configurable.**
+   1. La regla de la protección se aplica **al final**: después de la casilla, la causa, las novedades, la constancia o ratificación de renuncia y la validación de dominio y de condición vigente de **todas** las personas, justo antes del commit. Lo más simple es terminar a todas dentro de la transacción y decidir la protección al final. Vale para el lote y para la terminación individual (`terminar-relacion.ts`).
+   2. Cada rechazo `terminacion_con_proteccion_registrada` deja una entrada en `core.auditoria`:
+      - recurso `planilla.embarazo-y-lactancia`, acción `intento_de_terminar`;
+      - `registroId` = id de la protección, con el usuario y la causa, y sin datos médicos;
+      - va en una unidad de trabajo aparte de la misma empresa, abierta después del rollback.
+
+      El recurso ya es sensible (existencia oculta) y permanente. Los intentos solo los ve quien tiene `planilla.embarazo-y-lactancia.ver`, sin excepción para el dueño de la cuenta. Si el dueño tiene acceso total, ya los ve (§34.12 punto 2).
+   3. Límite de frecuencia: 10 solicitudes por minuto por usuario en `POST /planilla/trabajadores/terminar-en-lote` y en la terminación individual, igual que importar. Un lote de hasta 500 personas cuenta como una sola solicitud, así que cerrar una temporada no se frena.
+   4. Pruebas de API:
+      - un lote con una persona protegida más una contratada después de la `fechaDeFin` responde el error de dominio y no la lista de protegidas;
+      - lo mismo en la terminación individual;
+      - un rechazo con `rechazar` deja su entrada de auditoría aunque haya rollback.
+
+**Por qué.**
+- Es la recomendación argumentada de los especialistas.
+- Se elige lo conservador donde se pierde dinero: un despido nulo obliga a reinstalar y a pagar los salarios caídos.
+- La auditoría no debe contener afirmaciones que el propio sistema sabe falsas.
+- Se mantiene §34.12 punto 9: nada delata el dato, la casilla es igual para todos y la respuesta es genérica.
+- Lo que es ley va como parámetro con vigencia y lo que es práctica, como configuración con predeterminado.
+- No cambia ninguna decisión del dueño (el 2026-12-15 pidió registrar el embarazo y la lactancia con el mínimo de datos) ni registros cerrados: PL-EL aún no tiene datos reales.
+
+**Pendiente:**
+- Soporte, con revisión del abogado, coteja en el DCA los arts. 151, 152 y 153 (`lactancia_meses` y `descanso_postnatal_dias`).
+- `arquitecto-de-datos` define las columnas de la ratificación y la fuente de la suspensión por maternidad.
+
+**Estado:** decidido; nada se escala. El dueño puede revisar en especial el predeterminado `avisar` del fin de plazo (punto 6), el `false` de la ratificación obligatoria (punto 3) y que solo quien tiene `.ver` vea los intentos rechazados (punto 7.2).
+
+### 34.16 PL-EL: lo programado de §34.15 (2026-12-16)
+
+- **Lactancia (punto 1).** Migración `0049` (clave `descanso_postnatal_dias` en el check de `parametros_legales`) y `0050` (siembra 54 días con su rastro en la bitácora de soporte). El fin se propone desde el parto real + 54 días + el mayor entre `lactancia_meses` y `meses_propuestos`; el dominio (`cotaLegalDeLactancia`) rechaza con `fin_de_lactancia_anterior_a_la_ley` un fin anterior a parto + 54 días + los meses de la ley. La sección de la ficha devuelve `lactancia` (`descansoPostnatalDias`, `mesesDeLaLey`, `mesesPropuestos`) en lugar de `mesesDeLactanciaPropuestos`. **Decisión simple:** hoy Planilla no registra la suspensión por maternidad (art. 67), así que el regreso a labores se calcula solo con el parto real y el descanso; cuando exista esa suspensión se toma la mayor de las dos fechas.
+- **Casilla general (punto 2)** y **renuncia (punto 3).** Textos nuevos en el cliente (`edicion-de-terminacion.ts`); el servidor guarda en el detalle de la auditoría `cerrar` de la persona `versionDeLaCasillaDeInamovilidad` (`inamovilidad-2026-12-16`) y `versionDeLaCasillaDeRenuncia` (`renuncia-2026-12-16`): hay que subir la versión cuando el texto cambie. Columnas de la ratificación en `planilla.relaciones_laborales`: `renuncia_ratificada_en` (date) y `acta_de_ratificacion` (hasta 60 letras), las dos o ninguna y solo con renuncia o mutuo acuerdo (check `relaciones_laborales_ratificacion_valida`); no son datos sensibles. Configuración `planilla.terminacion.exigir_ratificacion_de_renuncia` (predeterminado `false`, pública para el cliente, auditada). **La terminación en lote no lleva ratificaciones:** si la empresa la exige, las renuncias y acuerdos se terminan una por una (`ratificacion_de_renuncia_requerida`).
+- **Cierre (punto 4)** y **autorización (punto 5).** Aviso fijo en la ventana de cierre y etiqueta «Fecha en que quedó firme la autorización». Con autorización solo pasa `despido_justificado`; `personas_con_proteccion` devuelve además `autorizacion_posterior` y la terminación responde `fecha_de_fin_anterior_a_la_autorizacion`. La función también mira la relación que terminó ese mismo día, porque la protección se decide después de terminarla.
+- **Sin oráculo (punto 7).** `TerminarRelacion` y `TerminarRelacionesEnLote` terminan a todas y deciden la protección al final (`InamovilidadDeLaTerminacion.revisarCasillas` y `.decidir`). Cada rechazo deja `intento_de_terminar` en `planilla.embarazo-y-lactancia` (acción nueva de `AccionAuditada`) en una unidad de trabajo aparte (`RastroDeIntentosDeTerminacion`). Límite de 10 por minuto por usuario, compartido entre la individual y el lote (`limitarTerminaciones`, 429 `demasiadas_terminaciones`).
+- **Pendiente:** cotejar en el DCA los arts. 151 a 153; la fuente de la suspensión por maternidad cuando Planilla la registre; pantalla de terminación en lote en el cliente (con su casilla y sin ratificaciones); la revisión de `seguridad` del paso corregido y la prueba de punta a punta.
+
+### 34.17 Respuesta del representante del usuario (2026-12-16) a los hallazgos de la segunda revisión de PL-EL
+
+**Resumen del dictamen de `abogado-laboral-guatemala` (2026-12-16).** Se basa en el CT sin cotejar con el DCA, así que cada certeza baja un grado.
+- **Reingreso.** La inamovilidad (CT art. 151 c; Constitución art. 102 k) protege a la trabajadora por su estado y no depende del contrato. Si la empresa ya lo tiene anotado, ya lo sabe desde el primer día de la relación nueva, y un despido sin autorización es nulo (reinstalación y salarios caídos). Volver a contratar cada temporada en una actividad permanente refuerza la tesis de una relación por tiempo indefinido (art. 26). La autorización judicial vale solo para la relación y la causa del juicio. No volver a contratar a alguien por estar embarazada es discriminación (art. 151 a).
+- **Lo que pide:** la terminación busca por persona dentro de la empresa, y la autorización solo cuenta si es de la misma relación. Al registrar, una protección vigente por relación, y nunca obligar a cerrar el registro viejo, porque eso dejaría en la auditoría permanente una afirmación falsa. La propuesta de copiar aparece solo en la sección, para quien tenga `.editar`, sin copiar los datos del juicio. Nada pasa a otra empresa de la cuenta (otro patrono). Pide una prueba de API del reingreso con tres partes.
+- **Carga de la sección:** la ley no impide que el patrono vea el dato. Pedirlo solo al abrir es buena práctica de mínimo acceso. Apoya la corrección.
+- **Eliminar la ficha:** el oráculo expone al patrono a acusaciones de discriminación y a despidos nulos. Conservar la ficha es correcto (arts. 260 y 264). Pide como **obligatorio** un código único para toda causa de conservación, auditar cada rechazo y el límite por usuario. Como opción, permitir eliminar solo para corregir errores de captura.
+- **Veredicto:** correcto con ajustes. Nada es configurable.
+
+**Resumen del dictamen de `seguridad` (2026-12-16).**
+- **Hallazgo 1:** baja para seguridad. Las reglas de registrar y de terminar no deben contar distinto sin razón. Al reingresar prefiere un registro nuevo, explícito y auditado por quien tenga `.editar`, y no heredar el dato en silencio. El viejo se conserva sin cambios.
+- **Hallazgo 2:** media (CWE-359). La sección va plegada y se pide solo al desplegarla. El encabezado no debe delatar nada. Pide una prueba de cliente. No es configurable.
+- **Hallazgo 3:** media, alta para la privacidad (CWE-203, CWE-204 y CWE-799). Pide:
+  - una acción propia `intento_de_eliminar`, con `registroId` igual al de la protección, en una unidad de trabajo aparte;
+  - la función devuelve ids y no fechas;
+  - el límite compartido con `limitarTerminaciones`;
+  - la protección al final de las reglas;
+  - un código neutro (reduce el oráculo pero no lo reemplaza);
+  - seguir bloqueando también con registros anulados o vencidos;
+  - pruebas de API y revisar otras rutas con la misma forma.
+
+**Decisión: se aprueban los dos dictámenes. No se escala.** Las recomendaciones no se contradicen: seguridad deja al abogado decidir si el registro pasa a la relación nueva, y su «registro nuevo, explícito y auditado» es la misma propuesta de copiar que pide el abogado.
+
+1. **Reingreso (hallazgo 1 y pregunta 10 de §34.10; corrige §34.13 «una persona, una relación vigente, una protección vigente» y la función `personas_con_proteccion`).**
+   1. **Registrar.** Hay una sola protección vigente **por relación**, como dice §34.12 nº 7. Un registro de una relación terminada no bloquea el registro nuevo. Nunca se pide cerrar ni anular el registro viejo para poder registrar. El mensaje de `proteccion_vigente_ya_registrada` pasa a ser cierto, porque solo mira la relación.
+   2. **Terminar.** La protección se busca **por persona dentro de la empresa**: cuenta cualquier registro no anulado que proteja en la fecha de fin, sea de la relación vigente, de la que termina ese día o de una anterior. Para `despido_justificado`, la autorización judicial solo cuenta si es de un registro **de la misma relación que se termina**, con fecha firme no posterior a la de fin. Un registro de otra relación que todavía protege bloquea el despido, salvo que la relación que se termina tenga su propio registro con autorización. La regla sigue siendo genérica, se decide al final y deja su rastro, como en §34.15 nº 7.
+   3. **La protección sigue a la persona sola** gracias a la regla anterior. La pantalla de reingreso no propone nada ni muestra nada, porque quien reingresa puede no tener `.ver` (§34.12 nº 9). Entre el reingreso y la copia no queda ningún hueco sin protección.
+   4. **Propuesta de copiar.** Solo en la sección «Embarazo y lactancia», para quien tenga `.editar`, cuando la relación vigente no tiene registro y uno de una relación anterior sigue protegiendo. Al confirmarla se crea un registro nuevo en la relación vigente, con su auditoría `crear`. Se copian las fechas y se conserva la fecha de aviso original. Si algún check lo impide, `arquitecto-de-datos` lo ajusta. **Nunca se copian juzgado, expediente ni fecha de autorización.** Copiar es orden de los datos, no una condición de la protección.
+   5. **El registro viejo queda como está**, como historia y prueba. No se cierra ni se anula.
+   6. **Otra empresa de la misma cuenta: no pasa nada.** Es otro patrono, con otro NIT. Si alguien alega sustitución patronal o grupo económico (art. 23), lo decide el juez.
+   7. **Prueba de API del reingreso:** (a) registrar en la relación nueva no se rechaza; (b) un despido sin autorización en la relación nueva se rechaza por el registro viejo y deja `intento_de_terminar`; (c) la autorización de la relación vieja no deja pasar el despido en la nueva.
+   8. La segunda parte de la pregunta 10 (proponer `es_madre` al registrar el parto real) no es materia laboral. Queda como comodidad para un paso posterior y no frena PL-EL.
+   9. **No es configurable** (art. 151, controles fijos de §34.12 nº 10). `inamovilidad_sin_autorizacion` e `inamovilidad_fin_de_plazo` se aplican igual a la relación nueva.
+2. **La sección se pide solo al abrirla (hallazgo 2; cumple §34.12 nº 8 y corrige §34.14, que la llama «pestaña»).**
+   - La sección «Embarazo y lactancia» de la ficha va **plegada siempre**. La API se llama solo cuando la persona la despliega a propósito.
+   - No se pide en `onMounted`, no se precarga y no se recuerda que estaba abierta, ni en memoria entre fichas ni en almacenamiento. Al volver a la ficha no se abre sola.
+   - El encabezado plegado es igual para todas las personas: sin contador, sin distintivo y sin texto del tipo «tiene registro». El botón para desplegarla solo se ve con `.ver`, y el servidor sigue siendo la única barrera.
+   - Prueba de cliente: al montar la ficha no se llama la API de protección, y sí se llama al desplegar la sección.
+   - No es configurable.
+3. **Eliminar la ficha no debe servir de oráculo (hallazgo 3; extiende §34.15 nº 7 a `EliminarTrabajador`). Nada de esto es configurable por empresa.**
+   1. **Código y mensaje únicos** para toda causa que obliga a conservar la ficha (recibos, saldo inicial, terminación, constancia, protección, y cualquier otra que exista): `trabajador_con_registros_que_conservar`, con el mensaje «La ficha tiene registros que se deben conservar. Termine o inactive la relación en lugar de eliminarla». No menciona embarazo ni lactancia. Reemplaza a `trabajador_con_registro_protegido`. Se acepta que el mensaje sea menos específico.
+   2. **Orden:** la protección se revisa al final, después de todas las demás causas y de toda validación. Se sigue bloqueando también con un registro anulado o vencido, porque se conserva para siempre (§34.12 nº 4).
+   3. **Rastro:** cada rechazo por protección deja una entrada con la acción propia **`intento_de_eliminar`** (nueva en `AccionAuditada`; no se reutiliza `intento_de_terminar`, para que quien revisa distinga el intento de borrar la ficha) en `planilla.embarazo-y-lactancia`.
+      - La entrada lleva el usuario y no lleva datos médicos.
+      - `registroId` es el id de la protección, **una entrada por cada protección** (son pocas por persona).
+      - Se escribe en una unidad de trabajo aparte de la misma empresa, abierta después del rollback, con el patrón de `RastroDeIntentosDeTerminacion`.
+      - Para eso `personas_con_registro_de_maternidad` devuelve los ids de las protecciones, nunca las fechas.
+      - La entrada usa `ocultarExistencia`, así que solo la ve quien tiene `.ver`.
+   4. **Límite de frecuencia:** `DELETE /planilla/trabajadores/:id` comparte el contador de `limitarTerminaciones` (10 por minuto por usuario, 429). Así no se pueden alternar las rutas. La cifra puede ser de instalación, nunca de empresa.
+   5. **Otras rutas:** `programador-backend` revisa si otra ruta tiene la misma forma (inactivar, reactivar, fusionar, eliminar en lote). Si existe, lleva el mismo tratamiento.
+   6. **Pruebas de API:** el rechazo deja `intento_de_eliminar`, y la entrada sobrevive al rollback; quien no tiene `.ver` no la ve; la undécima solicitud en un minuto, sumando las de terminar y eliminar, recibe 429; el código es el mismo que con otra causa de conservación.
+   7. **No se agrega ahora una ventana de días para eliminar solo errores de captura.** El sondeo se hace precisamente sobre recién contratados, que caerían dentro de cualquier ventana, y recortar las correcciones del día a día no compensa. El control real es el rastro con el límite. Si más adelante se quiere, se agrega como configuración de empresa (por ejemplo `planilla.trabajadores.dias_para_eliminar`, auditada).
+
+**Por qué.**
+- Es la recomendación argumentada de los especialistas.
+- Donde se pierde dinero se elige lo conservador: un despido nulo obliga a reinstalar y a pagar los salarios caídos. En la finca de referencia, la jornalera de temporada vuelve a entrar cada año.
+- La auditoría no debe obligar a afirmar algo falso.
+- Se mantienen §34.12 nº 7, 8 y 9 y §34.15 nº 7: nada delata el dato y cada rechazo deja su rastro.
+- No cambia ninguna decisión del dueño, y PL-EL aún no tiene datos reales.
+
+**Pendiente:**
+- `arquitecto-de-datos`: la forma de la búsqueda por persona en `personas_con_proteccion` (con la autorización por relación) y si un check impide copiar la fecha de aviso original.
+- Soporte, con el abogado: cotejar en el DCA los arts. 26, 151 a 153, 260 y 264.
+
+**Estado:** decidido; nada se escala. El dueño puede revisar en especial: que la protección siga a la persona entre relaciones de la misma empresa pero no entre empresas de la cuenta (punto 1.2 y 1.6), el código genérico al eliminar (punto 3.1) y que no se limite eliminar a los primeros días (punto 3.7).
+
+#### 34.17.1 Lo programado de §34.17 (2026-12-16)
+
+- **Registrar (1.1).** `RegistrarProteccion` solo mira las protecciones de la relación vigente (`ProteccionDeMaternidad.esDeLaRelacion`); un registro de otra relación no bloquea ni se cierra.
+- **Terminar (1.2).** Migración `0051` (personalizada): `planilla.personas_con_proteccion` busca por persona dentro de la empresa y marca `autorizada` y `autorizacion_posterior` solo si el registro es de la relación que se termina (vigente o terminada ese día). Prueba de API del reingreso (`planilla-proteccion-reingreso-y-eliminacion.api.prueba.ts`) con las partes (a), (b) y (c).
+- **Sección plegada (2).** `usarProteccionDeMaternidad` no pide nada al montar: `alternar()` despliega y pide, y al plegar descarta. Encabezado igual para todos, con un botón Mostrar u Ocultar. Prueba `usar-proteccion-de-maternidad.prueba.ts`.
+- **Eliminar (3).** Error único `TrabajadorConRegistrosQueConservar` (`trabajador_con_registros_que_conservar`) para recibos, saldo inicial y protección; la protección se revisa al final; `RastroDeIntentosDeEliminacion` deja `intento_de_eliminar` (acción nueva de `AccionAuditada`) por protección en una unidad aparte; `personas_con_registro_de_maternidad` devuelve ids de protecciones; `limitarTerminaciones` es una sola guardia por aplicación, así que `DELETE /planilla/trabajadores/:id` comparte el contador con terminar y el lote. Revisión de otras rutas (3.5): ninguna otra ruta de Planilla consulta la protección ni lanza un error propio de ella (inactivar y reactivar no la tocan; no hay fusionar ni eliminar en lote de fichas).
+- **Pendiente:** la propuesta de copiar el registro a la relación nueva (1.4: endpoint, sección y su prueba, y el check de la fecha de aviso original por `arquitecto-de-datos`); la comodidad de `es_madre` (1.8); el cotejo con el DCA.
+
+### 34.18 Respuesta del representante del usuario (2026-12-21) a los hallazgos de la tercera revisión de PL-EL
+
+**Resumen del dictamen de `seguridad` (2026-12-21).**
+- **Medio (CWE-203, 204 y 359).** Al eliminar la ficha todavía se delata la protección. Hoy solo se revisan los recibos, el saldo inicial y la protección. Las novedades, los descuentos programados y lo que apunte a la relación salen como un 23503 y se traducen a `recurso_en_uso` con un mensaje propio. La lista de causas no debe ser cerrada. Propone hacer el borrado dentro de un savepoint, convertir cualquier 23503 al código único y revisar la protección al final, con la respuesta idéntica byte a byte. Además, un 23503 puede delatar filas que la seguridad por filas oculta.
+- **Bajo.** `fecha_de_fin_anterior_a_la_autorizacion` delata que hay un juicio con autorización y deja acotar su fecha. Prefiere que el código dependa del permiso de ver. Su segunda opción es el genérico para todos.
+- **Baja-media.** §34.13 dejó caer `proteccion_usada_en_una_terminacion` (§34.3). Pide restituirlo.
+- **Bajo.** `try/finally` en `conDatosSensibles`, más urgente si se usa el savepoint.
+- **Informativo (CWE-799).** El contador del límite vive en la memoria del proceso. Pide anotarlo como condición para escalar a más réplicas.
+- **Fuera de su materia:** el `replace` sin `g` de `registro-seguro.ts` es un error de código.
+
+**Resumen del dictamen de `abogado-laboral-guatemala` (2026-12-21).** Se basa en el CT según la USAC y SEGIB, sin cotejar con el DCA.
+- El punto 11 de §34.12 ya está respondido (§34.15 y §34.16).
+- **A, obligatorio.** Las novedades y los descuentos (que pueden ser un embargo, CT 97) son causas legítimas para conservar la ficha. Cualquier 23503 debe dar el código único.
+- **B.** Se repone `proteccion_usada_en_una_terminacion`. Acortar o anular la protección después del despido se leería en juicio como fabricación de prueba. Es un control legal y no es configurable.
+- **C.** Al copiar el registro al reingreso, la fecha de aviso original puede ser anterior a la relación nueva. Solo en la copia, y marcada.
+- **D.** Para la lactancia vale la mayor entre la cifra vigente al parto y la vigente hoy (CT 14 y 17; Const. 106).
+- **E.** La ratificación puede ser anterior o posterior a la fecha de fin por el preaviso (CT 83). Bloquear solo una fecha futura y avisar si se aleja más de 31 días antes o 30 días después.
+- **F.** La autorización se evalúa registro por registro de la misma relación.
+- **Pregunta de seguridad:** recomienda el código genérico para todos (opción a).
+- **Veredicto:** correcto con ajustes. A es obligatorio, B se recomienda en este paso y C a F pueden ir después.
+
+**Decisión: se aprueban los dos dictámenes. Donde difieren, gana el código genérico para todos. No se escala.**
+
+1. **Eliminar la ficha no delata nada (corrige §34.17.1 «Eliminar»). Antes de unir.**
+   - Toda causa de conservación responde `trabajador_con_registros_que_conservar`, con el mismo estado y el mismo cuerpo. Eso incluye recibos, saldo inicial, novedades, descuentos programados, lo que cuelgue de la relación o de la ficha desde cualquier módulo, y la protección.
+   - Orden:
+     1. recibos y saldo, como hoy;
+     2. el borrado (condiciones, relaciones y ficha) dentro de un savepoint;
+     3. cualquier 23503 deshace el savepoint y queda como causa, sin pasar por `errores-de-protecciones.ts`;
+     4. la protección se revisa al final de todo. Si la hay, se deshace el borrado aunque haya salido bien, se escribe `intento_de_eliminar` (en una unidad de trabajo aparte) y se lanza el código único. Si no la hay pero hubo otra causa, se lanza el mismo error sin rastro.
+   - **Pruebas de API**, en los archivos de PL-EL que ya existen (sin archivos ni bases nuevas):
+     - ficha con una novedad sin protección y con protección;
+     - ficha con un descuento programado.
+     - Las respuestas deben ser iguales y solo la ficha con protección deja `intento_de_eliminar`.
+   - La diferencia de tiempo que queda se acepta, porque el límite es de 10 por minuto.
+   - No es configurable.
+2. **`fecha_de_fin_anterior_a_la_autorizacion` desaparece de la respuesta (corrige §34.15 nº 5 y §34.16).**
+   - La regla sigue (con autorización, la fecha de fin no puede ser anterior a la fecha firme), pero responde `terminacion_con_proteccion_registrada` a todos y deja `intento_de_terminar`.
+   - No varía según el permiso, como ya resolvió §34.13: quien tiene `.ver` consulta la fecha en la sección.
+   - No es configurable.
+3. **Vuelve `proteccion_usada_en_una_terminacion` (restituye §34.3 y corrige §34.13).**
+   - El registro «fue usado» si la persona tiene una relación terminada, sin anular, cuya fecha de fin caía dentro de lo que el registro protegía.
+   - En ese caso se rechaza:
+     - (a) cualquier cambio del cierre, del fin de la lactancia o del parto real que haga que el registro deje de proteger esa fecha;
+     - (b) anular el registro;
+     - (c) cambiar juzgado, expediente o fecha de autorización;
+     - (d) cambiar la relación.
+   - Alargar sí se permite. Para corregir un error de captura, primero se anula la terminación (`AnularTerminacion`).
+   - Solo lo recibe quien ya tiene `.editar` (y `.ver`), así que no es un oráculo.
+   - No es configurable, porque es un control legal.
+4. **`conDatosSensibles` con `try/finally`**, que cierra `app.datos_sensibles` cuando la transacción no está abortada. Va en este paso.
+5. **Límite de frecuencia.** Queda en la memoria del proceso. Se anota en `docs/ARQUITECTURA.md` y en la infraestructura de producción que, con más de una réplica, el contador pasa a un almacén compartido (opción `redis` de `@fastify/rate-limit`). La cifra sigue siendo de instalación.
+6. **`registro-seguro.ts` (CWE-532).**
+   - El `message` se arma con `error.query` (solo con los marcadores), en lugar de limpiar el texto.
+   - Prueba con un parámetro que contenga un salto de línea y «   at ».
+   - Va en este paso.
+7. **Copia al reingreso (§34.17 nº 1.4).**
+   - Solo la copia admite una fecha de aviso anterior al inicio de la relación nueva.
+   - El registro queda marcado como copia, con el id del origen. La forma la decide `arquitecto-de-datos`.
+   - Sigue pendiente y no bloquea, porque la búsqueda por persona cubre el hueco.
+8. **Lactancia según la vigencia.** La cota legal y la propuesta usan la mayor de dos cifras, la de `lactancia_meses` (y `descanso_postnatal_dias`) vigente a la fecha del parto real y la vigente hoy. Es ley, no configuración. Hoy no cambia nada, porque solo existe la versión 1; puede ir después.
+9. **Fecha de ratificación de la renuncia.**
+   - Se rechaza una fecha posterior a hoy.
+   - Se avisa, sin bloquear, si cae más de `planilla.terminacion.dias_de_ratificacion_antes_del_fin` días antes de la fecha de fin (predeterminado 31, por el preaviso del CT 83) o más de `planilla.terminacion.dias_de_ratificacion_despues_del_fin` días después (predeterminado 30).
+   - Las dos cifras se configuran a nivel empresa e instalación. Son avisos, así que no se auditan.
+10. **`decidirPersona` y `personas_con_proteccion`.**
+    - La función recibe el `relacion_id` que se termina.
+    - La autorización se evalúa registro por registro de esa relación: basta con que uno tenga autorización con fecha firme no posterior a la fecha de fin.
+    - Sin `some()` que mezcle registros.
+11. **Niveles de configuración** empresa e instalación, sin cuenta: se acepta lo justificado en §34.13. Cada empresa es un patrono distinto.
+12. **Fila PL-EL.**
+    - Se quita el pendiente «Abogado laboral (punto 11 de §34.12)». Solo queda que Soporte, con el abogado, coteje en el DCA los arts. 26, 83, 151 a 153, 260 y 264, incluido el plazo de la certificación del 151 c.
+    - Siguen pendientes, sin bloquear:
+      - la pantalla de terminación en lote;
+      - la prueba de punta a punta de `pruebas-qa`;
+      - los avisos de §34.6;
+      - la fuente de la suspensión por maternidad (art. 67).
+
+**Antes de unir:** los puntos 1, 2, 3, 4, 6 y 10. Los puntos 5, 7, 8 y 9 pueden ir después.
+
+**Por qué.**
+- Es la recomendación argumentada de los especialistas. En el código del punto 2 se toma la opción en la que coinciden los dos.
+- El punto 1 ya estaba decidido en §34.17 nº 3.1.
+- El punto 2 mantiene §34.12 nº 9 y §34.13: nada delata el dato y la respuesta no cambia según el permiso.
+- El punto 3 es lo conservador donde se pierde dinero: un despido nulo obliga a reinstalar y a pagar los salarios caídos. Además, la prueba del patrono no se debe poder «limpiar» después.
+- Lo que es ley va fijo o como parámetro con vigencia; lo que es práctica (los avisos de la ratificación) va como configuración con predeterminado.
+- No cambia ninguna decisión del dueño ni registros cerrados: PL-EL todavía no tiene datos reales.
+
+**Estado:** decidido; nada se escala. El dueño puede revisar en especial:
+- que la respuesta de la terminación sea genérica también para quien tiene `.ver` (punto 2);
+- que no se pueda acortar ni anular una protección usada en una terminación sin anular antes la terminación (punto 3);
+- las cifras de aviso de la ratificación, 31 y 30 días (punto 9).
+
+### 34.19 PL-EL: lo programado de §34.18 (2026-12-21)
+
+- **Hecho (antes de unir):** nº 1 (`EliminarTrabajador` intenta el borrado en un punto de guardado, los repositorios convierten cualquier 23503 en `BorradoImpedidoPorReferencias` y el caso de uso lo vuelve `trabajador_con_registros_que_conservar`; la protección se decide al final), nº 2 (el código `fecha_de_fin_anterior_a_la_autorizacion` ya no existe; el veredicto `anterior_a_la_autorizacion` rechaza con el error genérico y deja `intento_de_terminar`), nº 3 (`ProteccionUsadaEnUnaTerminacion` en cerrar, corregir, anular y autorizar; **(d) cambiar la relación** no existe como operación, así que no hay nada que rechazar; anotar la autorización por primera vez sí se permite), nº 4, nº 5 (nota en `docs/ARQUITECTURA.md` §4.7.1 y en `infra/docker-compose.yml`), nº 6 (el mensaje y la pila de `DrizzleQueryError` se arman con `query`) y nº 10 (migración `0055`: `personas_con_proteccion(trabajadores, fecha, relaciones)` y `veredictoDeLaPersona`, que evalúa cada registro con su autorización y deja pasar si uno vale).
+- **Pendiente, sin bloquear:** nº 7 (copia al reingreso), nº 8 (lactancia con la mayor de dos vigencias) y nº 9 (fecha de ratificación: rechazar una futura y las dos cifras de aviso). Hoy la ratificación solo exige que la fecha exista.
+- **Unión con la base `241c4370` (2026-12-21).** Las migraciones de PL-EL se renumeraron de `0047`-`0051` a `0050`-`0054`, y la `0055` es la de este punto. PL-FTa (`constaPorEscrito`, `constanciasPorEscrito`) y PL-EL (`confirmoRenunciaEscritaYVoluntaria`) pedían lo mismo: queda **una sola confirmación**, la de PL-EL (configurable con `planilla.terminacion.exigir_constancia_de_renuncia`, código `constancia_de_renuncia_requerida`); `constaPorEscrito` y la lista `constanciasPorEscrito` del lote valen como alias de ella. La clase `ConstanciaEscritaRequerida` se borró.
+
+## 34. PL-CT programado (servidor, 2026-12-15)
+
+**Respuesta del representante del usuario (2026-12-15) — PL-CT: validación de las reglas de §9.2, §9.3 y de la fila PL-CT antes de programar**
+
+*Resumen del dictamen de `contador-guatemala` (2026-12-15):* el esquema es **correcto con ajustes**. Está bien el devengo contra pasivos (NIIF para las PYMES 28.3 y 28.4). También están bien C2 (lo pagado por aguinaldo, Bono 14, vacaciones o indemnización carga primero la provisión), la liberación por P-33 (sección 10), la apertura desde los auxiliares (§29), las anulaciones como partida contraria, el faltante del retiro y la declaración pagada. Pero los eventos de PL-6, PL-9, PL-10 y PL-FT no traen datos que las reglas necesitan, y estos son los faltantes:
+- **A1 y A2:** la `cuentaBancariaId` de los pagos, retiros, declaraciones e ISR, y el movimiento y la cuenta del depósito de la devolución del retiro.
+- **A3:** el tercero del custodio cuando hay faltante.
+- **A4:** el beneficiario de las retenciones, y el trabajador en los anticipos.
+- **A5:** las reglas de `isr_retenido_pagado` y `pago_de_isr_anulado`.
+- **A6:** la llave por relación, no por trabajador, para no mezclar al temporero recontratado.
+- **A7:** quién calcula el cargo a la provisión.
+- **A8:** que el saldo para C2 no incluya la provisión de la misma planilla.
+- **A9:** a qué cuenta va la producción sin módulo de rubro.
+- **A10:** la marca `cotizaIgss`, porque los sueldos sin planilla del IGSS no se deducen (LAT art. 23 f).
+- **A11:** el choque entre P-11 y el evento agregado.
+
+Además encontró errores del motor que hay que corregir antes:
+- **B1:** la especie entra al neto, y eso es un pago doble.
+- **B2:** el IVA de la especie (Ley del IVA art. 3 num. 6), que no se tiene en cuenta.
+- **B3:** no existe la novedad de goce de vacaciones.
+- **B4:** se provisiona indemnización a los contratos a plazo, aunque P-33 c decía que no.
+- **B5:** el reparto a Cultivos incluye lo pagado contra la provisión.
+
+Por último, precisó las reglas C1 a C9: ajuste del neto, cuotas omitidas, liberación en producción, cuotas con llave por tipo, recargos del IGSS, anulación posterior, sobrante de la provisión y roles que faltan. El numeral del art. 21 del Decreto 10-2012 (reserva del 8.33 %) sigue sin verificarse en el texto oficial. No bloquea, porque la cifra ya es un parámetro.
+
+*Decisión (son los valores predeterminados; todo es configurable):*
+
+1. **Auxiliar por persona (A11).** Se mantiene **P-11 a, que es decisión del dueño**: el contador ve en Contabilidad el auxiliar por trabajador de sueldos por pagar y de provisiones (`lineas_de_partida.tercero_id`). El **control y el cálculo** por relación viven en Planilla (punto 2). Planilla manda el `terceroId` en el neto y en las líneas de provisión, de cargo y de liberación **solo si** la configuración lo pide. Con `por_rol` no lo manda, y así se expone menos (S7 y S13).
+   - `planilla.contabilidad.detalle_de_provisiones` (ya existe): `por_trabajador` por omisión.
+   - Nueva `planilla.contabilidad.detalle_de_sueldos_por_pagar` (empresa, auditada): `por_trabajador` por omisión, `agregado` como opción.
+   - La recomendación del contador de usar `por_rol` por omisión queda anotada otra vez para que el dueño la revise.
+2. **Quién calcula el cargo a la provisión (A6, A7 y A8).** Lo calcula **Planilla, al aprobar y en la misma transacción**. Usa la función única (b) con un bloqueo por relación y guarda un registro de movimientos de provisión: devengo, cargo y liberación, por relación y tipo. El diseño de la tabla, su RLS y sus llaves compuestas los hace `arquitecto-de-datos`.
+   - Cada línea con `cancela_provision` manda `contraProvisionCentavos` y `excesoCentavos`, y el finiquito manda `liberacionCentavos` por tipo. Contabilidad solo traduce a cuentas.
+   - La anulación invierte lo guardado sin recalcular.
+   - La llave de agregación es `relacionId`.
+   - El saldo que usa C2 es el de **antes** de la planilla, sin sus propias líneas de provisión.
+   - No se configura, porque es la definición contable.
+3. **Datos de los eventos (A1 a A5, A9 y A10): se aceptan todos.**
+   - Los cinco tipos de evento de dinero llevan `cuentaBancariaId`, o `null` en efectivo y sin banco.
+   - El retiro liquidado lleva `movimientoDeDepositoId` y su cuenta.
+   - El faltante cargado al custodio exige un tercero (`custodioTerceroId`). Si no lo hay, ese destino se rechaza con un mensaje que pide darlo de alta.
+   - Las líneas de embargo, préstamo y sindicato llevan `beneficiarioTerceroId`, y la de anticipo lleva el trabajador.
+   - §9.3 suma «ISR pagado: Debe `isr_de_asalariados_por_pagar` / Haber `cuenta_bancaria`» y su reversa. Ese rol es aparte de `isr_por_pagar`.
+   - La producción va a `mano_de_obra_por_asignar` solo si `moduloDeRubro` viene lleno (hay un módulo que la asigna). Si no, va a `mano_de_obra_de_produccion`.
+   - La llave de agregación lleva `cotizaIgss`.
+   - Estos cambios al contrato se hacen en el mismo paso.
+4. **Errores del motor (B1, B3, B4 y B5): van en PL-5b, antes de PL-CT.**
+   - B1: la especie y la ventaja económica cuentan en las bases y en el mínimo, pero **no en el neto que se paga**. Es un pago doble al trabajador, y eso es perder dinero.
+   - B3: la novedad de goce de vacaciones y la división del sueldo entre `salario_ordinario` y `vacaciones_gozadas`. Ya estaban acordadas en §9.3 (2). Si no alcanza a entrar, PL-CT avisa en la cuadratura «provisión de vacaciones sin cargos».
+   - B4: programar `planilla.provisiones.indemnizacion_en_contratos_a_plazo` (empresa, auditada, `false` por omisión), como ya decía P-33 c, con la prueba del caso 1 de §23.4.8.
+   - B5: el reparto a Cultivos toma solo el `excesoCentavos` de las líneas que cancelan una provisión.
+5. **Especie e IVA (B1 y B2).**
+   - La especie de alimentos va contra el rol nuevo `especie_entregada_al_personal`.
+   - `planilla.contabilidad.ventaja_economica` (empresa): `no_asentar` por omisión, `asentar_contra_rol` como opción.
+   - **Planilla no calcula IVA.** `planilla.contabilidad.especie_con_iva` (empresa): por omisión sigue el régimen de IVA de la empresa. Si está activa, agrega un aviso en `pendientes` y el reporte «Especie entregada en el mes» para que el contador emita la factura o la autofactura.
+   - La base imponible se coteja con el texto oficial antes de escribir la ayuda.
+6. **Reglas que se precisan (C1 a C8), con estas decisiones:**
+   - **C1, `ajuste_de_neto`:** es una corrección manual del neto, como el redondeo del efectivo o la recuperación de un pago de más de otro período. Va al rol `ajustes_de_neto_de_planilla` con llave de concepto, que el contador enlaza. La línea exige motivo.
+   - **C2:** las cuotas omitidas van contra el rol de pasivo `provision_cuotas_omitidas`, con el gasto en `gasto_no_deducible_de_planilla`.
+   - **C3:** la liberación del destino producción va a `recuperacion_de_provisiones_laborales` por omisión (`planilla.contabilidad.liberacion_en_produccion`). La transitoria `mano_de_obra_por_asignar` es opción solo si Cultivos la absorbe.
+   - **C4:** las cuotas por pagar van con la llave `laboral`, `patronal`, `irtra` o `intecap`.
+   - **C5:** en la fase 1, si lo pagado difiere de las cuotas, la diferencia viaja como `recargosCentavos` y va a `perdidas_no_deducibles` por omisión. Es configurable por enlace.
+   - **C6:** la anulación posterior invierte solo su partida, no se bloquea, y la provisión deudora aparece en la cuadratura.
+   - **C7:** `planilla.contabilidad.sobrante_de_provision`: `ajuste_del_cierre` por omisión, `liberar_al_pagar` como opción.
+   - **C8:** se agregan a `ROLES_DE_CUENTA` todos los roles que lista el contador.
+   - El faltante del retiro que no se cobra va a `perdidas_no_deducibles` por omisión, por ser lo conservador.
+7. **Sin provisiones contables (pregunta 3).** Se ofrece `planilla.contabilidad.registrar_provisiones` (empresa, auditada): `true` por omisión.
+   - Con `false`, lo pagado va directo al gasto, con un aviso obligatorio de que se aparta de la NIIF para las PYMES 28. Sirve a la empresa sin contabilidad completa o que tributa sobre ingresos.
+   - El cambio rige desde el mes siguiente. Si quedan saldos de provisión, se avisa que el contador debe revertirlos.
+   - Planilla sigue calculando las provisiones para el finiquito.
+8. **Deducibilidad.** `planilla.contabilidad.separar_no_deducibles` (empresa): `false` por omisión, y la conciliación se hace con el reporte de PL-12. `true` agrega la llave `no_deducible` al gasto.
+9. **Pruebas obligatorias de PL-CT:** las 8 del dictamen, más la (c) de la fila:
+   - el aguinaldo de diciembre junto con su provisión;
+   - la provisión parcial con producción;
+   - el temporero recontratado;
+   - el contrato a plazo sin indemnización;
+   - la anulación de noviembre después del aguinaldo;
+   - la especie fuera del neto;
+   - la empresa sin módulo de rubro;
+   - el retiro con devolución a otra cuenta y el faltante con tercero.
+10. **Orden de los pasos:**
+    1. Unir PL-FT con sus correcciones, incluido el saldo inicial en `provisionado`.
+    2. PL-5b con B1, B3, B4 y B5.
+    3. El contrato de eventos y el registro de movimientos de provisión (`arquitecto-de-datos`).
+    4. PL-CT.
+    - Mientras PL-FT no esté unido, PL-CT sigue bloqueado. PL-CT tiene que estar en `main` antes del primer diciembre con Planilla en uso.
+
+*Por qué:* se aceptó la recomendación del especialista en lo contable, porque es lo correcto y lo conservador con los impuestos: evita la doble deducción y el pago doble. Se respeta la decisión anterior del dueño (P-11) sobre el auxiliar por trabajador. Cuando la empresa tiene dos prácticas válidas, queda una opción por empresa. Que Planilla guarde lo cargado y lo liberado hace que una anulación o un reporte ya cerrado no cambien al recalcular. Lo general no supone un rubro (A9) ni un régimen de IVA (B2).
+
+*Pendiente:*
+- Verificar el numeral del art. 21 del Decreto 10-2012 y la base imponible del IVA de la especie en el texto oficial antes de escribir la ayuda.
+- Que el dueño revise, si quiere, `por_rol` como predeterminado (recomendación del contador).
+
+### Lo que se programó
+
+- **Orden:** se unieron PL-FT y la base; luego B1 y B4 de PL-5b, el contrato de eventos con el registro de movimientos de provisión y, al final, las reglas de Contabilidad.
+- **B1 (la especie no entra al neto).** `naturalezas.ts` marca `especie_alimentos_campo` y `ventaja_economica` con `enEspecie`. El recibo guarda `especie` y su restricción es `neto = devengado − especie − descuentos`. Cuenta en las bases y en el mínimo, no en el neto que se paga (migración Planilla `0043`).
+- **B4.** `planilla.provisiones.indemnizacion_en_contratos_a_plazo` (empresa, auditada, `false`): el plazo fijo y la obra determinada no provisionan indemnización salvo que la empresa lo pida.
+- **Registro de movimientos de provisión** (`planilla.movimientos_de_provision`, solo se agrega, RLS por empresa; migración `0056_provisiones_y_variable_de_vigencias`, antes `0044` y luego `0047`) y la función única `planilla.saldos_de_provision` (`security definer`; `0057`, reescrita en `0058`, `0059` y `0060`) = saldo inicial + devengo − cargo − liberación. La usan el cargo C2, la apertura/cuadratura de Contabilidad y `computos_de_finiquito.provisionado`. El bloqueo por relación es un `pg_advisory_xact_lock`.
+- **Quién calcula el cargo:** `ProvisionadorDeLaPlanilla` (al aprobar, en la misma transacción) toma el saldo de **antes** de la planilla, reparte lo pagado entre `contraProvisionCentavos` y `excesoCentavos` (`repartirCargos`), libera lo que sobra (`liberarAlTerminar`, P-33, y `sobranteDeAnuales` con `liberar_al_pagar`) y guarda los movimientos. Anular invierte lo guardado, sin recalcular.
+- **Contrato de eventos** (`core/contratos/planilla.contratos.ts`): `cuentaBancariaId` en pagos, retiros, declaraciones e ISR; el retiro lleva `movimientoDeDepositoId`, `cuentaDeDepositoId` y `custodioTerceroId`; las líneas llevan `relacionId`, `terceroId`, `cotizaIgss`, `contraProvisionCentavos`, `excesoCentavos` y `beneficiarioTerceroId`; la aprobación lleva `netos`, `liberaciones` y `politicas`.
+- **Contabilidad:** 19 roles nuevos (migración Contabilidad `0015`) y 11 reglas en `dominio/hechos/reglas/planilla-*.ts`. Con `separar_no_deducibles` el gasto de quien no cotiza lleva la llave `no_deducible`.
+- **Respuestas a Contabilidad** (`planilla/composicion/contabilidad.ts`): `contabilidad.saldos_de_auxiliares` (ver «Lo corregido») y `contabilidad.llaves_de_enlace` (conceptos, cuotas, localidades y `no_deducible`).
+
+### Lo corregido tras la revisión de Opus (2026-12-16)
+
+Migraciones (renumeradas al unir con PL-FT y PL-8, 2026-12-16: la `0047_provisiones_y_especie_fuera_del_neto` reúne lo que eran `0043`, `0044` y `0046`): `0047` (tabla `vigencias_de_provisiones`; `movimientos_de_provision.contable`; `retiros_de_efectivo.custodio_tercero_id` con llave a `terceros.terceros` y check) y `0058_funcion_de_saldos_de_provision_por_cadena_y_periodo` (antes `0047`; la función nueva, con cadena, cortes y solo contables).
+
+1. **Montos reservados (obs. 1).** La etiqueta de cada línea ya no lleva el monto. La respuesta trae `montosReservados: true` (contrato `SaldosDeAuxiliares`); la revisión de la carga no da la cifra `saldo_de_planilla` ni la parte de Planilla en el mensaje `puente_de_apertura_no_cuadra` (dice «Planilla (monto reservado)»); el total contable se conserva.
+2. **Período cerrado y pago completo (obs. 3 y 11).** `periodos-de-prestacion.ts`: el aguinaldo cierra el 30-11 y el Bono 14 el 30-6. El cargo usa el saldo del período cerrado; con `liberar_al_pagar` solo se libera si el pago de ese período está completo (pagado antes + cargado ahora ≥ devengado; con devengo cero no se libera nunca). No existe `forma_de_pago_del_aguinaldo`.
+3. **Cadena de antigüedad (obs. 4).** La función suma las relaciones del mismo trabajador con igual `antiguedad_desde`, `fecha_de_inicio` anterior o igual y sin finiquito vigente (`de_cadena`). El cargo, la liberación y `computos_de_finiquito.provisionado` usan la misma función.
+4. **Retiro con faltante al custodio (obs. 5).** `custodio_tercero_id` en el retiro; el servidor valida el tercero en la cuenta (RLS) y lo guarda y audita; `planilla.pagos.permitir_cobro_al_custodio` (empresa, `true`). El cliente tiene el selector y deshabilita «Se le cobra al custodio» con su explicación hasta elegir tercero; propone el tercero que se llama igual que el custodio.
+5. **IVA de la especie (obs. 6).** `RegimenDeIvaEnMediador` lee `libro-de-compras.regimen_en_la_fecha`: general avisa; pequeño contribuyente no; si no se lee, «verifique su régimen de IVA».
+6. **`registrar_provisiones` (obs. 7 y 10).** El cambio rige desde el día 1 del mes siguiente (`vigencias_de_provisiones`, hook genérico `alCambiar` de la definición de configuración). Con el registro apagado el evento no lleva ninguna línea `provision_*` ni liberación; Planilla guarda sus movimientos como no contables (`contable = false`) para su cómputo del finiquito; la cuadratura avisa «quedan saldos de provisión; el contador debe revertirlos» y el cambio fuera del 1 de enero.
+7. **Avisos de la cuadratura (obs. 8, 9).** «Provisión de vacaciones sin cargos» (cuántos trabajadores, cuánto suma, revisar el goce, CT art. 130) y «provisión de indemnización de [trabajador] retenida: causa X».
+8. **Indemnización por causa (obs. 9).** `indemnizacion-en-la-terminacion.ts`: se libera con renuncia, con plazo fijo u obra que no forma cadena, o si la misma planilla la paga; en lo demás se retiene. `planilla.provisiones.indemnizacion_en_toda_terminacion` (empresa, auditada, `false`).
+9. **Roles (obs. 12).** `especie_entregada_al_personal`, `ajustes_de_neto_de_planilla`, `provision_cuotas_omitidas` y `mano_de_obra_por_asignar` pasan a `segunOperacion`; `recuperacion_de_provisiones_laborales` tiene como alternativa el gasto de su naturaleza y `gasto_no_deducible_de_planilla`, `perdidas_no_deducibles`. Los opcionales dicen qué pasa si faltan (`siFalta`).
+10. **Descripción de la configuración (obs. 13)** de `registrar_provisiones`: promete el mes siguiente.
+11. **Pruebas (obs. 2 y 14).** `contabilidad-provisiones-de-planilla.api.prueba.ts`, `contabilidad-provisiones-de-planilla-terminacion.api.prueba.ts`, `planilla-vigencia-de-provisiones.api.prueba.ts` y `planilla-retiros-cobro-al-custodio.api.prueba.ts` corren contra la función real, `saldosBloqueando` y `saldosDeLaEmpresa`; más las de dominio de cada pieza nueva.
+
+### Decisiones del programador
+
+- `sueldos_por_pagar`, `cuotas_de_seguridad_social_por_pagar` y `retenciones_a_terceros_por_pagar` no son «auxiliar» en el rol: Planilla no responde sus saldos, así que van en la apertura del contador.
+- La producción va a `mano_de_obra_de_produccion` mientras ningún módulo de rubro llene `moduloDeRubro`.
+- **Modelo de la cadena y de la vigencia (decidido por el programador, pendiente de confirmar con `arquitecto-de-datos`):** la cadena se resuelve dentro de la función SQL (por trabajador y `antiguedad_desde`); la vigencia de `registrar_provisiones` es una tabla de solo agregar con un hook genérico `alCambiar` en `definirConfiguracion`.
+- Las reversas conservan la `fecha` del movimiento original: una planilla anulada deja de contar para cualquier fecha.
+- Con el registro apagado, el saldo inicial de PL-13 sigue contando; solo cuenta lo no contable para el cómputo del finiquito.
+
+### Pendiente
+
+- **B3:** la novedad de goce de vacaciones y la división del sueldo en `vacaciones_gozadas`; mientras tanto la cuadratura avisa «provisión de vacaciones sin cargos».
+- **B5 y el reparto a Cultivos (PL-11):** Cultivos debe tomar solo `excesoCentavos` y absorber la liberación hacia `mano_de_obra_por_asignar`.
+- **PL-8 (resuelto 2026-12-16, ver «Anticipos, beneficiario y monto legal»):** tras la unión con `6e735dbc` los anticipos ya se contabilizan y las retenciones llevan su beneficiario; la condonación queda como hecho pendiente visible hasta PL-8c.
+- El reporte «Especie entregada en el mes» (PL-12) y la ayuda de la base imponible del IVA de la especie.
+- Verificar con el texto oficial los numerales marcados: art. 21 de la LAT (reserva del 8.33 %), art. 3 de la Ley del IVA y arts. 86, 97, 99, 133 y 260 del CT; que el dueño revise `por_rol` como predeterminado.
+- Que `arquitecto-de-datos` confirme el modelo de la cadena y de la vigencia (arriba).
+
+
+#### Respuesta del representante del usuario (2026-12-15): revisión de PL-CT
+
+Base: las 14 observaciones de la revisión y los dictámenes de `contador-guatemala` y `abogado-laboral-guatemala`. Los dos coinciden en el fondo, así que sus dictámenes cuentan como las confirmaciones que pedía el diseño. Cuando no coincidían, elegí lo más conservador. Nada se escala, y el dueño puede revisar todo. **PL-CT no se une a `main` sin estos cambios**, y tiene que estar ahí antes del primer diciembre con Planilla en uso (§34, punto 10).
+
+1. **Desglose de provisiones en la revisión de Contabilidad (observación 1, §29 (b), fila (f)).** Se cumple en este paso. Si el operador no recibe los permisos de quien consulta, Planilla responde a `saldos_de_auxiliares` sin montos en la etiqueta y sale del desglose por módulo; la cifra `saldo_de_planilla` y el mensaje de `puente_de_apertura_no_cuadra` tampoco muestran su parte. El total contable del rol sigue visible en la cuadratura, porque es un dato de Contabilidad, y ocultar no cambia ninguna cifra. *Por qué:* la regla de `seguridad` ya decía «si no se cumple, el desglose no se muestra».
+
+2. **Período cerrado y pago completo (observaciones 3 y 11).** La liberación con `liberar_al_pagar` y el cargo C2 (`repartirCargos`) solo tocan el saldo del **período de cómputo ya cerrado**: aguinaldo del 1-12 al 30-11 (Decreto 76-78, art. 1) y Bono 14 del 1-7 al 30-6 (Decreto 42-92). Lo devengado desde el 1-12 o el 1-7 es del período nuevo y no se toca. El sobrante se libera **solo** cuando lo pagado de ese período ya iguala lo que calculó Planilla para la cadena. Si el pago es parcial, no se libera nada, por ejemplo cuando la mitad se paga en diciembre y la otra en enero (Decreto 76-78, art. 2). La regla viene de la ley y no se configura; el predeterminado de C7 sigue en `ajuste_del_cierre`. **No se crea `forma_de_pago_del_aguinaldo`**: la regla del pago completo sirve para las dos prácticas sin otra variable, y §23.7 ya distingue la mitad pendiente con su ventana y su historial. *Por qué:* el pasivo al 31-12 es lo que falta pagar (NIIF para las PYMES 28.8). Así se evita doble gasto y una recuperación ficticia, y se respetan las dos prácticas sin otra opción.
+
+3. **Cadena de antigüedad (observación 4).** El saldo de provisión es el de **toda la cadena** de relaciones sin finiquito unidas por antigüedad (CT art. 26, §26.7). El cargo, la liberación y `computos_de_finiquito.provisionado` usan la misma función única, como ya pedía la fila (b). El cómputo del finiquito y la partida deben dar la misma cifra. La forma de modelarlo (consultar la cadena o trasladar el saldo al recontratar) la decide `arquitecto-de-datos`. No se configura. *Por qué:* sin esto hay doble gasto y un pasivo que nunca se cancela.
+
+4. **Faltante del retiro cobrado al custodio (observación 5).**
+   - En este paso se agrega el selector de tercero. Mientras no exista, «Se le cobra al custodio» se ve deshabilitada y dice por qué; no falla al guardar.
+   - Se propone el tercero del custodio. Si el custodio es un trabajador (el caporal, §3.12), el tercero es el del trabajador.
+   - El servidor revisa que el tercero exista **en la cuenta** por una consulta con RLS, porque la llave foránea simple no basta.
+   - El tercero se guarda en el retiro y queda en la auditoría.
+   - El motivo o acta del faltante es obligatorio.
+   - El cobro queda como cuenta por cobrar al tercero. **Nunca** se descuenta solo del salario: si el custodio es trabajador, el descuento va por las deducciones de PL-8, con los topes del CT (arts. 97 y 99) y en varios períodos.
+   - Configuración `planilla.pagos.permitir_cobro_al_custodio`, por empresa, con «sí» como predeterminado. Sin cobro, el faltante va a `perdidas_no_deducibles` (ya decidido).
+   
+   *Por qué:* lo piden el contador (el auxiliar por deudor) y el abogado (art. 63 y los límites al salario). También aplica el principio de no ofrecer en pantalla algo que falla al guardar.
+
+5. **IVA de la especie (observación 6).** `segun_regimen` (el predeterminado) lee el régimen de la empresa por el mediador (`libro-de-compras.regimen_en_la_fecha`), como ya hacen Multimoneda, Cuentas por cobrar y Ganadería. Régimen general: hay aviso. Pequeño contribuyente: no hay aviso. Régimen que no se puede leer (Compras apagado): aviso con el texto «verifique su régimen de IVA». Siguen las opciones `si` y `no`. Planilla solo avisa y no calcula. *Por qué:* cumple la decisión 5 de §34, y el aviso por precaución es lo conservador.
+
+6. **`registrar_provisiones` y su vigencia (observaciones 7, 10 y 13).**
+   - Al cambiarla se guarda la **fecha desde la que rige**: el día 1 del mes siguiente al cambio. Cada planilla aplica el valor vigente en su `fechaDeDevengo`, así que un mes nunca queda mezclado.
+   - Si el cambio no cae al inicio del ejercicio (1-1), se advierte sin bloquear, porque el ISR es anual.
+   - Con la opción en `false` no se emite **ningún** cargo ni **ninguna** liberación contra `provision_*`, tampoco en el finiquito. Lo pagado va al gasto. Planilla guarda el movimiento solo para su cómputo del finiquito, y el saldo inicial de PL-13 sigue contando ahí.
+   - Mientras el saldo contable del rol de provisión no sea 0, `pendientes` avisa: «quedan saldos de provisión; el contador debe revertirlos».
+   - No se acepta corregir solo el texto de la descripción.
+   
+   *Por qué:* es lo que ya decidió el 2026-12-15 (punto 7) y hoy no se cumple. Además, el cambio no altera las planillas ya aprobadas, y se evita revertir dos veces y dejar el gasto por debajo de lo real.
+
+7. **Aviso «provisión de vacaciones sin cargos» (observación 8).** Va en la cuadratura hasta que entre B3. El texto dice cuántos trabajadores tienen más de un año de servicio sin goce registrado, cuánto suma su saldo, que se revise el goce (CT art. 130) o se registre la novedad, y que el contador lo ajuste al cierre. Se muestra siempre y no se configura. *Por qué:* la decisión 4 de §34 se lo asignó a PL-CT y B3 no entró.
+
+8. **Indemnización en el finiquito según la causa del fin (observación 9).** `liberarAlTerminar` usa la `causaDeFin` y el `tipoDeContrato` de `relacionesLiquidadas`. Aguinaldo, Bono 14 y vacaciones se cargan y liberan igual que antes. La indemnización:
+   - **Se libera** con renuncia (CT art. 83), con el fin de un plazo fijo u obra **que no forma cadena**, o cuando la misma planilla paga la indemnización (primero se carga y luego se libera el sobrante).
+   - **Se retiene**, con el aviso «provisión de indemnización de [trabajador] retenida: causa X» en la cuadratura, para que el contador la resuelva en el ajuste del cierre. Esto aplica con despido sin causa (CT art. 78 y art. 82; Constitución art. 110), despido indirecto (art. 79), despido justificado (por los 30 días hábiles para reclamar, art. 260), mutuo acuerdo, muerte (por la prestación post mortem, Constitución art. 102 p), causa desconocida y un plazo fijo que forma cadena (art. 26).
+   - La tabla de causas viene de la ley y queda fija.
+   - Configuración `planilla.provisiones.indemnizacion_en_toda_terminacion` (empresa, auditada, `false` por omisión), para la empresa que indemniza siempre por voluntad, reglamento o pacto colectivo: con ella no se libera nunca.
+   
+   *Por qué:* esto **precisa** P-33 a y no lo revierte. P-33 a se decidió para el plazo fijo, que sigue liberándose cuando no forma cadena. Liberar con un derecho vivo quita un pasivo del balance (NIIF para las PYMES 28.31). En el despido justificado elegí retener, como pedía el abogado, por ser lo conservador.
+
+9. **Roles marcados «opcionales» sin alternativa (observación 12).**
+   - Pasan a `segunOperacion` (se exigen con el primer hecho que los usa): `especie_entregada_al_personal`, `ajustes_de_neto_de_planilla`, `provision_cuotas_omitidas` y `mano_de_obra_por_asignar`. La pantalla de enlaces debe avisarlo antes, sin decir «No se detiene nada».
+   - `recuperacion_de_provisiones_laborales` usa como alternativa el gasto de su naturaleza (cambio de estimación, sección 10.16).
+   - `gasto_no_deducible_de_planilla` usa como alternativa `perdidas_no_deducibles`.
+   - Ninguno cae en una cuenta deducible por omisión. El contador puede enlazar otra cuenta.
+   
+   *Por qué:* es la recomendación del contador, y es mejor avisar a tiempo que dejar un hecho sin contabilizar.
+
+10. **Pruebas obligatorias (observaciones 2 y 14).** Son condición para unir. Corren contra la función real `planilla.saldos_de_provision` (0057), `saldosBloqueando` y `saldosDeLaEmpresa`, no contra mapas armados en memoria. Llevan las cifras de referencia del contador (salario de Q3,000):
+   - la (c) con saldo inicial completo (Q3,000 contra la provisión y Q0 al gasto) y con saldo inicial corto (Q2,750 contra la provisión y Q250 al gasto);
+   - el pago de la mitad en diciembre y la otra en enero con `liberar_al_pagar`, sin liberar en diciembre;
+   - el devengo del período nuevo que el cargo no consume;
+   - la anulación de noviembre después del aguinaldo (provisión deudora en Q250, que se ve sin bloquear);
+   - el despido sin causa (se retiene, con aviso) y la renuncia (se libera);
+   - `registrar_provisiones = false` (ninguna línea `provision_*` y aviso del saldo) y el cambio a mitad de mes;
+   - la cadena (el cargo es igual a `computos_de_finiquito.provisionado`);
+   - la provisión parcial con producción y la empresa sin módulo de rubro;
+   - el retiro con devolución a otra cuenta, el faltante con un tercero válido y el faltante con un tercero de otra cuenta (rechazado);
+   - el IVA de la especie según el régimen;
+   - el signo de las reversas y `fecha_de_corte <= al`;
+   - el bloqueo por relación;
+   - el RLS y los privilegios de `movimientos_de_provision` (solo se agrega).
+   
+   *Por qué:* §34, punto 9, y la fila PL-CT ya las exigían; sin ellas el contador no da por buena PL-CT.
+
+*Por qué, en general:* se aceptó lo que recomendaron los especialistas porque es lo correcto en lo legal y lo contable y lo conservador con el dinero y los impuestos. Nada cambia planillas ni reportes ya cerrados: la vigencia va por fecha y las anulaciones invierten lo guardado. Las prácticas válidas quedan como opción por empresa, y las reglas fijas son las que la ley no deja elegir.
+
+### Revisión de PL-CT: provisiones en el finiquito y saldo inicial con «liberar al pagar» (2026-12-16)
+
+**Respuesta del representante del usuario (2026-12-15) — hallazgos de la revisión de PL-CT (provisiones en el finiquito y saldo inicial con liberar_al_pagar)**
+
+Dictámenes:
+- **abogado-laboral-guatemala (correcto con ajustes).** Lo proporcional del aguinaldo (desde el 1-12) y del Bono 14 (desde el 1-07) que se paga al terminar la relación, sea cual sea la causa, es la misma obligación que se provisionó cada mes (Decreto 76-78; Decreto 42-92; CT art. 82). En el finiquito se carga entera la provisión de la cadena; al gasto va solo una diferencia real, como un alza de salario o un promedio distinto. La mitad de enero del aguinaldo (Decreto 76-78, art. 2) es deuda exigible: no se libera en diciembre. La ley no deja margen.
+- **contador-guatemala (correcto con ajustes).** Los hallazgos 1 y 3 son el mismo defecto: el finiquito manda al gasto el proporcional del período abierto y luego libera ese mismo devengo. Eso da un gasto doble y una recuperación ficticia, contra NIIF para las PYMES 28.4 y 28.8. En producción infla el costo contra recuperacion_de_provisiones_laborales, y con PL-11 Cultivos lo capitalizaría dos veces. El punto 2 del representante («el cargo solo toca el período ya cerrado») se pensó para el pago anual ordinario, no para el finiquito. Hallazgo 2: el saldo inicial no se cuenta como devengado, así que se libera en diciembre la mitad que se debe en enero. Ningún caso pide configuración nueva.
+
+Decisiones (todas decididas, ninguna escalada):
+
+1. **Cargo C2 en el finiquito (hallazgos 1 y 3; regla de ley y de NIIF, fija).**
+   - Cuando la relación del pago está en `relacionesLiquidadas`, el cargo de aguinaldo y Bono 14 contra `provision_*` usa el **saldo completo de la cadena** (`saldos.completos`), el mismo que usan `liberarAlTerminar` y `computos_de_finiquito.provisionado`.
+   - Orden: primero lo pendiente del período cerrado, después el período abierto. El total no cambia; el orden sirve para la constancia y el desglose.
+   - Al exceso (gasto o costo del destino) va solo lo pagado por encima de ese saldo. A la liberación va solo el sobrante real que queda después del cargo.
+   - El **devengo de la misma planilla de finiquito** entra en el saldo que se carga. Se prefiere que el cargo incluya la provisión que esa planilla devenga, para que el auxiliar del trabajador quede completo. Si arquitecto-de-datos ve más limpio que el finiquito no provisione los días que ya paga como proporcional, también vale, con tal de que se cumpla la regla de las pruebas.
+   - La regla del período cerrado **sigue vigente en las planillas ordinarias**: el pago de diciembre y enero o el de julio no consume el devengo del período nuevo.
+   - Esto precisa el punto 2 de la respuesta del 2026-12-15, no lo cambia. Se anota también en §23.4.5.
+   - Vacaciones e indemnización (sin corte anual) se siguen cargando contra el saldo completo en el finiquito.
+2. **liberar_al_pagar con saldo inicial (hallazgo 2; regla de ley, fija).**
+   - Un período se tiene por «pagado completo» solo cuando lo pagado (antes, ahora y lo que el saldo inicial declara como pagado) iguala o pasa **lo calculado del período**. El saldo inicial cuyo corte cae dentro del período cuenta como devengado de ese período (§26.7).
+   - Si el saldo inicial no permite separar el período, ese período **no se libera** al pagar y queda para el ajuste del cierre. Retener el pasivo nunca lo subestima.
+   - Se corrige así el texto del punto 2: «lo calculado por Planilla» incluye el saldo inicial.
+3. **Configuración.** No se agrega nada. Quedan como están `registrar_provisiones`, `liberacion_en_produccion` y `sobrante_de_provision` (predeterminado `ajuste_del_cierre`). La forma de pagar el aguinaldo (50 % y 50 %, o 100 % en diciembre) ya la resuelve el cálculo: si se paga el 100 %, la provisión del período queda en cero.
+4. **Pruebas obligatorias antes de unir** (salario de Q3,000, provisión de Q250 al mes):
+   - a) Alta el 1-1-2026, aguinaldo 2026 pagado completo y renuncia el 31-3-2027. El proporcional sale de la provisión: exceso Q0, liberación Q0, saldo Q0.
+   - b) Lo mismo con el Bono 14: pagado en julio, fin el 15-10.
+   - c) Fin el 15-12 con el aguinaldo del período cerrado sin pagar. El cargo consume el período cerrado y el abierto; saldo Q0.
+   - d) Alza de salario en el período abierto: solo la diferencia va al exceso.
+   - e) El caso (a) con destino producción: nada llega a `recuperacion_de_provisiones_laborales`.
+   - f) Corte el 30-06-2026 con saldo inicial de Q1,750, devengo de Q1,250 y Q1,500 pagados en diciembre: liberación Q0 y queda un saldo de Q1,500.
+   - g) Pago de los Q1,500 en enero: cargo de Q1,500, liberación Q0, saldo Q0.
+   - h) Pago de más: solo se libera el sobrante real.
+   - En cada finiquito se verifica además: saldo de `provision_aguinaldo` y `provision_bono_14` igual a 0; provisiones + exceso − liberación igual a lo que la ley le debe al trabajador; y, si lo pagado es igual o mayor que lo provisionado, cargo igual a `computos_de_finiquito.provisionado`.
+
+Por qué: el abogado y el contador coinciden con argumentos de ley (Decreto 76-78, Decreto 42-92, CT art. 82) y de NIIF para las PYMES 28. El dueño acepta la recomendación del especialista y prefiere lo correcto en lo contable y lo conservador: un pasivo ya reconocido no se vuelve a llevar al gasto ni se libera mientras se deba. No cambia ninguna decisión del dueño; hace cumplir C2 y los puntos 2 y 3 de la respuesta anterior.
+
+**Programado (2026-12-16).**
+- `ProvisionadorDeLaPlanilla.paraAprobar`: para las relaciones de `relacionesLiquidadas`, el saldo contra el que se carga y se libera es el de toda la cadena más el devengo de la misma planilla (`saldosDelFiniquito`); las demás relaciones siguen con el del período cerrado. El orden «cerrado y luego abierto» no se materializa: el total es el mismo y no hay desglose por período en el cargo. Las funciones sueltas se movieron a `sobrantes-de-provision.ts`.
+- Migración `0059_funcion_de_saldos_con_saldo_inicial_del_periodo` (antes `0048`; reemplaza la función de la 0049, mismo contrato): el saldo inicial cuyo corte cae dentro del período cuenta como devengado de ese período, y el saldo inicial posterior al cierre del período cerrado no entra en su saldo (es del período abierto).
+- Pruebas: `contabilidad-provisiones-de-planilla-finiquito.api.prueba.ts` (a, b, c, d, e, el sobrante del finiquito, f, g y h).
+- **Pendiente:** la comprobación «cargo igual a `computos_de_finiquito.provisionado`» y la de «provisiones + exceso − liberación igual a lo que la ley debe» quedan para la prueba de punta a punta de PL-QA con el finiquito real (hoy se verifica el saldo en cero y el cargo/exceso/liberación). Un saldo inicial anterior al período cerrado se trata como pendiente del período previo (PL-FT lo confirma en Q0).
+
+*Pendiente:*
+- Cotejar con el texto oficial los numerales marcados «verificar»: art. 21 de la LAT, art. 3 de la Ley del IVA, arts. 86, 97, 99, 133 y 260 del CT.
+
+### Revisión de PL-CT: hallazgos abiertos de la revisión de Opus (2026-12-16)
+
+#### Respuesta del representante del usuario (2026-12-16): hallazgos abiertos de la revisión de PL-CT
+
+**Base.** Esta respuesta parte de cinco hallazgos medios o altos de la revisión y de sus puntos bajos, más los dictámenes de `contador-guatemala` y `abogado-laboral-guatemala`, que coinciden en el fondo. Los dos dictámenes sirven como las confirmaciones que pedía el diseño.
+
+- **Contador: correcto con ajustes.** El día del cierre pertenece al período cerrado, junto con el devengo propio de ese período (Decreto 42-92, arts. 2 y 3; Decreto 76-78, arts. 1 y 2; NIIF para las PYMES 28.4 y 28.8). `provisionado` debe incluir el devengo de la propia planilla. `registrar_provisiones` es una política contable de cada entidad (NIIF para las PYMES 10.7, 10.8, 10.11 y 10.12; Código de Comercio, art. 368). Al 31-12, el pendiente de enero es una deuda cierta del período cerrado. «Pago completo» se mide contra el monto legal. La liberación lleva la llave de su devengo (sección 10.16). Siguen sin cotejar: LAT art. 21 y art. 23 f, Ley del IVA art. 3 num. 6 y la numeración del Decreto 76-78.
+- **Abogado: correcto con ajustes.** El 30-06 y el 30-11 son el último día del período, por ley expresa. La segunda mitad del aguinaldo es una prestación vencida y no un gasto extra. El finiquito que ve el trabajador y la contabilidad deben dar la misma cifra (CT art. 30). Las renovaciones liquidadas en una labor permanente suelen tratarse como una sola relación (CT arts. 12 y 26; criterio reiterado, certeza media). Propone 30 días como plazo prudencial, que no viene de la ley.
+
+**Decisiones.** Ninguna se escala. Los números 1 a 8 son condición para unir PL-CT.
+
+1. **Día del cierre (hallazgos 1 y 5). Fijo, porque es ley.**
+   - `cierreDelPeriodoCerrado` usa `>=`: una fecha de devengo igual al 30-06 o al 30-11 pertenece al período que cierra ese día.
+   - El saldo para C2 suma **el devengo de la misma planilla que corresponde al período cerrado**. A8 sigue excluyendo solo el devengo del período **nuevo**.
+   - Una planilla que cruza el cierre (por ejemplo, una semana del 27-06 al 03-07) reparte su devengo de provisión entre los dos períodos **por días calendario**, con el mismo criterio que P-36 = a.
+   - Pruebas: Bono 14 pagado en la planilla del 16 al 30-06 (cargo al período 2025-2026 y exceso Q0); aguinaldo en una planilla hasta el 30-11; una planilla que cruza el 30-06.
+   - *Por qué:* lo dicen la ley y los dos especialistas. Sin esto hay doble gasto y el pasivo queda sobrevaluado.
+
+2. **`computos_de_finiquito.provisionado` (hallazgo 2). Fijo, opción (a).**
+   - `provisionado` = saldo de la cadena antes de la planilla + devengo de la propia planilla de finiquito, calculado con la función única.
+   - Al recalcular, se recalcula también.
+   - Las comprobaciones «cargo = `provisionado`» y «provisiones + exceso − liberación = lo que la ley debe» entran **en este paso** y no en PL-QA. Así lo exigía la respuesta del 2026-12-16, punto 4.
+   - *Por qué:* es la definición contable, y el documento que firma el trabajador tiene que cuadrar con los libros.
+
+3. **`planilla.contabilidad.registrar_provisiones` (hallazgo 3).**
+   - Se configura **solo a nivel empresa**, es auditada, vale `true` por omisión y rige desde el día 1 del mes siguiente. Se quita el nivel instalación.
+   - La vigencia guarda el **valor efectivo** antes y después del cambio, también al restablecer.
+   - *Por qué:* §34 punto 7 ya la había decidido «(empresa, auditada)», así que el nivel instalación fue un desvío. Además, Soporte no debe poder cambiar la política contable de una empresa ni aplicar un cambio hacia atrás.
+
+4. **Saldo inicial con corte en el cierre o después (hallazgo alto, migración 0048). Fijo.**
+   - `provision_aguinaldo` y `provision_bono14` del saldo inicial = **solo lo devengado del período en curso** hasta el corte.
+   - `*_pendiente_periodo_anterior` va **aparte y se suma**: con corte en el cierre o después, aporta al período cerrado como saldo y como devengado. Lo demás va al período abierto. Un corte antes del cierre aporta todo al período en curso.
+   - La suma de los dos cuadra con el saldo de la cuenta en el puente de apertura.
+   - `arquitecto-de-datos` corrige la función y la ayuda del formulario y la plantilla de PL-13. Texto propuesto: «Provisión de aguinaldo: lo devengado desde el 1-12 hasta el corte, **sin** lo pendiente del período anterior». Como no hay clientes, no se migran datos y no se resta nada en la función.
+   - Pruebas: corte el 31-12, pendiente de Q1,500, provisión de Q250 y pago de Q1,500 en enero. Resultado esperado: cargo Q1,500, exceso Q0, período cerrado en Q0 y período abierto en Q250 sin tocar. Además, el caso espejo del Bono 14 con corte el 30-06.
+   - *Por qué:* lo decidido el 2026-12-15 («lo que se debía en la fecha del corte») y la recomendación de los dos especialistas.
+
+5. **Ayuda del pendiente de enero en el saldo inicial (pregunta del abogado).**
+   - **No se propone una cifra.** El sistema no conoce el aguinaldo del período cerrado, y lo más común es pagarlo al 100 % en diciembre.
+   - Se mantienen la confirmación de «Q0, pagado en su totalidad» y el aviso sin bloqueo del 2026-12-15 (corte entre el 1-dic y el 31-ene).
+   - Se agrega a la ayuda: «si en diciembre pagó solo la mitad, la otra mitad va aquí».
+   - Solo se configuran los montos.
+
+6. **`liberar_al_pagar` (bajo que se sube a medio).**
+   - «Pago completo» = lo pagado del período (antes y ahora, más lo que declare el saldo inicial) ≥ **el monto legal calculado** para ese período y esa cadena, no lo provisionado.
+   - Con la mitad pagada en diciembre no se libera.
+   - La opción se evalúa **por relación**, no se apaga en toda la planilla.
+   - Predeterminado: `ajuste_del_cierre` (C7), sin cambio.
+   - *Por qué:* así lo dice la decisión 2 del 2026-12-15 («lo que calculó Planilla»).
+
+7. **`cotizaIgss` en la liberación.** `LiberacionEnElEvento` lleva el `cotizaIgss` de su devengo y la liberación usa la misma llave. *Por qué:* NIIF para las PYMES 10.16 y lo conservador con el ISR.
+
+8. **Correcciones de control en este paso:**
+   - `saldosBloqueando` bloquea **todas** las relaciones de la cadena.
+   - `ventaja_economica`, `liberacion_en_produccion`, `separar_no_deducibles` y `especie_con_iva` pasan a ser **auditadas** (con motivo). `separar_no_deducibles` avisa, sin bloquear, si el cambio no cae el 1-1.
+   - `avisoDeSaldosPorRevertir` lee el saldo del **rol en Contabilidad**, como dice la decisión 6.
+   - §29 b: sin `planilla.montos.ver`, los avisos de la cuadratura no muestran cifras en Q, solo cuántos son. Los nombres siguen visibles, sin montos. El desglose `saldos_de_los_modulos` no se muestra si algún módulo reserva sus montos: queda solo el total contable. `seguridad` confirma cómo hacerlo.
+
+9. **Renovaciones liquidadas y cadena de la indemnización (CT art. 26).**
+   - Forma cadena toda relación cuya `antiguedad_desde` viene heredada según §23.7.4 (P-39), **aunque la relación anterior tenga finiquito**. Al terminar, su provisión de indemnización **se retiene**, con aviso.
+   - El saldo de provisión de la relación finiquitada sigue cerrado (§26.7 punto 4) y lo ya liberado no se reabre, porque no se tocan registros ya hechos. Si la nueva relación hereda antigüedad de una cuya indemnización se liberó, la cuadratura avisa: «indemnización de [trabajador] con antigüedad desde X, provisionada solo desde Y: ajustar al cierre».
+   - La excepción de temporada ya la resuelven las cuatro condiciones de §23.7.4 (labor temporal), así que no se agrega una casilla.
+   - Se adoptan los 30 días del abogado como predeterminado de P-40 (`planilla.antiguedad.dias_de_hueco_que_no_cortan`, empresa, auditada; 0 o nulo la apaga). Se programan en el paso dueño de la antigüedad y no condicionan la unión de PL-CT.
+   - *Por qué:* es lo conservador. No se libera un pasivo con un derecho vivo (NIIF para las PYMES 28.31), y se respeta P-39.
+
+10. **Bajos con paso dueño (no bloquean):**
+    - Guardar en cada movimiento el detalle (`por_trabajador`, `agregado` o `por_rol`) con que se registró, para que el pago o el cargo lo repitan.
+    - El mensaje de falta de permiso `terceros.ver` y la búsqueda paginada de terceros en `usar-liquidacion.ts`.
+    - Corregir la prueba intermitente de retiros para que no dependa del orden de dos entradas de auditoría.
+    - Unir PL-FT antes o junto con esta rama (orden de las migraciones).
+    - Que `arquitecto-de-datos` confirme el modelo de la cadena y de la vigencia al corregir el punto 4.
+    - El cotejo de LAT arts. 21 y 23 f, Ley del IVA art. 3 y CT arts. 86, 97, 99, 133 y 260 antes de que aparezcan en pantalla. Cotejar también la numeración del Decreto 76-78.
+
+*Por qué, en general:* se aceptó la recomendación de los especialistas porque es lo correcto en lo legal y lo contable y lo conservador con el dinero y los impuestos. Se hacen cumplir decisiones ya tomadas: el 2026-12-15 (puntos 2, 6 y 7) y el 2026-12-16 (punto 4). No se cambia ninguna planilla aprobada ni ningún registro ya hecho. Las reglas fijas son las que fija la ley (fechas de los períodos y definición del saldo). Lo demás es configurable por empresa, con el valor de arriba como predeterminado.
+
+*Para que el dueño revise si quiere:* el plazo de 30 días de P-40, que es la opinión prudencial del abogado y no viene de la ley.
+
+**Programado (2026-12-16).**
+- **Unión con la base** (`6e735dbc`: PL-FT y PL-8 ya están en `main`). Las migraciones de Planilla de esta rama se renumeraron detrás de la `0046`: `0047_provisiones_y_especie_fuera_del_neto` (generada; reúne lo que eran la `0043` de la especie, la `0044` de los movimientos y la `0046` de las vigencias y el tercero del custodio), `0057_funcion_de_saldos_de_provision` (antes `0045`), `0058_funcion_de_saldos_de_provision_por_cadena_y_periodo` (antes `0047`), `0059_funcion_de_saldos_con_saldo_inicial_del_periodo` (antes `0048`), y las nuevas `0060_funcion_de_saldos_con_pendiente_del_saldo_inicial` (punto 4) y `0052_variable_de_las_vigencias_contables` (punto 8). Los conflictos de código se resolvieron conservando lo de ambos lados: la especie sale del neto también en los topes de embargo (`devengadoEnDineroDe`), el evento agrega `cotizaIgss` y `relacionId` a la línea y el detalle de embargos se sigue ocultando. **Segunda renumeración (2026-12-21, al traer la base `241c4370`, que ya trae PL-8c, PL-FTc, PL-12 y PL-12c con Planilla hasta la `0049`):** las de esta rama van detrás de la `0049`: `0056_provisiones_y_variable_de_vigencias` (reúne la antigua `0047` y la `0052` de la variable de las vigencias), `0057_funcion_de_saldos_de_provision`, `0058_funcion_de_saldos_de_provision_por_cadena_y_periodo`, `0059_funcion_de_saldos_con_saldo_inicial_del_periodo` y `0060_funcion_de_saldos_con_pendiente_del_saldo_inicial`; los números de arriba son los anteriores. Contabilidad conserva la `0015` a la `0018` detrás de su `0014`.
+- **Punto 1.** `cierreDelPeriodoCerrado` usa `>=` (`periodos-de-prestacion.ts`). `repartirDevengosEnPeriodos` y `periodoCerradoConElDevengoPropio` (`periodo-cerrado-de-provisiones.ts`) parten el devengo de la planilla por días calendario (`parteDelPeriodoCerrado`, `devengo-por-periodos.ts`): la parte del período cerrado se guarda con la fecha del cierre (`MovimientoPorAgregar.fecha`) y suma al saldo y al devengado del período contra el que se carga. `ArmadorDelEventoDeLaPlanilla` pasa `desde` y `hasta` de la planilla.
+- **Punto 2.** `provisionadoDelFiniquito` (`provisionado-del-finiquito.ts`) es la única definición: la usan el cargo (`saldosDelFiniquito`) y `anotarProvisionado`. El recibo de un finiquito no devenga provisiones (lo devengado hasta el fin está en la ordinaria que debe estar aprobada), así que el devengo propio es cero en el flujo real; si un día lo tuviera, entra por la misma función. Las dos comprobaciones entran como prueba de API.
+- **Punto 3.** `registrar_provisiones` queda solo a nivel empresa (`configuracion-de-contabilidad.ts`). La vigencia guarda el valor efectivo de antes y de después, incluso al restablecer (`cambio-de-registro-de-provisiones.ts`).
+- **Punto 4.** Migración `0051`: la función lee `*_pendiente_periodo_anterior` y lo fecha en el último cierre (30-11 o 30-06) que ya había pasado en la fecha del corte, así que con un corte del 31-12 el pago de enero lo encuentra como saldo y como devengado del período cerrado, y `provision_*` queda en el período abierto. Con un corte antes del primer cierre posible se comporta igual que antes. Ayuda del formulario y notas de la plantilla de PL-13 con el texto aprobado.
+- **Punto 5.** La ayuda del pendiente de aguinaldo agrega «si en diciembre pagó solo la mitad, la otra mitad va aquí».
+- **Punto 6.** `liberar_al_pagar` se evalúa por relación (solo se excluyen las liquidadas) y el pago completo cuenta todo lo pagado del período, también lo que va al gasto por falta de provisión (`pagadoAhoraCentavos`).
+- **Punto 7.** `LiberacionEnElEvento.cotizaIgss`; la regla de Contabilidad ya no fuerza `true`.
+- **Punto 8.** `saldosBloqueando` con `cadena` bloquea todas las relaciones de la cadena (también las ya liquidadas). Las cuatro variables pasan a `auditada`. `separar_no_deducibles` guarda su cambio en `vigencias_de_provisiones` (columna `variable`, rige desde hoy) y la cuadratura avisa si no cae el 1-1. Con el registro apagado, Planilla deja de informar sus líneas de provisión y avisa a Contabilidad (`saldosPorRevertir`): la revisión del cierre avisa solo mientras el **mayor** de esos roles conserve saldo (`hallazgos-de-saldos-por-revertir.ts`). Los avisos de la cuadratura de Planilla ya no traen cifras en Q, y la revisión de la apertura no da `saldos_de_los_modulos` ni `puente_del_contador` si algún módulo reserva sus montos (queda `diferencia_en_la_puente`).
+- Pruebas: `contabilidad-provisiones-de-planilla-periodos.api.prueba.ts` (puntos 1, 4 y 6), `contabilidad-provisiones-de-planilla-liberacion.api.prueba.ts` (puntos 2, 6, 7 y bloqueo de la cadena), `planilla-vigencia-de-provisiones.api.prueba.ts` (puntos 3 y 8) y las de dominio y de casos de uso de cada pieza.
+- **Pendiente.**
+  - **Monto legal del período (punto 6). Resuelto el 2026-12-16 retirando la opción (ver «Anticipos, beneficiario y monto legal»).** Hoy «pago completo» se mide contra lo que Planilla calculó del período (su devengo más lo que declaró el saldo inicial). El monto legal exacto (promedio o salario vigente, como el finiquito) para una relación que sigue en curso no se calcula todavía: debe crearse un puerto que lo dé y cambiar `calculadoDelPeriodoCentavos`. Hasta entonces, con lo provisionado por encima de lo legal no se libera al pagar (queda para el ajuste del cierre, que es lo conservador).
+  - **Punto 9 completo**: que forme cadena la relación con antigüedad heredada aunque la anterior tenga finiquito (la función `saldos_de_provision` excluye a las finiquitadas de la cadena de saldos y de `miembros_de_la_cadena`; hace falta una columna aparte), la retención de la indemnización con su aviso, el aviso «indemnización de [trabajador] con antigüedad desde X, provisionada solo desde Y» y los 30 días de P-40 como predeterminado. Van en el paso dueño de la antigüedad y no condicionan la unión de PL-CT.
+  - **Punto 10**: el detalle con que se registró cada movimiento, el mensaje de `terceros.ver` y la búsqueda paginada de terceros en `usar-liquidacion.ts`, y la prueba intermitente de retiros.
+  - **Provisionado con provisiones sin registrar**: `computos_de_finiquito.provisionado` suma todos los movimientos y el cargo solo los contables; coinciden mientras la empresa registre las provisiones. Si hubo meses sin registrar, la diferencia va al gasto por diseño.
+  - Confirmación de `arquitecto-de-datos` del modelo de la cadena y de la vigencia, y de `seguridad` sobre cómo se ocultan los montos reservados.
+  - Cotejo de LAT arts. 21 y 23 f, Ley del IVA art. 3, CT arts. 86, 97, 99, 133 y 260 y la numeración del Decreto 76-78.
+
+### Anticipos, beneficiario de las retenciones y monto legal (2026-12-16)
+
+#### Respuesta del representante del usuario (2026-12-16): anticipos, beneficiario de las retenciones y monto legal en PL-CT
+
+**Base.** Cinco hallazgos medios de la revisión, que en el fondo son tres: anticipos (1 y 4), beneficiario (2 y 5) y `liberar_al_pagar` (3). Hay dictamen de `contador-guatemala` y de `abogado-laboral-guatemala`, y los dos coinciden. Sus dictámenes cuentan como las confirmaciones que pedía el diseño. Nada se escala. El dueño puede revisar todo.
+
+**Resumen de los dictámenes**
+- **Contador: correcto con ajustes.**
+  - Sin partida al pagar el anticipo, la cuenta del trabajador queda con saldo acreedor y el banco no cuadra con el mayor (C. de Comercio art. 368).
+  - Pago: Debe `cuentas_por_cobrar_a_empleados` (tercero = trabajador) / Haber banco o caja. Al pagar no se retiene ISR ni se calcula IGSS; eso pasa cuando se devenga en la planilla.
+  - Reversión: la partida contraria, con fecha de la anulación.
+  - Condonación: es remuneración afecta a ISR y a IGSS (LAT art. 68; CT art. 88). Como cuenta incobrable no se deduce (LAT art. 21 num. 20, solo del giro habitual); como salario sí se deduce. Propone la variable `tratamiento_de_condonacion` con `ingreso_afecto_en_planilla` por omisión. Mientras no exista, pendiente visible.
+  - Retenciones sin tercero: el auxiliar por acreedor es obligatorio.
+  - `liberar_al_pagar` medido contra lo devengado incumple el punto 6. El monto legal es el total que calcula el motor. Si no se tiene, hay que retirar la opción.
+- **Abogado: correcto con ajustes.**
+  - El anticipo es un crédito del patrono y no es salario cuando se entrega (CT arts. 97 y 99). Un saldo acreedor en los libros parece un descuento sin causa.
+  - Condonación: pendiente visible, no rechazo.
+  - En el embargo, el patrono es depositario (CT arts. 96 y 97). Debe poder probar cuánto entregó a cada beneficiario y por cada orden. Lo mismo vale para la cuota sindical (art. 61) y los préstamos de terceros.
+  - Beneficiario obligatorio en embargos nuevos. En los que ya existen sin él, solo aviso.
+  - Monto legal: aguinaldo, 100 % del salario ordinario de 1-dic a 30-nov (Decreto 76-78). Bono 14, promedio de 1-jul a 30-jun (Decreto 42-92). En los dos casos es proporcional al tiempo.
+  - Si se pagó de menos, no se libera nunca. Si se pagó de más, el pago cuenta como completo y lo de más va al gasto.
+  - Aplicar solo al aguinaldo y al Bono 14. Las vacaciones y la indemnización quedan fuera.
+
+**Decisiones** (los números 1 a 3 son condición para unir PL-CT)
+
+1. **Partidas del anticipo (hallazgos 1 y 4). Son fijas, porque son la definición contable.**
+   - `DatosDelAnticipoEnElEvento` lleva `cuentaBancariaId`, o `null` en `efectivo_sin_banco` (A1, §34 decisión 3), y el `terceroId` del trabajador.
+   - Regla `planilla.anticipo_pagado`: Debe `cuentas_por_cobrar_a_empleados` (tercero = trabajador) / Haber la cuenta contable de la cuenta bancaria o, si es efectivo, el rol de caja de la empresa.
+   - Regla `planilla.anticipo_anulado` con `tipo = reversion`: la partida contraria, con la fecha de la anulación. La partida original no se toca.
+   - Cada anticipo `vigente` que se entregó después de la apertura debe tener su partida de entrega, también si vino del formulario o de Excel sin `PagarAnticipo`. Los saldos de antes de la apertura entran por el auxiliar en la apertura (§29). El programador revisa todas las entradas.
+   - Prueba obligatoria: un anticipo pagado por Bancos produce **una sola** partida, la de Planilla. Así, si un día Bancos contabiliza los movimientos con origen, la prueba falla y no hay duplicado.
+   - Se corrige la nota de §34 «PL-8: no hay descuentos ni anticipos», que quedó vieja con la unión a `6e735dbc`.
+   - *Por qué:* lo piden los dos especialistas. Sin estas partidas se pierde el rastro del dinero y el libro de salarios queda en contra del patrono.
+
+2. **Condonación de anticipos.**
+   - **En PL-CT:** `anticipo_anulado` con `tipo = condonacion` (y el cierre con saldo) **no se ignora ni se rechaza**. Queda como hecho **pendiente visible** en Contabilidad, con el texto «condonación de anticipo pendiente de tratamiento», el trabajador, la fecha y el monto (el monto solo para quien tenga permiso de ver montos de planilla). La cuenta por cobrar no se mueve hasta que se decida. Se mantiene el aviso `condonacion_puede_ser_salario`.
+   - **En PL-8c:** se programa `planilla.anticipos.tratamiento_de_condonacion` (cuenta y empresa, `auditada: true`). Como el contador ya confirmó que la condonación es salario afecto, el predeterminado es `ingreso_afecto_en_planilla`, tal como lo previó §31.4 punto 3. Las opciones son:
+     - `ingreso_afecto_en_planilla` (predeterminado): ingreso afecto «Anticipo condonado» en la siguiente planilla abierta del trabajador o en su liquidación, con un descuento del mismo monto. El neto queda en cero y se calculan IGSS e ISR.
+     - `gasto_no_deducible`: con aviso del riesgo ante el IGSS y la SAT, y marcado en la conciliación de la renta.
+     - `pendiente_del_contador`.
+     - Las condonaciones ya hechas no se recalculan. Antes de condonar se sigue proponiendo descontar el saldo en la liquidación (CT art. 99).
+   - **Vale registrado por error (pregunta 1 del contador), también en PL-8c:** al anular un anticipo `vigente` sin movimiento de Bancos se pregunta «¿Se entregó el dinero al trabajador?».
+     - «Sí»: es condonación.
+     - «No»: es `reversion` (partida contraria a la de entrega), sin aviso de salario y sin ingreso afecto.
+     - El control no cambia en ninguno de los dos casos: permiso `planilla.anticipos.condonar`, separación de funciones, motivo obligatorio, y la respuesta queda en la auditoría.
+     - Esto precisa §31.5 punto 1, que era decisión del representante y no del dueño. Allí se aceptaba que «el contador descarta el aviso». Con la variable en `ingreso_afecto_en_planilla`, un vale duplicado se volvería salario afecto de forma automática, y eso es pagar IGSS e ISR sobre dinero que no se entregó.
+   - *Por qué:* hay que tratar lo correcto en lo legal y lo deducible. En la condonación hay dinero en juego, y nada se pierde en silencio.
+
+3. **Beneficiario en las retenciones (hallazgos 2 y 5).**
+   - Es una corrección fija, porque es obligación legal del depositario. `LineaParaElEvento` lleva el `beneficiarioTerceroId` del descuento, y el beneficiario entra en la **llave de agregación** de las líneas de `retenciones_a_terceros_por_pagar` (cumple A4, §34 decisión 3).
+   - En los embargos, la llave lleva también el descuento (la orden), y la descripción de la línea lleva el número de orden. Así se separan dos procesos del mismo juzgado.
+   - **Embargos nuevos:** el beneficiario es **obligatorio** al crear o editar un embargo, porque la orden siempre lo dice.
+   - **Embargos ya existentes sin beneficiario, y préstamos o cuota sindical sin beneficiario:** la planilla no se bloquea, porque la retención es obligatoria aunque falte el dato. Hay aviso al aprobar, y la línea sin tercero aparece en la cuadratura como «retención sin beneficiario».
+   - IGSS e ISR retenidos no llevan tercero en la línea, porque el acreedor sale del rol.
+   - **Confidencialidad:** antes de unir, `seguridad` confirma cómo se oculta el tercero de las líneas de embargo en los reportes y auxiliares de Contabilidad para quien no tenga `planilla.embargos.ver` (P-14). El predeterminado es ocultar el nombre y dejar visible el total.
+   - *Por qué:* los dos especialistas coinciden. Sin el auxiliar por beneficiario, el patrono puede terminar pagando dos veces. Se bloquea donde la ley no deja elegir (el embargo nuevo) y se avisa donde el riesgo es bajo.
+
+4. **`liberar_al_pagar` y el monto legal (hallazgo 3).** Se cumple el punto 6 de la respuesta anterior y no se cambia.
+   - «Pago completo» = lo pagado del período (antes, ahora, en el finiquito y lo que declare el saldo inicial) ≥ el **total legal del período** que calcula el motor de Planilla al pagar la prestación para esa relación o cadena: salario ordinario, promedio cuando varía y proporción del tiempo. Con la suspensión se usa la misma regla de proporción del motor. No se compara con lo provisionado ni con lo pagado.
+   - Si se pagó menos, no se libera. Con la mitad pagada en diciembre tampoco se libera. Si se pagó más, el pago cuenta como completo y lo de más va al gasto.
+   - Se aplica **solo al aguinaldo y al Bono 14**. Las vacaciones y la indemnización siguen con `ajuste_del_cierre` y con la regla de P-33 y §34.
+   - **Para unir hay dos caminos válidos:**
+     - (a) un puerto que entregue ese total del motor y reemplace `calculadoDelPeriodoCentavos`, con pruebas de salario que bajó, de promedio y de pago de la mitad;
+     - (b) si el motor no lo da sin un cálculo nuevo, **quitar `liberar_al_pagar` de los valores aceptados** y dejar solo `ajuste_del_cierre` hasta tener el puerto.
+   - Lo que no se une es una opción visible que no hace lo que promete.
+   - Predeterminado: `ajuste_del_cierre` (C7), sin cambio. Lo único configurable por empresa es la elección entre las dos opciones; la definición de «completo» la fija la ley.
+
+5. **Rol aparte para préstamos (pregunta 5 del contador).**
+   - Se agrega el rol opcional `prestamos_y_deudas_de_empleados`, que usa `cuentas_por_cobrar_a_empleados` como alternativa. Por omisión es una sola cuenta.
+   - El contador puede enlazar una cuenta propia para separar anticipos de salario y préstamos o deudas con el patrono.
+   - *Por qué:* las dos prácticas existen y no cuesta ofrecerlo.
+
+*Por qué, en general:* se aceptó lo que recomendaron los especialistas porque es lo correcto en lo legal y lo contable y lo conservador con el dinero y los impuestos. Las anulaciones son partidas contrarias y ningún registro ya hecho se toca. Se bloquea solo donde la ley no deja elegir o donde se pierde dinero; en lo demás, avisos. Lo que admite más de una práctica queda configurable por empresa con estos valores como predeterminado.
+
+*Pendiente (no bloquea la unión):*
+- PL-8c: la variable `tratamiento_de_condonacion` y la pregunta «¿se entregó el dinero?».
+- El cotejo con el texto oficial de LAT arts. 21 num. 20, 68, 72 y 73; CT arts. 61, 88, 96, 97 y 99; Decreto 76-78 art. 1; Decreto 42-92 arts. 2 y 3, y C. de Comercio art. 368, antes de mostrarlos en pantalla.
+
+**Programado (2026-12-16).**
+- **Punto 1 (anticipos).** `DatosDelAnticipoEnElEvento` lleva `terceroId` y `cuentaBancariaId` (de `cuentaDelMovimiento`; nula sin banco). `eventos-de-anticipos.ts` arma los tres eventos (`publicarAnticipoPagado`, `publicarAnticipoYaEntregado`, `publicarAnticipoAnulado`) y lo usan `RegistrarAnticipo`, `PagarAnticipo`, `CrearDescuento` (formulario y Excel), `AnularDescuento` y `TerminarDescuento`. Contabilidad: `planilla-anticipos.ts` (`ReglaDeAnticipoDePlanillaPagado`: Debe `cuentas_por_cobrar_a_empleados` con el tercero / Haber el banco por su llave o `caja_general_de_planilla`; `ReglaDeAnticipoDePlanillaAnulado`: `reversion` es la cancelación `reversar` con la fecha de la anulación sobre el origen `planilla.anticipos`). Revisión de las entradas: un anticipo entra por `RegistrarAnticipo` (Bancos o efectivo), `PagarAnticipo` (por pagar), el formulario o Excel (`CrearDescuento` con clase `anticipo`: se informa como `efectivo_sin_banco` con la fecha de inicio del descuento como fecha de la entrega; lo anterior al inicio contable lo descarta Contabilidad como `anterior_al_inicio`) y la deuda con el patrono no informa nada. Prueba obligatoria: `contabilidad-hechos-anticipos-de-planilla.api.prueba.ts` (un anticipo de Bancos deja una sola partida y ninguna del movimiento).
+- **Punto 2 (condonación).** `anticipo_anulado` con `tipo = condonacion` lo publica anular un anticipo vigente sin movimiento de Bancos (también el del formulario, que antes no publicaba nada) y terminar un anticipo con saldo. La regla lanza `CondonacionDeAnticipoPendiente` (código `condonacion_de_anticipo_pendiente`): el hecho queda `con_error`, visible en los hechos sin partida, con el texto «Condonación de anticipo pendiente de tratamiento», el tercero del trabajador y la fecha; **el monto no viaja ahí** (se ve en Planilla con `planilla.montos.ver`). La cuenta por cobrar no se mueve. El aviso `condonacion_puede_ser_salario` se mantiene.
+- **Punto 3 (beneficiario).** `LineaParaElEvento` lleva `beneficiarioTerceroId`, `descuentoId` y `ordenDelEmbargo` (el expediente); la llave de agregación de las retenciones a terceros suma el beneficiario y, en los embargos, el descuento; la línea del evento trae `descripcion` («Embargo, orden X») y Contabilidad la pone en la línea con el tercero del beneficiario. Crear o editar un embargo sin beneficiario responde `embargo_sin_beneficiario` (400); el Excel de descuentos ganó la columna «Beneficiario» (por nombre del tercero). Aprobar devuelve `advertencias` con `retencion_sin_beneficiario` (sin cifras, sin bloquear) y la cuadratura de Contabilidad avisa «Retención sin beneficiario: N líneas».
+- **Punto 4 (monto legal).** El motor no entrega el total legal del período para un pago de aguinaldo o Bono 14 de una planilla ordinaria (se paga con conceptos manuales, P-3) sin un cálculo nuevo, así que se tomó el camino (b): `planilla.contabilidad.sobrante_de_provision` solo acepta `ajuste_del_cierre`; se quitó `sobranteDeAnuales`, `AnualPagado` y el cálculo de `anualesPagados`. Lo que sobra de las provisiones de aguinaldo y Bono 14 queda para el ajuste del cierre; el finiquito sigue liberando (P-33).
+- **Punto 5 (rol).** `prestamos_y_deudas_de_empleados` (opcional; sin enlace usa `cuentas_por_cobrar_a_empleados`), migración de Contabilidad `0016_pl_ct_rol_de_prestamos_y_deudas`. Hoy lo usa el faltante del retiro que se cobra al custodio; el anticipo de salario sigue en `cuentas_por_cobrar_a_empleados`.
+- **Pendiente.**
+  - **Puerto del monto legal** (motor de Planilla) para volver a ofrecer `liberar_al_pagar`, con pruebas de salario que bajó, promedio y pago de la mitad.
+  - **Editar el monto de un anticipo ya informado:** resuelto (2026-12-16, «Revisión de PL-CT: confidencialidad del embargo…», abajo).
+  - **Confidencialidad de los embargos en Contabilidad:** resuelta (2026-12-16, abajo).
+  - **Deuda con el patrono:** su cobro ya se abona al mismo rol que la cargó (2026-12-16, abajo); su partida de origen sigue en PL-8c.
+  - La fecha de la entrega de un anticipo del formulario es la de inicio del descuento: si el dato real difiere, el contador lo corrige con una partida manual.
+
+#### Respuesta del representante del usuario (2026-12-16): revisión de PL-CT (confidencialidad del embargo, monto de un anticipo ya informado y deuda con el patrono)
+
+**Base.** Tres hallazgos medios de la revisión. Dictaminaron `contador-guatemala` y `abogado-laboral-guatemala`. Coinciden en los hallazgos 1 y 3. En el 2 difieren solo en cómo tratar la subida del monto: el contador propone una entrega complementaria y el abogado, bloquearla. Nada se escala. El dueño puede revisarlo todo.
+
+**Resumen de los dictámenes**
+- **Contador: correcto con ajustes.**
+  - Embargos:
+    - se guardan el tercero y la orden, porque sin ellos se cae el auxiliar por beneficiario (C. de Comercio arts. 368 y 372; CT arts. 96 y 97);
+    - sin `planilla.embargos.ver`, en lugar del nombre se ve una referencia corta y fija de la orden, y en la descripción «Embargo judicial», sin el expediente;
+    - el total queda visible;
+    - falta revisar el lado del pago.
+  - Anticipo ya informado:
+    - si se baja el monto, se publica la condonación de la diferencia como pendiente visible;
+    - si se sube, recomienda (a) una entrega complementaria y acepta (b) el bloqueo con 422.
+  - Deuda con el patrono:
+    - el cobro debe abonar el mismo rol que se cargó (NIIF para las PYMES 11);
+    - corregirlo completo y probar que el saldo queda en Q0 por tercero.
+- **Abogado: correcto con ajustes.**
+  - Embargos:
+    - el tercero se conserva, porque prueba lo que entregó el depositario;
+    - el nombre y el expediente revelan un proceso de familia y a veces a un menor (Ley PINA; Constitución art. 24), así que se ocultan en todos los lectores;
+    - el beneficiario puede ser el juzgado (depósitos judiciales).
+  - Anticipo:
+    - subir el monto es entregar dinero nuevo, y sin vale es un descuento sin causa (CT art. 99), así que pide bloquear el cambio de monto hasta PL-8c;
+    - bajarlo mezcla dos cosas: la reversión de un error y la condonación, que es salario (CT art. 88).
+  - Deuda: su causa jurídica no es la del anticipo y se distingue siempre.
+  - Pide que el descuento de un faltante exija que el trabajador reconozca la deuda.
+
+**Decisiones** (1, 2 y 3 son condición para unir PL-CT)
+
+1. **Confidencialidad del embargo en Contabilidad (P-14).**
+   - **Lo que se guarda no cambia.** La línea conserva `beneficiarioTerceroId` y la orden en la llave de agregación (decisión 3 de la respuesta anterior). El expediente se queda en Planilla y en el evento solo se usa para la llave.
+   - **Lo que se muestra sin `planilla.embargos.ver`:**
+     - en lugar del tercero, «Beneficiario de embargo (reservado)» con una referencia opaca y fija por orden (por ejemplo «EMB-0003»), para que el auxiliar se vea separado por orden y cuadre;
+     - la descripción es «Retención judicial», sin el número de expediente;
+     - el monto y los totales del rol `retenciones_a_terceros_por_pagar` quedan visibles.
+   - **Dónde se aplica:** en todos los lectores de Contabilidad:
+     - diario, mayor y auxiliares;
+     - el reporte y el auxiliar por tercero (también el del tercero que además es proveedor o cliente: sus líneas de embargo salen enmascaradas);
+     - las exportaciones a Excel y PDF;
+     - los hechos sin partida, la cuadratura («retención sin beneficiario» sin nombres) y la auditoría de las partidas.
+   - **Exportación completa para la SAT, un juez o un auditor:** exige `planilla.embargos.ver`. Al contador externo o al auditor se le puede asignar ese permiso por rol.
+   - **Ayuda del formulario del embargo:** dice que el beneficiario es «a quien se paga según la orden» y que puede ser el juzgado o el Organismo Judicial.
+   - **Configurable:** no hay variable nueva. El control es el permiso `planilla.embargos.ver`, que cada cuenta asigna por rol. La regla de ocultar es fija, porque es un dato protegido y no una práctica que se pueda elegir.
+   - **Condición para unir:** `seguridad` revisa en el código que el enmascarado cubra todos esos lectores. Con los dos dictámenes, el «cómo» ya queda definido y esa revisión cumple la confirmación que pedía la decisión 3.
+   - **Pendiente, no bloquea:** el lado del pago (Bancos o Cuentas por pagar). Quien paga necesita el nombre y la cuenta. Mi recomendación:
+     - en la pantalla de pago se ve el beneficiario, porque el cheque o la transferencia lo llevan;
+     - nunca se ve el expediente;
+     - en Contabilidad, la línea del pago que cancela la retención de un embargo se enmascara igual.
+     - Si basta el permiso de pagar o hace falta `planilla.embargos.ver`, lo define `seguridad` en el paso que programe ese pago.
+   - *Por qué:* los dos especialistas coinciden. Se conserva la prueba del depositario y se protege la intimidad de la familia y del menor. El total visible permite cuadrar sin conocer a nadie.
+
+2. **Editar el monto total de un anticipo ya informado a Contabilidad.**
+   - **Bajar el monto.** Sigue permitido con el permiso `planilla.anticipos.condonar`, la separación de funciones y el motivo obligatorio (§31.5 punto 2).
+     - Ahora además publica `planilla.anticipo_anulado` con `tipo = condonacion` y `saldoCondonadoCentavos` igual a la diferencia. Si conviene un evento hermano de condonación parcial, el nombre lo decide `arquitecto-de-datos`.
+     - En Contabilidad queda como hecho pendiente visible: «Condonación de anticipo pendiente de tratamiento». La cuenta por cobrar no se mueve, igual que en la anulación.
+     - El caso «vale mal capturado, no se entregó el dinero» se separa en PL-8c, con la pregunta «¿se entregó el dinero?». Mientras tanto, el contador lo resuelve desde el pendiente.
+   - **Subir el monto.** Se bloquea con 422 (código propuesto: `anticipo_informado_no_sube`) mientras el anticipo tenga su partida de entrega informada.
+     - El mensaje indica que el dinero nuevo se registra como otro anticipo: un vale nuevo, con su pago, su separación de funciones y su partida.
+     - Esto cambia mi decisión 3 del 2026-12-15 solo para los anticipos ya informados. Esa decisión era del representante, no del dueño, y ya sugería registrar el dinero nuevo como otro anticipo.
+     - La deuda con el patrono, que no informa su origen hasta PL-8c, sigue como allí se decidió: motivo y `planilla.descuentos.aumento_de_deuda`.
+   - **Sigue editable:** la cuota, el porcentaje y la fecha de inicio, con las reglas de §31.5.
+   - **En PL-8c** se reabre la subida con un ajuste publicado, junto con la pregunta «¿se entregó el dinero?».
+   - **Configurable:** nada nuevo. Siguen `planilla.anticipos.separacion_de_funciones` y `planilla.descuentos.aumento_de_deuda`. El bloqueo es fijo y temporal, porque es un control de integridad: sin él, la cuenta por cobrar queda con saldo acreedor.
+   - **Pruebas:**
+     - bajar el monto deja un hecho de condonación pendiente por la diferencia y la cuenta por cobrar no se mueve;
+     - subir el monto de un anticipo informado da 422;
+     - después de descontar todo, el saldo del trabajador en la cuenta queda en Q0.
+   - *Por qué no la entrega complementaria (a):* supone que el dinero salió de caja y crea una contrapartida que nadie confirmó. El dueño prefiere lo conservador con el dinero, y un vale nuevo deja la prueba de la entrega (CT art. 99). El contador aceptó (b) como válida.
+
+3. **Deuda con el patrono: se carga y se cobra contra el mismo rol.** Se corrige completo en PL-CT.
+   - La línea del evento distingue la deuda con el patrono del anticipo de salario. Puede ser con la clase o con una naturaleza propia `deuda_con_el_patrono`; lo decide `arquitecto-de-datos`. El disfraz `naturalezaSinDetalleDeEmbargo` no cambia.
+   - La regla `lineasDeDescuento` acredita la deuda a `prestamos_y_deudas_de_empleados`, o a `cuentas_por_cobrar_a_empleados` si ese rol no está enlazado, con el tercero del trabajador. El anticipo sigue en `cuentas_por_cobrar_a_empleados`.
+   - El faltante cobrado al custodio sigue cargando `prestamos_y_deudas_de_empleados`. Cuando el custodio es trabajador, su tercero es el del trabajador (§27.4 punto 4), para que el auxiliar por tercero se cancele.
+   - El `siFalta` del rol se queda como está, porque ya será verdad.
+   - **Prueba:**
+     - con el rol enlazado: faltante de Q500 cobrado al custodio que es trabajador, descontado en dos planillas, y saldo Q0 por tercero en la cuenta enlazada;
+     - sin el rol enlazado: el mismo caso da Q0 en `cuentas_por_cobrar_a_empleados`.
+   - **Configurable:** solo el enlace del rol, que ya existe (por omisión, una sola cuenta: decisión 5). «Se cobra contra donde se cargó» es fijo, porque así funciona la partida doble.
+   - La partida de origen de una deuda registrada en Planilla, que no es un faltante, sigue en PL-8c.
+   - *Por qué:* los dos especialistas coinciden y la corrección es pequeña. Con la alternativa mínima, el rol quedaría a medias.
+
+4. **Reconocimiento de la deuda por el trabajador (pregunta del abogado).** Va en PL-8c y no bloquea la unión.
+   - Variable nueva `planilla.descuentos.reconocimiento_de_deuda`: empresa e instalación, `auditada: true`.
+     - **Predeterminado `exigir`:** para crear un descuento de deuda con el patrono (el faltante del custodio u otra deuda) se pide la constancia firmada por el trabajador (número o archivo) o la resolución que la reconoce.
+     - **`avisar`:** se permite con el aviso `deuda_sin_reconocimiento`.
+   - Sin reconocimiento, la deuda se queda como cuenta por cobrar a gestionar y no se descuenta en planilla.
+   - *Por qué configurable:* el abogado lo pide fijo, pero el artículo exacto tiene certeza media y las dos prácticas existen. El predeterminado es el suyo, el más protector. Así lo dicen el principio del dueño (solo es fijo lo que la ley no deja elegir) y el criterio de que lo legal y conservador sea el predeterminado.
+
+5. **Permiso de tesorería para pagar un embargo.** Lo define `seguridad` cuando se programe el pago de retenciones. Se toma la recomendación del punto 1.
+
+*Por qué, en general:* se aceptó lo que recomendaron los especialistas porque es lo correcto en lo legal y lo contable. Donde difieren, se eligió lo conservador con el dinero. Ningún registro ya hecho se toca: la condonación queda como pendiente y la corrección va en un vale nuevo. Se bloquea solo donde se rompe la cuenta por cobrar o se perdería la prueba del patrono. Lo que admite dos prácticas queda configurable, con el valor protector como predeterminado.
+
+*Pendiente (no bloquea la unión):*
+- PL-8c: la subida del monto con un ajuste, la pregunta «¿se entregó el dinero?», `tratamiento_de_condonacion`, `reconocimiento_de_deuda` y el origen de la deuda con el patrono.
+- El enmascarado en el pago del embargo (Bancos y Cuentas por pagar): `seguridad` ya lo dejó fijo el 2026-12-21 (ver abajo).
+- El cotejo con el texto oficial de C. de Comercio arts. 368 y 372, Código Tributario art. 112, Constitución arts. 24 y 102, CT arts. 88, 96, 97 y 99 y Ley PINA antes de mostrarlos en pantalla.
+
+**Programado (2026-12-16).**
+- **Punto 1 (confidencialidad).**
+  - *Cómo se oculta:* las líneas de contabilidad ganaron `permiso_de_lectura` y `referencia_reservada` (migración de Contabilidad `0017`, con una restricción de que van juntas). Planilla marca la línea de la retención de un embargo con `reserva` (`{ permiso: 'planilla.embargos.ver', referencia }`) y la descripción «Retención judicial»; el número de expediente ya no sale de Planilla (se quitó `ordenDelEmbargo`: la llave de agregación usa el descuento).
+  - *La referencia:* `EMB-` más 8 caracteres hexadecimales de un hash del descuento (`referenciaDeEmbargo`): fija por orden y opaca. Decisión del programador en lugar de un número secuencial (sin migración de Planilla); la probabilidad de colisión entre órdenes de una empresa es despreciable.
+  - *Quién lo levanta:* la unidad de trabajo fija `app.lecturas_reservadas` con los permisos de `PERMISOS_DE_LECTURA_RESERVADA` (`core/contratos/contabilidad.contratos.ts`; hoy solo `planilla.embargos.ver`) que tiene el usuario (`empresaActivaDe`), y la función `contabilidad.puede_ver_reserva(permiso)` (migración `0018`) los compara. Un módulo con otra lectura reservada la suma a esa lista.
+  - *Dónde se aplica:* `infraestructura/persistencia/lectura-reservada.ts` (`terceroVisible`, `claveDelAuxiliar`, `nombreDelAuxiliar`, `reservaLevantada`) en la ficha de la partida (`terceroId` nulo y `referenciaReservada`), el libro del mayor y del auxiliar, el auxiliar por tercero (sin permiso, un renglón «Beneficiario de embargo (reservado) EMB-…» por orden, con su saldo; buscar por el tercero no encuentra sus líneas reservadas, aunque también sea proveedor), el filtro de partidas por tercero y la apertura. El diario, las impresiones en PDF y Excel y los estados usan esos mismos lectores. La auditoría de las partidas guarda la partida sin el tercero de las líneas reservadas (`partidaParaAuditoria`). Los hechos sin partida y la cuadratura no llevan nombres. Una prueba (`lectura-reservada.prueba.ts`) obliga a que un lector nuevo del tercero de una línea pase por esas expresiones.
+  - *Pruebas:* `contabilidad-embargos-reservados.api.prueba.ts` (ficha, auxiliar con y sin permiso, búsqueda por tercero, mayor y diario, auditoría).
+  - *Pendiente:* el enmascarado del pago del embargo (Bancos y Cuentas por pagar): hace falta `planilla.embargos.ver` además del permiso de pagar y la línea del pago lleva la misma reserva. La revisión de `seguridad` del enmascarado en el código se hizo el 2026-12-21 y cumple la condición para unir (ver «Respuesta del representante del usuario (2026-12-21)»).
+- **Punto 2 (monto de un anticipo ya informado).** `EditarDescuento` publica `planilla.anticipo_anulado` (`condonacion`, por la diferencia) al bajar el monto de un anticipo, y el dominio rechaza subirlo con `AnticipoInformadoNoSube` (422, `anticipo_informado_no_sube`). Un anticipo con su pago registrado ya no se corregía (`anticipo_pagado_no_se_corrige`); la regla alcanza a los del formulario y Excel, que se informan al crearlos. Pruebas: `contabilidad-anticipos-editados.api.prueba.ts`. El nombre del evento no cambió (se reutiliza `anticipo_anulado`; si `arquitecto-de-datos` prefiere un hermano de condonación parcial, es un cambio de nombre).
+- **Punto 3 (deuda con el patrono).** Decisión de `arquitecto-de-datos` tomada por el programador: la línea del evento lleva la naturaleza `deuda_con_el_patrono` solo hacia afuera (como el disfraz del embargo): el concepto sigue con la naturaleza `anticipo` y `LineaParaElEvento` trae `claseDeDescuento`. La llave de agregación también separa la deuda del anticipo aunque compartan concepto. Contabilidad la abona a `prestamos_y_deudas_de_empleados` con alternativa `cuentas_por_cobrar_a_empleados` y el tercero del trabajador. Pruebas: `contabilidad-deuda-con-el-patrono-de-planilla.api.prueba.ts` (con y sin el rol enlazado, saldo Q0 por tercero) y `eventos-de-planilla.prueba.ts`.
+- **Puntos 4 y 5:** sin código; quedan en PL-8c y en el paso del pago de retenciones.
+#### Respuesta del representante del usuario (2026-12-21): condición para unir PL-CT y hallazgos bajos
+
+**Base.** Para unir PL-CT faltaba una condición: que `seguridad` revisara en el código el enmascarado del embargo (§34, decisión 1). Además había seis hallazgos bajos. Dictaminaron `seguridad` y `contador-guatemala`. Nada se escala al dueño. El dueño puede revisarlo todo.
+
+**Resumen de los dictámenes**
+- **Seguridad: se cumple la condición para unir.**
+  - Revisó todo esto y está bien:
+    - `app.lecturas_reservadas` es local de la transacción y sale de constantes. Un proceso sin contexto http queda enmascarado.
+    - `contabilidad.puede_ver_reserva` es `security invoker`, tiene `search_path` fijo y no da `execute` a `public`.
+    - Lectores enmascarados: ficha, diario, mayor, auxiliar y auxiliar por tercero, filtro y búsqueda (no hay oráculo, ni siquiera en el conteo), apertura, exportaciones y libros impresos, auditoría de las partidas, hechos y cuadratura.
+    - La reversa conserva la reserva. La API y el Excel no aceptan `permisoDeLectura` ni `referenciaReservada` como entrada. Ningún otro módulo lee las líneas.
+  - Hallazgos:
+    - **Medio (1):** una línea **manual** con el beneficiario en `retenciones_a_terceros_por_pagar` queda sin reserva. Hoy la retención solo se cancela así, y quien no tiene el permiso ve al beneficiario junto a su EMB-.
+    - **Bajo (2):** la prueba `lectura-reservada.prueba.ts` solo busca un texto literal y en una carpeta.
+    - **Bajo (3):** la EMB- es un hash sin llave y usa `''` si falta el descuento.
+    - **Bajo (4):** el `motivo` de la auditoría de los recursos sensibles queda visible.
+    - **Bajo (5), riesgo residual aceptado:** cruzando montos se puede saber qué trabajador está embargado, pero no quién es el beneficiario ni el expediente.
+  - Pago del embargo: hace falta `planilla.embargos.ver` además del permiso de pagar, y la línea del pago lleva la misma reserva. Es fijo.
+- **Contador: correcto con ajustes. Nada de lo suyo bloquea.**
+  - El enmascarado no cambia saldos. Pide que la prueba compare el total del auxiliar con permiso y sin él.
+  - Retención sin beneficiario: aviso al aprobar y bloqueo al pagar.
+  - Beneficiario obligatorio en el formulario del embargo.
+  - Pago parcial del IGSS: hoy no existe. Si llega a existir, la cuota laboral se aplica primero.
+  - `detalle_de_sueldos_por_pagar`: el pago debe repetir el detalle con que se aprobó.
+  - Fecha del anticipo: la de la entrega del dinero, no la del inicio del descuento (NIIF para las PYMES 11).
+  - Referencia EMB-: debe ser única por empresa.
+  - Cotejo de artículos:
+    - LAT art. 23 lit. f, LAT art. 21 num. 20 y Ley del IVA art. 3 num. 6: correctos. Se cotejaron con fuentes secundarias; antes de mostrarlos en pantalla hay que cotejar la redacción literal con el Diario de Centro América.
+    - Decreto 76-78 (arts. 1, 2 y 4) y CT arts. 86, 97, 99, 133 y 260: los coteja el abogado.
+
+**Revisión de `seguridad` (2026-12-21).** El enmascarado cubre la ficha, el diario, el mayor, el auxiliar, el auxiliar por tercero, el filtro y la búsqueda, la apertura, las exportaciones y los libros impresos, la auditoría de las partidas, y los hechos y la cuadratura. **Se cumple la condición para unir PL-CT.** Se quita de los pendientes de «Programado (2026-12-16)».
+
+**Decisiones**
+
+1. **La línea manual con el beneficiario del embargo hereda la reserva (hallazgo medio 1).**
+   - **Regla:** si una línea manual usa una cuenta y un tercero que ya tienen líneas reservadas, hereda la reserva con la referencia de la orden.
+     - Quien tiene `planilla.embargos.ver` elige la orden en el formulario.
+     - Quien no tiene el permiso recibe un rechazo **genérico**, que no confirma que ese tercero sea beneficiario de un embargo.
+     - El índice y la forma de elegir la orden los diseña `arquitecto-de-datos`.
+   - **Cuándo:** no bloquea la unión de PL-CT. Es requisito del paso que programe el pago de retenciones (Bancos o CxP) y debe estar programado antes de que una empresa real registre embargos. Mientras tanto, la ayuda del formulario de la partida manual avisa que una retención judicial se cancela desde su pago.
+   - **Configurable:** no. Es un dato protegido (Constitución art. 24; Ley PINA), no una práctica que se elija.
+   - *Por qué:* no hay clientes todavía, así que no se frena el paso. Aun así es la misma exposición que la decisión 1 del 2026-12-16 mandó cerrar en todos los lectores.
+2. **`motivo` de la auditoría en recursos sensibles (hallazgo bajo 4).**
+   - **Predeterminado:** `FiltroDeAuditoriaSensible` también oculta el `motivo` sin el `permisoParaVer` del recurso. En su lugar muestra «Motivo reservado». Lo demás de la entrada (quién, cuándo, acción) sigue visible para el control.
+   - **Además:** el campo del motivo, al anular un embargo o reversar una partida reservada, lleva la ayuda «No escriba datos del proceso ni nombres».
+   - **Configurable:** no hay variable. El control es el permiso por rol que ya existe.
+   - **Cuándo:** va en el mismo paso que la decisión 1. Es un cambio pequeño de `core/bitacora`, con prueba en `lectores-de-auditoría`.
+   - *Por qué:* la decisión 1 del 2026-12-16 pidió ocultar en todos los lectores, y un texto libre no se controla solo con una ayuda.
+3. **Prueba que vigila a los lectores del tercero (hallazgo bajo 2).**
+   - Ampliar `lectura-reservada.prueba.ts`:
+     - recorrer todo `servidor/src`;
+     - marcar también `tercero_id` dentro de `sql` y todo `select()` sin columnas sobre `lineasDePartida`;
+     - impedir que un caso de uso arme un `PartidaDto` desde la entidad.
+   - Agregar a `contabilidad-embargos-reservados.api.prueba.ts` la comparación del total del auxiliar con permiso y sin él (pedido del contador).
+   - **Cuándo:** va en el mismo paso que la decisión 1.
+   - El `REVOKE SELECT (tercero_id)` con lectura por vista queda como defensa futura y lo evalúa `arquitecto-de-datos`.
+4. **Referencia EMB- (bajo 3 de seguridad y 6 del contador).**
+   - **Única por empresa:** con restricción y reintento, o con un número por empresa.
+   - **Sin valor de respaldo:** un embargo sin `descuentoId` lanza un error de invariante.
+   - **Formato:** HMAC con un secreto de la instalación, o número secuencial por empresa. Lo decide `arquitecto-de-datos` antes de la primera empresa real, porque un cambio de formato solo se aplicaría a las líneas nuevas y no se reescriben las ya registradas.
+   - **Configurable:** no.
+5. **Retención sin beneficiario.**
+   - **Al aprobar:** queda el aviso `retencion_sin_beneficiario`, que no bloquea. El cliente debe mostrarlo (pendiente de PL-6c o PL-8c: `usar-ventanas-de-planilla.ts` hoy ignora las `advertencias`).
+   - **Al pagar esa retención:** el paso del pago exige el beneficiario y bloquea, porque no se puede pagar a nadie.
+   - **Configurable:** no.
+   - *Por qué:* aviso cuando el riesgo es bajo y bloqueo cuando se pierde dinero.
+6. **Beneficiario obligatorio en el formulario del embargo (PL-8c).**
+   - Ya estaba decidido (2026-12-16, punto 1). La ayuda dice que puede ser el juzgado o el Organismo Judicial.
+   - **Configurable:** no.
+7. **Pago parcial de la declaración del IGSS.**
+   - **Ahora:** sigue prohibido, igual que en PL-10. La boleta es por el total y `HechoIncompleto` es correcto.
+   - **Si se habilita** (por ejemplo, un convenio por mora): se planifica entonces con el orden cuota laboral → patronal → IRTRA → INTECAP, con el resto como pasivo pendiente y los recargos aparte.
+   - **Configurable:** cuando exista, el orden será configurable por empresa, con ese predeterminado.
+   - *Por qué:* no hay un caso real, y la cuota laboral es dinero retenido al trabajador.
+8. **Cambio de `detalle_de_sueldos_por_pagar` con planillas aprobadas sin pagar.**
+   - **Al cambiar la variable:** si hay planillas aprobadas sin pagar, se **avisa** y se listan. No se bloquea.
+   - **Valor guardado:** la planilla aprobada guarda el valor con que se aprobó, en ella o en su evento. El pago usa ese valor, así que el cambio vale solo para las planillas que se aprueben después.
+   - **Cuándo:** va con el punto 10 de §34 («guardar el detalle de cada movimiento»).
+   - **Predeterminado:** sigue `por_trabajador`, a nivel empresa y auditada.
+   - *Por qué:* no cambia registros ya hechos. Es un error de presentación del auxiliar y no se pierde dinero, así que basta un aviso.
+9. **Fecha de entrega de un anticipo (PL-8c).**
+   - La pregunta «¿se entregó el dinero?» pide también la fecha de entrega.
+   - **Predeterminado:** la fecha que capture el usuario y, si no la da, la del movimiento de Bancos.
+   - **Configurable:** no (NIIF para las PYMES 11.12).
+   - Hasta PL-8c sigue la limitación conocida: la fecha es la de inicio del descuento y el contador la corrige con una partida manual.
+10. **Riesgo residual aceptado (bajo 5 de seguridad):** sin cambios ahora.
+11. **Cotejo de artículos.**
+    - **Cotejadas** (con fuentes secundarias): LAT art. 23 lit. f, LAT art. 21 num. 20 y Ley del IVA art. 3 num. 6. Falta el cotejo literal antes de mostrarlas en pantalla.
+    - **Pasan a `abogado-laboral-guatemala`:** Decreto 76-78 (arts. 1, 2 y 4) y CT arts. 86, 97, 99, 133 y 260.
+    - No bloquea.
+
+*Por qué, en general:* se tomaron las recomendaciones de los dos especialistas. La condición para unir quedó cumplida con el dictamen de `seguridad`, y lo pendiente se agrupa en el paso del pago de retenciones para no alargar PL-CT ni crear otro cuello de botella. Lo que protege datos personales es fijo. Se avisa donde el riesgo es bajo y se bloquea donde se paga dinero. No se cambia ningún registro ya hecho.
+
+*Pendiente (no bloquea la unión):*
+- **Paso del pago de retenciones** (Bancos o CxP), que debe estar antes de que una empresa real registre embargos:
+  - decisiones 1, 2 y 3;
+  - el permiso `planilla.embargos.ver` más el de pagar;
+  - la línea del pago reservada;
+  - el bloqueo al pagar una retención sin beneficiario.
+- **Antes de la primera empresa real:** decisión 4 (`arquitecto-de-datos`).
+- **PL-6c o PL-8c:** mostrar las `advertencias` al aprobar.
+- **PL-8c:** decisiones 6 y 9.
+- **Punto 10:** decisión 8.
+- **Cotejo de artículos:** lo que pasó a `abogado-laboral-guatemala` (decisión 11).
+
+**Programado en esta tanda (2026-12-21).** Con su prueba:
+- Decisión 4, «sin valor de respaldo»: `referenciaDeEmbargo` lanza un error de invariante si falta el `descuentoId` (`eventos-de-planilla.prueba.ts`). La unicidad y el formato quedan para `arquitecto-de-datos` (no se pueden resolver con un índice: una orden se repite legítimamente en cada planilla).
+- Decisión 1, «mientras tanto»: el formulario de la partida manual (`FormularioDePartida.vue`) avisa que una retención judicial se cancela desde su pago.
+- Todo lo demás de la respuesta queda como pendiente en la tabla de pasos (PL-8b, PL-8c, PL-6c, PL-CT/punto 10).
+- **Unión con la base `241c4370`** (2026-12-21): las migraciones de Planilla de esta rama pasaron a la `0050` a la `0054` y, al unirse detrás de PL-EL (2026-12-21), a la `0056` a la `0060` y se anotó en la sección «Unión con la base» (arriba). Los números de Contabilidad no cambian (`0015` a `0018`).
+
+#### Respuesta del representante del usuario (2026-12-21), PL-CT: embargo que llega desde la condición del trabajador
+
+**Respuesta del representante del usuario (2026-12-21), PL-CT: embargo que llega desde la condición del trabajador.**
+
+Problema: la API y la importación de Excel dejaban poner EMB_JUDICIAL, EMB_ALIMENTOS o un concepto propio con naturaleza de embargo en la condición, aunque el editor no los ofreciera. La línea resultante no tiene descuento programado, y al aprobar, `referenciaDeEmbargo` lanzaba un `Error` genérico. Resultado: un 500 que dejaba sin aprobar toda la planilla.
+
+**Decisión, opción (a):**
+1. `motivoDeNoAsignar` rechaza en la condición, siempre (también si el concepto ya estaba asignado), todo concepto con naturaleza `embargo_judicial` o `embargo_alimentos`. La regla va por naturaleza, no por código. El rechazo es un ErrorEsperado 422 con código propio y el mensaje «Los embargos se registran en Descuentos, con su orden judicial». Vale igual en el formulario, la API y la importación de Excel, donde sale como error de su fila y columna.
+2. Si una condición ya guardada tiene un embargo, el **cálculo** (para verlo antes) y la aprobación responden un ErrorEsperado 422 (por ejemplo `planilla.embargo_sin_orden`) que nombra al trabajador y al concepto. Nunca responden un 500. El mensaje no lleva juzgado, expediente ni beneficiario, para mantener la reserva de P-14.
+3. No se vuelve a la referencia EMB- compartida, porque juntaría órdenes distintas y rompería la prelación y el auxiliar.
+4. **Fijo y no configurable por empresa.** La ley solo admite un embargo por orden judicial (CT arts. 96 y 97; CPCyM art. 523 y siguientes), y los límites y la prelación necesitan cada retención unida a su orden. Lo que la ley deja abierto ya es configurable por instalación (`planilla.embargos.*`, C12 y P-14). No hay migración de datos porque no hay clientes.
+5. Pruebas:
+   - rechazo 422 en la API, con EMB_JUDICIAL y con un concepto propio de naturaleza embargo;
+   - error en su fila al importar;
+   - una condición con embargo sembrada en la base da 422, y no 500, al calcular y al aprobar;
+   - el mensaje no expone datos de la orden.
+
+**Por qué:** el diseño ya decía que los embargos van en la ficha de Descuentos de PL-8c y no en la condición. Esta decisión hace que el servidor cumpla esa regla, que hasta ahora solo cumplía el cliente. Se bloquea porque se rompe un control legal y de permisos, y se evita que un solo dato frene el pago de todos (CT art. 92).
+
+**Resumen de los dictámenes:**
+- **contador-guatemala:** la opción (a) es la correcta. La (b) sola es el mínimo y queda corta. Volver a la referencia EMB- compartida es incorrecto. La regla va por naturaleza y no se configura por empresa.
+- **seguridad:** hay validación solo en el cliente (CWE-602) y una denegación de servicio por un dato guardado (CWE-754), las dos de gravedad media. Recomienda (a), más el 422 al calcular para los datos que ya existen, sin datos de la orden en el mensaje. El bloqueo debe ser fijo.
+- **Pregunta de seguridad, respondida:** no hay un caso real de un descuento con naturaleza de embargo que no venga de una orden judicial. Los anticipos y préstamos tienen sus propias naturalezas y entran por Descuentos.
+
+**Programado (2026-12-21).** Con su prueba:
+- `EmbargoEnLaCondicion` (422, `embargo_en_la_condicion`) en `motivoDeNoAsignar` y `exigirConceptosAsignables` (`conceptos-de-condicion.prueba.ts`; API en `planilla-embargos-en-la-condicion.api.prueba.ts`, con EMB_JUDICIAL y un concepto propio).
+- `EmbargoSinOrden` (422, `embargo_sin_orden`): `CalculadorDeLaPlanilla` lo lanza al calcular una planilla que no es complementaria (persona y concepto por su código, de `PersonaParaCalcular.nombre`), y `ArmadorDelEventoDeLaPlanilla.aprobada` lo lanza si una línea de embargo no trae descuento programado (`ConsultasDeRecibos.embargosSinOrden`).
+- La importación de Excel de trabajadores no trae conceptos de condición, así que no hay fila que rechazar hoy; si una importación futura los admite, pasa por el mismo `exigirConceptosAsignables` y el error sale por fila y columna.
+
 ## 34. PL-8c programado (2026-12-15)
 
 Solo cliente (salvo el anticipo sin medio de pago de §34.2, que cambia `RegistrarAnticipo`; sin migraciones). Es administración: la lista lleva Excel (importar y exportar, solo con
@@ -5429,6 +6856,739 @@ Las confirmaciones que el diseño pedía al abogado y al contador quedan cumplid
 - **Punto 4.** La confirmación sin medio dice «Se registra un anticipo … queda por pagar; lo paga quien tenga acceso a Bancos. Se descontará cuando se entregue» y no pide firma ni huella; la que sí paga agrega que, si la empresa separa funciones o Bancos pide aprobación, queda por pagar (el cliente no adivina la configuración). `AYUDA_DE_CLASE.anticipo` nombra «Registrar y pagar anticipo». El enlace del aviso `embargo_sin_minimo_conocido` pasa a PL-8d (no es barato en este paso).
 
 **Para otro paso:** PL-8b exige el beneficiario al pagar la retención; PL-8d lee `tratamiento_de_condonacion` en el texto de «Terminar», agrega el aviso y filtro de anticipos por pagar con más de N días, el enlace del aviso de embargos y lo demás de la fila.
+
+## 37. PL-8d: diseño de datos (2026-12-21)
+
+_Lo planifica `arquitecto-de-datos` como pide la fila PL-8d (§16). Parte de las decisiones de §31.1.1, §31.3 a §31.6, §34, §34.1 y
+§34.2, y del patrón de pagos y retiros de §27 (PL-9). Revisado contra el código de main al 2026-12-21: tablas de
+`descuentos-programados.tablas.ts`, `retiros-de-efectivo.tablas.ts`, `pagos-de-recibos.tablas.ts` y `novedades.tablas.ts`, y migraciones
+de Planilla hasta la 0049. La base de desarrollo no tiene ninguna fila en `planilla.descuentos_programados`, así que no hay datos
+que rellenar (no hay clientes). Aquí solo hay datos, RLS, privilegios y migración; las reglas de dominio se nombran cuando la base
+las necesita. Las preguntas que quedan abiertas están en §37.11 y van primero a los especialistas y al `representante-del-usuario`._
+
+### 37.1 Resumen
+
+| Punto de la fila | Qué cambia en la base |
+|---|---|
+| a) subtipo y constancia | 5 columnas en `descuentos_programados` (`subtipo_de_deuda`, `constancia_tipo`, `constancia_numero`, `constancia_fecha`, `constancia_archivo_id`) y sus checks |
+| b) abono y reintegro | Tabla nueva `planilla.abonos_y_reintegros`; el saldo resta los abonos y suma los reintegros |
+| c) `vale_del_periodo` | Forma nueva en los checks de `descuentos_programados`; función nueva para lo que tomó la planilla del período del vale |
+| d) `periodos_minimos` y vista previa | Columna `periodos_minimos_del_plan` (foto de la configuración al crear el anticipo); la vista previa no guarda nada |
+| e) aumento de deuda e inicio lejano | Sin tabla nueva: la constancia del aumento reemplaza la del descuento y la anterior queda en la auditoría `corregir` |
+| f) tratamiento de la condonación | Tabla nueva `planilla.condonaciones`; el ingreso afecto va por **novedades** de origen `descuentos` |
+| g) y j) reportes | Sin tabla nueva: leen `condonaciones`, `descuentos_programados` y `entregas_de_anticipos` con los índices de abajo |
+| h) efectivo del anticipo (sin banco y de un retiro) | Tabla nueva `planilla.entregas_de_anticipos`; forma de pago nueva `efectivo_de_retiro`; lo repartido del retiro cuenta los anticipos |
+| i) y k) | Sin cambios de datos (texto que lee la configuración, DTO y acciones del servidor) |
+
+Fuera de Planilla: dos conceptos de sistema en Bancos (§37.8), la unión de claves en `core/contratos/bancos.contratos.ts` y las tres
+tablas nuevas en `core/base-datos/restricciones-de-planilla.ts` (§37.7).
+
+### 37.2 Convivencia con PL-8f (se programa en paralelo sobre la misma tabla)
+
+PL-8f agrega a `planilla.descuentos_programados` las columnas `en_la_liquidacion`, `monto_en_la_liquidacion` y
+`alcanza_indemnizacion`, con sus checks. Para que unir sea sencillo, PL-8d sigue estas reglas:
+
+1. **No toca el disparador `planilla.proteger_descuento_aplicado`** (`AR010`). Las columnas nuevas de PL-8d quedan protegidas solas,
+   porque el disparador compara `to_jsonb(NEW) - libres` con `to_jsonb(OLD) - libres` y ninguna de ellas está en `libres`. Lo mismo
+   les pasa a las de PL-8f. Por eso la constancia (también el archivo) no se cambia después de que una planilla aprobada aplicó el
+   descuento; abrir el archivo «de nulo a valor» queda como pregunta (§37.11, P-8d-4) para un paso posterior a la unión de las dos filas.
+2. **No cambia checks que PL-8f pueda tocar.** Solo se reescriben `descuentos_forma_valida`, `descuentos_forma_con_su_cuota` y
+   `descuentos_pago_de_anticipo`. Los checks nuevos de PL-8d van en un archivo propio,
+   `infraestructura/persistencia/descuentos-programados.constancias.ts` (función `reglasDeConstanciaYPlan(t)`, con su propio tipo
+   `Columnas`), y se suman a la tabla con una sola línea. Las columnas nuevas van **juntas, después de `beneficiarioTerceroId`**, en
+   `descuentos-programados.tablas.ts`.
+3. **Funciones compartidas que PL-8d reemplaza:** `planilla.terminar_descuentos_cubiertos` y `planilla.reabrir_descuentos_cubiertos`
+   (§37.6). Si PL-8f también las reemplaza, quien una en segundo lugar junta las dos versiones a mano en su propia migración. Un
+   `CREATE OR REPLACE` posterior borraría sin aviso el cambio del otro. La prueba de base de §37.10 (punto 4) lo detecta.
+4. **Migraciones.** Las dos filas generarán una `0050` de Planilla. Quien una en segundo lugar borra su migración generada y su
+   instantánea (`meta/`), la vuelve a generar con `bd:generar` sobre la base ya unida y renumera su migración `--custom`. Nunca se
+   juntan a mano dos instantáneas de drizzle.
+5. **El saldo tiene una sola fuente.** El finiquito de PL-8f descuenta «el saldo completo» del anticipo. Ese saldo debe salir de la
+   misma función de dominio `saldoDelDescuento` (§37.4) que usa el motor ordinario; si no, ignoraría los abonos.
+
+### 37.3 a) Subtipo y constancia en `planilla.descuentos_programados`
+
+**Columnas nuevas** (todas aceptan nulo; la obligación la dan los checks):
+
+| Columna | Tipo | Nulo | Para qué |
+|---|---|---|---|
+| `subtipo_de_deuda` | `text` | sí | `prestamo`, `tienda_o_comisariato` o `danos`; solo en `deuda_con_el_patrono`, donde es obligatorio |
+| `constancia_tipo` | `text` | sí | `documento_firmado` (pagaré, contrato o vale firmado), `documento_de_venta`, `aceptacion_escrita` o `sentencia` |
+| `constancia_numero` | `text` | sí | Número del vale, pagaré o documento de venta (serie y número), o número del expediente de la sentencia (1 a 60 letras) |
+| `constancia_fecha` | `date` | sí | Fecha del documento |
+| `constancia_archivo_id` | `uuid` | sí | El archivo escaneado (opcional); llave `(constancia_archivo_id, empresa_id)` → `core.archivos (id, empresa_id)` (`archivos_id_empresa_unico` ya existe), sin borrado en cascada |
+
+**Checks nuevos** (en `descuentos-programados.constancias.ts`):
+
+```sql
+-- descuentos_deuda_con_subtipo
+(clase = 'deuda_con_el_patrono') = (subtipo_de_deuda is not null)
+-- descuentos_subtipo_valido
+subtipo_de_deuda is null or subtipo_de_deuda in ('prestamo', 'tienda_o_comisariato', 'danos')
+-- descuentos_constancia_segun_la_clase (CT arts. 61, 62 y 99; §34 decisión 4; regla fija)
+   (clase = 'deuda_con_el_patrono' and (
+        (subtipo_de_deuda = 'prestamo' and constancia_tipo = 'documento_firmado')
+     or (subtipo_de_deuda = 'tienda_o_comisariato' and constancia_tipo = 'documento_de_venta' and constancia_numero is not null)
+     or (subtipo_de_deuda = 'danos' and (constancia_tipo = 'aceptacion_escrita'
+                                         or (constancia_tipo = 'sentencia' and constancia_numero is not null)))))
+or (clase = 'anticipo' and (constancia_tipo is null or constancia_tipo = 'documento_firmado'))
+or (clase not in ('deuda_con_el_patrono', 'anticipo') and constancia_tipo is null)
+-- descuentos_constancia_completa («número o fecha»; el archivo solo con constancia)
+   (constancia_tipo is null and constancia_numero is null and constancia_fecha is null and constancia_archivo_id is null)
+or (constancia_tipo is not null and (constancia_numero is not null or constancia_fecha is not null))
+-- descuentos_constancia_numero_largo
+constancia_numero is null or char_length(trim(constancia_numero)) between 1 and 60
+```
+
+- El anticipo **puede** llevar `documento_firmado`: lo usa el aumento de deuda con `exigir_constancia` (§37.5 e). Las demás clases no
+  llevan constancia en este paso. Los embargos ya tienen su orden (juzgado y expediente). Para la cuota sindical, la solicitud del
+  sindicato (§31.3 punto 3) usaría estas mismas columnas con un tipo nuevo; es la pregunta P-8d-5.
+- «Préstamo sin intereses» (art. 99) no se guarda: el monto total es el capital y lo recuerda la ayuda.
+- `tienda_o_comisariato` no se enlaza por llave con el documento de Ventas: Planilla no depende de Cuentas por cobrar, así que el
+  número va en texto (P-8d-6).
+- **Índice:** `descuentos_constancia_archivo_idx` en `(constancia_archivo_id)` `where constancia_archivo_id is not null` (la llave lo
+  necesita).
+- **Archivo:** se sube por una ruta del módulo dueño (`POST /planilla/descuentos/:id/constancia`, PDF o imagen revisados como todo
+  archivo subido, con qpdf). Solo se puede mientras ninguna planilla aprobada haya aplicado el descuento (lo impide `AR010`). La
+  revisa `seguridad` dentro del paso.
+- **Dominio e importación:** la misma regla vive en `validarDescuento` (código `constancia_obligatoria`, `danos_sin_aceptacion_ni_sentencia`,
+  con el campo en `detalles`), y Excel suma las columnas «Subtipo de deuda», «Tipo de constancia», «Número de constancia» y «Fecha de
+  constancia» (el archivo no se importa). PL-8dc quita del cliente la exigencia provisional de la autorización escrita en
+  `deuda_con_el_patrono`.
+
+### 37.4 b) Abono y reintegro: `planilla.abonos_y_reintegros`
+
+Son dos movimientos con nombre propio y ninguno es un «descuento negativo» (§34 decisión 5). Van en una sola tabla porque comparten
+descuento, monto, fecha, motivo, anulación y el efecto sobre el saldo; el `tipo` dice cuál es.
+
+| Columna | Tipo | Nulo | Notas |
+|---|---|---|---|
+| `id` | `uuid` | no | `idPrimario()` |
+| `empresa_id` | `uuid` | no | → `core.empresas`, `on delete cascade` |
+| `descuento_id` | `uuid` | no | El descuento al que se abona o del que se reintegra |
+| `localidad_id`, `grupo_de_pago_id` | `uuid` | no | Las del descuento, para el alcance; siguen al descuento por la llave en cascada (abajo) |
+| `tipo` | `text` | no | `abono` (el trabajador devuelve dinero) o `reintegro` (se le devuelve lo descontado de más) |
+| `forma` | `text` | no | Abono: `efectivo` o `deposito`. Reintegro: `en_planilla`, `transferencia` o `cheque` |
+| `fecha` | `date` | no | Del cobro o del pago; en `en_planilla`, la del registro |
+| `monto` | `numeric(14,2)` | no | > 0 |
+| `motivo` | `text` | no | 10 a 300 letras |
+| `movimiento_id` | `uuid` | sí | Depósito (abono) o nota de débito o cheque (reintegro) de Bancos; → `bancos.movimientos (id, empresa_id)` |
+| `recibido_por` | `text` | sí | Quién recibió el efectivo del abono (3 a 150 letras) |
+| `novedad_id` | `uuid` | sí | La novedad con la que el reintegro `en_planilla` entra a la planilla; → `planilla.novedades (id, empresa_id)` |
+| `termino_el_descuento` | `boolean` | no, `false` | El abono dejó el saldo en cero y terminó el descuento (sin condonar) |
+| `estado` | `text` | no, `'vigente'` | `vigente` o `anulado` |
+| `fecha_de_anulacion` | `date` | sí | |
+| `motivo_de_anulacion` | `text` | sí | 10 a 300 letras |
+| `...marcasDeTiempo`, `...autoria` | | | |
+
+**Llaves:**
+- `abonos_descuento_fk`: `(descuento_id, localidad_id, grupo_de_pago_id, empresa_id)` → `planilla.descuentos_programados (id,
+  localidad_id, grupo_de_pago_id, empresa_id)` **`on update cascade`**, sin borrado en cascada. Hace falta un `unique` nuevo en el
+  descuento: `descuentos_alcance_unico (id, localidad_id, grupo_de_pago_id, empresa_id)`, en una sola línea de la tabla.
+  - Por qué: `planilla.ubicar_descuentos_de` mueve el descuento cuando cambia la condición de la persona. La cascada mueve sus hijos
+    sin tocar esa función.
+  - PostgreSQL corre las acciones de las llaves como dueño de la tabla y sin forzar RLS. Así, los privilegios de `arrancar_app` y la
+    RLS no las frenan; lo confirma la prueba de §37.10.
+  - Es el mismo patrón de llave compuesta con alcance de `lineas_de_recibo` → `recibos`, ahora con cascada.
+- `abonos_movimiento_fk` → `bancos.movimientos (id, empresa_id)` y `abonos_novedad_fk` → `planilla.novedades (id, empresa_id)`.
+
+**Checks:**
+
+```sql
+-- abonos_tipo_y_forma
+   (tipo = 'abono' and forma in ('efectivo', 'deposito'))
+or (tipo = 'reintegro' and forma in ('en_planilla', 'transferencia', 'cheque'))
+-- abonos_forma_completa
+   (forma = 'efectivo' and char_length(trim(recibido_por)) between 3 and 150 and movimiento_id is null and novedad_id is null)
+or (forma in ('deposito', 'transferencia', 'cheque') and movimiento_id is not null and recibido_por is null and novedad_id is null)
+or (forma = 'en_planilla' and novedad_id is not null and movimiento_id is null and recibido_por is null)
+-- abonos_monto_positivo
+monto > 0
+-- abonos_motivo_largo
+char_length(trim(motivo)) between 10 and 300
+-- abonos_termina_solo_el_abono
+not termino_el_descuento or tipo = 'abono'
+-- abonos_estado_y_anulacion
+   (estado = 'vigente' and fecha_de_anulacion is null and motivo_de_anulacion is null)
+or (estado = 'anulado' and fecha_de_anulacion is not null and char_length(trim(motivo_de_anulacion)) between 10 and 300)
+```
+
+**Índices:** `abonos_id_empresa_unico (id, empresa_id)`; `abonos_descuento_idx (descuento_id, fecha)` (sirve también a la cascada);
+`abonos_lista_idx (empresa_id, tipo, fecha)`; `abonos_movimiento_unico (movimiento_id) where movimiento_id is not null`;
+`abonos_novedad_unico (novedad_id) where novedad_id is not null`.
+
+**RLS:** `politicaPorEmpresa()`, `politicaPorAlcance(ALCANCE_DE_LOCALIDADES, 'localidad_id')` y
+`politicaPorAlcance(ALCANCE_DE_GRUPOS, 'grupo_de_pago_id')`, igual que el descuento.
+
+**Disparador** `planilla.proteger_abono_o_reintegro()` (`BEFORE INSERT OR UPDATE`, `security definer`, `search_path` fijo, SQLSTATE
+`AR010`, que ya traduce `errores-de-protecciones.ts`):
+- al insertar un `abono`, el descuento debe ser `anticipo` o `deuda_con_el_patrono` y estar `vigente`
+  (`abono_de_descuento_no_condonable`);
+- un registro `anulado` no vuelve a `vigente` (`abono_o_reintegro_anulado`).
+
+**El saldo.** Hoy el saldo es `monto_total − tomado`. Pasa a ser una sola función de dominio:
+
+```
+saldoDelDescuento = monto_total − tomado (o aprobado, en la lista) − Σ abonos vigentes + Σ reintegros vigentes
+```
+
+- El motor (`LectorDeDescuentosDeCalculoDrizzle`) suma los abonos y reintegros vigentes de los descuentos que lee con una consulta
+  Drizzle normal. Calcular ya exige ver a todas las personas, y la tabla tiene el mismo alcance que el descuento.
+  `planilla.descontado_de_los_descuentos` **no cambia**.
+- La lista y la ficha (`ConsultasDeDescuentos`), la condonación (`saldoCondonado`), `exigirCondonacionPermitida` y el finiquito de
+  PL-8f usan la misma función.
+- `terminar_descuentos_cubiertos` y `reabrir_descuentos_cubiertos` cuentan los abonos y reintegros (§37.6).
+
+**Reglas de dominio que la base apoya:**
+- Abonar o reintegrar bloquea el descuento (`descuentoBloqueado`, `for update`) y pone `actualizado_en = now()` en el descuento. Así,
+  `descuentos_cambiados_tras_calcular` obliga a volver a calcular la planilla que ya lo había tomado; no hace falta tocar esa función.
+- **Abono:** como máximo, el saldo (con lo aprobado). Si lo deja en cero, en la misma transacción el descuento pasa a `terminado`,
+  con el motivo «Saldo pagado con abono» y `cubierto_en_planilla_id` nulo. El abono se guarda con `termino_el_descuento = true` y no
+  hay condonación ni aviso de salario.
+- **Reintegro:** como máximo, lo descontado en planillas aprobadas menos lo ya reintegrado. En un descuento `terminado`, solo hasta
+  dejar el saldo en cero (lo que se descontó de más); si es más, se pide anular la planilla. Vale para cualquier clase (en un
+  embargo, la reintegra el patrono y no el juzgado); pide `planilla.embargos.ver` si el descuento es un embargo.
+- **Cómo se paga el reintegro** (`planilla.descuentos.forma_de_reintegro`, §37.9):
+  - `en_planilla` crea una novedad de clase `monto` con el concepto de sistema `reintegro_de_descuento` (§37.5 f), origen
+    `descuentos`, `modulo_de_origen = 'planilla'` y `documento_de_origen_id = <id del reintegro>`;
+  - `por_bancos` ordena a Bancos la transferencia o el cheque con el concepto nuevo `reintegro_a_trabajador`;
+  - sin Bancos activo, siempre `en_planilla`.
+- **Abono con Bancos activo:** solo `deposito`, con el concepto nuevo `cobro_a_trabajador`. Sin Bancos, solo `efectivo` con quien lo
+  recibió, como la regla P-5 del pago (P-8d-2).
+- **Anular:**
+  - un abono vuelve a subir el saldo; si había terminado el descuento, lo reabre (`vigente`, auditoría `reabrir`) en la misma
+    transacción;
+  - un reintegro `en_planilla` solo se anula mientras su novedad no la haya tomado una planilla aprobada (ya lo impide
+    `proteger_novedad_tomada`), y se anula también la novedad;
+  - con movimiento de Bancos, se pide a Bancos que lo anule, como en el anticipo (§31.4 2 c).
+- **Permisos** (asignables, en `permisos-de-descuentos.ts`):
+  - `planilla.anticipos.abonar`: registrar y anular abonos de anticipos y deudas con el patrono;
+  - `planilla.descuentos.reintegrar`: registrar y anular reintegros.
+  - Los dos piden además `planilla.montos.ver`, como escribir un descuento.
+- **Auditoría** (recurso `planilla.descuentos`, permanente y sensible; `registroId` = el descuento):
+  - `crear` para el abono;
+  - `pagar` para el reintegro;
+  - `anular` para la anulación de cualquiera de los dos.
+  - `anterior` lleva el abono o reintegro y el saldo antes y después. No hace falta un recurso nuevo.
+- **Excel:** no lleva. Es una operación y se registra desde la ficha del descuento.
+
+### 37.5 c) a f): vale del período, plan del anticipo, aumento de deuda y condonación
+
+**c) `vale_del_periodo`.**
+- `FORMAS_DE_DESCUENTO` suma `vale_del_periodo`. En la base:
+  - `descuentos_forma_valida`: `forma in ('cuota', 'porcentaje', 'monto_mensual', 'vale_del_periodo')`;
+  - `descuentos_forma_con_su_cuota`: rama nueva `or (forma = 'vale_del_periodo' and cuota is null and porcentaje is null)`;
+  - check nuevo `descuentos_vale_solo_de_anticipo`: `forma <> 'vale_del_periodo' or clase = 'anticipo'`. El monto total ya lo exige
+    `descuentos_condonable_con_total`.
+- **Cuota del excedente sin reescribir el descuento.** Lo que pasa del devengado se cobra en `ceil(E / periodos_minimos_del_plan)`,
+  donde E es el monto total menos lo que tomó la planilla del período de su fecha.
+  - E se recalcula cada vez con la función nueva `planilla.tomado_en_el_periodo_de_los_vales(planilla uuid, trabajadores uuid[])`
+    (`security definer`): suma, por cada descuento con `forma = 'vale_del_periodo'`, las líneas vigentes de las otras planillas
+    calculadas, aprobadas o pagadas, no complementarias, cuyo `desde … hasta` contiene `fecha_de_inicio`.
+  - Así no se cambia la forma ni la cuota de un descuento ya aplicado, que `AR010` impediría.
+  - Si el vale se registró cuando la planilla de su período ya estaba aprobada, E es el total y sale `vale_excede_devengado`.
+- Solo se acepta con `planilla.anticipos.vales_del_periodo = true` (dominio, formulario y Excel).
+
+**d) Plan del anticipo.**
+- Columna nueva `periodos_minimos_del_plan smallint` (nulo) en `descuentos_programados`. Es la foto de
+  `planilla.anticipos.periodos_minimos` al crear el anticipo y la usan:
+  - la validación de la cuota sin autorización (`ceil(monto / N)`), al crear y al corregir, con la misma N de siempre;
+  - la cuota del excedente del vale.
+- Check `descuentos_anticipo_con_periodos`:
+  `(clase = 'anticipo') = (periodos_minimos_del_plan is not null) and (periodos_minimos_del_plan is null or periodos_minimos_del_plan >= 5)`.
+- La migración generada lleva, entre el `ADD COLUMN` y el `ADD CONSTRAINT`, el relleno
+  `UPDATE planilla.descuentos_programados SET periodos_minimos_del_plan = 5 WHERE clase = 'anticipo';` (el mínimo legal que regía).
+  Se edita la migración generada antes de que se aplique en ningún lado.
+- **Vista previa del plan:** `POST /planilla/anticipos/plan` (sin datos guardados). Pide `planilla.anticipos.pagar` o
+  `planilla.descuentos.crear`, además de `planilla.montos.ver`. Responde la cuota y el número de planillas con la misma función de
+  dominio que `RegistrarAnticipo`.
+
+**e) Aumento de deuda e inicio lejano.** No hay columna nueva.
+- Con `planilla.descuentos.aumento_de_deuda = exigir_constancia`, subir el monto total de un anticipo o una deuda `vigente` pide la
+  constancia del aumento. Esa constancia **reemplaza** la del descuento (tipo, número, fecha y archivo), porque la constancia vigente
+  debe cubrir el monto vigente. La anterior queda en `anterior` de la entrada `corregir`, que es permanente.
+- Subir el monto solo se puede antes de que una planilla aprobada aplique el descuento (`AR010`).
+- `inicio_de_cobro_lejano` es solo un aviso que compara `fecha_de_inicio` con `planilla.descuentos.dias_aviso_inicio_lejano`.
+
+**f) Condonación: `planilla.condonaciones`.**
+- Hoy una condonación solo deja la entrada `cerrar` o `corregir` con `saldoCondonadoCentavos`. El reporte de §34 decisión 6 (monto,
+  quién, motivo, tratamiento y planilla del ingreso afecto) y el ingreso afecto necesitan un registro que se pueda consultar.
+- La auditoría sigue igual. La tabla **no** entra en el saldo: terminar o anular ya cierra el descuento, y corregir ya bajó el
+  `monto_total`. Así no se cuenta dos veces.
+
+| Columna | Tipo | Nulo | Notas |
+|---|---|---|---|
+| `id`, `empresa_id` | `uuid` | no | Como siempre |
+| `descuento_id`, `localidad_id`, `grupo_de_pago_id` | `uuid` | no | Llave en cascada `condonaciones_descuento_fk`, igual que en §37.4 |
+| `origen` | `text` | no | `terminar`, `anular` o `corregir` (la entrada de la auditoría que la acompaña) |
+| `fecha` | `date` | no | |
+| `monto` | `numeric(14,2)` | sí | Lo condonado; nulo solo con saldo desconocido (§31.6 punto 2) |
+| `saldo_desconocido` | `boolean` | no, `false` | |
+| `motivo` | `text` | no | 10 a 300 letras |
+| `tratamiento` | `text` | no | Foto de `planilla.anticipos.tratamiento_de_condonacion`: `ingreso_afecto_en_planilla` o `solo_avisar` |
+| `novedad_id` | `uuid` | sí | La novedad del ingreso afecto; → `planilla.novedades (id, empresa_id)` |
+| `...marcasDeTiempo`, `...autoria` | | | `creado_por` es «quién condonó» |
+
+- Checks:
+  - `condonaciones_origen_valido`;
+  - `condonaciones_tratamiento_valido`;
+  - `condonaciones_monto_o_desconocido`: `(monto is null) = saldo_desconocido and (monto is null or monto > 0)`;
+  - `condonaciones_motivo_largo`;
+  - `condonaciones_ingreso_segun_tratamiento`: `(tratamiento = 'ingreso_afecto_en_planilla' and monto is not null) = (novedad_id is not null)`.
+- Índices:
+  - `condonaciones_descuento_idx (descuento_id)`;
+  - `condonaciones_fecha_idx (empresa_id, fecha)` (reporte);
+  - `condonaciones_novedad_unico (novedad_id) where novedad_id is not null`.
+- RLS como el descuento. Privilegios: solo agregar (`sin: ['update', 'delete']`). La cascada de alcance corre como dueño, así que no
+  la frenan.
+- **El ingreso afecto va por novedades**, sin cambios en el motor para leerlo:
+  - se crean dos novedades de clase `monto` con origen `descuentos` y el mismo `documento_de_origen_id` (la condonación):
+    - un ingreso con el concepto de sistema `condonacion_de_deuda`;
+    - un descuento por el mismo monto con el concepto de sistema `condonacion_aplicada`. El dinero ya lo recibió el trabajador como
+      anticipo: el neto no sube. En la partida, débito a gasto de personal y crédito a anticipos al personal (§34.2, contador);
+  - el índice `novedades_origen_unico` ya existe y admite las dos, porque el concepto es distinto;
+  - el motor debe tratar el par como una unidad, fuera de la prelación. Si el IGSS y el ISR del ingreso no caben en el neto, la
+    diferencia va a `pendienteNoDescontado`. Lo valida el contador (P-8d-7).
+- **Fecha de las novedades** (de la condonación y del reintegro `en_planilla`): la mayor entre hoy y el día siguiente al `hasta` de la
+  última planilla ordinaria aprobada o pagada del grupo de la persona. Si la relación terminó, la toma el finiquito o una
+  complementaria.
+- **Función nueva** `planilla.novedades_de_descuentos_sin_tomar(planilla uuid) returns bigint` (`security definer`): cuenta las
+  novedades vigentes de origen `descuentos`, sin `planilla_id`, con fecha dentro del período y de personas con recibo vigente en la
+  planilla.
+  - `exigirDescuentosAlDia` la suma a `descuentos_cambiados_tras_calcular` y responde el mismo error
+    `descuentos_cambiados_despues_de_calcular`.
+  - Así, aprobar sin volver a calcular no deja una novedad de condonación o de reintegro huérfana en un período cerrado.
+- **Novedades.**
+  - `ORIGENES_DE_NOVEDAD` suma `descuentos`; el check `novedades_origen_valido` lo genera drizzle.
+  - Las novedades de ese origen no se editan ni se anulan desde Novedades: solo las tocan los casos de uso de condonación y de
+    reintegro.
+  - Las condonaciones anteriores a PL-8d no se recalculan (§31.4 punto 3). No hay filas que rellenar.
+- **Naturalezas y conceptos nuevos** (dominio; los valida `contador-guatemala` antes de programar, P-8d-7):
+
+  | Clave de sistema | Naturaleza (nueva, `soloDeSistema`) | Tipo | Afectaciones propuestas |
+  |---|---|---|---|
+  | `reintegro_de_descuento` | `reintegro_de_descuento` | ingreso | ninguna (no es salario: §34 decisión 5) |
+  | `condonacion_de_deuda` | `condonacion_de_deuda` | ingreso | IGSS e ISR; no indemnización, aguinaldo, Bono 14, vacaciones, mínimo ni base embargable |
+  | `condonacion_aplicada` | `condonacion_aplicada` | descuento | ninguna |
+
+  - Entran en `DEFINICIONES` de `conceptos-de-ley.ts`, con forma `monto_fijo` y sin prorrateo. La siembra perezosa las da a cada
+    empresa, sin migración de datos.
+  - El check `conceptos_de_planilla_tipo_y_naturaleza` sale de `NATURALEZAS`, así que drizzle lo regenera en la migración del paso.
+
+### 37.6 h) Efectivo del anticipo: `planilla.entregas_de_anticipos`, y lo que cambia en los retiros
+
+Con la constancia (firma o huella) en una tabla propia, `descuentos_programados` casi no se toca: el anticipo en efectivo sin banco
+(§34 decisión 2) y el del efectivo de un retiro (§34.1 decisión 3) dejan la misma constancia que `pagos_de_recibos`.
+
+| Columna | Tipo | Nulo | Notas |
+|---|---|---|---|
+| `id`, `empresa_id` | `uuid` | no | |
+| `descuento_id`, `localidad_id`, `grupo_de_pago_id` | `uuid` | no | Llave en cascada `entregas_de_anticipos_descuento_fk`, igual que en §37.4 |
+| `forma` | `text` | no | `efectivo_sin_banco` o `efectivo_de_retiro` |
+| `retiro_id` | `uuid` | sí | → `planilla.retiros_de_efectivo (id, empresa_id)` |
+| `monto` | `numeric(14,2)` | no | El monto total del anticipo (> 0) |
+| `entregado_en` | `timestamptz` | sí | |
+| `entregado_por` | `uuid` | sí | → `core.usuarios` (el custodio del retiro; sin banco, quien registra el pago) |
+| `constancia` | `text` | sí | `firma` o `huella` |
+| `vigente` | `boolean` | no, `true` | |
+| `...marcasDeTiempo`, `...autoria` | | | |
+
+- **Checks:**
+  - `entregas_de_anticipos_forma_valida`;
+  - `(forma = 'efectivo_de_retiro') = (retiro_id is not null)`;
+  - `monto > 0`;
+  - `constancia is null or constancia in ('firma', 'huella')`;
+  - `(entregado_en is null) = (constancia is null) and (entregado_en is null) = (entregado_por is null)` (igual que
+    `pagos_de_recibos_entrega_completa`);
+  - `forma <> 'efectivo_sin_banco' or entregado_en is not null`: sin banco, la entrega y su constancia se registran al pagar.
+- **Índices:**
+  - `entregas_de_anticipos_vigente_unico (descuento_id) where vigente`;
+  - `entregas_de_anticipos_descuento_idx (descuento_id)`;
+  - `entregas_de_anticipos_retiro_idx (retiro_id) where retiro_id is not null`;
+  - `entregas_de_anticipos_entregado_por_idx (entregado_por) where entregado_por is not null`.
+- **RLS:** empresa y alcance, como el descuento. **Privilegios:** `sin: ['delete']` y
+  `actualizarSolo: ['vigente', 'entregado_en', 'entregado_por', 'constancia', 'actualizado_en', 'actualizado_por']`, como
+  `pagos_de_recibos`.
+- **Disparadores:**
+  - `planilla.proteger_entrega_de_anticipo()` (`BEFORE UPDATE`):
+    - una entrega marcada no se desmarca ni cambia de constancia;
+    - una entrega marcada no deja de estar vigente: el dinero ya salió, así que anular el anticipo es condonar (§31.5) y la entrega se
+      queda;
+    - una entrega no vigente no vuelve a estar vigente.
+  - `planilla.verificar_entrega_de_anticipo()`, disparador de restricción `AFTER INSERT OR UPDATE`, `DEFERRABLE INITIALLY DEFERRED`:
+    - el monto es el `monto_total` de un descuento de clase `anticipo` (S16);
+    - con retiro: al insertar, el retiro está `abierto`, y lo repartido (pagos vigentes más entregas vigentes del retiro) no pasa de
+      lo retirado (`retiro_excedido`).
+- **`descuentos_programados`:**
+  - `FORMAS_DE_PAGO_DE_ANTICIPO` suma `efectivo_de_retiro`;
+  - `descuentos_pago_de_anticipo` suma la rama
+    `(forma_de_pago = 'efectivo_de_retiro' and movimiento_id is null and pagador is null)` dentro de la condición del anticipo pagado.
+- **Estado del anticipo con retiro** (regla fija de §34.2 a y b):
+  - Asignarlo al retiro crea la entrega sin marcar y el descuento sigue `por_pagar`. Así `descuentos_por_pagar_sin_pago` no cambia.
+  - Cuando el custodio marca la entrega con firma o huella, en la misma transacción el descuento pasa a `vigente` con
+    `forma_de_pago = 'efectivo_de_retiro'`, `fecha_de_pago` = fecha de la entrega y `pagado_por` = quien lo asignó al retiro (el
+    `creado_por` de la entrega).
+  - Hasta entonces no se descuenta nada.
+  - Quitarlo del retiro antes de la entrega deja la entrega `vigente = false` y el anticipo `por_pagar`.
+- **Retiros (funciones de PL-9 que se reemplazan en la migración `--custom`; PL-8f no las toca):**
+  - `planilla.verificar_totales_del_pago()`: lo repartido del retiro suma también las entregas vigentes de anticipos;
+  - `planilla.entregas_pendientes_del_retiro(retiro)`: cuenta también las entregas de anticipos sin marcar;
+  - nueva `planilla.repartido_del_retiro(retiro uuid) returns table (a_recibos numeric, a_anticipos numeric)` (`security definer`):
+    la usan `repartidoDelRetiro`, el desglose (`conceptosDelDesglose` suma la línea `anticipo_de_salario`), liquidar, el tope
+    `por_pagar` de `planilla.retiros.tope` y la sección «Retiros abiertos» del reporte de PL-12.
+- **Avisos:** la bancarización (C8) se avisa por anticipo, igual que por recibo.
+- **Auditoría:** `entregar` en `planilla.descuentos`.
+- **Evento:** `planilla.anticipo_pagado` suma `forma = 'efectivo_de_retiro'` y `retiroId` (contrato en `core/contratos`); se publica
+  al marcar la entrega.
+- **Partida** (cuando Contabilidad la consuma, PL-CT): débito a anticipos al personal; crédito a efectivo en custodia (con retiro) o a
+  caja (sin banco).
+
+**`terminar_descuentos_cubiertos` y `reabrir_descuentos_cubiertos` (migración `--custom`; ver §37.2 punto 3):**
+- `terminar` compara `monto_total` con lo aprobado **más los abonos y menos los reintegros vigentes**. Sin esto, un anticipo con abono
+  nunca llegaría a `terminado`.
+- `reabrir` también reabre los descuentos `terminados` por un abono vigente (`termino_el_descuento`) que tenían líneas en la planilla
+  que se anula: al anularla, el saldo vuelve a ser mayor que cero.
+- Las dos siguen poniendo `actualizado_en = now()` (§31.2).
+
+### 37.7 Privilegios (`core/base-datos/restricciones-de-planilla.ts`)
+
+```ts
+/** Un abono o reintegro no se borra ni se reescribe: solo se anula (§37.4). */
+'planilla.abonos_y_reintegros': {
+  sin: ['delete'],
+  actualizarSolo: ['estado', 'fecha_de_anulacion', 'motivo_de_anulacion', 'actualizado_en', 'actualizado_por'],
+},
+/** Lo condonado solo se agrega (§37.5 f). */
+'planilla.condonaciones': { sin: ['update', 'delete'] },
+/** De la entrega de un anticipo solo cambian su vigencia y la constancia que marca quien entrega (§37.6). */
+'planilla.entregas_de_anticipos': {
+  sin: ['delete'],
+  actualizarSolo: ['vigente', 'entregado_en', 'entregado_por', 'constancia', 'actualizado_en', 'actualizado_por'],
+},
+```
+
+`planilla.descuentos_programados` sigue con `{ sin: ['delete'] }`. Las funciones nuevas siguen la regla de las anteriores (§27.4):
+- `security definer` y `set search_path = pg_catalog, planilla`;
+- la empresa sale de `nullif(current_setting('app.empresa_id', true), '')::uuid`;
+- devuelven solo ids o números;
+- `revoke execute … from public` y `grant execute … to arrancar_app`. A las funciones de los disparadores no se les da `grant`.
+
+### 37.8 Fuera de Planilla
+
+- **Bancos:**
+  - conceptos de sistema `cobro_a_trabajador` («Cobros de anticipos y préstamos al personal», `credito`, operación) y
+    `reintegro_a_trabajador` («Reintegros de descuentos al personal», `debito`, operación, pide aprobación como los demás de Planilla);
+  - van en `conceptos-iniciales.ts`, `conceptos-reservados.ts` (`MODULO_PLANILLA`) y `ClaveDeConceptoDeSistema`;
+  - migración `--custom` de Bancos con el patrón de `0047_conceptos_de_planilla` (adopta un concepto de la empresa con el mismo
+    nombre normalizado o lo crea en las empresas que ya tienen conceptos).
+  - Planilla ya depende de Bancos por el mediador; no hay llave nueva hacia Bancos aparte de `movimiento_id`.
+- **Core:** las tres tablas en `RESTRICCIONES_DE_PLANILLA`. No hacen falta acciones de auditoría nuevas (`crear`, `pagar`, `anular`,
+  `entregar` y `reabrir` ya existen). Los contratos de eventos nuevos van en `core/contratos/planilla.contratos.ts`, con el dinero en
+  centavos: `planilla.abono_registrado`, `planilla.abono_anulado`, `planilla.reintegro_registrado`, `planilla.reintegro_anulado` y
+  `planilla.condonacion_registrada` (con `tratamiento`). Contabilidad todavía no los consume (PL-CT).
+- **Cuentas por cobrar:** nada. El documento de venta de la tienda se guarda como número (P-8d-6).
+
+### 37.9 Configuración (`definirConfiguracion`, niveles `empresa` e `instalacion`)
+
+| Clave | Esquema | Predeterminado | Auditada | Archivo |
+|---|---|---|---|---|
+| `planilla.anticipos.periodos_minimos` | `z.number().int().min(5).max(24)` | `5` | sí (baja o sube una protección del trabajador) | `configuracion-de-anticipos.ts` |
+| `planilla.anticipos.vales_del_periodo` | `z.boolean()` | `false` | sí | ídem |
+| `planilla.anticipos.tratamiento_de_condonacion` | `z.enum(['ingreso_afecto_en_planilla', 'solo_avisar'])` | `ingreso_afecto_en_planilla` | sí (§34 decisión 6) | ídem |
+| `planilla.anticipos.dias_por_pagar_para_avisar` | `z.number().int().min(1).max(60)` | `3` | no (solo avisa) | ídem |
+| `planilla.descuentos.aumento_de_deuda` | `z.enum(['avisar', 'exigir_constancia'])` | `avisar` | sí (§31.5 punto 3) | `configuracion-de-descuentos.ts` (nuevo) |
+| `planilla.descuentos.dias_aviso_inicio_lejano` | `z.number().int().min(1).max(730)` | `90` | no | ídem |
+| `planilla.descuentos.forma_de_reintegro` | `z.enum(['en_planilla', 'por_bancos'])` | `en_planilla` | sí | ídem |
+
+- Ninguna es `publica`: la pantalla muestra lo que responde el servidor (§34).
+- §34 decisión 6 y §34.2 decían «cuenta y empresa» para `tratamiento_de_condonacion`. Aquí va en **empresa e instalación**, que es la
+  regla de toda configuración nueva. Se pregunta en P-8d-8.
+- `planilla.configuracion` ya es de auditoría permanente desde la migración 0030, así que no hace falta otra migración del catálogo.
+
+### 37.10 Migraciones, pruebas de base y orden de implementación
+
+**Migraciones de Planilla** (los números son los siguientes libres al programar; ver §37.2 punto 4):
+1. **Generada** (`bd:generar -w servidor -- planilla constancias_abonos_y_entregas`):
+   - en `descuentos_programados`, las columnas de §37.3 y §37.5 d, los checks nuevos y reescritos, la llave y el índice del archivo,
+     y `descuentos_alcance_unico`;
+   - las tablas `abonos_y_reintegros`, `condonaciones` y `entregas_de_anticipos`, con sus políticas;
+   - los checks de `novedades` y `conceptos`;
+   - más el `UPDATE` de relleno de §37.5 d, puesto a mano en su lugar.
+2. **`--custom`** (`saldo_con_abonos_y_retiros_con_anticipos`):
+   - se reemplazan `terminar_descuentos_cubiertos`, `reabrir_descuentos_cubiertos`, `verificar_totales_del_pago` y
+     `entregas_pendientes_del_retiro`;
+   - se crean `tomado_en_el_periodo_de_los_vales`, `novedades_de_descuentos_sin_tomar` y `repartido_del_retiro`, los disparadores
+     `proteger_abono_o_reintegro`, `proteger_entrega_de_anticipo` y `verificar_entrega_de_anticipo`;
+   - `revoke` y `grant` como en §37.7.
+   - Corre como dueño de la base. Ninguna migración ya aplicada se edita.
+
+Más la migración `--custom` de Bancos de §37.8.
+
+**Pruebas de base obligatorias** (junto a las de `planilla-funciones-de-*`):
+1. Cada check rechaza su caso:
+   - deuda sin subtipo o sin constancia;
+   - daños con `documento_firmado`;
+   - tienda sin número;
+   - abono con `novedad_id`;
+   - vale de una clase que no es anticipo;
+   - anticipo sin `periodos_minimos_del_plan`;
+   - entrega sin banco y sin constancia.
+2. RLS: otra empresa no ve abonos, condonaciones ni entregas, y un usuario sin la localidad del descuento tampoco.
+3. **Cascada de alcance:** `ubicar_descuentos_de` sobre una persona con abono, condonación y entrega mueve las tres filas, corriendo
+   como `arrancar_app`, sin error de privilegios ni de RLS.
+4. `terminar_descuentos_cubiertos` termina un anticipo de 500 con un abono de 200 y 300 aprobados. `reabrir` lo reabre al anular la
+   planilla si lo había terminado el abono. Esta prueba también detecta que otra migración haya pisado las funciones (§37.2).
+5. El retiro no se pasa con un anticipo más los recibos (`retiro_excedido`), y liquidar cuenta la entrega del anticipo sin marcar.
+6. Una entrega marcada no se desmarca ni deja de estar vigente; un abono anulado no revive.
+7. Las funciones nuevas: sin `execute` para `public`, y aisladas por empresa.
+8. `privilegios-restringidos` incluye las tres tablas: la prueba existente falla si falta alguna.
+
+**Orden de implementación** (un commit cada uno, servidor con pruebas; el cliente es PL-8dc):
+1. Datos: tablas, checks, migración generada, privilegios y las pruebas de base 1, 2, 3 y 8.
+2. Migración `--custom` con funciones y disparadores, y las pruebas 4 a 7.
+3. a) Subtipo y constancia: dominio, Excel, DTO y ruta del archivo.
+4. d) `periodos_minimos`: configuración, foto en el anticipo y vista previa del plan.
+5. c) `vale_del_periodo`: configuración, motor y aviso `vale_excede_devengado`.
+6. b) Abono: caso de uso, concepto de Bancos, permiso y saldo único (lector, DTO, condonación).
+7. b) Reintegro: novedad o Bancos, `forma_de_reintegro` y permiso.
+8. f) e i): condonaciones con su tratamiento, par de novedades, texto de «Terminar» y aprobación con
+   `novedades_de_descuentos_sin_tomar`.
+9. e) `aumento_de_deuda` e `inicio_de_cobro_lejano`.
+10. h) Entregas: sin banco con constancia, y anticipo con el efectivo de un retiro (asignar, entregar y quitar; desglose, liquidar y
+    tope).
+11. g) y j) Reportes (sección Reportes: imprimir y exportar; permisos `planilla.reportes.ver` o `.exportar` más `planilla.montos.ver`):
+    - «Anticipos y deudas condonados (total o parcial)», desde `condonaciones` (monto o «desconocido», quién, motivo, origen,
+      tratamiento y planilla del ingreso afecto);
+    - «Anticipos registrados y pagados por la misma persona» (`creado_por = pagado_por` del descuento, o la entrega marcada por quien
+      lo registró);
+    - «Anticipos por pagar», con el filtro y el aviso «con más de N días» (`descuentos_estado_idx` ya sirve).
+12. k) DTO: concepto elegible, nombre del beneficiario, acciones que dice el servidor y enlace del aviso `embargo_sin_minimo_conocido`.
+
+Después, la prueba de punta a punta de `pruebas-qa` (condición para cerrar PL-8d) y la revisión de `seguridad` del archivo y de las
+funciones `security definer` nuevas.
+
+### 37.11 Preguntas abiertas (primero al especialista, después al `representante-del-usuario`)
+
+| # | Pregunta | Opciones | Recomendación |
+|---|---|---|---|
+| P-8d-1 | ¿Las tablas hijas llevan el alcance del descuento? | a) Columnas de alcance con llave en cascada (§37.4). b) Solo RLS por empresa, y toda lectura pasa por el descuento | **a**: defensa en profundidad sin tocar `ubicar_descuentos_de`; cuesta un índice único más en el descuento |
+| P-8d-2 | ¿Abono en efectivo con Bancos activo? | a) Solo depósito, como P-5. b) También efectivo, con quien lo recibió | **a**: un solo camino auditable para el dinero que entra (`contador-guatemala`) |
+| P-8d-3 | ¿Hasta cuánto se reintegra en un descuento terminado? | a) Solo lo descontado de más (saldo negativo). b) Cualquier monto, y el descuento se reabre | **a**: no se reabren registros cerrados; para más, se anula la planilla |
+| P-8d-4 | ¿El archivo de la constancia se puede agregar después de que una planilla aprobada aplicó el descuento? | a) No, en PL-8d. b) Sí, de nulo a valor, sumando `constancia_archivo_id` a las columnas libres de `AR010` | **a** en PL-8d y **b** en un paso corto después de unir PL-8f, para no tocar el disparador común mientras las dos filas están abiertas |
+| P-8d-5 | ¿La solicitud del sindicato (cuota sindical) y la autorización de los voluntarios usan estas columnas de constancia? | a) Sí, con tipos nuevos en un paso posterior. b) No | **a**: no cambia el esquema, solo el check (`abogado-laboral-guatemala`) |
+| P-8d-6 | ¿La deuda de tienda se enlaza con el documento de Ventas? | a) Número en texto. b) Llave a Cuentas por cobrar | **a**: Planilla no depende de ese módulo |
+| P-8d-7 | Afectaciones de `condonacion_de_deuda` y el par de novedades (§37.5 f) | Las de la tabla de §37.5 | Validar con `contador-guatemala` y con el abogado para el IGSS antes del paso 8 |
+| P-8d-8 | Niveles de `tratamiento_de_condonacion` | a) Empresa e instalación (regla de configuración nueva). b) Cuenta y empresa (texto de §34) | **a**; si el dueño quiere fijarlo para todas sus empresas, se decide aparte |
+| P-8d-9 | Tope de `periodos_minimos` | 24, u otro | 24 (seis meses de planillas semanales); solo lo sube la empresa |
+| P-8d-10 | ¿Abonar, reintegrar o anular un abono piden la separación de funciones de los anticipos? | a) No: permiso propio, tope por lo descontado y auditoría. b) Sí, con `planilla.anticipos.separacion_de_funciones` | **a**, con consulta a `seguridad`: el reintegro está acotado por lo descontado y el abono no saca dinero |
+
+**Respuesta del representante del usuario (2026-12-21), hallazgos de la revisión de PL-8d y preguntas P-8d-1 a P-8d-10 (§37.11)**
+
+Dictámenes (resumen):
+- **abogado-laboral-guatemala:** anular un abono en un descuento ya cerrado deja saldo sin cobrar y sin registro. Es una condonación de hecho (CT art. 99) que se salta el permiso `condonar` y el tratamiento de §34 decisión 6. Propone reabrir el descuento si lo cerró una planilla o el propio abono, sin condonación y con la relación laboral vigente. En los demás casos, 409. Descarta exigir que se anule la planilla. Bajar el monto por debajo de lo cobrado inventa una condonación y un saldo negativo: regla fija. P-8d-2: pide abrir el efectivo con Bancos por el riesgo de cobrar dos veces. P-8d-3, 4, 5, 6 y 9: de acuerdo con la recomendación. Para P-8d-5 da los tipos `solicitud_del_sindicato` y `autorizacion_del_trabajador` (CT art. 61 ñ, Convenio 95 de la OIT, art. 8). P-8d-7: la condonación es ingreso afecto al IGSS (certeza media) y no entra en indemnización, aguinaldo, Bono 14, vacaciones, salario mínimo ni base embargable (certeza media-alta). P-8d-10: separación de funciones al anular un abono en efectivo. El texto del art. 99 todavía no se ha cotejado con el oficial (pendiente de §34).
+- **contador-guatemala:** separa los casos por el estado del descuento. Si una planilla lo cubrió, se reabre y la reversión lleva la fecha de la anulación. Si se cerró con condonación o está anulado, 409. Es regla fija y conviene repetirla en el disparador. Lo condonado al corregir = saldo anterior − saldo nuevo. P-8d-2: a, regla fija como P-5. El 409 sirve solo mientras no haya clientes, y PL-8d no se cierra sin `cobro_a_trabajador`. P-8d-3: a; P-8d-6: a, con la etiqueta «Número del documento de venta (DTE FEL o interno)». P-8d-7: valida la tabla de §37.5 f (ISR por LAT art. 68; sin gross-up; la diferencia va a `pendienteNoDescontado` con aviso; hay que confirmar que el motor sigue la reforma del art. 76 del Decreto 13-2026). P-8d-8: a, empresa e instalación, con auditoría. P-8d-10: a, con constancia del abono en efectivo y con la separación de funciones aplicada a ese abono.
+- **seguridad:** el hallazgo alto es una falla de autorización por la lógica del negocio (CWE-840/841): con `abonar` se logra lo mismo que con `condonar`. Recomienda rechazar y repetir la regla en el disparador (`AR010`). Para EditarDescuento, 400 `monto_total_menor_que_lo_cobrado` y el mismo control en la base. P-8d-1: a, con tres condiciones: el alcance se copia del descuento leído con RLS, el mensaje del disparador no dice nada del descuento, y las pruebas 2 y 3 de §37.10 son obligatorias. P-8d-10: «a con controles» con la variable existente, `avisar` por omisión, y sin variable nueva. El 409 con Bancos se acepta mientras tanto, con su prueba. La subida del archivo de la constancia no se abre sin su revisión.
+
+Decisiones:
+1. **Anular un abono según el estado del descuento (hallazgos alto y sexto).** Regla fija: anular un abono nunca deja un saldo positivo en un descuento cerrado sin pasar por un camino registrado.
+   - `vigente`, o `terminado` por ese mismo abono (`termino_el_descuento` y `cubierto_en_planilla_id` nulo): se anula y, si hace falta, se reabre. Así funciona hoy.
+   - `terminado` porque una planilla aprobada lo cubrió (`cubierto_en_planilla_id` no nulo), sin condonación y con la relación laboral vigente: **se reabre** en la misma transacción. El descuento vuelve a `vigente`, `cubierto_en_planilla_id` queda nulo, se auditan `anular` y `reabrir`, y se avisa al usuario: «El descuento vuelve a cobrarse: el saldo de Q… se descontará en las próximas planillas». El cobro sigue el plan del descuento, con los períodos mínimos (art. 99) y el tope embargable (art. 97). Si había una planilla calculada, se vuelve a calcular. No se toca la planilla aprobada.
+   - Cerrado a mano con condonación, `anulado` o con el finiquito hecho: **409 `abono_de_descuento_cerrado`**, con el mensaje «Este descuento ya se cerró; anular el abono aumentaría lo perdonado sin registrarlo. Corríjalo por su camino o consulte a su contador».
+   - Por qué: abogado y contador, los especialistas de la materia, coinciden en reabrir. Así no se deshace una planilla aprobada que pudo pagarse y declararse al IGSS. Es el criterio del dueño de no cambiar reportes ya cerrados. La preocupación de seguridad (una condonación escondida) queda cubierta, porque al reabrir la deuda vuelve a existir y queda auditada. Ya hay un precedente: anular una planilla reabre sus descuentos (`reabrir_descuentos_cubiertos`).
+   - Configurable: `planilla.anticipos.anular_abono_de_descuento_cubierto` (`reabrir` | `rechazar`), por empresa e instalación, `auditada: true`. Por omisión, `reabrir`. Con `rechazar`, el caso cubierto por una planilla también responde 409 y pide anular primero la planilla. Los casos con condonación, anulado o finiquito dan 409 siempre.
+   - Defensa en profundidad: la rama `UPDATE` a `anulado` de `proteger_abono_o_reintegro` rechaza (`AR010`) cuando el descuento está `anulado` o `terminado` sin ser por ese abono ni por una planilla. Para el caso cubierto por planilla, el caso de uso reabre antes de anular. El detalle lo define `arquitecto-de-datos`.
+   - Pruebas: reabrir el que cubrió una planilla; 409 con condonación manual, con descuento anulado y con finiquito; 409 en todo caso cubierto si la variable está en `rechazar`; y un `UPDATE` directo como `arrancar_app` que recibe `AR010`.
+2. **Corregir un descuento por debajo de lo cobrado (hallazgo 2).** Regla fija, no configurable: si `monto_total` es menor que lo descontado en planillas aprobadas + los abonos vigentes − los reintegros vigentes, se responde 400 `monto_total_menor_que_lo_cobrado` con el mensaje «Lo ya cobrado supera el monto nuevo; anule primero el abono que sobra o registre un reintegro». Lo condonado = saldo anterior − saldo nuevo, los dos con `saldoDelDescuento`. Se suma el control en la base con la misma suma (disparador en el `UPDATE` de `monto_total`, a cargo de `arquitecto-de-datos`). Prueba: total 500 con un abono de 400, corregido a 100.
+3. **P-8d-1:** **a**, con las tres condiciones de seguridad: el alcance se copia del descuento leído con RLS y nunca de la solicitud; el mensaje del disparador no dice nada del descuento; las pruebas 2 y 3 de §37.10 se escriben antes de unir.
+4. **P-8d-2:** **a, regla fija como P-5** (decisión del dueño) y como la decisión 2 del 2026-12-15: con Bancos activo, el abono entra por depósito (`cobro_a_trabajador`) con la fecha en que se recibió el efectivo; sin Bancos, efectivo con quien lo recibió. El efectivo que se recibe en la finca se deposita y se registra. La ayuda dice: «Registre el abono antes de aprobar la próxima planilla para no descontarlo otra vez». El 409 `abono_con_bancos_activo` se acepta **solo mientras tanto** y lleva su prueba. El riesgo de cobrar dos veces que señala el abogado se cierra programando el depósito **en este mismo paso**: PL-8d no se cierra sin él. No se crea la variable `abono_en_efectivo_con_bancos`: abrir el efectivo con Bancos cambiaría la regla P-5 del dueño. Si alguna empresa lo pide, se le pregunta al dueño.
+5. **P-8d-3:** **a**, fijo. En un descuento terminado solo se reintegra lo descontado de más. El reintegro nunca devuelve la cuota laboral del IGSS ni el ISR retenido: esos se corrigen en la planilla.
+6. **P-8d-4:** **a** en PL-8d y **b** (de nulo a valor) en un paso corto después de unir PL-8f. Reemplazar el archivo una vez aplicado el descuento sigue bloqueado. La subida espera la revisión de `seguridad` (firma real, qpdf y tope de tamaño).
+7. **P-8d-5:** **a**, en un paso posterior. Tipos nuevos `solicitud_del_sindicato` (organización y número o fecha del oficio) y `autorizacion_del_trabajador` (cuota de cooperativa y voluntarios: seguros, ahorro, aportes). Exigir la constancia en esas clases es regla fija (CT art. 61 ñ, art. 99, Convenio 95 de la OIT, art. 8).
+8. **P-8d-6:** **a**, número en texto, con la etiqueta «Número del documento de venta (DTE FEL o interno)». La ayuda pide el vale o el documento firmado por el trabajador (CT art. 62 a).
+9. **P-8d-7:** se aprueba la tabla de §37.5 f con los dos dictámenes. `condonacion_de_deuda` afecta al IGSS y al ISR (suma a la proyección anual como ingreso que no se repite). No entra en indemnización, aguinaldo, Bono 14, vacaciones, salario mínimo ni base embargable. `condonacion_aplicada` no tiene afectaciones, va fuera de la prelación y sin gross-up. La diferencia va a `pendienteNoDescontado` con un aviso en el recibo. `reintegro_de_descuento` no tiene afectaciones. El tratamiento es configurable con `planilla.anticipos.tratamiento_de_condonacion`; por omisión, `ingreso_afecto_en_planilla`, el conservador. Antes de programarlo, hay que comprobar que el motor del ISR ya sigue la reforma del art. 76 (Decreto 13-2026). **Con esto se desbloquea f).**
+10. **P-8d-8:** **a**: empresa e instalación, `auditada: true` (cada empresa tiene su NIT y su número patronal).
+11. **P-8d-9:** tope de 24. El mínimo de 5 es de ley y fijo (CT art. 99). La empresa elige de 5 a 24, como ya está programado.
+12. **P-8d-10:** **«a con controles»** (los tres especialistas coinciden), sin variable nueva y con `planilla.anticipos.separacion_de_funciones` (por omisión `avisar`; con `bloquear` se impide):
+    - un **abono en efectivo** no lo registra quien registró ni quien pagó o entregó el anticipo o la deuda;
+    - un **abono** no lo **anula** quien lo registró;
+    - con `avisar` se permite, con aviso y rastro en la auditoría;
+    - el abono por depósito con Bancos y el reintegro quedan sin separación (los respaldan el banco y la aprobación de la planilla);
+    - el abono en efectivo deja una constancia imprimible que firma quien recibió (PL-8dc);
+    - el reporte g) también lista los abonos en efectivo, con quien los registró y quien pagó el anticipo;
+    - «nadie abona ni anula un abono de su propia deuda» se aplica siempre, sin opción, en cuanto Planilla tenga un vínculo cierto entre el usuario y la persona. Si hoy no existe, se deja anotado para cuando exista, sin frenar el paso.
+13. **Pendientes de §37.12.** Ninguno espera a un especialista. Se programan **en este paso**: el depósito `cobro_a_trabajador` con sus eventos, c) `vale_del_periodo`, e) `aumento_de_deuda` e `inicio_de_cobro_lejano`, f) condonaciones (desbloqueada en el punto 9), h) entregas de anticipos (patrón de PL-9, siempre con el recibido del trabajador), g) y j) reportes, k) DTO con las acciones del servidor, y el reintegro. La subida del archivo de la constancia sigue esperando la revisión de `seguridad`.
+14. **Pruebas obligatorias antes de unir:** las del punto 1; la del punto 2; el 409 `abono_con_bancos_activo` mientras exista; las pruebas 2 (usuario de la misma empresa sin la localidad o el grupo: no ve ni lista, y recibe 404 al abonar o anular) y 3 (la cascada como `arrancar_app`) de §37.10; y la importación desde Excel de subtipo y constancia, incluido el rechazo de una deuda con el patrono sin constancia.
+
+Nada de esto se escala al dueño: los puntos 1, 2, 9, 12 y 13 aplican el criterio de los especialistas, el punto 4 mantiene su regla P-5, y todo lo que es de negocio queda configurable con su valor por omisión. El dueño puede cambiar cualquiera de estas decisiones.
+
+
+### 37.12 PL-8d programado en parte (servidor, 2026-12-21)
+
+Se programó el orden de §37.10 hasta donde el diseño no espera una respuesta de los especialistas. Lo demás queda pendiente y
+en la fila PL-8d de §16. Migraciones de Planilla `0061_constancias_y_abonos` (generada, con el relleno de §37.5 d y la restricción
+única movida antes de la llave de los abonos) y `0062_saldo_con_abonos` (`--custom`). Si al unir con PL-8f cambia la numeración,
+se borran las dos, se vuelven a generar detrás de las existentes y se copia el SQL de la `0051` (§37.2 puntos 3 y 4).
+
+**Hecho:**
+
+- **a) Subtipo y constancia** de `deuda_con_el_patrono` (regla fija del dominio, `dominio/constancia-de-descuento.ts`, y de la base con
+  `descuentos_deuda_con_subtipo`, `descuentos_constancia_segun_la_clase`, `descuentos_constancia_completa` y
+  `descuentos_constancia_numero_largo`). Códigos `constancia_obligatoria` (con el campo en `detalles`) y
+  `danos_sin_aceptacion_ni_sentencia`. El anticipo admite el documento firmado; las demás clases, ninguna constancia. Entran en la
+  solicitud, el DTO y el Excel (columnas «Subtipo de deuda», «Tipo de constancia», «Número de constancia» y «Fecha de
+  constancia»). Corregir conserva el archivo ya subido.
+- **d) `planilla.anticipos.periodos_minimos`** (5 a 24, empresa e instalación, `auditada: true`): la foto
+  `periodos_minimos_del_plan` se guarda al crear el anticipo y la usan la validación de la cuota y la cuota por omisión; corregir
+  conserva la foto. **Vista previa del plan:** `POST /planilla/anticipos/plan` (sin guardar nada; pide montos y poder registrar
+  anticipos o crear descuentos) con las mismas reglas de `RegistrarAnticipo`.
+- **b) Abono** (la mitad de b): tabla `planilla.abonos_y_reintegros` completa (también para el reintegro), llave compuesta con
+  `on update cascade`, disparador `proteger_abono_o_reintegro` y privilegios (§37.7). Casos de uso `RegistrarAbono`, `AnularAbono` y
+  `ListarAbonos`, rutas `GET|POST /planilla/descuentos/:id/abonos` y `POST …/abonos/:abonoId/anular`, permiso asignable
+  `planilla.anticipos.abonar` (más ver montos). **Saldo con una sola fuente:** `dominio/abonos/saldo-del-descuento.ts` lo usan el motor, la
+  lista y la ficha (y por ellos la condonación). `terminar_descuentos_cubiertos` y `reabrir_descuentos_cubiertos` cuentan los abonos;
+  al anular una planilla los recibos ya no valen, por eso `reabrir` mira todos los recibos de la planilla. Un abono que deja el
+  saldo en cero termina el descuento («Saldo pagado con abono»), sin condonar ni avisar de salario; anularlo lo reabre (auditoría
+  `anular` y `reabrir`). Abonar o anular sube `actualizado_en` del descuento, así que una planilla calculada debe volver a calcularse.
+- **Hallazgo propio:** los checks del diseño con `char_length(trim(x)) between …` dejaban pasar el nulo (el resultado es `NULL` y un
+  `CHECK` lo acepta). Se escribieron con `is not null` y `coalesce(…, false)`; las pruebas de base los cubren.
+
+**Decisiones (lo más simple que respeta la intención):**
+
+1. **Abono con Bancos activo.** El diseño (P-8d-2, recomendación a) pide un depósito de Bancos con el concepto `cobro_a_trabajador`.
+   Ese camino y el concepto de Bancos quedan pendientes; mientras tanto, con Bancos activo el abono responde
+   `abono_con_bancos_activo` (422, como las demás reglas de negocio) y sin Bancos solo se acepta efectivo con quien lo recibió. No se abrió el efectivo con Bancos.
+2. **Eventos.** `planilla.abono_registrado` y `planilla.abono_anulado` (§37.8) no se publican todavía: Contabilidad no los consume
+   (PL-CT) y llegan con el depósito.
+3. **Vale del período, condonaciones, reintegro, entregas de anticipos y reportes** se dejan completos para otra pasada (abajo): dependen
+   de la validación de `contador-guatemala` (P-8d-7), del motor o del patrón de retiros de PL-9.
+4. El permiso del archivo y su subida (`POST /planilla/descuentos/:id/constancia`) quedan con la revisión de `seguridad`.
+
+**Pendiente de PL-8d (no hecho):**
+
+- **b) Reintegro:** caso de uso, novedad `en_planilla` con el concepto de sistema `reintegro_de_descuento` (y su naturaleza, que valida el
+  contador, P-8d-7), `planilla.descuentos.forma_de_reintegro` por Bancos (`reintegro_a_trabajador`), permiso
+  `planilla.descuentos.reintegrar`. La tabla y el saldo ya lo esperan.
+- **b) Abono con Bancos:** depósito con el concepto `cobro_a_trabajador` (migración `--custom` de Bancos, §37.8) y los eventos.
+- **c) `vale_del_periodo`**, `planilla.anticipos.vales_del_periodo`, el aviso `vale_excede_devengado` y la función
+  `tomado_en_el_periodo_de_los_vales`.
+- **e) `aumento_de_deuda` e `inicio_de_cobro_lejano`** (configuración y avisos).
+- **f) Condonaciones:** tabla `planilla.condonaciones`, `planilla.anticipos.tratamiento_de_condonacion`, el par de novedades, el texto
+  de «Terminar» y `novedades_de_descuentos_sin_tomar` (necesita la validación de P-8d-7 y P-8d-8).
+- **g) y j) Reportes** de condonados, de lo registrado y pagado por la misma persona y de anticipos por pagar con
+  `planilla.anticipos.dias_por_pagar_para_avisar`.
+- **h) Entregas de anticipos** (`planilla.entregas_de_anticipos`, efectivo sin banco con constancia y efectivo de un retiro) y lo que
+  cambia en los retiros.
+- **k)** DTO con el concepto elegible, el nombre del beneficiario y las acciones que dice el servidor.
+- **La subida del archivo de la constancia** y la revisión de `seguridad`; **la prueba de punta a punta de `pruebas-qa`** (condición
+  para cerrar PL-8d); quitar la exigencia provisional de la autorización escrita en el cliente (PL-8dc).
+- El cliente (PL-8dc) debe mandar `subtipoDeDeuda` y la constancia al registrar una deuda con el patrono: sin ellos el servidor
+  responde 400 `constancia_obligatoria`.
+
+### 37.13 PL-8d: correcciones de la revisión de Opus (servidor, 2026-12-21)
+
+Migración de Planilla `0063_proteccion_de_abonos_y_montos` (`--custom`; si al unir cambia la numeración, se borra, se vuelve a generar
+detrás de las existentes y se copia el SQL tal cual).
+
+**Hecho** (decisiones 1, 2, 3 y 14 de la respuesta del representante, §37.11):
+
+- **Anular un abono** (`AnularAbono`, `debeReabrir`; el criterio pasó a la causa del cierre en §37.14): vigente, no se reabre; terminado por una planilla aprobada (`cubierto_en_planilla_id`),
+  se reabre o se rechaza según `planilla.anticipos.anular_abono_de_descuento_cubierto` (`reabrir` por omisión; empresa e instalación,
+  `auditada`); terminado por un abono, se reabre; cualquier otro cierre (condonación manual, anulado) responde `abono_de_descuento_cerrado`.
+  Al reabrir, el repositorio quita `cubierto_en_planilla_id` en la misma sentencia que cambia el estado (el check lo exige junto), la
+  respuesta lleva el aviso `descuento_reabierto` y la auditoría `anular` y `reabrir`. La base lo repite: `proteger_abono_o_reintegro`
+  rechaza (`AR010`, `abono_de_descuento_cerrado`) anular un abono si el descuento no está vigente; el caso de uso reabre antes de anular.
+- **Corregir un descuento** (`EditarDescuento`, `DescuentoProgramado.corregir`): el monto total no baja de lo descontado más los
+  abonos menos los reintegros vigentes (400 `monto_total_menor_que_lo_cobrado`); la base lo repite con el disparador
+  `proteger_monto_total_cobrado` (`AR010`, sin decir nada del descuento).
+- **Pruebas:** `planilla-abonos-cierre.api.prueba.ts` (cubierto por planilla, `rechazar`, condonación manual con `UPDATE` directo,
+  descuento anulado, corregir por debajo de lo abonado), `planilla-abonos-alcance.api.prueba.ts` (404 sin la localidad al ver, listar,
+  abonar y anular; `abono_con_bancos_activo`), la importación de subtipo y constancia en `planilla-descuentos-excel.api.prueba.ts` y
+  `dominio/corregir-con-lo-cobrado.prueba.ts`. La cascada de alcance (prueba 3 de §37.10) ya estaba en `planilla-funciones-de-abonos`.
+
+**Notas de lo que se hizo distinto o no se hizo:**
+
+- Los «409» del diseño son los errores de regla de negocio de la API, que responden **422** (igual que `abono_con_bancos_activo` y
+  `descuento_ya_terminado`); el código del error es el que dice el diseño.
+- El caso «finiquito hecho» de la decisión 1 queda cubierto solo por el descuento `terminado` sin planilla ni abono; cuando PL-8f esté en
+  main se agrega la revisión de la relación laboral. La prueba de finiquito espera a PL-8f.
+- La prueba de alcance cubre la localidad; la del grupo de pago usa el mismo mecanismo (`ubicar_descuentos_de` ya está probado) y queda
+  para la pasada de pruebas de PL-8dc.
+- **Siguen pendientes en PL-8d** (la decisión 13 los pide en este paso; no cupieron, ver la fila de §16): el depósito `cobro_a_trabajador`
+  y sus eventos (PL-8d no se cierra sin él), el reintegro, c), e), f), g), h), j), k), la separación de funciones del abono (decisión 12)
+  y la tabla de etiquetas de P-8d-6.
+
+### 37.14 PL-8d: segunda revisión de Opus (causa del cierre y separación de funciones en los abonos, servidor, 2026-12-21)
+
+Migraciones de Planilla `0064_causa_del_cierre_del_descuento` (las dos columnas, generada) y `0065_causa_del_cierre_y_sus_protecciones`
+(`--custom`: relleno, checks, llave, disparador y funciones). Si al unir con PL-8f cambia la numeración, se borran, se vuelven a generar
+detrás de las existentes y se copia el SQL tal cual; `terminar_descuentos_cubiertos` y `reabrir_descuentos_cubiertos` las juntan a mano
+quien una en segundo lugar (§37.2 punto 3), y el finiquito cierra con la causa `finiquito`.
+
+**Respuesta del representante del usuario (2026-12-21), hallazgos de la segunda revisión de PL-8d (causa del cierre y separación de funciones en los abonos)**
+
+Dictámenes (resumen):
+- **abogado-laboral-guatemala:** reabrir un descuento condonado es volver a descontar una deuda que ya se extinguió (remisión de deuda; CT arts. 99 y 100). Si `tratamiento_de_condonacion` = `ingreso_afecto_en_planilla`, además se cobra dos veces lo que ya pagó IGSS e ISR. La decisión 1 es regla fija. Recomienda guardar en el descuento la forma del cierre en vez de leer la marca del abono o el texto del motivo. Para anular una planilla cuyo descuento se condonó después, recomienda 409 (opción a), no reabrir solo por el monto. Confirma la decisión 12 con `avisar` por omisión, que protege también al trabajador de un doble cobro. El abono en efectivo debe guardar al menos quién lo recibió, la fecha y el monto hasta que exista la constancia de PL-8dc. Veredicto: correcto con ajustes, que se hacen antes de unir.
+- **contador-guatemala:** el criterio es la última causa del cierre. Deshacer una condonación tiene su camino propio («anular condonación», en f) y nunca debe pasar como efecto colateral de otra acción. Recomienda una columna codificada con la causa, que se sobrescribe en cada cierre y se borra al reabrir. La separación de funciones no la exige la ley; es control interno (COSO 2013, principio 10; NIA 315). Confirma `avisar` con la entrada `autorizar` en la auditoría y el motivo opcional, y que el reporte g) liste «registró y recibió la misma persona». No recomienda unir sin este control. Veredicto: correcto con ajustes.
+- **seguridad:** el hallazgo 1 es una falla de autorización en la lógica del negocio (CWE-840, 841 y 863): con `abonar` se deshace una condonación sin tener `condonar`. Pide la causa del cierre en el descuento, fijada en la misma sentencia que lo pasa a `terminado` y borrada al reabrir (check), sin que la app pueda cambiarla fuera de esas transiciones (`RESTRICCIONES_DE_PRIVILEGIOS` y disparador). El disparador debe revisar la causa antes de reabrir. Para el hallazgo 2: la identidad sale de lo guardado y nunca de la solicitud; se reutiliza el patrón de `separacion-del-anticipo.ts` y `reglas-de-separacion.ts`; con `bloquear`, 422 con código propio y un mensaje que no dice quién; con `avisar`, `autorizar` en la misma transacción; el superacceso no queda exento. Acepta `avisar` por la decisión ya tomada, con el reporte g) como control que compensa. Veredicto: correcto con ajustes.
+
+Decisiones:
+1. **Causa del cierre guardada en el descuento.** Regla fija, no configurable.
+   - Columna codificada `causa_del_cierre`: `abono` | `planilla` | `condonacion` | `anulacion` y, cuando exista, `finiquito`. Si la causa es `abono`, se guarda también el id del abono que cerró, para la trazabilidad.
+   - Se fija en la misma sentencia que pasa el descuento a `terminado` o `anulado`. Cada cierre nuevo la sobrescribe. Por ejemplo, «Terminar» con condonación la deja en `condonacion`.
+   - Se borra al reabrir. Un check exige que esté llena si y solo si el descuento está cerrado. La app no puede cambiarla fuera de esas transiciones (`RESTRICCIONES_DE_PRIVILEGIOS` y disparador).
+   - El relleno de los descuentos ya cerrados lo define `arquitecto-de-datos`:
+     - `cubierto_en_planilla_id` no nulo → `planilla`;
+     - `anulado` → `anulacion`;
+     - con condonación registrada → `condonacion`;
+     - saldo con abonos en 0 sin planilla ni condonación → `abono`.
+   - La marca `termino_el_descuento` del abono deja de usarse para decidir; queda solo como dato histórico.
+   - La causa es la **única** fuente para `AnularAbono` (`debeReabrir`), para `planilla.reabrir_descuentos_cubiertos` y para la rama `UPDATE` a `anulado` de `proteger_abono_o_reintegro` (`AR010`). El disparador revisa la causa **antes** de la reapertura, o el caso de uso ordena los pasos de modo que el disparador pueda comprobarlo.
+   - Al anular un abono:
+     - causa `abono`: se reabre, sea cual sea el abono vigente del descuento que se anule. Es el caso «terminado por abono» que ya permite la decisión 1;
+     - causa `planilla`: se reabre o se rechaza según `planilla.anticipos.anular_abono_de_descuento_cubierto` (`reabrir` por omisión);
+     - `condonacion`, `anulacion` o `finiquito`: 409 `abono_de_descuento_cerrado` siempre.
+   - Por qué: lo recomiendan los tres especialistas. El texto del motivo es frágil, porque se puede editar o escribir a mano, y la marca del abono no cambia cuando el descuento se cierra después por otra causa. Aplica la decisión 1: con condonación, nunca se reabre.
+2. **Anular una planilla con líneas de un descuento que se condonó después:** **opción a, 409**. Regla fija.
+   - `reabrir_descuentos_cubiertos` no reabre un descuento cuya causa sea `condonacion`, `anulacion` o `finiquito`, y la anulación de la planilla se rechaza con un código propio (lo fija el diseño, p. ej. `planilla_con_descuento_condonado`).
+   - Mensaje: «Un descuento de esta planilla se condonó después. Anule primero la condonación y luego la planilla, o consulte a su contador».
+   - Por qué: así no revive una deuda perdonada, que ya pudo tributar como ingreso, ni se perdona sin registro lo que esa planilla había descontado. Es lo que recomienda el abogado, no inventa saldos y respeta la decisión 1.
+3. **La entrega del anticipo (h) cuenta como «pagó» para la separación de funciones:** sí, en cuanto h exista. Ya lo dice la decisión 12 («pagó o entregó»).
+4. **Separación de funciones en los abonos (decisión 12, sin cambios).** Se programa con sus pruebas **antes de unir PL-8d**. No se deja el efectivo apagado: el control es sencillo y reutiliza el patrón que ya existe.
+   - Variable: `planilla.anticipos.separacion_de_funciones`. Es la que ya existe, por empresa e instalación, `auditada: true`. Por omisión, `avisar`; también `bloquear`.
+   - Reglas:
+     - un **abono en efectivo** no lo registra quien registró el anticipo o la deuda (`creado_por` del descuento), ni quien lo pagó (`PagarAnticipo`), ni quien lo entregó (h, cuando exista);
+     - **ningún abono** lo anula quien lo registró (`creado_por` del abono).
+   - La identidad sale siempre de lo guardado en la base, nunca de la solicitud. El superacceso no queda exento.
+   - Con `bloquear`: 422 `abona_quien_registro_o_pago` y 422 `anula_quien_abono`. El mensaje no dice quién registró ni quién pagó.
+   - Con `avisar`: se permite, la respuesta lleva el aviso y queda una entrada `autorizar` de `planilla.anticipos` en la misma transacción, con los dos usuarios y el motivo opcional (como §31.3 b).
+   - Quedan fuera el abono por depósito con Bancos (`cobro_a_trabajador`) y el reintegro.
+   - Si algún día se importan abonos desde Excel, la regla va en el caso de uso que comparten las dos vías.
+   - Mientras no exista la constancia imprimible de PL-8dc, el abono en efectivo guarda al menos quién lo recibió, la fecha y el monto.
+   - El reporte g) lista los abonos en efectivo con quién los registró y quién pagó o entregó el anticipo, y marca los casos de «la misma persona».
+   - Por qué: era la condición de los tres especialistas para dejar el efectivo con un permiso propio. `avisar` por omisión es la práctica de la finca pequeña, donde una sola persona hace todo (decisión §31.3 b del dueño), y el reporte compensa.
+5. **Pruebas obligatorias antes de unir:**
+   - la secuencia de la revisión: B abona, A deja el saldo en cero, se anula B (se reabre), se termina con condonación y se anula A. Debe dar 409 `abono_de_descuento_cerrado` con el saldo sin cambios;
+   - anular una planilla con líneas de un descuento condonado después: 409, sin reabrir;
+   - un `UPDATE` directo de `causa_del_cierre` como `arrancar_app`: debe dar 42501 o `AR010`;
+   - el relleno de la causa en los descuentos ya cerrados;
+   - la separación de funciones: cada valor de la variable × registrar o anular × la misma persona u otra; la entrada `autorizar` con `avisar`; que el superacceso también se compara; y que el abono con Bancos y el reintegro no se bloquean.
+
+Nada de esto se escala al dueño: son las decisiones 1 y 12 ya tomadas, con el criterio en que coinciden los tres especialistas, y lo de negocio sigue configurable con su valor por omisión. El dueño puede cambiar cualquiera de estas decisiones.
+
+**Hecho (servidor):**
+
+- **Causa del cierre.** Columnas `causa_del_cierre` y `abono_que_cerro_id` en `planilla.descuentos_programados`; la entidad guarda un `CierreDelDescuento` (`terminar(motivo, cierre)`, `anular` fija `anulacion`, `reabrir` solo con causa `abono` o `planilla` y la borra). Terminar a mano deja `condonacion` si hay saldo que perdonar (o desconocido) y `manual` si no; `RegistrarAbono` cierra con `abono` y el id del abono; la función `terminar_descuentos_cubiertos` fija `planilla`. `AnularAbono.debeReabrir` solo mira la causa: `abono` reabre, `planilla` según la variable, cualquier otra (o un descuento anulado) responde `abono_de_descuento_cerrado`. Los checks `descuentos_causa_*` exigen causa si y solo si está cerrado, `anulacion` si y solo si anulado, `planilla` si y solo si hay planilla que cubrió y `abono` si y solo si hay abono. El disparador `proteger_causa_del_cierre` impide cambiar la causa sin cambiar el estado, reabrir lo que no cierra un abono o una planilla (revisa la causa antes de la reapertura), mover un descuento anulado, y exige que un cierre por abono apunte a un abono vigente de ese descuento. `proteger_descuento_aplicado` suma las dos columnas a lo libre. Relleno de la `0054` con las reglas de la decisión 1.
+- **Anular una planilla.** `planilla.hay_descuentos_cerrados_despues_de` (con sus líneas, causa `condonacion`, `anulacion` o `finiquito`) y `PlanillaConDescuentoCondonado` (`planilla_con_descuento_condonado`) antes de reabrir nada; `reabrir_descuentos_cubiertos` reabre por causa (`planilla` de esa planilla, o `abono` con líneas en ella). Para el aviso del `UPDATE` a `anulado` del abono, `proteger_abono_o_reintegro` ya rechaza (`AR010`) si el descuento no está vigente; como solo el caso de uso reabre (y solo con causa `abono` o `planilla`, que el disparador exige), no depende de la marca del abono y no se tocó.
+- **Separación de funciones del abono.** `dominio/abonos/separacion-de-funciones-del-abono.ts` (`conflictoAlAbonar`, `conflictoAlAnular`; solo el abono en efectivo, no el depósito ni el reintegro) y `aplicarSeparacionDelAbono` (`bloquear`: 422 `abona_quien_registro_o_pago` o `anula_quien_abono`, sin nombrar a nadie; `avisar`: aviso con el mismo código en `advertencias` y entrada `autorizar` de `planilla.descuentos` con los dos usuarios y el motivo del abono o de su anulación). La identidad sale del descuento y del abono guardados.
+- **Pruebas:** `planilla-causa-del-cierre.api.prueba.ts` (secuencia de la revisión, abono que cierra entre varios, planilla con descuento condonado, `UPDATE` directo como la aplicación, reapertura a mano, abono inexistente y relleno de la causa corriendo el SQL de la `0054`), `planilla-abonos-separacion.api.prueba.ts` (cada valor × registrar o anular × la misma persona u otra, el rastro `autorizar` y el superacceso), `separacion-del-abono.prueba.ts`, `separacion-de-funciones-del-abono.prueba.ts` y `descuento-programado-reapertura.prueba.ts`.
+
+**Notas de lo que se hizo distinto o no se hizo:**
+
+- Los «409» de las decisiones son errores de regla de negocio y la API los responde **422** (igual que en §37.13); el código es el que dice el diseño.
+- Se agregó la causa `manual` (terminar a mano sin saldo que perdonar, p. ej. un embargo levantado): la lista de la decisión 1 no la nombra y no se podía llenar el check con una causa que no le corresponde. Nunca se reabre y no frena la anulación de una planilla.
+- Los privilegios de la tabla no se acotan por columna en `RESTRICCIONES_DE_PRIVILEGIOS` (tiene muchas columnas editables): la causa la protege el disparador, que da `AR010` incluso al dueño de la base.
+- Con Bancos activo el abono sigue sin poder registrarse (`abono_con_bancos_activo`) y el reintegro no existe aún: «no se bloquean» queda cubierto por la prueba de dominio (`conflictoAlAnular` los deja fuera), hasta que existan.
+- **Pendiente:** el reporte g) con los abonos en efectivo y «la misma persona»; la entrega del anticipo (h) como tercera persona del conflicto (`QuienesTocaronElDescuento`); la causa `finiquito` con PL-8f; y la prueba de finiquito.
 
 ## 34. PL-FTc programado (cliente, 2026-12-15)
 
@@ -6329,3 +8489,360 @@ Contenido de PL-8f:
 - R5: si los Decretos 76-78 y 42-92 tienen una regla propia de inembargabilidad del aguinaldo y el Bono 14;
 - el artículo del Código Civil sobre la compensación en perjuicio de terceros;
 - el dictamen del contador sobre el IGSS y el ISR de lo condonado.
+
+### 26.8 PL-NX: Excel de novedades de aguinaldo y Bono 14 (2026-12-21)
+
+- **Qué hay.** `GET /api/planilla/novedades/exportar` (todos los pagos vigentes), `GET /api/planilla/planillas/:planillaId/novedades-excel/plantilla` y `POST /api/planilla/planillas/:planillaId/novedades-excel/importar?ensayo=true|false` (las filas quedan **en esa planilla**), con el motor de `core/intercambio` (todo o nada, máximo 5,000 filas). Permisos `planilla.novedades.importar` (también para la plantilla) y `planilla.novedades.exportar`; además cada ruta pide `planilla.montos.ver` (guardia al final de la cadena, como en descuentos y saldos iniciales).
+- **Columnas:** Persona (nombre o código), Concepto (solo los de naturaleza `aguinaldo` o `bono_14`), Fecha del pago, Monto, Período de la prestación (opcional), Observaciones y Planilla (informativa; vacía en las filas nuevas). Al exportar salen además «Planilla» (número de la planilla que ya tomó el pago) y «Estado». La clase siempre es `monto`.
+- **Período vacío:** `RegistrarNovedadDePrestacion` lo propone con la regla de §26.7 punto 2 b (`dominio/periodo-de-prestacion.ts`, misma tabla que la del cliente; no es configurable, la fija la ley). Luego delega en `RegistrarNovedades`, así que cada fila tiene las mismas reglas, topes y rastro en la auditoría (`planilla.novedades`, acción `crear`) que la captura de la pantalla.
+- **Pruebas:** `periodo-de-prestacion.prueba.ts`, `registrar-novedad-de-prestacion.prueba.ts`, `lo-debido-de-la-prestacion.prueba.ts` y `planilla-novedades-excel.api.prueba.ts`.
+
+#### Respuesta del representante del usuario (2026-12-21) a los hallazgos de la revisión de PL-NX (Excel de pagos de aguinaldo y Bono 14)
+
+**Dictámenes consultados**
+- `abogado-laboral-guatemala`, del 2026-12-21: «correcto con ajustes».
+- `contador-guatemala`, del 2026-12-21: «correcto con ajustes».
+
+Los dos coinciden en lo de fondo:
+- Lo importado tiene que quedar en una planilla que se pague. Si no, la empresa cree que pagó y en realidad cae en mora (Decreto 76-78, art. 2; Decreto 42-92; CT arts. 12, 102, 271 y 272).
+- Un pago doble es dinero difícil de recuperar (CT arts. 97 y 99) y además deja mal la exención de ISR del período (Decreto 10-2012, art. 72).
+- Los avisos de §26.7 nº 2 b también valen para el Excel.
+
+La numeración de los artículos sigue pendiente del cotejo con el DCA (§23.7.7 nº 9). Ninguno de los tres puntos es configurable: son controles de dinero o fechas que fija la ley. Nada se escala al dueño. Los tres se corrigen **antes de unir PL-NX**.
+
+**1. Las filas importadas quedan en la planilla de la ficha (decisión del programador nº 1 de §26.8: se reemplaza)**
+- La importación se abre desde la ficha de una planilla y usa su `planillaId`. Cada fila nueva queda con ese `planillaId` y se ve en la pestaña Novedades de esa planilla.
+- Si la planilla está en un estado que no admite capturar novedades en pantalla, se rechaza todo el archivo.
+- Errores por fila, en el ensayo y al guardar:
+  - la persona no pertenece al grupo de la planilla;
+  - la fecha del pago no cae en el período de la planilla (en una complementaria, en sus fechas propias).
+- **Fecha anterior a la planilla.** Mensaje: «Esa fecha corresponde a una planilla ya cerrada. Si el pago se olvidó, cárguelo en una complementaria de ese período; si ya se pagó fuera de Arrancar, regístrelo como saldo inicial (`aguinaldo_pagado_del_periodo` / `bono14_pagado_del_periodo`)».
+- **Pago olvidado en una planilla aprobada o pagada.** La complementaria ya existe (§3.7, PL-6): se crea desde la ordinaria y se importa desde la ficha de la complementaria. Una planilla aprobada no cambia.
+- **Pago tardío de un período anterior.** Se puede cargar: lleva una fecha dentro de la planilla abierta, y la columna «Período de la prestación» dice a qué período corresponde.
+- El texto de la ventana se ajusta: «Las filas quedan en esta planilla».
+- Pruebas:
+  - fila con la persona de otro grupo;
+  - fila con fecha fuera del período;
+  - importación sobre una planilla que no admite novedades;
+  - las filas importadas entran en el cálculo de esa planilla.
+
+**2. Control de pagos repetidos**
+- **Duplicado exacto: error en la fila.**
+  - Cuándo: ya existe una novedad vigente con la misma persona, concepto, período de la prestación, fecha y monto, o la fila se repite dentro del mismo archivo.
+  - Se revisa en el ensayo y otra vez en la transacción que guarda.
+  - No se bloquea por «persona + concepto + período», porque hay dos pagos legítimos del mismo período: el 50 % de diciembre y el 50 % de enero, o un anticipo y su saldo.
+  - Si de verdad son dos pagos iguales el mismo día, el segundo se captura en la pantalla.
+- **Exceso sobre lo que corresponde: aviso (`pago_de_prestacion_excede_lo_debido`), no bloquea.**
+  - Cuándo: lo pagado de esa persona, concepto y período de la prestación pasa de lo que corresponde en ese período (un salario promedio, proporcional al tiempo trabajado).
+  - Lo pagado suma tres cosas: las novedades vigentes, el saldo inicial (`*_pagado_del_periodo`) y lo pagado en el finiquito.
+  - Pagar de más es liberalidad del patrono, pero tiene que verse antes de confirmar.
+  - Usa el mismo cálculo de lo que corresponde que ya tienen la provisión y el finiquito. Si no hay una función de dominio reutilizable, el programador lo consulta antes de escribir una nueva.
+- **Exportación.** Lleva las columnas informativas «Planilla» (número) y «Estado», solo al exportar. Si al importar la columna «Planilla» viene llena, la fila da error «ya registrada en la planilla N». Así, el archivo exportado no se puede volver a cargar tal cual.
+- Pruebas:
+  - volver a importar el archivo exportado (todas las filas con error);
+  - la misma fila dos veces en un archivo;
+  - las dos mitades del aguinaldo, con fechas distintas, se aceptan;
+  - el aviso de exceso con un saldo inicial.
+
+**3. Avisos del período en el Excel (§26.7 nº 2 b; la pregunta abierta de §26.8 se cierra)**
+- §26.7 ya decía que «sale un aviso», así que no se reabre. El Excel es otro camino para capturar la misma novedad.
+- `anticipo_de_prestacion`, `pago_tardio_de_prestacion` y `periodo_de_prestacion_antiguo` salen **por fila** en el informe del ensayo y en la respuesta del guardado. Son avisos y no bloquean.
+- Los calcula el servidor con la misma función de dominio que propone el período (`dominio/periodo-de-prestacion.ts`), para que la pantalla y el Excel usen una sola regla.
+- No hace falta cambiar `core/intercambio`: el motor ya devuelve `avisos` por fila (`AvisoDeImportacion` en `resultado-de-importacion.ts`). No se consulta a `arquitecto-de-datos`.
+- Prueba: un anticipo, un pago tardío y un período antiguo dan cada uno su aviso en el ensayo, en la fila y columna que corresponden.
+
+**Preguntas del contador**
+- nº 1: sí, la importación se ata a la planilla de la ficha.
+- nº 2: la complementaria ya existe; el mensaje de error remite a ella.
+- nº 3: el exceso sobre lo que corresponde es un aviso.
+- nº 4: no hace falta ampliar el core.
+
+#### Lo programado (2026-12-21, correcciones de la revisión)
+
+- **Planilla de la ficha.** La plantilla y la importación cuelgan de la planilla (`/planilla/planillas/:planillaId/novedades-excel/...`); `ExigirPlanillaParaNovedades` rechaza el archivo entero si no es un borrador (422 `planilla_no_editable`). `RegistrarNovedades` ya revisaba grupo y período por fila; el mensaje de una fecha anterior a la planilla (monto) es el de la complementaria y el saldo inicial (`PagoDeUnaPlanillaCerrada`, mismo código `novedad_fuera_del_periodo`, también en la captura de la pantalla). El cliente arma el Excel con la planilla de la ficha (`ApiNovedades.intercambioDeLaPlanilla`) y el aviso de la ventana dice que las filas quedan en esa planilla.
+- **Repetidos.** `ConsultasDePagosDePrestacion.existeIgual` (persona, concepto, período de la prestación, fecha y monto, solo vigentes). Como cada fila se crea dentro de la misma transacción del ensayo y del guardado, la fila repetida del mismo archivo encuentra a la primera y recibe el error `pago_de_prestacion_repetido`. «Planilla» llena da `pago_ya_registrado_en_planilla` (columna Planilla). «Estado» sale solo al exportar («Pendiente de calcular» o el estado de la planilla que tomó el pago).
+- **Avisos.** `avisosDelPeriodo` pasó al dominio del servidor (misma regla que la ventana del cliente). `AvisosDePagoDePrestacion` los devuelve por fila, en la columna del período, y el de exceso en la del monto. **Único cambio al core:** `avisarDeFila` admite una lista de avisos por fila (una fila puede tener, por ejemplo, un pago tardío y un período antiguo a la vez); no cambia el resultado ni la forma de la respuesta.
+- **Lo que corresponde (exceso).** Reusa `computoDelPeriodo` del finiquito: `LoDebidoDeLaPrestacion` arma la entrada con los mismos lectores (cadena de relaciones, historial, saldo inicial, política y cifras; `leerCifrasDeFiniquito` se extrajo del calculador y `entradaDeFiniquito` acepta solo lo de la relación que usa) cortado en la fecha del pago, el fin del período o el fin de la relación, la más temprana (respuesta del 2026-12-21 a los hallazgos de la segunda revisión, abajo). Lo pagado = recibos y saldo inicial del cómputo (incluido el finiquito) más las novedades vigentes del período que ninguna planilla aprobada o pagada tomó (`pendientesDelPeriodo`). Si no hay relación que cubra el período, falta una cifra de la ley o no hay base (ni recibos ni salario: cálculo en cero), no hay aviso: nunca impide cargar. (La «decisión del programador» de calcular siempre el período completo se reemplazó: ver abajo.)
+- **Pruebas:** unitarias de dominio y casos de uso (la persona de otro grupo, fechas anterior y posterior, planilla que no es borrador, repetidos, avisos, exceso con el doble de lo debido y `LoDebidoDeLaPrestacion` con saldo inicial) y de API (ensayo y guardado, pestaña de la planilla, rastro en la auditoría, reimportar lo exportado, «Planilla» llena, misma fila dos veces, las dos mitades, avisos por fila y columna, fecha anterior y posterior, concepto o monto inválidos, calcular y planilla ya calculada, permisos).
+- **Pendiente:** el cotejo de la numeración de los artículos con el DCA (§23.7.7 nº 9). No quedó nada para otra fila.
+
+#### Respuesta del representante del usuario (2026-12-21) a los hallazgos de la segunda revisión de PL-NX (aviso de exceso)
+
+**Dictámenes consultados**
+- `abogado-laboral-guatemala` (2026-12-21): «correcto con ajustes». El hallazgo 2 procede. Con el período abierto, lo que corresponde se corta en la fecha del pago (Decreto 76-78, arts. 1, 2 y 4; Decreto 42-92, arts. 2 y 3). Lo que se paga de más es un anticipo que solo se recupera en el finiquito o con los límites de CT arts. 96, 97 y 99. La regla de lo pagado está bien: cada pago cuenta una sola vez.
+- `contador-guatemala` (2026-12-21): «correcto con ajustes». Pide los mismos cambios. El aviso `anticipo_de_prestacion` no basta, porque dice que el pago se adelanta pero no si el monto pasa de lo ganado. El contador da los montos de las pruebas.
+- La numeración de los artículos sigue pendiente del cotejo con el DCA (§23.7.7 nº 9).
+
+Nada se escala al dueño. No cambia ninguna decisión suya: se cumple lo que ya decía §26.8 punto 2. Todo se corrige **antes de unir PL-NX**.
+
+**1. Corte del cómputo de lo que corresponde (se reemplaza la «decisión del programador» de §26.8)**
+- La fecha de corte es la más temprana de tres: la **fecha del pago** de la fila, el fin del período de la prestación y el fin de la relación.
+- Se usa la fecha del pago y no la de la planilla porque el riesgo nace el día que sale el dinero.
+- Base: la misma de `computoDelPeriodo`, con los días y salarios devengados hasta el corte. Respeta `planilla.finiquito.base_de_aguinaldo_y_bono14`.
+- Lo pagado suma **todo el período**, sin cortarlo por fecha: recibos aprobados o pagados, saldo inicial `*_pagado_del_periodo` (incluido el finiquito), novedades vigentes que ninguna planilla aprobada o pagada tomó, y la fila que se importa. Si hubo un segundo anticipo, también se suma.
+  - Una novedad que tomó una planilla anulada o devuelta a borrador cuenta como pendiente mientras siga vigente.
+  - Una novedad anulada no cuenta.
+- Tolerancia: solo el redondeo a centavos.
+- Si falta la relación, una cifra o la base, no hay aviso, como ya está programado.
+- El corte no se configura. Es un control de dinero que sale de la ley, y como solo es un aviso no estorba a quien adelanta pagos a propósito.
+
+**2. Un solo aviso con dos mensajes (no bloquea)**
+- El código sigue siendo `pago_de_prestacion_excede_lo_debido`, en la columna Monto. No cambia el contrato de la API.
+- Período abierto: «El pago pasa de lo ganado a la fecha (Q X de Q Y). Si la persona se va antes del [fin del período], la diferencia es un anticipo que se descuenta en el finiquito (CT art. 99).»
+- Período cerrado o relación terminada: «Lo pagado pasa de lo que corresponde al período (Q X de Q Y). Pagar de más es liberalidad de la empresa. Si su empresa paga más por pacto o contrato, ignore este aviso.»
+- Se prefirió un solo código (como recomienda el contador) en vez de dos (como propone el abogado). Es un solo control: si lo pagado pasa del total proyectado al cierre, también pasa de lo devengado, y no hace falta avisar dos veces.
+
+**3. Último mes del período (configurable)**
+- Si el pago cae en el último mes calendario del período, se compara con el período completo. Ejemplos: aguinaldo pagado en noviembre o Bono 14 pagado a fines de junio. Lo que falta devengar es menos de un mes y el finiquito lo ajusta. Así no salen avisos que nadie atiende.
+- Configuración `planilla.prestaciones.tolerar_ultimo_mes_del_periodo`: booleana, niveles empresa e instalación, predeterminado `true`. Con `false`, el aviso sale siempre que se pase de lo devengado a la fecha.
+
+**4. Prestación mayor que la de ley por pacto, reglamento o contrato**
+- Queda para una fase posterior. Hoy no existe una política por empresa con un aguinaldo o Bono 14 mayor; `aguinaldo_pct` y `bono_14_pct` son cifras legales de instalación.
+- Mientras tanto, el mensaje de período cerrado lo menciona.
+- Cuando se planifique, se consulta al abogado (CT arts. 12, 49 y 57) y al arquitecto.
+
+**5. Pruebas (hallazgo 1, con la base real)**
+- Prueba de API en `planilla-novedades-excel.api.prueba.ts`. Salario Q3,650, período cerrado, corresponde Q3,650:
+  - A: saldo inicial Q2,000 + fila Q1,650 → sin aviso.
+  - B: saldo inicial Q2,000 + fila Q2,000 → aviso en la fila y en la columna Monto.
+  - C: saldo inicial Q2,000 + novedad ya tomada por una planilla aprobada Q1,000 + fila Q600 → sin aviso. Si sale, se contó dos veces.
+  - D: lo mismo que C con fila Q700 → aviso.
+  - Además: una novedad de una planilla anulada cuenta como pendiente.
+- Casos de la regla, para la prueba de unidad y la de API. Ingreso el 2025-12-01, aguinaldo del 2025-12-01 al 2026-11-30:
+  - anticipo de Q3,650 el 2026-05-31: corresponde Q1,820 → aviso de período abierto (hoy no sale);
+  - anticipo de Q1,000 el 2026-05-31 → solo `anticipo_de_prestacion`;
+  - 100 % el 2026-12-10 → sin aviso;
+  - 50 % el 2026-12-10 + 50 % el 2027-01-20 → sin aviso;
+  - relación terminada el 2026-05-31 y pago posterior de Q2,000 → aviso de período cerrado;
+  - pago en noviembre de 2026 con la tolerancia encendida y con ella apagada.
+- Estas pruebas cubren las consultas `LectorDeRelacionDeLaPersonaDrizzle.queCubre` y `ConsultasDePagosDePrestacionDrizzle.pendientesDelPeriodo`.
+
+**Preguntas de los especialistas**
+- Abogado nº 1: se corta en la fecha del pago.
+- Abogado nº 2: sí, con la excepción del último mes, que es configurable y viene encendida.
+- Abogado nº 3: queda para después; el mensaje lo menciona.
+- Contador nº 1: sí.
+- Contador nº 2: el mismo código con dos mensajes.
+
+No hay cambios de datos: solo una clave de configuración y textos. No se consulta a `arquitecto-de-datos`.
+
+#### Lo programado (2026-12-21, segunda revisión)
+
+- **Corte.** `dominio/corte-de-lo-debido.ts` (`corteDeLoDebido`: la fecha del pago, el fin del período o el fin de la relación, la más temprana; con la tolerancia, el último mes calendario del período se compara con el período completo). `LoDebidoDeLaPrestacion` recibe la fecha del pago y la política `PoliticaDePrestaciones` (`infraestructura/politica-de-prestaciones-en-configuracion.ts`), y devuelve además si el período sigue abierto y su fin; `AvisosDePagoDePrestacion` elige entre los dos mensajes. Configuración `planilla.prestaciones.tolerar_ultimo_mes_del_periodo` en `configuracion-de-finiquito.ts` (empresa e instalación, `true`, sin auditar: solo cambia un aviso). El cliente no cambia: el aviso de exceso solo sale del servidor en la respuesta de la importación.
+- **Pruebas:** `corte-de-lo-debido.prueba.ts`, `avisos-de-exceso-de-prestacion.prueba.ts` (los casos de la regla), `lo-debido-de-la-prestacion.prueba.ts` y, con la base real, `planilla-novedades-excel-exceso.api.prueba.ts` (A, B, C, D, novedad de planilla anulada, mayo, noviembre con la tolerancia encendida y apagada, y relación terminada). El caso «relación terminada y pago posterior» se prueba con el pago el último día de la relación, porque el sistema no admite pagos con fecha posterior al fin de la relación.
+- **Pendiente (fase posterior, §26.8 nº 4):** aguinaldo o Bono 14 mayor que el de ley por pacto, reglamento o contrato; se planifica con el abogado y el arquitecto.
+- **Pendiente:** el cotejo de la numeración de los artículos con el DCA (§23.7.7 nº 9).
+
+## 37. PL-FTd: diseño de datos (2026-12-21)
+
+Diseño de `arquitecto-de-datos` para la fila PL-FTd (§16 y §23.5), que sale de la revisión de §26.5: hoy no hay forma de
+registrar que el **trabajador** terminó la relación con justa causa imputable al patrono (despido indirecto, CT arts. 79,
+80 y 82; cotejo de la numeración con el DCA pendiente del abogado, como las demás de §26.6). Se registra como `renuncia` u
+`otra` y la constancia, el certificado del art. 87 y el reporte de contingencia callan la indemnización. Revisado sobre
+`main` en `241c4370` (Planilla hasta la migración `0049`).
+
+### 37.1 Lo encontrado
+
+- La causa vive en una sola columna: `planilla.relaciones_laborales.causa_de_fin` (`text`, nula mientras la relación está
+  vigente), con el check `relaciones_laborales_causa_valida` (migración `0006`, en `relaciones-laborales.restricciones.ts`):
+  `(fecha_de_fin is null) = (causa_de_fin is null)` y la lista cerrada de siete causas. Es el **único** lugar de la base
+  que enumera las causas: ninguna función, disparador ni vista de las migraciones `0001` a `0049` compara contra un valor
+  concreto (`proteger_relacion_con_finiquito` y `relaciones_por_liquidar`, de la `0037`, solo miran `is not null` o si
+  cambió).
+- En el código la lista es `CAUSAS_DE_FIN` (`dominio/datos-de-relacion.ts`), de la que salen el Zod de la terminación
+  (`causaDeFin`, `causasPorTrabajador`) y el tipo `CausaDeFin`. Tienen un `Record<CausaDeFin, string>` (TypeScript obliga a
+  completarlos): `CAUSA` del certificado (`aplicacion/impresion/certificado-de-trabajo.ts`) y, en el cliente,
+  `OPCIONES_DE_CAUSA_DE_FIN` (`composables/trabajadores/opciones-de-trabajador.ts`), de la que salen el selector de
+  `VentanaDeTerminacion`, el «Terminó por» de la ficha y las causas por persona del lote (`opcionesDeOtraCausa`).
+- La indemnización la decide `debeIndemnizacion` (`aplicacion/avisos-de-la-liquidacion.ts`), que leen la constancia, el
+  recibo de finiquito y el reporte de contingencia (`avisos-de-personas.ts`, por `avisosDeLaTerminacion`): no hay otro
+  lugar que repetir.
+- La constancia **no** imprime la causa; la nota `indemnizacion_fuera_del_sistema` ya existe en el texto v1 congelado
+  (`texto-v1-de-la-constancia.ts`: «La indemnización, si corresponde, se liquida fuera de este documento.»). Por eso PL-FTd
+  **no** necesita una versión 2 del texto (que sí trae PL-8f por otras razones).
+- El reporte «Finiquitos del período» (`reportes-de-dinero.drizzle.ts`) muestra la causa con `replace(causa_de_fin, '_', ' ')`:
+  sale «despido indirecto» sin cambios.
+- Ningún Excel lleva la causa (no hay columna `causa` en `http/*.columnas.ts`): ni importar ni exportar cambian.
+- La base de desarrollo (solo lectura, 2026-12-21) no tiene relaciones laborales: no hay datos que migrar ahí; en producción
+  tampoco hay clientes (al 2026-11-19), pero la migración no depende de eso (§37.4).
+
+### 37.2 Opciones para guardar el dato
+
+| Opción | Qué es | A favor | En contra |
+|---|---|---|---|
+| **A (recomendada)** | Un valor más, `despido_indirecto`, en el check de `causa_de_fin` | Una línea de check; sin columnas, índices ni RLS nuevos; todo lo que ya lee la causa (antigüedad, contingencia, reportes, certificado, protección del finiquito) la trata sin más código que el de los avisos | El inciso del art. 79 que invoca el trabajador no queda en un campo propio (va en `observaciones` y en la auditoría) |
+| B | `renuncia` + una columna `con_justa_causa boolean` | Separa «quién terminó» de «con o sin causa» | Dos columnas que deben concordar (check más), y toda regla que hoy mira `renuncia` (escrito firmado, PL-EL) tendría que preguntar también por la columna; mezcla dos actos jurídicos distintos |
+| C | A más `inciso_del_art_79 text` (`a` a `k`) y `fecha_de_comunicacion date` | Prueba más fina para un juicio | Nadie lo pidió; el sistema no calcula la indemnización (es fase 2) y no usaría el dato; agranda la pantalla de terminación para todos los rubros |
+
+**Recomendación: A.** Es lo que pide la fila, es un hecho jurídico de la misma clase que las otras siete causas y la
+indemnización sigue fuera del sistema. Si fase 2 calcula la indemnización y necesita el inciso, se suma C entonces (columna
+nula, sin migrar datos).
+
+### 37.3 Tablas y columnas
+
+**Sin tablas, columnas, índices, políticas RLS ni funciones nuevas.** Solo cambia un check:
+
+| Tabla | Restricción | Antes | Después |
+|---|---|---|---|
+| `planilla.relaciones_laborales` | `relaciones_laborales_causa_valida` | `(fecha_de_fin is null) = (causa_de_fin is null) and (causa_de_fin is null or causa_de_fin in ('renuncia', 'despido_justificado', 'despido_injustificado', 'mutuo_acuerdo', 'fin_de_plazo_u_obra', 'fallecimiento', 'otra'))` | Igual, con `'despido_indirecto'` después de `'despido_injustificado'` |
+
+- **Nulabilidad y forma**: sin cambios (`causa_de_fin text` nula; la regla «fin y causa van juntos» se conserva tal cual).
+- **Una sola fuente para la lista**: el programador arma la lista del check desde `CAUSAS_DE_FIN`
+  (`sql.raw(CAUSAS_DE_FIN.map((causa) => \`'${causa}'\`).join(', '))`; son constantes del código, no entrada del usuario), de
+  modo que agregar una causa en el dominio obligue a generar la migración y no puedan desviarse. Con `despido_indirecto` en
+  la posición indicada, el texto generado queda igual al de hoy más el valor nuevo. Si el programador prefiere dejar la
+  lista escrita a mano, entonces suma una prueba unitaria que compare el texto del check con `CAUSAS_DE_FIN`.
+- **RLS**: sin cambios (`politicaPorEmpresa`, `politicaPorAlcance` de localidades y `politicaPorAlcanceOpcional` de grupos).
+- **Privilegios**: sin cambios. `planilla.relaciones_laborales` figura en `restricciones-de-planilla.ts` con `null` (la app
+  conserva `insert`, `update` y `delete`); el disparador `proteger_relacion_con_finiquito` sigue impidiendo cambiar la causa
+  de una relación con finiquito vigente en una planilla no anulada (para corregir: anular esa planilla y luego
+  `AnularTerminacion`).
+- **Índices**: ninguno. Ninguna consulta filtra por una causa concreta en volumen (la contingencia y los reportes recorren
+  las relaciones terminadas de la empresa, ya acotadas por `relaciones_laborales_cadena_idx` y la fecha de fin).
+
+### 37.4 Migración
+
+- **`0066_causa_despido_indirecto.sql`**, generada con `npm run bd:generar -w servidor -- planilla causa_despido_indirecto`
+  (sin `--custom`: el check vive en `relaciones-laborales.restricciones.ts` y drizzle-kit lo detecta). Debe salir:
+  `ALTER TABLE "planilla"."relaciones_laborales" DROP CONSTRAINT "relaciones_laborales_causa_valida";` y
+  `ALTER TABLE … ADD CONSTRAINT "relaciones_laborales_causa_valida" CHECK (…);`, más el `0050_snapshot.json` y el
+  `_journal.json`. Si sale cualquier otra sentencia, el snapshot estaba desfasado: se detiene y se revisa antes de seguir.
+- **Datos existentes**: ninguno que transformar. La lista nueva contiene a la anterior, así que toda fila vigente cumple y el
+  `ADD CONSTRAINT` (que revisa la tabla completa bajo un candado `ACCESS EXCLUSIVE` breve, dentro de la transacción del
+  migrador) no puede fallar. No hace falta `NOT VALID` + `VALIDATE`: la tabla tiene una fila por relación de trabajo, no
+  millones.
+- **Relaciones ya terminadas como `renuncia` u `otra` que en realidad fueron despido indirecto**: la migración **no** las
+  toca (no hay cómo saberlo). Si la empresa quiere corregir una, sigue el camino de siempre (anular el finiquito si lo hay,
+  `AnularTerminacion`, terminar con la causa correcta), y cada paso queda en la auditoría.
+- **Número**: `0050` es el siguiente de `main` en `241c4370`. Si otro paso de Planilla (PL-8f, PL-8d, PL-NX…) une antes una
+  `0050`, al integrar se renumera como se hizo con la `0049` de PL-12 (renombrar el `.sql`, su `tag` en `_journal.json` y el
+  snapshot regenerado), nunca se edita una migración ya unida.
+- **Vuelta atrás**: el proyecto no tiene migraciones de bajada. Volver a la lista anterior exigiría que ninguna fila tenga
+  `despido_indirecto`; se anota para no hacerlo con datos.
+
+### 37.5 Reglas que acompañan al dato (para el programador; preguntas en §37.8)
+
+1. **`debeIndemnizacion`**: `despido_indirecto` cuenta como `despido_injustificado` para el contrato indefinido o que se
+   tiene por indefinido (CT arts. 26, 80 y 82): sale `indemnizacion_fuera_del_sistema`. Con plazo fijo u obra, según P-FTd-1.
+2. **`terminoAntesDelPlazo`** sigue mirando solo `despido_injustificado` (es la terminación del **patrono** del art. 84):
+   `terminacion_antes_del_plazo` no sale con `despido_indirecto`, salvo que P-FTd-1 diga otra cosa.
+3. **Antigüedad** (`proponerAntiguedad`): sin cambios; solo `fin_de_plazo_u_obra` corta, así que el despido indirecto la
+   hereda en un reingreso.
+4. **Lote** (`CAUSAS_DE_LOTE`): **no** se agrega; el despido indirecto es un acto individual del trabajador. Como causa por
+   persona dentro del lote (`causasPorTrabajador`, `opcionesDeOtraCausa`) queda disponible igual que la renuncia, porque el
+   Zod y el selector salen de la lista completa.
+5. **Escrito firmado** (`CAUSAS_QUE_EXIGEN_ESCRITO`): según P-FTd-2.
+6. **Causa contra el contrato** (`causaNoCorrespondeAlContrato`): sin cambios; el despido indirecto vale para los tres tipos.
+7. **Inamovilidad**: la casilla `confirmoSinInamovilidad` sigue obligatoria para toda causa, como hoy con la renuncia; PL-EL
+   decidirá el despido indirecto junto con la renuncia y el mutuo acuerdo (es el trabajador quien termina).
+
+### 37.6 Configuración
+
+**No hay configuración nueva y la causa no es configurable**: es un hecho jurídico, como las causas del lote (§26.6 punto 3).
+Lo que ya existe se comporta igual con la causa nueva:
+
+- `planilla.finiquito.habilitado = false`: no hay recibo ni constancia, pero el reporte de contingencia sigue sacando
+  `indemnizacion_fuera_del_sistema` (lo lee de la relación, no del finiquito), como hoy con el despido injustificado.
+- `planilla.finiquito.prestaciones`, `base_de_aguinaldo_y_bono14`, `periodo_anterior`, `divisor_anual`, `dias_para_pagar` y
+  `planilla.vacaciones.empresa_agricola_art_134`: no miran la causa; el cómputo del aguinaldo, el Bono 14 y las vacaciones
+  no cambia por ser despido indirecto (la indemnización no la calcula el sistema).
+- Ninguna clave nueva en `configuracion.ts` ni en `modulo.ts`.
+
+### 37.7 Permisos, auditoría, Excel y convivencia
+
+- **Permisos**: ninguno nuevo. Terminar sigue con el permiso de la terminación individual y del lote de hoy.
+- **Auditoría**: la de siempre. `TerminarRelacion` deja la entrada `cerrar` en `planilla.trabajadores` (recurso permanente) con
+  la relación como estaba; la causa nueva queda en la fila. `AnularTerminacion` audita la vuelta atrás.
+- **Excel**: ninguno cambia (operación no importa ni exporta la terminación; el reporte «Finiquitos del período» exporta la
+  causa como texto y la nueva sale sola).
+- **Certificado del art. 87**: texto nuevo en `CAUSA` (decidido, P-FTd-3: «Terminación por decisión del trabajador, que invocó
+  causa imputable al patrono (CT arts. 79 y 80)»). No es texto congelado: el certificado no tiene versiones.
+- **Cliente**: `CausaDeFin` (`servicios/trabajadores.tipos.ts`) y `OPCIONES_DE_CAUSA_DE_FIN` («Despido indirecto (el
+  trabajador invoca una falta del patrono)»), más una ayuda bajo el selector cuando se elige: «El trabajador terminó por una falta
+  del patrono (CT art. 79). Puede corresponderle indemnización, que este sistema no calcula. Guarde la comunicación del
+  trabajador.».
+- **Convivencia**: PL-8f trae la versión 2 de la constancia y toca `avisos-de-la-liquidacion.ts` por los embargos; PL-FTd
+  solo cambia `debeIndemnizacion` (y quizá `terminoAntesDelPlazo`), así que el conflicto, si lo hay, es de pocas líneas.
+  PL-EL (inamovilidad) leerá la causa nueva (§37.5 nº 7). Ningún otro módulo lee `causa_de_fin`.
+
+### 37.8 Preguntas (al `abogado-laboral-guatemala` y luego al `representante-del-usuario`; ninguna bloquea el paso 1)
+
+| Nº | Pregunta | Opciones | Recomendación |
+|---|---|---|---|
+| P-FTd-1 | Despido indirecto de un contrato a **plazo fijo u obra**: ¿sale `indemnizacion_fuera_del_sistema` (daños y perjuicios del art. 84) y, además, `terminacion_antes_del_plazo`? | a) Solo `indemnizacion_fuera_del_sistema`; b) los dos avisos; c) ninguno (solo el indefinido, como dice la fila) | **a**: la nota de la constancia ya dice «si corresponde», avisar de más no cuesta dinero y callar esconde una contingencia (NIIF para las Pymes, sección 21); `terminacion_antes_del_plazo` describe un acto del patrono |
+| P-FTd-2 | ¿Se exige la casilla «consta por escrito» (la comunicación del trabajador, art. 80) como en la renuncia? | a) No, solo la ayuda que pide guardarla; b) sí, obligatoria | **a**: el art. 80 habla de comunicar, no de un escrito firmado, y el trabajador que se va por una falta del patrono rara vez firma algo para la empresa; exigirlo empujaría a registrar `otra` |
+| P-FTd-3 | Redacción de la causa en el certificado del art. 87 y en el selector | La de §37.7 u otra | La de §37.7, neutral: el certificado lo pide el trabajador y no debe afirmar ni negar la falta del patrono |
+
+### 37.9 Pasos (un commit cada uno)
+
+1. **Servidor, datos**: `despido_indirecto` en `CAUSAS_DE_FIN`; el check armado desde la constante (§37.3); migración `0066`
+   (§37.4); `CAUSA` del certificado. Prueba de API: terminar con `despido_indirecto` guarda la causa y una causa inventada
+   insertada como dueño de la base falla con `23514` (`relaciones_laborales_causa_valida`).
+2. **Servidor, avisos**: `debeIndemnizacion` (y lo que decida P-FTd-1), con pruebas unitarias en `avisos-de-la-liquidacion`
+   (indefinido sí; plazo fijo según P-FTd-1; `terminacion_antes_del_plazo` no) y una del reporte de contingencia
+   (`avisos-de-personas.prueba.ts`); `CAUSAS_QUE_EXIGEN_ESCRITO` según P-FTd-2. Prueba del lote: `despido_indirecto` como causa
+   del lote se rechaza (`CAUSAS_DE_LOTE`) y como causa por persona pasa.
+3. **Cliente**: tipo, opción del selector, ayuda, «Terminó por» de la ficha y, si P-FTd-2 = b, la casilla; pruebas de
+   `causas-de-fin.prueba.ts` (no está en las causas del lote; sí en las de otra causa por persona).
+
+### 37.10 Servidor hecho (2026-12-21)
+
+- `despido_indirecto` en `CAUSAS_DE_FIN`; el check `relaciones_laborales_causa_valida` se arma desde esa constante
+  (`relaciones-laborales.restricciones.ts`); migración `0066_causa_despido_indirecto` (solo `DROP` y `ADD CONSTRAINT`, como
+  se esperaba); `CAUSA` del certificado: ver la respuesta de abajo (texto neutral).
+- Decisiones decididas el 2026-12-21 (antes por omisión; ver la respuesta del representante abajo): P-FTd-1 = a (con cualquier tipo
+  de contrato sale `indemnizacion_fuera_del_sistema`; `terminacion_antes_del_plazo` no sale); P-FTd-2 = a (no exige
+  `constaPorEscrito`); P-FTd-3 = textos neutrales de abajo.
+- Pruebas: unitaria de avisos (indefinido y plazo fijo) en `liquidacion-de-casos-de-referencia.prueba.ts`; de API
+  (`planilla-terminacion-escrita`): se guarda, sin casilla, y la base rechaza una causa inventada con `23514`; el lote lo
+  rechaza (`causa_no_permitida_en_el_lote`).
+- **Cliente hecho (2026-12-21)**: tipo `CausaDeFin`, opción del selector («Despido indirecto (el trabajador termina con justa
+  causa)», de la que salen también el «Terminó por» de la ficha y las causas por persona del lote), ayuda bajo el selector de
+  `VentanaDeTerminacion` (`ayudaDeLaCausa`, sin casilla de escrito por P-FTd-2 = a) y `causas-de-fin.prueba.ts` (no es causa
+  del lote; sí otra causa por persona).
+
+**Respuesta del representante del usuario (2026-12-21) a P-FTd-1, P-FTd-2 y P-FTd-3 (§37.8)**
+
+Se basa en el dictamen del abogado laboral (2026-12-21) y en el del contador (2026-12-21). Los dos piden lo mismo y se aceptan. Con eso se cumple la «respuesta del abogado» que pedía la fila PL-FTd.
+
+- **P-FTd-1 = a.** Con `despido_indirecto` sale `indemnizacion_fuera_del_sistema` con **cualquier** tipo de contrato: indefinido, a plazo fijo u obra. `terminacion_antes_del_plazo` **no** sale.
+  - *Abogado:* el art. 80 deja al trabajador demandar «las indemnizaciones y demás prestaciones legales que procedan» y no lo limita al contrato indefinido. En un contrato a plazo fijo u obra, la responsabilidad de terminarlo antes es del patrono, y por analogía corresponde el art. 84. Si el contrato «a plazo» cubre labores permanentes, el art. 26 ya lo hace indefinido. `terminacion_antes_del_plazo` describe una decisión del patrono, así que aquí sería impreciso. Certeza alta en el contrato indefinido y media en el de plazo fijo u obra.
+  - *Contador:* según la NIIF para las Pymes, sección 21 (párrafos 21.4, 21.12 y 21.15), el aviso no reconoce ni mide nada; solo alerta para evaluar si hace falta provisión o revelación. Avisar de más, con «si corresponde», no hace daño. Callar deja una contingencia sin revelar.
+  - El texto del aviso sigue diciendo «si corresponde» y no nombra una figura legal concreta: «Puede existir una obligación por la terminación (indemnización o daños y perjuicios) que este sistema no calcula».
+  - **Código:** `debeIndemnizacion` queda como la regla de cuatro casos. Hay indemnización en cualquiera de estos: (1) despido indirecto, con cualquier contrato; (2) despido injustificado de un contrato indefinido o que se tiene por indefinido; (3) fin del plazo de un contrato que se tiene por indefinido; (4) terminación del patrono antes del plazo (art. 84). Se quita la rama que sobra sin cambiar el resultado. En la fila PL-FTd, «para el indefinido» pasa a decir «con cualquier contrato (P-FTd-1 = a)».
+- **P-FTd-2 = a.** No se exige la casilla «consta por escrito».
+  - *Abogado:* el art. 80 pide **comunicar** la terminación, no un escrito firmado. En la práctica el trabajador lo dice de palabra o ante la Inspección General de Trabajo. La comunicación es requisito para que surta efecto (Juzgado 12.º de Trabajo, sentencia 3706-2013). Si se exigiera un escrito, el usuario terminaría registrando `otra` o `renuncia`, y la contingencia quedaría escondida.
+  - **Ajuste:** la ayuda dice que esta causa se usa solo si el trabajador comunicó el retiro. Si se fue sin decir nada, es abandono y se registra como `otra` o como el despido justificado que corresponda.
+- **P-FTd-3: textos neutrales.** La redacción de §37.7 que el código tomó por omisión se reemplaza en los tres lugares de abajo.
+  - *Abogado:* el certificado lo firma el patrono. Si dice «con justa causa», el patrono reconoce por escrito la falta, y el trabajador lo presenta en juicio como prueba documental (arts. 80 y 82). Sobre el art. 78 inciso b (salarios caídos) su certeza es baja, pero aunque no aplique el cambio hace falta.
+  - *Contador:* ese texto convierte una contingencia posible en una casi segura para la provisión y para la carta de abogados de una auditoría.
+  - **Textos que quedan:**
+    - `CAUSA.despido_indirecto`, en el certificado del art. 87: «Terminación por decisión del trabajador, que invocó causa imputable al patrono (CT arts. 79 y 80)».
+    - Etiqueta del selector, en `opciones-de-trabajador.ts` y su prueba en `causas-de-fin.prueba.ts`: «Despido indirecto (el trabajador invoca una falta del patrono)».
+    - `AYUDA_DEL_DESPIDO_INDIRECTO`, en `causas-de-fin.ts`: «El trabajador comunicó que se retira por una causa que imputa al patrono (CT arts. 79 y 80). Úsela solo si hubo esa comunicación. Puede corresponderle indemnización, que este sistema no calcula. Guarde la comunicación o el acta de la Inspección.»
+  - La causa sigue imprimiéndose en el certificado solo si el trabajador la pide (art. 87). El certificado no guarda versiones del texto, así que no hace falta migración.
+- **Configuración:** ninguna de las tres es configurable, y es a propósito. P-FTd-1 es un aviso que no mueve dinero ni asientos: hacerlo configurable solo serviría para ocultar una contingencia, y eso rompe un control. P-FTd-2 sigue el texto del art. 80. P-FTd-3 es el texto de un documento legal, igual para toda empresa de cualquier rubro y régimen.
+- No hay migración ni configuración nueva. En lo fiscal no cambia nada: el sistema no calcula la indemnización.
+- **Sigue pendiente, sin bloquear el paso:** cotejar los arts. 79, 80, 82, 84 y 87 con el Diario de Centro America (§26.6); la inamovilidad en el despido indirecto, que se resuelve en PL-EL (§37.5 nº 7).
+
+*El dueño puede revisar y cambiar esta respuesta.*
+
+**Respuesta del representante del usuario (2026-12-21) a los hallazgos de la revisión de PL-FTd (texto de `indemnizacion_fuera_del_sistema`)**
+
+Se basa en el dictamen del abogado laboral (2026-12-21) y en el del contador (2026-12-21). Los dos piden lo mismo y se acepta. No es una pregunta nueva: se aplica P-FTd-1 tal como quedó en la respuesta del 2026-12-21 de arriba.
+
+- **Problema:** el reporte de contingencia decía «Terminó de una forma que da derecho a indemnización: no la calcula el sistema.». Con P-FTd-1 = a, este aviso sale también con el despido indirecto y con contratos a plazo fijo u obra. En esos casos el derecho no es seguro y, a veces, no se trata de una indemnización.
+  - *Abogado:* en el despido indirecto, el derecho depende de que el trabajador pruebe la causa (CT art. 80); si no la prueba, el que debe daños y perjuicios es él. La indemnización del art. 82 es solo para el contrato indefinido. En el contrato a plazo fijo u obra se deben daños y perjuicios (art. 84). El reporte es un documento del patrono, se exporta y se puede exhibir en juicio: afirmar «da derecho» funciona como una confesión. Es lo mismo que P-FTd-3 quitó del certificado. Certeza alta en que no coincide con lo decidido y media en el efecto probatorio.
+  - *Contador:* según la NIIF para las Pymes, sección 21, una obligación posible es un pasivo contingente: se revela y no se provisiona (21.12). Que el propio patrono escriba «da derecho» lleva al auditor a tratarla como probable (21.4).
+- **Corrección (para el programador):**
+  1. Servidor, `aplicacion/reportes/contingencia/textos-de-contingencia.ts`, `indemnizacion_fuera_del_sistema`: «Puede existir una obligación por la terminación (indemnización o daños y perjuicios) que este sistema no calcula.»
+  2. Cliente, `composables/planillas/avisos-de-finiquito.ts`, `indemnizacion_fuera_del_sistema`: «Puede existir una obligación por la terminación (indemnización o daños y perjuicios) que Arrancar no calcula: se liquida fuera de este documento. Consulte a su abogado antes de pagar.»
+  3. Cliente, el mismo archivo, `terminacion_antes_del_plazo`: «Se terminó antes de cumplirse el plazo o la obra pactados (Código de Trabajo, art. 84): pueden deberse daños y perjuicios.» Lo piden los dos especialistas.
+  4. Pruebas: en `avisos-de-personas.prueba.ts`, con `despido_indirecto` y contrato a plazo fijo, sale el texto del punto 1 y no aparece «da derecho». En el cliente se ajustan las pruebas que fijen los textos de los puntos 2 y 3.
+- **No se toca:** la constancia v1 congelada (`texto-v1-de-la-constancia.ts`, que ya dice «si corresponde»); el certificado del art. 87 (texto neutral de P-FTd-3); `AYUDA_DEL_DESPIDO_INDIRECTO` (dice «puede» y es una ayuda en pantalla); el aviso del art. 26 en el finiquito (ya es condicional); y la etiqueta «Indemnización fuera del sistema» del reporte (nombra una categoría y no afirma nada).
+- **Descartado:** usar un texto distinto según la causa, por ejemplo «corresponde indemnización» en el despido injustificado de un contrato indefinido. Si la causa se registró mal, el documento compromete igual al patrono. Un solo texto con «puede» es más seguro y más simple.
+- **Configuración:** ninguna, como ya se decidió en §37.10. El aviso no mueve dinero ni asientos y es igual para toda empresa de cualquier rubro y régimen. Hacerlo configurable solo serviría para ocultar o endurecer la forma de presentar una contingencia. No hay migración: los avisos se calculan al mostrarse y no se guardan, así que no cambian reportes cerrados ni registros hechos.
+- **Sigue pendiente, sin bloquear el paso:** cotejar los arts. 79, 80, 82, 84 y 87 con el Diario de Centro América (§26.6) y la inamovilidad en el despido indirecto, que se resuelve en PL-EL.
+- **Hecho (2026-12-21):** textos del servidor y del cliente corregidos, con prueba en `avisos-de-personas.prueba.ts`.
+
+*El dueño puede revisar y cambiar esta respuesta.*

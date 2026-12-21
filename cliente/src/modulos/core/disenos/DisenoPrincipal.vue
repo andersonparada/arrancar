@@ -7,6 +7,7 @@ import { usarApariencia } from '../almacenes/apariencia';
 import { usarSesion } from '../almacenes/sesion';
 import VentanaDeContrasena from '../componentes/usuarios/VentanaDeContrasena.vue';
 import { usarMiContrasena } from '../composables/usuarios/usar-mi-contrasena';
+import BotonDeGuia from '../componentes/BotonDeGuia.vue';
 import LogoAplicacion from '../componentes/LogoAplicacion.vue';
 import MenuLateral from '../componentes/MenuLateral.vue';
 import SelectorEmpresa from '../componentes/SelectorEmpresa.vue';
@@ -101,6 +102,8 @@ async function salir(): Promise<void> {
       </div>
 
       <MenuLateral :grupos="grupos" :abiertos="abiertos" @alternar="alternar" />
+
+      <BotonDeGuia />
 
       <div
         class="flex items-center gap-3 border-t border-marca-texto/10 px-4 py-3 pb-[max(0.75rem,env(safe-area-inset-bottom))]"

@@ -6,6 +6,7 @@ import type { HallazgoDeCierre } from '../../../dominio/cierre/revision-de-cierr
 import type { ClaveDePeriodo } from '../../../dominio/periodo.js';
 import { EnlazadorDeSaldos } from './enlazador-de-saldos.js';
 import { hallazgosDeCuadratura } from './hallazgos-de-cuadratura.js';
+import { hallazgosDeSaldosPorRevertir, rolesPorRevertir } from './hallazgos-de-saldos-por-revertir.js';
 import { hallazgoDeReversas, hallazgoDeSaldoPendiente, hallazgosDePendientes } from './hallazgos-del-mes.js';
 import type { DependenciasDeCierre } from './dependencias-de-cierre.js';
 import { RevisorDelEjercicio } from './revisor-del-ejercicio.js';
@@ -31,7 +32,24 @@ const REGLAS_DE_SALDO = [
   },
 ] as const;
 
+const mayorPorRol = (cuentas: ReadonlyMap<RolDeCuenta, string>, mayor: ReadonlyMap<string, number>) =>
+  new Map([...cuentas].map(([rol, cuentaId]) => [rol, mayor.get(cuentaId) ?? 0]));
+
 const unicos = (ids: Array<string | null>): string[] => [...new Set(ids.filter((id): id is string => id !== null))];
+
+const delAjuste = (especiales: Especiales): string[] => unicos([especiales.ajustes, especiales.ivaPorRectificar]);
+
+/** Las cuentas cuyo mayor se lee: las de los auxiliares, las especiales y las de los roles que un módulo dejó de registrar. */
+const idsDeLasCuentas = (datos: {
+  saldos: readonly SaldoDeAuxiliarEnlazado[];
+  especiales: Especiales;
+  porRevertir: ReadonlyMap<RolDeCuenta, string>;
+}): string[] =>
+  unicos([
+    ...datos.saldos.map(({ cuentaId }) => cuentaId),
+    ...Object.values(datos.especiales),
+    ...datos.porRevertir.values(),
+  ]);
 
 /**
  * Lo que la revisión del cierre dice de las cuentas: las cuadraturas contra lo que informan los módulos, las puentes
@@ -54,20 +72,30 @@ export class RevisorDeCuentas {
     });
     const saldos = await this.enlazador.enlazar(respuestas);
     const especiales = await this.cuentasEspeciales();
-    const ids = unicos([...saldos.map(({ cuentaId }) => cuentaId), ...Object.values(especiales)]);
+    const porRevertir = await this.cuentasPorRevertir(respuestas);
+    const ids = idsDeLasCuentas({ saldos, especiales, porRevertir });
     const mayor = await consultas.mayorAlCierre(clave, ids);
     const etiquetas = await this.etiquetasDe(ids);
     return [
       ...(await this.deLaCuadratura({ clave, saldos, mayor, etiquetas })),
       ...this.deLasEspeciales({ especiales, mayor, etiquetas }),
-      ...hallazgoDeReversas(
-        await consultas.reversasEnCuentas(clave, unicos([especiales.ajustes, especiales.ivaPorRectificar])),
-      ),
+      ...hallazgoDeReversas(await consultas.reversasEnCuentas(clave, delAjuste(especiales))),
       ...(await this.delEjercicio.revisar(operador, { clave, saldos })),
       ...hallazgosDePendientes(
         respuestas.map(({ saldos: s }) => ({ nombre: s.nombreDelModulo, pendientes: s.pendientes })),
       ),
+      ...hallazgosDeSaldosPorRevertir(respuestas, mayorPorRol(porRevertir, mayor)),
     ];
+  }
+
+  /** La cuenta enlazada de cada rol que un módulo dejó de registrar (sin llave). */
+  private async cuentasPorRevertir(respuestas: Parameters<typeof rolesPorRevertir>[0]) {
+    const cuentas = new Map<RolDeCuenta, string>();
+    for (const rol of rolesPorRevertir(respuestas)) {
+      const cuentaId = await this.dependencias.enlaces.cuentaDe(rol, null);
+      if (cuentaId !== null) cuentas.set(rol, cuentaId);
+    }
+    return cuentas;
   }
 
   /** El código y el nombre de cada cuenta, para que los mensajes digan de cuál hablan. */

@@ -54,6 +54,9 @@ export interface RelacionDto extends DatosDeRelacion {
   trabajadorId: string;
   fechaDeFin: string | null;
   causaDeFin: CausaDeFin | null;
+  /** Solo con renuncia o mutuo acuerdo ratificados ante la Inspección General de Trabajo. */
+  renunciaRatificadaEn: string | null;
+  actaDeRatificacion: string | null;
   /** Naturaleza del puesto de su última condición (de ella sale `posible_contrato_indefinido`); no se escribe. */
   naturalezaDelPuesto: NaturalezaDeLaLabor | null;
   /** Una relación a plazo con novedades después de su fecha de fin estimada; no se escribe. */

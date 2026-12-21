@@ -9,6 +9,7 @@ import type { VistaDeMontos } from '../../dto/planilla.dto.js';
 import type { PoliticasDeLaPlanilla } from '../../puertos/puertos-de-calculo.js';
 import type { CierreDeDescuentos, ConsultasDeDescuentos } from '../../puertos/puertos-de-descuentos.js';
 import type { RegistroDeIntervinientes } from '../../puertos/puertos-de-planillas.js';
+import type { PoliticasContables, RepositorioDeProvisiones } from '../../puertos/puertos-de-provisiones.js';
 import type {
   ConsultasDeAprobacion,
   ConsultasDeCambios,
@@ -28,6 +29,9 @@ export interface DependenciasDeCalculo extends DependenciasDePlanillas {
   intervinientes: RegistroDeIntervinientes;
   periodos: PeriodosContables;
   eventos: PublicadorEventos;
+  /** Lo hecho con las provisiones y la política contable: el cargo de C2 se calcula al aprobar (PL-CT). */
+  provisiones: RepositorioDeProvisiones;
+  politicasContables: PoliticasContables;
   /** Terminar los descuentos cubiertos al aprobar y reabrirlos al anular. */
   descuentos: CierreDeDescuentos;
   consultasDeDescuentos: Pick<ConsultasDeDescuentos, 'obtener'>;

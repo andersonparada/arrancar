@@ -20,6 +20,12 @@ const MENSAJES_DE_PROTECCION: Readonly<Record<string, string>> = {
   pago_anulado_con_recibos_vigentes:
     'Un pago anulado no puede conservar recibos vigentes: anúlelo viendo todos los recibos del pago.',
   pago_anulado_no_cambia: 'El pago ya está anulado y sus recibos no cambian.',
+  abono_de_descuento_no_condonable: 'Solo se abona a un anticipo o a una deuda con el patrono que sigue vigente.',
+  abono_de_descuento_cerrado:
+    'Este descuento ya se cerró; anular el abono aumentaría lo perdonado sin registrarlo. Corríjalo por su camino o consulte a su contador.',
+  monto_total_menor_que_lo_cobrado:
+    'Lo ya cobrado supera el monto nuevo; anule primero el abono que sobra o registre un reintegro.',
+  abono_o_reintegro_anulado: 'El abono o el reintegro ya está anulado y no vuelve a valer.',
 };
 
 /** Un disparador de la base rechazó un cambio que tocaba algo ya aprobado o ya usado. */

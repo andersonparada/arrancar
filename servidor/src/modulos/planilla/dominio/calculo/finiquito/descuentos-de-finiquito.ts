@@ -1,4 +1,4 @@
-import { devengadoDe } from '../bases.js';
+import { devengadoEnDineroDe } from '../bases.js';
 import type { LineaCalculada } from '../salida.js';
 
 const esDePrestacionAnual = ({ naturaleza }: LineaCalculada): boolean =>
@@ -17,7 +17,7 @@ export function limitarDescuentosDelFiniquito(lineas: readonly LineaCalculada[])
   const deLey = lineas
     .filter((linea) => linea.tipo === 'descuento' && !esDescuentoDeNovedad(linea))
     .reduce((suma, linea) => suma + linea.monto, 0);
-  let disponible = Math.max(devengadoDe(lineas.filter((linea) => !esDePrestacionAnual(linea))) - deLey, 0);
+  let disponible = Math.max(devengadoEnDineroDe(lineas.filter((linea) => !esDePrestacionAnual(linea))) - deLey, 0);
   return lineas.map((linea) => {
     if (!esDescuentoDeNovedad(linea)) return linea;
     const pedido = linea.monto + linea.pendienteNoDescontado;

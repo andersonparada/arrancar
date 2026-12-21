@@ -1,5 +1,6 @@
 import { ReceiptText } from 'lucide-vue-next';
 import type { DefinicionModuloCliente } from '@/modulos/core/tipos';
+import { PRIMEROS_PASOS_LIBRO_DE_COMPRAS } from './primeros-pasos';
 import { NOMBRE_LIBRO_DE_COMPRAS, TITULO_SECCION_FISCAL } from './textos';
 import { Tags } from 'lucide-vue-next';
 import { VENTANAS_LIBRO_DE_COMPRAS } from './textos';
@@ -19,6 +20,7 @@ import { VENTANA_DE_LA_SAT } from './textos-de-la-bandeja';
 /** Rutas y menú del módulo Libro de compras. Un grupo sin opciones no se muestra. */
 export const moduloLibroDeCompras: DefinicionModuloCliente = {
   clave: 'libro-de-compras',
+  primerosPasos: PRIMEROS_PASOS_LIBRO_DE_COMPRAS,
   rutas: [
     {
       path: '/libro-de-compras/conceptos-de-gasto',

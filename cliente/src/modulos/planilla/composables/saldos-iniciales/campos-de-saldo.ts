@@ -27,8 +27,18 @@ export const GRUPOS_DE_CAMPOS: GrupoDeCampos[] = [
       { clave: 'promedioUltimos6Meses', etiqueta: 'Promedio de los últimos 6 meses' },
       { clave: 'aguinaldoPagadoDelPeriodo', etiqueta: 'Aguinaldo ya pagado del período' },
       { clave: 'bono14PagadoDelPeriodo', etiqueta: 'Bono 14 ya pagado del período' },
-      { clave: 'aguinaldoPendientePeriodoAnterior', etiqueta: 'Aguinaldo pendiente del período anterior' },
-      { clave: 'bono14PendientePeriodoAnterior', etiqueta: 'Bono 14 pendiente del período anterior' },
+      {
+        clave: 'aguinaldoPendientePeriodoAnterior',
+        etiqueta: 'Aguinaldo pendiente del período anterior',
+        ayuda:
+          'Lo que se debía en la fecha del corte del período que ya cerró. Si en diciembre pagó solo la mitad, la otra mitad va aquí. Con Q0 se confirma que se pagó en su totalidad.',
+      },
+      {
+        clave: 'bono14PendientePeriodoAnterior',
+        etiqueta: 'Bono 14 pendiente del período anterior',
+        ayuda:
+          'Lo que se debía en la fecha del corte del período que ya cerró. Con Q0 se confirma que se pagó en su totalidad.',
+      },
     ],
   },
   {
@@ -43,8 +53,18 @@ export const GRUPOS_DE_CAMPOS: GrupoDeCampos[] = [
     titulo: 'Provisiones al corte',
     descripcion: 'Lo que la empresa ya tenía reservado para cada prestación.',
     campos: [
-      { clave: 'provisionAguinaldo', etiqueta: 'Provisión de aguinaldo' },
-      { clave: 'provisionBono14', etiqueta: 'Provisión de Bono 14' },
+      {
+        clave: 'provisionAguinaldo',
+        etiqueta: 'Provisión de aguinaldo',
+        ayuda:
+          'Lo devengado desde el 1-12 hasta el corte, sin lo pendiente del período anterior (ese va en su propio campo; la apertura contable suma los dos).',
+      },
+      {
+        clave: 'provisionBono14',
+        etiqueta: 'Provisión de Bono 14',
+        ayuda:
+          'Lo devengado desde el 1-7 hasta el corte, sin lo pendiente del período anterior (ese va en su propio campo; la apertura contable suma los dos).',
+      },
       { clave: 'provisionVacaciones', etiqueta: 'Provisión de vacaciones' },
       { clave: 'provisionIndemnizacion', etiqueta: 'Provisión de indemnización' },
     ],

@@ -62,6 +62,8 @@ export interface RetiroDto {
   faltante: string | null;
   motivoDeFaltante: string | null;
   destinoDelFaltante: DestinoDelFaltante | null;
+  /** El tercero del custodio a quien se le cobra el faltante. */
+  custodioTerceroId: string | null;
   movimientoDeDepositoId: string | null;
   fechaDeAnulacion: string | null;
   motivoDeAnulacion: string | null;
