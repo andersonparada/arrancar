@@ -102,10 +102,13 @@ describe('el ajuste de la renta al cerrar', () => {
 
     expect(propuesta.estado, JSON.stringify(propuesta.cuerpo)).toBe(200);
     expect(propuesta.cuerpo.ajustesDeRenta).toMatchObject([
-      { sentido: 'revertir', cantidad: '-10.0000', monto: '-20.00' },
+      { sentido: 'revertir', cantidad: '-10.0000', monto: '-20.00', numeroDeContrato: expect.any(Number) },
     ]);
+    expect(propuesta.cuerpo.ajustesDeRenta[0].unidad).toEqual(expect.any(String));
     expect(cierre.estado, JSON.stringify(cierre.cuerpo)).toBe(200);
-    expect(cierre.cuerpo.cierre.ajustesDeRenta).toMatchObject([{ monto: '-20.00' }]);
+    expect(cierre.cuerpo.cierre.ajustesDeRenta).toMatchObject([
+      { monto: '-20.00', numeroDeContrato: expect.any(Number), articuloNombre: expect.any(String) },
+    ]);
     expect(await montoDe(cicloId, 'ajuste_de_renta')).toBe(-20);
 
     const reabierto = await propietario().post(`${RUTA_DE_CICLOS}/${cicloId}/reabrir`, { motivo: 'Corregir' });

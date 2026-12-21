@@ -70,7 +70,7 @@ export class PreparadorDelCierre {
     await this.exigirCerrable(ciclo);
     const { totales: delAuxiliar, renglones, ultima } = await this.leer(ciclo);
     const fecha = await this.fechas.elegir(operador, { ciclo, solicitud, ultima });
-    const renta = await this.renta.preparar(operador, { ciclo, fecha, solicitud, verCostos });
+    const renta = await this.renta.preparar(operador, { ciclo, fecha, solicitud, verCostos, cosechas: renglones });
     const totales = conLaRentaAjustada(delAuxiliar, renta.ajustes);
     const liquidacion = await this.liquidar({ ciclo, solicitud, totales, renglones, verCostos });
     const avisos = await this.avisos(operador, { ciclo, renglones, liquidacion, verCostos });

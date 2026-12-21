@@ -1,9 +1,4 @@
-import type {
-  AjusteDeRenta,
-  PrecioDeReferenciaDelCierre,
-  PropuestaDeCierre,
-  SolicitudDeCierre,
-} from '../../servicios/cierres.api';
+import type { AjusteDeRenta, PropuestaDeCierre, SolicitudDeCierre } from '../../servicios/cierres.api';
 
 /** Con qué fecha se cierra: la que se escribe, la de la última cosecha o la del último movimiento del ciclo. */
 export type ModoDeFechaDeCierre = 'otra' | 'ultima_cosecha' | 'ultimo_movimiento';
@@ -74,10 +69,6 @@ export function solicitudDeCierre(edicion: EdicionDeCierre): SolicitudDeCierre {
   };
 }
 
-/** Los productos a los que el ciclo no copió precio: el operador puede anotar su precio en finca. */
-export const preciosPorAnotar = (propuesta: PropuestaDeCierre): PrecioDeReferenciaDelCierre[] =>
-  propuesta.preciosDeReferencia.filter(({ origen }) => origen === 'catalogo');
-
 /** Los ajustes que devengan renta: son los que el operador puede bajar o valorar; los que revierten solo se muestran. */
 export const ajustesPorRevisar = (propuesta: PropuestaDeCierre): AjusteDeRenta[] =>
   propuesta.ajustesDeRenta.filter(({ sentido }) => sentido === 'devengar');
@@ -90,8 +81,10 @@ export const bajaLaRenta = (ajuste: AjusteEditado | undefined, propuesto: Ajuste
   return cantidad !== '' && Number(cantidad) < Number(propuesto.cantidadPropuesta);
 };
 
-const hayPrecioMalo = (precios: EdicionDeCierre['precios']): boolean =>
-  Object.values(precios).some((precio) => texto(precio) !== '' && !esNumero(texto(precio)));
+const hayPrecioMalo = (edicion: EdicionDeCierre): boolean =>
+  [...Object.values(edicion.precios), ...Object.values(edicion.ajustes).map((a) => a.valorUnitario)].some(
+    (precio) => texto(precio) !== '' && !esNumero(texto(precio)),
+  );
 
 const hayBajaSinMotivo = (edicion: EdicionDeCierre, propuesta: PropuestaDeCierre): boolean =>
   ajustesPorRevisar(propuesta).some((ajuste) => {
@@ -103,7 +96,7 @@ const hayBajaSinMotivo = (edicion: EdicionDeCierre, propuesta: PropuestaDeCierre
 export function faltaParaCerrar(edicion: EdicionDeCierre, propuesta: PropuestaDeCierre | null): string | null {
   if (!propuesta) return 'Espere a que se calcule el cierre.';
   if (propuesta.rechazoDeFecha) return `${propuesta.rechazoDeFecha.mensaje} Elija otra fecha.`;
-  if (hayPrecioMalo(edicion.precios)) return 'Un precio en finca debe ser un número, por ejemplo 12.50.';
+  if (hayPrecioMalo(edicion)) return 'Un precio o valor de mercado debe ser un número, por ejemplo 12.50.';
   if (hayBajaSinMotivo(edicion, propuesta)) return 'Explique en el motivo por qué baja la renta que falta devengar.';
   return null;
 }

@@ -5,15 +5,34 @@ import { formatearFecha } from '@/modulos/core/utilidades/formato';
 import { apiCierres, type PropuestaDeCierre, type ResultadoDeCierre } from '../../servicios/cierres.api';
 import type { Ciclo } from '../../servicios/ciclos.api';
 import { hoyEnIso } from '../siembra/fechas';
+import { datoQueFalta, type DatoQueFalta } from './dato-que-falta';
 import { cierreNuevo, faltaParaCerrar, solicitudDeCierre, type EdicionDeCierre } from './edicion-de-cierre';
 
 const ESPERA_DE_LA_PROPUESTA_MS = 500;
+
+/** Lo que sale mal al calcular la propuesta; si el error pide un dato de la ventana, se ofrece su campo. */
+function usarFalloDeLaPropuesta(propuesta: Ref<PropuestaDeCierre | null>) {
+  const falloDeLaPropuesta = ref('');
+  /** El dato que el último error pidió; se queda hasta que la propuesta se calcula, para que el campo no se vaya a media cifra. */
+  const pedido = ref<DatoQueFalta | null>(null);
+  const alCalcular = () => {
+    falloDeLaPropuesta.value = '';
+    pedido.value = null;
+  };
+  /** Sin propuesta no se puede cerrar: hay que corregir lo que el error dice. */
+  function alFallar(error: unknown): void {
+    propuesta.value = null;
+    falloDeLaPropuesta.value = error instanceof Error ? error.message : 'No se pudo calcular.';
+    pedido.value = datoQueFalta(error) ?? pedido.value;
+  }
+  return { falloDeLaPropuesta, pedido, alCalcular, alFallar };
+}
 
 /** Pide la propuesta del cierre al servidor y descarta las respuestas que llegan viejas. */
 function usarPedidoDeLaPropuesta(ciclo: Ref<Ciclo | null>, edicion: Ref<EdicionDeCierre>) {
   const propuesta = ref<PropuestaDeCierre | null>(null);
   const calculando = ref(false);
-  const falloDeLaPropuesta = ref('');
+  const { falloDeLaPropuesta, pedido, alCalcular, alFallar } = usarFalloDeLaPropuesta(propuesta);
   let turno = 0;
 
   async function pedir(): Promise<void> {
@@ -24,14 +43,14 @@ function usarPedidoDeLaPropuesta(ciclo: Ref<Ciclo | null>, edicion: Ref<EdicionD
       const respuesta = await apiCierres.proponer(ciclo.value.id, solicitudDeCierre(edicion.value));
       if (mio !== turno) return;
       propuesta.value = respuesta;
-      falloDeLaPropuesta.value = '';
+      alCalcular();
     } catch (error) {
-      if (mio === turno) falloDeLaPropuesta.value = error instanceof Error ? error.message : 'No se pudo calcular.';
+      if (mio === turno) alFallar(error);
     } finally {
       if (mio === turno) calculando.value = false;
     }
   }
-  return { propuesta, calculando, falloDeLaPropuesta, pedir };
+  return { propuesta, calculando, falloDeLaPropuesta, pedido, pedir };
 }
 
 /** Recalcula la propuesta un momento después de cada cambio (sin saturar al servidor). */
@@ -88,6 +107,8 @@ function usarCierre(ciclo: Ref<Ciclo | null>, recargar: () => Promise<void>) {
     envio.errores.value = {};
     envio.resultado.value = null;
     calculo.propuesta.value = null;
+    calculo.pedido.value = null;
+    calculo.falloDeLaPropuesta.value = '';
     edicion.value = cierreNuevo(hoyEnIso());
     void calculo.pedir();
   }

@@ -5,18 +5,13 @@ import {
   cierreNuevo,
   faltaParaCerrar,
   nombresDeProductos,
-  preciosPorAnotar,
   solicitudDeCierre,
 } from './edicion-de-cierre';
 
 const ajuste = (cambios: Partial<AjusteDeRenta> = {}): AjusteDeRenta => ({
-  contratoId: 'k1',
-  sentido: 'devengar',
-  cantidad: '10.0000',
-  cantidadPropuesta: '10.0000',
-  valorUnitario: '5.000000',
-  monto: '50.00',
-  motivo: null,
+  ...{ contratoId: 'k1', numeroDeContrato: 1, articuloId: 'a1', articuloNombre: 'Maíz', unidad: 'quintal' },
+  ...{ sentido: 'devengar', cantidad: '10.0000', cantidadPropuesta: '10.0000', valorUnitario: '5.000000' },
+  ...{ monto: '50.00', motivo: null, fechaDelUltimoDevengo: null, porcentaje: '10', precioPropuesto: null },
   ...cambios,
 });
 
@@ -82,21 +77,22 @@ describe('qué falta para cerrar', () => {
 
   it('un precio que no es número se corrige antes de enviar', () => {
     const edicion = { ...cierreNuevo('2026-12-20'), precios: { a1: 'doce' } };
-    expect(faltaParaCerrar(edicion, propuesta())).toMatch(/precio en finca/);
+    expect(faltaParaCerrar(edicion, propuesta())).toMatch(/precio o valor de mercado/);
+  });
+
+  it('un valor de mercado que no es número también se corrige antes de enviar', () => {
+    const edicion = {
+      ...cierreNuevo('2026-12-20'),
+      ajustes: { k1: { cantidad: '', valorUnitario: '12.', motivo: '' } },
+    };
+    expect(
+      faltaParaCerrar({ ...edicion, ajustes: { k1: { ...edicion.ajustes.k1, valorUnitario: 'a' } } }, propuesta()),
+    ).toMatch(/valor de mercado/);
+    expect(faltaParaCerrar(edicion, propuesta())).toBeNull();
   });
 });
 
 describe('qué se puede revisar', () => {
-  it('solo anota precio de lo que usa el catálogo', () => {
-    const lista = propuesta({
-      preciosDeReferencia: [
-        { articuloId: 'a1', origen: 'anotado', precio: '1.00' },
-        { articuloId: 'a2', origen: 'catalogo', precio: null },
-      ],
-    });
-    expect(preciosPorAnotar(lista).map((p) => p.articuloId)).toEqual(['a2']);
-  });
-
   it('solo se baja lo que falta devengar, no lo que se revierte', () => {
     const lista = propuesta({ ajustesDeRenta: [ajuste(), ajuste({ contratoId: 'k2', sentido: 'revertir' })] });
     expect(ajustesPorRevisar(lista).map((a) => a.contratoId)).toEqual(['k1']);

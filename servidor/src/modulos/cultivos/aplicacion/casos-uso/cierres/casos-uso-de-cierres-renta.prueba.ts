@@ -132,4 +132,46 @@ describe('la renta en porcentaje al cerrar', () => {
     expect(a.ciclo.instantanea().estado).toBe('en_curso');
     expect(a.cierres.cierres[0]?.estado).toBe('revertido');
   });
+
+  it('lo que falta lleva el contrato, el producto, la unidad y el mes del último devengo', async () => {
+    devengar('3.0000', 600);
+
+    const { ajustesDeRenta } = await proponer();
+
+    expect(ajustesDeRenta[0]).toMatchObject({
+      ...{ numeroDeContrato: 1, articuloNombre: 'Maíz', unidad: 'quintal' },
+      fechaDelUltimoDevengo: '2026-08-01',
+    });
+  });
+
+  it('propone el precio de la cosecha más reciente si es posterior al último devengo', async () => {
+    devengar('3.0000', 600);
+
+    const { ajustesDeRenta } = await proponer();
+
+    expect(ajustesDeRenta[0]?.precioPropuesto).toEqual({ valor: '10.000000', origen: 'cosecha_reciente' });
+  });
+
+  it('con la cosecha más vieja que el último devengo propone el precio de referencia', async () => {
+    a.rentas.devengos.set('c1', [
+      {
+        ...{ asignacionId: 'a-1', mes: '2026-10-01', cantidad: '3.0000', montoCentavos: 600 },
+        ...{ valorUnitario: '2.000000', articuloId: MAIZ, rubroId: 'rubro-renta' },
+      },
+    ]);
+
+    const { ajustesDeRenta } = await proponer();
+
+    expect(ajustesDeRenta[0]?.precioPropuesto).toEqual({ valor: '2.000000', origen: 'referencia' });
+  });
+
+  it('sin costos.ver no hay precio propuesto', async () => {
+    devengar('3.0000', 600);
+
+    const { ajustesDeRenta } = await new ProponerCierre(a.dependencias).ejecutar(operador, {
+      ...{ cicloId: a.ciclo.id.valor, solicitud: {}, vista: { verCostos: false } },
+    });
+
+    expect(ajustesDeRenta[0]?.precioPropuesto).toBeNull();
+  });
 });

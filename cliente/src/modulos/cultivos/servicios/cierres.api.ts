@@ -11,6 +11,17 @@ export interface AvisoDeCierre {
 /** El devengo de ajuste de la renta en porcentaje; el valor y el monto son nulos sin `costos.ver`. */
 export interface AjusteDeRenta {
   contratoId: string;
+  numeroDeContrato: number;
+  articuloId: string;
+  articuloNombre: string;
+  /** La unidad base del producto. */
+  unidad: string;
+  /** El mes (primer día) del último devengo; nulo si el contrato no tiene (solo en la propuesta). */
+  fechaDelUltimoDevengo: string | null;
+  /** El porcentaje de la cosecha que paga el contrato. */
+  porcentaje: string | null;
+  /** El precio que el servidor propone para valuar lo que falta; nulo sin `costos.ver` o si no hay con qué. */
+  precioPropuesto: { valor: string; origen: 'cosecha_reciente' | 'referencia' | 'ultimo_devengo' } | null;
   sentido: 'devengar' | 'revertir';
   cantidad: string;
   cantidadPropuesta: string;
@@ -22,7 +33,8 @@ export interface AjusteDeRenta {
 /** El precio con que un producto entra al cálculo del cierre; el precio es nulo sin `costos.ver`. */
 export interface PrecioDeReferenciaDelCierre {
   articuloId: string;
-  origen: 'anotado' | 'catalogo';
+  /** `cosecha` es el precio que la cosecha copió; el servidor solo manda hoy `anotado` y `catalogo`. */
+  origen: 'cosecha' | 'anotado' | 'catalogo';
   precio: string | null;
 }
 

@@ -3,6 +3,9 @@ import { RecursoNoEncontrado } from '../../../core/compartido/aplicacion/errores
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type { AjusteDeRentaDto, CierreDeCicloDto, MetodoDelCierre } from '../../aplicacion/dto/cierre.dto.js';
 import type { ConsultasDeCierres } from '../../aplicacion/puertos/cierres.js';
+import { articulos } from '../../../inventarios/infraestructura/persistencia/articulos.tablas.js';
+import { unidades } from '../../../inventarios/infraestructura/persistencia/unidades.tablas.js';
+import { contratos } from '../../../parcelas/infraestructura/persistencia/contratos.tablas.js';
 import { ajustesDeRentaAlCerrar } from './ajustes-de-renta-al-cerrar.tablas.js';
 import { cierresDeCiclo } from './cierres-de-ciclo.tablas.js';
 
@@ -42,11 +45,21 @@ function aDto(fila: Fila, ajustes: AjusteDeRentaDto[]): CierreDeCicloDto {
 
 async function ajustesDe(cierreId: string): Promise<AjusteDeRentaDto[]> {
   const filas = await transaccionEnCurso()
-    .select()
+    .select({
+      ajuste: ajustesDeRentaAlCerrar,
+      numero: contratos.numero,
+      porcentaje: contratos.porcentajeDeCosecha,
+      articuloNombre: articulos.nombre,
+      unidad: unidades.nombre,
+    })
     .from(ajustesDeRentaAlCerrar)
+    .innerJoin(contratos, eq(ajustesDeRentaAlCerrar.contratoId, contratos.id))
+    .innerJoin(articulos, eq(ajustesDeRentaAlCerrar.articuloId, articulos.id))
+    .innerJoin(unidades, eq(articulos.unidadBaseId, unidades.id))
     .where(eq(ajustesDeRentaAlCerrar.cierreId, cierreId));
-  return filas.map((fila) => ({
-    contratoId: fila.contratoId,
+  return filas.map(({ ajuste: fila, numero, articuloNombre, unidad, porcentaje }) => ({
+    ...{ contratoId: fila.contratoId, numeroDeContrato: numero, articuloId: fila.articuloId },
+    ...{ articuloNombre, unidad, fechaDelUltimoDevengo: null, precioPropuesto: null, porcentaje },
     sentido: Number(fila.cantidad) < 0 ? 'revertir' : 'devengar',
     cantidad: fila.cantidad,
     cantidadPropuesta: fila.cantidadPropuesta,

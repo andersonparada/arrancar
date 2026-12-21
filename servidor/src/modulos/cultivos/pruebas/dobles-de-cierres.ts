@@ -129,6 +129,8 @@ export class CierresEnMemoria implements RepositorioDeCierres, ConsultasDeCierre
       ajustesDeRenta: c.ajustesDeRenta.map((a) => ({
         ...{ contratoId: a.contratoId, sentido: a.montoCentavos < 0 ? ('revertir' as const) : ('devengar' as const) },
         ...{ cantidad: a.cantidad, cantidadPropuesta: a.cantidadPropuesta, valorUnitario: a.valorUnitario },
+        ...{ numeroDeContrato: 1, articuloId: 'maiz', articuloNombre: 'Maíz', unidad: 'quintal' },
+        ...{ fechaDelUltimoDevengo: null, precioPropuesto: null, porcentaje: '10' },
         monto: deCentavos(a.montoCentavos),
         motivo: a.motivo,
       })),
@@ -172,6 +174,9 @@ export class RentasDelCicloEnMemoria implements RentasDelCiclo {
   }
   async rubroDeArrendamiento() {
     return this.arrendamiento;
+  }
+  async descripcionDeArticulo() {
+    return { nombre: 'Maíz', unidad: 'quintal' };
   }
 }
 

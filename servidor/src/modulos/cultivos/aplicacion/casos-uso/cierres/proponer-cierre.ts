@@ -1,13 +1,19 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { ErrorEsperado } from '../../../../core/compartido/dominio/errores.js';
 import { deCentavos } from '../../../../core/compartido/dominio/centavos.js';
+import type { AjusteDeRentaPropuesto } from '../../../dominio/ajuste-de-renta-al-cerrar.js';
 import type { Ciclo } from '../../../dominio/ciclo.js';
 import {
   FechaDeCierreAnterior,
   FechaDeCierreCerrada,
   MovimientoPosteriorAlCierre,
 } from '../../../dominio/errores-de-cierres.js';
-import type { PropuestaDeCierreDto, SolicitudDeCierre, VistaDeCierres } from '../../dto/cierre.dto.js';
+import type {
+  AjusteDeRentaDto,
+  PropuestaDeCierreDto,
+  SolicitudDeCierre,
+  VistaDeCierres,
+} from '../../dto/cierre.dto.js';
 import { cicloParaLeer } from '../ciclos/dependencias-de-ciclos.js';
 import type { DependenciasDeCierres } from './dependencias-de-cierres.js';
 import { precioComoTexto } from './precios-del-cierre.js';
@@ -87,17 +93,25 @@ function propuestaDe(
     diferencia: monto(liquidacion.diferenciaCentavos),
     ajustado: monto(liquidacion.ajustadoCentavos),
     deterioro: monto(liquidacion.deterioroCentavos),
-    ajustesDeRenta: ajustesDeRenta.map((ajuste) => ({
-      ...{ contratoId: ajuste.contratoId, sentido: ajuste.sentido, cantidad: ajuste.cantidad },
-      ...{ cantidadPropuesta: ajuste.cantidadPropuesta, valorUnitario: verCostos ? ajuste.valorUnitario : null },
-      monto: monto(ajuste.montoCentavos),
-      motivo: ajuste.motivo,
-    })),
+    ajustesDeRenta: ajustesDeRenta.map((ajuste) => ajusteParaVer(ajuste, verCostos)),
     preciosDeReferencia: liquidacion.preciosUsados.map((usado) => ({
       articuloId: usado.articuloId,
       origen: usado.origen,
       precio: verCostos ? precioComoTexto(usado.precioEnMillonesimas) : null,
     })),
     avisos,
+  };
+}
+
+/** El ajuste de la renta como se muestra: sin `costos.ver` el valor, el monto y el precio propuesto salen nulos. */
+function ajusteParaVer(ajuste: AjusteDeRentaPropuesto, verCostos: boolean): AjusteDeRentaDto {
+  return {
+    ...{ contratoId: ajuste.contratoId, numeroDeContrato: ajuste.numeroDeContrato, sentido: ajuste.sentido },
+    ...{ articuloId: ajuste.articuloId, articuloNombre: ajuste.articuloNombre, unidad: ajuste.unidad },
+    ...{ fechaDelUltimoDevengo: ajuste.fechaDelUltimoDevengo, precioPropuesto: ajuste.precioPropuesto },
+    ...{ cantidad: ajuste.cantidad, porcentaje: ajuste.porcentaje },
+    ...{ cantidadPropuesta: ajuste.cantidadPropuesta, valorUnitario: verCostos ? ajuste.valorUnitario : null },
+    monto: verCostos ? deCentavos(ajuste.montoCentavos) : null,
+    motivo: ajuste.motivo,
   };
 }

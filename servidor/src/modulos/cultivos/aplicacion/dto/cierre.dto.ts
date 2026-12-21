@@ -1,4 +1,5 @@
 import type { PedidoDeAjuste } from '../../dominio/ajuste-de-renta-al-cerrar.js';
+import type { OrigenDelPrecioPropuesto } from '../../dominio/precio-propuesto-de-renta.js';
 
 /** Una recomendación del cierre que no lo impide. */
 export interface AvisoDeCierre {
@@ -22,6 +23,18 @@ export interface AvisoDeCierre {
 /** El devengo de ajuste de la renta en porcentaje que lleva el cierre; el monto y el valor son nulos para quien no tiene `costos.ver`. */
 export interface AjusteDeRentaDto {
   contratoId: string;
+  /** El número del contrato, para rotularlo («Contrato 3»). */
+  numeroDeContrato: number;
+  articuloId: string;
+  articuloNombre: string;
+  /** La unidad base del artículo. */
+  unidad: string;
+  /** El mes (primer día) del último devengo del contrato en el ciclo; nulo si no tiene. Solo en la propuesta. */
+  fechaDelUltimoDevengo: string | null;
+  /** El porcentaje de la cosecha que paga el contrato; nulo si el contrato ya no lo guarda. */
+  porcentaje: string | null;
+  /** El precio que se propone para valuar lo que falta (solo en la propuesta, de lo que se devenga y con `costos.ver`). */
+  precioPropuesto: { valor: string; origen: OrigenDelPrecioPropuesto } | null;
   sentido: 'devengar' | 'revertir';
   /** Con signo. */
   cantidad: string;

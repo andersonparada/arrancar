@@ -5,12 +5,9 @@ import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import VentanaModal from '@/modulos/core/componentes/VentanaModal.vue';
 import { formatearFecha } from '@/modulos/core/utilidades/formato';
-import {
-  ajustesPorRevisar,
-  MODOS_DE_FECHA,
-  preciosPorAnotar,
-  RESUMEN_DE_CIERRE,
-} from '../../composables/cierres/edicion-de-cierre';
+import { usarSesion } from '@/modulos/core/almacenes/sesion';
+import { MODOS_DE_FECHA, RESUMEN_DE_CIERRE } from '../../composables/cierres/edicion-de-cierre';
+import { preciosDeLaVentana } from '../../composables/cierres/precios-del-cierre';
 import type { usarAccionesDeCierre } from '../../composables/cierres/usar-cierre-de-ciclo';
 import { hoyEnIso } from '../../composables/siembra/fechas';
 import AjustesDeRentaDelCierre from './AjustesDeRentaDelCierre.vue';
@@ -27,11 +24,22 @@ const props = defineProps<{
   ciclo: string;
   nombresDeProductos: Record<string, string>;
 }>();
-const { edicion, propuesta, resultado } = props.cierre;
+const { edicion, propuesta, resultado, pedido } = props.cierre;
+const sesion = usarSesion();
+const verCostos = sesion.puede('cultivos.costos.ver');
+const diasAntiguo = sesion.config('cultivos.renta_en_especie.dias_para_devengo_antiguo', 90);
 const modos = Object.entries(MODOS_DE_FECHA).map(([valor, texto]) => ({ valor, texto }));
 const hoy = hoyEnIso();
-const precios = computed(() => (propuesta.value ? preciosPorAnotar(propuesta.value) : []));
-const ajustes = computed(() => (propuesta.value ? ajustesPorRevisar(propuesta.value) : []));
+const precios = computed(() =>
+  verCostos
+    ? preciosDeLaVentana({
+        ...{ propuesta: propuesta.value, anotados: edicion.value.precios },
+        ...{ nombres: props.nombresDeProductos, pedido: pedido.value },
+      })
+    : [],
+);
+const ajustes = computed(() => propuesta.value?.ajustesDeRenta ?? []);
+const conPropuesta = computed(() => propuesta.value !== null && !propuesta.value.rechazoDeFecha);
 const sugerida = computed(() => propuesta.value?.fechaSugerida ?? null);
 </script>
 
@@ -74,12 +82,19 @@ const sugerida = computed(() => propuesta.value?.fechaSugerida ?? null);
         {{ cierre.falloDeLaPropuesta.value }}
       </p>
       <p v-if="cierre.calculando.value" class="text-sm text-tierra-500" role="status">Calculando el cierre…</p>
-      <template v-if="propuesta && !propuesta.rechazoDeFecha">
-        <ResumenDeLaPropuesta :propuesta="propuesta" />
-        <PreciosEnFincaDelCierre v-model="edicion.precios" :precios="precios" :nombres="nombresDeProductos" />
-        <AjustesDeRentaDelCierre v-model="edicion.ajustes" :ajustes="ajustes" />
-        <AvisosDelPaso :avisos="propuesta.avisos" titulo="Antes de cerrar" />
+      <ResumenDeLaPropuesta v-if="propuesta && conPropuesta" :propuesta="propuesta" />
+      <template v-if="conPropuesta || pedido">
+        <PreciosEnFincaDelCierre v-if="verCostos" v-model="edicion.precios" :precios="precios" />
+        <AjustesDeRentaDelCierre
+          v-model="edicion.ajustes"
+          :ajustes="ajustes"
+          :pedido="pedido"
+          :ver-costos="verCostos"
+          :fecha-del-cierre="propuesta?.fecha ?? edicion.fecha"
+          :dias-para-devengo-antiguo="diasAntiguo"
+        />
       </template>
+      <AvisosDelPaso v-if="propuesta && conPropuesta" :avisos="propuesta.avisos" titulo="Antes de cerrar" />
       <p v-if="cierre.errores.value.general" class="text-sm text-red-700 dark:text-red-400" role="alert">
         {{ cierre.errores.value.general }}
       </p>
