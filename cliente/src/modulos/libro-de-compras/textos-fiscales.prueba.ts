@@ -31,7 +31,7 @@ describe('textos fiscales de ayuda', () => {
   });
 
   it('ser agente de retención del IVA exige un acto de la SAT o de la ley: exportar o la contabilidad no bastan', () => {
-    expect(AGENTES_DE_RETENCION_DE_IVA.otro).toBe('Otro (autorizado o designado por la SAT)');
+    expect(AGENTES_DE_RETENCION_DE_IVA.otro).toBe('Otro (designado por la SAT o por la ley)');
     expect(AGENTES_DE_RETENCION_DE_IVA.exportador).toContain('habitual inscrito');
     expect(AGENTES_DE_RETENCION_DE_IVA.otro).not.toMatch(/contabilidad/);
     expect(CAMPOS_FISCALES.agenteDeRetencionIva.texto).toContain('No se es por exportar');
@@ -64,7 +64,9 @@ describe('textos fiscales de ayuda', () => {
   });
 
   it('el paso sin Libro de compras avisa y manda a soporte, sin decir que se calcula como régimen general', () => {
-    expect(PASO_SIN_REGIMEN_FISCAL.texto).toContain('pida a soporte que active Libro de compras');
+    expect(PASO_SIN_REGIMEN_FISCAL.texto).toContain('Pida a soporte que active Libro de compras');
+    expect(PASO_SIN_REGIMEN_FISCAL.texto).toContain('también si es del régimen general');
+    expect(PASO_SIN_REGIMEN_FISCAL.texto).not.toContain('Si su empresa no es del régimen general');
     expect(PASO_SIN_REGIMEN_FISCAL.texto).not.toMatch(/calcula como régimen general/);
   });
 });

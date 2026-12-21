@@ -560,7 +560,7 @@ de lo tocado, y borra sus bases de prueba.
 | **AY-3**   | cliente               | Piezas base: tipos, prop `ayuda` en `EncabezadoPagina`, `VentanaDeAyuda`, `AyudaAmpliada`, `AvisoDeRequisito` (rutas internas), `ayuda` en `CampoSelector`, acción estándar en `EstadoVacio`, `glosario.ts` (sin términos fiscales), regla `vue/no-v-html`. Pruebas de componentes.                                                                    | AY-0 (en paralelo con AY-1) | Revisión de Opus; `pruebas-qa` revisa la accesibilidad (teclado, lector de pantalla, celular).                                                                                         | Programado; falta la revisión de accesibilidad de `pruebas-qa` (junto con AY-5)   |
 | **AY-4**   | cliente               | Guía «Primeros pasos»: `ApiPuestaEnMarcha`, `juntar-pasos.ts` y `estado-de-la-guia.ts` con pruebas (ocultar por grupo, omitir con «Volver a mostrar», aviso de grupo nuevo), `usar-primeros-pasos.ts`, `GuiaDePrimerosPasos`/`PasoDeLaGuia`, montaje en `PanelInicio`, `BotonDeGuia` y el paso «Sus módulos y ajustes». Corregir de paso que `PanelInicio` llame a `construirMenu` sin `funcionEncendida`. | AY-1, AY-2, AY-3    | `representante-del-usuario` (orden en pantalla, incluida la sugerencia del contador sobre Localidades); `pruebas-qa` de punta a punta con propietario, empleado sin permisos y soporte.        | **Cliente hecho y revisado por el representante (2026-12-21; Localidades antes de Usuarios, con pruebas de la guía); falta el QA de punta a punta**    |
 | **AY-5**   | cliente               | Textos de «Configurar la empresa» (§4): `core/ayuda.ts` y `empresas/ayuda.ts` en Elegir empresa, Empresas lista y ficha, Localidades, Departamentos, Inmuebles, Usuarios, Roles, Permisos de usuario y Mi contraseña; estados vacíos que faltan; etiqueta «Nombre o razón social»; prueba de cobertura de `ayuda` y de rutas internas.             | AY-3                | `representante-del-usuario` (tono); `pruebas-qa` en el navegador comprueba cada frase que describe la app.                                                                                     | Programado (2026-12-16); falta la comprobación de `pruebas-qa` en el navegador (escritorio y celular, en especial las frases de la llave y del escudo) |
-| **AY-6**   | servidor + cliente    | Ayuda fiscal: NIT de la empresa (sin «CF»), tipo de persona, régimen de IVA, régimen de ISR y agente de retención en `SeccionFiscalDeEmpresa.vue` y en la ficha; términos fiscales del glosario; los textos de `libro-de-compras/textos.ts` de §4. Servidor: paso `libro-de-compras.datos-fiscales`, solo con Libro de compras activo; sin él, paso informativo sin casilla (§6, régimen sin Libro de compras); `contador-guatemala` valida su texto y se comprueba en el código qué supone cada módulo sin datos fiscales.                                                  | AY-1, AY-3          | **Antes:** `contador-guatemala` valida al 100 % cada texto (todos los regímenes, sin suponer agente retenedor), incluida la frase «ya no se puede mover libremente». Después: representante y Opus. | Servidor y cliente hechos (2026-12-21); **no se une hasta la consulta única del coordinador a `contador-guatemala` (§5, segunda revisión)**; falta el paso informativo y el aviso P6 en la guía (AY-4), la confirmación del contador de los artículos y `pruebas-qa` |
+| **AY-6**   | servidor + cliente    | Ayuda fiscal: NIT de la empresa (sin «CF»), tipo de persona, régimen de IVA, régimen de ISR y agente de retención en `SeccionFiscalDeEmpresa.vue` y en la ficha; términos fiscales del glosario; los textos de `libro-de-compras/textos.ts` de §4. Servidor: paso `libro-de-compras.datos-fiscales`, solo con Libro de compras activo; sin él, paso informativo sin casilla (§6, régimen sin Libro de compras); `contador-guatemala` valida su texto y se comprueba en el código qué supone cada módulo sin datos fiscales.                                                  | AY-1, AY-3          | **Antes:** `contador-guatemala` valida al 100 % cada texto (todos los regímenes, sin suponer agente retenedor), incluida la frase «ya no se puede mover libremente». Después: representante y Opus. | Servidor y cliente hechos y validados por el contador (2026-12-21, dos dictámenes); pendientes: el paso informativo y el aviso P6 en la guía (AY-4), `AvanceDeUnPaso` con tipo casilla o aviso (`arquitecto-de-datos`, antes de AY-4), una sola fuente de los regímenes derogados (`programador-backend`), la confirmación del contador de los artículos y de la base del régimen pecuario, y las pruebas de `SeccionFiscalDeEmpresa.vue` (`pruebas-qa`) |
 | **AY-7**   | cliente (y algo de servidor) | Correcciones que la ayuda no debe tapar (lista debajo).                                                                                                                                                                                                                                                                                       | – (independiente)   | Revisión de Opus; `pruebas-qa`; `seguridad` revisa `SinPermiso` (S-7).                                                                                                                         | Hecho (2026-12-15) |
 | **AY-7b**  | cliente               | La pantalla Configuración envía el `motivo` de las 19 variables `auditada` (es un defecto de un control). *(Representante P10.)*                                                                                                                                                                                                                     | – (con AY-7)        | Revisión de Opus; `pruebas-qa`.                                                                                                                                                                | Hecho (2026-12-15)       |
 | **AY-7c**  | cliente               | Pantalla Configuración: selector con las opciones del esquema Zod para las 39 variables de opciones fijas, buscador y agrupar por módulo. *(Representante P10.)*                                                                                                                                                                                       | AY-7                | Revisión de Opus; `pruebas-qa`.                                                                                                                                                                | Aprobado (2026-12-15)    |
@@ -1227,9 +1227,6 @@ El dueño puede revisar y cambiar estas decisiones.
 El dueño puede revisar y cambiar estas decisiones.
 
 **Hecho tras la revisión (2026-12-21):** se quitó el art. 368 de los dos textos y las pruebas de API del paso P6 cubren los tres casos.
-**Pendiente (otro momento):** la consulta única a `contador-guatemala` sobre los textos fiscales de arriba y su cambio de solo texto
-no se pudo hacer desde este worktree (no hay acceso al agente); sigue siendo requisito para unir AY-6. Mientras no responda, los
-textos quedan como están, sin el 368 ni la frase de P5.
 
 **Respuesta del representante del usuario (2026-12-21), segunda revisión de AY-6: validación del contador**
 
@@ -1257,7 +1254,87 @@ Resumen de los dictámenes: la revisión marcó en alto que faltaba la validaci�
 
 El dueño puede revisar y cambiar estas decisiones.
 
-**Pendiente (bloquea la unión de AY-6):** la consulta única del coordinador a `contador-guatemala` con la lista cerrada de arriba, y luego su cambio de solo texto. Sin ella AY-6 no se une.
+**Hecho (2026-12-21): validación del contador de AY-6.** Cumplida con los dos dictámenes de `contador-guatemala` resumidos abajo, que sirven de constancia. El cambio de solo texto está aplicado (`libro-de-compras/ayuda.ts` y `textos.ts`, glosario, `empresas/ayuda.ts` y sus pruebas).
+
+**Respuesta del representante del usuario (2026-12-21), AY-6: consulta única a `contador-guatemala` sobre los textos fiscales**
+
+Resumen del dictamen («correcto con ajustes»):
+- Un solo texto estaba mal: `PASO_SIN_REGIMEN_FISCAL`. Su condición «si su empresa no es del régimen general» contradice al código. Sin Libro de compras, Cuentas por cobrar (`entorno-y-configuracion-del-cobro.ts`), Ventas y Ganadería (leche) tratan a la empresa como si no fuera del general, así que el aviso callaba ante quien más arriesga.
+- Los demás textos están bien en lo esencial, con ajustes de redacción:
+  - `exento`: solo exime las rentas que la ley señala y la exención debe estar reconocida por la SAT;
+  - agente de IVA: el exportador lo es por calificación de la SAT, y los operadores de tarjetas lo son por ley;
+  - glosario `regimen-de-isr`: «exento» no es un régimen, es una condición;
+  - ISR: el cambio entre utilidades y opcional simplificado rige desde el 1 de enero siguiente;
+  - contabilidad completa: también la lleva quien está en el régimen sobre utilidades aunque no sea comerciante (productor agropecuario);
+  - regímenes derogados: el traslado a otro régimen fue obligatorio.
+- Ningún texto lleva cifras de ley ni el mes de la derogación.
+- Artículos:
+  - se confirma el art. 47 del Decreto 10-2012;
+  - no se confirmaron en el texto oficial el art. 368 o 371 del Código de Comercio (las fuentes se contradicen), el numeral del art. 9, los artículos del Decreto 20-2006, los arts. 50 y 51 del Decreto 10-2012 ni el art. 20 del Decreto 31-2024;
+  - P5 (criterio SAT 04-2025) lo respalda Deloitte, pero el portal de la SAT respondió 403.
+
+Decisiones:
+- **Textos finales:** se aplican los de §2 del dictamen, en un solo cambio de solo texto:
+  - `CAMPOS_FISCALES`: los cuatro textos y el «dónde» del agente de IVA; los demás «dónde» quedan en `EN_EL_RTU`;
+  - las seis definiciones del glosario;
+  - `AYUDA_DE_REGIMEN_DE_ISR_DE_EMPRESA.exento` y `.opcional_simplificado`; `.utilidades` sin cambio;
+  - `TEXTOS_DE_REGIMEN_DEROGADO.ficha` y `.formulario`;
+  - `agenteIvaAyuda`, `agenteIsrAyuda` y `preguntaContabilidadAyuda`;
+  - `PASO_SIN_REGIMEN_FISCAL`.
+
+  Se verifica con `revisar` y las pruebas del cliente de lo tocado; si alguna prueba compara el texto anterior, se actualiza. Con eso AY-6 se une.
+- **`PASO_SIN_REGIMEN_FISCAL`:** queda «Su régimen de IVA e ISR se registra en Libro de compras, que no está activo en su cuenta. Mientras no lo registre, Arrancar no conoce su régimen y algunos cálculos de IVA pueden no corresponder al suyo, cualquiera que sea, también si es del régimen general. Pida a soporte que active Libro de compras y regístrelo.» Reemplaza el texto de P3 de mi respuesta anterior del 2026-12-21.
+- **Etiqueta de la casilla del ISR:** sin cambio. Si en el celular se corta, puede quedar «Lleva contabilidad completa» y el resto pasa a la ayuda.
+- **Etiqueta `AGENTES_DE_RETENCION_DE_IVA.otro`:** pasa a «Otro (designado por la SAT o por la ley)». Reemplaza la que fijé en §3.5, porque la ley también nombra agentes.
+- **Productor agropecuario:** se agrega la frase en `preguntaContabilidadAyuda` y en el glosario `contabilidad-completa`. Es el caso de la finca de referencia.
+- **Ficha, «¿Cuándo está lista la empresa para registrar?»:** se agrega «y, si tiene Libro de compras, su régimen de IVA e ISR». Es solo texto; no cambia la regla de «hecho».
+- **Extras de solo texto en el mismo cambio:**
+  - `AYUDA_DE_REGIMEN_DE_IVA.primario_pecuario`: «Régimen especial del Decreto 31-2024 (primario o pecuario): paga un porcentaje de sus ventas en lugar de declarar IVA e ISR; sus facturas no dan crédito fiscal.»
+  - `agenteIvaNoAplicaAyuda`: «En Arrancar, solo una empresa del régimen general se marca como agente de retención del IVA.» Así no afirma como ley lo que es una regla de la app.
+- **Artículos en pantalla:**
+  - solo se cita el art. 47 del Decreto 10-2012;
+  - los de certeza media no se muestran: los textos quedan en su forma segura («el límite que fija el Código de Comercio», el cambio de ISR sin número de artículo);
+  - la frase de P5 sigue fuera hasta que se confirme en la fuente oficial de la SAT. El texto listo está en §3 del dictamen.
+
+  Ninguno impide unir.
+- **Pendiente para `arquitecto-de-datos` con el contador (no bloquea AY-6):**
+  - si el sector público puede ser agente de retención del IVA con cualquier régimen (hoy `problemasDelAgenteDeIva` lo limita al general);
+  - un aviso sin bloqueo cuando el régimen de ISR cambia entre utilidades y opcional simplificado en un mes distinto de enero;
+  - P3: un solo supuesto de «régimen desconocido» en todos los módulos, que siempre avise. Se resuelve antes de vender a una empresa sin Libro de compras.
+- **Predeterminado:** la empresa nueva queda sin régimen de IVA ni de ISR y con el agente de retención del IVA en «Ninguno», sin régimen supuesto (P1, R1-b del dueño).
+- **Qué se configura:** nada nuevo. Los textos de ley son iguales para todas las empresas, y los datos fiscales ya son por empresa y con vigencias. Lo que se supone cuando faltan datos es un defecto que se corrige, no una variable.
+- **Escalado al dueño:** nada.
+
+El dueño puede revisar y cambiar estas decisiones.
+
+**Respuesta del representante del usuario (2026-12-21), AY-6: segundo dictamen del contador y hallazgos bajos de la revisión**
+
+Resumen del segundo dictamen de `contador-guatemala` («correcto con ajustes»):
+- La validación que exigía la fila AY-6 queda cumplida con este dictamen y con el anterior; sirve de constancia.
+- Da por correctos:
+  - el texto final de `PASO_SIN_REGIMEN_FISCAL`, que ahora también avisa a la empresa del régimen general (Decreto 27-92, débito y crédito; Decreto 20-2006, retenciones);
+  - «Otro (designado por la SAT o por la ley)», `agenteIvaNoAplicaAyuda` y la frase de la ficha;
+  - la frase del productor agropecuario, siempre que no cite el art. 9 del Código de Comercio;
+  - `CAMPOS_FISCALES.regimenIsr`, que debe mantenerse igual a la tabla de regímenes.
+- Su único ajuste nuevo es `primario_pecuario`. Decir «en lugar de declarar IVA e ISR», sin más, es demasiado amplio por dos razones: el intermediario de ganado bovino paga sobre utilidades, y quien tiene otras actividades tributa por ellas en el régimen general o en el de pequeño contribuyente. Certeza media: se basa en el resumen de Consortium Legal, porque el PDF de Deloitte no se dejó leer.
+- Siguen fuera, sin impedir unir: el art. 368 o 371 del Código de Comercio y la frase de P5.
+
+Decisiones:
+- **`AYUDA_DE_REGIMEN_DE_IVA.primario_pecuario`:** reemplaza al texto de la decisión anterior y queda «Régimen especial del Decreto 31-2024 (primario o pecuario): por las ventas de ese régimen hace un pago definitivo en lugar de IVA e ISR; sus facturas no dan crédito fiscal.» Va en el mismo cambio de solo texto. Por qué: es la recomendación del especialista y la forma prudente; no afirma la base del cálculo mientras no se confirme en el texto oficial.
+- **Validación del contador:** la nota «Pendiente (otro momento)… sigue siendo requisito para unir AY-6» pasa a «Hecho» y remite a estos dos dictámenes.
+- **Prueba del glosario:** conserva su nombre («que validó el contador»), que ahora es cierto, y su lista de claves agrega `contabilidad-completa`.
+- **Orden AY-4 / AY-6:** no se reabre. Este paso deja listos `PASO_SIN_REGIMEN_FISCAL` y el paso `libro-de-compras.regimen-vigente`, y AY-4 los muestra: el paso informativo sin casilla y el aviso P6 sin pendiente. Lo reviso en AY-4.
+- **Pendientes que no bloquean:**
+  - La lista de regímenes derogados y su fecha salen de una sola fuente en el servidor: el parámetro de instalación por vigencia que actualiza Soporte. El paso `regimen-vigente` deja de escribirla a mano en SQL y el cliente deja de repetirla. Lo hace `programador-backend` en el próximo paso que toque Libro de compras o en AY-4.
+  - Antes de AY-4, `arquitecto-de-datos` hace que `AvanceDeUnPaso` diga si el paso es «casilla» o «aviso». Un aviso nunca cuenta como pendiente.
+  - Las pruebas de `SeccionFiscalDeEmpresa.vue` (error en el campo y aviso con un régimen derogado) quedan para `pruebas-qa`.
+  - Antes de que Ganadería calcule algo con el régimen pecuario, el contador confirma en el texto oficial del Decreto 31-2024 la base del pago definitivo, incluido el intermediario de bovinos.
+  - También queda por confirmar en el texto oficial el art. 368 o 371 y el art. 9 del Código de Comercio, y la frase de P5 en el portal de la SAT.
+- **Predeterminado:** sin cambio. La empresa nueva queda sin régimen de IVA ni de ISR y con el agente de IVA en «Ninguno».
+- **Qué se configura:** nada nuevo por empresa. La fecha de derogación ya es un parámetro de instalación por vigencia.
+- **Escalado al dueño:** nada.
+
+El dueño puede revisar y cambiar estas decisiones.
 
 **Pendiente de AY-6 (otros):**
 

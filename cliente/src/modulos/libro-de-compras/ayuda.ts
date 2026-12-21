@@ -17,12 +17,13 @@ export const CAMPOS_FISCALES = {
   },
   regimenIsr: {
     texto:
-      'Es la forma en que su empresa paga el impuesto sobre la renta. Solo se elige con el régimen general de IVA o con «No afiliado al IVA»; con los demás regímenes de IVA no se elige aparte. Si duda, consulte a su contador.',
+      'Es la forma en que su empresa paga el impuesto sobre la renta. Solo se elige con el régimen general de IVA o con «No afiliado al IVA»; con los demás regímenes de IVA no se elige aparte. «Exento» solo exime las rentas que la ley señala, y la exención debe estar reconocida por la SAT. El cambio entre el régimen sobre utilidades y el opcional simplificado rige desde el 1 de enero siguiente. Si duda, consulte a su contador.',
     donde: EN_EL_RTU,
   },
   agenteDeRetencionIva: {
     texto:
-      'Agente de retención del IVA es quien, al pagar a un proveedor, le retiene IVA y lo entrega a la SAT. No se es por exportar ni por llevar contabilidad completa: lo decide la SAT (contribuyente especial u otro designado) o la ley (sector público; exportador habitual inscrito en la SAT o del Decreto 29-89). Si no está seguro, déjelo en «Ninguno» y consulte su constancia.',
-    donde: EN_EL_RTU,
+      'Agente de retención del IVA es quien, al pagar a un proveedor, le retiene IVA y lo entrega a la SAT. No se es por exportar ni por llevar contabilidad completa: lo decide la SAT (contribuyente especial, exportador calificado por la SAT u otro designado) o la ley (sector público, operadores de tarjetas de crédito y débito). Si no está seguro, déjelo en «Ninguno» y consulte su constancia.',
+    donde:
+      'En su constancia del RTU, que se descarga en Agencia Virtual SAT, o en la resolución de la SAT que lo designó.',
   },
 } as const;

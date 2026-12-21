@@ -47,7 +47,7 @@ export const AYUDA_EMPRESAS = {
       {
         pregunta: '¿Cuándo está lista la empresa para registrar?',
         respuesta:
-          'Cuando tiene su NIT, su nombre o razón social y su fecha de inicio. Después de cargar los saldos iniciales se cierra la carga inicial.',
+          'Cuando tiene su NIT, su nombre o razón social y su fecha de inicio y, si tiene Libro de compras, su régimen de IVA e ISR. Después de cargar los saldos iniciales se cierra la carga inicial.',
       },
     ],
     terminos: [
@@ -171,7 +171,7 @@ export const VACIOS_EMPRESAS = {
 export const PASO_SIN_REGIMEN_FISCAL = {
   clave: 'libro-de-compras.datos-fiscales',
   texto:
-    'Su régimen de IVA e ISR se registra en Libro de compras, que no está activo. Mientras no lo registre, algunos cálculos de IVA pueden no corresponder a su régimen. Si su empresa no es del régimen general, o si no está seguro, pida a soporte que active Libro de compras.',
+    'Su régimen de IVA e ISR se registra en Libro de compras, que no está activo en su cuenta. Mientras no lo registre, Arrancar no conoce su régimen y algunos cálculos de IVA pueden no corresponder al suyo, cualquiera que sea, también si es del régimen general. Pida a soporte que active Libro de compras y regístrelo.',
 } as const;
 
 /** Ayuda ampliada de los campos de la empresa. */

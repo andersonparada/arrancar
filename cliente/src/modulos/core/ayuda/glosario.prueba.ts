@@ -11,7 +11,14 @@ describe('glosario', () => {
   });
 
   it('trae los términos fiscales, que validó el contador', () => {
-    for (const clave of ['nit', 'tipo-de-persona', 'regimen-de-iva', 'regimen-de-isr', 'agente-de-retencion']) {
+    for (const clave of [
+      'nit',
+      'tipo-de-persona',
+      'regimen-de-iva',
+      'regimen-de-isr',
+      'agente-de-retencion',
+      'contabilidad-completa',
+    ]) {
       expect(Object.keys(GLOSARIO)).toContain(clave);
     }
   });
