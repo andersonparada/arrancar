@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import { computed } from 'vue';
 import { LockKeyhole, LockKeyholeOpen } from 'lucide-vue-next';
+import AyudaAmpliada from '@/modulos/core/componentes/AyudaAmpliada.vue';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import InsigniaBase from '@/modulos/core/componentes/InsigniaBase.vue';
@@ -10,6 +11,7 @@ import {
   avisoDeErrorEnSecciones,
   avisoDeFechaDeInicio,
 } from '../composables/datos-de-empresa';
+import { CAMPOS_EMPRESAS } from '../ayuda';
 import type { CargaInicialEnEdicion } from '../composables/usar-carga-inicial';
 import BalanceDeApertura from './BalanceDeApertura.vue';
 import ResumenDelCierre from './ResumenDelCierre.vue';
@@ -48,6 +50,8 @@ const errorDeSecciones = computed(() => avisoDeErrorEnSecciones(props.errores));
           : AYUDA_DE_FECHA_DE_INICIO
       "
     />
+    <AyudaAmpliada :texto="CAMPOS_EMPRESAS.fechaDeInicio.texto" etiqueta="¿Qué fecha elegir?" />
+    <AyudaAmpliada :texto="CAMPOS_EMPRESAS.cargaInicial.texto" etiqueta="¿Qué es la carga inicial?" />
     <p
       v-if="avisoDeFecha"
       role="status"

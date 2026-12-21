@@ -10,6 +10,7 @@ import { usarNombresDeUbicacion } from '../composables/localidades/usar-nombres-
 import { usarUsuariosDeLocalidad } from '../composables/localidades/usar-usuarios-de-localidad';
 import { detallesDeLocalidad } from '../composables/localidades/detalles-de-localidad';
 import { usarFichaDeLocalidad } from '../composables/localidades/usar-ficha-de-localidad';
+import { AYUDA_EMPRESAS } from '../ayuda';
 import { VENTANAS_EMPRESAS } from '../textos';
 
 const props = defineProps<{ localidadId: string }>();
@@ -23,7 +24,12 @@ const volver = { texto: `Volver a ${ventana.titulo}`, ruta: { name: 'empresas.lo
 
 <template>
   <div v-if="registro" class="space-y-4">
-    <EncabezadoPagina :titulo="String(registro.nombre)" descripcion="Localidad" :volver="volver">
+    <EncabezadoPagina
+      :titulo="String(registro.nombre)"
+      descripcion="Localidad"
+      :volver="volver"
+      :ayuda="AYUDA_EMPRESAS.fichaDeLocalidad"
+    >
       <InsigniaBase v-if="!registro.activo" tono="rojo">Inactivo</InsigniaBase>
       <BotonBase v-permiso="'empresas.localidades.editar'" variante="secundario" :icono="Pencil" @click="editar">
         Editar
