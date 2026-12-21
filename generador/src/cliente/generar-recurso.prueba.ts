@@ -72,6 +72,8 @@ describe('generar un recurso en el cliente', () => {
     expect(ayuda).toContain("'Pulse «Nueva vaca».',");
     expect(ayuda).not.toContain('fichaDeVaca');
     expect(ayuda).toContain("descripcion: 'Cree una vaca para empezar.',");
+    expect(ayuda).toContain("accion: 'Crear la primera',");
+    expect(ayuda).not.toContain("accion: 'Nueva vaca'");
     const pagina = leer('paginas/ListaDeVacas.vue');
     expect(pagina).toContain(':ayuda="AYUDA_GANADO.vacas"');
     expect(pagina).toContain('propsDeVacio(VACIOS_GANADO.vacas, sesion.puede(');
@@ -186,6 +188,12 @@ describe('pantalla completa', () => {
     );
     expect(leer('paginas/FichaDeVaca.vue')).toContain('@click="eliminar(registro)"');
     expect(leer('composables/vacas/usar-ficha-de-vaca.ts')).toContain("await router.push({ name: 'ganado.vacas' });");
+  });
+
+  it('el botón del vacío concuerda con el género masculino', async () => {
+    const { leer } = await generar({ ...vaca, entidad: 'Toro', plural: 'Toros', genero: 'masculino' });
+
+    expect(leer('ayuda.ts')).toContain("accion: 'Crear el primero',");
   });
 
   it('la lista y la ficha reciben su ayuda, y el vacío ofrece crear', async () => {

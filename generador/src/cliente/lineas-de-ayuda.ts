@@ -29,12 +29,12 @@ export function lineasDeAyuda(definicion: DefinicionDeRecurso, valores: Record<s
 
 /** El estado vacío de la lista: título, qué hacer primero y el texto del botón de crear. */
 export function lineasDeVacio(valores: Record<string, string>): string[] {
-  const { plural, pluralTexto, unSingular, tituloNuevo } = valores;
+  const { plural, pluralTexto, unSingular, o } = valores;
   return [
     `${plural}: {`,
     `  titulo: 'Todavía no hay ${pluralTexto}',`,
     `  descripcion: 'Cree ${unSingular} para empezar.',`,
-    `  accion: '${tituloNuevo}',`,
+    `  accion: 'Crear ${o === 'a' ? 'la primera' : 'el primero'}',`,
     '},',
   ];
 }
