@@ -105,7 +105,7 @@ export interface PasoDeGuia {
   grupo: GrupoDeGuia;
   /** Centenas por módulo; menor primero. */
   orden: number;
-  tipo: 'automatico' | 'si-aplica' | 'informativo';
+  tipo: 'automatico' | 'si-aplica' | 'informativo' | 'aviso';
   titulo: string;
   porQue: string;
   /** Lleva a la pantalla del paso. `:empresaActiva` se cambia por el id de la empresa con la que trabaja el usuario. */
@@ -118,6 +118,10 @@ export interface PasoDeGuia {
   opcional?: boolean;
   /** Un paso informativo que, además de su texto, dice qué módulos tiene la cuenta y cómo llegar a soporte. */
   muestra?: 'modulos-y-soporte';
+  /** El paso solo sale si este módulo NO está activo. */
+  sinModulo?: string;
+  /** El paso solo sale si alguno de estos módulos está activo. */
+  conAlgunModulo?: string[];
 }
 
 declare module 'vue-router' {

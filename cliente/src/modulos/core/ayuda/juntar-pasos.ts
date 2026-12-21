@@ -13,7 +13,7 @@ const EMPRESA_ACTIVA = ':empresaActiva';
 /** Módulos que siempre están: no se anuncian como «sus módulos». */
 const MODULOS_BASE = ['core', 'empresas'];
 
-export type EstadoDelPaso = 'hecho' | 'pendiente' | 'omitido' | 'desconocido' | 'informativo';
+export type EstadoDelPaso = 'hecho' | 'pendiente' | 'omitido' | 'desconocido' | 'informativo' | 'aviso';
 
 export interface PasoVisible {
   clave: string;
@@ -59,16 +59,25 @@ export function avanceComoMapa(pasos: { clave: string; hecho: boolean | null }[]
 
 type Capacidades = Pick<EntornoDeLaGuia, 'puede' | 'moduloActivo'>;
 
+/** Un paso con condiciones de módulos (`sinModulo`, `conAlgunModulo`) solo sale si se cumplen. */
+function aplicaSegunModulos(paso: PasoDeGuia, entorno: Capacidades): boolean {
+  if (paso.sinModulo && entorno.moduloActivo(paso.sinModulo)) return false;
+  return !paso.conAlgunModulo || paso.conAlgunModulo.some((clave) => entorno.moduloActivo(clave));
+}
+
 function pasosDeModulosActivos(modulos: readonly DefinicionModuloCliente[], entorno: Capacidades): PasoDeGuia[] {
   return modulos
     .filter((modulo) => entorno.moduloActivo(modulo.clave))
     .flatMap((modulo) => modulo.primerosPasos ?? [])
-    .filter((paso) => (paso.permisos ?? []).every((permiso) => entorno.puede(permiso)));
+    .filter((paso) => (paso.permisos ?? []).every((permiso) => entorno.puede(permiso)))
+    .filter((paso) => aplicaSegunModulos(paso, entorno));
 }
 
 /** Si el usuario podría ver algún paso con casilla y no opcional (sin mirar lo que dice el servidor): decide si hay guía, botón y petición del avance. */
 export function hayPasosPosibles(modulos: readonly DefinicionModuloCliente[], entorno: Capacidades): boolean {
-  return pasosDeModulosActivos(modulos, entorno).some((paso) => paso.tipo !== 'informativo' && paso.opcional !== true);
+  return pasosDeModulosActivos(modulos, entorno).some(
+    (paso) => paso.tipo !== 'informativo' && paso.tipo !== 'aviso' && paso.opcional !== true,
+  );
 }
 
 /** `ausente`: el servidor no lo calculó porque el usuario no tiene todos sus permisos. */
@@ -87,6 +96,8 @@ function estadoSegunElServidor(paso: PasoDeGuia, hecho: boolean | null, estado: 
 }
 
 function estadoDelPaso(paso: PasoDeGuia, entorno: EntornoDeLaGuia): EstadoDelPaso {
+  if (paso.tipo === 'aviso')
+    return hechoDelServidor(paso.clavesDelServidor ?? [], entorno.avance) === false ? 'aviso' : 'hecho';
   if (paso.tipo === 'informativo' || !paso.clavesDelServidor?.length) return 'informativo';
   const hecho = hechoDelServidor(paso.clavesDelServidor, entorno.avance);
   return hecho === 'ausente' ? 'informativo' : estadoSegunElServidor(paso, hecho, entorno.estado);
@@ -123,8 +134,9 @@ function pasoVisible(paso: PasoDeGuia, entorno: EntornoDeLaGuia): PasoVisible {
   };
 }
 
-const cuenta = (paso: PasoVisible): boolean => paso.estado !== 'informativo' && !paso.opcional;
-const tieneCasilla = (paso: PasoVisible): boolean => paso.estado !== 'informativo';
+const sinCasilla = (paso: PasoVisible): boolean => paso.estado === 'informativo' || paso.estado === 'aviso';
+const cuenta = (paso: PasoVisible): boolean => !sinCasilla(paso) && !paso.opcional;
+const tieneCasilla = (paso: PasoVisible): boolean => !sinCasilla(paso);
 
 function armarGrupo(clave: PasoDeGuia['grupo'], pasos: PasoVisible[]): GrupoDeLaGuia {
   const contables = pasos.filter(cuenta);
@@ -142,7 +154,8 @@ function armarGrupo(clave: PasoDeGuia['grupo'], pasos: PasoVisible[]): GrupoDeLa
 export function juntarPasos(modulos: readonly DefinicionModuloCliente[], entorno: EntornoDeLaGuia): GrupoDeLaGuia[] {
   const pasos = pasosDeModulosActivos(modulos, entorno)
     .sort((a, b) => a.orden - b.orden)
-    .map((paso) => ({ grupo: paso.grupo, visible: pasoVisible(paso, entorno) }));
+    .map((paso) => ({ grupo: paso.grupo, visible: pasoVisible(paso, entorno), aviso: paso.tipo === 'aviso' }))
+    .filter((paso) => !paso.aviso || paso.visible.estado === 'aviso');
   const claves = Object.keys(TITULOS_DE_GRUPOS) as PasoDeGuia['grupo'][];
   return claves
     .map((clave) =>

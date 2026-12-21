@@ -169,7 +169,7 @@ export const VACIOS_EMPRESAS = {
  * que es donde hoy se guardan el régimen de IVA e ISR (representante, 2026-12-21, P3). La guía lo muestra sin casilla.
  */
 export const PASO_SIN_REGIMEN_FISCAL = {
-  clave: 'libro-de-compras.datos-fiscales',
+  clave: 'empresas.sin-regimen-fiscal',
   texto:
     'Su régimen de IVA e ISR se registra en Libro de compras, que no está activo en su cuenta. Mientras no lo registre, Arrancar no conoce su régimen y algunos cálculos de IVA pueden no corresponder al suyo, cualquiera que sea, también si es del régimen general. Pida a soporte que active Libro de compras y regístrelo.',
 } as const;
