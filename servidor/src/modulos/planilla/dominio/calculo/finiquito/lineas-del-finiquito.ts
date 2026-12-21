@@ -25,6 +25,10 @@ const esAnticipoDe = (linea: LineaCalculada, datos: DatosDeDescuentosDelFiniquit
 export const esLimitadaAjustada = (linea: LineaCalculada, datos: DatosDeDescuentosDelFiniquito): boolean =>
   esAjustada(linea) && !esEmbargoDe(linea, datos) && !esAnticipoDe(linea, datos);
 
+/** Un anticipo ajustado a mano: toma de las fuentes del anticipo con su monto exacto, reducido a lo disponible. */
+export const esAnticipoAjustado = (linea: LineaCalculada, datos: DatosDeDescuentosDelFiniquito): boolean =>
+  esAjustada(linea) && esAnticipoDe(linea, datos);
+
 /** El contexto con que se miden las órdenes en el finiquito: sin tramos ni días y con el piso de las vacaciones. */
 export function contextoDelFiniquito(
   datos: DatosDeDescuentosDelFiniquito,

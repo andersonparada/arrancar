@@ -47,6 +47,14 @@ export const pedidaAjustada = (linea: LineaCalculada): PedidaDelFiniquito => ({
   ajustada: true,
 });
 
+/** Un anticipo ajustado a mano: pide exactamente su monto y solo toma de las fuentes del anticipo, nunca de la indemnización. */
+export const pedidaAjustadaDeAnticipo = (linea: LineaCalculada): PedidaDelFiniquito => ({
+  linea,
+  limitada: false,
+  fija: false,
+  ajustada: true,
+});
+
 /**
  * La línea de un anticipo, deuda con el patrono, préstamo de tercero u otro voluntario: pide todo su saldo. Solo el
  * anticipo (y el pago en exceso) toma hasta lo disponible (CT art. 99, primer párrafo); toda otra clase, la deuda con

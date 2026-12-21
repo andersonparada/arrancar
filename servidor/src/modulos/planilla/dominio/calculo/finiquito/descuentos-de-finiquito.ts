@@ -11,6 +11,7 @@ import {
   aplicarPedidas,
   ordenar,
   pedidaAjustada,
+  pedidaAjustadaDeAnticipo,
   pedidaDeNovedad,
   pedidasDeProgramados,
 } from './deudas-del-finiquito.js';
@@ -18,6 +19,7 @@ import {
   contextoDelFiniquito,
   esDeLey,
   porcentajeDeVoluntarios,
+  esAnticipoAjustado,
   esLimitadaAjustada,
   esAjustada,
   esNovedadDeDescuento,
@@ -81,6 +83,12 @@ function medirLosEmbargos(lineas: readonly LineaCalculada[], datos: DatosDeDescu
   return { propias, contexto, fijados, margen, embargos, fuentes: embargos.fuentes ?? inicial };
 }
 
+/** Las líneas de descuentos programados que alguien fijó a mano: los anticipos y, después, los de capacidad limitada. */
+const pedidasAjustadas = (propias: readonly LineaCalculada[], datos: DatosDeDescuentosDelFiniquito) => [
+  ...propias.filter((linea) => esAnticipoAjustado(linea, datos)).map(pedidaAjustadaDeAnticipo),
+  ...propias.filter((linea) => esLimitadaAjustada(linea, datos)).map(pedidaAjustada),
+];
+
 /**
  * Aplica los descuentos al finiquito (§23.5, PL-8f): primero el IGSS y el ISR; luego los embargos, cada uno con la medida
  * de su orden en la liquidación y con los topes de la ley; después los anticipos y deudas con el patrono con su saldo
@@ -95,7 +103,7 @@ export function aplicarDescuentosDelFiniquito(
   const medidos = medirLosEmbargos(lineas, datos);
   const { propias, contexto, embargos } = medidos;
   const novedades = propias.filter(esNovedadDeDescuento).map(pedidaDeNovedad);
-  const ajustadas = propias.filter((linea) => esLimitadaAjustada(linea, datos)).map(pedidaAjustada);
+  const ajustadas = pedidasAjustadas(propias, datos);
   const programadas = pedidasDeProgramados(contexto, datos.politica);
   const pedidas = ordenar([...ajustadas, ...novedades, ...programadas], datos.conceptoPorId);
   const { aplicadas, causas } = aplicarPedidas(pedidas, restanteTras(datos, medidos));
