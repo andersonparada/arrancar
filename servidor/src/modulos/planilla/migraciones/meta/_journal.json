@@ -470,6 +470,27 @@
       "when": 1797884176743,
       "tag": "0066_causa_despido_indirecto",
       "breakpoints": true
+    },
+    {
+      "idx": 67,
+      "version": "7",
+      "when": 1797890030835,
+      "tag": "0067_descuentos_en_la_liquidacion",
+      "breakpoints": true
+    },
+    {
+      "idx": 68,
+      "version": "7",
+      "when": 1797891258554,
+      "tag": "0068_reparto_por_fuente_en_lineas",
+      "breakpoints": true
+    },
+    {
+      "idx": 69,
+      "version": "7",
+      "when": 1797891260488,
+      "tag": "0069_funciones_de_descuentos_del_finiquito",
+      "breakpoints": true
     }
   ]
 }
