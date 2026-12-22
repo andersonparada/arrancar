@@ -5,6 +5,9 @@
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
+# Sin caché, tsc y ESLint pasan de los 4 GB que Node usa por omisión.
+export NODE_OPTIONS="${NODE_OPTIONS:---max-old-space-size=8192}"
+
 base=$(git merge-base HEAD "${BASE_DE_REVISION:-main}")
 mapfile -t cambiados < <(
   { git diff --name-only --diff-filter=ACMR "$base"; git ls-files --others --exclude-standard; } | sort -u |
