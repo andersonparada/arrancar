@@ -62,6 +62,11 @@ export interface CierreDeDescuentos {
   hayReintegrosSinRespaldo(planillaId: string): Promise<boolean>;
   /** Los reintegros por pagar de la persona de un finiquito; 0 en las demás planillas. */
   reintegrosPorPagarEnElFiniquito(planillaId: string): Promise<number>;
+  /**
+   * De quién son los reintegros por pagar de las personas de un finiquito, según si su descuento sigue vigente (bloquea) o
+   * ya terminó (solo avisa). Solo los nombres que el usuario puede ver.
+   */
+  personasConReintegroPorPagar(planillaId: string): Promise<{ vigentes: string[]; terminados: string[] }>;
   /** Cuántos descuentos cambiaron después de calcular la planilla, entre los que tomó o los que le tocaban. */
   cambiadosTrasCalcular(planillaId: string): Promise<number>;
   /** De quién es la condonación o el reintegro que la planilla calculada no tiene al día, hasta donde llega el alcance. */

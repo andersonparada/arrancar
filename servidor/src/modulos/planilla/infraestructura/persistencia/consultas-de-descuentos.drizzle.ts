@@ -1,5 +1,5 @@
 import { documentosRepetidos } from './documentos-repetidos.drizzle.js';
-import { and, asc, eq, or, isNull, lte, gte, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, or, isNull, lte, gte, sql } from 'drizzle-orm';
 import { RecursoNoEncontrado } from '../../../core/compartido/aplicacion/errores.js';
 import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
@@ -17,6 +17,7 @@ import type { UbicacionDeDescuento } from '../../dominio/descuento-programado.js
 import { sumasDeAbonosPorDescuento } from './abonos-de-descuentos.drizzle.js';
 import { conceptos } from './conceptos.tablas.js';
 import { mapeadorDeDescuento } from './descuento.mapeador.js';
+import { entregasDeAnticipos } from './entregas-de-anticipos.tablas.js';
 import { descuentosProgramados } from './descuentos-programados.tablas.js';
 import { relacionesLaborales } from './relaciones-laborales.tablas.js';
 import { trabajadores } from './trabajadores.tablas.js';
@@ -38,12 +39,25 @@ async function descontadoPorDescuento(filas: readonly Fila[]): Promise<Map<strin
   return new Map(rows.map((fila) => [fila.descuento_id, aCentavos(fila.aprobado)]));
 }
 
+/** Quién marcó la entrega vigente del efectivo de cada anticipo. */
+async function quienesEntregaron(ids: string[]): Promise<Map<string, string | null>> {
+  if (ids.length === 0) return new Map();
+  const filas = await transaccionEnCurso()
+    .select({ id: entregasDeAnticipos.descuentoId, usuarioId: entregasDeAnticipos.entregadoPor })
+    .from(entregasDeAnticipos)
+    .where(and(inArray(entregasDeAnticipos.descuentoId, ids), entregasDeAnticipos.vigente));
+  return new Map(filas.map(({ id, usuarioId }) => [id, usuarioId]));
+}
+
 async function aDtos(filas: readonly Fila[]): Promise<DescuentoDto[]> {
   const descontado = await descontadoPorDescuento(filas);
-  const abonos = await sumasDeAbonosPorDescuento(filas.map((fila) => fila.id));
-  return filas.map((fila) =>
-    mapeadorDeDescuento.aDto(fila, { descontado: descontado.get(fila.id) ?? 0, ...abonos.get(fila.id) }),
-  );
+  const ids = filas.map((fila) => fila.id);
+  const abonos = await sumasDeAbonosPorDescuento(ids);
+  const entregadores = await quienesEntregaron(ids);
+  return filas.map((fila) => ({
+    ...mapeadorDeDescuento.aDto(fila, { descontado: descontado.get(fila.id) ?? 0, ...abonos.get(fila.id) }),
+    entregadoPor: entregadores.get(fila.id) ?? null,
+  }));
 }
 
 export class ConsultasDeDescuentosDrizzle implements ConsultasDeDescuentos {

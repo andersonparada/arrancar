@@ -22,5 +22,5 @@ export interface DependenciasDeReintegros extends Omit<DependenciasDeAbonos, 'ba
   bancos: DependenciasDeAbonos['bancos'] & Pick<OrdenesABancos, 'emitirCheque' | 'evaluarAprobacion'>;
   novedadesDeDescuentos: NovedadesDeDescuentos;
   condonaciones: Pick<RepositorioDeCondonaciones, 'hayPosteriorA'>;
-  politicas: Pick<PoliticasDeAnticipos, 'formaDeReintegro'>;
+  politicas: Pick<PoliticasDeAnticipos, 'formaDeReintegro' | 'separacionDeFunciones'>;
 }

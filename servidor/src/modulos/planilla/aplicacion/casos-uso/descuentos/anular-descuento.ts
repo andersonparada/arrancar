@@ -5,6 +5,7 @@ import type { PeriodosContables } from '../../../../core/compartido/aplicacion/e
 import { ReglaDeNegocioInfringida } from '../../../../core/compartido/dominio/errores.js';
 import { RecursoEnUso } from '../../../../core/compartido/aplicacion/errores.js';
 import { DescuentoConAplicaciones, DescuentoInvalido } from '../../../dominio/errores-de-descuento.js';
+import { ReintegroPorPagarPendiente } from '../../../dominio/errores-de-reintegro-pendiente.js';
 import {
   AnticipoConAbonos,
   AnticipoConCondonacion,
@@ -34,6 +35,7 @@ import type { DescuentoProgramado } from '../../../dominio/descuento-programado.
 import { informarAnulacionDeDeuda, type DependenciasDeDeudaPorDanos } from './deuda-por-danos.js';
 import { AnticipoSinReversaEnBancos } from './errores-de-anticipos.js';
 import { publicarAnticipoAnulado } from './eventos-de-anticipos.js';
+import { hayReintegroPorPagar } from './reintegro-pendiente.js';
 import {
   descuentoBloqueado,
   exigirPermisosDeCierre,
@@ -112,6 +114,7 @@ export class AnularDescuento {
     exigirPermisosDeCierre(vista, antes, true);
     descuento.anular(motivo);
     if (await consultas.tieneAplicaciones(descuentoId)) throw new DescuentoConAplicaciones();
+    if (hayReintegroPorPagar(antes)) throw new ReintegroPorPagarPendiente();
     await exigirEntregaReversible(this.dependencias.condonaciones, antes);
     const porError = esPorErrorDeRegistro(antes, datos.causa);
     const advertencias = porError

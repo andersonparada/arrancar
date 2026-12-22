@@ -1,3 +1,4 @@
+import { participoEnElDescuento, type QuienesTocaronElDescuento } from '../separacion-de-funciones.js';
 import type { AbonoRegistrado } from './abono.js';
 
 /** El conflicto de funciones de un abono (decisión 12 de §37.11): quién y con qué otra persona se cruza. */
@@ -7,22 +8,16 @@ export interface ConflictoDeAbono {
   otras: Record<string, string | null>;
 }
 
-/** Quien registró el descuento y quien pagó el anticipo; la entrega del efectivo (h) se suma cuando exista. */
-export interface QuienesTocaronElDescuento {
-  registradoPor: string | null;
-  pagadoPor: string | null;
-}
-
 /**
- * Un abono en efectivo no lo registra quien registró el anticipo o la deuda, ni quien pagó el anticipo. El depósito con
- * Bancos y el reintegro quedan fuera.
+ * Un abono en efectivo no lo registra quien registró el anticipo o la deuda, ni quien pagó o entregó el anticipo. El
+ * depósito con Bancos y el reintegro quedan fuera.
  */
 export function conflictoAlAbonar(descuento: QuienesTocaronElDescuento, usuarioId: string): ConflictoDeAbono | null {
-  const { registradoPor, pagadoPor } = descuento;
-  if (registradoPor !== usuarioId && pagadoPor !== usuarioId) return null;
+  if (!participoEnElDescuento(descuento, usuarioId)) return null;
+  const { registradoPor, pagadoPor, entregadoPor = null } = descuento;
   return {
     codigo: 'abona_quien_registro_o_pago',
-    otras: { registroElDescuento: registradoPor, pagoElAnticipo: pagadoPor },
+    otras: { registroElDescuento: registradoPor, pagoElAnticipo: pagadoPor, entregoElEfectivo: entregadoPor },
   };
 }
 

@@ -282,12 +282,3 @@ export class CondonacionNoAnulable extends ReglaDeNegocioInfringida {
     super(mensaje);
   }
 }
-
-/** El finiquito no se aprueba con reintegros de la persona todavía sin pagar (§37.20). */
-export class FiniquitoConReintegroPorPagar extends ReglaDeNegocioInfringida {
-  readonly codigo = 'finiquito_con_reintegro_por_pagar';
-
-  constructor() {
-    super('Esta persona tiene reintegros por pagar: páguelos o anúlelos antes de aprobar el finiquito.');
-  }
-}

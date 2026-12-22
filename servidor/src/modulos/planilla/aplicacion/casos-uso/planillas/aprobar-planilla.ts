@@ -1,4 +1,4 @@
-import { FiniquitoConReintegroPorPagar } from '../../../dominio/errores-de-descuento.js';
+import { FiniquitoConReintegroPorPagar } from '../../../dominio/errores-de-reintegro-pendiente.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { decidirAprobacion, type HallazgosDeLosRecibos } from '../../../dominio/aprobacion-de-planilla.js';
 import type { ConteoDeHallazgos } from '../../puertos/puertos-de-recibos.js';
@@ -66,12 +66,13 @@ export class AprobarPlanilla {
     });
   }
 
-  /** Publica `planilla.planilla_aprobada` y devuelve lo que avisa: las retenciones sin beneficiario (A4). */
+  /** Publica `planilla.planilla_aprobada` y devuelve lo que avisa: retenciones sin beneficiario (A4) y reintegros. */
   private async publicarLaAprobacion(operador: Operador, planilla: Planilla): Promise<AvisoDePago[]> {
     const armador = new ArmadorDelEventoDeLaPlanilla(this.dependencias);
     const evento = new PlanillaAprobada(await armador.aprobada(operador, planilla.instantanea()));
     await this.dependencias.eventos.publicar([evento]);
-    return avisosDeRetencionesSinBeneficiario(evento.datos.lineas);
+    const reintegros = await this.avisosDeReintegros(planilla.id.valor);
+    return [...avisosDeRetencionesSinBeneficiario(evento.datos.lineas), ...reintegros];
   }
 
   /** Calculada, con su original vigente (si es complementaria), con el alcance completo de quien aprueba y con los descuentos al día. */
@@ -82,9 +83,22 @@ export class AprobarPlanilla {
     await exigirAlcanceCompleto(this.dependencias.aprobacion, planilla.id.valor);
     await exigirDescuentosAlDia(this.dependencias, planilla.id.valor);
     await exigirDescuentosDentroDelSaldo(this.dependencias, planilla.instantanea());
-    if (await this.dependencias.descuentos.reintegrosPorPagarEnElFiniquito(planilla.instantanea().id.valor)) {
-      throw new FiniquitoConReintegroPorPagar();
-    }
+    await this.exigirSinReintegrosPorPagar(planilla.instantanea().id.valor);
+  }
+
+  /** El reintegro por pagar de un descuento vigente de la relación detiene el finiquito. */
+  private async exigirSinReintegrosPorPagar(planillaId: string): Promise<void> {
+    const { descuentos } = this.dependencias;
+    if (!(await descuentos.reintegrosPorPagarEnElFiniquito(planillaId))) return;
+    throw new FiniquitoConReintegroPorPagar((await descuentos.personasConReintegroPorPagar(planillaId)).vigentes);
+  }
+
+  /** El de un descuento ya terminado solo se avisa: se puede pagar después. */
+  private async avisosDeReintegros(planillaId: string): Promise<AvisoDePago[]> {
+    const { terminados } = await this.dependencias.descuentos.personasConReintegroPorPagar(planillaId);
+    if (terminados.length === 0) return [];
+    const detalle = `La empresa todavía le debe un reintegro a ${terminados.join(' y ')}: se puede pagar después.`;
+    return [{ codigo: 'reintegro_por_pagar_de_un_descuento_terminado', detalle }];
   }
 
   /**

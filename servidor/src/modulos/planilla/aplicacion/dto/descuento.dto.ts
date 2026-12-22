@@ -82,6 +82,8 @@ export interface DescuentoDto {
   /** El usuario que lo registró y, si es un anticipo pagado, el que lo pagó (separación de funciones). */
   registradoPor: string | null;
   pagadoPor: string | null;
+  /** Quien marcó la entrega vigente del efectivo (separación de funciones); `null` si no hay. */
+  entregadoPor?: string | null;
   /** Anulado porque se registró mal; no es condonación (§37.20). */
   anuladoPorError?: boolean;
   dineroDeLaCaja?: DineroDeLaCaja | null;

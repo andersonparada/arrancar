@@ -79,7 +79,7 @@ export class RegistrarReintegro {
     const descuento = await descuentoBloqueado(descuentos, descuentoId);
     const antes = await consultas.obtener(descuentoId);
     if (!esVisible(antes, vista)) throw new RecursoNoEncontrado('El descuento');
-    const { avisos, ...abono } = await this.armar(operador, { antes, solicitud, puedePagar });
+    const { avisos, registraYPaga, ...abono } = await this.armar(operador, { antes, solicitud, puedePagar });
     const { empresaId, localidadId, grupoDePagoId } = descuento.instantanea();
     await abonos.agregar(abono, { empresaId: empresaId.valor, localidadId, grupoDePagoId });
     await descuentos.guardar(descuento);
@@ -87,7 +87,8 @@ export class RegistrarReintegro {
     if (abono.estado === 'vigente') {
       await publicarReintegroRegistrado(this.dependencias, { operador, descuento: antes, movimiento: abono });
     }
-    const advertencias = avisos.map((detalle) => ({ codigo: 'aviso_de_bancos', detalle }));
+    const separacion = registraYPaga ? await this.dejarRastroDeQuienPaga(operador, abono) : [];
+    const advertencias = [...separacion, ...avisos.map((detalle) => ({ codigo: 'aviso_de_bancos', detalle }))];
     return {
       ...aAbonoDto(abono),
       pendienteDePago: abono.forma === 'en_planilla' || abono.estado === 'por_pagar',
@@ -99,16 +100,28 @@ export class RegistrarReintegro {
   private async armar(
     operador: Operador,
     datos: { antes: DescuentoDto; solicitud: SolicitudDeReintegro; puedePagar: boolean | undefined },
-  ): Promise<AbonoRegistrado & { avisos: string[] }> {
+  ): Promise<AbonoRegistrado & { avisos: string[]; registraYPaga: boolean }> {
     const { antes, solicitud } = datos;
     const montoCentavos = montoDelReintegro(solicitud.monto);
     const fecha = await fechaDeOperacion(this.dependencias, operador, solicitud.fecha);
     const motivo = validarReintegro({ montoCentavos, fecha, motivo: solicitud.motivo }, maximoDe(antes));
     const reintegroId = Identificador.nuevo().valor;
     const pedido = { antes, solicitud, reintegroId, montoCentavos, fecha, puedePagar: datos.puedePagar ?? true };
-    const { avisos, ...pago } = await pagarElReintegro(this.dependencias, operador, pedido);
+    const { avisos, registraYPaga = false, ...pago } = await pagarElReintegro(this.dependencias, operador, pedido);
     const datosDelAbono = { ...pago, id: reintegroId, descuentoId: antes.id, fecha, montoCentavos, motivo };
-    return { ...conSuPago(reintegroNuevo(operador, datosDelAbono), operador), avisos };
+    return { ...conSuPago(reintegroNuevo(operador, datosDelAbono), operador), avisos, registraYPaga };
+  }
+
+  /** Con `avisar`, registrar y pagar en el acto queda como `autorizar` y con su aviso. */
+  private async dejarRastroDeQuienPaga(operador: Operador, abono: AbonoRegistrado) {
+    await this.dependencias.auditoria.registrar({
+      recurso: RECURSO_DE_DESCUENTOS,
+      registroId: abono.descuentoId,
+      accion: 'autorizar',
+      anterior: { conflicto: 'registra_y_paga', usuarioId: operador.usuarioId, reintegroId: abono.id },
+      motivo: abono.motivo,
+    });
+    return [{ codigo: 'registra_y_paga', detalle: 'Usted registró este reintegro y también lo pagó' }];
   }
 
   private async dejarRastro(abono: AbonoRegistrado, antes: DescuentoDto): Promise<void> {

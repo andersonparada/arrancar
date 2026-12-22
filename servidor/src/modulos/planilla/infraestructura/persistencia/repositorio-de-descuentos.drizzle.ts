@@ -112,6 +112,20 @@ export class RepositorioDeDescuentosDrizzle implements RepositorioDeDescuentos, 
     return Number(rows[0]?.cuantos ?? 0);
   }
 
+  async personasConReintegroPorPagar(planillaId: string): Promise<{ vigentes: string[]; terminados: string[] }> {
+    const { rows } = await transaccionEnCurso().execute<{ nombre: string; vigente: boolean }>(sql`
+      select distinct te.nombre_mostrar as nombre, d.estado = 'vigente' as vigente
+        from planilla.abonos_y_reintegros a
+        join planilla.descuentos_programados d on d.id = a.descuento_id
+        join planilla.recibos rc on rc.trabajador_id = d.trabajador_id and rc.planilla_id = ${planillaId}::uuid and rc.vigente
+        join planilla.planillas p on p.id = rc.planilla_id and p.tipo = 'finiquito'
+        join planilla.trabajadores t on t.id = d.trabajador_id
+        join terceros.terceros te on te.id = t.tercero_id
+       where a.estado = 'por_pagar' order by 1`);
+    const de = (vigente: boolean) => rows.filter((fila) => fila.vigente === vigente).map(({ nombre }) => nombre);
+    return { vigentes: de(true), terminados: de(false) };
+  }
+
   async sobreElSaldo(planillaId: string): Promise<number> {
     const { rows } = await transaccionEnCurso().execute<{ cuantos: string }>(
       sql`select planilla.descuentos_sobre_el_saldo(${planillaId}::uuid) as cuantos`,

@@ -17,7 +17,7 @@ import {
 import { fechaDeOperacion } from '../pagos/dependencias-de-pagos.js';
 import type { DependenciasDeReintegros } from './dependencias-de-abonos.js';
 import { publicarReintegroRegistrado } from './eventos-de-abonos.js';
-import { maximoDe } from './maximo-del-descuento.js';
+import { maximoAPagar } from './maximo-del-descuento.js';
 import { ordenarElPago } from './pago-del-reintegro.js';
 
 export type DependenciasDePagoDeReintegro = DependenciasDeReintegros & {
@@ -63,7 +63,7 @@ export class PagarReintegro {
       throw new RecursoNoEncontrado('El reintegro');
     }
     if (reintegro.estado !== 'por_pagar') throw new ReintegroNoEstaPorPagar();
-    const maximo = maximoDe(antes, reintegro.montoCentavos);
+    const maximo = maximoAPagar(antes, reintegro.montoCentavos);
     if (reintegro.montoCentavos > maximo) throw new ReintegroExcedeLoDescontado(deCentavos(maximo));
     const advertencias = await this.separar(operador, { antes, reintegro, pago: datos.pago });
     const pagado = await this.sacarElDinero(operador, { antes, reintegro, pago: datos.pago });
@@ -81,7 +81,7 @@ export class PagarReintegro {
     const { montoCentavos, fecha } = reintegro;
     const { aplica } = await bancos.evaluarAprobacion(operador, { tipo, beneficiario, montoCentavos, fecha });
     if (aplica || (await separacion.separacionDeFunciones(operador)) === 'bloquear') {
-      throw new ReintegroRequiereAprobacion();
+      throw new ReintegroRequiereAprobacion(aplica ? undefined : 'Quien registra un reintegro no lo paga.');
     }
     return [{ codigo: 'registra_y_paga', detalle: 'Usted registró este reintegro y también lo pagó' }];
   }

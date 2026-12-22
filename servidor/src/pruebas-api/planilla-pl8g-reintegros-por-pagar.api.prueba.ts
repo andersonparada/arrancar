@@ -20,6 +20,7 @@ let escenario: EscenarioDePlanilla;
 let pagador: ClienteApi;
 let cuentaBancariaId: string;
 let prestamo: string;
+let deuda: string;
 
 const configurar = (clave: string, valor: unknown) =>
   fijarVariableDePlanilla(entorno, cuenta.empresaId, { clave, valor });
@@ -52,6 +53,12 @@ beforeAll(async () => {
   });
   prestamo = (
     await crearDescuento(cuenta.propietario, prestamoDe(escenario, { cuota: '400.00', montoTotal: '2000.00' }))
+  ).id;
+  deuda = (
+    await crearDescuento(
+      cuenta.propietario,
+      prestamoDe(escenario, { clase: 'deuda_con_el_patrono', cuota: '100.00', montoTotal: '1000.00' }),
+    )
   ).id;
   const planilla = await planillaConDias(cuenta, { escenario, semana: 0 });
   await cuenta.propietario.post(`${RUTA_DE_PLANILLAS}/${planilla}/calcular`, {});
@@ -128,5 +135,74 @@ describe('un reintegro por banco', () => {
     await reporte('registrado-y-pagado-por-la-misma-persona');
     await reporte('descuentos-condonados');
     await reporte('novedades-de-descuentos-sin-tomar');
+  });
+});
+
+const enElActo = (monto: string) =>
+  cuenta.propietario.post(`${RUTA}/${prestamo}/reintegros`, {
+    monto,
+    motivo: 'Se descontó de más en la planilla',
+    forma: 'transferencia',
+    cuentaBancariaId,
+  });
+const SEPARACION = 'planilla.anticipos.separacion_de_funciones';
+const terminar = (id: string) =>
+  cuenta.propietario.post(`${RUTA}/${id}/terminar`, { motivo: 'Ya no se va a seguir descontando' });
+
+describe('registrar un reintegro y pagarlo en el acto', () => {
+  it('con la separación en bloquear se rechaza y solo se puede dejar por pagar', async () => {
+    await configurar(SEPARACION, 'bloquear');
+
+    const rechazado = await enElActo('1.00');
+
+    expect(rechazado.cuerpo.error.codigo).toBe('reintegro_requiere_aprobacion_en_bancos');
+    expect(rechazado.cuerpo.error.mensaje).toContain('Dejarlo por pagar');
+    expect((await registrarPorBanco('1.00')).estado).toBe(201);
+    await configurar(SEPARACION, 'avisar');
+  });
+
+  it('con avisar lo paga, avisa y deja el rastro autorizar', async () => {
+    const respuesta = await enElActo('2.00');
+
+    expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(201);
+    expect(respuesta.cuerpo.advertencias).toContainEqual(expect.objectContaining({ codigo: 'registra_y_paga' }));
+    const rastro = await comoPropietario(
+      `select 1 from core.auditoria where registro_id = $1 and accion = 'autorizar'
+        and anterior ->> 'reintegroId' = $2`,
+      [prestamo, respuesta.cuerpo.id],
+    );
+    expect(rastro).toHaveLength(1);
+  });
+});
+
+describe('cerrar un descuento con un reintegro por pagar', () => {
+  it('una deuda con el patrono ni se termina ni se anula', async () => {
+    const registrado = await cuenta.propietario.post(`${RUTA}/${deuda}/reintegros`, {
+      monto: '10.00',
+      motivo: 'Se descontó de más en la planilla',
+      forma: 'por_banco',
+    });
+    expect(registrado.estado, JSON.stringify(registrado.cuerpo)).toBe(201);
+
+    expect((await terminar(deuda)).cuerpo.error.codigo).toBe('reintegro_por_pagar');
+    const anulada = await cuenta.propietario.post(`${RUTA}/${deuda}/anular`, {
+      motivo: 'Se quiere anular la deuda',
+      causa: 'condonacion',
+    });
+    expect(['reintegro_por_pagar', 'descuento_con_aplicaciones']).toContain(anulada.cuerpo.error.codigo);
+  });
+
+  it('un préstamo de tercero sí se termina, avisa y el reintegro se paga después', async () => {
+    const pendiente = await registrarPorBanco('100.00');
+
+    const terminado = await terminar(prestamo);
+
+    expect(terminado.estado, JSON.stringify(terminado.cuerpo)).toBe(200);
+    expect(terminado.cuerpo.advertencias).toContainEqual({
+      codigo: 'queda_reintegro_por_pagar',
+      detalle: expect.stringContaining('Queda un reintegro por pagar de Q'),
+    });
+    const pagado = await pagar(pendiente.cuerpo.id);
+    expect(pagado.estado, JSON.stringify(pagado.cuerpo)).toBe(200);
   });
 });

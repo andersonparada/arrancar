@@ -2,6 +2,7 @@ import { ReintegroSinPermisoDePagar } from '../descuentos/errores-de-anticipos.j
 import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import {
+  MENSAJE_DE_SEPARACION_DEL_REINTEGRO,
   ReintegroRequiereAprobacion,
   ReintegroSinAprobacionPendiente,
   ReintegroSinMedio,
@@ -18,6 +19,8 @@ export interface PagoDelReintegro {
   novedadId: string | null;
   /** Lo que Bancos avisa sin bloquear. */
   avisos: string[];
+  /** Quien lo registra también lo pagó y la empresa solo avisa: queda el aviso y la auditoría. */
+  registraYPaga?: boolean;
 }
 
 export interface Pedido {
@@ -34,7 +37,8 @@ export interface Pedido {
  * Cómo sale el dinero del reintegro, según `planilla.descuentos.forma_de_reintegro`: con la siguiente planilla (una novedad
  * que no es salario) o por Bancos (nota de débito o cheque no negociable con el concepto `reintegro_a_trabajador`). Sin
  * Bancos activo, siempre con la planilla. Si Bancos aplica su aprobación al pago, no se paga al momento: quien registra
- * puede elegir devolverlo con la planilla, que ya tiene su propia segunda persona.
+ * puede elegir devolverlo con la planilla, que ya tiene su propia segunda persona. Pagarlo en el acto es registrar y pagar:
+ * con la separación de funciones en `bloquear` solo queda «por banco».
  * @throws ReintegroSinMedio, ReintegroRequiereAprobacion o ReintegroSinAprobacionPendiente
  */
 export async function pagarElReintegro(
@@ -80,9 +84,21 @@ async function porLosBancos(
     if (!aplica) throw new ReintegroSinAprobacionPendiente();
     return conLaPlanilla(dependencias, operador, pedido);
   }
-  if (aplica) throw new ReintegroRequiereAprobacion();
+  await exigirPagoEnElActo(dependencias, operador, aplica);
   const salida = await ordenarElPago(dependencias, operador, { pedido, forma });
-  return { forma, movimientoId: salida.movimientoId, novedadId: null, avisos: salida.avisos };
+  return { forma, movimientoId: salida.movimientoId, novedadId: null, avisos: salida.avisos, registraYPaga: true };
+}
+
+/** Si Bancos aplica su aprobación manda ella; si no, la separación de funciones de la empresa. */
+async function exigirPagoEnElActo(
+  { politicas }: DependenciasDeReintegros,
+  operador: Operador,
+  aplicaBancos: boolean,
+): Promise<void> {
+  if (aplicaBancos) throw new ReintegroRequiereAprobacion();
+  if ((await politicas.separacionDeFunciones(operador)) === 'bloquear') {
+    throw new ReintegroRequiereAprobacion(MENSAJE_DE_SEPARACION_DEL_REINTEGRO);
+  }
 }
 
 /** La nota de débito o el cheque no negociable en Bancos. */

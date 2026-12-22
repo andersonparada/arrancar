@@ -6,6 +6,7 @@ import {
   RegistroPorErrorSoloEnDeudas,
 } from '../../../dominio/errores-de-anulacion-por-error.js';
 import { QuienRegistroOPagoNoCondona } from '../../../dominio/errores-de-descuento.js';
+import { participoEnElDescuento } from '../../../dominio/separacion-de-funciones.js';
 import type { AvisoDePago } from '../../../dominio/pagos/avisos-de-pago.js';
 import type { DescuentoDto, VistaDeDescuentos } from '../../dto/descuento.dto.js';
 import type { RepositorioDeCondonaciones } from '../../puertos/puertos-de-condonaciones.js';
@@ -49,7 +50,7 @@ const tieneMovimientos = (antes: DescuentoDto): boolean =>
 
 const AVISO_QUIEN_LO_HIZO: AvisoDePago = {
   codigo: 'anula_quien_registro',
-  detalle: 'Usted registró esta deuda o anticipo y también lo anula por error de registro',
+  detalle: 'Usted registró, pagó o entregó esta deuda o anticipo y también lo anula por error de registro',
 };
 
 /** Préstamo y tienda no hacen partida al registrarse: la salida del dinero o la venta se revisa aparte. */
@@ -72,7 +73,7 @@ export async function revisarAnulacionPorError(
   if (tieneMovimientos(antes) || (await condonaciones.hayDe(antes.id))) throw new RegistroPorErrorConMovimientos();
   const sinRevisar = antes.clase === 'anticipo' || antes.subtipoDeDeuda === 'danos';
   const avisos: AvisoDePago[] = sinRevisar ? [] : [AVISO_REVISAR_SALIDA];
-  if (antes.registradoPor !== operador.usuarioId) return avisos;
+  if (!participoEnElDescuento(antes, operador.usuarioId)) return avisos;
   if ((await politicas.separacionDeFunciones(operador)) === 'bloquear') throw new QuienRegistroOPagoNoCondona();
   return [AVISO_QUIEN_LO_HIZO, ...avisos];
 }

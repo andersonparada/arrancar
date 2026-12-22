@@ -4,8 +4,13 @@ import { comoPropietario } from './soporte/consultas-de-propietario.js';
 import { nitValido } from './soporte/escenario-de-documentos.js';
 import { altaDeTrabajador, nuevaPersona } from './planilla-trabajadores.soporte.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
-import { darDeAltaCuenta, type CuentaDePrueba } from './soporte/escenarios.js';
-import { RUTA_DE_DESCUENTOS, crearDescuento, prestamoDe } from './planilla-descuentos.soporte.js';
+import { crearUsuarioConPermisos, darDeAltaCuenta, type CuentaDePrueba } from './soporte/escenarios.js';
+import {
+  PERMISOS_BASE_DE_DESCUENTOS,
+  RUTA_DE_DESCUENTOS,
+  crearDescuento,
+  prestamoDe,
+} from './planilla-descuentos.soporte.js';
 import { fijarVariableDePlanilla } from './planilla-pagos.soporte.js';
 import { prepararPlanilla, type EscenarioDePlanilla } from './planilla-planillas.soporte.js';
 
@@ -162,5 +167,55 @@ describe('las constancias de lo voluntario', () => {
     const respuesta = await cuenta.propietario.post(RUTA_DE_DESCUENTOS, prestamoDe(escenario, sinPapel));
 
     expect(respuesta.cuerpo.error.codigo).toBe('constancia_obligatoria');
+  });
+});
+
+describe('separación de funciones con quien pagó el efectivo', () => {
+  const fijar = (valor: string) =>
+    fijarVariableDePlanilla(entorno, cuenta.empresaId, {
+      clave: 'planilla.anticipos.separacion_de_funciones',
+      valor,
+    });
+
+  async function registradoPorUnoYPagadoPorOtra() {
+    const pagadora = await crearUsuarioConPermisos(entorno, cuenta, {
+      nombres: `Pagadora ${'abcdefgh'[Math.floor(Math.random() * 8)]}`,
+      apellidos: 'Del Efectivo',
+      permisos: [
+        ...PERMISOS_BASE_DE_DESCUENTOS,
+        'planilla.descuentos.ver',
+        'planilla.descuentos.anular',
+        'planilla.montos.ver',
+        'planilla.anticipos.pagar',
+        'planilla.anticipos.condonar',
+      ],
+    });
+    const { cuerpo } = await registrar({ forma: undefined, pagador: undefined });
+    const ruta = `${RUTA_DE_DESCUENTOS}/${cuerpo.descuento.id}`;
+    const pago = await pagadora.post(`/api/planilla/anticipos/${cuerpo.descuento.id}/pagar`, {
+      forma: 'efectivo_sin_banco',
+      pagador: 'Caja de la finca',
+      constancia: 'firma',
+    });
+    expect(pago.estado, JSON.stringify(pago.cuerpo)).toBeLessThan(300);
+    return { pagadora, ruta };
+  }
+
+  it('con bloquear no lo anula por error; con avisar sí, con su aviso', async () => {
+    const { pagadora, ruta } = await registradoPorUnoYPagadoPorOtra();
+    const anulacion = {
+      motivo: 'Se registró por equivocación',
+      causa: 'registro_por_error',
+      dineroDeLaCaja: 'no_salio',
+    };
+
+    await fijar('bloquear');
+    const rechazada = await pagadora.post(`${ruta}/anular`, anulacion);
+    await fijar('avisar');
+    const aceptada = await pagadora.post(`${ruta}/anular`, anulacion);
+
+    expect(rechazada.cuerpo.error.codigo).toBe('quien_registro_o_pago_no_condona');
+    expect(aceptada.estado, JSON.stringify(aceptada.cuerpo)).toBe(200);
+    expect(aceptada.cuerpo.advertencias).toContainEqual(expect.objectContaining({ codigo: 'anula_quien_registro' }));
   });
 });

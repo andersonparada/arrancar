@@ -12,3 +12,10 @@ export function maximoDe(antes: DescuentoDto, propioCentavos = 0): number {
     saldoCentavos: antes.saldo === null ? null : aCentavos(antes.saldo),
   });
 }
+
+/**
+ * Lo más que se puede pagar de un reintegro ya registrado: siempre se puede pagar después de terminar el descuento, así
+ * que su tope es lo descontado menos lo ya reintegrado y no el saldo a favor (§37.23, punto 10).
+ */
+export const maximoAPagar = (antes: DescuentoDto, propioCentavos: number): number =>
+  maximoDe(antes.estado === 'terminado' ? { ...antes, estado: 'vigente' } : antes, propioCentavos);

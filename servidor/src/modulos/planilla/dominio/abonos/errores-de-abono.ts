@@ -170,11 +170,15 @@ export class PlanillaConReintegro extends ReglaDeNegocioInfringida {
 }
 
 /** La empresa pidió una segunda persona para ese pago: el reintegro no sale al momento. */
+/** Quien registra no paga en el acto cuando la empresa bloquea la separación de funciones. */
+export const MENSAJE_DE_SEPARACION_DEL_REINTEGRO =
+  'Quien registra un reintegro no lo paga: elija «Dejarlo por pagar» para que lo pague otra persona.';
+
 export class ReintegroRequiereAprobacion extends ReglaDeNegocioInfringida {
   readonly codigo = 'reintegro_requiere_aprobacion_en_bancos';
 
-  constructor() {
-    super('Bancos pide aprobación para este pago. Puede devolverlo con la próxima planilla');
+  constructor(mensaje = 'Bancos pide aprobación para este pago. Puede devolverlo con la próxima planilla') {
+    super(mensaje);
   }
 }
 
