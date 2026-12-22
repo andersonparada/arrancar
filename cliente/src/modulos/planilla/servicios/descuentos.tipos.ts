@@ -163,6 +163,7 @@ export interface Abono {
   monto: string;
   motivo: string;
   recibidoPor: string | null;
+  movimientoId: string | null;
   terminoElDescuento: boolean;
   estado: EstadoDeAbono;
   fechaDeAnulacion: string | null;
@@ -173,9 +174,12 @@ export interface Abono {
 /** Lo que responde registrar o anular un abono: el abono y lo que conviene avisar sin bloquear. */
 export type AbonoConAdvertencias = Abono & { advertencias?: AvisoDePago[] };
 
+/** En efectivo (quien lo recibió) o, con Bancos activo, por depósito (la cuenta donde entró). */
 export interface DatosDeAbono {
   monto: string;
   fecha: string | null;
-  recibidoPor: string;
+  recibidoPor?: string;
+  cuentaBancariaId?: string;
+  referencia?: string | null;
   motivo: string;
 }

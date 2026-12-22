@@ -52,7 +52,7 @@ export function usarDescuentos(fija: { id: string; nombre: string } | null = nul
     anticipo: usarVentanaDeAnticipo(contexto, medios),
     pago: usarVentanaDePagoDeAnticipo(contexto, medios),
     cierre: usarCierreDeDescuento(contexto),
-    abonos: usarAbonos(contexto),
+    abonos: usarAbonos(contexto, medios),
     permisosDeAbonos,
     intercambio: usarIntercambio(apiDescuentos.intercambio, lista.recargar),
     puedeExcel: computed(() => permisos.verMontos && permisos.verEmbargos),

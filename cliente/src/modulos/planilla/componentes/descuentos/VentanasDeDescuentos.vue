@@ -54,5 +54,10 @@ const personaFija = props.nombreFijo !== null;
     @cerrar="cierre.cerrar"
     @guardar="cierre.guardar"
   />
-  <VentanaDeAbonos :pantalla="abonos" :permisos="permisosDeAbonos" />
+  <VentanaDeAbonos
+    :pantalla="abonos"
+    :permisos="permisosDeAbonos"
+    :cuentas="medios.opcionesDeCuentas.value"
+    :puede-ver-cuentas="medios.puedeVerCuentas"
+  />
 </template>

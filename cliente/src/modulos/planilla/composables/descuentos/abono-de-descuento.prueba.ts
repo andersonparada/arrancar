@@ -40,6 +40,7 @@ const abono = (cambios: Partial<Abono> = {}): Abono => ({
   tipo: 'abono',
   forma: 'efectivo',
   fecha: '2026-12-10',
+  movimientoId: null,
   monto: '150.00',
   motivo: 'Devolución en efectivo',
   recibidoPor: 'Luis',
@@ -63,7 +64,7 @@ describe('abonos de un descuento', () => {
   it('se abona con permiso, descuento vigente con saldo y sin Bancos activo', () => {
     expect(sePuedeAbonar(descuento(), permisos())).toBe(true);
     expect(sePuedeAbonar(descuento(), permisos({ abonar: false }))).toBe(false);
-    expect(sePuedeAbonar(descuento(), permisos({ bancosActivo: true }))).toBe(false);
+    expect(sePuedeAbonar(descuento(), permisos({ bancosActivo: true }))).toBe(true);
     expect(sePuedeAbonar(descuento({ estado: 'terminado' }), permisos())).toBe(false);
     expect(sePuedeAbonar(descuento({ saldo: '0.00' }), permisos())).toBe(false);
   });
@@ -141,5 +142,26 @@ describe('abonos de un descuento', () => {
     expect(sePuedeImprimirLaConstancia(abono(), 'Ana')).toBe(true);
     expect(sePuedeImprimirLaConstancia(abono(), '  ')).toBe(false);
     expect(sePuedeImprimirLaConstancia(abono({ estado: 'anulado' }), 'Ana')).toBe(false);
+  });
+});
+
+describe('abono por depósito (Bancos activo)', () => {
+  const deposito = () => ({
+    ...abonoNuevo(descuento(), 'Ana', { porDeposito: true }),
+    monto: '50',
+  });
+
+  it('pide la cuenta donde entró el depósito y no quién recibió', () => {
+    expect(Object.keys(erroresDeAbono(deposito()))).toEqual(['cuentaBancariaId']);
+    expect(erroresDeAbono({ ...deposito(), cuentaBancariaId: 'c1' })).toEqual({});
+  });
+
+  it('manda la cuenta y la boleta, y el resumen habla del depósito sin constancia', () => {
+    const edicion = { ...deposito(), cuentaBancariaId: 'c1', referencia: ' 123 ' };
+    expect(datosDelAbono(edicion)).toMatchObject({ cuentaBancariaId: 'c1', referencia: '123', monto: '50' });
+    expect(datosDelAbono(edicion)).not.toHaveProperty('recibidoPor');
+    const resumen = plano(resumenDelAbono(edicion, 'Monetaria'));
+    expect(resumen).toContain('depósito en Monetaria');
+    expect(resumen).not.toContain('constancia');
   });
 });
