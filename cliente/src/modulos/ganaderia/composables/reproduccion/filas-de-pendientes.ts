@@ -103,18 +103,28 @@ export function filasPorDestetar(crias: HembraPendiente[]): FilaDePendiente[] {
 const fechaDeSalida = (animal: AnimalEnRetiro): string =>
   [animal.retiroDeCarneHasta, animal.retiroDeLecheHasta].filter(Boolean).sort()[0] ?? '9999-12-31';
 
-/** Los animales en retiro, primero los que antes salen; el detalle dice qué no se vende o no se entrega y hasta cuándo. */
-export function filasEnRetiro(animales: AnimalEnRetiro[]): FilaDePendiente[] {
+const detalleDeRetiro = (animal: AnimalEnRetiro, finca: string | null): string =>
+  [
+    finca,
+    animal.retiroDeCarneHasta ? `Carne: no vender hasta el ${formatearFecha(animal.retiroDeCarneHasta)}` : null,
+    animal.retiroDeLecheHasta ? `Leche: no entregar hasta el ${formatearFecha(animal.retiroDeLecheHasta)}` : null,
+  ]
+    .filter(Boolean)
+    .join(' · ');
+
+/**
+ * Los animales en retiro, primero los que antes salen; el detalle dice qué no se vende o no se entrega y hasta cuándo,
+ * y en qué finca está si `nombreDeFinca` la da.
+ */
+export function filasEnRetiro(
+  animales: AnimalEnRetiro[],
+  nombreDeFinca: (localidadId: string) => string | null = () => null,
+): FilaDePendiente[] {
   return [...animales]
     .sort((a, b) => fechaDeSalida(a).localeCompare(fechaDeSalida(b)))
     .map((animal) => ({
       animalId: animal.animalId,
       rotulo: animal.arete ?? 'Sin arete',
-      detalle: [
-        animal.retiroDeCarneHasta ? `Carne: no vender hasta el ${formatearFecha(animal.retiroDeCarneHasta)}` : null,
-        animal.retiroDeLecheHasta ? `Leche: no entregar hasta el ${formatearFecha(animal.retiroDeLecheHasta)}` : null,
-      ]
-        .filter(Boolean)
-        .join(' · '),
+      detalle: detalleDeRetiro(animal, nombreDeFinca(animal.localidadId)),
     }));
 }

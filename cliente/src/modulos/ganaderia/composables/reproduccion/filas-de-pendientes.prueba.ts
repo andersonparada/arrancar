@@ -155,4 +155,10 @@ describe('animales en retiro en Pendientes', () => {
     expect(filas[0]?.detalle).toContain('Leche: no entregar hasta el');
     expect(filas[1]?.detalle).not.toContain('Leche');
   });
+
+  it('dice la finca cuando se la dan y la omite cuando no', () => {
+    const animales = [retiro('1', '101', { carne: '2026-12-30' })];
+    expect(filasEnRetiro(animales, () => 'La Vega')[0]?.detalle).toMatch(/^La Vega · Carne:/);
+    expect(filasEnRetiro(animales, () => null)[0]?.detalle).toMatch(/^Carne:/);
+  });
 });
