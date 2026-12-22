@@ -84,11 +84,11 @@ export async function armarDevoluciones(entorno: EntornoApi, sufijo: string) {
   const rubroId = await crearRubro('Fitosanitario');
 
   /** Aplica 10 unidades de un insumo nuevo, comprado a Q2.00 (Q20.00). */
-  async function aplicar(cicloId: string, rubro = rubroId) {
+  async function aplicar(cicloId: string, rubro = rubroId, fecha = '2026-05-10') {
     const articuloId = await crearArticulo({ tipoDeInventario: 'materia_prima' });
     await comprar(articuloId, { fecha: '2026-03-01', costoTotal: '200.00' });
     const aplicada = await propietario.post(RUTA_DE_APLICACIONES, {
-      ...{ cicloId, fecha: '2026-05-10', bodegaId, rubroId: rubro },
+      ...{ cicloId, fecha, bodegaId, rubroId: rubro },
       renglones: [{ articuloId, cantidad: '10' }],
     });
     expect(aplicada.estado, JSON.stringify(aplicada.cuerpo)).toBe(201);
