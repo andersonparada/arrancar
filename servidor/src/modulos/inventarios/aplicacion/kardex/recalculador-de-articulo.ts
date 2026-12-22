@@ -12,6 +12,12 @@ import {
 } from '../../dominio/costeo/diferencias-de-salidas.js';
 import { RecalculoCambiaSalidaDeObra } from '../../dominio/errores-de-activo-fijo.js';
 import { ExistenciaNegativa } from '../../dominio/costeo/errores.js';
+import { esDeObra } from '../../dominio/costeo/destino-de-movimiento.js';
+import {
+  cambiosPorSalida,
+  repartosPorSalidaDelRecorrido,
+  repartosVigentes,
+} from '../../dominio/costeo/repartos-por-salida.js';
 import {
   aMovimientoDeCantidad,
   aMovimientosDeCosto,
@@ -77,6 +83,7 @@ export class RecalculadorDeArticulo {
     const { resultados, capas } = this.calcular({ guardados, tramos, articuloId });
     const diferencias = diferenciasDeSalidas(guardados, resultados, pedido.movimientosNuevos);
     await this.rechazarSiTocaUnaSalidaDeObra(diferencias);
+    await this.guardarPorSalida(articuloId, guardados, resultados);
     await this.almacen.actualizarMovimientos(cambiosDelRecorrido(guardados, resultados));
     if (capas) await this.almacen.reemplazarCapas(articuloId, capasDelRecorrido(guardados, resultados, capas));
     await this.almacen.guardarSaldo(articuloId, saldoDelRecorrido(resultados));
@@ -90,9 +97,25 @@ export class RecalculadorDeArticulo {
    * activo quedarían descuadrados. Se rechaza todo el registro y se pide anular esa salida primero.
    */
   private async rechazarSiTocaUnaSalidaDeObra(diferencias: readonly DiferenciaDeSalida[]): Promise<void> {
-    const ids = [...new Set(diferencias.map((d) => d.documentoId))];
-    const deObra = await this.almacen.documentosDeObraDeActivo(ids);
-    if (deObra.length > 0) throw new RecalculoCambiaSalidaDeObra(deObra);
+    if (diferencias.length === 0) return;
+    const destinos = await this.almacen.destinosDeMovimientos(diferencias.map((d) => d.movimientoId));
+    const deObra = [...new Set(destinos.filter(esDeObra).map((d) => d.documentoId))];
+    if (deObra.length === 0) return;
+    const visibles = await this.almacen.documentosVisibles(deObra);
+    throw new RecalculoCambiaSalidaDeObra(visibles, visibles.length < deObra.length);
+  }
+
+  /** Qué parte de cada reparto se llevó cada salida: se compara y se escribe solo lo que cambió. */
+  private async guardarPorSalida(
+    articuloId: string,
+    guardados: readonly MovimientoDelKardex[],
+    resultados: readonly ResultadoDeMovimiento[],
+  ): Promise<void> {
+    const vigentes = repartosVigentes(guardados);
+    if (vigentes.size === 0) return;
+    const anteriores = await this.almacen.repartosPorSalida(articuloId);
+    const nuevos = repartosPorSalidaDelRecorrido(guardados, resultados);
+    await this.almacen.guardarRepartosPorSalida(cambiosPorSalida(anteriores, nuevos, vigentes));
   }
 
   private async tramosDelMetodo(metodo: MetodoDeCosteo): Promise<TramoDeMetodo[]> {

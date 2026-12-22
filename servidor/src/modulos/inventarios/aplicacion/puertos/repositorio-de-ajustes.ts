@@ -54,6 +54,8 @@ export interface CostoDeLinea {
   requiereFactura: boolean;
   /** Solo en un faltante; se congela al aprobar. */
   conSoporte: boolean | null;
+  /** El movimiento del kardex que creó la línea. */
+  movimientoId: string;
 }
 
 /** Guarda los ajustes y sus líneas. La seguridad por bodega (RLS) limita lo que cada usuario encuentra. */

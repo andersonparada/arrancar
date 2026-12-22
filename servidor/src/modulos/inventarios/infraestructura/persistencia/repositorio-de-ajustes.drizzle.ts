@@ -94,10 +94,10 @@ export class RepositorioDeAjustesDrizzle implements RepositorioDeAjustes {
       .where(eq(ajustes.id, id));
   }
 
-  async completarLinea(lineaId: string, { costoTotal, requiereFactura, conSoporte }: CostoDeLinea): Promise<void> {
+  async completarLinea(lineaId: string, { costoTotal, ...resto }: CostoDeLinea): Promise<void> {
     await transaccionEnCurso()
       .update(lineasDeAjuste)
-      .set({ costoTotal: deCentavosEnteros(costoTotal), requiereFactura, conSoporte })
+      .set({ costoTotal: deCentavosEnteros(costoTotal), ...resto })
       .where(eq(lineasDeAjuste.id, lineaId));
   }
 

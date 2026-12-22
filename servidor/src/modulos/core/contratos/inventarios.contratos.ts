@@ -189,6 +189,26 @@ interface DatosDeDeterioro {
   tipoDeInventario?: TipoDeInventario;
 }
 
+/** A dónde fue una salida del kardex: lo que necesita quien contabiliza un cambio de su costo (CT-INV-b). */
+export interface DestinoDeSalidaEnEvento {
+  movimientoId: string;
+  documentoId: string;
+  clase: string;
+  fecha: string;
+  tipoDeInventario: TipoDeInventario;
+  destino: string | null;
+  causa: string | null;
+  conSoporte: boolean | null;
+  conceptoDeGastoId: string | null;
+  localidadId: string | null;
+  departamentoId: string | null;
+  activoFijoId: string | null;
+  moduloDeOrigen: string | null;
+}
+
+/** La parte de un reparto que se llevó una salida, con el signo del reparto: positiva en un flete, negativa en una rebaja. */
+export type PorSalida = DestinoDeSalidaEnEvento & { montoCentavos: number };
+
 /** A dónde había ido la salida que un error de registro corrige, para que quien contabilizó la salida la revierta (V-6). */
 interface DestinoOriginalDeLaSalida {
   documentoId: string;
