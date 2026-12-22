@@ -113,7 +113,17 @@ export function detallesDeDescuento(descuento: Descuento, nombreDePersona: strin
   if (descuento.juzgado) detalles.push({ etiqueta: 'Juzgado', valor: descuento.juzgado });
   if (descuento.expediente) detalles.push({ etiqueta: 'Expediente', valor: descuento.expediente });
   detalles.push(...detallesDelFiniquito(descuento));
+  detalles.push(...detallesDeLaSituacion(descuento));
   if (descuento.motivo) detalles.push({ etiqueta: 'Motivo', valor: descuento.motivo, largo: true });
+  return detalles;
+}
+
+/** Lo que conviene ver de un vistazo: anulado por error y lo que la empresa aún debe devolver. */
+function detallesDeLaSituacion({ anuladoPorError, reintegradoPorPagar }: Descuento): DetalleDeRegistro[] {
+  const detalles: DetalleDeRegistro[] = [];
+  if (anuladoPorError) detalles.push({ etiqueta: 'Anulación', valor: 'Se registró por error', largo: true });
+  if (Number(reintegradoPorPagar ?? 0) > 0)
+    detalles.push({ etiqueta: 'Reintegro por pagar', valor: formatearMonto(reintegradoPorPagar) });
   return detalles;
 }
 

@@ -190,6 +190,8 @@ export interface DatosDeAnulacion {
 export interface DatosDeAjusteDeLinea {
   monto: string;
   motivo: string;
+  /** Número o fecha del papel en que la persona pidió pagar antes de su plan. */
+  peticionDePagoAnticipado?: string;
 }
 
 /** La planilla de finiquito recién creada y lo que la empresa debe tener presente al liquidar (el embargo judicial). */

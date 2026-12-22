@@ -1,6 +1,6 @@
 /** Los reportes de la sección Reportes de Planilla (`docs/modulos/diseno-planilla.md` §13 y §34), tal como el servidor los ofrece. */
 
-export type GrupoDeReportes = 'personal' | 'dinero';
+export type GrupoDeReportes = 'personal' | 'dinero' | 'descuentos';
 
 export interface DefinicionDeReportePantalla {
   clave: string;
@@ -17,6 +17,7 @@ export interface DefinicionDeReportePantalla {
 export const TITULOS_DE_GRUPO: Record<GrupoDeReportes, string> = {
   personal: 'Personas y obligaciones',
   dinero: 'Dinero',
+  descuentos: 'Descuentos y anticipos',
 };
 
 export const CATALOGO_DE_REPORTES_DE_PLANILLA: readonly DefinicionDeReportePantalla[] = [
@@ -90,6 +91,41 @@ export const CATALOGO_DE_REPORTES_DE_PLANILLA: readonly DefinicionDeReportePanta
     titulo: 'Sueldos no deducibles por falta de planilla del IGSS',
     descripcion: 'Por mes, los sueldos de quienes no cotizan: ajuste de la conciliación del ISR.',
     grupo: 'dinero',
+    conMontos: true,
+  },
+  {
+    clave: 'descuentos-condonados',
+    titulo: 'Descuentos condonados',
+    descripcion: 'Lo perdonado, lo ya aplicado en planillas y lo que sigue pendiente.',
+    grupo: 'descuentos',
+    conMontos: true,
+  },
+  {
+    clave: 'registrado-y-pagado-por-la-misma-persona',
+    titulo: 'Registrado y pagado por la misma persona',
+    descripcion: 'Quién registró y también entregó, pagó o recibió el dinero.',
+    grupo: 'descuentos',
+    conMontos: true,
+  },
+  {
+    clave: 'anticipos-por-pagar',
+    titulo: 'Anticipos por pagar',
+    descripcion: 'Los que esperan la entrega, desde hace cuántos días y si ya pasaron el plazo.',
+    grupo: 'descuentos',
+    conMontos: true,
+  },
+  {
+    clave: 'reintegros-por-pagar',
+    titulo: 'Reintegros por pagar',
+    descripcion: 'Lo que la empresa le debe devolver a las personas.',
+    grupo: 'descuentos',
+    conMontos: true,
+  },
+  {
+    clave: 'novedades-de-descuentos-sin-tomar',
+    titulo: 'Condonaciones y reintegros sin planilla',
+    descripcion: 'De personas con la relación terminada: ninguna planilla ordinaria los tomará.',
+    grupo: 'descuentos',
     conMontos: true,
   },
 ];
