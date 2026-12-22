@@ -1,4 +1,10 @@
-import { formatearCantidad, formatearFecha, formatearMes, formatearMonto } from '@/modulos/core/utilidades/formato';
+import {
+  formatearCantidad,
+  formatearCantidadDeInventario,
+  formatearFecha,
+  formatearMes,
+  formatearMonto,
+} from '@/modulos/core/utilidades/formato';
 import type { CeldaDeReporte, ColumnaDeReporte } from '../../servicios/reportes.api';
 import { OPCIONES_DE_CLASE_DE_CICLO, OPCIONES_DE_ESTADO_DE_CICLO } from '../ciclos/edicion-de-ciclo';
 import { CAUSAS_DE_PERDIDA, SOPORTES_DE_PERDIDA } from '../perdidas/opciones-de-perdida';
@@ -61,7 +67,8 @@ export const CELDA_VACIA = '—';
 
 const FORMATOS: Partial<Record<ColumnaDeReporte['tipo'], (valor: string) => string>> = {
   dinero: (valor) => formatearMonto(valor),
-  cantidad: (valor) => formatearCantidad(valor),
+  // El servidor manda 4 decimales: redondear a los de la empresa escondería una diferencia de 0.004.
+  cantidad: (valor) => formatearCantidadDeInventario(valor),
   entero: (valor) => formatearCantidad(valor, undefined, 0),
   fecha: (valor) => formatearFecha(valor),
 };

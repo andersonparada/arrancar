@@ -41,6 +41,14 @@ describe('cómo se lee una celda', () => {
     expect(textoDeCelda({ clave: 'margen', tipo: 'dinero' }, '0.00')).toContain('0.00');
   });
 
+  it('las cantidades conservan hasta cuatro decimales, para que un descuadre no salga en cero', () => {
+    const cantidad = (valor: string) => textoDeCelda({ clave: 'diferencia', tipo: 'cantidad' }, valor);
+
+    expect(cantidad('0.0040')).toBe('0.004');
+    expect(cantidad('0.6989')).toBe('0.6989');
+    expect(cantidad('12.5000')).toBe('12.50');
+  });
+
   it('los códigos se leen con su nombre y el mes con el suyo', () => {
     expect(textoDeCelda({ clave: 'soporte', tipo: 'texto' }, 'informe_tecnico')).toBe('Informe técnico');
     expect(textoDeCelda({ clave: 'papel', tipo: 'texto' }, 'coproducto, principal')).toBe('Coproducto, Principal');

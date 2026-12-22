@@ -5385,6 +5385,7 @@ Las demás:
 - **Ayudas:** «¿Cómo se usa?» con las dos frases pedidas (deterioro posible y resultado completo del ciclo), y la ayuda de «Producción esperada» del ciclo.
 - **Subtotal por ciclo** (octava revisión, punto 8): la sección por parcela trae `subtotales` (`por: 'ciclo'`), en la pantalla y en el Excel, sin sumarse otra vez al total.
 - Lo común de las pantallas de reportes (filtro de período, notas, tarjeta de la lista y las fechas de los atajos) pasó de Planilla a `core`.
+- **Revisión de Opus (2026-12-22):** las columnas de tipo `cantidad` se muestran con 2 a 4 decimales (`formatearCantidadDeInventario`), no con los de la empresa: una diferencia o una dosis de 0.0040 ya no sale «0.00» y la superficie en manzanas conserva sus cuatro.
 
 **Decisiones.**
 1. «Ciclo con más de una parcela» se cuenta por parcelas: la fila «Sin parcela» no lleva dinero, así que con una sola parcela el subtotal repetiría su fila.
