@@ -128,6 +128,17 @@ describe('costo asignado a un ciclo con un origen anterior al inicio', () => {
   });
 });
 
+describe('costo asignado de un origen procesado sin partida', () => {
+  it('un movimiento de Bancos sin monto (sin partida) va a la transitoria, no al gasto ni a otros ingresos', async () => {
+    const registrado = movimiento({ montoCentavos: 0, conceptos: [] });
+
+    await e.avisar(registrado, delMovimiento());
+
+    expect(e.hechos.de(registrado.id)?.estado).toBe('sin_partida');
+    expect(haberDelCosto()).toEqual([[cuentas.transitoria, 112_000]]);
+  });
+});
+
 describe('costo asignado de un ejercicio anterior', () => {
   it('una compra de un año anterior con partida va a otros ingresos (esté cerrado o no)', async () => {
     await armarAperturaEn('2000-01-01');

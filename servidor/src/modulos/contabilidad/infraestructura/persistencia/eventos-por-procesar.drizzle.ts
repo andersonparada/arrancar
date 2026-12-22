@@ -3,7 +3,11 @@ import { transaccionEnCurso } from '../../../core/compartido/infraestructura/uni
 import { registroDeEventos } from '../../../core/compartido/infraestructura/persistencia/registro-de-eventos.tablas.js';
 import type { EventoParaRegla } from '../../dominio/hechos/plan-de-hecho.js';
 import type { EstadoDeHecho } from '../../dominio/hechos/estado-de-hecho.js';
-import type { EventoConEstado, EventosPorProcesar } from '../../aplicacion/puertos/puertos-de-hechos.js';
+import {
+  LLAVES_DEL_DOCUMENTO,
+  type EventoConEstado,
+  type EventosPorProcesar,
+} from '../../aplicacion/puertos/puertos-de-hechos.js';
 import { hechos } from './hechos.tablas.js';
 
 const comoEvento = (fila: Omit<EventoParaRegla, 'datos'> & { datos: unknown }): EventoParaRegla => ({
@@ -28,10 +32,11 @@ export class EventosPorProcesarDrizzle implements EventosPorProcesar {
     return this.consultar(nombres, sql`strpos(${registroDeEventos.datos}::text, ${documentoId}) > 0`);
   }
 
-  /** Todos los que mencionan el documento, con el estado de su hecho. */
+  /** Todos los que llevan el documento en la llave exacta de sus datos, con el estado de su hecho. */
   async deDocumento(nombres: readonly string[], documentoId: string): Promise<EventoConEstado[]> {
     if (nombres.length === 0) return [];
-    const filtro = sql`strpos(${registroDeEventos.datos}::text, ${documentoId}) > 0`;
+    const llaves = LLAVES_DEL_DOCUMENTO.map((llave) => sql`${registroDeEventos.datos}->>${llave} = ${documentoId}`);
+    const filtro = or(...llaves);
     const filas = await this.seleccionar(nombres, filtro);
     return filas.map((fila) => ({ evento: comoEvento(fila), estado: fila.estado as EstadoDeHecho | null }));
   }

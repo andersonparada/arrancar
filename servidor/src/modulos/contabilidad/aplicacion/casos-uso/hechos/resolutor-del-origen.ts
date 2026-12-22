@@ -11,15 +11,19 @@ import type { DependenciaDelOrigen } from '../../../dominio/hechos/dependencia-d
 import type { EventoConEstado } from '../../puertos/puertos-de-hechos.js';
 import type { DependenciasDeHechos } from './dependencias-de-hechos.js';
 
-const POR_RESOLVER = [null, 'pendiente', 'con_error'];
+/** El gasto nunca se reconoció en el sistema: lo recogió la apertura o el origen se procesó sin partida a propósito. */
+const ESTADOS_DE_B: Array<string | null> = ['anterior_al_inicio', 'sin_partida'];
+const POR_RESOLVER: Array<string | null> = [null, 'pendiente', 'con_error'];
 
 /**
  * Completa el Haber de una partida que depende de otra (`segunElOrigen`) con lo que de verdad pasó con el documento de
  * origen, nunca deduciéndolo de las fechas (dictamen del 2026-12-21):
  * - A: el origen tiene partida vigente: se compara el ejercicio de su fecha de efecto (el menor entre las vigentes) con el
  *   de la fecha en que de verdad queda la partida de la asignación (`primerDiaAbierto`);
- * - B: el origen quedó `anterior_al_inicio` (lo recogió la apertura), o no se sabe dónde quedó: a la transitoria;
- * - C: el hecho del origen está pendiente o con error: la partida espera.
+ * - B: el origen quedó `anterior_al_inicio` (lo recogió la apertura) o `sin_partida` (nunca se reconoció su gasto), o no se
+ *   sabe dónde quedó: a la transitoria (`apertura_por_regularizar`; P-2 = a);
+ * - C: el hecho del origen no existe, está pendiente o con error: la partida espera.
+ * El estado del origen se busca por la llave exacta de sus datos, nunca por el texto.
  */
 export class ResolutorDelOrigen {
   constructor(
@@ -49,7 +53,7 @@ export class ResolutorDelOrigen {
       return ejercicioDelOrigen < ejercicioDeLaAsignacion ? segun.ejercicioAnterior : null;
     }
     const altas = await this.altasDelOrigen(segun.origen, datos.contexto);
-    if (altas.some((alta) => alta.estado === 'anterior_al_inicio')) return segun.recogidoPorLaApertura;
+    if (altas.some((alta) => ESTADOS_DE_B.includes(alta.estado))) return segun.recogidoPorLaApertura;
     if (altas.some((alta) => POR_RESOLVER.includes(alta.estado))) throw new OrigenPorContabilizar(datos.evento.nombre);
     return segun.recogidoPorLaApertura;
   }

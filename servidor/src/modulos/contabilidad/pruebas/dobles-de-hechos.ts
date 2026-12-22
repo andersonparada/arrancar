@@ -1,3 +1,4 @@
+import { LLAVES_DEL_DOCUMENTO } from '../aplicacion/puertos/puertos-de-hechos.js';
 import type { RolDeCuenta } from '../../core/contratos/contabilidad.contratos.js';
 import type {
   CalendarioContable,
@@ -135,7 +136,9 @@ export class EventosEnMemoria implements EventosPorProcesar {
     return this.eventos
       .map((evento, indice) => ({ ...evento, numero: indice + 1 }))
       .filter((evento) => nombres.includes(evento.nombre))
-      .filter((evento) => JSON.stringify(evento.datos).includes(documentoId))
+      .filter((evento) =>
+        LLAVES_DEL_DOCUMENTO.some((llave) => (evento.datos as Record<string, unknown>)[llave] === documentoId),
+      )
       .map((evento) => ({ evento, estado: this.hechos.de(evento.id)?.estado ?? null }));
   }
 
