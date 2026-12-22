@@ -5,6 +5,7 @@ import { CiclosEnMemoria } from '../../../pruebas/dobles-de-labores.js';
 import { CicloNoAbierto } from '../../../dominio/errores-de-ciclos.js';
 import {
   FRIJOL,
+  MAIZ,
   TODO,
   armarCierres,
   conCosecha,
@@ -162,7 +163,13 @@ describe('el reparto entre principal y coproducto', () => {
 
   it('con un artículo sin precio y varios artículos, sin precio en finca ni en catálogo se rechaza y dice cuál', async () => {
     await expect(cerrar()).rejects.toBeInstanceOf(PrecioParaRepartirFaltante);
-    await expect(cerrar()).rejects.toThrow('Anote el precio de referencia de Frijol para repartir el costo.');
+    a.costos.unidades[FRIJOL] = 'Quintal';
+    await expect(cerrar()).rejects.toThrow(
+      'Anote el precio de referencia de Frijol (quetzales por Quintal) para repartir el costo.',
+    );
+    await expect(cerrar()).rejects.toMatchObject({
+      detalles: { articuloId: FRIJOL, nombre: 'Frijol', unidad: 'Quintal' },
+    });
     expect(a.ciclo.instantanea().estado).toBe('en_curso');
   });
 
@@ -172,6 +179,34 @@ describe('el reparto entre principal y coproducto', () => {
     expect(cierre.preciosDeReferencia).toEqual([{ articuloId: FRIJOL, origen: 'anotado', precio: '2.000000' }]);
     expect(avisos).toEqual([]);
     expect(a.inventario.pedidos).toHaveLength(1);
+  });
+
+  it('la propuesta trae el precio de la cosecha y, aparte, el anotado, cada uno con su unidad; sin costos.ver, sin precios', async () => {
+    a.costos.unidades = { [MAIZ]: 'Quintal', [FRIJOL]: 'Libra' };
+    a.costos.catalogo = [{ articuloId: FRIJOL, precioDeReferencia: '3.000000' }];
+    const solicitud = { preciosEnFinca: [{ articuloId: FRIJOL, precio: '2.000000' }] };
+    const proponer = (verCostos: boolean) =>
+      new ProponerCierre(a.dependencias).ejecutar(operador, {
+        cicloId: a.ciclo.id.valor,
+        solicitud: verCostos ? solicitud : {},
+        vista: { verCostos },
+      });
+
+    const { preciosDeReferencia } = await proponer(true);
+    const sinPrecios = (await proponer(false)).preciosDeReferencia;
+
+    expect(preciosDeReferencia).toEqual([
+      expect.objectContaining({ articuloId: MAIZ, unidad: 'Quintal', origen: 'cosecha', precio: '10.000000' }),
+      expect.objectContaining({ articuloId: FRIJOL, unidad: 'Libra', origen: 'anotado', precio: '2.000000' }),
+    ]);
+    expect(preciosDeReferencia[0]?.cosecha).toMatchObject({
+      cantidad: '100.0000',
+      valor: '1000.00',
+      cosechas: 1,
+      rango: null,
+    });
+    expect(sinPrecios.map((precio) => precio.precio)).toEqual([null, null]);
+    expect(sinPrecios[0]?.cosecha).toMatchObject({ valor: null, cosechas: 1 });
   });
 
   it('sin precio anotado usa el del catálogo y avisa', async () => {

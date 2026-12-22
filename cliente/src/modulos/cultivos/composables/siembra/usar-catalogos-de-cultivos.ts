@@ -11,6 +11,8 @@ const SIN_CATALOGOS: CatalogosDeCultivos = {
   tiposDeLabor: [],
   ciclosParaLabor: [],
   productosDeCiclos: [],
+  ciclosCerradosParaSubproductos: [],
+  productosDeCiclosCerrados: [],
   bodegasParaCosechar: [],
   ultimasBodegasDeCosecha: [],
 };

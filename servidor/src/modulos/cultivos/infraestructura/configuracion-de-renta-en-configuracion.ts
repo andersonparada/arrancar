@@ -8,7 +8,7 @@ export class ConfiguracionDeRentaEnConfiguracion implements ConfiguracionDeRenta
   async politica({ cuentaId, empresaId }: Operador): Promise<PoliticaDeRenta> {
     const destino = { cuentaId, empresaId };
     const leer = <T>(nombre: string) => configuracion.lector.obtener<T>(`cultivos.renta_en_especie.${nombre}`, destino);
-    const [fechaContable, topePorCosecha, porcentaje, ajusteAlCerrar, fueraDeLaVidaDelCiclo, articuloDistinto] =
+    const [fechaContable, topePorCosecha, porcentaje, ajusteAlCerrar, fueraDeLaVidaDelCiclo, articuloDistinto, dias] =
       await Promise.all([
         leer<PoliticaDeRenta['fechaContable']>('fecha_contable'),
         leer<PoliticaDeRenta['topePorCosecha']>('tope_por_cosecha'),
@@ -16,7 +16,12 @@ export class ConfiguracionDeRentaEnConfiguracion implements ConfiguracionDeRenta
         leer<PoliticaDeRenta['ajusteAlCerrar']>('ajuste_al_cerrar'),
         leer<PoliticaDeRenta['fueraDeLaVidaDelCiclo']>('fuera_de_la_vida_del_ciclo'),
         leer<PoliticaDeRenta['articuloDistinto']>('articulo_distinto'),
+        leer<number>('dias_para_devengo_antiguo'),
       ]);
-    return { fechaContable, topePorCosecha, porcentaje, ajusteAlCerrar, fueraDeLaVidaDelCiclo, articuloDistinto };
+    const diasParaDevengoAntiguo = dias;
+    return {
+      ...{ fechaContable, topePorCosecha, porcentaje, ajusteAlCerrar, fueraDeLaVidaDelCiclo, articuloDistinto },
+      diasParaDevengoAntiguo,
+    };
   }
 }

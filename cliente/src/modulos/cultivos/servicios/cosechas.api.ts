@@ -51,6 +51,8 @@ export interface Cosecha {
   costoTotal: string | null;
   valuacion: 'costo' | 'valor_de_referencia' | 'otros_ingresos';
   avisoDeCarencia: boolean;
+  /** Se anotó con el ciclo ya cerrado: queda fuera del costo del ciclo. */
+  recibidaTrasCierre: boolean;
   observaciones: string | null;
   estado: 'vigente' | 'anulada';
   motivoDeAnulacion: string | null;
