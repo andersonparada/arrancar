@@ -150,8 +150,9 @@ describe('errores de PostgreSQL que en realidad son esperados', () => {
     expect(traducido).toMatchObject({ codigo: 'mes_incluido_en_la_apertura' });
     expect(traducido?.message).toBe(
       'La apertura de la contabilidad ya incluye la depreciación de 02/2026, por eso el mes no se puede reabrir. Para ' +
-        'corregirla, reabra la carga inicial, corrija el mes en Activos fijos y vuelva a cerrar la carga. Si el mes de ' +
-        'la apertura ya está cerrado en Contabilidad, pida al contador una partida de ajuste en el período abierto.',
+        'corregirla, con el módulo Contabilidad activo, reabra la carga inicial, corrija el mes en Activos fijos y vuelva ' +
+        'a cerrar la carga. Si el mes de la apertura ya está cerrado en Contabilidad, pida al contador una partida de ' +
+        'ajuste en el período abierto.',
     );
   });
 

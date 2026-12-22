@@ -1,5 +1,6 @@
 import type { LineaDeSaldoDeAuxiliar } from '../../../../core/contratos/contabilidad.contratos.js';
-import type { CargaInicialDeUnaClase } from '../../puertos/consultas-para-contabilidad.js';
+import { montoLegible } from '../../../../core/compartido/dominio/monto-legible.js';
+import type { BajasConDepreciacion, CargaInicialDeUnaClase } from '../../puertos/consultas-para-contabilidad.js';
 
 const claveDe = (rol: string, llave: string | null) => `${rol}|${llave ?? ''}`;
 
@@ -33,14 +34,28 @@ export function lineasDeApertura(
 const comoMes = (periodo: string) => `${periodo.slice(5, 7)}/${periodo.slice(0, 4)}`;
 
 export const avisoDeDepreciacionSinCerrar = (periodo: string) =>
-  `La depreciación de ${comoMes(periodo)} no está cerrada. Si la cierra después de armar la apertura, quedará como gasto ` +
-  'con la fecha de inicio de la contabilidad.';
+  `La depreciación de ${comoMes(periodo)} no está cerrada. Ciérrela en Activos fijos antes de armar la apertura. Si la ` +
+  'cierra después, quedará como gasto con la fecha de inicio de la contabilidad; si es de un año anterior, pida al ' +
+  'contador que la reclasifique.';
 
 export function avisoDeCostosPosteriores(cantidad: number): string {
   const activos =
     cantidad === 1 ? 'Hay 1 activo en uso o dado de baja' : `Hay ${cantidad} activos en uso o dados de baja`;
   return (
-    `${activos} antes del inicio cuyo costo se capitalizó después. Ese costo no está en la apertura y su cuenta puede ` +
-    'quedar con diferencia: pida al contador que la revise.'
+    `${activos} antes del inicio cuyo costo se capitalizó después. Ese costo no está en la apertura y puede quedar en ` +
+    'construcciones en curso: pida al contador que lo revise y lo reclasifique.'
+  );
+}
+
+export const avisoDeInicioAMitadDeMes = (periodo: string) =>
+  `La contabilidad empieza a mitad de mes. La depreciación de ${comoMes(periodo)} completa se registrará al fin de ese ` +
+  'mes; no la incluya en su partida de apertura.';
+
+export function avisoDeBajasDelMesDelInicio({ cantidad, cuotaCentavos }: BajasConDepreciacion): string {
+  const activos = cantidad === 1 ? 'Hay 1 activo dado' : `Hay ${cantidad} activos dados`;
+  return (
+    `${activos} de baja en el mes del inicio, antes de él, con depreciación de ese mes por ` +
+    `${montoLegible(cuotaCentavos / 100)}. Al cerrar el mes, pida al contador que revise esa depreciación: el activo ` +
+    'no está en la apertura.'
   );
 }

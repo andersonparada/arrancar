@@ -1,12 +1,16 @@
-import { and, count, eq, gt, isNotNull, isNull, lte, or, sql } from 'drizzle-orm';
+import { and, between, count, eq, gt, isNotNull, isNull, lte, or, sql } from 'drizzle-orm';
 import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type {
+  BajasConDepreciacion,
   CargaInicialDeUnaClase,
   ConsultasParaContabilidad,
 } from '../../aplicacion/puertos/consultas-para-contabilidad.js';
+import { calcularCierre } from '../../dominio/depreciacion/cierre-del-mes.js';
 import { activos } from './activos.tablas.js';
+import { bajas } from './bajas.tablas.js';
 import { cierres } from './cierres.tablas.js';
+import { ConsultasDeCierreDrizzle } from './consultas-de-cierre.drizzle.js';
 import { costos } from './costos.tablas.js';
 import { saldosIniciales } from './saldos-iniciales.tablas.js';
 import { tramos } from './tramos.tablas.js';
@@ -111,5 +115,32 @@ export class ConsultasParaContabilidadDrizzle implements ConsultasParaContabilid
       .from(cierres)
       .where(and(eq(cierres.estado, 'cerrado'), eq(cierres.periodo, primerDiaDelMes(fecha))));
     return (cerrado?.total ?? 0) === 0;
+  }
+
+  /** Un mes cerrado lo dicen sus cuotas; uno abierto, el mismo cálculo que hará su cierre. */
+  async hayDepreciacionDelMes(periodo: string): Promise<boolean> {
+    const delCierre = new ConsultasDeCierreDrizzle();
+    if ((await delCierre.totalesPorClase(periodo)).some((clase) => clase.contableCentavos > 0)) return true;
+    const { cuotas } = calcularCierre(periodo, await delCierre.activosParaCerrar(periodo));
+    return cuotas.some((cuota) => cuota.libro === 'contable');
+  }
+
+  async bajasConDepreciacion({ desde, hasta }: { desde: string; hasta: string }): Promise<BajasConDepreciacion> {
+    const [fila] = await transaccionEnCurso()
+      .select({
+        cantidad: sql<number>`count(*)::int`,
+        cuota: sql<string>`coalesce(sum(${bajas.cuotaDelMesContable}), 0)::text`,
+      })
+      .from(bajas)
+      .innerJoin(activos, eq(activos.id, bajas.activoId))
+      .where(
+        and(
+          eq(activos.tipoDeRegistro, 'activo'),
+          eq(bajas.estado, 'vigente'),
+          between(bajas.fecha, desde, hasta),
+          gt(bajas.cuotaDelMesContable, '0'),
+        ),
+      );
+    return { cantidad: fila?.cantidad ?? 0, cuotaCentavos: aCentavos(fila?.cuota ?? '0') };
   }
 }

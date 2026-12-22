@@ -6,6 +6,8 @@ const consultas = (cambios: Partial<ConsultasParaContabilidad> = {}): ConsultasP
   cargaInicialAl: async () => [],
   activosConCostoPosterior: async () => 0,
   depreciacionPendienteDelMes: async () => true,
+  hayDepreciacionDelMes: async () => false,
+  bajasConDepreciacion: async () => ({ cantidad: 0, cuotaCentavos: 0 }),
   ...cambios,
 });
 
@@ -97,6 +99,57 @@ describe('lo que Activos fijos responde a Contabilidad', () => {
       expect.stringContaining('La depreciación de 02/2026 no está cerrada.'),
       expect.stringContaining('Hay 2 activos en uso o dados de baja antes del inicio'),
     ]);
+  });
+
+  it('con un inicio a mitad de mes avisa la depreciación completa del mes y las bajas anteriores al inicio', async () => {
+    const pedidas: unknown[] = [];
+    const responder = new ResponderAContabilidadDeActivosFijos(
+      dependencias({
+        depreciacionPendienteDelMes: async () => false,
+        hayDepreciacionDelMes: async () => true,
+        bajasConDepreciacion: async (rango) => {
+          pedidas.push(rango);
+          return { cantidad: 1, cuotaCentavos: 123_450 };
+        },
+      }),
+    );
+
+    const respuesta = await responder.saldos({ fecha: '2026-03-15', proposito: 'apertura' });
+
+    expect(pedidas).toEqual([{ desde: '2026-03-01', hasta: '2026-03-15' }]);
+    expect(respuesta.pendientes).toEqual([
+      'La contabilidad empieza a mitad de mes. La depreciación de 03/2026 completa se registrará al fin de ese mes; ' +
+        'no la incluya en su partida de apertura.',
+      'Hay 1 activo dado de baja en el mes del inicio, antes de él, con depreciación de ese mes por Q 1,234.50. Al ' +
+        'cerrar el mes, pida al contador que revise esa depreciación: el activo no está en la apertura.',
+    ]);
+  });
+
+  it('con varias bajas lo dice en plural y sin depreciación en el mes no avisa la mitad de mes', async () => {
+    const responder = new ResponderAContabilidadDeActivosFijos(
+      dependencias({
+        depreciacionPendienteDelMes: async () => false,
+        bajasConDepreciacion: async () => ({ cantidad: 2, cuotaCentavos: 200_000 }),
+      }),
+    );
+
+    const respuesta = await responder.saldos({ fecha: '2026-03-15', proposito: 'apertura' });
+
+    expect(respuesta.pendientes).toEqual([expect.stringContaining('Hay 2 activos dados de baja en el mes')]);
+  });
+
+  it('con el inicio en día 1 no hay avisos del mes del inicio', async () => {
+    const responder = new ResponderAContabilidadDeActivosFijos(
+      dependencias({
+        depreciacionPendienteDelMes: async () => false,
+        hayDepreciacionDelMes: async () => true,
+        bajasConDepreciacion: async () => ({ cantidad: 1, cuotaCentavos: 100 }),
+      }),
+    );
+
+    const respuesta = await responder.saldos({ fecha: '2026-02-28', proposito: 'apertura' });
+
+    expect(respuesta.pendientes).toEqual([]);
   });
 
   it('en la apertura no avisa la depreciación que ya venía en la carga inicial', async () => {

@@ -9,6 +9,7 @@ import type {
 import type { ConsultasClases } from '../../puertos/consultas-clases.js';
 import type { ConsultasDeReportes } from '../../puertos/consultas-de-reportes.js';
 import type { ConsultasParaContabilidad } from '../../puertos/consultas-para-contabilidad.js';
+import { avisosDelMesDelInicio } from './avisos-del-mes-del-inicio.js';
 import { corteContable, ultimoDiaDelMes } from './corte-contable.js';
 import { avisoDeCostosPosteriores, avisoDeDepreciacionSinCerrar, lineasDeApertura } from './saldos-de-apertura.js';
 import { lineasDeCuadratura } from './saldos-de-cuadratura.js';
@@ -55,7 +56,7 @@ export class ResponderAContabilidadDeActivosFijos {
     return base;
   }
 
-  /** La depreciación del último mes que entra sin cerrar y los costos capitalizados después del corte. */
+  /** La depreciación sin cerrar, los costos capitalizados después del corte y lo del mes de un inicio a mitad de mes. */
   private async avisosDeApertura(fecha: string): Promise<string[]> {
     const { consultas, reportes } = this.dependencias;
     const avisos: string[] = [];
@@ -66,7 +67,7 @@ export class ResponderAContabilidadDeActivosFijos {
       avisos.push(avisoDeDepreciacionSinCerrar(mes));
     const posteriores = await consultas.activosConCostoPosterior(fecha);
     if (posteriores > 0) avisos.push(avisoDeCostosPosteriores(posteriores));
-    return avisos;
+    return [...avisos, ...(await avisosDelMesDelInicio(consultas, fecha))];
   }
 
   /** Costo y depreciación acumulada por clase, y lo que sigue en construcción, de los activos vivos al último día del mes. */

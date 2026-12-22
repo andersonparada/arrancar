@@ -1,9 +1,11 @@
 import { sumarMeses } from '../../../dominio/depreciacion/meses.js';
 import type { CorteDeReporte } from '../../puertos/consultas-de-reportes.js';
 
-const primerDiaDelMes = (fecha: string) => `${fecha.slice(0, 7)}-01`;
+/** El día 1 del mes de la fecha, como `aaaa-mm-01`. */
+export const primerDiaDelMes = (fecha: string) => `${fecha.slice(0, 7)}-01`;
 
-function sumarDias(fecha: string, dias: number): string {
+/** La fecha que queda `dias` después (o antes, si son negativos). */
+export function sumarDias(fecha: string, dias: number): string {
   const dia = new Date(`${fecha}T00:00:00Z`);
   dia.setUTCDate(dia.getUTCDate() + dias);
   return dia.toISOString().slice(0, 10);
