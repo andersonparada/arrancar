@@ -1,7 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import { operadorDePrueba } from '../../../../core/compartido/pruebas/dobles-compartidos.js';
 import { EspecieNoHabilitada } from '../../../dominio/habilitacion-de-especies.js';
-import { AnimalConHistoria, FechaAnteriorALaVigente } from '../../../dominio/errores-de-animales.js';
+import {
+  AnimalConHistoria,
+  FechaAnteriorALaVigente,
+  PotreroObligatorio,
+} from '../../../dominio/errores-de-animales.js';
 import { dependenciasDeAnimalesEnMemoria } from '../../../pruebas/dobles-de-animales.js';
 import { ConfiguracionDeGanaderiaFija } from '../../../pruebas/dobles-de-ganaderia.js';
 import type { SolicitudDeAltaDeAnimal } from '../../dto/solicitudes-de-animal.dto.js';
@@ -94,6 +98,29 @@ describe('dar de alta un animal', () => {
     await expect(new DarDeAltaAnimal(dependencias).ejecutar(operador, solicitud())).rejects.toThrow(
       EspecieNoHabilitada,
     );
+  });
+
+  it('si la empresa pide el potrero, sin él no se da de alta y con él sí', async () => {
+    const configuracion = new ConfiguracionDeGanaderiaFija();
+    configuracion.exigePotrero = true;
+    const { dependencias, repositorio } = dependenciasDeAnimalesEnMemoria({
+      configuracion,
+      parcelas: {
+        potreroEnFecha: async () => ({
+          localidadId: 'finca',
+          nombre: 'P1',
+          activa: true,
+          superficieUtilM2: null,
+          uso: 'pastoreo',
+        }),
+      },
+    });
+    const alta = new DarDeAltaAnimal(dependencias);
+
+    await expect(alta.ejecutar(operador, solicitud())).rejects.toThrow(PotreroObligatorio);
+    expect(repositorio.animales.size).toBe(0);
+    await alta.ejecutar(operador, solicitud({ parcelaId: 'p1' }));
+    expect(repositorio.animales.size).toBe(1);
   });
 
   it('el ganado de un tercero entra con origen recibido_de_tercero', async () => {

@@ -27,6 +27,13 @@ export class ConfiguracionDeGanaderiaFija implements ConfiguracionDeGanaderia {
     return this.alcanceDeConteo;
   }
 
+  /** Lo que dice `ganaderia.ubicacion.potrero_obligatorio`. */
+  exigePotrero = false;
+
+  async potreroObligatorio(): Promise<boolean> {
+    return this.exigePotrero;
+  }
+
   async mesesExtraParaVientre(): Promise<number> {
     return 6;
   }

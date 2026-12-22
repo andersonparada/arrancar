@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
 import { operadorDePrueba } from '../../../../core/compartido/pruebas/dobles-compartidos.js';
-import { CambioSinEfecto } from '../../../dominio/errores-de-animales.js';
+import { CambioSinEfecto, PotreroObligatorio } from '../../../dominio/errores-de-animales.js';
 import {
   AnimalesDeVariasFincas,
   LocalidadFueraDeAlcance,
@@ -9,6 +9,7 @@ import {
   TrasladoNoEsElUltimo,
 } from '../../../dominio/errores-de-traslados.js';
 import { FechaFutura } from '../../../dominio/fecha-no-futura.js';
+import { ConfiguracionDeGanaderiaFija } from '../../../pruebas/dobles-de-ganaderia.js';
 import { dependenciasDeTrasladosEnMemoria } from '../../../pruebas/dobles-de-traslados.js';
 import type { SolicitudDeTraslado } from '../../dto/traslado.dto.js';
 import { AnularTraslado } from './anular-traslado.js';
@@ -45,6 +46,19 @@ let e: ReturnType<typeof escenario>;
 
 beforeEach(() => {
   e = escenario();
+});
+
+describe('el potrero obligatorio en los traslados', () => {
+  const trasladarExigiendoPotrero = () => {
+    const configuracion = new ConfiguracionDeGanaderiaFija();
+    configuracion.exigePotrero = true;
+    return new Trasladar({ ...e.dependencias, configuracion });
+  };
+
+  it('sin potrero de destino no traslada', async () => {
+    await expect(trasladarExigiendoPotrero().ejecutar(operador, solicitud())).rejects.toThrow(PotreroObligatorio);
+    expect(e.publicador.nombres()).toEqual([]);
+  });
 });
 
 describe('trasladar entre fincas', () => {

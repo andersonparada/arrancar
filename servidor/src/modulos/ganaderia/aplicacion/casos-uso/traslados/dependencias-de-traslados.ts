@@ -7,6 +7,7 @@ import type { UnidadDeTrabajo } from '../../../../core/compartido/aplicacion/uni
 import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
 import type { Traslado } from '../../../dominio/traslado.js';
 import type { RevisorDelCierre } from '../cierre/revisor-del-cierre.js';
+import type { ConfiguracionDeGanaderia } from '../../puertos/configuracion-de-ganaderia.js';
 import type { ConsultasTraslados } from '../../puertos/consultas-traslados.js';
 import type { MovimientosDelHato, RestitucionesDeTraslados } from '../../puertos/movimientos-del-hato.js';
 import type { ParcelasDeGanaderia } from '../../puertos/parcelas-de-ganaderia.js';
@@ -27,6 +28,8 @@ export interface DependenciasDeTraslados {
   lotes: RepositorioLotes;
   localidades: LocalidadesVisibles;
   parcelas: ParcelasDeGanaderia;
+  /** Si la empresa pide el potrero de destino. */
+  configuracion: Pick<ConfiguracionDeGanaderia, 'potreroObligatorio'>;
   auditoria: Auditoria;
   reloj: Reloj;
   correlativos: Correlativos;

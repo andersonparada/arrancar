@@ -6,6 +6,7 @@ import { apiCompras } from '../../servicios/compras.api';
 import { opcionesDeRazas } from '../animales/opciones-de-animal';
 import { usarUnidadDePeso } from '../animales/usar-unidad-de-peso';
 import { usarCatalogos } from '../catalogos/usar-catalogos';
+import { usarPotreroObligatorio } from '../potreros/usar-potrero-obligatorio';
 import { usarEspeciesHabilitadas } from '../usar-especies-habilitadas';
 import {
   compraNueva,
@@ -14,6 +15,7 @@ import {
   erroresDeCompra,
   resumenDeCompra,
   type EdicionDeCompra,
+  type NombresDeLaCompra,
 } from './edicion-de-compra';
 import type { ResultadoDeRegistro } from './usar-resultado-de-registro';
 
@@ -25,6 +27,7 @@ function usarNombresElegidos(edicion: Ref<EdicionDeCompra>) {
   const nombres = () => ({
     finca: nombre(catalogos.fincas.value, edicion.value.localidadId),
     vendedor: nombre(catalogos.terceros.value, edicion.value.proveedorId),
+    potrero: catalogos.potreros.value.find((potrero) => potrero.id === edicion.value.parcelaId)?.nombre ?? null,
   });
   return { catalogos, nombres };
 }
@@ -32,7 +35,8 @@ function usarNombresElegidos(edicion: Ref<EdicionDeCompra>) {
 interface ContextoDeCompra {
   edicion: Ref<EdicionDeCompra>;
   enKilos: (texto: string) => number | null;
-  nombres: () => { finca: string | null; vendedor: string | null };
+  nombres: () => NombresDeLaCompra;
+  potreroObligatorio: Ref<boolean>;
   errores: Ref<Record<string, string>>;
   enviar: (accion: () => Promise<void>) => Promise<boolean>;
 }
@@ -40,9 +44,10 @@ interface ContextoDeCompra {
 /** Registra la compra, después de mostrar el resumen; devuelve su id y los avisos, o `null` si no se registró. */
 async function registrarCompra(c: ContextoDeCompra): Promise<ResultadoDeRegistro | null> {
   const avisos = usarAvisos();
-  const datos = datosDeCompra(c.edicion.value, c.enKilos);
+  const datos = datosDeCompra(c.edicion.value, c.enKilos, c.potreroObligatorio.value);
   if (!datos) {
-    c.errores.value = erroresDeCompra(c.edicion.value, c.enKilos);
+    c.errores.value = erroresDeCompra(c.edicion.value, c.enKilos, c.potreroObligatorio.value);
+    avisos.error('Revise los campos marcados antes de registrar la compra.');
     return null;
   }
   const confirmado = await avisos.confirmar({
@@ -84,7 +89,9 @@ export function usarFormularioDeCompra() {
   const edicion = ref<EdicionDeCompra>(compraNueva(habilitadas.value[0] ?? 'bovino'));
   const { catalogos, nombres } = usarNombresElegidos(edicion);
   const razas = computed(() => opcionesDeRazas(catalogos.razas.value, edicion.value.especie));
-  const guardar = () => registrarCompra({ edicion, enKilos: unidad.enKilos, nombres, errores, enviar });
+  const potreroObligatorio = usarPotreroObligatorio();
+  const guardar = () =>
+    registrarCompra({ edicion, enKilos: unidad.enKilos, nombres, potreroObligatorio, errores, enviar });
 
   return {
     edicion,

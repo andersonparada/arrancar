@@ -30,6 +30,7 @@ export class DarDeAltaAnimal {
    * @throws AnimalInvalido, AreteObligatorio, AreteInvalido, DiioInvalido, FechaFutura o CategoriaObligatoria si no cumple las reglas.
    * @throws PeriodoCerradoEnGanaderia si la fecha de alta cae dentro del cierre de Ganadería.
    * @throws EspecieNoHabilitada si la empresa no maneja la especie.
+   * @throws PotreroObligatorio si la empresa pide el potrero y no se dio.
    * @throws RecursoNoEncontrado si la finca, el potrero, la raza, la madre, el padre, el fierro, el lote o el tercero no existen o no se ven.
    * @throws LoteCerrado, EspecieDistintaDelLote, AnimalDeOtraFincaQueElLote o FechaAnteriorALaVigente si no puede entrar al lote.
    * @throws RecursoDuplicado si el arete o el DIIO ya existen en el hato de la empresa.

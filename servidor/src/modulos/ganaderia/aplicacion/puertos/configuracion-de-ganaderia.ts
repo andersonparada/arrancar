@@ -12,6 +12,8 @@ export interface ConfiguracionDeGanaderia {
   parametro(operador: Operador, clave: keyof ParametrosDeEspecie): Promise<ValoresPorEspecie>;
   /** Si los conteos se abren por finca o por potrero. */
   alcancePredeterminadoDeConteo(operador: Operador): Promise<AlcanceDeConteo>;
+  /** Si el alta y los traslados exigen el potrero. */
+  potreroObligatorio(operador: Operador): Promise<boolean>;
   /** Kilos que pesa una unidad animal (UA) para la carga de los potreros. */
   kgPorUnidadAnimal(operador: Operador): Promise<number>;
   /** Meses que se suman a `meses_hembra_de_reemplazo` para que una novilla cuente como vientre en los indicadores. */
