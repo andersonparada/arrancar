@@ -116,7 +116,8 @@ export interface DatosDeDescuento {
   /** Obligatoria en `deuda_con_el_patrono`; opcional en el anticipo (aumento de deuda); las demás clases no la llevan. */
   constancia: ConstanciaDeDescuento | null;
   /**
-   * La foto de `planilla.anticipos.periodos_minimos` al crear el anticipo (§37.5 d): `null` en las demás clases. La
+   * La foto de `planilla.anticipos.periodos_minimos` al crear el anticipo o la deuda por daños (§37.5 d y §37.19):
+   * `null` en lo demás. La
    * validación de la cuota y la cuota del excedente de un vale usan esta misma N.
    */
   periodosMinimosDelPlan: number | null;

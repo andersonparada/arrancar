@@ -63,6 +63,28 @@ describe('ajustarLinea', () => {
   });
 });
 
+describe('los identificadores al recalcular', () => {
+  it('no le da a un descuento el identificador de otro del mismo concepto que se conserva', () => {
+    const deAnticipo = (id: string, descuento: string) =>
+      linea(id, { conceptoId: 'anticipo', monto: 1_000, descuentoProgramadoId: descuento });
+    const lineas = [linea('a', { monto: 55_000 }), deAnticipo('x', 'anticipo-1'), deAnticipo('y', 'vale-1')];
+
+    const ajuste = ajustarLinea(lineas, { lineaId: 'x', monto: 500, motivo: MOTIVO }, (cambiadas) => ({
+      // El ajustado se conserva; el otro sale calculado de nuevo, sin identificador.
+      lineas: cambiadas.map((una) => {
+        if (una.id !== 'y') return una;
+        const { id: _id, motivoDeAjuste: _motivo, ...nueva } = una;
+        return nueva;
+      }),
+      bajoElMinimo: false,
+      avisosDeEmbargos: [],
+      saldosDeDescuentos: new Map(),
+    }));
+
+    expect(ajuste.lineas.map(({ id }) => id)).toEqual(['a', 'x', 'y']);
+  });
+});
+
 describe('las líneas que salen de un documento o de un cálculo (§37.17, punto 6)', () => {
   const fija = (naturaleza: LineaGuardada['naturaleza']) =>
     linea('f', { naturaleza, tipo: NATURALEZAS[naturaleza].tipo, monto: 30_000 });

@@ -5,10 +5,13 @@
 import { beforeAll, describe, expect, it } from 'vitest';
 import { comoPropietario } from './soporte/consultas-de-propietario.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
+import { crearUsuarioConPermisos } from './soporte/escenarios.js';
+import { RUTA_DE_PLANILLAS } from './planilla-planillas.soporte.js';
 import { RUTA_DE_DESCUENTOS, planillaConDias } from './planilla-descuentos.soporte.js';
 import { fijarVariableDePlanilla } from './planilla-pagos.soporte.js';
 import {
   AVISO_PENDIENTE,
+  BAJO_MINIMO,
   CONFIRMACIONES,
   RUTA_DE_TRABAJADORES,
   aprobar,
@@ -170,6 +173,31 @@ describe.each(['condonacion', 'reintegro'] as const)('terminar con una %s pendie
     expect(rechazo.cuerpo.error.codigo, JSON.stringify(rechazo.cuerpo)).toBe(RECHAZO);
     expect(rechazo.cuerpo.error.mensaje).toContain('La condonación o el reintegro de');
     await pagadaUnaVez(caso, id);
+  });
+});
+
+describe('aprobar el finiquito sin acceso al grupo', () => {
+  it('no se aprueba y el error no dice de quién es ni cuánto', async () => {
+    const caso = await conPendiente(contexto, 'reintegro', [0, 1]);
+    await terminar(contexto, caso.escenario, FIN_PAGADO);
+    const id = await finiquito(contexto, caso.escenario, { desde: FIN_PAGADO, hasta: FIN_PAGADO });
+    await calcular(contexto, id);
+    await sinTomar(caso.ids);
+    const ajeno = await crearUsuarioConPermisos(entorno, contexto.cuenta, {
+      nombres: 'Sin',
+      apellidos: 'Grupos',
+      permisos: ['planilla.planillas.ver', 'planilla.planillas.aprobar', 'planilla.montos.ver'],
+    });
+    const vista = await contexto.cuenta.propietario.get(`${RUTA_DE_TRABAJADORES}/${caso.escenario.trabajadorId}`);
+
+    const rechazo = await ajeno.post(`${RUTA_DE_PLANILLAS}/${id}/aprobar`, BAJO_MINIMO);
+
+    expect(rechazo.estado, JSON.stringify(rechazo.cuerpo)).toBeGreaterThanOrEqual(400);
+    const texto = JSON.stringify(rechazo.cuerpo);
+    expect(texto).not.toContain(vista.cuerpo.trabajador.nombreCompleto);
+    expect(texto).not.toMatch(/20\.00/);
+    const planilla = await contexto.cuenta.propietario.get(`${RUTA_DE_PLANILLAS}/${id}`);
+    expect(planilla.cuerpo.estado).toBe('calculada');
   });
 });
 

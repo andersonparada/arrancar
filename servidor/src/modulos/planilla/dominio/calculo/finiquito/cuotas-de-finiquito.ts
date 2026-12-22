@@ -3,7 +3,7 @@ import { calcularAportesPatronales, calcularIgssLaboral, cotizaAlIgss, type Cont
 import type { ConceptoDeCalculo, EmpresaDeCalculo, ParametrosDeCalculo } from '../entrada.js';
 import { ConceptoDeSistemaFaltante } from '../errores-de-calculo.js';
 import type { RecalculoDelRecibo } from '../recalculo.js';
-import { asumirLaCuotaDelFiniquito } from './cuota-asumida-del-finiquito.js';
+import { retenerLoDeLeyDelFiniquito } from './cuota-asumida-del-finiquito.js';
 import { aplicarDescuentosDelFiniquito } from './descuentos-de-finiquito.js';
 import type { DatosDeDescuentosDelFiniquito } from './tipos-de-descuentos.js';
 import type { LineaCalculada } from '../salida.js';
@@ -69,14 +69,15 @@ export function recalcularCuotasDeFiniquito(
   const fijas = lineas.filter((linea) => !esCuota(linea) || linea.origen === 'ajuste_manual');
   const omitir = new Set(fijas.filter(({ origen }) => origen === 'ajuste_manual').map(({ conceptoId }) => conceptoId));
   const nuevas = cuotasDeFiniquito(datos, fijas).filter(({ conceptoId }) => !omitir.has(conceptoId));
-  const aplicados = aplicarDescuentosDelFiniquito([...fijas, ...nuevas], datos.descuentos);
+  const deLey = retenerLoDeLeyDelFiniquito([...fijas, ...nuevas], contextoDeCuotas(datos));
+  const aplicados = aplicarDescuentosDelFiniquito(deLey.lineas, datos.descuentos);
   const saldos = (datos.descuentos?.descuentos ?? []).flatMap(({ id, saldo }): Array<[string, number]> =>
     saldo === null ? [] : [[id, saldo]],
   );
   return {
-    lineas: asumirLaCuotaDelFiniquito(aplicados.lineas, contextoDeCuotas(datos)),
+    lineas: aplicados.lineas,
     bajoElMinimo: false,
-    avisosDeEmbargos: aplicados.avisos,
+    avisosDeEmbargos: [...deLey.avisos, ...aplicados.avisos],
     saldosDeDescuentos: new Map(saldos),
   };
 }

@@ -30,7 +30,7 @@ export interface PoliticasDeAnticipos {
   ): Promise<'ingreso_afecto_en_planilla' | 'solo_avisar'>;
   /** `planilla.anticipos.vales_del_periodo`: ¿se aceptan vales que se cobran en la planilla de su período? */
   valesDelPeriodo(operador: Operador): Promise<boolean>;
-  /** `planilla.anticipos.periodos_minimos`: en cuántas planillas, como mínimo, se descuenta un anticipo (5 o más, CT art. 99). */
+  /** `planilla.anticipos.periodos_minimos`: en cuántas planillas, como mínimo, se descuenta un anticipo o una deuda por daños (5 o más, CT art. 99). */
   periodosMinimos(operador: Operador): Promise<number>;
   /** `planilla.anticipos.anular_abono_de_descuento_cubierto`: ¿se reabre el descuento que una planilla cubrió o se rechaza? */
   anularAbonoDeDescuentoCubierto(operador: Operador): Promise<'reabrir' | 'rechazar'>;

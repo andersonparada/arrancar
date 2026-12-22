@@ -7,7 +7,7 @@ import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import type { OpcionDeRegistro } from '@/modulos/core/utilidades/edicion';
 import { aumentoDeLaDeuda, cambiaElSubtipo } from '../../composables/descuentos/cambios-del-monto';
-import { formasDeLaClase } from '../../composables/descuentos/campos-de-la-clase';
+import { formasDeLaClase, textoDeLaAutorizacion } from '../../composables/descuentos/campos-de-la-clase';
 import { usarConfiguracionDeDescuentos } from '../../composables/descuentos/configuracion-de-descuentos';
 import { camposDeLaClase, type EdicionDeDescuento } from '../../composables/descuentos/edicion-de-descuento';
 import {
@@ -31,7 +31,15 @@ defineProps<{
 }>();
 const edicion = defineModel<EdicionDeDescuento>({ required: true });
 
-const campos = computed(() => camposDeLaClase(edicion.value.clase));
+const campos = computed(() => camposDeLaClase(edicion.value.clase, edicion.value.subtipoDeDeuda));
+const esPorDanos = computed(() => edicion.value.subtipoDeDeuda === 'danos');
+// En un descuento nuevo, lo marcado para una clase o un subtipo no vale para otro.
+watch(
+  () => [edicion.value.clase, edicion.value.subtipoDeDeuda],
+  () => {
+    if (!edicion.value.id) edicion.value.autorizacionEscrita = false;
+  },
+);
 const { valesDelPeriodo, exigeConstanciaDelAumento } = usarConfiguracionDeDescuentos();
 const formas = computed(() =>
   formasDeLaClase(edicion.value.clase, { vales: valesDelPeriodo, actual: edicion.value.forma }).map((valor) => ({
@@ -46,6 +54,7 @@ watch(
     if (clase !== 'anticipo' && edicion.value.forma === 'vale_del_periodo') edicion.value.forma = 'cuota';
   },
 );
+const textoDeAutorizacion = computed(() => textoDeLaAutorizacion(campos.value.autorizacion, esPorDanos.value));
 const sube = computed(() => aumentoDeLaDeuda(edicion.value) > 0);
 const puedeBuscarPersonas = usarSesion().puede('terceros.ver');
 const esDeCondonar = computed(() => campos.value.montoTotalObligatorio);
@@ -152,16 +161,8 @@ const cambiaSubtipo = computed(() => cambiaElSubtipo(edicion.value));
       <CampoInterruptor
         v-if="campos.autorizacion !== 'no' && edicion.forma !== 'vale_del_periodo'"
         v-model="edicion.autorizacionEscrita"
-        :etiqueta="
-          campos.autorizacion === 'obligatoria'
-            ? 'Tengo la autorización escrita de la persona'
-            : 'La persona pidió por escrito descontarlo en menos períodos del mínimo'
-        "
-        :descripcion="
-          campos.autorizacion === 'obligatoria'
-            ? 'Obligatoria (Código de Trabajo, art. 61): guarde el documento firmado.'
-            : 'Solo si hace falta un plazo menor.'
-        "
+        :etiqueta="textoDeAutorizacion.etiqueta"
+        :descripcion="textoDeAutorizacion.descripcion"
       />
       <p v-if="errores.autorizacionEscrita" class="text-sm text-red-600" role="alert">
         {{ errores.autorizacionEscrita }}

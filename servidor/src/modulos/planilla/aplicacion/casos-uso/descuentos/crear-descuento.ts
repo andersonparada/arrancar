@@ -3,6 +3,7 @@ import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/erro
 import { aCentavos } from '../../../../core/compartido/dominio/centavos.js';
 import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
 import { DescuentoProgramado, type UbicacionDeDescuento } from '../../../dominio/descuento-programado.js';
+import { llevaPlazoMinimo } from '../../../dominio/plazo-del-descuento.js';
 import type { Reloj } from '../../../../core/compartido/aplicacion/reloj.js';
 import type { AvisoDePago } from '../../../dominio/pagos/avisos-de-pago.js';
 import { ubicacionDelDescuento, ubicacionDelEmbargo } from './ubicacion-del-descuento.js';
@@ -101,8 +102,8 @@ export class CrearDescuento {
     if (solicitud.beneficiarioTerceroId && !(await consultas.terceroExiste(solicitud.beneficiarioTerceroId))) {
       throw new RecursoNoEncontrado('El beneficiario');
     }
-    const periodos =
-      solicitud.clase === 'anticipo' ? await this.dependencias.politicas.periodosMinimos(operador) : null;
+    const conPlazo = llevaPlazoMinimo({ clase: solicitud.clase, subtipoDeDeuda: solicitud.subtipoDeDeuda ?? null });
+    const periodos = conPlazo ? await politicas.periodosMinimos(operador) : null;
     return DescuentoProgramado.crear(Identificador.desde(operador.empresaId), {
       datos: datosDeDescuento(solicitud, conceptoId, periodos),
       ubicacion,

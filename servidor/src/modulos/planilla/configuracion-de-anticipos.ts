@@ -49,7 +49,7 @@ export const configuracionDeAnticipos: DefinicionConfiguracion[] = [
   definirConfiguracion({
     clave: 'planilla.anticipos.periodos_minimos',
     descripcion:
-      'En cuántas planillas, como mínimo, se descuenta un anticipo (CT art. 99: cinco). La empresa solo puede subirlo; para descontar en menos planillas hace falta que conste la autorización escrita del trabajador.',
+      'En cuántas planillas, como mínimo, se descuenta un anticipo o una deuda por daños (CT art. 99: cinco). La empresa solo puede subirlo; para descontar en menos planillas hace falta que conste la autorización escrita del trabajador.',
     esquema: z.number().int().min(5).max(24),
     predeterminado: 5,
     niveles: ['empresa', 'instalacion'],

@@ -46,17 +46,24 @@ export type RecalculoDeDependientes = (lineas: readonly LineaGuardada[]) => Reca
 
 /**
  * Las líneas recalculadas con su identificador: las que ya existían lo conservan (y su motivo); las que aparecen o
- * cambian de concepto reciben uno nuevo. Las que no vuelven a salir desaparecen (p. ej. la cuota con base cero).
+ * cambian de concepto reciben uno nuevo. Las que no vuelven a salir desaparecen (p. ej. la cuota con base cero). Un
+ * identificador que una línea conserva no se le da a otra, y dos descuentos del mismo concepto no se intercambian.
  */
 function conIdentificadores(nuevas: readonly LineaCalculada[], antes: readonly LineaGuardada[]): LineaGuardada[] {
-  const libres = [...antes];
+  const conservados = new Set(nuevas.flatMap((linea) => ('id' in linea ? [linea.id] : [])));
+  const libres = antes.filter(({ id }) => !conservados.has(id));
   return nuevas.map((linea) => {
     if ('id' in linea) return linea as LineaGuardada;
-    const i = libres.findIndex((previa) => previa.conceptoId === linea.conceptoId && previa.origen === linea.origen);
+    const i = libres.findIndex((previa) => esLaMisma(previa, linea));
     const previa = i >= 0 ? libres.splice(i, 1)[0] : undefined;
     return { ...linea, id: previa?.id ?? randomUUID(), motivoDeAjuste: null };
   });
 }
+
+const esLaMisma = (previa: LineaGuardada, linea: LineaCalculada): boolean =>
+  previa.conceptoId === linea.conceptoId &&
+  previa.origen === linea.origen &&
+  previa.descuentoProgramadoId === linea.descuentoProgramadoId;
 
 function exigirAjusteValido({ monto, motivo }: AjusteDeLinea): string {
   const limpio = motivoValido(motivo);

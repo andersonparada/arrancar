@@ -123,7 +123,7 @@ export const edicionComoOtroIgual = (
     fechaDeInicio: datos.fecha,
     constanciaNumero: '',
     constanciaFecha: '',
-    autorizacionEscrita: camposDeLaClase(copia.clase).autorizacion === 'no' && copia.autorizacionEscrita,
+    autorizacionEscrita: false,
     copiaDeAnulado: descuento.estado === 'anulado',
   };
 };
@@ -144,7 +144,7 @@ type DatosPropiosDeLaClase = Omit<
 
 /** Lo propio del embargo y de la clase, o `null` y apagado cuando la clase no lo usa. */
 function datosDeLaClase(edicion: EdicionDeDescuento): DatosPropiosDeLaClase {
-  const campos = camposDeLaClase(edicion.clase);
+  const campos = camposDeLaClase(edicion.clase, edicion.subtipoDeDeuda);
   const deEmbargo = (texto: string): string | null => (campos.esEmbargo ? textoONulo(texto) : null);
   return {
     juzgado: deEmbargo(edicion.juzgado),

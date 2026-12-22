@@ -1,4 +1,9 @@
-import { FORMAS_DE_DESCUENTO, type ClaseDeDescuento, type FormaDeDescuento } from '../../servicios/descuentos.tipos';
+import {
+  FORMAS_DE_DESCUENTO,
+  type ClaseDeDescuento,
+  type FormaDeDescuento,
+  type SubtipoDeDeuda,
+} from '../../servicios/descuentos.tipos';
 
 /** Qué campos lleva y exige cada clase de descuento. */
 export interface CamposDeLaClase {
@@ -6,7 +11,7 @@ export interface CamposDeLaClase {
   esAlimentos: boolean;
   /** Anticipos y deudas con el patrono siempre llevan monto total (para saber el saldo). */
   montoTotalObligatorio: boolean;
-  /** Los voluntarios exigen la autorización escrita; el anticipo la usa solo para un plazo menor. */
+  /** Los voluntarios exigen la autorización escrita; el anticipo y los daños la usan solo para un plazo menor. */
   autorizacion: 'obligatoria' | 'opcional' | 'no';
   tieneBeneficiario: boolean;
   /** La deuda con el patrono pide de qué es y el documento que la respalda (CT arts. 61, 62 y 99). */
@@ -19,16 +24,27 @@ const CON_BENEFICIARIO: ClaseDeDescuento[] = ['prestamo_de_tercero', 'cuota_sind
 /** Los voluntarios exigen la autorización escrita; la deuda con el patrono lleva en cambio su subtipo y su constancia. */
 const VOLUNTARIOS: ClaseDeDescuento[] = ['prestamo_de_tercero', 'cuota_sindical', 'otro_voluntario'];
 
-export function camposDeLaClase(clase: ClaseDeDescuento | null): CamposDeLaClase {
+/** Los voluntarios la exigen; el anticipo y la deuda por daños la usan solo para un plazo menor (CT art. 99). */
+function autorizacionDe(
+  clase: ClaseDeDescuento | null,
+  subtipo: SubtipoDeDeuda | null,
+): CamposDeLaClase['autorizacion'] {
+  if (clase !== null && VOLUNTARIOS.includes(clase)) return 'obligatoria';
+  const porDanos = clase === 'deuda_con_el_patrono' && subtipo === 'danos';
+  return clase === 'anticipo' || porDanos ? 'opcional' : 'no';
+}
+
+export function camposDeLaClase(
+  clase: ClaseDeDescuento | null,
+  subtipo: SubtipoDeDeuda | null = null,
+): CamposDeLaClase {
   const esAlimentos = clase === 'embargo_alimentos';
   const esEmbargo = esAlimentos || clase === 'embargo_comun';
-  const voluntario = clase !== null && VOLUNTARIOS.includes(clase);
-  const autorizacion = voluntario ? 'obligatoria' : clase === 'anticipo' ? 'opcional' : 'no';
   return {
     esEmbargo,
     esAlimentos,
     montoTotalObligatorio: clase === 'anticipo' || clase === 'deuda_con_el_patrono',
-    autorizacion,
+    autorizacion: autorizacionDe(clase, subtipo),
     conConstancia: clase === 'deuda_con_el_patrono',
     tieneBeneficiario: esEmbargo || (clase !== null && CON_BENEFICIARIO.includes(clase)),
   };
@@ -45,3 +61,26 @@ export const formasDeLaClase = (
   FORMAS_DE_DESCUENTO.filter(
     (forma) => forma !== 'vale_del_periodo' || (clase === 'anticipo' && (datos.vales || datos.actual === forma)),
   );
+
+/** Cómo se pide la autorización escrita: obligatoria en los voluntarios; en el anticipo y los daños, solo para un plazo menor. */
+export function textoDeLaAutorizacion(
+  autorizacion: CamposDeLaClase['autorizacion'],
+  porDanos: boolean,
+): { etiqueta: string; descripcion: string } {
+  if (autorizacion === 'obligatoria') {
+    return {
+      etiqueta: 'Tengo la autorización escrita de la persona',
+      descripcion: 'Obligatoria (Código de Trabajo, art. 61): guarde el documento firmado.',
+    };
+  }
+  if (porDanos) {
+    return {
+      etiqueta: 'La persona pidió por escrito pagar en menos planillas',
+      descripcion: 'Opcional. Márquelo solo si hace falta un plazo menor y consta por escrito.',
+    };
+  }
+  return {
+    etiqueta: 'La persona pidió por escrito descontarlo en menos períodos del mínimo',
+    descripcion: 'Solo si hace falta un plazo menor.',
+  };
+}
