@@ -110,7 +110,7 @@ describe('la ordinaria citada se congela en la primera emisión', () => {
 
     const [original, copia] = generador.pedidos.map((pedido) => pedido.constancia?.emisiones['recibo-1']);
     expect(original?.ordinaria).toEqual({ numero: 3, anio: 2026 });
-    expect(copia).toEqual({ version: 1, reimpresionDe: '2026-12-10', ordinaria: { numero: 3, anio: 2026 } });
+    expect(copia).toEqual({ version: 2, reimpresionDe: '2026-12-10', ordinaria: { numero: 3, anio: 2026 } });
   });
 
   it('si no había ordinaria que cubriera la fecha, el original no cita ninguna y la copia tampoco', async () => {

@@ -32,6 +32,9 @@ const deuda = (cambios: Partial<DatosDeDescuento> = {}): DatosDeDescuento => ({
   subtipoDeDeuda: 'prestamo',
   constancia: constancia(),
   periodosMinimosDelPlan: null,
+  enLaLiquidacion: null,
+  montoEnLaLiquidacionCentavos: null,
+  alcanzaIndemnizacion: false,
   ...cambios,
 });
 

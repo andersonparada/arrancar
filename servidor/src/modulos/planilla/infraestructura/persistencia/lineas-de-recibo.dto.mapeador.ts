@@ -1,0 +1,41 @@
+import type { LineaDeReciboDto } from '../../aplicacion/dto/recibo.dto.js';
+import type { lineasDeRecibo } from './lineas-de-recibo.tablas.js';
+
+export type FilaDeLinea = {
+  linea: typeof lineasDeRecibo.$inferSelect;
+  codigo: string;
+  clase: string | null;
+  montoTotal: string | null;
+};
+
+const CLASES_DE_UN_TERCERO = new Set(['prestamo_de_tercero', 'otro_voluntario']);
+
+/** Un préstamo de tercero u otro voluntario sin monto total: no hay saldo que limite un ajuste a mano. */
+const sinSaldoConocido = ({ clase, montoTotal }: FilaDeLinea): boolean =>
+  clase !== null && CLASES_DE_UN_TERCERO.has(clase) && montoTotal === null;
+
+/** La línea guardada como la informa el recibo. */
+export function lineaDto(fila: FilaDeLinea): LineaDeReciboDto {
+  const { linea, codigo } = fila;
+  return {
+    id: linea.id,
+    conceptoId: linea.conceptoId,
+    codigo,
+    tipo: linea.tipo,
+    naturaleza: linea.naturaleza,
+    cantidad: linea.cantidad,
+    valor: linea.valor,
+    base: linea.base,
+    monto: linea.monto,
+    origen: linea.origen,
+    novedadId: linea.novedadId,
+    descuentoProgramadoId: linea.descuentoProgramadoId,
+    motivoDeAjuste: linea.motivoDeAjuste,
+    pendienteNoDescontado: linea.pendienteNoDescontado,
+    montoAjustado: linea.montoAjustado,
+    sinSaldoConocido: sinSaldoConocido(fila),
+    semanaDesde: linea.semanaDesde,
+    periodoDePrestacion: linea.periodoDePrestacion,
+    repartoPorFuente: linea.repartoPorFuente,
+  };
+}

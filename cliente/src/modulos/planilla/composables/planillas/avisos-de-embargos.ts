@@ -8,9 +8,14 @@ export interface TextoDeAviso {
 
 /** Lo que dice cada aviso de los embargos del recibo y qué hacer (§31.1 y §31.3 del diseño de Planilla). */
 export const TEXTOS_DE_AVISOS_DE_EMBARGOS: Record<string, TextoDeAviso> = {
+  embargo_por_revisar: {
+    texto:
+      'Hay un embargo judicial por revisar en este recibo. Antes de aprobar o pagar, pida a quien tiene permiso para ver embargos que lo revise.',
+    gravedad: 'destacado',
+  },
   embargo_sin_minimo_conocido: {
     texto:
-      'Tiene un embargo común y no se conoce el salario mínimo de su localidad, así que no se pudo saber si el embargo procede. Complete la localidad (con su departamento) o el salario mínimo de la persona y calcule otra vez antes de aprobar.',
+      'Tiene un embargo común y no se pudo saber si gana el mínimo o menos, así que se retuvo según la orden. Falta el salario mínimo de su localidad o, si cobra por hora o a destajo, recibos recientes para calcular su salario diario. Complete la localidad (con su departamento) o el salario mínimo de la persona y calcule otra vez antes de aprobar; si el embargo no procede, ajuste la línea y el cambio queda en la auditoría.',
     gravedad: 'destacado',
   },
   embargo_fijado_excede_limite: {
@@ -32,6 +37,14 @@ export const TEXTOS_DE_AVISOS_DE_EMBARGOS: Record<string, TextoDeAviso> = {
     texto:
       'Se retuvo menos de lo que ordena un embargo porque la ley limita lo embargable. Lo que falta queda pendiente; avise al juzgado si hace falta.',
     gravedad: 'revisar',
+  },
+  cuota_del_mes_ya_cubierta: {
+    texto: 'La cuota de este mes ya estaba cubierta: de esta orden no se retuvo nada en el finiquito.',
+    gravedad: 'informativo',
+  },
+  cuota_del_mes_con_faltante: {
+    texto: 'Falta una parte de la cuota de este mes.',
+    gravedad: 'informativo',
   },
   neto_bajo_minimo_por_embargo: {
     texto: 'Con el embargo, el neto de la persona queda debajo del mínimo que la empresa protege. Revise el recibo.',

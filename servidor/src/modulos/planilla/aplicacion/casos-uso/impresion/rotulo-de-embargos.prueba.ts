@@ -63,7 +63,12 @@ const comun = () =>
 const conEmbargos = () =>
   reciboDePrueba({
     lineas: [lineaDePrueba(), alimentos(), comun()],
-    avisos: [{ codigo: 'embargo_sin_margen', detalle: 'descuento-1' }],
+    avisos: [
+      'embargo_sin_margen',
+      'indemnizacion_no_embargable',
+      'embargo_sin_minimo_conocido',
+      'jornada_supuesta_en_el_piso',
+    ].map((codigo) => ({ codigo, detalle: 'descuento-1' })),
   });
 
 /** Nada de lo que ve quien no ve embargos puede contener esto. */
@@ -72,6 +77,7 @@ function sinRastroDeAlimentos(salida: unknown): void {
   expect(texto).not.toMatch(/alimentos/i);
   expect(texto).not.toContain(ID_DE_ALIMENTOS);
   expect(texto).not.toContain('descuento-1');
+  expect(texto).not.toMatch(/indemnizacion_no|sin_minimo|jornada_supuesta/);
 }
 
 let dependencias: DependenciasDeImpresion;

@@ -1,4 +1,13 @@
-export type AvisoDeTrabajador = 'datos_incompletos' | 'relacion_vencida' | 'afiliado_sin_numero' | 'sin_igss';
+/** Un embargo de una relación anterior: `vigente` se retiene también en la relación nueva; `terminado_con_saldo` hay que confirmarlo con el juzgado. */
+export type CasoDeEmbargoAnterior = 'vigente' | 'terminado_con_saldo';
+
+export type AvisoDeTrabajador =
+  | 'datos_incompletos'
+  | 'relacion_vencida'
+  | 'afiliado_sin_numero'
+  | 'sin_igss'
+  | 'embargo_vigente_de_una_relacion_anterior'
+  | 'embargo_terminado_con_saldo_de_una_relacion_anterior';
 
 interface TrabajadorParaAvisos {
   datosIncompletos: boolean;

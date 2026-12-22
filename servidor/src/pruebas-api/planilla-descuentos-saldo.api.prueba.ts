@@ -98,3 +98,23 @@ describe('un descuento no se descuenta dos veces', () => {
     expect(await montoDe(segunda, descuento.id)).toBe('40.00');
   });
 });
+
+describe('el recibo dice qué descuento de un tercero no tiene saldo conocido', () => {
+  it('lo marca en la línea sin monto total y no en la que lo tiene (la ventana de ajuste pide confirmar el saldo)', async () => {
+    const sinTotal = await crearDescuento(
+      cuenta.propietario,
+      prestamoDe(escenario, { cuota: '10.00', montoTotal: null }),
+    );
+    const conTotal = await crearDescuento(cuenta.propietario, prestamoDe(escenario));
+    const planillaId = await nuevaSemana();
+    await calcular(planillaId);
+
+    const [recibo] = await recibosDe(cuenta.propietario, planillaId);
+    const lineaDe = (id: string) => recibo!.lineas.find((linea) => linea.descuentoProgramadoId === id);
+
+    expect(lineaDe(sinTotal.id)).toMatchObject({ sinSaldoConocido: true });
+    expect(lineaDe(conTotal.id)).toMatchObject({ sinSaldoConocido: false });
+    await cuenta.propietario.post(`${RUTA}/${sinTotal.id}/anular`, { motivo: 'Fin de la prueba' });
+    await cuenta.propietario.post(`${RUTA}/${conTotal.id}/anular`, { motivo: 'Fin de la prueba' });
+  });
+});

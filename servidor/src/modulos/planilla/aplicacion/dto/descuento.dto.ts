@@ -4,6 +4,7 @@ import {
   type EstadoDeDescuento,
   type FormaDeDescuento,
   type FormaDePagoDeAnticipo,
+  type MedidaEnLaLiquidacion,
   type SubtipoDeDeuda,
   type TipoDeConstancia,
 } from '../../dominio/datos-de-descuento.js';
@@ -48,6 +49,9 @@ export interface DescuentoDto {
   alcanzaAguinaldoYBono14: boolean;
   incluyeBonificacion: boolean;
   alimentosAtrasadosDesde: string | null;
+  enLaLiquidacion: MedidaEnLaLiquidacion | null;
+  montoEnLaLiquidacion: string | null;
+  alcanzaIndemnizacion: boolean;
   /** Solo en la deuda con el patrono (§37.3). */
   subtipoDeDeuda: SubtipoDeDeuda | null;
   constanciaTipo: TipoDeConstancia | null;
@@ -61,6 +65,8 @@ export interface DescuentoDto {
   /** Los períodos mínimos del plan del anticipo cuando se creó (§37.5 d); `null` en las demás clases. */
   periodosMinimosDelPlan: number | null;
   estado: EstadoDeDescuento;
+  /** Por qué terminó una planilla aprobada: cubrió su monto total o, en un embargo, acabó la relación laboral (PL-8f). */
+  terminadoPor: 'cubierto' | 'fin_de_la_relacion' | null;
   motivo: string | null;
   formaDePago: FormaDePagoDeAnticipo | null;
   movimientoId: string | null;
@@ -89,6 +95,9 @@ export interface SolicitudDeDescuento {
   alcanzaAguinaldoYBono14?: boolean;
   incluyeBonificacion?: boolean;
   alimentosAtrasadosDesde?: string | null;
+  enLaLiquidacion?: MedidaEnLaLiquidacion | null;
+  montoEnLaLiquidacion?: string | null;
+  alcanzaIndemnizacion?: boolean;
   subtipoDeDeuda?: SubtipoDeDeuda | null;
   constanciaTipo?: TipoDeConstancia | null;
   constanciaNumero?: string | null;
@@ -140,6 +149,7 @@ export function proyectarDescuento(descuento: DescuentoDto, vista: VistaDeDescue
     cuota: null,
     porcentaje: null,
     montoTotal: null,
+    montoEnLaLiquidacion: null,
     descontado: null,
     abonado: null,
     reintegrado: null,

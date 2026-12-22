@@ -1,0 +1,3 @@
+ALTER TABLE "planilla"."descuentos_programados" DROP CONSTRAINT "descuentos_en_la_liquidacion_valida";--> statement-breakpoint
+ALTER TABLE "planilla"."descuentos_programados" ADD CONSTRAINT "descuentos_lo_que_falta_del_mes" CHECK ("planilla"."descuentos_programados"."en_la_liquidacion" is distinct from 'lo_que_falta_del_mes' or "planilla"."descuentos_programados"."forma" = 'monto_mensual');--> statement-breakpoint
+ALTER TABLE "planilla"."descuentos_programados" ADD CONSTRAINT "descuentos_en_la_liquidacion_valida" CHECK ("planilla"."descuentos_programados"."en_la_liquidacion" is null or "planilla"."descuentos_programados"."en_la_liquidacion" in ('no_alcanza', 'porcentaje_de_la_orden', 'hasta_el_limite', 'monto_ordenado', 'lo_que_falta_del_mes'));
