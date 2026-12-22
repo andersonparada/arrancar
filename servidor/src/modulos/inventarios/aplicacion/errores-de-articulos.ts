@@ -7,6 +7,7 @@ export class TipoDeInventarioFijo extends RecursoEnUso {
   constructor() {
     super(
       'No se puede cambiar el tipo de inventario porque el artículo tiene existencias y su valor ya está en la contabilidad con el tipo actual.',
+      { campo: 'tipoDeInventario' },
     );
   }
 }

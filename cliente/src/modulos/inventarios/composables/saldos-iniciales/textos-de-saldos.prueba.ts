@@ -7,6 +7,7 @@ import {
   estadoDeLaCarga,
   mensajeDeEliminar,
   resumenDeLaCarga,
+  ayudasDeLaCarga,
 } from './textos-de-saldos';
 
 beforeEach(() => setActivePinia(createPinia()));
@@ -53,5 +54,15 @@ describe('textos de un renglón', () => {
     expect(resumenDeLaCarga(una)).toBe('1 renglón de 1 artículo');
     const varias = pantallaDePrueba({ totales: { renglones: 3, articulos: 2, valor: '10.00' } });
     expect(resumenDeLaCarga(varias)).toMatch(/^3 renglones de 2 artículos por /);
+  });
+});
+
+describe('ayudas de la carga', () => {
+  it('salen solo las de los módulos activos', () => {
+    expect(ayudasDeLaCarga(() => false)).toEqual([]);
+    expect(ayudasDeLaCarga((clave) => clave === 'contabilidad')).toEqual([
+      'Si esta mercadería la aportó el dueño, regístrela como aporte.',
+    ]);
+    expect(ayudasDeLaCarga(() => true)).toHaveLength(2);
   });
 });

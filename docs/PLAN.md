@@ -7615,3 +7615,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   cuenta sin importar el orden, el cierre compara las cuentas de Inventarios aun con el auxiliar en cero y quedó probado el todo o
   nada de varias partidas. La migración de roles de Contabilidad pasó a la `0021`. Detalle en
   `docs/modulos/diseno-contabilidad.md` («CT-INV-a: respuesta del representante a la segunda revisión»).
+- **2026-12-22, CT-INV-ac (pantallas).** Enlaces filtra las cuentas por rubro y causa, el ajuste dice «con soporte» o «sin soporte»,
+  el artículo marca el tipo que no se puede cambiar, la carga inicial de Inventarios trae sus ayudas y el reporte de hechos sin
+  partida muestra la marca de una compra anulada con su motivo. Detalle en `docs/modulos/diseno-contabilidad.md`
+  («CT-INV-ac: hecho»).

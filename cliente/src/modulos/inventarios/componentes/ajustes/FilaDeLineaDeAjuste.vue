@@ -125,7 +125,7 @@ function elegirTipo(valor: string | null | undefined): void {
         v-if="esFaltante"
         v-model="linea.soporteNumero"
         etiqueta="Número del acta o de la denuncia"
-        ayuda="Con el número y el archivo, un faltante por vencimiento, caso fortuito o robo queda exento de IVA. El número no se puede agregar después; el archivo sí."
+        ayuda="Con el número y el archivo el faltante queda «con soporte»; si falta uno, «sin soporte». Con soporte, un faltante por vencimiento, caso fortuito o robo queda exento de IVA. El número no se puede agregar después; el archivo sí."
         :error="campo('soporteNumero')"
       />
       <CampoSelector

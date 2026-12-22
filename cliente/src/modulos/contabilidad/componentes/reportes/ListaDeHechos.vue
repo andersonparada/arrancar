@@ -4,10 +4,16 @@ import { formatearFecha } from '@/modulos/core/utilidades/formato';
 import { rotular } from '../../composables/reportes/filtros-de-reporte';
 import type { HechoSinPartida } from '../../servicios/reportes.api';
 
-/** Lo que no llegó a ser partida: primero lo que falló o espera, y luego lo que nunca llegó a hecho. */
+/** Lo que no llegó a ser partida: lo que falló o espera, lo que no la lleva (con su motivo) y lo que no llegó a hecho. */
 defineProps<{ hechos: HechoSinPartida[] }>();
 
-const TONOS = { con_error: 'rojo', pendiente: 'trigo', sin_procesar: 'tierra' } as const;
+const TONOS = { con_error: 'rojo', pendiente: 'trigo', sin_procesar: 'tierra', sin_partida: 'tierra' } as const;
+const ESTADOS = {
+  con_error: 'Con error',
+  pendiente: 'Pendiente',
+  sin_procesar: 'Sin procesar',
+  sin_partida: 'No lleva partida',
+} as const;
 const ORIGENES = { hecho: 'Hecho contable', evento: 'Evento del módulo' } as const;
 </script>
 
@@ -20,7 +26,7 @@ const ORIGENES = { hecho: 'Hecho contable', evento: 'Evento del módulo' } as co
     >
       <div class="flex flex-wrap items-start justify-between gap-2">
         <p class="min-w-0 font-semibold">{{ rotular(hecho.nombre.replaceAll('.', ' · ')) }}</p>
-        <InsigniaBase :tono="TONOS[hecho.estado]">{{ rotular(hecho.estado) }}</InsigniaBase>
+        <InsigniaBase :tono="TONOS[hecho.estado]">{{ ESTADOS[hecho.estado] }}</InsigniaBase>
       </div>
       <p class="text-sm text-tierra-600 dark:text-tierra-300">
         {{ formatearFecha(hecho.fecha) }} · {{ ORIGENES[hecho.origen] }}

@@ -1,4 +1,4 @@
-import { and, asc, count, eq, gte, inArray, isNull, lte, sql, type SQL } from 'drizzle-orm';
+import { and, asc, count, eq, gte, inArray, isNotNull, isNull, lte, or, sql, type SQL } from 'drizzle-orm';
 import { registroDeEventos } from '../../../core/compartido/infraestructura/persistencia/registro-de-eventos.tablas.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type { HechoSinPartidaDto, HechosSinPartidaDto } from '../../aplicacion/dto/reporte.dto.js';
@@ -12,10 +12,18 @@ type Rango = Pick<FiltroDeHechosSinPartida, 'desde' | 'hasta'>;
 
 const hechosPorResolver = ({ desde, hasta }: Rango): SQL | undefined =>
   and(
-    inArray(hechos.estado, ['pendiente', 'con_error']),
+    or(
+      inArray(hechos.estado, ['pendiente', 'con_error']),
+      // Los que no llevan partida por una razón que hay que ver (la marca de una compra ya anulada).
+      and(eq(hechos.estado, 'sin_partida'), isNotNull(hechos.errorDetalle)),
+    ),
     desde ? gte(hechos.fechaDelHecho, desde) : undefined,
     hasta ? lte(hechos.fechaDelHecho, hasta) : undefined,
   );
+
+/** La consulta solo trae los estados de `hechosPorResolver`. */
+const estadoDe = (estado: string): 'con_error' | 'pendiente' | 'sin_partida' =>
+  estado === 'con_error' || estado === 'sin_partida' ? estado : 'pendiente';
 
 const unirConHechos = and(eq(hechos.eventoId, registroDeEventos.id), eq(hechos.empresaId, registroDeEventos.empresaId));
 
@@ -65,7 +73,7 @@ export class ConsultasDeHechosSinPartidaDrizzle implements ConsultasDeHechosSinP
       .select()
       .from(hechos)
       .where(hechosPorResolver(filtro))
-      .orderBy(asc(hechos.fechaDelHecho), asc(hechos.eventoId))
+      .orderBy(asc(eq(hechos.estado, 'sin_partida')), asc(hechos.fechaDelHecho), asc(hechos.eventoId))
       .limit(filtro.tamano)
       .offset(desde);
     return filas.map((fila) => ({
@@ -73,7 +81,7 @@ export class ConsultasDeHechosSinPartidaDrizzle implements ConsultasDeHechosSinP
       eventoId: fila.eventoId,
       nombre: fila.nombre,
       fecha: fila.fechaDelHecho,
-      estado: fila.estado === 'con_error' ? 'con_error' : 'pendiente',
+      estado: estadoDe(fila.estado),
       errorCodigo: fila.errorCodigo,
       errorDetalle: fila.errorDetalle,
     }));

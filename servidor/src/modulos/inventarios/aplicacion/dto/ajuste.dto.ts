@@ -17,6 +17,8 @@ export interface LineaDeAjusteDto {
   movimientoDeOrigenId: string | null;
   soporteNumero: string | null;
   tieneArchivo: boolean;
+  /** Si el faltante tiene soporte (número y archivo); `null` en un sobrante. */
+  conSoporte: boolean | null;
   costoTotal: string | null;
   requiereFactura: boolean;
   observacion: string | null;
