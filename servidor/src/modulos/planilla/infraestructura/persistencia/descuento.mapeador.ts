@@ -190,7 +190,7 @@ export const mapeadorDeDescuento = {
 
   /** La fila como la ve la pantalla, con lo descontado en planillas aprobadas y lo abonado o reintegrado (centavos). */
   aDto(fila: Fila, cifras: { descontado: number } & Partial<SumasDeAbonos>): DescuentoDto {
-    const { descontado, abonado = 0, reintegrado = 0 } = cifras;
+    const { descontado, abonado = 0, reintegrado = 0, reintegradoPorPagar = 0 } = cifras;
     const saldo = saldoDelDescuento({
       montoTotalCentavos: centavosONulo(fila.montoTotal),
       tomadoCentavos: descontado,
@@ -206,6 +206,7 @@ export const mapeadorDeDescuento = {
       descontado: deCentavos(descontado),
       abonado: deCentavos(abonado),
       reintegrado: deCentavos(reintegrado),
+      reintegradoPorPagar: deCentavos(reintegradoPorPagar),
       saldo: saldo === null ? null : deCentavos(saldo),
       terminadoPor: terminadoPorDe(fila, saldo),
       ...columnasDeLaConstancia(constanciaDe(fila)),

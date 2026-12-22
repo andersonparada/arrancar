@@ -9,6 +9,8 @@ export interface CifrasParaReintegrar {
   estado: EstadoDeDescuento;
   descontadoCentavos: number;
   reintegradoCentavos: number;
+  /** Registrado para pagarse después por Bancos: todavía no cambia el saldo, pero ya está comprometido. */
+  porPagarCentavos?: number;
   /** Negativo si se le cobró de más; `null` sin monto total. */
   saldoCentavos: number | null;
 }
@@ -18,11 +20,11 @@ export interface CifrasParaReintegrar {
  * haya reintegrado; de uno terminado, solo lo que se cobró de más (deja el saldo en cero, sin reabrirlo).
  */
 export function maximoAReintegrar(cifras: CifrasParaReintegrar): number {
-  const { estado, descontadoCentavos, reintegradoCentavos, saldoCentavos } = cifras;
-  const descontado = Math.max(0, descontadoCentavos - reintegradoCentavos);
+  const { estado, descontadoCentavos, reintegradoCentavos, porPagarCentavos = 0, saldoCentavos } = cifras;
+  const descontado = Math.max(0, descontadoCentavos - reintegradoCentavos - porPagarCentavos);
   if (estado === 'vigente') return descontado;
   if (estado !== 'terminado') return 0;
-  return saldoCentavos === null ? descontado : Math.max(0, -saldoCentavos);
+  return saldoCentavos === null ? descontado : Math.max(0, -saldoCentavos - porPagarCentavos);
 }
 
 /**

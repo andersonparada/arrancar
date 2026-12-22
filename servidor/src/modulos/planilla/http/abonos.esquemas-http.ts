@@ -25,7 +25,7 @@ export const esquemaReintegro = z.object({
   monto: z.string().trim().min(1, 'Campo obligatorio.').max(15),
   fecha: fechaOpcional(),
   motivo: textoObligatorio(300),
-  forma: z.enum(['transferencia', 'cheque']).optional(),
+  forma: z.enum(['transferencia', 'cheque', 'por_banco']).optional(),
   conLaPlanilla: z.boolean().optional(),
   cuentaBancariaId: z.uuid().optional(),
   chequeraId: z.uuid().optional(),
@@ -37,3 +37,14 @@ export const esquemaParamsDeReintegro = z.object({ descuentoId: z.uuid(), reinte
 
 export type ReintegroSolicitado = z.infer<typeof esquemaReintegro>;
 export type ParamsDeReintegro = z.infer<typeof esquemaParamsDeReintegro>;
+
+export const esquemaPagoDeReintegro = z.object({
+  forma: z.enum(['transferencia', 'cheque']),
+  fecha: fechaOpcional(),
+  cuentaBancariaId: z.uuid().optional(),
+  chequeraId: z.uuid().optional(),
+  chequeId: z.uuid().optional(),
+  referencia: z.string().trim().max(100).optional(),
+});
+
+export type PagoDeReintegroSolicitado = z.infer<typeof esquemaPagoDeReintegro>;

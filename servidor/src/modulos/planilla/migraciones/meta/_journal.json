@@ -610,6 +610,13 @@
       "when": 1797965148953,
       "tag": "0086_pl_8g_entrega_obligatoria",
       "breakpoints": true
+    },
+    {
+      "idx": 87,
+      "version": "7",
+      "when": 1797966900428,
+      "tag": "0087_pl_8g_permiso_de_pagar_reintegros",
+      "breakpoints": true
     }
   ]
 }

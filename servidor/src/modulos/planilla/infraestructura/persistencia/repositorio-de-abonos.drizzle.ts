@@ -1,7 +1,7 @@
 import { asc, eq, sql } from 'drizzle-orm';
 import { aCentavos, deCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
-import type { RepositorioDeAbonos } from '../../aplicacion/puertos/puertos-de-abonos.js';
+import type { PagoDelAbono, RepositorioDeAbonos } from '../../aplicacion/puertos/puertos-de-abonos.js';
 import type { AbonoRegistrado } from '../../dominio/abonos/abono.js';
 import { abonosYReintegros } from './abonos-y-reintegros.tablas.js';
 
@@ -23,6 +23,8 @@ const aAbono = (fila: Fila): AbonoRegistrado => ({
   fechaDeAnulacion: fila.fechaDeAnulacion,
   motivoDeAnulacion: fila.motivoDeAnulacion,
   registradoPor: fila.creadoPor,
+  pagadoPor: fila.pagadoPor,
+  fechaDePago: fila.fechaDePago,
 });
 
 /** La tabla tiene seguridad por empresa, localidad y grupo (RLS): ninguna consulta filtra por ellas. */
@@ -46,6 +48,9 @@ export class RepositorioDeAbonosDrizzle implements RepositorioDeAbonos {
         movimientoId: abono.movimientoId,
         novedadId: abono.novedadId,
         terminoElDescuento: abono.terminoElDescuento,
+        estado: abono.estado,
+        pagadoPor: abono.pagadoPor ?? null,
+        fechaDePago: abono.fechaDePago ?? null,
       });
   }
 
@@ -62,6 +67,13 @@ export class RepositorioDeAbonosDrizzle implements RepositorioDeAbonos {
     await transaccionEnCurso()
       .update(abonosYReintegros)
       .set({ estado: 'anulado', fechaDeAnulacion: anulacion.fecha, motivoDeAnulacion: anulacion.motivo })
+      .where(eq(abonosYReintegros.id, abonoId));
+  }
+
+  async pagar(abonoId: string, pago: PagoDelAbono): Promise<void> {
+    await transaccionEnCurso()
+      .update(abonosYReintegros)
+      .set({ estado: 'vigente', ...pago })
       .where(eq(abonosYReintegros.id, abonoId));
   }
 

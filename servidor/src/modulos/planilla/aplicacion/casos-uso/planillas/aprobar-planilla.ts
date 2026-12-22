@@ -1,3 +1,4 @@
+import { FiniquitoConReintegroPorPagar } from '../../../dominio/errores-de-descuento.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { decidirAprobacion, type HallazgosDeLosRecibos } from '../../../dominio/aprobacion-de-planilla.js';
 import type { ConteoDeHallazgos } from '../../puertos/puertos-de-recibos.js';
@@ -81,6 +82,9 @@ export class AprobarPlanilla {
     await exigirAlcanceCompleto(this.dependencias.aprobacion, planilla.id.valor);
     await exigirDescuentosAlDia(this.dependencias, planilla.id.valor);
     await exigirDescuentosDentroDelSaldo(this.dependencias, planilla.instantanea());
+    if (await this.dependencias.descuentos.reintegrosPorPagarEnElFiniquito(planilla.instantanea().id.valor)) {
+      throw new FiniquitoConReintegroPorPagar();
+    }
   }
 
   /**

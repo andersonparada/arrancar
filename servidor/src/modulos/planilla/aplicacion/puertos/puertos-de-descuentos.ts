@@ -60,6 +60,8 @@ export interface CierreDeDescuentos {
   hayEnFiniquitoDe(planillaId: string): Promise<boolean>;
   /** ¿Anular la planilla dejaría reintegrado más de lo que las demás planillas descontaron? */
   hayReintegrosSinRespaldo(planillaId: string): Promise<boolean>;
+  /** Los reintegros por pagar de la persona de un finiquito; 0 en las demás planillas. */
+  reintegrosPorPagarEnElFiniquito(planillaId: string): Promise<number>;
   /** Cuántos descuentos cambiaron después de calcular la planilla, entre los que tomó o los que le tocaban. */
   cambiadosTrasCalcular(planillaId: string): Promise<number>;
   /** De quién es la condonación o el reintegro que la planilla calculada no tiene al día, hasta donde llega el alcance. */

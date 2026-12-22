@@ -105,6 +105,13 @@ export class RepositorioDeDescuentosDrizzle implements RepositorioDeDescuentos, 
     return rows[0]?.hay === true;
   }
 
+  async reintegrosPorPagarEnElFiniquito(planillaId: string): Promise<number> {
+    const { rows } = await transaccionEnCurso().execute<{ cuantos: string }>(
+      sql`select planilla.reintegros_por_pagar_en_el_finiquito(${planillaId}::uuid) as cuantos`,
+    );
+    return Number(rows[0]?.cuantos ?? 0);
+  }
+
   async sobreElSaldo(planillaId: string): Promise<number> {
     const { rows } = await transaccionEnCurso().execute<{ cuantos: string }>(
       sql`select planilla.descuentos_sobre_el_saldo(${planillaId}::uuid) as cuantos`,

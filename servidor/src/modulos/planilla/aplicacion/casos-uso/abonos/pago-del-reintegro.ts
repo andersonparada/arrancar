@@ -1,3 +1,4 @@
+import { ReintegroSinPermisoDePagar } from '../descuentos/errores-de-anticipos.js';
 import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import {
@@ -19,12 +20,14 @@ export interface PagoDelReintegro {
   avisos: string[];
 }
 
-interface Pedido {
+export interface Pedido {
   antes: DescuentoDto;
   solicitud: SolicitudDeReintegro;
   reintegroId: string;
   montoCentavos: number;
   fecha: string;
+  /** Tiene `planilla.descuentos.pagar_reintegros`: sin él solo puede dejarlo «por banco». */
+  puedePagar?: boolean;
 }
 
 /**
@@ -66,6 +69,8 @@ async function porLosBancos(
 ): Promise<PagoDelReintegro> {
   const { forma, conLaPlanilla: pideLaPlanilla } = pedido.solicitud;
   if (forma === undefined) throw new ReintegroSinMedio('Elija transferencia o cheque.', { campo: 'forma' });
+  if (forma === 'por_banco') return { forma, movimientoId: null, novedadId: null, avisos: [] };
+  if (pedido.puedePagar === false) throw new ReintegroSinPermisoDePagar();
   const orden = await ordenDelReintegro(dependencias, pedido);
   const tipo = forma === 'cheque' ? ('cheque' as const) : ('nota_de_debito' as const);
   const { beneficiario, montoCentavos, fecha } = orden;
@@ -76,11 +81,20 @@ async function porLosBancos(
     return conLaPlanilla(dependencias, operador, pedido);
   }
   if (aplica) throw new ReintegroRequiereAprobacion();
-  const salida =
-    forma === 'transferencia'
-      ? await transferir(dependencias, operador, { pedido, orden })
-      : await emitir(dependencias, operador, { pedido, orden });
+  const salida = await ordenarElPago(dependencias, operador, { pedido, forma });
   return { forma, movimientoId: salida.movimientoId, novedadId: null, avisos: salida.avisos };
+}
+
+/** La nota de débito o el cheque no negociable en Bancos. */
+export async function ordenarElPago(
+  dependencias: DependenciasDeReintegros,
+  operador: Operador,
+  { pedido, forma }: { pedido: Pedido; forma: 'transferencia' | 'cheque' },
+): Promise<MovimientoCreado> {
+  const orden = await ordenDelReintegro(dependencias, pedido);
+  return forma === 'transferencia'
+    ? transferir(dependencias, operador, { pedido, orden })
+    : emitir(dependencias, operador, { pedido, orden });
 }
 
 async function ordenDelReintegro({ consultas }: DependenciasDeReintegros, pedido: Pedido) {

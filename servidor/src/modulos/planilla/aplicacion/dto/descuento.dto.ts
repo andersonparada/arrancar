@@ -65,6 +65,8 @@ export interface DescuentoDto {
   abonado: string | null;
   /** Lo reintegrado por haberle descontado de más; `null` sin ver montos. */
   reintegrado: string | null;
+  /** Reintegros registrados que aún no se pagan: deuda del patrono; `null` sin ver montos. */
+  reintegradoPorPagar?: string | null;
   /** Los períodos mínimos del plan del anticipo cuando se creó (§37.5 d); `null` en las demás clases. */
   periodosMinimosDelPlan: number | null;
   estado: EstadoDeDescuento;
@@ -164,6 +166,7 @@ export function proyectarDescuento(descuento: DescuentoDto, vista: VistaDeDescue
     descontado: null,
     abonado: null,
     reintegrado: null,
+    reintegradoPorPagar: null,
     saldo: null,
   };
 }

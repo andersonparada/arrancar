@@ -1,3 +1,4 @@
+import { PagarReintegro } from '../aplicacion/casos-uso/abonos/pagar-reintegro.js';
 import type { Reloj } from '../../core/compartido/aplicacion/reloj.js';
 export { permisosDeDescuentos } from '../permisos-de-descuentos.js';
 import { PoliticaDeTrabajadoresEnConfiguracion } from '../infraestructura/politica-de-trabajadores-en-configuracion.js';
@@ -110,6 +111,7 @@ function controladorDeAbonos(conBancos: ConBancos) {
     anular: new AnularAbono(dependencias),
     registrarReintegro: new RegistrarReintegro(dependencias),
     anularReintegro: new AnularReintegro(dependencias),
+    pagarReintegro: new PagarReintegro({ ...dependencias, separacion: new PoliticasDeAnticiposEnConfiguracion() }),
   });
 }
 
