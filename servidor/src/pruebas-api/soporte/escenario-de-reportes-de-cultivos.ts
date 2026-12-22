@@ -127,8 +127,12 @@ async function configurarJornales(entorno: Entorno): Promise<void> {
  * La cuenta del escenario: ciclo `RP-1` con presupuesto, insumos (Q20.00), una labor con Ana (en el IGSS) y Luis (sin
  * IGSS), una pérdida del 25 % sin acta y una cosecha de 50; y ciclo `RP-2` solo con insumos (Q20.00).
  */
-export async function armarEscenarioDeReportes(entorno: Entorno, usuario: string): Promise<EscenarioDeReportes> {
-  const e = await armarEscenarioDeSiembras(entorno, usuario);
+export async function armarEscenarioDeReportes(
+  entorno: Entorno,
+  usuario: string,
+  modulosAdemas: string[] = [],
+): Promise<EscenarioDeReportes> {
+  const e = await armarEscenarioDeSiembras(entorno, usuario, modulosAdemas);
   const propietario = e.cuenta.propietario;
   await entorno.soporte.put('/api/sesion/empresa-activa', { empresaId: e.cuenta.empresaId });
   await configurarJornales(entorno);

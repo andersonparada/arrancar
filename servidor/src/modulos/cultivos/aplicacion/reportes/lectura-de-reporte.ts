@@ -1,8 +1,10 @@
-import type { FilaDeReporte, SeccionDeReporte } from '../dto/reporte.dto.js';
+import type { ColumnaDeReporte, FilaDeReporte, SeccionDeReporte } from '../dto/reporte.dto.js';
 
 /** Lo que un reporte lee: las filas y, además, las secciones y notas que dependen de lo que el usuario ve. */
 export interface LecturaDeReporte {
   filas: FilaDeReporte[];
+  /** Las columnas con los títulos que dependen de la empresa (la unidad de superficie); por omisión, las del reporte. */
+  columnas?: ColumnaDeReporte[];
   /** Secciones aparte, que no se suman a los totales del reporte. */
   secciones?: SeccionDeReporte[];
   /** Notas que se suman a las del reporte. */

@@ -28,7 +28,7 @@ import { cuentas } from '../../../contabilidad/infraestructura/persistencia/cuen
 import { bodegas } from '../../../inventarios/infraestructura/persistencia/bodegas.tablas.js';
 import { documentos } from '../../../inventarios/infraestructura/persistencia/documentos.tablas.js';
 import type { ValuacionDeCosecha } from '../../dominio/datos-de-cosecha.js';
-import { ciclos } from './ciclos.tablas.js';
+import { ciclos, parcelasDeCiclos } from './ciclos.tablas.js';
 import { esquemaCultivos } from './esquema.tablas.js';
 
 const columnas = {
@@ -40,6 +40,8 @@ const columnas = {
   numero: integer().notNull(),
   cicloId: uuid().notNull(),
   localidadId: uuid().notNull(),
+  /** La parcela del ciclo de donde salió, si se sabe: los rendimientos y la rentabilidad por parcela la usan. */
+  parcelaId: uuid(),
   fecha: date().notNull(),
   bodegaId: uuid().notNull(),
   documentoDeInventarioId: uuid().notNull(),
@@ -60,7 +62,16 @@ const columnas = {
 
 type Columnas = Record<keyof typeof columnas, AnyPgColumn>;
 
+/** La parcela de la cosecha es una de las del ciclo (llave compuesta; sin parcela no se revisa). */
+const llaveDeLaParcela = (t: Columnas) =>
+  foreignKey({
+    name: 'cosechas_parcela_del_ciclo_fk',
+    columns: [t.cicloId, t.parcelaId, t.empresaId],
+    foreignColumns: [parcelasDeCiclos.cicloId, parcelasDeCiclos.parcelaId, parcelasDeCiclos.empresaId],
+  });
+
 const llaves = (t: Columnas) => [
+  llaveDeLaParcela(t),
   foreignKey({
     name: 'cosechas_ciclo_fk',
     columns: [t.cicloId, t.empresaId, t.localidadId],

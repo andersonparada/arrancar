@@ -5,9 +5,10 @@ import {
   jornalesSinIgss,
   perdidas,
   registroDeAplicaciones,
-  rendimientos,
 } from './reportes-de-campo.js';
-import { cultivosEnProceso, hojaDeCosto, movimientoDeActivos, rentabilidad } from './reportes-de-costos.js';
+import { cultivosEnProceso, hojaDeCosto, movimientoDeActivos } from './reportes-de-costos.js';
+import { rendimientos } from './reporte-de-rendimientos.js';
+import { rentabilidad } from './reporte-de-rentabilidad.js';
 import { balanceDeProduccion, recibidoTrasElCierre, salidasSinDocumento } from './reportes-de-lotes.js';
 
 /** Los reportes de §13 que se pueden pedir por su clave (`/cultivos/reportes/<clave>`). */

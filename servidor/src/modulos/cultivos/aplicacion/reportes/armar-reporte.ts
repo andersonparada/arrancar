@@ -52,7 +52,7 @@ export function armarReporte({
   verCostos,
   notas,
 }: EntradaDelReporte): ReporteTabular {
-  const columnas = sinDinero(definicion.columnas, verCostos);
+  const columnas = sinDinero(lectura.columnas ?? definicion.columnas, verCostos);
   const filas = lectura.filas.map((fila) => filaConColumnas(fila, columnas));
   const claves = definicion.sumar.filter((clave) => columnas.some((c) => c.clave === clave));
   return {

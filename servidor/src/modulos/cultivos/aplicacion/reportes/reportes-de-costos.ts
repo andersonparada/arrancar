@@ -1,27 +1,34 @@
-import type { SeccionDeReporte } from '../dto/reporte.dto.js';
+import type { UnidadDeReporte } from '../../dominio/unidad-de-reporte.js';
+import type { FilaDeReporte, SeccionDeReporte, VistaDeReporte } from '../dto/reporte.dto.js';
 import { columna, NOTA_DE_ALCANCE, type DefinicionDeReporte } from './definicion-de-reporte.js';
+import { conDeterioro } from './deterioro-del-reporte.js';
 import { seccionDeLineasSinAsignar } from './secciones-comunes.js';
+import { columnasConUnidad } from './superficie-de-reporte.js';
 
 const NOTA_DEL_PERIODO =
   'Los ciclos son los que tuvieron costo dentro del período; lo gastado se mide con los cargos hasta el final del período.';
 
-const produccion = (filas: SeccionDeReporte['filas']): SeccionDeReporte => ({
+const COLUMNAS_DE_PRODUCCION = [
+  columna('ciclo', 'Ciclo'),
+  columna('cultivo', 'Cultivo'),
+  columna('superficie', 'Superficie sembrada', 'cantidad'),
+  columna('hectareas', 'Hectáreas sembradas', 'cantidad'),
+  columna('cosechado', 'Cosechado (principal)', 'cantidad'),
+  columna('unidadDeCosecha', 'Unidad de la cosecha'),
+  columna('rendimiento', 'Rendimiento', 'cantidad'),
+  columna('costoReal', 'Costo real', 'dinero'),
+  columna('costoPorSuperficie', 'Costo por unidad de superficie', 'dinero'),
+  columna('costoPorUnidad', 'Costo por unidad cosechada', 'dinero'),
+  columna('deterioroPosible', 'Deterioro posible', 'dinero'),
+];
+
+const produccion = (filas: FilaDeReporte[], unidad: UnidadDeReporte, notas: string[]): SeccionDeReporte => ({
   clave: 'produccion',
   titulo: 'Producción y rendimiento',
-  columnas: [
-    columna('ciclo', 'Ciclo'),
-    columna('cultivo', 'Cultivo'),
-    columna('hectareas', 'Hectáreas sembradas', 'cantidad'),
-    columna('cosechado', 'Cosechado (principal)', 'cantidad'),
-    columna('rendimiento', 'Rendimiento por hectárea', 'cantidad'),
-    columna('costoReal', 'Costo real', 'dinero'),
-    columna('costoPorHectarea', 'Costo por hectárea', 'dinero'),
-    columna('costoPorUnidad', 'Costo por unidad cosechada', 'dinero'),
-    columna('deterioroPosible', 'Deterioro posible', 'dinero'),
-  ],
+  columnas: columnasConUnidad(COLUMNAS_DE_PRODUCCION, unidad),
   filas,
   notas: [
-    'Deterioro posible: lo gastado más lo que falta por gastar del presupuesto, contra el valor neto de lo que se espera cosechar. Es un aviso: Cultivos no ajusta, el ajuste es una partida de Contabilidad.',
+    ...notas,
     'Los jornales pueden no incluir las prestaciones ni las cuotas de quien no está en la planilla; revise la configuración de jornales.',
   ],
 });
@@ -40,17 +47,19 @@ export const hojaDeCosto: DefinicionDeReporte = {
     columna('diferencia', 'Diferencia (real menos presupuesto)', 'dinero'),
   ],
   sumar: ['presupuesto', 'real', 'diferencia'],
-  notas: [
-    NOTA_DE_ALCANCE,
-    NOTA_DEL_PERIODO,
-    'La producción se mide en hectáreas; la conversión a manzanas queda pendiente.',
-  ],
-  async leer({ consultas }, { filtro }) {
+  notas: [NOTA_DE_ALCANCE, NOTA_DEL_PERIODO],
+  async leer({ consultas, parametros }, { operador, filtro }) {
+    const unidad = await parametros.unidadDeSuperficie(operador);
     const [filas, deProduccion] = await Promise.all([
       consultas.hojaPorRubro(filtro),
-      consultas.produccionPorCiclo(filtro),
+      consultas.produccionPorCiclo({ ...filtro, unidad }),
     ]);
-    return { filas, secciones: [produccion(deProduccion)] };
+    const { filas: conDeterioroPosible, notas } = conDeterioro(deProduccion);
+    return {
+      filas,
+      secciones: [produccion(conDeterioroPosible, unidad, notas)],
+      notas: [`Superficie, costo y rendimiento por ${unidad.nombre} (la unidad que la empresa usa en Parcelas).`],
+    };
   },
 };
 
@@ -78,75 +87,81 @@ export const movimientoDeActivos: DefinicionDeReporte = {
   leer: async ({ consultas }, { filtro }) => ({ filas: await consultas.movimientoDeActivos(filtro) }),
 };
 
+/** Lo que «Cultivos en proceso» ofrece del Libro de compras y de Bancos según lo que el usuario ve. */
+const ofrecido = (vista: VistaDeReporte) => ({
+  libro: vista.libro === 'permitido',
+  bancos: vista.bancos === 'permitido',
+});
+
+const COLUMNAS_EN_PROCESO = [
+  columna('ciclo', 'Ciclo'),
+  columna('cultivo', 'Cultivo'),
+  columna('localidad', 'Localidad'),
+  columna('estado', 'Estado'),
+  columna('parcelas', 'Parcelas', 'entero'),
+  columna('superficie', 'Superficie sembrada', 'cantidad'),
+  columna('hectareas', 'Hectáreas', 'cantidad'),
+  columna('costoAcumulado', 'Costo acumulado', 'dinero'),
+  columna('deterioroPosible', 'Deterioro posible', 'dinero'),
+];
+
+const SECCION_DE_BOLSAS = (filas: FilaDeReporte[]): SeccionDeReporte => ({
+  clave: 'bolsas',
+  titulo: 'Bolsa de la finca',
+  columnas: [columna('localidad', 'Localidad'), columna('saldo', 'Saldo de la bolsa', 'dinero')],
+  filas,
+  notas: [],
+});
+
+/** Los ciclos abiertos con cosecha vendida: siempre se muestra, tenga o no Contabilidad (§3.6, respuesta del 2026-12-21). */
+const seccionDeCiclosAbiertos = (filas: FilaDeReporte[]): SeccionDeReporte => ({
+  clave: 'ciclos-abiertos-con-cosecha-vendida',
+  titulo: 'Ciclos abiertos con cosecha vendida',
+  columnas: [
+    columna('ciclo', 'Ciclo'),
+    columna('parcelas', 'Parcelas', 'entero'),
+    columna('ultimaCosecha', 'Última cosecha', 'fecha'),
+    columna('vendido', 'Vendido en el período', 'cantidad'),
+    columna('costoProvisional', 'Costo provisional de lo vendido', 'dinero'),
+    columna('aviso', 'Aviso'),
+  ],
+  filas,
+  notas: [
+    'Ciclos sin cerrar a la fecha «hasta» con ventas de sus lotes en el período. Cerrarlos antes de fin de año deja el costo definitivo en este ejercicio; si no, la diferencia del cierre cae en el siguiente.',
+  ],
+});
+
 /** Cultivos en proceso a una fecha, con lo del período que sigue sin asignar y el saldo de la bolsa de cada localidad. */
 export const cultivosEnProceso: DefinicionDeReporte = {
   clave: 'cultivos-en-proceso',
   titulo: 'Cultivos en proceso al cierre',
   conMontos: true,
-  columnas: [
-    columna('ciclo', 'Ciclo'),
-    columna('cultivo', 'Cultivo'),
-    columna('localidad', 'Localidad'),
-    columna('estado', 'Estado'),
-    columna('parcelas', 'Parcelas', 'entero'),
-    columna('hectareas', 'Hectáreas', 'cantidad'),
-    columna('costoAcumulado', 'Costo acumulado', 'dinero'),
-    columna('deterioroPosible', 'Deterioro posible', 'dinero'),
-  ],
+  alcances: ['bodegas'],
+  columnas: COLUMNAS_EN_PROCESO,
   sumar: ['costoAcumulado'],
   notas: [
     NOTA_DE_ALCANCE,
     'Es la producción en proceso a la fecha «hasta» (LAT art. 42 num. 3): los ciclos con saldo en el auxiliar a esa fecha.',
   ],
-  async leer({ consultas }, { filtro, vista }) {
-    const ofrece = { libro: vista.libro === 'permitido', bancos: vista.bancos === 'permitido' };
-    const [filas, sinAsignar, bolsas] = await Promise.all([
-      consultas.cultivosEnProceso(filtro),
+  async leer({ consultas, parametros }, { operador, filtro, vista }) {
+    const unidad = await parametros.unidadDeSuperficie(operador);
+    const ofrece = ofrecido(vista);
+    const [filas, sinAsignar, bolsas, abiertos] = await Promise.all([
+      consultas.cultivosEnProceso({ ...filtro, unidad }),
       consultas.lineasSinAsignar(filtro, ofrece),
       consultas.bolsasDeLasLocalidades(filtro),
+      consultas.ciclosAbiertosConCosechaVendida(filtro),
     ]);
+    const { filas: conDeterioroPosible, notas } = conDeterioro(filas);
     return {
-      filas,
+      filas: conDeterioroPosible,
+      columnas: columnasConUnidad(COLUMNAS_EN_PROCESO, unidad),
+      notas,
       secciones: [
         seccionDeLineasSinAsignar(sinAsignar, ofrece),
-        {
-          clave: 'bolsas',
-          titulo: 'Bolsa de la finca',
-          columnas: [columna('localidad', 'Localidad'), columna('saldo', 'Saldo de la bolsa', 'dinero')],
-          filas: bolsas,
-          notas: [],
-        },
+        SECCION_DE_BOLSAS(bolsas),
+        seccionDeCiclosAbiertos(abiertos),
       ],
     };
-  },
-};
-
-/** Rentabilidad por ciclo: lo vendido de los lotes del ciclo contra su costo, con lo que sigue en bodega aparte. */
-export const rentabilidad: DefinicionDeReporte = {
-  clave: 'rentabilidad',
-  titulo: 'Rentabilidad por ciclo',
-  conMontos: true,
-  alcances: ['bodegas', 'cajas'],
-  columnas: [
-    columna('ciclo', 'Ciclo'),
-    columna('cultivo', 'Cultivo'),
-    columna('localidad', 'Localidad'),
-    columna('ingresos', 'Ingresos realizados', 'dinero'),
-    columna('costoVendido', 'Costo de lo vendido', 'dinero'),
-    columna('margen', 'Margen realizado', 'dinero'),
-    columna('existenciaEstimada', 'Existencia al precio de referencia (estimado)', 'dinero'),
-    columna('deterioro', 'Deterioro del ciclo', 'dinero'),
-  ],
-  sumar: ['ingresos', 'costoVendido', 'margen', 'deterioro'],
-  notas: [
-    NOTA_DE_ALCANCE,
-    'Ingresos: las ventas vigentes del período de lo que salió de los lotes del ciclo, sin IVA descontado de la línea; no resta las devoluciones de venta (queda pendiente). La existencia estimada no es ingreso: es lo que sigue en bodega por el precio de referencia.',
-  ],
-  async leer({ consultas }, { filtro, vista }) {
-    const filas = await consultas.rentabilidad(filtro);
-    const ofrece = { libro: vista.libro === 'permitido', bancos: vista.bancos === 'permitido' };
-    const sinAsignar = await consultas.lineasSinAsignar(filtro, ofrece);
-    const notas = vista.ventasActivas ? [] : ['Sin Ventas y cobros solo se muestra la rentabilidad estimada.'];
-    return { filas, notas, secciones: [seccionDeLineasSinAsignar(sinAsignar, ofrece)] };
   },
 };

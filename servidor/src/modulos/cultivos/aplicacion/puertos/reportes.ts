@@ -1,4 +1,5 @@
 import type { Operador } from '../../../core/compartido/aplicacion/operador.js';
+import type { UnidadDeReporte } from '../../dominio/unidad-de-reporte.js';
 import type { EmpresaDelReporte, FilaDeReporte, FiltroDeReporte } from '../dto/reporte.dto.js';
 
 /** El período con lo que algunos reportes necesitan además: el % de cuotas o el umbral con que se estima o se señala. */
@@ -7,20 +8,34 @@ export interface FiltroConParametro extends FiltroDeReporte {
   porcentaje: string;
 }
 
+/** El período con la unidad de superficie en que se muestran costos y rendimientos. */
+export interface FiltroConSuperficie extends FiltroDeReporte {
+  unidad: UnidadDeReporte;
+}
+
+/** Lo que la rentabilidad necesita además: la tasa del IVA (%) con que se quita el IVA de las ventas del régimen general. */
+export interface FiltroDeRentabilidad extends FiltroConSuperficie {
+  tasaDeIva: string;
+}
+
 /** Las lecturas de cada reporte de §13: filas planas, en la transacción del operador y con su seguridad (RLS). */
 export interface ConsultasDeReportes {
   hojaPorRubro(filtro: FiltroDeReporte): Promise<FilaDeReporte[]>;
-  produccionPorCiclo(filtro: FiltroDeReporte): Promise<FilaDeReporte[]>;
+  produccionPorCiclo(filtro: FiltroConSuperficie): Promise<FilaDeReporte[]>;
   movimientoDeActivos(filtro: FiltroDeReporte): Promise<FilaDeReporte[]>;
-  cultivosEnProceso(filtro: FiltroDeReporte): Promise<FilaDeReporte[]>;
+  cultivosEnProceso(filtro: FiltroConSuperficie): Promise<FilaDeReporte[]>;
+  ciclosAbiertosConCosechaVendida(filtro: FiltroDeReporte): Promise<FilaDeReporte[]>;
   lineasSinAsignar(filtro: FiltroDeReporte, ofrece: { libro: boolean; bancos: boolean }): Promise<FilaDeReporte[]>;
   bolsasDeLasLocalidades(filtro: FiltroDeReporte): Promise<FilaDeReporte[]>;
   conciliacionDeInsumos(filtro: FiltroDeReporte): Promise<FilaDeReporte[]>;
+  salidasAProduccionSinOrigen(filtro: FiltroDeReporte): Promise<FilaDeReporte[]>;
   jornales(filtro: FiltroDeReporte): Promise<FilaDeReporte[]>;
   jornalesSinIgss(filtro: FiltroConParametro): Promise<FilaDeReporte[]>;
   perdidas(filtro: FiltroDeReporte): Promise<FilaDeReporte[]>;
-  rentabilidad(filtro: FiltroDeReporte): Promise<FilaDeReporte[]>;
-  rendimientos(filtro: FiltroDeReporte): Promise<FilaDeReporte[]>;
+  rentabilidad(filtro: FiltroDeRentabilidad): Promise<FilaDeReporte[]>;
+  rentabilidadPorParcela(filtro: FiltroDeRentabilidad): Promise<FilaDeReporte[]>;
+  rendimientos(filtro: FiltroConSuperficie): Promise<FilaDeReporte[]>;
+  rendimientosPorParcela(filtro: FiltroConSuperficie): Promise<FilaDeReporte[]>;
   registroDeAplicaciones(filtro: FiltroDeReporte): Promise<FilaDeReporte[]>;
   cosechasEnCarencia(filtro: FiltroDeReporte): Promise<FilaDeReporte[]>;
   balanceDeProduccion(filtro: FiltroDeReporte): Promise<FilaDeReporte[]>;
@@ -40,4 +55,8 @@ export interface ParametrosDeReportes {
   cuotaParaEstimar(operador: Operador): Promise<string>;
   /** El % del valor cosechado desde el cual un subproducto recibido tras el cierre deja de ser de poca importancia. */
   umbralDeSubproducto(operador: Operador): Promise<string>;
+  /** La tasa del IVA en porcentaje (`"12"`): la de ley que usan Libro de compras y Ventas, no una de Cultivos. */
+  tasaDeIva(operador: Operador): Promise<string>;
+  /** La unidad de superficie de la empresa (`parcelas.unidades.unidad_para_mostrar`) con sus factores de conversión. */
+  unidadDeSuperficie(operador: Operador): Promise<UnidadDeReporte>;
 }

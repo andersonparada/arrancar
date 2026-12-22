@@ -1,0 +1,38 @@
+import { aCentavos, deCentavos } from '../../core/compartido/dominio/centavos.js';
+
+/** Lo que se sabe de un ciclo para revisar si su costo pasa del valor neto de lo que se espera cosechar (§3.6). */
+export interface BaseDelDeterioro {
+  /** Lo gastado a la fecha del reporte (costo real, sin restar cosechas ni pérdidas). */
+  gastado: string;
+  /** Todo el presupuesto del ciclo; `"0.00"` si no tiene. */
+  presupuestoTotal: string;
+  /** Lo presupuestado para meses posteriores a la fecha del reporte. */
+  presupuestoPosterior: string;
+  /** Producción esperada × precio de referencia del principal × (1 − costos de venta); nulo sin producción esperada o sin precio. */
+  valorNeto: string | null;
+}
+
+/** El resultado: el monto (nulo si no hay con qué compararlo) y de qué se partió. */
+export interface DeterioroPosible {
+  monto: string | null;
+  /** Sin presupuesto se compara solo lo gastado. */
+  soloGastado: boolean;
+  /** Sin producción esperada o sin precio no hay valor neto: `sin_precio_para_valor_neto`. */
+  sinValorNeto: boolean;
+}
+
+/**
+ * Deterioro posible: lo gastado más lo que falta por gastar del presupuesto (lo mayor entre el presupuesto total menos
+ * lo gastado y el de los meses posteriores) contra el valor neto de lo que se espera cosechar. Sin presupuesto solo
+ * cuenta lo gastado. Compara costo bruto con producción total: nunca mezcla un saldo ya rebajado por cosechas con la
+ * producción completa. Es un aviso, no una partida (LAT art. 21: no es deducible hasta que la pérdida se realiza).
+ */
+export function deterioroPosible(base: BaseDelDeterioro): DeterioroPosible {
+  if (base.valorNeto === null) return { monto: null, soloGastado: false, sinValorNeto: true };
+  const gastado = aCentavos(base.gastado);
+  const total = aCentavos(base.presupuestoTotal);
+  const soloGastado = total <= 0;
+  const pendiente = soloGastado ? 0 : Math.max(total - gastado, aCentavos(base.presupuestoPosterior), 0);
+  const exceso = gastado + pendiente - aCentavos(base.valorNeto);
+  return { monto: deCentavos(Math.max(exceso, 0)), soloGastado, sinValorNeto: false };
+}

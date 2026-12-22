@@ -1301,7 +1301,7 @@ igual cada uno tiene su prueba con un usuario de una sola localidad.
 | CU-8c | Cierre en la ficha del ciclo; **pendiente de la respuesta del 2026-12-21 a los hallazgos de CU-8:** mostrar el aviso `cosechas_tras_cierre_fuera_del_costo` al reabrir y marcar «Recibida tras el cierre» en la pestaña Cosechas del ciclo (si el DTO no trae la marca, la suma);  iniciar producción y retirar en la plantación; **pendiente de CU-7c (segunda revisión, 2026-12-15):** el camino «reabrir el ciclo» de la guía del subproducto (`GuiaDeSubproductoTrasCierre`) pasa a llevar a la acción de reabrir, con su permiso | frontend | CU-8, CU-7c | — |
 | **CU-9** | **Hecho (servidor, 2026-12-21; «CU-9 hecho» al final, con decisiones y pendientes; migraciones `0052` y `0053`). Con la respuesta del 2026-12-21 a los hallazgos de la revisión: corregir y quitar el saldo inicial, desligar el activo, montos reservados en la revisión y en la apertura, avisos sin el recorte de localidad y pruebas de la bolsa común y del Excel sin permisos. **Pendiente de otros pasos:** el filtro de cifras de los cierres guardados (paso de Empresas, compartido con Planilla PL-13); el rol sugerido de contador con `cultivos.costos.ver` (cuando se definan los roles de fábrica); `seguridad` revisa las rutas nuevas y `arquitecto-de-datos` confirma el estado del ciclo al quitar el saldo y la regla de reabrir la carga con un período contable cerrado; el cliente de la carga inicial; la acción «revertir inicio de producción» (no entra en CU-9).** Carga inicial: saldo inicial en el Excel de ciclos y en `POST …/ciclos/:id/saldo-inicial`, plantaciones con activo existente (`POST …/plantaciones/:id/ligar-activo`), `revisar_cierre_de_carga`, `saldos_de_auxiliares`, `llaves_de_enlace`, `fecha_de_inicio_por_cambiar` | backend | CU-8 | — |
 | **CU-AR** | Acta de la pérdida con `AdjuntadorDeDocumento`, llave compuesta a `core.archivos`, `sha256`, sin borrar el anterior si CU-P25 = a | backend + frontend | CU-7 | CU-P25 |
-| **CU-10** | **Hecho (servidor, 2026-12-21; «CU-10 hecho» al final, con decisiones y pendientes; sin migraciones).**  Reportes de §13 (rentabilidad lee `cuentas_por_cobrar.lineas_de_venta` por el lote), con las líneas sin asignar y el deterioro, más «Jornales sin IGSS», «Balance de producción» y «Salidas de cosecha sin documento» (§22.1, §22.7); prueba de cada reporte con un usuario de una sola localidad **Pendiente de la respuesta del 2026-12-21 a los hallazgos de CU-8:** el reporte da, solo con `cultivos.costos.ver`, el peso neto de cada cosecha recibida tras el cierre sobre lo cosechado del ciclo y señala las que pasan `cultivos.cosechas.umbral_subproducto_importante` (pueden ser en realidad un coproducto); sin configuración nueva. | backend | CU-9 | CU-P26, CU-P30 |
+| **CU-10** | **Hecho (servidor, 2026-12-21; «CU-10 hecho» al final, con decisiones y pendientes; migración `0054`, la parcela de la cosecha). Hallazgos de la revisión de Opus corregidos el 2026-12-21: ver «CU-10: hallazgos de la revisión de Opus»: ingresos de la rentabilidad sin IVA y en quetzales, devoluciones, superficie en la unidad de la empresa, rendimientos y rentabilidad por parcela, ciclos abiertos con cosecha vendida, conciliación solo de Cultivos, deterioro posible y sus pruebas. Pendientes de este paso: la rentabilidad resta las notas de crédito sin devolución cuando llegue VCJ-14; la prueba con un tipo de cambio distinto de 1 cuando Ventas acepte otra moneda; la pantalla de la cosecha con su parcela (CU-7c/CU-8c).**  Reportes de §13 (rentabilidad lee `cuentas_por_cobrar.lineas_de_venta` por el lote), con las líneas sin asignar y el deterioro, más «Jornales sin IGSS», «Balance de producción» y «Salidas de cosecha sin documento» (§22.1, §22.7); prueba de cada reporte con un usuario de una sola localidad **Pendiente de la respuesta del 2026-12-21 a los hallazgos de CU-8:** el reporte da, solo con `cultivos.costos.ver`, el peso neto de cada cosecha recibida tras el cierre sobre lo cosechado del ciclo y señala las que pasan `cultivos.cosechas.umbral_subproducto_importante` (pueden ser en realidad un coproducto); sin configuración nueva. | backend | CU-9 | CU-P26, CU-P30 |
 | CU-10c | Pantallas de reportes; muestra lo recibido tras el cierre que pasa del umbral (pendiente de la respuesta del 2026-12-21 a los hallazgos de CU-8) | frontend | CU-10 | — |
 | **CU-CT** | Reglas de Contabilidad de §9.3 (con el destino de lo salido en el cierre y el inventario del insumo en la variación) | backend | CU-0c, CU-8, CU-6f | — |
 | CU-QA | Punta a punta: catálogo → plantación de café en formación → papaya como ciclo productivo → milpa anual en dos parcelas con cuerdas dividida en silo y grano → tabaco con calidades → labores desde el celular con jornaleros con y sin IGSS → labores desde el celular → aplicación con carencia → asignar una factura de arrendamiento y repartir la bolsa → cosechas parciales → venta → cierre con ajuste → rentabilidad; usuario de una sola localidad sin `costos.ver` | pruebas-qa | todo | — |
@@ -4326,16 +4326,123 @@ Trece reportes de §13 en `GET /cultivos/reportes/<clave>` y `…/exportar` (per
 1. **Un solo motor, copia del de Planilla.** `ConsultarReporte` y `ExportarReporte` arman el reporte desde una `DefinicionDeReporte` (columnas, qué suma, secciones aparte) y un puerto `ConsultasDeReportes` que devuelve filas planas. Quien no ve costos pierde las columnas de dinero; un reporte todo de dinero se niega. Cada exportación queda en la auditoría (`cultivos.reportes`, acción `exportar`) en la misma transacción; consultar tiene límite de 60 por minuto por usuario y exportar de 10.
 2. **Avisos de alcance (S-14, CU-P26 = a).** Los reportes que leen Inventarios o Ventas con la seguridad del usuario avisan «Solo incluye las bodegas que usted ve» y «Solo incluye las ventas de las cajas que usted ve» cuando no tiene el alcance total de `inventarios.bodegas` o `cuentas-por-cobrar.cajas`. Sin Ventas y cobros, la rentabilidad avisa que solo hay estimada.
 3. **Ingreso por lote.** La línea de venta no guarda el lote; el ingreso de una salida por venta se reparte del total de las líneas del mismo artículo de esa venta por la cantidad que salió de cada lote. El costo es el de la salida de Inventarios.
-4. **Superficie en hectáreas.** Los reportes dan hectáreas (m² ÷ 10,000) y rendimiento por hectárea: la manzana depende de las varas por manzana que configura cada empresa y no se convierte aquí.
+4. **Superficie en hectáreas (anulada el 2026-12-21: ver «CU-10: hallazgos de la revisión de Opus», punto 3).** Los reportes dan hectáreas (m² ÷ 10,000) y rendimiento por hectárea: la manzana depende de las varas por manzana que configura cada empresa y no se convierte aquí.
 5. **Períodos.** «Cultivos en proceso», el movimiento (saldo final), el balance y la hoja de costo (lo real) miden hasta `hasta`; máximo 366 días; sin fechas, del 1 de enero a hoy.
 6. **Deterioro posible (§3.6).** Lo gastado más lo que falta del presupuesto (lo mayor entre el total menos lo real y el presupuesto de los meses posteriores) menos el valor neto de la producción esperada (precio de referencia del principal menos costos de venta); sin producción esperada, sin precio o sin presupuesto sale vacío. Es solo un aviso.
 
 **Pendientes:**
 - **CU-10c** (pantallas): las trece pantallas de reportes, con la marca de los que pasan el umbral en `recibido-tras-el-cierre`.
-- **Manzanas** en la producción, el rendimiento y el costo por manzana de la hoja de costo (hoy hectáreas).
+- ~~Manzanas~~ (cerrado el 2026-12-21: los reportes siguen la unidad de Parcelas; ver «CU-10: hallazgos de la revisión de Opus»).
 - **Jornales pagados** contra devengados y el saldo de `jornales_por_pagar`: llegan con CU-CT (Contabilidad).
-- **Rentabilidad por parcela** y **devoluciones de venta**: la rentabilidad no resta las devoluciones ni las notas de crédito y no se parte por parcela.
-- **Ciclos abiertos con cosecha vendida** al 31 de diciembre (aviso de `revisar_cierre`): lo da Contabilidad con CU-CT; aquí solo se ve la rentabilidad del período.
+- ~~Rentabilidad por parcela y devoluciones de venta~~ (cerrado el 2026-12-21; siguen pendientes las notas de crédito sin devolución, que llegan con VCJ-14).
+- ~~Ciclos abiertos con cosecha vendida~~ (cerrado el 2026-12-21: sección fija de «Cultivos en proceso», con o sin Contabilidad).
 - **Acta de la pérdida:** el reporte usa el soporte (`ninguno` e `informe_tecnico` salen como «sin acta»); el acta escaneada llega con CU-AR.
-- **Conciliación de insumos** compara contra todas las salidas a producción de las bodegas que el usuario ve, no solo las de Cultivos (otro módulo que use esa clase de salida aparecerá como diferencia).
+- ~~Conciliación de insumos contra todas las salidas~~ (cerrado el 2026-12-21: solo las de Cultivos).
 
+
+### CU-10: hallazgos de la revisión de Opus (2026-12-21)
+
+#### Respuesta del representante del usuario (2026-12-21) a los hallazgos de la revisión de CU-10 (reportes de Cultivos)
+
+Resume los dictámenes de `contador-guatemala` y `agronomo-guatemala` y los acepta. Donde no coinciden se anota cuál se tomó. Las confirmaciones del contador que pedía el diseño quedan cumplidas con su dictamen. El dueño puede revisarla y cambiarla.
+
+**Dictámenes en breve**
+- **Contador.** Correcto con ajustes. Los puntos 1, 2 y 4 son reglas contables y se corrigen antes de unir:
+  - IVA: Ley del IVA arts. 3 y 10, NIIF Pymes 23.4.
+  - Devengado: NIIF Pymes 2.36 y 13.20.
+  - Devoluciones: NIIF Pymes 23.3.
+  - Los puntos 3 y 5 los decide el representante.
+  - La fórmula del deterioro es correcta y conservadora. Fiscalmente no es deducible hasta que la pérdida se realiza (LAT art. 21), así que Cultivos no hace partida.
+- **Agrónomo.** Correcto con ajustes.
+  - En Guatemala la hoja de costo y los rendimientos se llevan por manzana (quintales y quetzales por manzana).
+  - Los ciclos que cruzan el 31 de diciembre con cosecha vendida pasan todos los años: papaya, tabaco y milpa de segunda.
+  - Las salidas de la misma bodega para Ganadería o Maquinaria dan diferencias falsas en la conciliación.
+  - Sin presupuesto, la finca chica nunca vería el deterioro.
+
+**1. Ingresos de la rentabilidad: IVA y moneda (alto). Decidido; es regla, no opción.**
+- Se usa la misma regla con la que Ventas y cobros arma su partida. Cultivos no inventa otra.
+- Régimen copiado en la venta (`ventas.regimen_iva`, nunca el régimen actual de la empresa):
+  - `general` y línea `gravada`: ingreso = round(total ÷ (1 + tasa), 2), por línea, como el Libro de ventas. La tasa se lee del mismo parámetro de ley que usa Ventas; no se escribe en Cultivos.
+  - `general` y línea `exenta`: el total.
+  - Pequeño contribuyente (normal o electrónico), contribuyente agropecuario, primario y pecuario, no afiliado o nulo: el total, porque la cuota es un gasto y no se separa del precio.
+- La venta de control de una empresa del régimen general también lleva IVA dentro y se le quita igual (Ley del IVA art. 3).
+- Moneda: el ingreso se multiplica por `ventas.tipo_de_cambio` antes de quitar el IVA. Hoy v1 solo acepta quetzales, pero la conversión queda hecha y probada.
+- La retención de IVA que hace el comprador (por ejemplo la tabacalera) no rebaja el ingreso: es un crédito.
+- La «existencia al precio de referencia» usa un precio sin IVA. La leyenda lo dice.
+- Se quita la nota «sin IVA descontado de la línea».
+- Pruebas mínimas:
+  - Q112 gravada en el régimen general da Q100.
+  - La misma venta en una empresa de pequeño contribuyente o de contribuyente agropecuario da Q112.
+  - Una línea exenta da su total.
+  - Un tipo de cambio distinto de 1, en cuanto la base lo permita.
+
+**2. Ciclos abiertos con cosecha vendida (medio). Decidido.**
+- «Cultivos en proceso» trae **siempre** la sección aparte, esté o no activa Contabilidad. §3.6 la exige al menos sin Contabilidad, y mostrarla siempre ayuda a decidir si se cierra el ciclo antes de fin de año.
+- Qué ciclos entran: los que siguen sin cerrar a la fecha `hasta` y tienen salidas por venta de sus lotes.
+- Columnas: ciclo, parcelas, fecha de la última cosecha, cantidad vendida en el ejercicio, su costo provisional (solo con `cultivos.costos.ver`) y el aviso «Ciclo abierto con cosecha vendida: la diferencia del cierre caerá en el ejercicio siguiente».
+- No es configurable.
+
+**3. Superficie y apertura por parcela (medio). Decidido; entra en CU-10.**
+- **Unidad:** los reportes siguen la configuración que ya existe, `parcelas.unidades.unidad_para_mostrar` (empresa o instalación; por omisión `manzana`). La conversión sale de `parcelas/dominio/superficie.ts` con los factores de la empresa (metros por vara, varas cuadradas por manzana, varas por lado de la cuerda). No se agrega configuración nueva.
+  - La hoja de costo da costo por unidad de superficie y por unidad de cosecha.
+  - Los rendimientos dan cantidad por unidad de superficie («qq/mz», «cajas/mz»; la unidad de cosecha es la del artículo).
+  - Si la unidad elegida no es la hectárea, la hectárea va al lado en una columna secundaria, para comparar con referencias técnicas y compradores.
+  - Se anula la decisión 4 del programador (hectáreas fijas).
+- **Rendimientos por parcela:** se abren por parcela con `cosechas.parcela_id`. Lo cosechado sin parcela sale en una fila «Sin parcela», sin repartir.
+- **Rentabilidad por parcela, opción a** (la recomiendan los dos especialistas):
+  - Costo directo a la parcela cuando el origen la trae (labores, jornales, aplicaciones).
+  - El resto del costo del ciclo se reparte por la superficie sembrada de cada parcela en el ciclo (NIIF Pymes 13.10, base racional).
+  - Ingreso: por la parcela de la cosecha del lote; si no se sabe, repartido por superficie.
+  - Toda cifra repartida lleva la marca «repartido por superficie», y la leyenda aclara que es información de gestión.
+
+**4. Devoluciones y notas de crédito (medio). Decidido; es regla, no opción.**
+- **Devolución de venta con regreso a bodega:**
+  - Resta su ingreso neto, sin IVA y en quetzales con la regla del punto 1, en la fecha de la devolución.
+  - Se liga al lote y al ciclo por `movimiento_de_origen_id` de la salida.
+  - También resta el costo de lo vendido, al costo de su salida (CV-7).
+- **Ventas anuladas:** quedan fuera.
+- **Nota de crédito sin devolución** (rebaja por calidad, humedad o reclasificación):
+  - Resta solo ingreso, al ciclo de la venta de origen.
+  - Se reparte por lotes igual que el ingreso (decisión 3 del programador).
+  - Como las notas de crédito llegan con VCJ-14, queda anotado: cuando VCJ-14 esté hecho, la rentabilidad las suma.
+- Prueba: con una devolución, la rentabilidad y el balance de producción cuadran en cantidad vendida.
+
+**5. Conciliación de insumos (medio). Decidido; se toma la forma del contador.**
+- Lo aplicado en Cultivos se compara solo contra las `salida_a_produccion` cuyo documento de Inventarios tiene `modulo_de_origen` = Cultivos.
+- Las salidas a producción **sin módulo de origen** (hechas a mano en Inventarios) van en una sección aparte, «Salidas a producción sin origen en Cultivos», por artículo, mes y bodega. No cuentan como diferencia, pero quedan a la vista: son las sospechosas de desvío.
+- Las salidas de otro módulo conocido (Ganadería, Maquinaria, Producción) quedan fuera.
+- No se toma, por ahora, la propuesta más amplia del agrónomo de mostrar también consumos y ajustes de esos artículos. Los ajustes ya tienen su control en Inventarios, y se puede sumar después sin cambiar lo cerrado.
+- No es configurable.
+
+**6. Deterioro posible y pruebas (medio). Decidido.**
+- **Fórmula base:** se mantiene la decisión 6 del programador. Gastado + presupuesto pendiente (lo mayor de las dos medidas) contra producción esperada × precio de referencia del principal, sin IVA, − costos de venta.
+- **Cosechas parciales:** si el costo usado es el saldo del ciclo, ya rebajado por las cosechas a costo provisional, se compara contra la producción esperada **pendiente** (esperada − cosechada del principal, mínimo 0). Nunca se mezcla saldo con producción total, para no dar avisos falsos en papaya o café.
+- **Sin presupuesto:** se compara solo lo gastado contra el valor neto, con la leyenda «sin presupuesto: solo lo gastado». Si lo gastado ya pasa el valor neto, el deterioro es seguro.
+  - Así, con la opción del agrónomo, cambia el «vacío sin presupuesto» del programador.
+  - Es lo conservador: es solo un aviso y la finca chica no carga presupuesto.
+- **Sin producción esperada o sin precio:** sale vacío, con el aviso `sin_precio_para_valor_neto`.
+- **Leyenda:** dice que solo cuenta el producto principal, sin coproductos, y que no es partida contable.
+- **Pruebas que hay que agregar antes de unir:**
+  - Deterioro, con los casos de finca del agrónomo:
+    - milpa sin deterioro;
+    - tabaco con granizo, deterioro de 50,000;
+    - papaya con cosechas escalonadas, sin aviso falso;
+    - ciclo sin presupuesto, deterioro de 10,000;
+    - uno vacío sin producción esperada y uno vacío sin precio.
+    - Se prueban en la hoja de costo y en «Cultivos en proceso».
+  - Rentabilidad con un usuario que no ve una caja: las ventas de esa caja quedan fuera del ingreso (CU-P26 = a), no solo la nota.
+  - Filas reales en las líneas sin asignar y en las cosechas dentro de la carencia.
+  - Aislamiento por localidad: el escenario trae ventas, salidas sin documento y cierres en la localidad que el usuario no ve, y el usuario tiene acceso a las bodegas, para que las filas salgan por la localidad y no por la bodega.
+
+**Pendientes que se cierran con esta respuesta:** manzanas, rentabilidad por parcela, devoluciones, ciclos abiertos con cosecha vendida y conciliación de insumos. Siguen como estaban: notas de crédito (VCJ-14), jornales pagados (CU-CT), acta escaneada (CU-AR) y pantallas (CU-10c).
+
+*Nota del programador (2026-12-21):* hecho sin tocar el formato de la respuesta.
+
+- **Ingresos (punto 1).** `ventas-de-los-lotes.sql.ts` arma el ingreso neto por venta y artículo (`neto_p`): `round(total ÷ (1 + tasa), 2)` por línea solo con `regimen_iva = 'general'` y línea `gravada`, y el total en los demás casos; se multiplica por `tipo_de_cambio`. La tasa llega por `ParametrosDeReportes.tasaDeIva` (clave `libro-de-compras.iva.tasa`). La prueba con un tipo de cambio distinto de 1 **no se pudo escribir**: la base lo impide hoy (`ventas_solo_quetzales`); la conversión está en la consulta y se probará cuando Ventas acepte otra moneda.
+- **Devoluciones (punto 4).** `venta_p` suma las ventas del período y resta, en la fecha de la devolución, la parte de ingreso y de costo de su salida (`movimiento_de_origen_id`). Prueba: con una devolución de 5 de 20, la rentabilidad da Q37.50 y el balance de producción da 15 vendidos con diferencia 0. Las notas de crédito sin devolución quedan para VCJ-14 (la leyenda lo dice).
+- **Superficie y parcelas (punto 3).** `unidadDeReporte` (dominio, con pruebas) convierte con los factores de Parcelas y la unidad de `parcelas.unidades.unidad_para_mostrar`; `columnasConUnidad` pone la unidad en los títulos y deja la hectárea solo si la unidad es otra. **Migración `0054`: `cosechas.parcela_id`** (nula; llave compuesta a `parcelas_de_ciclos`). El diseño la nombraba pero la tabla no la tenía (CU-7 decidió «no lleva `parcela_id`»); se agregó como dato opcional de la solicitud de cosecha (`parcelaId`, validado contra las parcelas del ciclo: `cosecha_invalida`). Una cosecha sin parcela sale en «Sin parcela». Un lote puede recibir varias cosechas: el ingreso de una venta se reparte entre las parcelas por lo cosechado de cada una, y la parte sin parcela se reparte por superficie.
+- **Ciclos abiertos (punto 2).** Sección fija `ciclos-abiertos-con-cosecha-vendida` de «Cultivos en proceso»: ciclos sin cerrar a `hasta` con salidas por venta de sus lotes en el período (se toma el período pedido como «ejercicio»); cantidad y costo son netos de devoluciones; «Cultivos en proceso» ahora avisa «Solo incluye las bodegas que usted ve».
+- **Conciliación (punto 5).** Se compara solo contra los documentos con `modulo_de_origen = 'cultivos'`. **Hallazgo:** Inventarios exige módulo de origen a toda `salida_a_produccion` (`documentos_origen_segun_clase`), así que la sección «sin origen» existe como resguardo pero hoy sale vacía y no se pudo probar con filas; lo hecho a mano en Inventarios son salidas por consumo, ajustes o conteos, que el diseño decidió no mostrar aquí (decisión del punto 5). Pendiente para quien lo decida: mostrar consumos de los artículos de insumo.
+- **Deterioro (punto 6).** La fórmula pasó al dominio (`deterioroPosible`, con los casos de finca) y las consultas solo traen sus insumos. Se compara el costo **bruto** gastado contra la producción esperada **completa** (nunca el saldo contra la producción total), así que la regla de la producción pendiente no hace falta; sin presupuesto compara solo lo gastado («Sin presupuesto: solo lo gastado»); sin producción esperada o sin precio sale vacío con `sin_precio_para_valor_neto`. Pruebas de API en la hoja de costo y en «Cultivos en proceso», incluido un ciclo con presupuesto de meses posteriores (Q45).
+- **Pruebas.** `cultivos-reportes-rentabilidad` (IVA por régimen, anulada, por parcela, rendimientos por parcela, usuario sin caja, aislamiento por localidad con bodegas y caja a la vista y su contraste, devoluciones), `cultivos-reportes-avisos` (líneas sin asignar de Libro de compras y Bancos, cosecha dentro de la carencia, conciliación), `cultivos-reportes-deterioro`, y el contraste con acceso a la localidad en `…-tras-el-cierre`. `cultivos-reportes-quien-los-ve` ahora arma la cuenta con Ventas y cobros: sin él la prueba de las cajas no podía pasar (ya fallaba antes de este paso). La etiqueta de la cosecha en «dentro de la carencia» y «recibido tras el cierre» ya no sale «0-1» cuando la numeración no lleva año.
+- **Pendientes.** Notas de crédito sin devolución (VCJ-14); prueba con tipo de cambio distinto de 1; la cosecha con su parcela en las pantallas (CU-7c/CU-8c) y las columnas dinámicas de superficie en CU-10c.

@@ -8,6 +8,7 @@ import { BolsaDeLaLocalidadDrizzle } from './bolsa-de-la-localidad.drizzle.js';
 import { ConsultasDeReportesDeCampo } from './consultas-de-reportes-de-campo.drizzle.js';
 import { ConsultasDeReportesDeCostos } from './consultas-de-reportes-de-costos.drizzle.js';
 import { ConsultasDeReportesDeLotes } from './consultas-de-reportes-de-lotes.drizzle.js';
+import { ConsultasDeRentabilidad } from './consultas-de-rentabilidad.drizzle.js';
 import { ConsultasPorAsignarDrizzle } from './consultas-por-asignar.drizzle.js';
 
 const filaDeLinea = (linea: LineaPorAsignarDto): FilaDeReporte => ({
@@ -32,6 +33,7 @@ const filaDeMovimiento = (movimiento: MovimientoPorAsignarDto): FilaDeReporte =>
 export class ConsultasDeReportesDrizzle implements ConsultasDeReportes {
   private readonly costos = new ConsultasDeReportesDeCostos();
   private readonly lotes = new ConsultasDeReportesDeLotes();
+  private readonly ganancia = new ConsultasDeRentabilidad();
   private readonly campo = new ConsultasDeReportesDeCampo();
   private readonly porAsignar = new ConsultasPorAsignarDrizzle();
   private readonly bolsa = new BolsaDeLaLocalidadDrizzle();
@@ -40,7 +42,9 @@ export class ConsultasDeReportesDrizzle implements ConsultasDeReportes {
   produccionPorCiclo = this.costos.produccionPorCiclo;
   movimientoDeActivos = this.costos.movimientoDeActivos;
   cultivosEnProceso = this.costos.cultivosEnProceso;
-  rentabilidad = this.lotes.rentabilidad;
+  rentabilidad = this.ganancia.rentabilidad;
+  rentabilidadPorParcela = this.ganancia.rentabilidadPorParcela;
+  ciclosAbiertosConCosechaVendida = this.lotes.ciclosAbiertosConCosechaVendida;
   balanceDeProduccion = this.lotes.balanceDeProduccion;
   salidasSinDocumento = this.lotes.salidasSinDocumento;
   ventasDeControlSinRegularizar = this.lotes.ventasDeControlSinRegularizar;
@@ -50,6 +54,8 @@ export class ConsultasDeReportesDrizzle implements ConsultasDeReportes {
   jornalesSinIgss = this.campo.jornalesSinIgss;
   perdidas = this.campo.perdidas;
   rendimientos = this.campo.rendimientos;
+  rendimientosPorParcela = this.campo.rendimientosPorParcela;
+  salidasAProduccionSinOrigen = this.campo.salidasAProduccionSinOrigen;
   registroDeAplicaciones = this.campo.registroDeAplicaciones;
   cosechasEnCarencia = this.campo.cosechasEnCarencia;
 

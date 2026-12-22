@@ -26,6 +26,7 @@ const entorno = usarEntornoApi();
 let e: EscenarioDeSiembras;
 let propietario: ClienteApi;
 let cicloId = '';
+let bodegaId = '';
 
 async function configurar(clave: string, valor: unknown): Promise<void> {
   await entorno.soporte.put('/api/sesion/empresa-activa', { empresaId: e.cuenta.empresaId });
@@ -40,7 +41,7 @@ async function configurar(clave: string, valor: unknown): Promise<void> {
 /** Un ciclo perdido por completo y cerrado, al que después llega un rastrojo de 50 unidades a Q1.00. */
 async function prepararCicloConRastrojo(): Promise<void> {
   const referencias = await crearReferencias(propietario);
-  const bodegaId = await crearBodega(propietario);
+  bodegaId = await crearBodega(propietario);
   const articulo = (tipoDeInventario: 'producto_terminado' | 'materia_prima') =>
     crearArticuloDe(e.cuenta, referencias, { tipoDeInventario, manejaLotes: tipoDeInventario !== 'materia_prima' });
   const [maizId, rastrojoId, insumoId] = [
@@ -136,7 +137,7 @@ describe('cosechas recibidas tras el cierre', () => {
     expect(respuesta.cuerpo.notas).toContain('Umbral: 100 %.');
   });
 
-  it('sin costos.ver da 403 y quien ve otra localidad no recibe la cosecha', async () => {
+  it('sin costos.ver da 403 y quien ve otra localidad, con la bodega a la vista, no recibe la cosecha', async () => {
     const usuario = (nombres: string, permisos: string[]) =>
       crearUsuarioConPermisos(entorno, e.cuenta, { nombres, apellidos: 'Cierre', permisos });
     const sinCostos = await usuario('Sincostos', ['cultivos.reportes.ver']);
@@ -147,11 +148,23 @@ describe('cosechas recibidas tras el cierre', () => {
       'empresas.localidades.crear',
       'empresas.tipos-de-localidad.ver',
     ]);
-    await crearLocalidadDePrueba(deOtraLocalidad, 'TC-OTRA');
+    const otraId = await crearLocalidadDePrueba(deOtraLocalidad, 'TC-OTRA');
+    const usuarioId = (await deOtraLocalidad.get('/api/sesion')).cuerpo.usuario.id as string;
+    const darAcceso = async (localidadIds: string[]) => {
+      const respuestas = [
+        await propietario.put(`/api/empresas/localidades/accesos/${usuarioId}`, { localidadIds }),
+        await propietario.put(`/api/inventarios/bodegas/accesos/${usuarioId}`, { bodegaIds: [bodegaId] }),
+      ];
+      expect(respuestas.map((r) => r.estado)).toEqual([200, 200]);
+    };
 
     expect((await sinCostos.get(RUTA)).estado).toBe(403);
+    await darAcceso([otraId]);
     const ajena = await deOtraLocalidad.get(RUTA);
     expect(ajena.estado).toBe(200);
     expect(ajena.cuerpo.filas).toEqual([]);
+    await darAcceso([otraId, e.localidadId]);
+    const conAcceso = await deOtraLocalidad.get(RUTA);
+    expect(conAcceso.cuerpo.filas).toEqual([expect.objectContaining({ ciclo: 'TC-CIC', papel: 'subproducto' })]);
   });
 });

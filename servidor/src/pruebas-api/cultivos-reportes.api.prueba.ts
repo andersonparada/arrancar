@@ -36,7 +36,14 @@ describe('reportes de dinero por ciclo', () => {
     expect(delCiclo[1]).toMatchObject({ presupuesto: '0.00', real: jornales.toFixed(2) });
     expect(hoja.totales).toMatchObject({ presupuesto: '30.00' });
     const produccion = hoja.secciones.find((s) => s.clave === 'produccion')!.filas;
-    expect(produccion.find((f) => f.ciclo === 'RP-1')).toMatchObject({ cosechado: '50.0000', cultivo: 'Maíz' });
+    expect(produccion.find((f) => f.ciclo === 'RP-1')).toMatchObject({
+      ...{ cosechado: '50.0000', cultivo: 'Maíz', superficie: '0.5000', rendimiento: '100.00' },
+      deterioroPosible: null,
+    });
+    expect(hoja.secciones.find((s) => s.clave === 'produccion')!.notas.join(' ')).toContain(
+      'sin_precio_para_valor_neto',
+    );
+    expect(hoja.notas.join(' ')).toContain('por manzana');
   });
 
   it('el movimiento de activos biológicos cuadra con el auxiliar de los ciclos', async () => {
@@ -61,7 +68,11 @@ describe('reportes de dinero por ciclo', () => {
       costoAcumulado: '20.00',
       parcelas: '1',
     });
-    expect(proceso.secciones.map((s) => s.clave)).toEqual(['sin-asignar', 'bolsas']);
+    expect(proceso.secciones.map((s) => s.clave)).toEqual([
+      'sin-asignar',
+      'bolsas',
+      'ciclos-abiertos-con-cosecha-vendida',
+    ]);
     expect(proceso.secciones[1]!.filas).toEqual([{ localidad: expect.any(String), saldo: '0.00' }]);
   });
 

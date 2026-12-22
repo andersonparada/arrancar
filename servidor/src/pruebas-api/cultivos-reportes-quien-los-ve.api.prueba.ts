@@ -20,7 +20,7 @@ let propietario: ClienteApi;
 const reporte = leerReporte;
 
 beforeAll(async () => {
-  x = await armarEscenarioDeReportes(entorno, 'propietarioreportesvistos');
+  x = await armarEscenarioDeReportes(entorno, 'propietarioreportesvistos', ['cuentas-por-cobrar']);
   propietario = x.propietario;
 });
 

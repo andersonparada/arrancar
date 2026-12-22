@@ -52,6 +52,7 @@ export function datosDeCosecha(entrada: Origen & { ciclo: Ciclo; recibidaTrasCie
   const { ciclo, solicitud, preparada, costeada, recibidaTrasCierre } = entrada;
   return {
     cicloId: ciclo.id.valor,
+    parcelaId: solicitud.parcelaId,
     localidadId: ciclo.instantanea().localidadId,
     fecha: solicitud.fecha,
     bodegaId: solicitud.bodegaId,

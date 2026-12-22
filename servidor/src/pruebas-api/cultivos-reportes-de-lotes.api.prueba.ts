@@ -3,119 +3,32 @@
  * documento, ventas de control sin regularizar y rentabilidad), con una venta real de lo cosechado.
  */
 import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
-import '../modulos/core/contratos/inventarios.contratos.js';
-import type { Operador } from '../modulos/core/compartido/aplicacion/operador.js';
-import { mediador } from '../modulos/core/mediador/contexto.js';
-import { MODULOS_DE_CULTIVOS, crearArticuloDe, crearReferencias } from './cultivos.soporte.js';
-import { comoPropietario } from './soporte/consultas-de-propietario.js';
 import type { ClienteApi } from './soporte/cliente-api.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
-import {
-  RUTA_DE_CICLOS,
-  crearParcelaSembrable,
-  cuerpoDeCiclo,
-  type EscenarioDeSiembras,
-} from './soporte/escenario-de-ciclos.js';
-import { crearBodega, entrada, salida } from './soporte/escenario-de-kardex.js';
-import { crearLocalidadDePrueba, tipoDeParcelaDePrueba } from './soporte/escenario-de-parcelas.js';
+import { armarEscenarioDeLotes, type EscenarioDeLotes } from './soporte/escenario-de-lotes-vendidos.js';
+import { salida } from './soporte/escenario-de-kardex.js';
 import { leerReporte } from './soporte/escenario-de-reportes-de-cultivos.js';
-import { operadorDeLaCuenta } from './soporte/ordenes-de-bancos.js';
-import { prepararVentas, VENTAS, ventaDe, type EscenarioDeVentas } from './ventas-y-cobros.soporte.js';
 
 vi.useFakeTimers({ toFake: ['Date'], now: new Date('2026-12-10T18:00:00Z') });
 afterAll(() => vi.useRealTimers());
 
 const entorno = usarEntornoApi();
-let ventas: EscenarioDeVentas;
+let x: EscenarioDeLotes;
 let propietario: ClienteApi;
-let operador: Operador;
-let loteId = '';
-let maizId = '';
-let ventaId = '';
-
-/** El escenario de siembras sobre la cuenta de ventas: una localidad, un tipo de parcela y los cultivos de siempre. */
-async function escenarioDeSiembras(): Promise<EscenarioDeSiembras> {
-  const { cuenta } = ventas;
-  const crear = async (cuerpo: Record<string, unknown>) =>
-    (await propietario.post('/api/cultivos/cultivos', { activo: true, ...cuerpo })).cuerpo.id as string;
-  return {
-    cuenta,
-    localidadId: await crearLocalidadDePrueba(propietario, 'LOT-1'),
-    tipoId: await tipoDeParcelaDePrueba(propietario),
-    anualId: await crear({ nombre: 'Maíz', clase: 'anual', diasDeCiclo: 120 }),
-    permanenteId: await crear({
-      nombre: 'Café',
-      clase: 'permanente',
-      tratamientoDeSiembra: 'plantacion',
-      mesesDeFormacion: 30,
-    }),
-  };
-}
-
-/** Un ciclo con Q20.00 de insumos y 50 de maíz cosechados el 20 de septiembre a un lote del ciclo. */
-async function cosecharUnCiclo(e: EscenarioDeSiembras): Promise<void> {
-  const referencias = await crearReferencias(propietario);
-  const bodegaId = await crearBodega(propietario);
-  const insumoId = await crearArticuloDe(e.cuenta, referencias, { tipoDeInventario: 'materia_prima' });
-  maizId = await crearArticuloDe(e.cuenta, referencias, { tipoDeInventario: 'producto_terminado', manejaLotes: true });
-  await entrada(propietario, {
-    bodegaId,
-    fecha: '2026-03-01',
-    renglones: [{ articuloId: insumoId, cantidad: '100', costoTotal: '200.00' }],
-  });
-  const productos = await propietario.put(`/api/cultivos/cultivos/${e.anualId}/productos`, {
-    productos: [{ articuloId: maizId, papel: 'principal', cuentaEnProduccion: true, precioDeReferencia: '2.50' }],
-  });
-  expect(productos.estado, JSON.stringify(productos.cuerpo)).toBe(200);
-  const parcelaId = await crearParcelaSembrable(e, { codigo: 'PL-1', uso: 'cultivo_anual' });
-  const ciclo = await propietario.post(RUTA_DE_CICLOS, cuerpoDeCiclo(e, parcelaId, { codigo: 'LOT-CIC' }));
-  const rubro = await propietario.post('/api/cultivos/rubros', { nombre: 'Insumos', orden: 1, activo: true });
-  const cicloId = ciclo.cuerpo.id as string;
-  await propietario.post('/api/cultivos/aplicaciones', {
-    ...{ cicloId, fecha: '2026-05-10', bodegaId, rubroId: rubro.cuerpo.id },
-    renglones: [{ articuloId: insumoId, cantidad: '10' }],
-  });
-  const cosecha = await propietario.post('/api/cultivos/cosechas', {
-    ...{ cicloId, fecha: '2026-09-20', bodegaId },
-    renglones: [{ articuloId: maizId, cantidad: '50', metodoDeMedicion: 'bascula' }],
-  });
-  expect(cosecha.estado, JSON.stringify(cosecha.cuerpo)).toBe(201);
-  loteId = cosecha.cuerpo.renglones[0].loteId as string;
-  await venderDelLote(bodegaId);
-  const gasto = await salida(
-    propietario,
-    { referencias },
-    { bodegaId, fecha: '2026-10-10', renglones: [{ articuloId: maizId, cantidad: '5', loteId }] },
-  );
-  expect(gasto.estado, JSON.stringify(gasto.cuerpo)).toBe(201);
-}
-
-/** Una venta de control de Q50.00 a la que se le descargan 20 unidades del lote (el producto de venta es un servicio). */
-async function venderDelLote(bodegaId: string): Promise<void> {
-  const venta = await ventas.vendedor.post(VENTAS, ventaDe(ventas));
-  expect(venta.estado, JSON.stringify(venta.cuerpo)).toBe(201);
-  ventaId = venta.cuerpo.id as string;
-  const salidaPorVenta = await mediador.enviar(operador, 'inventarios.registrar_salida_por_venta', {
-    origen: { modulo: 'cuentas-por-cobrar', documentoId: ventaId },
-    ...{ bodegaId, fecha: '2026-10-05' },
-    renglones: [{ articuloId: maizId, cantidad: '20', loteId }],
-  });
-  await comoPropietario('update cuentas_por_cobrar.ventas set documento_de_inventario_id = $1 where id = $2', [
-    salidaPorVenta.documentoId,
-    ventaId,
-  ]);
-  await comoPropietario('update cuentas_por_cobrar.lineas_de_venta set articulo_id = $1 where venta_id = $2', [
-    maizId,
-    ventaId,
-  ]);
-}
 
 beforeAll(async () => {
-  ventas = await prepararVentas(entorno, 'Reportes de lotes', [...MODULOS_DE_CULTIVOS, 'cuentas-por-cobrar']);
-  propietario = ventas.cuenta.propietario;
-  operador = await operadorDeLaCuenta(ventas.cuenta);
-  await entorno.soporte.put('/api/sesion/empresa-activa', { empresaId: ventas.cuenta.empresaId });
-  await cosecharUnCiclo(await escenarioDeSiembras());
+  x = await armarEscenarioDeLotes(entorno, 'Reportes de lotes');
+  propietario = x.propietario;
+  const gasto = await salida(
+    propietario,
+    { referencias: x.referencias },
+    {
+      bodegaId: x.bodegaId,
+      fecha: '2026-10-10',
+      renglones: [{ articuloId: x.maizId, cantidad: '5', loteId: x.loteId }],
+    },
+  );
+  expect(gasto.estado, JSON.stringify(gasto.cuerpo)).toBe(201);
 });
 
 const reporte = (clave: string) => leerReporte(clave, propietario);
@@ -168,5 +81,33 @@ describe('reportes por el lote del ciclo', () => {
     ]);
     expect(rentabilidad.totales).toMatchObject({ ingresos: '50.00', margen: '42.00' });
     expect(rentabilidad.notas.join(' ')).not.toContain('Solo incluye');
+  });
+
+  it('cultivos en proceso avisa del ciclo abierto con cosecha vendida, esté o no Contabilidad activa', async () => {
+    const proceso = await reporte('cultivos-en-proceso');
+
+    const abiertos = proceso.secciones.find((s) => s.clave === 'ciclos-abiertos-con-cosecha-vendida')!;
+    expect(abiertos.filas).toEqual([
+      expect.objectContaining({
+        ciclo: 'LOT-CIC',
+        parcelas: '2',
+        ultimaCosecha: '2026-09-20',
+        vendido: '20.0000',
+        costoProvisional: '8.00',
+        aviso: 'Ciclo abierto con cosecha vendida: la diferencia del cierre caerá en el ejercicio siguiente',
+      }),
+    ]);
+  });
+
+  it('sin ventas de sus lotes en el período el ciclo no sale en la sección', async () => {
+    const respuesta = await propietario.get(
+      '/api/cultivos/reportes/cultivos-en-proceso?desde=2026-01-01&hasta=2026-09-01',
+    );
+
+    expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(200);
+    expect(
+      respuesta.cuerpo.secciones.find((s: { clave: string }) => s.clave === 'ciclos-abiertos-con-cosecha-vendida')
+        .filas,
+    ).toEqual([]);
   });
 });

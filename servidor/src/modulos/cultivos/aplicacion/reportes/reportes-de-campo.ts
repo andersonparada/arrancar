@@ -1,6 +1,24 @@
+import type { FilaDeReporte, SeccionDeReporte } from '../dto/reporte.dto.js';
 import { columna, NOTA_DE_ALCANCE, type DefinicionDeReporte } from './definicion-de-reporte.js';
 
-/** Conciliación de insumos: lo aplicado en los ciclos contra las salidas a producción de Inventarios, por artículo y mes. */
+/** Lo que salió a producción desde Inventarios sin que lo hiciera Cultivos: fuera de la diferencia, pero a la vista. */
+const seccionSinOrigen = (filas: FilaDeReporte[]): SeccionDeReporte => ({
+  clave: 'salidas-sin-origen',
+  titulo: 'Salidas a producción sin origen en Cultivos',
+  columnas: [
+    columna('mes', 'Mes', 'fecha'),
+    columna('articulo', 'Artículo'),
+    columna('bodega', 'Bodega'),
+    columna('cantidad', 'Cantidad', 'cantidad'),
+    columna('costo', 'Costo', 'dinero'),
+  ],
+  filas,
+  notas: [
+    'Salidas a producción hechas a mano en Inventarios, sin módulo de origen. No cuentan como diferencia, pero son las sospechosas de desvío: revíselas.',
+  ],
+});
+
+/** Conciliación de insumos: lo aplicado en los ciclos contra las salidas a producción de Cultivos, por artículo y mes. */
 export const conciliacionDeInsumos: DefinicionDeReporte = {
   clave: 'conciliacion-de-insumos',
   titulo: 'Conciliación de insumos',
@@ -18,9 +36,15 @@ export const conciliacionDeInsumos: DefinicionDeReporte = {
   sumar: ['costoAplicado', 'costoSalido'],
   notas: [
     NOTA_DE_ALCANCE,
-    'Una diferencia distinta de cero es insumo que salió a producción sin aplicarse a un ciclo, o al revés. Las salidas son todas las de clase «salida a producción» de las bodegas que usted ve.',
+    'Una diferencia distinta de cero es insumo que salió a producción desde Cultivos sin aplicarse a un ciclo, o al revés. Las salidas son las de clase «salida a producción» de las bodegas que usted ve cuyo documento nació en Cultivos; las de otros módulos (Ganadería, Maquinaria, Producción) no cuentan.',
   ],
-  leer: async ({ consultas }, { filtro }) => ({ filas: await consultas.conciliacionDeInsumos(filtro) }),
+  async leer({ consultas }, { filtro }) {
+    const [filas, sinOrigen] = await Promise.all([
+      consultas.conciliacionDeInsumos(filtro),
+      consultas.salidasAProduccionSinOrigen(filtro),
+    ]);
+    return { filas, secciones: [seccionSinOrigen(sinOrigen)] };
+  },
 };
 
 /** Jornales devengados por ciclo, parcela, labor y trabajador; sin permiso de ver costos salen sin dinero. */
@@ -92,25 +116,6 @@ export const perdidas: DefinicionDeReporte = {
     'Sin acta, denuncia o dictamen válido la pérdida puede no ser deducible. «Informe técnico» y «ninguno» se marcan como sin acta. El acta escaneada llega con CU-AR.',
   ],
   leer: async ({ consultas }, { filtro }) => ({ filas: await consultas.perdidas(filtro) }),
-};
-
-/** Cosechado por hectárea de cada ciclo con cosecha en el período, por año, cultivo y variedad. */
-export const rendimientos: DefinicionDeReporte = {
-  clave: 'rendimientos',
-  titulo: 'Rendimientos',
-  conMontos: false,
-  columnas: [
-    columna('anio', 'Año de siembra'),
-    columna('cultivo', 'Cultivo'),
-    columna('variedad', 'Variedad'),
-    columna('ciclo', 'Ciclo'),
-    columna('hectareas', 'Hectáreas sembradas', 'cantidad'),
-    columna('cosechado', 'Cosechado en el período (principal)', 'cantidad'),
-    columna('rendimiento', 'Rendimiento por hectárea', 'cantidad'),
-  ],
-  sumar: [],
-  notas: [NOTA_DE_ALCANCE, 'La cantidad está en la unidad base del producto; el rendimiento es por hectárea.'],
-  leer: async ({ consultas }, { filtro }) => ({ filas: await consultas.rendimientos(filtro) }),
 };
 
 /** Qué insumo se aplicó, dónde, cuándo y con qué dosis, para las buenas prácticas agrícolas y los compradores. */

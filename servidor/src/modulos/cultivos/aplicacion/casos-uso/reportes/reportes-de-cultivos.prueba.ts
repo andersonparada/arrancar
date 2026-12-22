@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { EntradaDeAuditoria } from '../../../../core/compartido/aplicacion/auditoria.js';
 import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
 import { UnidadDeTrabajoEnMemoria, operadorDePrueba } from '../../../../core/compartido/pruebas/dobles-compartidos.js';
+import { unidadDeReporte } from '../../../dominio/unidad-de-reporte.js';
 import { RangoDeReporteInvalido } from '../../../dominio/errores-de-reportes.js';
 import { SinPermisoDeCostos } from '../../errores-de-costos.js';
 import type { FilaDeReporte, VistaDeReporte } from '../../dto/reporte.dto.js';
@@ -14,6 +15,11 @@ import {
 } from './reportes-de-cultivos.js';
 
 const operador = operadorDePrueba();
+const unidadDePrueba = unidadDeReporte(
+  'manzana',
+  { metrosPorVara: 0.8359, varasCuadradasPorManzana: 10000, varasCuadradasPorCaballeria: 640000 },
+  25,
+);
 const auditadas: EntradaDeAuditoria[] = [];
 const pedidos: unknown[] = [];
 
@@ -24,7 +30,20 @@ const filasDeHoja: FilaDeReporte[] = [
 
 const consultas = {
   hojaPorRubro: async () => filasDeHoja,
-  produccionPorCiclo: async () => [{ ciclo: 'C-1', cultivo: 'Maíz', costoReal: '20.30' }],
+  produccionPorCiclo: async (filtro: unknown) => {
+    pedidos.push(filtro);
+    return [
+      {
+        ciclo: 'C-1',
+        cultivo: 'Maíz',
+        costoReal: '20.30',
+        gastado: '20.30',
+        presupuestoTotal: '0.00',
+        presupuestoPosterior: '0.00',
+        valorNeto: '10.30',
+      },
+    ];
+  },
   jornales: async () => [{ ciclo: 'C-1', jornales: '3.00', costo: '30.00', devengado: '30.00' }],
   jornalesSinIgss: async (filtro: unknown) => {
     pedidos.push(filtro);
@@ -42,7 +61,12 @@ const dependencias: DependenciasDeReportes = {
   reloj: { hoy: async () => '2026-12-15' },
   auditoria: { registrar: async (entrada) => void auditadas.push(entrada) },
   consultas,
-  parametros: { cuotaParaEstimar: async () => '12.67', umbralDeSubproducto: async () => '10' },
+  parametros: {
+    cuotaParaEstimar: async () => '12.67',
+    umbralDeSubproducto: async () => '10',
+    tasaDeIva: async () => '12',
+    unidadDeSuperficie: async () => unidadDePrueba,
+  },
   empresa: { datos: async () => ({ nombre: 'Finca', nit: '1234567-8' }) },
   excel: { escribirVarias: async (hojas) => Buffer.from(JSON.stringify(hojas)) },
 };
@@ -76,6 +100,44 @@ describe('ConsultarReporte', () => {
       diferencia: '10.00',
     });
     expect(reporte.secciones[0]?.filas[0]).toMatchObject({ ciclo: 'C-1', costoReal: '20.30' });
+  });
+
+  it('la hoja de costo muestra la producción en la unidad de la empresa y calcula el deterioro posible', async () => {
+    pedidos.length = 0;
+
+    const reporte = await casoDeUso.ejecutar(operador, pedir('hoja-de-costo'));
+
+    const produccion = reporte.secciones[0]!;
+    expect(pedidos).toEqual([expect.objectContaining({ unidad: unidadDePrueba })]);
+    expect(produccion.columnas.map((c) => c.titulo)).toEqual(
+      expect.arrayContaining([
+        'Superficie sembrada (mz)',
+        'Rendimiento por manzana',
+        'Costo por manzana',
+        'Hectáreas sembradas',
+      ]),
+    );
+    expect(produccion.filas[0]).toMatchObject({ deterioroPosible: '10.00' });
+    expect(produccion.notas.join(' ')).toContain('Sin presupuesto: solo lo gastado (C-1).');
+    expect(produccion.notas.join(' ')).toContain('Es un aviso, no una partida contable');
+  });
+
+  it('con la hectárea como unidad no repite la columna de hectáreas', async () => {
+    const hectarea = unidadDeReporte(
+      'hectarea',
+      { metrosPorVara: 0.8359, varasCuadradasPorManzana: 10000, varasCuadradasPorCaballeria: 640000 },
+      25,
+    );
+    const enHectareas = new ConsultarReporte({
+      ...dependencias,
+      parametros: { ...dependencias.parametros, unidadDeSuperficie: async () => hectarea },
+    });
+
+    const reporte = await enHectareas.ejecutar(operador, pedir('hoja-de-costo'));
+
+    const claves = reporte.secciones[0]!.columnas.map((c) => c.clave);
+    expect(claves).toContain('superficie');
+    expect(claves).not.toContain('hectareas');
   });
 
   it('un reporte de dinero sin ver costos no se entrega', async () => {

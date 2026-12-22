@@ -1,6 +1,8 @@
 import { sql } from 'drizzle-orm';
 import type { FilaDeReporte, FiltroDeReporte } from '../../aplicacion/dto/reporte.dto.js';
+import type { FiltroConSuperficie } from '../../aplicacion/puertos/reportes.js';
 import { filasDe, ORIGENES_DE_CARGO_SQL, periodoDe } from './lectura-de-reportes.js';
+import { unidadDeCosechaDe } from './unidad-de-cosecha.sql.js';
 
 /** Los ciclos con algún costo en el período; todo lo demás se mide hasta el final del período. */
 const CICLOS_DEL_PERIODO = sql`ciclos_p as (
@@ -23,8 +25,8 @@ const PRESUPUESTO_POR_RUBRO = sql`presupuesto_p as (
    where r.ciclo_id in (select id from ciclos_p)
    group by 1, 2)`;
 
-const HECTAREAS_Y_COSECHA = sql`area_p as (
-  select pc.ciclo_id, sum(pc.area_sembrada_m_2) / 10000 as hectareas
+const SUPERFICIE_Y_COSECHA = sql`area_p as (
+  select pc.ciclo_id, sum(pc.area_sembrada_m_2) as m2
     from cultivos.parcelas_de_ciclos pc
    where pc.ciclo_id in (select id from ciclos_p)
    group by 1),
@@ -36,15 +38,14 @@ cosecha_p as (
    group by 1)`;
 
 /**
- * «Deterioro posible» (§3.6): lo gastado más lo que falta por gastar del presupuesto contra el valor neto de lo que se
- * espera cosechar (producción esperada × precio de referencia del principal × (1 − costos de venta)). Sin producción
- * esperada, sin precio o sin presupuesto no hay con qué compararlo (nulo).
+ * Lo que «Deterioro posible» (§3.6) necesita de cada ciclo: lo gastado, el presupuesto (total y de los meses posteriores)
+ * y el valor neto de lo que se espera cosechar (producción esperada × precio de referencia del principal × (1 − costos
+ * de venta)); nulo sin producción esperada o sin precio. La fórmula está en el dominio (`deterioroPosible`).
  */
-const DETERIORO_POSIBLE = sql`deterioro_p as (
-  select ci.id as ciclo_id,
-         case when ci.produccion_esperada is null or pp.precio is null or tp.total <= 0 then null
-              else greatest(re.monto + greatest(tp.total - re.monto, tp.posterior, 0)
-                            - ci.produccion_esperada * pp.precio * (1 - coalesce(pp.costos, 0) / 100), 0) end as monto
+const BASE_DEL_DETERIORO = sql`deterioro_p as (
+  select ci.id as ciclo_id, re.monto::numeric(14, 2)::text as gastado, tp.total::numeric(14, 2)::text as presupuesto_total,
+         tp.posterior::numeric(14, 2)::text as presupuesto_posterior,
+         round(ci.produccion_esperada * pp.precio * (1 - coalesce(pp.costos, 0) / 100), 2)::text as valor_neto
     from cultivos.ciclos ci cross join p
     left join lateral (select coalesce(sum(k.monto), 0) as monto from cultivos.costos_del_ciclo k
                         where k.ciclo_id = ci.id and k.origen in (${ORIGENES_DE_CARGO_SQL})
@@ -70,15 +71,16 @@ const hojaPorRubro = (filtro: FiltroDeReporte) => sql`
     left join presupuesto_p pr on pr.ciclo_id = x.ciclo_id and pr.rubro_id = x.rubro_id
    order by c.codigo, ru.nombre`;
 
-const produccionPorCiclo = (filtro: FiltroDeReporte) => sql`
-  with ${periodoDe(filtro)}, ${CICLOS_DEL_PERIODO}, ${REAL_POR_RUBRO}, ${HECTAREAS_Y_COSECHA}, ${DETERIORO_POSIBLE}
-  select c.codigo as ciclo, c.cultivo, round(coalesce(a.hectareas, 0), 4)::text as hectareas,
-         round(coalesce(co.cantidad, 0), 4)::text as cosechado,
-         round(co.cantidad / nullif(a.hectareas, 0), 2)::text as rendimiento,
+const produccionPorCiclo = (filtro: FiltroConSuperficie) => sql`
+  with ${periodoDe(filtro)}, ${CICLOS_DEL_PERIODO}, ${REAL_POR_RUBRO}, ${SUPERFICIE_Y_COSECHA}, ${BASE_DEL_DETERIORO}
+  select c.codigo as ciclo, c.cultivo, round(coalesce(a.m2, 0) / ${filtro.unidad.m2PorUnidad}::numeric, 4)::text as superficie,
+         round(coalesce(a.m2, 0) / 10000, 4)::text as hectareas, round(coalesce(co.cantidad, 0), 4)::text as cosechado,
+         ${unidadDeCosechaDe('c')} as unidad_de_cosecha,
+         round(co.cantidad / nullif(a.m2 / ${filtro.unidad.m2PorUnidad}::numeric, 0), 2)::text as rendimiento,
          round(coalesce(re.monto, 0), 2)::numeric(14, 2)::text as costo_real,
-         round(re.monto / nullif(a.hectareas, 0), 2)::text as costo_por_hectarea,
+         round(re.monto / nullif(a.m2 / ${filtro.unidad.m2PorUnidad}::numeric, 0), 2)::text as costo_por_superficie,
          round(re.monto / nullif(co.cantidad, 0), 2)::text as costo_por_unidad,
-         round(d.monto, 2)::text as deterioro_posible
+         d.gastado, d.presupuesto_total, d.presupuesto_posterior, d.valor_neto
     from ciclos_p c
     left join area_p a on a.ciclo_id = c.id left join cosecha_p co on co.ciclo_id = c.id
     left join (select ciclo_id, sum(monto) as monto from real_p group by 1) re on re.ciclo_id = c.id
@@ -104,13 +106,15 @@ const movimientoDeActivos = (filtro: FiltroDeReporte) => sql`
          ${delPeriodo(sql`'liquidacion', 'deterioro_del_ciclo'`)} as otros, coalesce(sum(monto), 0)::numeric(14, 2)::text as saldo_final
     from mov group by cultivo, clase order by cultivo, clase`;
 
-const cultivosEnProceso = (filtro: FiltroDeReporte) => sql`
-  with ${periodoDe(filtro)}, ${DETERIORO_POSIBLE}
+const cultivosEnProceso = (filtro: FiltroConSuperficie) => sql`
+  with ${periodoDe(filtro)}, ${BASE_DEL_DETERIORO}
   select c.codigo as ciclo, cu.nombre as cultivo, l.nombre as localidad, c.estado,
          (select count(*) from cultivos.parcelas_de_ciclos pc where pc.ciclo_id = c.id)::text as parcelas,
+         (select round(coalesce(sum(pc.area_sembrada_m_2), 0) / ${filtro.unidad.m2PorUnidad}::numeric, 4)
+            from cultivos.parcelas_de_ciclos pc where pc.ciclo_id = c.id)::text as superficie,
          (select round(coalesce(sum(pc.area_sembrada_m_2), 0) / 10000, 4)
             from cultivos.parcelas_de_ciclos pc where pc.ciclo_id = c.id)::text as hectareas,
-         s.monto::text as costo_acumulado, round(d.monto, 2)::text as deterioro_posible
+         s.monto::text as costo_acumulado, d.gastado, d.presupuesto_total, d.presupuesto_posterior, d.valor_neto
     from cultivos.ciclos c
     join cultivos.cultivos cu on cu.id = c.cultivo_id
     join empresas.localidades l on l.id = c.localidad_id
@@ -123,7 +127,7 @@ const cultivosEnProceso = (filtro: FiltroDeReporte) => sql`
 /** Los reportes de dinero por ciclo: hoja de costo, movimiento de activos biológicos y cultivos en proceso. */
 export class ConsultasDeReportesDeCostos {
   hojaPorRubro = (filtro: FiltroDeReporte): Promise<FilaDeReporte[]> => filasDe(hojaPorRubro(filtro));
-  produccionPorCiclo = (filtro: FiltroDeReporte): Promise<FilaDeReporte[]> => filasDe(produccionPorCiclo(filtro));
+  produccionPorCiclo = (filtro: FiltroConSuperficie): Promise<FilaDeReporte[]> => filasDe(produccionPorCiclo(filtro));
   movimientoDeActivos = (filtro: FiltroDeReporte): Promise<FilaDeReporte[]> => filasDe(movimientoDeActivos(filtro));
-  cultivosEnProceso = (filtro: FiltroDeReporte): Promise<FilaDeReporte[]> => filasDe(cultivosEnProceso(filtro));
+  cultivosEnProceso = (filtro: FiltroConSuperficie): Promise<FilaDeReporte[]> => filasDe(cultivosEnProceso(filtro));
 }
