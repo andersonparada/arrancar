@@ -7552,3 +7552,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - **2026-12-22, revisiones pesadas por turno.** Con varios agentes a la vez, el sistema mató tres veces a `tsc` por falta de memoria
   (la máquina tiene 15 GB y `tsc` del servidor sin caché ocupa casi 5). `herramientas/con-memoria.sh` corre ESLint y los tipos de uno
   en uno en toda la máquina y espera a que haya 5.5 GB libres; lo usan `revisar` y `revisar:rapido`.
+- **2026-12-22, CT-ORI (protección del origen contable): diseño de datos.** Un documento, un movimiento o un mes de depreciación con costo
+  vigente en Cultivos no se anula, cambia ni reabre aunque Cultivos esté apagado: lo impiden disparadores en la base, sin tablas nuevas.
+  Tampoco se reabre un mes de depreciación que recogió la apertura. Falta la validación de `contador-guatemala` y dos confirmaciones del
+  representante. Detalle en `docs/modulos/diseno-contabilidad.md`, «CT-ORI: diseño de datos (2026-12-22)».
