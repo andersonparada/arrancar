@@ -11,15 +11,15 @@ import {
 import { usarContextoDeSubproductos } from '../../composables/configuracion/usar-contexto-de-subproductos';
 
 /**
- * Editor de `cultivos.cosechas.subproducto_tras_cierre`: «otros ingresos» no se puede elegir sin su cuenta, la ayuda
- * lleva la advertencia del 31 de diciembre y, sin bloquear, avisa si se contradice con el subproducto suelto.
+ * Editor de `cultivos.cosechas.subproducto_tras_cierre`: la ayuda de «otros ingresos» pide enlazar su cuenta en
+ * Contabilidad y lleva la advertencia del 31 de diciembre; sin bloquear, avisa si se contradice con el subproducto suelto.
  */
 const props = defineProps<{ variable: VariableConfiguracion; nivel: NivelEditable }>();
 const valor = defineModel<unknown>({ required: true });
 const contexto = usarContextoDeSubproductos();
 const opciones = computed(() => [
-  { valor: null, texto: textoDeLaOpcionHeredada(props.variable.efectivo, contexto.conCuenta.value) },
-  ...opcionesDeSubproductoTrasCierre(contexto.conCuenta.value),
+  { valor: null, texto: textoDeLaOpcionHeredada(props.variable.efectivo) },
+  ...opcionesDeSubproductoTrasCierre(),
 ]);
 const aviso = computed(() =>
   avisoDeSubproductosContradictorios(contexto.subproductoAparte.value, valor.value ?? props.variable.efectivo),

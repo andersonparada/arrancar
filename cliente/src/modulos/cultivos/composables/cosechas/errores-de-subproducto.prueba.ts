@@ -13,6 +13,11 @@ describe('mensaje de un subproducto rechazado tras el cierre', () => {
     );
   });
 
+  it('muestra tal cual el rechazo por falta del enlace contable de otros ingresos', () => {
+    const texto = 'Enlace la cuenta de otros ingresos en Contabilidad antes de anotar esta cosecha.';
+    expect(mensajeDeSubproductoTrasCierre(error('otros_ingresos_sin_enlace', texto))).toBe(texto);
+  });
+
   it('ignora los demás errores', () => {
     expect(mensajeDeSubproductoTrasCierre(error('carencia', 'x'))).toBeNull();
     expect(mensajeDeSubproductoTrasCierre(new Error('x'))).toBeNull();
