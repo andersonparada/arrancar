@@ -75,8 +75,10 @@ Actualizado: **2026-11-23** (noche). El usuario pidió seguir mañana. Si otra s
 - **Pendientes anotados por los agentes:** paso nuevo CT-INV (roles de inventario y costo de ventas; seis reglas de §9.3 dependen de
   él) y CU-CT-b; cliente de la carga inicial de CU-9 y «corregir saldo inicial»; la consulta `saldosInicialesAl` de Activos fijos
   falla en PostgreSQL (GROUP BY de `fecha_de_inicio_de_uso`) al pedir `saldos_de_auxiliares` con Activos fijos activo.
-- **Tanda `arrancar-tanda-2026-12-21c.js` (flujo `wf_4030c791-353`), cortada al reiniciar la app.** Alcanzó a aprobar **CU-8c y CU-7g**
-  (`worktree-wf_4030c791-353-34` trae las dos); se están uniendo.
+- **Tanda `arrancar-tanda-2026-12-21c.js` (flujo `wf_4030c791-353`), cortada al reiniciar la app.** Alcanzó a aprobar **CU-8c y CU-7g**,
+  ya en `main` (Cultivos `0054`; suite s31: servidor 2224 archivos / 18974 pruebas, cliente 813 / 5851, generador 6 / 55). Dos archivos
+  pasaron del límite de 60 s al arrancar, con los agentes corriendo a la vez, y pasaron solos.
+- **Suite en dos carriles:** `suite.sh` corre el servidor a la vez que revisar, cliente y generador (69 min con los agentes trabajando).
 - **En curso:** flujo `wf_a67473f7-93a` (script `arrancar-tanda-2026-12-21d.js`, base `d8ca5eb2`), que sigue cada paso donde quedó: CU-10
   (decidir y corregir), CU-CT (revisar), PL-8f (corregir), PL-8d (terminar de programar en `wf_4030c791-353-20`; copia en la rama
   `pl-8d-parcial`) y después CU-10c. Los dictámenes ya emitidos están en `herramientas/estado-2026-12-21c.json`.
