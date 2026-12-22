@@ -2,7 +2,8 @@ import { availableParallelism } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const SERVIDOR = 'localhost:5433';
+/** PostgreSQL solo de pruebas, en memoria (`postgres-pruebas` de `infra/docker-compose.dev.yml`); nunca el de desarrollo. */
+const SERVIDOR = process.env.SERVIDOR_BD_PRUEBAS ?? 'localhost:5434';
 const FORMA_DEL_PREFIJO = /^[a-z][a-z0-9_]{0,40}$/;
 
 /**

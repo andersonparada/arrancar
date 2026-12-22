@@ -24,7 +24,7 @@ negocio (ganado, siembras, bancos…) se planifican con el usuario antes de escr
 
 ```bash
 npm run dev                               # PostgreSQL + API (:3100) + PWA (:5180) juntos
-npm run bd:levantar                       # PostgreSQL de desarrollo en el puerto 5433
+npm run bd:levantar                       # PostgreSQL de desarrollo (5433) y el de pruebas, en memoria (5434)
 npm run bd:migrar -w servidor             # aplica migraciones de todos los módulos
 npm run bd:sembrar -w servidor -- --demo  # usuario de soporte + cuenta demo
 npm run dev:servidor                      # API en :3100, documentación en /api/documentacion
@@ -45,8 +45,8 @@ Los PDF subidos se revisan con **qpdf 11+** (`RUTA_QPDF`, `/usr/bin/qpdf` por om
 `Dockerfile` y la app no arranca sin él). Si `apt` da la 10, baje el binario oficial de
 `github.com/qpdf/qpdf/releases` (verifique su sha256). Sin qpdf se saltan las pruebas que lo necesitan.
 
-Las pruebas de integración usan PostgreSQL real, así que la base de desarrollo debe estar
-levantada. **Los agentes corren sus pruebas con `probar:cola`** (`herramientas/en-cola.sh`: como máximo
+Las pruebas de integración usan PostgreSQL real, pero no el de desarrollo: `postgres-pruebas` (puerto 5434, datos en memoria y
+`fsync=off`; otro con `SERVIDOR_BD_PRUEBAS`), que levanta `bd:levantar`. **Los agentes corren sus pruebas con `probar:cola`** (`herramientas/en-cola.sh`: como máximo
 `PUESTOS_DE_PRUEBAS`, 3 por omisión, corridas a la vez en toda la máquina; las demás esperan turno) y solo las de lo que
 tocaron; los revisores no corren pruebas: la suite completa la corre el coordinador una vez al integrar (decisión del
 usuario, 2026-12-21, para quitar el cuello de botella de PostgreSQL y de los núcleos). Las revisiones pesadas (ESLint y los tipos, que sin caché piden
@@ -58,10 +58,9 @@ de archivos (`almacenamiento-pruebas/<base>`) y su `TMPDIR`
 (`servidor/src/pruebas-api/paralelo/`). Cada agente usa su prefijo con `BD_PRUEBAS=<prefijo>` (se valida: minúsculas, dígitos y `_`, hasta 41
 caracteres, nunca `arrancar`; basta elegirlo, las bases se crean solas) y no corre dos suites a la vez con el mismo.
 Si el historial de migraciones de las bases no concuerda con el código, `globalSetup` las vuelve a crear. Workers: `--maxWorkers` o `VITEST_MAX_WORKERS` (esta solo acepta un número entero; para un porcentaje: `npm run probar -w servidor -- --maxWorkers=50%`; por omisión la mitad de los
-núcleos, máximo 8); se crean tantas bases como workers. **Al terminar sus pruebas, cada agente borra las bases
-de su prefijo** (pedido del usuario: no llenar el disco ni alargar la recuperación de PostgreSQL):
-`BD_PRUEBAS=<prefijo> npm run bd:limpiar-pruebas -w servidor` (con la máquina cargada puede tardar
-mucho: córralo en segundo plano). Una prueba nueva no debe depender de
+núcleos, máximo 8); se crean tantas bases como workers. **Las bases de cada prefijo las borra el
+coordinador** cuando termina el paso (`BD_PRUEBAS=<prefijo> npm run bd:limpiar-pruebas -w servidor`, un segundo); los agentes no
+limpian ni se quedan durmiendo a la espera: corren `probar:cola` una vez, en primer plano, y siguen con el resultado. Una prueba nueva no debe depender de
 datos de otro archivo ni de recursos globales (puertos, carpetas fijas).
 
 ## Arquitectura

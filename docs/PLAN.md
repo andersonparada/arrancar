@@ -30,7 +30,7 @@ del 2026-10-05; nació para ranchos ganaderos y parcelas.
 | Frontend          | Vue 3 + Vite + Tailwind 4 + Pinia + vue-router, PWA con vite-plugin-pwa       |
 | Despliegue        | Docker Compose: Caddy (HTTPS automático) + app + PostgreSQL + respaldo diario |
 | Servidor objetivo | VPS de 4–6 USD/mes (1–2 GB de RAM)                                            |
-| Desarrollo        | WSL Ubuntu 22.04, PostgreSQL en Docker (puerto 5433)                          |
+| Desarrollo        | WSL Ubuntu 22.04, PostgreSQL en Docker (5433; el de pruebas, en memoria, 5434) |
 
 ## 3. Arquitectura
 
@@ -7570,3 +7570,6 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - **2026-12-22, Ganadería GAN-12d (prueba de la `0026`).** La migración que deduce el alcance de los conteos guardados tiene prueba
   de API. El paso queda «programado; falta la revisión de migraciones» del `arquitecto-de-datos`, que se hace antes de unir a `main`
   (`diseno-ganaderia.md`, «GAN-12d, respuesta del representante del usuario»).
+- **2026-12-22, pruebas más rápidas (decisión del dueño).** Las bases de pruebas pasan a un PostgreSQL propio en memoria
+  (`postgres-pruebas`, 5434). Medido con 24 archivos y la máquina libre: de 80 s (6 workers, disco) a 45 s (12 workers, memoria), y
+  borrar las bases, de 12 s a 1 s. Los agentes ya no limpian bases ni esperan durmiendo, y se integra en lotes de 4 a 6 pasos.

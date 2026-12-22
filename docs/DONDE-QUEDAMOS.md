@@ -99,7 +99,11 @@ Actualizado: **2026-11-23** (noche). El usuario pidió seguir mañana. Si otra s
 - **Paso nuevo PL-10d** (decidido por el representante el 2026-12-22, `diseno-planilla.md` §32): quien ve solo parte del personal no ve los
   totales de toda la empresa en las declaraciones del IGSS y del ISR ni las prepara, presenta o paga, salvo que la empresa lo permita en su
   configuración. Se lanza cuando PL-8d y PL-8g suelten Planilla; antes del primer cliente.
-- **En curso:** tanda `arrancar-tanda-2026-12-22b.js` (base `06cc88c0`, que es `main` con PL-8f): PL-8d (última corrección: la novedad
+- **Corte del 2026-12-22, 10:32 (Windows se reinició):** las tandas 22b y 22g se detuvieron. Estado: GAN-12d aprobado
+  (`wf_08f985e4-f2b-3`); GAN-12e a medias (`…-24`, WIP confirmado); CT-INV en la ronda 3 (`wf_36759346-812-12`, WIP confirmado); PL-8d en
+  la ronda 2 (`wf_4030c791-353-20`); la suite s35 falló sin registro y se repite con GAN-12d. Sigue la tanda `arrancar-tanda-2026-12-22h.js`.
+- **Pruebas en memoria:** PostgreSQL de pruebas en el 5434 (`npm run bd:levantar`) y WSL con 22 GB (`.wslconfig` de Windows).
+- **Antes del corte:** tanda `arrancar-tanda-2026-12-22b.js` (base `06cc88c0`, que es `main` con PL-8f): PL-8d (última corrección: la novedad
   pendiente al terminar la relación traba la planilla; renumerar detrás de PL-8f) y detrás PL-8g (fila nueva con lo que PL-8d dejó); CT-INV
   (roles de inventario y costo de ventas) y detrás CU-CT-b; y CT-ORI (protección del origen contable).
 - **En paralelo:** tanda `arrancar-tanda-2026-12-22g.js` (base `b0598fdb`, tres agentes a la vez): AY-7c (Configuración por módulo), GAN-9d
