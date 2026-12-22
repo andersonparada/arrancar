@@ -141,6 +141,20 @@ describe('errores de PostgreSQL que en realidad son esperados', () => {
     );
   });
 
+  it('AR011 de un mes que la apertura ya incluye dice cómo corregirlo', () => {
+    const error = errorDePostgres('AR011', undefined, 'mes_incluido_en_la_apertura');
+    error.detail = '02/2026';
+
+    const traducido = interpretarErrorDePostgres(error);
+
+    expect(traducido).toMatchObject({ codigo: 'mes_incluido_en_la_apertura' });
+    expect(traducido?.message).toBe(
+      'La apertura de la contabilidad ya incluye la depreciación de 02/2026, por eso el mes no se puede reabrir. Para ' +
+        'corregirla, reabra la carga inicial, corrija el mes en Activos fijos y vuelva a cerrar la carga. Si el mes de ' +
+        'la apertura ya está cerrado en Contabilidad, pida al contador una partida de ajuste en el período abierto.',
+    );
+  });
+
   it.each(['documento_con_asignaciones', 'movimiento_con_asignaciones', 'linea_con_asignaciones'])(
     'AR011 %s dice que hay un costo asignado a un cultivo',
     (codigo) => {

@@ -16,6 +16,10 @@ const MENSAJES: Readonly<Record<string, (mes: string) => string>> = {
   mes_con_cargos_de_depreciacion_de_cultivos: (mes) =>
     `La depreciación de ${mes} tiene cargos vigentes en cultivos. Anule primero esos cargos en Cultivos ` +
     SI_ESTA_APAGADO,
+  mes_incluido_en_la_apertura: (mes) =>
+    `La apertura de la contabilidad ya incluye la depreciación de ${mes}, por eso el mes no se puede reabrir. Para ` +
+    'corregirla, reabra la carga inicial, corrija el mes en Activos fijos y vuelva a cerrar la carga. Si el mes de la ' +
+    'apertura ya está cerrado en Contabilidad, pida al contador una partida de ajuste en el período abierto.',
   mes_en_la_apertura: (mes) =>
     `La depreciación de ${mes} es anterior al inicio de la contabilidad y la apertura ya se armó, por eso el mes no ` +
     'se puede reabrir. Pida al contador que revise si la apertura la incluye. Si falta o hay una diferencia, la ' +
