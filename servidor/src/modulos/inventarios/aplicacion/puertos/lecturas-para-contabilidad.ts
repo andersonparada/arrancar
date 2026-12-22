@@ -1,0 +1,20 @@
+/** Las compras cuya mercadería lleva demasiado sin recibirse: cuántas y desde cuándo (la más antigua). */
+export interface ComprasSinRecibir {
+  cantidad: number;
+  desde: string;
+}
+
+/**
+ * Lo que Inventarios le informa a Contabilidad, siempre de toda la empresa activa: nunca se une a los documentos de
+ * inventario, que se ven por bodega, porque un usuario con una sola bodega daría un saldo recortado. Montos en centavos.
+ */
+export interface LecturasParaContabilidad {
+  /** El valor del kardex al final de `fecha`, por tipo de inventario. */
+  valorPorTipo(fecha: string): Promise<{ tipoDeInventario: string; centavos: bigint }[]>;
+  /** Lo que falta por recibir de las líneas en el puente hasta `fecha`; las notas de crédito restan. */
+  pendienteEnElPuente(fecha: string): Promise<bigint>;
+  /** Deterioros menos reversiones vigentes hasta `fecha`. */
+  estimacionDeDeterioro(fecha: string): Promise<bigint>;
+  /** Las facturas emitidas hasta `emitidasHasta` que aún no se reciben del todo; `null` si no hay. */
+  comprasSinRecibir(emitidasHasta: string): Promise<ComprasSinRecibir | null>;
+}

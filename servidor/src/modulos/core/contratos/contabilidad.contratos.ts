@@ -176,7 +176,8 @@ declare module './mediador.contratos.js' {
     };
     /** Los saldos de cada módulo por rol y llave, a una fecha, para la apertura y las cuadraturas. */
     'contabilidad.saldos_de_auxiliares': {
-      datos: { fecha: string; proposito: PropositoDeSaldos };
+      /** `diasDeAvisoDelPuente`: desde cuántos días sin recibir una compra es un pendiente (Inventarios). */
+      datos: { fecha: string; proposito: PropositoDeSaldos; diasDeAvisoDelPuente?: number };
       respuesta: SaldosDeAuxiliares | null;
     };
     /** Las llaves de un rol que el módulo ofrece (sus cuentas bancarias, conceptos, clases…). */

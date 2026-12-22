@@ -30,6 +30,7 @@ import { rutasDeAutorizacionesDelLibro } from './composicion/autorizaciones-del-
 import { atenderOrdenesDeProduccion } from './composicion/produccion.js';
 import { atenderOrdenesParaOtrosModulos } from './composicion/otros-modulos.js';
 import { atenderOrdenesDeVenta } from './composicion/ventas.js';
+import { atenderPreguntasDeContabilidad } from './composicion/contabilidad.js';
 // generador: importaciones
 
 /** Existencias, kardex y costeo de la mercadería, materias primas y suministros de la empresa Ver `docs/modulos/inventarios.md`. */
@@ -193,6 +194,7 @@ export const moduloInventarios: DefinicionModulo = {
     rutasDeDeterioros(),
     rutasDeReportesDeInventarios(),
     rutasDeAutorizacionesDelLibro(),
+    atenderPreguntasDeContabilidad(),
     atenderOrdenesDeVenta(),
     atenderOrdenesParaOtrosModulos(),
     atenderOrdenesDeProduccion(),
