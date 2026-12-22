@@ -116,14 +116,16 @@ export interface ReglaDeHecho {
 
 /**
  * El plan que se contabiliza con respecto al inicio: lo de antes del inicio no lleva partida, salvo una partida registrada
- * tarde (el evento ocurrió después de armar la apertura), que va con fecha = inicio. `null` si queda `anterior_al_inicio`.
+ * tarde (el evento ocurrió después de armar la apertura), que va con fecha = inicio. Una cancelación sigue siempre: solo
+ * deshace la partida vigente del origen (la registrada tarde), nunca con fecha anterior a la de esa partida; si no hay
+ * partida vigente, quien la procesa la deja `anterior_al_inicio`. `null` si queda `anterior_al_inicio`.
  */
 export function planDesdeElInicio(
   plan: PlanDeHecho,
   contexto: ContextoDeReglas,
   evento: EventoParaRegla,
 ): PlanDeHecho | null {
-  if (fechaDelPlan(plan) >= contexto.fechaDeInicio) return plan;
+  if (fechaDelPlan(plan) >= contexto.fechaDeInicio || plan.tipo === 'cancelacion') return plan;
   if (plan.tipo === 'partida') return partidaDesdeElInicio(plan, contexto, evento);
   if (plan.tipo !== 'correccion') return null;
   const nueva = partidaDesdeElInicio({ tipo: 'partida', partida: plan.partida }, contexto, evento);

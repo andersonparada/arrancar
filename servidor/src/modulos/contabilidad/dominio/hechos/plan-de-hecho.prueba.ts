@@ -48,7 +48,7 @@ describe('planDesdeElInicio', () => {
     expect(planDesdeElInicio(partida('2026-06-20'), contexto(false), TARDE)).toBeNull();
   });
 
-  it('una cancelación anterior al inicio nunca se contabiliza', () => {
+  it('una cancelación anterior al inicio sigue igual: solo deshará la partida vigente del origen', () => {
     const cancelacion: PlanDeHecho = {
       tipo: 'cancelacion',
       cancelacion: {
@@ -58,7 +58,7 @@ describe('planDesdeElInicio', () => {
         motivo: 'x',
       },
     };
-    expect(planDesdeElInicio(cancelacion, contexto(true), TARDE)).toBeNull();
+    expect(planDesdeElInicio(cancelacion, contexto(true), TARDE)).toBe(cancelacion);
   });
 
   describe('una corrección', () => {

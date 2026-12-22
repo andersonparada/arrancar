@@ -2,6 +2,7 @@ import type { Operador } from '../../../../core/compartido/aplicacion/operador.j
 import { ErrorEsperado } from '../../../../core/compartido/dominio/errores.js';
 import type { EstadoDeHecho } from '../../../dominio/hechos/estado-de-hecho.js';
 import type {
+  CancelacionPlanificada,
   ContextoDeReglas,
   EventoParaRegla,
   OrigenDePartida,
@@ -32,6 +33,15 @@ interface Contabilizacion {
   contexto: ContextoDeReglas;
   /** El origen que este evento corrige, aunque el ajuste al inicio haya dejado el plan en cancelación. */
   origenCorregido: OrigenDePartida | null;
+}
+
+/**
+ * El estado de una cancelación ya aplicada. Si era anterior al inicio y no había partida que deshacer, la recogió la
+ * apertura: queda `anterior_al_inicio`.
+ */
+function estadoDeLaCancelacion(plan: CancelacionPlanificada, deshechas: number, fechaDeInicio: string): EstadoDeHecho {
+  if (deshechas > 0) return 'contabilizado';
+  return plan.fechaDelHecho < fechaDeInicio ? 'anterior_al_inicio' : 'sin_partida';
 }
 
 const hechoDe = (evento: EventoParaRegla, fechaDelHecho: string, estado: EstadoDeHecho): HechoPorAnotar => ({
@@ -144,7 +154,7 @@ export class ProcesadorDeEvento {
     // La corrección quedó antes del inicio y sin partida nueva: el origen ya no tiene partida y sus costos cambian de Haber.
     if (datos.origenCorregido)
       await this.replaneador.replanear(operador, { origen: datos.origenCorregido, causa, contexto });
-    return deshechas > 0 ? 'contabilizado' : 'sin_partida';
+    return estadoDeLaCancelacion(plan.cancelacion, deshechas, contexto.fechaDeInicio);
   }
 
   /** Contabiliza la partida nueva y vuelve a planear los costos que Cultivos ya había asignado desde ese origen. */
