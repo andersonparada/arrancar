@@ -1305,7 +1305,7 @@ igual cada uno tiene su prueba con un usuario de una sola localidad.
 | **CU-AR** | Acta de la pérdida con `AdjuntadorDeDocumento`, llave compuesta a `core.archivos`, `sha256`, sin borrar el anterior si CU-P25 = a | backend + frontend | CU-7 | CU-P25 |
 | **CU-10** | Reportes de §13 (rentabilidad lee `cuentas_por_cobrar.lineas_de_venta` por el lote), con las líneas sin asignar y el deterioro, más «Jornales sin IGSS», «Balance de producción» y «Salidas de cosecha sin documento» (§22.1, §22.7); prueba de cada reporte con un usuario de una sola localidad **Pendiente de la respuesta del 2026-12-21 a los hallazgos de CU-8:** el reporte da, solo con `cultivos.costos.ver`, el peso neto de cada cosecha recibida tras el cierre sobre lo cosechado del ciclo y señala las que pasan `cultivos.cosechas.umbral_subproducto_importante` (pueden ser en realidad un coproducto); sin configuración nueva. | backend | CU-9 | CU-P26, CU-P30 |
 | CU-10c | Pantallas de reportes; muestra lo recibido tras el cierre que pasa del umbral (pendiente de la respuesta del 2026-12-21 a los hallazgos de CU-8) | frontend | CU-10 | — |
-| **CU-CT-a** | **Hecho (servidor, 2026-12-21; «CU-CT-a hecho» al final, con decisiones y pendientes; migración de Cultivos `0052` y de Contabilidad `0019`).** Reglas de Contabilidad de §9.3 que no dependen de Inventarios: jornales con `prestaciones_por_pagar` y `cuotas_patronales_por_pagar` (sin `cargas_laborales_por_pagar`) y `jornalesSinIgssCentavos`; depreciación con `localidadId` en el Haber y, al anular por la reapertura de Activos fijos, con la fecha del cargo; asignaciones con la partición del IVA no acreditable y la regla del ejercicio cerrado; reparto de la bolsa; renta en especie con el arrendador; pérdida con llave por soporte (`con_acta` / `sin_acta`); ajustes de división a y desde variación. Corrige CU-7f (P2): el rol `otros_ingresos_de_subproductos` reemplaza la cuenta configurada. **Corregido (2026-12-21, «CU-CT: hallazgos de la revisión»):** el Haber del costo asignado sigue la regla A/B/C con la partida real del origen (evento con `origenDocumentoId`, sin `fechaDelOrigen`). **Pendientes de esa respuesta (decisión 5):** el aviso de Cultivos al asignar un costo anterior al inicio (pregunta del mediador a Contabilidad por la fecha de inicio y la clave `cultivos.asignaciones.avisar_origen_anterior_al_inicio`, booleana, cuenta y empresa, `true`) y su pantalla (CU-7g) | backend | CU-0c, CU-6f, CU-7f | — |
+| **CU-CT-a** | **Hecho (servidor, 2026-12-21; «CU-CT-a hecho» al final, con decisiones y pendientes; migración de Cultivos `0054` (renumerada al traer CU-9) y de Contabilidad `0019`).** Reglas de Contabilidad de §9.3 que no dependen de Inventarios: jornales con `prestaciones_por_pagar` y `cuotas_patronales_por_pagar` (sin `cargas_laborales_por_pagar`) y `jornalesSinIgssCentavos`; depreciación con `localidadId` en el Haber y, al anular por la reapertura de Activos fijos, con la fecha del cargo; asignaciones con la partición del IVA no acreditable y la regla del ejercicio cerrado; reparto de la bolsa; renta en especie con el arrendador; pérdida con llave por soporte (`con_acta` / `sin_acta`); ajustes de división a y desde variación. Corrige CU-7f (P2): el rol `otros_ingresos_de_subproductos` reemplaza la cuenta configurada. **Corregido (2026-12-21, «CU-CT: hallazgos de la revisión»):** el Haber del costo asignado sigue la regla A/B/C con la partida real del origen (evento con `origenDocumentoId`, sin `fechaDelOrigen`). **Segunda revisión (2026-12-21, «CU-CT: segunda revisión hecho»):** el ejercicio se compara con la fecha de efecto de las partidas, el estado del origen se busca por la llave exacta, `sin_partida` va a la transitoria, pruebas de API con PostgreSQL y el aviso de servidor (pregunta `contabilidad.fecha_de_inicio` y clave `cultivos.asignaciones.avisar_origen_anterior_al_inicio`, empresa e instalación, `true`). **Pendiente:** la pantalla del aviso (CU-7g) | backend | CU-0c, CU-6f, CU-7f | — |
 | **CT-INV** | **Pendiente (paso nuevo de Contabilidad; lo planifica `arquitecto-de-datos` y lo valida `contador-guatemala`).** Roles `inventario` y `costo_de_ventas` con llave por tipo de inventario, y las reglas de Inventarios: `salida_por_venta`, salida a gasto por concepto, faltantes y ajuste de costo. Seis de las trece filas de §9.3 dependen de esto | backend | — | — |
 | **CU-CT-b** | **Pendiente (después de CT-INV y de CU-8).** Insumos aplicados y recalculados, `aplicacion_anulada` (con los ajustes (a), (b) y (c) de su contrato), las tres valuaciones de la cosecha (`costo`, `valor_de_referencia` y `otros_ingresos` con el rol `otros_ingresos_de_subproductos`), el cierre y su reapertura (contrato del cierre, requisito de CU-8), el deterioro (`deterioro_de_produccion_agricola`), la plantación en producción y el ajuste de la renta en porcentaje al cierre (evento propio, con signo) | backend | CT-INV, CU-8, CU-CT-a | — |
 | CU-QA | Punta a punta: catálogo → plantación de café en formación → papaya como ciclo productivo → milpa anual en dos parcelas con cuerdas dividida en silo y grano → tabaco con calidades → labores desde el celular con jornaleros con y sin IGSS → labores desde el celular → aplicación con carencia → asignar una factura de arrendamiento y repartir la bolsa → cosechas parciales → venta → cierre con ajuste → rentabilidad; usuario de una sola localidad sin `costos.ver` | pruebas-qa | todo | — |
@@ -4313,7 +4313,7 @@ de la anulación; `reversar` mueve la fecha al primer día abierto si el períod
 - **Eventos** (`core/contratos/cultivos*.contratos.ts`): jornales con `jornalesSinIgssCentavos` (y el contrato dice que
   `montoCentavos` no incluye la carga); `costo_asignado` con `fechaDelOrigen`, `baseCentavos` e `ivaNoAcreditableCentavos`;
   renta en especie con `arrendadorTerceroId`; `perdida_*` con `conActa`; `cosecha_*` sin `cuentaDeOtrosIngresosId`.
-- **Cultivos** (migración `0052_cu_ct_a_iva_arrendador_y_sin_cuenta`): `asignaciones.iva_no_acreditable` (la parte del IVA no
+- **Cultivos** (migración `0054_cu_ct_a_iva_arrendador_y_sin_cuenta`, antes `0052`): `asignaciones.iva_no_acreditable` (la parte del IVA no
   acreditable de la línea, proporcional al monto asignado y redondeada al centavo; asignar toda la línea da su IVA exacto) y
   `asignaciones.arrendador_tercero_id` (la contraparte del contrato de Parcelas, que ahora responde `contraparteTerceroId`);
   se quitan `cosechas.cuenta_de_otros_ingresos_id` (columna, llave y check) y la clave de configuración
@@ -4379,7 +4379,7 @@ El dueño puede revisar esta respuesta y cambiarla. No cambia ninguna decisión 
 
 **Decisiones**
 
-1. **`when` de la migración `0052_cu_ct_a_iva_arrendador_y_sin_cuenta`.**
+1. **`when` de la migración `0054_cu_ct_a_iva_arrendador_y_sin_cuenta` (antes `0052`).**
    - Se le da un `when` mayor que 1797949800000, el de la `0051_cu8_configuracion_del_ciclo_fija`, y `core/base-datos/orden-de-migraciones.prueba.ts` debe pasar.
    - Es un arreglo técnico. Editarla se permite porque no está aplicada en producción y no hay clientes.
 
@@ -4421,7 +4421,7 @@ El dueño puede revisar esta respuesta y cambiarla. No cambia ninguna decisión 
 - No se escala al dueño: no hay gasto, nada es irreversible, no se cambia una decisión suya y los especialistas coinciden en lo de fondo.
 
 **Hecho por el programador (2026-12-21)**
-- `when` de la `0052` subido a 1797950000000 (mayor que el de la `0051`).
+- `when` de la migración (hoy `0054`) subido a 1797950200000, mayor que el de la `0053` de CU-9.
 - ~~La fecha llega sin cambiar el evento ni la tabla: `ReglaDeCostoAsignado` la deduce de `fechaDelOrigen` y del inicio de la contabilidad.~~ **Reemplazado** en «CU-CT: hallazgos de la revisión» (2026-12-21): la decisión se toma con la partida real del origen. Una línea del Libro de compras cae en su emisión o, si es anterior al inicio, en el inicio (como `fechaDeEfectoDe` del libro); un movimiento de Bancos anterior al inicio no tiene partida. Se compara el año de esa fecha con el de la fecha de la asignación.
 - Pregunta del mediador `contabilidad.roles_con_enlace` (la responde Contabilidad); error `otros_ingresos_sin_enlace` con `rolesPorEnlazar` en el detalle; se pregunta solo con `otros_ingresos` y después de decidir el ciclo cerrado.
 - (d) Faltaba: el rol `otros_ingresos_de_subproductos` ahora exige una cuenta de resultados acreedora (`soloIngresos` en `DEFINICIONES_DE_ROLES`, validado en `Enlace`, error `enlace_invalido`).
@@ -4521,6 +4521,105 @@ El dueño puede revisar esta respuesta y cambiarla. No cambia ninguna decisión 
 **Pendientes**
 - Decisión 5: aviso de Cultivos, pregunta del mediador y clave `cultivos.asignaciones.avisar_origen_anterior_al_inicio` (servidor), y su pantalla en CU-7g.
 - Una anulación o eliminación del origen que ya tiene un costo asignado no se vuelve a planear: Cultivos debe impedirla o anular antes la asignación.
+
+### CU-CT: segunda revisión (2026-12-21)
+
+#### Respuesta del representante del usuario (2026-12-21), hallazgos de la segunda revisión de CU-CT
+
+El dueño puede revisar esta respuesta y cambiarla. No cambia ninguna decisión suya. Corrige dos cosas de la respuesta anterior del representante («CU-CT: hallazgos de la revisión»): la redacción de la decisión 1 A y el nivel de la clave de la decisión 5. Se aplica la respuesta P-2 = a del dueño en Contabilidad (2026-11-29): `apertura_por_regularizar` cuando la contrapartida depende de una causa que solo el contador conoce.
+
+**Resumen de los dictámenes**
+
+*contador-guatemala:* correcto con ajustes.
+- Hallazgos 3 y 4: el Haber del costo asignado deshace un débito que ya existe, así que solo abona el gasto si el débito y el abono quedaron en el mismo ejercicio contable. Cuenta el ejercicio de la fecha de efecto de cada partida, no la `fechaDelHecho` ni la fecha del evento.
+  - Si no se corrige, una factura de diciembre registrada en enero, después de cerrar diciembre, infla a la vez el gasto y los otros ingresos del año nuevo.
+  - Y una asignación de diciembre contabilizada en enero deja el gasto en negativo en el año nuevo y de más en el anterior.
+  - Corrige la redacción de la decisión 1 A.
+- Hallazgo 1: el aviso conviene ya. Una factura anterior al inicio registrada después de armar la apertura cae en A. Si su costo ya estaba en el saldo inicial de `cultivos_en_proceso`, queda duplicado y ningún control del cierre lo ve. El aviso es el único control de ese subcaso.
+  - Se avisa cuando la fecha del documento de origen es anterior al inicio, con `true` por omisión y sin auditar.
+- Hallazgo 2: detalla qué asiento deben comprobar las pruebas de A, A con Bancos, B y C con PostgreSQL. Pide además las dos pruebas de los hallazgos 3 y 4 y la del replaneo que cambia de ejercicio.
+- Fuentes: NIIF para las Pymes 2.35, 5.5 y 10.19 a 10.21, y Código de Comercio art. 368. Los números de artículo del Decreto 10-2012 (21, 23 y 35) quedan por cotejar con el texto oficial y no se muestran en pantalla mientras tanto.
+
+*arquitecto-de-datos:* sin tablas, columnas ni migraciones nuevas.
+- Hallazgo 1: la pregunta del mediador es `contabilidad.fecha_de_inicio`. Lee `contabilidad.inicios.fecha` y responde `null` si Contabilidad está apagada o la empresa no tiene inicio. Se compara `asignaciones.fecha_del_origen` con esa fecha, de forma estricta. La clave va solo en los niveles empresa e instalación, que es la regla del diseño.
+- Hallazgos 3 y 4: `contabilidad.partidas.ejercicio` ya existe y la base garantiza que es el año de `fecha`.
+  - Para el origen se toma el menor ejercicio entre las partidas vigentes del documento (`partidas_origen_idx`). Una partida reversada no cuenta.
+  - Para la asignación se usa el año de `calendario.primerDiaAbierto(plan.fechaDelHecho)`, ya ajustado por `planDesdeElInicio`. Se recalcula al replanear y se quita `Number(datos.fecha.slice(0, 4))` de la regla.
+- Hallazgo 2: `strpos(datos::text, documentoId)` puede encontrar el id en otra llave (`reversaDeId`, otra línea), lo que da un falso positivo. Se compara la llave exacta y se leen primero las partidas: con partida vigente es A; si no, se mira `hechos.estado` del origen. Pide la prueba del falso positivo.
+- Pregunta abierta: qué hacer si el hecho del origen quedó `sin_partida`. Recomienda tratarlo como B.
+
+**Decisiones**
+
+1. **La parte de servidor del aviso de la decisión 5 se programa en este paso.** Solo la pantalla va con CU-7g.
+   - Pregunta del mediador `contabilidad.fecha_de_inicio` en `core/contratos/contabilidad.contratos.ts`. Responde `{ fecha }` o `null` cuando Contabilidad está apagada o la empresa no tiene inicio. No se amplía `contabilidad.estado_de_la_fecha`.
+   - Aviso en `PreparadorDeAsignacion`/`avisosDe` cuando `fecha_del_origen` es anterior a la fecha de inicio. No bloquea, no se guarda y no se audita.
+   - Clave `cultivos.asignaciones.avisar_origen_anterior_al_inicio`: booleana, `true` por omisión, niveles **empresa e instalación**, sin `auditada`, declarada en `cultivos/modulo.ts`.
+     - Esto corrige el «a nivel cuenta o empresa» de la decisión 5. Era un error del representante: la regla de configuración de este diseño admite solo empresa e instalación.
+   - El texto de fondo del aviso es fijo: «Este gasto es de antes de que empezara la contabilidad. Si el costo de este ciclo ya se cargó en la apertura, no lo asigne de nuevo».
+   - Pruebas: clave encendida (sale el aviso), clave apagada (no sale), Contabilidad apagada (no sale) y empresa sin inicio (no sale).
+
+2. **Nueva redacción de la decisión 1 A: con qué ejercicio se compara.** Es fija, porque es norma.
+   - Ejercicio del origen: el de la fecha de efecto (`partidas.ejercicio`) de su partida vigente más antigua, es decir, el menor ejercicio entre las vigentes del documento. Una partida reversada no cuenta. Si el origen se corrigió con reversa y partida nueva, cuenta la nueva.
+   - Ejercicio de la asignación: el año de la fecha en que de verdad queda su partida, `primerDiaAbierto(fechaDelHecho)` ya ajustada por `planDesdeElInicio`. Se recalcula en cada replaneo y cuando la asignación esperó en el caso C. Nunca se copia del plan anterior ni se toma de la fecha del evento.
+   - Si los dos son iguales, el Haber va al gasto del concepto o a `concepto_bancario` por `baseCentavos` y a `iva_no_acreditable` por `ivaNoAcreditableCentavos`. Si el del origen es anterior, todo va a `otros_ingresos`.
+   - Donde la decisión 1 A decía «el ejercicio de la `fechaDelHecho` de esa partida», debe leerse «el ejercicio de la fecha de efecto de esa partida».
+
+3. **Origen cuyo hecho quedó `sin_partida`** (procesado, pero sin partida a propósito): se trata como B y va a `apertura_por_regularizar`.
+   - El gasto nunca se reconoció en el sistema. Abonar el gasto lo dejaría negativo, y abonar `otros_ingresos` inflaría la renta. La transitoria obliga a revisar en el cierre.
+   - Coincide con lo que ya hizo el programador por prudencia y aplica P-2 = a.
+   - Que el contador lo confirme cuando vuelva a revisar Contabilidad; no frena la unión.
+   - Un origen sin hecho, pendiente o con error sigue siendo C: espera, con el error `origen_por_contabilizar`.
+
+4. **Consulta del estado del origen.** `deDocumento` deja `strpos` sobre `datos::text`.
+   - Compara la llave exacta: `datos->>'origenDocumentoId'` para `cultivos.costo_asignado` y la llave del documento de cada evento de origen (Libro de compras y Bancos).
+   - Lee primero las partidas vigentes por `partidas_origen_idx`; si hay, es A, con su ejercicio. Si no hay, mira `hechos.estado` del origen: `anterior_al_inicio` o `sin_partida` es B; pendiente, con error o sin hecho es C.
+   - No se agrega índice de expresión por ahora.
+
+5. **Pruebas de API con PostgreSQL antes de unir**, con origen real y el camino completo, en un archivo propio que no dependa de datos de otros archivos. Las de dobles se quedan.
+   1. A con un documento del Libro de compras, mismo ejercicio: Debe en proceso por base más IVA no acreditable; Haber al gasto del concepto y a `iva_no_acreditable`.
+   2. A con un movimiento de Bancos: Haber a `concepto_bancario`.
+   3. B (`anterior_al_inicio`): todo a `apertura_por_regularizar`, sin gasto negativo ni `otros_ingresos`.
+   4. C: sin partida mientras el origen está pendiente; al procesarse el origen, se contabiliza con la fecha de efecto de ese momento.
+   5. Origen con `fechaDelHecho` en el año N, contabilizado el primer día abierto de N+1 y asignado en N+1: al gasto del concepto y a `iva_no_acreditable`.
+   6. Origen en N y asignación de N contabilizada después de cerrar diciembre de N: a `otros_ingresos`.
+   7. Replaneo por una corrección de Bancos cuya nueva partida de la asignación cae en otro ejercicio: el Haber cambia según la regla.
+   8. Falso positivo: otro evento que menciona el mismo uuid en otra llave no cambia el resultado.
+   - Además, las cuatro pruebas del aviso de la decisión 1.
+
+6. **Orden de trabajo:** traer `main` con CU-8 y CU-9 y renumerar las migraciones y su `when` si hace falta. Después, un commit para cada uno:
+   1. la comparación de ejercicios (decisión 2);
+   2. la consulta por la llave exacta y `sin_partida` (decisiones 3 y 4);
+   3. las pruebas de API (decisión 5);
+   4. la pregunta, la clave y el aviso (decisión 1);
+   5. el diseño (fila CU-CT de §16 y «CU-CT hecho»).
+
+**Configurable**
+- Las cuentas, por el enlace de los roles `otros_ingresos`, `apertura_por_regularizar`, gasto del concepto, `concepto_bancario` e `iva_no_acreditable`. Por omisión, la semilla.
+- El aviso, por empresa e instalación, con `true` por omisión.
+
+**Fijo**
+- La comparación por ejercicio de efecto y la regla A/B/C, porque es norma: evita la doble deducción y cuida la presentación del resultado.
+
+**Por qué**
+- Se sigue al especialista que trae argumentos (contador) y el arquitecto coincide en el fondo. Es lo conservador con el impuesto: no hay gasto negativo, no se inflan los otros ingresos y no se deduce dos veces.
+- El aviso se programa ya porque en el subcaso A es el único control contra el costo duplicado. Es aviso y no bloqueo porque el riesgo es bajo y la decisión es del contador.
+- El nivel de la clave se ajusta a la regla de configuración del diseño (solo empresa e instalación). Esto corrige un error del propio representante.
+- `sin_partida` va a la transitoria por P-2 = a del dueño.
+- No se escala al dueño: no hay gasto, nada es irreversible, no se cambia una decisión suya y los especialistas coinciden.
+
+### CU-CT: segunda revisión hecho (2026-12-21, servidor)
+
+- **Migración:** al traer la base (con CU-8 y CU-9), la de Cultivos de CU-CT-a pasó de `0052` a `0054_cu_ct_a_iva_arrendador_y_sin_cuenta` (mismo SQL) con `when` 1797950200000. La de Contabilidad (`0019`) no cambió. Sin tablas ni migraciones nuevas en esta segunda revisión.
+- **Decisión 2 (ejercicios):** `ResolutorDelOrigen` compara `Partida.ejercicio` (el menor de las vigentes del origen) con el año de `calendario.primerDiaAbierto(plan.fechaDelHecho)` de la asignación; `DependenciaDelOrigen` ya no lleva `ejercicio` y la regla no lo calcula. Pruebas de dobles: factura de diciembre contabilizada en enero, asignación de diciembre tras cerrar diciembre y asignación que esperó.
+- **Decisiones 3 y 4:** `EventosPorProcesar.deDocumento` compara la llave exacta (`LLAVES_DEL_DOCUMENTO`: `documentoId`, `movimientoId`, `origenDocumentoId`) con `datos->>llave`, no con `strpos`; `sin_partida` del origen va a `apertura_por_regularizar`.
+- **Decisión 5:** `contabilidad-hechos-costo-asignado.api.prueba.ts` (11 pruebas con PostgreSQL, su propia empresa; soporte en `soporte/escenario-de-costo-asignado.ts` y `soporte/lecturas-de-costo-asignado.ts`): A con Libro de compras, A con Bancos, falso positivo, B con Libro y con Bancos, C (espera y luego se contabiliza), replaneo por corrección de Bancos, asignación de diciembre tras el cierre de diciembre, origen de diciembre contabilizado en enero, y el aviso con la clave encendida y apagada.
+- **Decisión 1 (aviso):** pregunta `contabilidad.fecha_de_inicio` (`ResponderFechaDeInicio`), clave `cultivos.asignaciones.avisar_origen_anterior_al_inicio` (empresa e instalación, `true`), aviso `origen_anterior_al_inicio` en `PreparadorDeAsignacion` con el texto fijo, comparación estricta. Pruebas de casos de uso: encendida, apagada, Contabilidad apagada o sin inicio, y mismo día.
+- **Decisiones del programador:**
+  - El caso 7 (replaneo) no se puede disparar por la API porque Bancos rechaza corregir un movimiento con asignaciones (`movimiento_con_asignaciones`); la prueba mete en el registro el evento `bancos.movimiento_corregido` (lo que Bancos publicaría) y reprocesa.
+  - Para B real (origen anterior al inicio contable, pero no al de la empresa, que Cultivos exige) la prueba usa la fecha de inicio de la empresa antes que la de Contabilidad (caso `posterior`, con la carga cerrada y las aperturas armadas).
+  - Al traer la base, Cultivos tenía dos respuestas a `contabilidad.llaves_de_enlace` (la de CU-CT-a, solo pérdidas, y la de CU-9, cultivos y localidades): se unieron en una (`ResponderLlavesDeEnlaceDeCultivos` de `carga-inicial`, que ahora también dice `con_acta` y `sin_acta`).
+  - Se agregó la dependencia `configuracionDeAvisos` (y no `configuracion`, que ya usa Renta en especie).
+- **Pendientes:** la pantalla del aviso (CU-7g); que el contador confirme `sin_partida` → transitoria y cotee los artículos del Decreto 10-2012 (21, 23 y 35); una anulación o eliminación del origen que ya tiene costo asignado sigue sin replanearse (Cultivos debe impedirla o anular antes la asignación).
 
 ### CU-9 hecho (2026-12-21, servidor)
 

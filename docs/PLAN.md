@@ -7546,6 +7546,6 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   partición del IVA no acreditable y regla del ejercicio cerrado, reparto de la bolsa, renta en especie con el arrendador,
   pérdidas con llave `con_acta`/`sin_acta` y ajustes de división), cuatro roles nuevos (`prestaciones_por_pagar`,
   `cuotas_patronales_por_pagar`, `otros_ingresos_de_subproductos`, `deterioro_de_produccion_agricola`; se quitó
-  `cargas_laborales_por_pagar`) y migraciones `contabilidad/0019` y `cultivos/0052`. Corrige CU-7f: la cuenta de otros ingresos
+  `cargas_laborales_por_pagar`) y migraciones `contabilidad/0019` y `cultivos/0054`. Corrige CU-7f: la cuenta de otros ingresos
   de los subproductos de un ciclo cerrado deja de guardarse en Cultivos y pasa al enlace de un rol. Detalle en
   `docs/modulos/diseno-cultivos.md` («CU-CT: respuesta del representante» y «CU-CT-a hecho»).
