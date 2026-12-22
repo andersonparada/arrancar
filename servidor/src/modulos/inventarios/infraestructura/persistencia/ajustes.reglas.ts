@@ -22,6 +22,7 @@ type ColumnasDeAjuste = Record<
 type ColumnasDeLinea = Record<
   | 'orden'
   | 'cantidad'
+  | 'conSoporte'
   | 'causa'
   | 'movimientoDeOrigenId'
   | 'soporteNumero'
@@ -75,6 +76,7 @@ export function reglasDeLineaDeAjuste(t: ColumnasDeLinea) {
       'lineas_de_ajuste_origen_segun_causa',
       sql`(${t.causa} = 'error_de_registro') = (${t.movimientoDeOrigenId} is not null)`,
     ),
+    check('lineas_de_ajuste_soporte_solo_faltante', sql`${t.conSoporte} is null or ${t.cantidad} < 0`),
     check('lineas_de_ajuste_costo', sql`${t.costoTotal} is null or ${t.costoTotal} >= 0`),
     check('lineas_de_ajuste_soporte_largo', sql`${largo(t.soporteNumero, 60)}`),
     check('lineas_de_ajuste_observacion_largo', sql`${largo(t.observacion, 300)}`),

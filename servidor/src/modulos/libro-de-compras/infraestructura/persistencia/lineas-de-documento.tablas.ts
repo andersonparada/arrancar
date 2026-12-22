@@ -28,6 +28,7 @@ type Columnas = Record<
   | 'tipo'
   | 'esActivoFijo'
   | 'esInventario'
+  | 'enPuenteDeInventario'
   | 'vigenciaDeCombustibleId'
   | 'galones'
   | 'idpPorGalon'
@@ -108,6 +109,7 @@ const restriccionesDeCombustible = (t: Columnas) => [
 /** El costo tiene un solo destino: o se capitaliza como activo fijo, o entra a una bodega como inventario (que es un bien). */
 const restriccionesDeDestinoDelCosto = (t: Columnas) => [
   check('lineas_de_documento_inventario_es_bien', sql`not ${t.esInventario} or ${t.tipo} = 'bien'`),
+  check('lineas_de_documento_puente_es_inventario', sql`not ${t.enPuenteDeInventario} or ${t.esInventario}`),
   check('lineas_de_documento_un_solo_destino_del_costo', sql`not (${t.esActivoFijo} and ${t.esInventario})`),
 ];
 
@@ -126,6 +128,8 @@ export const lineasDeDocumento = esquemaLibroDeCompras.table(
     tipo: text().$type<'bien' | 'servicio'>().notNull(),
     esActivoFijo: boolean().default(false).notNull(),
     esInventario: boolean().default(false).notNull(),
+    /** Su costo está en el puente de compras de inventario: era inventario con Inventarios activo (CT-INV). */
+    enPuenteDeInventario: boolean().default(false).notNull(),
     vigenciaDeCombustibleId: uuid(),
     galones: numeric({ precision: 12, scale: 3 }),
     idpPorGalon: numeric({ precision: 8, scale: 2 }),
@@ -152,6 +156,9 @@ export const lineasDeDocumento = esquemaLibroDeCompras.table(
     index('lineas_de_documento_vigencia_idx')
       .on(t.vigenciaDeCombustibleId)
       .where(sql`${t.vigenciaDeCombustibleId} is not null`),
+    index('lineas_de_documento_en_puente_idx')
+      .on(t.empresaId, t.documentoId)
+      .where(sql`${t.enPuenteDeInventario}`),
     politicaPorEmpresa(),
   ],
 );

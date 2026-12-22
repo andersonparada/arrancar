@@ -87,7 +87,8 @@ export class RegistrarDeterioro {
       const guardado = await this.registrar(solicitud, datos);
       const dto = await this.dependencias.consultas.obtener(guardado.id);
       const estimacion = await this.dependencias.deterioros.estimacionVigente(guardado.articuloId, guardado.fecha);
-      await publicadorEventos.publicar([eventoDe(operador.empresaId, guardado)]);
+      const articulo = await this.dependencias.deterioros.articulo(guardado.articuloId);
+      await publicadorEventos.publicar([eventoDe(operador.empresaId, guardado, articulo!.tipoDeInventario)]);
       return { ...dto, estimacionVigente: deCentavosEnteros(estimacion) };
     });
   }
@@ -137,7 +138,7 @@ export class RegistrarDeterioro {
   }
 }
 
-function eventoDe(empresaId: string, deterioro: DeterioroGuardado) {
+function eventoDe(empresaId: string, deterioro: DeterioroGuardado, tipoDeInventario: string) {
   const datos = {
     empresaId,
     deterioroId: deterioro.id,
@@ -146,6 +147,7 @@ function eventoDe(empresaId: string, deterioro: DeterioroGuardado) {
     articuloId: deterioro.articuloId,
     montoCentavos: Number(deterioro.montoCentavos),
     noDeducible: true as const,
+    tipoDeInventario,
   };
   return deterioro.clase === 'deterioro' ? new DeterioroRegistrado(datos) : new DeterioroRevertido(datos);
 }

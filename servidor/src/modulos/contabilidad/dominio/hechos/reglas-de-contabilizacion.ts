@@ -51,6 +51,7 @@ import {
   ReglaDeRetiroDePlanillaAnulado,
   ReglaDeRetiroDePlanillaLiquidado,
 } from './reglas/planilla-pagos.js';
+import { reglasDeInventarios } from './reglas/inventarios-catalogo.js';
 import { CatalogoDeReglas } from './catalogo-de-reglas.js';
 import { ReglaDeAjusteAnulado, ReglaDeAjusteRegistrado } from './reglas/cuentas-por-pagar-ajustes.js';
 import { ReglaDePagoAnulado, ReglaDePagoReaplicado, ReglaDePagoRegistrado } from './reglas/cuentas-por-pagar-pagos.js';
@@ -65,6 +66,7 @@ import { ReglaDeDocumentoPorPagarSinPartida } from './reglas/cuentas-por-pagar-s
 import { ReglaDeDocumentoAnulado, ReglaDeDocumentoEliminado } from './reglas/libro-de-compras-bajas.js';
 import type { ReglaDeHecho } from './plan-de-hecho.js';
 import { ReglaDeDocumentoRegistrado } from './reglas/libro-de-compras-registrado.js';
+import { ReglaDeMarcaDeInventarioCambiada } from './reglas/libro-de-compras-marca.js';
 import {
   ReglaDeMovimientoAnulado,
   ReglaDeMovimientoEliminado,
@@ -87,10 +89,11 @@ const reglasDeBancos = (): ReglaDeHecho[] => [
   new ReglaDeTransferenciaAnulada(),
 ];
 
-/** Todas las reglas que Contabilidad sabe aplicar hoy (Libro de compras, Cuentas por pagar, Bancos, Caja chica, Cuentas por liquidar, Activos fijos, Multimoneda, Planilla y Cultivos). */
+/** Todas las reglas que Contabilidad sabe aplicar hoy (Libro de compras, Cuentas por pagar, Bancos, Caja chica, Cuentas por liquidar, Activos fijos, Multimoneda, Planilla, Cultivos e Inventarios). */
 export function catalogoDeReglasDeContabilizacion(): CatalogoDeReglas {
   return new CatalogoDeReglas([
     new ReglaDeDocumentoRegistrado(),
+    new ReglaDeMarcaDeInventarioCambiada(),
     new ReglaDeDocumentoAnulado(),
     new ReglaDeDocumentoEliminado(),
     new ReglaDeDocumentoPorPagarSinPartida(),
@@ -105,13 +108,15 @@ export function catalogoDeReglasDeContabilizacion(): CatalogoDeReglas {
     ...reglasDeCajaChica(),
     ...reglasDeCuentasPorLiquidar(),
     ...reglasDeActivosFijos(),
-    new ReglaDeCierreCambiarioRegistrado(),
-    new ReglaDeCierreCambiarioAnulado(),
+    ...reglasDeMultimoneda(),
     ...reglasDeBancos(),
     ...reglasDePlanilla(),
     ...reglasDeCultivos(),
+    ...reglasDeInventarios(),
   ]);
 }
+
+const reglasDeMultimoneda = () => [new ReglaDeCierreCambiarioRegistrado(), new ReglaDeCierreCambiarioAnulado()];
 
 function reglasDeCultivos(): ReglaDeHecho[] {
   return [

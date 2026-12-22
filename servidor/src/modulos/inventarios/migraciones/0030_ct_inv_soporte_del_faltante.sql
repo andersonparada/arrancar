@@ -1,0 +1,2 @@
+ALTER TABLE "inventarios"."lineas_de_ajuste" ADD COLUMN "con_soporte" boolean;--> statement-breakpoint
+ALTER TABLE "inventarios"."lineas_de_ajuste" ADD CONSTRAINT "lineas_de_ajuste_soporte_solo_faltante" CHECK ("inventarios"."lineas_de_ajuste"."con_soporte" is null or "inventarios"."lineas_de_ajuste"."cantidad" < 0);

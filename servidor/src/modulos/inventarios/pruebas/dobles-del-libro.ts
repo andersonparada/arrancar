@@ -27,7 +27,7 @@ export class LibroEnMemoria
   implements LineasDeCompra, ConsultasDeRecepciones, RepositorioDeDescartes, MarcaDeInventarioEnElLibro
 {
   readonly lineasDelLibro = new Map<string, LineaDelLibro>();
-  readonly descartes: Array<DescarteDeLinea & { vigente: boolean }> = [];
+  readonly descartes: Array<DescarteDeLinea & { vigente: boolean; fecha: string; estabaEnElPuente: boolean }> = [];
   readonly cambiosDeMarca: CambioDeMarcaEnElLibro[] = [];
   readonly bloqueos: string[][] = [];
   /** Si se pone, la orden de la marca falla con este error (el libro rechazó el cambio). */
@@ -79,6 +79,7 @@ export class LibroEnMemoria
         loteId: m.loteId,
         documentoId: m.documentoId,
         documentoDeCompraId: this.kardex.documentosGuardados.get(m.documentoId)!.documentoDeCompraId!,
+        lineaDeCompraId: m.lineaDeCompraId,
         fecha: m.fecha,
         cantidad: m.cantidad,
         costoCentavos: m.costoTotal,
@@ -146,15 +147,8 @@ export class LibroEnMemoria
   }
 
   async agregar(descarte: NuevoDescarte): Promise<void> {
-    const { lineaId, documentoId, motivo, quitoLaMarca } = descarte;
-    this.descartes.push({
-      id: `descarte-${this.descartes.length + 1}`,
-      lineaId,
-      documentoId,
-      motivo,
-      quitoLaMarca,
-      vigente: true,
-    });
+    const { empresaId: _empresaId, ...guardado } = descarte;
+    this.descartes.push({ ...guardado, id: `descarte-${this.descartes.length + 1}`, vigente: true });
   }
 
   async devolver(descarteId: string): Promise<void> {

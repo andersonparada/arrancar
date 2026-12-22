@@ -25,6 +25,7 @@ import { esquemaInventarios } from './esquema.tablas.js';
 import { lotes } from './lotes.tablas.js';
 import { reglasDeMovimiento } from './movimientos.reglas.js';
 import { unidades } from './unidades.tablas.js';
+import type { TipoDeInventario } from '../../dominio/tipos-de-inventario.js';
 
 const columnas = {
   id: idPrimario(),
@@ -39,6 +40,8 @@ const columnas = {
   ordenDelDia: smallint().notNull(),
   secuencia: bigint({ mode: 'number' }).generatedAlwaysAsIdentity().notNull(),
   tipo: text().$type<TipoDeMovimientoGuardado>().notNull(),
+  /** El del artículo al registrar: no cambia, aunque después se reclasifique el artículo (CT-INV). */
+  tipoDeInventario: text().$type<TipoDeInventario>().notNull(),
   cantidad: numeric({ precision: 14, scale: 4 }).notNull(),
   cantidadEscrita: numeric({ precision: 14, scale: 4 }),
   unidadEscritaId: uuid(),

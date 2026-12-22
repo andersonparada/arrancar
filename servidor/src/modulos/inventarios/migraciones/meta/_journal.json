@@ -204,6 +204,27 @@
       "when": 1797292302231,
       "tag": "0028_inv_ga_salida_para_otro_modulo",
       "breakpoints": true
+    },
+    {
+      "idx": 29,
+      "version": "7",
+      "when": 1797934733048,
+      "tag": "0029_ct_inv_tipo_en_movimientos",
+      "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1797935225777,
+      "tag": "0030_ct_inv_soporte_del_faltante",
+      "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1797940448035,
+      "tag": "0031_ct_inv_historia_de_descartes",
+      "breakpoints": true
     }
   ]
 }

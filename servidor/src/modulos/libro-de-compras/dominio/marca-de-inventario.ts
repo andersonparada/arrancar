@@ -10,6 +10,13 @@ export interface LineaParaMarcar {
   tipo: 'bien' | 'servicio';
   esActivoFijo: boolean;
   esInventario: boolean;
+  enPuenteDeInventario: boolean;
+  conceptoId: string;
+  esNotaDeCredito: boolean;
+  /** La emisión de la factura que corrige la nota; nula en lo que no es una nota. */
+  emisionDeLaFacturaAfectada?: string | null;
+  costoCentavos: number;
+  ivaNoAcreditableCentavos: number;
 }
 
 /**

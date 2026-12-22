@@ -30,6 +30,7 @@ const columnasDeEntrada = {
   loteId: movimientos.loteId,
   documentoId: movimientos.documentoId,
   documentoDeCompraId: movimientos.documentoDeCompraId,
+  lineaDeCompraId: movimientos.lineaDeDocumentoDeCompraId,
   fecha: movimientos.fecha,
   cantidad: movimientos.cantidad,
   costoTotal: movimientos.costoTotal,

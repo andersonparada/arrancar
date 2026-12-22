@@ -68,7 +68,12 @@ describe('RegistrarDeterioro', () => {
 
   it('rechaza artículo inexistente o inactivo, y datos sin sentido', async () => {
     await expect(e.registrar({ articuloId: 'otro' })).rejects.toThrow(RecursoNoEncontrado);
-    e.repositorio.articulos.set(ARTICULO_EVALUADO, { id: ARTICULO_EVALUADO, nombre: 'Aceite', activo: false });
+    e.repositorio.articulos.set(ARTICULO_EVALUADO, {
+      id: ARTICULO_EVALUADO,
+      nombre: 'Aceite',
+      activo: false,
+      tipoDeInventario: 'mercaderia',
+    });
     await expect(e.registrar()).rejects.toThrow(ElementoInactivo);
     e.repositorio.articulos.get(ARTICULO_EVALUADO)!.activo = true;
     await expect(e.registrar({ cantidadEvaluada: '-1.0000' })).rejects.toThrow(DocumentoInvalido);

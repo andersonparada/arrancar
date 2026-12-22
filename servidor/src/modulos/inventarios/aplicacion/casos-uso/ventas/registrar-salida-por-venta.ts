@@ -1,5 +1,8 @@
 import type { OrdenesEntreModulos } from '../../../../core/contratos/mediador.contratos.js';
 import { planDeSalidaPorVenta } from '../../../dominio/salida-por-venta.js';
+import type { EventoDominio } from '../../../../core/compartido/dominio/evento-dominio.js';
+import type { DatosParaEventos } from '../../kardex/eventos-del-kardex.js';
+import { eventoDeSalidaPorVenta } from '../../kardex/eventos-contables.js';
 import type { RenglonesResueltos } from '../../kardex/resolutor-de-renglones.js';
 import { RegistroConOrigen } from '../../kardex/registro-con-origen.js';
 import type { DependenciasDeVentas } from './dependencias-de-ventas.js';
@@ -23,5 +26,9 @@ export class RegistrarSalidaPorVenta extends RegistroConOrigen<Datos> {
       observaciones: orden.observaciones ?? null,
       renglones: resueltos.renglones,
     });
+  }
+
+  protected override eventosDelDocumento(datos: DatosParaEventos): EventoDominio[] {
+    return [eventoDeSalidaPorVenta(datos)];
   }
 }

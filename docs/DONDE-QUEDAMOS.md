@@ -72,7 +72,7 @@ Actualizado: **2026-11-23** (noche). El usuario pidió seguir mañana. Si otra s
   bodegas; rentabilidad por parcela resta todo el costo), CU-CT (decisión 5 sin servidor, regla A/B/C sin prueba con PostgreSQL,
   ejercicio del origen por la fecha del hecho y no por el de la partida), PL-8f (orden y saldo de las líneas ajustadas a mano).
 - **Bloqueado:** CU-10c (espera CU-10 y CU-8c).
-- **Pendientes anotados por los agentes:** paso nuevo CT-INV (roles de inventario y costo de ventas; seis reglas de §9.3 dependen de
+- **Pendientes anotados por los agentes:** paso nuevo CT-INV (roles de inventario y costo de ventas; cinco filas de §9.3 más dos agregadas dependen de
   él) y CU-CT-b; cliente de la carga inicial de CU-9 y «corregir saldo inicial»; la consulta `saldosInicialesAl` de Activos fijos
   falla en PostgreSQL (GROUP BY de `fecha_de_inicio_de_uso`) al pedir `saldos_de_auxiliares` con Activos fijos activo.
 - **Tanda `arrancar-tanda-2026-12-21c.js` (flujo `wf_4030c791-353`), cortada al reiniciar la app.** Alcanzó a aprobar **CU-8c y CU-7g**,

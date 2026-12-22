@@ -5,6 +5,7 @@
  * de después de confirmar van al bus; el dinero siempre viaja en centavos enteros.
  */
 
+import type { InventarioDeLineaRegistrada } from './libro-de-compras-inventario.contratos.js';
 import type { DatosDeDisputaAbierta, DatosDeDisputaCerrada } from './libro-de-compras-disputas.contratos.js';
 
 /** Los módulos a donde puede ir un documento del libro. */
@@ -244,7 +245,7 @@ declare module './mediador.contratos.js' {
 }
 
 /** Una línea del documento registrado, en centavos (`total = base + iva + idp + exento + otrosImpuestos`). */
-export interface LineaDeDocumentoRegistrado {
+export interface LineaDeDocumentoRegistrado extends Partial<InventarioDeLineaRegistrada> {
   numero: number;
   conceptoId: string;
   tipo: 'bien' | 'servicio';
@@ -275,7 +276,7 @@ export interface DocumentoAfectadoDeNota {
 }
 
 /**
- * `libro-de-compras.documento_registrado`, versión 2 (diseño de Contabilidad §4.2). `fechaDeEfecto` es la emisión, o la
+ * `libro-de-compras.documento_registrado`, versión 3 (diseño de Contabilidad §4.2 y §CT-INV.5). `fechaDeEfecto` es la emisión, o la
  * fecha de inicio de la empresa si el documento se emitió antes.
  */
 export type DatosDeDocumentoRegistrado = DocumentoParaDestino & {

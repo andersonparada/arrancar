@@ -13,6 +13,7 @@ import { RegistrarRebajaDeCosto } from '../aplicacion/casos-uso/recepciones/regi
 import { RecepcionConDocumentosPosteriores } from '../dominio/errores-de-recepcion.js';
 import { RecepcionesControlador } from '../http/recepciones.controlador.js';
 import { rutasRecepciones } from '../http/recepciones.rutas.js';
+import { AvisoDeNotaSinMarcaEnConfiguracion } from '../infraestructura/aviso-de-nota-sin-marca-en-configuracion.js';
 import { MarcaDeInventarioEnMediador } from '../infraestructura/marca-de-inventario-en-mediador.js';
 import { AlmacenDeLotesDrizzle } from '../infraestructura/persistencia/almacen-de-lotes.drizzle.js';
 import { ConsultasDeRecepcionesDrizzle } from '../infraestructura/persistencia/consultas-de-recepciones.drizzle.js';
@@ -30,6 +31,7 @@ export function dependenciasDeRecepciones(): DependenciasDeRecepciones {
     descartes: new RepositorioDeDescartesDrizzle(),
     marcas: new MarcaDeInventarioEnMediador(),
     lotes: new AlmacenDeLotesDrizzle(),
+    avisoDeNota: new AvisoDeNotaSinMarcaEnConfiguracion(),
   };
 }
 

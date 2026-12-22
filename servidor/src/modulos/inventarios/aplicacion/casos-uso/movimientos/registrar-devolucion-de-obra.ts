@@ -9,7 +9,8 @@ import { CLASE_DE_COSTO_SEGUN_EL_USO } from '../../../dominio/documento.js';
 import type { DocumentoDto, RenglonSolicitado, VistaDelKardex } from '../../dto/documento.dto.js';
 import type { DependenciasDelKardex } from '../../kardex/dependencias-del-kardex.js';
 import { RegistradorDeDocumento, type ResultadoDeRegistro } from '../../kardex/registrador-de-documento.js';
-import { ResolutorDeRenglones } from '../../kardex/resolutor-de-renglones.js';
+import { ResolutorDeRenglones, type RenglonesResueltos } from '../../kardex/resolutor-de-renglones.js';
+import { eventoDeDevolucionDeObra } from '../../kardex/eventos-contables.js';
 import { documentoSegunLaVista } from '../../kardex/vista-del-kardex.js';
 import type { ConsultasDeObra } from '../../puertos/consultas-de-obra.js';
 
@@ -64,16 +65,19 @@ export class RegistrarDevolucionDeObra {
   private async registrar(operador: Operador, solicitud: SolicitudDeDevolucionDeObra): Promise<DocumentoDto> {
     const { consultas, publicadorEventos } = this.dependencias;
     const salidas = await this.salidasBloqueadas(solicitud);
-    const registro = await this.guardar(operador, { solicitud, salidas });
+    const { registro, articulos } = await this.guardar(operador, { solicitud, salidas });
     await this.devolverElCosto(operador, { salida: salidas[0]!, registro, fecha: solicitud.fecha });
-    await publicadorEventos.publicar(registro.eventosDeRecalculo);
+    const { documento, movimientos, eventosDeRecalculo } = registro;
+    const paraEventos = { empresaId: operador.empresaId, documento, movimientos, articulos };
+    const evento = eventoDeDevolucionDeObra(paraEventos, salidas[0]!.activoFijoId);
+    await publicadorEventos.publicar([evento, ...eventosDeRecalculo]);
     return consultas.documento(registro.documento.id);
   }
 
   private async guardar(
     operador: Operador,
     datos: { solicitud: SolicitudDeDevolucionDeObra; salidas: readonly SalidaDeObra[] },
-  ): Promise<ResultadoDeRegistro> {
+  ): Promise<{ registro: ResultadoDeRegistro; articulos: RenglonesResueltos['articulos'] }> {
     const { solicitud, salidas } = datos;
     const resueltos = await this.resolutor.resolver(solicitados(solicitud, salidas));
     const renglones: RenglonDeObraDevuelto[] = resueltos.renglones.map((renglon, indice) => ({
@@ -81,7 +85,8 @@ export class RegistrarDevolucionDeObra {
       renglon,
     }));
     const plan = planDeDevolucionDeObra({ fecha: solicitud.fecha, observaciones: solicitud.observaciones, renglones });
-    return this.registrador.registrar(operador, { plan, articulos: resueltos.articulos });
+    const registro = await this.registrador.registrar(operador, { plan, articulos: resueltos.articulos });
+    return { registro, articulos: resueltos.articulos };
   }
 
   /** Lo que valió lo devuelto vuelve restando al costo del activo (el costo de la devolución sale ya recalculado). */

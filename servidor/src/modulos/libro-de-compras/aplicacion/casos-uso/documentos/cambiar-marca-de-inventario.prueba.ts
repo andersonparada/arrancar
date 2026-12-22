@@ -3,6 +3,8 @@ import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/erro
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import {
   AuditoriaEnMemoria,
+  PublicadorEventosEnMemoria,
+  RelojFijo,
   UnidadDeTrabajoEnMemoria,
 } from '../../../../core/compartido/pruebas/dobles-compartidos.js';
 import { DocumentoYaAnulado } from '../../../dominio/errores-de-baja.js';
@@ -13,16 +15,16 @@ import { CambiarMarcaDeInventario, MotivoDeMarcaFaltante } from './cambiar-marca
 
 class MarcasEnMemoria implements MarcasDeInventario {
   readonly lineas = new Map<string, LineaParaMarcar>();
-  readonly cambios: Array<{ lineaId: string; esInventario: boolean }> = [];
+  readonly cambios: Array<{ lineaId: string; esInventario: boolean; enPuenteDeInventario: boolean }> = [];
 
   async buscar(lineaId: string, documentoId: string): Promise<LineaParaMarcar | null> {
     const linea = this.lineas.get(lineaId);
     return linea && linea.documentoId === documentoId ? { ...linea } : null;
   }
 
-  async cambiar(lineaId: string, esInventario: boolean): Promise<void> {
-    this.cambios.push({ lineaId, esInventario });
-    this.lineas.get(lineaId)!.esInventario = esInventario;
+  async cambiar(lineaId: string, marca: { esInventario: boolean; enPuenteDeInventario: boolean }): Promise<void> {
+    this.cambios.push({ lineaId, ...marca });
+    Object.assign(this.lineas.get(lineaId)!, marca);
   }
 }
 
@@ -35,6 +37,11 @@ const linea = (cambios: Partial<LineaParaMarcar> = {}): LineaParaMarcar => ({
   tipo: 'bien',
   esActivoFijo: false,
   esInventario: true,
+  enPuenteDeInventario: false,
+  conceptoId: 'concepto',
+  esNotaDeCredito: false,
+  costoCentavos: 100_00,
+  ivaNoAcreditableCentavos: 0,
   ...cambios,
 });
 
@@ -42,6 +49,7 @@ let marcas: MarcasEnMemoria;
 let auditoria: AuditoriaEnMemoria;
 let caso: CambiarMarcaDeInventario;
 let avisados: string[];
+let publicador: PublicadorEventosEnMemoria;
 const pedido = (esInventario: boolean, motivo = 'Era gasto') => ({
   lineaId: 'l1',
   documentoId: 'd1',
@@ -53,10 +61,13 @@ beforeEach(() => {
   marcas = new MarcasEnMemoria();
   auditoria = new AuditoriaEnMemoria();
   avisados = [];
+  publicador = new PublicadorEventosEnMemoria();
   caso = new CambiarMarcaDeInventario({
     unidadDeTrabajo: new UnidadDeTrabajoEnMemoria(),
     marcas,
     auditoria,
+    publicadorEventos: publicador,
+    reloj: new RelojFijo('2026-10-04'),
     avisos: { avisarPorMarcar: async (_operador, aviso) => void avisados.push(aviso.lineaId) },
   });
 });
@@ -73,7 +84,7 @@ describe('cambiar la marca de inventario de una línea', () => {
         recurso: 'libro-de-compras.documentos',
         registroId: 'd1',
         accion: 'corregir',
-        anterior: { lineaId: 'l1', numeroDeLinea: 2, esInventario: true },
+        anterior: { lineaId: 'l1', numeroDeLinea: 2, esInventario: true, enPuenteDeInventario: false },
         motivo: 'Era gasto',
       },
     ]);
@@ -95,6 +106,8 @@ describe('cambiar la marca de inventario de una línea', () => {
       unidadDeTrabajo: new UnidadDeTrabajoEnMemoria(),
       marcas,
       auditoria,
+      publicadorEventos: publicador,
+      reloj: new RelojFijo('2026-10-04'),
       avisos: {
         avisarPorMarcar: async () => {
           throw veto;
@@ -108,6 +121,21 @@ describe('cambiar la marca de inventario de una línea', () => {
 
     expect(avisados).toEqual(['l1']);
     expect(marcas.lineas.get('l1')!.esInventario).toBe(false);
+  });
+
+  it('publica el cambio solo cuando el costo entra o sale del puente', async () => {
+    marcas.lineas.set('l1', linea({ esInventario: true, enPuenteDeInventario: false }));
+    await caso.ejecutar(operador, pedido(false));
+    expect(publicador.publicados).toEqual([]);
+
+    await caso.ejecutar(operador, pedido(true));
+    await caso.ejecutar(operador, pedido(true));
+
+    expect(publicador.publicados).toHaveLength(1);
+    expect(publicador.publicados[0]).toMatchObject({
+      nombre: 'libro-de-compras.marca_de_inventario_cambiada',
+      datos: { haciaElPuente: true, costoCentavos: 100_00, fecha: '2026-10-04' },
+    });
   });
 
   it('quitar la marca no avisa', async () => {

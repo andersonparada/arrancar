@@ -81,6 +81,10 @@ export class Cuenta extends Entidad<CuentaId> {
     return this.propiedades.codigo;
   }
 
+  get rubro(): DatosDeCuenta['rubro'] {
+    return this.propiedades.rubro;
+  }
+
   get tipo(): DatosDeCuenta['tipo'] {
     return this.propiedades.tipo;
   }

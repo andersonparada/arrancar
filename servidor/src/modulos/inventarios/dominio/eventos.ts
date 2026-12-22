@@ -19,6 +19,7 @@ export type DatosDeDeterioroAnulado = EventosDominio['inventarios.deterioro_anul
 /** Entró mercadería por una recepción o una entrada manual. Se publica tras confirmar. */
 export class EntradaRegistrada extends EventoDominio<DatosDeEntradaRegistrada> {
   readonly nombre = 'inventarios.entrada_registrada';
+  override readonly version = 2;
 
   constructor(datos: DatosDeEntradaRegistrada) {
     super(datos);
@@ -28,6 +29,7 @@ export class EntradaRegistrada extends EventoDominio<DatosDeEntradaRegistrada> {
 /** Salió mercadería por consumo. Se publica tras confirmar. */
 export class SalidaRegistrada extends EventoDominio<DatosDeSalidaRegistrada> {
   readonly nombre = 'inventarios.salida_registrada';
+  override readonly version = 2;
 
   constructor(datos: DatosDeSalidaRegistrada) {
     super(datos);
@@ -37,6 +39,7 @@ export class SalidaRegistrada extends EventoDominio<DatosDeSalidaRegistrada> {
 /** Salió mercadería por retiro del dueño, donación o muestra. Se publica tras confirmar. */
 export class SalidaEspecialRegistrada extends EventoDominio<DatosDeSalidaEspecial> {
   readonly nombre = 'inventarios.salida_especial';
+  override readonly version = 2;
 
   constructor(datos: DatosDeSalidaEspecial) {
     super(datos);
@@ -46,6 +49,7 @@ export class SalidaEspecialRegistrada extends EventoDominio<DatosDeSalidaEspecia
 /** Se aprobó un ajuste de faltantes y sobrantes. Se publica tras confirmar. */
 export class AjusteAprobado extends EventoDominio<DatosDeAjusteAprobado> {
   readonly nombre = 'inventarios.ajuste_aprobado';
+  override readonly version = 2;
 
   constructor(datos: DatosDeAjusteAprobado) {
     super(datos);
@@ -55,6 +59,7 @@ export class AjusteAprobado extends EventoDominio<DatosDeAjusteAprobado> {
 /** Se devolvió mercadería a un proveedor. Se publica tras confirmar. */
 export class DevolucionAProveedorRegistrada extends EventoDominio<DatosDeDevolucionAProveedor> {
   readonly nombre = 'inventarios.devolucion_a_proveedor';
+  override readonly version = 2;
 
   constructor(datos: DatosDeDevolucionAProveedor) {
     super(datos);
@@ -82,6 +87,7 @@ export class TrasladoRegistrado extends EventoDominio<DatosDeTrasladoRegistrado>
 /** Se anuló un documento del kardex. Se publica tras confirmar. */
 export class DocumentoDeInventarioAnulado extends EventoDominio<DatosDeDocumentoAnulado> {
   readonly nombre = 'inventarios.documento_anulado';
+  override readonly version = 2;
 
   constructor(datos: DatosDeDocumentoAnulado) {
     super(datos);
@@ -127,6 +133,7 @@ export class MesDeInventarioReabierto extends EventoDominio<DatosDeMes> {
 /** Se registró una estimación de deterioro a valor neto realizable. Se publica tras confirmar. */
 export class DeterioroRegistrado extends EventoDominio<DatosDeDeterioro> {
   readonly nombre = 'inventarios.deterioro_registrado';
+  override readonly version = 2;
 
   constructor(datos: DatosDeDeterioro) {
     super(datos);
@@ -136,6 +143,7 @@ export class DeterioroRegistrado extends EventoDominio<DatosDeDeterioro> {
 /** Se revirtió parte de la estimación de deterioro. Se publica tras confirmar. */
 export class DeterioroRevertido extends EventoDominio<DatosDeDeterioro> {
   readonly nombre = 'inventarios.deterioro_revertido';
+  override readonly version = 2;
 
   constructor(datos: DatosDeDeterioro) {
     super(datos);
@@ -145,6 +153,7 @@ export class DeterioroRevertido extends EventoDominio<DatosDeDeterioro> {
 /** Se anuló un deterioro o una reversión. Se publica tras confirmar. */
 export class DeterioroAnulado extends EventoDominio<DatosDeDeterioroAnulado> {
   readonly nombre = 'inventarios.deterioro_anulado';
+  override readonly version = 2;
 
   constructor(datos: DatosDeDeterioroAnulado) {
     super(datos);

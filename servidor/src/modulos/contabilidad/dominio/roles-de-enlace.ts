@@ -1,67 +1,8 @@
 import { ROLES_DE_CUENTA, type RolDeCuenta } from '../../core/contratos/contabilidad.contratos.js';
+import { ROLES_DE_INVENTARIOS } from './roles-de-inventarios.js';
+import { rol, type DefinicionDeRol } from './definicion-de-rol.js';
 
-/** Cómo se usa un rol de sistema: quién lo necesita y qué lleva (`docs/modulos/diseno-contabilidad.md` §3.9). */
-export interface DefinicionDeRol {
-  nombre: string;
-  /** Las claves de los módulos que lo usan; la pantalla de enlaces lo enseña si alguno está activo. */
-  modulos: readonly string[];
-  /** Si se puede enlazar por llave (cuenta bancaria, categoría, regla…); sin llave rige para todas. */
-  admiteLlave: boolean;
-  /** Qué elige la llave (para la pantalla): «Cuenta bancaria», «Categoría de proveedor»… */
-  nombreDeLlave: string | null;
-  /**
-   * Un auxiliar lleva el detalle de la cuenta: al enlazarla queda marcada como cuenta de control. Lo es solo si un módulo
-   * responde su saldo por rol y llave, ese módulo registra lo que lo aumenta y lo que lo extingue, y nadie necesita
-   * partida manual en la cuenta en la operación normal (dictamen del contador, §5.3).
-   */
-  esDeAuxiliar: boolean;
-  /** Sin enlace el hecho se contabiliza igual con otra regla (p. ej. el IVA no acreditable va al costo de la línea). */
-  opcional: boolean;
-  /** Solo en los opcionales: qué pasa sin enlace, dicho para el usuario («el IVA no acreditable se suma al costo…»). */
-  siFalta: string | null;
-  /**
-   * La llave del hecho puede venir vacía (proveedor sin categoría, caja chica sin fondo), así que la cuenta general es
-   * obligatoria aunque cada registro tenga la suya.
-   */
-  generalObligatoria: boolean;
-  /** Solo aplica a ciertas empresas (crédito fiscal, sociedades, NIIF…): sin dato fiscal para decidirlo, se exige al llegar el primer hecho. */
-  segunOperacion: boolean;
-  /** Solo admite una cuenta de resultados de naturaleza acreedora (de ingreso). */
-  soloIngresos: boolean;
-}
-
-interface Opciones {
-  llave?: string;
-  auxiliar?: boolean;
-  opcional?: boolean;
-  siFalta?: string;
-  generalObligatoria?: boolean;
-  segunOperacion?: boolean;
-  soloIngresos?: boolean;
-}
-
-const rol = (nombre: string, modulos: readonly string[], opciones: Opciones = {}): DefinicionDeRol => {
-  const propias = {
-    auxiliar: false,
-    opcional: false,
-    generalObligatoria: false,
-    segunOperacion: false,
-    soloIngresos: false,
-    ...opciones,
-  };
-  return {
-    nombre,
-    modulos,
-    admiteLlave: propias.llave !== undefined,
-    nombreDeLlave: propias.llave ?? null,
-    esDeAuxiliar: propias.auxiliar,
-    opcional: propias.opcional,
-    siFalta: propias.opcional ? (propias.siFalta ?? null) : null,
-    generalObligatoria: propias.generalObligatoria,
-    segunOperacion: propias.segunOperacion,
-    soloIngresos: propias.soloIngresos,
-  };
-};
+export type { DefinicionDeRol } from './definicion-de-rol.js';
 
 const COMPRAS = 'libro-de-compras';
 const PAGAR = 'cuentas-por-pagar';
@@ -70,6 +11,7 @@ const CAJA = 'caja-chica';
 const ACTIVOS = 'activos-fijos';
 const BANCOS = 'bancos';
 const PLANILLA = 'planilla';
+const INVENTARIOS = 'inventarios';
 const CULTIVOS = ['cultivos'];
 const PROPIOS = ['contabilidad'];
 
@@ -176,7 +118,7 @@ export const DEFINICIONES_DE_ROLES: Readonly<Record<RolDeCuenta, DefinicionDeRol
     auxiliar: true,
     segunOperacion: true,
   }),
-  gasto_por_concepto: rol('Gasto por concepto del libro', [COMPRAS], { llave: 'Concepto de gasto' }),
+  gasto_por_concepto: rol('Gasto por concepto del libro', [COMPRAS, INVENTARIOS], { llave: 'Concepto de gasto' }),
   documentos_por_asignar: rol('Documentos por asignar', [COMPRAS, CAJA, LIQUIDAR], { auxiliar: true }),
   puente_compras_de_activos: rol('Puente de compras de activos', [COMPRAS, ACTIVOS]),
   pagos_por_aplicar: rol('Pagos por aplicar', [BANCOS, PAGAR], { auxiliar: true }),
@@ -189,19 +131,19 @@ export const DEFINICIONES_DE_ROLES: Readonly<Record<RolDeCuenta, DefinicionDeRol
   concepto_bancario: rol('Concepto bancario', [BANCOS], { llave: 'Concepto bancario' }),
   isr_sobre_intereses: rol('ISR sobre intereses (gasto)', [BANCOS]),
   fondos_en_transito: rol('Fondos en tránsito', [BANCOS]),
-  apertura_por_regularizar: rol('Apertura por regularizar', [PAGAR, ...CULTIVOS]),
+  apertura_por_regularizar: rol('Apertura por regularizar', [PAGAR, ...CULTIVOS, INVENTARIOS, COMPRAS]),
   retenciones_de_apertura: rol('Retenciones de apertura', [PAGAR], { segunOperacion: true }),
   iva_por_rectificar: rol('IVA por rectificar', [COMPRAS]),
   caja_chica: rol('Caja chica', [CAJA], { llave: 'Fondo', auxiliar: true, generalObligatoria: true }),
   anticipos_por_liquidar: rol('Anticipos por liquidar', [LIQUIDAR, PAGAR, CAJA], { auxiliar: true }),
   cuentas_por_cobrar_a_empleados: rol('Cuentas por cobrar a empleados', [LIQUIDAR, PAGAR, CAJA, PLANILLA]),
-  perdidas_no_deducibles: rol('Pérdidas no deducibles', [CAJA, LIQUIDAR, PAGAR, PLANILLA]),
-  otros_ingresos: rol('Otros ingresos', [CAJA, LIQUIDAR, PAGAR, COMPRAS, ACTIVOS, ...CULTIVOS]),
+  perdidas_no_deducibles: rol('Pérdidas no deducibles', [CAJA, LIQUIDAR, PAGAR, PLANILLA, INVENTARIOS]),
+  otros_ingresos: rol('Otros ingresos', [CAJA, LIQUIDAR, PAGAR, COMPRAS, ACTIVOS, INVENTARIOS, ...CULTIVOS]),
   puente_de_apertura: rol('Puente de apertura', PROPIOS),
   activo_fijo: rol('Activo fijo', [ACTIVOS], { llave: 'Clase de activo', auxiliar: true }),
   depreciacion_acumulada: rol('Depreciación acumulada', [ACTIVOS], { llave: 'Clase de activo', auxiliar: true }),
   gasto_de_depreciacion: rol('Gasto de depreciación', [ACTIVOS], { llave: 'Clase de activo' }),
-  construcciones_en_curso: rol('Construcciones en curso', [ACTIVOS], { auxiliar: true }),
+  construcciones_en_curso: rol('Construcciones en curso', [ACTIVOS, INVENTARIOS], { auxiliar: true }),
   resultado_en_venta_de_activos: rol('Resultado en venta de activos', [ACTIVOS]),
   perdida_en_baja_de_activos: rol('Pérdida en baja de activos', [ACTIVOS]),
   iva_debito_fiscal: rol('IVA débito fiscal', [ACTIVOS]),
@@ -221,6 +163,7 @@ export const DEFINICIONES_DE_ROLES: Readonly<Record<RolDeCuenta, DefinicionDeRol
   reserva_legal: rol('Reserva legal', PROPIOS, { segunOperacion: true }),
   ...ROLES_DE_CULTIVOS,
   ...ROLES_DE_PLANILLA,
+  ...ROLES_DE_INVENTARIOS,
 };
 
 /** Los roles que un conjunto de módulos activos necesita, en el orden del catálogo. */

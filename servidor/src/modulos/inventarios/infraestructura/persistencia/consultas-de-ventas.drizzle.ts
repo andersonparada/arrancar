@@ -19,6 +19,7 @@ const columnasDeSalida = {
   loteId: movimientos.loteId,
   documentoId: movimientos.documentoId,
   fecha: movimientos.fecha,
+  tipoDeInventario: movimientos.tipoDeInventario,
   cantidad: movimientos.cantidad,
   devuelta: devueltaSql,
 };

@@ -101,6 +101,8 @@ export const lineasDeAjuste = esquemaInventarios.table(
     soporteArchivoId: uuid(),
     costoTotal: numeric({ precision: 14, scale: 2 }),
     requiereFactura: boolean().notNull().default(false),
+    /** Se congela al aprobar: si el faltante tiene acta o denuncia (CT-INV). Nulo en sobrantes y sin aprobar. */
+    conSoporte: boolean(),
     observacion: text(),
     ...marcasDeTiempo,
     ...autoria,

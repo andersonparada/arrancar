@@ -1,6 +1,7 @@
 import type { Operador } from '../../core/compartido/aplicacion/operador.js';
 import '../../core/contratos/contabilidad.contratos.js';
 import type { PropositoDeSaldos } from '../../core/contratos/contabilidad.contratos.js';
+import { configuracion } from '../../core/configuracion/contexto.js';
 import { mediador } from '../../core/mediador/contexto.js';
 import type { SaldosDeLosModulos, SaldosDeUnModulo } from '../aplicacion/puertos/puertos-de-apertura.js';
 
@@ -10,7 +11,13 @@ export class SaldosDeLosModulosEnMediador implements SaldosDeLosModulos {
     operador: Operador,
     datos: { fecha: string; proposito: PropositoDeSaldos },
   ): Promise<SaldosDeUnModulo[]> {
-    const respuestas = await mediador.preguntarATodos(operador, 'contabilidad.saldos_de_auxiliares', datos);
+    const { cuentaId, empresaId } = operador;
+    const diasDeAvisoDelPuente = await configuracion.lector.obtener<number>(
+      'contabilidad.inventarios.dias_de_aviso_del_puente',
+      { cuentaId, empresaId },
+    );
+    const pregunta = { ...datos, diasDeAvisoDelPuente };
+    const respuestas = await mediador.preguntarATodos(operador, 'contabilidad.saldos_de_auxiliares', pregunta);
     return respuestas.map(({ modulo, respuesta }) => ({ modulo, saldos: respuesta }));
   }
 }

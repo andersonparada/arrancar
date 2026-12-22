@@ -1,6 +1,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
 import { ExistenciaNegativa } from '../../../dominio/costeo/errores.js';
+import { AVISO_DE_NOTA_SIN_MARCA } from '../../../dominio/linea-de-compra.js';
 import {
   DevolucionMayorQueLaEntrada,
   LineaSobrerrecibida,
@@ -20,6 +21,56 @@ async function recibirCien(lineaId = 'lf', costoCentavos = 20_000n) {
   const [documento] = await e.recibir([e.renglon(lineaId, '100', '200.00')]);
   return { documento: documento!, entradaId: documento!.renglones[0]!.movimientoId };
 }
+
+describe('aviso de la nota de crédito sin la marca (C-3)', () => {
+  const devolverLoRecibido = async (facturaEnPuente: boolean, avisa = true) => {
+    e.avisaNotaSinMarca = avisa;
+    e.factura('lf', 20_000n, { enPuente: facturaEnPuente });
+    const [documento] = await e.recibir([e.renglon('lf', '100', '200.00')]);
+    e.nota('ln', 'lf', 3_000n);
+    const entradaId = documento!.renglones[0]!.movimientoId;
+    return e.devolver('ln', [{ movimientoDeEntradaId: entradaId, cantidad: '10', unidadId: null }]);
+  };
+
+  it('avisa sin bloquear cuando la factura fue al puente y la nota no', async () => {
+    const devolucion = await devolverLoRecibido(true);
+
+    expect(devolucion.avisos).toContain(AVISO_DE_NOTA_SIN_MARCA);
+  });
+
+  it('no avisa si las dos fueron a gasto, ni con la variable apagada', async () => {
+    expect((await devolverLoRecibido(false)).avisos).toEqual([]);
+    e = new EscenarioDeRecepciones();
+
+    expect((await devolverLoRecibido(true, false)).avisos).toEqual([]);
+  });
+});
+
+describe('IVA no acreditable en los renglones de los eventos', () => {
+  const ivaPublicado = () =>
+    e.base.publicador.publicados.flatMap((evento) =>
+      (
+        (evento as unknown as { datos: { renglones?: Array<{ ivaNoAcreditableCentavos?: number }> } }).datos
+          .renglones ?? []
+      ).map((renglon) => renglon.ivaNoAcreditableCentavos),
+    );
+
+  it('las recepciones parciales lo reparten por acumulado y la suma cierra al centavo', async () => {
+    e.factura('lf', 300n, { ivaNoAcreditableCentavos: 100n });
+
+    for (const cantidad of ['1', '1', '1']) await e.recibir([e.renglon('lf', cantidad, '1.00')]);
+
+    expect(ivaPublicado()).toEqual([33, 34, 33]);
+  });
+
+  it('una línea en el puente no lo lleva aparte', async () => {
+    e.factura('lf', 300n, { ivaNoAcreditableCentavos: 100n, enPuente: true });
+
+    await e.recibir([e.renglon('lf', '1', '3.00')]);
+
+    expect(ivaPublicado()).toEqual([0]);
+  });
+});
 
 describe('RegistrarDevolucionAProveedor', () => {
   it('sale de la bodega de la entrada al costo de su entrada y publica la devolución', async () => {

@@ -14,7 +14,7 @@ export class DevolverLineaALaBandeja {
    * @throws DescarteNoVigente si la línea no está descartada.
    */
   ejecutar(operador: Operador, lineaId: string): Promise<void> {
-    const { unidadDeTrabajo, lineas, descartes, marcas, auditoria } = this.dependencias;
+    const { unidadDeTrabajo, lineas, descartes, marcas, auditoria, reloj } = this.dependencias;
     return unidadDeTrabajo.ejecutar(operador, async () => {
       await lineas.bloquear([lineaId]);
       const descarte = await descartes.vigente(lineaId);
@@ -25,7 +25,8 @@ export class DevolverLineaALaBandeja {
         const motivo = 'Devuelta a la bandeja «Por recibir» de Inventarios';
         await marcas.cambiar(operador, { lineaId, documentoId: linea.documentoId, esInventario: true, motivo });
       }
-      await descartes.devolver(descarte.id, operador.usuarioId, new Date());
+      const fecha = await reloj.hoy(operador);
+      await descartes.devolver(descarte.id, { usuarioId: operador.usuarioId, ahora: new Date(), fecha });
       await auditoria.registrar({
         recurso: 'inventarios.recepciones',
         registroId: lineaId,

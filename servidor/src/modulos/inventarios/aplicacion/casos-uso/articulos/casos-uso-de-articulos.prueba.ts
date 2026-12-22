@@ -71,6 +71,8 @@ function casosDeUso() {
     correlativos: new CorrelativosEnMemoria(),
     prefijo: prefijoDePrueba,
     reloj: relojDePrueba,
+    almacen: { bloquear: async () => {} },
+    modulosActivos: { activosPara: async () => new Set<string>() },
   };
   return {
     listar: new ListarArticulos(dependencias),
