@@ -3,6 +3,7 @@ import {
   RentaSinRubroParaAjustar,
   RentaSinValorParaAjustar,
 } from './errores-de-ajuste-de-renta.js';
+import type { PrecioPropuesto } from './precio-propuesto-de-renta.js';
 import type { CuentaConDiferencia } from './reglas-de-renta-al-cerrar.js';
 import { aTexto } from './reglas-de-renta-por-cosecha.js';
 import { cantidadEnDiezmilesimas } from './renta-en-especie.js';
@@ -11,7 +12,14 @@ import { cantidadEnDiezmilesimas } from './renta-en-especie.js';
 export interface CuentaParaAjustar {
   cuenta: CuentaConDiferencia;
   numeroDeContrato: number;
+  /** El nombre del arrendante del contrato. */
+  arrendante: string;
   articuloId: string;
+  articuloNombre: string;
+  /** La unidad base del artículo, para decir «3 quintal de maíz». */
+  unidad: string;
+  /** El mes (primer día) del último devengo del contrato en el ciclo; nulo si no tiene devengos. */
+  mesDelUltimoDevengo: string | null;
   /** El rubro del último devengo o «Arrendamiento»; nulo si no hay ninguno de los dos. */
   rubroId: string | null;
   /** Lo devengado en el ciclo, en centavos. */
@@ -36,7 +44,15 @@ export interface PedidoDeAjuste {
 export interface AjusteDeRentaPropuesto {
   contratoId: string;
   numeroDeContrato: number;
+  arrendante: string;
   articuloId: string;
+  articuloNombre: string;
+  unidad: string;
+  mesDelUltimoDevengo: string | null;
+  /** El porcentaje de la cosecha que paga el contrato. */
+  porcentaje: string;
+  /** Con qué precio valuar lo que falta; lo pone quien prepara el cierre (solo en lo que se devenga). */
+  precioPropuesto: PrecioPropuesto | null;
   rubroId: string;
   sentido: 'devengar' | 'revertir';
   /** Con signo, cuatro decimales. */
@@ -82,9 +98,13 @@ function reversion(entrada: CuentaParaAjustar): AjusteDeRentaPropuesto | null {
 }
 
 function datosComunes(entrada: CuentaParaAjustar) {
-  const { cuenta, numeroDeContrato, articuloId, rubroId } = entrada;
+  const { cuenta, numeroDeContrato, articuloId, rubroId, arrendante } = entrada;
   if (rubroId === null) throw new RentaSinRubroParaAjustar({ contratoId: cuenta.contratoId, numero: numeroDeContrato });
-  return { contratoId: cuenta.contratoId, numeroDeContrato, articuloId, rubroId };
+  const { articuloNombre, unidad, mesDelUltimoDevengo } = entrada;
+  return {
+    ...{ contratoId: cuenta.contratoId, numeroDeContrato, arrendante, articuloId, rubroId },
+    ...{ articuloNombre, unidad, mesDelUltimoDevengo, precioPropuesto: null, porcentaje: cuenta.porcentaje },
+  };
 }
 
 /** El motivo de bajar la renta: de 1 a 300 caracteres. */
@@ -113,7 +133,10 @@ const textoDelPedido = (entrada: CuentaParaAjustar, pedido: PedidoDeAjuste | und
 function valorDelAjuste(entrada: CuentaParaAjustar, pedido: PedidoDeAjuste | undefined): bigint {
   const texto = textoDelPedido(entrada, pedido);
   if (texto === null || texto === undefined)
-    throw new RentaSinValorParaAjustar({ contratoId: entrada.cuenta.contratoId, numero: entrada.numeroDeContrato });
+    throw new RentaSinValorParaAjustar({
+      ...{ contratoId: entrada.cuenta.contratoId, numero: entrada.numeroDeContrato },
+      ...{ articuloId: entrada.articuloId, articuloNombre: entrada.articuloNombre, unidad: entrada.unidad },
+    });
   return valorEnMillonesimas(texto);
 }
 

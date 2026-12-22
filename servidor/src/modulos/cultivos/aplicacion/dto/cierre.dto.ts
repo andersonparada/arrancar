@@ -1,4 +1,5 @@
 import type { PedidoDeAjuste } from '../../dominio/ajuste-de-renta-al-cerrar.js';
+import type { OrigenDelPrecioPropuesto } from '../../dominio/precio-propuesto-de-renta.js';
 
 /** Una recomendación del cierre que no lo impide. */
 export interface AvisoDeCierre {
@@ -22,6 +23,20 @@ export interface AvisoDeCierre {
 /** El devengo de ajuste de la renta en porcentaje que lleva el cierre; el monto y el valor son nulos para quien no tiene `costos.ver`. */
 export interface AjusteDeRentaDto {
   contratoId: string;
+  /** El número del contrato, para rotularlo («Contrato 3»). */
+  numeroDeContrato: number;
+  /** El nombre del arrendante del contrato, para reconocerlo («Pérez, contrato 3»). */
+  arrendante: string;
+  articuloId: string;
+  articuloNombre: string;
+  /** La unidad base del artículo. */
+  unidad: string;
+  /** El mes (su primer día, `AAAA-MM-01`) del último devengo del contrato en el ciclo; nulo si no tiene. Solo en la propuesta. */
+  mesDelUltimoDevengo: string | null;
+  /** El porcentaje de la cosecha que paga el contrato; nulo si el contrato ya no lo guarda. */
+  porcentaje: string | null;
+  /** El precio que se propone para valuar lo que falta (solo en la propuesta, de lo que se devenga y con `costos.ver`). */
+  precioPropuesto: { valor: string; origen: OrigenDelPrecioPropuesto } | null;
   sentido: 'devengar' | 'revertir';
   /** Con signo. */
   cantidad: string;
@@ -66,6 +81,34 @@ export interface CierreDeCicloDto {
   motivoDeReversion: string | null;
 }
 
+/**
+ * El precio con que el cierre reparte el costo de un producto, con su unidad (la base del artículo). `cosecha` es el que
+ * copiaron las cosechas (solo se lee: se corrige en la cosecha); `anotado` y `catalogo` valúan los renglones sin precio
+ * copiado y se pueden cambiar al cerrar. Un artículo con renglones de las dos clases sale en dos filas. Los precios y los
+ * valores son nulos sin `costos.ver`.
+ */
+export interface PrecioDeReferenciaPropuesto {
+  articuloId: string;
+  articuloNombre: string;
+  unidad: string;
+  origen: 'cosecha' | 'anotado' | 'catalogo';
+  /** Quetzales por unidad; en `cosecha`, el promedio ponderado (valor entre cantidad). */
+  precio: string | null;
+  /** Solo en `cosecha`. */
+  cosecha: DetalleDelPrecioDeCosecha | null;
+}
+
+export interface DetalleDelPrecioDeCosecha {
+  cantidad: string;
+  /** La suma de cantidad × precio copiado: lo que pesa en el reparto. */
+  valor: string | null;
+  cosechas: number;
+  /** La fecha de la cosecha más reciente con precio copiado. */
+  ultimaFecha: string;
+  /** Solo si los precios de sus renglones difieren y quien lee ve costos: los precios sin `costos.ver` no se mandan. */
+  rango: null | { minimo: string; maximo: string; ultimoPrecio: string };
+}
+
 /** Lo que se ve antes de confirmar el cierre: nada se escribe; los montos son nulos sin `costos.ver`. */
 export interface PropuestaDeCierreDto {
   fecha: string;
@@ -75,7 +118,9 @@ export interface PropuestaDeCierreDto {
   ajustado: string | null;
   deterioro: string | null;
   ajustesDeRenta: AjusteDeRentaDto[];
-  preciosDeReferencia: CierreDeCicloDto['preciosDeReferencia'];
+  /** Los días desde el último devengo que lo hacen antiguo (`cultivos.renta_en_especie.dias_para_devengo_antiguo`); 0 apaga el aviso. */
+  diasParaDevengoAntiguo: number;
+  preciosDeReferencia: PrecioDeReferenciaPropuesto[];
   avisos: AvisoDeCierre[];
   /**
    * Si la fecha pedida (o la de hoy) se rechaza (período cerrado, costos posteriores…): el motivo, con los montos y

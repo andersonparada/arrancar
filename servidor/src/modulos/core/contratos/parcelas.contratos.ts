@@ -7,6 +7,8 @@
 export interface ContratoDeRenta {
   contratoId: string;
   numero: number;
+  /** El nombre del arrendante (la contraparte) como estaba al registrar el contrato. */
+  contraparte: string;
   localidadId: string;
   lado: string;
   /** El tercero (de la cuenta) con quien se firmó: quien recibe la renta en especie que Cultivos devenga. */

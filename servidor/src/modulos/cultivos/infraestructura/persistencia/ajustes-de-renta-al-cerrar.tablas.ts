@@ -31,6 +31,12 @@ const columnas = {
   cantidadPropuesta: numeric({ precision: 14, scale: 4 }).notNull(),
   /** Por qué quien cerró bajó el ajuste; nulo si aceptó lo propuesto. */
   motivo: text(),
+  /**
+   * El porcentaje de la cosecha que pagaba el contrato al cerrar: la renta se renegocia por temporada y el cierre no
+   * cambia aunque el contrato sí (pista de auditoría). Nulo solo en filas anteriores a esta columna cuyo contrato ya no
+   * guardaba porcentaje.
+   */
+  porcentaje: numeric({ precision: 5, scale: 2 }),
   ...marcasDeTiempo,
   ...autoria,
 };
@@ -87,6 +93,10 @@ const reglasDeLaBajada = (t: Columnas) => [
     sql`(${t.cantidad} = ${t.cantidadPropuesta}) = (${t.motivo} is null)`,
   ),
   check('ajustes_de_renta_al_cerrar_motivo_valido', textoRecortado(t.motivo, 300)),
+  check(
+    'ajustes_de_renta_al_cerrar_porcentaje_valido',
+    sql`${t.porcentaje} is null or (${t.porcentaje} > 0 and ${t.porcentaje} <= 100)`,
+  ),
 ];
 
 /**

@@ -1,6 +1,6 @@
 import { ref } from 'vue';
 import { describe, expect, it, vi } from 'vitest';
-import { usarFichaDeCiclo } from './usar-ficha-de-ciclo';
+import { pestanasDeCiclo, usarFichaDeCiclo } from './usar-ficha-de-ciclo';
 
 const recargas = vi.hoisted(() => ({
   ficha: vi.fn(),
@@ -19,6 +19,8 @@ vi.mock('../cosechas/usar-cosechas', () => ({ usarCosechas: () => ({}) }));
 vi.mock('../perdidas/usar-perdidas', () => ({ usarPerdidas: () => ({}) }));
 vi.mock('../labores/usar-labores', () => ({ usarLabores: () => ({}) }));
 vi.mock('./usar-acciones-de-ciclo', () => ({ usarAccionesDeCiclo: () => ({}) }));
+vi.mock('../cierres/usar-cierre-de-ciclo', () => ({ usarAccionesDeCierre: () => ({}) }));
+vi.mock('../cierres/usar-cierre-vigente', () => ({ usarCierreVigente: () => ({}) }));
 vi.mock('../labores/usar-costos-del-ciclo', () => ({ usarCostosDelCiclo: () => ({ cargar: recargas.costos }) }));
 vi.mock('../presupuesto/usar-presupuesto', () => ({ usarPresupuesto: () => ({ cargar: recargas.presupuesto }) }));
 vi.mock('../divisiones/usar-divisiones', () => ({
@@ -35,5 +37,11 @@ describe('usarFichaDeCiclo', () => {
     expect(recargas.ficha).toHaveBeenCalledTimes(1);
     expect(recargas.costos).toHaveBeenCalledTimes(1);
     expect(recargas.presupuesto).toHaveBeenCalledTimes(1);
+  });
+
+  it('la pestaña Cierre solo aparece con un ciclo cerrado que el usuario puede ver con costos', () => {
+    const base = { veCostos: true, veLabores: false, veAplicaciones: false, veCosechas: false, vePerdidas: false };
+    expect(pestanasDeCiclo({ ...base, veCierre: true }).map((p) => p.clave)).toContain('cierre');
+    expect(pestanasDeCiclo(base).map((p) => p.clave)).not.toContain('cierre');
   });
 });

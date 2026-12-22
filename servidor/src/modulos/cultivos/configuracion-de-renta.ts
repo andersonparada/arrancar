@@ -41,8 +41,8 @@ export const RENTA_EN_ESPECIE: readonly DefinicionConfiguracion[] = [
   definirConfiguracion({
     clave: 'cultivos.renta_en_especie.dias_para_devengo_antiguo',
     descripcion:
-      'Días desde el último devengo de renta en especie de un contrato a partir de los cuales la pantalla del cierre propone un precio más reciente para valuar lo que falta de renta (el precio en finca de la cosecha más reciente o el de referencia) y avisa que revise el valor.',
-    esquema: z.number().int().min(1).max(3650),
+      'Días desde el último devengo de renta en especie de un contrato a partir de los cuales la pantalla del cierre propone un precio más reciente para valuar lo que falta de renta (el precio en finca de la cosecha más reciente o el de referencia) y avisa que revise el valor. Con 0 se apaga el aviso.',
+    esquema: z.number().int().min(0).max(3650),
     predeterminado: 90,
     niveles: ['cuenta', 'empresa'],
     publica: true,

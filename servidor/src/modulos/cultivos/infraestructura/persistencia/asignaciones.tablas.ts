@@ -26,6 +26,7 @@ import { movimientos } from '../../../bancos/infraestructura/persistencia/movimi
 import { ALCANCE_DE_LOCALIDADES } from '../../../empresas/infraestructura/persistencia/accesos-a-localidades.tablas.js';
 import { conceptosDeGasto } from '../../../libro-de-compras/infraestructura/persistencia/conceptos-de-gasto.tablas.js';
 import { lineasDeDocumento } from '../../../libro-de-compras/infraestructura/persistencia/lineas-de-documento.tablas.js';
+import { terceros } from '../../../terceros/infraestructura/persistencia/terceros.tablas.js';
 import type { OrigenDeAsignacion } from '../../dominio/asignacion.js';
 import { ciclos } from './ciclos.tablas.js';
 import { restriccionesDeRentaEnEspecie } from './renta-de-asignaciones.restricciones.js';
@@ -61,7 +62,7 @@ const columnas = {
   cantidad: numeric({ precision: 14, scale: 4 }),
   articuloId: uuid(),
   valorUnitario: numeric({ precision: 15, scale: 6 }),
-  /** El tercero que recibe la renta (la contraparte del contrato); sin llave foránea: es de Terceros, compartido por la cuenta. */
+  /** El tercero que recibe la renta (la contraparte del contrato); es de Terceros, compartido por la cuenta. */
   arrendadorTerceroId: uuid(),
   observaciones: text(),
   estado: text().$type<'vigente' | 'anulada'>().notNull().default('vigente'),
@@ -85,6 +86,11 @@ const llavesPropias = (t: Columnas) => [
     name: 'asignaciones_rubro_fk',
     columns: [t.rubroId, t.empresaId],
     foreignColumns: [rubros.id, rubros.empresaId],
+  }),
+  foreignKey({
+    name: 'asignaciones_arrendador_fk',
+    columns: [t.arrendadorTerceroId],
+    foreignColumns: [terceros.id],
   }),
 ];
 
@@ -151,6 +157,9 @@ const indices = (t: Columnas) => [
     .on(t.localidadId, t.fecha)
     .where(sql`${t.cicloId} is null`),
   index('asignaciones_rubro_idx').on(t.rubroId),
+  index('asignaciones_arrendador_idx')
+    .on(t.arrendadorTerceroId)
+    .where(sql`${t.arrendadorTerceroId} is not null`),
 ];
 
 /**

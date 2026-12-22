@@ -13,6 +13,7 @@ function aContratoDeRenta(contrato: ContratoDto): ContratoDeRenta {
     lado: contrato.lado,
     contraparteTerceroId: contrato.contraparteId,
     clase: contrato.clase,
+    contraparte: contrato.contraparte,
     estado: contrato.estado,
     formaDeRenta: contrato.formaDeRenta,
     periodicidad: contrato.periodicidad,
