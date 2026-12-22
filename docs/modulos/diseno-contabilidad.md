@@ -1127,7 +1127,11 @@ inverso»), `periodo_definitivo`, `cuenta_no_es_de_detalle`, `cuenta_inactiva`, 
 `falta_enlace`, `version_no_soportada`, `comision_con_factura`, `origen_con_costo_asignado` (CT-ORI).
 Del origen protegido (CT-ORI; los rechaza la base con `AR011` y sí llegan al usuario): `documento_con_asignaciones`,
 `linea_con_asignaciones`, `movimiento_con_asignaciones`, `mes_con_cargos_de_depreciacion_de_cultivos`,
-`mes_en_la_apertura` y, con un código desconocido, `origen_protegido`.
+`mes_en_la_apertura`, `mes_incluido_en_la_apertura` (CT-ORI-b) y, con un código desconocido, `origen_protegido`.
+Texto de `mes_incluido_en_la_apertura`: «La apertura de la contabilidad ya incluye la depreciación de mm/aaaa, por eso el mes
+no se puede reabrir. Para corregirla, con el módulo Contabilidad activo, reabra la carga inicial, corrija el mes en Activos fijos
+y vuelva a cerrar la carga. Si el mes de la apertura ya está cerrado en Contabilidad, pida al contador una partida de ajuste en el
+período abierto.»
 
 ### 9.4 Configuración (solo `empresa` e `instalacion`)
 
@@ -1297,7 +1301,10 @@ pendiente de un paso solo toca la parte que se dice: lo demás del paso se progr
 | CT-12 | Aviso al desactivar Contabilidad en Plataforma (CT-P16, texto de R-1): el módulo declara su aviso y la ventana de confirmación lo muestra | backend + frontend chico | CT-1 | — |
 | CT-QA | Punta a punta en el navegador: iniciar → enlazar → factura → pago → anulación → cierre con cuadraturas → reabrir → imprimir; saldos iniciales → cierre de la carga con la puente en cero | pruebas-qa | CT-10c, CT-11 | — |
 | **CT-ORI** | **Hecho (servidor, 2026-12-22; «CT-ORI hecho» al final, con decisiones y pendientes; migraciones de Cultivos `0057` y `0058` y de Contabilidad `0020`; validado por `contador-guatemala`; pendientes: ayuda en pantalla de la partida de ajuste y cotejo del Decreto 10-2012, art. 25).** Protección del origen contable: no se anula, elimina ni reabre un origen con costo asignado o cargo vigente aunque Cultivos esté apagado; segunda defensa con error propio en la bandeja y en el cierre; no se reabre un mes de depreciación que recogió la apertura; aviso al apagar Cultivos. Ver `diseno-cultivos.md`, «CU-CT: cuarta revisión», decisiones 5 y 6. Lo planifica `arquitecto-de-datos` y lo valida `contador-guatemala` | backend | CU-CT-a | — |
-| **CT-ORI-b** | **Hecho (servidor, 2026-12-22; «CT-ORI-b hecho» al final, con decisiones y pendientes; migraciones de Contabilidad `0023` y `0024`; pantalla de la vista previa hecha; falta la validación de `contador-guatemala` antes de unirlo); obligatorio antes del primer cliente en producción.** Apertura de Activos fijos con el auxiliar completo: costo, construcciones en curso y depreciación acumulada al día anterior al inicio, con el mismo criterio que la cuadratura. No cuenta dos veces lo que ya tiene partida propia vigente (un cierre registrado tarde). La vista previa separa «carga inicial» de «movimientos posteriores». Pruebas: el mayor iguala al auxiliar el día del inicio con meses cerrados antes, activos comprados antes, un cierre tardío y apertura armada de nuevo, y un activo dado de baja antes. Al terminar se revisa si el mensaje de `mes_en_la_apertura` puede ser más preciso. Lo diseña `arquitecto-de-datos` y lo valida `contador-guatemala` | backend + frontend chico | CT-ORI | — |
+| **CT-ORI-b** | **Hecho (2026-12-22; «CT-ORI-b hecho» al final, con la respuesta del representante a los hallazgos de la revisión; migraciones de Contabilidad `0023` y `0024`; validado por `contador-guatemala`, correcto con ajustes, ya aplicados); obligatorio antes del primer cliente en producción.** Apertura de Activos fijos con el auxiliar completo: costo, construcciones en curso y depreciación acumulada al día anterior al inicio, con el mismo criterio que la cuadratura. No cuenta dos veces lo que ya tiene partida propia vigente (un cierre registrado tarde). La vista previa separa «carga inicial» de «movimientos posteriores». Pruebas: el mayor iguala al auxiliar el día del inicio con meses cerrados antes, activos comprados antes, un cierre tardío y apertura armada de nuevo, y un activo dado de baja antes. Al terminar se revisa si el mensaje de `mes_en_la_apertura` puede ser más preciso. Lo diseña `arquitecto-de-datos` y lo valida `contador-guatemala` | backend + frontend chico | CT-ORI | — |
+| **CT-ORI-c** | **Pendiente; obligatorio antes del primer cliente en producción.** No se deshace una baja, una venta, una puesta en uso ni un alta de origen que recogió la apertura, por cualquier camino y con Contabilidad activa o apagada. Pruebas: cada camino bloqueado con su mensaje (incluye un terreno y un activo anulado desde su módulo de origen), sin que cambie el activo ni queden auditoría o evento; una baja anterior al inicio sin partida de apertura del módulo, también bloqueada; permitido lo registrado tarde, el bien de control y el activo cuyo costo se capitalizó todo después del corte; el borrado completo de una empresa sigue funcionando; la salida completa (reabrir la carga, corregir, cerrar) cuadra. Lo diseña `arquitecto-de-datos` y lo valida `contador-guatemala`. Ver «Respuesta del representante del usuario (2026-12-22): CT-ORI-b, hallazgos de la revisión», decisión 4 | backend | CT-ORI-b | — |
+| **CT-ORI-d** | **Pendiente; obligatorio antes del primer cliente en producción.** Activos fijos informa en la apertura las compras por capitalizar (`puente_compras_de_activos`), y la línea de activo fijo carga la puente por el costo completo en la compra y en la nota. La cuadratura mensual de la puente sigue diferida. Pruebas: factura anterior capitalizada después (la puente termina en cero), capitalizada en parte, nota de crédito pendiente, línea descartada, bien de control, pequeño contribuyente sin crédito fiscal, IVA no acreditable con y sin cuenta propia, factura registrada tarde con la apertura rearmada, y carga sin movimientos posteriores (cero). Lo diseña `arquitecto-de-datos` y lo valida `contador-guatemala`. Ver la misma respuesta, decisión 5 | backend | CT-ORI-b | — |
+| **CT-ORI-e** | **Pendiente; obligatorio antes del primer cliente en producción.** Exceso contable de una nota de crédito (Activos fijos y Contabilidad): se mide contra cero, rebaja la acumulada contable del auxiliar y se devuelve al anular la nota. Pruebas: el valor en libros nunca es negativo; nota y luego baja (la partida cuadra); nota y luego anulación; nota antes y después del inicio contable; valor en libros entre cero y el residual, sin ingreso. Se corrige la prueba de `tramos-de-cambio.prueba.ts` que espera un exceso contra el residual. Lo diseña `arquitecto-de-datos` y lo valida `contador-guatemala`. Ver la misma respuesta, decisión 3 | backend | CT-ORI-b | — |
 | **CT-INV-a** (**hecho** 2026-12-22, servidor; ver «CT-INV-a: hecho» al final) | Validado por `contador-guatemala` el 2026-12-22 (C-1 a C-8), con las correcciones de la revisión ya hechas. Roles de inventario, puente de compras de inventario, recepción, devoluciones a proveedor, entradas, salidas (la venta y su devolución quedan en espera), faltantes y sobrantes, deterioro, anulaciones, bloqueo del tipo de inventario, saldos para la apertura y la cuadratura. Migraciones de Libro de compras, Inventarios (incluida la `0031`) y Contabilidad | backend | — | C-1 a C-7 |
 | CT-INV-ac | Pantallas: enlaces por rubro y por causa (`cuentasPorLlave`), error del tipo del artículo, «con soporte» / «sin soporte», días de aviso del puente, aviso de la nota de crédito sin marca y su clave, y las ayudas de la existencia inicial y del retiro del dueño. De la segunda revisión: la ayuda de la carga inicial («Si una factura anterior al inicio se va a registrar en el libro de compras, no la incluya también en los saldos iniciales») y el motivo visible de la marca `sin_partida` («La compra ya está anulada») | frontend | CT-INV-a | — |
 | **CT-INV-b** | **Obligatorio, junto con CT-INV-a, antes del primer cliente con Inventarios y Contabilidad.** Reparto por salida, costos adicionales, rebajas y recálculos, clave `ajuste_de_lo_salido` y reclasificación por soporte posterior. Además: la rebaja usa la cuenta y el aviso de la nota sin marca; aviso del cierre por la nota de un ejercicio anterior; anular después de cambiar el tipo del artículo (con `arquitecto-de-datos`); llave `recuperacion_de_costos` de `otros_ingresos`. De la segunda revisión (decisión 5): que el puente con saldo salga en el cierre con Inventarios apagado después de usarlo, revisando también el puente de activos; lo confirma y propone `arquitecto-de-datos` | backend | CT-INV-a | — |
@@ -1665,7 +1672,7 @@ asentados, y puesto en uso implica tener costos); se anulan primero y esa anulac
 7. **`documentos_por_asignar` al corte**: la bandeja se cuenta por la fecha del comprobante; un documento asignado con una fecha de gasto posterior al
    corte no se cuenta como pendiente (puede dar una diferencia que explica el motivo del cierre).
 8. **Anular una mejora con exceso de nota de crédito** deshace el costo con `costo_anulado` pero no devuelve la depreciación acumulada ni el ingreso
-   del exceso.
+   del exceso. Se corrige en **CT-ORI-e** (tabla de pasos).
 9. **Multimoneda**: cuando MM-E publique el cierre, revisar que el rol y la llave de cada línea sean los de §3.9 y que el realizado se asiente en el
    cierre (V-6).
 10. Las reglas de Bancos (CT-5) siguen pendientes: la caja chica y los anticipos ya contabilizan su lado, y el del banco llega con sus eventos.
@@ -3146,8 +3153,10 @@ SELECT si.activo_id,
 
 | Cuándo | Texto |
 |---|---|
-| `depreciacionPendienteDelMes(último día de cuotasHasta)`, y `mesDeLaCargaInicial()` es nulo o anterior a `cuotasHasta` | «La depreciación de mm/aaaa no está cerrada. Si la cierra después de armar la apertura, quedará como gasto con la fecha de inicio de la contabilidad.» |
-| Hay activos en uso o dados de baja hasta el corte cuyo costo se capitalizó después (consulta de abajo) | «Hay N activos en uso o dados de baja antes del inicio cuyo costo se capitalizó después. Ese costo no está en la apertura y su cuenta puede quedar con diferencia: pida al contador que la revise.» |
+| `depreciacionPendienteDelMes(último día de cuotasHasta)`, y `mesDeLaCargaInicial()` es nulo o anterior a `cuotasHasta` | «La depreciación de mm/aaaa no está cerrada. Ciérrela en Activos fijos antes de armar la apertura. Si la cierra después, quedará como gasto con la fecha de inicio de la contabilidad; si es de un año anterior, pida al contador que la reclasifique.» |
+| Hay activos en uso o dados de baja hasta el corte cuyo costo se capitalizó después (consulta de abajo) | «Hay N activos en uso o dados de baja antes del inicio cuyo costo se capitalizó después. Ese costo no está en la apertura y puede quedar en construcciones en curso: pida al contador que lo revise y lo reclasifique.» |
+| El inicio no es día 1 y algún activo tiene depreciación contable en ese mes (cerrado o por calcular) | «La contabilidad empieza a mitad de mes. La depreciación de mm/aaaa completa se registrará al fin de ese mes; no la incluya en su partida de apertura.» |
+| Hay bajas vigentes (no de bienes de control) entre el día 1 del mes del inicio y el día anterior al inicio, con cuota contable del mes mayor que cero | «Hay N activos dados de baja en el mes del inicio, antes de él, con depreciación de ese mes por Q …. Al cerrar el mes, pida al contador que revise esa depreciación: el activo no está en la apertura.» |
 
 La condición del mes de la carga evita un aviso falso en el caso a: ahí la depreciación de antes ya viene en el saldo inicial.
 
@@ -3263,7 +3272,7 @@ completa de la `0020`, con tres cambios:
 
 | Código | Cuándo | Mensaje |
 |---|---|---|
-| `mes_incluido_en_la_apertura` (nuevo) | Hay apertura vigente de Activos fijos | «La apertura de la contabilidad ya incluye la depreciación de mm/aaaa, por eso el mes no se puede reabrir. Para corregirla, reabra la carga inicial, corrija el mes en Activos fijos y vuelva a cerrar la carga. Si el mes de la apertura ya está cerrado en Contabilidad, pida al contador una partida de ajuste en el período abierto.» |
+| `mes_incluido_en_la_apertura` (nuevo) | Hay apertura vigente de Activos fijos | «La apertura de la contabilidad ya incluye la depreciación de mm/aaaa, por eso el mes no se puede reabrir. Para corregirla, con el módulo Contabilidad activo, reabra la carga inicial, corrija el mes en Activos fijos y vuelva a cerrar la carga. Si el mes de la apertura ya está cerrado en Contabilidad, pida al contador una partida de ajuste en el período abierto.» |
 | `mes_en_la_apertura` | No la hay: Activos fijos estaba apagado al armarla, o no tenía saldos | El actual, sin cambios |
 
 ### Contabilidad: vista previa (paso 5)
@@ -3382,9 +3391,9 @@ Se encontró al revisar y no lo cambia este diseño. La cuadratura mensual muest
 
 1. **Deshacer después de armar algo que la apertura ya recogió.** Anular una baja o quitar de uso un activo con fecha anterior al inicio y su
    mes sin cerrar en Activos fijos: el hecho queda sin partida y el auxiliar cambia (P-1). También pasa si la puesta en uso se registró tarde y
-   se quitó después del inicio con el mes cerrado.
+   se quitó después del inicio con el mes cerrado. **Respondida: se bloquea en CT-ORI-c** (tabla de pasos).
 2. **Puente de compras de activos.** Una factura de antes del inicio que se capitaliza después acredita la puente, que nunca recibió el débito.
-   Activos fijos no informa lo pendiente de capitalizar, aunque §3.7 lo preveía (P-2).
+   Activos fijos no informa lo pendiente de capitalizar, aunque §3.7 lo preveía (P-2). **Respondida: se hace en CT-ORI-d** (tabla de pasos).
 3. **Costos que otro módulo cargó sobre un hecho tardío.** Si Cultivos cargó, con fecha posterior al inicio, la depreciación de un cierre tardío, al
    rearmar la apertura esa partida sigue acreditando el gasto y no `apertura_por_regularizar`. Salida: «Regenerar» el mes del cargo.
 4. **Dos usuarios a la vez.** Si alguien registra un hecho anterior al inicio en el mismo instante en que otro arma la apertura, puede quedar
@@ -3393,7 +3402,10 @@ Se encontró al revisar y no lo cambia este diseño. La cuadratura mensual muest
 
 ### Por confirmar
 
-**`contador-guatemala`** (su validación la pide la fila del paso; va antes de unirlo):
+**Respondidas (2026-12-22):** C-1, C-2, C-3, P-1 y P-2; ver «Respuesta del representante del usuario (2026-12-22): CT-ORI-b,
+hallazgos de la revisión», al final. Lo que sigue son las preguntas como se hicieron.
+
+**`contador-guatemala`** (su validación la pedía la fila del paso):
 
 - **C-1.** Con inicio a mitad de mes, la depreciación de ese mes entero va como gasto en su partida de fin de mes, y la apertura llega hasta
   el mes anterior. Recomendado: sí. La cuota es mensual y partirla no igualaría al auxiliar.
@@ -3428,11 +3440,23 @@ bloque por cuenta en el teléfono; cada cifra con «Debe» o «Haber» y sin sig
 cargaInicial, movimientosPosteriores, total }> | null`, con el dinero como texto con signo (positivo = deudor). Con desglose puede
 venir un módulo con `lineas` vacías (todo quedó en cero): cuenta como «con saldos».
 
+**Hallazgos de la revisión de Opus (2026-12-22, hecho)**
+
+- Los tres textos de C-2 y los dos avisos de C-1 (`avisos-del-mes-del-inicio.ts`). El monto del aviso de bajas sale con
+  `montoLegible` («Q 1,000.00»), como los demás mensajes del servidor. «Algún activo se deprecia ese mes» se responde con las
+  cuotas del mes si está cerrado y, si no, con el mismo cálculo que hará su cierre.
+- La pantalla propone la fecha de un inicio nuevo: «desde la carga», la de la carga inicial (es la única que el servidor admite);
+  «posterior», el día 1 del mes en curso o, si no es posterior a la carga, el del mes siguiente. Se puede cambiar.
+- Prueba 7 y aviso de la baja, por la API: `contabilidad-apertura-a-mitad-de-mes.api.prueba.ts`. Los cierres hechos antes de
+  iniciar la contabilidad llegan al mayor al reprocesar los hechos; la prueba lo hace después de armar la apertura.
+
 **Pendiente**
 
-- **Validación de `contador-guatemala`** (C-1, C-2 y C-3 de «Por confirmar»), antes de unir el paso. Se programó lo recomendado.
-- **Representante del usuario:** P-1 (bloquear que se deshagan bajas y puestas en uso que recogió la apertura) y P-2 (que Activos
-  fijos informe la puente de compras de activos), cada uno en su propio paso antes del primer cliente si se aprueban.
+- **Validación de `contador-guatemala`** (C-1, C-2 y C-3): respondida, correcta con ajustes. **P-1 y P-2**: respondidas (CT-ORI-c y
+  CT-ORI-d). Ver la respuesta de abajo.
+- El exceso contable de una nota de crédito (C-3): CT-ORI-e.
+- Ayuda en pantalla: la partida de la baja del mes del inicio (cuando la confirme `contador-guatemala`) y la de «Partida de ajuste».
+  Cotejar los artículos 25 y 27 del Decreto 10-2012, la NIC 16 y la sección 10 de la NIIF para las Pymes.
 - Lo de «Fuera de este paso» sigue igual: el costo que Cultivos cargó sobre un cierre tardío (salida: «Regenerar» el mes del
   cargo) y el hecho anterior al inicio registrado mientras se arma la apertura (salida: rearmarla).
 - Una apertura armada antes de este paso no se corrige sola: hay que reabrir la carga y cerrarla de nuevo (no hay ninguna en la
@@ -3440,3 +3464,142 @@ venir un módulo con `lineas` vacías (todo quedó en cero): cuenta como «con s
 - Sin prueba propia por la API: un costo anulado después del corte, un activo dividido alrededor del corte y el bien de control en
   la apertura (los cubren la cuadratura y sus pruebas, que usan la misma función).
 
+### Respuesta del representante del usuario (2026-12-22): CT-ORI-b, hallazgos de la revisión
+
+El dueño puede revisar esta respuesta y cambiarla. No cambia ninguna decisión suya.
+
+**Resumen**
+
+| Pregunta | Decisión | Dónde se hace |
+|---|---|---|
+| C-1. Inicio a mitad de mes | Sí, como está programado, más dos avisos que no bloquean | CT-ORI-b |
+| C-2. Avisos y mensaje | La regla queda igual; se corrigen tres textos | CT-ORI-b |
+| C-3. Nota de crédito mayor que el valor en libros | La apertura iguala al auxiliar; se corrigen el auxiliar y la regla del exceso | **CT-ORI-e** (nuevo) |
+| P-1. Deshacer lo que recogió la apertura | **a**: se bloquea | **CT-ORI-c** (nuevo) |
+| P-2. Puente de compras de activos | **a**: Activos fijos la informa, solo en la apertura | **CT-ORI-d** (nuevo) |
+| Prueba 7 | Obligatoria | CT-ORI-b |
+
+**CT-ORI-b se une** cuando estén los tres textos, los dos avisos de C-1 y la prueba 7. No espera a CT-ORI-c, CT-ORI-d ni CT-ORI-e, que son obligatorios antes del primer cliente en producción.
+
+**Dictámenes**
+
+- **`contador-guatemala`: correcto con ajustes.** C-1: sí. C-2: la regla es correcta y los textos se ajustan. C-3: la apertura debe igualar al auxiliar, pero el auxiliar está mal, y la regla del exceso tiene dos errores. P-1 y P-2: recomienda **a**. Con este dictamen queda cumplida la validación que pedía la fila CT-ORI-b.
+- **`arquitecto-de-datos`: P-1 y P-2 = a, en pasos propios.** Agregó tres hallazgos: el activo de origen que se borra, la baja del mismo mes del inicio y el IVA no acreditable de la línea de activo fijo.
+- **Diferencias entre los dos, resueltas aquí:** si el bloqueo de P-1 exige una apertura vigente de Activos fijos (decisión 4) y si la puente entra en la cuadratura mensual (decisión 5).
+- Los dictámenes salen de leer el código; no se ejecutó nada. El contador consultó los arts. 25 y 27 del Decreto 10-2012 en reproducciones no oficiales, y citó de memoria la NIC 16 y la sección 10 de la NIIF para las Pymes. Falta cotejarlos.
+
+**Decisiones**
+
+**1. C-1 = sí. La depreciación del mes del inicio va completa en su partida de fin de mes.** La apertura llega hasta el mes anterior. La cuota es mensual, y partirla solo en el mayor dejaría una diferencia permanente con el auxiliar. El libro fiscal no cambia.
+
+- **Predeterminado:** la pantalla propone el día 1 como fecha de inicio, si todavía no lo hace, y permite cualquier otro día. Una empresa nueva puede empezar a mitad de mes.
+- **Dos avisos nuevos**, en la vista previa y en la revisión del cierre de la carga. No bloquean:
+
+| Cuándo sale | Texto |
+|---|---|
+| El inicio no es día 1 y hay activos que se deprecian ese mes | «La contabilidad empieza a mitad de mes. La depreciación de mm/aaaa completa se registrará al fin de ese mes; no la incluya en su partida de apertura.» |
+| Hay bajas vigentes de activos (no bienes de control) entre el día 1 del mes del inicio y el día anterior al inicio, con cuota contable de ese mes mayor que cero | «Hay N activos dados de baja en el mes del inicio, antes de él, con depreciación de ese mes por Q…. Al cerrar el mes, pida al contador que revise esa depreciación: el activo no está en la apertura.» En singular cuando es uno |
+
+- La partida que propone el arquitecto para el segundo caso (Debe `depreciacion_acumulada`, Haber `gasto_de_depreciacion`) se escribe en la ayuda cuando la confirme `contador-guatemala`. El aviso no nombra cuentas, así que esto no frena la unión.
+
+**2. C-2. Las condiciones no cambian. Los textos quedan así:**
+
+| Texto | Queda |
+|---|---|
+| Depreciación sin cerrar | «La depreciación de mm/aaaa no está cerrada. Ciérrela en Activos fijos antes de armar la apertura. Si la cierra después, quedará como gasto con la fecha de inicio de la contabilidad; si es de un año anterior, pida al contador que la reclasifique.» |
+| Costo capitalizado después | «Hay N activos en uso o dados de baja antes del inicio cuyo costo se capitalizó después. Ese costo no está en la apertura y puede quedar en construcciones en curso: pida al contador que lo revise y lo reclasifique.» (se conserva el singular) |
+| `mes_incluido_en_la_apertura` | «La apertura de la contabilidad ya incluye la depreciación de mm/aaaa, por eso el mes no se puede reabrir. Para corregirla, con el módulo Contabilidad activo, reabra la carga inicial, corrija el mes en Activos fijos y vuelva a cerrar la carga. Si el mes de la apertura ya está cerrado en Contabilidad, pida al contador una partida de ajuste en el período abierto.» |
+
+- Para la ayuda siguen valiendo las cuentas de «Partida de ajuste» de la respuesta de CT-ORI. Se conserva la advertencia: la partida corrige solo el mayor.
+- El efecto fiscal del art. 25 sigue sin mostrarse en pantalla hasta cotejarlo con el texto oficial.
+
+**3. C-3. La apertura es igual al auxiliar y no lleva corrección propia. El auxiliar se corrige en CT-ORI-e.**
+
+- **El exceso contable se mide contra cero, no contra el residual:** `exceso contable = max(acumulada − costo, 0)`, con la acumulada ya rebajada por excesos anteriores. Esto responde la pregunta del arquitecto. Con costo 100, acumulada 50, residual 20 y nota de 40, el valor en libros queda en 10 y no hay ingreso.
+- Si el valor en libros queda entre cero y el residual, la cuota es cero y el cierre avisa que se revise el residual. No se cambia solo.
+- La acumulada contable del auxiliar baja por el exceso, con la fecha de la nota. Se refleja en la ficha, los reportes, la baja, la venta, la división, la cuadratura y la apertura.
+- Anular la nota devuelve también el exceso en el mayor y en el auxiliar. Resuelve el pendiente 8 de «Lo pendiente de este paso».
+- El exceso fiscal no cambia y se conservan los dos montos de V-6. Se corrige la redacción de §7.4 y de la columna `exceso_de_nota_de_credito` en `diseno-activos-fijos.md`, que hoy dicen «por debajo del residual».
+- `arquitecto-de-datos` define dónde se guarda la rebaja. Su lectura es que basta `tramos.exceso_de_nota_de_credito`, sin tablas nuevas.
+- **Predeterminado:** el exceso va a `otros_ingresos`. **Configurable:** la cuenta enlazada. **Fijo:** la fórmula, porque un activo no puede tener valor en libros negativo ni generar un ingreso que no existe.
+
+**4. P-1 = a. No se deshace lo que ya recogió la apertura.** Paso CT-ORI-c.
+
+- **Se bloquea** cuando se cumple todo esto:
+  - la fecha de la baja, de la venta o del inicio de uso es anterior al inicio contable; para el alta de origen, el activo ya contaba en el corte;
+  - la apertura ya se armó (`iniciada_en`) y el hecho se registró antes de armarla;
+  - el hecho no tiene partida propia vigente;
+  - es un activo con costo, no un bien de control.
+- **No se exige una apertura vigente de Activos fijos.** Si el único activo se dio de baja antes del inicio, no hay saldo ni partida de apertura del módulo, y aun así deshacer la baja descuadra. Es el mismo criterio del mes de la apertura.
+- **No se bloquea:**
+  - lo registrado después de armar la apertura: tiene partida propia, que se cancela o se reversa como hoy;
+  - quitar de uso un activo cuyo costo se capitalizó todo después del corte: la apertura no trae ese costo y puede ser justo la corrección;
+  - anular costos, mejoras o divisiones: siguen con sus reglas de hoy.
+- **Por cualquier camino:** anular una baja o una venta con sus componentes, quitar de uso, anular un inventario físico que dio bajas y anular el activo desde su módulo de origen (`AnularActivoDeOrigen`, que lo borra). Se bloquea con Contabilidad activa o apagada. No debe impedir el borrado completo de una empresa.
+- **Mensajes:**
+
+| Caso | Texto |
+|---|---|
+| Hay apertura vigente de Activos fijos | «La apertura de la contabilidad ya incluye este movimiento del dd/mm/aaaa, por eso no se puede deshacer. Para corregirlo, con el módulo Contabilidad activo, reabra la carga inicial, corrija el activo en Activos fijos y vuelva a cerrar la carga. Si el mes de la apertura ya está cerrado en Contabilidad, consulte al contador cómo corregirlo en el período abierto.» |
+| No la hay | «Este movimiento del dd/mm/aaaa es anterior al inicio de la contabilidad y la apertura ya se armó, por eso no se puede deshacer. Consulte al contador cómo corregirlo.» |
+
+- **Con el mes de la apertura ya cerrado (para la ayuda, según el contador):**
+  - Baja equivocada: se registra de nuevo el activo con un costo manual, por el valor en libros y la vida que le quedaban. El contador salda la puente contra resultados o `ajustes_de_ejercicios_anteriores`, según el año, y revisa aparte la base fiscal.
+  - Puesta en uso equivocada: partida de reclasificación. La cuadratura mostrará la diferencia.
+- **Predeterminado:** bloqueado. **Configurable:** nada. **Fijo:** el bloqueo. La ley no lo impone; es control interno, y la alternativa son libros que no igualan al auxiliar, en cualquier rubro o régimen.
+
+**5. P-2 = a. Activos fijos informa en la apertura las compras de activos por capitalizar.** Paso CT-ORI-d.
+
+- **Línea** `puente_compras_de_activos`, «Compras de activos por capitalizar», al día anterior al inicio. Se omite en cero y va toda en «movimientos posteriores».
+
+| Entra | No entra |
+|---|---|
+| Líneas marcadas como activo fijo de documentos vigentes, con la fecha de efecto de la partida del libro (como Inventarios) | IVA acreditable |
+| El costo con el IVA no acreditable; sirve para cualquier régimen | Costos manuales: no nacen de una línea del libro |
+| Notas de crédito pendientes de aplicar, en negativo | Líneas descartadas hasta el corte y no devueltas a esa fecha |
+| Menos lo capitalizado hasta el corte, con la fecha de asiento del auxiliar | Líneas llevadas a bienes de control hasta el corte: ya son gasto |
+
+- **No se cuenta dos veces.** Una factura anterior al inicio registrada después de armar la apertura entra con su propia partida. Si la apertura se rearma, esa partida se anula y la línea entra en la apertura.
+- **Avisos, sin bloquear:**
+  - en la vista previa: «Hay N compras de activos sin capitalizar antes del inicio, por Q….»;
+  - al devolver a la bandeja una línea descartada antes del corte: su costo no está en la puente y debe revisarlo el contador.
+- **IVA no acreditable, en el mismo paso.** Si la empresa enlaza `iva_no_acreditable` a otra cuenta, la compra carga la puente sin ese IVA y, según el arquitecto, la capitalización la acredita con él. La línea de activo fijo llevará una sola línea por el costo completo, en la compra y en la nota, como ya hace Inventarios. `contador-guatemala` lo confirma al validar CT-ORI-d.
+- **La cuadratura mensual de la puente sigue diferida.** El contador propone usar el mismo cálculo cada mes; el arquitecto advierte diferencias falsas mientras no se defina la contrapartida de los costos manuales y de los bienes de control. Se toma lo conservador: el cálculo recibe la fecha de corte para poder reutilizarlo, y la cuadratura se agrega cuando el contador defina esas contrapartidas (puntos 1, 2 y 11 de «Lo pendiente de este paso»).
+- Con Activos fijos apagado, el contador escribe ese saldo en su partida de apertura. Con el módulo activo no debe repetirlo.
+- **Predeterminado:** se informa siempre que Activos fijos esté activo. **Configurable:** la cuenta enlazada, como hoy. **Fijo:** el cálculo; si se pudiera elegir, la puente no llegaría a cero al capitalizar.
+
+**6. Prueba 7: obligatoria antes de unir CT-ORI-b**, por la API y con PostgreSQL. Costo Q60,000.00, 60 meses, sin residual, en uso desde enero, inicio el 16 de marzo, con marzo ya cerrado en Activos fijos antes de armar la apertura:
+
+| Fecha | Depreciación acumulada | Gasto de depreciación |
+|---|---|---|
+| 16 de marzo (apertura) | Q2,000.00 | Q0.00 |
+| 31 de marzo | Q3,000.00 | Q1,000.00 |
+
+- El mayor y el auxiliar coinciden en las dos fechas.
+- Se agrega el caso de una baja del 10 de marzo con cuota de ese mes: sale el aviso con su monto. Los dos avisos de C-1 llevan prueba de que salen y de que no salen.
+
+**Configuración:** no se crean claves nuevas. Ya se eligen por empresa la fecha de inicio, las cuentas enlazadas, la vida útil, el residual y `activos-fijos.depreciacion.primer_mes`.
+
+**Filas nuevas de la tabla de pasos (después de CT-ORI-b; también en `diseno-cultivos.md` si se repite ahí):**
+
+| **CT-ORI-c** | **Pendiente; obligatorio antes del primer cliente en producción.** No se deshace una baja, una venta, una puesta en uso ni un alta de origen que recogió la apertura, por cualquier camino y con Contabilidad activa o apagada. Pruebas: cada camino bloqueado con su mensaje (incluye un terreno y un activo anulado desde su módulo de origen), sin que cambie el activo ni queden auditoría o evento; una baja anterior al inicio sin partida de apertura del módulo, también bloqueada; permitido lo registrado tarde, el bien de control y el activo cuyo costo se capitalizó todo después del corte; el borrado completo de una empresa sigue funcionando; la salida completa (reabrir la carga, corregir, cerrar) cuadra. Lo diseña `arquitecto-de-datos` y lo valida `contador-guatemala`. Ver «Respuesta del representante del usuario (2026-12-22): CT-ORI-b, hallazgos de la revisión», decisión 4 | backend | CT-ORI-b | — |
+| **CT-ORI-d** | **Pendiente; obligatorio antes del primer cliente en producción.** Activos fijos informa en la apertura las compras por capitalizar (`puente_compras_de_activos`), y la línea de activo fijo carga la puente por el costo completo en la compra y en la nota. La cuadratura mensual de la puente sigue diferida. Pruebas: factura anterior capitalizada después (la puente termina en cero), capitalizada en parte, nota de crédito pendiente, línea descartada, bien de control, pequeño contribuyente sin crédito fiscal, IVA no acreditable con y sin cuenta propia, factura registrada tarde con la apertura rearmada, y carga sin movimientos posteriores (cero). Lo diseña `arquitecto-de-datos` y lo valida `contador-guatemala`. Ver la misma respuesta, decisión 5 | backend | CT-ORI-b | — |
+| **CT-ORI-e** | **Pendiente; obligatorio antes del primer cliente en producción.** Exceso contable de una nota de crédito (Activos fijos y Contabilidad): se mide contra cero, rebaja la acumulada contable del auxiliar y se devuelve al anular la nota. Pruebas: el valor en libros nunca es negativo; nota y luego baja (la partida cuadra); nota y luego anulación; nota antes y después del inicio contable; valor en libros entre cero y el residual, sin ingreso. Se corrige la prueba de `tramos-de-cambio.prueba.ts` que espera un exceso contra el residual. Lo diseña `arquitecto-de-datos` y lo valida `contador-guatemala`. Ver la misma respuesta, decisión 3 | backend | CT-ORI-b | — |
+
+**Otros textos por corregir**
+
+- «CT-ORI-b hecho», pendientes: la validación de `contador-guatemala` y las preguntas P-1 y P-2 pasan a respondidas, con enlace a esta respuesta. La prueba 7, los tres textos y los dos avisos figuran como faltantes hasta que existan.
+- «Por confirmar»: C-1, C-2, C-3, P-1 y P-2 quedan como respondidas.
+- Las tablas de avisos y de mensajes de «CT-ORI-b: diseño de datos» y §9.3 llevan los textos nuevos.
+- «Fuera de este paso», puntos 1 y 2: remiten a CT-ORI-c y CT-ORI-d.
+- «Lo pendiente de este paso», punto 8: remite a CT-ORI-e.
+- Bitácora de `docs/PLAN.md`: los tres pasos nuevos.
+
+**Por qué**
+
+- P-1 sigue el criterio de AF-P15 = a del dueño (no se cambia un origen del que depende otro módulo, con un mensaje que guía) y el de P-2 de CT-ORI. No estorba el trabajo diario: solo afecta hechos anteriores al inicio que ya recogió la apertura.
+- P-2 sigue la recomendación de los dos especialistas, lo que ya preveía §3.7 y lo que hace Inventarios. El contador externo no copia a mano un dato que el sistema conoce. Pasa en cualquier empresa: compra maquinaria en diciembre, inicia la contabilidad en enero y capitaliza en febrero.
+- En lo contable se sigue al contador y en lo técnico al arquitecto. Donde difieren se toma lo que no deja huecos ni diferencias falsas.
+- Donde basta con avisar, se avisa; se bloquea solo donde los libros dejarían de cuadrar.
+- V-6, incorporada por el dueño, se conserva: siguen siendo dos montos. Solo se corrige contra qué se mide el contable, como pide el contador.
+- No se escala al dueño: no hay gasto, nada es irreversible, no cambia una decisión suya y no hay desacuerdo legal entre los especialistas.

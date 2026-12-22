@@ -7625,3 +7625,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   Faltan la pantalla de la vista previa y la validación de `contador-guatemala` («CT-ORI-b hecho», mismo documento).
 - **2026-12-22, CT-ORI-b programado (pantalla).** La vista previa del inicio muestra, por cuenta, carga inicial, movimientos
   posteriores y total a la apertura (tabla, o bloques en el teléfono). Falta la validación de `contador-guatemala`.
+- **2026-12-22, CT-ORI-b: hallazgos de la revisión.** `contador-guatemala` validó el paso (correcto con ajustes): tres textos
+  nuevos, dos avisos si el inicio es a mitad de mes, la prueba 7 y la fecha de inicio propuesta. Pasos nuevos, obligatorios antes
+  del primer cliente: **CT-ORI-c** (no se deshace lo que recogió la apertura), **CT-ORI-d** (la apertura informa las compras de
+  activos por capitalizar) y **CT-ORI-e** (el exceso de una nota de crédito se mide contra cero y rebaja la acumulada). Detalle en
+  `docs/modulos/diseno-contabilidad.md`, «Respuesta del representante del usuario (2026-12-22): CT-ORI-b».
