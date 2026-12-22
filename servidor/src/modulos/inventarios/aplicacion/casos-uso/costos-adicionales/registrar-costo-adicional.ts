@@ -8,9 +8,10 @@ import {
 } from '../../../dominio/costo-adicional.js';
 import { aCentavosEnteros } from '../../../dominio/decimales.js';
 import { LineaNoRecibible } from '../../../dominio/errores-de-recepcion.js';
-import { exigirCapacidadDeLinea, exigirRecibible } from '../../../dominio/linea-de-compra.js';
+import { exigirCapacidadDeLinea, exigirRecibible, type LineaDeCompra } from '../../../dominio/linea-de-compra.js';
 import type { SolicitudDeCostoAdicional } from '../../dto/costo-adicional.dto.js';
 import type { DocumentoDto, VistaDelKardex } from '../../dto/documento.dto.js';
+import { EmisorDeCostos } from '../../kardex/emisor-de-costos.js';
 import { eventoDeCostoAjustado } from '../../kardex/eventos-de-recepciones.js';
 import { RegistradorDeDocumento } from '../../kardex/registrador-de-documento.js';
 import { documentoSegunLaVista } from '../../kardex/vista-del-kardex.js';
@@ -41,11 +42,18 @@ export class RegistrarCostoAdicional {
   ): Promise<DocumentoDto> {
     const { unidadDeTrabajo, publicadorEventos, consultas } = this.dependencias;
     const dto = await unidadDeTrabajo.ejecutar(operador, async () => {
-      const { plan, articulos } = await this.planear(solicitud);
+      const { plan, articulos, lineasDeCompra } = await this.planear(solicitud);
       const registro = await this.registrador.registrar(operador, { plan, articulos });
       const { documento, movimientos } = registro;
       await publicadorEventos.publicar([
-        eventoDeCostoAjustado({ empresaId: operador.empresaId, documento, movimientos, articulos }),
+        eventoDeCostoAjustado(
+          { empresaId: operador.empresaId, documento, movimientos, articulos, lineasDeCompra },
+          await new EmisorDeCostos(this.dependencias).ajuste(operador, {
+            documentoId: documento.id,
+            fecha: documento.fecha,
+            movimientos,
+          }),
+        ),
         ...registro.eventosDeRecalculo,
       ]);
       return consultas.documento(registro.documento.id);
@@ -60,7 +68,7 @@ export class RegistrarCostoAdicional {
     const ids = solicitud.entradas.map((entrada) => entrada.movimientoDeEntradaId);
     await almacen.bloquear((await this.entradas(ids)).map((entrada) => entrada.articuloId));
     const entradas = await this.entradas(ids);
-    const origen = await this.origen(solicitud, montoCentavos);
+    const { origen, linea } = await this.origen(solicitud, montoCentavos);
     const articulos = new Map(
       (await catalogos.articulos([...new Set(entradas.map((entrada) => entrada.articuloId))])).map((a) => [a.id, a]),
     );
@@ -72,7 +80,7 @@ export class RegistrarCostoAdicional {
       observaciones: solicitud.observaciones,
       entradas: this.elegidas(solicitud, entradas),
     });
-    return { plan, articulos };
+    return { plan, articulos, lineasDeCompra: new Map(linea ? [[linea.lineaId, linea]] : []) };
   }
 
   /** Las entradas pedidas (cada una una vez): si falta alguna, la solicitud no se puede armar. */
@@ -91,12 +99,16 @@ export class RegistrarCostoAdicional {
     }));
   }
 
-  private async origen(solicitud: SolicitudDeCostoAdicional, monto: bigint): Promise<OrigenDeCostoAdicional> {
-    if (!solicitud.lineaId) return { tipo: 'soporte', soporte: solicitud.soporte ?? '' };
+  private async origen(
+    solicitud: SolicitudDeCostoAdicional,
+    monto: bigint,
+  ): Promise<{ origen: OrigenDeCostoAdicional; linea?: LineaDeCompra }> {
+    if (!solicitud.lineaId) return { origen: { tipo: 'soporte', soporte: solicitud.soporte ?? '' } };
     const [linea] = await this.dependencias.lineas.buscar([solicitud.lineaId]);
     if (!linea) throw new LineaNoRecibible();
     exigirRecibible(linea);
     exigirCapacidadDeLinea(linea, monto);
-    return { tipo: 'linea', documentoDeCompraId: linea.documentoId, lineaDeCompraId: linea.lineaId };
+    const origen = { tipo: 'linea', documentoDeCompraId: linea.documentoId, lineaDeCompraId: linea.lineaId } as const;
+    return { origen, linea };
   }
 }

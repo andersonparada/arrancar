@@ -5,6 +5,7 @@ import { exigirCapacidadDeLinea, exigirNotaAplicable, type LineaDeCompra } from 
 import { planDeRebaja } from '../../../dominio/rebaja.js';
 import type { DocumentoDto, VistaDelKardex } from '../../dto/documento.dto.js';
 import type { SolicitudDeRebaja } from '../../dto/por-recibir.dto.js';
+import { EmisorDeCostos } from '../../kardex/emisor-de-costos.js';
 import { eventoDeCostoAjustado } from '../../kardex/eventos-de-recepciones.js';
 import { RegistradorDeDocumento } from '../../kardex/registrador-de-documento.js';
 import { documentoSegunLaVista } from '../../kardex/vista-del-kardex.js';
@@ -28,11 +29,18 @@ export class RegistrarRebajaDeCosto {
   async ejecutar(operador: Operador, solicitud: SolicitudDeRebaja, vista: VistaDelKardex): Promise<DocumentoDto> {
     const { unidadDeTrabajo, publicadorEventos, consultas } = this.dependencias;
     const dto = await unidadDeTrabajo.ejecutar(operador, async () => {
-      const { plan, articulos } = await this.planear(solicitud);
+      const { plan, articulos, lineasDeCompra } = await this.planear(solicitud);
       const registro = await this.registrador.registrar(operador, { plan, articulos });
       const { documento, movimientos } = registro;
       await publicadorEventos.publicar([
-        eventoDeCostoAjustado({ empresaId: operador.empresaId, documento, movimientos, articulos }),
+        eventoDeCostoAjustado(
+          { empresaId: operador.empresaId, documento, movimientos, articulos, lineasDeCompra },
+          await new EmisorDeCostos(this.dependencias).ajuste(operador, {
+            documentoId: documento.id,
+            fecha: documento.fecha,
+            movimientos,
+          }),
+        ),
         ...registro.eventosDeRecalculo,
       ]);
       return consultas.documento(registro.documento.id);
@@ -59,7 +67,7 @@ export class RegistrarRebajaDeCosto {
       observaciones: solicitud.observaciones,
       entradas,
     });
-    return { plan, articulos };
+    return { plan, articulos, lineasDeCompra: new Map([[nota.lineaId, nota]]), entradas };
   }
 
   private async nota(solicitud: SolicitudDeRebaja): Promise<LineaDeCompra> {

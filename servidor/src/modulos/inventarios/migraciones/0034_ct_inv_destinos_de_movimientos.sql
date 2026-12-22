@@ -17,7 +17,8 @@ RETURNS TABLE (
   departamento_id uuid,
   activo_fijo_id uuid,
   modulo_de_origen text,
-  vigente boolean
+  vigente boolean,
+  uso_de_la_obra text
 )
 LANGUAGE sql
 STABLE
@@ -26,7 +27,7 @@ SET search_path = pg_catalog, inventarios
 AS $$
   SELECT m.id, m.documento_id, d.clase, m.fecha, m.tipo_de_inventario, d.destino, coalesce(d.causa, l.causa),
          l.con_soporte, d.concepto_de_gasto_id, d.localidad_id, d.departamento_id, d.activo_fijo_id,
-         d.modulo_de_origen, (m.vigente AND d.estado = 'vigente')
+         d.modulo_de_origen, (m.vigente AND d.estado = 'vigente'), d.uso_de_la_obra
     FROM inventarios.movimientos m
     JOIN inventarios.documentos d ON d.id = m.documento_id
     LEFT JOIN inventarios.lineas_de_ajuste l ON l.movimiento_id = m.id

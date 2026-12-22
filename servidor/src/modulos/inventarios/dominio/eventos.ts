@@ -69,6 +69,7 @@ export class DevolucionAProveedorRegistrada extends EventoDominio<DatosDeDevoluc
 /** Una nota de crédito rebajó el costo de entradas recibidas. Se publica tras confirmar. */
 export class CostoAjustado extends EventoDominio<DatosDeCostoAjustado> {
   readonly nombre = 'inventarios.costo_ajustado';
+  override readonly version = 2;
 
   constructor(datos: DatosDeCostoAjustado) {
     super(datos);
@@ -97,6 +98,7 @@ export class DocumentoDeInventarioAnulado extends EventoDominio<DatosDeDocumento
 /** El costo de salidas ya registradas cambió. Se publica tras confirmar. */
 export class CostoRecalculado extends EventoDominio<DatosDeCostoRecalculado> {
   readonly nombre = 'inventarios.costo_recalculado';
+  override readonly version = 2;
 
   constructor(datos: DatosDeCostoRecalculado) {
     super(datos);

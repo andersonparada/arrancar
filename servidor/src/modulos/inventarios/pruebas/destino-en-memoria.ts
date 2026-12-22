@@ -28,6 +28,7 @@ export function destinoEnMemoria(
     activoFijoId: documento.activoFijoId,
     moduloDeOrigen: documento.moduloDeOrigen ?? null,
     vigente: movimiento.vigente ?? true,
+    usoDeLaObra: documento.usoDeLaObra ?? null,
   };
 }
 

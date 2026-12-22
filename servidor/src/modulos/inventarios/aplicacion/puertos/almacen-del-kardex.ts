@@ -97,7 +97,8 @@ export interface AlmacenDelKardex {
   /** Con PEPS: borra y vuelve a crear las capas y consumos derivados del artículo. */
   reemplazarCapas(articuloId: string, derivado: DerivadoDePeps): Promise<void>;
   guardarSaldo(articuloId: string, saldo: SaldoDelArticulo): Promise<void>;
-  agregarRecalculo(recalculo: NuevoRecalculo): Promise<void>;
+  /** @returns el id del rastro. */
+  agregarRecalculo(recalculo: NuevoRecalculo): Promise<string>;
   /**
    * De esos artículos, los que tienen entradas vigentes sin documento de compra (entradas manuales: producción propia,
    * donación, aporte) con fecha dentro del período; la salida a obra lo avisa porque su costo no tiene factura (U-6).

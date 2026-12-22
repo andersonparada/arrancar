@@ -7,7 +7,9 @@ import { DocumentoInvalido, DocumentoYaAnulado, MesCerrado } from '../../../domi
 import { DocumentoDeOtroModulo } from '../../../dominio/errores-de-venta.js';
 import type { DocumentoDto, VistaDelKardex } from '../../dto/documento.dto.js';
 import type { DependenciasDelKardex } from '../../kardex/dependencias-del-kardex.js';
-import { eventoDeAnulacion, eventoDeRecalculo } from '../../kardex/eventos-del-kardex.js';
+import { EmisorDeCostos } from '../../kardex/emisor-de-costos.js';
+import { eventoDeAnulacion } from '../../kardex/eventos-del-kardex.js';
+import { avisarALaObra } from './aviso-a-la-obra.js';
 import { MetodoDeLaEmpresa } from '../../kardex/metodo-de-la-empresa.js';
 import { RecalculadorDeArticulo } from '../../kardex/recalculador-de-articulo.js';
 import { periodoDe } from '../../kardex/registrador-de-documento.js';
@@ -58,6 +60,7 @@ export function motivoValido(motivo: string): string {
 export class AnularDocumento {
   private readonly recalculador: RecalculadorDeArticulo;
   private readonly metodo: MetodoDeLaEmpresa;
+  private readonly emisor: EmisorDeCostos;
 
   constructor(
     private readonly dependencias: DependenciasDelKardex,
@@ -66,6 +69,7 @@ export class AnularDocumento {
   ) {
     this.recalculador = new RecalculadorDeArticulo(dependencias.almacen, dependencias.metodos);
     this.metodo = new MetodoDeLaEmpresa(dependencias);
+    this.emisor = new EmisorDeCostos(dependencias);
   }
 
   /**
@@ -94,10 +98,11 @@ export class AnularDocumento {
   async anularEnLaTransaccion(operador: Operador, pedido: AnulacionPedida): Promise<EventoDominio[]> {
     const { almacen, documentos, existencias, consultas } = this.dependencias;
     const { documento, movimientos } = await this.cargarYBloquear(pedido);
-    await this.avisarALaObra(operador, documento);
     const anterior = await consultas.documento(documento.id);
     await almacen.desactivarMovimientosDelDocumento(documento.id);
     const eventos = await this.recalcular(operador, { documento, movimientos });
+    // Después de mandar las diferencias de los repartos: así el costo de la obra nunca queda negativo de paso.
+    await avisarALaObra(this.dependencias, operador, documento);
     await existencias.mover(this.reversa(documento, movimientos));
     await documentos.anular(documento.id, { motivo: pedido.motivo, usuarioId: operador.usuarioId, ahora: new Date() });
     await this.dependencias.auditoria.registrar({
@@ -108,23 +113,6 @@ export class AnularDocumento {
       motivo: pedido.motivo,
     });
     return [eventoDeAnulacion(operador.empresaId, documento), ...eventos];
-  }
-
-  /**
-   * La salida a obra o uso propio (y su devolución) ya le dio su costo a un activo en construcción (§4.3): Activos fijos lo anula con ella o
-   * lanza su error (el activo ya se puso en uso o se dio de baja) y la anulación entera se deshace.
-   */
-  private async avisarALaObra(operador: Operador, documento: DocumentoGuardado): Promise<void> {
-    const activoId = await this.activoDeLaObra(documento);
-    if (!activoId) return;
-    await this.dependencias.activosFijos.avisarSalidaPorAnular(operador, { documentoId: documento.id, activoId });
-  }
-
-  /** El activo que recibió el costo del documento: el de la salida a obra o, en una devolución de obra, el de su salida (U-7). */
-  private async activoDeLaObra(documento: DocumentoGuardado): Promise<string | null> {
-    if (documento.destino === 'obra_de_activo_fijo') return documento.activoFijoId;
-    if (documento.clase !== 'devolucion_de_obra' || !documento.documentoRelacionadoId) return null;
-    return (await this.dependencias.documentos.buscar(documento.documentoRelacionadoId))?.activoFijoId ?? null;
   }
 
   /** Toma los candados antes de revisar el estado: otra anulación del mismo documento espera y lo ve ya anulado. */
@@ -170,12 +158,8 @@ export class AnularDocumento {
         documentoCausaId: documento.id,
         movimientosNuevos: new Set(),
       });
-      const evento = eventoDeRecalculo({
-        empresaId: operador.empresaId,
-        causa: 'anulacion',
-        documentoId: documento.id,
-        ...cambios,
-      });
+      const { id: documentoId, fecha } = documento;
+      const evento = await this.emisor.recalculo(operador, { causa: 'anulacion', documentoId, fecha, cambios });
       if (evento) eventos.push(evento);
     }
     return eventos;

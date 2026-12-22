@@ -122,8 +122,9 @@ export class KardexEnMemoria
     this.saldos.set(articuloId, saldo);
   }
 
-  async agregarRecalculo(recalculo: NuevoRecalculo): Promise<void> {
+  async agregarRecalculo(recalculo: NuevoRecalculo): Promise<string> {
     this.recalculos.push(recalculo);
+    return randomUUID();
   }
 
   async articulosConEntradasSinDocumento(

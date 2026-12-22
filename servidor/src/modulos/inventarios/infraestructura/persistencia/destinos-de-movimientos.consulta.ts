@@ -19,6 +19,7 @@ type Fila = {
   activo_fijo_id: string | null;
   modulo_de_origen: string | null;
   vigente: boolean;
+  uso_de_la_obra: DestinoDeMovimiento['usoDeLaObra'];
 };
 
 const aDestino = (f: Fila): DestinoDeMovimiento => ({
@@ -36,6 +37,7 @@ const aDestino = (f: Fila): DestinoDeMovimiento => ({
   activoFijoId: f.activo_fijo_id,
   moduloDeOrigen: f.modulo_de_origen,
   vigente: f.vigente,
+  usoDeLaObra: f.uso_de_la_obra,
 });
 
 /** Por la función `inventarios.destinos_de_movimientos`: también las bodegas que el usuario no ve. */
@@ -48,7 +50,8 @@ export async function destinosDeMovimientos(ids: readonly string[]): Promise<Des
     );
     const { rows } = await transaccionEnCurso().execute<Fila>(sql`
       select movimiento_id, documento_id, clase, fecha::text as fecha, tipo_de_inventario, destino, causa, con_soporte,
-             concepto_de_gasto_id, localidad_id, departamento_id, activo_fijo_id, modulo_de_origen, vigente
+             concepto_de_gasto_id, localidad_id, departamento_id, activo_fijo_id, modulo_de_origen, vigente,
+             uso_de_la_obra
         from inventarios.destinos_de_movimientos(array[${lista}])`);
     destinos.push(...rows.map(aDestino));
   }

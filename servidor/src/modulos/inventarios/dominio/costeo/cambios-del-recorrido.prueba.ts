@@ -93,7 +93,9 @@ describe('lo que cambia al recalcular', () => {
     const sinNuevas = diferenciasDeSalidas(conEntradaNueva, despues.resultados, new Set(['e3']));
     const conLaSalidaNueva = diferenciasDeSalidas(conEntradaNueva, despues.resultados, new Set(['s1']));
 
-    expect(sinNuevas).toEqual([{ movimientoId: 's1', documentoId: 'd', fecha: '2026-01-10', diferenciaCentavos: 800 }]);
+    expect(sinNuevas).toMatchObject([
+      { movimientoId: 's1', documentoId: 'd', diferenciaCentavos: 800, delMetodo: true },
+    ]);
     expect(conLaSalidaNueva).toEqual([]);
   });
 

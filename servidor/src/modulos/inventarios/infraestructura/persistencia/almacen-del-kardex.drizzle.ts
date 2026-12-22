@@ -26,7 +26,7 @@ import {
 } from './repartos-por-salida.consultas.js';
 import { documentos } from './documentos.tablas.js';
 import { movimientos } from './movimientos.tablas.js';
-import { recalculos } from './recalculos.tablas.js';
+import { agregarRastroDeRecalculo } from './rastro-de-recalculo.js';
 import { saldosDeArticulos } from './saldos-de-articulos.tablas.js';
 
 const filaNueva = (m: NuevoMovimiento) => ({
@@ -177,21 +177,8 @@ export class AlmacenDelKardexDrizzle implements AlmacenDelKardex {
       .onConflictDoUpdate({ target: [saldosDeArticulos.empresaId, saldosDeArticulos.articuloId], set: valores });
   }
 
-  async agregarRecalculo(recalculo: NuevoRecalculo): Promise<void> {
-    await transaccionEnCurso()
-      .insert(recalculos)
-      .values({
-        empresaId: deLaTransaccion.empresa(),
-        articuloId: recalculo.articuloId,
-        desdeFecha: recalculo.desdeFecha,
-        documentoCausaId: recalculo.documentoCausaId,
-        metodoDeCosteoId: recalculo.metodoDeCosteoId ?? null,
-        causa: recalculo.causa,
-        salidasAfectadas: recalculo.salidasAfectadas,
-        diferenciaDeCosto: deCentavosEnteros(recalculo.diferenciaDeCosto),
-        repartosAfectados: recalculo.repartosAfectados ?? 0,
-        diferenciaAResultados: deCentavosEnteros(recalculo.diferenciaAResultados ?? 0n),
-      });
+  agregarRecalculo(recalculo: NuevoRecalculo): Promise<string> {
+    return agregarRastroDeRecalculo(recalculo);
   }
 
   async articulosConEntradasSinDocumento(

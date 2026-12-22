@@ -4,7 +4,7 @@ import type { EventoDominio } from '../../../../core/compartido/dominio/evento-d
 import type { MetodoDeCosteo } from '../../../dominio/costeo/tipos.js';
 import { aDiezmilesimas } from '../../../dominio/decimales.js';
 import type { SaldoInicialDto } from '../../dto/saldo-inicial.dto.js';
-import { eventoDeRecalculo } from '../../kardex/eventos-del-kardex.js';
+import { EmisorDeCostos } from '../../kardex/emisor-de-costos.js';
 import { RecalculadorDeArticulo } from '../../kardex/recalculador-de-articulo.js';
 import type { DependenciasDeSaldosIniciales } from './dependencias-de-saldos-iniciales.js';
 
@@ -65,12 +65,10 @@ export class RetiradorDeSaldos {
       documentoCausaId: anterior.documentoId,
       movimientosNuevos: new Set(),
     });
-    const evento = eventoDeRecalculo({
-      empresaId: operador.empresaId,
-      causa,
-      documentoId: anterior.documentoId,
-      ...cambios,
-    });
+    const { documentoId } = anterior;
+    const { fecha } = (await this.dependencias.documentos.buscar(documentoId))!;
+    const emisor = new EmisorDeCostos(this.dependencias);
+    const evento = await emisor.recalculo(operador, { causa, documentoId, fecha, cambios });
     return evento ? [evento] : [];
   }
 

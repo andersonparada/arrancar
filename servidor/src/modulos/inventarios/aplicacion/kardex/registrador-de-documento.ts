@@ -15,7 +15,7 @@ import type { PlanDeDocumento } from '../../dominio/plan-de-documento.js';
 import type { ArticuloParaMovimiento } from '../puertos/catalogos-del-kardex.js';
 import type { DocumentoGuardado } from '../puertos/repositorio-de-documentos.js';
 import type { DependenciasDelKardex } from './dependencias-del-kardex.js';
-import { eventoDeRecalculo } from './eventos-del-kardex.js';
+import { EmisorDeCostos } from './emisor-de-costos.js';
 import { MetodoDeLaEmpresa } from './metodo-de-la-empresa.js';
 import { cambiosDeExistencia, nuevoMovimiento } from './movimientos-del-plan.js';
 import { RecalculadorDeArticulo } from './recalculador-de-articulo.js';
@@ -61,10 +61,12 @@ export const periodoDe = (fecha: string): string => `${fecha.slice(0, 7)}-01`;
 export class RegistradorDeDocumento {
   private readonly metodo: MetodoDeLaEmpresa;
   private readonly recalculador: RecalculadorDeArticulo;
+  private readonly emisor: EmisorDeCostos;
 
   constructor(private readonly dependencias: DependenciasDelKardex) {
     this.metodo = new MetodoDeLaEmpresa(dependencias);
     this.recalculador = new RecalculadorDeArticulo(dependencias.almacen, dependencias.metodos);
+    this.emisor = new EmisorDeCostos(dependencias);
   }
 
   /**
@@ -141,7 +143,8 @@ export class RegistradorDeDocumento {
     for (const articuloId of [...new Set(nuevos.map((m) => m.articuloId))].sort()) {
       const pedido = { articuloId, metodo, causa, documentoCausaId: documento.id, movimientosNuevos } as const;
       const cambios = await this.recalculador.recalcular(pedido);
-      const evento = eventoDeRecalculo({ empresaId: operador.empresaId, causa, documentoId: documento.id, ...cambios });
+      const { id: documentoId, fecha } = documento;
+      const evento = await this.emisor.recalculo(operador, { causa, documentoId, fecha, cambios });
       if (evento) eventos.push(evento);
     }
     return eventos;
