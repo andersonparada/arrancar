@@ -1,8 +1,9 @@
-import type { FilaDeReporte, SeccionDeReporte } from '../dto/reporte.dto.js';
+import type { FilaDeReporte } from '../dto/reporte.dto.js';
 import type { UnidadDeReporte } from '../../dominio/unidad-de-reporte.js';
 import { columna, NOTA_DE_ALCANCE, type DefinicionDeReporte } from './definicion-de-reporte.js';
 import { leyendaDeBodegas, sinRazonesParciales } from './cifras-por-bodega.js';
 import { columnasConUnidad } from './superficie-de-reporte.js';
+import type { SeccionLeida } from './lectura-de-reporte.js';
 
 const COLUMNAS = [
   columna('anio', 'Año de siembra'),
@@ -26,7 +27,7 @@ const COLUMNAS_POR_PARCELA = [
   columna('rendimiento', 'Rendimiento', 'cantidad'),
 ];
 
-const seccionPorParcela = (filas: FilaDeReporte[], unidad: UnidadDeReporte): SeccionDeReporte => ({
+const seccionPorParcela = (filas: FilaDeReporte[], unidad: UnidadDeReporte): SeccionLeida => ({
   clave: 'por-parcela',
   titulo: 'Rendimiento por parcela',
   columnas: columnasConUnidad(COLUMNAS_POR_PARCELA, unidad),

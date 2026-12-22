@@ -53,3 +53,18 @@ describe('deterioro del reporte con ciclos cerrados', () => {
     expect(resultado.notas).toEqual([LEYENDA_DEL_DETERIORO, NOTA_DE_CERRADOS('FOR-P')]);
   });
 });
+
+describe('el aviso de pérdidas', () => {
+  it('no sale para la formación sin cerrar ya trasladada a Activos fijos, y vuelve si el traslado se revierte', () => {
+    const abierta = cerrada({ ciclo: 'FOR', sinCerrar: 'si', conPerdidas: 'si', perdidas: '1000.00' });
+
+    const trasladada = conDeterioro([{ ...abierta, trasladado: '80000.00' }], true);
+    const revertida = conDeterioro([{ ...abierta, trasladado: '0.00' }], true);
+
+    expect(trasladada.notas).toEqual([
+      LEYENDA_DEL_DETERIORO,
+      'Ya trasladados a Activos fijos, su deterioro se revisa allí: FOR.',
+    ]);
+    expect(revertida.notas.join(' ')).toContain('Hay pérdidas registradas (FOR)');
+  });
+});

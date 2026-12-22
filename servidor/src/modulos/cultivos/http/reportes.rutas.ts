@@ -14,8 +14,8 @@ const schema = { tags: ['Cultivos'], querystring: esquemaConsultaDeReporte };
 
 /**
  * Los reportes de §13 (`/cultivos/reportes/<clave>` y `…/exportar`), uno por cada reporte del catálogo. Ver exige
- * `cultivos.reportes.ver`; exportar, `.exportar` y también `.ver` (nadie se lleva en Excel lo que no ve en pantalla). Los reportes de dinero piden además `cultivos.costos.ver`, y eso lo
- * valida el caso de uso (sin él, 403).
+ * `cultivos.reportes.ver`; exportar, `.exportar` y también `.ver` (nadie se lleva en Excel lo que no ve en pantalla).
+ * Los reportes de dinero piden además `cultivos.costos.ver`, y eso lo valida el caso de uso (sin él, 403).
  */
 export const rutasDeReportes =
   (controlador: ReportesControlador): FastifyPluginAsyncZod =>

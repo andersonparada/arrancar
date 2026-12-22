@@ -27,6 +27,10 @@ export interface SeccionDeReporte {
   columnas: ColumnaDeReporte[];
   filas: FilaDeReporte[];
   notas: string[];
+  /** La suma de las columnas que la sección totaliza; `null` si no totaliza ninguna o no tiene filas. */
+  totales: FilaDeReporte | null;
+  /** Cómo se llama la fila de totales cuando no es «Totales». */
+  rotuloDeTotales?: string;
 }
 
 /** El nombre y el NIT que encabezan el reporte. */

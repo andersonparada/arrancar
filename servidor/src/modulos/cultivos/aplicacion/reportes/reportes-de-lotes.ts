@@ -1,6 +1,11 @@
-import type { FilaDeReporte, SeccionDeReporte } from '../dto/reporte.dto.js';
+import type { FilaDeReporte } from '../dto/reporte.dto.js';
 import { leyendaDeBodegas, sinRazonesParciales } from './cifras-por-bodega.js';
 import { columna, NOTA_DE_ALCANCE, type DefinicionDeReporte } from './definicion-de-reporte.js';
+import type { SeccionLeida } from './lectura-de-reporte.js';
+
+/** Lo que el balance dice cuando no calcula lo trasladado ni la diferencia. */
+const LEYENDA_DEL_BALANCE_PARCIAL =
+  'No se calcula: usted no ve todas las bodegas por donde pasó la cosecha. Lo trasladado a una bodega que usted no ve no aparece en «Existencia».';
 
 /** Cosechado contra vendido, consumido, otras salidas y existencia, por ciclo y lote; la diferencia es producto perdido. */
 export const balanceDeProduccion: DefinicionDeReporte = {
@@ -19,19 +24,27 @@ export const balanceDeProduccion: DefinicionDeReporte = {
     columna('aProduccion', 'Salida a producción', 'cantidad'),
     columna('otrasSalidas', 'Otras salidas', 'cantidad'),
     columna('existencia', 'Existencia', 'cantidad'),
+    columna('enTransito', 'En tránsito interno', 'cantidad'),
     columna('diferencia', 'Diferencia', 'cantidad'),
   ],
   sumar: [],
   notas: [
     NOTA_DE_ALCANCE,
-    'Diferencia = cosechado − vendido − consumido − salida a producción − otras salidas − existencia, al final del período (el reporte no usa «desde»). Una diferencia distinta de cero es producto que desapareció o que Inventarios y Cultivos no ven igual.',
-    'Los traslados entre bodegas no cuentan: el producto sigue siendo del lote.',
+    'Diferencia = cosechado − vendido − consumido − salida a producción − otras salidas − existencia − en tránsito interno, al final del período (el reporte no usa «desde»). Una diferencia distinta de cero quiere decir que Cultivos e Inventarios no cuadran: revise los movimientos del lote.',
+    'El producto que falta en la bodega no se ve aquí hasta que se hace un conteo; entonces sale en «Otras salidas».',
+    'Lo enviado a otra bodega y no recibido a la fecha sale en «En tránsito interno»: sigue siendo de la empresa y no es pérdida. Si lleva muchos días, revise los traslados por recibir.',
   ],
-  leer: async ({ consultas }, { filtro }) => ({ filas: await consultas.balanceDeProduccion(filtro) }),
+  async leer({ consultas }, { filtro, vista }) {
+    const filas = await consultas.balanceDeProduccion(filtro);
+    return {
+      filas: sinRazonesParciales(filas, ['enTransito', 'diferencia'], vista),
+      notas: vista.veTodasLasBodegas ? [] : [LEYENDA_DEL_BALANCE_PARCIAL],
+    };
+  },
 };
 
 /** Lleva número, cliente y motivo de ventas: sin `cuentas-por-cobrar.ventas.ver` sale vacía y lo dice. */
-const seccionDeVentasDeControl = (filas: FilaDeReporte[], permitido: boolean): SeccionDeReporte => ({
+const seccionDeVentasDeControl = (filas: FilaDeReporte[], permitido: boolean): SeccionLeida => ({
   clave: 'ventas-de-control',
   titulo: 'Ventas de control sin regularizar',
   columnas: [
@@ -101,7 +114,7 @@ export const recibidoTrasElCierre: DefinicionDeReporte = {
   sumar: [],
   notas: [
     NOTA_DE_ALCANCE,
-    'Valor neto = cantidad × precio de referencia copiado − costos de venta estimados (NIIF Pymes 13.10). Las que pasan el umbral de «subproducto importante» pueden ser en realidad un coproducto: revise su papel.',
+    'Valor neto = cantidad × precio de referencia copiado − costos de venta estimados. Las que pasan el umbral de «subproducto importante» pueden ser en realidad un coproducto: revise su papel.',
   ],
   async leer({ consultas, parametros }, { operador, filtro, vista }) {
     const porcentaje = await parametros.umbralDeSubproducto(operador);

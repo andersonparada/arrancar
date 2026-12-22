@@ -34,12 +34,20 @@ function hojaDeLosDatos(reporte: ReporteTabular): HojaSimple {
   };
 }
 
-/** Una sección aparte va en su hoja, con sus notas al pie y sin fila de totales. */
-function hojaDeUnaSeccion({ titulo, columnas, filas, notas }: SeccionDeReporte): HojaSimple {
+/** La fila de totales, con su rótulo en la primera columna; ninguna si no hay totales. */
+const pieDe = (totales: FilaDeReporte | null, columnas: ColumnaDeReporte[], rotulo = 'Totales'): unknown[][] =>
+  totales ? [[rotulo, ...filaDeExcel(totales, columnas).slice(1)]] : [];
+
+/** Una sección aparte va en su hoja, con su fila de totales y sus notas al pie. */
+function hojaDeUnaSeccion({ titulo, columnas, filas, notas, totales, rotuloDeTotales }: SeccionDeReporte): HojaSimple {
   return {
     nombre: titulo.slice(0, 31),
     encabezados: columnas.map((columna) => columna.titulo),
-    filas: [...filas.map((fila) => filaDeExcel(fila, columnas)), ...notas.map((nota) => [`Nota: ${nota}`])],
+    filas: [
+      ...filas.map((fila) => filaDeExcel(fila, columnas)),
+      ...pieDe(totales, columnas, rotuloDeTotales),
+      ...notas.map((nota) => [`Nota: ${nota}`]),
+    ],
   };
 }
 
@@ -47,7 +55,7 @@ function hojaDeUnaSeccion({ titulo, columnas, filas, notas }: SeccionDeReporte):
 export function hojasDeReporte(reporte: ReporteTabular): HojaSimple[] {
   const { columnas, filas, totales } = reporte;
   const cuerpo = filas.map((fila) => filaDeExcel(fila, columnas));
-  const pie = totales ? [filaDeExcel({ ...totales, [columnas[0]!.clave]: 'Totales' }, columnas)] : [];
+  const pie = pieDe(totales, columnas);
   return [
     { nombre: 'Reporte', encabezados: columnas.map((columna) => columna.titulo), filas: [...cuerpo, ...pie] },
     ...reporte.secciones.map(hojaDeUnaSeccion),

@@ -9,7 +9,7 @@ import type {
   SeccionDeReporte,
 } from '../dto/reporte.dto.js';
 import type { DefinicionDeReporte } from './definicion-de-reporte.js';
-import type { LecturaDeReporte } from './lectura-de-reporte.js';
+import type { LecturaDeReporte, SeccionLeida } from './lectura-de-reporte.js';
 
 /** Sin ver costos, un reporte que no es todo dinero sale sin sus columnas de dinero. */
 const sinDinero = (columnas: ColumnaDeReporte[], verCostos: boolean): ColumnaDeReporte[] =>
@@ -34,9 +34,13 @@ const sinLosIncompletos = (totales: FilaDeReporte | null, claves: string[]): Fil
   totales &&
   Object.fromEntries(Object.entries(totales).map(([clave, total]) => [clave, claves.includes(clave) ? null : total]));
 
-function seccionVisible(seccion: SeccionDeReporte, verCostos: boolean): SeccionDeReporte {
-  const columnas = sinDinero(seccion.columnas, verCostos);
-  return { ...seccion, columnas, filas: seccion.filas.map((fila) => filaConColumnas(fila, columnas)) };
+function seccionVisible(seccion: SeccionLeida, verCostos: boolean): SeccionDeReporte {
+  const { sumar = [], sinTotal = [], ...resto } = seccion;
+  const columnas = sinDinero(resto.columnas, verCostos);
+  const filas = resto.filas.map((fila) => filaConColumnas(fila, columnas));
+  const claves = sumar.filter((clave) => columnas.some((c) => c.clave === clave));
+  const totales = filas.length > 0 ? sinLosIncompletos(totalesDe(filas, claves), sinTotal) : null;
+  return { ...resto, columnas, filas, totales };
 }
 
 export interface EntradaDelReporte {

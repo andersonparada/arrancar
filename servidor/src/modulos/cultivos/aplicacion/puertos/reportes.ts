@@ -16,6 +16,8 @@ export interface FiltroConSuperficie extends FiltroDeReporte {
 /** Lo que la rentabilidad necesita además: la tasa del IVA (%) con que se quita el IVA de las ventas del régimen general. */
 export interface FiltroDeRentabilidad extends FiltroConSuperficie {
   tasaDeIva: string;
+  /** Con el alcance total de bodegas, lo que viaja entre ellas cuenta como existencia. */
+  incluyeTransito: boolean;
 }
 
 /** Las lecturas de cada reporte de §13: filas planas, en la transacción del operador y con su seguridad (RLS). */

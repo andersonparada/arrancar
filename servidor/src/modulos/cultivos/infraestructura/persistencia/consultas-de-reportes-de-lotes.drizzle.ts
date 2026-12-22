@@ -9,15 +9,19 @@ const balanceDeProduccion = (filtro: FiltroDeReporte) => sql`
   select c.codigo as ciclo, cu.nombre as cultivo, a.nombre as articulo, l.codigo as lote,
          lp.cosechado::numeric(16, 4)::text as cosechado, coalesce(-m.vendido, 0)::numeric(16, 4)::text as vendido,
          coalesce(-m.consumido, 0)::numeric(16, 4)::text as consumido, coalesce(-m.a_produccion, 0)::numeric(16, 4)::text as a_produccion,
-         coalesce(-m.otras, 0)::numeric(16, 4)::text as otras_salidas, coalesce(m.existencia, 0)::numeric(16, 4)::text as existencia,
+         coalesce(-m.otras, 0)::numeric(16, 4)::text as otras_salidas,
+         coalesce(e.en_bodegas, 0)::numeric(16, 4)::text as existencia,
+         coalesce(e.en_transito, 0)::numeric(16, 4)::text as en_transito,
          (lp.cosechado + coalesce(m.vendido, 0) + coalesce(m.consumido, 0) + coalesce(m.a_produccion, 0)
-            + coalesce(m.otras, 0) - coalesce(m.existencia, 0))::numeric(16, 4)::text as diferencia
+            + coalesce(m.otras, 0) - coalesce(e.en_bodegas, 0)
+            - coalesce(e.en_transito, 0))::numeric(16, 4)::text as diferencia
     from lotes_p lp
     join cultivos.ciclos c on c.id = lp.ciclo_id
     join cultivos.cultivos cu on cu.id = c.cultivo_id
     join inventarios.articulos a on a.id = lp.articulo_id
     join inventarios.lotes l on l.id = lp.lote_id
-    left join (select lote_id, sum(cantidad) as existencia,
+    left join existencia_p e on e.lote_id = lp.lote_id
+    left join (select lote_id,
                       sum(cantidad) filter (where clase in ('salida_por_venta', 'devolucion_de_venta')) as vendido,
                       sum(cantidad) filter (where ${A_OTRO_MODULO}) as consumido,
                       sum(cantidad) filter (where clase = 'salida_a_produccion') as a_produccion,

@@ -64,7 +64,7 @@ describe('venta total antes del cierre', () => {
     });
     const notas = (await rentabilidad(x)).notas.join(' ');
     expect(notas).toContain('se reparte por cantidad entre lo vendido y las demás salidas');
-    expect(notas).toContain('El margen no incluye el deterioro del ciclo');
+    expect(notas).toContain('El margen no incluye el deterioro;');
   });
 
   it('con costo real menor, la rebaja va en negativo y sube el margen: 1,200', async () => {

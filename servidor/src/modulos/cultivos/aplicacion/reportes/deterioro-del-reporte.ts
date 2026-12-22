@@ -56,9 +56,12 @@ const notasDe = ({ soloGastado, sinValorNeto, trasladados, cerrados, conPerdida 
   ),
 ];
 
-/** Si la fila pide revisar la producción esperada: ciclo sin cerrar, con pérdidas vigentes y con valor neto. */
-const perdidaPorRevisar = (fila: FilaDeReporte): boolean =>
-  texto(fila.sinCerrar) === 'si' && texto(fila.conPerdidas) === 'si' && texto(fila.valorNeto) !== '';
+/**
+ * Si la fila pide revisar la producción esperada: ciclo sin cerrar y sin traslado neto a Activos fijos (de ese ya no se
+ * calcula deterioro aquí), con pérdidas vigentes y con valor neto.
+ */
+const perdidaPorRevisar = (fila: FilaDeReporte, { trasladado }: DeterioroPosible): boolean =>
+  !trasladado && texto(fila.sinCerrar) === 'si' && texto(fila.conPerdidas) === 'si' && texto(fila.valorNeto) !== '';
 
 /** Anota el código del ciclo en las listas de las notas que le tocan. */
 function anotar(ciclos: CiclosConNota, codigo: string, resultado: DeterioroPosible): void {
@@ -81,7 +84,7 @@ export function conDeterioro(
     const resultado = deterioroPosible(baseDe(fila));
     const codigo = texto(fila.ciclo);
     anotar(ciclos, codigo, resultado);
-    if (avisarTrasPerdida && perdidaPorRevisar(fila)) ciclos.conPerdida.push(codigo);
+    if (avisarTrasPerdida && perdidaPorRevisar(fila, resultado)) ciclos.conPerdida.push(codigo);
     return { ...fila, deterioroPosible: resultado.monto };
   });
   return { filas: conMonto, notas: notasDe(ciclos) };

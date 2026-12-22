@@ -31,7 +31,13 @@ export interface ReporteLeido {
   filas: Array<Record<string, string | null>>;
   totales: Record<string, string> | null;
   columnas: Array<{ clave: string }>;
-  secciones: Array<{ clave: string; filas: Array<Record<string, string | null>>; notas: string[] }>;
+  secciones: Array<{
+    clave: string;
+    filas: Array<Record<string, string | null>>;
+    notas: string[];
+    totales: Record<string, string | null> | null;
+    rotuloDeTotales?: string;
+  }>;
   notas: string[];
 }
 

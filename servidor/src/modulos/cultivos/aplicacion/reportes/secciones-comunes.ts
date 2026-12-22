@@ -1,11 +1,12 @@
-import type { FilaDeReporte, SeccionDeReporte } from '../dto/reporte.dto.js';
+import type { FilaDeReporte } from '../dto/reporte.dto.js';
 import { columna } from './definicion-de-reporte.js';
+import type { SeccionLeida } from './lectura-de-reporte.js';
 
 /** Lo del Libro de compras y de Bancos que sigue sin cargarse a un ciclo o a la bolsa, según lo que el usuario ve. */
 export function seccionDeLineasSinAsignar(
   filas: FilaDeReporte[],
   ofrece: { libro: boolean; bancos: boolean },
-): SeccionDeReporte {
+): SeccionLeida {
   const sinVer = [...(ofrece.libro ? [] : ['Libro de compras']), ...(ofrece.bancos ? [] : ['Bancos'])];
   return {
     clave: 'sin-asignar',
@@ -19,6 +20,8 @@ export function seccionDeLineasSinAsignar(
       columna('porAsignar', 'Por asignar', 'dinero'),
     ],
     filas,
+    sumar: ['porAsignar'],
+    rotuloDeTotales: sinVer.length > 0 ? 'Total de lo que usted ve' : undefined,
     notas: sinVer.length > 0 ? [`No incluye ${sinVer.join(' ni ')}: no están activos o usted no los puede ver.`] : [],
   };
 }

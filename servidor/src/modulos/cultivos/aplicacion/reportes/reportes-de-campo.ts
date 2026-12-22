@@ -1,8 +1,9 @@
-import type { FilaDeReporte, SeccionDeReporte } from '../dto/reporte.dto.js';
+import type { FilaDeReporte } from '../dto/reporte.dto.js';
 import { columna, NOTA_DE_ALCANCE, type DefinicionDeReporte } from './definicion-de-reporte.js';
+import type { SeccionLeida } from './lectura-de-reporte.js';
 
 /** Otras salidas de los mismos insumos, hechas a mano en Inventarios: fuera de la diferencia, pero a la vista. */
-const seccionDeOtrasSalidas = (filas: FilaDeReporte[]): SeccionDeReporte => ({
+const seccionDeOtrasSalidas = (filas: FilaDeReporte[]): SeccionLeida => ({
   clave: 'otras-salidas-de-insumos',
   titulo: 'Otras salidas de estos insumos (no aplicadas en Cultivos)',
   columnas: [
@@ -13,6 +14,7 @@ const seccionDeOtrasSalidas = (filas: FilaDeReporte[]): SeccionDeReporte => ({
     columna('costo', 'Costo', 'dinero'),
   ],
   filas,
+  sumar: ['costo'],
   notas: [
     'No es diferencia: revise si fueron al campo sin registrarse. Un artículo que no se aplicó en el período no aparece.',
   ],
@@ -87,8 +89,8 @@ export const jornalesSinIgss: DefinicionDeReporte = {
   sumar: ['base', 'cuotaOmitida'],
   notas: [
     NOTA_DE_ALCANCE,
-    'La cuota omitida es la base por el factor de cuotas patronales de la empresa o, si es 0, por el de referencia de la instalación. Sirve para evaluar una provisión o una nota de pasivo contingente (NIIF Pymes 21.4 y 21.15); no genera partida.',
-    'La ley obliga a inscribir en el IGSS a todo trabajador desde el primer día (AG 9-2023); el IGSS puede cobrar las cuotas atrasadas con recargos.',
+    'La cuota omitida es la base por el factor de cuotas patronales de la empresa o, si es 0, por el de referencia de la instalación. Sirve para evaluar una provisión o una nota de pasivo contingente; no genera partida.',
+    'La ley obliga a inscribir en el IGSS a todo trabajador desde el primer día; el IGSS puede cobrar las cuotas atrasadas con recargos.',
   ],
   async leer({ consultas, parametros }, { operador, filtro }) {
     const porcentaje = await parametros.cuotaParaEstimar(operador);

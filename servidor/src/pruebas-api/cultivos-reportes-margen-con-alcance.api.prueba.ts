@@ -76,7 +76,10 @@ describe('con alcance parcial', () => {
     expect(reportado.filas.find((f) => f.ciclo === caso.codigo)).toMatchObject(vacias);
     expect(reportado.totales).toMatchObject(vacias);
     expect(reportado.notas).toContain('No se calcula: usted no ve todas las bodegas donde se recibió la cosecha');
-    const parcelas = reportado.secciones.find((s) => s.clave === 'por-parcela')!.filas;
+    const seccion = reportado.secciones.find((s) => s.clave === 'por-parcela')!;
+    expect(seccion.totales).toMatchObject({ ajusteVendido: null, margen: null });
+    expect(seccion.totales!.costoNeto).not.toBeNull();
+    const parcelas = seccion.filas;
     expect(parcelas.find((f) => f.ciclo === caso.codigo)).toMatchObject({ ajusteVendido: null, margen: null });
     const sinAjuste = reportado.filas.find((f) => f.ciclo !== caso.codigo)!;
     expect(sinAjuste.margen).not.toBeNull();

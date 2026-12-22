@@ -1,8 +1,9 @@
 import type { UnidadDeReporte } from '../../dominio/unidad-de-reporte.js';
-import type { FilaDeReporte, SeccionDeReporte, VistaDeReporte } from '../dto/reporte.dto.js';
+import type { FilaDeReporte, VistaDeReporte } from '../dto/reporte.dto.js';
 import { columna, NOTA_DE_ALCANCE, type DefinicionDeReporte } from './definicion-de-reporte.js';
 import { leyendaDeBodegas, sinRazonesParciales } from './cifras-por-bodega.js';
 import { conDeterioro } from './deterioro-del-reporte.js';
+import type { SeccionLeida } from './lectura-de-reporte.js';
 import { seccionDeLineasSinAsignar } from './secciones-comunes.js';
 import { columnasConUnidad } from './superficie-de-reporte.js';
 
@@ -23,7 +24,7 @@ const COLUMNAS_DE_PRODUCCION = [
   columna('deterioroPosible', 'Deterioro posible', 'dinero'),
 ];
 
-const produccion = (filas: FilaDeReporte[], unidad: UnidadDeReporte, notas: string[]): SeccionDeReporte => ({
+const produccion = (filas: FilaDeReporte[], unidad: UnidadDeReporte, notas: string[]): SeccionLeida => ({
   clave: 'produccion',
   titulo: 'Producción y rendimiento',
   columnas: columnasConUnidad(COLUMNAS_DE_PRODUCCION, unidad),
@@ -109,7 +110,7 @@ const COLUMNAS_EN_PROCESO = [
   columna('deterioroPosible', 'Deterioro posible', 'dinero'),
 ];
 
-const SECCION_DE_BOLSAS = (filas: FilaDeReporte[]): SeccionDeReporte => ({
+const SECCION_DE_BOLSAS = (filas: FilaDeReporte[]): SeccionLeida => ({
   clave: 'bolsas',
   titulo: 'Bolsa de la finca',
   columnas: [columna('localidad', 'Localidad'), columna('saldo', 'Saldo de la bolsa', 'dinero')],
@@ -118,7 +119,7 @@ const SECCION_DE_BOLSAS = (filas: FilaDeReporte[]): SeccionDeReporte => ({
 });
 
 /** Los ciclos abiertos con cosecha vendida: siempre se muestra, tenga o no Contabilidad (§3.6, respuesta del 2026-12-21). */
-const seccionDeCiclosAbiertos = (filas: FilaDeReporte[]): SeccionDeReporte => ({
+const seccionDeCiclosAbiertos = (filas: FilaDeReporte[]): SeccionLeida => ({
   clave: 'ciclos-abiertos-con-cosecha-vendida',
   titulo: 'Ciclos abiertos con cosecha vendida',
   columnas: [
@@ -145,7 +146,7 @@ export const cultivosEnProceso: DefinicionDeReporte = {
   sumar: ['costoAcumulado'],
   notas: [
     NOTA_DE_ALCANCE,
-    'Es la producción en proceso a la fecha «hasta» (LAT art. 42 num. 3): los ciclos con saldo en el auxiliar a esa fecha.',
+    'Es la producción en proceso a la fecha «hasta»: los ciclos con saldo en el auxiliar a esa fecha.',
   ],
   async leer({ consultas, parametros }, { operador, filtro, vista }) {
     const unidad = await parametros.unidadDeSuperficie(operador);
