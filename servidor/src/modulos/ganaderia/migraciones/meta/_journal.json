@@ -176,6 +176,20 @@
       "when": 1797388201287,
       "tag": "0024_gan11_indicadores_del_periodo",
       "breakpoints": true
+    },
+    {
+      "idx": 25,
+      "version": "7",
+      "when": 1797941436187,
+      "tag": "0025_gan12d_alcance_del_conteo",
+      "breakpoints": true
+    },
+    {
+      "idx": 26,
+      "version": "7",
+      "when": 1797941437569,
+      "tag": "0026_gan12d_alcance_de_los_conteos_guardados",
+      "breakpoints": true
     }
   ]
 }

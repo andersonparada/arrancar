@@ -94,21 +94,57 @@ describe('el conteo físico por API', () => {
     expect(toros).toMatchObject({ cabezasContadas: 0, cabezasEnSistema: 2, diferencia: -2, clase: 'faltante' });
   });
 
-  it('cuenta por potrero y rechaza uno de otra finca o mezclar finca y potrero', async () => {
+  it('cuenta por potrero y rechaza uno de otra finca o un potrero en un conteo por finca', async () => {
     const potrero = await nuevoPotrero(finca);
     const ajeno = await nuevoPotrero(otraFinca);
     await nuevoAnimal({ parcelaId: potrero });
-    const id = await abrir({ fecha: '2026-12-11' });
+    const id = await abrir({ fecha: '2026-12-11', alcance: 'potrero' });
+    const porFinca = await abrir({ fecha: '2026-12-11' });
 
-    const mezclado = await contar(id, [vacas(1, { parcelaId: potrero }), vacas(1, { categoria: 'toro' })]);
+    const enFinca = await contar(porFinca, [vacas(1, { parcelaId: potrero })]);
     const deOtraFinca = await contar(id, [vacas(1, { parcelaId: ajeno })]);
     const bien = await contar(id, [vacas(1, { parcelaId: potrero })]);
 
-    expect([mezclado.estado, mezclado.cuerpo.error.codigo]).toEqual([400, 'conteo_invalido']);
+    expect([enFinca.estado, enFinca.cuerpo.error.codigo]).toEqual([400, 'conteo_invalido']);
     expect([deOtraFinca.estado, deOtraFinca.cuerpo.error.codigo]).toEqual([400, 'conteo_invalido']);
     expect(bien.estado).toBe(200);
     const cerrado = await cuenta.propietario.post(`${RUTA}/${id}/cierre`);
     expect(cerrado.cuerpo.lineas[0]).toMatchObject({ parcelaId: potrero, cabezasEnSistema: 1, clase: 'cuadra' });
+  });
+
+  it('por potrero, «Sin potrero» es un corte: se cuenta, cierra y sus faltantes se dan de baja', async () => {
+    const fincaMixta = await crearLocalidadDePrueba(cuenta.propietario, 'CNT-4');
+    const potrero = await nuevoPotrero(fincaMixta);
+    const enPotrero = await nuevoAnimalDeConteo(cuenta, fincaMixta, { parcelaId: potrero });
+    const sinPotrero = await nuevoAnimalDeConteo(cuenta, fincaMixta);
+    const id = await abrirConteo(cuenta, fincaMixta);
+    const contado = await cuenta.propietario.put(`${RUTA}/${id}/lineas`, {
+      alcance: 'potrero',
+      lineas: [vacas(1, { parcelaId: potrero })],
+    });
+    await cuenta.propietario.put(`${RUTA}/${id}/animales`, { animalIds: [enPotrero] });
+
+    const cerrado = await cuenta.propietario.post(`${RUTA}/${id}/cierre`);
+
+    expect(contado.cuerpo.alcance).toBe('potrero');
+    expect(cerrado.cuerpo).toMatchObject({ alcance: 'potrero', totalContadas: 1, totalEnSistema: 2 });
+    expect(cerrado.cuerpo.lineas[1]).toMatchObject({ parcelaId: null, cabezasEnSistema: 1, clase: 'faltante' });
+    const reporte = await cuenta.propietario.get(`/api/ganaderia/reportes/conteo-contra-el-sistema?conteoId=${id}`);
+    expect(reporte.cuerpo.cortes.map((c: { potrero: string }) => c.potrero)).toEqual(['CNT-' + n, 'Sin potrero']);
+    const baja = await cuenta.propietario.post(`${RUTA}/${id}/faltantes`, { animalId: sinPotrero, tipo: 'robo' });
+    expect(baja.estado).toBe(201);
+  });
+
+  it('abre con el alcance que la empresa configuró', async () => {
+    const clave = 'ganaderia.conteos.alcance_predeterminado';
+    await entorno.soporte.put('/api/sesion/empresa-activa', { empresaId: cuenta.empresaId });
+    const cambiada = await entorno.soporte.put(`/api/configuracion/${clave}`, { nivel: 'empresa', valor: 'potrero' });
+    expect(cambiada.estado).toBeLessThan(300);
+
+    const id = await abrir({ fecha: '2026-12-07' });
+
+    expect((await cuenta.propietario.get(`${RUTA}/${id}`)).cuerpo.alcance).toBe('potrero');
+    await entorno.soporte.delete(`/api/configuracion/${clave}?nivel=empresa`);
   });
 
   it('cerrado ya no se edita; rechaza fecha futura, cerrar vacío, categorías ajenas y cortes repetidos', async () => {
@@ -244,5 +280,10 @@ describe('anular, jornadas y animales vistos', () => {
       [],
     );
     expect(filas).toEqual({ borrar: false, cabezas: false, estado: true, cerrado: true });
+    const [alcance] = await comoPropietario<{ cambia: boolean }>(
+      `select has_column_privilege('arrancar_app', 'ganaderia.conteos', 'alcance', 'update') as cambia`,
+      [],
+    );
+    expect(alcance?.cambia).toBe(true);
   });
 });

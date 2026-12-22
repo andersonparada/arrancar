@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import { definirConfiguracion, type DefinicionConfiguracion } from '../core/modulos-sistema/definicion-modulo.js';
 import { indicadores } from './configuracion-de-indicadores.js';
+import { ALCANCES_DE_CONTEO } from './dominio/conteo.js';
 import { CATALOGO_DE_ESPECIES, ESPECIES, ESPECIES_DE_LA_FASE_1, type ParametrosDeEspecie } from './dominio/especies.js';
 
 /** Un valor por especie; lo que la empresa no da, lo pone el catálogo (`parametroDeEspecie`). */
@@ -137,6 +138,15 @@ const cierre: DefinicionConfiguracion[] = [
 ];
 
 const operacion: DefinicionConfiguracion[] = [
+  definirConfiguracion({
+    clave: 'ganaderia.conteos.alcance_predeterminado',
+    descripcion:
+      'Cómo se abre un conteo físico: por finca o por potrero (el ganado sin potrero es el corte «Sin potrero»).',
+    esquema: z.enum(ALCANCES_DE_CONTEO),
+    predeterminado: 'finca',
+    niveles: ['empresa', 'instalacion'],
+    publica: true,
+  }),
   definirConfiguracion({
     clave: 'ganaderia.ventas.dias_para_ligar_documento',
     descripcion:

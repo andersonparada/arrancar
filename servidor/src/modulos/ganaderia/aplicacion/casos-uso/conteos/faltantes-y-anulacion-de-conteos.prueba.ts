@@ -58,7 +58,7 @@ describe('faltantes del conteo por arete', () => {
       { ...delHato(a2, 'A-2'), parcelaId: POTRERO },
       { ...delHato(a3, 'A-3'), parcelaId: otroPotrero },
     ];
-    const { id } = await e.abrir.ejecutar(operador, apertura());
+    const { id } = await e.abrir.ejecutar(operador, apertura({ alcance: 'potrero' }));
     await e.lineas.ejecutar(operador, { conteoId: id, solicitud: { lineas: [linea({ parcelaId: POTRERO })] } });
     await e.animales.ejecutar(operador, { conteoId: id, solicitud: { animalIds: [a1] } });
     await e.cerrar.ejecutar(operador, id);
@@ -70,6 +70,20 @@ describe('faltantes del conteo por arete', () => {
         solicitud: { animalId: a3, tipo: 'robo', detalleDeCausa: 'x', observaciones: null },
       }),
     ).rejects.toThrow(FaltanteNoCorresponde);
+  });
+
+  it('por potrero, los animales sin potrero que no se vieron son faltantes si el conteo tiene ese corte', async () => {
+    const [a1, a2] = [await e.darDeAlta('A-1'), await e.darDeAlta('A-2')];
+    e.hato.animales = [{ ...delHato(a1, 'A-1'), parcelaId: POTRERO }, delHato(a2, 'A-2')];
+    e.hato.filas = [
+      { especie: 'bovino', categoria: 'vaca', propiedad: 'propio', parcelaId: null, loteId: null, cabezas: 1 },
+    ];
+    const { id } = await e.abrir.ejecutar(operador, apertura({ alcance: 'potrero' }));
+    await e.lineas.ejecutar(operador, { conteoId: id, solicitud: { lineas: [linea({ parcelaId: POTRERO })] } });
+    await e.animales.ejecutar(operador, { conteoId: id, solicitud: { animalIds: [a1] } });
+    await e.cerrar.ejecutar(operador, id);
+
+    expect((await e.faltantes.ejecutar(operador, id)).map((f) => f.arete)).toEqual(['A-2']);
   });
 
   it('sin animales vistos no hay faltantes: el conteo solo sabe cuántas cabezas', async () => {

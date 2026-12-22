@@ -17,6 +17,7 @@ const faltante = (especie: Especie): FaltanteDelConteoDto => ({
 
 const ficha = {
   id: 'c1',
+  alcance: 'finca',
   estado: 'cerrado',
   animalesContados: 2,
   totalContadas: 8,
@@ -45,6 +46,22 @@ describe('ConteoContraElSistemaReporte', () => {
 
     expect(resultado.cortes.map((c) => c.especie)).toEqual(['bovino', 'bubalino']);
     expect(resultado.faltantes).toHaveLength(2);
+  });
+
+  it('en un conteo por potrero separa los cortes por potrero, con «Sin potrero» al final', async () => {
+    const enPotrero = { ...linea('bovino', 2, 2), parcelaId: 'p1', parcelaNombre: 'La Loma' };
+    const porPotrero = { ...ficha, alcance: 'potrero' as const, lineas: [linea('bovino', 5, 6), enPotrero] };
+    const servicio = new ConteoContraElSistemaReporte(
+      { ...lecturas, obtener: { ejecutar: async () => porPotrero } },
+      { tiene: async () => true },
+    );
+
+    const { cortes } = await servicio.ejecutar(operadorDePrueba(), { conteoId: 'c1' });
+
+    expect(cortes.map((c) => [c.potrero, c.cabezasContadas, c.diferencia])).toEqual([
+      ['La Loma', 2, 0],
+      ['Sin potrero', 5, -1],
+    ]);
   });
 
   it('con filtro de especie deja solo sus líneas, sus faltantes y sus totales', async () => {

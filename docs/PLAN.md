@@ -7552,3 +7552,6 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - **2026-12-22, revisiones pesadas por turno.** Con varios agentes a la vez, el sistema mató tres veces a `tsc` por falta de memoria
   (la máquina tiene 15 GB y `tsc` del servidor sin caché ocupa casi 5). `herramientas/con-memoria.sh` corre ESLint y los tipos de uno
   en uno en toda la máquina y espera a que haya 5.5 GB libres; lo usan `revisar` y `revisar:rapido`.
+- **2026-12-22, Ganadería GAN-12d (servidor).** El conteo físico guarda su alcance (`finca` o `potrero`) y por potrero el ganado sin
+  potrero es el corte «Sin potrero» (foto, faltantes, cierre y reporte). Configuración `ganaderia.conteos.alcance_predeterminado`;
+  migraciones `ganaderia/0025` y `0026`. Falta el cliente antes de unir a `main` (`diseno-ganaderia.md`, «GAN-12d hecho»).

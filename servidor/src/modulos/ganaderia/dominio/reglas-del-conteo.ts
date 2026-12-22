@@ -1,4 +1,5 @@
 import { esCategoriaDe } from './categorias.js';
+import type { AlcanceDeConteo } from './conteo.js';
 import { PROPIEDADES } from './datos-del-animal.js';
 import type { LineaDeConteo } from './diferencias-de-conteo.js';
 import { ConteoInvalido } from './errores-de-conteos.js';
@@ -22,16 +23,16 @@ function exigirLineaValida(linea: LineaDeConteo): void {
 }
 
 /**
- * Las líneas de un conteo: cada una con especie, categoría y propiedad válidas y cabezas enteras desde cero; ningún corte
- * repetido; y el conteo es todo por finca (ninguna línea con potrero) o todo por potrero (todas con potrero).
+ * Las líneas de un conteo: cada una con especie, categoría y propiedad válidas y cabezas enteras desde cero, y ningún
+ * corte repetido. En un conteo por finca ninguna lleva potrero; en uno por potrero, la línea sin potrero es el corte
+ * «Sin potrero».
  * @throws ConteoInvalido si alguna regla no se cumple.
  */
-export function exigirLineasValidas(lineas: readonly LineaDeConteo[]): void {
+export function exigirLineasValidas(lineas: readonly LineaDeConteo[], alcance: AlcanceDeConteo): void {
   if (lineas.length > MAXIMO_DE_LINEAS) throw new ConteoInvalido('Un conteo lleva hasta 1,000 líneas.');
   lineas.forEach(exigirLineaValida);
   if (new Set(lineas.map(llaveDe)).size !== lineas.length)
     throw new ConteoInvalido('Hay un corte repetido: especie, categoría, propiedad y potrero se cuentan una sola vez.');
-  const conPotrero = lineas.filter((l) => l.parcelaId !== null).length;
-  if (conPotrero !== 0 && conPotrero !== lineas.length)
-    throw new ConteoInvalido('El conteo es todo por finca o todo por potrero: no se mezclan.');
+  if (alcance === 'finca' && lineas.some((l) => l.parcelaId !== null))
+    throw new ConteoInvalido('En un conteo por finca las líneas no llevan potrero.');
 }

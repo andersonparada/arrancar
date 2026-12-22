@@ -1,3 +1,4 @@
+import type { AlcanceDeConteo } from '../dominio/conteo.js';
 import { RecursoNoEncontrado } from '../../core/compartido/aplicacion/errores.js';
 import type { ArticuloLigable, ArticulosDeInventarios } from '../aplicacion/puertos/articulos-de-inventarios.js';
 import type { ConfiguracionDeGanaderia } from '../aplicacion/puertos/configuracion-de-ganaderia.js';
@@ -18,6 +19,13 @@ export class ConfiguracionDeGanaderiaFija implements ConfiguracionDeGanaderia {
 
   /** Meses de tolerancia de edad de la revisión del cierre. */
   tolerancia = 3;
+
+  /** Lo que dice `ganaderia.conteos.alcance_predeterminado`. */
+  alcanceDeConteo: AlcanceDeConteo = 'finca';
+
+  async alcancePredeterminadoDeConteo(): Promise<AlcanceDeConteo> {
+    return this.alcanceDeConteo;
+  }
 
   async mesesExtraParaVientre(): Promise<number> {
     return 6;

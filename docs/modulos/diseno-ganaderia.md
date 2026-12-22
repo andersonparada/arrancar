@@ -851,7 +851,7 @@ por la orden interna `CierreDeGanaderia.fechaVigente()`, que usan todos los caso
 
 ### 5.22 Conteos (§3.12)
 
-**`ganaderia.conteos`**: `localidad_id` (FK compuesta; alcance), `fecha`, `responsable` text 1–120, `jornada_id` nulo,
+**`ganaderia.conteos`**: `localidad_id` (FK compuesta; alcance), `fecha`, `alcance` (`in ('finca','potrero')`, GAN-12d), `responsable` text 1–120, `jornada_id` nulo,
 `estado` (`in ('abierto','cerrado','anulado')` + anulación completa), `cerrado_en`, `observaciones`. RLS: empresa +
 alcance. Índice `(empresa_id, localidad_id, fecha desc)`.
 
@@ -1129,6 +1129,7 @@ para lo que RLS oculta.
 | `ganaderia.reproduccion.dias_minimos_entre_partos` | instalación | `280` (por especie, §22.4.2) | Aviso de parto repetido |
 | `ganaderia.ventas.dias_para_ligar_documento` | empresa, instalación | `15` | Solo marca **en rojo** la venta sin documento; aparece en «Ventas sin documento» desde el día siguiente (la ley exige el documento al entregar, §3.9) |
 | `ganaderia.leche.control_por_vaca` | empresa, instalación | `false` | GP-6; `publica: true` |
+| `ganaderia.conteos.alcance_predeterminado` | empresa, instalación | `finca` | `finca` o `potrero`: cómo se abre un conteo (GAN-12d); `publica: true` |
 
 ## 12. Cliente (`cliente/src/modulos/ganaderia/`)
 
@@ -1278,7 +1279,7 @@ Pesajes históricos y archivos de básculas: **no** en GA-1 (operación no impor
 | GAN-ARc | Subir y ver los archivos | frontend | GAN-AR | — |
 | **GAN-12** (HECHO 2026-12-14) | Conteo físico: `conteos`, `lineas_de_conteo`, `animales_contados`, actividad `conteo` en la jornada, cerrar con la foto del sistema, faltante a baja **+ §22.4**. Migraciones `ganaderia/0019_gan12_conteos` y `0020_gan12_foto_del_hato`; decisiones y pendientes al final («GAN-12 hecho») | backend | GAN-9 | — |
 | **GAN-12c** (HECHO 2026-12-14) | Pantalla Conteo y Manga de conteo (por arete). Ver «GAN-12c hecho» | frontend | GAN-12, GAN-9c | — |
-| **GAN-12d** (pendiente) | Alcance del conteo (`finca` o `potrero`) y corte «Sin potrero» en el servidor: `exigirLineasValidas`, la foto, `faltantesDelConteo`, el corte en 0 del cierre y el reporte de GAN-11; configuración `ganaderia.conteos.alcance_predeterminado`. El arquitecto-de-datos revisa la migración. Debe estar hecho antes de dar por terminado el conteo por potrero | backend | GAN-12c | — |
+| **GAN-12d** (HECHO 2026-12-22, servidor; el cliente va aparte) | Alcance del conteo (`finca` o `potrero`) y corte «Sin potrero» en el servidor: `exigirLineasValidas`, la foto, `faltantesDelConteo`, el corte en 0 del cierre y el reporte de GAN-11; configuración `ganaderia.conteos.alcance_predeterminado`. Migraciones `ganaderia/0025_gan12d_alcance_del_conteo` y `0026_gan12d_alcance_de_los_conteos_guardados`. Decisiones y pendientes al final («GAN-12d hecho») | backend | GAN-12c | — |
 | **GAN-12e** (pendiente) | `ganaderia.ubicacion.potrero_obligatorio` (sí/no, por empresa, `no` por omisión) en el alta y en los traslados; con GAN-E1 dice «potrero o instalación obligatorio». Los corrales y galpones no son parcelas de uso «corral» (GP-19 = a) | backend + frontend | GAN-12c | — |
 | **GAN-11** (HECHO 2026-12-14; Excel de operación con notas de alcance y atípicos, 2026-12-15) | Reportes de §13 (consultas y exportar; precios quitados por el servidor; límite de solicitudes); respuesta a `empresas.revisar_cierre_de_carga` **+ §22.4**. Migraciones `ganaderia/0021_gan11_reportes`, `0022_gan11_revision_de_cierre`, `0023_gan11_correcciones_de_reportes` y `0024_gan11_indicadores_del_periodo`; decisiones y pendientes al final («GAN-11 hecho») | backend | GAN-9, GAN-8, GAN-6, GAN-12 | — |
 | **GAN-11v** (HECHO 2026-12-15) | Validación con `experto-ganadero` y `representante-del-usuario` de los indicadores, la categoría contra la edad, las existencias y las cabezas-día; ajustes en `existencias-del-hato.ts`, `indicadores-del-hato.ts`, `categoria-contra-la-edad.ts`, `ganado-ajeno.ts` y la migración `0023` (aún sin unir); tres claves de configuración nuevas; pruebas de aislamiento y de contenido; ver «GAN-11v hecho» | backend | GAN-11 | — |
@@ -2806,3 +2807,31 @@ Nada se escala al dueño.
 
 **Lo programado.** `unidades-de-reporte.ts` (tipo `UnidadesDeReporte` y conversiones puras) y `usar-unidades-de-reporte.ts` (lee la configuración de la empresa); `vistaDe` y las vistas de ganancia de peso, kárdex, compras y ventas y balance de leche reciben las unidades; `usar-referencias-de-reportes.prueba.ts` prueba que solo con `reportes.ver` se piden las listas y se ofrecen los filtros. **Pendiente (Ganadería):** `litros_por_botella` por empresa.
 
+## GAN-12d hecho (2026-12-22, migraciones `ganaderia/0025_gan12d_alcance_del_conteo` y `0026_gan12d_alcance_de_los_conteos_guardados`)
+
+Alcance del conteo y corte «Sin potrero», servidor (respuesta del representante del usuario del 2026-12-15).
+
+- **Tabla.** `conteos.alcance` (`finca` | `potrero`, `not null`, `finca` por omisión, con `check`). La aplicación puede
+  actualizarla (se suma a las columnas de `RESTRICCIONES_DE_GANADERIA`). La `0026` deduce el de los conteos guardados: `potrero`
+  si alguna línea lleva potrero. No toca líneas ni fotos.
+- **API.** `POST /ganaderia/conteos` acepta `alcance` (sin él, el de `ganaderia.conteos.alcance_predeterminado`). `PUT /:id/lineas`
+  acepta `alcance` para cambiarlo mientras el conteo está abierto (sin él, sigue el que tenía). La lista y la ficha devuelven
+  `alcance`. El reporte «Conteo contra el sistema» devuelve en cada corte `parcelaId` y `potrero` (nulos por finca; «Sin potrero»
+  al final) y su Excel suma la columna «Potrero», también en las filas de los que faltaron.
+- **Decisiones.**
+  1. *El alcance se puede cambiar con el conteo abierto*, junto con las líneas que lo reemplazan: la pantalla de GAN-12c ya deja
+     pasar de finca a potrero en un conteo abierto, y así no hay que anular y abrir otro.
+  2. *Por finca, una línea con potrero se rechaza* (`conteo_invalido`). Antes el modo se deducía de las líneas.
+  3. *Por potrero,* «Sin potrero» entra al cerrar (con 0) solo si ese día había ganado sin potrero. Los potreros que nadie contó
+     siguen fuera, como en GAN-12: los agrega la pantalla con 0 si quiere revisarlos.
+  4. *Faltantes:* por potrero son los de los potreros de las líneas, con «Sin potrero» si está entre ellas. Así un conteo cerrado
+     antes de GAN-12d, cuya foto no tiene ese corte, no gana faltantes nuevos.
+  5. La configuración es `publica: true` para que la ventana de abrir el conteo muestre el valor elegido.
+- **Pendiente.**
+  1. **Cliente (necesario antes de unir a `main`):** hoy la ficha y la Manga mandan líneas con potrero sin `alcance`, y el servidor
+     ahora las rechaza en un conteo por finca. Falta: elegir el alcance al abrir (con el predeterminado); mandar `alcance` al
+     guardar lo contado («Contar por potrero», «Separar por potrero»); poner «Sin potrero» como opción de potrero; en la Manga,
+     incluir a los vistos sin potrero (quitar el aviso y la exclusión de `lineasDeLosVistos`); mostrar `potrero` en el reporte.
+  2. El `arquitecto-de-datos` todavía no revisó las migraciones `0025` y `0026`.
+  3. La `0026` no tiene prueba automática (las bases de prueba nacen sin conteos).
+  4. GAN-E1 podrá abrir «Sin potrero» por instalación. GAN-12e (`potrero_obligatorio`) sigue pendiente.

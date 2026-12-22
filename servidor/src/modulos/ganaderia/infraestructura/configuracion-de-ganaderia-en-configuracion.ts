@@ -1,3 +1,4 @@
+import type { AlcanceDeConteo } from '../dominio/conteo.js';
 import type { TopesDeIndicadores } from '../dominio/indicadores-por-finca.js';
 import type { Operador } from '../../core/compartido/aplicacion/operador.js';
 import { configuracion } from '../../core/configuracion/contexto.js';
@@ -26,6 +27,13 @@ export class ConfiguracionDeGanaderiaEnConfiguracion implements ConfiguracionDeG
     const claveDeConfiguracion = CLAVES_DE_PARAMETROS[clave];
     if (!claveDeConfiguracion) return {};
     return configuracion.lector.obtener<ValoresPorEspecie>(claveDeConfiguracion, { cuentaId, empresaId });
+  }
+
+  alcancePredeterminadoDeConteo({ cuentaId, empresaId }: Operador): Promise<AlcanceDeConteo> {
+    return configuracion.lector.obtener<AlcanceDeConteo>('ganaderia.conteos.alcance_predeterminado', {
+      cuentaId,
+      empresaId,
+    });
   }
 
   kgPorUnidadAnimal({ cuentaId, empresaId }: Operador): Promise<number> {

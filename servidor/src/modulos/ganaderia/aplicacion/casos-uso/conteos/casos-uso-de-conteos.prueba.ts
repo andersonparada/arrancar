@@ -87,16 +87,14 @@ describe('contar', () => {
     expect(ficha).toMatchObject({ totalContadas: 7, totalEnSistema: null });
   });
 
-  it('rechaza cortes repetidos, categorías de otra especie, mezcla de finca y potrero, y cabezas negativas', async () => {
+  it('rechaza cortes repetidos, categorías de otra especie, potrero en un conteo por finca, y cabezas negativas', async () => {
     const { id } = await e.abrir.ejecutar(operador, apertura());
     const guardar = (lineas: SolicitudDeLineaDeConteo[]) =>
       e.lineas.ejecutar(operador, { conteoId: id, solicitud: { lineas } });
 
     await expect(guardar([linea(), linea({ cabezasContadas: 3 })])).rejects.toThrow(ConteoInvalido);
     await expect(guardar([linea({ categoria: 'cerda' })])).rejects.toThrow(ConteoInvalido);
-    await expect(guardar([linea({ parcelaId: POTRERO }), linea({ categoria: 'toro' })])).rejects.toThrow(
-      ConteoInvalido,
-    );
+    await expect(guardar([linea({ parcelaId: POTRERO })])).rejects.toThrow(ConteoInvalido);
     await expect(guardar([linea({ cabezasContadas: -1 })])).rejects.toThrow(ConteoInvalido);
   });
 
@@ -107,7 +105,7 @@ describe('contar', () => {
       soloBovinos.lineas.ejecutar(operador, { conteoId: id, solicitud: { lineas: [linea({ especie: 'bubalino' })] } }),
     ).rejects.toThrow(EspecieNoHabilitada);
 
-    const conteo = await e.abrir.ejecutar(operador, apertura());
+    const conteo = await e.abrir.ejecutar(operador, apertura({ alcance: 'potrero' }));
     const conPotrero = (parcelaId: string) =>
       e.lineas.ejecutar(operador, { conteoId: conteo.id, solicitud: { lineas: [linea({ parcelaId })] } });
     await expect(conPotrero(POTRERO_AJENO)).rejects.toThrow(ConteoInvalido);
@@ -125,6 +123,22 @@ describe('contar', () => {
     await expect(
       e.animales.ejecutar(operador, { conteoId: id, solicitud: { animalIds: [Identificador.nuevo().valor] } }),
     ).rejects.toThrow(RecursoNoEncontrado);
+  });
+});
+
+describe('el alcance del conteo', () => {
+  it('sin decirlo se abre con el de la configuración y contar puede cambiarlo', async () => {
+    const porOmision = await e.abrir.ejecutar(operador, apertura());
+    e.configuracion.alcanceDeConteo = 'potrero';
+    const configurado = await e.abrir.ejecutar(operador, apertura());
+    const pedido = await e.abrir.ejecutar(operador, apertura({ alcance: 'finca' }));
+
+    expect([porOmision.alcance, configurado.alcance, pedido.alcance]).toEqual(['finca', 'potrero', 'finca']);
+    const cambiado = await e.lineas.ejecutar(operador, {
+      conteoId: pedido.id,
+      solicitud: { alcance: 'potrero', lineas: [linea({ parcelaId: POTRERO }), linea()] },
+    });
+    expect(cambiado).toMatchObject({ alcance: 'potrero', totalContadas: 20 });
   });
 });
 
@@ -150,8 +164,8 @@ describe('cerrar un conteo', () => {
     expect(toros).toMatchObject({ cabezasEnSistema: 1, diferencia: 2, clase: 'sobrante' });
   });
 
-  it('con potreros compara cada potrero con el suyo', async () => {
-    const { id } = await e.abrir.ejecutar(operador, apertura());
+  it('por potrero compara cada potrero con el suyo y el ganado sin potrero entra con cero', async () => {
+    const { id } = await e.abrir.ejecutar(operador, apertura({ alcance: 'potrero' }));
     await e.lineas.ejecutar(operador, { conteoId: id, solicitud: { lineas: [linea({ parcelaId: POTRERO })] } });
     e.hato.filas = [
       { especie: 'bovino', categoria: 'vaca', propiedad: 'propio', parcelaId: null, loteId: null, cabezas: 4 },
@@ -161,6 +175,7 @@ describe('cerrar un conteo', () => {
     const ficha = await e.cerrar.ejecutar(operador, id);
 
     expect(ficha.lineas[0]).toMatchObject({ cabezasEnSistema: 10, diferencia: 0, clase: 'cuadra' });
+    expect(ficha.lineas[1]).toMatchObject({ parcelaId: null, cabezasContadas: 0, cabezasEnSistema: 4 });
   });
 
   it('no cierra sin líneas, ya no se edita cerrado y no se cierra dos veces', async () => {
