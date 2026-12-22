@@ -92,7 +92,7 @@ describe('un documento del libro con costo asignado y Cultivos apagado', () => {
 
     expect(rechazada.estado, JSON.stringify(rechazada.cuerpo)).toBe(422);
     expect(rechazada.cuerpo.error.codigo).toBe('documento_con_asignaciones');
-    expect(rechazada.cuerpo.error.mensaje).toContain('Active el módulo Cultivos');
+    expect(rechazada.cuerpo.error.mensaje).toContain('Anule primero la asignación en Cultivos');
     expect(await estadoDe(documentoId)).toBe('vigente');
 
     await encenderCultivos();
@@ -159,7 +159,7 @@ describe('un movimiento de Bancos con costo asignado y Cultivos apagado', () => 
     });
 
     const corregido = await propietario().put(nota(movimientoId), {
-      ...{ tipo: 'debito', fecha: '2026-02-10', monto: '300.00', referencia: 'Otra', beneficiario: 'Transportista' },
+      ...{ tipo: 'debito', fecha: '2026-02-10', monto: '350.00', referencia: 'Flete', beneficiario: 'Transportista' },
       ...{ observaciones: null, cuentaBancariaId: e.cuentaBancariaId, conceptoId: e.conceptoBancarioId },
     });
     const reclasificado = await propietario().post('/api/bancos/notas/reclasificar', {

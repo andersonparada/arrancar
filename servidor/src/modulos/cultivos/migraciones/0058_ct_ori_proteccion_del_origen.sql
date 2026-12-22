@@ -6,6 +6,9 @@
 -- (quien cambia el origen puede no ver la localidad del ciclo), con `search_path` vacío y sin `execute` para `public`;
 -- la empresa sale de la fila que cambia. El error `AR011` lleva solo su código y, en los meses, `mm/aaaa`.
 --
+-- El de los movimientos no se activa por la referencia del banco (se registra después y no toca dinero, fecha ni costo) ni
+-- por la conciliación: con Cultivos activo, lo demás ya lo veta antes el mediador en los casos de uso que avisan.
+--
 -- El de los cargos es diferido: Activos fijos reabre el mes antes de que Cultivos anule sus cargos (`anular_cargos`), en la
 -- misma transacción. Ninguno se dispara con `delete`, para no detener el borrado en cascada de una empresa.
 CREATE FUNCTION cultivos.proteger_documento_con_asignaciones() RETURNS trigger
@@ -49,8 +52,8 @@ END $$;--> statement-breakpoint
 REVOKE ALL ON FUNCTION cultivos.proteger_movimiento_con_asignaciones() FROM PUBLIC;--> statement-breakpoint
 CREATE TRIGGER cultivos_proteger_movimiento AFTER UPDATE ON bancos.movimientos
   FOR EACH ROW
-  WHEN ((to_jsonb(OLD.*) - '{conciliacion_id,actualizado_en,actualizado_por}'::text[])
-        IS DISTINCT FROM (to_jsonb(NEW.*) - '{conciliacion_id,actualizado_en,actualizado_por}'::text[]))
+  WHEN ((to_jsonb(OLD.*) - '{referencia,conciliacion_id,actualizado_en,actualizado_por}'::text[])
+        IS DISTINCT FROM (to_jsonb(NEW.*) - '{referencia,conciliacion_id,actualizado_en,actualizado_por}'::text[]))
   EXECUTE FUNCTION cultivos.proteger_movimiento_con_asignaciones();--> statement-breakpoint
 CREATE FUNCTION cultivos.proteger_mes_con_cargos() RETURNS trigger
 LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$

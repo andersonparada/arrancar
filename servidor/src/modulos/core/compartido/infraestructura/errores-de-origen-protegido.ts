@@ -6,17 +6,19 @@ import { ReglaDeNegocioInfringida } from '../dominio/errores.js';
  */
 export const PROTECCION_DEL_ORIGEN = 'AR011';
 
-const SALIDA = 'Active el módulo Cultivos y anule primero la asignación, o pídalo al administrador de su cuenta.';
+const SI_ESTA_APAGADO = '(si el módulo está apagado, pida activarlo al administrador de su cuenta).';
+const SALIDA = `Anule primero la asignación en Cultivos ${SI_ESTA_APAGADO}`;
 
 const MENSAJES: Readonly<Record<string, (mes: string) => string>> = {
   documento_con_asignaciones: () => `Este documento tiene un costo asignado a un cultivo. ${SALIDA}`,
   movimiento_con_asignaciones: () => `Este movimiento tiene un costo asignado a un cultivo. ${SALIDA}`,
   linea_con_asignaciones: () => `Esta línea tiene un costo asignado a un cultivo. ${SALIDA}`,
   mes_con_cargos_de_depreciacion_de_cultivos: (mes) =>
-    `La depreciación de ${mes} tiene cargos vigentes en cultivos. Active el módulo Cultivos y anule primero esos ` +
-    'cargos, o pídalo al administrador de su cuenta.',
+    `La depreciación de ${mes} tiene cargos vigentes en cultivos. Anule primero esos cargos en Cultivos ` +
+    SI_ESTA_APAGADO,
   mes_en_la_apertura: (mes) =>
-    `La depreciación de ${mes} ya está en la apertura de la contabilidad. Si hay una diferencia, el contador la ` +
+    `La depreciación de ${mes} es anterior al inicio de la contabilidad y la apertura ya se armó, por eso el mes no ` +
+    'se puede reabrir. Pida al contador que revise si la apertura la incluye. Si falta o hay una diferencia, la ' +
     'corrige con una partida de ajuste en el período abierto.',
 };
 
@@ -33,8 +35,7 @@ export class OrigenProtegido extends ReglaDeNegocioInfringida {
 
 const mensajeAlEliminar = (documento: string, pronombre: string): string =>
   `${documento} tiene costos asignados a cultivos, aunque estén anulados, y no se puede eliminar. Si la asignación ` +
-  'sigue vigente, anúlela primero en Cultivos (si el módulo está apagado, pida activarlo al administrador de su ' +
-  `cuenta). Después, anule ${pronombre} en lugar de eliminarlo.`;
+  `sigue vigente, anúlela primero en Cultivos ${SI_ESTA_APAGADO} Después, anule ${pronombre} en lugar de eliminarlo.`;
 
 /** La llave no distingue si la asignación está vigente: el texto cubre los dos casos. */
 export const MENSAJES_DE_LLAVE_DE_ORIGEN_PROTEGIDO: Readonly<Record<string, string>> = {

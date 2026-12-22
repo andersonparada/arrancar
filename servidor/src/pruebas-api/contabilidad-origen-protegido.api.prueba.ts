@@ -101,7 +101,7 @@ describe('reabrir un mes de depreciación', () => {
       expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(422);
       expect(respuesta.cuerpo.error.codigo).toBe('mes_en_la_apertura');
       expect(respuesta.cuerpo.error.mensaje).toContain(
-        `La depreciación de ${mes.slice(5, 7)}/${mes.slice(0, 4)} ya está en la apertura`,
+        `La depreciación de ${mes.slice(5, 7)}/${mes.slice(0, 4)} es anterior al inicio de la contabilidad`,
       );
     }
 

@@ -134,7 +134,9 @@ describe('errores de PostgreSQL que en realidad son esperados', () => {
 
     expect(traducido).toBeInstanceOf(ReglaDeNegocioInfringida);
     expect(traducido).toMatchObject({ codigo: 'mes_en_la_apertura' });
-    expect(traducido?.message).toContain('La depreciación de 12/2025 ya está en la apertura');
+    expect(traducido?.message).toContain(
+      'La depreciación de 12/2025 es anterior al inicio de la contabilidad y la apertura ya se armó',
+    );
   });
 
   it.each(['documento_con_asignaciones', 'movimiento_con_asignaciones', 'linea_con_asignaciones'])(
@@ -143,6 +145,7 @@ describe('errores de PostgreSQL que en realidad son esperados', () => {
       const traducido = interpretarErrorDePostgres(errorDePostgres('AR011', undefined, codigo));
 
       expect(traducido).toMatchObject({ codigo });
+      expect(traducido?.message).toContain('pida activarlo al administrador de su cuenta');
       expect(traducido?.message).toContain('tiene un costo asignado a un cultivo');
     },
   );
