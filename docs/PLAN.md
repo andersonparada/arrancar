@@ -7601,4 +7601,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   cosecha en sus tres valuaciones, la plantación en producción y el ajuste de la renta al cerrar; el cierre y los recálculos
   quedan visibles en espera hasta CT-INV-b (paso nuevo CU-CT-c). La hoja de costo suma «Deterioro del cierre»; «Otros ingresos»
   solo admite cuentas de ingreso. Migración `cultivos/0059`. Detalle en `docs/modulos/diseno-cultivos.md` («CU-CT-b hecho»).
+- **2026-12-22, CU-CT-b, correcciones de la revisión.** Al reabrir un ciclo salido de una división vuelve lo que estaba en
+  variación; mientras CU-CT-c no resuelva el caso inverso, esa aplicación no se anula; un cierre con diferencia 0 y ajustes
+  queda en espera; la renta sin arrendador no se asienta. Migraciones `cultivos/0060` y `0061`.
 

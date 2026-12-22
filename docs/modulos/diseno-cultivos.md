@@ -1313,8 +1313,8 @@ igual cada uno tiene su prueba con un usuario de una sola localidad.
 | **CU-CT** | Reglas de Contabilidad de §9.3 (con el destino de lo salido en el cierre y el inventario del insumo en la variación). Pendiente de CU-10 (sexta revisión), para **CU-CT-c**: el reparto exacto por salida del ajuste del cierre, que la rentabilidad pasa a usar, y separar el deterioro de lo ya vendido. Hecho en CU-CT-b (pedido por la séptima revisión de CU-10): columna «Deterioro del cierre» en la hoja de costo (servidor y pantalla; de `deterioro_del_ciclo` neto de reversas hasta `hasta`, en positivo; `0.00` si cerró sin deterioro y vacío sin cierre a esa fecha; solo con `cultivos.costos.ver`) y que la nota de ciclos cerrados remita a ella | backend | CU-0c, CU-8, CU-6f | — |
 | **CU-CT-a** | **Hecho (servidor, 2026-12-21; «CU-CT-a hecho» al final, con decisiones y pendientes; migración de Cultivos `0056` (renumerada al traer CU-9, CU-8c y CU-10) y de Contabilidad `0019`).** Reglas de Contabilidad de §9.3 que no dependen de Inventarios: jornales con `prestaciones_por_pagar` y `cuotas_patronales_por_pagar` (sin `cargas_laborales_por_pagar`) y `jornalesSinIgssCentavos`; depreciación con `localidadId` en el Haber y, al anular por la reapertura de Activos fijos, con la fecha del cargo; asignaciones con la partición del IVA no acreditable y la regla del ejercicio cerrado; reparto de la bolsa; renta en especie con el arrendador; pérdida con llave por soporte (`con_acta` / `sin_acta`); ajustes de división a y desde variación. Corrige CU-7f (P2): el rol `otros_ingresos_de_subproductos` reemplaza la cuenta configurada. **Corregido (2026-12-21, «CU-CT: hallazgos de la revisión»):** el Haber del costo asignado sigue la regla A/B/C con la partida real del origen (evento con `origenDocumentoId`, sin `fechaDelOrigen`). **Segunda revisión (2026-12-21, «CU-CT: segunda revisión hecho»):** el ejercicio se compara con la fecha de efecto de las partidas, el estado del origen se busca por la llave exacta, `sin_partida` va a la transitoria, pruebas de API con PostgreSQL y el aviso de servidor (pregunta `contabilidad.fecha_de_inicio` y clave `cultivos.asignaciones.avisar_origen_anterior_al_inicio`, empresa e instalación, `true`). **Tercera revisión (2026-12-21, «CU-CT: tercera revisión hecho»):** el replaneo respeta el inicio de la contabilidad y los roles `otros_ingresos` y `apertura_por_regularizar` salen en la pantalla de enlaces con sus módulos. **Cuarta revisión (2026-12-21, «CU-CT: cuarta revisión hecho»):** el Haber de la depreciación cargada sigue la regla A/B/C con el cierre del mes, una cancelación anterior al inicio deshace la partida vigente, el aviso de anterior al inicio cubre los cargos por depreciación y el cliente ya no pide la cuenta de otros ingresos. **Pendiente:** CT-ORI; al volver a encender Cultivos, avisar de las asignaciones vigentes con el origen anulado; en los reportes fiscales, el abono a `otros_ingresos` por un gasto de un ejercicio anterior (depreciación y costo asignado) es reclasificación, no venta ni renta bruta, sin IVA ni FEL; cotejar los artículos 21, 23, 25 y 35 del Decreto 10-2012 y las secciones 13.8 y 17.18 de la NIIF para las Pymes con el texto oficial (`contador-guatemala`; mientras tanto no se muestran en pantalla); la anulación o eliminación del origen con Cultivos apagado quedó decidida (se bloquea; paso CT-ORI) | backend | CU-0c, CU-6f, CU-7f | — |
 | **CT-INV** | **CT-INV-a hecho 2026-12-22 (servidor), validado por `contador-guatemala`; falta CT-INV-b** (`diseno-contabilidad.md`, «CT-INV-a: hecho»). Se parte en CT-INV-a (compra, puente, recepción, entradas, salidas, faltantes, deterioro y anulaciones), CT-INV-b (reparto por salida, costos adicionales y recálculos) y CT-INV-c (sistema periódico). Dependen de él cinco filas de §9.3 más las dos agregadas (aplicación anulada y cosecha a otros ingresos); «plantación en producción» no depende | backend | — | — |
-| **CU-CT-b** | **Hecho en parte (servidor, 2026-12-22; «CU-CT-b hecho» al final, con decisiones y pendientes; migración de Cultivos `0059`).** Insumos aplicados y `aplicacion_anulada`, las tres valuaciones de la cosecha, plantación en producción y su anulación, ajuste de la renta en porcentaje al cierre y columna «Deterioro del cierre». El cierre, la reapertura y el recálculo quedan visibles en espera: pasan a CU-CT-c | backend | CT-INV-a, CU-8, CU-CT-a | — |
-| **CU-CT-c** | **Pendiente (después de CT-INV-b).** Partidas del cierre y la reapertura (contrato con `entradas[]`, `salidas[]` y deterioro, separando lo ya salido), del deterioro (`deterioro_de_produccion_agricola`) y del recálculo de insumos; reparto exacto por salida para la rentabilidad; el ajuste (b) de `aplicacion_anulada`. La parte ya vendida del cierre espera a VCJ-12 | backend | CT-INV-b, CU-CT-b | — |
+| **CU-CT-b** | **Hecho (servidor, 2026-12-22; «CU-CT-b hecho» y «CU-CT-b: respuesta del representante a la revisión» al final, con decisiones y pendientes; migraciones de Cultivos `0059` a `0061`).** Insumos aplicados y `aplicacion_anulada`, las tres valuaciones de la cosecha, plantación en producción y su anulación, ajuste de la renta en porcentaje al cierre y columna «Deterioro del cierre»; con la revisión, el ajuste (b) (al reabrir vuelve lo llevado a variación por divisiones), el rechazo temporal `aplicacion_con_recalculo_repartido`, el cierre con diferencia 0 en espera y sus pruebas. El cierre, la reapertura y el recálculo quedan visibles en espera: pasan a CU-CT-c | backend | CT-INV-a, CU-8, CU-CT-a | — |
+| **CU-CT-c** | **Pendiente (después de CT-INV-b).** Partidas del cierre y la reapertura (contrato con `entradas[]`, `salidas[]` y deterioro, separando lo ya salido), del deterioro (`deterioro_de_produccion_agricola`) y del recálculo de insumos; reparto exacto por salida para la rentabilidad. De la respuesta a la revisión de CU-CT-b: el caso inverso del ajuste (b) (al reabrir X vuelve su recálculo llegado con él cerrado, menos lo que ya recibieron los ciclos nuevos) y quitar el rechazo temporal `aplicacion_con_recalculo_repartido`; al reprocesar un cierre en espera se **vuelve a planear** la partida (la de hoy solo lleva el deterioro); `ciclo_cerrado` sube a la versión 2 con `entradas[]` y `salidas[]`, el hecho de versión 1 sigue `en_espera` con un detalle que pide reabrir y volver a cerrar (si el mes ya cerró, Inventarios calcula el reparto de esos documentos), sin copiar `ReglaDeInventarios` para la versión 1. La parte ya vendida del cierre espera a VCJ-12 | backend | CT-INV-b, CU-CT-b | — |
 | **CT-ORI** | **Hecho (servidor, 2026-12-22; «CT-ORI hecho» en `diseno-contabilidad.md`, con decisiones y pendientes; migraciones de Cultivos `0057` y `0058` y de Contabilidad `0020`; validado por `contador-guatemala`; pendientes: ayuda en pantalla de la partida de ajuste y cotejo del Decreto 10-2012, art. 25).** Protección del origen contable: no se anula, elimina ni reabre un origen con costo asignado o cargo vigente aunque Cultivos esté apagado; segunda defensa con error propio en la bandeja y en el cierre; no se reabre un mes de depreciación que recogió la apertura; aviso al apagar Cultivos. Ver «CU-CT: cuarta revisión», decisiones 5 y 6. Lo planifica `arquitecto-de-datos` y lo valida `contador-guatemala`. Incluye comprobar que el error `23503`, al eliminar un origen con asignaciones y Cultivos apagado, salga con un mensaje entendible | backend | CU-CT-a | — |
 | **CT-ORI-b** | **Pendiente; obligatorio antes del primer cliente en producción.** Apertura de Activos fijos con el auxiliar completo: costo, construcciones en curso y depreciación acumulada al día anterior al inicio, con el mismo criterio que la cuadratura. No cuenta dos veces lo que ya tiene partida propia vigente (un cierre registrado tarde). La vista previa separa «carga inicial» de «movimientos posteriores». Pruebas: el mayor iguala al auxiliar el día del inicio con meses cerrados antes, activos comprados antes, un cierre tardío y apertura armada de nuevo, y un activo dado de baja antes. Al terminar se revisa si el mensaje de `mes_en_la_apertura` puede ser más preciso. Lo diseña `arquitecto-de-datos` y lo valida `contador-guatemala` | backend; frontend si cambia la vista previa | CT-ORI | — |
 | CU-QA | Punta a punta: catálogo → plantación de café en formación → papaya como ciclo productivo → milpa anual en dos parcelas con cuerdas dividida en silo y grano → tabaco con calidades → labores desde el celular con jornaleros con y sin IGSS → labores desde el celular → aplicación con carencia → asignar una factura de arrendamiento y repartir la bolsa → cosechas parciales → venta → cierre con ajuste → rentabilidad; usuario de una sola localidad sin `costos.ver` | pruebas-qa | todo | — |
@@ -5996,7 +5996,8 @@ Se programó lo de §9.3 que alcanza con CT-INV-a. Lo que necesita CT-INV-b qued
 
 **Decisiones del programador**
 - El cierre con diferencia o deterioro queda `con_error` con `cierre_pendiente_de_inventarios` y su reapertura con
-  `alta_por_contabilizar`: no se asienta a medias. Sin diferencia ni deterioro no lleva partida.
+  `alta_por_contabilizar`: no se asienta a medias. Solo queda sin partida un cierre con todos los montos en 0 y sin
+  documentos en Inventarios (corregido con la respuesta a la revisión, al final).
 - El recálculo de insumos queda `con_error` con `recalculo_pendiente_de_inventarios`, con la partida ya armada. Se sigue el
   orden del plan: asentar solo este lado, sin los costos adicionales y rebajas de Inventarios, descuadraría el inventario.
 - `LLAVES_DEL_DOCUMENTO` suma las llaves de Cultivos (`laborId`, `cosechaId`, `cierreId`…). Antes, una anulación cuya alta
@@ -6006,7 +6007,125 @@ Se programó lo de §9.3 que alcanza con CT-INV-a. Lo que necesita CT-INV-b qued
 - **CU-CT-c** (ver su fila): cierre, reapertura, deterioro y recálculos, cuando CT-INV-b esté; la parte vendida, con VCJ-12.
 - Mientras el recálculo espera, la anulación de esa aplicación ya lo incluye: «en proceso», variación e inventario difieren
   por ese monto hasta que se contabilice (queda a la vista en la bandeja).
-- Ajuste (b) de `aplicacion_anulada`: al reabrir un ciclo no se revierten los ajustes de división a variación.
+- El ajuste (b) de `aplicacion_anulada` se programó con la revisión. El caso inverso (recálculo con el origen cerrado) y
+  el rechazo temporal quedan en CU-CT-c.
 - `deterioro_de_produccion_agricola` sigue pidiéndose como obligatorio sin regla que lo asiente.
-- `contador-guatemala` no ha revisado las partidas tal como quedaron programadas.
 
+### CU-CT-b: respuesta del representante a la revisión (2026-12-22)
+
+**Respuesta del representante del usuario (2026-12-22), CU-CT-b: hallazgos de la revisión.** El dueño puede revisarla y cambiarla.
+
+**Dictamen de `contador-guatemala` (2026-12-22): correcto con ajustes**
+- Hay que corregir el cierre con diferencia 0 y el ajuste (b) antes de cerrar el paso.
+- Confirmó en el código las partidas de insumos aplicados, `aplicacion_anulada` (ajustes a y c), las tres valuaciones de la cosecha, plantación en producción y ajuste de la renta, con sus anulaciones. También confirmó que el recálculo y el cierre queden en espera. Con esto se cumple la confirmación que estaba pendiente en «CU-CT-b hecho».
+- El ajuste (b) no depende de CT-INV-b: solo mueve «en proceso» y variación.
+- No cotejó el texto oficial de la NIIF para las Pymes (13.8, 13.10, 13.20) ni el del Decreto 10-2012 (art. 21). Esas citas no se muestran en pantalla hasta cotejarlas.
+
+**Dictamen de `arquitecto-de-datos` (2026-12-22): los hallazgos 1 y 2 son correctos y van en CU-CT-b**
+- La corrección del cierre no pide migración ni cambiar el evento.
+- El ajuste (b) se resuelve con una columna, índices parciales y una función nueva, sin tratamientos, eventos ni reglas contables nuevos.
+- `cultivos.iva_asignado_vigente` está bien diseñada; faltan sus pruebas.
+- El evento `ciclo_cerrado` de hoy no alcanza para que CU-CT-c arme la partida.
+
+#### Decisiones
+
+**1. Cierre con diferencia 0. Decidida: se corrige en CU-CT-b.**
+- `ReglaDeCicloCerrado` da `sin_partida` solo si `diferenciaCentavos`, `ajustadoCentavos`, `absorbidoCentavos`, `aResultadosCentavos` y `deterioroCentavos` son 0 **y** `documentosDeInventarioIds` está vacío. En otro caso, `en_espera`.
+- Es fijo: la diferencia es un neto, y `sin_partida` es final (no se reprocesa).
+- Se corrigen el comentario de la regla y la frase «Sin diferencia ni deterioro no lleva partida» de «CU-CT-b hecho».
+- Pruebas:
+  - diferencia 0 con dos documentos y montos compensados: `en_espera`;
+  - diferencia 0 con dos documentos, y absorbido y a resultados en 0: `en_espera`;
+  - todo en 0 y sin documentos: `sin_partida`;
+  - reabrir un cierre que espera con diferencia 0: la reapertura no se da por resuelta sin su alta.
+
+**2. Ajuste (b): devolver al reabrir los ajustes de división llevados a variación. Decidida: se hace en CU-CT-b, en un commit propio.**
+
+*Qué hace.* Al reabrir un ciclo Y que salió de una división, cada ajuste `a_variacion` sin devolver cuya división tenga a Y como ciclo nuevo vuelve a Y, aunque después no se anule nada.
+- Partida: Debe «en proceso» o «en formación» de Y (según su clase y cultivo), Haber `variacion_de_produccion_agricola`. Con monto negativo, al revés.
+- El costo vuelve a Y, no al ciclo que cedió. Esto precisa la «partida contraria» de CU-6e-P6 y del ajuste (b).
+- Y recibe su fila en el auxiliar, con los mismos rubros. Cada ajuste se devuelve una sola vez, aunque Y se cierre y se reabra de nuevo.
+
+*Diseño de datos (el de `arquitecto-de-datos`).*
+- `cultivos.ajustes_de_division` suma `restituye_a_id uuid null`, con llave compuesta a la misma tabla e índice único parcial. Los únicos `(division_id, fila_causante_id)` y `(division_id, recalculo_id)` pasan a índices únicos parciales con `where restituye_a_id is null`.
+- Una función `security definer` nueva, que valida la empresa de la transacción y tiene `execute` solo para `arrancar_app`, inserta un `desde_variacion` por el mismo monto. La aplicación sigue sin escribir la tabla.
+- Se publica `cultivos.ajuste_de_division_desde_variacion` con el `ajusteId` nuevo, antes de `ciclo_reabierto`. La auditoría de la reapertura incluye lo devuelto. La respuesta avisa el monto solo con `cultivos.costos.ver`.
+
+*Fechas.* `fecha` es la del ajuste que se devuelve; si ese período ya cerró, el primer día abierto. `fecha_del_hecho` es la original. Los dos especialistas coinciden.
+
+*Cadena X → Y → Z.*
+- Al devolverle `p` a Y, la parte `q` que le toca a Z por ese mismo hecho se registra como `a_variacion` en la división Y → Z, con su fila `-q` en Y. Así Y queda con `p - q` y un costo tardío posterior no le da `q` a Z dos veces.
+- Lo que Z ya recibió no se toca. Si Z está cerrado, su parte sigue en variación.
+- Solo aplica a ajustes del mismo hecho causante que uno devuelto en esa reapertura. Si a Y no se le devuelve nada, no se le quita nada.
+
+*Caso inverso: va en CU-CT-c.* Son los ajustes `desde_variacion` nacidos con el origen cerrado y el recálculo propio del ciclo que se reabre.
+- Los especialistas difieren. El arquitecto deja ese recálculo en variación y corrige al anular. El contador lo devuelve al ciclo reabierto. **Se sigue al contador**, porque es materia contable y mantiene la regla de CU-6e-P3: un ciclo abierto absorbe su costo.
+- Al reabrir X: Debe «en proceso» de X, Haber variación, por el recálculo menos lo que ya recibieron los ciclos nuevos. Lo que recibieron pasa a contar como trasladado y `variacionCentavos` llega en 0 al anular.
+- Espera a CU-CT-c porque compensa `insumos_recalculados`, que sigue en espera de CT-INV-b.
+- **Condición mientras tanto:** `AnularAplicacion` rechaza, antes de tocar Inventarios, con el error propio `aplicacion_con_recalculo_repartido`: «Un recálculo de esta aplicación ya se repartió a otro ciclo. Todavía no se puede anular.» La reapertura no se bloquea. CU-CT-c quita el rechazo.
+- El rechazo **no** cuenta las filas que devuelven un ajuste (`restituye_a_id` con valor) ni los `desde_variacion` ya regularizados en la cadena. Si las contara, bloquearía lo que (b) viene a permitir. `arquitecto-de-datos` define cómo se reconoce lo regularizado.
+
+*Pruebas con PostgreSQL.*
+- Reabrir Y y anular la aplicación: X, Y y variación en 0, en el auxiliar y en el mayor. La parte del recálculo que espera a CT-INV-b se comprueba aparte.
+- Reabrir, cerrar y reabrir: no se duplica.
+- Volver a cerrar Y con la misma fecha: la liquidación incluye lo devuelto.
+- Cadena con Z abierto y con Z cerrado, seguida de un costo tardío.
+- Cadena sin nada que devolverle a Y: a Y no se le quita nada.
+- Monto negativo; varios rubros con redondeo.
+- Rechazo temporal: sale en el caso inverso y no sale después de una devolución.
+- Operador que no ve la localidad; ciclo de otra empresa.
+
+**3. Ajuste de la renta al cerrar. Decidida: partidas correctas; se agregan las pruebas.**
+- `CerrarCiclo` y `ReabrirCiclo`: los eventos salen antes de `ciclo_cerrado` y `ciclo_reabierto`; llevan el signo y el mismo `ajusteId` de la fila guardada; el alta lleva el arrendador del contrato; la baja a cero no anuncia nada.
+- API de punta a punta: saldo de `renta_en_especie_por_pagar` **por arrendador** al cerrar y al reabrir (vuelve exactamente al anterior), con un caso positivo y uno negativo.
+- Arrendador vacío: el contrato de Parcelas siempre lo trae, así que no debería ocurrir en un alta. Si llega vacío, el hecho queda con error visible (`renta_sin_arrendador`) y no se asienta, en el devengo mensual y en el ajuste. Es fijo: un pasivo sin tercero no se puede conciliar. La anulación puede llevarlo vacío, porque reversa la partida original.
+
+**4. IVA no acreditable por partes. Decidida: criterio y función correctos; se agregan las pruebas.**
+- Fijo: las partes vigentes de una línea asignada completa suman exactamente su IVA no acreditable. La parte que completa la línea absorbe el redondeo. Al anular se revierte el monto guardado.
+- Pruebas con PostgreSQL:
+  - 100.00 en tres partes iguales (33.33, 33.33 y 33.34), con una en una localidad que el operador no ve;
+  - anular la segunda y volver a asignarla: sigue sumando 100.00;
+  - no cuenta asignaciones de otra empresa;
+  - con IVA totalmente acreditable, el monto es 0 y no hay línea.
+
+**5. Valuaciones de la cosecha, aviso y rol. Decidida: partidas correctas; se agregan las pruebas.**
+- De punta a punta: `valor_de_referencia` contra `ingresos_por_produccion_en_formacion`, y `otros_ingresos` con el enlace propio y con la alternativa. Cada una con su anulación contra la cuenta **de la partida original**, incluido el caso en que el enlace cambió después.
+- Aviso `ingreso_de_formacion_antes_de_venta`: sale en la cosecha de formación y no en la cosecha al costo. Sigue obligatorio, sin clave para apagarlo, y nunca bloquea (decisión 7 del 2026-12-21).
+- El Haber de lo asignado va sin localidad, igual que el cargo original. Si Compras o Bancos empiezan a llevarla, esta regla cambia con ellos.
+- `soloIngresos` en `otros_ingresos`: se prueba que rechaza una cuenta que no es de ingreso. Es fijo; la empresa elige cuál cuenta de ingreso.
+
+#### Fijo y configurable
+- **Variables nuevas:** ninguna.
+- **Configurable por empresa, como hoy:** `cultivos.divisiones.costo_anterior_a_la_division` (`repartir` por omisión, fijada en cada división) y la cuenta enlazada a cada rol.
+- **Fijo:** los puntos 1 a 4 y las validaciones del 5. Protegen que el mayor, el auxiliar y el inventario cuadren; no son preferencias de la empresa.
+
+#### Cambios en §16 y en «CU-CT-b hecho»
+- **Fila CU-CT-b:** suma el ajuste (b), el rechazo temporal y las pruebas de los puntos 1 a 5. No pasa a «Hecho» hasta tenerlos.
+- **Fila CU-CT-c:** quitar «el ajuste (b) de `aplicacion_anulada`» y agregar:
+  - el caso inverso del punto 2, y quitar el rechazo temporal;
+  - al reprocesar un cierre en espera se **vuelve a planear** la partida: la de hoy solo lleva el deterioro, y no basta con cambiar `en_espera` por `partida`;
+  - `ciclo_cerrado` sube a la versión 2, con `entradas[]` y `salidas[]`. El hecho de versión 1 sigue `en_espera`, con un detalle que pide reabrir y volver a cerrar el ciclo. Si el mes ya cerró, Inventarios calcula el reparto de esos documentos;
+  - no copiar `ReglaDeInventarios` para la versión 1: la dejaría `sin_partida`.
+- **Pendientes de «CU-CT-b hecho»:** quitar el del ajuste (b) cuando se programe y el de la confirmación de `contador-guatemala`, ya cumplida.
+
+#### Por qué
+- La decisión 8 del 2026-12-21 ya puso el ajuste (b) como condición de `ReabrirCiclo`, y los dos especialistas descartan que dependa de CT-INV-b.
+- Se sigue al especialista de cada materia y lo conservador con el dinero: un hecho que espera se ve en la bandeja; uno perdido deja mal el inventario y la utilidad sin aviso.
+- El rechazo temporal bloquea solo donde se rompería un control; reabrir el ciclo sigue permitido.
+- No hay clientes todavía, así que los cierres de versión 1 no frenan el paso.
+- No se escala al dueño: no hay gasto, nada irreversible sobre datos reales ni cambio a una decisión suya. La única diferencia entre especialistas es contable, sin riesgo legal, y la resuelve el contador.
+
+#### CU-CT-b: correcciones de la revisión hecho (2026-12-22, servidor)
+
+- **Punto 1:** la regla del cierre y sus pruebas. La renta sin arrendador queda con error `renta_sin_arrendador`.
+- **Punto 2:** migraciones de Cultivos `0060` (columna `restituye_a_id`, llave e índices parciales) y `0061`
+  (`cultivos.devolver_ajuste_de_variacion` y `diferencias_de_la_division`, que ya no cuenta como trasladado lo que
+  compensa un ajuste). `AnularAplicacion` rechaza con `aplicacion_con_recalculo_repartido`.
+- **Cómo se reconoce lo regularizado** (lo definió el programador): un `desde_variacion` está regularizado cuando otra
+  fila lo apunta con `restituye_a_id`. En cadena, el `a_variacion` de Y → Z que corresponde a lo que Z ya había recibido
+  apunta a ese `desde_variacion` y usa sus mismos montos por rubro.
+- **Decisiones del programador, por confirmar:** (a) si Z está abierto y no había recibido su parte (estaba cerrado al
+  llegar el recálculo y se reabrió antes que Y), el `a_variacion` de Y → Z se le devuelve de una vez a Z («un ciclo abierto
+  absorbe su costo»); (b) el aviso de la reapertura (`variacion_devuelta_al_ciclo`) dice el neto que cambió en el ciclo.
+- **Puntos 3 a 5:** pruebas de los eventos del ajuste de la renta y del saldo por arrendador, del IVA por partes, de las
+  valuaciones de la cosecha con su anulación y el aviso, y del rol «Otros ingresos».
