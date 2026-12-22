@@ -5,4 +5,5 @@ export const ETIQUETAS_DE_GANADERIA: EtiquetasDeConfiguracion = {
   'ganaderia.unidades.peso_para_mostrar': { kg: 'Kilogramos', lb: 'Libras' },
   'ganaderia.unidades.leche_para_mostrar': { litro: 'Litros', botella: 'Botellas' },
   'ganaderia.especies.habilitadas': { bovino: 'Bovinos', bubalino: 'Búfalos' },
+  'ganaderia.conteos.alcance_predeterminado': { finca: 'Por finca', potrero: 'Por potrero' },
 };
