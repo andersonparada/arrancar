@@ -12,16 +12,21 @@ import {
   partidasDelOrigen,
   saldoDeLaCuenta,
 } from './soporte/contabilidad-de-modulos.js';
+import type { ClienteApi } from './soporte/cliente-api.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
-import { darDeAltaCuenta, type CuentaDePrueba } from './soporte/escenarios.js';
+import { crearUsuarioConPermisos, darDeAltaCuenta, type CuentaDePrueba } from './soporte/escenarios.js';
+import { crearTerceroDePrueba } from './soporte/escenario-de-contratos.js';
 import { cuentaConChequera } from './soporte/ordenes-de-bancos.js';
 import { prepararPlanilla, type EscenarioDePlanilla } from './planilla-planillas.soporte.js';
-import { fijarVariableDePlanilla } from './planilla-pagos.soporte.js';
+import { crearDescuento, embargoDe, planillaConDias, recibosDe } from './planilla-descuentos.soporte.js';
+import { PERMISOS_DE_PAGOS, fijarVariableDePlanilla } from './planilla-pagos.soporte.js';
 
 const entorno = usarEntornoApi();
 let cuenta: CuentaDePrueba;
 let escenario: EscenarioDePlanilla;
 let cuentaBancariaId: string;
+let aprobador: ClienteApi;
+let embargoId: string;
 const cuentas = {} as Record<'banco' | 'porCobrar' | 'retenciones' | 'sueldos' | 'gasto' | 'cuotas' | 'isr', string>;
 
 afterAll(async () => {
@@ -58,6 +63,11 @@ beforeAll(async () => {
     modulos: ['terceros', 'planilla', 'bancos', 'contabilidad'],
   });
   escenario = await prepararPlanilla(cuenta, { jornalDelPuesto: '300' });
+  aprobador = await crearUsuarioConPermisos(entorno, cuenta, {
+    nombres: 'Aprobador',
+    apellidos: 'Abonos',
+    permisos: [...PERMISOS_DE_PAGOS, 'planilla.montos.ver', 'planilla.planillas.aprobar'],
+  });
   await fijarElInicioDeLaEmpresa(cuenta, '2026-01-01');
   const inicio = await cuenta.propietario.put('/api/contabilidad/inicio', {
     fecha: '2026-01-01',
@@ -156,5 +166,83 @@ describe('un abono por depósito de Bancos', () => {
     expect(await saldoDeLaCuenta(cuentas.banco)).toBe(banco - 10_000);
     expect(await saldoDeLaCuenta(cuentas.porCobrar)).toBe(porCobrar + 10_000);
     expect(await partidasDelOrigen('planilla.abonos', abono.id)).toBeGreaterThanOrEqual(1);
+  });
+});
+
+async function aprobarLaSemana(semana: number): Promise<string> {
+  const planillaId = await planillaConDias(cuenta, { escenario, semana });
+  const calculada = await cuenta.propietario.post(`/api/planilla/planillas/${planillaId}/calcular`, {});
+  expect(calculada.estado, JSON.stringify(calculada.cuerpo)).toBe(200);
+  const aprobada = await aprobador.post(`/api/planilla/planillas/${planillaId}/aprobar`, {
+    motivoBajoMinimo: 'Acuerdo de la finca por temporada baja',
+  });
+  expect(aprobada.estado, JSON.stringify(aprobada.cuerpo)).toBe(200);
+  return planillaId;
+}
+
+describe('un reintegro por Bancos de un embargo', () => {
+  it('debita la retención por pagar con su reserva contra el banco, en una sola partida', async () => {
+    const juzgado = await crearTerceroDePrueba(cuenta.propietario, 'Juzgado de reintegros de prueba');
+    const { id } = await crearDescuento(
+      cuenta.propietario,
+      embargoDe(escenario, { beneficiarioTerceroId: juzgado, expediente: 'R-1-2026', cuota: '30.00' }),
+    );
+    embargoId = id;
+    await aprobarLaSemana(1);
+    await fijarVariableDePlanilla(entorno, cuenta.empresaId, {
+      clave: 'planilla.descuentos.forma_de_reintegro',
+      valor: 'por_bancos',
+    });
+
+    const reintegro = await cuenta.propietario.post(`${RUTA}/${id}/reintegros`, {
+      monto: '30.00',
+      forma: 'transferencia',
+      cuentaBancariaId,
+      motivo: 'El juzgado levantó el embargo antes del corte',
+    });
+
+    expect(reintegro.estado, JSON.stringify(reintegro.cuerpo)).toBe(201);
+    expect(await partidasDelOrigen('planilla.reintegros', reintegro.cuerpo.id)).toBe(1);
+    const lineas = await comoPropietario<{ debe: string; referencia: string | null }>(
+      `select l.debe, l.referencia_reservada as referencia
+         from contabilidad.lineas_de_partida l
+         join contabilidad.partidas p on p.id = l.partida_id and p.empresa_id = l.empresa_id
+        where p.origen_modulo = 'planilla.reintegros' and p.origen_documento_id = $1 and l.cuenta_id = $2`,
+      [reintegro.cuerpo.id, cuentas.retenciones],
+    );
+    expect(lineas).toEqual([{ debe: '30.00', referencia: expect.any(String) }]);
+  });
+});
+
+/** La semana (desde el 2026-03-02) en que cae la fecha: la condonación deja su novedad en la fecha de hoy. */
+const semanaDe = (fecha: string) => Math.floor((Date.parse(fecha) - Date.UTC(2026, 2, 2)) / (7 * 86_400_000));
+
+describe('una condonación como ingreso afecto', () => {
+  it('sale en la planilla con su ingreso y su par, y junto con el abono deja en cero la cuenta por cobrar (E3, A6)', async () => {
+    const porCobrar = await saldoDeLaCuenta(cuentas.porCobrar);
+    const anticipo = await entregar({ monto: '1000.00' });
+    await abonar(anticipo.id, '100.00');
+    const cerrado = await cuenta.propietario.post(`${RUTA}/${anticipo.id}/terminar`, {
+      motivo: 'Se le perdona el resto del anticipo',
+    });
+    expect(cerrado.estado, JSON.stringify(cerrado.cuerpo)).toBe(200);
+    const [novedad] = await comoPropietario<{ fecha: string }>(
+      `select n.fecha::text as fecha from planilla.novedades n
+         join planilla.condonaciones c on c.novedad_id = n.id where c.descuento_id = $1`,
+      [anticipo.id],
+    );
+
+    const planillaId = await aprobarLaSemana(semanaDe(novedad!.fecha));
+
+    const lineas = (await recibosDe(cuenta.propietario, planillaId)).flatMap((recibo) => recibo.lineas);
+    const montosDe = (naturaleza: string) =>
+      lineas.filter((linea) => linea.naturaleza === naturaleza).map(({ monto }) => monto);
+    expect(montosDe('condonacion_de_deuda')).toEqual(['900.00']);
+    expect(montosDe('condonacion_aplicada')).toEqual(['900.00']);
+    // Los anticipos de las pruebas anteriores siguen vigentes y esta planilla les cobra su cuota.
+    const cobradoDeOtros = lineas
+      .filter(({ descuentoProgramadoId }) => descuentoProgramadoId !== null && descuentoProgramadoId !== embargoId)
+      .reduce((suma, { monto }) => suma + Number(monto) * 100, 0);
+    expect(await saldoDeLaCuenta(cuentas.porCobrar)).toBe(porCobrar - cobradoDeOtros);
   });
 });

@@ -1,6 +1,6 @@
 /**
  * Un descuento terminado es un estado de cierre (`docs/modulos/diseno-planilla.md` §31.1.1): no se anula, ni deja una
- * auditoría ni un evento nuevos. Y el evento `planilla.anticipo_anulado` dice si fue reversión o condonación.
+ * auditoría ni un evento nuevos. Y el evento `planilla.condonacion_registrada` dice si fue reversión o condonación.
  */
 import { beforeAll, describe, expect, it } from 'vitest';
 import { comoPropietario } from './soporte/consultas-de-propietario.js';
@@ -50,7 +50,7 @@ describe('un descuento terminado no se anula', () => {
     expect(actual.cuerpo.estado).toBe('terminado');
   });
 
-  it('un anticipo en efectivo condonado al terminarlo publica anticipo_anulado una vez y no otra al intentar anularlo', async () => {
+  it('un anticipo en efectivo condonado al terminarlo publica la condonación una vez y no otra al intentar anularlo', async () => {
     const registrado = await cuenta.propietario.post('/api/planilla/anticipos', {
       trabajadorId: escenario.trabajadorId,
       monto: '300.00',
@@ -59,19 +59,19 @@ describe('un descuento terminado no se anula', () => {
     });
     const id = registrado.cuerpo.descuento.id;
     await cuenta.propietario.post(`/api/planilla/descuentos/${id}/terminar`, MOTIVO);
-    const alTerminar = await eventosDe(id, 'planilla.anticipo_anulado');
+    const alTerminar = await eventosDe(id, 'planilla.condonacion_registrada');
 
     const intento = await cuenta.propietario.post(`/api/planilla/descuentos/${id}/anular`, MOTIVO);
 
     expect(intento.cuerpo.error.codigo).toBe('descuento_ya_terminado');
     expect(alTerminar).toHaveLength(1);
-    expect(alTerminar[0]?.datos).toMatchObject({ tipo: 'condonacion', saldoCondonadoCentavos: 30_000 });
-    expect(await eventosDe(id, 'planilla.anticipo_anulado')).toEqual(alTerminar);
+    expect(alTerminar[0]?.datos).toMatchObject({ tratamiento: 'ingreso_afecto_en_planilla', montoCentavos: 30_000 });
+    expect(await eventosDe(id, 'planilla.condonacion_registrada')).toEqual(alTerminar);
   });
 });
 
-describe('el evento anticipo_anulado distingue la condonación', () => {
-  it('un anticipo en efectivo sin banco es una condonación y lleva el saldo condonado', async () => {
+describe('toda condonación sale por condonacion_registrada', () => {
+  it('un anticipo en efectivo sin banco es una condonación y lleva lo condonado', async () => {
     const registrado = await cuenta.propietario.post('/api/planilla/anticipos', {
       trabajadorId: escenario.trabajadorId,
       monto: '300.00',
@@ -83,7 +83,7 @@ describe('el evento anticipo_anulado distingue la condonación', () => {
     const anulado = await cuenta.propietario.post(`/api/planilla/descuentos/${id}/anular`, MOTIVO);
 
     expect(anulado.estado, JSON.stringify(anulado.cuerpo)).toBe(200);
-    const [evento] = await eventosDe(id, 'planilla.anticipo_anulado');
-    expect(evento?.datos).toMatchObject({ tipo: 'condonacion', saldoCondonadoCentavos: 30_000 });
+    const [evento] = await eventosDe(id, 'planilla.condonacion_registrada');
+    expect(evento?.datos).toMatchObject({ tratamiento: 'ingreso_afecto_en_planilla', montoCentavos: 30_000 });
   });
 });
