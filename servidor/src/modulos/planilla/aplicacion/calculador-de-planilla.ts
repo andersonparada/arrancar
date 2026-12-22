@@ -8,7 +8,7 @@ import type { PropiedadesDePlanilla } from '../dominio/planilla.js';
 import { esNaturalezaDeEmbargo } from '../dominio/naturalezas.js';
 import { avisosDeLaFicha } from '../dominio/totales-de-planilla.js';
 import type { ArmadorDeEntradas, PlanillaParaArmar } from './armador-de-entradas.js';
-import type { CalculadorDeFiniquito } from './calculador-de-finiquito.js';
+import type { CalculadorDeFiniquito, ReciboDelFiniquitoPorRecalcular } from './calculador-de-finiquito.js';
 import type { Calculados } from './calculados.js';
 import type {
   LectorDeConceptosDeCalculo,
@@ -92,12 +92,20 @@ export class CalculadorDeLaPlanilla {
    */
   async recalculoDe(
     operador: Operador,
-    datos: { propiedades: Readonly<PropiedadesDePlanilla>; trabajadorId: string },
+    datos: {
+      propiedades: Readonly<PropiedadesDePlanilla>;
+      recibo: { trabajadorId: string } & Omit<ReciboDelFiniquitoPorRecalcular, 'calculadaEn'>;
+    },
   ): Promise<RecalculoDeDependientes> {
     const paraLeer = planillaParaLeerDe(datos.propiedades);
     if (paraLeer.tipo === 'finiquito')
-      return this.dependencias.finiquito.recalculoDeCuotas(paraLeer, datos.trabajadorId);
-    const lista = (await this.leerPersonas(paraLeer)).filter(({ trabajadorId }) => trabajadorId === datos.trabajadorId);
+      return this.dependencias.finiquito.recalculoDeCuotas(operador, paraLeer, {
+        ...datos.recibo,
+        calculadaEn: datos.propiedades.calculadaEn,
+      });
+    const lista = (await this.leerPersonas(paraLeer)).filter(
+      ({ trabajadorId }) => trabajadorId === datos.recibo.trabajadorId,
+    );
     const [entrada] = await this.armar(operador, { propiedades: datos.propiedades, personas: lista });
     if (entrada === undefined) throw new PlanillaSinRecibos();
     return (lineas) => recalcularDependientes(entrada, lineas);

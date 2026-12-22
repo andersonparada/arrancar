@@ -1,7 +1,7 @@
 import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { montoParaElPdf } from '../../../core/impresion/pdf/monto-del-pdf.js';
 import type { ComputoDeFiniquitoDto } from '../dto/computo-de-finiquito.dto.js';
-import type { LineaDeReciboDto } from '../dto/recibo.dto.js';
+import type { AvisoDeReciboDto, LineaDeReciboDto } from '../dto/recibo.dto.js';
 import type { CitaDeLaOrdinaria, OrdinariaDeLaConstancia, ReciboImprimible } from '../dto/impresion.dto.js';
 import { armarBoleta, type Boleta } from './boleta-de-pago.js';
 import {
@@ -12,6 +12,8 @@ import {
   NOTA_DEL_AVISO_V1,
   notasDelIgssV1,
 } from './texto-v1-de-la-constancia.js';
+import { notasDelSaldoCobradoDespues } from './saldo-cobrado-despues.js';
+import { notaDelAvisoV2 } from './texto-v2-de-la-constancia.js';
 import { ddmmaaaa } from './marcas-del-impreso.js';
 
 export { LEYENDA_V1 as LEYENDA_DE_LA_CONSTANCIA };
@@ -21,7 +23,7 @@ export { LEYENDA_V1 as LEYENDA_DE_LA_CONSTANCIA };
  * versión actual en `VERSIONES_DEL_TEXTO`, se cambia la copia y se sube este número: las constancias ya emitidas se
  * reimprimen con la versión con que se emitieron (`planilla.emisiones_de_constancia`).
  */
-export const VERSION_ACTUAL_DEL_TEXTO = 1;
+export const VERSION_ACTUAL_DEL_TEXTO = 2;
 
 const quetzales = (monto: string | null): string => `Q ${montoParaElPdf(aCentavos(monto ?? '0'))}`;
 
@@ -106,21 +108,30 @@ export const ordinariaQueCubre = (
 ): OrdinariaDeLaConstancia | null =>
   ordinarias.find(({ desde, hasta }) => fechaDeFin >= desde && fechaDeFin <= hasta) ?? null;
 
+/** La nota que la constancia pone por un aviso del recibo; `null` si ese aviso no se escribe. */
+type NotaDelAviso = (aviso: AvisoDeReciboDto, recibo: ReciboImprimible) => string | null;
+
 interface DatosDeLaConstancia {
   computos: readonly ComputoDeFiniquitoDto[];
   fechaDeFin: string;
   ordinaria: CitaDeLaOrdinaria | null;
+  /** Los recibos de la misma persona y planilla que van después de este (PL-8f). */
+  posteriores?: readonly ReciboImprimible[];
 }
 
 /**
  * Lo que dice la constancia de liquidación de un recibo de finiquito: sus ingresos y descuentos, el detalle de cada
  * prestación (período, días, salario o promedio, divisor, ya pagado) y lo que el documento no incluye. Función pura.
+ * Con `conLineaDeEmbargo` (versión 1) lleva la línea fija del embargo; con `notas`, las palabras de cada aviso.
  */
-function armarConstanciaV1(recibo: ReciboImprimible, datos: DatosDeLaConstancia): Boleta {
-  const boleta = armarBoleta(recibo, { mostrarAportesPatronales: false });
+function armarConstanciaCon(
+  recibo: ReciboImprimible,
+  datos: DatosDeLaConstancia & { notaDe: NotaDelAviso; conLineaDeEmbargo: boolean },
+): Boleta {
+  const boleta = armarBoleta(recibo, { mostrarAportesPatronales: false, conReparto: !datos.conLineaDeEmbargo });
   const nota = (destacados: boolean) =>
-    recibo.avisos.flatMap(({ codigo }) =>
-      AVISOS_DESTACADOS_V1.has(codigo) === destacados ? (NOTA_DEL_AVISO_V1[codigo] ?? []) : [],
+    recibo.avisos.flatMap((aviso) =>
+      AVISOS_DESTACADOS_V1.has(aviso.codigo) === destacados ? (datos.notaDe(aviso, recibo) ?? []) : [],
     );
   const numero = datos.ordinaria === null ? '' : ` ${datos.ordinaria.numero}/${datos.ordinaria.anio}`;
   const salarios = `Los salarios, séptimos y asuetos hasta el ${datos.fechaDeFin} se pagan en la planilla ordinaria${numero} de su período.`;
@@ -131,16 +142,30 @@ function armarConstanciaV1(recibo: ReciboImprimible, datos: DatosDeLaConstancia)
       ...datos.computos.map((computo) => notaDelComputo(computo, recibo.lineas)),
       salarios,
       ...nota(false),
-      LINEA_DE_EMBARGO_V1,
+      ...(datos.conLineaDeEmbargo ? [] : notasDelSaldoCobradoDespues(recibo, datos.posteriores ?? [])),
+      ...(datos.conLineaDeEmbargo ? [LINEA_DE_EMBARGO_V1] : []),
       ...notasDelIgssV1(recibo),
     ],
   };
 }
 
+const armarConstanciaV1 = (recibo: ReciboImprimible, datos: DatosDeLaConstancia): Boleta =>
+  armarConstanciaCon(recibo, {
+    ...datos,
+    notaDe: ({ codigo }) => NOTA_DEL_AVISO_V1[codigo] ?? null,
+    conLineaDeEmbargo: true,
+  });
+
+const armarConstanciaV2 = (recibo: ReciboImprimible, datos: DatosDeLaConstancia): Boleta =>
+  armarConstanciaCon(recibo, { ...datos, notaDe: notaDelAvisoV2, conLineaDeEmbargo: false });
+
 /** Cada versión congelada del texto: su leyenda y cómo arma las notas. Una versión emitida nunca se edita. */
 const VERSIONES_DEL_TEXTO: Readonly<
   Record<number, { leyenda: string; armar: (recibo: ReciboImprimible, datos: DatosDeLaConstancia) => Boleta }>
-> = { 1: { leyenda: LEYENDA_V1, armar: armarConstanciaV1 } };
+> = {
+  1: { leyenda: LEYENDA_V1, armar: armarConstanciaV1 },
+  2: { leyenda: LEYENDA_V1, armar: armarConstanciaV2 },
+};
 
 function versionDelTexto(version: number) {
   const texto = VERSIONES_DEL_TEXTO[version];

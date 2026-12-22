@@ -114,6 +114,18 @@ describe('la versión 1 del texto es inmutable (§26.2, condición c)', () => {
   it('las constancias nuevas no se afectan: la versión vigente es la única que puede cambiar de texto', () => {
     expect(VERSION_ACTUAL_DEL_TEXTO).toBeGreaterThanOrEqual(1);
   });
+
+  it('una emisión de la versión 1 se reimprime con su línea de embargo y sin las notas nuevas', () => {
+    const avisos = [{ codigo: 'saldo_de_deuda_sin_cubrir', detalle: '' }];
+    const v1 = armarConstancia(reciboDePrueba({ avisos }), { ...DATOS, version: 1 }).notas.join('\n');
+    const v2 = armarConstancia(reciboDePrueba({ avisos }), { ...DATOS, version: 2 }).notas.join('\n');
+
+    expect(v1).toContain('retenga lo que ordena el juzgado');
+    expect(v1).not.toContain('saldo pendiente');
+    expect(v2).not.toContain('retenga lo que ordena el juzgado');
+    expect(v2).toContain('saldo pendiente');
+    expect(v2).not.toMatch(/nada se adeuda/i);
+  });
 });
 
 describe('marcas del impreso', () => {

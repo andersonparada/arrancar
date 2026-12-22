@@ -20,7 +20,8 @@ const grupoUnicoDe = (grupos: GrupoDePago[]): string | null => {
 
 /**
  * La ventana «Nueva planilla de finiquito»: el grupo y el rango de fechas de fin de quienes se liquidan. Antes de crear
- * resume lo que va a pasar; al crear, muestra la advertencia del servidor (el embargo judicial) y abre la ficha.
+ * resume lo que va a pasar; al crear abre la ficha. Los embargos ya los retiene el cálculo y salen como avisos del
+ * recibo: la advertencia fija de «retener a mano» que manda el servidor ya no se muestra.
  */
 export function usarFiniquitoNuevo(grupos: () => GrupoDePago[]) {
   const router = useRouter();
@@ -38,7 +39,6 @@ export function usarFiniquitoNuevo(grupos: () => GrupoDePago[]) {
     enviar: (edicion) => apiPlanillas.crearFiniquito(datosDeFiniquitoNuevo(edicion)),
     exito: (planilla) => `Planilla de finiquito ${planilla.numero}-${planilla.anio} creada.`,
     alTerminar: (planilla) => {
-      avisos.info(planilla.advertencia);
       void router.push({ name: 'planilla.planillas.ficha', params: { planillaId: planilla.id } });
     },
   });

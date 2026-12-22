@@ -150,7 +150,7 @@ describe('PL-FT: el certificado de trabajo (CT art. 87) y la línea del embargo'
     expect(respuesta.estado).toBe(400);
   });
 
-  it('al crear el finiquito la respuesta trae la línea fija del embargo judicial', async () => {
+  it('al crear el finiquito la respuesta ya no trae la línea fija de retener a mano: el cálculo retiene los embargos', async () => {
     const creada = await cuenta.propietario.post(`${RUTA_DE_PLANILLAS}/finiquito`, {
       grupoDePagoId: escenario.grupoDePagoId,
       desde: FIN,
@@ -159,9 +159,7 @@ describe('PL-FT: el certificado de trabajo (CT art. 87) y la línea del embargo'
 
     expect(creada.estado).toBe(201);
     finiquitoId = creada.cuerpo.id;
-    expect(creada.cuerpo.advertencia).toBe(
-      'Si la persona tiene embargo judicial, retenga lo que ordena el juzgado e infórmele la terminación.',
-    );
+    expect(creada.cuerpo).not.toHaveProperty('advertencia');
   });
 
   it('con el concepto ISR en la condición y vacaciones compensadas, el recibo avisa que el ISR se revise', async () => {

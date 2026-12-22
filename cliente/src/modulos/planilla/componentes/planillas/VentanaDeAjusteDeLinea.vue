@@ -18,6 +18,9 @@ const edicion = defineModel<EdicionDeAjuste>({ required: true });
         {{ edicion.nombreDelConcepto }} de <strong>{{ edicion.nombreDelTrabajador }}</strong
         >: hoy vale {{ formatearMonto(edicion.montoActual) }}. Si vuelve a calcular la planilla, este ajuste se pierde.
       </p>
+      <p v-if="edicion.saldoDesconocido" class="text-sm text-trigo-800 dark:text-trigo-200">
+        Confirme el saldo con el acreedor antes de ajustar.
+      </p>
       <CampoTexto
         v-model="edicion.monto"
         etiqueta="Monto nuevo (Q)"

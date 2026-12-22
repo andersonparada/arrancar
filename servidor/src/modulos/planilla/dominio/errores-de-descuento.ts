@@ -142,6 +142,17 @@ export class DescuentosCambiadosDespuesDeCalcular extends ReglaDeNegocioInfringi
   }
 }
 
+/** La suma de las líneas de un descuento en un finiquito pasa de su saldo (nunca se retiene más de lo que se debe). */
+export class DescuentoSobreElSaldo extends ReglaDeNegocioInfringida {
+  readonly codigo = 'descuento_sobre_el_saldo';
+
+  constructor() {
+    super(
+      'En esta planilla se retiene de un descuento más de lo que se debe. Corrija los montos ajustados a mano o vuelva a calcularla.',
+    );
+  }
+}
+
 /** El anticipo ya tiene un movimiento de Bancos que no se puede anular desde aquí. */
 export class AnticipoSinPagoRegistrado extends ReglaDeNegocioInfringida {
   readonly codigo = 'anticipo_sin_pago_registrado';

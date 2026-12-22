@@ -22,6 +22,13 @@ describe('ajuste de una línea', () => {
     });
   });
 
+  it('avisa que no hay saldo conocido en un descuento voluntario sin monto total', () => {
+    const descuento = { ...linea('1', 'descuento'), descuentoProgramadoId: 'v1' };
+
+    expect(ajusteDe(recibo, { ...descuento, sinSaldoConocido: true }, 'Préstamo').saldoDesconocido).toBe(true);
+    expect(ajusteDe(recibo, descuento, 'Préstamo').saldoDesconocido).toBe(false);
+  });
+
   it('pide un monto distinto y válido, y el motivo', () => {
     const edicion = ajusteDe(recibo, linea('2', 'ingreso', '250.00'), 'Salario');
     expect(Object.keys(problemasDeAjuste(edicion))).toEqual(['monto', 'motivo']);

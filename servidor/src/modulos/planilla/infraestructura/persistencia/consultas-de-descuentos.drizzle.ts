@@ -4,12 +4,17 @@ import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import { terceros } from '../../../terceros/infraestructura/persistencia/terceros.tablas.js';
 import type { DescuentoDto, FiltroDeDescuentos } from '../../aplicacion/dto/descuento.dto.js';
-import type { ConceptoDelDescuento, ConsultasDeDescuentos } from '../../aplicacion/puertos/puertos-de-descuentos.js';
+import type {
+  CasoDelFiniquito,
+  ConceptoDelDescuento,
+  ConsultasDeDescuentos,
+  OrdenAnteLosFiniquitos,
+  RelacionAnteElEmbargo,
+} from '../../aplicacion/puertos/puertos-de-descuentos.js';
 import { NATURALEZA_DE_CLASE, type ClaseDeDescuento } from '../../dominio/datos-de-descuento.js';
 import type { UbicacionDeDescuento } from '../../dominio/descuento-programado.js';
 import { sumasDeAbonosPorDescuento } from './abonos-de-descuentos.drizzle.js';
 import { conceptos } from './conceptos.tablas.js';
-import { condiciones } from './condiciones.tablas.js';
 import { mapeadorDeDescuento } from './descuento.mapeador.js';
 import { descuentosProgramados } from './descuentos-programados.tablas.js';
 import { relacionesLaborales } from './relaciones-laborales.tablas.js';
@@ -66,22 +71,37 @@ export class ConsultasDeDescuentosDrizzle implements ConsultasDeDescuentos {
     return dto!;
   }
 
-  async ubicacionDelTrabajador(trabajadorId: string, fecha: string): Promise<UbicacionDeDescuento | null> {
+  async ubicacionDeLaFicha(trabajadorId: string): Promise<UbicacionDeDescuento | null> {
     const [fila] = await transaccionEnCurso()
-      .select({ localidadId: condiciones.localidadId, grupoDePagoId: condiciones.grupoDePagoId })
-      .from(condiciones)
-      .innerJoin(relacionesLaborales, eq(relacionesLaborales.id, condiciones.relacionId))
+      .select({ localidadId: trabajadores.localidadId, grupoDePagoId: trabajadores.grupoDePagoId })
+      .from(trabajadores)
+      .where(eq(trabajadores.id, trabajadorId))
+      .for('share');
+    return fila?.grupoDePagoId ? { localidadId: fila.localidadId, grupoDePagoId: fila.grupoDePagoId } : null;
+  }
+
+  async tieneRelacionEn(trabajadorId: string, fecha: string): Promise<boolean> {
+    const [fila] = await transaccionEnCurso()
+      .select({ id: relacionesLaborales.id })
+      .from(relacionesLaborales)
       .where(
         and(
           eq(relacionesLaborales.trabajadorId, trabajadorId),
           lte(relacionesLaborales.fechaDeInicio, fecha),
           or(isNull(relacionesLaborales.fechaDeFin), gte(relacionesLaborales.fechaDeFin, fecha)),
-          lte(condiciones.vigenteDesde, fecha),
-          or(isNull(condiciones.vigenteHasta), gte(condiciones.vigenteHasta, fecha)),
         ),
       )
       .limit(1);
-    return fila ?? null;
+    return fila !== undefined;
+  }
+
+  async finiquitosAnteElEmbargo(orden: OrdenAnteLosFiniquitos): Promise<RelacionAnteElEmbargo[]> {
+    const { trabajadorId, fechaDeNotificacion, fechaDeInicio, hoy, descuentoId } = orden;
+    const { rows } = await transaccionEnCurso().execute<{ fecha_de_fin: string | null; caso: CasoDelFiniquito }>(
+      sql`select fecha_de_fin::text, caso from planilla.finiquitos_ante_el_embargo(${trabajadorId}::uuid,
+        ${fechaDeNotificacion}::date, ${fechaDeInicio}::date, ${hoy}::date, ${descuentoId}::uuid)`,
+    );
+    return rows.map((fila) => ({ fechaDeFin: fila.fecha_de_fin, caso: fila.caso }));
   }
 
   async nombreDelTrabajador(trabajadorId: string): Promise<string | null> {

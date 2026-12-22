@@ -7,7 +7,12 @@ import CampoSelector from '@/modulos/core/componentes/CampoSelector.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import type { OpcionDeRegistro } from '@/modulos/core/utilidades/edicion';
 import { camposDeLaClase, type EdicionDeDescuento } from '../../composables/descuentos/edicion-de-descuento';
-import { AYUDA_DE_CLASE, AYUDA_DE_FORMA, NOMBRES_DE_FORMA } from '../../composables/descuentos/textos-de-descuentos';
+import {
+  AYUDA_DE_CLASE,
+  ayudaDeLaFechaDeInicio,
+  AYUDA_DE_FORMA,
+  NOMBRES_DE_FORMA,
+} from '../../composables/descuentos/textos-de-descuentos';
 import type { ClaseDeDescuento, FormaDeDescuento } from '../../servicios/descuentos.tipos';
 import CamposDeConstancia from './CamposDeConstancia.vue';
 import CamposDelEmbargo from './CamposDelEmbargo.vue';
@@ -104,6 +109,7 @@ const esDeCondonar = computed(() => campos.value.montoTotalObligatorio);
         etiqueta="Se descuenta desde"
         tipo="date"
         requerido
+        :ayuda="ayudaDeLaFechaDeInicio({ ...edicion, clase: edicion.clase })"
         :error="errores.fechaDeInicio"
       />
       <CamposDelEmbargo

@@ -3,10 +3,16 @@ import type { Naturaleza, TipoDeConcepto } from '../../dominio/naturalezas.js';
 import type { VistaDeMontos } from './planilla.dto.js';
 import { conEmbargosGenericos, puedeVerEmbargos } from './rotulo-de-embargos.js';
 
-/** Un aviso del cálculo: su código y, si hace falta, un dato corto. Nunca lleva cifras de dinero. */
+/** Un aviso del cálculo: su código y, si hace falta, un dato corto. Su única cifra es `monto`. */
 export interface AvisoDeReciboDto {
   codigo: string;
   detalle: string | null;
+  /** Con `saldo_de_deuda_sin_cubrir`: la clase del descuento (anticipo, deuda con el patrono, préstamo de tercero…). */
+  clase?: string;
+  /** Con `saldo_de_deuda_sin_cubrir`: por qué quedó el saldo (`limite_legal`, `sin_disponible`, `sin_autorizacion_aguinaldo_bono14`, `monto_desconocido`, `conservado_por_la_empresa`, `ajustado_por_la_empresa` o `saldo_del_descuento`). */
+  causa?: string;
+  /** Con `cuota_del_mes_con_faltante`: lo que falta de la cuota del mes; sin `planilla.montos.ver` no sale. */
+  monto?: string;
 }
 
 /** Una línea del recibo; el dinero viaja como texto con dos decimales, o `null` sin permiso de ver montos. */
@@ -26,9 +32,23 @@ export interface LineaDeReciboDto {
   descuentoProgramadoId: string | null;
   motivoDeAjuste: string | null;
   pendienteNoDescontado: string | null;
+  /** Lo que se fijó a mano en la línea de un descuento programado; con él se dice cuánto se redujo (`null` sin permiso de montos). */
+  montoAjustado?: string | null;
+  /** Préstamo de tercero u otro voluntario sin monto total: la ventana de ajuste pide confirmar el saldo con el acreedor. */
+  sinSaldoConocido?: boolean;
   semanaDesde: string | null;
   /** Primer día del período de aguinaldo o Bono 14 que paga la línea. */
   periodoDePrestacion: string | null;
+  /** Solo en los embargos del finiquito: lo que tomaron de cada fuente (texto con dos decimales); `null` sin permiso. */
+  repartoPorFuente: RepartoPorFuenteDto | null;
+}
+
+/** De qué fuente de la liquidación salió lo que retuvo un embargo: la suma es el monto de la línea. */
+export interface RepartoPorFuenteDto {
+  salarial: string;
+  indemnizacion: string;
+  aguinaldo: string;
+  bono14: string;
 }
 
 /** El recibo de una persona en una planilla, con sus líneas y avisos. */
@@ -125,7 +145,7 @@ const DINERO_DEL_RECIBO = [
   'provisiones',
 ] as const;
 
-const DINERO_DE_LA_LINEA = ['base', 'monto', 'pendienteNoDescontado', 'valor'] as const;
+const DINERO_DE_LA_LINEA = ['base', 'monto', 'pendienteNoDescontado', 'montoAjustado', 'valor'] as const;
 
 /** El único lugar donde se decide qué cifras de un recibo ve cada quien: sin `montos.ver`, el dinero sale en `null`. */
 export function proyectarMontosDeRecibo(recibo: ReciboDto, vista: VistaDeMontos): ReciboDto {
@@ -136,7 +156,8 @@ export function proyectarMontosDeRecibo(recibo: ReciboDto, vista: VistaDeMontos)
   const lineas = visible.lineas.map((linea) => {
     const vacia: Partial<Record<(typeof DINERO_DE_LA_LINEA)[number], null>> = {};
     for (const campo of DINERO_DE_LA_LINEA) vacia[campo] = null;
-    return { ...linea, ...vacia };
+    return { ...linea, ...vacia, repartoPorFuente: null };
   });
-  return { ...visible, ...sinDinero, lineas };
+  const avisos = visible.avisos.map(({ monto: _sinMonto, ...aviso }) => aviso);
+  return { ...visible, ...sinDinero, lineas, avisos };
 }

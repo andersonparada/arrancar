@@ -41,7 +41,7 @@ function usarGuardado(edicion: Ref<EdicionDeDescuento>, recargar: () => Promise<
     let advertencias: AvisoDePago[] | undefined;
     const enviado = await enviar(async () => {
       if (id) advertencias = (await apiDescuentos.corregir(id, datosParaCorregir(edicion.value))).advertencias;
-      else await apiDescuentos.crear(datosDelDescuento(edicion.value));
+      else advertencias = (await apiDescuentos.crear(datosDelDescuento(edicion.value))).advertencias;
     });
     if (!enviado) return false;
     avisos.exito(id ? 'Descuento corregido.' : 'Descuento registrado.');

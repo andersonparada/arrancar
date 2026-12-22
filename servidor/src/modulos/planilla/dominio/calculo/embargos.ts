@@ -1,64 +1,76 @@
 import { baseDelEmbargo, pisoDelPeriodo, type MargenDelRecibo } from './base-de-embargo.js';
-import type { ContextoDeCalculo } from './contexto.js';
+import type { ContextoDeEmbargos } from './contexto-de-embargos.js';
 import { avisosDeLoFijado } from './avisos-de-lo-fijado.js';
-import { embargosQueCorren, lineaDelDescuento, pedidoDe } from './descuentos-programados.js';
+import { embargosQueCorren, lineaDelDescuento } from './descuentos-programados.js';
+import { pedidoDel, pendienteDel } from './pedido-en-la-liquidacion.js';
 import { retenidoPorLoFijado, type EmbargoFijado } from './embargos-fijados.js';
 import type { DescuentoDeCalculo } from './entrada.js';
-import { capacidadDelComun, topeDeAlimentos } from './limites-de-embargo.js';
+import { restoDeAlimentos, restoDelComun, type RetencionPrevia } from './limites-de-embargo.js';
 import { esAlimentosVigentes, porNotificacion } from './orden-de-embargos.js';
+import type { FuentesDelFiniquito } from './finiquito/fuentes-del-finiquito.js';
 import type { AvisoDeRecibo, LineaCalculada } from './salida.js';
 
 /** Lo que se va reteniendo: lo que queda del devengado, las líneas de los embargos y lo retenido por clase. */
 export interface Retenido {
   disponible: number;
   lineas: LineaCalculada[];
-  alimentos: number;
-  comunes: number;
+  /** Lo que ya retuvo cada orden, con sus fuentes: con ello se mide el tope de la siguiente. */
+  previas: RetencionPrevia[];
+  /** En el finiquito: lo que queda por fuente; cada embargo toma de las que su orden alcanza. */
+  fuentes: FuentesDelFiniquito | null;
 }
+
+/** Lo que la orden alcanza todavía: sus fuentes en el finiquito y, en el recibo ordinario, todo lo que queda. */
+const alcanceDe = (retenido: Retenido, descuento: DescuentoDeCalculo): number =>
+  retenido.fuentes?.alcanzable(descuento) ?? retenido.disponible;
 
 /** Retiene lo que el embargo pide sin pasar del límite ni de lo que queda; lo demás queda pendiente en la línea. */
 function retener(
-  contexto: ContextoDeCalculo,
+  contexto: ContextoDeEmbargos,
   retenido: Retenido,
   datos: { descuento: DescuentoDeCalculo; pedido: number; limite: number },
-): number {
+): void {
   const { descuento, pedido, limite } = datos;
-  const monto = Math.max(0, Math.min(pedido, limite, retenido.disponible));
+  const monto = Math.max(0, Math.min(pedido, limite, retenido.disponible, alcanceDe(retenido, descuento)));
   retenido.disponible -= monto;
-  retenido.lineas.push(lineaDelDescuento(contexto, descuento, { monto, pendiente: pedido - monto }));
-  return monto;
+  const linea = lineaDelDescuento(contexto, descuento, {
+    monto,
+    pendiente: pendienteDel(contexto, descuento, { pedido, monto }),
+  });
+  const reparto = retenido.fuentes?.retener(descuento, monto) ?? null;
+  retenido.lineas.push(reparto === null ? linea : { ...linea, repartoPorFuente: reparto });
+  retenido.previas.push({ descuento, monto, reparto });
 }
 
 /** Los alimentos comparten un solo límite, el 50 % de la base (CT art. 97): cada orden toma lo que dejaron las anteriores. */
 function retenerAlimentos(
-  contexto: ContextoDeCalculo,
+  contexto: ContextoDeEmbargos,
   retenido: Retenido,
   datos: { alimentos: readonly DescuentoDeCalculo[]; margen: MargenDelRecibo },
 ): void {
+  const { margen } = datos;
   for (const descuento of datos.alimentos) {
-    const base = baseDelEmbargo(descuento, datos.margen);
-    const pedido = pedidoDe(descuento, base);
+    const pedido = pedidoDel(contexto, descuento, baseDelEmbargo(descuento, margen));
     if (pedido === 0) continue;
-    const limite = Math.max(0, topeDeAlimentos(contexto, base) - retenido.alimentos);
-    retenido.alimentos += retener(contexto, retenido, { descuento, pedido, limite });
+    const resto = restoDeAlimentos(contexto, { orden: descuento, previas: retenido.previas, margen });
+    retener(contexto, retenido, { descuento, pedido, limite: Math.max(0, resto) });
   }
 }
 
-/** Los comunes retienen sobre su propia base, en orden y sin pasar entre todos de la capacidad de cada uno. */
+/** Los comunes retienen sobre su propia base, en orden y sin pasar entre todos de los topes de la ley. */
 function retenerComunes(
-  contexto: ContextoDeCalculo,
+  contexto: ContextoDeEmbargos,
   retenido: Retenido,
   datos: { comunes: readonly DescuentoDeCalculo[]; margen: MargenDelRecibo; hayAlimentos: boolean },
 ): void {
   const { comunes, margen, hayAlimentos } = datos;
   const piso = contexto.entrada.configuracion.embargos.base === 'total_con_piso' ? pisoDelPeriodo(contexto) : 0;
   for (const descuento of comunes) {
-    const base = baseDelEmbargo(descuento, margen);
-    const pedido = pedidoDe(descuento, base);
+    const pedido = pedidoDel(contexto, descuento, baseDelEmbargo(descuento, margen));
     if (pedido === 0) continue;
-    const capacidad = capacidadDelComun(contexto, { base, hayAlimentos, alimentos: retenido.alimentos, margen });
-    const limite = Math.min(Math.max(0, capacidad - retenido.comunes), Math.max(0, retenido.disponible - piso));
-    retenido.comunes += retener(contexto, retenido, { descuento, pedido, limite });
+    const medicion = { orden: descuento, previas: retenido.previas, margen, hayAlimentos };
+    const limite = Math.max(0, Math.min(restoDelComun(contexto, medicion), alcanceDe(retenido, descuento) - piso));
+    retener(contexto, retenido, { descuento, pedido, limite });
   }
 }
 
@@ -68,6 +80,8 @@ export interface ResultadoDeEmbargos {
   /** Lo que retienen en total las líneas fijadas a mano (cuentan en los topes y en la capacidad de los pasos 4 a 6). */
   fijado: number;
   avisos: AvisoDeRecibo[];
+  /** En el finiquito: lo que quedó por fuente y lo que tomó cada embargo, fijado a mano o calculado. */
+  fuentes?: FuentesDelFiniquito | null;
 }
 
 /**
@@ -78,14 +92,14 @@ export interface ResultadoDeEmbargos {
  * `total_con_piso` los comunes no bajan al trabajador del mínimo del período. Lo que no cabe queda pendiente en la línea.
  */
 export function calcularEmbargos(
-  contexto: ContextoDeCalculo,
+  contexto: ContextoDeEmbargos,
   datos: { margen: MargenDelRecibo; fijados?: readonly EmbargoFijado[] },
 ): ResultadoDeEmbargos {
   const { margen, fijados = [] } = datos;
   const todos = embargosQueCorren(contexto).sort(porNotificacion);
   const alimentos = todos.filter(esAlimentosVigentes);
   const comunes = todos.filter((descuento) => !esAlimentosVigentes(descuento));
-  const retenido = retenidoInicial(margen, fijados);
+  const retenido = retenidoInicial(margen, { fijados, fuentes: contexto.fuentes?.copia() ?? null });
   const hayAlimentos = alimentos.length > 0 || fijados.some(({ descuento }) => esAlimentosVigentes(descuento));
   retenerAlimentos(contexto, retenido, { alimentos, margen });
   retenerComunes(contexto, retenido, { comunes, margen, hayAlimentos });
@@ -93,12 +107,22 @@ export function calcularEmbargos(
   return {
     lineas: retenido.lineas,
     fijado: fijados.reduce((total, { monto }) => total + monto, 0),
-    avisos: avisosDeLoFijado(contexto, { ...resumen, alimentos: { retenido: retenido.alimentos, hay: hayAlimentos } }),
+    avisos: avisosDeLoFijado(contexto, { ...resumen, previas: retenido.previas, hayAlimentos }),
+    fuentes: retenido.fuentes,
   };
 }
 
 /** Parte de lo ya retenido por las líneas fijadas a mano: cuentan en los topes y en lo que queda del devengado. */
-function retenidoInicial(margen: MargenDelRecibo, fijados: readonly EmbargoFijado[]): Retenido {
-  const previo = retenidoPorLoFijado(fijados);
-  return { disponible: Math.max(0, margen.disponible - previo.alimentos - previo.comunes), lineas: [], ...previo };
+function retenidoInicial(
+  margen: MargenDelRecibo,
+  datos: { fijados: readonly EmbargoFijado[]; fuentes: FuentesDelFiniquito | null },
+): Retenido {
+  const { fijados, fuentes } = datos;
+  const { alimentos, comunes } = retenidoPorLoFijado(fijados);
+  const previas = fijados.map(({ descuento, monto }) => ({
+    descuento,
+    monto,
+    reparto: fuentes?.retener(descuento, monto) ?? null,
+  }));
+  return { disponible: Math.max(0, margen.disponible - alimentos - comunes), lineas: [], fuentes, previas };
 }
