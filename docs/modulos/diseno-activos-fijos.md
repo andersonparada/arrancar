@@ -1122,6 +1122,14 @@ jul-2027: nuevo, costo 6,000.00, acumulada 600.00, tramo contable `(6,000 − 60
   con adquisición anterior a ella, o si ya hay un cierre de depreciación. Si no, actualiza `fecha_de_corte` y los
   `desde_periodo` de los tramos de saldo inicial.
 
+**Corrección AF-SALDOS (2026-12-22, sin migración).** La respuesta a `contabilidad.saldos_de_auxiliares` en la apertura
+(`ConsultasParaContabilidadDrizzle.saldosInicialesAl`) fallaba siempre en PostgreSQL («fecha_de_inicio_de_uso must appear in
+the GROUP BY»): la condición «en construcción» lleva la fecha como parámetro y, repetida en el `group by`, no es la misma
+expresión que la del `select`. Con Contabilidad y Activos fijos activos daba error la revisión y el cierre de la carga. Ahora
+se calcula una vez en una subconsulta por activo y se agrupa por su columna; las reglas contables no cambian. Las otras dos
+consultas del archivo no agrupan. Lo cubre `activos-fijos-saldos-iniciales-contabilidad.api.prueba.ts`: los dobles de las
+pruebas de casos de uso no ejecutan SQL y no podían verlo.
+
 ## 9. Eventos para la futura Contabilidad (`core/contratos/activos-fijos.contratos.ts`)
 
 Se publican en el bus **después de confirmar**. Todos llevan `empresaId`, `activoId`, `claseId`, `incisoFiscal`,
