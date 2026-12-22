@@ -1,16 +1,22 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { ErrorEsperado } from '../../../../core/compartido/dominio/errores.js';
 import { deCentavos } from '../../../../core/compartido/dominio/centavos.js';
+import type { AjusteDeRentaPropuesto } from '../../../dominio/ajuste-de-renta-al-cerrar.js';
 import type { Ciclo } from '../../../dominio/ciclo.js';
 import {
   FechaDeCierreAnterior,
   FechaDeCierreCerrada,
   MovimientoPosteriorAlCierre,
 } from '../../../dominio/errores-de-cierres.js';
-import type { PropuestaDeCierreDto, SolicitudDeCierre, VistaDeCierres } from '../../dto/cierre.dto.js';
+import type {
+  AjusteDeRentaDto,
+  PropuestaDeCierreDto,
+  SolicitudDeCierre,
+  VistaDeCierres,
+} from '../../dto/cierre.dto.js';
 import { cicloParaLeer } from '../ciclos/dependencias-de-ciclos.js';
 import type { DependenciasDeCierres } from './dependencias-de-cierres.js';
-import { precioComoTexto } from './precios-del-cierre.js';
+import { preciosDeLaPropuesta } from './precios-de-la-propuesta.js';
 import { FechaDelCierre } from './fecha-del-cierre.js';
 import { PreparadorDelCierre, type CierrePreparado } from './preparar-cierre.js';
 
@@ -42,7 +48,8 @@ export class ProponerCierre {
       try {
         const preparado = await this.preparador.preparar(operador, { ciclo, solicitud: entrada.solicitud, verCostos });
         const fechaSugerida = await this.fechas.sugerida(operador, { ciclo, ultima: preparado.ultima });
-        return { ...propuestaDe(preparado, verCostos), fechaSugerida, rechazoDeFecha: null };
+        const preciosDeReferencia = await preciosDeLaPropuesta(this.dependencias.costos, { preparado, verCostos });
+        return { ...propuestaDe(preparado, verCostos), preciosDeReferencia, fechaSugerida, rechazoDeFecha: null };
       } catch (error) {
         if (!esRechazoDeFecha(error)) throw error;
         return this.conLaFechaRechazada(operador, { ciclo, solicitud: entrada.solicitud, error });
@@ -63,7 +70,7 @@ export class ProponerCierre {
     const fecha = solicitud.fecha ?? (await this.dependencias.reloj.hoy(operador));
     return {
       ...{ fecha, diferencia: null, ajustado: null, deterioro: null },
-      ...{ ajustesDeRenta: [], preciosDeReferencia: [], avisos: [] },
+      ...{ ajustesDeRenta: [], preciosDeReferencia: [], avisos: [], diasParaDevengoAntiguo: 0 },
       fechaSugerida: await this.fechas.sugerida(operador, { ciclo, ultima }),
       rechazoDeFecha: { codigo: error.codigo, mensaje: error.message, detalles: error.detalles ?? null },
     };
@@ -79,25 +86,30 @@ const esRechazoDeFecha = (error: unknown): error is ErrorEsperado =>
 function propuestaDe(
   preparado: CierrePreparado,
   verCostos: boolean,
-): Omit<PropuestaDeCierreDto, 'fechaSugerida' | 'rechazoDeFecha'> {
-  const { liquidacion, ajustesDeRenta, fecha, avisos } = preparado;
+): Omit<PropuestaDeCierreDto, 'fechaSugerida' | 'rechazoDeFecha' | 'preciosDeReferencia'> {
+  const { liquidacion, ajustesDeRenta, fecha, avisos, diasParaDevengoAntiguo } = preparado;
   const monto = (centavos: number) => (verCostos ? deCentavos(centavos) : null);
   return {
     fecha,
     diferencia: monto(liquidacion.diferenciaCentavos),
     ajustado: monto(liquidacion.ajustadoCentavos),
     deterioro: monto(liquidacion.deterioroCentavos),
-    ajustesDeRenta: ajustesDeRenta.map((ajuste) => ({
-      ...{ contratoId: ajuste.contratoId, sentido: ajuste.sentido, cantidad: ajuste.cantidad },
-      ...{ cantidadPropuesta: ajuste.cantidadPropuesta, valorUnitario: verCostos ? ajuste.valorUnitario : null },
-      monto: monto(ajuste.montoCentavos),
-      motivo: ajuste.motivo,
-    })),
-    preciosDeReferencia: liquidacion.preciosUsados.map((usado) => ({
-      articuloId: usado.articuloId,
-      origen: usado.origen,
-      precio: verCostos ? precioComoTexto(usado.precioEnMillonesimas) : null,
-    })),
+    ajustesDeRenta: ajustesDeRenta.map((ajuste) => ajusteParaVer(ajuste, verCostos)),
+    diasParaDevengoAntiguo,
     avisos,
+  };
+}
+
+/** El ajuste de la renta como se muestra: sin `costos.ver` el valor, el monto y el precio propuesto salen nulos. */
+function ajusteParaVer(ajuste: AjusteDeRentaPropuesto, verCostos: boolean): AjusteDeRentaDto {
+  return {
+    ...{ contratoId: ajuste.contratoId, numeroDeContrato: ajuste.numeroDeContrato, sentido: ajuste.sentido },
+    arrendante: ajuste.arrendante,
+    ...{ articuloId: ajuste.articuloId, articuloNombre: ajuste.articuloNombre, unidad: ajuste.unidad },
+    ...{ mesDelUltimoDevengo: ajuste.mesDelUltimoDevengo, precioPropuesto: ajuste.precioPropuesto },
+    ...{ cantidad: ajuste.cantidad, porcentaje: ajuste.porcentaje },
+    ...{ cantidadPropuesta: ajuste.cantidadPropuesta, valorUnitario: verCostos ? ajuste.valorUnitario : null },
+    monto: verCostos ? deCentavos(ajuste.montoCentavos) : null,
+    motivo: ajuste.motivo,
   };
 }

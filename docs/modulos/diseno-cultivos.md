@@ -1296,10 +1296,11 @@ igual cada uno tiene su prueba con un usuario de una sola localidad.
 | **CU-7e** | **Hecho (servidor, 2026-12-15; «CU-7e hecho» al final).** Producción esperada por coproducto en el ciclo (tabla `cultivos.producciones_esperadas`, formulario `GET/PUT /cultivos/ciclos/:id/producciones-esperadas` y Excel por ciclo; `0035` y `0036`) contada en equivalentes del principal en el costo provisional de la cosecha; avisos `sin_produccion_esperada` y `coproducto_sin_produccion_esperada`; configuración `cultivos.cosechas.sin_produccion_esperada` (`avisar` o `bloquear`). **Pendientes:** la anulación de una división no devuelve al origen la producción esperada de coproductos que cedió (CU-8); la confirmación del `contador-guatemala` del punto 12 **ya está** (CU-7 y CU-7e se pueden unir; sus ajustes van en CU-7f, CU-7c y CU-8); `costo_cero` y `otros_ingresos` en `subproducto_tras_cierre` (CU-7f o CU-7c); la pantalla de la producción esperada (CU-7c) | backend | CU-7 | — |
 | **CU-7c** | **Hecho con pendientes (cliente, 2026-12-15; «CU-7c hecho» al final; pendientes allí y en la fila CU-7f).** Registrar cosecha (método de medición, calculadora de volumen, un renglón por calidad) y pérdida, listas, pestañas; la producción esperada por coproducto del ciclo (formulario y Excel); muestra los avisos `subproducto_sin_saldo`, `subproducto_importante` (el texto que mande el servidor; su cálculo sobre el valor neto es de CU-7f), `coproducto_sin_produccion_esperada` y el de falta de producción esperada (`sin_produccion_esperada`), y la guía del subproducto con el ciclo cerrado (con `rechazar`: venta directa en Ventas con IVA según el régimen e ISR, o reabrir el ciclo cuando exista CU-8; nunca la entrada manual de Inventarios ni «donación recibida»; en la pestaña Cosechas del ciclo cerrado y bajo el selector de ciclo de Registrar cosecha); quien solo cosecha o registra pérdidas recibe sus ciclos y productos de `GET /cultivos/catalogos` sin ver ciclos, cultivos ni costos; la ayuda del precio de referencia del catálogo de productos del cultivo dice «precio en finca (lo que paga el comprador en la finca), no de mayorista»; la ayuda de `otros_ingresos` con la advertencia del 31 de diciembre es de CU-7f (el valor aún no existe); Campo y su entrada del menú se abren con cualquiera de los permisos de registrar (segunda revisión, 2026-12-15); no se muestra el artículo de la Ley de Actualización Tributaria sobre la consistencia del método hasta que el contador verifique su número | frontend | CU-7, CU-4c | — |
 | **CU-7f** | **Hecho (servidor, 2026-12-21; «CU-7f hecho» al final, con decisiones y pendientes; las migraciones son `0038` a `0041`; segunda revisión aplicada, respuesta del 2026-12-21 al final: precio de referencia exigido con `costo_cero` y `sin_valor`, sin aviso `subproducto_importante` con `otros_ingresos`, fecha dd/mm/aaaa, prueba de API con valor neto y bruto; pendientes: campo de precio en cosecha (CU-7g), decisión 5 de esa respuesta (CU-8); la parte de cliente pasa a CU-7g, respuesta del 2026-12-21).** Configuración fija por ciclo (ajuste C, respuesta del 2026-12-15): en la primera cosecha el ciclo copia `coproducto_aparte`, `subproducto_aparte` y `sin_produccion_esperada` (columnas en el ciclo y su migración) y los usa en todos sus cortes; un cambio de configuración rige para los ciclos sin cosechas. Se suman `costo_cero` (solo subproducto de poca importancia; si pasa del umbral se rechaza con el mensaje de la decisión 6 del 2026-12-14) y `otros_ingresos` (valor neto sin tope de saldo, contra la cuenta «Otros ingresos: subproductos de ciclos cerrados» configurada por empresa; sin ella no se puede elegir) en `cultivos.cosechas.subproducto_tras_cierre` (`rechazar` sigue predeterminado), en este paso o en CU-7c. Si toca `reparto-conjunto.ts`, adelanta ahí el tope del principal en su valor neto realizable (ajuste A). **Orden (respuesta del 2026-12-15, hallazgos de CU-7c, decisión 3): se une CU-7c antes que CU-7f, con tres condiciones: (a) CU-7f se une antes de CU-8; (b) CU-7f se une antes de que una empresa real registre cosechas; (c) la migración de CU-7f llena las columnas de configuración copiada en los ciclos que ya tienen cosechas, con la configuración vigente al migrar.** **Pendientes que trae de CU-7c (decisiones 2 y 4 de esa respuesta):** (1) el aviso `subproducto_importante` se calcula con el valor neto del subproducto (precio de referencia menos `costos_de_venta_estimados`, nulo = 0) dividido entre el valor cosechado del ciclo también neto de los costos de venta de cada renglón (NIIF para las Pymes 13.10); umbral `cultivos.cosechas.umbral_subproducto_importante` sin cambio (10 %, cuenta y empresa); sin campo nuevo; (2) la ayuda de `otros_ingresos` lleva la advertencia del 31 de diciembre (adelanto de renta), sin citar el artículo (decisión 10); (3) el mensaje del servidor de `subproducto_de_ciclo_cerrado` ya se corrigió en CU-7c (segunda revisión, 2026-12-15: «…no recibe subproductos después del cierre. Véndalo directo en Ventas como otro ingreso.», sin «a costo cero»); con CU-8 se le suma «o reabra el ciclo»; (4) con `costo_cero` u `otros_ingresos`, Registrar cosecha ofrece también ciclos cerrados en un grupo «Cerrados (solo subproductos)», solo los cerrados hace hasta N días (clave nueva `cultivos.cosechas.dias_subproducto_tras_cierre`, cuenta y empresa, 90 por omisión), y al elegir uno solo ofrece los productos con papel de subproducto; con `rechazar` no se ofrecen y queda la guía; en Pérdidas nunca se ofrecen ciclos cerrados (fijo); (5) la guía de la pestaña del ciclo cerrado deja de mostrarse con esos valores (ya lo hace `guiaTrasCierreActiva`) | backend | CU-7, CU-7e | — |
-| **CU-7g** | **Pendiente (cliente; respuesta del 2026-12-21, decisión 2).** Cliente de CU-7f, en paralelo con el servidor de CU-8 y sin detenerlo; **condición: se une antes de que una empresa real registre cosechas (la (a) se quitó en la respuesta del 2026-12-21 a los hallazgos de CU-8)** (hasta entonces no hay riesgo: el predeterminado es `rechazar` y no hay clientes). Contenido: (1) en el selector de ciclo de Registrar cosecha, el grupo «Cerrados (solo subproductos)», que lee `ciclosCerradosParaSubproductos` y `productosDeCiclosCerrados`; cada ciclo muestra «se puede anotar hasta el {fecha}» y al elegir uno solo se ofrecen productos con papel de subproducto; con `rechazar` queda la guía actual; (2) la pantalla de la cuenta de otros ingresos: solo ofrece cuentas de resultados, de detalle, activas y acreedoras, no deja elegir `otros_ingresos` sin esa cuenta y muestra la ayuda con la advertencia del 31 de diciembre; (3) el aviso, sin bloquear, en la configuración cuando `subproducto_aparte = rechazar` y `subproducto_tras_cierre` es distinto de `rechazar`; (4) opcional: si el producto no tiene precio de referencia, Registrar cosecha lo pide en un solo campo en Q por unidad (respuesta del 2026-12-21, decisión 1); (5) mostrar el texto de `subproducto_fuera_de_ventana` y de `subproducto_importante_tras_cierre` tal como lo manda el servidor. En el servidor basta el rechazo al cosechar (`cuenta_de_otros_ingresos_invalida`); si el core permite algún día validar una clave contra la base al guardarla, se suma esa validación | frontend | CU-7f, CU-7c | — |
+| **CU-7g** | **Hecho (cliente, 2026-12-21): los puntos (1), (2) y (3) los hizo CU-8c; el (5) y las descripciones, CU-7g; el (4) se decidió no programarlo (ver «CU-7g hecho» al final).** Cliente de CU-7f, en paralelo con el servidor de CU-8 y sin detenerlo; **condición: se une antes de que una empresa real registre cosechas (la (a) se quitó en la respuesta del 2026-12-21 a los hallazgos de CU-8)** (hasta entonces no hay riesgo: el predeterminado es `rechazar` y no hay clientes). Contenido: (1) en el selector de ciclo de Registrar cosecha, el grupo «Cerrados (solo subproductos)», que lee `ciclosCerradosParaSubproductos` y `productosDeCiclosCerrados`; cada ciclo muestra «se puede anotar hasta el {fecha}» y al elegir uno solo se ofrecen productos con papel de subproducto; con `rechazar` queda la guía actual; (2) la pantalla de la cuenta de otros ingresos: solo ofrece cuentas de resultados, de detalle, activas y acreedoras, no deja elegir `otros_ingresos` sin esa cuenta y muestra la ayuda con la advertencia del 31 de diciembre; (3) el aviso, sin bloquear, en la configuración cuando `subproducto_aparte = rechazar` y `subproducto_tras_cierre` es distinto de `rechazar`; (4) opcional: si el producto no tiene precio de referencia, Registrar cosecha lo pide en un solo campo en Q por unidad (respuesta del 2026-12-21, decisión 1); (5) mostrar el texto de `subproducto_fuera_de_ventana` y de `subproducto_importante_tras_cierre` tal como lo manda el servidor. En el servidor basta el rechazo al cosechar (`cuenta_de_otros_ingresos_invalida`); si el core permite algún día validar una clave contra la base al guardarla, se suma esa validación | frontend | CU-7f, CU-7c | — |
 | **CU-8** | **Hecho (servidor, 2026-12-15; «CU-8 hecho» al final; migraciones `0042` a `0045`; cuarta revisión (reapertura) en «CU-8: cuarta revisión, reapertura»; hallazgos de la revisión del 2026-12-16 en «CU-8: hallazgos de la revisión de Opus (2026-12-16)»; revisión del 2026-12-16 (tope del principal, fecha de la reversa del inicio, cuadre del cierre; sin migraciones) en «CU-8: revisión del 2026-12-16»; correcciones de la revisión en «CU-8: hallazgos de la revisión» y «CU-8: segunda revisión» al final; migraciones `0046` y `0047` de la segunda revisión; tercera revisión en «CU-8: tercera revisión», migración `0048`; pendientes de la segunda revisión: CU-CT (destino contable de la renta bajada a 0, gasto de la pérdida parcial en formación, cuenta del deterioro y acta de CU-AR ligada al cierre), CU-8c (fecha sugerida, baja de la renta a 0 y vista sin valores) y el paso de Compras y Planilla: que la asignación al ciclo lleve la fecha en que se prestó el servicio).** Cierre y reapertura (`0007`), con el ajuste de la renta en porcentaje estimada por mes contra la cosecha real (`estimado_mensual_con_ajuste`) y la revisión de anular una cosecha de la que ya se devengó renta; con `costo_real` sin restar pérdidas (y con `traslado_entre_ciclos`), ajuste de la diferencia entre las entradas de principal y coproductos por su valor de referencia copiado (no por su costo provisional; las de subproducto no se tocan, respuesta del 2026-12-14, CU-7 punto 8). **Criterio de aceptación (respuestas del 2026-12-15, CU-7 y confirmación del contador; corrige la decisión 8 del 2026-12-14):** costo conjunto final = costo real − pérdidas − valor neto de los subproductos; se reparte entre todas las entradas de principal y coproductos por su valor de referencia copiado (cantidad × precio); a Inventarios va, por entrada, la diferencia entre el costo final y el provisional; los subproductos no se tocan. **Requisito:** el tope del principal en su valor neto realizable (ajuste A): el tope de cada renglón es su valor neto realizable, sin piso en el costo provisional: si el costo final queda por debajo del provisional sale como `rebaja_de_costo` y lo que no cabe se suma al deterioro del ciclo (`deterioro_del_ciclo`, origen propio del auxiliar; CU-CT lo llevará a un gasto configurado por empresa). **Aviso al cerrar** si el cultivo tiene subproductos y el ciclo no tiene cosechas de ellos: «¿Ya salió el rastrojo? Si lo va a vender, regístrelo antes de cerrar» (no bloquea; se apaga por empresa con `cultivos.cierre.avisar_subproducto_pendiente`, encendido por omisión), cierre del ciclo `productivo` sin Activos fijos, fecha de la última cosecha, deterioro; plantación en producción con aviso de `meses_de_formacion`, anular el inicio y retiro | backend | CU-7, CU-7f (**rebasado sobre CU-7f el 2026-12-21; orden de unión: primero CU-7f y después este paso**; migraciones `0042` a `0050`, detrás de las `0038` a `0041` de CU-7f; ver «CU-8: rebasado sobre CU-7f (2026-12-21)» al final: el cierre lee la configuración copiada en el ciclo o la copia, ajuste A comprobado, lo recibido tras el cierre fuera del costo conjunto, mensaje con «reabra el ciclo», `0049` con relleno de los cierres existentes y `0050`; **pendientes:** la deducibilidad del `deterioro_del_ciclo` para ISR se decide en CU-CT, tras cotejar el Decreto 10-2012 (decisión 8); el tope por renglón del cierre queda anotado para CU-CT y para quien audite (decisión 7); hallazgos de la revisión de Opus aplicados el 2026-12-21, ver «CU-8: hallazgos de la revisión de CU-8 rebasado»: journal en orden (`0050` con `when` mayor), disparador de las tres columnas del ciclo (`0051`), aviso al reabrir `cosechas_tras_cierre_fuera_del_costo`, pruebas del siniestro total; **pendientes:** CU-8c (marca «Recibida tras el cierre» en la pestaña Cosechas, y mostrar el aviso de reabrir), CU-10 y CU-10c (peso de lo recibido tras el cierre sobre lo cosechado, solo con `cultivos.costos.ver`)), CU-0a, CU-0b | CU-P3, CU-P23 |
-| CU-8c | Cierre en la ficha del ciclo; **pendiente de la respuesta del 2026-12-21 a los hallazgos de CU-8:** mostrar el aviso `cosechas_tras_cierre_fuera_del_costo` al reabrir y marcar «Recibida tras el cierre» en la pestaña Cosechas del ciclo (si el DTO no trae la marca, la suma);  iniciar producción y retirar en la plantación; **pendiente de CU-7c (segunda revisión, 2026-12-15):** el camino «reabrir el ciclo» de la guía del subproducto (`GuiaDeSubproductoTrasCierre`) pasa a llevar a la acción de reabrir, con su permiso | frontend | CU-8, CU-7c | — |
+| CU-8c | **Hecho (cliente, 2026-12-21; «CU-8c hecho» al final, con decisiones y pendientes).** Cerrar y reabrir el ciclo desde su ficha (propuesta en vivo, fecha sugerida, precios en finca, ajuste de la renta con baja y motivo, avisos), pestaña «Cierre», marca «Recibida tras el cierre» en Cosechas, iniciar producción, anular el inicio y retirar la plantación, grupo «Cerrados (solo subproductos)» en Registrar cosecha, editor de la cuenta de otros ingresos y de `subproducto_tras_cierre` con la advertencia del 31 de diciembre, y el camino «reabrir el ciclo» de la guía del subproducto. **Pendientes:** `sin_precio_para_valor_neto` solo se muestra como aviso del servidor; hallazgos de la revisión de Opus aplicados el 2026-12-21 (fecha del último devengo, precio propuesto, número de contrato, reversiones, vista sin `costos.ver`, campos que pide el error; ver «CU-8c: hallazgos de la revisión de Opus»), y la segunda vuelta de la revisión (no cerrar con propuesta vieja y precios de la cosecha con su unidad; ver «CU-8c: hallazgos de la revisión de Opus, segunda vuelta»), con pendiente para Parcelas (precio pactado de la renta en especie); tercera vuelta aplicada el 2026-12-21 (rótulos del cierre, porcentaje congelado con la migración `0054`, precio propuesto, mes del devengo, arrendante, «Reintentar»; ver «CU-8c: hallazgos de la revisión de Opus, tercera vuelta») | frontend | CU-8, CU-7c, CU-7f | — |
 | **CU-9** | **Hecho (servidor, 2026-12-21; «CU-9 hecho» al final, con decisiones y pendientes; migraciones `0052` y `0053`). Con la respuesta del 2026-12-21 a los hallazgos de la revisión: corregir y quitar el saldo inicial, desligar el activo, montos reservados en la revisión y en la apertura, avisos sin el recorte de localidad y pruebas de la bolsa común y del Excel sin permisos. **Pendiente de otros pasos:** el filtro de cifras de los cierres guardados (paso de Empresas, compartido con Planilla PL-13); el rol sugerido de contador con `cultivos.costos.ver` (cuando se definan los roles de fábrica); `seguridad` revisa las rutas nuevas y `arquitecto-de-datos` confirma el estado del ciclo al quitar el saldo y la regla de reabrir la carga con un período contable cerrado; el cliente de la carga inicial; la acción «revertir inicio de producción» (no entra en CU-9).** Carga inicial: saldo inicial en el Excel de ciclos y en `POST …/ciclos/:id/saldo-inicial`, plantaciones con activo existente (`POST …/plantaciones/:id/ligar-activo`), `revisar_cierre_de_carga`, `saldos_de_auxiliares`, `llaves_de_enlace`, `fecha_de_inicio_por_cambiar` | backend | CU-8 | — |
+| **CU-9c** | Cliente de la carga inicial (respuesta del 2026-12-21 a los hallazgos de CU-8c, decisión 9): saldo inicial del ciclo con fecha de corte, renglones por rubro y total (los montos solo con `costos.ver`); corregir el saldo con motivo y quitarlo; ligar y desligar el activo en la plantación, con la advertencia de que el costo queda en Activos fijos y no se duplica en Cultivos; las columnas nuevas del Excel de ciclos. **Pendiente:** sale después del filtro de cifras de los cierres guardados (Empresas, compartido con PL-13) y de las revisiones pendientes de `seguridad` y `arquitecto-de-datos` de CU-9 | frontend | CU-9 | — |
 | **CU-AR** | Acta de la pérdida con `AdjuntadorDeDocumento`, llave compuesta a `core.archivos`, `sha256`, sin borrar el anterior si CU-P25 = a | backend + frontend | CU-7 | CU-P25 |
 | **CU-10** | Reportes de §13 (rentabilidad lee `cuentas_por_cobrar.lineas_de_venta` por el lote), con las líneas sin asignar y el deterioro, más «Jornales sin IGSS», «Balance de producción» y «Salidas de cosecha sin documento» (§22.1, §22.7); prueba de cada reporte con un usuario de una sola localidad **Pendiente de la respuesta del 2026-12-21 a los hallazgos de CU-8:** el reporte da, solo con `cultivos.costos.ver`, el peso neto de cada cosecha recibida tras el cierre sobre lo cosechado del ciclo y señala las que pasan `cultivos.cosechas.umbral_subproducto_importante` (pueden ser en realidad un coproducto); sin configuración nueva. | backend | CU-9 | CU-P26, CU-P30 |
 | CU-10c | Pantallas de reportes; muestra lo recibido tras el cierre que pasa del umbral (pendiente de la respuesta del 2026-12-21 a los hallazgos de CU-8) | frontend | CU-10 | — |
@@ -3250,7 +3251,7 @@ Decisiones:
 8. **Modo `automatico`.** **Corrige** (decisión 4 de la primera respuesta): revierte el exceso y devenga el faltante en la misma transacción, con auditoría. El pendiente «es solo validación» quedó viejo y se borra. La conexión de `revisorDeRenta()` a `AnularCosecha` ya está hecha.
 9. **Valuación del faltante.**
    - Queda **cumplida** la confirmación del contador del pendiente de la primera revisión. El orden es: lo que anota quien cierra, luego el último devengo y al final el precio de referencia.
-   - En CU-8c, si el último devengo tiene más de N días, la pantalla propone el precio en finca de la cosecha más reciente (o el de referencia a la fecha del cierre), editable, con el aviso «El último devengo es de [fecha]; revise el valor».
+   - En CU-8c, si el último devengo tiene más de N días, la pantalla propone el precio en finca de la cosecha más reciente (o el de referencia vigente hoy: el catálogo no guarda historial; corregido el 2026-12-21, decisión 3 de «CU-8c: hallazgos de la revisión de Opus, tercera vuelta»), editable, con el aviso «El último devengo es del mes de [mes aaaa]; revise el valor».
    - Configuración: `cultivos.renta_en_especie.dias_para_devengo_antiguo` = 90 por omisión, en los niveles empresa y cuenta.
 10. **Aviso sin precio.** Un solo artículo sin precio de referencia con costo da el aviso fijo `sin_precio_para_valor_neto` («Sin precio para revisar el valor neto»). No bloquea y va en CU-8c o CU-10.
 11. **Para CU-CT:**
@@ -4218,6 +4219,220 @@ Siguen como estaban:
 - **Decisión 7.** `subproducto_importante_tras_cierre` ahora termina con «o, si el período lo permite, reabra el ciclo (o pida que lo reabran)».
 - **Pendientes:** decisión 5 (CU-8c, CU-10 y CU-10c, anotados en la tabla de pasos); decisión 6 (coordinador).
 
+### CU-8c hecho (2026-12-21, cliente)
+
+Pantallas del cierre, de la plantación y lo que CU-7f dejó para el cliente. Una sola mini-corrección en el servidor: `CosechaDto` lleva `recibidaTrasCierre` (la marca ya existía en la tabla).
+
+**Hecho**
+
+- **Cerrar el ciclo** (ficha del ciclo en curso, permiso `cultivos.ciclos.cerrar`): ventana en dos pasos. Primero la fecha (otra fecha, la de la última cosecha o la del último movimiento) y la propuesta, que se recalcula sola medio segundo después de cada cambio (`POST …/cierre/propuesta`, se descartan respuestas viejas). Muestra el resumen con dinero solo si el servidor lo mandó, `rechazoDeFecha` con el botón «Usar el {fechaSugerida}», los avisos (`sin_precio_para_valor_neto`, `subproducto_pendiente`…) con el texto del servidor, el precio en finca de los productos sin precio copiado (vacío = catálogo; la ayuda dice «lo que paga el comprador en la finca, no de mayorista») y los ajustes de la renta en porcentaje: lo que se revierte solo se muestra; lo que falta devengar se puede bajar hasta 0 (pide motivo) o valorar con el valor de mercado del cierre. Al confirmar se ve un segundo paso con los avisos que dejó el cierre. Sin dinero visible (sin `costos.ver`) se puede cerrar igual.
+- **Reabrir** (`cultivos.ciclos.reabrir`): motivo, resumen de lo que se deshace y, al terminar, todos los avisos de la reapertura (`parcela_con_otro_ocupante`, `repartos_sin_la_plantacion`, `cosechas_tras_cierre_fuera_del_costo`…) con el texto del servidor. Los errores (`parcela_ocupada_al_reabrir`, `plantacion_nueva_en_la_parcela`, período cerrado…) salen con su mensaje.
+- **Pestaña «Cierre»** de un ciclo cerrado (solo con `costos.ver`): cifras del cierre y de dónde salió el método del costo conjunto. Se pide al abrirla; sale sola si el ciclo se reabre.
+- **Marca «Recibida tras el cierre»** en las tarjetas de cosechas (usa `recibidaTrasCierre` del DTO).
+- **Guía del subproducto** (`GuiaDeSubproductoTrasCierre`): el segundo camino ya es «Reabra el ciclo, anote el rastrojo y ciérrelo de nuevo». En la ficha del ciclo es un botón que abre la reapertura; en Registrar cosecha es un enlace a Ciclos. Ambos con `v-permiso="cultivos.ciclos.reabrir"`.
+- **Plantación**: «Pasar a producción» (fecha; aviso `meses_de_formacion_distintos`), «Anular el inicio» (motivo; avisos) y «Retirar plantación» (causa y fecha), con permisos `iniciar-produccion` y `retirar`. Los botones solo se ofrecen si Activos fijos está activo y según el estado; el servidor decide al final.
+- **Registrar cosecha**: el selector de ciclo agrega el grupo «Cerrados (solo subproductos)» con `ciclosCerradosParaSubproductos`, cada ciclo con «se puede anotar hasta el {fecha}» (cierre + `cultivos.cosechas.dias_subproducto_tras_cierre`, pública); al elegir uno solo se ofrecen sus subproductos (`productosDeCiclosCerrados`) y una nota dice que quedan fuera del costo. Con `rechazar` el servidor no manda ninguno y queda la guía de siempre. Pérdidas no cambia (nunca ciclos cerrados).
+- **Configuración**: el core acepta editores propios por clave (`editoresDeConfiguracion` en el módulo del cliente). Cultivos aporta el de `cultivos.cosechas.cuenta_otros_ingresos_subproductos` (solo cuentas de resultados, de detalle, activas y acreedoras, por nombre; sin permiso de ver el plan de cuentas lo dice) y el de `cultivos.cosechas.subproducto_tras_cierre` (no deja elegir «otros ingresos» sin cuenta, ayuda con la advertencia del 31 de diciembre sin citar artículo, y aviso sin bloquear si `subproducto_aparte = rechazar` y el de tras cierre es distinto de `rechazar`).
+- Pruebas del cliente: `edicion-de-cierre`, `detalles-de-cierre`, `acciones-de-plantacion`, `ciclos-cerrados-para-cosecha`, `reglas-de-subproducto-tras-cierre`, `editores-de-configuracion` y ampliadas `detalles-de-cosecha` y `usar-ficha-de-ciclo`; en el servidor se amplió `cultivos-cierres-tras-cierre.api.prueba.ts` (la marca en el DTO).
+
+**Decisiones del programador**
+
+- El cierre no pide confirmación aparte: la ventana ya es el resumen y el botón dice «Cerrar ciclo».
+- El editor de `subproducto_tras_cierre` lee las variables hermanas con `GET /configuracion`; una cuenta recién escrita cuenta cuando se guarda (no antes).
+- ~~Los contratos de renta se rotulan «Contrato 1, 2…» por orden, porque la propuesta no trae su número.~~ Resuelto: `AjusteDeRentaDto` lleva `numeroDeContrato` (ver «CU-8c: hallazgos de la revisión de Opus»).
+
+**Pendientes**
+
+- ~~Fecha del último devengo, precio propuesto (decisión 9) y número del contrato en el DTO.~~ Resueltos en «CU-8c: hallazgos de la revisión de Opus».
+- CU-7g quedan los puntos (4) (precio de referencia en Registrar cosecha) y (5) solo en lo que el servidor mande como aviso de la cosecha (los rechazos ya se muestran con su texto).
+- Un nombre de producto en los precios en finca sale de las cosechas del ciclo; sin permiso de ver cosechas se rotula «Producto».
+
+### CU-8c: hallazgos de la revisión de Opus (2026-12-21)
+
+**Respuesta del representante del usuario (2026-12-21), hallazgos de CU-8c**
+
+Dictámenes: el contador y el agrónomo dicen «correcto con ajustes» y coinciden en los cinco puntos. El contador pide que lo anotado siga editable hasta confirmar, que se vean las reversiones (el monto solo con `costos.ver`), que el campo salga de `detalles` del error, que se oculte la valuación sin `costos.ver` y que la decisión 9 siga en CU-8c. El agrónomo pide la lista completa de precios con su origen, las reversiones en cantidad y unidad, el campo en la misma ventana, que se pueda cerrar sin `costos.ver` y que la decisión 9 siga en CU-8c porque los precios del maíz y la papaya cambian con la temporada. Con esos dictámenes quedan cumplidas las confirmaciones que el diseño pedía a los especialistas.
+
+1. **Precios en finca.**
+   - La ventana muestra todos los `preciosDeReferencia` de la propuesta, cada uno con su origen: «de la cosecha», «anotado al cerrar» o «del catálogo».
+   - El precio copiado de la cosecha solo se lee y se corrige en la cosecha.
+   - El anotado y el del catálogo se editan y se borran hasta pulsar «Cerrar ciclo».
+   - Los campos salen de la propuesta más los artículos que ya están en `edicion.precios`, para que un recálculo no quite un campo a media cifra.
+   - Se corrige la prueba `solo anota precio de lo que usa el catálogo`.
+   - No se configura.
+2. **Reversiones de la renta.**
+   - Siempre se muestran y solo se leen: el número de contrato, la cantidad en la unidad de la renta («se revierten 3 qq de maíz devengados de más»), el porcentaje y el motivo.
+   - El monto en quetzales sale solo con `cultivos.costos.ver`.
+   - No se configura.
+3. **Error que pide un dato de la ventana.**
+   - Con `renta_sin_valor_para_ajustar` o `precio_de_referencia_faltante_al_cerrar`, la ventana ofrece el campo a partir de `detalles.contratoId` o `detalles.articuloId`, con el número de contrato o el producto, la unidad y «Q por unidad».
+   - «Cerrar ciclo» se habilita cuando el dato está anotado y la propuesta se recalcula.
+   - Sin `costos.ver` no se ofrece el campo. Sale el mensaje «Falta el valor de la renta del contrato N (o el precio en finca de [producto]); lo anota alguien con permiso de ver costos», sin cifras.
+   - No se configura.
+4. **Vista sin valores ni precios.**
+   - Sin `cultivos.costos.ver` se ocultan el valor de mercado y el precio en finca.
+   - Ese usuario sí puede cerrar: el servidor valúa con último devengo y luego precio de referencia.
+   - También puede bajar la renta hasta 0 con motivo, porque es una cantidad y queda auditada.
+   - No se exige `costos.ver` para cerrar.
+   - No se configura: lo decide el permiso de cada rol.
+5. **Decisión 9 (devengo antiguo).** Se queda en CU-8c, con una mini-corrección del servidor.
+   - `AjusteDeRentaDto` lleva `numeroDeContrato`, que reemplaza el rótulo «Contrato 1, 2…».
+   - También lleva `fechaDelUltimoDevengo` (puede ser nula) y `precioPropuesto` con su origen (`cosecha_reciente`, `referencia` o `ultimo_devengo`).
+   - El precio propuesto sale de la cosecha más reciente del mismo artículo en el ciclo. Si no hay o es más vieja que el último devengo, se usa el precio de referencia a la fecha del cierre.
+   - Aviso «El último devengo es de [fecha]; revise el valor»: avisa pero no bloquea, y el valor sigue editable.
+   - `diasParaDevengoAntiguo` se lee de la configuración pública de la sesión.
+   - Configuración: `cultivos.renta_en_especie.dias_para_devengo_antiguo` = 90 por omisión, en empresa y cuenta. El valor 0 apaga el aviso.
+   - Apagar el aviso por contrato con precio pactado: no se hace por ahora, porque Parcelas no guarda un precio pactado de la renta en especie. Queda pendiente para Parcelas.
+
+CU-8c no se da por hecho mientras falten los puntos 1 a 5. Nada se escala al dueño: no hay dinero, nada es irreversible, no cambia ninguna decisión suya y los especialistas coinciden.
+
+**Hecho (2026-12-21)**
+
+- **Servidor (sin migraciones).** `AjusteDeRentaDto` suma `numeroDeContrato`, `articuloId`, `articuloNombre`, `unidad`, `porcentaje`, `fechaDelUltimoDevengo` (el mes del último devengo, nulo en el cierre ya guardado) y `precioPropuesto` (`valor` y `origen`; nulo sin `costos.ver`, en lo que se revierte y en el cierre guardado). Lo calcula `precioPropuestoDeRenta` (dominio, con prueba): la cosecha más reciente del mismo artículo con precio copiado y posterior al último devengo; si no, el de referencia del catálogo; si no hay, el del último devengo. Las lecturas del cierre guardado traen el número de contrato, el producto y la unidad con un `join`. `RentaSinValorParaAjustar` lleva en `detalles` el artículo y la unidad. `dias_para_devengo_antiguo` acepta 0 (apaga el aviso).
+- **Precios (1).** `preciosDeLaVentana` junta los de la propuesta, los artículos con algo escrito y el que pidió el servidor, ordenados por nombre; cada uno con su origen. El de la cosecha se lee; los demás se editan hasta cerrar.
+- **Reversiones (2).** La ventana pasa todos los ajustes; la reversión sale con el número de contrato, cantidad con unidad, producto, porcentaje y, con `costos.ver`, el monto.
+- **Dato que pide el error (3).** `datoQueFalta` lee `detalles`; el dato se queda en la ventana hasta que la propuesta se calcula (no se va a media cifra) y la propuesta se descarta mientras haya error, así que «Cerrar ciclo» solo se habilita al recalcularse.
+- **Sin `costos.ver` (4).** No se ofrecen el valor de mercado ni los precios en finca; sí la cantidad a devengar y su motivo.
+- **Devengo antiguo (5).** Con más de `dias_para_devengo_antiguo` días del último devengo al cierre sale el aviso «El último devengo es de [fecha]; revise el valor.» y, si el servidor propuso precio, el botón «Usar Q … por unidad» con su origen.
+- Pruebas nuevas: `dato-que-falta`, `precios-del-cierre`, `ajustes-de-renta-del-cierre` (cliente) y `precio-propuesto-de-renta` más cuatro casos en `casos-uso-de-cierres-renta` (servidor).
+
+**Pendientes**
+
+- **Parcelas:** guardar un precio pactado de la renta en especie para apagar el aviso por contrato.
+- ~~**Servidor:** `preciosDeReferencia` no trae el precio copiado por la cosecha.~~ Resuelto en «CU-8c: hallazgos de la revisión de Opus, segunda vuelta».
+- ~~El precio faltante de un producto no trae su unidad.~~ Resuelto en la segunda vuelta.
+- El mensaje sin `costos.ver` lo escribe el servidor («Falta el precio de referencia de …; lo debe anotar quien tenga permiso de ver costos»), sin cifras.
+
+### CU-8c: hallazgos de la revisión de Opus, segunda vuelta (2026-12-21)
+
+**Respuesta del representante del usuario (2026-12-21), hallazgos de la revisión de CU-8c (segunda vuelta)**
+
+Dictámenes:
+- **Contador:** «correcto con ajustes». En el hallazgo 1, como control interno, lo que se confirma tiene que ser lo que se registra. Prefiere guardar junto con la propuesta la solicitud con que se calculó, revisar el motivo de las bajas contra los ajustes vigentes y no hacerlo configurable. En el hallazgo 2 dice que no es un cambio de alcance. El precio copiado es la base del reparto por valor relativo (NIIF para las PYMES 13.10) y es de cada renglón, no del artículo. Por eso pide una fila por artículo con el promedio ponderado, el número de cosechas y el rango de precios, una fila aparte editable para los renglones sin precio copiado, una prueba que cuadre con la liquidación, sin migración.
+- **Agrónomo:** «correcto con ajustes». En el hallazgo 1 pide el botón apagado y «Calculando…» mientras se recalcula, sin espera muda cuando la señal es mala. En el hallazgo 2 dice que hay que cumplirlo en CU-8c. Pide una fila por artículo con la fecha de la cosecha más reciente, el número de cosechas y el rango de precios, cada precio con su unidad (qq, caja, ciento, libra), solo lectura con el enlace «Corregir en la cosecha» y todo oculto sin `cultivos.costos.ver`.
+
+Con estos dictámenes quedan cumplidas las confirmaciones que se pedían a los especialistas.
+
+1. **No se cierra con una propuesta vieja.**
+   - «Cerrar ciclo» queda apagado y la ventana dice «Calculando…» mientras haya un recálculo esperando o una petición en curso.
+   - La propuesta guarda la solicitud con que se calculó. Si no coincide con `solicitudDeCierre(edicion)`, no se cierra.
+   - `faltaParaCerrar` y `hayBajaSinMotivo` se revisan contra lo que está escrito ahora.
+   - La regla de cuándo se puede confirmar va en una función pura con su prueba `*.prueba.ts`.
+   - No se configura: es un control, no una preferencia.
+2. **Precios de la cosecha en la propuesta.** Es lo que ya se decidió en el punto 1 de la respuesta anterior; no es un cambio de alcance. Se quita el pendiente «Si se quiere verlo, se suma al liquidar el cierre».
+   - `preciosDeReferencia` suma, por artículo con renglones de precio copiado, una entrada con origen `cosecha`. Lleva la cantidad total, la unidad, el valor relativo total y el precio promedio ponderado (valor ÷ cantidad).
+   - Si los precios difieren, la entrada también lleva el número de cosechas, el precio mínimo y el máximo, y la fecha y el precio de la cosecha más reciente.
+   - Se muestra así: «De la cosecha: Q x por [unidad], promedio de n cosechas (de Q a a Q b; la última, Q c el [fecha])».
+   - Solo se lee, con el enlace «Corregir en la cosecha», que solo ve quien tiene permiso de editar cosechas.
+   - Precedencia: el precio anotado o el del catálogo valúa solo los renglones sin precio copiado. Si un artículo tiene renglones de las dos clases, salen dos filas: la de la cosecha, que solo se lee, y la editable para el resto.
+   - Todos los precios llevan su unidad. `precio_de_referencia_faltante_al_cerrar` también la lleva en `detalles`, así que el campo deja de decir «Q por unidad».
+   - Sin `cultivos.costos.ver` se ocultan, como en el punto 4 anterior.
+   - Prueba de API: dos cosechas del mismo artículo a precios distintos y otro artículo sin precio copiado. El promedio y la suma de valores tienen que cuadrar con el reparto de la liquidación.
+   - No hace falta migración y no se configura: es transparencia del cálculo y no depende del rubro ni del régimen.
+
+CU-8c no se da por hecho mientras falten estos dos puntos. Nada se escala al dueño: no se gasta dinero, nada es irreversible, no cambia ninguna decisión suya y los especialistas coinciden.
+
+**Hecho (2026-12-21)**
+
+- **Punto 1 (cliente).** `confirmacion-del-cierre.ts` (puro, con prueba): `propuestaVigente` exige propuesta, ningún recálculo esperando ni en curso y que la solicitud con que se calculó (`calculadaPara`) sea igual a `solicitudDeCierre(edicion)`; `faltaParaConfirmar` la pone antes de `faltaParaCerrar`, así la baja sin motivo se revisa contra lo escrito ahora. `usarPropuestaDeCierre` (archivo propio) anota `calculadaPara` y expone `calculando` (espera o petición) y `vigente`; el botón se apaga con `vigente` y dice «Calculando…», y el resumen se atenúa con `aria-busy`.
+- **Punto 2 (servidor, sin migración).** `preciosDeLaCosecha` (dominio, con prueba) resume por artículo los renglones del conjunto con precio copiado: cantidad, valor, número de cosechas, promedio ponderado y, si difieren, mínimo, máximo y la cosecha más reciente. `preciosDeLaPropuesta` los une a los anotados o del catálogo (filas aparte) y pone la unidad de cada uno con `ConsultasParaCerrar.unidadesDeArticulos` (nombre de la unidad base). Sin `costos.ver` los precios y el valor salen nulos. `PrecioParaRepartirFaltante` lleva `unidad` en `detalles` y en el mensaje. El cierre guardado no cambia (solo guarda anotado y catálogo).
+- **Punto 2 (cliente).** Una fila por artículo y clase (`llaveDelPrecio`); la de la cosecha con `textoDelPrecioDeCosecha` y el enlace «Corregir en la cosecha» (se abre aparte para no perder lo escrito), visible con `cultivos.cosechas.anular` (Cultivos no tiene permiso `editar` de cosechas: corregir una cosecha es anularla y registrarla de nuevo). El campo editable dice «Q por [unidad]».
+- Pruebas: `precios-de-la-cosecha` (dominio, incluye el cuadre con `liquidarCierre`), caso de la propuesta y del faltante con unidad en `casos-uso-de-cierres`, `cultivos-cierres-precios-de-la-cosecha.api` (dos cosechas a precios distintos, otro artículo anotado, cuadre con el cierre y vista sin `costos.ver`), y en el cliente `confirmacion-del-cierre`, `precios-del-cierre` y `dato-que-falta`.
+
+**Pendientes**
+
+- El precio promedio y el rango se reconstruyen del valor copiado (cantidad × precio redondeado a centavos), no del precio original de seis decimales: en cantidades muy pequeñas el último decimal puede diferir.
+
+### CU-8c: hallazgos de la revisión de Opus, tercera vuelta (2026-12-21)
+
+**Respuesta del representante del usuario (2026-12-21) a los hallazgos de la revisión de CU-8c**
+
+Dictámenes:
+- **`agronomo-guatemala`, correcto con ajustes.**
+  - «Sin absorber» dice lo contrario de `absorbido` y se confunde con `costos_agricolas_no_absorbidos` (NIIF para las Pymes 13.9).
+  - El devengo de la renta en especie es por mes. La pantalla debe decir «del mes de» y una cosecha del mismo mes no cuenta como posterior.
+  - El precio que se propone es el precio en finca de la última cosecha, que es lo que hoy paga el coyote o el intermediario.
+  - Pide botón «Reintentar» porque en el campo la señal se cae.
+  - Los contratos se conocen por su contraparte y su número, no por el orden en la lista.
+  - El producto debe llevar nombre y no «Producto».
+  - Recomienda congelar el porcentaje en el cierre, porque la renta se renegocia cada temporada.
+  - Recomienda un paso propio para el cliente de la carga inicial.
+- **`contador-guatemala`, correcto con ajustes.**
+  - Rótulos: «Diferencia del cierre», «Ajuste al inventario» y «Ajuste a resultados», que sirvan con signo, con dos pruebas (diferencia positiva y negativa).
+  - El porcentaje del contrato se congela en el cierre (pista de auditoría: NIA 230 y NIA 500; Código de Comercio, art. 368). Recomienda subirlo a medio.
+  - El precio del catálogo es solo una propuesta editable, con el rótulo «vigente hoy»: el soporte es el valor que se guarda en el cierre.
+  - El devengo se muestra «del mes de».
+  - El número del contrato es necesario para cruzar el ajuste con su soporte.
+  - En la carga inicial, «ligar activo» advierte que el costo queda en Activos fijos.
+
+Decisiones:
+
+1. **Rótulos del cierre (hallazgo medio).**
+   - Se muestran tres renglones:
+     - «Diferencia del cierre» (ayuda: «Costo real menos costo provisional de lo cosechado»).
+     - «Ajuste al inventario» (`absorbido`; ayuda: «Parte de la diferencia que se suma a lo cosechado que aún está en bodega, o se resta si es negativa»).
+     - «Ajuste a resultados (ya vendido o consumido)» (`aResultados`; ayuda: «Parte de la diferencia que va a costo de ventas o al gasto del destino»).
+   - Los montos llevan signo y pasan por `formatearMonto`. La palabra «absorber» no se usa en esta pestaña.
+   - Pruebas en `detalles-de-cierre.prueba.ts`: un caso con diferencia positiva y otro con diferencia negativa, los dos con `absorbido` y `aResultados` llenos, que revisan los rótulos y que la suma da la diferencia.
+   - Fijo: es terminología contable.
+2. **Porcentaje congelado (sube a medio y va en este paso).**
+   - `ajustes_de_renta_al_cerrar` guarda el porcentaje usado (y la base, si `arquitecto-de-datos` lo ve necesario) en una migración nueva. Las filas que ya existen se llenan con el porcentaje vigente al migrar; no hay clientes.
+   - `consultas-de-cierres.drizzle.ts` lee el valor congelado y no el `join` al contrato.
+   - La parte de servidor la hace `programador-backend` dentro de CU-8c.
+   - Fijo.
+3. **Precio propuesto.**
+   - Orden de la propuesta: lo que anota quien cierra, luego el último devengo. Si el devengo pasa de `dias_para_devengo_antiguo`, se propone el precio en finca de la cosecha más reciente. Al final, el precio de referencia del catálogo, rotulado «Precio de referencia vigente hoy».
+   - Siempre es editable.
+   - Se corrige la decisión 9 de la tercera revisión de CU-8: donde dice «el de referencia a la fecha del cierre» debe decir «el vigente hoy», porque el catálogo no guarda historial. El soporte es el valor que queda guardado en el cierre.
+   - Un historial de precios queda como posible paso futuro.
+4. **Último devengo.**
+   - El servidor manda el mes del último devengo y `diasParaDevengoAntiguo`.
+   - El aviso dice «El último devengo es del mes de [mes aaaa]; revise el valor».
+   - La antigüedad se cuenta desde el último día de ese mes.
+   - Una cosecha del mismo mes no cuenta como posterior al devengo.
+   - Sin clave nueva: sigue `cultivos.renta_en_especie.dias_para_devengo_antiguo` (90, empresa y cuenta).
+5. **Contrato identificado.** El DTO del ajuste de renta trae el número o identificador del contrato y el nombre del arrendante. La pantalla muestra «[Arrendante], contrato [número]».
+6. **Nombre del producto.**
+   - La propuesta trae el nombre del artículo, que no es dato reservado (los montos sí lo son).
+   - Si falta, se usa el nombre del cultivo del ciclo con su papel (principal, coproducto o subproducto). «Producto» ya no se usa.
+7. **Arreglos de pantalla (fijos).**
+   - Botón «Reintentar» junto al mensaje cuando falla la propuesta.
+   - Una sola petición de propuesta al abrir la ventana: el `watch` no se dispara por el reemplazo que hace `abrir`.
+   - «Usar Q…» con `formatearMonto`.
+   - «Heredado: …» con el texto de la opción.
+   - `CampoDeCuentaDeOtrosIngresos` dice distinto si falta el permiso, si Contabilidad está apagada o si falló la red.
+   - Se acepta que el editor de `subproducto_tras_cierre` tome la cuenta guardada (`GET /configuracion`). Queda anotado.
+8. **Propuesta sin `cultivos.costos.ver`.** No se manda `cosecha.rango`; `ultimaFecha` sí se manda. `seguridad` lo confirma en su próxima revisión. No frena el paso.
+9. **Cliente de la carga inicial: paso propio CU-9c (frontend), no en CU-8c.**
+   - Contenido:
+     - Saldo inicial del ciclo con fecha de corte, renglones por rubro y total. Los montos solo se muestran con `costos.ver`.
+     - Corregir el saldo, con motivo, y quitarlo.
+     - Ligar y desligar el activo en la plantación, con la advertencia de que el costo queda en Activos fijos y no se duplica en Cultivos.
+     - Las columnas nuevas del Excel.
+   - Condición: sale después del filtro de cifras de los cierres guardados (Empresas, compartido con PL-13) y de las revisiones pendientes de `seguridad` y `arquitecto-de-datos` de CU-9.
+   - Se agrega su fila en §16, que depende de CU-9.
+10. **Unión.** Al traer la base (CU-7f, CU-8 y CU-9 ya están), los conflictos se resuelven conservando lo de ambos lados.
+
+Por qué:
+- Se siguen los especialistas que traen argumentos. Lo contable queda fijo.
+- Un cierre ya hecho no cambia aunque se cambie el contrato.
+- La pantalla se ajusta al trabajo real: señal mala en el campo, contratos conocidos por su arrendante, renta que se renegocia por temporada.
+- No hay configuración nueva: la única elección de negocio (los días del devengo antiguo) ya es configurable.
+
+No se escala al dueño: no hay gasto, nada irreversible sobre datos reales (no hay clientes), no se cambia una decisión suya ni la identidad del producto, y los especialistas coinciden.
+
+**Hecho (2026-12-21)**
+
+- **Decisión 1.** `detalles-de-cierre.ts`: los tres renglones con su ayuda (`DetalleDeRegistro` y `DatosDelRegistro` ganan `ayuda`); se quitó «Ajustado al inventario» porque es la suma de los otros dos. Pruebas con diferencia positiva y negativa.
+- **Decisión 2 (servidor).** Migración `0054` (`porcentaje numeric(5,2)` en `ajustes_de_renta_al_cerrar`, con su check, llenada al migrar con el porcentaje vigente del contrato). `AjusteDeRentaNuevo.porcentaje` se guarda al cerrar y `consultas-de-cierres.drizzle.ts` lo lee de la fila, no del contrato. La base (cantidad, valor y monto) ya estaba en la fila: no hizo falta otra columna. Prueba de API que cambia el contrato después de cerrar. Queda nulo solo si el contrato ya no tenía porcentaje al migrar.
+- **Decisión 3.** `precioPropuestoDeRenta` toma el orden nuevo (último devengo; si es antiguo, cosecha de un mes posterior; al final el catálogo) y el rótulo «Precio de referencia vigente hoy». Si el devengo es antiguo y no hay cosecha posterior se queda el precio del último devengo antes que el catálogo (se siguió el orden de la decisión al pie de la letra).
+- **Decisión 4.** `AjusteDeRentaDto.mesDelUltimoDevengo` (antes `fechaDelUltimoDevengo`), `PropuestaDeCierreDto.diasParaDevengoAntiguo` (de la política de renta, que ahora lee la clave), `formatearMes` en `formato.ts` y la antigüedad contada desde el último día del mes (`devengoEsAntiguo`, igual en cliente y servidor).
+- **Decisión 5.** `ContratoDeRenta.contraparte` (de Parcelas) y `AjusteDeRentaDto.arrendante`; la pantalla dice «[Arrendante], contrato [número]».
+- **Decisión 6.** La propuesta ya traía `articuloNombre`; el cliente usa `nombreDeRespaldo(cultivo, papel)` («Frijol (principal)») si falta. Sin saber el papel se supone el principal.
+- **Decisión 7.** «Reintentar» (`pedir`), `pedirAlAbrir` (una sola petición; `usar-propuesta-de-cierre.prueba.ts`), «Usar» con `formatearMonto`, `textoDeLaOpcionHeredada`, y `motivoDelFalloDeLasCuentas` (permiso, Contabilidad apagada —el 403 del guardia de módulo— o red).
+- **Decisión 8.** `DetalleDelPrecioDeCosecha` trae `ultimaFecha` aparte; `rango` (con precios) va nulo sin `costos.ver`. Prueba de API.
+- **Pendientes:** (a) CU-9c, el cliente de la carga inicial (fila nueva en la tabla de pasos); (b) `seguridad` confirma la decisión 8 en su próxima revisión; (c) un historial de precios de referencia, posible paso futuro; (d) el editor de `subproducto_tras_cierre` toma la cuenta guardada (`GET /configuracion`), aceptado; (e) el papel del producto sin nombre se supone principal.
+
 ### CU-9 hecho (2026-12-21, servidor)
 
 Paso de la carga inicial (EM-2, §8). Migraciones `0052` (dos funciones `security definer`) y `0053` (`cultivos.resumen_de_carga_inicial`, `security definer`). Sin configuración nueva. Un permiso nuevo.
@@ -4301,3 +4516,15 @@ La frase anterior del pendiente («el saldo se corrige anulando el ciclo») era 
 *Por qué:* el dueño acepta lo que recomiendan los especialistas cuando trae argumentos. Prefiere lo conservador con los impuestos (no duplicar la depreciación), mensajes claros en vez de rechazos sin explicación y no romper un control. Esto completa la respuesta anterior del 2026-12-21 sobre corregir la carga inicial, para que quitar un saldo no deje una trampa.
 
 *Nota del programador:* hecho en `soloSaldoInicialQuitado` (`filas-del-saldo-inicial.ts`) y en el mensaje de `PlantacionNoLigadaALaCarga`. «Movimiento real anulado rechaza» se prueba en unidad (`filas-del-saldo-inicial.prueba.ts`), no por la API. Pruebas de API: `cultivos-carga-inicial-ligadura-y-desligadura` y `cultivos-carga-inicial-desligar-iniciada-en-cultivos`. Pendiente fuera de CU-9: la acción «revertir inicio de producción».
+
+## CU-7g hecho (2026-12-21)
+
+**Qué ya había hecho CU-8c** (rama `worktree-wf_215d1554-e1b-54`, que CU-7g trae con un merge): puntos (1) grupo «Cerrados (solo subproductos)» con «se puede anotar hasta el {fecha}» y productos solo de subproducto; (2) cuenta de otros ingresos (solo resultados, detalle, activas y acreedoras) y editor de `subproducto_tras_cierre` que no deja elegir `otros_ingresos` sin cuenta, con la advertencia del 31 de diciembre; (3) aviso sin bloquear cuando `subproducto_aparte = rechazar` y `subproducto_tras_cierre` es otro valor.
+
+**Hecho en CU-7g:**
+- Punto (5): cuando el servidor rechaza con `subproducto_fuera_de_ventana`, `subproducto_importante_tras_cierre`, `cosecha_anterior_al_cierre` o `cuenta_de_otros_ingresos_invalida`, el texto del servidor queda fijo en la pantalla (`errores.general`, `role="alert"`) además del aviso emergente, que desaparece solo; así el encargado alcanza a leer la fecha límite, el umbral y el camino (Ventas o reabrir el ciclo). Lógica pura en `composables/cosechas/errores-de-subproducto.ts` (con prueba). El texto no se reescribe en el cliente.
+- Descripciones de `cultivos.cosechas.umbral_subproducto_importante` (valor neto, costos de venta de cada renglón, rechazo con `sin_valor` y `costo_cero`, no interviene con `otros_ingresos`) y de `subproducto_tras_cierre` (la pantalla impide `otros_ingresos` sin cuenta; si se guarda por otra vía la cosecha se rechaza con `cuenta_de_otros_ingresos_invalida`; con el ciclo cerrado rige solo esta clave).
+
+**Punto (4), campo de precio en Registrar cosecha: no se programa (decisión).** Es opcional en el diseño y hoy no tendría efecto: la restricción `productos_de_cultivo_precio_valido` obliga a que todo coproducto y subproducto tenga precio de referencia; solo el principal puede no tenerlo y el principal no entra al umbral. Además la lista de productos para cosechar no trae precios, y la API de cosechas no recibe un precio ni lo guardaría en el catálogo (exigiría `cultivos.productos.editar` y un cambio de servidor). Si algún día se permite un subproducto sin precio, se retoma como paso con servidor.
+
+**Pendientes:** ninguno de cliente. Siguen con dueño los de CU-8c: ayuda sobre el paso de `otros_ingresos` a rebaja del costo al anular y volver a anotar (aviso `cosechas_tras_cierre_fuera_del_costo`) y la carga inicial.

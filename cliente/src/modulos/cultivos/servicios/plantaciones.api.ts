@@ -61,6 +61,18 @@ export interface DatosDePlantacion extends DatosDeEdicionDePlantacion {
   parcelas: DatosDeSuperficie[];
 }
 
+/** Una recomendación del servidor tras pasar la plantación a producción o deshacerlo; no impide el paso. */
+export interface AvisoDePlantacion {
+  codigo: string;
+  mensaje: string;
+}
+
+/** Lo que responde pasar a producción o deshacer el inicio: la plantación y los avisos. */
+export interface ResultadoDePlantacion {
+  plantacion: Plantacion;
+  avisos: AvisoDePlantacion[];
+}
+
 /** Los filtros de la lista; solo viaja lo que tiene valor. */
 export interface FiltrosDePlantaciones {
   localidadId?: string | null;
@@ -101,6 +113,21 @@ export class ApiPlantaciones {
 
   actualizar(id: string, datos: DatosDeEdicionDePlantacion) {
     return this.http.reemplazar<Plantacion>(`${RUTA}/${id}`, datos);
+  }
+
+  /** Entrega el saldo de la formación a Activos fijos y pasa la plantación a producción. */
+  iniciarProduccion(id: string, fecha: string) {
+    return this.http.crear<ResultadoDePlantacion>(`${RUTA}/${id}/iniciar-produccion`, { fecha });
+  }
+
+  /** Deshace el paso a producción: la plantación vuelve a formación. */
+  anularInicio(id: string, motivo: string) {
+    return this.http.crear<ResultadoDePlantacion>(`${RUTA}/${id}/anular-inicio`, { motivo });
+  }
+
+  /** Da de baja la plantación en producción (renovación, zoca, plaga…). */
+  retirar(id: string, datos: { causa: string; fecha: string }) {
+    return this.http.crear<Plantacion>(`${RUTA}/${id}/retirar`, datos);
   }
 }
 

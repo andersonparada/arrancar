@@ -28,6 +28,13 @@ export function medicionDeUnProducto(renglon: RenglonDeCosecha): string {
     : metodo;
 }
 
+/** La marca de la cosecha anotada con el ciclo ya cerrado: no entra al costo del ciclo aunque se reabra. */
+const DETALLE_TRAS_CIERRE: DetalleDeRegistro = {
+  etiqueta: 'Recibida tras el cierre',
+  valor: 'Fuera del costo del ciclo',
+  largo: true,
+};
+
 /** Lo que muestra la tarjeta; el costo solo si el servidor lo mandó. */
 export function resumenDeCosecha(cosecha: Cosecha): DetalleDeRegistro[] {
   const detalles: DetalleDeRegistro[] = [
@@ -39,6 +46,7 @@ export function resumenDeCosecha(cosecha: Cosecha): DetalleDeRegistro[] {
   if (cosecha.costoTotal !== null) detalles.push({ etiqueta: 'Costo', valor: formatearMonto(cosecha.costoTotal) });
   if (cosecha.avisoDeCarencia)
     detalles.push({ etiqueta: 'Aviso', valor: 'Antes de la carencia de un insumo', largo: true });
+  if (cosecha.recibidaTrasCierre) detalles.push(DETALLE_TRAS_CIERRE);
   if (cosecha.estado === 'anulada')
     detalles.push({ etiqueta: 'Motivo de la anulación', valor: cosecha.motivoDeAnulacion ?? '—', largo: true });
   return detalles;

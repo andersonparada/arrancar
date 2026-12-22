@@ -1,4 +1,4 @@
-import { computed, ref } from 'vue';
+import { computed, ref, type Ref } from 'vue';
 import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import { usarCarga } from '@/modulos/core/composables/usar-carga';
 import { apiCiclos, type Ciclo } from '../../servicios/ciclos.api';
@@ -9,6 +9,8 @@ import { usarCostosDelCiclo } from '../labores/usar-costos-del-ciclo';
 import { usarLabores } from '../labores/usar-labores';
 import { usarPerdidas } from '../perdidas/usar-perdidas';
 import { usarPresupuesto } from '../presupuesto/usar-presupuesto';
+import { usarCierreVigente } from '../cierres/usar-cierre-vigente';
+import { usarAccionesDeCierre } from '../cierres/usar-cierre-de-ciclo';
 import { usarAccionesDeCiclo } from './usar-acciones-de-ciclo';
 
 /** Quién mira la ficha: qué pestañas le tocan. El presupuesto y los costos son dinero: solo con `costos.ver`. */
@@ -18,27 +20,26 @@ export interface QuienMiraElCiclo {
   veAplicaciones: boolean;
   veCosechas: boolean;
   vePerdidas: boolean;
+  /** El ciclo está cerrado y el usuario ve costos: se agrega la pestaña «Cierre». */
+  veCierre?: boolean;
 }
 
-/** Las pestañas de la ficha según lo que el usuario puede ver. */
-export function pestanasDeCiclo({
-  veCostos,
-  veLabores,
-  veAplicaciones,
-  veCosechas,
-  vePerdidas,
-}: QuienMiraElCiclo): { clave: string; texto: string }[] {
-  return [
-    { clave: 'resumen', texto: 'Resumen' },
-    ...(veLabores ? [{ clave: 'labores', texto: 'Labores' }] : []),
-    ...(veAplicaciones ? [{ clave: 'insumos', texto: 'Insumos' }] : []),
-    ...(veCosechas ? [{ clave: 'cosechas', texto: 'Cosechas' }] : []),
-    ...(vePerdidas ? [{ clave: 'perdidas', texto: 'Pérdidas' }] : []),
-    { clave: 'produccion', texto: 'Producción esperada' },
-    ...(veCostos ? [{ clave: 'presupuesto', texto: 'Presupuesto' }] : []),
-    ...(veCostos ? [{ clave: 'costos', texto: 'Costos' }] : []),
-    ...(veCostos ? [{ clave: 'divisiones', texto: 'Divisiones' }] : []),
+/** Las pestañas de la ficha según lo que el usuario puede ver; «Resumen» siempre y «Cierre» al final. */
+export function pestanasDeCiclo(quien: QuienMiraElCiclo): { clave: string; texto: string }[] {
+  const { veCostos, veLabores, veAplicaciones, veCosechas, vePerdidas, veCierre = false } = quien;
+  const candidatas: Array<[boolean, string, string]> = [
+    [true, 'resumen', 'Resumen'],
+    [veLabores, 'labores', 'Labores'],
+    [veAplicaciones, 'insumos', 'Insumos'],
+    [veCosechas, 'cosechas', 'Cosechas'],
+    [vePerdidas, 'perdidas', 'Pérdidas'],
+    [true, 'produccion', 'Producción esperada'],
+    [veCostos, 'presupuesto', 'Presupuesto'],
+    [veCostos, 'costos', 'Costos'],
+    [veCostos, 'divisiones', 'Divisiones'],
+    [veCierre, 'cierre', 'Cierre'],
   ];
+  return candidatas.filter(([visible]) => visible).map(([, clave, texto]) => ({ clave, texto }));
 }
 
 const usarCiclo = (cicloId: string) =>
@@ -77,7 +78,17 @@ function usarListasDelCiclo(cicloId: string, quien: QuienMiraElCiclo) {
   };
 }
 
-/** La ficha de un ciclo: sus datos, su resumen, su presupuesto, sus divisiones y registrar la siembra, dividirlo o anularlo. */
+/** Cerrar y reabrir el ciclo, y el cierre vigente que muestra su pestaña; cerrar o reabrir mueve dinero: recarga todo. */
+function usarCierresDelCiclo(entrada: {
+  ciclo: Ref<Ciclo | null>;
+  pestana: Ref<string>;
+  recargar: () => Promise<void>;
+}) {
+  const { ciclo, pestana, recargar } = entrada;
+  return { cierreVigente: usarCierreVigente(ciclo, pestana), cierres: usarAccionesDeCierre(ciclo, recargar) };
+}
+
+/** La ficha de un ciclo: sus datos, su resumen, su presupuesto, sus divisiones y registrar la siembra, dividirlo, cerrarlo o anularlo. */
 export function usarFichaDeCiclo(cicloId: string) {
   const quien = quienMira(usarSesion().puede);
   const { datos: ciclo, cargando, fallo, cargar } = usarCiclo(cicloId);
@@ -86,19 +97,16 @@ export function usarFichaDeCiclo(cicloId: string) {
     veCostos: quien.veCostos,
     recargarFicha: cargar,
   });
+  const pestana = ref('resumen');
+  const veCierre = computed(() => quien.veCostos && ciclo.value?.estado === 'cerrado');
 
   return {
-    ciclo,
-    cargando,
-    fallo,
-    veCostos: quien.veCostos,
-    pestanas: pestanasDeCiclo(quien),
-    pestana: ref('resumen'),
+    ...{ ciclo, cargando, fallo, pestana, veCostos: quien.veCostos, presupuesto, costos },
+    pestanas: computed(() => pestanasDeCiclo({ ...quien, veCierre: veCierre.value })),
+    ...usarCierresDelCiclo({ ciclo, pestana, recargar: recargarTodo }),
     abierto: computed(() => ciclo.value?.estado === 'planificado' || ciclo.value?.estado === 'en_curso'),
     acciones: usarAccionesDeCiclo(ciclo, cargar),
     divisiones: usarDivisiones(cicloId, ciclo, recargarTodo),
-    presupuesto,
-    costos,
     ...usarListasDelCiclo(cicloId, quien),
   };
 }

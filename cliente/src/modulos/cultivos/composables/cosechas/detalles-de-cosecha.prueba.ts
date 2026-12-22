@@ -44,6 +44,7 @@ const cosecha = (cambios: Partial<Cosecha> = {}): Cosecha => ({
   costoTotal: null,
   valuacion: 'costo',
   avisoDeCarencia: false,
+  recibidaTrasCierre: false,
   observaciones: null,
   estado: 'vigente',
   motivoDeAnulacion: null,
@@ -80,5 +81,11 @@ describe('detalles de la cosecha', () => {
     expect(texto).toMatch(/sale de ella/);
     expect(texto).toMatch(/recupera el costo/);
     expect(resumenDeAnulacionDeCosecha(cosecha())).not.toMatch(/recupera el costo/);
+  });
+
+  it('marca la cosecha recibida tras el cierre y solo esa', () => {
+    const marcas = (c: Cosecha) => resumenDeCosecha(c).filter((d) => d.etiqueta === 'Recibida tras el cierre');
+    expect(marcas(cosecha({ recibidaTrasCierre: true }))).toHaveLength(1);
+    expect(marcas(cosecha())).toHaveLength(0);
   });
 });
