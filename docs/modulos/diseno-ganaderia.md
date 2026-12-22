@@ -1281,7 +1281,7 @@ Pesajes históricos y archivos de básculas: **no** en GA-1 (operación no impor
 | **GAN-12** (HECHO 2026-12-14) | Conteo físico: `conteos`, `lineas_de_conteo`, `animales_contados`, actividad `conteo` en la jornada, cerrar con la foto del sistema, faltante a baja **+ §22.4**. Migraciones `ganaderia/0019_gan12_conteos` y `0020_gan12_foto_del_hato`; decisiones y pendientes al final («GAN-12 hecho») | backend | GAN-9 | — |
 | **GAN-12c** (HECHO 2026-12-14) | Pantalla Conteo y Manga de conteo (por arete). Ver «GAN-12c hecho» | frontend | GAN-12, GAN-9c | — |
 | **GAN-12d** (HECHO 2026-12-22, servidor y cliente) | Alcance del conteo (`finca` o `potrero`) y corte «Sin potrero» en el servidor: `exigirLineasValidas`, la foto, `faltantesDelConteo`, el corte en 0 del cierre y el reporte de GAN-11; configuración `ganaderia.conteos.alcance_predeterminado`. Migraciones `ganaderia/0025_gan12d_alcance_del_conteo` y `0026_gan12d_alcance_de_los_conteos_guardados`. Decisiones y pendientes al final («GAN-12d hecho») | backend + frontend | GAN-12c | — |
-| **GAN-12e** (servidor HECHO 2026-12-22; faltan las pantallas) | `ganaderia.ubicacion.potrero_obligatorio` (sí/no, por empresa, `no` por omisión) en el alta y en los traslados; con GAN-E1 dice «potrero o instalación obligatorio». Los corrales y galpones no son parcelas de uso «corral» (GP-19 = a). Sin migración. Decisiones y pendientes al final («GAN-12e hecho») | backend + frontend | GAN-12c | — |
+| **GAN-12e** (HECHO 2026-12-22, servidor y cliente) | `ganaderia.ubicacion.potrero_obligatorio` (sí/no, por empresa, `no` por omisión) en el alta y en los traslados; con GAN-E1 dice «potrero o instalación obligatorio». Los corrales y galpones no son parcelas de uso «corral» (GP-19 = a). Sin migración. Decisiones y pendientes al final («GAN-12e hecho») | backend + frontend | GAN-12c | — |
 | **GAN-11** (HECHO 2026-12-14; Excel de operación con notas de alcance y atípicos, 2026-12-15) | Reportes de §13 (consultas y exportar; precios quitados por el servidor; límite de solicitudes); respuesta a `empresas.revisar_cierre_de_carga` **+ §22.4**. Migraciones `ganaderia/0021_gan11_reportes`, `0022_gan11_revision_de_cierre`, `0023_gan11_correcciones_de_reportes` y `0024_gan11_indicadores_del_periodo`; decisiones y pendientes al final («GAN-11 hecho») | backend | GAN-9, GAN-8, GAN-6, GAN-12 | — |
 | **GAN-11v** (HECHO 2026-12-15) | Validación con `experto-ganadero` y `representante-del-usuario` de los indicadores, la categoría contra la edad, las existencias y las cabezas-día; ajustes en `existencias-del-hato.ts`, `indicadores-del-hato.ts`, `categoria-contra-la-edad.ts`, `ganado-ajeno.ts` y la migración `0023` (aún sin unir); tres claves de configuración nuevas; pruebas de aislamiento y de contenido; ver «GAN-11v hecho» | backend | GAN-11 | — |
 | **GAN-11c** (HECHO 2026-12-15; segunda revisión corregida 2026-12-16) | Pantallas de reportes (§13): los trece reportes en la sección Reportes y el kárdex desde la ficha del animal, con todo lo pendiente de GAN-11v y de las revisiones. Ver «GAN-11c hecho». Pendiente: `litros_por_botella` configurable por empresa | frontend | GAN-11 | — |
@@ -2908,9 +2908,13 @@ Alcance del conteo y corte «Sin potrero», servidor (respuesta del representant
   2. *No se toca lo ya registrado:* los animales que no tienen potrero siguen igual, y anular un traslado los devuelve a su
      ubicación anterior aunque fuera sin potrero.
 - **Pendiente.**
-  1. Pantallas: marcar el potrero como obligatorio con `sesion.config('ganaderia.ubicacion.potrero_obligatorio', false)` en
-     el alta del animal y en el traslado, y validarlo antes de enviar.
-  2. **La pantalla de compras no tiene campo de potrero** (ni la compra ni sus filas): con la opción encendida, hoy no se
-     puede registrar una compra desde la pantalla. El servidor ya recibe `parcelaId` en cada animal de la compra; el error
-     llega con `campo: 'parcelaId'`, sin número de fila.
-  3. Con GAN-E1 la opción dirá «potrero o instalación obligatorio».
+  1. Con GAN-E1 la opción dirá «potrero o instalación obligatorio».
+
+### GAN-12e, cliente (2026-12-22)
+
+- *Un solo selector* (`componentes/potreros/CampoDePotrero.vue`) para el alta, «Mover» y la compra: con la opción encendida se
+  marca como requerido, la opción vacía dice «Elija un potrero» y, si la finca no tiene potreros, explica que hay que crearlos.
+- *Alta y compra:* sin potrero no se envía; el error sale en el campo y en un aviso (en el celular el botón queda lejos).
+- *Mover:* el botón sigue deshabilitado y dice «Elija el potrero de destino».
+- *Compra:* un solo «Potrero que los recibe» para todos los animales (opcional si la empresa no lo pide), que se manda como
+  `parcelaId` en cada uno y sale en el resumen de confirmación. Repartirlos en varios potreros se hace después con «Mover».

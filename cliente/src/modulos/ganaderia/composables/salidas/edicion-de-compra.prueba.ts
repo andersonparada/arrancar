@@ -39,4 +39,12 @@ describe('edición de la compra', () => {
     const texto = resumenDeCompra(lista(), { finca: 'La Esperanza', vendedor: null });
     expect(texto).toContain('1 animal (1 hembra) comprados a Don Luis a la finca La Esperanza');
   });
+  it('manda el potrero en cada animal y lo exige si la empresa lo pide', () => {
+    expect(erroresDeCompra(lista(), enKilos, true).parcelaId).toContain('potrero');
+    expect(datosDeCompra(lista(), enKilos, true)).toBeNull();
+    const datos = datosDeCompra({ ...lista(), parcelaId: 'p1' }, enKilos, true);
+    expect(datos?.animales[0]?.parcelaId).toBe('p1');
+    const texto = resumenDeCompra(lista(), { finca: 'La Esperanza', vendedor: null, potrero: 'La Loma' });
+    expect(texto).toContain('a la finca La Esperanza, potrero La Loma');
+  });
 });

@@ -6,10 +6,13 @@ import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import TarjetaBase from '@/modulos/core/componentes/TarjetaBase.vue';
 import type { OpcionDeRegistro } from '@/modulos/core/utilidades/edicion';
 import { hoyEnIso } from '../../composables/animales/edicion-de-animal';
+import { opcionesDePotreros } from '../../composables/animales/opciones-de-animal';
 import { NOMBRES_DE_PROPOSITO } from '../../composables/animales/textos-de-animales';
 import { opcionesDeEspecie, type Especie } from '../../composables/especies';
 import type { EdicionDeCompra } from '../../composables/salidas/edicion-de-compra';
 import type { Sexo } from '../../servicios/animales.api';
+import type { PotreroParaElegir } from '../../servicios/catalogos.api';
+import CampoDePotrero from '../potreros/CampoDePotrero.vue';
 import FilasDeAnimalesComprados from './FilasDeAnimalesComprados.vue';
 
 /** Todos los campos de una compra de ganado, en tarjetas por tema: la compra, lo que se paga y los animales. */
@@ -18,6 +21,7 @@ const props = defineProps<{
   fincas: OpcionDeRegistro[];
   terceros: OpcionDeRegistro[];
   razas: OpcionDeRegistro[];
+  potreros: PotreroParaElegir[];
   especies: Especie[];
   /** La unidad de peso de la empresa: el peso se escribe en ella y el servidor lo guarda en kilos. */
   unidadDePeso: string;
@@ -26,6 +30,7 @@ const emit = defineEmits<{ agregar: [cantidad: number, sexo: Sexo]; quitar: [cla
 const edicion = defineModel<EdicionDeCompra>({ required: true });
 
 const hoy = hoyEnIso();
+const potrerosDeLaFinca = computed(() => opcionesDePotreros(props.potreros, edicion.value.localidadId));
 const opcionesDeEspecies = computed(() =>
   Object.entries(opcionesDeEspecie(props.especies, edicion.value.especie)).map(([valor, texto]) => ({ valor, texto })),
 );
@@ -62,6 +67,14 @@ const incluyeIva = computed<string | null>({
           :opciones="fincas"
           requerido
           :error="errores.localidadId"
+          @update:model-value="edicion.parcelaId = null"
+        />
+        <CampoDePotrero
+          v-model="edicion.parcelaId"
+          etiqueta="Potrero que los recibe"
+          :opciones="potrerosDeLaFinca"
+          :hay-finca="!!edicion.localidadId"
+          :error="errores.parcelaId"
         />
         <CampoSelector
           v-model="edicion.proveedorId"

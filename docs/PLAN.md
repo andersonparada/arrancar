@@ -7576,3 +7576,5 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - **2026-12-22, Ganadería GAN-12e (servidor).** Configuración `ganaderia.ubicacion.potrero_obligatorio` (apagada por omisión): el
   alta, la compra, el Excel y el traslado sin potrero se rechazan. El parto no se bloquea. Faltan las pantallas, en especial el
   potrero en el formulario de compras (`diseno-ganaderia.md`, «GAN-12e hecho»).
+- **2026-12-22, Ganadería GAN-12e (cliente).** El potrero se marca como obligatorio en el alta y en «Mover», y la compra tiene
+  ahora «Potrero que los recibe» (uno para todos los animales). Con esto el paso queda completo.

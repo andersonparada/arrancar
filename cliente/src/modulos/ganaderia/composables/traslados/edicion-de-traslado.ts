@@ -90,9 +90,19 @@ function faltaLoQueSeMueve(edicion: EdicionDeTraslado, lotes: readonly LoteParaM
     : null;
 }
 
+/** Lo que falta del destino: la finca y, si la empresa lo pide, el potrero. */
+function faltaElDestino(edicion: EdicionDeTraslado, potreroObligatorio: boolean): string | null {
+  if (!edicion.localidadDeDestinoId) return 'Elija la finca de destino.';
+  return potreroObligatorio && !edicion.parcelaDeDestinoId ? 'Elija el potrero de destino.' : null;
+}
+
 /** Lo que falta para poder guardar, dicho como se corrige; `null` si ya se puede. */
-export function queFalta(edicion: EdicionDeTraslado, lotes: readonly LoteParaMover[]): string | null {
-  return faltaLoQueSeMueve(edicion, lotes) ?? (edicion.localidadDeDestinoId ? null : 'Elija la finca de destino.');
+export function queFalta(
+  edicion: EdicionDeTraslado,
+  lotes: readonly LoteParaMover[],
+  potreroObligatorio = false,
+): string | null {
+  return faltaLoQueSeMueve(edicion, lotes) ?? faltaElDestino(edicion, potreroObligatorio);
 }
 
 /** Los nombres que el resumen de confirmación necesita, ya resueltos. */

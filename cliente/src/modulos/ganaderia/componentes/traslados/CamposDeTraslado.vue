@@ -4,6 +4,7 @@ import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import { hoyEnIso } from '../../composables/animales/edicion-de-animal';
 import type { EdicionDeTraslado } from '../../composables/traslados/edicion-de-traslado';
 import type { OpcionDeRegistro } from '@/modulos/core/utilidades/edicion';
+import CampoDePotrero from '../potreros/CampoDePotrero.vue';
 
 /** A dónde van los animales, desde cuándo y, si salen de la finca, los datos de la guía de movilización. */
 defineProps<{
@@ -29,11 +30,11 @@ const alCambiarDeFinca = () => (edicion.value.parcelaDeDestinoId = null);
         :error="errores.localidadDeDestinoId"
         @update:model-value="alCambiarDeFinca"
       />
-      <CampoSelector
+      <CampoDePotrero
         v-model="edicion.parcelaDeDestinoId"
         etiqueta="Potrero de destino"
         :opciones="potreros"
-        :deshabilitado="!edicion.localidadDeDestinoId"
+        :hay-finca="!!edicion.localidadDeDestinoId"
         :error="errores.parcelaDeDestinoId"
       />
       <CampoTexto

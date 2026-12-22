@@ -85,4 +85,11 @@ describe('mover animales', () => {
       'Se moverá 1 animal de «La Loma» a «El Río», desde el 09/12/2026.',
     );
   });
+
+  it('si la empresa lo pide, falta el potrero de destino', () => {
+    const edicion = base({ animales: [animal('a1')], localidadDeDestinoId: 'f2' });
+    expect(queFalta(edicion, lotes, true)).toBe('Elija el potrero de destino.');
+    expect(queFalta({ ...edicion, parcelaDeDestinoId: 'p1' }, lotes, true)).toBeNull();
+    expect(queFalta(edicion, lotes)).toBeNull();
+  });
 });
