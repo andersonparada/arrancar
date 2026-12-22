@@ -32,13 +32,14 @@ describe('bancos.conceptos.pide_aprobacion', () => {
 
   /**
    * La lista fija de la 0041 deja sin aprobación los reservados que llegaron después (los de Planilla). En el orden
-   * real la 0043 los inserta ya con su valor; aquí, como ya existían, se les vuelve a poner el que la 0043 les da.
+   * real la 0047 y la 0051 los insertan ya con su valor; aquí, como ya existían, se les vuelve a poner el que ellas les dan.
    */
-  const reponerLosDeLaMigracionDePlanilla = () =>
+  const reponerLosDePlanilla = () =>
     comoPropietario(
       `update bancos.conceptos set pide_aprobacion = true
        where clave_de_sistema in ('pago_de_planilla', 'pago_de_cuotas_igss',
-         'pago_de_isr_retenido', 'pago_de_retencion_a_tercero', 'anticipo_de_salario')`,
+         'pago_de_isr_retenido', 'pago_de_retencion_a_tercero', 'anticipo_de_salario',
+         'cobro_a_trabajador', 'reintegro_a_trabajador')`,
       [],
     );
 
@@ -55,7 +56,7 @@ describe('bancos.conceptos.pide_aprobacion', () => {
     );
     await comoPropietario(sentenciaDeRelleno(), []);
     await comoPropietario(sentenciaDeRelleno(), []);
-    await reponerLosDeLaMigracionDePlanilla();
+    await reponerLosDePlanilla();
     const pide = async (id: string) =>
       (
         await comoPropietario<{ pide_aprobacion: boolean }>(
