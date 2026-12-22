@@ -92,8 +92,10 @@ Actualizado: **2026-11-23** (noche). El usuario pidió seguir mañana. Si otra s
   nombres en vez de códigos en el Excel y quitar `sin_precio_para_valor_neto` del texto; van con CU-QA.
 - **También en `main`: CT-ORI** (protección del origen contable; Contabilidad `0020`, Cultivos `0057` y `0058`) **y GAN-9d** (pantalla del cierre
   de Ganadería). Suite s34 en verde: servidor 2304 archivos / 19532 pruebas, cliente 819 / 5901, generador 6 / 55.
-- **Aprobados, en la rama `integracion` con la suite s35:** AY-7c, GAN-5d y GAN-7d. De la tanda 22g quedan GAN-12d y GAN-12e; de la 22b, PL-8d,
-  PL-8g, CT-INV y CU-CT-b.
+- **También en `main`: AY-7c** (Configuración por módulo; toda opción nueva de una variable lleva su nombre en `etiquetas-de-configuracion.ts`
+  del módulo), **GAN-5d, GAN-7d y GAN-12d** (Ganadería `0025` y `0026`). Suite s36, la primera en memoria (42 min con 8 workers y agentes a
+  la vez): servidor 2307 archivos / 19561 pruebas, cliente 825 / 5930, generador 6 / 55; el único fallo era el nombre que faltaba.
+- **Aprobados y por unir:** PL-8d (`wf_4030c791-353-20`) y GAN-12e (`wf_08f985e4-f2b-24`).
 - **Worktrees:** el 2026-12-22 se borraron 311 que ya estaban en `main` (pedido del dueño); los otros 22 ya se revisaron: son versiones
   anteriores de pasos rehechos en `main` y archivos de prueba; también se borraron, con su permiso (sus ramas siguen).
 - **Paso nuevo PL-10d** (decidido por el representante el 2026-12-22, `diseno-planilla.md` §32): quien ve solo parte del personal no ve los
