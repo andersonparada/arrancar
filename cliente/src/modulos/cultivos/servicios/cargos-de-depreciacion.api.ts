@@ -2,7 +2,7 @@ import { clienteHttp, type ClienteHttp } from '@/modulos/core/servicios/cliente-
 
 /** Una recomendación del servidor que no impide cargar. */
 export interface AvisoDeCargo {
-  codigo: 'fecha_movida_a_periodo_abierto' | 'sin_depreciacion_cerrada';
+  codigo: 'fecha_movida_a_periodo_abierto' | 'sin_depreciacion_cerrada' | 'origen_anterior_al_inicio';
   mensaje: string;
   fechaOriginal?: string;
 }

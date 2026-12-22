@@ -183,12 +183,15 @@ const DEPRECIACION: readonly DefinicionConfiguracion[] = [
   }),
 ];
 
-/** Avisos al asignar costos a un ciclo (`docs/modulos/diseno-cultivos.md`, §3.4 y «CU-CT: hallazgos de la revisión»). */
+/**
+ * Avisos al asignar costos y al cargar depreciación a un ciclo (`docs/modulos/diseno-cultivos.md`, §3.4, «CU-CT:
+ * hallazgos de la revisión» y «CU-CT: cuarta revisión»).
+ */
 const ASIGNACIONES: readonly DefinicionConfiguracion[] = [
   definirConfiguracion({
     clave: 'cultivos.asignaciones.avisar_origen_anterior_al_inicio',
     descripcion:
-      'Avisa al asignar a un ciclo un costo cuyo documento (compra o movimiento) es anterior a la fecha de inicio de la contabilidad: si el costo de ese ciclo ya se cargó en la apertura, asignarlo de nuevo lo duplicaría. Solo es un aviso; no impide asignar.',
+      'Avisa al asignar a un ciclo un costo cuyo documento (compra o movimiento) es anterior a la fecha de inicio de la contabilidad, y al cargarle la depreciación de un mes anterior a esa fecha: si el costo de ese ciclo ya se cargó en la apertura, asignarlo o cargarlo de nuevo lo duplicaría. Solo es un aviso; no impide asignar ni cargar.',
     esquema: z.boolean(),
     predeterminado: true,
     niveles: ['empresa', 'instalacion'],

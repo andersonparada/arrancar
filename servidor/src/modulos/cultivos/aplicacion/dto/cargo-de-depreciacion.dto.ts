@@ -5,7 +5,8 @@ export interface VistaDeCargos {
 
 /** Una recomendación o dato que no impide cargar. */
 export interface AvisoDeCargo {
-  codigo: 'fecha_movida_a_periodo_abierto' | 'sin_depreciacion_cerrada' | 'cargado_de_mas';
+  codigo:
+    'fecha_movida_a_periodo_abierto' | 'sin_depreciacion_cerrada' | 'cargado_de_mas' | 'origen_anterior_al_inicio';
   mensaje: string;
   /** La fecha antes de moverla al primer período abierto. */
   fechaOriginal?: string;
