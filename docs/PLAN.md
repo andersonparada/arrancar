@@ -390,7 +390,8 @@ de programarlo.
   gastos, labores, cosecha y rentabilidad.
 - **Planilla**: informal por ahora (jornales), preparada para prestaciones de
   Guatemala (bono incentivo, aguinaldo, bono 14, IGSS). Pendientes de descuentos: PL-8d (servidor: subtipo y constancia de
-  `deuda_con_el_patrono`, abono y reintegro, vale del período, condonación) y PL-8dc (pantallas); ver `docs/modulos/diseno-planilla.md` §16 y §34.
+  `deuda_con_el_patrono`, abono y reintegro, vale del período, condonación; hecho al 2026-12-21 según §37.15, faltan
+  entregas de anticipos y reportes) y PL-8dc (pantallas); ver `docs/modulos/diseno-planilla.md` §16 y §34.
 - **Inventario**: consumibles con lote y vencimiento (alertas y gráficas; aviso
   por correo o WhatsApp) y **activos** que se **prestan** (motosierra, tractor) a
   empleados, amigos o clientes, y que también se pueden **vender**.
