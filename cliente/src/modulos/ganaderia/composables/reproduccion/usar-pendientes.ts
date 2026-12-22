@@ -6,6 +6,7 @@ import { apiAplicaciones, type AnimalEnRetiro } from '../../servicios/aplicacion
 import { apiAnimales, type Animal } from '../../servicios/animales.api';
 import { apiReproduccion, type PendientesDeReproduccion } from '../../servicios/reproduccion.api';
 import { hoyEnIso } from '../animales/edicion-de-animal';
+import { usarCatalogos } from '../catalogos/usar-catalogos';
 import { CATEGORIAS_DE_CRIA_A_BUSCAR } from './crias';
 import { areteCerrado, areteNuevo, datosDeArete } from './edicion-de-arete';
 import { diagnosticoNuevo } from './edicion-de-diagnostico';
@@ -70,6 +71,16 @@ function usarVentanaDeArete(alCambiar: () => Promise<void>) {
   });
 }
 
+/** Las filas «En retiro», con la finca de cada animal solo si el usuario ve más de una (con una sola no hace falta). */
+function usarFilasEnRetiro(animales: () => AnimalEnRetiro[]) {
+  const catalogos = usarCatalogos(['ganaderia.animales.ver', 'ganaderia.jornadas.crear']);
+  const nombreDeFinca = (localidadId: string): string | null => {
+    const fincas = catalogos.fincas.value.filter((finca) => finca.valor !== null);
+    return fincas.length > 1 ? (fincas.find((finca) => finca.valor === localidadId)?.texto ?? null) : null;
+  };
+  return computed(() => filasEnRetiro(animales(), nombreDeFinca));
+}
+
 const comoAnimal = (fila: FilaDePendiente) => ({ id: fila.animalId, rotulo: fila.rotulo });
 
 /**
@@ -89,7 +100,7 @@ export function usarPendientes() {
     recargar: cargar,
     ventanas,
     arete,
-    enRetiro: computed(() => filasEnRetiro(datos.value.enRetiro)),
+    enRetiro: usarFilasEnRetiro(() => datos.value.enRetiro),
     porPalpar: computed(() => filasPorPalpar(reproduccion.value?.porPalpar ?? [])),
     proximosPartos: computed(() => filasDeProximosPartos(reproduccion.value?.proximosPartos ?? [])),
     porSecar: computed(() => filasPorSecar(reproduccion.value?.porSecar ?? [])),
