@@ -1,7 +1,12 @@
 /**
- * Ayuda ampliada de los datos fiscales de la empresa (el «Más información» bajo cada campo). Sin cifras de ley:
- * esas son parámetros que soporte actualiza. No supone régimen ni que la empresa sea agente de retención.
+ * Textos de ayuda de Libro de compras: la ayuda ampliada de los datos fiscales de la empresa (el «Más información»
+ * bajo cada campo) y, con las marcas del generador, la de las pantallas (el botón «¿Cómo se usa?» y los estados
+ * vacíos). Sin cifras de ley: esas son parámetros que soporte actualiza. No supone régimen ni que la empresa sea
+ * agente de retención.
  */
+import type { VacioDeLista } from '@/modulos/core/ayuda/vacio-de-lista';
+import type { AyudaDePantalla } from '@/modulos/core/tipos';
+
 const EN_EL_RTU = 'En su constancia del RTU, que se descarga en Agencia Virtual SAT.';
 
 export const CAMPOS_FISCALES = {
@@ -27,3 +32,11 @@ export const CAMPOS_FISCALES = {
       'En su constancia del RTU, que se descarga en Agencia Virtual SAT, o en la resolución de la SAT que lo designó.',
   },
 } as const;
+
+export const AYUDA_LIBRO_DE_COMPRAS = {
+  // generador: ayuda
+} satisfies Record<string, AyudaDePantalla>;
+
+export const VACIOS_LIBRO_DE_COMPRAS = {
+  // generador: vacios
+} satisfies Record<string, VacioDeLista>;
