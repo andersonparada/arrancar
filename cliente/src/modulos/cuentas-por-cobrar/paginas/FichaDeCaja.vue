@@ -24,10 +24,10 @@ const volver = { texto: `Volver a ${ventana.titulo}`, ruta: { name: 'cuentas-por
     <EncabezadoPagina :titulo="registro.nombre" descripcion="Caja" :volver="volver">
       <InsigniaBase v-if="registro.clase === 'directa'" tono="trigo">Venta directa</InsigniaBase>
       <InsigniaBase v-if="!registro.activa" tono="rojo">Inactiva</InsigniaBase>
+      <BotonBase v-permiso="'cuentas-por-cobrar.cajas.editar'" variante="secundario" :icono="Pencil" @click="editar">
+        Editar
+      </BotonBase>
       <template v-if="registro.clase !== 'directa'">
-        <BotonBase v-permiso="'cuentas-por-cobrar.cajas.editar'" variante="secundario" :icono="Pencil" @click="editar">
-          Editar
-        </BotonBase>
         <BotonBase
           v-permiso="'cuentas-por-cobrar.cajas.eliminar'"
           variante="fantasma"
@@ -40,7 +40,8 @@ const volver = { texto: `Volver a ${ventana.titulo}`, ruta: { name: 'cuentas-por
     </EncabezadoPagina>
 
     <p v-if="registro.clase === 'directa'" class="text-sm text-tierra-600 dark:text-tierra-300">
-      Es la caja para vender sin turno: todos los usuarios con permiso la ven y no se edita.
+      Es la caja para vender sin turno: todos los usuarios con permiso la ven. Solo se le cambian la bodega y la
+      localidad.
     </p>
     <DatosDelRegistro :detalles="detallesDeCaja(registro)" />
     <UsuariosConAccesoDeCaja

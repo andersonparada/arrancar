@@ -6,6 +6,8 @@ export type MotivoDeControl = 'contingencia' | 'pendiente_de_fel' | 'otro';
 /** Una línea de la venta: producto y cantidad; nunca un precio, el servidor lo pone (S-09). */
 export interface LineaPedida {
   productoId: string;
+  /** Solo si el artículo maneja lotes. */
+  loteId?: string;
   cantidad: string;
   descuento: { tipo: TipoDeDescuento; valor: string } | null;
 }
@@ -42,6 +44,14 @@ export interface LineaDeVenta {
   precioUnitario: string;
   descuento: string;
   total: string;
+  /** `pendiente`: se vendió sin existencia y está por descargar. */
+  estadoDeDescarga: 'no_aplica' | 'pendiente' | 'hecha' | 'revertida';
+}
+
+/** La respuesta a «¿Volvió la mercadería?» al anular; la causa solo cuenta si no volvió. */
+export interface DestinoDeLaMercaderia {
+  volvio: boolean;
+  causa: 'error_de_registro' | 'merma' | 'salida_especial' | null;
 }
 
 export interface PagoDeVenta {
@@ -77,6 +87,8 @@ export interface Venta {
   vendidaPorUsuario: string;
   lineas: LineaDeVenta[];
   pagos: PagoDeVenta[];
+  /** Solo al anular: lo que conviene saber sobre la mercadería. */
+  avisos?: string[];
 }
 
 const RUTA = '/cuentas-por-cobrar/ventas';
@@ -92,8 +104,8 @@ export class ApiVentas {
     return this.http.obtener<Venta>(`${RUTA}/${ventaId}`);
   }
 
-  anular(ventaId: string, motivo: string, autorizacionId: string) {
-    return this.http.crear<Venta>(`${RUTA}/${ventaId}/anular`, { motivo, autorizacionId });
+  anular(ventaId: string, datos: { motivo: string; autorizacionId: string; mercaderia: DestinoDeLaMercaderia | null }) {
+    return this.http.crear<Venta>(`${RUTA}/${ventaId}/anular`, datos);
   }
 }
 

@@ -1,4 +1,5 @@
 import { computed, ref, watch } from 'vue';
+import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import { centavosATexto } from '@/modulos/core/utilidades/conversion-de-montos';
 import type { MedioDelMostrador } from '../servicios/mostrador.api';
@@ -8,6 +9,7 @@ import { usarBusquedaDeProductos } from './usar-busqueda-de-productos';
 import { usarCarrito } from './usar-carrito';
 import { usarCatalogoDelMostrador } from './usar-catalogo-del-mostrador';
 import { usarCobro } from './usar-cobro';
+import { usarExistenciasDelMostrador } from './usar-existencias-del-mostrador';
 import { usarPuestoDeVenta } from './usar-puesto-de-venta';
 
 /** Los medios del catálogo tal como los usa la ventana de cobro; el cheque se reconoce por su clave de sistema. */
@@ -55,6 +57,20 @@ function estadoDeVentanas(catalogo: ReturnType<typeof usarCatalogoDelMostrador>,
   };
 }
 
+/** La existencia se vuelve a leer tras cada intento de cobro (vendido o rechazado) y avisa lo que quedó pendiente. */
+function seguirLaExistencia(
+  cobro: ReturnType<typeof usarCobro>,
+  existencia: ReturnType<typeof usarExistenciasDelMostrador>,
+): void {
+  watch(cobro.cobrando, (cobrando) => !cobrando && void existencia.recargar());
+  watch(cobro.venta, (venta) => {
+    const pendientes = venta?.lineas.filter((linea) => linea.estadoDeDescarga === 'pendiente') ?? [];
+    if (pendientes.length === 0) return;
+    const nombres = pendientes.map((linea) => linea.descripcion).join(', ');
+    usarAvisos().info(`Venta registrada. Queda por descargar del inventario: ${nombres}.`);
+  });
+}
+
 /** Arma el mostrador: catálogo, puesto de venta (caja, turno, forma), carrito, cobro y bloqueo por inactividad. */
 export function usarMostrador() {
   const catalogo = usarCatalogoDelMostrador();
@@ -63,7 +79,9 @@ export function usarMostrador() {
   const productos = computed(() => catalogo.datos.value.productos);
   const cobro = cobroDelPuesto(puesto, carrito);
   const nuevaVenta = nuevaVentaDe(cobro, carrito);
-  const alCambiarDeUsuario = () => (nuevaVenta(), void catalogo.cargar());
+  const alCambiarDeUsuario = () => (nuevaVenta(), void catalogo.cargar(), void existencia.recargar());
+  const existencia = usarExistenciasDelMostrador(puesto.cajaId, productos, carrito);
+  seguirLaExistencia(cobro, existencia);
 
   return {
     sesion: usarSesion(),
@@ -71,7 +89,8 @@ export function usarMostrador() {
     puesto,
     carrito,
     cobro,
-    busqueda: usarBusquedaDeProductos(productos, carrito.agregar),
+    existencia,
+    busqueda: usarBusquedaDeProductos(existencia.ofrecidos, existencia.elegir),
     bloqueo: bloqueoDelPuesto(cobro, alCambiarDeUsuario),
     ...estadoDeVentanas(catalogo, cobro),
     montoAutorizado: montoAutorizadoDe(cobro, carrito),

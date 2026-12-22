@@ -1,0 +1,128 @@
+import { describe, expect, it, vi } from 'vitest';
+import type { ExistenciasDelMostrador, ProductoDelMostrador } from '../servicios/mostrador.api';
+import type { LineaDelCarrito } from './edicion-de-venta';
+import {
+  ajustarLotes,
+  avisosDeLineas,
+  catalogoDe,
+  estadoDeProducto,
+  opcionesDeLotes,
+  problemaDeLotes,
+} from './existencias-del-mostrador';
+
+vi.mock('@/modulos/core/utilidades/formato', () => ({
+  formatearCantidadDeInventario: (valor: string | number, unidad?: string) => `${Number(valor)} ${unidad ?? ''}`.trim(),
+  formatearFecha: (valor: string) => valor,
+}));
+
+const producto = (id: string, resto: Partial<ProductoDelMostrador> = {}): ProductoDelMostrador => ({
+  id,
+  nombre: id,
+  codigo: null,
+  tipo: 'articulo',
+  precio: '10.00',
+  categoriaDeVenta: null,
+  activo: true,
+  articuloId: `a-${id}`,
+  descarga: 'existencia',
+  componentes: [],
+  ...resto,
+});
+
+const combo = producto('combo', {
+  tipo: 'combo',
+  articuloId: null,
+  descarga: 'ninguna',
+  componentes: [{ productoId: 'maiz', cantidad: '2' }],
+});
+const servicio = producto('corte', { tipo: 'servicio', articuloId: null, descarga: 'ninguna' });
+const bien = producto('leña', { tipo: 'bien_sin_existencia', articuloId: null, descarga: 'ninguna' });
+const catalogo = catalogoDe([producto('maiz'), producto('queso'), combo, servicio, bien]);
+
+const lote = { id: 'l1', codigo: 'L-1', fechaDeVencimiento: '2027-01-01', disponible: '3.0000' };
+const existencias = (cambios: Partial<ExistenciasDelMostrador> = {}): ExistenciasDelMostrador => ({
+  cajaId: 'c',
+  controlaExistencias: true,
+  sinExistencia: 'bloquear',
+  problema: null,
+  bodega: { id: 'b', nombre: 'Tienda' },
+  articulos: [
+    { articuloId: 'a-maiz', unidad: 'lb', disponible: '5.0000', manejaLotes: false, lotes: [] },
+    { articuloId: 'a-queso', unidad: 'lb', disponible: '3.0000', manejaLotes: true, lotes: [lote] },
+  ],
+  ...cambios,
+});
+
+const linea = (productoId: string, cantidad: string, loteId?: string): LineaDelCarrito => ({
+  productoId,
+  nombre: productoId,
+  precioEnCentavos: 1000,
+  cantidad,
+  descuento: null,
+  loteId,
+});
+
+const estado = (p: ProductoDelMostrador, e: ExistenciasDelMostrador | null = existencias()) =>
+  estadoDeProducto(p, catalogo, e);
+
+describe('cómo se ofrece cada producto', () => {
+  it('sin control de existencias oculta lo que descarga, también dentro de un combo', () => {
+    const apagado = existencias({ controlaExistencias: false });
+    expect(estado(producto('maiz'), apagado).oculto).toBe(true);
+    expect(estado(combo, apagado).oculto).toBe(true);
+    expect(estado(servicio, apagado).oculto).toBe(false);
+    expect(estado(bien, apagado).oculto).toBe(false);
+  });
+
+  it('con control dice cuánto hay y bloquea el bien sin artículo', () => {
+    expect(estado(producto('maiz')).nota).toBe('Hay 5 lb');
+    expect(estado(combo).nota).toBe('Alcanza para 2');
+    expect(estado(servicio)).toMatchObject({ bloqueo: null, nota: null });
+    expect(estado(bien).bloqueo).toContain('Vincúlelo');
+  });
+
+  it('sin existencia bloquea o deja pendiente según la empresa', () => {
+    const vacio = (sinExistencia: 'bloquear' | 'descarga_pendiente') => existencias({ sinExistencia, articulos: [] });
+    expect(estado(producto('maiz'), vacio('bloquear')).bloqueo).toBe('Sin existencia.');
+    expect(estado(producto('maiz'), vacio('descarga_pendiente')).nota).toContain('por descargar');
+  });
+
+  it('explica el problema de la bodega y los lotes en combo', () => {
+    expect(estado(producto('maiz'), existencias({ problema: 'caja_sin_bodega' })).bloqueo).toContain('bodega');
+    const comboDeQueso = { ...combo, componentes: [{ productoId: 'queso', cantidad: '1' }] };
+    expect(estado(comboDeQueso).bloqueo).toContain('lotes');
+  });
+
+  it('sin datos todavía no oculta ni bloquea: decide el servidor', () => {
+    expect(estado(producto('maiz'), null)).toMatchObject({ oculto: false, bloqueo: null });
+  });
+});
+
+describe('lotes y avisos de la venta', () => {
+  it('elige el primer lote y conserva la lista si nada cambia', () => {
+    const lineas = ajustarLotes([linea('queso', '1'), linea('maiz', '1')], catalogo, existencias());
+    expect(lineas.map((l) => l.loteId ?? null)).toEqual(['l1', null]);
+    expect(ajustarLotes(lineas, catalogo, existencias())).toBe(lineas);
+  });
+
+  it('pide el lote que falta', () => {
+    expect(problemaDeLotes([linea('queso', '1')], catalogo, existencias())).toBe('Elija el lote de «queso».');
+    expect(problemaDeLotes([linea('queso', '1', 'l1')], catalogo, existencias())).toBeNull();
+  });
+
+  it('suma lo que piden el producto y el combo del mismo artículo', () => {
+    const avisos = avisosDeLineas([linea('maiz', '2'), linea('combo', '2')], catalogo, existencias());
+    expect(avisos.maiz).toContain('No alcanza: hay 5 lb');
+    expect(avisos.combo).toBeDefined();
+  });
+
+  it('avisa que el lote no alcanza y que quedará pendiente', () => {
+    expect(avisosDeLineas([linea('queso', '4', 'l1')], catalogo, existencias()).queso).toContain('El lote elegido');
+    const pendiente = existencias({ sinExistencia: 'descarga_pendiente' });
+    expect(avisosDeLineas([linea('maiz', '9')], catalogo, pendiente).maiz).toContain('por descargar');
+  });
+
+  it('muestra los lotes con su existencia y vencimiento', () => {
+    expect(opcionesDeLotes([lote], 'lb')).toEqual([{ valor: 'l1', texto: 'L-1 · 3 lb · vence 2027-01-01' }]);
+  });
+});

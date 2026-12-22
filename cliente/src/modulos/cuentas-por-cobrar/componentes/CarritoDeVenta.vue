@@ -5,15 +5,23 @@ import EstadoVacio from '@/modulos/core/componentes/EstadoVacio.vue';
 import { centavosATexto } from '@/modulos/core/utilidades/conversion-de-montos';
 import { formatearMonto } from '@/modulos/core/utilidades/formato';
 import type { LineaDelCarrito, TotalesDelCarrito } from '../composables/edicion-de-venta';
+import type { DetalleDeLinea } from '../composables/existencias-del-mostrador';
 import FilaDelCarrito from './FilaDelCarrito.vue';
 
 /** La venta en curso: sus líneas, el total y el botón grande de cobrar. Si algo está mal, dice qué corregir. */
-defineProps<{ lineas: LineaDelCarrito[]; totales: TotalesDelCarrito; problema: string | null; puedeCobrar: boolean }>();
+defineProps<{
+  lineas: LineaDelCarrito[];
+  detalles: Record<string, DetalleDeLinea>;
+  totales: TotalesDelCarrito;
+  problema: string | null;
+  puedeCobrar: boolean;
+}>();
 defineEmits<{
   sumar: [productoId: string, delta: number];
   cantidad: [productoId: string, texto: string];
   descuento: [productoId: string];
   quitar: [productoId: string];
+  lote: [productoId: string, loteId: string | null];
   vaciar: [];
   cobrar: [];
 }>();
@@ -35,6 +43,8 @@ const enMonto = (centavos: number) => formatearMonto(centavosATexto(centavos));
           v-for="linea in lineas"
           :key="linea.productoId"
           :linea="linea"
+          :detalle="detalles[linea.productoId]"
+          @lote="$emit('lote', linea.productoId, $event)"
           @sumar="$emit('sumar', linea.productoId, $event)"
           @cantidad="$emit('cantidad', linea.productoId, $event)"
           @descuento="$emit('descuento', linea.productoId)"

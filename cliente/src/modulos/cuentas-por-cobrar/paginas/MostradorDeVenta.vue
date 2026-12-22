@@ -3,6 +3,7 @@ import { computed } from 'vue';
 import { RouterLink } from 'vue-router';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
+import AvisoDeExistencias from '../componentes/AvisoDeExistencias.vue';
 import ComprobanteDeVenta from '../componentes/ComprobanteDeVenta.vue';
 import EncabezadoDelMostrador from '../componentes/EncabezadoDelMostrador.vue';
 import EstadoDelMostrador from '../componentes/EstadoDelMostrador.vue';
@@ -13,7 +14,7 @@ import { usarMostrador } from '../composables/usar-mostrador';
 import { VENTANAS_CUENTAS_POR_COBRAR as textos } from '../textos';
 
 const mostrador = usarMostrador();
-const { sesion, catalogo, puesto, carrito, busqueda, cobro, bloqueo } = mostrador;
+const { sesion, catalogo, puesto, carrito, busqueda, cobro, bloqueo, existencia } = mostrador;
 const { cobroAbierto, productoConDescuento, nuevaVenta } = mostrador;
 const cajas = computed(() => catalogo.datos.value.cajas);
 const listo = computed(() => puesto.puedeVender.value && !catalogo.cargando.value);
@@ -56,6 +57,13 @@ const listo = computed(() => puesto.puedeVender.value && !catalogo.cargando.valu
         :es-directa="puesto.esDirecta.value"
         @bloquear="bloqueo.bloquear"
       />
+      <AvisoDeExistencias
+        v-if="listo"
+        :caja-id="puesto.cajaId.value"
+        :existencias="existencia.existencias.value"
+        :fallo="existencia.fallo.value"
+        @reintentar="existencia.recargar"
+      />
       <VentaEnCurso
         v-if="listo"
         v-model:texto="busqueda.texto.value"
@@ -66,9 +74,12 @@ const listo = computed(() => puesto.puedeVender.value && !catalogo.cargando.valu
         :pausado="cobroAbierto"
         :lineas="carrito.lineas.value"
         :totales="carrito.totales.value"
-        :problema="carrito.problema.value"
+        :problema="existencia.problema.value"
+        :estados="existencia.estados.value"
+        :detalles="existencia.detalles.value"
         :puede-cobrar="listo"
-        @elegir="carrito.agregar"
+        @elegir="existencia.elegir"
+        @lote="carrito.cambiarLote"
         @leido="busqueda.leerCodigo"
         @sumar="carrito.sumar"
         @cantidad="carrito.cambiarCantidad"

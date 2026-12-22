@@ -85,6 +85,10 @@ const puedeGuardar = computed(() => !!props.usuario && !informativas.value && !!
             </label>
           </li>
         </ul>
+        <p v-if="cajas.some((caja) => caja.bodegaId)" class="text-xs text-tierra-500">
+          Para vender lo que descuenta existencias, la persona necesita además acceso a la bodega de la caja, en
+          Inventarios.
+        </p>
         <p v-if="resumen" class="text-sm font-medium" role="status">{{ resumen }}</p>
       </fieldset>
     </div>

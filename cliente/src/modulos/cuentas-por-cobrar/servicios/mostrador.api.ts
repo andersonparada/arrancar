@@ -36,6 +36,36 @@ export interface ProductoDelMostrador {
   precio: string;
   categoriaDeVenta: string | null;
   activo: boolean;
+  articuloId: string | null;
+  descarga: 'existencia' | 'receta' | 'ninguna';
+  /** Solo un combo trae componentes; la cantidad es por cada combo. */
+  componentes: { productoId: string; cantidad: string }[];
+}
+
+/** Un lote con existencia en la bodega de la caja. */
+export interface LoteDelMostrador {
+  id: string;
+  codigo: string;
+  fechaDeVencimiento: string | null;
+  disponible: string;
+}
+
+/** Lo que hay de un artículo, en su unidad base; el servidor nunca manda costos aquí. */
+export interface ArticuloDelMostrador {
+  articuloId: string;
+  unidad: string;
+  disponible: string;
+  manejaLotes: boolean;
+  lotes: LoteDelMostrador[];
+}
+
+export interface ExistenciasDelMostrador {
+  cajaId: string;
+  controlaExistencias: boolean;
+  sinExistencia: 'bloquear' | 'descarga_pendiente';
+  problema: 'caja_sin_bodega' | 'usuario_sin_bodega_de_la_caja' | null;
+  bodega: { id: string; nombre: string } | null;
+  articulos: ArticuloDelMostrador[];
 }
 
 export interface MedioDelMostrador {
@@ -67,6 +97,11 @@ export class ApiMostrador {
 
   productos() {
     return this.http.obtener<ProductoDelMostrador[]>(`${RUTA}/productos`);
+  }
+
+  /** Lo que hay en la bodega de la caja; es un aviso para quien vende, la venta lo vuelve a revisar. */
+  existencias(cajaId: string) {
+    return this.http.obtener<ExistenciasDelMostrador>(`${RUTA}/mostrador/${cajaId}/existencias`);
   }
 
   medios() {
