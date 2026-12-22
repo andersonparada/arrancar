@@ -1,5 +1,8 @@
 <script setup lang="ts">
 import { RotateCcw, Save } from 'lucide-vue-next';
+import { computed, defineAsyncComponent } from 'vue';
+import { modulosCliente } from '@/modulos/indice';
+import { editorDeConfiguracion } from '../../composables/configuracion/editores-de-configuracion';
 import type { NivelEditable, VariableConfiguracion } from '../../servicios/configuracion.api';
 import BotonBase from '../BotonBase.vue';
 import CampoInterruptor from '../CampoInterruptor.vue';
@@ -10,6 +13,9 @@ const props = defineProps<{ variable: VariableConfiguracion; nivel: NivelEditabl
 const emit = defineEmits<{ guardar: []; restablecer: [] }>();
 const valor = defineModel<unknown>({ required: true });
 
+const cargadorDelEditor = editorDeConfiguracion(modulosCliente, props.variable.clave);
+/** El editor propio que un módulo aporta para esta variable, si lo hay. */
+const Editor = computed(() => (cargadorDelEditor ? defineAsyncComponent(cargadorDelEditor) : null));
 const tipo = typeof props.variable.predeterminado;
 /** Un texto largo (por ejemplo, el mensaje del aviso de pago) se edita en varias líneas. */
 const esTextoLargo = tipo === 'string' && String(props.variable.predeterminado).length > 80;
@@ -18,8 +24,9 @@ const heredado = `Heredado: ${props.variable.valores.instalacion ?? props.variab
 
 <template>
   <div class="flex items-end gap-2">
+    <component :is="Editor" v-if="Editor" v-model="valor" class="flex-1" :variable="variable" :nivel="nivel" />
     <CampoInterruptor
-      v-if="tipo === 'boolean'"
+      v-else-if="tipo === 'boolean'"
       :model-value="Boolean(valor)"
       class="flex-1"
       :etiqueta="`Por ${nivel}`"

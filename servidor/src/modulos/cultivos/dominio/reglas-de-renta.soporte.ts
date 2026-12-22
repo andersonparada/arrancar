@@ -8,6 +8,7 @@ export const politica = (cambios: Partial<PoliticaDeRenta> = {}): PoliticaDeRent
   porcentaje: 'a_la_cosecha',
   fueraDeLaVidaDelCiclo: 'bloquear',
   articuloDistinto: 'avisar',
+  diasParaDevengoAntiguo: 90,
   ajusteAlCerrar: 'automatico',
   ...cambios,
 });
@@ -29,6 +30,7 @@ export const contrato = (cambios: Partial<ContratoDeRenta> = {}): ContratoDeRent
   fechaDeFin: null,
   prorrogaAutomatica: false,
   fechaDeTerminacion: null,
+  contraparte: 'Juan Pérez',
   parcelaIds: ['p1', 'p2'],
   ...cambios,
 });

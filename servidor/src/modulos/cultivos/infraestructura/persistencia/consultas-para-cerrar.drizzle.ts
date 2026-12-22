@@ -6,6 +6,8 @@ import type {
   TotalesDelCiclo,
 } from '../../aplicacion/puertos/cierres.js';
 import { cantidadEnDiezmilesimas } from '../../dominio/renta-en-especie.js';
+import { articulos } from '../../../inventarios/infraestructura/persistencia/articulos.tablas.js';
+import { unidades } from '../../../inventarios/infraestructura/persistencia/unidades.tablas.js';
 import { aplicaciones } from './aplicaciones.tablas.js';
 import { ciclos, parcelasDeCiclos } from './ciclos.tablas.js';
 import { costosDelCiclo, ORIGENES_DE_CARGO } from './costos-del-ciclo.tablas.js';
@@ -173,6 +175,16 @@ export class ConsultasParaCerrarDrizzle implements ConsultasParaCerrar {
 
   movimientosDespuesDe(cicloId: string, fecha: string) {
     return movimientosDespuesDe(cicloId, fecha);
+  }
+
+  async unidadesDeArticulos(articuloIds: readonly string[]): Promise<Record<string, string>> {
+    if (articuloIds.length === 0) return {};
+    const filas = await transaccionEnCurso()
+      .select({ id: articulos.id, unidad: unidades.nombre })
+      .from(articulos)
+      .innerJoin(unidades, eq(articulos.unidadBaseId, unidades.id))
+      .where(inArray(articulos.id, [...articuloIds]));
+    return Object.fromEntries(filas.map(({ id, unidad }) => [id, unidad]));
   }
 
   async preciosDelCatalogo(cultivoId: string) {

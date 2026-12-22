@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatearNit, formatearTipoDeCambio } from './formato';
+import { formatearMes, formatearNit, formatearTipoDeCambio } from './formato';
 
 describe('formatearTipoDeCambio', () => {
   it('muestra al menos 5 decimales y quita los ceros sobrantes', () => {
@@ -32,5 +32,17 @@ describe('formatearNit', () => {
     expect(formatearNit('1234567-8')).toBe('1234567-8');
     expect(formatearNit(null)).toBe('');
     expect(formatearNit(undefined)).toBe('');
+  });
+});
+
+describe('formatearMes', () => {
+  it('escribe el mes con su nombre y el año', () => {
+    expect(formatearMes('2026-08-01')).toBe('agosto 2026');
+    expect(formatearMes('2026-12')).toBe('diciembre 2026');
+  });
+
+  it('lo que no es fecha da una raya', () => {
+    expect(formatearMes(null)).toBe('—');
+    expect(formatearMes('2026-13-01')).toBe('—');
   });
 });

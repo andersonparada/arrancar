@@ -64,7 +64,9 @@ export function cierreParaVer(cierre: CierreDeCicloDto, vista: VistaDeCierres): 
     deterioro: null,
     absorbido: null,
     aResultados: null,
-    ajustesDeRenta: cierre.ajustesDeRenta.map((ajuste) => ({ ...ajuste, monto: null, valorUnitario: null })),
+    ajustesDeRenta: cierre.ajustesDeRenta.map((ajuste) => ({
+      ...{ ...ajuste, monto: null, valorUnitario: null, precioPropuesto: null },
+    })),
     preciosDeReferencia: cierre.preciosDeReferencia.map((precio) => ({ ...precio, precio: null })),
   };
 }

@@ -1,13 +1,16 @@
 <script setup lang="ts">
 import { RouterLink } from 'vue-router';
+import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 
 /**
  * El rastrojo (o cualquier subproducto) a veces sale semanas después de la tapisca, con el ciclo ya cerrado. Con la
  * configuración `rechazar` no entra como cosecha: se dice qué caminos hay y se ofrecen los enlaces. Nunca lleva a la
  * entrada manual de Inventarios (el costo 0 a mano es solo para la donación recibida; respuesta del 2026-12-15). Reabrir
- * el ciclo pasa a ser un camino con enlace cuando exista el cierre (CU-8).
+ * el ciclo es el segundo camino: dentro de la ficha del ciclo (`enFicha`) es un botón que emite `reabrir`; fuera de ella
+ * es un enlace a la lista de ciclos, donde se busca el cerrado.
  */
-defineProps<{ alerta?: boolean }>();
+defineProps<{ alerta?: boolean; enFicha?: boolean }>();
+const emit = defineEmits<{ reabrir: [] }>();
 const ESTILO_DE_ENLACE =
   'rounded font-medium underline focus-visible:ring-2 focus-visible:ring-campo-500 focus-visible:outline-none';
 </script>
@@ -37,8 +40,16 @@ const ESTILO_DE_ENLACE =
         </RouterLink>
       </li>
       <li>
-        <strong>Reabra el ciclo</strong>: esta opción estará disponible cuando se pueda cerrar y reabrir ciclos desde el
-        sistema.
+        <strong>Reabra el ciclo</strong>, anote el rastrojo como una cosecha más y ciérrelo de nuevo. El rastrojo entra
+        entonces al costo del ciclo.
+        <span v-permiso="'cultivos.ciclos.reabrir'" class="mt-1 block">
+          <BotonBase v-if="enFicha" variante="secundario" pequeno @click="emit('reabrir')"
+            >Reabrir este ciclo</BotonBase
+          >
+          <RouterLink v-else :to="{ name: 'cultivos.ciclos' }" :class="ESTILO_DE_ENLACE">
+            Ir a Ciclos y filtrar por estado «Cerrado»
+          </RouterLink>
+        </span>
       </li>
     </ol>
     <p class="mt-3 font-medium">No la registre como donación recibida en Inventarios.</p>

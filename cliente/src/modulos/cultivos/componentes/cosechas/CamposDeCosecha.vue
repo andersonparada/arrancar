@@ -23,6 +23,9 @@ const metodos = opcionesDeMetodo();
       :error="errores.cicloId"
       requerido
     />
+    <p v-if="registro.notaDelCiclo.value" class="-mt-3 text-sm text-amber-800 dark:text-amber-300" role="note">
+      {{ registro.notaDelCiclo.value }}
+    </p>
     <CicloCerradoEnCosecha :forzar="registro.subproductoConCicloCerrado.value" />
     <CampoTexto v-model="edicion.fecha" etiqueta="Fecha" tipo="date" :maximo="hoy" requerido :error="errores.fecha" />
     <CampoSelector

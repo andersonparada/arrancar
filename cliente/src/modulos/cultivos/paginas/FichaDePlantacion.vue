@@ -10,13 +10,15 @@ import { detallesDePlantacion, parcelasDeLaPlantacion } from '../composables/pla
 import { OPCIONES_DE_ESTADO_DE_PLANTACION } from '../composables/plantaciones/edicion-de-plantacion';
 import { usarFichaDePlantacion } from '../composables/plantaciones/usar-ficha-de-plantacion';
 import { usarAjustesDeSuperficie } from '../composables/superficie/usar-ajustes-de-superficie';
+import AccionesDeLaPlantacion from '../componentes/plantaciones/AccionesDeLaPlantacion.vue';
+import VentanaDeAccionDePlantacion from '../componentes/plantaciones/VentanaDeAccionDePlantacion.vue';
 import CiclosDeLaPlantacion from '../componentes/plantaciones/CiclosDeLaPlantacion.vue';
 import ParcelasDelRegistro from '../componentes/siembra/ParcelasDelRegistro.vue';
 import { VENTANAS_CULTIVOS } from '../textos';
 
 const props = defineProps<{ plantacionId: string }>();
 const router = useRouter();
-const { plantacion, ciclos, veCiclos, cargando, fallo } = usarFichaDePlantacion(props.plantacionId);
+const { plantacion, ciclos, veCiclos, cargando, fallo, acciones } = usarFichaDePlantacion(props.plantacionId);
 const { mostrar } = usarAjustesDeSuperficie();
 const volver = { texto: `Volver a ${VENTANAS_CULTIVOS.plantaciones.titulo}`, ruta: { name: 'cultivos.plantaciones' } };
 const editar = () =>
@@ -33,6 +35,7 @@ const editar = () =>
       <InsigniaBase :tono="plantacion.estado === 'retirada' || plantacion.estado === 'perdida' ? 'rojo' : 'campo'">
         {{ OPCIONES_DE_ESTADO_DE_PLANTACION[plantacion.estado] }}
       </InsigniaBase>
+      <AccionesDeLaPlantacion :estado="plantacion.estado" @accion="acciones.abrir" />
       <BotonBase v-permiso="'cultivos.plantaciones.editar'" variante="secundario" :icono="Pencil" @click="editar">
         Editar
       </BotonBase>
@@ -41,6 +44,7 @@ const editar = () =>
     <DatosDelRegistro :detalles="detallesDePlantacion(plantacion, mostrar)" />
     <ParcelasDelRegistro titulo="Parcelas sembradas" :parcelas="parcelasDeLaPlantacion(plantacion, mostrar)" />
     <CiclosDeLaPlantacion v-if="veCiclos" :ciclos="ciclos" :cargando="cargando" />
+    <VentanaDeAccionDePlantacion :acciones="acciones" :plantacion="plantacion.codigo" />
   </div>
   <p v-else-if="cargando" class="text-sm text-tierra-500" role="status">Cargando…</p>
   <FichaNoEncontrada v-else-if="fallo" :titulo="VENTANAS_CULTIVOS.plantaciones.titulo" :volver="volver" />

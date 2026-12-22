@@ -1,4 +1,4 @@
-import { PrecioEnFincaInvalido } from '../../../dominio/errores-de-cierres.js';
+import { PrecioEnFincaInvalido, PrecioParaRepartirFaltante } from '../../../dominio/errores-de-cierres.js';
 import type { PrecioUsado, PreciosParaRepartir } from '../../../dominio/liquidacion-del-cierre.js';
 import type { AvisoDeCierre, SolicitudDeCierre } from '../../dto/cierre.dto.js';
 import type { ConsultasParaCerrar } from '../../puertos/cierres.js';
@@ -52,4 +52,14 @@ export function avisosDePrecios(usados: readonly PrecioUsado[], verCostos: boole
         mensaje: `El costo de ${usado.articuloNombre} se repartió con el precio de referencia del catálogo${precio}: ${otro}.`,
       };
     });
+}
+
+/** El mismo error pidiendo el precio con la unidad del producto, para que se anote en quetzales por esa unidad. */
+export async function conLaUnidad(
+  costos: ConsultasParaCerrar,
+  error: PrecioParaRepartirFaltante,
+): Promise<PrecioParaRepartirFaltante> {
+  const detalles = error.detalles as { articuloId: string; nombre: string };
+  const unidades = await costos.unidadesDeArticulos([detalles.articuloId]);
+  return new PrecioParaRepartirFaltante({ ...detalles, unidad: unidades[detalles.articuloId] });
 }
