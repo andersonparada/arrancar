@@ -1302,7 +1302,7 @@ pendiente de un paso solo toca la parte que se dice: lo demás del paso se progr
 | CT-QA | Punta a punta en el navegador: iniciar → enlazar → factura → pago → anulación → cierre con cuadraturas → reabrir → imprimir; saldos iniciales → cierre de la carga con la puente en cero | pruebas-qa | CT-10c, CT-11 | — |
 | **CT-ORI** | **Hecho (servidor, 2026-12-22; «CT-ORI hecho» al final, con decisiones y pendientes; migraciones de Cultivos `0057` y `0058` y de Contabilidad `0020`; validado por `contador-guatemala`; pendientes: ayuda en pantalla de la partida de ajuste y cotejo del Decreto 10-2012, art. 25).** Protección del origen contable: no se anula, elimina ni reabre un origen con costo asignado o cargo vigente aunque Cultivos esté apagado; segunda defensa con error propio en la bandeja y en el cierre; no se reabre un mes de depreciación que recogió la apertura; aviso al apagar Cultivos. Ver `diseno-cultivos.md`, «CU-CT: cuarta revisión», decisiones 5 y 6. Lo planifica `arquitecto-de-datos` y lo valida `contador-guatemala` | backend | CU-CT-a | — |
 | **CT-ORI-b** | **Hecho (2026-12-22; «CT-ORI-b hecho» al final, con la respuesta del representante a los hallazgos de la revisión; migraciones de Contabilidad `0023` y `0024`; validado por `contador-guatemala`, correcto con ajustes, ya aplicados); obligatorio antes del primer cliente en producción.** Apertura de Activos fijos con el auxiliar completo: costo, construcciones en curso y depreciación acumulada al día anterior al inicio, con el mismo criterio que la cuadratura. No cuenta dos veces lo que ya tiene partida propia vigente (un cierre registrado tarde). La vista previa separa «carga inicial» de «movimientos posteriores». Pruebas: el mayor iguala al auxiliar el día del inicio con meses cerrados antes, activos comprados antes, un cierre tardío y apertura armada de nuevo, y un activo dado de baja antes. Al terminar se revisa si el mensaje de `mes_en_la_apertura` puede ser más preciso. Lo diseña `arquitecto-de-datos` y lo valida `contador-guatemala` | backend + frontend chico | CT-ORI | — |
-| **CT-ORI-c** | **Pendiente; obligatorio antes del primer cliente en producción.** No se deshace una baja, una venta, una puesta en uso ni un alta de origen que recogió la apertura, por cualquier camino y con Contabilidad activa o apagada. Pruebas: cada camino bloqueado con su mensaje (incluye un terreno y un activo anulado desde su módulo de origen), sin que cambie el activo ni queden auditoría o evento; una baja anterior al inicio sin partida de apertura del módulo, también bloqueada; permitido lo registrado tarde, el bien de control y el activo cuyo costo se capitalizó todo después del corte; el borrado completo de una empresa sigue funcionando; la salida completa (reabrir la carga, corregir, cerrar) cuadra. Lo diseña `arquitecto-de-datos` y lo valida `contador-guatemala`. Ver «Respuesta del representante del usuario (2026-12-22): CT-ORI-b, hallazgos de la revisión», decisión 4 | backend | CT-ORI-b | — |
+| **CT-ORI-c** | **Diseñado el 2026-12-22, pendiente de programar («CT-ORI-c: diseño de datos (2026-12-22)», al final; migración de Contabilidad `0025`; falta la validación de `contador-guatemala`); obligatorio antes del primer cliente en producción.** No se deshace una baja, una venta, una puesta en uso ni un alta de origen que recogió la apertura, por cualquier camino y con Contabilidad activa o apagada. Pruebas: cada camino bloqueado con su mensaje (incluye un terreno y un activo anulado desde su módulo de origen), sin que cambie el activo ni queden auditoría o evento; una baja anterior al inicio sin partida de apertura del módulo, también bloqueada; permitido lo registrado tarde, el bien de control y el activo cuyo costo se capitalizó todo después del corte; el borrado completo de una empresa sigue funcionando; la salida completa (reabrir la carga, corregir, cerrar) cuadra. Lo diseña `arquitecto-de-datos` y lo valida `contador-guatemala`. Ver «Respuesta del representante del usuario (2026-12-22): CT-ORI-b, hallazgos de la revisión», decisión 4 | backend | CT-ORI-b | — |
 | **CT-ORI-d** | **Pendiente; obligatorio antes del primer cliente en producción.** Activos fijos informa en la apertura las compras por capitalizar (`puente_compras_de_activos`), y la línea de activo fijo carga la puente por el costo completo en la compra y en la nota. La cuadratura mensual de la puente sigue diferida. Pruebas: factura anterior capitalizada después (la puente termina en cero), capitalizada en parte, nota de crédito pendiente, línea descartada, bien de control, pequeño contribuyente sin crédito fiscal, IVA no acreditable con y sin cuenta propia, factura registrada tarde con la apertura rearmada, y carga sin movimientos posteriores (cero). Lo diseña `arquitecto-de-datos` y lo valida `contador-guatemala`. Ver la misma respuesta, decisión 5 | backend | CT-ORI-b | — |
 | **CT-ORI-e** | **Pendiente; obligatorio antes del primer cliente en producción.** Exceso contable de una nota de crédito (Activos fijos y Contabilidad): se mide contra cero, rebaja la acumulada contable del auxiliar y se devuelve al anular la nota. Pruebas: el valor en libros nunca es negativo; nota y luego baja (la partida cuadra); nota y luego anulación; nota antes y después del inicio contable; valor en libros entre cero y el residual, sin ingreso. Se corrige la prueba de `tramos-de-cambio.prueba.ts` que espera un exceso contra el residual. Lo diseña `arquitecto-de-datos` y lo valida `contador-guatemala`. Ver la misma respuesta, decisión 3 | backend | CT-ORI-b | — |
 | **CT-INV-a** (**hecho** 2026-12-22, servidor; ver «CT-INV-a: hecho» al final) | Validado por `contador-guatemala` el 2026-12-22 (C-1 a C-8), con las correcciones de la revisión ya hechas. Roles de inventario, puente de compras de inventario, recepción, devoluciones a proveedor, entradas, salidas (la venta y su devolución quedan en espera), faltantes y sobrantes, deterioro, anulaciones, bloqueo del tipo de inventario, saldos para la apertura y la cuadratura. Migraciones de Libro de compras, Inventarios (incluida la `0031`) y Contabilidad | backend | — | C-1 a C-7 |
@@ -3730,3 +3730,345 @@ El dueño puede revisar esta respuesta y cambiarla. No cambia ninguna decisión 
 - Es un caso común en cualquier empresa: compra un lote de sillas, equipos o herramientas, entrega una parte a otra sede el mismo mes e inicia la contabilidad al mes siguiente.
 
 **Decidida; no se escala.**
+
+## CT-ORI-c: diseño de datos (2026-12-22)
+
+Diseño de `arquitecto-de-datos` para el paso CT-ORI-c (§15). Cumple la decisión 4 de la «Respuesta del representante del usuario
+(2026-12-22): CT-ORI-b, hallazgos de la revisión». Falta que lo valide `contador-guatemala` (C-1 y C-2, al final).
+
+El SQL de esta sección se probó en bases temporales con las migraciones de `268de4f3` (PostgreSQL 16.15), ya borradas: un borrador de
+prueba por la API con los casos marcados «(probado)», y 66 archivos de pruebas existentes de Activos fijos, Contabilidad, Cultivos y el core con los
+disparadores puestos, todos en verde. No se probó la concurrencia.
+
+### En breve
+
+- **No hay tablas, columnas ni índices nuevos.** Tampoco cambian RLS, privilegios, permisos, configuración, Excel ni auditoría permanente.
+- **La protección va en la base**, como en CT-ORI: tres disparadores sobre tablas de Activos fijos, en una migración `--custom` de
+  Contabilidad (`0025_ct_ori_c_hechos_de_la_apertura`). Valen con Contabilidad apagada y por cualquier camino.
+- **Core:** dos mensajes nuevos de `AR011`.
+- **Contabilidad:** una corrección en la consulta de las partidas registradas tarde. Sin ella, un caso que este paso debía cerrar
+  descuadra al rearmar la apertura.
+- **Activos fijos no cambia.** El cliente tampoco: el error ya se muestra con su mensaje.
+
+### Lo encontrado en el código
+
+| # | Hallazgo | Consecuencia en el diseño |
+|---|---|---|
+| 1 | Al anular un activo de origen, `RepositorioActivos.eliminar` borra primero tramos, costos y traslados, y al final el activo | Cuando se borra el activo ya no hay costos que mirar. El disparador usa la fecha de adquisición, que en `RecibirActivoDeOrigen` es la misma del costo y no se puede editar con el activo en uso |
+| 2 | Los tres casos de uso escriben antes de publicar su evento | Un disparador inmediato ve la partida todavía vigente. Uno diferido la vería ya deshecha |
+| 3 | Un **terreno** de la carga inicial se puede quitar de uso: no tiene tramos y el rechazo de `QuitarDeUso` los busca. Nunca tuvo evento de puesta en uso | Sin evento, la hora del registro es la de creación de la fila |
+| 4 | `AnularInventario` solo anula un conteo en curso, que todavía no tiene bajas | Hoy ese camino no existe. Si se agrega, pasará por `bajas` y quedará protegido |
+| 5 | Una puesta en uso registrada tarde y quitada con su mes ya cerrado deja una reversa con fecha de hoy. Al rearmar la apertura se anula la original y **la reversa sigue viva** | El activo queda dos veces en construcciones y en negativo en su clase. Se corrige en el paso 3 |
+
+El hallazgo 5 es el que «Fuera de este paso», punto 1, de CT-ORI-b dejaba para CT-ORI-c. No se resuelve bloqueando, porque la decisión 4
+permite deshacer lo registrado tarde: se corrige la cancelación.
+
+### Opciones y elección
+
+| Tema | Opción elegida | Descartadas |
+|---|---|---|
+| Dónde se protege | Disparadores en las tablas de Activos fijos | Un aviso por el mediador: no llega con Contabilidad apagada. Que Activos fijos consulte a Contabilidad: ningún módulo depende de ella (§0) |
+| Cuándo se registró el hecho | La hora de su evento (`core.registro_de_eventos.ocurrido_en`), la misma que usa `planDesdeElInicio`; si no hay evento, `creado_en` | Solo `creado_en`: es la hora de la base, que puede ir corrida respecto de la que se guarda en `iniciada_en` |
+| Cómo saber si el costo estaba en la apertura | La regla del corte de la cuadratura, escrita en SQL | Una foto de los activos que entraron: tabla nueva que repetiría lo que ya guardan las partidas |
+| Alta de origen | Disparador al borrar el activo, solo si tiene `modulo_de_origen` | Al borrar sus costos: también se borran al corregir un saldo inicial |
+
+### Qué protege cada disparador
+
+| Tabla | Cuándo se dispara | Fecha del hecho | Evento que da la hora | Partida propia |
+|---|---|---|---|---|
+| `activos_fijos.bajas` | `estado` deja de ser `vigente` (baja, venta y cada componente) | `bajas.fecha` | `activo_dado_de_baja` o `activo_vendido`, por `bajaId` | Documento = la baja |
+| `activos_fijos.activos` | `fecha_de_inicio_de_uso` pasa a nula | La que tenía | El último `activo_puesto_en_uso`, por `activoId` | Documento = el activo |
+| `activos_fijos.activos` | Se borra un activo con `modulo_de_origen` | `fecha_de_adquisicion` | `activo_capitalizado`, por `activoId` | Documento = `origen_id`, de un recurso de `modulo_de_origen` |
+
+Los tres son `AFTER … FOR EACH ROW` e inmediatos. **Se rechaza si se cumple todo:**
+
+1. `inicios.iniciada_en` tiene valor y la fecha del hecho es **anterior** a `inicios.fecha`.
+2. El hecho se registró antes de `iniciada_en`. Con la misma hora se considera tardío, igual que en `planDesdeElInicio`.
+3. El activo es `tipo_de_registro = 'activo'`.
+4. En la baja, la venta y la puesta en uso: al menos un costo del activo contaba el día anterior al inicio.
+5. No tiene partida propia vigente: contabilizada, no reversa y sin reversa viva.
+
+La condición 4 aplica también a la baja y a la venta. Si todo el costo se capitalizó después del corte, deshacer la baja no cambia el
+auxiliar de ese día (C-1). En el alta de origen no hace falta: su costo es siempre mayor que cero y de la fecha de adquisición.
+
+**No se tocan** anular costos, mejoras o divisiones, ni borrar el activo que creó una división: no tiene `modulo_de_origen`.
+
+### Contabilidad: disparadores (migración `--custom` `0025_ct_ori_c_hechos_de_la_apertura`)
+
+Se genera con `npm run bd:generar -w servidor -- contabilidad ct_ori_c_hechos_de_la_apertura --custom`. `usaTablasDe: ['activos-fijos']`
+ya está declarado; se amplía su comentario en `modulo.ts`. El archivo va tal como sigue:
+
+```sql
+-- CT-ORI-c: no se deshace una baja, una venta, una puesta en uso ni un alta entregada por otro módulo que recogió la
+-- apertura (`docs/modulos/diseno-contabilidad.md`, «CT-ORI-c: diseño de datos»): el auxiliar cambiaría y el mayor no.
+--
+-- Rechaza si el hecho es anterior al inicio, se registró antes de armar la apertura y no tiene partida vigente. Toma el
+-- candado de contabilizar para no deshacer mientras otra transacción arma la apertura. Es inmediato (no diferido): mira la
+-- partida antes de que Contabilidad la deshaga. Vale también con Contabilidad apagada.
+CREATE FUNCTION contabilidad.exigir_fuera_de_la_apertura(
+  la_empresa uuid, la_fecha date, registrado timestamptz, el_modulo text, el_documento uuid, activo_con_costo uuid
+) RETURNS void
+LANGUAGE plpgsql SET search_path = '' AS $$
+DECLARE
+  el_inicio contabilidad.inicios%ROWTYPE;
+  codigo text := 'movimiento_en_la_apertura';
+BEGIN
+  PERFORM pg_catalog.pg_advisory_xact_lock(
+    pg_catalog.hashtextextended('contabilidad.contabilizar:' || la_empresa::text, 0));
+  SELECT i.* INTO el_inicio FROM contabilidad.inicios i WHERE i.empresa_id = la_empresa;
+  IF NOT FOUND OR el_inicio.iniciada_en IS NULL
+     OR la_fecha >= el_inicio.fecha OR registrado >= el_inicio.iniciada_en THEN
+    RETURN;
+  END IF;
+  -- El costo que contaba el día anterior al inicio, con la regla del corte de la cuadratura (`costoSql`, «del_asiento»).
+  IF activo_con_costo IS NOT NULL AND NOT EXISTS (
+    SELECT 1 FROM activos_fijos.costos c
+      LEFT JOIN activos_fijos.mejoras m ON m.id = c.mejora_id
+     WHERE c.activo_id = activo_con_costo AND c.empresa_id = la_empresa
+       AND CASE WHEN c.mejora_id IS NOT NULL THEN m.fecha
+                WHEN c.origen IN ('linea_de_compra', 'manual') THEN (c.creado_en AT TIME ZONE 'America/Guatemala')::date
+                ELSE c.fecha END < el_inicio.fecha
+       AND (c.estado = 'vigente' OR (c.origen <> 'division'
+            AND (c.anulado_en AT TIME ZONE 'America/Guatemala')::date >= el_inicio.fecha))
+  ) THEN
+    RETURN;
+  END IF;
+  IF EXISTS (
+    SELECT 1 FROM contabilidad.partidas p
+     WHERE p.empresa_id = la_empresa AND p.origen_documento_id = el_documento
+       AND pg_catalog.starts_with(p.origen_modulo, el_modulo || '.')
+       AND p.estado = 'contabilizada' AND p.reversa_de_id IS NULL
+       AND NOT EXISTS (SELECT 1 FROM contabilidad.partidas r WHERE r.reversa_de_id = p.id AND r.estado <> 'anulada')
+  ) THEN
+    RETURN;
+  END IF;
+  IF EXISTS (
+    SELECT 1 FROM contabilidad.partidas a
+     WHERE a.empresa_id = la_empresa AND a.tipo = 'apertura' AND a.origen_modulo = 'activos-fijos'
+       AND a.estado = 'contabilizada'
+  ) THEN
+    codigo := 'movimiento_incluido_en_la_apertura';
+  END IF;
+  RAISE EXCEPTION '%', codigo
+    USING ERRCODE = 'AR011', DETAIL = pg_catalog.to_char(la_fecha, 'DD/MM/YYYY');
+END $$;--> statement-breakpoint
+REVOKE ALL ON FUNCTION contabilidad.exigir_fuera_de_la_apertura(uuid, date, timestamptz, text, uuid, uuid) FROM PUBLIC;--> statement-breakpoint
+CREATE FUNCTION contabilidad.proteger_baja_de_la_apertura() RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM activos_fijos.activos a WHERE a.id = NEW.activo_id AND a.tipo_de_registro = 'activo') THEN
+    RETURN NULL;
+  END IF;
+  PERFORM contabilidad.exigir_fuera_de_la_apertura(NEW.empresa_id, OLD.fecha,
+    coalesce((SELECT e.ocurrido_en FROM core.registro_de_eventos e
+               WHERE e.empresa_id = NEW.empresa_id
+                 AND e.nombre IN ('activos-fijos.activo_dado_de_baja', 'activos-fijos.activo_vendido')
+                 AND e.datos ->> 'bajaId' = NEW.id::text LIMIT 1), OLD.creado_en),
+    'activos-fijos', NEW.id, NEW.activo_id);
+  RETURN NULL;
+END $$;--> statement-breakpoint
+REVOKE ALL ON FUNCTION contabilidad.proteger_baja_de_la_apertura() FROM PUBLIC;--> statement-breakpoint
+CREATE TRIGGER contabilidad_proteger_baja_de_la_apertura AFTER UPDATE OF estado ON activos_fijos.bajas
+  FOR EACH ROW WHEN (OLD.estado = 'vigente' AND NEW.estado <> 'vigente')
+  EXECUTE FUNCTION contabilidad.proteger_baja_de_la_apertura();--> statement-breakpoint
+CREATE FUNCTION contabilidad.proteger_uso_de_la_apertura() RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
+BEGIN
+  PERFORM contabilidad.exigir_fuera_de_la_apertura(NEW.empresa_id, OLD.fecha_de_inicio_de_uso,
+    coalesce((SELECT e.ocurrido_en FROM core.registro_de_eventos e
+               WHERE e.empresa_id = NEW.empresa_id AND e.nombre = 'activos-fijos.activo_puesto_en_uso'
+                 AND e.datos ->> 'activoId' = NEW.id::text ORDER BY e.numero DESC LIMIT 1), OLD.creado_en),
+    'activos-fijos', NEW.id, NEW.id);
+  RETURN NULL;
+END $$;--> statement-breakpoint
+REVOKE ALL ON FUNCTION contabilidad.proteger_uso_de_la_apertura() FROM PUBLIC;--> statement-breakpoint
+CREATE TRIGGER contabilidad_proteger_uso_de_la_apertura AFTER UPDATE OF fecha_de_inicio_de_uso ON activos_fijos.activos
+  FOR EACH ROW WHEN (OLD.tipo_de_registro = 'activo' AND OLD.fecha_de_inicio_de_uso IS NOT NULL
+                     AND NEW.fecha_de_inicio_de_uso IS NULL)
+  EXECUTE FUNCTION contabilidad.proteger_uso_de_la_apertura();--> statement-breakpoint
+-- El activo que entregó otro módulo se borra después de sus costos: su costo es de la fecha de adquisición. Si lo que se
+-- borra es la empresa entera, su fila ya no está y no se protege nada.
+CREATE FUNCTION contabilidad.proteger_alta_de_la_apertura() RETURNS trigger
+LANGUAGE plpgsql SECURITY DEFINER SET search_path = '' AS $$
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM core.empresas m WHERE m.id = OLD.empresa_id) THEN
+    RETURN NULL;
+  END IF;
+  PERFORM contabilidad.exigir_fuera_de_la_apertura(OLD.empresa_id, OLD.fecha_de_adquisicion,
+    coalesce((SELECT e.ocurrido_en FROM core.registro_de_eventos e
+               WHERE e.empresa_id = OLD.empresa_id AND e.nombre = 'activos-fijos.activo_capitalizado'
+                 AND e.datos ->> 'activoId' = OLD.id::text ORDER BY e.numero LIMIT 1), OLD.creado_en),
+    OLD.modulo_de_origen, OLD.origen_id, NULL);
+  RETURN NULL;
+END $$;--> statement-breakpoint
+REVOKE ALL ON FUNCTION contabilidad.proteger_alta_de_la_apertura() FROM PUBLIC;--> statement-breakpoint
+CREATE TRIGGER contabilidad_proteger_alta_de_la_apertura AFTER DELETE ON activos_fijos.activos
+  FOR EACH ROW WHEN (OLD.modulo_de_origen IS NOT NULL AND OLD.tipo_de_registro = 'activo')
+  EXECUTE FUNCTION contabilidad.proteger_alta_de_la_apertura();
+```
+
+Detalles que no se deben cambiar:
+
+1. **`exigir_fuera_de_la_apertura` no es `security definer`.** Solo la llaman las otras tres, que sí lo son, y corre como su dueño.
+2. **El candado va antes de leer el inicio**, y es el mismo de `tomarCandadoDeContabilizar`. Si otra transacción está armando la apertura, esta
+   espera y después lee la `iniciada_en` nueva.
+3. **La regla del costo repite `costoSql`** (`activos-de-reporte.drizzle.ts`, `del_asiento`). `< el_inicio.fecha` equivale a «hasta el día
+   anterior», y `>=` a «después de ese día». Se agrega en el comentario de `costoSql` que la `0025` la repite.
+4. **El orden de las condiciones importa.** La partida se busca al final, solo cuando ya se va a rechazar. `partidas_origen_idx` sirve para
+   esa búsqueda y `costos_activo_estado_idx` para la del costo (comprobado con `explain`).
+5. **La empresa sale de la fila** (`NEW` u `OLD`), que ya pasó por la RLS.
+
+**Borrado completo de una empresa (probado).** La cascada borra primero la fila de `core.empresas`. El disparador del alta no la encuentra y
+termina sin tomar el candado. Los otros dos no se disparan con `DELETE`.
+
+### Mensajes (core)
+
+En `errores-de-origen-protegido.ts`. `DETAIL` trae `dd/mm/aaaa`; el parámetro `mes` del constructor y de `MENSAJES` pasa a llamarse `detalle`,
+porque ahora puede ser un mes o un día. Se actualiza el TSDoc de `PROTECCION_DEL_ORIGEN`. Se responde con 422, como los demás.
+
+| Código | Cuándo | Mensaje |
+|---|---|---|
+| `movimiento_incluido_en_la_apertura` | Hay apertura vigente de Activos fijos | «La apertura de la contabilidad ya incluye este movimiento del dd/mm/aaaa, por eso no se puede deshacer. Para corregirlo, con el módulo Contabilidad activo, reabra la carga inicial, corrija el activo en Activos fijos y vuelva a cerrar la carga. Si el mes de la apertura ya está cerrado en Contabilidad, consulte al contador cómo corregirlo en el período abierto.» |
+| `movimiento_en_la_apertura` | No la hay | «Este movimiento del dd/mm/aaaa es anterior al inicio de la contabilidad y la apertura ya se armó, por eso no se puede deshacer. Consulte al contador cómo corregirlo.» |
+
+Son los textos de la decisión 4, sin cambios. El error no trae montos ni nombra el activo. Al anular desde el módulo de origen llega el mismo
+mensaje: la orden corre en la transacción de quien la pide y se deshace todo.
+
+### Contabilidad: la reversa de una puesta en uso tardía (paso 3)
+
+`ConsultasDeAperturaDrizzle.registradasTarde` anula las reversas de una tardía solo si su hecho también es anterior al inicio. Las demás
+siguen, porque deshacen algo que la apertura trae. Con «quitar de uso» no es así: el activo no guarda que estuvo en uso y la apertura nueva lo
+trae ya en construcción, así que su reversa sobra.
+
+**Regla nueva:** también se anulan las reversas de una tardía cuyo hecho es `activos-fijos.activo_devuelto_a_construccion`, con cualquier
+fecha. Reemplaza el `WHERE` de la consulta de fuera; `idsDeLasTardias` no cambia:
+
+```ts
+and(
+  eq(partidas.estado, 'contabilizada'),
+  eq(hechos.estado, 'contabilizado'),
+  or(
+    and(inArray(partidas.id, tardias), lt(hechos.fechaDelHecho, fechaDeInicio)),
+    and(
+      inArray(partidas.reversaDeId, tardias),
+      or(lt(hechos.fechaDelHecho, fechaDeInicio), eq(hechos.nombre, 'activos-fijos.activo_devuelto_a_construccion')),
+    ),
+  ),
+)
+```
+
+- Probado con un costo de Q1,000.00: sin el cambio, al rearmar aparecen −Q1,000.00 en la clase y +Q1,000.00 en construcciones; con él, la
+  cuadratura queda igual que antes de rearmar.
+- El hecho queda `anterior_al_inicio`, como las demás tardías, y cada partida anulada deja su auditoría.
+- Si el mes de la reversa está cerrado, la reapertura de la carga se rechaza, como hoy.
+- `AperturasEnMemoria` (dobles) sigue la misma regla, y se corrige el TSDoc de `CancelarAperturas`.
+
+### Concurrencia
+
+| Caso | Cómo se resuelve |
+|---|---|
+| Deshacer mientras otro arma la apertura | El disparador espera el candado y luego ve la apertura armada: rechaza |
+| Armar mientras otro deshace | `ArmarAperturas` espera el candado y lee el auxiliar ya corregido |
+| Orden de candados | Cierres de Activos fijos (compartido), filas de los activos y después contabilizar: el mismo de hoy, porque el evento ya tomaba ese candado en la misma transacción. Con Contabilidad apagada ahora también se toma. Un cruce lo corta PostgreSQL con `40P01` («operación ocupada») |
+
+### Con módulos apagados
+
+| Módulo apagado | Qué pasa |
+|---|---|
+| Contabilidad, con la apertura armada | Se rechaza igual. Salida: activarla, reabrir la carga, corregir y cerrarla. Si la carga se reabrió con el módulo apagado: activarlo, cerrarla y volver a reabrirla |
+| Contabilidad, sin iniciar o con la apertura cancelada | Nada se bloquea |
+| Activos fijos al armar la apertura | No hay apertura suya, pero se rechaza con `movimiento_en_la_apertura` |
+| El módulo de origen | No puede pedir la anulación. Los disparadores no lo nombran |
+
+### RLS, privilegios, permisos, Excel y auditoría
+
+- **RLS:** ninguna política cambia. Las funciones leen `contabilidad.inicios`, `contabilidad.partidas` y `core.registro_de_eventos` como dueño. Hoy
+  la RLS por empresa dejaría ver esas filas, pero la protección no debe depender de las políticas; es la misma forma de la `0020`.
+- **Privilegios:** `RESTRICCIONES_DE_PRIVILEGIOS` no cambia. Ni `public` ni `arrancar_app` reciben `execute` en las cuatro funciones (comprobado).
+- **Permisos, configuración y Excel:** nada nuevo. El bloqueo es fijo, según la decisión 4.
+- **Auditoría:** un rechazo deshace la transacción y no deja entrada. Lo que se permite se audita como hoy (`anular`, `devolver`).
+
+### Migración y datos existentes
+
+- No hay clientes, y la base de desarrollo no tiene inicios, activos ni bajas (revisado el 2026-12-22): no hay datos que corregir.
+- Los disparadores no revisan lo anterior. Si en una base con datos ya se deshizo algo así, lo muestra la cuadratura mensual y se corrige
+  reabriendo la carga y cerrándola de nuevo.
+- El número es el siguiente a la `0024`. CT-INV-b, CT-ORI-d y CT-ORI-e van en paralelo: quien una después renumera, con un `when` mayor que el
+  último del `_journal.json`.
+- No necesita migraciones de Activos fijos: `bajas`, `costos`, `mejoras` y `modulo_de_origen` ya existen. `CREATE TRIGGER` bloquea la escritura de
+  `activos` y `bajas` un instante.
+
+### Pasos (un commit cada uno, `programador-backend`)
+
+1. **Core:** los dos mensajes, el parámetro `detalle` y sus pruebas en `errores-de-postgres.prueba.ts`.
+2. **Contabilidad, disparadores:** migración `0025`, los comentarios de `modulo.ts` y de `costoSql`, y las pruebas 1 a 15.
+3. **Contabilidad, reversa tardía:** `registradasTarde`, su doble, el TSDoc y las pruebas 16 y 17.
+4. **Documentos:** esta sección como hecha, §9.3, el punto 1 de «Fuera de este paso» de CT-ORI-b, la fila CT-ORI-c en los dos diseños y la bitácora.
+
+### Pruebas (con PostgreSQL y por la API)
+
+En un archivo nuevo, `contabilidad-hechos-de-la-apertura.api.prueba.ts` (o dos, por el tope de 200 líneas), con carga al 1 de marzo e inicio el
+1 de junio. En cada rechazo: 422, el código, la fecha en el mensaje, y que no cambiaron el activo, la auditoría ni los eventos.
+
+**Se rechaza, con Contabilidad activa y apagada:**
+
+1. Anular una baja anterior al inicio (probado).
+2. Anular una venta con un componente que lleva libros: no cambia ninguno de los dos.
+3. Quitar de uso un activo comprado y puesto en uso antes (probado).
+4. Quitar de uso un terreno comprado antes, y uno de la carga inicial (probado).
+5. Anular el alta de un activo desde su módulo de origen: el activo, sus costos y sus tramos siguen. Una vez por la orden del mediador
+   (probado con Contabilidad activa) y otra desde el módulo que la usa hoy (anular el inicio de producción de una plantación): la plantación tampoco cambia.
+6. El único activo se dio de baja antes del inicio y no hay partida de apertura del módulo: `movimiento_en_la_apertura`. En las demás,
+   `movimiento_incluido_en_la_apertura`.
+
+**Se permite:**
+
+7. Baja, puesta en uso y alta de origen registradas después de armar la apertura: se permiten (probado) y su partida se cancela.
+8. La baja de un bien de control anterior al inicio (probado).
+9. Quitar de uso un activo cuyo costo se capitalizó todo después del corte (probado). Con un costo antes y otro después: se rechaza.
+10. Un hecho con la fecha **del** inicio, y sin contabilidad iniciada: pasa. El día anterior: se rechaza.
+11. Otra empresa de la misma cuenta, sin contabilidad iniciada: pasa.
+12. Registrado tarde y luego recogido por una apertura rearmada: se rechaza.
+
+**Lo demás:**
+
+13. Salida completa: reabrir la carga, anular la baja, quitar de uso, anular el alta de origen y cerrar la carga. La cuadratura no da diferencias
+    en las cuentas de Activos fijos, y se comprueban los montos.
+14. Borrar la empresa con un activo de origen protegido y la apertura armada: se borra todo (probado).
+15. Las cuatro funciones sin `execute` para `public` ni `arrancar_app`, tres con `security definer`, y los tres disparadores inmediatos (`pg_trigger`).
+16. Puesta en uso tardía, mes del inicio cerrado, quitar de uso, reabrir el mes y rearmar la apertura: la cuadratura no da diferencias
+    (probado que rearmar no la cambia).
+17. (Unitaria) La reversa de otra tardía, de un hecho posterior al inicio, no se anula.
+
+**Cuidado con los datos «de antes».** Mover solo `costos.creado_en` no basta: el evento de la capitalización conserva la hora real y al reprocesar
+arma una partida que duplica la apertura. Esos hechos se registran con el reloj del servidor simulado (`vi.useFakeTimers` en la solicitud, como en
+los casos E y F de CT-ORI-b) y además se mueve `creado_en` con `comoPropietario`.
+
+### Fuera de este paso
+
+1. **Reabrir la carga con Contabilidad apagada** no cancela la apertura, porque el aviso solo llega a módulos activos. Se pueden corregir
+   saldos iniciales y la apertura queda con los anteriores; al volver a cerrar no se rearma. Afecta a todos los módulos con saldos (P-2).
+2. **Eliminar un activo cuyo costo se anuló después del inicio.** La apertura traía ese costo. `EliminarActivo` lo permite, porque ya no tiene costos
+   vigentes, y borra sus filas. No descuadra ese día, pero si luego se rearma la apertura el costo falta y su anulación sigue en el mayor
+   (P-3). Sale de leer el código; no se probó.
+3. **Vender antes del inicio un bien de control y anular la venta:** se permite, según la decisión 4. Si el contador escribió esa cuenta por cobrar en su
+   partida, la corrige él.
+
+### Por confirmar
+
+**`contador-guatemala`** (su validación la pide la fila del paso):
+
+- **C-1.** La excepción del costo capitalizado todo después del corte vale también para la baja y la venta, no solo para quitar de uso.
+  Recomendado: **sí**. La apertura no trajo nada de ese activo y su costo ya está en construcciones en curso.
+- **C-2.** Al rearmar la apertura se anula también la reversa de una puesta en uso tardía, aunque tenga fecha posterior al inicio.
+  Recomendado: **sí**. La apertura nueva ya trae el activo en construcción.
+
+**`representante-del-usuario`** (no frenan el paso):
+
+- **P-1.** Para el alta de origen, el mensaje dice «corrija el activo en Activos fijos», pero ese activo solo se corrige desde el módulo que lo creó.
+  **a)** Dejar el texto aprobado. **b)** Un código propio que diga «corríjalo en el módulo que lo creó». Recomendada: **b**; son dos líneas en
+  el core y un código en la migración. Mientras no se responda, se programa **a**.
+- **P-2.** Carga reabierta con Contabilidad apagada. **a)** Rechazar la reapertura si la apertura está armada y pedir que se active el módulo. **b)** Solo
+  documentar la salida. Recomendada: **a**, en un paso propio antes del primer cliente.
+- **P-3.** Eliminar un activo con costos anulados que recogió la apertura. **a)** Rechazarlo; el activo se queda en construcción, sin costo. **b)** Dejarlo.
+  Recomendada: **a**, en el mismo paso que P-2.
