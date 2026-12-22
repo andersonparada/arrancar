@@ -1962,7 +1962,7 @@ huevos** (por comprador y período, como la leche), **Lana**, **Herrajes**. Los 
 | GAN-E5c | Selector de especie en el Hato y la Manga; Esquila; Ordeño por especie | frontend | GAN-E5 | — |
 | **GAN-E6** | Caballos, burros y mulas: habilitar, `check` de arete/nombre, `medio_de_identificacion`, `cuidados_de_cascos`, cruce `mular`, `usaTablasDe` + `activos-fijos` y la llave `activo_fijo_id` | backend | GAN-E0d, GAN-9 | GP-17 |
 | GAN-E6c | Herraje, Pendientes «Herraje vencido», liga con Activos fijos | frontend | GAN-E6 | — |
-| **GAN-E1** | Núcleo de lotes: `instalaciones`, columnas de `lotes`, `existencias_de_lote`, `movimientos_de_lote`, bajas con `lote_id`, compras/ventas/traslados de cabezas, identificar, reclasificar lote, conteo por lote, fuente de lotes en `CabezasDelHato`; `RESTRICCIONES_DE_GANADERIA` ampliadas; prueba de saldo nunca negativo con dos transacciones a la vez y de aislamiento por finca | backend | GAN-E0d, GAN-12 | GP-19 |
+| **GAN-E1** | Núcleo de lotes: `instalaciones`, columnas de `lotes`, `existencias_de_lote`, `movimientos_de_lote`, bajas con `lote_id`, compras/ventas/traslados de cabezas, identificar, reclasificar lote, conteo por lote, fuente de lotes en `CabezasDelHato`; `RESTRICCIONES_DE_GANADERIA` ampliadas; prueba de saldo nunca negativo con dos transacciones a la vez y de aislamiento por finca. Pendiente de GAN-12d (revisión del arquitecto de datos, observación baja): la coherencia entre `conteos.alcance` y `parcela_id` la vigila solo el dominio; si este paso o una importación escribe líneas por otro camino, reforzarla en la base | backend | GAN-E0d, GAN-12 | GP-19 |
 | GAN-E1c | Instalaciones (catálogo), Ficha del lote, Mover cabezas, inventario inicial de lotes por Excel | frontend | GAN-E1 | — |
 | **GAN-E2** | `registros_diarios_de_lote`, `aplicaciones_de_lote`, `retiros_por_especie`, `retiro_de_huevos_hasta`, umbral de mortalidad, `conversion-alimenticia.ts` | backend | GAN-E1, GAN-10 | GP-18 |
 | GAN-E2c | Registro diario, sanidad por lote | frontend | GAN-E2 | — |
@@ -2829,10 +2829,7 @@ Alcance del conteo y corte «Sin potrero», servidor (respuesta del representant
   5. La configuración es `publica: true` para que la ventana de abrir el conteo muestre el valor elegido.
 - **Pendiente.**
   1. Cliente: hecho (abajo, «GAN-12d, cliente»).
-  2. La revisión de las migraciones `0025` y `0026`: hecha, aprobadas sin cambios (ver «Revisión del arquitecto de datos», abajo).
-  3. La prueba de la `0026`: hecha (`ganaderia-conteos-migracion-de-alcance.api.prueba.ts`, que corre el SQL real como
-     propietario).
-  4. GAN-E1 podrá abrir «Sin potrero» por instalación. GAN-12e (`potrero_obligatorio`) sigue pendiente.
+  2. GAN-E1 podrá abrir «Sin potrero» por instalación. GAN-12e (`potrero_obligatorio`) sigue pendiente.
 
 ### GAN-12d, cliente (2026-12-22)
 
