@@ -126,6 +126,43 @@ describe('errores de PostgreSQL que en realidad son esperados', () => {
     expect(error?.message).not.toContain('certificacion_fel_inmutable');
   });
 
+  it('los disparadores del origen protegido (AR011) traducen su código, con el mes en el mensaje', () => {
+    const error = errorDePostgres('AR011', undefined, 'mes_en_la_apertura');
+    error.detail = '12/2025';
+
+    const traducido = interpretarErrorDePostgres(envueltoPorDrizzle(error));
+
+    expect(traducido).toBeInstanceOf(ReglaDeNegocioInfringida);
+    expect(traducido).toMatchObject({ codigo: 'mes_en_la_apertura' });
+    expect(traducido?.message).toContain('La depreciación de 12/2025 ya está en la apertura');
+  });
+
+  it.each(['documento_con_asignaciones', 'movimiento_con_asignaciones', 'linea_con_asignaciones'])(
+    'AR011 %s dice que hay un costo asignado a un cultivo',
+    (codigo) => {
+      const traducido = interpretarErrorDePostgres(errorDePostgres('AR011', undefined, codigo));
+
+      expect(traducido).toMatchObject({ codigo });
+      expect(traducido?.message).toContain('tiene un costo asignado a un cultivo');
+    },
+  );
+
+  it('un código desconocido de AR011 (ni uno heredado de Object) da el mensaje general', () => {
+    expect(interpretarErrorDePostgres(errorDePostgres('AR011', undefined, 'constructor'))).toMatchObject({
+      codigo: 'origen_protegido',
+    });
+  });
+
+  it.each(['asignaciones_linea_fk', 'asignaciones_movimiento_fk'])(
+    'eliminar un origen con asignaciones (%s) da su propio mensaje',
+    (llave) => {
+      const error = interpretarErrorDePostgres(errorDePostgres('23503', llave));
+
+      expect(error).toBeInstanceOf(RecursoEnUso);
+      expect(error?.message).toContain('costos asignados a cultivos');
+    },
+  );
+
   it('un error de un disparador de otro tipo (preparar_empresa) sale como fallo inesperado, nunca como dato inválido', () => {
     const error = errorDePostgres('P0001', undefined, 'preparar_empresa: falta la caja directa');
 

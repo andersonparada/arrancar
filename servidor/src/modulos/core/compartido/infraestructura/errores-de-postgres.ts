@@ -14,6 +14,11 @@ import {
   MENSAJES_DE_LLAVE_DE_PLANILLA,
   PROTECCION_DE_PLANILLA,
 } from './errores-de-protecciones.js';
+import {
+  MENSAJES_DE_LLAVE_DE_ORIGEN_PROTEGIDO,
+  OrigenProtegido,
+  PROTECCION_DEL_ORIGEN,
+} from './errores-de-origen-protegido.js';
 import { CAMPOS_DE_UNICOS_DE_CATALOGOS, MENSAJES_DE_UNICOS_DE_CATALOGOS } from './unicos-de-catalogos.js';
 
 const VIOLACION_DE_UNICIDAD = '23505';
@@ -110,6 +115,7 @@ const MENSAJES_DE_LLAVE: Readonly<Record<string, string>> = {
   ventas_forma_fk: 'La forma ya tiene ventas y no se puede eliminar: inactívela.',
   ventas_numeracion_fk: 'La numeración ya tiene documentos y no se puede eliminar: inactívela.',
   ...MENSAJES_DE_LLAVE_DE_PLANILLA,
+  ...MENSAJES_DE_LLAVE_DE_ORIGEN_PROTEGIDO,
   animales_en_lotes_lote_fk: 'El lote tiene historia de animales y no se puede eliminar: ciérrelo.',
   traslados_lote_fk: 'El lote tiene traslados y no se puede eliminar: ciérrelo.',
   jornadas_lote_fk: 'El lote tiene jornadas y no se puede eliminar: ciérrelo.',
@@ -206,6 +212,7 @@ const INTERPRETES_POR_CODIGO: Readonly<Record<string, (error: DatabaseError) => 
   [BLOQUEO_EN_CRUZ]: () => new OperacionOcupada(),
   [CERTIFICACION_FEL_INMUTABLE]: () => new CertificacionFelInmutable(),
   [PROTECCION_DE_PLANILLA]: ({ message }) => new CambioProtegido(message),
+  [PROTECCION_DEL_ORIGEN]: ({ message, detail }) => new OrigenProtegido(message, detail),
   [VIOLACION_DE_POLITICA_RLS]: ({ message }) =>
     esDePoliticaRls(message) ? new RecursoNoEncontrado('El registro') : null,
 };
