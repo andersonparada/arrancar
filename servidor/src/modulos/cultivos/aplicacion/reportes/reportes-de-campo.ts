@@ -1,0 +1,150 @@
+import { columna, NOTA_DE_ALCANCE, type DefinicionDeReporte } from './definicion-de-reporte.js';
+
+/** Conciliación de insumos: lo aplicado en los ciclos contra las salidas a producción de Inventarios, por artículo y mes. */
+export const conciliacionDeInsumos: DefinicionDeReporte = {
+  clave: 'conciliacion-de-insumos',
+  titulo: 'Conciliación de insumos',
+  conMontos: false,
+  alcances: ['bodegas'],
+  columnas: [
+    columna('mes', 'Mes', 'fecha'),
+    columna('articulo', 'Artículo'),
+    columna('aplicado', 'Aplicado en ciclos', 'cantidad'),
+    columna('salido', 'Salidas a producción', 'cantidad'),
+    columna('diferencia', 'Diferencia', 'cantidad'),
+    columna('costoAplicado', 'Costo aplicado', 'dinero'),
+    columna('costoSalido', 'Costo de las salidas', 'dinero'),
+  ],
+  sumar: ['costoAplicado', 'costoSalido'],
+  notas: [
+    NOTA_DE_ALCANCE,
+    'Una diferencia distinta de cero es insumo que salió a producción sin aplicarse a un ciclo, o al revés. Las salidas son todas las de clase «salida a producción» de las bodegas que usted ve.',
+  ],
+  leer: async ({ consultas }, { filtro }) => ({ filas: await consultas.conciliacionDeInsumos(filtro) }),
+};
+
+/** Jornales devengados por ciclo, parcela, labor y trabajador; sin permiso de ver costos salen sin dinero. */
+export const jornales: DefinicionDeReporte = {
+  clave: 'jornales',
+  titulo: 'Jornales por ciclo, parcela y trabajador',
+  conMontos: false,
+  columnas: [
+    columna('ciclo', 'Ciclo'),
+    columna('parcela', 'Parcela'),
+    columna('labor', 'Labor'),
+    columna('trabajador', 'Trabajador'),
+    columna('jornales', 'Jornales', 'cantidad'),
+    columna('costo', 'Costo de los jornales', 'dinero'),
+    columna('cargaLaboral', 'Carga laboral', 'dinero'),
+    columna('devengado', 'Devengado', 'dinero'),
+  ],
+  sumar: ['costo', 'cargaLaboral', 'devengado'],
+  notas: [
+    NOTA_DE_ALCANCE,
+    'Es lo devengado en las labores vigentes. Lo pagado y el saldo de jornales por pagar quedan pendientes hasta que Contabilidad lleve ese rol (CU-CT).',
+  ],
+  leer: async ({ consultas }, { filtro }) => ({ filas: await consultas.jornales(filtro) }),
+};
+
+/** Los jornales de quien no está en el IGSS y la cuota patronal que no se paga, estimada (no genera partida). */
+export const jornalesSinIgss: DefinicionDeReporte = {
+  clave: 'jornales-sin-igss',
+  titulo: 'Jornales sin IGSS',
+  conMontos: true,
+  columnas: [
+    columna('mes', 'Mes', 'fecha'),
+    columna('localidad', 'Localidad'),
+    columna('ciclo', 'Ciclo'),
+    columna('trabajador', 'Trabajador'),
+    columna('jornales', 'Jornales sin afiliar', 'cantidad'),
+    columna('base', 'Base', 'dinero'),
+    columna('cuotaOmitida', 'Cuota patronal omitida (estimada)', 'dinero'),
+  ],
+  sumar: ['base', 'cuotaOmitida'],
+  notas: [
+    NOTA_DE_ALCANCE,
+    'La cuota omitida es la base por el factor de cuotas patronales de la empresa o, si es 0, por el de referencia de la instalación. Sirve para evaluar una provisión o una nota de pasivo contingente (NIIF Pymes 21.4 y 21.15); no genera partida.',
+    'La ley obliga a inscribir en el IGSS a todo trabajador desde el primer día (AG 9-2023); el IGSS puede cobrar las cuotas atrasadas con recargos.',
+  ],
+  async leer({ consultas, parametros }, { operador, filtro }) {
+    const porcentaje = await parametros.cuotaParaEstimar(operador);
+    return { filas: await consultas.jornalesSinIgss({ ...filtro, porcentaje }) };
+  },
+};
+
+/** Pérdidas del cultivo en pie con su soporte; las que no tienen acta ni denuncia salen marcadas. */
+export const perdidas: DefinicionDeReporte = {
+  clave: 'perdidas-con-soporte',
+  titulo: 'Pérdidas con su soporte',
+  conMontos: true,
+  columnas: [
+    columna('fecha', 'Fecha', 'fecha'),
+    columna('ciclo', 'Ciclo'),
+    columna('causa', 'Causa'),
+    columna('monto', 'Monto', 'dinero'),
+    columna('soporte', 'Soporte'),
+    columna('referencia', 'Referencia del soporte'),
+    columna('sinActa', '¿Sin acta ni denuncia?'),
+  ],
+  sumar: ['monto'],
+  notas: [
+    NOTA_DE_ALCANCE,
+    'Sin acta, denuncia o dictamen válido la pérdida puede no ser deducible. «Informe técnico» y «ninguno» se marcan como sin acta. El acta escaneada llega con CU-AR.',
+  ],
+  leer: async ({ consultas }, { filtro }) => ({ filas: await consultas.perdidas(filtro) }),
+};
+
+/** Cosechado por hectárea de cada ciclo con cosecha en el período, por año, cultivo y variedad. */
+export const rendimientos: DefinicionDeReporte = {
+  clave: 'rendimientos',
+  titulo: 'Rendimientos',
+  conMontos: false,
+  columnas: [
+    columna('anio', 'Año de siembra'),
+    columna('cultivo', 'Cultivo'),
+    columna('variedad', 'Variedad'),
+    columna('ciclo', 'Ciclo'),
+    columna('hectareas', 'Hectáreas sembradas', 'cantidad'),
+    columna('cosechado', 'Cosechado en el período (principal)', 'cantidad'),
+    columna('rendimiento', 'Rendimiento por hectárea', 'cantidad'),
+  ],
+  sumar: [],
+  notas: [NOTA_DE_ALCANCE, 'La cantidad está en la unidad base del producto; el rendimiento es por hectárea.'],
+  leer: async ({ consultas }, { filtro }) => ({ filas: await consultas.rendimientos(filtro) }),
+};
+
+/** Qué insumo se aplicó, dónde, cuándo y con qué dosis, para las buenas prácticas agrícolas y los compradores. */
+export const registroDeAplicaciones: DefinicionDeReporte = {
+  clave: 'registro-de-aplicaciones',
+  titulo: 'Registro de aplicaciones',
+  conMontos: false,
+  columnas: [
+    columna('fecha', 'Fecha', 'fecha'),
+    columna('ciclo', 'Ciclo'),
+    columna('parcela', 'Parcela'),
+    columna('producto', 'Producto'),
+    columna('ingredienteActivo', 'Ingrediente activo'),
+    columna('registro', 'Registro'),
+    columna('cantidad', 'Cantidad', 'cantidad'),
+    columna('dosisPorHectarea', 'Dosis por hectárea', 'cantidad'),
+    columna('aplicador', 'Aplicador'),
+    columna('carenciaHasta', 'No cosechar antes del', 'fecha'),
+  ],
+  sumar: [],
+  notas: [NOTA_DE_ALCANCE],
+  async leer({ consultas }, { filtro }) {
+    const dentroDeCarencia = await consultas.cosechasEnCarencia(filtro);
+    return {
+      filas: await consultas.registroDeAplicaciones(filtro),
+      secciones: [
+        {
+          clave: 'cosechas-en-carencia',
+          titulo: 'Cosechas dentro de la carencia',
+          columnas: [columna('fecha', 'Fecha', 'fecha'), columna('ciclo', 'Ciclo'), columna('cosecha', 'Cosecha')],
+          filas: dentroDeCarencia,
+          notas: ['Cosechas que se registraron antes de terminar la carencia de una aplicación del ciclo.'],
+        },
+      ],
+    };
+  },
+};

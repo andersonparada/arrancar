@@ -1,0 +1,69 @@
+import { aCentavos, deCentavos } from '../../../core/compartido/dominio/centavos.js';
+import type {
+  CeldaDeReporte,
+  ColumnaDeReporte,
+  EmpresaDelReporte,
+  FilaDeReporte,
+  FiltroDeReporte,
+  ReporteTabular,
+  SeccionDeReporte,
+} from '../dto/reporte.dto.js';
+import type { DefinicionDeReporte } from './definicion-de-reporte.js';
+import type { LecturaDeReporte } from './lectura-de-reporte.js';
+
+/** Sin ver costos, un reporte que no es todo dinero sale sin sus columnas de dinero. */
+const sinDinero = (columnas: ColumnaDeReporte[], verCostos: boolean): ColumnaDeReporte[] =>
+  verCostos ? columnas : columnas.filter((columna) => columna.tipo !== 'dinero');
+
+/** Deja en la fila solo las columnas del reporte, con las celdas ausentes en `null`. */
+const filaConColumnas = (fila: FilaDeReporte, columnas: ColumnaDeReporte[]): FilaDeReporte =>
+  Object.fromEntries(columnas.map(({ clave }) => [clave, fila[clave] ?? null]));
+
+/** Suma en centavos enteros (nunca decimales) las columnas de dinero que el reporte totaliza. */
+function totalesDe(filas: FilaDeReporte[], claves: string[]): FilaDeReporte | null {
+  if (claves.length === 0) return null;
+  const sumas = claves.map((clave): [string, CeldaDeReporte] => [
+    clave,
+    deCentavos(filas.reduce((suma, fila) => suma + aCentavos(String(fila[clave] ?? '0')), 0)),
+  ]);
+  return Object.fromEntries(sumas);
+}
+
+function seccionVisible(seccion: SeccionDeReporte, verCostos: boolean): SeccionDeReporte {
+  const columnas = sinDinero(seccion.columnas, verCostos);
+  return { ...seccion, columnas, filas: seccion.filas.map((fila) => filaConColumnas(fila, columnas)) };
+}
+
+export interface EntradaDelReporte {
+  definicion: DefinicionDeReporte;
+  lectura: LecturaDeReporte;
+  empresa: EmpresaDelReporte;
+  filtro: FiltroDeReporte;
+  verCostos: boolean;
+  notas: string[];
+}
+
+/** Arma el reporte que se entrega: columnas que el usuario puede ver, filas completas y la suma de cada columna. */
+export function armarReporte({
+  definicion,
+  lectura,
+  empresa,
+  filtro,
+  verCostos,
+  notas,
+}: EntradaDelReporte): ReporteTabular {
+  const columnas = sinDinero(definicion.columnas, verCostos);
+  const filas = lectura.filas.map((fila) => filaConColumnas(fila, columnas));
+  const claves = definicion.sumar.filter((clave) => columnas.some((c) => c.clave === clave));
+  return {
+    clave: definicion.clave,
+    titulo: definicion.titulo,
+    empresa,
+    ...filtro,
+    columnas,
+    filas,
+    totales: totalesDe(filas, claves),
+    secciones: (lectura.secciones ?? []).map((seccion) => seccionVisible(seccion, verCostos)),
+    notas: [...definicion.notas, ...(lectura.notas ?? []), ...notas],
+  };
+}

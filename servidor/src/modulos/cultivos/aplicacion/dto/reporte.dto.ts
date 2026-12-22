@@ -1,0 +1,70 @@
+import type { AccesoAlOrigen } from './asignacion.dto.js';
+
+/** Cómo se muestra y se exporta una columna: el dinero sale como texto con dos decimales y la cantidad con sus decimales. */
+export type TipoDeColumna = 'texto' | 'entero' | 'dinero' | 'cantidad' | 'fecha';
+
+export interface ColumnaDeReporte {
+  clave: string;
+  titulo: string;
+  tipo: TipoDeColumna;
+}
+
+export type CeldaDeReporte = string | number | null;
+
+/** Una fila del reporte: una celda por cada columna, por su clave. */
+export type FilaDeReporte = Record<string, CeldaDeReporte>;
+
+/** El período que se pide; siempre `AAAA-MM-DD`. Los reportes «al corte» solo usan `hasta`. */
+export interface FiltroDeReporte {
+  desde: string;
+  hasta: string;
+}
+
+/** Una parte del reporte con sus propias columnas, que **no se suma** a los totales del reporte. */
+export interface SeccionDeReporte {
+  clave: string;
+  titulo: string;
+  columnas: ColumnaDeReporte[];
+  filas: FilaDeReporte[];
+  notas: string[];
+}
+
+/** El nombre y el NIT que encabezan el reporte. */
+export interface EmpresaDelReporte {
+  nombre: string;
+  nit: string | null;
+}
+
+/** Un reporte de la sección Reportes (`docs/modulos/diseno-cultivos.md` §13), listo para mostrar o exportar. */
+export interface ReporteTabular {
+  clave: string;
+  titulo: string;
+  empresa: EmpresaDelReporte;
+  desde: string;
+  hasta: string;
+  columnas: ColumnaDeReporte[];
+  filas: FilaDeReporte[];
+  /** La suma de las columnas de dinero que se suman; `null` si el reporte no suma nada. */
+  totales: FilaDeReporte | null;
+  secciones: SeccionDeReporte[];
+  /** Aclaraciones para quien lee el reporte (qué cuenta, qué no, y desde dónde se ve). */
+  notas: string[];
+}
+
+/** El archivo que se descarga: su nombre y su contenido. */
+export interface ArchivoDeReporte {
+  nombre: string;
+  contenido: Buffer;
+}
+
+/** Lo que el usuario puede ver además de lo que su rol le deja: define columnas y avisos de alcance. */
+export interface VistaDeReporte {
+  verCostos: boolean;
+  veTodasLasBodegas: boolean;
+  veTodasLasCajas: boolean;
+  /** Si Ventas y cobros está activo en la cuenta: sin él solo hay rentabilidad estimada. */
+  ventasActivas: boolean;
+  /** Lo que ofrece la parte «sin asignar»: el Libro de compras y Bancos, activos y con su `.ver`. */
+  libro: AccesoAlOrigen;
+  bancos: AccesoAlOrigen;
+}
