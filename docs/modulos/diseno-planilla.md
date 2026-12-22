@@ -1497,7 +1497,7 @@ Componentes: `CamposDePuesto`, `CamposDeCuadrilla`, `VentanaDeAplicarPuesto` [§
 | PL-9c [hecho 2026-12-14, ver §31] | Pagos y retiros; «Recibos para firmar» en el celular | frontend | PL-9, PL-6c | — |
 | PL-8c [**hecho en parte (2026-12-15):** lo pendiente de §34 pasa a PL-8d y PL-8dc; ver §34] | Descuentos en la ficha del trabajador. **Pendiente de §31.6:** el campo «Monto total» obligatorio para `anticipo` y `deuda_con_el_patrono` y la ayuda de la clase (cada préstamo, vale o daño es un descuento propio, con su monto y su documento). **Pendiente de §31.1.1:** subtipo (`prestamo`, `tienda_o_comisariato`, `danos`) y constancia obligatorios de `deuda_con_el_patrono` (en `danos`, solo aceptación escrita o sentencia, CT art. 61), con la ayuda de la clase; aviso `embargo_sin_minimo_conocido` destacado en la pantalla de cálculo y al aprobar; mostrar `recibosConEmbargoFijadoSobreElTope` y los avisos `embargo_fijado_excede_limite` y `embargo_fijado_desplaza_prelacion`; abono o descuento nuevo como movimiento contrario de un descuento terminado | frontend | PL-8, PL-3c | — | **Hecho en §34 y §34.2:** lista y ficha, registrar, corregir, terminar, anular, anticipo con su pago, pago del anticipo por pagar, monto total obligatorio, ayuda de la clase, avisos de embargos y bloqueo al aprobar; segunda vuelta (§34.2): ayuda de «Terminar» sin prometer lo que no se hace, anticipo sin medio de pago («Registrar para que otra persona lo pague»; servidor y cliente), beneficiario de `cuota_sindical` y `otro_voluntario` y confirmaciones según el caso. **Queda pendiente (§34):** subtipo y constancia de `deuda_con_el_patrono`, abono por devolución, `vale_del_periodo`, reportes de condonados: pasan a **PL-8d** y **PL-8dc**.
 | PL-8d | **Hecho en parte (2026-12-21; ver §37.12 y §37.13): a), d), la vista previa del plan, el abono con su saldo único, las correcciones de la revisión de Opus (anular un abono según el estado del descuento, monto total no menor que lo cobrado; respuesta del representante en §37.11) y las de la segunda revisión (causa del cierre guardada en el descuento, anular una planilla con un descuento condonado después y separación de funciones en los abonos en efectivo; §37.14). Pendiente (ya sin espera de especialistas): reintegro, abono con Bancos (`cobro_a_trabajador`, sin él no se cierra), c), e), f), g) (con los abonos en efectivo y «la misma persona»), h) (que cuenta como «entregó» en la separación de funciones), j), k), la causa `finiquito` con PL-8f, la subida del archivo (espera a `seguridad`) y la prueba de `pruebas-qa`.** Diseño de datos en §37. **Suma (§34.1):** el anticipo también se paga con el efectivo de un retiro cuando Bancos está activo (patrón de PL-9 y CP4: cheque o nota a nombre del custodio, reparto, firma o huella y aviso de bancarización C8 por anticipo). Antes, `arquitecto-de-datos` planifica el modelo (columnas de subtipo y constancia; tabla o forma del abono y del reintegro). Orden: a) subtipo (`prestamo`, `tienda_o_comisariato`, `danos`) y constancia obligatorios en `deuda_con_el_patrono`, regla fija del dominio y de la importación (`danos` solo con aceptación escrita o sentencia, CT art. 61; `tienda_o_comisariato` con el número del documento de venta; `prestamo` con constancia firmada y sin intereses); b) abono y reintegro (dos movimientos con nombre propio, motivo, auditoría y permiso asignable, p. ej. `planilla.anticipos.abonar` y `planilla.descuentos.reintegrar`; `planilla.descuentos.forma_de_reintegro`: `en_planilla` por omisión o `por_bancos`); c) `vale_del_periodo` con `planilla.anticipos.vales_del_periodo` (empresa, `false`, §31.2) y el aviso `vale_excede_devengado`; d) `planilla.anticipos.periodos_minimos` y la **vista previa del plan de descuento**; e) `planilla.descuentos.aumento_de_deuda` e `inicio_de_cobro_lejano` (§31.5); f) `planilla.anticipos.tratamiento_de_condonacion` (`ingreso_afecto_en_planilla` por omisión o `solo_avisar`; `auditada: true`; sin `no_afecto` hasta que el abogado descarte el IGSS); g) los tres reportes de condonados y de lo registrado y pagado por la misma persona; h) la constancia del efectivo del anticipo (firma o huella, misma configuración que PL-9, §22 y §27; el asiento futuro contra caja). **Suma (§34.2):** i) el texto de «Terminar» lee `planilla.anticipos.tratamiento_de_condonacion` (con `ingreso_afecto_en_planilla`: «se agregará como ingreso afecto en la próxima planilla»; con `solo_avisar`, el texto de §34.2); j) aviso y filtro «Anticipos por pagar con más de N días» en el reporte de anticipos, con `planilla.anticipos.dias_por_pagar_para_avisar` (empresa e instalación, 3 por omisión; solo avisa); k) pasan a esta fila elegir el concepto del descuento, mostrar el beneficiario por su nombre al corregir, las acciones que diga el servidor y el enlace del aviso `embargo_sin_minimo_conocido` a la ficha de la persona o a la localidad. **Condición:** debe estar en main antes de que una empresa real use Planilla con `deuda_con_el_patrono`; PL-8d no se cierra sin la prueba de punta a punta de `pruebas-qa` (registrar, pagar, terminar y anular, con avisos) | backend | PL-8 | — |
-| PL-8dc | **Pendiente.** Las pantallas de PL-8d: subtipo y constancia, abono y reintegro, vale del período, vista previa del plan antes de confirmar el anticipo, reportes de condonados; quita la exigencia provisional de la autorización escrita en `deuda_con_el_patrono` | frontend | PL-8d, PL-8c | — |
+| PL-8dc | **Hecho en parte (2026-12-21), ver §38 y la respuesta del representante (correcciones de la revisión de Opus aplicadas); pendiente además `documento_repetido` (servidor):** subtipo y constancia de la deuda con el patrono, abonos en efectivo (lista, registrar, anular y constancia imprimible), vista previa del plan con el servidor y fuera la exigencia provisional de la autorización en la deuda; **pendiente** lo que el servidor de PL-8d aún no tiene (vale del período, reintegro, depósito de Bancos, condonaciones, entregas de anticipos, reportes). Las pantallas de PL-8d: subtipo y constancia, abono y reintegro, vale del período, vista previa del plan antes de confirmar el anticipo, reportes de condonados; quita la exigencia provisional de la autorización escrita en `deuda_con_el_patrono` | frontend | PL-8d, PL-8c | — |
 | **PL-8b** | **Pendiente de la respuesta del 2026-12-21 (§34, requisito de este paso y antes de que una empresa real registre embargos):** la línea manual con el beneficiario de un embargo hereda la reserva (decisión 1; rechazo genérico sin `planilla.embargos.ver`; el índice y la forma de elegir la orden, de `arquitecto-de-datos`); `FiltroDeAuditoriaSensible` oculta también el `motivo` («Motivo reservado») y los campos de motivo de anular un embargo y reversar una partida reservada llevan la ayuda «No escriba datos del proceso ni nombres» (decisión 2); ampliar `lectura-reservada.prueba.ts` (todo `servidor/src`, `tercero_id` en `sql`, `select()` sin columnas sobre `lineasDePartida`, ningún `PartidaDto` armado desde la entidad) y la comparación del total del auxiliar con y sin permiso (decisión 3); el pago exige `planilla.embargos.ver` además del permiso de pagar y su línea lleva la misma reserva; el pago bloquea una retención sin beneficiario (decisión 5). **Antes de la primera empresa real:** referencia EMB- única por empresa y su formato (HMAC con secreto de la instalación o número por empresa), de `arquitecto-de-datos` (decisión 4). **Regla fija (§34.2 punto 3): el pago de una retención a un tercero exige el beneficiario (servidor), en embargos, `prestamo_de_tercero`, `cuota_sindical` y `otro_voluntario`.** `PagarRetencionATercero` y pago del ISR retenido: tabla de pagos de retención (beneficiario, monto, movimiento de Bancos, estado y anulación), consulta de lo retenido en planillas aprobadas y aún sin pagar, orden a Bancos con el concepto `pago_de_retencion_a_tercero` (§31.1) | backend | PL-8, PL-9, modelo de `arquitecto-de-datos` | **modelo de datos de `arquitecto-de-datos` (sin él lo retenido por embargos y préstamos de terceros no tiene cómo pagarse al juzgado o al beneficiario)**; parte del ISR, con PL-10 |
 | **PL-10** **(hecho 2026-12-14, servidor: §32)** | `declaraciones_de_igss`: preparar (solo recibos con `cotiza_igss` [§22]), presentar, pagar; bloqueo del mes; aviso del día 15; pago y aviso del ISR retenido (C9). Decisiones: las cifras las suma el servidor de toda la empresa con dos funciones `security definer`; presentar revisa que las planillas no hayan cambiado; el ISR tiene su propia tabla de pagos (`pagos_de_isr_retenido`, un pago vigente por mes) y comparte los permisos `planilla.declaraciones.*`; migraciones 0031 (tablas), 0032 (funciones), 0033 (mes de retención del ISR), 0034 (el ISR por la fecha real del pago) y 0035 (el ISR de los recibos con neto 0); la auditoría permanente de `planilla.configuracion` la trae la 0029 de PL-13. **Corregido tras la revisión de Opus (2026-12-15), ver §32:** el IGSS solo se prepara, presenta y paga con el mes cerrado (`mes_no_cerrado`; el mes en curso es una vista previa), el ISR por pago cuenta por la fecha del pago vigente del recibo y pagar un mes no cerrado se configura con `planilla.isr.pago_antes_del_cierre`. Pendiente: la constancia anual con el mismo criterio de los recibos `sin_pago` (§32), el caso d de pruebas (finiquito con neto 0 por anticipo, con PL-8) y el reparto del anticipo en mínimo 5 períodos sin autorización escrita (art. 99, PL-8, revisión del abogado), el aviso `isr_retenido_con_diferencia` al aprobar en vez de solo al consultar (PL-6), PL-10c (con la vista previa del mes en curso), el aviso de pago en otro mes que `mes_de_seguridad_social` al aprobar y al pagar (§32, nota 4; PL-6 y PL-9), la constancia anual del ISR por fecha real de pago, eventos para Contabilidad (PL-CT), plazo legal y artículo del ISR y número exacto del artículo y del plazo del ISR (§18.1), pago complementario del ISR | backend | PL-6, PL-9 | — |
 | PL-10c [hecho 2026-12-15, ver §33] | Declaración del IGSS y pago del ISR retenido | frontend | PL-10 | — |
@@ -4703,7 +4703,7 @@ _Responde el hallazgo de la tercera revisión de PL-8 y las preguntas de los dic
   - La deuda del trabajador con el patrono (préstamo, tienda o comisariato, daños) tiene un monto conocido y solo se descuenta hasta pagarla (CT arts. 99, 61, 96 y 100).
   - Lo que se retenga después de pagada la deuda es salario retenido sin causa. Hay que devolverlo y puede dar multa de la Inspección (certeza alta en el efecto, media en cómo lo califique la Inspección).
   - Sin el monto, el patrono no puede probar a qué deuda correspondía cada descuento. Tampoco hay saldo que compensar al terminar la relación.
-  - No acepta cuentas abiertas sin total, ni siquiera para la tienda de la finca: el descuento debe corresponder a un saldo firmado, y obligar a comprar en la tienda del patrono está prohibido (art. 62 a).
+  - No acepta cuentas abiertas sin total, ni siquiera para la tienda o comisariato de la empresa: el descuento debe corresponder a un saldo firmado, y obligar a comprar en la tienda del patrono está prohibido (art. 62 a).
   - Recomienda registrar cada préstamo o vale nuevo como un descuento nuevo, con su documento, en vez de subir el total.
   - Para las filas que ya existan sin total: no inventar el monto.
   - La regla es fija por ley; no hay pregunta para el representante. Sigue pendiente cotejar los arts. 61, 96, 99 y 100 con el DCA.
@@ -7512,7 +7512,7 @@ detrás de las existentes y se copia el SQL tal cual).
 - El caso «finiquito hecho» de la decisión 1 queda cubierto solo por el descuento `terminado` sin planilla ni abono; cuando PL-8f esté en
   main se agrega la revisión de la relación laboral. La prueba de finiquito espera a PL-8f.
 - La prueba de alcance cubre la localidad; la del grupo de pago usa el mismo mecanismo (`ubicar_descuentos_de` ya está probado) y queda
-  para la pasada de pruebas de PL-8dc.
+  para la pasada de pruebas de PL-8dc (hecha en §38: `planilla-abonos-alcance.api.prueba.ts` cubre el grupo de pago).
 - **Siguen pendientes en PL-8d** (la decisión 13 los pide en este paso; no cupieron, ver la fila de §16): el depósito `cobro_a_trabajador`
   y sus eventos (PL-8d no se cierra sin él), el reintegro, c), e), f), g), h), j), k), la separación de funciones del abono (decisión 12)
   y la tabla de etiquetas de P-8d-6.
@@ -8489,6 +8489,134 @@ Contenido de PL-8f:
 - R5: si los Decretos 76-78 y 42-92 tienen una regla propia de inembargabilidad del aguinaldo y el Bono 14;
 - el artículo del Código Civil sobre la compensación en perjuicio de terceros;
 - el dictamen del contador sobre el IGSS y el ISR de lo condonado.
+
+## 38. PL-8dc programado en parte (cliente, 2026-12-21)
+
+Pantallas sobre lo que el servidor de PL-8d (§37.12 a §37.14) ya tiene en la base. Todo está en `cliente/src/modulos/planilla`.
+
+**Hecho:**
+
+- **Subtipo y constancia** de la deuda con el patrono (`CamposDeConstancia`, `constancia-de-descuento.ts`). Al elegir el subtipo, el
+  tipo de documento se ajusta solo (préstamo: documento firmado; tienda: documento de venta con su número; daños: aceptación
+  escrita o sentencia con su expediente) y la ayuda dice qué hace falta y por qué (CT arts. 61, 62 y 99). La deuda **ya no pide
+  la autorización escrita** (se quitó la exigencia provisional); el anticipo conserva su constancia solo al corregir uno que ya la tenía (un anticipo nuevo no manda la que quedó escrita antes de cambiar de clase) y las demás
+  clases mandan `null`. La tarjeta muestra de qué es la deuda, su documento y lo abonado.
+- **Abonos en efectivo** (`VentanaDeAbonos`, `usar-abonos.ts` y sus partes): botón «Abonos» en la tarjeta de anticipos y deudas con
+  monto total (vigentes, o terminados con abonos). La ventana muestra monto total, abonado y saldo, la lista (los anulados
+  tachados al final), anular con motivo dentro de la fila, y el formulario para registrar otro con resumen de saldo antes y
+  después antes de confirmar. Los avisos del servidor (separación de funciones, `descuento_reabierto`) salen como avisos.
+- **Constancia imprimible** del abono en efectivo (`/planilla/descuentos/:descuentoId/abonos/:abonoId/constancia`): texto, línea
+  de firma o huella de quien devolvió, firma de quien recibió y, si la empresa lo pide, la del testigo; sale en papel con el encabezado de la empresa.
+- **Vista previa del plan con el servidor:** al «Revisar y pagar» o «Revisar y registrar» un anticipo se llama a
+  `POST /planilla/anticipos/plan`; el resumen que se confirma dice la cuota y las planillas que calculó el servidor (o el
+  porcentaje) y los errores de plazo salen en el campo. Los textos ya no dicen «cinco planillas» fijas: el mínimo es configuración.
+
+**Respuesta del representante del usuario (2026-12-21), PL-8dc, texto de la constancia de `tienda_o_comisariato`:** el cliente no
+seguía la decisión 8 de §37.11 (P-8d-6): la etiqueta y el error pedían «serie y número» y la ayuda no pedía el vale firmado.
+Dictámenes: el abogado laboral (CT art. 62 a; art. 90; arts. 97 y 99) y el contador (en FEL el DTE se identifica por su número de
+autorización y sin FEL no hay serie; el número no sustituye la constancia firmada) coinciden; no se escala. Se aplica P-8d-6 tal
+como está, con textos fijos (sirven a cualquier régimen): etiqueta «Número del documento de venta (DTE FEL o interno)»; error
+«Escriba el número del documento de venta (DTE FEL o interno)»; ayuda «Escriba el número del documento de venta: el DTE FEL si la
+tienda factura, o el número interno del vale si no. Guarde el vale o el documento firmado por el trabajador, que reconozca la
+compra y el monto. La compra en la tienda de la empresa debe ser voluntaria (CT art. 62 a) y el descuento se reparte en al menos
+cinco pagos (art. 99).» El número es obligatorio en este subtipo; el mínimo de 5 períodos y los topes del art. 97 son de ley y el
+máximo sigue configurable de 5 a 24 (P-8d-9). El dueño puede revisar y cambiar esta respuesta.
+
+**Decisiones de interfaz:**
+
+- «Abonos» se oculta con Bancos activo para registrar (el servidor responde `abono_con_bancos_activo` hasta que llegue el depósito),
+  pero la lista se puede ver. Los permisos son `planilla.anticipos.abonar` más ver montos; el servidor valida igual.
+- Registrar y anular dejan un aviso de éxito y recargan la lista de descuentos, porque el saldo cambió y una planilla calculada
+  debe recalcularse (lo dice el resumen).
+- La constancia no se imprime para abonos anulados (muestra el aviso, sin botón Imprimir ni papel), ni para los que no son en efectivo, ni sin el nombre de quien devolvió.
+
+**Pendiente (esperan al servidor de PL-8d, §37.12 y §37.14):** campo `vale_del_periodo` y su aviso; reintegro; abono por depósito de
+Bancos; condonaciones (tratamiento, texto de «Terminar», anular condonación); entrega de anticipos con retiro y su constancia de
+firma; reportes g) y j) con los abonos en efectivo y «registró y recibió la misma persona»; aumento de deuda con constancia e
+`inicio_de_cobro_lejano`; subida del archivo de la constancia (espera a `seguridad`); acciones que dice el servidor (k) en vez
+de deducirlas del estado; prueba de punta a punta de `pruebas-qa`. No se programó nada de eso para no adivinar reglas.
+
+**Respuesta del representante del usuario (2026-12-21) — PL-8dc (cliente de descuentos y abonos)**
+
+Dictámenes en que se apoya:
+- **Abogado laboral: correcto con ajustes.**
+  - Un documento respalda una sola deuda (CT arts. 30, 61, 62 a y 99).
+  - Volver a registrar una deuda anulada por error de captura sí puede usar el mismo documento.
+  - Cobrar más que el saldo, o descontar una cuota ya pagada, es un descuento indebido.
+  - En la constancia, quien devuelve necesita su línea de firma o huella (CT art. 27).
+  - No se imprime sin nombre ni se imprime un abono anulado.
+  - Donde decía «la tienda de la finca» debe decir «la tienda o comisariato de la empresa».
+- **Contador: correcto con ajustes.**
+  - Por control interno, se conserva el tipo de documento y se vacían el número y la fecha.
+  - Propone el aviso, sin bloqueo, `documento_repetido`.
+  - El abono tiene un tope duro en el saldo.
+  - Ayuda para no descontar dos veces, en todas las formas de abono.
+  - Constancia con «Entregó (firma o huella)», «Recibió (firma)» y una línea opcional de testigo.
+  - Abonos anulados sin Imprimir; la ruta del plan, con su permiso.
+
+Decisiones:
+
+1. **«Registrar otro igual» (corregir antes de unir).**
+   - En `deuda_con_el_patrono` se copia el subtipo de la deuda. **El número y la fecha del documento, y el resto de la constancia, quedan siempre vacíos.**
+   - Si el original está anulado, se muestra esta ayuda: «Si corrige un registro anulado, puede usar el mismo documento; si es una deuda nueva, necesita su propio documento».
+   - En los embargos se copian el juzgado y el expediente, porque la orden es la misma.
+   - En los descuentos voluntarios se vacía la referencia de la autorización escrita.
+   - No es configurable, porque es un mínimo legal (§31.6, §37.3).
+   - Prueba en `edicion-de-descuento.prueba.ts`.
+2. **Aviso `documento_repetido` (pendiente de servidor; no frena PL-8dc).**
+   - Aviso que no bloquea. Sale al crear o editar un descuento cuando ya existe en la empresa otro no anulado con el mismo subtipo y número de documento.
+   - El aviso dice a qué persona pertenece ese otro descuento.
+   - No bloquea porque un mismo DTE puede respaldar con razón dos descuentos.
+   - Lo planifica arquitecto-de-datos y lo programa backend.
+3. **Abono mayor que el saldo.**
+   - Error en el campo `monto` antes de la confirmación. El servidor sigue respondiendo `AbonoExcedeElSaldo`.
+   - Es un tope duro y no es configurable.
+4. **Ayuda de §37.11, decisión 4.**
+   - El texto «Registre el abono antes de aprobar la próxima planilla para no descontarlo otra vez» sale en todas las formas de abono, efectivo incluido.
+5. **Constancia de abono.**
+   - No se ofrece imprimir si falta el nombre de quien devuelve. El nombre llega con el descuento, sin depender de `apiTrabajadores.listar()`.
+   - Lleva dos líneas: «Entregó (firma o huella)», de quien devuelve, y «Recibió (firma)».
+   - Un abono anulado no muestra Imprimir (§38).
+   - Variable nueva `planilla.anticipos.testigo_en_constancia` (empresa e instalación; booleana; **apagada por omisión**). Si está encendida, se agrega la línea «Testigo (firma a ruego): nombre y firma».
+   - Las dos líneas de firma o huella no son configurables.
+6. **Texto de la tienda.**
+   - En `AYUDA_DE_CLASE.deuda_con_el_patrono` y en el texto de §37 (la frase «ni siquiera para la tienda de la finca») dice ahora «la tienda o comisariato de la empresa».
+   - Se conserva la idea legal: no se puede obligar a comprar ahí (CT art. 62 a), y solo se descuenta un saldo firmado con su total.
+7. **`POST /planilla/anticipos/plan`.**
+   - `proteger` exige el permiso de la acción que la ruta previsualiza: `planilla.anticipos.pagar` si se usa al pagar, o el permiso con que se registra el anticipo si se usa al registrar. Seguridad confirma cuál es.
+   - El control de ver montos se queda en el caso de uso.
+8. **Código.**
+   - En este paso se corrigen tres cosas:
+     - `usarListaDeAbonos.traer` deja de escribir sobre una ventana ya cerrada.
+     - El porcentaje se muestra con `utilidades/formato.ts`.
+     - El formateo de las instantáneas 0043 a 0049 se aclara: si no es intencional, se revierte.
+   - Las pruebas de los composables nuevos y la prueba de punta a punta de `pruebas-qa` siguen como pendientes de §38.
+
+Siguen pendientes de servidor:
+- Vale del período, con el aviso de que lo que excede lo devengado es un anticipo que se amortiza en varios períodos (art. 99).
+- Reintegros.
+- Abono por Bancos.
+- Condonaciones, documentadas y firmadas por quien condona.
+- Entregas de anticipos con su constancia de firma o huella.
+- Reportes.
+- Aumento de deuda.
+- Subida del archivo de la constancia.
+
+Por qué:
+- Se siguió la recomendación coincidente de los dos especialistas: lo correcto en lo legal y lo conservador con el dinero del trabajador.
+- Aviso y no bloqueo donde el riesgo es bajo; bloqueo donde se cobra de más.
+- Opción por empresa para la práctica que no es universal (el testigo).
+- Nada supone un rubro.
+- No cambia registros ni reportes cerrados.
+
+**Hecho (2026-12-21), cómo se aplicó:**
+- «Registrar otro igual»: `edicionComoOtroIgual` conserva subtipo y tipo de documento, vacía número, fecha y autorización escrita, y marca `copiaDeAnulado` para mostrar la ayuda en `CamposDeConstancia`.
+- Monto mayor que el saldo: error en `monto` (`erroresDeAbono`); la ayuda de no descontar dos veces está en la ventana de abonos y en el resumen.
+- Constancia (`constancia-de-abono.ts`): el nombre se trae con `apiTrabajadores.obtener` por el id del descuento; sin nombre o con el abono anulado no se muestra Imprimir ni el papel; firmas «Entregó (firma o huella)» y «Recibió (firma)», más el testigo si `planilla.anticipos.testigo_en_constancia` (pública) está encendida.
+- Servidor: la variable nueva y `POST /planilla/anticipos/plan` con `proteger({ permiso: 'planilla.anticipos.pagar' })` (es el permiso con que se registra el anticipo; el control alterno por `planilla.descuentos.crear` del controlador se quitó); **`seguridad` debe confirmarlo**.
+- `formatearPorcentaje` (dos decimales, cuatro si trae más) con `utilidades/formato.ts`; `usarListaDeAbonos` ya no escribe sobre una ventana cerrada (prueba `usar-lista-de-abonos.prueba.ts`).
+- Instantáneas 0043 a 0049: `migraciones` está en `.prettierignore` y esta rama no las toca; quedan como las trae la base.
+- **Pendiente de servidor:** `documento_repetido` (arquitecto-de-datos y backend), con su aviso en el cliente.
 
 ### 26.8 PL-NX: Excel de novedades de aguinaldo y Bono 14 (2026-12-21)
 
