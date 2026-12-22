@@ -105,6 +105,7 @@ export class ConsultasDeRecepcionesDrizzle implements ConsultasDeRecepciones {
         fecha: movimientos.fecha,
         cantidad: movimientos.cantidad,
         costoTotal: movimientos.costoTotal,
+        lineaDeCompraId: movimientos.lineaDeDocumentoDeCompraId,
       })
       .from(movimientos)
       .where(

@@ -1,6 +1,8 @@
 import type { ReglaDeHecho } from '../plan-de-hecho.js';
 import { ReglaDeAjusteDeInventario } from './inventarios-ajustes.js';
 import { ReglaDeDocumentoDeInventarioAnulado } from './inventarios-anulacion.js';
+import { ReglaDeCostoAjustado } from './inventarios-costo-ajustado.js';
+import { ReglaDeCostoRecalculado } from './inventarios-costo-recalculado.js';
 import {
   ReglaDeDeterioroAnulado,
   ReglaDeDeterioroRegistrado,
@@ -19,6 +21,8 @@ import { ReglaDeDevolucionDeVenta, ReglaDeSalidaPorVenta } from './inventarios-v
 export const reglasDeInventarios = (): ReglaDeHecho[] => [
   new ReglaDeEntradaDeInventario(),
   new ReglaDeDevolucionAProveedor(),
+  new ReglaDeCostoAjustado(),
+  new ReglaDeCostoRecalculado(),
   new ReglaDeSaldoInicialRegistrado(),
   new ReglaDeSaldoInicialCorregido(),
   new ReglaDeSaldoInicialEliminado(),

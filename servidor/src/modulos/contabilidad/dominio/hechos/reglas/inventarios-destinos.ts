@@ -1,3 +1,4 @@
+import type { DestinoDeSalidaEnEvento } from '../../../../core/contratos/inventarios.contratos.js';
 import { SalidaSinReglaDelModulo } from '../errores-de-hechos.js';
 import type { EventoParaRegla, LineaPlanificada } from '../plan-de-hecho.js';
 import { gastoDelConcepto } from './inventarios-comunes.js';
@@ -14,7 +15,7 @@ export interface DestinoDeLaSalida {
   moduloDeDestino?: string | null;
 }
 
-type Cuenta = Pick<LineaPlanificada, 'rol' | 'llave'>;
+type Cuenta = Omit<LineaPlanificada, 'debe' | 'haber'>;
 
 function cuentaDe(salida: DestinoDeLaSalida, evento: EventoParaRegla): Cuenta {
   const { destino, conceptoDeGastoId } = salida;
@@ -47,4 +48,56 @@ export function cuentaDelFaltante(conSoporte: boolean | null | undefined): Omit<
     soloLlavePropia: true,
     alternativa: { rol: 'perdidas_no_deducibles' },
   };
+}
+
+/** El rol donde queda el costo de lo que un módulo sin partida propia sacó sin decir su concepto. */
+const CUENTA_POR_MODULO: Readonly<Record<string, Cuenta['rol']>> = { cultivos: 'variacion_de_produccion_agricola' };
+
+interface OpcionesDelDestino {
+  evento: EventoParaRegla;
+  /** `costo_de_ventas` manda al costo de ventas lo que un flete o rebaja encuentra ya salido. */
+  ajuste: 'segun_destino' | 'costo_de_ventas';
+}
+
+/** La salida que ordenó otro módulo: su concepto o, sin él, la cuenta de ese módulo. */
+function cuentaDelOtroModulo(salida: DestinoDeSalidaEnEvento, evento: EventoParaRegla): Cuenta {
+  if (salida.conceptoDeGastoId) return gastoDelConcepto(salida.conceptoDeGastoId, evento);
+  const rol = CUENTA_POR_MODULO[salida.moduloDeOrigen ?? ''];
+  if (!rol) throw new SalidaSinReglaDelModulo(salida.moduloDeOrigen ?? 'otro');
+  return { rol };
+}
+
+const esDeOtroModulo = (salida: DestinoDeSalidaEnEvento): boolean =>
+  salida.destino === 'otro_modulo' || salida.clase === 'salida_a_produccion';
+
+/** Lo que nunca cambia con la opción de la empresa: el retiro, el faltante sin soporte, la obra y el otro módulo. */
+function cuentaFija(salida: DestinoDeSalidaEnEvento, evento: EventoParaRegla): Cuenta | null {
+  if (salida.destino === 'obra_de_activo_fijo') return { rol: 'construcciones_en_curso' };
+  if (esDeOtroModulo(salida)) return cuentaDelOtroModulo(salida, evento);
+  if (salida.causa === 'retiro_del_dueno') return { rol: 'retiros_del_propietario' };
+  if (salida.clase === 'ajuste' && !salida.conSoporte) return cuentaDelFaltante(false);
+  return null;
+}
+
+function cuentaPropia(salida: DestinoDeSalidaEnEvento, evento: EventoParaRegla): Cuenta {
+  if (salida.clase === 'salida_especial') return cuentaDeLaSalidaEspecial(salida.causa);
+  if (salida.clase === 'ajuste') return cuentaDelFaltante(salida.conSoporte);
+  return cuentaDe(salida, evento);
+}
+
+const sinSalidaPropia = (salida: DestinoDeSalidaEnEvento): boolean =>
+  salida.clase === 'salida_por_venta' || salida.clase === 'devolucion_a_proveedor';
+
+/**
+ * La cuenta donde queda lo que cambia del costo de una salida ya registrada (§CT-INV-b.6), con su centro de costo. El
+ * traslado no cambia de cuenta: sigue en el inventario de su tipo.
+ */
+export function cuentaDelDestino(salida: DestinoDeSalidaEnEvento, { evento, ajuste }: OpcionesDelDestino): Cuenta {
+  const tipo = salida.tipoDeInventario;
+  if (salida.clase === 'salida_de_traslado') return { rol: 'inventario', llave: tipo };
+  const fija = cuentaFija(salida, evento);
+  const { localidadId, departamentoId } = salida;
+  if (fija) return { ...fija, localidadId, departamentoId };
+  if (sinSalidaPropia(salida) || ajuste === 'costo_de_ventas') return { rol: 'costo_de_ventas', llave: tipo };
+  return { ...cuentaPropia(salida, evento), localidadId, departamentoId };
 }

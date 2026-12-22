@@ -72,3 +72,10 @@ export function planDePartida(partida: PartidaPlanificada): PlanDeHecho {
   if (!hayMonto(partida.lineas)) return { tipo: 'sin_partida', fechaDelHecho: partida.fechaDelHecho };
   return { tipo: 'partida', partida };
 }
+
+type Cuenta = Omit<LineaPlanificada, 'debe' | 'haber'>;
+
+/** La línea por un monto con signo: positivo carga, negativo abona. */
+export function cargo(cuenta: Cuenta, monto: number): LineaPlanificada {
+  return { ...cuenta, debe: Math.max(monto, 0), haber: Math.max(-monto, 0) };
+}

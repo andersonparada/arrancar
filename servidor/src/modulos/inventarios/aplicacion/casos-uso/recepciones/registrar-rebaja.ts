@@ -2,13 +2,14 @@ import type { Operador } from '../../../../core/compartido/aplicacion/operador.j
 import { aCentavosEnteros } from '../../../dominio/decimales.js';
 import { LineaNoRecibible } from '../../../dominio/errores-de-recepcion.js';
 import { exigirCapacidadDeLinea, exigirNotaAplicable, type LineaDeCompra } from '../../../dominio/linea-de-compra.js';
-import { planDeRebaja } from '../../../dominio/rebaja.js';
+import { planDeRebaja, type EntradaParaRepartir } from '../../../dominio/rebaja.js';
 import type { DocumentoDto, VistaDelKardex } from '../../dto/documento.dto.js';
 import type { SolicitudDeRebaja } from '../../dto/por-recibir.dto.js';
 import { EmisorDeCostos } from '../../kardex/emisor-de-costos.js';
 import { eventoDeCostoAjustado } from '../../kardex/eventos-de-recepciones.js';
 import { RegistradorDeDocumento } from '../../kardex/registrador-de-documento.js';
 import { documentoSegunLaVista } from '../../kardex/vista-del-kardex.js';
+import { avisosDeNotaSinMarca } from './aviso-de-nota.js';
 import type { DependenciasDeRecepciones } from './dependencias-de-recepciones.js';
 
 export class RegistrarRebajaDeCosto {
@@ -29,7 +30,8 @@ export class RegistrarRebajaDeCosto {
   async ejecutar(operador: Operador, solicitud: SolicitudDeRebaja, vista: VistaDelKardex): Promise<DocumentoDto> {
     const { unidadDeTrabajo, publicadorEventos, consultas } = this.dependencias;
     const dto = await unidadDeTrabajo.ejecutar(operador, async () => {
-      const { plan, articulos, lineasDeCompra } = await this.planear(solicitud);
+      const { plan, articulos, lineasDeCompra, entradas } = await this.planear(solicitud);
+      const avisos = await this.avisos(operador, { lineasDeCompra, entradas });
       const registro = await this.registrador.registrar(operador, { plan, articulos });
       const { documento, movimientos } = registro;
       await publicadorEventos.publicar([
@@ -43,9 +45,20 @@ export class RegistrarRebajaDeCosto {
         ),
         ...registro.eventosDeRecalculo,
       ]);
-      return consultas.documento(registro.documento.id);
+      return { ...(await consultas.documento(documento.id)), avisos };
     });
     return documentoSegunLaVista(dto, vista);
+  }
+
+  /** El mismo aviso de la devolución, con la palabra de este documento. */
+  private async avisos(
+    operador: Operador,
+    datos: { lineasDeCompra: ReadonlyMap<string, LineaDeCompra>; entradas: readonly EntradaParaRepartir[] },
+  ): Promise<string[]> {
+    const [nota] = datos.lineasDeCompra.values();
+    const lineaIds = datos.entradas.map(({ lineaDeCompraId }) => lineaDeCompraId);
+    const avisos = await avisosDeNotaSinMarca(this.dependencias, operador, { nota: nota!, lineaIds });
+    return avisos.map((aviso) => aviso.replace('la devolución', 'la rebaja'));
   }
 
   private async planear(solicitud: SolicitudDeRebaja) {

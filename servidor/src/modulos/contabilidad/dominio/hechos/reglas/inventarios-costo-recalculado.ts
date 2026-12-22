@@ -1,0 +1,118 @@
+import type {
+  ArrastreEnEvento,
+  DiferenciaDeRepartoEnEvento,
+  DiferenciaDeSalidaEnEvento,
+  PoliticaDelCostoEnEvento,
+} from '../../../../core/contratos/inventarios.contratos.js';
+import type { ContextoDeReglas, EventoParaRegla, PartidaPlanificada, PlanDeHecho } from '../plan-de-hecho.js';
+import { glosaDe } from './glosas.js';
+import { cargo, ORIGENES_DE_INVENTARIOS, ReglaDeInventarios, tipoDe } from './inventarios-comunes.js';
+import { cuentaDelDestino, MODULOS_QUE_ASIENTAN_SU_SALIDA } from './inventarios-destinos.js';
+import { planDeCambioDeCosto } from './inventarios-en-espera.js';
+
+type DatosDeRecalculo = PoliticaDelCostoEnEvento & {
+  fecha: string;
+  recalculoId: string;
+  diferencias: DiferenciaDeSalidaEnEvento[];
+  repartos: DiferenciaDeRepartoEnEvento[];
+  arrastres?: ArrastreEnEvento[];
+};
+
+type Ajuste = 'segun_destino' | 'costo_de_ventas';
+
+const inventarioDe = (tipo: string) => ({ rol: 'inventario' as const, llave: tipo });
+const ventasDe = (tipo: string) => ({ rol: 'costo_de_ventas' as const, llave: tipo });
+
+/** La partida accesoria de un documento: junta las líneas de todo lo que cambió en él. */
+function porDocumento<Cambio extends { documentoId: string; fecha?: string }>(
+  cambios: readonly Cambio[],
+  lineasDe: (cambio: Cambio) => PartidaPlanificada['lineas'],
+): PartidaPlanificada[] {
+  const partidas = new Map<string, PartidaPlanificada>();
+  for (const cambio of cambios) {
+    const lineas = lineasDe(cambio).filter(({ debe, haber }) => debe || haber);
+    const partida = partidas.get(cambio.documentoId) ?? {
+      fechaDelHecho: cambio.fecha!,
+      glosa: glosaDe('Recálculo del costo de inventario'),
+      origen: { modulo: ORIGENES_DE_INVENTARIOS.documentos, documentoId: cambio.documentoId },
+      accesoria: true,
+      lineas: [],
+    };
+    partidas.set(cambio.documentoId, { ...partida, lineas: [...partida.lineas, ...lineas] });
+  }
+  return [...partidas.values()];
+}
+
+/** Lo que cambió el costo propio de una salida (sin la opción de la empresa) o de una devolución. */
+function lineasDeLaDiferencia(d: DiferenciaDeSalidaEnEvento, evento: EventoParaRegla) {
+  const tipo = tipoDe(d.tipoDeInventario, evento);
+  const monto = d.diferenciaCentavos + d.residuoCentavos;
+  if (d.tipoOriginal) {
+    return [cargo(inventarioDe(tipo), monto), cargo(ventasDe(tipoDe(d.tipoOriginal, evento)), -monto)];
+  }
+  return [cargo(cuentaDelDestino(d, { evento, ajuste: 'segun_destino' }), monto), cargo(inventarioDe(tipo), -monto)];
+}
+
+/** El cambio de un reparto: lo absorbido contra lo que ahora les toca a las salidas. */
+function lineasDelReparto(
+  r: DiferenciaDeRepartoEnEvento,
+  { evento, ajuste }: { evento: EventoParaRegla; ajuste: Ajuste },
+) {
+  const tipo = tipoDe(r.tipoDeInventario, evento);
+  const salidas = (r.porSalida ?? []).map((salida) =>
+    cargo(cuentaDelDestino(salida, { evento, ajuste }), salida.montoCentavos),
+  );
+  return [
+    cargo(inventarioDe(tipo), r.diferenciaAbsorbidoCentavos),
+    ...salidas,
+    cargo(ventasDe(tipo), r.sinSalidaCentavos ?? 0),
+  ];
+}
+
+/** La existencia que cambió de tipo de inventario. */
+function partidaDelArrastre(
+  recalculoId: string,
+  arrastre: ArrastreEnEvento,
+  evento: EventoParaRegla,
+): PartidaPlanificada {
+  const { deTipo, aTipo, fecha, diferenciaCentavos } = arrastre;
+  return {
+    fechaDelHecho: fecha,
+    glosa: glosaDe('Cambio de tipo de inventario al recalcular'),
+    origen: { modulo: 'inventarios.recalculos', documentoId: recalculoId },
+    lineas: [
+      cargo(inventarioDe(tipoDe(aTipo, evento)), diferenciaCentavos),
+      cargo(inventarioDe(tipoDe(deTipo, evento)), -diferenciaCentavos),
+    ],
+  };
+}
+
+/** Las salidas que asienta su módulo no se repiten aquí, y un traslado no cambia de cuenta. */
+const propias = (diferencias: readonly DiferenciaDeSalidaEnEvento[]) =>
+  diferencias.filter(
+    (d) => !MODULOS_QUE_ASIENTAN_SU_SALIDA.includes(d.moduloDeOrigen ?? '') && d.clase !== 'salida_de_traslado',
+  );
+
+const clasesDe = ({ diferencias, repartos }: DatosDeRecalculo): string[] => [
+  ...diferencias.map((d) => d.clase),
+  ...repartos.flatMap((r) => (r.porSalida ?? []).map((salida) => salida.clase)),
+];
+
+/** El recálculo corrige las partidas de las salidas y los repartos ya registrados, cada una en su documento. */
+export class ReglaDeCostoRecalculado extends ReglaDeInventarios<DatosDeRecalculo> {
+  readonly nombres = ['inventarios.costo_recalculado'] as const;
+
+  protected planearDatos(
+    datos: DatosDeRecalculo,
+    { evento, contexto }: { evento: EventoParaRegla; contexto: ContextoDeReglas },
+  ): PlanDeHecho {
+    const ajuste = datos.ajusteDeLoSalido ?? contexto.ajusteDeLoSalido;
+    const partidas = [
+      ...porDocumento(propias(datos.diferencias), (d) => lineasDeLaDiferencia(d, evento)),
+      ...porDocumento(datos.repartos, (r) => lineasDelReparto(r, { evento, ajuste })),
+      ...(datos.arrastres ?? []).map((arrastre) => partidaDelArrastre(datos.recalculoId, arrastre, evento)),
+    ];
+    const obrasEnUso = datos.obrasEnUso ?? [];
+    return planDeCambioDeCosto(partidas, { obrasEnUso, clases: clasesDe(datos), fecha: datos.fecha });
+  }
+}
