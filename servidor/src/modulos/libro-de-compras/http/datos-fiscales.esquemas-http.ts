@@ -30,7 +30,7 @@ const FECHA_DE_VIGENCIA = /^\d{4}-(0[1-9]|1[0-2])-01$/;
 
 const entradaDeEmpresa = z.object({
   tipoDePersona: z.enum(TIPOS_DE_PERSONA, { error: 'Escoja si es persona individual o jurídica.' }),
-  regimenIva: z.enum(REGIMENES_DE_IVA).default('general'),
+  regimenIva: z.enum(REGIMENES_DE_IVA, { error: 'Escoja el régimen de IVA.' }),
   regimenIsr: z.enum(REGIMENES_DE_ISR_DE_EMPRESA).nullish(),
   agenteDeRetencionIva: z.enum(AGENTES_DE_RETENCION_DE_IVA).default('ninguno'),
   esAgenteDeRetencionIsr: z.boolean().optional(),
@@ -71,7 +71,7 @@ function conLoQueProponeElRegimenDeEmpresa(
 }
 
 /**
- * La sección fiscal del formulario de Empresas. El tipo de persona es obligatorio (no se supone); lo demás se
+ * La sección fiscal del formulario de Empresas. El tipo de persona y el régimen de IVA son obligatorios (no se suponen); lo demás se
  * propone según el régimen y la persona (`datosPropuestos`), y lo que el usuario diga manda dentro de las reglas.
  */
 export const esquemaSeccionFiscalDeEmpresa = entradaDeEmpresa

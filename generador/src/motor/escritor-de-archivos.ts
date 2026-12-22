@@ -59,6 +59,21 @@ export class EscritorDeArchivos {
     this.anotar(ruta, 'insertado');
   }
 
+  /**
+   * Como `insertarEnMarca`, pero para objetos con llaves: si la llave ya existe en el objeto
+   * que contiene la marca, no toca nada (ni mezcla textos ya escritos) y anota «ya-estaba».
+   */
+  insertarLlaveEnMarca(ruta: string, marca: string, { llave, lineas }: { llave: string; lineas: string[] }): void {
+    const contenido = this.leer(ruta);
+    const encontrada = lineaDeMarca(marca).exec(contenido);
+    if (!encontrada) throw new MarcaNoEncontrada(ruta, marca);
+    const antes = contenido.slice(0, encontrada.index);
+    const objeto = antes.slice(Math.max(antes.lastIndexOf('\nexport const '), 0));
+    const yaExiste = new RegExp(`^[ \\t]*['"]?${llave}['"]?[ \\t]*:`, 'm').test(objeto);
+    if (yaExiste) return this.anotar(ruta, 'ya-estaba');
+    this.insertarEnMarca(ruta, marca, lineas);
+  }
+
   /** Cuenta lo que está por escribirse, como si ya estuviera en el disco. */
   existe(ruta: string): boolean {
     const completa = join(this.raiz, ruta);

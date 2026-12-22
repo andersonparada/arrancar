@@ -17,7 +17,7 @@ export abstract class GeneracionDeRecurso {
 
   constructor(
     protected readonly escritor: EscritorDeArchivos,
-    private readonly plantilla: (ruta: string) => string = leerPlantilla,
+    protected readonly plantilla: (ruta: string) => string = leerPlantilla,
   ) {}
 
   /** Rellena todo antes de escribir: si una plantilla falla, no queda nada a medias. */

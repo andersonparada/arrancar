@@ -1,8 +1,18 @@
 import { textoDeEdicion, textoONulo } from '@/modulos/core/utilidades/edicion';
 import type { ClaseDeDescuento, DatosDeDescuento, Descuento, FormaDeDescuento } from '../../servicios/descuentos.tipos';
+import { camposDeLaClase } from './campos-de-la-clase';
+import {
+  constanciaDe,
+  constanciaVacia,
+  datosDeConstancia,
+  erroresDeConstancia,
+  type EdicionDeConstancia,
+} from './constancia-de-descuento';
+
+export { camposDeLaClase, type CamposDeLaClase } from './campos-de-la-clase';
 
 /** Lo que muestra cada campo de la ventana de un descuento, como texto. */
-export interface EdicionDeDescuento {
+export interface EdicionDeDescuento extends EdicionDeConstancia {
   abierta: boolean;
   /** El descuento que se corrige; `null` al crear uno nuevo. */
   id: string | null;
@@ -25,42 +35,8 @@ export interface EdicionDeDescuento {
   alimentosAtrasadosDesde: string;
   /** Por qué se corrige (obligatorio si baja el monto total; lo revisa el servidor). */
   motivo: string;
-}
-
-/** Qué campos lleva y exige cada clase de descuento. */
-export interface CamposDeLaClase {
-  esEmbargo: boolean;
-  esAlimentos: boolean;
-  /** Anticipos y deudas con el patrono siempre llevan monto total (para saber el saldo). */
-  montoTotalObligatorio: boolean;
-  /** Los voluntarios exigen la autorización escrita; el anticipo la usa solo para un plazo menor. */
-  autorizacion: 'obligatoria' | 'opcional' | 'no';
-  tieneBeneficiario: boolean;
-}
-
-/** Las retenciones a favor de un tercero que llevan beneficiario: es un pasivo con un acreedor concreto (CT arts. 61, 96 y 97). */
-const CON_BENEFICIARIO: ClaseDeDescuento[] = ['prestamo_de_tercero', 'cuota_sindical', 'otro_voluntario'];
-
-/** `deuda_con_el_patrono` exige la constancia escrita mientras PL-8d (subtipo y constancia) no esté en main. */
-const VOLUNTARIOS: ClaseDeDescuento[] = [
-  'prestamo_de_tercero',
-  'cuota_sindical',
-  'otro_voluntario',
-  'deuda_con_el_patrono',
-];
-
-export function camposDeLaClase(clase: ClaseDeDescuento | null): CamposDeLaClase {
-  const esAlimentos = clase === 'embargo_alimentos';
-  const esEmbargo = esAlimentos || clase === 'embargo_comun';
-  const voluntario = clase !== null && VOLUNTARIOS.includes(clase);
-  const autorizacion = voluntario ? 'obligatoria' : clase === 'anticipo' ? 'opcional' : 'no';
-  return {
-    esEmbargo,
-    esAlimentos,
-    montoTotalObligatorio: clase === 'anticipo' || clase === 'deuda_con_el_patrono',
-    autorizacion,
-    tieneBeneficiario: esEmbargo || (clase !== null && CON_BENEFICIARIO.includes(clase)),
-  };
+  /** «Registrar otro igual» de un descuento anulado: la ventana recuerda que el documento puede ser el mismo. */
+  copiaDeAnulado: boolean;
 }
 
 /** La ventana abierta para un descuento nuevo; `fecha` es hoy y `trabajadorId` ya viene si se abre desde la ficha. */
@@ -83,7 +59,9 @@ export const edicionNueva = (datos: { trabajadorId?: string | null; fecha: strin
   alcanzaAguinaldoYBono14: false,
   incluyeBonificacion: false,
   alimentosAtrasadosDesde: '',
+  ...constanciaVacia(),
   motivo: '',
+  copiaDeAnulado: false,
 });
 
 /** La ventana abierta con lo registrado, para corregirlo. */
@@ -106,28 +84,52 @@ export const edicionDe = (descuento: Descuento, nombre: string): EdicionDeDescue
   alcanzaAguinaldoYBono14: descuento.alcanzaAguinaldoYBono14,
   incluyeBonificacion: descuento.incluyeBonificacion,
   alimentosAtrasadosDesde: textoDeEdicion(descuento.alimentosAtrasadosDesde),
+  ...constanciaDe(descuento),
   motivo: '',
+  copiaDeAnulado: false,
 });
 
-/** Una copia para registrar «otro igual» de un descuento que ya terminó: mismos datos, fecha de hoy y sin lo cobrado. */
+/**
+ * Una copia para registrar «otro igual» de un descuento que ya terminó: mismos datos, fecha de hoy y sin lo cobrado. Es un
+ * descuento nuevo, así que el documento que lo respalda no se hereda (CT arts. 61, 62 y 99): se conserva de qué es la deuda
+ * y el tipo de documento, y quedan vacíos el número, la fecha y la referencia de la autorización escrita. En un embargo
+ * la orden es la misma y se queda con su juzgado y su expediente.
+ */
 export const edicionComoOtroIgual = (
   descuento: Descuento,
   datos: { nombre: string; fecha: string },
-): EdicionDeDescuento => ({
-  ...edicionDe(descuento, datos.nombre),
-  id: null,
-  fechaDeInicio: datos.fecha,
-});
+): EdicionDeDescuento => {
+  const copia = edicionDe(descuento, datos.nombre);
+  return {
+    ...copia,
+    id: null,
+    fechaDeInicio: datos.fecha,
+    constanciaNumero: '',
+    constanciaFecha: '',
+    autorizacionEscrita: camposDeLaClase(copia.clase).autorizacion === 'no' && copia.autorizacionEscrita,
+    copiaDeAnulado: descuento.estado === 'anulado',
+  };
+};
 
 const decimal = (texto: string): string | null => textoONulo(texto.replace(',', '.'));
 
-/** Lo propio del embargo y de la clase, o `null` y apagado cuando la clase no lo usa. */
-function datosDeLaClase(
-  edicion: EdicionDeDescuento,
-): Omit<
+type DatosPropiosDeLaClase = Omit<
   DatosDeDescuento,
-  'trabajadorId' | 'clase' | 'forma' | 'cuota' | 'porcentaje' | 'montoTotal' | 'fechaDeInicio'
-> {
+  | 'trabajadorId'
+  | 'clase'
+  | 'forma'
+  | 'cuota'
+  | 'porcentaje'
+  | 'montoTotal'
+  | 'fechaDeInicio'
+  | 'subtipoDeDeuda'
+  | 'constanciaTipo'
+  | 'constanciaNumero'
+  | 'constanciaFecha'
+>;
+
+/** Lo propio del embargo y de la clase, o `null` y apagado cuando la clase no lo usa. */
+function datosDeLaClase(edicion: EdicionDeDescuento): DatosPropiosDeLaClase {
   const campos = camposDeLaClase(edicion.clase);
   const deEmbargo = (texto: string): string | null => (campos.esEmbargo ? textoONulo(texto) : null);
   return {
@@ -154,6 +156,7 @@ export function datosDelDescuento(edicion: EdicionDeDescuento): DatosDeDescuento
     montoTotal: decimal(edicion.montoTotal),
     fechaDeInicio: edicion.fechaDeInicio,
     ...datosDeLaClase(edicion),
+    ...datosDeConstancia(edicion.clase, edicion),
   };
 }
 
@@ -204,6 +207,7 @@ function erroresDeLaClase(edicion: EdicionDeDescuento): Record<string, string> {
     ...erroresDeLaCuota(edicion),
     ...erroresDelMontoTotal(edicion),
     ...erroresDelEmbargo(edicion),
+    ...erroresDeConstancia(edicion.clase, edicion),
     ...(sinAutorizar ? { autorizacionEscrita: SIN_AUTORIZACION } : {}),
   };
 }

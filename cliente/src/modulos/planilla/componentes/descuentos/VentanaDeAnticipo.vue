@@ -61,15 +61,15 @@ const planillas = computed(() => planillasDelAnticipo(edicion.value.monto, edici
           :ayuda="
             planillas
               ? `Se descuenta en ${planillas} ${planillas === 1 ? 'planilla' : 'planillas'}.`
-              : 'Vacía: el monto se reparte en al menos cinco planillas (CT art. 99). Solo se descuenta en menos planillas, o todo en la primera, si el trabajador lo pidió por escrito (marque la autorización).'
+              : 'Vacía: el sistema reparte el monto según el plazo mínimo de la empresa (CT art. 99) y se lo muestra antes de confirmar. Para descontar en menos planillas hace falta que el trabajador lo pida por escrito (marque la autorización).'
           "
           :error="errores.cuota"
         />
       </div>
       <CampoInterruptor
         v-model="edicion.autorizacionEscrita"
-        etiqueta="La persona pidió por escrito descontarlo en menos de cinco períodos"
-        descripcion="Solo si la cuota es mayor que la quinta parte del anticipo; guarde el documento firmado."
+        etiqueta="La persona pidió por escrito descontarlo en menos períodos del mínimo"
+        descripcion="Solo si la cuota es mayor que la que da el plazo mínimo de la empresa; guarde el documento firmado."
       />
       <CampoInterruptor
         v-model="edicion.paraQueOtroPague"
