@@ -9,7 +9,7 @@ export interface AvisoDeReciboDto {
   detalle: string | null;
   /** Con `saldo_de_deuda_sin_cubrir`: la clase del descuento (anticipo, deuda con el patrono, préstamo de tercero…). */
   clase?: string;
-  /** Con `saldo_de_deuda_sin_cubrir`: por qué quedó el saldo (`limite_legal`, `sin_disponible`, `sin_autorizacion_aguinaldo_bono14`, `monto_desconocido` o `conservado_por_la_empresa`). */
+  /** Con `saldo_de_deuda_sin_cubrir`: por qué quedó el saldo (`limite_legal`, `sin_disponible`, `sin_autorizacion_aguinaldo_bono14`, `monto_desconocido`, `conservado_por_la_empresa`, `ajustado_por_la_empresa` o `saldo_del_descuento`). */
   causa?: string;
 }
 
@@ -32,6 +32,8 @@ export interface LineaDeReciboDto {
   pendienteNoDescontado: string | null;
   /** Lo que se fijó a mano en la línea de un descuento programado; con él se dice cuánto se redujo (`null` sin permiso de montos). */
   montoAjustado?: string | null;
+  /** Préstamo de tercero u otro voluntario sin monto total: la ventana de ajuste pide confirmar el saldo con el acreedor. */
+  sinSaldoConocido?: boolean;
   semanaDesde: string | null;
   /** Primer día del período de aguinaldo o Bono 14 que paga la línea. */
   periodoDePrestacion: string | null;

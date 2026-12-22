@@ -1,7 +1,7 @@
 import { and, asc, eq, gt, inArray, isNull, sql } from 'drizzle-orm';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import { terceros } from '../../../terceros/infraestructura/persistencia/terceros.tablas.js';
-import type { LineaDeReciboDto, ReciboDto } from '../../aplicacion/dto/recibo.dto.js';
+import type { ReciboDto } from '../../aplicacion/dto/recibo.dto.js';
 import type { ConsultasDeRecibos } from '../../aplicacion/puertos/puertos-de-recibos.js';
 import type { TotalesDePlanilla } from '../../dominio/planilla.js';
 import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
@@ -12,6 +12,8 @@ import { computoDto } from './computos-de-finiquito.mapeador.js';
 import { computosDeFiniquito } from './computos-de-finiquito.tablas.js';
 import { conceptos } from './conceptos.tablas.js';
 import { costosDeRecibo } from './costos-de-recibo.tablas.js';
+import { descuentosProgramados } from './descuentos-programados.tablas.js';
+import { lineaDto, type FilaDeLinea } from './lineas-de-recibo.dto.mapeador.js';
 import { lineasDeRecibo } from './lineas-de-recibo.tablas.js';
 import { recibos } from './recibos.tablas.js';
 import { relacionesLaborales } from './relaciones-laborales.tablas.js';
@@ -37,31 +39,6 @@ interface DelDescuento {
   beneficiario: string | null;
 }
 
-type FilaDeLinea = { linea: typeof lineasDeRecibo.$inferSelect; codigo: string };
-
-function lineaDto({ linea, codigo }: FilaDeLinea): LineaDeReciboDto {
-  return {
-    id: linea.id,
-    conceptoId: linea.conceptoId,
-    codigo,
-    tipo: linea.tipo,
-    naturaleza: linea.naturaleza,
-    cantidad: linea.cantidad,
-    valor: linea.valor,
-    base: linea.base,
-    monto: linea.monto,
-    origen: linea.origen,
-    novedadId: linea.novedadId,
-    descuentoProgramadoId: linea.descuentoProgramadoId,
-    motivoDeAjuste: linea.motivoDeAjuste,
-    pendienteNoDescontado: linea.pendienteNoDescontado,
-    montoAjustado: linea.montoAjustado,
-    semanaDesde: linea.semanaDesde,
-    periodoDePrestacion: linea.periodoDePrestacion,
-    repartoPorFuente: linea.repartoPorFuente,
-  };
-}
-
 /** Lee los recibos con la seguridad por empresa, localidad y grupo (RLS): quien no ve un recibo no lo recibe. */
 export class ConsultasDeRecibosDrizzle implements ConsultasDeRecibos {
   async listar(planillaId: string): Promise<ReciboDto[]> {
@@ -73,18 +50,24 @@ export class ConsultasDeRecibosDrizzle implements ConsultasDeRecibos {
       .innerJoin(terceros, eq(terceros.id, trabajadores.terceroId))
       .where(eq(recibos.planillaId, planillaId))
       .orderBy(asc(terceros.nombreMostrar), asc(recibos.numero));
-    const lineas = await transaccion
-      .select({ linea: lineasDeRecibo, codigo: conceptos.codigo })
-      .from(lineasDeRecibo)
-      .innerJoin(recibos, eq(recibos.id, lineasDeRecibo.reciboId))
-      .innerJoin(conceptos, eq(conceptos.id, lineasDeRecibo.conceptoId))
-      .where(eq(recibos.planillaId, planillaId))
-      .orderBy(asc(conceptos.ordenEnRecibo), asc(lineasDeRecibo.creadoEn));
+    const lineas = await this.lineasDeLaPlanilla(planillaId);
     return filas.map(({ recibo, nombre }) => ({
       ...datosDelRecibo(recibo),
       nombreDelTrabajador: nombre,
       lineas: lineas.filter(({ linea }) => linea.reciboId === recibo.id).map(lineaDto),
     }));
+  }
+
+  private lineasDeLaPlanilla(planillaId: string): Promise<FilaDeLinea[]> {
+    const { clase, montoTotal } = descuentosProgramados;
+    return transaccionEnCurso()
+      .select({ linea: lineasDeRecibo, codigo: conceptos.codigo, clase, montoTotal })
+      .from(lineasDeRecibo)
+      .innerJoin(recibos, eq(recibos.id, lineasDeRecibo.reciboId))
+      .innerJoin(conceptos, eq(conceptos.id, lineasDeRecibo.conceptoId))
+      .leftJoin(descuentosProgramados, eq(descuentosProgramados.id, lineasDeRecibo.descuentoProgramadoId))
+      .where(eq(recibos.planillaId, planillaId))
+      .orderBy(asc(conceptos.ordenEnRecibo), asc(lineasDeRecibo.creadoEn));
   }
 
   async lineasParaElEvento(planillaId: string): Promise<LineaParaElEvento[]> {

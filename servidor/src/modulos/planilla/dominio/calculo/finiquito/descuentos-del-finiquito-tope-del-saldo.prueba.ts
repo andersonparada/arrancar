@@ -45,6 +45,19 @@ describe('finiquito: lo ajustado a mano no pasa del saldo del descuento', () => 
     });
   });
 
+  it('con `conservar`, un ajuste que se recortó al saldo no dice que se conserva nada', () => {
+    const conservando = {
+      ...datos,
+      politica: { ...datos.politica, saldoDeAnticipos: 'conservar' as const },
+    };
+
+    const recibo = reciboCon([salario, anticipoAjustado(900_000)], conservando);
+
+    expect(recibo.avisos).toContainEqual(
+      expect.objectContaining({ codigo: 'ajuste_reducido_al_limite_legal', causa: 'saldo_del_descuento' }),
+    );
+  });
+
   it('ajustarLinea rechaza un ajuste mayor que el saldo, con el saldo en el mensaje', () => {
     const recibo = reciboCon([salario], datos);
     const lineas = guardadas(recibo.lineas);

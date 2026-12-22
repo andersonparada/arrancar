@@ -99,6 +99,8 @@ export interface LineaDeRecibo {
   novedadId: string | null;
   /** El descuento programado que la originó (embargo, anticipo, préstamo…). */
   descuentoProgramadoId: string | null;
+  /** Préstamo de tercero u otro voluntario sin monto total: no hay saldo que limite un ajuste a mano. */
+  sinSaldoConocido?: boolean;
   motivoDeAjuste: string | null;
   pendienteNoDescontado: string | null;
   /** Lo que se fijó a mano en la línea de un descuento del finiquito; si es más que `monto`, la ley obligó a reducirlo. */

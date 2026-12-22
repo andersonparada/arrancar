@@ -37,9 +37,7 @@ export function ajusteDe(recibo: Recibo, linea: LineaDeRecibo, nombreDelConcepto
     montoActual: linea.monto ?? '',
     monto: linea.monto ?? '',
     motivo: '',
-    saldoDesconocido: recibo.avisos.some(
-      ({ causa, detalle }) => causa === 'monto_desconocido' && detalle === linea.descuentoProgramadoId,
-    ),
+    saldoDesconocido: linea.sinSaldoConocido === true,
   };
 }
 

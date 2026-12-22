@@ -22,7 +22,10 @@ function avisoDeSaldoSinCubrir(
   const id = linea.descuentoProgramadoId ?? '';
   const clase = descuentos.find((descuento) => descuento.id === id)?.clase;
   const deLaEmpresa = (clase === 'anticipo' || clase === 'deuda_con_el_patrono') && saldoDeAnticipos === 'conservar';
-  const causa: CausaDelSaldo = deLaEmpresa ? 'conservado_por_la_empresa' : (causas.get(id) ?? 'limite_legal');
+  const calculada = causas.get(id) ?? 'limite_legal';
+  // Recortar al saldo no deja nada que conservar: se informa esa causa y no la política de la empresa.
+  const conserva = deLaEmpresa && calculada !== 'saldo_del_descuento';
+  const causa: CausaDelSaldo = conserva ? 'conservado_por_la_empresa' : calculada;
   return { ...aviso('saldo_de_deuda_sin_cubrir', id), clase, causa };
 }
 

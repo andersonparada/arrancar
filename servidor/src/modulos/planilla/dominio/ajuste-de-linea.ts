@@ -111,17 +111,26 @@ export function ajustarLinea(
   const nuevas = recalculo === undefined ? cambiadas : conIdentificadores(recalculo.lineas, lineas);
   const quedo = nuevas.find((linea) => linea.id === ajustada.id) ?? ajustada;
   exigirAjusteDentroDelSaldo(ajustada, recalculo?.saldosDeDescuentos);
-  const reduceConAviso = ajustada.descuentoProgramadoId !== null && recalculo?.saldosDeDescuentos !== undefined;
-  const totales = exigirNetoNoNegativo(nuevas, reduceConAviso || quedo.monto === ajustada.monto);
-  return {
-    lineas: nuevas,
-    totales,
-    bases: basesDe(nuevas),
-    ajustada: quedo,
-    bajoElMinimo: recalculo?.bajoElMinimo ?? null,
-    avisosDeEmbargos: recalculo?.avisosDeEmbargos ?? null,
-  };
+  const totales = exigirNetoNoNegativo(nuevas, seAdmiteElMonto({ ajustada, quedo, recalculo }));
+  return { lineas: nuevas, totales, bases: basesDe(nuevas), ajustada: quedo, ...decisionesDe(recalculo) };
 }
+
+/** En el finiquito, un descuento programado puede quedar reducido (avisa); en lo demás el monto escrito queda tal cual. */
+function seAdmiteElMonto(datos: {
+  ajustada: LineaGuardada;
+  quedo: LineaGuardada;
+  recalculo: RecalculoDelRecibo | undefined;
+}): boolean {
+  const { ajustada, quedo, recalculo } = datos;
+  const reduceConAviso = ajustada.descuentoProgramadoId !== null && recalculo?.saldosDeDescuentos !== undefined;
+  return reduceConAviso || quedo.monto === ajustada.monto;
+}
+
+/** Lo que el recálculo volvió a decidir del recibo; `null` si no hubo. */
+const decisionesDe = (recalculo: RecalculoDelRecibo | undefined) => ({
+  bajoElMinimo: recalculo?.bajoElMinimo ?? null,
+  avisosDeEmbargos: recalculo?.avisosDeEmbargos ?? null,
+});
 
 /** La línea con su monto fijado a mano: lo que no cupo en el neto deja de ser pendiente (el monto es el que se escribió). */
 function lineaAjustada(

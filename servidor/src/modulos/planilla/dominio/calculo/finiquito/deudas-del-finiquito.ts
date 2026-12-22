@@ -151,7 +151,7 @@ const escritoDe = ({ linea }: PedidaDelFiniquito): number => linea.montoAjustado
 const pedidoDe = (pedida: PedidaDelFiniquito): number => {
   if (!pedida.ajustada) return pedida.linea.monto + pedida.linea.pendienteNoDescontado;
   const escrito = escritoDe(pedida);
-  return pedida.saldo == null ? escrito : Math.min(escrito, Math.max(0, pedida.saldo));
+  return pedida.saldo === null || pedida.saldo === undefined ? escrito : Math.min(escrito, Math.max(0, pedida.saldo));
 };
 
 /** Lo que sigue vigente tras aplicar: en una ajustada, el saldo del descuento menos lo aplicado (sin saldo, lo pedido menos lo aplicado). */
@@ -182,8 +182,17 @@ function aplicarUna(
   const escrito = ajustada ? escritoDe(pedida) : pedido;
   const resultado = { ...linea, monto, pendienteNoDescontado, ...(ajustada ? { montoAjustado: escrito } : {}) };
   if (monto < pedido) return { linea: resultado, causa: causaDeLoPendiente(pedida, antes) };
-  if (pedido < escrito) return { linea: resultado, causa: 'saldo_del_descuento' };
-  return { linea: resultado, causa: ajustada && pendienteNoDescontado > 0 ? 'ajustado_por_la_empresa' : null };
+  return { linea: resultado, causa: causaDeLoQueCupo(pedida, { pedido, pendienteNoDescontado }) };
+}
+
+/** La causa cuando cupo todo lo pedido: se recortó al saldo, o la empresa descontó menos que él. */
+function causaDeLoQueCupo(
+  pedida: PedidaDelFiniquito,
+  resultado: { pedido: number; pendienteNoDescontado: number },
+): CausaDelSaldo | null {
+  if (!pedida.ajustada) return null;
+  if (resultado.pedido < escritoDe(pedida)) return 'saldo_del_descuento';
+  return resultado.pendienteNoDescontado > 0 ? 'ajustado_por_la_empresa' : null;
 }
 
 /** Aplica cada línea contra lo que queda: lo que no cabe queda pendiente y no se fuerza. */

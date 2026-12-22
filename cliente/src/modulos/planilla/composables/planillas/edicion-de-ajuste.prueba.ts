@@ -7,7 +7,6 @@ const linea = (id: string, tipo: LineaDeRecibo['tipo'], monto: string | null = '
 const recibo = {
   id: 'r',
   nombreDelTrabajador: 'Ana',
-  avisos: [],
   lineas: [linea('1', 'descuento'), linea('2', 'ingreso')],
 } as Recibo;
 
@@ -24,13 +23,9 @@ describe('ajuste de una línea', () => {
   });
 
   it('avisa que no hay saldo conocido en un descuento voluntario sin monto total', () => {
-    const sinTotal = {
-      ...recibo,
-      avisos: [{ codigo: 'saldo_de_deuda_sin_cubrir', detalle: 'v1', causa: 'monto_desconocido' }],
-    };
     const descuento = { ...linea('1', 'descuento'), descuentoProgramadoId: 'v1' };
 
-    expect(ajusteDe(sinTotal, descuento, 'Préstamo').saldoDesconocido).toBe(true);
+    expect(ajusteDe(recibo, { ...descuento, sinSaldoConocido: true }, 'Préstamo').saldoDesconocido).toBe(true);
     expect(ajusteDe(recibo, descuento, 'Préstamo').saldoDesconocido).toBe(false);
   });
 
