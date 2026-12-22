@@ -1,8 +1,15 @@
-import type { ClaseDeDescuento, Descuento } from '../../servicios/descuentos.tipos';
+import type { ClaseDeDescuento, DatosDeAnulacion, Descuento } from '../../servicios/descuentos.tipos';
+import {
+  anticipoQuePuedeSerError,
+  anulacionPorErrorVacia,
+  datosPorError,
+  erroresPorError,
+  type EdicionDeAnulacionPorError,
+} from './anulacion-por-error';
 
 export type AccionDeCierre = 'terminar' | 'anular';
 
-/** Por qué se anula una deuda con el patrono. No se propone ninguna: la elige la persona. */
+/** Por qué se anula una deuda con el patrono o un anticipo entregado. No se propone ninguna: la elige la persona. */
 export type CausaDeAnulacion = 'registro_por_error' | 'condonacion';
 
 export const CAUSAS_DE_ANULACION: { valor: CausaDeAnulacion; texto: string }[] = [
@@ -19,6 +26,8 @@ export interface EdicionDeCierre {
   persona: string;
   motivo: string;
   causa: CausaDeAnulacion | null;
+  /** Solo al anular por error un anticipo entregado sin Bancos. */
+  porError: EdicionDeAnulacionPorError;
 }
 
 export const cierreCerrado = (): EdicionDeCierre => ({
@@ -28,6 +37,7 @@ export const cierreCerrado = (): EdicionDeCierre => ({
   persona: '',
   motivo: '',
   causa: null,
+  porError: anulacionPorErrorVacia(),
 });
 
 export const cierreAbierto = (accion: AccionDeCierre, descuento: Descuento, persona: string): EdicionDeCierre => ({
@@ -37,11 +47,18 @@ export const cierreAbierto = (accion: AccionDeCierre, descuento: Descuento, pers
   persona,
   motivo: '',
   causa: null,
+  porError: anulacionPorErrorVacia(),
 });
 
-/** Solo al anular una deuda con el patrono hay que decir si fue un error o un perdón. */
+/** Al anular una deuda con el patrono o un anticipo entregado hay que decir si fue un error o un perdón. */
 export const pideCausa = ({ accion, descuento }: Pick<EdicionDeCierre, 'accion' | 'descuento'>): boolean =>
-  accion === 'anular' && descuento?.clase === 'deuda_con_el_patrono';
+  accion === 'anular' &&
+  !!descuento &&
+  (descuento.clase === 'deuda_con_el_patrono' || anticipoQuePuedeSerError(descuento));
+
+/** Un anticipo registrado por error además responde qué pasó con el dinero. */
+export const preguntaPorLaCaja = (edicion: EdicionDeCierre): boolean =>
+  pideCausa(edicion) && edicion.descuento?.clase === 'anticipo' && edicion.causa === 'registro_por_error';
 
 /** Los problemas que se ven sin el servidor, por campo. */
 export function erroresDelCierre(edicion: EdicionDeCierre): Record<string, string> {
@@ -49,8 +66,16 @@ export function erroresDelCierre(edicion: EdicionDeCierre): Record<string, strin
   return {
     ...(problema ? { motivo: problema } : {}),
     ...(pideCausa(edicion) && !edicion.causa ? { causa: 'Elija por qué se anula.' } : {}),
+    ...(preguntaPorLaCaja(edicion) ? erroresPorError(edicion.porError, edicion.descuento!.trabajadorId) : {}),
   };
 }
+
+/** Lo que se envía al anular. */
+export const datosDeAnulacion = (edicion: EdicionDeCierre): DatosDeAnulacion => ({
+  motivo: edicion.motivo.trim(),
+  ...(pideCausa(edicion) ? { causa: edicion.causa! } : {}),
+  ...(preguntaPorLaCaja(edicion) ? datosPorError(edicion.porError) : {}),
+});
 
 export const LARGO_MINIMO_DEL_MOTIVO = 10;
 export const LARGO_MAXIMO_DEL_MOTIVO = 300;

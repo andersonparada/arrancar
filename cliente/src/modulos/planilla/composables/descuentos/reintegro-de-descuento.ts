@@ -3,7 +3,7 @@ import { formatearFecha, formatearMonto } from '@/modulos/core/utilidades/format
 import type { Abono, DatosDeReintegro, Descuento } from '../../servicios/descuentos.tipos';
 
 /** Cómo sale el dinero cuando los reintegros se pagan por Bancos. */
-export type FormaDeReintegroPorBancos = 'transferencia' | 'cheque';
+export type FormaDeReintegroPorBancos = 'transferencia' | 'cheque' | 'por_banco';
 
 export interface EdicionDeReintegro {
   abierta: boolean;
@@ -35,10 +35,19 @@ export interface PermisosDeReintegros {
 const centavos = (texto: string | null | undefined): number => Math.round(Number(texto ?? 0) * 100);
 
 /**
+ * Lo más que se puede devolver: el que manda el servidor al pedir el descuento (ya resta lo que está por pagar).
+ * En la lista no llega, así que para decidir si se ofrece el botón se estima aquí.
+ */
+export function maximoAReintegrar(descuento: Descuento): number {
+  if (typeof descuento.maximoAReintegrar === 'string') return centavos(descuento.maximoAReintegrar) / 100;
+  return maximoEstimado(descuento);
+}
+
+/**
  * Lo más que se puede devolver, para no ofrecer lo que el servidor va a rechazar (§37.4): de un descuento vigente, lo
  * descontado que no se haya reintegrado; de uno terminado, solo lo cobrado de más.
  */
-export function maximoAReintegrar(descuento: Descuento): number {
+function maximoEstimado(descuento: Descuento): number {
   const descontado = Math.max(0, centavos(descuento.descontado) - centavos(descuento.reintegrado));
   if (descuento.estado === 'vigente') return descontado / 100;
   if (descuento.estado !== 'terminado') return 0;
@@ -51,7 +60,8 @@ export const sePuedeReintegrar = (descuento: Descuento, permisos: PermisosDeRein
 
 /** «Reintegros» se ofrece si se puede devolver algo o si ya hay reintegros que ver. */
 export const verReintegrosDe = (descuento: Descuento, permisos: PermisosDeReintegros): boolean =>
-  sePuedeReintegrar(descuento, permisos) || (permisos.verMontos && centavos(descuento.reintegrado) > 0);
+  sePuedeReintegrar(descuento, permisos) ||
+  (permisos.verMontos && centavos(descuento.reintegrado) + centavos(descuento.reintegradoPorPagar) > 0);
 
 export const reintegroCerrado = (): EdicionDeReintegro => ({
   abierta: false,
@@ -75,12 +85,15 @@ export const reintegroNuevo = (datos: {
   porBancos: boolean;
   cuentaBancariaId?: string | null;
   chequeraId?: string | null;
+  /** Sin permiso de pagar reintegros solo se puede dejar por pagar. */
+  puedePagar?: boolean;
 }): EdicionDeReintegro => ({
   ...reintegroCerrado(),
   abierta: true,
   descuento: datos.descuento,
   persona: datos.persona,
   porBancos: datos.porBancos,
+  forma: datos.porBancos && datos.puedePagar === false ? 'por_banco' : 'transferencia',
   cuentaBancariaId: datos.cuentaBancariaId || null,
   chequeraId: datos.chequeraId || null,
 });
@@ -119,6 +132,7 @@ export function erroresDeReintegro(edicion: EdicionDeReintegro): Record<string, 
 
 function datosDelMedio(edicion: EdicionDeReintegro): Partial<DatosDeReintegro> {
   if (!edicion.porBancos) return {};
+  if (edicion.forma === 'por_banco') return { forma: 'por_banco' };
   const transferencia = edicion.forma === 'transferencia';
   return {
     forma: edicion.forma,
@@ -136,16 +150,25 @@ export const datosDelReintegro = (edicion: EdicionDeReintegro): DatosDeReintegro
   ...datosDelMedio(edicion),
 });
 
+/** Por dónde sale el dinero del reintegro, en una frase. */
+function comoSale(edicion: EdicionDeReintegro, medio: string): string {
+  if (!edicion.porBancos || edicion.conLaPlanilla)
+    return 'Se pagará con la siguiente planilla, como un ingreso que no es salario.';
+  if (edicion.forma === 'por_banco')
+    return 'Queda por pagar: otra persona con permiso lo paga por Bancos. Mientras tanto es una deuda de la empresa y el saldo no cambia.';
+  return edicion.forma === 'transferencia'
+    ? `Sale por transferencia desde ${medio}; queda registrado en Bancos.`
+    : `Sale con un cheque no negociable de ${medio}.`;
+}
+
 /** Lo que se confirma antes de registrar; `medio` es la cuenta o la chequera elegida. */
 export function resumenDelReintegro(edicion: EdicionDeReintegro, medio = 'la cuenta de la empresa'): string {
   const monto = formatearMonto(montoDe(edicion.monto));
-  const como =
-    !edicion.porBancos || edicion.conLaPlanilla
-      ? 'Se pagará con la siguiente planilla, como un ingreso que no es salario.'
-      : edicion.forma === 'transferencia'
-        ? `Sale por transferencia desde ${medio}; queda registrado en Bancos.`
-        : `Sale con un cheque no negociable de ${medio}.`;
-  return `Se devuelven ${monto} a ${edicion.persona} por lo que se le descontó de más. ${como} El saldo del descuento sube por ese monto y no se devuelven cuotas del IGSS ni ISR.`;
+  const efecto =
+    edicion.porBancos && edicion.forma === 'por_banco' && !edicion.conLaPlanilla
+      ? 'No se devuelven cuotas del IGSS ni ISR.'
+      : 'El saldo del descuento sube por ese monto y no se devuelven cuotas del IGSS ni ISR.';
+  return `Se devuelven ${monto} a ${edicion.persona} por lo que se le descontó de más. ${comoSale(edicion, medio)} ${efecto}`;
 }
 
 const POR_DONDE: Record<Abono['forma'], string> = {
@@ -154,9 +177,11 @@ const POR_DONDE: Record<Abono['forma'], string> = {
   cheque: 'con cheque',
   efectivo: 'en efectivo',
   deposito: 'por depósito',
+  por_banco: 'por Bancos',
 };
 
 export const textoDelReintegro = (reintegro: Abono): string => {
   const texto = `${formatearFecha(reintegro.fecha)} · ${formatearMonto(reintegro.monto)} · ${POR_DONDE[reintegro.forma]}`;
+  if (reintegro.estado === 'por_pagar') return `${texto} · por pagar: es deuda de la empresa`;
   return reintegro.pendienteDePago ? `${texto} · pendiente: se paga con la próxima planilla` : texto;
 };

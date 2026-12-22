@@ -2,6 +2,11 @@ import { formatearMonto } from '@/modulos/core/utilidades/formato';
 import type { Descuento } from '../../servicios/descuentos.tipos';
 import type { AccionDeCierre, CausaDeAnulacion } from './cierre-de-descuento';
 import {
+  anticipoQuePuedeSerError,
+  lineasDelAnticipoPorError,
+  type EdicionDeAnulacionPorError,
+} from './anulacion-por-error';
+import {
   TRATAMIENTOS_POR_OMISION,
   perdonaElSaldo,
   queSePerdona,
@@ -35,11 +40,19 @@ const LINEA_DE_ANULAR =
 
 const SIN_PERDON = ['Deja de descontarse desde la próxima planilla. Lo ya descontado se queda como está.'];
 
-/** En una deuda con el patrono, anular por error (o sin haber elegido) no habla de perdonar. */
-function lineasSinPerdonar(descuento: Descuento, causa: CausaDeAnulacion | null): string[] | null {
-  if (descuento.clase !== 'deuda_con_el_patrono' || causa === 'condonacion') return null;
-  if (causa === null) return [LINEA_DE_ANULAR, 'Elija si se registró por error o si se le perdona al trabajador.'];
-  return [LINEA_DE_ANULAR, ...lineasPorError(descuento)];
+const ELIJA = 'Elija si se registró por error o si se le perdona al trabajador.';
+
+interface Eleccion {
+  causa: CausaDeAnulacion | null;
+  porError?: EdicionDeAnulacionPorError | undefined;
+}
+
+/** Donde anular por error es distinto de perdonar, no se habla de perdonar sin haberlo elegido; `null` si no aplica. */
+function lineasSinPerdonar(descuento: Descuento, { causa, porError }: Eleccion): string[] | null {
+  const esDeuda = descuento.clase === 'deuda_con_el_patrono';
+  if (causa === 'condonacion' || (!esDeuda && !anticipoQuePuedeSerError(descuento))) return null;
+  if (causa === null) return [LINEA_DE_ANULAR, ELIJA];
+  return esDeuda ? [LINEA_DE_ANULAR, ...lineasPorError(descuento)] : lineasDelAnticipoPorError(porError);
 }
 
 const saleDeBancos = ({ formaDePago }: Descuento): boolean =>
@@ -56,12 +69,12 @@ function lineasAlAnular(descuento: Descuento, tratamientos: TratamientosDeCondon
 export function resumenDelCierre(
   descuento: Descuento,
   accion: AccionDeCierre,
-  opciones: { tratamientos?: TratamientosDeCondonacion; causa?: CausaDeAnulacion | null } = {},
+  opciones: { tratamientos?: TratamientosDeCondonacion } & Partial<Eleccion> = {},
 ): string[] {
-  const { tratamientos = TRATAMIENTOS_POR_OMISION, causa = null } = opciones;
+  const { tratamientos = TRATAMIENTOS_POR_OMISION, causa = null, porError } = opciones;
   const lineas =
     accion === 'terminar'
       ? [...SIN_PERDON, lineaDelPerdon(descuento, accion, tratamientos)]
-      : (lineasSinPerdonar(descuento, causa) ?? lineasAlAnular(descuento, tratamientos));
+      : (lineasSinPerdonar(descuento, { causa, porError }) ?? lineasAlAnular(descuento, tratamientos));
   return lineas.filter((linea) => linea !== null);
 }

@@ -18,6 +18,7 @@ import {
 } from '../../composables/descuentos/textos-de-descuentos';
 import type { ClaseDeDescuento } from '../../servicios/descuentos.tipos';
 import CamposDeConstancia from './CamposDeConstancia.vue';
+import CamposDelPapel from './CamposDelPapel.vue';
 import CamposDelEmbargo from './CamposDelEmbargo.vue';
 import SelectorDeBeneficiario from './SelectorDeBeneficiario.vue';
 
@@ -151,6 +152,7 @@ const cambiaSubtipo = computed(() => cambiaElSubtipo(edicion.value));
         :es-alimentos="campos.esAlimentos"
       />
       <CamposDeConstancia v-if="campos.conConstancia" v-model="edicion" :errores="errores" />
+      <CamposDelPapel v-if="campos.papel" v-model="edicion" :tipo="campos.papel" :errores="errores" />
       <SelectorDeBeneficiario
         v-if="campos.tieneBeneficiario && !campos.esEmbargo && puedeBuscarPersonas"
         v-model="edicion.beneficiarioTerceroId"

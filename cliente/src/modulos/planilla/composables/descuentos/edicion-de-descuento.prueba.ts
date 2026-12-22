@@ -13,6 +13,8 @@ import {
 } from './edicion-de-descuento';
 import { nueva, registrado } from './edicion-de-descuento.soporte';
 
+const CON_PAPEL = { autorizacionEscrita: true, constanciaFecha: '2026-12-01' };
+
 describe('camposDeLaClase', () => {
   it('los embargos piden la orden del juzgado y los voluntarios, la autorización', () => {
     expect(camposDeLaClase('embargo_alimentos')).toMatchObject({ esEmbargo: true, esAlimentos: true });
@@ -58,15 +60,15 @@ describe('erroresDeDescuento', () => {
   it('un voluntario sin autorización escrita no pasa', () => {
     const errores = erroresDeDescuento(nueva({ clase: 'cuota_sindical', cuota: '20' }));
     expect(errores.autorizacionEscrita).toBeDefined();
-    expect(erroresDeDescuento(nueva({ clase: 'cuota_sindical', cuota: '20', autorizacionEscrita: true }))).toEqual({});
+    expect(erroresDeDescuento(nueva({ clase: 'cuota_sindical', cuota: '20', ...CON_PAPEL }))).toEqual({});
   });
 
   it('el porcentaje va de más de cero a cien y la cuota, con hasta dos decimales', () => {
-    const porcentaje = nueva({ clase: 'cuota_sindical', forma: 'porcentaje', autorizacionEscrita: true });
+    const porcentaje = nueva({ clase: 'cuota_sindical', forma: 'porcentaje', ...CON_PAPEL });
     expect(erroresDeDescuento({ ...porcentaje, porcentaje: '0' }).porcentaje).toBeDefined();
     expect(erroresDeDescuento({ ...porcentaje, porcentaje: '101' }).porcentaje).toBeDefined();
     expect(erroresDeDescuento({ ...porcentaje, porcentaje: '12,5' })).toEqual({});
-    const cuota = nueva({ clase: 'cuota_sindical', autorizacionEscrita: true });
+    const cuota = nueva({ clase: 'cuota_sindical', ...CON_PAPEL });
     expect(erroresDeDescuento({ ...cuota, cuota: '12.345' }).cuota).toBeDefined();
     expect(erroresDeDescuento({ ...cuota, cuota: '12,50' })).toEqual({});
   });

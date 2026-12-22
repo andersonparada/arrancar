@@ -9,7 +9,7 @@ import {
   cierreAbierto,
   cierreCerrado,
   erroresDelCierre,
-  pideCausa,
+  datosDeAnulacion,
   type AccionDeCierre,
   type EdicionDeCierre,
 } from './cierre-de-descuento';
@@ -20,9 +20,8 @@ interface Contexto {
 }
 
 function llamarAlServidor(edicion: EdicionDeCierre, id: string): Promise<DescuentoConAdvertencias> {
-  const motivo = edicion.motivo.trim();
-  if (edicion.accion === 'terminar') return apiDescuentos.terminar(id, motivo);
-  return apiDescuentos.anular(id, motivo, pideCausa(edicion) ? edicion.causa! : undefined);
+  if (edicion.accion === 'terminar') return apiDescuentos.terminar(id, edicion.motivo.trim());
+  return apiDescuentos.anular(id, datosDeAnulacion(edicion));
 }
 
 /** Terminar o anular un descuento con su motivo; el servidor decide si procede (permisos, condonación, planillas). */

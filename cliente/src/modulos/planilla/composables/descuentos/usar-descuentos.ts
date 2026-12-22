@@ -1,32 +1,17 @@
 import { computed } from 'vue';
-import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import { usarIntercambio } from '@/modulos/core/composables/intercambio/usar-intercambio';
 import { apiDescuentos, type Descuento } from '../../servicios/descuentos.api';
 import { usarMediosDePago } from '../pagos/usar-medios-de-pago';
-import { accionesDeDescuento, type PermisosDeDescuentos } from './acciones-de-descuento';
+import { accionesDeDescuento } from './acciones-de-descuento';
 import type { PermisosDeAbonos } from './abono-de-descuento';
 import { usarAbonos } from './usar-abonos';
+import { usarCondonaciones } from './usar-condonaciones';
 import { usarCierreDeDescuento } from './usar-cierre-de-descuento';
 import { usarListaDeDescuentos } from './usar-lista-de-descuentos';
+import { usarPermisosDeDescuentos } from './usar-permisos-de-descuentos';
 import { usarReintegros } from './usar-reintegros';
 import { usarVentanaDeAnticipo, usarVentanaDePagoDeAnticipo } from './usar-ventana-de-anticipo';
 import { usarVentanaDeDescuento } from './usar-ventana-de-descuento';
-
-/** Escribir descuentos mueve dinero de la persona: el servidor exige ver montos, así que sin eso no se ofrece. */
-function usarPermisos(): PermisosDeDescuentos & { verMontos: boolean; verEmbargos: boolean; abonar: boolean } {
-  const sesion = usarSesion();
-  const verMontos = sesion.puede('planilla.montos.ver');
-  return {
-    verMontos,
-    verEmbargos: sesion.puede('planilla.embargos.ver'),
-    editar: verMontos && sesion.puede('planilla.descuentos.editar'),
-    anular: verMontos && sesion.puede('planilla.descuentos.anular'),
-    crear: verMontos && sesion.puede('planilla.descuentos.crear'),
-    pagarAnticipos: verMontos && sesion.puede('planilla.anticipos.pagar'),
-    abonar: verMontos && sesion.puede('planilla.anticipos.abonar'),
-    reintegrar: verMontos && sesion.puede('planilla.descuentos.reintegrar'),
-  };
-}
 
 const permisosDeAbonosDe = (
   permisos: { verMontos: boolean; abonar: boolean },
@@ -39,7 +24,7 @@ const permisosDeAbonosDe = (
  */
 export function usarDescuentos(fija: { id: string; nombre: string } | null = null) {
   const lista = usarListaDeDescuentos(fija);
-  const permisos = usarPermisos();
+  const permisos = usarPermisosDeDescuentos();
   const medios = usarMediosDePago();
   const contexto = { trabajadorId: fija?.id ?? null, nombreDe: lista.personas.nombreDe, recargar: lista.recargar };
   const permisosDeAbonos = permisosDeAbonosDe(permisos, medios.bancosActivo);
@@ -56,7 +41,8 @@ export function usarDescuentos(fija: { id: string; nombre: string } | null = nul
     cierre: usarCierreDeDescuento(contexto),
     abonos: usarAbonos(contexto, medios),
     permisosDeAbonos,
-    reintegros: usarReintegros(contexto, medios),
+    condonaciones: usarCondonaciones(contexto),
+    reintegros: usarReintegros({ ...contexto, puedePagar: permisos.pagarReintegros }, medios),
     intercambio: usarIntercambio(apiDescuentos.intercambio, lista.recargar),
     puedeExcel: computed(() => permisos.verMontos && permisos.verEmbargos),
   };

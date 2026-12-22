@@ -1,6 +1,7 @@
 import type { Descuento } from '../../servicios/descuentos.tipos';
 import { verAbonosDe, type PermisosDeAbonos } from './abono-de-descuento';
 import { verReintegrosDe } from './reintegro-de-descuento';
+import { verCondonacionesDe } from './condonaciones-de-descuento';
 
 /** Los permisos de quien mira, ya resueltos (`sesion.puede`); el servidor valida igual. */
 export interface PermisosDeDescuentos {
@@ -9,6 +10,7 @@ export interface PermisosDeDescuentos {
   crear: boolean;
   pagarAnticipos: boolean;
   reintegrar: boolean;
+  condonar: boolean;
 }
 
 /** Qué botones lleva la tarjeta de un descuento. */
@@ -23,6 +25,17 @@ export interface AccionesDeDescuento {
   abonos: boolean;
   /** Devolver lo descontado de más, o ver lo ya devuelto. */
   reintegros: boolean;
+  /** Ver lo perdonado y anular lo que se condonó por error. */
+  condonaciones: boolean;
+}
+
+/** Lo que se hace con el dinero ya movido: abonos, reintegros y condonaciones. */
+function accionesDelSaldo(descuento: Descuento, permisos: PermisosDeDescuentos, abonos: PermisosDeAbonos) {
+  return {
+    abonos: verAbonosDe(descuento, abonos),
+    reintegros: verReintegrosDe(descuento, { verMontos: abonos.verMontos, reintegrar: permisos.reintegrar }),
+    condonaciones: permisos.condonar && verCondonacionesDe(descuento),
+  };
 }
 
 /**
@@ -44,7 +57,6 @@ export function accionesDeDescuento(
     anular: (vigente || porPagar) && permisos.anular,
     pagar: porPagar && permisos.pagarAnticipos,
     otroIgual: cerrado && permisos.crear,
-    abonos: verAbonosDe(descuento, abonos),
-    reintegros: verReintegrosDe(descuento, { verMontos: abonos.verMontos, reintegrar: permisos.reintegrar }),
+    ...accionesDelSaldo(descuento, permisos, abonos),
   };
 }

@@ -13,17 +13,26 @@ const props = defineProps<{
   errores: Record<string, string>;
   cuentas: OpcionBuscable<string>[];
   chequeras: OpcionBuscable<string>[];
+  /** Tiene permiso de sacar el dinero; sin él solo puede dejarlo por pagar. */
+  puedePagar: boolean;
 }>();
 const edicion = defineModel<EdicionDeReintegro>({ required: true });
 const hoy = fechaDeHoy();
 const maximo = computed(() => (edicion.value.descuento ? maximoAReintegrar(edicion.value.descuento) : 0));
-const formas = [
-  { valor: 'cheque' as const, texto: 'Cheque' },
-  { valor: 'transferencia' as const, texto: 'Transferencia' },
-];
-const sinMedios = computed(() =>
-  edicion.value.forma === 'cheque' ? props.chequeras.length === 0 : props.cuentas.length === 0,
-);
+const POR_PAGAR = { valor: 'por_banco' as const, texto: 'Dejarlo por pagar (lo paga otra persona)' };
+const formas = computed(() => [
+  ...(props.puedePagar
+    ? [
+        { valor: 'cheque' as const, texto: 'Cheque' },
+        { valor: 'transferencia' as const, texto: 'Transferencia' },
+      ]
+    : []),
+  POR_PAGAR,
+]);
+const sinMedios = computed(() => {
+  if (edicion.value.forma === 'por_banco') return false;
+  return edicion.value.forma === 'cheque' ? props.chequeras.length === 0 : props.cuentas.length === 0;
+});
 </script>
 
 <template>
@@ -67,7 +76,7 @@ const sinMedios = computed(() =>
         :error="errores.cuentaBancariaId"
       />
       <CampoSelector
-        v-else
+        v-else-if="edicion.forma === 'cheque'"
         v-model="edicion.chequeraId"
         etiqueta="Chequera"
         requerido
@@ -86,6 +95,7 @@ const sinMedios = computed(() =>
         descripcion="Bancos pide aprobación para este pago. Con la relación terminada, va en el finiquito o en una complementaria."
       />
       <CampoTexto
+        v-if="edicion.forma !== 'por_banco'"
         v-model="edicion.referencia"
         etiqueta="Referencia (opcional)"
         :longitud-maxima="60"

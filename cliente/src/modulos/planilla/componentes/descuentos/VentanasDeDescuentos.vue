@@ -3,6 +3,7 @@ import { usarConfiguracionDeDescuentos } from '../../composables/descuentos/conf
 import type { usarDescuentos } from '../../composables/descuentos/usar-descuentos';
 import VentanaDeAbonos from './VentanaDeAbonos.vue';
 import VentanaDeAnticipo from './VentanaDeAnticipo.vue';
+import VentanaDeCondonaciones from './VentanaDeCondonaciones.vue';
 import VentanaDeCierreDeDescuento from './VentanaDeCierreDeDescuento.vue';
 import VentanaDeDescuento from './VentanaDeDescuento.vue';
 import VentanaDePagoDeAnticipo from './VentanaDePagoDeAnticipo.vue';
@@ -10,8 +11,19 @@ import VentanaDeReintegros from './VentanaDeReintegros.vue';
 
 /** Las ventanas de los descuentos: registrar o corregir, anticipo, pago del anticipo, cierre y abonos. */
 const props = defineProps<{ pantalla: ReturnType<typeof usarDescuentos>; nombreFijo: string | null }>();
-const { descuento, anticipo, pago, cierre, abonos, reintegros, permisosDeAbonos, medios, personas, permisos } =
-  props.pantalla;
+const {
+  descuento,
+  anticipo,
+  pago,
+  cierre,
+  abonos,
+  reintegros,
+  condonaciones,
+  permisosDeAbonos,
+  medios,
+  personas,
+  permisos,
+} = props.pantalla;
 const personaFija = props.nombreFijo !== null;
 const configuracion = usarConfiguracionDeDescuentos();
 </script>
@@ -56,6 +68,8 @@ const configuracion = usarConfiguracionDeDescuentos();
     :errores="cierre.errores.value"
     :enviando="cierre.enviando.value"
     :tratamientos="cierre.tratamientos"
+    :opciones-de-personas="personas.opciones.value"
+    :puede-entregar="permisos.pagarAnticipos"
     @cerrar="cierre.cerrar"
     @guardar="cierre.guardar"
   />
@@ -71,4 +85,5 @@ const configuracion = usarConfiguracionDeDescuentos();
     :cuentas="medios.opcionesDeCuentas.value"
     :chequeras="medios.opcionesDeChequeras.value"
   />
+  <VentanaDeCondonaciones :pantalla="condonaciones" />
 </template>

@@ -1,0 +1,111 @@
+import { textoONulo } from '@/modulos/core/utilidades/edicion';
+import { formatearMonto } from '@/modulos/core/utilidades/formato';
+import type { DatosDeAnticipoCorrecto, Descuento, DineroDeLaCaja } from '../../servicios/descuentos.tipos';
+import type { ConstanciaDeEntrega } from '../../servicios/pagos.tipos';
+
+/** Las cuatro respuestas a «¿Salió el dinero de la caja?»; dos de ellas no son un error de registro. */
+export type RespuestaDeLaCaja = DineroDeLaCaja | 'lo_devolvio' | 'no_se_cobrara';
+
+export const RESPUESTAS_DE_LA_CAJA: { valor: RespuestaDeLaCaja; texto: string }[] = [
+  { valor: 'no_salio', texto: 'No salió' },
+  { valor: 'a_otra_persona', texto: 'Salió, pero se lo llevó otra persona' },
+  { valor: 'lo_devolvio', texto: 'Salió y el trabajador lo devolvió' },
+  { valor: 'no_se_cobrara', texto: 'Salió y no se le va a cobrar' },
+];
+
+/** Lo que se escribe al anular por error un anticipo entregado sin Bancos; nada viene elegido. */
+export interface EdicionDeAnulacionPorError {
+  dinero: RespuestaDeLaCaja | null;
+  trabajadorId: string | null;
+  monto: string;
+  fecha: string;
+  cuota: string;
+  autorizacionEscrita: boolean;
+  pagador: string;
+  constancia: ConstanciaDeEntrega | '';
+}
+
+export const anulacionPorErrorVacia = (): EdicionDeAnulacionPorError => ({
+  dinero: null,
+  trabajadorId: null,
+  monto: '',
+  fecha: '',
+  cuota: '',
+  autorizacionEscrita: false,
+  pagador: '',
+  constancia: '',
+});
+
+/** Un anticipo ya entregado que no salió de Bancos ni de un retiro: se puede haber registrado mal. */
+export const anticipoQuePuedeSerError = (descuento: Descuento): boolean =>
+  descuento.clase === 'anticipo' &&
+  descuento.estado !== 'por_pagar' &&
+  !descuento.movimientoId &&
+  (descuento.formaDePago === null || descuento.formaDePago === 'efectivo_sin_banco');
+
+/** Por qué no se puede anular con esa respuesta, y qué hacer en su lugar; `null` si sí se anula. */
+export function caminoEnLugarDeAnular(dinero: RespuestaDeLaCaja | null): string | null {
+  if (dinero === 'lo_devolvio') return 'No se anula: cierre esta ventana y registre lo devuelto con «Abonos».';
+  if (dinero === 'no_se_cobrara') return 'No es un error de registro: elija «Se le perdona al trabajador».';
+  return null;
+}
+
+const decimal = (texto: string): string => texto.trim().replace(',', '.');
+const esMonto = (texto: string): boolean => /^\d+(\.\d{1,2})?$/.test(texto) && Number(texto) > 0;
+const MONTO = 'Escriba un monto con hasta dos decimales, por ejemplo 500.00.';
+
+function erroresDeLaEntrega(edicion: EdicionDeAnulacionPorError): Record<string, string> {
+  const errores: Record<string, string> = {};
+  const largo = edicion.pagador.trim().length;
+  if (largo < 3 || largo > 150) errores.pagador = 'Escriba quién entregó el efectivo (de 3 a 150 letras).';
+  if (!edicion.constancia) errores.constancia = 'Indique si la persona firmó o puso su huella al recibir.';
+  return errores;
+}
+
+/** El anticipo correcto, cuando el dinero salió a otra persona. */
+function erroresDelCorrecto(edicion: EdicionDeAnulacionPorError, original: string): Record<string, string> {
+  const errores = erroresDeLaEntrega(edicion);
+  if (!edicion.trabajadorId) errores.trabajadorId = 'Elija quién recibió el dinero.';
+  else if (edicion.trabajadorId === original) errores.trabajadorId = 'El anticipo correcto es de otra persona.';
+  if (!esMonto(decimal(edicion.monto))) errores.monto = MONTO;
+  if (decimal(edicion.cuota) && !esMonto(decimal(edicion.cuota))) errores.cuota = MONTO;
+  return errores;
+}
+
+export function erroresPorError(edicion: EdicionDeAnulacionPorError, original: string): Record<string, string> {
+  if (!edicion.dinero) return { dineroDeLaCaja: 'Diga si el dinero salió de la caja.' };
+  const camino = caminoEnLugarDeAnular(edicion.dinero);
+  if (camino) return { dineroDeLaCaja: camino };
+  return edicion.dinero === 'a_otra_persona' ? erroresDelCorrecto(edicion, original) : {};
+}
+
+const correctoDe = (edicion: EdicionDeAnulacionPorError): DatosDeAnticipoCorrecto => ({
+  trabajadorId: edicion.trabajadorId ?? '',
+  monto: decimal(edicion.monto),
+  pagador: edicion.pagador.trim(),
+  constancia: edicion.constancia as ConstanciaDeEntrega,
+  fecha: textoONulo(edicion.fecha),
+  cuota: textoONulo(decimal(edicion.cuota)),
+  autorizacionEscrita: edicion.autorizacionEscrita,
+});
+
+/** Lo que además se manda al anular un anticipo por error. */
+export function datosPorError(edicion: EdicionDeAnulacionPorError) {
+  const dinero = edicion.dinero as DineroDeLaCaja;
+  return { dineroDeLaCaja: dinero, ...(dinero === 'a_otra_persona' ? { correcto: correctoDe(edicion) } : {}) };
+}
+
+const REVERSA = [
+  'No se le cobra nada: el anticipo queda como si no se hubiera registrado y Contabilidad reversa la entrega con la fecha de hoy. Hacen falta los permisos de anular y de condonar.',
+  'Si hay un papel firmado o con huella, consérvelo: queda marcado en el reporte.',
+];
+
+/** Qué va a pasar según la respuesta sobre la caja. */
+export function lineasDelAnticipoPorError(edicion: EdicionDeAnulacionPorError | undefined): string[] {
+  if (!edicion?.dinero) return ['Diga si el dinero salió de la caja.'];
+  const camino = caminoEnLugarDeAnular(edicion.dinero);
+  if (camino) return [camino];
+  if (edicion.dinero === 'no_salio') return REVERSA;
+  const monto = esMonto(decimal(edicion.monto)) ? ` de ${formatearMonto(decimal(edicion.monto))}` : '';
+  return [...REVERSA, `En el mismo paso se registra el anticipo correcto${monto}, ya entregado.`];
+}
