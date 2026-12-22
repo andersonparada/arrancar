@@ -421,6 +421,20 @@
       "when": 1797963340161,
       "tag": "0059_cu_ct_b_iva_asignado",
       "breakpoints": true
+    },
+    {
+      "idx": 60,
+      "version": "7",
+      "when": 1797965855514,
+      "tag": "0060_cu_ct_b_restitucion_de_ajustes",
+      "breakpoints": true
+    },
+    {
+      "idx": 61,
+      "version": "7",
+      "when": 1797965900943,
+      "tag": "0061_cu_ct_b_devolver_ajustes",
+      "breakpoints": true
     }
   ]
 }
