@@ -23,7 +23,6 @@ import { rutasDeCierres } from './composicion/cierres.js';
 import { rutasDeProduccionDePlantaciones } from './composicion/produccion-de-plantaciones.js';
 import { rutasDePerdidas } from './composicion/perdidas.js';
 import { rutasDeCargosDeDepreciacion } from './composicion/cargos-de-depreciacion.js';
-import { respuestaDeLlavesDeEnlaceDeCultivos } from './composicion/llaves-de-enlace.js';
 import { rutasDeCargaInicial } from './composicion/carga-inicial.js';
 import { configuracionDeCultivos } from './configuracion.js';
 // generador: importaciones
@@ -175,7 +174,6 @@ export const moduloCultivos: DefinicionModulo = {
     rutasDeProduccionDePlantaciones(),
     rutasDePerdidas(),
     rutasDeCargosDeDepreciacion(),
-    respuestaDeLlavesDeEnlaceDeCultivos(),
     rutasDeCargaInicial(),
     // generador: rutas
   ]),
