@@ -58,3 +58,9 @@ export type BaseConfigurada = 'superficie_util_por_dias' | 'solo_sembrado';
 export interface ConfiguracionDeReparto {
   base(operador: Operador): Promise<BaseConfigurada>;
 }
+
+/** Qué repartos de la bolsa no incluyeron a un ciclo (para avisar de una formación que se reabre). */
+export interface RepartosSinElCiclo {
+  /** Los meses (primer día, de menor a mayor) de repartos vigentes de la localidad, del mes de `desde` al de `hasta`, sin línea para el ciclo. */
+  mesesSinElCiclo(entrada: { localidadId: string; cicloId: string; desde: string; hasta: string }): Promise<string[]>;
+}

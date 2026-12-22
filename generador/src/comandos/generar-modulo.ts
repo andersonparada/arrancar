@@ -19,6 +19,7 @@ const ARCHIVOS_DEL_MODULO: [plantilla: string, destino: string][] = [
   ['modulo/servidor-modulo.ts', 'servidor/src/modulos/{{clave}}/modulo.ts'],
   ['modulo/cliente-modulo.ts', 'cliente/src/modulos/{{clave}}/modulo.ts'],
   ['modulo/cliente-textos.ts', 'cliente/src/modulos/{{clave}}/textos.ts'],
+  ['modulo/cliente-ayuda.ts', 'cliente/src/modulos/{{clave}}/ayuda.ts'],
   ['modulo/documento.md', 'docs/modulos/{{clave}}.md'],
 ];
 
@@ -46,6 +47,8 @@ function valoresDelModulo({ clave, nombre, descripcion, icono, fecha }: Opciones
     clave,
     Pascal: nombres.pascal,
     CONSTANTE: nombres.constante,
+    MODULO: nombres.constante,
+    nombreModulo: visible,
     serpiente: nombres.serpiente,
     nombre: entreComillas(visible),
     descripcion: entreComillas(descripcion ?? `Módulo ${visible}.`),

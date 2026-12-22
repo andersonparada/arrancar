@@ -10,6 +10,7 @@ import {
   AGENTES_DE_RETENCION_DE_IVA,
   REGIMENES_DE_ISR_DE_EMPRESA,
   REGIMENES_DE_IVA,
+  TEXTOS_FISCALES,
   TIPOS_DE_PERSONA,
 } from '../textos';
 import { datosPropuestos, puedeSerAgenteDeIva, tieneRegimenDeIsr } from './propuesta-fiscal-de-empresa';
@@ -21,32 +22,39 @@ import { datosPropuestos, puedeSerAgenteDeIva, tieneRegimenDeIsr } from './propu
  */
 export interface FiscalesDeEmpresa {
   tipoDePersona: TipoDePersona | null;
-  regimenIva: RegimenDeIva;
+  /** `null` es «sin escoger»: no se supone ningún régimen y el servidor exige escogerlo. */
+  regimenIva: RegimenDeIva | null;
   regimenIsr: RegimenDeIsrDeEmpresa | null;
   agenteDeRetencionIva: AgenteDeRetencionDeIva;
   esAgenteDeRetencionIsr: boolean | undefined;
   vigenteDesde: string | null | undefined;
 }
 
-/** Una empresa nueva no tiene persona supuesta: se escoge. Lo demás es lo habitual, y se afina al escoger. */
+/** Una empresa nueva no tiene persona ni régimen supuestos: se escogen. El agente de IVA parte en «Ninguno». */
 export const fiscalesDeEmpresaPorOmision = (): FiscalesDeEmpresa => ({
   tipoDePersona: null,
-  regimenIva: 'general',
-  regimenIsr: 'utilidades',
+  regimenIva: null,
+  regimenIsr: null,
   agenteDeRetencionIva: 'ninguno',
-  esAgenteDeRetencionIsr: true,
+  esAgenteDeRetencionIsr: undefined,
   vigenteDesde: undefined,
 });
 
-/** Lo guardado pasa al formulario, sin el historial. */
-export const fiscalesDeEmpresaDesde = (datos: DatosFiscalesDeEmpresa): FiscalesDeEmpresa => ({
-  tipoDePersona: datos.tipoDePersona,
-  regimenIva: datos.regimenIva,
-  regimenIsr: datos.regimenIsr,
-  agenteDeRetencionIva: datos.agenteDeRetencionIva,
-  esAgenteDeRetencionIsr: datos.esAgenteDeRetencionIsr,
-  vigenteDesde: undefined,
-});
+/**
+ * Lo guardado pasa al formulario, sin el historial. Si nada se ha guardado, el servidor responde con un formulario
+ * vacío que trae «general» y «utilidades»: no se usa, para no suponer el régimen general.
+ */
+export const fiscalesDeEmpresaDesde = (datos: DatosFiscalesDeEmpresa): FiscalesDeEmpresa =>
+  datos.guardado
+    ? {
+        tipoDePersona: datos.tipoDePersona,
+        regimenIva: datos.regimenIva,
+        regimenIsr: datos.regimenIsr,
+        agenteDeRetencionIva: datos.agenteDeRetencionIva,
+        esAgenteDeRetencionIsr: datos.esAgenteDeRetencionIsr,
+        vigenteDesde: undefined,
+      }
+    : fiscalesDeEmpresaPorOmision();
 
 /** Lo que la sección necesita saber de lo guardado para preguntar «¿desde cuándo?». */
 export interface ContextoFiscalDeEmpresa {
@@ -65,6 +73,7 @@ export const contextoFiscalDe = (datos: DatosFiscalesDeEmpresa): ContextoFiscalD
 /** Aplica lo que propone la tabla al régimen y la persona escogidos; el agente de IVA solo lo escoge el régimen general. */
 function conPropuesta(fiscales: FiscalesDeEmpresa): FiscalesDeEmpresa {
   const { regimenIva, tipoDePersona } = fiscales;
+  if (!regimenIva) return { ...fiscales, agenteDeRetencionIva: 'ninguno', regimenIsr: null };
   const agenteDeRetencionIva = puedeSerAgenteDeIva(regimenIva) ? fiscales.agenteDeRetencionIva : 'ninguno';
   if (!tipoDePersona) {
     return {
@@ -101,7 +110,7 @@ export const conRegimenDeIsr = (
 /** Cuando la tabla no propone si lleva contabilidad completa, hay que preguntárselo al usuario. */
 export function haceFaltaPreguntarLaContabilidad(fiscales: FiscalesDeEmpresa): boolean {
   const { tipoDePersona, regimenIva, regimenIsr } = fiscales;
-  if (!tipoDePersona) return false;
+  if (!tipoDePersona || !regimenIva) return false;
   return datosPropuestos(regimenIva, tipoDePersona, regimenIsr).esAgenteDeRetencionIsr === undefined;
 }
 
@@ -118,11 +127,11 @@ export function detallesDeEmpresa(fiscales: DatosParaLaFicha): DetalleDeRegistro
   const { tipoDePersona, regimenIsr } = fiscales;
   return [
     { etiqueta: 'Tipo de persona', valor: tipoDePersona ? TIPOS_DE_PERSONA[tipoDePersona] : SIN_VALOR },
-    { etiqueta: 'Régimen de IVA', valor: REGIMENES_DE_IVA[fiscales.regimenIva] },
+    { etiqueta: 'Régimen de IVA', valor: fiscales.regimenIva ? REGIMENES_DE_IVA[fiscales.regimenIva] : SIN_VALOR },
     { etiqueta: 'Régimen de ISR', valor: regimenIsr ? REGIMENES_DE_ISR_DE_EMPRESA[regimenIsr] : 'No aplica' },
     { etiqueta: 'Agente de retención del IVA', valor: AGENTES_DE_RETENCION_DE_IVA[fiscales.agenteDeRetencionIva] },
     {
-      etiqueta: 'Lleva contabilidad completa (agente de retención del ISR)',
+      etiqueta: TEXTOS_FISCALES.agenteIsrEtiqueta,
       valor: siONo(fiscales.esAgenteDeRetencionIsr),
     },
   ];

@@ -35,10 +35,11 @@ const accesos = computed(() =>
     <p class="mt-1 text-sm text-tierra-600 dark:text-tierra-300">Roles: {{ sesion.rolNombre }}</p>
 
     <GuiaDePrimerosPasos
-      v-if="guia.grupos.value.length || guia.nombresDeNuevos.value.length"
+      v-if="guia.grupos.value.length || guia.nombresDeNuevos.value.length || guia.avisos.value.length"
       class="mt-6"
       :grupos="guia.grupos.value"
       :nuevos="guia.nombresDeNuevos.value"
+      :avisos="guia.avisos.value"
       @ocultar="guia.ocultar"
       @omitir="guia.omitir"
       @reanudar="guia.reanudar"

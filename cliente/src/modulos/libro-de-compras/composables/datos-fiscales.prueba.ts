@@ -15,6 +15,7 @@ import {
   fiscalesDeEmpresaPorOmision,
   haceFaltaPreguntarLaContabilidad,
 } from './datos-fiscales-de-empresa';
+import { esRegimenDerogado } from './propuesta-fiscal-de-empresa';
 import {
   conCambioDeRegimen,
   detallesDeProveedor,
@@ -41,13 +42,37 @@ const dtoDeEmpresa = (cambios: Partial<DatosFiscalesDeEmpresa> = {}): DatosFisca
   ...cambios,
 });
 
+/** El formulario con el régimen general ya escogido (nada lo supone: lo escoge quien lo llena). */
+const generalSinPersona = () => conRegimenDeIva(fiscalesDeEmpresaPorOmision(), 'general');
+
 describe('datos fiscales de la empresa', () => {
-  it('una empresa nueva no tiene tipo de persona supuesto ni vigencia escogida', () => {
-    expect(fiscalesDeEmpresaPorOmision()).toMatchObject({
+  it('una empresa nueva no tiene persona ni régimen supuestos, ni agente de retención, ni vigencia escogida', () => {
+    expect(fiscalesDeEmpresaPorOmision()).toEqual({
       tipoDePersona: null,
-      regimenIva: 'general',
+      regimenIva: null,
+      regimenIsr: null,
+      agenteDeRetencionIva: 'ninguno',
+      esAgenteDeRetencionIsr: undefined,
       vigenteDesde: undefined,
     });
+  });
+
+  it('si nada está guardado no usa el «general» que trae el servidor: parte sin régimen', () => {
+    const sinGuardar = dtoDeEmpresa({ guardado: false, tipoDePersona: null });
+    expect(fiscalesDeEmpresaDesde(sinGuardar)).toEqual(fiscalesDeEmpresaPorOmision());
+  });
+
+  it('sin régimen escogido no propone ISR ni pregunta por la contabilidad', () => {
+    const individual = conTipoDePersona(fiscalesDeEmpresaPorOmision(), 'individual');
+    expect(individual).toMatchObject({ regimenIva: null, regimenIsr: null, esAgenteDeRetencionIsr: undefined });
+    expect(haceFaltaPreguntarLaContabilidad(individual)).toBe(false);
+  });
+
+  it('los regímenes derogados se reconocen; sin régimen no hay nada que avisar', () => {
+    expect(esRegimenDerogado('contribuyente_agropecuario')).toBe(true);
+    expect(esRegimenDerogado('pequeno_contribuyente_electronico')).toBe(true);
+    expect(esRegimenDerogado('general')).toBe(false);
+    expect(esRegimenDerogado(null)).toBe(false);
   });
 
   it('al pasar del servidor al formulario deja fuera el historial y no manda vigencia', () => {
@@ -63,7 +88,7 @@ describe('datos fiscales de la empresa', () => {
   });
 
   it('fuera del régimen general quita el agente de IVA y el ISR no aplica', () => {
-    const agente = { ...fiscalesDeEmpresaPorOmision(), agenteDeRetencionIva: 'exportador' as const };
+    const agente = { ...generalSinPersona(), agenteDeRetencionIva: 'exportador' as const };
     const pequeno = conRegimenDeIva(agente, 'pequeno_contribuyente');
     expect(pequeno.agenteDeRetencionIva).toBe('ninguno');
     expect(pequeno.regimenIsr).toBeNull();
@@ -71,24 +96,21 @@ describe('datos fiscales de la empresa', () => {
   });
 
   it('jurídica que pasa de general a no afiliado no arrastra «utilidades»: propone exento', () => {
-    const general = conTipoDePersona(fiscalesDeEmpresaPorOmision(), 'juridica');
+    const general = conTipoDePersona(generalSinPersona(), 'juridica');
     expect(conRegimenDeIva(general, 'general').regimenIsr).toBe('utilidades');
     expect(conRegimenDeIva(general, 'no_afiliado').regimenIsr).toBe('exento');
-    const individual = conTipoDePersona(fiscalesDeEmpresaPorOmision(), 'individual');
+    const individual = conTipoDePersona(generalSinPersona(), 'individual');
     expect(conRegimenDeIva(individual, 'no_afiliado').regimenIsr).toBeNull();
   });
 
   it('al escoger la persona aplica la propuesta', () => {
-    const individual = conRegimenDeIva(
-      conTipoDePersona(fiscalesDeEmpresaPorOmision(), 'individual'),
-      'primario_pecuario',
-    );
+    const individual = conRegimenDeIva(conTipoDePersona(generalSinPersona(), 'individual'), 'primario_pecuario');
     expect(individual).toMatchObject({ regimenIsr: null, esAgenteDeRetencionIsr: false });
     expect(conTipoDePersona(individual, 'juridica').esAgenteDeRetencionIsr).toBe(true);
   });
 
   it('persona individual en el opcional simplificado: hay que preguntar si lleva contabilidad', () => {
-    const base = conTipoDePersona(fiscalesDeEmpresaPorOmision(), 'individual');
+    const base = conTipoDePersona(generalSinPersona(), 'individual');
     expect(haceFaltaPreguntarLaContabilidad(base)).toBe(false);
     const simplificado = conRegimenDeIsr(base, 'opcional_simplificado');
     expect(simplificado.esAgenteDeRetencionIsr).toBeUndefined();
@@ -96,7 +118,7 @@ describe('datos fiscales de la empresa', () => {
   });
 
   it('una persona individual no queda exenta: al cambiar de jurídica a individual vuelve a utilidades', () => {
-    const exenta = conRegimenDeIsr(conTipoDePersona(fiscalesDeEmpresaPorOmision(), 'juridica'), 'exento');
+    const exenta = conRegimenDeIsr(conTipoDePersona(generalSinPersona(), 'juridica'), 'exento');
     expect(exenta.regimenIsr).toBe('exento');
     expect(conTipoDePersona(exenta, 'individual').regimenIsr).toBe('utilidades');
   });
@@ -117,6 +139,10 @@ describe('datos fiscales de la empresa', () => {
       'Ninguno',
       'Sí',
     ]);
+  });
+
+  it('en la ficha, sin régimen escogido no inventa uno', () => {
+    expect(detallesDeEmpresa(fiscalesDeEmpresaPorOmision())[1]?.valor).toBe('—');
   });
 
   it('en la ficha, sin ISR dice que no aplica', () => {

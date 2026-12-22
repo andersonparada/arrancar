@@ -88,7 +88,7 @@ beforeAll(async () => {
   netoEntregado = quetzales(primera.netoCentavos);
   netoSinEntregar = quetzales(segunda.netoCentavos);
   await comoPropietario(
-    `set session_replication_role = replica; update planilla.retiros_de_efectivo set fecha = current_date - 5 where id = '${retiroId}'`,
+    `set session_replication_role = replica; update planilla.retiros_de_efectivo set fecha = (now() at time zone 'America/Guatemala')::date - 5 where id = '${retiroId}'`,
     [],
   );
 });

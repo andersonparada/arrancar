@@ -1,4 +1,5 @@
 import type { Descuento } from '../../servicios/descuentos.tipos';
+import { verAbonosDe, type PermisosDeAbonos } from './abono-de-descuento';
 
 /** Los permisos de quien mira, ya resueltos (`sesion.puede`); el servidor valida igual. */
 export interface PermisosDeDescuentos {
@@ -16,6 +17,8 @@ export interface AccionesDeDescuento {
   pagar: boolean;
   /** Registrar «otro igual» de uno que ya terminó o se anuló. */
   otroIgual: boolean;
+  /** Ver lo que la persona devolvió y, si procede, registrar otro abono. */
+  abonos: boolean;
 }
 
 /**
@@ -23,7 +26,11 @@ export interface AccionesDeDescuento {
  * vigente o por pagar se anula; un anticipo por pagar se paga; uno terminado o anulado ya no se toca, solo se puede
  * registrar otro igual.
  */
-export function accionesDeDescuento(descuento: Descuento, permisos: PermisosDeDescuentos): AccionesDeDescuento {
+export function accionesDeDescuento(
+  descuento: Descuento,
+  permisos: PermisosDeDescuentos,
+  abonos: PermisosDeAbonos,
+): AccionesDeDescuento {
   const vigente = descuento.estado === 'vigente';
   const porPagar = descuento.estado === 'por_pagar';
   const cerrado = descuento.estado === 'terminado' || descuento.estado === 'anulado';
@@ -33,5 +40,6 @@ export function accionesDeDescuento(descuento: Descuento, permisos: PermisosDeDe
     anular: (vigente || porPagar) && permisos.anular,
     pagar: porPagar && permisos.pagarAnticipos,
     otroIgual: cerrado && permisos.crear,
+    abonos: verAbonosDe(descuento, abonos),
   };
 }

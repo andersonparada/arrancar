@@ -9,6 +9,7 @@ function avisos(tomados: string[][]) {
   const ocupacion: OcupacionDeParcelas = {
     abiertasDe: async () => [],
     plantacionesVigentesDe: async () => [],
+    plantacionesOcupantesDe: async () => [],
     usosEnHistorial: async () => 0,
   };
   return new AtenderAvisosDeParcelas({

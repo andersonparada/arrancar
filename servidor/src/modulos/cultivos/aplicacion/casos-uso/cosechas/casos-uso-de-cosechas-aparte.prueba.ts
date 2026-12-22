@@ -141,6 +141,15 @@ describe('cosecha de un subproducto aparte (el rastrojo)', () => {
     expect(auxiliar.filas).toEqual([]);
   });
 
+  it('con sin_valor y sin precio de referencia se rechaza, porque no se mide la importancia', async () => {
+    armar([...milpa(), rastrojo({ precioDeReferencia: null })]);
+    configuracion.parametros = { ...configuracion.parametros, subproductoAparte: 'sin_valor' };
+
+    await expect(registrar({ renglones: [producto(OTRO, { cantidad: '50' })] })).rejects.toThrow(
+      PrecioDeReferenciaFaltante,
+    );
+  });
+
   it('con sin_valor pero importante entra a su valor neto con tope y avisa, no a costo cero', async () => {
     configuracion.parametros = { ...configuracion.parametros, subproductoAparte: 'sin_valor' };
     costos.valor = { totalCentavos: 10_000, subproductosCentavos: 0 };
@@ -189,7 +198,7 @@ describe('ciclo cerrado', () => {
     usarDependencias({ ...dependencias, ciclos: new CiclosCerradosEnMemoria(ciclo) });
 
     await expect(registrar({ renglones: [producto(OTRO, { cantidad: '5' })] })).rejects.toThrow(
-      'El ciclo ya está cerrado y la empresa no recibe subproductos después del cierre. Véndalo directo en Ventas como otro ingreso.',
+      'El ciclo ya está cerrado y la empresa no recibe subproductos después del cierre. Véndalo directo en Ventas como otro ingreso o, si el período lo permite, reabra el ciclo (o pida que lo reabran) para incluirlo en su costo.',
     );
     await expect(registrar({ renglones: [producto(OTRO, { cantidad: '5' })] })).rejects.toThrow(
       SubproductoDeCicloCerrado,

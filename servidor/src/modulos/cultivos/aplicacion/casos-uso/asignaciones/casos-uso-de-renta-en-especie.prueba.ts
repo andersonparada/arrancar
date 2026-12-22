@@ -25,6 +25,7 @@ import type { DependenciasDeRentaEnEspecie } from './preparar-renta-en-especie.j
 import { SinPermisoDeCostos } from '../../errores-de-costos.js';
 import { AsignacionInvalida } from '../../../dominio/errores-de-asignaciones.js';
 import { RentaExcedeLoPactado, RentaYaDevengada } from '../../../dominio/errores-de-renta-en-especie.js';
+import { HechoPosteriorAlOcupanteNuevo } from '../../../dominio/errores-de-reapertura.js';
 import { AnularAsignacion } from './anular-asignacion.js';
 
 let ciclo: Ciclo;
@@ -92,6 +93,13 @@ describe('RegistrarRentaEnEspecie', () => {
 
     await expect(registrar({}, sinPermiso)).rejects.toThrow(/Parcelas/);
     await expect(registrar({}, apagado)).rejects.toThrow(/Parcelas/);
+  });
+
+  it('no devenga renta con fecha posterior a la siembra de quien ocupa ahora la parcela del ciclo reabierto', async () => {
+    ciclo.conOcupanteNuevoDesde('2026-05-15');
+
+    await expect(registrar()).rejects.toBeInstanceOf(HechoPosteriorAlOcupanteNuevo);
+    expect(auxiliar.filas).toEqual([]);
   });
 
   it('no devenga un mes que todavía no empieza', async () => {

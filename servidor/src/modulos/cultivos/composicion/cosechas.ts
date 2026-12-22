@@ -5,6 +5,7 @@ import type { DependenciasDeCosechas } from '../aplicacion/casos-uso/cosechas/de
 import { ListarCosechas } from '../aplicacion/casos-uso/cosechas/listar-cosechas.js';
 import { ObtenerCosecha } from '../aplicacion/casos-uso/cosechas/obtener-cosecha.js';
 import { RegistrarCosecha } from '../aplicacion/casos-uso/cosechas/registrar-cosecha.js';
+import { revisorDeRenta } from './cierres.js';
 import { CosechasControlador } from '../http/cosechas.controlador.js';
 import { rutasCosechas } from '../http/cosechas.rutas.js';
 import { ConfiguracionDeCosechasEnConfiguracion } from '../infraestructura/configuracion-de-cosechas-en-configuracion.js';
@@ -34,6 +35,7 @@ function dependenciasDeCosechas(): DependenciasDeCosechas {
     configuracion: new ConfiguracionDeCosechasEnConfiguracion(),
     inventario: new EntradaDeProduccionEnMediador(),
     fechaDeInicio: new FechaDeInicioEnMediador(),
+    renta: revisorDeRenta(),
   };
 }
 

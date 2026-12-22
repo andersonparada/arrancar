@@ -13,6 +13,7 @@ import {
   CostosParaCostearFijos,
   InventarioDeCosechasEnMemoria,
   ReferenciasDeCosechasEnMemoria,
+  RevisorDeRentaFijo,
   productoDePrueba,
 } from './dobles-de-cosechas.js';
 import { AuxiliarEnMemoria, CiclosEnMemoria, FechaDeInicioFija } from './dobles-de-labores.js';
@@ -29,9 +30,14 @@ export const TODO = { verCostos: true };
 export const SIN_COSTOS = { verCostos: false };
 
 export function cicloNuevo(
-  cambios: { clase?: 'anual' | 'formacion'; destinoId?: string | null; produccionEsperada?: string | null } = {},
+  cambios: {
+    clase?: 'anual' | 'formacion';
+    destinoId?: string | null;
+    produccionEsperada?: string | null;
+    plantacionId?: string;
+  } = {},
 ): Ciclo {
-  const { clase = 'anual', destinoId = null, produccionEsperada = '100' } = cambios;
+  const { clase = 'anual', destinoId = null, produccionEsperada = '100', plantacionId } = cambios;
   return Ciclo.crear(Identificador.desde(operador.empresaId), {
     codigo: 'MZ-2026',
     nombre: 'Maíz de primera',
@@ -40,7 +46,7 @@ export function cicloNuevo(
     cultivoId: crypto.randomUUID(),
     variedadId: null,
     destinoId,
-    plantacionId: clase === 'formacion' ? crypto.randomUUID() : null,
+    plantacionId: clase === 'formacion' ? (plantacionId ?? crypto.randomUUID()) : null,
     asociadoACicloId: null,
     divididoDeCicloId: null,
     fechaDeSiembraPlaneada: '2026-05-01',
@@ -69,6 +75,7 @@ export let publicador: PublicadorEventosEnMemoria;
 export let costos: CostosParaCostearFijos;
 export let configuracion: ConfiguracionDeCosechasFija;
 export let referencias: ReferenciasDeCosechasEnMemoria;
+export let renta: RevisorDeRentaFijo;
 export let dependencias: DependenciasDeCosechas;
 
 export function armar(productos = [productoDePrueba({ articuloId: MAIZ })], cicloDePrueba = cicloNuevo()): void {
@@ -94,6 +101,7 @@ export function armar(productos = [productoDePrueba({ articuloId: MAIZ })], cicl
     .filter((producto) => producto.papel === 'coproducto' && !producto.cuentaEnProduccion)
     .map(({ articuloId }) => ({ articuloId, esperado: '20.0000', cosechado: '0.0000' }));
   configuracion = new ConfiguracionDeCosechasFija();
+  renta = new RevisorDeRentaFijo();
   referencias = new ReferenciasDeCosechasEnMemoria(productos);
   dependencias = {
     unidadDeTrabajo: new UnidadDeTrabajoEnMemoria(),
@@ -110,6 +118,7 @@ export function armar(productos = [productoDePrueba({ articuloId: MAIZ })], cicl
     configuracion,
     inventario,
     fechaDeInicio: new FechaDeInicioFija(),
+    renta,
   };
 }
 

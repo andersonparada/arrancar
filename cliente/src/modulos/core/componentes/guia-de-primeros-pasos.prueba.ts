@@ -22,6 +22,7 @@ const grupo = (pasos: PasoVisible[], extra: Partial<GrupoDeLaGuia> = {}): GrupoD
   listos: 1,
   total: 3,
   lista: false,
+  avisos: [],
   ...extra,
 });
 
@@ -96,5 +97,32 @@ describe('GuiaDePrimerosPasos', () => {
     expect(html).toContain('Esto lo activa soporte');
     expect(html).not.toContain('<img');
     expect(html).toContain('&lt;img');
+  });
+
+  describe('avisos fijos', () => {
+    const aviso = paso('empresas.sin-regimen-fiscal', 'informativo', {
+      tipo: 'informativo',
+      ruta: undefined,
+      porQue: 'Arrancar no conoce su régimen.',
+    });
+    const completo = grupo([paso('a', 'hecho')], { lista: true, listos: 1, total: 1 });
+
+    it('con un aviso visible, el grupo completo no dice «lista» y manda a revisar el aviso', async () => {
+      const html = await pintar(GuiaDePrimerosPasos, { grupos: [completo], nuevos: [], avisos: [aviso] });
+      expect(html).toContain('Arrancar no conoce su régimen.');
+      expect(html).toContain('pasos completos. Revise el aviso de arriba.');
+      expect(html).not.toContain('está lista');
+    });
+
+    it('el aviso se ve con todos los grupos ocultos y sin botón de ocultarlo', async () => {
+      const html = await pintar(GuiaDePrimerosPasos, { grupos: [], nuevos: [], avisos: [aviso] });
+      expect(html).toContain('Arrancar no conoce su régimen.');
+      expect(html).not.toContain('>Ocultar<');
+    });
+
+    it('sin avisos y con todo hecho dice «su empresa está lista»', async () => {
+      const html = await pintar(GuiaDePrimerosPasos, { grupos: [completo], nuevos: [], avisos: [] });
+      expect(html).toContain('su empresa está lista');
+    });
   });
 });

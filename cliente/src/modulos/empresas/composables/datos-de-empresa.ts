@@ -47,7 +47,7 @@ export function puedeCerrarLaCarga(actual: CamposDeDatosDeEmpresa, carga: CargaI
 }
 
 export const AYUDA_DE_FECHA_DE_INICIO =
-  'Primer día que se registra en Arrancar; los saldos iniciales son los del cierre del día anterior. Se puede corregir mientras la carga inicial esté abierta.';
+  'Primer día que se registra en Arrancar; los saldos iniciales son los del cierre del día anterior. Elíjala antes de cargar saldos: después solo se mueve si nada deja de cuadrar, y con la carga cerrada hay que reabrirla.';
 
 const AVISO_DE_FECHA_QUE_NO_ES_DIA_UNO =
   'La fecha de inicio no es el primer día de un mes. Se puede, pero conviene empezar el día 1 (mejor el 1 de enero, inicio del período fiscal): así los saldos iniciales cuadran con un estado de cuenta y un cierre de mes completos.';

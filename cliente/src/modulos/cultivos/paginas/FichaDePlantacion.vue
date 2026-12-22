@@ -30,7 +30,7 @@ const editar = () =>
       :descripcion="`${plantacion.cultivoNombre} · ${plantacion.localidadNombre}`"
       :volver="volver"
     >
-      <InsigniaBase :tono="plantacion.estado === 'retirada' ? 'rojo' : 'campo'">
+      <InsigniaBase :tono="plantacion.estado === 'retirada' || plantacion.estado === 'perdida' ? 'rojo' : 'campo'">
         {{ OPCIONES_DE_ESTADO_DE_PLANTACION[plantacion.estado] }}
       </InsigniaBase>
       <BotonBase v-permiso="'cultivos.plantaciones.editar'" variante="secundario" :icono="Pencil" @click="editar">

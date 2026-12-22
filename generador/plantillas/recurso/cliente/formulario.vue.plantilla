@@ -5,6 +5,7 @@ import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
 import TarjetaBase from '@/modulos/core/componentes/TarjetaBase.vue';
 import CamposDe{{Entidad}} from '../componentes/{{pluralClave}}/CamposDe{{Entidad}}.vue';
 import { usarFormularioDe{{Entidad}} } from '../composables/{{pluralClave}}/usar-formulario-de-{{entidadClave}}';
+import { AYUDA_{{MODULO}} } from '../ayuda';
 import { VENTANAS_{{MODULO}} } from '../textos';
 
 /** Alta y edición en página completa; sin `{{entidad}}Id` es {{unSingular}} nuev{{o}}. */
@@ -27,7 +28,11 @@ async function guardarYVerFicha(): Promise<void> {
 
 <template>
   <form class="space-y-4" @submit.prevent="guardarYVerFicha">
-    <EncabezadoPagina :titulo="{{entidad}}Id ? ventana.editar : ventana.nuevo" :volver="volver" />
+    <EncabezadoPagina
+      :titulo="{{entidad}}Id ? ventana.editar : ventana.nuevo"
+      :volver="volver"
+      :ayuda="AYUDA_{{MODULO}}.formularioDe{{Entidad}}"
+    />
 
     <p v-if="cargando" class="text-sm text-tierra-500">Cargando…</p>
     <TarjetaBase v-else>

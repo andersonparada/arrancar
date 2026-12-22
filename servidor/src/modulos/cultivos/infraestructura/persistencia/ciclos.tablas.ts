@@ -21,6 +21,8 @@ import { empresas } from '../../../core/cuentas/infraestructura/persistencia/emp
 import { ALCANCE_DE_LOCALIDADES } from '../../../empresas/infraestructura/persistencia/accesos-a-localidades.tablas.js';
 import { localidades } from '../../../empresas/infraestructura/persistencia/localidades.tablas.js';
 import { parcelas } from '../../../parcelas/infraestructura/persistencia/parcelas.tablas.js';
+import type { ConfiguracionDeCosechasDelCiclo as Fija } from '../../dominio/configuracion-de-cosechas-del-ciclo.js';
+import { reglasDeConfiguracionDeCosechas } from './ciclos-configuracion.tablas.js';
 import { cultivos } from './cultivos.tablas.js';
 import { destinos } from './destinos.tablas.js';
 import { esquemaCultivos } from './esquema.tablas.js';
@@ -48,12 +50,16 @@ const columnas = {
   produccionEsperada: numeric({ precision: 14, scale: 4 }),
   estado: text().$type<'planificado' | 'en_curso' | 'cerrado' | 'anulado'>().notNull().default('planificado'),
   fechaDeCierre: date(),
+  fechaDeCierreRevertido: date(),
   saldoInicialEn: date(),
   observaciones: text(),
   fechaDeAnulacion: date(),
   anuladoEn: timestamp({ withTimezone: true }),
   anuladoPor: uuid(),
   motivoDeAnulacion: text(),
+  coproductoAparte: text().$type<Fija['coproductoAparte']>(),
+  subproductoAparte: text().$type<Fija['subproductoAparte']>(),
+  sinProduccionEsperada: text().$type<Fija['sinProduccionEsperada']>(),
   ...marcasDeTiempo,
   ...autoria,
 };
@@ -115,6 +121,7 @@ const reglas = (t: Columnas) => [
   ),
   check('ciclos_produccion_esperada_valida', sql`${t.produccionEsperada} is null or ${t.produccionEsperada} > 0`),
   check('ciclos_cierre_de_su_estado', sql`(${t.estado} = 'cerrado') = (${t.fechaDeCierre} is not null)`),
+  ...reglasDeConfiguracionDeCosechas(t),
   check('ciclos_observaciones_validas', textoRecortado(t.observaciones, 500)),
   ...restriccionesDeAnulacion('ciclos', { ...t, fecha: t.fechaDeSiembraPlaneada }),
 ];

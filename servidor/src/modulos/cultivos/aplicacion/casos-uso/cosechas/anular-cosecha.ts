@@ -3,10 +3,11 @@ import type { Operador } from '../../../../core/compartido/aplicacion/operador.j
 import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
 import type { Ciclo } from '../../../dominio/ciclo.js';
 import type { Cosecha } from '../../../dominio/cosecha.js';
+import { CosechaConRentaDevengada } from '../../../dominio/errores-de-cierres.js';
 import { CosechaAnulada } from '../../../dominio/eventos-de-cosechas.js';
 import type { CosechaDto, VistaDeCosechas } from '../../dto/cosecha.dto.js';
 import { datosDeEventoDeCosecha, filaDeCosecha, tiposDeInventarioDe } from './datos-de-cosecha-para-otros.js';
-import { cicloAbiertoParaCosechar, type DependenciasDeCosechas } from './dependencias-de-cosechas.js';
+import { cicloParaAnularCosecha, type DependenciasDeCosechas } from './dependencias-de-cosechas.js';
 import { cosechaParaVer } from './recortar-cosecha.js';
 
 export class AnularCosecha {
@@ -17,9 +18,10 @@ export class AnularCosecha {
    * ciclo con la fila contraria del auxiliar (no borra nada), anuncia la anulación y deja en la auditoría la cosecha
    * como estaba, con sus costos aunque quien anula no vea costos.
    * @throws RecursoNoEncontrado si la cosecha no existe o el operador no la ve.
-   * @throws CosechaDeCicloCerrado si el ciclo está cerrado o anulado.
+   * @throws CosechaDeCicloCerrado si el ciclo está cerrado o anulado (salvo un subproducto recibido tras el cierre).
    * @throws CosechaYaAnulada si ya estaba anulada.
    * @throws CosechaInvalida si falta el motivo.
+   * @throws CosechaConRentaDevengada si, sin esta cosecha, la renta en porcentaje devengada pasaría de lo cosechado.
    * @throws ExistenciaNegativa, MesCerrado… los que responde Inventarios; nada queda a medias.
    */
   ejecutar(
@@ -31,16 +33,27 @@ export class AnularCosecha {
     return unidadDeTrabajo.ejecutar(operador, async () => {
       const cosecha = await repositorio.buscarBloqueando(Identificador.desde(cosechaId));
       if (!cosecha) throw new RecursoNoEncontrado('La cosecha');
-      const ciclo = await cicloAbiertoParaCosechar(ciclos, cosecha.instantanea().cicloId);
+      const ciclo = await cicloParaAnularCosecha(ciclos, cosecha.instantanea());
       const anterior = await consultas.obtener(cosechaId);
       const hoy = await reloj.hoy(operador);
       cosecha.anular({ fecha: hoy, motivo });
       await inventario.anular(operador, { cosechaId, motivo: motivo.trim() });
       await repositorio.guardarAnulacion(cosecha);
+      await this.exigirRentaDentroDelTope(operador, { ciclo, fecha: hoy });
       await this.revertirCosto(operador, { ciclo, cosecha, fecha: hoy });
       await this.auditar(anterior, motivo.trim());
       return cosechaParaVer(await consultas.obtener(cosechaId), vista);
     });
+  }
+
+  /**
+   * Con renta `a_la_cosecha` (tope duro), anular la cosecha no puede dejar lo devengado por encima del % de lo que queda
+   * cosechado. Con `estimado_mensual_con_ajuste` no se revisa: el cierre ajusta la renta.
+   */
+  private async exigirRentaDentroDelTope(operador: Operador, entrada: { ciclo: Ciclo; fecha: string }): Promise<void> {
+    const revision = await this.dependencias.renta.revisar(operador, entrada);
+    const exceso = revision.topeDuro ? revision.excesos[0] : undefined;
+    if (exceso) throw new CosechaConRentaDevengada(exceso);
   }
 
   private auditar(anterior: CosechaDto, motivo: string): Promise<void> {

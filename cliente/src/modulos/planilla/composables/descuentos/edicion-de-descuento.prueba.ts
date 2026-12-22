@@ -39,6 +39,12 @@ const registrado = (cambios: Partial<Descuento> = {}): Descuento => ({
   enLaLiquidacion: null,
   montoEnLaLiquidacion: null,
   alcanzaIndemnizacion: false,
+  subtipoDeDeuda: null,
+  constanciaTipo: null,
+  constanciaNumero: null,
+  constanciaFecha: null,
+  abonado: '0.00',
+  periodosMinimosDelPlan: 5,
   estado: 'vigente',
   terminadoPor: null,
   motivo: null,
@@ -56,7 +62,8 @@ describe('camposDeLaClase', () => {
     expect(camposDeLaClase('embargo_comun')).toMatchObject({ esEmbargo: true, esAlimentos: false });
     expect(camposDeLaClase('cuota_sindical').autorizacion).toBe('obligatoria');
     expect(camposDeLaClase('anticipo').autorizacion).toBe('opcional');
-    expect(camposDeLaClase('deuda_con_el_patrono').autorizacion).toBe('obligatoria');
+    expect(camposDeLaClase('deuda_con_el_patrono').autorizacion).toBe('no');
+    expect(camposDeLaClase('deuda_con_el_patrono').conConstancia).toBe(true);
     expect(camposDeLaClase('embargo_comun').autorizacion).toBe('no');
   });
 
@@ -171,6 +178,48 @@ describe('edición de uno que ya existe', () => {
   it('«otro igual» copia los datos con fecha de hoy y sin id', () => {
     const edicion = edicionComoOtroIgual(registrado({ estado: 'terminado' }), { nombre: 'Ana', fecha: '2026-12-15' });
     expect(edicion).toMatchObject({ id: null, fechaDeInicio: '2026-12-15', clase: 'anticipo', cuota: '100.00' });
+  });
+});
+
+describe('«registrar otro igual» no hereda el documento (§38)', () => {
+  const deuda = registrado({
+    clase: 'deuda_con_el_patrono',
+    subtipoDeDeuda: 'prestamo',
+    constanciaTipo: 'documento_firmado',
+    constanciaNumero: 'PAG-12',
+    constanciaFecha: '2026-10-01',
+  });
+  const fecha = { nombre: 'Ana', fecha: '2026-12-15' };
+
+  it('la deuda conserva el subtipo y el tipo de documento y vacía el número y la fecha', () => {
+    const edicion = edicionComoOtroIgual({ ...deuda, estado: 'terminado' }, fecha);
+    expect(edicion).toMatchObject({
+      subtipoDeDeuda: 'prestamo',
+      constanciaTipo: 'documento_firmado',
+      constanciaNumero: '',
+      constanciaFecha: '',
+      copiaDeAnulado: false,
+    });
+    expect(erroresDeDescuento(edicion)).toHaveProperty('constanciaNumero');
+  });
+
+  it('si el original está anulado lo recuerda para mostrar la ayuda', () => {
+    expect(edicionComoOtroIgual({ ...deuda, estado: 'anulado' }, fecha).copiaDeAnulado).toBe(true);
+  });
+
+  it('el embargo conserva el juzgado y el expediente: la orden es la misma', () => {
+    const embargo = registrado({
+      clase: 'embargo_comun',
+      juzgado: 'Juzgado 1',
+      expediente: 'E-9',
+      estado: 'terminado',
+    });
+    expect(edicionComoOtroIgual(embargo, fecha)).toMatchObject({ juzgado: 'Juzgado 1', expediente: 'E-9' });
+  });
+
+  it('el descuento voluntario vacía la autorización escrita', () => {
+    const voluntario = registrado({ clase: 'cuota_sindical', autorizacionEscrita: true, estado: 'terminado' });
+    expect(edicionComoOtroIgual(voluntario, fecha).autorizacionEscrita).toBe(false);
   });
 });
 

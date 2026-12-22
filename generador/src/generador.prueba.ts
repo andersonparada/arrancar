@@ -140,11 +140,13 @@ describe('generar un módulo', () => {
         '/p/servidor/src/modulos/ganado/modulo.ts',
         '/p/cliente/src/modulos/ganado/modulo.ts',
         '/p/cliente/src/modulos/ganado/textos.ts',
+        '/p/cliente/src/modulos/ganado/ayuda.ts',
         '/p/docs/modulos/ganado.md',
       ]),
     );
     expect(disco.leer('/p/servidor/src/modulos/ganado/modulo.ts')).toContain("nombre: 'Ganado d\\'Ana',");
     expect(disco.leer('/p/cliente/src/modulos/ganado/textos.ts')).toContain('export const NOMBRE_GANADO');
+    expect(disco.leer('/p/cliente/src/modulos/ganado/ayuda.ts')).toContain('export const VACIOS_GANADO = {');
   });
 
   it('lo registra en los dos índices, antes del core en el cliente', () => {

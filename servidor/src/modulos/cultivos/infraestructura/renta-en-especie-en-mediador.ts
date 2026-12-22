@@ -22,7 +22,7 @@ export class ContratosDeRentaEnMediador implements ContratosDeRenta {
 
   enEspecieDeParcelas(
     operador: Operador,
-    entrada: { parcelaIds: string[]; fecha: string },
+    entrada: { parcelaIds: string[]; fecha: string; hasta?: string },
   ): Promise<ContratoDeRenta[]> {
     return mediador.enviar(operador, 'parcelas.contratos_en_especie_de_parcelas', entrada);
   }

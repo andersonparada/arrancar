@@ -70,6 +70,8 @@ export function usarPrimerosPasos() {
 
   return {
     grupos: computed(() => repartidos.value.visibles),
+    /** Los avisos fiscales de todos los grupos, también de los ocultos: no dependen de lo que la persona oculte. */
+    avisos: computed(() => todos.value.flatMap((grupo) => grupo.avisos)),
     nombresDeNuevos: computed(() =>
       todos.value.filter((grupo) => nuevos.value.includes(grupo.clave)).map((grupo) => grupo.titulo),
     ),

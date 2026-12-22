@@ -1,29 +1,39 @@
 <script setup lang="ts">
 import { Inbox, Plus } from 'lucide-vue-next';
 import { useRouter } from 'vue-router';
+import { propsDeVacio } from '@/modulos/core/ayuda/vacio-de-lista';
+import { usarSesion } from '@/modulos/core/almacenes/sesion';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
 {{importacionesDeIntercambioEnPagina}}import EstadoVacio from '@/modulos/core/componentes/EstadoVacio.vue';
 import TarjetaDeRegistro from '@/modulos/core/componentes/TarjetaDeRegistro.vue';
 import { detallesDe{{Entidad}} } from '../composables/{{pluralClave}}/detalles-de-{{entidadClave}}';
 import { usarListaDe{{Plural}} } from '../composables/{{pluralClave}}/usar-lista-de-{{pluralClave}}';
+import { AYUDA_{{MODULO}}, VACIOS_{{MODULO}} } from '../ayuda';
 import { VENTANAS_{{MODULO}} } from '../textos';
 
 const ventana = VENTANAS_{{MODULO}}.{{plural}};
 {{constantePermisosDeIntercambioEnPagina}}const router = useRouter();
+const sesion = usarSesion();
+const irANueva = () => router.push({ name: '{{rutaNombre}}.nuevo' });
 const { registros, cargando{{intercambioEnRetornoDeLista}} } = usarListaDe{{Plural}}();
 </script>
 
 <template>
   <div>
-    <EncabezadoPagina :titulo="ventana.titulo" :descripcion="ventana.descripcion">
-{{accionesDeIntercambioEnPagina}}      <BotonBase v-permiso="'{{permisoCrear}}'" :icono="Plus" @click="router.push({ name: '{{rutaNombre}}.nuevo' })">
+    <EncabezadoPagina :titulo="ventana.titulo" :descripcion="ventana.descripcion" :ayuda="AYUDA_{{MODULO}}.{{plural}}">
+{{accionesDeIntercambioEnPagina}}      <BotonBase v-permiso="'{{permisoCrear}}'" :icono="Plus" @click="irANueva">
         {{ ventana.nuevo }}
       </BotonBase>
     </EncabezadoPagina>
 
     <p v-if="cargando" class="text-sm text-tierra-500">Cargando…</p>
-    <EstadoVacio v-else-if="!registros.length" :icono="Inbox" titulo="Todavía no hay {{pluralTexto}}" />
+    <EstadoVacio
+      v-else-if="!registros.length"
+      :icono="Inbox"
+      v-bind="propsDeVacio(VACIOS_{{MODULO}}.{{plural}}, sesion.puede('{{permisoCrear}}'))"
+      @accion="irANueva"
+    />
     <ul v-else class="grid gap-3 md:grid-cols-2">
       <li v-for="registro in registros" :key="registro.id">
         <TarjetaDeRegistro

@@ -76,6 +76,8 @@ Actualizado: **2026-11-23** (noche). El usuario pidió seguir mañana. Si otra s
   en el finiquito, candado al aprobar), PL-8dc («otro igual» copia la constancia), AY-6 (consulta única al contador de los textos
   fiscales y texto de `PASO_SIN_REGIMEN_FISCAL`), AY-8 (el generador vuelve a insertar la ayuda al regenerar).
 - **Bloqueados por CU-7f:** CU-8, CU-8c, CU-9, CU-10, CU-10c, CU-CT.
+- **Lanzado:** flujo `wf_215d1554-e1b` (script `arrancar-tanda-2026-12-21b.js`, base `1f949e1e`) con esas correcciones y la cadena de
+  Cultivos detrás de CU-7f.
 - **Suite:** `herramientas/suite.sh` ahora usa 8 workers (`TRABAJADORES`) y `SIN_REVISAR=1` si la revisión ya se corrió (la s43 tardó
   65 min con 3 workers).
 

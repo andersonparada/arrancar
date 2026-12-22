@@ -37,7 +37,7 @@ const columnas = {
   fechaDeSiembra: date().notNull(),
   plantas: integer(),
   distanciamiento: text(),
-  estado: text().$type<'en_formacion' | 'en_produccion' | 'retirada'>().notNull().default('en_formacion'),
+  estado: text().$type<'en_formacion' | 'en_produccion' | 'retirada' | 'perdida'>().notNull().default('en_formacion'),
   fechaDeInicioDeProduccion: date(),
   activoFijoId: uuid(),
   fechaDeRetiro: date(),
@@ -74,17 +74,17 @@ const llaves = (t: Columnas) => [
 
 const reglas = (t: Columnas) => [
   check('plantaciones_codigo_valido', sql`${t.codigo} ~ '^[A-Z0-9-]{1,20}$'`),
-  check('plantaciones_estado_valido', sql`${t.estado} in ('en_formacion', 'en_produccion', 'retirada')`),
+  check('plantaciones_estado_valido', sql`${t.estado} in ('en_formacion', 'en_produccion', 'retirada', 'perdida')`),
   check('plantaciones_plantas_validas', sql`${t.plantas} is null or ${t.plantas} > 0`),
   check('plantaciones_distanciamiento_valido', textoRecortado(t.distanciamiento, 40)),
   check('plantaciones_observaciones_validas', textoRecortado(t.observaciones, 500)),
   check(
     'plantaciones_inicio_de_produccion_de_su_estado',
-    sql`(${t.estado} <> 'en_formacion') = (${t.fechaDeInicioDeProduccion} is not null) and (${t.fechaDeInicioDeProduccion} is null or ${t.fechaDeInicioDeProduccion} >= ${t.fechaDeSiembra})`,
+    sql`(${t.estado} in ('en_produccion', 'retirada')) = (${t.fechaDeInicioDeProduccion} is not null) and (${t.fechaDeInicioDeProduccion} is null or ${t.fechaDeInicioDeProduccion} >= ${t.fechaDeSiembra})`,
   ),
   check(
     'plantaciones_retiro_completo',
-    sql`(${t.estado} = 'retirada') = (${t.fechaDeRetiro} is not null) and (${t.fechaDeRetiro} is not null) = (${t.causaDeRetiro} is not null)`,
+    sql`(${t.estado} in ('retirada', 'perdida')) = (${t.fechaDeRetiro} is not null) and (${t.fechaDeRetiro} is not null) = (${t.causaDeRetiro} is not null)`,
   ),
   check('plantaciones_causa_de_retiro_valida', textoRecortado(t.causaDeRetiro, 300)),
 ];

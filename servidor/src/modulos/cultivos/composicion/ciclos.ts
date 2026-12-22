@@ -25,6 +25,9 @@ import {
   opcionesDeParcelas,
   opcionesDePlantaciones,
 } from '../infraestructura/persistencia/opciones-de-referencias.drizzle.js';
+import { CargarFilaDeCiclo } from '../aplicacion/casos-uso/carga-inicial/cargar-fila-de-ciclo.js';
+import { ConsultasRubrosDrizzle } from '../infraestructura/persistencia/consultas-rubros.drizzle.js';
+import { casoDeCargaDeSaldoInicial } from './carga-inicial.js';
 import { dependenciasDeCiclos, piezasDeSiembras } from './siembras.js';
 
 type Piezas = ReturnType<typeof piezasDeSiembras>;
@@ -66,10 +69,12 @@ export function casosDeUsoDeCiclos(piezas: Piezas) {
 /** Exportar e importar en Excel; cada fila importada pasa por las mismas reglas que el formulario. */
 function intercambioDeCiclos(casos: ReturnType<typeof casosDeUsoDeCiclos>) {
   const filas = new ListarFilasDeCiclos(casos.dependencias);
-  const deExcel = new CrearCicloDeExcel(casos.dependencias, casos.crear, casos.editar);
+  const cargaInicial = new CargarFilaDeCiclo(casos.sembrar, casoDeCargaDeSaldoInicial());
+  const deExcel = new CrearCicloDeExcel(casos.dependencias, { crear: casos.crear, editar: casos.editar, cargaInicial });
   return crearIntercambio<FilaDeCicloDto, SolicitudDeFilaDeCiclo>({
     nombre: 'Ciclos',
     columnas: columnasDeCiclos({
+      rubros: opcionesDe(new ConsultasRubrosDrizzle(), 'nombre'),
       localidades: opcionesDeLocalidades,
       cultivos: opcionesDe(new ConsultasCultivosDrizzle(), 'nombre'),
       destinos: opcionesDe(new ConsultasDestinosDrizzle(), 'nombre'),

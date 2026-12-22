@@ -8,6 +8,7 @@ import {
   AYUDA_DE_CLASE,
   NOMBRES_DE_CLASE,
   detallesDeDescuento,
+  formatearPorcentaje,
   resumenDelCierre,
   saldoPorCobrar,
   textoDeAnticipoRegistrado,
@@ -46,7 +47,7 @@ describe('textos de las clases', () => {
 describe('textoDelCobro', () => {
   it('dice la cuota, el tope mensual o el porcentaje, y nada sin ver montos', () => {
     expect(textoDelCobro({ ...base, forma: 'porcentaje', porcentaje: '10.0000', cuota: null })).toBe(
-      '10 % de lo embargable',
+      '10.00 % de lo embargable',
     );
     expect(textoDelCobro({ ...base, forma: 'cuota' })).toContain('por planilla');
     expect(textoDelCobro({ ...base, forma: 'monto_mensual' })).toContain('por mes');
@@ -66,6 +67,24 @@ describe('detallesDeDescuento', () => {
     const sinMontos = { ...base, cuota: null, montoTotal: null, descontado: null, saldo: null };
     const etiquetas = detallesDeDescuento(sinMontos, null).map((d) => d.etiqueta);
     expect(etiquetas).toEqual(['Desde']);
+  });
+
+  it('una deuda con el patrono dice de qué es y su documento; lo abonado sale solo si hay', () => {
+    const deuda = {
+      ...base,
+      clase: 'deuda_con_el_patrono',
+      subtipoDeDeuda: 'tienda_o_comisariato',
+      constanciaTipo: 'documento_de_venta',
+      constanciaNumero: 'A-123',
+      constanciaFecha: null,
+      abonado: '50.00',
+    } as Descuento;
+    const detalles = detallesDeDescuento(deuda, null);
+    expect(detalles.find((d) => d.etiqueta === 'La deuda es de')?.valor).toContain('tienda');
+    expect(detalles.find((d) => d.etiqueta === 'Documento')?.valor).toContain('A-123');
+    expect(detalles.find((d) => d.etiqueta === 'Abonado')?.valor).toContain('50.00');
+    const sinAbonos = detallesDeDescuento({ ...deuda, abonado: '0.00' }, null).map((d) => d.etiqueta);
+    expect(sinAbonos).not.toContain('Abonado');
   });
 });
 
@@ -137,14 +156,37 @@ describe('anticipo', () => {
     expect(texto).toContain('5 planillas');
   });
 
-  it('el resumen sin cuota dice el plan: al menos cinco planillas o la primera con autorización', () => {
+  it('el resumen con el plan del servidor dice la cuota y las planillas, o el porcentaje', () => {
     const base = {
       persona: 'Ana',
       monto: '500',
       pago: { ...pagoVacio('efectivo_sin_banco'), pagador: 'Luis' },
       medios: { cuentas: [], chequeras: [] },
     };
-    expect(resumenDelPagoDeAnticipo({ ...base, autorizacionEscrita: false })).toContain('al menos cinco planillas');
+    const plan = {
+      monto: '500.00',
+      forma: 'cuota' as const,
+      cuota: '71.43',
+      porcentaje: null,
+      planillas: 7,
+      periodosMinimos: 7,
+    };
+    expect(resumenDelPagoDeAnticipo({ ...base, plan })).toContain('en 7 planillas, a Q');
+    expect(resumenDelPagoDeAnticipo({ ...base, plan: { ...plan, cuota: '500.00', planillas: 1 } })).toContain(
+      'todo en la primera planilla',
+    );
+    const porcentaje = { ...plan, forma: 'porcentaje' as const, cuota: null, porcentaje: '10.0000', planillas: null };
+    expect(resumenDelPagoDeAnticipo({ ...base, plan: porcentaje })).toContain('10.00 % de la base');
+  });
+
+  it('el resumen sin cuota ni plan dice una frase general o la primera planilla con autorización', () => {
+    const base = {
+      persona: 'Ana',
+      monto: '500',
+      pago: { ...pagoVacio('efectivo_sin_banco'), pagador: 'Luis' },
+      medios: { cuentas: [], chequeras: [] },
+    };
+    expect(resumenDelPagoDeAnticipo({ ...base, autorizacionEscrita: false })).toContain('plazo mínimo de la empresa');
     expect(resumenDelPagoDeAnticipo({ ...base, autorizacionEscrita: true })).toContain('primera planilla');
   });
 
@@ -192,5 +234,17 @@ describe('anticipo', () => {
     expect(resumen).toContain('5 planillas');
     expect(resumen).not.toContain('Se entrega');
     expect(resumen).not.toContain('firme o ponga huella');
+  });
+});
+
+describe('porcentaje con el formato de la empresa', () => {
+  it('lleva dos decimales, o cuatro si el valor trae más', () => {
+    expect(formatearPorcentaje('12.5')).toBe('12.50 %');
+    expect(formatearPorcentaje('12.3456')).toBe('12.3456 %');
+  });
+
+  it('la deuda con el patrono habla de la tienda o comisariato de la empresa', () => {
+    expect(AYUDA_DE_CLASE.deuda_con_el_patrono).toContain('tienda o comisariato de la empresa');
+    expect(AYUDA_DE_CLASE.deuda_con_el_patrono).not.toContain('finca');
   });
 });

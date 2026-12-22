@@ -10,8 +10,25 @@ describe('glosario', () => {
     }
   });
 
-  it('todavía no trae términos fiscales (se suman con el contador)', () => {
-    const claves = Object.keys(GLOSARIO).join(' ');
-    expect(claves).not.toMatch(/\b(nit|iva|isr)\b|regimen|retenci|tipo-de-persona/);
+  it('trae los términos fiscales, que validó el contador', () => {
+    for (const clave of [
+      'nit',
+      'tipo-de-persona',
+      'regimen-de-iva',
+      'regimen-de-isr',
+      'agente-de-retencion',
+      'contabilidad-completa',
+    ]) {
+      expect(Object.keys(GLOSARIO)).toContain(clave);
+    }
+  });
+
+  it('el glosario no lleva cifras de ley ni supone que la empresa es agente de retención', () => {
+    const texto = Object.values(GLOSARIO)
+      .map((entrada) => entrada.definicion)
+      .join(' ');
+    expect(texto).not.toMatch(/\d+\s?%|Q\s?\d/);
+    expect(GLOSARIO['agente-de-retencion'].definicion).toContain('exportar no basta');
+    expect(GLOSARIO['agente-de-retencion'].definicion).toContain('No suponga');
   });
 });

@@ -1,5 +1,6 @@
 /** Pasos de la guía «Primeros pasos» que aporta Empresas: sus datos, la fecha de inicio y las localidades. */
 import type { PasoDeGuia } from '@/modulos/core/tipos';
+import { PASO_SIN_REGIMEN_FISCAL } from './ayuda';
 
 const PERMISOS_DE_LA_EMPRESA = ['empresas.ver', 'empresas.editar'];
 
@@ -16,6 +17,19 @@ export const PRIMEROS_PASOS_EMPRESAS: PasoDeGuia[] = [
     ruta: '/empresas/:empresaActiva',
     destino: 'su empresa',
     permisos: PERMISOS_DE_LA_EMPRESA,
+  },
+  {
+    // Aviso fiscal (P3): sin Libro de compras no hay dónde registrar el régimen. Sin casilla ni pendiente; no se oculta.
+    clave: PASO_SIN_REGIMEN_FISCAL.clave,
+    grupo: 'configurar-empresa',
+    orden: 200,
+    tipo: 'informativo',
+    fijo: true,
+    titulo: 'Su régimen de IVA e ISR no está registrado',
+    porQue: PASO_SIN_REGIMEN_FISCAL.texto,
+    permisos: PERMISOS_DE_LA_EMPRESA,
+    sinModulo: 'libro-de-compras',
+    conAlgunModulo: ['inventarios', 'cuentas-por-cobrar', 'cultivos', 'ganaderia'],
   },
   {
     clave: 'empresas.fecha-de-inicio',

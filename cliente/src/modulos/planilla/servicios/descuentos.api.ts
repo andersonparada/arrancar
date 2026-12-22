@@ -1,7 +1,12 @@
 import { clienteHttp, type ClienteHttp } from '@/modulos/core/servicios/cliente-http';
 import { intercambioDe } from '@/modulos/core/servicios/intercambio';
 import type {
+  Abono,
+  AbonoConAdvertencias,
+  DatosDeAbono,
   DatosDeAnticipo,
+  DatosDePlanDeAnticipo,
+  PlanDeAnticipo,
   DatosDeDescuento,
   DatosDePagoDeAnticipo,
   Descuento,
@@ -27,6 +32,10 @@ export class ApiDescuentos {
     return this.http.obtener<Descuento[]>(RUTA, { ...filtro });
   }
 
+  obtener(id: string) {
+    return this.http.obtener<Descuento>(`${RUTA}/${id}`);
+  }
+
   crear(datos: DatosDeDescuento) {
     return this.http.crear<DescuentoConAdvertencias>(RUTA, datos);
   }
@@ -47,6 +56,24 @@ export class ApiDescuentos {
   /** Registra el anticipo y lo paga en el mismo paso. */
   registrarAnticipo(datos: DatosDeAnticipo) {
     return this.http.crear<ResultadoDeAnticipo>('/planilla/anticipos', datos);
+  }
+
+  /** El plan de descuento de un anticipo con las reglas del servidor, sin guardar nada. */
+  planDeAnticipo(datos: DatosDePlanDeAnticipo) {
+    return this.http.crear<PlanDeAnticipo>('/planilla/anticipos/plan', datos);
+  }
+
+  listarAbonos(descuentoId: string) {
+    return this.http.obtener<Abono[]>(`${RUTA}/${descuentoId}/abonos`);
+  }
+
+  /** Registra lo que la persona devolvió en efectivo; si deja el saldo en cero, el descuento termina. */
+  abonar(descuentoId: string, datos: DatosDeAbono) {
+    return this.http.crear<AbonoConAdvertencias>(`${RUTA}/${descuentoId}/abonos`, datos);
+  }
+
+  anularAbono(descuentoId: string, abonoId: string, motivo: string) {
+    return this.http.crear<AbonoConAdvertencias>(`${RUTA}/${descuentoId}/abonos/${abonoId}/anular`, { motivo });
   }
 
   /** Paga un anticipo que quedó «por pagar» (lo registró otra persona). */

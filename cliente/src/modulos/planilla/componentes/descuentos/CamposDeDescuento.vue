@@ -9,6 +9,7 @@ import type { OpcionDeRegistro } from '@/modulos/core/utilidades/edicion';
 import { camposDeLaClase, type EdicionDeDescuento } from '../../composables/descuentos/edicion-de-descuento';
 import { AYUDA_DE_CLASE, AYUDA_DE_FORMA, NOMBRES_DE_FORMA } from '../../composables/descuentos/textos-de-descuentos';
 import type { ClaseDeDescuento, FormaDeDescuento } from '../../servicios/descuentos.tipos';
+import CamposDeConstancia from './CamposDeConstancia.vue';
 import CamposDelEmbargo from './CamposDelEmbargo.vue';
 import SelectorDeBeneficiario from './SelectorDeBeneficiario.vue';
 
@@ -111,6 +112,7 @@ const esDeCondonar = computed(() => campos.value.montoTotalObligatorio);
         :errores="errores"
         :es-alimentos="campos.esAlimentos"
       />
+      <CamposDeConstancia v-if="campos.conConstancia" v-model="edicion" :errores="errores" />
       <SelectorDeBeneficiario
         v-if="campos.tieneBeneficiario && !campos.esEmbargo && puedeBuscarPersonas"
         v-model="edicion.beneficiarioTerceroId"
@@ -124,7 +126,7 @@ const esDeCondonar = computed(() => campos.value.montoTotalObligatorio);
         :etiqueta="
           campos.autorizacion === 'obligatoria'
             ? 'Tengo la autorización escrita de la persona'
-            : 'La persona pidió por escrito descontarlo en menos de cinco períodos'
+            : 'La persona pidió por escrito descontarlo en menos períodos del mínimo'
         "
         :descripcion="
           campos.autorizacion === 'obligatoria'

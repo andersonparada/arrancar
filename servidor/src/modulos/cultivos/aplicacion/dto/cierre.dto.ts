@@ -1,0 +1,108 @@
+import type { PedidoDeAjuste } from '../../dominio/ajuste-de-renta-al-cerrar.js';
+
+/** Una recomendación del cierre que no lo impide. */
+export interface AvisoDeCierre {
+  codigo:
+    | 'subproducto_pendiente'
+    | 'deterioro_posible'
+    | 'renta_por_debajo_de_la_cosecha'
+    | 'renta_ajustada_al_cerrar'
+    | 'precio_de_referencia_del_catalogo'
+    | 'fecha_de_cierre_movida'
+    | 'cosecha_fuera_de_contrato'
+    | 'renta_no_devengada'
+    | 'parcela_con_otro_ocupante'
+    | 'sin_precio_para_valor_neto'
+    | 'cosecha_repartida_por_area'
+    | 'repartos_sin_la_plantacion'
+    | 'cosechas_tras_cierre_fuera_del_costo';
+  mensaje: string;
+}
+
+/** El devengo de ajuste de la renta en porcentaje que lleva el cierre; el monto y el valor son nulos para quien no tiene `costos.ver`. */
+export interface AjusteDeRentaDto {
+  contratoId: string;
+  sentido: 'devengar' | 'revertir';
+  /** Con signo. */
+  cantidad: string;
+  cantidadPropuesta: string;
+  valorUnitario: string | null;
+  monto: string | null;
+  motivo: string | null;
+}
+
+/**
+ * El método con que se midió el costo conjunto de un ciclo, que el cierre deja como rastro: los tres valores de
+ * `cultivos.cosechas.*` y de dónde salieron (la copia del ciclo, o la configuración vigente al cerrar).
+ */
+export interface MetodoDelCierre {
+  coproductoAparte: 'equivalente_por_valor' | 'valor_neto' | 'rechazar';
+  subproductoAparte: 'valor_neto_con_tope' | 'sin_valor' | 'rechazar';
+  sinProduccionEsperada: 'avisar' | 'bloquear';
+  origen: 'copia_del_ciclo' | 'vigente_al_cerrar' | 'relleno_por_migracion';
+}
+
+/** Lo que liquidó el cierre de un ciclo; los montos son nulos para quien no tiene `costos.ver`. */
+export interface CierreDeCicloDto {
+  id: string;
+  cicloId: string;
+  fecha: string;
+  estado: 'vigente' | 'revertido';
+  costoReal: string | null;
+  costoProvisional: string | null;
+  perdidas: string | null;
+  diferencia: string | null;
+  ajustado: string | null;
+  deterioro: string | null;
+  absorbido: string | null;
+  aResultados: string | null;
+  documentosDeInventarioIds: string[];
+  ajustesDeRenta: AjusteDeRentaDto[];
+  /** El precio es nulo para quien no tiene `costos.ver`. */
+  preciosDeReferencia: Array<{ articuloId: string; origen: 'anotado' | 'catalogo'; precio: string | null }>;
+  /** El método con que se midió el costo conjunto; no lleva montos. */
+  metodo: MetodoDelCierre;
+  fechaDeReversion: string | null;
+  motivoDeReversion: string | null;
+}
+
+/** Lo que se ve antes de confirmar el cierre: nada se escribe; los montos son nulos sin `costos.ver`. */
+export interface PropuestaDeCierreDto {
+  fecha: string;
+  /** La fecha que la pantalla propone según `cultivos.cierre.fecha_sugerida`; nula si su período está cerrado. */
+  fechaSugerida: string | null;
+  diferencia: string | null;
+  ajustado: string | null;
+  deterioro: string | null;
+  ajustesDeRenta: AjusteDeRentaDto[];
+  preciosDeReferencia: CierreDeCicloDto['preciosDeReferencia'];
+  avisos: AvisoDeCierre[];
+  /**
+   * Si la fecha pedida (o la de hoy) se rechaza (período cerrado, costos posteriores…): el motivo, con los montos y
+   * los avisos vacíos; la pantalla usa `fechaSugerida` para elegir otra. Nulo si la fecha sirve.
+   */
+  rechazoDeFecha: { codigo: string; mensaje: string; detalles: unknown } | null;
+}
+
+/** Lo que responde cerrar un ciclo: el cierre y los avisos. */
+export interface ResultadoDeCierreDto {
+  cierre: CierreDeCicloDto;
+  avisos: AvisoDeCierre[];
+}
+
+/** Lo que se pide para cerrar: la fecha (hoy por omisión), la de la última cosecha o la del último movimiento. */
+export interface SolicitudDeCierre {
+  fecha?: string | undefined;
+  /** Usa la fecha de la última cosecha o pérdida en lugar de hoy; se rechaza si el ciclo tiene algo posterior. */
+  enLaFechaDeLaUltimaCosecha?: boolean | undefined;
+  /** Usa la fecha de la última cosecha, pérdida o costo del ciclo, la que sea más tardía. */
+  enLaFechaDelUltimoMovimiento?: boolean | undefined;
+  /** El precio en finca (quetzales por unidad base) de los artículos a los que los cortes no copiaron precio. */
+  preciosEnFinca?: Array<{ articuloId: string; precio: string }> | undefined;
+  /** Lo que se baja de la renta propuesta, o el valor de mercado con que se devenga (renta en porcentaje). */
+  ajustesDeRenta?: PedidoDeAjuste[] | undefined;
+}
+
+export interface VistaDeCierres {
+  verCostos: boolean;
+}

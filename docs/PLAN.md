@@ -260,7 +260,7 @@ Decisiones que rigen todo el código de ayuda:
   su especialista, y cada frase que describe la app se comprueba contra el código y en el navegador.
 - Condiciones de seguridad S-1 a S-13 (`diseno-ayuda.md` §3.4): obligatorias en AY-1 a AY-4, AY-7 y AY-9.
 - La ayuda no tapa defectos: lo que confunde por un error se corrige aparte (AY-7, AY-7b).
-- **Pendiente, fuera de este diseño (no frena ningún paso AY):** dónde vive el régimen de una empresa sin Libro de compras. Lo planifican `arquitecto-de-datos` y `contador-guatemala` antes de que una empresa sin ese módulo use Ventas o Inventarios con un régimen distinto del general; recomendado: pasar las vigencias fiscales (tipo de persona, régimen de IVA e ISR, agente de retención) a `empresas` o core, conservando vigencias y `foto_fiscal`. Pasa por la aprobación del dueño. Entre tanto, AY-6 muestra un paso informativo (`diseno-ayuda.md` §6).
+- **Pendiente, fuera de este diseño (no frena ningún paso AY):** dónde vive el régimen de una empresa sin Libro de compras. Lo planifican `arquitecto-de-datos` y `contador-guatemala` antes de que una empresa sin ese módulo use Ventas o Inventarios con un régimen distinto del general; recomendado: pasar las vigencias fiscales (tipo de persona, régimen de IVA e ISR, agente de retención) a `empresas` o core, conservando vigencias y `foto_fiscal`. Pasa por la aprobación del dueño. Entre tanto, AY-6 muestra un paso informativo (`diseno-ayuda.md` §6). **Se suma (2026-12-21, AY-6, P3):** hoy cada módulo supone un régimen distinto cuando faltan los datos fiscales (Inventarios el general y avisa; Cuentas por cobrar, Ventas y Ganadería suponen «no es el general» y no avisan; Multimoneda recibe `null`). Es un defecto, no una variable: `arquitecto-de-datos` con `contador-guatemala` unifican el supuesto y el aviso en todos los módulos, antes de vender a una empresa sin Libro de compras y sin cambiar ningún documento ni reporte ya registrado. **Se suma (2026-12-21, tercera revisión de AY-6):** las pantallas que calculan IVA sin datos fiscales (Cuentas por cobrar y Ventas, Ganadería) muestran el mismo aviso siempre, sin depender de `core.ayuda.mostrar_primeros_pasos` ni de que la guía aparezca; el paso informativo y el aviso P6 de la guía ya están conectados en AY-6.
 
 ## 4. Estado de los módulos
 
@@ -313,7 +313,7 @@ Hecho:
 
 Pendiente en esta fase:
 
-- [ ] Guía de instalación paso a paso en un VPS (`docs/INSTALACION.md`).
+- [ ] Guía de instalación paso a paso en un VPS (`docs/INSTALACION.md`). Debe incluir: revisar los ciclos de Cultivos rellenados por la migración `0039` si el archivo de la instalación fijaba `coproducto_aparte`, `subproducto_aparte` o `sin_produccion_esperada` (respuesta del 2026-12-21).
 - [ ] Lint y formato (ESLint + Prettier).
 - [ ] Pruebas de API de las rutas del core (inyección con `app.inject`).
 - [ ] Cambio de contraseña propia y perfil del usuario.
