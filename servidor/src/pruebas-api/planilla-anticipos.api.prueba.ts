@@ -29,6 +29,7 @@ describe('anticipos de salario', () => {
       trabajadorId: escenario.trabajadorId,
       monto: '300.00',
       forma: 'efectivo_sin_banco',
+      constancia: 'firma',
       pagador: 'Caja de la finca',
       cuota: '60.00',
     });
@@ -65,11 +66,13 @@ describe('anticipos de salario', () => {
     const sinPagador = await cuenta.propietario.post('/api/planilla/anticipos', {
       ...base,
       forma: 'efectivo_sin_banco',
+      constancia: 'firma',
     });
     const sinMontoValido = await cuenta.propietario.post('/api/planilla/anticipos', {
       ...base,
       monto: '0',
       forma: 'efectivo_sin_banco',
+      constancia: 'firma',
       pagador: 'Caja de la finca',
     });
 
@@ -83,6 +86,7 @@ describe('anticipos de salario', () => {
       trabajadorId: escenario.trabajadorId,
       monto: '50.00',
       forma: 'efectivo_sin_banco',
+      constancia: 'firma',
       pagador: 'Caja de la finca',
       autorizacionEscrita: true,
       claveDeIdempotencia: '7f1c6a52-3b0e-4a43-9d7c-2f6f5f0d8a11',
@@ -101,6 +105,7 @@ describe('anticipos de salario', () => {
       trabajadorId: escenario.trabajadorId,
       monto: '500.00',
       forma: 'efectivo_sin_banco',
+      constancia: 'firma',
       pagador: 'Caja de la finca',
     });
 
@@ -115,6 +120,7 @@ describe('anticipos de salario', () => {
       trabajadorId: escenario.trabajadorId,
       monto: '500.00',
       forma: 'efectivo_sin_banco',
+      constancia: 'firma',
       pagador: 'Caja de la finca',
     };
 
@@ -137,6 +143,7 @@ describe('anticipos de salario', () => {
       trabajadorId: escenario.trabajadorId,
       monto: '100.00',
       forma: 'efectivo_sin_banco',
+      constancia: 'firma',
       pagador: 'Caja de la finca',
       porcentaje: '20',
     });
@@ -168,6 +175,7 @@ describe('anticipos de salario', () => {
       trabajadorId: escenario.trabajadorId,
       monto: '500.00',
       forma: 'efectivo_sin_banco',
+      constancia: 'firma',
       pagador: 'Caja de la finca',
     });
     const { descuento } = pagado.cuerpo;

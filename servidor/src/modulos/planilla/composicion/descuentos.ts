@@ -1,3 +1,4 @@
+import type { Reloj } from '../../core/compartido/aplicacion/reloj.js';
 export { permisosDeDescuentos } from '../permisos-de-descuentos.js';
 import { PoliticaDeTrabajadoresEnConfiguracion } from '../infraestructura/politica-de-trabajadores-en-configuracion.js';
 import type { FastifyPluginAsyncZod } from 'fastify-type-provider-zod';
@@ -37,9 +38,20 @@ import { ConsultasDeDescuentosDrizzle } from '../infraestructura/persistencia/co
 import { PoliticasDeAnticiposEnConfiguracion } from '../infraestructura/politicas-de-anticipos-en-configuracion.js';
 import { RepositorioDeAbonosDrizzle } from '../infraestructura/persistencia/repositorio-de-abonos.drizzle.js';
 import { RegistroDeOperacionesDrizzle } from '../infraestructura/persistencia/registro-de-operaciones.drizzle.js';
+import { RepositorioDeEntregasDrizzle } from '../infraestructura/persistencia/repositorio-de-entregas.drizzle.js';
 import { RepositorioDeDescuentosDrizzle } from '../infraestructura/persistencia/repositorio-de-descuentos.drizzle.js';
 
 type ConBancos = ReturnType<typeof dependenciasDeDescuentos>['conBancos'];
+
+/** Las novedades que Planilla pone al condonar o reintegrar. */
+function novedadesDeDescuentos(reloj: Reloj) {
+  const sembrar = new SembrarConceptosDeLey(new RepositorioConceptosDrizzle());
+  return new NovedadesDeDescuentosDrizzle(
+    reloj,
+    (operador) => sembrar.ejecutar(operador),
+    (operador) => new PoliticaDeTrabajadoresEnConfiguracion().finiquitoHabilitado(operador),
+  );
+}
 
 /** Lo que comparten todos los casos de uso de los descuentos: la base y, para los que pagan o informan, Bancos y los eventos. */
 function dependenciasDeDescuentos() {
@@ -50,15 +62,11 @@ function dependenciasDeDescuentos() {
     descuentos: new RepositorioDeDescuentosDrizzle(),
     consultas: new ConsultasDeDescuentosDrizzle(),
   };
-  const sembrar = new SembrarConceptosDeLey(new RepositorioConceptosDrizzle());
   const conBancos = {
     ...comunes,
     condonaciones: new RepositorioDeCondonacionesDrizzle(),
-    novedadesDeDescuentos: new NovedadesDeDescuentosDrizzle(
-      compartidas.reloj,
-      (operador) => sembrar.ejecutar(operador),
-      (operador) => new PoliticaDeTrabajadoresEnConfiguracion().finiquitoHabilitado(operador),
-    ),
+    entregas: new RepositorioDeEntregasDrizzle(),
+    novedadesDeDescuentos: novedadesDeDescuentos(compartidas.reloj),
     bancos: new OrdenesABancosEnMediador(new ModulosActivosDeLaCuentaEnRegistro()),
     reloj: compartidas.reloj,
     periodos: new PeriodosContablesEnMediador(),

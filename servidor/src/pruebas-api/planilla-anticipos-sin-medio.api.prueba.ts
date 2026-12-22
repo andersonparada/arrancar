@@ -93,12 +93,14 @@ describe('registrar sin medio de pago', () => {
 
       const propio = await cuenta.propietario.post(`/api/planilla/anticipos/${id}/pagar`, {
         forma: 'efectivo_sin_banco',
+        constancia: 'firma',
         pagador: 'Caja de la finca',
       });
       expect(propio.cuerpo.error.codigo).toBe('quien_registro_no_paga_el_anticipo');
       const fecha = semanaDe(despues).desde;
       const pagado = await quienPaga.post(`/api/planilla/anticipos/${id}/pagar`, {
         forma: 'efectivo_sin_banco',
+        constancia: 'firma',
         pagador: 'Caja de la finca',
         fecha,
       });
@@ -124,7 +126,11 @@ describe('registrar sin medio de pago', () => {
   it('con medio de pago el comportamiento no cambia: con avisar se paga en el acto', async () => {
     await fijarVariableDePlanilla(entorno, cuenta.empresaId, { clave: VARIABLE, valor: 'avisar' });
 
-    const registrado = await registrarSinMedio({ forma: 'efectivo_sin_banco', pagador: 'Caja de la finca' });
+    const registrado = await registrarSinMedio({
+      forma: 'efectivo_sin_banco',
+      constancia: 'firma',
+      pagador: 'Caja de la finca',
+    });
 
     expect(registrado.cuerpo.descuento.estado).toBe('vigente');
     expect(registrado.cuerpo.advertencias.map((a: { codigo: string }) => a.codigo)).toEqual(['registra_y_paga']);

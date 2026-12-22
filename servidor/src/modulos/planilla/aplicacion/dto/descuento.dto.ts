@@ -1,9 +1,11 @@
+import type { ConstanciaDeEntrega } from '../../dominio/pagos/datos-de-pago.js';
 import {
   esEmbargo,
   type ClaseDeDescuento,
   type EstadoDeDescuento,
   type FormaDeDescuento,
   type FormaDePagoDeAnticipo,
+  type FormaDePagoDirecto,
   type MedidaEnLaLiquidacion,
   type SubtipoDeDeuda,
   type TipoDeConstancia,
@@ -114,19 +116,21 @@ export interface FiltroDeDescuentos {
 export interface DatosDePagoDeAnticipo {
   /** `AAAA-MM-DD`: hoy si falta; nunca futura. */
   fecha?: string | null;
-  forma: FormaDePagoDeAnticipo;
+  forma: FormaDePagoDirecto;
   cuentaBancariaId?: string | null;
   chequeraId?: string | null;
   chequeId?: string | null;
   referencia?: string | null;
   /** Quien entrega el efectivo, cuando no hay banco. */
   pagador?: string | null;
+  /** Con efectivo sin banco: firma o huella de quien recibe; obligatoria. */
+  constancia?: ConstanciaDeEntrega | null | undefined;
 }
 
 /** Lo que se pide para registrar un anticipo y pagarlo; el monto de Bancos sale del servidor, no de la forma de pago. */
 export interface SolicitudDeAnticipo extends Omit<DatosDePagoDeAnticipo, 'forma'> {
   /** Sin forma, el anticipo queda «por pagar» y lo entrega otra persona con `PagarAnticipo`. */
-  forma?: FormaDePagoDeAnticipo | undefined;
+  forma?: FormaDePagoDirecto | undefined;
   trabajadorId: string;
   /** El anticipo entregado, en quetzales. */
   monto: string;

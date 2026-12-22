@@ -3,13 +3,15 @@ import type { PublicadorEventos } from '../../../../core/compartido/aplicacion/p
 import type { PeriodosContables } from '../../../../core/compartido/aplicacion/estado-contable-de-la-fecha.js';
 import type { Reloj } from '../../../../core/compartido/aplicacion/reloj.js';
 import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
-import type { FormaDePagoDeAnticipo } from '../../../dominio/datos-de-descuento.js';
+import type { FormaDePagoDirecto } from '../../../dominio/datos-de-descuento.js';
 import { DescuentoProgramado } from '../../../dominio/descuento-programado.js';
 import { proyectarDescuento, type SolicitudDeAnticipo, type VistaDeDescuentos } from '../../dto/descuento.dto.js';
 import type { PoliticasDeAnticipos } from '../../puertos/puertos-de-descuentos.js';
 import type { RegistroDeOperaciones } from '../../puertos/registro-de-operaciones.js';
 import type { OrdenesABancos } from '../../puertos/puertos-de-pagos.js';
 import { fechaDeOperacion } from '../pagos/dependencias-de-pagos.js';
+import { registrarEntregaEnElActo } from './entrega-en-el-acto.js';
+import type { RepositorioDeEntregas } from '../../puertos/puertos-de-entregas.js';
 import { PagadorDeAnticipos } from './pagador-de-anticipos.js';
 import { exigirValesActivados } from './avisos-de-descuento.js';
 import { ejecutarUnaVez } from '../../operacion-idempotente.js';
@@ -36,6 +38,7 @@ export interface DependenciasDeAnticipos extends DependenciasDeDescuentos {
   eventos: PublicadorEventos;
   operaciones: RegistroDeOperaciones;
   politicas: PoliticasDeAnticipos;
+  entregas: RepositorioDeEntregas;
 }
 
 type Datos = { solicitud: SolicitudDeAnticipo; vista: VistaDeDescuentos };
@@ -100,7 +103,7 @@ export class RegistrarAnticipo {
   }
 
   /** Con `avisar`: se registra y se paga en el mismo acto, con el aviso y el rastro `autorizar`. */
-  private async registrarYPagar(operador: Operador, caso: Caso, forma: FormaDePagoDeAnticipo) {
+  private async registrarYPagar(operador: Operador, caso: Caso, forma: FormaDePagoDirecto) {
     const { descuentos, consultas, auditoria, bancos } = this.dependencias;
     const nuevo = await this.armar(operador, { ...caso, porPagar: false });
     const pagado = await new PagadorDeAnticipos(bancos, consultas).pagar(
@@ -109,6 +112,8 @@ export class RegistrarAnticipo {
     );
     await descuentos.agregar(DescuentoProgramado.reconstruir({ ...nuevo.instantanea(), pago: pagado.pago }));
     const creado = await consultas.obtener(nuevo.id.valor);
+    const entrega = { operador, creado, montoCentavos: caso.montoCentavos, constancia: pagado.constancia };
+    await registrarEntregaEnElActo(this.dependencias.entregas, entrega);
     await auditoria.registrar({
       recurso: RECURSO_DE_DESCUENTOS,
       registroId: creado.id,
@@ -150,7 +155,7 @@ export class RegistrarAnticipo {
 
 /** Lo que se le pide al pagador: el anticipo, su monto y fecha, y el descuento como documento de origen. */
 const ordenDe = (
-  caso: { solicitud: SolicitudDeAnticipo; forma: FormaDePagoDeAnticipo; montoCentavos: number; fecha: string },
+  caso: { solicitud: SolicitudDeAnticipo; forma: FormaDePagoDirecto; montoCentavos: number; fecha: string },
   documentoId: string,
 ) => ({
   solicitud: { ...caso.solicitud, forma: caso.forma },

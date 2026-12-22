@@ -1,6 +1,7 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
 import type { AvisoDePago } from '../../../dominio/pagos/avisos-de-pago.js';
+import type { ConstanciaDeEntrega } from '../../../dominio/pagos/datos-de-pago.js';
 import type { PagoDeAnticipo } from '../../../dominio/datos-de-descuento.js';
 import { AnticipoInvalido } from '../../../dominio/errores-de-descuento.js';
 import { PagoSinBancoConBancosActivo } from '../../../dominio/pagos/errores-de-pago.js';
@@ -12,6 +13,8 @@ import { exigirBancos } from '../pagos/dependencias-de-pagos.js';
 /** El resultado de pagar: cómo y cuándo se pagó, los avisos de Bancos y si Bancos pedirá aprobación. */
 export interface AnticipoPagadoPor {
   pago: PagoDeAnticipo;
+  /** La de la entrega en el acto (efectivo sin banco); `null` si salió por Bancos. */
+  constancia: ConstanciaDeEntrega | null;
   avisos: string[];
   advertencias: AvisoDePago[];
 }
@@ -48,6 +51,7 @@ export class PagadorDeAnticipos {
         pagadoPor: operador.usuarioId,
       },
       avisos: movimiento.avisos,
+      constancia: null,
       advertencias: aprobadores > 0 ? [{ codigo: 'requiere_aprobacion_en_bancos', detalle: `${aprobadores}` }] : [],
     };
   }
@@ -56,8 +60,10 @@ export class PagadorDeAnticipos {
     if (await this.bancos.estaActivo(operador)) throw new PagoSinBancoConBancosActivo();
     const pagador = (orden.solicitud.pagador ?? '').trim();
     if (pagador.length < 3 || pagador.length > 150) throw new AnticipoInvalido('Escriba quién entrega el efectivo.');
+    const { constancia } = orden.solicitud;
+    if (!constancia) throw new AnticipoInvalido('Marque si la persona firmó o puso su huella al recibir el efectivo.');
     const pago = { forma: 'efectivo_sin_banco' as const, fecha: orden.fecha, movimientoId: null, pagador };
-    return { pago: { ...pago, pagadoPor: operador.usuarioId }, avisos: [], advertencias: [] };
+    return { pago: { ...pago, pagadoPor: operador.usuarioId }, constancia, avisos: [], advertencias: [] };
   }
 
   /** Lo que se manda a Bancos en cualquiera de las dos formas: a nombre de la persona, por el concepto de sistema. */

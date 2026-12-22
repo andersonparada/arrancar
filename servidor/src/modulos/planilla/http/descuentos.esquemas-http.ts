@@ -1,5 +1,6 @@
 import { CAUSAS_DE_ANULACION } from '../aplicacion/casos-uso/descuentos/anulacion-por-error.js';
 import { z } from 'zod';
+import { CONSTANCIAS } from '../dominio/pagos/datos-de-pago.js';
 import {
   decimalOpcional,
   fechaObligatoria,
@@ -15,7 +16,7 @@ import {
   CLASES_DE_DESCUENTO,
   ESTADOS_DE_DESCUENTO,
   FORMAS_DE_DESCUENTO,
-  FORMAS_DE_PAGO_DE_ANTICIPO,
+  FORMAS_DE_PAGO_DIRECTO,
   MEDIDAS_EN_LA_LIQUIDACION,
   SUBTIPOS_DE_DEUDA,
   TIPOS_DE_CONSTANCIA,
@@ -58,12 +59,14 @@ export const esquemaDescuentoEnExcel = esquemaDescuento.omit({ conceptoId: true 
 /** Cómo sale el dinero de un anticipo: Bancos pone el resto. */
 const camposDelPago = {
   fecha: fechaOpcional(),
-  forma: opcionObligatoria(FORMAS_DE_PAGO_DE_ANTICIPO),
+  forma: opcionObligatoria(FORMAS_DE_PAGO_DIRECTO),
   cuentaBancariaId: idOpcional(),
   chequeraId: idOpcional(),
   chequeId: idOpcional(),
   referencia: textoOpcional(60),
   pagador: textoOpcional(150),
+  /** Con efectivo sin banco: la persona firmó o puso su huella al recibir. */
+  constancia: z.enum(CONSTANCIAS).optional(),
 };
 
 /** Pagar un anticipo que quedó «por pagar». */
@@ -73,7 +76,7 @@ export const esquemaPagoDeAnticipo = z.object({ ...camposDelPago, claveDeIdempot
 export const esquemaAnticipo = z.object({
   ...camposDelPago,
   /** Sin forma de pago, el anticipo queda «por pagar» para que lo entregue otra persona. */
-  forma: opcionObligatoria(FORMAS_DE_PAGO_DE_ANTICIPO).optional(),
+  forma: opcionObligatoria(FORMAS_DE_PAGO_DIRECTO).optional(),
   trabajadorId: idObligatorio(),
   monto: z.string().trim().min(1, 'Campo obligatorio.').max(15),
   cuota: decimalOpcional(2),

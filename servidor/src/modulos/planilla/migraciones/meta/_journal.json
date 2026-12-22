@@ -603,6 +603,13 @@
       "when": 1797963515938,
       "tag": "0085_pl_8g_funciones",
       "breakpoints": true
+    },
+    {
+      "idx": 86,
+      "version": "7",
+      "when": 1797965148953,
+      "tag": "0086_pl_8g_entrega_obligatoria",
+      "breakpoints": true
     }
   ]
 }

@@ -8,6 +8,7 @@ import {
   type VistaDeDescuentos,
 } from '../../dto/descuento.dto.js';
 import { fechaDeOperacion } from '../pagos/dependencias-de-pagos.js';
+import { registrarEntregaEnElActo } from './entrega-en-el-acto.js';
 import { publicarAnticipoPagado } from './eventos-de-anticipos.js';
 import { PagadorDeAnticipos } from './pagador-de-anticipos.js';
 import type { DependenciasDeAnticipos } from './registrar-anticipo.js';
@@ -59,6 +60,8 @@ export class PagarAnticipo {
     descuento.pagar(pagado.pago);
     await descuentos.guardar(descuento);
     const creado = await consultas.obtener(antes.id);
+    const entrega = { operador, creado, montoCentavos, constancia: pagado.constancia };
+    await registrarEntregaEnElActo(this.dependencias.entregas, entrega);
     await auditoria.registrar({
       recurso: RECURSO_DE_DESCUENTOS,
       registroId: antes.id,
