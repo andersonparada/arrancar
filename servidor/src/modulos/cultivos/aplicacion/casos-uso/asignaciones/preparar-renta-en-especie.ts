@@ -39,6 +39,7 @@ export class PreparadorDeRentaEnEspecie {
   /**
    * Orden: destino (con su ciclo bloqueado), rubro, artículo, política de la empresa, contrato (con sus reglas) y fecha.
    * @throws RecursoNoEncontrado si el ciclo, la localidad, el rubro, el artículo o el contrato no existen o no se ven.
+   * @throws HechoPosteriorAlOcupanteNuevo si el ciclo se reabrió y otro ocupa la parcela desde antes de la fecha contable.
    * @throws AsignacionInvalida si los números no sirven o el mes todavía no empieza.
    * @throws ErrorEsperado de `errores-de-renta-en-especie` según las reglas de §5.11 y la respuesta del 2026-12-14.
    */
@@ -55,6 +56,7 @@ export class PreparadorDeRentaEnEspecie {
     const politica = await this.dependencias.configuracion.politica(operador);
     const avisosDeRenta = await this.revisor.revisar(operador, { solicitud, mes, hoy, politica, ciclo, localidadId });
     const fechaContable = fechaContableDeRenta({ mes, hoy, politica });
+    ciclo?.exigirHechoAnteriorAlOcupanteNuevo(fechaContable);
     const fecha = await this.destino.fecha(operador, { fechaDelOrigen: fechaContable, ciclo });
     await this.destino.exigirDespuesDelInicio(operador, fecha.fecha);
     const avisos = [...avisosDe(fecha), ...avisosDeRenta];

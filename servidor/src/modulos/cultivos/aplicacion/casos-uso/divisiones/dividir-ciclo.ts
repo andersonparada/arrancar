@@ -71,7 +71,7 @@ export class DividirCiclo {
     operador: Operador,
     entrada: { cicloId: string; solicitud: SolicitudDeDivision; vista: VistaDeDivisiones },
   ): Promise<DivisionDto> {
-    const { unidadDeTrabajo, ciclos, consultas, auditoria } = this.dependencias;
+    const { unidadDeTrabajo, ciclos, consultas } = this.dependencias;
     const { cicloId, solicitud } = entrada;
     return unidadDeTrabajo.ejecutar(operador, async () => {
       exigirCostos(entrada.vista);
@@ -86,9 +86,8 @@ export class DividirCiclo {
       await repartirProduccionesEsperadasDeLaDivision(this.dependencias, operador, { origen, nuevo, plan });
       const division = await this.registrar(operador, { origen, nuevo, plan, fecha: solicitud.fecha });
       await this.repartirElPresupuesto(operador, { division, nuevo, plan, copiar: solicitud.copiarPresupuesto });
-      const registroId = division.id.valor;
-      await auditoria.registrar({ recurso: 'cultivos.divisiones-de-ciclo', registroId, accion: 'dividir', anterior });
-      return consultas.obtener(registroId);
+      await this.auditar(division, { cicloId, anterior });
+      return consultas.obtener(division.id.valor);
     });
   }
 
@@ -98,6 +97,25 @@ export class DividirCiclo {
     const renglones = await this.dependencias.presupuesto.deCiclo(cicloId);
     const produccionesEsperadas = await this.dependencias.produccionesEsperadas.consultas.listar(cicloId);
     return { ...ciclo, presupuesto: renglones.map(resumenDeRenglon), produccionesEsperadas };
+  }
+
+  /** La auditoría de la división: el origen como estaba y, aparte, cómo quedó su producción esperada. */
+  private async auditar(division: DivisionDeCiclo, entrada: { cicloId: string; anterior: object }): Promise<void> {
+    const despuesDeDividir = await this.origenComoQuedo(entrada.cicloId);
+    await this.dependencias.auditoria.registrar({
+      ...{ recurso: 'cultivos.divisiones-de-ciclo', registroId: division.id.valor, accion: 'dividir' },
+      anterior: { ...entrada.anterior, despuesDeDividir },
+    });
+  }
+
+  /** Cómo quedó la producción esperada del origen al dividir: con ella se sabe, al anular, si alguien la cambió después. */
+  private async origenComoQuedo(cicloId: string) {
+    const ciclo = await this.dependencias.consultasDeCiclos.obtener(cicloId);
+    const producciones = await this.dependencias.produccionesEsperadas.consultas.listar(cicloId);
+    return {
+      produccionEsperada: ciclo.produccionEsperada,
+      produccionesEsperadas: producciones.map(({ articuloId, cantidad }) => ({ articuloId, cantidad })),
+    };
   }
 
   /**

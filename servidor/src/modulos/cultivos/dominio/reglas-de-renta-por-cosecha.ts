@@ -77,12 +77,12 @@ export function revisarTopeDeRentaPorCosecha(
   ];
 }
 
-function aTexto(diezmilesimas: bigint): string {
+export function aTexto(diezmilesimas: bigint): string {
   return `${diezmilesimas / 10000n}.${String(diezmilesimas % 10000n).padStart(4, '0')}`;
 }
 
 /** El % del contrato (dos decimales) de una cantidad en diezmilésimas. */
-function porcentajeDe(porcentaje: string, base: bigint): bigint {
+export function porcentajeDe(porcentaje: string, base: bigint): bigint {
   const [enteros = '0', decimales = ''] = porcentaje.split('.');
   return (base * BigInt(enteros + decimales.padEnd(2, '0').slice(0, 2))) / 10000n;
 }

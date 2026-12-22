@@ -1,7 +1,14 @@
 import type { RebajaDePresupuesto } from '../dominio/rebaja-de-presupuesto.js';
 import { RecursoNoEncontrado } from '../../core/compartido/aplicacion/errores.js';
 import { deCentavos } from '../../core/compartido/dominio/centavos.js';
+import type { AuditoriaEnMemoria } from '../../core/compartido/pruebas/dobles-compartidos.js';
 import type { DivisionDto, FiltrosDeDivisiones } from '../aplicacion/dto/division.dto.js';
+import {
+  fotoDelOrigenDe,
+  type AnteriorDeLaDivision,
+  type FotoDelOrigen,
+  type FotosDeDivision,
+} from '../aplicacion/puertos/fotos-de-division.js';
 import type {
   ConsultasDeDivisiones,
   CostosParaDividir,
@@ -98,5 +105,17 @@ export class CostosFijos implements CostosParaDividir {
 
   async tieneMovimientosPropios(): Promise<boolean> {
     return this.movimientosPropios;
+  }
+}
+
+/** Las fotos del origen, leídas de la auditoría en memoria como las lee la real de `core.auditoria`. */
+export class FotosDeDivisionEnMemoria implements FotosDeDivision {
+  constructor(private readonly auditoria: AuditoriaEnMemoria) {}
+
+  async delOrigen(divisionId: string): Promise<FotoDelOrigen | null> {
+    const entrada = [...this.auditoria.entradas]
+      .reverse()
+      .find((fila) => fila.accion === 'dividir' && fila.registroId === divisionId);
+    return entrada ? fotoDelOrigenDe(entrada.anterior as AnteriorDeLaDivision) : null;
   }
 }

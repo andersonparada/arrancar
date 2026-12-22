@@ -8,6 +8,7 @@ import type {
   CostosParaDividir,
   RepositorioDeDivisiones,
 } from '../../puertos/divisiones.js';
+import type { FotosDeDivision } from '../../puertos/fotos-de-division.js';
 import type {
   ConsultasDeProduccionesEsperadas,
   RepositorioDeProduccionesEsperadas,
@@ -38,6 +39,8 @@ export interface DependenciasDeDivisiones {
     repositorio: RepositorioDeProduccionesEsperadas;
     consultas: ConsultasDeProduccionesEsperadas;
   };
+  /** La foto del origen que guardó la auditoría al dividir, para devolverle su producción esperada al anular. */
+  fotos: FotosDeDivision;
   fechaDeInicio: FechaDeInicioDeLaEmpresa;
   configuracion: ConfiguracionDeDivisiones;
 }

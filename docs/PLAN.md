@@ -313,7 +313,7 @@ Hecho:
 
 Pendiente en esta fase:
 
-- [ ] Guía de instalación paso a paso en un VPS (`docs/INSTALACION.md`).
+- [ ] Guía de instalación paso a paso en un VPS (`docs/INSTALACION.md`). Debe incluir: revisar los ciclos de Cultivos rellenados por la migración `0039` si el archivo de la instalación fijaba `coproducto_aparte`, `subproducto_aparte` o `sin_produccion_esperada` (respuesta del 2026-12-21).
 - [ ] Lint y formato (ESLint + Prettier).
 - [ ] Pruebas de API de las rutas del core (inyección con `app.inject`).
 - [ ] Cambio de contraseña propia y perfil del usuario.

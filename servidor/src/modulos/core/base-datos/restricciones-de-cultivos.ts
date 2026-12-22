@@ -29,12 +29,17 @@ const COLUMNAS_EDITABLES_DE_CICLOS = [
   'produccion_esperada',
   'estado',
   'fecha_de_cierre',
+  'fecha_de_cierre_revertido',
   'saldo_inicial_en',
   'observaciones',
   'fecha_de_anulacion',
   'anulado_en',
   'anulado_por',
   'motivo_de_anulacion',
+  // La configuración de las cosechas que el ciclo copia en su primera cosecha (CU-7f).
+  'coproducto_aparte',
+  'subproducto_aparte',
+  'sin_produccion_esperada',
   ...MARCAS,
 ];
 
@@ -94,6 +99,10 @@ export const RESTRICCIONES_DE_CULTIVOS: Readonly<Record<string, RestriccionDePri
   'cultivos.renglones_de_ajuste_de_division': { sin: ['insert', 'update', 'delete'] },
   // Lo que una división le rebajó al presupuesto del origen solo se agrega.
   'cultivos.rebajas_de_presupuesto': { sin: ['update', 'delete'] },
+  // Los cierres de ciclo se revierten (reabrir), nunca se borran.
+  'cultivos.cierres_de_ciclo': { sin: ['delete'], actualizarSolo: COLUMNAS_DE_ANULACION },
+  // Lo que el cierre ajustó de la renta en porcentaje solo se agrega.
+  'cultivos.ajustes_de_renta_al_cerrar': { sin: ['update', 'delete'] },
   // Los cargos por depreciación también solo se anulan.
   'cultivos.cargos_por_depreciacion': { sin: ['delete'], actualizarSolo: COLUMNAS_DE_ANULACION },
   // Nadie borra un ciclo ni una plantación con la aplicación (CU-3 suma las funciones que lo hacen con sus comprobaciones);

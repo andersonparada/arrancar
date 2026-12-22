@@ -1,3 +1,5 @@
+import type { CuentasDeRentaDelCiclo } from '../aplicacion/casos-uso/cierres/revisor-de-renta-del-cierre.js';
+import { politica } from '../dominio/reglas-de-renta.soporte.js';
 import { RecursoNoEncontrado } from '../../core/compartido/aplicacion/errores.js';
 import type { Operador } from '../../core/compartido/aplicacion/operador.js';
 import { deCentavos } from '../../core/compartido/dominio/centavos.js';
@@ -94,6 +96,13 @@ export class ReferenciasDeCosechasEnMemoria implements ReferenciasDeCosechas {
     return [...this.productos];
   }
 
+  /** Las cuentas de resultados que la prueba da por buenas. */
+  cuentasDeResultados = new Set<string>();
+
+  async esCuentaDeResultados(cuentaId: string): Promise<boolean> {
+    return this.cuentasDeResultados.has(cuentaId);
+  }
+
   async carenciaDelCiclo(): Promise<string | null> {
     return this.carenciaHasta;
   }
@@ -140,6 +149,10 @@ export class ConfiguracionDeCosechasFija implements ConfiguracionDeCosechas {
     subproductoAparte: 'valor_neto_con_tope',
     umbralSubproductoImportante: 10,
     sinProduccionEsperada: 'avisar',
+    avisarCostoSinAbsorber: true,
+    subproductoTrasCierre: 'rechazar',
+    diasSubproductoTrasCierre: 90,
+    cuentaDeOtrosIngresosId: null,
   };
 
   async obtener(): Promise<ParametrosDeCosecha> {
@@ -169,5 +182,18 @@ export class InventarioDeCosechasEnMemoria implements InventarioParaCosechar {
   async anular(_operador: Operador, entrada: { cosechaId: string }): Promise<void> {
     if (this.falloAlAnular) throw this.falloAlAnular;
     this.anuladas.push(entrada.cosechaId);
+  }
+}
+
+/** La revisión de la renta en porcentaje, con lo que la prueba diga: sin excesos, o los que se pongan. */
+export class RevisorDeRentaFijo {
+  excesos: CuentasDeRentaDelCiclo['excesos'] = [];
+  topeDuro = true;
+
+  async revisar(): Promise<CuentasDeRentaDelCiclo> {
+    return {
+      ...{ cuentas: [], excesos: this.excesos, faltantes: [], avisos: [] },
+      ...{ topeDuro: this.topeDuro, politica: politica() },
+    };
   }
 }

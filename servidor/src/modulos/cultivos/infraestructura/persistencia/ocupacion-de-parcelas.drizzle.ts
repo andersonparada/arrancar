@@ -1,4 +1,4 @@
-import { and, count, eq, inArray, ne, sql, type SQL } from 'drizzle-orm';
+import { and, count, eq, inArray, ne, notInArray, sql, type SQL } from 'drizzle-orm';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type { OcupacionAbierta, OcupacionDeParcelas } from '../../aplicacion/puertos/siembras.js';
 import { textoACentesimas } from '../../dominio/superficie.js';
@@ -18,7 +18,8 @@ export class OcupacionDeParcelasDrizzle implements OcupacionDeParcelas {
         codigoDelCiclo: ciclos.codigo,
         clase: ciclos.clase,
         desde: sql<string>`coalesce(${ciclos.fechaDeSiembra}, ${ciclos.fechaDeSiembraPlaneada})`,
-        hasta: ciclos.fechaDeCosechaEsperada,
+        // Un ciclo reabierto ya no ocupa la parcela después de la fecha del cierre revertido (`least` ignora los nulos).
+        hasta: sql<string | null>`least(${ciclos.fechaDeCosechaEsperada}, ${ciclos.fechaDeCierreRevertido})`,
         area: parcelasDeCiclos.areaSembradaM2,
         asociado: ciclos.asociadoACicloId,
       })
@@ -37,8 +38,20 @@ export class OcupacionDeParcelasDrizzle implements OcupacionDeParcelas {
       .select({ codigo: plantaciones.codigo })
       .from(parcelasDePlantaciones)
       .innerJoin(plantaciones, eq(parcelasDePlantaciones.plantacionId, plantaciones.id))
-      .where(and(eq(parcelasDePlantaciones.parcelaId, parcelaId), ne(plantaciones.estado, 'retirada')));
+      .where(
+        and(eq(parcelasDePlantaciones.parcelaId, parcelaId), notInArray(plantaciones.estado, ['retirada', 'perdida'])),
+      );
     return filas.map(({ codigo }) => codigo);
+  }
+
+  async plantacionesOcupantesDe(parcelaId: string): Promise<Array<{ codigo: string; desde: string }>> {
+    return transaccionEnCurso()
+      .select({ codigo: plantaciones.codigo, desde: plantaciones.fechaDeSiembra })
+      .from(parcelasDePlantaciones)
+      .innerJoin(plantaciones, eq(parcelasDePlantaciones.plantacionId, plantaciones.id))
+      .where(
+        and(eq(parcelasDePlantaciones.parcelaId, parcelaId), notInArray(plantaciones.estado, ['retirada', 'perdida'])),
+      );
   }
 
   async usosEnHistorial(parcelaId: string): Promise<number> {

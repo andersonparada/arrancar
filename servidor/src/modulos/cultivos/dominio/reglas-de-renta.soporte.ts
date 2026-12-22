@@ -8,6 +8,7 @@ export const politica = (cambios: Partial<PoliticaDeRenta> = {}): PoliticaDeRent
   porcentaje: 'a_la_cosecha',
   fueraDeLaVidaDelCiclo: 'bloquear',
   articuloDistinto: 'avisar',
+  ajusteAlCerrar: 'automatico',
   ...cambios,
 });
 

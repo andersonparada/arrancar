@@ -19,8 +19,11 @@ import { rutasDeAsignaciones } from './composicion/asignaciones.js';
 import { rutasDeRepartos } from './composicion/repartos.js';
 import { rutasDeDivisiones } from './composicion/divisiones.js';
 import { rutasDeCosechas } from './composicion/cosechas.js';
+import { rutasDeCierres } from './composicion/cierres.js';
+import { rutasDeProduccionDePlantaciones } from './composicion/produccion-de-plantaciones.js';
 import { rutasDePerdidas } from './composicion/perdidas.js';
 import { rutasDeCargosDeDepreciacion } from './composicion/cargos-de-depreciacion.js';
+import { rutasDeCargaInicial } from './composicion/carga-inicial.js';
 import { configuracionDeCultivos } from './configuracion.js';
 // generador: importaciones
 
@@ -69,6 +72,11 @@ export const moduloCultivos: DefinicionModulo = {
     },
     { clave: 'cultivos.plantaciones.importar', descripcion: 'Importar plantaciones desde Excel' },
     { clave: 'cultivos.plantaciones.exportar', descripcion: 'Exportar plantaciones a Excel' },
+    {
+      clave: 'cultivos.plantaciones.iniciar-produccion',
+      descripcion: 'Pasar una plantación a producción (su costo pasa a Activos fijos) y deshacerlo',
+    },
+    { clave: 'cultivos.plantaciones.retirar', descripcion: 'Retirar plantaciones (renovación, zoca, plaga)' },
     { clave: 'cultivos.ciclos.ver', descripcion: 'Ver ciclos de cultivo' },
     { clave: 'cultivos.ciclos.crear', descripcion: 'Registrar ciclos de cultivo' },
     { clave: 'cultivos.ciclos.editar', descripcion: 'Editar ciclos, registrar la siembra y llevar el presupuesto' },
@@ -76,6 +84,15 @@ export const moduloCultivos: DefinicionModulo = {
     { clave: 'cultivos.ciclos.anular', descripcion: 'Anular ciclos de cultivo' },
     { clave: 'cultivos.ciclos.importar', descripcion: 'Importar ciclos y su presupuesto desde Excel' },
     { clave: 'cultivos.ciclos.exportar', descripcion: 'Exportar ciclos y su presupuesto a Excel' },
+    {
+      clave: 'cultivos.ciclos.cargar-saldo-inicial',
+      descripcion: 'Cargar el costo acumulado de los ciclos al corte de la carga inicial (crea costo sin documento)',
+    },
+    {
+      clave: 'cultivos.ciclos.cerrar',
+      descripcion: 'Cerrar ciclos: liquida el costo contra lo cosechado y ajusta Inventarios',
+    },
+    { clave: 'cultivos.ciclos.reabrir', descripcion: 'Reabrir ciclos cerrados (revierte el ajuste del cierre)' },
     {
       clave: 'cultivos.ciclos.dividir',
       descripcion: 'Dividir un ciclo anual en dos destinos y deshacer la división (mueve costo entre ciclos)',
@@ -153,8 +170,11 @@ export const moduloCultivos: DefinicionModulo = {
     rutasDeRepartos(),
     rutasDeDivisiones(),
     rutasDeCosechas(),
+    rutasDeCierres(),
+    rutasDeProduccionDePlantaciones(),
     rutasDePerdidas(),
     rutasDeCargosDeDepreciacion(),
+    rutasDeCargaInicial(),
     // generador: rutas
   ]),
 };
