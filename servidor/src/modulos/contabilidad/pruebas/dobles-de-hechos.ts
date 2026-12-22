@@ -43,6 +43,13 @@ export class HechosEnMemoria implements RepositorioDeHechos {
     this.guardados.set(hecho.eventoId, { ...hecho, intentos: previo?.intentos ?? 1 });
   }
 
+  /** Lo que el contador debe revisar, por evento. */
+  readonly avisos = new Map<string, string>();
+
+  async ponerAviso(eventoId: string, aviso: string): Promise<void> {
+    this.avisos.set(eventoId, aviso);
+  }
+
   async volverAPendiente(eventoIds: readonly string[]): Promise<void> {
     for (const eventoId of eventoIds) {
       const previo = this.guardados.get(eventoId);

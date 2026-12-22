@@ -1,13 +1,28 @@
 import { sql } from 'drizzle-orm';
-import { check, date, index, pgPolicy, primaryKey, smallint, text, timestamp, uuid } from 'drizzle-orm/pg-core';
+import {
+  type AnyPgColumn,
+  check,
+  date,
+  index,
+  pgPolicy,
+  primaryKey,
+  smallint,
+  text,
+  timestamp,
+  uuid,
+} from 'drizzle-orm/pg-core';
 import { empresaDeLaTransaccion, rolAplicacion } from '../../../core/base-datos/columnas.js';
 import { registroDeEventos } from '../../../core/compartido/infraestructura/persistencia/registro-de-eventos.tablas.js';
 import { empresas } from '../../../core/cuentas/infraestructura/persistencia/empresas.tablas.js';
 import { ESTADOS_DE_HECHO, type EstadoDeHecho } from '../../dominio/hechos/estado-de-hecho.js';
+import type { AvisoDelHecho } from '../../dominio/hechos/plan-de-hecho.js';
 import { esquemaContabilidad } from './esquema.tablas.js';
 
 const enSql = (valores: readonly string[]) => sql.raw(valores.map((valor) => `'${valor}'`).join(', '));
 const delaEmpresa = sql.raw(`empresa_id = ${empresaDeLaTransaccion}`);
+
+const AVISOS = ['nota_de_ejercicio_anterior', 'soporte_de_ejercicio_anterior'] as const;
+const avisoValido = (columna: AnyPgColumn) => sql`${columna} is null or ${columna} in (${enSql(AVISOS)})`;
 
 /**
  * Lo que Contabilidad hizo con cada evento registrado (`docs/modulos/diseno-contabilidad.md` §5.7): la bandeja de
@@ -27,6 +42,8 @@ export const hechos = esquemaContabilidad.table(
     estado: text().$type<EstadoDeHecho>().notNull(),
     errorCodigo: text(),
     errorDetalle: text(),
+    /** Lo que el contador debe revisar; el cierre del mes lo recuerda. */
+    avisoCodigo: text().$type<AvisoDelHecho>(),
     intentos: smallint().notNull().default(1),
     procesadoEn: timestamp({ withTimezone: true }).notNull().defaultNow(),
   },
@@ -35,6 +52,10 @@ export const hechos = esquemaContabilidad.table(
     index('hechos_por_resolver_idx')
       .on(t.empresaId, t.estado, t.fechaDelHecho)
       .where(sql`${t.estado} in ('pendiente', 'con_error')`),
+    index('hechos_con_aviso_idx')
+      .on(t.empresaId, t.avisoCodigo)
+      .where(sql`${t.avisoCodigo} is not null`),
+    check('hechos_aviso_valido', avisoValido(t.avisoCodigo)),
     index('hechos_nombre_idx').on(t.empresaId, t.nombre, t.fechaDelHecho),
     check('hechos_estado_valido', sql`${t.estado} in (${enSql(ESTADOS_DE_HECHO)})`),
     check('hechos_error_segun_estado', sql`(${t.estado} = 'con_error') = (${t.errorCodigo} is not null)`),

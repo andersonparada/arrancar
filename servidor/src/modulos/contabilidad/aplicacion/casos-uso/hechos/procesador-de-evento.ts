@@ -115,7 +115,9 @@ export class ProcesadorDeEvento {
   ): Promise<EstadoDeHecho> {
     const { evento, opciones } = datos;
     const fecha = fechaDelPlan(datos.plan);
-    if (datos.plan.tipo === 'sin_partida') return this.anotar(hechoDe(evento, fecha, 'sin_partida'));
+    if (datos.plan.tipo === 'sin_partida') {
+      return this.anotar({ ...hechoDe(evento, fecha, 'sin_partida'), avisoCodigo: datos.plan.aviso });
+    }
     const desdeElInicio = planDesdeElInicio(datos.plan, opciones.contexto, evento);
     if (!desdeElInicio) return this.anotar(hechoDe(evento, fecha, 'anterior_al_inicio'));
     const plan = await this.anulaciones.sinAnulados(desdeElInicio, opciones.contexto);
@@ -213,7 +215,10 @@ export class ProcesadorDeEvento {
   ): Promise<EstadoDeHecho> {
     const { evento, contexto } = datos;
     const plan = await this.resolutor.completar(datos.plan, { evento, contexto });
-    if (await this.generador.generar(operador, { eventoId: evento.id, plan })) return 'contabilizado';
+    if (await this.generador.generar(operador, { eventoId: evento.id, plan })) {
+      if (plan.aviso) await this.dependencias.hechos.ponerAviso(evento.id, plan.aviso);
+      return 'contabilizado';
+    }
     if (plan.soloConPartidaVigente && (await this.altaPendiente.existe(plan.origen, contexto)))
       throw new AltaPorContabilizar(evento.nombre);
     return 'sin_partida';

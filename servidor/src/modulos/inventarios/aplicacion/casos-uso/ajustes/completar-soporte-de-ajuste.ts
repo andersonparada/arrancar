@@ -1,6 +1,6 @@
 import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
-import { SoporteNoCompletable } from '../../../dominio/errores-de-soporte.js';
+import { SoporteNoCompletable } from '../../errores-de-costo.js';
 import { SoporteDeFaltanteCompletado } from '../../../dominio/eventos.js';
 import type { MovimientoDelKardex } from '../../../dominio/costeo/movimientos-del-kardex.js';
 import { ajusteSegunLaVista, type AjusteDto, type SolicitudDeSoporte } from '../../dto/ajuste.dto.js';

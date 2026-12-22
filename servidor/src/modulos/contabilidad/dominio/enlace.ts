@@ -106,7 +106,7 @@ export class Enlace extends Entidad<EnlaceId> {
   private static cuentasDe(definicion: DefinicionDeRol, llave: DatosDeEnlace['llave']) {
     const propias = llave ? definicion.cuentasPorLlave?.[llave.id] : undefined;
     const nombre = `«${definicion.nombre}»`;
-    if (!propias) return { nombre, soloRubros: definicion.soloRubros, sinIngresos: false };
+    if (!propias) return { nombre, soloRubros: definicion.soloRubros, sinIngresos: definicion.sinIngresos };
     return { ...propias, nombre: `${nombre} para «${llave!.nombre}»` };
   }
 

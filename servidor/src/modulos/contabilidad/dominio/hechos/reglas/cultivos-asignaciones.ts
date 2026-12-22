@@ -13,6 +13,7 @@ import { haber, lineaDelDestino, ORIGENES_DE_CULTIVOS, reversaDeCultivos } from 
 import { glosaDe } from './glosas.js';
 import { RECURSO_DE_MOVIMIENTOS_DE_BANCOS } from './bancos-movimientos.js';
 import { RECURSO_DE_DOCUMENTOS_DE_COMPRA } from './libro-de-compras-registrado.js';
+import { LLAVE_DE_RECUPERACION } from './recuperacion-de-costos.js';
 
 type Asignado = EventosDominio['cultivos.costo_asignado'];
 
@@ -52,7 +53,7 @@ function haberDelCosto(datos: Asignado): Pick<PartidaPlanificada, 'lineas' | 'se
     lineas: haberDelGasto(datos),
     segunElOrigen: {
       origen: origenDelCosto(datos),
-      ejercicioAnterior: [haber('otros_ingresos', todo, { localidadId })],
+      ejercicioAnterior: [haber('otros_ingresos', todo, { llave: LLAVE_DE_RECUPERACION, localidadId })],
       recogidoPorLaApertura: [haber('apertura_por_regularizar', todo, { localidadId })],
     },
   };

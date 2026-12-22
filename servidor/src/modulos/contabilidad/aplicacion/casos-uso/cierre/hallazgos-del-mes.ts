@@ -46,6 +46,19 @@ export function hallazgoDeRegistrosTardios(cantidad: number): HallazgoDeCierre[]
   ];
 }
 
+export function hallazgoDeNotasAntiguas(cantidad: number): HallazgoDeCierre[] {
+  if (cantidad === 0) return [];
+  return [
+    {
+      codigo: 'notas_de_ejercicio_anterior',
+      nivel: 'aviso',
+      mensaje:
+        `${plural(cantidad, 'devolución o rebaja corrige', 'devoluciones o rebajas corrigen')} notas de un año ` +
+        'anterior: revise si el gasto es de otro período.',
+    },
+  ];
+}
+
 export function hallazgoDeReversas(cantidad: number): HallazgoDeCierre[] {
   if (cantidad === 0) return [];
   return [

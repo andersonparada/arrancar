@@ -36,6 +36,8 @@ export interface DefinicionDeRol {
   segunOperacion: boolean;
   /** Solo admite una cuenta de resultados de naturaleza acreedora (de ingreso). */
   soloIngresos: boolean;
+  /** Nunca una cuenta de ingresos, con o sin llave (es un gasto). */
+  sinIngresos: boolean;
   /** Los únicos rubros de cuenta que admite; `null` = cualquiera. */
   soloRubros: readonly Rubro[] | null;
   /** Las llaves con cuentas propias; `null` = todas siguen `soloRubros`. */
@@ -53,6 +55,7 @@ export interface OpcionesDeRol {
   segunOperacion?: boolean;
   soloIngresos?: boolean;
   soloRubros?: readonly Rubro[];
+  sinIngresos?: boolean;
   llaveObligatoria?: boolean;
   cuentasPorLlave?: Readonly<Record<string, CuentasDeLlave>>;
 }
@@ -64,6 +67,7 @@ const POR_OMISION = {
   segunOperacion: false,
   soloIngresos: false,
   soloRubros: null,
+  sinIngresos: false,
   llaveObligatoria: false,
   cuentasPorLlave: null,
 };
@@ -83,6 +87,7 @@ export const rol = (nombre: string, modulos: readonly string[], opciones: Opcion
     segunOperacion: propias.segunOperacion,
     soloIngresos: propias.soloIngresos,
     soloRubros: propias.soloRubros,
+    sinIngresos: propias.sinIngresos,
     llaveObligatoria: propias.llaveObligatoria,
     cuentasPorLlave: propias.cuentasPorLlave,
   };

@@ -7,6 +7,7 @@ import type { ClaveDePeriodo } from '../../dominio/periodo.js';
 import { hechos } from './hechos.tablas.js';
 import { lineasDePartida } from './lineas-de-partida.tablas.js';
 import { partidas } from './partidas.tablas.js';
+import { contarNotasDeEjercicioAnterior } from './consulta-de-notas-antiguas.js';
 
 /** Las partidas contabilizadas del período. */
 const delPeriodo = ({ ejercicio, mes }: ClaveDePeriodo) =>
@@ -101,6 +102,10 @@ export class ConsultasDelCierreDrizzle implements ConsultasDelCierre {
           ),
         ),
     );
+  }
+
+  notasDeEjercicioAnterior(clave: ClaveDePeriodo): Promise<number> {
+    return contarNotasDeEjercicioAnterior(clave);
   }
 
   reversasEnCuentas(clave: ClaveDePeriodo, cuentaIds: readonly string[]): Promise<number> {

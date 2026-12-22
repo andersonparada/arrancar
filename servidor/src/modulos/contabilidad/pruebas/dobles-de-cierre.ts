@@ -178,6 +178,12 @@ export class ConsultasDelCierreFijas implements ConsultasDelCierre {
     return this.tardios;
   }
 
+  notasAntiguas = 0;
+
+  async notasDeEjercicioAnterior(): Promise<number> {
+    return this.notasAntiguas;
+  }
+
   async reversasEnCuentas(): Promise<number> {
     return this.reversas;
   }

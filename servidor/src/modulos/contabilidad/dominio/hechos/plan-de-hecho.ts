@@ -52,6 +52,8 @@ export interface PartidaPlanificada {
   accesoria?: boolean;
   /** El Haber depende de dónde quedó contabilizado el documento de origen (costo asignado a Cultivos): lo decide el procesador. */
   segunElOrigen?: DependenciaDelOrigen;
+  /** Lo pone quien completa la partida según el origen. */
+  aviso?: AvisoDelHecho;
 }
 
 /** Qué cuentas cambian en la reversa de un documento anulado cuando ya no se puede cancelar (V-5). */

@@ -1,6 +1,6 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { MovimientoDelKardex } from '../../../dominio/costeo/movimientos-del-kardex.js';
-import { TipoDeInventarioDistinto } from '../../../dominio/errores-de-tipo.js';
+import { TipoDeInventarioDistinto } from '../../errores-de-costo.js';
 import type { DependenciasDelKardex } from '../../kardex/dependencias-del-kardex.js';
 
 /** El tipo con el que salió del artículo lo que la anulación le devolvería; nulo si no le devuelve existencia. */

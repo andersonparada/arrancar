@@ -1,6 +1,7 @@
 import type { DatosComunes, RenglonDeEvento } from '../../../../core/contratos/inventarios.contratos.js';
 import type { RolDeCuenta } from '../../../../core/contratos/contabilidad.contratos.js';
 import type { EventoParaRegla, LineaPlanificada, PartidaPlanificada, PlanDeHecho } from '../plan-de-hecho.js';
+import { RECUPERACION_DE_COSTOS } from './recuperacion-de-costos.js';
 import { glosaDe } from './glosas.js';
 import {
   costoDeVentas,
@@ -52,12 +53,14 @@ export function segunLaCompra(
   haber: LineaPlanificada[],
 ): PartidaPlanificada['segunElOrigen'] {
   if (!datos.documentoDeCompraId || haber.every(({ rol }) => rol === 'puente_compras_de_inventario')) return undefined;
-  const cambiandoElGasto = (rol: RolDeCuenta) =>
-    haber.map((linea) => (linea.rol === 'puente_compras_de_inventario' ? linea : { rol, debe: 0, haber: linea.haber }));
+  const cambiandoElGasto = (cuenta: { rol: RolDeCuenta; llave?: string }) =>
+    haber.map((linea) =>
+      linea.rol === 'puente_compras_de_inventario' ? linea : { ...cuenta, debe: 0, haber: linea.haber },
+    );
   return {
     origen: { modulo: RECURSO_DE_DOCUMENTOS_DE_COMPRA, documentoId: datos.documentoDeCompraId },
-    ejercicioAnterior: cambiandoElGasto('otros_ingresos'),
-    recogidoPorLaApertura: cambiandoElGasto('apertura_por_regularizar'),
+    ejercicioAnterior: cambiandoElGasto(RECUPERACION_DE_COSTOS),
+    recogidoPorLaApertura: cambiandoElGasto({ rol: 'apertura_por_regularizar' }),
   };
 }
 
@@ -98,7 +101,7 @@ const alGasto: Cargo = (renglon, evento) =>
   partesDelGasto(renglon, { lado: 'debe', cuenta: gastoDelConcepto(renglon.conceptoDeGastoId, evento) });
 
 /** La nota corrigió una factura de un ejercicio cerrado: lo que abonó fue otros ingresos. */
-const aOtrosIngresos: Cargo = (renglon) => partesDelGasto(renglon, { lado: 'debe', cuenta: { rol: 'otros_ingresos' } });
+const aOtrosIngresos: Cargo = (renglon) => partesDelGasto(renglon, { lado: 'debe', cuenta: RECUPERACION_DE_COSTOS });
 
 /** La nota es de un ejercicio anterior: todo, también el IVA no acreditable, va al gasto del concepto. */
 const alGastoEntero: Cargo = (renglon, evento) => [
@@ -132,7 +135,8 @@ export function segunLaNota(
   return {
     lado: 'debe',
     origen: { modulo: RECURSO_DE_DOCUMENTOS_DE_COMPRA, documentoId },
-    siElOrigenAbono: { rol: 'otros_ingresos', lineas: debeCon(aOtrosIngresos) },
+    siElOrigenAbono: { ...RECUPERACION_DE_COSTOS, lineas: debeCon(aOtrosIngresos) },
+    avisoDeEjercicioAnterior: 'nota_de_ejercicio_anterior',
     ejercicioAnterior: debeCon(alGastoEntero),
     recogidoPorLaApertura: debeCon(aLaApertura),
   };

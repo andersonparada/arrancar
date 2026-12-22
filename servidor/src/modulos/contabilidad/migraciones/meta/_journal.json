@@ -169,6 +169,13 @@
       "when": 1797967820356,
       "tag": "0023_ct_inv_configuracion_permanente",
       "breakpoints": true
+    },
+    {
+      "idx": 24,
+      "version": "7",
+      "when": 1797970403746,
+      "tag": "0024_ct_inv_aviso_del_hecho",
+      "breakpoints": true
     }
   ]
 }

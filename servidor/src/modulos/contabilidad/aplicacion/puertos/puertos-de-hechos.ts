@@ -1,3 +1,4 @@
+import type { AvisoDelHecho } from '../../dominio/hechos/plan-de-hecho.js';
 import type { RolDeCuenta } from '../../../core/contratos/contabilidad.contratos.js';
 import type { EstadoDeHecho } from '../../dominio/hechos/estado-de-hecho.js';
 import type { Operador } from '../../../core/compartido/aplicacion/operador.js';
@@ -25,6 +26,7 @@ export interface HechoPorAnotar {
   estado: EstadoDeHecho;
   errorCodigo?: string | null;
   errorDetalle?: string | null;
+  avisoCodigo?: AvisoDelHecho | null;
 }
 
 /** La bandeja de hechos de la empresa. La llave `(empresa, evento)` hace idempotente el procesamiento. */
@@ -45,6 +47,8 @@ export interface RepositorioDeHechos {
   /** Cambia el estado de un hecho ya anotado en esta misma pasada (no suma intentos). */
   resolver(hecho: HechoPorAnotar): Promise<void>;
   /** Devuelve los hechos de esos eventos a `pendiente` (sin error) para que el reproceso los vuelva a contabilizar. */
+  /** Deja en el hecho lo que el contador debe revisar. */
+  ponerAviso(eventoId: string, aviso: AvisoDelHecho): Promise<void>;
   volverAPendiente(eventoIds: readonly string[]): Promise<void>;
 }
 
