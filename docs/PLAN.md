@@ -7623,3 +7623,5 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - **2026-12-22, CT-ORI-b programado (servidor).** La apertura de Activos fijos trae el auxiliar completo, al cancelarla se anulan
   todas las partidas tardías, la vista previa separa la carga inicial y el mes que la apertura incluye tiene su propio mensaje.
   Faltan la pantalla de la vista previa y la validación de `contador-guatemala` («CT-ORI-b hecho», mismo documento).
+- **2026-12-22, CT-ORI-b programado (pantalla).** La vista previa del inicio muestra, por cuenta, carga inicial, movimientos
+  posteriores y total a la apertura (tabla, o bloques en el teléfono). Falta la validación de `contador-guatemala`.
