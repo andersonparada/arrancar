@@ -75,6 +75,17 @@ export class RegistrarAnticipo {
     );
   }
 
+  /**
+   * El anticipo correcto cuando el dinero de uno mal registrado salió a esta persona: se registra ya entregado, con su
+   * constancia, dentro de la transacción en curso. La separación de funciones no lo deja «por pagar»: el dinero ya salió;
+   * queda el aviso y el rastro `autorizar`.
+   */
+  async entregarEnLaTransaccion(operador: Operador, { solicitud, vista }: Datos) {
+    const montoCentavos = montoDelAnticipo(solicitud.monto);
+    const fecha = await fechaDeOperacion(this.dependencias, operador, solicitud.fecha);
+    return this.registrarYPagar(operador, { solicitud, vista, montoCentavos, fecha }, 'efectivo_sin_banco');
+  }
+
   private async registrar(operador: Operador, { solicitud, vista }: Datos) {
     const montoCentavos = montoDelAnticipo(solicitud.monto);
     const fecha = await fechaDeOperacion(this.dependencias, operador, solicitud.fecha);

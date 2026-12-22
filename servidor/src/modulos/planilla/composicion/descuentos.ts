@@ -114,17 +114,21 @@ function controladorDeAbonos(conBancos: ConBancos) {
 }
 
 function controladorDeDescuentos(comunes: DependenciasDeDescuentos, conBancos: ConBancos, crear: CrearDescuento) {
+  const registrar = new RegistrarAnticipo({ ...conBancos, operaciones: new RegistroDeOperacionesDrizzle() });
   return new DescuentosControlador({
     listar: new ListarDescuentos(comunes),
     obtener: new ObtenerDescuento(comunes),
     crear,
     editar: new EditarDescuento({ ...conBancos }),
     terminar: new TerminarDescuento({ ...conBancos }),
-    anular: new AnularDescuento(conBancos),
+    anular: new AnularDescuento({
+      ...conBancos,
+      entregarAnticipo: (operador, datos) => registrar.entregarEnLaTransaccion(operador, datos),
+    }),
     anularCondonacion: new AnularCondonacion(conBancos),
     condonaciones: new ListarCondonaciones(conBancos),
     plan: new PlanDelAnticipo(conBancos),
-    anticipo: new RegistrarAnticipo({ ...conBancos, operaciones: new RegistroDeOperacionesDrizzle() }),
+    anticipo: registrar,
     pagarAnticipo: new PagarAnticipo({ ...conBancos, operaciones: new RegistroDeOperacionesDrizzle() }),
   });
 }

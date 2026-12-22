@@ -1,6 +1,8 @@
 /** PL-8g: sin Bancos, el efectivo de un anticipo se entrega al pagarlo, con firma o huella (§37.20). */
 import { beforeAll, describe, expect, it } from 'vitest';
 import { comoPropietario } from './soporte/consultas-de-propietario.js';
+import { nitValido } from './soporte/escenario-de-documentos.js';
+import { altaDeTrabajador, nuevaPersona } from './planilla-trabajadores.soporte.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import { darDeAltaCuenta, type CuentaDePrueba } from './soporte/escenarios.js';
 import { fijarVariableDePlanilla } from './planilla-pagos.soporte.js';
@@ -9,6 +11,7 @@ import { prepararPlanilla, type EscenarioDePlanilla } from './planilla-planillas
 const entorno = usarEntornoApi();
 let cuenta: CuentaDePrueba;
 let escenario: EscenarioDePlanilla;
+let otro: string;
 
 beforeAll(async () => {
   cuenta = await darDeAltaCuenta(entorno, {
@@ -17,11 +20,23 @@ beforeAll(async () => {
     modulos: ['terceros', 'planilla'],
   });
   escenario = await prepararPlanilla(cuenta);
+  otro = await otraPersona();
   await fijarVariableDePlanilla(entorno, cuenta.empresaId, {
     clave: 'planilla.anticipos.separacion_de_funciones',
     valor: 'avisar',
   });
 });
+
+/** Otra persona de la misma planilla, a quien sí le llegó el dinero. */
+async function otraPersona(): Promise<string> {
+  const terceroId = await nuevaPersona(cuenta, { nit: nitValido('7700001') });
+  const alta = await cuenta.propietario.post(
+    '/api/planilla/trabajadores',
+    altaDeTrabajador({ ...escenario, terceroId }),
+  );
+  if (alta.estado !== 201) throw new Error(JSON.stringify(alta.cuerpo));
+  return alta.cuerpo.trabajador.id;
+}
 
 const registrar = (cambios: Record<string, unknown>) =>
   cuenta.propietario.post('/api/planilla/anticipos', {
@@ -66,5 +81,68 @@ describe('la constancia de entrega sin Bancos', () => {
     );
 
     await expect(sinEntrega).rejects.toThrow('anticipo_sin_entrega');
+  });
+});
+
+const anularPorError = async (cambios: Record<string, unknown>) => {
+  const { cuerpo } = await registrar({ constancia: 'firma' });
+  const respuesta = await cuenta.propietario.post(`/api/planilla/descuentos/${cuerpo.descuento.id}/anular`, {
+    motivo: 'El anticipo se registró en la persona equivocada',
+    causa: 'registro_por_error',
+    ...cambios,
+  });
+  return { id: cuerpo.descuento.id as string, respuesta };
+};
+
+describe('un anticipo entregado sin Bancos y registrado por error', () => {
+  it('pide decir si salió el dinero', async () => {
+    const { respuesta } = await anularPorError({});
+
+    expect(respuesta.cuerpo.error.codigo).toBe('dinero_de_la_caja_obligatorio');
+  });
+
+  it.each([
+    ['lo_devolvio', 'registre_un_abono'],
+    ['no_se_cobrara', 'condone_el_anticipo'],
+  ])('con %s no anula y dice el camino', async (dineroDeLaCaja, codigo) => {
+    const { respuesta } = await anularPorError({ dineroDeLaCaja });
+
+    expect([respuesta.estado, respuesta.cuerpo.error.codigo]).toEqual([409, codigo]);
+  });
+
+  it('si no salió se anula sin condonar, con su marca y la constancia conservada', async () => {
+    const { id, respuesta } = await anularPorError({ dineroDeLaCaja: 'no_salio' });
+
+    expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(200);
+    expect(respuesta.cuerpo).toMatchObject({ estado: 'anulado', anuladoPorError: true, dineroDeLaCaja: 'no_salio' });
+    const filas = await comoPropietario('select 1 from planilla.entregas_de_anticipos where descuento_id = $1', [id]);
+    expect(filas).toHaveLength(1);
+    const condonadas = await comoPropietario('select 1 from planilla.condonaciones where descuento_id = $1', [id]);
+    expect(condonadas).toHaveLength(0);
+  });
+
+  it('si salió a otra persona crea el anticipo correcto en la misma operación', async () => {
+    const correcto = { trabajadorId: otro, monto: '300.00', pagador: 'Caja de la finca', constancia: 'huella' };
+
+    const { respuesta } = await anularPorError({ dineroDeLaCaja: 'a_otra_persona', correcto });
+
+    expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(200);
+    const nuevo = await cuenta.propietario.get(
+      `/api/planilla/descuentos/${respuesta.cuerpo.corregidoEnDescuentoId}`,
+    );
+    expect(nuevo.cuerpo).toMatchObject({ trabajadorId: otro, estado: 'vigente', montoTotal: '300.00' });
+  });
+
+  it('el anticipo correcto no puede ser de la misma persona', async () => {
+    const correcto = {
+      trabajadorId: escenario.trabajadorId,
+      monto: '300.00',
+      pagador: 'Caja de la finca',
+      constancia: 'firma',
+    };
+
+    const { respuesta } = await anularPorError({ dineroDeLaCaja: 'a_otra_persona', correcto });
+
+    expect(respuesta.cuerpo.error.codigo).toBe('anticipo_correcto_invalido');
   });
 });

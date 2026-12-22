@@ -8,7 +8,7 @@ import {
   type ConstanciaDeDescuento,
   type PagoDeAnticipo,
 } from '../../dominio/datos-de-descuento.js';
-import { DescuentoProgramado } from '../../dominio/descuento-programado.js';
+import { DescuentoProgramado, type PropiedadesDeDescuento } from '../../dominio/descuento-programado.js';
 import type { SumasDeAbonos } from './abonos-de-descuentos.drizzle.js';
 import type { descuentosProgramados } from './descuentos-programados.tablas.js';
 
@@ -113,6 +113,17 @@ const columnasDelCierre = (cierre: CierreDelDescuento | null) =>
     ? { causaDelCierre: null, abonoQueCerroId: null }
     : { causaDelCierre: cierre.causa, abonoQueCerroId: cierre.abonoId };
 
+/** La marca de error de registro, si la fila la trae. */
+const porErrorDe = (fila: Fila) =>
+  fila.anuladoPorError
+    ? { dineroDeLaCaja: fila.dineroDeLaCaja, corregidoEnDescuentoId: fila.corregidoEnDescuentoId }
+    : null;
+
+const columnasDelError = (porError: PropiedadesDeDescuento['porError']) =>
+  porError
+    ? { anuladoPorError: true, ...porError }
+    : { anuladoPorError: false, dineroDeLaCaja: null, corregidoEnDescuentoId: null };
+
 /** Las columnas del pago del anticipo; vacías si no lo lleva. */
 const columnasDelPago = (pago: PagoDeAnticipo | null) =>
   pago === null
@@ -135,6 +146,15 @@ function terminadoPorDe(fila: Fila, saldoCentavos: number | null): DescuentoDto[
   return esEmbargo(fila.clase) && conSaldo ? 'fin_de_la_relacion' : 'cubierto';
 }
 
+/** Quién lo registró y pagó y, si se anuló por error, su marca. */
+const usuariosYErrorDe = (fila: Fila) => ({
+  registradoPor: fila.creadoPor,
+  pagadoPor: fila.pagadoPor,
+  anuladoPorError: fila.anuladoPorError,
+  dineroDeLaCaja: fila.dineroDeLaCaja,
+  corregidoEnDescuentoId: fila.corregidoEnDescuentoId,
+});
+
 /** Traduce entre la fila de la tabla, la entidad y lo que ve la pantalla. */
 export const mapeadorDeDescuento = {
   aEntidad(fila: Fila): DescuentoProgramado {
@@ -148,6 +168,7 @@ export const mapeadorDeDescuento = {
       constancia: constanciaDe(fila),
       pago: pagoDe(fila),
       cierre: cierreDe(fila),
+      porError: porErrorDe(fila),
     });
   },
 
@@ -163,6 +184,7 @@ export const mapeadorDeDescuento = {
       ...columnasDeLaConstancia(p.constancia),
       ...columnasDelPago(p.pago),
       ...columnasDelCierre(p.cierre),
+      ...columnasDelError(p.porError),
     };
   },
 
@@ -188,8 +210,7 @@ export const mapeadorDeDescuento = {
       terminadoPor: terminadoPorDe(fila, saldo),
       ...columnasDeLaConstancia(constanciaDe(fila)),
       ...columnasDelPago(pagoDe(fila)),
-      registradoPor: fila.creadoPor,
-      pagadoPor: fila.pagadoPor,
+      ...usuariosYErrorDe(fila),
     };
   },
 };

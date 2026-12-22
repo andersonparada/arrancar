@@ -22,6 +22,13 @@ import {
   revisarAnulacionPorError,
   type CausaDeAnulacion,
 } from './anulacion-por-error.js';
+import {
+  preguntaPorLaCaja,
+  reversarAnticipoPorError,
+  type DependenciasDeAnticipoPorError,
+  type RespuestaDeLaCaja,
+} from './anticipo-por-error.js';
+import type { DescuentoProgramado } from '../../../dominio/descuento-programado.js';
 import { informarAnulacionDeDeuda, type DependenciasDeDeudaPorDanos } from './deuda-por-danos.js';
 import { AnticipoSinReversaEnBancos } from './errores-de-anticipos.js';
 import { publicarAnticipoAnulado } from './eventos-de-anticipos.js';
@@ -39,9 +46,15 @@ export type DependenciasDeAnulacion = DependenciasDeDescuentos &
     bancos: Pick<OrdenesABancos, 'anularMovimiento' | 'cuentaDelMovimiento'>;
     periodos: PeriodosContables;
     politicas: PoliticasDeAnticipos;
+    entregarAnticipo: DependenciasDeAnticipoPorError['entregarAnticipo'];
   };
 
-type Datos = { descuentoId: string; motivo: string; vista: VistaDeDescuentos; causa?: CausaDeAnulacion | undefined };
+type Datos = RespuestaDeLaCaja & {
+  descuentoId: string;
+  motivo: string;
+  vista: VistaDeDescuentos;
+  causa?: CausaDeAnulacion | undefined;
+};
 
 /**
  * Un anticipo pagado por Bancos se reversa entero: no puede tener abonos, reintegros ni condonaciones, o el saldo del
@@ -55,6 +68,12 @@ async function exigirEntregaReversible(
   if (aCentavos(antes.abonado ?? '0') > 0) throw new AnticipoConAbonos();
   if (aCentavos(antes.reintegrado ?? '0') > 0) throw new AnticipoConReintegros();
   if (await condonaciones.hayDe(antes.id)) throw new AnticipoConCondonacion();
+}
+
+/** La deuda anulada por error solo lleva la marca; la del anticipo ya trae lo que pasó con el dinero. */
+function marcarSiNoLoEsta(descuento: DescuentoProgramado): void {
+  if (descuento.instantanea().porError) return;
+  descuento.marcarErrorDeRegistro({ dineroDeLaCaja: null, corregidoEnDescuentoId: null });
 }
 
 export class AnularDescuento {
@@ -95,12 +114,36 @@ export class AnularDescuento {
       ? await revisarAnulacionPorError(this.dependencias, { operador, antes, vista })
       : await this.revisarCondonacion(operador, { antes, vista });
     const condona = !porError && advertencias.length > 0;
-    await this.anularElPago(operador, { antes, motivo });
+    advertencias.push(...(await this.deshacerElPago(operador, { datos, antes, descuento, porError })));
     if (condona) await registrarCondonacion(this.dependencias, { operador, antes, motivo, origen: 'anular' });
     await descuentos.guardar(descuento);
     if (porError) await informarAnulacionDeDeuda(this.dependencias, { operador, descuento: antes });
     await this.dejarRastro({ antes, motivo, condona, porError });
     return { ...proyectarDescuento(await consultas.obtener(descuentoId), vista), advertencias };
+  }
+
+  /** Lo entregado se deshace según cómo salió; un anticipo mal registrado además responde por la caja. */
+  private async deshacerElPago(
+    operador: Operador,
+    pago: { datos: Datos; antes: DescuentoDto; descuento: DescuentoProgramado; porError: boolean },
+  ) {
+    const { datos, antes, descuento, porError } = pago;
+    if (porError && preguntaPorLaCaja(antes)) {
+      return this.reversarLaEntrega(operador, { datos, antes, descuento });
+    }
+    await this.anularElPago(operador, { antes, motivo: datos.motivo });
+    if (porError) marcarSiNoLoEsta(descuento);
+    return [];
+  }
+
+  private async reversarLaEntrega(
+    operador: Operador,
+    { datos, antes, descuento }: { datos: Datos; antes: DescuentoDto; descuento: DescuentoProgramado },
+  ) {
+    const pedido = { operador, antes, vista: datos.vista, respuesta: datos };
+    const { marca, advertencias } = await reversarAnticipoPorError(this.dependencias, pedido);
+    descuento.marcarErrorDeRegistro(marca);
+    return advertencias;
   }
 
   /** `cerrar` con el saldo condonado si condona, y `anular` con el descuento como estaba (y la marca de error). */

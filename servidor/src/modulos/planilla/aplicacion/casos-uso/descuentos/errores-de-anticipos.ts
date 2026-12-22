@@ -29,3 +29,17 @@ export class AnticipoSinReversaEnBancos extends ReglaDeNegocioInfringida {
     );
   }
 }
+
+/** El dinero sí se movió: no es un error de registro, hay otro camino (HTTP 409). */
+export class NoEsErrorDeRegistro extends RecursoEnUso {
+  override readonly codigo: string;
+
+  constructor(camino: 'registre_un_abono' | 'condone_el_anticipo') {
+    super(
+      camino === 'registre_un_abono'
+        ? 'Si el trabajador devolvió el dinero, no lo anule: registre un abono.'
+        : 'Si el dinero salió y no se le va a cobrar, es una condonación: termine o anule el anticipo sin marcar error.',
+    );
+    this.codigo = camino;
+  }
+}

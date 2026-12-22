@@ -2,6 +2,7 @@ import type { ConstanciaDeEntrega } from '../../dominio/pagos/datos-de-pago.js';
 import {
   esEmbargo,
   type ClaseDeDescuento,
+  type DineroDeLaCaja,
   type EstadoDeDescuento,
   type FormaDeDescuento,
   type FormaDePagoDeAnticipo,
@@ -77,6 +78,10 @@ export interface DescuentoDto {
   /** El usuario que lo registró y, si es un anticipo pagado, el que lo pagó (separación de funciones). */
   registradoPor: string | null;
   pagadoPor: string | null;
+  /** Anulado porque se registró mal; no es condonación (§37.20). */
+  anuladoPorError?: boolean;
+  dineroDeLaCaja?: DineroDeLaCaja | null;
+  corregidoEnDescuentoId?: string | null;
 }
 
 /** Lo que se escribe de un descuento; el dinero va como texto y el concepto, si falta, es el de sistema de la clase. */

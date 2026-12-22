@@ -16,12 +16,22 @@ import { CondonarSinPermiso } from './errores-de-anticipos.js';
 export const CAUSAS_DE_ANULACION = ['registro_por_error', 'condonacion'] as const;
 export type CausaDeAnulacion = (typeof CAUSAS_DE_ANULACION)[number];
 
+/** Un anticipo entregado sin Bancos ni retiro también se puede haber registrado mal; uno por pagar se anula como siempre. */
+function anticipoPorError(antes: DescuentoDto): boolean {
+  if (antes.estado === 'por_pagar') return false;
+  if (antes.movimientoId !== null || antes.formaDePago === 'efectivo_de_retiro')
+    throw new RegistroPorErrorSoloEnDeudas();
+  return true;
+}
+
 /**
- * ¿Se anula por error de registro? En una deuda con el patrono hay que decirlo; las demás clases no lo ofrecen.
+ * ¿Se anula por error de registro? En una deuda con el patrono hay que decirlo; en un anticipo es opcional y las demás
+ * clases no lo ofrecen.
  * @throws CausaDeAnulacionObligatoria o RegistroPorErrorSoloEnDeudas
  */
 export function esPorErrorDeRegistro(antes: DescuentoDto, causa: CausaDeAnulacion | undefined): boolean {
   if (antes.clase !== 'deuda_con_el_patrono') {
+    if (causa === 'registro_por_error' && antes.clase === 'anticipo') return anticipoPorError(antes);
     if (causa === 'registro_por_error') throw new RegistroPorErrorSoloEnDeudas();
     return false;
   }
@@ -39,7 +49,7 @@ const tieneMovimientos = (antes: DescuentoDto): boolean =>
 
 const AVISO_QUIEN_LO_HIZO: AvisoDePago = {
   codigo: 'anula_quien_registro',
-  detalle: 'Usted registró esta deuda y también la anula por error de registro',
+  detalle: 'Usted registró esta deuda o anticipo y también lo anula por error de registro',
 };
 
 /** Préstamo y tienda no hacen partida al registrarse: la salida del dinero o la venta se revisa aparte. */
@@ -60,7 +70,8 @@ export async function revisarAnulacionPorError(
   const { operador, antes, vista } = datos;
   if (!vista.condonarAnticipos) throw new CondonarSinPermiso();
   if (tieneMovimientos(antes) || (await condonaciones.hayDe(antes.id))) throw new RegistroPorErrorConMovimientos();
-  const avisos: AvisoDePago[] = antes.subtipoDeDeuda === 'danos' ? [] : [AVISO_REVISAR_SALIDA];
+  const sinRevisar = antes.clase === 'anticipo' || antes.subtipoDeDeuda === 'danos';
+  const avisos: AvisoDePago[] = sinRevisar ? [] : [AVISO_REVISAR_SALIDA];
   if (antes.registradoPor !== operador.usuarioId) return avisos;
   if ((await politicas.separacionDeFunciones(operador)) === 'bloquear') throw new QuienRegistroOPagoNoCondona();
   return [AVISO_QUIEN_LO_HIZO, ...avisos];

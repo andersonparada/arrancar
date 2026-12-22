@@ -100,8 +100,7 @@ export class DescuentosControlador {
   anular = (solicitud: FastifyRequest<{ Params: ParamsDescuento; Body: AnulacionDeDescuentoSolicitada }>) =>
     this.casosDeUso.anular.ejecutar(operadorDe(solicitud), {
       descuentoId: solicitud.params.descuentoId,
-      motivo: solicitud.body.motivo,
-      causa: solicitud.body.causa,
+      ...solicitud.body,
       vista: vistaDeDescuentosDe(solicitud),
     });
 

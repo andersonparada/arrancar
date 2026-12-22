@@ -5,6 +5,7 @@ import {
   esCondonable,
   type CierreDelDescuento,
   type DatosDeDescuento,
+  type DineroDeLaCaja,
   type EstadoDeDescuento,
   type PagoDeAnticipo,
 } from './datos-de-descuento.js';
@@ -55,6 +56,14 @@ export interface PropiedadesDeDescuento extends DatosDeDescuento, UbicacionDeDes
   pago: PagoDeAnticipo | null;
   /** Por qué está terminado o anulado; `null` si no lo está (§37.14). */
   cierre: CierreDelDescuento | null;
+  /** Marca de un descuento anulado porque se registró mal (§37.20); `null` o ausente en los demás. */
+  porError?: AnulacionPorError | null;
+}
+
+/** En un anticipo sin Bancos ni retiro dice si el dinero salió de la caja y, si fue a otra persona, cuál es el correcto. */
+export interface AnulacionPorError {
+  dineroDeLaCaja: DineroDeLaCaja | null;
+  corregidoEnDescuentoId: string | null;
 }
 
 /**
@@ -199,6 +208,11 @@ export class DescuentoProgramado extends Entidad<DescuentoProgramadoId> {
       motivo,
       cierre: { causa: 'anulacion', abonoId: null },
     };
+  }
+
+  /** Solo en la misma acción que lo anula: la base no deja poner ni cambiar la marca después. */
+  marcarErrorDeRegistro(marca: AnulacionPorError): void {
+    this.propiedades = { ...this.propiedades, porError: marca };
   }
 
   private exigirVigente(): void {

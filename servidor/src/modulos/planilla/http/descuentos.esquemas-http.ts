@@ -1,5 +1,6 @@
 import { CAUSAS_DE_ANULACION } from '../aplicacion/casos-uso/descuentos/anulacion-por-error.js';
 import { z } from 'zod';
+import { RESPUESTAS_SOBRE_LA_CAJA } from '../aplicacion/casos-uso/descuentos/anticipo-por-error.js';
 import { CONSTANCIAS } from '../dominio/pagos/datos-de-pago.js';
 import {
   decimalOpcional,
@@ -104,6 +105,19 @@ export const esquemaMotivoDeDescuento = z.object({ motivo: textoObligatorio(300)
 /** Anular una deuda con el patrono además dice por qué: se registró por error o se perdona (sin valor propuesto). */
 export const esquemaAnulacionDeDescuento = esquemaMotivoDeDescuento.extend({
   causa: z.enum(CAUSAS_DE_ANULACION).optional(),
+  /** Solo al anular por error un anticipo entregado sin Bancos ni retiro: «¿Salió el dinero de la caja?». */
+  dineroDeLaCaja: z.enum(RESPUESTAS_SOBRE_LA_CAJA).optional(),
+  correcto: z
+    .object({
+      trabajadorId: idObligatorio(),
+      monto: z.string().trim().min(1, 'Campo obligatorio.').max(15),
+      pagador: z.string().trim().min(3).max(150),
+      constancia: z.enum(CONSTANCIAS),
+      fecha: fechaOpcional(),
+      cuota: decimalOpcional(2),
+      autorizacionEscrita: z.boolean().default(false),
+    })
+    .optional(),
 });
 
 export const esquemaParamsDescuento = z.object({ descuentoId: z.uuid() });

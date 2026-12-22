@@ -13,7 +13,10 @@ export class RegistroPorErrorSoloEnDeudas extends DescuentoInvalido {
   override readonly codigo = 'registro_por_error_solo_en_deudas';
 
   constructor() {
-    super('Anular por error de registro solo aplica a una deuda con el patrono.', { campo: 'causa' });
+    super(
+      'Anular por error de registro aplica a una deuda con el patrono o a un anticipo entregado sin Bancos ni retiro.',
+      { campo: 'causa' },
+    );
   }
 }
 
@@ -23,5 +26,23 @@ export class RegistroPorErrorConMovimientos extends ReglaDeNegocioInfringida {
 
   constructor() {
     super('La deuda ya tiene abonos, reintegros o condonaciones: no se puede anular por error de registro.');
+  }
+}
+
+/** En un anticipo entregado sin Bancos hay que decir qué pasó con el dinero; no hay valor propuesto (§37.20). */
+export class DineroDeLaCajaObligatorio extends DescuentoInvalido {
+  override readonly codigo = 'dinero_de_la_caja_obligatorio';
+
+  constructor() {
+    super('Diga si el dinero salió de la caja.', { campo: 'dineroDeLaCaja' });
+  }
+}
+
+/** Faltan o no sirven los datos del anticipo correcto, cuando el dinero salió a otra persona. */
+export class AnticipoCorrectoInvalido extends DescuentoInvalido {
+  override readonly codigo = 'anticipo_correcto_invalido';
+
+  constructor(mensaje: string) {
+    super(mensaje, { campo: 'correcto' });
   }
 }
