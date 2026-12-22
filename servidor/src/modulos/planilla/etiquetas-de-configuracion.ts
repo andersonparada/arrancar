@@ -17,6 +17,22 @@ export const ETIQUETAS_DE_PLANILLA: EtiquetasDeConfiguracion = {
     reabrir: 'Volver a cobrar el descuento',
     rechazar: 'No dejar anular',
   },
+  'planilla.anticipos.tratamiento_de_condonacion': {
+    ingreso_afecto_en_planilla: 'Sumarlo a la planilla como ingreso afecto a IGSS e ISR',
+    solo_avisar: 'Solo avisar al contador',
+  },
+  'planilla.anticipos.tratamiento_de_condonacion_de_danos': {
+    ingreso_afecto_en_planilla: 'Sumarlo a la planilla como ingreso afecto a IGSS e ISR',
+    solo_avisar: 'Solo avisar al contador',
+  },
+  'planilla.descuentos.aumento_de_deuda': {
+    avisar: 'Avisar y dejar seguir',
+    exigir_constancia: 'Exigir la constancia del aumento',
+  },
+  'planilla.descuentos.forma_de_reintegro': {
+    en_planilla: 'En la siguiente planilla',
+    por_bancos: 'Por transferencia o cheque',
+  },
   'planilla.retiros.tope': { por_pagar: 'Hasta lo pendiente de pago', sin_tope: 'Sin tope' },
   'planilla.retiros.separacion_de_funciones': { avisar: 'Avisar y dejar seguir', bloquear: 'Bloquear' },
   'planilla.isr.mes_de_retencion': { devengo: 'Mes de devengo', pago: 'Mes de pago' },
