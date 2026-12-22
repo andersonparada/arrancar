@@ -2,8 +2,11 @@ import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/erro
 import type { Auditoria } from '../../../../core/compartido/aplicacion/auditoria.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { UnidadDeTrabajo } from '../../../../core/compartido/aplicacion/unidad-de-trabajo.js';
+import type { PublicadorEventos } from '../../../../core/compartido/aplicacion/publicador-eventos.js';
+import type { Reloj } from '../../../../core/compartido/aplicacion/reloj.js';
 import { DatoInvalido } from '../../../../core/compartido/dominio/errores.js';
-import { exigirMarcaCambiable } from '../../../dominio/marca-de-inventario.js';
+import { MarcaDeInventarioCambiada } from '../../../dominio/eventos.js';
+import { exigirMarcaCambiable, type LineaParaMarcar } from '../../../dominio/marca-de-inventario.js';
 import type { AvisosDeMarca, MarcasDeInventario } from '../../puertos/puertos-de-marca-de-inventario.js';
 
 interface Dependencias {
@@ -11,6 +14,8 @@ interface Dependencias {
   marcas: MarcasDeInventario;
   avisos: AvisosDeMarca;
   auditoria: Auditoria;
+  publicadorEventos: PublicadorEventos;
+  reloj: Reloj;
 }
 
 export interface CambioDeMarca {
@@ -45,24 +50,50 @@ export class CambiarMarcaDeInventario {
    * @throws MotivoDeMarcaFaltante si falta el motivo.
    * @throws lo que lance un módulo que ya costeó la línea (Cultivos con asignaciones vigentes) al ponerle la marca.
    */
-  async ejecutar(operador: Operador, { lineaId, documentoId, esInventario, motivo }: CambioDeMarca): Promise<void> {
-    const { unidadDeTrabajo, marcas, auditoria, avisos } = this.dependencias;
-    const limpio = motivo.trim();
-    if (!limpio) throw new MotivoDeMarcaFaltante();
+  async ejecutar(operador: Operador, cambio: CambioDeMarca): Promise<void> {
+    const { unidadDeTrabajo, marcas, avisos } = this.dependencias;
+    const motivo = cambio.motivo.trim();
+    if (!motivo) throw new MotivoDeMarcaFaltante();
+    const { lineaId, documentoId, esInventario } = cambio;
     return unidadDeTrabajo.ejecutar(operador, async () => {
       const linea = await marcas.buscar(lineaId, documentoId);
       if (!linea) throw new RecursoNoEncontrado('La línea del documento');
       exigirMarcaCambiable(linea, esInventario);
       if (linea.esInventario === esInventario) return;
       if (esInventario) await avisos.avisarPorMarcar(operador, { lineaId, documentoId });
-      await marcas.cambiar(lineaId, esInventario);
-      await auditoria.registrar({
-        recurso: 'libro-de-compras.documentos',
-        registroId: documentoId,
-        accion: 'corregir',
-        anterior: { lineaId, numeroDeLinea: linea.numero, esInventario: linea.esInventario },
-        motivo: limpio,
-      });
+      // La orden solo la manda Inventarios, así que al ponerla el costo va al puente.
+      await marcas.cambiar(lineaId, { esInventario, enPuenteDeInventario: esInventario });
+      await this.auditar(linea, motivo);
+      if (linea.enPuenteDeInventario !== esInventario) await this.publicar(operador, linea, esInventario);
     });
+  }
+
+  private auditar(linea: LineaParaMarcar, motivo: string): Promise<void> {
+    const { lineaId, documentoId, numero, esInventario, enPuenteDeInventario } = linea;
+    return this.dependencias.auditoria.registrar({
+      recurso: 'libro-de-compras.documentos',
+      registroId: documentoId,
+      accion: 'corregir',
+      anterior: { lineaId, numeroDeLinea: numero, esInventario, enPuenteDeInventario },
+      motivo,
+    });
+  }
+
+  private async publicar(operador: Operador, linea: LineaParaMarcar, haciaElPuente: boolean): Promise<void> {
+    const { publicadorEventos, reloj } = this.dependencias;
+    const { documentoId, lineaId, conceptoId, esNotaDeCredito, costoCentavos, ivaNoAcreditableCentavos } = linea;
+    await publicadorEventos.publicar([
+      new MarcaDeInventarioCambiada({
+        empresaId: operador.empresaId,
+        documentoId,
+        lineaId,
+        conceptoId,
+        esNotaDeCredito,
+        haciaElPuente,
+        costoCentavos,
+        ivaNoAcreditableCentavos,
+        fecha: await reloj.hoy(operador),
+      }),
+    ]);
   }
 }

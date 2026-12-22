@@ -1,3 +1,4 @@
+import type { LineasGuardadas } from '../dominio/datos-del-evento-de-registro.js';
 import type { Operador } from '../../core/compartido/aplicacion/operador.js';
 import type { DocumentoParaDestino } from '../../core/contratos/libro-de-compras.contratos.js';
 import type {
@@ -78,8 +79,14 @@ export class ConsultasDeDocumentosEnMemoria implements ConsultasDeDocumentos {
 export class RepositorioDeDocumentosEnMemoria implements RepositorioDeDocumentos {
   readonly agregados: DocumentoDeCompra[] = [];
 
-  async agregar(documento: DocumentoDeCompra): Promise<void> {
+  async agregar(documento: DocumentoDeCompra, enPuente: ReadonlySet<number>): Promise<LineasGuardadas> {
     this.agregados.push(documento);
+    return new Map(
+      documento.lineas.map(({ numero }) => [
+        numero,
+        { lineaId: `linea-${numero}`, enPuenteDeInventario: enPuente.has(numero) },
+      ]),
+    );
   }
 
   async buscarRepetido(clave: ClaveDeDocumento): Promise<{ id: string } | null> {

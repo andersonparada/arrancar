@@ -1,3 +1,4 @@
+import type { ModulosActivosDeLaCuenta } from '../../core/mediador/aplicacion/puertos/modulos-activos-de-la-cuenta.js';
 import {
   AuditoriaEnMemoria,
   PublicadorEventosEnMemoria,
@@ -133,6 +134,7 @@ export function crearEscenario() {
     auditoria: AuditoriaEnMemoria;
     publicadorEventos: PublicadorEventosEnMemoria;
     retenciones: RetencionesDeUnDocumento;
+    modulosActivos: ModulosActivosDeLaCuenta;
   } = {
     unidadDeTrabajo: new UnidadDeTrabajoEnMemoria(),
     reloj: new RelojFijo('2026-10-04'),
@@ -157,6 +159,7 @@ export function crearEscenario() {
     publicadorEventos,
     enteros,
     retenciones,
+    modulosActivos: { activosPara: async () => new Set(['inventarios']) },
   };
   return {
     proveedores,

@@ -1,3 +1,4 @@
+import type { LineasGuardadas } from '../../dominio/datos-del-evento-de-registro.js';
 import type { ContextoEmpresa } from '../../../core/compartido/aplicacion/contexto-empresa.js';
 import type { Operador } from '../../../core/compartido/aplicacion/operador.js';
 import type { TotalesEnMoneda } from '../../dominio/tope-de-notas.js';
@@ -94,7 +95,8 @@ export interface ClaveDeDocumento {
 
 /** Guarda documentos nuevos y busca repetidos; RLS limita todo a la empresa de la transacción. */
 export interface RepositorioDeDocumentos {
-  agregar(documento: DocumentoDeCompra): Promise<void>;
+  /** Guarda el documento; `enPuente` son los números de las líneas cuyo costo va al puente de inventario. */
+  agregar(documento: DocumentoDeCompra, enPuente: ReadonlySet<number>): Promise<LineasGuardadas>;
   /** Un documento vigente de la empresa activa que choca con la clave (SAT, FEL o del proveedor). */
   buscarRepetido(clave: ClaveDeDocumento): Promise<{ id: string } | null>;
 }

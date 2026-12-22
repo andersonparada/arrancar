@@ -316,6 +316,13 @@
       "when": 1796268181150,
       "tag": "0044_cu_0d_no_asignable_a_produccion",
       "breakpoints": true
+    },
+    {
+      "idx": 45,
+      "version": "7",
+      "when": 1797934151744,
+      "tag": "0045_ct_inv_puente_de_inventario",
+      "breakpoints": true
     }
   ]
 }

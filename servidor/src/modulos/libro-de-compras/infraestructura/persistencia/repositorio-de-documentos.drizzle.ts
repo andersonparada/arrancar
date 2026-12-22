@@ -1,3 +1,4 @@
+import type { LineasGuardadas } from '../../dominio/datos-del-evento-de-registro.js';
 import { and, eq, or, sql, type SQL } from 'drizzle-orm';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type { ClaveDeDocumento, RepositorioDeDocumentos } from '../../aplicacion/puertos/puertos-de-documentos.js';
@@ -34,12 +35,20 @@ const deLaFel = (clave: ClaveDeDocumento): SQL | undefined =>
 
 /** La tabla tiene seguridad por empresa (RLS): ninguna consulta necesita filtrar por empresa. */
 export class RepositorioDeDocumentosDrizzle implements RepositorioDeDocumentos {
-  async agregar(documento: DocumentoDeCompra): Promise<void> {
+  async agregar(documento: DocumentoDeCompra, enPuente: ReadonlySet<number>): Promise<LineasGuardadas> {
     const filas = mapeadorDeDocumento.aFilas(documento);
     const transaccion = transaccionEnCurso();
     await transaccion.insert(documentos).values(filas.documento);
-    await transaccion.insert(lineasDeDocumento).values(filas.lineas);
+    const guardadas = await transaccion
+      .insert(lineasDeDocumento)
+      .values(filas.lineas.map((fila) => ({ ...fila, enPuenteDeInventario: enPuente.has(fila.numero) })))
+      .returning({
+        lineaId: lineasDeDocumento.id,
+        numero: lineasDeDocumento.numero,
+        enPuenteDeInventario: lineasDeDocumento.enPuenteDeInventario,
+      });
     if (filas.retenciones.length > 0) await transaccion.insert(retenciones).values(filas.retenciones);
+    return new Map(guardadas.map(({ numero, ...linea }) => [numero, linea]));
   }
 
   async buscarRepetido(clave: ClaveDeDocumento): Promise<{ id: string } | null> {

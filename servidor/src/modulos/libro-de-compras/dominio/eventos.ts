@@ -4,15 +4,25 @@ import type {
   DatosDeDocumentoAnulado,
   DatosDeDocumentoRegistrado,
 } from '../../core/contratos/libro-de-compras.contratos.js';
+import type { DatosDeCambioDeMarca } from '../../core/contratos/libro-de-compras-inventario.contratos.js';
 
 export type { DatosDeBajaDeDocumentoDeCompra, DatosDeDocumentoAnulado, DatosDeDocumentoRegistrado };
 
-/** Un documento quedó registrado en el libro (lo contabiliza Contabilidad en la misma transacción). Versión 2. */
+/** Un documento quedó registrado en el libro (lo contabiliza Contabilidad en la misma transacción). Versión 3. */
 export class DocumentoRegistrado extends EventoDominio<DatosDeDocumentoRegistrado> {
   readonly nombre = 'libro-de-compras.documento_registrado';
-  override readonly version = 2;
+  override readonly version = 3;
 
   constructor(datos: DatosDeDocumentoRegistrado) {
+    super(datos);
+  }
+}
+
+/** El costo de una línea entró o salió del puente de compras de inventario. */
+export class MarcaDeInventarioCambiada extends EventoDominio<DatosDeCambioDeMarca> {
+  readonly nombre = 'libro-de-compras.marca_de_inventario_cambiada';
+
+  constructor(datos: DatosDeCambioDeMarca) {
     super(datos);
   }
 }

@@ -14,9 +14,22 @@ function cuentaDelGasto(linea: LineaDeDocumentoRegistrado): Pick<LineaPlanificad
     : { rol: 'gasto_por_concepto', llave: linea.conceptoId };
 }
 
+/**
+ * La línea de inventario cuyo costo está en el puente: el puente lleva lo mismo que el kardex (`total − IVA + IVA no
+ * acreditable`) en una sola línea, así que recibir la mercadería lo cancela al centavo.
+ */
+function lineasDelPuente(linea: LineaDeDocumentoRegistrado, lado: 'debe' | 'haber'): LineaPlanificada[] {
+  const enLado = (monto: number) => (lado === 'debe' ? { debe: monto, haber: 0 } : { debe: 0, haber: monto });
+  return [
+    { rol: 'puente_compras_de_inventario', ...enLado(costoSinIva(linea) + linea.ivaNoAcreditableCentavos) },
+    { rol: 'iva_credito_fiscal', ...enLado(linea.ivaCentavos - linea.ivaNoAcreditableCentavos) },
+  ];
+}
+
 /** Las líneas de gasto y de IVA de un documento, del lado de la compra: lo que sube el gasto y el crédito fiscal. */
 export function lineasDeCostoDeLaCompra(lineas: readonly LineaDeDocumentoRegistrado[]): LineaPlanificada[] {
   return lineas.flatMap((linea) => {
+    if (linea.enPuenteDeInventario) return lineasDelPuente(linea, 'debe');
     const gasto = cuentaDelGasto(linea);
     return [
       { ...gasto, debe: costoSinIva(linea), haber: 0 },
@@ -43,6 +56,8 @@ export function lineasDeCostoDeLaNota(
   ejercicioCerrado: boolean,
 ): LineaPlanificada[] {
   return lineas.flatMap((linea) => {
+    // La nota de una línea del puente abona el puente aunque el ejercicio de la factura esté cerrado.
+    if (linea.enPuenteDeInventario) return lineasDelPuente(linea, 'haber');
     const normal = cuentaDelGasto(linea);
     const gasto = ejercicioCerrado && !linea.esActivoFijo ? { rol: 'otros_ingresos' as const } : normal;
     return [

@@ -53,7 +53,8 @@ export class ReglaDeDocumentoRegistrado implements ReglaDeHecho {
   readonly nombres = ['libro-de-compras.documento_registrado'] as const;
 
   planear(evento: EventoParaRegla, contexto: ContextoDeReglas): PlanDeHecho {
-    if (evento.version !== 2) throw new VersionNoSoportada(evento.nombre, evento.version);
+    // La 2 no sabe del puente: sus líneas de inventario van a gasto, como cuando se registraron (CT-INV, D-1).
+    if (evento.version !== 2 && evento.version !== 3) throw new VersionNoSoportada(evento.nombre, evento.version);
     const datos = datosDelEvento<DatosDeDocumentoRegistrado>(evento);
     const costo =
       datos.tipo === 'nota_de_credito'

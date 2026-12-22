@@ -10,6 +10,11 @@ export interface LineaParaMarcar {
   tipo: 'bien' | 'servicio';
   esActivoFijo: boolean;
   esInventario: boolean;
+  enPuenteDeInventario: boolean;
+  conceptoId: string;
+  esNotaDeCredito: boolean;
+  costoCentavos: number;
+  ivaNoAcreditableCentavos: number;
 }
 
 /**

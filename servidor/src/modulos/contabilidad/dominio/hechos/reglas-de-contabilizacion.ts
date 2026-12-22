@@ -65,6 +65,7 @@ import { ReglaDeDocumentoPorPagarSinPartida } from './reglas/cuentas-por-pagar-s
 import { ReglaDeDocumentoAnulado, ReglaDeDocumentoEliminado } from './reglas/libro-de-compras-bajas.js';
 import type { ReglaDeHecho } from './plan-de-hecho.js';
 import { ReglaDeDocumentoRegistrado } from './reglas/libro-de-compras-registrado.js';
+import { ReglaDeMarcaDeInventarioCambiada } from './reglas/libro-de-compras-marca.js';
 import {
   ReglaDeMovimientoAnulado,
   ReglaDeMovimientoEliminado,
@@ -91,6 +92,7 @@ const reglasDeBancos = (): ReglaDeHecho[] => [
 export function catalogoDeReglasDeContabilizacion(): CatalogoDeReglas {
   return new CatalogoDeReglas([
     new ReglaDeDocumentoRegistrado(),
+    new ReglaDeMarcaDeInventarioCambiada(),
     new ReglaDeDocumentoAnulado(),
     new ReglaDeDocumentoEliminado(),
     new ReglaDeDocumentoPorPagarSinPartida(),
