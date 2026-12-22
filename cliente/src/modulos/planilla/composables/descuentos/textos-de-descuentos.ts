@@ -7,6 +7,14 @@ import type {
   FormaDeDescuento,
   FormaDePagoDeAnticipo,
 } from '../../servicios/descuentos.tipos';
+import {
+  NOTA_DE_LA_TIENDA,
+  QUE_PASA_CON_LO_PERDONADO,
+  TRATAMIENTOS_POR_OMISION,
+  perdonaElSaldo,
+  tratamientoDe,
+  type TratamientosDeCondonacion,
+} from './condonacion-de-descuento';
 import { NOMBRES_DE_CONSTANCIA, NOMBRES_DE_SUBTIPO } from './constancia-de-descuento';
 import { planillasDelAnticipo } from './edicion-de-anticipo';
 
@@ -130,25 +138,34 @@ function detallesDeSaldo(descuento: Descuento): DetalleDeRegistro[] {
   return detalles;
 }
 
-/** Hay saldo por cobrar: es lo que se condona si se termina o se anula (solo anticipos y deudas con el patrono). */
-export function saldoPorCobrar(descuento: Pick<Descuento, 'clase' | 'saldo'>): number {
-  if (descuento.clase !== 'anticipo' && descuento.clase !== 'deuda_con_el_patrono') return 0;
-  return Math.max(0, Number(descuento.saldo ?? 0));
+/** Lo que pasa con el saldo al cerrar, o `null` si no se perdona nada. */
+function lineaDelPerdon(
+  descuento: Descuento,
+  accion: 'terminar' | 'anular',
+  tratamientos: TratamientosDeCondonacion,
+): string | null {
+  if (!perdonaElSaldo(descuento, accion)) return null;
+  const partes = [
+    `Queda un saldo de ${formatearMonto(descuento.saldo)} sin cobrar: al cerrarlo se perdona, es decir, se deja de cobrar a la persona. Hace falta el permiso de condonar.`,
+    QUE_PASA_CON_LO_PERDONADO[tratamientoDe(descuento, tratamientos)],
+  ];
+  if (descuento.subtipoDeDeuda === 'tienda_o_comisariato') partes.push(NOTA_DE_LA_TIENDA);
+  return partes.join(' ');
 }
 
 /** Lo que se le explica a quien va a terminar o anular: qué pasa con lo ya descontado y con el saldo. */
-export function resumenDelCierre(descuento: Descuento, accion: 'terminar' | 'anular'): string[] {
+export function resumenDelCierre(
+  descuento: Descuento,
+  accion: 'terminar' | 'anular',
+  tratamientos: TratamientosDeCondonacion = TRATAMIENTOS_POR_OMISION,
+): string[] {
   const lineas = [
     accion === 'terminar'
       ? 'Deja de descontarse desde la próxima planilla. Lo ya descontado se queda como está.'
       : 'Se anula como si no se hubiera registrado. Solo se puede si ninguna planilla aprobada lo descontó; si ya descontó, termínelo.',
   ];
-  const saldo = saldoPorCobrar(descuento);
-  if (saldo > 0) {
-    lineas.push(
-      `Queda un saldo de ${formatearMonto(saldo)} sin cobrar: al cerrarlo se perdona, es decir, se deja de cobrar a la persona. Hace falta el permiso de condonar. Lo perdonado puede ser salario afecto a IGSS e ISR y el sistema todavía no lo agrega a la planilla: avise a su contador.`,
-    );
-  }
+  const perdon = lineaDelPerdon(descuento, accion, tratamientos);
+  if (perdon) lineas.push(perdon);
   if (accion === 'anular' && descuento.formaDePago !== null && descuento.formaDePago !== 'efectivo_sin_banco') {
     lineas.push('El anticipo salió de Bancos: Bancos anulará también su movimiento.');
   }

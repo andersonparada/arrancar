@@ -54,6 +54,16 @@ const TEXTOS: Record<string, TextoDeAviso> = {
       'Tiene un anticipo o una deuda con el patrono sin monto total: no se le descontó nada. Complete el monto adeudado en el descuento.',
     gravedad: 'revisar',
   },
+  vale_excede_devengado: {
+    texto:
+      'Su vale del período no cupo completo en esta planilla: lo que falta se cobra en las siguientes, en los períodos mínimos del plan. Avise a la persona.',
+    gravedad: 'revisar',
+  },
+  cuota_laboral_asumida: {
+    texto:
+      'Parte de la cuota laboral del IGSS no cupo en el recibo: la paga la empresa (Acuerdo 1421, art. 6) y no se le cobra después a la persona.',
+    gravedad: 'revisar',
+  },
   jornalero_sin_dias: { texto: 'No devengó días: no tiene recibo.', gravedad: 'informativo' },
   ...TEXTOS_DE_FINIQUITO,
 };
@@ -76,11 +86,17 @@ export interface AvisoAgrupado {
 
 const RANGO: Record<Gravedad, number> = { destacado: 0, revisar: 1, informativo: 2 };
 
+/** Los avisos del recibo y, si la empresa asumió parte de la cuota laboral, el que lo explica. */
+export function avisosDelRecibo(recibo: Recibo): { codigo: string }[] {
+  const asumida = recibo.lineas.some((linea) => linea.naturaleza === 'igss_laboral_asumida');
+  return asumida ? [...recibo.avisos, { codigo: 'cuota_laboral_asumida' }] : recibo.avisos;
+}
+
 /** Junta los avisos de todos los recibos por código: primero los que hay que revisar, luego los informativos. */
 export function agruparAvisos(recibos: Recibo[]): AvisoAgrupado[] {
   const porCodigo = new Map<string, AvisoAgrupado>();
   for (const recibo of recibos) {
-    for (const aviso of recibo.avisos) {
+    for (const aviso of avisosDelRecibo(recibo)) {
       const grupo = porCodigo.get(aviso.codigo) ?? {
         codigo: aviso.codigo,
         texto: textoDeAvisoDeRecibo(aviso.codigo),
@@ -98,5 +114,5 @@ export function agruparAvisos(recibos: Recibo[]): AvisoAgrupado[] {
 
 /** Cuántos recibos tienen algún aviso que hay que revisar. */
 export function recibosPorRevisar(recibos: Recibo[]): number {
-  return recibos.filter((r) => r.avisos.some((a) => gravedadDeAviso(a.codigo) !== 'informativo')).length;
+  return recibos.filter((r) => avisosDelRecibo(r).some((a) => gravedadDeAviso(a.codigo) !== 'informativo')).length;
 }

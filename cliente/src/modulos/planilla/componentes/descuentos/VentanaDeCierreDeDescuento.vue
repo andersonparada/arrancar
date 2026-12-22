@@ -8,17 +8,22 @@ import {
   ayudaDelCierre,
   type EdicionDeCierre,
 } from '../../composables/descuentos/cierre-de-descuento';
+import type { TratamientosDeCondonacion } from '../../composables/descuentos/condonacion-de-descuento';
 import { NOMBRES_DE_CLASE, resumenDelCierre } from '../../composables/descuentos/textos-de-descuentos';
 
 /** Terminar o anular un descuento: dice qué va a pasar (también con el saldo) y pide el motivo. */
-defineProps<{ errores: Record<string, string>; enviando: boolean }>();
+const props = defineProps<{
+  errores: Record<string, string>;
+  enviando: boolean;
+  tratamientos: TratamientosDeCondonacion;
+}>();
 const emit = defineEmits<{ cerrar: []; guardar: [] }>();
 const edicion = defineModel<EdicionDeCierre>({ required: true });
 
 const textos = computed(() => TEXTOS_DE_CIERRE[edicion.value.accion]);
 const ayuda = computed(() => ayudaDelCierre(edicion.value.accion, edicion.value.descuento?.clase ?? null));
 const resumen = computed(() =>
-  edicion.value.descuento ? resumenDelCierre(edicion.value.descuento, edicion.value.accion) : [],
+  edicion.value.descuento ? resumenDelCierre(edicion.value.descuento, edicion.value.accion, props.tratamientos) : [],
 );
 </script>
 

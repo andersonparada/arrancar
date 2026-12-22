@@ -10,7 +10,7 @@ export const configuracionDeDescuentos: DefinicionConfiguracion[] = [
     esquema: z.enum(['avisar', 'exigir_constancia']),
     predeterminado: 'avisar',
     niveles: ['empresa', 'instalacion'],
-    publica: false,
+    publica: true,
     auditada: true,
   }),
   definirConfiguracion({
@@ -29,7 +29,7 @@ export const configuracionDeDescuentos: DefinicionConfiguracion[] = [
     esquema: z.enum(['en_planilla', 'por_bancos']),
     predeterminado: 'en_planilla',
     niveles: ['empresa', 'instalacion'],
-    publica: false,
+    publica: true,
     auditada: true,
   }),
 ];

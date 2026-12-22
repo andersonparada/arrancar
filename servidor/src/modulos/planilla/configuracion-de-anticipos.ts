@@ -23,7 +23,7 @@ export const configuracionDeAnticipos: DefinicionConfiguracion[] = [
     esquema: z.enum(['ingreso_afecto_en_planilla', 'solo_avisar']),
     predeterminado: 'ingreso_afecto_en_planilla',
     niveles: ['empresa', 'instalacion'],
-    publica: false,
+    publica: true,
     auditada: true,
   }),
   definirConfiguracion({
@@ -33,7 +33,7 @@ export const configuracionDeAnticipos: DefinicionConfiguracion[] = [
     esquema: z.enum(['ingreso_afecto_en_planilla', 'solo_avisar']),
     predeterminado: 'solo_avisar',
     niveles: ['empresa', 'instalacion'],
-    publica: false,
+    publica: true,
     auditada: true,
   }),
   definirConfiguracion({
@@ -43,7 +43,7 @@ export const configuracionDeAnticipos: DefinicionConfiguracion[] = [
     esquema: z.boolean(),
     predeterminado: false,
     niveles: ['empresa', 'instalacion'],
-    publica: false,
+    publica: true,
     auditada: true,
   }),
   definirConfiguracion({

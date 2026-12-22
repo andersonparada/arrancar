@@ -7,8 +7,9 @@ const recibo = (id: string, nombre: string, codigos: string[]): Recibo =>
   ({
     id,
     nombreDelTrabajador: nombre,
+    lineas: [],
     avisos: codigos.map((codigo) => ({ codigo, detalle: null })),
-  }) as Recibo;
+  }) as unknown as Recibo;
 
 describe('agruparAvisos', () => {
   const recibos = [
@@ -92,5 +93,13 @@ describe('avisos de la liquidación', () => {
 
   it('el aviso de que hay prestaciones fuera del documento solo informa', () => {
     expect(gravedadDeAviso('prestaciones_fuera_de_este_documento')).toBe('informativo');
+  });
+});
+
+describe('cuota laboral asumida', () => {
+  it('avisa en el recibo y en el resumen cuando la empresa pagó parte de la cuota', () => {
+    const con = { ...recibo('9', 'Dora', []), lineas: [{ naturaleza: 'igss_laboral_asumida' }] } as unknown as Recibo;
+    expect(agruparAvisos([con]).map((g) => g.codigo)).toEqual(['cuota_laboral_asumida']);
+    expect(recibosPorRevisar([con])).toBe(1);
   });
 });

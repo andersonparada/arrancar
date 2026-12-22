@@ -50,6 +50,7 @@ const personaFija = props.nombreFijo !== null;
     v-model="cierre.edicion.value"
     :errores="cierre.errores.value"
     :enviando="cierre.enviando.value"
+    :tratamientos="cierre.tratamientos"
     @cerrar="cierre.cerrar"
     @guardar="cierre.guardar"
   />

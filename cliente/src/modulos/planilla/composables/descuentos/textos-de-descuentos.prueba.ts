@@ -10,7 +10,6 @@ import {
   detallesDeDescuento,
   formatearPorcentaje,
   resumenDelCierre,
-  saldoPorCobrar,
   textoDeAnticipoRegistrado,
   textoDelCobro,
 } from './textos-de-descuentos';
@@ -89,18 +88,19 @@ describe('detallesDeDescuento', () => {
 });
 
 describe('cierre', () => {
-  it('terminar un anticipo con saldo avisa que se perdona y que el sistema aún no lo agrega a la planilla', () => {
+  it('terminar un anticipo con saldo avisa que se perdona y qué hace el sistema según la empresa', () => {
     const lineas = resumenDelCierre(base, 'terminar').join(' ');
     expect(lineas).toContain('se perdona');
     expect(lineas).toContain('permiso de condonar');
-    expect(lineas).toContain('salario afecto a IGSS e ISR');
-    expect(lineas).toContain('todavía no lo agrega a la planilla');
+    expect(lineas).toContain('ingreso afecto a IGSS e ISR');
+    expect(lineas).toContain('en la próxima planilla');
+    const avisando = resumenDelCierre(base, 'terminar', { general: 'solo_avisar', danos: 'solo_avisar' });
+    expect(avisando.join(' ')).toContain('pendiente para su contador');
   });
 
   it('un embargo sin saldo no habla de condonar', () => {
     const embargo = { ...base, clase: 'embargo_comun' } as Descuento;
     expect(resumenDelCierre(embargo, 'terminar').join(' ')).not.toContain('condona');
-    expect(saldoPorCobrar(embargo)).toBe(0);
   });
 
   it('anular un anticipo pagado por Bancos dice que Bancos anula su movimiento', () => {
