@@ -1270,7 +1270,7 @@ Pesajes históricos y archivos de básculas: **no** en GA-1 (operación no impor
 | **GAN-9a** (HECHO 2026-12-09) | Cierre de Ganadería: `ganaderia.cierres`, `cierre.ts`, permisos `periodos.*`, revisión del cierre en todos los casos de uso ya programados que cambian existencias (alta, reclasificación, traslado entre fincas, parto, ordeño); recurso permanente `ganaderia.periodos` | backend | GAN-8 | GP-14 |
 | **GAN-9** (HECHO 2026-12-09, servidor) | `compras`, `lineas_de_compras`, `ventas`, `bajas`, `documentos_de_respaldo` (sin archivos); altas por compra, ventas, bajas (con `sacrificio_sanitario`, `eutanasia` y `devolucion_al_propietario`), anulaciones con su auditoría bajo `ganaderia.animales`; retiro de carne con forzado; escuchas del libro de compras y de ventas por las funciones `security definer` (prueba con un operador de una sola finca); liga a `libro-de-ventas` (y a `cuentas-por-cobrar` si VYC está en `main`); avisos FESP (solo régimen general), IVA por faltante, donación, soporte y reproductor ligado; `soporte-de-baja.ts`; precios quitados por el servidor; recursos permanentes **+ §22.4** | backend | GAN-4, GAN-7, GAN-9a | GP-7, GP-8, GP-9, GP-15, GP-16 |
 | **GAN-9c** (HECHO 2026-12-14) | Compras, Ventas y Bajas de ganado; ligar documentos; Pendientes (ventas sin documento, bajas sin soporte). Ver «GAN-9c hecho» | frontend | GAN-9, GAN-4c | — |
-| **GAN-9d** | **Pendiente de GAN-9c (§12):** pantalla de Administración «Cierre de Ganadería»: fecha vigente, historial, cerrar y reabrir con motivo (`/ganaderia/cierre`, `periodos.*`) | frontend | GAN-9a, GAN-9c | — |
+| **GAN-9d** (HECHO 2026-12-22) | Pantalla de Administración «Cierre de Ganadería»: fecha vigente, historial, cerrar y reabrir con motivo (`/ganaderia/cierre`, `periodos.*`); y la búsqueda por nombre del proveedor al ligar líneas del Libro de compras (pendiente de GAN-9c) | frontend (+ filtro en el servidor) | GAN-9a, GAN-9c | — |
 | **INV-GA** (HECHO 2026-12-14) | Inventarios: destino `otro_modulo`, orden `registrar_salida_para_otro_modulo` idempotente, anular desde el origen. Decisiones abajo, en «INV-GA hecho» | backend | VCJ-3 en `main`, GAN-0d | — |
 | **GAN-10** (HECHO 2026-12-14) | Descarga de medicinas y alimento: aplicación con producto ligado a un artículo y suministro de alimento al lote (`suministros`: lote, fecha, artículo, cantidad, bodega, documento de inventario) **+ §22.4** | backend | INV-GA, GAN-7 | — |
 | **GAN-10c** (HECHO 2026-12-14) | Bodega y cantidad en la aplicación; Suministro de alimento | frontend | GAN-10, GAN-7c | — |
@@ -2291,11 +2291,29 @@ En un conteo por potrero, la lista de faltantes y la confirmación del faltante 
   (el servidor ya aceptaba `desde`/`hasta`); abre con la fecha de la compra más y menos 30 días (`filtros-de-lineas-del-libro.ts`),
   se puede vaciar o cambiar, y al cambiar un filtro se vuelve a buscar y se sueltan las líneas marcadas que ya no aparecen.
   Falta la búsqueda por texto del proveedor: el servidor corta en las 100 más recientes; queda como pendiente de un paso
-  futuro (**GAN-9d**, junto con el filtro de texto en el servidor).
+  futuro (**GAN-9d**, junto con el filtro de texto en el servidor; hecho 2026-12-22).
 - **Pendiente.** (1) ~~Revisión de `seguridad` del endpoint de líneas del libro~~ (hecha la corrección arriba). (2) Una línea ligada por una compra de una finca que el operador no ve aparece como libre; el índice único lo
   rechaza al ligar. (3) Excel no aplica (Operación). (4) Ligar facturas en el mismo formulario de compra (hoy desde la ficha).
   (5) Compras de cientos de animales: el formulario es de filas, sin carga desde hoja. (6) GP-16 «Permuta» no se hizo.
-  (7) Archivos de los papeles (GAN-ARc). (8) Pruebas de componentes y de navegador (solo hay pruebas de la lógica pura). (9) La pantalla de Administración «Cierre de Ganadería» (historial, reabrir con motivo, §12) no existe todavía: hoy solo se cierra desde Pendientes; pasa a **GAN-9d**.
+  (7) Archivos de los papeles (GAN-ARc). (8) Pruebas de componentes y de navegador (solo hay pruebas de la lógica pura). (9) La pantalla de Administración «Cierre de Ganadería» (historial, reabrir con motivo, §12) no existe todavía: hoy solo se cierra desde Pendientes; pasa a **GAN-9d** (hecho 2026-12-22).
+
+## GAN-9d hecho (2026-12-22, cliente; filtro de texto en el servidor)
+
+- **Pantalla (Administración, sin Excel).** `Cierre de Ganadería` (`/ganaderia/cierre`, `ganaderia.periodos.ver`): la fecha
+  vigente, el historial (cierre o reapertura, hasta cuándo quedó, cuándo se hizo y el motivo) y los botones «Cerrar»
+  (`periodos.cerrar`) y «Reabrir» (`periodos.reabrir`, solo si hay algo cerrado). Pendientes enlaza al historial.
+- **Decisiones.** (1) La ventana es la confirmación: dice qué va a pasar con la fecha escogida, antes del botón; no hay una
+  segunda pregunta. (2) Al cerrar se propone el último 30-06 o 31-12 sin cerrar (la misma sugerencia de Pendientes) y el
+  calendario no pasa de hoy; al reabrir la fecha empieza vacía y llega hasta el día antes del cierre vigente. (3) El
+  cliente solo exige fecha y motivo de 10 a 300 letras; lo demás lo decide el servidor y sale como aviso. (4) El
+  historial no lleva Excel: §14 no lo incluye. (5) El texto del efecto es uno solo para la pantalla y para Pendientes.
+- **Facturas del libro (pendiente de GAN-9c).** `GET /ganaderia/compras/lineas-del-libro` acepta `texto` (parte del nombre
+  del emisor, sin comodines; mismos permisos de antes). La ventana muestra el campo cuando no se limita al vendedor de la
+  compra y busca 300 ms después de dejar de escribir; una respuesta atrasada no pisa a la última.
+- **Pendiente.** (1) El historial no dice **quién** cerró o reabrió: la API solo da el id del usuario (`creadoPor`) y falta
+  que devuelva el nombre (está en la auditoría). (2) La búsqueda por proveedor distingue tildes. (3) Sin pruebas de
+  componentes ni de navegador (solo de la lógica pura y de la API). (4) Revisión de `seguridad` del filtro `texto`, junto
+  con la del endpoint.
 
 ## GAN-AR hecho (2026-12-14, migración `ganaderia/0018_gan_ar_archivos`)
 
