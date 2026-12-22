@@ -94,7 +94,11 @@ Actualizado: **2026-11-23** (noche). El usuario pidió seguir mañana. Si otra s
   de Ganadería). Suite s34 en verde: servidor 2304 archivos / 19532 pruebas, cliente 819 / 5901, generador 6 / 55.
 - **Aprobados, en la rama `integracion` con la suite s35:** AY-7c, GAN-5d y GAN-7d. De la tanda 22g quedan GAN-12d y GAN-12e; de la 22b, PL-8d,
   PL-8g, CT-INV y CU-CT-b.
-- **Worktrees:** el 2026-12-22 se borraron 311 que ya estaban en `main` (pedido del dueño); quedan 22 apartados por revisar con él.
+- **Worktrees:** el 2026-12-22 se borraron 311 que ya estaban en `main` (pedido del dueño); los otros 22 ya se revisaron: son versiones
+  anteriores de pasos rehechos en `main` y archivos de prueba; se borran cuando el dueño lo confirme.
+- **Por decidir (salió de esa revisión, sin paso todavía):** en Planilla, quien solo ve parte del personal pero tiene
+  `planilla.declaraciones.ver` y ver montos, ve en las declaraciones del IGSS y del ISR los totales de toda la empresa. Un intento descartado
+  de PL-10 (rama `worktree-wf_907cba8d-845-24`, `alcance-de-lectura.ts`) los dejaba en blanco. Pasa por el representante.
 - **En curso:** tanda `arrancar-tanda-2026-12-22b.js` (base `06cc88c0`, que es `main` con PL-8f): PL-8d (última corrección: la novedad
   pendiente al terminar la relación traba la planilla; renumerar detrás de PL-8f) y detrás PL-8g (fila nueva con lo que PL-8d dejó); CT-INV
   (roles de inventario y costo de ventas) y detrás CU-CT-b; y CT-ORI (protección del origen contable).
