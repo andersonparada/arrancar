@@ -43,16 +43,28 @@ const SUPERFICIE_DEL_CICLO = sql`area_p as (
          pc.area_sembrada_m_2 / sum(pc.area_sembrada_m_2) over (partition by pc.ciclo_id) as parte
     from cultivos.parcelas_de_ciclos pc where pc.ciclo_id in (select ciclo_id from lotes_p))`;
 
-/** El ingreso de cada parcela: por la parcela de la cosecha del lote o, si no se sabe, repartido por superficie. */
-const INGRESO_POR_PARCELA = sql`ingreso_p as (
+/**
+ * El ingreso y el costo de lo vendido de cada parcela, con los mismos pesos: por la parcela de la cosecha del lote o, si no
+ * se sabe, repartidos por superficie. Su suma por ciclo es la de la fila del ciclo (NIIF para las Pymes 13.20).
+ */
+const VENTA_POR_PARCELA = sql`venta_pp as (
   select v.ciclo_id, coalesce(w.parcela_id, a.parcela_id) as parcela_id,
-         sum(v.ingreso * w.cantidad / w.total * coalesce(a.parte, 1)) as ingreso, bool_or(w.parcela_id is null) as repartido
+         sum(v.ingreso * w.cantidad / w.total * coalesce(a.parte, 1)) as ingreso,
+         sum(v.costo * w.cantidad / w.total * coalesce(a.parte, 1)) as costo, bool_or(w.parcela_id is null) as repartido
     from venta_p v
     join peso_del_lote_p w on w.lote_id = v.lote_id
     left join area_p a on w.parcela_id is null and a.ciclo_id = v.ciclo_id
    group by 1, 2)`;
 
-/** El costo real del ciclo: directo a la parcela cuando el origen la trae, el resto sin parcela. */
+/** Lo cosechado del principal por parcela hasta `hasta` (sin parcela, la fila lleva la parcela en nulo). */
+const COSECHA_POR_PARCELA = sql`cosecha_pp as (
+  select c.ciclo_id, c.parcela_id, sum(rc.cantidad) as cantidad
+    from cultivos.renglones_de_cosecha rc join cultivos.cosechas c on c.id = rc.cosecha_id, p
+   where c.estado = 'vigente' and rc.papel = 'principal' and c.fecha <= p.hasta
+     and c.ciclo_id in (select ciclo_id from lotes_p)
+   group by 1, 2)`;
+
+/** El costo acumulado del ciclo: directo a la parcela cuando el origen la trae, el resto sin parcela. */
 const COSTO_POR_PARCELA = sql`costo_p as (
   select k.ciclo_id, k.parcela_id, sum(k.monto) as monto
     from cultivos.costos_del_ciclo k, p
@@ -60,26 +72,51 @@ const COSTO_POR_PARCELA = sql`costo_p as (
      and k.ciclo_id in (select ciclo_id from lotes_p)
    group by 1, 2)`;
 
+/** Una parcela sin cosecha propia y sin parte de lo vendido no recibe costo de lo vendido ni margen del período. */
+const SIN_COSECHA = sql`(i.ingreso is null and coalesce(co.cantidad, 0) = 0)`;
+
+/** Una cifra de lo vendido: vacía en la parcela sin cosecha, cero si tiene cosecha y no vendió en el período. */
+const DE_LA_VENTA = (expresion: string) =>
+  sql`case when ${SIN_COSECHA} then null else round(coalesce(${sql.raw(expresion)}, 0), 2)::text end`;
+
 const MARCA_DE_REPARTO = sql`concat_ws('; ',
   case when i.repartido then 'Ingreso repartido por superficie' end,
-  case when coalesce(r.monto, 0) <> 0 then 'Costo repartido por superficie' end)`;
+  case when coalesce(r.monto, 0) <> 0 then 'Costo repartido por superficie' end,
+  case when ${SIN_COSECHA} then 'Sin cosecha' end)`;
 
-const rentabilidadPorParcela = (filtro: FiltroDeRentabilidad) => sql`
-  with ${periodoDe(filtro)}, ${CON_LOTES}, ${ventasDeLosLotes(filtro.tasaDeIva)}, ${PESO_DEL_LOTE},
-  ${SUPERFICIE_DEL_CICLO}, ${INGRESO_POR_PARCELA}, ${COSTO_POR_PARCELA}
-  select ci.codigo as ciclo, pa.codigo as parcela, round(a.m2 / ${filtro.unidad.m2PorUnidad}::numeric, 4)::text as superficie,
-         round(coalesce(i.ingreso, 0), 2)::text as ingresos, round(coalesce(d.monto, 0), 2)::text as costo_directo,
+/** Una fila por parcela del ciclo; las cifras de lo vendido y sus marcas salen de las partes de arriba. */
+const DE_CADA_PARCELA = (m2PorUnidad: string) => sql`
+  select ci.codigo as ciclo, pa.codigo as parcela, 0 as orden,
+         round(a.m2 / ${m2PorUnidad}::numeric, 4)::text as superficie,
+         ${DE_LA_VENTA('i.ingreso')} as ingresos, ${DE_LA_VENTA('i.costo')} as costo_vendido,
+         ${DE_LA_VENTA('i.ingreso - i.costo')} as margen, round(coalesce(d.monto, 0), 2)::text as costo_directo,
          round(coalesce(r.monto, 0) * a.parte, 2)::text as costo_repartido,
-         round(coalesce(i.ingreso, 0) - coalesce(d.monto, 0) - coalesce(r.monto, 0) * a.parte, 2)::text as resultado,
+         round(coalesce(d.monto, 0) + coalesce(r.monto, 0) * a.parte, 2)::text as costo_acumulado,
+         round(coalesce(co.cantidad, 0), 4)::text as cosechado,
+         round((coalesce(d.monto, 0) + coalesce(r.monto, 0) * a.parte) / nullif(co.cantidad, 0), 2)::text as costo_por_unidad,
          ${MARCA_DE_REPARTO} as marca
     from area_p a
     join cultivos.ciclos ci on ci.id = a.ciclo_id
     join parcelas.parcelas pa on pa.id = a.parcela_id
-    left join ingreso_p i on i.ciclo_id = a.ciclo_id and i.parcela_id = a.parcela_id
+    left join venta_pp i on i.ciclo_id = a.ciclo_id and i.parcela_id = a.parcela_id
+    left join cosecha_pp co on co.ciclo_id = a.ciclo_id and co.parcela_id = a.parcela_id
     left join costo_p d on d.ciclo_id = a.ciclo_id and d.parcela_id = a.parcela_id
     left join (select ciclo_id, sum(monto) as monto from costo_p where parcela_id is null group by 1) r
-      on r.ciclo_id = a.ciclo_id
-   order by ci.codigo, pa.codigo`;
+      on r.ciclo_id = a.ciclo_id`;
+
+/** Lo cosechado sin decir de qué parcela salió: va en «Sin parcela» y no se reparte. */
+const SIN_PARCELA = sql`
+  select ci.codigo, 'Sin parcela', 1, null, null, null, null, null, null, null, round(co.cantidad, 4)::text, null,
+         'Lo cosechado sin parcela no se reparte'
+    from cosecha_pp co join cultivos.ciclos ci on ci.id = co.ciclo_id where co.parcela_id is null`;
+
+const rentabilidadPorParcela = (filtro: FiltroDeRentabilidad) => sql`
+  with ${periodoDe(filtro)}, ${CON_LOTES}, ${ventasDeLosLotes(filtro.tasaDeIva)}, ${PESO_DEL_LOTE},
+  ${SUPERFICIE_DEL_CICLO}, ${VENTA_POR_PARCELA}, ${COSECHA_POR_PARCELA}, ${COSTO_POR_PARCELA}
+  select ciclo, parcela, superficie, ingresos, costo_vendido, margen, costo_directo, costo_repartido, costo_acumulado,
+         cosechado, costo_por_unidad, marca
+    from (${DE_CADA_PARCELA(filtro.unidad.m2PorUnidad)} union all ${SIN_PARCELA}) x
+   order by ciclo, orden, parcela`;
 
 /** La rentabilidad de lo vendido de los lotes del ciclo, por ciclo y por parcela, con la seguridad de bodegas y cajas. */
 export class ConsultasDeRentabilidad {

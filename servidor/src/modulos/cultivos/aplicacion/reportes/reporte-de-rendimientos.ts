@@ -1,6 +1,7 @@
 import type { FilaDeReporte, SeccionDeReporte } from '../dto/reporte.dto.js';
 import type { UnidadDeReporte } from '../../dominio/unidad-de-reporte.js';
 import { columna, NOTA_DE_ALCANCE, type DefinicionDeReporte } from './definicion-de-reporte.js';
+import { leyendaDeBodegas, sinRazonesParciales } from './cifras-por-bodega.js';
 import { columnasConUnidad } from './superficie-de-reporte.js';
 
 const COLUMNAS = [
@@ -40,10 +41,11 @@ export const rendimientos: DefinicionDeReporte = {
   clave: 'rendimientos',
   titulo: 'Rendimientos',
   conMontos: false,
+  alcances: ['bodegas'],
   columnas: COLUMNAS,
   sumar: [],
   notas: [NOTA_DE_ALCANCE],
-  async leer({ consultas, parametros }, { operador, filtro }) {
+  async leer({ consultas, parametros }, { operador, filtro, vista }) {
     const unidad = await parametros.unidadDeSuperficie(operador);
     const pedido = { ...filtro, unidad };
     const [filas, porParcela] = await Promise.all([
@@ -51,10 +53,11 @@ export const rendimientos: DefinicionDeReporte = {
       consultas.rendimientosPorParcela(pedido),
     ]);
     return {
-      filas,
+      filas: sinRazonesParciales(filas, ['rendimiento'], vista),
       columnas: columnasConUnidad(COLUMNAS, unidad),
-      secciones: [seccionPorParcela(porParcela, unidad)],
+      secciones: [seccionPorParcela(sinRazonesParciales(porParcela, ['rendimiento'], vista), unidad)],
       notas: [
+        ...leyendaDeBodegas(vista),
         `La cantidad está en la unidad base del producto; el rendimiento es por ${unidad.nombre} (la unidad que la empresa usa en Parcelas).`,
       ],
     };

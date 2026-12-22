@@ -123,6 +123,7 @@ export const registroDeAplicaciones: DefinicionDeReporte = {
   clave: 'registro-de-aplicaciones',
   titulo: 'Registro de aplicaciones',
   conMontos: false,
+  alcances: ['bodegas'],
   columnas: [
     columna('fecha', 'Fecha', 'fecha'),
     columna('ciclo', 'Ciclo'),

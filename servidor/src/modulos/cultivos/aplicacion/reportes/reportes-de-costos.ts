@@ -1,6 +1,7 @@
 import type { UnidadDeReporte } from '../../dominio/unidad-de-reporte.js';
 import type { FilaDeReporte, SeccionDeReporte, VistaDeReporte } from '../dto/reporte.dto.js';
 import { columna, NOTA_DE_ALCANCE, type DefinicionDeReporte } from './definicion-de-reporte.js';
+import { leyendaDeBodegas, sinRazonesParciales } from './cifras-por-bodega.js';
 import { conDeterioro } from './deterioro-del-reporte.js';
 import { seccionDeLineasSinAsignar } from './secciones-comunes.js';
 import { columnasConUnidad } from './superficie-de-reporte.js';
@@ -38,6 +39,7 @@ export const hojaDeCosto: DefinicionDeReporte = {
   clave: 'hoja-de-costo',
   titulo: 'Hoja de costo del ciclo',
   conMontos: true,
+  alcances: ['bodegas'],
   columnas: [
     columna('ciclo', 'Ciclo'),
     columna('cultivo', 'Cultivo'),
@@ -48,16 +50,17 @@ export const hojaDeCosto: DefinicionDeReporte = {
   ],
   sumar: ['presupuesto', 'real', 'diferencia'],
   notas: [NOTA_DE_ALCANCE, NOTA_DEL_PERIODO],
-  async leer({ consultas, parametros }, { operador, filtro }) {
+  async leer({ consultas, parametros }, { operador, filtro, vista }) {
     const unidad = await parametros.unidadDeSuperficie(operador);
     const [filas, deProduccion] = await Promise.all([
       consultas.hojaPorRubro(filtro),
       consultas.produccionPorCiclo({ ...filtro, unidad }),
     ]);
     const { filas: conDeterioroPosible, notas } = conDeterioro(deProduccion);
+    const sinRazones = sinRazonesParciales(conDeterioroPosible, ['costoPorUnidad', 'rendimiento'], vista);
     return {
       filas,
-      secciones: [produccion(conDeterioroPosible, unidad, notas)],
+      secciones: [produccion(sinRazones, unidad, [...notas, ...leyendaDeBodegas(vista)])],
       notas: [`Superficie, costo y rendimiento por ${unidad.nombre} (la unidad que la empresa usa en Parcelas).`],
     };
   },

@@ -1301,7 +1301,7 @@ igual cada uno tiene su prueba con un usuario de una sola localidad.
 | CU-8c | Cierre en la ficha del ciclo; **pendiente de la respuesta del 2026-12-21 a los hallazgos de CU-8:** mostrar el aviso `cosechas_tras_cierre_fuera_del_costo` al reabrir y marcar «Recibida tras el cierre» en la pestaña Cosechas del ciclo (si el DTO no trae la marca, la suma);  iniciar producción y retirar en la plantación; **pendiente de CU-7c (segunda revisión, 2026-12-15):** el camino «reabrir el ciclo» de la guía del subproducto (`GuiaDeSubproductoTrasCierre`) pasa a llevar a la acción de reabrir, con su permiso | frontend | CU-8, CU-7c | — |
 | **CU-9** | **Hecho (servidor, 2026-12-21; «CU-9 hecho» al final, con decisiones y pendientes; migraciones `0052` y `0053`). Con la respuesta del 2026-12-21 a los hallazgos de la revisión: corregir y quitar el saldo inicial, desligar el activo, montos reservados en la revisión y en la apertura, avisos sin el recorte de localidad y pruebas de la bolsa común y del Excel sin permisos. **Pendiente de otros pasos:** el filtro de cifras de los cierres guardados (paso de Empresas, compartido con Planilla PL-13); el rol sugerido de contador con `cultivos.costos.ver` (cuando se definan los roles de fábrica); `seguridad` revisa las rutas nuevas y `arquitecto-de-datos` confirma el estado del ciclo al quitar el saldo y la regla de reabrir la carga con un período contable cerrado; el cliente de la carga inicial; la acción «revertir inicio de producción» (no entra en CU-9).** Carga inicial: saldo inicial en el Excel de ciclos y en `POST …/ciclos/:id/saldo-inicial`, plantaciones con activo existente (`POST …/plantaciones/:id/ligar-activo`), `revisar_cierre_de_carga`, `saldos_de_auxiliares`, `llaves_de_enlace`, `fecha_de_inicio_por_cambiar` | backend | CU-8 | — |
 | **CU-AR** | Acta de la pérdida con `AdjuntadorDeDocumento`, llave compuesta a `core.archivos`, `sha256`, sin borrar el anterior si CU-P25 = a | backend + frontend | CU-7 | CU-P25 |
-| **CU-10** | **Hecho (servidor, 2026-12-21; «CU-10 hecho» al final, con decisiones y pendientes; migración `0054`, la parcela de la cosecha). Hallazgos de la revisión de Opus corregidos el 2026-12-21: ver «CU-10: hallazgos de la revisión de Opus» y «CU-10: hallazgos de la segunda revisión de Opus» (deterioro con el principal del destino, parcelas con cosechas, conciliación por localidad y «Otras salidas de estos insumos»; pendiente: ajustes y conteos en esa sección): ingresos de la rentabilidad sin IVA y en quetzales, devoluciones, superficie en la unidad de la empresa, rendimientos y rentabilidad por parcela, ciclos abiertos con cosecha vendida, conciliación solo de Cultivos, deterioro posible y sus pruebas. Pendientes de este paso: la rentabilidad resta las notas de crédito sin devolución cuando llegue VCJ-14; la prueba con un tipo de cambio distinto de 1 cuando Ventas acepte otra moneda; la pantalla de la cosecha con su parcela (CU-7c/CU-8c).**  Reportes de §13 (rentabilidad lee `cuentas_por_cobrar.lineas_de_venta` por el lote), con las líneas sin asignar y el deterioro, más «Jornales sin IGSS», «Balance de producción» y «Salidas de cosecha sin documento» (§22.1, §22.7); prueba de cada reporte con un usuario de una sola localidad **Pendiente de la respuesta del 2026-12-21 a los hallazgos de CU-8:** el reporte da, solo con `cultivos.costos.ver`, el peso neto de cada cosecha recibida tras el cierre sobre lo cosechado del ciclo y señala las que pasan `cultivos.cosechas.umbral_subproducto_importante` (pueden ser en realidad un coproducto); sin configuración nueva. | backend | CU-9 | CU-P26, CU-P30 |
+| **CU-10** | **Hecho (servidor, 2026-12-21; «CU-10 hecho» al final, con decisiones y pendientes; migración `0054`, la parcela de la cosecha). Hallazgos de la revisión de Opus corregidos el 2026-12-21 (tercera revisión: corte por bodegas y rentabilidad por parcela con el costo de lo vendido, ver «CU-10: hallazgos de la tercera revisión»; pendiente: CU-10c muestra leyendas y columnas de gestión): ver «CU-10: hallazgos de la revisión de Opus» y «CU-10: hallazgos de la segunda revisión de Opus» (deterioro con el principal del destino, parcelas con cosechas, conciliación por localidad y «Otras salidas de estos insumos»; pendiente: ajustes y conteos en esa sección): ingresos de la rentabilidad sin IVA y en quetzales, devoluciones, superficie en la unidad de la empresa, rendimientos y rentabilidad por parcela, ciclos abiertos con cosecha vendida, conciliación solo de Cultivos, deterioro posible y sus pruebas. Pendientes de este paso: la rentabilidad resta las notas de crédito sin devolución cuando llegue VCJ-14; la prueba con un tipo de cambio distinto de 1 cuando Ventas acepte otra moneda; la pantalla de la cosecha con su parcela (CU-7c/CU-8c).**  Reportes de §13 (rentabilidad lee `cuentas_por_cobrar.lineas_de_venta` por el lote), con las líneas sin asignar y el deterioro, más «Jornales sin IGSS», «Balance de producción» y «Salidas de cosecha sin documento» (§22.1, §22.7); prueba de cada reporte con un usuario de una sola localidad **Pendiente de la respuesta del 2026-12-21 a los hallazgos de CU-8:** el reporte da, solo con `cultivos.costos.ver`, el peso neto de cada cosecha recibida tras el cierre sobre lo cosechado del ciclo y señala las que pasan `cultivos.cosechas.umbral_subproducto_importante` (pueden ser en realidad un coproducto); sin configuración nueva. | backend | CU-9 | CU-P26, CU-P30 |
 | CU-10c | Pantallas de reportes; muestra lo recibido tras el cierre que pasa del umbral (pendiente de la respuesta del 2026-12-21 a los hallazgos de CU-8) | frontend | CU-10 | — |
 | **CU-CT** | Reglas de Contabilidad de §9.3 (con el destino de lo salido en el cierre y el inventario del insumo en la variación) | backend | CU-0c, CU-8, CU-6f | — |
 | CU-QA | Punta a punta: catálogo → plantación de café en formación → papaya como ciclo productivo → milpa anual en dos parcelas con cuerdas dividida en silo y grano → tabaco con calidades → labores desde el celular con jornaleros con y sin IGSS → labores desde el celular → aplicación con carencia → asignar una factura de arrendamiento y repartir la bolsa → cosechas parciales → venta → cierre con ajuste → rentabilidad; usuario de una sola localidad sin `costos.ver` | pruebas-qa | todo | — |
@@ -4506,3 +4506,72 @@ Dictámenes que se tomaron en cuenta:
 - **Parcelas con cosechas.** Puerto nuevo `parcelasConCosechas` (devuelve los códigos), error `ParcelaConCosechas` (`parcela_con_cosechas`, 422) y `exigirParcelasSinCosechas`, usado por editar y por dividir. Pruebas: `cultivos-ciclos-parcelas-con-cosechas` (vigente, anulada y la parcela sin cosechas que sí sale) y el caso de uso de dividir.
 - **Conciliación.** Consultas movidas a `conciliacion-de-insumos.sql.ts`. `salido_p` exige una aplicación visible con el mismo documento. «Otras salidas de estos insumos» (`otras-salidas-de-insumos`) toma las `salida_por_consumo` sin módulo de origen de los artículos de `aplicado_p` o `salido_p`; la localidad (bodega, o documento si la bodega no tiene) se compara con `empresas.localidades` visibles por la RLS, y sin localidad solo con alcance total. Pruebas en `cultivos-reportes-avisos`: consumo manual de 2, consumo con origen en Ganadería fuera, y un usuario de otra localidad con las bodegas a la vista que no recibe nada (y sí al darle la localidad). El aislamiento de `cultivos-reportes-rentabilidad` no se tocó: el de este reporte quedó en `avisos`.
 - **Pendientes.** Ajustes y conteos en «Otras salidas» (quedan para cuando se pidan); la pantalla (CU-10c) debe mostrar la sección con su nueva clave.
+
+### CU-10: hallazgos de la tercera revisión (2026-12-21)
+
+**Respuesta del representante del usuario (2026-12-21), CU-10: corte por bodegas y rentabilidad por parcela**
+
+Dictámenes que se tomaron en cuenta:
+- **Contador (correcto con ajustes).**
+  - Un total puede salir parcial si lleva el aviso. Una razón cuyo numerador y denominador salen de alcances distintos no se calcula: no es parcial, es falsa (NIIF para las Pymes 2.7).
+  - Recomienda la opción B: aviso, y las razones vacías sin el alcance total de bodegas.
+  - En la rentabilidad por parcela, restar el costo acumulado completo al ingreso del período rompe la correlación de ingresos y costos (NIIF para las Pymes 13.20). La respuesta anterior (punto 3, opción a) decidió cómo repartir, no qué costo se resta.
+  - Recomienda la opción C: margen con el costo de lo vendido, repartido con los pesos del ingreso, y columnas de gestión con el costo acumulado y el costo por unidad de cada parcela.
+  - No cambia ningún impuesto: el ISR sale de la contabilidad (Decreto 10-2012).
+- **Agrónomo (correcto con ajustes).**
+  - En finca es común que la cosecha entre a dos bodegas (galera de la finca y acopio del pueblo) y que el encargado vea solo una.
+  - Recomienda dejar vacías las proporciones, con nota.
+  - Pide que la revisión de carencia al cosechar vea todas las bodegas.
+  - Para la parcela propone repartir el costo de lo vendido por el costo por unidad de cada parcela, normalizado (su opción b), con las mismas columnas de gestión.
+  - Aporta los casos de la parcela sin cosecha y de la cosecha «Sin parcela».
+- Con estos dictámenes quedan cumplidas las confirmaciones que el diseño pide a los especialistas.
+
+**1. Reportes cortados por las bodegas que ve el usuario. Decidido; es regla, no opción.**
+- Declaran `alcances: ['bodegas']` y avisan «Solo incluye las bodegas que usted ve» (S-14):
+  - `hoja-de-costo`;
+  - `rendimientos`, con su sección por parcela;
+  - `registro-de-aplicaciones`, con su sección de cosechas dentro de la carencia;
+  - `recibido-tras-el-cierre`.
+- Sin el alcance total de `inventarios.bodegas`, se usa la misma verificación que ya da el aviso. Salen **vacías**, con la leyenda «No se calcula: usted no ve todas las bodegas donde se recibió la cosecha», estas cifras:
+  - el costo por unidad de cosecha de la hoja de costo;
+  - el rendimiento por unidad de superficie, en la hoja de costo, en `rendimientos` y en su sección por parcela (también para el personal de campo, por la misma regla);
+  - el porcentaje sobre lo cosechado del ciclo en `recibido-tras-el-cierre`, y con él la marca de que pasa `cultivos.cosechas.umbral_subproducto_importante`.
+- Siguen saliendo, con el aviso:
+  - las cantidades cosechadas, los totales y el valor de cada cosecha visible;
+  - el costo por unidad de superficie, porque costo y superficie salen del mismo alcance (la localidad).
+- No se abre lo que protege la RLS de bodegas con una función `security definer` (CU-P26 = a). Tampoco se hace por ahora la variante ciclo por ciclo; se puede sumar después sin cambiar nada de lo cerrado. Quien necesita las cifras completas recibe todas las bodegas, igual que con las cajas.
+- La revisión de carencia al registrar la cosecha ya ve todas las aplicaciones vigentes del ciclo, sin cortar por bodega: `cultivos.carencia_del_ciclo` es `security definer` (migración `0032`). No cambia y no hace falta consultar a `seguridad`.
+- No es configurable: es exactitud de la cifra.
+- Pruebas:
+  - Un usuario con la localidad y una sola de dos bodegas recibe el aviso, ve vacíos el costo por unidad, el rendimiento, el porcentaje y la marca del umbral, y recibe el costo por unidad de superficie igual al de quien ve todo.
+  - Contraste: el mismo usuario con las dos bodegas recibe las cifras completas.
+
+**2. Rentabilidad por parcela. Decidido; se toma la opción C del contador. Precisa el punto 3 de la respuesta anterior, sin cambiar su base de reparto.**
+- **Margen realizado por parcela** = ingreso del período − costo de lo vendido del período, repartido con **los mismos pesos que el ingreso**:
+  - por la parcela de la cosecha del lote;
+  - si no se sabe, por superficie, con la marca «repartido por superficie».
+  - La suma por parcela es igual al margen del ciclo del mismo reporte.
+- **Columnas de gestión, que no se restan del ingreso:**
+  - costo acumulado del ciclo por parcela hasta `hasta` (directo cuando el origen trae la parcela, más lo repartido por superficie);
+  - cantidad cosechada por parcela;
+  - **costo por unidad cosechada de la parcela**.
+  - Llevan la leyenda «Información de gestión: compara el costo de cada parcela con lo que cosechó; no es margen del período».
+  - Sin el alcance total de bodegas, el costo por unidad cosechada sale vacío (punto 1).
+- **Casos de finca:**
+  - Una parcela con costo y sin cosecha (granizo, papaya perdida) no recibe costo de lo vendido. Su costo acumulado sale en su columna con la marca «sin cosecha», y la nota dice que ese costo ya va dentro del costo de los lotes del ciclo. Lo registrado como pérdida ya salió del ciclo y no entra.
+  - Lo cosechado sin parcela sale en la fila «Sin parcela», como en rendimientos.
+- **No se toma la opción b del agrónomo** (costo de lo vendido repartido por el costo por unidad de cada parcela, normalizado):
+  - El costo del lote en Inventarios es el promedio del ciclo. La diferencia real entre parcelas, como la que necesitó más aplicaciones, ya se ve en el costo por unidad cosechada de las columnas de gestión, sin cambiar el margen realizado.
+  - Se puede sumar después como columna de gestión, porque es solo presentación.
+- No es configurable: la correlación es norma (NIIF para las Pymes 13.20) y la base de reparto ya está decidida.
+- Pruebas:
+  - Ciclo de Q100,000 que vende el 10 % de su cosecha en el período: ninguna parcela sale con pérdida falsa y la suma por parcela es igual al margen del ciclo.
+  - Dos parcelas de igual superficie, A con Q10,000 más de aplicaciones directas: A sale con un costo por unidad cosechada mayor en las columnas de gestión.
+  - Una parcela sin cosecha sale con su costo acumulado, la marca «sin cosecha» y sin margen del período.
+
+Ninguno de los dos puntos pide migración ni configuración nueva: se cambian las consultas, las definiciones de los reportes y las pruebas. CU-10c muestra las leyendas y las columnas de gestión.
+
+*Nota del programador (2026-12-21):*
+- **Corte por bodegas.** `cifras-por-bodega.ts` (`sinRazonesParciales`, `leyendaDeBodegas`) deja en `null` las razones sin el alcance total de bodegas; lo usan `hoja-de-costo` (`costoPorUnidad`, `rendimiento`), `rendimientos` (y su sección), `recibido-tras-el-cierre` (`porcentaje`, `pasaElUmbral`) y la rentabilidad por parcela (`costoPorUnidad`). Se declara `alcances: ['bodegas']` en los cuatro reportes. El «contraste» de las pruebas usa al propietario (alcance total), porque un usuario con las bodegas asignadas a mano no tiene el alcance total aunque vea las dos.
+- **Rentabilidad por parcela.** Columnas nuevas: `costoVendido`, `margen` (sustituye a `resultado`), `costoAcumulado`, `cosechado` (principal, hasta `hasta`) y `costoPorUnidad`; `costoDirecto` y `costoRepartido` pasan a ser de gestión. La parcela sin cosecha propia y sin parte de lo vendido sale con la marca «Sin cosecha» y sin ingresos, costo de lo vendido ni margen. La fila «Sin parcela» solo trae lo cosechado. Pruebas: `cultivos-reportes-por-bodegas.api.prueba.ts` y `cultivos-reportes-rentabilidad.api.prueba.ts`.
+- **Pendientes.** CU-10c muestra las leyendas, las columnas de gestión y la marca «Sin cosecha».

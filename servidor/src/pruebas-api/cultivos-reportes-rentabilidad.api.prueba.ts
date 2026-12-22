@@ -115,21 +115,27 @@ describe('por parcela y por rendimiento', () => {
     expect(directa.estado, JSON.stringify(directa.cuerpo)).toBe(201);
   });
 
-  it('la rentabilidad por parcela reparte por superficie lo que no trae parcela y lo marca', async () => {
-    const porParcela = (await reporte('rentabilidad')).secciones.find((s) => s.clave === 'por-parcela')!;
+  it('la rentabilidad por parcela reparte con los pesos del ingreso el costo de lo vendido y lo marca', async () => {
+    const reportado = await reporte('rentabilidad');
+    const porParcela = reportado.secciones.find((s) => s.clave === 'por-parcela')!;
 
     expect(porParcela.filas).toEqual([
       expect.objectContaining({
-        ...{ ciclo: 'LOT-CIC', parcela: 'PL-1', superficie: '0.5000' },
-        ...{ ingresos: '37.50', costoDirecto: '0.00', costoRepartido: '10.00', resultado: '27.50' },
+        ...{ ciclo: 'LOT-CIC', parcela: 'PL-1', superficie: '0.5000', ingresos: '37.50' },
+        ...{ costoVendido: '3.00', margen: '34.50', costoDirecto: '0.00', costoRepartido: '10.00' },
+        ...{ costoAcumulado: '10.00', cosechado: '50.0000', costoPorUnidad: '0.20' },
         marca: 'Ingreso repartido por superficie; Costo repartido por superficie',
       }),
       expect.objectContaining({
-        ...{ ciclo: 'LOT-CIC', parcela: 'PL-2', ingresos: '12.50', costoDirecto: '10.00' },
-        ...{ costoRepartido: '10.00', resultado: '-7.50' },
+        ...{ ciclo: 'LOT-CIC', parcela: 'PL-2', ingresos: '12.50', costoVendido: '1.00', margen: '11.50' },
+        ...{ costoDirecto: '10.00', costoRepartido: '10.00', costoAcumulado: '20.00', cosechado: '0.0000' },
+        costoPorUnidad: null,
       }),
+      expect.objectContaining({ parcela: 'Sin parcela', cosechado: '50.0000', margen: null, costoPorUnidad: null }),
     ]);
-    expect(porParcela.notas.join(' ')).toContain('información de gestión');
+    const margenes = porParcela.filas.reduce((suma, fila) => suma + Number(fila.margen ?? 0), 0);
+    expect(margenes).toBeCloseTo(Number(reportado.filas[0]!.margen), 2);
+    expect(porParcela.notas.join(' ')).toContain('Información de gestión: compara el costo de cada parcela');
   });
 
   it('los rendimientos se abren por parcela y lo cosechado sin parcela sale en «Sin parcela», sin repartir', async () => {

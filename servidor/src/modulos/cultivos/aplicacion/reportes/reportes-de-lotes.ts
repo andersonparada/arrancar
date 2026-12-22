@@ -1,3 +1,4 @@
+import { leyendaDeBodegas, sinRazonesParciales } from './cifras-por-bodega.js';
 import { columna, NOTA_DE_ALCANCE, type DefinicionDeReporte } from './definicion-de-reporte.js';
 
 /** Cosechado contra vendido, consumido, otras salidas y existencia, por ciclo y lote; la diferencia es producto perdido. */
@@ -78,6 +79,7 @@ export const recibidoTrasElCierre: DefinicionDeReporte = {
   clave: 'recibido-tras-el-cierre',
   titulo: 'Cosechas recibidas tras el cierre',
   conMontos: true,
+  alcances: ['bodegas'],
   columnas: [
     columna('ciclo', 'Ciclo'),
     columna('cosecha', 'Cosecha'),
@@ -94,11 +96,12 @@ export const recibidoTrasElCierre: DefinicionDeReporte = {
     NOTA_DE_ALCANCE,
     'Valor neto = cantidad × precio de referencia copiado − costos de venta estimados (NIIF Pymes 13.10). Las que pasan el umbral de «subproducto importante» pueden ser en realidad un coproducto: revise su papel.',
   ],
-  async leer({ consultas, parametros }, { operador, filtro }) {
+  async leer({ consultas, parametros }, { operador, filtro, vista }) {
     const porcentaje = await parametros.umbralDeSubproducto(operador);
+    const filas = await consultas.recibidoTrasElCierre({ ...filtro, porcentaje });
     return {
-      filas: await consultas.recibidoTrasElCierre({ ...filtro, porcentaje }),
-      notas: [`Umbral: ${porcentaje} %.`],
+      filas: sinRazonesParciales(filas, ['porcentaje', 'pasaElUmbral'], vista),
+      notas: [`Umbral: ${porcentaje} %.`, ...leyendaDeBodegas(vista)],
     };
   },
 };
