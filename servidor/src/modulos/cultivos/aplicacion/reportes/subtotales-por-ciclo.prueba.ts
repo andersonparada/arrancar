@@ -3,7 +3,7 @@ import type { ReporteTabular } from '../dto/reporte.dto.js';
 import { hojasDeReporte } from './hojas-de-reporte.js';
 import { subtotalesPorCiclo } from './subtotales-por-ciclo.js';
 
-const fila = (ciclo: string, parcela: string, ingresos: string | null, margen: string | null) => ({
+const fila = (ciclo: string, parcela: string, ...[ingresos = null, margen = null]: (string | null)[]) => ({
   ciclo,
   parcela,
   ingresos,

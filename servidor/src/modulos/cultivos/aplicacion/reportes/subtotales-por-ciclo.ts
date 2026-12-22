@@ -15,7 +15,12 @@ export interface PedidoDeSubtotales {
 const esParcela = (fila: FilaDeReporte): boolean => fila.parcela !== 'Sin parcela';
 
 /** El subtotal de cada ciclo con más de una parcela en la rentabilidad por parcela; con una sola, repetiría su fila. */
-export function subtotalesPorCiclo({ filas, sumar, vaciadas, ciclosVaciados }: PedidoDeSubtotales): SubtotalesDeSeccion {
+export function subtotalesPorCiclo({
+  filas,
+  sumar,
+  vaciadas,
+  ciclosVaciados,
+}: PedidoDeSubtotales): SubtotalesDeSeccion {
   const ciclos = [...new Set(filas.map((fila) => fila.ciclo))];
   const subtotales = ciclos.flatMap((ciclo) => {
     const delCiclo = filas.filter((fila) => fila.ciclo === ciclo);
