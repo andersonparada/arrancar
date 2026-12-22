@@ -75,7 +75,8 @@ Actualizado: **2026-11-23** (noche). El usuario pidió seguir mañana. Si otra s
 - **Pendientes anotados por los agentes:** paso nuevo CT-INV (roles de inventario y costo de ventas; seis reglas de §9.3 dependen de
   él) y CU-CT-b; cliente de la carga inicial de CU-9 y «corregir saldo inicial»; la consulta `saldosInicialesAl` de Activos fijos
   falla en PostgreSQL (GROUP BY de `fecha_de_inicio_de_uso`) al pedir `saldos_de_auxiliares` con Activos fijos activo.
-- **Pausado a pedido del usuario (reinicio de la app):** flujo `wf_4030c791-353` detenido con 39 agentes terminados. Para seguir:
+- **Retomado tras el reinicio de la app:** flujo `wf_4030c791-353`, con 42 agentes ya terminados; el avance a medias de PL-8d quedó en la
+  rama `pl-8d-parcial` y el de PL-8f, en su worktree. Si se vuelve a cortar:
   `Workflow({scriptPath: <sesión>/workflows/scripts/arrancar-tanda-2026-12-21c.js, resumeFromRunId: 'wf_4030c791-353'})` en la misma
   sesión (en otra, relanzar el script: los worktrees conservan lo confirmado). Era el flujo de la tanda `arrancar-tanda-2026-12-21c.js` (base `d8ca5eb2`): correcciones de CU-8c, CU-10, CU-CT y PL-8f;
   CU-10c y CU-7g; y lo pendiente de PL-8d con la validación P-8d-7 del contador (primero, que Contabilidad reciba el abono en efectivo).
