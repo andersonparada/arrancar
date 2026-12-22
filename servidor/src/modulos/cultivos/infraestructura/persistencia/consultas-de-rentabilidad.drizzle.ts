@@ -72,6 +72,26 @@ const COSTO_POR_PARCELA = sql`costo_p as (
      and k.ciclo_id in (select ciclo_id from lotes_p)
    group by 1, 2)`;
 
+/**
+ * La parte de cada pérdida vigente (con fecha hasta `hasta`) que le toca a cada parcela, por su superficie en la pérdida y
+ * con el resto mayor: en centavos, la suma de las partes es el monto de la pérdida. Lo perdido ya salió del ciclo como gasto
+ * (NIIF para las Pymes 13.13 (a)) y no queda en el costo de la parcela.
+ */
+const PARTES_DE_PERDIDA = sql`perdida_partes_p as (
+  select pe.id as perdida_id, pe.ciclo_id, pd.parcela_id, pd.superficie_m_2, round(pe.monto * 100) as monto_c,
+         pe.monto * 100 * pd.superficie_m_2 / sum(pd.superficie_m_2) over (partition by pe.id) as exacto
+    from cultivos.perdidas pe join cultivos.perdidas_de_parcelas pd on pd.perdida_id = pe.id, p
+   where pe.estado = 'vigente' and pe.fecha <= p.hasta and pe.ciclo_id in (select ciclo_id from lotes_p)),
+perdida_enteras_p as (
+  select t.*, floor(exacto) as base,
+         row_number() over (partition by perdida_id order by exacto - floor(exacto) desc, parcela_id) as lugar,
+         monto_c - sum(floor(exacto)) over (partition by perdida_id) as faltante
+    from perdida_partes_p t),
+perdida_pp as (
+  select ciclo_id, parcela_id, sum(base + case when lugar <= faltante then 1 else 0 end) / 100 as monto,
+         sum(superficie_m_2) as superficie
+    from perdida_enteras_p group by 1, 2)`;
+
 /** Una parcela sin cosecha propia y sin parte de lo vendido no recibe costo de lo vendido ni margen del período. */
 const SIN_COSECHA = sql`(i.ingreso is null and coalesce(co.cantidad, 0) = 0)`;
 
@@ -79,10 +99,16 @@ const SIN_COSECHA = sql`(i.ingreso is null and coalesce(co.cantidad, 0) = 0)`;
 const DE_LA_VENTA = (expresion: string) =>
   sql`case when ${SIN_COSECHA} then null else round(coalesce(${sql.raw(expresion)}, 0), 2)::text end`;
 
+/** Sin cosecha propia y con pérdidas vigentes que cubren toda su superficie: se perdió por completo (como `hayPerdidaTotal`). */
+const PERDIDA_TOTAL = sql`(${SIN_COSECHA} and round(coalesce(pp.superficie, 0), 2) >= round(a.m2, 2))`;
+
+/** El costo acumulado menos la pérdida registrada de la parcela: la suma por ciclo es el costo conjunto del cierre. */
+const COSTO_NETO = sql`(coalesce(d.monto, 0) + coalesce(r.monto, 0) * a.parte - coalesce(pp.monto, 0))`;
+
 const MARCA_DE_REPARTO = sql`concat_ws('; ',
   case when i.repartido then 'Ingreso repartido por superficie' end,
   case when coalesce(r.monto, 0) <> 0 then 'Costo repartido por superficie' end,
-  case when ${SIN_COSECHA} then 'Sin cosecha' end)`;
+  case when ${PERDIDA_TOTAL} then 'Pérdida total' when ${SIN_COSECHA} then 'Sin cosecha' end)`;
 
 /** Una fila por parcela del ciclo; las cifras de lo vendido y sus marcas salen de las partes de arriba. */
 const DE_CADA_PARCELA = (m2PorUnidad: string) => sql`
@@ -92,8 +118,9 @@ const DE_CADA_PARCELA = (m2PorUnidad: string) => sql`
          ${DE_LA_VENTA('i.ingreso - i.costo')} as margen, round(coalesce(d.monto, 0), 2)::text as costo_directo,
          round(coalesce(r.monto, 0) * a.parte, 2)::text as costo_repartido,
          round(coalesce(d.monto, 0) + coalesce(r.monto, 0) * a.parte, 2)::text as costo_acumulado,
+         round(coalesce(pp.monto, 0), 2)::text as perdida_registrada, round(${COSTO_NETO}, 2)::text as costo_neto,
          round(coalesce(co.cantidad, 0), 4)::text as cosechado,
-         round((coalesce(d.monto, 0) + coalesce(r.monto, 0) * a.parte) / nullif(co.cantidad, 0), 2)::text as costo_por_unidad,
+         round(${COSTO_NETO} / nullif(co.cantidad, 0), 2)::text as costo_por_unidad,
          ${MARCA_DE_REPARTO} as marca
     from area_p a
     join cultivos.ciclos ci on ci.id = a.ciclo_id
@@ -101,20 +128,22 @@ const DE_CADA_PARCELA = (m2PorUnidad: string) => sql`
     left join venta_pp i on i.ciclo_id = a.ciclo_id and i.parcela_id = a.parcela_id
     left join cosecha_pp co on co.ciclo_id = a.ciclo_id and co.parcela_id = a.parcela_id
     left join costo_p d on d.ciclo_id = a.ciclo_id and d.parcela_id = a.parcela_id
+    left join perdida_pp pp on pp.ciclo_id = a.ciclo_id and pp.parcela_id = a.parcela_id
     left join (select ciclo_id, sum(monto) as monto from costo_p where parcela_id is null group by 1) r
       on r.ciclo_id = a.ciclo_id`;
 
 /** Lo cosechado sin decir de qué parcela salió: va en «Sin parcela» y no se reparte. */
 const SIN_PARCELA = sql`
-  select ci.codigo, 'Sin parcela', 1, null, null, null, null, null, null, null, round(co.cantidad, 4)::text, null,
+  select ci.codigo, 'Sin parcela', 1, null, null, null, null, null, null, null, null, null, round(co.cantidad, 4)::text, null,
          'Lo cosechado sin parcela no se reparte'
     from cosecha_pp co join cultivos.ciclos ci on ci.id = co.ciclo_id where co.parcela_id is null`;
 
 const rentabilidadPorParcela = (filtro: FiltroDeRentabilidad) => sql`
   with ${periodoDe(filtro)}, ${CON_LOTES}, ${ventasDeLosLotes(filtro.tasaDeIva)}, ${PESO_DEL_LOTE},
-  ${SUPERFICIE_DEL_CICLO}, ${VENTA_POR_PARCELA}, ${COSECHA_POR_PARCELA}, ${COSTO_POR_PARCELA}
+  ${SUPERFICIE_DEL_CICLO}, ${VENTA_POR_PARCELA}, ${COSECHA_POR_PARCELA}, ${COSTO_POR_PARCELA},
+  ${PARTES_DE_PERDIDA}
   select ciclo, parcela, superficie, ingresos, costo_vendido, margen, costo_directo, costo_repartido, costo_acumulado,
-         cosechado, costo_por_unidad, marca
+         perdida_registrada, costo_neto, cosechado, costo_por_unidad, marca
     from (${DE_CADA_PARCELA(filtro.unidad.m2PorUnidad)} union all ${SIN_PARCELA}) x
    order by ciclo, orden, parcela`;
 

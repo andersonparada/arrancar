@@ -16,6 +16,8 @@ const COLUMNAS_POR_PARCELA = [
   columna('costoDirecto', 'Costo directo acumulado (gestión)', 'dinero'),
   columna('costoRepartido', 'Costo repartido por superficie (gestión)', 'dinero'),
   columna('costoAcumulado', 'Costo acumulado del ciclo (gestión)', 'dinero'),
+  columna('perdidaRegistrada', 'Pérdida registrada (gestión)', 'dinero'),
+  columna('costoNeto', 'Costo neto: acumulado menos pérdida (gestión)', 'dinero'),
   columna('cosechado', 'Cosechado (principal, gestión)', 'cantidad'),
   columna('costoPorUnidad', 'Costo por unidad cosechada (gestión)', 'dinero'),
 ];
@@ -28,7 +30,7 @@ const seccionPorParcela = (filas: SeccionDeReporte['filas'], unidad: UnidadDeRep
   filas,
   notas: [
     'Es información de gestión, no contable. El margen realizado de cada parcela es su ingreso del período menos el costo de lo vendido del período, repartidos con los mismos pesos: la parcela de la cosecha del lote y, si no se sabe, la superficie sembrada (marca «repartido por superficie»). La suma por parcela es el margen del ciclo de este reporte (NIIF para las Pymes 13.20).',
-    'Información de gestión: compara el costo de cada parcela con lo que cosechó; no es margen del período. El costo acumulado llega hasta «hasta»: lo directo es lo que el origen (labores, jornales, aplicaciones) ligó a la parcela y el resto del ciclo se reparte por superficie (NIIF para las Pymes 13.10). Una parcela con costo y sin cosecha (granizo, plantación perdida) sale marcada «Sin cosecha», sin margen del período: su costo ya va dentro del costo de los lotes del ciclo, y lo registrado como pérdida ya salió del ciclo. Lo cosechado sin parcela sale en «Sin parcela».',
+    'Información de gestión: compara el costo de cada parcela con lo que cosechó; no es margen del período. El costo acumulado llega hasta «hasta»: lo directo es lo que el origen (labores, jornales, aplicaciones) ligó a la parcela y el resto del ciclo se reparte por superficie (NIIF para las Pymes 13.10). Una parcela con costo y sin cosecha (granizo, plantación perdida) sale marcada «Sin cosecha», sin margen del período: la que perdió toda su superficie sale marcada «Pérdida total». El costo neto de cada parcela, es decir su costo menos lo registrado como pérdida (repartida por la superficie de cada parcela en la pérdida), va dentro del costo de los lotes del ciclo. Lo perdido se reconoció como gasto al registrar la pérdida (NIIF para las Pymes 13.13 (a)). El costo por unidad cosechada se calcula sobre el costo neto. Lo cosechado sin parcela sale en «Sin parcela».',
   ],
 });
 
