@@ -6,7 +6,7 @@ import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
 import EstadoVacio from '@/modulos/core/componentes/EstadoVacio.vue';
 import { usarSesion } from '@/modulos/core/almacenes/sesion';
-import FiltroDePeriodoDeReporte from '../componentes/reportes/FiltroDePeriodoDeReporte.vue';
+import FiltroDePeriodo from '@/modulos/core/componentes/reportes/FiltroDePeriodo.vue';
 import ReporteArmado from '../componentes/reportes/ReporteArmado.vue';
 import { puedeExportarElReporte, reporteDeLaClave } from '../composables/reportes/catalogo-de-reportes';
 import { usarExcelDeReporte, usarReporteTabular } from '../composables/reportes/usar-reporte-tabular';
@@ -64,7 +64,7 @@ const imprimir = (): void => window.print();
       descripcion="Este reporte lleva salarios y cifras de dinero. Pida a quien administra los roles el permiso «Ver montos de la planilla»."
     />
     <template v-else>
-      <FiltroDePeriodoDeReporte
+      <FiltroDePeriodo
         v-model="periodo"
         :error="errorDeFechas"
         :cargando="cargando"

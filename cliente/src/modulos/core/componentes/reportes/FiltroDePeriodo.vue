@@ -3,16 +3,15 @@ import { Search } from 'lucide-vue-next';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import CampoTexto from '@/modulos/core/componentes/CampoTexto.vue';
 import TarjetaBase from '@/modulos/core/componentes/TarjetaBase.vue';
-import { atajosDePeriodo } from '../../composables/reportes/edicion-de-reportes';
-import type { PeriodoDeReporte } from '../../servicios/reportes-de-planilla.api';
+import { atajosDePeriodo, type Periodo } from '../../utilidades/periodos-de-reporte';
 
 /**
  * El período del reporte: dos fechas y los períodos que más se piden como botones (un toque arma el reporte).
  * Enter o «Ver reporte» lo arma con las fechas escritas; el error dice cómo corregirlas.
  */
 defineProps<{ error: string | null; cargando: boolean }>();
-const emit = defineEmits<{ generar: []; elegir: [periodo: PeriodoDeReporte] }>();
-const periodo = defineModel<PeriodoDeReporte>({ required: true });
+const emit = defineEmits<{ generar: []; elegir: [periodo: Periodo] }>();
+const periodo = defineModel<Periodo>({ required: true });
 const atajos = atajosDePeriodo(new Date());
 </script>
 

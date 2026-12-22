@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { SeccionDeReporte } from '../../servicios/reportes-de-planilla.api';
-import NotasDelReporte from './NotasDelReporte.vue';
+import NotasDelReporte from '@/modulos/core/componentes/reportes/NotasDelReporte.vue';
 import TablaDeReporteTabular from './TablaDeReporteTabular.vue';
 
 /** Una parte del reporte con su propio título, notas y columnas; no se suma a los totales de arriba. */

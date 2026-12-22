@@ -111,5 +111,9 @@ export const VENTANAS_CULTIVOS = {
     descripcion:
       'La depreciación de la plantación, el tractor o la bomba, cargada cada mes a su campaña, a un ciclo o a la bolsa común. Para corregir un cargo, anúlelo y cárguelo de nuevo.',
   },
+  reportes: {
+    titulo: 'Reportes de cultivos',
+    descripcion: 'Costos, rentabilidad, producción y lo que hay que revisar. Se imprimen y se llevan a Excel.',
+  },
   // generador: ventanas
 } as const;

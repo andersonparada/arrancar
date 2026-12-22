@@ -1,0 +1,56 @@
+<script setup lang="ts">
+import { computed } from 'vue';
+import { FileText, Lock } from 'lucide-vue-next';
+import EncabezadoPagina from '@/modulos/core/componentes/EncabezadoPagina.vue';
+import EstadoVacio from '@/modulos/core/componentes/EstadoVacio.vue';
+import TarjetaDeReporte from '@/modulos/core/componentes/reportes/TarjetaDeReporte.vue';
+import { usarSesion } from '@/modulos/core/almacenes/sesion';
+import { TITULOS_DE_GRUPO, reportesVisibles, type GrupoDeReportes } from '../composables/reportes/catalogo-de-reportes';
+import { VENTANAS_CULTIVOS } from '../textos';
+
+const ventana = VENTANAS_CULTIVOS.reportes;
+const sesion = usarSesion();
+const grupos = computed(() => {
+  const visibles = reportesVisibles((permiso) => sesion.puede(permiso));
+  return (Object.keys(TITULOS_DE_GRUPO) as GrupoDeReportes[])
+    .map((grupo) => ({ grupo, titulo: TITULOS_DE_GRUPO[grupo], reportes: visibles.filter((r) => r.grupo === grupo) }))
+    .filter((g) => g.reportes.length);
+});
+const sinCostos = computed(() => !sesion.puede('cultivos.costos.ver'));
+</script>
+
+<template>
+  <div class="space-y-6">
+    <EncabezadoPagina :titulo="ventana.titulo" :descripcion="ventana.descripcion" />
+
+    <section v-for="grupo in grupos" :key="grupo.grupo" :aria-labelledby="`grupo-${grupo.grupo}`" class="space-y-3">
+      <h2
+        :id="`grupo-${grupo.grupo}`"
+        class="text-sm font-semibold tracking-wide text-tierra-500 uppercase dark:text-tierra-300"
+      >
+        {{ grupo.titulo }}
+      </h2>
+      <ul class="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <li v-for="reporte in grupo.reportes" :key="reporte.clave">
+          <TarjetaDeReporte
+            :titulo="reporte.titulo"
+            :descripcion="reporte.descripcion"
+            :destino="`/cultivos/reportes/${reporte.clave}`"
+            :icono="FileText"
+          />
+        </li>
+      </ul>
+    </section>
+
+    <p v-if="sinCostos && grupos.length" class="flex items-center gap-2 text-sm text-tierra-600 dark:text-tierra-300">
+      <Lock class="size-4 shrink-0" aria-hidden="true" />
+      Los demás reportes llevan cifras de dinero y piden el permiso «Ver costos» de Cultivos.
+    </p>
+    <EstadoVacio
+      v-if="!grupos.length"
+      :icono="Lock"
+      titulo="No hay reportes para usted"
+      descripcion="Pida a quien administra los roles el permiso para ver los reportes de Cultivos."
+    />
+  </div>
+</template>
