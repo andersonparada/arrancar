@@ -169,7 +169,7 @@ describe('lo que el usuario no ve no se cuela', () => {
   let usuarioId = '';
 
   beforeAll(async () => {
-    const permisos = ['cultivos.reportes.ver', 'cultivos.costos.ver'];
+    const permisos = ['cultivos.reportes.ver', 'cultivos.costos.ver', 'cuentas-por-cobrar.ventas.ver'];
     sinCaja = await crearUsuarioConPermisos(entorno, x.siembras.cuenta, {
       nombres: 'Sincaja',
       apellidos: 'Lotes',

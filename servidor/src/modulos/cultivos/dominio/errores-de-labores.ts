@@ -104,9 +104,25 @@ export class ParcelaConLabores extends ReglaDeNegocioInfringida {
 export class ParcelaConCosechas extends ReglaDeNegocioInfringida {
   readonly codigo = 'parcela_con_cosechas';
 
-  constructor(codigoDeParcela: string) {
+  /** Sin código, el usuario no ve la parcela. */
+  constructor(codigoDeParcela: string | null) {
+    const cual = codigoDeParcela === null ? 'Una parcela que usted no ve' : `La parcela ${codigoDeParcela}`;
     super(
-      `La parcela ${codigoDeParcela} tiene cosechas registradas (también cuentan las anuladas); anule o mueva las vigentes. Las anuladas guardan la historia y no se pueden desligar.`,
+      `${cual} tiene cosechas registradas (también cuentan las anuladas); anule o mueva las vigentes. Las anuladas guardan la historia y no se pueden desligar.`,
+    );
+  }
+}
+
+/**
+ * El mismo rechazo cuando las cosechas están en bodegas que el usuario no ve: la revisión no las encuentra y lo dice la
+ * llave de la cosecha a la parcela del ciclo.
+ */
+export class ParcelaConCosechasNoVistas extends ReglaDeNegocioInfringida {
+  readonly codigo = 'parcela_con_cosechas';
+
+  constructor() {
+    super(
+      'Una parcela que quita del ciclo tiene cosechas registradas que usted no ve (también cuentan las anuladas); pida a quien las vea que las revise.',
     );
   }
 }

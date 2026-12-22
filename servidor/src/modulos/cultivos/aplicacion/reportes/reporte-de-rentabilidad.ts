@@ -65,7 +65,8 @@ export const rentabilidad: DefinicionDeReporte = {
       consultas.rentabilidadPorParcela(pedido),
       consultas.lineasSinAsignar(filtro, ofrece),
     ]);
-    const notas = vista.ventasActivas ? [] : ['Sin Ventas y cobros solo se muestra la rentabilidad estimada.'];
+    const notas =
+      vista.ventas === 'modulo_apagado' ? ['Sin Ventas y cobros solo se muestra la rentabilidad estimada.'] : [];
     return {
       filas,
       notas: [...notas, ...leyendaDeBodegas(vista)],

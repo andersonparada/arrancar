@@ -14,6 +14,7 @@ import {
   type EscenarioDeSiembras,
 } from './soporte/escenario-de-ciclos.js';
 import { crearBodega } from './soporte/escenario-de-kardex.js';
+import { crearUsuarioConPermisos } from './soporte/escenarios.js';
 
 const entorno = usarEntornoApi();
 let e: EscenarioDeSiembras;
@@ -79,6 +80,21 @@ describe('quitar del ciclo una parcela con cosechas', () => {
 
     expect(editado.estado).toBe(422);
     expect(editado.cuerpo.error.codigo).toBe('parcela_con_cosechas');
+  });
+
+  it('si el usuario no ve las cosechas (otra bodega), el mismo error y no el de la llave', async () => {
+    const editor = await crearUsuarioConPermisos(entorno, e.cuenta, {
+      ...{ nombres: 'Editor', apellidos: 'Parcial' },
+      permisos: ['cultivos.ciclos.ver', 'cultivos.ciclos.editar', 'parcelas.parcelas.ver'],
+    });
+    const { id } = (await editor.get('/api/sesion')).cuerpo.usuario as { id: string };
+    await propietario.put(`/api/empresas/localidades/accesos/${id}`, { localidadIds: [e.localidadId] });
+
+    const editado = await editor.put(`${RUTA_DE_CICLOS}/${cicloId}`, edicionConParcelas([primeraId]));
+
+    expect(editado.estado, JSON.stringify(editado.cuerpo)).toBe(422);
+    expect(editado.cuerpo.error.codigo).toBe('parcela_con_cosechas');
+    expect(editado.cuerpo.error.mensaje).toContain('que usted no ve');
   });
 
   it('una parcela sin cosechas sí sale, y la que las tiene se queda', async () => {

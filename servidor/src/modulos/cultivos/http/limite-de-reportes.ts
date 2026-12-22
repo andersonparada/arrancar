@@ -11,7 +11,10 @@ export class DemasiadosReportesDeCultivos extends DemasiadasSolicitudes {
   }
 }
 
-/** Limita por usuario cuántos reportes puede pedir por minuto: leerlos y armarlos ocupa la base y el proceso. */
+/**
+ * Limita por usuario cuántos reportes puede pedir por minuto: leerlos y armarlos ocupa la base y el proceso. Cada
+ * llamada crea su propio contador: para que el tope sea común a varias rutas, comparta el mismo guardia entre ellas.
+ */
 export function limitarReportes(app: FastifyInstance, { clave, maximo }: { clave: string; maximo: number }) {
   return app.rateLimit({
     max: maximo,

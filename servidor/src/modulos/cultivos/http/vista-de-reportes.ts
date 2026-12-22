@@ -25,7 +25,7 @@ export function vistaDeReportesDe(solicitud: FastifyRequest): VistaDeReporte {
     verCostos: contexto.permisos.has(PERMISO_VER_COSTOS),
     veTodasLasBodegas: veTodo(contexto, 'inventarios.bodegas'),
     veTodasLasCajas: veTodo(contexto, 'cuentas-por-cobrar.cajas'),
-    ventasActivas: contexto.modulosActivos.has('cuentas-por-cobrar'),
+    ventas: accesoA(contexto, 'cuentas-por-cobrar', 'cuentas-por-cobrar.ventas.ver'),
     libro: accesoA(contexto, 'libro-de-compras', 'libro-de-compras.documentos.ver'),
     bancos: accesoA(contexto, 'bancos', 'bancos.movimientos.ver'),
   };

@@ -52,11 +52,12 @@ export const hojaDeCosto: DefinicionDeReporte = {
   notas: [NOTA_DE_ALCANCE, NOTA_DEL_PERIODO],
   async leer({ consultas, parametros }, { operador, filtro, vista }) {
     const unidad = await parametros.unidadDeSuperficie(operador);
+    const avisar = await parametros.avisarProduccionTrasPerdida(operador);
     const [filas, deProduccion] = await Promise.all([
       consultas.hojaPorRubro(filtro),
       consultas.produccionPorCiclo({ ...filtro, unidad }),
     ]);
-    const { filas: conDeterioroPosible, notas } = conDeterioro(deProduccion);
+    const { filas: conDeterioroPosible, notas } = conDeterioro(deProduccion, avisar);
     const sinRazones = sinRazonesParciales(conDeterioroPosible, ['costoPorUnidad', 'rendimiento'], vista);
     return {
       filas,
@@ -149,13 +150,14 @@ export const cultivosEnProceso: DefinicionDeReporte = {
   async leer({ consultas, parametros }, { operador, filtro, vista }) {
     const unidad = await parametros.unidadDeSuperficie(operador);
     const ofrece = ofrecido(vista);
+    const avisar = await parametros.avisarProduccionTrasPerdida(operador);
     const [filas, sinAsignar, bolsas, abiertos] = await Promise.all([
       consultas.cultivosEnProceso({ ...filtro, unidad }),
       consultas.lineasSinAsignar(filtro, ofrece),
       consultas.bolsasDeLasLocalidades(filtro),
       consultas.ciclosAbiertosConCosechaVendida(filtro),
     ]);
-    const { filas: conDeterioroPosible, notas } = conDeterioro(filas);
+    const { filas: conDeterioroPosible, notas } = conDeterioro(filas, avisar);
     return {
       filas: conDeterioroPosible,
       columnas: columnasConUnidad(COLUMNAS_EN_PROCESO, unidad),

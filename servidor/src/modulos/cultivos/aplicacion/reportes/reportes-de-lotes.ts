@@ -1,3 +1,4 @@
+import type { FilaDeReporte, SeccionDeReporte } from '../dto/reporte.dto.js';
 import { leyendaDeBodegas, sinRazonesParciales } from './cifras-por-bodega.js';
 import { columna, NOTA_DE_ALCANCE, type DefinicionDeReporte } from './definicion-de-reporte.js';
 
@@ -29,6 +30,26 @@ export const balanceDeProduccion: DefinicionDeReporte = {
   leer: async ({ consultas }, { filtro }) => ({ filas: await consultas.balanceDeProduccion(filtro) }),
 };
 
+/** Lleva número, cliente y motivo de ventas: sin `cuentas-por-cobrar.ventas.ver` sale vacía y lo dice. */
+const seccionDeVentasDeControl = (filas: FilaDeReporte[], permitido: boolean): SeccionDeReporte => ({
+  clave: 'ventas-de-control',
+  titulo: 'Ventas de control sin regularizar',
+  columnas: [
+    columna('fecha', 'Fecha', 'fecha'),
+    columna('numero', 'Número'),
+    columna('cliente', 'Cliente'),
+    columna('total', 'Total', 'dinero'),
+    columna('motivo', 'Motivo de control'),
+    columna('dias', 'Días sin regularizar', 'entero'),
+  ],
+  filas,
+  notas: [
+    permitido
+      ? 'Ventas de control de producto cosechado que siguen sin su factura desde el día siguiente.'
+      : 'No incluye Ventas y cobros: no está activo o usted no lo puede ver.',
+  ],
+});
+
 /** Salidas del lote que no son venta, consumo de otro módulo ni salida a producción, y ventas de control sin regularizar. */
 export const salidasSinDocumento: DefinicionDeReporte = {
   clave: 'salidas-de-cosecha-sin-documento',
@@ -50,26 +71,12 @@ export const salidasSinDocumento: DefinicionDeReporte = {
     NOTA_DE_ALCANCE,
     'Faltantes, consumo interno, retiros y ajustes de lo cosechado: salidas que no tienen una venta detrás.',
   ],
-  async leer({ consultas }, { filtro }) {
-    const sinRegularizar = await consultas.ventasDeControlSinRegularizar(filtro);
+  async leer({ consultas }, { filtro, vista }) {
+    const permitido = vista.ventas === 'permitido';
+    const sinRegularizar = permitido ? await consultas.ventasDeControlSinRegularizar(filtro) : [];
     return {
       filas: await consultas.salidasSinDocumento(filtro),
-      secciones: [
-        {
-          clave: 'ventas-de-control',
-          titulo: 'Ventas de control sin regularizar',
-          columnas: [
-            columna('fecha', 'Fecha', 'fecha'),
-            columna('numero', 'Número'),
-            columna('cliente', 'Cliente'),
-            columna('total', 'Total', 'dinero'),
-            columna('motivo', 'Motivo de control'),
-            columna('dias', 'Días sin regularizar', 'entero'),
-          ],
-          filas: sinRegularizar,
-          notas: ['Ventas de control de producto cosechado que siguen sin su factura desde el día siguiente.'],
-        },
-      ],
+      secciones: [seccionDeVentasDeControl(sinRegularizar, permitido)],
     };
   },
 };

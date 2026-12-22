@@ -3,6 +3,8 @@ import { deterioroPosible, type BaseDelDeterioro } from './deterioro-posible.js'
 
 const base = (cambios: Partial<BaseDelDeterioro>): BaseDelDeterioro => ({
   gastado: '0.00',
+  perdidas: '0.00',
+  trasladado: '0.00',
   presupuestoTotal: '0.00',
   presupuestoPosterior: '0.00',
   valorNeto: '0.00',
@@ -18,7 +20,12 @@ describe('deterioro posible (casos de finca)', () => {
       valorNeto: '45000.00',
     });
 
-    expect(deterioroPosible(milpa)).toEqual({ monto: '0.00', soloGastado: false, sinValorNeto: false });
+    expect(deterioroPosible(milpa)).toEqual({
+      monto: '0.00',
+      soloGastado: false,
+      sinValorNeto: false,
+      trasladado: false,
+    });
   });
 
   it('tabaco con granizo: gastado y por gastar pasan 50,000 del valor neto que queda', () => {
@@ -59,7 +66,12 @@ describe('deterioro posible (casos de finca)', () => {
   it('sin presupuesto compara solo lo gastado: 10,000 de más', () => {
     const chica = base({ gastado: '60000.00', valorNeto: '50000.00' });
 
-    expect(deterioroPosible(chica)).toEqual({ monto: '10000.00', soloGastado: true, sinValorNeto: false });
+    expect(deterioroPosible(chica)).toEqual({
+      monto: '10000.00',
+      soloGastado: true,
+      sinValorNeto: false,
+      trasladado: false,
+    });
   });
 
   it('sin presupuesto y con lo gastado por debajo del valor neto no hay deterioro', () => {
@@ -69,12 +81,40 @@ describe('deterioro posible (casos de finca)', () => {
   it('sin producción esperada o sin precio sale vacío y lo avisa', () => {
     const sinNeto = deterioroPosible(base({ gastado: '30000.00', presupuestoTotal: '40000.00', valorNeto: null }));
 
-    expect(sinNeto).toEqual({ monto: null, soloGastado: false, sinValorNeto: true });
+    expect(sinNeto).toEqual({ monto: null, soloGastado: false, sinValorNeto: true, trasladado: false });
   });
 
   it('calcula en centavos enteros, sin errores de coma flotante', () => {
     const centavos = base({ gastado: '0.30', presupuestoTotal: '0.30', valorNeto: '0.10' });
 
     expect(deterioroPosible(centavos).monto).toBe('0.20');
+  });
+});
+
+describe('deterioro posible con pérdidas y traslados', () => {
+  const granizo = { gastado: '100000.00', presupuestoTotal: '160000.00', valorNeto: '90000.00' };
+
+  it('tabaco con granizo: la pérdida sale de la base y el pendiente sigue contra el gastado bruto', () => {
+    // (100,000 − 40,000) + (160,000 − 100,000) − 90,000.
+    expect(deterioroPosible(base({ ...granizo, perdidas: '40000.00' })).monto).toBe('30000.00');
+    expect(deterioroPosible(base(granizo)).monto).toBe('70000.00');
+  });
+
+  it('sin presupuesto compara el costo menos la pérdida', () => {
+    const chica = base({ gastado: '60000.00', perdidas: '5000.00', valorNeto: '50000.00' });
+
+    expect(deterioroPosible(chica)).toMatchObject({ monto: '5000.00', soloGastado: true });
+  });
+
+  it('con pérdida total nunca sale negativo', () => {
+    const perdida = base({ gastado: '60000.00', perdidas: '60000.00', valorNeto: '50000.00' });
+
+    expect(deterioroPosible(perdida).monto).toBe('0.00');
+  });
+
+  it('lo trasladado a Activos fijos no muestra monto', () => {
+    const formacion = base({ gastado: '60000.00', trasladado: '60000.00', valorNeto: '1000.00' });
+
+    expect(deterioroPosible(formacion)).toMatchObject({ monto: null, trasladado: true, sinValorNeto: false });
   });
 });

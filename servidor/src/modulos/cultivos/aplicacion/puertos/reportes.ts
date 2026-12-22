@@ -55,6 +55,8 @@ export interface ParametrosDeReportes {
   cuotaParaEstimar(operador: Operador): Promise<string>;
   /** El % del valor cosechado desde el cual un subproducto recibido tras el cierre deja de ser de poca importancia. */
   umbralDeSubproducto(operador: Operador): Promise<string>;
+  /** `cultivos.reportes.avisar_produccion_tras_perdida`. */
+  avisarProduccionTrasPerdida(operador: Operador): Promise<boolean>;
   /** La tasa del IVA en porcentaje (`"12"`): la de ley que usan Libro de compras y Ventas, no una de Cultivos. */
   tasaDeIva(operador: Operador): Promise<string>;
   /** La unidad de superficie de la empresa (`parcelas.unidades.unidad_para_mostrar`) con sus factores de conversión. */

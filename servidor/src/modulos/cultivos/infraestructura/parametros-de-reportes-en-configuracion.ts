@@ -23,6 +23,10 @@ export class ParametrosDeReportesEnConfiguracion implements ParametrosDeReportes
     return String(await this.leer<number>('cultivos.cosechas.umbral_subproducto_importante', operador));
   }
 
+  avisarProduccionTrasPerdida(operador: Operador): Promise<boolean> {
+    return this.leer<boolean>('cultivos.reportes.avisar_produccion_tras_perdida', operador);
+  }
+
   /** La tasa es una sola para todo el sistema: la define Libro de compras y la usan sus libros y Ventas. */
   async tasaDeIva(operador: Operador): Promise<string> {
     return String(await this.leer<number>('libro-de-compras.iva.tasa', operador));

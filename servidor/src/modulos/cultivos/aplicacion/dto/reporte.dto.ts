@@ -62,8 +62,8 @@ export interface VistaDeReporte {
   verCostos: boolean;
   veTodasLasBodegas: boolean;
   veTodasLasCajas: boolean;
-  /** Si Ventas y cobros está activo en la cuenta: sin él solo hay rentabilidad estimada. */
-  ventasActivas: boolean;
+  /** Ventas y cobros: apagado solo hay rentabilidad estimada; sin su `.ver` no se muestran sus documentos. */
+  ventas: AccesoAlOrigen;
   /** Lo que ofrece la parte «sin asignar»: el Libro de compras y Bancos, activos y con su `.ver`. */
   libro: AccesoAlOrigen;
   bancos: AccesoAlOrigen;
