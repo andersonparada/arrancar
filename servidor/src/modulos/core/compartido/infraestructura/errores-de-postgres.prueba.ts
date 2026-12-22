@@ -134,8 +134,10 @@ describe('errores de PostgreSQL que en realidad son esperados', () => {
 
     expect(traducido).toBeInstanceOf(ReglaDeNegocioInfringida);
     expect(traducido).toMatchObject({ codigo: 'mes_en_la_apertura' });
-    expect(traducido?.message).toContain(
-      'La depreciación de 12/2025 es anterior al inicio de la contabilidad y la apertura ya se armó',
+    expect(traducido?.message).toBe(
+      'La depreciación de 12/2025 es anterior al inicio de la contabilidad y la apertura ya se armó, por eso el mes ' +
+        'no se puede reabrir. Pida al contador que revise si la apertura la incluye. Si falta o hay una diferencia, ' +
+        'la corrige con una partida de ajuste en el período abierto.',
     );
   });
 

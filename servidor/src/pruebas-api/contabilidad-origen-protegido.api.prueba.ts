@@ -184,3 +184,29 @@ describe('la segunda defensa con PostgreSQL', () => {
     expect((await hechoDe(baja))?.error_codigo).toBeNull();
   });
 });
+
+describe('un mes cerrado en cero antes del inicio', () => {
+  beforeAll(async () => {
+    e = await armarEscenarioDeSiembras(entorno, 'aperturaencero', ['activos-fijos', 'contabilidad']);
+    // Un centavo de costo: la cuota del mes redondea a cero.
+    await recibirActivo(e, { origenId: randomUUID(), descripcion: 'Estaca', costoCentavos: 1 });
+  });
+
+  it('tampoco se reabre: podría recoger un activo registrado tarde', async () => {
+    await iniciarContabilidad();
+    await armarApertura(false);
+    const mes = await siguienteMes();
+    await cerrar(mes);
+    await armarApertura(true);
+    const [cierre] = await comoPropietario<{ total: string }>(
+      'select total_contable total from activos_fijos.cierres where empresa_id = $1',
+      [e.cuenta.empresaId],
+    );
+    expect(Number(cierre?.total)).toBe(0);
+
+    const respuesta = await reabrir(mes);
+
+    expect(respuesta.estado, JSON.stringify(respuesta.cuerpo)).toBe(422);
+    expect(respuesta.cuerpo.error.codigo).toBe('mes_en_la_apertura');
+  });
+});
