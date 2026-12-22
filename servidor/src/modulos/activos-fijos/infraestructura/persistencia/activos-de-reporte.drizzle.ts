@@ -87,7 +87,10 @@ function deLaFecha({ corte, estado }: CriteriosDeActivos): SQL | undefined {
   return or(ne(activos.estado, 'dado_de_baja'), gt(activos.fechaDeBaja, corte.ultimoDia));
 }
 
-/** Al corte, un activo nacido de una división hecha después del corte todavía no existía. */
+/**
+ * Al corte, un activo nacido de una división con fecha posterior todavía no existía. Cuenta la fecha de la división, como
+ * en su costo, y no el `periodo`, que solo dice desde qué mes rigen las cuotas nuevas.
+ */
 function noNacioDespuesDelCorte({ corte }: CriteriosDeActivos): SQL | undefined {
   if (!corte) return undefined;
   return notExists(
@@ -98,7 +101,7 @@ function noNacioDespuesDelCorte({ corte }: CriteriosDeActivos): SQL | undefined 
         and(
           eq(divisiones.activoNuevoId, activos.id),
           eq(divisiones.estado, 'vigente'),
-          gt(divisiones.periodo, corte.periodo),
+          gt(divisiones.fecha, corte.ultimoDia),
         ),
       ),
   );
