@@ -21,7 +21,7 @@ function partidaDelSaldo(datos: Datos, evento: EventoParaRegla): PartidaPlanific
     origen: { modulo: ORIGENES_DE_INVENTARIOS.saldosIniciales, documentoId: datos.movimientoId },
     lineas: [
       inventario(tipo, { debe: datos.costoCentavos }),
-      entradaSinCompra('existencia_inicial', tipo, datos.costoCentavos),
+      entradaSinCompra('existencia_inicial', datos.costoCentavos),
     ],
   };
 }

@@ -2,8 +2,8 @@ import { z } from 'zod';
 import { definirConfiguracion, type DefinicionConfiguracion } from '../core/modulos-sistema/definicion-modulo.js';
 
 /**
- * Los ajustes de Inventarios (`docs/modulos/diseno-inventarios.md` §10.4); solo en los niveles empresa e
- * instalación. Algunos los usan pasos que vienen después (INV-4 en adelante); aquí solo se declaran.
+ * Los ajustes de Inventarios (`docs/modulos/diseno-inventarios.md` §10.4); en los niveles empresa e instalación, salvo
+ * el aviso de la nota sin marca, que es de cuenta y empresa (CT-INV). Algunos los usan pasos que vienen después (INV-4 en adelante); aquí solo se declaran.
  */
 export const configuracionDeInventarios: DefinicionConfiguracion[] = [
   definirConfiguracion({
@@ -81,6 +81,15 @@ export const configuracionDeInventarios: DefinicionConfiguracion[] = [
     esquema: z.boolean(),
     predeterminado: true,
     niveles: ['empresa', 'instalacion'],
+    publica: false,
+  }),
+  definirConfiguracion({
+    clave: 'inventarios.recepciones.avisar_nota_sin_marca',
+    descripcion:
+      'Con Contabilidad, avisa (sin bloquear) al devolver con una nota de crédito sin la marca de inventario de una compra que sí la llevaba: la nota rebajó el gasto y no el inventario.',
+    esquema: z.boolean(),
+    predeterminado: true,
+    niveles: ['cuenta', 'empresa'],
     publica: false,
   }),
   definirConfiguracion({

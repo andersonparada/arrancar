@@ -75,7 +75,10 @@ export class ResponderSaldosDeAuxiliaresDeInventarios {
 
   private async pendientes({ fecha, diasDeAvisoDelPuente }: PreguntaDeSaldos): Promise<string[]> {
     const dias = diasDeAvisoDelPuente ?? DIAS_DE_AVISO_POR_OMISION;
-    const atrasadas = await this.dependencias.lecturas.comprasSinRecibir(sumarDias(fecha, -dias));
+    const atrasadas = await this.dependencias.lecturas.comprasSinRecibir({
+      alCorte: fecha,
+      emitidasHasta: sumarDias(fecha, -dias),
+    });
     if (!atrasadas) return [];
     const { cantidad, desde } = atrasadas;
     const [anio, mes, dia] = desde.split('-');

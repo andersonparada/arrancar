@@ -1,5 +1,13 @@
 import type { Rubro } from './rubros.js';
 
+/** Las cuentas que admite una llave de un rol, cuando no son las mismas para todas. */
+export interface CuentasDeLlave {
+  /** `null` = cualquier rubro. */
+  soloRubros: readonly Rubro[] | null;
+  /** Nunca una cuenta de ingresos, sea cual sea su rubro. */
+  sinIngresos: boolean;
+}
+
 /** Cómo se usa un rol de sistema: quién lo necesita y qué lleva (`docs/modulos/diseno-contabilidad.md` §3.9). */
 export interface DefinicionDeRol {
   nombre: string;
@@ -30,6 +38,8 @@ export interface DefinicionDeRol {
   soloIngresos: boolean;
   /** Los únicos rubros de cuenta que admite; `null` = cualquiera. */
   soloRubros: readonly Rubro[] | null;
+  /** Las llaves con cuentas propias; `null` = todas siguen `soloRubros`. */
+  cuentasPorLlave: Readonly<Record<string, CuentasDeLlave>> | null;
   /** No admite enlace general: cada enlace lleva su llave (una cuenta general escondería una causa en otra). */
   llaveObligatoria: boolean;
 }
@@ -44,6 +54,7 @@ export interface OpcionesDeRol {
   soloIngresos?: boolean;
   soloRubros?: readonly Rubro[];
   llaveObligatoria?: boolean;
+  cuentasPorLlave?: Readonly<Record<string, CuentasDeLlave>>;
 }
 
 const POR_OMISION = {
@@ -54,6 +65,7 @@ const POR_OMISION = {
   soloIngresos: false,
   soloRubros: null,
   llaveObligatoria: false,
+  cuentasPorLlave: null,
 };
 
 export const rol = (nombre: string, modulos: readonly string[], opciones: OpcionesDeRol = {}): DefinicionDeRol => {
@@ -71,5 +83,6 @@ export const rol = (nombre: string, modulos: readonly string[], opciones: Opcion
     soloIngresos: propias.soloIngresos,
     soloRubros: propias.soloRubros,
     llaveObligatoria: propias.llaveObligatoria,
+    cuentasPorLlave: propias.cuentasPorLlave,
   };
 };

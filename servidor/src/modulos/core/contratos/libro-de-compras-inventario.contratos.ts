@@ -14,6 +14,8 @@ export interface DatosDeCambioDeMarca {
   ivaNoAcreditableCentavos: number;
   /** El día del cambio. */
   fecha: string;
+  /** En una nota de crédito, la emisión de la factura que corrige: dice si su ejercicio ya cerró. */
+  emisionDeLaFacturaAfectada?: string | null;
 }
 
 /** Desde la versión 3 de `documento_registrado`: el id de la línea, su marca y si su costo quedó en el puente. */

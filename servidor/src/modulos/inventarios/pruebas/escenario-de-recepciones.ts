@@ -24,12 +24,15 @@ export { ARTICULO, BODEGA };
 export class EscenarioDeRecepciones {
   readonly base = new EscenarioDelKardex();
   readonly libro = new LibroEnMemoria(this.base.kardex);
+  /** Lo que dice la variable del aviso de la nota sin marca (con Contabilidad activa). */
+  avisaNotaSinMarca = true;
   readonly dependencias: DependenciasDeRecepciones = {
     ...this.base.dependencias,
     lineas: this.libro,
     recepciones: this.libro,
     porRecibir: { listar: async () => [] },
     descartes: this.libro,
+    avisoDeNota: { avisa: async () => this.avisaNotaSinMarca },
     marcas: this.libro,
     lotes: { listar: async () => [], agregar: async () => ({ id: 'lote-nuevo' }) as never },
   };

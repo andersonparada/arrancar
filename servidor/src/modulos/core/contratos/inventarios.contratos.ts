@@ -20,6 +20,8 @@ export interface RenglonDeEvento {
   lineaEnPuente?: boolean | null;
   /** El concepto de gasto de la línea del libro, para lo que no está en el puente. */
   conceptoDeGastoId?: string | null;
+  /** La parte de `costoCentavos` que es IVA no acreditable; 0 si la línea está en el puente o no viene del libro. */
+  ivaNoAcreditableCentavos?: number;
   /** Devolución a proveedor: el valor sin existencia que sale además del costo (va a costo de ventas). */
   residuoCentavos?: number;
 }

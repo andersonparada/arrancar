@@ -162,7 +162,8 @@ export function partidasDeAlta(plan: PlanDeHecho): PartidaPlanificada[] {
   return partidasDelPlan(plan).filter((partida) => !partida.accesoria && !partida.soloConPartidaVigente);
 }
 
-function partidasDelPlan(plan: PlanDeHecho): PartidaPlanificada[] {
+/** Las partidas que arma el plan (las de una cancelación o sin partida, ninguna). */
+export function partidasDelPlan(plan: PlanDeHecho): PartidaPlanificada[] {
   if (plan.tipo === 'partidas') return plan.partidas;
   return plan.tipo === 'partida' || plan.tipo === 'en_espera' ? [plan.partida] : [];
 }

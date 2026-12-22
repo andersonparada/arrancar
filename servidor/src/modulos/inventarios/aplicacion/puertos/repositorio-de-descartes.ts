@@ -14,6 +14,16 @@ export interface NuevoDescarte {
   documentoId: string;
   motivo: string;
   quitoLaMarca: boolean;
+  /** El día del descarte (el del cambio de la marca). */
+  fecha: string;
+  estabaEnElPuente: boolean;
+}
+
+export interface DevolucionDeDescarte {
+  usuarioId: string;
+  ahora: Date;
+  /** El día de la devolución a la bandeja. */
+  fecha: string;
 }
 
 /** Las líneas descartadas de la bandeja «Por recibir» (§5.16). La seguridad por empresa (RLS) limita todo. */
@@ -21,5 +31,5 @@ export interface RepositorioDeDescartes {
   vigente(lineaId: string): Promise<DescarteDeLinea | null>;
   agregar(descarte: NuevoDescarte): Promise<void>;
   /** El descarte deja de ser vigente y queda como historia, con quien lo devolvió. */
-  devolver(descarteId: string, usuarioId: string, ahora: Date): Promise<void>;
+  devolver(descarteId: string, devolucion: DevolucionDeDescarte): Promise<void>;
 }

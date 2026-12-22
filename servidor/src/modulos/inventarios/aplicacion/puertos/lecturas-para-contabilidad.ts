@@ -4,6 +4,12 @@ export interface ComprasSinRecibir {
   desde: string;
 }
 
+/** A qué fecha se mide lo pendiente y hasta cuándo se emitió la compra. */
+export interface CortesDeComprasSinRecibir {
+  alCorte: string;
+  emitidasHasta: string;
+}
+
 /**
  * Lo que Inventarios le informa a Contabilidad, siempre de toda la empresa activa: nunca se une a los documentos de
  * inventario, que se ven por bodega, porque un usuario con una sola bodega daría un saldo recortado. Montos en centavos.
@@ -15,6 +21,6 @@ export interface LecturasParaContabilidad {
   pendienteEnElPuente(fecha: string): Promise<bigint>;
   /** Deterioros menos reversiones vigentes hasta `fecha`. */
   estimacionDeDeterioro(fecha: string): Promise<bigint>;
-  /** Las facturas emitidas hasta `emitidasHasta` que aún no se reciben del todo; `null` si no hay. */
-  comprasSinRecibir(emitidasHasta: string): Promise<ComprasSinRecibir | null>;
+  /** Las facturas emitidas hasta `emitidasHasta` que al corte tienen algo pendiente de recibir; `null` si no hay. */
+  comprasSinRecibir(cortes: CortesDeComprasSinRecibir): Promise<ComprasSinRecibir | null>;
 }

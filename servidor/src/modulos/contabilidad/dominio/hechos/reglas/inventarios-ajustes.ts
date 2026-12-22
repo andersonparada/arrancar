@@ -59,7 +59,8 @@ function lineasDelRenglon(renglon: Renglon, evento: EventoParaRegla): LineaPlani
 }
 
 /**
- * Lo corregido de un documento de un ejercicio anterior va a otros ingresos, y si lo recogió la apertura, a la
+ * Lo corregido de un documento de un ejercicio anterior va a otros ingresos solo si su cuenta era de resultados: lo de
+ * balance (el retiro del dueño, la obra) vuelve a la suya, porque nunca fue gasto. Si lo recogió la apertura, a la
  * transitoria. Las listas llevan todo el Haber de la partida.
  */
 function segunElCorregido(documentoId: string, lineas: LineaPlanificada[]): PartidaPlanificada['segunElOrigen'] {
@@ -69,6 +70,7 @@ function segunElCorregido(documentoId: string, lineas: LineaPlanificada[]): Part
   return {
     origen: { modulo: ORIGENES_DE_INVENTARIOS.documentos, documentoId },
     ejercicioAnterior: cambiando('otros_ingresos'),
+    conservarBalance: true,
     recogidoPorLaApertura: cambiando('apertura_por_regularizar'),
   };
 }

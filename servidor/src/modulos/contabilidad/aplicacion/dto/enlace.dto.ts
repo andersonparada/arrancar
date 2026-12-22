@@ -27,6 +27,8 @@ export interface RolDeEnlaceDto {
   segunOperacion: boolean;
   soloRubros: readonly string[] | null;
   llaveObligatoria: boolean;
+  /** Las llaves con cuentas propias, para que la pantalla filtre las que ofrece. */
+  cuentasPorLlave: Readonly<Record<string, { soloRubros: readonly string[] | null; sinIngresos: boolean }>> | null;
   enlaces: EnlaceDto[];
 }
 

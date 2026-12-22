@@ -25,6 +25,11 @@ export class ArmadorDeLineas {
     private readonly proveedores: ProveedoresParaPartidas,
   ) {}
 
+  /** La cuenta que tocaría a una línea, sin armarla. @throws FaltaEnlace */
+  cuentaDeLinea(linea: LineaPlanificada): Promise<string> {
+    return this.cuentaDe(linea, llaveDe(linea, undefined));
+  }
+
   async armar(lineas: readonly LineaPlanificada[]): Promise<LineaSinNumerar[]> {
     const conMonto = lineas.filter(tieneMonto);
     const ids = [...new Set(conMonto.map(({ proveedorId }) => proveedorId).filter((id): id is string => !!id))];

@@ -218,6 +218,13 @@
       "when": 1797935225777,
       "tag": "0030_ct_inv_soporte_del_faltante",
       "breakpoints": true
+    },
+    {
+      "idx": 31,
+      "version": "7",
+      "when": 1797940448035,
+      "tag": "0031_ct_inv_historia_de_descartes",
+      "breakpoints": true
     }
   ]
 }

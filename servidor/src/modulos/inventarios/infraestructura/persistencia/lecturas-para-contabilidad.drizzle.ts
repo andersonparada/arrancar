@@ -4,6 +4,7 @@ import { documentos } from '../../../libro-de-compras/infraestructura/persistenc
 import { lineasDeDocumento } from '../../../libro-de-compras/infraestructura/persistencia/lineas-de-documento.tablas.js';
 import type {
   ComprasSinRecibir,
+  CortesDeComprasSinRecibir,
   LecturasParaContabilidad,
 } from '../../aplicacion/puertos/lecturas-para-contabilidad.js';
 import { aCentavosEnteros } from '../../dominio/decimales.js';
@@ -12,13 +13,28 @@ import { aplicadoAlCorteSql, costoDeLineaSql } from './sql-de-lineas-de-compra.j
 const deLaConsulta = async <Fila extends Record<string, unknown>>(consulta: ReturnType<typeof sql>) =>
   (await transaccionEnCurso().execute<Fila>(consulta)).rows as Fila[];
 
-/** Las líneas en el puente de documentos vigentes hasta `corte`, con lo que les falta por recibir. */
-const lineasDelPuente = (corte: string, emitidasHasta: string) => sql`
+/**
+ * Si la línea estaba en el puente al final del día `corte`. Manda el primer cambio posterior a esa fecha: un descarte
+ * dice cómo estaba antes de él, y una devolución a la bandeja, que estaba fuera. Sin cambios posteriores, como está hoy.
+ */
+const estabaEnElPuenteSql = (corte: string) => sql`coalesce((
+  select cambio.estaba from (
+    select d.fecha as fecha, d.creado_en as momento, d.estaba_en_el_puente as estaba
+      from inventarios.descartes_de_lineas d
+     where d.linea_de_documento_id = ${lineasDeDocumento.id} and d.fecha > ${corte}::date
+    union all
+    select d.fecha_de_devolucion, d.devuelto_en, false
+      from inventarios.descartes_de_lineas d
+     where d.linea_de_documento_id = ${lineasDeDocumento.id} and d.fecha_de_devolucion > ${corte}::date
+  ) cambio order by cambio.fecha, cambio.momento limit 1), ${lineasDeDocumento.enPuenteDeInventario})`;
+
+/** Las líneas en el puente al corte de documentos vigentes emitidos hasta `emitidasHasta`, con lo que les falta. */
+const lineasDelPuente = ({ alCorte, emitidasHasta }: CortesDeComprasSinRecibir) => sql`
   select ${documentos.id} as documento_id, ${documentos.tipo} as tipo, ${documentos.fechaEmision} as fecha,
-         ${costoDeLineaSql} - ${aplicadoAlCorteSql(corte)} as pendiente
+         ${costoDeLineaSql} - ${aplicadoAlCorteSql(alCorte)} as pendiente
     from ${lineasDeDocumento}
     join ${documentos} on ${documentos.id} = ${lineasDeDocumento.documentoId}
-   where ${lineasDeDocumento.enPuenteDeInventario} and ${documentos.estado} = 'vigente'
+   where ${estabaEnElPuenteSql(alCorte)} and ${documentos.estado} = 'vigente'
      and ${documentos.fechaEmision} <= ${emitidasHasta}::date`;
 
 /** Lee toda la empresa activa (la seguridad por empresa limita), sin el alcance por bodega de los documentos. */
@@ -37,7 +53,7 @@ export class LecturasParaContabilidadDrizzle implements LecturasParaContabilidad
   async pendienteEnElPuente(fecha: string): Promise<bigint> {
     const [fila] = await deLaConsulta<{ monto: string }>(sql`
       select coalesce(sum(case when tipo = 'nota_de_credito' then -pendiente else pendiente end), 0)::numeric(14,2)::text
-             as monto from (${lineasDelPuente(fecha, fecha)}) lineas`);
+             as monto from (${lineasDelPuente({ alCorte: fecha, emitidasHasta: fecha })}) lineas`);
     return aCentavosEnteros(fila!.monto);
   }
 
@@ -48,10 +64,10 @@ export class LecturasParaContabilidadDrizzle implements LecturasParaContabilidad
     return aCentavosEnteros(fila!.monto);
   }
 
-  async comprasSinRecibir(emitidasHasta: string): Promise<ComprasSinRecibir | null> {
+  async comprasSinRecibir(cortes: CortesDeComprasSinRecibir): Promise<ComprasSinRecibir | null> {
     const [fila] = await deLaConsulta<{ cantidad: number; desde: string | null }>(sql`
       select count(distinct documento_id)::int as cantidad, min(fecha)::text as desde
-        from (${lineasDelPuente(emitidasHasta, emitidasHasta)}) lineas
+        from (${lineasDelPuente(cortes)}) lineas
        where tipo <> 'nota_de_credito' and pendiente > 0`);
     return fila?.desde ? { cantidad: fila.cantidad, desde: fila.desde } : null;
   }

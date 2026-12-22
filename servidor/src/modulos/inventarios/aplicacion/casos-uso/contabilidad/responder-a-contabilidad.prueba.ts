@@ -4,7 +4,7 @@ import { llavesDeEnlaceDeInventarios } from './responder-llaves-de-enlace.js';
 import { ResponderSaldosDeAuxiliaresDeInventarios } from './responder-saldos-de-auxiliares.js';
 
 const operador = { usuarioId: 'u', empresaId: 'e', cuentaId: 'c', esSuperacceso: false };
-const cortes: string[] = [];
+const cortes: unknown[] = [];
 
 const lecturas: LecturasParaContabilidad = {
   valorPorTipo: async () => [
@@ -13,8 +13,8 @@ const lecturas: LecturasParaContabilidad = {
   ],
   pendienteEnElPuente: async () => 700n,
   estimacionDeDeterioro: async () => 300n,
-  comprasSinRecibir: async (emitidasHasta) => {
-    cortes.push(emitidasHasta);
+  comprasSinRecibir: async (pedidos) => {
+    cortes.push(pedidos);
     return { cantidad: 2, desde: '2026-01-05' };
   },
 };
@@ -39,7 +39,7 @@ describe('saldos de Inventarios para Contabilidad', () => {
   it('avisa las compras sin recibir desde los días configurados', async () => {
     const { pendientes } = await responder(true);
 
-    expect(cortes.at(-1)).toBe('2026-03-21');
+    expect(cortes.at(-1)).toEqual({ alCorte: '2026-03-31', emitidasHasta: '2026-03-21' });
     expect(pendientes).toEqual(['Compras sin recibir por más de 10 días: 2, la más antigua del 05/01/2026.']);
   });
 

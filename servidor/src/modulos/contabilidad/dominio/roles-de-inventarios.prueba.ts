@@ -5,22 +5,27 @@ import { Enlace } from './enlace.js';
 import { EnlaceInvalido } from './errores.js';
 import { MascaraDeCuentas } from './mascara-de-cuentas.js';
 import { DEFINICIONES_DE_ROLES, rolesDeLosModulos } from './roles-de-enlace.js';
+import { admiteCorriente, RUBROS_DE_RESULTADOS } from './rubros.js';
 
 const empresa = Identificador.nuevo<'Empresa'>();
 const mascara = MascaraDeCuentas.desde('9.9.99.99.999');
 
-const cuenta = (rubro: DatosDeCuenta['rubro']) =>
-  Cuenta.crear(
+const DE_RESULTADOS = new Set<string>(RUBROS_DE_RESULTADOS);
+const INGRESOS = new Set<string>(['ingresos_ordinarios', 'otros_ingresos']);
+
+const cuenta = (rubro: DatosDeCuenta['rubro']) => {
+  const resultados = DE_RESULTADOS.has(rubro ?? '');
+  return Cuenta.crear(
     empresa,
     {
       codigo: '1',
       nombre: 'Cuenta',
       esDeDetalle: true,
-      naturaleza: 'deudora',
-      tipo: rubro === 'costo_de_ventas' || rubro === 'otros_gastos' ? 'resultados' : 'balance',
+      naturaleza: INGRESOS.has(rubro ?? '') ? 'acreedora' : 'deudora',
+      tipo: resultados ? 'resultados' : 'balance',
       rubro,
-      corriente: rubro !== 'costo_de_ventas' && rubro !== 'otros_gastos' && rubro !== 'capital',
-      claseDeFlujo: rubro === 'costo_de_ventas' || rubro === 'otros_gastos' ? null : 'operacion',
+      corriente: admiteCorriente(rubro!),
+      claseDeFlujo: resultados ? null : rubro === 'efectivo' ? 'efectivo' : 'operacion',
       esMonetaria: false,
       pideTercero: false,
       pideCentroDeCosto: false,
@@ -30,6 +35,7 @@ const cuenta = (rubro: DatosDeCuenta['rubro']) =>
     },
     { mascara, padre: null },
   );
+};
 
 const llave = { id: 'mercaderia', nombre: 'Mercadería' };
 
@@ -48,6 +54,43 @@ describe('roles de Inventarios', () => {
     const general = { rol: 'entradas_sin_compra' as const, llave: null, cuenta: cuenta('capital') };
 
     expect(() => Enlace.crear(empresa, general)).toThrow(EnlaceInvalido);
+  });
+
+  it.each([
+    ['aporte', 'capital', 'ingresos_ordinarios'],
+    ['aporte', 'cuentas_por_pagar_partes_relacionadas', 'otros_gastos'],
+    ['produccion_propia', 'costo_de_produccion', 'otros_ingresos'],
+    ['compra_sin_factura', 'otros_activos', 'efectivo'],
+    ['donacion_recibida', 'otros_ingresos', 'capital'],
+    ['existencia_inicial', 'costo_de_ventas', 'otros_ingresos'],
+  ] as const)('la entrada por %s admite %s y rechaza %s', (causa, admitido, rechazado) => {
+    const enlazar = (rubro: DatosDeCuenta['rubro']) =>
+      Enlace.crear(empresa, { rol: 'entradas_sin_compra', llave: { id: causa, nombre: causa }, cuenta: cuenta(rubro) });
+
+    expect(() => enlazar(admitido)).not.toThrow();
+    expect(() => enlazar(rechazado)).toThrow(EnlaceInvalido);
+  });
+
+  it('la entrada por otra causa no tiene límite', () => {
+    const otra = { id: 'otra', nombre: 'Otra' };
+
+    expect(() =>
+      Enlace.crear(empresa, { rol: 'entradas_sin_compra', llave: otra, cuenta: cuenta('ingresos_ordinarios') }),
+    ).not.toThrow();
+  });
+
+  it.each(['reservas', 'resultado_del_ejercicio', 'superavit_por_revaluacion'] as const)(
+    'el retiro del propietario no admite %s',
+    (rubro) => {
+      const datos = { rol: 'retiros_del_propietario' as const, llave: null, cuenta: cuenta(rubro) };
+
+      expect(() => Enlace.crear(empresa, datos)).toThrow(EnlaceInvalido);
+    },
+  );
+
+  it('apertura por regularizar se ofrece con solo Inventarios o solo Libro de compras', () => {
+    for (const modulo of ['inventarios', 'libro-de-compras'])
+      expect(rolesDeLosModulos(new Set([modulo]))).toContain('apertura_por_regularizar');
   });
 
   it('el retiro del propietario nunca va a una cuenta de resultados', () => {

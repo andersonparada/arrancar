@@ -9,11 +9,7 @@ import {
   type ReglaDeHecho,
 } from '../plan-de-hecho.js';
 import { glosaDe, numeroDeDocumento } from './glosas.js';
-import {
-  facturaDeEjercicioCerrado,
-  lineasDeCostoDeLaCompra,
-  lineasDeCostoDeLaNota,
-} from './libro-de-compras-lineas.js';
+import { esDeEjercicioCerrado, lineasDeCostoDeLaCompra, lineasDeCostoDeLaNota } from './libro-de-compras-lineas.js';
 
 export const RECURSO_DE_DOCUMENTOS_DE_COMPRA = 'libro-de-compras.documentos';
 
@@ -58,7 +54,7 @@ export class ReglaDeDocumentoRegistrado implements ReglaDeHecho {
     const datos = datosDelEvento<DatosDeDocumentoRegistrado>(evento);
     const costo =
       datos.tipo === 'nota_de_credito'
-        ? lineasDeCostoDeLaNota(datos.lineas, facturaDeEjercicioCerrado(datos, contexto))
+        ? lineasDeCostoDeLaNota(datos.lineas, esDeEjercicioCerrado(datos.documentoAfectado?.fechaDeEfecto, contexto))
         : lineasDeCostoDeLaCompra(datos.lineas);
     const retenciones = lineasDeRetenciones(datos);
     const retenido = datos.retenciones.reduce((suma, retencion) => suma + retencion.montoCentavos, 0);

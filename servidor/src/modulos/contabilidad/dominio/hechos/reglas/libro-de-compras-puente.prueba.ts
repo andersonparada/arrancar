@@ -77,18 +77,48 @@ describe('compra de inventario y puente', () => {
     expect(resumen(registrar(nota))[0]).toEqual(['puente_compras_de_inventario', 0, 1_000_00]);
   });
 
-  const cambio = (haciaElPuente: boolean, esNotaDeCredito = false) =>
+  const cambio = (haciaElPuente: boolean, esNotaDeCredito = false, extra: object = {}) =>
     new ReglaDeMarcaDeInventarioCambiada().planear(
       evento('libro-de-compras.marca_de_inventario_cambiada', 1, {
         documentoId: 'd',
+        lineaId: 'l',
         conceptoId: 'c',
         esNotaDeCredito,
         haciaElPuente,
         costoCentavos: 1_000_00,
         ivaNoAcreditableCentavos: 0,
         fecha: '2026-03-01',
+        ...extra,
       }),
+      contexto,
     );
+
+  const conIva = { costoCentavos: 1_120_00, ivaNoAcreditableCentavos: 120_00 };
+
+  it.each([
+    ['compra', false],
+    ['nota de crédito', true],
+  ])('en la %s, quitar y poner la marca toca las mismas cuentas al revés, con el IVA aparte', (_, esNota) => {
+    const netos = new Map<string, number>();
+    for (const hacia of [false, true])
+      for (const [rol, debe, haber] of resumen(cambio(hacia, esNota, conIva)))
+        netos.set(String(rol), (netos.get(String(rol)) ?? 0) + Number(debe) - Number(haber));
+
+    expect(Object.fromEntries(netos)).toEqual({
+      gasto_por_concepto: 0,
+      iva_no_acreditable: 0,
+      puente_compras_de_inventario: 0,
+    });
+    expect(resumen(cambio(false, esNota, conIva))).toContainEqual(
+      esNota ? ['iva_no_acreditable', 0, 120_00] : ['iva_no_acreditable', 120_00, 0],
+    );
+  });
+
+  it.each([false, true])('en una nota sobre una factura de un ejercicio cerrado usa otros ingresos (%s)', (hacia) => {
+    const plan = cambio(hacia, true, { emisionDeLaFacturaAfectada: '2025-05-01' });
+
+    expect(resumen(plan).map(([rol]) => rol)).toEqual(['otros_ingresos', 'puente_compras_de_inventario']);
+  });
 
   it('quitar la marca pasa el costo del puente al gasto, sin mirar el ejercicio', () => {
     const plan = cambio(false);

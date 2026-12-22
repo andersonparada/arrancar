@@ -1,7 +1,4 @@
-import type {
-  DatosDeDocumentoRegistrado,
-  LineaDeDocumentoRegistrado,
-} from '../../../../core/contratos/libro-de-compras.contratos.js';
+import type { LineaDeDocumentoRegistrado } from '../../../../core/contratos/libro-de-compras.contratos.js';
 import type { ContextoDeReglas, LineaPlanificada } from '../plan-de-hecho.js';
 
 /** Lo que se carga o se abona al gasto de una línea: todo menos el IVA (que va aparte). */
@@ -39,12 +36,10 @@ export function lineasDeCostoDeLaCompra(lineas: readonly LineaDeDocumentoRegistr
   });
 }
 
-/** Si el ejercicio de la factura que corrige una nota ya cerró (o es anterior al inicio), el costo no se rebaja del gasto. */
-export function facturaDeEjercicioCerrado(datos: DatosDeDocumentoRegistrado, contexto: ContextoDeReglas): boolean {
-  const afectado = datos.documentoAfectado;
-  if (!afectado) return false;
-  const ejercicio = Number(afectado.fechaDeEfecto.slice(0, 4));
-  return contexto.ejerciciosCerrados.has(ejercicio) || afectado.fechaDeEfecto < contexto.fechaDeInicio;
+/** Si el ejercicio de una factura ya cerró (o es anterior al inicio): una nota que la corrige no rebaja el gasto. */
+export function esDeEjercicioCerrado(fecha: string | null | undefined, contexto: ContextoDeReglas): boolean {
+  if (!fecha) return false;
+  return contexto.ejerciciosCerrados.has(Number(fecha.slice(0, 4))) || fecha < contexto.fechaDeInicio;
 }
 
 /**

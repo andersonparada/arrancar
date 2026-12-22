@@ -21,6 +21,7 @@ const columnas = {
   enPuente: lineasDeDocumento.enPuenteDeInventario,
   conceptoId: lineasDeDocumento.conceptoId,
   costo: costoDeLineaSql,
+  ivaNoAcreditable: lineasDeDocumento.ivaNoAcreditable,
   aplicado: aplicadoSql,
   descartada: descartadaSql,
 };
@@ -43,11 +44,12 @@ export class LineasDeCompraDrizzle implements LineasDeCompra {
       .from(lineasDeDocumento)
       .innerJoin(documentos, eq(documentos.id, lineasDeDocumento.documentoId))
       .where(inArray(lineasDeDocumento.id, [...lineaIds]));
-    return filas.map(({ costo, aplicado, estado, serie, numero, ...fila }) => ({
+    return filas.map(({ costo, ivaNoAcreditable, aplicado, estado, serie, numero, ...fila }) => ({
       ...fila,
       documentoVigente: estado === 'vigente',
       documento: serie ? `${serie}-${numero}` : numero,
       costoCentavos: aCentavosEnteros(costo),
+      ivaNoAcreditableCentavos: aCentavosEnteros(ivaNoAcreditable),
       aplicadoCentavos: aCentavosEnteros(aplicado),
     }));
   }

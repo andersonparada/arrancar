@@ -82,6 +82,7 @@ export class CambiarMarcaDeInventario {
   private async publicar(operador: Operador, linea: LineaParaMarcar, haciaElPuente: boolean): Promise<void> {
     const { publicadorEventos, reloj } = this.dependencias;
     const { documentoId, lineaId, conceptoId, esNotaDeCredito, costoCentavos, ivaNoAcreditableCentavos } = linea;
+    const { emisionDeLaFacturaAfectada = null } = linea;
     await publicadorEventos.publicar([
       new MarcaDeInventarioCambiada({
         empresaId: operador.empresaId,
@@ -92,6 +93,7 @@ export class CambiarMarcaDeInventario {
         haciaElPuente,
         costoCentavos,
         ivaNoAcreditableCentavos,
+        emisionDeLaFacturaAfectada,
         fecha: await reloj.hoy(operador),
       }),
     ]);
