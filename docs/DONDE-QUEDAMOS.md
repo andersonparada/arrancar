@@ -104,6 +104,16 @@ Actualizado: **2026-11-23** (noche). El usuario pidió seguir mañana. Si otra s
   (sobra un día); línea del faltante corregido elegida sin orden cuando hay dos iguales; versión del evento en la regla de la marca. Con
   VCJ-12, la venta en espera con fecha anterior al inicio contable.
 - **En marcha (tanda 22h, `wf_23d9d4fa-5a6`):** PL-8g y CU-CT-b; PL-10d espera a PL-8g.
+- **Menor, sin paso todavía (revisiones de CU-CT-b y CT-INV-ac):**
+  - Inventarios: el reporte «Ajustes y faltantes» da por soportado un faltante con número **o** archivo; la ficha y la partida exigen los dos
+    (`lecturas-de-periodo.drizzle.ts`). Los `siFalta` de los roles no tienen prueba que los ligue con la regla.
+  - Contabilidad: el texto y el total de «Hechos sin partida» cuentan lo que nunca llevará partida; sin `contabilidad.cuentas.ver` cada
+    enlace dice «No hay cuentas que sirvan»; el filtro de cuentas no aplica `soloIngresos`; «No se detiene nada» no mira si la cuenta de
+    respaldo está enlazada.
+  - Cultivos: comentarios de `ajustes-de-division.tablas.ts` y de `ReglaDeInicioDeProduccionAnulado`; frase de las anulaciones en §9.3; centavos
+    de `parte-del-iva.ts` con muchas partes mínimas; pruebas de «Deterioro del cierre» en 0.00 y de volver a cerrar con fecha anterior;
+    `deterioro_de_produccion_agricola` como tarea explícita de CU-CT-c.
+  - Navegador (pruebas-qa): hoja de costo con la columna nueva, y enlaces en celular y modo oscuro.
 - **También en marcha (tanda `arrancar-tanda-2026-12-22i.js`, copia en `herramientas/`, base `df4f3404`):** CT-ORI-b, CT-INV-b y CT-INV-ac.
 - **Worktrees:** el 2026-12-22 se borraron 311 que ya estaban en `main` (pedido del dueño); los otros 22 ya se revisaron: son versiones
   anteriores de pasos rehechos en `main` y archivos de prueba; también se borraron, con su permiso (sus ramas siguen).
