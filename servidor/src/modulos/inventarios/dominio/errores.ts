@@ -55,6 +55,17 @@ export class ArticuloConExistencias extends ReglaDeNegocioInfringida {
   }
 }
 
+/** El valor de la existencia ya está en la contabilidad con su tipo actual (CT-INV, decisión 9). */
+export class TipoDeInventarioFijo extends ReglaDeNegocioInfringida {
+  readonly codigo = 'tipo_de_inventario_fijo';
+
+  constructor() {
+    super(
+      'No se puede cambiar el tipo de inventario porque el artículo tiene existencias y su valor ya está en la contabilidad con el tipo actual.',
+    );
+  }
+}
+
 /** La bodega es origen o destino de un traslado en camino: inactiva no admite la recepción, y la mercadería quedaría varada. */
 export class BodegaConTrasladosEnTransito extends ReglaDeNegocioInfringida {
   readonly codigo = 'bodega_con_traslados_en_transito';

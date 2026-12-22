@@ -20,16 +20,16 @@ const sembrarKardex = async (documentoDeEntrada: string, documentoDeSalida: stri
   // Entradas de 10 lb a Q2.00 y salidas de 5 lb a Q2.00, con los saldos que el motor daría (el promedio no se mueve).
   await comoPropietario(
     `insert into inventarios.movimientos (empresa_id, documento_id, articulo_id, bodega_id, fecha, orden_del_dia, tipo,
-       cantidad, costo_unitario, costo_total, costo_del_metodo, saldo_cantidad, saldo_valor)
-     select $1, $4, $2, $3, date '2026-08-01' + (i / 100), 0, 'entrada', 10, 2, 20, false, 10 * i, 20 * i
+       cantidad, costo_unitario, costo_total, costo_del_metodo, saldo_cantidad, saldo_valor, tipo_de_inventario)
+     select $1, $4, $2, $3, date '2026-08-01' + (i / 100), 0, 'entrada', 10, 2, 20, false, 10 * i, 20 * i, 'mercaderia'
        from generate_series(1, ${MOVIMIENTOS_POR_TIPO}) i order by i`,
     [...comunes, documentoDeEntrada],
   );
   await comoPropietario(
     `insert into inventarios.movimientos (empresa_id, documento_id, articulo_id, bodega_id, fecha, orden_del_dia, tipo,
-       cantidad, costo_unitario, costo_total, costo_del_metodo, saldo_cantidad, saldo_valor)
+       cantidad, costo_unitario, costo_total, costo_del_metodo, saldo_cantidad, saldo_valor, tipo_de_inventario)
      select $1, $4, $2, $3, date '2026-09-01' + (i / 100), 2, 'salida', -5, 2, -10, true,
-            25000 - 5 * i, 50000 - 10 * i
+            25000 - 5 * i, 50000 - 10 * i, 'mercaderia'
        from generate_series(1, ${MOVIMIENTOS_POR_TIPO}) i order by i`,
     [...comunes, documentoDeSalida],
   );

@@ -32,7 +32,7 @@ export function comunes({ empresaId, documento, movimientos, articulos }: DatosP
     renglones: movimientos.map((m) => ({
       movimientoId: m.id,
       articuloId: m.articuloId,
-      tipoDeInventario: articulos.get(m.articuloId)?.tipoDeInventario ?? '',
+      tipoDeInventario: m.tipoDeInventario ?? articulos.get(m.articuloId)?.tipoDeInventario ?? '',
       cantidad: deDiezmilesimas(magnitud(m.cantidad)),
       costoCentavos: Number(magnitud(m.costoTotal)),
       lineaDeCompraId: m.lineaDeCompraId ?? null,
