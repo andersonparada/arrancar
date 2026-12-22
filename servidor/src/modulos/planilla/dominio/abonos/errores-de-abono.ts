@@ -23,14 +23,14 @@ export class DescuentoNoSeAbona extends ReglaDeNegocioInfringida {
   }
 }
 
-/** Con Bancos activo el abono entra por un depósito de Bancos, que todavía no está disponible en Planilla (§37.4). */
-export class AbonoConBancosActivo extends ReglaDeNegocioInfringida {
-  readonly codigo = 'abono_con_bancos_activo';
+/** Con Bancos activo el abono entra por un depósito: falta la cuenta donde se depositó. */
+export class AbonoSinCuentaDeDeposito extends DatoInvalido {
+  readonly codigo = 'abono_sin_cuenta_de_deposito';
 
   constructor() {
-    super(
-      'Bancos está activo: el abono debe entrar por un depósito de Bancos. Ese camino todavía no está disponible en Planilla.',
-    );
+    super('Bancos está activo: elija la cuenta de la empresa donde se depositó el abono.', {
+      campo: 'cuentaBancariaId',
+    });
   }
 }
 
@@ -79,5 +79,14 @@ export class PlanillaConDescuentoCondonado extends ReglaDeNegocioInfringida {
     super(
       'Un descuento de esta planilla se condonó después. Anule primero la condonación y luego la planilla, o consulte a su contador.',
     );
+  }
+}
+
+/** Bancos no puede revertir el depósito del abono (conciliado, período cerrado…): el abono no se anula. */
+export class AbonoSinReversaEnBancos extends ReglaDeNegocioInfringida {
+  readonly codigo = 'abono_sin_reversa_en_bancos';
+
+  constructor(motivo: string) {
+    super(`El depósito de este abono no se puede revertir en Bancos: ${motivo}`);
   }
 }

@@ -16,6 +16,8 @@ const aAbono = (fila: Fila): AbonoRegistrado => ({
   montoCentavos: aCentavos(fila.monto),
   motivo: fila.motivo,
   recibidoPor: fila.recibidoPor,
+  movimientoId: fila.movimientoId,
+  novedadId: fila.novedadId,
   terminoElDescuento: fila.terminoElDescuento,
   estado: fila.estado,
   fechaDeAnulacion: fila.fechaDeAnulacion,
@@ -41,6 +43,8 @@ export class RepositorioDeAbonosDrizzle implements RepositorioDeAbonos {
         monto: deCentavos(abono.montoCentavos),
         motivo: abono.motivo,
         recibidoPor: abono.recibidoPor,
+        movimientoId: abono.movimientoId,
+        novedadId: abono.novedadId,
         terminoElDescuento: abono.terminoElDescuento,
       });
   }

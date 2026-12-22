@@ -6,6 +6,11 @@
  */
 
 import type { ReservaDeLecturaEnLinea } from './contabilidad.contratos.js';
+import type {
+  DatosDeLaCondonacionEnElEvento,
+  DatosDelAbonoEnElEvento,
+  DatosDelReintegroEnElEvento,
+} from './planilla-descuentos.contratos.js';
 
 /** Una línea agregada de la planilla por concepto, destino y localidad del costo. */
 export interface LineaDeEventoDePlanilla {
@@ -217,6 +222,15 @@ declare module '../eventos/bus-eventos.js' {
     /** Se liquidó el retiro: `sobranteCentavos` se depositó de vuelta y `faltanteCentavos` queda con su motivo. */
     'planilla.retiro_liquidado': DatosDelRetiroEnElEvento;
     'planilla.retiro_anulado': DatosDelRetiroEnElEvento & { fechaDeAnulacion: string };
+    /** El trabajador abonó a un anticipo o a una deuda con el patrono (PL-8d). */
+    'planilla.abono_registrado': DatosDelAbonoEnElEvento;
+    /** Se anuló un abono: `fechaDeAnulacion` es la fecha contable de la reversa. */
+    'planilla.abono_anulado': DatosDelAbonoEnElEvento & { fechaDeAnulacion: string };
+    /** Se registró un reintegro de lo descontado de más (PL-8d). */
+    'planilla.reintegro_registrado': DatosDelReintegroEnElEvento;
+    'planilla.reintegro_anulado': DatosDelReintegroEnElEvento & { fechaDeAnulacion: string };
+    /** Se condonó un anticipo o una deuda con el patrono (PL-8d, A1). */
+    'planilla.condonacion_registrada': DatosDeLaCondonacionEnElEvento;
     /** Se pagó un anticipo de salario (PL-8). */
     'planilla.anticipo_pagado': DatosDelAnticipoEnElEvento;
     /**

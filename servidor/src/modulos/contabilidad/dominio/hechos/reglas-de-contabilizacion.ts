@@ -33,6 +33,12 @@ import {
   ReglaDePagoDeDeclaracionAnulado,
   ReglaDePagoDeIsrAnulado,
 } from './reglas/planilla-declaraciones.js';
+import { ReglaDeAbonoDePlanillaAnulado, ReglaDeAbonoDePlanillaRegistrado } from './reglas/planilla-abonos.js';
+import { ReglaDeCondonacionDePlanillaRegistrada } from './reglas/planilla-condonaciones.js';
+import {
+  ReglaDeReintegroDePlanillaAnulado,
+  ReglaDeReintegroDePlanillaRegistrado,
+} from './reglas/planilla-reintegros.js';
 import { ReglaDeAnticipoDePlanillaAnulado, ReglaDeAnticipoDePlanillaPagado } from './reglas/planilla-anticipos.js';
 import {
   ReglaDePagoDePlanillaAnulado,
@@ -126,6 +132,11 @@ function reglasDePlanilla(): ReglaDeHecho[] {
     new ReglaDePagoDeIsrAnulado(),
     new ReglaDeAnticipoDePlanillaPagado(),
     new ReglaDeAnticipoDePlanillaAnulado(),
+    new ReglaDeAbonoDePlanillaRegistrado(),
+    new ReglaDeAbonoDePlanillaAnulado(),
+    new ReglaDeReintegroDePlanillaRegistrado(),
+    new ReglaDeReintegroDePlanillaAnulado(),
+    new ReglaDeCondonacionDePlanillaRegistrada(),
   ];
 }
 

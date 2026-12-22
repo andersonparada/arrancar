@@ -5,7 +5,9 @@ import { fechaOpcional, textoObligatorio } from '../../core/compartido/http/esqu
 export const esquemaAbono = z.object({
   monto: z.string().trim().min(1, 'Campo obligatorio.').max(15),
   fecha: fechaOpcional(),
-  recibidoPor: textoObligatorio(150),
+  recibidoPor: z.string().trim().max(150).optional(),
+  cuentaBancariaId: z.uuid().optional(),
+  referencia: z.string().trim().max(100).optional(),
   motivo: textoObligatorio(300),
 });
 

@@ -12,6 +12,8 @@ export interface AbonoDto {
   monto: string;
   motivo: string;
   recibidoPor: string | null;
+  movimientoId: string | null;
+  novedadId: string | null;
   terminoElDescuento: boolean;
   estado: EstadoDeAbono;
   fechaDeAnulacion: string | null;
@@ -19,13 +21,17 @@ export interface AbonoDto {
   registradoPor: string | null;
 }
 
-/** Lo que se pide para registrar un abono en efectivo. */
+/** Lo que se pide para registrar un abono: en efectivo sin Bancos, o por depósito con Bancos activo. */
 export interface SolicitudDeAbono {
   /** El monto devuelto, en quetzales. */
   monto: string;
   /** `AAAA-MM-DD`: hoy si falta; nunca futura. */
   fecha?: string | null | undefined;
-  recibidoPor: string;
+  /** Quién recibió el efectivo; obligatorio sin Bancos. */
+  recibidoPor?: string | null | undefined;
+  /** Con Bancos activo: la cuenta de la empresa donde se depositó. */
+  cuentaBancariaId?: string | null | undefined;
+  referencia?: string | null | undefined;
   motivo: string;
 }
 

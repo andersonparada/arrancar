@@ -134,6 +134,13 @@
       "when": 1797439151122,
       "tag": "0018_pl_ct_funcion_de_lectura_reservada",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1797908592934,
+      "tag": "0019_pl_8d_roles_de_asumida_y_danos",
+      "breakpoints": true
     }
   ]
 }

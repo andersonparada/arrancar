@@ -1,6 +1,12 @@
-import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
+import { RecursoEnUso, RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
+import { ReglaDeNegocioInfringida } from '../../../../core/compartido/dominio/errores.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
-import { AbonoDeDescuentoCerrado, AbonoInvalido, AbonoYaAnulado } from '../../../dominio/abonos/errores-de-abono.js';
+import {
+  AbonoDeDescuentoCerrado,
+  AbonoInvalido,
+  AbonoSinReversaEnBancos,
+  AbonoYaAnulado,
+} from '../../../dominio/abonos/errores-de-abono.js';
 import { conflictoAlAnular } from '../../../dominio/abonos/separacion-de-funciones-del-abono.js';
 import { motivoValido } from '../../../dominio/motivos-de-planilla.js';
 import { esCierreReversible } from '../../../dominio/datos-de-descuento.js';
@@ -16,6 +22,7 @@ import {
   RECURSO_DE_DESCUENTOS,
 } from '../descuentos/dependencias-de-descuentos.js';
 import type { DependenciasDeAbonos } from './dependencias-de-abonos.js';
+import { publicarAbonoAnulado } from './eventos-de-abonos.js';
 import { aplicarSeparacionDelAbono } from './separacion-del-abono.js';
 
 type Datos = { descuentoId: string; abonoId: string; motivo: string; vista: VistaDeDescuentos };
@@ -48,13 +55,52 @@ export class AnularAbono {
     const antes = await consultas.obtener(descuentoId);
     const reabre = await this.debeReabrir(operador, descuento);
     if (reabre) await this.reabrir(descuento);
-    const fecha = await fechaDeOperacion(this.dependencias, operador, null);
-    await abonos.anular(abonoId, { fecha, motivo });
+    const fecha = await this.anularElAbono(operador, { abono, antes, motivo });
     await descuentos.guardar(descuento);
     await this.dejarRastro({ abono, antes, reabre, motivo });
     const anulado = aAbonoDto({ ...abono, estado: 'anulado', fechaDeAnulacion: fecha, motivoDeAnulacion: motivo });
     const reapertura = reabre ? [avisoDeReapertura(await consultas.obtener(descuentoId))] : [];
     return { ...anulado, advertencias: [...avisos, ...reapertura] };
+  }
+
+  /** Revierte el depósito si lo hubo, deja el abono anulado e informa a Contabilidad. @returns la fecha de la anulación. */
+  private async anularElAbono(
+    operador: Operador,
+    datos: { abono: AbonoRegistrado; antes: DescuentoDto; motivo: string },
+  ): Promise<string> {
+    const { abono, antes, motivo } = datos;
+    const fecha = await fechaDeOperacion(this.dependencias, operador, null);
+    const fechaContable = await this.revertirElDeposito(operador, { abono, motivo, fecha });
+    await this.dependencias.abonos.anular(abono.id, { fecha, motivo });
+    const evento = { operador, descuento: antes, movimiento: abono, fechaDeAnulacion: fechaContable };
+    await publicarAbonoAnulado(this.dependencias, evento);
+    return fecha;
+  }
+
+  /**
+   * Un abono por depósito anula su nota de crédito en Bancos; si Bancos no puede revertirla (conciliada, período cerrado…), el
+   * abono no se anula. @returns la fecha contable de la reversa: la del inverso de Bancos o la de hoy.
+   */
+  private async revertirElDeposito(
+    operador: Operador,
+    datos: { abono: AbonoRegistrado; motivo: string; fecha: string },
+  ): Promise<string> {
+    const { abono, motivo, fecha } = datos;
+    if (abono.movimientoId === null) return fecha;
+    try {
+      const inverso = await this.dependencias.bancos.anularMovimiento(operador, {
+        documentoId: abono.id,
+        movimientoId: abono.movimientoId,
+        motivo,
+        fecha,
+      });
+      return inverso.fechaDelInverso ?? fecha;
+    } catch (error) {
+      if (error instanceof ReglaDeNegocioInfringida || error instanceof RecursoEnUso) {
+        throw new AbonoSinReversaEnBancos(error.message);
+      }
+      throw error;
+    }
   }
 
   /** `anular` con el abono como estaba y, si reabrió el descuento, `reabrir` con el descuento como estaba. */

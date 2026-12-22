@@ -134,6 +134,15 @@ const ROLES_DE_PLANILLA = {
     siFalta:
       'usa la cuenta de «Cuentas por cobrar a empleados»; enlácelo para separar los préstamos y las deudas de los anticipos de salario',
   }),
+  cuota_laboral_asumida_por_el_patrono: rol('Cuota laboral del IGSS asumida por el patrono', [PLANILLA], {
+    opcional: true,
+    siFalta:
+      'va a «Gasto no deducible de planilla» (la LAT deduce las cuotas patronales, no la laboral que asume el patrono)',
+  }),
+  recuperacion_de_danos: rol('Recuperación de daños cobrados al personal', [PLANILLA], {
+    opcional: true,
+    siFalta: 'va a «Otros ingresos»',
+  }),
   recuperacion_de_provisiones_laborales: rol('Recuperación de provisiones laborales', [PLANILLA], {
     opcional: true,
     siFalta:

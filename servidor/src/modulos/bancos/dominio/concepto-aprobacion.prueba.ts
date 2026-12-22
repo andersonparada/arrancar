@@ -27,6 +27,8 @@ describe('pideAprobacionPorOmision', () => {
       'pago_de_isr_retenido',
       'pago_de_retencion_a_tercero',
       'anticipo_de_salario',
+      'cobro_a_trabajador',
+      'reintegro_a_trabajador',
     ]) {
       expect(pide(clave)).toBe(true);
     }
