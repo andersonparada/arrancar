@@ -7557,3 +7557,8 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   gasto; el costo de ventas sale solo de Inventarios; las reglas rigen hacia adelante por versión del evento; la venta espera a VCJ-12.
   Se parte en CT-INV-a, CT-INV-b (los dos antes del primer cliente con Inventarios y Contabilidad) y CT-INV-c. Falta que el
   contador valide el diseño (preguntas C-1 a C-8).
+- **2026-12-22, CT-INV-a (Inventarios y Contabilidad, servidor).** La compra marcada como inventario va al puente, la recepción la
+  pasa al inventario y las salidas, faltantes, sobrantes, deterioros y anulaciones se contabilizan solos; la venta y su devolución
+  quedan visibles en espera hasta VCJ-12. Se programó sin la validación de `contador-guatemala`, con las respuestas recomendadas de
+  C-1 a C-7: falta validarlo. CT-INV-b sigue pendiente y es obligatorio antes del primer cliente con Inventarios y Contabilidad.
+  Detalle en `docs/modulos/diseno-contabilidad.md` («CT-INV-a: hecho»).

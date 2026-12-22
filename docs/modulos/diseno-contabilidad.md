@@ -1292,7 +1292,7 @@ pendiente de un paso solo toca la parte que se dice: lo demás del paso se progr
 | CT-12 | Aviso al desactivar Contabilidad en Plataforma (CT-P16, texto de R-1): el módulo declara su aviso y la ventana de confirmación lo muestra | backend + frontend chico | CT-1 | — |
 | CT-QA | Punta a punta en el navegador: iniciar → enlazar → factura → pago → anulación → cierre con cuadraturas → reabrir → imprimir; saldos iniciales → cierre de la carga con la puente en cero | pruebas-qa | CT-10c, CT-11 | — |
 | **CT-ORI** | **Pendiente; obligatorio antes del primer cliente en producción.** Protección del origen contable: no se anula, elimina ni reabre un origen con costo asignado o cargo vigente aunque Cultivos esté apagado; segunda defensa con error propio en la bandeja y en el cierre; no se reabre un mes de depreciación que recogió la apertura; aviso al apagar Cultivos. Ver `diseno-cultivos.md`, «CU-CT: cuarta revisión», decisiones 5 y 6. Lo planifica `arquitecto-de-datos` y lo valida `contador-guatemala` | backend | CU-CT-a | — |
-| **CT-INV-a** | **Diseñado 2026-12-22 («CT-INV: diseño de datos» al final); falta la validación de `contador-guatemala`.** Roles de inventario, puente de compras de inventario, recepción, devoluciones a proveedor, entradas, salidas (la venta y su devolución quedan en espera), faltantes y sobrantes, deterioro, anulaciones, bloqueo del tipo de inventario, saldos para la apertura y la cuadratura. Migraciones de Libro de compras, Inventarios y Contabilidad | backend | — | C-1 a C-7 |
+| **CT-INV-a** (**hecho** 2026-12-22, servidor; ver «CT-INV-a: hecho» al final) | **Falta la validación de `contador-guatemala`: se programó con las respuestas recomendadas de C-1 a C-7.** Roles de inventario, puente de compras de inventario, recepción, devoluciones a proveedor, entradas, salidas (la venta y su devolución quedan en espera), faltantes y sobrantes, deterioro, anulaciones, bloqueo del tipo de inventario, saldos para la apertura y la cuadratura. Migraciones de Libro de compras, Inventarios y Contabilidad | backend | — | C-1 a C-7 |
 | CT-INV-ac | Pantallas: enlaces por rubro, error del tipo del artículo, «con soporte» / «sin soporte» y días de aviso del puente | frontend | CT-INV-a | — |
 | **CT-INV-b** | **Obligatorio, junto con CT-INV-a, antes del primer cliente con Inventarios y Contabilidad.** Reparto por salida, costos adicionales, rebajas y recálculos, clave `ajuste_de_lo_salido` y reclasificación por soporte posterior | backend | CT-INV-a | C-8 |
 | Regla de venta | Activar `salida_por_venta` y `devolucion_de_venta`, que esperan desde CT-INV-a | backend | CT-INV-a, junto con VCJ-12 | — |
@@ -2260,3 +2260,40 @@ Van a `contador-guatemala`; lo que sea de producto pasa luego al `representante-
 | C-6 | `aporte`, `produccion_propia` y `compra_sin_factura` (ya anotada en «Pendientes») | La de la decisión 3 | Paso 6 |
 | C-7 | Rubros admitidos en `retiros_del_propietario` | Patrimonio y partes relacionadas; nunca resultados | Paso 1 |
 | C-8 | Parte de un ajuste de costo que toca mercadería ya devuelta al proveedor | CV(t), como el residuo de la devolución | CT-INV-b |
+
+### CT-INV-a: hecho (2026-12-22, servidor)
+
+**Atención: `contador-guatemala` no ha validado el diseño.** Se programó con la respuesta recomendada de C-1 a C-7 (§CT-INV.13).
+Debe validarse antes del primer cliente; si cambia alguna respuesta, el cambio cae en: C-2 y C-7, las listas de rubros de
+`contabilidad` (`roles-de-inventarios.ts`); C-1, C-3, C-4, C-5 y C-6, las reglas `inventarios-*.ts`.
+
+**Qué quedó.** Los diez roles con sus rubros y llaves; planes de varias partidas y en espera; puente de compras de inventario
+(Libro `0045`, evento 3 y cambio de marca); tipo de inventario en el movimiento y fijo con existencias (Inventarios `0029`); soporte
+del faltante (Inventarios `0030`); eventos versión 2 y nuevos; reglas de recepción, devoluciones, entradas, saldos iniciales,
+salidas, obra, ajustes, deterioro, anulaciones y venta en espera; llaves y saldos para la apertura y la cuadratura; clave
+`contabilidad.inventarios.dias_de_aviso_del_puente` (Contabilidad `0020` es la de los roles).
+
+**Decisiones al programar** (cambian o precisan el diseño):
+
+1. El saldo de `inventario` que informa Inventarios es el saldo en valor del último movimiento de cada artículo a la fecha (el del
+   kardex), agrupado por el tipo de ese movimiento, y no Σ `costo_total`: así incluye el residuo que sale de la existencia en una
+   devolución (VC-1).
+2. El origen de las partidas de saldos iniciales es `inventarios.saldos-iniciales` (con guion, como el recurso), no `saldos_iniciales`.
+3. Un ajuste con errores de registro de varios documentos va en una partida por documento corregido, porque el ejercicio de cada
+   uno decide su Haber.
+4. `marca_de_inventario_cambiada` lleva además `ivaNoAcreditableCentavos`, para abonar las mismas cuentas que cargó la compra.
+5. Una salida ordenada por Cultivos queda `sin_partida` aunque lleve concepto: Cultivos la asienta.
+6. `tipo_de_inventario_fijo` responde 409.
+
+**Pendiente.**
+
+- Validación de `contador-guatemala` (C-1 a C-8) y el cotejo con los textos oficiales; el faltante que se cobra al responsable de la
+  bodega (`contador-guatemala` y `abogado-laboral-guatemala`).
+- **CT-INV-b**, completo. Mientras falte, los costos adicionales, rebajas y recálculos no dejan partida y solo se ven como diferencia
+  de la cuadratura. a y b deben estar en `main` antes del primer cliente con Inventarios y Contabilidad. Al empezarlo, confirmar que
+  Activos fijos admite un segundo costo por documento.
+- **CT-INV-ac** (pantallas), incluido que el cliente use `soloRubros` y `llaveObligatoria` de la API de enlaces.
+- La regla de venta y su devolución, con VCJ-12. CT-INV-c, cuando un cliente lo pida.
+- C-3 recomienda además avisar en Inventarios al aplicar una nota de crédito registrada sin la marca: el aviso no se hizo.
+- Pruebas de la respuesta que esperan la venta (1 a 4 y parte de la 6). De §CT-INV.12, por API no están las del cambio de tipo con
+  existencia en tránsito o a la vez que una recepción, ni los saldos pedidos por un usuario con una sola bodega.
