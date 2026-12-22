@@ -3,7 +3,11 @@ import { sql } from 'drizzle-orm';
 import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import type { DescuentoDeCalculo } from '../../dominio/calculo/entrada.js';
-import type { LectorDeDescuentosDeCalculo, PlanillaParaLeer } from '../../aplicacion/puertos/puertos-de-calculo.js';
+import type {
+  CorteDelFiniquito,
+  LectorDeDescuentosDeCalculo,
+  PlanillaParaLeer,
+} from '../../aplicacion/puertos/puertos-de-calculo.js';
 import { saldoDelDescuento } from '../../dominio/abonos/saldo-del-descuento.js';
 import { primerDiaDelMes, ultimoDiaDelMes } from '../../dominio/periodos-de-planilla.js';
 import { sumasDeAbonosPorDescuento, type SumasDeAbonos } from './abonos-de-descuentos.drizzle.js';
@@ -11,22 +15,30 @@ import { descuentosProgramados } from './descuentos-programados.tablas.js';
 
 type Fila = typeof descuentosProgramados.$inferSelect;
 
+type FilaDescontada = { descuento_id: string; tomado: string; en_el_mes: string; en_finiquitos: string };
+
+/** Lo que las otras planillas tomaron de un descuento (centavos): en total, en el mes y en otros finiquitos. */
+interface Descontado {
+  tomado: number;
+  delMes: number;
+  enFiniquitos: number;
+}
+
+const descontadoDeLaFila = (fila: FilaDescontada): Descontado => ({
+  tomado: aCentavos(fila.tomado),
+  delMes: aCentavos(fila.en_el_mes),
+  enFiniquitos: aCentavos(fila.en_finiquitos),
+});
+
 /** Lo descontado por las otras planillas de cada descuento: lo tomado, aprobado o aún calculado (el saldo) y lo del mes (el tope mensual). */
-async function descontadoDe(
-  planilla: PlanillaParaLeer,
-  trabajadorIds: string[],
-): Promise<Map<string, { tomado: number; delMes: number }>> {
+async function descontadoDe(planilla: PlanillaParaLeer, trabajadorIds: string[]): Promise<Map<string, Descontado>> {
   const ids = sql.join(
     trabajadorIds.map((id) => sql`${id}::uuid`),
     sql`, `,
   );
   const consulta = sql`select * from planilla.descontado_de_los_descuentos(${planilla.planillaId}::uuid, array[${ids}]::uuid[], ${primerDiaDelMes(planilla.hasta)}::date, ${ultimoDiaDelMes(planilla.hasta)}::date)`;
-  const { rows } = await transaccionEnCurso().execute<{ descuento_id: string; tomado: string; en_el_mes: string }>(
-    consulta,
-  );
-  return new Map(
-    rows.map((fila) => [fila.descuento_id, { tomado: aCentavos(fila.tomado), delMes: aCentavos(fila.en_el_mes) }]),
-  );
+  const { rows } = await transaccionEnCurso().execute<FilaDescontada>(consulta);
+  return new Map(rows.map((fila) => [fila.descuento_id, descontadoDeLaFila(fila)]));
 }
 
 /** El saldo del motor: el monto total menos lo tomado por las planillas y los abonos, más los reintegros. */
@@ -39,9 +51,15 @@ function saldoDeCalculo(fila: Fila, tomado: number, abonos: SumasDeAbonos | unde
   });
 }
 
+/** El monto que la orden manda retener de la liquidación menos lo que ya tomó otro finiquito: es uno por persona. */
+function montoEnLaLiquidacionDe(fila: Fila, descontado: Descontado | undefined): number | null {
+  if (fila.montoEnLaLiquidacion === null) return null;
+  return Math.max(0, aCentavos(fila.montoEnLaLiquidacion) - (descontado?.enFiniquitos ?? 0));
+}
+
 function aDescuentoDeCalculo(
   fila: Fila,
-  descontado: { tomado: number; delMes: number } | undefined,
+  descontado: Descontado | undefined,
   abonos: SumasDeAbonos | undefined,
 ): DescuentoDeCalculo {
   return {
@@ -59,7 +77,7 @@ function aDescuentoDeCalculo(
     incluyeBonificacion: fila.incluyeBonificacion,
     alimentosAtrasadosDesde: fila.alimentosAtrasadosDesde,
     enLaLiquidacion: fila.enLaLiquidacion,
-    montoEnLaLiquidacion: fila.montoEnLaLiquidacion === null ? null : aCentavos(fila.montoEnLaLiquidacion),
+    montoEnLaLiquidacion: montoEnLaLiquidacionDe(fila, descontado),
     alcanzaIndemnizacion: fila.alcanzaIndemnizacion,
   };
 }
@@ -73,7 +91,7 @@ export class LectorDeDescuentosDeCalculoDrizzle implements LectorDeDescuentosDeC
   async de(
     planilla: PlanillaParaLeer,
     trabajadorIds: string[],
-    notificadosHasta?: string,
+    finiquito?: CorteDelFiniquito,
   ): Promise<Map<string, DescuentoDeCalculo[]>> {
     const resultado = new Map<string, DescuentoDeCalculo[]>(trabajadorIds.map((id) => [id, []]));
     if (trabajadorIds.length === 0) return resultado;
@@ -84,7 +102,9 @@ export class LectorDeDescuentosDeCalculoDrizzle implements LectorDeDescuentosDeC
         and(
           inArray(descuentosProgramados.trabajadorId, trabajadorIds),
           eq(descuentosProgramados.estado, 'vigente'),
-          lte(descuentosProgramados.fechaDeInicio, notificadosHasta ?? planilla.hasta),
+          finiquito === undefined
+            ? lte(descuentosProgramados.fechaDeInicio, planilla.hasta)
+            : sql`planilla.entra_al_finiquito(${descuentosProgramados.id}, ${finiquito.fechaDeFin}::date, ${finiquito.notificadosHasta}::date)`,
         ),
       );
     const descontado = await descontadoDe(planilla, trabajadorIds);

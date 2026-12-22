@@ -43,6 +43,8 @@ export interface CierreDeDescuentos {
   hayCerradosDespuesDe(planillaId: string): Promise<boolean>;
   /** Cuántos descuentos cambiaron después de calcular la planilla, entre los que tomó o los que le tocaban. */
   cambiadosTrasCalcular(planillaId: string): Promise<number>;
+  /** Cuántos descuentos tienen en la planilla líneas que, sumadas, pasan de su saldo. */
+  sobreElSaldo(planillaId: string): Promise<number>;
 }
 
 /** El concepto elegido para un descuento. */

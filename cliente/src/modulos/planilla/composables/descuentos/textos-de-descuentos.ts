@@ -67,6 +67,11 @@ export const AYUDA_DE_CLASE: Record<ClaseDeDescuento, string> = {
     'Cualquier otro descuento que la persona autorizó por escrito. Si lo retenido es para un tercero, anote a quién se entrega: hace falta para pagarlo.',
 };
 
+/** Lo que la fecha «Se descuenta desde» necesita explicar según la clase. */
+export const AYUDA_DE_LA_FECHA_DE_INICIO: Partial<Record<ClaseDeDescuento, string>> = {
+  anticipo: 'Un pago en exceso de una relación que ya terminó se registra con la fecha de ese pago, no con la de hoy.',
+};
+
 export const AYUDA_DE_FORMA: Record<FormaDeDescuento, string> = {
   cuota: 'Se descuenta este monto en cada planilla, hasta cubrir el monto total.',
   porcentaje: 'Se descuenta este porcentaje de lo embargable de cada planilla.',

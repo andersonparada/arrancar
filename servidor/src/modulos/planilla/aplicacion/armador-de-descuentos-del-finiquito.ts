@@ -1,8 +1,11 @@
-import { aCentavos } from '../../core/compartido/dominio/centavos.js';
 import type { ConceptoDeCalculo, DescuentoDeCalculo } from '../dominio/calculo/entrada.js';
 import { compararConElMinimo } from '../dominio/calculo/finiquito/minimo-del-finiquito.js';
 import type { DatosDeDescuentosDelFiniquito } from '../dominio/calculo/finiquito/tipos-de-descuentos.js';
-import { ParametroSinVigencia } from '../dominio/errores.js';
+import {
+  minimosDeLasRelaciones,
+  parametrosDeEmbargoA,
+  parametrosDeLasRelaciones,
+} from './cifras-de-descuentos-del-finiquito.js';
 import type { LectorDeCifras } from './lector-de-cifras.js';
 import type { LectorDeDescuentosDeCalculo, PlanillaParaLeer } from './puertos/puertos-de-calculo.js';
 import type {
@@ -13,6 +16,7 @@ import type {
   PoliticaDeDescuentosDelFiniquito,
 } from './puertos/puertos-de-descuentos-del-finiquito.js';
 import type { RelacionPorLiquidar } from './puertos/puertos-de-finiquito.js';
+import { porTurnos } from './relaciones-por-turnos.js';
 
 export interface DependenciasDelArmadorDeDescuentos {
   descuentos: LectorDeDescuentosDeCalculo;
@@ -31,8 +35,6 @@ export interface DatosParaLosDescuentos {
   /** El día del cálculo: lo notificado hasta él se retiene aunque sea posterior a la fecha de fin. */
   hoy: string;
 }
-
-type Cifras = DependenciasDelArmadorDeDescuentos['cifras'];
 
 /** Lo que se lee una sola vez para todas las personas que se liquidan. */
 interface ComunDeLasPersonas {
@@ -60,21 +62,21 @@ function delSalario(relacion: RelacionPorLiquidar, minimoDiario: number | null, 
 export class ArmadorDeDescuentosDelFiniquito {
   constructor(private readonly dependencias: DependenciasDelArmadorDeDescuentos) {}
 
-  /** Los datos de cada persona, por su id de trabajador. */
+  /** Los datos de cada relación, por su id: una persona puede liquidar dos en la misma planilla. */
   async armar(
     planilla: PlanillaParaLeer,
     datos: DatosParaLosDescuentos,
   ): Promise<Map<string, DatosDeDescuentosDelFiniquito>> {
     const { relaciones, politica, catalogo } = datos;
     const programados = await this.programados(planilla, { relaciones, hoy: datos.hoy });
-    const minimos = await this.minimos(relaciones);
-    const parametros = await this.parametros(relaciones);
+    const minimos = await minimosDeLasRelaciones(this.dependencias, relaciones);
+    const parametros = await parametrosDeLasRelaciones(this.dependencias.cifras, relaciones);
     const ventanas = await this.ventanas(relaciones, politica.diasParaSalarioEquivalente);
     const conceptoPorId = new Map(catalogo.map((concepto) => [concepto.id, concepto]));
     const delasPersonas = { hoy: datos.hoy, programados, minimos, ventanas, parametros, conceptoPorId, politica };
     const resultado = new Map<string, DatosDeDescuentosDelFiniquito>();
     for (const relacion of relaciones) {
-      resultado.set(relacion.trabajadorId, await this.deLaRelacion(relacion, delasPersonas));
+      resultado.set(relacion.relacionId, await this.deLaRelacion(relacion, delasPersonas));
     }
     return resultado;
   }
@@ -87,16 +89,18 @@ export class ArmadorDeDescuentosDelFiniquito {
     const minimoDiario = comun.minimos.get(relacion.relacionId) ?? null;
     const { politica } = comun;
     return {
-      descuentos: comun.programados.get(relacion.trabajadorId) ?? [],
+      descuentos: comun.programados.get(relacion.relacionId) ?? [],
       fechaDeFin: relacion.fechaDeFin,
       fechaDelCalculo: comun.hoy > relacion.fechaDeFin ? comun.hoy : relacion.fechaDeFin,
       conceptoPorId: comun.conceptoPorId,
-      parametros: comun.parametros.get(relacion.fechaDeFin) ?? (await this.parametrosA(relacion.fechaDeFin)),
+      parametros:
+        comun.parametros.get(relacion.fechaDeFin) ??
+        (await parametrosDeEmbargoA(this.dependencias.cifras, relacion.fechaDeFin)),
       reglas: politica.embargos,
       minimoDiario,
       unidadDelSalario: relacion.unidadDelSalario,
       jornada: relacion.jornada,
-      ...delSalario(relacion, minimoDiario, comun.ventanas.get(relacion.trabajadorId) ?? null),
+      ...delSalario(relacion, minimoDiario, comun.ventanas.get(relacion.relacionId) ?? null),
       politica: await this.politicaDe(relacion, politica),
     };
   }
@@ -116,84 +120,40 @@ export class ArmadorDeDescuentosDelFiniquito {
     return this.dependencias.autorizaciones.autorizada(relacion.trabajadorId);
   }
 
-  /** Lo ordinario de la ventana de quienes no tienen un salario en su condición (a destajo o por tarea). */
+  /** Lo ordinario de la ventana de quienes no tienen un salario en su condición (a destajo o por tarea), por relación. */
   private async ventanas(
     relaciones: readonly RelacionPorLiquidar[],
     dias: number,
   ): Promise<Map<string, OrdinarioDeLaVentana>> {
-    const aDestajo = relaciones.filter(({ salarioBase }) => salarioBase === null);
-    if (aDestajo.length === 0) return new Map();
-    return this.dependencias.ventanas.de(aDestajo, dias);
-  }
-
-  /** Los topes de ley de los embargos vigentes a la fecha de fin de cada persona (§37.6), una lectura por fecha. */
-  private async parametros(
-    relaciones: readonly RelacionPorLiquidar[],
-  ): Promise<Map<string, DatosDeDescuentosDelFiniquito['parametros']>> {
-    const resultado = new Map<string, DatosDeDescuentosDelFiniquito['parametros']>();
-    for (const { fechaDeFin } of relaciones) {
-      if (!resultado.has(fechaDeFin)) resultado.set(fechaDeFin, await this.parametrosA(fechaDeFin));
+    const resultado = new Map<string, OrdinarioDeLaVentana>();
+    for (const turno of porTurnos(relaciones.filter(({ salarioBase }) => salarioBase === null))) {
+      const leidas = await this.dependencias.ventanas.de(turno, dias);
+      for (const { trabajadorId, relacionId } of turno) {
+        const ventana = leidas.get(trabajadorId);
+        if (ventana !== undefined) resultado.set(relacionId, ventana);
+      }
     }
     return resultado;
   }
 
-  private async parametrosA(fecha: string): Promise<DatosDeDescuentosDelFiniquito['parametros']> {
-    const { cifras } = this.dependencias;
-    const valor = async (clave: Parameters<Cifras['parametro']>[0]) => (await cifras.parametro(clave, fecha)).valor;
-    return {
-      embargoAlimentosMaxPct: await valor('embargo_alimentos_max_pct'),
-      embargoComunMaxPct: await valor('embargo_comun_max_pct'),
-      embargoAdicionalConAlimentosPct: await valor('embargo_adicional_con_alimentos_pct'),
-      embargoTotalMaxConAlimentosPct: await valor('embargo_total_max_con_alimentos_pct'),
-    };
-  }
-
-  /** Los descuentos de cada persona a su fecha de fin: lo descontado «en el mes» es el del mes en que terminó. */
+  /** Los descuentos que entran en cada relación; lo descontado «en el mes» es el del mes en que terminó. */
   private async programados(
     planilla: PlanillaParaLeer,
     { relaciones, hoy }: { relaciones: readonly RelacionPorLiquidar[]; hoy: string },
   ): Promise<Map<string, DescuentoDeCalculo[]>> {
-    const porFecha = new Map<string, string[]>();
-    for (const { fechaDeFin, trabajadorId } of relaciones) {
-      porFecha.set(fechaDeFin, [...(porFecha.get(fechaDeFin) ?? []), trabajadorId]);
+    const porFecha = new Map<string, RelacionPorLiquidar[]>();
+    for (const relacion of relaciones) {
+      porFecha.set(relacion.fechaDeFin, [...(porFecha.get(relacion.fechaDeFin) ?? []), relacion]);
     }
     const resultado = new Map<string, DescuentoDeCalculo[]>();
-    for (const [fecha, ids] of porFecha) {
+    for (const [fechaDeFin, delDia] of porFecha) {
       const leidos = await this.dependencias.descuentos.de(
-        { ...planilla, hasta: fecha },
-        ids,
-        hoy > fecha ? hoy : fecha,
+        { ...planilla, hasta: fechaDeFin },
+        delDia.map(({ trabajadorId }) => trabajadorId),
+        { fechaDeFin, notificadosHasta: hoy > fechaDeFin ? hoy : fechaDeFin },
       );
-      for (const [trabajadorId, lista] of leidos) resultado.set(trabajadorId, lista);
+      for (const { trabajadorId, relacionId } of delDia) resultado.set(relacionId, leidos.get(trabajadorId) ?? []);
     }
     return resultado;
-  }
-
-  /** El mínimo diario (centavos) de la actividad de cada relación y la circunscripción de su localidad; nulo si no se sabe. */
-  private async minimos(relaciones: readonly RelacionPorLiquidar[]): Promise<Map<string, number | null>> {
-    const codigos = await this.dependencias.localidades.codigos([...new Set(relaciones.map((r) => r.localidadId))]);
-    const resultado = new Map<string, number | null>();
-    for (const relacion of relaciones) {
-      const departamento = codigos.get(relacion.localidadId) ?? null;
-      resultado.set(relacion.relacionId, departamento === null ? null : await this.minimoDe(relacion, departamento));
-    }
-    return resultado;
-  }
-
-  private async minimoDe(relacion: RelacionPorLiquidar, departamento: string): Promise<number | null> {
-    const { cifras } = this.dependencias;
-    const circunscripcion = await cifras.circunscripcionDe(departamento, relacion.fechaDeFin);
-    if (circunscripcion === null) return null;
-    try {
-      const salario = await cifras.salarioMinimo(
-        relacion.actividad,
-        circunscripcion.circunscripcion,
-        relacion.fechaDeFin,
-      );
-      return aCentavos(salario.diario);
-    } catch (error) {
-      if (error instanceof ParametroSinVigencia) return null;
-      throw error;
-    }
   }
 }

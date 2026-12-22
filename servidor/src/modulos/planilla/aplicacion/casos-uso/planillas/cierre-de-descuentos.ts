@@ -1,7 +1,7 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { PropiedadesDePlanilla } from '../../../dominio/planilla.js';
 import { PlanillaConDescuentoCondonado } from '../../../dominio/abonos/errores-de-abono.js';
-import { DescuentosCambiadosDespuesDeCalcular } from '../../../dominio/errores-de-descuento.js';
+import { DescuentosCambiadosDespuesDeCalcular, DescuentoSobreElSaldo } from '../../../dominio/errores-de-descuento.js';
 import { RECURSO_DE_DESCUENTOS } from '../descuentos/dependencias-de-descuentos.js';
 import type { DescuentoCambiado } from '../../puertos/puertos-de-descuentos.js';
 import type { DependenciasDeCalculo } from './dependencias-de-calculo.js';
@@ -17,6 +17,18 @@ type DependenciasDeEmbargos = Dependencias & Pick<DependenciasDeCalculo, 'embarg
 export async function exigirDescuentosAlDia(dependencias: Dependencias, planillaId: string): Promise<void> {
   if ((await dependencias.descuentos.cambiadosTrasCalcular(planillaId)) > 0)
     throw new DescuentosCambiadosDespuesDeCalcular();
+}
+
+/**
+ * En un finiquito, lo ajustado a mano en los recibos de una persona no puede retener entre todos más que el saldo.
+ * @throws DescuentoSobreElSaldo
+ */
+export async function exigirDescuentosDentroDelSaldo(
+  dependencias: Dependencias,
+  planilla: Pick<PropiedadesDePlanilla, 'id' | 'tipo'>,
+): Promise<void> {
+  if (planilla.tipo !== 'finiquito') return;
+  if ((await dependencias.descuentos.sobreElSaldo(planilla.id.valor)) > 0) throw new DescuentoSobreElSaldo();
 }
 
 /**

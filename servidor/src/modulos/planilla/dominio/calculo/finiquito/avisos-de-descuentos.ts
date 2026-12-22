@@ -110,7 +110,8 @@ export function avisosDeLosDescuentosDelFiniquito(resumen: ResumenDeAvisos): Avi
     (linea) => linea.pendienteNoDescontado > 0 && linea.descuentoProgramadoId !== null,
   );
   return [
-    ...avisosDeLoPendiente(resumen.embargos.lineas),
+    // La orden que no cupo se informa al juzgado con su causa: el límite de la ley.
+    ...avisosDeLoPendiente(resumen.embargos.lineas).map((pendiente) => ({ ...pendiente, causa: 'limite_legal' })),
     ...resumen.embargos.avisos,
     ...avisosDeEmbargosActivos(resumen),
     ...avisosDelMinimo(resumen),

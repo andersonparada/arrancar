@@ -7,12 +7,25 @@ import {
 import { PlanillaFueraDeAlcance, PlanillaSinRecibos } from '../dominio/errores-de-planilla.js';
 import { leerCifrasDeFiniquito } from './armador-de-finiquito.js';
 import type { Calculados } from './calculados.js';
-import { liquidarLaRelacion, type ContextoDeLiquidacion } from './liquidacion-de-la-relacion.js';
+import type { ContextoDeLiquidacion, DatosDeLaRelacion } from './liquidacion-de-la-relacion.js';
+import {
+  esperanALaAnterior,
+  liquidarEnOrden,
+  motivosDe,
+  propioDe,
+  novedadesPorRelacion,
+  type DatosPorRelacion,
+} from './liquidacion-de-las-relaciones.js';
+import {
+  descontandoLoAnterior,
+  sinSaldosQueSiguen,
+  type ReciboAnterior,
+} from '../dominio/calculo/finiquito/descuentos-ya-tomados.js';
+import { porTurnos } from './relaciones-por-turnos.js';
 import type { LectorDeConceptosDeCalculo, PlanillaParaLeer } from './puertos/puertos-de-calculo.js';
 import type {
   LectorDeHistorialDeFiniquito,
   LectorDeRelacionesPorLiquidar,
-  PendientesDeLaPersona,
   PoliticasDeFiniquito,
   RelacionPorLiquidar,
 } from './puertos/puertos-de-finiquito.js';
@@ -27,6 +40,15 @@ import type { Reloj } from '../../core/compartido/aplicacion/reloj.js';
 import type { ConceptoDeCalculo } from '../dominio/calculo/entrada.js';
 import type { RecalculoDeDependientes } from '../dominio/ajuste-de-linea.js';
 
+/** El recibo de finiquito que se vuelve a medir: su relación y los otros recibos de la persona en la planilla. */
+export interface ReciboDelFiniquitoPorRecalcular {
+  relacionId: string;
+  calculadaEn: Date | null;
+  anteriores: readonly ReciboAnterior[];
+  /** Las relaciones de los recibos que van después de este. */
+  posteriores: readonly string[];
+}
+
 export interface DependenciasDelCalculadorDeFiniquito {
   relaciones: LectorDeRelacionesPorLiquidar;
   historial: LectorDeHistorialDeFiniquito;
@@ -39,16 +61,6 @@ export interface DependenciasDelCalculadorDeFiniquito {
   politicasDeDescuentos: PoliticasDeDescuentosDelFiniquito;
   /** El día del cálculo: un embargo notificado hasta ese día se retiene en el finiquito. */
   reloj: Reloj;
-}
-
-/** Por qué una persona todavía no se puede liquidar; vacío si se puede. */
-function motivosDe(pendientes: PendientesDeLaPersona | undefined): string[] {
-  if (pendientes === undefined) return ['ordinaria_sin_aprobar'];
-  return [
-    ...(pendientes.novedades > 0 ? ['novedades_sin_aprobar'] : []),
-    ...(pendientes.recibosSinAprobar > 0 ? ['recibos_sin_aprobar'] : []),
-    ...(pendientes.ordinariaSinAprobar ? ['ordinaria_sin_aprobar'] : []),
-  ];
 }
 
 /**
@@ -72,7 +84,7 @@ export class CalculadorDeFiniquito {
     const lista = await relaciones.leer(planilla);
     if (lista.length !== (await relaciones.contarTodas(planilla))) throw new PlanillaFueraDeAlcance();
     if (lista.length === 0) throw new PlanillaSinRecibos();
-    const { liquidables, pendientes } = await this.separar(planilla, lista);
+    const { liquidables, pendientes, sinRecibo } = await this.separar(planilla, lista);
     if (liquidables.length === 0) throw new FiniquitoConSalariosPendientes(pendientes);
     const catalogo = await conceptos.todos();
     const contexto = {
@@ -80,39 +92,51 @@ export class CalculadorDeFiniquito {
       cifras: await leerCifrasDeFiniquito(this.dependencias.cifras, planilla.hasta),
       catalogo,
       cuotas: await this.cuotas(planilla.hasta),
-      descuentos: await this.descuentos(operador, planilla, { relaciones: liquidables, catalogo }),
     };
-    const recibos = await this.liquidar(planilla, liquidables, contexto);
-    return {
-      recibos,
-      sinRecibo: pendientes.map(({ trabajadorId }) => ({ trabajadorId, codigo: 'finiquito_con_salarios_pendientes' })),
-    };
+    const descuentos = await this.descuentos(operador, planilla, { relaciones: liquidables, catalogo });
+    const propios = await this.propios(planilla, { todas: lista, liquidables, descuentos });
+    return { recibos: liquidarEnOrden(liquidables, { contexto, propios }), sinRecibo };
   }
 
   /**
    * Lo que recalcula el ajuste de una línea de un finiquito: las cuotas del IGSS y los aportes sobre lo que quedó. Los
    * descuentos se leen con el corte del último cálculo (`calculadaEn`): lo que llegue después lo atrapa el candado de
-   * aprobación y obliga a recalcular.
-   * @throws RecursoNoEncontrado si la persona ya no entra en la planilla.
+   * aprobación y obliga a recalcular. Si la persona tiene dos recibos, cada uno ve lo que tomaron los anteriores.
+   * @throws PlanillaSinRecibos si la relación ya no entra en la planilla.
    */
   async recalculoDeCuotas(
     operador: Operador,
     planilla: PlanillaParaLeer,
-    persona: { trabajadorId: string; calculadaEn: Date | null },
+    recibo: ReciboDelFiniquitoPorRecalcular,
   ): Promise<RecalculoDeDependientes> {
-    const { trabajadorId } = persona;
-    const relacion = (await this.dependencias.relaciones.leer(planilla)).find((r) => r.trabajadorId === trabajadorId);
+    const { datos, siguientes } = await this.datosDelRecalculo(operador, planilla, recibo);
+    return (lineas) => {
+      const recalculo = recalcularCuotasDeFiniquito(datos, lineas);
+      return { ...recalculo, avisosDeEmbargos: sinSaldosQueSiguen(recalculo.avisosDeEmbargos, siguientes) };
+    };
+  }
+
+  /** Los datos de hoy del recibo, con lo que tomaron los anteriores, y los descuentos de los que van después. */
+  private async datosDelRecalculo(
+    operador: Operador,
+    planilla: PlanillaParaLeer,
+    { relacionId, calculadaEn, anteriores, posteriores }: ReciboDelFiniquitoPorRecalcular,
+  ) {
+    const lista = await this.dependencias.relaciones.leer(planilla);
+    const relacion = lista.find((r) => r.relacionId === relacionId);
     if (relacion === undefined) throw new PlanillaSinRecibos();
+    const delRecibo = lista.filter((r) => r.relacionId === relacionId || posteriores.includes(r.relacionId));
     const catalogo = await this.dependencias.conceptos.todos();
-    const hoy = persona.calculadaEn === null ? undefined : fechaLocalEn(persona.calculadaEn, ZONA_HORARIA_POR_OMISION);
-    const descuentos = await this.descuentos(operador, planilla, { relaciones: [relacion], catalogo, hoy });
+    const hoy = calculadaEn === null ? undefined : fechaLocalEn(calculadaEn, ZONA_HORARIA_POR_OMISION);
+    const descuentos = await this.descuentos(operador, planilla, { relaciones: delRecibo, catalogo, hoy });
+    const propios = descuentos.get(relacionId);
     const datos = {
       ...(await this.cuotas(planilla.hasta)),
       afiliadoIgss: relacion.afiliadoIgss,
       conceptos: catalogo,
-      descuentos: descuentos.get(trabajadorId),
+      descuentos: propios && descontandoLoAnterior(propios, anteriores),
     };
-    return (lineas) => recalcularCuotasDeFiniquito(datos, lineas);
+    return { datos, siguientes: posteriores.map((id) => descuentos.get(id)) };
   }
 
   /** Los descuentos programados de cada persona, con la política de la empresa (PL-8f). */
@@ -142,46 +166,54 @@ export class CalculadorDeFiniquito {
     };
   }
 
-  /** Lee el historial y las novedades de quienes se liquidan y arma el recibo de cada uno. */
-  private async liquidar(
+  /** Lo propio de cada relación que se liquida: su historial, sus novedades de monto y sus descuentos. */
+  private async propios(
     planilla: PlanillaParaLeer,
-    liquidables: RelacionPorLiquidar[],
-    contexto: ContextoDeLiquidacion,
-  ) {
-    const ids = liquidables.map(({ trabajadorId }) => trabajadorId);
-    const historiales = await this.dependencias.historial.historial(planilla.planillaId, ids);
-    const novedades = await this.dependencias.relaciones.novedadesDeMonto(planilla, ids);
-    return liquidables.map((relacion) =>
-      liquidarLaRelacion(relacion, {
-        contexto,
-        propios: {
-          historial: historiales.get(relacion.trabajadorId) ?? SIN_HISTORIAL,
-          novedades: novedades.get(relacion.trabajadorId) ?? [],
-        },
-      }),
-    );
+    datos: {
+      todas: RelacionPorLiquidar[];
+      liquidables: RelacionPorLiquidar[];
+      descuentos: Awaited<ReturnType<ArmadorDeDescuentosDelFiniquito['armar']>>;
+    },
+  ): Promise<DatosPorRelacion> {
+    const { todas, liquidables, descuentos } = datos;
+    const { historial, relaciones } = this.dependencias;
+    const ids = [...new Set(liquidables.map(({ trabajadorId }) => trabajadorId))];
+    const novedades = novedadesPorRelacion(todas, await relaciones.novedadesDeMonto(planilla, ids));
+    const propios = new Map<string, DatosDeLaRelacion>();
+    for (const turno of porTurnos(liquidables)) {
+      const leidos = await historial.historial(
+        planilla.planillaId,
+        turno.map(({ trabajadorId }) => trabajadorId),
+        turno.map(({ relacionId }) => relacionId),
+      );
+      for (const relacion of turno)
+        propios.set(relacion.relacionId, propioDe(relacion, { leidos, novedades, descuentos }));
+    }
+    return propios;
   }
 
-  /** Quienes ya se pueden liquidar y quienes esperan por lo que falta aprobar. */
+  /** Quienes ya se pueden liquidar, quienes esperan por lo que falta aprobar y las relaciones que esperan a la anterior. */
   private async separar(planilla: PlanillaParaLeer, lista: RelacionPorLiquidar[]) {
-    const porPersona = await this.dependencias.historial.pendientes(
-      planilla,
-      lista.map(({ trabajadorId, fechaDeFin }) => ({ trabajadorId, fechaDeFin })),
-    );
+    const esperan = esperanALaAnterior(lista);
     const liquidables: RelacionPorLiquidar[] = [];
     const pendientes: MotivoDeSalariosPendientes[] = [];
-    for (const relacion of lista) {
-      const motivos = motivosDe(porPersona.get(relacion.trabajadorId));
-      if (motivos.length === 0) liquidables.push(relacion);
-      else pendientes.push({ trabajadorId: relacion.trabajadorId, motivos });
+    for (const turno of porTurnos(lista)) {
+      const porPersona = await this.dependencias.historial.pendientes(
+        planilla,
+        turno.map(({ trabajadorId, fechaDeFin }) => ({ trabajadorId, fechaDeFin })),
+      );
+      for (const relacion of turno) {
+        if (esperan.some(({ relacionId }) => relacionId === relacion.relacionId)) continue;
+        const motivos = motivosDe(porPersona.get(relacion.trabajadorId));
+        if (motivos.length === 0) liquidables.push(relacion);
+        else pendientes.push({ trabajadorId: relacion.trabajadorId, motivos });
+      }
     }
-    return { liquidables, pendientes };
+    liquidables.sort((a, b) => lista.indexOf(a) - lista.indexOf(b));
+    const sinRecibo = [
+      ...pendientes.map(({ trabajadorId }) => ({ trabajadorId, codigo: 'finiquito_con_salarios_pendientes' })),
+      ...esperan.map(({ trabajadorId, codigo, fecha }) => ({ trabajadorId, codigo, fecha })),
+    ];
+    return { liquidables, pendientes, sinRecibo };
   }
 }
-
-const SIN_HISTORIAL = {
-  recibos: [],
-  pagos: [],
-  goces: [],
-  provisiones: [],
-};

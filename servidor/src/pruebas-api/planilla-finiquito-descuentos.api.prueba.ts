@@ -16,6 +16,7 @@ import {
   RUTA_DE_DESCUENTOS,
   crearDescuento,
   embargoDe,
+  prestamoDe,
   recibosDe,
 } from './planilla-descuentos.soporte.js';
 import { altaDeTrabajador } from './planilla-trabajadores.soporte.js';
@@ -149,6 +150,26 @@ describe('finiquito con descuentos programados (PL-8f)', () => {
     });
     await descartarFiniquito(id);
     await anularDescuento(adeudo.id);
+  });
+
+  it('sin reingreso, la deuda que se empieza a cobrar después entra, y cambiarla tras calcular bloquea', async () => {
+    const adeudo = await crearDescuento(cuenta.propietario, deuda({ clase: 'deuda_con_el_patrono' }));
+    const prestamo = await crearDescuento(cuenta.propietario, prestamoDe(escenario));
+    // Como si se hubieran registrado antes de la baja con el cobro pospuesto: la API ya no deja hacerlo después.
+    await comoPropietario(
+      "update planilla.descuentos_programados set fecha_de_inicio = '2026-04-01' where id = any($1::uuid[])",
+      [[adeudo.id, prestamo.id]],
+    );
+    const { id, recibo } = await calcularFiniquito();
+    expect(linea(recibo, adeudo.id)).toBeDefined();
+    expect(linea(recibo, prestamo.id)).toBeUndefined();
+    await anularDescuento(adeudo.id);
+
+    const rechazada = await aprobar(id);
+
+    expect(rechazada.cuerpo.error?.codigo).toBe('descuentos_cambiados_despues_de_calcular');
+    await descartarFiniquito(id);
+    await anularDescuento(prestamo.id);
   });
 
   it('aprobarlo aplica las líneas, deja el embargo vigente (conservar) y anularlo no cambia nada', async () => {

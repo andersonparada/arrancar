@@ -12,6 +12,7 @@ import {
   NOTA_DEL_AVISO_V1,
   notasDelIgssV1,
 } from './texto-v1-de-la-constancia.js';
+import { notasDelSaldoCobradoDespues } from './saldo-cobrado-despues.js';
 import { notaDelAvisoV2 } from './texto-v2-de-la-constancia.js';
 import { ddmmaaaa } from './marcas-del-impreso.js';
 
@@ -114,6 +115,8 @@ interface DatosDeLaConstancia {
   computos: readonly ComputoDeFiniquitoDto[];
   fechaDeFin: string;
   ordinaria: CitaDeLaOrdinaria | null;
+  /** Los recibos de la misma persona y planilla que van después de este (PL-8f). */
+  posteriores?: readonly ReciboImprimible[];
 }
 
 /**
@@ -139,6 +142,7 @@ function armarConstanciaCon(
       ...datos.computos.map((computo) => notaDelComputo(computo, recibo.lineas)),
       salarios,
       ...nota(false),
+      ...(datos.conLineaDeEmbargo ? [] : notasDelSaldoCobradoDespues(recibo, datos.posteriores ?? [])),
       ...(datos.conLineaDeEmbargo ? [LINEA_DE_EMBARGO_V1] : []),
       ...notasDelIgssV1(recibo),
     ],

@@ -170,3 +170,33 @@ describe('constancia v2: lo que tomó cada embargo de cada fuente', () => {
     expect(v1.descuentos.map(({ descripcion }) => descripcion)).toEqual(['Embargo de alimentos']);
   });
 });
+
+describe('constancia v2: dos relaciones de la misma persona en un finiquito', () => {
+  const conAnticipo = (cambios: { periodoDesde: string; monto: string; pendiente: string }) =>
+    reciboDePrueba({
+      periodoDesde: cambios.periodoDesde,
+      avisos: [],
+      lineas: [
+        lineaDePrueba({
+          tipo: 'descuento',
+          naturaleza: 'anticipo',
+          descuentoProgramadoId: 'd1',
+          nombreDelConcepto: 'Anticipo de salario',
+          monto: cambios.monto,
+          pendienteNoDescontado: cambios.pendiente,
+        }),
+      ],
+    });
+
+  it('la del primero dice cuánto del saldo que declara cobró la liquidación de la relación siguiente', () => {
+    const primero = conAnticipo({ periodoDesde: '2026-01-31', monto: '300.00', pendiente: '200.00' });
+    const segundo = conAnticipo({ periodoDesde: '2026-02-28', monto: '200.00', pendiente: '0.00' });
+
+    const notas = armarConstancia(primero, { ...DATOS, version: 2, posteriores: [segundo] }).notas.join('\n');
+
+    expect(notas).toContain('no descontado en esta liquidación: Q 200.00.');
+    expect(notas).toContain(
+      'De ese saldo, Q 200.00 se descontó en la liquidación de la relación terminada el 28-02-2026, del mismo finiquito.',
+    );
+  });
+});

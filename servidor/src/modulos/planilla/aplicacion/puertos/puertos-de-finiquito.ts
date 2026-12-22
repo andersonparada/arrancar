@@ -122,7 +122,12 @@ export interface PendientesDeLaPersona {
 }
 
 export interface LectorDeHistorialDeFiniquito {
-  historial(planillaId: string, trabajadorIds: string[]): Promise<Map<string, HistorialDeLaPersona>>;
+  /** Con `relacionIds`, lo provisionado es el de esa relación (una persona puede liquidar dos en la misma planilla). */
+  historial(
+    planillaId: string,
+    trabajadorIds: string[],
+    relacionIds?: string[],
+  ): Promise<Map<string, HistorialDeLaPersona>>;
   pendientes(
     planilla: PlanillaParaLeer,
     personas: readonly { trabajadorId: string; fechaDeFin: string }[],

@@ -33,14 +33,14 @@ export interface ContextoDeLiquidacion {
   catalogo: readonly ConceptoDeCalculo[];
   /** La empresa y los porcentajes del IGSS con que se calculan las cuotas de lo que cotiza. */
   cuotas: Pick<DatosDeCuotasDeFiniquito, 'empresa' | 'parametros'>;
-  /** Los descuentos programados de cada persona, por su id de trabajador (PL-8f); sin ellos solo rigen las novedades. */
-  descuentos?: ReadonlyMap<string, DatosDeDescuentosDelFiniquito>;
 }
 
 /** Lo propio de una relación: su historial y las novedades de monto que esperan. */
 export interface DatosDeLaRelacion {
   historial: HistorialDeLaPersona;
   novedades: readonly NovedadDeFiniquito[];
+  /** Los descuentos programados que entran en esta relación (PL-8f); sin ellos solo rigen las novedades. */
+  descuentos?: DatosDeDescuentosDelFiniquito | undefined;
 }
 
 function conceptoDeSistema(catalogo: readonly ConceptoDeCalculo[], clave: string): ConceptoDeCalculo {
@@ -151,7 +151,7 @@ export function liquidarLaRelacion(
   const recibo = reciboDeFiniquito({
     cuotas: { ...contexto.cuotas, afiliadoIgss: relacion.afiliadoIgss, conceptos: contexto.catalogo },
     lineas: [...delFiniquito, ...novedades],
-    descuentos: contexto.descuentos?.get(relacion.trabajadorId),
+    descuentos: propios.descuentos,
     avisos: [
       ...avisos,
       ...avisosDeLaRelacion(relacion, contexto.politica),

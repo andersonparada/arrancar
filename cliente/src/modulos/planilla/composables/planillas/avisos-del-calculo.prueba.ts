@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest';
+import { createPinia, setActivePinia } from 'pinia';
+import { beforeEach, describe, expect, it } from 'vitest';
 import type { Planilla } from '../../servicios/planillas.api';
 import { avisosDelCalculo } from './avisos-del-calculo';
 
@@ -9,6 +10,8 @@ const resultado = (ajustesDescartados: number, sinRecibo: number) => ({
 });
 
 describe('avisosDelCalculo', () => {
+  beforeEach(() => setActivePinia(createPinia()));
+
   it('no avisa nada si no se perdió ni faltó nada', () => {
     expect(avisosDelCalculo(resultado(0, 0))).toEqual([]);
   });
@@ -22,5 +25,13 @@ describe('avisosDelCalculo', () => {
     expect(avisosDelCalculo(resultado(0, 2))).toEqual([
       '2 personas quedaron sin recibo por no tener nada que pagar en el período.',
     ]);
+  });
+
+  it('pide liquidar primero la relación anterior de quien conserva la antigüedad', () => {
+    const espera = { trabajadorId: '1', codigo: 'finiquito_relacion_anterior_primero', fecha: '2026-01-31' };
+
+    const avisos = avisosDelCalculo({ ...resultado(0, 0), sinRecibo: [espera] });
+
+    expect(avisos).toEqual(['Liquide primero la relación que terminó el 31/01/2026.']);
   });
 });

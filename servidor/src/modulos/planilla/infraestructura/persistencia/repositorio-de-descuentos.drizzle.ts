@@ -69,6 +69,13 @@ export class RepositorioDeDescuentosDrizzle implements RepositorioDeDescuentos, 
     return Number(rows[0]?.cuantos ?? 0);
   }
 
+  async sobreElSaldo(planillaId: string): Promise<number> {
+    const { rows } = await transaccionEnCurso().execute<{ cuantos: string }>(
+      sql`select planilla.descuentos_sobre_el_saldo(${planillaId}::uuid) as cuantos`,
+    );
+    return Number(rows[0]?.cuantos ?? 0);
+  }
+
   async reabrirCubiertosPor(planillaId: string): Promise<DescuentoCambiado[]> {
     const { rows } = await transaccionEnCurso().execute<FilaDeCambio>(
       sql`select * from planilla.reabrir_descuentos_cubiertos(${planillaId}::uuid)`,

@@ -19,17 +19,20 @@ export interface AjusteDeLinea {
   motivo: string;
 }
 
-/** El recibo después de un ajuste: sus líneas, bases y totales recalculados con lo que quedó. */
-export interface ReciboAjustado {
+/** Un recibo guardado vuelto a calcular: sus líneas, bases y totales con lo que quedó. */
+export interface ReciboRecalculado {
   lineas: LineaGuardada[];
   totales: TotalesDelRecibo;
   bases: BasesDelRecibo;
-  /** La línea como quedó. */
-  ajustada: LineaGuardada;
   /** Con las líneas que dependen de las demás ya recalculadas: `null` si no se revisó el mínimo. */
   bajoElMinimo: boolean | null;
   /** Los avisos de los embargos con las líneas que quedaron: `null` si no se recalculó. */
   avisosDeEmbargos: AvisoDeRecibo[] | null;
+}
+
+/** El recibo después de un ajuste, con la línea como quedó. */
+export interface ReciboAjustado extends ReciboRecalculado {
+  ajustada: LineaGuardada;
 }
 
 /** Recalcula lo que depende de las líneas del recibo después de un ajuste (cuotas, aportes, provisiones, ISR). */
@@ -150,4 +153,19 @@ function lineaAjustada(
     motivoDeAjuste: motivo,
     repartoPorFuente: null,
   };
+}
+
+/**
+ * Vuelve a medir un recibo sin cambiar nada a mano: el de la relación posterior de la misma persona cuando se ajusta el
+ * anterior de un finiquito (PL-8f). Lo que ya estaba fijado a mano sigue fijo.
+ * @throws AjusteDeLineaInvalido si el neto quedaría negativo.
+ */
+export function recalcularRecibo(
+  lineas: readonly LineaGuardada[],
+  recalcular: RecalculoDeDependientes,
+): ReciboRecalculado {
+  const recalculo = recalcular(lineas);
+  const nuevas = conIdentificadores(recalculo.lineas, lineas);
+  const totales = exigirNetoNoNegativo(nuevas, true);
+  return { lineas: nuevas, totales, bases: basesDe(nuevas), ...decisionesDe(recalculo) };
 }

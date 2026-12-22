@@ -9,7 +9,13 @@ import { esCondonable, esEmbargo } from '../datos-de-descuento.js';
 const yaEmpezados = (contexto: ContextoDeEmbargos): DescuentoDeCalculo[] => {
   const { entrada } = contexto;
   if (entrada.complementaria) return [];
-  return entrada.descuentos.filter((descuento) => descuento.fechaDeInicio <= entrada.periodo.hasta);
+  // En el finiquito la base ya decidió qué anticipos, deudas y préstamos son de la relación que se liquida: el cobro de una
+  // deuda puede empezar después de su fecha de fin.
+  return entrada.descuentos.filter(
+    (descuento) =>
+      (contexto.enLaLiquidacion === true && !esEmbargo(descuento.clase)) ||
+      descuento.fechaDeInicio <= entrada.periodo.hasta,
+  );
 };
 
 /**

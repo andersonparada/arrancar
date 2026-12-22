@@ -505,6 +505,13 @@
       "when": 1797908367942,
       "tag": "0071_monto_ajustado_de_la_linea",
       "breakpoints": true
+    },
+    {
+      "idx": 72,
+      "version": "7",
+      "when": 1797915344312,
+      "tag": "0072_descuentos_de_cada_relacion_en_el_finiquito",
+      "breakpoints": true
     }
   ]
 }

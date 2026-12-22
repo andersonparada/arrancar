@@ -1,7 +1,7 @@
 import type { RelacionLiquidadaEnElEvento } from '../../../core/contratos/planilla.contratos.js';
 import type { ComputoDeFiniquito } from '../../dominio/calculo/finiquito/tipos.js';
 import type { ReciboCalculado } from '../../dominio/calculo/salida.js';
-import type { ReciboAjustado, LineaGuardada } from '../../dominio/ajuste-de-linea.js';
+import type { ReciboRecalculado, LineaGuardada } from '../../dominio/ajuste-de-linea.js';
 import type { LineaParaElEvento } from '../../dominio/eventos-de-planilla.js';
 import type { NumeracionDePlanilla, TotalesDePlanilla } from '../../dominio/planilla.js';
 import type { CostoDeRecibo } from '../../dominio/reparto-de-costo.js';
@@ -26,22 +26,34 @@ export interface ReciboParaGuardar {
 }
 
 /** Un recibo guardado con sus líneas, para ajustarlo. */
+/** El número que ya tiene el recibo de una relación en la planilla. */
+export interface NumeracionDeRecibo extends NumeracionDePlanilla {
+  trabajadorId: string;
+  relacionId: string;
+}
+
 export interface ReciboConLineas {
   reciboId: string;
   trabajadorId: string;
   lineas: LineaGuardada[];
+  relacionId: string;
+  /** El último día del período del recibo (en un finiquito, la fecha de fin de la relación). */
+  periodoHasta: string;
 }
 
 /** Guarda los recibos de una planilla. Los disparadores de la base protegen los de una planilla aprobada. */
 export interface RepositorioDeRecibos {
-  /** La numeración que cada persona ya tenía en esta planilla (al recalcular se conserva). */
-  numerosDeLaPlanilla(planillaId: string): Promise<Map<string, NumeracionDePlanilla>>;
+  /** La numeración que cada recibo ya tenía en esta planilla (al recalcular se conserva). */
+  numerosDeLaPlanilla(planillaId: string): Promise<NumeracionDeRecibo[]>;
   /** Reemplaza todos los recibos de la planilla (con sus líneas y costos) y deja tomadas sus novedades. */
   reemplazar(planilla: PlanillaParaLeer, datos: { recibos: ReciboParaGuardar[]; novedadIds: string[] }): Promise<void>;
-  /** @throws LineaNoEncontrada si el recibo no es de la planilla. */
-  buscarConLineas(planillaId: string, reciboId: string): Promise<ReciboConLineas>;
+  /**
+   * El recibo y los demás de la misma persona en la planilla (dos en un finiquito), en orden de su período.
+   * @throws RecursoNoEncontrado si el recibo no es de la planilla.
+   */
+  conLineasDeLaPersona(planillaId: string, reciboId: string): Promise<ReciboConLineas[]>;
   /** Guarda el recibo ajustado: reescribe sus líneas, las bases, los totales y el aviso del salario mínimo. */
-  guardarAjuste(reciboId: string, ajuste: ReciboAjustado): Promise<void>;
+  guardarAjuste(reciboId: string, ajuste: ReciboRecalculado): Promise<void>;
   /** Cuántas líneas de la planilla se ajustaron a mano (recalcular las descarta). */
   contarAjustes(planillaId: string): Promise<number>;
   /** Marca los recibos como no vigentes (se anuló la planilla) y deja libres sus novedades. */

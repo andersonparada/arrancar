@@ -3,7 +3,7 @@ import { deLaTransaccion } from '../../../core/base-datos/columnas.js';
 import { aCentavos, deCentavos } from '../../../core/compartido/dominio/centavos.js';
 import type { PlanillaParaLeer } from '../../aplicacion/puertos/puertos-de-calculo.js';
 import type { ReciboParaGuardar } from '../../aplicacion/puertos/puertos-de-recibos.js';
-import type { LineaGuardada, ReciboAjustado } from '../../dominio/ajuste-de-linea.js';
+import type { LineaGuardada, ReciboRecalculado } from '../../dominio/ajuste-de-linea.js';
 import type { BasesDelRecibo, LineaCalculada, RepartoPorFuente } from '../../dominio/calculo/salida.js';
 import type { TotalesDelRecibo } from '../../dominio/calculo/totales.js';
 import type { conceptos } from './conceptos.tablas.js';
@@ -192,7 +192,7 @@ function montosDelRecibo({ bases, totales }: { bases: BasesDelRecibo; totales: T
 }
 
 /** Las columnas del recibo que cambian con un ajuste: bases y totales. */
-export const totalesDelRecibo = ({ bases, totales }: ReciboAjustado) => montosDelRecibo({ bases, totales });
+export const totalesDelRecibo = ({ bases, totales }: ReciboRecalculado) => montosDelRecibo({ bases, totales });
 
 const CODIGOS_DE_EMBARGOS = new Set([
   'embargo_sin_margen',
@@ -215,7 +215,7 @@ const CODIGOS_DE_EMBARGOS = new Set([
  */
 export function avisosDespuesDelAjuste(
   avisos: readonly AvisoDeRecibo[],
-  ajuste: Pick<ReciboAjustado, 'bajoElMinimo' | 'avisosDeEmbargos'>,
+  ajuste: Pick<ReciboRecalculado, 'bajoElMinimo' | 'avisosDeEmbargos'>,
 ): AvisoDeRecibo[] {
   const { bajoElMinimo, avisosDeEmbargos } = ajuste;
   let resultado = [...avisos];

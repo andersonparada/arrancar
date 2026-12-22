@@ -63,20 +63,6 @@ export function margenDeLasLineas(
   };
 }
 
-/** Lo que una línea fijada acumula en su clase junto a las fijadas antes (por fecha) y el tope que le toca. */
-export interface TopeDeLoFijado {
-  descuento: DescuentoDeCalculo;
-  acumulado: number;
-}
-
-/** Cada fijada con lo acumulado hasta ella dentro de su clase, en el orden de notificación. */
-export function acumuladoDeLoFijado(fijados: readonly EmbargoFijado[], alimentos: boolean): TopeDeLoFijado[] {
-  let acumulado = 0;
-  return fijados
-    .filter(({ descuento }) => esAlimentosVigentes(descuento) === alimentos)
-    .map(({ descuento, monto }) => ({ descuento, acumulado: (acumulado += monto) }));
-}
-
 /** ¿Hay una fijada de la misma clase con una orden más reciente que `descuento`? Esa le quitó el margen. */
 export const hayFijadaMasReciente = (
   descuento: DescuentoDeCalculo,

@@ -162,6 +162,8 @@ export interface FichaDeAprobacion {
 export interface PersonaSinRecibo {
   trabajadorId: string;
   codigo: string;
+  /** La fecha que explica el motivo: la de fin de la relación que hay que liquidar primero. */
+  fecha?: string;
 }
 
 /** Lo que responde calcular: la planilla con sus totales y quienes quedaron sin recibo. */

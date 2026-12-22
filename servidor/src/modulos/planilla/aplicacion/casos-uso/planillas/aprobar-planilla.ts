@@ -16,7 +16,7 @@ import {
 } from './dependencias-de-calculo.js';
 import { exigirOriginalVigente, planillaParaModificar, RECURSO_DE_PLANILLAS } from './dependencias-de-planillas.js';
 import { intervencionesDeCambios } from './intervenciones-de-cambios.js';
-import { cerrarLosDescuentos, exigirDescuentosAlDia } from './cierre-de-descuentos.js';
+import { cerrarLosDescuentos, exigirDescuentosAlDia, exigirDescuentosDentroDelSaldo } from './cierre-de-descuentos.js';
 import { ArmadorDelEventoDeLaPlanilla } from './datos-del-evento.js';
 
 /** Lo que los recibos piden revisar, como lo decide la aprobación. */
@@ -80,6 +80,7 @@ export class AprobarPlanilla {
     await exigirMesDeIgssAbierto(this.dependencias.aprobacion, planilla.instantanea().mesDeSeguridadSocial);
     await exigirAlcanceCompleto(this.dependencias.aprobacion, planilla.id.valor);
     await exigirDescuentosAlDia(this.dependencias, planilla.id.valor);
+    await exigirDescuentosDentroDelSaldo(this.dependencias, planilla.instantanea());
   }
 
   /**
