@@ -843,12 +843,15 @@ Nunca se borra (políticas de agregar, leer y cambiar; sin borrar).
   cuentas de resultados van a `ajustes_de_ejercicios_anteriores`. Sin esos enlaces, el hecho queda `con_error: falta_enlace`.
 - **Fecha contable**: `max(fecha del hecho, primer día abierto)`; la partida guarda las dos. Los meses que aún no existen
   nacen abiertos. `es_conciliatoria` no se marca en las automáticas (queda para el cierre, CT-7, comparar las dos fechas).
-- **Antes del inicio** (§3.2 contra §3.6, resuelto en la corrección de CT-6, **sin dictamen del contador: revisar con él**):
+- **Antes del inicio** (§3.2 contra §3.6, resuelto en la corrección de CT-6, **confirmado por `contador-guatemala`, 2026-12-21**):
   con la fecha del hecho anterior al inicio, si las aperturas de los módulos **aún no están armadas** el hecho queda
   `anterior_al_inicio` sin partida (la apertura lo recoge en los saldos al día anterior); si **ya están armadas**, una
   partida registrada tarde se contabiliza con fecha contable = fecha de inicio (`ContextoDeReglas.aperturaArmada`,
   `planDesdeElInicio`; el hecho conserva su fecha real). Así el mayor de Proveedores recibe lo que la apertura no tenía y
   el saldo al corte del auxiliar cuadra. Las cancelaciones anteriores al inicio no se contabilizan.
+  Si el gasto es material y corresponde a un ejercicio anterior, el contador lo reclasifica a
+  `ajustes_de_ejercicios_anteriores`. La fecha contable no lo hace deducible en el año del inicio; eso se revisa en la
+  conciliación fiscal.
 - **Procesar a la vez**: `buscarBloqueando` toma un `pg_advisory_xact_lock` por empresa y evento antes de leer el hecho, así
   dos reprocesos simultáneos no duplican la partida (el segundo ve el estado que dejó el primero).
 - **E-2 y facturas anteriores al inicio**: `documentoAfectado.fechaDeEfecto` es la emisión real de la factura afectada, sin

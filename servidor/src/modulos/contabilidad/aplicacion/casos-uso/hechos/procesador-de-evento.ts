@@ -4,6 +4,7 @@ import type { EstadoDeHecho } from '../../../dominio/hechos/estado-de-hecho.js';
 import type {
   ContextoDeReglas,
   EventoParaRegla,
+  OrigenDePartida,
   PartidaPlanificada,
   PlanDeHecho,
   ReglaDeHecho,
@@ -22,6 +23,15 @@ export interface OpcionesDeProceso {
   /** Un reproceso no veta: una cancelación en un período cerrado se convierte en reversa. */
   reproceso: boolean;
   contexto: ContextoDeReglas;
+}
+
+/** Lo que se contabiliza de un evento: su plan ya ajustado al inicio. */
+interface Contabilizacion {
+  evento: EventoParaRegla;
+  plan: PlanDeHecho;
+  contexto: ContextoDeReglas;
+  /** El origen que este evento corrige, aunque el ajuste al inicio haya dejado el plan en cancelación. */
+  origenCorregido: OrigenDePartida | null;
 }
 
 const hechoDe = (evento: EventoParaRegla, fechaDelHecho: string, estado: EstadoDeHecho): HechoPorAnotar => ({
@@ -105,18 +115,14 @@ export class ProcesadorDeEvento {
     if (plan.tipo === 'cancelacion' && !opciones.reproceso)
       await this.canceladorDePartidas.exigirSinVeto(plan.cancelacion);
     await this.dependencias.hechos.anotar(hechoDe(evento, fecha, 'pendiente'));
-    return this.contabilizar(operador, { evento, plan, fecha, contexto: opciones.contexto });
+    const origenCorregido = datos.plan.tipo === 'correccion' ? datos.plan.cancelacion.origen : null;
+    return this.contabilizar(operador, { evento, plan, origenCorregido, fecha, contexto: opciones.contexto });
   }
 
-  private async contabilizar(
-    operador: Operador,
-    datos: { evento: EventoParaRegla; plan: PlanDeHecho; fecha: string; contexto: ContextoDeReglas },
-  ): Promise<EstadoDeHecho> {
-    const { evento, plan, fecha, contexto } = datos;
+  private async contabilizar(operador: Operador, datos: Contabilizacion & { fecha: string }): Promise<EstadoDeHecho> {
+    const { evento, fecha } = datos;
     try {
-      const estado = await this.dependencias.unidadDeTrabajo.aislar(() =>
-        this.hacer(operador, { evento, plan, contexto }),
-      );
+      const estado = await this.dependencias.unidadDeTrabajo.aislar(() => this.hacer(operador, datos));
       await this.dependencias.hechos.resolver(hechoDe(evento, fecha, estado));
       return estado;
     } catch (error) {
@@ -126,10 +132,7 @@ export class ProcesadorDeEvento {
     }
   }
 
-  private async hacer(
-    operador: Operador,
-    datos: { evento: EventoParaRegla; plan: PlanDeHecho; contexto: ContextoDeReglas },
-  ): Promise<EstadoDeHecho> {
+  private async hacer(operador: Operador, datos: Contabilizacion): Promise<EstadoDeHecho> {
     const { evento, plan, contexto } = datos;
     if (plan.tipo === 'partida') return this.generar(operador, { evento, plan: plan.partida, contexto });
     if (plan.tipo === 'sin_partida') return 'sin_partida';
@@ -138,6 +141,9 @@ export class ProcesadorDeEvento {
     if (deshechas === 0 && (await this.altaPendiente.existe(plan.cancelacion.origen, contexto)))
       throw new AltaPorContabilizar(evento.nombre);
     if (plan.tipo === 'correccion') return this.corregir(operador, { evento, plan, contexto, causa });
+    // La corrección quedó antes del inicio y sin partida nueva: el origen ya no tiene partida y sus costos cambian de Haber.
+    if (datos.origenCorregido)
+      await this.replaneador.replanear(operador, { origen: datos.origenCorregido, causa, contexto });
     return deshechas > 0 ? 'contabilizado' : 'sin_partida';
   }
 

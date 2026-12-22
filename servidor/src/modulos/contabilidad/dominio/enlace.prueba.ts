@@ -193,6 +193,21 @@ describe('catálogo de roles', () => {
     expect(roles).not.toContain('cuenta_bancaria');
   });
 
+  it.each([
+    ['cultivos', ['otros_ingresos', 'apertura_por_regularizar']],
+    ['libro-de-compras', ['otros_ingresos']],
+    ['activos-fijos', ['otros_ingresos']],
+  ])('con %s se enseñan los roles que sus reglas usan sin alternativa', (modulo, esperados) => {
+    expect(rolesDeLosModulos(new Set(['contabilidad', modulo]))).toEqual(expect.arrayContaining(esperados));
+  });
+
+  it('solo con Contabilidad no se enseñan «Otros ingresos» ni «Apertura por regularizar»', () => {
+    const roles = rolesDeLosModulos(new Set(['contabilidad']));
+
+    expect(roles).not.toContain('otros_ingresos');
+    expect(roles).not.toContain('apertura_por_regularizar');
+  });
+
   it('los roles de Cultivos solo se enseñan con el módulo activo y llevan los nombres NIIF del contador', () => {
     const sin = rolesDeLosModulos(new Set(['contabilidad']));
     const con = rolesDeLosModulos(new Set(['contabilidad', 'cultivos']));

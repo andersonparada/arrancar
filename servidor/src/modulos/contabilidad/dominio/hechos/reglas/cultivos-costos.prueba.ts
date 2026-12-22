@@ -170,12 +170,11 @@ describe('costo asignado a un ciclo (§9.3)', () => {
     plan.tipo === 'partida' ? plan.partida.segunElOrigen : undefined;
 
   describe('según dónde quedó el origen (lo decide Contabilidad con la partida real, no con las fechas)', () => {
-    it('lleva el Haber del mismo ejercicio y deja las otras dos opciones, con el ejercicio de la asignación', () => {
+    it('lleva el Haber del mismo ejercicio y deja las otras dos opciones', () => {
       const segun = segunElOrigenDe(asignar());
 
       expect(segun).toMatchObject({
         origen: { modulo: 'libro-de-compras.documentos', documentoId: 'doc-1' },
-        ejercicio: 2026,
       });
       expect(segun?.ejercicioAnterior).toMatchObject([{ rol: 'otros_ingresos', haber: 112_000 }]);
       expect(segun?.recogidoPorLaApertura).toMatchObject([{ rol: 'apertura_por_regularizar', haber: 112_000 }]);
