@@ -102,10 +102,7 @@ function avisoDeResidual({ residualPorRevisar: codigos }: CierreCalculado): Hall
   const quedaron = concordar(codigos.length, 'activo quedó', 'activos quedaron');
   const dejaron = codigos.length === 1 ? 'ya no se deprecia' : 'ya no se deprecian';
   const mensaje = `${quedaron}, después de una nota de crédito, con un valor en libros igual o menor que su valor residual: ${dejaron}. Revise el valor residual en la ficha del activo.`;
-  return deGrupo(
-    { cantidad: codigos.length, codigos },
-    { nivel: 'aviso', codigo: 'residual_por_revisar', mensaje },
-  );
+  return deGrupo({ cantidad: codigos.length, codigos }, { nivel: 'aviso', codigo: 'residual_por_revisar', mensaje });
 }
 
 function avisoDeOciosos({ cuotas }: CierreCalculado): Hallazgo[] {
