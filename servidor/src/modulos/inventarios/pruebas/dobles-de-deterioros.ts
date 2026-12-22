@@ -28,7 +28,9 @@ export const VISTA_COMPLETA: VistaDelKardex = { verCostos: true, veTodasLasBodeg
 /** Los deterioros en memoria; el valor del kardex lo fija la prueba. */
 export class DeteriorosEnMemoria implements RepositorioDeDeterioros, ConsultasDeDeterioros {
   readonly guardados = new Map<string, DeterioroGuardado & { motivoDeAnulacion?: string }>();
-  readonly articulos = new Map([[ARTICULO_EVALUADO, { id: ARTICULO_EVALUADO, nombre: 'Aceite', activo: true }]]);
+  readonly articulos = new Map([
+    [ARTICULO_EVALUADO, { id: ARTICULO_EVALUADO, nombre: 'Aceite', activo: true, tipoDeInventario: 'mercaderia' }],
+  ]);
   readonly bloqueados: string[] = [];
   valorDelKardex = 100_000n;
   /** En diezmilésimas: 100 unidades. */

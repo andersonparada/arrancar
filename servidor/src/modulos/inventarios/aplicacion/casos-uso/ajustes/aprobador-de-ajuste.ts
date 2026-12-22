@@ -1,6 +1,7 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { EventoDominio } from '../../../../core/compartido/dominio/evento-dominio.js';
 import type { PlanDeDocumento } from '../../../dominio/plan-de-documento.js';
+import { conSoporteDeLaLinea } from '../../../dominio/soporte-de-faltante.js';
 import { MetodoDeLaEmpresa } from '../../kardex/metodo-de-la-empresa.js';
 import { RegistradorDeDocumento, type ResultadoDeRegistro } from '../../kardex/registrador-de-documento.js';
 import type { AjusteGuardado } from '../../puertos/repositorio-de-ajustes.js';
@@ -105,6 +106,7 @@ export class AprobadorDeAjuste {
       await this.dependencias.ajustes.completarLinea(armado.linea.id, {
         costoTotal: magnitud(final.costoTotal),
         requiereFactura: armado.requiereFactura,
+        conSoporte: conSoporteDeLaLinea(armado.linea),
       });
     }
   }

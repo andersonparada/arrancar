@@ -44,9 +44,9 @@ export class RecibirLineas {
   async ejecutar(operador: Operador, solicitud: SolicitudDeRecepcion, vista: VistaDelKardex): Promise<DocumentoDto[]> {
     const { unidadDeTrabajo, publicadorEventos } = this.dependencias;
     const dtos = await unidadDeTrabajo.ejecutar(operador, async () => {
-      const { registros, articulos, dtos } = await this.recibir(operador, solicitud);
+      const { registros, articulos, dtos, lineasDeCompra } = await this.recibir(operador, solicitud);
       const eventos = registros.flatMap(({ documento, movimientos, eventosDeRecalculo }) => [
-        eventoDeRecepcion({ empresaId: operador.empresaId, documento, movimientos, articulos }),
+        eventoDeRecepcion({ empresaId: operador.empresaId, documento, movimientos, articulos, lineasDeCompra }),
         ...eventosDeRecalculo,
       ]);
       await publicadorEventos.publicar(eventos);
@@ -68,7 +68,8 @@ export class RecibirLineas {
       registros.push(await this.registrador.registrar(operador, { plan, articulos: resueltos.articulos }));
     }
     const dtos = await this.documentosDe(operador, { registros, planes, articulos: resueltos.articulos });
-    return { registros, articulos: resueltos.articulos, dtos };
+    const lineasDeCompra = new Map(recibidos.map(({ linea }) => [linea.lineaId, linea]));
+    return { registros, articulos: resueltos.articulos, dtos, lineasDeCompra };
   }
 
   /** Cada renglón ya resuelto, junto con su línea del libro. */

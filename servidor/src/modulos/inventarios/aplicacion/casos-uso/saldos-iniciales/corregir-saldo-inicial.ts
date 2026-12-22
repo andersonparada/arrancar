@@ -1,9 +1,12 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { EventoDominio } from '../../../../core/compartido/dominio/evento-dominio.js';
 import type { SaldoInicialDto, SolicitudDeSaldoInicial } from '../../dto/saldo-inicial.dto.js';
+import type { ResultadoDeRegistro } from '../../kardex/registrador-de-documento.js';
 import { MetodoDeLaEmpresa } from '../../kardex/metodo-de-la-empresa.js';
 import type { DependenciasDeSaldosIniciales } from './dependencias-de-saldos-iniciales.js';
 import { exigirCargaAbierta } from './guardias-de-la-carga.js';
+import { SaldoInicialCorregido } from '../../../dominio/eventos-contables.js';
+import { datosDelSaldoInicial } from '../../kardex/eventos-contables.js';
 import { RegistradorDeSaldos } from './registrador-de-saldos.js';
 import { RetiradorDeSaldos } from './retirador-de-saldos.js';
 
@@ -48,7 +51,11 @@ export class CorregirSaldoInicial {
     await this.retirador.desactivar(anterior);
     const causa = 'saldo_inicial_corregido';
     const registro = await this.registrador.registrar(operador, { solicitud, fechaDeInicio, causa });
-    const eventos = [...registro.eventosDeRecalculo, ...(await this.completar(operador, anterior, solicitud))];
+    const eventos = [
+      this.eventoDeCorreccion(operador, { registro, anterior }),
+      ...registro.eventosDeRecalculo,
+      ...(await this.completar(operador, anterior, solicitud)),
+    ];
     const { auditoria, saldos } = this.dependencias;
     await auditoria.registrar({
       recurso: 'inventarios.saldos-iniciales',
@@ -57,6 +64,15 @@ export class CorregirSaldoInicial {
       anterior,
     });
     return { eventos, dto: await saldos.obtener(registro.nuevos[0]!.id) };
+  }
+
+  private eventoDeCorreccion(
+    operador: Operador,
+    { registro, anterior }: { registro: ResultadoDeRegistro; anterior: SaldoInicialDto },
+  ) {
+    const nuevo = registro.movimientos.find((m) => m.id === registro.nuevos[0]!.id)!;
+    const datos = datosDelSaldoInicial(operador.empresaId, nuevo);
+    return new SaldoInicialCorregido({ ...datos, movimientoAnteriorId: anterior.id });
   }
 
   /** Si el artículo cambió, el anterior también se vuelve a costear; luego se devuelve su existencia a la bodega. */

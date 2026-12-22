@@ -17,11 +17,24 @@ export interface DatosParaEventos {
   documento: DocumentoGuardado;
   movimientos: readonly MovimientoDelKardex[];
   articulos: ReadonlyMap<string, ArticuloParaMovimiento>;
+  /** Lo que cada línea del libro dice del puente; solo en recepciones y devoluciones a proveedor. */
+  lineasDeCompra?: ReadonlyMap<string, LineaEnElPuente>;
+}
+
+export interface LineaEnElPuente {
+  enPuente?: boolean;
+  conceptoId?: string;
+}
+
+/** Lo que el renglón dice de su línea del libro. */
+function datosDeLaLinea(lineaId: string | null | undefined, lineas: DatosParaEventos['lineasDeCompra']) {
+  const linea = lineaId ? lineas?.get(lineaId) : undefined;
+  return { lineaEnPuente: linea?.enPuente ?? null, conceptoDeGastoId: linea?.conceptoId ?? null };
 }
 
 const magnitud = (valor: bigint): bigint => (valor < 0n ? -valor : valor);
 
-export function comunes({ empresaId, documento, movimientos, articulos }: DatosParaEventos) {
+export function comunes({ empresaId, documento, movimientos, articulos, lineasDeCompra }: DatosParaEventos) {
   return {
     empresaId,
     documentoId: documento.id,
@@ -36,6 +49,7 @@ export function comunes({ empresaId, documento, movimientos, articulos }: DatosP
       cantidad: deDiezmilesimas(magnitud(m.cantidad)),
       costoCentavos: Number(magnitud(m.costoTotal)),
       lineaDeCompraId: m.lineaDeCompraId ?? null,
+      ...datosDeLaLinea(m.lineaDeCompraId, lineasDeCompra),
     })),
   };
 }
@@ -103,8 +117,16 @@ export function eventoDeTraslado(
 }
 
 export function eventoDeAnulacion(empresaId: string, documento: DocumentoGuardado): DocumentoDeInventarioAnulado {
-  const { id, clase, numero } = documento;
-  return new DocumentoDeInventarioAnulado({ empresaId, documentoId: id, clase, numero });
+  const { id, clase, numero, fecha, moduloDeOrigen, destino } = documento;
+  return new DocumentoDeInventarioAnulado({
+    empresaId,
+    documentoId: id,
+    clase,
+    numero,
+    fecha,
+    moduloDeOrigen,
+    destino,
+  });
 }
 
 /** El evento de un recálculo, solo si alguna salida cambió de costo o algún reparto de absorbido. */

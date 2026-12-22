@@ -32,6 +32,9 @@ export interface SalidaCorregible {
   localidadId: string | null;
   departamentoId: string | null;
   activoFijoId: string | null;
+  /** La causa de la salida especial o del faltante, y si el faltante tenía soporte (para revertirlo donde fue). */
+  causa?: string | null;
+  conSoporte?: boolean | null;
 }
 
 export interface CorreccionPedida {

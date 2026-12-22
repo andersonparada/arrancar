@@ -211,6 +211,13 @@
       "when": 1797934733048,
       "tag": "0029_ct_inv_tipo_en_movimientos",
       "breakpoints": true
+    },
+    {
+      "idx": 30,
+      "version": "7",
+      "when": 1797935225777,
+      "tag": "0030_ct_inv_soporte_del_faltante",
+      "breakpoints": true
     }
   ]
 }

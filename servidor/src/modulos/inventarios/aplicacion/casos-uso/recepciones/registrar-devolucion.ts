@@ -31,11 +31,11 @@ export class RegistrarDevolucionAProveedor {
   async ejecutar(operador: Operador, solicitud: SolicitudDeDevolucion, vista: VistaDelKardex): Promise<DocumentoDto> {
     const { unidadDeTrabajo, publicadorEventos, consultas } = this.dependencias;
     const dto = await unidadDeTrabajo.ejecutar(operador, async () => {
-      const { plan, articulos } = await this.planear(solicitud);
+      const { plan, articulos, lineasDeCompra } = await this.planear(solicitud);
       const registro = await this.registrador.registrar(operador, { plan, articulos });
       const { documento, movimientos } = registro;
       await publicadorEventos.publicar([
-        eventoDeDevolucion({ empresaId: operador.empresaId, documento, movimientos, articulos }),
+        eventoDeDevolucion({ empresaId: operador.empresaId, documento, movimientos, articulos, lineasDeCompra }),
         ...registro.eventosDeRecalculo,
       ]);
       return { ...(await consultas.documento(registro.documento.id)), avisos: [...plan.avisos] };
@@ -55,7 +55,8 @@ export class RegistrarDevolucionAProveedor {
       renglon,
     }));
     const nota = await this.nota(solicitud.lineaId);
-    return { plan: planDeDevolucion({ ...solicitud, nota, renglones: devueltos }), articulos: resueltos.articulos };
+    const plan = planDeDevolucion({ ...solicitud, nota, renglones: devueltos });
+    return { plan, articulos: resueltos.articulos, lineasDeCompra: new Map([[nota.lineaId, nota]]) };
   }
 
   private async entradas(ids: readonly string[]): Promise<EntradaDevolvible[]> {

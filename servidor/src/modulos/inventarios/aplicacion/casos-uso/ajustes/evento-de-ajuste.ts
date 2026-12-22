@@ -1,5 +1,6 @@
 import type { MovimientoDelKardex } from '../../../dominio/costeo/movimientos-del-kardex.js';
 import { AjusteAprobado } from '../../../dominio/eventos.js';
+import { conSoporteDeLaLinea } from '../../../dominio/soporte-de-faltante.js';
 import { comunes } from '../../kardex/eventos-del-kardex.js';
 import type { ArticuloParaMovimiento } from '../../puertos/catalogos-del-kardex.js';
 import type { DocumentoGuardado } from '../../puertos/repositorio-de-documentos.js';
@@ -22,6 +23,7 @@ function renglonDelEvento(armado: RenglonArmado, destinoDelSobrante: string) {
   return {
     causa: linea.causa,
     requiereFactura: armado.requiereFactura,
+    conSoporte: conSoporteDeLaLinea(linea),
     destinoDelSobrante: linea.causa === 'sobrante' ? destinoDelSobrante : null,
     movimientoDeOrigenId: salida?.movimientoId ?? null,
     destinoOriginal: salida && {
@@ -32,6 +34,8 @@ function renglonDelEvento(armado: RenglonArmado, destinoDelSobrante: string) {
       localidadId: salida.localidadId,
       departamentoId: salida.departamentoId,
       activoFijoId: salida.activoFijoId,
+      causa: salida.causa ?? null,
+      conSoporte: salida.conSoporte ?? null,
     },
   };
 }

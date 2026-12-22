@@ -18,6 +18,8 @@ const columnas = {
   numero: documentos.numero,
   fechaEmision: documentos.fechaEmision,
   esInventario: lineasDeDocumento.esInventario,
+  enPuente: lineasDeDocumento.enPuenteDeInventario,
+  conceptoId: lineasDeDocumento.conceptoId,
   costo: costoDeLineaSql,
   aplicado: aplicadoSql,
   descartada: descartadaSql,

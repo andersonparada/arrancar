@@ -18,6 +18,9 @@ export interface LineaDeCompra {
   numeroDeLinea: number;
   fechaEmision: string;
   esInventario: boolean;
+  /** Si su costo está en el puente de compras de inventario y con qué concepto se registró (para contabilizar). */
+  enPuente?: boolean;
+  conceptoId?: string;
   /** `total − iva + iva no acreditable`, siempre positivo. */
   costoCentavos: bigint;
   aplicadoCentavos: bigint;
