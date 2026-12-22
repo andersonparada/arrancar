@@ -157,4 +157,6 @@ export interface DetalleDeRegistro {
   valor: string;
   /** Un texto largo (una explicación): ocupa todo el ancho y se lee completo, sin cortarse con «…». */
   largo?: boolean;
+  /** Qué significa el dato, en una línea corta debajo del valor. */
+  ayuda?: string;
 }

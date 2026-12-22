@@ -14,13 +14,14 @@ export interface PrecioDeLaCosecha {
   /** La suma de cantidad × precio copiado de sus renglones: lo que pesa en el reparto. */
   valorEnCentavos: number;
   cosechas: number;
+  /** La fecha de la cosecha más reciente. */
+  ultimaFecha: string;
   /** El valor entre la cantidad. */
   promedioEnMillonesimas: number;
   /** Solo si los precios de sus renglones difieren: el menor, el mayor y los de la cosecha más reciente. */
   rango: null | {
     minimoEnMillonesimas: number;
     maximoEnMillonesimas: number;
-    ultimaFecha: string;
     ultimoEnMillonesimas: number;
   };
 }
@@ -47,7 +48,6 @@ function rangoDe(renglones: readonly RenglonConFecha[]): PrecioDeLaCosecha['rang
   return {
     minimoEnMillonesimas,
     maximoEnMillonesimas,
-    ultimaFecha: ultimo.fecha,
     ultimoEnMillonesimas: precioDe(ultimo),
   };
 }
@@ -62,6 +62,7 @@ function resumirArticulo(renglones: readonly RenglonConFecha[]): PrecioDeLaCosec
     cantidadEnDiezmilesimas: cantidad,
     valorEnCentavos: valor,
     cosechas: new Set(renglones.map((r) => r.cosechaId)).size,
+    ultimaFecha: renglones.reduce((mas, r) => (r.fecha > mas ? r.fecha : mas), ''),
     promedioEnMillonesimas: precioEnMillonesimasDe(valor, cantidad),
     rango: rangoDe(renglones),
   };

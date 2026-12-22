@@ -25,12 +25,14 @@ export interface AjusteDeRentaDto {
   contratoId: string;
   /** El número del contrato, para rotularlo («Contrato 3»). */
   numeroDeContrato: number;
+  /** El nombre del arrendante del contrato, para reconocerlo («Pérez, contrato 3»). */
+  arrendante: string;
   articuloId: string;
   articuloNombre: string;
   /** La unidad base del artículo. */
   unidad: string;
-  /** El mes (primer día) del último devengo del contrato en el ciclo; nulo si no tiene. Solo en la propuesta. */
-  fechaDelUltimoDevengo: string | null;
+  /** El mes (su primer día, `AAAA-MM-01`) del último devengo del contrato en el ciclo; nulo si no tiene. Solo en la propuesta. */
+  mesDelUltimoDevengo: string | null;
   /** El porcentaje de la cosecha que paga el contrato; nulo si el contrato ya no lo guarda. */
   porcentaje: string | null;
   /** El precio que se propone para valuar lo que falta (solo en la propuesta, de lo que se devenga y con `costos.ver`). */
@@ -101,8 +103,10 @@ export interface DetalleDelPrecioDeCosecha {
   /** La suma de cantidad × precio copiado: lo que pesa en el reparto. */
   valor: string | null;
   cosechas: number;
-  /** Solo si los precios de sus renglones difieren. */
-  rango: null | { minimo: string | null; maximo: string | null; ultimoPrecio: string | null; ultimaFecha: string };
+  /** La fecha de la cosecha más reciente con precio copiado. */
+  ultimaFecha: string;
+  /** Solo si los precios de sus renglones difieren y quien lee ve costos: los precios sin `costos.ver` no se mandan. */
+  rango: null | { minimo: string; maximo: string; ultimoPrecio: string };
 }
 
 /** Lo que se ve antes de confirmar el cierre: nada se escribe; los montos son nulos sin `costos.ver`. */
@@ -114,6 +118,8 @@ export interface PropuestaDeCierreDto {
   ajustado: string | null;
   deterioro: string | null;
   ajustesDeRenta: AjusteDeRentaDto[];
+  /** Los días desde el último devengo que lo hacen antiguo (`cultivos.renta_en_especie.dias_para_devengo_antiguo`); 0 apaga el aviso. */
+  diasParaDevengoAntiguo: number;
   preciosDeReferencia: PrecioDeReferenciaPropuesto[];
   avisos: AvisoDeCierre[];
   /**

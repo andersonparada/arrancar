@@ -136,8 +136,9 @@ export class RevisorDeRentaDelCierre {
     const valores = valoresDe({ ultimo, principal, articuloId });
     const { nombre: articuloNombre, unidad } = await rentas.descripcionDeArticulo(articuloId);
     return {
-      ...{ cuenta, numeroDeContrato: contrato.numero, articuloId, articuloNombre, unidad, rubroId },
-      ...{ devengadoEnCentavos: montoCentavos, fechaDelUltimoDevengo: ultimo?.mes ?? null },
+      ...{ cuenta, numeroDeContrato: contrato.numero, arrendante: contrato.contraparte },
+      ...{ articuloId, articuloNombre, unidad, rubroId },
+      ...{ devengadoEnCentavos: montoCentavos, mesDelUltimoDevengo: ultimo?.mes ?? null },
       ...valores,
     };
   }

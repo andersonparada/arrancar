@@ -140,29 +140,43 @@ describe('la renta en porcentaje al cerrar', () => {
 
     expect(ajustesDeRenta[0]).toMatchObject({
       ...{ numeroDeContrato: 1, articuloNombre: 'Maíz', unidad: 'quintal' },
-      fechaDelUltimoDevengo: '2026-08-01',
+      mesDelUltimoDevengo: '2026-08-01',
     });
   });
 
-  it('propone el precio de la cosecha más reciente si es posterior al último devengo', async () => {
+  it('con un devengo reciente propone el precio del último devengo', async () => {
     devengar('3.0000', 600);
+
+    const { ajustesDeRenta } = await proponer();
+
+    expect(ajustesDeRenta[0]?.precioPropuesto).toEqual({ valor: '2.000000', origen: 'ultimo_devengo' });
+  });
+
+  it('con un devengo antiguo propone el precio en finca de la cosecha más reciente de un mes posterior', async () => {
+    devengar('3.0000', 600);
+    a.politica.politicaActual = { ...a.politica.politicaActual, diasParaDevengoAntiguo: 1 };
 
     const { ajustesDeRenta } = await proponer();
 
     expect(ajustesDeRenta[0]?.precioPropuesto).toEqual({ valor: '10.000000', origen: 'cosecha_reciente' });
   });
 
-  it('con la cosecha más vieja que el último devengo propone el precio de referencia', async () => {
-    a.rentas.devengos.set('c1', [
-      {
-        ...{ asignacionId: 'a-1', mes: '2026-10-01', cantidad: '3.0000', montoCentavos: 600 },
-        ...{ valorUnitario: '2.000000', articuloId: MAIZ, rubroId: 'rubro-renta' },
-      },
-    ]);
+  it('la propuesta lleva los días del devengo antiguo y el arrendante de cada contrato', async () => {
+    devengar('3.0000', 600);
 
-    const { ajustesDeRenta } = await proponer();
+    const propuesta = await proponer();
 
-    expect(ajustesDeRenta[0]?.precioPropuesto).toEqual({ valor: '2.000000', origen: 'referencia' });
+    expect(propuesta.diasParaDevengoAntiguo).toBe(90);
+    expect(propuesta.ajustesDeRenta[0]).toMatchObject({ arrendante: 'Juan Pérez', numeroDeContrato: 1 });
+  });
+
+  it('el cierre guarda el porcentaje del contrato al cerrar', async () => {
+    devengar('3.0000', 600);
+
+    const { cierre } = await cerrar();
+
+    expect(a.cierres.cierres[0]?.ajustesDeRenta[0]?.porcentaje).toBe('10');
+    expect(cierre.ajustesDeRenta[0]?.porcentaje).toBe('10');
   });
 
   it('sin costos.ver no hay precio propuesto', async () => {

@@ -10,7 +10,7 @@ import { cierreNuevo } from './edicion-de-cierre';
 
 const propuesta: PropuestaDeCierre = {
   ...{ fecha: '2026-12-20', fechaSugerida: null, diferencia: null, ajustado: null, deterioro: null },
-  ...{ ajustesDeRenta: [], preciosDeReferencia: [], avisos: [], rechazoDeFecha: null },
+  ...{ ajustesDeRenta: [], preciosDeReferencia: [], avisos: [], rechazoDeFecha: null, diasParaDevengoAntiguo: 90 },
 };
 
 /** Una propuesta calculada con lo que está escrito y sin recálculos pendientes. */
@@ -47,9 +47,16 @@ describe('cuándo se puede confirmar el cierre', () => {
 
   it('la baja de la renta sin motivo se revisa contra lo escrito ahora, no contra lo anterior', () => {
     const ajuste = {
-      ...{ contratoId: 'k1', numeroDeContrato: 1, articuloId: 'a1', articuloNombre: 'Maíz', unidad: 'quintal' },
+      ...{
+        contratoId: 'k1',
+        numeroDeContrato: 1,
+        arrendante: 'Pérez',
+        articuloId: 'a1',
+        articuloNombre: 'Maíz',
+        unidad: 'quintal',
+      },
       ...{ sentido: 'devengar' as const, cantidad: '10.0000', cantidadPropuesta: '10.0000', valorUnitario: null },
-      ...{ monto: null, motivo: null, fechaDelUltimoDevengo: null, porcentaje: '10', precioPropuesto: null },
+      ...{ monto: null, motivo: null, mesDelUltimoDevengo: null, porcentaje: '10', precioPropuesto: null },
     };
     const estado = { ...alDia(), propuesta: { ...propuesta, ajustesDeRenta: [ajuste] } };
     estado.edicion.ajustes = { k1: { cantidad: '4', valorUnitario: '', motivo: '' } };

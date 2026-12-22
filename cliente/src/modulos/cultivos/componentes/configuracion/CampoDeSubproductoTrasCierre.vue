@@ -6,6 +6,7 @@ import {
   avisoDeSubproductosContradictorios,
   ayudaDeSubproductoTrasCierre,
   opcionesDeSubproductoTrasCierre,
+  textoDeLaOpcionHeredada,
 } from '../../composables/configuracion/reglas-de-subproducto-tras-cierre';
 import { usarContextoDeSubproductos } from '../../composables/configuracion/usar-contexto-de-subproductos';
 
@@ -17,7 +18,7 @@ const props = defineProps<{ variable: VariableConfiguracion; nivel: NivelEditabl
 const valor = defineModel<unknown>({ required: true });
 const contexto = usarContextoDeSubproductos();
 const opciones = computed(() => [
-  { valor: null, texto: `Heredado: ${String(props.variable.efectivo)}` },
+  { valor: null, texto: textoDeLaOpcionHeredada(props.variable.efectivo, contexto.conCuenta.value) },
   ...opcionesDeSubproductoTrasCierre(contexto.conCuenta.value),
 ]);
 const aviso = computed(() =>

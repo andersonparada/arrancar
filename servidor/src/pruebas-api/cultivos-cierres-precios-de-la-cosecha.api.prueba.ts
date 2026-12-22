@@ -132,8 +132,8 @@ describe('los precios de la propuesta del cierre', () => {
     const delFrijol = precios.find((precio) => precio.articuloId === frijolId);
     expect(delFrijol).toMatchObject({ origen: 'cosecha', precio: '2.500000', unidad: expect.any(String) });
     expect(delFrijol?.cosecha).toEqual({
-      ...{ cantidad: '10.0000', valor: '25.00', cosechas: 2 },
-      rango: { minimo: '2.000000', maximo: '3.000000', ultimoPrecio: '3.000000', ultimaFecha: '2026-09-14' },
+      ...{ cantidad: '10.0000', valor: '25.00', cosechas: 2, ultimaFecha: '2026-09-14' },
+      rango: { minimo: '2.000000', maximo: '3.000000', ultimoPrecio: '3.000000' },
     });
   });
 
@@ -155,7 +155,7 @@ describe('los precios de la propuesta del cierre', () => {
     expect(pesos).toBeCloseTo(40, 2);
   });
 
-  it('sin costos.ver no trae precios ni valores, pero sí la cantidad y el número de cosechas', async () => {
+  it('sin costos.ver no trae precios, valores ni rango, pero sí la cantidad, el número y la última fecha de las cosechas', async () => {
     const cicloId = await cicloConDosCosechasDeFrijol();
     const sinCostos = await crearUsuarioConPermisos(entorno, e.siembras.cuenta, {
       ...{ nombres: 'Sincostos', apellidos: 'Precios' },
@@ -175,6 +175,7 @@ describe('los precios de la propuesta del cierre', () => {
     );
     expect(delFrijol?.precio).toBeNull();
     expect(delFrijol?.cosecha).toMatchObject({ valor: null, cosechas: 2, cantidad: '10.0000' });
-    expect(delFrijol?.cosecha.rango).toMatchObject({ minimo: null, maximo: null, ultimoPrecio: null });
+    expect(delFrijol?.cosecha.ultimaFecha).toBe('2026-09-14');
+    expect(delFrijol?.cosecha.rango).toBeNull();
   });
 });

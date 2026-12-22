@@ -1,10 +1,14 @@
 import { describe, expect, it } from 'vitest';
+import { ErrorApi } from '@/modulos/core/servicios/cliente-http';
 import type { CuentaParaConfigurar } from '../../servicios/cuentas-para-configurar.api';
 import {
   avisoDeSubproductosContradictorios,
   ayudaDeSubproductoTrasCierre,
   cuentasParaOtrosIngresos,
+  motivoDelFalloDeLasCuentas,
   opcionesDeSubproductoTrasCierre,
+  textoDeLaOpcionHeredada,
+  TEXTO_DEL_FALLO_DE_LAS_CUENTAS,
 } from './reglas-de-subproducto-tras-cierre';
 
 const cuenta = (cambios: Partial<CuentaParaConfigurar>): CuentaParaConfigurar => ({
@@ -50,5 +54,26 @@ describe('configuración del subproducto con el ciclo cerrado', () => {
       cuenta({ id: 'd', naturaleza: 'deudora' }),
     ];
     expect(cuentasParaOtrosIngresos(cuentas).map((o) => o.valor)).toEqual(['a', 'z']);
+  });
+});
+
+describe('por qué no se pueden leer las cuentas', () => {
+  const rechazo = (estado: number, mensaje: string) => new ErrorApi(estado, { codigo: 'x', mensaje });
+
+  it('distingue el permiso, Contabilidad apagada y la red, cada uno con su mensaje', () => {
+    const sinPermiso = motivoDelFalloDeLasCuentas(rechazo(403, 'No tiene permiso para esta acción.'));
+    const apagada = motivoDelFalloDeLasCuentas(rechazo(403, 'El módulo Contabilidad no está activo para esta cuenta.'));
+    const red = motivoDelFalloDeLasCuentas(rechazo(0, 'Sin conexión.'));
+
+    expect([sinPermiso, apagada, red]).toEqual(['sin_permiso', 'contabilidad_apagada', 'red']);
+    expect(new Set(Object.values(TEXTO_DEL_FALLO_DE_LAS_CUENTAS)).size).toBe(3);
+    expect(motivoDelFalloDeLasCuentas(new Error('boom'))).toBe('red');
+  });
+});
+
+describe('la opción heredada', () => {
+  it('muestra el texto de la opción y no su clave interna', () => {
+    expect(textoDeLaOpcionHeredada('costo_cero', true)).toBe('Heredado: Recibir a costo cero');
+    expect(textoDeLaOpcionHeredada('otros_ingresos', true)).toBe('Heredado: Recibir como otros ingresos');
   });
 });

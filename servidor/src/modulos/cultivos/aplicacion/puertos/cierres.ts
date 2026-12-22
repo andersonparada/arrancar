@@ -75,6 +75,8 @@ export interface AjusteDeRentaNuevo {
   /** Con signo. */
   montoCentavos: number;
   motivo: string | null;
+  /** El porcentaje del contrato al cerrar; queda congelado en el cierre. */
+  porcentaje: string | null;
 }
 
 /** Un cierre tal como se guarda. */

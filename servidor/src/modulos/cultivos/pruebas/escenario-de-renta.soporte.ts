@@ -67,6 +67,7 @@ export const contratoEnEspecie = (): ContratoDeRenta => ({
   fechaDeFin: '2026-12-31',
   prorrogaAutomatica: false,
   fechaDeTerminacion: null,
+  contraparte: 'Juan Pérez',
   parcelaIds: [PARCELA],
 });
 

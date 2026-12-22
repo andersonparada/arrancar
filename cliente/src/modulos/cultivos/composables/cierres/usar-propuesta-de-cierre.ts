@@ -55,24 +55,41 @@ function usarPedidoDeLaPropuesta(ciclo: Ref<Ciclo | null>, edicion: Ref<EdicionD
 }
 
 /**
+ * La espera antes de recalcular: cada cambio de la edición programa un recálculo y `esperando` dice que hay uno en camino.
+ * Al abrir la ventana `abrir` reemplaza la edición entera: eso no es un cambio del operador y no pide otra propuesta.
+ */
+function usarEsperaDeLaPropuesta(edicion: Ref<EdicionDeCierre>, pedir: () => Promise<void>) {
+  const esperando = ref(false);
+  let espera: ReturnType<typeof setTimeout> | undefined;
+  let reemplazoPropio = false;
+  const programar = () => {
+    clearTimeout(espera);
+    esperando.value = edicion.value.abierta;
+    if (esperando.value)
+      espera = setTimeout(() => ((esperando.value = false), void pedir()), ESPERA_DE_LA_PROPUESTA_MS);
+  };
+  watch(
+    () => edicion.value,
+    () => (reemplazoPropio ? (reemplazoPropio = false) : programar()),
+    { deep: true },
+  );
+  /** Pide la propuesta ya, una sola vez, para la edición que `abrir` acaba de poner. */
+  const pedirAlAbrir = () => {
+    clearTimeout(espera);
+    [esperando.value, reemplazoPropio] = [false, true];
+    void pedir();
+  };
+  onScopeDispose(() => clearTimeout(espera));
+  return { esperando, pedirAlAbrir };
+}
+
+/**
  * Recalcula la propuesta un momento después de cada cambio (sin saturar al servidor). Mientras hay un recálculo esperando
  * o en curso, `calculando` es verdadero y `vigente` falso: no se puede confirmar una propuesta que ya no corresponde.
  */
 export function usarPropuestaDeCierre(ciclo: Ref<Ciclo | null>, edicion: Ref<EdicionDeCierre>) {
   const pedido = usarPedidoDeLaPropuesta(ciclo, edicion);
-  const esperando = ref(false);
-  let espera: ReturnType<typeof setTimeout> | undefined;
-  const programar = () => {
-    clearTimeout(espera);
-    esperando.value = edicion.value.abierta;
-    if (!esperando.value) return;
-    espera = setTimeout(() => {
-      esperando.value = false;
-      void pedido.pedir();
-    }, ESPERA_DE_LA_PROPUESTA_MS);
-  };
-  watch(() => edicion.value, programar, { deep: true });
-  onScopeDispose(() => clearTimeout(espera));
+  const { esperando, pedirAlAbrir } = usarEsperaDeLaPropuesta(edicion, pedido.pedir);
   const calculando = computed(() => esperando.value || pedido.enCurso.value);
   const vigente = computed(() =>
     propuestaVigente({
@@ -80,5 +97,5 @@ export function usarPropuestaDeCierre(ciclo: Ref<Ciclo | null>, edicion: Ref<Edi
       ...{ calculadaPara: pedido.calculadaPara.value, ocupado: calculando.value },
     }),
   );
-  return { ...pedido, calculando, vigente };
+  return { ...pedido, calculando, vigente, pedirAlAbrir };
 }

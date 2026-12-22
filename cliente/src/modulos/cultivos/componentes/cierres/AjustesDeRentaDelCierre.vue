@@ -7,6 +7,7 @@ import {
   avisoDeDevengoAntiguo,
   devengoAntiguo,
   propuestaDeValor,
+  rotuloDelContrato,
   textoDeReversion,
 } from '../../composables/cierres/ajustes-de-renta-del-cierre';
 import type { DatoQueFalta } from '../../composables/cierres/dato-que-falta';
@@ -51,7 +52,7 @@ const faltante = computed(() => {
       :key="ajuste.contratoId"
       class="space-y-3 rounded-lg border border-tierra-200 p-3 dark:border-tierra-700"
     >
-      <p class="text-sm font-medium">Contrato {{ ajuste.numeroDeContrato }} · {{ ajuste.articuloNombre }}</p>
+      <p class="text-sm font-medium">{{ rotuloDelContrato(ajuste) }} · {{ ajuste.articuloNombre }}</p>
       <p v-if="ajuste.sentido === 'revertir'" class="text-sm">{{ textoDeReversion(ajuste) }}</p>
       <template v-else>
         <p class="text-sm">
@@ -88,9 +89,11 @@ const faltante = computed(() => {
             pequeno
             @click="poner(ajuste.contratoId, 'valorUnitario', propuestaDeValor(ajuste)?.valor)"
           >
-            Usar Q {{ propuestaDeValor(ajuste)?.valor }} por {{ ajuste.unidad }}
+            Usar {{ formatearMonto(propuestaDeValor(ajuste)?.valor) }} por {{ ajuste.unidad }}
           </BotonBase>
-          <p v-if="propuestaDeValor(ajuste)" class="text-xs">Propuesto: {{ propuestaDeValor(ajuste)?.texto }}.</p>
+          <p v-if="propuestaDeValor(ajuste)" class="text-xs">
+            {{ propuestaDeValor(ajuste)?.texto }}. Es solo una propuesta: puede cambiarla.
+          </p>
         </div>
         <CampoTexto
           v-if="bajaLaRenta(editados[ajuste.contratoId], ajuste)"

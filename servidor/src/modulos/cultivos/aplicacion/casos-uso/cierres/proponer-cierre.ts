@@ -70,7 +70,7 @@ export class ProponerCierre {
     const fecha = solicitud.fecha ?? (await this.dependencias.reloj.hoy(operador));
     return {
       ...{ fecha, diferencia: null, ajustado: null, deterioro: null },
-      ...{ ajustesDeRenta: [], preciosDeReferencia: [], avisos: [] },
+      ...{ ajustesDeRenta: [], preciosDeReferencia: [], avisos: [], diasParaDevengoAntiguo: 0 },
       fechaSugerida: await this.fechas.sugerida(operador, { ciclo, ultima }),
       rechazoDeFecha: { codigo: error.codigo, mensaje: error.message, detalles: error.detalles ?? null },
     };
@@ -87,7 +87,7 @@ function propuestaDe(
   preparado: CierrePreparado,
   verCostos: boolean,
 ): Omit<PropuestaDeCierreDto, 'fechaSugerida' | 'rechazoDeFecha' | 'preciosDeReferencia'> {
-  const { liquidacion, ajustesDeRenta, fecha, avisos } = preparado;
+  const { liquidacion, ajustesDeRenta, fecha, avisos, diasParaDevengoAntiguo } = preparado;
   const monto = (centavos: number) => (verCostos ? deCentavos(centavos) : null);
   return {
     fecha,
@@ -95,6 +95,7 @@ function propuestaDe(
     ajustado: monto(liquidacion.ajustadoCentavos),
     deterioro: monto(liquidacion.deterioroCentavos),
     ajustesDeRenta: ajustesDeRenta.map((ajuste) => ajusteParaVer(ajuste, verCostos)),
+    diasParaDevengoAntiguo,
     avisos,
   };
 }
@@ -103,8 +104,9 @@ function propuestaDe(
 function ajusteParaVer(ajuste: AjusteDeRentaPropuesto, verCostos: boolean): AjusteDeRentaDto {
   return {
     ...{ contratoId: ajuste.contratoId, numeroDeContrato: ajuste.numeroDeContrato, sentido: ajuste.sentido },
+    arrendante: ajuste.arrendante,
     ...{ articuloId: ajuste.articuloId, articuloNombre: ajuste.articuloNombre, unidad: ajuste.unidad },
-    ...{ fechaDelUltimoDevengo: ajuste.fechaDelUltimoDevengo, precioPropuesto: ajuste.precioPropuesto },
+    ...{ mesDelUltimoDevengo: ajuste.mesDelUltimoDevengo, precioPropuesto: ajuste.precioPropuesto },
     ...{ cantidad: ajuste.cantidad, porcentaje: ajuste.porcentaje },
     ...{ cantidadPropuesta: ajuste.cantidadPropuesta, valorUnitario: verCostos ? ajuste.valorUnitario : null },
     monto: verCostos ? deCentavos(ajuste.montoCentavos) : null,

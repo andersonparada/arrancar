@@ -48,7 +48,7 @@ async function ajustesDe(cierreId: string): Promise<AjusteDeRentaDto[]> {
     .select({
       ajuste: ajustesDeRentaAlCerrar,
       numero: contratos.numero,
-      porcentaje: contratos.porcentajeDeCosecha,
+      arrendante: contratos.contraparte,
       articuloNombre: articulos.nombre,
       unidad: unidades.nombre,
     })
@@ -57,9 +57,9 @@ async function ajustesDe(cierreId: string): Promise<AjusteDeRentaDto[]> {
     .innerJoin(articulos, eq(ajustesDeRentaAlCerrar.articuloId, articulos.id))
     .innerJoin(unidades, eq(articulos.unidadBaseId, unidades.id))
     .where(eq(ajustesDeRentaAlCerrar.cierreId, cierreId));
-  return filas.map(({ ajuste: fila, numero, articuloNombre, unidad, porcentaje }) => ({
-    ...{ contratoId: fila.contratoId, numeroDeContrato: numero, articuloId: fila.articuloId },
-    ...{ articuloNombre, unidad, fechaDelUltimoDevengo: null, precioPropuesto: null, porcentaje },
+  return filas.map(({ ajuste: fila, numero, articuloNombre, unidad, arrendante }) => ({
+    ...{ contratoId: fila.contratoId, numeroDeContrato: numero, arrendante, articuloId: fila.articuloId },
+    ...{ articuloNombre, unidad, mesDelUltimoDevengo: null, precioPropuesto: null, porcentaje: fila.porcentaje },
     sentido: Number(fila.cantidad) < 0 ? 'revertir' : 'devengar',
     cantidad: fila.cantidad,
     cantidadPropuesta: fila.cantidadPropuesta,

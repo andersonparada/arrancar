@@ -38,13 +38,23 @@ export const llaveDelPrecio = (precio: Pick<PrecioDeLaVentana, 'articuloId' | 'o
 
 type FilaParcial = Partial<PrecioDeLaVentana> & Pick<PrecioDeLaVentana, 'articuloId' | 'origen'>;
 
+/**
+ * El nombre que se usa cuando de un producto no se conoce el suyo: el del cultivo del ciclo con su papel, que se supone
+ * el principal si no se sabe otro. Nunca un «Producto» suelto.
+ */
+export const nombreDeRespaldo = (cultivo: string, papel = 'principal'): string => `${cultivo} (${papel})`;
+
 /** Arma las filas por llave: lo que falta de cada una se completa con el nombre y la unidad que se conocen del artículo. */
-function filasDeLaVentana(nombres: Record<string, string>, unidades: ReadonlyMap<string, string>) {
+function filasDeLaVentana(
+  nombres: Record<string, string>,
+  entrada: { unidades: ReadonlyMap<string, string>; respaldo: string },
+) {
+  const { unidades, respaldo } = entrada;
   const filas = new Map<string, PrecioDeLaVentana>();
   const poner = (precio: FilaParcial) =>
     filas.set(llaveDelPrecio(precio), {
       ...{ precio: null, unidad: unidades.get(precio.articuloId) ?? null, cosecha: null },
-      ...{ nombre: nombres[precio.articuloId] ?? 'Producto', editable: precio.origen !== 'cosecha' },
+      ...{ nombre: nombres[precio.articuloId] ?? respaldo, editable: precio.origen !== 'cosecha' },
       ...precio,
     });
   return { filas, poner };
@@ -58,11 +68,14 @@ export function preciosDeLaVentana(entrada: {
   propuesta: PropuestaDeCierre | null;
   anotados: Record<string, string>;
   nombres: Record<string, string>;
+  /** El nombre del cultivo del ciclo, para rotular el producto del que no se conoce el nombre. */
+  cultivo: string;
   pedido: DatoQueFalta | null;
 }): PrecioDeLaVentana[] {
   const { propuesta, anotados, nombres, pedido } = entrada;
   const delServidor = propuesta?.preciosDeReferencia ?? [];
-  const { filas, poner } = filasDeLaVentana(nombres, new Map(delServidor.map((p) => [p.articuloId, p.unidad])));
+  const unidades = new Map(delServidor.map((p) => [p.articuloId, p.unidad]));
+  const { filas, poner } = filasDeLaVentana(nombres, { unidades, respaldo: nombreDeRespaldo(entrada.cultivo) });
   for (const id of Object.keys(anotados)) poner({ articuloId: id, origen: 'anotado' });
   if (pedido?.tipo === 'precio') poner(precioPedido(pedido));
   for (const { articuloNombre, ...resto } of delServidor) poner({ ...resto, nombre: articuloNombre });
@@ -84,14 +97,15 @@ export function textoDelPrecioDeCosecha(precio: PrecioDeLaVentana, formato: Form
   const unidad = precio.unidad ?? 'unidad';
   const valor = precio.precio === null ? 'sin precio' : `${formato.monto(precio.precio)} por ${unidad}`;
   if (!cosecha || cosecha.cosechas <= 1) return `De la cosecha: ${valor}`;
-  const rango = textoDelRango(cosecha.rango, formato);
+  const rango = textoDelRango(cosecha, formato);
   if (rango === null) return `De la cosecha: ${valor}, en ${cosecha.cosechas} cosechas`;
   return `De la cosecha: ${valor}, promedio de ${cosecha.cosechas} cosechas (${rango})`;
 }
 
-/** «de Q a a Q b; la última, Q c el [fecha]»; nulo si no hay rango o falta algún precio (sin `costos.ver`). */
-function textoDelRango(rango: DetalleDelPrecioDeCosecha['rango'], formato: FormatosDelPrecio): string | null {
-  if (!rango || rango.minimo === null || rango.maximo === null || rango.ultimoPrecio === null) return null;
+/** «de Q a a Q b; la última, Q c el [fecha]»; nulo si no hay rango (los precios distintos no se mandan sin `costos.ver`). */
+function textoDelRango(cosecha: DetalleDelPrecioDeCosecha, formato: FormatosDelPrecio): string | null {
+  const { rango } = cosecha;
+  if (!rango) return null;
   const entre = `de ${formato.monto(rango.minimo)} a ${formato.monto(rango.maximo)}`;
-  return `${entre}; la última, ${formato.monto(rango.ultimoPrecio)} el ${formato.fecha(rango.ultimaFecha)}`;
+  return `${entre}; la última, ${formato.monto(rango.ultimoPrecio)} el ${formato.fecha(cosecha.ultimaFecha)}`;
 }

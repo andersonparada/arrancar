@@ -51,6 +51,7 @@ export class RepositorioDeCierresDrizzle implements RepositorioDeCierres {
             monto: deCentavos(ajuste.montoCentavos),
             cantidadPropuesta: ajuste.cantidadPropuesta,
             motivo: ajuste.motivo,
+            porcentaje: ajuste.porcentaje,
           },
         })),
       );
@@ -66,6 +67,7 @@ export class RepositorioDeCierresDrizzle implements RepositorioDeCierres {
       ...{ cantidad: fila.cantidad, cantidadPropuesta: fila.cantidadPropuesta, valorUnitario: fila.valorUnitario },
       montoCentavos: aCentavos(fila.monto),
       motivo: fila.motivo,
+      porcentaje: fila.porcentaje,
     }));
   }
 

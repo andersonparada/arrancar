@@ -3,7 +3,9 @@
  * `automatico` y `exigir_manual`), la pérdida total sin cosecha, la reapertura que revierte el ajuste, anular una cosecha
  * con renta devengada y el cierre visto desde otra localidad y otra empresa.
  */
+import { sql } from 'drizzle-orm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { bdPropietario } from '../modulos/core/base-datos/sembrado-de-prueba.soporte.js';
 import { auditoriaDe, crearArticuloDe, crearReferencias } from './cultivos.soporte.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import { RUTA_DE_CICLOS } from './soporte/escenario-de-ciclos.js';
@@ -135,6 +137,33 @@ describe('el ajuste de la renta al cerrar', () => {
       { sentido: 'devengar', cantidad: '5.0000', cantidadPropuesta: '20.0000', motivo: 'Aceptó menos' },
     ]);
     expect(await montoDe(cicloId, 'ajuste_de_renta')).toBe(10);
+  });
+
+  it('la propuesta nombra al arrendante y manda los días del devengo antiguo', async () => {
+    const { cicloId } = await porcentaje();
+    await cosechar(cicloId, '100');
+
+    const propuesta = await propietario().post(`${RUTA_DE_CICLOS}/${cicloId}/cierre/propuesta`, {});
+
+    expect(propuesta.estado, JSON.stringify(propuesta.cuerpo)).toBe(200);
+    expect(propuesta.cuerpo.diasParaDevengoAntiguo).toBe(90);
+    expect(propuesta.cuerpo.ajustesDeRenta[0]).toMatchObject({
+      arrendante: 'Dueño de la Tierra, S. A.',
+      numeroDeContrato: expect.any(Number),
+    });
+  });
+
+  it('el cierre guardado conserva el porcentaje con que se cerró aunque el contrato cambie', async () => {
+    const { cicloId, contratoId } = await porcentaje();
+    await cosechar(cicloId, '100');
+    const cierre = await cerrar(cicloId);
+    expect(cierre.estado, JSON.stringify(cierre.cuerpo)).toBe(200);
+
+    await bdPropietario.execute(sql`update parcelas.contratos set porcentaje_de_cosecha = 35 where id = ${contratoId}`);
+    const guardado = await propietario().get(`${RUTA_DE_CICLOS}/${cicloId}/cierre`);
+
+    expect(guardado.estado, JSON.stringify(guardado.cuerpo)).toBe(200);
+    expect(Number(guardado.cuerpo.ajustesDeRenta[0].porcentaje)).toBe(20);
   });
 
   it('con exigir_manual rechaza el cierre mientras haya diferencia', async () => {

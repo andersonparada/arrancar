@@ -1,10 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import type { PrecioDeReferenciaPropuesto, PropuestaDeCierre } from '../../servicios/cierres.api';
-import { preciosDeLaVentana, textoDelPrecioDeCosecha, type PrecioDeLaVentana } from './precios-del-cierre';
+import {
+  nombreDeRespaldo,
+  preciosDeLaVentana,
+  textoDelPrecioDeCosecha,
+  type PrecioDeLaVentana,
+} from './precios-del-cierre';
 
 const propuesta = (preciosDeReferencia: PrecioDeReferenciaPropuesto[]): PropuestaDeCierre => ({
   ...{ fecha: '2026-12-20', fechaSugerida: null, diferencia: null, ajustado: null, deterioro: null },
-  ...{ ajustesDeRenta: [], preciosDeReferencia, avisos: [], rechazoDeFecha: null },
+  ...{ ajustesDeRenta: [], preciosDeReferencia, avisos: [], rechazoDeFecha: null, diasParaDevengoAntiguo: 90 },
 });
 const nombres = { a1: 'Maíz', a2: 'Papaya', a3: 'Frijol' };
 const precio = (cambios: Partial<PrecioDeReferenciaPropuesto>): PrecioDeReferenciaPropuesto => ({
@@ -13,15 +18,15 @@ const precio = (cambios: Partial<PrecioDeReferenciaPropuesto>): PrecioDeReferenc
   ...cambios,
 });
 const detalle = (cambios = {}) => ({
-  ...{ cantidad: '10.0000', valor: '25.00', cosechas: 2 },
-  rango: { minimo: '2.000000', maximo: '3.000000', ultimoPrecio: '3.000000', ultimaFecha: '2026-09-14' },
+  ...{ cantidad: '10.0000', valor: '25.00', cosechas: 2, ultimaFecha: '2026-09-14' },
+  rango: { minimo: '2.000000', maximo: '3.000000', ultimoPrecio: '3.000000' },
   ...cambios,
 });
 
 describe('los precios de la ventana de cerrar', () => {
   it('muestra todos los de la propuesta con su origen y su unidad, también los de la cosecha', () => {
     const lista = preciosDeLaVentana({
-      ...{ anotados: {}, nombres, pedido: null },
+      ...{ anotados: {}, nombres, cultivo: 'Frijol', pedido: null },
       propuesta: propuesta([
         precio({ articuloId: 'a1', articuloNombre: 'Maíz' }),
         precio({ articuloId: 'a2', articuloNombre: 'Papaya', unidad: 'Ciento', origen: 'catalogo', precio: null }),
@@ -37,7 +42,7 @@ describe('los precios de la ventana de cerrar', () => {
 
   it('un artículo con renglones de las dos clases sale en dos filas: la de la cosecha, de solo lectura, y la editable', () => {
     const lista = preciosDeLaVentana({
-      ...{ anotados: { a3: '4' }, nombres, pedido: null },
+      ...{ anotados: { a3: '4' }, nombres, cultivo: 'Frijol', pedido: null },
       propuesta: propuesta([
         precio({ articuloId: 'a3', articuloNombre: 'Frijol', origen: 'cosecha', cosecha: detalle() }),
         precio({ articuloId: 'a3', articuloNombre: 'Frijol', origen: 'anotado', precio: '4.000000' }),
@@ -50,14 +55,21 @@ describe('los precios de la ventana de cerrar', () => {
   });
 
   it('un recálculo no quita el campo de lo que ya se escribió, ni sin propuesta', () => {
-    const base = { anotados: { a1: '1' }, nombres, pedido: null };
+    const base = { anotados: { a1: '1' }, nombres, cultivo: 'Frijol', pedido: null };
     expect(preciosDeLaVentana({ ...base, propuesta: null }).map((p) => p.articuloId)).toEqual(['a1']);
     expect(preciosDeLaVentana({ ...base, propuesta: propuesta([precio({})]) })).toHaveLength(1);
   });
 
+  it('sin el nombre del producto usa el del cultivo del ciclo con su papel, nunca «Producto»', () => {
+    const base = { propuesta: null, nombres: {}, cultivo: 'Tabaco', pedido: null };
+    const [fila] = preciosDeLaVentana({ ...base, anotados: { a7: '2' } });
+    expect(fila?.nombre).toBe('Tabaco (principal)');
+    expect(nombreDeRespaldo('Papaya', 'coproducto')).toBe('Papaya (coproducto)');
+  });
+
   it('ofrece el campo del producto que el servidor pidió, con el nombre y la unidad que mandó', () => {
     const pedido = { tipo: 'precio' as const, articuloId: 'a9', producto: 'Chile', unidad: 'Caja' };
-    const lista = preciosDeLaVentana({ propuesta: null, anotados: {}, nombres, pedido });
+    const lista = preciosDeLaVentana({ propuesta: null, anotados: {}, nombres, cultivo: 'Frijol', pedido });
     expect(lista).toEqual([
       {
         ...{ articuloId: 'a9', nombre: 'Chile', origen: 'catalogo', precio: null },
@@ -88,6 +100,11 @@ describe('el texto del precio de la cosecha', () => {
     expect(textoDelPrecioDeCosecha(fila({ cosecha: detalle({ rango: null }) }), formato)).toBe(
       'De la cosecha: Q 2.5 por Libra, en 2 cosechas',
     );
+  });
+
+  it('sin costos.ver no hay rango pero la última cosecha sí se sabe: solo cuenta las cosechas', () => {
+    const sinPrecios = fila({ precio: null, cosecha: detalle({ valor: null, rango: null }) });
+    expect(textoDelPrecioDeCosecha(sinPrecios, formato)).toBe('De la cosecha: sin precio, en 2 cosechas');
   });
 
   it('sin la unidad dice «unidad»', () => {

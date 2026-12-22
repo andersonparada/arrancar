@@ -1,7 +1,7 @@
 import { deCentavos } from '../../../../core/compartido/dominio/centavos.js';
 import { preciosDeLaCosecha, type PrecioDeLaCosecha } from '../../../dominio/precios-de-la-cosecha.js';
 import type { PrecioUsado } from '../../../dominio/precios-para-repartir.js';
-import type { PrecioDeReferenciaPropuesto } from '../../dto/cierre.dto.js';
+import type { DetalleDelPrecioDeCosecha, PrecioDeReferenciaPropuesto } from '../../dto/cierre.dto.js';
 import type { ConsultasParaCerrar } from '../../puertos/cierres.js';
 import type { CierrePreparado } from './preparar-cierre.js';
 import { precioComoTexto } from './precios-del-cierre.js';
@@ -9,25 +9,30 @@ import { precioComoTexto } from './precios-del-cierre.js';
 const comoCantidad = (diezmilesimas: number): string =>
   `${Math.floor(diezmilesimas / 10_000)}.${String(diezmilesimas % 10_000).padStart(4, '0')}`;
 
-/** El precio de la cosecha como se muestra: sin `costos.ver` los precios y el valor salen nulos. */
+/** El rango de precios como se muestra: sus precios solo los ve quien tiene `costos.ver`; sin él, nada. */
+function rangoParaVer(rango: PrecioDeLaCosecha['rango'], verCostos: boolean): DetalleDelPrecioDeCosecha['rango'] {
+  if (!rango || !verCostos) return null;
+  return {
+    ...{ minimo: precioComoTexto(rango.minimoEnMillonesimas), maximo: precioComoTexto(rango.maximoEnMillonesimas) },
+    ultimoPrecio: precioComoTexto(rango.ultimoEnMillonesimas),
+  };
+}
+
+/** El precio de la cosecha como se muestra: sin `costos.ver` los precios, el valor y el rango salen nulos. */
 function precioDeCosechaParaVer(
   precio: PrecioDeLaCosecha,
   unidad: string,
   verCostos: boolean,
 ): PrecioDeReferenciaPropuesto {
-  const { rango } = precio;
-  const dinero = (millonesimas: number) => (verCostos ? precioComoTexto(millonesimas) : null);
   return {
     ...{ articuloId: precio.articuloId, articuloNombre: precio.articuloNombre, unidad, origen: 'cosecha' },
-    precio: dinero(precio.promedioEnMillonesimas),
+    precio: verCostos ? precioComoTexto(precio.promedioEnMillonesimas) : null,
     cosecha: {
       cantidad: comoCantidad(precio.cantidadEnDiezmilesimas),
       valor: verCostos ? deCentavos(precio.valorEnCentavos) : null,
       cosechas: precio.cosechas,
-      rango: rango && {
-        ...{ minimo: dinero(rango.minimoEnMillonesimas), maximo: dinero(rango.maximoEnMillonesimas) },
-        ...{ ultimoPrecio: dinero(rango.ultimoEnMillonesimas), ultimaFecha: rango.ultimaFecha },
-      },
+      ultimaFecha: precio.ultimaFecha,
+      rango: rangoParaVer(precio.rango, verCostos),
     },
   };
 }

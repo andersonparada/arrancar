@@ -1,3 +1,4 @@
+import { ErrorApi } from '@/modulos/core/servicios/cliente-http';
 import type { OpcionDeRegistro } from '@/modulos/core/utilidades/edicion';
 import type { CuentaParaConfigurar } from '../../servicios/cuentas-para-configurar.api';
 
@@ -56,4 +57,28 @@ export function cuentasParaOtrosIngresos(cuentas: CuentaParaConfigurar[]): Opcio
     .filter((c) => c.esDeDetalle && c.activo && c.tipo === 'resultados' && c.naturaleza === 'acreedora')
     .map((c) => ({ valor: c.id, texto: `${c.nombre} (${c.codigo})` }))
     .sort((a, b) => a.texto.localeCompare(b.texto, 'es'));
+}
+
+/** Por qué no se pudo leer la nomenclatura de Contabilidad. */
+export type FalloDeLasCuentas = 'sin_permiso' | 'contabilidad_apagada' | 'red';
+
+/** Lo que se le dice a quien no puede elegir la cuenta, según el motivo, y qué hacer. */
+export const TEXTO_DEL_FALLO_DE_LAS_CUENTAS: Record<FalloDeLasCuentas, string> = {
+  sin_permiso:
+    'Para elegir la cuenta necesita poder ver el plan de cuentas de Contabilidad. Pídaselo a quien administra la empresa.',
+  contabilidad_apagada:
+    'Contabilidad no está activa para esta cuenta, así que no hay plan de cuentas donde elegirla. Pida que la activen o deje «Sin cuenta».',
+  red: 'No se pudo cargar el plan de cuentas por un problema de conexión. Revise la señal y vuelva a abrir esta pantalla.',
+};
+
+/** Distingue el rechazo por permiso, el módulo apagado (403 con su mensaje) y la red o el servidor caídos. */
+export function motivoDelFalloDeLasCuentas(error: unknown): FalloDeLasCuentas {
+  if (!(error instanceof ErrorApi) || error.estado !== 403) return 'red';
+  return /módulo .* no está activo/i.test(error.message) ? 'contabilidad_apagada' : 'sin_permiso';
+}
+
+/** El texto de la opción que se hereda («Heredado: Recibir a costo cero»), no la clave interna. */
+export function textoDeLaOpcionHeredada(efectivo: unknown, conCuenta: boolean): string {
+  const opcion = opcionesDeSubproductoTrasCierre(conCuenta).find((o) => o.valor === efectivo);
+  return `Heredado: ${opcion?.texto ?? String(efectivo ?? 'sin valor')}`;
 }

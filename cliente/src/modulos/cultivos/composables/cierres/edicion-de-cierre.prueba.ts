@@ -9,9 +9,16 @@ import {
 } from './edicion-de-cierre';
 
 const ajuste = (cambios: Partial<AjusteDeRenta> = {}): AjusteDeRenta => ({
-  ...{ contratoId: 'k1', numeroDeContrato: 1, articuloId: 'a1', articuloNombre: 'Maíz', unidad: 'quintal' },
+  ...{
+    contratoId: 'k1',
+    numeroDeContrato: 1,
+    arrendante: 'Pérez',
+    articuloId: 'a1',
+    articuloNombre: 'Maíz',
+    unidad: 'quintal',
+  },
   ...{ sentido: 'devengar', cantidad: '10.0000', cantidadPropuesta: '10.0000', valorUnitario: '5.000000' },
-  ...{ monto: '50.00', motivo: null, fechaDelUltimoDevengo: null, porcentaje: '10', precioPropuesto: null },
+  ...{ monto: '50.00', motivo: null, mesDelUltimoDevengo: null, porcentaje: '10', precioPropuesto: null },
   ...cambios,
 });
 
@@ -24,6 +31,7 @@ const propuesta = (cambios: Partial<PropuestaDeCierre> = {}): PropuestaDeCierre 
   ajustesDeRenta: [],
   preciosDeReferencia: [],
   avisos: [],
+  diasParaDevengoAntiguo: 90,
   rechazoDeFecha: null,
   ...cambios,
 });

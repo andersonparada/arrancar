@@ -12,12 +12,14 @@ import { cantidadEnDiezmilesimas } from './renta-en-especie.js';
 export interface CuentaParaAjustar {
   cuenta: CuentaConDiferencia;
   numeroDeContrato: number;
+  /** El nombre del arrendante del contrato. */
+  arrendante: string;
   articuloId: string;
   articuloNombre: string;
   /** La unidad base del artículo, para decir «3 quintal de maíz». */
   unidad: string;
   /** El mes (primer día) del último devengo del contrato en el ciclo; nulo si no tiene devengos. */
-  fechaDelUltimoDevengo: string | null;
+  mesDelUltimoDevengo: string | null;
   /** El rubro del último devengo o «Arrendamiento»; nulo si no hay ninguno de los dos. */
   rubroId: string | null;
   /** Lo devengado en el ciclo, en centavos. */
@@ -42,10 +44,11 @@ export interface PedidoDeAjuste {
 export interface AjusteDeRentaPropuesto {
   contratoId: string;
   numeroDeContrato: number;
+  arrendante: string;
   articuloId: string;
   articuloNombre: string;
   unidad: string;
-  fechaDelUltimoDevengo: string | null;
+  mesDelUltimoDevengo: string | null;
   /** El porcentaje de la cosecha que paga el contrato. */
   porcentaje: string;
   /** Con qué precio valuar lo que falta; lo pone quien prepara el cierre (solo en lo que se devenga). */
@@ -95,12 +98,12 @@ function reversion(entrada: CuentaParaAjustar): AjusteDeRentaPropuesto | null {
 }
 
 function datosComunes(entrada: CuentaParaAjustar) {
-  const { cuenta, numeroDeContrato, articuloId, rubroId } = entrada;
+  const { cuenta, numeroDeContrato, articuloId, rubroId, arrendante } = entrada;
   if (rubroId === null) throw new RentaSinRubroParaAjustar({ contratoId: cuenta.contratoId, numero: numeroDeContrato });
-  const { articuloNombre, unidad, fechaDelUltimoDevengo } = entrada;
+  const { articuloNombre, unidad, mesDelUltimoDevengo } = entrada;
   return {
-    ...{ contratoId: cuenta.contratoId, numeroDeContrato, articuloId, rubroId },
-    ...{ articuloNombre, unidad, fechaDelUltimoDevengo, precioPropuesto: null, porcentaje: cuenta.porcentaje },
+    ...{ contratoId: cuenta.contratoId, numeroDeContrato, arrendante, articuloId, rubroId },
+    ...{ articuloNombre, unidad, mesDelUltimoDevengo, precioPropuesto: null, porcentaje: cuenta.porcentaje },
   };
 }
 

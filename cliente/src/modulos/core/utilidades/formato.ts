@@ -58,6 +58,18 @@ export function formatearNit(nit: string | null | undefined): string {
   return /^\d{2,12}[\dK]$/i.test(limpio) ? `${limpio.slice(0, -1)}-${limpio.slice(-1).toUpperCase()}` : limpio;
 }
 
+const MESES = [
+  ...['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio'],
+  ...['julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'],
+];
+
+/** Un mes escrito con su nombre («agosto 2026») a partir de una fecha `AAAA-MM-DD` o `AAAA-MM`; lo que no es fecha, una raya. */
+export function formatearMes(valor: string | null | undefined): string {
+  const partes = /^(\d{4})-(\d{2})/.exec(valor ?? '');
+  const nombre = MESES[Number(partes?.[2]) - 1];
+  return partes && nombre ? `${nombre} ${partes[1]}` : '—';
+}
+
 const SIN_VALOR = '—';
 
 /** Un texto o número tal cual; si falta, una raya. */

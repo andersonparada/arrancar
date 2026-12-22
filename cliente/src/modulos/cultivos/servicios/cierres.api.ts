@@ -12,12 +12,14 @@ export interface AvisoDeCierre {
 export interface AjusteDeRenta {
   contratoId: string;
   numeroDeContrato: number;
+  /** El nombre del arrendante del contrato. */
+  arrendante: string;
   articuloId: string;
   articuloNombre: string;
   /** La unidad base del producto. */
   unidad: string;
-  /** El mes (primer día) del último devengo; nulo si el contrato no tiene (solo en la propuesta). */
-  fechaDelUltimoDevengo: string | null;
+  /** El mes (su primer día) del último devengo; nulo si el contrato no tiene (solo en la propuesta). */
+  mesDelUltimoDevengo: string | null;
   /** El porcentaje de la cosecha que paga el contrato. */
   porcentaje: string | null;
   /** El precio que el servidor propone para valuar lo que falta; nulo sin `costos.ver` o si no hay con qué. */
@@ -43,8 +45,10 @@ export interface DetalleDelPrecioDeCosecha {
   /** La suma de cantidad × precio copiado: lo que pesa en el reparto. */
   valor: string | null;
   cosechas: number;
-  /** Solo si los precios de sus renglones difieren. */
-  rango: null | { minimo: string | null; maximo: string | null; ultimoPrecio: string | null; ultimaFecha: string };
+  /** La fecha de la cosecha más reciente con precio copiado. */
+  ultimaFecha: string;
+  /** Solo si los precios de sus renglones difieren y quien lee tiene `costos.ver`. */
+  rango: null | { minimo: string; maximo: string; ultimoPrecio: string };
 }
 
 /**
@@ -74,6 +78,8 @@ export interface PropuestaDeCierre {
   ajustado: string | null;
   deterioro: string | null;
   ajustesDeRenta: AjusteDeRenta[];
+  /** Los días desde el último devengo que lo hacen antiguo; 0 apaga el aviso. */
+  diasParaDevengoAntiguo: number;
   preciosDeReferencia: PrecioDeReferenciaPropuesto[];
   avisos: AvisoDeCierre[];
   rechazoDeFecha: RechazoDeFecha | null;

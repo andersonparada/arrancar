@@ -5,6 +5,8 @@ import {
   CLAVE_CUENTA_OTROS_INGRESOS,
   CLAVE_SUBPRODUCTO_APARTE,
   cuentasParaOtrosIngresos,
+  motivoDelFalloDeLasCuentas,
+  type FalloDeLasCuentas,
 } from './reglas-de-subproducto-tras-cierre';
 
 const efectivoDe = (variables: VariableConfiguracion[], clave: string): unknown =>
@@ -26,19 +28,19 @@ export function usarContextoDeSubproductos() {
   };
 }
 
-/** Las cuentas que se pueden elegir para otros ingresos; si el usuario no ve la nomenclatura, `sinPermiso` lo dice. */
+/** Las cuentas que se pueden elegir para otros ingresos; si no se pueden leer, `fallo` dice por qué (permiso, módulo apagado o red). */
 export function usarCuentasParaOtrosIngresos() {
   const cuentas = ref<CuentaParaConfigurar[]>([]);
   const cargando = ref(true);
-  const sinPermiso = ref(false);
+  const fallo = ref<FalloDeLasCuentas | null>(null);
   onMounted(async () => {
     try {
       cuentas.value = await apiCuentasParaConfigurar.listar();
-    } catch {
-      sinPermiso.value = true;
+    } catch (error) {
+      fallo.value = motivoDelFalloDeLasCuentas(error);
     } finally {
       cargando.value = false;
     }
   });
-  return { opciones: computed(() => cuentasParaOtrosIngresos(cuentas.value)), cargando, sinPermiso };
+  return { opciones: computed(() => cuentasParaOtrosIngresos(cuentas.value)), cargando, fallo };
 }

@@ -57,7 +57,7 @@ function usarCierre(ciclo: Ref<Ciclo | null>, recargar: () => Promise<void>) {
     calculo.pedido.value = null;
     calculo.falloDeLaPropuesta.value = '';
     edicion.value = cierreNuevo(hoyEnIso());
-    void calculo.pedir();
+    calculo.pedirAlAbrir();
   }
 
   return {

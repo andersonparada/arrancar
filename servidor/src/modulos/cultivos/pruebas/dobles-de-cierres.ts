@@ -1,7 +1,7 @@
 import type { Operador } from '../../core/compartido/aplicacion/operador.js';
 import { deCentavos } from '../../core/compartido/dominio/centavos.js';
 import type { ContratoDeRenta } from '../../core/contratos/parcelas.contratos.js';
-import type { CierreDeCicloDto } from '../aplicacion/dto/cierre.dto.js';
+import type { AjusteDeRentaDto, CierreDeCicloDto } from '../aplicacion/dto/cierre.dto.js';
 import type {
   AjustePedido,
   AjusteDeRentaNuevo,
@@ -21,6 +21,15 @@ import type { RepositorioPlantaciones } from '../aplicacion/puertos/repositorio-
 import type { AuxiliarEnMemoria } from './dobles-de-labores.js';
 
 /** Las plantaciones en memoria: lo que el cierre de una formación con pérdida total necesita para marcarlas. */
+const ajusteComoDto = (a: AjusteDeRentaNuevo): AjusteDeRentaDto => ({
+  ...{ contratoId: a.contratoId, sentido: a.montoCentavos < 0 ? 'revertir' : 'devengar' },
+  ...{ cantidad: a.cantidad, cantidadPropuesta: a.cantidadPropuesta, valorUnitario: a.valorUnitario },
+  ...{ numeroDeContrato: 1, arrendante: 'Juan Pérez', articuloId: 'maiz', articuloNombre: 'Maíz', unidad: 'quintal' },
+  ...{ mesDelUltimoDevengo: null, precioPropuesto: null, porcentaje: a.porcentaje },
+  monto: deCentavos(a.montoCentavos),
+  motivo: a.motivo,
+});
+
 export class PlantacionesEnMemoria implements RepositorioPlantaciones {
   constructor(readonly plantaciones: Plantacion[] = []) {}
 
@@ -130,14 +139,7 @@ export class CierresEnMemoria implements RepositorioDeCierres, ConsultasDeCierre
       ...{ deterioro: deCentavos(c.deterioroCentavos), absorbido: deCentavos(c.absorbidoCentavos) },
       aResultados: deCentavos(c.aResultadosCentavos),
       documentosDeInventarioIds: [c.documentoAdicionalId, c.documentoDeRebajaId].filter((id) => id !== null),
-      ajustesDeRenta: c.ajustesDeRenta.map((a) => ({
-        ...{ contratoId: a.contratoId, sentido: a.montoCentavos < 0 ? ('revertir' as const) : ('devengar' as const) },
-        ...{ cantidad: a.cantidad, cantidadPropuesta: a.cantidadPropuesta, valorUnitario: a.valorUnitario },
-        ...{ numeroDeContrato: 1, articuloId: 'maiz', articuloNombre: 'Maíz', unidad: 'quintal' },
-        ...{ fechaDelUltimoDevengo: null, precioPropuesto: null, porcentaje: '10' },
-        monto: deCentavos(a.montoCentavos),
-        motivo: a.motivo,
-      })),
+      ajustesDeRenta: c.ajustesDeRenta.map(ajusteComoDto),
       preciosDeReferencia: c.preciosDeReferencia.map((precio) => ({ ...precio })),
       metodo: { ...c.metodo },
       fechaDeReversion: null,

@@ -23,9 +23,10 @@ describe('los precios que copiaron las cosechas', () => {
 
     expect(frijol).toMatchObject({ cosechas: 2, cantidadEnDiezmilesimas: 200_000, valorEnCentavos: 5_500 });
     expect(frijol?.promedioEnMillonesimas).toBe(2_750_000);
+    expect(frijol?.ultimaFecha).toBe('2026-09-14');
     expect(frijol?.rango).toEqual({
       ...{ minimoEnMillonesimas: 2_000_000, maximoEnMillonesimas: 3_000_000 },
-      ...{ ultimaFecha: '2026-09-14', ultimoEnMillonesimas: 3_000_000 },
+      ultimoEnMillonesimas: 3_000_000,
     });
   });
 

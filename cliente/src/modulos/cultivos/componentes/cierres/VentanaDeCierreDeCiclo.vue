@@ -23,18 +23,19 @@ const props = defineProps<{
   cierre: ReturnType<typeof usarAccionesDeCierre>['cierre'];
   ciclo: string;
   nombresDeProductos: Record<string, string>;
+  /** El cultivo del ciclo, para rotular un producto del que no se conoce el nombre. */
+  cultivo: string;
 }>();
 const { edicion, propuesta, resultado, pedido } = props.cierre;
 const sesion = usarSesion();
 const verCostos = sesion.puede('cultivos.costos.ver');
-const diasAntiguo = sesion.config('cultivos.renta_en_especie.dias_para_devengo_antiguo', 90);
 const modos = Object.entries(MODOS_DE_FECHA).map(([valor, texto]) => ({ valor, texto }));
 const hoy = hoyEnIso();
 const precios = computed(() =>
   verCostos
     ? preciosDeLaVentana({
         ...{ propuesta: propuesta.value, anotados: edicion.value.precios },
-        ...{ nombres: props.nombresDeProductos, pedido: pedido.value },
+        ...{ nombres: props.nombresDeProductos, cultivo: props.cultivo, pedido: pedido.value },
       })
     : [],
 );
@@ -78,9 +79,12 @@ const sugerida = computed(() => propuesta.value?.fechaSugerida ?? null);
           Usar el {{ formatearFecha(sugerida) }}
         </BotonBase>
       </div>
-      <p v-if="cierre.falloDeLaPropuesta.value" class="text-sm text-red-700 dark:text-red-400" role="alert">
-        {{ cierre.falloDeLaPropuesta.value }}
-      </p>
+      <div v-if="cierre.falloDeLaPropuesta.value" class="space-y-2" role="alert">
+        <p class="text-sm text-red-700 dark:text-red-400">{{ cierre.falloDeLaPropuesta.value }}</p>
+        <BotonBase variante="secundario" pequeno :cargando="cierre.calculando.value" @click="cierre.pedir">
+          Reintentar
+        </BotonBase>
+      </div>
       <p v-if="cierre.calculando.value" class="text-sm text-tierra-500" role="status">Calculando…</p>
       <div
         v-if="propuesta && conPropuesta"
@@ -97,7 +101,7 @@ const sugerida = computed(() => propuesta.value?.fechaSugerida ?? null);
           :pedido="pedido"
           :ver-costos="verCostos"
           :fecha-del-cierre="propuesta?.fecha ?? edicion.fecha"
-          :dias-para-devengo-antiguo="diasAntiguo"
+          :dias-para-devengo-antiguo="propuesta?.diasParaDevengoAntiguo ?? 0"
         />
       </template>
       <AvisosDelPaso v-if="propuesta && conPropuesta" :avisos="propuesta.avisos" titulo="Antes de cerrar" />

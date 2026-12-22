@@ -28,6 +28,8 @@ export interface CierrePreparado {
   liquidacion: LiquidacionDelCierre;
   /** Los devengos de ajuste de la renta en porcentaje que el cierre escribirá; los totales ya los incluyen. */
   ajustesDeRenta: AjusteDeRentaPropuesto[];
+  /** Los días desde el último devengo que lo hacen antiguo; la pantalla del cierre los usa para avisar. */
+  diasParaDevengoAntiguo: number;
   avisos: AvisoDeCierre[];
 }
 
@@ -79,6 +81,7 @@ export class PreparadorDelCierre {
       ...{ fecha, ultima, totales },
       ...{ renglones, liquidacion },
       ajustesDeRenta: renta.ajustes,
+      diasParaDevengoAntiguo: renta.diasParaDevengoAntiguo,
       avisos: [...avisos, ...renta.avisos, ...delPrecio],
     };
   }

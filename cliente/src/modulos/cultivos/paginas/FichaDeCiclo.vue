@@ -91,6 +91,7 @@ const volver = { texto: `Volver a ${VENTANAS_CULTIVOS.ciclos.titulo}`, ruta: { n
     <VentanaDeCierreDeCiclo
       :cierre="ficha.cierres.cierre"
       :ciclo="ciclo.nombre"
+      :cultivo="ciclo.cultivoNombre"
       :nombres-de-productos="nombresDeProductos(ficha.cosechas?.registros.value ?? [])"
     />
     <VentanaDeReaperturaDeCiclo :reapertura="ficha.cierres.reapertura" :ciclo="ciclo.nombre" />

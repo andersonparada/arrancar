@@ -12,6 +12,8 @@ export interface PoliticaDeRenta {
   fueraDeLaVidaDelCiclo: 'bloquear' | 'avisar';
   /** Un artículo distinto al de las rentas vigentes se confirma (avisar) o se bloquea. */
   articuloDistinto: 'avisar' | 'bloquear';
+  /** Días desde el último devengo de un contrato a partir de los cuales el cierre propone un precio más reciente; 0 apaga el aviso. */
+  diasParaDevengoAntiguo: number;
 }
 
 /** Un aviso de la renta: no impide registrarla. */

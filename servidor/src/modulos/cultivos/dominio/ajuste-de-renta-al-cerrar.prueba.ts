@@ -16,10 +16,11 @@ function cuenta(entrada: { devengado: string; cosechado: string | null }, cambio
   return {
     cuenta: calculada,
     numeroDeContrato: 1,
+    arrendante: 'Juan Pérez',
     articuloId: 'maiz',
     articuloNombre: 'Maíz',
     unidad: 'quintal',
-    fechaDelUltimoDevengo: '2026-08-01',
+    mesDelUltimoDevengo: '2026-08-01',
     rubroId: 'arrendamiento',
     devengadoEnCentavos: Math.round(Number(entrada.devengado) * 200),
     ultimoValorUnitario: '2.000000',
@@ -34,7 +35,7 @@ describe('ajustesDeRenta: lo que se rotula', () => {
 
     expect(ajuste).toMatchObject({
       ...{ numeroDeContrato: 1, articuloNombre: 'Maíz', unidad: 'quintal' },
-      ...{ fechaDelUltimoDevengo: '2026-08-01', precioPropuesto: null, porcentaje: '10' },
+      ...{ mesDelUltimoDevengo: '2026-08-01', precioPropuesto: null, porcentaje: '10' },
     });
   });
 });
