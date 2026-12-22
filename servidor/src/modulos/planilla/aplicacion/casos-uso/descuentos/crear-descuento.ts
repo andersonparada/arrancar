@@ -1,10 +1,12 @@
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
 import { Identificador } from '../../../../core/compartido/dominio/identificador.js';
-import { DescuentoProgramado } from '../../../dominio/descuento-programado.js';
+import { DescuentoProgramado, type UbicacionDeDescuento } from '../../../dominio/descuento-programado.js';
+import { TrabajadorSinCondicionParaElDescuento } from '../../../dominio/errores-de-descuento.js';
 import type { Reloj } from '../../../../core/compartido/aplicacion/reloj.js';
 import type { AvisoDePago } from '../../../dominio/pagos/avisos-de-pago.js';
-import { ubicacionDelDescuento } from './ubicacion-del-embargo.js';
+import { ubicacionDelEmbargo } from './ubicacion-del-embargo.js';
+import { avisosDelEmbargo } from './avisos-del-embargo.js';
 import {
   proyectarDescuento,
   type DescuentoDto,
@@ -33,8 +35,6 @@ export type DependenciasDeCreacionDeDescuentos = DependenciasDeDescuentos &
 /** El descuento creado y, si hace falta, lo que quien lo registra debe tener presente. */
 export type DescuentoCreado = DescuentoDto & { advertencias?: AvisoDePago[] };
 
-const MOTIVO_DEL_EMBARGO_TARDIO = 'Embargo notificado con el finiquito aprobado y sin pagar';
-
 export class CrearDescuento {
   constructor(private readonly dependencias: DependenciasDeCreacionDeDescuentos) {}
 
@@ -51,46 +51,65 @@ export class CrearDescuento {
     const { solicitud, vista } = datos;
     exigirPermisosDeEscritura(vista, esEmbargo(solicitud.clase));
     exigirBeneficiarioDelEmbargo(solicitud);
-    const { unidadDeTrabajo, descuentos, consultas, auditoria } = this.dependencias;
-    return unidadDeTrabajo.ejecutar(operador, async () => {
-      const { descuento, avisos, tardioSinPagar } = await this.armar(operador, solicitud);
-      await descuentos.agregar(descuento);
-      const creado = await consultas.obtener(descuento.id.valor);
-      await auditoria.registrar({
-        recurso: RECURSO_DE_DESCUENTOS,
-        registroId: creado.id,
-        accion: 'crear',
-        anterior: creado,
-        ...(tardioSinPagar ? { motivo: MOTIVO_DEL_EMBARGO_TARDIO } : {}),
-      });
-      await publicarAnticipoYaEntregado(this.dependencias, { operador, creado });
-      const proyectado = proyectarDescuento(creado, vista);
-      return avisos.length === 0 ? proyectado : { ...proyectado, advertencias: avisos };
-    });
+    return this.dependencias.unidadDeTrabajo.ejecutar(operador, () => this.registrar(operador, datos));
   }
 
-  /** El descuento por crear: concepto elegido, ubicación de la persona en la fecha de inicio y beneficiario existente. */
+  private async registrar(
+    operador: Operador,
+    { solicitud, vista }: { solicitud: SolicitudDeDescuento; vista: VistaDeDescuentos },
+  ): Promise<DescuentoCreado> {
+    const { descuentos, consultas, auditoria, reloj } = this.dependencias;
+    const hoy = await reloj.hoy(operador);
+    const descuento = await this.armar(operador, { solicitud, hoy });
+    await descuentos.agregar(descuento);
+    const creado = await consultas.obtener(descuento.id.valor);
+    const { avisos, motivo } = await avisosDelEmbargo(consultas, { orden: creado, hoy, revisarFiniquitos: true });
+    await auditoria.registrar({
+      recurso: RECURSO_DE_DESCUENTOS,
+      registroId: creado.id,
+      accion: 'crear',
+      anterior: creado,
+      ...(motivo ? { motivo } : {}),
+    });
+    await publicarAnticipoYaEntregado(this.dependencias, { operador, creado });
+    const proyectado = proyectarDescuento(creado, vista);
+    return avisos.length === 0 ? proyectado : { ...proyectado, advertencias: avisos };
+  }
+
+  /** El descuento por crear: concepto elegido, ubicación de la persona y beneficiario existente. */
   private async armar(
     operador: Operador,
-    solicitud: SolicitudDeDescuento,
-  ): Promise<{ descuento: DescuentoProgramado; avisos: AvisoDePago[]; tardioSinPagar: boolean }> {
-    const { consultas, reloj } = this.dependencias;
+    { solicitud, hoy }: { solicitud: SolicitudDeDescuento; hoy: string },
+  ): Promise<DescuentoProgramado> {
+    const { consultas } = this.dependencias;
     const conceptoId = await conceptoDelDescuento(consultas, solicitud);
-    const { ubicacion, avisos, tardioSinPagar } = await ubicacionDelDescuento(consultas, {
-      trabajadorId: solicitud.trabajadorId,
-      fecha: solicitud.fechaDeInicio,
-      esEmbargo: esEmbargo(solicitud.clase),
-      hoy: await reloj.hoy(operador),
-    });
+    const ubicacion = await this.ubicar(solicitud, hoy);
     if (solicitud.beneficiarioTerceroId && !(await consultas.terceroExiste(solicitud.beneficiarioTerceroId))) {
       throw new RecursoNoEncontrado('El beneficiario');
     }
     const periodos =
       solicitud.clase === 'anticipo' ? await this.dependencias.politicas.periodosMinimos(operador) : null;
-    const descuento = DescuentoProgramado.crear(Identificador.desde(operador.empresaId), {
+    return DescuentoProgramado.crear(Identificador.desde(operador.empresaId), {
       datos: datosDeDescuento(solicitud, conceptoId, periodos),
       ubicacion,
     });
-    return { descuento, avisos, tardioSinPagar };
+  }
+
+  /** Un embargo se ubica según sus finiquitos; lo demás, solo con la condición vigente en la fecha de inicio. */
+  private async ubicar(solicitud: SolicitudDeDescuento, hoy: string): Promise<UbicacionDeDescuento> {
+    const { consultas } = this.dependencias;
+    const { trabajadorId, fechaDeInicio, fechaDeNotificacion } = solicitud;
+    if (esEmbargo(solicitud.clase)) {
+      return ubicacionDelEmbargo(consultas, {
+        trabajadorId,
+        fechaDeInicio,
+        fechaDeNotificacion: fechaDeNotificacion ?? fechaDeInicio,
+        hoy,
+        descuentoId: null,
+      });
+    }
+    const ubicacion = await consultas.ubicacionDelTrabajador(trabajadorId, fechaDeInicio);
+    if (ubicacion === null) throw new TrabajadorSinCondicionParaElDescuento();
+    return ubicacion;
   }
 }

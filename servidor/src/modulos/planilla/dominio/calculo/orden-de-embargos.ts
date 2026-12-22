@@ -7,18 +7,32 @@ export function haceSeisMeses(fecha: string): string {
   return new Date(Date.UTC(anio, mes - 7, Math.min(dia, fin))).toISOString().slice(0, 10);
 }
 
+/** Lo que se necesita de una orden para saber de cuándo son sus alimentos. */
+export type DatosDeLaOrden = Pick<
+  DescuentoDeCalculo,
+  'clase' | 'alimentosAtrasadosDesde' | 'fechaDeNotificacion' | 'fechaDeInicio'
+>;
+
 /** La fecha de la orden judicial: con ella se ordenan los embargos y se mide la antigüedad de los alimentos. */
-export const fechaDeLaOrden = (descuento: DescuentoDeCalculo): string =>
+export const fechaDeLaOrden = (descuento: Pick<DescuentoDeCalculo, 'fechaDeNotificacion' | 'fechaDeInicio'>): string =>
   descuento.fechaDeNotificacion ?? descuento.fechaDeInicio;
 
 /**
  * Los alimentos privilegiados son los presentes y los que se deban desde seis meses antes del embargo (CT art. 97): la
  * referencia es la notificación de la orden, no el período de la planilla. Los más viejos se tratan como un embargo común.
  */
-export const esAlimentosVigentes = (descuento: DescuentoDeCalculo): boolean =>
+export const esAlimentosVigentes = (descuento: DatosDeLaOrden): boolean =>
   descuento.clase === 'embargo_alimentos' &&
   (descuento.alimentosAtrasadosDesde === null ||
     descuento.alimentosAtrasadosDesde >= haceSeisMeses(fechaDeLaOrden(descuento)));
+
+/**
+ * La indemnización solo responde por alimentos presentes o de los seis meses anteriores (CT arts. 82 a y 97), aunque la
+ * orden la mencione: con atrasos más viejos el descuento es embargo común y la indemnización no es fuente ni base.
+ */
+export const tomaIndemnizacion = (
+  descuento: DatosDeLaOrden & Pick<DescuentoDeCalculo, 'alcanzaIndemnizacion'>,
+): boolean => descuento.alcanzaIndemnizacion && esAlimentosVigentes(descuento);
 
 /** Los embargos van en el orden de su notificación judicial (§3.10). */
 export const porNotificacion = (a: DescuentoDeCalculo, b: DescuentoDeCalculo): number =>

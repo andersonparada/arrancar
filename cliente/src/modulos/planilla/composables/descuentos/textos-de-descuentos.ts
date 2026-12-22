@@ -72,6 +72,26 @@ export const AYUDA_DE_LA_FECHA_DE_INICIO: Partial<Record<ClaseDeDescuento, strin
   anticipo: 'Un pago en exceso de una relación que ya terminó se registra con la fecha de ese pago, no con la de hoy.',
 };
 
+/** El mismo texto del aviso del servidor: manda la fecha de inicio de la orden, pero conviene confirmarla. */
+const AYUDA_DE_NOTIFICACION_ANTERIOR =
+  'La orden se notificó antes de la fecha de inicio. Confirme que el juzgado fijó ese inicio; si no, use la fecha de notificación.';
+
+export const AYUDA_DE_ALIMENTOS_ATRASADOS =
+  'Llénelo solo si todo este registro es deuda atrasada. Si la orden incluye la pensión del mes y atrasos de más de seis meses, regístrela en dos partes.';
+
+/** La ayuda de la fecha de inicio: en un embargo notificado antes de ella, pide confirmarla; si no, la de la clase. */
+export function ayudaDeLaFechaDeInicio(orden: {
+  clase: ClaseDeDescuento;
+  fechaDeInicio: string;
+  fechaDeNotificacion: string;
+}): string | undefined {
+  const { clase, fechaDeInicio, fechaDeNotificacion } = orden;
+  const esEmbargo = clase === 'embargo_alimentos' || clase === 'embargo_comun';
+  if (esEmbargo && fechaDeNotificacion !== '' && fechaDeNotificacion < fechaDeInicio)
+    return AYUDA_DE_NOTIFICACION_ANTERIOR;
+  return AYUDA_DE_LA_FECHA_DE_INICIO[clase];
+}
+
 export const AYUDA_DE_FORMA: Record<FormaDeDescuento, string> = {
   cuota: 'Se descuenta este monto en cada planilla, hasta cubrir el monto total.',
   porcentaje: 'Se descuenta este porcentaje de lo embargable de cada planilla.',

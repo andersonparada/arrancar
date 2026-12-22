@@ -8,9 +8,9 @@ import {
   TODAS_LAS_FUENTES,
   type Disponible,
 } from './disponible-del-finiquito.js';
-import { fuentesDelEmbargo } from './retencion-de-embargos.js';
+import { fuentesDelEmbargo, type OrdenDeLasFuentes } from './retencion-de-embargos.js';
 
-type DeLaOrden = Pick<DescuentoDeCalculo, 'id' | 'alcanzaAguinaldoYBono14' | 'alcanzaIndemnizacion'>;
+type DeLaOrden = OrdenDeLasFuentes & Pick<DescuentoDeCalculo, 'id'>;
 
 const sumaDe = (lineas: readonly LineaCalculada[], naturaleza: string): number =>
   lineas

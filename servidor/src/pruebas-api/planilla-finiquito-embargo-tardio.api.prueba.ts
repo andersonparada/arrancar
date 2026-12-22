@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import type { ClienteApi } from './soporte/cliente-api.js';
 import { comoPropietario } from './soporte/consultas-de-propietario.js';
@@ -10,6 +11,7 @@ import {
   prepararPlanilla,
   type EscenarioDePlanilla,
 } from './planilla-planillas.soporte.js';
+import { RUTA_DE_PAGOS } from './planilla-pagos.soporte.js';
 import { RUTA_DE_DESCUENTOS, crearDescuento, embargoDe, prestamoDe, recibosDe } from './planilla-descuentos.soporte.js';
 
 /**
@@ -142,19 +144,19 @@ describe('un embargo notificado después del fin de la relación (PL-8f)', () =>
       expect.objectContaining({ codigo: 'embargo_tras_aprobar_el_finiquito' }),
     ]);
     expect((await auditoriaDe(respuesta.cuerpo.id))[0]?.motivo).toBe(
-      'Embargo notificado con el finiquito aprobado y sin pagar',
+      'Embargo registrado con un finiquito aprobado y sin pagar',
     );
     await anular(RUTA_DE_DESCUENTOS, respuesta.cuerpo.id);
     await ponerElPago(id, 'pendiente');
   });
 
-  it('con el finiquito ya pagado se rechaza: no hay qué retener', async () => {
+  it('notificado después del pago del finiquito se rechaza: no hay qué retener', async () => {
     const filas = await comoPropietario<{ id: string }>(
       "select id from planilla.planillas where tipo = 'finiquito' and estado = 'aprobada'",
       [],
     );
     const id = filas[0]!.id;
-    await ponerElPago(id, 'pagado');
+    await pagar(id, '2026-03-08');
 
     const respuesta = await cuenta.propietario.post(RUTA_DE_DESCUENTOS, embargo());
 
@@ -163,7 +165,7 @@ describe('un embargo notificado después del fin de la relación (PL-8f)', () =>
     expect(respuesta.cuerpo.error.mensaje).toBe(
       'El finiquito ya se pagó; no hay qué retener. Informe al juzgado la terminación de la relación.',
     );
-    await ponerElPago(id, 'pendiente');
+    await anularElPago(id);
     await anular(RUTA_DE_PLANILLAS, id);
   });
 });
@@ -188,3 +190,26 @@ describe('el reparto del embargo por fuente en el recibo del finiquito (PL-8f)',
 /** Fija el estado de pago del recibo del finiquito, como lo dejaría Pagos. */
 const ponerElPago = (planillaId: string, estado: 'pendiente' | 'pagado') =>
   comoPropietario('update planilla.recibos set estado_de_pago = $2 where planilla_id = $1', [planillaId, estado]);
+
+async function pagar(planillaId: string, fecha: string): Promise<void> {
+  const [recibo] = (await cuenta.propietario.get(`${RUTA_DE_PLANILLAS}/${planillaId}/recibos`)).cuerpo;
+  const pago = await cuenta.propietario.post(`${RUTA_DE_PAGOS}/sin-banco`, {
+    claveDeIdempotencia: randomUUID(),
+    fecha,
+    recibos: [{ reciboId: recibo.id, constancia: 'huella' }],
+    pagador: 'Encargada de la finca',
+  });
+  expect(pago.estado, JSON.stringify(pago.cuerpo)).toBe(201);
+}
+
+async function anularElPago(planillaId: string): Promise<void> {
+  const [fila] = await comoPropietario<{ id: string }>(
+    `select pr.pago_id as id from planilla.pagos_de_recibos pr join planilla.recibos r on r.id = pr.recibo_id
+      where r.planilla_id = $1 and pr.vigente`,
+    [planillaId],
+  );
+  const anulado = await cuenta.propietario.post(`${RUTA_DE_PAGOS}/${fila!.id}/anular`, {
+    motivo: 'Cierre de la prueba',
+  });
+  expect(anulado.estado, JSON.stringify(anulado.cuerpo)).toBe(200);
+}

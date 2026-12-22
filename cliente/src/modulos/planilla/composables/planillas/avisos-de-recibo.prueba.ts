@@ -18,6 +18,7 @@ describe('avisos de los descuentos del finiquito', () => {
       'embargo_activo_en_terminacion',
       'saldo_de_deuda_sin_cubrir',
       'limite_de_voluntarios_sobre_el_tope',
+      'indemnizacion_no_embargable',
     ]) {
       expect(textoDeAvisoDeRecibo(codigo)).not.toBe(codigo.replaceAll('_', ' '));
       expect(gravedadDeAviso(codigo)).toBe('revisar');

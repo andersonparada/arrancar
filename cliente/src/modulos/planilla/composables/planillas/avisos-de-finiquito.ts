@@ -121,6 +121,11 @@ export const TEXTOS_DE_FINIQUITO: Record<string, TextoDeAviso> = {
       'Tiene un embargo vigente al terminar la relación: informe al juzgado la terminación, aunque de este finiquito no se retenga nada. Lo retenido ya está en las líneas de descuento del recibo.',
     gravedad: 'revisar',
   },
+  indemnizacion_no_embargable: {
+    texto:
+      'La orden menciona la indemnización, pero cobra alimentos de más de seis meses antes de su notificación. La ley no permite tomarla para esa deuda (CT arts. 82 y 97) y no se retuvo. Consulte al juzgado antes de pagar.',
+    gravedad: 'revisar',
+  },
   saldo_de_deuda_sin_cubrir: {
     texto:
       'Queda saldo de un anticipo o de una deuda que el finiquito no alcanzó a cubrir. El saldo sigue vigente y no se perdona solo: si decide no cobrarlo, termine el descuento con el permiso de condonar; si es un préstamo de un tercero, informe al tercero.',

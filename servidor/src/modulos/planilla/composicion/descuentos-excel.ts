@@ -1,7 +1,7 @@
 import { opcionesDe } from '../../core/intercambio/aplicacion/columnas.js';
 import { crearIntercambio } from '../../core/intercambio/contexto.js';
 import { validadorDeZod } from '../../core/intercambio/http/rutas-de-intercambio.js';
-import type { CrearDescuento } from '../aplicacion/casos-uso/descuentos/crear-descuento.js';
+import type { CrearDescuento, DescuentoCreado } from '../aplicacion/casos-uso/descuentos/crear-descuento.js';
 import {
   type DescuentoParaExcel,
   type ListarDescuentosParaExcel,
@@ -35,5 +35,10 @@ export function intercambioDeDescuentos(casos: { listar: ListarDescuentosParaExc
     validar: validadorDeZod(esquemaDescuentoEnExcel),
     listar: (operador) => casos.listar.ejecutar(operador),
     crear: (operador, solicitud) => casos.crear.ejecutar(operador, { solicitud, vista: CON_TODO }),
+    avisarDeFila: (_solicitud, creado) =>
+      ((creado as DescuentoCreado).advertencias ?? []).map(({ detalle }) => ({
+        campo: 'fechaDeInicio',
+        mensaje: detalle,
+      })),
   });
 }

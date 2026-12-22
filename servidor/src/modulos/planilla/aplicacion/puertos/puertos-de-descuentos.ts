@@ -54,13 +54,32 @@ export interface ConceptoDelDescuento {
   activo: boolean;
 }
 
-/** La última relación de la persona que terminó antes de una fecha y cómo va su finiquito. */
-export interface RelacionTerminada {
-  fechaDeFin: string;
-  /** La localidad y el grupo de la condición vigente a la fecha de fin. */
-  ubicacion: UbicacionDeDescuento;
-  /** Sin finiquito pagado, y si ya está aprobado esperando el pago; o ya pagado (no queda qué retener). */
-  finiquito: 'sin_pagar' | 'aprobado_sin_pagar' | 'pagado';
+/**
+ * Cómo está una relación de la persona frente a un embargo (función `planilla.finiquitos_ante_el_embargo`): `vigente` es
+ * la que no ha terminado hoy; los demás casos son de las terminadas y dicen cómo va su finiquito.
+ */
+export type CasoDelFiniquito =
+  | 'vigente'
+  | 'sin_aprobar'
+  | 'por_pagar'
+  | 'por_pagar_sin_la_orden'
+  | 'pagado_con_orden_anterior'
+  | 'pagado_sin_retencion_por_hacer'
+  | 'pagado_con_orden_posterior';
+
+export interface RelacionAnteElEmbargo {
+  /** Nula en la relación sin fin. */
+  fechaDeFin: string | null;
+  caso: CasoDelFiniquito;
+}
+
+/** Lo que de una orden decide cómo la alcanzan los finiquitos; `descuentoId` es nulo antes de registrarla. */
+export interface OrdenAnteLosFiniquitos {
+  trabajadorId: string;
+  fechaDeNotificacion: string;
+  fechaDeInicio: string;
+  hoy: string;
+  descuentoId: string | null;
 }
 
 export interface ConsultasDeDescuentos {
@@ -69,8 +88,13 @@ export interface ConsultasDeDescuentos {
   obtener(descuentoId: string): Promise<DescuentoDto>;
   /** La localidad y el grupo de la condición de la persona en la fecha; `null` si no tiene relación vigente o no la ve. */
   ubicacionDelTrabajador(trabajadorId: string, fecha: string): Promise<UbicacionDeDescuento | null>;
-  /** La relación de la persona que terminó antes de la fecha (la más reciente), con la ubicación a su fin y su finiquito; `null` si no hay o no la ve. */
-  relacionTerminadaAntesDe(trabajadorId: string, fecha: string): Promise<RelacionTerminada | null>;
+  /** La localidad y el grupo de la relación que no ha terminado hoy; `null` si no hay o no la ve. */
+  ubicacionDeLaRelacionVigente(trabajadorId: string, hoy: string): Promise<UbicacionDeDescuento | null>;
+  /**
+   * Todas las relaciones de la persona ante el embargo, de la más reciente a la más antigua, también las de localidades o
+   * grupos que quien pregunta no ve (solo el caso y la fecha de fin): preguntar solo por quien ya ve.
+   */
+  finiquitosAnteElEmbargo(orden: OrdenAnteLosFiniquitos): Promise<RelacionAnteElEmbargo[]>;
   /** El nombre de la persona, para el beneficiario de un cheque o una nota; `null` si no existe o no la ve. */
   nombreDelTrabajador(trabajadorId: string): Promise<string | null>;
   /** El tercero (Terceros) de la persona, el auxiliar de lo que debe al patrono; `null` si no existe o no la ve. */

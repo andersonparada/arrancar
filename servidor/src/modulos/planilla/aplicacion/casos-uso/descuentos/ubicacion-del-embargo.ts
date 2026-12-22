@@ -1,45 +1,70 @@
-import type { AvisoDePago } from '../../../dominio/pagos/avisos-de-pago.js';
 import { EmbargoActivoEnTerminacion, EmbargoConFechaFutura } from '../../../dominio/errores-de-embargo-tardio.js';
 import { TrabajadorSinCondicionParaElDescuento } from '../../../dominio/errores-de-descuento.js';
 import type { UbicacionDeDescuento } from '../../../dominio/descuento-programado.js';
-import type { ConsultasDeDescuentos } from '../../puertos/puertos-de-descuentos.js';
+import type {
+  ConsultasDeDescuentos,
+  OrdenAnteLosFiniquitos,
+  RelacionAnteElEmbargo,
+} from '../../puertos/puertos-de-descuentos.js';
 
-/** Dónde queda un descuento y lo que hay que advertir al registrarlo. */
-export interface UbicacionConAvisos {
-  ubicacion: UbicacionDeDescuento;
-  avisos: AvisoDePago[];
-  /** El embargo se notificó con el finiquito aprobado sin pagar: queda anotado en la auditoría para el pago (PL-8b). */
-  tardioSinPagar: boolean;
-}
+const POR_PAGAR = ['sin_aprobar', 'por_pagar', 'por_pagar_sin_la_orden'];
 
-export const AVISO_DE_ORDEN_TRAS_APROBAR: AvisoDePago = {
-  codigo: 'embargo_tras_aprobar_el_finiquito',
-  detalle:
-    'Si recibió una orden judicial después de aprobar, no pague: anule la aprobación y recalcule para que se retenga.',
-};
+/** No queda nada que retener: todo lo terminado se pagó antes de la orden y la persona ya no trabaja aquí. */
+const soloQuedanPagados = (relaciones: readonly RelacionAnteElEmbargo[]): boolean =>
+  relaciones.length > 0 && relaciones.every(({ caso }) => caso === 'pagado_con_orden_posterior');
+
+/** La condición vigente a la fecha de fin de la relación; `null` si no hay o quien registra no la ve. */
+const alFinDe = (
+  consultas: ConsultasDeDescuentos,
+  trabajadorId: string,
+  relacion: RelacionAnteElEmbargo | undefined,
+): Promise<UbicacionDeDescuento | null> =>
+  relacion?.fechaDeFin ? consultas.ubicacionDelTrabajador(trabajadorId, relacion.fechaDeFin) : Promise.resolve(null);
 
 /**
- * La ubicación de un descuento nuevo: la de la condición vigente en la fecha de inicio. Un embargo notificado después del
- * fin de la relación, mientras el finiquito no se haya pagado, toma la de la condición vigente a la fecha de fin: el
- * finiquito lo retiene porque el patrono responde por lo que debió retener (CT arts. 96 y 97; CPCyM, crédito embargado).
+ * Dónde queda un embargo cuando no hay condición en su fecha de inicio: en la relación terminada con finiquito por pagar,
+ * si no en la vigente, si no en la del finiquito pagado con la orden anterior y, al final, en la última que terminó.
+ */
+async function ubicacionFueraDeLaFecha(
+  consultas: ConsultasDeDescuentos,
+  orden: Pick<OrdenAnteLosFiniquitos, 'trabajadorId' | 'hoy'>,
+  relaciones: readonly RelacionAnteElEmbargo[],
+): Promise<UbicacionDeDescuento | null> {
+  const { trabajadorId, hoy } = orden;
+  const terminadas = relaciones.filter(({ caso }) => caso !== 'vigente');
+  return (
+    (await alFinDe(
+      consultas,
+      trabajadorId,
+      terminadas.find(({ caso }) => POR_PAGAR.includes(caso)),
+    )) ??
+    (await consultas.ubicacionDeLaRelacionVigente(trabajadorId, hoy)) ??
+    (await alFinDe(
+      consultas,
+      trabajadorId,
+      terminadas.find(({ caso }) => caso === 'pagado_con_orden_anterior'),
+    )) ??
+    (await alFinDe(consultas, trabajadorId, terminadas[0]))
+  );
+}
+
+/**
+ * La ubicación de un embargo nuevo: la de la condición vigente en la fecha de inicio y, si no la hay, la que diga cómo van
+ * sus finiquitos (CT arts. 96 y 97: el patrono responde por lo que debió retener). Se rechaza solo si la orden se notificó
+ * después del pago, no hay relación vigente y ninguna otra terminada tiene un finiquito por pagar.
  * @throws TrabajadorSinCondicionParaElDescuento, EmbargoConFechaFutura o EmbargoActivoEnTerminacion.
  */
-export async function ubicacionDelDescuento(
+export async function ubicacionDelEmbargo(
   consultas: ConsultasDeDescuentos,
-  datos: { trabajadorId: string; fecha: string; esEmbargo: boolean; hoy: string },
-): Promise<UbicacionConAvisos> {
-  const { trabajadorId, fecha, esEmbargo, hoy } = datos;
-  const normal = await consultas.ubicacionDelTrabajador(trabajadorId, fecha);
-  if (normal !== null) return { ubicacion: normal, avisos: [], tardioSinPagar: false };
-  if (!esEmbargo) throw new TrabajadorSinCondicionParaElDescuento();
-  if (fecha > hoy) throw new EmbargoConFechaFutura();
-  const terminada = await consultas.relacionTerminadaAntesDe(trabajadorId, fecha);
-  if (terminada === null) throw new TrabajadorSinCondicionParaElDescuento();
-  if (terminada.finiquito === 'pagado') throw new EmbargoActivoEnTerminacion();
-  const tardioSinPagar = terminada.finiquito === 'aprobado_sin_pagar';
-  return {
-    ubicacion: terminada.ubicacion,
-    avisos: tardioSinPagar ? [AVISO_DE_ORDEN_TRAS_APROBAR] : [],
-    tardioSinPagar,
-  };
+  orden: OrdenAnteLosFiniquitos,
+): Promise<UbicacionDeDescuento> {
+  const { trabajadorId, fechaDeInicio, hoy } = orden;
+  if ((await consultas.terceroDelTrabajador(trabajadorId)) === null) throw new TrabajadorSinCondicionParaElDescuento();
+  const enLaFecha = await consultas.ubicacionDelTrabajador(trabajadorId, fechaDeInicio);
+  if (enLaFecha === null && fechaDeInicio > hoy) throw new EmbargoConFechaFutura();
+  const relaciones = await consultas.finiquitosAnteElEmbargo(orden);
+  if (soloQuedanPagados(relaciones)) throw new EmbargoActivoEnTerminacion();
+  const ubicacion = enLaFecha ?? (await ubicacionFueraDeLaFecha(consultas, orden, relaciones));
+  if (ubicacion === null) throw new TrabajadorSinCondicionParaElDescuento();
+  return ubicacion;
 }

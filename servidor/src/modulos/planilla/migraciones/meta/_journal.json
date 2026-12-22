@@ -512,6 +512,13 @@
       "when": 1797915344312,
       "tag": "0072_descuentos_de_cada_relacion_en_el_finiquito",
       "breakpoints": true
+    },
+    {
+      "idx": 73,
+      "version": "7",
+      "when": 1797918535980,
+      "tag": "0073_finiquitos_ante_el_embargo",
+      "breakpoints": true
     }
   ]
 }

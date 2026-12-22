@@ -205,6 +205,7 @@ const CODIGOS_DE_EMBARGOS = new Set([
   'embargo_activo_en_terminacion',
   'saldo_de_deuda_sin_cubrir',
   'limite_de_voluntarios_sobre_el_tope',
+  'indemnizacion_no_embargable',
   'jornada_supuesta_en_el_piso',
   'ajuste_reducido_al_limite_legal',
 ]);

@@ -55,8 +55,7 @@ describe('finiquito: cada embargo toma primero de lo que solo él alcanza (CT ar
 
 describe('retención de embargos por fuente', () => {
   it('la orden fija el orden: indemnización, aguinaldo y Bono 14, y al final lo salarial', () => {
-    const orden = (cambios: Record<string, boolean>) =>
-      fuentesDelEmbargo({ alcanzaAguinaldoYBono14: false, alcanzaIndemnizacion: false, ...cambios });
+    const orden = (cambios: Record<string, boolean>) => fuentesDelEmbargo(deAlimentos('a1', cambios));
 
     expect(orden({})).toEqual(['salarial']);
     expect(orden({ alcanzaIndemnizacion: true, alcanzaAguinaldoYBono14: true })).toEqual([

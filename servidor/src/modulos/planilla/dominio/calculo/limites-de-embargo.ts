@@ -1,8 +1,8 @@
-import { baseDelEmbargo, type MargenDelRecibo } from './base-de-embargo.js';
+import { baseConMarcas, baseDelEmbargo, marcasDe, type MargenDelRecibo } from './base-de-embargo.js';
 import type { ContextoDeEmbargos } from './contexto-de-embargos.js';
 import { porcentajeDe } from './dinero.js';
 import type { DescuentoDeCalculo } from './entrada.js';
-import { esAlimentosVigentes } from './orden-de-embargos.js';
+import { esAlimentosVigentes, tomaIndemnizacion } from './orden-de-embargos.js';
 import type { RepartoPorFuente } from './salida.js';
 
 /** Lo que una orden anterior ya retuvo y, en el finiquito, de qué fuentes lo tomó (sin reparto en el recibo ordinario). */
@@ -23,15 +23,18 @@ export interface MedicionDeLaOrden {
 function tomadoDeLoQueAlcanza({ monto, reparto }: RetencionPrevia, orden: DescuentoDeCalculo): number {
   if (reparto === null) return monto;
   const anual = orden.alcanzaAguinaldoYBono14 ? reparto.aguinaldo + reparto.bono14 : 0;
-  return reparto.salarial + anual + (orden.alcanzaIndemnizacion ? reparto.indemnizacion : 0);
+  return reparto.salarial + anual + (tomaIndemnizacion(orden) ? reparto.indemnizacion : 0);
 }
 
 /** La unión de lo que alcanzan varias órdenes, como si fuera una sola. */
-const unionDe = (ordenes: readonly DescuentoDeCalculo[]) => ({
-  incluyeBonificacion: ordenes.some((orden) => orden.incluyeBonificacion),
-  alcanzaAguinaldoYBono14: ordenes.some((orden) => orden.alcanzaAguinaldoYBono14),
-  alcanzaIndemnizacion: ordenes.some((orden) => orden.alcanzaIndemnizacion),
-});
+const unionDe = (ordenes: readonly DescuentoDeCalculo[]) => {
+  const marcas = ordenes.map(marcasDe);
+  return {
+    incluyeBonificacion: marcas.some((orden) => orden.incluyeBonificacion),
+    alcanzaAguinaldoYBono14: marcas.some((orden) => orden.alcanzaAguinaldoYBono14),
+    tomaIndemnizacion: marcas.some((orden) => orden.tomaIndemnizacion),
+  };
+};
 
 /**
  * Lo que la orden todavía puede tomar bajo un porcentaje de la ley: el **menor** de dos límites. El propio es el porcentaje
@@ -44,7 +47,7 @@ function restoDelPorcentaje(porcentaje: string, { orden, previas, margen }: Medi
   const retuvieron = previas.filter(({ monto }) => monto > 0);
   const tomado = (de: (previa: RetencionPrevia) => number) => retuvieron.reduce((suma, p) => suma + de(p), 0);
   const propio = porcentajeDe(baseDelEmbargo(orden, margen), porcentaje);
-  const union = baseDelEmbargo(unionDe([orden, ...retuvieron.map((previa) => previa.descuento)]), margen);
+  const union = baseConMarcas(unionDe([orden, ...retuvieron.map((previa) => previa.descuento)]), margen);
   return Math.min(
     propio - tomado((previa) => tomadoDeLoQueAlcanza(previa, orden)),
     porcentajeDe(union, porcentaje) - tomado((previa) => previa.monto),

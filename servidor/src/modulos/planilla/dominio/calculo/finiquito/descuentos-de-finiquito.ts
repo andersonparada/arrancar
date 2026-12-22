@@ -144,6 +144,7 @@ function avisosDelFiniquito(
     descuentos: datos.descuentos,
     embargos,
     fijados,
+    lineas: propias,
     deudas: resultado.deudas,
     reducidas: resultado.reducidas,
     causas: resultado.causas,

@@ -196,6 +196,23 @@ describe('Excel de descuentos', () => {
     });
   });
 
+  it('avisa en su fila de la orden notificada antes de su fecha de inicio, sin impedir importar', async () => {
+    const respuesta = await subir(
+      cuenta.propietario,
+      await archivo([fila(), deEmbargo({ 14: 'No alcanza la liquidación' })]),
+      true,
+    );
+
+    expect(respuesta.cuerpo.errores, JSON.stringify(respuesta.cuerpo)).toEqual([]);
+    expect(respuesta.cuerpo.avisos).toEqual([
+      expect.objectContaining({
+        fila: 3,
+        columna: 'Empieza el',
+        mensaje: expect.stringContaining('antes de la fecha'),
+      }),
+    ]);
+  });
+
   it('una deuda con el patrono entra con su subtipo y su constancia, y sin ellos se rechaza la fila', async () => {
     const antes = (await descuentosDe()).length;
     const completa = fila({ 1: 'Deuda con el patrono', 17: 'Préstamo', 18: 'Documento firmado', 19: 'P-77' });

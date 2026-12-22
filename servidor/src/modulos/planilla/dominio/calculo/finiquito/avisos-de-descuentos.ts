@@ -5,6 +5,7 @@ import type { ResultadoDeEmbargos } from '../embargos.js';
 import type { DescuentoDeCalculo } from '../entrada.js';
 import type { EmbargoFijado } from '../embargos-fijados.js';
 import type { AvisoDeRecibo, LineaCalculada } from '../salida.js';
+import { esAlimentosVigentes } from '../orden-de-embargos.js';
 import type { CausaDelSaldo } from './deudas-del-finiquito.js';
 import type { PisoDelFiniquito } from './piso-del-finiquito.js';
 
@@ -47,6 +48,8 @@ export interface ResumenDeAvisos {
   descuentos: readonly DescuentoDeCalculo[];
   embargos: ResultadoDeEmbargos;
   fijados: readonly EmbargoFijado[];
+  /** Las líneas del recibo antes de los descuentos programados: los ingresos. */
+  lineas: readonly LineaCalculada[];
   /** Las líneas de anticipos, deudas, préstamos y voluntarios ya aplicadas. */
   deudas: readonly LineaCalculada[];
   /** Por qué quedó pendiente lo que no cupo de cada descuento (por su id). */
@@ -68,6 +71,18 @@ function avisosDeEmbargosActivos({ contexto, fijados }: ResumenDeAvisos): AvisoD
     [...embargosQueCorren(contexto), ...fijados.map(({ descuento }) => descuento)].map(({ id }) => id),
   );
   return [...ids].map((id) => aviso('embargo_activo_en_terminacion', id));
+}
+
+/**
+ * La orden menciona la indemnización, pero cobra alimentos de más de seis meses: no se tomó (CT arts. 82 y 97). Sale
+ * aunque no quede un monto pendiente, para que se consulte al juzgado antes de pagar; no impide aprobar.
+ */
+function avisosDeIndemnizacionNoEmbargable({ contexto, fijados, lineas }: ResumenDeAvisos): AvisoDeRecibo[] {
+  if (!lineas.some((linea) => linea.tipo === 'ingreso' && linea.naturaleza === 'indemnizacion' && linea.monto > 0))
+    return [];
+  return [...embargosQueCorren(contexto), ...fijados.map(({ descuento }) => descuento)]
+    .filter((orden) => orden.alcanzaIndemnizacion && !esAlimentosVigentes(orden))
+    .map(({ id }) => aviso('indemnizacion_no_embargable', id));
 }
 
 /**
@@ -102,7 +117,7 @@ const avisosDeAjustesReducidos = (resumen: ResumenDeAvisos): AvisoDeRecibo[] =>
 
 /**
  * Los avisos de los descuentos del finiquito, sin cifras (§23.5): `embargo_sin_margen`, `embargo_excede_limite`,
- * `embargo_fijado_excede_limite` y los de lo fijado a mano, `embargo_activo_en_terminacion` por cada orden que sigue,
+ * `embargo_fijado_excede_limite` y los de lo fijado a mano, `indemnizacion_no_embargable`, `embargo_activo_en_terminacion` por cada orden que sigue,
  * `saldo_de_deuda_sin_cubrir` por cada deuda que no se cubrió y `limite_de_voluntarios_sobre_el_tope`.
  */
 export function avisosDeLosDescuentosDelFiniquito(resumen: ResumenDeAvisos): AvisoDeRecibo[] {
@@ -114,6 +129,7 @@ export function avisosDeLosDescuentosDelFiniquito(resumen: ResumenDeAvisos): Avi
     ...avisosDeLoPendiente(resumen.embargos.lineas).map((pendiente) => ({ ...pendiente, causa: 'limite_legal' })),
     ...resumen.embargos.avisos,
     ...avisosDeEmbargosActivos(resumen),
+    ...avisosDeIndemnizacionNoEmbargable(resumen),
     ...avisosDelMinimo(resumen),
     ...avisosDeAjustesReducidos(resumen),
     ...sinCubrir.map((linea) => avisoDeSaldoSinCubrir(resumen, linea)),

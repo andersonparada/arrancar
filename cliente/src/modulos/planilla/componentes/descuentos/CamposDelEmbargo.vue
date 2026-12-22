@@ -10,6 +10,7 @@ import {
   camposDeLaMedida,
   opcionesDeMedida,
 } from '../../composables/descuentos/edicion-en-la-liquidacion';
+import { AYUDA_DE_ALIMENTOS_ATRASADOS } from '../../composables/descuentos/textos-de-descuentos';
 import SelectorDeBeneficiario from './SelectorDeBeneficiario.vue';
 
 /** Lo propio de un embargo: la orden del juzgado, a quién se entrega y qué alcanza. */
@@ -62,7 +63,7 @@ const puedeBuscarPersonas = usarSesion().puede('terceros.ver');
       v-model="edicion.alimentosAtrasadosDesde"
       etiqueta="Alimentos atrasados desde"
       tipo="date"
-      ayuda="Solo si la orden cobra alimentos de meses anteriores; escriba desde qué fecha se deben."
+      :ayuda="AYUDA_DE_ALIMENTOS_ATRASADOS"
       :error="errores.alimentosAtrasadosDesde"
     />
     <CampoSelector

@@ -24,6 +24,7 @@ import {
   RECURSO_DE_DESCUENTOS,
   type DependenciasDeDescuentos,
 } from './dependencias-de-descuentos.js';
+import { avisosDelEmbargo, cambiaLaRetencion, type AvisosDelEmbargo } from './avisos-del-embargo.js';
 import type { PoliticasDeAnticipos } from '../../puertos/puertos-de-descuentos.js';
 
 /** Lo que editar necesita además de lo común: la separación de funciones, por si la edición condona, y los eventos de la condonación. */
@@ -67,7 +68,7 @@ export class EditarDescuento {
 
   private async corregir(operador: Operador, datos: Datos): Promise<DescuentoDto & { advertencias: AvisoDePago[] }> {
     const { descuentoId, solicitud, vista } = datos;
-    const { descuentos, consultas, auditoria } = this.dependencias;
+    const { descuentos, consultas } = this.dependencias;
     const descuento = await descuentoBloqueado(descuentos, descuentoId);
     await this.exigirEditable(descuento, solicitud);
     const antes = await consultas.obtener(descuentoId);
@@ -77,15 +78,37 @@ export class EditarDescuento {
     );
     const advertencias = await this.revisarCondonacion(operador, { ...datos, antes, condonado });
     await descuentos.guardar(descuento);
+    const embargo = await this.avisosDeLaCorreccion(operador, antes);
     if (condonado > 0 && antes.clase === 'anticipo') await this.informarLaCondonacion(operador, { antes, condonado });
-    await auditoria.registrar({
+    await this.anotar(antes, { condonado, motivo: datos.motivo, delEmbargo: embargo.motivo });
+    return {
+      ...proyectarDescuento(await consultas.obtener(descuentoId), vista),
+      advertencias: [...advertencias, ...embargo.avisos],
+    };
+  }
+
+  /** La corrección en la auditoría, con el saldo condonado o la marca del embargo frente a un finiquito. */
+  private anotar(
+    antes: DescuentoDto,
+    cambio: { condonado: number; motivo: string | null | undefined; delEmbargo: string | null },
+  ): Promise<void> {
+    const { condonado, delEmbargo } = cambio;
+    const motivo = condonado > 0 ? (motivoValido(cambio.motivo ?? '') ?? '') : delEmbargo;
+    return this.dependencias.auditoria.registrar({
       recurso: RECURSO_DE_DESCUENTOS,
-      registroId: descuentoId,
+      registroId: antes.id,
       accion: 'corregir',
       anterior: anteriorConSaldoCondonado(antes, condonado),
-      ...(condonado > 0 ? { motivo: motivoValido(datos.motivo ?? '') ?? '' } : {}),
+      ...(motivo === null ? {} : { motivo }),
     });
-    return { ...proyectarDescuento(await consultas.obtener(descuentoId), vista), advertencias };
+  }
+
+  /** Los avisos del embargo ya corregido; los de finiquitos, solo si cambió lo que se retiene. */
+  private async avisosDeLaCorreccion(operador: Operador, antes: DescuentoDto): Promise<AvisosDelEmbargo> {
+    const { consultas, reloj } = this.dependencias;
+    const orden = await consultas.obtener(antes.id);
+    const revisarFiniquitos = cambiaLaRetencion(antes, orden);
+    return avisosDelEmbargo(consultas, { orden, hoy: await reloj.hoy(operador), revisarFiniquitos });
   }
 
   /** Bajar el monto de un anticipo ya informado condona la diferencia: Contabilidad la recibe como hecho pendiente (§34). */

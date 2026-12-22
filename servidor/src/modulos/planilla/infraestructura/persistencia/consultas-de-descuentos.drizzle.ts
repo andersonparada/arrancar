@@ -1,13 +1,15 @@
-import { and, asc, desc, eq, or, isNull, lt, lte, gte, inArray, sql } from 'drizzle-orm';
+import { and, asc, eq, or, isNull, lte, gte, sql } from 'drizzle-orm';
 import { RecursoNoEncontrado } from '../../../core/compartido/aplicacion/errores.js';
 import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import { terceros } from '../../../terceros/infraestructura/persistencia/terceros.tablas.js';
 import type { DescuentoDto, FiltroDeDescuentos } from '../../aplicacion/dto/descuento.dto.js';
 import type {
+  CasoDelFiniquito,
   ConceptoDelDescuento,
   ConsultasDeDescuentos,
-  RelacionTerminada,
+  OrdenAnteLosFiniquitos,
+  RelacionAnteElEmbargo,
 } from '../../aplicacion/puertos/puertos-de-descuentos.js';
 import { NATURALEZA_DE_CLASE, type ClaseDeDescuento } from '../../dominio/datos-de-descuento.js';
 import type { UbicacionDeDescuento } from '../../dominio/descuento-programado.js';
@@ -16,8 +18,6 @@ import { conceptos } from './conceptos.tablas.js';
 import { condiciones } from './condiciones.tablas.js';
 import { mapeadorDeDescuento } from './descuento.mapeador.js';
 import { descuentosProgramados } from './descuentos-programados.tablas.js';
-import { planillas } from './planillas.tablas.js';
-import { recibos } from './recibos.tablas.js';
 import { relacionesLaborales } from './relaciones-laborales.tablas.js';
 import { trabajadores } from './trabajadores.tablas.js';
 
@@ -90,47 +90,30 @@ export class ConsultasDeDescuentosDrizzle implements ConsultasDeDescuentos {
     return fila ?? null;
   }
 
-  async relacionTerminadaAntesDe(trabajadorId: string, fecha: string): Promise<RelacionTerminada | null> {
-    const transaccion = transaccionEnCurso();
-    const [relacion] = await transaccion
-      .select({ id: relacionesLaborales.id, fechaDeFin: relacionesLaborales.fechaDeFin })
-      .from(relacionesLaborales)
-      .where(and(eq(relacionesLaborales.trabajadorId, trabajadorId), lt(relacionesLaborales.fechaDeFin, fecha)))
-      .orderBy(desc(relacionesLaborales.fechaDeFin))
-      .limit(1);
-    if (relacion === undefined || relacion.fechaDeFin === null) return null;
-    const fin = relacion.fechaDeFin;
-    const [condicion] = await transaccion
+  async ubicacionDeLaRelacionVigente(trabajadorId: string, hoy: string): Promise<UbicacionDeDescuento | null> {
+    const [fila] = await transaccionEnCurso()
       .select({ localidadId: condiciones.localidadId, grupoDePagoId: condiciones.grupoDePagoId })
       .from(condiciones)
+      .innerJoin(relacionesLaborales, eq(relacionesLaborales.id, condiciones.relacionId))
       .where(
         and(
-          eq(condiciones.relacionId, relacion.id),
-          lte(condiciones.vigenteDesde, fin),
-          or(isNull(condiciones.vigenteHasta), gte(condiciones.vigenteHasta, fin)),
+          eq(relacionesLaborales.trabajadorId, trabajadorId),
+          or(isNull(relacionesLaborales.fechaDeFin), gte(relacionesLaborales.fechaDeFin, hoy)),
+          or(isNull(condiciones.vigenteHasta), gte(condiciones.vigenteHasta, hoy)),
         ),
       )
+      .orderBy(asc(condiciones.vigenteDesde))
       .limit(1);
-    if (condicion === undefined) return null;
-    return { fechaDeFin: fin, ubicacion: condicion, finiquito: await this.estadoDelFiniquito(relacion.id) };
+    return fila ?? null;
   }
 
-  /** Cómo va el finiquito vigente de la relación: sin aprobar, aprobado sin pagar o ya pagado (o sin nada que pagar). */
-  private async estadoDelFiniquito(relacionId: string): Promise<RelacionTerminada['finiquito']> {
-    const filas = await transaccionEnCurso()
-      .select({ estadoDePago: recibos.estadoDePago })
-      .from(recibos)
-      .innerJoin(planillas, eq(planillas.id, recibos.planillaId))
-      .where(
-        and(
-          eq(recibos.relacionId, relacionId),
-          eq(recibos.vigente, true),
-          eq(planillas.tipo, 'finiquito'),
-          inArray(planillas.estado, ['aprobada', 'pagada']),
-        ),
-      );
-    if (filas.length === 0) return 'sin_pagar';
-    return filas.some(({ estadoDePago }) => estadoDePago !== 'pendiente') ? 'pagado' : 'aprobado_sin_pagar';
+  async finiquitosAnteElEmbargo(orden: OrdenAnteLosFiniquitos): Promise<RelacionAnteElEmbargo[]> {
+    const { trabajadorId, fechaDeNotificacion, fechaDeInicio, hoy, descuentoId } = orden;
+    const { rows } = await transaccionEnCurso().execute<{ fecha_de_fin: string | null; caso: CasoDelFiniquito }>(
+      sql`select fecha_de_fin::text, caso from planilla.finiquitos_ante_el_embargo(${trabajadorId}::uuid,
+        ${fechaDeNotificacion}::date, ${fechaDeInicio}::date, ${hoy}::date, ${descuentoId}::uuid)`,
+    );
+    return rows.map((fila) => ({ fechaDeFin: fila.fecha_de_fin, caso: fila.caso }));
   }
 
   async nombreDelTrabajador(trabajadorId: string): Promise<string | null> {

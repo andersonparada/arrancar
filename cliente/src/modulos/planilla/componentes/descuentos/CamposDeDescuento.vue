@@ -9,7 +9,7 @@ import type { OpcionDeRegistro } from '@/modulos/core/utilidades/edicion';
 import { camposDeLaClase, type EdicionDeDescuento } from '../../composables/descuentos/edicion-de-descuento';
 import {
   AYUDA_DE_CLASE,
-  AYUDA_DE_LA_FECHA_DE_INICIO,
+  ayudaDeLaFechaDeInicio,
   AYUDA_DE_FORMA,
   NOMBRES_DE_FORMA,
 } from '../../composables/descuentos/textos-de-descuentos';
@@ -109,7 +109,7 @@ const esDeCondonar = computed(() => campos.value.montoTotalObligatorio);
         etiqueta="Se descuenta desde"
         tipo="date"
         requerido
-        :ayuda="AYUDA_DE_LA_FECHA_DE_INICIO[edicion.clase]"
+        :ayuda="ayudaDeLaFechaDeInicio({ ...edicion, clase: edicion.clase })"
         :error="errores.fechaDeInicio"
       />
       <CamposDelEmbargo
