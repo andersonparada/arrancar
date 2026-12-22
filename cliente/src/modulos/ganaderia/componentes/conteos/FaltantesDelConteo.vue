@@ -3,12 +3,20 @@ import { PackageX } from 'lucide-vue-next';
 import BotonBase from '@/modulos/core/componentes/BotonBase.vue';
 import TarjetaBase from '@/modulos/core/componentes/TarjetaBase.vue';
 import { nombreDeCategoria } from '../../composables/animales/textos-de-animales';
+import { potreroDelCorte } from '../../composables/conteos/alcance-de-conteo';
 import { rotuloDeFaltante } from '../../composables/conteos/textos-de-conteos';
-import type { FaltanteDelConteo } from '../../servicios/conteos.api';
+import type { FaltanteDelConteo, FichaDeConteo } from '../../servicios/conteos.api';
 
 /** Los animales que el sistema tenía ese día y no se vieron por arete; cada uno se puede dar de baja como faltante. */
-defineProps<{ faltantes: FaltanteDelConteo[] }>();
+const props = defineProps<{ faltantes: FaltanteDelConteo[]; ficha: FichaDeConteo }>();
 const emit = defineEmits<{ darDeBaja: [animal: FaltanteDelConteo] }>();
+
+/** Categoría y, si se contó por potrero, dónde lo tenía el sistema: ahí se empieza a buscar. */
+function detalle({ categoria, parcelaId }: FaltanteDelConteo): string {
+  const linea = props.ficha.lineas.find((l) => l.parcelaId === parcelaId);
+  const potrero = potreroDelCorte(props.ficha.alcance, { parcelaId, parcelaNombre: linea?.parcelaNombre });
+  return [nombreDeCategoria(categoria), potrero].filter(Boolean).join(' · ');
+}
 </script>
 
 <template>
@@ -30,7 +38,7 @@ const emit = defineEmits<{ darDeBaja: [animal: FaltanteDelConteo] }>();
         >
           <div class="min-w-0">
             <p class="font-medium">{{ rotuloDeFaltante(animal) }}</p>
-            <p class="text-sm text-tierra-600 dark:text-tierra-300">{{ nombreDeCategoria(animal.categoria) }}</p>
+            <p class="text-sm text-tierra-600 dark:text-tierra-300">{{ detalle(animal) }}</p>
           </div>
           <BotonBase
             v-permiso="'ganaderia.bajas.crear'"

@@ -25,10 +25,17 @@ const COLUMNAS_DE_FALTANTES = [
   col('propiedad', 'Propiedad'),
 ];
 
+const COLUMNA_DE_POTRERO = col('potrero', 'Potrero');
+
+/** La columna «Potrero» solo tiene sentido en un conteo por potrero. */
+const conPotrero = (datos: ConteoContraElSistema, columnas: typeof COLUMNAS_DEL_CONTEO) =>
+  datos.conteo.alcance === 'potrero' ? [COLUMNA_DE_POTRERO, ...columnas] : columnas;
+
 function filasDelConteo({ cortes }: ConteoContraElSistema): FilaDeVista[] {
   return cortes.map((c) =>
     fila(
       {
+        potrero: c.potrero,
         especie: nombreDeEspecie(c.especie),
         categoria: categoriaLegible(c.categoria),
         propiedad: nombreDePropiedad(c.propiedad),
@@ -42,12 +49,14 @@ function filasDelConteo({ cortes }: ConteoContraElSistema): FilaDeVista[] {
   );
 }
 
-function seccionDeFaltantes({ faltantes }: ConteoContraElSistema): SeccionDeVista {
+function seccionDeFaltantes(datos: ConteoContraElSistema): SeccionDeVista {
+  const potreros = new Map(datos.cortes.map((c) => [c.parcelaId, c.potrero]));
   return {
     titulo: 'Animales que el sistema tenía y no se vieron',
-    columnas: COLUMNAS_DE_FALTANTES,
-    filas: faltantes.map((a) =>
+    columnas: conPotrero(datos, COLUMNAS_DE_FALTANTES),
+    filas: datos.faltantes.map((a) =>
       fila({
+        potrero: potreros.get(a.parcelaId) ?? null,
         animal: [a.arete ?? a.diio ?? 'Sin arete', a.nombre].filter(Boolean).join(' · '),
         especie: nombreDeEspecie(a.especie),
         categoria: categoriaLegible(a.categoria),
@@ -72,7 +81,7 @@ export function vistaDelConteo(datos: ConteoContraElSistema): VistaDeReporte {
     secciones: conFilas([
       {
         titulo: null,
-        columnas: COLUMNAS_DEL_CONTEO,
+        columnas: conPotrero(datos, COLUMNAS_DEL_CONTEO),
         filas: filasDelConteo(datos),
         vacio: 'El conteo no tiene líneas.',
       },

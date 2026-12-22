@@ -1,8 +1,14 @@
 import { numeroONulo } from '@/modulos/core/utilidades/edicion';
 import type { Propiedad } from '../../servicios/animales.api';
-import type { DatosDeLineaDeConteo, LineaDeConteo } from '../../servicios/conteos.api';
+import type { AlcanceDeConteo, DatosDeLineaDeConteo, LineaDeConteo } from '../../servicios/conteos.api';
 import { nombreDeCategoria } from '../animales/textos-de-animales';
 import { NOMBRES_DE_ESPECIE, type Especie } from '../especies';
+
+/**
+ * Lo que vale el potrero de una fila cuando se eligió «Sin potrero»: distinto de `null`, que es «todavía no se ha
+ * elegido». Al servidor viaja como `null`.
+ */
+export const SIN_POTRERO = 'sin-potrero';
 
 /** Una fila de lo contado tal como se escribe: las cabezas van como texto hasta que se guardan. */
 export interface FilaDeConteo {
@@ -15,7 +21,7 @@ export interface FilaDeConteo {
   cabezas: string;
 }
 
-/** Todo lo contado: por finca entera o por potrero (el servidor no deja mezclarlos). */
+/** Todo lo contado: por finca entera o por potrero («Sin potrero» es un corte más). */
 export interface EdicionDeLineas {
   porPotrero: boolean;
   filas: FilaDeConteo[];
@@ -37,12 +43,13 @@ export function filaNueva(edicion: EdicionDeLineas, especie: Especie): FilaDeCon
 }
 
 /** Lo ya contado en el servidor, listo para seguir editándolo. */
-export function edicionDeLineas(lineas: readonly LineaDeConteo[]): EdicionDeLineas {
+export function edicionDeLineas(lineas: readonly LineaDeConteo[], alcance: AlcanceDeConteo = 'finca'): EdicionDeLineas {
+  const porPotrero = alcance === 'potrero';
   return {
-    porPotrero: lineas.length > 0 && lineas.every((linea) => linea.parcelaId !== null),
+    porPotrero,
     filas: lineas.map((linea, indice) => ({
       clave: indice + 1,
-      parcelaId: linea.parcelaId,
+      parcelaId: porPotrero ? (linea.parcelaId ?? SIN_POTRERO) : null,
       especie: linea.especie,
       categoria: linea.categoria,
       propiedad: linea.propiedad,
@@ -50,6 +57,9 @@ export function edicionDeLineas(lineas: readonly LineaDeConteo[]): EdicionDeLine
     })),
   };
 }
+
+const potreroQueViaja = (fila: FilaDeConteo, porPotrero: boolean): string | null =>
+  porPotrero && fila.parcelaId !== SIN_POTRERO ? fila.parcelaId : null;
 
 const cabezasDe = (fila: FilaDeConteo): number | null => {
   const numero = numeroONulo(fila.cabezas);
@@ -65,7 +75,8 @@ export function erroresDeLineas(edicion: EdicionDeLineas): Record<string, string
   const errores: Record<string, string> = {};
   const vistas = new Set<string>();
   for (const fila of edicion.filas) {
-    if (edicion.porPotrero && !fila.parcelaId) errores[`${fila.clave}.parcelaId`] = 'Elija el potrero.';
+    if (edicion.porPotrero && !fila.parcelaId)
+      errores[`${fila.clave}.parcelaId`] = 'Elija el potrero, o «Sin potrero».';
     if (!fila.categoria) errores[`${fila.clave}.categoria`] = 'Elija la categoría.';
     if (cabezasDe(fila) === null)
       errores[`${fila.clave}.cabezas`] = 'Escriba cuántas cabezas, con números enteros (0 o más).';
@@ -85,7 +96,7 @@ export const totalDeCabezas = (edicion: EdicionDeLineas): number =>
 export function datosDeLineas(edicion: EdicionDeLineas): DatosDeLineaDeConteo[] | null {
   if (Object.keys(erroresDeLineas(edicion)).length > 0) return null;
   return edicion.filas.map((fila) => ({
-    parcelaId: edicion.porPotrero ? fila.parcelaId : null,
+    parcelaId: potreroQueViaja(fila, edicion.porPotrero),
     especie: fila.especie,
     categoria: fila.categoria as string,
     propiedad: fila.propiedad,

@@ -82,6 +82,9 @@ export interface Mortalidad extends ConAlcance {
 }
 
 export interface CorteDelConteo {
+  /** Nulos en un conteo por finca; «Sin potrero» tiene nombre y no tiene parcela. */
+  parcelaId: string | null;
+  potrero: string | null;
   especie: Especie;
   categoria: string;
   propiedad: Propiedad;

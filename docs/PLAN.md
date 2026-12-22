@@ -7554,4 +7554,4 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   en uno en toda la máquina y espera a que haya 5.5 GB libres; lo usan `revisar` y `revisar:rapido`.
 - **2026-12-22, Ganadería GAN-12d (servidor).** El conteo físico guarda su alcance (`finca` o `potrero`) y por potrero el ganado sin
   potrero es el corte «Sin potrero» (foto, faltantes, cierre y reporte). Configuración `ganaderia.conteos.alcance_predeterminado`;
-  migraciones `ganaderia/0025` y `0026`. Falta el cliente antes de unir a `main` (`diseno-ganaderia.md`, «GAN-12d hecho»).
+  migraciones `ganaderia/0025` y `0026`. El cliente quedó hecho el mismo día (`diseno-ganaderia.md`, «GAN-12d hecho»).

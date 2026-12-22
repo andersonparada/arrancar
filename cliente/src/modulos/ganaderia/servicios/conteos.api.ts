@@ -5,6 +5,8 @@ import type { Baja } from './bajas.api';
 import type { AvisoDeSalida } from './compras.api';
 
 export type EstadoDeConteo = 'abierto' | 'cerrado' | 'anulado';
+/** Por finca, las líneas no llevan potrero; por potrero, una línea sin potrero es el corte «Sin potrero». */
+export type AlcanceDeConteo = 'finca' | 'potrero';
 export type ClaseDeDiferencia = 'cuadra' | 'faltante' | 'sobrante';
 
 /** Un conteo tal como lo manda el servidor en la lista. */
@@ -13,6 +15,7 @@ export interface Conteo {
   localidadId: string;
   localidadNombre: string;
   fecha: string;
+  alcance: AlcanceDeConteo;
   responsable: string;
   jornadaId: string | null;
   estado: EstadoDeConteo;
@@ -71,6 +74,7 @@ export interface AnimalesVistosDelConteo {
 export interface DatosDeConteo {
   localidadId: string;
   fecha: string;
+  alcance: AlcanceDeConteo;
   responsable: string;
   jornadaId: string | null;
   observaciones: string | null;
@@ -115,9 +119,9 @@ export class ApiConteos {
     return this.http.crear<FichaDeConteo>(RUTA, datos);
   }
 
-  /** Reemplaza todo lo contado por las líneas dadas. */
-  registrarLineas(id: string, lineas: DatosDeLineaDeConteo[]) {
-    return this.http.reemplazar<FichaDeConteo>(`${RUTA}/${id}/lineas`, { lineas });
+  /** Reemplaza todo lo contado por las líneas dadas y deja el conteo por finca o por potrero. */
+  registrarLineas(id: string, alcance: AlcanceDeConteo, lineas: DatosDeLineaDeConteo[]) {
+    return this.http.reemplazar<FichaDeConteo>(`${RUTA}/${id}/lineas`, { alcance, lineas });
   }
 
   /** Anota un animal visto en la Manga; repetirlo no cambia nada. */

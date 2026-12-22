@@ -1,17 +1,12 @@
-import { computed, ref, type Ref } from 'vue';
+import { computed, ref, watch, type Ref } from 'vue';
 import { useRouter } from 'vue-router';
 import { usarAvisos } from '@/modulos/core/almacenes/avisos';
 import { usarCarga } from '@/modulos/core/composables/usar-carga';
 import { apiAnimales, type Animal } from '../../servicios/animales.api';
 import { apiConteos, type CorteDelSistema, type FichaDeConteo } from '../../servicios/conteos.api';
 import { usarCatalogos } from '../catalogos/usar-catalogos';
-import {
-  animalExacto,
-  lineasDeLosVistos,
-  sePuedenArmarLasCuentas,
-  vistosSinPotrero,
-  type AnimalVisto,
-} from './manga-de-conteo';
+import { animalExacto, lineasDeLosVistos, sePuedenArmarLasCuentas, type AnimalVisto } from './manga-de-conteo';
+import { alcanceDe } from './alcance-de-conteo';
 import { usarAnimalesVistos } from './usar-animales-vistos';
 import { usarLlamada } from './usar-llamada';
 
@@ -64,12 +59,17 @@ function usarBusqueda(localidadId: () => string | undefined) {
 function usarTerminado(ficha: Ref<FichaDeConteo | null>, cortes: Ref<CorteDelSistema[]>) {
   const { enviando, llamar } = usarLlamada();
   const porPotrero = ref(false);
+  // Arranca como se abrió el conteo; anotar animales no pisa lo que el operador cambie aquí.
+  watch(
+    () => ficha.value?.alcance,
+    (alcance) => (porPotrero.value = alcance === 'potrero'),
+  );
 
   async function guardarCuentas(vistos: readonly AnimalVisto[]): Promise<boolean> {
     const actual = ficha.value;
     if (!actual) return false;
     const lineas = lineasDeLosVistos(vistos, porPotrero.value, cortes.value);
-    const guardada = await llamar(() => apiConteos.registrarLineas(actual.id, lineas));
+    const guardada = await llamar(() => apiConteos.registrarLineas(actual.id, alcanceDe(porPotrero.value), lineas));
     if (!guardada) return false;
     ficha.value = guardada;
     usarAvisos().exito('Las cuentas por categoría quedaron guardadas.');
@@ -123,7 +123,6 @@ function usarCuentas(
   const potreros = usarCatalogos(['ganaderia.conteos.crear']).potreros;
   return {
     lineas: computed(() => lineasDeLosVistos(vistos.vistos.value, porPotrero.value, vistos.cortesDelSistema.value)),
-    sinPotrero: computed(() => vistosSinPotrero(vistos.vistos.value, porPotrero.value)),
     nombresDePotreros: computed(() => Object.fromEntries(potreros.value.map((p) => [p.id, p.nombre]))),
     sePuedeCerrarDesdeAqui: computed(() =>
       sePuedenArmarLasCuentas(vistos.vistos.value.length, ficha.value?.animalesContados ?? 0),
