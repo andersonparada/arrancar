@@ -36,7 +36,15 @@ export class EventosPorProcesarDrizzle implements EventosPorProcesar {
   async deDocumento(nombres: readonly string[], documentoId: string): Promise<EventoConEstado[]> {
     if (nombres.length === 0) return [];
     const llaves = LLAVES_DEL_DOCUMENTO.map((llave) => sql`${registroDeEventos.datos}->>${llave} = ${documentoId}`);
-    const filtro = or(...llaves);
+    return this.conEstado(nombres, or(...llaves));
+  }
+
+  async conDato(nombres: readonly string[], dato: { llave: string; valor: string }): Promise<EventoConEstado[]> {
+    if (nombres.length === 0) return [];
+    return this.conEstado(nombres, sql`${registroDeEventos.datos}->>${dato.llave} = ${dato.valor}`);
+  }
+
+  private async conEstado(nombres: readonly string[], filtro?: SQL): Promise<EventoConEstado[]> {
     const filas = await this.seleccionar(nombres, filtro);
     return filas.map((fila) => ({ evento: comoEvento(fila), estado: fila.estado as EstadoDeHecho | null }));
   }

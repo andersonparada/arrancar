@@ -23,7 +23,7 @@ const POR_RESOLVER: Array<string | null> = [null, 'pendiente', 'con_error'];
  * - B: el origen quedó `anterior_al_inicio` (lo recogió la apertura) o `sin_partida` (nunca se reconoció su gasto), o no se
  *   sabe dónde quedó: a la transitoria (`apertura_por_regularizar`; P-2 = a);
  * - C: el hecho del origen no existe, está pendiente o con error: la partida espera.
- * El estado del origen se busca por la llave exacta de sus datos, nunca por el texto.
+ * El estado del origen se busca por la llave exacta de sus datos (o por el dato de `altaPorDato`), nunca por el texto.
  */
 export class ResolutorDelOrigen {
   constructor(
@@ -52,7 +52,7 @@ export class ResolutorDelOrigen {
       const ejercicioDeLaAsignacion = await this.ejercicioDondeQueda(datos.fechaDelHecho);
       return ejercicioDelOrigen < ejercicioDeLaAsignacion ? segun.ejercicioAnterior : null;
     }
-    const altas = await this.altasDelOrigen(segun.origen, datos.contexto);
+    const altas = await this.altasDelOrigen(segun, datos.contexto);
     if (altas.some((alta) => ESTADOS_DE_B.includes(alta.estado))) return segun.recogidoPorLaApertura;
     if (altas.some((alta) => POR_RESOLVER.includes(alta.estado))) throw new OrigenPorContabilizar(datos.evento.nombre);
     return segun.recogidoPorLaApertura;
@@ -70,10 +70,14 @@ export class ResolutorDelOrigen {
   }
 
   /** Los eventos que contabilizarían la partida del origen, con el estado de su hecho. */
-  private async altasDelOrigen(origen: OrigenDePartida, contexto: ContextoDeReglas): Promise<EventoConEstado[]> {
+  private async altasDelOrigen(segun: DependenciaDelOrigen, contexto: ContextoDeReglas): Promise<EventoConEstado[]> {
+    const { origen, altaPorDato } = segun;
     const { pendientes, catalogo } = this.dependencias;
-    const registros = await pendientes.deDocumento(catalogo.nombres, origen.documentoId);
-    return registros.filter(({ evento }) => this.esAltaDe(origen, evento, contexto));
+    const registros = altaPorDato
+      ? await pendientes.conDato([altaPorDato.evento], altaPorDato)
+      : await pendientes.deDocumento(catalogo.nombres, origen.documentoId);
+    const altas = registros.filter(({ evento }) => this.esAltaDe(origen, evento, contexto));
+    return altaPorDato ? altas.slice(-1) : altas;
   }
 
   /** Una regla que no sabe planear el evento (le falta un dato) no lo vuelve alta. */

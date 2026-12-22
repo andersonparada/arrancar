@@ -197,6 +197,8 @@ export interface DatosDeDepreciacionCargada extends Omit<
   cultivoId: string | null;
   claseDeCiclo: string | null;
   cargoId: string;
+  /** El mes de la depreciación cargada (`aaaa-mm-01`): con él Contabilidad halla el cierre de Activos fijos. No es `fecha`, que puede venir movida. */
+  mes: string;
   activoFijoId: string;
   claseDeActivoId: string;
   aBolsa: boolean;

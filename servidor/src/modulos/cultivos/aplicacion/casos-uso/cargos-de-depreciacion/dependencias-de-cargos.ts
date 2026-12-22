@@ -80,6 +80,7 @@ export function datosDeEventoDeCargo(entrada: {
     cultivoId: propiedadesDelCiclo?.cultivoId ?? null,
     claseDeCiclo: propiedadesDelCiclo?.clase ?? null,
     fecha: p.fecha,
+    mes: p.mes,
     cargoId: p.id.valor,
     activoFijoId: p.activoFijoId,
     claseDeActivoId,

@@ -72,6 +72,7 @@ describe('depreciación cargada (§9.3)', () => {
   const cargo = {
     ...base,
     cargoId: 'cargo-1',
+    mes: '2026-05-01',
     activoFijoId: 'activo-1',
     claseDeActivoId: 'clase-tractores',
     aBolsa: false,
@@ -86,6 +87,28 @@ describe('depreciación cargada (§9.3)', () => {
       { rol: 'cultivos_en_proceso', llave: 'maiz', debe: 25_000 },
       { rol: 'gasto_de_depreciacion', llave: 'clase-tractores', localidadId: 'loc-1', haber: 25_000 },
     ]);
+  });
+
+  it('el Haber depende de dónde quedó el cierre del mes: se busca por la empresa y el período', () => {
+    const plan = new ReglaDeDepreciacionCargada().planear(evento('cultivos.depreciacion_cargada', cargo));
+
+    expect(plan).toMatchObject({
+      tipo: 'partida',
+      partida: {
+        segunElOrigen: {
+          origen: { modulo: 'activos-fijos.cierres' },
+          altaPorDato: { evento: 'activos-fijos.depreciacion_cerrada', llave: 'periodo', valor: '2026-05-01' },
+          ejercicioAnterior: [{ rol: 'otros_ingresos', localidadId: 'loc-1', haber: 25_000 }],
+          recogidoPorLaApertura: [{ rol: 'apertura_por_regularizar', localidadId: 'loc-1', haber: 25_000 }],
+        },
+      },
+    });
+  });
+
+  it('un cargo sin el mes queda como hecho incompleto, sin deducirlo de la fecha', () => {
+    const sinMes = evento('cultivos.depreciacion_cargada', { ...cargo, mes: undefined });
+
+    expect(() => new ReglaDeDepreciacionCargada().planear(sinMes)).toThrow(/mes/);
   });
 
   it('el cargo a la bolsa va a costos agrícolas por distribuir de la localidad', () => {

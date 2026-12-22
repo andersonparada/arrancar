@@ -9,6 +9,11 @@ import type { LineaPlanificada, OrigenDePartida } from './plan-de-hecho.js';
  */
 export interface DependenciaDelOrigen {
   origen: OrigenDePartida;
+  /**
+   * Cuando el alta del origen no lleva su id en los datos (el cierre de depreciación): el evento y el dato con que se
+   * busca. De varias altas cuenta la última, y cada una se confirma contra el origen exacto.
+   */
+  altaPorDato?: { evento: string; llave: string; valor: string };
   ejercicioAnterior: LineaPlanificada[];
   recogidoPorLaApertura: LineaPlanificada[];
 }

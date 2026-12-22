@@ -62,6 +62,8 @@ export interface EventosPorProcesar {
   pendientesDeDocumento(nombres: readonly string[], documentoId: string): Promise<EventoParaRegla[]>;
   /** Todos los eventos de esos nombres que llevan el documento en una de `LLAVES_DEL_DOCUMENTO`, resueltos o no, con el estado de su hecho (`null` si aún no lo tiene). */
   deDocumento(nombres: readonly string[], documentoId: string): Promise<EventoConEstado[]>;
+  /** Todos los eventos de esos nombres cuyo dato `llave` vale `valor`, resueltos o no, en orden de llegada. */
+  conDato(nombres: readonly string[], dato: { llave: string; valor: string }): Promise<EventoConEstado[]>;
 }
 
 /** Un evento del registro y el estado de su hecho. */
