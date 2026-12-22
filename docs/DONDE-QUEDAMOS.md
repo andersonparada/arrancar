@@ -104,6 +104,7 @@ Actualizado: **2026-11-23** (noche). El usuario pidió seguir mañana. Si otra s
   (sobra un día); línea del faltante corregido elegida sin orden cuando hay dos iguales; versión del evento en la regla de la marca. Con
   VCJ-12, la venta en espera con fecha anterior al inicio contable.
 - **En marcha (tanda 22h, `wf_23d9d4fa-5a6`):** PL-8g y CU-CT-b; PL-10d espera a PL-8g.
+- **También en marcha (tanda `arrancar-tanda-2026-12-22i.js`, copia en `herramientas/`, base `df4f3404`):** CT-ORI-b, CT-INV-b y CT-INV-ac.
 - **Worktrees:** el 2026-12-22 se borraron 311 que ya estaban en `main` (pedido del dueño); los otros 22 ya se revisaron: son versiones
   anteriores de pasos rehechos en `main` y archivos de prueba; también se borraron, con su permiso (sus ramas siguen).
 - **Paso nuevo PL-10d** (decidido por el representante el 2026-12-22, `diseno-planilla.md` §32): quien ve solo parte del personal no ve los
