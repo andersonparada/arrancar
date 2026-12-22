@@ -2918,3 +2918,4 @@ Alcance del conteo y corte «Sin potrero», servidor (respuesta del representant
 - *Mover:* el botón sigue deshabilitado y dice «Elija el potrero de destino».
 - *Compra:* un solo «Potrero que los recibe» para todos los animales (opcional si la empresa no lo pide), que se manda como
   `parcelaId` en cada uno y sale en el resumen de confirmación. Repartirlos en varios potreros se hace después con «Mover».
+- *Compra, avisos (revisión):* un aviso igual en varios animales (el potrero sin pastoreo) sale una sola vez en «Compra registrada».

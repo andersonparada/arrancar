@@ -149,4 +149,19 @@ describe('potrero obligatorio por API', () => {
       expect.objectContaining({ columna: 'Potrero', mensaje: expect.stringContaining('Elija el potrero') }),
     ]);
   });
+
+  it('la compra de varios animales a un potrero sin pastoreo avisa una sola vez', async () => {
+    const { fechaDeAlta, localidadId, ...comprado } = animal({ parcelaId: potrero });
+
+    const compra = await propietario.post('/api/ganaderia/compras', {
+      fecha: fechaDeAlta,
+      localidadId,
+      proveedor: 'Vendedor',
+      animales: [comprado, { ...comprado, arete: 'OBC2' }, { ...comprado, arete: 'OBC3' }],
+    });
+
+    expect(compra.estado).toBe(201);
+    const avisos = compra.cuerpo.avisos as { codigo: string }[];
+    expect(avisos.filter((aviso) => aviso.codigo === 'potrero_sin_pastoreo')).toHaveLength(1);
+  });
 });

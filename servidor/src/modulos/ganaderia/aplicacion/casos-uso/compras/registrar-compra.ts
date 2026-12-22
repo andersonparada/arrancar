@@ -10,6 +10,10 @@ import { CORRELATIVO_DE_COMPRAS, type DependenciasDeCompras } from './dependenci
 import { publicarCompra } from './eventos-de-compras.js';
 import { fichaDeCompraParaElOperador, ligarLineasDelLibro } from './fichas-de-compras.js';
 
+const sinRepetidos = (avisos: AvisoDeSalida[]): AvisoDeSalida[] => [
+  ...new Map(avisos.map((aviso) => [`${aviso.codigo}|${aviso.mensaje}`, aviso])).values(),
+];
+
 export class RegistrarCompra {
   constructor(private readonly dependencias: DependenciasDeCompras) {}
 
@@ -62,7 +66,10 @@ export class RegistrarCompra {
     return compra;
   }
 
-  /** Cada animal entra con el mismo alta de los animales, ligado a la compra (la compra ya está guardada: su llave existe). */
+  /**
+   * Cada animal entra con el mismo alta de los animales, ligado a la compra (la compra ya está guardada: su llave existe).
+   * Todos suelen ir al mismo potrero: un aviso igual en varias altas sale una sola vez.
+   */
   private async darDeAltaAlGanado(
     operador: Operador,
     { compra, solicitud }: { compra: Compra; solicitud: SolicitudDeCompra },
@@ -78,7 +85,7 @@ export class RegistrarCompra {
       );
       avisos.push(...registrada.avisos);
     }
-    return avisos;
+    return sinRepetidos(avisos);
   }
 
   /** Los avisos del alta de cada animal, más la factura especial y la guía de movilización si faltan. */
