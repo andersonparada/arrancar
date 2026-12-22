@@ -251,6 +251,8 @@ empresa. Dos casos, con el mismo mecanismo:
 | **a. Desde la fecha de inicio de la empresa** | Empresa nueva en Arrancar, o se activa Contabilidad y se quiere desde el principio (el registro del core tiene los hechos desde CT-0) | Los saldos iniciales que cada módulo cargó (pregunta `contabilidad.saldos_de_auxiliares` con `proposito = 'apertura'` y la fecha de inicio) | El balance de apertura completo; las cuentas con auxiliar (Bancos, Proveedores, Activos, Caja chica…) contra la **puente** |
 | **b. Desde una fecha posterior** | Empresa que ya operaba en Arrancar sin Contabilidad (o con hechos anteriores a CT-0) | Los saldos de cada auxiliar **al día anterior** a la fecha de inicio contable (misma pregunta) | Igual |
 
+- **Activos fijos (CT-ORI-b)**: sus «saldos al corte» son el auxiliar completo (saldos iniciales, compras, mejoras, obras,
+  bajas y depreciación hasta el último mes cuyo último día no pasa del corte), con la misma función que la cuadratura.
 - **Partidas de los auxiliares**: Contabilidad pregunta a todos y arma **una partida de apertura por módulo** (Debe o
   Haber de cada rol con su llave y su tercero, contra la puente). En el caso a, se arman **al cerrar la carga inicial**
   (aviso nuevo `empresas.carga_por_cerrar`, §4.5) y se **cancelan** al reabrirla (`empresas.carga_por_reabrir`; veto si el
@@ -1295,7 +1297,7 @@ pendiente de un paso solo toca la parte que se dice: lo demás del paso se progr
 | CT-12 | Aviso al desactivar Contabilidad en Plataforma (CT-P16, texto de R-1): el módulo declara su aviso y la ventana de confirmación lo muestra | backend + frontend chico | CT-1 | — |
 | CT-QA | Punta a punta en el navegador: iniciar → enlazar → factura → pago → anulación → cierre con cuadraturas → reabrir → imprimir; saldos iniciales → cierre de la carga con la puente en cero | pruebas-qa | CT-10c, CT-11 | — |
 | **CT-ORI** | **Hecho (servidor, 2026-12-22; «CT-ORI hecho» al final, con decisiones y pendientes; migraciones de Cultivos `0057` y `0058` y de Contabilidad `0020`; validado por `contador-guatemala`; pendientes: ayuda en pantalla de la partida de ajuste y cotejo del Decreto 10-2012, art. 25).** Protección del origen contable: no se anula, elimina ni reabre un origen con costo asignado o cargo vigente aunque Cultivos esté apagado; segunda defensa con error propio en la bandeja y en el cierre; no se reabre un mes de depreciación que recogió la apertura; aviso al apagar Cultivos. Ver `diseno-cultivos.md`, «CU-CT: cuarta revisión», decisiones 5 y 6. Lo planifica `arquitecto-de-datos` y lo valida `contador-guatemala` | backend | CU-CT-a | — |
-| **CT-ORI-b** | **Diseñado (datos, 2026-12-22; «CT-ORI-b: diseño de datos» en `diseno-contabilidad.md`; migraciones de Contabilidad `0023` y `0024`; falta validarlo con `contador-guatemala` y programarlo); obligatorio antes del primer cliente en producción.** Apertura de Activos fijos con el auxiliar completo: costo, construcciones en curso y depreciación acumulada al día anterior al inicio, con el mismo criterio que la cuadratura. No cuenta dos veces lo que ya tiene partida propia vigente (un cierre registrado tarde). La vista previa separa «carga inicial» de «movimientos posteriores». Pruebas: el mayor iguala al auxiliar el día del inicio con meses cerrados antes, activos comprados antes, un cierre tardío y apertura armada de nuevo, y un activo dado de baja antes. Al terminar se revisa si el mensaje de `mes_en_la_apertura` puede ser más preciso. Lo diseña `arquitecto-de-datos` y lo valida `contador-guatemala` | backend + frontend chico | CT-ORI | — |
+| **CT-ORI-b** | **Hecho (servidor, 2026-12-22; «CT-ORI-b hecho» al final, con decisiones y pendientes; migraciones de Contabilidad `0023` y `0024`; falta la pantalla de la vista previa y la validación de `contador-guatemala` antes de unirlo); obligatorio antes del primer cliente en producción.** Apertura de Activos fijos con el auxiliar completo: costo, construcciones en curso y depreciación acumulada al día anterior al inicio, con el mismo criterio que la cuadratura. No cuenta dos veces lo que ya tiene partida propia vigente (un cierre registrado tarde). La vista previa separa «carga inicial» de «movimientos posteriores». Pruebas: el mayor iguala al auxiliar el día del inicio con meses cerrados antes, activos comprados antes, un cierre tardío y apertura armada de nuevo, y un activo dado de baja antes. Al terminar se revisa si el mensaje de `mes_en_la_apertura` puede ser más preciso. Lo diseña `arquitecto-de-datos` y lo valida `contador-guatemala` | backend + frontend chico | CT-ORI | — |
 | **CT-INV-a** (**hecho** 2026-12-22, servidor; ver «CT-INV-a: hecho» al final) | Validado por `contador-guatemala` el 2026-12-22 (C-1 a C-8), con las correcciones de la revisión ya hechas. Roles de inventario, puente de compras de inventario, recepción, devoluciones a proveedor, entradas, salidas (la venta y su devolución quedan en espera), faltantes y sobrantes, deterioro, anulaciones, bloqueo del tipo de inventario, saldos para la apertura y la cuadratura. Migraciones de Libro de compras, Inventarios (incluida la `0031`) y Contabilidad | backend | — | C-1 a C-7 |
 | CT-INV-ac | Pantallas: enlaces por rubro y por causa (`cuentasPorLlave`), error del tipo del artículo, «con soporte» / «sin soporte», días de aviso del puente, aviso de la nota de crédito sin marca y su clave, y las ayudas de la existencia inicial y del retiro del dueño. De la segunda revisión: la ayuda de la carga inicial («Si una factura anterior al inicio se va a registrar en el libro de compras, no la incluya también en los saldos iniciales») y el motivo visible de la marca `sin_partida` («La compra ya está anulada») | frontend | CT-INV-a | — |
 | **CT-INV-b** | **Obligatorio, junto con CT-INV-a, antes del primer cliente con Inventarios y Contabilidad.** Reparto por salida, costos adicionales, rebajas y recálculos, clave `ajuste_de_lo_salido` y reclasificación por soporte posterior. Además: la rebaja usa la cuenta y el aviso de la nota sin marca; aviso del cierre por la nota de un ejercicio anterior; anular después de cambiar el tipo del artículo (con `arquitecto-de-datos`); llave `recuperacion_de_costos` de `otros_ingresos`. De la segunda revisión (decisión 5): que el puente con saldo salga en el cierre con Inventarios apagado después de usarlo, revisando también el puente de activos; lo confirma y propone `arquitecto-de-datos` | backend | CT-INV-a | — |
@@ -3407,3 +3409,33 @@ Se encontró al revisar y no lo cambia este diseño. La cuadratura mensual muest
   CT-ORI.
 - **P-2.** ¿Activos fijos informa la puente de compras de activos, como ya hace Inventarios con la suya? **a)** Sí, en un paso propio. **b)** El
   contador la escribe en su partida de apertura. Recomendada: **a**.
+
+### CT-ORI-b hecho (2026-12-22, servidor)
+
+Los pasos 1 a 5 de «CT-ORI-b: diseño de datos», como están escritos. Migraciones de Contabilidad `0023_ct_ori_b_apertura_unica` y
+`0024_ct_ori_b_mes_incluido_en_la_apertura`. Activos fijos no lleva migración.
+
+**Decisiones de programación**
+
+1. **Saldos iniciales posteriores a la fecha.** La función de la cuadratura contaba la depreciación de un saldo inicial aunque el
+   corte de su carga fuera posterior a la fecha preguntada (salía una acumulada sin costo). En el corte contable (`cuotasHasta`)
+   ahora solo cuentan los saldos cuyo corte no pasa de la fecha. Los reportes de Activos fijos no cambian.
+2. **Aviso de costos posteriores** en singular cuando es un solo activo («Hay 1 activo en uso o dado de baja…»).
+3. **La carga inicial de una obra** se decide con el corte de la carga, no con la fecha de la apertura (SQL del diseño).
+
+**Para la pantalla (paso 6, falta):** `AperturaDeModuloDto` de la vista previa trae `desglose: Array<{ rol, llave, etiqueta,
+cargaInicial, movimientosPosteriores, total }> | null`, con el dinero como texto con signo (positivo = deudor). Con desglose puede
+venir un módulo con `lineas` vacías (todo quedó en cero): cuenta como «con saldos».
+
+**Pendiente**
+
+- **Validación de `contador-guatemala`** (C-1, C-2 y C-3 de «Por confirmar»), antes de unir el paso. Se programó lo recomendado.
+- **Representante del usuario:** P-1 (bloquear que se deshagan bajas y puestas en uso que recogió la apertura) y P-2 (que Activos
+  fijos informe la puente de compras de activos), cada uno en su propio paso antes del primer cliente si se aprueban.
+- Lo de «Fuera de este paso» sigue igual: el costo que Cultivos cargó sobre un cierre tardío (salida: «Regenerar» el mes del
+  cargo) y el hecho anterior al inicio registrado mientras se arma la apertura (salida: rearmarla).
+- Una apertura armada antes de este paso no se corrige sola: hay que reabrir la carga y cerrarla de nuevo (no hay ninguna en la
+  base de desarrollo).
+- Sin prueba propia por la API: un costo anulado después del corte, un activo dividido alrededor del corte y el bien de control en
+  la apertura (los cubren la cuadratura y sus pruebas, que usan la misma función).
+

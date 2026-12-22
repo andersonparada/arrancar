@@ -1130,6 +1130,11 @@ se calcula una vez en una subconsulta por activo y se agrupa por su columna; las
 consultas del archivo no agrupan. Lo cubre `activos-fijos-saldos-iniciales-contabilidad.api.prueba.ts`: los dobles de las
 pruebas de casos de uso no ejecutan SQL y no podían verlo.
 
+**CT-ORI-b (2026-12-22, sin migración).** La apertura ya no responde solo los saldos iniciales: da el auxiliar completo al
+día anterior al inicio con la misma función que la cuadratura (la depreciación de un mes cuenta desde su último día), y por
+cuenta cuánto vino de la carga inicial (`cargaInicialAl`, que reemplaza a `saldosInicialesAl`). Ver `diseno-contabilidad.md`,
+«CT-ORI-b: diseño de datos» y «CT-ORI-b hecho».
+
 ## 9. Eventos para la futura Contabilidad (`core/contratos/activos-fijos.contratos.ts`)
 
 Se publican en el bus **después de confirmar**. Todos llevan `empresaId`, `activoId`, `claseId`, `incisoFiscal`,

@@ -7620,3 +7620,6 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   tarde, también las que pasaron a otro mes. Sin tablas nuevas: un índice único y la función del disparador de CT-ORI (Contabilidad
   `0023` y `0024`). Falta la validación de `contador-guatemala`. Detalle en `docs/modulos/diseno-contabilidad.md`, «CT-ORI-b: diseño de
   datos (2026-12-22)».
+- **2026-12-22, CT-ORI-b programado (servidor).** La apertura de Activos fijos trae el auxiliar completo, al cancelarla se anulan
+  todas las partidas tardías, la vista previa separa la carga inicial y el mes que la apertura incluye tiene su propio mensaje.
+  Faltan la pantalla de la vista previa y la validación de `contador-guatemala` («CT-ORI-b hecho», mismo documento).
