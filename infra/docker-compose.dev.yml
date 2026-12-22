@@ -9,8 +9,7 @@ services:
     shm_size: 1gb
     # Con varios agentes probando a la vez, los 64 candados por transacción de omisión se acaban («out of shared
     # memory»: cada prueba que siembra o limpia toca cientos de tablas). Más candados, búferes y conexiones.
-    command:
-      [
+    command: [
         'postgres',
         '-c',
         'max_locks_per_transaction=256',
