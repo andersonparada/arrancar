@@ -91,6 +91,11 @@ describe('lo que la orden manda retener del finiquito', () => {
       { enLaLiquidacion: 'porcentaje_de_la_orden' },
       'descuento_porcentaje_de_la_orden_sin_porcentaje',
     ],
+    [
+      '«lo que falta del mes» sin tope por mes',
+      { enLaLiquidacion: 'lo_que_falta_del_mes' },
+      'descuento_lo_que_falta_del_mes_sin_tope_por_mes',
+    ],
     ['indemnización en un embargo común', { alcanzaIndemnizacion: true }, 'descuento_indemnizacion_solo_de_alimentos'],
   ])('rechaza %s', async (_nombre, cambios, codigo) => {
     const respuesta = await crear({ enLaLiquidacion: 'hasta_el_limite', ...cambios });
@@ -128,6 +133,12 @@ describe('lo que la orden manda retener del finiquito', () => {
         embargo.id,
       ]),
     ).rejects.toMatchObject({ constraint: 'descuentos_indemnizacion_solo_de_alimentos' });
+    await expect(
+      comoPropietario(
+        `update planilla.descuentos_programados set en_la_liquidacion = 'lo_que_falta_del_mes' where id = $1`,
+        [embargo.id],
+      ),
+    ).rejects.toMatchObject({ constraint: 'descuentos_lo_que_falta_del_mes' });
   });
 
   it('una vez aplicado en una planilla aprobada, la medida no se cambia (AR010)', async () => {

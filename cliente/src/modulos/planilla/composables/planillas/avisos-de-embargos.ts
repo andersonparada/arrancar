@@ -38,6 +38,14 @@ export const TEXTOS_DE_AVISOS_DE_EMBARGOS: Record<string, TextoDeAviso> = {
       'Se retuvo menos de lo que ordena un embargo porque la ley limita lo embargable. Lo que falta queda pendiente; avise al juzgado si hace falta.',
     gravedad: 'revisar',
   },
+  cuota_del_mes_ya_cubierta: {
+    texto: 'La cuota de este mes ya estaba cubierta: de esta orden no se retuvo nada en el finiquito.',
+    gravedad: 'informativo',
+  },
+  cuota_del_mes_con_faltante: {
+    texto: 'Falta una parte de la cuota de este mes.',
+    gravedad: 'informativo',
+  },
   neto_bajo_minimo_por_embargo: {
     texto: 'Con el embargo, el neto de la persona queda debajo del mínimo que la empresa protege. Revise el recibo.',
     gravedad: 'revisar',

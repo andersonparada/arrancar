@@ -40,6 +40,19 @@ describe('sin planilla.embargos.ver', () => {
     ]);
   });
 
+  it('los de la cuota del mes salen sin cifra, clase ni causa; y sin montos, sin la cifra', () => {
+    const faltante = { codigo: 'cuota_del_mes_con_faltante', detalle: 'descuento-1', monto: '400.00' };
+    const recibo = reciboDePrueba({ avisos: [faltante] });
+
+    expect(proyectarMontosDeRecibo(recibo, { verMontos: true }).avisos).toEqual([
+      { codigo: 'cuota_del_mes_con_faltante', detalle: null },
+    ]);
+    expect(sinPermiso('cuota_del_mes_ya_cubierta')).toEqual([{ codigo: 'cuota_del_mes_ya_cubierta', detalle: null }]);
+    expect(proyectarMontosDeRecibo(recibo, { verMontos: false, verEmbargos: true }).avisos).toEqual([
+      { codigo: 'cuota_del_mes_con_faltante', detalle: 'descuento-1' },
+    ]);
+  });
+
   it('lo que no es de embargos sale igual', () => {
     for (const codigo of ['saldo_de_deuda_sin_cubrir', 'ajuste_reducido_al_limite_legal', 'salario_bajo_el_minimo']) {
       expect(sinPermiso(codigo)).toEqual(reciboCon(codigo).avisos);
@@ -60,7 +73,12 @@ describe('con planilla.embargos.ver', () => {
 });
 
 describe('la clasificación de los códigos', () => {
-  const EMISORES = ['avisos-de-embargos.ts', 'avisos-de-lo-fijado.ts', 'finiquito/avisos-de-descuentos.ts'];
+  const EMISORES = [
+    'avisos-de-embargos.ts',
+    'avisos-de-lo-fijado.ts',
+    'finiquito/avisos-de-descuentos.ts',
+    'finiquito/avisos-de-la-cuota-del-mes.ts',
+  ];
 
   it.each(EMISORES)('todo código que emite %s está clasificado', (archivo) => {
     const fuente = readFileSync(new URL(`../../../dominio/calculo/${archivo}`, import.meta.url), 'utf8');

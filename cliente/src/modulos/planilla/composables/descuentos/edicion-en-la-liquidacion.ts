@@ -1,5 +1,5 @@
 import { textoDeEdicion, textoONulo } from '@/modulos/core/utilidades/edicion';
-import type { Descuento, MedidaEnLaLiquidacion } from '../../servicios/descuentos.tipos';
+import type { Descuento, FormaDeDescuento, MedidaEnLaLiquidacion } from '../../servicios/descuentos.tipos';
 
 /** Lo que pide la ventana de un embargo sobre cómo se retiene en el finiquito, como texto. */
 export interface EdicionEnLaLiquidacion {
@@ -27,15 +27,19 @@ export const NOMBRES_DE_MEDIDA: Record<MedidaEnLaLiquidacion, string> = {
   monto_ordenado: 'Un monto que la orden fija',
   no_alcanza: 'La orden no alcanza el finiquito',
   porcentaje_de_la_orden: 'El porcentaje de la orden',
+  lo_que_falta_del_mes: 'Solo lo que falte de la cuota del mes',
 };
 
 /** Qué hace el finiquito con cada medida, para que quien registra la elija leyendo la orden. */
 export const AYUDA_DE_MEDIDA: Record<MedidaEnLaLiquidacion, string> = {
   hasta_el_limite:
-    'La orden manda retener todo lo que la ley permita embargar del finiquito. Es lo más común en alimentos cuando dice «salario y prestaciones».',
-  monto_ordenado: 'La orden fija cuánto retener del finiquito: escriba ese monto.',
+    'Elíjala solo si la orden manda retener del finiquito todo lo que la ley permita, o el porcentaje máximo. Si la orden solo fija una cuota por mes, no la use. La cuota del mes no limita esta retención.',
+  monto_ordenado:
+    'La orden fija cuánto retener del finiquito: escriba ese monto. Se retiene aparte de la cuota del mes.',
   no_alcanza:
-    'La orden habla solo del salario ordinario: del finiquito no se retiene nada, pero se avisa que el embargo sigue vigente.',
+    'La orden habla solo del salario ordinario: del finiquito no se retiene nada, pero se avisa que el embargo sigue vigente. Si la orden no es clara, consulte al juzgado antes de pagar.',
+  lo_que_falta_del_mes:
+    'La orden solo manda cubrir la cuota de cada mes: del finiquito se retiene lo que la planilla del mes no alcanzó a cubrir. Solo sirve cuando la orden se descuenta con tope por mes.',
   porcentaje_de_la_orden:
     'Del finiquito se retiene el mismo porcentaje de la orden. Solo sirve cuando la orden se descuenta como porcentaje.',
 };
@@ -60,8 +64,13 @@ export function camposDeLaMedida(edicion: EdicionEnLaLiquidacion, esAlimentos: b
 const ES_MONTO = /^\d+(\.\d{1,2})?$/;
 
 /** Lo que falta de la medida, dicho como corregirlo. */
-export function erroresEnLaLiquidacion(edicion: EdicionEnLaLiquidacion): Record<string, string> {
+export function erroresEnLaLiquidacion(
+  edicion: EdicionEnLaLiquidacion & { forma: FormaDeDescuento },
+): Record<string, string> {
   if (edicion.enLaLiquidacion === null) return { enLaLiquidacion: MENSAJE_DE_LA_MEDIDA };
+  if (edicion.enLaLiquidacion === 'lo_que_falta_del_mes' && edicion.forma !== 'monto_mensual') {
+    return { enLaLiquidacion: 'Esta opción solo sirve cuando la orden se descuenta con tope por mes.' };
+  }
   if (edicion.enLaLiquidacion !== 'monto_ordenado') return {};
   const monto = textoONulo(edicion.montoEnLaLiquidacion.replace(',', '.'));
   if (monto === null) return { montoEnLaLiquidacion: 'Escriba el monto que la orden manda retener del finiquito.' };

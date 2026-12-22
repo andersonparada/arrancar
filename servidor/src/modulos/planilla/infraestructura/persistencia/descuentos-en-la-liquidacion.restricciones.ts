@@ -7,8 +7,16 @@ type Columnas = Record<
 >;
 
 const MEDIDAS = sql.raw(
-  ['no_alcanza', 'porcentaje_de_la_orden', 'hasta_el_limite', 'monto_ordenado'].map((m) => `'${m}'`).join(', '),
+  ['no_alcanza', 'porcentaje_de_la_orden', 'hasta_el_limite', 'monto_ordenado', 'lo_que_falta_del_mes']
+    .map((m) => `'${m}'`)
+    .join(', '),
 );
+
+const faltaDelMesSoloConTopeMensual = (t: Columnas) =>
+  check(
+    'descuentos_lo_que_falta_del_mes',
+    sql`${t.enLaLiquidacion} is distinct from 'lo_que_falta_del_mes' or ${t.forma} = 'monto_mensual'`,
+  );
 
 /**
  * Cómo se retiene una orden en el finiquito (PL-8f, §37.3): la medida es obligatoria en los embargos y nula en las demás
@@ -31,6 +39,7 @@ export const reglasDeLaLiquidacion = (t: Columnas) => [
         and (${t.montoTotal} is null or ${t.montoEnLaLiquidacion} <= ${t.montoTotal})))
       and (${t.enLaLiquidacion} is distinct from 'porcentaje_de_la_orden' or ${t.forma} = 'porcentaje')`,
   ),
+  faltaDelMesSoloConTopeMensual(t),
   check(
     'descuentos_indemnizacion_solo_de_alimentos',
     sql`not ${t.alcanzaIndemnizacion}

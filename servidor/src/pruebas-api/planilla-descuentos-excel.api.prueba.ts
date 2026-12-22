@@ -170,13 +170,17 @@ describe('Excel de descuentos', () => {
     expect(await descuentosDe()).toHaveLength(antes);
   });
 
-  it('un embargo con «En la liquidación» vacía da error en esa fila y columna y no se rellena solo (PL-8f)', async () => {
+  it('un embargo con «En la liquidación» vacía, o que no va con su forma, da error en su fila y columna (PL-8f)', async () => {
     const antes = (await descuentosDe()).length;
+    const sinTopePorMes = deEmbargo({ 14: 'Solo lo que falte de la cuota del mes' });
 
-    const respuesta = await subir(cuenta.propietario, await archivo([deEmbargo()]), false);
+    const respuesta = await subir(cuenta.propietario, await archivo([deEmbargo(), sinTopePorMes]), false);
 
     expect(respuesta.cuerpo.guardado).toBe(false);
-    expect(respuesta.cuerpo.errores).toEqual([expect.objectContaining({ fila: 2, columna: 'En la liquidación' })]);
+    expect(respuesta.cuerpo.errores).toEqual([
+      expect.objectContaining({ fila: 2, columna: 'En la liquidación' }),
+      expect.objectContaining({ fila: 3, columna: 'En la liquidación' }),
+    ]);
     expect(await descuentosDe()).toHaveLength(antes);
   });
 

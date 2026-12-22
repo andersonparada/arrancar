@@ -19,6 +19,12 @@ describe('lo que el embargo retiene en el finiquito', () => {
     expect(erroresDeDescuento({ ...base, montoEnLaLiquidacion: '1500,50' })).toEqual({});
   });
 
+  it('«lo que falta del mes» solo se acepta con tope por mes', () => {
+    const conCuota = nueva({ ...orden, enLaLiquidacion: 'lo_que_falta_del_mes' });
+    expect(erroresDeDescuento(conCuota).enLaLiquidacion).toContain('tope por mes');
+    expect(erroresDeDescuento({ ...conCuota, forma: 'monto_mensual' })).toEqual({});
+  });
+
   it('manda el monto solo con «monto ordenado» y la indemnización solo en alimentos que alcanzan el finiquito', () => {
     const conMonto = datosDelDescuento(
       nueva({

@@ -26,6 +26,7 @@ export const MEDIDAS_EN_LA_LIQUIDACION = [
   'porcentaje_de_la_orden',
   'hasta_el_limite',
   'monto_ordenado',
+  'lo_que_falta_del_mes',
 ] as const;
 
 export type ClaseDeDescuento = (typeof CLASES_DE_DESCUENTO)[number];

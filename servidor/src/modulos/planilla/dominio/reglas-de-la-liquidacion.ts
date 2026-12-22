@@ -3,6 +3,7 @@ import {
   DescuentoEnLaLiquidacionRequerido,
   DescuentoEnLaLiquidacionSoloDeEmbargos,
   DescuentoIndemnizacionSoloDeAlimentos,
+  DescuentoLoQueFaltaDelMesSinTopePorMes,
   DescuentoMontoEnLaLiquidacionInvalido,
   DescuentoPorcentajeDeLaOrdenSinPorcentaje,
 } from './errores-de-descuento-en-la-liquidacion.js';
@@ -28,13 +29,17 @@ function validarMonto(datos: DatosDeDescuento): void {
 
 /** La medida: obligatoria en los embargos y ausente en las demás clases. */
 function validarMedida(datos: DatosDeDescuento): void {
+  if (datos.enLaLiquidacion === 'lo_que_falta_del_mes' && datos.forma !== 'monto_mensual') {
+    throw new DescuentoLoQueFaltaDelMesSinTopePorMes();
+  }
   if (esEmbargo(datos.clase) && datos.enLaLiquidacion === null) throw new DescuentoEnLaLiquidacionRequerido();
   if (!esEmbargo(datos.clase) && datos.enLaLiquidacion !== null) throw new DescuentoEnLaLiquidacionSoloDeEmbargos();
 }
 
 /**
  * Lo que la orden manda retener del finiquito (PL-8f): la medida es obligatoria en los embargos y no existe en los demás;
- * el monto solo va con «monto ordenado»; «porcentaje de la orden» exige una orden en porcentaje; y solo una orden de
+ * el monto solo va con «monto ordenado»; «porcentaje de la orden» exige una orden en porcentaje y «lo que falta del mes», una
+ * con tope por mes; y solo una orden de
  * alimentos que alcanza la liquidación alcanza la indemnización.
  * @throws DatoInvalido de la familia `DescuentoEnLaLiquidacion*`.
  */

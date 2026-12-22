@@ -7,6 +7,7 @@ import type { DescuentoDeCalculo } from '../entrada.js';
 import type { EmbargoFijado } from '../embargos-fijados.js';
 import type { AvisoDeRecibo, LineaCalculada } from '../salida.js';
 import { esAlimentosVigentes } from '../orden-de-embargos.js';
+import { avisosDeLaCuotaDelMes } from './avisos-de-la-cuota-del-mes.js';
 import type { CausaDelSaldo } from './deudas-del-finiquito.js';
 import type { PisoDelFiniquito } from './piso-del-finiquito.js';
 
@@ -120,7 +121,7 @@ const avisosDeAjustesReducidos = (resumen: ResumenDeAvisos): AvisoDeRecibo[] =>
 
 /**
  * Los avisos de los descuentos del finiquito, sin cifras (§23.5): `embargo_sin_margen`, `embargo_excede_limite`,
- * `embargo_fijado_excede_limite` y los de lo fijado a mano, `indemnizacion_no_embargable`, `embargo_activo_en_terminacion` por cada orden que sigue,
+ * `embargo_fijado_excede_limite` y los de lo fijado a mano, los de la cuota del mes, `indemnizacion_no_embargable`, `embargo_activo_en_terminacion` por cada orden que sigue,
  * `saldo_de_deuda_sin_cubrir` por cada deuda que no se cubrió y `limite_de_voluntarios_sobre_el_tope`.
  */
 export function avisosDeLosDescuentosDelFiniquito(resumen: ResumenDeAvisos): AvisoDeRecibo[] {
@@ -132,6 +133,7 @@ export function avisosDeLosDescuentosDelFiniquito(resumen: ResumenDeAvisos): Avi
     ...avisosDeLoPendiente(resumen.embargos.lineas).map((pendiente) => ({ ...pendiente, causa: 'limite_legal' })),
     ...resumen.embargos.avisos,
     ...avisosDeEmbargosActivos(resumen),
+    ...avisosDeLaCuotaDelMes(resumen.contexto, resumen.fijados),
     ...avisosDeIndemnizacionNoEmbargable(resumen),
     ...avisosDelMinimo(resumen),
     ...avisosDeAjustesReducidos(resumen),

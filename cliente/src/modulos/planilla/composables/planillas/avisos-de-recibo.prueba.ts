@@ -227,3 +227,24 @@ describe('el aviso neutro del embargo', () => {
     expect(gravedadDeAviso('embargo_por_revisar')).toBe('destacado');
   });
 });
+
+describe('avisos de la cuota del mes en el finiquito', () => {
+  it('dice el faltante con su cifra a quien ve embargos y montos', () => {
+    const texto = textoDeAvisoDeRecibo('cuota_del_mes_con_faltante', { detalle: 'd1', monto: '400.00' });
+    expect(texto).toContain('400.00');
+    expect(texto).toContain('planilla ordinaria');
+  });
+
+  it('sin ver embargos dice solo que falta una parte', () => {
+    expect(textoDeAvisoDeRecibo('cuota_del_mes_con_faltante', { detalle: null })).toBe(
+      'Falta una parte de la cuota de este mes.',
+    );
+  });
+
+  it('los dos son avisos informativos de embargos', () => {
+    for (const codigo of ['cuota_del_mes_ya_cubierta', 'cuota_del_mes_con_faltante']) {
+      expect(esAvisoDeEmbargo(codigo)).toBe(true);
+      expect(gravedadDeAviso(codigo)).toBe('informativo');
+    }
+  });
+});

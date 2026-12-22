@@ -53,9 +53,16 @@ describe('finiquito: embargos según la medida de la orden (PL-8f)', () => {
   });
 
   it('el tope por mes solo toma lo que falta del mes, sumando lo que ya retuvo la ordinaria', () => {
-    const orden = comun('c1', { forma: 'monto_mensual', cuota: 30_000, descontadoEnElMes: 25_000 });
+    const orden = comun('c1', {
+      forma: 'monto_mensual',
+      cuota: 30_000,
+      descontadoEnElMes: 25_000,
+      enLaLiquidacion: 'lo_que_falta_del_mes',
+    });
 
     expect(deId(reciboCon([VACACIONES], datosDe([orden])), 'c1')?.monto).toBe(5_000);
+    const alLimite = reciboCon([VACACIONES], datosDe([{ ...orden, enLaLiquidacion: 'hasta_el_limite' }]));
+    expect(deId(alLimite, 'c1')?.monto).toBe(35_000);
   });
 
   it('el aguinaldo y el Bono 14 solo entran en la base si la orden los alcanza', () => {

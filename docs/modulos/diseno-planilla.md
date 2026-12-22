@@ -2875,7 +2875,7 @@ contrato S6).
 | PL-8f-M | Partir sola una orden mixta (pensión corriente y atrasos de más de seis meses) por tramos; hoy se registra en dos descuentos con el mismo expediente (novena revisión de PL-8f, punto 6) | backend y frontend | PL-8f | Pendiente; mejora posterior |
 | PL-8f-B | Bloquear los descuentos (`for update`, en orden de id) antes del control del saldo, para que dos planillas aprobadas a la vez no descuenten dos veces el mismo saldo; **antes del primer cliente** (décima revisión de PL-8f) | backend | PL-8f | Pendiente |
 | PL-8f-L | Llave compuesta de los descuentos hacia `trabajadores` con `ON UPDATE CASCADE`, cuidando `actualizado_en`, junto con la evaluación de `relacion_id`; con las demás ramas de Planilla ya unidas (décima revisión de PL-8f) | `arquitecto-de-datos` y backend | PL-8f | Pendiente |
-| PL-8f-C | Cotejo con el texto oficial del CT (arts. 82, 96, 97 y 99) y del CPCyM (art. 307), incluidos el reingreso con el mismo patrono y la responsabilidad del patrono que no retiene; hasta entonces los textos no citan artículo (décima revisión de PL-8f) | `abogado-laboral-guatemala` | PL-8f | Pendiente |
+| PL-8f-C | Cotejo con el texto oficial del CT (arts. 82, 96, 97 y 99) y del CPCyM (art. 307), incluidos el reingreso con el mismo patrono y la responsabilidad del patrono que no retiene; hasta entonces los textos no citan artículo (décima revisión de PL-8f). La undécima revisión suma cotejar que el tope del mes de la pensión no limita lo ordenado del finiquito (CT arts. 82, 96 y 97; CPCyM art. 307) | `abogado-laboral-guatemala` | PL-8f | Pendiente |
 | PL-NX **(servidor y cliente hechos y corregidos 2026-12-21, §26.8; segunda revisión del aviso de exceso hecha el 2026-12-21; pendientes: el cotejo de artículos con el DCA y, en una fase posterior, la prestación mayor que la de ley por pacto o contrato, §26.8 nº 4)** | Excel de novedades de monto de aguinaldo y Bono 14 con la columna «Período de la prestación» y su prueba de importación (§26.7 punto 2 b). Hoy **no existe** un Excel de novedades (ni ruta ni permiso de importar): se crea con el generador de recursos y el motor de `core/intercambio`, con el período propuesto por la regla de §26.7 cuando falte | backend y frontend | PL-FT | Hecho |
 | **PL-FT** [§23] | Liquidación de fin de relación o de temporada (§23.4): `computos_de_finiquito`, `periodo_de_prestacion` en novedades y líneas, único de finiquito por relación, disparador hermano de relaciones, `TerminarRelacionesEnLote`, motor de finiquito, constancia en PDF, configuración de §23.4.6, evento con `relacionesLiquidadas`. **Corrección (§29):** `computos_de_finiquito.provisionado` debe incluir el saldo inicial (usa la función única de saldo de provisión de PL-CT) **[§31.4 3: si el trabajador termina con saldo de anticipo, proponer primero descontarlo de la liquidación (CT art. 99, dentro de los límites del art. 97) y solo después ofrecer condonar; pendiente]** | backend | PL-6, PL-7, PL-CR | Validación del contador (promedios, divisor, P-31, P-33) y del abogado (P-32) |
 | PL-FTc [§23] | Nueva planilla de finiquito, pestaña Cómputo, «Terminar temporada», constancia | frontend | PL-FT, PL-6c | — |
@@ -9873,6 +9873,127 @@ _No escalo nada. No se crea ninguna clave de configuración. PL-8f no se une sin
 - 2, 3 y 5: migración `0074` (`planilla.descuentos_vigentes_de`, el candado corregido, la reubicación y el comentario de `entra_al_finiquito` como `COMMENT ON FUNCTION`, porque la 0072 no se edita).
 - 4: `dominio/calculo/avisos-de-descuentos-por-rotulo.ts`; el cliente tiene el texto de `embargo_por_revisar`.
 - Las pruebas usan fechas propias de sus escenarios (el candado se simula moviendo `calculada_en` y `actualizado_en` con el dueño de la base).
+
+#### Respuesta del representante del usuario (2026-12-22): PL-8f, undécima revisión (el tope del mes en el finiquito)
+
+_La decidí con el criterio del dueño, que puede revisarla y cambiarla. Mandan estos antecedentes:_
+- _§22.13 PE-1 (manda la orden; no retener menos de lo ordenado);_
+- _la decisión 3 del 2026-12-16 (cada orden dice cómo se mide en el finiquito);_
+- _la octava revisión (`monto_ordenado` se retiene una sola vez por persona) y el punto 4 de la décima (clasificación de los avisos);_
+- _el principio de soportar los dos casos cuando ambos existen._
+
+_No escalo nada. No se crea ninguna clave de configuración. PL-8f no se une sin los puntos 1 a 5 y las pruebas del punto 6._
+
+**Qué reemplaza**
+- La línea de la decisión 1 del 2026-12-16 «`monto_mensual` solo toma lo que falta para el tope del mes»: ahora vale solo para la medida `lo_que_falta_del_mes`.
+- La fila `monto_mensual` de la tabla del punto 1 de la octava revisión: igual.
+- En §37, la lista de medidas (columna, constante y check) y la frase «No se cambia la función» del tope mensual.
+
+**Resumen de los dictámenes**
+- **abogado-laboral-guatemala: correcto con ajustes.**
+  - El hallazgo es cierto. El tope del mes no rige `monto_ordenado` (certeza alta) ni `hasta_el_limite` (certeza media-alta). La cuota mensual es la forma de cobrar la pensión del salario, no un límite legal.
+  - La ayuda de `hasta_el_limite` llevaría a retener de más: una orden de «Q1,500 mensuales sobre salario y prestaciones» no manda retener el 50 % de la liquidación.
+  - Lo retenido en el finiquito no debe dar por cubierta la pensión del mes en la ordinaria.
+  - Pide avisar si falta parte de la cuota del mes, y no sumarla sola al finiquito.
+  - No creía necesaria una quinta medida. No pudo leer el texto oficial de la ley.
+- **arquitecto-de-datos: hallazgo correcto.**
+  - `forma` y `cuota` miden la ordinaria; `en_la_liquidacion` y su monto miden el finiquito.
+  - Encontró el mismo cruce al revés en `descontado_de_los_descuentos` (0072).
+  - Recomienda la medida `lo_que_falta_del_mes`, con su check, y un aviso cuando la cuota ya esté cubierta.
+- **representante-del-usuario (dictamen previo de esta ronda):** las mismas decisiones de fondo. Este texto lo reemplaza y cambia tres cosas:
+  - la medida nueva se llama `lo_que_falta_del_mes`, no `cuota_del_mes`;
+  - se agregan los dos avisos informativos;
+  - la orden que manda un monto fijo y lo que falte del mes va en un solo descuento, no en dos (punto 4).
+
+**1. Qué se pide del finiquito con cada medida (no configurable: es cumplir la orden)**
+
+| `en_la_liquidacion` | Lo que se pide | ¿Rige el tope del mes? |
+|---|---|---|
+| `no_alcanza` | Nada; sale `embargo_activo_en_terminacion` | No aplica |
+| `porcentaje_de_la_orden` | El porcentaje de la orden (solo con forma `porcentaje`) | No aplica |
+| `lo_que_falta_del_mes` (nueva, solo con forma `monto_mensual`) | La cuota mensual menos lo ya retenido en el mes | Sí |
+| `monto_ordenado` | El monto ordenado menos lo que esa orden ya tomó en otros finiquitos | No |
+| `hasta_el_limite` | Toda la base que la orden alcanza | No |
+
+- En todas rigen además el saldo de la orden, los porcentajes de ley, el tope conjunto, la prelación y las fuentes que alcanza.
+- **Por qué la medida nueva:** al quitar el tope en las otras dos, se perdería la orden que solo manda completar la pensión del mes. Registrarla como `monto_ordenado` por la diferencia no alcanza: ese resto cambia con cada planilla, y la orden ya no se puede editar desde la primera planilla aprobada.
+
+**2. La cuenta del mes (no configurable)**
+- Lo retenido por un embargo en un finiquito suma a la cuota del mes **solo** si su medida es `lo_que_falta_del_mes`. Con las demás, la ordinaria del mismo mes retiene su cuota completa, también tras un reingreso.
+- El saldo de la orden cuenta siempre todo lo retenido. `tomado`, `aprobado` y `en_finiquitos` no cambian. Los descuentos que no son embargo siguen como están.
+- En `descontado_de_los_descuentos`, el filtro de `en_el_mes` agrega: `p.tipo <> 'finiquito' or d.en_la_liquidacion is null or d.en_la_liquidacion = 'lo_que_falta_del_mes'`.
+- `descontandoLoAnterior` aplica la misma regla entre recibos de un mismo finiquito.
+
+**3. Datos**
+- `lo_que_falta_del_mes` se agrega a `descuentos_en_la_liquidacion_valida`, `MEDIDAS_EN_LA_LIQUIDACION`, el DTO, el Excel y el formulario.
+- Check nuevo `descuentos_lo_que_falta_del_mes`: `en_la_liquidacion is distinct from 'lo_que_falta_del_mes' or forma = 'monto_mensual'`. El dominio valida lo mismo con un error propio de `DatoInvalido`, que sale en el campo.
+- Migraciones nuevas, con los siguientes números libres: los checks en una generada y la función en una `--custom`, con `create or replace` y la misma firma. No se editan de la 0067 a la 0074.
+- No se convierte ningún dato. La combinación `monto_mensual` con `monto_ordenado` sigue siendo válida.
+
+**4. Textos del formulario**
+
+| Medida | Nombre | Ayuda |
+|---|---|---|
+| `lo_que_falta_del_mes` | Solo lo que falte de la cuota del mes | «La orden solo manda cubrir la cuota de cada mes: del finiquito se retiene lo que la planilla del mes no alcanzó a cubrir. Solo sirve cuando la orden se descuenta con tope por mes.» |
+| `hasta_el_limite` | Sin cambio | «Elíjala solo si la orden manda retener del finiquito todo lo que la ley permita, o el porcentaje máximo. Si la orden solo fija una cuota por mes, no la use. La cuota del mes no limita esta retención.» |
+| `monto_ordenado` | Sin cambio | «La orden fija cuánto retener del finiquito: escriba ese monto. Se retiene aparte de la cuota del mes.» |
+| `no_alcanza` | Sin cambio | Se conserva y se agrega: «Si la orden no es clara, consulte al juzgado antes de pagar.» |
+
+- Se quita «Es lo más común en alimentos cuando dice "salario y prestaciones"».
+- **Orden que manda un monto fijo del finiquito y además lo que falte de la cuota del mes:** se registra en **un solo descuento** con `monto_ordenado`, y el operador ajusta la línea del finiquito con su motivo para sumar el faltante. No se parte en dos descuentos, porque la cuota mensual se cobraría dos veces en la ordinaria. La orden mixta de la novena revisión (pensión corriente y atrasos) no cambia.
+
+**5. Avisos (siempre; no bloquean)**
+- Si la ley no deja retener todo lo pedido, la línea queda visible con `embargo_sin_margen` o `embargo_excede_limite`, según las reglas que ya existen, y con su pendiente. En `hasta_el_limite`, `pendienteDel` no cambia.
+- `cuota_del_mes_ya_cubierta`, con `lo_que_falta_del_mes` y la cuota completa: «La cuota de este mes ya estaba cubierta: de esta orden no se retuvo nada en el finiquito.» No queda pendiente.
+- `cuota_del_mes_con_faltante`, con `monto_mensual` y `monto_ordenado`, si lo retenido en el mes no llega a la cuota: «Falta Q x de la cuota de este mes. Calcule primero la planilla ordinaria y confirme en la orden si el monto del finiquito incluye ese faltante.» El faltante nunca se suma solo.
+- Los dos códigos entran en la clasificación del punto 4 de la décima revisión como «mismo código, sin `detalle`, `clase` ni `causa`». Sin `planilla.embargos.ver`, el segundo se muestra sin la cifra: «Falta una parte de la cuota de este mes.»
+- Ninguna orden que alcance el finiquito queda en Q0 sin explicación, salvo que su saldo o su monto ordenado ya esté agotado.
+
+**6. Pruebas obligatorias antes de unir**
+
+De dominio, sin IGSS, ISR ni otros embargos. En alimentos (vigentes), la cuota es de Q1,500 al mes, ya cubierta, y la única base es la indemnización alcanzada:
+
+| Caso | Resultado |
+|---|---|
+| `monto_ordenado` de Q10,000, base de Q40,000 | Q10,000 |
+| Lo mismo, base de Q12,000 | Q6,000 (50 %), pendiente de Q4,000 y `embargo_excede_limite` |
+| Lo mismo, base de Q40,000 y Q4,000 ya tomados en otro finiquito | Q6,000 |
+| `hasta_el_limite`, base de Q12,000 | Q6,000 |
+| Lo mismo, con saldo de Q2,000 | Q2,000 |
+| `monto_ordenado` de Q10,000 con saldo de Q2,000 | Q2,000 |
+| `lo_que_falta_del_mes` | Q0, sin pendiente y con `cuota_del_mes_ya_cubierta` |
+| Embargo común, cuota de Q300 con Q250 retenidos, vacaciones de Q1,000, salario sobre el mínimo, `lo_que_falta_del_mes` | Q50 (es la prueba actual «el tope por mes solo toma lo que falta del mes», con la medida nueva) |
+| Lo mismo con `hasta_el_limite` | Q350 (35 %) |
+| `monto_ordenado` con parte de la cuota del mes sin cubrir | Solo el monto ordenado, con `cuota_del_mes_con_faltante` |
+
+- Dos relaciones en un finiquito: `lo_que_falta_del_mes` se comparte si terminan en el mismo mes, y no entre meses distintos. Con `monto_ordenado` y `hasta_el_limite` el mes no influye.
+- De API:
+  - Un finiquito aprobado que retuvo Q10,000 con `monto_ordenado` y una ordinaria del mismo mes calculada después, con salario suficiente: la ordinaria retiene Q1,500. Lo mismo con `hasta_el_limite`.
+  - Con `lo_que_falta_del_mes`, lo que retuvo el finiquito sí baja la cuota de la ordinaria.
+  - `lo_que_falta_del_mes` con otra forma: se rechaza por formulario y por Excel.
+  - Los dos avisos nuevos sin `planilla.embargos.ver`: sin cifra, clase ni causa.
+
+**7. Configuración**
+
+| Tema | Valor | Quién lo cambia |
+|---|---|---|
+| Medida de cada orden en el finiquito | Sin valor propuesto; se elige leyendo la orden | Quien registra el embargo, en cada orden |
+| El tope del mes solo rige en `lo_que_falta_del_mes` | Siempre | Nadie: recortar lo ordenado expone a la empresa ante el juzgado |
+| Porcentajes de embargo | Los actuales | Soporte, con vigencia |
+| `planilla.embargos.base`, `combinacion` y `al_terminar_la_relacion` | `literal`, `adicional` y `conservar` | Como ya están |
+| Avisos | Siempre | Nadie |
+
+Lo que varía es cada orden, no la empresa: por eso no hay clave por empresa. Vale igual para cualquier rubro, régimen fiscal y período de pago.
+
+**Pendientes, sin frenar la unión**
+- Cotejar con el Diario de Centro América los arts. 82, 96 y 97 del CT, y el texto completo del art. 307 del CPCyM con la consecuencia para quien no retiene. Ya estaba pendiente. Si el texto oficial difiere, lo vuelve a ver `abogado-laboral-guatemala`.
+- La forma final de la función y del check la comprueba `arquitecto-de-datos` al revisar el código.
+
+**Cómo quedó programado (PL-8f, undécima revisión, 2026-12-22).**
+- 1 y 2: `pedido-en-la-liquidacion.ts` (sin el tope del mes salvo en `lo_que_falta_del_mes`) y `descontandoLoAnterior`.
+- 3: migración `0075` (checks) y `0076` (`--custom`, `descontado_de_los_descuentos`); error `descuento_lo_que_falta_del_mes_sin_tope_por_mes`.
+- 4 y 5: nombres y ayudas en el cliente; `avisos-de-la-cuota-del-mes.ts` en el servidor y en el cliente. La cifra del faltante viaja en `monto` del aviso, que no sale sin `planilla.embargos.ver` ni sin `planilla.montos.ver`. El resumen de avisos de la planilla usa el texto corto.
+- El faltante nunca pasa del saldo de la orden, y también sale con la línea ajustada a mano. Con el saldo agotado no sale ninguno de los dos avisos.
 
 ## 37. PL-8f: diseño de datos (2026-12-21)
 

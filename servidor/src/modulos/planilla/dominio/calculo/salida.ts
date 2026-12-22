@@ -54,6 +54,8 @@ export interface AvisoDeRecibo {
   clase?: string;
   /** Con `saldo_de_deuda_sin_cubrir`: por qué quedó el saldo (`limite_legal`, `sin_disponible`, `sin_autorizacion_aguinaldo_bono14`, `monto_desconocido`, `conservado_por_la_empresa`, `ajustado_por_la_empresa` o `saldo_del_descuento`). */
   causa?: string;
+  /** Con `cuota_del_mes_con_faltante`: lo que falta de la cuota, en texto de dinero; sin ver embargos o montos no sale. */
+  monto?: string;
 }
 
 /** Las bases del recibo (`recibos.base_*`), en centavos. */

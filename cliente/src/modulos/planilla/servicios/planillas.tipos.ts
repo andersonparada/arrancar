@@ -75,6 +75,8 @@ export interface AvisoDeRecibo {
   clase?: string;
   /** `limite_legal`, `sin_disponible`, `sin_autorizacion_aguinaldo_bono14`, `monto_desconocido`, `conservado_por_la_empresa`, `ajustado_por_la_empresa` (la empresa descontó menos que el saldo) o `saldo_del_descuento` (el ajuste pasaba del saldo y se redujo a él). */
   causa?: string;
+  /** Con `cuota_del_mes_con_faltante`: lo que falta de la cuota; no llega sin ver embargos o montos. */
+  monto?: string;
 }
 
 /** Lo que un embargo del finiquito tomó de cada fuente, en texto de dinero. */

@@ -40,6 +40,17 @@ export class DescuentoPorcentajeDeLaOrdenSinPorcentaje extends DatoInvalido {
   }
 }
 
+/** «Lo que falta del mes» pide una orden con tope por mes: sin cuota mensual no hay faltante que medir. */
+export class DescuentoLoQueFaltaDelMesSinTopePorMes extends DatoInvalido {
+  readonly codigo = 'descuento_lo_que_falta_del_mes_sin_tope_por_mes';
+
+  constructor() {
+    super('«Solo lo que falte de la cuota del mes» solo sirve cuando la orden se descuenta con tope por mes.', {
+      campo: 'enLaLiquidacion',
+    });
+  }
+}
+
 /** Solo la orden de alimentos, y que alcance la liquidación, alcanza la indemnización (CT arts. 82 y 97). */
 export class DescuentoIndemnizacionSoloDeAlimentos extends DatoInvalido {
   readonly codigo = 'descuento_indemnizacion_solo_de_alimentos';

@@ -19,6 +19,10 @@ const tomadoEn = (recibos: readonly ReciboAnterior[], descuentoId: string): numb
 const sinPasarDeCero = (monto: number | null, tomado: number): number | null =>
   monto === null ? null : Math.max(0, monto - tomado);
 
+/** De un finiquito, un embargo solo suma a la cuota del mes con `lo_que_falta_del_mes`; lo que no es embargo, siempre. */
+const cuentaEnLaCuotaDelMes = ({ enLaLiquidacion }: DescuentoDeCalculo): boolean =>
+  enLaLiquidacion === null || enLaLiquidacion === 'lo_que_falta_del_mes';
+
 /** El descuento como lo ve el recibo siguiente: con lo que ya tomaron los anteriores (PL-8f, §23.5). */
 function loQueQueda(
   descuento: DescuentoDeCalculo,
@@ -27,17 +31,18 @@ function loQueQueda(
 ): DescuentoDeCalculo {
   const delMismoMes = anteriores.filter((recibo) => mesDe(recibo.fechaDeFin) === mesDe(fechaDeFin));
   const tomado = tomadoEn(anteriores, descuento.id);
+  const delMes = cuentaEnLaCuotaDelMes(descuento) ? tomadoEn(delMismoMes, descuento.id) : 0;
   return {
     ...descuento,
     saldo: sinPasarDeCero(descuento.saldo, tomado),
-    descontadoEnElMes: descuento.descontadoEnElMes + tomadoEn(delMismoMes, descuento.id),
+    descontadoEnElMes: descuento.descontadoEnElMes + delMes,
     montoEnLaLiquidacion: sinPasarDeCero(descuento.montoEnLaLiquidacion, tomado),
   };
 }
 
 /**
- * Los datos de un recibo cuando la persona tiene otro anterior en la misma planilla: el saldo es uno solo, el tope por mes
- * se comparte entre fechas de fin del mismo mes y el monto ordenado se retiene una sola vez por persona. Los porcentajes,
+ * Los datos de un recibo cuando la persona tiene otro anterior en la misma planilla: el saldo es uno solo, la cuota del mes
+ * de `lo_que_falta_del_mes` se comparte entre fechas de fin del mismo mes y el monto ordenado se retiene una sola vez por persona. Los porcentajes,
  * los límites legales y el piso se miden en cada recibo sobre su propia base.
  */
 export function descontandoLoAnterior(

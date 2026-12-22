@@ -17,6 +17,8 @@ export type CodigoDeAvisoDeDescuentos =
   | 'embargo_fijado_excede_limite'
   | 'embargo_fijado_desplaza_prelacion'
   | 'embargo_activo_en_terminacion'
+  | 'cuota_del_mes_ya_cubierta'
+  | 'cuota_del_mes_con_faltante'
   | 'neto_bajo_minimo_por_embargo'
   | 'configuracion_de_embargos_no_permitida'
   | 'saldo_de_deuda_sin_cubrir'
@@ -32,6 +34,8 @@ export const TRATAMIENTO_DE_AVISOS_DE_DESCUENTOS: Record<CodigoDeAvisoDeDescuent
   embargo_fijado_excede_limite: 'sin_detalle',
   embargo_fijado_desplaza_prelacion: 'sin_detalle',
   embargo_activo_en_terminacion: 'sin_detalle',
+  cuota_del_mes_ya_cubierta: 'sin_detalle',
+  cuota_del_mes_con_faltante: 'sin_detalle',
   neto_bajo_minimo_por_embargo: 'sin_detalle',
   configuracion_de_embargos_no_permitida: 'sin_detalle',
   saldo_de_deuda_sin_cubrir: 'igual',

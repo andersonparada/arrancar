@@ -526,6 +526,20 @@
       "when": 1797921270720,
       "tag": "0074_ubicacion_de_la_ficha_y_candado_del_finiquito",
       "breakpoints": true
+    },
+    {
+      "idx": 75,
+      "version": "7",
+      "when": 1797924716106,
+      "tag": "0075_lo_que_falta_del_mes",
+      "breakpoints": true
+    },
+    {
+      "idx": 76,
+      "version": "7",
+      "when": 1797924717796,
+      "tag": "0076_cuota_del_mes_solo_de_lo_que_falta",
+      "breakpoints": true
     }
   ]
 }

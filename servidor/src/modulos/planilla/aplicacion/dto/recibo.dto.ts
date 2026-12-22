@@ -3,7 +3,7 @@ import type { Naturaleza, TipoDeConcepto } from '../../dominio/naturalezas.js';
 import type { VistaDeMontos } from './planilla.dto.js';
 import { conEmbargosGenericos, puedeVerEmbargos } from './rotulo-de-embargos.js';
 
-/** Un aviso del cálculo: su código y, si hace falta, un dato corto. Nunca lleva cifras de dinero. */
+/** Un aviso del cálculo: su código y, si hace falta, un dato corto. Su única cifra es `monto`. */
 export interface AvisoDeReciboDto {
   codigo: string;
   detalle: string | null;
@@ -11,6 +11,8 @@ export interface AvisoDeReciboDto {
   clase?: string;
   /** Con `saldo_de_deuda_sin_cubrir`: por qué quedó el saldo (`limite_legal`, `sin_disponible`, `sin_autorizacion_aguinaldo_bono14`, `monto_desconocido`, `conservado_por_la_empresa`, `ajustado_por_la_empresa` o `saldo_del_descuento`). */
   causa?: string;
+  /** Con `cuota_del_mes_con_faltante`: lo que falta de la cuota del mes; sin `planilla.montos.ver` no sale. */
+  monto?: string;
 }
 
 /** Una línea del recibo; el dinero viaja como texto con dos decimales, o `null` sin permiso de ver montos. */
@@ -156,5 +158,6 @@ export function proyectarMontosDeRecibo(recibo: ReciboDto, vista: VistaDeMontos)
     for (const campo of DINERO_DE_LA_LINEA) vacia[campo] = null;
     return { ...linea, ...vacia, repartoPorFuente: null };
   });
-  return { ...visible, ...sinDinero, lineas };
+  const avisos = visible.avisos.map(({ monto: _sinMonto, ...aviso }) => aviso);
+  return { ...visible, ...sinDinero, lineas, avisos };
 }

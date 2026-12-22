@@ -2,6 +2,7 @@ import type { Recibo } from '../../servicios/planillas.api';
 import type { AvisoDeRecibo, LineaDeRecibo } from '../../servicios/planillas.tipos';
 import { textoDelAjusteReducido, textoDelSaldoAjustado } from './avisos-del-saldo-ajustado';
 import { TEXTOS_DE_AVISOS_DE_EMBARGOS, type Gravedad, type TextoDeAviso } from './avisos-de-embargos';
+import { textoDelFaltanteDeLaCuota } from './avisos-de-la-cuota-del-mes';
 import { TEXTOS_DE_FINIQUITO, textoDelSaldoSinCubrir } from './avisos-de-finiquito';
 
 /** Lo que dice cada aviso del cálculo y qué hacer; un código que no se conoce se muestra tal cual. */
@@ -72,19 +73,28 @@ function textoDeSaldo(
   return delAjuste ?? textoDelSaldoSinCubrir(aviso);
 }
 
+/** El texto que depende de los datos del aviso: el faltante de la cuota del mes o un saldo; `null` si rige el general. */
+function textoPropio(
+  codigo: string,
+  aviso: Pick<AvisoDeRecibo, 'clase' | 'causa' | 'monto'> & { detalle?: string | null },
+  linea: LineaDeRecibo | undefined,
+): string | null {
+  return textoDelFaltanteDeLaCuota(codigo, aviso) ?? textoDeSaldo(codigo, aviso, linea);
+}
+
 /**
  * El texto de un aviso; con `saldo_de_deuda_sin_cubrir` o `ajuste_reducido_al_limite_legal` dice de qué clase de saldo se
  * trata y por qué quedó, con las cifras de la línea del recibo cuando se pasan las líneas (`aviso.detalle` es el descuento).
  */
 export function textoDeAvisoDeRecibo(
   codigo: string,
-  aviso?: Pick<AvisoDeRecibo, 'clase' | 'causa'> & { detalle?: string | null },
+  aviso?: Pick<AvisoDeRecibo, 'clase' | 'causa' | 'monto'> & { detalle?: string | null },
   lineas: readonly LineaDeRecibo[] = [],
 ): string {
   const linea = aviso?.detalle
     ? lineas.find(({ descuentoProgramadoId }) => descuentoProgramadoId === aviso.detalle)
     : undefined;
-  const propio = aviso === undefined ? null : textoDeSaldo(codigo, aviso, linea);
+  const propio = aviso === undefined ? null : textoPropio(codigo, aviso, linea);
   return propio ?? TEXTOS[codigo]?.texto ?? codigo.replaceAll('_', ' ');
 }
 

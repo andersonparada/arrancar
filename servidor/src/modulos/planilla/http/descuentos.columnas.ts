@@ -15,6 +15,7 @@ const MEDIDAS = {
   porcentaje_de_la_orden: 'Porcentaje de la orden',
   hasta_el_limite: 'Hasta el límite de ley',
   monto_ordenado: 'Monto ordenado',
+  lo_que_falta_del_mes: 'Solo lo que falte de la cuota del mes',
 };
 const SUBTIPOS = {
   prestamo: 'Préstamo',

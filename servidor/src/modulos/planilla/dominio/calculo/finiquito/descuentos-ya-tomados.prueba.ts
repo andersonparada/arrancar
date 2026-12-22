@@ -37,12 +37,21 @@ describe('un solo saldo para los recibos de la persona', () => {
     expect(dosRecibos([ordenado], { primero: 100_000 })('e')).toEqual([35_000, 5_000]);
   });
 
-  it('el tope por mes se comparte en el mismo mes y no entre meses distintos', () => {
-    const mensual = embargo({ forma: 'monto_mensual', cuota: 40_000 });
+  it('con lo que falta del mes, la cuota se comparte en el mismo mes y no entre meses distintos', () => {
+    const mensual = embargo({ forma: 'monto_mensual', cuota: 40_000, enLaLiquidacion: 'lo_que_falta_del_mes' });
     const enElMismoMes = dosRecibos([mensual], { primero: 100_000, fines: ['2026-02-10', '2026-02-28'] });
 
     expect(enElMismoMes('e')).toEqual([35_000, 5_000]);
     expect(dosRecibos([mensual], { primero: 100_000 })('e')).toEqual([35_000, 40_000]);
+  });
+
+  it('con las demás medidas el mes no influye', () => {
+    const fines: [string, string] = ['2026-02-10', '2026-02-28'];
+    const alLimite = embargo({ forma: 'monto_mensual', cuota: 10_000 });
+    const ordenado = embargo({ ...alLimite, enLaLiquidacion: 'monto_ordenado', montoEnLaLiquidacion: 100_000 });
+
+    expect(dosRecibos([alLimite], { primero: 100_000, fines })('e')).toEqual([35_000, 70_000]);
+    expect(dosRecibos([ordenado], { primero: 100_000, fines })('e')).toEqual([35_000, 65_000]);
   });
 
   it('el aviso de saldo sin cubrir sale solo en el último recibo que mide el descuento', () => {

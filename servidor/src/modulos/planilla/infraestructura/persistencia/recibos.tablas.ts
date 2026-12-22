@@ -20,6 +20,8 @@ export interface AvisoDeRecibo {
   clase?: string;
   /** Con `saldo_de_deuda_sin_cubrir`: por qué quedó el saldo (`limite_legal`, `sin_disponible` o `conservado_por_la_empresa`). */
   causa?: string;
+  /** Con `cuota_del_mes_con_faltante`: lo que falta de la cuota del mes, en texto de dinero. */
+  monto?: string;
 }
 
 /**
