@@ -73,6 +73,7 @@ export const esquemaFiltroDeCompras = z.object({
 
 export const esquemaFiltroDeLineasDelLibro = z.object({
   terceroId: z.uuid().optional(),
+  texto: z.string().trim().max(100).optional(),
   desde: fechaObligatoria().optional(),
   hasta: fechaObligatoria().optional(),
 });

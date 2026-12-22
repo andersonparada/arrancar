@@ -257,6 +257,18 @@ describe('compra de ganado ligada al Libro de compras', () => {
     expect(rechazo.cuerpo.error.mensaje).not.toMatch(/\d+\/\d{4}/);
   });
 
+  it('busca las líneas libres por parte del nombre del proveedor, sin tratar el % como comodín', async () => {
+    const { lineaId } = await documentoDeCompra();
+    const buscar = async (texto: string): Promise<string[]> => {
+      const { cuerpo } = await cuenta.propietario.get(`${COMPRAS}/lineas-del-libro?texto=${encodeURIComponent(texto)}`);
+      return (cuerpo as { lineaDeDocumentoId: string }[]).map((l) => l.lineaDeDocumentoId);
+    };
+
+    expect(await buscar('el quiroa')).toContain(lineaId);
+    expect(await buscar('Finca Inexistente')).toEqual([]);
+    expect(await buscar('%')).toEqual([]);
+  });
+
   it('rechaza ligar una línea de un documento de compra ya anulado', async () => {
     const { documentoId, lineaId } = await documentoDeCompra();
     await cuenta.propietario.post(`${RUTA_DOCUMENTOS}/${documentoId}/anular`, {

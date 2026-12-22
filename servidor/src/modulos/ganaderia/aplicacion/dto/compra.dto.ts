@@ -122,6 +122,8 @@ export interface LineaDelLibroParaLigarDto {
 
 export interface FiltroDeLineasDelLibro {
   terceroId?: string;
+  /** Parte del nombre del proveedor que emitió el documento. */
+  texto?: string;
   desde?: string;
   hasta?: string;
 }

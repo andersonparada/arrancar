@@ -1,4 +1,4 @@
-import { and, desc, eq, gte, inArray, lte, notExists, sql } from 'drizzle-orm';
+import { and, desc, eq, gte, ilike, inArray, lte, notExists, sql } from 'drizzle-orm';
 import { deLaTransaccion } from '../../../core/base-datos/columnas.js';
 import { transaccionEnCurso } from '../../../core/compartido/infraestructura/unidad-de-trabajo-postgres.js';
 import { proveedores } from '../../../terceros/infraestructura/persistencia/proveedores.tablas.js';
@@ -103,8 +103,11 @@ function delTercero(terceroId: string) {
   );
 }
 
+/** El nombre del emisor contiene lo escrito, tal cual: sin los comodines de `like`. */
+const delNombre = (texto: string) => ilike(documentos.nombreEmisor, `%${texto.replace(/[\\%_]/g, '\\$&')}%`);
+
 /** Documento vigente, línea sin compra y los filtros que el operador puso. */
-function condicionDeDisponibles({ terceroId, desde, hasta }: FiltroDeLineasDelLibro) {
+function condicionDeDisponibles({ terceroId, texto, desde, hasta }: FiltroDeLineasDelLibro) {
   const sinCompra = transaccionEnCurso()
     .select({ uno: sql`1` })
     .from(lineasDeCompras)
@@ -113,6 +116,7 @@ function condicionDeDisponibles({ terceroId, desde, hasta }: FiltroDeLineasDelLi
     eq(documentos.estado, 'vigente'),
     notExists(sinCompra),
     terceroId ? delTercero(terceroId) : undefined,
+    texto ? delNombre(texto) : undefined,
     desde ? gte(documentos.fechaEmision, desde) : undefined,
     hasta ? lte(documentos.fechaEmision, hasta) : undefined,
   );
