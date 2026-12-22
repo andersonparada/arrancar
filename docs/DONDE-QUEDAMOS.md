@@ -82,6 +82,9 @@ Actualizado: **2026-11-23** (noche). El usuario pidió seguir mañana. Si otra s
 - **En curso:** flujo `wf_a67473f7-93a` (script `arrancar-tanda-2026-12-21d.js`, base `d8ca5eb2`), que sigue cada paso donde quedó: CU-10
   (decidir y corregir), CU-CT (revisar), PL-8f (corregir), PL-8d (terminar de programar en `wf_4030c791-353-20`; copia en la rama
   `pl-8d-parcial`) y después CU-10c. Los dictámenes ya emitidos están en `herramientas/estado-2026-12-21c.json`.
+- **2026-12-22 (madrugada):** **CU-CT aprobado** (`worktree-wf_215d1554-e1b-63`), por unir. CU-10 y PL-8f agotaron sus tres vueltas con
+  hallazgos acotados; siguen en la tanda `arrancar-tanda-2026-12-22.js` (base `3b4addae`, estado en `herramientas/estado-2026-12-22.json`),
+  con CU-10c detrás de CU-10 y AF-SALDOS (la consulta `saldosInicialesAl` de Activos fijos). PL-8d sigue en el flujo `wf_a67473f7-93a`.
 - **Ojo al retomar un flujo cortado:** `resumeFromRunId` repitió pasos terminados (los pasos corren a la vez y el orden de las llamadas
   cambia). Es mejor un script de continuación con el estado de cada paso, como el `21d`.
 - **Al unir:** CU-8c, CU-10 y CU-CT traen cada una una `0054` de Cultivos; CU-CT y PL-8d, una `0019` de Contabilidad; PL-8f y PL-8d,
