@@ -109,7 +109,9 @@ function reglasDelPago(t: Columnas) {
           and ${t.pagadoPor} is null)
         or (${t.clase} = 'anticipo' and ${t.fechaDePago} is not null
           and ((${t.formaDePago} in ('transferencia', 'cheque') and ${t.movimientoId} is not null and ${t.pagador} is null)
-            or (${t.formaDePago} = 'efectivo_sin_banco' and ${t.movimientoId} is null and char_length(trim(${t.pagador})) between 3 and 150)))`,
+            or (${t.formaDePago} = 'efectivo_sin_banco' and ${t.movimientoId} is null and char_length(trim(${t.pagador})) between 3 and 150)
+            or (${t.formaDePago} = 'efectivo_de_retiro' and ${t.movimientoId} is null and ${t.pagador} is null
+              and ${t.pagadoPor} is not null)))`,
     ),
   ];
 }
@@ -123,8 +125,15 @@ export const reglasDeDescuento = (t: Columnas) => [
 ];
 
 /** Los índices de las consultas: por persona y estado, el orden de los embargos y el movimiento de un anticipo. */
-export function indicesDeDescuento(t: Columnas & Record<'empresaId', AnyPgColumn>) {
+export function indicesDeDescuento(t: Columnas & Record<'empresaId' | 'constanciaNumero', AnyPgColumn>) {
   return [
+    index('descuentos_fecha_de_pago_idx')
+      .on(t.empresaId, t.fechaDePago)
+      .where(sql`${t.fechaDePago} is not null`),
+    /** Para avisar `documento_repetido`; no es único. */
+    index('descuentos_documento_idx')
+      .on(t.empresaId, t.clase, sql`lower(regexp_replace(${t.constanciaNumero}, '\\s+', '', 'g'))`)
+      .where(sql`${t.constanciaNumero} is not null and ${t.estado} <> 'anulado'`),
     index('descuentos_trabajador_idx').on(t.trabajadorId, t.clase, t.fechaDeNotificacion),
     index('descuentos_estado_idx').on(t.empresaId, t.estado),
     uniqueIndex('descuentos_movimiento_unico')

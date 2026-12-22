@@ -15,10 +15,13 @@ export const RECURSO_DE_ANTICIPOS_DE_PLANILLA = 'planilla.anticipos';
 
 type Pagado = EventosDominio['planilla.anticipo_pagado'];
 
-/** De dónde sale el anticipo: el banco de su movimiento o la caja general si se entregó sin banco (§9.3). */
+/** De dónde sale el anticipo: el banco de su movimiento, el efectivo de un retiro o la caja general sin banco (§9.3). */
 function haberDelAnticipo(datos: Pagado, nombre: string): LineaPlanificada {
   if (datos.forma === 'efectivo_sin_banco') {
     return { rol: 'caja_general_de_planilla', debe: 0, haber: datos.montoCentavos };
+  }
+  if (datos.forma === 'efectivo_de_retiro') {
+    return { rol: 'efectivo_para_planilla', debe: 0, haber: datos.montoCentavos };
   }
   if (!datos.cuentaBancariaId) throw new HechoIncompleto(nombre, 'cuentaBancariaId');
   return lineaDeBanco(datos.cuentaBancariaId, { haber: datos.montoCentavos });

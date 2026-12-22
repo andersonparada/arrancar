@@ -13,6 +13,7 @@ import { ALCANCE_DE_LOCALIDADES } from '../../../empresas/infraestructura/persis
 import type {
   CausaDelCierre,
   ClaseDeDescuento,
+  DineroDeLaCaja,
   EstadoDeDescuento,
   FormaDeDescuento,
   FormaDePagoDeAnticipo,
@@ -21,6 +22,7 @@ import type {
   TipoDeConstancia,
 } from '../../dominio/datos-de-descuento.js';
 import { ALCANCE_DE_GRUPOS } from './alcance-de-grupos.js';
+import { reglasDeAnulacionPorError } from './descuentos-anulados-por-error.restricciones.js';
 import { reglasDeConstanciaYPlan } from './descuentos-programados.constancias.js';
 import { reglasDeLaLiquidacion } from './descuentos-en-la-liquidacion.restricciones.js';
 import { indicesDeDescuento, reglasDeDescuento } from './descuentos-programados.restricciones.js';
@@ -97,6 +99,12 @@ export const descuentosProgramados = esquemaPlanilla.table(
     alcanzaIndemnizacion: boolean().notNull().default(false),
     /** La foto de `planilla.anticipos.periodos_minimos` al crear el anticipo o la deuda por daños (§37.19). */
     periodosMinimosDelPlan: smallint(),
+    /** Se anuló porque se registró mal: no es condonación (§37.20). */
+    anuladoPorError: boolean().notNull().default(false),
+    /** En un anticipo anulado por error sin Bancos ni retiro, si el dinero salió de la caja. */
+    dineroDeLaCaja: text().$type<DineroDeLaCaja>(),
+    /** El anticipo correcto, cuando el dinero salió a otra persona. */
+    corregidoEnDescuentoId: uuid(),
     ...marcasDeTiempo,
     ...autoria,
   },
@@ -109,6 +117,7 @@ export const descuentosProgramados = esquemaPlanilla.table(
     ...reglasDeDescuento(t),
     ...reglasDeLaLiquidacion(t),
     ...reglasDeConstanciaYPlan(t),
+    ...reglasDeAnulacionPorError(t),
     politicaPorEmpresa(),
     politicaPorAlcance(ALCANCE_DE_LOCALIDADES, 'localidad_id'),
     politicaPorAlcance(ALCANCE_DE_GRUPOS, 'grupo_de_pago_id'),

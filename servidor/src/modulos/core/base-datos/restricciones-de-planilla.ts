@@ -62,10 +62,28 @@ export const RESTRICCIONES_DE_PLANILLA: Readonly<Record<string, RestriccionDePri
   /** Un abono o reintegro no se borra ni se reescribe: solo se anula (§37.4). */
   'planilla.abonos_y_reintegros': {
     sin: ['delete'],
+    actualizarSolo: [
+      'estado',
+      'forma',
+      'movimiento_id',
+      'pagado_por',
+      'fecha_de_pago',
+      'fecha_de_anulacion',
+      'motivo_de_anulacion',
+      'actualizado_en',
+      'actualizado_por',
+    ],
+  },
+  /** Lo condonado no se borra ni se reescribe: solo se anula; quién y cuándo los pone un disparador (§37.20). */
+  'planilla.condonaciones': {
+    sin: ['delete'],
     actualizarSolo: ['estado', 'fecha_de_anulacion', 'motivo_de_anulacion', 'actualizado_en', 'actualizado_por'],
   },
-  /** Lo condonado solo se agrega (§37.5 f). */
-  'planilla.condonaciones': { sin: ['update', 'delete'] },
+  /** De una entrega solo cambian su vigencia y la marca de entrega (§37.20). */
+  'planilla.entregas_de_anticipos': {
+    sin: ['delete'],
+    actualizarSolo: ['vigente', 'entregado_en', 'entregado_por', 'constancia', 'actualizado_en', 'actualizado_por'],
+  },
   'planilla.recibos': null,
   'planilla.saldos_iniciales': null,
   /**

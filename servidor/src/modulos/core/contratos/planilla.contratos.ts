@@ -177,9 +177,9 @@ export interface DatosDelAnticipoEnElEvento {
   /** El tercero del trabajador: el auxiliar de `cuentas_por_cobrar_a_empleados` (A4). */
   terceroId: string;
   fecha: string;
-  forma: 'transferencia' | 'cheque' | 'efectivo_sin_banco';
+  forma: 'transferencia' | 'cheque' | 'efectivo_sin_banco' | 'efectivo_de_retiro';
   movimientoId: string | null;
-  /** La cuenta del movimiento de Bancos; nula sin banco (A1). */
+  /** La cuenta del movimiento de Bancos; nula en efectivo (A1). */
   cuentaBancariaId: string | null;
   montoCentavos: number;
 }
