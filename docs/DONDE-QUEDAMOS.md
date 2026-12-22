@@ -60,6 +60,24 @@ Actualizado: **2026-11-23** (noche). El usuario pidió seguir mañana. Si otra s
 - **Recomendaciones aceptadas en todos los puntos:** Cuentas por cobrar y Ventas (VC-P1 a VC-P24), Contabilidad (CT-P1 a
   CT-P18), Bancos aprobaciones y tarjeta (§16) y Parcelas (PA-1 a PA-19).
 
+**2026-12-21 (noche) — flujo `wf_215d1554-e1b` terminó (128 agentes); seis pasos en `main`.** Resultado en
+`herramientas/tanda-2026-12-21b.json` y hallazgos abiertos en `abiertos-2026-12-21b.json` (carpeta de herramientas del proyecto en `~/.claude`).
+- **Aprobados y en main** (suite s30 con 8 workers, 57 min: servidor 2221 archivos / 18953 pruebas, cliente 801 / 5784, generador 6 / 55):
+  CU-7f, CU-8 y CU-9 (servidor; Cultivos `0038`–`0041`, `0042`–`0051` y `0052`–`0053`, sin renumerar), PL-8dc, AY-6 (con la consulta
+  al contador) y AY-8.
+- **Ajustes al unir:** `libro-de-compras/ayuda.ts` (AY-6) lleva las marcas `// generador: ayuda` y `vacios` que exige AY-8; la prueba
+  de retiros abiertos fecha el retiro con el día de Guatemala (fallaba después de las 18:00, cuando la base ya está en el día UTC
+  siguiente). `planilla-novedades-excel-exceso` dio un 409 al crear un usuario en la corrida completa y pasó sola: vigilar.
+- **Por corregir** (siguiente tanda): CU-8c (rótulo «Sin absorber» invertido), CU-10 (reportes que cortan en silencio por alcance de
+  bodegas; rentabilidad por parcela resta todo el costo), CU-CT (decisión 5 sin servidor, regla A/B/C sin prueba con PostgreSQL,
+  ejercicio del origen por la fecha del hecho y no por el de la partida), PL-8f (orden y saldo de las líneas ajustadas a mano).
+- **Bloqueado:** CU-10c (espera CU-10 y CU-8c).
+- **Pendientes anotados por los agentes:** paso nuevo CT-INV (roles de inventario y costo de ventas; seis reglas de §9.3 dependen de
+  él) y CU-CT-b; cliente de la carga inicial de CU-9 y «corregir saldo inicial»; la consulta `saldosInicialesAl` de Activos fijos
+  falla en PostgreSQL (GROUP BY de `fecha_de_inicio_de_uso`) al pedir `saldos_de_auxiliares` con Activos fijos activo.
+- **Lanzado:** flujo de la tanda `arrancar-tanda-2026-12-21c.js` (base `d8ca5eb2`): correcciones de CU-8c, CU-10, CU-CT y PL-8f;
+  CU-10c y CU-7g; y lo pendiente de PL-8d con la validación P-8d-7 del contador (primero, que Contabilidad reciba el abono en efectivo).
+
 **2026-12-21 (tarde) — flujo `wf_a81afef1-b2e` terminó (159 agentes); siete pasos en `main`.** Resultado en
 `herramientas/tanda-2026-12-21.json` y hallazgos abiertos en `abiertos-2026-12-21.json` (carpeta de herramientas del proyecto en `~/.claude`).
 - **Aprobados y en main** (suite s43: servidor 2162 archivos / 18593 pruebas, cliente 796 / 5730, generador 4 / 46): PL-CT (con la
