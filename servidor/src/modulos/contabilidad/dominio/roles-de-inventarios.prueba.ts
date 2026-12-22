@@ -19,7 +19,7 @@ const cuenta = (rubro: DatosDeCuenta['rubro']) =>
       naturaleza: 'deudora',
       tipo: rubro === 'costo_de_ventas' || rubro === 'otros_gastos' ? 'resultados' : 'balance',
       rubro,
-      corriente: rubro === 'costo_de_ventas' || rubro === 'otros_gastos' || rubro === 'capital' ? null : true,
+      corriente: rubro !== 'costo_de_ventas' && rubro !== 'otros_gastos' && rubro !== 'capital',
       claseDeFlujo: rubro === 'costo_de_ventas' || rubro === 'otros_gastos' ? null : 'operacion',
       esMonetaria: false,
       pideTercero: false,
