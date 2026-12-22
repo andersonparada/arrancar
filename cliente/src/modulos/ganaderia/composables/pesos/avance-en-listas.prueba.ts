@@ -7,7 +7,13 @@ import { detallesDeAvanceDelLote, detallesDePesoDelAnimal, textoDeLlegadaALaMeta
 beforeEach(() => setActivePinia(createPinia()));
 
 const animal = (cambios: Partial<AnimalEnLista> = {}) =>
-  ({ ultimoPesoKg: null, fechaDelUltimoPeso: null, gananciaDiariaKg: null, ...cambios }) as AnimalEnLista;
+  ({
+    verPesos: true,
+    ultimoPesoKg: null,
+    fechaDelUltimoPeso: null,
+    gananciaDiariaKg: null,
+    ...cambios,
+  }) as AnimalEnLista;
 
 const avanceVacio: AvanceDelLote = {
   pesoPromedioKg: null,
@@ -29,6 +35,10 @@ const lote = (cambios: Partial<LoteEnLista> = {}, avance: Partial<AvanceDelLote>
 describe('último peso del animal en el hato', () => {
   it('dice «Sin pesar» y nada más si nunca se pesó', () => {
     expect(detallesDePesoDelAnimal(animal(), 'kg')).toEqual([{ etiqueta: 'Último peso', valor: 'Sin pesar' }]);
+  });
+
+  it('sin permiso de ver pesajes no dice nada, ni «Sin pesar»', () => {
+    expect(detallesDePesoDelAnimal(animal({ verPesos: false }), 'kg')).toEqual([]);
   });
 
   it('muestra el peso con su fecha y la ganancia en la unidad de la empresa', () => {
@@ -53,6 +63,12 @@ describe('último peso del animal en el hato', () => {
 describe('avance del lote en la lista', () => {
   it('un plan sin pesajes dice «Sin pesar»', () => {
     expect(detallesDeAvanceDelLote(lote(), 'kg')).toEqual([{ etiqueta: 'Peso promedio', valor: 'Sin pesar' }]);
+  });
+
+  it('sin permiso de ver pesajes (avance nulo) el plan no dice «Sin pesar»', () => {
+    const oculto = { ...lote(), avance: null };
+    expect(detallesDeAvanceDelLote(oculto, 'kg')).toEqual([]);
+    expect(textoDeLlegadaALaMeta(oculto)).toBe('');
   });
 
   it('un lote sin plan ni pesajes no muestra nada', () => {

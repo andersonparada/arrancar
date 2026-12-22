@@ -36,9 +36,14 @@ export interface AvanceDelLoteDto {
   proyeccion: ProyeccionALaMeta | null;
 }
 
-/** Un lote de la lista: sus datos y su avance. */
-export interface LoteEnListaDto extends LoteDto {
+/** Un lote con su avance calculado (el del reporte «Ganancia de peso»). */
+export interface LoteConAvanceDto extends LoteDto {
   avance: AvanceDelLoteDto;
+}
+
+/** Un lote de la lista: sus datos y su avance, nulo si el operador no tiene `ganaderia.pesajes.ver`. */
+export interface LoteEnListaDto extends LoteDto {
+  avance: AvanceDelLoteDto | null;
 }
 
 /** Un animal que está en el lote, para su ficha. */

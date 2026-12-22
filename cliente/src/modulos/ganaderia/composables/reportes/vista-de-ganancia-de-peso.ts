@@ -1,6 +1,6 @@
 import { pesoDelReporte, type UnidadesDeReporte } from './unidades-de-reporte';
 import type { GananciaDelAnimal, GananciaDePeso } from '../../servicios/reportes.api';
-import type { LoteEnLista } from '../../servicios/lotes.api';
+import type { LoteConAvance } from '../../servicios/lotes.api';
 import {
   avisosDeAlcance,
   categoriaLegible,
@@ -27,12 +27,12 @@ const COLUMNAS_DE_ANIMALES = (u: string): ColumnaDeVista[] => [
 ];
 
 /** Cuándo llega el lote a su meta de peso a ese ritmo; 0 días es que ya la alcanzó. */
-export function textoDeProyeccion(proyeccion: LoteEnLista['avance']['proyeccion']): string {
+export function textoDeProyeccion(proyeccion: LoteConAvance['avance']['proyeccion']): string {
   if (!proyeccion) return '';
   return proyeccion.dias === 0 ? 'Ya la alcanzó' : `en ${proyeccion.dias.toLocaleString('es-GT')} días`;
 }
 
-const filaDelLote = (l: LoteEnLista, u: UnidadesDeReporte): FilaDeVista =>
+const filaDelLote = (l: LoteConAvance, u: UnidadesDeReporte): FilaDeVista =>
   fila({
     lote: `${l.nombre} (${l.codigo})`,
     finca: l.localidadNombre,

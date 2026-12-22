@@ -11,6 +11,7 @@ import type { ConsultasAnimales } from '../../puertos/consultas-animales.js';
 import type { ConsultasFierros } from '../../puertos/consultas-fierros.js';
 import type { ConsultasRazas } from '../../puertos/consultas-razas.js';
 import type { HistorialesDelAnimal } from '../../puertos/historiales-del-animal.js';
+import type { PermisosDelOperador } from '../../puertos/eventos-de-jornadas.js';
 import type { PesosRecientes } from '../../puertos/pesos-recientes.js';
 import type { PertenenciasALotes } from '../../puertos/pertenencias-a-lotes.js';
 import type { ParcelasDeGanaderia } from '../../puertos/parcelas-de-ganaderia.js';
@@ -46,6 +47,8 @@ export interface DependenciasDeAnimales {
   cierre: RevisorDelCierre;
   /** Los últimos pesajes de cada animal, para el último peso y la ganancia de la lista. */
   pesos: PesosRecientes;
+  /** Los pesos de la lista exigen `ganaderia.pesajes.ver`. */
+  permisos: PermisosDelOperador;
 }
 
 /** @throws RecursoNoEncontrado si no existe o es de una finca que el operador no ve. */

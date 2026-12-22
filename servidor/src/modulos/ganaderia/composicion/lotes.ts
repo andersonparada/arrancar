@@ -1,3 +1,4 @@
+import { permisosDeUsuario } from '../../core/autorizacion/contexto.js';
 import { dependenciasCompartidas } from '../../core/compartido/infraestructura/dependencias-compartidas.js';
 import { opcionesDe } from '../../core/intercambio/aplicacion/columnas.js';
 import { crearIntercambio } from '../../core/intercambio/contexto.js';
@@ -19,6 +20,7 @@ import { rutasLotes } from '../http/lotes.rutas.js';
 import { ConfiguracionDeGanaderiaEnConfiguracion } from '../infraestructura/configuracion-de-ganaderia-en-configuracion.js';
 import { ConsultasLotesDrizzle } from '../infraestructura/persistencia/consultas-lotes.drizzle.js';
 import { PertenenciasALotesDrizzle } from '../infraestructura/persistencia/pertenencias-a-lotes.drizzle.js';
+import { PermisosDelOperadorEnAutorizacion } from '../infraestructura/permisos-del-operador-en-autorizacion.js';
 import { PesosRecientesDrizzle } from '../infraestructura/persistencia/pesos-recientes.drizzle.js';
 import { LocalidadesVisiblesDrizzle } from '../infraestructura/persistencia/referencias-de-establecimientos.drizzle.js';
 import { RepositorioLotesDrizzle } from '../infraestructura/persistencia/repositorio-lotes.drizzle.js';
@@ -33,6 +35,7 @@ const dependenciasDeLotes = () => ({
   configuracion: new ConfiguracionDeGanaderiaEnConfiguracion(),
   localidades: new LocalidadesVisiblesDrizzle(),
   pesos: new PesosRecientesDrizzle(),
+  permisos: new PermisosDelOperadorEnAutorizacion(permisosDeUsuario),
 });
 
 type Dependencias = ReturnType<typeof dependenciasDeLotes>;

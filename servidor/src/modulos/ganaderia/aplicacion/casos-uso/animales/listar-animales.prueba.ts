@@ -1,7 +1,8 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { operadorDePrueba } from '../../../../core/compartido/pruebas/dobles-compartidos.js';
 import { altaDePrueba } from '../../../pruebas/altas-de-prueba.js';
 import { dependenciasDeAnimalesEnMemoria } from '../../../pruebas/dobles-de-animales.js';
+import { PermisosFijos } from '../../../pruebas/dobles-de-leche.js';
 import { PesosRecientesEnMemoria } from '../../../pruebas/dobles-de-pesos-recientes.js';
 import { DarDeAltaAnimal } from './dar-de-alta-animal.js';
 import { ListarAnimales } from './listar-animales.js';
@@ -14,7 +15,7 @@ async function escenario() {
   const alta = new DarDeAltaAnimal(dependencias);
   const { animal: pesada } = await alta.ejecutar(operador, altaDePrueba('A-1'));
   const { animal: sinPesar } = await alta.ejecutar(operador, altaDePrueba('A-2'));
-  return { pesos, listar: new ListarAnimales(dependencias), pesada, sinPesar };
+  return { dependencias, pesos, listar: new ListarAnimales(dependencias), pesada, sinPesar };
 }
 
 describe('listar animales con su último peso', () => {
@@ -46,5 +47,22 @@ describe('listar animales con su último peso', () => {
       gananciaDiariaKg: null,
     });
     expect(lista.find((a) => a.id === pesada.id)).toMatchObject({ ultimoPesoKg: '200.00', gananciaDiariaKg: null });
+  });
+
+  it('sin `pesajes.ver` no lee los pesajes ni entrega pesos, y lo indica', async () => {
+    const { dependencias, pesos, listar, pesada } = await escenario();
+    pesos.poner(pesada.id, [{ fecha: '2026-10-01', pesoKg: 200 }]);
+    dependencias.permisos = new PermisosFijos(['ganaderia.animales.ver']);
+    const lectura = vi.spyOn(pesos, 'deLosAnimales');
+
+    const lista = await listar.ejecutar(operador);
+
+    expect(lectura).not.toHaveBeenCalled();
+    expect(lista.find((a) => a.id === pesada.id)).toMatchObject({
+      verPesos: false,
+      ultimoPesoKg: null,
+      fechaDelUltimoPeso: null,
+      gananciaDiariaKg: null,
+    });
   });
 });

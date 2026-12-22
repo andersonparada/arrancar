@@ -37,8 +37,13 @@ export interface AvanceDelLote {
   proyeccion: { dias: number; fecha: string } | null;
 }
 
-/** Un lote de la lista: sus datos y su avance. */
+/** Un lote de la lista: sus datos y su avance, nulo sin `ganaderia.pesajes.ver`. */
 export interface LoteEnLista extends Lote {
+  avance: AvanceDelLote | null;
+}
+
+/** Un lote con su avance calculado (el del reporte «Ganancia de peso»). */
+export interface LoteConAvance extends Lote {
   avance: AvanceDelLote;
 }
 

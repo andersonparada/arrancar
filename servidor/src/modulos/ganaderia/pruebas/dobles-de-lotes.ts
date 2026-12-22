@@ -1,3 +1,4 @@
+import { PermisosFijos } from './dobles-de-leche.js';
 import { RecursoNoEncontrado } from '../../core/compartido/aplicacion/errores.js';
 import {
   AuditoriaEnMemoria,
@@ -131,6 +132,7 @@ export function dependenciasDeLotesEnMemoria(cambios: Partial<DependenciasDeLote
     configuracion: new ConfiguracionDeGanaderiaFija(),
     localidades: new LocalidadesDePrueba(),
     pesos: new PesosRecientesEnMemoria(),
+    permisos: new PermisosFijos(['ganaderia.pesajes.ver']),
     ...cambios,
   };
   return { dependencias, lotes, pertenencias, auditoria };
