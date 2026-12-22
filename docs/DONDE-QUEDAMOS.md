@@ -105,7 +105,8 @@ Actualizado: **2026-11-23** (noche). El usuario pidió seguir mañana. Si otra s
   VCJ-12, la venta en espera con fecha anterior al inicio contable.
 - **También en `main`: CU-CT-b** (Cultivos `0059` a `0061`), **CT-INV-ac** y **CT-ORI-b** (Contabilidad `0023` y `0024`). Suite s38, en verde
   a la primera (6 workers): servidor 2372 archivos / 20019 pruebas, cliente 833 / 5983, generador 6 / 55.
-- **CT-ORI-c, CT-ORI-d y CT-ORI-e: obligatorios antes del primer cliente; por lanzar.**
+- **En marcha (tanda `arrancar-tanda-2026-12-22j.js`, copia en `herramientas/`, base `bfd71d09`):** CT-ORI-c, CT-ORI-e y luego CT-ORI-d
+  (obligatorios antes del primer cliente); Ventas y cobros VCJ-4i, CXC-3b, CXC-4 y luego CXC-6 y VCJ-8. Después: VCJ-7, CXC-5, CXC-8, VCJ-6.
 - **Avance al 2026-12-22, 15:00: unos 408 de 515 pasos (79 %).** Lo que más falta: Ventas y cobros (54 %).
 - **En marcha (tanda 22h, `wf_23d9d4fa-5a6`):** PL-8g; PL-10d espera a PL-8g.
 - **Menor, sin paso todavía (revisiones de CU-CT-b y CT-INV-ac):**
