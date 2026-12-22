@@ -1,6 +1,8 @@
 import { avisosDeEmbargos } from './avisos-de-embargos.js';
+import { basesDe } from './bases.js';
 import { crearContexto, type ContextoDeCalculo } from './contexto.js';
 import { diasDeLosTramos } from './dias.js';
+import { calcularIgssLaboral } from './cuotas.js';
 import type { EntradaDeCalculo } from './entrada.js';
 import { estaBajoElMinimo } from './minimo.js';
 import { lineasConDependientes } from './motor.js';
@@ -32,6 +34,8 @@ export interface RecalculoDelRecibo {
    * un ajuste a mano no puede pasar del saldo y lo que no cabe en lo disponible se reduce con aviso en vez de rechazarse.
    */
   saldosDeDescuentos?: ReadonlyMap<string, number>;
+  /** La cuota laboral que manda la ley (centavos) con las líneas nuevas: un ajuste a mano no puede pasar de ella. */
+  cuotaLaboralLegal?: number;
 }
 
 /** ¿La línea sale de otras líneas? Las cuotas, los aportes y las provisiones, y los porcentajes y fórmulas de la condición. */
@@ -68,5 +72,6 @@ export function recalcularDependientes<T extends LineaCalculada>(
     lineas: resultado,
     bajoElMinimo: estaBajoElMinimo(contexto, dias, resultado),
     avisosDeEmbargos: avisosDeEmbargos(contexto, { dias, lineas: resultado }),
+    cuotaLaboralLegal: calcularIgssLaboral(contexto, basesDe(resultado).seguridadSocial)?.monto ?? 0,
   };
 }

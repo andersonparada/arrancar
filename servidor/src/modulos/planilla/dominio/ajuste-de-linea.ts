@@ -6,6 +6,7 @@ import { totalesDe, type TotalesDelRecibo } from './calculo/totales.js';
 import {
   AjusteDeLineaInvalido,
   AjusteSobreElSaldo,
+  CuotaLaboralSobreLaLegal,
   LineaNoAjustable,
   LineaNoEncontrada,
 } from './errores-de-planilla.js';
@@ -93,6 +94,14 @@ function exigirAjusteDentroDelSaldo(ajustada: LineaGuardada, saldos: ReadonlyMap
   );
 }
 
+/** La cuota laboral del IGSS se puede bajar a mano (la diferencia la asume la empresa), nunca subir sobre la legal. */
+function exigirCuotaHastaLaLegal(ajustada: LineaGuardada, legal: number | undefined): void {
+  if (ajustada.naturaleza !== 'igss_laboral' || legal === undefined || ajustada.monto <= legal) return;
+  throw new CuotaLaboralSobreLaLegal(
+    `La cuota laboral del IGSS de este recibo es de ${enQuetzales(legal)}: no se puede descontar más que eso.`,
+  );
+}
+
 /**
  * Los totales de las líneas; el neto no puede quedar negativo ni el descuento ajustado recortarse por falta de neto. Con
  * `reduceConAviso` (descuento programado de un finiquito) lo ajustado se reduce a lo disponible con aviso y solo el neto
@@ -128,6 +137,7 @@ export function ajustarLinea(
   const nuevas = recalculo === undefined ? cambiadas : conIdentificadores(recalculo.lineas, lineas);
   const quedo = nuevas.find((linea) => linea.id === ajustada.id) ?? ajustada;
   exigirAjusteDentroDelSaldo(ajustada, recalculo?.saldosDeDescuentos);
+  exigirCuotaHastaLaLegal(ajustada, recalculo?.cuotaLaboralLegal);
   const totales = exigirNetoNoNegativo(nuevas, seAdmiteElMonto({ ajustada, quedo, recalculo }));
   return { lineas: nuevas, totales, bases: basesDe(nuevas), ajustada: quedo, ...decisionesDe(recalculo) };
 }

@@ -57,6 +57,9 @@ export function cuotasDeFiniquito(
 const esCuota = ({ claveDeSistema }: LineaCalculada): boolean =>
   claveDeSistema !== null && CLAVES_DE_CUOTAS.has(claveDeSistema);
 
+const cuotaLegal = (datos: DatosDeCuotasDeFiniquito, lineas: readonly LineaCalculada[]): number =>
+  calcularIgssLaboral(contextoDeCuotas(datos), basesDe(lineas).seguridadSocial)?.monto ?? 0;
+
 /**
  * Lo que cambia al ajustar una línea de un finiquito: las cuotas se calculan de nuevo con las bases que quedaron. Una
  * cuota que ya se ajustó a mano queda fija, como en el motor ordinario. Los descuentos programados se miden de nuevo, y lo
@@ -79,5 +82,6 @@ export function recalcularCuotasDeFiniquito(
     bajoElMinimo: false,
     avisosDeEmbargos: [...deLey.avisos, ...aplicados.avisos],
     saldosDeDescuentos: new Map(saldos),
+    cuotaLaboralLegal: cuotaLegal(datos, aplicados.lineas),
   };
 }

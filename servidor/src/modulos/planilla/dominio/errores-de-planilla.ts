@@ -200,3 +200,8 @@ export class EmbargoSinOrden extends ReglaDeNegocioInfringida {
 export class LineaNoAjustable extends ReglaDeNegocioInfringida {
   readonly codigo = 'linea_no_ajustable';
 }
+
+/** La cuota laboral solo se baja a mano: lo que la empresa asume es la diferencia, nunca se cobra de más (E4). */
+export class CuotaLaboralSobreLaLegal extends ReglaDeNegocioInfringida {
+  readonly codigo = 'cuota_laboral_sobre_la_legal';
+}
