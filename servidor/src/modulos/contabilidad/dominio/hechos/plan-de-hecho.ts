@@ -159,16 +159,28 @@ export function fechaDelPlan(plan: PlanDeHecho): string {
 
 /**
  * Las partidas del plan que son el alta de su origen: no lo son las accesorias ni las que solo se arman sobre una vigente
- * (reclasificaciones). Un hecho en espera cuenta: su partida existe aunque todavía no se asiente.
+ * (reclasificaciones). Un hecho en espera cuenta: su partida existe aunque todavía no se asiente. También la de una
+ * corrección que cambia de origen (`partidasDelPlan`).
  */
 export function partidasDeAlta(plan: PlanDeHecho): PartidaPlanificada[] {
   return partidasDelPlan(plan).filter((partida) => !partida.accesoria && !partida.soloConPartidaVigente);
 }
 
-/** Las partidas que arma el plan (las de una cancelación o sin partida, ninguna). */
+/**
+ * Las partidas que arman un origen con el plan: ninguna la cancelación ni el plan sin partida. La de una corrección solo
+ * cuenta si su origen es otro que el que cancela (el saldo inicial crea un movimiento nuevo): con el mismo origen
+ * (Bancos) el alta sigue siendo la original.
+ */
 export function partidasDelPlan(plan: PlanDeHecho): PartidaPlanificada[] {
   if (plan.tipo === 'partidas') return plan.partidas;
+  if (plan.tipo === 'correccion')
+    return mismoOrigen(plan.partida.origen, plan.cancelacion.origen) ? [] : [plan.partida];
   return plan.tipo === 'partida' || plan.tipo === 'en_espera' ? [plan.partida] : [];
+}
+
+/** Si dos partidas salen del mismo documento. */
+export function mismoOrigen(uno: OrigenDePartida, otro: OrigenDePartida): boolean {
+  return uno.modulo === otro.modulo && uno.documentoId === otro.documentoId;
 }
 
 type PlanDePartida = Extract<PlanDeHecho, { tipo: 'partida' }>;

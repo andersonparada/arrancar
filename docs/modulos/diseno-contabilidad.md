@@ -2927,6 +2927,10 @@ Quedaron las decisiones 1 a 8 y sus pruebas (salvo el aviso del cierre de la dec
 **Anotado para CT-INV-b:** las partidas accesorias de `costo_recalculado` no llevan el documento en sus llaves, así que
 `BuscadorDelOrigen` no las aparta del ejercicio del origen.
 
+**Tercera revisión:** una corrección que cambia de origen (el saldo inicial corregido crea otro movimiento) es el alta de su
+origen nuevo. Así, eliminarla o corregirla otra vez espera a que se contabilice (`alta_por_contabilizar`) y al reprocesar no
+queda una partida de un saldo que ya no existe. La corrección que conserva el origen (Bancos) no cambia.
+
 ### CT-INV-a: respuesta del representante a la segunda revisión (2026-12-22)
 
 **Respuesta del representante del usuario (2026-12-22).** El dueño puede revisarla y cambiarla. No cambia ninguna decisión suya: confirma §CT-INV.7 y precisa la prueba 4 de §CT-INV.12 y el punto 5 de «Cambios al motor de hechos» (§CT-INV.6).

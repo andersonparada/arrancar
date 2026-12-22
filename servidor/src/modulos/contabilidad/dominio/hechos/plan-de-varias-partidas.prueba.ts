@@ -49,4 +49,20 @@ describe('planes de varias partidas y en espera', () => {
     expect(partidasDeAlta(espera)).toHaveLength(1);
     expect(partidasDeAlta({ tipo: 'partida', partida: partida('2026-02-01', { accesoria: true }) })).toEqual([]);
   });
+
+  it('la corrección es el alta de su origen solo si cambia de origen', () => {
+    const corregida = (anterior: string) => ({
+      tipo: 'correccion' as const,
+      cancelacion: {
+        fechaDelHecho: '2026-02-01',
+        origen: { ...partida('2026-02-01').origen, documentoId: anterior },
+        cancelacion: { forma: 'cancelar' as const, sinVeto: true },
+        motivo: 'Se corrigió',
+      },
+      partida: partida('2026-02-01'),
+    });
+
+    expect(partidasDeAlta(corregida('otro'))).toHaveLength(1);
+    expect(partidasDeAlta(corregida(partida('2026-02-01').origen.documentoId))).toEqual([]);
+  });
 });
