@@ -7559,3 +7559,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
 - **2026-12-22, CT-ORI programado (servidor).** Disparadores en la base (Cultivos `0057` y `0058`, Contabilidad `0020`), error
   `AR011`, aviso al apagar Cultivos y la segunda defensa en Contabilidad (`origen_con_costo_asignado`). Siguen pendientes la
   validación de `contador-guatemala` y las confirmaciones P-1 y P-2 del representante («CT-ORI hecho», mismo documento).
+- **2026-12-22, CT-ORI: ajustes de la revisión (servidor).** El representante cerró P-1, P-2, C-1 y C-2 y `contador-guatemala`
+  validó el diseño. La referencia del banco ya no se veta; marcar una nota y ligar un pago sustituto de apertura con costo
+  asignado se rechazan siempre; mensajes nuevos. Queda CT-ORI-b (apertura de Activos fijos con el auxiliar completo),
+  obligatorio antes del primer cliente en producción. Detalle en `docs/modulos/diseno-contabilidad.md`.
