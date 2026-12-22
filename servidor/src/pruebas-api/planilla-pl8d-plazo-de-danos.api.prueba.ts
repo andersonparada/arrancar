@@ -12,6 +12,7 @@ import { crearUsuarioConPermisos, darDeAltaCuenta, type CuentaDePrueba } from '.
 import {
   RUTA_DE_DESCUENTOS as RUTA,
   crearDescuento,
+  embargoDe,
   planillaConDias,
   prestamoDe,
 } from './planilla-descuentos.soporte.js';
@@ -202,6 +203,10 @@ describe('la base repite la regla', () => {
     await expect(poner(id, null)).rejects.toThrow('descuentos_periodos_del_plan');
     await expect(poner(id, 4)).rejects.toThrow('descuentos_periodos_del_plan');
     await expect(poner(prestamo.id, 5)).rejects.toThrow('descuentos_periodos_del_plan');
+    const embargo = await crearDescuento(cuenta.propietario, embargoDe(escenario));
+    const sindical = await crearDescuento(cuenta.propietario, prestamoDe(escenario, { clase: 'cuota_sindical' }));
+    await expect(poner(embargo.id, 5)).rejects.toThrow('descuentos_periodos_del_plan');
+    await expect(poner(sindical.id, 5)).rejects.toThrow('descuentos_periodos_del_plan');
     await expect(poner(id, 5)).resolves.toBeUndefined();
   });
 

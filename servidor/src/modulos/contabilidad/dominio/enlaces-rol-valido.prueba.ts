@@ -12,7 +12,7 @@ const rolesDe = (migracion: string): string[] => {
 
 describe('el check enlaces_rol_valido', () => {
   const previos = rolesDe('0019_cu_ct_roles_de_cultivos');
-  const nuevos = rolesDe('0020_pl_8d_roles_de_asumida_y_danos');
+  const nuevos = rolesDe('0021_pl_8d_roles_de_asumida_y_danos');
 
   it('conserva todos los roles de la migración anterior', () => {
     expect(previos.filter((rol) => !nuevos.includes(rol))).toEqual([]);
