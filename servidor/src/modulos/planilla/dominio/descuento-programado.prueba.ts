@@ -200,7 +200,8 @@ describe('descuento programado: su ciclo de vida', () => {
 
   it('al corregir no cambian la persona ni la clase', () => {
     const descuento = crear(prestamo());
-    descuento.corregir(prestamo({ trabajadorId: 'otro', clase: 'cuota_sindical', cuotaCentavos: 30_000 }));
+    const { constancia } = descuento.instantanea();
+    descuento.corregir(prestamo({ trabajadorId: 'otro', clase: 'cuota_sindical', cuotaCentavos: 30_000, constancia }));
 
     expect(descuento.instantanea()).toMatchObject({
       trabajadorId: 't1',

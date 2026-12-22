@@ -16,6 +16,8 @@ export const TIPOS_DE_CONSTANCIA = [
   'documento_de_venta',
   'aceptacion_escrita',
   'sentencia',
+  'solicitud_del_sindicato',
+  'autorizacion_del_trabajador',
 ] as const;
 export const ESTADOS_DE_DESCUENTO = ['vigente', 'por_pagar', 'terminado', 'anulado'] as const;
 /**

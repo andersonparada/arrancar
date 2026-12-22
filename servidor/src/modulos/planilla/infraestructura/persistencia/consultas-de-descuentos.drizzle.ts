@@ -1,3 +1,4 @@
+import { documentosRepetidos } from './documentos-repetidos.drizzle.js';
 import { and, asc, eq, or, isNull, lte, gte, sql } from 'drizzle-orm';
 import { RecursoNoEncontrado } from '../../../core/compartido/aplicacion/errores.js';
 import { aCentavos } from '../../../core/compartido/dominio/centavos.js';
@@ -46,6 +47,8 @@ async function aDtos(filas: readonly Fila[]): Promise<DescuentoDto[]> {
 }
 
 export class ConsultasDeDescuentosDrizzle implements ConsultasDeDescuentos {
+  documentosRepetidos = documentosRepetidos;
+
   async listar(filtro: FiltroDeDescuentos): Promise<DescuentoDto[]> {
     const filas = await transaccionEnCurso()
       .select()

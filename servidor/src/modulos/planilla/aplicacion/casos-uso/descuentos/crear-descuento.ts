@@ -1,3 +1,4 @@
+import { avisoDeDocumentoRepetido } from './avisos-de-documento.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
 import { aCentavos } from '../../../../core/compartido/dominio/centavos.js';
@@ -80,7 +81,8 @@ export class CrearDescuento {
     });
     await this.informar(operador, creado);
     const lejano = await avisoDeInicioLejano(this.dependencias, operador, creado.fechaDeInicio);
-    return { ...proyectarDescuento(creado, vista), advertencias: [...avisos, ...lejano] };
+    const repetido = await avisoDeDocumentoRepetido(consultas, creado);
+    return { ...proyectarDescuento(creado, vista), advertencias: [...avisos, ...lejano, ...repetido] };
   }
 
   /** Lo que Contabilidad debe saber: el anticipo ya entregado y la deuda por daños. */

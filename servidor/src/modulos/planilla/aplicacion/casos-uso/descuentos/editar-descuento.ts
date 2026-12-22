@@ -1,3 +1,4 @@
+import { avisoDeDocumentoRepetido } from './avisos-de-documento.js';
 import type { RepositorioDeEntregas } from '../../puertos/puertos-de-entregas.js';
 import { exigirSinAsignar } from './errores-de-anticipos.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
@@ -96,10 +97,15 @@ export class EditarDescuento {
     const conMotivo = condonado > 0 || deSubtipo.length > 0;
     const motivo = conMotivo ? (motivoValido(datos.motivo ?? '') ?? '') : embargo.motivo;
     await this.dejarRastro({ antes, condonado, motivo });
-    return {
-      ...proyectarDescuento(await consultas.obtener(descuentoId), vista),
-      advertencias: [...advertencias, ...embargo.avisos],
-    };
+    return this.ficha({ descuentoId, vista, advertencias: [...advertencias, ...embargo.avisos] });
+  }
+
+  /** La respuesta de la corrección, con el aviso de documento repetido. */
+  private async ficha(datos: Pick<Datos, 'descuentoId' | 'vista'> & { advertencias: AvisoDePago[] }) {
+    const { consultas } = this.dependencias;
+    const descuento = await consultas.obtener(datos.descuentoId);
+    const repetido = await avisoDeDocumentoRepetido(consultas, descuento);
+    return { ...proyectarDescuento(descuento, datos.vista), advertencias: [...datos.advertencias, ...repetido] };
   }
 
   /** La ubicación de la ficha; quien cambia la fecha de algo que no es embargo necesita una relación que la cubra. */

@@ -66,6 +66,7 @@ function armar() {
     descuentos: { bloquear, buscar, guardar: async () => undefined },
     consultas: {
       obtener: async () => dto,
+      documentosRepetidos: async () => ({ total: 0, visibles: [] }),
       tieneAplicaciones: async () => false,
       conceptoDeLaClase: async () => 'c1',
       terceroDelTrabajador: async () => 'tercero',

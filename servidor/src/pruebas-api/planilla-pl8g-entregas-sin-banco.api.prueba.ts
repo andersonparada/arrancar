@@ -5,6 +5,7 @@ import { nitValido } from './soporte/escenario-de-documentos.js';
 import { altaDeTrabajador, nuevaPersona } from './planilla-trabajadores.soporte.js';
 import { usarEntornoApi } from './soporte/entorno-api.js';
 import { darDeAltaCuenta, type CuentaDePrueba } from './soporte/escenarios.js';
+import { RUTA_DE_DESCUENTOS, crearDescuento, prestamoDe } from './planilla-descuentos.soporte.js';
 import { fijarVariableDePlanilla } from './planilla-pagos.soporte.js';
 import { prepararPlanilla, type EscenarioDePlanilla } from './planilla-planillas.soporte.js';
 
@@ -142,5 +143,24 @@ describe('un anticipo entregado sin Bancos y registrado por error', () => {
     const { respuesta } = await anularPorError({ dineroDeLaCaja: 'a_otra_persona', correcto });
 
     expect(respuesta.cuerpo.error.codigo).toBe('anticipo_correcto_invalido');
+  });
+});
+
+describe('las constancias de lo voluntario', () => {
+  it('avisa, sin bloquear, que ese número de documento ya está en otro descuento', async () => {
+    const papel = { constanciaNumero: 'AUT 77', constanciaFecha: null };
+    await crearDescuento(cuenta.propietario, prestamoDe(escenario, papel));
+
+    const segundo = await crearDescuento(cuenta.propietario, prestamoDe(escenario, { constanciaNumero: 'aut77' }));
+
+    expect(segundo).toMatchObject({ advertencias: [expect.objectContaining({ codigo: 'documento_repetido' })] });
+  });
+
+  it('sin la constancia de su clase no se registra', async () => {
+    const sinPapel = { constanciaTipo: null, constanciaFecha: null };
+
+    const respuesta = await cuenta.propietario.post(RUTA_DE_DESCUENTOS, prestamoDe(escenario, sinPapel));
+
+    expect(respuesta.cuerpo.error.codigo).toBe('constancia_obligatoria');
   });
 });

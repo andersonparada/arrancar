@@ -12,6 +12,13 @@ type Columnas = Record<
   AnyPgColumn
 >;
 
+/** La constancia que pide cada subtipo de deuda con el patrono. */
+const constanciaDeLaDeuda = (t: Columnas) => sql`(${t.clase} = 'deuda_con_el_patrono' and (
+            (${t.subtipoDeDeuda} = 'prestamo' and ${t.constanciaTipo} = 'documento_firmado')
+            or (${t.subtipoDeDeuda} = 'tienda_o_comisariato' and ${t.constanciaTipo} = 'documento_de_venta' and ${t.constanciaNumero} is not null)
+            or (${t.subtipoDeDeuda} = 'danos' and (${t.constanciaTipo} = 'aceptacion_escrita'
+              or (${t.constanciaTipo} = 'sentencia' and ${t.constanciaNumero} is not null)))))`;
+
 /** El subtipo y la constancia que pide cada clase (CT arts. 61, 62 y 99; `docs/modulos/diseno-planilla.md` §37.3). */
 function reglasDeLaConstancia(t: Columnas) {
   return [
@@ -26,13 +33,11 @@ function reglasDeLaConstancia(t: Columnas) {
     check(
       'descuentos_constancia_segun_la_clase',
       sql`coalesce(
-        (${t.clase} = 'deuda_con_el_patrono' and (
-            (${t.subtipoDeDeuda} = 'prestamo' and ${t.constanciaTipo} = 'documento_firmado')
-            or (${t.subtipoDeDeuda} = 'tienda_o_comisariato' and ${t.constanciaTipo} = 'documento_de_venta' and ${t.constanciaNumero} is not null)
-            or (${t.subtipoDeDeuda} = 'danos' and (${t.constanciaTipo} = 'aceptacion_escrita'
-              or (${t.constanciaTipo} = 'sentencia' and ${t.constanciaNumero} is not null)))))
+        ${constanciaDeLaDeuda(t)}
         or (${t.clase} = 'anticipo' and (${t.constanciaTipo} is null or ${t.constanciaTipo} = 'documento_firmado'))
-        or (${t.clase} not in ('deuda_con_el_patrono', 'anticipo') and ${t.constanciaTipo} is null),
+        or (${t.clase} = 'cuota_sindical' and ${t.constanciaTipo} = 'solicitud_del_sindicato')
+        or (${t.clase} in ('prestamo_de_tercero', 'otro_voluntario') and ${t.constanciaTipo} = 'autorizacion_del_trabajador')
+        or (${t.clase} in ('embargo_alimentos', 'embargo_comun') and ${t.constanciaTipo} is null),
         false)`,
     ),
   ];

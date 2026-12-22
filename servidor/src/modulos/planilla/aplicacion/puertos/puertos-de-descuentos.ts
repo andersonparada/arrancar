@@ -105,7 +105,16 @@ export interface OrdenAnteLosFiniquitos {
   descuentoId: string | null;
 }
 
+export interface DocumentoBuscado {
+  clase: ClaseDeDescuento;
+  subtipo: string | null;
+  numero: string;
+  excluido: string;
+}
+
 export interface ConsultasDeDescuentos {
+  /** Cuántos descuentos no anulados repiten el documento y los nombres de las personas que el usuario alcanza a ver. */
+  documentosRepetidos(documento: DocumentoBuscado): Promise<{ total: number; visibles: string[] }>;
   listar(filtro: FiltroDeDescuentos): Promise<DescuentoDto[]>;
   /** @throws RecursoNoEncontrado si no existe o el usuario no lo ve. */
   obtener(descuentoId: string): Promise<DescuentoDto>;

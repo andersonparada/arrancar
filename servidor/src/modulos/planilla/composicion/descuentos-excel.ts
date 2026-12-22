@@ -36,8 +36,8 @@ export function intercambioDeDescuentos(casos: { listar: ListarDescuentosParaExc
     listar: (operador) => casos.listar.ejecutar(operador),
     crear: (operador, solicitud) => casos.crear.ejecutar(operador, { solicitud, vista: CON_TODO }),
     avisarDeFila: (_solicitud, creado) =>
-      ((creado as DescuentoCreado).advertencias ?? []).map(({ detalle }) => ({
-        campo: 'fechaDeInicio',
+      ((creado as DescuentoCreado).advertencias ?? []).map(({ codigo, detalle }) => ({
+        campo: codigo === 'documento_repetido' ? 'constanciaNumero' : 'fechaDeInicio',
         mensaje: detalle,
       })),
   });
