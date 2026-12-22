@@ -30,14 +30,22 @@ const edicion = defineModel<EdicionDeLineas>({ required: true });
         v-model="edicion.soloDelVendedor"
         etiqueta="Solo facturas del vendedor de esta compra"
       />
+      <CampoTexto
+        v-if="!puedeFiltrarPorVendedor || !edicion.soloDelVendedor"
+        v-model="edicion.texto"
+        etiqueta="Nombre del proveedor"
+        tipo="search"
+        ayuda="Con parte del nombre basta. Se muestran hasta 100 líneas, las más recientes."
+        :longitud-maxima="100"
+      />
       <div class="grid grid-cols-2 gap-3">
         <CampoTexto v-model="edicion.desde" etiqueta="Emitidas desde" tipo="date" />
         <CampoTexto v-model="edicion.hasta" etiqueta="Emitidas hasta" tipo="date" />
       </div>
       <p v-if="cargando" class="text-sm text-tierra-500" role="status">Buscando…</p>
       <p v-else-if="!disponibles.length" class="text-sm text-tierra-600 dark:text-tierra-300" role="status">
-        No hay líneas libres en ese rango de fechas. Amplíelo, o registre primero la factura en el Libro de compras;
-        después ligue aquí.
+        No hay líneas libres con esos filtros. Amplíe las fechas o cambie el nombre, o registre primero la factura en el
+        Libro de compras; después ligue aquí.
       </p>
       <ul
         v-else

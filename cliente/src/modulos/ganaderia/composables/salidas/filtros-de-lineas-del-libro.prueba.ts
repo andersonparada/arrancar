@@ -16,4 +16,10 @@ describe('filtros de las líneas del libro', () => {
     expect(filtrosDeLineas(null, { desde: '', hasta: '' })).toEqual({});
     expect(filtrosDeLineas('t1', { desde: '2026-05-01', hasta: '' })).toEqual({ terceroId: 't1', desde: '2026-05-01' });
   });
+
+  it('busca por el nombre del proveedor solo cuando no se limita al vendedor de la compra', () => {
+    const rango = { desde: '', hasta: '', texto: '  Vecina ' };
+    expect(filtrosDeLineas(undefined, rango)).toEqual({ texto: 'Vecina' });
+    expect(filtrosDeLineas('t1', rango)).toEqual({ terceroId: 't1' });
+  });
 });
