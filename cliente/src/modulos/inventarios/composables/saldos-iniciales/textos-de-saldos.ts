@@ -61,3 +61,15 @@ export function resumenDeLaCarga(pantalla: PantallaDeSaldos): string {
   const cuantos = `${renglones} ${renglones === 1 ? 'renglón' : 'renglones'} de ${articulos} ${articulos === 1 ? 'artículo' : 'artículos'}`;
   return pantalla.totales.valor === null ? cuantos : `${cuantos} por ${formatearMonto(pantalla.totales.valor)}`;
 }
+
+/** Lo que conviene saber antes de cargar, según lo que la empresa tiene activo. */
+export function ayudasDeLaCarga(moduloActivo: (clave: string) => boolean): string[] {
+  const ayudas: [modulo: string, texto: string][] = [
+    [
+      'libro-de-compras',
+      'Si una factura anterior al inicio se va a registrar en el libro de compras, no la incluya también en los saldos iniciales.',
+    ],
+    ['contabilidad', 'Si esta mercadería la aportó el dueño, regístrela como aporte.'],
+  ];
+  return ayudas.filter(([modulo]) => moduloActivo(modulo)).map(([, texto]) => texto);
+}

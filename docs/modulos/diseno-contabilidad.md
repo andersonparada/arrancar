@@ -1297,7 +1297,7 @@ pendiente de un paso solo toca la parte que se dice: lo demás del paso se progr
 | **CT-ORI** | **Hecho (servidor, 2026-12-22; «CT-ORI hecho» al final, con decisiones y pendientes; migraciones de Cultivos `0057` y `0058` y de Contabilidad `0020`; validado por `contador-guatemala`; pendientes: ayuda en pantalla de la partida de ajuste y cotejo del Decreto 10-2012, art. 25).** Protección del origen contable: no se anula, elimina ni reabre un origen con costo asignado o cargo vigente aunque Cultivos esté apagado; segunda defensa con error propio en la bandeja y en el cierre; no se reabre un mes de depreciación que recogió la apertura; aviso al apagar Cultivos. Ver `diseno-cultivos.md`, «CU-CT: cuarta revisión», decisiones 5 y 6. Lo planifica `arquitecto-de-datos` y lo valida `contador-guatemala` | backend | CU-CT-a | — |
 | **CT-ORI-b** | **Pendiente; obligatorio antes del primer cliente en producción.** Apertura de Activos fijos con el auxiliar completo: costo, construcciones en curso y depreciación acumulada al día anterior al inicio, con el mismo criterio que la cuadratura. No cuenta dos veces lo que ya tiene partida propia vigente (un cierre registrado tarde). La vista previa separa «carga inicial» de «movimientos posteriores». Pruebas: el mayor iguala al auxiliar el día del inicio con meses cerrados antes, activos comprados antes, un cierre tardío y apertura armada de nuevo, y un activo dado de baja antes. Al terminar se revisa si el mensaje de `mes_en_la_apertura` puede ser más preciso. Lo diseña `arquitecto-de-datos` y lo valida `contador-guatemala` | backend; frontend si cambia la vista previa | CT-ORI | — |
 | **CT-INV-a** (**hecho** 2026-12-22, servidor; ver «CT-INV-a: hecho» al final) | Validado por `contador-guatemala` el 2026-12-22 (C-1 a C-8), con las correcciones de la revisión ya hechas. Roles de inventario, puente de compras de inventario, recepción, devoluciones a proveedor, entradas, salidas (la venta y su devolución quedan en espera), faltantes y sobrantes, deterioro, anulaciones, bloqueo del tipo de inventario, saldos para la apertura y la cuadratura. Migraciones de Libro de compras, Inventarios (incluida la `0031`) y Contabilidad | backend | — | C-1 a C-7 |
-| CT-INV-ac | Pantallas: enlaces por rubro y por causa (`cuentasPorLlave`), error del tipo del artículo, «con soporte» / «sin soporte», días de aviso del puente, aviso de la nota de crédito sin marca y su clave, y las ayudas de la existencia inicial y del retiro del dueño. De la segunda revisión: la ayuda de la carga inicial («Si una factura anterior al inicio se va a registrar en el libro de compras, no la incluya también en los saldos iniciales») y el motivo visible de la marca `sin_partida` («La compra ya está anulada») | frontend | CT-INV-a | — |
+| **CT-INV-ac** (**hecho** 2026-12-22; ver «CT-INV-ac: hecho» al final) | Pantallas: enlaces por rubro y por causa (`cuentasPorLlave`), error del tipo del artículo, «con soporte» / «sin soporte», días de aviso del puente, aviso de la nota de crédito sin marca y su clave, y las ayudas de la existencia inicial y del retiro del dueño. De la segunda revisión: la ayuda de la carga inicial («Si una factura anterior al inicio se va a registrar en el libro de compras, no la incluya también en los saldos iniciales») y el motivo visible de la marca `sin_partida` («La compra ya está anulada») | frontend | CT-INV-a | — |
 | **CT-INV-b** | **Obligatorio, junto con CT-INV-a, antes del primer cliente con Inventarios y Contabilidad.** Reparto por salida, costos adicionales, rebajas y recálculos, clave `ajuste_de_lo_salido` y reclasificación por soporte posterior. Además: la rebaja usa la cuenta y el aviso de la nota sin marca; aviso del cierre por la nota de un ejercicio anterior; anular después de cambiar el tipo del artículo (con `arquitecto-de-datos`); llave `recuperacion_de_costos` de `otros_ingresos`. De la segunda revisión (decisión 5): que el puente con saldo salga en el cierre con Inventarios apagado después de usarlo, revisando también el puente de activos; lo confirma y propone `arquitecto-de-datos` | backend | CT-INV-a | — |
 | Regla de venta | Activar `salida_por_venta` y `devolucion_de_venta`, que esperan desde CT-INV-a | backend | CT-INV-a, junto con VCJ-12 | — |
 | CT-INV-c | Sistema `periodico` y reclasificación del tipo de un artículo; diseño propio | backend y frontend | CT-INV-b; antes del primer cliente que lo pida | — |
@@ -3046,3 +3046,31 @@ a la `0022_ct_inv_roles_de_inventario` (la `0020` es de CT-ORI).
 **Pendiente:** CT-INV-ac (ayuda de la carga inicial y motivo visible de la marca `sin_partida`) y CT-INV-b (decisión 5, Inventarios
 apagado después de usarlo), anotados en la tabla de pasos.
 
+### CT-INV-ac: hecho (2026-12-22)
+
+**Qué quedó en pantalla.**
+
+- **Enlaces:** cada fila ofrece solo las cuentas que el servidor admite (`soloRubros`, `cuentasPorLlave` y «no admite ingresos»), la
+  tarjeta dice de qué rubros son y, si no hay ninguna, pide crearla en Nomenclatura. `entradas_sin_compra` ya no muestra la fila de
+  cuenta general (`llaveObligatoria`). Grupo «Inventarios». Ayudas en el retiro del dueño, en los faltantes («con soporte») y en la
+  existencia inicial.
+- **Ajuste:** cada faltante dice «Con soporte» o «Sin soporte» (no «deducible») y, con número sin archivo, «Falta el archivo».
+- **Artículo:** el rechazo `tipo_de_inventario_fijo` marca el campo «Tipo de inventario».
+- **Saldos iniciales de Inventarios:** la ayuda de la carga inicial (con Libro de compras activo) y la de la existencia inicial (con
+  Contabilidad activa).
+- **Hechos sin partida (reporte):** la marca de una compra ya anulada sale como «No lleva partida», con su motivo.
+- **Días de aviso del puente y aviso de la nota sin marca:** sus dos claves salen solas en Configuración (un número y un sí/no, sin
+  etiquetas de opciones) y la devolución ya mostraba los avisos del servidor. No hizo falta pantalla nueva.
+
+**Cambios al servidor que pidieron las pantallas** (sin migraciones):
+
+1. `CuentasDeLlave.siFalta`: qué pasa con una llave sin cuenta propia. Lo llevan `donacion_recibida`, `otra`, `compra_sin_factura`,
+   `existencia_inicial` y `sin_soporte`; así la pantalla no las cuenta como faltantes ni repite la regla.
+2. La línea de un ajuste trae `conSoporte`.
+3. `tipo_de_inventario_fijo` señala el campo (`detalles.campo`).
+4. El reporte de hechos sin partida incluye los `sin_partida` que tienen motivo, al final de los hechos. Siguen sin pedir motivo en
+   el cierre.
+
+**Pendiente.** La prueba en el navegador (CT-QA): filtro de cuentas con la nomenclatura sembrada, celular y modo oscuro. El motivo de
+la marca solo se ve en el reporte, no en la ficha de la compra. `sinIngresos` en los roles de faltantes, donaciones, consumo sin
+concepto y deterioro sigue pendiente de CT-INV-b; cuando el servidor lo declare, la pantalla necesita recibirlo por rol.

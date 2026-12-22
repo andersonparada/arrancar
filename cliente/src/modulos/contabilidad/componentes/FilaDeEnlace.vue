@@ -13,6 +13,8 @@ const props = defineProps<{
   cuentas: Cuenta[];
   puedeEditar: boolean;
   ocupada: boolean;
+  /** Ayudas de la fila: qué admite, qué pasa sin cuenta y lo que conviene saber al elegirla. */
+  notas?: string[];
 }>();
 const emit = defineEmits<{ elegir: [cuentaId: string]; quitar: [] }>();
 
@@ -36,6 +38,7 @@ const opciones = computed(() => {
       <p class="break-words text-sm font-medium">{{ fila.nombre }}</p>
       <InsigniaBase v-if="fila.falta" tono="trigo">Falta elegir la cuenta</InsigniaBase>
       <InsigniaBase v-else-if="fila.huerfana" tono="rojo">Ya no existe en su módulo</InsigniaBase>
+      <p v-for="nota in notas" :key="nota" class="mt-1 text-xs text-tierra-600 dark:text-tierra-300">{{ nota }}</p>
     </div>
     <CampoSelector
       :model-value="fila.enlace?.cuentaId ?? null"
@@ -43,7 +46,7 @@ const opciones = computed(() => {
       ocultar-etiqueta
       :opciones="opciones"
       :deshabilitado="!puedeEditar || ocupada || cuentas.length === 0"
-      texto-vacio="Elija una cuenta"
+      :texto-vacio="opciones.length ? 'Elija una cuenta' : 'No hay cuentas que sirvan: créela en Nomenclatura'"
       @update:model-value="(cuentaId) => cuentaId && emit('elegir', cuentaId)"
     />
     <BotonBase

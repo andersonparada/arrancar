@@ -12,6 +12,7 @@ import type { SalidaCorregible } from '../dominio/correccion-de-salida.js';
 import type { EntradaParaSobrante, OrigenDeEntrada } from '../dominio/costeo/ultima-entrada.js';
 import { deCentavosEnteros, deDiezmilesimas } from '../dominio/decimales.js';
 import type { KardexEnMemoria } from './dobles-del-kardex.js';
+import { conSoporteDeLaLinea } from '../dominio/soporte-de-faltante.js';
 
 /** Los ajustes en memoria: guardan y cambian de estado igual que la base, y arman su DTO con el kardex en memoria. */
 export class AjustesEnMemoria implements RepositorioDeAjustes, ConsultasDeAjustes {
@@ -113,6 +114,7 @@ export class AjustesEnMemoria implements RepositorioDeAjustes, ConsultasDeAjuste
       movimientoDeOrigenId: l.movimientoDeOrigenId,
       soporteNumero: l.soporteNumero,
       tieneArchivo: l.soporteArchivoId !== null,
+      conSoporte: conSoporteDeLaLinea(l),
       costoTotal: l.costoTotal === null ? null : deCentavosEnteros(l.costoTotal),
       requiereFactura: l.requiereFactura,
       observacion: l.observacion,

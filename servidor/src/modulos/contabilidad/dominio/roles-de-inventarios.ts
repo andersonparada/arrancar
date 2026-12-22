@@ -5,6 +5,8 @@ import { RUBROS_DE_RESULTADOS } from './rubros.js';
 const INVENTARIOS = ['inventarios'];
 const DE_RESULTADOS = RUBROS_DE_RESULTADOS;
 
+const AL_PUENTE = 'se usa la cuenta del puente de compras de inventario';
+
 /**
  * Las cuentas de cada causa de una entrada sin compra (C-6); `otra` no tiene límite. La existencia inicial nunca es un
  * ingreso (§24.8-D de Ventas y cobros).
@@ -25,9 +27,10 @@ const CUENTAS_POR_CAUSA: Record<string, CuentasDeLlave> = {
     ],
     sinIngresos: true,
   },
-  compra_sin_factura: { soloRubros: ['inventarios', 'otros_activos'], sinIngresos: true },
-  donacion_recibida: { soloRubros: DE_RESULTADOS, sinIngresos: false },
-  existencia_inicial: { soloRubros: null, sinIngresos: true },
+  compra_sin_factura: { soloRubros: ['inventarios', 'otros_activos'], sinIngresos: true, siFalta: AL_PUENTE },
+  otra: { soloRubros: null, sinIngresos: false, siFalta: AL_PUENTE },
+  donacion_recibida: { soloRubros: DE_RESULTADOS, sinIngresos: false, siFalta: 'se usa la cuenta de otros ingresos' },
+  existencia_inicial: { soloRubros: null, sinIngresos: true, siFalta: 'se usa la cuenta de apertura por regularizar' },
 };
 
 /** Los roles de las partidas de Inventarios (`docs/modulos/diseno-contabilidad.md` §CT-INV.4). */
@@ -67,6 +70,13 @@ export const ROLES_DE_INVENTARIOS = {
   faltantes_de_inventario: rol('Faltantes de inventario', INVENTARIOS, {
     llave: 'Soporte del faltante (con soporte o sin soporte)',
     soloRubros: DE_RESULTADOS,
+    cuentasPorLlave: {
+      sin_soporte: {
+        soloRubros: DE_RESULTADOS,
+        sinIngresos: false,
+        siFalta: 'se usa la cuenta de pérdidas no deducibles, no la cuenta general',
+      },
+    },
   }),
   deterioro_de_inventarios: rol('Deterioro de inventarios (gasto)', INVENTARIOS, { soloRubros: DE_RESULTADOS }),
   estimacion_de_deterioro_de_inventarios: rol('Estimación por deterioro de inventarios', INVENTARIOS, {

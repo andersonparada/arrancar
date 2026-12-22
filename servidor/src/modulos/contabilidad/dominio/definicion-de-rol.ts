@@ -6,6 +6,11 @@ export interface CuentasDeLlave {
   soloRubros: readonly Rubro[] | null;
   /** Nunca una cuenta de ingresos, sea cual sea su rubro. */
   sinIngresos: boolean;
+  /**
+   * Qué pasa sin enlace propio, dicho para el usuario y como para completar «Sin cuenta propia, …». Sin esto, el hecho
+   * de esa llave usa la cuenta general o queda por contabilizar.
+   */
+  siFalta?: string;
 }
 
 /** Cómo se usa un rol de sistema: quién lo necesita y qué lleva (`docs/modulos/diseno-contabilidad.md` §3.9). */

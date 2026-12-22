@@ -7626,3 +7626,7 @@ null and monto > 0`, generada con `bd:generar`). `ConsultarConstanciasPendientes
   le debe después; el aviso de la reapertura dice si el costo subió, bajó o no cambió; y la puesta en uso de un activo
   entregado por otro módulo ya no lleva partida (la plantación en producción se asentaba dos veces).
 
+- **2026-12-22, CT-INV-ac (pantallas).** Enlaces filtra las cuentas por rubro y causa, el ajuste dice «con soporte» o «sin soporte»,
+  el artículo marca el tipo que no se puede cambiar, la carga inicial de Inventarios trae sus ayudas y el reporte de hechos sin
+  partida muestra la marca de una compra anulada con su motivo. Detalle en `docs/modulos/diseno-contabilidad.md`
+  («CT-INV-ac: hecho»).
