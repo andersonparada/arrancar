@@ -10,6 +10,7 @@ import type { DependenciasDelKardex } from '../../kardex/dependencias-del-kardex
 import { EmisorDeCostos } from '../../kardex/emisor-de-costos.js';
 import { eventoDeAnulacion } from '../../kardex/eventos-del-kardex.js';
 import { avisarALaObra } from './aviso-a-la-obra.js';
+import { exigirTipoSinCruce } from './tipo-sin-cruce.js';
 import { MetodoDeLaEmpresa } from '../../kardex/metodo-de-la-empresa.js';
 import { RecalculadorDeArticulo } from '../../kardex/recalculador-de-articulo.js';
 import { periodoDe } from '../../kardex/registrador-de-documento.js';
@@ -98,6 +99,8 @@ export class AnularDocumento {
   async anularEnLaTransaccion(operador: Operador, pedido: AnulacionPedida): Promise<EventoDominio[]> {
     const { almacen, documentos, existencias, consultas } = this.dependencias;
     const { documento, movimientos } = await this.cargarYBloquear(pedido);
+    // Lo que ordena otro módulo no se rechaza: su operación no puede quedar a medias.
+    if (!pedido.moduloDelOrigen) await exigirTipoSinCruce(this.dependencias, operador, movimientos);
     const anterior = await consultas.documento(documento.id);
     await almacen.desactivarMovimientosDelDocumento(documento.id);
     const eventos = await this.recalcular(operador, { documento, movimientos });
@@ -157,6 +160,7 @@ export class AnularDocumento {
         causa: 'anulacion',
         documentoCausaId: documento.id,
         movimientosNuevos: new Set(),
+        movimientosQuitados: movimientos,
       });
       const { id: documentoId, fecha } = documento;
       const evento = await this.emisor.recalculo(operador, { causa: 'anulacion', documentoId, fecha, cambios });

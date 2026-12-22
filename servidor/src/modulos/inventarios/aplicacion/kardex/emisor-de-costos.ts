@@ -83,7 +83,7 @@ export class EmisorDeCostos {
       recalculoId,
       diferencias: diferencias.map((d) => this.diferencia(d, destinos)),
       repartos: repartos.map((reparto) => this.reparto(reparto, destinos)),
-      arrastres: [],
+      arrastres: cambios.arrastres,
       ajusteDeLoSalido: await this.dependencias.politicaContable.ajusteDeLoSalido(operador),
       obrasEnUso: await llevarCostoALasObras(this.dependencias.activosFijos, operador, costos),
     });

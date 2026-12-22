@@ -1,3 +1,4 @@
+import type { MovimientoDelKardex } from '../../../dominio/costeo/movimientos-del-kardex.js';
 import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { EventoDominio } from '../../../../core/compartido/dominio/evento-dominio.js';
@@ -47,16 +48,19 @@ export class RetiradorDeSaldos {
     return anterior;
   }
 
-  desactivar(anterior: SaldoInicialDto): Promise<void> {
-    return this.dependencias.almacen.desactivarMovimiento(anterior.id);
+  /** @returns el movimiento que quitó, como estaba. */
+  async desactivar(anterior: SaldoInicialDto): Promise<MovimientoDelKardex[]> {
+    const movimientos = await this.dependencias.almacen.movimientosDelDocumento(anterior.documentoId);
+    await this.dependencias.almacen.desactivarMovimiento(anterior.id);
+    return movimientos.filter((movimiento) => movimiento.id === anterior.id);
   }
 
   /** Vuelve a costear el artículo del renglón con causa `saldo_inicial_corregido`. */
   async recalcular(
     operador: Operador,
-    datos: { anterior: SaldoInicialDto; metodo: MetodoDeCosteo },
+    datos: { anterior: SaldoInicialDto; metodo: MetodoDeCosteo; quitados: readonly MovimientoDelKardex[] },
   ): Promise<EventoDominio[]> {
-    const { anterior, metodo } = datos;
+    const { anterior, metodo, quitados } = datos;
     const causa = 'saldo_inicial_corregido';
     const cambios = await this.recalculador.recalcular({
       articuloId: anterior.articuloId,
@@ -64,6 +68,7 @@ export class RetiradorDeSaldos {
       causa,
       documentoCausaId: anterior.documentoId,
       movimientosNuevos: new Set(),
+      movimientosQuitados: quitados,
     });
     const { documentoId } = anterior;
     const { fecha } = (await this.dependencias.documentos.buscar(documentoId))!;

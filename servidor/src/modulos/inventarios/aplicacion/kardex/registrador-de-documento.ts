@@ -27,6 +27,8 @@ export interface PedidoDeRegistro {
   documento?: DocumentoGuardado | null;
   /** Por qué se recalcula el costo; por omisión, un registro con fecha anterior. */
   causa?: CausaDeRecalculo;
+  /** Los movimientos que la misma operación acaba de quitar (un saldo inicial corregido). */
+  quitados?: readonly MovimientoDelKardex[];
 }
 
 /** Lo que dejó el registro: el documento, sus movimientos ya costeados y los eventos por publicar tras confirmar. */
@@ -87,7 +89,8 @@ export class RegistradorDeDocumento {
     const metodo = await this.metodo.usarParaMover(operador, plan.fecha);
     const documento = existente ?? (await this.guardarDocumento(plan));
     const nuevos = await almacen.agregarMovimientos(plan.renglones.map((r) => nuevoMovimiento(documento, r)));
-    const eventos = await this.recalcularArticulos({ operador, documento, nuevos, metodo, causa });
+    const { quitados } = pedido;
+    const eventos = await this.recalcularArticulos({ operador, documento, nuevos, metodo, causa, quitados });
     await this.dependencias.existencias.mover(cambiosDeExistencia(documento, plan.renglones));
     const movimientos = await almacen.movimientosDelDocumento(documento.id);
     return { documento, movimientos, nuevos, eventosDeRecalculo: eventos };
@@ -136,13 +139,14 @@ export class RegistradorDeDocumento {
     nuevos: readonly MovimientoDelKardex[];
     metodo: MetodoDeCosteo;
     causa?: CausaDeRecalculo;
+    quitados?: readonly MovimientoDelKardex[];
   }): Promise<EventoDominio[]> {
-    const { operador, documento, nuevos, metodo, causa = 'registro_con_fecha_anterior' } = datos;
+    const { operador, documento, nuevos, metodo, causa = 'registro_con_fecha_anterior', quitados } = datos;
     const movimientosNuevos = new Set(nuevos.map((m) => m.id));
     const eventos: EventoDominio[] = [];
     for (const articuloId of [...new Set(nuevos.map((m) => m.articuloId))].sort()) {
       const pedido = { articuloId, metodo, causa, documentoCausaId: documento.id, movimientosNuevos } as const;
-      const cambios = await this.recalculador.recalcular(pedido);
+      const cambios = await this.recalculador.recalcular({ ...pedido, movimientosQuitados: quitados });
       const { id: documentoId, fecha } = documento;
       const evento = await this.emisor.recalculo(operador, { causa, documentoId, fecha, cambios });
       if (evento) eventos.push(evento);

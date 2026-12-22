@@ -1,3 +1,4 @@
+import type { MovimientoDelKardex } from '../../../dominio/costeo/movimientos-del-kardex.js';
 import { RecursoNoEncontrado } from '../../../../core/compartido/aplicacion/errores.js';
 import type { Operador } from '../../../../core/compartido/aplicacion/operador.js';
 import type { LlaveDeRenglon } from '../../puertos/consultas-de-saldos-iniciales.js';
@@ -24,6 +25,8 @@ export interface PedidoDeSaldo {
   /** La fecha de inicio de la empresa: el saldo va al día anterior. */
   fechaDeInicio: string;
   causa: CausaDeRecalculo;
+  /** El renglón que se está corrigiendo, ya quitado del kardex. */
+  quitados?: readonly MovimientoDelKardex[];
 }
 
 /**
@@ -47,7 +50,7 @@ export class RegistradorDeSaldos {
    * @throws DocumentoInvalido, LoteObligatorio, LoteInvalido, UnidadSinConversion, ElementoInactivo, ExistenciaNegativa.
    */
   async registrar(operador: Operador, pedido: PedidoDeSaldo): Promise<ResultadoDeRegistro> {
-    const { solicitud, fechaDeInicio, causa } = pedido;
+    const { solicitud, fechaDeInicio, causa, quitados } = pedido;
     const { almacen, documentos } = this.dependencias;
     await almacen.bloquear([solicitud.articuloId]);
     await documentos.bloquearSaldosInicialesDeBodegas([solicitud.bodegaId]);
@@ -62,7 +65,7 @@ export class RegistradorDeSaldos {
     });
     await this.exigirSinRepetir({ ...solicitud, loteId, fechaDeCapa: solicitud.fechaDeCapa ?? fecha });
     const documento = await documentos.buscarSaldoInicialDeBodega(solicitud.bodegaId);
-    return this.registrador.registrar(operador, { plan, articulos: resueltos.articulos, documento, causa });
+    return this.registrador.registrar(operador, { plan, articulos: resueltos.articulos, documento, causa, quitados });
   }
 
   /**

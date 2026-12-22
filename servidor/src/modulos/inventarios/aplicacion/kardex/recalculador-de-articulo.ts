@@ -12,6 +12,7 @@ import {
   type DiferenciaDeSalida,
 } from '../../dominio/costeo/diferencias-de-salidas.js';
 import { RecalculoCambiaSalidaDeObra } from '../../dominio/errores-de-activo-fijo.js';
+import { arrastresDelRecorrido, type ArrastreEntreTipos } from '../../dominio/costeo/arrastres.js';
 import { ExistenciaNegativa } from '../../dominio/costeo/errores.js';
 import { esDeObra } from '../../dominio/costeo/destino-de-movimiento.js';
 import {
@@ -42,12 +43,15 @@ export interface PedidoDeRecalculo {
   metodoDeCosteoId?: string;
   /** Los movimientos que este documento acaba de agregar: su costo se calcula por primera vez. */
   movimientosNuevos: ReadonlySet<string>;
+  /** Los que la operación acaba de quitar del artículo (una anulación o un saldo inicial corregido). */
+  movimientosQuitados?: readonly MovimientoDelKardex[];
 }
 
 /** Lo que el recálculo cambió de lo ya registrado: el costo de salidas y lo absorbido de los repartos. */
 export interface CambiosDelRecalculo {
   diferencias: DiferenciaDeSalida[];
   repartos: DiferenciaDeRepartoGuardado[];
+  arrastres: ArrastreEntreTipos[];
   /** El rastro que se guardó; nulo si nada cambió. */
   recalculoId: string | null;
 }
@@ -92,9 +96,11 @@ export class RecalculadorDeArticulo {
     await this.almacen.guardarSaldo(articuloId, saldoDelRecorrido(resultados));
     const nuevos = pedido.movimientosNuevos;
     const repartos = diferenciasDeRepartos(guardados, resultados, { nuevos, desglose });
-    const hayCambios = diferencias.length > 0 || repartos.length > 0;
-    const recalculoId = hayCambios ? await this.guardarRastro(pedido, { diferencias, repartos }) : null;
-    return { diferencias, repartos, recalculoId };
+    const quitados = (pedido.movimientosQuitados ?? []).filter((m) => m.articuloId === articuloId);
+    const arrastres = arrastresDelRecorrido({ guardados, resultados, nuevos, quitados });
+    const hayCambios = diferencias.length > 0 || repartos.length > 0 || arrastres.length > 0;
+    const cambios = { diferencias, repartos, arrastres };
+    return { ...cambios, recalculoId: hayCambios ? await this.guardarRastro(pedido, cambios) : null };
   }
 
   /**
@@ -147,11 +153,11 @@ export class RecalculadorDeArticulo {
 
   private async guardarRastro(
     pedido: PedidoDeRecalculo,
-    cambios: Pick<CambiosDelRecalculo, 'diferencias' | 'repartos'>,
+    cambios: Omit<CambiosDelRecalculo, 'recalculoId'>,
   ): Promise<string> {
-    const { repartos } = cambios;
+    const { repartos, arrastres } = cambios;
     const diferencias = cambios.diferencias.filter((d) => d.delMetodo);
-    const desdeFecha = [...cambios.diferencias, ...repartos].map((d) => d.fecha).sort()[0]!;
+    const desdeFecha = [...cambios.diferencias, ...repartos, ...arrastres].map((d) => d.fecha).sort()[0]!;
     const suma = diferencias.reduce((total, d) => total + BigInt(d.diferenciaCentavos), 0n);
     const aResultados = repartos.reduce((total, d) => total + BigInt(d.diferenciaAResultadosCentavos), 0n);
     return this.almacen.agregarRecalculo({
